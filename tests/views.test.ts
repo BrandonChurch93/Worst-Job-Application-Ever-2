@@ -140,6 +140,33 @@ describe('what each view does to the scene', () => {
     expect(new Set(w.meshes.map((m) => m.material)).size).toBe(1)
     expect((w.meshes[0]!.material as THREE.ShaderMaterial).fragmentShader).toContain('vec4(0.0, 0.0, coc(), 1.0)')
   })
+  it('texels counts a normal picture where a material has no colour picture and the mesh has coordinates', () => {
+    const w = world()
+    const normal = new THREE.DataTexture(new Uint8Array(4 * 16 * 16), 16, 16)
+    normal.repeat.set(0.5, 0.25)
+    ;(w.materials[1] as THREE.MeshStandardMaterial).normalMap = normal
+    const bare = w.meshes[1]!.geometry.clone()
+    bare.deleteAttribute('uv')
+    applyView('texels', w.ctx)
+    const shade = w.meshes[1]!.material as THREE.ShaderMaterial
+    expect(shade.uniforms.size!.value.toArray()).toEqual([8, 4])
+    expect(shade).not.toBe(w.meshes[0]!.material)
+    const v = world()
+    ;(v.materials[1] as THREE.MeshStandardMaterial).normalMap = normal
+    v.meshes[1]!.geometry = bare
+    applyView('texels', v.ctx)
+    expect(v.meshes[1]!.material).toBe(v.meshes[0]!.material)
+  })
+  it('texels reads the colour picture first', () => {
+    const w = world()
+    const map = new THREE.DataTexture(new Uint8Array(4 * 8 * 4), 8, 4)
+    const normal = new THREE.DataTexture(new Uint8Array(4 * 16 * 16), 16, 16)
+    const m = w.materials[1] as THREE.MeshStandardMaterial
+    m.map = map
+    m.normalMap = normal
+    applyView('texels', w.ctx)
+    expect((w.meshes[1]!.material as THREE.ShaderMaterial).uniforms.size!.value.toArray()).toEqual([8, 4])
+  })
   it('texels gives a textured mesh a shade that knows the size of its texture', () => {
     const w = world()
     const map = new THREE.DataTexture(new Uint8Array(4 * 8 * 4), 8, 4)

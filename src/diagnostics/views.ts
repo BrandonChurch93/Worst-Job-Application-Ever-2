@@ -135,7 +135,7 @@ function shadowShade(): THREE.ShadowMaterial {
   return shadowMaterial
 }
 
-const texelVertex = 'varying vec2 vUv; varying float vDepth; void main() { vUv = uv; vec4 v = modelViewMatrix * vec4(position, 1.0); vDepth = -v.z; gl_Position = projectionMatrix * v; }'
+const texelVertex = 'varying vec2 vUv; varying float vDepth; void main() { vUv = uv; vec4 p = vec4(position, 1.0);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\nvec4 v = modelViewMatrix * p; vDepth = -v.z; gl_Position = projectionMatrix * v; }'
 const cocGlsl = 'uniform float aperture; uniform float focus; uniform float pxPerUnit; uniform float cocRange; varying float vDepth; float coc() { return aperture <= 0.0 ? 0.0 : clamp(aperture * abs(vDepth - focus) / max(vDepth, 0.0001) * pxPerUnit / cocRange, 0.0, 1.0); }'
 const lens = { aperture: { value: 0 }, focus: { value: 1 }, pxPerUnit: { value: 1 }, cocRange: { value: COC_RANGE } }
 const texelShades = new Map<string, THREE.ShaderMaterial>()
@@ -288,6 +288,13 @@ function paintLights(ctx: ViewContext, change: Change, view: string): void {
   })
 }
 
+// The picture whose texels are counted: the colour picture, or, where a material has none, its normal picture on a mesh that carries coordinates for it.
+function pictureOf(m: THREE.Mesh): THREE.Texture | null {
+  const mat = m.material as THREE.MeshStandardMaterial
+  if (mat.map) return mat.map
+  return mat.normalMap && m.geometry.getAttribute('uv') ? mat.normalMap : null
+}
+
 function paintTexels(ctx: ViewContext, change: Change): void {
   const pose = ctx.pose
   lens.aperture.value = pose?.aperture ?? 0
@@ -295,7 +302,7 @@ function paintTexels(ctx: ViewContext, change: Change): void {
   lens.focus.value = focus
   lens.pxPerUnit.value = ctx.height / (2 * focus * Math.tan(((pose?.fov ?? ctx.camera.fov) * Math.PI) / 360))
   change.ground(0, 0, 0)
-  change.paint((m) => texelShade(Array.isArray(m.material) ? null : (m.material as THREE.MeshStandardMaterial).map))
+  change.paint((m) => texelShade(Array.isArray(m.material) ? null : pictureOf(m)))
 }
 
 // Draws the scene as a diagnostic view, and gives back what puts everything right again. `beauty` changes nothing.
