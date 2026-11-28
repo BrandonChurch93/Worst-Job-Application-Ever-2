@@ -93,6 +93,7 @@ export function warmUp(clock: () => number | null = () => null): WarmUp {
     if (parts) yield
     const extra = !slot.more ? [] : parts ? yield* more(slot.more) : slot.more.make()
     group.userData.once = extra
+    if (parts) yield
     if (live > 0 && !done) {
       group.traverse((c) => standIns(c, seen, queue))
       for (const x of extra) x.traverse((c) => standIns(c, seen, queue))

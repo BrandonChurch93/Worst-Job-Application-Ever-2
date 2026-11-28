@@ -358,7 +358,11 @@ export const weaponsOnce = {
   *steps(): Steps<THREE.Object3D[]> {
     yield* fxSteps()
     yield
-    return [makeDart(), makeSpark(), makeMuzzle()]
+    const dart = makeDart()
+    yield
+    const spark = makeSpark()
+    yield
+    return [dart, spark, makeMuzzle()]
   },
   drop: (o: THREE.Object3D): void => bossWeapons?.drop?.(o)
 }

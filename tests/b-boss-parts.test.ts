@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { stepHz } from '../src/config'
 import { arenaSteps, makeArena } from '../src/arena'
-import { again, mayWait, slice, whole, type Steps } from '../src/boss/slices'
+import { again, alone, mayWait, slice, whole, type Steps } from '../src/boss/slices'
 import { WARM } from '../src/boss/tune'
 import { setLive } from '../src/boss/viewof'
 import { pages } from '../src/pages'
@@ -142,6 +142,46 @@ describe('making in parts', () => {
     expect(made).toBe(6)
     kept.clear()
     expect(make()).toBe(55)
+    // Outside a making begun by `again` nothing waits, whatever the clock says.
+    kept.clear()
+    function* bare(): Steps<number> {
+      return make()
+    }
+    expect(slice(bare(), () => true)).toEqual({ done: true, value: 55 })
+  })
+
+  it('a part said to be long is the first of its frame though the time is not up, and a pause before a long part ends the frame\'s share', () => {
+    const kept = new Set<number>()
+    const order: string[] = []
+    const make = (): void => {
+      for (let i = 0; i < 5; i++) {
+        if (kept.has(i)) continue
+        mayWait(i === 2 || i === 3)
+        kept.add(i)
+        order.push(`${i}`)
+      }
+    }
+    function* all(): Steps<void> {
+      yield* again(make)
+      order.push('a')
+      yield* alone()
+      order.push('b')
+      yield
+      order.push('c')
+    }
+    const g = all()
+    const frames: string[] = []
+    for (let n = 0; n < 9; n++) {
+      const from = order.length
+      const r = slice(g, () => false)
+      frames.push(order.slice(from).join(''))
+      if (r.done) break
+    }
+    expect(frames).toEqual(['01', '2', '34a', 'bc'])
+    order.length = 0
+    kept.clear()
+    whole(all())
+    expect(order.join('')).toBe('01234abc')
   })
 
   it('makes the same arena a step at a time as in one go', () => {

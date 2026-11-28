@@ -238,8 +238,11 @@ function* slabsSteps(): Steps<{ tops: THREE.BufferGeometry; walls: THREE.BufferG
   const deep = -ARENA.seamDepth, sunk = ARENA.lean * deep, sunkX = ARENA.leanX * deep
   for (const slab of SLABS) {
     const top = inset(slab, half + ARENA.chamfer)
+    yield
     const lip = inset(slab, half + 0.6)
+    yield
     const foot = inset(slab, BED_INSET)
+    yield
     const mid = slab.outline
     const contour = top.map((p) => new THREE.Vector2(wx(p.x), wy(p.y)))
     const holes = slab.id === 'bottom' ? [slotOutline(0)] : []
@@ -386,6 +389,7 @@ export function* groundSteps(seed: number): Steps<Ground> {
   const bed = new THREE.Mesh(s.bed, wallStuff)
   walls.frustumCulled = false
   bed.frustumCulled = false
+  yield
   const sl = slot()
   const collarStuff = m.rubber.clone()
   collarStuff.onBeforeCompile = m.rubber.onBeforeCompile
@@ -407,6 +411,7 @@ export function* groundSteps(seed: number): Steps<Ground> {
   for (const slab of SLABS) {
     lidSlabs.push({ slab, top: inset(slab, ARENA.seamHalf + ARENA.chamfer), from: sides })
     sides += slab.open.filter(Boolean).length
+    yield
   }
   const lidPos = new Float32Array(sides * 18)
   const lidGeo = new THREE.BufferGeometry()
