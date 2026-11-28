@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { spoken } from '../src/audio/cues'
 import * as dsp from '../src/audio/dsp'
 import * as levels from '../src/audio/levels'
 import { HOLD, db } from '../src/audio/levels'
@@ -119,6 +120,13 @@ describe('whose voice a line is', () => {
     expect(lineVoice({ beat: 'c.d', index: 0 }, film, drafts)).toBe('applicant')
     expect(lineVoice({ beat: 'e.f', index: 0 }, film, drafts)).toBe('narrator')
     expect(lineVoice({ beat: 'a.b', index: 1 }, { 'a.b': [{}, { voice: 'someone' }] }, {})).toBe('narrator')
+  })
+
+  it('is the applicant\'s for the shout alone in the script as it stands, and the narrator\'s for every other line', () => {
+    const keys = Object.keys(spoken)
+    const by = keys.filter((key) => lineVoice({ beat: key.slice(0, key.lastIndexOf('.')), index: Number(key.slice(key.lastIndexOf('.') + 1)) }) === 'applicant')
+    expect(keys.length).toBeGreaterThan(1)
+    expect(by.map((key) => `line.${key}`)).toEqual([SHOUT_ID])
   })
 })
 
