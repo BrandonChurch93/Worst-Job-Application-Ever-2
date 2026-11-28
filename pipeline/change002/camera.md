@@ -484,7 +484,7 @@ What I SEE (`proof/camera/winding-2520.jpg`, `-4950`, `-8760`, `-9900`, `-10362`
 - 8760: after, the raised arms are round tubes; no pale sliver at the right wrist.
 - 9900: after, the legs begin behind the body's lower edge; no cap stands into the body's shape.
 - 10362: before, the left arm is a ring with black streaks like a comb inside it and the ground seen through; after, it is a solid round tube that passes behind the body's left edge. A piece of leg by the stem that the ground hid before is now seen.
-- 10452: after, the arm's closed shoulder end shows beside the body's edge as a round grey end with a dark slit of about 6 by 3 px, where before there was a black pit of about 20 by 12 px (`proof/camera/winding-10452-end.jpg`, 6 times). Not mended.
+- 10452: after, the arm's closed shoulder end shows beside the body's edge as a round grey end with a dark slit of about 6 by 3 px, where before there was a black pit of about 20 by 12 px (`proof/camera/winding-10452-end.jpg`, 6 times). Not mended. Order (b) below found that the round end is not the shoulder's end but a fold of the hose.
 
 ## Order (c): 10362 drawn after 2520 differed in 2 px (the Builder's order of 21:47Z, 28 November)
 
@@ -516,3 +516,38 @@ Still not the same between the two orders, with 0 px to show for it: the last di
 
 Test: `tests/b-camera.test.ts`, "its hoses are drawn before its body whatever pair of arms was made before it".
 On the figure of before it failed with `expected 37 to be less than 34`.
+
+## Order (b): the slit at the shoulder on 10452 (the Builder's order of 21:47Z, 28 November)
+
+The cause, MEASURED by writing out the hoses' vertex buffers and the camera of frame 10452 and drawing the triangles by hand. The round grey end is not the shoulder's nose. The arm's first ring is inside the body, at about (1059, 713) on screen. The hose leaves through the body's rim to the left and turns down within about 5 rings while it is 24 px thick, so the bend's radius (about 6 px) is less than the hose's (12 px) and the tube folds. Between rings 4.5 and 5.6 pieces of the far wall are turned with their faces to the eye. Since the winding was turned they were drawn; their normals point away from the eye, so they were shaded near black (levels 6 to 43 beside 80 to 110), and the seat does not push them back, so they won over the seated near wall. That band was the slit at (1030 to 1033, 703 to 706) and the upper of the two notches in the white edge at (1039 to 1041, 717 to 718).
+
+The mend, in `seat` in `src/cursor/act/arms.ts` alone: the rubber does not draw a piece whose face and whose normal disagree (the face's own direction, from the screen derivatives of the eye space position, against the smooth normal, less than minus 0.2). The legs' rubber goes through the same `seat`. No shape, radius, pose or timing is changed.
+
+A second thing was tried and not taken: seating the near wall at the plane under the hose instead of at the far wall. It hid the lower notch too (0 px of the white face changed on 10452) but changed the kneeling leg's start on 10362 (677 px, 131 by over 30 levels) and 7873 px on 9900. One pass was the limit, so it is out.
+
+MEASURED, 1920 by 1080, tier final, against the pictures of 6d2e4bf2 (before this order) and of 2ac15398 (before the turn):
+
+| frame | px differing from 6d2e4bf2 (over 8, over 30, most) | white face px changed by over 8 against before the turn | body px (mask before) over 8 apart |
+|---|---|---|---|
+| 2520 | 0 | 0 | 1 |
+| 4950 | 0 | no arms | no arms |
+| 8760 | 11 (2, 0, 26), one spot at (936 to 939, 560 to 562) | 0 | 1 |
+| 9900 | 1161 (262, 0, 23) | 0 | 0 |
+| 10362 | 0 | 0 | 0 |
+| 10452 | 230 (43, 24, 140) | 4, all darker by 30 or more | 7 |
+
+- The slit: of the hose's px in the box (1015 to 1050, 690 to 735) on 10452, those 40 or more levels darker than the median of the hose's px within 4 px: 6 before this order (the most 76.6 darker), 0 now (the most 12.9).
+- The white face on 10452 (px of the body's mask before the turn at level 170 or more, 5493 px): 4 px darker by over 8, at (1033,725) 171 to 111, (1032,726) 172 to 78, (1033,726) 248 to 37, (1033,727) 251 to 202. At 6d2e4bf2 it was 8, 7 of them by 30 or more. NOT MET: the bar was 0. These 4 are the lower notch. There the arm's far wall itself stands a hair in front of the white face's corner; before the turn the far wall showed there as a pale nick.
+- The counts of the table of ruling (1) on the five frames (2520, 8760, 9900, 10362, 10452): hose px over body 0, 0, 0, 0, 0; over the white face 0, 0, 0, 0, 0; hose px 5690, 4224, 27556, 6111, 3977 (10452 was 3980); new over none near the body 6, 1, 0, 4, 20 (10452 was 22); over hands 19, 0, 0, 523, 341; over shoes 0, 486, 2576, 643, 534. By that table's own count (white px at level 200 or more, 30 or more darker) 10452 has 2 where it had 3. Not worse on any frame.
+- 9900: the 1161 px lie at (1364 to 1413, 474 to 533), the far arm's start, out of focus in that shot (`proof/camera/fold-9900-far.jpg`, 6 times: before the turn, 6d2e4bf2, now, and the trial not taken). The dark core of the blurred blob is a little paler. Most 23 levels.
+- Widths on the clear stretches, px, median across the hose, before the turn and now: 2520 right arm 16.89 and 16.89, left arm 17.0 and 17.0; 10362 right arm 23.0 and 23.0, left arm 19.0 and 19.0. In those boxes the hose's px are the same px but for 1 in the last, as before.
+- One frame twice in one session: 10362 twice 0 px; 10362 after 2520 0 px; both equal to the single fresh picture, 0 px.
+
+What I SEE (`proof/camera/fold-10452.jpg`: 6d2e4bf2 above, now below, real size left, 3 times right; `proof/camera/fold-10452-end.jpg`: 9 times, before the turn, 6d2e4bf2, now)
+- At 9 times the grey end is one smooth lit lobe with no dark slit; it still stands there as a round end beside the body's edge, because the hose is still folded under it. At real size I see a small pale bump on the arm beside the white edge.
+- The white edge above the corner is an even stair. At the corner 2 dark px and 2 greyed px remain.
+
+Test: `tests/b-camera.test.ts`, "its rubber does not draw a piece of a hose that faces the eye with its back, and seats a hose at its far wall". It reads the two shader texts the rubber makes; it does not draw a picture.
+On the rubber of before it failed with `expected -1 to be greater than 5144`.
+
+`npx tsc --noEmit -p .` exit 0. The tests of the cursor's model, its acting, the finish, the tug and the stand-ins, 24 files: 24 passed, 344 tests passed, 5 skipped, exit 0.

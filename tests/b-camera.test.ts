@@ -838,6 +838,19 @@ describe('the standing arrow drawn in pieces of the film', () => {
       stand.dispose()
     }
   })
+
+  it('its rubber does not draw a piece of a hose that faces the eye with its back, and seats a hose at its far wall', () => {
+    const stand = makeStand()
+    const rubber = (stand.object.children[0]!.children[1]!.children[0] as THREE.Mesh).material as THREE.Material
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader }
+    rubber.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, null as unknown as THREE.WebGLRenderer)
+    const fold = shader.fragmentShader.indexOf('cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), vNormal ) < -0.2 * length( vNormal ) ) discard;')
+    expect(fold).toBeGreaterThan(shader.fragmentShader.indexOf('#include <clipping_planes_fragment>'))
+    expect(fold).toBeLessThan(shader.fragmentShader.indexOf('#include <map_fragment>'))
+    expect(shader.vertexShader).toContain('float seatDeep = 2.0 * aSeat.w * max( 0.0, -dot( normalize( normalMatrix * normal ), seatAway ) )')
+    expect(rubber.customProgramCacheKey()).toContain('-seat')
+    stand.dispose()
+  })
 })
 
 describe('the marks of the shout, worked out from the line', () => {
