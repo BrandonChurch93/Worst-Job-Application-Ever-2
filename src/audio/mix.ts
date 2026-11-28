@@ -12,7 +12,8 @@ import { standIns, type KeptLine } from './standin'
 export interface FilmEvent { name: string; frame: number; x: number; page?: string }
 // A stretch of the film with the careers page on screen, in frames: from is its first frame, to is the frame after its last.
 export interface QuietSpan { from: number; to: number }
-export interface FilmLine { id: string; beat: string; frame: number }
+// holdEnd: the seconds into the line's file at which the hold-down of the effects lets go, from the line's row of the index. Without it they are held down to the file's end.
+export interface FilmLine { id: string; beat: string; frame: number; holdEnd?: number }
 
 export interface MixInput {
   sampleRate: number
@@ -255,7 +256,8 @@ export function mixFilm(o: MixInput): MixResult {
     const src = kept.channels[0]!
     const until = Math.min(length, start + src.length)
     for (let i = start; i < until; i++) voice[i]! += src[i - start]!
-    spoken.push({ start: start / sr, end: until / sr })
+    const letGo = line.holdEnd !== undefined && line.holdEnd > 0 ? Math.min(until, start + Math.round(line.holdEnd * sr)) : until
+    spoken.push({ start: start / sr, end: letGo / sr })
     placed.push({ kind: 'line', event: line.beat, cue: 'narrator', id: line.id, frame: line.frame, sample: start, seconds: (until - start) / sr, cents: 0, pan: 0 })
   }
 

@@ -1,6 +1,6 @@
 // The arithmetic of sound, with no browser and no file system: it runs the same in the tools, in the tests and nowhere on the site.
 import type { CueClass } from './cues'
-import { CHAIN, CLASS_LEVEL, MIX, db, toDb } from './levels'
+import { CHAIN, CLASS_LEVEL, HOLD, MIX, db, toDb, type Voice } from './levels'
 
 export interface Sound { sampleRate: number; channels: Float32Array[] }
 
@@ -363,6 +363,29 @@ export function repitch(x: Float32Array, cents: number): Float32Array {
 }
 
 export interface Span { start: number; end: number }
+
+// Where the hold-down under a line lets go, in seconds from the start of its file, by whose voice it is (HOLD). A file with no sound in it gives its whole length.
+export function holdEnd(x: Float32Array, sampleRate: number, voice: Voice): number {
+  const top = peak(x)
+  if (top === 0) return x.length / sampleRate
+  if (voice !== 'applicant') {
+    const floor = top * db(-HOLD.underPeakDb)
+    let last = x.length - 1
+    while (last > 0 && Math.abs(x[last]!) <= floor) last--
+    return (last + 1) / sampleRate
+  }
+  const win = Math.max(1, Math.round(HOLD.stretchSeconds * sampleRate))
+  const hop = Math.max(1, Math.round(HOLD.hopSeconds * sampleRate))
+  const levels: number[] = []
+  for (let a = 0; a + win <= x.length; a += hop) levels.push(toDb(rms(x, a, a + win)))
+  if (!levels.length) return x.length / sampleRate
+  const loudest = levels.slice().sort((a, b) => b - a).slice(0, Math.max(1, Math.floor(levels.length * HOLD.loudestShare)))
+  const mid = loudest.length >> 1
+  const loud = loudest.length % 2 ? loudest[mid]! : (loudest[mid - 1]! + loudest[mid]!) / 2
+  let k = levels.length - 1
+  while (k > 0 && levels[k]! < loud - HOLD.underLoudDb) k--
+  return Math.min(x.length, k * hop + win) / sampleRate
+}
 
 // Where the sound is: the stretches that rise above a level under the peak, with short dips inside them joined.
 export function loudSpans(x: Float32Array, sampleRate: number, underPeakDb: number, gapMs: number, minMs: number): (Span & { peak: number })[] {

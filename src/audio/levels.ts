@@ -69,6 +69,18 @@ export const OVER_VOICE: Record<string, { seconds: number; easeSeconds: number }
   }
 }
 
+// Where the hold-down under a line lets go, measured on the line's kept file when its row of the index is written (holdEnd of the row, in seconds from the file's start).
+// The narrator's lines: the last moment the file stands over its own peak less underPeakDb.
+// The applicant's line: the end of the last stretch whose level is within underLoudDb of the line's loud level, which is the middle level of its loudest stretches.
+export type Voice = 'narrator' | 'applicant'
+export const HOLD = {
+  underPeakDb: 40,
+  stretchSeconds: 0.05,
+  hopSeconds: 0.01,
+  loudestShare: 0.1,
+  underLoudDb: 12
+}
+
 export const LIVE = {
   // A plain audio element that has not become playable after this long counts as not loaded.
   elementLoadSeconds: 5,

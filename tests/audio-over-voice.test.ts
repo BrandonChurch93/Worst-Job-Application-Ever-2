@@ -89,14 +89,14 @@ const at = (frame: number) => frameSample(frame, FPS, SR)
 const flat = (seconds: number, level: number): Sound => ({ sampleRate: SR, channels: [new Float32Array(Math.round(seconds * SR)).fill(level)] })
 const still = (seconds: number): Sound => ({ sampleRate: SR, channels: [new Float32Array(Math.round(seconds * SR))] })
 // The fire is a level that does not move and a little noise, so the mix has a loudness; the voice is a file with nothing in it, which still makes a span.
-function trial(lineFrame: number, lineSeconds: number, fires: number[], more: MixInput['events'] = []) {
+function trial(lineFrame: number, lineSeconds: number, fires: number[], more: MixInput['events'] = [], holdEnd?: number) {
   const sounds = new Map<string, Sound>([[FIRE, flat(2.2, 0.5)], ['line.t.0', still(lineSeconds)], ['button-press', flat(0.3, 0.25)]])
   const r = noise(7)
   const hiss = Float32Array.from({ length: SR }, () => 0.01 * r())
   sounds.set('step.1', { sampleRate: SR, channels: [hiss] })
-  const input = film([{ name: 'step', frame: 540, x: 960 }, ...fires.map((frame) => ({ name: 'finish-fire', frame, x: 960 })), ...more], [{ id: 'line.t.0', beat: 't', frame: lineFrame }], sounds, QUIET_LUFS)
+  const input = film([{ name: 'step', frame: 540, x: 960 }, ...fires.map((frame) => ({ name: 'finish-fire', frame, x: 960 })), ...more], [{ id: 'line.t.0', beat: 't', frame: lineFrame, ...(holdEnd !== undefined ? { holdEnd } : {}) }], sounds, QUIET_LUFS)
   const result = mixFilm(input)
-  const spans = duckSpans([{ start: at(lineFrame) / SR, end: at(lineFrame) / SR + lineSeconds }], DUCK.attackSeconds, DUCK.releaseSeconds)
+  const spans = duckSpans([{ start: at(lineFrame) / SR, end: at(lineFrame) / SR + Math.min(lineSeconds, holdEnd ?? lineSeconds) }], DUCK.attackSeconds, DUCK.releaseSeconds)
   const duck = (i: number) => duckAt(i / SR, spans, LOW, DUCK.attackSeconds, DUCK.releaseSeconds)
   const scale = db(result.mastered.gainDb) * panGains(960).left
   return { result, duck, gain: (i: number, level = 0.5) => result.sound.channels[0]![i]! / (level * scale) }
@@ -260,8 +260,9 @@ class Source extends Node {
   loop = false
   playbackRate = new Param()
   started: number | null = null
+  offset = 0
   onended: (() => void) | null = null
-  start(t: number) { this.started = t }
+  start(t: number, offset = 0) { this.started = t; this.offset = offset }
   stop() { return undefined }
 }
 let made: FakeContext[] = []
@@ -285,7 +286,7 @@ class FakeContext {
 }
 
 const SHOUT = shipped.lines.find((l: { id: string }) => l.id === 'line.boss.finish.0') as SoundIndex['lines'][number]
-async function site() {
+async function site(row: SoundIndex['lines'][number] = SHOUT) {
   const enc = new TextEncoder()
   const ids = [FIRE, 'button-press']
   const parts = ids.map((id) => enc.encode(id))
@@ -297,7 +298,7 @@ async function site() {
     sfx.push({ id: ids[i]!, at: offset, bytes: p.length, seconds: ids[i] === FIRE ? 2.2 : 0.3, mime: 'audio/flac' })
     offset += p.length
   })
-  const index: SoundIndex = { version: 1, pack: { file: 'sfx.bin', bytes: pack.length }, sfx, loops: [], lines: [SHOUT] }
+  const index: SoundIndex = { version: 1, pack: { file: 'sfx.bin', bytes: pack.length }, sfx, loops: [], lines: [row] }
   vi.stubGlobal('fetch', async (url: string) => {
     const name = url.replace('./audio/', '')
     const bytes = name === 'sfx.bin' ? pack : name === SHOUT.file ? enc.encode(SHOUT.id) : null
@@ -413,7 +414,7 @@ describe('the fire under a line with plain audio elements', () => {
     vi.useRealTimers()
   })
 
-  it('keeps its own volume for 0.3 s and then steps to where the effects are held', async () => {
+  async function plain(row?: SoundIndex['lines'][number]) {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] })
     const els = new Map<string, El>()
     class El {
@@ -432,10 +433,15 @@ describe('the fire under a line with plain audio elements', () => {
     vi.stubGlobal('window', { setTimeout, clearTimeout })
     vi.stubGlobal('Audio', class extends El { constructor() { super(); els.set(`el${els.size}`, this) } })
     vi.stubGlobal('URL', { createObjectURL: (b: Blob) => { names.push(String(b.size)); return `blob:${names.length - 1}` }, revokeObjectURL: () => undefined })
-    const { s } = await site()
+    const { s } = await site(row)
     expect(s.backend()).toBe('elements')
     const event = (name: string, step?: number) => s.event({ name, x: 960, y: 540, hitsCursor: false, page: 'step4', ...(step !== undefined ? { step } : {}) }, 'live')
     const el = (id: string) => [...els.values()][[FIRE, 'button-press', SHOUT.id].indexOf(id)]!
+    return { s, event, el }
+  }
+
+  it('keeps its own volume for 0.3 s and then steps to where the effects are held', async () => {
+    const { event, el } = await plain()
     event('finish-arms', 0)
     event('finish-charge', 30)
     await vi.advanceTimersByTimeAsync(1500)
@@ -448,5 +454,108 @@ describe('the fire under a line with plain audio elements', () => {
     expect(el('button-press').volume).toBeCloseTo(LOW, 9)
     await vi.advanceTimersByTimeAsync(20)
     expect(el(FIRE).volume).toBeCloseTo(LOW, 9)
+  })
+
+  it('steps the effects back to full at the mark of the line\'s row, and at the end of the file where the row has no mark', async () => {
+    for (const hold of [3.21, undefined]) {
+      const { s, event, el } = await plain(hold !== undefined ? { ...SHOUT, holdEnd: hold } : SHOUT)
+      event('finish-arms', 0)
+      event('finish-charge', 30)
+      const said = s.log().find((l) => l.line === SHOUT.id && l.what === 'spoken')!
+      const skip = SHOUT.seconds - said.seconds!
+      const lets = (hold ?? SHOUT.seconds) - skip
+      await vi.advanceTimersByTimeAsync(Math.round((lets - 0.05) * 1000))
+      event('button-press')
+      expect(el('button-press').volume, String(hold)).toBeCloseTo(LOW, 9)
+      await vi.advanceTimersByTimeAsync(100)
+      expect(el('button-press').volume, String(hold)).toBe(1)
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
+  })
+})
+
+// The hold-down under a line lets go at the holdEnd of the line's row; a row without it holds the effects down to the end of the file, as before.
+describe('where the hold-down under a line lets go', () => {
+  beforeEach(() => {
+    made = []
+    clock = 0
+    vi.stubGlobal('window', { AudioContext: FakeContext, setTimeout, clearTimeout })
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('in the film mix: the effects are down to the mark and back at full 0.3 s after it, where before they came back 0.3 s after the file', () => {
+    const lineAt = at(130) / SR
+    const fireAt = at(180)
+    const from = fireAt + Math.round(0.4 * SR)
+    const to = fireAt + Math.round(2.2 * SR)
+    const marked = trial(130, 3, [180], [], 1.5)
+    const whole = trial(130, 3, [180])
+    const mark = Math.round((lineAt + 1.5) * SR)
+    const end = Math.round((lineAt + 3) * SR)
+    for (let i = from; i < to; i += 48) {
+      expect(marked.gain(i)).toBeCloseTo(marked.duck(i), 5)
+      expect(whole.gain(i)).toBeCloseTo(whole.duck(i), 5)
+    }
+    expect(marked.gain(mark - 1)).toBeCloseTo(LOW, 5)
+    expect(marked.gain(mark + Math.round(0.15 * SR))).toBeCloseTo(LOW + (1 - LOW) / 2, 3)
+    for (let i = mark + Math.round(0.3 * SR); i < to; i += 48) expect(marked.gain(i)).toBeCloseTo(1, 5)
+    for (let i = from; i < end && i < to; i += 48) expect(whole.gain(i)).toBeCloseTo(LOW, 5)
+  })
+
+  it('in the film mix: a line without the mark, and one whose mark is not before the end of its file, are equal sample for sample to before', () => {
+    const cue: MixInput['events'] = [{ name: 'button-press', frame: 150, x: 700 }]
+    const line = { id: 'line.t.0', beat: 't', frame: 130 }
+    expect(sha(mixFilm(film(cue, [line])).sound)).toBe(BEFORE.oneCue)
+    expect(sha(mixFilm(film(cue, [{ ...line, holdEnd: 3 }])).sound)).toBe(BEFORE.oneCue)
+    expect(sha(mixFilm(film(cue, [{ ...line, holdEnd: 7 }])).sound)).toBe(BEFORE.oneCue)
+    expect(sha(mixFilm(film(cue, [{ ...line, holdEnd: 0.1 }])).sound)).not.toBe(BEFORE.oneCue)
+  })
+
+  it('on the live site: the bus of the effects is down to the mark of the shout and back at 1 within 0.3 s after it', async () => {
+    const hold = 3.21
+    const { ctx, fx, event } = await site({ ...SHOUT, holdEnd: hold })
+    event('finish-arms', 10, 0)
+    event('finish-charge', 10.5, 30)
+    const voice = ctx.sources.find((x) => x.buffer?.id === SHOUT.id)!
+    const mark = voice.started! - voice.offset + hold
+    const fileEnd = voice.started! - voice.offset + SHOUT.seconds
+    expect(fileEnd - mark).toBeCloseTo(SHOUT.seconds - hold, 9)
+    const span = { from: voice.started!, to: mark }
+    for (let t = voice.started! + DUCK.attackSeconds; t <= fileEnd + 1; t += 0.001) expect(fx.gain.at(t)).toBeCloseTo(duckAt(t, [span], LOW, DUCK.attackSeconds, DUCK.releaseSeconds), 9)
+    expect(fx.gain.at(mark)).toBeCloseTo(LOW, 9)
+    expect(fx.gain.at(mark + 0.15)).toBeCloseTo(LOW + (1 - LOW) / 2, 9)
+    for (let t = mark + DUCK.releaseSeconds; t <= fileEnd + 1; t += 0.001) expect(fx.gain.at(t)).toBeCloseTo(1, 12)
+  })
+
+  it('on the live site: a line asked for while the bus comes back does not start the way back again', async () => {
+    const hold = 3.21
+    const { ctx, fx, event, s } = await site({ ...SHOUT, holdEnd: hold })
+    event('finish-arms', 10, 0)
+    event('finish-charge', 10.5, 30)
+    const voice = ctx.sources.find((x) => x.buffer?.id === SHOUT.id)!
+    const mark = voice.started! - voice.offset + hold
+    const sets = fx.gain.events.length
+    event('checkbox', mark + 0.1)
+    expect(s.log().some((l) => l.line === 'line.boss.verify.0')).toBe(true)
+    expect(fx.gain.events.some((e) => e.kind === 'set' && Math.abs(e.t - (mark + 0.1)) < 1e-9)).toBe(true)
+    expect(fx.gain.events.length).not.toBe(sets)
+    expect(fx.gain.at(mark + 0.2)).toBeCloseTo(LOW + ((1 - LOW) * 2) / 3, 9)
+    expect(fx.gain.at(mark + DUCK.releaseSeconds)).toBeCloseTo(1, 9)
+    for (let t = mark + DUCK.releaseSeconds; t <= mark + 3; t += 0.001) expect(fx.gain.at(t)).toBeCloseTo(1, 9)
+  })
+
+  it('on the live site: a row without the mark holds the effects down to the end of the file, as before', async () => {
+    const { ctx, fx, event } = await site()
+    event('finish-arms', 10, 0)
+    event('finish-charge', 10.5, 30)
+    const voice = ctx.sources.find((x) => x.buffer?.id === SHOUT.id)!
+    const fileEnd = voice.started! - voice.offset + SHOUT.seconds
+    expect(fx.gain.at(fileEnd)).toBeCloseTo(LOW, 9)
+    expect(fx.gain.at(fileEnd + DUCK.releaseSeconds)).toBeCloseTo(1, 12)
+    expect(fx.gain.at(fileEnd + DUCK.releaseSeconds / 2)).toBeCloseTo(LOW + (1 - LOW) / 2, 9)
   })
 })

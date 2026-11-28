@@ -35,6 +35,9 @@ export const closeModules = async () => {
 }
 
 const narration = () => readJson(at('content', 'narration.json'))
+const draftFilm = () => (fs.existsSync(at('content', 'narration-drafts.json')) ? readJson(at('content', 'narration-drafts.json')).film ?? {} : {})
+// Whose voice a kept line is, from the line's own entry in the script: an entry that says voice: 'applicant' is the applicant's, every other is the narrator's.
+export const lineVoice = (record, film = narration().film ?? {}, drafts = draftFilm()) => ((film[record.beat]?.[record.index] ?? drafts[record.beat]?.[record.index])?.voice === 'applicant' ? 'applicant' : 'narrator')
 const run = (cmd, argv, opts = {}) => {
   const r = spawnSync(cmd, argv, { maxBuffer: 1 << 30, ...opts })
   if (r.status !== 0) throw new Error(`${cmd} failed: ${(r.stderr || '').toString().trim().split('\n').slice(-3).join(' ')}`)
@@ -524,9 +527,11 @@ export function pack(P, c, M, quiet = false) {
       fs.writeFileSync(path.join(P.pub, file), bytes)
       const decoded = decodeFile(path.join(P.pub, file), c.audio.sampleRate)
       linePeaks.push({ id: r.id, db: M.levels.toDb(M.dsp.peak(decoded.channels[0])) })
-      const times = phraseStarts(M.dsp.toMono(decodeFile(wav, c.audio.sampleRate)), c.audio.sampleRate, r.words ?? '', M)
+      const mono = M.dsp.toMono(decodeFile(wav, c.audio.sampleRate))
+      const times = phraseStarts(mono, c.audio.sampleRate, r.words ?? '', M)
       if (!times.starts) noStarts.push(`${r.id} (${times.found} pauses for ${times.marks} marks)`)
-      index.lines.push({ id: r.id, file, seconds: r.seconds, mime: 'audio/mpeg', bytes: bytes.length, sha256: sha(bytes), words: r.words ?? '', ...(times.starts ? { starts: times.starts } : {}) })
+      const hold = Number(M.dsp.holdEnd(mono, c.audio.sampleRate, lineVoice(r)).toFixed(3))
+      index.lines.push({ id: r.id, file, seconds: r.seconds, mime: 'audio/mpeg', bytes: bytes.length, sha256: sha(bytes), words: r.words ?? '', ...(times.starts ? { starts: times.starts } : {}), ...(hold > 0 && hold < r.seconds ? { holdEnd: hold } : {}) })
     } else if (r.loop) {
       const bytes = encode(wav, ['-c:a', 'flac', '-sample_fmt', 's16', '-compression_level', '8', '-f', 'flac'])
       const file = `${r.id}.flac`

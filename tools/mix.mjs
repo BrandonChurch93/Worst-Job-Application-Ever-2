@@ -119,13 +119,24 @@ export function altTakes(dir, records, sounds, M) {
   return out
 }
 
+// The lines of the plan with the holdEnd of their rows in the index the site ships. A row is read only when its seconds are those of the sound the mix lays for the line.
+export function heldLines(P, lines, sounds) {
+  const file = path.join(P.pub, 'index.json')
+  const rows = fs.existsSync(file) ? readJson(file).lines ?? [] : []
+  return lines.map((l) => {
+    const row = rows.find((r) => r.id === l.id)
+    const s = sounds.get(l.id)
+    return row && Number.isFinite(row.holdEnd) && s && Math.abs(s.channels[0].length / s.sampleRate - row.seconds) < 0.002 ? { ...l, holdEnd: row.holdEnd } : l
+  })
+}
+
 export async function makeMix(P, c, M, out, name, given = null, altDir = null) {
   const plan = given ?? (await filmPlan(c, M))
   const { sounds, absent, stale } = keptSounds(P, M)
   refuseStale(stale, 'the mix')
   const alt = altDir ? altTakes(altDir, keptRecords(P), sounds, M) : null
   const result = M.mix.mixFilm({
-    sampleRate: c.audio.sampleRate, fps: plan.fps, seconds: plan.seconds, events: plan.events, lines: plan.lines, sounds, sfx: c.audio.sfx,
+    sampleRate: c.audio.sampleRate, fps: plan.fps, seconds: plan.seconds, events: plan.events, lines: heldLines(P, plan.lines, sounds), sounds, sfx: c.audio.sfx,
     duckDb: c.audio.duckDb, holdMusicSeconds: c.audio.holdMusicSeconds, targetLufs: c.audio.filmLoudnessLufs, truePeakDb: c.audio.truePeakDb, toneFromFrame: plan.toneFromFrame ?? 0,
     standIns: M.mix.scriptStandIns(keptTakes(keptRecords(P).filter((r) => sounds.has(r.id))))
   })
