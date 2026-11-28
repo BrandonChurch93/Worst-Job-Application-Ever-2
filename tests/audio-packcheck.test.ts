@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
-import { comparePack, linesOverFullScale, listedFiles } from '../tools/lib/sound-packcheck.mjs'
+import { comparePack, linesOverFullScale, listedFiles, ROW_SECONDS_SLACK } from '../tools/lib/sound-packcheck.mjs'
 
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex')
 const files: Record<string, Buffer> = { 'sfx.bin': Buffer.from('short sounds'), 'room-tone.flac': Buffer.from('a loop'), 'line.a.0.mp3': Buffer.from('a line') }
@@ -93,5 +93,15 @@ describe.skipIf(spawnSync('ffmpeg', ['-version']).status !== 0)('the check that 
     expect(r.problems.length).toBe(2)
     expect(r.problems[0]).toMatch(/^over full scale: line\.loud\.0\.mp3 decodes with its largest sample at \+[12]\.\d\d dB/)
     expect(r.problems[1]).toBe('cannot be decoded: line.bad.0.mp3')
+  })
+
+  it('names a line whose row says another length than its file decodes to, and passes one inside the slack', () => {
+    const fast = { ...line('line.a.0.mp3', 0.25), seconds: 0.2 }
+    const near = { ...line('line.b.0.mp3', 0.25), seconds: 0.5 + ROW_SECONDS_SLACK - 0.02 }
+    const r = linesOverFullScale(dir, { lines: [fast, near, line('line.c.0.mp3', 0.25)] })
+    expect(ROW_SECONDS_SLACK).toBe(0.1)
+    expect(r.problems).toEqual([])
+    expect(r.lengths.length).toBe(1)
+    expect(r.lengths[0]).toMatch(/^another length: line\.a\.0\.mp3 decodes to 0\.5\d\d s, its row says 0\.2 s/)
   })
 })
