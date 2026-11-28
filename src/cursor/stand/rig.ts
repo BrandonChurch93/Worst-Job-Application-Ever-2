@@ -26,6 +26,8 @@ export const STAND = {
   ankle: 6.5,
   // The hose of a leg, in px across.
   hose: 6.2,
+  // Over how many of its own radii a leg sits in the body: wholly to the first, not at all from the second (see `seat` in the arms).
+  seat: [2, 4] as V2,
   // The arms on the standing figure: how much thicker the hose and how much larger the gloves than on the lying arrow.
   bulk: 1.3,
   // The ember rim on the rubber: how far it stands out round a piece, in the figure's own px, and how strong it is at most.

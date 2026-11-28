@@ -447,3 +447,41 @@ What I SEE
 - Hands (`proof/camera/mend4-hands.jpg`, 48.0 and 49.0 s): before, hand, shoe, shoe, hand touch in one row; after, each hand is apart from the shoes with page between and a little higher on the screen. They are still close to level with the shoes.
 
 `emberOf` in `src/boss/finish/acting.ts` and its test (`tests/b-finish.test.ts:160` to 167) are as they were: the page now says `ember: 0`, which is the "unless the fight says otherwise" that test names. `tests/b-finish.test.ts:187` (the arms drop) is green.
+
+## The hoses' winding turned, their ends seated in the body (the Builder's ruling of 19:56Z, 28 November)
+
+Checks ran on 2ac15398 with the three changed files on top. Before is 2ac15398 itself.
+
+What changed
+- `src/cursor/act/arms.ts` and `src/cursor/stand/figure.ts`: the triangles of the arm and leg hoses are wound the other way, so the wall that faces the camera is drawn and not the far wall seen through the near one. The hoses' rim on the stand is now the gloves' and shoes' own rim material; the second one that existed only for the old winding is gone.
+- The ends are pulled back in depth alone. Each point of a hose carries the hose's direction and how deep it sits (`aSeat`); where a hose leaves the body its near wall is written at the depth its far wall has, so the body covers it as it covered the far wall before. Nothing moves on the screen, no point of the model moves, the radius is the same, the shadows are thrown from the same shape. Arms sit so for 5 of their own radii and not at all from 8 (`ARM.seat`), legs for 2 and not at all from 4 (`STAND.seat`).
+- One ring of 0.04 radius more shuts the hand end and the shoe end: with the near wall drawn, the open end let the ground show as a pale sliver between cuff and glove (8760, right wrist).
+- The acting and the timing of the arms are as they were: no pose, path or number of the rig is touched.
+
+The live site: STATED from the code, not drawn. One class, `CursorView` in `src/cursor/view.ts`, made once in `src/shell/view.ts`, draws the arrow for the film and for the live site, with one `makeArms` and one rubber. The capture tool draws the film and the opening only, so there is no picture of the live site here; frame 2520 is the same step 1 page.
+
+MEASURED at 1920 by 1080, tier final. Counted on masks: the same frames drawn with the arms magenta, the legs blue, the gloves cyan, the shoes yellow and the body green, before and after, each px given to the part whose colour it shows. So the counts are over the whole figure on each frame, not only at the joins.
+
+| frame | what | hose px before | after | hose px where the body was before | of those on the white face | new hose px on px with no part before, within 12 px of the body | new over gloves | new over shoes |
+|---|---|---|---|---|---|---|---|---|
+| 2520 | tug of war | 5637 | 5690 | 0 | 0 | 6 | 19 | 0 |
+| 8760 | power-up, both fists raised | 3683 | 4224 | 0 | 0 | 1 | 0 | 486 |
+| 9900 | behind the arrow | 23449 | 27556 | 0 | 0 | 0 | 0 | 2576 |
+| 10362 | the kneel | 4545 | 6111 | 0 | 0 | 4 | 523 | 643 |
+| 10452 | the fist on the button | 2316 | 3980 | 0 | 0 | 22 | 341 | 534 |
+
+- 4950, the vacuum fight: the arrow has no arms there; 0 px differ.
+- The px outside the body where there was none before are not 0: 6, 1, 0, 4 and 22 within 12 px of the body. They lie along the hoses' own edges where the near wall's edge falls a px beside the far wall's.
+- The new px over gloves and shoes are the cuffs: the near wall of the cuff now covers the top of the glove or shoe it ends in. At 9900 the legs are seen from behind and close, so the count is large.
+- The other new px are hose where the ground showed through the hose before: the kneeling legs lying on the soot had their far wall under the ground.
+- On 10452, 3 px of the white face are 30 levels or more darker than before, none of them hose by the mask.
+- Drawn width of an arm on a clear stretch, px, median across the hose: 2520 right arm 16.89 before and after, left arm 17.0 and 17.0; 10362 right arm 23.0 and 23.0, left arm 19.0 and 19.0. In those boxes the hose's px are the same px, but for 1 px in the last. Gain 0.
+- One frame drawn twice in one session: 10362 twice as the first frames, 0 px. Drawn again after 2520 in the same session, 2 px differ by 1 level, at (989,735) and (990,736), where the left arm passes behind the body's edge. Before the turn the same order gave 0 px. Cause UNKNOWN.
+- `npx tsc --noEmit -p .` exit 0. The tests of the cursor's model, its acting, the finish, the tug and the stand-ins, 27 files: 24 passed, 3 skipped, 342 tests passed, 11 skipped, exit 0. No pinned picture and no pinned number moved.
+
+What I SEE (`proof/camera/winding-2520.jpg`, `-4950`, `-8760`, `-9900`, `-10362`, `-10452`; before above, after below, real size left, 3 times right)
+- 2520: before, each arm is a dark band with a paler band along one side; after, each is one round tube, darkest at its edges, that goes behind the body's outline.
+- 8760: after, the raised arms are round tubes; no pale sliver at the right wrist.
+- 9900: after, the legs begin behind the body's lower edge; no cap stands into the body's shape.
+- 10362: before, the left arm is a ring with black streaks like a comb inside it and the ground seen through; after, it is a solid round tube that passes behind the body's left edge. A piece of leg by the stem that the ground hid before is now seen.
+- 10452: after, the arm's closed shoulder end shows beside the body's edge as a round grey end with a dark slit of about 6 by 3 px, where before there was a black pit of about 20 by 12 px (`proof/camera/winding-10452-end.jpg`, 6 times). Not mended.
