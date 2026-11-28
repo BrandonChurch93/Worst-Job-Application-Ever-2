@@ -103,7 +103,7 @@ describe("the film's arrow across every page turn", () => {
       const way = Math.hypot(960 - s.first.sx, 540 - s.first.sy)
       expect(way).toBeGreaterThan(CLOSES.first)
       expect(steps[0]!).toBeLessThanOrEqual(CLOSES.first)
-      expect(steps[0]!, 'as steep as a cubic where that keeps the first step under the most').toBeCloseTo(Math.min(CLOSES.first, way * (1 - (1 - 1 / CLOSES.frames) ** CLOSES.steep)), 6)
+      expect(steps[0]!, 'as steep as a cubic where that keeps the first step under the most').toBeCloseTo(Math.min(CLOSES.first, way * (1 - (1 - 1 / CLOSES.frames) ** 3)), 6)
       for (let j = 1; j < steps.length; j++) expect(steps[j]!, `step ${j + 1}`).toBeLessThanOrEqual(steps[j - 1]! + 1e-9)
       for (const r of half.slice(CLOSES.frames)) expect(Math.hypot(r.sx - 960, r.sy - 540), `frame ${r.i + 1}`).toBeLessThanOrEqual(0.01)
       expect(Math.hypot(half[CLOSES.frames - 1]!.sx - 960, half[CLOSES.frames - 1]!.sy - 540)).toBeLessThanOrEqual(0.1)
@@ -201,14 +201,16 @@ const visit = (own: ((after: number, bot: Pointer) => Pointer) | null, told?: To
   const rows: Shown[] = []
   for (let i = 0; i < 60 * 60 && rows.filter((r) => r.page === 'step1' && !r.turning).length < 6; i++) {
     const f = s.frameAt(((i + 1) * PER) / stepHz)
-    const c = f.cursor
+    // The arrow is brought by its middle: every place of a row is the middle's.
+    const mid = <T extends { x: number; y: number; scale: number }>(p: T): T => ({ ...p, x: p.x + MIDDLE.x * p.scale, y: p.y + MIDDLE.y * p.scale })
+    const c = mid(f.cursor)
     const a = c.rides === true ? f.turn : 0
     const flat = 540 - (c.y - f.scroll)
     const v = flat * Math.cos(a) - c.z * Math.sin(a)
     const z = flat * Math.sin(a) + c.z * Math.cos(a)
     const k = D / (D - z)
     // The hand's own arrow of this frame: the body as it lies on its slab, turned with it.
-    const b = s.cursor.pose()
+    const b = mid(s.cursor.pose())
     const flatB = 540 - (b.y - f.scroll)
     const kb = D / (D - (flatB * Math.sin(f.turn) + b.z * Math.cos(f.turn)))
     const ke = D / (D - flat)
@@ -220,13 +222,17 @@ const visit = (own: ((after: number, bot: Pointer) => Pointer) | null, told?: To
 const far = (a: { sx: number; sy: number }, b: { sx: number; sy: number }): number => Math.hypot(a.sx - b.sx, a.sy - b.sy)
 const stride = (rows: Shown[], k: number): number => far(rows[k]!, rows[k - 1]!)
 
-// The careers page takes the arrow from the hand for its button, so it leaves with the arrow where the page had it. By the Builder's rulings of 20:38 and 21:06 UTC, November 28, and of the answer to the note of 21:27:
-// the arriving arrow begins where the leaving one lay with its slab edge on and closes, in 14 frames, on the hand's own arrow of each frame as it lies on the coming slab; from then on it is the hand's own arrow.
+// The careers page takes the arrow from the hand for its button, so it leaves with the arrow where the page had it. By the Builder's rulings of 20:38, 21:06, 21:29 and 23:32 UTC, November 28, and of the answers to the notes that followed:
+// the arriving arrow begins with its middle where the leaving one's middle lay with its slab edge on; it is drawn as far from the hand's own arrow of each frame, as that lies on the coming slab, as the ease leaves of the gap of the first frame; in 14 frames the gap is closed and from then on it is the hand's own arrow.
+// The gap's steps hold level and then land as a cubic: they never grow, the last is 1 px at most. The first step on the screen, the slab's carry counted in, is 38 px at most where the gap allows it; a larger gap has a first step of at most 1.5 times its even share.
 // `own` says the drawn arrow is the body's pose, as every other turn of the running site draws it, the hop of the seat apart, which is in `lift`.
 const SEAT = Math.round(0.6 * 30)
-const closes = (rows: Shown[], seam: number): void => {
+const gapStep = (rows: Shown[], k: number): number => Math.hypot(rows[k]!.sx - rows[k]!.hx - (rows[k - 1]!.sx - rows[k - 1]!.hx), rows[k]!.sy - rows[k]!.hy - (rows[k - 1]!.sy - rows[k - 1]!.hy))
+const ownStride = (rows: Shown[], k: number): number => Math.hypot(rows[k]!.hx - rows[k - 1]!.hx, rows[k]!.hy - rows[k - 1]!.hy)
+const closes = (rows: Shown[], seam: number): number => {
   expect(far(rows[seam]!, rows[seam - 1]!.edge), 'the first arriving frame from the leaving place').toBeLessThanOrEqual(0.01)
   expect(Math.abs(rows[seam]!.size / rows[seam - 1]!.size - 1), 'its size across the seam').toBeLessThanOrEqual(0.02)
+  expect(stride(rows, seam), 'the step across the seam against the leaving step before it').toBeLessThanOrEqual(stride(rows, seam - 1))
   expect(rows[seam + CLOSES.frames - 1]!.own, 'still on its way a frame before').toBe(false)
   for (let k = seam + CLOSES.frames; k < rows.length; k++) {
     expect(rows[k]!.own, `frame ${k + 1} is the hand's own arrow`).toBe(true)
@@ -236,46 +242,63 @@ const closes = (rows: Shown[], seam: number): void => {
   }
   expect(rows[seam + SEAT]!.turn).toBe(0)
   expect(rows[seam + SEAT - 1]!.turn).toBeLessThan(0)
+  const gap = far(rows[seam]!, { sx: rows[seam]!.hx, sy: rows[seam]!.hy })
+  for (let k = seam + 2; k <= seam + CLOSES.frames; k++) expect(gapStep(rows, k), `the gap's step on frame ${k + 1}`).toBeLessThanOrEqual(gapStep(rows, k - 1) + 1e-6)
+  expect(gapStep(rows, seam + CLOSES.frames), "the gap's last step").toBeLessThanOrEqual(CLOSES.last + 1e-6)
+  expect(gapStep(rows, seam + 1), "the gap's first step").toBeLessThanOrEqual(Math.max(CLOSES.first, (1.5 * gap) / CLOSES.frames) + 1e-6)
+  expect(stride(rows, seam + CLOSES.frames) - ownStride(rows, seam + CLOSES.frames), "the glide's last step over the step of the hand's own arrow on that frame").toBeLessThanOrEqual(CLOSES.last + 1e-6)
+  return gap
 }
 
 describe('on the running site the arrow of a page that had taken it comes back to the hand across the turn', () => {
-  it('the keen hand, still, 346 px from where the arrow will lie: it begins where the leaving arrow lay, no step to the seat is over 40 px or larger than the one before, and from 14 frames after the first it is the hand\'s own arrow', () => {
+  it('the keen hand, still: it begins where the leaving arrow lay, the first step is 38 px at most with the carry of the slab in it, no step to the seat is larger, none grows but as the step of the hand\'s own arrow grows, and from 14 frames after the first it is the hand\'s own arrow', () => {
     const { rows, seam } = visit(null)
-    const left = rows[seam - 1]!.edge
-    const way = far(left, rows[seam + SEAT]!)
-    expect(way).toBeGreaterThan(340)
-    expect(way).toBeLessThan(352)
-    closes(rows, seam)
-    for (let k = seam; k <= seam + SEAT; k++) expect(stride(rows, k), `frame ${k + 1}`).toBeLessThanOrEqual(40)
-    expect(stride(rows, seam + 1), 'the first step').toBeLessThanOrEqual(CLOSES.first)
-    for (let k = seam + 2; k <= seam + SEAT; k++) expect(stride(rows, k), `frame ${k + 1}`).toBeLessThanOrEqual(stride(rows, k - 1) + 1e-6)
+    const gap = closes(rows, seam)
+    expect(gap).toBeGreaterThan(160)
+    expect(gap).toBeLessThan(180)
+    expect(ownStride(rows, seam + 1), 'the carry of the slab on the first frame').toBeGreaterThan(25)
+    expect(stride(rows, seam + 1), 'the first step').toBeLessThanOrEqual(CLOSES.first + 1e-6)
+    expect(stride(rows, seam + 1), 'the first step').toBeGreaterThan(CLOSES.first - 0.5)
+    for (let k = seam + 2; k <= seam + SEAT; k++) expect(stride(rows, k), `frame ${k + 1}`).toBeLessThanOrEqual(stride(rows, k - 1) + Math.max(0, ownStride(rows, k) - ownStride(rows, k - 1)) + 1e-6)
+    for (let k = seam + 2; k <= seam + SEAT; k++) expect(stride(rows, k), `frame ${k + 1}`).toBeLessThanOrEqual(stride(rows, k - 1) + 0.25)
     for (let k = seam; rows[k]!.turning; k++) expect(Math.hypot(rows[k]!.px - rows[seam]!.px, rows[k]!.py - rows[seam]!.py), 'the hand is still').toBe(0)
   })
 
-  it('a still hand in the far corner, about 1245 px: fourteen steps that are near even, none to the seat larger than the one before by more than 1.5 px, and the hand\'s own arrow from 14 frames after the first', () => {
+  it('a still hand in the far corner, a gap of about 1340 px: the gap\'s steps never grow, the first is at most 1.5 times the even share, the last at most 1 px, the drop to the slab\'s first step at most 2 px, and the hand\'s own arrow from 14 frames after the first', () => {
     const corner = { x: 2, y: 1078, down: false }
     const { rows, seam } = visit(() => corner)
-    const way = far(rows[seam - 1]!.edge, rows[seam + SEAT]!)
-    expect(way).toBeGreaterThan(1235)
-    expect(way).toBeLessThan(1255)
-    closes(rows, seam)
-    const steps = Array.from({ length: CLOSES.frames }, (_, n) => stride(rows, seam + 1 + n))
-    const mean = steps.reduce((t, x) => t + x, 0) / steps.length
-    for (const x of steps) expect(Math.abs(x - mean)).toBeLessThanOrEqual(6)
-    for (let k = seam + 2; k <= seam + SEAT; k++) expect(stride(rows, k), `frame ${k + 1}`).toBeLessThanOrEqual(stride(rows, k - 1) + 1.5)
+    const gap = closes(rows, seam)
+    expect(gap).toBeGreaterThan(1325)
+    expect(gap).toBeLessThan(1350)
+    expect(gapStep(rows, seam + 1)).toBeGreaterThan(gap / CLOSES.frames)
+    expect(stride(rows, seam + CLOSES.frames) - stride(rows, seam + CLOSES.frames + 1), 'the drop').toBeLessThanOrEqual(2)
     for (let k = seam + 1; k <= seam + SEAT; k++) expect(Math.abs(rows[k]!.size / rows[k - 1]!.size - 1), `the size on frame ${k + 1}`).toBeLessThanOrEqual(0.03)
   })
 
-  it('a still hand about 900 px away: no step to the seat is larger than the one before by more than 1.5 px, and the hand\'s own arrow from 14 frames after the first', () => {
+  it('a still hand at 300, 900, a gap of about 920 px: the same bars', () => {
     const { rows, seam } = visit(() => ({ x: 300, y: 900, down: false }))
-    const way = far(rows[seam - 1]!.edge, rows[seam + SEAT]!)
-    expect(way).toBeGreaterThan(880)
-    expect(way).toBeLessThan(920)
-    closes(rows, seam)
-    for (let k = seam + 2; k <= seam + SEAT; k++) expect(stride(rows, k), `frame ${k + 1}`).toBeLessThanOrEqual(stride(rows, k - 1) + 1.5)
+    const gap = closes(rows, seam)
+    expect(gap).toBeGreaterThan(905)
+    expect(gap).toBeLessThan(935)
+    expect(stride(rows, seam + CLOSES.frames) - stride(rows, seam + CLOSES.frames + 1), 'the drop').toBeLessThanOrEqual(2)
   })
 
-  it('a hand that moves 20 px a frame while the arrow closes: from 14 frames after the first the arrow is the hand\'s own arrow of that frame, on every frame', () => {
+  it('still hands on a grid of 5 by 5 over the screen: the same bars on every one, and the first step on the screen is 38 px at most wherever the gap is under 442 px and the carry of the slab leaves room', () => {
+    let room = 0
+    for (let y = 0; y <= 1080; y += 270) {
+      for (let x = 0; x <= 1920; x += 480) {
+        const at = { x: Math.min(1918, Math.max(2, x)), y: Math.min(1078, Math.max(2, y)), down: false }
+        const { rows, seam } = visit(() => at)
+        const gap = closes(rows, seam)
+        if (gap > 442 || ownStride(rows, seam + 1) > CLOSES.first - 4) continue
+        room++
+        expect(stride(rows, seam + 1), `the first step with the hand at ${at.x}, ${at.y}`).toBeLessThanOrEqual(CLOSES.first + 0.5)
+      }
+    }
+    expect(room).toBeGreaterThan(2)
+  }, 120000)
+
+  it('a hand that moves 20 px a frame while the arrow closes: the gap\'s steps never grow, and from 14 frames after the first the arrow is the hand\'s own arrow of that frame, on every frame', () => {
     const from = { x: 400, y: 800 }
     const { rows, seam } = visit((after) => ({ x: from.x + 4 * Math.max(0, after), y: from.y - 3 * Math.max(0, after), down: false }))
     for (let k = seam + 1; k <= seam + CLOSES.frames + 12; k++) expect(Math.hypot(rows[k]!.px - rows[k - 1]!.px, rows[k]!.py - rows[k - 1]!.py), 'the hand moves').toBeCloseTo(20, 6)
@@ -351,10 +374,19 @@ describe('on the running site the arrow of the Decision page comes from the figu
     for (let k = seam; k < seam + SEAT; k++) expect(rows[k]!.lift, `frame ${k - seam + 1}`).toBe(0)
     expect(rows[seam + SEAT]!.turn).toBe(0)
   })
-  it('takes no step over 40 px from the first frame that shows it to the seat, and none larger than the one before', () => {
+  it('takes no step over 38 px from the first frame that shows it to the seat, none grows by more than the step of the hand\'s own arrow grows and 0.05 px, and the steps of the gap between the two never grow', () => {
     const steps: number[] = []
-    for (let k = seam + 2; k <= seam + SEAT; k++) steps.push(Math.hypot(rows[k]!.mid.sx - rows[k - 1]!.mid.sx, rows[k]!.mid.sy - rows[k - 1]!.mid.sy))
-    expect(Math.max(...steps)).toBeLessThanOrEqual(40)
-    for (let k = 1; k < steps.length; k++) expect(steps[k]!, `step ${k + 1}`).toBeLessThanOrEqual(steps[k - 1]! + 1e-6)
+    const own: number[] = []
+    const gaps: number[] = []
+    for (let k = seam + 2; k <= seam + SEAT; k++) {
+      steps.push(Math.hypot(rows[k]!.mid.sx - rows[k - 1]!.mid.sx, rows[k]!.mid.sy - rows[k - 1]!.mid.sy))
+      own.push(Math.hypot(rows[k]!.own.sx - rows[k - 1]!.own.sx, rows[k]!.own.sy - rows[k - 1]!.own.sy))
+      gaps.push(Math.hypot(rows[k]!.mid.sx - rows[k]!.own.sx - (rows[k - 1]!.mid.sx - rows[k - 1]!.own.sx), rows[k]!.mid.sy - rows[k]!.own.sy - (rows[k - 1]!.mid.sy - rows[k - 1]!.own.sy)))
+    }
+    expect(Math.max(...steps)).toBeLessThanOrEqual(CLOSES.first + 1e-6)
+    for (let k = 1; k < steps.length; k++) expect(steps[k]!, `step ${k + 1}`).toBeLessThanOrEqual(steps[k - 1]! + Math.max(0, own[k]! - own[k - 1]!) + 0.05)
+    for (let k = 1; k < steps.length; k++) expect(steps[k]!, `step ${k + 1}`).toBeLessThanOrEqual(steps[k - 1]! + 0.25)
+    for (let k = 1; k < CLOSES.frames; k++) expect(gaps[k]!, `the gap's step ${k + 1}`).toBeLessThanOrEqual(gaps[k - 1]! + 1e-6)
+    expect(gaps[CLOSES.frames - 1]!).toBeLessThanOrEqual(CLOSES.last)
   })
 })
