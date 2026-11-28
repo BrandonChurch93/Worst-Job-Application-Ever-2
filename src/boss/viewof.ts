@@ -31,6 +31,11 @@ let bar = 0
 export const barNow = (): number => bar
 export const setBar = (k: number): void => { bar = k }
 
+// Whether the page is played live, as it said at its last drawing. The film makes its things in one go; the live site may make them in parts.
+let live = false
+export const liveNow = (): boolean => live
+export const setLive = (on: boolean): void => { live = on }
+
 const kept = new Map<string, { view: BossView | null; figure: FinishInput | null; bar: number }>()
 export function keepView(run: number, step: number): number[] {
   const key = `${run}:${step}`

@@ -5,6 +5,7 @@ import { merge, outlineOf, profile, sweep, translate, type ProfilePoint } from '
 import { crackHalf, crackTime, rnd, seamLight, seamOpen } from './change'
 import { ARENA, PAGE, SEAMS, SLABS, inset, type Pt, type Slab } from './layout'
 import { SCORCH } from './scorch'
+import { PART, whole, type Steps } from '../boss/slices'
 
 const wx = (x: number): number => x - PAGE.w / 2
 const wy = (y: number): number => PAGE.h / 2 - y
@@ -34,19 +35,23 @@ function picture(w: number, h: number): { data: Uint8Array; texture: THREE.DataT
   return { data, texture }
 }
 
-export function makeWounds(): Wounds {
+export function* woundsSteps(): Steps<Wounds> {
   const w = picture(DAMAGE.w, DAMAGE.h)
   const sc = picture(SCORCHED.w, SCORCHED.h)
-  return { texture: w.texture, data: w.data, time: { value: 0 }, ember: { value: 1 }, spill: spillTexture(), seam: { value: 0 }, scorch: sc.texture, scorchData: sc.data, burn: { value: new THREE.Vector2(0, 1) }, beam: { value: new THREE.Vector4(0, 0, 1, 0) }, cold: { value: 0 } }
+  const spill = yield* spillSteps()
+  return { texture: w.texture, data: w.data, time: { value: 0 }, ember: { value: 1 }, spill, seam: { value: 0 }, scorch: sc.texture, scorchData: sc.data, burn: { value: new THREE.Vector2(0, 1) }, beam: { value: new THREE.Vector4(0, 0, 1, 0) }, cold: { value: 0 } }
 }
 
+export const makeWounds = (): Wounds => whole(woundsSteps())
+
 // How much of the seams' light falls on the ceramic beside them: 1 at a seam's edge, gone some 40 px away. Made once.
-function spillTexture(): THREE.DataTexture {
+function* spillSteps(): Steps<THREE.DataTexture> {
   const W = SPILL.w, H = SPILL.h
   const data = new Uint8Array(W * H)
   const reach = 30
   // The light comes from below and the picture looks from below: the spill lies a little down the screen.
   const drop = ARENA.lean * ARENA.seamDepth * 0.5, side = -ARENA.leanX * ARENA.seamDepth * 0.5
+  let cells = 0
   for (const seam of SEAMS) {
     const p = seam.points
     for (let i = 0; i < p.length - 1; i++) {
@@ -63,6 +68,11 @@ function spillTexture(): THREE.DataTexture {
           const v = d <= 0 ? 255 : Math.round(255 * Math.exp(-d / 8))
           const at = (H - 1 - j) * W + k
           if (v > data[at]!) data[at] = v
+        }
+        cells += i1 - i0 + 1
+        if (cells >= PART.cells) {
+          cells = 0
+          yield
         }
       }
     }
@@ -219,7 +229,7 @@ const WALL_SPLIT = 0.7
 // How far the ceramic runs on past the edge of the page, px: more than the hardest knock of the shake and its roll.
 const APRON = 72
 
-function slabs(): { tops: THREE.BufferGeometry; walls: THREE.BufferGeometry; bed: THREE.BufferGeometry } {
+function* slabsSteps(): Steps<{ tops: THREE.BufferGeometry; walls: THREE.BufferGeometry; bed: THREE.BufferGeometry }> {
   const tops = fresh()
   const walls = fresh()
   const bed = fresh()
@@ -260,6 +270,7 @@ function slabs(): { tops: THREE.BufferGeometry; walls: THREE.BufferGeometry; bed
       tri(bed, f0, f1, m1, [0, 0, 1], [WALL_FOOT, WALL_FOOT, BED])
       tri(bed, f0, m1, m0, [0, 0, 1], [WALL_FOOT, BED, BED])
     }
+    yield
   }
   // An apron of the same ceramic round the page, off screen at rest: when the fight shakes the arena, the edge of the page never comes into the picture.
   {
@@ -351,12 +362,14 @@ function slotCracks(seed: number): { geometry: THREE.BufferGeometry; grow: Float
 
 export interface Ground { object: THREE.Group; wounds: Wounds; pose(time: number): void; dispose(): void }
 
-export function makeGround(seed: number): Ground {
+export function* groundSteps(seed: number): Steps<Ground> {
   const m = materials()
   const root = new THREE.Group()
   root.name = 'arena-ground'
-  const wounds = makeWounds()
-  const s = slabs()
+  const wounds = yield* woundsSteps()
+  yield
+  const s = yield* slabsSteps()
+  yield
   const topStuff = woundedCeramic(wounds)
   const top = new THREE.Mesh(s.tops, topStuff)
   top.receiveShadow = true
@@ -536,3 +549,5 @@ export function makeGround(seed: number): Ground {
     }
   }
 }
+
+export const makeGround = (seed: number): Ground => whole(groundSteps(seed))
