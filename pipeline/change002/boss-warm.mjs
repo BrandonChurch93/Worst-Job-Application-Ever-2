@@ -2,6 +2,7 @@
 // The boss page of the live build on the real clock, played by a bot at one fixed level of the live picture: stepped without a picture to `--from` seconds, then drawn.
 // The time from one frame of the browser to the next is kept with the second of the page it fell in, the count of shader programs the renderer holds, and the names of the things whose materials are shown for the first time in it.
 // `--pace n`: for the page's first n seconds its clock is given a sixtieth of a second a frame, as on a machine that keeps sixty frames a second; after that the real clock. Without it a slow renderer steps the page a tenth of a second a frame.
+// `--profile file`: the browser's own record of where the script time went is kept in that file (build with `npx vite build --minify false` first to read the names). With `--pace` the clock still runs within a frame, so that work kept to a time budget sees its time pass.
 // `--stop n`: the run ends at second n of the page; the rows that made a program are told and every program is kept with its cache key, and no stretch is told.
 // With `--from` before the tick of the box a third stretch is told first, the seat (`--from` to `checkbox`), and the forming starts at `checkbox`. Each row also keeps the names of the programs made in it and how many stand-ins of the warm-up are in the scene.
 // Told for two stretches: the forming (`--from` to `boss-formed`) and the fight (`boss-formed` and `--seconds` more): the frames, the median, the frames over 33.3 ms, the longest, the frames over twice the median with their seconds, and the programs made.
@@ -21,6 +22,12 @@ const from = finish ? Number(a.arms ?? 50.879) - 0.6 : Number(a.from ?? 3.2)
 const pace = Number(a.pace ?? 0)
 const stop = Number(a.stop ?? 0)
 const session = await openSession({ format: String(a.format ?? 'preview'), assets: 'web', mode: 'live', query: `&bot=${String(a.bot ?? 'keen')}&seed=${Number(a.seed ?? 1)}&step=4&quality=${level}` })
+const cdp = a.profile ? await session.page.context().newCDPSession(session.page) : null
+if (cdp) {
+  await cdp.send('Profiler.enable')
+  await cdp.send('Profiler.setSamplingInterval', { interval: 200 })
+  await cdp.send('Profiler.start')
+}
 try {
   const card = await session.page.evaluate(() => {
     const gl = window.__live.app.engine.renderer.getContext()
@@ -45,7 +52,13 @@ try {
     const put = live.app.put.bind(live.app)
     live.app.put = (...x) => { const t0 = real(); const r = put(...x); putMs += real() - t0; return r }
     let clock = performance.now()
-    if (pace > 0) performance.now = () => clock
+    let base = real()
+    let stamp = -1
+    if (pace > 0) {
+      const raf = window.requestAnimationFrame.bind(window)
+      window.requestAnimationFrame = (f) => raf((t) => { if (t !== stamp) { stamp = t; base = real() } f(t) })
+      performance.now = () => clock + (real() - base)
+    }
     const mats = new Set()
     let first = true
     const fresh = () => {
@@ -112,6 +125,7 @@ try {
     if (state.done) break
   }
   const got = await session.page.evaluate(() => ({ rows: window.__warm.rows, events: window.__live.stage().events.map((e) => [e.name, e.step]), level: window.__live.level() }))
+  if (cdp) fs.writeFileSync(String(a.profile), JSON.stringify((await cdp.send('Profiler.stop')).profile))
   if (stop > 0) {
     const programs = await session.page.evaluate(() => window.__live.app.engine.renderer.info.programs.map((p) => [p.id, p.type, p.name, p.cacheKey]))
     const casters = await session.page.evaluate(() => {
