@@ -64,9 +64,10 @@ export interface SoundIndex {
 
 type Bus = 'fx' | 'voice' | 'tone'
 // offset: the seconds of the sound that are left out at its start.
-interface PlayOptions { bus: Bus; when: number; cents: number; pan: number; loop: boolean; until?: number; fade?: number; fadeIn?: number; offset?: number }
+// even: its fades keep the power even where it is crossed with another sound, a quarter of a sine in place of a straight line.
+interface PlayOptions { bus: Bus; when: number; cents: number; pan: number; loop: boolean; until?: number; fade?: number; fadeIn?: number; offset?: number; even?: boolean }
 // stop: it goes out from now over the fade. until: it is out at a time to come, having gone down over the fade before it, or from now when that is later.
-interface Voice { stop(fade: number): void; until(at: number, fade: number): void }
+interface Voice { stop(fade: number, even?: boolean): void; until(at: number, fade: number): void }
 interface Backend {
   readonly kind: 'graph' | 'elements'
   now(): number
@@ -81,6 +82,15 @@ interface Backend {
 }
 
 type ContextMaker = new () => AudioContext
+
+// A gain that goes from one worth to another with even power: a quarter of a sine, laid as LIVE.evenSteps straight pieces, which every browser's ramp can do.
+const sweep = (g: AudioParam, from: number, to: number, t0: number, t1: number) => {
+  g.setValueAtTime(from, t0)
+  for (let k = 1; k <= LIVE.evenSteps; k++) {
+    const a = (Math.PI / 2) * (k / LIVE.evenSteps)
+    g.linearRampToValueAtTime(to > from ? from + (to - from) * Math.sin(a) : to + (from - to) * Math.cos(a), t0 + ((t1 - t0) * k) / LIVE.evenSteps)
+  }
+}
 
 function graphBackend(Maker: ContextMaker): Backend {
   const ctx = new Maker()
@@ -137,25 +147,32 @@ function graphBackend(Maker: ContextMaker): Backend {
       if (o.offset) src.start(when, o.offset)
       else src.start(when)
       if (o.fadeIn) {
-        gain.gain.setValueAtTime(0, when)
-        gain.gain.linearRampToValueAtTime(1, when + o.fadeIn)
+        if (o.even) sweep(gain.gain, 0, 1, when, when + o.fadeIn)
+        else {
+          gain.gain.setValueAtTime(0, when)
+          gain.gain.linearRampToValueAtTime(1, when + o.fadeIn)
+        }
       }
       if (o.until !== undefined) {
         const fade = o.fade ?? 0
-        if (fade > 0) {
+        if (fade > 0 && o.even) sweep(gain.gain, 1, 0, Math.max(when, o.until - fade), o.until)
+        else if (fade > 0) {
           gain.gain.setValueAtTime(1, Math.max(when, o.until - fade))
           gain.gain.linearRampToValueAtTime(0, o.until)
         }
         src.stop(o.until)
       }
       const voice: Voice = {
-        stop(fade) {
+        stop(fade, even) {
           voices.delete(voice)
           try {
             const t = ctx.currentTime
             gain.gain.cancelScheduledValues(t)
-            gain.gain.setValueAtTime(gain.gain.value, t)
-            gain.gain.linearRampToValueAtTime(0, t + fade)
+            if (even && fade > 0) sweep(gain.gain, gain.gain.value, 0, t, t + fade)
+            else {
+              gain.gain.setValueAtTime(gain.gain.value, t)
+              gain.gain.linearRampToValueAtTime(0, t + fade)
+            }
             src.stop(t + fade)
           } catch {
             return
@@ -473,15 +490,15 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
 
   // What sounds of a cue that lands on an event: its voices, when the first started, how far into the file, and the length of its body.
   const landed = new Map<string, { voices: Voice[]; start: number; skip: number; body: number }>()
-  const landOut = (cue: string, fade: number) => {
-    for (const v of landed.get(cue)?.voices ?? []) v.stop(fade)
+  const landOut = (cue: string, fade: number, even = false) => {
+    for (const v of landed.get(cue)?.voices ?? []) v.stop(fade, even)
     landed.delete(cue)
   }
 
   // room: for a cue that lands on an event (`lands` in the change list), the seconds from now to that event, where they are known.
-  // Its body then ends on the event: it waits, or starts that much into itself and comes in from nothing over LIVE.landInSeconds. What sounded of it before goes out over the same.
+  // Its body then ends on the event: it waits, or starts that much into itself and comes in from nothing over LIVE.landInSeconds. What sounded of it before goes out over the same, the two crossed in even power.
   // hold: where room is not known, the seconds from now within which the event must come. The cue starts whole and at once, and the top of its body is held from its end for that long:
-  // the last LIVE.landTopSeconds of the body again and again, each crossed into the next. With neither, or where one sound cannot play over itself, it plays once, whole.
+  // the last LIVE.landTopSeconds of the body again and again, each crossed into the next in even power. With neither, or where one sound cannot play over itself, it plays once, whole.
   const playCue = (cue: string, x: number, when?: number, room?: number, hold?: number) => {
     const b = backend!
     const now = Math.max(when ?? 0, b.now())
@@ -509,19 +526,20 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
       const body = kept - lands.tail
       const fit = room !== undefined ? landing(kept, lands.tail, room) : { wait: 0, skip: 0 }
       if (fit.skip >= body) return
-      landOut(cue, LIVE.landInSeconds)
+      const over = landed.has(cue)
+      landOut(cue, LIVE.landInSeconds, over)
       const start = now + fit.wait
       const voices: Voice[] = []
-      const add = (o: { when: number; offset?: number; fadeIn?: number; until?: number; fade?: number }) => {
+      const add = (o: { when: number; offset?: number; fadeIn?: number; until?: number; fade?: number; even?: boolean }) => {
         const v = b.play(pick.id, { bus: 'fx', cents: pick.cents, pan, loop: false, ...o })
         if (v) voices.push(v)
       }
-      if (room !== undefined || hold === undefined || b.kind !== 'graph') add({ when: start, ...(fit.skip > 0 ? { offset: fit.skip, fadeIn: Math.min(LIVE.landInSeconds, body - fit.skip) } : {}) })
+      if (room !== undefined || hold === undefined || b.kind !== 'graph') add({ when: start, ...(fit.skip > 0 ? { offset: fit.skip, fadeIn: Math.min(LIVE.landInSeconds, body - fit.skip), even: over } : {}) })
       else {
         const top = Math.min(LIVE.landTopSeconds, body)
         const cross = Math.min(LIVE.landCrossSeconds, top / 2)
-        add({ when: start, until: start + body, fade: cross })
-        for (let t = start + body - cross; t < start + hold; t += top - cross) add({ when: t, offset: body - top, fadeIn: cross, until: t + top, fade: cross })
+        add({ when: start, until: start + body, fade: cross, even: true })
+        for (let t = start + body - cross; t < start + hold; t += top - cross) add({ when: t, offset: body - top, fadeIn: cross, until: t + top, fade: cross, even: true })
       }
       landed.set(cue, { voices, start, skip: fit.skip, body })
       return

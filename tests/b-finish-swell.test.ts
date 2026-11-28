@@ -35,6 +35,7 @@ const ROW = changeCue(SWELL.id)!
 const TAIL = ROW.lands!.tail
 const BODY = SWELL.seconds - TAIL
 const RUN = TAKE.peak - TAKE.starts[0]!
+const SHOUT_WHOLE = SHOUT.fire - SHOUT.beats[0]!
 const PACK = (shipped as { pack: { bytes: number } }).pack.bytes
 const AT = (shipped as { sfx: { id: string; at: number }[] }).sfx.find((s) => s.id === SWELL.id)!.at
 const flow: FlowEntry[] = [{ page: 'step4' }, { page: 'step5' }]
@@ -405,11 +406,12 @@ describe('the swell on the live site with FINISH.onVoice off', () => {
   const TOP = LIVE.landTopSeconds
 
   it.each([
-    ['a hold of 1 s from 2.0 s', (u: number) => u >= 2 && u < 3, false],
-    ['a hold of 3 s from 2.0 s', (u: number) => u >= 2 && u < 5, false],
-    ['a hold from 2.0 s until the page fires by itself', (u: number) => u >= 2, true],
-    ['nobody presses, the page presses and fires by itself', () => false, false]
-  ] as [string, (u: number) => boolean, boolean][])('%s: no silence from the swell\'s start to the fire, the end of its body on the fire within 0.05 s, and out in no more than 0.05 s', async (name, down, held) => {
+    ['a hold of 1 s from 2.0 s', (u: number) => u >= 2 && u < 3, 0],
+    ['a hold of 3 s from 2.0 s', (u: number) => u >= 2 && u < 5, 0],
+    ['a hold from 2.0 s until the page fires by itself', (u: number) => u >= 2, 0.01],
+    ['a hold from 0.5 s to 5.0 s, which the page ends by itself', (u: number) => u >= 0.5 && u < 5, 0.01],
+    ['nobody presses, the page presses and fires by itself', () => false, 0]
+  ] as [string, (u: number) => boolean, number][])('%s: no silence from the swell\'s start to the fire, the end of its body on the fire within 0.05 s, the crossing on letting go in even power, and out in no more than 0.05 s', async (name, down, held) => {
     const t = await visit(down)
     told(`switch off, ${name}`, t)
     expect(t.gather.length).toBe(1)
@@ -429,14 +431,27 @@ describe('the swell on the live site with FINISH.onVoice off', () => {
     expect(Math.abs(BODY - place)).toBeLessThanOrEqual(0.05)
     expect(lands.length).toBe(1)
     expect(lands[0]!.offset).toBeCloseTo(BODY - (t.blast - t.loose[0]!), 2)
-    expect(tops.length > 0).toBe(held)
+    expect(tops.length > 0).toBe(held > 0)
+    if (held > 0) expect(t.loose[0]! - (start + BODY)).toBeGreaterThanOrEqual(held)
+    else expect(t.loose[0]!).toBeLessThan(start + BODY)
+    expect(t.loose[0]! - (start + BODY)).toBeLessThan(0.05)
+    if (t.press !== null) expect(t.loose[0]! - t.press).toBeLessThanOrEqual(SHOUT_WHOLE + FINISH.late + 2 / stepHz)
+    const go = lands[0]!.started
+    const mid = go + LIVE.landInSeconds / 2
+    expect(lands[0]!.gain(mid)).toBeCloseTo(Math.SQRT1_2, 6)
+    expect(lands[0]!.gain(go + LIVE.landInSeconds)).toBeCloseTo(1, 6)
+    const before = t.voices.filter((v) => v !== lands[0] && v.started <= go && v.gain(go) > 0)
+    expect(before.length).toBeGreaterThanOrEqual(1)
+    for (const v of before) expect(v.gain(mid) / v.gain(go)).toBeCloseTo(Math.SQRT1_2, 6)
+    for (const v of before) expect(v.gain(go + LIVE.landInSeconds)).toBeCloseTo(0, 6)
+    expect(lands[0]!.gain(mid) ** 2 + before.reduce((a, v) => a + (v.gain(mid) / v.gain(go)) ** 2, 0) / before.length).toBeCloseTo(1, 6)
     expect(last - t.heard).toBeLessThanOrEqual(0.05 + 1e-3)
     expect(last).toBeGreaterThanOrEqual(t.heard)
     for (const v of t.voices) expect(v.stopped).not.toBeNull()
     for (const v of t.voices) expect(v.stopped!).toBeLessThanOrEqual(Math.max(t.heard + 0.05, v.started) + 1e-3)
   }, 60000)
 
-  it('holds its top for as long as no word of the button comes: the body once, then its last LIVE.landTopSeconds again and again, each crossed into the next, until the fire', async () => {
+  it('holds its top for as long as no word of the button comes: the body once, then its last LIVE.landTopSeconds again and again, each crossed into the next in even power, until the fire', async () => {
     const { sound, ctx } = await ready()
     const t0 = 10
     const send = (name: string, at: number) => {
@@ -456,12 +471,20 @@ describe('the swell on the live site with FINISH.onVoice off', () => {
     const place = placeAt(voices, fire - 1e-6)
     const last = lastSound(voices, fire)
     console.info(`WORKED OUT switch off, no word of the button, the swell from 1 s and the fire at ${fire} s after the arms: ${voices.length} voices told, the top held ${tops.filter((v) => v.started < fire).length} times before the fire; longest time under -40 dB ${quiet} s; lowest stretch of 0.05 s while the top is held ${low.toFixed(1)} dB, the file's top ${C1_TOP} dB; at the fire it stands ${Math.round(place * 1000) / 1000} s into its file; last sound ${Math.round((last - fire) * 1000) / 1000} s after the fire`)
+    console.info(`SCHEDULE ${JSON.stringify({ name: 'switch off, no word of the button', press: null, gather: [1], loose: [], fire, heard: fire, voices: ctx.sources.filter((x) => x.buffer?.id === SWELL.id).map((x) => ({ started: x.started! - t0, offset: x.offset, stopped: x.stopped === null ? null : x.stopped - t0, gain: (x.to as Gain).gain.set.map((p) => ({ v: p.v, t: p.t - t0, ramp: p.ramp })) })) })}`)
     expect(voices[0]).toMatchObject({ started: 1, offset: 0 })
     expect(tops.every((v) => Math.abs(v.offset - (BODY - TOP)) < 1e-9)).toBe(true)
     tops.forEach((v, k) => expect(v.started).toBeCloseTo(1 + BODY - LIVE.landCrossSeconds + k * (TOP - LIVE.landCrossSeconds), 6))
     expect(tops.filter((v) => v.started < fire).length).toBeGreaterThanOrEqual(8)
     expect(quiet).toBe(0)
-    expect(low).toBeGreaterThan(C1_TOP - 6)
+    expect(low).toBeGreaterThan(C1_TOP - 2)
+    const CROSS = LIVE.landCrossSeconds
+    for (let k = 0; k + 1 < tops.length && tops[k + 1]!.started + CROSS < fire; k++) {
+      const a = tops[k]!
+      const b = tops[k + 1]!
+      for (const part of [0.25, 0.5, 0.75]) expect(a.gain(b.started + CROSS * part) ** 2 + b.gain(b.started + CROSS * part) ** 2).toBeCloseTo(1, 2)
+      expect(a.gain(b.started + CROSS / 2)).toBeCloseTo(Math.SQRT1_2, 6)
+    }
     expect(place).toBeGreaterThanOrEqual(BODY - TOP - 1e-6)
     expect(place).toBeLessThanOrEqual(BODY + 1e-6)
     expect(last - fire).toBeLessThanOrEqual(0.05 + 1e-3)

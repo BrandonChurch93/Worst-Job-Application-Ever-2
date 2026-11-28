@@ -84,6 +84,8 @@ Named as the cue where there is one: `checkbox`, `button-crack`, `unfold`, `dart
 
 `src/audio/cues.ts` on `main` lists the boss cues since the sound builder's table was merged, so `NEEDS.patch` is gone. In that table `session-expired` plays the `popup` cue, and the narrator's live lines `boss.verify` and `boss.slow` hang on the events `checkbox` and `boss-slow`.
 
+`finish-loose` (the Builder's ruling of 28 November): sent on the live site only, with `FINISH.onVoice` off and the camera of the finish kept, at the step on which the button is let go, by a hand or by the page, and the time of the fire is set. It has no sound of its own and no row in any list. It moves the swell: the sound code then knows how far the fire is, `looseDue` of `src/boss/tune.ts`, and lets the swell go on from the place in itself from which its body ends on the fire (`src/audio/NOTES.md`, decision 39). Only the page knows the let-go, so the event stays here.
+
 ## The cursor's ground
 
 The cursor stands on what is under its tip (`cursor.setGround`): 12 on the verify card and on a raised pop-up, 14 on Submit in its socket, 16 on a slab that has landed and on the fallen button. A slab in flight passes over it.
