@@ -34,17 +34,34 @@ export interface StageOptions {
 }
 
 type Phase = 'arrive' | 'play' | 'leave' | 'end'
-// Where an arrow lay on the screen when its slab stood edge on, and its height. `p`, `hold` and `size` are there under a visitor's hand only: the power of the ease, the steps from the seam to the first frame of 60 on which the new page shows it (a slab exactly edge on shows nothing that lies on it, so a seam that falls on a frame counts to the next), and how large it was drawn there, 1 being its size at the height of the screen. `mid` says the place is the middle of the body of a figure the page drew in the arrow's place: the arrow's own middle is brought from it.
-interface Left { sx: number; sy: number; z: number; p?: number; hold?: number; size?: number; mid?: boolean }
+// Where an arrow lay on the screen when its slab stood edge on, and its height. `hold` and `size` are there under a visitor's hand only: the steps from the seam to the first frame of 60 on which the new page shows it (a slab exactly edge on shows nothing that lies on it, so a seam that falls on a frame counts to the next), and how large it was drawn there, 1 being its size at the height of the screen. `gap` is how far from the hand's own arrow it lay on that first frame, on the screen and in size, and `level` the share of the frames its steps hold level. `mid` says the place is the middle of the arrow, or of the body of a figure the page drew in the arrow's place: the arrow's own middle is brought from it.
+interface Left { sx: number; sy: number; z: number; hold?: number; size?: number; gap?: { sx: number; sy: number; size: number }; level?: number; mid?: boolean }
 // The pages whose arrow, in the film, is not lifted to the hand over place when the page turns: it stays where it stands, on the button it has pressed, and goes over with its slab.
 export const STAYS_ON: readonly string[] = ['marketing']
 // After such a page the arrow is brought from where it lay on the screen when its slab stood edge on to the hand over place, over the first `frames` frames of 60 of the arriving half, eased out, its height likewise. `clear` is the least it keeps over the face of the arriving slab.
 export const BROUGHT = { frames: 10, clear: 6 }
 const broughtSteps = Math.round((BROUGHT.frames * stepHz) / 60)
-// Under a visitor's hand, after a page that left while the hand did not have the arrow: the arrow is brought from where it last lay on the screen to the hand's own arrow as it lies on the coming slab on each frame, over `frames` frames of 60 counted from the first frame the new page shows, and is the hand's own from then on. The ease is `1 - (1 - t) ** p`, with `p` as large as a first step of `first` px allows, `steep` at most (a cubic) and 1 at least (even steps). `nearest` is the share of the way from the screen to the eye it may stand at: the view draws nothing nearer than 1500 px before the screen.
-export const CLOSES = { frames: 14, first: 38, steep: 3, nearest: 0.4 }
+// Under a visitor's hand, after a page that left while the hand did not have the arrow: the arrow is drawn as far from the hand's own arrow of each frame, as that one lies on the coming slab, as the ease leaves of the gap between the two on the first frame the new page shows, over `frames` frames of 60 counted from that frame, and is the hand's own from then on. The gap's steps hold level and then fall to nothing as a cubic lands, so they never grow. The level is as high as leaves the first step on the screen, the slab's own carry of the hand's arrow counted in, at `first` px, where the gap allows that with a last step of `last` px at most; a larger gap is crossed in the same frames with the first step as small as that last step allows. A gap the plain cubic crosses with a first step under that has no level. `nearest` is the share of the way from the screen to the eye it may stand at: the view draws nothing nearer than 1500 px before the screen.
+export const CLOSES = { frames: 14, first: 38, last: 1, nearest: 0.4 }
 const closesSteps = Math.round((CLOSES.frames * stepHz) / 60)
-const closesBy = (way: number): number => Math.min(CLOSES.steep, Math.max(1, way > CLOSES.first ? Math.log(1 - CLOSES.first / way) / Math.log(1 - 1 / CLOSES.frames) : CLOSES.steep))
+const landing = (level: number): number => (1 + 2 * level) * (1 - level) ** 2
+export const closesLevel = (gap: number, step = CLOSES.first): number => {
+  const first = step > 0 ? Math.min(1, Math.max(0, ((3 * gap) / (CLOSES.frames * step) - 1) / 2)) : 1
+  const least = gap / (CLOSES.last * CLOSES.frames ** 3)
+  if (landing(first) >= least) return first
+  let lo = 0
+  let hi = first
+  for (let i = 0; i < 48; i++) {
+    const mid = (lo + hi) / 2
+    if (landing(mid) >= least) lo = mid
+    else hi = mid
+  }
+  return lo
+}
+export const closesEase = (u: number, level: number): number => {
+  const w = 3 / (1 + 2 * level)
+  return u <= level ? w * u : 1 - ((w * (1 - level)) / 3) * ((1 - u) / (1 - level)) ** 3
+}
 // The middle of the arrow as the Decision page draws it at rest, from its tip, in px at its own size: the mean place of its pixels, measured on the picture.
 export const MIDDLE = { x: 19.8, y: 30.5 }
 // The pages that leave with a figure of their own drawn in the arrow's place. A unit of the film that follows one asks it where that figure's body lay.
@@ -157,11 +174,7 @@ export class Stage {
     this.leftOn = null
     if (arrive) this.cursor.reset(at.x, this.page.scroll() + at.y, true)
     else this.cursor.reset(this.page.start.x, this.page.start.y)
-    if (this.brought && this.cursor.hand) {
-      const hold = frameSteps - (this.step % frameSteps)
-      const to = this.riding(this.middle(this.cursor.pose(), this.brought), arriveTurn(hold / turnSteps))
-      this.brought = { ...this.brought, size: this.brought.size ?? 1, p: closesBy(Math.hypot(to.sx - this.brought.sx, to.sy - this.brought.sy)), hold }
-    }
+    if (this.brought && this.cursor.hand) this.brought = { ...this.brought, size: this.brought.size ?? 1, hold: frameSteps - (this.step % frameSteps) }
   }
 
   reset(): void {
@@ -194,8 +207,7 @@ export class Stage {
 
   private staysOn(): boolean { return this.o.mode === 'film' && STAYS_ON.includes(this.page.unit) }
 
-  private edgeOn(): Left {
-    const c = this.cursor.pose()
+  private edgeOn(c: CursorPose = this.cursor.pose()): Left {
     const k = homeDistance() / (homeDistance() - (540 - (c.y - this.page.scroll())))
     return { sx: 960 + (c.x - 960) * k, sy: 540 + c.z * k, z: c.z }
   }
@@ -208,11 +220,13 @@ export class Stage {
     return { sx: 960 + (c.x - 960) * k, sy: 540 - (flat * Math.cos(a) - c.z * Math.sin(a)) * k, z }
   }
 
-  // Under a visitor's hand, when the page leaves while the hand does not have the arrow: where it lies on the screen with its slab edge on.
+  // Under a visitor's hand, when the page leaves while the hand does not have the arrow: where its middle lies on the screen with its slab edge on.
   private leftLoose(): Left | null {
     const c = this.cursor
     if (!c.hand || !(c.taken || c.inBall || !c.onPage)) return null
-    return { ...this.edgeOn(), size: homeDistance() / (homeDistance() - (540 - (c.y - this.page.scroll()))) }
+    const pose = c.pose()
+    const at = pose.inBall && pose.centred ? pose : this.middle(pose, { mid: true })
+    return { ...this.edgeOn(at), size: homeDistance() / (homeDistance() - (540 - (at.y - this.page.scroll()))), mid: true }
   }
 
   // Where the body of a figure the page draws in the arrow's place lies on the screen with its slab edge on.
@@ -226,7 +240,7 @@ export class Stage {
   private leaves(): Left | null { return this.staysOn() ? this.edgeOn() : this.stood() ?? this.leftLoose() }
 
   // The pose whose place is the middle of the arrow, where the arrow is brought by its middle.
-  private middle(c: CursorPose, from: Left): CursorPose { return from.mid ? { ...c, x: c.x + MIDDLE.x * c.scale, y: c.y + MIDDLE.y * c.scale } : c }
+  private middle(c: CursorPose, from: { mid?: boolean }): CursorPose { return from.mid ? { ...c, x: c.x + MIDDLE.x * c.scale, y: c.y + MIDDLE.y * c.scale } : c }
 
   // A unit of the film has a stage of its own. Where the arrow of the unit before it lay when that unit's slab stood edge on, when that unit keeps its arrow on the page or draws a figure in its place.
   private leftBefore(): Left | null {
@@ -255,7 +269,7 @@ export class Stage {
     const from: Left | null = this.brought ?? this.leftBefore()
     if (!from || this.phase !== 'arrive') return c
     const a = this.turnAt()
-    if (from.p !== undefined) return this.closing(c, from, a)
+    if (from.hold !== undefined) return this.closing(c, from, a)
     if (from.mid) return this.standing(c, from)
     if (this.phaseStep >= broughtSteps && a === 0) return c
     const e = 1 - (1 - Math.min(1, this.phaseStep / broughtSteps)) ** 3
@@ -285,19 +299,37 @@ export class Stage {
     const k = homeDistance() / (homeDistance() - c.z)
     const to = { x: 960 + (c.x - 960) * k, y: 540 + (c.y - scroll - 540) * k }
     const at = { x: from.sx - MIDDLE.x * c.scale * k, y: from.sy - MIDDLE.y * c.scale * k }
-    const e = 1 - (1 - this.phaseStep / closesSteps) ** closesBy(Math.hypot(to.x - at.x, to.y - at.y))
+    const e = closesEase(this.phaseStep / closesSteps, closesLevel(Math.hypot(to.x - at.x, to.y - at.y)))
     return { ...c, x: 960 + (at.x + (to.x - at.x) * e - 960) / k, y: scroll + 540 + (at.y + (to.y - at.y) * e - 540) / k }
   }
 
-  // Under a hand: the arrow closes on the hand's own arrow of this step, which lies on the coming slab. Its place on the screen is eased between the two, and it lies where the line of sight through that place meets the plane the hand's arrow lies in, as high over the slab as that one, drawn as large as the ease says.
+  // On the first frame the new page shows the arrow: how far the place it left lies from the hand's own arrow of that frame.
+  private gapped(): void {
+    const from = this.brought
+    if (!from || this.phase !== 'arrive' || from.hold === undefined || this.phaseStep !== from.hold) return
+    const d = homeDistance()
+    const pose = this.middle(this.cursor.pose(), from)
+    const to = this.riding(pose, this.turnAt())
+    const gap = { sx: from.sx - to.sx, sy: from.sy - to.sy, size: from.size! - d / (d - to.z) }
+    const far = Math.hypot(gap.sx, gap.sy)
+    // The slab carries the hand's arrow on while the gap closes: the first step on the screen is the two together, and it is that step `first` bounds.
+    const next = this.riding(pose, arriveTurn(Math.min(1, (this.phaseStep + frameSteps) / turnSteps)))
+    const carry = { sx: next.sx - to.sx, sy: next.sy - to.sy }
+    const along = far > 0 ? (carry.sx * gap.sx + carry.sy * gap.sy) / far : 0
+    const room = CLOSES.first ** 2 - (carry.sx ** 2 + carry.sy ** 2) + along ** 2
+    this.brought = { ...from, gap, level: closesLevel(far, room > 0 ? Math.min(CLOSES.first, along + Math.sqrt(room)) : 0) }
+  }
+
+  // Under a hand: the arrow closes on the hand's own arrow of this step, which lies on the coming slab. Its place on the screen is that arrow's and what the ease leaves of the gap, and it lies where the line of sight through that place meets the plane the hand's arrow lies in, as high over the slab as that one, drawn as large as the ease says.
   private closing(c: CursorPose, from: Left, a: number): CursorPose {
     if (this.phaseStep >= from.hold! + closesSteps) return c
-    const e = 1 - (1 - Math.max(0, (this.phaseStep - from.hold!) / closesSteps)) ** from.p!
     const d = homeDistance()
     const to = this.riding(this.middle(c, from), a)
-    const sx = from.sx + (to.sx - from.sx) * e
-    const sy = from.sy + (to.sy - from.sy) * e
-    const size = from.size! + (d / (d - to.z) - from.size!) * e
+    const gap = from.gap ?? { sx: from.sx - to.sx, sy: from.sy - to.sy, size: from.size! - d / (d - to.z) }
+    const left = 1 - closesEase(Math.max(0, (this.phaseStep - from.hold!) / closesSteps), from.level ?? 0)
+    const sx = to.sx + gap.sx * left
+    const sy = to.sy + gap.sy * left
+    const size = d / (d - to.z) + gap.size * left
     const up = 540 - sy
     const meets = (d * Math.cos(a) - c.z) / (d * Math.cos(a) + up * Math.sin(a))
     if (meets >= 1 - CLOSES.nearest) {
@@ -385,6 +417,7 @@ export class Stage {
     this.unitStep++
     this.phaseStep++
     this.step++
+    this.gapped()
     this.advancePhase(emit, raw)
   }
 
