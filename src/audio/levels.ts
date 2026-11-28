@@ -87,6 +87,15 @@ export const LIVE = {
   loopFadeSeconds: 0.03,
   // On the live site the swell of the finish goes out over this long as the fire sounds. In the film its tail runs on under the fire.
   landCutSeconds: 0.05,
+  // Where the swell starts into itself, and where it jumps on in itself, it comes in from nothing over this long.
+  // 0.12 s: the first 0.02 s then lie 20 dB or more under the file's top wherever in the file it starts.
+  landInSeconds: 0.12,
+  // Where nobody knows yet when the fire comes, the top of the swell is held: the last landTopSeconds of its body again and again, each crossed into the next over landCrossSeconds.
+  // 0.5 s and 0.25 s: the kept swell rises 1.5 dB over its last 0.5 s, and crossed over half its length a repeat steps back by no more than 0.4 dB from one 0.05 s to the next.
+  landTopSeconds: 0.5,
+  landCrossSeconds: 0.25,
+  // A crossing in even power is a quarter of a sine laid as this many straight pieces.
+  evenSteps: 8,
   toneFadeInSeconds: 0.4,
   // The careers page stays on screen this long after the turn away from it begins, and comes on screen this long after the turn to it begins: half a turn.
   // The room tone is out by then on the way in, and starts then on the way out.

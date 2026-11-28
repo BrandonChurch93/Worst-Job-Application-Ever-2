@@ -18,7 +18,7 @@ const sr = 48000
 const fps = cut.fps
 const tail = Math.round(ROW.lands!.tail * sr)
 const head = Math.round(0.1 * sr)
-const fade = Math.round(LIVE.loopFadeSeconds * sr)
+const fade = Math.round(LIVE.landInSeconds * sr)
 
 const file = (seconds: number) => {
   const n = Math.round(seconds * sr)
@@ -92,7 +92,7 @@ describe('the swell in the film\'s mix', () => {
     }
   })
 
-  it('starts later into itself when the charge is shorter than its body, coming in over the short fade, and never before the arms', () => {
+  it('starts later into itself when the charge is shorter than its body, coming in from nothing over LIVE.landInSeconds, and never before the arms', () => {
     const a = 40
     const f = a + 100
     const r = film([{ name: 'finish-arms', frame: a }, { name: 'finish-fire', frame: f }], (f + 60) / fps)
@@ -103,8 +103,9 @@ describe('the swell in the film\'s mix', () => {
     expect(sign(r, at(a))).toBe(0)
     expect(sign(r, at(a) + 1)).toBe(1)
     const c = r.sound.channels[0]!
-    expect(Math.abs(c[at(a) + fade / 4]!)).toBeLessThan(Math.abs(c[at(a) + fade / 2]!))
-    expect(Math.abs(c[at(a) + fade / 2]!)).toBeLessThan(Math.abs(c[at(a) + fade]!))
+    expect(Math.abs(c[at(a) + fade / 16]!)).toBeLessThan(Math.abs(c[at(a) + fade / 8]!))
+    expect(Math.abs(c[at(a) + fade / 8]!)).toBeLessThan(Math.abs(c[at(a) + fade / 4]!))
+    expect(Math.abs(c[at(a) + fade / 32]!)).toBeLessThan(Math.abs(c[at(a) + fade / 16]!))
     expect(sign(r, at(f) - 1)).toBe(1)
     expect(sign(r, at(f))).toBe(-1)
     expect(sign(r, at(f) + tail)).toBe(0)

@@ -753,6 +753,7 @@ export function makePage(): PageLogic {
               if (s.own ? !down || s.charge >= whole + FINISH.late : s.charge >= whole) fire()
             } else if (s.own ? !down || s.charge >= whole + FINISH.late : s.charge >= whole - CAMERA.roundLive) {
               s.due = Math.max(u, SHOUT.arms + CAMERA.down[1] + CAMERA.stay) + CAMERA.roundLive
+              io.emit('finish-loose', io.cursor.x, io.cursor.y, false)
               s.round = s.clock - LEAD + s.due - CAMERA.roundLive - u
             }
           }

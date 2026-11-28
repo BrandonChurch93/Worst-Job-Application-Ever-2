@@ -411,3 +411,6 @@ export const CAMERA = {
   fire: { at: [127, -13, 52], az: -225, el: 7.5, tall: 325, fov: 50 },
   blast: { at: [150, 0, 56], az: -224, el: 9, tall: 380, fov: 54 }
 } as const
+
+// The live site with `FINISH.onVoice` off and the finish camera on: the blast goes this many s after the fall when the button is let go, or the page lets go for itself, `u` s after the fall.
+export const looseDue = (u: number): number => Math.max(u, SHOUT.arms + CAMERA.down[1] + CAMERA.stay) + CAMERA.roundLive

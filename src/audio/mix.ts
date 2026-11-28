@@ -208,12 +208,13 @@ export function mixFilm(o: MixInput): MixResult {
       const n = src[0]!.length
       const { wait, skip } = landing(n, Math.round(row.lands!.tail * sr), at(e.frame) - at(from.frame))
       const start = at(from.frame) + wait
+      const landIn = Math.min(Math.round(LIVE.landInSeconds * sr), n - Math.round(row.lands!.tail * sr) - skip)
       if (skip >= n) continue
       const gains = panGains(e.x)
       const until = Math.min(length, start + n - skip)
       for (let i = start; i < until; i++) {
         const k = i - start + skip
-        const g = skip > 0 && i - start < fadeLen ? (i - start) / fadeLen : 1
+        const g = skip > 0 && i - start < landIn ? (i - start) / landIn : 1
         if (src.length === 1) {
           const v = src[0]![k]! * g
           fx[0]![i]! += v * gains.left
