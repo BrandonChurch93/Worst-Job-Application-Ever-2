@@ -188,6 +188,13 @@ export function duckSpans(lines: { start: number; end: number }[], attack: numbe
   return out
 }
 
+// How far a cue of OVER_VOICE is let through the hold-down, t seconds after it began: 1 for its first seconds, then down to 0 in a straight line.
+// Its gain under a line is duck + (1 - duck) * overVoice, where duck is the gain of the other effects.
+export function overVoice(t: number, o: { seconds: number; easeSeconds: number }): number {
+  if (t <= o.seconds) return 1
+  return o.easeSeconds > 0 ? Math.max(0, 1 - (t - o.seconds) / o.easeSeconds) : 0
+}
+
 // The gain of the effects at a time, from 1 down to the ducked level and back.
 export function duckAt(t: number, spans: { from: number; to: number }[], low: number, attack: number, release: number, first = 0): number {
   for (let i = first; i < spans.length; i++) {

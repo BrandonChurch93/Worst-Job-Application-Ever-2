@@ -61,6 +61,14 @@ export const DUCK = {
   releaseSeconds: 0.3
 }
 
+// A cue that is let through the hold-down under a line as it begins: for its first `seconds` it is not held down, and over `easeSeconds` after them it comes down to where the other effects are.
+export const OVER_VOICE: Record<string, { seconds: number; easeSeconds: number }> = {
+  'finish-fire': {
+    seconds: 0.3,
+    easeSeconds: 0.1
+  }
+}
+
 export const LIVE = {
   // A plain audio element that has not become playable after this long counts as not loaded.
   elementLoadSeconds: 5,
