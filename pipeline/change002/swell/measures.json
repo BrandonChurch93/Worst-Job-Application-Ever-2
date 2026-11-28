@@ -1,0 +1,290 @@
+{
+ "c1": {
+  "seconds": 3.0,
+  "loudestSecondDb": -24.0,
+  "loudestSecondFrom": 1.9,
+  "underShoutDb": 9.7,
+  "peakDb": -15.31,
+  "truePeakDb": -13.63,
+  "thirdsDb": [
+   -34.63,
+   -28.91,
+   -24.13
+  ],
+  "tailDb": -26.06,
+  "longestGapSeconds": 0.0,
+  "startsAfterSeconds": 0.0,
+  "largestFallDb": 0.12,
+  "tenthsDb": [
+   -37.6,
+   -37.5,
+   -36.6,
+   -35.7,
+   -34.9,
+   -34.6,
+   -33.7,
+   -33.1,
+   -32.4,
+   -31.7,
+   -31.5,
+   -30.4,
+   -30.3,
+   -29.3,
+   -28.8,
+   -28.5,
+   -27.9,
+   -27.1,
+   -26.4,
+   -26.3,
+   -25.7,
+   -24.8,
+   -24.9,
+   -24.0,
+   -23.8,
+   -23.4,
+   -22.8,
+   -22.5
+  ],
+  "lastSecondDb": -24.25,
+  "lastSecondMidDb": -49.16,
+  "lastSecondMidShare": 0.0032,
+  "lastSecondLowDb": -32.18,
+  "lastSecondHighDb": -25.19,
+  "laptop": {
+   "loudestSecondDb": -24.63,
+   "lostDb": 0.63,
+   "thirdsDb": [
+    -34.83,
+    -30.27,
+    -24.88
+   ]
+  },
+  "phone": {
+   "loudestSecondDb": -24.68,
+   "lostDb": 0.68,
+   "thirdsDb": [
+    -35.25,
+    -30.39,
+    -24.93
+   ]
+  },
+  "centreHzByThird": [
+   1516.0,
+   2657.0,
+   5873.0
+  ],
+  "centreUnder200HzByThird": [
+   136.0,
+   105.0,
+   139.0
+  ],
+  "strongestLowHzByThird": [
+   137.0,
+   78.0,
+   160.0
+  ],
+  "withShout": {
+   "sumPeakAtSeconds": 2.409,
+   "shoutGainDb": 5.61,
+   "shoutLoudestSecondDb": -14.0,
+   "sumTruePeakDb": -1.07,
+   "sumPeakDb": -1.09,
+   "swellMidLastSecondDb": -49.16,
+   "voiceMidLastSecondDb": -17.19,
+   "swellMidUnderVoiceDb": 31.96
+  },
+  "sha256": "b1ca1fef4e687de07c3b726c0e17616a6520c4da9f9cb26099a2b6ff14c15553"
+ },
+ "c2": {
+  "seconds": 3.0,
+  "loudestSecondDb": -24.0,
+  "loudestSecondFrom": 1.92,
+  "underShoutDb": 9.7,
+  "peakDb": -15.36,
+  "truePeakDb": -14.47,
+  "thirdsDb": [
+   -34.64,
+   -28.87,
+   -24.04
+  ],
+  "tailDb": -26.83,
+  "longestGapSeconds": 0.0,
+  "startsAfterSeconds": 0.0,
+  "largestFallDb": 0.7,
+  "tenthsDb": [
+   -37.6,
+   -37.5,
+   -36.7,
+   -35.6,
+   -34.8,
+   -35.1,
+   -33.6,
+   -32.8,
+   -32.6,
+   -31.8,
+   -31.9,
+   -30.1,
+   -29.6,
+   -30.3,
+   -28.4,
+   -28.3,
+   -28.2,
+   -27.2,
+   -26.2,
+   -26.4,
+   -25.8,
+   -24.9,
+   -24.5,
+   -24.1,
+   -23.9,
+   -23.5,
+   -22.5,
+   -22.0
+  ],
+  "lastSecondDb": -24.15,
+  "lastSecondMidDb": -50.28,
+  "lastSecondMidShare": 0.0024,
+  "lastSecondLowDb": -28.0,
+  "lastSecondHighDb": -26.7,
+  "laptop": {
+   "loudestSecondDb": -25.95,
+   "lostDb": 1.95,
+   "thirdsDb": [
+    -37.57,
+    -33.38,
+    -26.3
+   ]
+  },
+  "phone": {
+   "loudestSecondDb": -26.0,
+   "lostDb": 2.0,
+   "thirdsDb": [
+    -38.17,
+    -33.68,
+    -26.36
+   ]
+  },
+  "centreHzByThird": [
+   896.0,
+   1300.0,
+   3618.0
+  ],
+  "centreUnder200HzByThird": [
+   93.0,
+   98.0,
+   118.0
+  ],
+  "strongestLowHzByThird": [
+   71.0,
+   78.0,
+   124.0
+  ],
+  "withShout": {
+   "sumPeakAtSeconds": 2.409,
+   "shoutGainDb": 5.61,
+   "shoutLoudestSecondDb": -14.0,
+   "sumTruePeakDb": -0.59,
+   "sumPeakDb": -0.63,
+   "swellMidLastSecondDb": -50.28,
+   "voiceMidLastSecondDb": -17.19,
+   "swellMidUnderVoiceDb": 33.08
+  },
+  "sha256": "8017507b13a029e661df4321655795fb39258606697a902d951e4125326ec8fc"
+ },
+ "c3": {
+  "seconds": 3.0,
+  "loudestSecondDb": -24.0,
+  "loudestSecondFrom": 1.92,
+  "underShoutDb": 9.7,
+  "peakDb": -15.14,
+  "truePeakDb": -15.13,
+  "thirdsDb": [
+   -34.67,
+   -28.89,
+   -24.0
+  ],
+  "tailDb": -27.3,
+  "longestGapSeconds": 0.0,
+  "startsAfterSeconds": 0.0,
+  "largestFallDb": 1.31,
+  "tenthsDb": [
+   -37.6,
+   -37.3,
+   -36.9,
+   -35.7,
+   -34.8,
+   -35.2,
+   -33.6,
+   -32.8,
+   -32.7,
+   -31.8,
+   -32.1,
+   -30.0,
+   -29.5,
+   -30.8,
+   -28.3,
+   -28.3,
+   -28.4,
+   -27.2,
+   -26.1,
+   -26.5,
+   -25.8,
+   -24.8,
+   -24.5,
+   -24.0,
+   -23.9,
+   -23.8,
+   -22.0,
+   -22.1
+  ],
+  "lastSecondDb": -24.1,
+  "lastSecondMidDb": -48.13,
+  "lastSecondMidShare": 0.004,
+  "lastSecondLowDb": -25.34,
+  "lastSecondHighDb": -30.83,
+  "laptop": {
+   "loudestSecondDb": -29.12,
+   "lostDb": 5.12,
+   "thirdsDb": [
+    -39.21,
+    -36.77,
+    -30.23
+   ]
+  },
+  "phone": {
+   "loudestSecondDb": -29.34,
+   "lostDb": 5.34,
+   "thirdsDb": [
+    -40.77,
+    -37.78,
+    -30.54
+   ]
+  },
+  "centreHzByThird": [
+   443.0,
+   443.0,
+   1290.0
+  ],
+  "centreUnder200HzByThird": [
+   86.0,
+   99.0,
+   120.0
+  ],
+  "strongestLowHzByThird": [
+   45.0,
+   78.0,
+   124.0
+  ],
+  "withShout": {
+   "sumPeakAtSeconds": 2.405,
+   "shoutGainDb": 5.61,
+   "shoutLoudestSecondDb": -14.0,
+   "sumTruePeakDb": -0.65,
+   "sumPeakDb": -0.69,
+   "swellMidLastSecondDb": -48.13,
+   "voiceMidLastSecondDb": -17.19,
+   "swellMidUnderVoiceDb": 30.94
+  },
+  "sha256": "f1db4615af8e3695868305519e80f2575fe10792be3c96cfd2ecc474c87f50d8"
+ }
+}

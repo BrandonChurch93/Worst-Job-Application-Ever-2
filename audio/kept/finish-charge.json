@@ -1,0 +1,117 @@
+{
+  "id": "finish-charge",
+  "kind": "cue",
+  "cue": "finish-charge",
+  "variant": null,
+  "class": "mechanism",
+  "loop": false,
+  "beat": null,
+  "liveKey": null,
+  "group": null,
+  "describes": "The one swell of the finish: the charge gathering, rising without a break to its top",
+  "index": null,
+  "words": null,
+  "text": null,
+  "prompt": "Made for free from paid takes of this build, with no call to the sound service (the one swell of the finish, made by the sound helper on November 28 as candidate c1 of three; its make.py, bench.py, measures.json, REPORT.md and listening.md are kept in pipeline/change002/swell/). 48 kHz, one channel, 3.0 s: a body of 2.8 s and a tail of 0.2 s. Two kept sounds. The air: vacuum-roar joined end to start with a 0.3 s equal-power crossfade, played at a speed that rises without a break from 0.3 to 2.0 over the 2.8 s and is held through the tail; a moving low-pass from 4000 to 16000 Hz, there by 1.5 s; a moving high-pass at 100 Hz until 0.6 s, rising to 2500 Hz at 1.8 s; set at -22 dB over 1.8 to 2.8 s. The low hum: power-down reversed, its speed rising in a straight line from 0.40 to 0.776, low-pass 220 Hz, set at -22 dB. On the sum: the voice's band, 160 Hz to 2.5 kHz, taken out from 1.5 s (a crossfade over 0.3 s), so the shout stands clear; one rising curve of level from -18 dB at the start to 0 at 2.8 s; fade in 0.03 s; the last 0.2 s faded out; a soft knee 8 dB over the level of the last second; gain so that the loudest second is -24.0 dB (true peak -13.63 dB). Measured by the helper: no gap, the largest fall from one tenth of a second to the next 0.12 dB, the level by half seconds -36.3, -33.0, -30.0, -27.1, -24.6, -23.9 dB. It takes the place of the four short charges, which are not kept.",
+  "settings": {
+    "made": "layered for free from paid takes",
+    "call": null,
+    "recipe": "pipeline/change002/swell/make.py"
+  },
+  "askedSeconds": null,
+  "cost": "0",
+  "take": {
+    "number": 1,
+    "round": "change-002-layer",
+    "file": "take-1.wav",
+    "sha256": "b1ca1fef4e687de07c3b726c0e17616a6520c4da9f9cb26099a2b6ff14c15553",
+    "filed": "2026-11-28T19:30:31.267Z",
+    "measured": {
+      "seconds": 3,
+      "start": 0.006,
+      "end": 2.994,
+      "peakDb": -15.31,
+      "rmsDb": -27.25,
+      "lufs": -24.36,
+      "truePeakDb": -13.7,
+      "low": 0.162,
+      "mid": 0.306,
+      "high": 0.532,
+      "tailDb": -9.09,
+      "hits": 1,
+      "hitsAt": [
+        {
+          "start": 0.012,
+          "end": 2.98,
+          "peakDb": -15.31
+        }
+      ]
+    },
+    "line": null
+  },
+  "chain": {
+    "trimStart": 0.006,
+    "trimEnd": 2.994,
+    "cutToSeconds": null,
+    "fadeInMs": 3,
+    "fadeOutMs": 120,
+    "lowCutHz": 60,
+    "levelMeasure": "peak",
+    "levelDb": -10,
+    "gainDb": 4.52,
+    "channels": 1,
+    "loop": null
+  },
+  "measured": {
+    "seconds": 2.988,
+    "start": 0,
+    "end": 2.974,
+    "peakDb": -10,
+    "rmsDb": -22.83,
+    "lufs": -20.08,
+    "truePeakDb": -8.91,
+    "low": 0.146,
+    "mid": 0.313,
+    "high": 0.542,
+    "tailDb": -9.79,
+    "hits": 1,
+    "hitsAt": [
+      {
+        "start": 0.006,
+        "end": 2.954,
+        "peakDb": -10
+      }
+    ]
+  },
+  "listener": {
+    "by": "the audio evaluation tool: 3 asks, 3 whole, 0 void. It heard the sound as the site plays it, after the build's chain, played three times in a row, and was told the cue's line, as the sheet's eighth question asks",
+    "asks": 3,
+    "whole": 3,
+    "heard": "A synthetic rushing sound with a hum that smoothly rises in pitch and intensity to a peak. / A fast, continuous synthetic whoosh that rises sharply in pitch. / A synthesized sci-fi sound effect of energy charging up with a continuous rising pitch and rushing noise.",
+    "madeOf": "Synthesizer and filtered white noise. / Synthesized white noise and a rising electronic oscillator. / Synthesizer, white noise, digital oscillators",
+    "events": "1 / 1 / 1",
+    "voice": false,
+    "voiceVotes": "0 yes, 3 no",
+    "word": false,
+    "wordVotes": "0 yes, 3 no",
+    "music": false,
+    "musicVotes": "0 yes, 3 no",
+    "melody": false,
+    "melodyVotes": "0 yes, 3 no",
+    "fits": true,
+    "fitsVotes": "3 yes, 0 no",
+    "basis": [
+      "The continuous upward pitch sweep and rushing noise sound exactly like energy charging up to a peak without a break.",
+      "The sound is a single uninterrupted electronic sweep that combines a rushing noise with an ascending hum, exactly matching the description of gathering energy.",
+      "The audio features a continuous upward sweep in pitch from a low hum to a high peak layered with a rushing whoosh, perfectly matching the description of energy gathering."
+    ],
+    "sameRoom": null
+  },
+  "why": "The one swell of the finish, made for free from two paid takes of this build by the sound helper (candidate c1). A listening model that was told the cue's line said it fits, 3 of 3, on the sound as the site plays it after the chain, and heard one event each time (heard as a synthetic rushing sound with a hum that smoothly rises in pitch and intensity to a peak). Told nothing, 13 of the helper's 13 answers said it rises and 10 named a power-up or a charge. A model cannot hear as a person does; Brandon's ear decides on the live site and on Preview 18.",
+  "forced": false,
+  "problems": [],
+  "fixture": false,
+  "file": "finish-charge.wav",
+  "seconds": 2.988,
+  "sha256": "31a9ec9930868f77716cc887e7d2d19318017f160d9191a512b50d21d7a881fc"
+}
