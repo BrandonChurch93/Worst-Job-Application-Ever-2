@@ -3,8 +3,8 @@ import { config, stepHz } from '../src/config'
 import { pages } from '../src/pages'
 import { homeDistance } from '../src/stage/camera'
 import { BotDriver } from '../src/stage/bots'
-import { BROUGHT, CLEAR, filmFlow, filmOptions, liveFlow, ScriptDriver, Stage, STAYS_ON, wholeFilmFlow } from '../src/stage/stage'
-import type { Driver, DriverView, Pointer } from '../src/stage/types'
+import { BROUGHT, CLEAR, CLOSES, filmFlow, filmOptions, liveFlow, ScriptDriver, Stage, STAYS_ON, wholeFilmFlow } from '../src/stage/stage'
+import type { Driver, DriverView, PageMaker, Pointer, StepIo } from '../src/stage/types'
 
 const PER = Math.round(stepHz / 60)
 const WHOLE = Math.round(config.film.units.reduce((n, u) => n + u.seconds, 0) * 60)
@@ -132,4 +132,146 @@ describe('on the running site a hand back that a page turn finds under way', () 
       if (before > 1) for (let k = first; k < first + 5; k++) expect(step(k), `frame ${k + 1}`).toBeGreaterThanOrEqual(before * 0.5)
     })
   }
+})
+
+// The keen visitor to the end of the careers page. From the step its leaving half begins the hand is `own`'s: it is given the steps since the seam, -1 before it.
+class Hand implements Driver {
+  readonly name = 'bot' as const
+  at: Pointer | null = null
+  private seam = -1
+  constructor(private inner: BotDriver, private own: ((after: number, bot: Pointer) => Pointer) | null) {}
+  input(view: DriverView): Pointer {
+    const bot = this.inner.input(view)
+    if (view.page.unit === 'step1' && this.seam < 0) this.seam = view.step
+    const mine = this.own && ((view.page.unit === 'marketing' && view.turning) || this.seam >= 0)
+    return (this.at = mine ? this.own!(this.seam < 0 ? -1 : view.step - this.seam, bot) : bot)
+  }
+}
+
+interface Shown { page: string; turning: boolean; turn: number; sx: number; sy: number; size: number; hx: number; hy: number; hsize: number; lift: number; px: number; py: number; own: boolean; edge: { sx: number; sy: number } }
+interface Told { page: string; turning: boolean; pressed: boolean; down: boolean; x: number; y: number }
+
+const visit = (own: ((after: number, bot: Pointer) => Pointer) | null, told?: Told[]): { rows: Shown[]; seam: number } => {
+  const d = new Hand(new BotDriver('keen', config.seed), own)
+  const spied: Record<string, PageMaker> = { ...pages }
+  let stage: Stage | null = null
+  if (told) {
+    spied.step1 = () => {
+      const page = pages.step1!()
+      const step = page.step.bind(page)
+      page.step = (io: StepIo) => {
+        told.push({ page: page.unit, turning: stage!.turning, pressed: io.pressed, down: io.pointer.down, x: io.pointer.x, y: io.pointer.y })
+        step(io)
+      }
+      return page
+    }
+  }
+  const s = (stage = new Stage({ mode: 'live', flow: liveFlow(), pages: spied, driver: d, seed: config.seed }))
+  const D = homeDistance()
+  const rows: Shown[] = []
+  for (let i = 0; i < 60 * 60 && rows.filter((r) => r.page === 'step1' && !r.turning).length < 6; i++) {
+    const f = s.frameAt(((i + 1) * PER) / stepHz)
+    const c = f.cursor
+    const a = c.rides === true ? f.turn : 0
+    const flat = 540 - (c.y - f.scroll)
+    const v = flat * Math.cos(a) - c.z * Math.sin(a)
+    const z = flat * Math.sin(a) + c.z * Math.cos(a)
+    const k = D / (D - z)
+    // The hand's own arrow of this frame: the body as it lies on its slab, turned with it.
+    const b = s.cursor.pose()
+    const flatB = 540 - (b.y - f.scroll)
+    const kb = D / (D - (flatB * Math.sin(f.turn) + b.z * Math.cos(f.turn)))
+    const ke = D / (D - flat)
+    rows.push({ page: s.page.unit, turning: s.turning, turn: f.turn, sx: 960 + (c.x - 960) * k, sy: 540 - v * k, size: c.scale * k, hx: 960 + (b.x - 960) * kb, hy: 540 - (flatB * Math.cos(f.turn) - b.z * Math.sin(f.turn)) * kb, hsize: b.scale * kb, lift: c.z - b.z, px: d.at!.x, py: d.at!.y, own: JSON.stringify({ ...c, z: 0 }) === JSON.stringify({ ...b, z: 0 }), edge: { sx: 960 + (c.x - 960) * ke, sy: 540 + c.z * ke } })
+  }
+  return { rows, seam: rows.findIndex((r) => r.page === 'step1') }
+}
+
+const far = (a: { sx: number; sy: number }, b: { sx: number; sy: number }): number => Math.hypot(a.sx - b.sx, a.sy - b.sy)
+const stride = (rows: Shown[], k: number): number => far(rows[k]!, rows[k - 1]!)
+
+// The careers page takes the arrow from the hand for its button, so it leaves with the arrow where the page had it. By the Builder's rulings of 20:38 and 21:06 UTC, November 28, and of the answer to the note of 21:27:
+// the arriving arrow begins where the leaving one lay with its slab edge on and closes, in 14 frames, on the hand's own arrow of each frame as it lies on the coming slab; from then on it is the hand's own arrow.
+// `own` says the drawn arrow is the body's pose, as every other turn of the running site draws it, the hop of the seat apart, which is in `lift`.
+const SEAT = Math.round(0.6 * 30)
+const closes = (rows: Shown[], seam: number): void => {
+  expect(far(rows[seam]!, rows[seam - 1]!.edge), 'the first arriving frame from the leaving place').toBeLessThanOrEqual(0.01)
+  expect(Math.abs(rows[seam]!.size / rows[seam - 1]!.size - 1), 'its size across the seam').toBeLessThanOrEqual(0.02)
+  expect(rows[seam + CLOSES.frames - 1]!.own, 'still on its way a frame before').toBe(false)
+  for (let k = seam + CLOSES.frames; k < rows.length; k++) {
+    expect(rows[k]!.own, `frame ${k + 1} is the hand's own arrow`).toBe(true)
+    expect(far(rows[k]!, { sx: rows[k]!.hx, sy: rows[k]!.hy }), `frame ${k + 1}`).toBeLessThanOrEqual(1)
+    expect(rows[k]!.lift, `the hop on frame ${k + 1}`).toBeGreaterThanOrEqual(0)
+    if (k < seam + SEAT) expect(rows[k]!.lift, `no hop before the seat, frame ${k + 1}`).toBe(0)
+  }
+  expect(rows[seam + SEAT]!.turn).toBe(0)
+  expect(rows[seam + SEAT - 1]!.turn).toBeLessThan(0)
+}
+
+describe('on the running site the arrow of a page that had taken it comes back to the hand across the turn', () => {
+  it('the keen hand, still, 346 px from where the arrow will lie: it begins where the leaving arrow lay, no step to the seat is over 40 px or larger than the one before, and from 14 frames after the first it is the hand\'s own arrow', () => {
+    const { rows, seam } = visit(null)
+    const left = rows[seam - 1]!.edge
+    const way = far(left, rows[seam + SEAT]!)
+    expect(way).toBeGreaterThan(340)
+    expect(way).toBeLessThan(352)
+    closes(rows, seam)
+    for (let k = seam; k <= seam + SEAT; k++) expect(stride(rows, k), `frame ${k + 1}`).toBeLessThanOrEqual(40)
+    expect(stride(rows, seam + 1), 'the first step').toBeLessThanOrEqual(CLOSES.first)
+    for (let k = seam + 2; k <= seam + SEAT; k++) expect(stride(rows, k), `frame ${k + 1}`).toBeLessThanOrEqual(stride(rows, k - 1) + 1e-6)
+    for (let k = seam; rows[k]!.turning; k++) expect(Math.hypot(rows[k]!.px - rows[seam]!.px, rows[k]!.py - rows[seam]!.py), 'the hand is still').toBe(0)
+  })
+
+  it('a still hand in the far corner, about 1245 px: fourteen steps that are near even, none to the seat larger than the one before by more than 1.5 px, and the hand\'s own arrow from 14 frames after the first', () => {
+    const corner = { x: 2, y: 1078, down: false }
+    const { rows, seam } = visit(() => corner)
+    const way = far(rows[seam - 1]!.edge, rows[seam + SEAT]!)
+    expect(way).toBeGreaterThan(1235)
+    expect(way).toBeLessThan(1255)
+    closes(rows, seam)
+    const steps = Array.from({ length: CLOSES.frames }, (_, n) => stride(rows, seam + 1 + n))
+    const mean = steps.reduce((t, x) => t + x, 0) / steps.length
+    for (const x of steps) expect(Math.abs(x - mean)).toBeLessThanOrEqual(6)
+    for (let k = seam + 2; k <= seam + SEAT; k++) expect(stride(rows, k), `frame ${k + 1}`).toBeLessThanOrEqual(stride(rows, k - 1) + 1.5)
+    for (let k = seam + 1; k <= seam + SEAT; k++) expect(Math.abs(rows[k]!.size / rows[k - 1]!.size - 1), `the size on frame ${k + 1}`).toBeLessThanOrEqual(0.03)
+  })
+
+  it('a still hand about 900 px away: no step to the seat is larger than the one before by more than 1.5 px, and the hand\'s own arrow from 14 frames after the first', () => {
+    const { rows, seam } = visit(() => ({ x: 300, y: 900, down: false }))
+    const way = far(rows[seam - 1]!.edge, rows[seam + SEAT]!)
+    expect(way).toBeGreaterThan(880)
+    expect(way).toBeLessThan(920)
+    closes(rows, seam)
+    for (let k = seam + 2; k <= seam + SEAT; k++) expect(stride(rows, k), `frame ${k + 1}`).toBeLessThanOrEqual(stride(rows, k - 1) + 1.5)
+  })
+
+  it('a hand that moves 20 px a frame while the arrow closes: from 14 frames after the first the arrow is the hand\'s own arrow of that frame, on every frame', () => {
+    const from = { x: 400, y: 800 }
+    const { rows, seam } = visit((after) => ({ x: from.x + 4 * Math.max(0, after), y: from.y - 3 * Math.max(0, after), down: false }))
+    for (let k = seam + 1; k <= seam + CLOSES.frames + 12; k++) expect(Math.hypot(rows[k]!.px - rows[k - 1]!.px, rows[k]!.py - rows[k - 1]!.py), 'the hand moves').toBeCloseTo(20, 6)
+    expect(far(rows[seam + 6]!, { sx: rows[seam + 6]!.hx, sy: rows[seam + 6]!.hy }), 'still on its way at 6 frames').toBeGreaterThan(20)
+    for (let k = seam + CLOSES.frames + 1; k <= seam + CLOSES.frames + 12; k++) expect(far({ sx: rows[k]!.hx, sy: rows[k]!.hy }, { sx: rows[k - 1]!.hx, sy: rows[k - 1]!.hy }), 'the hand\'s own arrow moves too').toBeGreaterThan(5)
+    closes(rows, seam)
+  })
+
+  it('a press made while the arrow closes is not taken where the arrow is drawn: the page is told no press through the turn, and one still held when the turn ends is told at the hand', () => {
+    const at = (after: number): boolean => after >= 5 * PER
+    const still = { x: 960, y: 247 }
+    const brief: Told[] = []
+    const short = visit((after) => ({ ...still, down: at(after) && after < 9 * PER }), brief)
+    expect(far(short.rows[short.seam + 5]!, { sx: short.rows[short.seam + 5]!.hx, sy: short.rows[short.seam + 5]!.hy }), "the arrow from the hand's own when the button goes down").toBeGreaterThan(50)
+    const through = brief.filter((t) => t.turning)
+    expect(through.length).toBeGreaterThanOrEqual(30 * PER)
+    expect(through.some((t) => t.pressed || t.down)).toBe(false)
+    expect(brief.some((t) => t.pressed)).toBe(false)
+    const held: Told[] = []
+    const long = visit((after) => ({ ...still, down: at(after) }), held)
+    expect(held.filter((t) => t.turning).some((t) => t.pressed || t.down)).toBe(false)
+    const first = held.find((t) => t.pressed)!
+    expect(first, 'the press, once the page is seated').toBeDefined()
+    expect(first.turning).toBe(false)
+    expect(long.rows[long.seam]!.px).toBe(still.x)
+    expect(Math.hypot(first.x - still.x, first.y - still.y), 'the press from the hand').toBeLessThanOrEqual(1)
+    expect(held.filter((t) => t.down).every((t) => Math.hypot(t.x - still.x, t.y - still.y) <= 1), 'every step the button is told down, at the hand').toBe(true)
+  })
 })
