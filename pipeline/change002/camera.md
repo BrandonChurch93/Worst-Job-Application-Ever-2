@@ -551,3 +551,31 @@ Test: `tests/b-camera.test.ts`, "its rubber does not draw a piece of a hose that
 On the rubber of before it failed with `expected -1 to be greater than 5144`.
 
 `npx tsc --noEmit -p .` exit 0. The tests of the cursor's model, its acting, the finish, the tug and the stand-ins, 24 files: 24 passed, 344 tests passed, 5 skipped, exit 0.
+
+## Order (2): the tone of the rubber (the Builder's orders of 21:47Z and 23:02Z, 28 November)
+
+MEASURED before any tuning. Level is luma (0.2126, 0.7152, 0.0722) of the 8 bit picture; every figure is a median.
+
+The approved sheet, `references/approved-002/finish-poses.png`, the Powering up figure. Boxes set by hand on clear stretches, dark px (below 150) worn in by 2 px; the white face is a polygon inside the outline.
+
+| part | level | of the white face (208.1) |
+|---|---|---|
+| arms | 24.3 | 0.117 |
+| legs | 35.8 | 0.172 |
+| arms and legs together | 32.4 | 0.156 |
+| fists | 35.2 | 0.169 |
+| shoes (they stand in the gold flames) | 70.4 | 0.338 |
+| fists and shoes together | 47.8 | 0.23 |
+
+Of the limbs' px 7.5 percent are over twice the limbs' median. The limbs' median colour is 42, 31, 13.
+
+The film, 1920 by 1080, tier final. Parts by the masks (each part drawn in a flat colour), worn in by 1 px; the white face is the body's px at level 170 or more.
+
+| frame | state | limbs | fists and shoes | white face | limbs of face | fists and shoes of face | px over twice the limbs' median |
+|---|---|---|---|---|---|---|---|
+| 8760 | before the turn (2ac15398) | 34.2 | 65.4 | 252.1 | 0.136 | 0.259 | 6.2 percent in 9 parts |
+| 8760 | after the turn (1b948a1d) | 69.6 | 65.6 | 252.1 | 0.276 | 0.260 | 0 |
+| 2520 | before the turn | 39.1 | 52.2 | 231.4 | 0.169 | 0.226 | 0.4 percent |
+| 2520 | after the turn | 56.1 | 52.9 | 231.4 | 0.243 | 0.229 | 0 |
+
+So before the turn the limbs were dark because the eye saw the hose's far wall from inside, with normals turned away; the fists and shoes were never dark. The rubber itself, lit, is at about a quarter of the white face.
