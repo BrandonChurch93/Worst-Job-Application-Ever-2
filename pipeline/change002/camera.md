@@ -579,3 +579,41 @@ The film, 1920 by 1080, tier final. Parts by the masks (each part drawn in a fla
 | 2520 | after the turn | 56.1 | 52.9 | 231.4 | 0.243 | 0.229 | 0 |
 
 So before the turn the limbs were dark because the eye saw the hose's far wall from inside, with normals turned away; the fists and shoes were never dark. The rubber itself, lit, is at about a quarter of the white face.
+
+### The pass
+
+The bar, as set at 23:02Z: arms and legs together 0.12 to 0.17 of the white face on 8760 and on 2520; fists and shoes together 0.18 to 0.26; highlight px 3 to 12 percent of each limb, in one band; widths unchanged; other frames the same picture where no limb shows. From the order of 21:47Z: on 2520 the limbs within 6 levels of before the turn; limbs and fists within 10 levels of each other; 0 px of the body and the white face changed.
+
+The change, in `rubberOf` in `src/cursor/act/arms.ts`, numbers of the one rubber only (hoses, hands and shoes are all that rubber): colour 0x222223 to 0x080808, `specularIntensity` 0.85 to 0.32, and a coat over it, `clearcoat` 0.25 with `clearcoatRoughness` 0.18. Roughness 0.56 and the grain stay. The light, the flames, the ground and the body are not touched. The numbers were found on draft pictures of 8760 and 2520 with the rubber's numbers set from outside (26 sets); that tool is not in the commit.
+
+What makes the tone, MEASURED on 2520 at tier draft: with no reflection of the studio the rubber is at level 27, with it at 57; with the colour pure black it is still at 46. So the old pale tone was the wide reflection, not the colour.
+
+MEASURED after the pass, 1920 by 1080, tier final, the same masks:
+
+| frame | limbs | arms | legs | fists and shoes | fists | shoes | white face | limbs of face | fists and shoes of face |
+|---|---|---|---|---|---|---|---|---|---|
+| 8760 | 40.3 | 49.4 | 36.4 | 38.1 | 37.2 | 39.3 | 252.1 | 0.160 | 0.151 |
+| 2520 | 33.2 | 33.2 | none | 30.2 | 30.2 | none | 231.4 | 0.144 | 0.131 |
+| 9900 | 48.1 | none in focus | 48.1 | 41.2 | 90.3 | 40.6 | 198.4 | 0.242 | 0.208 |
+| 10362 | 26.1 | 25.9 | 26.9 | 25.9 | 21.9 | 36.2 | 252.1 | 0.104 | 0.103 |
+| 10452 | 23.1 | 22.2 | 28.2 | 24.9 | 21.9 | 30.9 | 250.1 | 0.093 | 0.100 |
+
+Against the bar:
+- Limbs on 8760: 0.160. MET. Limbs on 2520: 0.144, MET; 5.9 levels under before the turn (39.1), MET by 0.1.
+- Fists and shoes: 0.151 on 8760 and 0.131 on 2520. NOT MET, the bar is 0.18 to 0.26. On 8760 no flame stands at a shoe; the two shoes are at 34.1 (right) and 45.1 (left); without the left shoe 0.146, without the right 0.152, fists alone 0.148. Hoses, hands and shoes are one rubber and the hands come out a little under the hoses in every set tried, so with one rubber the limbs cannot be under 0.17 and the hands over 0.18. On the approved sheet the fists alone are at 0.169 and the 0.23 is the shoes in the flames.
+- Limbs and fists within 10 levels: 2.2 on 8760, 3.0 on 2520. MET.
+- Highlight px (over twice the limbs' median) on 8760: 7.4 percent of all limb px, MET as a whole; by limb 14.1 (left arm), 13.7 (right arm), 3.0 (left leg), 1.2 (right leg): NOT MET for the two arms (over 12) and the right leg (under 3). Against each limb's own median: 10.9, 5.1, 3.1, 1.8. In one band: NOT MET as counted, the px over the line lie in 23 pieces, the largest 38 px: the band's brightest stretches, broken by the grain and by the bends. On 2520: 14.2 percent, the left arm 25.1 and the right 2.7: NOT MET for the left arm, whose whole upper side faces the studio's light.
+- White face px changed by over 8 against 1b948a1d: 0 on each of the five frames. Body px changed by over 8: 0 on each. Body px changed at all: 64, 97, 55, 130, 135 (2520, 8760, 9900, 10362, 10452), by at most 4 levels 3 px or more from the rubber. So "0 px changed" is NOT MET to the last level, MET over 8.
+- 4950, no limb: 0 px differ. MET.
+- Widths: no shape code is touched and the masks were not drawn again; not measured anew.
+- 9900 is not in the bar: the legs are seen close from behind in blue light and stand at 0.242.
+
+What I SEE (`proof/camera/tone-8760.jpg`, `tone-2520.jpg`, `tone-9900.jpg`, `tone-10362.jpg`, `tone-10452.jpg`: 1b948a1d above, after below, real size left, 3 times right; `tone-8760-beside-approved.jpg`: the approved Powering up figure beside 8760 before and after)
+- 8760: the limbs, fists and shoes are near black where they were brown grey. Along the upper side of each arm and the left leg runs one thin pale line. On the knuckles and on each shoe there are small bright points. Beside the approved figure: its rubber has a wider, softer light along the top and no points; mine is a thinner line and points.
+- 2520: the arms are darker; the left arm has a pale band along its outer side about a third of its width.
+- 9900: the near leg, out of focus, has a thin pale line down it with a small orange point at its upper end, where before it had a wide grey sheen. It looks like a scratch to me.
+- 10362 and 10452: the limbs are darker on the dark ground (0.10 of the face) and stand out from it less than before.
+
+Test: `tests/b-camera.test.ts`, "its rubber is near black with a narrow band of gloss over a dim wide sheen" (the rubber's numbers; it draws no picture). On the rubber of before it failed with `expected 0.01680737574872402 to be less than 0.004`.
+
+`npx tsc --noEmit -p .` exit 0. The same 24 test files: 24 passed, 345 tests passed, 5 skipped, exit 0.

@@ -61,17 +61,19 @@ export function unseated<T extends THREE.BufferGeometry>(shape: T): T {
 
 let shared: { grain: THREE.DataTexture; palm: THREE.BufferGeometry; joint: THREE.BufferGeometry } | null = null
 
-// Each pair of arms has a rubber of its own, made when the pair is made. Pieces of one render order are drawn in the order their materials were made, so one rubber for every pair would be drawn before or after a body by which frame first asked for arms.
+// Near black rubber: a dim wide sheen from the grained rubber itself and over it a thin smooth coat that gives one narrow band of light along the lit side of a hose. Each pair of arms has a rubber of its own, made when the pair is made. Pieces of one render order are drawn in the order their materials were made, so one rubber for every pair would be drawn before or after a body by which frame first asked for arms.
 function rubberOf(grain: THREE.DataTexture): THREE.MeshPhysicalMaterial {
   return seat(
     studio(
       new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color().setHex(0x222223, THREE.SRGBColorSpace),
+        color: new THREE.Color().setHex(0x080808, THREE.SRGBColorSpace),
         roughness: 0.56,
         metalness: 0,
         normalMap: grain,
         normalScale: new THREE.Vector2(0.07, 0.07),
-        specularIntensity: 0.85
+        specularIntensity: 0.32,
+        clearcoat: 0.25,
+        clearcoatRoughness: 0.18
       })
     )
   )
@@ -328,7 +330,7 @@ const FIST = 0.08
 
 interface Draw { position: THREE.BufferAttribute; normal: THREE.BufferAttribute; seat: THREE.BufferAttribute; palms: THREE.InstancedMesh; joints: THREE.InstancedMesh }
 
-// Two thin matte black rubber arms with small plain hands of three fingers and a thumb. Three draws for the pair: both tubes as one mesh, then the palms and the finger joints as instances.
+// Two thin black rubber arms with small plain hands of three fingers and a thumb. Three draws for the pair: both tubes as one mesh, then the palms and the finger joints as instances.
 export const makeArms: (() => Arms) | null = () => {
   const s = parts()
   const rubber = rubberOf(s.grain)
