@@ -12,7 +12,7 @@ import { ABOVE, fadesOf, feetFor, finishShot, marksOf, riseFades, riseShot, unde
 import { BEAM } from '../../boss/finish/fx'
 import { clearSpot as clearOf } from '../../boss/spot'
 import { BREAKS, buttonAt, SIZE, WORD, wordAt } from '../../boss/look1/pose'
-import { keepView, LEAD, setBar, setFinish, setView, viewOf } from '../../boss/viewof'
+import { keepView, LEAD, setBar, setFinish, setLive, setView, viewOf } from '../../boss/viewof'
 import { drawArena, drawRules, drawTurretOff, drawWeapons } from '../../boss/weapons'
 import { frame, toWorld } from '../../stage/camera'
 import { drawLayout, type DrawOptions } from '../../shell/layout'
@@ -935,6 +935,7 @@ export function makePage(): PageLogic {
       setView(v)
       setFinish(figure())
       setBar(barLeft())
+      setLive(s.mode === 'live')
       if (look && v) {
         const whole = { x: 0, y: 0, w: 1920, h: SCREEN_H, z1: 0, tone: 'dark' as const }
         const at = keepView(s.mode === 'film' ? 0 : 1, Math.round(s.time * stepHz))

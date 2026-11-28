@@ -7,7 +7,8 @@ import { grainNormalMap } from '../../../shell/materials'
 import { controls } from '../../../shell/real/controls'
 import type { Shape } from '../../../stage/types'
 import { makeSlab } from '../../step1/real/slabs'
-import { fx, overlay } from '../../step1/real/turret-fx'
+import { fx, fxSteps, overlay } from '../../step1/real/turret-fx'
+import type { Steps } from '../../../boss/slices'
 
 const heights = config.scale.heights
 const q = (v: number): number => Math.round(v * 4) / 4
@@ -352,7 +353,15 @@ function makeMuzzle(): THREE.Object3D {
 }
 
 // One of each thing the weapons show, for the warm-up to copy the materials from. They are never shown themselves.
-export const weaponsOnce = { make: (): THREE.Object3D[] => [makeDart(), makeSpark(), makeMuzzle()], drop: (o: THREE.Object3D): void => bossWeapons?.drop?.(o) }
+export const weaponsOnce = {
+  make: (): THREE.Object3D[] => [makeDart(), makeSpark(), makeMuzzle()],
+  *steps(): Steps<THREE.Object3D[]> {
+    yield* fxSteps()
+    yield
+    return [makeDart(), makeSpark(), makeMuzzle()]
+  },
+  drop: (o: THREE.Object3D): void => bossWeapons?.drop?.(o)
+}
 
 export const RING = { parts: 48, from: 24, to: 60, flat: 0.44, ahead: 44, z: 34 }
 let ringMade: THREE.BufferGeometry | null = null

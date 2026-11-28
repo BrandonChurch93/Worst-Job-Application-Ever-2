@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { WARM } from '../../../boss/tune'
+import { once, slice, stepsOf, whole, type SlicedMaker, type Steps } from '../../../boss/slices'
 import type { PartMaker, RealContext } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 
@@ -40,12 +41,15 @@ function standIns(o: THREE.Object3D, seen: Set<string>, out: THREE.Object3D[]): 
   }
 }
 
-export interface Once { make(): THREE.Object3D[]; drop(o: THREE.Object3D): void }
+export interface Once { make(): THREE.Object3D[]; steps?(): Steps<THREE.Object3D[]>; drop(o: THREE.Object3D): void }
+
+// The arrow's sweat and steam, as the arrow's own maker marks them.
+const EFFECTS = 'cursor-effects'
 
 interface Card { renderer: THREE.WebGLRenderer; scene: THREE.Object3D; camera: THREE.Camera }
-interface Slot { inner: PartMaker; like: Shape; more?: Once; ahead: THREE.Object3D | null; lives: number }
+interface Slot { inner: SlicedMaker; like: Shape; more?: Once; ahead: THREE.Object3D | null; run: Steps<THREE.Object3D> | null; lives: number }
 
-export interface WarmState { ahead: boolean[]; queued: number; asked: number; waiting: number; shown: number; frames: number; done: boolean }
+export interface WarmState { ahead: boolean[]; making: boolean; queued: number; asked: number; waiting: number; shown: number; frames: number; done: boolean }
 export interface WarmUp {
   seat(inner: PartMaker): PartMaker
   part(inner: PartMaker, like: Shape, more?: Once): PartMaker
@@ -57,10 +61,12 @@ function free(t: THREE.Object3D): void {
   if ((t as THREE.InstancedMesh).isInstancedMesh) (t as THREE.InstancedMesh).dispose()
 }
 
-// The warm-up. `seat` wraps a part that is on the page from its first frame: once the page has seated and its landing is over, the parts given to `part` are made out of sight, one a frame.
+// The warm-up. `seat` wraps a part that is on the page from its first frame: once the page has seated and its landing is over, the parts given to `part` are made out of sight.
+// `clock` gives the wall clock in seconds, or null: with a clock a frame makes parts of them for WARM.slice seconds and at least one part; without one, each is made whole, one a frame.
+// A part the page asks for while it is being made is finished there and then. The arrow's own effects, which the fight shows first, are warmed with the rest.
 // Every material of theirs then has its program made by the renderer's own compileAsync, which builds beside the main thread, at most WARM.most less WARM.spare programs a frame; when all are ready each is drawn WARM.frames times on a stand-in, WARM.show more a frame.
 // The part made ahead is handed over when the page first asks for it. The renderer is reached through the first stand-in, which stands for a thing already on show and so makes nothing.
-export function warmUp(): WarmUp {
+export function warmUp(clock: () => number | null = () => null): WarmUp {
   const slots: Slot[] = []
   const hall = new THREE.Group()
   hall.name = 'warm-up'
@@ -79,14 +85,17 @@ export function warmUp(): WarmUp {
   let live = 0
   let done = false
   let checking = false
+  let effects = false
 
-  const build = (slot: Slot, s: Shape, ctx: RealContext): THREE.Object3D => {
-    const group = slot.inner.make(s, ctx)
-    const once = slot.more?.make() ?? []
-    group.userData.once = once
+  const more = (x: Once): Steps<THREE.Object3D[]> => (x.steps ? x.steps() : once(() => x.make()))
+  function* build(slot: Slot, s: Shape, ctx: RealContext, parts: boolean): Steps<THREE.Object3D> {
+    const group = parts ? yield* stepsOf(slot.inner, s, ctx) : slot.inner.make(s, ctx)
+    if (parts) yield
+    const extra = !slot.more ? [] : parts ? yield* more(slot.more) : slot.more.make()
+    group.userData.once = extra
     if (live > 0 && !done) {
       group.traverse((c) => standIns(c, seen, queue))
-      for (const x of once) x.traverse((c) => standIns(c, seen, queue))
+      for (const x of extra) x.traverse((c) => standIns(c, seen, queue))
     }
     return group
   }
@@ -101,7 +110,10 @@ export function warmUp(): WarmUp {
     for (const x of slots) {
       if (x.ahead) letGo(x, x.ahead)
       x.ahead = null
+      x.run?.return(undefined as never)
+      x.run = null
     }
+    effects = false
     for (const t of [...queue, ...asked, ...shown.map((x) => x.t)]) free(t)
     if (eye) free(eye)
     hall.clear()
@@ -149,8 +161,18 @@ export function warmUp(): WarmUp {
     if (ctx.time - seated < WARM.after) return
     const next = slots.find((x) => x.ahead === null && x.lives === 0)
     if (next) {
-      next.ahead = build(next, next.like, ctx)
+      const from = clock()
+      next.run ??= build(next, next.like, ctx, from !== null)
+      const r = from === null ? { done: true as const, value: whole(next.run) } : slice(next.run, () => (clock() ?? from) - from >= WARM.slice)
+      if (r.done) {
+        next.ahead = r.value
+        next.run = null
+      }
       return
+    }
+    if (!effects && card) {
+      effects = true
+      card.scene.traverse((c) => { if (c.userData.part === EFFECTS) standIns(c, seen, queue) })
     }
     if (queue.length > 0) {
       if (!card) return
@@ -212,13 +234,14 @@ export function warmUp(): WarmUp {
       }
     },
     part(inner: PartMaker, like: Shape, more?: Once): PartMaker {
-      const slot: Slot = { inner, like, more, ahead: null, lives: 0 }
+      const slot: Slot = { inner, like, more, ahead: null, run: null, lives: 0 }
       slots.push(slot)
       return {
         key: (s: Shape, ctx: RealContext): string | null => inner.key(s, ctx),
         make(s: Shape, ctx: RealContext): THREE.Object3D {
-          const group = slot.ahead ?? build(slot, s, ctx)
+          const group = slot.ahead ?? whole(slot.run ?? build(slot, s, ctx, false))
           slot.ahead = null
+          slot.run = null
           slot.lives++
           return group
         },
@@ -231,6 +254,6 @@ export function warmUp(): WarmUp {
         }
       }
     },
-    state: (): WarmState => ({ ahead: slots.map((x) => x.ahead !== null), queued: queue.length, asked: asked.length, waiting, shown: shown.length, frames, done })
+    state: (): WarmState => ({ ahead: slots.map((x) => x.ahead !== null), making: slots.some((x) => x.run !== null), queued: queue.length, asked: asked.length, waiting, shown: shown.length, frames, done })
   }
 }

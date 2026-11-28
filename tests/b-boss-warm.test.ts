@@ -208,7 +208,7 @@ describe('the warm-up of the boss page', () => {
         give(made)
       }
       expect(stood, early ? 'left early' : 'played').toBe(early ? all : 0)
-      expect(warm.state()).toEqual({ ahead: [false, false, false], queued: 0, asked: 0, waiting: 0, shown: 0, frames: 0, done: false })
+      expect(warm.state()).toEqual({ ahead: [false, false, false], making: false, queued: 0, asked: 0, waiting: 0, shown: 0, frames: 0, done: false })
       return [gone, materials.size]
     }
     const played = await count(false)
