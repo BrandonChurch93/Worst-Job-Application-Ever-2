@@ -59,7 +59,7 @@ export interface SoundIndex {
   sfx: { id: string; at: number; bytes: number; seconds: number; mime: string }[]
   loops: { id: string; file: string; seconds: number; mime: string; bytes?: number; sha256?: string }[]
   // words: the text the take was recorded from, with its pause marks. starts: the seconds from the file's start at which each phrase starts.
-  lines: { id: string; file: string; seconds: number; mime: string; bytes?: number; sha256?: string; words?: string; starts?: number[] }[]
+  lines: { id: string; file: string; seconds: number; mime: string; bytes?: number; sha256?: string; words?: string; starts?: number[]; peak?: number; holdEnd?: number }[]
 }
 
 type Bus = 'fx' | 'voice' | 'tone'
@@ -226,7 +226,7 @@ function graphBackend(Maker: ContextMaker): Backend {
           g.linearRampToValueAtTime(low, s.from)
         } else if (t < s.to) g.linearRampToValueAtTime(low, Math.max(s.from, t + DUCK.attackSeconds))
         if (s.to > t) g.setValueAtTime(low, Math.max(s.to, t + DUCK.attackSeconds))
-        g.linearRampToValueAtTime(1, Math.max(s.to, t) + DUCK.releaseSeconds)
+        g.linearRampToValueAtTime(1, s.to + DUCK.releaseSeconds)
       }
       if (!spans.some((s) => s.to + DUCK.releaseSeconds > t)) g.linearRampToValueAtTime(1, t + DUCK.releaseSeconds)
     },
@@ -624,10 +624,17 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
     }
   }
 
+  // Where the hold-down under a line lets go: at the holdEnd of its row, counted from where its file's start falls on the clock, and never after the booking's end.
+  const fileLead = new WeakMap<Booking, number>()
+  const letGo = (b: Booking): number => {
+    const hold = speaking.get(b)?.holdEnd
+    return hold === undefined ? b.end : Math.max(b.start, Math.min(b.end, b.start - (fileLead.get(b) ?? 0) + hold))
+  }
   const reduck = () => {
     if (!backend) return
     const now = backend.now()
-    backend.duck(duckSpans([...speaking.keys()].filter((b) => b.end > now && b.end > b.start && (LIVE.standInDucks || voices.has(b))), DUCK.attackSeconds, DUCK.releaseSeconds), db(-audio.duckDb))
+    const held = [...speaking.keys()].filter((b) => b.end > now && b.end > b.start && (LIVE.standInDucks || voices.has(b)))
+    backend.duck(duckSpans(held.map((b) => ({ start: b.start, end: letGo(b) })), DUCK.attackSeconds, DUCK.releaseSeconds), db(-audio.duckDb))
   }
 
   const inMode = (mode: SoundMode) => {
@@ -656,6 +663,7 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
     voices.delete(booking)
     if (waits.has(booking) || !line.kept || !loaded.has(line.id)) return
     const v = backend!.play(line.id, { bus: 'voice', when: booking.start, cents: 0, pan: 0, loop: false, ...(offset > 0 ? { offset } : {}) })
+    fileLead.set(booking, offset)
     if (v) voices.set(booking, v)
   }
 
