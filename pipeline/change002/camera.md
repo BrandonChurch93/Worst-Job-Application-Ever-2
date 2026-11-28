@@ -485,3 +485,34 @@ What I SEE (`proof/camera/winding-2520.jpg`, `-4950`, `-8760`, `-9900`, `-10362`
 - 9900: after, the legs begin behind the body's lower edge; no cap stands into the body's shape.
 - 10362: before, the left arm is a ring with black streaks like a comb inside it and the ground seen through; after, it is a solid round tube that passes behind the body's left edge. A piece of leg by the stem that the ground hid before is now seen.
 - 10452: after, the arm's closed shoulder end shows beside the body's edge as a round grey end with a dark slit of about 6 by 3 px, where before there was a black pit of about 20 by 12 px (`proof/camera/winding-10452-end.jpg`, 6 times). Not mended.
+
+## Order (c): 10362 drawn after 2520 differed in 2 px (the Builder's order of 21:47Z, 28 November)
+
+The cause, found by the way the order gave. A hook after each sample's draw wrote out, for all 24 samples of a frame: the camera's and every drawn piece's matrices, every vertex buffer of every drawn piece (positions, normals, the seat's depth), every material's flags and uniforms, every light and its shadow camera, and the list of opaque pieces in the order they were drawn. 10362 fresh against 10362 after 2520 in one session:
+
+- MEASURED the same, bit for bit: the camera, every matrix, every vertex buffer of the standing arrow (so the rig and the seat keep nothing), the bounds and the lit rect.
+- MEASURED not the same: the order of the opaque pieces. Fresh, the body was piece 34 and the arms' tube piece 35; after 2520 the tube, gloves, joints, legs and shoes were pieces 34 to 38 and the body 39. Nothing else in the list moved.
+- Why: `src/core/renderer.ts` line 416 draws opaque pieces of one render order in the order their materials were made (`material.id`). The rubber was one material for every pair of arms, made the first time any arms were asked for and kept in `shared` in `src/cursor/act/arms.ts`. The body's material is made anew each time a figure is made. So the rubber was older than the body when a frame with arms had been drawn before (hoses first, body last) and younger when the finish was the first thing drawn (body first, hoses last). Where a seated hose and the body's edge are equally deep in the depth buffer the later drawn of the two is seen (`depthFunc` less or equal): the 2 px at (989,735) and (990,736).
+- The same order was history's before the turn too; the far wall then met the body's edge at no px that tied on these frames.
+
+The mend, in `src/cursor/act/arms.ts` and `src/cursor/stand/figure.ts`: each pair of arms makes a rubber of its own when it is made (the grain and the hands' shapes stay shared), and the standing arrow makes its arms before its body. The hoses are then always drawn before the body, and at a tie the body is seen. The lying arrow makes its body before its arms, as it did, so there the body is always drawn first. Nothing is worked out per frame for it. The hook is not in the commit.
+
+MEASURED after the mend, 1920 by 1080, tier final, five sessions (`10362,10362,2520,10362`; `8760,10362,9900,8760`; `10452,10362,2520,10452`; `2520,8760`; `9900,10452,2520`), px differing at all:
+
+| frame | against | px |
+|---|---|---|
+| 10362 fresh | 10362 again at once | 0 |
+| 10362 fresh | after 2520 | 0 |
+| 10362 fresh | after 8760 | 0 |
+| 10362 fresh | after 10452 | 0 |
+| 2520 fresh | after 10362; after 10452 and 10362; after 9900 and 10452 | 0, 0, 0 |
+| 8760 fresh | after 2520; after 10362 and 9900 | 0, 0 |
+| 9900 fresh | after 8760 and 10362 | 0 |
+| 10452 fresh | after 9900; after 10362 and 2520 | 0, 0 |
+
+Each of the five frames drawn fresh is the picture of the sheets of 9e592569 to the pixel (0 px), so the counts and widths above stand.
+
+Still not the same between the two orders, with 0 px to show for it: the last digit of the key's and the dome's shadow depth range and bias (for one, 790.5544909014748 against 790.5544909014739; the matrices made of them are the same as 32 bit numbers), and at 8760 the uniforms `pointShadowMatrix` and `arenaScorch`. Their causes are UNKNOWN and not looked for; they are not in the standing arrow.
+
+Test: `tests/b-camera.test.ts`, "its hoses are drawn before its body whatever pair of arms was made before it".
+On the figure of before it failed with `expected 37 to be less than 34`.

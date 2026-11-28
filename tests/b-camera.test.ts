@@ -11,6 +11,7 @@ import { lineTimes } from '../src/audio/standin'
 import { CAMERA, CLOSE, FINISH, LAST, LOOK1_ON, SHOUT, SHOUT_LINE, SHOUT_RULE, shoutFloor, shoutOf, type ShoutMarks } from '../src/boss/tune'
 import { finishNow, viewOf } from '../src/boss/viewof'
 import { config, stepHz } from '../src/config'
+import { makeArms } from '../src/cursor/act/arms'
 import { makeStand } from '../src/cursor/stand/figure'
 import { POSES, at, toPage } from '../src/cursor/stand/rig'
 import { pages } from '../src/pages'
@@ -814,6 +815,28 @@ describe('the standing arrow drawn in pieces of the film', () => {
     expect(b).toEqual(a)
     run.dispose()
     alone.dispose()
+  })
+
+  it('its hoses are drawn before its body whatever pair of arms was made before it', () => {
+    const seen = new Set<number>()
+    for (let n = 0; n < 3; n++) {
+      if (n === 1) makeArms!().dispose()
+      const stand = makeStand()
+      const plane = stand.object.children[0]!
+      const body: number[] = []
+      plane.children[0]!.traverse((x) => {
+        const m = x as THREE.Mesh
+        if (m.isMesh) body.push((m.material as THREE.Material).id)
+      })
+      const rubber = new Set((plane.children[1]!.children as THREE.Mesh[]).map((m) => (m.material as THREE.Material).id))
+      expect(body.length).toBeGreaterThan(0)
+      expect(rubber.size).toBe(1)
+      const id = [...rubber][0]!
+      expect(id).toBeLessThan(Math.min(...body))
+      expect(seen.has(id)).toBe(false)
+      seen.add(id)
+      stand.dispose()
+    }
   })
 })
 

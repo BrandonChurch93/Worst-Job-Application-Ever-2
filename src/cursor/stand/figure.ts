@@ -136,8 +136,9 @@ export function makeStand(): Stand {
   object.name = 'stand'
   const plane = new THREE.Group()
   object.add(plane)
-  const body: BodyModel = makeBody()
+  // The arms before the body: the rubber is then the older material and every hose is drawn before the body, whatever was drawn before this figure was made. Where a seated hose and the body are equally deep the body is the one seen.
   const arms: Arms = makeArms()
+  const body: BodyModel = makeBody()
   plane.add(body.root, arms.root)
   const rubber = (arms.root.children[0] as THREE.Mesh).material as THREE.Material
 

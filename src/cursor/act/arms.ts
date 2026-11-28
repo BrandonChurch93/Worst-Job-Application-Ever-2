@@ -57,26 +57,31 @@ export function unseated<T extends THREE.BufferGeometry>(shape: T): T {
   return shape
 }
 
-let shared: { rubber: THREE.MeshPhysicalMaterial; grain: THREE.DataTexture; palm: THREE.BufferGeometry; joint: THREE.BufferGeometry } | null = null
+let shared: { grain: THREE.DataTexture; palm: THREE.BufferGeometry; joint: THREE.BufferGeometry } | null = null
+
+// Each pair of arms has a rubber of its own, made when the pair is made. Pieces of one render order are drawn in the order their materials were made, so one rubber for every pair would be drawn before or after a body by which frame first asked for arms.
+function rubberOf(grain: THREE.DataTexture): THREE.MeshPhysicalMaterial {
+  return seat(
+    studio(
+      new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color().setHex(0x222223, THREE.SRGBColorSpace),
+        roughness: 0.56,
+        metalness: 0,
+        normalMap: grain,
+        normalScale: new THREE.Vector2(0.07, 0.07),
+        specularIntensity: 0.85
+      })
+    )
+  )
+}
 
 function parts() {
   if (shared) return shared
   const grain = grainNormalMap(ARM.grainPx, config.seed + 7, 1.6)
   grain.repeat.set(2, 5)
-  const rubber = studio(
-    new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color().setHex(0x222223, THREE.SRGBColorSpace),
-      roughness: 0.56,
-      metalness: 0,
-      normalMap: grain,
-      normalScale: new THREE.Vector2(0.07, 0.07),
-      specularIntensity: 0.85
-    })
-  )
-  seat(rubber)
   const palm = unseated(new THREE.SphereGeometry(1, 20, 14).scale(HAND.palm[0]!, HAND.palm[1]!, HAND.palm[2]!))
   const joint = unseated(new THREE.CapsuleGeometry(HAND.finger, HAND.joint, 4, 10).translate(0, HAND.joint / 2, 0))
-  shared = { rubber, grain, palm, joint }
+  shared = { grain, palm, joint }
   return shared
 }
 
@@ -324,6 +329,7 @@ interface Draw { position: THREE.BufferAttribute; normal: THREE.BufferAttribute;
 // Two thin matte black rubber arms with small plain hands of three fingers and a thumb. Three draws for the pair: both tubes as one mesh, then the palms and the finger joints as instances.
 export const makeArms: (() => Arms) | null = () => {
   const s = parts()
+  const rubber = rubberOf(s.grain)
   const root = new THREE.Group()
   const count = 2 * RINGS * RING
   const geometry = new THREE.BufferGeometry()
@@ -356,13 +362,13 @@ export const makeArms: (() => Arms) | null = () => {
     root.add(m)
     return m
   }
-  add(new THREE.Mesh(geometry, s.rubber))
+  add(new THREE.Mesh(geometry, rubber))
   const draw: Draw = {
     position,
     normal,
     seat: sunk,
-    palms: add(new THREE.InstancedMesh(s.palm, s.rubber, 2)),
-    joints: add(new THREE.InstancedMesh(s.joint, s.rubber, 2 * HAND.joints))
+    palms: add(new THREE.InstancedMesh(s.palm, rubber, 2)),
+    joints: add(new THREE.InstancedMesh(s.joint, rubber, 2 * HAND.joints))
   }
   const limbs = [new Limb(-1, 0), new Limb(1, 1)]
   const arms: Arms = {
@@ -386,6 +392,7 @@ export const makeArms: (() => Arms) | null = () => {
       geometry.dispose()
       draw.palms.dispose()
       draw.joints.dispose()
+      rubber.dispose()
     }
   }
   return arms
