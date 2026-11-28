@@ -212,7 +212,7 @@
    "state": "new",
    "what": "one charge of four, 0.93 s apart in the cut list",
    "prompt": "One pulse of energy gathering between two hands, a short rising electric swell with a crackle at its top, medium weight, dry close room, no music, no voice",
-   "note": "one file for the four charges; the engine can play it higher each time"
+   "note": "ordered as one file for four charges. Made one swell of 3 s that lands on the fire, by the Builder's word of 28 November: audio/CHANGE-CUES.json carries its length, its event and its landing, and pipeline/change002/swell/ how it was made. This row keeps the first order"
   },
   {
    "id": "boss-gone",

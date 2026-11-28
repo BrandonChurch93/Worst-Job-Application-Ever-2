@@ -100,6 +100,7 @@ One row for each kept sound and for each sound file the site ships, copied from 
 | `audio/kept/drop-target.1.wav` | Sound effect `drop-target`, variant 1 | Generated with the sound tool, take 1 (build) | `audio/kept/drop-target.1.json` |
 | `audio/kept/drop-target.2.wav` | Sound effect `drop-target`, variant 2 | Generated with the sound tool, take 1 (build) | `audio/kept/drop-target.2.json` |
 | `audio/kept/finish-arms.wav` | Sound effect `finish-arms` | Generated with the sound tool, take 1 (change-002-layer) | `audio/kept/finish-arms.json` |
+| `audio/kept/finish-charge.wav` | Sound effect `finish-charge` | Generated with the sound tool, take 1 (change-002-layer) | `audio/kept/finish-charge.json` |
 | `audio/kept/finish-fist.wav` | Sound effect `finish-fist` | Generated with the sound tool, take 1 (change-002-layer) | `audio/kept/finish-fist.json` |
 | `audio/kept/finish-kneel.wav` | Sound effect `finish-kneel` | Generated with the sound tool, take 1 (change-002-layer) | `audio/kept/finish-kneel.json` |
 | `audio/kept/finish-walk.wav` | Sound effect `finish-walk` | Generated with the sound tool, take 1 (change-002-layer) | `audio/kept/finish-walk.json` |
@@ -207,10 +208,11 @@ One row for each kept sound and for each sound file the site ships, copied from 
 
 | File | What it is | How it was made | Record |
 | --- | --- | --- | --- |
-| `public/audio/sfx.bin` | The 135 short sounds of the site in one file | Made by `npm run sound -- --pack` from the kept sounds of `audio/kept/` named in the index | `public/audio/index.json` |
+| `public/audio/sfx.bin` | The 136 short sounds of the site in one file | Made by `npm run sound -- --pack` from the kept sounds of `audio/kept/` named in the index | `public/audio/index.json` |
 | `public/audio/boss-loop.flac` | The site's copy of `boss-loop` | Made by `npm run sound -- --pack` from `audio/kept/boss-loop.wav` | `audio/kept/boss-loop.json` |
 | `public/audio/room-tone.flac` | The site's copy of `room-tone` | Made by `npm run sound -- --pack` from `audio/kept/room-tone.wav` | `audio/kept/room-tone.json` |
 | `public/audio/shredder.flac` | The site's copy of `shredder` | Made by `npm run sound -- --pack` from `audio/kept/shredder.wav` | `audio/kept/shredder.json` |
+| `public/audio/vacuum-roar.flac` | The site's copy of `vacuum-roar` | Made by `npm run sound -- --pack` from `audio/kept/vacuum-roar.wav` | `audio/kept/vacuum-roar.json` |
 | `public/audio/line.boss.unfold.0.mp3` | The site's copy of `line.boss.unfold.0` | Made by `npm run sound -- --pack` from `audio/kept/line.boss.unfold.0.wav` | `audio/kept/line.boss.unfold.0.json` |
 | `public/audio/line.boss.unfold.1.mp3` | The site's copy of `line.boss.unfold.1` | Made by `npm run sound -- --pack` from `audio/kept/line.boss.unfold.1.wav` | `audio/kept/line.boss.unfold.1.json` |
 | `public/audio/line.boss.unfold.2.mp3` | The site's copy of `line.boss.unfold.2` | Made by `npm run sound -- --pack` from `audio/kept/line.boss.unfold.2.wav` | `audio/kept/line.boss.unfold.2.json` |
@@ -223,7 +225,6 @@ One row for each kept sound and for each sound file the site ships, copied from 
 | `public/audio/line.step1.shredded.0.mp3` | The site's copy of `line.step1.shredded.0` | Made by `npm run sound -- --pack` from `audio/kept/line.step1.shredded.0.wav` | `audio/kept/line.step1.shredded.0.json` |
 | `public/audio/line.step2.crank.0.mp3` | The site's copy of `line.step2.crank.0` | Made by `npm run sound -- --pack` from `audio/kept/line.step2.crank.0.wav` | `audio/kept/line.step2.crank.0.json` |
 | `public/audio/line.step2.crank.1.mp3` | The site's copy of `line.step2.crank.1` | Made by `npm run sound -- --pack` from `audio/kept/line.step2.crank.1.wav` | `audio/kept/line.step2.crank.1.json` |
-| `public/audio/vacuum-roar.flac` | The site's copy of `vacuum-roar` | Made by `npm run sound -- --pack` from `audio/kept/vacuum-roar.wav` | `audio/kept/vacuum-roar.json` |
 
 ## Third-party files
 
