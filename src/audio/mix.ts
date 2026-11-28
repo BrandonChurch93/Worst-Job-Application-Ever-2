@@ -4,8 +4,8 @@ import { allCues, alsoStarts, cueOfEvent, loopCues, pageAfter, pickVariant, quie
 
 export { openingEvents, type OpeningPlan } from './cues'
 import { dehum, master, repitch, type Mastered, type Sound } from './dsp'
-import { DUCK, LIVE, MIX, TONE, db } from './levels'
-import { duckAt, duckSpans } from './narrator'
+import { DUCK, LIVE, MIX, OVER_VOICE, TONE, db } from './levels'
+import { duckAt, duckSpans, overVoice } from './narrator'
 import { standIns, type KeptLine } from './standin'
 
 // page: the page the event came from, when the list of events names it. A page-turn names the page it leaves.
@@ -93,6 +93,8 @@ export function mixFilm(o: MixInput): MixResult {
   const fx = [new Float32Array(length), new Float32Array(length)]
   const voice = new Float32Array(length)
   const tone = [new Float32Array(length), new Float32Array(length)]
+  // What a cue of OVER_VOICE has over the held-down effects as it begins: the cue itself times how far it is let through.
+  let lift: Float32Array[] | null = null
   const placed: Placed[] = []
   const missingCues = new Set<string>()
   const missingLines: string[] = []
@@ -171,6 +173,8 @@ export function mixFilm(o: MixInput): MixResult {
     const n = src[0]!.length
     const until = loop ? end : Math.min(end, start + n)
     const cutShort = !loop && until < start + n
+    const over = OVER_VOICE[cue]
+    if (over) lift ??= [new Float32Array(length), new Float32Array(length)]
     for (let i = start; i < until; i++) {
       const k = loop ? (i - start) % n : i - start
       let g = 1
@@ -183,6 +187,11 @@ export function mixFilm(o: MixInput): MixResult {
       } else {
         fx[0]![i]! += src[0]![k]! * g
         fx[1]![i]! += src[1]![k]! * g
+      }
+      if (over && lift) {
+        const w = g * overVoice((i - start) / sr, over)
+        lift[0]![i]! += src[0]![k]! * w * (mono ? gains.left : 1)
+        lift[1]![i]! += (mono ? src[0]![k]! * gains.right : src[1]![k]!) * w
       }
     }
     // cue stays the cue the table of cues gives the event, where it gives one: the checks find an event's sound by it. id is the sound that was laid.
@@ -290,6 +299,11 @@ export function mixFilm(o: MixInput): MixResult {
     while (span < spans.length && t >= spans[span]!.to + DUCK.releaseSeconds) span++
     const duck = span < spans.length ? duckAt(t, spans, low, DUCK.attackSeconds, DUCK.releaseSeconds, span) : 1
     const fade = Math.min(1, i / edge, (length - 1 - i) / edge)
+    if (lift) {
+      out[0]![i] = (fx[0]![i]! * duck + lift[0]![i]! * (1 - duck) + voice[i]! + tone[0]![i]!) * fade
+      out[1]![i] = (fx[1]![i]! * duck + lift[1]![i]! * (1 - duck) + voice[i]! + tone[1]![i]!) * fade
+      continue
+    }
     out[0]![i] = (fx[0]![i]! * duck + voice[i]! + tone[0]![i]!) * fade
     out[1]![i] = (fx[1]![i]! * duck + voice[i]! + tone[1]![i]!) * fade
   }

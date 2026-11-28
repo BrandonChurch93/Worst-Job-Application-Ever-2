@@ -10,7 +10,7 @@ import { CAPTION, type Caption, type CaptionSource } from '../ui/said'
 import { changeCue, changeLoops, changeStops, coverOf, cueFor, keptChange, landers, landing } from './change'
 import { allCues, alsoStarts, cueOfEvent, earlyEnd, endsSentence, eventCues, loopCues, markStandsFor, openingEvents, pageAfter, pickVariant, quietPage, quietPageCues, spoken, spokenKeysFor, stopEvents, turnWaitsFor, unitPage, waitsFor } from './cues'
 import { dehum } from './dsp'
-import { DUCK, LIVE, TONE, db } from './levels'
+import { DUCK, LIVE, OVER_VOICE, TONE, db } from './levels'
 import { duckSpans, LiveDesk, Narrator, type Booking } from './narrator'
 import { riseAfterFire } from '../ui/rise'
 import { CAMERA, FINISH, LOOK1_ON, SHOUT, SHOUT_LINE, looseDue, shoutTake, voiceShout } from '../boss/tune'
@@ -65,7 +65,8 @@ export interface SoundIndex {
 type Bus = 'fx' | 'voice' | 'tone'
 // offset: the seconds of the sound that are left out at its start.
 // even: its fades keep the power even where it is crossed with another sound, a quarter of a sine in place of a straight line.
-interface PlayOptions { bus: Bus; when: number; cents: number; pan: number; loop: boolean; until?: number; fade?: number; fadeIn?: number; offset?: number; even?: boolean }
+// over: an effect that is let through the hold-down under a line as it begins (OVER_VOICE).
+interface PlayOptions { bus: Bus; when: number; cents: number; pan: number; loop: boolean; until?: number; fade?: number; fadeIn?: number; offset?: number; even?: boolean; over?: { seconds: number; easeSeconds: number } }
 // stop: it goes out from now over the fade. until: it is out at a time to come, having gone down over the fade before it, or from now when that is later.
 interface Voice { stop(fade: number, even?: boolean): void; until(at: number, fade: number): void }
 interface Backend {
@@ -137,13 +138,30 @@ function graphBackend(Maker: ContextMaker): Backend {
       src.playbackRate.value = Math.pow(2, o.cents / 1200)
       const gain = ctx.createGain()
       src.connect(gain)
+      let last: AudioNode = gain
       if (o.bus === 'fx' && buffer.numberOfChannels === 1 && typeof ctx.createStereoPanner === 'function') {
         const pan = ctx.createStereoPanner()
         pan.pan.value = o.pan
         gain.connect(pan)
-        pan.connect(buses[o.bus])
-      } else gain.connect(buses[o.bus])
+        last = pan
+      }
       const when = Math.max(o.when, ctx.currentTime)
+      if (o.over && o.bus === 'fx') {
+        // Two ways on: one past the effects bus to the sum, one through the bus. The first is open as the sound begins and closes as the second opens.
+        const full = when + o.over.seconds
+        const past = ctx.createGain()
+        const under = ctx.createGain()
+        last.connect(past)
+        last.connect(under)
+        past.connect(out)
+        under.connect(buses.fx)
+        past.gain.setValueAtTime(1, when)
+        past.gain.setValueAtTime(1, full)
+        past.gain.linearRampToValueAtTime(0, full + o.over.easeSeconds)
+        under.gain.setValueAtTime(0, when)
+        under.gain.setValueAtTime(0, full)
+        under.gain.linearRampToValueAtTime(1, full + o.over.easeSeconds)
+      } else last.connect(buses[o.bus])
       if (o.offset) src.start(when, o.offset)
       else src.start(when)
       if (o.fadeIn) {
@@ -229,12 +247,13 @@ function graphBackend(Maker: ContextMaker): Backend {
 
 // The named fallback: plain audio elements, one for each sound.
 function elementBackend(): Backend {
-  const elements = new Map<string, { el: HTMLAudioElement; bus: Bus; timers: number[] }>()
+  const elements = new Map<string, { el: HTMLAudioElement; bus: Bus; timers: number[]; full: number }>()
   let level = 1
   let fx = 1
   let timers: number[] = []
-  const volume = (bus: Bus) => Math.max(0, Math.min(1, level * (bus === 'fx' ? fx : 1)))
-  const refresh = () => { for (const e of elements.values()) e.el.volume = volume(e.bus) }
+  // full: the time until which an effect of OVER_VOICE is not held down. An element has one volume and no ramp: it steps down there.
+  const volume = (bus: Bus, full = 0) => Math.max(0, Math.min(1, level * (bus === 'fx' && wallSeconds() >= full ? fx : 1)))
+  const refresh = () => { for (const e of elements.values()) e.el.volume = volume(e.bus, e.full) }
   const later = (at: number, run: () => void): number => window.setTimeout(run, Math.max(0, (at - wallSeconds()) * 1000))
   return {
     kind: 'elements',
@@ -254,7 +273,7 @@ function elementBackend(): Backend {
         done(false)
       }
       el.src = URL.createObjectURL(new Blob([bytes], { type: mime }))
-      elements.set(id, { el, bus: 'fx', timers: [] })
+      elements.set(id, { el, bus: 'fx', timers: [], full: 0 })
     }),
     play(id, o) {
       const e = elements.get(id)
@@ -262,6 +281,8 @@ function elementBackend(): Backend {
       for (const t of e.timers) window.clearTimeout(t)
       e.timers = []
       e.bus = o.bus
+      e.full = o.over && o.bus === 'fx' ? Math.max(o.when, wallSeconds()) + o.over.seconds : 0
+      if (e.full > 0) e.timers.push(later(e.full, refresh))
       const el = e.el
       const stop = () => {
         el.pause()
@@ -271,7 +292,7 @@ function elementBackend(): Backend {
       const start = () => {
         el.loop = o.loop
         el.playbackRate = Math.pow(2, o.cents / 1200)
-        el.volume = volume(o.bus)
+        el.volume = volume(o.bus, e.full)
         try {
           el.currentTime = o.offset ?? 0
         } catch {
@@ -544,7 +565,7 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
       landed.set(cue, { voices, start, skip: fit.skip, body })
       return
     }
-    const voice = b.play(pick.id, { bus: 'fx', when: now, cents: pick.cents, pan, loop, until, fade, fadeIn: loop ? LIVE.loopFadeSeconds : undefined })
+    const voice = b.play(pick.id, { bus: 'fx', when: now, cents: pick.cents, pan, loop, until, fade, fadeIn: loop ? LIVE.loopFadeSeconds : undefined, over: OVER_VOICE[cue] })
     if (voice) running.set(cue, [...(running.get(cue) ?? []).slice(-7), voice])
   }
 
