@@ -34,11 +34,17 @@ export interface StageOptions {
 }
 
 type Phase = 'arrive' | 'play' | 'leave' | 'end'
+// Where an arrow lay on the screen when its slab stood edge on, and its height. `p`, `hold` and `size` are there under a visitor's hand only: the power of the ease, the steps from the seam to the first frame of 60 the new page shows, and how large it was drawn there, 1 being its size at the height of the screen.
+interface Left { sx: number; sy: number; z: number; p?: number; hold?: number; size?: number }
 // The pages whose arrow, in the film, is not lifted to the hand over place when the page turns: it stays where it stands, on the button it has pressed, and goes over with its slab.
 export const STAYS_ON: readonly string[] = ['marketing']
 // After such a page the arrow is brought from where it lay on the screen when its slab stood edge on to the hand over place, over the first `frames` frames of 60 of the arriving half, eased out, its height likewise. `clear` is the least it keeps over the face of the arriving slab.
 export const BROUGHT = { frames: 10, clear: 6 }
 const broughtSteps = Math.round((BROUGHT.frames * stepHz) / 60)
+// Under a visitor's hand, after a page that left while the hand did not have the arrow: the arrow is brought from where it last lay on the screen to the hand's own arrow as it lies on the coming slab on each frame, over `frames` frames of 60 counted from the first frame the new page shows, and is the hand's own from then on. The ease is `1 - (1 - t) ** p`, with `p` as large as a first step of `first` px allows, `steep` at most (a cubic) and 1 at least (even steps). `nearest` is the share of the way from the screen to the eye it may stand at: the view draws nothing nearer than 1500 px before the screen.
+export const CLOSES = { frames: 14, first: 38, steep: 3, nearest: 0.4 }
+const closesSteps = Math.round((CLOSES.frames * stepHz) / 60)
+const frameSteps = Math.round(stepHz / 60)
 // The film's lift is over by the last frame of 60 drawn of the leaving half, one frame before the half is out.
 const liftSteps = turnSteps - Math.round(stepHz / 60)
 // The film's lifted arrow stands nearer the eye, on its own line of sight, while a slab near edge on would cut through it: `under` px of figure below its tip, `over` px of slab and of what stands on it past the tip, `near` the height of the slab's near edge when edge on, `by` the room left between, `from` the tilt in radians where this starts.
@@ -56,7 +62,7 @@ interface Saved {
   run: number
   max: { pointer: number; flippers: number; film?: number }
   lag: { x: number; y: number; left: number }
-  brought?: { sx: number; sy: number; z: number } | null
+  brought?: Left | null
   late?: { raw: boolean; wait: number }
   reached: string[]
   visited: string[]
@@ -100,8 +106,8 @@ export class Stage {
   private max = { pointer: 0, flippers: 0, film: 0 }
   private inFilm = false
   private lag = { x: 0, y: 0, left: 0 }
-  private brought: { sx: number; sy: number; z: number } | null = null
-  private leftOn: { sx: number; sy: number; z: number } | null = null
+  private brought: Left | null = null
+  private leftOn: Left | null = null
   private late = { raw: false, wait: 0 }
   private reached = new Set<string>()
   private visited = new Set<string>()
@@ -146,6 +152,13 @@ export class Stage {
     this.leftOn = null
     if (arrive) this.cursor.reset(at.x, this.page.scroll() + at.y, true)
     else this.cursor.reset(this.page.start.x, this.page.start.y)
+    if (this.brought && this.cursor.hand) {
+      const hold = (frameSteps - (this.step % frameSteps)) % frameSteps
+      const to = this.riding(this.cursor.pose(), arriveTurn(hold / turnSteps))
+      const way = Math.hypot(to.sx - this.brought.sx, to.sy - this.brought.sy)
+      const p = way > CLOSES.first ? Math.log(1 - CLOSES.first / way) / Math.log(1 - 1 / CLOSES.frames) : CLOSES.steep
+      this.brought = { ...this.brought, size: this.brought.size ?? 1, p: Math.min(CLOSES.steep, Math.max(1, p)), hold }
+    }
   }
 
   reset(): void {
@@ -178,10 +191,25 @@ export class Stage {
 
   private staysOn(): boolean { return this.o.mode === 'film' && STAYS_ON.includes(this.page.unit) }
 
-  private edgeOn(): { sx: number; sy: number; z: number } {
+  private edgeOn(): Left {
     const c = this.cursor.pose()
     const k = homeDistance() / (homeDistance() - (540 - (c.y - this.page.scroll())))
     return { sx: 960 + (c.x - 960) * k, sy: 540 + c.z * k, z: c.z }
+  }
+
+  // Where a pose that lies on its slab stands in the room when the slab is at an angle: its place on the screen and its height.
+  private riding(c: CursorPose, a: number): { sx: number; sy: number; z: number } {
+    const flat = 540 - (c.y - this.page.scroll())
+    const z = flat * Math.sin(a) + c.z * Math.cos(a)
+    const k = homeDistance() / (homeDistance() - z)
+    return { sx: 960 + (c.x - 960) * k, sy: 540 - (flat * Math.cos(a) - c.z * Math.sin(a)) * k, z }
+  }
+
+  // Under a visitor's hand, when the page leaves while the hand does not have the arrow: where it lies on the screen with its slab edge on.
+  private leftLoose(): Left | null {
+    const c = this.cursor
+    if (!c.hand || !(c.taken || c.inBall || !c.onPage)) return null
+    return { ...this.edgeOn(), size: homeDistance() / (homeDistance() - (540 - (c.y - this.page.scroll()))) }
   }
 
   // A unit of the film has a stage of its own. Where the arrow of the unit before it lay when that unit's slab stood edge on, when that unit keeps its arrow on the page.
@@ -208,9 +236,10 @@ export class Stage {
   }
 
   private broughtPose(c: CursorPose): CursorPose {
-    const from = this.brought ?? this.leftBefore()
+    const from: Left | null = this.brought ?? this.leftBefore()
     if (!from || this.phase !== 'arrive') return c
     const a = this.turnAt()
+    if (from.p !== undefined) return this.closing(c, from, a)
     if (this.phaseStep >= broughtSteps && a === 0) return c
     const e = 1 - (1 - Math.min(1, this.phaseStep / broughtSteps)) ** 3
     const d = homeDistance()
@@ -230,6 +259,26 @@ export class Stage {
     if (a === 0) return { ...c, x, y: scroll + 540 - v, z }
     // Until the arriving slab is seated the arrow lies in the slab's plane at that same point of the room, so that the slab's near half never covers it.
     return { ...c, x, y: scroll + 540 - (v * Math.cos(a) + z * Math.sin(a)), z: z * Math.cos(a) - v * Math.sin(a), rides: true }
+  }
+
+  // Under a hand: the arrow closes on the hand's own arrow of this step, which lies on the coming slab. Its place on the screen is eased between the two, and it lies where the line of sight through that place meets the plane the hand's arrow lies in, as high over the slab as that one, drawn as large as the ease says.
+  private closing(c: CursorPose, from: Left, a: number): CursorPose {
+    if (this.phaseStep >= from.hold! + closesSteps) return c
+    const e = 1 - (1 - Math.max(0, (this.phaseStep - from.hold!) / closesSteps)) ** from.p!
+    const d = homeDistance()
+    const to = this.riding(c, a)
+    const sx = from.sx + (to.sx - from.sx) * e
+    const sy = from.sy + (to.sy - from.sy) * e
+    const size = from.size! + (d / (d - to.z) - from.size!) * e
+    const up = 540 - sy
+    const meets = (d * Math.cos(a) - c.z) / (d * Math.cos(a) + up * Math.sin(a))
+    if (meets >= 1 - CLOSES.nearest) {
+      const v = up * meets
+      const z = d * (1 - meets)
+      return { ...c, x: 960 + (sx - 960) * meets, y: this.page.scroll() + 540 - (v * Math.cos(a) + z * Math.sin(a)), scale: c.scale * size * meets, rides: true }
+    }
+    // A slab edge on, or within a degree of it, has no such place before the eye, or one too near it: the arrow then lies in that plane at the depth of the screen, straight over the place.
+    return { ...c, x: sx, y: this.page.scroll() + 540 + c.z / Math.tan(a), scale: c.scale * size, rides: true }
   }
 
   // An arrow that stands in the room while its new page comes in says so, and the view brings the room's lights round to it: they stay with a slab that comes in, so a face that stood still under them went grey.
@@ -368,7 +417,7 @@ export class Stage {
         this.phase = 'end'
         this.phaseStep = 0
       } else {
-        this.leftOn = this.staysOn() ? this.edgeOn() : null
+        this.leftOn = this.staysOn() ? this.edgeOn() : this.leftLoose()
         this.enter(this.index + 1, true, hand)
       }
     }
