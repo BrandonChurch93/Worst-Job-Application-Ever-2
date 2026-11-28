@@ -4,7 +4,7 @@
 // `--pace n`: for the page's first n seconds its clock is given a sixtieth of a second a frame, as on a machine that keeps sixty frames a second; after that the real clock. Without it a slow renderer steps the page a tenth of a second a frame.
 // `--profile file`: the browser's own record of where the script time went is kept in that file (build with `npx vite build --minify false` first to read the names). With `--pace` the clock still runs within a frame, so that work kept to a time budget sees its time pass.
 // `--stop n`: the run ends at second n of the page; the rows that made a program are told and every program is kept with its cache key, and no stretch is told.
-// With `--from` before the tick of the box a third stretch is told first, the seat (`--from` to `checkbox`), and the forming starts at `checkbox`. Each row also keeps the names of the programs made in it and how many stand-ins of the warm-up are in the scene.
+// With `--from` before the tick of the box a third stretch is told first, the seat (`--from` to `checkbox`), and the forming starts at `checkbox`. Each row also keeps the names of the programs made in it and how many stand-ins of the warm-up are in the scene, the ms the page spent putting the frame up, the ms of that spent in the renderer's own draw, and the count of the lamps on show (sun, sun with shadow, point, point with shadow).
 // Told for two stretches: the forming (`--from` to `boss-formed`) and the fight (`boss-formed` and `--seconds` more): the frames, the median, the frames over 33.3 ms, the longest, the frames over twice the median with their seconds, and the programs made.
 // `--stretch finish` plays the finish in place of the forming and the fight: stepped without a picture to 0.6 s before `--arms` (the second of `finish-arms` of that bot), drawn to 1 s after `boss-gone`, and told from `finish-arms` on.
 // Needs one line added to src/main.ts for the run only and never committed, after `let stage = makeStage()`:
@@ -51,6 +51,15 @@ try {
     let putMs = 0
     const put = live.app.put.bind(live.app)
     live.app.put = (...x) => { const t0 = real(); const r = put(...x); putMs += real() - t0; return r }
+    let drawMs = 0
+    const engine = live.app.engine.renderer
+    const draw = engine.render.bind(engine)
+    engine.render = (...x) => { const t0 = real(); const r = draw(...x); drawMs += real() - t0; return r }
+    const lamps = () => {
+      const n = [0, 0, 0, 0]
+      live.app.view.scene.traverseVisible((o) => { if (o.isDirectionalLight) n[o.castShadow ? 1 : 0]++; else if (o.isPointLight) n[o.castShadow ? 3 : 2]++ })
+      return n.join('.')
+    }
     let clock = performance.now()
     let base = real()
     let stamp = -1
@@ -106,8 +115,9 @@ try {
       const info = live.app.engine.renderer.info
       const news = fresh()
       const hall = live.app.view.scene.getObjectByName('warm-up')
-      if (last >= 0) rows.push([Math.round((t - last) * 100) / 100, Math.round(s.time * 1000) / 1000, info.programs ? info.programs.length : -1, news[0], news[1], news[2], hall ? hall.children.length : -1, warm ? ((w) => [w.frames, w.queued, w.waiting, w.asked, w.shown, w.done ? 1 : 0])(warm.state()) : null, Math.round(putMs * 10) / 10])
+      if (last >= 0) rows.push([Math.round((t - last) * 100) / 100, Math.round(s.time * 1000) / 1000, info.programs ? info.programs.length : -1, news[0], news[1], news[2], hall ? hall.children.length : -1, warm ? ((w) => [w.frames, w.queued, w.waiting, w.asked, w.shown, w.done ? 1 : 0])(warm.state()) : null, Math.round(putMs * 10) / 10, Math.round(drawMs * 10) / 10, lamps()])
       putMs = 0
+      drawMs = 0
       if (pace > 0) clock += s.time < pace || last < 0 ? 1000 / 60 : t - last
       last = t
       const formed = seen(until)

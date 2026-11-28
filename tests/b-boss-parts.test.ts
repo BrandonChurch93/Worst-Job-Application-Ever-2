@@ -60,7 +60,8 @@ const steps = <T>(g: Steps<T>): [T, number] => {
   return [r.value, n]
 }
 
-function visit() {
+// `busy`: seconds of the wall clock the page spends each frame between its first question about the seated part and the part's turn.
+function visit(busy = 0) {
   const seat = real.parts['verify-card']!
   const things = card.map((s) => ({ s, o: seat.make(s, context(0)) }))
   const calls: THREE.Object3D[] = []
@@ -70,6 +71,10 @@ function visit() {
   const hall = (): THREE.Object3D | undefined => things.map((x) => x.o.getObjectByName('warm-up')).find((x) => x !== undefined)
   const frame = async (time: number): Promise<void> => {
     const ctx = context(time)
+    if (busy > 0) {
+      seat.key(things[0]!.s, ctx)
+      wall.t += busy
+    }
     for (const x of things) seat.pose!(x.o, x.s, ctx)
     for (const c of hall()?.children ?? []) (c.onBeforeRender as unknown as (r: unknown, s: unknown, c: unknown) => void)(renderer, scene, camera)
     for (let i = 0; i < 4; i++) await Promise.resolve()
@@ -218,10 +223,10 @@ describe('making in parts', () => {
 
 describe('the warm-up of the boss page, made in parts', () => {
   // Frames from the seat until all three things are made ahead, with the wall clock passing `per` seconds at each reading.
-  const frames = async (per: number, live: boolean): Promise<[number, string[][]]> => {
+  const frames = async (per: number, live: boolean, busy = 0): Promise<[number, string[][]]> => {
     setLive(live)
     wall.per = per
-    const v = visit()
+    const v = visit(busy)
     const n = await run(v, 0, allAhead)
     expect(allAhead()).toBe(true)
     const made = take()
@@ -246,6 +251,18 @@ describe('the warm-up of the boss page, made in parts', () => {
     expect(paced[0]).toBeGreaterThan(film[0] + 4)
     expect(paced[0]).toBeLessThan(film[0] + (slow[0] - film[0]) / 3)
     for (const x of [film, still, slow, paced]) expect(x[1]).toEqual(PLAIN)
+  })
+
+  it('counts the time from the page\'s first question about the seated part: a frame in which the page has spent the share before the part\'s turn makes one part only, and the film does not look at it', async () => {
+    const film = await frames(0, false)
+    const still = await frames(0, true)
+    const light = await frames(0, true, WARM.slice / 2)
+    const heavy = await frames(0, true, WARM.slice * 1.5)
+    const filmed = await frames(0, false, WARM.slice * 1.5)
+    expect(light[0]).toBe(still[0])
+    expect(heavy[0]).toBeGreaterThan(film[0] + 60)
+    expect(filmed[0]).toBe(film[0])
+    for (const x of [light, heavy, filmed]) expect(x[1]).toEqual(PLAIN)
   })
 
   it('a press that comes while a thing is being made finishes it and the rest in one go: no thing is handed over with a part missing', async () => {
