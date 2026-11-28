@@ -307,7 +307,7 @@ describe('on the running site the arrow of a page that had taken it comes back t
 })
 
 // The keen visitor to the end of the boss page, which leaves with its finish figure drawn in the arrow's place. `mid` is the middle of the arrow as drawn, `own` that of the hand's own arrow of the frame.
-interface Stood { page: string; turn: number; mid: { sx: number; sy: number }; own: { sx: number; sy: number }; is: boolean; lift: number; fig: { sx: number; sy: number } | null }
+interface Stood { page: string; turn: number; rides: boolean; mid: { sx: number; sy: number }; own: { sx: number; sy: number }; is: boolean; lift: number; fig: { sx: number; sy: number } | null }
 const toDecision = (): { rows: Stood[]; seam: number } => {
   const s = new Stage({ mode: 'live', flow: liveFlow(), pages, driver: new BotDriver('keen', config.seed), seed: config.seed })
   const D = homeDistance()
@@ -321,30 +321,29 @@ const toDecision = (): { rows: Stood[]; seam: number } => {
     const f = s.frameAt(((i + 1) * PER) / stepHz)
     if (s.page.unit !== 'decision' && !(s.page.unit === 'boss' && s.turning)) continue
     const b = s.cursor.pose()
-    rows.push({ page: s.page.unit, turn: f.turn, mid: mid(f.cursor, f.cursor.rides === true ? f.turn : 0, f.scroll), own: mid(b, f.turn, f.scroll), is: JSON.stringify({ ...f.cursor, z: 0 }) === JSON.stringify({ ...b, z: 0 }), lift: f.cursor.z - b.z, fig: edgeOn(s.page.stands?.() ?? null, f.scroll) })
+    rows.push({ page: s.page.unit, turn: f.turn, rides: f.cursor.rides === true, mid: mid(f.cursor, f.cursor.rides === true ? f.turn : 0, f.scroll), own: mid(b, f.turn, f.scroll), is: JSON.stringify({ ...f.cursor, z: 0 }) === JSON.stringify({ ...b, z: 0 }), lift: f.cursor.z - b.z, fig: edgeOn(s.page.stands?.() ?? null, f.scroll) })
   }
   return { rows, seam: rows.findIndex((r) => r.page === 'decision') }
 }
 
 // By the same ruling, on the running site: the Decision page's arrow begins with its middle where the body of the boss page's figure lay with its slab edge on, and closes on the hand's own arrow as the careers turn does.
-// In the keen visit this seam falls on a drawn frame, so the coming slab is exactly edge on on the first arriving frame and no place on it lies under the figure's: the arrow then lies at the depth of the screen straight over that place, as the careers turn's does on such a frame.
+// In the keen visit this seam falls on a drawn frame: the coming slab is exactly edge on there and shows nothing that lies on it, so the arrow first shows on the frame after, and the fourteen frames are counted from that one.
 describe('on the running site the arrow of the Decision page comes from the figure of the boss page', () => {
   const { rows, seam } = toDecision()
-  it('finds the figure on the last frame of the boss page and the seam after it', () => {
+  it('finds the figure on the last frame of the boss page, and the seam after it on a frame whose slab is edge on, where the arrow lies in the slab', () => {
     expect(seam).toBeGreaterThan(20)
     expect(rows[seam - 1]!.fig).not.toBeNull()
     expect(rows[seam]!.turn).toBeCloseTo(-Math.PI / 2, 9)
+    expect(rows[seam]!.rides).toBe(true)
   })
-  it('begins over the place of the figure within 1 px across, above it by no more than the figure stood high, and is one step of the ease from that place on the frame after', () => {
+  it('begins on the place of the figure within 1 px, on the first frame that shows it', () => {
     const from = rows[seam - 1]!.fig!
-    expect(Math.abs(rows[seam]!.mid.sx - from.sx)).toBeLessThanOrEqual(1)
-    expect(from.sy - rows[seam]!.mid.sy).toBeGreaterThan(0)
-    expect(from.sy - rows[seam]!.mid.sy).toBeLessThanOrEqual(30)
-    expect(Math.hypot(rows[seam + 1]!.mid.sx - from.sx, rows[seam + 1]!.mid.sy - from.sy)).toBeLessThanOrEqual(CLOSES.first)
+    expect(Math.hypot(rows[seam + 1]!.mid.sx - from.sx, rows[seam + 1]!.mid.sy - from.sy)).toBeLessThanOrEqual(1)
   })
-  it(`is the hand's own arrow from ${CLOSES.frames} frames after the first, through the seat and after, and lies no higher over its slab than that one before the seat`, () => {
-    expect(rows[seam + CLOSES.frames - 1]!.is).toBe(false)
-    for (let k = seam + CLOSES.frames; k < rows.length; k++) {
+  it(`is the hand's own arrow from ${CLOSES.frames} frames after the first that shows it, through the seat and after, and lies no higher over its slab than that one before the seat`, () => {
+    const first = seam + 1
+    expect(rows[first + CLOSES.frames - 1]!.is).toBe(false)
+    for (let k = first + CLOSES.frames; k < rows.length; k++) {
       expect(rows[k]!.is, `frame ${k - seam + 1}`).toBe(true)
       expect(Math.hypot(rows[k]!.mid.sx - rows[k]!.own.sx, rows[k]!.mid.sy - rows[k]!.own.sy)).toBeLessThanOrEqual(1)
       expect(rows[k]!.lift).toBeGreaterThanOrEqual(0)
@@ -352,9 +351,9 @@ describe('on the running site the arrow of the Decision page comes from the figu
     for (let k = seam; k < seam + SEAT; k++) expect(rows[k]!.lift, `frame ${k - seam + 1}`).toBe(0)
     expect(rows[seam + SEAT]!.turn).toBe(0)
   })
-  it('takes no step over 40 px to the seat, and none larger than the one before', () => {
+  it('takes no step over 40 px from the first frame that shows it to the seat, and none larger than the one before', () => {
     const steps: number[] = []
-    for (let k = seam + 1; k <= seam + SEAT; k++) steps.push(Math.hypot(rows[k]!.mid.sx - rows[k - 1]!.mid.sx, rows[k]!.mid.sy - rows[k - 1]!.mid.sy))
+    for (let k = seam + 2; k <= seam + SEAT; k++) steps.push(Math.hypot(rows[k]!.mid.sx - rows[k - 1]!.mid.sx, rows[k]!.mid.sy - rows[k - 1]!.mid.sy))
     expect(Math.max(...steps)).toBeLessThanOrEqual(40)
     for (let k = 1; k < steps.length; k++) expect(steps[k]!, `step ${k + 1}`).toBeLessThanOrEqual(steps[k - 1]! + 1e-6)
   })
