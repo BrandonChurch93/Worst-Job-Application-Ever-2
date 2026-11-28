@@ -1,6 +1,6 @@
 // Every number of the sound side that the config does not hold. The chain, the mix and the site all read them here.
 import { TURN_HALF } from '../stage/stage'
-import type { CueClass } from './cues'
+import { VOICE_FADE_SECONDS, type CueClass } from './cues'
 
 // The level each class is set to by the chain. Effects are set by their peak, the room tone by its mean level, the voice by its loudness.
 export const CLASS_LEVEL: Record<CueClass | 'voice', { measure: 'peak' | 'rms' | 'lufs'; db: number }> = {
@@ -73,7 +73,7 @@ export const LIVE = {
   // Whether the effects are held down under a line that is a silent stand-in. Off: nothing is heard to make room for. A line with a voice holds them down always.
   standInDucks: false,
   // A line with a voice that ends sooner than its file, at a pause, on a mark or because it is taken back, goes out over this long.
-  voiceFadeSeconds: 0.2,
+  voiceFadeSeconds: VOICE_FADE_SECONDS,
   // Line 1 belongs to the careers page: when that page's button is pressed or the page is turned while it is being said, it goes out over this long.
   openingFadeSeconds: 0.3,
   // The seconds line 1 waits after sound is allowed, so that a press of Apply by the same gesture is seen first and takes it back.
@@ -85,6 +85,8 @@ export const LIVE = {
   // A loop comes in and goes out over this long, so it neither starts nor stops on a step. The room tone comes in slower.
   // The film's mix fades a loop, and a sound it cuts short, over the same.
   loopFadeSeconds: 0.03,
+  // On the live site the swell of the finish goes out over this long as the fire sounds. In the film its tail runs on under the fire.
+  landCutSeconds: 0.05,
   toneFadeInSeconds: 0.4,
   // The careers page stays on screen this long after the turn away from it begins, and comes on screen this long after the turn to it begins: half a turn.
   // The room tone is out by then on the way in, and starts then on the way out.
