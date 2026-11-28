@@ -1,10 +1,9 @@
 import * as THREE from 'three'
 import { WARM } from '../../../boss/tune'
-import { viewNow } from '../../../boss/viewof'
 import type { PartMaker, RealContext } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 
-// The warm-up: as the button cracks, every material the fight will show is drawn once on a stand-in with nothing in it, so the renderer makes its program then and not in the middle of play.
+// A stand-in: the same material on a thing of the same kind with the same attributes and nothing to draw, so the renderer makes for it the program it will need for the thing itself.
 function standIns(o: THREE.Object3D, seen: Set<string>, out: THREE.Object3D[]): void {
   const src = o as THREE.Mesh
   if (!src.geometry || !src.material || (o as THREE.SkinnedMesh).isSkinnedMesh || (o as unknown as THREE.Sprite).isSprite) return
@@ -43,57 +42,195 @@ function standIns(o: THREE.Object3D, seen: Set<string>, out: THREE.Object3D[]): 
 
 export interface Once { make(): THREE.Object3D[]; drop(o: THREE.Object3D): void }
 
-function clear(group: THREE.Object3D): void {
-  const hall = group.userData.hall as THREE.Group | null
-  if (!hall) return
-  for (const t of hall.children) {
-    ;(t as THREE.Mesh).geometry.dispose()
-    if ((t as THREE.InstancedMesh).isInstancedMesh) (t as THREE.InstancedMesh).dispose()
-  }
-  group.remove(hall)
-  group.userData.hall = null
+interface Card { renderer: THREE.WebGLRenderer; scene: THREE.Object3D; camera: THREE.Camera }
+interface Slot { inner: PartMaker; like: Shape; more?: Once; ahead: THREE.Object3D | null; lives: number }
+
+export interface WarmState { ahead: boolean[]; queued: number; asked: number; waiting: number; shown: number; frames: number; done: boolean }
+export interface WarmUp {
+  seat(inner: PartMaker): PartMaker
+  part(inner: PartMaker, like: Shape, more?: Once): PartMaker
+  state(): WarmState
 }
 
-export function warmed(inner: PartMaker, more?: Once): PartMaker {
-  return {
-    key: (s: Shape, ctx: RealContext): string | null => inner.key(s, ctx),
-    make(s: Shape, ctx: RealContext): THREE.Object3D {
-      const group = inner.make(s, ctx)
-      const hall = new THREE.Group()
-      hall.name = 'warm-up'
-      const seen = new Set<string>()
-      const list: THREE.Object3D[] = []
-      const once = more?.make() ?? []
-      group.traverse((c) => standIns(c, seen, list))
-      for (const x of once) x.traverse((c) => standIns(c, seen, list))
-      for (const t of list) hall.add(t)
-      hall.visible = false
-      group.add(hall)
-      group.userData.hall = hall
-      group.userData.once = once
-      group.userData.drawn = false
-      group.userData.frames = 0
-      if (list.length > 0) list[0]!.onBeforeRender = () => { group.userData.drawn = true }
-      else clear(group)
-      return group
-    },
-    pose(group: THREE.Object3D, s: Shape, ctx: RealContext): void {
-      inner.pose?.(group, s, ctx)
-      const hall = group.userData.hall as THREE.Group | null
-      if (!hall) return
-      if (group.userData.drawn) {
-        group.userData.drawn = false
-        group.userData.frames = (group.userData.frames as number) + 1
-      }
-      const view = viewNow()
-      hall.visible = view !== null && view.time >= WARM.after
-      if ((group.userData.frames as number) >= WARM.frames) clear(group)
-    },
-    drop(group: THREE.Object3D): void {
-      clear(group)
-      for (const x of group.userData.once as THREE.Object3D[]) more?.drop(x)
-      group.userData.once = []
-      inner.drop?.(group)
+function free(t: THREE.Object3D): void {
+  ;(t as THREE.Mesh).geometry.dispose()
+  if ((t as THREE.InstancedMesh).isInstancedMesh) (t as THREE.InstancedMesh).dispose()
+}
+
+// The warm-up. `seat` wraps a part that is on the page from its first frame: once the page has seated and its landing is over, the parts given to `part` are made out of sight, one a frame.
+// Every material of theirs then has its program made by the renderer's own compileAsync, which builds beside the main thread, at most WARM.most less WARM.spare programs a frame; when all are ready each is drawn WARM.frames times on a stand-in, WARM.show more a frame.
+// The part made ahead is handed over when the page first asks for it. The renderer is reached through the first stand-in, which stands for a thing already on show and so makes nothing.
+export function warmUp(): WarmUp {
+  const slots: Slot[] = []
+  const hall = new THREE.Group()
+  hall.name = 'warm-up'
+  const seen = new Set<string>()
+  let queue: THREE.Object3D[] = []
+  let asked: THREE.Object3D[] = []
+  let shown: { t: THREE.Object3D; from: number }[] = []
+  let eye: THREE.Object3D | null = null
+  let card: Card | null = null
+  let last: RealContext | null = null
+  let drawn = false
+  let frames = 0
+  let seated = -1
+  let waiting = 0
+  let run = 0
+  let live = 0
+  let done = false
+  let checking = false
+
+  const build = (slot: Slot, s: Shape, ctx: RealContext): THREE.Object3D => {
+    const group = slot.inner.make(s, ctx)
+    const once = slot.more?.make() ?? []
+    group.userData.once = once
+    if (live > 0 && !done) {
+      group.traverse((c) => standIns(c, seen, queue))
+      for (const x of once) x.traverse((c) => standIns(c, seen, queue))
     }
+    return group
+  }
+
+  const letGo = (slot: Slot, group: THREE.Object3D): void => {
+    for (const x of (group.userData.once ?? []) as THREE.Object3D[]) slot.more?.drop(x)
+    group.userData.once = []
+    slot.inner.drop?.(group)
+  }
+
+  const reset = (): void => {
+    for (const x of slots) {
+      if (x.ahead) letGo(x, x.ahead)
+      x.ahead = null
+    }
+    for (const t of [...queue, ...asked, ...shown.map((x) => x.t)]) free(t)
+    if (eye) free(eye)
+    hall.clear()
+    hall.removeFromParent()
+    queue = []
+    asked = []
+    shown = []
+    eye = null
+    card = null
+    last = null
+    seen.clear()
+    drawn = false
+    frames = 0
+    seated = -1
+    waiting = 0
+    run++
+    done = false
+  }
+
+  const step = (o: THREE.Object3D, ctx: RealContext): void => {
+    if (done || ctx === last) return
+    last = ctx
+    if (hall.parent !== o) o.add(hall)
+    if (drawn) {
+      drawn = false
+      frames++
+    }
+    if (!eye) {
+      const first: THREE.Object3D[] = []
+      o.traverse((c) => { if (first.length === 0 && c.visible) standIns(c, new Set(), first) })
+      if (first.length === 0) return
+      eye = first[0]!
+      eye.onBeforeRender = (renderer, scene, camera): void => {
+        if ((scene as THREE.Scene).overrideMaterial) return
+        card = { renderer, scene, camera }
+        drawn = true
+      }
+      hall.add(eye)
+    }
+    if (ctx.turning) {
+      seated = -1
+      return
+    }
+    if (seated < 0) seated = ctx.time
+    if (ctx.time - seated < WARM.after) return
+    const next = slots.find((x) => x.ahead === null && x.lives === 0)
+    if (next) {
+      next.ahead = build(next, next.like, ctx)
+      return
+    }
+    if (queue.length > 0) {
+      if (!card) return
+      const to = card
+      const held = (): number => to.renderer.info.programs?.length ?? 0
+      const from = held()
+      const mine = run
+      const ready = (): void => { if (mine === run) waiting-- }
+      while (queue.length > 0 && held() - from + 2 <= WARM.most - WARM.spare) {
+        const t = queue.shift()!
+        asked.push(t)
+        waiting++
+        to.renderer.compileAsync(t, to.camera, to.scene as THREE.Scene).then(ready, ready)
+      }
+      return
+    }
+    if (waiting > 0) return
+    for (let n = 0; n < WARM.show && asked.length > 0; n++) {
+      const t = asked.shift()!
+      hall.add(t)
+      shown.push({ t, from: frames })
+    }
+    while (shown.length > 0 && frames - shown[0]!.from >= WARM.frames) {
+      const t = shown.shift()!.t
+      hall.remove(t)
+      free(t)
+    }
+    if (asked.length > 0 || shown.length > 0) return
+    free(eye)
+    hall.clear()
+    hall.removeFromParent()
+    eye = null
+    done = true
+  }
+
+  return {
+    seat(inner: PartMaker): PartMaker {
+      return {
+        key: (s: Shape, ctx: RealContext): string | null => inner.key(s, ctx),
+        make(s: Shape, ctx: RealContext): THREE.Object3D {
+          live++
+          return inner.make(s, ctx)
+        },
+        pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
+          inner.pose?.(o, s, ctx)
+          step(o, ctx)
+        },
+        drop(o: THREE.Object3D): void {
+          if (hall.parent === o) o.remove(hall)
+          inner.drop?.(o)
+          live--
+          if (live > 0 || checking) return
+          checking = true
+          queueMicrotask(() => {
+            checking = false
+            if (live === 0) reset()
+          })
+        }
+      }
+    },
+    part(inner: PartMaker, like: Shape, more?: Once): PartMaker {
+      const slot: Slot = { inner, like, more, ahead: null, lives: 0 }
+      slots.push(slot)
+      return {
+        key: (s: Shape, ctx: RealContext): string | null => inner.key(s, ctx),
+        make(s: Shape, ctx: RealContext): THREE.Object3D {
+          const group = slot.ahead ?? build(slot, s, ctx)
+          slot.ahead = null
+          slot.lives++
+          return group
+        },
+        pose(group: THREE.Object3D, s: Shape, ctx: RealContext): void {
+          inner.pose?.(group, s, ctx)
+        },
+        drop(group: THREE.Object3D): void {
+          slot.lives--
+          letGo(slot, group)
+        }
+      }
+    },
+    state: (): WarmState => ({ ahead: slots.map((x) => x.ahead !== null), queued: queue.length, asked: asked.length, waiting, shown: shown.length, frames, done })
   }
 }

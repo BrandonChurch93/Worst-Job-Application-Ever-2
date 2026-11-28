@@ -6,12 +6,13 @@ import { beamLight, finishPart, finishState } from '../../../boss/finish/index'
 import { makeBoss, type BossLook } from '../../../boss/look1'
 import { barNow, finishNow, seatView, viewNow } from '../../../boss/viewof'
 import type { PageReal, PartMaker, RealContext } from '../../../real/types'
+import { SCREEN_H } from '../../../shell/parts'
 import type { Shape } from '../../../stage/types'
 import { verifyCard } from './verify-card'
 import { healthBar } from './health-bar'
 import { bossWeapons, weaponsOnce } from './boss-weapons'
 import { lit } from './rise'
-import { warmed } from './warm'
+import { warmUp } from './warm'
 import { bossBody } from '../../../boss/real/body'
 import { bossTransform } from '../../../boss/real/transform'
 
@@ -73,6 +74,9 @@ const barLeaves = (inner: PartMaker): PartMaker => ({
 export const real: PageReal = { parts: { 'verify-card': verifyCard, 'health-bar': healthBar, 'boss-weapons': bossWeapons, 'boss-body': bossBody, 'boss-transform': bossTransform, 'boss-arena': shaken(arenaPart(viewNow, { beam: () => { const i = finishNow(); return i ? beamLight(finishState(i)) : null }, upright: () => finishNow()?.low ?? 0, shade: () => finishNow()?.low ?? 0, fade: () => finishNow()?.fade ?? null })), 'boss-look1': shaken(bossLook), 'boss-finish': finishPart(finishNow) } }
 real.parts['boss-finish'] = lit(real.parts['boss-finish']!)
 real.parts['boss-arena'] = barLeaves(real.parts['boss-arena']!)
-real.parts['boss-arena'] = warmed(real.parts['boss-arena']!, weaponsOnce)
-real.parts['boss-look1'] = warmed(real.parts['boss-look1']!)
-real.parts['boss-finish'] = warmed(real.parts['boss-finish']!)
+const whole = (id: string, part: string): Shape => ({ id, part, kind: 'anchor', x: 0, y: 0, w: 1920, h: SCREEN_H, z0: 0, z1: 0, tone: 'dark' })
+export const warm = warmUp()
+real.parts['boss-arena'] = warm.part(real.parts['boss-arena']!, whole('arena', 'boss-arena'), weaponsOnce)
+real.parts['boss-look1'] = warm.part(real.parts['boss-look1']!, whole('boss-look', 'boss-look1'))
+real.parts['boss-finish'] = warm.part(real.parts['boss-finish']!, whole('finish-figure', 'boss-finish'))
+real.parts['verify-card'] = warm.seat(real.parts['verify-card']!)

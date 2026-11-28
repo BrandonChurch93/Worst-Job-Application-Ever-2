@@ -346,10 +346,13 @@ export const CHANGE = {
   bar: 1.7 // s after the crack at which the health bar's frame starts to drop (`healthbar-drop`); it lands at 2.12 in the arena
 } as const
 
-// The warm-up: while the boss forms, the programs of everything the fight and the finish will show are made on stand-ins with nothing in them.
+// The warm-up: in the calm frames after the page has seated, the arena, the boss and the finish figure are made out of sight, one a frame; the programs of everything they will show are then made beside the main thread, a few a frame; and each is drawn on a stand-in with nothing in it.
 export const WARM = {
-  after: 0, // s after the button cracks at which the stand-ins are first drawn
-  frames: 3 // how many times the stand-ins are drawn before they are taken out
+  after: 0.3, // s after the page has seated before the first thing is made: the shiver of the landing is over by then
+  most: 6, // the most programs made in one frame
+  spare: 2, // of those, left for what the page itself makes in the same frame; the warm-up asks for the rest
+  show: 6, // how many stand-ins more are drawn each frame once every program is ready
+  frames: 14 // how many times a stand-in is drawn before it is taken out: more than the 12 frames after which the low level takes a still thing into its kept shadow map, so that pass makes its programs here too
 } as const
 
 // Where a visitor may stand to fire, for the hint the bots follow.
