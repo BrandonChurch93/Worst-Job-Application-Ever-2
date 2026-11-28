@@ -1192,7 +1192,7 @@ Branch agent/b-boss-turn. Commit 00087502 holds the mend of part 1.
 8. Not done: a second run of the high level to see whether the 9,983 ms frame repeats; the finish stretch after the warm-up; `cursor-effects` (not my file); spreading the 57 programs over several frames.
 9. Checks, one at a time (/tmp/chkW.log): b-boss-geo 3, b-boss-bar 6, b-boss-turn 6, b-boss-same 11, b-boss 40, b-boss-state 1, boss 38, boss-closer-acting 5, b-finish 23, b-camera 33, site-standins 6, site-backing 3, b-boss-rise 6, boss-fight 13, arena-scorch 9, arena-layout 10, arena-solids 7, arena-breaks 5, arena-clear 7, EXIT 0 each; `npx tsc --noEmit -p .` EXIT 0. No test of the warm-up's own was written.
 
-### (3b) The warm-up, W1 and W2, by the Builder's ruling of 18:52Z (written 19:15Z)
+### (3b) The warm-up, W1 and W2, by the Builder's ruling of 18:52Z (written 19:13Z)
 
 1. W1, the second runs (`node pipeline/change002/boss-warm.mjs --level high|low --out /tmp/warm-<level>-after2.json`, EXIT 0 each, the build of 655cf248 with the gate; the first after-runs were of the build before the gate). MEASURED, the first 15 s of the fight (6.45 to 21.45 s):
    - High, second run: 153 frames, median 1,867 ms, 150 over 33.3 ms, longest 10,266 ms, 3 over twice the median (15.367 s 10,266 ms; 15.583 s 4,717 ms; 16.396 s 3,950 ms), 1 program made (`cursor-effects`, at 15.267 s). First run: 151 frames, median 1,833 ms, longest 9,983 ms, 2 over (15.358 s 9,983 ms; 15.875 s 4,600 ms), 1 program (15.258 s).
