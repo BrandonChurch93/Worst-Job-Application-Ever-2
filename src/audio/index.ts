@@ -13,7 +13,7 @@ import { dehum } from './dsp'
 import { DUCK, LIVE, TONE, db } from './levels'
 import { duckSpans, LiveDesk, Narrator, type Booking } from './narrator'
 import { riseAfterFire } from '../ui/rise'
-import { FINISH, SHOUT, SHOUT_LINE, shoutTake, voiceShout } from '../boss/tune'
+import { CAMERA, FINISH, LOOK1_ON, SHOUT, SHOUT_LINE, looseDue, shoutTake, voiceShout } from '../boss/tune'
 import { builtTo, phraseStart, standIns, type StandIn, lineKey } from './standin'
 import shipped from '../../public/audio/index.json'
 
@@ -471,11 +471,20 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
     return at !== undefined && coverOf(name, has) !== undefined && Math.abs(now - at) < LIVE.sameCueSeconds
   }
 
+  // What sounds of a cue that lands on an event: its voices, when the first started, how far into the file, and the length of its body.
+  const landed = new Map<string, { voices: Voice[]; start: number; skip: number; body: number }>()
+  const landOut = (cue: string, fade: number) => {
+    for (const v of landed.get(cue)?.voices ?? []) v.stop(fade)
+    landed.delete(cue)
+  }
+
   // room: for a cue that lands on an event (`lands` in the change list), the seconds from now to that event, where they are known.
-  // Its body then ends on the event: it waits, or starts that much into itself. Unknown, it starts whole and at once.
-  const playCue = (cue: string, x: number, when?: number, room?: number) => {
+  // Its body then ends on the event: it waits, or starts that much into itself and comes in from nothing over LIVE.landInSeconds. What sounded of it before goes out over the same.
+  // hold: where room is not known, the seconds from now within which the event must come. The cue starts whole and at once, and the top of its body is held from its end for that long:
+  // the last LIVE.landTopSeconds of the body again and again, each crossed into the next. With neither, or where one sound cannot play over itself, it plays once, whole.
+  const playCue = (cue: string, x: number, when?: number, room?: number, hold?: number) => {
     const b = backend!
-    let now = Math.max(when ?? 0, b.now())
+    const now = Math.max(when ?? 0, b.now())
     const last = lastPlay.get(cue)
     if (last !== undefined && Math.abs(now - last) < LIVE.sameCueSeconds) return
     lastPlay.set(cue, now)
@@ -495,11 +504,29 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
     }
     if (loop) stopCue(cue)
     const lands = changeCue(cue)?.lands
-    const kept = lengths.get(pick.id) ?? spec?.seconds ?? 0
-    const fit = lands && room !== undefined ? landing(kept, lands.tail, room) : { wait: 0, skip: 0 }
-    if (lands && fit.skip >= kept - lands.tail) return
-    now += fit.wait
-    const voice = b.play(pick.id, { bus: 'fx', when: now, cents: pick.cents, pan, loop, until, fade, fadeIn: loop || fit.skip > 0 ? LIVE.loopFadeSeconds : undefined, ...(fit.skip > 0 ? { offset: fit.skip } : {}) })
+    if (lands) {
+      const kept = lengths.get(pick.id) ?? spec?.seconds ?? 0
+      const body = kept - lands.tail
+      const fit = room !== undefined ? landing(kept, lands.tail, room) : { wait: 0, skip: 0 }
+      if (fit.skip >= body) return
+      landOut(cue, LIVE.landInSeconds)
+      const start = now + fit.wait
+      const voices: Voice[] = []
+      const add = (o: { when: number; offset?: number; fadeIn?: number; until?: number; fade?: number }) => {
+        const v = b.play(pick.id, { bus: 'fx', cents: pick.cents, pan, loop: false, ...o })
+        if (v) voices.push(v)
+      }
+      if (room !== undefined || hold === undefined || b.kind !== 'graph') add({ when: start, ...(fit.skip > 0 ? { offset: fit.skip, fadeIn: Math.min(LIVE.landInSeconds, body - fit.skip) } : {}) })
+      else {
+        const top = Math.min(LIVE.landTopSeconds, body)
+        const cross = Math.min(LIVE.landCrossSeconds, top / 2)
+        add({ when: start, until: start + body, fade: cross })
+        for (let t = start + body - cross; t < start + hold; t += top - cross) add({ when: t, offset: body - top, fadeIn: cross, until: t + top, fade: cross })
+      }
+      landed.set(cue, { voices, start, skip: fit.skip, body })
+      return
+    }
+    const voice = b.play(pick.id, { bus: 'fx', when: now, cents: pick.cents, pan, loop, until, fade, fadeIn: loop ? LIVE.loopFadeSeconds : undefined })
     if (voice) running.set(cue, [...(running.get(cue) ?? []).slice(-7), voice])
   }
 
@@ -520,7 +547,8 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
 
   // The cue that lands on the fire of the finish. The arms and the first charge mark after them, the press, are kept as they come.
   // On the live site while FINISH.onVoice the blast is set at the press (`voiceShout`, as the page reads it), so the seconds to it are known when the cue's own event comes.
-  // With the switch off the blast comes when the button is let go, which nobody knows before: the cue then starts whole.
+  // With the switch off the blast comes when the button is let go, which nobody knows before: the cue then starts whole and holds its top. The page's mark `finish-loose` tells that
+  // the button was let go: the blast is then `looseDue` away, and the cue goes on from the place in itself from which its body ends on the blast, unless it would end within LIVE.landCutSeconds of it as it is.
   // In the film on the site the cue has no event of its own: it starts at the arms, and the fire is `SHOUT.fire` after them.
   let armed: { step: number | undefined; at: number } | null = null
   let pressed: { step: number | undefined; at: number } | null = null
@@ -530,6 +558,9 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
     const p = pressed ?? { step, at: now }
     return voiceShout(SHOUT.arms + after(armed, p.step, p.at), shoutTake()).due - SHOUT.arms - after(armed, step, now)
   }
+  // The longest the fire can be away with the switch off, in s after the arms: the page's own press at the last moment, held as long as a hold is waited for, and the camera's turn. Half a second over.
+  const latestFire = (): number => FINISH.alone + FINISH.late + CAMERA.roundLive + 0.5
+  const holdToFire = (step: number | undefined, now: number): number | undefined => (FINISH.onVoice || !armed ? undefined : latestFire() - after(armed, step, now))
   const land = (e: { name: string; x: number; step?: number; page?: string }, mode: SoundMode, now: number) => {
     for (const row of landers) {
       const l = row.lands!
@@ -539,10 +570,18 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
         if (mode === 'film' && keptChange(row, has) && !hushed(e, mode, row.id)) playCue(row.id, e.x, undefined, SHOUT.fire - SHOUT.arms)
       } else if (e.name === spoken[SHOUT_LINE]?.steps?.next) {
         if (armed && !pressed) pressed = { step: e.step, at: now }
+      } else if (e.name === 'finish-loose') {
+        const run = landed.get(row.id)
+        if (mode !== 'film' && run && armed && LOOK1_ON && CAMERA.on) {
+          const u = SHOUT.arms + after(armed, e.step, now)
+          const room = looseDue(u) - u
+          if (Math.abs(run.start + run.body - run.skip - now - room) > LIVE.landCutSeconds) playCue(row.id, e.x, undefined, room)
+        }
       } else if (e.name === l.on) {
-        if (mode !== 'film') stopCue(row.id, LIVE.landCutSeconds)
+        if (mode !== 'film') landOut(row.id, LIVE.landCutSeconds)
+        else landed.delete(row.id)
         armed = null
-      } else if (e.name === 'page-turn' || e.name === 'skip') stopCue(row.id)
+      } else if (e.name === 'page-turn' || e.name === 'skip') landOut(row.id, LIVE.loopFadeSeconds)
     }
   }
 
@@ -851,7 +890,7 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
       land(e, mode, backend.now())
       if (cue && cue !== 'room-tone' && !marked && !hushed(e, mode, cue) && !covered(e.name, backend.now())) {
         if (!changeCue(cue)?.lands) playCue(cue, e.x)
-        else if (mode !== 'film') playCue(cue, e.x, undefined, roomToFire(e.step, backend.now()))
+        else if (mode !== 'film') playCue(cue, e.x, undefined, roomToFire(e.step, backend.now()), holdToFire(e.step, backend.now()))
         covers(cue, backend.now())
       }
       for (const more of alsoStarts[e.name] ?? []) if (!hushed(e, mode, more)) playCue(more, e.x)
@@ -966,6 +1005,7 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
       marks.clear()
       byMark.clear()
       running.clear()
+      landed.clear()
       tone = null
       leaving = null
       toQuiet = false
