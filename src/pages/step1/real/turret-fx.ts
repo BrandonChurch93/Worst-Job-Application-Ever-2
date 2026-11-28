@@ -22,7 +22,7 @@ function noise(x: number, y: number, seed: number): number {
 
 function* picture(size: number, colour: boolean, paint: (u: number, v: number) => [number, number, number, number]): Steps<THREE.DataTexture> {
   const data = new Uint8Array(size * size * 4)
-  const rows = Math.max(1, Math.round(PART.cells / size))
+  const rows = Math.max(1, Math.round(PART.dear / size))
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const p = paint(((x + 0.5) / size) * 2 - 1, ((y + 0.5) / size) * 2 - 1)
