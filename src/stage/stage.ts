@@ -34,7 +34,7 @@ export interface StageOptions {
 }
 
 type Phase = 'arrive' | 'play' | 'leave' | 'end'
-// Where an arrow lay on the screen when its slab stood edge on, and its height. `p`, `hold` and `size` are there under a visitor's hand only: the power of the ease, the steps from the seam to the first frame of 60 the new page shows, and how large it was drawn there, 1 being its size at the height of the screen. `mid` says the place is the middle of the body of a figure the page drew in the arrow's place: the arrow's own middle is brought from it.
+// Where an arrow lay on the screen when its slab stood edge on, and its height. `p`, `hold` and `size` are there under a visitor's hand only: the power of the ease, the steps from the seam to the first frame of 60 on which the new page shows it (a slab exactly edge on shows nothing that lies on it, so a seam that falls on a frame counts to the next), and how large it was drawn there, 1 being its size at the height of the screen. `mid` says the place is the middle of the body of a figure the page drew in the arrow's place: the arrow's own middle is brought from it.
 interface Left { sx: number; sy: number; z: number; p?: number; hold?: number; size?: number; mid?: boolean }
 // The pages whose arrow, in the film, is not lifted to the hand over place when the page turns: it stays where it stands, on the button it has pressed, and goes over with its slab.
 export const STAYS_ON: readonly string[] = ['marketing']
@@ -45,8 +45,8 @@ const broughtSteps = Math.round((BROUGHT.frames * stepHz) / 60)
 export const CLOSES = { frames: 14, first: 38, steep: 3, nearest: 0.4 }
 const closesSteps = Math.round((CLOSES.frames * stepHz) / 60)
 const closesBy = (way: number): number => Math.min(CLOSES.steep, Math.max(1, way > CLOSES.first ? Math.log(1 - CLOSES.first / way) / Math.log(1 - 1 / CLOSES.frames) : CLOSES.steep))
-// The middle of the lying arrow as it is drawn at rest, from its tip, in px at its own size: the mean place of its pixels, measured on the picture.
-export const MIDDLE = { x: 6.5, y: 40 }
+// The middle of the arrow as the Decision page draws it at rest, from its tip, in px at its own size: the mean place of its pixels, measured on the picture.
+export const MIDDLE = { x: 19.8, y: 30.5 }
 // The pages that leave with a figure of their own drawn in the arrow's place. A unit of the film that follows one asks it where that figure's body lay.
 export const FIGURE_ON: readonly string[] = ['boss']
 const frameSteps = Math.round(stepHz / 60)
@@ -158,7 +158,7 @@ export class Stage {
     if (arrive) this.cursor.reset(at.x, this.page.scroll() + at.y, true)
     else this.cursor.reset(this.page.start.x, this.page.start.y)
     if (this.brought && this.cursor.hand) {
-      const hold = (frameSteps - (this.step % frameSteps)) % frameSteps
+      const hold = frameSteps - (this.step % frameSteps)
       const to = this.riding(this.middle(this.cursor.pose(), this.brought), arriveTurn(hold / turnSteps))
       this.brought = { ...this.brought, size: this.brought.size ?? 1, p: closesBy(Math.hypot(to.sx - this.brought.sx, to.sy - this.brought.sy)), hold }
     }
