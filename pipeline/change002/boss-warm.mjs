@@ -4,7 +4,7 @@
 // `--pace n`: for the page's first n seconds its clock is given a sixtieth of a second a frame, as on a machine that keeps sixty frames a second; after that the real clock. Without it a slow renderer steps the page a tenth of a second a frame.
 // `--profile file`: the browser's own record of where the script time went is kept in that file (build with `npx vite build --minify false` first to read the names). With `--pace` the clock still runs within a frame, so that work kept to a time budget sees its time pass.
 // `--stop n`: the run ends at second n of the page; the rows that made a program are told and every program is kept with its cache key, and no stretch is told.
-// With `--from` before the tick of the box a third stretch is told first, the seat (`--from` to `checkbox`), and the forming starts at `checkbox`. Each row also keeps the names of the programs made in it and how many stand-ins of the warm-up are in the scene, the ms the page spent putting the frame up, the ms of that spent in the renderer's own draw, and the count of the lamps on show (sun, sun with shadow, point, point with shadow).
+// With `--from` before the tick of the box a third stretch is told first, the seat (`--from` to `checkbox`), and the forming starts at `checkbox`. Each row also keeps the names of the programs made in it and how many stand-ins of the warm-up are in the scene, the ms the page spent putting the frame up, the ms of that spent in the renderer's own draw, the count of the lamps on show (sun, sun with shadow, point, point with shadow), and last the ms of script of the whole frame: the page's own callback of the frame from its start to the end of the work it leaves to be done right after it (the making in parts is done there).
 // Told for two stretches: the forming (`--from` to `boss-formed`) and the fight (`boss-formed` and `--seconds` more): the frames, the median, the frames over 33.3 ms, the longest, the frames over twice the median with their seconds, and the programs made.
 // `--stretch finish` plays the finish in place of the forming and the fight: stepped without a picture to 0.6 s before `--arms` (the second of `finish-arms` of that bot), drawn to 1 s after `boss-gone`, and told from `finish-arms` on.
 // Needs one line added to src/main.ts for the run only and never committed, after `let stage = makeStage()`:
@@ -63,11 +63,17 @@ try {
     let clock = performance.now()
     let base = real()
     let stamp = -1
-    if (pace > 0) {
-      const raf = window.requestAnimationFrame.bind(window)
-      window.requestAnimationFrame = (f) => raf((t) => { if (t !== stamp) { stamp = t; base = real() } f(t) })
-      performance.now = () => clock + (real() - base)
-    }
+    let frameMs = 0
+    let own = null
+    const raf = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (f) => raf((t) => {
+      if (pace > 0 && t !== stamp) { stamp = t; base = real() }
+      if (f === own) return f(t)
+      const t0 = real()
+      f(t)
+      queueMicrotask(() => { frameMs += real() - t0 })
+    })
+    if (pace > 0) performance.now = () => clock + (real() - base)
     const mats = new Set()
     let first = true
     const fresh = () => {
@@ -115,9 +121,10 @@ try {
       const info = live.app.engine.renderer.info
       const news = fresh()
       const hall = live.app.view.scene.getObjectByName('warm-up')
-      if (last >= 0) rows.push([Math.round((t - last) * 100) / 100, Math.round(s.time * 1000) / 1000, info.programs ? info.programs.length : -1, news[0], news[1], news[2], hall ? hall.children.length : -1, warm ? ((w) => [w.frames, w.queued, w.waiting, w.asked, w.shown, w.done ? 1 : 0])(warm.state()) : null, Math.round(putMs * 10) / 10, Math.round(drawMs * 10) / 10, lamps()])
+      if (last >= 0) rows.push([Math.round((t - last) * 100) / 100, Math.round(s.time * 1000) / 1000, info.programs ? info.programs.length : -1, news[0], news[1], news[2], hall ? hall.children.length : -1, warm ? ((w) => [w.frames, w.queued, w.waiting, w.asked, w.shown, w.done ? 1 : 0])(warm.state()) : null, Math.round(putMs * 10) / 10, Math.round(drawMs * 10) / 10, lamps(), Math.round(frameMs * 10) / 10])
       putMs = 0
       drawMs = 0
+      frameMs = 0
       if (pace > 0) clock += s.time < pace || last < 0 ? 1000 / 60 : t - last
       last = t
       const formed = seen(until)
@@ -125,6 +132,7 @@ try {
       else window.__warm.done = true
     }
     window.__warm = { rows, done: false }
+    own = tick
     requestAnimationFrame(tick)
   }, { from, seconds, until: finish ? 'boss-gone' : 'boss-formed', pace, stop })
   let state = null

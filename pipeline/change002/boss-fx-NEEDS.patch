@@ -1,5 +1,5 @@
 diff --git a/src/pages/step1/real/turret-fx.ts b/src/pages/step1/real/turret-fx.ts
-index 417f4748..393cde83 100644
+index 417f4748..f2c5bc37 100644
 --- a/src/pages/step1/real/turret-fx.ts
 +++ b/src/pages/step1/real/turret-fx.ts
 @@ -1,6 +1,7 @@
@@ -17,7 +17,7 @@ index 417f4748..393cde83 100644
 -function picture(size: number, colour: boolean, paint: (u: number, v: number) => [number, number, number, number]): THREE.DataTexture {
 +function* picture(size: number, colour: boolean, paint: (u: number, v: number) => [number, number, number, number]): Steps<THREE.DataTexture> {
    const data = new Uint8Array(size * size * 4)
-+  const rows = Math.max(1, Math.round(PART.cells / size))
++  const rows = Math.max(1, Math.round(PART.dear / size))
    for (let y = 0; y < size; y++) {
      for (let x = 0; x < size; x++) {
        const p = paint(((x + 0.5) / size) * 2 - 1, ((y + 0.5) / size) * 2 - 1)

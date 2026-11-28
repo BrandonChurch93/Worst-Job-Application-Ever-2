@@ -5,6 +5,7 @@ import { ARENA } from '../../../arena/layout'
 import { beamLight, finishPart, finishState } from '../../../boss/finish/index'
 import { makeBoss, type BossLook } from '../../../boss/look1'
 import { buildModel } from '../../../boss/look1/model'
+import { fxPictures } from '../../../boss/look1/fx'
 import { again, alone, stepsOf, type SlicedMaker, type Steps } from '../../../boss/slices'
 import { wallSeconds } from '../../../ui/clock'
 import { barNow, finishNow, liveNow, seatView, viewNow } from '../../../boss/viewof'
@@ -27,9 +28,10 @@ const bossLook: SlicedMaker = {
     look.object.visible = false
     return look.object
   },
-  // The shapes of his body are kept once made, so they are made first, a few a frame, on a body that is thrown away; he is then made as ever from the kept shapes.
+  // The shapes of his body are kept once made, so they are made first, a few a frame, on a body that is thrown away, and the pictures of his smoke after them; he is then made as ever from what is kept.
   *steps(): Steps<THREE.Object3D> {
     yield* again(() => { buildModel() })
+    yield* again(fxPictures)
     yield* alone()
     return bossLook.make(null as never, null as never)
   },

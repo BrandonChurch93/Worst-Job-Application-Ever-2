@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { stepHz } from '../src/config'
 import { arenaSteps, makeArena } from '../src/arena'
-import { again, alone, mayWait, slice, whole, type Steps } from '../src/boss/slices'
+import { again, alone, mayWait, slept, slice, whole, type Steps } from '../src/boss/slices'
 import { WARM } from '../src/boss/tune'
 import { setLive } from '../src/boss/viewof'
 import { pages } from '../src/pages'
@@ -189,6 +189,43 @@ describe('making in parts', () => {
     expect(order.join('')).toBe('01234abc')
   })
 
+  it('in a busy frame no long part is begun, in a full one nothing is made, and the frame after one without a part makes one part and no more', () => {
+    const kept = new Set<number>()
+    const order: string[] = []
+    const make = (): void => {
+      for (let i = 0; i < 5; i++) {
+        if (kept.has(i)) continue
+        mayWait(i === 2 || i === 3)
+        kept.add(i)
+        order.push(`${i}`)
+      }
+    }
+    function* all(): Steps<void> {
+      yield* again(make)
+      order.push('a')
+      yield* alone()
+      order.push('b')
+      yield
+      order.push('c')
+    }
+    const g = all()
+    const frames: string[] = []
+    let idle = false
+    for (let n = 0; n < 20; n++) {
+      const from = order.length
+      const r = slice(g, () => false, idle ? 'one' : n === 8 ? 'none' : 'light')
+      idle = slept()
+      frames.push(order.slice(from).join(''))
+      if (r.done) break
+    }
+    expect(frames).toEqual(['01', '', '2', '', '3', '4a', '', 'b', '', 'c'])
+    expect(slept()).toBe(false)
+    order.length = 0
+    kept.clear()
+    whole(all())
+    expect(order.join('')).toBe('01234abc')
+  })
+
   it('makes the same arena a step at a time as in one go', () => {
     const [parts, n] = steps(arenaSteps())
     const one = makeArena()
@@ -253,16 +290,19 @@ describe('the warm-up of the boss page, made in parts', () => {
     for (const x of [film, still, slow, paced]) expect(x[1]).toEqual(PLAIN)
   })
 
-  it('counts the time from the page\'s first question about the seated part: a frame in which the page has spent the share before the part\'s turn makes one part only, and the film does not look at it', async () => {
+  it('counts the time from the page\'s first question about the seated part: a frame in which the page has spent the share before the part\'s turn begins no long part, one in which it has spent WARM.full makes nothing, the frame after such a one makes one part, and the film does not look at it', async () => {
     const film = await frames(0, false)
     const still = await frames(0, true)
     const light = await frames(0, true, WARM.slice / 2)
     const heavy = await frames(0, true, WARM.slice * 1.5)
-    const filmed = await frames(0, false, WARM.slice * 1.5)
+    const full = await frames(0, true, WARM.full * 1.5)
+    const filmed = await frames(0, false, WARM.full * 1.5)
     expect(light[0]).toBe(still[0])
-    expect(heavy[0]).toBeGreaterThan(film[0] + 60)
+    // Each of the three long parts waits one frame more: the frame it would have been the first part of makes nothing, the next makes it alone.
+    expect(heavy[0]).toBe(still[0] + 3 + 3)
+    expect(full[0]).toBeGreaterThan(film[0] + 120)
     expect(filmed[0]).toBe(film[0])
-    for (const x of [light, heavy, filmed]) expect(x[1]).toEqual(PLAIN)
+    for (const x of [light, heavy, full, filmed]) expect(x[1]).toEqual(PLAIN)
   })
 
   it('a press that comes while a thing is being made finishes it and the rest in one go: no thing is handed over with a part missing', async () => {

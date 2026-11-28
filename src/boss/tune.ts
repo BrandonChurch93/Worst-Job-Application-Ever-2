@@ -353,7 +353,8 @@ export const WARM = {
   spare: 2, // of those, left for what the page itself makes in the same frame; the warm-up asks for the rest
   show: 6, // how many stand-ins more are drawn each frame once every program is ready
   frames: 14, // how many times a stand-in is drawn before it is taken out: more than the 12 frames after which the low level takes a still thing into its kept shadow map, so that pass makes its programs here too
-  slice: 0.008 // s of one frame given to making the things out of sight; at least one part is made a frame
+  slice: 0.008, // s of one frame given to making the things out of sight; at least one part is made a frame
+  full: 0.016 // s a frame has cost when its share comes from which nothing is made in it; never two frames in a row
 } as const
 
 // Where a visitor may stand to fire, for the hint the bots follow.
