@@ -1494,3 +1494,26 @@ MEASURED (/tmp/sess/g11an.py on the pictures; ink = a pixel that is not near whi
 Pictures: proof/session/order-g11-foot.png (1140x960), order-g11-half.png (1140x720, with one crop that was not ordered: the middle of halfway (b), where the caption is), order-g11-whole.png (960x1120). DECIDED: two sheets, since six crops of 1120x220 are 1.48 megapixels; the 960 rows show the whole width, since 700 and 420 overlap there.
 
 NOT RUN: any test, TSC, the build by hand (no code change; the capture tool built dist in the worktree); a GPU browser; 960x540 halfway (not ordered).
+
+## 31. The caption panel's place on the careers page after Accept, at the top, halfway and the foot; notes and pictures only (written 2026-11-29T21:12Z)
+
+Asked by the Builder at 20:59Z after G11 (his rulings there: the 6 px at 960x540 stays; the footer under the sound bar until Accept stays). No change to the build.
+
+Method: the dist of 7ff6f862 in /tmp/g11wt (MEASURED: `git diff --stat 7ff6f862 35bf4ba5 -- src/ui src/pages/marketing src/audio src/main.ts` prints nothing, so the caption's code is that of the trial 35bf4ba5); /tmp/sess/g12.mjs, a fresh page a case, real wheel, real click on Accept, the picture while the panel shows; then the panel hidden by hand for one more picture, from which the words behind and beside it are read (/tmp/sess/g12an.py: words = pixels of luminance under 150, in the panel's x range). The panel's y is its DOM box; its x is read from the picture, since a picture takes 2 to 15 s here and the phrase changes meanwhile. 1920 foot: the first picture came after the line had ended, so that tile is the first picture of a second run (/tmp/sess/g12r.mjs), which shows the phrase "Ahh.".
+
+MEASURED (window px; panel y; nearest words above and below in the panel's x range; words under the panel):
+- 1920 top: 918 to 980; above 7 px, below 56 px (the ticker); words under it at y 926 to 936 (the small lines of the awards).
+- 1920 halfway: 918 to 980; above 1 px (the table's last row); no words below or under; the card's lower edge (y 964) runs under it.
+- 1920 foot: 633 to 695; above 1 px (the small line ends at 631), below 3 px (the heading begins at 698); none under.
+- 960 top: 458.5 to 490; above 3.5 px, below 28 px; words under it at y 463 to 467.
+- 960 halfway: 458.5 to 490; above 0.5 px; none below or under.
+- 960 foot: 316 to 347.5; above 0 px (the small line's last ink row is 315), below 1.5 px (heading from 349); none under.
+The lower edge in page px (data-y of the panel): 980 at the top and halfway, 695 at the foot, at both sizes.
+
+STATED from code:
+- Careers: src/pages/marketing/index.ts, `CHROME = { header: 0, caption: 980 }` and, in a live visit, `caption: Math.min(CHROME.caption, lastHead - CAPTION_AIR - s.scroll)` with `CAPTION_AIR = 4`: the panel's lower edge is y 980 of the 1080 page until the box of the last section's heading comes above y 984 on screen; from there it stands 4 page px above that box and goes up with it. src/main.ts hands it to the sound each frame (`sound.page(id, chrome().caption)`), src/ui/said.ts eases the panel there (`CAPTION.easeSeconds` 0.25). The panel is centred on x 960; one row of words is 62 page px high (26 px type, line height 1.3, 14 px above and below).
+- Steps, all in `CAPTION` of src/ui/said.ts (y of the lower edge): steps 1, 2, 3: 1044 (`CAPTION.low`); step 1 while its keyboard is up: 644 (`lowOn['step1.keys']`, named by src/pages/step1/index.ts); step 4: 828 (`lowOn.step4`), its shout line in a band of its own from y 96 to at most 330 (`CAPTION.shout`), and in the film 1044 for the two lines under the arrow (`lowOn['step4.low']`); step 5: 264 (`lowOn.step5`).
+
+Picture: proof/session/order-g12-caption.png (1636x700, six whole viewports reduced to 540 wide, the panel's box drawn in red).
+
+NOT RUN: any test, TSC (no code change); a GPU browser; a phrase of two rows; other scroll places.
