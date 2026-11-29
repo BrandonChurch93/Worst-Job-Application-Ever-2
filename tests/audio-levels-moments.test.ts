@@ -12,11 +12,13 @@ import { keyBeat, keyIndex, keyPage, standIns } from '../src/audio/standin'
 import { config } from '../src/config'
 import { narration } from '../src/copy'
 import { visit } from '../tools/lib/sound-visit.mjs'
-import { MOMENTS, heardSpans, scriptFor } from '../tools/lib/sound-levels.mjs'
+import { MOMENTS, heardSpans, restFor, scriptFor } from '../tools/lib/sound-levels.mjs'
 
 interface Entry { at: number; line: string; trigger: string; what: string; start?: number; seconds?: number }
 interface Call { at: number; event?: { name: string; page?: string } }
 interface Span { line: string; at: number; trigger: string; start: number; end: number }
+interface Moment { name: string; page: string; line: string; event: string; waits?: boolean }
+interface Visit { log: Entry[]; voices: { id: string; start: number }[]; finished: boolean; seconds: number }
 type Film = Parameters<typeof standIns>[0]
 
 const root = process.cwd()
@@ -26,6 +28,10 @@ const film = narration.film as NonNullable<Film>
 const first = (key: string): string => (spoken[key]?.after === undefined ? key : first(spoken[key]!.after!))
 const known = (name: string, page: string): boolean => cueOfEvent(name) !== undefined || newSilent.includes(name) || silentEvents.includes(name) || changeCuesOf(name, page).length > 0
 const spans = heardSpans as (log: Entry[], table: typeof spoken) => Span[]
+const moments = MOMENTS as Moment[]
+const lengths = new Map((JSON.parse(readFileSync(path.join(root, 'public', 'audio', 'index.json'), 'utf8')) as { lines: { id: string; seconds: number }[] }).lines.map((l) => [l.id, l.seconds]))
+const rest = restFor as (m: Moment, seconds: number) => { page: string; line: string; seconds: number }
+const go = async (calls: Call[], pause: ReturnType<typeof rest> | null = null): Promise<Visit> => (visit as (...a: unknown[]) => Promise<Visit>)(load, config, 'keen', config.seed, calls, false, pause)
 const said = (line: string, at: number, start: number, seconds: number, trigger = 'event x'): Entry => ({ at, line, trigger, what: 'spoken', start, seconds })
 
 describe('the moments of the levels check', () => {
@@ -115,4 +121,40 @@ describe('where a line was heard, from the log of the narrator', () => {
     const cut = v.log.some((e) => e.what === 'cut' && e.line === 'line.boss.unfold.0' && e.trigger === 'event boss-turn')
     if (cut) expect(heard.find((x) => x.line === 'line.boss.unfold.2')!.start).toBeLessThan(part.start!)
   }, 60000)
+})
+
+describe('a moment that waits for its line', () => {
+  it('rests on the page of its line for the whole of it and for nothing else', () => {
+    const waits = moments.filter((m) => m.waits)
+    expect(waits.map((m) => m.line)).toEqual(['line.decision.letter.0'])
+    for (const m of waits) {
+      expect(lengths.get(m.line), m.line).toBeGreaterThan(0)
+      expect(rest(m, lengths.get(m.line)!)).toEqual({ page: m.page, line: m.line, seconds: lengths.get(m.line)! })
+    }
+  })
+
+  it('is heard whole in the visit that waits and cut short by the keen bot, and waits only where the keen bot cuts', async () => {
+    const calls: Call[] = []
+    const v = await go(calls)
+    const heard = spans(v.log, spoken)
+    const lengthIn = (list: Span[], line: string): number => { const h = list.find((x) => x.line === line)!; return h.end - h.start }
+    for (const m of moments) {
+      const whole = lengthIn(heard, m.line) >= lengths.get(m.line)! - 0.011
+      expect(whole, `${m.line} in the keen visit`).toBe(m.waits !== true)
+    }
+    for (const m of moments.filter((x) => x.waits)) {
+      const mine: Call[] = []
+      const w = await go(mine, rest(m, lengths.get(m.line)!))
+      expect(w.finished, m.line).toBe(true)
+      const there = spans(w.log, spoken)
+      expect(Math.abs(lengthIn(there, m.line) - lengths.get(m.line)!), `${m.line} in the visit that waits`).toBeLessThan(0.011)
+      expect(w.log.some((e) => e.line === m.line && (e.what === 'cut' || e.what === 'taken back'))).toBe(false)
+      expect(w.seconds).toBeGreaterThan(v.seconds)
+      const booked = there.find((x) => x.line === m.line)!.at
+      const before = (list: Call[]): string => JSON.stringify(list.filter((x) => x.at < booked - 1e-9))
+      expect(heard.find((x) => x.line === m.line)!.at).toBeCloseTo(booked, 6)
+      expect(before(mine)).toBe(before(calls))
+      expect(mine.filter((x) => x.event?.name === m.event && x.event.page === m.page).length).toBeGreaterThanOrEqual(1)
+    }
+  }, 120000)
 })
