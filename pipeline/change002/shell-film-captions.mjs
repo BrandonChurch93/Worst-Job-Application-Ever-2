@@ -1,4 +1,5 @@
 // node pipeline/change002/shell-film-captions.mjs [--until 18] [--fps 30] [--size 960x540] [--name list] [--onto film.mp4 --out captioned.mp4] [--proof]
+//   [--tier final] [--assets full] [--holes 8685-8745] [--no-holes] [--frames]
 // The captions of the film: one picture of the panel a phrase (the size of the film, clear around the panel), the frames each is on, and the filter that lays them over a film.
 // The pictures are drawn at the size of the film they are laid over and are never scaled: with --onto the size and the frames a second are read from that film,
 // with --size they are as given, and with neither they are 1920 by 1080. The panel is the page's own, which is drawn smaller on a smaller page.
@@ -6,6 +7,11 @@
 // The lines and their frames are the ones the film gives (timedLines of src/copy.ts); the phrases are those of src/audio/standin.ts; the panel is the one of src/ui/said.ts.
 // The shout's panel leaves when the camera's rise begins: riseAfterFire() of src/ui/rise.ts after the fire mark's frame in cut/CUTLIST.json.
 // --proof lays them over a kept still of the careers page held for the length asked, to show the timing; it is not the film.
+// The holes: on a frame where the arrow's solid parts stand in front of a phrase's panel, that frame gets its own picture of the panel with the arrow's shape cut out of it,
+// and the phrase's picture is not laid on that frame. Every frame of every phrase is looked at without drawing it (the arrow's box against the panel's);
+// the frames found are drawn at --tier (the tier of the film the captions are laid over, final when not given) with --assets, and the arrow's cover is read from the same samples.
+// A loud phrase, the shout, gets none: holed() of src/ui/hole.ts.
+// --holes looks only in those frames, --no-holes in none, --frames keeps each such frame of the film beside its picture. Every other picture is what it was.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -44,6 +50,7 @@ const standin = await load('/src/audio/standin.ts')
 const rise = await load('/src/ui/rise.ts')
 const metrics = await load('/src/shell/metrics.ts')
 const said = await load('/src/ui/said.ts')
+const hole = await load('/src/ui/hole.ts')
 const settled = readJson(at('content', 'narration.json'))
 const drafts = fs.existsSync(at('content', 'narration-drafts.json')) ? readJson(at('content', 'narration-drafts.json')).film ?? {} : {}
 const script = { ...settled, film: { ...settled.film, ...Object.fromEntries(Object.entries(drafts).filter(([beat, ls]) => ls.length && !(settled.film[beat]?.length))) } }
@@ -116,16 +123,84 @@ try {
 }
 
 const outside = list.filter((x) => x.panel.box[0] < 0 || x.panel.box[1] < 0 || x.panel.box[0] + x.panel.box[2] > SIZE.width || x.panel.box[1] + x.panel.box[3] > SIZE.height).map((x) => `${x.key} phrase ${x.phrase}`)
-const filter = list.map((x, i) => `[${i === 0 ? '0:v' : `v${i}`}][${i + 1}:v]overlay=0:0:enable='between(n,${x.first},${x.last})'[v${i + 1}]`).join(';')
+const holes = []
+const tier = typeof a.tier === 'string' ? a.tier : 'final'
+const assets = typeof a.assets === 'string' ? a.assets : 'full'
+const span = typeof a.holes === 'string' ? /^(\d+)-(\d+)$/.exec(a.holes) : null
+if (typeof a.holes === 'string' && !span) stop('--holes is a first and a last frame of the film, as in 8685-8745')
+const looked = { phrases: 0, frames: 0, met: 0 }
+if (!a['no-holes'] && list.length) {
+  const format = Object.values(c.formats).find((f) => f.width === SIZE.width && f.height === SIZE.height)
+  if (!format) stop(`no format of the film is ${SIZE.width} by ${SIZE.height}: give --no-holes`)
+  if (fps !== c.film.fps) stop(`the holes are looked for in the film's own frames, ${c.film.fps} a second, not ${fps}: give --no-holes`)
+  const { openSession, readCanvas } = await import('../../tools/lib/capture.mjs')
+  const sharp = (await import('sharp')).default
+  const session = await openSession({ format: format.id, assets, mode: 'capture' })
+  const k = PAGE.width / SIZE.width
+  try {
+    for (const [i, x] of list.entries()) {
+      const frames = []
+      for (let f = Math.max(x.first, span ? Number(span[1]) : 0); f <= Math.min(x.last, span ? Number(span[2]) : Infinity); f++) frames.push(f)
+      if (!frames.length || !hole.holed(x)) continue
+      const panel = { x: x.panel.box[0] * k, y: x.panel.box[1] * k, width: x.panel.box[2] * k, height: x.panel.box[3] * k }
+      const met = await session.page.evaluate(([fr, p]) => window.captionHole.probe(fr, p), [frames, panel])
+      looked.phrases++
+      looked.frames += frames.length
+      looked.met += met.length
+      if (!met.length) continue
+      const whole = await sharp(at(x.file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+      if (whole.info.width !== SIZE.width || whole.info.height !== SIZE.height) stop(`${x.file} is not ${SIZE.width} by ${SIZE.height}`)
+      for (const frame of met) {
+        const got = await session.page.evaluate(async ([f, p, t]) => {
+          window.showcase.setDiagnostic('beauty')
+          window.captionHole.set(p)
+          try {
+            await window.showcase.renderFilmFrame(f, t)
+            return window.captionHole.read()
+          } finally {
+            window.captionHole.set(null)
+          }
+        }, [frame, panel, tier])
+        if (!got) continue
+        const cover = Buffer.from(got.cover, 'base64')
+        const data = Buffer.from(whole.data)
+        let cut = 0
+        for (let y = 0; y < got.height; y++) {
+          for (let u = 0; u < got.width; u++) {
+            const j = ((got.y + y) * SIZE.width + got.x + u) * 4 + 3
+            const solid = hole.holeAlpha(data[j], cover[y * got.width + u])
+            if (solid !== data[j]) cut++
+            data[j] = solid
+          }
+        }
+        if (!cut) continue
+        const stem = path.join(work, `${String(i).padStart(3, '0')}-${x.key}-${x.phrase}`)
+        await sharp(data, { raw: { width: SIZE.width, height: SIZE.height, channels: 4 } }).png().toFile(`${stem}-hole-${frame}.png`)
+        if (a.frames) fs.writeFileSync(`${stem}-frame-${frame}.png`, await readCanvas(session.page))
+        holes.push({ phrase: i, key: x.key, frame, file: path.relative(at(), `${stem}-hole-${frame}.png`), box: [got.x, got.y, got.width, got.height], pixels: cut })
+      }
+    }
+    if (session.problems.length) console.log(`captions: the film's page said: ${session.problems.join('; ')}`)
+  } finally {
+    await session.close()
+  }
+}
+const pictures = [...list, ...holes].map((x) => x.file)
+const filter = hole.holeFilter(list, holes)
 const record = {
   made: `node pipeline/change002/shell-film-captions.mjs${Number.isFinite(until) ? ` --until ${until}` : ''}${typeof a.fps === 'string' ? ` --fps ${fps}` : ''}${asked ? ` --size ${a.size}` : ''}${onto ? ` --onto ${a.onto}` : ''}`, browser: launched.version, fps, size: SIZE,
   drawn: 'each picture is drawn at this size, the size of the film it is laid over, and is laid without scaling; lowerEdgeY and lowerEdgeYOn are in pixels of the 1920 by 1080 page, each box is in pixels of the picture',
   outside, lowerEdgeY: low, lowerEdgeYOn: said.CAPTION.lowOn,
   note: 'every line is a silent stand-in; a line with draft true is a draft', lines, captions: list,
   hides: { what: 'a line whose row has steps.hidesOnRise (src/audio/cues.ts) leaves riseAfterFire seconds after the first of these marks of the cut list from its own first frame on; frames at the frames a second of this list', riseAfterFire: rise.riseAfterFire(), names: [...hideNames], marks },
-  filter, filterUse: 'ffmpeg -i FILM -i each picture in order -filter_complex FILTER -map [vN] -map 0:a? ...; n is the frame of the film'
+  holes: {
+    what: 'a frame of the film on which the arrow stands in front of a phrase\'s panel has its own picture: the phrase\'s with the shape of the arrow\'s solid parts cut out, laid on that frame in the phrase\'s place; box is where the arrow was looked for and pixels how many of the panel\'s it took, both in pixels of the picture',
+    looked: a['no-holes'] ? 'not looked for' : `${looked.frames} frames of ${looked.phrases} phrases${span ? `, frames ${span[1]} to ${span[2]} only` : ''}; the arrow's box was at a panel's on ${looked.met}, drawn at the ${tier} tier with the ${assets} assets`,
+    frames: holes
+  },
+  pictures, filter, filterUse: `ffmpeg -i FILM -i each of pictures in order -filter_complex FILTER -map [v${pictures.length}] -map 0:a? ...; n is the frame of the film`
 }
-const lay = (film, out, fit = false) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...film, ...list.flatMap((x) => ['-i', at(x.file)]), '-filter_complex', fit ? `[0:v]scale=${SIZE.width}:${SIZE.height}[v0];${filter.replace('[0:v]', '[v0]')}` : filter, '-map', `[v${list.length}]`, '-r', String(fps), '-pix_fmt', 'yuv420p', out])
+const lay = (film, out, fit = false) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...film, ...pictures.flatMap((file) => ['-i', at(file)]), '-filter_complex', fit ? `[0:v]scale=${SIZE.width}:${SIZE.height}[v0];${filter.replace('[0:v]', '[v0]')}` : filter, '-map', `[v${pictures.length}]`, '-r', String(fps), '-pix_fmt', 'yuv420p', out])
 if (onto && list.length) {
   const out = typeof a.out === 'string' ? path.resolve(a.out) : path.join(work, 'captioned.mp4')
   lay(['-i', onto], out)
@@ -143,3 +218,4 @@ writeJson(listFile, record)
 if (outside.length) console.log(`captions: OUTSIDE THE PICTURE: ${outside.join(', ')}`)
 console.log(`captions: ${list.length} phrases of ${lines.length} lines${Number.isFinite(until) ? ` that start in the first ${until} s` : ''}, drawn at ${SIZE.width} by ${SIZE.height} for ${fps} frames a second, pictures in ${path.relative(at(), work)}, list in ${path.relative(at(), listFile)}`)
 for (const x of list) console.log(`  frames ${x.first} to ${x.last}${x.draft ? ' (draft)' : ''}, ${x.page}, box ${x.panel.box.join(' ')}: ${x.words}`)
+console.log(a['no-holes'] ? 'captions: holes not looked for' : `captions: holes: ${record.holes.looked}; ${holes.length} frames have their own picture${holes.length ? `: ${[...new Set(holes.map((h) => h.key))].join(', ')}, frames ${holes[0].frame} to ${holes[holes.length - 1].frame}` : ''}`)

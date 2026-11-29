@@ -17,6 +17,7 @@ import { websiteLevel } from './real'
 import { loadTable } from './table/real/assets'
 import { look } from './post/look'
 import { studioEnvironment } from './post/studio'
+import { Hole, holeApi } from './shell/hole'
 import { PageView } from './shell/view'
 import { layoutProblems } from './shell/layout'
 import { FONTS } from './shell/metrics'
@@ -32,6 +33,7 @@ import { filmFlow, filmOptions, liveFlow, ScriptDriver, Stage, StillDriver, TURN
 import { setTurnWait, WAIT_TAP_SECONDS } from './stage/turn'
 import type { CameraPose, PageLogic, Shape, Tone } from './stage/types'
 import { wallSeconds } from './ui/clock'
+import { HOLE, type PanelBox } from './ui/hole'
 
 export interface StillSpec { page: string; beat?: string; at?: number; scroll?: number; camera: string; tier: string; sheet?: string; panel?: number; interface?: boolean; touchOnly?: boolean; live?: string }
 
@@ -115,6 +117,8 @@ export class App {
 
   private staged = false
 
+  readonly hole = new Hole()
+
   async start(canvas: HTMLCanvasElement, o: { format: string; assets: string; capture: boolean; stepped?: boolean; whole?: boolean; forceKind?: TargetKind }): Promise<void> {
     this.format = formatById(o.format)
     this.assets = assetSet(o.assets)
@@ -122,7 +126,17 @@ export class App {
     await Promise.all([...FONTS.map((name) => loadFont(name)), preparePages(whole ? undefined : [liveFlow()[0]!.page]), o.capture || o.stepped ? loadTable(this.assets) : Promise.resolve()])
     App.check()
     this.engine = new Engine(canvas, this.format.width, this.format.height, { preserve: o.capture, forceKind: o.forceKind, multisamples: o.capture ? 0 : LIVE_MULTISAMPLES })
-    this.engine.beforeSample = (_shot, view) => (view === 'beauty' ? undefined : applyView(view, this.viewContext()))
+    this.hole.live = !o.capture && !o.stepped
+    if (o.capture) window.captionHole = holeApi(this.hole, (frames, panel) => this.filmMeets(frames, panel))
+    this.engine.beforeSample = (shot, view) => {
+      if (view !== 'beauty') return applyView(view, this.viewContext())
+      this.hole.sample(this.engine, shot.scene, shot.camera)
+      if (!this.hole.probing) return undefined
+      shot.scene.visible = false
+      return () => {
+        shot.scene.visible = true
+      }
+    }
     this.staged = !o.capture && !o.stepped
     if (this.staged) {
       stageLoading(this.engine.renderer, wallSeconds)
@@ -383,6 +397,38 @@ export class App {
     pose(0)
     await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: frameIndex + 1, diagnostic: this.diagnostic })
     this.note(unit)
+  }
+
+  // The frames of the film on which the arrow's box is at a caption's panel, given in pixels of the 1920 by 1080 page: everything is put where each frame has it
+  // and nothing is drawn, on a small target.
+  async filmMeets(frames: number[], panel: PanelBox): Promise<number[]> {
+    const open = config.film.shutterDegrees / 360 / config.film.fps
+    const was = this.hole.film
+    const met: number[] = []
+    this.setLevel(null)
+    this.engine.setSize(HOLE.probe.width, HOLE.probe.height)
+    this.hole.film = panel
+    this.hole.probing = true
+    try {
+      for (const frameIndex of frames) {
+        const { unit, time } = this.filmMoment(frameIndex)
+        const pose = (s: number) => {
+          const f = this.filmFrame(unit, time + s * open)
+          this.put(f.frame, f.page, f.pose)
+          this.setCamera(f.pose)
+        }
+        this.mark(this.film(unit), time)
+        pose(0)
+        this.hole.probed = false
+        await this.engine.picture(this.shot(pose), { samples: HOLE.probe.samples, frame: frameIndex + 1, diagnostic: 'beauty' })
+        if (this.hole.probed) met.push(frameIndex)
+      }
+    } finally {
+      this.hole.probing = false
+      this.hole.film = was
+      this.engine.setSize(this.format.width, this.format.height)
+    }
+    return met
   }
 
   opening(): OpeningPiece {

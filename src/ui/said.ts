@@ -1,3 +1,5 @@
+import { holed, setPanelBox } from './hole'
+
 // What the page says to a screen reader: every message once a step, in the order it came on the page, and no faster than a voice can take.
 
 // The time a message has the live region to itself before the next takes its place: a base and a part for each letter, never more than the cap.
@@ -236,6 +238,17 @@ export function makeCaption(read: () => CaptionSource): Caption | null {
     st.boxShadow = `0 0 0 1px ${CAPTION.edge}, 0 ${4 * u}px ${14 * u}px ${CAPTION.shade}`
     el.dataset.y = y.toFixed(1)
   }
+  const tell = () => {
+    const canvas = on ? document.querySelector('canvas') : null
+    const page = canvas ? canvas.getBoundingClientRect() : null
+    if (!page || !(page.width > 0) || !holed({ loud })) {
+      setPanelBox(null)
+      return
+    }
+    const b = el.getBoundingClientRect()
+    const u = page.width / 1920
+    setPanelBox({ x: (b.left - page.left) / u, y: (b.top - page.top) / u, width: b.width / u, height: b.height / u })
+  }
   const keep = () => {
     el.dataset.log = JSON.stringify(shown)
   }
@@ -266,6 +279,7 @@ export function makeCaption(read: () => CaptionSource): Caption | null {
     }
     st.display = on ? 'block' : 'none'
     if (on) put()
+    tell()
     if (s.lines.length) frame = window.requestAnimationFrame(tick)
   }
   return {
