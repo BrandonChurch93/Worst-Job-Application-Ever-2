@@ -898,3 +898,53 @@ What I SEE (`proof/camera/head-four.jpg`, each frame at real size and two places
 - 9966: at 3 times one pale px on the blurred brown limb. At real size I can hardly find it, knowing the place.
 - 10125: at 3 times a black spot with a short crack on the arm's bend at the body's left corner. At real size a small dark dot there.
 - 10452: at 3 times a smooth grey lobe on the arm beside the white edge, no dark slit, and one small step in the white edge below it. At real size a small pale bump on the arm; I see no slit.
+
+## Sweep: things that move and keep the sphere of their first draw (the Builder's order of 04:12Z, 29 November)
+
+Tree: the trial's head dc490fc2 (my branch was fast-forwarded to it, because `src/pages/step4/real/warm.ts` is only there). 158669fb is not in this tree. No source line changed. One test added, `tests/b-boss-effects-session.test.ts`.
+
+STATED, by reading three 0.187 (`WebGLRenderer.js` 1936 to 1941) and `src/core/renderer.ts` 416: see-through things are sorted by groupOrder, then renderOrder, then the depth of the middle of the bounding sphere, then id. For a thing drawn as instances the sphere is the object's, for any other the geometry's, each worked out once when it is null. Solid things are sorted by groupOrder, renderOrder, material and id, never by depth. So the kept sphere decides a picture only for a see-through thing that shares its renderOrder with another see-through thing, or for a thing with frustumCulled on.
+
+The list (see-through or not, frustumCulled, moves after the first draw):
+- `src/boss/look1/fx.ts`, class Sprites, six sets: shade 39, soft 40, marks 45, glow 50, rings 51, bars 52. See-through, culling off, rewritten every frame, each with its own renderOrder (`userData.order`).
+- `src/boss/look1/fx.ts`, class Bits: chunks, shards, balls, scraps. Solid, culling off, rewritten every frame.
+- `src/boss/look1/fx.ts`, the cracks of the ground: see-through, culling on, plain meshes that are never rewritten.
+- `src/boss/finish/fx.ts`: marks 8, flames 10, puffs 11 are drawn as instances, see-through, culling off, rewritten every frame, each with its own renderOrder. Glow 9, beam 12, ball 13, flare 14, the sunk mark 12, tear 16 are plain meshes that are never rewritten.
+- `src/boss/real/transform.ts`: chips, drawn as instances, solid, culling off, moved while the rim grows. The two wisps of smoke: plain meshes, see-through, culling off, their points rewritten every frame, the geometry's sphere kept from the first draw.
+- `src/pages/step4/real/boss-weapons.ts`: the flecks of a spark: plain mesh, see-through and additive, culling off, points rewritten every frame, renderOrder 900006 shared by all flecks. Stars, halos, pools, tails, glints, smoke, ring: plain meshes moved by their own matrix, culling on, never rewritten.
+- `src/pages/step4/real/health-bar.ts`: plain mesh, culling off, its x rewritten when the bar's width changes.
+- `src/pages/step4/real/warm.ts`: stand-ins with nothing to draw (draw range 0 to 0, one instance, culling off), made once and dropped.
+- `src/boss/look1/shade.ts`, `src/pages/step4/real/rise.ts`, `verify-card.ts`: plain meshes, culling off, never rewritten.
+
+MEASURED, 960 by 540, tier draft, tool `boss-same.mjs`: the first picture of a fresh session against the same second inside one long session (6, 12, 18, 25.9, 32, 38, 44.8, 47.45, 50, 52.9 s of the unit in that order). Px that differ at 12, 18, 25.9, 32, 44.8, 47.45, 50 and 52.9 s: 0 at each of the eight (SAME A EXIT 0).
+
+MEASURED, tool `boss-draws.mjs` with its one line in `src/main.ts` for the run only: the order in which the see-through things are drawn, fresh session against long session, at 32, 35, 41, 44.8, 46, 47.45 and 50 s. Of 15 to 17 records a frame, 0 differ at each of the seven (DRAWS EXIT 0). Things are told apart by their names and their place under the shape, not by which shape of the page they belong to, so two flecks of two sparks are not told apart by this.
+
+MEASURED, the same spheres as the renderer reads them, without a picture: posed through 13 moments and back, the Sprites hold a sphere other than the one a fresh object holds on 64 of 74 readings, the see-through instanced things under the finish (the figure's twins among them) on 16 of 64. Example at 44.8 s: soft holds a middle of (123.95, -16.71, 95.58) and radius 63.61 where a fresh one holds (70.78, -97.36, 97.24) and 342.31.
+
+MEASURED, one long session, 154 frames (6.0 to 23.5 s every 0.5 s, 24.0 to 53.25 s every 0.25 s), the renderOrder of every see-through thing drawn: on 0 frames does a Sprites set, or the marks, flames or puffs of the finish, share its renderOrder with any other see-through thing. The two wisps hold 148 to 150, one each, shared with nothing. The flecks share 900006 only with other flecks.
+
+So the kept spheres do differ from session to session and decide nothing: no see-through thing of these files is ever sorted by depth against another, none is culled, and the solid ones are not sorted by depth at all. No mend. The flecks are sorted by depth among themselves; all are one additive stuff with no depth written, so their order adds up to the same sum (STATED). MEASURED: fresh session against long session (28, 35, 36.5 s), 0 px differ at 35 s, where 6 sets of flecks are drawn, and 0 px at 36.5 s, where 8 are (SAME F EXIT 0).
+
+The test holds the effects to what makes this so: through the fight and the finish and back, every see-through thing drawn as instances under `makeBoss` and `makeFinish` is not culled, and where it holds a sphere other than a fresh object's it has a renderOrder of its own that no other see-through thing beside it holds. Its teeth, each shown and taken back: the rings given the glow's 50 fails it at 31.95 s (EXIT 1); culling turned on for the finish's effects fails it at 25.85 s (EXIT 1); as committed 2 of 2 pass (EXIT 0).
+
+Not looked at, or UNKNOWN:
+- A see-through thing of another unit's page shape that would stand at place 8 to 16 or 39 to 52 of the page's list would share a renderOrder with these effects. None did on the 154 frames; the test cannot see the page's list.
+- The figure's instanced twins at renderOrder 6 (`src/cursor/stand/figure.ts`, not in this order) share it with one another on every frame they are drawn. STATED by reading line 433: the figure gives them a fixed sphere, so nothing is kept from a first draw.
+- The arena's instanced things at renderOrder 144, which the boss helper mends.
+- No picture at final or at 1920 by 1080, no frame before 6 s, the live game not at all.
+- Whether the flecks' sum differs in the last bit of a float target: no px differed where I measured.
+
+### The sweep's two unknowns for the final render (the Builder's ruling and order read at 05:51Z)
+
+The five renewals are not taken (ruled). They are kept ready in `pipeline/change002/belt-not-taken.patch`: one line in `Sprites.end` of `src/boss/look1/fx.ts`, three in `src/boss/finish/fx.ts` (flames, marks, puffs), one for the wisp in `src/boss/real/transform.ts`.
+
+MEASURED, tree 19724056, no source line changed, tool `boss-same.mjs`, the first picture of a fresh session against the same second of one long session:
+- (a) tier final at 1920 by 1080, long run 28, 36.5, 44.8, 47.45 s: 0 px differ at 36.5 s, 0 at 44.8 s, 0 at 47.45 s (SAME H EXIT 0).
+- (b) tier draft at 960 by 540, long run 1, 2, 4.5 s: 0 px differ at 2 s, 0 at 4.5 s (SAME B EXIT 0).
+
+What I SEE on the fresh pictures, small: 36.5 s the fight with the wreck, a turret firing and the bar; 44.8 s the boss in the beam; 47.45 s the scorched ground, the smoke and the arrow; 2 and 4.5 s the page with the card and the arrow, before the arena, so none of the listed moving things is on show there.
+
+The figure's twins at renderOrder 6 (`src/cursor/stand/figure.ts`): MEASURED on the 118 frames from 24.0 to 53.25 s, all six (three drawn as instances, three plain) hold the sphere (0, 0, 0) with radius 10000 on every frame they are drawn. STATED by reading: the figure sets it once when it is made (line 433 for the instanced, 434 for the bent plain ones), nothing in `src/cursor` works it out again, the twins' places come from the frame's pose, and equal depths fall back to the order in which the maker made them. So it cannot differ between runs.
+
+The patch, tried and taken back: it applies to 19724056 (BELT APPLY EXIT 0), compiles (BELT TSC EXIT 0), and the test passes with it (BELT TEST EXIT 0). No picture was drawn with it.
