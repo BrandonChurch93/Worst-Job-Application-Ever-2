@@ -11,7 +11,7 @@ import { lineTimes } from '../src/audio/standin'
 import { CAMERA, CLOSE, FINISH, LAST, LOOK1_ON, SHOUT, SHOUT_LINE, SHOUT_RULE, shoutFloor, shoutOf, type ShoutMarks } from '../src/boss/tune'
 import { finishNow, viewOf } from '../src/boss/viewof'
 import { config, stepHz } from '../src/config'
-import { makeArms } from '../src/cursor/act/arms'
+import { ARM, makeArms } from '../src/cursor/act/arms'
 import { makeStand } from '../src/cursor/stand/figure'
 import { POSES, at, toPage } from '../src/cursor/stand/rig'
 import { pages } from '../src/pages'
@@ -847,10 +847,60 @@ describe('the standing arrow drawn in pieces of the film', () => {
     const fold = shader.fragmentShader.indexOf('cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), vNormal ) < -0.65 * length( vNormal ) ) discard;')
     expect(fold).toBeGreaterThan(shader.fragmentShader.indexOf('#include <clipping_planes_fragment>'))
     expect(fold).toBeLessThan(shader.fragmentShader.indexOf('#include <map_fragment>'))
-    expect(shader.fragmentShader.split('dFdx( vViewPosition )').length).toBe(2)
+    expect(shader.fragmentShader.split('dFdx( vViewPosition )').length).toBe(3)
     expect(rubber.side).toBe(THREE.FrontSide)
     expect(shader.vertexShader).toContain('float seatDeep = 2.0 * aSeat.w * max( 0.0, -dot( normalize( normalMatrix * normal ), seatAway ) )')
     expect(rubber.customProgramCacheKey()).toContain('-seat')
+    stand.dispose()
+  })
+
+  it('its rubber lights a kept piece of a folded hose as if it faced the eye, and leaves a sound hose as it was', () => {
+    const stand = makeStand()
+    const rubber = (stand.object.children[0]!.children[1]!.children[0] as THREE.Mesh).material as THREE.Material
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader }
+    rubber.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, null as unknown as THREE.WebGLRenderer)
+    const from = shader.fragmentShader.indexOf('#include <normal_fragment_begin>')
+    const rule = shader.fragmentShader.slice(from, shader.fragmentShader.indexOf('#include <normal_fragment_maps>'))
+    expect(from).toBeGreaterThan(0)
+    expect(rule).toContain('float seatAgree = dot( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), vNormal ) / length( vNormal );')
+    const span = /vec3 seatTurned = normalize\( mix\( normalize\( vViewPosition \), normal, smoothstep\( (-?[0-9.]+), (-?[0-9.]+), seatAgree \) \) \);/.exec(rule)
+    expect(span).not.toBeNull()
+    const low = Number(span![1])
+    const high = Number(span![2])
+    expect(low).toBe(-0.1)
+    expect(high).toBe(0.3)
+    expect(low).toBeGreaterThan(-0.65)
+    const soft = (x: number): number => {
+      const t = Math.min(1, Math.max(0, (x - low) / (high - low)))
+      return t * t * (3 - 2 * t)
+    }
+    expect(soft(-0.64)).toBe(0)
+    expect(soft(low)).toBe(0)
+    const gate = rule.indexOf(`if ( seatAgree < ${span![2]} ) {`)
+    expect(gate).toBeGreaterThan(0)
+    for (const line of rule.slice(0, gate).split('\n')) expect(line.trim()).not.toMatch(/^(normal|nonPerturbedNormal|tbn) /)
+    expect(rule.slice(gate)).toContain('normal = seatTurned;')
+    expect(rule.slice(gate)).toContain('nonPerturbedNormal = seatTurned;')
+    expect(rule.slice(gate)).toContain('tbn = seatFrame;')
+    const tube = new THREE.CylinderGeometry(1, 1, 4, ARM.round, 6, true)
+    const at = tube.getAttribute('position')
+    const out = tube.getAttribute('normal')
+    const index = tube.getIndex()!
+    const a = new THREE.Vector3()
+    const b = new THREE.Vector3()
+    const c = new THREE.Vector3()
+    const n = new THREE.Vector3()
+    let least = 1
+    for (let i = 0; i < index.count; i += 3) {
+      a.fromBufferAttribute(at, index.getX(i))
+      b.fromBufferAttribute(at, index.getX(i + 1))
+      c.fromBufferAttribute(at, index.getX(i + 2))
+      const face = b.sub(a).cross(c.sub(a)).normalize()
+      for (let k = 0; k < 3; k += 1) least = Math.min(least, face.dot(n.fromBufferAttribute(out, index.getX(i + k))))
+    }
+    expect(least).toBeGreaterThan(0.96)
+    expect(least).toBeGreaterThan(high)
+    tube.dispose()
     stand.dispose()
   })
 

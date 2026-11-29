@@ -788,3 +788,40 @@ Why the faces are dark, MEASURED on 10125 at draft, the 54 px that agree by unde
 
 What I SEE (`proof/camera/p2-dropped.jpg`, final, each row the rule alone and with the lighting, at 4 times and at real size): 10452 at the tooth and at the changed place, and 9966, I cannot tell apart. On 10125 the black spot is gone and a wider dark hollow, about 8 px across, with fine dark lines stands in its place; at real size a darker dent without a dot. On 9900 the blurred brown patch on the limb is paler and more orange. I see no flat facet on any of them.
 
+### The star's black taken off: a kept piece of a fold is lit as if it faced the eye (the Builder's rulings of 02:10Z and 02:22Z)
+
+In `seat()` alone, in `src/cursor/act/arms.ts`. The fold rule of 51727617 (the drop at -0.65, one side) is untouched and stands under it.
+
+The change: after the normal is set up and before the grain, a px of the rubber whose face and smooth normal agree by -0.1 or less takes the direction to the eye as its shading normal, wholly; from 0.3 on nothing is assigned at all; between the two the normal is mixed softly. The numbers are not tuned: they are the span measured for the dropped pass above (the bends of a whole hose reach down to about 0.5; a 12-sided tube's least agreement is 0.966).
+
+The truth about my scratch draw of 01:56Z ("the normal pointed at the eye"): by a slip in my edit it chose its px by the smooth normal against the eye, not by face against normal, so it also turned the rims of whole hoses. MEASURED on 10125 at draft: scratch against the rule alone 2644 px differ, 223 over 8, 16 over 30; scratch against this pass 2522 px differ, 143 over 8, most 58. What is built here chooses by face against normal. In the star's region both give the same 54 px: 34.3, darkest 23.6.
+
+The Builder's four limits, MEASURED at final, the rule alone (T) against this pass (P3):
+
+- A, the star's black gone on 10110 and 10125: MET. Px under 12 in the star's region: 10110 2 to 0 (darkest 8.2 to 18.0), 10125 5 to 0 (darkest 1.0 to 15.0).
+- B, no px darker than under T by more than 30: NOT MET by the largest channel, on two px. 10110 at (398, 861): (62, 58, 53) to (35, 29, 21), 32 in blue, 28.8 in luma. 10125 at (382, 830): (69, 66, 62) to (43, 38, 31), 31 in blue, 27.8 in luma.
+- C, outside the star's region no px differs by more than 30: NOT MET on 10452: 6 px lighter by up to 45, at (976 to 978, 755 to 756) and (942, 758), near-black px of the hose, (18, 17, 17) to (60, 59, 58); none darker.
+- D, the tests and `tsc`: MET.
+- The Builder overruled B and C at 02:22Z and carries the two misses as named numbers: the limits were set to stop new marks, and the sheet shows none.
+
+| frame, final | differ at all | over 8 | over 30 | largest | which way |
+|---|---|---|---|---|---|
+| 10452 | 275 | 105 | 6 | 45 | all lighter |
+| 9966 | 2865 | 526 | 0 | 18 | all lighter |
+| 9900 | 2719 | 390 | 0 | 29 | 383 lighter, 7 darker |
+| 10095 | 354 | 38 | 0 | 17 | 34 darker, 4 lighter |
+| 10110 | 329 | 58 | 1 | 32 | 46 darker, 12 lighter |
+| 10125 | 321 | 75 | 3 | 34 | 55 darker, 20 lighter; 2 of the 3 over 30 are the black px made lighter |
+
+- The tooth on 10452: the same 4 px. The slit's box on 10452: most 10 apart. The pale px on 9966: (150, 127, 111) to (151, 128, 111).
+- The star count (hose px more than 30 darker than the hose's median within 10 px) at final: 10095 0 and 0, 10110 3 to 0, 10125 6 to 0. At draft on 10095 to 10134 every 3rd frame: 3, 1, 3, 2, 3, 5, 7, 7, 7, 11, 11, 10, 11, 8 with T; 1 on 10095 and 0 on the other thirteen with P3.
+- Draft, the same fourteen frames, T against P3, px over 30: 0, 1, 1, 2, 4, 3, 7, 6, 5, 8, 10, 3, 19, 4; largest 50. Px over 8, darker / lighter with P3: 67/8, 76/7, 80/10, 60/8, 77/6, 76/10, 65/16, 79/19, 67/16, 76/19, 68/27, 92/23, 54/74, 10/53.
+
+What I SEE (`proof/camera/p3-final.jpg`, final, seven rows, T and P3 at 4 times, then at real size; the 10095 real-size tiles run off the frame's lower edge and the purple there is no picture):
+- 10452 at the tooth: alike, the one small step in the white edge in both. 10452 at the changed place: I can hardly tell them apart at 4 times and not at real size.
+- 9966: the pale px in both; no other difference that I see. 9900: at 4 times the blurred brown patch is a little paler with P3; at real size I cannot tell them apart.
+- 10095: T a faint dimple, P3 a few faint darker lines on the bend; alike at real size. 10110: T a small dark dimple, P3 none, faint lines; no dot at real size.
+- 10125: T a black spot with a short crack; P3 no black, a few fine dark brown lines fanning down the bend. At real size T has a small dark dot, P3 none. I see no flat patch.
+
+Test: `tests/b-camera.test.ts`, "its rubber lights a kept piece of a folded hose as if it faced the eye, and leaves a sound hose as it was" (the shader's text and a 12-sided tube's least agreement; it draws no picture). On the source of 6f46f0b1 it failed with `expected '#include <normal_fragment_begin>...' to contain 'float seatAgree = dot( normalize( cro...'`, and the fold test beside it with `expected 2 to be 3` (the face is now read twice in the shader).
+
