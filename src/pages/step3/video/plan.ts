@@ -22,7 +22,10 @@ export const VIDEO = {
   // Seconds before its moment at which a cue is sounded in a browser: half a display frame at 60 Hz, since the page looks at the video's clock once a display frame and a cue would else be late by half a frame on average.
   cueLead: 1 / 120,
   // The largest step of the video's clock, in seconds, that is taken as play. A larger one is a seek or a tab that slept: its cues are not sounded.
-  jumpMax: 0.25
+  jumpMax: 0.25,
+  // The widest drawing buffer of the stage, in pixels, that is given the small file of the video, and the width of that file. A wider stage is given the large one.
+  // The large file shrunk by the browser onto a narrow stage shows the table's ground speckled and its rims jagged (pipeline/change002/video.md, "The small file").
+  smallUpTo: 960
 } as const
 
 export interface Join { frame: number; step: number; time: number; hash: string }
@@ -36,4 +39,12 @@ export function joinsOf(events: readonly { name: string; step: number }[]): { fr
     return e.step / stepHz
   }
   return { from: Math.floor((at(VIDEO.inEvent) - VIDEO.inLead) * config.film.fps), to: Math.floor((at(VIDEO.outEvent) + VIDEO.outLag) * config.film.fps) - 1 }
+}
+
+// The file the player takes, once, for a stage whose drawing buffer is `buffer` pixels wide: of the files of its size (small up to VIDEO.smallUpTo, large above) the first the browser says it probably plays, else the first it may play.
+// Where no file of that size can be played, one of the other size is taken the same way: a video of the wrong size is better than none.
+export function pickFile<T extends { width: number; mime: string }>(files: readonly T[], buffer: number, plays: (mime: string) => string): T | undefined {
+  const small = buffer <= VIDEO.smallUpTo
+  const best = (list: readonly T[]): T | undefined => list.find((f) => plays(f.mime) === 'probably') ?? list.find((f) => plays(f.mime) !== '')
+  return best(files.filter((f) => f.width <= VIDEO.smallUpTo === small)) ?? best(files.filter((f) => f.width <= VIDEO.smallUpTo !== small))
 }

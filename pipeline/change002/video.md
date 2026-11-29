@@ -313,3 +313,39 @@ Times by `date -u`, 02:12Z to 02:45Z. Branch `agent/b-video2`, on top of `1df913
 - `npm test` (whole): EXIT 1, 53 failed, 2197 passed, 29 skipped, in 24 files (02:38Z). None is in a file of this unit. MEASURED: the same 24 files run on a clean checkout of `1df91334` (before the mend) fail the same 53 tests, name for name (`diff` of the two lists of failed tests is empty); 26 of them are in `tests/config.test.ts`. So the push in made no test untrue, and the 53 belong to the base of the branch (STATED: not looked into, not in my files).
 - `npm run bots`: EXIT 0, "bots: all clear", keen reached every one of the 37 gags on every seed (02:40Z).
 - `npx tsc --noEmit -p .`: EXIT 0 (02:40Z), run last.
+
+## The small file (Order PV5 of the Builder, 2026-11-29, branch `agent/pv-small` from `9ce53f67`)
+
+Written by the assembler helper. MEASURED on its machine (4 cores, 7957 MB, no graphics card, headless Chromium 159.0.8154.6 drawing in software, ffmpeg 8.0.1) unless it says STATED or UNKNOWN.
+
+Why: on a narrow stage the browser shrinks the 1920 wide file about five times, and the page's ground, smooth in the live picture, came out speckled and the port's rims jagged (Order PV4: speckle 1.37 live against 6.80 video at 390 by 844, pixel ratio 1). Two mends were tried there, a blur on the element and a smaller file; the Builder took the smaller file at 960 by 540.
+
+What is built:
+
+- `tools/pinball-video.mjs` makes two files from the same frames in one run when the codec is h264: `pinball.mp4` as before and `pinball.small.mp4`, as wide as `VIDEO.smallUpTo` (960, so 960 by 540). Each has its own entry in the manifest; the small one is one part, `pinball.small.mp4.0.part`. The recipe is `encodeSmall` in `tools/lib/pinball-video-encode.mjs`: the frames made smaller in full range RGB by area, then the same colour words as the large file, libx264 preset slow, High, level 3.2, two passes at 1380 kb/s, `-bf 2`, `faststart`, silent unless `--sound` is given.
+- New flag `--keys N`: at most N frames from one key picture to the next, and one wherever the picture changes whole (`-g N` without `-keyint_min`). Without it the tool does what it did (one every second). The large file the site ships since `4f256408` was made that way by hand; with the flag the tool makes it itself. The flag is written into the manifest (`render.keys`).
+- The command that makes both: `node tools/pinball-video.mjs --frames /tmp/pvframes --first 5208 --tier draft --quality 19 --keys 1920` (the folder holds the 1,920 joined source pictures 005208.png to 007127.png). It gave `pinball.mp4` 63,968,771 bytes, sha256 3923b408..., byte for byte the file the manifest named before, and `pinball.small.mp4` 5,609,963 bytes, sha256 4b435aae5ae618e1c29a2baf7f5ed9505779a59ba687d50ba6b769afd21ffbf7, 14 key pictures, byte for byte the file tried in Order PV4. About 4 minutes.
+- `VIDEO.smallUpTo` in `plan.ts`, and `pickFile` beside it: the file of the stage's size (small up to 960 pixels of drawing buffer, large above) that the browser plays, else one of the other size, else none. `player.ts` asks it once, when the video is mounted, and fetches only that file's parts.
+- The buffer's width at that moment: `canvas.width` once `src/main.ts` has sized the stage (a visit: step 3 is mounted after the first page is left). A run that asks for a step (`?step=3`, as `video-join.mjs` does) mounts every page before the stage is sized; the player then takes the width the stage gets next, from `fitPicture` at the starting level. With `video=trace` the trace says `buffer` and `width` (of the file taken).
+- `tests/b-video-small.test.ts`, 5 tests: the two sizes in the manifest, the pick at buffers 390, 780, 844, 960, 961, 1280, 1387 and 1920, the pick by the buffer `fitPicture` gives eight windows, the other size where the wanted one is missing or cannot be played.
+
+Measured with the pick in place, on the built site, stepped clock, one still at each join (`in`/`out`: mean difference of the live and the video picture over three channels, of 255; speckle: the standard deviation of the luma over one square of ground, live|video; rims: 99th percentile of the luma's gradient in the port's box, video over live):
+
+| window | buffer | file taken | parts fetched | in | out | speckle | rims |
+|---|---|---|---|---|---|---|---|
+| 390 by 844 @1 | 390 | 960 | 1 | 4.22 | 2.86 | 1.37\|3.37 | 0.98 |
+| 390 by 844 @2 | 780 | 960 | 1 | 4.53 | 2.85 | 2.80\|3.32 | 0.87 |
+| 390 by 844 @3 | 780 | 960 | 1 | 4.25 | 2.53 | 2.50\|3.33 | 0.97 |
+| 844 by 390 @1 | 693 | 960 | 1 | 4.41 | 2.57 | 3.15\|3.34 | 0.91 |
+| 844 by 390 @2 | 1387 | 1920 | 4 | 6.37 | 3.97 | 7.54\|6.82 | 1.06 |
+| 844 by 390 @3 | 1387 | 1920 | 4 | 6.19 | 3.80 | 5.82\|6.80 | 1.19 |
+| 1280 by 720 @1 | 1280 | 1920 | 4 | 3.90 | 2.94 | 7.95\|6.44 | 0.96 |
+| 1920 by 1080 @1 | 1920 | 1920 | 4 | 4.22 | 4.03 | 10.87\|9.46 | 1.09 |
+
+- Pictures in a row at 390 by 844 @1 (the video's clock set a sixtieth at a time, not running; the large file put in the small one's place by the measuring tool, not by the page). Frames 0 to 11, the scene standing: small speckle 3.37 on each, no change from one to the next; large 6.80, change 0.003. Frames 32 to 43, the camera beginning to move over the ground: change of the square from one picture to the next 0.58 small, 1.71 large; the source pictures shrunk to 390 wide by area change 0.87. So the large file shimmers about twice what the pictures themselves move there, the small one moves a third less than they do.
+- A visit as a visitor makes it (no step asked, real clock, the level left to the page): 390 by 844 @1 and @3 took the small file (buffer 390 at the mount in both: the page had gone to the low level on this machine), 1280 by 720 @1 the large one; in each only the taken file's parts were fetched.
+- The small file against its frames shrunk the same way: PSNR 31.62 dB mean, 26.22 least over all 1,920; the large file 39.30 and 32.58 against the frames at full size. The middle of the scene is busy and 1.4 Mbps is little for it. Not looked at as moving pictures by anyone: UNKNOWN how it reads on a phone.
+- The built site here: 85,152,475 bytes (81.21 of the tool's megabytes) without the sound files, which are not on this machine; 5,610,970 more than before. On the Builder's count of 86,590,414 with them (STATED) that makes 92,201,384 bytes (87.93 MB) against `host.maxShippedMb` 95.
+- UNKNOWN: a stage that changes its size after the mount (a phone turned on its side, a window made larger) keeps the file it took; a real phone's own shrinking of a video; any clock figure of the small file (start of play, dropped pictures).
+- Checks on this tree (MEASURED, 2026-11-29 UTC): `npx tsc --noEmit` EXIT 0 (16:02Z); `npm run build` EXIT 0; `npx vitest run tests/b-video-small.test.ts tests/b-video.test.ts tests/pack-frames.test.ts tests/site-levels-picker.test.ts tests/b-shell-shout-row.test.ts tests/careers-fix.test.ts`: 6 files, 64 passed, EXIT 0 (16:13Z); `npx vitest run` (whole): EXIT 1, 26 failed, 2,833 passed, 40 skipped, 245 files (16:24Z), all 26 in `tests/config.test.ts`, the number and the file the message of `9ce53f67` names as the known reds (STATED there; not run here on the base to compare name for name).
+- Not in git: the pieces of the video (`pinball.*.part` is ignored in this folder). The small piece is made by the command above or put there by hand: `src/pages/step3/video/pinball.small.mp4.0.part`, 5,609,963 bytes, sha256 4b435aae5ae618e1c29a2baf7f5ed9505779a59ba687d50ba6b769afd21ffbf7. Without it the page takes the large file at every size (the player drops a file whose pieces are missing).

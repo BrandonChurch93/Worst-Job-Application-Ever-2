@@ -1,12 +1,23 @@
+import { config } from '../../../config'
+import { fitPicture } from '../../../core/levelFit'
+import { startLevelOf } from '../../../core/levelStart'
+import { quality } from '../../../core/quality'
 import { lessMotion, touchOnly } from '../../../ui/device'
 import { bridge, type VideoPlayer } from './bridge'
 import manifest from './manifest.json'
-import { VIDEO } from './plan'
+import { pickFile, VIDEO } from './plan'
 
-interface Trace { asked: number; shown: number; played: number; fell: number; faded: number; left: number; waits: number; loaded: number; frames: { now: number; media: number; shown: number; count: number }[]; live: number[] }
+interface Trace { buffer: number; width: number; asked: number; shown: number; played: number; fell: number; faded: number; left: number; waits: number; loaded: number; frames: { now: number; media: number; shown: number; count: number }[]; live: number[] }
 
 const sources = import.meta.glob('./pinball.*.part', { query: '?url', import: 'default', eager: true }) as Record<string, string>
-const files = (manifest.files as { parts?: string[]; mime: string }[]).map((f) => ({ urls: (f.parts ?? []).map((p) => sources[`./${p}`] ?? ''), mime: f.mime })).filter((f) => f.urls.length > 0 && f.urls.every((u) => u !== ''))
+const files = (manifest.files as { parts?: string[]; mime: string; width: number }[]).map((f) => ({ urls: (f.parts ?? []).map((p) => sources[`./${p}`] ?? ''), mime: f.mime, width: f.width })).filter((f) => f.urls.length > 0 && f.urls.every((u) => u !== ''))
+
+// The width of the stage's drawing buffer when the video is mounted. src/main.ts has sized the stage by then on a visit, and says so by the size it gave the canvas on the page.
+// A run that asks for a step mounts every page before the stage is sized: the buffer is then the one the stage gets next, at the level it starts at.
+function bufferWidth(canvas: HTMLCanvasElement, asked: URLSearchParams): number {
+  if (canvas.style.width !== '') return canvas.width
+  return fitPicture(window.innerWidth, window.innerHeight, window.devicePixelRatio, quality(startLevelOf(asked.get('quality'), config.live.defaultQuality)).pixelRatioCap, false).width
+}
 
 let mounted = false
 
@@ -17,10 +28,11 @@ export function mountVideo(): void {
   if (mode !== 'live' || (asked.get('clock') && asked.get('video') !== 'trace')) return
   mounted = true
   bridge.player = { ready: () => false, enter: () => undefined, clock: () => 0, over: () => true, gone: () => true, leave: () => undefined }
-  const canvas = document.getElementById('stage')
+  const canvas = document.getElementById('stage') as HTMLCanvasElement | null
   const host = document.getElementById('controls')
   const video = document.createElement('video')
-  const pick = files.find((f) => video.canPlayType(f.mime) === 'probably') ?? files.find((f) => video.canPlayType(f.mime) !== '')
+  const buffer = canvas ? bufferWidth(canvas, asked) : 0
+  const pick = pickFile(files, buffer, (mime) => video.canPlayType(mime))
   if (!canvas || !host || !pick || asked.get('video') === 'off') {
     bridge.off = true
     return
@@ -33,7 +45,7 @@ export function mountVideo(): void {
   video.tabIndex = -1
   video.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;margin:0;object-fit:fill;pointer-events:none;opacity:0;background:transparent'
   document.body.insertBefore(video, host)
-  const trace: Trace | null = asked.get('video') === 'trace' ? { asked: -1, shown: -1, played: -1, fell: -1, faded: -1, left: -1, waits: 0, loaded: -1, frames: [], live: [] } : null
+  const trace: Trace | null = asked.get('video') === 'trace' ? { buffer, width: pick.width, asked: -1, shown: -1, played: -1, fell: -1, faded: -1, left: -1, waits: 0, loaded: -1, frames: [], live: [] } : null
   if (trace) (window as unknown as { videoTrace: Trace; videoBridge: typeof bridge }).videoTrace = trace
   if (trace) (window as unknown as { videoBridge: typeof bridge }).videoBridge = bridge
   if (trace) bridge.cues = []

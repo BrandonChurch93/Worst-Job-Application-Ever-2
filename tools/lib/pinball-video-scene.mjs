@@ -26,7 +26,7 @@ export async function scene() {
     const events = whole.events.filter((e) => e.step >= a.join.step && e.step < b.join.step).map((e) => ({ at: e.step - a.join.step, name: e.name, x: Number(e.x.toFixed(2)), y: Number(e.y.toFixed(2)), hits: e.hitsCursor }))
     const walk = [b.join.frame - 2, b.join.frame + 2].map((f) => whole.frameAt(f / fps).cursor)
     const still = Math.hypot(walk[1].x - walk[0].x, walk[1].y - walk[0].y) < 0.5
-    return { unit, fps, stepHz: cfg.stepHz, unitStart: cfg.unitStart(unit), from: a.join, to: b.join, states: { from: a.state, to: b.state }, events, still, frames: joins.to - joins.from + 1 }
+    return { unit, fps, smallUpTo: plan.VIDEO.smallUpTo, stepHz: cfg.stepHz, unitStart: cfg.unitStart(unit), from: a.join, to: b.join, states: { from: a.state, to: b.state }, events, still, frames: joins.to - joins.from + 1 }
   } finally {
     await L.close()
   }

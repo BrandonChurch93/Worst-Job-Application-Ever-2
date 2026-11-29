@@ -2,6 +2,7 @@
 //   node tools/pinball-video.mjs                      render, encode, measure, write src/pages/step3/video/
 //   node tools/pinball-video.mjs --time               seconds per frame at each tier on this machine (each timed frame follows its neighbour, as in a render), nothing written
 //   --tier draft|review|final   --every N (render one frame in N and hold it, a stand-in)   --codec h264,vp9   --quality 16
+//   --keys N                    at most N frames from one key picture to the next, and one wherever the picture changes whole (without it: one every second, no more and no fewer)
 //   --sound mix.wav (the scene's sound, cut to the span, muxed in)   --keep (use the frames already on disk)
 //   --middle preview --ends 3   a stand-in: all but the first and last 3 frames are rendered in the small format and enlarged
 //   --edge final   with --middle, the tier of those first and last frames   --keep any (keep whatever frames are on disk)
@@ -11,6 +12,7 @@
 //   --out <folder>                  write the pieces, the manifest and the states there and not into the site (a proof run)
 //   --rate 30                       with --frames: the folder holds the film at this rate (each file is held); a smaller size is enlarged; both make a stand-in. --tier final says what the frames are
 // The file is written to out/work/pinball-video/ and cut into pieces under the host's limit for one file (config host.maxFileMb); the pieces are what the site ships and the page joins.
+// With h264 a second, smaller file is made from the same frames in the same run (pinball.small.mp4, as wide as VIDEO.smallUpTo): the page plays it where its stage is drawn no wider than that.
 import fs from 'node:fs'
 import path from 'node:path'
 import { args, at, config, readJson, writeJson } from './lib/paths.mjs'
@@ -18,7 +20,7 @@ import sharp from 'sharp'
 import { openSession, renderJob } from './lib/capture.mjs'
 import { machine } from './lib/browser.mjs'
 import { clock, seconds, took } from './lib/film-encode.mjs'
-import { CODECS, compare, encode } from './lib/pinball-video-encode.mjs'
+import { CODECS, SMALL, compare, encode, encodeSmall } from './lib/pinball-video-encode.mjs'
 import { scene } from './lib/pinball-video-scene.mjs'
 
 const a = args()
@@ -26,6 +28,8 @@ const cfg = config()
 const tier = a.tier || 'draft'
 const every = Math.max(1, Number(a.every || 1))
 const quality = Number(a.quality || 16)
+const keys = a.keys !== undefined ? Number(a.keys) : null
+if (keys !== null && !(Number.isInteger(keys) && keys > 0)) throw new Error('--keys takes a whole count of frames')
 const codecs = String(a.codec || 'h264').split(',')
 const out = typeof a.out === 'string' ? path.resolve(a.out) : at('src', 'pages', 'step3', 'video')
 const work = at('out', 'work', 'pinball-video')
@@ -124,11 +128,16 @@ try {
     console.log(`rendered ${rendered} frames in ${took(renderSeconds)}`)
     const files = []
     fs.mkdirSync(out, { recursive: true })
-    for (const codec of codecs) {
-      const file = path.join(work, `pinball.${CODECS[codec].ext}`)
-      const p = encode(frames, file, { codec, rate: sc.fps, quality, sound: typeof a.sound === 'string' ? a.sound : null })
+    const sound = typeof a.sound === 'string' ? a.sound : null
+    const small = { width: sc.smallUpTo, height: Math.round((sc.smallUpTo * full.height) / full.width) }
+    const makes = codecs.flatMap((codec) => (codec === 'h264' ? [{ codec, small: false }, { codec, small: true }] : [{ codec, small: false }]))
+    for (const make of makes) {
+      const codec = make.codec
+      const file = path.join(work, make.small ? `pinball.${SMALL.name}.${CODECS[codec].ext}` : `pinball.${CODECS[codec].ext}`)
+      const p = make.small ? encodeSmall(frames, file, { rate: sc.fps, ...small, sound, keys }) : encode(frames, file, { codec, rate: sc.fps, quality, sound, keys })
       if (p.frames !== sc.frames) throw new Error(`${path.basename(file)} holds ${p.frames} pictures, not ${sc.frames}`)
-      const m = compare(file, frames, sc.fps, work)
+      if (make.small && (p.width !== small.width || p.height !== small.height)) throw new Error(`${path.basename(file)} is ${p.width} by ${p.height}, not ${small.width} by ${small.height}`)
+      const m = compare(file, frames, sc.fps, work, make.small ? small : null)
       const bytes = fs.statSync(file).size
       for (const f of fs.readdirSync(out)) if (f.startsWith(`${path.basename(file)}.`) && f.endsWith('.part')) fs.rmSync(path.join(out, f))
       const whole = fs.readFileSync(file)
@@ -137,7 +146,7 @@ try {
         parts.push(`${path.basename(file)}.${k}.part`)
         fs.writeFileSync(path.join(out, parts[k]), whole.subarray(k * partBytes, Math.min(bytes, (k + 1) * partBytes)))
       }
-      files.push({ file: path.basename(file), parts, codec, mime: CODECS[codec].mime, bytes, mbps: p.mbps, width: p.width, height: p.height, pixelFormat: p.pixelFormat, sound: p.audio ? p.audio.codec : null, against: m })
+      files.push({ file: path.basename(file), parts, codec, mime: make.small ? SMALL.mime : CODECS[codec].mime, bytes, mbps: p.mbps, width: p.width, height: p.height, pixelFormat: p.pixelFormat, sound: p.audio ? p.audio.codec : null, against: m })
       console.log(`${path.basename(file)}: ${(bytes / 1048576).toFixed(2)} MB, ${p.mbps} Mbps, ${p.codec} ${p.pixelFormat}; 30 frames: PSNR mean ${m.thirty.psnr.mean} least ${m.thirty.psnr.least} dB, SSIM mean ${m.thirty.ssim.mean} least ${m.thirty.ssim.least}`)
     }
     const shipped = files.reduce((n, f) => n + f.bytes, 0) / 1048576
@@ -145,8 +154,8 @@ try {
     writeJson(path.join(out, 'manifest.json'), {
       unit: sc.unit, fps: sc.fps, stepHz: sc.stepHz, frames: sc.frames, seconds: sc.frames / sc.fps, from: sc.from, to: sc.to, events: sc.events,
       render: taken
-        ? { ...taken, tier: typeof a.tier === 'string' ? a.tier : null, format: full.id, quality }
-        : { tier, samples: cfg.tiers[tier]?.samplesPerFrame ?? null, format: full.id, every, middle, ends: middle ? ends : null, edgeTier: middle ? edgeTier : null, quality, standIn: tier !== 'final' || every !== 1 || middle !== null, renderSeconds: Number(renderSeconds.toFixed(1)), browser: session.version },
+        ? { ...taken, tier: typeof a.tier === 'string' ? a.tier : null, format: full.id, quality, keys }
+        : { tier, samples: cfg.tiers[tier]?.samplesPerFrame ?? null, format: full.id, every, middle, ends: middle ? ends : null, edgeTier: middle ? edgeTier : null, quality, keys, standIn: tier !== 'final' || every !== 1 || middle !== null, renderSeconds: Number(renderSeconds.toFixed(1)), browser: session.version },
       files
     })
     fs.writeFileSync(path.join(out, 'states.json'), JSON.stringify(sc.states) + '\n')
