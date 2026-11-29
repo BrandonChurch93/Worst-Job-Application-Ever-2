@@ -472,11 +472,13 @@ export function makeFinishFx(): FinishFx {
   }
 
   const pose = (fx: Fx, p: StandPose, time: number, light?: (e: Emitter) => void): void => {
-    const k = fx.aura * (fx.beam ? 1 - Math.min(1, fx.beam.open) : 1)
+    const out = fx.beam ? room.beam : 1
+    const k = fx.aura * (fx.beam ? 1 - Math.min(1, fx.beam.open) : 1) * out
     const big = p.scale ?? 1
-    flames.visible = glow.visible = k > 0.01 || fx.crackle > 0.01
+    glow.visible = k > 0.01 || fx.crackle > 0.01
+    flames.visible = glow.visible && out > 0.06
     const side = fx.lens && backOf(p, fx.lens.eye) ? -1 : 1
-    if (flames.visible) {
+    if (glow.visible) {
       flameMat.uniforms.uTime!.value = time
       glowMat.uniforms.uTime!.value = time
       glowMat.uniforms.uK!.value = Math.min(1.2, Math.max(k, 0.55 * fx.crackle))
@@ -484,7 +486,7 @@ export function makeFinishFx(): FinishFx {
       glowMat.uniforms.uCrackle!.value = fx.crackle
       glowMat.uniforms.uDark!.value = 0.75 * Math.min(1, fx.crackle) * (1 - fx.ring)
       glowMat.uniforms.uBurst!.value = fx.burst
-      const grow = 0.3 + 0.7 * Math.min(1, k) + 0.9 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))
+      const grow = (0.3 + 0.7 * Math.min(1, k) + 0.9 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * out
       const d = flameData.array as Float32Array
       let n = 0
       // In the power-up (`ring` 1) the fire is the pose sheet's: thin wisps that rise from the ring, as high as the fists at both sides, low between. Without the ring it stands behind the whole figure.
@@ -581,7 +583,7 @@ export function makeFinishFx(): FinishFx {
         shape.set(1, 1, 0, 0)
       }
       const flick = 0.85 + 0.15 * Math.sin(time * 23) * Math.sin(time * 7.3)
-      light?.({ x: p.x, y: p.y - 26 * big, z: p.ground + 44 * big, colour: GOLD, power: (1.3 * Math.min(1, k) + 2.5 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * flick, reach: 620 })
+      light?.({ x: p.x, y: p.y - 26 * big, z: p.ground + 44 * big, colour: GOLD, power: (1.3 * Math.min(1, k) + 2.5 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * flick * out, reach: 620 })
     }
 
     const sky = fx.lens ?? fx.sky
