@@ -343,10 +343,16 @@ export const filmLineId = (beat: string, index: number): string => `line.${beat}
 const KEYS_PLACE = 'step1.keys'
 // The lines of the film said while the keyboard of step 1 is up.
 const OVER_KEYS = new Set(['step1.firstName.0'])
+// The name of the low place a caption takes on the boss page in the film: the same word as BOSS_LOW_PLACE of src/ui/said.ts, written out here for the same reason;
+// tests/b-shell-boss-low-caption.test.ts holds the two to the same word.
+const BOSS_LOW_PLACE = 'step4.low'
+// The lines of the film said while the arrow comes down the middle of the boss page, and the line before them, so that the panel does not change its height between the two.
+const UNDER_ARROW = new Set(['boss.unfold.1', 'boss.unfold.2'])
 // The page a line of the film is said over: the page of its unit, or, for a line set off by the turn of the page, the page turned to.
-// A line said while the keyboard of step 1 is up is given the name of that place, which CAPTION.lowOn holds as it holds a page.
+// A line said while the keyboard of step 1 is up is given the name of that place, which CAPTION.lowOn holds as it holds a page; so is a line given the low place of the boss page.
 export const filmLinePage = (key: string, unit: string): string => {
   if (OVER_KEYS.has(key)) return KEYS_PLACE
+  if (UNDER_ARROW.has(key)) return BOSS_LOW_PLACE
   const page = unitPage[unit] ?? unit
   return spoken[key]?.event === 'page-turn' ? pageAfter[page] ?? page : page
 }
