@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { config } from '../src/config'
 import { ARENA, PILLARS } from '../src/arena/layout'
-import { FEET, LAST_LOW, SHOTS, finishRig, finishShot, lowOf, marksOf, poseOf, sideOf } from '../src/boss/finish/camera'
+import { FEET, LAST_LOW, SHOTS, finishRig, finishShot, lowOf, marksOf, poseOf, rowOf, sideOf } from '../src/boss/finish/camera'
 import { CAMERA, SHOUT } from '../src/boss/tune'
 import { project } from '../src/stage/camera'
 
@@ -29,16 +29,16 @@ describe('the shots of the finish in the film', () => {
     expect(with_).toEqual(without)
   })
 
-  it('are nine views with eight cuts between them, and none is shorter than 12 frames', () => {
+  it('are the dive onto the face, the low wide view, and behind him rising to the top: two cuts, and none is shorter than 12 frames', () => {
     const at = cuts()
     console.log('cuts, frames after the arms', JSON.stringify(at))
-    expect(at.length).toBe(8)
+    expect(at.length).toBe(2)
     const ends = [0, ...at, LAST]
     for (let i = 1; i < ends.length; i++) expect(ends[i]! - ends[i - 1]!, `shot ${i}`).toBeGreaterThanOrEqual(12)
   })
 
-  it('keep the body of the arrow inside the frame in every low view', () => {
-    for (let n = 0; n <= LAST; n++) {
+  it('keep the body of the arrow inside the frame in every low view until the lens rises from behind it', () => {
+    for (let n = 0; n <= Math.round((FILM.fire + rowOf('rise').from) * FPS); n++) {
       const shot = finishShot(n / FPS, FILM)
       if (!shot || shot.low <= 0.5) continue
       for (const z of [60, 120]) {
@@ -51,7 +51,7 @@ describe('the shots of the finish in the film', () => {
   it('never show the figure edge on while it charges or as it fires', () => {
     let least = Infinity
     let where = -1
-    for (let n = Math.round(SHOTS.face.from * FPS); n < Math.round((FILM.fire + SHOTS.blast.until) * FPS); n++) {
+    for (let n = Math.round(rowOf('face').from * FPS); n < Math.round((FILM.fire + rowOf('rise').from) * FPS); n++) {
       const r = finishRig(n / FPS, FILM)
       if (lowOf(r.rig) <= 0.5) continue
       const off = Math.abs(sideOf(r.rig))

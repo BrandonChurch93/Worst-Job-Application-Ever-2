@@ -580,7 +580,7 @@ export function makeFinishFx(): FinishFx {
       u.uRays!.value = 0.1 + 0.25 * Math.min(1, b.glow)
       u.uSize!.value = b.size * 11 + (CAMERA.flash * big - b.size * 11) * g
       ball.position.set(b.x - 960, 540 - b.y, b.z + b.size * 0.3)
-      light?.({ x: b.x, y: b.y, z: b.z + 6, colour: COLD, power: 0.12 + 0.5 * b.glow, reach: 170 + 170 * b.glow, shadow: true })
+      light?.({ x: b.x, y: b.y, z: b.z + 6, colour: COLD, power: 0.2 + 1.0 * b.glow, reach: 220 + 260 * b.glow, shadow: true })
     }
 
     const under = fx.under ?? 0

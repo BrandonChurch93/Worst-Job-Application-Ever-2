@@ -8,7 +8,7 @@ import type { Emitter, PartMaker, RealContext } from '../../real/types'
 import type { Shape } from '../../stage/types'
 import { emberOf, finishState, type FinishInput, type FinishState } from './acting'
 import { makeFinishFx, type Level } from './fx'
-import { makeQuake } from './quake'
+import { makeQuake, quakeNow, rimOf } from './quake'
 
 export { finishState, finishEvents, kneelSpot, powerPlan, emberOf, KNEEL, SCALE, GETUP, LEAD, LIEDOWN, POWER, CHARGE, FIRE, LAST } from './acting'
 export type { FinishInput, FinishMarks, FinishState, FinishEvent, Fx } from './acting'
@@ -50,9 +50,9 @@ export function makeFinish(): Finish {
         const fall: [number, number] = beam ? [kx + (-Math.cos(beam.aim) * BLAST.fall - kx) * open, ky + (Math.sin(beam.aim) * BLAST.fall + BLAST.down - ky) * open] : [kx, ky]
         const lit = Math.max(0.75 * Math.min(1, s.fx.aura) * (1 - open), s.fx.ball ? 0.5 * Math.min(1, s.fx.ball.glow) : 0)
         stand.apply(s.pose, input.time, (1 - lit) * (1 + BLAST.dark * open), fall)
-        stand.rim(emberOf(input) * Math.min(1, s.pose.legs))
+        stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))))
         fx.pose(s.fx, s.pose, input.time, light)
-        quake.pose(input, s)
+        quake.pose(input, s, light)
         // The white face is tipped away from the key when it stands: a little of the page's own light comes back up onto it.
         const up = Math.min(1, s.pose.rise * 1.5)
         const big = s.pose.scale ?? 1
