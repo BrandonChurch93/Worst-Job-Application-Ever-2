@@ -1525,3 +1525,7 @@ Pane at 9880, two ways given: A) the camera helper's fade of pane.0 in its cut r
 seatView (the acting helper's find, its NEEDS on agent/k-acting; I do not edit it): given in words. The pieces, the breaks, the beam's light and the scorch are functions of view.time and could take the same treatment; the body's place and the slabs are states of a step and would need two views blended. Cost: every pinned number and box of the finish to be run again. Risk: marks tested as time at or after get split inside one frame. No code before a ruling.
 
 The acting helper's agent path is not known to me: the line about 09b83d00 and 735cd9d6 went at 23:20Z to the two running helpers I could not place, marked for the acting helper only, and the Builder is asked to pass it on.
+
+23:40Z. The camera helper saw a wide pale cream ring at 9957 on the joined head 7d3a4569. MEASURED: it is the shield's break ring in src/boss/look1/fx.ts (a round sprite, 120 to 740 wide over 0.3 s from break 1 at 9937), mine. Decision, by the same reading as K2d point 3 (a drawn hoop): taken out; the flash and the 14 shards of the shield stay. Box 380,500,520,700 at 9957: 103.8 before, 25.5 after. The core's two rings at break 5 are left as they are and named to the Builder.
+
+JOIN-2 measured 23:38Z on 7d3a4569 (the BEHIND camera moved): face at 9845 69.6 (box 1220,440,1300,600), at 9880 82.5 (box 1220,400,1300,600; over 80) and 75.2 lower (1250,560,1340,640); pane at 9845 33.2 (160,200,460,400), at 9880 162.7 (120,200,520,400): way A does not hold in that frame.
