@@ -322,6 +322,13 @@ const CAP_GRAIN = true
 const CAP_GRAIN_DEPTH = 0.29
 const CAP_GRAIN_PER_PIXEL = 0.9
 const CAP_GRAIN_SIZE = 256
+// TRIAL (Order PV7g): one button colour across the pages. The key is nearer to the upper left of the page than to the lower right, and
+// the studio's soft box stands at the upper left, so a cap at the upper left is lighter and whiter than one at the lower right. A cap
+// named here takes no more of the key than `key`, which is the key's strength where step 1's Continue stands (1 is the middle of the
+// view), and `sheen` of its share of the studio, which is the studio's reflection in it and the studio's soft light on it. The light, the
+// studio and the material are untouched; every other cap is as it was.
+const CAP_AT_PLACE: Record<string, { key: number; sheen: number }> = { 'start-cap': { key: 0.79, sheen: 0.5 } }
+const CAP_AS_LIT = { key: 1e6, sheen: 1 }
 
 let capGrain: THREE.DataTexture | null = null
 // The site's own grain heights without their pits and lumps, as one tiling picture with its smaller copies, so that it fades and does not sparkle when the cap is drawn small.
@@ -349,33 +356,40 @@ function capGrainPicture(): THREE.DataTexture {
   return t
 }
 
-const grainedCaps = new Map<THREE.Material, THREE.Material>()
+// The line of the site's light law by which a surface takes the key as it falls at its place.
+const CAP_KEY_LINE = 'directLight.color *= wjaFall;'
+const grainedCaps = new Map<string, THREE.Material>()
 // A cap's own copy of its material, the same in every number, with the grain laid over its colour. The grain is read at the
 // cap's own place, so it lies still on the cap whatever the cap, the page or the view does. It is whole on the top, thins over
 // the shoulder and is gone on the wall. Its mean is nought, so the colour of the cap is the material's.
-function grainedCap(of: THREE.Material): THREE.Material {
-  const hit = grainedCaps.get(of)
+function grainedCap(of: THREE.Material, place = CAP_AS_LIT): THREE.Material {
+  const name = `${of.uuid}:${place.key}:${place.sheen}`
+  const hit = grainedCaps.get(name)
   if (hit) return hit
   const m = of.clone()
   const picture = { value: capGrainPicture() }
+  const keyMost = { value: place.key }
   m.onBeforeCompile = (shader, renderer) => {
     of.onBeforeCompile(shader, renderer)
-    if (!shader.vertexShader.includes('#include <begin_vertex>') || !shader.fragmentShader.includes('#include <color_fragment>')) throw new Error('The surface code of this three.js release is not the one this build was written for')
+    if (!shader.vertexShader.includes('#include <begin_vertex>') || !shader.fragmentShader.includes('#include <color_fragment>') || !shader.fragmentShader.includes(CAP_KEY_LINE)) throw new Error('The surface code of this three.js release is not the one this build was written for')
     shader.uniforms.wjaCapGrain = picture
+    shader.uniforms.wjaCapKeyMost = keyMost
+    if (place.sheen !== 1) shader.uniforms.wjaEnvOwn = { get value() { return (of as THREE.MeshPhysicalMaterial).envMapIntensity * place.sheen } } as THREE.IUniform
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWjaCapAt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvWjaCapAt = vec3( position.xy, objectNormal.z );')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWjaCapAt;\nuniform sampler2D wjaCapGrain;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWjaCapAt;\nuniform sampler2D wjaCapGrain;\nuniform float wjaCapKeyMost;')
+      .replace(CAP_KEY_LINE, 'directLight.color *= min( wjaFall, wjaCapKeyMost );')
       .replace('#include <color_fragment>', `#include <color_fragment>
 	{
 		vec2 wjaAt = vWjaCapAt.xy * ${(CAP_GRAIN_PER_PIXEL / CAP_GRAIN_SIZE).toFixed(6)};
 		float wjaSpeck = texture2D( wjaCapGrain, wjaAt ).r + texture2D( wjaCapGrain, mat2( 0.7986, 0.6018, -0.6018, 0.7986 ) * wjaAt * 1.118 + vec2( 0.371, 0.113 ) ).r - 1.0;
-		diffuseColor.rgb *= 1.0 + ${CAP_GRAIN_DEPTH.toFixed(4)} * smoothstep( 0.35, 0.9, vWjaCapAt.z ) * wjaSpeck;
+		diffuseColor.rgb *= 1.0 + ${(CAP_GRAIN ? CAP_GRAIN_DEPTH : 0).toFixed(4)} * smoothstep( 0.35, 0.9, vWjaCapAt.z ) * wjaSpeck;
 	}`)
   }
   m.customProgramCacheKey = () => `${of.customProgramCacheKey()}-cap-grain`
-  grainedCaps.set(of, m)
+  grainedCaps.set(name, m)
   return m
 }
 
@@ -497,7 +511,7 @@ function capsule(s: Shape, round: number): THREE.Object3D {
     const top = h - BUTTON_CROWN
     const points: ProfilePoint[] = [[0, 0, true], [0, top - rise], ...arc(0, top - rise, wide, rise, 10).slice(1), ...[0.75, 0.5, 0.25, 0.05].map((t): ProfilePoint => [half - (half - wide) * t, top + BUTTON_CROWN * (1 - t * t)])]
     const stuff = s.tone === 'metal' ? materials().waiting : toneMaterial(s.tone)
-    const cap = mesh(shared(`cap:${dims(s)}:${round}`, () => sweep(outlineOf(s, 0, 18), profile(points))), CAP_GRAIN && stuff === materials().orange ? grainedCap(stuff) : stuff)
+    const cap = mesh(shared(`cap:${dims(s)}:${round}`, () => sweep(outlineOf(s, 0, 18), profile(points))), (CAP_GRAIN || CAP_AT_PLACE[s.id] !== undefined) && stuff === materials().orange ? grainedCap(stuff, CAP_AT_PLACE[s.id]) : stuff)
     // TRIAL (Order PV7d): a cap is drawn into a lamp's shadow map a hair farther from the lamp than it stands, so its own top is
     // never behind itself there and the cap does not shade itself. Its shade on the page and the shade it takes from what stands
     // over it are read from the same map as before. The step back is this mesh's alone: it is taken off again after its pass.
