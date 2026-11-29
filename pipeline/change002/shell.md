@@ -1154,3 +1154,18 @@ STATED: the title is now listed in every state of the page, so a visitor who scr
 UNKNOWN: the final setting and 1920x1080 at these frames; the look of the unlit table with its title in a live visit before the ball is taken (not drawn).
 
 **The final setting, mended, MEASURED** (read at 08:58 UTC; 1920x1080, tier final, one session 5292, 5316, 5317 and a fresh one at 5317): the title is in the picture at 5292, 5316 and 5317 (looked at); the pocket (728,28)-(1191,129) from 5316 to 5317: 0 px over 12 levels, 7 at most; 5317 of the run against the fresh 5317: 0 px at any level. This closes the first UNKNOWN above for the mended tree. The unmended tree was not drawn at the final setting: that the title arrived at 5316 there too is STATED from the code alone.
+
+## 17. The Builder's ORDER E: can a live visitor see the marquee before the page wakes (written 09:16 UTC, November 29; no code changed)
+
+**STATED from the code.** The marquee is listed in every state: its node has no `states` (`src/pages/step3/index.ts` 59) and `draw` lays the whole layout out whatever the phase (1190 to 1220). The scroll is the page's own (`scroll: () => viewed()`, 1253); the page reads no wheel. `target()` holds it at 0 while the page waits or pulls (341) and while the ball is in the loader (342), then follows the ball down the feed (344 to 350). The view is the home view or the push towards the port (1254 to 1258).
+- With the video (the default): it is due once the ball is sealed and the page's act is at `videoFrom` (951; `video/manifest.json` `from.time` 7.5 s of the unit, the act at 3.896 s), before the tube lets the ball go (`T.tube` 3.95) and before `wake` (5.7). Until then the scroll is 0. The video is film frames 5208 to 7127 as they were recorded (manifest `from.frame` 450, `to.frame` 2369): it shows the title as the film had it when it was recorded, until it is recorded anew. Its parts are not in this tree (`video/.gitignore`), so the recording was not looked at.
+- Without the video (`bridge.off`: no playable file or `video=off`, `video/player.ts` 24 to 26; or not ready within `VIDEO.waitMax` 1 s, `video/phase.ts` 34 to 40): the page plays the act itself and the scroll follows the ball past the marquee before `wake`.
+- A visitor who asks for less motion gets the film (`src/main.ts` 37).
+
+**MEASURED** (the stepped live site, 1920x1080, the default level, the visitor `keen`, seed 1, steps of 0.1 s, the video off because its parts are absent; the unmended tree is 88ce8a0f in a worktree, the mended one this tree; the two runs tell the same times and scrolls, 77 rows equal):
+- scroll 7 to 162 (page time 5.1 to 5.4 s): 0 px differ; the marquee is not in the picture at scroll 7 (looked at).
+- scroll 282 to 1142 (5.5 to 6.4 s): the pictures differ in the band of the title alone, 2,942 px at 5.5 s rising to 15,839 px at 6.4 s (11,520 over 12 levels); at 5.9 s (scroll 733): 13,014 px, 9,345 over 12 levels, in (577,536)-(1338,576).
+- scroll 1225 and on (6.5 s to 7.6 s): 0 px.
+- Picture `proof/session/title-live-no-video.png`: 5.9 s, unmended left, mended right, and the title's band at twice its size, unmended above, mended below. The room is still lit there: the marquee goes by before the lights go down.
+
+UNKNOWN: the same with another visitor or seed; the push towards the port before the video (not drawn; it turns to the port, away from the table).
