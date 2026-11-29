@@ -21,7 +21,7 @@ import { CLOCK, filmOf, sceneOf } from './clock'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { FRENZY, noted, RIOT, riotAim, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
-import { RATTLE, showOn, trailShape } from './show'
+import { RATTLE, ringShape, showOn, trailShape } from './show'
 import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
 import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
 import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
@@ -108,6 +108,7 @@ interface State {
   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
   scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
   join?: Join
+  still?: number[]
 }
 
 type Rolled = State & { over?: Record<string, number> }
@@ -763,7 +764,19 @@ export function makePage(): PageLogic {
       const left = j.t - t
       const hx = j.fx[2]!
       const hy = j.fx[3]!
-      const struck = at >= 0 && t - last < STEP * 1.5 && ring[at + 5]! > 0
+      const freed = s.still !== undefined && s.still[3] === 0 && t >= s.still[0]! - STEP / 2
+      const struck = freed || (at >= 0 && t - last < STEP * 1.5 && ring[at + 5]! > 0)
+      const held = RICOCHET.held
+      const place = RICOCHET.route[held.leg]!
+      if (!freed && struck && !s.still && j.leg === held.leg && Math.hypot(place[0]! - (b.x - MID), place[1]! - (b.y - Y1)) < RICOCHET.same) {
+        const way = Math.atan2(place[1]! - (ring[at - STRIKE.each + 3]! - Y1), place[0]! - (ring[at - STRIKE.each + 2]! - MID))
+        s.still = [t + held.seconds, t, way, 0, b.x, b.y]
+        io.cursor.strike(way + held.turn, held.seconds)
+        io.cursor.press(HIT.short, held.seconds)
+        io.emit('frenzy-hold', px(b.x), px(b.y), false)
+        return
+      }
+      if (freed) s.still![3] = 1
       const slow = Math.hypot(b.vx, b.vy) < speed * RICOCHET.slow && t - last >= RICOCHET.gap
       const low = (b.y - Y1 > RICOCHET.floor && b.vy > 0) || (b.y - Y1 < RICOCHET.top && b.vy >= 0 && t - last >= RICOCHET.gap)
       mc.magnet = null
@@ -1006,6 +1019,7 @@ export function makePage(): PageLogic {
     s.fx = [...ring.slice(Math.max(0, ring.length - (STRIKE.ring - 1) * STRIKE.each)), ...j.fx]
     for (const e of j.said) io.emit(e[0], e[1], e[2], e[3])
     delete s.join
+    delete s.still
   }
   const logic: PageLogic = {
     id: 'step3', unit: 'pinball', width: 1920, height: PAGE_H, layout, gags, start,
@@ -1122,7 +1136,8 @@ export function makePage(): PageLogic {
         CLOCK.skips.forEach((k, i) => { if ((s.mode === 'film' || k[2] === 1) && s.t + dt / 2 >= k[0]! && once(`skip.${i}`)) for (let j = Math.round(k[1]! * stepHz); j > 0; j--) s.t += dt })
       }
       if (s.phase === 'sealed') {
-        direct(io)
+        const still = s.still !== undefined && s.still[3] === 0 && s.t < s.still[0]! - STEP / 2
+        if (!still) direct(io)
         if (s.took >= 0 && s.t < s.took + SHELL.shut && s.t < T.tube) {
           const k = smooth(Math.max(0, ((s.t - s.took) / SHELL.shut - LATCH.turn) / (1 - LATCH.turn)))
           if (k > 0) {
@@ -1138,7 +1153,7 @@ export function makePage(): PageLogic {
         if (s.blow[2] === s.latch && s.t >= s.latch + LATCH.over) s.blow = [0, 0, -9]
         const before = ball()
         const was = before.mode === 'plane' ? [before.vx, before.vy] : null
-        const events = mc.step(io.pointer.flipLeft === true, io.pointer.flipRight === true)
+        const events = s.still && s.still[3] === 0 ? [] : mc.step(io.pointer.flipLeft === true, io.pointer.flipRight === true)
         rollOver()
         const after = ball()
         if (was && after.mode === 'plane') {
@@ -1367,6 +1382,8 @@ export function makePage(): PageLogic {
         showOn(out, s.fx, s.t)
         const tail = b0 && b0.mode === 'plane' && machine().frenzy > 0 ? trailShape(s.fx, s.t, b0.x, b0.y, px(b0.z) + BALL / 2) : null
         if (tail) out.push(tail)
+        const halo = b0 && s.still ? ringShape(s.still, s.t, px(b0.z) + BALL / 2) : null
+        if (halo) out.push(halo)
       }
       if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid)) {
         const from = (s.mode === 'film' ? cut(sceneOf(s.time)) : follow()).eye

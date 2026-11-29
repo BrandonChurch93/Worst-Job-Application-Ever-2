@@ -1,6 +1,6 @@
 import type { Shape } from '../../stage/types'
 import { APRON_Y, BALL, table, tierAt, TIER_Y } from '../../table/layout'
-import { CHAIN, HEAT, TRAIL, waveAt } from '../../table/show'
+import { CHAIN, HEAT, HELD, TRAIL, waveAt } from '../../table/show'
 import { STRIKE } from './strikes'
 
 // The arrow inside the ball is shaken by every strike of a frenzy: how far, how many times a second, and for how long.
@@ -72,4 +72,11 @@ export function showOn(shapes: Shape[], ring: number[] | undefined, t: number): 
       if (since < (s.v?.[0] ?? 9)) s.v = [since, ...(s.v ?? [9]).slice(1)]
     }
   }
+}
+
+// The ring of the held instant: where the ball stood still, as one shape whose `v` is how far through its life the ring is, 0 to 1, and whether the machine still stands.
+export function ringShape(still: number[], t: number, z: number): Shape | null {
+  const age = t - still[1]!
+  if (age < 0 || age >= HELD.seconds) return null
+  return { id: 'show.ring', part: 'table-lights', kind: 'box', x: still[4]! * BALL, y: still[5]! * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: [age / HELD.seconds, still[3] === 0 ? 1 : 0] }
 }

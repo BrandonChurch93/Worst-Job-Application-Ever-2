@@ -2,16 +2,16 @@ import * as THREE from 'three'
 import type { RealContext } from '../../../real/types'
 import { zoneAt } from '../../draw'
 import { BALL, table } from '../../layout'
-import { TRAIL, waveAt } from '../../show'
+import { HELD, TRAIL, waveAt } from '../../show'
 import { local, localBalls, type Zone } from '../zone'
 
-// What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins.
-export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42 }
+// What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins; `round` is how many sides the ring of the held instant has.
+export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42, round: 56 }
 const LAMP: [number, number, number] = [2.6, 1.9, 1.0]
 const TAIL: [number, number, number] = [0.3, 1.3, 2.2]
 const WHITE: [number, number, number] = [2.2, 2.3, 2.4]
 
-export interface Show { flares: THREE.InstancedMesh; trail: THREE.InstancedMesh; lamps: [number, number, number][]; at: [number, number][] }
+export interface Show { flares: THREE.InstancedMesh; trail: THREE.InstancedMesh; ring: THREE.Mesh; lamps: [number, number, number][]; at: [number, number][] }
 
 const soft = (): THREE.BufferGeometry => {
   const g = new THREE.CircleGeometry(1, 28)
@@ -61,7 +61,15 @@ export function buildShow(group: THREE.Object3D, z: Zone, glow: () => THREE.Mesh
   const streak = glow()
   streak.vertexColors = true
   const trail = mesh(band(), streak, SHOW.pieces, 'show-trail')
-  return { flares, trail, lamps: lamps.map((l) => localBalls(z, l.c[0], l.c[1])), at: lamps.map((l) => [l.c[0], l.c[1]]) }
+  const halo = glow()
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1 - HELD.wide, 1, SHOW.round), halo)
+  ring.name = 'show-ring'
+  ring.visible = false
+  ring.frustumCulled = false
+  ring.renderOrder = 6
+  ring.userData.order = 6
+  group.add(ring)
+  return { flares, trail, ring, lamps: lamps.map((l) => localBalls(z, l.c[0], l.c[1])), at: lamps.map((l) => [l.c[0], l.c[1]]) }
 }
 
 const m4 = new THREE.Matrix4()
@@ -145,5 +153,25 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
     f.trail.instanceMatrix.needsUpdate = true
     if (f.trail.instanceColor) f.trail.instanceColor.needsUpdate = true
     f.trail.computeBoundingSphere()
+  }
+  const h = ctx.byId.get('show.ring')
+  f.ring.visible = false
+  if (h && h.v && eye && zoneAt(h.y) === z.id) {
+    const u = h.v[0]!
+    const p = local(z, h.x, h.y, h.z0)
+    const r = (HELD.ring[0]! + (HELD.ring[1]! - HELD.ring[0]!) * (1 - (1 - u) * (1 - u))) * BALL
+    const lit = HELD.level * (1 - u * u)
+    mid.set(p[0], p[1], p[2])
+    f.ring.position.copy(mid)
+    out.copy(eye).sub(mid).normalize()
+    side.set(0, 1, 0).cross(out)
+    if (side.lengthSq() < 1e-6) side.set(1, 0, 0)
+    side.normalize()
+    dir.crossVectors(out, side)
+    f.ring.quaternion.setFromRotationMatrix(basis.makeBasis(side, dir, out))
+    f.ring.scale.set(r, r, 1)
+    const paint = f.ring.material as THREE.MeshBasicMaterial
+    paint.color.setRGB(WHITE[0] * lit, WHITE[1] * lit, WHITE[2] * lit)
+    f.ring.visible = true
   }
 }

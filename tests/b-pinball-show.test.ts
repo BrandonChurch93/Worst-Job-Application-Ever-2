@@ -47,10 +47,29 @@ describe('order P1, item 7: the ball ricochets across the Office tier in the fre
     expect(tail(round).length).toBeGreaterThan(100)
     expect(tail(ricochet)).toEqual(tail(round))
   })
-  it('the old path knocks two things about and the new one seven', () => {
+  it('the old path knocks two things about and the new one all three cups and both slingshots, with no fewer strikes than before', () => {
     expect(new Set(inFrenzy(round).filter((id) => id !== 'office.rail')).size).toBe(2)
-    expect([...new Set(inFrenzy(ricochet))].sort()).toEqual(['office.bumper.1', 'office.bumper.2', 'office.bumper.3', 'office.coffee.standup', 'office.rail', 'office.sling.left', 'office.sling.right'])
-    expect(inFrenzy(ricochet).length).toBeGreaterThanOrEqual(22)
+    expect([...new Set(inFrenzy(ricochet))].sort()).toEqual(['office.bumper.1', 'office.bumper.2', 'office.bumper.3', 'office.rail', 'office.sling.left', 'office.sling.right'])
+    expect(inFrenzy(ricochet).length).toBeGreaterThanOrEqual(31)
+    expect(inFrenzy(ricochet).length).toBeGreaterThanOrEqual(inFrenzy(round).length)
+  })
+  it('rattles among the cups: ten strikes or more inside 0.8 s, on each side of the low cup', () => {
+    const cups = ricochet.filter((e) => e.step / stepHz >= on && e.step / stepHz < off && e.name.startsWith('strike:office.bumper.')).map((e) => e.step / stepHz)
+    const most = (from: number, to: number): number => Math.max(...cups.map((t) => cups.filter((u) => u >= t && u < t + 0.8 && u >= from && u < to).length))
+    const half = ricochet.find((e) => e.name === 'strike:office.sling.right:3' && e.step / stepHz > on + 0.5)!.step / stepHz
+    expect(most(on, half)).toBeGreaterThanOrEqual(10)
+    expect(most(half, off)).toBeGreaterThanOrEqual(10)
+  })
+  it('stands still for four film frames on the strike that sends it across, once, and the old path never', () => {
+    const held = ricochet.filter((e) => e.name === 'frenzy-hold')
+    expect(held.length).toBe(1)
+    expect(round.some((e) => e.name === 'frenzy-hold')).toBe(false)
+    const at = held[0]!.step / stepHz
+    const still = speeds.filter((x) => x[0]! > at + 1.5 / stepHz && x[0]! < at + RICOCHET.held.seconds - 1.5 / stepHz)
+    expect(still.length).toBeGreaterThanOrEqual(Math.round(RICOCHET.held.seconds * stepHz) - 4)
+    expect(Math.max(...still.map((x) => x[1]!))).toBe(0)
+    expect(Math.round(RICOCHET.held.seconds * 60)).toBe(4)
+    expect(speeds.filter((x) => x[0]! > at + RICOCHET.held.seconds + 2 / stepHz && x[0]! < at + RICOCHET.held.seconds + 0.05).every((x) => x[1]! > 30)).toBe(true)
   })
   it('crosses the tier from one slingshot to the other at least six times, and the old path never', () => {
     const crossings = (all: string[]): number => all.filter((id) => id.startsWith('office.sling')).filter((id, i, a) => i > 0 && a[i - 1] !== id).length
@@ -61,7 +80,8 @@ describe('order P1, item 7: the ball ricochets across the Office tier in the fre
     const early = speeds.filter((x) => x[0]! >= on && x[0]! < on + 0.4).map((x) => x[1]!)
     const late = speeds.filter((x) => x[0]! >= off - 0.5 && x[0]! < off - 0.1).map((x) => x[1]!)
     expect(Math.max(...speeds.map((x) => x[1]!))).toBeLessThan(42)
-    expect(Math.min(...late)).toBeGreaterThan(Math.max(...early))
+    const mid = (all: number[]): number => [...all].sort((x, y) => x - y)[Math.floor(all.length / 2)]!
+    expect(mid(late)).toBeGreaterThan(mid(early) + 4)
   })
   it('from 32 s on the page, the machine and the arrow are in the very state the old path leaves them in', () => {
     expect(states.ricochet).toEqual(states.round)
@@ -94,9 +114,11 @@ describe('the route', () => {
       const l = nextLeg(leg - 1, 0, from[0]!, from[1]!, left, home)
       return (Math.hypot(l.to[0]! - from[0]!, l.to[1]! - from[1]!)) / l.seconds
     }
-    expect(speed(2, 2.2)).toBeLessThan(speed(RICOCHET.route.length - 2, 0.25))
-    expect(speed(2, 0.01)).toBe(RICOCHET.most)
-    expect(speed(2, 99)).toBe(RICOCHET.least)
+    expect(speed(1, 2.2)).toBeLessThan(speed(RICOCHET.route.length - 2, 0.25))
+    expect(speed(1, 0.01)).toBe(RICOCHET.most)
+    expect(speed(1, 99)).toBe(RICOCHET.least)
+    const short = Math.hypot(RICOCHET.route[2]![0]! - RICOCHET.route[1]![0]!, RICOCHET.route[2]![1]! - RICOCHET.route[1]![1]!)
+    expect(speed(2, 0.01)).toBeCloseTo(short / RICOCHET.beat, 9)
     expect(rampSpeed(0, 0, 1)).toBe(RICOCHET.speed[0])
     expect(rampSpeed(1, 0, 1)).toBe(RICOCHET.speed[1])
   })
