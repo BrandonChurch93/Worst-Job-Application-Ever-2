@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { GUN } from './numbers'
+import { mayWait } from '../slices'
 import { across, along, boxAt, discAt, glowMaterial, joined, lookKit, mesh, setGlow, turnedAt } from './kit'
 
 // The rotary gun of look 1: six barrels on a domed mount. The boss carries two; the arena's corners carry the same gun.
@@ -22,6 +23,7 @@ let cache: Record<string, THREE.BufferGeometry> | null = null
 
 function parts(): Record<string, THREE.BufferGeometry> {
   if (cache) return cache
+  mayWait(true)
   const a = GUN.axis
   const mount = joined([
     turnedAt([[0, 0], [60, 0], [60, 4], [56, 8], [50, 8], [47, 11], [44, 18], [36, 26], [24, 31], [0, 33]], 0, 0, 0, 36),

@@ -5,6 +5,7 @@ import { hash01 } from '../../core/random'
 import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
 import { FALL, FORM, GONE, K, LEFT, TIMES, bigMuzzleOf, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
 import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate } from './kit'
+import { mayWait } from '../slices'
 
 // Everything round the body: the broken socket, the cracks where he lands, chunks, dust and smoke, bullets, flashes, the beam.
 // All of it is a pure function of the view and the seed: a puff's age is read from the view's own clocks, never kept.
@@ -26,8 +27,13 @@ const STEAM: [number, number, number] = [0.56, 0.57, 0.59]
 const SHADE: [number, number, number] = [0.05, 0.048, 0.045]
 const SOOT: [number, number, number] = [0.006, 0.006, 0.006]
 
-function texture(alpha: (u: number, v: number) => number, n = 64): THREE.DataTexture {
-  const data = new Uint8Array(n * n * 4)
+// The cells of a picture, painted once and kept: every boss made after has the same.
+const painted = new Map<string, Uint8Array>()
+function cells(name: string, alpha: (u: number, v: number) => number, n: number): Uint8Array {
+  let data = painted.get(name)
+  if (data) return data
+  mayWait()
+  data = new Uint8Array(n * n * 4)
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const a = clamp01(alpha(((i + 0.5) / n) * 2 - 1, ((j + 0.5) / n) * 2 - 1))
     const k = (j * n + i) * 4
@@ -36,7 +42,13 @@ function texture(alpha: (u: number, v: number) => number, n = 64): THREE.DataTex
     data[k + 2] = 255
     data[k + 3] = Math.round(a * 255)
   }
-  const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat)
+  painted.set(name, data)
+  return data
+}
+
+function texture(name: keyof typeof PICTURES): THREE.DataTexture {
+  const [alpha, n] = PICTURES[name]
+  const t = new THREE.DataTexture(cells(name, alpha, n), n, n, THREE.RGBAFormat)
   t.magFilter = THREE.LinearFilter
   t.minFilter = THREE.LinearFilter
   t.needsUpdate = true
@@ -66,6 +78,12 @@ const puff = (u: number, v: number): number => {
 }
 const ring = (u: number, v: number): number => { const r = Math.hypot(u, v); return Math.exp(-Math.pow((r - 0.8) / 0.09, 2)) }
 const bar = (_u: number, v: number): number => Math.pow(Math.max(0, 1 - v * v), 1.5)
+const PICTURES = { blob: [blob, 64], puff: [puff, 128], ring: [ring, 128], bar: [bar, 32] } as const
+
+// The four pictures of his smoke and fire painted ahead, for a making in parts (see slices).
+export function fxPictures(): void {
+  for (const name of Object.keys(PICTURES) as (keyof typeof PICTURES)[]) cells(name, PICTURES[name][0], PICTURES[name][1])
+}
 
 // Flat pictures facing up, many in one draw: each has a place, a size, a turn, a colour and a strength.
 class Sprites {
@@ -165,7 +183,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   let level: Level = level0
   const budget = (): { chunks: number; puffs: number; lamps: number } => COUNTS[level ?? 'film']
 
-  const tex = { blob: texture(blob), puff: texture(puff, 128), ring: texture(ring, 128), bar: texture(bar, 32) }
+  const tex = { blob: texture('blob'), puff: texture('puff'), ring: texture('ring'), bar: texture('bar') }
   const soft = new Sprites(260, tex.puff, false, 40, false)
   const shade = new Sprites(130, tex.puff, false, 39)
   const marks = new Sprites(8, tex.ring, false, 45, false)

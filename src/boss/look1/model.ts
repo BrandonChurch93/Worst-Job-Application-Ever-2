@@ -6,6 +6,7 @@ import { across, along, blot, boxAt, chamfer, clipTo, crackStar, cutPlate, cutTo
 
 import { hash01 } from '../../core/random'
 import { makeGun, type Gun } from './gun'
+import { mayWait } from '../slices'
 import { BTN, CANNON, GUN, HATCH, HIPS, HULL, LEG, SHIELD, WING } from './numbers'
 
 export interface LegParts { upper: THREE.Group; lower: THREE.Group; foot: THREE.Group }
@@ -40,9 +41,10 @@ export interface Model {
 }
 
 const shared = new Map<string, THREE.BufferGeometry>()
-const geo = (name: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry => {
+const geo = (name: string, make: () => THREE.BufferGeometry, long = false): THREE.BufferGeometry => {
   let g = shared.get(name)
   if (!g) {
+    mayWait(long)
     g = make()
     shared.set(name, g)
   }
@@ -199,14 +201,14 @@ export function buildModel(): Model {
   const kit = lookKit()
   const body = new THREE.Group()
   const hull = new THREE.Group()
-  const hg = geo('hull', () => { const h = hullGeo(); shared.set('hull.dark', h.dark); shared.set('hull.trim', h.trim); shared.set('hull.bed', h.bed); shared.set('hull.pins', h.pins); shared.set('hull.joints', h.joints); return h.plate })
+  const hg = geo('hull', () => { const h = hullGeo(); shared.set('hull.dark', h.dark); shared.set('hull.trim', h.trim); shared.set('hull.bed', h.bed); shared.set('hull.pins', h.pins); shared.set('hull.joints', h.joints); return h.plate }, true)
   hull.add(mesh(hg, kit.hull), mesh(shared.get('hull.dark')!, kit.dark), mesh(shared.get('hull.trim')!, kit.bezel), mesh(shared.get('hull.bed')!, kit.bed), mesh(shared.get('hull.pins')!, kit.gunBody), mesh(shared.get('hull.joints')!, kit.joint))
   body.add(hull)
 
   const wings = [1, -1].map((side) => {
     const g = new THREE.Group()
     const name = `wing${side}`
-    const p = geo(name, () => { const w = wingGeo(side); shared.set(`${name}.dark`, w.dark); shared.set(`${name}.pins`, w.pins); shared.set(`${name}.base`, w.base); return w.plate })
+    const p = geo(name, () => { const w = wingGeo(side); shared.set(`${name}.dark`, w.dark); shared.set(`${name}.pins`, w.pins); shared.set(`${name}.base`, w.base); return w.plate }, true)
     g.add(mesh(p, kit.wing), mesh(shared.get(`${name}.dark`)!, kit.dark), mesh(shared.get(`${name}.pins`)!, kit.gunBody), mesh(shared.get(`${name}.base`)!, kit.joint))
     body.add(g)
     return g
@@ -301,7 +303,7 @@ export function buildModel(): Model {
     const l = legGeo()
     for (const [part, set] of Object.entries(l)) for (const [name, g] of Object.entries(set as Record<string, THREE.BufferGeometry>)) shared.set(`leg.${part}.${name}`, g)
     return l.upper.plate!
-  })
+  }, true)
   void lg
 
   const legs: LegParts[] = HIPS.map(() => {
@@ -318,7 +320,7 @@ export function buildModel(): Model {
     return { upper: part('upper'), lower: part('lower'), foot: part('foot') }
   })
 
-  const cg = geo('cannon', () => { const c = cannonGeo(); for (const [name, g] of Object.entries(c)) shared.set(`cannon.${name}`, g); return c.breech! })
+  const cg = geo('cannon', () => { const c = cannonGeo(); for (const [name, g] of Object.entries(c)) shared.set(`cannon.${name}`, g); return c.breech! }, true)
   const c = (name: string): THREE.BufferGeometry => shared.get(`cannon.${name}`)!
   const carriage = new THREE.Group()
   const root = new THREE.Group()

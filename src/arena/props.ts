@@ -1,6 +1,7 @@
 // What stands in the arena: eight pillars, two panes, a rotary gun in each corner, and the health bar in its bolted frame.
 import { makeGun as makeLookGun, poseGun as poseLookGun, type Gun as LookGun } from '../boss/look1/gun'
 import * as THREE from 'three'
+import { again, whole, type Steps } from '../boss/slices'
 import type { BossView, ViewCorner } from '../boss/view'
 import { studio } from '../post/studio'
 import type { Emitter } from '../real/types'
@@ -250,18 +251,23 @@ export function softDot(): THREE.DataTexture {
   return dotMade
 }
 
-export function makeGuns(_kit: Kit): { object: THREE.Group; list: Gun[]; dispose(): void } {
+// The guns made in parts, one a step; the first waits for a frame of its own for the shapes all four share. Taken in one go (makeGuns) it is the same making.
+export function* gunsSteps(_kit: Kit): Steps<{ object: THREE.Group; list: Gun[]; dispose(): void }> {
   const object = new THREE.Group()
-  const list: Gun[] = ARENA.corners.map((c, i) => {
-    const look = makeLookGun()
+  const list: Gun[] = []
+  for (const [i, c] of ARENA.corners.entries()) {
+    const look = yield* again(makeLookGun)
     const root = new THREE.Group()
     root.position.set(wx(c.x), wy(c.y), 0)
     root.add(look.root)
     object.add(root)
-    return { root, look, order: 0.86 + 0.045 * i }
-  })
+    list.push({ root, look, order: 0.86 + 0.045 * i })
+    yield
+  }
   return { object, list, dispose: () => list.forEach((g) => g.look.dispose()) }
 }
+
+export const makeGuns = (kit: Kit): { object: THREE.Group; list: Gun[]; dispose(): void } => whole(gunsSteps(kit))
 
 export const GUN_LIGHT = { tell: { colour: [1, 0.42, 0.1] as [number, number, number], power: 0.5, reach: 150 }, fire: { colour: [1, 0.62, 0.25] as [number, number, number], power: 1.4, reach: 260 } }
 

@@ -2,15 +2,17 @@
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 import * as THREE from 'three'
 import type { BossView } from '../boss/view'
+import { alone, whole, type SlicedMaker, type Steps } from '../boss/slices'
+import { lookKit } from '../boss/look1/kit'
 import { config } from '../config'
 import type { Emitter, PartMaker, RealContext } from '../real/types'
 import type { Shape } from '../stage/types'
 import { rise, seamLight } from './change'
 import { makeFinish, type BeamDriver } from './finish'
-import { makeGround } from './ground'
+import { groundSteps } from './ground'
 import { studio } from '../post/studio'
 import { ARENA, EYE, PAGE, PANES, PILLARS } from './layout'
-import { makeBar, makeGuns, makeKit, makePanes, makePillars, poseBar, poseGun } from './props'
+import { gunsSteps, makeBar, makeKit, makePanes, makePillars, poseBar, poseGun } from './props'
 import { makeWreck } from './wreck'
 
 export { ARENA, MIDDLE, PANES, PILLARS, SEAMS, SLABS } from './layout'
@@ -43,7 +45,8 @@ const SEAM_LAMPS: { x: number; y: number }[] = [{ x: 598, y: 438 }, { x: 1368, y
 // `fade`: by the id of a pillar or a pane, 0 to 1, how far it has faded out of the picture for a low lens it stands in the way of. Nothing said, or 0, is the arena as it was.
 export interface ArenaOptions { seed?: number; beam?: BeamDriver; upright?: () => number; shade?: () => number; fade?: () => Readonly<Record<string, number>> | null }
 
-export function makeArena(o: ArenaOptions = {}): Arena {
+// The arena made in parts: taken in one go (makeArena) it is the same making.
+export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
   const seed = o.seed ?? config.seed
   const root = new THREE.Group()
   root.name = 'arena'
@@ -56,12 +59,19 @@ export function makeArena(o: ArenaOptions = {}): Arena {
     g.transparent = true
     return g
   }
-  const ground = makeGround(seed)
+  yield
+  const ground = yield* groundSteps(seed)
+  yield
   const pillars = makePillars(kit)
   const panes = makePanes(kit)
-  const guns = makeGuns(kit)
+  yield* alone()
+  lookKit()
+  yield
+  const guns = yield* gunsSteps(kit)
   const bar = makeBar(kit)
+  yield* alone()
   const wreck = makeWreck(seed, kit, ground.wounds, pillars.list, panes.list)
+  yield
   const finish = makeFinish(seed, kit, ground.wounds)
   root.add(ground.object, pillars.object, panes.object, guns.object, bar.bar.root, wreck.object, finish.object)
 
@@ -171,12 +181,20 @@ export function makeArena(o: ArenaOptions = {}): Arena {
   }
 }
 
+export const makeArena = (o: ArenaOptions = {}): Arena => whole(arenaSteps(o))
+
 // The same thing as a maker of the site: one shape of kind `anchor` over the whole page (x 0, y 0, w 1920, h 1080, z0 0) is all it wants.
-export function arenaPart(viewOf: () => BossView | null, o: ArenaOptions = {}): PartMaker {
+export function arenaPart(viewOf: () => BossView | null, o: ArenaOptions = {}): SlicedMaker {
   return {
     key: (s: Shape): string | null => (s.kind === 'anchor' ? 'arena' : ''),
     make(): THREE.Object3D {
       const arena = makeArena(o)
+      arena.object.userData.arena = arena
+      arena.object.visible = false
+      return arena.object
+    },
+    *steps(): Steps<THREE.Object3D> {
+      const arena = yield* arenaSteps(o)
       arena.object.userData.arena = arena
       arena.object.visible = false
       return arena.object
