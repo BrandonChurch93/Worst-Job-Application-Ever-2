@@ -6,6 +6,7 @@ import { homeDistance } from '../src/stage/camera'
 import { BotDriver } from '../src/stage/bots'
 import { BROUGHT, CLEAR, CLOSES, FIGURE_ON, MIDDLE, filmFlow, filmOptions, liveFlow, ScriptDriver, Stage, STAYS_ON, wholeFilmFlow } from '../src/stage/stage'
 import type { Driver, DriverView, PageMaker, Pointer, StepIo } from '../src/stage/types'
+import { underHand } from './under-hand'
 
 const PER = Math.round(stepHz / 60)
 const WHOLE = Math.round(config.film.units.reduce((n, u) => n + u.seconds, 0) * 60)
@@ -487,7 +488,7 @@ describe('on the running site the arrow of the Decision page comes from the figu
 
 // By the Builder's ruling of 03:19 UTC, November 29, on change note 002 B9: under a hand that has the arrow, step 1 and step 2 leave with the arrow riding its slab, and a slab changes sides at the seam, so the arrow went up to 262 px over the screen between two frames. The place it lay on with its slab edge on is now where the arrow of the coming page begins, and it closes on the hand's own arrow as after the careers page.
 // The seam is put on the four phases by ending the page 0 to 3 steps later. A row is a drawn frame; the seam's own step is kept apart, as it is a drawn frame in one visit of the four.
-interface Drawn { step: number; page: string; turning: boolean; turn: number; rides: boolean; sx: number; sy: number; lift: number; z: number; x: number; y: number; own: boolean; edge: { sx: number; sy: number } }
+interface Drawn { step: number; page: string; turning: boolean; turn: number; rides: boolean; sx: number; sy: number; lift: number; cap: number; z: number; x: number; y: number; own: boolean; edge: { sx: number; sy: number } }
 interface Across { late: number; phase: number; at: Drawn; left: Drawn; before: Drawn; leaving: Drawn[]; arriving: Drawn[]; after: Drawn[]; cap: { x: number; y: number; w: number; h: number } }
 const OVER = 1.5
 // The least height of the arrow over the face while its tip is over the cap of Continue: half the 12 px it stands at on the pressed cap.
@@ -519,7 +520,7 @@ const across = (bot: 'keen' | 'clumsy' | 'random' | 'skipper', unit: 'step1' | '
     const flat = 540 - (c.y + MIDDLE.y * c.scale - f.scroll)
     const k = D / (D - (flat * Math.sin(a) + c.z * Math.cos(a)))
     const ke = D / (D - (540 - (b.y + MIDDLE.y * b.scale - f.scroll)))
-    return { step: n, page: s.page.unit, turning: s.turning, turn: f.turn, rides: c.rides === true, sx: 960 + (c.x + MIDDLE.x * c.scale - 960) * k, sy: 540 - (flat * Math.cos(a) - c.z * Math.sin(a)) * k, lift: c.z - b.z, z: c.z, x: c.x, y: c.y, own: JSON.stringify({ ...c, z: 0, rides: true }) === JSON.stringify({ ...b, z: 0, rides: true }), edge: { sx: 960 + (b.x + MIDDLE.x * b.scale - 960) * ke, sy: 540 + b.z * ke } }
+    return { step: n, page: s.page.unit, turning: s.turning, turn: f.turn, rides: c.rides === true, sx: 960 + (c.x + MIDDLE.x * c.scale - 960) * k, sy: 540 - (flat * Math.cos(a) - c.z * Math.sin(a)) * k, lift: c.z - b.z, cap: underHand(f, b.x, b.y).lift, z: c.z, x: c.x, y: c.y, own: JSON.stringify({ ...c, z: 0, rides: true }) === JSON.stringify({ ...b, z: 0, rides: true }), edge: { sx: 960 + (b.x + MIDDLE.x * b.scale - 960) * ke, sy: 540 + b.z * ke } }
   }
   const rows: Drawn[] = []
   let at: Drawn | null = null
@@ -584,7 +585,11 @@ describe('on the running site the arrow under a hand that has it is carried acro
           expect(over(last)).toBe(true)
           for (const r of [v.at, ...v.arriving]) {
             expect(r.rides, `step ${r.step}`).toBe(true)
-            expect(r.lift, `step ${r.step}`).toBe(0)
+            // The arrow stands as high as the hand's own arrow on the thing the hand lies on. Steps 1 and 2 have one action row, so a hand that pressed Continue on step 1 lies on the cap of step 2's Continue
+            // as step 2 comes in, and that cap hops on the seat: the arrow is then as high over the hand's own as the cap is off the page on that frame (underHand, worked out as the view draws the cap).
+            // Where nothing loose lies under the hand that is 0, and 0 is asked to the bit as before; over a cap the two are the same number but for the last bits of two sums, and 1e-9 px holds that.
+            if (r.cap === 0) expect(r.lift, `step ${r.step}`).toBe(0)
+            else expect(Math.abs(r.lift - r.cap), `step ${r.step}`).toBeLessThan(1e-9)
             expect(r.z, `step ${r.step}`).toBeGreaterThan(0)
           }
           expect(v.arriving[CLOSES.frames - 1]!.own).toBe(false)
