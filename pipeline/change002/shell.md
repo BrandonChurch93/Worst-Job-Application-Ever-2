@@ -1453,3 +1453,24 @@ Base: 24fbe3d1, the Builder's patch alone (DOCK_CAPSULE 'pale', BAR_WORDS 'row',
 - The white capsule's ground against the page beside it on the pictures: 255 against 248 to 253 a channel. The dark one: 30 against 251. The white capsule's edge is its ring of 1 px and its shadow.
 Picture: proof/session/order-g10a.png (1250x872).
 Checks on 24fbe3d1: tests/b-shell-row-dock, b-shell-row-narrow, tests/ui: 5 files, 45 tests, VITEST EXIT 0; TSC EXIT 0. NOT RUN on it: the usual set, the build by hand (the capture tool built dist), the whole suite.
+
+## 29. ORDER G10 ruling and part B: BAR_WORDS back to 'edge'; the skip control with its words on a second line in the narrow form (written 2026-11-29T19:57Z)
+
+Ruling of the Builder at 19:46Z: the white capsule stays, the bar's gap goes. 930ea30c: BAR_WORDS 'edge' in src/ui/kept.ts with its pinning test and title as they were at dc604e73.
+
+Part B (settled by Brandon at 12:39 PM MT by the Partner's mail: the full words on a second line):
+- src/ui/kept.ts: `SKIP_NARROW = 'line' as 'line' | 'sign'`. 'sign' is the form of G9.
+- src/ui/interface.ts: `data-tight` on the root is now 'false', 'line' or 'sign' (it was 'false' or 'true'). `fit()` takes the form of SKIP_NARROW where the row would end past the window less EDGE_ROOM. DECIDED: 'line' is taken only where the row stands above the picture, the window has room for both lines there and the row then lies inside the window; else the sign. So the second line can never lie over the picture. `place()` is called in the turn in which the skip control comes or goes, so the form does not wait for the ResizeObserver.
+- src/ui/interface.module.css: one rule `.root[data-tight='line'] .live`: flex-wrap, width min-content (the row is as wide as its widest control, the skip control), row-gap `--line-gap` 4px. The two rules of the sign are under `[data-tight='sign']`.
+- MEASURED (/tmp/sess/g10b.mjs, built live site, the skip control shown by hand, steps 1 to 5 at 360x640, 390x844, 414x896: 15 pages): form 'line' and row 'above' in all 15; past the window 0 px in all 15; the row's lower edge 3 px above the picture's upper edge in all 15, so 3 px is the nearest gap to anything of the page (Continue, fields, discs, the caption panel are drawn inside the picture). Row boxes: 14 to 238.9 by 161.8 to 215.8 (360), 16 to 240.9 by 255.3 to 309.3 (390), 17.6 to 242.5 by 274.6 to 328.6 (414): 54 px high, 28 more than one line, and 24 px narrower than the sign's row. The skip control 204.9 by 24, its words 171.6 wide.
+- The switch, MEASURED at 800 high: at 458 wide the narrow form (row 20.5 to 245.4, two lines); at 459 wide one line (row 20.6 to 450.4, 8.6 px inside the window).
+- Shown by the site itself, MEASURED (/tmp/sess/g10r.mjs, 390x844, step 1, no hand): the control came after 71.7 s of wall time; in the same turn the form was 'line' and the row 16 to 240.9 by 255.3 to 309.3.
+- Shown by hand, the form comes with the next frame the browser makes: 1 ms to 6.2 s in headless Chromium with software GL.
+- Unchanged, MEASURED against the base: 1280x720 careers 8, 630.7, 180.9, 656 and step 1 74.7, 6, 515.1, 34; 1920x1080 careers 12, 946, 271.5, 984 and step 1 112, 11, 693.4, 49: 0 px of difference. The film not begun at 1280x720 and 1920x1080: picture, Play disc and veil boxes equal to those of G8 and G9, `data-tight` 'false'. The film's bar was not measured as a box; no rule of it is touched (STATED).
+- With SKIP_NARROW 'sign' built, MEASURED: the rows of G9 again: 14 to 262.9, 16 to 264.9, 17.6 to 266.5.
+
+Tests. NEW: tests/b-shell-skip-narrow.test.ts (6 tests). CHANGED: tests/b-shell-row-narrow.test.ts (my file of G9): the form's name 'true' is now 'sign', the line of `fit()` it pins is the new one, and it counts the three rules of the sheet.
+
+Picture: proof/session/order-g10b.png (1216x720), 'sign' above and 'line' below at the three narrow sizes.
+
+Checks, MEASURED with no browser job beside, on the tree of ad49a02c: TSC EXIT 0; the usual set with the new file, 30 files, 375 tests, VITEST EXIT 0; `npm run build` BUILD EXIT 0. On 930ea30c: tests/b-shell-row-dock, b-shell-row-narrow, tests/ui: 5 files, 45 tests, VITEST EXIT 0; TSC EXIT 0. NOT RUN: the whole suite; a real phone or GPU; a window that is narrow and has no room above the picture (there the code takes the sign; pinned by a test, not measured in a browser).
