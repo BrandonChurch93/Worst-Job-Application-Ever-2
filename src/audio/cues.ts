@@ -1,3 +1,5 @@
+import { KEYS_PLACE } from '../ui/said'
+
 // The table of events to cues: which sound a named event of the stage plays.
 // Sound hangs on events, never on frame numbers. Startup fails if a cue here is not in audio.sfx.
 // This file is data only. The app reads it in every mode, so it may import no audio code.
@@ -337,8 +339,12 @@ export function variantAt(count: number, variants: number): { variant: number; c
 // The file ids of the kept sounds, shared by the tools, the mix and the site.
 export const variantId = (cue: string, variant: number, variants: number): string => (variants > 1 ? `${cue}.${variant + 1}` : cue)
 export const filmLineId = (beat: string, index: number): string => `line.${beat}.${index}`
+// The lines of the film said while the keyboard of step 1 is up.
+const OVER_KEYS = new Set(['step1.firstName.0'])
 // The page a line of the film is said over: the page of its unit, or, for a line set off by the turn of the page, the page turned to.
+// A line said while the keyboard of step 1 is up is given the name of that place, which CAPTION.lowOn holds as it holds a page.
 export const filmLinePage = (key: string, unit: string): string => {
+  if (OVER_KEYS.has(key)) return KEYS_PLACE
   const page = unitPage[unit] ?? unit
   return spoken[key]?.event === 'page-turn' ? pageAfter[page] ?? page : page
 }

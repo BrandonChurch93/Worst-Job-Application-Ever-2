@@ -82,7 +82,8 @@ export const CAPTION = {
   low: 1044,
   // The y of the lower edge on a page that names none and has a thing at the foot of its middle: on the boss page, just above the cracks round the slot;
   // on the decision page, in the clear band between the head of the page and the letter, since the button and the link fill the foot.
-  lowOn: { step4: 828, step5: 264 } as Record<string, number>,
+  // On step 1 while its keyboard is up ('step1.keys'): in the clear band between the field's hint line (ends at 505) and the keyboard's note line (begins at 688).
+  lowOn: { step4: 828, step5: 264, 'step1.keys': 644 } as Record<string, number>,
   // A line that builds one part a mark on one row (the shout of the boss): px of the first step, the growth a step, the most px of the last, the y of the panel's upper edge
   // and the lowest its lower edge may come (the top band of the screen), the widest it gets, its line height, and the px and turns a second by which the last step shakes.
   // The whole line at its last step is fitted into that band, and every step before it is one growth smaller, so the type never shrinks.
@@ -106,6 +107,9 @@ export const CAPTION = {
   shade: 'rgba(38, 37, 34, 0.18)',
   logMax: 60
 }
+
+// The name of the place the panel takes on step 1 while the keyboard is up: the page names it on the live site, the film's list names it for the lines said then.
+export const KEYS_PLACE = 'step1.keys'
 
 // The y of the ordinary panel's lower edge on a page that names none: what the live site gives the panel there, and what the film's overlay must give it too.
 export const captionLow = (page?: string): number => CAPTION.lowOn[page ?? ''] ?? CAPTION.low

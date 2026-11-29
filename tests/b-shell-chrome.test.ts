@@ -23,6 +23,7 @@ describe('the header hook', () => {
       s.advance(30)
       if (page === 'step4') expect(s.page.chrome!(), page).toEqual({ header: 1 })
       else if (page === 'marketing') expect(s.page.chrome!(), page).toEqual({ header: 0, caption: 980 })
+      else if (page === 'step1') expect(s.page.chrome!(), page).toBeNull()
       else expect(s.page.chrome, page).toBeUndefined()
       const list: DrawList = []
       s.page.draw(list)
