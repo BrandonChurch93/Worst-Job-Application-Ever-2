@@ -5,11 +5,12 @@ import { BALL, table } from '../../layout'
 import { HELD, TRAIL, waveAt } from '../../show'
 import { local, localBalls, type Zone } from '../zone'
 
-// What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins; `round` is how many sides the ring of the held instant has.
-export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42, round: 56 }
+// What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins; `round` is how many sides the ring of the held instant has; `ringEdge` is how bright the pale blue either side of its white middle is.
+export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42, round: 56, ringEdge: 0.6 }
 const LAMP: [number, number, number] = [2.6, 1.9, 1.0]
 const TAIL: [number, number, number] = [0.3, 1.3, 2.2]
 const WHITE: [number, number, number] = [2.2, 2.3, 2.4]
+const PALE: [number, number, number] = [0.45, 0.72, 1]
 
 export interface Show { flares: THREE.InstancedMesh; trail: THREE.InstancedMesh; ring: THREE.Mesh; lamps: [number, number, number][]; at: [number, number][] }
 
@@ -41,6 +42,23 @@ const band = (): THREE.BufferGeometry => {
   return g
 }
 
+const hoop = (): THREE.BufferGeometry => {
+  const g = new THREE.RingGeometry(1, 2, SHOW.round, 4)
+  const p = g.getAttribute('position')
+  const c = new Float32Array(p.count * 3)
+  const lie = new Float32Array(p.count * 3)
+  for (let i = 0; i < p.count; i++) {
+    const r = Math.hypot(p.getX(i), p.getY(i))
+    const t = Math.round((r - 1) * 4) / 4
+    const k = t === 0.5 ? [1, 1, 1] : t === 0 || t === 1 ? [0, 0, 0] : PALE.map((v) => v * SHOW.ringEdge)
+    c.set(k, i * 3)
+    lie.set([p.getX(i) / r, p.getY(i) / r, t - 0.5], i * 3)
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3))
+  g.userData.lie = lie
+  return g
+}
+
 export function buildShow(group: THREE.Object3D, z: Zone, glow: () => THREE.MeshBasicMaterial): Show {
   const lamps = table.lamps.filter((l) => l.tier === z.tier)
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, count: number, name: string): THREE.InstancedMesh => {
@@ -63,7 +81,8 @@ export function buildShow(group: THREE.Object3D, z: Zone, glow: () => THREE.Mesh
   const trail = mesh(band(), streak, SHOW.pieces, 'show-trail')
   const halo = glow()
   halo.depthTest = false
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1 - HELD.wide, 1, SHOW.round), halo)
+  halo.vertexColors = true
+  const ring = new THREE.Mesh(hoop(), halo)
   ring.name = 'show-ring'
   ring.visible = false
   ring.frustumCulled = false
@@ -163,8 +182,15 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
   if (h && h.v && eye && zoneAt(h.y) === z.id) {
     const u = h.v[0]!
     const p = local(z, h.x, h.y, h.z0)
-    const r = (HELD.ring[0]! + (HELD.ring[1]! - HELD.ring[0]!) * (1 - (1 - u) * (1 - u))) * BALL
-    const lit = HELD.level * (1 - u * u)
+    const wide = h.v[2] ?? HELD.wide * BALL
+    const from = HELD.ring[0]! * BALL
+    const to = Math.max(from, h.v[3] ?? HELD.ring[1]! * BALL)
+    const r = from + (HELD.ring[1]! * BALL - from) * u
+    const lit = to > from ? HELD.level * Math.max(0, 1 - (r - from) / (to - from)) : 0
+    const edge = f.ring.geometry.getAttribute('position') as THREE.BufferAttribute
+    const lie = f.ring.geometry.userData.lie as Float32Array
+    for (let i = 0; i < edge.count; i++) edge.setXYZ(i, lie[i * 3]! * (r + lie[i * 3 + 2]! * wide), lie[i * 3 + 1]! * (r + lie[i * 3 + 2]! * wide), 0)
+    edge.needsUpdate = true
     mid.set(p[0], p[1], p[2])
     f.ring.position.copy(mid)
     out.copy(eye).sub(mid).normalize()
@@ -173,9 +199,8 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
     side.normalize()
     dir.crossVectors(out, side)
     f.ring.quaternion.setFromRotationMatrix(basis.makeBasis(side, dir, out))
-    f.ring.scale.set(r, r, 1)
     const paint = f.ring.material as THREE.MeshBasicMaterial
-    paint.color.setRGB(WHITE[0] * lit, WHITE[1] * lit, WHITE[2] * lit)
-    f.ring.visible = true
+    paint.color.setRGB(lit, lit, lit)
+    f.ring.visible = lit > 0
   }
 }

@@ -1,4 +1,4 @@
-// node pipeline/change002/pinball-frames.mjs --from S --to S [--every K] [--name N] [--columns C] [--format F] [--at S,S,S]: a sheet of film frames in a row of step 3, from and to in seconds of the scene, every K-th frame, or the frames at the seconds given.
+// node pipeline/change002/pinball-frames.mjs --from S --to S [--every K] [--name N] [--columns C] [--format F] [--at S,S,S] [--diag V]: a sheet of film frames in a row of step 3, from and to in seconds of the scene, every K-th frame, or the frames at the seconds given.
 import fs from 'node:fs'
 import path from 'node:path'
 import { args, at, config } from '../../tools/lib/paths.mjs'
@@ -22,10 +22,10 @@ const list = a.at ? String(a.at).split(',').map((t) => unit.first + Math.round(N
 for (let f = first; f <= last; f += every) list.push(f)
 for (const f of a.at ? list.slice(0, String(a.at).split(',').length) : list) {
   const t0 = now()
-  await session.page.evaluate(async ([n, t]) => {
-    window.showcase.setDiagnostic('beauty')
+  await session.page.evaluate(async ([n, t, d]) => {
+    window.showcase.setDiagnostic(d)
     await window.showcase.renderFilmFrame(n, t)
-  }, [f, String(a.tier ?? 'draft')])
+  }, [f, String(a.tier ?? 'draft'), String(a.diag ?? 'beauty')])
   took.push(now() - t0)
   tiles.push({ png: await readCanvas(session.page), label: `${((f - unit.first) / fps).toFixed(2)} s` })
   if (a.tiles) {

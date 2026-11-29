@@ -8,8 +8,8 @@ export const TRAIL = { long: 4.2, seconds: 0.3, wide: 0.8, points: 6 }
 export const CHAIN = { every: 2, gap: 0.05, seconds: 0.4 }
 // Strikes that follow each other inside `seconds` build a heat from 0 to 1, full at `full` strikes; a full heat draws the sparks `sparks` times as long and the ring `ring` times as wide.
 export const HEAT = { seconds: 0.5, full: 5, sparks: 1.5, ring: 1.4 }
-// The ring of the held instant on the hardest strike of a frenzy: it grows from the first to the second radius `ring` over `seconds`, its band `wide` of its radius, `level` times as bright as white.
-export const HELD = { ring: [0.75, 3.4], seconds: 0.2, wide: 0.14, level: 2.6 }
+// The ring of the held instant on the hardest strike of a frenzy, a ring of added light round the ball: its radius runs evenly from the first to the second `ring` over `seconds`, and its light falls evenly to nothing on the way. It is `wide` across and never more than `most` pixels of the `picture`; where the picture's edge is nearer than the second radius, the light is gone by the edge. `level` is how bright its middle is at birth, against white.
+export const HELD = { ring: [0.75, 1.75], seconds: 0.2, wide: 0.05, most: 9, picture: [1920, 1080], level: 2.6 }
 
 // How bright a lamp `far` balls from a strike of the age `age` is, 0 to 1.
 export function waveLevel(far: number, age: number, hard: number): number {

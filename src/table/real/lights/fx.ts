@@ -9,7 +9,7 @@ import { local, type Zone } from '../zone'
 import { buildShow, poseShow, type Show } from './show'
 
 // What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper) and its serial.
-// The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a ring of light of radius `rim`.
+// The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a ring of light of radius `rim`. A coin is not drawn where its rim would stand within `coinOff` balls of the ball's middle as the camera sees it, unless it lies more than `coinBehind` balls behind that middle.
 export const FX = {
   strikes: 14,
   sparks: [0, 8, 14, 22],
@@ -48,7 +48,9 @@ export const FX = {
   backDark: 0.6,
   rim: 0.74,
   veil: [0.45, 0.8],
-  veilLow: 0.08
+  veilLow: 0.08,
+  coinOff: 0.6,
+  coinBehind: 0.5
 }
 const HOT: [number, number, number][] = [[3.2, 2.6, 1.6], [3.4, 1.9, 0.5], [3.6, 3.4, 2.8]]
 const GLOW: [number, number, number] = [1, 0.72, 0.36]
@@ -149,6 +151,17 @@ export function veilAt(p: THREE.Vector3, r: number, from: THREE.Vector3, ball: T
   return FX.veilLow + (1 - FX.veilLow) * u * u * (3 - 2 * u)
 }
 
+// Whether a thing of the radius `r` would be drawn over the ball with the arrow: in front of it or inside it, and within `coinOff` balls of its middle as the camera sees it.
+export function overBall(p: THREE.Vector3, r: number, from: THREE.Vector3, ball: THREE.Vector3): boolean {
+  ray.copy(p).sub(from)
+  const far = ray.length()
+  if (far < 1e-6) return true
+  ray.multiplyScalar(1 / far)
+  const along = off.copy(ball).sub(from).dot(ray)
+  if (along <= 0 || far > along + FX.coinBehind * BALL) return false
+  return off.copy(from).addScaledVector(ray, along).sub(ball).length() - (r * along) / far < FX.coinOff * BALL
+}
+
 // Where a thrown thing is after `t` seconds: out along the floor, up, and down again with one bounce, in balls. The last number is 1 once it lies still.
 export function thrown(out: number, up: number, fall: number, bounce: number, start: number, t: number): [number, number, number] {
   const land = (up + Math.sqrt(up * up + 2 * fall * start)) / fall
@@ -245,6 +258,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         spin.set(rest ? 0 : FX.coinSpin * age * (0.6 + chance(serial, i + 240)), rest ? 0 : FX.coinSpin * 0.7 * age * chance(serial, i + 280), way)
         turn.setFromEuler(spin)
         place.set(p[0] + Math.cos(way) * q[0] * BALL, p[1] + Math.sin(way) * q[0] * BALL, p[2] + (q[1] + FX.coinThick * 0.5 + (rest ? 0 : FX.coinR * 0.6)) * BALL)
+        if (guarded && overBall(place, FX.coinR * BALL * fade, eye, hero)) continue
         f.coins.setMatrixAt(coins++, at.compose(place, turn, size.set(fade, fade, fade)))
       }
     }

@@ -1,4 +1,4 @@
-import type { Shape } from '../../stage/types'
+import type { CameraPose, Shape } from '../../stage/types'
 import { APRON_Y, BALL, table, tierAt, TIER_Y } from '../../table/layout'
 import { CHAIN, HEAT, HELD, TRAIL, waveAt } from '../../table/show'
 import { STRIKE } from './strikes'
@@ -74,9 +74,30 @@ export function showOn(shapes: Shape[], ring: number[] | undefined, t: number): 
   }
 }
 
-// The ring of the held instant: where the ball stood still, as one shape whose `v` is how far through its life the ring is, 0 to 1, and whether the machine still stands.
-export function ringShape(still: number[], t: number, z: number): Shape | null {
+// How the camera sees a place of the page: how many pixels of the picture one page pixel is there, and how many pixels of the picture the place stands from the picture's nearest edge.
+export function seenAt(cam: CameraPose, x: number, y: number, z: number): [number, number] {
+  const at = [x - 960 - cam.eye[0], 540 - y - cam.eye[1], z - cam.eye[2]]
+  const f = [cam.target[0] - cam.eye[0], cam.target[1] - cam.eye[1], cam.target[2] - cam.eye[2]]
+  const far = Math.hypot(f[0]!, f[1]!, f[2]!)
+  const up = cam.up ?? [0, 1, 0]
+  const r = [f[1]! * up[2] - f[2]! * up[1], f[2]! * up[0] - f[0]! * up[2], f[0]! * up[1] - f[1]! * up[0]]
+  const wide = Math.hypot(r[0]!, r[1]!, r[2]!)
+  const deep = (at[0]! * f[0]! + at[1]! * f[1]! + at[2]! * f[2]!) / Math.max(far, 1e-9)
+  if (deep <= 1e-6 || wide < 1e-9) return [0, 0]
+  const k = HELD.picture[1]! / (2 * deep * Math.tan((cam.fov * Math.PI) / 360))
+  const across = ((at[0]! * r[0]! + at[1]! * r[1]! + at[2]! * r[2]!) / wide) * k
+  const u = [r[1]! * f[2]! - r[2]! * f[1]!, r[2]! * f[0]! - r[0]! * f[2]!, r[0]! * f[1]! - r[1]! * f[0]!]
+  const high = ((at[0]! * u[0]! + at[1]! * u[1]! + at[2]! * u[2]!) / (wide * far)) * k
+  return [k, Math.max(0, Math.min(HELD.picture[0]! / 2 - Math.abs(across), HELD.picture[1]! / 2 - Math.abs(high)))]
+}
+
+// The ring of the held instant: where the ball stood still, as one shape whose `v` is how far through its life the ring is, 0 to 1, whether the machine still stands, how wide the ring is and the radius at which its light is gone, both in page pixels.
+export function ringShape(still: number[], t: number, z: number, cam: CameraPose): Shape | null {
   const age = t - still[1]!
   if (age < 0 || age >= HELD.seconds) return null
-  return { id: 'show.ring', part: 'table-lights', kind: 'box', x: still[4]! * BALL, y: still[5]! * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: [age / HELD.seconds, still[3] === 0 ? 1 : 0] }
+  const [k, edge] = seenAt(cam, still[4]! * BALL, still[5]! * BALL, z)
+  if (k <= 0) return null
+  const wide = Math.min(HELD.wide * BALL, HELD.most / k)
+  const reach = Math.max(HELD.ring[0]! * BALL, Math.min(HELD.ring[1]! * BALL, edge / k - wide / 2))
+  return { id: 'show.ring', part: 'table-lights', kind: 'box', x: still[4]! * BALL, y: still[5]! * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: [age / HELD.seconds, still[3] === 0 ? 1 : 0, wide, reach] }
 }
