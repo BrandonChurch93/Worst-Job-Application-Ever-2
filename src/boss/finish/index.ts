@@ -57,12 +57,13 @@ export function makeFinish(): Finish {
         const up = Math.min(1, s.pose.rise * 1.5)
         const big = s.pose.scale ?? 1
         const lens = s.fx.lens
+        const dark = 1 - (input.room ?? 1)
         const behind = lens ? Math.min(1, Math.max(0, (lens.eye[1] - (540 - s.pose.y)) / 60)) * Math.min(1, lens.low * 2) : 0
         if (s.fx.ball) object.updateWorldMatrix(true, false)
         const from = s.fx.ball ? object.localToWorld(FROM.set(s.fx.ball.x - 960, 540 - s.fx.ball.y, s.fx.ball.z)) : undefined
         const flick = 1 - BLAST.flick * (0.5 + 0.5 * Math.sin(input.time * 31) * Math.sin(input.time * 7.3))
-        stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))), BLAST.rim * open * behind * flick, from)
-        stand.back(behind, Math.min(1, (s.fx.ball ? s.fx.ball.glow : 0) + open) * (1 - open * (1 - flick)), open, from)
+        stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))), BLAST.rim * Math.max(open, dark) * behind * flick, from)
+        stand.back(behind, Math.min(1, (s.fx.ball ? s.fx.ball.glow : 0) + open) * (1 - open * (1 - flick)), Math.max(open, dark), from)
         stand.cap(s.fx.sky ? s.fx.sky.low : 0)
         if (light && up > 0.02) light({ x: s.pose.x, y: s.pose.y + FACE.y * big, z: s.pose.ground + FACE.z * big, colour: FACE.colour, power: FACE.power * up * room.beam * (1 - 0.8 * open) * (1 - 0.6 * Math.min(1, s.fx.aura)), reach: FACE.reach })
       }

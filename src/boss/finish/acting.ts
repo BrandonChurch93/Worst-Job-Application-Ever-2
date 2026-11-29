@@ -55,6 +55,7 @@ export interface FinishInput {
   low?: number
   eye?: readonly [number, number, number]
   glare?: number
+  room?: number
   under?: number
   tear?: { x: number; y: number; size: number; k: number }
   fade?: Readonly<Record<string, number>>

@@ -8,7 +8,7 @@ import type { CameraPose } from '../../stage/types'
 import { CAMERA, CLOSE, LAST, SHOUT } from '../tune'
 
 type V3 = [number, number, number]
-export interface Rig { at: V3; az: number; el: number; tall: number; fov: number; sharp?: V3; open?: number }
+export interface Rig { at: V3; az: number; el: number; tall: number; fov: number; sharp?: V3; open?: number; room?: number; fade?: readonly string[]; faded?: number }
 export interface Key { at: readonly [number, number, number]; az: number; el: number; tall: number; fov: number }
 // kick: s after the fire mark at which the view is thrown back: 0 where the beam leaves on the mark. due: the time the view from behind closes in toward: the fire mark, or where it is expected while it is not there yet.
 export interface Marks { arms: number; turn: number; fire: number; round: number; kick?: number; due?: number; film?: boolean }
@@ -100,15 +100,15 @@ export const whip = (u: number, round: number): { k: number; glare: number } => 
 }
 
 // The film's shots, cut one to the next: one table. A row begins `from` seconds after its mark and lasts until the next row; a row without keys is the one-take path. Each lasts 12 frames or more.
-export interface Row { name: string; after: 'arms' | 'fire'; from: number; view: ViewName; a?: Key; b?: Key; ease?: 'smooth' | 'square' | 'lift'; dive?: boolean; sharp?: readonly [number, number, number]; open?: number }
+export interface Row { name: string; after: 'arms' | 'fire'; from: number; view: ViewName; a?: Key; b?: Key; ease?: 'smooth' | 'square' | 'lift'; dive?: boolean; sharp?: readonly [number, number, number]; open?: number; room?: number; fade?: readonly string[] }
 const wider = (k: Key, by: number): Key => ({ ...k, tall: k.tall * by })
-const BEHIND: Key = { at: [141, 59, 56], az: -195, el: 14, tall: 300, fov: 56 }
+const BEHIND: Key = { at: [141, 20, 40], az: -210, el: 12, tall: 380, fov: 56 }
 const ROWS: Row[] = [
-  { name: 'dive', after: 'arms', from: 0, view: 'charge', dive: true },
-  { name: 'face', after: 'arms', from: 0.5, view: 'charge', a: wider(CAMERA.charge, 1.12), b: wider(CAMERA.charge, 0.92) },
-  { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 116], az: -318, el: -8.4, tall: 380, fov: 60 }, b: { at: [0, 0, 98], az: -314, el: -8.4, tall: 290, fov: 60 } },
-  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: wider(BEHIND, 1.06), b: BEHIND, sharp: [0, 0, 58], open: 0.3 },
-  { name: 'rise', after: 'fire', from: 0.9, view: 'end', a: BEHIND, b: { at: CAMERA.top.at, az: CAMERA.top.az, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift', sharp: [0, 0, 58], open: 0.3 },
+  { name: 'dive', after: 'arms', from: 0, view: 'charge', dive: true, fade: ['pane.0'] },
+  { name: 'face', after: 'arms', from: 0.5, view: 'charge', a: wider(CAMERA.charge, 1.12), b: wider(CAMERA.charge, 0.92), fade: ['pane.0'] },
+  { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 116], az: -318, el: -8.4, tall: 380, fov: 60 }, b: { at: [0, 0, 84], az: -314, el: -8.4, tall: 240, fov: 60 }, room: 0.3, fade: ['pane.0'] },
+  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: wider(BEHIND, 1.06), b: BEHIND, sharp: [0, 0, 58], open: 0.3, fade: ['pane.0'] },
+  { name: 'rise', after: 'fire', from: 0.9, view: 'end', a: BEHIND, b: { at: CAMERA.top.at, az: CAMERA.top.az, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift', sharp: [0, 0, 58], open: 0.3, fade: ['pane.0'] },
   { name: 'top', after: 'fire', from: CAMERA.rise[1], view: 'above' }
 ]
 export const SHOTS = { on: true, rows: ROWS, shake: 1.6, beat: 2.4, beatDies: 0.12 }
@@ -132,17 +132,17 @@ function cutAt(t: number, f: number, frames: number, fired: boolean, whole: numb
   if (row.dive && next?.a) {
     const to = keyAt(next.a)
     const down = smooth(u)
-    return { rig: { ...mixRig(ABOVE, to, down, soon(down, CAMERA.dive[0]), late(down, CAMERA.dive[1])), az: lerp(ABOVE.az, to.az, soon(down, CAMERA.swing)) }, view: row.view }
+    return { rig: { ...mixRig(ABOVE, to, down, soon(down, CAMERA.dive[0]), late(down, CAMERA.dive[1])), az: lerp(ABOVE.az, to.az, soon(down, CAMERA.swing)), ...(row.fade ? { fade: row.fade, faded: smooth(u * 1.6) } : {}) }, view: row.view }
   }
   if (!row.a) return null
-  const lens = (r: Rig): Rig => (row.sharp ? { ...r, sharp: [FEET[0] + row.sharp[0], FEET[1] + row.sharp[1], FEET[2] + row.sharp[2]], open: row.open ?? 1 } : r)
+  const lens = (r: Rig): Rig => ({ ...r, ...(row.sharp ? { sharp: [FEET[0] + row.sharp[0], FEET[1] + row.sharp[1], FEET[2] + row.sharp[2]] as V3, open: row.open ?? 1 } : {}), ...(row.room !== undefined ? { room: row.room } : {}), ...(row.fade ? { fade: row.fade } : {}) })
   const k = row.ease === 'smooth' ? smooth(u) : row.ease === 'square' ? u * u : u
   const a = keyAt(row.a)
   const b = keyAt(row.b ?? row.a)
   if (row.ease === 'lift') {
     const up = smooth(u)
     const r = mixRig(a, b, up, soon(up, CAMERA.lift), soon(up, CAMERA.lift), up, soon(up, CAMERA.lift))
-    return { rig: lens({ ...r, tall: r.tall * (1 + CAMERA.wide * Math.sin(Math.PI * up)) }), view: row.view }
+    return { rig: { ...lens({ ...r, tall: r.tall * (1 + CAMERA.wide * Math.sin(Math.PI * up)) }), ...(row.fade ? { faded: 1 - smooth(u * 1.6 - 0.6) } : {}) }, view: row.view }
   }
   return { rig: lens({ at: [lerp(a.at[0], b.at[0], k), lerp(a.at[1], b.at[1], k), lerp(a.at[2], b.at[2], k)], az: lerp(a.az, b.az, k), el: lerp(a.el, b.el, k), tall: lerp(a.tall, b.tall, k), fov: lerp(a.fov, b.fov, k) }), view: row.view }
 }
@@ -343,6 +343,11 @@ export function fadesOf(time: number, m: Marks): Record<string, number> | null {
       out ??= {}
       out[b.id] = Math.max(out[b.id] ?? 0, k)
     }
+  }
+  const now = finishShot(time, m)?.rig
+  for (const id of now?.fade ?? []) {
+    out ??= {}
+    out[id] = Math.max(out[id] ?? 0, now?.faded ?? 1)
   }
   kept = { time, m, out }
   return out
