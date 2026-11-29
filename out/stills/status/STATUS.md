@@ -1,7 +1,7 @@
 # Status pictures
 
-Time: 2026-11-29T11:19Z. Phase 5, status 265.
+Time: 2026-11-29T11:34Z. Phase 5, status 266.
 
-1. `01-still-257-1.jpg`: Six film frames of step 2 at real size, draft setting, the camera helper's branch with the first landing place (frames 4476 to 4596, about 74.6 to 76.6 s): after the crank's blow the arrow lies flat on the orange face of the TURN IT UP sign, left of its words. This is the place I chose; on the fourth frame the arrow's tail touches the first letter, which the helper is mending.
-2. `02-still-257-2.jpg`: The same six frames with the second landing place: the arrow lies on the bare page under the level, white on near white and a third of the frame below the blow. Not chosen.
-3. `03-still-257-3.jpg`: The page-turn helper's sheet (branch agent/b-shell-row-lane, commit f03f24ad). Above: the row with the sound button and the link at 960 and 1366 wide at three scroll places each, before with the page's words cut by the pill and after with the pill ending left of the column. Below: the narrator caption at the foot of the careers page at 960x540, before over the lower edge of the Apply button and after between the footnote and the heading. A drawn pointer stands in both lower crops.
+1. `01-still-258-1.jpg`: Four pictures of Preview 20 (the whole-film preview, 960x540) at 21, 23, 25 and 27 s, on step 1 while the arrow types the name. At 23 s the narrator caption The application and at 25 s the caption ATS turrets rise lie over the space bar of the keyboard and touch the row above it. An open fault; its mend is ordered: the caption goes into the empty band between the field and the keyboard.
+2. `02-still-258-2.jpg`: The page-turn helper's picture (branch agent/b-shell-row-lane, commit 4846a4fe): the upper strip of steps 1 to 5 at 960x540, one strip a step. The row with the sound button and the link Watch the film instead stands above the header on each step, over no word and no button.
+3. `03-still-258-3.jpg`: The page-turn helper's enlargement of the narrator caption at the foot of the careers page: four times at 960x540 above, twice at 1920x1080 below. The caption stands between the footnote and the last heading with little air at 960x540, and the drawn arrow is hidden behind the caption's panel. Not mended; named for the critics.

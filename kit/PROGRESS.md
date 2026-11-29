@@ -26,21 +26,21 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 265, 2026-11-29T11:19Z, Phase 5.
+Status 266, 2026-11-29T11:34Z, Phase 5.
 
-1. `out/stills/status/01-still-257-1.jpg`: Six film frames of step 2 at real size, draft setting, the camera helper's branch with the first landing place (frames 4476 to 4596, about 74.6 to 76.6 s): after the crank's blow the arrow lies flat on the orange face of the TURN IT UP sign, left of its words. This is the place I chose; on the fourth frame the arrow's tail touches the first letter, which the helper is mending.
-2. `out/stills/status/02-still-257-2.jpg`: The same six frames with the second landing place: the arrow lies on the bare page under the level, white on near white and a third of the frame below the blow. Not chosen.
-3. `out/stills/status/03-still-257-3.jpg`: The page-turn helper's sheet (branch agent/b-shell-row-lane, commit f03f24ad). Above: the row with the sound button and the link at 960 and 1366 wide at three scroll places each, before with the page's words cut by the pill and after with the pill ending left of the column. Below: the narrator caption at the foot of the careers page at 960x540, before over the lower edge of the Apply button and after between the footnote and the heading. A drawn pointer stands in both lower crops.
+1. `out/stills/status/01-still-258-1.jpg`: Four pictures of Preview 20 (the whole-film preview, 960x540) at 21, 23, 25 and 27 s, on step 1 while the arrow types the name. At 23 s the narrator caption The application and at 25 s the caption ATS turrets rise lie over the space bar of the keyboard and touch the row above it. An open fault; its mend is ordered: the caption goes into the empty band between the field and the keyboard.
+2. `out/stills/status/02-still-258-2.jpg`: The page-turn helper's picture (branch agent/b-shell-row-lane, commit 4846a4fe): the upper strip of steps 1 to 5 at 960x540, one strip a step. The row with the sound button and the link Watch the film instead stands above the header on each step, over no word and no button.
+3. `out/stills/status/03-still-258-3.jpg`: The page-turn helper's enlargement of the narrator caption at the foot of the careers page: four times at 960x540 above, twice at 1920x1080 below. The caption stands between the footnote and the last heading with little air at 960x540, and the drawn arrow is hidden behind the caption's panel. Not mended; named for the critics.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-clock: phase 5, tick 462 at 2026-11-29T11:19:03Z, allowance: continuation 6
-time used in this phase: 4.74 h of its box of 12.00 h, of which 2.00 h is the reserve
-time used under the allowance in force: 4.74 h of 12.00 h allowed
-time used: 101.42 of 108.00 hours before the review
+clock: phase 5, tick 464 at 2026-11-29T11:34:39Z, allowance: continuation 6
+time used in this phase: 5.00 h of its box of 12.00 h, of which 2.00 h is the reserve
+time used under the allowance in force: 5.00 h of 12.00 h allowed
+time used: 101.68 of 108.00 hours before the review
 extra rounds: yes
 half point: reached
 box end: reached
@@ -2547,6 +2547,11 @@ One line each: the date, the decision, the reason, and the config key if one was
 2026-11-29T10:52:26Z Status 256 is delivered in the chat right after this line (the time written to s257/last-delivery.txt in this same command); it names both shortenings of this turn and the camera helper's mail of 10:48Z with two landing places as arrived and not yet looked at. Next: view A2-6.jpg and B2-6.jpg, choose, mail the helper; Status 257 by 4:20 AM MT (11:20Z).
 2026-11-29T11:04:13Z DECISION of the Builder on Order H's two landing places (both pictures viewed at real size, notes written): PLACE A, flat on the face of the TURN IT UP sign left of its words. Reasons: white on orange it is seen whole and at once, beside the crank, the level and the sign where the eye is; place B is white on a near white page a third of the frame below the blow and reads weakly at film size. Two asks sent with the ruling: the flat arrow's whole body stays at least 10 px (at 1920x1080) clear of every letter of the sign in every frame (on frame 4548 its tail touches the T, because the flat body turns about its tip), and it does not wander on the face before the script sends it toward Continue. Copies kept as Stills 257-1 and 257-2.
 2026-11-29T11:14:25Z THE READING after the compaction of about 11:10Z: ON TIME by my count, LATE by the strict count. Read in full at 11:14:01Z (change notes 002, 003 with updates 1 to 7, 004), the first call I made with the summary in front of me. Three calls stand between the summary and the reading and I cannot prove from here whether they were made before the summary was laid in: 11:10:49Z read 21 lines of tools/pinball-video.mjs and the tail of the timing log; then read the head of tools/film.mjs and searched tools/lib/film-encode.mjs; 11:12:10Z copied the shell helper's proof picture to s257/order-g2-view.png (one new file in wja-scratch) and read the timing log again. The third answers a mail the summary does not know. None committed, pushed, spent, shared, posted or mailed. Counts: sixty-nine late readings by my count, eighty by the strict count. Trees unchanged: main 0bf9b641 with 1 status line(s), trial c26ed173 with 8 status lines.
+
+2026-11-29T11:21:17Z Handover after Status 257: its record 265 was posted and pushed at 11:19:09Z (PROGRESS, STATUS:POST, ADD, COMMIT, FETCH, ANCESTOR, PUSH all EXIT 0; HEAD e3202220 = origin agent/merge55); Stills 257-1 to 257-3 and Preview 20 were shared in the chat at about 11:20Z; the status text goes out as the final message of this turn right after this line (not yet delivered when this line was written); it names the next status by 4:51 AM MT (11:51Z). Open at this handover: the timing job pv-time-1105 still runs (final setting; draft 22.04 s and review 73.59 s a frame MEASURED); the render order for the pinball video is not decided and not sent; the camera helper's finished mend (Order H, place A) is awaited; the shell helper's last mail on Order G2 is due by 11:45Z (ruling sent 11:15Z: row and foot caption accepted); nothing merged into the trial tree (c26ed173); nothing spent.
+2026-11-29T11:25:18Z THE READING after the compaction of about 11:22Z: ON TIME by my count, LATE by the strict count. Read in full at 11:24:53Z (notes 002, 003, updates 1 to 7, 004). One call of 11:24:33Z stands before it in my record, after the shell helper's mail of 11:23:25Z: it copied the helper's three pictures into s258, cut four frames of Preview 20 (21, 23, 25, 27 s) into s258/step1-line2-sheet.png and read the last two lines of the timing log; whether it was made before the summary was laid in is UNKNOWN. Counts: sixty-nine late readings by my count, eighty-one by the strict count.
+2026-11-29T11:33:20Z TIMING ended 11:32:44Z, EXIT 0 (wja-merge/out/work/pv-time-1105.log): at hd on frames 450, 1026, 1602, 2369 draft 22.04 s mean (705.1 min for 1920), review 73.59 s (2355.0 min), final 99.75, 361, 346.45, 84.45 s, mean 222.91 s (7133.2 min = 118.9 h). DECISION (Builder, 11:33Z = 4:33 AM MT): the live site's pinball video is drawn now at the draft tier, hd, every frame, by 16 render helpers plus one assembler helper, as a stand-in in quality that moves in every picture; the real video (tier final) is ordered once, from the final render's own frames of film frames 5208 to 7127 at Phase 6, or earlier when the pinball part has passed its critics. Reason: tiers are 2, 8, 24 samples a frame (config/showcase.json tiers); the pinball part was rebuilt after its last judged round, so a change asked by the critics would make 119 machine-hours stale; his preference on record: cheap previews, no unchanged rerenders. Single test tests/film-captions-place started on the trial tree at this time, log out/work/fcp-1133.log.
+2026-11-29T11:33:54Z MEASURED: tests/film-captions-place on the trial tree (c26ed173 plus working files), log wja-merge/out/work/fcp-1133.log: 4 passed (4), EXIT 0 at 11:33:30Z. The helper's copy shows it red 1 of 4; which copy is right is UNKNOWN (my cut list not rebuilt before this run). The wake of 11:32Z arrived inside this turn.
 
 ## Notes from Brandon
 

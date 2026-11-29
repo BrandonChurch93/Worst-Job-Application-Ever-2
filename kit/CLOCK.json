@@ -1,7 +1,7 @@
 {
   "version": 1,
   "lastMark": {
-    "at": 1795951143141,
+    "at": 1795952079497,
     "boot": "df551acd-542a-4cfe-8bc6-11afd76c75c3"
   },
   "epochs": [
@@ -100,9 +100,9 @@
       "boxes": {
         "5": 12
       },
-      "seconds": 17048.041,
+      "seconds": 17984.397,
       "phaseSeconds": {
-        "5": 17048.041
+        "5": 17984.397
       }
     }
   ],
@@ -124,21 +124,21 @@
       "5": true
     }
   },
-  "lastStatusAt": 1795951143141,
-  "ticks": 462,
+  "lastStatusAt": 1795952079497,
+  "ticks": 464,
   "phaseSeconds": {
     "0": 6207.739,
     "1": 1349.032,
     "2": 18875.037,
     "3": 43904.471000000005,
     "4": 53340.359999999986,
-    "5": 241450.19300000003
+    "5": 242386.54900000006
   },
   "lastPrint": [
-    "clock: phase 5, tick 462 at 2026-11-29T11:19:03Z, allowance: continuation 6",
-    "time used in this phase: 4.74 h of its box of 12.00 h, of which 2.00 h is the reserve",
-    "time used under the allowance in force: 4.74 h of 12.00 h allowed",
-    "time used: 101.42 of 108.00 hours before the review",
+    "clock: phase 5, tick 464 at 2026-11-29T11:34:39Z, allowance: continuation 6",
+    "time used in this phase: 5.00 h of its box of 12.00 h, of which 2.00 h is the reserve",
+    "time used under the allowance in force: 5.00 h of 12.00 h allowed",
+    "time used: 101.68 of 108.00 hours before the review",
     "extra rounds: yes",
     "half point: reached",
     "box end: reached",
