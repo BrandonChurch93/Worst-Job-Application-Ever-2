@@ -212,6 +212,24 @@
   align-items: center;
 }
 
+/* The narrow form of the row, where the whole of it is wider than the window: the skip control is its sign in its ring, and its words stay as its name for a reader that does not see. */
+.root[data-tight='true'] .act {
+  justify-content: center;
+  gap: 0;
+  width: max(24px, calc(var(--u) * 32));
+  padding: 0;
+}
+
+.root[data-tight='true'] .act .words {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .icon:hover,
 .link:hover,
 .act:hover {
