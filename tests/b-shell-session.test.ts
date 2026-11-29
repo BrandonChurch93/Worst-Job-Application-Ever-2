@@ -158,6 +158,29 @@ describe('the marquee built before the score\'s words are in the frame', () => {
   })
 })
 
+describe('the title printed on the marquee', () => {
+  // Film frames: the first the marquee is seen in, the two the page wakes over, and one long after.
+  const TITLE = { id: 'marquee-title', seen: 5292, wakes: [5316, 5317], after: 5560 }
+  const maker = frame.marquee!
+  it('stands from the first frame the marquee is seen, the same run of letters in the same place as after the page wakes', () => {
+    const late = at(TITLE.after)
+    const want = late.byId.get(TITLE.id)!
+    const key = maker.key(want, late)
+    expect(key).toMatch(/^title\|/)
+    for (const frame of [TITLE.seen, TITLE.wakes[0]! - 1, ...TITLE.wakes]) {
+      const now = at(frame)
+      const s = now.byId.get(TITLE.id)
+      expect(s, `at ${frame}`).toBeDefined()
+      expect(s, `at ${frame}`).toEqual(want)
+      expect(maker.key(s!, now), `at ${frame}`).toBe(key)
+    }
+  })
+  it('leaves the score\'s words to the page\'s waking', () => {
+    expect(at(TITLE.wakes[0]! - 1).byId.has('marquee-score')).toBe(false)
+    expect(at(TITLE.wakes[1]!).byId.has('marquee-score')).toBe(true)
+  })
+})
+
 describe('the cursor\'s sweat and smoke drawn at one moment after another moment of the same session', () => {
   it('are sorted from where their instances are now, not from where a session first drew them', () => {
     const body = makeBody!()
