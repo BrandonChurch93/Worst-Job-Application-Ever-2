@@ -85,8 +85,8 @@ function* spillSteps(): Steps<THREE.DataTexture> {
   return t
 }
 
-// While the beam burns: `fall` is the share of all its light that the ground loses, `corridor` the px from the beam's line within which the beam's own blue wash lights the ground instead (it falls off as a bell), `wash` its strength, `burn` how strongly the ground right beside the beam burns blue within `beside` px, `lamp` the reach of the beam's lamps over the arena, px.
-export const ROOM = { fall: 0.95, corridor: 100, wash: 0.6, burn: 0.55, beside: 70, lamp: 340 } as const
+// While the beam burns: `fall` is the share of its light that the ground and every body in the room loses, `seam` the share the seams' own light loses, `corridor` the px from the beam's line within which the beam's own blue wash lights the ground instead (it falls off as a bell), `wash` its strength, `burn` how strongly the ground right beside the beam burns blue within `beside` px, `lamp` the reach of the beam's lamps over the arena, px.
+export const ROOM = { fall: 0.95, corridor: 100, wash: 0.6, burn: 0.55, beside: 70, lamp: 340, seam: 0.9 } as const
 
 // The page's own ceramic, with the wounds read in: the soot darkens it, the cut bends its normal so the light of the site shades the trench, the embers and the light from below shine.
 export function woundedCeramic(w: Wounds): THREE.MeshPhysicalMaterial {
@@ -344,7 +344,7 @@ function slotCracks(seed: number): { geometry: THREE.BufferGeometry; grow: Float
   for (let c = 0; c < count; c++) {
     const a = (c / count) * Math.PI * 2 + (rnd(seed, 300 + c) - 0.5) * 0.5
     const ex = (ARENA.slot.w / 2 + SLOT_RIM - 30) * Math.cos(a) * 1.0
-    const reach = 38 + 62 * rnd(seed, 320 + c)
+    const reach = 22 + 30 * rnd(seed, 320 + c)
     const dir = { x: Math.cos(a), y: Math.sin(a) }
     // Start on the collar's outline.
     const sx = Math.max(-(ARENA.slot.w - ARENA.slot.h) / 2, Math.min((ARENA.slot.w - ARENA.slot.h) / 2, ex))
@@ -358,11 +358,11 @@ function slotCracks(seed: number): { geometry: THREE.BufferGeometry; grow: Float
       const last = line[line.length - 1]!
       line.push({ x: last.x + Math.cos(heading) * (reach / steps), y: last.y + Math.sin(heading) * (reach / steps) })
     }
-    ribbon(line, 1.5, c / count)
+    ribbon(line, 3.2, c / count)
     if (rnd(seed, 360 + c) > 0.45) {
       const from = line[2]!
       const turn = heading + (rnd(seed, 380 + c) > 0.5 ? 0.9 : -0.9)
-      ribbon([from, { x: from.x + Math.cos(turn) * reach * 0.3, y: from.y + Math.sin(turn) * reach * 0.3 }, { x: from.x + Math.cos(turn + 0.4) * reach * 0.5, y: from.y + Math.sin(turn + 0.4) * reach * 0.5 }], 0.9, c / count)
+      ribbon([from, { x: from.x + Math.cos(turn) * reach * 0.3, y: from.y + Math.sin(turn) * reach * 0.3 }, { x: from.x + Math.cos(turn + 0.4) * reach * 0.5, y: from.y + Math.sin(turn + 0.4) * reach * 0.5 }], 1.6, c / count)
     }
   }
   return { geometry: geometryOf(b), grow: new Float32Array(grow) }
@@ -470,7 +470,7 @@ export function* groundSteps(seed: number): Steps<Ground> {
     if (!on) return
     wounds.time.value = time
     const level = seamLight(time)
-    wallStuff.color.setScalar(level)
+    wallStuff.color.setScalar(level * (1 - ROOM.seam * Math.min(1, wounds.cold.value)))
     wounds.seam.value = level * Math.max(0, Math.min(1, (time - ARENA.splitAt) / (ARENA.splitTo - ARENA.splitAt)))
     if (cracks.visible) {
       let k = 0

@@ -7,7 +7,7 @@ import type { Emitter } from '../../real/types'
 import { STAND, tilt, type StandPose } from '../../cursor/stand/rig'
 import type { Fx } from './acting'
 import { CAMERA } from '../tune'
-import { look } from '../../post/look'
+import { look, room } from '../../post/look'
 
 export type Level = 'low' | 'medium' | 'high' | null
 
@@ -472,11 +472,13 @@ export function makeFinishFx(): FinishFx {
   }
 
   const pose = (fx: Fx, p: StandPose, time: number, light?: (e: Emitter) => void): void => {
-    const k = fx.aura
+    const out = fx.beam ? room.beam : 1
+    const k = fx.aura * (fx.beam ? 1 - Math.min(1, fx.beam.open) : 1) * out
     const big = p.scale ?? 1
-    flames.visible = glow.visible = k > 0.01 || fx.crackle > 0.01
+    glow.visible = k > 0.01 || fx.crackle > 0.01
+    flames.visible = glow.visible && out > 0.06
     const side = fx.lens && backOf(p, fx.lens.eye) ? -1 : 1
-    if (flames.visible) {
+    if (glow.visible) {
       flameMat.uniforms.uTime!.value = time
       glowMat.uniforms.uTime!.value = time
       glowMat.uniforms.uK!.value = Math.min(1.2, Math.max(k, 0.55 * fx.crackle))
@@ -484,7 +486,7 @@ export function makeFinishFx(): FinishFx {
       glowMat.uniforms.uCrackle!.value = fx.crackle
       glowMat.uniforms.uDark!.value = 0.75 * Math.min(1, fx.crackle) * (1 - fx.ring)
       glowMat.uniforms.uBurst!.value = fx.burst
-      const grow = 0.3 + 0.7 * Math.min(1, k) + 0.9 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))
+      const grow = (0.3 + 0.7 * Math.min(1, k) + 0.9 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * out
       const d = flameData.array as Float32Array
       let n = 0
       // In the power-up (`ring` 1) the fire is the pose sheet's: thin wisps that rise from the ring, as high as the fists at both sides, low between. Without the ring it stands behind the whole figure.
@@ -581,13 +583,13 @@ export function makeFinishFx(): FinishFx {
         shape.set(1, 1, 0, 0)
       }
       const flick = 0.85 + 0.15 * Math.sin(time * 23) * Math.sin(time * 7.3)
-      light?.({ x: p.x, y: p.y - 26 * big, z: p.ground + 44 * big, colour: GOLD, power: (1.3 * Math.min(1, k) + 2.5 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * flick, reach: 620 })
+      light?.({ x: p.x, y: p.y - 26 * big, z: p.ground + 44 * big, colour: GOLD, power: (1.3 * Math.min(1, k) + 2.5 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * flick * out, reach: 620 })
     }
 
     const sky = fx.lens ?? fx.sky
     dusk.visible = sky !== undefined && sky.low > 0.004
     if (sky) {
-      duskMat.uniforms.uK!.value = sky.low * (fx.lens ? CAMERA.dusk.finish.k : 1)
+      duskMat.uniforms.uK!.value = sky.low * (fx.lens ? CAMERA.dusk.finish.k : 1) * room.beam
       duskMat.uniforms.uReach!.value = fx.lens ? CAMERA.dusk.finish.reach : CAMERA.dusk.reach
       dusk.position.set(sky.eye[0], sky.eye[1], 0)
     }
@@ -603,7 +605,7 @@ export function makeFinishFx(): FinishFx {
       u.uRays!.value = 0.1 + 0.25 * Math.min(1, b.glow)
       u.uSize!.value = b.size * 11 + (CAMERA.flash * big - b.size * 11) * g
       ball.position.set(b.x - 960, 540 - b.y, b.z + b.size * 0.3)
-      light?.({ x: b.x, y: b.y, z: b.z + 6, colour: COLD, power: 0.2 + 1.0 * b.glow, reach: 220 + 260 * b.glow, shadow: true })
+      light?.({ x: b.x, y: b.y, z: b.z + 6, colour: COLD, power: 0.2 + 1.0 * b.glow, reach: 170 + 110 * b.glow, shadow: true })
     }
 
     const under = fx.under ?? 0

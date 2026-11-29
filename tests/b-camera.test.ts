@@ -710,7 +710,7 @@ const digest = (root: THREE.Object3D): { n: number; sum: number } => {
 }
 
 describe('the arena stood upright for a low lens (NEEDS)', () => {
-  const BEFORE = { n: 14721, sum: 61108466.590976 }
+  const BEFORE = { n: 14721, sum: 61176224.23649907 }
   const view = viewOf({ clock: UNFOLD.end + 40, unfold: UNFOLD.end, fight: newFight(), base: UNFOLD.end, fell: -1, pressed: false, arrow: { x: 500, y: 500 } })!
 
   it('at 0, and with nothing said, every body of the arena is where the code before the change had it', () => {

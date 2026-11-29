@@ -7,6 +7,7 @@ import { clamp01, rise, rnd } from './change'
 import { ROOM, SCORCHED, type Wounds } from './ground'
 import { ARENA, PAGE, PANES, PILLARS } from './layout'
 import { softDot, type Kit } from './props'
+import { room } from '../post/look'
 import { SCORCH, aimOf, beamOf, beamShadow, chipsOf, lineKeyOf, paintScorch, scorchFrom, scorchOf, scorchReach, type BeamLight, type BlastLine, type Chip, type Scorch } from './scorch'
 import { STANDS, brokenBy } from './solids'
 import { lumpGeometry } from './wreck'
@@ -222,6 +223,8 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     const b = (beam ?? beamOf)(view)
     const on = !!b && b.strength > 0
     wounds.cold.value = on ? clamp01(b!.strength) : 0
+    room.beam = 1 - ROOM.fall * wounds.cold.value
+    kit.glass.emissiveIntensity = room.beam
     shadows.visible = on
     if (on && b) {
       wounds.beam.value.set(b.x0, b.y0, b.x1, b.y1)
@@ -269,6 +272,8 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     object: root,
     pose,
     dispose(): void {
+      room.beam = 1
+      kit.glass.emissiveIntensity = 1
       lump.dispose()
       plane.dispose()
       dot.dispose()
