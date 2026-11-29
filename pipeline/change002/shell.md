@@ -1442,3 +1442,14 @@ Pictures: proof/session/order-g9-narrow.png (1216x692), proof/session/order-g9-p
 - MEASURED (/tmp/sess/g9h.mjs, built site, head 49e7420c, step 1 at 360x640, 390x844, 414x896, the skip control shown by hand): the control has no title and no aria-label and the page holds no tooltip. Under the pointer and with the keyboard focus its words stay 1 by 1 px under clip inset(50%). A visitor who sees cannot read them there. By role and name "Skip step (Accept Defeat)" the page finds 1 button. With the focus the ring is 2 px solid rgb(240, 138, 75).
 - MEASURED: the words are 171.5 px wide and 16.9 high at these sizes, the control with them 204.9 wide, the sign alone 24.
 - MEASURED: with DOCK_CAPSULE 'pale' and BAR_WORDS 'row' in the working tree (put back after), TSC EXIT 0, the usual set 29 files: 2 tests fail, both in tests/b-shell-row-dock.test.ts (the two that pin the constants), 367 pass, VITEST EXIT 1. No other test of the set reads either look.
+
+## 28. ORDER G10 part A: the white capsule and the bar's gap, looked at and measured (written 2026-11-29T19:42Z)
+
+Base: 24fbe3d1, the Builder's patch alone (DOCK_CAPSULE 'pale', BAR_WORDS 'row', the two pinning tests). No other code.
+- MEASURED (/tmp/sess/g10a.mjs, built live site, 1920x1080 and 960x540): the row's box is as under 'dark': 12 to 271.5 by 946 to 984 and 6 to 135.7 by 467 to 486 at scroll 0; 944 to 982 and 467 to 486 at the foot. The capsule's ground is rgb(255, 255, 255).
+- The sound bar: its box begins at y 996 (1920) and 492 (960), 12 and 6 px under the row. Its words begin at x 311 (1920) and 156 (960), y 1022.9 and 507.6; under 'edge' they began at the bar's left padding. Nothing of the row lies over them. The gap of 271 and 136 px at the bar's left holds nothing: the row stands above the bar since G8.
+- The foot: the hairline is the row y 990 (1920) and 495 (960) of the pictures, 8 and 9 px under the row's box. The first row of the company name's letters is y 1016 and 508. The capsule's shadow, not its box, fades out about 13 px under the box at 1920.
+- G9 point 4 again with the white capsule (/tmp/sess/g10d.mjs, 1280x720, eleven pictures while scrolling): its inside (x 20 to 170, y 633 to 654) differs from the picture at rest by 0 in every one; the band of the strip stands beside it at its height in eight.
+- The white capsule's ground against the page beside it on the pictures: 255 against 248 to 253 a channel. The dark one: 30 against 251. The white capsule's edge is its ring of 1 px and its shadow.
+Picture: proof/session/order-g10a.png (1250x872).
+Checks on 24fbe3d1: tests/b-shell-row-dock, b-shell-row-narrow, tests/ui: 5 files, 45 tests, VITEST EXIT 0; TSC EXIT 0. NOT RUN on it: the usual set, the build by hand (the capture tool built dist), the whole suite.
