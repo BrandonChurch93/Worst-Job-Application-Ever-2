@@ -1117,3 +1117,5 @@ Test: the same file, "the marquee built before the score's words are in the fram
 **Checks on the tree of this commit** (read at 06:06 UTC). `npx tsc --noEmit` EXIT 0. `npx vitest run` of tests/b-shell-*.test.ts, table-displays, table-displays-pick, table-frame-answer, table-frame, polish-sharp, fix-result, type, shared-look-ink, shared-look-waiting, polish-tape, step2-slot, table-play, table-lights: EXIT 0, 24 files, 364 passed. The whole suite was not run. No test was changed or removed; two groups were added to `tests/b-shell-session.test.ts`.
 
 UNKNOWN: the 4 px at 5100 (not reached); any step 2 or pinball moment outside those drawn; other words that sit on a colour that goes from lit to grey on other pages (the same key now covers them, none was drawn).
+
+**Point 5 of the ruling, read at 06:26 UTC on the tree of 92908842.** MEASURED at 1920x1080, tier final (24 samples), assets web: one run drawing 3950, 4040, 5300, 5700, 5900, 6090 (777.4 s) against fresh sessions at 4040, 5700 and 6090 (47.2 s, 192.0 s, 220.0 s): 0 px that differ at each of the three, highest difference 0 levels. Point 4 (the 4 px at 5100) was not reached.
