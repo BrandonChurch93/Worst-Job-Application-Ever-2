@@ -26,20 +26,20 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 253, 2026-11-29T04:41Z, Phase 5.
+Status 254, 2026-11-29T05:53Z, Phase 5.
 
-1. `out/stills/status/01-the-wound-of-the-big-cannon-second-pass-before-a.jpg`: The boss helper's sheet, 1320 by 850, looked at by me. Top row, the turned strips at 35.15 s of the boss part: before, the second pass and your approved picture. Middle row, the low near view at 49.3 s: before and the second pass. Bottom row: the old scar and the furrow. The second pass has finer specks and, where a few large soft blobs lay, two rows of small ember clumps on darker soot; against your picture the band is narrower, 62 px against 94, the soot is grey and the embers are a soft orange without a deep red rim.
-2. `out/stills/status/02-the-third-invalid-email-slab-slides-out-across-f.jpg`: My own strip, 1755 by 590, looked at by me: ten crops of Preview 20 at 1.3 times, the right end of the wrecked keyboard deck on film frames 2194 to 2212, each with its film frame and time. On 2194, 2196 and 2198 the red slab Invalid email stands still. On 2200 it has started to the right and is drawn with a ghost of its motion; on 2202 it is further right and a dark see-through band shows where it stood. On 2204, 2206 and 2208 no slab is in the crop; the dark band and a round ring stay. On 2210 the next slab comes in from the left and on 2212 it is at the right. 2202 is the last picture of one file and 2204 the first of the next; 2204 to 2212 are inside one file.
+1. `out/stills/status/01-the-word-stop-on-step-2-in-a-long-render-run-abo.jpg`: The page-turn helper's picture, 800 by 860, looked at by me: a crop of step 2 at film frame 4040 at the draft setting, enlarged. Top band: drawn in one long render run that began at the start of the part. Middle band: drawn by a fresh run that began just before this frame. Bottom band: where the two differ, in white. The word STOP on the middle and right buttons is whiter and looks bolder in the long run; the buttons, the coins and the plate are the same to my eye. 687 px differ on this frame (MEASURED by the helper). Cause: the ink is made 1.22 times brighter while a button is lit orange, and the brighter ink is then kept after the button has gone grey again. Ordered mended.
+2. `out/stills/status/02-the-back-of-the-pinball-marquee-in-a-long-render.jpg`: The page-turn helper's picture, 1000 by 760, looked at by me: a crop of the pinball part at film frame 5700 at the draft setting, enlarged. Above: drawn in one long render run. Below: drawn by a fresh run that began just before this frame. On the pale strip of the marquee's back the row of dark slots is short, nearly square, in the long run and about twice as tall in the fresh run, and the pale band at the top reaches further right in the long run; the tower at the left is the same. 7,671 px differ on this frame (MEASURED by the helper). Cause: the back is built once, from a shape that is not there early in the part and is there from film frame 5560. Ordered mended, with the fresh run's look as the one that stands.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-clock: phase 5, tick 432 at 2026-11-29T04:41:32Z, allowance: continuation 5
-time used in this phase: 10.14 h of its box of 12.00 h, of which 2.00 h is the reserve
-time used under the allowance in force: 10.14 h of 12.00 h allowed
-time used: 94.80 of 96.00 hours before the review
+clock: phase 5, tick 434 at 2026-11-29T05:53:31Z, allowance: continuation 5
+time used in this phase: 11.34 h of its box of 12.00 h, of which 2.00 h is the reserve
+time used under the allowance in force: 11.34 h of 12.00 h allowed
+time used: 96.00 of 96.00 hours before the review
 extra rounds: no
 half point: reached
 box end: reached
@@ -2458,6 +2458,13 @@ One line each: the date, the decision, the reason, and the config key if one was
 2026-11-29T04:36:50Z From my shortened record (STATED there, not run again): before chain-e a fetch and a check of no file overlap (dirty trial files against the branches, the branches against each other). MEASURED in s245/chain-e.log: start 04:32:06Z, MERGE1 MERGE2 MERGE3 EXIT 0, HEAD after merges c3406d15, TSC EXIT 0 04:32:11Z.
 2026-11-29T04:40:43Z MAIL from /root/b_shell_builder (sweep report, branch agent/b-shell-seam-phase head 021a8206, two pictures attached): arrived while Status 245 was being written, about 04:40Z; NOT ruled, pictures NOT viewed yet; named in Status 245 as such. chain-e.log ends EXIT 0 (read 04:39Z); FOCUSED and BUILD lines read in this command.
 2026-11-29T04:41:28Z MAIL from /root/b_camera_builder (sweep done 04:39Z, no mend, commit 19724056 on agent/b-beam-peak holds a test and notes): arrived about 04:41Z; NOT ruled yet; named in Status 245 as such. chain-e: FOCUSED EXIT 0 (51 files, 680 passed, 9 skipped), BUILD EXIT 0 (dist 52 MB, film parts 2), final EXIT 0 (MEASURED in s245/chain-e.log and focused-e.log). Slab look done on Preview 20 pictures (notes in r9/NOTES-views.md): the slab slides out to the right, no vanish at the join; the unbroken-run drawing dropped; the dark band where the slab stood goes to the critic round on step 1. Status 245 texts written in s245/; pictures Still 245-1 and 245-2 copied (CP EXIT 0, CP2 EXIT 0).
+
+2026-11-29T04:42:37Z HANDOVER: Status 245 posted as record 253 (PROGRESS, STATUS:POST, ADD, COMMIT, FETCH, ANCESTOR, PUSH all EXIT 0; HEAD 6d2f346c = origin agent/merge55, read 04:41:37Z). Shares of Still 245-1, Still 245-2 and Preview 20 issued in this step; the chat delivery follows this step and is not done as this line is written. Whole suite started on the trial tree at c3406d15 in this command, detached, log s246/suite-f.log (ends with EXIT n); do not edit or push the trial tree until it ends. NEXT: view and rule the two sweep mails (shell: head 021a8206, two pictures in attachments fc193dd49b9245b6b0463c31fa7406d9; camera: 19724056, no mend, test only), rule the two finds (STOP ink key in src/shell/real/type.ts; marquee key in frame/marquee.ts); after the suite: fetch, push trial/p17 to agent/trial-p17, republish the trial, then merge the sweeps, nearest tests, new trial cut and mix. Status 246 due by 10:14 PM MT (05:14Z). Budget report about 05:53Z.
+2026-11-29T05:48:30Z READING after the shortening of about 04:42Z: done at 05:48:09Z (10:48 PM MT 11-28), two calls, notes 002, 003 with updates 1 to 7, and 004 in full. LATE: it was the first call after the summary, but the chat delivery of Status 245 (a final message, no call) stood before it at about 04:43Z, and that text named only one shortening. Counts now: sixty-three mine, sixty-four strict. Wake of 05:47Z started this turn.
+2026-11-29T05:50:14Z picture views noted; rulings to mail next; suite-f still running (vitest alive 05:49Z); clock tick 433: 11.26 of 12.00 h, budget report not due, status overdue (66 min)
+2026-11-29T05:51:02Z rulings mailed to b_shell_builder (021a8206 accepted; orders A STOP ink key, B marquee back; 40 min) and b_camera_builder (no mend, test accepted, belt not taken; order: final setting 1920 at three moments and draft before 6 s; 30 min)
+2026-11-29T05:53:13Z HANDOVER: Status 246 texts written in s246/ (reading, one, two, three, next, preview, picsline, caps, reps), two stills copied into pics as Still 246-1 and 246-2, spec246.py and s246/post.sh made by sed (post.sh commit message still to change); next: run spec246.py, post, share, deliver. Suite-f still running on the trial.
+2026-11-29T05:53:31Z Status 246 spec written (MIN 73, LATE 42, NEXTBY 11:26 PM MT; SPEC EXIT 0); posting as record 254 next
 
 ## Notes from Brandon
 
