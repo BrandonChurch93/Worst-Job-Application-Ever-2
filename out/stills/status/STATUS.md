@@ -1,6 +1,8 @@
 # Status pictures
 
-Time: 2026-11-29T08:57Z. Phase 5, status 260.
+Time: 2026-11-29T09:20Z. Phase 5, status 261.
 
-1. `01-still-252-1.jpg`: The marquee's pocket, a region of 231 by 50 px at the top of the picture, at three times its size on six film frames of the unbroken run of the trial version, draft setting. Left column, frames 5292, 5304 and 5315: the dusk skyline with no words on it, dimmer from one to the next as the lights go down. Right column, frames 5316, 5317 and 5322: the words THE DAILY GRIND in dark print, dim at 5316 and at full strength from 5317.
-2. `02-still-252-2.jpg`: Film frames 5292 and 5317 whole at real size, 960 by 540 each: the pinball machine from the player's end. Frame 5292 is the first frame of the machine and the brighter of the two; by 5317 the lights have gone down further and the title stands on the marquee at the top.
+1. `01-still-253-1.jpg`: The published trial link opened fresh on the real clock at 1:58 AM MT: the careers page with its sound bar, and step 3 at rest, leaning under the vacuum and close on the port.
+2. `02-still-253-2.jpg`: The marquee of the pinball machine at twice its size, from the page-turn helper: film frame 5292 before the mend without its title, the same frame after the mend, and frame 5317 after the mend with the lights down.
+3. `03-still-253-3.jpg`: My walk of the trial build by real mouse on the stepped clock, 24 of its 164 pictures, from the careers page to the turn back to the start.
+4. `04-still-253-4.jpg`: The last 14 pictures of the walk: the last blow, the view that faces the arrow, the beam, the walk to Submit, Decision with its stamp, and the careers page turning back in.
