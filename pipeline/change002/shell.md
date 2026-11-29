@@ -1133,3 +1133,24 @@ The 4 px are of two levels at most and cannot be seen at real size; no picture i
 **Checks on the tree of this commit** (read at 06:59 UTC). `npx tsc --noEmit` EXIT 0. `npx vitest run tests/b-shell-*.test.ts tests/cursor-*.test.ts` EXIT 0: 17 files, 346 passed. The whole suite was not run. No test changed or removed; one group added.
 
 UNKNOWN: which of the two meshes carries the 4 px (both are mended, not told apart); the cursor's effects at moments of smoke or steam on other pages (not drawn); tier final and 1920 for this moment.
+
+## 16. The Builder's Order D: the title on the marquee arrives at 5316/5317 (written 08:49 UTC, November 29)
+
+**Why it arrived there, STATED from the code.** A rule in the page's time, not a load. The page of step 3 listed the shape `marquee-title` only in its state `on` (`src/pages/step3/index.ts`, the layout), and the page is `on` once it has said `wake`, at `T.wake` = 5.7 s of its act. The act starts 3.6 s into the unit and the unit at film frame 4758: 4758 + (3.6 + 5.7) x 60 = 5316. The frame 5316 is the mean of samples on both sides of that moment, hence dim there and full from 5317. The same in every run and at every setting, since no file and no size enters it. MEASURED on the unmended tree (88ce8a0f, 960x540 draft, fresh sessions): the pocket (364,14)-(595,64) from 5316 to 5317: 271 px differ by more than 12 levels, 32 at most.
+
+**The mend**: `states: ['on']` taken off that one shape. The title is print on the marquee's picture (`frame/title.ts`), so it is listed whenever the marquee is. The score's words keep their state. Decision: not the reveal as designed: lights-down (5259) and power-on (5412) are untouched, the lamps, the picture's glow and the score still wake as before; only the print no longer appears on a picture that is already seen.
+STATED: the title is now listed in every state of the page, so a visitor who scrolls to the unlit table before the ball is taken sees it too, and the type register names it under the page's rest.
+
+**MEASURED**, 960x540 draft, px that differ at any level:
+- one run 5291, 5292, 5293, 5316, 5317, 5318, 5700, 6090 against a fresh session at each: 0 px at 5292, 5293, 5316, 5317, 5318, 5700, 6090.
+- mended fresh against unmended fresh: 5292: 927 px, all in (423,17)-(537,28), the letters; 5316: 849 px in the same box; 5317: 0; 5318: 0; 5700: 0; 6090: 0.
+- inside one mended run 5293, 5304, 5314, 5315, 5316, 5317, the pocket, px over 12 levels: 5314 to 5315: 0; 5315 to 5316: 0; 5316 to 5317: 0 (6 or 7 levels at most, the grain). From 5293 to 5304 and 5304 to 5314 the pocket falls by up to 26 levels: the room going dark, with or without the title.
+- Picture `proof/session/title-5292-before-after.png`: 5292 unmended, 5292 mended, 5317 mended, the marquee at twice its size.
+
+**Test**: `tests/b-shell-session.test.ts`, the group "the title printed on the marquee" (two tests added, none changed or removed): the shape at 5292, 5315, 5316 and 5317 is the shape at 5560 and has the same key. Unmended: EXIT 1 ("at 5292: expected undefined to be defined"). Mended: EXIT 0, 8 passed.
+
+**Checks on the mended working tree** (read at 08:49 UTC). `npx tsc --noEmit` EXIT 0. 59 files (every test file that names the marquee, the type register, the page of step 3 or 'pinball', and `b-shell-*`, `shell*`, `copy*`, `layout*`, `type*`): EXIT 1, 926 passed, 1 failed: `tests/boss.test.ts` "puts the event of every beat inside its beat in the film", which fails the same way on the unmended tree (EXIT 1, 37 passed, 1 failed) and is not of this change. The whole suite was not run.
+
+UNKNOWN: the final setting and 1920x1080 at these frames; the look of the unlit table with its title in a live visit before the ball is taken (not drawn).
+
+**The final setting, mended, MEASURED** (read at 08:58 UTC; 1920x1080, tier final, one session 5292, 5316, 5317 and a fresh one at 5317): the title is in the picture at 5292, 5316 and 5317 (looked at); the pocket (728,28)-(1191,129) from 5316 to 5317: 0 px over 12 levels, 7 at most; 5317 of the run against the fresh 5317: 0 px at any level. This closes the first UNKNOWN above for the mended tree. The unmended tree was not drawn at the final setting: that the title arrived at 5316 there too is STATED from the code alone.
