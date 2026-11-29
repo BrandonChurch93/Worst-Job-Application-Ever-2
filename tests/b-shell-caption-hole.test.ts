@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { arrowBox, Hole, solidPart, solidParts } from '../src/shell/hole'
@@ -167,6 +168,13 @@ describe('the hole in the caption\'s panel', () => {
     expect(holeAlpha(255, 128)).toBe(127)
     expect(holeMet([0, 0, 0])).toBe(false)
     expect(holeMet([0, HOLE.least, 0])).toBe(true)
+  })
+
+  it('lays the live site\'s arrow one layer above the panel, whichever of the two came on the page first', () => {
+    const panel = /st\.zIndex = '(\d+)'/.exec(readFileSync('src/ui/said.ts', 'utf8'))
+    expect(panel).not.toBeNull()
+    expect(HOLE.layer).toBe(Number(panel![1]) + 1)
+    expect(readFileSync('src/shell/hole.ts', 'utf8')).toContain('c.style.zIndex = String(HOLE.layer)')
   })
 
   it('tells the hole when the panel goes', () => {

@@ -243,7 +243,7 @@ export class Hole {
       c.dataset.captionHole = ''
       c.setAttribute('aria-hidden', 'true')
       c.style.position = 'fixed'
-      c.style.zIndex = '40'
+      c.style.zIndex = String(HOLE.layer)
       c.style.pointerEvents = 'none'
       c.style.display = 'none'
       document.body.append(c)

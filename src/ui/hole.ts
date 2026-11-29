@@ -6,6 +6,8 @@ export interface PanelBox { x: number; y: number; width: number; height: number 
 export const HOLE = {
   // How far round the panel's box the hole is looked for, in pixels of the 1920 by 1080 page: the reach of the panel's edge and of its shade (4 down and 14 soft).
   reach: 24,
+  // The layer of the live site's arrow laid over the panel: one above the panel's own, which is 40 (said.ts).
+  layer: 41,
   // The samples a pixel of the live site's matte: the picture's own.
   liveSamples: 4,
   // The least share of a pixel the arrow covers for the pixel to count as met, of 255.
