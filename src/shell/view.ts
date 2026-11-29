@@ -205,8 +205,8 @@ export class PageView {
     this.settle = f.settle ?? -1
     this.list = f.list
     const turning = Math.abs(f.turn) > 1e-6
-    // Tilted further than the knock goes, the fold of the page can come into view: what starts on the fold is then left out as well.
-    const tilted = Math.abs(f.turn) > TURN.knocks[0].size + 1e-9
+    // Tilted further than TURN.fold, the fold of the page can come into view: what starts on the fold is then left out as well.
+    const tilted = Math.abs(f.turn) > TURN.fold + 1e-9
     const top = turning ? f.scroll : 0
     const tall = turning ? 1080 : size.height
     this.pivot.position.set(0, -f.scroll, 0)

@@ -2,11 +2,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
+import { config, stepHz } from '../src/config'
 import { SLAB_MARK } from '../src/core/renderer'
 import { pages } from '../src/pages'
 import { PageView } from '../src/shell/view'
 import { BotDriver } from '../src/stage/bots'
-import { liveFlow, Stage, type Frame } from '../src/stage/stage'
+import { liveFlow, ScriptDriver, Stage, wholeFilmFlow, type Frame } from '../src/stage/stage'
 import '../src/table/real'
 
 const read = (file: string): string => fs.readFileSync(path.join(process.cwd(), file), 'utf8')
@@ -94,5 +95,39 @@ describe('a turning page is one slab', () => {
     expect(read('src/core/renderer.ts')).toMatch(/stencil\.setClear\(turn \? 0 : SLAB_MARK\)\n\s+r\.clear\(true, true, true\)/)
     expect(read('src/core/accumulator.ts')).toMatch(/depthBuffer: depth, stencilBuffer: depth,/)
     expect(read('src/core/accumulator.ts')).toMatch(/DepthStencilFormat/)
+  })
+})
+
+describe('the landing of every page turn of the film', () => {
+  const PER = Math.round(stepHz / 60)
+  const whole = Math.round(config.film.units.reduce((n, u) => n + u.seconds, 0) * 60)
+  const s = new Stage({ mode: 'film', flow: wholeFilmFlow(), pages, driver: new ScriptDriver() })
+  const rows: { i: number; unit: string; turning: boolean; turn: number; settle: number | undefined }[] = []
+  for (let i = 0; i < whole; i++) {
+    const f = s.frameAt(((i + 1) * PER) / stepHz)
+    if (s.turning || f.settle !== undefined) rows.push({ i, unit: s.page.unit, turning: s.turning, turn: f.turn, settle: f.settle })
+  }
+
+  it('has six turns, each as long as it was: sixty frames', () => {
+    const runs: number[] = []
+    let last = -9
+    for (const r of rows.filter((x) => x.turning)) {
+      if (r.i !== last + 1) runs.push(0)
+      runs[runs.length - 1]!++
+      last = r.i
+    }
+    expect(runs).toEqual([60, 60, 60, 60, 60, 60])
+  })
+
+  it('stops the slab on the frame of the contact for good: no frame from the seat on is off flat', () => {
+    const seated = rows.filter((r) => r.settle !== undefined && r.settle >= 0)
+    expect(seated.length).toBeGreaterThan(6 * 12)
+    expect(seated.filter((r) => r.turn !== 0).map((r) => r.i)).toEqual([])
+  })
+
+  it('still closes on the seat from far off: the frame before the contact is more than seven degrees open', () => {
+    const before = rows.filter((r, k) => r.settle !== undefined && r.settle < 0 && rows[k + 1]?.settle !== undefined && rows[k + 1]!.settle! >= 0)
+    expect(before.length).toBe(6)
+    for (const r of before.slice(0, 5)) expect(Math.abs(r.turn)).toBeGreaterThan((7 * Math.PI) / 180)
   })
 })
