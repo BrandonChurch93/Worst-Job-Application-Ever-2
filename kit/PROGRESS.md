@@ -26,22 +26,20 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 261, 2026-11-29T09:20Z, Phase 5.
+Status 262, 2026-11-29T09:54Z, Phase 5.
 
-1. `out/stills/status/01-still-253-1.jpg`: The published trial link opened fresh on the real clock at 1:58 AM MT: the careers page with its sound bar, and step 3 at rest, leaning under the vacuum and close on the port.
-2. `out/stills/status/02-still-253-2.jpg`: The marquee of the pinball machine at twice its size, from the page-turn helper: film frame 5292 before the mend without its title, the same frame after the mend, and frame 5317 after the mend with the lights down.
-3. `out/stills/status/03-still-253-3.jpg`: My walk of the trial build by real mouse on the stepped clock, 24 of its 164 pictures, from the careers page to the turn back to the start.
-4. `out/stills/status/04-still-253-4.jpg`: The last 14 pictures of the walk: the last blow, the view that faces the arrow, the beam, the walk to Submit, Decision with its stamp, and the careers page turning back in.
+1. `out/stills/status/01-still-254-1.jpg`: The three Apply buttons of the careers page under a real mouse at 960x540, from the page-turn helper: above before each press, below after it; the fourth press, beside the foot's button, leaves the page where it is.
+2. `out/stills/status/02-still-254-2.jpg`: The marquee on the live site without the pinball video at 5.9 s of page time, from the page-turn helper: before the mend left, after it right, the title's band at twice its size below.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-clock: phase 5, tick 454 at 2026-11-29T09:20:59Z, allowance: continuation 6
-time used in this phase: 2.77 h of its box of 12.00 h, of which 2.00 h is the reserve
-time used under the allowance in force: 2.77 h of 12.00 h allowed
-time used: 99.46 of 108.00 hours before the review
+clock: phase 5, tick 456 at 2026-11-29T09:54:17Z, allowance: continuation 6
+time used in this phase: 3.32 h of its box of 12.00 h, of which 2.00 h is the reserve
+time used under the allowance in force: 3.32 h of 12.00 h allowed
+time used: 100.01 of 108.00 hours before the review
 extra rounds: yes
 half point: reached
 box end: reached
@@ -2522,6 +2520,9 @@ One line each: the date, the decision, the reason, and the config key if one was
 2026-11-29T09:04:12Z Timer run list read at about 09:04Z (MEASURED): 09:02Z in_progress (it arrived inside this turn, which the page-turn helper's Order D mail had started), 08:47Z completed, 08:32Z failed overlapping_run, 08:17Z completed, 08:02Z, 07:47Z, 07:32Z and 07:17Z failed overlapping_run. The guard is now tried: Order E to the helper (sent about 09:04Z) asks for a mail by 09:40Z at the latest, even of one line, so that a mail wakes this thread if the timer stays blocked. Order D ruled: mend 2ceeb118 accepted for the film, merge by me after the walk; Order E asks whether a live visitor can see the unlit marquee before the video.
 2026-11-29T09:10:10Z THE READING after the compaction of about 09:06Z: ON TIME by my count, LATE by the strict count. Change notes 002, 003 with its seven updates and 004 were read in full at 09:09:19Z, in the first call I made with the summary and the newest message in front of me. In my record 15 commands stand between that summary and the reading, run from about 09:06:30Z to about 09:09:10Z; I cannot tell from the inside whether I made them before the summary was laid in. All 15 were reads by their text: line 4119 of kit/PROGRESS.md (round 26's recipe), a search for the pack recipe and the list of scorecards, three reads of the walk script, two reads of the status script and Status 252's text files, the Open line of Status 252, the head of tools/pack.mjs, a search for the Preview 20 helpers and the list of remote branches, one run of the pack tool for round 27 without a role, which stopped at its argument check with exit 1 and built nothing, the head of round 25's summary, the exports of tools/lib/pack-site.mjs in the trial tree, s252/post.sh, and the pinball video's manifest. MEASURED at 09:09:57Z by git status in both trees: the main repo shows only the untracked audio/mix/review-alt.json as before, the trial tree its seven changed status files, that same untracked file and tools/walk179.mjs of the running walk, and no folder scorecards/round-027 exists; so none of the 15 wrote to a repo. No status was delivered between the summary and the reading. Counts: sixty-nine late readings by my count, seventy-four by the strict count.
 2026-11-29T09:18:16Z THE READING after the compaction of about 09:15Z: done at 09:17:40Z, both calls in one block, change notes 002, 003 with updates 1 to 7 and 004 in full. ON TIME by my count, LATE by the strict count (sixty-nine / seventy-five). In my record six steps stand between the summary and the reading, made 09:16:09Z to 09:17:03Z, which is after the time the summary gives for itself; I cannot tell from the record whether they were made before the summary was laid in. They were not all read-only: two read the timer's run list; one read the chain's log; one wrote two.txt, three.txt, next.txt, picsline.txt and caps.json in s253/ and copied the four pictures of Status 253 into the main repo's out/work/status/pics/ (uncommitted); one viewed the helper's Order E picture; one wrote my notes on it in r9/NOTES-views.md. The helper's Order E mail arrived among them. No status went out between; nothing was committed or pushed (git status of both trees follows in the command that wrote this line).
+
+2026-11-29T09:21:54Z HANDOVER: Status 253 (record 261) is posted and pushed, every EXIT line 0 (PROGRESS, STATUS:POST, ADD, COMMIT, FETCH, ANCESTOR, PUSH), HEAD 3d486d63 = origin agent/merge55; its delivery in the chat follows this line as the turn's final message, with Stills 253-1 to 253-4 and Preview 20; it names the next status by 2:53 AM MT (09:53Z). Running: chain-l on wja-merge (suite, SUITE EXIT expected about 09:45Z; no edit or push of wja-merge before it). Order E is answered and ruled (accepted for the live site too; its picture e-live-5p9.png, helper branch head 11bc42bf, goes into Status 254 as a still). Order F is with /root/b_shell_builder since 09:20Z (the three Apply buttons under a real mouse on 0a6803ab, report only, mail by 09:55Z, one line at 09:44Z as a wake). Timer: 09:02Z run in_progress, 09:17Z failed overlapping_run (read 09:20Z). Counts of late readings: sixty-nine by my count, seventy-five by the strict count.
+2026-11-29T09:54:15Z Order F, the three Apply buttons under a real mouse (change note 003 C4), ordered to /root/b_shell_builder at 09:20Z on 0a6803ab, report only. Its one line of 09:43Z came at low priority and did not wake the thread; its partial mail of 09:52Z did. MEASURED by the helper at 960x540: all six presses (top bar, under the headline, foot; sound bar accepted and not) turn the page 0 to 1 in 2.10 to 2.15 s of stage time; presses on the grey pill and on circle 3 leave the page at 0. At 1920x1080, bar not accepted: top 2.13 s, headline 2.12 s; the foot's run pressed twice and is run again; the runs with the bar accepted are not done. RULING: accepted as far as it goes; no fault of the page at 960x540; the miss in my walk was my script's (it pressed the middle of a box that held circles 2 to 4 and the button). Asked for the rest, for the lower left corner of the foot at real size (does Watch the film instead cover the footer's company name) and for mails at high priority. Timer read at 09:53Z: 09:02Z in_progress; 09:17Z, 09:32Z, 09:47Z failed overlapping_run. chain-l: the suite had no SUITE EXIT line at 09:52Z; wja-merge not pushed.
 
 ## Notes from Brandon
 
