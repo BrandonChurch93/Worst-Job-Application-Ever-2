@@ -24,7 +24,7 @@ const HAND_OVER = 3.926990816987242
 const ARRIVE = [
   -1.5707963267948966, -1.4482731359411587, -1.3411023783225562, -1.2471831946542813, -1.1644147256515254, -1.090696112029481, -1.02392649450334, -0.9620050137882943, -0.9028308105995356, -0.8443030256522569,
   -0.7843207996616494, -0.7207832733429053, -0.6515895874112164, -0.5746388825817749, -0.487830299569773, -0.3890629790904027, -0.2762360618588555, -0.14724868859032442, 0, 0,
-  0, -0.10471975511965975, -0.13962634015954636, -0.10471975511965959, -1.5501637768927235e-16, -0.03102807559101035, -0.03102807559101026, 0, 0, 0, 0
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 ]
 // The leaving half as 308e96a1 computed it: the lean of 1.6 degrees over 0.12 of the half turn, then the swing by the power 2.2.
 const leaveBefore = (u: number): number => {
@@ -152,10 +152,10 @@ describe('polish, the first frames of a page turn', () => {
     expect(leaveSpeed()).toBe(HAND_OVER)
   })
 
-  it('leaves the arriving half as it was on every frame, to the last bit', () => {
+  it('leaves the way into the seat as it was on every frame, to the last bit, and the slab flat from the seat on', () => {
     for (let n = 0; n <= HALF; n++) expect(arriveTurn(n / HALF) + 0, `frame ${n}`).toBe(ARRIVE[n]! + 0)
     for (let n = 0; n < SEAT; n++) expect(arriveTurn(n / HALF)).toBeLessThan(0)
-    expect(arriveTurn(SEAT / HALF)).toBe(0)
+    for (let n = SEAT; n <= HALF; n++) expect(arriveTurn(n / HALF)).toBe(0)
   })
 
   it('is read by nothing but the stage and the lights', () => {

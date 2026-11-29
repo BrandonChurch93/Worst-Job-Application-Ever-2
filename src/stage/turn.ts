@@ -2,8 +2,8 @@ const QUARTER = Math.PI / 2
 const DEG = Math.PI / 180
 
 // `land` is the share of the speed of the hand over that the slab still has when it meets its seat: it falls into the seat, it does not coast into it.
-// `held` is how long the slab lies pressed flat in the seat before it springs back, as a share of the arriving half of the turn: two frames of the film, so a picture taken every other frame holds the slab flat once.
-// `knocks` are how far the slab springs back off the seat, and for how long, as shares of the arriving half of the turn.
+// From the step of the seat the slab lies flat and stays flat: it does not spring back off the seat, so its edges never open the ground behind it again. The blow is answered by what stands loose on the page and by the view (SHIVER and JOLT below).
+// `fold` is the tilt past which the fold of the page can come into view.
 // `back` is how fast the slab leans back on its first step, as an angle per wind-up: it is near the lean's deepest by the first frame and held there for the second, and the lean is as deep as it was, under a degree, so no more of the backing shows over the head of the page.
 // `start` is the share of the quarter turn the swing would cover at the speed it starts with. The lean's way back is at that speed when the slab passes flat, so the wind-up runs into the swing and nothing stalls between the two.
 export const TURN = {
@@ -14,11 +14,7 @@ export const TURN = {
   power: 2.2,
   seat: 0.6,
   land: 1.2,
-  held: 2 / 30,
-  knocks: [
-    { size: 8 * DEG, lasts: 4 / 30 },
-    { size: 2 * DEG, lasts: 3 / 30 }
-  ]
+  fold: 8 * DEG
 } as const
 
 const clamp01 = (u: number) => Math.min(1, Math.max(0, u))
@@ -57,15 +53,6 @@ export function arriveTurn(u: number): number {
     const bend = 6 * (enter - 1) - 3 * drop
     return -QUARTER * (1 - enter * w + bend * (w * w / 2 - (w * w * w) / 3) + (drop * w * w) / 2)
   }
-  if (t < TURN.seat + TURN.held) return 0
-  let from = TURN.seat + TURN.held
-  for (const k of TURN.knocks) {
-    if (t < from + k.lasts) {
-      const s = (t - from) / k.lasts
-      return -k.size * 4 * s * (1 - s)
-    }
-    from += k.lasts
-  }
   return 0
 }
 
@@ -73,7 +60,7 @@ export function seatedAt(): number {
   return TURN.seat
 }
 
-// The hop of what stands loose on the page, from the step of the seat: `hop` and `slide` in page units, bounces of `beat` seconds, each under a fifth of the one before, and the foot of the page `spread` seconds after its head. The third is too small to see: what can be seen is over when the last knock is.
+// The hop of what stands loose on the page, from the step of the seat: `hop` and `slide` in page units, bounces of `beat` seconds, each under a fifth of the one before, and the foot of the page `spread` seconds after its head. The third is too small to see.
 export const SHIVER = { hop: 26, slide: 8, beat: 1 / 15, fade: 0.04, beats: 3, loose: 0.5, spread: 1 / 60 } as const
 
 const shiverLasts = SHIVER.beat * SHIVER.beats
