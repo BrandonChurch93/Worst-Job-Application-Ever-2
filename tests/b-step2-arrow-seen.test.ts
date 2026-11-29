@@ -42,8 +42,9 @@ const body = (s: Stage): [number, number][] => {
   const c = s.cursor.pose()
   const a = c.lean + c.spin
   const k = UNIT * c.scale
+  const wide = s.cursor.damaged ? FLAT : 1
   return POINTS.map(([u, v]) => {
-    const px = (u - 6) * FLAT + 6
+    const px = (u - 6) * wide + 6
     return [c.x + k * (px * Math.cos(a) - v * Math.sin(a)), c.y + k * (px * Math.sin(a) + v * Math.cos(a))]
   })
 }
@@ -81,6 +82,23 @@ describe('the struck arrow of step 2 lies in plain view', () => {
     let least = 1
     let at = -1
     while (s.step < frameStep(4600)) {
+      s.advance(1)
+      const share = seen(s)
+      if (share < least) {
+        least = share
+        at = s.step
+      }
+    }
+    expect(least, `step ${at}`).toBeGreaterThanOrEqual(0.97)
+  })
+
+  // Order I: from the last STOP to where it watches the reels it goes round the cabinet's corner, not under it. The model starts at frame 4000: at 3997 the arrow steps onto the button and the list's height is not what is drawn. From frame 4029 the coins fly in front of it, and that is left as it is.
+  it('is wholly seen in every step of the film on its way from the last STOP button to the lever', () => {
+    const s = film()
+    s.advance(frameStep(4000) - s.step)
+    let least = 1
+    let at = -1
+    while (s.step < frameStep(4028)) {
       s.advance(1)
       const share = seen(s)
       if (share < least) {

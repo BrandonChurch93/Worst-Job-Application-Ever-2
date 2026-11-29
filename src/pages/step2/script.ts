@@ -7,6 +7,7 @@ interface Seg { from: number; to: number; at: (u: number) => P }
 
 const ease = (u: number): number => u * u * (3 - 2 * u)
 const line = (from: number, to: number, a: P, b: P): Seg => ({ from, to, at: (u) => ({ x: a.x + (b.x - a.x) * ease(u), y: a.y + (b.y - a.y) * ease(u) }) })
+const bend = (from: number, to: number, a: P, c: P, b: P): Seg => ({ from, to, at: (u) => { const e = ease(u); const f = 1 - e; return { x: f * f * a.x + 2 * f * e * c.x + e * e * b.x, y: f * f * a.y + 2 * f * e * c.y + e * e * b.y } } })
 const arc = (from: number, to: number, c: P, r: number, a0: number, a1: number, shape: (u: number) => number = ease): Seg => ({ from, to, at: (u) => ({ x: c.x + r * Math.cos(a0 + (a1 - a0) * shape(u)), y: c.y + r * Math.sin(a0 + (a1 - a0) * shape(u)) }) })
 
 const strides = (from: number, to: number, a: P, b: P, n: number, rest: number): Seg[] =>
@@ -41,6 +42,8 @@ export const FILM = { lever: 9.82, stops: [10.42, 10.82, 11.22] }
 const stopAt = (r: number): P => ({ x: SLOT.reelX(r) + SLOT.reelW / 2, y: SLOT.stopY + SLOT.stopH / 2 })
 const watch: P = { x: SLOT.leverX + 44, y: SLOT.y + 64 }
 const peer: P = { x: watch.x - 14, y: watch.y + 4 }
+// From the last STOP it goes round the cabinet's corner to where it watches from: out to the right along the buttons' row, then up beside the lever.
+const round: P = { x: stopAt(2).x + 0.85 * (watch.x - stopAt(2).x), y: stopAt(2).y + 0.15 * (watch.y - stopAt(2).y) }
 const hub: P = { x: CRANK.hx, y: CRANK.hy }
 const grip: P = { x: CRANK.hx + CRANK.arm * Math.cos(CRANK.rest), y: CRANK.hy + CRANK.arm * Math.sin(CRANK.rest) }
 const TURNS = 3.03
@@ -182,7 +185,7 @@ const path: Seg[] = [
   line(FILM.stops[1]! - PULL.on, FILM.stops[1]! + PULL.tap, on(1, stopAt(1)), on(1, stopAt(1))),
   line(FILM.stops[1]! + PULL.tap, FILM.stops[2]! - PULL.on, on(1, stopAt(1)), on(1, stopAt(2))),
   line(FILM.stops[2]! - PULL.on, FILM.stops[2]! + PULL.tap, on(1, stopAt(2)), on(1, stopAt(2))),
-  line(FILM.stops[2]! + PULL.tap, STRUCK.read + 0.4, on(1, stopAt(2)), on(1, watch)),
+  bend(FILM.stops[2]! + PULL.tap, STRUCK.read + 0.4, on(1, stopAt(2)), on(1, round), on(1, watch)),
   line(STRUCK.read + 0.4, STRUCK.near, on(1, watch), on(1, peer)),
   line(STRUCK.near, STRUCK.flee, on(1, peer), on(1, peer)),
   line(STRUCK.flee, TEMPER.safe, on(1, peer), refuge),
