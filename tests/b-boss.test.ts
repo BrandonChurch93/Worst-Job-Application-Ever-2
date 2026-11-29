@@ -483,6 +483,7 @@ describe('how the boss plays (change 002, item 15)', () => {
       let gap: number | null = null
       while (stage.page.id === 'step4' && !stage.events.some((e) => e.name === 'button-down') && stage.time < 140) {
         stage.advance(1)
+        if (!stage.events.some((e) => e.name === 'boss-fall')) continue
         const q = (stage.frameAt(stage.time).list as Shape[]).find((x) => x.id === 'finish-blast')
         if (q) wide = Math.max(wide, q.h / 2 / FINISH.wide)
         const told = finishNow()
@@ -539,6 +540,7 @@ describe('how the boss plays (change 002, item 15)', () => {
       let wide = 0
       while (stage.page.id === 'step4' && !stage.events.some((e) => e.name === 'button-down') && stage.time < 140) {
         stage.advance(1)
+        if (!stage.events.some((e) => e.name === 'boss-fall')) continue
         stage.frameAt(stage.time)
         const told = finishNow()
         if (LOOK1_ON && told?.marks?.fire !== undefined) wide = Math.max(wide, told.shot ?? 0)
@@ -750,6 +752,7 @@ describe('how the boss plays (change 002, item 15)', () => {
   }
   const SPOTS12: [number, number][] = [[563, 925], [540, 880], [185, 372], [577, 352], [372, 550], [1397, 722], [1592, 400], [1802, 712], [89, 82], [1831, 82], [960, 300], [1000, 1000]]
 
+  // Its own limit: 10.5 s alone and 11.6 s in the whole suite on 4 cores, measured on 29 November. The claim is the 12 spots, each stepped and drawn up to the turret's lock, so the work stays and the 20 s of the suite is too near under load.
   it.runIf(LOOK1_ON)('rulings of 03:27, item 1. wherever of 12 spots a visitor stands at the power-up, pillar.3 among them, nothing of the arena as it is drawn overlaps the figure while its fists are up, and it gets there without a jump', () => {
     const things = drawnBoxes()
     for (const spot of SPOTS12) {
@@ -770,7 +773,7 @@ describe('how the boss plays (change 002, item 15)', () => {
       }
       expect(held / stepHz, `${spot}`).toBeGreaterThanOrEqual(1)
     }
-  })
+  }, 60000)
 
   it.runIf(LOOK1_ON)('rulings of 03:27, item 2. the view comes close on the figure for the power-up, in the film and for a visitor, and is the whole page again before the turret locks', () => {
     for (const stage of [film(), standsAt([563, 925])]) {

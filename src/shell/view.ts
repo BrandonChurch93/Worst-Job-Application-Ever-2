@@ -38,19 +38,41 @@ const marked = (_r: unknown, _s: unknown, _c: unknown, _g: unknown, m: THREE.Mat
   m.stencilZPass = w.zPass
 }
 
-// What stands on the page is drawn only where the slab's outline is.
-function keepInside(o: THREE.Object3D): void {
-  o.traverse((c) => {
-    const held = (c as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined
-    if (!held) return
-    for (const m of Array.isArray(held) ? held : [held]) {
-      if (m.stencilWrite && m.stencilFunc === THREE.EqualStencilFunc) continue
-      m.stencilWrite = true
-      m.stencilWriteMask = 0
-      m.stencilRef = SLAB_MARK
-      m.stencilFunc = THREE.EqualStencilFunc
+// While a page turns, a thing that lies across the edge of the slab is drawn only where the slab's outline is, and so is what a part names with `endsAtSlab`. What stands wholly on the slab is left free.
+type Hook = THREE.Object3D['onBeforeRender']
+const keeps = (m: THREE.Material): void => {
+  worn.set(m, { write: m.stencilWrite, mask: m.stencilWriteMask, ref: m.stencilRef, func: m.stencilFunc, fail: m.stencilFail, zFail: m.stencilZFail, zPass: m.stencilZPass })
+  m.stencilWrite = true
+  m.stencilWriteMask = 0
+  m.stencilRef = SLAB_MARK
+  m.stencilFunc = THREE.EqualStencilFunc
+}
+const held = new WeakMap<THREE.Object3D, { before: Hook; after: Hook }>()
+function holdTo(c: THREE.Object3D, on: boolean): void {
+  const was = held.get(c)
+  if (on && !was) {
+    const before = c.onBeforeRender
+    const after = c.onAfterRender
+    held.set(c, { before, after })
+    c.onBeforeRender = function (r, s, cam, g, m, group) {
+      before.call(this, r, s, cam, g, m, group)
+      keeps(m)
     }
-  })
+    c.onAfterRender = function (r, s, cam, g, m, group) {
+      marked(r, s, cam, g, m)
+      after.call(this, r, s, cam, g, m, group)
+    }
+  } else if (!on && was) {
+    c.onBeforeRender = was.before
+    c.onAfterRender = was.after
+    held.delete(c)
+  }
+}
+export const heldToSlab = (o: THREE.Object3D): boolean => held.has(o)
+function holdInside(o: THREE.Object3D, whole: boolean, turning: boolean): void {
+  const on = whole || (turning && o.userData.endsAtSlab === true)
+  holdTo(o, on)
+  for (const c of o.children) holdInside(c, on, turning)
 }
 
 interface RealEntry { object: THREE.Object3D; key: string; maker: PartMaker; part: string; seen: number }
@@ -107,6 +129,7 @@ export class PageView {
   private pageId = ''
   private lastScroll = 0
   private settle = -1
+  private turns = false
   private list: readonly Shape[] = []
   private size = { width: 1920, height: 1080 }
   focus = 0
@@ -128,7 +151,7 @@ export class PageView {
     })
   }
 
-  private made(s: Shape, hit: { maker: PartMaker; key: string }, order: number, ctx: RealContext): void {
+  private made(s: Shape, hit: { maker: PartMaker; key: string }, order: number, ctx: RealContext, across: boolean): void {
     let entry = this.reals.get(s.id)
     if (entry && (entry.key !== hit.key || entry.maker !== hit.maker)) {
       this.sheet.remove(entry.object)
@@ -145,7 +168,7 @@ export class PageView {
     entry.object.visible = true
     hit.maker.pose?.(entry.object, s, ctx)
     this.shiver(entry.object, s)
-    keepInside(entry.object)
+    holdInside(entry.object, across, across || this.turns)
     entry.seen = this.tick
   }
 
@@ -205,6 +228,7 @@ export class PageView {
     this.settle = f.settle ?? -1
     this.list = f.list
     const turning = Math.abs(f.turn) > 1e-6
+    this.turns = turning
     // Tilted further than TURN.fold, the fold of the page can come into view: what starts on the fold is then left out as well.
     const tilted = Math.abs(f.turn) > TURN.fold + 1e-9
     const top = turning ? f.scroll : 0
@@ -236,7 +260,7 @@ export class PageView {
       if (turning && !s.fixed && (s.y + s.h < top || s.y > top + tall || (tilted && s.y >= top + tall))) continue
       const hit = realKey(s, ctx)
       if (hit) {
-        if (hit.key !== '') this.made(s, hit, order, ctx)
+        if (hit.key !== '') this.made(s, hit, order, ctx, turning && (s.y < top || s.y + s.h > top + tall || s.x < 0 || s.x + s.w > 1920))
       } else if (waitsFor(s.part)) this.held.add(s.part)
       else this.unmade.add(s.part)
     }

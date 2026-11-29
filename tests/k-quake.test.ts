@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { QUAKE, cracks, quakeNow, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
 import { finishState, type FinishInput } from '../src/boss/finish/acting'
 
-const now = (o: Partial<QuakeNow>): QuakeNow => ({ k: 1, t: 2, beat: 0.2, fired: -1, aim: 0, x: 440, y: 650, echo: false, dim: 0, ...o })
+const now = (o: Partial<QuakeNow>): QuakeNow => ({ k: 1, t: 2, beat: 0.2, fired: -1, aim: 0, x: 440, y: 650, echo: false, dim: 0, over: -1, ...o })
 const input = (time: number, o: Partial<FinishInput> = {}): FinishInput => ({ time, arrow: { x: 440, y: 650 }, marks: { arms: 10, charge: 10.15, thrust: 12.25, fire: 12.85, end: 16.3 }, charge: 0.6, shot: 1, target: { x: 900, y: 650 }, ...o })
 
 describe('the ground under the charge', () => {

@@ -7,8 +7,8 @@ import { look } from '../../post/look'
 import type { Emitter, PartMaker, RealContext } from '../../real/types'
 import type { Shape } from '../../stage/types'
 import { emberOf, finishState, type FinishInput, type FinishState } from './acting'
-import { makeFinishFx, type Level } from './fx'
-import { makeQuake } from './quake'
+import { BEAM, makeFinishFx, type Level } from './fx'
+import { makeQuake, quakeNow, rimOf } from './quake'
 
 export { finishState, finishEvents, kneelSpot, powerPlan, emberOf, KNEEL, SCALE, GETUP, LEAD, LIEDOWN, POWER, CHARGE, FIRE, LAST } from './acting'
 export type { FinishInput, FinishMarks, FinishState, FinishEvent, Fx } from './acting'
@@ -50,9 +50,9 @@ export function makeFinish(): Finish {
         const fall: [number, number] = beam ? [kx + (-Math.cos(beam.aim) * BLAST.fall - kx) * open, ky + (Math.sin(beam.aim) * BLAST.fall + BLAST.down - ky) * open] : [kx, ky]
         const lit = Math.max(0.75 * Math.min(1, s.fx.aura) * (1 - open), s.fx.ball ? 0.5 * Math.min(1, s.fx.ball.glow) : 0)
         stand.apply(s.pose, input.time, (1 - lit) * (1 + BLAST.dark * open), fall)
-        stand.rim(emberOf(input) * Math.min(1, s.pose.legs))
+        stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))))
         fx.pose(s.fx, s.pose, input.time, light)
-        quake.pose(input, s)
+        quake.pose(input, s, light)
         // The white face is tipped away from the key when it stands: a little of the page's own light comes back up onto it.
         const up = Math.min(1, s.pose.rise * 1.5)
         const big = s.pose.scale ?? 1
@@ -111,7 +111,8 @@ export function finishPart(inputOf: () => FinishInput | null, level: () => Level
 export function beamLight(s: FinishState | null): { x0: number; y0: number; x1: number; y1: number; strength: number } | null {
   const b = s?.fx.beam
   if (!b) return null
-  return { x0: b.x, y0: b.y, x1: b.x + Math.cos(b.aim) * 2400, y1: b.y + Math.sin(b.aim) * 2400, strength: (0.4 + 0.6 * b.power) * b.open }
+  const far = Math.min(2400, 60 + b.age * BEAM.speed)
+  return { x0: b.x, y0: b.y, x1: b.x + Math.cos(b.aim) * far, y1: b.y + Math.sin(b.aim) * far, strength: (0.4 + 0.6 * b.power) * b.open }
 }
 
 // How far the standing figure's plane is tilted up from the page, in radians, at a pose's `rise`.

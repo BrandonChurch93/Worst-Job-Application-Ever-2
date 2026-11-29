@@ -85,6 +85,9 @@ function* spillSteps(): Steps<THREE.DataTexture> {
   return t
 }
 
+// While the beam burns: `fall` is the share of all its light that the ground loses, `corridor` the px from the beam's line within which the beam's own blue wash lights the ground instead (it falls off as a bell), `wash` its strength, `burn` how strongly the ground right beside the beam burns blue within `beside` px, `lamp` the reach of the beam's lamps over the arena, px.
+export const ROOM = { fall: 0.95, corridor: 100, wash: 0.6, burn: 0.55, beside: 70, lamp: 340 } as const
+
 // The page's own ceramic, with the wounds read in: the soot darkens it, the cut bends its normal so the light of the site shades the trench, the embers and the light from below shine.
 export function woundedCeramic(w: Wounds): THREE.MeshPhysicalMaterial {
   const base = materials().ceramic
@@ -103,13 +106,15 @@ export function woundedCeramic(w: Wounds): THREE.MeshPhysicalMaterial {
     shader.uniforms.arenaBeam = w.beam
     shader.uniforms.arenaCold = w.cold
     shader.vertexShader = 'varying vec2 vArenaUv;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\tvArenaUv = vec2( position.x / ${PAGE.w.toFixed(1)} + 0.5, position.y / ${PAGE.h.toFixed(1)} + 0.5 );`)
-    const head = `varying vec2 vArenaUv;\nuniform sampler2D arenaWounds;\nuniform float arenaTime;\nuniform float arenaEmber;\nuniform sampler2D arenaSpill;\nuniform float arenaSeam;\nuniform sampler2D arenaScorch;\nuniform vec2 arenaBurn;\nuniform vec4 arenaBeam;\nuniform float arenaCold;\n${NOISE}`
+    const head = `varying vec2 vArenaUv;\nuniform sampler2D arenaWounds;\nuniform float arenaTime;\nuniform float arenaEmber;\nuniform sampler2D arenaSpill;\nuniform float arenaSeam;\nuniform sampler2D arenaScorch;\nuniform vec2 arenaBurn;\nuniform vec4 arenaBeam;\nuniform float arenaCold;\nfloat arenaDark = 1.0;\nvec3 arenaGlow = vec3( 0.0 );\n${NOISE}`
     const texel = `vec2( ${(1.5 / DAMAGE.w).toFixed(6)}, ${(1.5 / DAMAGE.h).toFixed(6)} )`
     const colour = '#include <color_fragment>'
     const emissive = '#include <emissivemap_fragment>'
     if (!shader.fragmentShader.includes(colour) || !shader.fragmentShader.includes(emissive)) throw new Error('The surface code of this three.js release is not the one the arena was written for')
-    shader.fragmentShader = head + shader.fragmentShader
-      .replace(colour, `${colour}\n\tvec4 arenaW = texture2D( arenaWounds, vArenaUv );\n\tvec4 arenaS4 = texture2D( arenaScorch, vArenaUv );\n\tfloat arenaRev = ( arenaBurn.x <= 0.0 || arenaS4.a <= 0.0 ) ? 0.0 : smoothstep( arenaS4.a - 0.06, arenaS4.a + 0.06, arenaBurn.x * 1.12 );\n\tfloat arenaSoot = arenaS4.r * arenaRev * ( 0.9 + 0.2 * arenaHash( floor( vArenaUv * vec2( ${(PAGE.w * 1.6).toFixed(1)}, ${(PAGE.h * 1.6).toFixed(1)} ) ) ) );\n\tarenaW.r = max( arenaW.r, min( 1.0, arenaSoot ) );\n\tvec2 arenaWp = ( vArenaUv - 0.5 ) * vec2( ${PAGE.w.toFixed(1)}, ${PAGE.h.toFixed(1)} );\n\tdiffuseColor.rgb *= 1.0 + min( 1.0, arenaSeam ) * ( ( arenaHash( floor( arenaWp * 0.9 ) ) - 0.5 ) * 0.03 + ( arenaVal( arenaWp / 9.0 ) - 0.5 ) * 0.018 );\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.2, 0.15, 0.115 ), smoothstep( 0.0, 0.5, arenaW.r ) * 0.85 );\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.03, 0.027, 0.025 ), vec3( 0.21, 0.155, 0.13 ), arenaS4.r * arenaRev * 0.32 * pow( 0.6 * arenaVal( arenaWp / 22.0 ) + 0.4 * arenaVal( arenaWp / 4.0 ), 2.2 ) ), smoothstep( 0.3, 1.0, arenaW.r ) );\n\tfloat arenaHole = smoothstep( 0.56, 0.64, arenaW.a );\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.1, 0.088, 0.082 ), 0.9 * smoothstep( 0.03, 0.36, arenaW.a ) );\n\tdiffuseColor.rgb *= mix( 1.0, 0.45, smoothstep( 0.3, 0.56, arenaW.a ) ) * ( 1.0 - 0.97 * arenaHole );`)
+    const out = '#include <opaque_fragment>'
+    if (!shader.fragmentShader.includes(out)) throw new Error('The surface code of this three.js release is not the one the arena was written for')
+    shader.fragmentShader = head + shader.fragmentShader.replace(out, `outgoingLight = outgoingLight * arenaDark + arenaGlow;\n${out}`)
+      .replace(colour, `${colour}\n\tvec4 arenaW = texture2D( arenaWounds, vArenaUv );\n\tvec4 arenaS4 = texture2D( arenaScorch, vArenaUv );\n\tfloat arenaRev = ( arenaBurn.x <= 0.0 || arenaS4.a <= 0.0 ) ? 0.0 : smoothstep( arenaS4.a - ${SCORCH.cut.toFixed(3)}, arenaS4.a + ${SCORCH.cut.toFixed(3)}, arenaBurn.x * 1.12 );\n\tfloat arenaSoot = arenaS4.r * arenaRev * ( 0.9 + 0.2 * arenaHash( floor( vArenaUv * vec2( ${(PAGE.w * 1.6).toFixed(1)}, ${(PAGE.h * 1.6).toFixed(1)} ) ) ) );\n\tarenaW.r = max( arenaW.r, min( 1.0, arenaSoot ) );\n\tvec2 arenaWp = ( vArenaUv - 0.5 ) * vec2( ${PAGE.w.toFixed(1)}, ${PAGE.h.toFixed(1)} );\n\tdiffuseColor.rgb *= 1.0 + min( 1.0, arenaSeam ) * ( ( arenaHash( floor( arenaWp * 0.9 ) ) - 0.5 ) * 0.03 + ( arenaVal( arenaWp / 9.0 ) - 0.5 ) * 0.018 );\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.2, 0.15, 0.115 ), smoothstep( 0.0, 0.5, arenaW.r ) * 0.85 );\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.03, 0.027, 0.025 ), vec3( 0.21, 0.155, 0.13 ), arenaS4.r * arenaRev * 0.32 * pow( 0.6 * arenaVal( arenaWp / 22.0 ) + 0.4 * arenaVal( arenaWp / 4.0 ), 2.2 ) ), smoothstep( 0.3, 1.0, arenaW.r ) );\n\tfloat arenaHole = smoothstep( 0.56, 0.64, arenaW.a );\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.1, 0.088, 0.082 ), 0.9 * smoothstep( 0.03, 0.36, arenaW.a ) );\n\tdiffuseColor.rgb *= mix( 1.0, 0.45, smoothstep( 0.3, 0.56, arenaW.a ) ) * ( 1.0 - 0.97 * arenaHole );`)
       .replace(emissive, `${emissive}
 \t{
 \t\tvec2 arenaT = ${texel};
@@ -137,7 +142,7 @@ export function woundedCeramic(w: Wounds): THREE.MeshPhysicalMaterial {
 \t\t\tvec2 arenaE = arenaBeam.zw - arenaBeam.xy;
 \t\t\tfloat arenaU = clamp( dot( arenaP - arenaBeam.xy, arenaE ) / max( 1.0, dot( arenaE, arenaE ) ), 0.0, 1.0 );
 \t\t\tfloat arenaD = distance( arenaP, arenaBeam.xy + arenaE * arenaU );
-\t\t\ttotalEmissiveRadiance += diffuseColor.rgb * vec3( 0.62, 0.8, 1.25 ) * arenaCold * ( 0.05 + 0.62 * exp( - arenaD / 140.0 ) + 0.2 * exp( - arenaD / 520.0 ) );
+\t\t\tfloat arenaNear = exp( - arenaD * arenaD / ${(2 * ROOM.corridor * ROOM.corridor).toFixed(1)} );\n\t\t\tarenaGlow = diffuseColor.rgb * vec3( 0.3, 0.52, 1.25 ) * arenaCold * ${ROOM.wash.toFixed(2)} * arenaNear + vec3( 0.5, 0.72, 1.3 ) * arenaCold * ${ROOM.burn.toFixed(2)} * exp( - arenaD / ${ROOM.beside.toFixed(1)} );\n\t\t\tarenaDark = 1.0 - ${ROOM.fall.toFixed(2)} * min( 1.0, arenaCold );
 \t\t}
 \t\tif ( arenaW.a > 0.5 ) {
 \t\t\t// Where a slab is broken through, the picture looks under its upper left edge: the broken side of the slab shows there as a wall, copper at its top and lit at its foot, and past the wall lies the light itself.
@@ -369,6 +374,7 @@ export function* groundSteps(seed: number): Steps<Ground> {
   const m = materials()
   const root = new THREE.Group()
   root.name = 'arena-ground'
+  root.userData.endsAtSlab = true
   const wounds = yield* woundsSteps()
   yield
   const s = yield* slabsSteps()

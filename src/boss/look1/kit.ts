@@ -284,6 +284,8 @@ export interface LookKit {
   ceramic: THREE.MeshPhysicalMaterial
   scorched: THREE.MeshPhysicalMaterial
   torn: THREE.MeshPhysicalMaterial
+  heated: THREE.MeshPhysicalMaterial[]
+  cold: THREE.MeshPhysicalMaterial
   under: THREE.MeshPhysicalMaterial
 }
 
@@ -322,19 +324,23 @@ export function lookKit(): LookKit {
     ceramic: m.ceramic,
     scorched: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x4a4744), roughness: 0.62, metalness: 0.7, specularIntensity: 0.5 })),
     torn: torn(),
+    heated: TORN.heat.map((c, i) => { const h = torn(i / (TORN.heat.length - 1)); h.emissive.setRGB(c[0], c[1], c[2]); return h }),
+    cold: torn(0),
     under: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6a6d72), roughness: 0.6, metalness: 0.4, specularIntensity: 0.5 }))
   }
   return look
 }
 
 // A part the blast is tearing off: burnt dark, and hot where its faces turn away from the eye.
-export const TORN = { colour: 0x24211f, rim: [2.4, 0.6, 0.1], power: 4 } as const
-function torn(): THREE.MeshPhysicalMaterial {
+export const TORN = { colour: 0x24211f, rim: [2.4, 0.6, 0.1], power: 4, heat: [[0.22, 0.03, 0.004], [0.6, 0.1, 0.012], [1.2, 0.26, 0.03], [1.9, 0.6, 0.08], [2.4, 1.2, 0.3], [2.8, 2, 0.9], [3, 2.7, 2]] } as const
+function torn(rim = 1): THREE.MeshPhysicalMaterial {
   const m = studio(new THREE.MeshPhysicalMaterial({ color: srgb(TORN.colour), roughness: 0.8, metalness: 0.4, specularIntensity: 0.3, side: THREE.DoubleSide }))
   const lit = m.onBeforeCompile
+  const glow = { value: rim }
   m.onBeforeCompile = (shader, renderer) => {
     lit.call(m, shader, renderer)
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vec3( ${TORN.rim.map((v) => v.toFixed(3)).join(', ')} ) * pow( 1.0 - clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 ), ${TORN.power.toFixed(2)} );`)
+    shader.uniforms.tornRim = glow
+    shader.fragmentShader = 'uniform float tornRim;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += tornRim * vec3( ${TORN.rim.map((v) => v.toFixed(3)).join(', ')} ) * pow( 1.0 - clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 ), ${TORN.power.toFixed(2)} );`)
   }
   m.customProgramCacheKey = () => 'wja-studio-torn'
   return m

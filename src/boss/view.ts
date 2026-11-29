@@ -59,6 +59,8 @@ export interface ViewBoss {
   beaten: number
   // 0 until the finishing blast is fired, to 1 over the blast: at 1 the body is gone and only the button lies on the ground. Absent before the finish exists.
   gone?: number
+  // Seconds since he was gone. Absent before.
+  goneFor?: number
   // The view's time of the fist's blow on the button that is left (`finish-press`). Null or absent until then.
   pressedAt?: number | null
 }
