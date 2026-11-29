@@ -48,7 +48,7 @@ Film B: 11331 frames at 60 a second, 188.85 s. Times are in seconds from the fir
 
 ## Events with a cue
 
-1315 of the film's 1457 events have a cue in the table of events to cues. A cue starts on the frame of its event.
+1316 of the film's 1458 events have a cue in the table of events to cues. A cue starts on the frame of its event.
 
 | Time s | Frame | Beat | Event | Cue | Hits the cursor |
 | --- | --- | --- | --- | --- | --- |
@@ -482,8 +482,9 @@ Film B: 11331 frames at 60 a second, 188.85 s. Times are in seconds from the fir
 | 66.342 | 3980 | `step2.slot` | `step` | `step` | no |
 | 66.442 | 3986 | `step2.slot` | `reel-stop` | `drop-target` | no |
 | 66.446 | 3986 | `step2.slot` | `step` | `step` | no |
-| 66.750 | 4005 | `step2.slot` | `step` | `step` | no |
-| 66.842 | 4010 | `step2.slot` | `step` | `step` | no |
+| 66.742 | 4004 | `step2.slot` | `step` | `step` | no |
+| 66.833 | 4010 | `step2.slot` | `step` | `step` | no |
+| 66.938 | 4016 | `step2.slot` | `step` | `step` | no |
 | 67.029 | 4021 | `step2.slot` | `date-hit` | `checkbox` | no |
 | 67.175 | 4030 | `step2.slot` | `coins` | `coins` | yes |
 | 67.862 | 4071 | `step2.slot` | `step` | `step` | no |
