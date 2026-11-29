@@ -13,7 +13,8 @@ import { Screws, TONE, aluOf, mesh, paintOf, screwOf } from './mats'
 import { skyline } from './skyline'
 
 // The seat of the main display: a dark floor `w` by `h` in the middle of the strip, `floor` out of the face, inside a bezel `bar` wide and `proud` high. `seatOf` says where its middle is.
-export const POCKET = { w: 472, h: 116, bar: 7, proud: 6, floor: 0.9, rest: 0.26 }
+// `rest` is how far up the board its middle lies, as a share of the board's height, while the score's words are not in the frame: where the page of step 3 stands them, to the last digit, so that the marquee is the same whenever it is built.
+export const POCKET = { w: 472, h: 116, bar: 7, proud: 6, floor: 0.9, rest: 0.27974446614583315 }
 // The housing of the marquee, in page pixels, measured from the face: `off` is out of the face, towards who looks at it.
 const BOX = { rim: 30, proud: 16, deep: 46, inner: POCKET.bar, innerProud: POCKET.proud, bevel: 4.5, vents: 12, bar: 12, barProud: 9 }
 const STRIP = { slot: 4.5, pitch: 11, slotPad: 7 }

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { parts } from '../src/table/real/play'
 import { parts as lights } from '../src/table/real/lights'
+import { parts as frame } from '../src/table/real/frame'
+import { seatOf } from '../src/table/real/frame/marquee'
+import { zoneOf } from '../src/table/real/zone'
 import { isAnchor } from '../src/table/real/zone'
 import { LIGHT_INK_LIFT, type as inked } from '../src/shell/real/type'
 import { pages } from '../src/pages'
@@ -122,5 +125,32 @@ describe('the words on a button of step 2 drawn after the button has gone grey',
         expect(ink(made)[0]! / ink(fresh)[0]!, `${id} at ${frame}`).toBeCloseTo(LIGHT_INK_LIFT, 5)
       }
     }
+  })
+})
+
+describe('the marquee built before the score\'s words are in the frame', () => {
+  const SCORE = { arrives: 5317, before: 5300, after: 5560 }
+  const maker = frame.marquee!
+  const has = (ctx: RealContext): boolean => ctx.byId.has('marquee-score')
+  const places = (o: THREE.Object3D): number[][] => {
+    const out: number[][] = []
+    o.traverse((c) => {
+      const m = c as THREE.Mesh
+      if (m.isMesh) out.push([...Array.from(m.geometry.getAttribute('position').array as Float32Array), ...m.matrix.elements])
+    })
+    return out
+  }
+  it('is the marquee built after, and is not built again when they arrive', () => {
+    const before = at(SCORE.before), after = at(SCORE.after)
+    expect(has(at(SCORE.arrives - 1))).toBe(false)
+    expect(has(at(SCORE.arrives))).toBe(true)
+    const a = anchors('marquee', before)[0]!
+    expect(seatOf(zoneOf(a), before)!.elements).toEqual(seatOf(zoneOf(a), after)!.elements)
+    const early = maker.make(a, before), late = maker.make(a, after)
+    expect(places(early).length).toBeGreaterThan(0)
+    expect(places(early)).toEqual(places(late))
+    expect(maker.key(a, at(SCORE.arrives - 1))).toBe(maker.key(a, at(SCORE.arrives)))
+    maker.drop?.(early)
+    maker.drop?.(late)
   })
 })
