@@ -1,6 +1,9 @@
 // The acting of the standing arrow in the power-up, the finishing blast and the last moment, as plain numbers.
 // Everything is a pure function of the marks (view times at which a thing began) and the view time. No clock, no random.
-import { POSES, STAND, WALK, at, clamp01, feetFor, inCubic, mixPose, outBack, outCubic, smooth, span, stepsBy, toPage, walkPose, type StandPose, type V3 } from '../../cursor/stand/rig'
+import { POSES, STAND, WALK, at, bodyAt, clamp01, feetFor, inCubic, mixPose, outBack, outCubic, smooth, span, stepsBy, toPage, walkPose, type StandPose, type V3 } from '../../cursor/stand/rig'
+
+// Where the middle of the figure's body is: page px and the height over the page. The page of the fight tells the stage, which brings the next page's arrow from there.
+export const bodyOf = (pose: StandPose): { x: number; y: number; z: number } => bodyAt(pose)
 
 export interface FinishMarks {
   // The arms come out. The arrow starts to get up `LEAD` before, or at `stand` when it is given.

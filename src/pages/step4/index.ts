@@ -7,7 +7,7 @@ import { drawFinish, drawPancake, drawPower, finishHands } from '../../boss/fini
 import { BAR_GONE, BIG, CAMERA, CHANGE, CLOSE, FINISH, FLAT, GUARD, LAST, LINE6, LINE7, LOOK1_ON, RAISE, RISE_LIGHT, SHOUT, SOLID, STANDS, TOP, shoutTake, voiceLevel, voiceShout, voiceSteps } from '../../boss/tune'
 import { ARENA as GROUND } from '../../arena/layout'
 import { STANDS as GROUND_STANDS } from '../../arena/solids'
-import { beamLead, FIRE, finishState, kneelSpot, powerPlan, type FinishInput } from '../../boss/finish/acting'
+import { beamLead, bodyOf, FIRE, finishState, kneelSpot, powerPlan, type FinishInput } from '../../boss/finish/acting'
 import { ABOVE, fadesOf, feetFor, finishShot, marksOf, riseFades, riseShot, underOf, type Rig as Rig3, type Shot } from '../../boss/finish/camera'
 import { BEAM } from '../../boss/finish/fx'
 import { clearSpot as clearOf } from '../../boss/spot'
@@ -986,6 +986,11 @@ export function makePage(): PageLogic {
     chrome: () => ({ header: 1 - gone() }),
     arms: () => !LOOK1_ON && armsOut(),
     led: () => s.fig !== null && !page.ignoring(),
+    stands: () => {
+      const i = s.fig ? figure() : null
+      const now = i ? finishState(i) : null
+      return now && now.up ? bodyOf(now.pose) : null
+    },
     hint(): Hint | null {
       const blink = Math.floor(s.time * 6) % 2 === 0
       if (s.stage === 'verify' && s.ticked < WAKE_AFTER_TICK.near) return { x: L.checkbox.cx, y: L.checkbox.cy, down: s.ticked < 0 && blink }
