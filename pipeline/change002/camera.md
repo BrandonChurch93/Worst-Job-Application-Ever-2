@@ -882,3 +882,19 @@ Carried as known for the critic round, the black dot on the arm hose's bend, fra
 
 Also carried, from the fold rule itself: one pale px on 9966 at (1655, 531), found at real size only when the place is known.
 
+
+### The tree as committed, drawn again (the Builder's order read at 03:06Z)
+
+Head e600c95e, 0 changed files, tier final: 8832, 9966, 10125, 10452 (HD EXIT 0). Each against the picture of the same frame drawn for T before P3 (8832 from the three-frame proof, the others from the P3 proof; those were drawn with `arms.ts` of 6f46f0b1 laid over the tree of 920bc020).
+
+MEASURED: on all four frames 0 px differ at all. So every figure given for T above holds for the head as it stands:
+- 10452: the tooth in the white edge is the same 4 px, at (1032 to 1033, 725 to 727).
+- 9966: the pale px at (1655, 531) is (150, 127, 111); its eight neighbours lie between (110, 75, 45) and (118, 84, 56).
+- 10125: the dot at (377 to 379, 820 to 824): 5 px under 12 in luma, the darkest 1.0.
+- 8832: (880, 536) is (111, 96, 57) and (1049, 532) is (149, 129, 95), the cuff's lit tone; no dark line at either wrist.
+
+What I SEE (`proof/camera/head-four.jpg`, each frame at real size and two places at 3 times):
+- 8832: two fists on flared cuffs, two legs on shoes. No line at the wrists at either size.
+- 9966: at 3 times one pale px on the blurred brown limb. At real size I can hardly find it, knowing the place.
+- 10125: at 3 times a black spot with a short crack on the arm's bend at the body's left corner. At real size a small dark dot there.
+- 10452: at 3 times a smooth grey lobe on the arm beside the white edge, no dark slit, and one small step in the white edge below it. At real size a small pale bump on the arm; I see no slit.
