@@ -1,7 +1,7 @@
 {
   "version": 1,
   "lastMark": {
-    "at": 1795934086344,
+    "at": 1795934095377,
     "boot": "df551acd-542a-4cfe-8bc6-11afd76c75c3"
   },
   "epochs": [
@@ -91,6 +91,19 @@
       "phaseSeconds": {
         "5": 43315.28799999999
       }
+    },
+    {
+      "kind": "build",
+      "label": "continuation 6",
+      "continuation": 6,
+      "allowedHours": 12,
+      "boxes": {
+        "5": 12
+      },
+      "seconds": 0.277,
+      "phaseSeconds": {
+        "5": 0.277
+      }
     }
   ],
   "reviewApproved": false,
@@ -112,24 +125,24 @@
     }
   },
   "lastStatusAt": 1795934086344,
-  "ticks": 443,
+  "ticks": 444,
   "phaseSeconds": {
     "0": 6207.739,
     "1": 1349.032,
     "2": 18875.037,
     "3": 43904.471000000005,
     "4": 53340.359999999986,
-    "5": 224402.152
+    "5": 224402.429
   },
   "lastPrint": [
-    "clock: phase 5, tick 443 at 2026-11-29T06:34:46Z, allowance: continuation 5",
-    "time used in this phase: 12.03 h of its box of 12.00 h, of which 2.00 h is the reserve",
-    "time used under the allowance in force: 12.03 h of 12.00 h allowed",
-    "time used: 96.69 of 96.00 hours before the review",
-    "extra rounds: no",
+    "clock: phase 5, tick 444 at 2026-11-29T06:34:55Z, allowance: continuation 6",
+    "time used in this phase: 0.00 h of its box of 12.00 h, of which 2.00 h is the reserve",
+    "time used under the allowance in force: 0.00 h of 12.00 h allowed",
+    "time used: 96.69 of 108.00 hours before the review",
+    "extra rounds: yes",
     "half point: reached",
     "box end: reached",
-    "budget report: due",
+    "budget report: not due",
     "minutes since the last status: 0"
   ],
   "firstMarkAt": 1795584754000
