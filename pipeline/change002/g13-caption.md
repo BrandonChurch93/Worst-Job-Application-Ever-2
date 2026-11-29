@@ -105,3 +105,24 @@ Point 3, the rejected foot. Script pipeline/change002/g13c-foot.mjs (stepped clo
 Point 5, frame 11146 as it is. No change made. In columns 892 to 1027 and rows 60 to 1044, the rows where every pixel is bare ground (mean of the three channels 190 or more, spread 14 or less): 60 to 79, 81 to 83, 111 to 159, 169 to 293, 877 to 892, 1020 to 1024, 1026 to 1033 (runs of two rows or more; 226 rows). The one run as tall as the panel (62 rows) is 169 to 293. Between them: the shadow of the first step dot (84 to 110), the header rule (160 to 168), the letter, the metrics panel and the stamp (294 to 876), the button and its shadow (893 to 1019), the link under it (from 1034).
 
 Sheet: pipeline/change002/proof/session/order-g13c.png (1200 x 944).
+
+## ORDER G13d, a report only (22:48Z, 29 Nov 2026)
+
+Nothing built. No file under src/, tests/, content/ or config/ changed. The measures below were made with a scratch test and three trial patches in a second worktree, both removed.
+
+What the frames are (film Stage of the decision unit, stepped frame by frame; unit starts at frame 10437):
+- to 11098 the arrow walks to the button; 11099 to 11116 it stands over it.
+- 11117 the press (event button-press at 11.3333 s of the unit).
+- 11118 to 11122 the give: the arrow's tip sinks from 18 to 12.
+- 11123 to 11144 the wait, 22 frames, nothing moves.
+- event page-turn at 11.7875 s, which is frame 11144.25. 11145 is the first frame with a turned slab (0.7 degrees back); it leans back to 11147 and swings from 11148: 2.0 degrees at 11150, 10.3 at 11156, 25.6 at 11162, 45.7 at 11167, 50.7 at 11168, 88.1 at 11174. The careers page arrives 11175 to 11193.
+- So "On to" (11146 to 11167) stands on frames 2 to 23 of the 30 of the leaving half of the turn.
+- Line 8's sound runs 179.3833 s to 185.4323 s: it starts in frame 10763 and ends in frame 11125. Line 9's sound starts at 185.7375 s, in frame 11144, on the step of the page-turn event. The gap is 0.305 s.
+- Under the panel's box (stills): button orange 22 percent of the box at 11146, 16 at 11150, 3 at 11154, none from 11158; the link is under it to 11158; at 11162 the box is 82 percent dark room; at 11167 and 11168 all of it.
+
+Trial patches (scratch worktree, vitest):
+- (a) press 22 frames sooner in src/pages/step5/timeline.ts alone: the turn does not move, because the page holds to the end of line 8 and the gap (holdAfterPress, index.ts line 140). 22 files run, 7 tests failed in 4 files: decision-acting 3, decision-view 2, step5 1, polish-turn2 1.
+- (b) content/narration.json decision.reset at 0.02735 to 0.141933: 38 files run, 1 test failed (film-captions-place, the kept lists until they are remade), 543 passed.
+- (c) the film's hold after the press shorter by 18 frames (turn on frame 11126): 22 files run, 2 tests failed (decision-acting 1, step5 1).
+
+Sheet: pipeline/change002/proof/session/order-g13d.png (1360 x 802).
