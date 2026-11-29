@@ -85,4 +85,4 @@ export const look = {
   }
 }
 
-export const room = { light: 1 }
+export const room = { light: 1, beam: 1 }
