@@ -233,7 +233,7 @@ function beamStuff(sunk = false): THREE.ShaderMaterial {
         float head = uAge * ${BEAM.speed.toFixed(1)};
         float reach = smoothstep(head, head - 160.0, d);
         float wob = (fbm(vec2(d * 0.004 - uTime * 6.0, 1.7)) - 0.5) * 0.25;
-        float core = smoothstep(coreH * 0.7 * (1.0 + wob), coreH * 0.35, a);
+        float core = smoothstep(coreH * 0.46 * (1.0 + wob), coreH * 0.2, a);
         float glow = exp(-yr * yr * 3.2);
         // The sheath's bands: bright rungs that run down the beam, swept back at its edges.
         float rung = sin(d * 0.021 - uTime * 30.0 - yn * yn * 3.4 + fbm(vec2(d * 0.006 - uTime * 5.0, 6.0)) * 2.4);
@@ -256,12 +256,12 @@ function beamStuff(sunk = false): THREE.ShaderMaterial {
         float arc = smoothstep(20.0, 0.0, abs(back + 26.0 - y * y / span)) * smoothstep(span * 1.25, span * 0.3, a) * going;
         float knot = exp(-(back * back * 0.35 + y * y) / (span * span * 0.2)) * step(0.0, back + 30.0) * going;
         vec3 col = mix(vec3(0.95, 0.3, 0.03), vec3(1.25, 0.72, 0.16), clamp(glow * 1.6, 0.0, 1.0));
-        col = mix(col, vec3(1.7, 1.2, 0.5), clamp(bands * glow * 1.2, 0.0, 1.0));
+        col = mix(col, vec3(1.8, 1.15, 0.38), clamp(bands * glow * 1.4, 0.0, 1.0));
         col = mix(col, vec3(1.6, 1.25, 0.65), clamp(streak, 0.0, 1.0));
         col = mix(col, vec3(2.1, 1.9, 1.3), wind);
         col = mix(col, vec3(2.0), core);
         col = mix(col, vec3(2.2, 2.0, 1.5), clamp(arc + knot, 0.0, 1.0));
-        float alpha = clamp(clamp(core + glow * (0.62 + 0.3 * bands) + streak * 0.85 + wind, 0.0, 1.0) * reach + arc + knot * 0.9, 0.0, 1.0) * smoothstep(0.0, 14.0, d) * uOpen;
+        float alpha = clamp(clamp(core + glow * (0.4 + 0.55 * bands) + streak * 0.85 + wind, 0.0, 1.0) * reach + arc + knot * 0.9, 0.0, 1.0) * smoothstep(0.0, 14.0, d) * uOpen;
         // The button is not the beam's to hide: the light parts round it and closes again behind.
         if (uKeep.z > 0.0) {
           vec2 q = abs(vec2(d, y * uWide) - uKeep.xy) - uKeep.zw + 12.0;
