@@ -34,3 +34,15 @@ The beam leaves from between the hands with the shake it had before (2.5 px), no
 - Not done in the film: the one breath. MEASURED: the walk mark comes 24 frames after the beam's end and the walk has taken the whole pose over by 10093; the breath runs 10079 to 10115, so the film shows at most its first frames, mixed with the first step. It plays whole on the site wherever the walk comes 1.2 s or more after the beam's end. The marks are the page's, not mine to move.
 - Not done: the tip, the catch and the drop are squeezed into the 24 frames before the walk mark. With a later walk mark they could be given more time.
 - The recoil frames (9839, 9842) show the film's own motion blur as a doubled edge on the body.
+
+## Order ACT-2, evidence only (21:30Z, 29 November)
+
+No code changed. All pictures below are the figure alone, drawn by the finish harness page (the call `finish-shots.mjs` uses) seen at a right angle to its own plane, from the film's own input of each frame (read out of the film stage at e47a737d), one sample a frame.
+
+- MEASURED: size. The figure's dark parts span 369 by 341 px in the harness frame 9839 and about 330 px in height in the film's side view of the same frame, so the harness is at about 1.04 of the film's size. The clip is at 1.0 of the harness, the sheets at 0.75.
+- Clip (not committed, sent with the mail): 840 by 540, h264, 60 a second, silent, 341 frames 9780 to 10120, 3.86 MB, after only. The crop is fixed on the floor: each frame is shifted by the figure's own slide, so the skid and the walk show as movement. The before clip was not drawn: one frame takes 2.5 s, so it costs about 14 minutes more, over the 5 allowed.
+- `proof/k-acting/act2-recoil-a.png` (1200 by 900, frames 9836 to 9844) and `act2-recoil-b.png` (800 by 600, frames 9845 to 9848): every frame of the recoil at 0.75. Two sheets, because 13 whole figures at 0.75 do not fit under 1.15 megapixels. On these two the crop follows the feet; each tile names its lean and how far back it has slid in page px.
+- MEASURED: the recoil's lean is +0.17 at its top (frame 9839), up from -0.12 at 9837: a swing of 0.29 in two frames, with the hip 7 px back and both knees folding. The 0.46 of the first note is the push put in before the brace takes it back, and -0.46 is the forward tip at 10057, after the beam.
+- `proof/k-acting/act2-steps.png` (1200 by 900): the four back-foot steps, each with the frame before, the named frame, the frame after and the top of the lift, at 0.75, crop fixed on the floor.
+- MEASURED: the named frames are the start of each lift (0.6 to 1.6 figure px). The top comes three frames later and is 3.4 to 3.5 figure px, about 14 px on a 1920 frame; the foot goes back 5.4, 4.5, 3.5 and 2.5 figure px. On the sheet the lift can hardly be told from the frame before. This is a weakness, not a fault: the code does what it says.
+- STATED: the body of the arrow acts by its lean, its hip, its stretch and its tremble, the legs by the fold of the knees and the steps. There is no face.
