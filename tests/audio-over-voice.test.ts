@@ -286,6 +286,14 @@ class FakeContext {
 }
 
 const SHOUT = shipped.lines.find((l: { id: string }) => l.id === 'line.boss.finish.0') as SoundIndex['lines'][number]
+// The shipped row may carry the mark or not. A test that needs a row without it, or with it at a known place, takes its own.
+const BARE: SoundIndex['lines'][number] = (() => {
+  const row = { ...SHOUT }
+  delete row.holdEnd
+  return row
+})()
+const MARK = 3.21
+const MARKED: SoundIndex['lines'][number] = { ...BARE, holdEnd: MARK }
 async function site(row: SoundIndex['lines'][number] = SHOUT) {
   const enc = new TextEncoder()
   const ids = [FIRE, 'button-press']
@@ -380,15 +388,23 @@ describe('the fire under the shout on the live site', () => {
     for (let t = 13; t <= 15.2; t += 0.001) expect(reaches(fire.pan, t)).toBeCloseTo(1, 12)
   })
 
-  it('after the press, under the shout, follows the law of the film mix', async () => {
-    const { ctx, fx, playOf, event, reaches, s } = await site()
+  it.each([['a row without the mark', BARE], ['a row with the mark, where the hold-down lets go at it', MARKED]] as const)('after the press, under the shout, follows the law of the film mix: %s', async (_, row) => {
+    expect('holdEnd' in BARE).toBe(false)
+    const { ctx, fx, playOf, event, reaches, s } = await site(row)
     event('finish-arms', 10, 0)
     event('finish-charge', 10.5, 30)
     const voice = ctx.sources.find((x) => x.buffer?.id === SHOUT.id)!
     expect(voice.started).not.toBeNull()
     const said = s.log().find((l) => l.line === SHOUT.id && l.what === 'spoken')!
-    const span = { from: said.start!, to: said.start! + said.seconds! }
+    const span = { from: said.start!, to: row.holdEnd !== undefined ? voice.started! - voice.offset + row.holdEnd : said.start! + said.seconds! }
     const fireAt = span.from + 1.5
+    if (row.holdEnd !== undefined) {
+      expect(span.to).toBeLessThan(said.start! + said.seconds!)
+      expect(span.to).toBeGreaterThan(fireAt + 0.4)
+      expect(span.to + DUCK.releaseSeconds).toBeLessThan(fireAt + 2.2)
+      expect(fx.gain.at(span.to + DUCK.releaseSeconds / 2)).toBeCloseTo(LOW + (1 - LOW) / 2, 9)
+      expect(fx.gain.at(fireAt + 2.2)).toBeCloseTo(1, 9)
+    } else expect(fx.gain.at(fireAt + 2.2)).toBeCloseTo(LOW, 9)
     event('finish-fire', fireAt, 150)
     const fire = playOf(FIRE)
     expect(fire.src.started).toBeCloseTo(fireAt, 9)
@@ -457,8 +473,8 @@ describe('the fire under a line with plain audio elements', () => {
   })
 
   it('steps the effects back to full at the mark of the line\'s row, and at the end of the file where the row has no mark', async () => {
-    for (const hold of [3.21, undefined]) {
-      const { s, event, el } = await plain(hold !== undefined ? { ...SHOUT, holdEnd: hold } : SHOUT)
+    for (const hold of [MARK, undefined]) {
+      const { s, event, el } = await plain(hold !== undefined ? MARKED : BARE)
       event('finish-arms', 0)
       event('finish-charge', 30)
       const said = s.log().find((l) => l.line === SHOUT.id && l.what === 'spoken')!
@@ -549,7 +565,7 @@ describe('where the hold-down under a line lets go', () => {
   })
 
   it('on the live site: a row without the mark holds the effects down to the end of the file, as before', async () => {
-    const { ctx, fx, event } = await site()
+    const { ctx, fx, event } = await site(BARE)
     event('finish-arms', 10, 0)
     event('finish-charge', 10.5, 30)
     const voice = ctx.sources.find((x) => x.buffer?.id === SHOUT.id)!
