@@ -7,7 +7,7 @@ import { BIG, CORNER, FLAT, GUARD, GUN } from './tune'
 import type { BossView, ViewCorner, ViewGun, ViewLast, ViewPhase } from './view'
 
 // What the page knows when it fills the view. `clock` runs from the page's first step of the break-out; `base` is that clock at the fight's first step and `fell` at the boss's fall, each -1 until then.
-export interface ViewInput { clock: number; unfold: number; fight: Fight | null; base: number; fell: number; pressed: boolean; arrow: { x: number; y: number }; fall?: number; gone?: number; power?: number; arms?: number; charge?: number; blast?: { power: number; since: number } | null; last?: ViewLast | null; close?: number; pressedFor?: number; scorch?: { x: number; y: number } | null; burst?: { at: number; x: number; y: number } | null }
+export interface ViewInput { clock: number; unfold: number; fight: Fight | null; base: number; fell: number; pressed: boolean; arrow: { x: number; y: number }; fall?: number; gone?: number; after?: number; power?: number; arms?: number; charge?: number; blast?: { power: number; since: number } | null; last?: ViewLast | null; close?: number; pressedFor?: number; scorch?: { x: number; y: number } | null; burst?: { at: number; x: number; y: number } | null }
 
 // The view's clock: 0 at `button-crack`. The body is whole at FORMED, and the fight's own clock starts there.
 export const LEAD = UNFOLD.crack
@@ -91,6 +91,7 @@ export function viewOf(i: ViewInput): BossView | null {
       healedAt: at(b.at.heal), hitAt: at(b.at.hit),
       beaten: i.fell < 0 ? 0 : Math.min(1, (i.clock - i.fell) / (i.fall ?? COLLAPSE_SECONDS)),
       gone: i.gone ?? 0,
+      goneFor: i.after ?? 0,
       pressedAt: i.pressedFor !== undefined && i.pressedFor >= 0 ? time - i.pressedFor : null
     },
     bullets: b.balls.map((k) => ({ id: k.n, x: k.x, y: k.y, vx: k.dx * k.v, vy: k.dy * k.v, r: GUN.r, from: k.i === 4 ? 'gun' as const : 'corner' as const })),

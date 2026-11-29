@@ -7,7 +7,7 @@ import { look } from '../../post/look'
 import type { Emitter, PartMaker, RealContext } from '../../real/types'
 import type { Shape } from '../../stage/types'
 import { emberOf, finishState, type FinishInput, type FinishState } from './acting'
-import { makeFinishFx, type Level } from './fx'
+import { BEAM, makeFinishFx, type Level } from './fx'
 import { makeQuake, quakeNow, rimOf } from './quake'
 
 export { finishState, finishEvents, kneelSpot, powerPlan, emberOf, KNEEL, SCALE, GETUP, LEAD, LIEDOWN, POWER, CHARGE, FIRE, LAST } from './acting'
@@ -111,7 +111,8 @@ export function finishPart(inputOf: () => FinishInput | null, level: () => Level
 export function beamLight(s: FinishState | null): { x0: number; y0: number; x1: number; y1: number; strength: number } | null {
   const b = s?.fx.beam
   if (!b) return null
-  return { x0: b.x, y0: b.y, x1: b.x + Math.cos(b.aim) * 2400, y1: b.y + Math.sin(b.aim) * 2400, strength: (0.4 + 0.6 * b.power) * b.open }
+  const far = Math.min(2400, 60 + b.age * BEAM.speed)
+  return { x0: b.x, y0: b.y, x1: b.x + Math.cos(b.aim) * far, y1: b.y + Math.sin(b.aim) * far, strength: (0.4 + 0.6 * b.power) * b.open }
 }
 
 // How far the standing figure's plane is tilted up from the page, in radians, at a pose's `rise`.

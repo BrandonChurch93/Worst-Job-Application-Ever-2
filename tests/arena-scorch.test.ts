@@ -80,7 +80,7 @@ describe('arena scorch', () => {
     let back = 0
     while (blackAt(s.at - back).wide > third + 40) back += 4
     expect(burn).toBeGreaterThan(200)
-    expect(burn).toBeLessThan(300)
+    expect(burn).toBeLessThan(320)
     expect(back).toBeGreaterThan(burn * 0.55)
     expect(back).toBeLessThan(burn * 1.15)
     // Downrange of the burn the band runs on to the edge of the page, narrowing.

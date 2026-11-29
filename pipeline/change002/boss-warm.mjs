@@ -8,6 +8,7 @@
 // With `--from` before the tick of the box a third stretch is told first, the seat (`--from` to `checkbox`), and the forming starts at `checkbox`. Each row also keeps the names of the programs made in it and how many stand-ins of the warm-up are in the scene, the ms the page spent putting the frame up, the ms of that spent in the renderer's own draw, the count of the lamps on show (sun, sun with shadow, point, point with shadow), and last the ms of script of the whole frame: the page's own callback of the frame from its start to the end of the work it leaves to be done right after it (the making in parts is done there).
 // Told for two stretches: the forming (`--from` to `boss-formed`) and the fight (`boss-formed` and `--seconds` more): the frames, the median, the frames over 33.3 ms, the longest, the frames over twice the median with their seconds, and the programs made.
 // `--stretch finish` plays the finish in place of the forming and the fight: stepped without a picture to 0.6 s before `--arms` (the second of `finish-arms` of that bot), drawn to 1 s after `boss-gone`, and told from `finish-arms` on.
+// `--warmed` (with `--stretch finish`): the forming is drawn from `--from` until the warm-up says it is done (or `--limit` seconds of wall clock, 840), then the page is stepped without a picture to 0.6 s before `--arms`; what the warm-up had done is told.
 // Needs one line added to src/main.ts for the run only and never committed, after `let stage = makeStage()`:
 //   ;(window as unknown as { __live: unknown }).__live = { stage: () => stage, app, level: () => size.level(), warm: () => import('./pages/step4/real').then((m) => m.warm) }
 import fs from 'node:fs'
@@ -19,7 +20,9 @@ const a = args()
 const level = String(a.level ?? 'low')
 const finish = String(a.stretch ?? '') === 'finish'
 const seconds = finish ? 1 : Number(a.seconds ?? 15)
-const from = finish ? Number(a.arms ?? 50.879) - 0.6 : Number(a.from ?? 3.2)
+const warmed = finish && !!a.warmed
+const jump = Number(a.arms ?? 50.879) - 0.6
+const from = finish && !warmed ? jump : Number(a.from ?? 3.2)
 const pace = Number(a.pace ?? 0)
 const stop = Number(a.stop ?? 0)
 const session = await openSession({ format: String(a.format ?? 'preview'), assets: 'web', mode: 'live', query: `&bot=${String(a.bot ?? 'keen')}&seed=${Number(a.seed ?? 1)}&step=4&quality=${level}` })
@@ -36,7 +39,7 @@ try {
     const c = document.getElementById('stage')
     return { renderer: String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), canvas: [c.width, c.height], ratio: window.devicePixelRatio, level: window.__live.level() }
   })
-  await session.page.evaluate(({ from, seconds: span, until, pace, stop, depth }) => {
+  await session.page.evaluate(({ from, seconds: span, until, pace, stop, depth, warmed, jump, limit }) => {
     const live = window.__live
     const hz = 240
     let warm = null
@@ -138,8 +141,17 @@ try {
       first = false
       return [made, shown, names]
     }
+    let jumped = !warmed
+    const began = real()
     const tick = (t) => {
       const s = live.stage()
+      if (!jumped && ((warm && warm.state().done) || real() - began > limit * 1000 || s.time >= jump)) {
+        jumped = true
+        const w = warm ? warm.state() : null
+        window.__warm.jump = [Math.round(s.time * 1000) / 1000, Math.round((real() - began) / 1000), w ? [w.frames, w.queued, w.waiting, w.asked, w.shown, w.done ? 1 : 0] : null, live.app.engine.renderer.info.programs.length]
+        const n = Math.round((jump - s.time) * hz)
+        if (n > 0) s.advance(n)
+      }
       const info = live.app.engine.renderer.info
       const news = fresh()
       const hall = live.app.view.scene.getObjectByName('warm-up')
@@ -153,10 +165,10 @@ try {
       if (!(formed >= 0 && s.time >= formed + span + 0.15) && !(stop > 0 && s.time >= stop) && s.page.id === 'step4') requestAnimationFrame(tick)
       else window.__warm.done = true
     }
-    window.__warm = { rows, asked, done: false }
+    window.__warm = { rows, asked, done: false, jump: null }
     own = tick
     requestAnimationFrame(tick)
-  }, { from, seconds, until: finish ? 'boss-gone' : 'boss-formed', pace, stop, depth: !!a.depth })
+  }, { from, seconds, until: finish ? 'boss-gone' : 'boss-formed', pace, stop, depth: !!a.depth, warmed, jump, limit: Number(a.limit ?? 840) })
   let state = null
   for (;;) {
     await new Promise((r) => setTimeout(r, 10000))
@@ -164,7 +176,7 @@ try {
     console.log(`frames ${state.n} second ${state.time.toFixed(2)}`)
     if (state.done) break
   }
-  const got = await session.page.evaluate(() => ({ asked: window.__warm.asked, rows: window.__warm.rows, events: window.__live.stage().events.map((e) => [e.name, e.step]), level: window.__live.level() }))
+  const got = await session.page.evaluate(() => ({ jump: window.__warm.jump, asked: window.__warm.asked, rows: window.__warm.rows, events: window.__live.stage().events.map((e) => [e.name, e.step]), level: window.__live.level() }))
   if (cdp) fs.writeFileSync(String(a.profile), JSON.stringify((await cdp.send('Profiler.stop')).profile))
   if (stop > 0) {
     const programs = await session.page.evaluate(() => window.__live.app.engine.renderer.info.programs.map((p) => [p.id, p.type, p.name, p.cacheKey]))
@@ -199,6 +211,7 @@ try {
   const cpu = os.cpus()
   fs.writeFileSync(String(a.out ?? `/tmp/warm-${level}.json`), JSON.stringify({ level, pace, levelAtEnd: got.level, machine: { cores: cpu.length, cpu: cpu[0] ? cpu[0].model : 'unknown', browser: session.version }, card, stretches: told, events, rows: got.rows }))
   console.log(JSON.stringify({ level, levelAtEnd: got.level, card }))
+  if (warmed) console.log(`warmed: left the forming at second ${got.jump?.[0]} after ${got.jump?.[1]} s of wall clock, warm-up [frames, queued, waiting, asked, shown, done] ${JSON.stringify(got.jump?.[2])}, programs held ${got.jump?.[3]}`)
   for (const s of told) {
     console.log(`${level} ${s.name}: second ${s.from.toFixed(3)} to ${s.to.toFixed(3)}, frames ${s.frames}, wall ${s.wall} s, median ${s.median} ms, over 33.3 ms ${s.over33}, longest ${s.longest} ms, over twice the median ${s.long.length}, programs made ${s.programs}, the most in one frame ${s.most}`)
     console.log(`  long at ${s.long.map((r) => `${r[0]} s (${Math.round(r[1])} ms)`).join(', ')}`)
