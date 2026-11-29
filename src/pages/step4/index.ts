@@ -284,6 +284,8 @@ export function makePage(): PageLogic {
       walk: s.end && s.fig ? { x: s.fig.x, y: s.fig.y, walked: m.walked, pace: s.end.phase === 'walk' ? m.pace : 0 } : null,
       button: { x: b.x, y: b.y, w: b.w, h: b.h, top: b.top },
       ...(low && low.low > 0 ? { tip: low.tip, low: low.low, eye: low.pose.eye, glare: low.glare } : {}),
+      ...(low && low.rig.room !== undefined ? { room: low.rig.room } : {}),
+      ...(low && low.rig.glass !== undefined ? { glass: low.rig.glass } : {}),
       ...(under > 0 ? { under } : {}),
       ...(tear ? { tear } : {}),
       ...(fade ? { fade } : {})

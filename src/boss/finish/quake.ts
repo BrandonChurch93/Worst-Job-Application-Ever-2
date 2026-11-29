@@ -65,17 +65,18 @@ export function cracks(): Seg[] {
     let left = len
     while (left > 0) {
       const id = n++
-      const step = Math.min(left + 8, 24 + 42 * h(id, 1))
-      const kink = h(id, 2) < 0.34 ? (h(id, 8) < 0.5 ? -1 : 1) * (0.42 + 0.5 * h(id, 9)) : (h(id, 8) - 0.5) * 0.14
+      const step = Math.min(left + 6, 11 + 20 * h(id, 1))
+      const big = h(id, 2) < 0.15
+      const kink = big ? (h(id, 8) < 0.5 ? -1 : 1) * (0.3 + 0.4 * h(id, 9)) : (h(id, 8) - 0.5) * 0.56
       a += kink
-      home += kink * 0.45
-      a += (home - a) * 0.3
+      home += kink * (big ? 0.85 : 0.35)
+      a += (home - a) * 0.1
       const x1 = x + Math.cos(a) * step
       const y1 = y + Math.sin(a) * step
       const here = w * (0.12 + 0.88 * Math.pow(Math.max(0, left / len), 1.3))
       out.push({ x0: x, y0: y, x1, y1, d0: d, d1: d + step, w: here, w1: w * (0.12 + 0.88 * Math.pow(Math.max(0, (left - step) / len), 1.3)), seed: h(id, 3) })
-      if (depth < 2 && left > 50 && h(id, 4) < (depth === 0 ? 0.42 : 0.22)) {
-        const turn = a + (h(id, 5) < 0.5 ? -1 : 1) * (0.6 + 0.6 * h(id, 6))
+      if (depth < 2 && left > 50 && h(id, 4) < (depth === 0 ? 0.2 : 0.1)) {
+        const turn = a + (h(id, 5) < 0.5 ? -1 : 1) * (0.5 + 0.55 * h(id, 6))
         run(x1, y1, turn, turn, d + step, left * (0.35 + 0.3 * h(id, 7)), here * 0.72, depth + 1)
       }
       x = x1
@@ -95,16 +96,6 @@ export function cracks(): Seg[] {
     if (!wholeAt(i)) edge(spot(a, midAt(i)), spot(b, midAt(i + 1)), midAt(i), 1.8 + 1.4 * h(i, 15), h(i, 42))
   }
   edge(spot(rayAt(0), coreAt(0)), spot(rayAt(SPLIT), coreAt(SPLIT)), 6, 3.2, 0.37)
-  const r = QUAKE.rings[1]
-  const m = 17
-  let px = 0
-  let py = 0
-  for (let i = 0; i <= m; i++) {
-    const [x, y] = spot((i / m) * TAU, r * (0.7 + 0.6 * h(i % m, 22)))
-    if (i > 0 && h(i, 31) < 0.5) out.push({ x0: px, y0: py, x1: x, y1: y, d0: r - 6, d1: r + 6, w: 1.7, w1: 1.7, seed: h(i, 43) })
-    px = x
-    py = y
-  }
   return out
 }
 
@@ -241,7 +232,7 @@ float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 
 function crackStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    uniforms: { uReach: { value: 0 }, uGlow: { value: 0 }, uTime: { value: 0 }, uWide: { value: QUAKE.wide }, uRoom: { value: 1 }, uThin: { value: 0 }, uOld: { value: 0 } },
+    uniforms: { uReach: { value: 0 }, uGlow: { value: 0 }, uTime: { value: 0 }, uWide: { value: QUAKE.wide }, uRoom: { value: 1 }, uThin: { value: 0 }, uOld: { value: 0 }, uCold: { value: 0 } },
     vertexShader: /* glsl */ `
       attribute vec4 aSeg; varying vec2 vUv; varying vec4 vSeg; varying float vLean;
       void main() {
@@ -255,7 +246,7 @@ function crackStuff(): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uReach; uniform float uGlow; uniform float uTime; uniform float uWide; uniform float uRoom; uniform float uThin; uniform float uOld;
+      uniform float uReach; uniform float uGlow; uniform float uTime; uniform float uWide; uniform float uRoom; uniform float uThin; uniform float uOld; uniform float uCold;
       varying vec2 vUv; varying vec4 vSeg; varying float vLean;
       ${NOISE}
       void main() {
@@ -274,10 +265,10 @@ function crackStuff(): THREE.ShaderMaterial {
         float u = clamp(hit / deep, 0.0, 1.0);
         float head = smoothstep(uReach - 60.0, uReach - 10.0, d);
         float flick = 0.72 + 0.28 * vn(vec2(d * 0.05 - uTime * 3.0, vSeg.x * 0.37));
-        float heat = uGlow * flick * (1.0 + 1.2 * head);
+        float heat = uGlow * flick * (1.0 + 1.2 * head) * smoothstep(0.4, 2.6, w);
         float on = clamp(heat * 1.3, 0.0, 1.0);
-        vec3 gold = vec3(1.0, 0.56, 0.12);
-        vec3 hot = mix(gold, vec3(1.0, 0.9, 0.62), clamp(heat - 0.7, 0.0, 1.0)) * (0.6 + 0.9 * heat);
+        vec3 gold = mix(vec3(1.0, 0.56, 0.12), vec3(0.55, 0.78, 1.2), uCold);
+        vec3 hot = mix(gold, mix(vec3(1.0, 0.9, 0.62), vec3(0.88, 0.96, 1.0), uCold), clamp(heat - 0.7, 0.0, 1.0)) * (0.6 + 0.9 * heat);
         vec3 dark = vec3(0.05, 0.045, 0.042);
         vec3 stone = vec3(0.2, 0.19, 0.18) * uRoom;
         vec3 side = mix(mix(stone, dark, smoothstep(0.0, 0.35, u)), hot * 0.8, u * u * on);
@@ -359,16 +350,16 @@ function craterGeometry(list: Plate[]): THREE.BufferGeometry {
 function gritStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
-    uniforms: { uRoom: { value: 1 } },
+    uniforms: { uRoom: { value: 1 }, uCold: { value: 0 } },
     vertexShader: /* glsl */ `attribute vec4 aGrit; attribute vec2 aTone; varying vec2 vUv; varying vec2 vTone; void main() { vUv = uv; vTone = aTone; vec4 mv = modelViewMatrix * vec4(aGrit.xyz, 1.0); mv.xy += position.xy * aGrit.w; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */ `
-      uniform float uRoom; varying vec2 vUv; varying vec2 vTone;
+      uniform float uRoom; uniform float uCold; varying vec2 vUv; varying vec2 vTone;
       void main() {
         float r = length(vUv - 0.5) * 2.0;
         float dust = step(0.25, vTone.x) * step(vTone.x, 0.75);
         float a = mix(smoothstep(1.0, 0.55, r), (1.0 - r) * (1.0 - r) * step(r, 1.0), dust) * vTone.y;
         if (a < 0.004) discard;
-        vec3 c = vTone.x > 0.75 ? vec3(1.0, 0.72, 0.28) * 1.3 : mix(vec3(0.24, 0.21, 0.19) * uRoom, vec3(0.5, 0.42, 0.33) * (0.4 + 0.6 * uRoom) + vec3(0.3, 0.16, 0.03), dust);
+        vec3 c = vTone.x > 0.75 ? mix(vec3(1.0, 0.72, 0.28) * 1.3, vec3(0.55, 0.78, 1.2) * 0.45, uCold) : mix(vec3(0.24, 0.21, 0.19) * uRoom, vec3(0.5, 0.42, 0.33) * (0.4 + 0.6 * uRoom) + vec3(0.3, 0.16, 0.03) * (1.0 - uCold), dust);
         gl_FragColor = vec4(c, a);
       }`
   })
@@ -379,7 +370,7 @@ function arcStuff(): THREE.ShaderMaterial {
     transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
     uniforms: { uWide: { value: QUAKE.arc.wide } },
     vertexShader: /* glsl */ `
-      attribute vec3 aFrom; attribute vec3 aTo; attribute vec2 aArc; uniform float uWide; varying vec2 vUv; varying vec2 vArc;
+      attribute vec3 aFrom; attribute vec3 aTo; attribute vec2 aArc; uniform float uWide; varying vec2 vUv; flat varying vec2 vArc;
       void main() {
         vUv = uv; vArc = aArc;
         vec3 a = (modelMatrix * vec4(aFrom, 1.0)).xyz;
@@ -388,7 +379,7 @@ function arcStuff(): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * viewMatrix * vec4(a + (b - a) * uv.x + side * (uv.y - 0.5) * uWide, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uWide; varying vec2 vUv; varying vec2 vArc;
+      uniform float uWide; varying vec2 vUv; flat varying vec2 vArc;
       ${NOISE}
       float kn(float i, float s) { return h21(vec2(i * 1.37 + s * 31.0, s * 17.0 + 3.1)) - 0.5; }
       float jag(float x, float n, float s) { float i = floor(x * n); return mix(kn(i, s), kn(i + 1.0, s), fract(x * n)); }
@@ -397,15 +388,18 @@ function arcStuff(): THREE.ShaderMaterial {
         float env = min(1.0, min(vUv.x, 1.0 - vUv.x) * 7.0);
         float off = (jag(vUv.x, 11.0, vArc.x) * 1.3 + jag(vUv.x, 29.0, vArc.x + 0.37) * 0.42) * amp * env;
         float y = (vUv.y - 0.5) * uWide;
-        float wv = 0.3 + 1.3 * h21(vec2(floor(vUv.x * 11.0), vArc.x * 53.0));
-        float d = abs(y - off);
-        float core = smoothstep(wv, wv * 0.3, d);
-        float halo = exp(-d * d / (2.0 + 3.0 * wv));
+        float wv = (1.7 + 1.0 * h21(vec2(floor(vUv.x * 11.0), vArc.x * 53.0))) * (0.35 + 0.65 * env);
+        float g = y - off;
+        float d = abs(g) / max(length(vec2(dFdx(g), dFdy(g))), 1e-5);
+        float core = smoothstep(wv, wv * 0.6, d);
+        float halo = exp(-d * d / (2.0 * (wv * 2.4) * (wv * 2.4)));
         float x0 = 0.28 + 0.36 * h21(vec2(vArc.x * 91.0, 2.0));
         float f = (vUv.x - x0) / 0.3;
         float way = h21(vec2(vArc.x * 13.0, 5.0)) < 0.5 ? -1.0 : 1.0;
         float offF = off + (way * f * 0.3 + jag(vUv.x, 23.0, vArc.x + 0.71) * 0.2) * amp;
-        float fork = step(0.0, f) * step(f, 1.0) * smoothstep(0.7 - 0.4 * f, 0.12, abs(y - offF));
+        float gf = y - offF;
+        float df = abs(gf) / max(length(vec2(dFdx(gf), dFdy(gf))), 1e-5);
+        float fork = step(0.0, f) * step(f, 1.0) * smoothstep(1.6 - 0.9 * f, 0.9 - 0.6 * f, df);
         float a = max(max(core, fork * 0.9), halo * 0.28) * vArc.y;
         if (a < 0.004) discard;
         gl_FragColor = vec4(mix(vec3(1.0, 0.6, 0.15) * 1.1, vec3(1.0, 0.95, 0.75) * 1.7, max(core, fork)), a);
@@ -416,10 +410,10 @@ function arcStuff(): THREE.ShaderMaterial {
 function ringStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
-    uniforms: { uAt: { value: 0 }, uA: { value: 0 }, uSize: { value: QUAKE.ring.to * 1.25 }, uRoom: { value: 1 } },
+    uniforms: { uAt: { value: 0 }, uA: { value: 0 }, uSize: { value: QUAKE.ring.to * 1.25 }, uRoom: { value: 1 }, uCold: { value: 0 } },
     vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform float uAt; uniform float uA; uniform float uSize; uniform float uRoom; varying vec2 vUv;
+      uniform float uAt; uniform float uA; uniform float uSize; uniform float uRoom; uniform float uCold; varying vec2 vUv;
       ${NOISE}
       void main() {
         vec2 p = (vUv - 0.5) * 2.0 * uSize;
@@ -430,7 +424,7 @@ function ringStuff(): THREE.ShaderMaterial {
         float lumps = 0.45 + 0.55 * vn(vec2(atan(p.y, p.x) * 7.0, r * 0.03));
         float a = (band + trail) * lumps * uA;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(mix(vec3(0.5, 0.45, 0.4) * uRoom, vec3(1.0, 0.74, 0.34), band * 0.5), a);
+        gl_FragColor = vec4(mix(mix(vec3(0.5, 0.45, 0.4), vec3(0.4, 0.45, 0.52), uCold) * uRoom, mix(vec3(1.0, 0.74, 0.34), vec3(0.6, 0.8, 1.1), uCold), band * 0.5), a);
       }`
   })
 }
@@ -525,7 +519,9 @@ export function makeQuake(): Quake {
     pose(i: FinishInput, s: FinishState, light?: (e: Emitter) => void): void {
       const q = quakeNow(i, s)
       draws = 0
-      room.light = roomOf(q)
+      room.light = roomOf(q) * (i.room ?? 1)
+      room.env = i.room ?? 1
+      room.glass = i.glass ?? i.room ?? 1
       if (!q) {
         for (const m of all) m.visible = false
         return
@@ -543,6 +539,7 @@ export function makeQuake(): Quake {
       crackMat.uniforms.uGlow!.value = q.echo ? 0.7 * q.k : (0.55 + 0.6 * q.k + 0.7 * peak) * cool * (q.fired >= 0 ? 0.3 * room.beam : 1)
       crackMat.uniforms.uThin!.value = 1 - cool
       crackMat.uniforms.uOld!.value = settle
+      crackMat.uniforms.uCold!.value = q.fired >= 0 ? 1 : 0
       crackMat.uniforms.uTime!.value = q.t
       crackMat.uniforms.uRoom!.value = room.light * room.beam
       crack.visible = grow > 1
@@ -560,8 +557,9 @@ export function makeQuake(): Quake {
         const u = age / QUAKE.ring.life
         ring.position.set(fx, fy, 0.5)
         ringMat.uniforms.uAt!.value = QUAKE.ring.from + (QUAKE.ring.to - QUAKE.ring.from) * (1 - (1 - u) ** 3) * (q.fired >= 0 ? 1 : 0.35 + 0.65 * q.k)
-        ringMat.uniforms.uA!.value = (1 - u) * (q.fired >= 0 ? 0.75 : 0.25 + 0.4 * q.k)
+        ringMat.uniforms.uA!.value = (1 - u) * (q.fired >= 0 ? 0.4 : 0.25 + 0.4 * q.k)
         ringMat.uniforms.uRoom!.value = room.light * room.beam
+        ringMat.uniforms.uCold!.value = q.fired >= 0 ? 1 : 0
       }
 
       const most = q.echo ? Math.min(n.rocks, QUAKE.slabs + QUAKE.fists + QUAKE.echoRocks) : n.rocks
@@ -615,6 +613,7 @@ export function makeQuake(): Quake {
       grit.visible = g > 0
       gritGeo.instanceCount = g
       gritMat.uniforms.uRoom!.value = room.light * room.beam
+      gritMat.uniforms.uCold!.value = q.fired >= 0 ? 1 : 0
       gritData.needsUpdate = true
       toneData.needsUpdate = true
 
@@ -654,6 +653,8 @@ export function makeQuake(): Quake {
     },
     dispose(): void {
       room.light = 1
+      room.env = 1
+      room.glass = 1
       for (const g of [along, quad, stone, slab, craterGeo, crackGeo, gritGeo, arcGeo]) g.dispose()
       for (const m of [crackMat, rockMat, gritMat, arcMat, ringMat]) m.dispose()
       crack.dispose()

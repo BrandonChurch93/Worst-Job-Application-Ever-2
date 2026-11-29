@@ -111,10 +111,10 @@ function flameStuff(): THREE.ShaderMaterial {
 function glowStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...add,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uBurst: { value: 0 }, uRing: { value: 1 }, uCrackle: { value: 0 }, uDark: { value: 0 }, uWide: { value: new THREE.Vector4(1, 1, 0, 0) } },
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uBurst: { value: 0 }, uRing: { value: 1 }, uCrackle: { value: 0 }, uDark: { value: 0 }, uCold: { value: 0 }, uWide: { value: new THREE.Vector4(1, 1, 0, 0) } },
     vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime; uniform float uK; uniform float uBurst; uniform float uRing; uniform float uCrackle; uniform float uDark; uniform vec4 uWide;
+      uniform float uTime; uniform float uK; uniform float uBurst; uniform float uRing; uniform float uCrackle; uniform float uDark; uniform float uCold; uniform vec4 uWide;
       varying vec2 vUv;
       ${NOISE}
       void main() {
@@ -130,7 +130,7 @@ function glowStuff(): THREE.ShaderMaterial {
         float jump = floor(uTime * 15.0);
         float field = fbm(p * 3.4 + jump * 7.31);
         // The crackle keeps off the figure: it jumps round it, thin.
-        float arcs = smoothstep(0.022, 0.0, abs(field - 0.5)) * 1.0 * smoothstep(0.4, 0.62, r) * smoothstep(0.98, 0.7, r) * (0.55 + 0.45 * h21(vec2(jump, 3.0))) * uCrackle;
+        float arcs = smoothstep(0.022, 0.0, abs(field - 0.5)) * 1.0 * smoothstep(0.4, 0.62, r) * smoothstep(0.98, 0.7, r) * (0.55 + 0.45 * h21(vec2(jump, 3.0))) * uCrackle * (1.0 - 0.67 * uCold);
         // While it charges and fires the ground behind the figure is darker, not brighter: a white face does not read on gold light laid over a white page.
         float shade = exp(-r * r * 3.6) * uDark;
         float bright = min(0.85, ((ring * (1.0 - uBurst) + pool * (1.0 - uDark)) * uK + arcs) * smoothstep(1.0, 0.75, r));
@@ -142,7 +142,8 @@ function glowStuff(): THREE.ShaderMaterial {
         float hot = exp(-r * r * 7.0) * 0.42 * min(1.0, uK) * uRing * (1.0 - uBurst);
         if (max(a, max(halo, hot)) < 0.002) discard;
         vec3 col = mix(mix(vec3(1.5, 0.72, 0.1), vec3(1.9, 1.3, 0.4), clamp(ring, 0.0, 1.0)), vec3(2.4, 1.25, 0.1), clamp(arcs * 1.6, 0.0, 1.0));
-        col = mix(vec3(0.3, 0.17, 0.06), col, clamp(bright / max(a, 1e-4), 0.0, 1.0));
+        col = mix(col, vec3(0.8, 1.25, 2.2), uCold);
+        col = mix(mix(vec3(0.3, 0.17, 0.06), vec3(0.08, 0.1, 0.14), uCold), col, clamp(bright / max(a, 1e-4), 0.0, 1.0));
         float lit = 1.0 - (1.0 - halo) * (1.0 - hot);
         vec3 light = (vec3(2.0, 1.6, 0.9) * halo + vec3(2.4, 2.0, 1.1) * hot) / max(halo + hot, 1e-4);
         float all = 1.0 - (1.0 - a) * (1.0 - lit);
@@ -504,6 +505,7 @@ export function makeFinishFx(): FinishFx {
       glowMat.uniforms.uK!.value = Math.min(1.2, Math.max(k, 0.55 * fx.crackle))
       glowMat.uniforms.uRing!.value = fx.ring
       glowMat.uniforms.uCrackle!.value = fx.crackle
+      glowMat.uniforms.uCold!.value = fx.beam ? 1 : 0
       glowMat.uniforms.uDark!.value = 0.75 * Math.min(1, fx.crackle) * (1 - fx.ring)
       glowMat.uniforms.uBurst!.value = fx.burst
       const grow = (0.3 + 0.7 * Math.min(1, k) + 0.9 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * out

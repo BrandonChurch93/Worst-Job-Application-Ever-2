@@ -74,6 +74,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
   const lean = ARENA.lean, leanX = ARENA.leanX
 
   const lump = lumpGeometry(seed + 7)
+  const broken = [kit.tooth, kit.shard].map((m) => ({ m, colour: m.color.clone() }))
   const chips = new THREE.InstancedMesh(lump, kit.chip, SCORCH.chips)
   chips.name = 'arena-chips'
   chips.count = 0
@@ -229,6 +230,10 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     kit.glass.color.copy(PANE.colour).multiplyScalar(room.beam * room.beam)
     kit.glass.clearcoat = PANE.coat * room.beam
     kit.glass.specularIntensity = PANE.shine * room.beam
+    for (const g of broken) {
+      g.m.emissiveIntensity = room.beam * room.glass
+      g.m.color.copy(g.colour).multiplyScalar(room.glass)
+    }
     shadows.visible = on
     if (on && b) {
       wounds.beam.value.set(b.x0, b.y0, b.x1, b.y1)
@@ -281,6 +286,10 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
       kit.glass.color.copy(PANE.colour)
       kit.glass.clearcoat = PANE.coat
       kit.glass.specularIntensity = PANE.shine
+      for (const g of broken) {
+        g.m.emissiveIntensity = 1
+        g.m.color.copy(g.colour)
+      }
       lump.dispose()
       plane.dispose()
       dot.dispose()
