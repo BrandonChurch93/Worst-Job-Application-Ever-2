@@ -227,11 +227,14 @@ export function makeVisitor(k, o = VISITOR, block = null) {
 }
 
 // One event of the visitor, given to the browser as a real pointer, wheel or key event.
-async function send(page, act) {
+// `px` is the device pixels to a pixel of the session. MEASURED 2026-11-29 on round 27: with 2 device pixels to a pixel the browser hands the
+// page half of a wheel's delta (at the visit's first wheel the page's scroll was 14.5 where the run file has 28.9), so the second visit left the
+// first at once. The wheel is given `px` times as large, the page then gets the delta of the first visit, and every step is still held against the run file.
+async function send(page, act, px = 1) {
   if (act.move) await page.mouse.move(act.move[0], act.move[1])
   else if (act.down) await page.mouse.down({ button: act.down })
   else if (act.up) await page.mouse.up({ button: act.up })
-  else if (act.wheel) await page.mouse.wheel(0, act.wheel)
+  else if (act.wheel) await page.mouse.wheel(0, act.wheel * px)
   else if (act.press) await page.keyboard.press(act.press)
   else if (act.keyDown) await page.keyboard.down(act.keyDown)
   else if (act.keyUp) await page.keyboard.up(act.keyUp)
@@ -383,7 +386,7 @@ export async function replay(cfg, run, steps, { plan = steps, cache = null, log 
     for (let i = 0; i <= last; i++) {
       const row = run.rows[i]
       if (Math.abs(t.time - row[COL.time]) > 0.0006 || t.page !== row[COL.page] || r1(t.hero.x) !== row[COL.heroX] || r1(t.hero.y) !== row[COL.heroY] || r1(t.scroll) !== row[COL.scroll]) {
-        throw new Error(`pack: the second visit differs from the first at step ${i}: ${t.page} at ${t.time.toFixed(3)} s, the arrow at ${r1(t.hero.x)}, ${r1(t.hero.y)}; the run file has ${row[COL.page]} at ${row[COL.time]} s, ${row[COL.heroX]}, ${row[COL.heroY]}`)
+        throw new Error(`pack: the second visit differs from the first at step ${i}: ${t.page} at ${t.time.toFixed(3)} s, the arrow at ${r1(t.hero.x)}, ${r1(t.hero.y)}; the run file has ${row[COL.page]} at ${row[COL.time]} s, ${row[COL.heroX]}, ${row[COL.heroY]}; the page's scroll is ${r1(t.scroll)}, the run file has ${row[COL.scroll]}; drawn at ${px} device pixels to a pixel`)
       }
       if (want.has(i)) {
         const shot = await session.page.evaluate(() => window.liveRun.state().png)
@@ -393,7 +396,7 @@ export async function replay(cfg, run, steps, { plan = steps, cache = null, log 
         if (++drawn % 12 === 0) log(`pictures of the run${px > 1 ? ` at ${px} px to a px` : ''}: ${drawn} of ${want.size}`)
       }
       if (i === last) break
-      for (const a of run.acts[i] || []) await send(session.page, a)
+      for (const a of run.acts[i] || []) await send(session.page, a, px)
       t = await tell(session.page, 1 / VISITOR.hz)
     }
   } finally {
@@ -1022,6 +1025,23 @@ export function tierSheet(cfg, run) {
   return { kind: 'site-run-sheet', moment: 'tiers', page: part ? part.unit : run.rows[falls[0].first][COL.page], steps, every: step, each, opens: reveal ? open : null, heading }
 }
 
+// The step at which the machine page's film takes the page (change note 002 item 8), or null where the visitor plays the machine: the first step after the push into the port
+// at which the control is no longer the flippers', on the same page, in a visit in which no ball leaves the port.
+export function filmStep(run) {
+  const rows = run.rows
+  const m = run.moments || {}
+  const have = (v) => v !== null && v !== undefined
+  if (!have(m.flippers) || have(m.leaves)) return null
+  for (let i = m.flippers + 1; i < rows.length && rows[i][COL.page] === rows[m.flippers][COL.page]; i++) if (!rows[i][COL.control]) return i
+  return null
+}
+// The frames of the film for a sheet's steps: the film's frame of each step that lies inside the film, null for a step of the visit outside it.
+export function filmFramesOf(steps, film, scene) {
+  const per = VISITOR.hz / scene.fps
+  const end = film + scene.frames * per
+  return steps.map((i) => (i >= film && i < end ? Math.floor((i - film) / per) : null))
+}
+
 // R5: the six pages on one sheet, the two screens, and one sheet across each page's part of the visitor's run.
 function wholeGroups(cfg, unit, facts) {
   const run = needRun(facts, 'R5')
@@ -1037,6 +1057,21 @@ function wholeGroups(cfg, unit, facts) {
     const steps = spreadSteps(first, last, count)
     return { kind: 'site-run-sheet', page: p.unit, steps, heading: `One visitor's visit in order, sheet ${i + 1} of ${parts.length}, ${pageWords(cfg, p.unit)}: ${span(steps)}` }
   })
+  // Where the machine page plays its scripted scene as a film, the visit's own picture holds the film's first frame for as long as the film plays:
+  // the sheet of that page takes the film's frame at each of its steps inside the film, so that it shows what the visitor sees there (the round 27 pack showed nine like tiles).
+  const film = filmStep(run)
+  const filmPart = film === null ? null : parts.find((p) => film >= p.first && film <= p.last)
+  const filmSheet = filmPart ? sheets.find((x) => x.page === filmPart.unit) : null
+  if (filmSheet) {
+    const scene = sceneOf()
+    const frames = filmFramesOf(filmSheet.steps, film, scene)
+    const shown = frames.map((x, k) => (x === null ? 0 : k + 1)).filter(Boolean)
+    if (shown.length) {
+      filmSheet.film = frames
+      filmSheet.scene = { unit: scene.unit, tier: SCENE.tier, from: scene.from.frame, fps: scene.fps }
+      filmSheet.heading += `. Frames ${shown[0]} to ${shown[shown.length - 1]} are frames of the film the page plays there, each at its time in the visit`
+    }
+  }
   const tiers = tierSheet(cfg, run)
   if (tiers) sheets.splice(sheets.findIndex((x) => x.page === tiers.page) + 1, 0, tiers)
   return [
@@ -1371,8 +1406,7 @@ export function motionPlan(cfg, run) {
   }
   // Where the machine page plays its scene as a film (change note 002 item 8) the visitor gets no flipper: the site says the control is the flippers' only for the push into the port
   // and takes it back on the same page before a ball has left the port. The arrow stays sealed, the rows hold no ball and no camera: no sheet is made, and the plan says so.
-  let film = null
-  if (have(m.flippers) && !have(m.leaves)) for (let i = m.flippers + 1; i <= last && film === null && rows[i][COL.page] === rows[m.flippers][COL.page]; i++) if (!rows[i][COL.control]) film = i
+  const film = filmStep(run)
   const filmed = film !== null
   if (filmed) leftOut.push('flippers: the machine page plays its scripted scene as a film, the visitor gets no flipper and the ball never leaves the port in the rows, so no sheet stands under that heading')
   if (have(m.flippers) && !filmed) {
@@ -1484,7 +1518,7 @@ export function motionPlan(cfg, run) {
     const marks = sceneMarks(cfg, run, scene, film)
     const steps = marks.map((x) => x.step)
     const films = marks.filter((x) => x.frame !== null).length
-    const heading = `The machine page plays its scripted scene as a film, ${timeOf(film)} to ${timeOf(film + (scene.frames * VISITOR.hz) / scene.fps)} of the visit: whole frames at the scene's own events in order, not consecutive, at ${whole}% of the page's size. Under a frame: its time in the visit and its event. Frames 1 to ${films} are frames of the film, drawn anew by the site's film path at the tier ${SCENE.tier} from the unit the page's video is cut from: in the visit's own picture the page stands on the film's first frame while the film plays.${films < marks.length ? ` Frame ${marks.length} is the visit's own picture at the step the arrow is the visitor's again.` : ''}`
+    const heading = `The machine page plays its scripted scene as a film, ${timeOf(film)} to ${timeOf(film + (scene.frames * VISITOR.hz) / scene.fps)} of the visit: whole frames at the scene's own events in order, not consecutive, at ${whole}% of the page's size. Under a frame: its time in the visit and its event. Frames 1 to ${films} are frames of the film the page plays there.${films < marks.length ? ` Frame ${marks.length} is the page again at the step the arrow is the visitor's again.` : ''}`
     if (steps.length) items.push({ kind: 'site-run-sheet', moment: SCENE.moment, page: rows[film][COL.page], steps, run: steps, every: null, part: null, apart: null, film: marks.map((x) => x.frame), labels: marks.map((x) => x.label), scene: { unit: scene.unit, tier: SCENE.tier, from: scene.from.frame, fps: scene.fps }, heading })
   }
   // In the order they happen, a run's sheets side by side.

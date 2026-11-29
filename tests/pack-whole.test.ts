@@ -1,8 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { packPlan } from '../tools/lib/pack-plan.mjs'
-import { COL, FALLS, FLIPS, KEYS, MACHINE, REACH, SAVE, SAVE_BOX, SITE, TIERS, TURNS, VISITOR, ballAt, downAt, fallsOf, makeVisitor, overBat, reachGap, saveHolds, saveWindow, revealOf, tierSheet, tiersOf, windowHolds } from '../tools/lib/pack-site.mjs'
+import { BANNED, packPlan } from '../tools/lib/pack-plan.mjs'
+import { COL, FALLS, FLIPS, KEYS, MACHINE, REACH, SAVE, SAVE_BOX, SCENE, SITE, TIERS, TURNS, VISITOR, ballAt, downAt, fallsOf, filmFramesOf, filmStep, makeVisitor, overBat, reachGap, saveHolds, saveWindow, revealOf, tierSheet, tiersOf, windowHolds } from '../tools/lib/pack-site.mjs'
 import { FLIP, FLIP_REACH, MID, MOUTH, R, TIER_Y, W } from '../src/table/layout'
 import { SHIVER, TURN, shiverSeconds } from '../src/stage/turn'
 
@@ -254,5 +254,53 @@ describe('the visitor at the flippers', () => {
     // A bat of the machine needs 8 steps for its stroke: the hold outlasts it.
     expect(FLIPS.holdSteps).toBeGreaterThan(8)
     expect(lines.some((l) => l.includes('ShiftRight'))).toBe(false)
+  })
+})
+
+describe('the story sheet of a machine page that plays its scene as a film', () => {
+  // Six pages of one length. On the machine page the control is the flippers' for 20 steps from the page's step 40 (the push into the port), then the film takes the page and no ball leaves the port.
+  const scene = JSON.parse(fs.readFileSync(path.join(root, SCENE.data), 'utf8')) as { unit: string; frames: number; fps: number; from: { frame: number } }
+  const per = VISITOR.hz / scene.fps
+  const len = scene.frames * per
+  const size = len + 400
+  const names = ['marketing', 'step1', 'step2', 'step3', 'step4', 'step5']
+  const units = cfg.film.units.map((u: { id: string }) => u.id)
+  const all: (number | string)[][] = []
+  for (const [p, name] of names.entries()) for (let i = 0; i < size; i++) all.push([(p * size + i) / VISITOR.hz, name, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, p === 3 && i >= 40 && i < 60 ? 1 : 0])
+  const flippers = 3 * size + 40
+  const film = flippers + 20
+  const facts = { rows: all, pages: names.map((page, p) => ({ page, unit: units[p], first: p * size, last: p * size + size - 1 })), moments: { flippers, falls: [] } }
+
+  it('finds the step at which the film takes the page, and none where a ball leaves the port or the page gives no flipper', () => {
+    expect(all[film - 1]![COL.control]).toBe(1)
+    expect(all[film]![COL.control]).toBe(0)
+    expect(filmStep(facts)).toBe(film)
+    expect(filmStep({ rows: all, moments: { flippers, leaves: flippers + 30 } })).toBe(null)
+    expect(filmStep({ rows: all, moments: {} })).toBe(null)
+  })
+
+  it('gives each step inside the film its frame of the film and no frame to a step outside it', () => {
+    expect(filmFramesOf([film - 1, film, film + per, film + len - 1, film + len], film, scene)).toEqual([null, 0, 1, scene.frames - 1, null])
+  })
+
+  it('shows frames of the film on the sheet of the machine page where the film plays, no frame twice, and says so in a heading with no banned word', () => {
+    type File = { kind: string; page?: string; name: string; heading: string; steps?: number[]; film?: (number | null)[]; scene?: unknown }
+    const plan = packPlan(cfg, { role: 'R5', round: 27, unit: SITE, facts: facts as never }) as { sets: { files: File[] }[] }
+    const files = plan.sets.flatMap((x) => x.files)
+    const sheet = files.find((f) => f.kind === 'site-run-sheet' && f.page === units[3])!
+    expect(sheet.steps!.length).toBe(count)
+    expect(sheet.film!.length).toBe(count)
+    sheet.steps!.forEach((i, k) => expect(sheet.film![k]).toBe(i >= film && i < film + len ? Math.floor((i - film) / per) : null))
+    const shown = sheet.film!.filter((x): x is number => x !== null)
+    expect(shown.length).toBeGreaterThanOrEqual(6)
+    expect(new Set(shown).size).toBe(shown.length)
+    // The page at rest before the film and the page after it are the visit's own pictures.
+    expect(sheet.film![0]).toBe(null)
+    expect(sheet.film![count - 1]).toBe(null)
+    expect(sheet.scene).toEqual({ unit: scene.unit, tier: SCENE.tier, from: scene.from.frame, fps: scene.fps })
+    const at = sheet.film!.map((x, k) => (x === null ? 0 : k + 1)).filter(Boolean)
+    expect(sheet.heading).toContain(`Frames ${at[0]} to ${at[at.length - 1]} are frames of the film the page plays there, each at its time in the visit`)
+    for (const f of files) expect(BANNED.test(f.heading)).toBe(false)
+    for (const f of files.filter((x) => x !== sheet)) expect(f.film).toBe(undefined)
   })
 })

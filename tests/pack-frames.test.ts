@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { packPlan } from '../tools/lib/pack-plan.mjs'
+import { BANNED, packPlan } from '../tools/lib/pack-plan.mjs'
 import { wrap } from '../tools/lib/pack-build.mjs'
 import { CLOSE, CLOSE_PX, COL, DROP, FIELD_WORDS, FULL_WORDS, GATE, GIVES, HANDS, KEYS, MOVES, PAGE_HAS, SAVE, SCENE as SHOWN, SEAT, SITE, STANDS, TAKEN, TAKES, TURNS, VISITOR, holdsBox, keyBlock, makeVisitor, motionPlan, seatWindows } from '../tools/lib/pack-site.mjs'
 import { FORM_BOTTOM, PAPER, SLOT, ZONE } from '../src/pages/step1/layout'
@@ -463,9 +463,10 @@ describe('the motion pack of a recorded visit', () => {
     // The heading says what the sheet is and where its pictures come from, and does not call them consecutive.
     expect(f.heading.startsWith('The machine page plays its scripted scene as a film, ')).toBe(true)
     expect(f.heading).toContain("whole frames at the scene's own events in order, not consecutive")
-    expect(f.heading).toContain(`Frames 1 to ${films.length} are frames of the film, drawn anew by the site's film path at the tier ${SHOWN.tier}`)
-    expect(f.heading).toContain("in the visit's own picture the page stands on the film's first frame while the film plays")
-    expect(f.heading).toContain(`Frame ${f.steps.length} is the visit's own picture at the step the arrow is the visitor's again`)
+    expect(f.heading).toContain(`Frames 1 to ${films.length} are frames of the film the page plays there.`)
+    expect(f.heading).toContain(`Frame ${f.steps.length} is the page again at the step the arrow is the visitor's again`)
+    // No heading may hold a word the pack tool bans: the pack of round 27 stopped on the word "draft" in this one.
+    expect(BANNED.test(f.heading)).toBe(false)
     expect(f.heading).not.toContain('Consecutive')
     expect(f.heading).toContain(`${time(filmIn)} to ${time(over)}`)
   })
