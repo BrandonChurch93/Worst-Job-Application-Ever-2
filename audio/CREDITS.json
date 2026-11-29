@@ -26,6 +26,13 @@
       "limit": 4677,
       "from": "Brandon, by Partner, change note 003 update 4, 2026-11-27",
       "words": "\"2,000 ElevenLabs credits for everything in change notes 002 and 003 together: narration, the shout, and every new sound effect\"; \"the ledger does not pass 4,677 without his word\"."
+    },
+    {
+      "limit": 4214,
+      "hold": true,
+      "since": "2026-11-29T19:48:11Z",
+      "from": "Brandon, by Partner's mail of 12:41 PM MT, 2026-11-29 (his words of about 12:39 PM MT; a hold at the total of that moment, not a new budget)",
+      "words": "\"Let's hold off on spending more audio tokens now.\" Partner's reading: \"Audio: spend no more ElevenLabs credits from now until he says so. This covers tests too.\""
     }
   ],
   "caps": [
@@ -2657,6 +2664,16 @@
       "cost": 40,
       "how": "reported by the response",
       "cap": "shout"
+    },
+    {
+      "n": 256,
+      "time": "2026-11-29T19:48:11Z",
+      "endpoint": "none: a hold on every paid call",
+      "what": "hold",
+      "asked": "nothing, no call",
+      "answer": "Brandon, by Partner's mail of 12:41 PM MT, 2026-11-29 (his words of about 12:39 PM MT; a hold at the total of that moment, not a new budget): \"Let's hold off on spending more audio tokens now.\" Partner's reading: \"Audio: spend no more ElevenLabs credits from now until he says so. This covers tests too.\" No paid call is made while it stands; the total stays 4214.",
+      "cost": 0,
+      "how": "a statement costs nothing"
     }
   ]
 }

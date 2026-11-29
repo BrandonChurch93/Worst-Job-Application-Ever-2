@@ -1,12 +1,13 @@
 # The sound credits of this build
 
-This build may spend at most 10000 ElevenLabs credits in all, on every call of every kind. 2000 of them are held back for what Brandon asks for at the review, so the build stops at 4677 before it. Nothing extra is made once the total passes 8000.
+This build may spend at most 10000 ElevenLabs credits in all, on every call of every kind. 2000 of them are held back for what Brandon asks for at the review, so the build stops at 4214 before it. Nothing extra is made once the total passes 8000.
 
 The count is of this build's own calls, never of what the account has left: the account is shared with other builds. Every call goes through `npm run credits`, which writes its row here before it returns and makes no call that would pass the limit. A sound effect is never asked for without its length. `kit/addenda/001-sound-budget-and-narrator.md` sets these rules. This file is written by the tool from `audio/CREDITS.json`.
 
-Running total: 4214 of 10000. Calls: 255.
+Running total: 4214 of 10000. Calls: 256.
 
-Hard limit: 4677. Brandon, by Partner, change note 003 update 4, 2026-11-27: "2,000 ElevenLabs credits for everything in change notes 002 and 003 together: narration, the shout, and every new sound effect"; "the ledger does not pass 4,677 without his word". Left before it: 463. No call is made that would pass it.
+Hard limit: 4214. Brandon, by Partner's mail of 12:41 PM MT, 2026-11-29 (his words of about 12:39 PM MT; a hold at the total of that moment, not a new budget): "Let's hold off on spending more audio tokens now." Partner's reading: "Audio: spend no more ElevenLabs credits from now until he says so. This covers tests too." Left before it: 0. No call is made that would pass it.
+Also standing, above it: 4677. Brandon, by Partner, change note 003 update 4, 2026-11-27: "2,000 ElevenLabs credits for everything in change notes 002 and 003 together: narration, the shout, and every new sound effect"; "the ledger does not pass 4,677 without his word".
 
 ## Caps
 
@@ -280,3 +281,4 @@ Hard limit: 4677. Brandon, by Partner, change note 003 update 4, 2026-11-27: "2,
 | 253 | 2026-11-28T14:10:35Z | none: a statement before a spend | Stated before the spend (change note 004 item 7): the shout, up to three takes | nothing, no call | The applicant's one line, the words I have five years of experience (his pick, change note 004), in the voice Jerry B. - Gruff and Gritty Commander (TxWZERZ5Hc6h9dGxVmXa), model eleven_v4, stability 0, speed 0.7: the recipe of the take he heard (round 2, A take 4). Up to three takes: take 1 of 84 characters is about 38 credits, take 2 of 92 characters about 41, a third at most 42; about 121 in all, under the cap of 150. The animation is built and measured (the camera reads the finish from the take's own phrase times, 74866ea1), and the take is laid inside the charge so that its third phrase lands on the fire. Chosen by his measures: low middle pitch, no gap inside, loudness rising to the end, the file not ending on a sounding voice; not the highest take. | 0 | a statement costs nothing | 4137 |
 | 254 | 2026-11-28T14:10:50Z | POST /v1/text-to-speech | The shout round 3 take 1, I have five years of experience, voice Jerry B. Gruff and Gritty Commander, speed 0.7 (change note 004 item 7) | 84 characters, stability 0, speed 0.7, model eleven_v4 | HTTP 200, 2.9 s | 37 | reported by the response | 4174 |
 | 255 | 2026-11-28T14:10:53Z | POST /v1/text-to-speech | The shout round 3 take 2, I have five years of experience with the first words drawn out, voice Jerry B. Gruff and Gritty Commander, speed 0.7 (change note 004 item 7) | 92 characters, stability 0, speed 0.7, model eleven_v4 | HTTP 200, 2.0 s | 40 | reported by the response | 4214 |
+| 256 | 2026-11-29T19:48:11Z | none: a hold on every paid call | hold | nothing, no call | Brandon, by Partner's mail of 12:41 PM MT, 2026-11-29 (his words of about 12:39 PM MT; a hold at the total of that moment, not a new budget): "Let's hold off on spending more audio tokens now." Partner's reading: "Audio: spend no more ElevenLabs credits from now until he says so. This covers tests too." No paid call is made while it stands; the total stays 4214. | 0 | a statement costs nothing | 4214 |
