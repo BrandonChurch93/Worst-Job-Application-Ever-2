@@ -5,6 +5,7 @@ import { wallSeconds } from './clock'
 import { clockText } from './device'
 import { draw } from './glyphs'
 import { icon, setIcon } from './icons'
+import { BAR_WORDS, DOCK_CAPSULE } from './kept'
 import css from './interface.module.css'
 import { mountMenu } from './menu'
 import { names } from './names'
@@ -26,6 +27,8 @@ const SOUND_LOOK_MS = 250
 const NOTICE_LEAVE_MS = 260
 // The air between the row's lower edge and the hairline of the careers page's footer, in px of the screen.
 const FOOT_AIR = 8
+// The air the row keeps to the window's right edge, in px of the screen. A row that would end past it goes to its narrow form.
+const EDGE_ROOM = 8
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string | undefined, parent?: HTMLElement): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag)
@@ -88,6 +91,8 @@ function soundButton(api: InterfaceApi, parent: HTMLElement): { button: HTMLButt
 
 export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   const root = el('div', css.root, host)
+  root.dataset.capsule = DOCK_CAPSULE
+  root.dataset.barWords = BAR_WORDS
   const off: (() => void)[] = []
   const listen = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void, capture = false) => {
     window.addEventListener(type, fn, capture)
@@ -108,12 +113,14 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   }
   const live = el('div', css.live, root)
   // On a small picture the row keeps its least size and no longer fits the strip. It then stands above the picture where the window has room there, and on a capsule over the page where it has none.
+  // Where the whole row would end past the window's right edge, the control that skips a step shows its sign alone. Its words stay in the page as its name.
   const fit = (r: { top: number; width: number }) => {
+    root.dataset.tight = 'false'
     root.dataset.row = 'strip'
     const h = live.offsetHeight
     if (!h) return
-    if (live.offsetTop + h / 2 <= (STRIP * r.width) / PAGE_W) return
-    root.dataset.row = r.top >= h + ROW_ROOM ? 'above' : 'over'
+    if (live.offsetTop + h / 2 > (STRIP * r.width) / PAGE_W) root.dataset.row = r.top >= h + ROW_ROOM ? 'above' : 'over'
+    if (live.getBoundingClientRect().right > document.documentElement.clientWidth - EDGE_ROOM) root.dataset.tight = 'true'
   }
   place()
   // The picture may get its new size in a listener that runs after this one: look again once all of them have run.
@@ -123,6 +130,8 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   })
   const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null
   watch?.observe(api.canvas)
+  // The row grows when the skip control comes and when its words get their outlines: its form is looked at again.
+  watch?.observe(live)
 
   // The sound bar of the careers page (change note 004, item 6): one line and one button across the foot, while the browser still blocks sound.
   const notice = el('div', css.notice, root)
@@ -140,6 +149,7 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
     if (noticeState === 'never' && wanted) {
       noticeState = 'shown'
       notice.hidden = false
+      if (BAR_WORDS === 'row') root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
     } else if (noticeState === 'shown' && !wanted) {
       noticeState = 'leaving'
       notice.dataset.leaving = 'true'
@@ -233,6 +243,7 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   bar.addEventListener('focusin', wake)
 
   const look = window.setInterval(() => {
+    if (BAR_WORDS === 'row' && noticeState === 'shown') root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
     showNotice()
     liveSound.update()
     barSound.update()

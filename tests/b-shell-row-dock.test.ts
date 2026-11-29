@@ -7,6 +7,7 @@ import { SCREEN_H } from '../src/shell/parts'
 import type { Frame } from '../src/stage/stage'
 import type { Shape } from '../src/stage/types'
 import { footOf, FOOT_RULE } from '../src/ui/backing'
+import { BAR_WORDS, DOCK_CAPSULE } from '../src/ui/kept'
 
 const sheet = readFileSync('src/ui/interface.module.css', 'utf8')
 const code = readFileSync('src/ui/interface.ts', 'utf8')
@@ -68,14 +69,22 @@ describe('the dock of the row of controls on the careers page', () => {
     }
   })
 
-  it('the bar no longer leaves room for the row: the row does not stand on it', () => {
-    expect(sheet).not.toContain('var(--row')
-    expect(code).not.toContain("'--row'")
+  it('the bar leaves no gap for the row, and one word of kept.ts brings the gap back', () => {
+    expect(BAR_WORDS).toBe('edge')
+    expect(code).toContain('root.dataset.barWords = BAR_WORDS')
+    expect(code.match(/setProperty\('--row'/g)).toHaveLength(2)
+    expect(code.match(/if \(BAR_WORDS === 'row'[^\n]*setProperty\('--row'/g)).toHaveLength(2)
+    expect(sheet.match(/var\(--row/g)).toHaveLength(1)
+    expect(ruleOf(".root[data-bar-words='row'] .notice")).toContain('padding-left: calc(var(--row, 0px) + max(16px, calc(var(--u) * 40)));')
+    expect(ruleOf('.notice')).toContain('padding: 0 max(16px, calc(var(--u) * 40));')
   })
 
-  it('the capsule is the dark of the film\'s bar', () => {
+  it('the capsule is the dark of the film\'s bar, and one word of kept.ts brings the white one back', () => {
+    expect(DOCK_CAPSULE).toBe('dark')
+    expect(code).toContain('root.dataset.capsule = DOCK_CAPSULE')
     const dark = ruleOf(".root[data-mode='film'] .bar").match(/background: (rgb\([0-9, ]+\));/)
     expect(dark).not.toBeNull()
-    expect(ruleOf(".root[data-mode='live'][data-step='0'][data-row='over'] .live")).toContain(`background-color: ${dark![1]};`)
+    expect(ruleOf(".root[data-mode='live'][data-step='0'][data-capsule='dark'][data-row='over'] .live")).toContain(`background-color: ${dark![1]};`)
+    expect(ruleOf(".root[data-mode='live'][data-step='0'][data-row='over'] .live")).toContain('background-color: #ffffff;')
   })
 })
