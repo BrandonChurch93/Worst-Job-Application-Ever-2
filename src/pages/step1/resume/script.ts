@@ -144,7 +144,7 @@ export function planResume(w: Writer): { drop: number; bite: number; lost: numbe
   if (turn - AFTER.look > w.free() && turn - AFTER.look < TURN) w.cue(turn - AFTER.look, { react: 'doubleTake' })
   if (pull(turn - AFTER.up[0], turn - AFTER.up[1], ZONE.x + ZONE.w * AFTER.under.x, ZONE.y + ZONE.h * AFTER.under.y, { ease: 'out', arc: 8 })) w.cue(turn - AFTER.sag, { react: 'cower' })
   const wide = buttonWidth('copy:step1.continue')
-  if (pull(turn - AFTER.go[0], turn - AFTER.go[1], RIGHT - 5 - wide / 2 + AFTER.on.x, CONTINUE_Y + 5 + config.scale.sizes.button / 2 + AFTER.on.y, { ease: 'smooth', arc: -18 }) && turn - AFTER.press + 0.09 < TURN) {
+  if (pull(turn - AFTER.go[0], turn - AFTER.go[1], RIGHT - wide / 2 + AFTER.on.x, CONTINUE_Y + 5 + config.scale.sizes.button / 2 + AFTER.on.y, { ease: 'smooth', arc: -18 }) && turn - AFTER.press + 0.09 < TURN) {
     w.cue(turn - AFTER.press - 0.03, { react: 'tap' })
     w.hold(turn - AFTER.press, turn - AFTER.press + 0.09)
   }

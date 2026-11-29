@@ -2,7 +2,7 @@ import { config } from '../../config'
 import type { LayoutNode } from '../../copy'
 import { find, node, text } from '../../shell/layout'
 import { block } from '../../shell/metrics'
-import { button, buttonWidth, HEADER, page, PAGE_W, RIGHT, SCREEN_H, stepHead, TYPE } from '../../shell/parts'
+import { ACTION, actionRule, button, buttonWidth, HEADER, LEFT, page, PAGE_W, RIGHT, SCREEN_H, stepHead, TYPE } from '../../shell/parts'
 import { registerData, words } from '../../shell/words'
 import legends from './legends.json'
 
@@ -16,6 +16,8 @@ export type RowName = (typeof ROWS)[number]
 
 export const FW = 1100
 export const FX = (PAGE_W - FW) / 2
+// A field at rest stands on the form's grid, at the left edge and the width of step 1's field. The machines keep the middle of the page, FX and FW.
+export const REST = { x: LEFT, w: RIGHT - LEFT }
 export const FH = sizes.field
 export const HEAD_Y = HEADER.contentY + 12
 export const ROW_Y = HEAD_Y + 84
@@ -24,7 +26,7 @@ export const TRAY_H = 448
 export const COIN = { r: 13, wall: 14, clear: 0.3, fall: 2600, spring: 0.38, least: 150, hops: 2, rows: 2, roll: 150, pitch: 23, stack: 1.4 }
 // One field stands on the page at a time. The one that is done leaves to the left by this much and the next comes in from the right.
 export const FIELDS = 3
-export const SLIDE = { far: 1560, long: 0.42, hold: 0.7, filmHold: 0 }
+export const SLIDE = { far: 1840, long: 0.42, hold: 0.7, filmHold: 0 }
 export const TRAY_Z = heights.machineTray
 export const TOP = heights.machineMinTop
 export const PAD = 24
@@ -36,7 +38,7 @@ export const rowY = (_i = 0): number => ROW_Y
 export const trayY = (_i = 0): number => ROW_Y + FH + TRAY_GAP
 export const PROMPT_Y = trayY() + 30
 // The lowest band of the page is kept for the spoken words: the footnote stands above it, under the stage.
-export const BAND = 150
+export const BAND = ACTION.band
 export const NOTE_Y = trayY() + 10
 
 // Each machine is laid out and run at the size it was built, on a stage of its own, and drawn `times` larger about the stage's upper left corner, `up` px higher on the page.
@@ -157,15 +159,15 @@ function rowNodes(i: number): LayoutNode[] {
   const y = rowY(i)
   const capY = y + (FH - block(TYPE.value.font, 'X', TYPE.value.px).cap) / 2
   const value = (suffix: string, key: string, cond: string, soft: boolean): LayoutNode =>
-    text(`${name}-${suffix}`, key, { ...TYPE.value, wrap: FW - 116, ...(soft ? { ink: 'soft' } : {}) }, FX + PAD, capY, { part: 'type', on: VALUE_Z, states: [`${name}-${cond}`] })
+    text(`${name}-${suffix}`, key, { ...TYPE.value, wrap: REST.w - 116, ...(soft ? { ink: 'soft' } : {}) }, REST.x + PAD, capY, { part: 'type', on: VALUE_Z, states: [`${name}-${cond}`] })
   const values: LayoutNode[] = []
   if (name === 'birth') values.push(value('ask', 'copy:step2.rows.birth.placeholder', 'ask', true), value('typed', 'runtime:step2.birth', 'typing', false))
-  const chevron = node(`${name}-chevron`, 'chevron', [FX + FW - PAD - 28, y + (FH - 28) / 2, 28, 28], { part: 'rows', shape: 'none' })
+  const chevron = node(`${name}-chevron`, 'chevron', [REST.x + REST.w - PAD - 28, y + (FH - 28) / 2, 28, 28], { part: 'rows', shape: 'none' })
   const here = { states: [`${name}-here`] }
   return [
-    text(`${name}-label`, `copy:step2.rows.${name}.label`, ROW_TITLE, FX, HEAD_Y + 6, { part: 'type', ...here }),
-    text(`${name}-helper`, `copy:step2.rows.${name}.helper`, ROW_HELPER, FX, HEAD_Y + 42, { part: 'type', ...here }),
-    node(`${name}-pocket`, 'field', [FX, y, FW, FH], { part: 'rows', r: 14, children: name === 'birth' ? values : [...values, chevron], ...here })
+    text(`${name}-label`, `copy:step2.rows.${name}.label`, ROW_TITLE, REST.x, HEAD_Y + 6, { part: 'type', ...here }),
+    text(`${name}-helper`, `copy:step2.rows.${name}.helper`, ROW_HELPER, REST.x, HEAD_Y + 42, { part: 'type', ...here }),
+    node(`${name}-pocket`, 'field', [REST.x, y, REST.w, FH], { part: 'rows', r: 14, children: name === 'birth' ? values : [...values, chevron], ...here })
   ]
 }
 
@@ -240,11 +242,10 @@ export function buildLayout(): LayoutNode {
   const rows: LayoutNode[] = []
   for (let i = 0; i < 3; i++) rows.push(...rowNodes(i))
   const w = buttonWidth('copy:step2.continue')
-  const by = SCREEN_H - 40 - sizes.button
-  const go = button('continue', RIGHT - w, by, w, 'copy:step2.continue', { part: 'shell', tone: 'metal' })
+  const go = button('continue', RIGHT - w, ACTION.y, w, 'copy:step2.continue', { part: 'shell', tone: 'metal' })
   find(go, 'continue-label').tone = 'ink'
-  const note = text('note', 'copy:step2.note', { ...ROW_HELPER, wrap: FW }, FX, NOTE_Y, { part: 'type', states: ['note'] })
-  return page('step2', SCREEN_H, [...stepHead(2), ...rows, ...holes, ...stages, ...plates, note, go])
+  const note = text('note', 'copy:step2.note', { ...ROW_HELPER, wrap: REST.w }, REST.x, NOTE_Y, { part: 'type', states: ['note'] })
+  return page('step2', SCREEN_H, [...stepHead(2), ...rows, ...holes, ...stages, ...plates, note, actionRule(), go])
 }
 
 // What the page shows: which fields stand on it (none while a machine is out), which machine is out, which has the page open under it, and the line over it: '' for none, or 'typing', 'done', 'missed'. `value` is what the date's field holds: 'ask' or 'typing'.

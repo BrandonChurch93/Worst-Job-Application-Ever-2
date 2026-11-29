@@ -9,7 +9,7 @@ import { words } from '../../shell/words'
 import { frame } from '../../stage/camera'
 import type { DrawList, GagInfo, Hint, PageContext, PageLogic, Pointer, Shape, SheetFrame, StepIo, Tone } from '../../stage/types'
 import type { FieldProgress } from '../../stage/types'
-import { buildLayout, COIN, CRANK, DIAL, DIAL_BODY, dialPlate, dialTop, FH, FIELDS, FW, FX, HOLE, PAD, reelId, reelType, ROWS, rowY, SHEET, SIGN_TYPE, SIGN_Z, SLIDE, SLOT, statesOf, STOP_Z, stopId, TOP, TRAY_Z, trayY, VALUE_Z, scaleOf, SH, SW } from './layout'
+import { buildLayout, COIN, CRANK, DIAL, DIAL_BODY, dialPlate, dialTop, FH, FIELDS, FW, FX, HOLE, PAD, reelId, REST, reelType, ROWS, rowY, SHEET, SIGN_TYPE, SIGN_Z, SLIDE, SLOT, statesOf, STOP_Z, stopId, TOP, TRAY_Z, trayY, VALUE_Z, scaleOf, SH, SW } from './layout'
 import { actingAt, AWAY, FILM, filmAt, LAID, LANDING, LEVER_AT, PEEL_AT, TOSS, pointerAt, poses, reactions, type Mark, type Marks } from './script'
 
 const dt = 1 / stepHz
@@ -284,7 +284,7 @@ export function makePage(): PageLogic {
   let held = false
   const inStop = (p: { x: number; y: number }, r: number): boolean => p.x >= stops[r]!.x - STOP.reach && p.x <= stops[r]!.x + stops[r]!.w + STOP.reach && p.y >= stops[r]!.y - STOP.reach && p.y <= stops[r]!.y + stops[r]!.h + STOP.reach
   const fieldAt = (i: number): { x: number; y: number } => ({ x: FX + FW / 2, y: rowY(i) + FH / 2 })
-  const inField = (p: { x: number; y: number }, i: number): boolean => p.x >= FX && p.x <= FX + FW && p.y >= rowY(i) && p.y <= rowY(i) + FH
+  const inField = (p: { x: number; y: number }, i: number): boolean => p.x >= REST.x && p.x <= REST.x + REST.w && p.y >= rowY(i) && p.y <= rowY(i) + FH
   const overGo = (p: { x: number; y: number }): boolean => p.x >= go.x && p.x <= go.x + go.w && p.y >= go.y && p.y <= go.y + go.h
   const still = (sl: SlotState): boolean => sl.phase === 'rest' || sl.stopped.every((v) => v >= REEL.still)
   const settled = (): string[] | null => (still(s.slot) ? SLOT.strips.map((strip, r) => strip[mod(Math.round(reelPos(s.slot, r)), strip.length)]!) : null)
@@ -1362,15 +1362,15 @@ export function makePage(): PageLogic {
     const here = s.open >= 0 ? (leaving ? [s.open] : []) : s.field < FIELDS && !s.done[s.field] ? [s.field] : []
     for (const i of here) {
       const y = rowY(i)
-      if (i !== 1) chevron(out, `${ROWS[i]}-chevron`, FX + FW - 24 - 28 + dx[i]!, y + (FH - 28) / 2, 0)
+      if (i !== 1) chevron(out, `${ROWS[i]}-chevron`, REST.x + REST.w - 24 - 28 + dx[i]!, y + (FH - 28) / 2, 0)
       const lit = leaving || (i === 1 && s.birth.focus && !s.done[1])
-      if (lit) out.push({ id: 'field-focus', part: 'rows', kind: 'box', x: FX + 14 + dx[i]!, y: y + FH - 5, w: FW - 28, h: 3, z0: 0.1, z1: 0.5, tone: 'accent', v: [0.3] })
+      if (lit) out.push({ id: 'field-focus', part: 'rows', kind: 'box', x: REST.x + 14 + dx[i]!, y: y + FH - 5, w: REST.w - 28, h: 3, z0: 0.1, z1: 0.5, tone: 'accent', v: [0.3] })
     }
     const blink = Math.floor(s.time * 2) % 2 === 0
     const caret = blink && s.slide < 0 && s.open < 0 && s.field === 1 && s.birth.focus && !s.done[1]
     if (caret) {
       const wide = (s.birth.typed.length > 0 ? measure(TYPE.value.font, dateMask(s.birth.typed), TYPE.value.px).width : 0) + 4
-      out.push({ id: 'field-caret', part: 'rows', kind: 'box', x: FX + PAD + wide, y: rowY(s.field) + 16, w: 3, h: FH - 32, z0: 0.1, z1: 0.5, tone: 'ink' })
+      out.push({ id: 'field-caret', part: 'rows', kind: 'box', x: REST.x + PAD + wide, y: rowY(s.field) + 16, w: 3, h: FH - 32, z0: 0.1, z1: 0.5, tone: 'ink' })
     }
     if (shown >= 0) {
       const from = out.length
