@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { config, stepHz } from '../src/config'
 import { pages } from '../src/pages'
+import { boxOf } from '../src/shell/layout'
 import { homeDistance } from '../src/stage/camera'
 import { BotDriver } from '../src/stage/bots'
 import { BROUGHT, CLEAR, CLOSES, FIGURE_ON, MIDDLE, filmFlow, filmOptions, liveFlow, ScriptDriver, Stage, STAYS_ON, wholeFilmFlow } from '../src/stage/stage'
@@ -140,7 +141,7 @@ class Seen implements Driver {
 
 describe('on the running site a hand back that a page turn finds under way', () => {
   for (const bot of ['keen', 'clumsy'] as const) {
-    it(`runs on to the pointer through the leaving half and the arrow comes in where it is: the ${bot} visit, step 1 to step 2`, () => {
+    it(`runs on to the pointer through the leaving half: the ${bot} visit, step 1 to step 2`, () => {
       const d = new Seen(new BotDriver(bot, config.seed))
       const s = new Stage({ mode: 'live', flow: liveFlow(), pages, driver: d, seed: config.seed })
       const rows: { page: string; turning: boolean; x: number; y: number; far: number }[] = []
@@ -154,9 +155,6 @@ describe('on the running site a hand back that a page turn finds under way', () 
       while (rows[first - 1]!.turning) first--
       const step = (k: number): number => Math.hypot(rows[k]!.x - rows[k - 1]!.x, rows[k]!.y - rows[k - 1]!.y)
       expect(seam).toBeGreaterThan(first)
-      let largest = 0
-      for (let k = first; k < seam; k++) largest = Math.max(largest, step(k))
-      expect(step(seam), 'the jump across the seam').toBeLessThanOrEqual(Math.max(largest, 1))
       expect(rows[seam - 1]!.far, 'the arrow from the pointer on the last leaving frame').toBeLessThan(1)
       const before = step(first - 1)
       if (before > 1) for (let k = first; k < first + 5; k++) expect(step(k), `frame ${k + 1}`).toBeGreaterThanOrEqual(before * 0.5)
@@ -485,4 +483,118 @@ describe('on the running site the arrow of the Decision page comes from the figu
     for (let k = 1; k < CLOSES.frames; k++) expect(gaps[k]!, `the gap's step ${k + 1}`).toBeLessThanOrEqual(gaps[k - 1]! + 1e-6)
     expect(gaps[CLOSES.frames - 1]!).toBeLessThanOrEqual(CLOSES.last)
   })
+})
+
+// By the Builder's ruling of 03:19 UTC, November 29, on change note 002 B9: under a hand that has the arrow, step 1 and step 2 leave with the arrow riding its slab, and a slab changes sides at the seam, so the arrow went up to 262 px over the screen between two frames. The place it lay on with its slab edge on is now where the arrow of the coming page begins, and it closes on the hand's own arrow as after the careers page.
+// The seam is put on the four phases by ending the page 0 to 3 steps later. A row is a drawn frame; the seam's own step is kept apart, as it is a drawn frame in one visit of the four.
+interface Drawn { step: number; page: string; turning: boolean; turn: number; rides: boolean; sx: number; sy: number; lift: number; z: number; x: number; y: number; own: boolean; edge: { sx: number; sy: number } }
+interface Across { late: number; phase: number; at: Drawn; left: Drawn; before: Drawn; leaving: Drawn[]; arriving: Drawn[]; after: Drawn[]; cap: { x: number; y: number; w: number; h: number } }
+const OVER = 1.5
+// The least height of the arrow over the face while its tip is over the cap of Continue: half the 12 px it stands at on the pressed cap.
+const CAP = 6
+const across = (bot: 'keen' | 'clumsy', unit: 'step1' | 'step2', late: number): Across => {
+  let stage: Stage | null = null
+  const held: Record<string, PageMaker> = { ...pages }
+  let cap = { x: 0, y: 0, w: 0, h: 0 }
+  held[unit] = () => {
+    const page = pages[unit]!()
+    cap = boxOf(page.layout, 'continue-cap')
+    const done = page.done.bind(page)
+    let since = -1
+    page.done = () => {
+      if (!done()) return false
+      if (since < 0) since = stage!.step
+      return stage!.step >= since + late
+    }
+    return page
+  }
+  const s = (stage = new Stage({ mode: 'live', flow: liveFlow(), pages: held, driver: new BotDriver(bot, config.seed), seed: config.seed }))
+  const D = homeDistance()
+  const shown = (n: number): Drawn => {
+    const f = s.frameAt(n / stepHz)
+    const c = f.cursor
+    const b = s.cursor.pose()
+    const a = c.rides === true ? f.turn : 0
+    const flat = 540 - (c.y + MIDDLE.y * c.scale - f.scroll)
+    const k = D / (D - (flat * Math.sin(a) + c.z * Math.cos(a)))
+    const ke = D / (D - (540 - (b.y + MIDDLE.y * b.scale - f.scroll)))
+    return { step: n, page: s.page.unit, turning: s.turning, turn: f.turn, rides: c.rides === true, sx: 960 + (c.x + MIDDLE.x * c.scale - 960) * k, sy: 540 - (flat * Math.cos(a) - c.z * Math.sin(a)) * k, lift: c.z - b.z, z: c.z, x: c.x, y: c.y, own: JSON.stringify({ ...c, z: 0, rides: true }) === JSON.stringify({ ...b, z: 0, rides: true }), edge: { sx: 960 + (b.x + MIDDLE.x * b.scale - 960) * ke, sy: 540 + b.z * ke } }
+  }
+  const rows: Drawn[] = []
+  let at: Drawn | null = null
+  let left: Drawn | null = null
+  let last: Drawn | null = null
+  let n = 0
+  while (n < 400 * stepHz && !(at && rows.length > 4 && rows.slice(-4).every((r) => r.step > at!.step && !r.turning))) {
+    n += at === null && s.page.unit === unit && s.turning ? 1 : PER - (n % PER)
+    const r = shown(n)
+    if (at === null && last?.page === unit && r.page !== unit) {
+      at = r
+      left = last
+    } else if (n % PER === 0 && (r.page === unit || at)) rows.push(r)
+    last = r
+  }
+  const seam = rows.findIndex((r) => r.step > at!.step)
+  let first = seam
+  while (rows[first - 1]!.turning) first--
+  const arriving = rows.slice(seam).filter((r) => r.turning)
+  return { late, phase: at!.step % PER, at: at!, left: left!, before: rows[first - 1]!, leaving: rows.slice(first, seam), arriving, after: rows.slice(seam + arriving.length), cap }
+}
+
+describe('on the running site the arrow under a hand that has it is carried across the turns of step 1 and step 2, on whatever step the seam falls', () => {
+  for (const bot of ['keen', 'clumsy'] as const) {
+    for (const unit of ['step1', 'step2'] as const) {
+      const visits = LATE.map((late) => across(bot, unit, late))
+      const name = `the ${bot} visit, ${unit} to the next page`
+      const told: Record<string, unknown> = {}
+      it(`${name}: the seam falls on each of the four phases, and on its own step the coming slab is edge on with the arrow in it at its own height, straight over the place it left`, () => {
+        expect(visits.map((v) => v.phase).sort()).toEqual([0, 1, 2, 3])
+        for (const v of visits) {
+          expect(v.at.turn, `phase ${v.phase}`).toBeCloseTo(-Math.PI / 2, 9)
+          expect(v.at.rides, `phase ${v.phase}`).toBe(true)
+          expect(v.at.lift, `phase ${v.phase}`).toBe(0)
+          expect(Math.abs(v.at.sx - v.left.edge.sx), `phase ${v.phase}`).toBeLessThanOrEqual(1)
+        }
+      })
+      for (const v of visits) {
+        const steps = (rows: Drawn[], from: Drawn): number[] => rows.map((r, k) => far(r, k ? rows[k - 1]! : from))
+        const largest = Math.max(...steps(v.leaving, v.before))
+        const last = v.leaving[v.leaving.length - 1]!
+        const drawnOn = v.phase === 0
+        it(`${name}, phase ${v.phase}: the arrow begins where it lay with its slab edge on, the step across the seam is no larger than the largest step of the leaving half for each drawn frame it spans, and no step of the arriving half is over ${OVER} times that step`, () => {
+          const begins = v.arriving[0]!
+          expect(far(begins, v.left.edge)).toBeLessThanOrEqual(0.01)
+          const spans = (begins.step - last.step) / PER
+          expect(spans).toBe(drawnOn ? 2 : 1)
+          expect(far(begins, last)).toBeLessThanOrEqual(largest * spans)
+          const coming = steps(v.arriving, begins).slice(1)
+          expect(Math.max(...coming)).toBeLessThanOrEqual(OVER * largest)
+          if (drawnOn) expect(far(begins, v.at)).toBeLessThanOrEqual(OVER * largest)
+          told[`phase ${v.phase}`] = { seam: v.at.step, across: far(begins, last), largest, most: Math.max(...coming), ...(drawnOn ? { onto: far(v.at, last), off: far(begins, v.at) } : {}) }
+        })
+        it(`${name}, phase ${v.phase}: through the leaving half the arrow is the hand's own, riding its slab, on the cap of Continue wherever its tip is over it; through the arriving half it rides the coming slab over its face, as high as the hand's own arrow; from ${CLOSES.frames} frames after the first it is the hand's own arrow`, () => {
+          const over = (r: Drawn): boolean => r.x >= v.cap.x && r.x <= v.cap.x + v.cap.w && r.y >= v.cap.y && r.y <= v.cap.y + v.cap.h
+          expect(v.before.own).toBe(true)
+          for (const r of v.leaving) {
+            expect(r.own, `step ${r.step}`).toBe(true)
+            expect(r.rides, `step ${r.step}`).toBe(true)
+            expect(r.z, `step ${r.step}`).toBeGreaterThan(over(r) ? CAP : 0)
+          }
+          expect(over(last)).toBe(true)
+          for (const r of [v.at, ...v.arriving]) {
+            expect(r.rides, `step ${r.step}`).toBe(true)
+            expect(r.lift, `step ${r.step}`).toBe(0)
+            expect(r.z, `step ${r.step}`).toBeGreaterThan(0)
+          }
+          expect(v.arriving[CLOSES.frames - 1]!.own).toBe(false)
+          for (const r of [...v.arriving.slice(CLOSES.frames), ...v.after]) expect(r.own, `step ${r.step}`).toBe(true)
+          expect(v.after.length).toBe(4)
+        })
+      }
+      it(`${name}: says what it measured`, () => {
+        console.log(`carried across, ${bot}, ${unit}`, JSON.stringify(told))
+        expect(Object.keys(told).length).toBe(4)
+      })
+    }
+  }
 })
