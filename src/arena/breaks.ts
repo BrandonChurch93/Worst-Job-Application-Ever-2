@@ -196,8 +196,8 @@ export function paintLayer(layer: Uint8Array, W: number, H: number, k: ViewBreak
       soot = Math.max(soot, 0.4 * step(edge + 96, edge + 4, ac) * (0.35 + 0.65 * mid))
       // Specks of soot thrown wide of the trench, and dark fissures that run with it.
       if (ac < edge + 74 && mid > 0.42) {
-        const speck = fbm(x / 4.2, y / 4.2, seed + 18)
-        if (speck > 0.7) soot = Math.max(soot, step(edge + 74, edge + 16, ac) * step(0.7, 0.78, speck))
+        const speck = fbm(s / 3.5, c / 2.6 + id, seed + 18) - 0.1 * (fine - 0.5)
+        if (speck > 0.71) soot = Math.max(soot, step(edge + 74, edge + 16, ac) * step(0.71, 0.78, speck))
       }
       const fissure = step(0.9, 0.97, 1 - Math.abs(2 * noise(s / 46 + 7.7, c / 5.5, seed + 19) - 1)) * step(edge + 10, edge - 14, ac)
       soot = Math.max(soot, fissure)
@@ -206,12 +206,13 @@ export function paintLayer(layer: Uint8Array, W: number, H: number, k: ViewBreak
       soot = Math.max(soot, core * (0.8 + 0.2 * fine))
       const depth = core * (0.45 + 0.55 * mid) + 0.22 * soot * fine + 0.35 * fissure * taper
       let ember = 0
-      if (ac < half * 0.56) {
-        // Two rows of them, in clumps drawn out along the line, as coals lie in a furrow.
-        const patch = 0.45 + 0.55 * step(0.3, 0.5, noise(s / 80 + id * 3.7, (c > 0 ? 3.3 : 9.1), seed + 15))
-        const blob = fbm(s / 21 + 50, c / 8.5 + id, seed + 16)
-        const row = Math.exp(-(((ac - half * 0.27) / (half * 0.13)) ** 2))
-        ember = step(0.46, 0.6, blob) * (0.4 + 0.6 * step(0.36, 0.56, fine)) * patch * (0.12 + 0.88 * row) * taper
+      if (ac < half * 0.62) {
+        const heap = step(0.27, 0.47, noise(s / 26 + id * 3.7, c > 0 ? 3.3 : 9.1, seed + 15))
+        const grain = fbm(x / 5, y / 5, seed + 16)
+        const row = Math.exp(-(((ac - half * 0.3 - 5 * (mid - 0.5)) / (half * 0.135)) ** 2))
+        const heat = grain + (0.06 + 0.44 * heap) * row - 0.8
+        ember = step(0, 0.05, heat) * (0.4 + 0.1 * step(0.02, 0.12, heat) + 0.4 * step(0.54, 0.66, fine) * step(0.06, 0.16, heat)) * taper
+        soot = Math.max(soot, step(0, 0.05, heat) * taper)
       }
       data[at] = Math.round(255 * Math.min(1, soot))
       data[at + 1] = Math.round(255 * Math.min(1, depth))

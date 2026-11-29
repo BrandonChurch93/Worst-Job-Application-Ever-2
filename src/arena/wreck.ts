@@ -489,6 +489,8 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
       if (n > 0) {
         mesh.instanceMatrix.needsUpdate = true
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+        // The renderer sorts by the middle of this sphere and keeps the first one it worked out: it is worked out anew for every picture, so that a picture is the same whatever was drawn before it.
+        mesh.computeBoundingSphere()
       }
     }
   }
