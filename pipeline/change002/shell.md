@@ -1233,3 +1233,48 @@ Air round the caption at the foot, panel MEASURED in a browser, words from the l
 tests/film-captions-place.test.ts, not touched: "where the film lays the captions > keeps each picture on the frames the film gives its phrase, ended where the rise begins after the cut list's fire mark, in both kept lists" fails at line 83 with "run node pipeline/change002/shell-film-captions.mjs and the same with --size 960x540 after npm run cut: expected [ ...(52) ] to deeply equal [ ...(52) ]" (the kept lists hold frames 9728, 9729 to 9914, 9915 to 9979 where the film now gives 9706, 9707 to 9744, 9745 to 9907). Red 1 of 4 on c26ed173, on c48ec163 and on this head alike.
 
 Pictures: proof/session/order-g2-caption-air.png (960x540 above, 1920x1080 below, enlarged), order-g2-steps-960.png, order-g2-steps-1920.png (the upper strip of steps 1 to 5).
+
+## 22. ORDER G3: on step 1 the caption rides above the keyboard while it is up (written 2026-11-29T12:07Z)
+
+The order (Builder, 11:28Z): seen on Preview 20 at 23.0 s and 25.0 s, the caption lies over the space bar and touches the row Z to M. While the keyboard is up on step 1 the caption is to ride between the field's hint line and the keyboard's note line, in the film and on the live site alike.
+
+What was built (8ca61e7f):
+- src/ui/said.ts: `CAPTION.lowOn['step1.keys'] = 644`, and `KEYS_PLACE = 'step1.keys'`, the name of that place.
+- src/pages/step1/index.ts: the page's `chrome` hook names `captionLow(KEYS_PLACE)` while `board > 0` (the Name stage and the Email stage, the rise and the sink included) and nothing when the keyboard is down, so the resume stage keeps 1044. It gives header 1, which leaves the header where it is.
+- src/audio/cues.ts: `filmLinePage` gives the place `step1.keys` to the film's line said while the keyboard is up (step1.firstName.0), so the film's list takes the same number.
+- tests/b-shell-keys-caption.test.ts, new, 4 tests. On 4846a4fe: 3 failed of 4, EXIT 1. On 8ca61e7f: 4 passed.
+- TEST CHANGED: tests/b-shell-chrome.test.ts, one line added: step 1 at rest names no place (`chrome()` is null), beside the pages that have no hook.
+
+Decisions:
+- 644 is the lower edge in page px of 1080. The hint ("Minimum 3 characters required") ends at 505.1 and the note ("Physical keyboards are not supported...") begins at 688: a band of 182.9. Two rows (96 high) stand 548 to 644, with 42.9 clear above and 44 below; one row (62 high) stands 582 to 644, with 76.9 above and 44 below. A row of type is 33.8. The email slab (394 to 498) ends above the band.
+- The panel keeps its lower edge whatever the rows, as on every page, so one row sits low in the band, 44 above the note. I did not centre one row by itself: the panel grows upward everywhere else.
+- The name of the place is a page name that is no page ('step1.keys'), because tests/film-captions-place.test.ts, which I may not touch, asks that each phrase's lower edge be `CAPTION.lowOn[filmLinePage(key)] ?? CAPTION.low`.
+- The kept lists of the film's captions (shell-film-captions.json and -960x540.json) were NOT made again: the Builder ordered them left as they are. So the film changes only when they are made again, and until then tests/film-captions-place.test.ts has 2 red of 4 on this head: the known one (line 83) and "gives every phrase of the film the box the live panel has on that page" (step1.firstName.0 phrase 0: expected 'step1' to be 'step1.keys').
+- src/ui/said.ts changed, so tests/b-shell-shout-row.test.ts failed on its sha1 check. I ran node pipeline/change002/shell-shout-row.mjs again: shell-shout-row.json differs in the sha1 line only (9400efc1); 5 of 5.
+
+Fit at the five sizes, COUNTED from the layout. Every size is 960 wide or wider, so the panel is a plain share of the picture and the type is not held at its least size (26 x 0.5 = 13 px at 960):
+
+| window | type row | two rows, clear above / below | one row, clear above / below |
+| --- | --- | --- | --- |
+| 960x540 | 16.9 | 21.4 / 22.0 | 38.4 / 22.0 |
+| 1280x720 | 22.5 | 28.6 / 29.3 | 51.3 / 29.3 |
+| 1366x768 | 24.0 | 30.5 / 31.3 | 54.7 / 31.3 |
+| 1920x1080 | 33.8 | 42.9 / 44.0 | 76.9 / 44.0 |
+| 2560x1440 | 45.1 | 57.2 / 58.7 | 102.5 / 58.7 |
+
+MEASURED in a browser, live site, step 1, the name field pressed, the keyboard up, line 2 playing:
+- 960x540: caption box 427.6,290.5 to 532.4,322 ("has sensed") and 413,290.5 to 547,322 ("ATS turrets rise."), type 13 px, the panel's own data-y 644.0, read by an observer in the page; the other two phrases fell between frames. Counted in the screenshot of the same visit: the hint's ink ends in row 253 and the note's ink begins in row 344, the keyboard's upper edge is in rows 368 to 372. Clear above 36.5 px, below 22 px. Positions of the box over a key: 0 (the box ends at row 322; the highest keycap begins at 736 of 1080, row 368).
+- 1920x1080, live: NOT MEASURED. Three visits (330 s, 300 s, 300 s) showed the keyboard up and the turrets firing and no caption: the line was not said in them. Here a frame of the live site at this size takes about 3.5 s and the sound was, I think, still loading when the turrets rose (UNKNOWN, not looked into). Counted in a screenshot of one of those visits, keyboard up: the hint's ink ends in row 508 (the tail of the q; the layout's box ends at 505.1) and the note's ink begins in row 688.
+- 1920x1080, the page's own panel in a browser by the film tool (node pipeline/change002/shell-film-captions.mjs --name g3newhd): "The application" 830.2,582, 259.6 by 62; "ATS turrets rise." 826,582, 268 by 62: rows 582 to 644, between 505.1 and 688. Over a key: 0 (keycaps begin at 736).
+- STATED from the source, not measured: if the keyboard sinks while a line is still being said, the panel goes back to 1044 on the frame the keyboard is down.
+
+The film:
+- Frames 1380 and 1500 at 960x540, drawn on 4846a4fe and on 8ca61e7f: 0 px differ (draft frames carry no caption; the captions are pictures laid over finished frames).
+- The film tool run on this head under --name (the kept lists untouched), against the kept lists, at 1920x1080 and at 960x540: 48 of 52 phrases have the same page, lower edge, box and words; the 4 that differ are line 2's phrases (top 982 to 582 at 1920x1080; 490.5 to 290.5 at 960x540; "The application" 415.1,290.5, 129.8 by 31.5 and "ATS turrets rise." 413,290.5, 134 by 31.5 at 960x540). The frames differ on 3 phrases, those of the shout line, which is the known red.
+- Line 3 (step1.shredded.0, frames 2906 to 3259, keyboard down, lower edge 1044, rows 491 to 522 at 960x540): frames 2906, 3050, 3150 and 3259 looked at. The drop zone ends at y 664 of 1080, the shredder plate at 724, Continue at 820; the caption begins at 982. Nothing lies under it. Not mended.
+
+The arrow under the caption (not mended, as ordered): the arrow is drawn inside the canvas; the caption is a page element laid over the canvas (src/ui/said.ts, position fixed, z-index 40), so the arrow is always under it. To draw it over on the live site the panel would have to be drawn inside the canvas below the arrow, or a second arrow drawn in a layer above the panel. In the film the captions are pictures laid over finished frames by ffmpeg, so the arrow would need its own layer laid after them, or the panel drawn inside the frame.
+
+The cut list's fire mark: src/audio/standin.ts reads the row line.boss.finish.0 of public/audio/index.json. The row is there (4.015 s, starts 0.1, 0.66, 1.3, words as the script's), so the times are the real take's and not the stand-in's. The file it names, public/audio/line.boss.finish.0.mp3, is not in this checkout and the cut does not read it. I did not run npm run cut (it writes cut/). The kept cut/CUTLIST.json here still holds the stand-in's marks (finish-fire 9914).
+
+Pictures: proof/session/order-g3-film-1380-1500-before-above-after-below.png (my composite of draft frames and caption pictures, not a film render), order-g3-line3-2906-3259.png, order-g3-live-960.png (live site, 960x540, "ATS turrets rise." in its place).
