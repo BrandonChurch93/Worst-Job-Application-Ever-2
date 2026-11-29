@@ -51,14 +51,14 @@ export const GONE = { shield: [0.46, 0.6], wings: [[0.61, 0.75], [0.56, 0.7]], g
 export const BREAKS = [GONE.shield[0], GONE.wings[1][0], GONE.guns[0][0], GONE.legs[0][0], GONE.hull[0]] as const
 // How a torn piece flies, in model units and seconds: `fall` is what pulls it down; at each landing it keeps `bounce` of its speed up and `keep` of its speed along, and after two it skids to rest, losing `skid` of speed a second. `seconds`: how long the blast is taken to last when a share of it is turned into time. `cool`: how long a piece takes to go from white to dark.
 export const THROW = { fall: 2400, bounce: 0.34, keep: 0.6, skid: 1300, seconds: 3.3, cool: 1.5 } as const
-// A thrown piece: its speed along the blast, across it to its own side and up, how fast it turns about its three axes in radians a second, how high its middle lies at rest, and whether it is carried off the page (`out`) or comes to lie. `to`: where one that stays comes to lie, page px along the blast from the button's middle and px across to its own side. `keep`: it keeps its paint.
+// A thrown piece: its speed along the blast, across it to its own side and up, how fast it turns about its three axes in radians a second, how high its middle lies at rest, and whether it is carried off the page (`out`) or comes to lie. `to`: where one that stays comes to lie, page px along the blast from the button's middle and px across to its own side. `keep`: it does not glow: it is scorched as it leaves.
 export interface Thrown { v: readonly [number, number, number]; spin: readonly [number, number, number]; high: number; out: boolean; lie?: readonly [number, number]; keep?: boolean; to?: readonly [number, number] }
 export const PIECES = {
   shield: { v: [4600, 300, 900], spin: [5, 9, 2], high: 14, out: true },
-  wings: [{ v: [4500, 600, 1000], spin: [7, 4, 2], high: 12, out: true }, { v: [560, 330, 720], spin: [4.5, 2.5, 1.2], high: 12, out: false, lie: [0.08, -0.06], keep: true, to: [44, 108] }],
-  guns: [{ v: [900, 210, 880], spin: [3.2, 5.5, 1.5], high: 36, out: false, lie: [0, 0], to: [30, 96] }, { v: [4400, 700, 1100], spin: [6, 8, 3], high: 30, out: true }],
+  wings: [{ v: [4500, 600, 1000], spin: [7, 4, 2], high: 12, out: true }, { v: [560, 330, 720], spin: [4.5, 2.5, 1.2], high: 24, out: false, lie: [0.36, -0.22], keep: true, to: [96, 128] }],
+  guns: [{ v: [900, 210, 880], spin: [3.2, 5.5, 1.5], high: 36, out: false, lie: [0, 0], to: [168, 60] }, { v: [4400, 700, 1100], spin: [6, 8, 3], high: 30, out: true }],
   bay: { v: [4700, 250, 1250], spin: [8, 5, 2], high: 30, out: true },
-  legs: [{ v: [4300, 800, 900], spin: [9, 6, 3], high: 14, out: true }, { v: [640, 520, 620], spin: [2.4, 1.6, 0.9], high: 16, out: false, lie: [0, 0], to: [236, 200] }, { v: [4500, 900, 800], spin: [7, 9, 2], high: 14, out: true }, { v: [4400, 850, 1000], spin: [8, 5, 3], high: 14, out: true }],
+  legs: [{ v: [4300, 800, 900], spin: [9, 6, 3], high: 14, out: true }, { v: [640, 520, 620], spin: [2.4, 1.6, 0.9], high: 16, out: false, lie: [0, 0], to: [204, 122] }, { v: [4500, 900, 800], spin: [7, 9, 2], high: 14, out: true }, { v: [4400, 850, 1000], spin: [8, 5, 3], high: 14, out: true }],
   plate: { v: [4500, 700, 1100], spin: [9, 7, 3], high: 10, out: true }
 } as const satisfies Record<string, Thrown | readonly Thrown[]>
 

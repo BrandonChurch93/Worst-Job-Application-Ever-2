@@ -50,7 +50,7 @@ const dress = (g: THREE.Object3D, as: THREE.Material): void => g.traverse((o) =>
   me.userData.whole ??= me.material
   me.material = as
 })
-const heatOf = (heat: number): THREE.Material => { const k = lookKit(); return heat <= 0.02 ? k.torn : k.heated[Math.min(k.heated.length - 1, Math.floor(heat * k.heated.length))]! }
+const heatOf = (heat: number): THREE.Material => { const k = lookKit(); return heat <= 0.02 ? k.cold : k.heated[Math.min(k.heated.length - 1, Math.floor(heat * k.heated.length))]! }
 const SPIN = new THREE.Vector3()
 const TURN = new THREE.Quaternion()
 const LIE = new THREE.Quaternion()
@@ -177,7 +177,7 @@ function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
       }
       if (q.off) { o.visible = false; return }
       const heat = q.heat * (hot ? 1 : 0.6)
-      if (!th.keep && kind !== 'shield') { dress(o, heatOf(heat)); b.userData.torn = true }
+      if (kind !== 'shield') { dress(o, th.keep ? lookKit().scorched : heatOf(heat)); b.userData.torn = true }
       SPIN.set(th.spin[0] * sgn, th.spin[1], th.spin[2] * sgn)
       const w = SPIN.length()
       SPIN.divideScalar(w)

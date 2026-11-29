@@ -566,8 +566,8 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
 
     // What is thrown off at the body's middle lies over the Submit button, which must stay readable as the thing left behind: it is drawn at this share.
     const OVER_BUTTON = 0.25
-    // What is left: `cool` is the seconds in which the molten glow of a piece falls to a third, `ember` the seconds between two embers of one piece.
-    const WRECK = { cool: 2.2, ember: 0.28 }
+    // What is left: the glow at a piece's torn end holds for `hold` seconds after it left and is dark `cool` seconds later, `end` is how far from its middle that end lies, in px, `ember` the seconds between two embers of one piece.
+    const WRECK = { hold: 0.5, cool: 1.5, ember: 0.28, end: 30 }
     // The finishing blast: the beam and its light are drawn by the finish; here only what his own parts throw off as they are torn away, and the smoke of what is left.
     if (p.shown && p.gone > 0 && p.gone < 1) {
       const age = p.gone * TIMES.gone
@@ -650,9 +650,19 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
           if (q.tail.length >= 3) bars.add((q.x + q.tail[0]!) / 2, (q.y + q.tail[1]!) / 2, q.z + 4, Math.hypot(q.x - q.tail[0]!, q.y - q.tail[1]!) + 12, 5, Math.atan2(q.y - q.tail[1]!, q.x - q.tail[0]!), ORANGE, 1.2 * (1 - q.rest))
         }
         if (!q.out && q.rest > 0) {
-          const cool = Math.exp(-Math.max(0, q.t - 0.9) / WRECK.cool)
-          glow.add(q.x, q.y, 3, 120, 84, 0.4 + i, [1, 0.42, 0.1], 0.75 * cool * q.rest)
-          glow.add(q.x, q.y, q.z + 8, 44, 30, 1.1 + i, [1, 0.7, 0.3], 0.9 * cool * cool * q.rest)
+          const warm = clamp01(1 - (q.t - WRECK.hold) / WRECK.cool)
+          const cool = warm * warm
+          const dx = cx3 - q.x
+          const dy = cy3 - q.y
+          const far = Math.hypot(dx, dy) || 1
+          const [ux3, uy3] = p.blow
+          const dir3 = Math.atan2(uy3, ux3)
+          // It glows only where it was torn off, at the end that points back to the body, and that goes dark.
+          glow.add(q.x + (dx / far) * WRECK.end, q.y + (dy / far) * WRECK.end, q.z + 8, 40, 28, 1.1 + i, [1, 0.6, 0.22], 1.1 * cool * q.rest)
+          // A burn on the ground under it, soot over the half of it that faced the blast, and the two marks of its skid back toward the furrow.
+          soft.add(q.x - ux3 * 14, q.y - uy3 * 14, 0.6, 200, 136, dir3 + i, SOOT, 0.62 * q.rest)
+          soft.add(q.x - ux3 * 30, q.y - uy3 * 30, q.z + 12, 104, 76, dir3 + 0.4 * i, SOOT, 0.52 * q.rest)
+          for (const side of [-8, 7]) soft.add(q.x + dx * 0.32 - (dy / far) * side, q.y + dy * 0.32 + (dx / far) * side, 0.5, far * 0.64, 13, Math.atan2(dy, dx), SOOT, 0.46 * q.rest)
           plume(q.x, q.y, q.z + 8, now + i * 0.37, 0.16, 2.6, 170 + i, 13, STEAM, 0.42 * q.rest, 5, 26)
           const tick = Math.floor(now / WRECK.ember)
           for (let k = tick; k > tick - 5; k--) {
@@ -661,7 +671,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
             if (a >= life) continue
             const u = a / life
             const sway = Math.sin(a * 5 + k) * 6
-            glow.add(q.x + (rnd(k + i * 31, 172) - 0.5) * 50 + sway, q.y + (rnd(k + i * 31, 173) - 0.5) * 36, q.z + 6 + 70 * a, 5, 5, 0, [1, 0.6, 0.2], 1.6 * (1 - u) * (0.35 + 0.65 * cool) * q.rest)
+            glow.add(q.x + (rnd(k + i * 31, 172) - 0.5) * 50 + sway, q.y + (rnd(k + i * 31, 173) - 0.5) * 36, q.z + 6 + 70 * a, 5, 5, 0, [1, 0.6, 0.2], 1.6 * (1 - u) * (0.25 + 0.75 * cool) * q.rest)
           }
         }
       })

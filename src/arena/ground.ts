@@ -85,6 +85,9 @@ function* spillSteps(): Steps<THREE.DataTexture> {
   return t
 }
 
+// While the beam burns: how much of the room's own light the ground loses away from it, how strongly the ground beside it burns out to white, and within how many px.
+export const ROOM = { fall: 0.55, burn: 1.3, beside: 70 } as const
+
 // The page's own ceramic, with the wounds read in: the soot darkens it, the cut bends its normal so the light of the site shades the trench, the embers and the light from below shine.
 export function woundedCeramic(w: Wounds): THREE.MeshPhysicalMaterial {
   const base = materials().ceramic
@@ -137,7 +140,7 @@ export function woundedCeramic(w: Wounds): THREE.MeshPhysicalMaterial {
 \t\t\tvec2 arenaE = arenaBeam.zw - arenaBeam.xy;
 \t\t\tfloat arenaU = clamp( dot( arenaP - arenaBeam.xy, arenaE ) / max( 1.0, dot( arenaE, arenaE ) ), 0.0, 1.0 );
 \t\t\tfloat arenaD = distance( arenaP, arenaBeam.xy + arenaE * arenaU );
-\t\t\ttotalEmissiveRadiance += diffuseColor.rgb * vec3( 1.3, 0.88, 0.42 ) * arenaCold * ( 0.05 + 0.62 * exp( - arenaD / 140.0 ) + 0.2 * exp( - arenaD / 520.0 ) );
+\t\t\tfloat arenaNear = exp( - arenaD / 140.0 );\n\t\t\ttotalEmissiveRadiance += diffuseColor.rgb * vec3( 0.62, 0.8, 1.25 ) * arenaCold * ( 0.05 + 0.62 * arenaNear + 0.2 * exp( - arenaD / 520.0 ) ) + vec3( 0.8, 0.92, 1.25 ) * arenaCold * ${ROOM.burn.toFixed(2)} * exp( - arenaD / ${ROOM.beside.toFixed(1)} );\n\t\t\tdiffuseColor.rgb *= 1.0 - ${ROOM.fall.toFixed(2)} * min( 1.0, arenaCold ) * ( 1.0 - 0.6 * arenaNear );
 \t\t}
 \t\tif ( arenaW.a > 0.5 ) {
 \t\t\t// Where a slab is broken through, the picture looks under its upper left edge: the broken side of the slab shows there as a wall, copper at its top and lit at its foot, and past the wall lies the light itself.

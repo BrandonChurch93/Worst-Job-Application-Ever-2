@@ -21,7 +21,6 @@ export interface FinishFx {
 
 const GOLD: [number, number, number] = [1, 0.66, 0.2]
 const COLD: [number, number, number] = [0.72, 0.86, 1]
-const WARM: [number, number, number] = [1, 0.8, 0.46]
 // The pressure ring on the ground at the hands when the beam leaves them: how long it runs, how wide it gets in the figure's own px, how high it lies.
 const PRESSURE = { seconds: 0.5, size: 560, z: 0.9 } as const
 const SEED = 4107
@@ -233,7 +232,8 @@ function beamStuff(sunk = false): THREE.ShaderMaterial {
         float head = uAge * ${BEAM.speed.toFixed(1)};
         float reach = smoothstep(head, head - 160.0, d);
         float wob = (fbm(vec2(d * 0.004 - uTime * 6.0, 1.7)) - 0.5) * 0.25;
-        float core = smoothstep(coreH * 0.46 * (1.0 + wob), coreH * 0.2, a);
+        float core = smoothstep(coreH * 1.0 * (1.0 + wob), coreH * 0.66, a);
+        float edge = smoothstep(coreH * 1.5 * (1.0 + wob), coreH * 0.85, a);
         float glow = exp(-yr * yr * 3.2);
         // The sheath's bands: bright rungs that run down the beam, swept back at its edges.
         float rung = sin(d * 0.021 - uTime * 30.0 - yn * yn * 3.4 + fbm(vec2(d * 0.006 - uTime * 5.0, 6.0)) * 2.4);
@@ -255,13 +255,14 @@ function beamStuff(sunk = false): THREE.ShaderMaterial {
         float going = smoothstep(${(BEAM.long * 1.02).toFixed(1)}, ${(BEAM.long * 0.8).toFixed(1)}, head) * step(0.0005, uAge);
         float arc = smoothstep(20.0, 0.0, abs(back + 26.0 - y * y / span)) * smoothstep(span * 1.25, span * 0.3, a) * going;
         float knot = exp(-(back * back * 0.35 + y * y) / (span * span * 0.2)) * step(0.0, back + 30.0) * going;
-        vec3 col = mix(vec3(0.95, 0.3, 0.03), vec3(1.25, 0.72, 0.16), clamp(glow * 1.6, 0.0, 1.0));
-        col = mix(col, vec3(1.8, 1.15, 0.38), clamp(bands * glow * 1.4, 0.0, 1.0));
-        col = mix(col, vec3(1.6, 1.25, 0.65), clamp(streak, 0.0, 1.0));
-        col = mix(col, vec3(2.1, 1.9, 1.3), wind);
+        vec3 col = mix(vec3(0.06, 0.36, 1.0), vec3(0.22, 0.58, 1.35), clamp(glow * 1.6, 0.0, 1.0));
+        col = mix(col, vec3(0.5, 0.78, 1.6), clamp(bands * glow * 1.4, 0.0, 1.0));
+        col = mix(col, vec3(0.7, 0.88, 1.5), clamp(streak, 0.0, 1.0));
+        col = mix(col, vec3(1.3, 1.6, 2.3), wind);
+        col = mix(col, vec3(0.62, 0.86, 1.75), edge);
         col = mix(col, vec3(2.0), core);
-        col = mix(col, vec3(2.2, 2.0, 1.5), clamp(arc + knot, 0.0, 1.0));
-        float alpha = clamp(clamp(core + glow * (0.4 + 0.55 * bands) + streak * 0.85 + wind, 0.0, 1.0) * reach + arc + knot * 0.9, 0.0, 1.0) * smoothstep(0.0, 14.0, d) * uOpen;
+        col = mix(col, vec3(1.5, 1.8, 2.4), clamp(arc + knot, 0.0, 1.0));
+        float alpha = clamp(clamp(core + edge * 0.92 + glow * (0.4 + 0.55 * bands) + streak * 0.85 + wind, 0.0, 1.0) * reach + arc + knot * 0.9, 0.0, 1.0) * smoothstep(0.0, 14.0, d) * uOpen;
         // The button is not the beam's to hide: the light parts round it and closes again behind.
         if (uKeep.z > 0.0) {
           vec2 q = abs(vec2(d, y * uWide) - uKeep.xy) - uKeep.zw + 12.0;
@@ -315,10 +316,10 @@ function puffStuff(): THREE.ShaderMaterial {
 function tearStuff(depth = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: depth, toneMapped: false,
-    uniforms: { uK: { value: 0 } },
+    uniforms: { uK: { value: 0 }, uCold: { value: 0 } },
     vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      varying vec2 vUv; uniform float uK;
+      varying vec2 vUv; uniform float uK; uniform float uCold;
       ${NOISE}
       void main() {
         vec2 p = (vUv - 0.5) * 2.0;
@@ -333,7 +334,7 @@ function tearStuff(depth = false): THREE.ShaderMaterial {
         float lit = max(ring * rays, flash);
         float a = max(lit, soot * 0.4) * (1.0 - uK * uK);
         if (a < 0.004) discard;
-        vec3 col = mix(vec3(0.8, 0.22, 0.02), vec3(1.0, 0.86, 0.5), max(hot * rays, flash));
+        vec3 col = mix(mix(vec3(0.8, 0.22, 0.02), vec3(0.2, 0.5, 1.2), uCold), mix(vec3(1.0, 0.86, 0.5), vec3(0.9, 0.97, 1.0), uCold), max(hot * rays, flash));
         gl_FragColor = vec4(mix(vec3(0.13, 0.1, 0.07), col, smoothstep(0.0, 0.45, lit)), a);
       }`
   })
@@ -396,7 +397,7 @@ export function makeFinishFx(): FinishFx {
   sunk.userData.order = beam.userData.order
   press.renderOrder = marks.renderOrder
   press.userData.order = marks.userData.order
-  flareMat.uniforms.uWarm!.value = 1
+  pressMat.uniforms.uCold!.value = 1
 
   const m4 = new THREE.Matrix4()
   const X = new THREE.Vector3()
@@ -656,9 +657,9 @@ export function makeFinishFx(): FinishFx {
       const c = Math.cos(b.aim)
       const sn = Math.sin(b.aim)
       const kick = 1 + 1.5 * Math.exp(-b.age * 9)
-      light?.({ x: b.x + c * 80, y: b.y + sn * 80, z: b.z + 6, colour: WARM, power: 1.0 * s * kick, reach: 900 })
-      light?.({ x: b.x + c * 330, y: b.y + sn * 330, z: b.z + 14, colour: WARM, power: 1.1 * s, reach: 900 })
-      light?.({ x: b.x + c * 800, y: b.y + sn * 800, z: b.z + 40, colour: WARM, power: 0.9 * s, reach: 900 })
+      light?.({ x: b.x + c * 80, y: b.y + sn * 80, z: b.z + 6, colour: COLD, power: 1.0 * s * kick, reach: 900 })
+      light?.({ x: b.x + c * 330, y: b.y + sn * 330, z: b.z + 14, colour: COLD, power: 1.1 * s, reach: 900 })
+      light?.({ x: b.x + c * 800, y: b.y + sn * 800, z: b.z + 40, colour: COLD, power: 0.9 * s, reach: 900 })
     }
 
     let n = 0
