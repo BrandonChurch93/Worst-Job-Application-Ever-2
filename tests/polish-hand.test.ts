@@ -7,7 +7,9 @@ import { CUES, LANDING } from '../src/pages/marketing/script'
 import { filmFlow, filmOptions, liveFlow, ScriptDriver, Stage, TURN_HALF, wholeFilmFlow } from '../src/stage/stage'
 import type { Pointer } from '../src/stage/types'
 import { joltAt, SHIVER } from '../src/stage/turn'
+import { boxOf } from '../src/shell/layout'
 import { fork, forked, Kept, onScreen, onScreenJolted, PER, resting, rowOf, stroking, turnsOf, visit, type Row, type Turn } from './polish-hand-run'
+import { underHand } from './under-hand'
 
 // What a page turn may do to the arrow under a resting hand, px of 1920 by 1080: how far from the pointer's place it may lie on the page when the page is flat,
 // how far from the pointer on the screen (its height over the page is seen in perspective), how far it may go in the 30 frames after, and how far its height may change.
@@ -36,7 +38,6 @@ const TAILS = { pass: 1, back: 10, rest: 16, again: 0.5, jolt: 8 }
 const v = visit(400)
 const turns = turnsOf(v.rows)
 const off = (r: Row): number => Math.hypot(r.x - r.px, r.y - (r.py + r.scroll))
-const onScreenOff = (r: Row): number => Math.hypot(r.sx - r.px, r.sy - r.py)
 const way = (rows: Row[], a: number, b: number, screen = false): number => {
   let px = 0
   for (let k = a + 1; k <= b; k++) px += screen ? Math.hypot(rows[k]!.sx - rows[k - 1]!.sx, rows[k]!.sy - rows[k - 1]!.sy) : Math.hypot(rows[k]!.x - rows[k - 1]!.x, rows[k]!.y - rows[k - 1]!.y)
@@ -44,7 +45,9 @@ const way = (rows: Row[], a: number, b: number, screen = false): number => {
 }
 const reactionOf = (r: Row): string => r.state.split('+').slice(1).filter((w) => !['air', 'rides', 'taken', 'ball'].includes(w)).join('+')
 const LEAD = 10
-const TRAY = { x: 1686, y: 779 }
+// The tray of turn 1 is the cap of step 1's Continue, read from the page's own layout. It stood here as two typed numbers, and when the cap went to the action row it shares with step 2 they named a bare place of the page.
+const CONTINUE = boxOf(pages.step1!().layout, 'continue-cap')
+const TRAY = { x: CONTINUE.cx, y: CONTINUE.cy }
 const onTray = (): Pointer => ({ x: TRAY.x, y: TRAY.y, down: false })
 const marks = (t: Turn) => ({ start: LEAD, half: LEAD + t.half - t.start, seat: LEAD + t.half - t.start + Math.round(0.6 * (t.flat - t.half)), play: LEAD + t.flat - t.start })
 
@@ -57,7 +60,20 @@ describe('the arrow under a hand through a page turn', () => {
   turns.forEach((t, n) => {
     const name = `turn ${n + 1}, ${t.from} to ${t.to}`
     it(`${name}: under a resting hand the arrow makes no move of its own, and stands on the pointer when the page is flat`, () => {
-      const r = forked(v, t.start, t.flat - t.start + 61, resting, LEAD)
+      // When the page is flat the arrow stands on the pointer, on the thing the pointer lies on: its place on the screen is counted from its height over the top of that thing, as the view draws the thing on that frame
+      // (underHand: the top and the hop of the seat). A hand that pressed Continue on step 1 lies on the cap of step 2's Continue when step 2 is flat, since the two steps have one action row; an arrow 18 px over the page
+      // in the lower right corner is seen 5.12 px from the pointer, and it is on the cap, not off the pointer. Where nothing loose lies under the hand the height is counted from the page, as before. FLAT is unchanged.
+      const under = new Map<number, number>()
+      const r = forked(v, t.start, t.flat - t.start + 61, resting, LEAD, (s, i) => {
+        const f = s.frameAt(s.time)
+        const body = s.cursor.pose()
+        const on = underHand(f, body.x, body.y)
+        under.set(i, on.top + on.lift)
+      })
+      const onThing = (row: Row): number => {
+        const at = onScreen(row.x, row.y, row.z - (under.get(row.i) ?? 0), row.scroll, 0)
+        return Math.hypot(at.x - row.px, at.y - row.py)
+      }
       const m = marks(t)
       const before = r.rows[m.start - 1]!
       const held = before.state.includes('taken') || before.state.includes('ball')
@@ -66,8 +82,8 @@ describe('the arrow under a hand through a page turn', () => {
       if (!held) for (let k = m.start; k < m.half; k++) expect(off(r.rows[k]!)).toBeLessThanOrEqual(off(before) + 1)
       for (let k = m.half; k <= m.play + 30; k++) expect(off(r.rows[k]!)).toBeLessThanOrEqual(FLAT.page)
       expect(Math.abs(r.rows[m.seat]!.turn)).toBeLessThan(0.01)
-      expect(onScreenOff(r.rows[m.seat]!)).toBeLessThanOrEqual(FLAT.screen)
-      expect(onScreenOff(r.rows[m.play]!)).toBeLessThanOrEqual(FLAT.screen)
+      expect(onThing(r.rows[m.seat]!)).toBeLessThanOrEqual(FLAT.screen)
+      expect(onThing(r.rows[m.play]!)).toBeLessThanOrEqual(FLAT.screen)
       expect(way(r.rows, m.play, m.play + 30, true)).toBeLessThanOrEqual(FLAT.after)
       expect(way(r.rows, m.half, m.play + 30)).toBeLessThanOrEqual(FLAT.after)
       for (let k = m.seat; k <= m.play + 30; k++) expect(Math.abs(r.rows[k]!.z - r.rows[m.seat]!.z)).toBeLessThanOrEqual(FLAT.z)
@@ -136,7 +152,8 @@ describe('the arrow under a hand through a page turn', () => {
       const lift = f.cursor.z - body.z
       let top = 0
       for (const u of f.list) if (u.kind !== 'text' && u.kind !== 'well' && u.kind !== 'anchor' && u.pocket !== true && u.z1 > SHIVER.loose && body.x >= u.x && body.x <= u.x + u.w && body.y >= u.y && body.y <= u.y + u.h) top = Math.max(top, u.z1)
-      const a = onScreen(body.x, body.y, body.z, f.scroll, 0)
+      // The arrow is looked for where the hand's own arrow stands on the tray as the view draws the tray on this frame: the hand's place, as much higher as the tray's hop has it off the page (underHand).
+      const a = onScreen(body.x, body.y, body.z + underHand(f, body.x, body.y).lift, f.scroll, 0)
       const b = onScreen(body.x, body.y, f.cursor.z, f.scroll, 0)
       drawn.push({ i, lift, clear: f.cursor.z - (top + lift), shift: Math.hypot(a.x - b.x, a.y - b.y), top })
     })
