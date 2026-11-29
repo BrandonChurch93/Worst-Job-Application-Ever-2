@@ -1039,3 +1039,23 @@ The extension (step 3 to the boss page added to `CARRIED`) is NOT committed: its
 - NOT MEASURABLE, random and skipper with the film page on: they leave step 3 by the skip, and the page's control is 'film' on 0 and on 1 of their about 609 and 683 readings on the page. Keen and clumsy read the film path of the stage (control 'film' on 1920 and 1921 of about 2445 and 2515 readings), not the old table, but with no player: the test runner has no video element.
 - NOT MEASURED, "never behind the result card's Continue": by the sums used for step 1 and step 2 the arrow's height reads 4 on all 30 leaving frames with its tip over the box `go-cap` (keen and clumsy), where the cap stands 14 and 8 when pressed, which would be under the cap's top; in four frames drawn from the stepped site (keen, steps 22368, 22396, 22436, 22476, looked at) the arrow is seen in front of the orange button on all four. Sums and picture do not agree, so the sums are not a measure of this page; the last five frames before the seam were not looked at. This is the hand's own arrow of the leaving half, which the pass does not touch.
 - Also MEASURED: the keen visit's largest step after this seam is 25.59 px against a largest leaving step of 6.05, the same before and after the pass.
+
+#### Step 3 to the boss page added to the carried pages, by the Builder's order of 03:50 UTC (November 29, written at 03:55 UTC)
+
+ORDER: conditions (b) the film mounted and (c) never behind the result card's Continue are dropped as conditions and carried as UNKNOWN (the Builder looks at the turn out of step 3 himself on the built trial site with the film mounted). Commit the extension: the page in the list, tests on the real grid on four phases; keen, clumsy and random hold bar 1 or, on a drawn own frame, the careers wording; skipper holds bar 1 as before the pass; the leaving half, the rests and the press unchanged.
+
+`src/stage/stage.ts`: `CARRIED = ['step1', 'step2', 'pinball']`, one word. Nothing else.
+
+MEASURED by the committed tests (`tests/b-shell-seam.test.ts`, 138 passed, EXIT 0), jump across the seam / largest leaving step, px, phases as the seam steps fall:
+- keen (22497 to 22500, phases 1, 2, 3, 0): 1.58 / 6.05, 3.14 / 5.93, 4.66 / 5.81, and on the drawn own frame 6.16 over 2 frames against 5.68 a frame (onto the own frame 14.10, off it 7.94). Before: 10.26, 12.01, 14.24, 16.75.
+- clumsy (27518 to 27521, phases 2, 3, 0, 1): 3.14 / 5.93, 4.66 / 5.81, 6.16 over 2 frames against 5.68 (onto 14.10, off 7.94), 1.58 / 6.05. Before: 12.01, 14.24, 16.75, 10.26.
+- random (14823 to 14826, phases 3, 0, 1, 2): 35.04 / 44.15, 46.84 over 2 frames against 43.82 (onto 54.35, off 7.52), 12.09 / 46.57, 24.25 / 46.27. Before: 117.51, 129.28, 122.82, 123.26.
+- skipper (14302 to 14305, phases 2, 3, 0, 1): 18.53 / 35.26, 27.59 / 34.60, onto the own frame 28.11 / 33.90 (off it 8.38), 9.33 / 35.89. Before: 5.91, 12.23, 28.63, 21.55. Under its largest leaving step on all four, before and after; two of its jumps are larger than before.
+
+The new group: "on the running site the arrow under a hand that has it is carried across the turn of step 3 to the boss page, on whatever step the seam falls", 40 tests: the seam on four phases with the coming slab edge on; the arrow begins where it lay edge on (0.01 px); the bar above (the skipper to bar 1 as worded on every phase, the own frame counted as the frame after the seam); all 30 leaving frames are the hand's own pose, riding, and so is the frame before them; the arriving half rides the coming slab, lift 0, height over 0; the hand's own arrow from 14 frames after its first. No test changed or removed; the helper `across` now takes the four visits and step 3.
+
+Not a bar and not mended, by the order: the keen visit's largest step after this seam, 25.59 px against a largest leaving step of 6.05, the same before and after; it is the arriving page's own.
+
+UNKNOWN, carried: step 3 with the film's player mounted (the test runner has no video element; keen and clumsy read the stage's film path, random and skipper leave by the skip); whether the hand's own arrow of the leaving half is ever behind the result card's Continue (sums read height 4 over the box `go-cap`, four drawn frames show it in front); a real hand; other seeds.
+
+**Checks on the tree of this commit.** `npx tsc --noEmit` EXIT 0. `npx vitest run tests/b-shell-*.test.ts` EXIT 0: 10 files, 233 passed. `npx vitest run tests/polish-*.test.ts tests/site-finish*.test.ts` EXIT 0: 27 files passed and 9 skipped, 335 tests passed and 29 skipped. The whole suite is not run here, by the order: the Builder runs it on the trial.
