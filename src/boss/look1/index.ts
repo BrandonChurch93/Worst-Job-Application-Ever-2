@@ -5,7 +5,7 @@ import { buildModel, type Model } from './model'
 import { CANNON, GUN, HATCH, SHIELD, WING, HULL } from './numbers'
 import { BEAMLIT, LEGLIT, BENT, BREAKS, DEFAULTS, GONE, K, LEFT, PIECES, lin, poseOf, smooth, thrown, type LookOptions, type Piece, type Pose, type Thrown } from './pose'
 import { hash01 } from '../../core/random'
-import { lookKit, setGlow } from './kit'
+import { beamEdge, lookKit, setGlow } from './kit'
 import { makeFx, type Fx } from './fx'
 import { poseGun } from './gun'
 import { makeShade } from './shade'
@@ -319,6 +319,7 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
     figure.position.set(p.x, p.y, 0)
     if (p.shown) { apply(model, figure, p); shade.pose(p) }
     for (const mat of lit) mat.emissive.copy(mat.color).multiplyScalar(p.shown ? (floor.get(mat) ?? 0) + BEAMLIT * p.lit : 0)
+    beamEdge(p.shown ? p.lit : 0)
     fx.pose(view, p, light)
   }
   const dispose = (): void => {

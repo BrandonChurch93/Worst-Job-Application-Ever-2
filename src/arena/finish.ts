@@ -67,6 +67,7 @@ export function wispsOf(s: Scorch, seed: number, t: number, strong: number, fig:
 }
 
 export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
+  const PANE = { colour: kit.glass.color.clone(), coat: kit.glass.clearcoat, shine: kit.glass.specularIntensity }
   const root = new THREE.Group()
   root.name = 'arena-finish'
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3()
@@ -74,7 +75,6 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
 
   const lump = lumpGeometry(seed + 7)
   const broken = [kit.tooth, kit.shard].map((m) => ({ m, colour: m.color.clone() }))
-  const sheet = kit.glass.color.clone()
   const chips = new THREE.InstancedMesh(lump, kit.chip, SCORCH.chips)
   chips.name = 'arena-chips'
   chips.count = 0
@@ -226,8 +226,10 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     const on = !!b && b.strength > 0
     wounds.cold.value = on ? clamp01(b!.strength) : 0
     room.beam = 1 - ROOM.fall * wounds.cold.value
-    kit.glass.emissiveIntensity = room.beam * room.glass
-    kit.glass.color.copy(sheet).multiplyScalar(room.glass)
+    kit.glass.emissiveIntensity = room.beam
+    kit.glass.color.copy(PANE.colour).multiplyScalar(room.beam * room.beam)
+    kit.glass.clearcoat = PANE.coat * room.beam
+    kit.glass.specularIntensity = PANE.shine * room.beam
     for (const g of broken) {
       g.m.emissiveIntensity = room.beam * room.glass
       g.m.color.copy(g.colour).multiplyScalar(room.glass)
@@ -281,7 +283,9 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     dispose(): void {
       room.beam = 1
       kit.glass.emissiveIntensity = 1
-      kit.glass.color.copy(sheet)
+      kit.glass.color.copy(PANE.colour)
+      kit.glass.clearcoat = PANE.coat
+      kit.glass.specularIntensity = PANE.shine
       for (const g of broken) {
         g.m.emissiveIntensity = 1
         g.m.color.copy(g.colour)
