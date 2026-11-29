@@ -120,6 +120,12 @@ export const BOSS_LOW_PLACE = 'step4.low'
 // The y of the ordinary panel's lower edge on a page that names none: what the live site gives the panel there, and what the film's overlay must give it too.
 export const captionLow = (page?: string): number => CAPTION.lowOn[page ?? ''] ?? CAPTION.low
 
+// The careers page has two places. A phrase that begins while the page is scrolled topScroll page px or less lies with its lower edge at `low`, in the free band between
+// the awards' small lines and the words of the quotes strip (those words are clear of it up to that scroll); a phrase that begins further down lies at CAPTION.low.
+// The panel keeps the place its phrase began at while that phrase stands. The scroll is in page pixels, so on a page drawn half as wide it is half as many pixels of the window.
+export const CAREERS_TOP = { low: 1017, topScroll: 19 }
+export const careersCaptionLow = (scroll: number): number => (scroll <= CAREERS_TOP.topScroll ? CAREERS_TOP.low : CAPTION.low)
+
 // The size of step k of n of a line that builds on marks, in page pixels. `most` is the size at which the whole line fits its band.
 export const shoutPx = (k: number, n: number, most: number = CAPTION.shout.lastPx): number => {
   const last = Math.min(CAPTION.shout.lastPx, most)
@@ -265,7 +271,7 @@ export function makeCaption(read: () => CaptionSource): Caption | null {
       on = null
       keep()
     }
-    y = easeCaption(y, want, s.now - last, on !== null)
+    if (!on || (y !== CAREERS_TOP.low && want !== CAREERS_TOP.low)) y = easeCaption(y, want, s.now - last, on !== null)
     last = s.now
     now = s.now
     if (line && !on) {

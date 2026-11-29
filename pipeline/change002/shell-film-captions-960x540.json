@@ -81,14 +81,15 @@
       "draft": false,
       "loud": false,
       "page": "marketing",
-      "lowerEdgeY": 1044,
+      "scroll": 0,
+      "lowerEdgeY": 1017,
       "file": "out/work/captions-960x540/000-marketing.stroll.0-0.png",
       "panel": {
         "words": "Ahh.",
         "glyphs": true,
         "box": [
           448.6,
-          490.5,
+          477,
           62.8,
           31.5
         ]
@@ -104,14 +105,15 @@
       "draft": false,
       "loud": false,
       "page": "marketing",
-      "lowerEdgeY": 1044,
+      "scroll": 0,
+      "lowerEdgeY": 1017,
       "file": "out/work/captions-960x540/001-marketing.stroll.0-1.png",
       "panel": {
         "words": "Here we have",
         "glyphs": true,
         "box": [
           420.7,
-          490.5,
+          477,
           118.7,
           31.5
         ]
@@ -127,14 +129,15 @@
       "draft": false,
       "loud": false,
       "page": "marketing",
-      "lowerEdgeY": 1044,
+      "scroll": 0,
+      "lowerEdgeY": 1017,
       "file": "out/work/captions-960x540/002-marketing.stroll.0-2.png",
       "panel": {
         "words": "another job applicant.",
         "glyphs": true,
         "box": [
           395.4,
-          490.5,
+          477,
           169.2,
           31.5
         ]
@@ -150,14 +153,15 @@
       "draft": false,
       "loud": false,
       "page": "marketing",
-      "lowerEdgeY": 1044,
+      "scroll": 0,
+      "lowerEdgeY": 1017,
       "file": "out/work/captions-960x540/003-marketing.stroll.0-3.png",
       "panel": {
         "words": "Desperately hoping",
         "glyphs": true,
         "box": [
           402.4,
-          490.5,
+          477,
           155.1,
           31.5
         ]
@@ -173,6 +177,7 @@
       "draft": false,
       "loud": false,
       "page": "marketing",
+      "scroll": 339.3,
       "lowerEdgeY": 1044,
       "file": "out/work/captions-960x540/004-marketing.stroll.0-4.png",
       "panel": {
@@ -196,6 +201,7 @@
       "draft": false,
       "loud": false,
       "page": "marketing",
+      "scroll": 807.3,
       "lowerEdgeY": 1044,
       "file": "out/work/captions-960x540/005-marketing.stroll.0-5.png",
       "panel": {
@@ -219,6 +225,7 @@
       "draft": false,
       "loud": false,
       "page": "marketing",
+      "scroll": 985.5,
       "lowerEdgeY": 1044,
       "file": "out/work/captions-960x540/006-marketing.stroll.0-6.png",
       "panel": {
@@ -242,6 +249,7 @@
       "draft": false,
       "loud": false,
       "page": "marketing",
+      "scroll": 1055.6,
       "lowerEdgeY": 1044,
       "file": "out/work/captions-960x540/007-marketing.stroll.0-7.png",
       "panel": {
@@ -1246,14 +1254,15 @@
       "draft": false,
       "loud": false,
       "page": "marketing",
-      "lowerEdgeY": 1044,
+      "scroll": 0,
+      "lowerEdgeY": 1017,
       "file": "out/work/captions-960x540/050-decision.reset.0-0.png",
       "panel": {
         "words": "On to",
         "glyphs": true,
         "box": [
           446.3,
-          490.5,
+          477,
           67.4,
           31.5
         ]
@@ -1269,14 +1278,15 @@
       "draft": false,
       "loud": false,
       "page": "marketing",
-      "lowerEdgeY": 1044,
+      "scroll": 0,
+      "lowerEdgeY": 1017,
       "file": "out/work/captions-960x540/051-decision.reset.0-1.png",
       "panel": {
         "words": "the next application.",
         "glyphs": true,
         "box": [
           399.9,
-          490.5,
+          477,
           160.2,
           31.5
         ]

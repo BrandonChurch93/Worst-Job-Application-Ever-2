@@ -6,7 +6,7 @@ import { boxOf } from '../src/shell/layout'
 import { SCREEN_H } from '../src/shell/parts'
 import { measure } from '../src/shell/metrics'
 import { Stage, type Driver, type DriverView, type Pointer } from '../src/stage/stage'
-import { CAPTION, captionLow } from '../src/ui/said'
+import { CAPTION, careersCaptionLow } from '../src/ui/said'
 import { word } from '../src/ui/words'
 
 const sheet = readFileSync('src/ui/interface.module.css', 'utf8')
@@ -61,15 +61,16 @@ describe('the caption at the foot of the careers page', () => {
   const CLEAR = 12
   const kept = JSON.parse(readFileSync('pipeline/change002/shell-film-captions.json', 'utf8')) as { captions: { page: string; panel: { box: number[] } }[] }
 
-  it('has one place at every scroll, the one the film gives the page; at the foot a caption of one row lies clear under the line under the button, inside the screen and between the footer\'s words', () => {
+  it('takes its place by the scroll alone, the usual low place below the top of the page; at the foot a caption of one row lies clear under the line under the button, inside the screen and between the footer\'s words', () => {
     const s = new Stage({ mode: 'live', flow: [{ page: 'marketing' }], pages, driver: wheel, seed: config.seed })
-    const low = s.page.chrome!()!.caption!
-    expect(low).toBe(captionLow('marketing'))
+    expect(s.page.chrome!()!.caption).toBe(careersCaptionLow(0))
     for (let i = 0; i < 1200; i++) {
       s.advance(1)
-      expect(s.page.chrome!()!.caption, `step ${i}`).toBe(low)
+      expect(s.page.chrome!()!.caption, `step ${i}`).toBe(careersCaptionLow(s.page.scroll()))
     }
     const scroll = s.page.scroll()
+    const low = s.page.chrome!()!.caption!
+    expect(low).toBe(CAPTION.low)
     expect(scroll + SCREEN_H).toBeGreaterThan(rule.y)
     expect(low).toBeLessThanOrEqual(SCREEN_H)
     for (const b of [button, under]) expect(low - oneRow).toBeGreaterThanOrEqual(b.y + b.h - scroll + CLEAR)
