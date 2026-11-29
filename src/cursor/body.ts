@@ -91,7 +91,8 @@ export const GLASS = { long: 1.06 }
 // What a page may ask of the body directly: the lengths a press may set.
 export const PRESS = { short: 0.58, long: 1.3 }
 const softLean = (v: number): number => (v >= 0 ? soft(v, LIMIT.right) : -soft(-v, LIMIT.left))
-const GULP = { every: stepHz, steps: Math.round(0.6 * stepHz) }
+// A swallow shows only from its start, the first `start` steps of its 0.6 s: an arrow that turns nervous later than that waits for the next one. When the acting leaves nervous during one, the lump goes on down the body and its size goes to nothing over `ebb` steps, four frames of the film wherever in a frame it began.
+const GULP = { every: stepHz, steps: Math.round(0.6 * stepHz), start: Math.round(stepHz / 60), ebb: Math.round((4.25 * stepHz) / 60) }
 export const STRIPS = 15
 // Where a bolt strikes when nobody says where: the middle of the arrow's head, in the outline's units.
 export const STRIKE = { x: 4.3, y: 9.4, reach: 2.1 }
@@ -131,6 +132,8 @@ export interface CursorPose {
   feel: Feel
   // A gulp on its way from tip to tail, 0 to 1, or -1 for none.
   gulp: number
+  // The size of the gulp's lump, 1 to 0, given only while a swallow that lost its nervous arrow dies away.
+  gulpSize?: number
   // Every kind of damage with the share of its life that has passed and its place in the outline's units.
   wounds: Wound[]
   // The loose strips of a shredded body: page pixels from each strip's own place, y up the page.
@@ -178,6 +181,8 @@ interface State {
   gulp: number
   dry: number
   parched: boolean
+  lump: number
+  ebb: number
   strips: LooseStrip[] | null
   seed: number
   shreds: number
@@ -225,7 +230,7 @@ interface State {
 
 const fresh = (x: number, y: number): State => ({
   x, y, z: hover, vx: 0, vy: 0, vz: 0, squash: 1, squashV: 0, lean: 0, spin: 0, stride: 0, fast: 0, acting: 'plain', reaction: null, reactionLeft: 0,
-  damage: [], windowLeft: 0, leanV: 0, spinV: 0, bend: 0, bendV: 0, foot: 1, drag: 0, ticks: 0, dir: 1, feel: freshFeel(), gulp: -1, dry: 0, parched: false,
+  damage: [], windowLeft: 0, leanV: 0, spinV: 0, bend: 0, bendV: 0, foot: 1, drag: 0, ticks: 0, dir: 1, feel: freshFeel(), gulp: -1, dry: 0, parched: false, lump: 0, ebb: 0,
   strips: null, seed: config.seed, shreds: 0, sprout: 0, sproutV: 0, strain: 0, grip: 0, shed: 0, shedHands: null, arms: false, hands: null, onPage: true, inBall: false, face: null, air: null, ground: 0, aloft: false, taken: null, takenFor: 0, drive: null, handback: 1, shove: null, from: { x, y }, aimed: null, struck: null, pressed: null, held: 0, sway: null, swing: 0, centred: false
 })
 
@@ -726,11 +731,21 @@ export class CursorBody {
     s.bendV += (SPRING.bend.k * (s.feel.bend + (pose ? pose.bend : 0) - ax * 0.9 - ay * 0.35 - s.bend) - SPRING.bend.c * s.bendV) * dt
     s.bend = Math.max(-1, Math.min(1, s.bend + s.bendV * dt))
     const beat = s.ticks % GULP.every
-    if (beat === 0) s.parched = s.dry > 0
+    const nervous = s.acting === 'nervous'
+    if (beat === 0) {
+      s.parched = s.dry > 0
+      s.lump = 0
+      s.ebb = 0
+      if (nervous) s.squashV -= 1.6
+    }
     if (s.dry > 0) s.dry = Math.max(0, s.dry - dt)
-    const swallow = s.acting === 'nervous' && beat < GULP.steps
-    s.gulp = swallow && !s.parched ? beat / GULP.steps : -1
-    if (swallow && beat === 0) s.squashV -= 1.6
+    if (beat < GULP.start && s.lump === 0 && nervous && !s.parched) s.lump = 1
+    else if (beat >= GULP.steps) s.lump = -1
+    else if (s.lump > 0 && (!nervous || s.ebb > 0)) {
+      s.ebb += 1
+      s.lump = s.ebb < GULP.ebb ? 1 - s.ebb / GULP.ebb : -1
+    }
+    s.gulp = s.lump > 0 ? beat / GULP.steps : -1
     if (s.reaction !== null) {
       if (s.held > dt / 2) s.held -= dt
       else {
@@ -777,7 +792,7 @@ export class CursorBody {
       ...(this.hand && s.air ? { rides: true } : {}), x: s.x, y: s.y, z: s.z, squash: softSquash(s.squash), lean: softLean(s.lean), spin: this.hand && s.drawn !== undefined ? s.drawn - softLean(s.lean) : s.spin + s.swing, acting: s.acting, reaction: s.reaction,
       reactionAt: s.reaction ? 1 - s.reactionLeft / REACTION_SECONDS[s.reaction] : 0,
       damage: s.damage.map((d) => d.kind), healing, arms: arms && hands !== null, hands: arms && hands ? [{ ...hands[0] }, { ...hands[1] }] : null, onPage: s.onPage, inBall: s.inBall, face: s.inBall && s.face ? { ...s.face } : null, centred: s.inBall && s.centred, taken: s.taken !== null, scale: s.size ?? 1,
-      bend: s.bend, feel: { ...s.feel }, gulp: s.gulp,
+      bend: s.bend, feel: { ...s.feel }, gulp: s.gulp, ...(s.gulp >= 0 && s.lump < 1 ? { gulpSize: s.lump } : {}),
       wounds: s.damage.map((d) => ({ kind: d.kind, at: Math.min(1, Math.max(0, 1 - d.left / Math.max(d.whole, dt))), x: d.x, y: d.y })),
       strips: s.strips ? s.strips.map(emerged) : null,
       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
@@ -1027,7 +1042,7 @@ export function blendPose(a: CursorPose, b: CursorPose, t: number): CursorPose {
   const face = a.face && b.face ? { x: mix(a.face.x, b.face.x), y: mix(a.face.y, b.face.y), z: mix(a.face.z, b.face.z), back: mix(a.face.back, b.face.back) } : b.face ?? null
   return {
     ...b, face, x: mix(a.x, b.x), y: mix(a.y, b.y), z: mix(a.z, b.z), squash: mix(a.squash, b.squash), lean: mix(a.lean, b.lean), spin: mix(a.spin, b.spin), healing: mix(a.healing, b.healing), hands,
-    bend: mix(a.bend, b.bend), feel, gulp: a.gulp >= 0 && b.gulp >= a.gulp ? mix(a.gulp, b.gulp) : b.gulp, wounds, strips,
+    bend: mix(a.bend, b.bend), feel, gulp: a.gulp >= 0 && b.gulp >= a.gulp ? mix(a.gulp, b.gulp) : b.gulp, ...(b.gulp >= 0 && (a.gulpSize ?? b.gulpSize) !== undefined ? { gulpSize: mix(a.gulpSize ?? 1, b.gulpSize ?? 1) } : {}), wounds, strips,
     sprout: mix(a.sprout, b.sprout), strain: mix(a.strain, b.strain), grip: [mix(a.grip[0], b.grip[0]), mix(a.grip[1], b.grip[1])], shed: b.shed >= a.shed ? mix(a.shed, b.shed) : b.shed
   }
 }
