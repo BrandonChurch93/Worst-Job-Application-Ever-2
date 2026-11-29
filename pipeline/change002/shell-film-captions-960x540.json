@@ -11,7 +11,8 @@
   "lowerEdgeY": 1044,
   "lowerEdgeYOn": {
     "step4": 828,
-    "step5": 264
+    "step5": 264,
+    "step1.keys": 644
   },
   "note": "every line is a silent stand-in; a line with draft true is a draft",
   "lines": [
@@ -262,15 +263,15 @@
       "last": 1380,
       "draft": false,
       "loud": false,
-      "page": "step1",
-      "lowerEdgeY": 1044,
+      "page": "step1.keys",
+      "lowerEdgeY": 644,
       "file": "out/work/captions-960x540/008-step1.firstName.0-0.png",
       "panel": {
         "words": "The application",
         "glyphs": true,
         "box": [
           415.1,
-          490.5,
+          290.5,
           129.8,
           31.5
         ]
@@ -285,15 +286,15 @@
       "last": 1433,
       "draft": false,
       "loud": false,
-      "page": "step1",
-      "lowerEdgeY": 1044,
+      "page": "step1.keys",
+      "lowerEdgeY": 644,
       "file": "out/work/captions-960x540/009-step1.firstName.0-1.png",
       "panel": {
         "words": "has sensed",
         "glyphs": true,
         "box": [
           427.6,
-          490.5,
+          290.5,
           104.8,
           31.5
         ]
@@ -308,15 +309,15 @@
       "last": 1492,
       "draft": false,
       "loud": false,
-      "page": "step1",
-      "lowerEdgeY": 1044,
+      "page": "step1.keys",
+      "lowerEdgeY": 644,
       "file": "out/work/captions-960x540/010-step1.firstName.0-2.png",
       "panel": {
         "words": "a candidate.",
         "glyphs": true,
         "box": [
           424.9,
-          490.5,
+          290.5,
           110.3,
           31.5
         ]
@@ -331,15 +332,15 @@
       "last": 1587,
       "draft": false,
       "loud": false,
-      "page": "step1",
-      "lowerEdgeY": 1044,
+      "page": "step1.keys",
+      "lowerEdgeY": 644,
       "file": "out/work/captions-960x540/011-step1.firstName.0-3.png",
       "panel": {
         "words": "ATS turrets rise.",
         "glyphs": true,
         "box": [
           413,
-          490.5,
+          290.5,
           134,
           31.5
         ]
