@@ -48,7 +48,7 @@ index f3667c20..4f15106b 100644
  \t\tfloat arenaFlick = 0.76 + 0.24 * sin( arenaTime * 5.0 + vArenaUv.x * 173.0 + sin( vArenaUv.y * 131.0 + arenaTime * 3.1 ) * 2.0 );
  \t\tfloat arenaB = arenaW.b * arenaW.b;
 diff --git a/src/arena/scorch.ts b/src/arena/scorch.ts
-index 3ad047d2..ed779c81 100644
+index 3ad047d2..9658a525 100644
 --- a/src/arena/scorch.ts
 +++ b/src/arena/scorch.ts
 @@ -9,8 +9,17 @@ import { ARENA, PAGE, PANES, PILLARS, SEAMS, paneBox } from './layout'
@@ -60,17 +60,17 @@ index 3ad047d2..ed779c81 100644
 +// crumb: the sizes of the small and of the large crumbs of a lip, px. stray: how far a crumb is pushed out of its row, px. gone: the share of the crumbs that are missing. ash: how much paler than the black the face of a crumb is. wander: how far a lip strays from its line, px.
 +// shelf: how deep the ground has sunk at the foot of a lip, of 1. deep: how deep the bed is. slope: px outside a lip over which the ground comes back up. pale: how much of its soot the bed has lost. web: the size of a plate of the bed between its cracks, px. hair: the half width of such a crack, px.
 +// glow: the share of the bed's half width, from the middle line, within which its cracks glow. piece: how strongly a lit crack glows, of 1. knot: the size of the bright knot where lit cracks meet downrange of the burn, px. few: how strongly the few lit pieces outside that glow. core: px from the middle of the burn between which the furrow dies away. relief: how strongly the ground's shader bends its light by all this.
-+export const SCORCH = { ahead: 70, thin: 13, half: 62, burn: 140, long: 1.7, far: 14, net: 17, seconds: 2.13, chips: 120, smoke: 40, words: { x0: -120, x1: 120, y0: -310, y1: -250 }, furrow: { lip: [8, 0.5], crown: [3.4, 0.11], crumb: [5, 11.5], stray: 13, gone: 0.42, ash: 0.5, wander: 11, shelf: 0.55, deep: 1, slope: 22, pale: 0.16, web: 14, hair: 0.45, glow: 0.36, piece: 0.58, knot: 2.1, vein: { cell: 10, piece: [4.5, 13], turn: [0.35, 1.05], head: 0.75, back: 0.75, stay: 5, wide: [0.4, 1.5], edge: 0.35, gone: 0.06, cut: 0.6, run: 3, gap: [2, 3.4], fork: [0.42, 6, 18], lean: [0.6, 1.25], loose: [24, 0.6, 5, 8], core: [0.36, 1.1, 1.6], heart: 3, level: 0.57, rim: 1.2, dark: 1 }, few: 0.5, core: [84, 124], relief: 0.6 } }
++export const SCORCH = { ahead: 70, thin: 13, half: 62, burn: 140, long: 1.7, far: 14, net: 17, seconds: 2.13, chips: 120, smoke: 40, words: { x0: -120, x1: 120, y0: -310, y1: -250 }, furrow: { lip: [8, 0.5], crown: [3.4, 0.11], crumb: [5, 11.5], stray: 13, gone: 0.42, ash: 0.5, wander: 11, shelf: 0.55, deep: 1, slope: 22, pale: 0.16, web: 14, hair: 0.45, glow: 0.36, piece: 0.58, knot: 2.1, vein: { cell: 10, piece: [4.5, 13], turn: [0.35, 1.05], head: 0.75, back: 0.75, stay: 5, wide: [0.4, 1.5], edge: 0.35, gone: 0.06, cut: 0.6, run: 3, gap: [2, 3.4], fork: [0.42, 6, 18], lean: [0.6, 1.25], loose: [24, 0.6, 5, 8], blob: [1.5, 2, 15], level: 0.57, rim: 1.2, dark: 1 }, few: 0.5, core: [84, 124], relief: 0.6 } }
  
 +// vein: the glowing crack down the middle of the bed from the hands to the burn. cell: the width of a strip of its lookup, px. piece: the shortest and the longest way from knot to knot, px. turn: the least and the most it turns at a knot, radians. head: the most it leans from the blast's line, radians.
 +// back: the share of the knots at which it turns to the other side than at the last. stay: how far from the middle line it may stray before it is turned back, px. wide: the half width of a hair and of a piece at a knot, px. edge: px over which a piece's edge fades.
 +// gone: the share of the pieces that are missing. cut: the share that are broken in two. run: one more than the most whole pieces in a row. gap: the least and the most width of a break, px. fork: the share of the knots with a side branch, and its least and most length, px.
 +// lean: the least and the most angle of a branch to the line, radians. loose: of the cracks joined to nothing, the strip of the line each may lie in, px, the share of the strips that have one, and the least distance from the middle line and how much more, px.
-+// core: the share of the knots with a hot heart, and its least and most radius, px. heart: how steeply a heart rises to full strength. level: how strongly a piece glows, of 1. rim: the width of the black a piece lies in, px. dark: how black that is, of 1.
++// blob: the hot blob at a knot where a branch leaves: its least and most radius, px, and how far two of them lie apart at the least, px. level: how strongly a piece glows, of 1. rim: the width of the black a piece lies in, px. dark: how black that is, of 1.
  // The line of the finishing blast as the view gives it: the arrow's centre and the place the boss fell.
  export interface BlastLine { x0: number; y0: number; x1: number; y1: number }
  
-@@ -109,6 +118,141 @@ export function crust(x: number, y: number, seed: number): { crack: number; plat
+@@ -109,6 +118,140 @@ export function crust(x: number, y: number, seed: number): { crack: number; plat
    return { crack: (d2 - d1) / 2, plate: own }
  }
  
@@ -144,16 +144,15 @@ index 3ad047d2..ed779c81 100644
 +    pieces.push({ a0: p.a, o0: p.o, a1: p.a + (q.a - p.a) * u0, o1: p.o + (q.o - p.o) * u0, w0: p.w, w1: hair })
 +    pieces.push({ a0: p.a + (q.a - p.a) * u1, o0: p.o + (q.o - p.o) * u1, a1: q.a, o1: q.o, w0: hair, w1: q.w })
 +  }
-+  let last = -1
++  let hot: Knot | null = null
 +  for (let n = 1; n < count; n++) {
 +    const p = at[n]!
 +    if (!whole[n - 1] && !whole[n]) continue
-+    const heart = rnd(seed, 482, n)
-+    if (heart < V.core[0]! && n > last + 1) {
-+      knots.push({ a: p.a, o: p.o, r: span([V.core[1]!, V.core[2]!], heart / V.core[0]!) })
-+      last = n
-+    }
 +    if (rnd(seed, 483, n) >= V.fork[0]!) continue
++    if (!hot || Math.hypot(p.a - hot.a, p.o - hot.o) >= V.blob[2]!) {
++      hot = { a: p.a, o: p.o, r: span(V.blob, rnd(seed, 482, n)) }
++      knots.push(hot)
++    }
 +    const lean = span(V.lean, rnd(seed, 484, n))
 +    const way = rnd(seed, 485, n) < 0.5 ? -1 : 1
 +    const long = V.fork[1]! + (V.fork[2]! - V.fork[1]!) * rnd(seed, 486, n) ** 2
@@ -202,7 +201,7 @@ index 3ad047d2..ed779c81 100644
 +    lit = Math.max(lit, clamp01((w - d) / V.edge + 0.5))
 +    rim = Math.max(rim, clamp01((w + V.rim - d) / V.edge + 0.5))
 +  }
-+  for (const k of c.knots) core = Math.max(core, clamp01(V.heart * (1 - Math.hypot(along - k.a, across - k.o) / k.r)))
++  for (const k of c.knots) core = Math.max(core, Math.sqrt(Math.max(0, 1 - ((along - k.a) ** 2 + (across - k.o) ** 2) / (k.r * k.r))))
 +  AT.lit = lit
 +  AT.rim = rim
 +  AT.core = core
@@ -212,7 +211,7 @@ index 3ad047d2..ed779c81 100644
  // The part of the picture the scorch can reach: columns i0 to i1, rows j0 to j1.
  export function scorchReach(s: Scorch, W: number, H: number): { i0: number; i1: number; j0: number; j1: number } {
    const fx = PAGE.w / W, fy = PAGE.h / H
-@@ -131,6 +275,7 @@ const REACH = 120
+@@ -131,6 +274,7 @@ const REACH = 120
  export function paintScorch(data: Uint8Array, W: number, H: number, s: Scorch, seed: number, from: number, to: number): void {
    const fx = PAGE.w / W, fy = PAGE.h / H
    const { i0, i1 } = scorchReach(s, W, H)
@@ -220,7 +219,7 @@ index 3ad047d2..ed779c81 100644
    for (let j = from; j < to; j++) {
      const y = PAGE.h - (j + 0.5) * fy
      data.fill(0, (j * W + i0) * 4, (j * W + i1 + 1) * 4)
-@@ -159,29 +304,79 @@ export function paintScorch(data: Uint8Array, W: number, H: number, s: Scorch, s
+@@ -159,29 +303,79 @@ export function paintScorch(data: Uint8Array, W: number, H: number, s: Scorch, s
          if (speck > 0.71) soot = Math.max(soot, 0.8 * step(out * 0.8, 10, e.px) * step(0.71, 0.79, speck))
        }
        // The crust is cracked into a fine net of plates, inside the black only: the cracks black and cut in, each plate a little paler than the next.
@@ -302,8 +301,8 @@ index 3ad047d2..ed779c81 100644
 +          // Downrange of the burn the cracks of the bed glow near the middle line, not every one of them, with a bright knot where they meet.
 +          ember = Math.max(ember, near * step(0.4, 0.48, some) * Math.max(F.piece * hair, knot))
 +        } else {
-+          // From the hands to the burn a glowing crack runs down the middle of the bed: short straight pieces, broken, forking, yellow only at the heart of a knot. A few cracks of the bed beside it glow as well.
-+          ember = Math.max(ember, near * step(0.56, 0.64, some) * F.piece * hair, F.vein.level * vein, F.vein.level * step(0, 0.3, core) + (1 - F.vein.level) * core * core)
++          // From the hands to the burn a glowing crack runs down the middle of the bed: short straight pieces, broken, forking, yellow only in the blob where a branch leaves. A few cracks of the bed beside it glow as well.
++          ember = Math.max(ember, near * step(0.56, 0.64, some) * F.piece * hair, F.vein.level * vein, core)
 +        }
        }
        if (soot < 0.012 && ember < 0.012) continue
