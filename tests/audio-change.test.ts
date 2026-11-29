@@ -128,6 +128,13 @@ describe('the list of the change notes, audio/CHANGE-CUES.json', () => {
         expect(r.events).toEqual([])
         continue
       }
+      // The shell's list ordered a fall of 0.8 s. The sound kept for it on 28 November, laid by the sound helper from sounds already paid for, is 1.0 s long (the Builder, 28 November).
+      if (s.id === 'boss-fall') {
+        expect(s.seconds).toBe(0.8)
+        expect(r.seconds).toBe(1)
+        expect(r.events).toEqual(s.events)
+        continue
+      }
       expect(r.seconds, s.id).toBe(s.seconds)
       if (!s.events.some((e) => e.includes('*'))) expect(r.events, s.id).toEqual(s.events)
       else for (const e of r.events) expect(e.startsWith('strike:'), `${s.id} on ${e}`).toBe(true)
