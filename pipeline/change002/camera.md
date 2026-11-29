@@ -727,3 +727,174 @@ The fold rule is committed at -0.65, one side drawn: in `seat` in `src/cursor/ac
 
 Test: `tests/b-camera.test.ts`, "its rubber does not draw a piece of a hose that faces the eye with its back, and seats a hose at its far wall" pins the number, that the rule stands once in the shader, and that the rubber draws its front side only. On the rubber of ec152e5d it fails with `expected -1 to be greater than 5144`.
 
+### After the commit: the frames between, and the black star (the Builder's orders of 01:13Z and 01:30Z)
+
+Head 51727617. Nothing here changes `src`.
+
+The frames between the swept ones, N against T at draft, px over 30 in a channel (px over 8, most):
+
+| frame | over 30 (over 8, most) | frame | over 30 (over 8, most) |
+|---|---|---|---|
+| 9916 | 0 (0, 4) | 9961 | 0 (24, 11) |
+| 9921 | 0 (0, 6) | 9966 | 2 (30, 67) |
+| 9926 | 0 (1, 9) | 9971 | 0 (0, 7) |
+| 9931 | 0 (0, 4) | 9976 | 0 (0, 8) |
+| 9936 | 0 (67, 18) | 9981 | 0 (0, 1) |
+| 9941 | 0 (37, 13) | 9986 | 0 (0, 5) |
+| 9946 | 0 (14, 12) | 9991 | 0 px differ |
+| 9951 | 0 (41, 27) | 9996 | 0 px differ |
+| 9956 | 0 (0, 2) | 10001 | 0 px differ |
+
+- 9966 at final: 16 px over 8 at (1652 to 1656, 530 to 535); 1 px over 30, at (1655, 531): N (109, 72, 37), T (150, 127, 111), 74 levels in one channel, 53.4 in luma. That is stronger than 9990 at final (0 px over 30, most 18).
+- 9962 to 9970, every frame, draft: a px over 30 on 1 of the 9 frames (9966: 2 px, strongest 67).
+- What I SEE (`proof/camera/fold2-9966.jpg`, N and T at 4 times and at real size, final): at 4 times T has one pale grey px on the blurred brown limb. At real size I find it as a single speck when I know the place. The Builder did not find it at real size and let the ruling stand.
+
+The black star on 10095 to 10134, MEASURED by drawing the triangles of 10125 by hand from the vertex buffers:
+
+- It is not the limb's round end. The arm's pole (ring 0) lies at (412, 820) on screen, inside the body, 34 px from the star.
+- The round end that is seen is a bend: the hose leaves the body and turns back within rings 2 to 6, their centres 2.0 to 3.6 page px apart at a radius of 3.9 to 4.0. The tube folds, as at the shoulder on 10452.
+- The black px at (377 to 379, 820 to 824) are front faces of the quads between rings 3 and 4, places 8 to 10 round the ring. Their smooth normals stand 104 to 121 degrees off the true face (-0.23 to -0.52), so the rule at -0.65 keeps them and they are shaded black.
+- Arm hose px more than 30 levels darker than the hose's median within 10 px. At final: 10095 0 (28.3 at most), 10110 3 (33.9), 10125 6 in one piece (40.1). At draft, every 3rd frame: 0 on 10086 to 10092; 3, 1, 3, 2, 3, 5, 7, 7, 7, 11, 10, 10, 10, 8 on 10095 to 10134; 0 on 10137 and 10140. Strongest 44.1. Seen for 40 to 44 frames.
+- The same count on 10125 at final gives a second piece, 9 px, 33.6 at most, at (507, 841). It is not a star: there the hose passes under the corner of the white body and its tone falls evenly from about 100 to about 40 over 10 px. I SEE a soft shade, no spot and no crack.
+- What I SEE (`proof/camera/star-final.jpg`, final, 4 times and real size; `proof/camera/star-stretch.jpg`, draft, 4 times): a small black star on the hose's bend from 10095, largest on 10122 to 10131. At real size at final I find a dark dot on 10125, hardly on 10110, not on 10095.
+
+Not mended: the order allowed a mend only if the cause was the round end. Proposed to the Builder and not built: in place of the drop, shade a piece whose normal disagrees with its face by the face's own direction. Nothing would be dropped, so no far room could show, and the star's px would be lit like the rubber round them. Its costs: the second small tooth in the white edge on 10452 to 10500 comes back (8 px in place of 4), folded patches may show flat facets, and every px where face and normal disagree at all changes, so the tone frames and the sweep would have to be drawn again. Dropping only where the same limb lies behind is not sound in one draw. The cause proper is the hose's path, tighter than the hose is thick where it leaves the body; that is the arms' shape and outside these orders.
+
+### A second rule tried and dropped: lighting a kept piece by its own face (the Builder's order of 01:47Z)
+
+Not in the code. Head stays at the fold rule of 51727617.
+
+What was tried, in `seat()` alone, one pass: the drop left as it is; after the normal is set up and before the grain, a kept piece lit by its own face wholly where face and smooth normal agree by -0.1 or less, not at all from 0.3, soft between.
+
+The span, MEASURED on the geometry of eight frames (10125, 9900, 10452, 9966, 8760, 2520, 10362, 10110), hose px by how far face and normal agree: 0.966 and over 3799 to 43559 px a frame; 0.5 to 0.966 719 to 21517 (the bends of a whole hose); 0.3 to 0.5 0 to 697; under 0.3 50 to 2268 (158 on 10125, 221 on 10452).
+
+Why it was dropped: the Builder's limit was no new mark over 30 on a frame of the sweep that the rule alone does not have, and the aim was that the star's px be lit like the rubber round them. MEASURED, the rule alone against the rule with this lighting:
+
+| frame, final | px over 8 | px over 30 | most | which way |
+|---|---|---|---|---|
+| 10452 | 39 | 0 | 22 | all lighter, at (938 to 978, 754 to 776) |
+| 9966 | 548 | 0 | 24 | all lighter |
+| 9900 | 857 | 0 | 26 | 816 lighter, 41 darker |
+| 10095 | 69 | 0 | 19 | all darker |
+| 10110 | 75 | 1 | 40 | 74 darker |
+| 10125 | 103 | 3 | 39 | 97 darker, mean 45.1 to 30.7 |
+
+- At draft on 10095 to 10134 every 3rd frame: px over 30 on each of the 14 frames (1, 1, 3, 2, 7, 3, 5, 12, 7, 13, 14, 7, 20, 5), strongest 57, nearly all darker.
+- The star count (hose px more than 30 darker than the hose's median within 10 px) at final: 10110 3 px to 0, 10125 6 px (40.1) to 1 px (32.3). At draft on the 14 frames: 3, 1, 3, 2, 3, 5, 7, 7, 7, 11, 11, 10, 11, 8 with the rule alone and 4, 1, 3, 3, 7, 4, 7, 11, 5, 8, 10, 7, 0, 7 with the lighting, in more and smaller pieces. The count flatters the lighting: the hose round the spot is itself darker, so the median falls.
+- The tooth on 10452: the same 4 px with and without. The pale px on 9966: (150, 127, 111) with and without.
+- Not drawn, the limit being met already: the five tone frames and the 86-frame sweep.
+
+Why the faces are dark, MEASURED on 10125 at draft, the 54 px that agree by under -0.1, mean luma (darkest): with the rule alone 35.2 (1.0); lit by their face 22.1 (7.4); with the normal pointed at the eye, a scratch draw, 34.3 (23.6). So the dark depends on where the normal points, and the true face inside the fold points to a dark side as well. An earlier mail of mine gave "the normal looks away from the eye and the lamps" as the cause; that was a guess and is not shown by this.
+
+What I SEE (`proof/camera/p2-dropped.jpg`, final, each row the rule alone and with the lighting, at 4 times and at real size): 10452 at the tooth and at the changed place, and 9966, I cannot tell apart. On 10125 the black spot is gone and a wider dark hollow, about 8 px across, with fine dark lines stands in its place; at real size a darker dent without a dot. On 9900 the blurred brown patch on the limb is paler and more orange. I see no flat facet on any of them.
+
+### The star's black taken off: a kept piece of a fold is lit as if it faced the eye (the Builder's rulings of 02:10Z and 02:22Z)
+
+TAKEN OFF AGAIN by the Builder's ruling read at 02:54Z: source and test are back at the state of 6f46f0b1, and the test named at the end of this section is gone with it. The cause and the figures are in the last section of this file. What follows is kept as the record of the pass.
+
+In `seat()` alone, in `src/cursor/act/arms.ts`. The fold rule of 51727617 (the drop at -0.65, one side) is untouched and stands under it.
+
+The change: after the normal is set up and before the grain, a px of the rubber whose face and smooth normal agree by -0.1 or less takes the direction to the eye as its shading normal, wholly; from 0.3 on nothing is assigned at all; between the two the normal is mixed softly. The numbers are not tuned: they are the span measured for the dropped pass above (the bends of a whole hose reach down to about 0.5; a 12-sided tube's least agreement is 0.966).
+
+The truth about my scratch draw of 01:56Z ("the normal pointed at the eye"): by a slip in my edit it chose its px by the smooth normal against the eye, not by face against normal, so it also turned the rims of whole hoses. MEASURED on 10125 at draft: scratch against the rule alone 2644 px differ, 223 over 8, 16 over 30; scratch against this pass 2522 px differ, 143 over 8, most 58. What is built here chooses by face against normal. In the star's region both give the same 54 px: 34.3, darkest 23.6.
+
+The Builder's four limits, MEASURED at final, the rule alone (T) against this pass (P3):
+
+- A, the star's black gone on 10110 and 10125: MET. Px under 12 in the star's region: 10110 2 to 0 (darkest 8.2 to 18.0), 10125 5 to 0 (darkest 1.0 to 15.0).
+- B, no px darker than under T by more than 30: NOT MET by the largest channel, on two px. 10110 at (398, 861): (62, 58, 53) to (35, 29, 21), 32 in blue, 28.8 in luma. 10125 at (382, 830): (69, 66, 62) to (43, 38, 31), 31 in blue, 27.8 in luma.
+- C, outside the star's region no px differs by more than 30: NOT MET on 10452: 6 px lighter by up to 45, at (976 to 978, 755 to 756) and (942, 758), near-black px of the hose, (18, 17, 17) to (60, 59, 58); none darker.
+- D, the tests and `tsc`: MET.
+- The Builder overruled B and C at 02:22Z and carries the two misses as named numbers: the limits were set to stop new marks, and the sheet shows none.
+
+| frame, final | differ at all | over 8 | over 30 | largest | which way |
+|---|---|---|---|---|---|
+| 10452 | 275 | 105 | 6 | 45 | all lighter |
+| 9966 | 2865 | 526 | 0 | 18 | all lighter |
+| 9900 | 2719 | 390 | 0 | 29 | 383 lighter, 7 darker |
+| 10095 | 354 | 38 | 0 | 17 | 34 darker, 4 lighter |
+| 10110 | 329 | 58 | 1 | 32 | 46 darker, 12 lighter |
+| 10125 | 321 | 75 | 3 | 34 | 55 darker, 20 lighter; 2 of the 3 over 30 are the black px made lighter |
+
+- The tooth on 10452: the same 4 px. The slit's box on 10452: most 10 apart. The pale px on 9966: (150, 127, 111) to (151, 128, 111).
+- The star count (hose px more than 30 darker than the hose's median within 10 px) at final: 10095 0 and 0, 10110 3 to 0, 10125 6 to 0. At draft on 10095 to 10134 every 3rd frame: 3, 1, 3, 2, 3, 5, 7, 7, 7, 11, 11, 10, 11, 8 with T; 1 on 10095 and 0 on the other thirteen with P3.
+- Draft, the same fourteen frames, T against P3, px over 30: 0, 1, 1, 2, 4, 3, 7, 6, 5, 8, 10, 3, 19, 4; largest 50. Px over 8, darker / lighter with P3: 67/8, 76/7, 80/10, 60/8, 77/6, 76/10, 65/16, 79/19, 67/16, 76/19, 68/27, 92/23, 54/74, 10/53.
+
+What I SEE (`proof/camera/p3-final.jpg`, final, seven rows, T and P3 at 4 times, then at real size; the 10095 real-size tiles run off the frame's lower edge and the purple there is no picture):
+- 10452 at the tooth: alike, the one small step in the white edge in both. 10452 at the changed place: I can hardly tell them apart at 4 times and not at real size.
+- 9966: the pale px in both; no other difference that I see. 9900: at 4 times the blurred brown patch is a little paler with P3; at real size I cannot tell them apart.
+- 10095: T a faint dimple, P3 a few faint darker lines on the bend; alike at real size. 10110: T a small dark dimple, P3 none, faint lines; no dot at real size.
+- 10125: T a black spot with a short crack; P3 no black, a few fine dark brown lines fanning down the bend. At real size T has a small dark dot, P3 none. I see no flat patch.
+
+Test: `tests/b-camera.test.ts`, "its rubber lights a kept piece of a folded hose as if it faced the eye, and leaves a sound hose as it was" (the shader's text and a 12-sided tube's least agreement; it draws no picture). On the source of 6f46f0b1 it failed with `expected '#include <normal_fragment_begin>...' to contain 'float seatAgree = dot( normalize( cro...'`, and the fold test beside it with `expected 2 to be 3` (the face is now read twice in the shader).
+
+### After P3: three frames where the limbs are large, and a new line at the wrists (the Builder's orders of 02:22Z and about 02:42Z)
+
+P3 is commit 920bc020 on `agent/b-beam-peak`. It is not on the trial. The Builder rules on it after this measurement, by a rule stated before the numbers came: P3 stands, and the line is carried as known, if (a) the line is a part of the mesh at a join of hose and fist or shoe, (b) on the power-up it is found only at such joins and never wider than 2 px, (c) it holds from frame to frame; P3 comes off if any of the three fails; no further pass at the rule either way.
+
+MEASURED, final, T (the source of 6f46f0b1) against P3, on 8832 (the power-up), 10237 (the kneel), 10315 (the fist):
+
+| frame, final | differ at all | over 8 | over 30 | largest | darker / lighter over 30 | where the largest lie |
+|---|---|---|---|---|---|---|
+| 8832 | 132 | 33 | 11 | 78 | 11 / 0 | two places where a hose meets a fist: (877 to 883, 533 to 538), 8 px, most 71; (1048 to 1050, 532 to 533), 3 px, most 78 |
+| 10237 | 119 | 39 | 1 | 31 | 0 / 1 | (710, 830), (22, 21, 21) to (53, 52, 52); all 39 px over 8 lighter, at (704 to 711, 826 to 841) |
+| 10315 | 7 | 0 | 0 | 2 | 0 / 0 | (1087, 758) |
+
+A NEW MARK, said first in the mail of 02:38Z: on 8832, with P3, a thin dark line between fist and hose at each wrist. In T the same px are lit like the cuff. The strongest px at the left wrist: (111, 96, 57) to (40, 36, 31).
+
+What I SEE (`proof/camera/p3-three.jpg`, final, four rows, T and P3 at 4 times, then at real size; `proof/camera/p3-wrist-12.jpg`, the left wrist of 8832 at 12 times, T left, P3 right):
+- 8832, the left wrist: at 12 times a dark line plainly, slanting, between fist and hose. At 4 times a thin dark crease. At real size I find a thin dark crease under the fist when I know the place; it reads as the seam between fist and wrist.
+- 8832, the right wrist: three tan px of T at the fist's lower edge are dark with P3. At real size I cannot tell T from P3.
+- 10237: a near-black notch in a crease of the hose is a little less black with P3. No new mark. 10315: I cannot tell T from P3 at either size.
+
+(a) What the line is. MEASURED from the mesh of 8832 (the scratch hook, put on and taken off in one chain, not committed): every px of both lines lies on the hose's last band, ring 34 to ring 35, the flat disc that shuts the hand end; 16 px at the left wrist, 17 at the right. Its faces look along the hose and its normals look outward, so face and normal agree by 0.00 on every px, on every frame. It is no fold. The rule takes it all the same, since it reads agreement alone. On the same frame the rule takes 53 px on bands 0 to 2 where the hoses leave the body; the picture differs there by 3 at most. The legs: 0 px.
+
+(b) Where, and how wide. Draft, T against P3, 26 frames of the power-up (8580 to 8955, every 15th) and 13 frames in a row (8826 to 8838): every px that differs by over 8 lies at a wrist where a fist meets a hose, on 8745 to 8850, two places a frame. MEASURED by the mesh on 8760 and 8832; SEEN in 6 times crops on 8850, where the fists have moved. One more px on 8880 at (466, 579), darker by 21, by sight where a leg meets a shoe. None on a limb away from a join. Px over 30 by frame, 8775 to 8850 every 15th: 5, 11, 15, 15, 17, 2; none before 8775 and none after 8850.
+
+The width, px darker by over 30, the longest unbroken run in a row and in a column of px:
+
+| frame, draft | 8826 | 8827 | 8828 | 8829 | 8830 | 8831 | 8832 | 8833 | 8834 | 8835 | 8836 | 8837 | 8838 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| left wrist, px over 30 | 10 | 7 | 8 | 11 | 9 | 12 | 7 | 7 | 11 | 12 | 10 | 7 | 9 |
+| left, run in a row | 2 | 2 | 2 | 3 | 2 | 3 | 2 | 2 | 2 | 3 | 2 | 2 | 3 |
+| left, run in a column | 3 | 2 | 3 | 3 | 2 | 3 | 2 | 2 | 3 | 3 | 3 | 2 | 2 |
+| right wrist, px over 30 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 |
+| right, run in a row | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| right, run in a column | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |
+
+By the plain count the line is 3 px wide on 8 of the 13 frames at the left wrist and on all 13 at the right. The left line slants about 7 px over and 6 down, so squarely across it a run of 3 in a row is about 2.0 px and a run of 3 in a column about 2.3. At final on 8832: left 2 in a row and 3 in a column, right 2 and 1. Px darker by over 50: left 2 to 4, right 1, no run over 2.
+
+(c) From frame to frame. The line is on all 13 frames at both wrists, in the same place within 1 px. P3's own value on it holds: luma 34 to 37 at (880, 536) and 59 to 69 at (1049, 532). The largest change at the right wrist swings between about 57 and about 100; that swing is T's px (luma 115 to 150), not P3's. What I SEE (`proof/camera/p3-wrist-strip.jpg`, the 13 frames, P3 only, draft, 4 times, the left wrist): on every tile one thin dark slanting line between fist and cuff, in the same place, of the same strength.
+
+UNKNOWN: on how many frames outside 8745 to 8850 a shut end shows beside its fist. On 10315 no px differs by over 8. On 10237 the one piece is the notch at (704 to 711, 826 to 841); whether that is a fold or a shut end is not measured, and my word in the mail of 02:49Z that none lay at a wrist there was not measured either.
+
+### The ruling (read at 02:54Z): P3 comes off, T stands
+
+STATED by the Builder: (b) fails by either reading of the width, 3 px by plain count on 8 of 13 frames at the left wrist and on all 13 at the right, up to 2.3 px squarely across; it also weighs that P3 changes the light of the end disc on every frame of the film where a shut end shows beside its fist, which nobody has looked at. P3 comes off. T (the fold rule of 51727617, the drop at -0.65, one side) stands. No further pass either way.
+
+Done in one commit: `src/cursor/act/arms.ts` and `tests/b-camera.test.ts` are byte for byte those of 6f46f0b1. P3 was never on the trial.
+
+Carried as known for the critic round, the black dot on the arm hose's bend, frames 10095 to 10134 (seen for 40 to 44 frames):
+- Where: 10125 at (377 to 379, 820 to 824), on the bend where the hose leaves the body. Front faces of the quads between rings 3 and 4 of a folded hose, their normals 104 to 121 degrees off the face, so the rule at -0.65 keeps them and they are lit black.
+- Its size at final, hose px more than 30 levels darker than the hose's median within 10 px: 10095 0, 10110 3 px (2 of them under 12 in luma, the darkest 8.2), 10125 6 px in one piece (5 under 12, the darkest 1.0). MEASURED at final on these three frames alone; the other frames at final are UNKNOWN.
+- At draft, every 3rd frame from 10095 to 10134: 3, 1, 3, 2, 3, 5, 7, 7, 7, 11, 10, 10, 10, 8 px (the first count in this file; the two later counts of the same frames give 11, 11, 10, 11 in the tenth to thirteenth place, and which is right is UNKNOWN). 0 on 10086 to 10092 and on 10137 and 10140.
+- What I SEE at real size at final: a dark dot on 10125, hardly on 10110, not on 10095 (`proof/camera/star-final.jpg`).
+- Its cause proper is the hose's path, tighter than the hose is thick where it leaves the body. That is the arms' shape and outside these orders.
+
+Also carried, from the fold rule itself: one pale px on 9966 at (1655, 531), found at real size only when the place is known.
+
+
+### The tree as committed, drawn again (the Builder's order read at 03:06Z)
+
+Head e600c95e, 0 changed files, tier final: 8832, 9966, 10125, 10452 (HD EXIT 0). Each against the picture of the same frame drawn for T before P3 (8832 from the three-frame proof, the others from the P3 proof; those were drawn with `arms.ts` of 6f46f0b1 laid over the tree of 920bc020).
+
+MEASURED: on all four frames 0 px differ at all. So every figure given for T above holds for the head as it stands:
+- 10452: the tooth in the white edge is the same 4 px, at (1032 to 1033, 725 to 727).
+- 9966: the pale px at (1655, 531) is (150, 127, 111); its eight neighbours lie between (110, 75, 45) and (118, 84, 56).
+- 10125: the dot at (377 to 379, 820 to 824): 5 px under 12 in luma, the darkest 1.0.
+- 8832: (880, 536) is (111, 96, 57) and (1049, 532) is (149, 129, 95), the cuff's lit tone; no dark line at either wrist.
+
+What I SEE (`proof/camera/head-four.jpg`, each frame at real size and two places at 3 times):
+- 8832: two fists on flared cuffs, two legs on shoes. No line at the wrists at either size.
+- 9966: at 3 times one pale px on the blurred brown limb. At real size I can hardly find it, knowing the place.
+- 10125: at 3 times a black spot with a short crack on the arm's bend at the body's left corner. At real size a small dark dot there.
+- 10452: at 3 times a smooth grey lobe on the arm beside the white edge, no dark slit, and one small step in the white edge below it. At real size a small pale bump on the arm; I see no slit.
