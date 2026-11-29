@@ -1,4 +1,4 @@
-import { setPanelBox } from './hole'
+import { holed, setPanelBox } from './hole'
 
 // What the page says to a screen reader: every message once a step, in the order it came on the page, and no faster than a voice can take.
 
@@ -241,7 +241,7 @@ export function makeCaption(read: () => CaptionSource): Caption | null {
   const tell = () => {
     const canvas = on ? document.querySelector('canvas') : null
     const page = canvas ? canvas.getBoundingClientRect() : null
-    if (!page || !(page.width > 0)) {
+    if (!page || !(page.width > 0) || !holed({ loud })) {
       setPanelBox(null)
       return
     }

@@ -34,6 +34,9 @@ export const onPanelGone = (f: (() => void) | null): void => {
   heard = f
 }
 
+// A loud line, the shout, is a title laid over the picture on purpose: its panel gets no hole, on the live site or in the film.
+export const holed = (line: { loud?: boolean }): boolean => line.loud !== true
+
 export const meets = (a: PanelBox, b: PanelBox): boolean => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
 
 // The box the hole is looked for in: the panel's, `reach` wider on every side, in whole pixels of a picture `scale` times the page and no further than its edges.

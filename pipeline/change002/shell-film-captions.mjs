@@ -10,6 +10,7 @@
 // The holes: on a frame where the arrow's solid parts stand in front of a phrase's panel, that frame gets its own picture of the panel with the arrow's shape cut out of it,
 // and the phrase's picture is not laid on that frame. Every frame of every phrase is looked at without drawing it (the arrow's box against the panel's);
 // the frames found are drawn at --tier (the tier of the film the captions are laid over, final when not given) with --assets, and the arrow's cover is read from the same samples.
+// A loud phrase, the shout, gets none: holed() of src/ui/hole.ts.
 // --holes looks only in those frames, --no-holes in none, --frames keeps each such frame of the film beside its picture. Every other picture is what it was.
 import fs from 'node:fs'
 import os from 'node:os'
@@ -140,7 +141,7 @@ if (!a['no-holes'] && list.length) {
     for (const [i, x] of list.entries()) {
       const frames = []
       for (let f = Math.max(x.first, span ? Number(span[1]) : 0); f <= Math.min(x.last, span ? Number(span[2]) : Infinity); f++) frames.push(f)
-      if (!frames.length) continue
+      if (!frames.length || !hole.holed(x)) continue
       const panel = { x: x.panel.box[0] * k, y: x.panel.box[1] * k, width: x.panel.box[2] * k, height: x.panel.box[3] * k }
       const met = await session.page.evaluate(([fr, p]) => window.captionHole.probe(fr, p), [frames, panel])
       looked.phrases++

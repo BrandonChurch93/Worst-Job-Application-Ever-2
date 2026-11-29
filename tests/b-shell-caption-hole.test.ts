@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import * as THREE from 'three'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { arrowBox, Hole, solidPart, solidParts } from '../src/shell/hole'
-import { HOLE, holeAlpha, holeFilter, holeMean, holeMet, holeRegion, meets, panelBox, setPanelBox } from '../src/ui/hole'
+import { HOLE, holeAlpha, holed, holeFilter, holeMean, holeMet, holeRegion, meets, panelBox, setPanelBox } from '../src/ui/hole'
+import { makeCaption } from '../src/ui/said'
 
 const mesh = (stuff: THREE.Material, part?: string): THREE.Mesh => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(40, 40, 4), stuff)
@@ -182,6 +183,39 @@ describe('the hole in the caption\'s panel', () => {
     expect(panelBox()).toEqual({ x: 1, y: 2, width: 3, height: 4 })
     setPanelBox(null)
     expect(panelBox()).toBeNull()
+  })
+
+  it('gives the shout no hole: a loud line tells no panel on the live site, and the film\'s tool passes a loud phrase by', () => {
+    expect(holed({})).toBe(true)
+    expect(holed({ loud: false })).toBe(true)
+    expect(holed({ loud: true })).toBe(false)
+    const frames: (() => void)[] = []
+    const el: any = { style: {}, dataset: {}, textContent: '', getBoundingClientRect: () => ({ left: 400, top: 100, width: 300, height: 80 }) }
+    const picture = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 960, height: 540 }) }
+    vi.stubGlobal('document', { body: { append: () => undefined }, createElement: () => el, querySelector: () => picture })
+    vi.stubGlobal('window', { innerWidth: 960, innerHeight: 540, requestAnimationFrame: (fn: () => void) => { frames.push(fn); return frames.length } })
+    try {
+      const src = { now: 0, lines: [{ id: 'line.plain', words: 'They turn back.', start: 1, end: 2 }, { id: 'line.shout', words: 'I have five years', start: 3, end: 4, loud: true, step: { k: 1, n: 3 }, whole: 'I have five years of experience' }, { id: 'line.loud', words: 'Loud', start: 5, end: 6, loud: true }] }
+      const c = makeCaption(() => src)!
+      c.wake()
+      const at = (now: number) => {
+        src.now = now
+        frames.shift()!()
+        return panelBox()
+      }
+      expect(at(0.5)).toBeNull()
+      expect(at(1.5)).toEqual({ x: 800, y: 200, width: 600, height: 160 })
+      expect(at(2.5)).toBeNull()
+      expect(at(3.5)).toBeNull()
+      expect(el.style.display).toBe('block')
+      expect(at(4.5)).toBeNull()
+      expect(at(5.5)).toBeNull()
+      expect(el.style.display).toBe('block')
+    } finally {
+      vi.unstubAllGlobals()
+      setPanelBox(null)
+    }
+    expect(readFileSync('pipeline/change002/shell-film-captions.mjs', 'utf8')).toContain('if (!frames.length || !hole.holed(x)) continue')
   })
 
   it('lays the film\'s captions as before where there is no hole, and a frame\'s own picture in the phrase\'s place where there is one', () => {
