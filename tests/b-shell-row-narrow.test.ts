@@ -16,21 +16,23 @@ describe('the narrow form of the row of controls', () => {
     const at = code.indexOf('const fit = ')
     const fit = code.slice(at, code.indexOf('\n  }\n', at))
     expect(fit).toContain("root.dataset.tight = 'false'")
-    expect(fit).toContain("if (live.getBoundingClientRect().right > document.documentElement.clientWidth - EDGE_ROOM) root.dataset.tight = 'true'")
+    expect(fit).toContain('const past = () => live.getBoundingClientRect().right > document.documentElement.clientWidth - EDGE_ROOM')
+    expect(fit).toContain('if (!past()) return')
+    expect(fit).toContain('root.dataset.tight = SKIP_NARROW')
     expect(fit.indexOf("root.dataset.tight = 'false'")).toBeLessThan(fit.indexOf('getBoundingClientRect'))
     expect(code).toMatch(/const EDGE_ROOM = [0-9]+\n/)
     expect(code).toContain('watch?.observe(live)')
   })
 
-  it('shows the skip control as its sign in its ring, at least 24 px wide', () => {
-    const act = ruleOf(".root[data-tight='true'] .act")
+  it('under the form sign shows the skip control as its sign in its ring, at least 24 px wide', () => {
+    const act = ruleOf(".root[data-tight='sign'] .act")
     expect(act).toContain(`width: max(${HIT}px, calc(var(--u) * 32));`)
     expect(act).toContain('padding: 0;')
     expect(act).not.toContain('box-shadow')
   })
 
   it('keeps the words of the skip control in the page as its name: hidden from the eye by a clip, not taken out', () => {
-    const words = ruleOf(".root[data-tight='true'] .act .words")
+    const words = ruleOf(".root[data-tight='sign'] .act .words")
     expect(words).toContain('clip-path: inset(50%);')
     expect(words).not.toContain('display')
     expect(words).not.toContain('visibility')
@@ -38,6 +40,8 @@ describe('the narrow form of the row of controls', () => {
   })
 
   it('leaves the sound control and the link to the film as they are', () => {
-    expect(sheet.match(/data-tight/g)).toHaveLength(2)
+    expect(sheet.match(/data-tight='sign'/g)).toHaveLength(2)
+    expect(sheet.match(/data-tight='line'/g)).toHaveLength(1)
+    expect(sheet.match(/data-tight/g)).toHaveLength(3)
   })
 })
