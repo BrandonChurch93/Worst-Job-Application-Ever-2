@@ -249,7 +249,7 @@ export function buildLayout(): LayoutNode {
   const go = button('continue', RIGHT - w, ACTION.y, w, 'copy:step2.continue', { part: 'shell', tone: 'metal' })
   find(go, 'continue-label').tone = 'ink'
   const note = text('note', 'copy:step2.note', { ...ROW_HELPER, wrap: REST.w }, REST.x, NOTE_Y, { part: 'type', states: ['note'] })
-  return page('step2', SCREEN_H, [...stepHead(2), ...rows, ...holes, ...stages, ...plates, note, actionRule(), go])
+  return page('step2', SCREEN_H, [...stepHead(2), ...rows, ...holes, ...stages, ...plates, note, ...actionRule(), go])
 }
 
 // What the page shows: which fields stand on it (none while a machine is out), which machine is out, which has the page open under it, and the line over it: '' for none, or 'typing', 'done', 'missed'. `value` is what the date's field holds: 'ask' or 'typing'.

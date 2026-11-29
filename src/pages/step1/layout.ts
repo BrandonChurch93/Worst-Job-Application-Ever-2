@@ -62,5 +62,5 @@ export function buildLayout(): LayoutNode {
     children: [text('email-slab-label', 'copy:step1.emailError', SLAB_TYPE, slabX + SLAB.w / 2, slabY + (SLAB.h - cap(SLAB_TYPE.font, SLAB_TYPE.px)) / 2, { part: 'type', on: heights.slab, tone: 'inkLight' })]
   })
 
-  return page('step1', SCREEN_H, [...stepHead(1), ...fields, accepted, note, actionRule(['closed']), go, deck, slab, ...resumeNodes()])
+  return page('step1', SCREEN_H, [...stepHead(1), ...fields, accepted, note, ...actionRule(['closed']), go, deck, slab, ...resumeNodes()])
 }

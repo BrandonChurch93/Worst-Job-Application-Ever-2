@@ -94,8 +94,8 @@ export function button(id: string, x: number, y: number, w: number, label: strin
 }
 
 // The action row of a form step: the lowest `band` px of the page, kept for Continue and the spoken words. Continue's cap stands at `y` on every step that has one, and a rule like the header's lies on the band's upper edge, so the room above it is the stage.
-export const ACTION = { y: SCREEN_H - 40 - sizes.button, band: 150 }
-export const actionRule = (states?: string[]): LayoutNode => node('action-rule', 'rule', [LEFT, SCREEN_H - ACTION.band - 6, RIGHT - LEFT, 6], { part: 'shell', ...(states ? { states } : {}) })
+export const ACTION = { y: SCREEN_H - 40 - sizes.button, band: 150, rule: false }
+export const actionRule = (states?: string[]): LayoutNode[] => (ACTION.rule ? [node('action-rule', 'rule', [LEFT, SCREEN_H - ACTION.band - 6, RIGHT - LEFT, 6], { part: 'shell', ...(states ? { states } : {}) })] : [])
 
 export const buttonWidth = (label: string, hero = false): number => Math.round(block((hero ? TYPE.hero : TYPE.button).font, words(label), (hero ? TYPE.hero : TYPE.button).px).width + (hero ? 112 : 88))
 
