@@ -1154,3 +1154,33 @@ STATED: the title is now listed in every state of the page, so a visitor who scr
 UNKNOWN: the final setting and 1920x1080 at these frames; the look of the unlit table with its title in a live visit before the ball is taken (not drawn).
 
 **The final setting, mended, MEASURED** (read at 08:58 UTC; 1920x1080, tier final, one session 5292, 5316, 5317 and a fresh one at 5317): the title is in the picture at 5292, 5316 and 5317 (looked at); the pocket (728,28)-(1191,129) from 5316 to 5317: 0 px over 12 levels, 7 at most; 5317 of the run against the fresh 5317: 0 px at any level. This closes the first UNKNOWN above for the mended tree. The unmended tree was not drawn at the final setting: that the title arrived at 5316 there too is STATED from the code alone.
+
+## 19. ORDER G: the row of controls above the careers page's footer (written 2026-11-29T10:43Z)
+
+Sections 17 and 18 (ORDER E, ORDER F) are on agent/b-shell-seam-phase. This one is on agent/b-shell-foot-row, from origin agent/trial-p17 at c26ed173, commit 231199a1.
+
+**Decision**: the Builder's recommendation taken as it stands. `footOf` in src/ui/backing.ts says how far the footer's hairline (`footer-rule`) stands above the picture's lower edge; the site hands it to the interface (`foot` in src/ui/api.ts, set in src/main.ts beside `backing`, the tick untouched); the interface writes it to `--foot` with FOOT_AIR (8 px of the screen) and the row's `bottom` on the careers page is the larger of its rest place and that. No word, no footer shape and no config number changed.
+
+MEASURED at the foot (scroll 4286), sound bar gone, row box from getBoundingClientRect, word boxes from the layout:
+
+| window | row before | over the name before | row after | air to the nearest word after |
+| --- | --- | --- | --- | --- |
+| 800x600 | above the picture, 43.3,45.5 to 254.2,72 (picture from y 75) | 0 | the same | not over the page at any scroll |
+| 960x540 | 12,501 to 222.9,528 | 78.4 x 8.7 px | 12,460 to 222.9,487 | 21.0 px |
+| 1280x720 | 16,676 to 232.9,704 | 40.2 x 11.6 px | 16,624 to 232.9,652 | 25.3 px |
+| 1366x768 | 17.4,722.7 to 237,750.9 | 31.2 x 12.2 px | 17.4,667.8 to 237,696 | 26.5 px |
+| 1920x1080 | 24,1018 to 311.5,1056 | 22.5 x 15.5 px | 24,944 to 311.5,982 | 34.0 px |
+
+The row's lower edge is 8 px above the hairline in all four. 2560x1440 not tried.
+
+**Not met: "at no scroll position"**. Worked out for each of the 4287 scroll positions from the measured row box and the layout's word boxes: a word lies under the row at 1755 positions at 960x540 (before 1795), 1007 at 1280x720 (1047), 765 at 1366x768 (805), 641 at 1920x1080 (681). Worst: the text of the first perk card, 109 x 27 px at scroll 463 (960x540); the ticker at scroll 0, 287.5 x 14.6 px (1920x1080). STATED: the row is a capsule fixed over a scrolling page (src/ui/interface.module.css 73 to 75); the page's column begins at x 289 of 1920 and the row is 287.5 px wide at 1920x1080 and 211 px at 960x540 (margin 144.5 px), so with the link in it it cannot stand in the margin. Not mended; the Builder's to rule.
+
+MEASURED, real mouse at the foot after the mend: sound button 960x540 at 34,473.5 and 1920x1080 at 56,963: aria-pressed true to false; link at 136.5,473.5 and 197.8,963: mode live to film. Foot's Apply, bar accepted and not, both sizes: step 1 after 22 frames, 2.12 s stage, 4 of 4.
+
+Film: frames 300 and 1000 (careers page), 960x540 draft, 231199a1 against c26ed173: 0 px differ in both.
+
+Test: tests/b-shell-foot-row.test.ts, new, 5 tests; on c26ed173 EXIT 1 (the file does not load, no `footOf`), on 231199a1 passes. Run: b-shell-foot-row 5, site-backing 3, b-shell-session 8: 3 files, 16 passed, EXIT 0. TSC EXIT 0. The whole suite was not run. No test changed or removed.
+
+Seen and not mine: in the 960x540 picture after the press a caption ("They must have forgotten") lies over the line under the foot's Apply button.
+
+Picture: proof/session/foot-row-before-after.png.
