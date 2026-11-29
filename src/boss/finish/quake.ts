@@ -370,17 +370,16 @@ function arcStuff(): THREE.ShaderMaterial {
     transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
     uniforms: { uWide: { value: QUAKE.arc.wide } },
     vertexShader: /* glsl */ `
-      attribute vec3 aFrom; attribute vec3 aTo; attribute vec2 aArc; uniform float uWide; varying vec2 vUv; varying vec2 vArc; varying float vPx;
+      attribute vec3 aFrom; attribute vec3 aTo; attribute vec2 aArc; uniform float uWide; varying vec2 vUv; varying vec2 vArc;
       void main() {
         vUv = uv; vArc = aArc;
         vec3 a = (modelMatrix * vec4(aFrom, 1.0)).xyz;
         vec3 b = (modelMatrix * vec4(aTo, 1.0)).xyz;
-        vPx = -(viewMatrix * vec4(mix(a, b, 0.5), 1.0)).z / (projectionMatrix[1][1] * 540.0);
         vec3 side = normalize(cross(b - a, cameraPosition - mix(a, b, 0.5)));
         gl_Position = projectionMatrix * viewMatrix * vec4(a + (b - a) * uv.x + side * (uv.y - 0.5) * uWide, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uWide; varying vec2 vUv; varying vec2 vArc; varying float vPx;
+      uniform float uWide; varying vec2 vUv; varying vec2 vArc;
       ${NOISE}
       float kn(float i, float s) { return h21(vec2(i * 1.37 + s * 31.0, s * 17.0 + 3.1)) - 0.5; }
       float jag(float x, float n, float s) { float i = floor(x * n); return mix(kn(i, s), kn(i + 1.0, s), fract(x * n)); }
@@ -389,15 +388,18 @@ function arcStuff(): THREE.ShaderMaterial {
         float env = min(1.0, min(vUv.x, 1.0 - vUv.x) * 7.0);
         float off = (jag(vUv.x, 11.0, vArc.x) * 1.3 + jag(vUv.x, 29.0, vArc.x + 0.37) * 0.42) * amp * env;
         float y = (vUv.y - 0.5) * uWide;
-        float wv = (1.7 + 1.0 * h21(vec2(floor(vUv.x * 11.0), vArc.x * 53.0))) * vPx * (0.35 + 0.65 * env);
-        float d = abs(y - off);
+        float wv = (1.7 + 1.0 * h21(vec2(floor(vUv.x * 11.0), vArc.x * 53.0))) * (0.35 + 0.65 * env);
+        float g = y - off;
+        float d = abs(g) / max(length(vec2(dFdx(g), dFdy(g))), 1e-5);
         float core = smoothstep(wv, wv * 0.6, d);
-        float halo = exp(-d * d / (2.0 * (wv * 2.2) * (wv * 2.2)));
+        float halo = exp(-d * d / (2.0 * (wv * 2.4) * (wv * 2.4)));
         float x0 = 0.28 + 0.36 * h21(vec2(vArc.x * 91.0, 2.0));
         float f = (vUv.x - x0) / 0.3;
         float way = h21(vec2(vArc.x * 13.0, 5.0)) < 0.5 ? -1.0 : 1.0;
         float offF = off + (way * f * 0.3 + jag(vUv.x, 23.0, vArc.x + 0.71) * 0.2) * amp;
-        float fork = step(0.0, f) * step(f, 1.0) * smoothstep((1.5 - 0.9 * f) * vPx, (0.8 - 0.6 * f) * vPx, abs(y - offF));
+        float gf = y - offF;
+        float df = abs(gf) / max(length(vec2(dFdx(gf), dFdy(gf))), 1e-5);
+        float fork = step(0.0, f) * step(f, 1.0) * smoothstep(1.6 - 0.9 * f, 0.9 - 0.6 * f, df);
         float a = max(max(core, fork * 0.9), halo * 0.28) * vArc.y;
         if (a < 0.004) discard;
         gl_FragColor = vec4(mix(vec3(1.0, 0.6, 0.15) * 1.1, vec3(1.0, 0.95, 0.75) * 1.7, max(core, fork)), a);
@@ -518,6 +520,8 @@ export function makeQuake(): Quake {
       const q = quakeNow(i, s)
       draws = 0
       room.light = roomOf(q) * (i.room ?? 1)
+      room.env = i.room ?? 1
+      room.glass = i.glass ?? i.room ?? 1
       if (!q) {
         for (const m of all) m.visible = false
         return
@@ -648,6 +652,8 @@ export function makeQuake(): Quake {
     },
     dispose(): void {
       room.light = 1
+      room.env = 1
+      room.glass = 1
       for (const g of [along, quad, stone, slab, craterGeo, crackGeo, gritGeo, arcGeo]) g.dispose()
       for (const m of [crackMat, rockMat, gritMat, arcMat, ringMat]) m.dispose()
       crack.dispose()

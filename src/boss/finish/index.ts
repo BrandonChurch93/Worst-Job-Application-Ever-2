@@ -57,7 +57,7 @@ export function makeFinish(): Finish {
         const up = Math.min(1, s.pose.rise * 1.5)
         const big = s.pose.scale ?? 1
         const lens = s.fx.lens
-        const dark = 1 - (input.room ?? 1)
+        const dark = Math.min(1, (1 - (input.room ?? 1)) / 0.7)
         const behind = lens ? Math.min(1, Math.max(0, (lens.eye[1] - (540 - s.pose.y)) / 60)) * Math.min(1, lens.low * 2) : 0
         if (s.fx.ball) object.updateWorldMatrix(true, false)
         const from = s.fx.ball ? object.localToWorld(FROM.set(s.fx.ball.x - 960, 540 - s.fx.ball.y, s.fx.ball.z)) : undefined

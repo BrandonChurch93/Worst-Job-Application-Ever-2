@@ -224,7 +224,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     const on = !!b && b.strength > 0
     wounds.cold.value = on ? clamp01(b!.strength) : 0
     room.beam = 1 - ROOM.fall * wounds.cold.value
-    kit.glass.emissiveIntensity = room.beam
+    kit.glass.emissiveIntensity = room.beam * room.glass
     shadows.visible = on
     if (on && b) {
       wounds.beam.value.set(b.x0, b.y0, b.x1, b.y1)
