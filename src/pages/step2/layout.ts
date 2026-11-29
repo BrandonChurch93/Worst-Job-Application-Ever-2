@@ -7,6 +7,9 @@ import { registerData, words } from '../../shell/words'
 import legends from './legends.json'
 
 registerData('step2', legends)
+// DRAFT words, not in content/copy.json: the phone field's placeholder as it stands for the moment before the dial. They move into the copy when Brandon has passed them.
+export const DRAFT = { phonePlaceholder: '(000) 000-0000' }
+registerData('step2Draft', DRAFT)
 
 const sizes = config.scale.sizes
 const heights = config.scale.heights
@@ -162,6 +165,7 @@ function rowNodes(i: number): LayoutNode[] {
     text(`${name}-${suffix}`, key, { ...TYPE.value, wrap: REST.w - 116, ...(soft ? { ink: 'soft' } : {}) }, REST.x + PAD, capY, { part: 'type', on: VALUE_Z, states: [`${name}-${cond}`] })
   const values: LayoutNode[] = []
   if (name === 'birth') values.push(value('ask', 'copy:step2.rows.birth.placeholder', 'ask', true), value('typed', 'runtime:step2.birth', 'typing', false))
+  if (name === 'phone') values.push(text('phone-ask', 'data:step2Draft.phonePlaceholder', { ...TYPE.value, wrap: REST.w - 116, ink: 'soft' }, REST.x + PAD, capY, { part: 'type', on: VALUE_Z }))
   const chevron = node(`${name}-chevron`, 'chevron', [REST.x + REST.w - PAD - 28, y + (FH - 28) / 2, 28, 28], { part: 'rows', shape: 'none' })
   const here = { states: [`${name}-here`] }
   return [
