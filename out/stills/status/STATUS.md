@@ -1,8 +1,6 @@
 # Status pictures
 
-Time: 2026-11-29T06:34Z. Phase 5, status 256.
+Time: 2026-11-29T06:56Z. Phase 5, status 257.
 
-1. `01-still-248-1.jpg`: The six pages as they stand in Preview 20, one picture each: the careers page at 0:03, step 1 at 0:30, step 2 at 1:02, the pinball film of step 3 at 1:36, the boss page at 2:20 and Decision at 3:00.
-2. `02-still-248-2.jpg`: Your approved pictures on the left, Preview 20 on the right: the careers page top above, the boss with the turret inside below. The build's orange is deeper and its arrow is at its real size, both as change note 004 decided; the boss is seen from higher up and smaller.
-3. `03-still-248-3.jpg`: The word STOP on step 2 at film frame 4040 in a long render run, at four times its size: before the mend above, where the white ink stood brighter than in a fresh run, and after it below. The helper's picture; the long run and a fresh run now differ by 0 px (MEASURED by the helper).
-4. `04-still-248-4.jpg`: The back of the pinball marquee at film frame 5700 in a long render run, at four times its size: before the mend above, with the short slots, and after it below, with the slots as a fresh run draws them. The helper's picture; 7,671 px differed before and 0 px after (MEASURED by the helper).
+1. `01-still-249-1.jpg`: 24 of the 148 pictures of my walk of the trial build by real mouse, each with its number, its time in the walk and its page. Rows one and two: the careers page, step 1 and step 2. Row three: step 2's end twice, the port of step 3 three times as one held picture (the walk's stepped clock does not start the pinball film) and the turn to step 4. Row four: the first minute of the fight. The walk was stopped at the budget report, so the finish and Decision are missing.
+2. `02-still-249-2.jpg`: Eight pictures of the same walk at the end of step 3, half a second to two seconds apart: four times the held picture of the port; the result card ASSESSMENT COMPLETE with the arrow standing on its Continue button, drawn in front of it; the page turning; step 4 seated with the box I am not a robot ticked; and the arrow on its way to Submit.
