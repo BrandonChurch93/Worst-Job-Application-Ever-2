@@ -47,8 +47,64 @@ export const WALK = { pitch: 40, band: 0.14, lift: 38, bob: 5 }
 // The fall when he is beaten, as shares of boss.beaten: the cannon leaves, the glass bursts, the body drops on its belly.
 export const FALL = { off: [0, 0.4], glass: [0.05, 0.3], drop: [0.3, 0.7] } as const
 // The finishing blast, as shares of boss.gone: when each part leaves, when the hull comes apart, when the bare button comes down on the ground, when the last pieces land.
-export const GONE = { shield: [0.02, 0.34], wings: [[0.56, 0.82], [0.575, 0.835]], guns: [[0.46, 0.72], [0.475, 0.735]], legs: [[0.66, 0.9], [0.67, 0.91], [0.68, 0.92], [0.69, 0.93]], bay: [0.76, 0.96], hull: [0.86, 0.985], plate: [0.008, 0.09], button: [0.88, 0.975], left: [0.7, 0.97], land: [[0.86, 0.97], [0.865, 0.975], [0.875, 0.985], [0.87, 0.98]] } as const
-export const BREAKS = [GONE.guns[0][0], GONE.wings[0][0], GONE.legs[0][0], GONE.bay[0], GONE.hull[0]] as const
+export const GONE = { shield: [0.46, 0.6], wings: [[0.61, 0.75], [0.56, 0.7]], guns: [[0.66, 0.8], [0.675, 0.815]], legs: [[0.76, 0.9], [0.77, 0.91], [0.78, 0.92], [0.79, 0.93]], bay: [0.69, 0.83], hull: [0.86, 0.985], plate: [0.008, 0.09], peel: [[1, 0.585], [5, 0.635], [6, 0.71]], bare: [0.8, 0.86], heat: 0.07, button: [0.88, 0.975], left: [0.7, 0.97], land: [[0.86, 0.97], [0.865, 0.975], [0.875, 0.985], [0.87, 0.98]] } as const
+export const BREAKS = [GONE.shield[0], GONE.wings[1][0], GONE.guns[0][0], GONE.legs[0][0], GONE.hull[0]] as const
+// How a torn piece flies, in model units and seconds: `fall` is what pulls it down; at each landing it keeps `bounce` of its speed up and `keep` of its speed along, and after two it skids to rest, losing `skid` of speed a second. `seconds`: how long the blast is taken to last when a share of it is turned into time. `cool`: how long a piece takes to go from white to dark.
+export const THROW = { fall: 2400, bounce: 0.34, keep: 0.6, skid: 1300, seconds: 3.3, cool: 1.5 } as const
+// A thrown piece: its speed along the blast, across it to its own side and up, how fast it turns about its three axes in radians a second, how high its middle lies at rest, and whether it is carried off the page (`out`) or comes to lie. `to`: where one that stays comes to lie, page px along the blast from the button's middle and px across to its own side. `keep`: it keeps its paint.
+export interface Thrown { v: readonly [number, number, number]; spin: readonly [number, number, number]; high: number; out: boolean; lie?: readonly [number, number]; keep?: boolean; to?: readonly [number, number] }
+export const PIECES = {
+  shield: { v: [4600, 300, 900], spin: [5, 9, 2], high: 14, out: true },
+  wings: [{ v: [4500, 600, 1000], spin: [7, 4, 2], high: 12, out: true }, { v: [560, 330, 720], spin: [4.5, 2.5, 1.2], high: 12, out: false, lie: [0.08, -0.06], keep: true, to: [44, 108] }],
+  guns: [{ v: [900, 210, 880], spin: [3.2, 5.5, 1.5], high: 36, out: false, lie: [0, 0], to: [30, 96] }, { v: [4400, 700, 1100], spin: [6, 8, 3], high: 30, out: true }],
+  bay: { v: [4700, 250, 1250], spin: [8, 5, 2], high: 30, out: true },
+  legs: [{ v: [4300, 800, 900], spin: [9, 6, 3], high: 14, out: true }, { v: [640, 520, 620], spin: [2.4, 1.6, 0.9], high: 16, out: false, lie: [0, 0], to: [236, 200] }, { v: [4500, 900, 800], spin: [7, 9, 2], high: 14, out: true }, { v: [4400, 850, 1000], spin: [8, 5, 3], high: 14, out: true }],
+  plate: { v: [4500, 700, 1100], spin: [9, 7, 3], high: 10, out: true }
+} as const satisfies Record<string, Thrown | readonly Thrown[]>
+
+// A thrown piece as the look placed it, for what is drawn on it: the place of its middle in the look's plane (y up) and its height, seconds since it left (below 0 while it heats), heat 0 to 1, how far it has settled, and where it was a little earlier (x, y, z each).
+export interface Piece { kind: 'shield' | 'wing' | 'gun' | 'bay' | 'leg' | 'plate'; x: number; y: number; z: number; t: number; heat: number; rest: number; out: boolean; tail: number[] }
+export interface Path { t: number; speed: number; drift: number; run: number; z: number; turn: number; end: number; rest: number; heat: number; off: boolean; tail: number[] }
+export const TAIL = { step: 0.05, count: 4 } as const
+export function thrown(th: Thrown, gone: number, after: number, g0: number, z0: number, vary = 1): Path {
+  const t = (gone - g0) * THROW.seconds + (gone >= 1 ? after : 0)
+  if (t <= 0) return { t, speed: 0, drift: 0, run: 0, z: z0, turn: 0, end: 1, rest: 0, heat: lin(gone, g0 - GONE.heat, g0), off: false, tail: [] }
+  const f = flight(t, th.v[0] * vary, th.v[2], z0, th.high)
+  const end = flight(60, th.v[0] * vary, th.v[2], z0, th.high).run
+  const tail: number[] = []
+  for (let n = 1; n <= TAIL.count; n++) {
+    const e = t - n * TAIL.step
+    if (e <= 0) break
+    const q = flight(e, th.v[0] * vary, th.v[2], z0, th.high)
+    tail.push(q.run, q.z)
+  }
+  return { t, speed: th.v[0] * vary, drift: th.v[1] * vary, run: f.run, z: f.z, turn: th.out ? t : f.run / end, end, rest: f.rest, heat: clamp01(1 - t / THROW.cool), off: th.out && f.down, tail }
+}
+
+export interface Flight { run: number; z: number; rest: number; down: boolean }
+// Where a thrown piece is `t` seconds after it left: `run` is the seconds of its first speed it has covered along the ground, `z` the height of its middle, `rest` how far it has settled (0 in the air, 1 lying), `down` whether it has landed.
+export function flight(t: number, speed: number, up: number, z0: number, floor: number): Flight {
+  const g = THROW.fall
+  const t1 = (up + Math.sqrt(up * up + 2 * g * Math.max(0, z0 - floor))) / g
+  if (t < t1) return { run: t, z: z0 + up * t - 0.5 * g * t * t, rest: 0, down: false }
+  let run = t1
+  let left = t - t1
+  let v = (g * t1 - up) * THROW.bounce
+  let k = THROW.keep
+  const rest = smooth((t - t1) / 0.5)
+  for (let n = 0; n < 2; n++) {
+    const d = (2 * v) / g
+    if (left < d) return { run: run + k * left, z: floor + v * left - 0.5 * g * left * left, rest, down: true }
+    run += k * d
+    left -= d
+    v *= THROW.bounce
+    k *= THROW.keep
+  }
+  const stop = (speed * k) / THROW.skid
+  const u = Math.min(left, stop)
+  if (stop > 0) run += k * (u - (u * u) / (2 * stop))
+  return { run, z: floor, rest, down: true }
+}
 // How a piece leaves in the blast, in model units: far down the beam, wide to its own side, up from the ground.
 export const FLY = { far: 500, wide: 560, fan: 0.3, least: 0.8, high: 120, burst: [400, 250] }
 // Where the button lies when all else is gone (the fight's FALLEN), level on the page; and what the blast leaves, all of it downrange. Places are [along the blast, across it] in page px from the button's middle. `lie`: a claw, a bent plate, two bolts, each with its turn. `plates`: torn pieces of the hull (which piece, along, across, turn, size, tilt about x, tilt about y). `shards`: the small burnt ones, from `near` to `far` along the blast in a fan of `fan` px across per px along, `sides` of them beside the button.
@@ -91,6 +147,10 @@ export interface Pose {
   sag: number
   // The finishing blast: how far he is gone (0 to 1), how far each part has left (0 to 1), and the way the blast blows, in the look's own plane (y up).
   gone: number
+  // Seconds since he was gone; 0 until then.
+  after: number
+  // The thrown pieces, filled by the look as it places them.
+  pieces: Piece[]
   away: { shield: number; wings: [number, number]; guns: [number, number]; legs: [number, number, number, number]; bay: number; hull: number; plates: number[] }
   // The pieces that stay: 0 in the body, 1 lying where they are left.
   left: number
@@ -265,7 +325,7 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
   const away = {
     shield: span(GONE.shield), wings: [span(GONE.wings[0]), span(GONE.wings[1])] as [number, number], guns: [span(GONE.guns[0]), span(GONE.guns[1])] as [number, number],
     legs: [span(GONE.legs[0]), span(GONE.legs[1]), span(GONE.legs[2]), span(GONE.legs[3])] as [number, number, number, number], bay: span(GONE.bay), hull: span(GONE.hull),
-    plates: Array.from({ length: 7 }, (_, i) => lin(gone, GONE.hull[0] + GONE.plate[0] * i, GONE.hull[0] + GONE.plate[0] * i + GONE.plate[1]))
+    plates: Array.from({ length: 7 }, (_, i) => { const early = GONE.peel.find((q) => q[0] === i); return early ? lin(gone, early[1], early[1] + GONE.plate[1]) : lin(gone, GONE.hull[0] + GONE.plate[0] * i, GONE.hull[0] + GONE.plate[0] * i + GONE.plate[1]) })
   }
   const fin = view.finish ?? view.scorch
   const from = fin ? [fin.x0, fin.y0] : [view.arrow.x, view.arrow.y]
@@ -330,7 +390,7 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
     guns, legs, cannon,
     weak: b.weak ? (b.weak.shownAt === null ? 0 : 2.2 + 3 * (0.5 + 0.5 * Math.sin((now - b.weak.shownAt) * 16))) : 0,
     weakOpen: b.weak && b.weak.shownAt !== null && beaten <= 0 ? smooth(lin(now - b.weak.shownAt, 0, 0.18)) : 0,
-    damage: f < 1 ? 0 : beaten > 0.02 ? 3 : b.stage, hurt, heal: healNow, sag: sagPart, gone, away, left: span(GONE.left), landed: GONE.land.map((r) => span(r)), lit: gone > 0 && gone < 1 ? smooth(lin(gone, 0, 0.06)) * (1 - smooth(lin(gone, 0.9, 1))) : 0, press: fist, blow, lockAge, word
+    damage: f < 1 ? 0 : beaten > 0.02 ? 3 : b.stage, hurt, heal: healNow, sag: sagPart, gone, after: Math.max(0, b.goneFor ?? 0), pieces: [], away, left: span(GONE.left), landed: GONE.land.map((r) => span(r)), lit: gone > 0 && gone < 1 ? smooth(lin(gone, 0, 0.06)) * (1 - smooth(lin(gone, 0.9, 1))) : 0, press: fist, blow, lockAge, word
   }
 }
 

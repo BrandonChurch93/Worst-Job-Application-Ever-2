@@ -3,7 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { EVENTS } from '../src/boss/look1/events'
-import { DEFAULTS, FORM, K, LEFT, PRESS, TURRET, bigMuzzleOf, buttonAt, muzzleOf, poseOf, wordAt } from '../src/boss/look1/pose'
+import { DEFAULTS, FORM, GONE, K, LEFT, PIECES, PRESS, THROW, TURRET, bigMuzzleOf, buttonAt, flight, muzzleOf, poseOf, thrown, wordAt } from '../src/boss/look1/pose'
 import { FALLEN } from '../src/boss/plan'
 
 const gun = (): { aim: number; tell: number; firedAt: number | null } => ({ aim: Math.PI, tell: 0, firedAt: null })
@@ -148,6 +148,51 @@ describe('look 1 of the boss: the word, the turret, the places of the muzzles', 
 })
 
 describe('look 1: the finishing blast', () => {
+  it('throws a piece on a path that rises, falls, lands, bounces lower each time and comes to rest', () => {
+    const up = flight(0.2, 600, 700, 200, 12)
+    expect(up.down).toBe(false)
+    expect(up.z).toBeGreaterThan(200)
+    let run = 0
+    let peak = Infinity
+    let high = 0
+    let landings = 0
+    let was = false
+    for (let t = 0; t <= 4; t += 0.005) {
+      const f = flight(t, 600, 700, 200, 12)
+      expect(f.run).toBeGreaterThanOrEqual(run - 1e-9)
+      expect(f.z).toBeGreaterThanOrEqual(12 - 1e-6)
+      run = f.run
+      if (f.down && !was) { landings++; expect(high).toBeLessThan(peak); peak = high; high = 0 }
+      if (f.down && f.z <= 12 + 0.5 && high > 1) { expect(high).toBeLessThan(peak); peak = high; high = 0 }
+      high = Math.max(high, f.z - 12)
+      was = f.down
+    }
+    expect(landings).toBe(1)
+    const end = flight(5, 600, 700, 200, 12)
+    expect(end.z).toBe(12)
+    expect(end.rest).toBe(1)
+    expect(flight(60, 600, 700, 200, 12).run).toBe(end.run)
+    expect(end.run).toBeLessThan(5)
+  })
+
+  it('heats a piece before it leaves, lets one that stays come to lie and takes one that does not off the page', () => {
+    const waits = thrown(PIECES.plate, GONE.peel[0]![1] - GONE.heat / 2, 0, GONE.peel[0]![1], 300)
+    expect(waits.t).toBeLessThan(0)
+    expect(waits.run).toBe(0)
+    expect(waits.heat).toBeCloseTo(0.5, 5)
+    const stays = thrown(PIECES.guns[0], 1, 3, GONE.guns[0][0], 300)
+    expect(stays.off).toBe(false)
+    expect(stays.turn).toBeCloseTo(1, 6)
+    expect(stays.z).toBe(PIECES.guns[0].high)
+    expect(stays.heat).toBe(0)
+    const flies = thrown(PIECES.bay, GONE.bay[0] + 0.3 / THROW.seconds, 0, GONE.bay[0], 300)
+    expect(flies.off).toBe(false)
+    expect(flies.z).toBeGreaterThan(300)
+    expect(flies.heat).toBeGreaterThan(0)
+    expect(thrown(PIECES.bay, 1, 3, GONE.bay[0], 300).off).toBe(true)
+    for (const th of [PIECES.wings[1], PIECES.guns[0], PIECES.legs[1]]) expect(th.to[0]).toBeGreaterThan(0)
+  })
+
   it('leaves the parts where they are until gone moves, then lets them go one by one and brings the button down', () => {
     const lying = { turret: 1, locked: true, stage: 2 as const, health: 0, beaten: 1 }
     const before = poseOf(view({ phase: 'beaten' }, lying))
@@ -157,7 +202,8 @@ describe('look 1: the finishing blast', () => {
     expect(mid.away.shield).toBeGreaterThan(0.5)
     expect(mid.away.legs[3]).toBeGreaterThan(0)
     expect(mid.away.legs[3]).toBeLessThan(mid.away.legs[0])
-    expect(mid.away.plates[0]).toBeGreaterThan(mid.away.plates[6]!)
+    expect(mid.away.plates[6]).toBe(1)
+    expect(mid.away.plates[0]).toBeLessThan(1)
     const end = poseOf(view({ phase: 'beaten' }, { ...lying, gone: 1 }))
     expect(end.away.hull).toBe(1)
     expect(end.away.plates.every((k) => k === 1)).toBe(true)

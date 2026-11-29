@@ -8,12 +8,12 @@ import { ARENA, PAGE, PANES, PILLARS, SEAMS, paneBox } from './layout'
 
 // ahead: px in front of the arrow's centre at which the trench starts. thin: the half width of the trench there. half: its half width where it runs into the burn. burn: the radius of the burn. long: how many times longer the burn is along the line than across it.
 // far: the half width of the band downrange where it leaves the page. net: the size of a plate of the cracked crust, px. words: the box, from the middle of the burn, that the fight keeps clear for the words over the button; no chip lands in it.
-// seconds: how long the blast burns when the view does not say (the fight's SHOUT.gone - SHOUT.fire). chips: the bits of ceramic thrown out, at the high level.
+// seconds: how long the blast burns when the view does not say (the fight's SHOUT.gone - SHOUT.fire). head: how many px the beam's head would run in the whole blast. dim: the share of their heat the embers keep when the furrow has cooled. cool: the seconds in which they fall a third of the way there. cut: the share of the blast over which a place of the furrow is cut once the head is over it. chips: the bits of ceramic thrown out, at the high level.
 // furrow: the bed the blast ploughs along its line and the lip of crust it throws up on either side. lip: how far from the middle of the line the top of a lip lies, px, and what the half width there adds to it. crown: the half width of a lip, px, and what the half width there adds to it.
 // crumb: the sizes of the small and of the large crumbs of a lip, px. stray: how far a crumb is pushed out of its row, px. gone: the share of the crumbs that are missing. ash: how much paler than the black the face of a crumb is. wander: how far a lip strays from its line, px.
 // shelf: how deep the ground has sunk at the foot of a lip, of 1. deep: how deep the bed is. slope: px outside a lip over which the ground comes back up. pale: how much of its soot the bed has lost. web: the size of a plate of the bed between its cracks, px. hair: the half width of such a crack, px.
 // glow: the share of the bed's half width, from the middle line, within which its cracks glow. piece: how strongly a lit crack glows, of 1. knot: the size of the bright knot where lit cracks meet downrange of the burn, px. few: how strongly the few lit pieces outside that glow. core: px from the middle of the burn between which the furrow dies away. relief: how strongly the ground's shader bends its light by all this.
-export const SCORCH = { ahead: 70, thin: 13, half: 62, burn: 140, long: 1.7, far: 14, net: 17, seconds: 2.13, chips: 120, smoke: 40, words: { x0: -120, x1: 120, y0: -310, y1: -250 }, furrow: { lip: [8, 0.5], crown: [3.4, 0.11], crumb: [5, 11.5], stray: 13, gone: 0.42, ash: 0.5, wander: 11, shelf: 0.55, deep: 1, slope: 22, pale: 0.16, web: 14, hair: 0.45, glow: 0.36, piece: 0.58, knot: 2.1, vein: { cell: 10, piece: [4.5, 13], turn: [0.35, 1.05], head: 0.75, back: 0.75, stay: 5, wide: [0.4, 1.5], edge: 0.35, gone: 0.06, cut: 0.6, run: 3, gap: [2, 3.4], fork: [0.42, 6, 18], lean: [0.6, 1.25], loose: [24, 0.6, 5, 8], blob: [1.5, 2, 15], level: 0.57, rim: 1.2, dark: 1 }, few: 0.5, core: [84, 124], relief: 0.6 } }
+export const SCORCH = { ahead: 70, thin: 13, half: 62, burn: 140, long: 1.7, far: 14, net: 17, seconds: 2.13, head: 14150, cut: 0.012, dim: 0.3, cool: 2.4, chips: 120, smoke: 40, words: { x0: -120, x1: 120, y0: -310, y1: -250 }, furrow: { lip: [8, 0.5], crown: [3.4, 0.11], crumb: [5, 11.5], stray: 13, gone: 0.42, ash: 0.5, wander: 11, shelf: 0.55, deep: 1, slope: 22, pale: 0.16, web: 14, hair: 0.45, glow: 0.36, piece: 0.58, knot: 2.1, vein: { cell: 10, piece: [4.5, 13], turn: [0.35, 1.05], head: 0.75, back: 0.75, stay: 5, wide: [0.4, 1.5], edge: 0.35, gone: 0.06, cut: 0.6, run: 3, gap: [2, 3.4], fork: [0.42, 6, 18], lean: [0.6, 1.25], loose: [24, 0.6, 5, 8], blob: [1.5, 2, 15], level: 0.57, rim: 1.2, dark: 1 }, few: 0.5, core: [84, 124], relief: 0.6 } }
 
 // vein: the glowing crack down the middle of the bed from the hands to the burn. cell: the width of a strip of its lookup, px. piece: the shortest and the longest way from knot to knot, px. turn: the least and the most it turns at a knot, radians. head: the most it leans from the blast's line, radians.
 // back: the share of the knots at which it turns to the other side than at the last. stay: how far from the middle line it may stray before it is turned back, px. wide: the half width of a hair and of a piece at a knot, px. edge: px over which a piece's edge fades.
@@ -378,8 +378,9 @@ export function paintScorch(data: Uint8Array, W: number, H: number, s: Scorch, s
         }
       }
       if (soot < 0.012 && ember < 0.012) continue
-      // When it burns: the front runs out along the line in the first part of the blast, and the black spreads from the middle to the rim for the rest of it.
-      const when = 0.2 * clamp01(e.along / s.end) + 0.6 * clamp01((e.px + e.inner) / (e.inner + 100)) + 0.12 * fine
+      // When it burns: the furrow is cut as the beam's head passes over it, and the black of the burn spreads from the middle to the rim for the rest of the blast.
+      const cut = headAt(e.along) + 0.03 * clamp01((e.pxL + e.inner) / (e.inner + 100)) + 0.008 * fine
+      const when = e.pxL < 24 ? cut : Math.max(cut, 0.2 * clamp01(e.along / s.end) + 0.6 * clamp01((e.px + e.inner) / (e.inner + 100)) + 0.12 * fine)
       const at = (j * W + i) * 4
       data[at] = Math.round(255 * Math.min(1, soot))
       data[at + 1] = Math.round(255 * Math.min(1, depth))
@@ -391,8 +392,11 @@ export function paintScorch(data: Uint8Array, W: number, H: number, s: Scorch, s
 
 // How much of a place's scorch shows at a share of the blast: the same law the ground's shader uses.
 export function shownAt(when: number, share: number): number {
-  return share <= 0 ? 0 : step(when - 0.06, when + 0.06, share * 1.12)
+  return share <= 0 ? 0 : step(when - SCORCH.cut, when + SCORCH.cut, share * 1.12)
 }
+
+// The share of the blast, as the ground counts it, at which the beam's head is `along` px down the line.
+export const headAt = (along: number): number => SCORCH.cut + (1.12 * Math.max(0, along)) / SCORCH.head
 
 const KEEP = [
   ...PILLARS.map((p) => ({ x0: p.x - ARENA.pillar.foot / 2, y0: p.y - ARENA.pillar.foot / 2, x1: p.x + ARENA.pillar.foot / 2, y1: p.y + ARENA.pillar.foot / 2 })),
@@ -442,7 +446,7 @@ export function chipsOf(s: Scorch, seed: number, count = SCORCH.chips): Chip[] {
         y = s.sy + s.uy * (along + drift) + s.ux * across
         fx = s.sx + s.ux * along
         fy = s.sy + s.uy * along
-        when = 0.2 * clamp01(along / s.end) + 0.04
+        when = headAt(along)
       }
       if (!free(x, y)) continue
       if (x - s.bx > SCORCH.words.x0 - 12 && x - s.bx < SCORCH.words.x1 + 12 && y - s.by > SCORCH.words.y0 - 12 && y - s.by < SCORCH.words.y1 + 12) continue
