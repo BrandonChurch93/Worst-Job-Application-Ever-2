@@ -5,10 +5,11 @@
   "film": {
     "boss.finish": [
       {
-        "at": 0.0013,
+        "at": 0.08728,
         "text": "I have / five years / of experience",
         "state": "draft",
         "loud": true,
+        "voice": "applicant",
         "join": " ",
         "live": "the applicant's shout at the boss: one line that builds on one row, a phrase added at each mark of the boss page, large and in capitals, gone when the last phrase has been held for its length",
         "standIn": {
