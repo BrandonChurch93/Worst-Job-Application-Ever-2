@@ -74,14 +74,45 @@
 .root[data-mode='live'][data-step='0'][data-row='strip'] .live,
 .root[data-mode='live'][data-step='0'][data-row='over'] .live {
   --quiet: rgba(38, 37, 34, 0.86);
-  left: max(12px, calc(var(--u) * 24));
+  left: calc(var(--u) * 12);
   top: auto;
   bottom: max(12px, calc(var(--u) * 24), var(--foot, 0px));
   transform: none;
   margin-left: 0;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 3) calc(var(--u) * 10);
+  font-size: calc(var(--u) * 18);
   background-color: #ffffff;
   transition: none;
   box-shadow: 0 0 0 1px rgba(38, 37, 34, 0.16), 0 max(2px, calc(var(--u) * 4)) max(6px, calc(var(--u) * 14)) rgba(38, 37, 34, 0.14);
+}
+
+/* On the careers page the row is as large a share of the picture at every size, so it keeps to the margin beside the page's column (which begins at 289 of 1920). What is pressed stays 24 px high. */
+.root[data-mode='live'][data-step='0'][data-row='strip'] .live .icon,
+.root[data-mode='live'][data-step='0'][data-row='over'] .live .icon {
+  position: relative;
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+}
+
+.root[data-mode='live'][data-step='0'][data-row='strip'] .live .link,
+.root[data-mode='live'][data-step='0'][data-row='over'] .live .link {
+  position: relative;
+  min-height: calc(var(--u) * 32);
+  padding: 0 calc(var(--u) * 2);
+}
+
+.root[data-mode='live'][data-step='0'][data-row='strip'] .live .icon::before,
+.root[data-mode='live'][data-step='0'][data-row='over'] .live .icon::before,
+.root[data-mode='live'][data-step='0'][data-row='strip'] .live .link::before,
+.root[data-mode='live'][data-step='0'][data-row='over'] .live .link::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 24px);
+  height: max(100%, 24px);
+  transform: translate(-50%, -50%);
 }
 
 .icon,
