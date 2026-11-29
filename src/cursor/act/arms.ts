@@ -61,19 +61,17 @@ export function unseated<T extends THREE.BufferGeometry>(shape: T): T {
 
 let shared: { grain: THREE.DataTexture; palm: THREE.BufferGeometry; joint: THREE.BufferGeometry } | null = null
 
-// Near black rubber: a dim wide sheen from the grained rubber itself and over it a thin smooth coat that gives one narrow band of light along the lit side of a hose. Each pair of arms has a rubber of its own, made when the pair is made. Pieces of one render order are drawn in the order their materials were made, so one rubber for every pair would be drawn before or after a body by which frame first asked for arms.
+// Near black rubber with no coat over it: the grained rubber itself gives one wide soft sheen along the lit side of a hose, and no line and no points of light. Each pair of arms has a rubber of its own, made when the pair is made. Pieces of one render order are drawn in the order their materials were made, so one rubber for every pair would be drawn before or after a body by which frame first asked for arms.
 function rubberOf(grain: THREE.DataTexture): THREE.MeshPhysicalMaterial {
   return seat(
     studio(
       new THREE.MeshPhysicalMaterial({
         color: new THREE.Color().setHex(0x080808, THREE.SRGBColorSpace),
-        roughness: 0.56,
+        roughness: 0.48,
         metalness: 0,
         normalMap: grain,
         normalScale: new THREE.Vector2(0.07, 0.07),
-        specularIntensity: 0.32,
-        clearcoat: 0.25,
-        clearcoatRoughness: 0.18
+        specularIntensity: 0.45
       })
     )
   )

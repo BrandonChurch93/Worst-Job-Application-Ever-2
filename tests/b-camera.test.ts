@@ -852,14 +852,15 @@ describe('the standing arrow drawn in pieces of the film', () => {
     stand.dispose()
   })
 
-  it('its rubber is near black with a narrow band of gloss over a dim wide sheen', () => {
+  it('its rubber is near black with one wide soft sheen and no coat of gloss', () => {
     const stand = makeStand()
     const rubber = (stand.object.children[0]!.children[1]!.children[0] as THREE.Mesh).material as THREE.MeshPhysicalMaterial
     expect(Math.max(rubber.color.r, rubber.color.g, rubber.color.b)).toBeLessThan(0.004)
-    expect(rubber.specularIntensity).toBeLessThan(0.4)
-    expect(rubber.clearcoat).toBeGreaterThan(0.1)
-    expect(rubber.clearcoat).toBeLessThan(0.4)
-    expect(rubber.clearcoatRoughness).toBeLessThan(rubber.roughness / 2)
+    expect(rubber.clearcoat).toBe(0)
+    expect(rubber.roughness).toBeGreaterThan(0.4)
+    expect(rubber.roughness).toBeLessThan(0.55)
+    expect(rubber.specularIntensity).toBeGreaterThan(0.3)
+    expect(rubber.specularIntensity).toBeLessThan(0.6)
     stand.dispose()
   })
 })

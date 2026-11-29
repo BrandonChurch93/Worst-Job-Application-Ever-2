@@ -617,3 +617,27 @@ What I SEE (`proof/camera/tone-8760.jpg`, `tone-2520.jpg`, `tone-9900.jpg`, `ton
 Test: `tests/b-camera.test.ts`, "its rubber is near black with a narrow band of gloss over a dim wide sheen" (the rubber's numbers; it draws no picture). On the rubber of before it failed with `expected 0.01680737574872402 to be less than 0.004`.
 
 `npx tsc --noEmit -p .` exit 0. The same 24 test files: 24 passed, 345 tests passed, 5 skipped, exit 0.
+
+### The last pass (the Builder's ruling of 23:51Z, 28 November)
+
+The ruling: the dark is accepted, one rubber stays, the light on it is not accepted (a thin line on 8760, points on knuckles and shoes, a streak with an orange point down the near leg on 9900). The bar for the fists is corrected to 0.13 to 0.19 of the face on 8760; shoes are not judged by ratio where flames light them.
+
+The change, in `rubberOf` alone: the coat is taken off (clearcoat 0), roughness 0.56 to 0.48, specularIntensity 0.32 to 0.45. Colour 0x080808 and the grain stay. The line, the points and the streak were all the coat's mirror picture of the lamps; without it the sheen comes from the rubber's own roughness. Found on 16 draft sets with a scratch tool (not committed): a coat of any roughness up to 0.5 kept points or made the limbs too pale, and the grain's strength made no difference to the sheen.
+
+MEASURED at 1920 by 1080, tier final, parts by the masks of 1b948a1d, luma, against the white face's median:
+- (a) 8760: limbs 42.0, 0.167 (arms 50.2, legs 37.2); fists 37.1, 0.147, 4.9 levels from the limbs; shoes 40.2 (right 34.3, left 46.3). 2520: limbs 33.1, 0.143; fists 29.2, 0.126. MET; 8760 stands at the upper edge of the bar (0.17).
+- (b) The sheen on 8760, cut across each limb at every point of its middle line, each cut averaged over 5 px along the limb, the outer 2 px of the limb left out, the line half way between the limb's median and the mean of its brightest tenth. Right arm: 4 px of 17 over the line in one run, a fifth to a half of the width on 100 percent of 21 cuts: MET. Left arm: 3 px of 17, a fifth to a half on 36 percent of 11 cuts: NOT MET as counted (3 px is 0.18 of the width); the sheen dims toward the fist, so against each cut's own peak it is 4 px and 64 percent. The fall on each side, from the peak down to a tenth of its height over the limb's median: right arm 4 and 3 px, left arm 3 and 3 px, 3 px or more on both sides on 100 percent of cuts of both arms. Counted from nine tenths to one tenth of the height it is 2 and 2 px on both arms: by that stricter count NOT MET. At 3c34a570 the same counts gave 2 px of 17 on 0 and 5 percent of cuts.
+- (c) Points (a connected piece under 12 px more than 60 levels over its own part's median, hoses, hands and shoes each by itself): 8760 0 (21 at 3c34a570), 2520 0, 10362 0, 10452 0. 9900: 0 on the legs and the near shoe; 5 pieces counted on the far shoe at (1707 to 1722, 999 to 1002), which is the blurred lower edge of the shoe where the pale ground is mixed in; I see no point of light there (at 3c34a570 4 were counted on that shoe).
+- (d) 9900, the near leg: pieces more than 25 levels over the leg's median, longer than 30 px and narrower than 6 px: 0 (1 at 3c34a570, 76 px long and 4.9 px wide). Orange px: 0.
+- (e) Limb against the ground in a band 6 px outside its edge, medians. 10362: right arm 27.1 and 85.3 (58.1 apart), left arm 22.9 and 62.4 (39.5), legs 20.9 and 66.7 (45.8), 29.9 and 83.4 (53.4). 10452: arms 28.9 and 68.8 (39.9), 19.7 and 97.0 (77.4), leg 27.6 and 59.4 (31.8). Edge px under 12 levels apart: 0 percent on six limbs, 8 percent on the arm at the button on 10452.
+- (f) Against 1b948a1d: white face px over 8 levels 0 on 2520, 8760, 9900, 10362, 10452; body px over 8 in any channel 0 on each (px that differ at all 68, 98, 57, 132, 138, by at most 4). 4950: 0 px differ.
+
+What I SEE (`proof/camera/tone2-8760-beside-approved.jpg`: the approved figure, 1b948a1d, 3c34a570, this pass; `tone2-9900.jpg`, `tone2-10362.jpg`, `tone2-10452.jpg`, `tone2-2520.jpg`: 3c34a570 above, this pass below, real size left, 3 times right)
+- 8760: limbs, fists and shoes stay near black. Along the upper side of each arm and leg lies one soft band, brown from the gold light; no line, no points on knuckles or shoes. Beside the approved figure: its sheen is grey, smoother and a little wider; mine shows the grain in the band.
+- 9900: the line and the orange point on the near leg are gone. In their place a wide dim band with the grain in it, close to what the leg had at 1b948a1d but darker.
+- 2520: the band on the left arm is a little dimmer than at 3c34a570 and as wide.
+- 10362 and 10452: the limbs are black hoses on a grey ground with a faint sheen on their upper sides; I can follow each one.
+
+Test: `tests/b-camera.test.ts`, "its rubber is near black with one wide soft sheen and no coat of gloss" (the rubber's numbers; it draws no picture). On the rubber of 3c34a570 it failed with `expected 0.25 to be +0`.
+
+`npx tsc --noEmit -p .` exit 0. The same 24 test files: 24 passed, 345 tests passed, 5 skipped, exit 0.
