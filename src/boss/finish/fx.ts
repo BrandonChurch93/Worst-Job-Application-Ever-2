@@ -319,14 +319,33 @@ function puffStuff(): THREE.ShaderMaterial {
 function tearStuff(depth = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: depth, toneMapped: false,
-    uniforms: { uK: { value: 0 }, uCold: { value: 0 } },
+    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uRag: { value: 0 }, uSeed: { value: 0 } },
     vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      varying vec2 vUv; uniform float uK; uniform float uCold;
+      varying vec2 vUv; uniform float uK; uniform float uCold; uniform float uRag; uniform float uSeed;
       ${NOISE}
       void main() {
         vec2 p = (vUv - 0.5) * 2.0;
         float r = length(p);
+        if (uRag > 0.0) {
+          vec2 dir = p / max(r, 0.001);
+          float sway = vn(dir * 1.7 + uSeed);
+          float wide = vn(dir * 4.3 + uSeed * 1.7 + 9.0);
+          float grain = fbm(p * 6.0 + uSeed + uK * 1.5);
+          float mid = 0.2 + 0.66 * (1.0 - (1.0 - uK) * (1.0 - uK)) + (sway - 0.5) * 0.2;
+          float band = 0.05 + 0.16 * wide;
+          float arc = smoothstep(0.36, 0.6, vn(dir * 2.6 + uSeed * 2.3 + 4.0));
+          float heat = smoothstep(band * 0.5, 0.0, abs(r - mid)) * arc * (0.5 + 0.8 * grain);
+          float dust = smoothstep(band * 2.6, 0.0, abs(r - mid)) * (0.2 + 0.9 * grain) * (0.35 + 0.65 * arc);
+          float gone = 1.0 - uK * uK;
+          float near = smoothstep(0.5, 0.24, r);
+          vec3 hot = mix(vec3(0.8, 1.05, 1.6), vec3(1.5, 0.74, 0.22), near);
+          vec3 haze = mix(vec3(0.3, 0.36, 0.48), vec3(0.4, 0.3, 0.22), near);
+          float al = max(heat, dust * 0.6) * gone;
+          if (al < 0.004) discard;
+          gl_FragColor = vec4(mix(haze, hot, clamp(heat * 1.4, 0.0, 1.0)), al);
+          return;
+        }
         float at = 0.22 + 0.72 * (1.0 - (1.0 - uK) * (1.0 - uK));
         float thick = 0.11 * (1.0 - 0.55 * uK);
         float ring = smoothstep(thick, 0.0, abs(r - at));
@@ -367,6 +386,7 @@ export function makeFinishFx(): FinishFx {
   const sunkMat = beamStuff(true)
   const sunk = new THREE.Mesh(along, sunkMat)
   const tearMat = tearStuff()
+  tearMat.uniforms.uRag!.value = 1
   const tear = new THREE.Mesh(quad, tearMat)
   const pressMat = tearStuff(true)
   const press = new THREE.Mesh(quad, pressMat)
@@ -612,6 +632,7 @@ export function makeFinishFx(): FinishFx {
     tear.visible = fx.tear !== undefined
     if (fx.tear) {
       tearMat.uniforms.uK!.value = fx.tear.k
+      tearMat.uniforms.uSeed!.value = fx.tear.size * 0.037
       tear.matrixAutoUpdate = false
       tear.matrix.copy(flat(fx.tear.x, fx.tear.y, CAMERA.tear.z, fx.tear.size * 2, fx.tear.size * 2, 0))
     }

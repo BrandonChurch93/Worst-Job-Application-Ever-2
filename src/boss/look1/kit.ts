@@ -325,7 +325,7 @@ export function lookKit(): LookKit {
     scorched: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x4a4744), roughness: 0.62, metalness: 0.7, specularIntensity: 0.5 })),
     torn: torn(),
     heated: TORN.heat.map((c, i) => { const h = torn(i / (TORN.heat.length - 1)); h.emissive.setRGB(c[0], c[1], c[2]); return h }),
-    cold: torn(1, TORN.edge, TORN.grey),
+    cold: torn(1, TORN.edge, TORN.grey, true),
     under: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6a6d72), roughness: 0.6, metalness: 0.4, specularIntensity: 0.5 }))
   }
   return look
@@ -333,14 +333,19 @@ export function lookKit(): LookKit {
 
 // A part the blast is tearing off: burnt dark, and hot where its faces turn away from the eye.
 export const TORN = { colour: 0x24211f, rim: [2.4, 0.6, 0.1], grey: 0x77726c, edge: [0.62, 0.6, 0.56], power: 4, heat: [[0.22, 0.03, 0.004], [0.6, 0.1, 0.012], [1.2, 0.26, 0.03], [1.9, 0.6, 0.08], [2.4, 1.2, 0.3], [2.8, 2, 0.9], [3, 2.7, 2]] } as const
-function torn(rim = 1, edge: readonly number[] = TORN.rim, colour: number = TORN.colour): THREE.MeshPhysicalMaterial {
+const BEAM_EDGE = { colour: [0.42, 0.56, 0.84], value: new THREE.Vector3() }
+const NO_EDGE = { value: new THREE.Vector3() }
+export const beamEdge = (k: number): void => { BEAM_EDGE.value.set(BEAM_EDGE.colour[0]! * k, BEAM_EDGE.colour[1]! * k, BEAM_EDGE.colour[2]! * k) }
+
+function torn(rim = 1, edge: readonly number[] = TORN.rim, colour: number = TORN.colour, beam = false): THREE.MeshPhysicalMaterial {
   const m = studio(new THREE.MeshPhysicalMaterial({ color: srgb(colour), roughness: 0.8, metalness: 0.4, specularIntensity: 0.3, side: THREE.DoubleSide }))
   const lit = m.onBeforeCompile
   const glow = { value: new THREE.Vector3(edge[0]! * rim, edge[1]! * rim, edge[2]! * rim) }
   m.onBeforeCompile = (shader, renderer) => {
     lit.call(m, shader, renderer)
     shader.uniforms.tornRim = glow
-    shader.fragmentShader = 'uniform vec3 tornRim;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += tornRim * pow( 1.0 - clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 ), ${TORN.power.toFixed(2)} );`)
+    shader.uniforms.tornBeam = beam ? BEAM_EDGE : NO_EDGE
+    shader.fragmentShader = 'uniform vec3 tornRim;\nuniform vec3 tornBeam;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += tornRim * pow( 1.0 - clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 ), ${TORN.power.toFixed(2)} ) + tornBeam * pow( 1.0 - clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.6 );`)
   }
   m.customProgramCacheKey = () => 'wja-studio-torn'
   return m

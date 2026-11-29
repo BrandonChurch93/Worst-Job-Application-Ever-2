@@ -67,6 +67,7 @@ export function wispsOf(s: Scorch, seed: number, t: number, strong: number, fig:
 }
 
 export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
+  const PANE = { colour: kit.glass.color.clone(), coat: kit.glass.clearcoat, shine: kit.glass.specularIntensity }
   const root = new THREE.Group()
   root.name = 'arena-finish'
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3()
@@ -225,6 +226,9 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     wounds.cold.value = on ? clamp01(b!.strength) : 0
     room.beam = 1 - ROOM.fall * wounds.cold.value
     kit.glass.emissiveIntensity = room.beam
+    kit.glass.color.copy(PANE.colour).multiplyScalar(room.beam * room.beam)
+    kit.glass.clearcoat = PANE.coat * room.beam
+    kit.glass.specularIntensity = PANE.shine * room.beam
     shadows.visible = on
     if (on && b) {
       wounds.beam.value.set(b.x0, b.y0, b.x1, b.y1)
@@ -274,6 +278,9 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     dispose(): void {
       room.beam = 1
       kit.glass.emissiveIntensity = 1
+      kit.glass.color.copy(PANE.colour)
+      kit.glass.clearcoat = PANE.coat
+      kit.glass.specularIntensity = PANE.shine
       lump.dispose()
       plane.dispose()
       dot.dispose()

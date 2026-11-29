@@ -1501,3 +1501,9 @@ Decisions:
 - Eight tiles at 960 wide do not fit one picture under 1.15 megapixels: one picture a frame.
 
 Not done: a rim on the back's outline beside the ball; the arms' cold rim is weak; the wing is not bent; the gun on the furrow's rim reads as a claw, not plainly as a gun; origin/agent/k-charge 6c983ed1 not merged here.
+
+## (K2d) order of about 22:39Z
+
+Due 23:25Z for points 1 to 4, 23:45Z for point 5. 1: a softer rim on the ball's side of the back at about a third of the right rim, a thin cold rim on arms and hands, face at or under 80. 2: the pane's face at or under 45, only its edges lit. 3: the shock ring uneven, gone within 0.4 s, cold on the beam's side, orange near the button, or out. 4: each leaving piece keeps a lit edge from the beam. 5: the high level's long frames, then a proposal in words for the warm-up. Not mine: the crack lines' colour, the quake ring, `room.light` in the low wide view. Run the other 9 focused files on the new head.
+
+Long frames, warmed path, MEASURED on 8d1136d6 (22:33Z low, 22:41Z high; software renderer): the warm-up was not through at the jump on either level (low [12, 47, 0, 97, 0, 0] after 300 s; high [13, 46, 0, 98, 0, 0] after 301 s). Low: 69 frames, median 1,366.6 ms, longest 4,133.2 ms, 5 over twice the median, 14 programs made. High: 68 frames, median 2,049.9 ms, longest 7,699.7 ms, 4 over twice the median (51.021, 54.154, 54.879, 56.5 s), 20 programs made; the frame at the fire (52.838 s) 2,083 ms with 3 programs.
