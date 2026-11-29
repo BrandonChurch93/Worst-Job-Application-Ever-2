@@ -225,6 +225,8 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     wounds.cold.value = on ? clamp01(b!.strength) : 0
     room.beam = 1 - ROOM.fall * wounds.cold.value
     kit.glass.emissiveIntensity = room.beam * room.glass
+    kit.tooth.emissiveIntensity = room.glass
+    kit.shard.emissiveIntensity = room.glass
     shadows.visible = on
     if (on && b) {
       wounds.beam.value.set(b.x0, b.y0, b.x1, b.y1)
@@ -274,6 +276,8 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     dispose(): void {
       room.beam = 1
       kit.glass.emissiveIntensity = 1
+      kit.tooth.emissiveIntensity = 1
+      kit.shard.emissiveIntensity = 1
       lump.dispose()
       plane.dispose()
       dot.dispose()

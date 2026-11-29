@@ -320,10 +320,10 @@ function puffStuff(): THREE.ShaderMaterial {
 function tearStuff(depth = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: depth, toneMapped: false,
-    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uDust: { value: 0 } },
+    uniforms: { uK: { value: 0 }, uCold: { value: 0 } },
     vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      varying vec2 vUv; uniform float uK; uniform float uCold; uniform float uDust;
+      varying vec2 vUv; uniform float uK; uniform float uCold;
       ${NOISE}
       void main() {
         vec2 p = (vUv - 0.5) * 2.0;
@@ -336,7 +336,7 @@ function tearStuff(depth = false): THREE.ShaderMaterial {
         float flash = smoothstep(0.55, 0.0, r) * max(0.0, 1.0 - uK * 3.0);
         float rays = 0.55 + 0.45 * vn(p / max(r, 0.001) * 3.0 + 7.0);
         float lit = max(ring * rays, flash);
-        float a = max(lit, soot * 0.4) * (1.0 - uK * uK) * mix(1.0, 0.45 * smoothstep(0.4, 0.75, vn(p * 17.0 + 3.0)) * (1.0 - uK), uDust);
+        float a = max(lit, soot * 0.4) * (1.0 - uK * uK);
         if (a < 0.004) discard;
         vec3 col = mix(mix(vec3(0.8, 0.22, 0.02), vec3(0.2, 0.5, 1.2), uCold), mix(vec3(1.0, 0.86, 0.5), vec3(0.9, 0.97, 1.0), uCold), max(hot * rays, flash));
         gl_FragColor = vec4(mix(vec3(0.13, 0.1, 0.07), col, smoothstep(0.0, 0.45, lit)), a);
@@ -402,8 +402,6 @@ export function makeFinishFx(): FinishFx {
   press.renderOrder = marks.renderOrder
   press.userData.order = marks.userData.order
   pressMat.uniforms.uCold!.value = 1
-  tearMat.uniforms.uCold!.value = 1
-  tearMat.uniforms.uDust!.value = 1
 
   const m4 = new THREE.Matrix4()
   const X = new THREE.Vector3()

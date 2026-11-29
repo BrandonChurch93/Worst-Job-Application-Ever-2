@@ -370,7 +370,7 @@ function arcStuff(): THREE.ShaderMaterial {
     transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
     uniforms: { uWide: { value: QUAKE.arc.wide } },
     vertexShader: /* glsl */ `
-      attribute vec3 aFrom; attribute vec3 aTo; attribute vec2 aArc; uniform float uWide; varying vec2 vUv; varying vec2 vArc;
+      attribute vec3 aFrom; attribute vec3 aTo; attribute vec2 aArc; uniform float uWide; varying vec2 vUv; flat varying vec2 vArc;
       void main() {
         vUv = uv; vArc = aArc;
         vec3 a = (modelMatrix * vec4(aFrom, 1.0)).xyz;
@@ -379,7 +379,7 @@ function arcStuff(): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * viewMatrix * vec4(a + (b - a) * uv.x + side * (uv.y - 0.5) * uWide, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uWide; varying vec2 vUv; varying vec2 vArc;
+      uniform float uWide; varying vec2 vUv; flat varying vec2 vArc;
       ${NOISE}
       float kn(float i, float s) { return h21(vec2(i * 1.37 + s * 31.0, s * 17.0 + 3.1)) - 0.5; }
       float jag(float x, float n, float s) { float i = floor(x * n); return mix(kn(i, s), kn(i + 1.0, s), fract(x * n)); }

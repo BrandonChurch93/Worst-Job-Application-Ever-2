@@ -104,9 +104,9 @@ export interface Row { name: string; after: 'arms' | 'fire'; from: number; view:
 const wider = (k: Key, by: number): Key => ({ ...k, tall: k.tall * by })
 const BEHIND: Key = { at: [141, 20, 40], az: -210, el: 12, tall: 380, fov: 56 }
 const ROWS: Row[] = [
-  { name: 'dive', after: 'arms', from: 0, view: 'charge', dive: true, fade: ['pane.0'] },
-  { name: 'face', after: 'arms', from: 0.5, view: 'charge', a: wider(CAMERA.charge, 1.12), b: wider(CAMERA.charge, 0.92), glass: 0.2, fade: ['pane.0'] },
-  { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 116], az: -318, el: -8.4, tall: 380, fov: 60 }, b: { at: [0, 0, 84], az: -314, el: -8.4, tall: 240, fov: 60 }, room: 0.3, fade: ['pane.0'] },
+  { name: 'dive', after: 'arms', from: 0, view: 'charge', dive: true, fade: ['pane.0', 'pane.1'] },
+  { name: 'face', after: 'arms', from: 0.5, view: 'charge', a: wider(CAMERA.charge, 1.12), b: wider(CAMERA.charge, 0.92), glass: 0.2, fade: ['pane.0', 'pane.1'] },
+  { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 116], az: -318, el: -8.4, tall: 380, fov: 60 }, b: { at: [0, 0, 84], az: -314, el: -8.4, tall: 240, fov: 60 }, room: 0.3, fade: ['pane.0', 'pane.1'] },
   { name: 'behind', after: 'fire', from: 0, view: 'fire', a: wider(BEHIND, 1.06), b: BEHIND, sharp: [0, 0, 58], open: 0.3, fade: ['pane.0'] },
   { name: 'rise', after: 'fire', from: 0.9, view: 'end', a: BEHIND, b: { at: CAMERA.top.at, az: CAMERA.top.az, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift', sharp: [0, 0, 58], open: 0.3, fade: ['pane.0'] },
   { name: 'top', after: 'fire', from: CAMERA.rise[1], view: 'above' }
