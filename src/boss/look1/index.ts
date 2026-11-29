@@ -171,13 +171,13 @@ function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
       }
       if (q.t <= 0) {
         if (!hot || q.heat <= 0) return
-        if (!th.keep) { dress(o, heatOf(0.3 + 0.7 * q.heat)); b.userData.torn = true }
+        if (!th.keep) { dress(o, heatOf(0.2 + 0.3 * q.heat)); b.userData.torn = true }
         if (note) { const [x, y, z] = place(cx, cy0, z0); p.pieces.push({ kind, x, y, z, t: q.t, heat: q.heat, rest: 0, out: th.out, tail: [] }) }
         return
       }
       if (q.off) { o.visible = false; return }
       const heat = q.heat * (hot ? 1 : 0.6)
-      if (kind !== 'shield') { dress(o, th.keep ? lookKit().scorched : heatOf(heat)); b.userData.torn = true }
+      if (kind !== 'shield') { dress(o, th.keep ? lookKit().scorched : lookKit().cold); b.userData.torn = true }
       SPIN.set(th.spin[0] * sgn, th.spin[1], th.spin[2] * sgn)
       const w = SPIN.length()
       SPIN.divideScalar(w)
@@ -216,11 +216,10 @@ function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
       const th: Thrown = PIECES.legs[i]!
       const sgn = sideOf(wx, wy, l.foot[0] - l.hip[0], l.foot[1] - l.hip[1], 5 + i)
       const whole = !th.out
-      ;[g.upper, g.lower, g.foot].forEach((o, n) => fling(o, th, GONE.legs[i]![0] + (whole ? 0 : 0.012 * n), 'leg', wx, wy, sgn, whole ? 5 + i * 3 : 5 + i * 3 + n, false, n === 1, whole ? l.knee : undefined, whole ? [l.foot[0] - l.hip[0], l.foot[1] - l.hip[1]] : undefined))
+      ;[g.upper, g.lower, g.foot].forEach((o, n) => fling(o, th, GONE.legs[i]![0] + (whole ? 0 : 0.004 * n), 'leg', wx, wy, sgn, whole ? 5 + i * 3 : 5 + i * 3 + n, false, n === 1, whole ? l.knee : undefined, whole ? [l.foot[0] - l.hip[0], l.foot[1] - l.hip[1]] : undefined))
     })
     fling(m.bay, PIECES.bay, GONE.bay[0], 'bay', bx, by, sideOf(bx, by, -0.4, 0.3, 20), 20, true, true)
     if (p.gone >= BREAKS[1]) {
-      const bare = p.gone >= GONE.bare[0]
       m.hull.visible = false
       m.plates.forEach((q, i) => {
         q.g.visible = true
@@ -229,9 +228,8 @@ function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
         q.g.scale.setScalar(1)
         q.g.children[1]!.visible = true
         const stay = LEFT.plates.findIndex((l) => l[0] === i)
-        char(q.g, stay >= 0 && bare)
+        char(q.g, stay >= 0)
         if (stay >= 0) {
-          if (!bare) { dress(q.g, heatOf(0.16 + 0.34 * lin(p.gone, BREAKS[1], GONE.bare[0]))); b.userData.torn = true }
           const lie = LEFT.plates[stay]!
           const u = p.landed[stay]!
           const e = 1 - (1 - u) * (1 - u)
