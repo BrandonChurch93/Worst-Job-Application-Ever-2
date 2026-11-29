@@ -844,9 +844,11 @@ describe('the standing arrow drawn in pieces of the film', () => {
     const rubber = (stand.object.children[0]!.children[1]!.children[0] as THREE.Mesh).material as THREE.Material
     const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader }
     rubber.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, null as unknown as THREE.WebGLRenderer)
-    const fold = shader.fragmentShader.indexOf('cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), vNormal ) < -0.2 * length( vNormal ) ) discard;')
+    const fold = shader.fragmentShader.indexOf('cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), vNormal ) < -0.65 * length( vNormal ) ) discard;')
     expect(fold).toBeGreaterThan(shader.fragmentShader.indexOf('#include <clipping_planes_fragment>'))
     expect(fold).toBeLessThan(shader.fragmentShader.indexOf('#include <map_fragment>'))
+    expect(shader.fragmentShader.split('dFdx( vViewPosition )').length).toBe(2)
+    expect(rubber.side).toBe(THREE.FrontSide)
     expect(shader.vertexShader).toContain('float seatDeep = 2.0 * aSeat.w * max( 0.0, -dot( normalize( normalMatrix * normal ), seatAway ) )')
     expect(rubber.customProgramCacheKey()).toContain('-seat')
     stand.dispose()

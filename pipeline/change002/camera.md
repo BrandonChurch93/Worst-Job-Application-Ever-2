@@ -703,5 +703,27 @@ What I SEE (`proof/camera/fold2-step1-10452.jpg`: N left, T right, 4 times, fina
 - 9990: on T a pale round spot about 16 px across on the blurred brown limb near the frame's lower right corner, and the same spot in T's mask. N has none.
 - 9930: on T one pale px with a faint halo on the limb. 9945: I see no difference at this size.
 
-T opens a hole, so by the ruling it is not committed. The Builder rules between N and T.
+By the cut of the mask T opens a hole on three frames, so it was not committed then; the Builder ruled between N and T after the same frames at final (below).
+
+### A correction on the cut of the mask count
+
+The column "hose px of N's mask not hose in T's" comes from a cut: a px counts as hose when it is within 70 levels of the mask's colour. On 9930, 9945 and 9990 the limb is far out of focus and its mask colour is washed, so many px stand right at that cut. MEASURED: where the count found the holes the two masks themselves differ at draft by at most 57 levels on 9930 (1 px over 30), 10 on 9945 and 24 on 9990, and at final by at most 10, 9 and 9. The mask does not open to bare room there; it thins by those levels. The rule does drop pieces there with nothing behind them, and the lens's blur spreads the gap thin.
+
+### The three frames at final, N against T
+
+| frame | hose in N's mask, not in T's, by the cut (2 px or more inside) | the masks' own difference there, most | picture px over 8 (over 30, most, in one channel) | the spot in luma, T over N: most, mean |
+|---|---|---|---|---|
+| 9930 | 22 (4) at (1542 to 1545, 515 to 525) | 10 | 66 (0, 17) | 8.9, 6.0 |
+| 9945 | 22 (21) at (1625 to 1629, 526 to 533) | 9 | 31 (0, 13) | 7.0, 5.8 |
+| 9990 | 29 (0) at (1903 to 1914, 1053 to 1062) | 9 | 176 (0, 18) | 8.8, 5.8 |
+
+At draft the same frames were 64 (1 over 30, most 75), 31 (0, 13) and 167 (36, 40).
+
+What I SEE (`proof/camera/fold2-final.jpg`, 4 times: 9930, 9945, 9990 as N picture, T picture, N mask, T mask; last row 10452 N and T): on the three frames I cannot tell N's picture from T's; T's mask on 9990 is a shade paler in its lower right. At real size, N over T, I saw no spot on any of the three. On 10452 N has the short black notch on the arm at the bump and T has none.
+
+### The ruling (01:13Z): T
+
+The fold rule is committed at -0.65, one side drawn: in `seat` in `src/cursor/act/arms.ts`, the one number changed from -0.2. A piece is not drawn when its smooth normal stands more than about 130 degrees off its true face. No shape, radius, pose or timing is changed.
+
+Test: `tests/b-camera.test.ts`, "its rubber does not draw a piece of a hose that faces the eye with its back, and seats a hose at its far wall" pins the number, that the rule stands once in the shader, and that the rubber draws its front side only. On the rubber of ec152e5d it fails with `expected -1 to be greater than 5144`.
 
