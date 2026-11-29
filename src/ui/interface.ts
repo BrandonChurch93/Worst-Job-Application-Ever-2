@@ -140,7 +140,6 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
     if (noticeState === 'never' && wanted) {
       noticeState = 'shown'
       notice.hidden = false
-      root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
     } else if (noticeState === 'shown' && !wanted) {
       noticeState = 'leaving'
       notice.dataset.leaving = 'true'
@@ -165,9 +164,11 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
     showMode()
     showFilm()
   })
-  const skip = el('button', css.link, live)
+  // The way past a step is a button in a ring like the sound control, with the sign for "next" before its words: it acts, it is not a line of the page. Its words are its name.
+  const skip = el('button', css.act, live)
   skip.type = 'button'
-  draw(skip, word('skip'), TYPE)
+  skip.append(icon('skip'))
+  draw(el('span', css.words, skip), word('skip'), TYPE)
   skip.hidden = true
   press(skip, () => api.skip())
 
@@ -232,7 +233,6 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   bar.addEventListener('focusin', wake)
 
   const look = window.setInterval(() => {
-    if (noticeState === 'shown') root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
     showNotice()
     liveSound.update()
     barSound.update()
@@ -350,7 +350,7 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
       const m = mode
       showFilm()
       if (m === 'live') {
-        // The careers page has no empty strip at its top: its own bar with the company's name is there. The row then stands in the lower left corner of the picture.
+        // The careers page has no empty strip at its top: its own bar with the company's name is there. The row then stands in its dock in the left margin, above the foot of the picture.
         const stepNow = api.step()
         if (stepNow !== stepShown) {
           stepShown = stepNow
