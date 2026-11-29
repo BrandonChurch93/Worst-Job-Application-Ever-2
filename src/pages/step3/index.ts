@@ -19,7 +19,7 @@ import { stepOver } from '../../table/real/lights/over'
 import { berth } from './director-arrow'
 import { CLOCK, filmOf, sceneOf } from './clock'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
-import { REST, restTrial, START_WORDS } from './rest'
+import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { FRENZY, noted, RIOT, riotAim, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
 import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
 import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
@@ -52,7 +52,7 @@ const centred = (id: string, key: string, type: { font: string; px: number; wrap
   return text(id, key, { ...type, align: 'centre' }, cx, cy - b.height / 2, extra)
 }
 
-function buildLayout(trial = ''): LayoutNode {
+function buildLayout(trial: Rest = 'was'): LayoutNode {
   const kids: LayoutNode[] = [...stepHead(3)]
   kids.push(text('intro', 'copy:transitions.step3', { ...TYPE.body, wrap: 600, lead: 34 }, LEFT, HEADER.contentY, { part: 'type' }))
   // TRIAL (Order PV6): the button of trial b, in the words' column, its middle on the port's line.
@@ -1248,7 +1248,7 @@ export function makePage(): PageLogic {
         })
       }
       // TRIAL (Order PV6): while the page waits the port already draws, and a track of printed marks travels to it; the marks run into the port when it has the arrow.
-      const waits = trial !== '' && s.mode === 'live' && (s.phase === 'wait' || s.phase === 'pull')
+      const waits = trial !== 'was' && s.mode === 'live' && (s.phase === 'wait' || s.phase === 'pull')
       const draws = Math.max(pull, waits ? REST.idle : 0)
       if (waits) {
         const from = startCap ? startCap.x + startCap.w + REST.gap : LEFT

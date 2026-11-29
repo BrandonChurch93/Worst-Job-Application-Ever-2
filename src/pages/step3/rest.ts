@@ -1,11 +1,15 @@
 import { registerData } from '../../shell/words'
 
-// TRIAL (Order PV6 of the Builder): the first screen while it waits, so that it does not read as a page whose panel never loaded.
-// Asked for by the address: `?rest=a` or `?rest=b`. Without it the page is as it was. Nothing of this is in the film.
+// TRIAL (Orders PV6 and PV7 of the Builder): the first screen while it waits, so that it does not read as a page whose panel never loaded.
+// `REST.page` is the setting: `was` (the page as it was), `a` or `b`. The address may ask for another: `?rest=was`, `?rest=a`, `?rest=b`.
 //   a, no new words: the port draws from the first moment (dust and the lit rim, at `idle` of the whole pull), and a printed track of marks runs from the words' column to the port and travels toward it.
 //   b, the same and a button in the words' column, on the port's line, at the track's start. Its label is ONE line of new words, a DRAFT, kept here and not in content/copy.json, which is locked.
 // When the port takes the arrow the marks run into the port (`rush` px a second squared more) and the button's label is torn off after them; the cap stays down. All of it is gone, or out of the frame, before the video joins.
+export type Rest = 'was' | 'a' | 'b'
+
 export const REST = {
+  // The setting. `b` is a DRAFT until its words are approved: `a` is the same page without the button.
+  page: 'b' as Rest,
   // How hard the port draws while it waits, of 1, and from how far, of the whole reach of its streaks; the reach grows to the whole as the port winds up.
   idle: 0.3,
   reach: 0.55,
@@ -27,8 +31,10 @@ export const REST = {
 registerData('draft', { step3Start: 'Begin assessment' })
 export const START_WORDS = 'data:draft.step3Start'
 
-export const restTrial = (): '' | 'a' | 'b' => {
-  if (typeof location === 'undefined') return ''
-  const v = new URLSearchParams(location.search).get('rest')
-  return v === 'a' || v === 'b' ? v : ''
+// The page's rest: what the address asks for, or the setting.
+export const restOf = (search: string | null): Rest => {
+  const v = search === null ? null : new URLSearchParams(search).get('rest')
+  return v === 'was' || v === 'a' || v === 'b' ? v : REST.page
 }
+
+export const restTrial = (): Rest => restOf(typeof location === 'undefined' ? null : location.search)
