@@ -7,6 +7,8 @@
 // It needs the app on the window, which the site does not give. For a run, and never in a commit, src/main.ts gets two lines:
 //   import * as THREE from 'three'            (with the imports)
 //   ;(window as unknown as { __h: unknown }).__h = { app, THREE }      (after `const app = new App()`)
+// and for the live site, where a quiet step draws nothing, a third, after `window.liveRun = ...`:
+//   ;(window as unknown as { __h: { live: () => void } }).__h.live = () => { const p = livePicture(); app.put(p.frame, p.size, p.pose); app.setCamera(p.pose) }
 // This function runs in the page: it is handed to page.evaluate whole and reads nothing from this file.
 export function seenHere({ under, mask, whole, words }) {
   const { app, THREE } = window.__h
