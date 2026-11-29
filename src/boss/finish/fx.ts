@@ -640,6 +640,12 @@ export function makeFinishFx(): FinishFx {
         sunk.matrixAutoUpdate = false
         sunk.matrix.copy(flat(b.x, b.y, CAMERA.sunk, BEAM.long, BEAM.wide * 2 * big, b.aim))
       }
+      // The sheet that stands up to a low lens is not on the ground: the button's window is not cut into it.
+      if (fx.lens && keep.z > 0) {
+        const cut = 1 - Math.min(1, Math.max(0, (fx.lens.low - 0.2) / 0.3))
+        if (cut < 0.02) keep.set(0, 0, -1, -1)
+        else keep.set(keep.x, keep.y, keep.z * cut, keep.w * cut)
+      }
       if (press.visible) {
         pressMat.uniforms.uK!.value = b.age / PRESSURE.seconds
         press.matrixAutoUpdate = false
