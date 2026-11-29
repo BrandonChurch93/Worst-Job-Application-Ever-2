@@ -5,6 +5,7 @@ import { wallSeconds } from './clock'
 import { clockText } from './device'
 import { draw } from './glyphs'
 import { icon, setIcon } from './icons'
+import { BAR_WORDS, DOCK_CAPSULE } from './kept'
 import css from './interface.module.css'
 import { mountMenu } from './menu'
 import { names } from './names'
@@ -88,6 +89,8 @@ function soundButton(api: InterfaceApi, parent: HTMLElement): { button: HTMLButt
 
 export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   const root = el('div', css.root, host)
+  root.dataset.capsule = DOCK_CAPSULE
+  root.dataset.barWords = BAR_WORDS
   const off: (() => void)[] = []
   const listen = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void, capture = false) => {
     window.addEventListener(type, fn, capture)
@@ -140,6 +143,7 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
     if (noticeState === 'never' && wanted) {
       noticeState = 'shown'
       notice.hidden = false
+      if (BAR_WORDS === 'row') root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
     } else if (noticeState === 'shown' && !wanted) {
       noticeState = 'leaving'
       notice.dataset.leaving = 'true'
@@ -233,6 +237,7 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   bar.addEventListener('focusin', wake)
 
   const look = window.setInterval(() => {
+    if (BAR_WORDS === 'row' && noticeState === 'shown') root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
     showNotice()
     liveSound.update()
     barSound.update()
