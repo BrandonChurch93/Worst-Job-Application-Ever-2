@@ -170,7 +170,7 @@ const EASED: StandPose = { ...POSES.spent, feet: [[-22, 0], [22, 0]] }
 // What the film's camera shows of the figure under the beam, s after the beam leaves: it stands behind the figure until `until` (its row `rise`), and from there height, sideways and size read, the lean does not. The second step lands `land` before that cut; the shudder is at its strongest until `hot`.
 export const SEEN = { until: 0.9, land: 0.11, hot: 0.38 } as const
 // The shudder of the whole figure across the beam: `hz` a second, `tip` of the rise at its strongest, `arms` px of the hands; `calm` is its share once the figure is braced, `hit` what each break of the boss adds, dying in `dies` s.
-export const SHUDDER = { hz: 13.5, tip: 0.011, arms: 0.7, calm: 0.65, hit: 0.5, dies: 0.22, most: 1.3 } as const
+export const SHUDDER = { hz: 13.5, tip: 0.011, arms: 0.4, calm: 0.65, hit: 0.5, dies: 0.22, most: 1.3 } as const
 export const GIVE = { at: [0.02, SEEN.until - SEEN.land - 0.17 - 0.28, 1.2, 2] as const, part: [0.27, 0.26, 0.24, 0.23] as const, creep: [0.1, 0.28, 0.34, 0.36] as const, step: 0.17, lift: 9, dip: 3.5, sag: 0.18 } as const
 function given(pushed: number): { done: number; ahead: number; lift: number; bent: number; dip: number } {
   let done = 0
