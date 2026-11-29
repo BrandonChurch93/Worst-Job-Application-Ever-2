@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { config, stepHz } from '../src/config'
 import { SLAB_MARK } from '../src/core/renderer'
 import { pages } from '../src/pages'
-import { PageView } from '../src/shell/view'
+import { heldToSlab, PageView } from '../src/shell/view'
 import { BotDriver } from '../src/stage/bots'
 import { liveFlow, ScriptDriver, Stage, wholeFilmFlow, type Frame } from '../src/stage/stage'
 import '../src/table/real'
@@ -34,27 +34,70 @@ describe('a turning page is one slab', () => {
     expect(across.length).toBeGreaterThanOrEqual(4)
   })
 
-  it('draws what stands on the page only where the slab has marked the picture, the things across the edge too', () => {
+  const meshesOf = (view: PageView): THREE.Mesh[] => {
+    const out: THREE.Mesh[] = []
+    view.scene.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && o.visible && typeof o.userData.shape === 'string') out.push(o as THREE.Mesh)
+    })
+    return out
+  }
+  const state = (m: THREE.Material) => [m.stencilWrite, m.stencilWriteMask, m.stencilRef, m.stencilFunc]
+
+  it('rule one: while a page turns, a thing across the edge of the window is drawn only where the slab has marked the picture, and a thing wholly inside the window is left free', () => {
     const view = new PageView()
     view.apply(turning, window)
-    const drawn = new Map<string, THREE.Object3D>()
-    view.scene.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh && o.visible && typeof o.userData.shape === 'string') drawn.set(o.userData.shape as string, o)
-    })
-    for (const s of across) expect(drawn.has(s.id), s.id).toBe(true)
-    let held = 0
-    view.scene.traverse((o) => {
-      const m = o as THREE.Mesh
-      if (!m.isMesh || typeof m.userData.shape !== 'string') return
-      for (const x of materialsOf(m)) {
-        held++
-        expect(x.stencilWrite, m.userData.shape as string).toBe(true)
-        expect(x.stencilFunc).toBe(THREE.EqualStencilFunc)
-        expect(x.stencilRef).toBe(SLAB_MARK)
-        expect(x.stencilWriteMask).toBe(0)
+    const ids = new Set(across.map((s) => s.id))
+    const inside = new Set(turning.list.filter((s) => s.y >= 428 && s.y + s.h <= 428 + 1080 && s.x >= 0 && s.x + s.w <= 1920).map((s) => s.id))
+    let cut = 0
+    let free = 0
+    for (const m of meshesOf(view)) {
+      const id = m.userData.shape as string
+      if (ids.has(id)) {
+        cut++
+        expect(heldToSlab(m), id).toBe(true)
+        for (const x of materialsOf(m)) {
+          const was = state(x)
+          ;(m.onBeforeRender as unknown as Hook)(null, null, null, null, x)
+          expect(state(x)).toEqual([true, 0, SLAB_MARK, THREE.EqualStencilFunc])
+          ;(m.onAfterRender as unknown as Hook)(null, null, null, null, x)
+          expect(state(x)).toEqual(was)
+        }
+      } else if (inside.has(id)) {
+        free++
+        expect(heldToSlab(m), id).toBe(false)
+        expect(m.onBeforeRender, id).toBe(THREE.Object3D.prototype.onBeforeRender)
       }
-    })
-    expect(held).toBeGreaterThan(across.length)
+    }
+    expect(cut).toBeGreaterThanOrEqual(4)
+    expect(free).toBeGreaterThan(4)
+    for (const s of across) expect(meshesOf(view).some((m) => m.userData.shape === s.id), s.id).toBe(true)
+  })
+
+  it('rule two: what a part names with endsAtSlab is held to the mark while the page turns, though it lies inside the window, and the floor of the arena is so named', () => {
+    const view = new PageView()
+    view.apply(turning, window)
+    const inside = turning.list.filter((s) => s.y >= 428 && s.y + s.h <= 428 + 1080 && s.x >= 0 && s.x + s.w <= 1920).map((s) => s.id)
+    const one = meshesOf(view).find((m) => inside.includes(m.userData.shape as string))!
+    expect(heldToSlab(one)).toBe(false)
+    one.userData.endsAtSlab = true
+    view.apply(turning, window)
+    expect(heldToSlab(one)).toBe(true)
+    view.apply({ ...turning, turn: 0 }, window)
+    expect(heldToSlab(one)).toBe(false)
+    expect(read('src/arena/ground.ts')).toMatch(/root\.name = 'arena-ground'\n\s+root\.userData\.endsAtSlab = true/)
+  })
+
+  it('acts only while a page turns: on a page that lies flat nothing is held and no material of a part tests the mark', () => {
+    const view = new PageView()
+    view.apply(turning, window)
+    view.apply({ ...turning, turn: 0 }, window)
+    let seen = 0
+    for (const m of meshesOf(view)) {
+      seen++
+      expect(heldToSlab(m)).toBe(false)
+      for (const x of materialsOf(m)) expect(x.stencilWrite).toBe(false)
+    }
+    expect(seen).toBeGreaterThan(8)
   })
 
   it('has the slab mark its outline as it is drawn, whatever it wears, and hand the material back as it was', () => {
