@@ -205,8 +205,8 @@ function ballStuff(): THREE.ShaderMaterial {
 }
 
 // The beam's sheet: `long` px along, `wide` px to each side at the far end.
-// `core` and `glow`: half the width at the hands and what it gains for each px along, in the figure's own px.
-export const BEAM = { long: 2600, wide: 520, core: [13, 0.1], glow: [30, 0.26], speed: 4200 } as const
+// `core` and `glow`: half the width at the hands and what it gains for each px along, in the figure's own px. `lamp`: how far the light of each of its lamps reaches, px.
+export const BEAM = { long: 2600, wide: 520, core: [13, 0.1], glow: [30, 0.26], speed: 4200, lamp: 340 } as const
 
 function beamStuff(sunk = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -232,8 +232,11 @@ function beamStuff(sunk = false): THREE.ShaderMaterial {
         float head = uAge * ${BEAM.speed.toFixed(1)};
         float reach = smoothstep(head, head - 160.0, d);
         float wob = (fbm(vec2(d * 0.004 - uTime * 6.0, 1.7)) - 0.5) * 0.25;
-        float core = smoothstep(coreH * 1.0 * (1.0 + wob), coreH * 0.66, a);
-        float edge = smoothstep(coreH * 1.5 * (1.0 + wob), coreH * 0.85, a);
+        float core = smoothstep(coreH * 0.6 * (1.0 + wob), coreH * 0.26, a);
+        float edge = smoothstep(coreH * 1.5 * (1.0 + wob), coreH * 0.9, a);
+        // The body round the core is not one sheet: long ribs of light run down it and fan out with it, with darker blue between them.
+        float across = y / max(coreH, 1e-3);
+        float ribs = smoothstep(0.36, 0.7, vn(vec2(across * 7.0 + 3.0, d * 0.0035 - uTime * 12.0)) * 0.6 + vn(vec2(across * 17.0, d * 0.006 - uTime * 19.0)) * 0.4);
         float glow = exp(-yr * yr * 3.2);
         // The sheath's bands: bright rungs that run down the beam, swept back at its edges.
         float rung = sin(d * 0.021 - uTime * 30.0 - yn * yn * 3.4 + fbm(vec2(d * 0.006 - uTime * 5.0, 6.0)) * 2.4);
@@ -259,10 +262,10 @@ function beamStuff(sunk = false): THREE.ShaderMaterial {
         col = mix(col, vec3(0.5, 0.78, 1.6), clamp(bands * glow * 1.4, 0.0, 1.0));
         col = mix(col, vec3(0.7, 0.88, 1.5), clamp(streak, 0.0, 1.0));
         col = mix(col, vec3(1.3, 1.6, 2.3), wind);
-        col = mix(col, vec3(0.62, 0.86, 1.75), edge);
-        col = mix(col, vec3(2.0), core);
+        col = mix(col, mix(vec3(0.14, 0.4, 1.45), vec3(1.05, 1.4, 2.3), ribs), edge);
+        col = mix(col, vec3(2.9, 2.9, 2.8), core);
         col = mix(col, vec3(1.5, 1.8, 2.4), clamp(arc + knot, 0.0, 1.0));
-        float alpha = clamp(clamp(core + edge * 0.92 + glow * (0.4 + 0.55 * bands) + streak * 0.85 + wind, 0.0, 1.0) * reach + arc + knot * 0.9, 0.0, 1.0) * smoothstep(0.0, 14.0, d) * uOpen;
+        float alpha = clamp(clamp(core + edge * (0.45 + 0.5 * ribs) + glow * (0.4 + 0.55 * bands) + streak * 0.85 + wind, 0.0, 1.0) * reach + arc + knot * 0.9, 0.0, 1.0) * smoothstep(0.0, 14.0, d) * uOpen;
         // The button is not the beam's to hide: the light parts round it and closes again behind.
         if (uKeep.z > 0.0) {
           vec2 q = abs(vec2(d, y * uWide) - uKeep.xy) - uKeep.zw + 12.0;
@@ -663,9 +666,9 @@ export function makeFinishFx(): FinishFx {
       const c = Math.cos(b.aim)
       const sn = Math.sin(b.aim)
       const kick = 1 + 1.5 * Math.exp(-b.age * 9)
-      light?.({ x: b.x + c * 80, y: b.y + sn * 80, z: b.z + 6, colour: COLD, power: 1.0 * s * kick, reach: 900 })
-      light?.({ x: b.x + c * 330, y: b.y + sn * 330, z: b.z + 14, colour: COLD, power: 1.1 * s, reach: 900 })
-      light?.({ x: b.x + c * 800, y: b.y + sn * 800, z: b.z + 40, colour: COLD, power: 0.9 * s, reach: 900 })
+      light?.({ x: b.x + c * 80, y: b.y + sn * 80, z: b.z + 6, colour: COLD, power: 1.0 * s * kick, reach: BEAM.lamp })
+      light?.({ x: b.x + c * 330, y: b.y + sn * 330, z: b.z + 14, colour: COLD, power: 1.1 * s, reach: BEAM.lamp })
+      light?.({ x: b.x + c * 800, y: b.y + sn * 800, z: b.z + 40, colour: COLD, power: 0.9 * s, reach: BEAM.lamp })
     }
 
     let n = 0
