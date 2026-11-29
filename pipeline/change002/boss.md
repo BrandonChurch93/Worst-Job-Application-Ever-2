@@ -1488,3 +1488,16 @@ Branch agent/b-boss-turn. Commit 00087502 holds the mend of part 1.
 11. Checks on the tree of 9ec3f458, one at a time (/tmp/k2/t5.log): bosslook-pose, b-finish-breaks, arena-scorch, b-boss-furrow, b-boss-parts, b-boss-state, b-boss-effects-session, b-boss-warm, b-turn-face, b-boss-session, b-boss, b-finish, b-camera, EXIT 0 each, 181 tests summed; `npx tsc --noEmit -p .` EXIT 0; `npm run build` EXIT 0.
 12. Pictures sent: /tmp/k2/k2b-1.png to k2b-4.png, each under 1.15 MP. Before: ac48c921 (the first pass joined with the shots of 3d427a77). After: 9ec3f458. The two at 9842 and 9900 do not show the same view before and after, since the cut list changed between them.
 13. Not done: the wing is not bent; the live measure was not repeated on 9ec3f458 nor at the high level; no side view of the breaks exists in the film.
+
+## (K2c) 21:20Z to 22:40Z, orders K2c, the ruling of 21:33Z and K2c-add
+
+Decisions:
+- Owners: `room.light` is the camera helper's and is not changed after the fire; `room.beam`, `ROOM.*` in `src/arena/ground.ts` and the beam lamps are mine. `room.beam = 1 - ROOM.fall * cold` is written each frame by `src/arena/finish.ts` and read by the renderer beside `room.light` (NEEDS: look.ts, renderer.ts).
+- The ground falls by `ROOM.fall` 0.95 while the beam burns; a blue wash lights a corridor of `ROOM.corridor` 100 px beside the beam; every body that is not hot falls with it through `room.beam` and the scene's environment.
+- The beam: a core hotter than its sheath, ribs along it, pale blue edge.
+- The five breaks keep their times (0.46, 0.56, 0.66, 0.76, 0.86 of the beam). B1 9937 shield; B2 9957 three hull plates; B3 9977 both wings, both guns, the cannon's mount; B4 9997 four legs; B5 10018 the core, boss-gone 10046. Each piece that leaves gets a white flash of 0.055 s and a trail.
+- Torn parts: sooted grey with a pale lit edge, hot only at the torn end. Skid marks dropped. Slot cracks shorter (22 to 52) and wider (half width 3.2).
+- K2c-add: the arrow's back in shade from the fire to the rise. The rim uses the true direction to the ball (normal against the ball's place), so it sits on the tip and the edge walls the camera sees; the outline on the ball's side has none (no face there is turned to the camera). NEEDS: `src/cursor/stand/figure.ts`.
+- Eight tiles at 960 wide do not fit one picture under 1.15 megapixels: one picture a frame.
+
+Not done: a rim on the back's outline beside the ball; the arms' cold rim is weak; the wing is not bent; the gun on the furrow's rim reads as a claw, not plainly as a gun; origin/agent/k-charge 6c983ed1 not merged here.
