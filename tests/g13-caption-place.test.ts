@@ -77,7 +77,7 @@ describe('the caption panel on the careers page', () => {
     expect(at(11.9)).toBeCloseTo(CAPTION.lowOn['step1.keys']!, 3)
   })
 
-  it('gives each phrase of the film said over the careers page the place of the film\'s own scroll at its first frame, in both kept lists', () => {
+  it('gives each phrase of the film\'s line 1 the place of the film\'s own scroll at its first frame and leaves line 9, said through the turn of the page, at the usual low place, in both kept lists', () => {
     const film = new Stage({ mode: 'film', flow: wholeFilmFlow(), pages, driver: new ScriptDriver(), film: { arrive: false, leave: false } })
     const line1 = lists[0]!.captions.filter((x) => x.key === 'marketing.stroll.0')
     film.advance(Math.ceil((Math.max(...line1.map((x) => x.first)) / lists[0]!.fps + 1) * stepHz))
@@ -86,14 +86,16 @@ describe('the caption panel on the careers page', () => {
       expect(careers.map((x) => [x.key, x.phrase, x.first, x.lowerEdgeY])).toEqual([
         ['marketing.stroll.0', 0, 8, 1017], ['marketing.stroll.0', 1, 70, 1017], ['marketing.stroll.0', 2, 97, 1017], ['marketing.stroll.0', 3, 170, 1017],
         ['marketing.stroll.0', 4, 230, 1044], ['marketing.stroll.0', 5, 280, 1044], ['marketing.stroll.0', 6, 337, 1044], ['marketing.stroll.0', 7, 394, 1044],
-        ['decision.reset.0', 0, 11146, 1017], ['decision.reset.0', 1, 11168, 1017]
+        ['decision.reset.0', 0, 11146, CAPTION.low], ['decision.reset.0', 1, 11168, CAPTION.low]
       ])
       const u = list.size.width / 1920
       for (const x of careers) {
         const name = `${x.key} phrase ${x.phrase}`
-        const scroll = x.key === 'marketing.stroll.0' ? film.frameAt(x.first / list.fps).scroll : 0
-        expect(Math.abs(x.scroll! - scroll), name).toBeLessThanOrEqual(0.05)
-        expect(x.lowerEdgeY, name).toBe(careersCaptionLow(scroll))
+        if (x.key === 'marketing.stroll.0') {
+          const scroll = film.frameAt(x.first / list.fps).scroll
+          expect(Math.abs(x.scroll! - scroll), name).toBeLessThanOrEqual(0.05)
+          expect(x.lowerEdgeY, name).toBe(careersCaptionLow(scroll))
+        } else expect(x.scroll, name).toBeUndefined()
         expect(Math.abs((x.panel.box[1]! + x.panel.box[3]!) / u - x.lowerEdgeY), name).toBeLessThanOrEqual(1)
       }
       for (const x of list.captions.filter((x) => x.page !== 'marketing')) expect(x.scroll, x.key).toBeUndefined()

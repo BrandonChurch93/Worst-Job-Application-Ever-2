@@ -59,7 +59,7 @@ describe('where the film lays the captions', () => {
       }
       // What the live site tells the panel on that page (src/audio/index.ts: place(at ?? CAPTION.lowOn[id])), and where the panel then puts its lower edge.
       // On the careers page the place goes by the page's scroll when the phrase begins (careersCaptionLow), which the kept list names; tests/g13-caption-place.test.ts holds that scroll to the film's.
-      expect(k!.scroll !== undefined, name).toBe(page === 'marketing')
+      expect(k!.scroll !== undefined, name).toBe(page === 'marketing' && unitPage[unitOf(cap.key)] === 'marketing')
       const live = k!.scroll !== undefined ? careersCaptionLow(k!.scroll) : CAPTION.lowOn[page] ?? CAPTION.low
       expect(k!.lowerEdgeY, name).toBe(live)
       expect(Math.abs(y + h - live), name).toBeLessThanOrEqual(0.5)

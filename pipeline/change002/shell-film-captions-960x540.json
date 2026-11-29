@@ -1254,15 +1254,14 @@
       "draft": false,
       "loud": false,
       "page": "marketing",
-      "scroll": 0,
-      "lowerEdgeY": 1017,
+      "lowerEdgeY": 1044,
       "file": "out/work/captions-960x540/050-decision.reset.0-0.png",
       "panel": {
         "words": "On to",
         "glyphs": true,
         "box": [
           446.3,
-          477,
+          490.5,
           67.4,
           31.5
         ]
@@ -1278,15 +1277,14 @@
       "draft": false,
       "loud": false,
       "page": "marketing",
-      "scroll": 0,
-      "lowerEdgeY": 1017,
+      "lowerEdgeY": 1044,
       "file": "out/work/captions-960x540/051-decision.reset.0-1.png",
       "panel": {
         "words": "the next application.",
         "glyphs": true,
         "box": [
           399.9,
-          477,
+          490.5,
           160.2,
           31.5
         ]

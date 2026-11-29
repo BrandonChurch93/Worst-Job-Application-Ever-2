@@ -43,3 +43,46 @@ Built as the proposal: 1044, which is the film's present place, so the film's li
 - proof/session/order-g13-tiles.png: before above, after below, six tiles each, plus the film's line 1 and line 9 at 1920.
 - proof/session/order-g13-detail.png: real-size crops.
 - g13-caption-pictures.mjs and g13-caption-measure.py made them.
+
+## G13b, written 2026-11-29T22:08Z: two places (the Builder's ruling on the note above)
+
+- Rule, in src/ui/said.ts: CAREERS_TOP = { low: 1017, topScroll: 19 } and careersCaptionLow(scroll). A phrase that begins while the page is scrolled 19 page px or less lies at lower edge 1017, any other at 1044. The scroll is in page px, so it is 9.5 px of a window 960 wide; nothing is scaled in code.
+- Held: the panel (makeCaption) does not ease to or from 1017 while words are up; it takes the new place when the next phrase begins. The ease between other places (step 1's keyboard, step 4) is as it was.
+- The page names the place by its scroll at every step (src/pages/marketing/index.ts chrome()).
+- Film: pipeline/change002/shell-film-captions.mjs gives each phrase of line 1 the place of the film's own scroll at its first frame and writes that scroll into the list. Both lists were made again with --no-holes and the holes record of the lists before was carried over unchanged (the hole frames are on the boss page, 8518 to 8797, and none was found there before); only the eight phrases of line 1 differ from the lists before.
+
+| phrase | first frame | film scroll | lower edge |
+| --- | --- | --- | --- |
+| line 1, 0 "Ahh." | 8 | 0 | 1017 |
+| line 1, 1 "Here we have" | 70 | 0 | 1017 |
+| line 1, 2 "another job applicant." | 97 | 0 | 1017 |
+| line 1, 3 "Desperately hoping" | 170 | 0 (329.9 at its last frame 229) | 1017 |
+| line 1, 4 "to pay their rent." | 230 | 339.3 | 1044 |
+| line 1, 5 "Poor fool." | 280 | 807.3 | 1044 |
+| line 1, 6 "They must have forgotten" | 337 | 985.5 | 1044 |
+| line 1, 7 "it is 2026." | 394 | 1055.6 | 1044 |
+| line 9, 0 "On to" | 11146 | the decision page is on screen | 1044 |
+| line 9, 1 "the next application." | 11168 | the page is in its turn | 1044 |
+
+## Decision against the letter of point 2 of G13b
+
+Line 9 keeps 1044, as the film has it now. At frame 11146 the page on screen is the decision page, and its Accept Rejection button is at rows 904 to 994 in the panel's x range. At 1017 the panel (955 to 1017) would cover the button's lower 40 rows with its words; at 1044 it covers its lower 13 rows and the link under it, as now. At 11168 the page is in its turn. The careers page does not stand at its top under either phrase.
+
+## Measures (1920x1080 unless said)
+
+- Film line 1, phrases 0 to 3 at 1017: 19 px of free rows above (awards' small lines) and 19 below (strip's words), no words under the panel.
+- Live top: panel 955 to 1017, 18 above, 19 below, none under. At 960: 477 to 508.5, 9 and 10.
+- Live halfway and foot: 982 to 1044 as in the note above (65 above halfway; 14 above at the foot).
+
+## Tests
+
+- tests/film-captions-place.test.ts (changed with the Builder's leave): a kept careers phrase of line 1 carries its scroll and its place is careersCaptionLow of it; every other line as before.
+- tests/g13-caption-place.test.ts rewritten: the two places, the place by the scroll at every live step, the hold while a phrase stands, the film's scroll against the kept lists.
+- tests/marketing.test.ts, tests/b-shell-chrome.test.ts, tests/b-shell-row-lane.test.ts: the careers place is careersCaptionLow of the scroll.
+- pipeline/change002/shell-shout-row.json: made again, because it carries the sum of src/ui/said.ts; only the sum changed.
+
+## Not done
+
+- No picture of the foot in the rejected state: the page was reached at ?step=5 but the press of Accept Rejection was not made within 90 s by the script (it looked for a button of that name in the document and found none). By the layout the closing line's box begins 3 px under the panel's lower edge; its words were not measured.
+- Point 4 is not settled by a test: the test written for it (a film line spoken through makeSound with a stand-in clock) reached no call of the panel, so it proved nothing and was not kept. From the code: the site's film mode tells the panel captionAt ?? CAPTION.lowOn[page] when a line is spoken (src/audio/index.ts, speak), captionAt is set only by the live page() and is not cleared when the mode changes. So the site's film mode does not know the film's scroll and would lay line 1's first four phrases at 1044 where the exported film now has 1017, or at the last live place.
+- I ran pkill on chromium once at 21:46Z to stop my own list job. If another helper's browser job died then, that was the cause.
