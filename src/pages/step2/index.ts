@@ -54,7 +54,7 @@ const SKID = { short: 96, long: 0.26, lie: -1.3, low: 0.8 }
 const SNAG = { held: 0.05, long: 1.62, amp: 0.085, die: 13, hz: 46 }
 const dialShown = (d: DialState): number => d.a + (d.home >= 0 ? SNAG.amp * Math.exp(-SNAG.die * d.home) * Math.sin(SNAG.hz * d.home) : 0)
 const WIND = { long: 0.12, back: 1.6, out: 0.2 }
-const LAIN = { x: -8, y: -6, w: 58, h: 68, each: 4, pace: 720 }
+const LAIN = { x: -8, y: -6, w: 58, h: 76, each: 4, pace: 2400, whip: 0.2, drag: 22 }
 const BLOW = { load: 0.2, kick: 1170, out: 0.15, drag: 9, stuck: 0.45, dip: 0.07, lamps: 2 }
 
 // A machine comes out of the bare page and goes back into it. The field leaves in `field` s from the click, the machine starts `from` s after it and stands `long` s after it; it is gone `out` s after it starts to go.
@@ -80,7 +80,7 @@ interface Coin { n: number; x: number; y: number; z: number; vx: number; vy: num
 interface DialState { a: number; k: number; phase: 'rest' | 'drag' | 'return' | 'whip' | 'snag' | 'fly' | 'skid' | 'over'; home: number; digits: string; w: number; left: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; r: number; turn: number; from: number; air: number }
 interface SlotState { p: number; pv: number; grab: boolean; phase: 'rest' | 'spin' | 'read' | 'pay' | 'over'; t: number; from: number[]; to: number[]; latch: number; coins: Coin[]; spawned: number; cool: number; rang: boolean; own: number[]; stopped: number[]; at: number[]; down: number[]; win: boolean; wait: number }
 interface BirthState { focus: boolean; typed: string; t: number; fill: string }
-interface CrankState { b: number; set: boolean; grab: boolean; total: number; turns: number; phase: 'rest' | 'runaway' | 'full' | 'over'; w: number; level: number; hit: boolean; hitAt: number; peeled: boolean; t: number; stuck: number; sx: number; sy: number; sz: number; kx: number; ky: number; o: number; toss: number; ox: number; oy: number; oz: number }
+interface CrankState { b: number; set: boolean; grab: boolean; total: number; turns: number; phase: 'rest' | 'runaway' | 'full' | 'over'; w: number; level: number; hit: boolean; hitAt: number; peeled: boolean; t: number; stuck: number; sx: number; sy: number; sz: number; turn: number; kx: number; ky: number; o: number; toss: number; ox: number; oy: number; oz: number }
 interface State {
   mode: 'live' | 'film'
   time: number
@@ -127,7 +127,7 @@ const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 const freshDial = (): DialState => ({ a: 0, k: 0, phase: 'rest', home: -1, digits: '', w: 0, left: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, r: 0, turn: 0, from: 0, air: 0 })
 const freshSlot = (): SlotState => ({ p: 0, pv: 0, grab: false, phase: 'rest', t: 0, from: [0, 0, 0], to: [0, 0, 0], latch: 0, coins: [], spawned: 0, cool: 0, rang: false, own: [0, 0, 0], stopped: [-1, -1, -1], at: [0, 0, 0], down: [0, 0, 0], win: false, wait: 0 })
 const freshBirth = (): BirthState => ({ focus: false, typed: '', t: 0, fill: '' })
-const freshCrank = (): CrankState => ({ b: CRANK.rest, set: false, grab: false, total: 0, turns: 0, phase: 'rest', w: 0, level: 0, hit: false, hitAt: -1, peeled: false, t: 0, stuck: 0, sx: 0, sy: 0, sz: 0, kx: 0, ky: 0, o: 0, toss: -1, ox: 0, oy: 0, oz: 0 })
+const freshCrank = (): CrankState => ({ b: CRANK.rest, set: false, grab: false, total: 0, turns: 0, phase: 'rest', w: 0, level: 0, hit: false, hitAt: -1, peeled: false, t: 0, stuck: 0, sx: 0, sy: 0, sz: 0, turn: 0, kx: 0, ky: 0, o: 0, toss: -1, ox: 0, oy: 0, oz: 0 })
 const fresh = (mode: 'live' | 'film'): State => ({
   mode, time: 0, open: -1, phase: 'closed', lift: 0, rowT: 0, endT: 0, outT: 0, idle: 0, done: [false, false, false], field: 0, count: 0, eased: 0, turn: 0, slide: -1, birth: freshBirth(), px: 0, py: 0,
   dial: freshDial(), slot: freshSlot(), crank: freshCrank(), pressed: false, hold: 0, finished: false, skipping: false, gripped: false, reach: { x: 0, y: 0, z: 0, t: 1 }, swing: null, climb: 0, marks: {}, rng: []
@@ -769,10 +769,13 @@ export function makePage(): PageLogic {
             let k = 1
             for (let left = BLOW.stuck; left > 0; left -= dt) {
               reach += k * dt
-              k *= 1 - BLOW.drag * dt
+              k *= 1 - LAIN.drag * dt
             }
             c.kx = (LAID.x - cur.x) / reach
             c.ky = (LAID.y - cur.y) / reach
+            const stood = cur.pose()
+            c.turn = stood.lean + stood.spin
+            cur.aim(null)
           }
           c.w *= BLOW.load
           cur.take('crank')
@@ -791,11 +794,13 @@ export function makePage(): PageLogic {
       c.stuck -= dt
       c.sx += c.kx * dt
       c.sy += c.ky * dt
-      c.kx *= 1 - BLOW.drag * dt
-      c.ky *= 1 - BLOW.drag * dt
+      const drag = s.mode === 'film' ? LAIN.drag : BLOW.drag
+      c.kx *= 1 - drag * dt
+      c.ky *= 1 - drag * dt
       const to = s.open === 2 ? scales[2]!.backAir(hover + scales[2]!.ground(s.climb)) : hover + s.climb
       c.sz += clamp(to - c.sz, -LAIN.pace * dt, LAIN.pace * dt)
       io.cursor.place(c.sx, c.sy, c.sz)
+      if (s.mode === 'film') io.cursor.strike(c.turn * (1 - smooth(Math.min(1, (BLOW.stuck - c.stuck) / (BLOW.stuck * LAIN.whip)))), dt * 2)
       if (c.stuck <= 0) io.cursor.release()
     }
     if (c.hit && !c.peeled && s.time >= (s.mode === 'film' ? PEEL_AT - dt / 2 : c.hitAt + HEAL - 0.4)) {
