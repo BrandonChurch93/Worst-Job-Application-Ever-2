@@ -790,6 +790,8 @@ What I SEE (`proof/camera/p2-dropped.jpg`, final, each row the rule alone and wi
 
 ### The star's black taken off: a kept piece of a fold is lit as if it faced the eye (the Builder's rulings of 02:10Z and 02:22Z)
 
+TAKEN OFF AGAIN by the Builder's ruling read at 02:54Z: source and test are back at the state of 6f46f0b1, and the test named at the end of this section is gone with it. The cause and the figures are in the last section of this file. What follows is kept as the record of the pass.
+
 In `seat()` alone, in `src/cursor/act/arms.ts`. The fold rule of 51727617 (the drop at -0.65, one side) is untouched and stands under it.
 
 The change: after the normal is set up and before the grain, a px of the rubber whose face and smooth normal agree by -0.1 or less takes the direction to the eye as its shading normal, wholly; from 0.3 on nothing is assigned at all; between the two the normal is mixed softly. The numbers are not tuned: they are the span measured for the dropped pass above (the bends of a whole hose reach down to about 0.5; a 12-sided tube's least agreement is 0.966).
@@ -824,4 +826,59 @@ What I SEE (`proof/camera/p3-final.jpg`, final, seven rows, T and P3 at 4 times,
 - 10125: T a black spot with a short crack; P3 no black, a few fine dark brown lines fanning down the bend. At real size T has a small dark dot, P3 none. I see no flat patch.
 
 Test: `tests/b-camera.test.ts`, "its rubber lights a kept piece of a folded hose as if it faced the eye, and leaves a sound hose as it was" (the shader's text and a 12-sided tube's least agreement; it draws no picture). On the source of 6f46f0b1 it failed with `expected '#include <normal_fragment_begin>...' to contain 'float seatAgree = dot( normalize( cro...'`, and the fold test beside it with `expected 2 to be 3` (the face is now read twice in the shader).
+
+### After P3: three frames where the limbs are large, and a new line at the wrists (the Builder's orders of 02:22Z and about 02:42Z)
+
+P3 is commit 920bc020 on `agent/b-beam-peak`. It is not on the trial. The Builder rules on it after this measurement, by a rule stated before the numbers came: P3 stands, and the line is carried as known, if (a) the line is a part of the mesh at a join of hose and fist or shoe, (b) on the power-up it is found only at such joins and never wider than 2 px, (c) it holds from frame to frame; P3 comes off if any of the three fails; no further pass at the rule either way.
+
+MEASURED, final, T (the source of 6f46f0b1) against P3, on 8832 (the power-up), 10237 (the kneel), 10315 (the fist):
+
+| frame, final | differ at all | over 8 | over 30 | largest | darker / lighter over 30 | where the largest lie |
+|---|---|---|---|---|---|---|
+| 8832 | 132 | 33 | 11 | 78 | 11 / 0 | two places where a hose meets a fist: (877 to 883, 533 to 538), 8 px, most 71; (1048 to 1050, 532 to 533), 3 px, most 78 |
+| 10237 | 119 | 39 | 1 | 31 | 0 / 1 | (710, 830), (22, 21, 21) to (53, 52, 52); all 39 px over 8 lighter, at (704 to 711, 826 to 841) |
+| 10315 | 7 | 0 | 0 | 2 | 0 / 0 | (1087, 758) |
+
+A NEW MARK, said first in the mail of 02:38Z: on 8832, with P3, a thin dark line between fist and hose at each wrist. In T the same px are lit like the cuff. The strongest px at the left wrist: (111, 96, 57) to (40, 36, 31).
+
+What I SEE (`proof/camera/p3-three.jpg`, final, four rows, T and P3 at 4 times, then at real size; `proof/camera/p3-wrist-12.jpg`, the left wrist of 8832 at 12 times, T left, P3 right):
+- 8832, the left wrist: at 12 times a dark line plainly, slanting, between fist and hose. At 4 times a thin dark crease. At real size I find a thin dark crease under the fist when I know the place; it reads as the seam between fist and wrist.
+- 8832, the right wrist: three tan px of T at the fist's lower edge are dark with P3. At real size I cannot tell T from P3.
+- 10237: a near-black notch in a crease of the hose is a little less black with P3. No new mark. 10315: I cannot tell T from P3 at either size.
+
+(a) What the line is. MEASURED from the mesh of 8832 (the scratch hook, put on and taken off in one chain, not committed): every px of both lines lies on the hose's last band, ring 34 to ring 35, the flat disc that shuts the hand end; 16 px at the left wrist, 17 at the right. Its faces look along the hose and its normals look outward, so face and normal agree by 0.00 on every px, on every frame. It is no fold. The rule takes it all the same, since it reads agreement alone. On the same frame the rule takes 53 px on bands 0 to 2 where the hoses leave the body; the picture differs there by 3 at most. The legs: 0 px.
+
+(b) Where, and how wide. Draft, T against P3, 26 frames of the power-up (8580 to 8955, every 15th) and 13 frames in a row (8826 to 8838): every px that differs by over 8 lies at a wrist where a fist meets a hose, on 8745 to 8850, two places a frame. MEASURED by the mesh on 8760 and 8832; SEEN in 6 times crops on 8850, where the fists have moved. One more px on 8880 at (466, 579), darker by 21, by sight where a leg meets a shoe. None on a limb away from a join. Px over 30 by frame, 8775 to 8850 every 15th: 5, 11, 15, 15, 17, 2; none before 8775 and none after 8850.
+
+The width, px darker by over 30, the longest unbroken run in a row and in a column of px:
+
+| frame, draft | 8826 | 8827 | 8828 | 8829 | 8830 | 8831 | 8832 | 8833 | 8834 | 8835 | 8836 | 8837 | 8838 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| left wrist, px over 30 | 10 | 7 | 8 | 11 | 9 | 12 | 7 | 7 | 11 | 12 | 10 | 7 | 9 |
+| left, run in a row | 2 | 2 | 2 | 3 | 2 | 3 | 2 | 2 | 2 | 3 | 2 | 2 | 3 |
+| left, run in a column | 3 | 2 | 3 | 3 | 2 | 3 | 2 | 2 | 3 | 3 | 3 | 2 | 2 |
+| right wrist, px over 30 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 |
+| right, run in a row | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| right, run in a column | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |
+
+By the plain count the line is 3 px wide on 8 of the 13 frames at the left wrist and on all 13 at the right. The left line slants about 7 px over and 6 down, so squarely across it a run of 3 in a row is about 2.0 px and a run of 3 in a column about 2.3. At final on 8832: left 2 in a row and 3 in a column, right 2 and 1. Px darker by over 50: left 2 to 4, right 1, no run over 2.
+
+(c) From frame to frame. The line is on all 13 frames at both wrists, in the same place within 1 px. P3's own value on it holds: luma 34 to 37 at (880, 536) and 59 to 69 at (1049, 532). The largest change at the right wrist swings between about 57 and about 100; that swing is T's px (luma 115 to 150), not P3's. What I SEE (`proof/camera/p3-wrist-strip.jpg`, the 13 frames, P3 only, draft, 4 times, the left wrist): on every tile one thin dark slanting line between fist and cuff, in the same place, of the same strength.
+
+UNKNOWN: on how many frames outside 8745 to 8850 a shut end shows beside its fist. On 10315 no px differs by over 8. On 10237 the one piece is the notch at (704 to 711, 826 to 841); whether that is a fold or a shut end is not measured, and my word in the mail of 02:49Z that none lay at a wrist there was not measured either.
+
+### The ruling (read at 02:54Z): P3 comes off, T stands
+
+STATED by the Builder: (b) fails by either reading of the width, 3 px by plain count on 8 of 13 frames at the left wrist and on all 13 at the right, up to 2.3 px squarely across; it also weighs that P3 changes the light of the end disc on every frame of the film where a shut end shows beside its fist, which nobody has looked at. P3 comes off. T (the fold rule of 51727617, the drop at -0.65, one side) stands. No further pass either way.
+
+Done in one commit: `src/cursor/act/arms.ts` and `tests/b-camera.test.ts` are byte for byte those of 6f46f0b1. P3 was never on the trial.
+
+Carried as known for the critic round, the black dot on the arm hose's bend, frames 10095 to 10134 (seen for 40 to 44 frames):
+- Where: 10125 at (377 to 379, 820 to 824), on the bend where the hose leaves the body. Front faces of the quads between rings 3 and 4 of a folded hose, their normals 104 to 121 degrees off the face, so the rule at -0.65 keeps them and they are lit black.
+- Its size at final, hose px more than 30 levels darker than the hose's median within 10 px: 10095 0, 10110 3 px (2 of them under 12 in luma, the darkest 8.2), 10125 6 px in one piece (5 under 12, the darkest 1.0). MEASURED at final on these three frames alone; the other frames at final are UNKNOWN.
+- At draft, every 3rd frame from 10095 to 10134: 3, 1, 3, 2, 3, 5, 7, 7, 7, 11, 10, 10, 10, 8 px (the first count in this file; the two later counts of the same frames give 11, 11, 10, 11 in the tenth to thirteenth place, and which is right is UNKNOWN). 0 on 10086 to 10092 and on 10137 and 10140.
+- What I SEE at real size at final: a dark dot on 10125, hardly on 10110, not on 10095 (`proof/camera/star-final.jpg`).
+- Its cause proper is the hose's path, tighter than the hose is thick where it leaves the body. That is the arms' shape and outside these orders.
+
+Also carried, from the fold rule itself: one pale px on 9966 at (1655, 531), found at real size only when the place is known.
 

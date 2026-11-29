@@ -32,7 +32,7 @@ export interface Arms extends ArmsModel {
   inward: [[number, number] | null, [number, number] | null]
 }
 
-// Where a hose leaves the body its near wall is drawn at the depth of its far wall, in depth alone and not on the screen: the body covers the end of a round hose as it covers a hose that began inside it. The hose sits so for the first `seat[0]` radii of its length and not at all from `seat[1]`. Each point carries the hose's direction there and how deep it sits. A hose bent tighter than it is thick folds, and pieces of its far wall turn their faces to the eye there: a piece whose normal stands more than 130 degrees off its face is not drawn. A piece that is drawn there is lit as if it faced the eye, since by its own normal it is lit black: wholly where face and normal agree by -0.1 or less, not at all from 0.3, and the twelve faces of a sound hose agree by 0.96 and more.
+// Where a hose leaves the body its near wall is drawn at the depth of its far wall, in depth alone and not on the screen: the body covers the end of a round hose as it covers a hose that began inside it. The hose sits so for the first `seat[0]` radii of its length and not at all from `seat[1]`. Each point carries the hose's direction there and how deep it sits. A hose bent tighter than it is thick folds, and pieces of its far wall turn their faces to the eye there: a piece whose normal stands more than 130 degrees off its face is not drawn.
 export function seat<T extends THREE.Material>(material: T): T {
   const lit = material.onBeforeCompile
   const key = material.customProgramCacheKey
@@ -40,19 +40,6 @@ export function seat<T extends THREE.Material>(material: T): T {
     lit.call(material, shader, renderer)
     shader.fragmentShader = shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 if ( dot( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), vNormal ) < -0.65 * length( vNormal ) ) discard;`)
-    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-float seatAgree = dot( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), vNormal ) / length( vNormal );
-vec3 seatTurned = normalize( mix( normalize( vViewPosition ), normal, smoothstep( -0.1, 0.3, seatAgree ) ) );
-#if defined( USE_NORMALMAP_TANGENTSPACE ) && ! defined( USE_TANGENT )
-mat3 seatFrame = getTangentFrame( - vViewPosition, seatTurned, vNormalMapUv );
-#endif
-if ( seatAgree < 0.3 ) {
-\tnormal = seatTurned;
-\tnonPerturbedNormal = seatTurned;
-#if defined( USE_NORMALMAP_TANGENTSPACE ) && ! defined( USE_TANGENT )
-\ttbn = seatFrame;
-#endif
-}`)
     shader.vertexShader = 'attribute vec4 aSeat;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
 if ( aSeat.w > 0.0 ) {
 \tvec3 seatAway = isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( mvPosition.xyz );
