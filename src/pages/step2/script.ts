@@ -48,12 +48,26 @@ export const AWAY: P = { x: FX + SW(2) + 34, y: CRANK.signY + CRANK.signH + 8 }
 const away = AWAY
 const under: P = { x: CRANK.segX - 16, y: CRANK.signY + CRANK.signH + 6 }
 const caught: P = { x: CRANK.hx + 37, y: CRANK.hy - 100 }
-const thrown: P = { x: caught.x + 127, y: caught.y + 27 }
-const shrunk: P = { x: thrown.x - 12, y: thrown.y + 26 }
+// Where the struck arrow comes to lie: flat on the face of the sign, left of its words, clear of the handle's sweep. Then it shrinks back a little down the sign.
+export const LAID: P = { x: caught.x + 156, y: caught.y + 22 }
+const thrown = LAID
+const shrunk: P = { x: thrown.x + 1, y: thrown.y + 2 }
 const WARNED = { see: 17.3, back: 17.38, held: 17.96, half: 18.62, stall: 18.95 }
 export const BUTTON: P = { x: 1688, y: 1004 }
 const beside: P = { x: BUTTON.x - 160, y: BUTTON.y - 30 }
-const halfway: P = { x: on(2, shrunk).x + (beside.x - on(2, shrunk).x) * 0.42, y: on(2, shrunk).y + (beside.y - on(2, shrunk).y) * 0.42 }
+// Where the struck arrow lay before change 002, under the sign's edge. It set out for Continue from there, and it still goes that way: it leaves the sign's face beside that way and is on it by JOIN, so the film from there on is as it was.
+const lay: P = { x: caught.x + 115, y: caught.y + 53 }
+const halfway: P = { x: on(2, lay).x + (beside.x - on(2, lay).x) * 0.42, y: on(2, lay).y + (beside.y - on(2, lay).y) * 0.42 }
+const JOIN = 18.4
+const leave: Seg = {
+  from: WARNED.held,
+  to: WARNED.half,
+  at: (u) => {
+    const went = ease(u)
+    const off = 1 - ease(Math.min(1, (u * (WARNED.half - WARNED.held)) / (JOIN - WARNED.held)))
+    return { x: on(2, lay).x + (halfway.x - on(2, lay).x) * went + (on(2, shrunk).x - on(2, lay).x) * off, y: on(2, lay).y + (halfway.y - on(2, lay).y) * went + (on(2, shrunk).y - on(2, lay).y) * off }
+  }
+}
 const coiled: P = { x: beside.x - 18, y: beside.y - 9 }
 
 const T = {
@@ -190,7 +204,7 @@ const path: Seg[] = [
   line(17.0, WARNED.see, on(2, thrown), on(2, thrown)),
   line(WARNED.see, WARNED.back, on(2, thrown), on(2, shrunk)),
   line(WARNED.back, WARNED.held, on(2, shrunk), on(2, shrunk)),
-  line(WARNED.held, WARNED.half, on(2, shrunk), halfway),
+  leave,
   line(WARNED.half, WARNED.stall, halfway, halfway),
   line(WARNED.stall, RISE.there, halfway, beside),
   line(RISE.there, RISE.back, beside, beside),
@@ -265,7 +279,7 @@ export const poses: Pose[] = [
   [TEMPER.safe, 'wobble', 0.5, 9, 0.5], [TEMPER.safe, 'aim', -1], [TEMPER.safe + 0.04, 'press', 0.66, TEMPER.fume - TEMPER.safe - 0.04], [TEMPER.fume, 'aim', null], [TEMPER.fume, 'press', 1.3, 0.12],
   [THROWN.look + 0.02, 'aim', THROWN.turn], [THROWN.look + 0.13, 'aim', THROWN.off2], [THROWN.look + 0.25, 'aim', THROWN.again], [THROWN.look + THROWN.tall, 'press', 1.42, THROWN.snap - THROWN.tall], [THROWN.look + THROWN.snap, 'press', 0.7, 0.06],
   [T.lean, 'aim', THROWN.square], [T.lean + 0.3, 'press', 1.22, 0.16],
-  [WARNED.see, 'aim', -1.1], [WARNED.see + 0.02, 'wobble', 0.6, 11, 0.4], [WARNED.held - 0.04, 'aim', null], [WARNED.half, 'aim', -0.7], [WARNED.stall, 'aim', null],
+  [WARNED.see + 0.02, 'wobble', 0.3, 11, 0.4], [WARNED.half, 'aim', -0.7], [WARNED.stall, 'aim', null],
   [RISE.heave, 'flat', RISE.heaved], [RISE.flop, 'flat', RISE.life],
   [RISE.back, 'press', 0.78, RISE.coiled - RISE.back],
   [RISE.coiled, 'press', 1.28, RISE.on - RISE.coiled],
