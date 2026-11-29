@@ -1227,8 +1227,8 @@ export function makePage(): PageLogic {
       const wound = s.mode === 'live' ? windOf(s.seen < 0 ? s.time : s.seen) : 0
       const pull = s.seen < 0 ? (s.phase === 'wait' ? wound : 0) : (wound + (1 - wound) * smooth(Math.min(1, (s.time - s.seen) / LEAN.rise))) * (s.phase === 'wait' || s.phase === 'pull' ? 1 : Math.max(0, 1 - (s.t - s.took) / LEAN.fall))
       if (pull > 0) LEANERS.forEach((id, i) => { over[id] = { ...over[id], ...leanOf(boxOf(layout, id), port, pull, s.time, i) } })
-      // TRIAL (Order PV6, b): the button stands on the live page until the arrow is sealed, when the view is close on the port and the button out of it; once the port has the arrow its cap is down and its label flies to the port.
-      if (trial === 'b' && s.mode === 'live' && (s.phase === 'wait' || s.phase === 'pull')) {
+      // TRIAL (Orders PV6 and PV7, b): the button stands on the page, live and in the film, until the arrow is sealed, when the view is close on the port and the button out of it; once the port has the arrow its cap is down and its label flies to the port.
+      if (trial === 'b' && (s.phase === 'wait' || s.phase === 'pull')) {
         states.push('start')
         if (s.seen >= 0 && startCap && startLabel) {
           const age = s.time - s.seen
@@ -1247,8 +1247,8 @@ export function makePage(): PageLogic {
           if (at) out.push({ id: `loose.${i}`, part: 'type', kind: 'text', x: at.x - w.size.width / 2, y: at.y - w.size.height / 2, w: w.size.width, h: w.size.height, z0: LOOSE.lift, z1: LOOSE.lift, tone: 'ink', words: 'runtime:loose', text: w.word, type: TYPE.body, rot: at.rot, moved: true })
         })
       }
-      // TRIAL (Order PV6): while the page waits the port already draws, and a track of printed marks travels to it; the marks run into the port when it has the arrow.
-      const waits = trial !== 'was' && s.mode === 'live' && (s.phase === 'wait' || s.phase === 'pull')
+      // TRIAL (Orders PV6 and PV7): while the page waits the port already draws, and a track of printed marks travels to it; the marks run into the port when it has the arrow. The film draws the same.
+      const waits = trial !== 'was' && (s.phase === 'wait' || s.phase === 'pull')
       const draws = Math.max(pull, waits ? REST.idle : 0)
       if (waits) {
         const from = startCap ? startCap.x + startCap.w + REST.gap : LEFT
