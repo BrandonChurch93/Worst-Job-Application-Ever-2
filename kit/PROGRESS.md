@@ -26,20 +26,22 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 262, 2026-11-29T09:54Z, Phase 5.
+Status 263, 2026-11-29T10:18Z, Phase 5.
 
-1. `out/stills/status/01-still-254-1.jpg`: The three Apply buttons of the careers page under a real mouse at 960x540, from the page-turn helper: above before each press, below after it; the fourth press, beside the foot's button, leaves the page where it is.
-2. `out/stills/status/02-still-254-2.jpg`: The marquee on the live site without the pinball video at 5.9 s of page time, from the page-turn helper: before the mend left, after it right, the title's band at twice its size below.
+1. `out/stills/status/01-still-255-1.jpg`: The trial link as published at 3:06 AM MT, opened fresh on the real clock on my machine: the careers page at the low level after 40 s with the sound bar, and step 3 at 20, 40 and 62 s as the vacuum takes the arrow.
+2. `out/stills/status/02-still-255-2.jpg`: Film picture of step 2 at 75.6 s from the same-picture-twice sweep on the pushed trial version (commit c26ed173), draft setting, scaled from 1920x1080: the level stands at 100% and a small white part of the arrow shows at the left edge of the TURN IT UP sign, the rest of it behind the sign.
+3. `out/stills/status/03-still-255-3.jpg`: Eight moments of Preview 20 from 73.5 to 76.8 s at half size: the arrow free at 61%, at the crank's handle at 83%, then mostly behind the TURN IT UP sign from 75.0 to 76.2 s, then on the level bars as the sign sinks into the page.
+4. `out/stills/status/04-still-255-4.jpg`: The lower left corner of the careers page's foot with the sound bar gone, at real size, from the page-turn helper: at 960x540 above and at 1920x1080 below, the row with the sound button and the link Watch the film instead lies over the footer's company name.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-clock: phase 5, tick 456 at 2026-11-29T09:54:17Z, allowance: continuation 6
-time used in this phase: 3.32 h of its box of 12.00 h, of which 2.00 h is the reserve
-time used under the allowance in force: 3.32 h of 12.00 h allowed
-time used: 100.01 of 108.00 hours before the review
+clock: phase 5, tick 458 at 2026-11-29T10:18:30Z, allowance: continuation 6
+time used in this phase: 3.73 h of its box of 12.00 h, of which 2.00 h is the reserve
+time used under the allowance in force: 3.73 h of 12.00 h allowed
+time used: 100.42 of 108.00 hours before the review
 extra rounds: yes
 half point: reached
 box end: reached
@@ -2523,6 +2525,10 @@ One line each: the date, the decision, the reason, and the config key if one was
 
 2026-11-29T09:21:54Z HANDOVER: Status 253 (record 261) is posted and pushed, every EXIT line 0 (PROGRESS, STATUS:POST, ADD, COMMIT, FETCH, ANCESTOR, PUSH), HEAD 3d486d63 = origin agent/merge55; its delivery in the chat follows this line as the turn's final message, with Stills 253-1 to 253-4 and Preview 20; it names the next status by 2:53 AM MT (09:53Z). Running: chain-l on wja-merge (suite, SUITE EXIT expected about 09:45Z; no edit or push of wja-merge before it). Order E is answered and ruled (accepted for the live site too; its picture e-live-5p9.png, helper branch head 11bc42bf, goes into Status 254 as a still). Order F is with /root/b_shell_builder since 09:20Z (the three Apply buttons under a real mouse on 0a6803ab, report only, mail by 09:55Z, one line at 09:44Z as a wake). Timer: 09:02Z run in_progress, 09:17Z failed overlapping_run (read 09:20Z). Counts of late readings: sixty-nine by my count, seventy-five by the strict count.
 2026-11-29T09:54:15Z Order F, the three Apply buttons under a real mouse (change note 003 C4), ordered to /root/b_shell_builder at 09:20Z on 0a6803ab, report only. Its one line of 09:43Z came at low priority and did not wake the thread; its partial mail of 09:52Z did. MEASURED by the helper at 960x540: all six presses (top bar, under the headline, foot; sound bar accepted and not) turn the page 0 to 1 in 2.10 to 2.15 s of stage time; presses on the grey pill and on circle 3 leave the page at 0. At 1920x1080, bar not accepted: top 2.13 s, headline 2.12 s; the foot's run pressed twice and is run again; the runs with the bar accepted are not done. RULING: accepted as far as it goes; no fault of the page at 960x540; the miss in my walk was my script's (it pressed the middle of a box that held circles 2 to 4 and the button). Asked for the rest, for the lower left corner of the foot at real size (does Watch the film instead cover the footer's company name) and for mails at high priority. Timer read at 09:53Z: 09:02Z in_progress; 09:17Z, 09:32Z, 09:47Z failed overlapping_run. chain-l: the suite had no SUITE EXIT line at 09:52Z; wja-merge not pushed.
+
+2026-11-29T09:54:36Z HANDOVER: Status 254 (record 262) is posted and pushed, every EXIT line 0, HEAD 795da68b = origin agent/merge55; its delivery in the chat follows this line as the turn's final message, with Stills 254-1 and 254-2 and Preview 20; it comes 4 minutes after the time named (2:53 AM MT) and names the next status by 3:27 AM MT (10:27Z). Running: chain-l on wja-merge (suite; no SUITE EXIT at 09:52Z; no edit or push of wja-merge before it; then s251/after-suite.sh adapted to s253/suite-l.log against s251/suite-j.log, fetch, ancestor, push trial/p17 to agent/trial-p17, build, publish the trial link, sha256 check). Order F rest and the foot's corner crop are due from /root/b_shell_builder at high priority. Timer at 09:53Z: 09:02Z in_progress; 09:17Z, 09:32Z, 09:47Z failed overlapping_run. Counts of late readings: sixty-nine by my count, seventy-five by the strict count; no shortening since the reading of 09:17:40Z.
+2026-11-29T10:03:55Z THE READING after the compaction of about 09:54Z: ON TIME by my count, LATE by the strict count. Read in full at 10:03:27Z (3:03 AM MT): change notes 002, 003 with updates 1 to 7, and 004, as the first call of the turn in which I first saw the summary. In the record five steps stand between the summary and the reading: one command at 09:54:36Z (it wrote s255/last-delivery.txt and the handover line of this file, both in the scratch folder, and read the chain log), three shares (Stills 254-1, 254-2, Preview 20) and the delivery of Status 254 in the chat. The command carries a time 16 s after the push of record 262 and its handover line says 'no shortening', so I take these steps as made before the summary was laid in; I cannot prove it. None wrote to a repo: main tree 1 status line(s), HEAD 795da68b; trial tree 8 status lines, HEAD c26ed173; both as before. Status 254's chat message said 'my record was not shortened since Status 253'; by the record that was not true any more when it was delivered; Status 255's reading.txt carries the correction. Counts: sixty-nine late readings by my count, seventy-six by the strict count.
+2026-11-29T10:16:20Z THE READING after the compaction of about 10:13Z: made 10:15:29Z to 10:15:30Z (3:15 AM MT), two calls in one block, change notes 002, 003 with updates 1 to 7 and 004 printed in full. ON TIME by my count, LATE by the strict count. In the record nine steps stand between the summary and the reading, with times 10:13:17Z to 10:15:05Z: a poll of the sweep, picture two cut from the sweep's film picture of step 2 and viewed, a crop of it viewed, the film's part table read from the trial tree's config (read only), eight frames cut from Preview 20 into one sheet and viewed, notes written after each view, and three stills copied into the main repo's untracked folder out/work/status/pics. They did not follow the summary's first order and picture two is not the one the summary planned, so I take them as made before the summary was laid in; not provable. None committed or pushed: main HEAD 795da68b with 1 status line(s), trial HEAD c26ed173 with 8 status lines, as before. Counts: sixty-nine late readings by my count, seventy-seven by the strict count. Helper mail of 10:16Z (Order F, rest, with the corner picture) arrived after the reading and is not yet ruled.
 
 ## Notes from Brandon
 
