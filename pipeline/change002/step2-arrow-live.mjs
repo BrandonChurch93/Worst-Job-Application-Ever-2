@@ -1,7 +1,7 @@
 // node pipeline/change002/step2-arrow-live.mjs [--format preview|hd] [--out /tmp/arrow-live.json] [--dir /tmp/arrow-live] [--speed 10] [--under 0.97]
 // Step 2 on the live site at 960 by 540 (`preview`) or 1920 by 1080 (`hd`) with a real pointer (the site pack's visitor, real mouse and key events), stepped a sixtieth at a time.
 // As each machine stands open the visitor's hand is taken for a while and the mouse is moved slowly (`--speed` px of the 1920 page a step) along lines across its blocks:
-// the dial; the lever, the reels and the STOP buttons; the sign, the level bars and the crank. Then the visitor turns the crank until it runs away and strikes the arrow.
+// the dial; the lever, the reels and the STOP buttons; the sign, the level bars and the crank. Then the visitor turns the crank until it runs away, and from then on the mouse is left where it is, so the handle strikes the arrow.
 // At every step the share of the arrow's own pixels that are seen is measured as arrow-seen-lib.mjs tells (it needs the same two lines in src/main.ts for the run).
 // Written: every step with its share, the lowest share of each line and what stood in front, and pictures of the site: the lowest step of each machine and the struck arrow half a second after the blow.
 import fs from 'node:fs'
@@ -90,6 +90,7 @@ try {
   let since = 0
   let last = null
   let struck = -1
+  let stay = false
   for (let i = 0; i < 60 * 150; i++) {
     if (t.page !== 'step2') break
     const gag = t.gags.at(-1) ?? null
@@ -122,13 +123,14 @@ try {
         console.log(`LINE ${gag} | ${name} | steps ${line.steps} | least ${line.least.toFixed(4)} at ${JSON.stringify(line.at)} | ${JSON.stringify(line.front)}`)
       }
     }
-    for (const act of v.act(t)) await send(act)
+    if (t.hint && t.hint.dodge && struck < 0) stay = true
+    if (!stay) for (const act of v.act(t)) await send(act)
     t = await tell(1 / 60)
     if (struck < 0 && t.hits.some((h) => h.name === 'flatten')) struck = 0
     if (struck >= 0 && struck <= 150) {
       const m = await measure()
       rows.push({ time: t.pageTime, gag, line: 'struck', after: struck, hero: t.hero, own: m.own, seen: m.seen, share: m.share, front: m.front })
-      if (struck === 30 || struck === 60) await picture(`struck-${struck}`)
+      if (struck === 15 || struck === 30 || struck === 60 || struck === 120) await picture(`struck-${struck}`)
       if (struck % 10 === 0) console.log(`STRUCK +${struck} steps | hero ${JSON.stringify(t.hero)} | own ${m.own} seen ${m.seen} share ${m.share === null ? 'none' : m.share.toFixed(4)} ${JSON.stringify(m.front)}`)
       struck++
     }
