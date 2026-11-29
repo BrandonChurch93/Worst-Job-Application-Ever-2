@@ -1,6 +1,11 @@
 // The rough cut's timeline: which approved image each frame shows, and the view on it.
 export const ease = (t) => t * t * (3 - 2 * t)
 
+// Seconds to a whole frame. A moment whose seconds were added up from decimal numbers carries noise in its last binary places.
+// Where it falls on a half frame (a film with an odd number of frames, seen at half its frame rate) that noise used to decide the frame:
+// 188.85 s at 30 frames a second came out as 5666 one way and 5665 another. The noise is rounded away first, then the half goes up.
+export const frameAt = (seconds, fps) => Math.round(Math.round(seconds * fps * 1e6) / 1e6)
+
 export function clampView([cx, cy, z]) {
   const zoom = Math.max(1, z)
   const half = 0.5 / zoom
@@ -18,7 +23,7 @@ export function timeline(cfg, plan) {
   let prev = null
   for (const unit of cfg.film.units) {
     const beats = cfg.film.beats.filter((b) => b.unit === unit.id)
-    if (segments.length) dips.push({ at: Math.round(unitStart * fps), frames: plan.dipFrames, why: `the page turns to ${unit.id}` })
+    if (segments.length) dips.push({ at: frameAt(unitStart, fps), frames: plan.dipFrames, why: `the page turns to ${unit.id}` })
     for (const beat of beats) {
       const parts = plan.beats[beat.id]
       if (!parts?.length) throw new Error(`rough cut: the plan has no entry for beat ${beat.id}`)
@@ -28,8 +33,8 @@ export function timeline(cfg, plan) {
         const a = part.at ?? 0
         const b = parts[i + 1]?.at ?? 1
         const span = beat.to - beat.from
-        const first = Math.round((unitStart + beat.from + a * span) * fps)
-        const last = Math.round((unitStart + beat.from + b * span) * fps)
+        const first = frameAt(unitStart + beat.from + a * span, fps)
+        const last = frameAt(unitStart + beat.from + b * span, fps)
         if (last <= first) throw new Error(`rough cut: ${beat.id} part ${i} has no frames`)
         const held = Boolean(prev && prev.image === part.image && !part.from && !part.turn)
         const from = clampView(part.from ?? (held ? prev.to : [0.5, 0.5, 1]))
@@ -41,7 +46,7 @@ export function timeline(cfg, plan) {
     }
     unitStart += unit.seconds
   }
-  return { fps, width, height, total: Math.round(unitStart * fps), segments, dips }
+  return { fps, width, height, total: frameAt(unitStart, fps), segments, dips }
 }
 
 export function viewAt(seg, frame) {
@@ -68,7 +73,7 @@ export function segmentAt(tl, frame) {
 export function faults(cfg, tl) {
   const out = []
   const fps = tl.fps
-  const wanted = Math.round(cfg.film.units.reduce((s, u) => s + u.seconds, 0) * fps)
+  const wanted = frameAt(cfg.film.units.reduce((s, u) => s + u.seconds, 0), fps)
   if (tl.total !== wanted) out.push(`the timeline holds ${tl.total} frames, the film has ${wanted}`)
   let at = 0
   for (const s of tl.segments) {
@@ -86,14 +91,14 @@ export function faults(cfg, tl) {
     unitStart += u.seconds
   }
   for (const b of cfg.film.beats) {
-    const first = Math.round((starts[b.unit] + b.from) * fps)
-    const last = Math.round((starts[b.unit] + b.to) * fps)
+    const first = frameAt(starts[b.unit] + b.from, fps)
+    const last = frameAt(starts[b.unit] + b.to, fps)
     const own = tl.segments.filter((s) => s.beat === b.id)
     if (!own.length || own[0].first !== first || own[own.length - 1].last !== last) out.push(`${b.id} does not fill frames ${first} to ${last}`)
   }
   for (const k of cfg.keys) {
     const b = cfg.film.beats.find((x) => x.id === k.beat)
-    const frame = Math.min(tl.total - 1, Math.round((starts[b.unit] + b.from + k.at * (b.to - b.from)) * fps))
+    const frame = Math.min(tl.total - 1, frameAt(starts[b.unit] + b.from + k.at * (b.to - b.from), fps))
     const shown = segmentAt(tl, frame)
     if (shown?.image !== k.id) out.push(`key ${k.id} is not on screen at its own moment, frame ${frame} shows ${shown?.image}`)
   }
@@ -107,7 +112,7 @@ export function faults(cfg, tl) {
   const turns = tl.dips.map((d) => d.at)
   let edge = 0
   cfg.film.units.forEach((u, i) => {
-    if (i > 0 && !turns.includes(Math.round(edge * fps))) out.push(`no page turn at the start of ${u.id}`)
+    if (i > 0 && !turns.includes(frameAt(edge, fps))) out.push(`no page turn at the start of ${u.id}`)
     edge += u.seconds
   })
   if (brightnessAt(tl.dips, 0) !== 1) out.push('frame 0 is not a finished picture')

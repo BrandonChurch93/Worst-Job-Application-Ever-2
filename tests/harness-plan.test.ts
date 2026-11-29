@@ -196,7 +196,15 @@ describe('the frames of a sheet', () => {
     expect(frames).toContain(1202)
     for (let i = 1; i < frames.length; i++) expect(frames[i] - frames[i - 1]).toBe(step)
     expect(around(0, n, step, 0, plan.frameCount - 1)[0]).toBe(0)
-    expect(around(plan.frameCount - 1, n, step, 0, plan.frameCount - 1).at(-1)).toBe(plan.frameCount - 2)
+    // The last frame of a sheet is the last frame of the film that lies on the preview's grid: the film's last frame itself where the film has an odd
+    // number of frames (the last index is even), the one before it where the number is even.
+    const end = clip(0, plan.frameCount - 1, step)!.last
+    expect(end % step).toBe(0)
+    expect(end).toBeLessThanOrEqual(plan.frameCount - 1)
+    expect(end).toBeGreaterThan(plan.frameCount - 1 - step)
+    expect(around(plan.frameCount - 1, n, step, 0, plan.frameCount - 1).at(-1)).toBe(end)
+    expect(around(11330, n, 2, 0, 11330).at(-1)).toBe(11330)
+    expect(around(11329, n, 2, 0, 11329).at(-1)).toBe(11328)
   })
 
   it('put a third of the frames before the moment, or half when a hit asks for its approach', () => {
