@@ -121,6 +121,7 @@ export const FIRE = {
   punch: 4.5 / 60, // s the hands take to go out: under five frames
   snap: 0.06, // s from the held thrust to the hands furthest out, as the beam leaves
   join: 0.05, // s after the beam leaves over which the harder shake takes the place of the held one: three frames, so no part of the pose starts anew at the mark
+  back: 0.12, // s the held figure's plane takes to fall back from the blast: it starts from rest, so a frame's shutter never holds two figures
   swift: 0.65, // the share of the time before the beam that a thrust without a coil takes
   thrust: 0.2, // s after the mark at which the hands are furthest out
   settle: 0.48,
@@ -384,6 +385,7 @@ export function finishState(i: FinishInput): FinishState {
       const near = out ? span(m.fire + lead - m.thrust!, out.coil + out.reach, FIRE.ahead) ** 2 : 0
       const was = FIRE.shiver * near
       const calm = out ? 0.1 + 0.45 * shot + FIRE.strain * near : pose.tremble
+      if (out) pose.rise = POSES.aim.rise + (pose.rise - POSES.aim.rise) * smooth(span(age, 0, FIRE.back))
       pose.hip = [pose.hip[0] - 13 * kick - 4 * gave.bent * shot, pose.hip[1] - 2.5 * kick + 1.2 * gave.lift * shot - GIVE.dip * gave.dip * shot]
       pose.lean += 0.46 * kick + 0.08 * gave.bent * shot - 0.04 * gave.dip * shot
       pose.stretch += -0.06 * kick + 0.012 * push * shot * on * Math.sin(t * 29)
