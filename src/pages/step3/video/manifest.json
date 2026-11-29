@@ -1729,7 +1729,8 @@
     "standIn": true,
     "tier": "draft",
     "format": "hd",
-    "quality": 19
+    "quality": 19,
+    "keys": 1920
   },
   "files": [
     {
@@ -1800,6 +1801,75 @@
           "ssim": {
             "mean": 0.9707,
             "least": 0.8853
+          }
+        }
+      }
+    },
+    {
+      "file": "pinball.small.mp4",
+      "parts": [
+        "pinball.small.mp4.0.part"
+      ],
+      "codec": "h264",
+      "mime": "video/mp4; codecs=\"avc1.640020\"",
+      "bytes": 5609963,
+      "mbps": 1.402,
+      "width": 960,
+      "height": 540,
+      "pixelFormat": "yuv420p",
+      "sound": null,
+      "against": {
+        "frames": 1920,
+        "thirty": {
+          "at": [
+            0,
+            66,
+            132,
+            199,
+            265,
+            331,
+            397,
+            463,
+            529,
+            596,
+            662,
+            728,
+            794,
+            860,
+            926,
+            993,
+            1059,
+            1125,
+            1191,
+            1257,
+            1323,
+            1390,
+            1456,
+            1522,
+            1588,
+            1654,
+            1720,
+            1787,
+            1853,
+            1919
+          ],
+          "psnr": {
+            "mean": 32.0413,
+            "least": 26.84
+          },
+          "ssim": {
+            "mean": 0.9085,
+            "least": 0.8376
+          }
+        },
+        "all": {
+          "psnr": {
+            "mean": 31.6193,
+            "least": 26.22
+          },
+          "ssim": {
+            "mean": 0.9071,
+            "least": 0.8047
           }
         }
       }
