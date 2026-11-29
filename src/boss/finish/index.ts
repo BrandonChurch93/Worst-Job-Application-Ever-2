@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { makeStand } from '../../cursor/stand/figure'
 import { STAND } from '../../cursor/stand/rig'
-import { look } from '../../post/look'
+import { look, room } from '../../post/look'
 import type { Emitter, PartMaker, RealContext } from '../../real/types'
 import type { Shape } from '../../stage/types'
 import { emberOf, finishState, type FinishInput, type FinishState } from './acting'
@@ -64,7 +64,7 @@ export function makeFinish(): Finish {
         stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))), BLAST.rim * open * behind * flick, from)
         stand.back(behind, Math.min(1, (s.fx.ball ? s.fx.ball.glow : 0) + open) * (1 - open * (1 - flick)), open, from)
         stand.cap(s.fx.sky ? s.fx.sky.low : 0)
-        if (light && up > 0.02) light({ x: s.pose.x, y: s.pose.y + FACE.y * big, z: s.pose.ground + FACE.z * big, colour: FACE.colour, power: FACE.power * up * (1 - 0.8 * open) * (1 - 0.6 * Math.min(1, s.fx.aura)), reach: FACE.reach })
+        if (light && up > 0.02) light({ x: s.pose.x, y: s.pose.y + FACE.y * big, z: s.pose.ground + FACE.z * big, colour: FACE.colour, power: FACE.power * up * room.beam * (1 - 0.8 * open) * (1 - 0.6 * Math.min(1, s.fx.aura)), reach: FACE.reach })
       }
       return s
     },
