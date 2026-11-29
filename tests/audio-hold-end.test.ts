@@ -87,6 +87,32 @@ const present = (id: string): { file: string; row: any } | null => {
 const SHOUT_ID = 'line.boss.finish.0'
 const MENDED = 'bbc4a3cadbadb66d110e0239981973b3267f4651c42a526adb1c0b6558a90720'
 
+type Shipped = { id: string; row: any; record: any; seconds: number; mark: number; keptTake: boolean }
+const SAME_TAKE = 0.1
+// Every narrator line of an index whose file is on disk and is the file its row names, measured. A line is its kept take when its file is as long as the record of that take says.
+// The row's own seconds are not asked: a row can name another length than its file.
+function narratorLines(root: string, index: any, decode: (file: string) => dsp.Sound): Shipped[] {
+  const out: Shipped[] = []
+  for (const row of index.lines) {
+    const file = path.join(root, 'public', 'audio', row.file)
+    if (row.id === SHOUT_ID || !existsSync(file) || sha(readFileSync(file)) !== row.sha256) continue
+    const at = path.join(root, 'audio', 'kept', `${row.id}.json`)
+    const record = existsSync(at) ? JSON.parse(readFileSync(at, 'utf8')) : null
+    const x = dsp.toMono(decode(file))
+    const seconds = x.length / SR
+    out.push({ id: row.id, row, record, seconds, mark: dsp.holdEnd(x, SR, 'narrator'), keptTake: record !== null && Math.abs(seconds - record.seconds) <= SAME_TAKE })
+  }
+  return out
+}
+function endsWithItsKeptTake(l: Shipped): void {
+  expect(Math.abs(l.record.seconds - l.mark), l.id).toBeLessThan(0.03)
+}
+function endsWithItsOwnFile(l: Shipped): void {
+  expect(l.mark, l.id).toBeLessThanOrEqual(l.seconds)
+  expect(l.seconds - l.mark, l.id).toBeLessThanOrEqual(0.25)
+  if (l.row.holdEnd !== undefined) expect(Math.abs(l.row.holdEnd - l.mark), l.id).toBeLessThanOrEqual(0.005)
+}
+
 describe('the measure on the files of public/audio', () => {
   const got = present(SHOUT_ID)
   it.skipIf(!got || got.row.sha256 !== MENDED || got.row.peak === undefined)('lets go of the mended shout between 1.2 and 1.6 s after the fire, which comes at the peak its row names', () => {
@@ -97,16 +123,71 @@ describe('the measure on the files of public/audio', () => {
     expect(mark - got!.row.peak).toBeLessThan(1.6)
   })
 
-  const narrators = shipped.lines.map((l: any) => l.id as string).filter((id: string) => id !== SHOUT_ID)
-  const records = narrators.map((id: string) => ({ id, got: present(id), record: existsSync(path.join(process.cwd(), 'audio', 'kept', `${id}.json`)) ? read('audio', 'kept', `${id}.json`) : null }))
-  const whole = records.filter((r: any) => r.got && r.record)
-  it.skipIf(!whole.length)('lets go of each narrator line within 0.03 s of the end of its kept take', () => {
-    for (const r of whole) {
-      const x = dsp.toMono(decodeFile(r.got!.file, SR))
-      const mark = dsp.holdEnd(x, SR, 'narrator')
-      console.log(`hold-end: ${r.id}, kept take ${r.record.seconds} s: narrator ${mark.toFixed(3)} s`)
-      expect(Math.abs(r.record.seconds - mark), r.id).toBeLessThan(0.03)
+  const whole = hasFfmpeg ? narratorLines(process.cwd(), shipped, (file) => decodeFile(file, SR)) : []
+  const kept = whole.filter((l) => l.keptTake)
+  const own = whole.filter((l) => !l.keptTake)
+  it.skipIf(!kept.length)('lets go of each narrator line that is its kept take within 0.03 s of the end of that take', () => {
+    for (const l of kept) {
+      console.log(`hold-end: ${l.id}, kept take ${l.record.seconds} s: narrator ${l.mark.toFixed(3)} s`)
+      endsWithItsKeptTake(l)
     }
+  })
+
+  it.skipIf(!own.length)('lets go of each narrator line that is not its kept take within 0.25 s of the end of its own file, and where its row says', () => {
+    for (const l of own) {
+      console.log(`hold-end: ${l.id}, its own file ${l.seconds.toFixed(3)} s${l.record ? `, not its kept take of ${l.record.seconds} s` : ', no kept take'}: narrator ${l.mark.toFixed(3)} s${l.row.holdEnd === undefined ? '' : `, row ${l.row.holdEnd} s`}`)
+      endsWithItsOwnFile(l)
+    }
+  })
+})
+
+describe('which of the two rules a shipped narrator line is held to', () => {
+  let root = ''
+  const wav = (x: Float32Array) => dsp.encodeWav({ sampleRate: SR, channels: [x] }, 24)
+  const lay = (id: string, x: Float32Array, recordSeconds: number | null, row: object = {}) => {
+    const bytes = wav(x)
+    writeFileSync(path.join(root, 'public', 'audio', `${id}.wav`), bytes)
+    if (recordSeconds !== null) writeFileSync(path.join(root, 'audio', 'kept', `${id}.json`), JSON.stringify({ id, seconds: recordSeconds }))
+    return { id, file: `${id}.wav`, seconds: Number((x.length / SR).toFixed(3)), sha256: sha(bytes), ...row }
+  }
+  const sorted = (rows: object[]) => narratorLines(root, { lines: rows }, (file) => dsp.decodeWav(new Uint8Array(readFileSync(file))))
+  beforeEach(() => {
+    root = mkdtempSync(path.join(tmpdir(), 'hold-which-'))
+    mkdirSync(path.join(root, 'public', 'audio'), { recursive: true })
+    mkdirSync(path.join(root, 'audio', 'kept'), { recursive: true })
+  })
+  afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+  it('takes a line whose file is as long as its kept take by the first rule and one whose file is not by the second, whatever the row says of its length', () => {
+    const cut = shaped([[1.3, -12], [0.1, -62]], -12)
+    const tailed = shaped([[1.2, -12], [0.02, -30], [0.1, -62], [0.08, SILENT]], -12)
+    const lines = sorted([
+      { ...lay('line.a.0', spokenLine(), 3), seconds: 1.4 },
+      lay('line.b.0', cut, 3),
+      lay('line.c.0', tailed, 3, { holdEnd: Number(dsp.holdEnd(tailed, SR, 'narrator').toFixed(3)) }),
+      lay('line.d.0', cut, null),
+      lay(SHOUT_ID, shout(), 3),
+      { ...lay('line.e.0', cut, 3), sha256: 'another file' }
+    ])
+    expect(lines.map((l) => [l.id, l.keptTake])).toEqual([['line.a.0', true], ['line.b.0', false], ['line.c.0', false], ['line.d.0', false]])
+    endsWithItsKeptTake(lines[0]!)
+    for (const l of lines.slice(1)) {
+      expect(() => endsWithItsKeptTake(l), l.id).toThrow()
+      endsWithItsOwnFile(l)
+    }
+    expect(lines[2]!.seconds - lines[2]!.mark).toBeGreaterThan(0.05)
+  })
+
+  it('fails a line that is not its kept take when it goes on in silence for more than 0.25 s, and when its row names another holdEnd than the measure', () => {
+    const silent = shaped([[1.3, -12], [0.1, -62], [0.4, SILENT]], -12)
+    const tailed = shaped([[1.2, -12], [0.02, -30], [0.1, -62], [0.08, SILENT]], -12)
+    const mark = Number(dsp.holdEnd(tailed, SR, 'narrator').toFixed(3))
+    const [long, off, near] = sorted([lay('line.a.0', silent, 3), lay('line.b.0', tailed, 3, { holdEnd: mark - 0.02 }), lay('line.c.0', tailed, 3, { holdEnd: mark + 0.004 })])
+    expect(long!.keptTake || off!.keptTake || near!.keptTake).toBe(false)
+    expect(long!.seconds - long!.mark).toBeGreaterThan(0.25)
+    expect(() => endsWithItsOwnFile(long!)).toThrow()
+    expect(() => endsWithItsOwnFile(off!)).toThrow()
+    endsWithItsOwnFile(near!)
   })
 })
 
