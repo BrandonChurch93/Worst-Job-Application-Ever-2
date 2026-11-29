@@ -1474,3 +1474,23 @@ Tests. NEW: tests/b-shell-skip-narrow.test.ts (6 tests). CHANGED: tests/b-shell-
 Picture: proof/session/order-g10b.png (1216x720), 'sign' above and 'line' below at the three narrow sizes.
 
 Checks, MEASURED with no browser job beside, on the tree of ad49a02c: TSC EXIT 0; the usual set with the new file, 30 files, 375 tests, VITEST EXIT 0; `npm run build` BUILD EXIT 0. On 930ea30c: tests/b-shell-row-dock, b-shell-row-narrow, tests/ui: 5 files, 45 tests, VITEST EXIT 0; TSC EXIT 0. NOT RUN: the whole suite; a real phone or GPU; a window that is narrow and has no room above the picture (there the code takes the sign; pinned by a test, not measured in a browser).
+
+## 30. ORDER G11: pictures of the careers page at its foot and halfway, with the sound bar and after Accept; no code change (written 2026-11-29T20:41Z)
+
+Base origin agent/trial-p17 = 7ff6f862, built in a worktree of its own (/tmp/g11wt, detached at 7ff6f862), opened by /tmp/sess/g11.mjs as index.html?mode=live&assets=web, a fresh page for each case, real clock, real wheel, a real mouse click on Accept. Headless Chromium with software GL is the only browser here. The wait for the page to stand still was capped at 120 s and reached the cap in all three cases (the pictures never became equal).
+
+SAID FIRST, not mended:
+- 960x540: the capsule's lower edge 486, the sound bar's upper edge 492: 6 px. At 1920x1080: 14 px at the foot (982 to 996), 12 px halfway (984 to 996).
+- With the bar showing at the real foot the footer is under the bar: company name from y 1016 (1920) and 508 (960), bar from 996 and 492. The name shows only after Accept.
+- After Accept a caption panel of the narrator lies near or over page words (not the capsule, not my lane). 1920 foot: panel x 789 to 1129, y 633 to about 694; the small line above ends at 631, the heading "Ready to Waste Some Time?" begins at 698. 960 foot: panel y 316 to about 347; the small line ends at 315, the heading begins at 349. 1920 halfway: panel y 918 to about 979, the table's last row words end at 916 and the card's lower edge at 964 runs under the panel.
+- In the (a) pictures the site's drawn pointer stands over page words in the middle of the window; my mouse stood there (wheel only) until the click.
+
+MEASURED (/tmp/sess/g11an.py on the pictures; ink = a pixel that is not near white):
+- 1920 foot: capsule 12, 944, 271.5, 982 in (a) and (b). (a): nothing between it and the bar; beside it the Apply button begins 411.5 px to the right (x 683), the small line under the button 432.5 px to the right; no ink within 150 px. (b): the footer's company name begins 34 px under and 18.5 px to the right of the capsule's right edge (x 290, y 1016): 38.7 px.
+- 960 foot: capsule 6, 467, 135.7, 486 in (a) and (b). (a): Apply button 206.3 px to the right, small line 209.3 px. (b): company name 22 px under, 9.3 px right: 23.9 px.
+- 1920 halfway (scroll target 3270, the comparison table): capsule 12, 946, 271.5, 984 in (a) and (b). The table card's left edge x 318: 46.5 px to the right; nearest words ("Responds to Applications") 92.2 px.
+- The page at Accept: first ink row of the heading in view 119 and 119 (1920 foot), 60 and 60 (960 foot), 110 and 110 (1920 halfway); best shift of the row profile 0 px in all three. The capsule's box is equal before and after in all three.
+
+Pictures: proof/session/order-g11-foot.png (1140x960), order-g11-half.png (1140x720, with one crop that was not ordered: the middle of halfway (b), where the caption is), order-g11-whole.png (960x1120). DECIDED: two sheets, since six crops of 1120x220 are 1.48 megapixels; the 960 rows show the whole width, since 700 and 420 overlap there.
+
+NOT RUN: any test, TSC, the build by hand (no code change; the capture tool built dist in the worktree); a GPU browser; 960x540 halfway (not ordered).
