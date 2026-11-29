@@ -3,6 +3,7 @@
 // The time from one frame of the browser to the next is kept with the second of the page it fell in, the count of shader programs the renderer holds, and the names of the things whose materials are shown for the first time in it.
 // `--pace n`: for the page's first n seconds its clock is given a sixtieth of a second a frame, as on a machine that keeps sixty frames a second; after that the real clock. Without it a slow renderer steps the page a tenth of a second a frame.
 // `--profile file`: the browser's own record of where the script time went is kept in that file (build with `npx vite build --minify false` first to read the names). With `--pace` the clock still runs within a frame, so that work kept to a time budget sees its time pass.
+// `--depth`: each thing in whose shadow a program was made is told with the second, the lamp and the program (with `--stop`).
 // `--stop n`: the run ends at second n of the page; the rows that made a program are told and every program is kept with its cache key, and no stretch is told.
 // With `--from` before the tick of the box a third stretch is told first, the seat (`--from` to `checkbox`), and the forming starts at `checkbox`. Each row also keeps the names of the programs made in it and how many stand-ins of the warm-up are in the scene, the ms the page spent putting the frame up, the ms of that spent in the renderer's own draw, the count of the lamps on show (sun, sun with shadow, point, point with shadow), and last the ms of script of the whole frame: the page's own callback of the frame from its start to the end of the work it leaves to be done right after it (the making in parts is done there).
 // Told for two stretches: the forming (`--from` to `boss-formed`) and the fight (`boss-formed` and `--seconds` more): the frames, the median, the frames over 33.3 ms, the longest, the frames over twice the median with their seconds, and the programs made.
@@ -35,7 +36,7 @@ try {
     const c = document.getElementById('stage')
     return { renderer: String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), canvas: [c.width, c.height], ratio: window.devicePixelRatio, level: window.__live.level() }
   })
-  await session.page.evaluate(({ from, seconds: span, until, pace, stop }) => {
+  await session.page.evaluate(({ from, seconds: span, until, pace, stop, depth }) => {
     const live = window.__live
     const hz = 240
     let warm = null
@@ -54,7 +55,28 @@ try {
     let drawMs = 0
     const engine = live.app.engine.renderer
     const draw = engine.render.bind(engine)
-    engine.render = (...x) => { const t0 = real(); const r = draw(...x); drawMs += real() - t0; return r }
+    const asked = []
+    const hooked = new WeakSet()
+    const pathOf = (o) => { const path = []; for (let p = o; p; p = p.parent) if (p.name || p.userData.part) path.unshift(p.name || p.userData.part); return path.slice(-4).join('>') }
+    const hook = (scene) => scene.traverse((o) => {
+      if (hooked.has(o) || !(o.isMesh || o.isLine || o.isPoints)) return
+      hooked.add(o)
+      const before = o.onBeforeShadow, after = o.onAfterShadow
+      let held = 0
+      o.onBeforeShadow = function (...x) { held = engine.info.programs.length; return before.apply(this, x) }
+      o.onAfterShadow = function (...x) {
+        const r = after.apply(this, x)
+        const made = engine.info.programs.slice(held)
+        if (made.length) {
+          const m = Array.isArray(o.material) ? o.material[0] : o.material
+          let lamp = ''
+          scene.traverse((l) => { if (l.isLight && l.shadow && l.shadow.camera === x[3]) lamp = `${l.type}${l.name ? ':' + l.name : ''}` })
+          asked.push([Math.round(live.stage().time * 1000) / 1000, pathOf(o), o.isInstancedMesh ? 'instanced' : o.isSkinnedMesh ? 'skinned' : 'single', `${m.type}${m.name ? ':' + m.name : ''}`, ['front', 'back', 'double'][m.side], m.map && m.alphaTest > 0 ? 'map and alpha test' : m.alphaMap && m.alphaTest > 0 ? 'alpha map and alpha test' : m.alphaTest > 0 ? 'alpha test' : '', lamp, made.map((p) => `${p.type}#${p.id}`).join(' '), made.map((p) => p.cacheKey).join(' || ')])
+        }
+        return r
+      }
+    })
+    engine.render = (...x) => { if (depth && x[0] && x[0].isScene) hook(x[0]); const t0 = real(); const r = draw(...x); drawMs += real() - t0; return r }
     const lamps = () => {
       const n = [0, 0, 0, 0]
       live.app.view.scene.traverseVisible((o) => { if (o.isDirectionalLight) n[o.castShadow ? 1 : 0]++; else if (o.isPointLight) n[o.castShadow ? 3 : 2]++ })
@@ -131,10 +153,10 @@ try {
       if (!(formed >= 0 && s.time >= formed + span + 0.15) && !(stop > 0 && s.time >= stop) && s.page.id === 'step4') requestAnimationFrame(tick)
       else window.__warm.done = true
     }
-    window.__warm = { rows, done: false }
+    window.__warm = { rows, asked, done: false }
     own = tick
     requestAnimationFrame(tick)
-  }, { from, seconds, until: finish ? 'boss-gone' : 'boss-formed', pace, stop })
+  }, { from, seconds, until: finish ? 'boss-gone' : 'boss-formed', pace, stop, depth: !!a.depth })
   let state = null
   for (;;) {
     await new Promise((r) => setTimeout(r, 10000))
@@ -142,7 +164,7 @@ try {
     console.log(`frames ${state.n} second ${state.time.toFixed(2)}`)
     if (state.done) break
   }
-  const got = await session.page.evaluate(() => ({ rows: window.__warm.rows, events: window.__live.stage().events.map((e) => [e.name, e.step]), level: window.__live.level() }))
+  const got = await session.page.evaluate(() => ({ asked: window.__warm.asked, rows: window.__warm.rows, events: window.__live.stage().events.map((e) => [e.name, e.step]), level: window.__live.level() }))
   if (cdp) fs.writeFileSync(String(a.profile), JSON.stringify((await cdp.send('Profiler.stop')).profile))
   if (stop > 0) {
     const programs = await session.page.evaluate(() => window.__live.app.engine.renderer.info.programs.map((p) => [p.id, p.type, p.name, p.cacheKey]))
@@ -158,7 +180,8 @@ try {
       return out
     })
     for (const c of casters) console.log(`  throws a shadow at the end: ${c.join(' | ')}`)
-    fs.writeFileSync(String(a.out ?? `/tmp/warm-${level}.json`), JSON.stringify({ level, pace, stop, rows: got.rows, events: got.events, programs, casters }))
+    for (const c of got.asked) console.log(`  asked in a shadow's drawing: ${c.slice(0, 8).join(' | ')}`)
+    fs.writeFileSync(String(a.out ?? `/tmp/warm-${level}.json`), JSON.stringify({ level, pace, stop, rows: got.rows, events: got.events, programs, casters, asked: got.asked }))
     for (const r of got.rows) if (r[3] > 0) console.log(`  ${r[1]} s (${Math.round(r[0])} ms): ${r[3]} programs: ${r[5].join(', ')}; first shown: ${r[4].join(', ')}`)
     await session.close()
     process.exit(0)
