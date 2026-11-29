@@ -1,0 +1,106 @@
+{
+  "id": "finish-break-5",
+  "kind": "cue",
+  "cue": "finish-break-5",
+  "variant": null,
+  "class": "hit",
+  "loop": false,
+  "beat": null,
+  "liveKey": null,
+  "group": null,
+  "describes": "Break 5 of the finish, the hull. The body of a large machine bursts apart: one deep heavy blow, a crash, and pieces of metal flying and landing",
+  "index": null,
+  "words": null,
+  "text": null,
+  "prompt": "Made for free from paid takes of this build, with no call to the sound service (the free layering rounds of November 28 on the fire and the five breaks of the finish): break 5, the hull, second pass: slab-slam take 2 raised by a third, big-fire take 1 lowered by a third and kept under 700 Hz for three quarters of a second, and slab-slam take 2 lowered by a third, as the lowest and biggest blow of the five; boss-fall take 1 lowered by a third, from 120 Hz to 3 kHz, 5 dB under, as a metal crash; a crash of noise with the colour of button-burst take 1; four strokes of the healthbar-drop clank lowered by up to an octave, each faded, as plates; 30 pieces of the thud of turret-cannon take 1 and of the snaps of keys-break lowered by up to an octave, from 0.08 to 0.92 s, as pieces flying and landing; a compressor; overtones of the deep part added. Gone from the first pass: the bright crack of button-burst take 2 at its start, which was heard as a laser zap, and the brightest of the snaps",
+  "settings": {
+    "made": "layered for free from paid takes",
+    "call": null,
+    "recipe": "wja-scratch/sound/fire6/made6.json",
+    "file": "finish-break.5.take-L2.wav"
+  },
+  "askedSeconds": null,
+  "cost": "0",
+  "take": {
+    "number": 1,
+    "round": "change-002-layer",
+    "file": "take-1.wav",
+    "sha256": "1c544cd0ab9924af3245b46c78c431fe61f2fd5fe42cf30f3676153646a7c616",
+    "filed": "2026-11-28T23:10:50.899Z",
+    "measured": {
+      "seconds": 1,
+      "start": 0,
+      "end": 0.976,
+      "peakDb": -1,
+      "rmsDb": -13.83,
+      "lufs": -16.43,
+      "truePeakDb": -1,
+      "low": 0.746,
+      "mid": 0.248,
+      "high": 0.005,
+      "tailDb": -25.01,
+      "hits": 1,
+      "hitsAt": [
+        {
+          "start": 0,
+          "end": 0.944,
+          "peakDb": -1
+        }
+      ]
+    },
+    "line": null
+  },
+  "chain": {
+    "trimStart": 0,
+    "trimEnd": 0.976,
+    "cutToSeconds": null,
+    "fadeInMs": 3,
+    "fadeOutMs": 120,
+    "lowCutHz": 60,
+    "levelMeasure": "peak",
+    "levelDb": -5,
+    "gainDb": -4.4,
+    "channels": 1,
+    "loop": null
+  },
+  "measured": {
+    "seconds": 0.976,
+    "start": 0,
+    "end": 0.95,
+    "peakDb": -5,
+    "rmsDb": -19.83,
+    "lufs": -20.85,
+    "truePeakDb": -4.99,
+    "low": 0.629,
+    "mid": 0.364,
+    "high": 0.008,
+    "tailDb": -25.82,
+    "hits": 1,
+    "hitsAt": [
+      {
+        "start": 0,
+        "end": 0.926,
+        "peakDb": -5
+      }
+    ]
+  },
+  "listener": {
+    "by": "a listening model, not an ear: 9 asks on this sound alone in the fourth free pass, 28 November; each answer here is the majority; it fits its line in 9 of 9 answers",
+    "heard": "A deep, heavy impact followed by the clattering of scattered metallic debris falling to the ground.",
+    "madeOf": "Heavy impact, explosion, metallic debris",
+    "events": 2,
+    "voice": false,
+    "word": false,
+    "music": false,
+    "melody": false,
+    "fits": true,
+    "sameRoom": null
+  },
+  "why": "Break 5 of the row of five, carried at the gate's limit of four free passes, not passed: a listening model does not count five breaks in the row. This one alone fits its line by the model's majority. Kept on the trial tree only, so that the trial site and the trial mix play the finish as Preview 19 has it by hand. Not approved by Brandon; the five breaks are with Partner as a decision.",
+  "forced": false,
+  "problems": [],
+  "fixture": false,
+  "file": "finish-break-5.wav",
+  "seconds": 0.976,
+  "sha256": "cf745e03a263bd31c7ed85c5d93db641fdd04574f75f5bb719c41e334b41d5aa"
+}

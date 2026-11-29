@@ -17,6 +17,8 @@ export interface ChangeCue {
   covers?: string[]
   stops?: string[]
   lands?: { on: string; from: string; tail: number }
+  // A row whose sound is kept but which nothing plays any more: the events it had, why, by whom, and the one edit that undoes it. Its `events` are then empty.
+  silenced?: { events: string[]; why: string; by: string; undo: string }
   describes: string
   playedBy: string
   orderedBy: string

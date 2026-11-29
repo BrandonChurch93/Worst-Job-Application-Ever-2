@@ -772,7 +772,10 @@ export function makePage(): PageLogic {
           if (LOOK1_ON) {
             const seen = beamLead(mark(s.fin.thrust), mark(s.fin.fire)) + FIRE.open / 2
             if (s.fired >= seen && was < seen) io.emit('finish-beam', io.cursor.x, io.cursor.y, false)
-            for (const b of BREAKS) if (s.fired - s.lag >= b * (BLAST - s.lag) && was - s.lag < b * (BLAST - s.lag)) io.emit('finish-break', FALLEN.x, FALLEN.y, false)
+            // Each break is its own event, finish-break-1 to -5, so that each part has its own sound: the guns, the wings, the legs, the bay, the hull.
+            BREAKS.forEach((b, n) => {
+              if (s.fired - s.lag >= b * (BLAST - s.lag) && was - s.lag < b * (BLAST - s.lag)) io.emit(`finish-break-${n + 1}`, FALLEN.x, FALLEN.y, false)
+            })
           }
           if (s.fired >= BLAST && was < BLAST) {
             io.emit('boss-gone', FALLEN.x, FALLEN.y, false)

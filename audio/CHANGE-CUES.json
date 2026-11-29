@@ -458,16 +458,81 @@
     },
     {
       "id": "finish-fire",
-      "seconds": 2.2,
+      "seconds": 3.9,
       "class": "hit",
       "made": false,
       "events": [
         "finish-fire"
       ],
       "standIn": null,
-      "describes": "The last shot of the finish",
-      "playedBy": "Step 4, the last shot of the finish",
+      "describes": "The last shot of the finish. A huge energy beam fires: a massive explosive boom at its start, then a sustained roaring beam that dies away",
+      "playedBy": "Step 4, the last shot of the finish: it roars for as long as the blast holds (the time from the fire to the boss gone) and dies with the beam",
       "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json"
+    },
+    {
+      "id": "finish-break-1",
+      "seconds": 0.62,
+      "class": "hit",
+      "made": false,
+      "events": [
+        "finish-break-1"
+      ],
+      "standIn": null,
+      "describes": "Break 1 of the finish, the guns. A small metal part is blasted off a large machine: a sharp crack with a short bright metallic clank",
+      "playedBy": "Step 4, the blast takes the boss apart in five breaks: this is break 1, the guns",
+      "orderedBy": "Brandon's message of November 27 (the blast 'absolutely destroying the boss piece by piece'); one sound for each of the five breaks by the Builder's order of 28 November"
+    },
+    {
+      "id": "finish-break-2",
+      "seconds": 0.65,
+      "class": "hit",
+      "made": false,
+      "events": [
+        "finish-break-2"
+      ],
+      "standIn": null,
+      "describes": "Break 2 of the finish, the wings. Metal plates are torn off a large machine: a tearing crash with metal plates clanging",
+      "playedBy": "Step 4, the blast takes the boss apart in five breaks: this is break 2, the wings",
+      "orderedBy": "Brandon's message of November 27 (the blast 'absolutely destroying the boss piece by piece'); one sound for each of the five breaks by the Builder's order of 28 November"
+    },
+    {
+      "id": "finish-break-3",
+      "seconds": 0.68,
+      "class": "hit",
+      "made": false,
+      "events": [
+        "finish-break-3"
+      ],
+      "standIn": null,
+      "describes": "Break 3 of the finish, the legs. Heavy metal limbs are blown off a large machine: a heavy crunching thud and heavy parts landing",
+      "playedBy": "Step 4, the blast takes the boss apart in five breaks: this is break 3, the legs",
+      "orderedBy": "Brandon's message of November 27 (the blast 'absolutely destroying the boss piece by piece'); one sound for each of the five breaks by the Builder's order of 28 November"
+    },
+    {
+      "id": "finish-break-4",
+      "seconds": 0.68,
+      "class": "hit",
+      "made": false,
+      "events": [
+        "finish-break-4"
+      ],
+      "standIn": null,
+      "describes": "Break 4 of the finish, the bay. A large hollow section is ripped out of a large machine: a deep boom with a heavy hollow metal crash",
+      "playedBy": "Step 4, the blast takes the boss apart in five breaks: this is break 4, the bay",
+      "orderedBy": "Brandon's message of November 27 (the blast 'absolutely destroying the boss piece by piece'); one sound for each of the five breaks by the Builder's order of 28 November"
+    },
+    {
+      "id": "finish-break-5",
+      "seconds": 1,
+      "class": "hit",
+      "made": false,
+      "events": [
+        "finish-break-5"
+      ],
+      "standIn": null,
+      "describes": "Break 5 of the finish, the hull. The body of a large machine bursts apart: one deep heavy blow, a crash, and pieces of metal flying and landing",
+      "playedBy": "Step 4, the blast takes the boss apart in five breaks: this is break 5, the hull; it is also the moment the boss is gone, which has no sound of its own",
+      "orderedBy": "Brandon's message of November 27 (the blast 'absolutely destroying the boss piece by piece'); one sound for each of the five breaks by the Builder's order of 28 November"
     },
     {
       "id": "finish-arms",
@@ -505,13 +570,19 @@
       "seconds": 1,
       "class": "hit",
       "made": false,
-      "events": [
-        "boss-gone"
-      ],
+      "events": [],
       "standIn": null,
       "describes": "The boss gone",
       "playedBy": "Step 4, the boss gone",
-      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json"
+      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json",
+      "silenced": {
+        "events": [
+          "boss-gone"
+        ],
+        "why": "The hull's break, finish-break-5, lands 0.47 s before this event and is the boss going; with this blow after it a listening model heard the sound drop out and come back in 7 of 9 answers, against 3 of 9 without. The kept sound stays in the list and nothing plays it.",
+        "by": "the Builder, 28 November 2026; with Partner as a decision",
+        "undo": "put boss-gone back into events and delete this field"
+      }
     },
     {
       "id": "finish-walk",

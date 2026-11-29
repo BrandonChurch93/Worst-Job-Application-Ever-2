@@ -34,10 +34,15 @@ describe('the list of the change notes, audio/CHANGE-CUES.json', () => {
       expect(Object.keys(CLASS_LEVEL).filter((c) => c !== 'voice'), r.id).toContain(r.class)
       expect(['tone', 'music'], r.id).not.toContain(r.class)
       expect(typeof r.made, r.id).toBe('boolean')
-      expect(Array.isArray(r.events) && r.events.length > 0, r.id).toBe(true)
+      // A silenced row keeps its sound and plays on nothing: it names the events it had, why, and the edit that undoes it.
+      if (r.silenced !== undefined) {
+        expect(r.events, r.id).toEqual([])
+        expect(Array.isArray(r.silenced.events) && r.silenced.events.length > 0, r.id).toBe(true)
+        for (const key of ['why', 'by', 'undo']) expect(typeof r.silenced[key] === 'string' && r.silenced[key].length > 8, `${r.id}.silenced.${key}`).toBe(true)
+      } else expect(Array.isArray(r.events) && r.events.length > 0, r.id).toBe(true)
       expect(r.standIn === null || kit.includes(r.standIn), `${r.id} stands in ${r.standIn}`).toBe(true)
       expect(typeof r.describes === 'string' && r.describes.length > 8 && !r.describes.includes('\\n'), r.id).toBe(true)
-      for (const key of Object.keys(r)) expect(['id', 'seconds', 'class', 'loop', 'variants', 'made', 'events', 'page', 'standIn', 'covers', 'stops', 'lands', 'describes', 'playedBy', 'orderedBy'], `${r.id}.${key}`).toContain(key)
+      for (const key of Object.keys(r)) expect(['id', 'seconds', 'class', 'loop', 'variants', 'made', 'events', 'page', 'standIn', 'covers', 'stops', 'lands', 'silenced', 'describes', 'playedBy', 'orderedBy'], `${r.id}.${key}`).toContain(key)
       if (r.page !== undefined) expect(['step1', 'step2', 'step3', 'step4', 'step5'], r.id).toContain(r.page)
     }
   })
@@ -109,11 +114,26 @@ describe('the list of the change notes, audio/CHANGE-CUES.json', () => {
         expect(r.events).toEqual(['finish-gather'])
         continue
       }
+      // The shell's list ordered a fire of 2.2 s. The Builder's order of 28 November made it as long as the blast holds, so that the beam does not outlast its sound.
+      if (s.id === 'finish-fire') {
+        expect(s.seconds).toBe(2.2)
+        expect(r.seconds).toBe(3.9)
+        expect(r.events).toEqual(s.events)
+        continue
+      }
+      // The shell's list ordered a sound on the boss gone. The break of the hull, finish-break-5, is that moment now: the old sound is kept and silenced (the Builder, 28 November; with Partner as a decision).
+      if (s.id === 'boss-gone') {
+        expect(r.seconds).toBe(s.seconds)
+        expect(r.silenced.events).toEqual(s.events)
+        expect(r.events).toEqual([])
+        continue
+      }
       expect(r.seconds, s.id).toBe(s.seconds)
       if (!s.events.some((e) => e.includes('*'))) expect(r.events, s.id).toEqual(s.events)
       else for (const e of r.events) expect(e.startsWith('strike:'), `${s.id} on ${e}`).toBe(true)
     }
-    expect(rows.length).toBe(shell.length + 5)
+    // Five rows more than before: one for each of the five breaks of the finish (finish-break-1 to -5).
+    expect(rows.length).toBe(shell.length + 10)
   })
 
   it('writes no length of the list a second time in the sound code or in the prompts', () => {

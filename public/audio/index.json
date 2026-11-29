@@ -3,8 +3,8 @@
   "sampleRate": 48000,
   "pack": {
     "file": "sfx.bin",
-    "bytes": 3993654,
-    "sha256": "484c6d5e4c37a7a9f2c8eef582c497e99c117a8077423da945155f4c122d9b92"
+    "bytes": 4287880,
+    "sha256": "e0c68dea72d0c5b2a067545c2d0fc4e648711f9baf25627ada8789e0ebb6e8c0"
   },
   "sfx": [
     {
@@ -344,617 +344,659 @@
       "mime": "audio/flac"
     },
     {
-      "id": "finish-charge",
+      "id": "finish-break-1",
       "at": 1293442,
+      "bytes": 27229,
+      "seconds": 0.422,
+      "mime": "audio/flac"
+    },
+    {
+      "id": "finish-break-2",
+      "at": 1320671,
+      "bytes": 26632,
+      "seconds": 0.55,
+      "mime": "audio/flac"
+    },
+    {
+      "id": "finish-break-3",
+      "at": 1347303,
+      "bytes": 22570,
+      "seconds": 0.47,
+      "mime": "audio/flac"
+    },
+    {
+      "id": "finish-break-4",
+      "at": 1369873,
+      "bytes": 22790,
+      "seconds": 0.484,
+      "mime": "audio/flac"
+    },
+    {
+      "id": "finish-break-5",
+      "at": 1392663,
+      "bytes": 49556,
+      "seconds": 0.976,
+      "mime": "audio/flac"
+    },
+    {
+      "id": "finish-charge",
+      "at": 1442219,
       "bytes": 174949,
       "seconds": 2.988,
       "mime": "audio/flac"
     },
     {
+      "id": "finish-fire",
+      "at": 1617168,
+      "bytes": 145449,
+      "seconds": 3.804,
+      "mime": "audio/flac"
+    },
+    {
       "id": "finish-fist",
-      "at": 1468391,
+      "at": 1762617,
       "bytes": 20871,
       "seconds": 0.3961,
       "mime": "audio/flac"
     },
     {
       "id": "finish-kneel",
-      "at": 1489262,
+      "at": 1783488,
       "bytes": 16282,
       "seconds": 0.4372,
       "mime": "audio/flac"
     },
     {
       "id": "finish-walk",
-      "at": 1505544,
+      "at": 1799770,
       "bytes": 22218,
       "seconds": 0.868,
       "mime": "audio/flac"
     },
     {
       "id": "firehouse-take",
-      "at": 1527762,
+      "at": 1821988,
       "bytes": 21501,
       "seconds": 0.5887,
       "mime": "audio/flac"
     },
     {
       "id": "flasher",
-      "at": 1549263,
+      "at": 1843489,
       "bytes": 15120,
       "seconds": 0.3921,
       "mime": "audio/flac"
     },
     {
       "id": "flatten",
-      "at": 1564383,
+      "at": 1858609,
       "bytes": 23903,
       "seconds": 0.4,
       "mime": "audio/flac"
     },
     {
       "id": "flipper-save",
-      "at": 1588286,
+      "at": 1882512,
       "bytes": 12841,
       "seconds": 0.1024,
       "mime": "audio/flac"
     },
     {
       "id": "flipper.1",
-      "at": 1601127,
+      "at": 1895353,
       "bytes": 17922,
       "seconds": 0.2,
       "mime": "audio/flac"
     },
     {
       "id": "flipper.2",
-      "at": 1619049,
+      "at": 1913275,
       "bytes": 12398,
       "seconds": 0.0896,
       "mime": "audio/flac"
     },
     {
       "id": "flipper.3",
-      "at": 1631447,
+      "at": 1925673,
       "bytes": 17513,
       "seconds": 0.2,
       "mime": "audio/flac"
     },
     {
       "id": "folder-open",
-      "at": 1648960,
+      "at": 1943186,
       "bytes": 22582,
       "seconds": 0.3783,
       "mime": "audio/flac"
     },
     {
       "id": "healthbar-drop",
-      "at": 1671542,
+      "at": 1965768,
       "bytes": 24352,
       "seconds": 0.48,
       "mime": "audio/flac"
     },
     {
       "id": "hold-music",
-      "at": 1695894,
+      "at": 1990120,
       "bytes": 77431,
       "seconds": 4,
       "mime": "audio/flac"
     },
     {
       "id": "inbox-take",
-      "at": 1773325,
+      "at": 2067551,
       "bytes": 18587,
       "seconds": 0.3988,
       "mime": "audio/flac"
     },
     {
       "id": "key-press.1",
-      "at": 1791912,
+      "at": 2086138,
       "bytes": 12889,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "key-press.2",
-      "at": 1804801,
+      "at": 2099027,
       "bytes": 13538,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "key-press.3",
-      "at": 1818339,
+      "at": 2112565,
       "bytes": 12626,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "key-press.4",
-      "at": 1830965,
+      "at": 2125191,
       "bytes": 12107,
       "seconds": 0.0954,
       "mime": "audio/flac"
     },
     {
       "id": "key-press.5",
-      "at": 1843072,
+      "at": 2137298,
       "bytes": 12217,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "key-press.6",
-      "at": 1855289,
+      "at": 2149515,
       "bytes": 13621,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "key-tap",
-      "at": 1868910,
+      "at": 2163136,
       "bytes": 10781,
       "seconds": 0.1,
       "mime": "audio/flac"
     },
     {
       "id": "keyboard-rise",
-      "at": 1879691,
+      "at": 2173917,
       "bytes": 46472,
       "seconds": 1,
       "mime": "audio/flac"
     },
     {
       "id": "keys-break",
-      "at": 1926163,
+      "at": 2220389,
       "bytes": 40335,
       "seconds": 0.578,
       "mime": "audio/flac"
     },
     {
       "id": "keys-shuffle",
-      "at": 1966498,
+      "at": 2260724,
       "bytes": 22659,
       "seconds": 0.41,
       "mime": "audio/flac"
     },
     {
       "id": "letter-drop",
-      "at": 1989157,
+      "at": 2283383,
       "bytes": 14607,
       "seconds": 0.2082,
       "mime": "audio/flac"
     },
     {
       "id": "lever-pull",
-      "at": 2003764,
+      "at": 2297990,
       "bytes": 19927,
       "seconds": 0.272,
       "mime": "audio/flac"
     },
     {
       "id": "lift",
-      "at": 2023691,
+      "at": 2317917,
       "bytes": 37454,
       "seconds": 1,
       "mime": "audio/flac"
     },
     {
       "id": "lights-down",
-      "at": 2061145,
+      "at": 2355371,
       "bytes": 73797,
       "seconds": 1.48,
       "mime": "audio/flac"
     },
     {
       "id": "metrics-card",
-      "at": 2134942,
+      "at": 2429168,
       "bytes": 15849,
       "seconds": 0.3116,
       "mime": "audio/flac"
     },
     {
       "id": "page-turn",
-      "at": 2150791,
+      "at": 2445017,
       "bytes": 26072,
       "seconds": 1.0951,
       "mime": "audio/flac"
     },
     {
       "id": "paper-slide",
-      "at": 2176863,
+      "at": 2471089,
       "bytes": 34123,
       "seconds": 0.6,
       "mime": "audio/flac"
     },
     {
       "id": "paper-strain",
-      "at": 2210986,
+      "at": 2505212,
       "bytes": 53393,
       "seconds": 1.48,
       "mime": "audio/flac"
     },
     {
       "id": "peel-up",
-      "at": 2264379,
+      "at": 2558605,
       "bytes": 34108,
       "seconds": 0.6,
       "mime": "audio/flac"
     },
     {
       "id": "pin-bell",
-      "at": 2298487,
+      "at": 2592713,
       "bytes": 16923,
       "seconds": 0.4,
       "mime": "audio/flac"
     },
     {
       "id": "pin-bumper",
-      "at": 2315410,
+      "at": 2609636,
       "bytes": 16969,
       "seconds": 0.25,
       "mime": "audio/flac"
     },
     {
       "id": "pin-coins",
-      "at": 2332379,
+      "at": 2626605,
       "bytes": 43384,
       "seconds": 0.88,
       "mime": "audio/flac"
     },
     {
       "id": "pin-frenzy",
-      "at": 2375763,
+      "at": 2669989,
       "bytes": 145010,
       "seconds": 2.34,
       "mime": "audio/flac"
     },
     {
       "id": "pin-kick",
-      "at": 2520773,
+      "at": 2814999,
       "bytes": 16225,
       "seconds": 0.2403,
       "mime": "audio/flac"
     },
     {
       "id": "pin-target",
-      "at": 2536998,
+      "at": 2831224,
       "bytes": 15540,
       "seconds": 0.25,
       "mime": "audio/flac"
     },
     {
       "id": "plunger",
-      "at": 2552538,
+      "at": 2846764,
       "bytes": 36110,
       "seconds": 0.7955,
       "mime": "audio/flac"
     },
     {
       "id": "popup-close",
-      "at": 2588648,
+      "at": 2882874,
       "bytes": 11747,
       "seconds": 0.082,
       "mime": "audio/flac"
     },
     {
       "id": "popup.1",
-      "at": 2600395,
+      "at": 2894621,
       "bytes": 16445,
       "seconds": 0.4,
       "mime": "audio/flac"
     },
     {
       "id": "popup.2",
-      "at": 2616840,
+      "at": 2911066,
       "bytes": 12954,
       "seconds": 0.136,
       "mime": "audio/flac"
     },
     {
       "id": "popup.3",
-      "at": 2629794,
+      "at": 2924020,
       "bytes": 25511,
       "seconds": 0.4,
       "mime": "audio/flac"
     },
     {
       "id": "power-down",
-      "at": 2655305,
+      "at": 2949531,
       "bytes": 54119,
       "seconds": 1.648,
       "mime": "audio/flac"
     },
     {
       "id": "power-on",
-      "at": 2709424,
+      "at": 3003650,
       "bytes": 93641,
       "seconds": 2.234,
       "mime": "audio/flac"
     },
     {
       "id": "power-up",
-      "at": 2803065,
+      "at": 3097291,
       "bytes": 34734,
       "seconds": 0.762,
       "mime": "audio/flac"
     },
     {
       "id": "ramp-roll",
-      "at": 2837799,
+      "at": 3132025,
       "bytes": 69499,
       "seconds": 1.934,
       "mime": "audio/flac"
     },
     {
       "id": "reel-stop",
-      "at": 2907298,
+      "at": 3201524,
       "bytes": 16677,
       "seconds": 0.1909,
       "mime": "audio/flac"
     },
     {
       "id": "reels-spin",
-      "at": 2923975,
+      "at": 3218201,
       "bytes": 121588,
       "seconds": 2.428,
       "mime": "audio/flac"
     },
     {
       "id": "row-close",
-      "at": 3045563,
+      "at": 3339789,
       "bytes": 18360,
       "seconds": 0.3,
       "mime": "audio/flac"
     },
     {
       "id": "row-open",
-      "at": 3063923,
+      "at": 3358149,
       "bytes": 23384,
       "seconds": 0.6,
       "mime": "audio/flac"
     },
     {
       "id": "scoop-kick",
-      "at": 3087307,
+      "at": 3381533,
       "bytes": 22979,
       "seconds": 0.5996,
       "mime": "audio/flac"
     },
     {
       "id": "session-expired",
-      "at": 3110286,
+      "at": 3404512,
       "bytes": 38834,
       "seconds": 0.8,
       "mime": "audio/flac"
     },
     {
       "id": "shield-glance",
-      "at": 3149120,
+      "at": 3443346,
       "bytes": 18035,
       "seconds": 0.2,
       "mime": "audio/flac"
     },
     {
       "id": "sizzle",
-      "at": 3167155,
+      "at": 3461381,
       "bytes": 64766,
       "seconds": 1.2,
       "mime": "audio/flac"
     },
     {
       "id": "skip",
-      "at": 3231921,
+      "at": 3526147,
       "bytes": 13134,
       "seconds": 0.3,
       "mime": "audio/flac"
     },
     {
       "id": "slab-drop.1",
-      "at": 3245055,
+      "at": 3539281,
       "bytes": 16777,
       "seconds": 0.4897,
       "mime": "audio/flac"
     },
     {
       "id": "slab-drop.2",
-      "at": 3261832,
+      "at": 3556058,
       "bytes": 13118,
       "seconds": 0.1918,
       "mime": "audio/flac"
     },
     {
       "id": "slab-drop.3",
-      "at": 3274950,
+      "at": 3569176,
       "bytes": 33681,
       "seconds": 0.8,
       "mime": "audio/flac"
     },
     {
       "id": "slab-fire.1",
-      "at": 3308631,
+      "at": 3602857,
       "bytes": 25576,
       "seconds": 0.48,
       "mime": "audio/flac"
     },
     {
       "id": "slab-fire.2",
-      "at": 3334207,
+      "at": 3628433,
       "bytes": 18689,
       "seconds": 0.48,
       "mime": "audio/flac"
     },
     {
       "id": "slab-fire.3",
-      "at": 3352896,
+      "at": 3647122,
       "bytes": 24300,
       "seconds": 0.48,
       "mime": "audio/flac"
     },
     {
       "id": "slab-slam",
-      "at": 3377196,
+      "at": 3671422,
       "bytes": 46529,
       "seconds": 0.97,
       "mime": "audio/flac"
     },
     {
       "id": "sling.1",
-      "at": 3423725,
+      "at": 3717951,
       "bytes": 19171,
       "seconds": 0.25,
       "mime": "audio/flac"
     },
     {
       "id": "sling.2",
-      "at": 3442896,
+      "at": 3737122,
       "bytes": 18432,
       "seconds": 0.25,
       "mime": "audio/flac"
     },
     {
       "id": "slot-in",
-      "at": 3461328,
+      "at": 3755554,
       "bytes": 22641,
       "seconds": 0.3,
       "mime": "audio/flac"
     },
     {
       "id": "spinner",
-      "at": 3483969,
+      "at": 3778195,
       "bytes": 28126,
       "seconds": 0.458,
       "mime": "audio/flac"
     },
     {
       "id": "spiral",
-      "at": 3512095,
+      "at": 3806321,
       "bytes": 47025,
       "seconds": 1.832,
       "mime": "audio/flac"
     },
     {
       "id": "stamp",
-      "at": 3559120,
+      "at": 3853346,
       "bytes": 32092,
       "seconds": 0.6,
       "mime": "audio/flac"
     },
     {
       "id": "step.1",
-      "at": 3591212,
+      "at": 3885438,
       "bytes": 13887,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "step.2",
-      "at": 3605099,
+      "at": 3899325,
       "bytes": 12884,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "step.3",
-      "at": 3617983,
+      "at": 3912209,
       "bytes": 14044,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "step.4",
-      "at": 3632027,
+      "at": 3926253,
       "bytes": 11696,
       "seconds": 0.125,
       "mime": "audio/flac"
     },
     {
       "id": "stop-press",
-      "at": 3643723,
+      "at": 3937949,
       "bytes": 14957,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "strips-zip",
-      "at": 3658680,
+      "at": 3952906,
       "bytes": 38334,
       "seconds": 0.82,
       "mime": "audio/flac"
     },
     {
       "id": "tier-fall",
-      "at": 3697014,
+      "at": 3991240,
       "bytes": 19598,
       "seconds": 0.4694,
       "mime": "audio/flac"
     },
     {
       "id": "tube-run",
-      "at": 3716612,
+      "at": 4010838,
       "bytes": 46891,
       "seconds": 1.48,
       "mime": "audio/flac"
     },
     {
       "id": "tug-lost",
-      "at": 3763503,
+      "at": 4057729,
       "bytes": 35638,
       "seconds": 0.6,
       "mime": "audio/flac"
     },
     {
       "id": "turret-cannon",
-      "at": 3799141,
+      "at": 4093367,
       "bytes": 31355,
       "seconds": 0.766,
       "mime": "audio/flac"
     },
     {
       "id": "turret-rise",
-      "at": 3830496,
+      "at": 4124722,
       "bytes": 25518,
       "seconds": 0.6,
       "mime": "audio/flac"
     },
     {
       "id": "ui-send",
-      "at": 3856014,
+      "at": 4150240,
       "bytes": 13972,
       "seconds": 0.3,
       "mime": "audio/flac"
     },
     {
       "id": "ui-tick",
-      "at": 3869986,
+      "at": 4164212,
       "bytes": 9804,
       "seconds": 0.0333,
       "mime": "audio/flac"
     },
     {
       "id": "unfold",
-      "at": 3879790,
+      "at": 4174016,
       "bytes": 58709,
       "seconds": 1.868,
       "mime": "audio/flac"
     },
     {
       "id": "vacuum-gulp",
-      "at": 3938499,
+      "at": 4232725,
       "bytes": 21018,
       "seconds": 0.4158,
       "mime": "audio/flac"
     },
     {
       "id": "vacuum-slip",
-      "at": 3959517,
+      "at": 4253743,
       "bytes": 21926,
       "seconds": 0.35,
       "mime": "audio/flac"
     },
     {
       "id": "volume-sign",
-      "at": 3981443,
+      "at": 4275669,
       "bytes": 12211,
       "seconds": 0.1225,
       "mime": "audio/flac"
@@ -996,12 +1038,27 @@
   ],
   "lines": [
     {
+      "id": "line.boss.finish.0",
+      "file": "line.boss.finish.0.mp3",
+      "seconds": 4.015,
+      "mime": "audio/mpeg",
+      "bytes": 97845,
+      "sha256": "bbc4a3cadbadb66d110e0239981973b3267f4651c42a526adb1c0b6558a90720",
+      "words": "I have / five years / of experience",
+      "starts": [
+        0.1,
+        0.66,
+        1.3
+      ],
+      "peak": 1.85
+    },
+    {
       "id": "line.boss.unfold.0",
       "file": "line.boss.unfold.0.mp3",
       "seconds": 11.325,
       "mime": "audio/mpeg",
-      "bytes": 373632,
-      "sha256": "093e6583f1e5a15e762db50603ea74e18684475e7c7639d8c004100976ce40d6",
+      "bytes": 181632,
+      "sha256": "654ed881e65b4ee66913286f0a6e7393ffbad26e53aebb18cf15cb326cfdd03c",
       "words": "The applicant / is ready to give up. / There is no salary listed. / No guarantee / their resume / makes it past the ATS. / Their hand moves / to close the Chrome tab.",
       "starts": [
         0.031,
@@ -1019,8 +1076,8 @@
       "file": "line.boss.unfold.1.mp3",
       "seconds": 2.485,
       "mime": "audio/mpeg",
-      "bytes": 89856,
-      "sha256": "1a4cbad659e7b7accbcacbff703b24dfc34826754bedc47a3d83e18cdaa81616",
+      "bytes": 40320,
+      "sha256": "028f79fcf02ed1c81b957ab482e77b509c9b39e6feee4b23a6f73e4f49171e8a",
       "words": "But then / they remember / their student loans.",
       "starts": [
         0.031,
@@ -1033,8 +1090,8 @@
       "file": "line.boss.unfold.2.mp3",
       "seconds": 1.91,
       "mime": "audio/mpeg",
-      "bytes": 63744,
-      "sha256": "51d929e0e4dc7add7c120cfd13d67fb37578f8eae1dac9fd40a89097d62cf6e6",
+      "bytes": 31104,
+      "sha256": "4e7307f00711d0ee4e56258d3484b5e88a5c42e585f958edf1ec3bd7d3262c9e",
       "words": "They turn back. / One more round.",
       "starts": [
         0.031,
@@ -1046,8 +1103,8 @@
       "file": "line.boss.verify.0.mp3",
       "seconds": 4.27,
       "mime": "audio/mpeg",
-      "bytes": 136320,
-      "sha256": "b4ddda83a62ba5d98fd7cf823410552569f8e3c71a2e7bef38d17cd788219d38",
+      "bytes": 68736,
+      "sha256": "3b571ef4254ca172e50252231e941b5619f4513c87a9e4968028fcd91653c2f3",
       "words": "They declare themselves human. / The form / takes that as a threat.",
       "starts": [
         0.032,
@@ -1060,8 +1117,8 @@
       "file": "line.decision.letter.0.mp3",
       "seconds": 6.049,
       "mime": "audio/mpeg",
-      "bytes": 204288,
-      "sha256": "4020ae7b423f57eed682a4bd899b2a16e0282d475ef492a6442ed922d3616e17",
+      "bytes": 97536,
+      "sha256": "85cfc581663fc3eb0d5866f2b808eeda79729d3b08832ef29f55cb412b208b5f",
       "words": "After careful consideration, / the company / has decided / to move forward / with other candidates.",
       "starts": [
         0.03,
@@ -1076,8 +1133,8 @@
       "file": "line.decision.reset.0.mp3",
       "seconds": 1.339,
       "mime": "audio/mpeg",
-      "bytes": 51840,
-      "sha256": "11d24b68f106fa4d9c6592749e7e84f28eebc932bbe0f21d4e18e5cf444325ce",
+      "bytes": 21888,
+      "sha256": "47f8e00141656897be72e6a9106553c70b8352f4e2c78b3c454d37cd4cdfe6b3",
       "words": "On to / the next application.",
       "starts": [
         0.031,
@@ -1089,8 +1146,8 @@
       "file": "line.marketing.stroll.0.mp3",
       "seconds": 7.802,
       "mime": "audio/mpeg",
-      "bytes": 311808,
-      "sha256": "0d51a9fec52481a2ce00d58cc2f5c2ab3826610c290c8ae6f12524f3aa3d260e",
+      "bytes": 125568,
+      "sha256": "db03f8108dc57f40155473e6ce71b658f25a5bf07d9ce09abec4569aa0caf3eb",
       "words": "Ahh. / Here we have / another job applicant. / Desperately hoping / to pay their rent. / Poor fool. / They must have forgotten / it is 2026.",
       "starts": [
         0.13,
@@ -1108,8 +1165,8 @@
       "file": "line.pinball.seal.0.mp3",
       "seconds": 4.047,
       "mime": "audio/mpeg",
-      "bytes": 142848,
-      "sha256": "26b1f2455a513940da8f05c46297530ea33f72f99ce9841a8d0753c10072e07c",
+      "bytes": 65280,
+      "sha256": "e6917640338898de938858538b804ac424a3ad16546173ef1294bc10d78f2d8f",
       "words": "The company / gently collects / the applicant / for an unpaid assessment.",
       "starts": [
         0.03,
@@ -1123,8 +1180,8 @@
       "file": "line.step1.firstName.0.mp3",
       "seconds": 4.457,
       "mime": "audio/mpeg",
-      "bytes": 148608,
-      "sha256": "4474be9e446818a4426fc28c63581cd11587a5c15add8e8015f87dc219709642",
+      "bytes": 71808,
+      "sha256": "d283fa7816d406bce3bbd414289c76c833aaa857c8c9ba06705caf315fa1445a",
       "words": "The application / has sensed / a candidate. / ATS turrets rise.",
       "starts": [
         0.03,
@@ -1138,8 +1195,8 @@
       "file": "line.step1.shredded.0.mp3",
       "seconds": 5.925,
       "mime": "audio/mpeg",
-      "bytes": 215040,
-      "sha256": "ad0e6fbe753c10a0a42073662451acbe026510bf91bb0f5a18e0cbfd97d7cb71",
+      "bytes": 95232,
+      "sha256": "aca8ab5cf0ef2cb2f77bed9618a46a29be760c502f7e3eebb4a7bcff6cb3789b",
       "words": "The applicant / need not worry / about the shredded resume. / They will have to type it all in / by hand / anyway.",
       "starts": [
         0.031,
@@ -1155,8 +1212,8 @@
       "file": "line.step2.crank.0.mp3",
       "seconds": 2.899,
       "mime": "audio/mpeg",
-      "bytes": 100992,
-      "sha256": "274daf12bc58c7d2ddc4de9440be8092e9bcd193fc1fda9aa6ec4699fe5e1d36",
+      "bytes": 46848,
+      "sha256": "dde87734c272aa52710651c38561921933f7856c6136640fdca049e191b54374",
       "words": "The applicant / must turn the volume / all the way up.",
       "starts": [
         0.03,
@@ -1169,13 +1226,13 @@
       "file": "line.step2.crank.1.mp3",
       "seconds": 1.11,
       "mime": "audio/mpeg",
-      "bytes": 26112,
-      "sha256": "4421c91206116d825c74a34f79fb5c3d30362ec833b1015b28b04b1ff86f9e2c",
+      "bytes": 18432,
+      "sha256": "ced21196b01c0cb6267b7538b5e0028d2515c19a58f091a541ac12e851936684",
       "words": "They will regret that.",
       "starts": [
         0.03
       ]
     }
   ],
-  "totalBytes": 7613801
+  "totalBytes": 7005168
 }

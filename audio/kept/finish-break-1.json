@@ -1,0 +1,106 @@
+{
+  "id": "finish-break-1",
+  "kind": "cue",
+  "cue": "finish-break-1",
+  "variant": null,
+  "class": "hit",
+  "loop": false,
+  "beat": null,
+  "liveKey": null,
+  "group": null,
+  "describes": "Break 1 of the finish, the guns. A small metal part is blasted off a large machine: a sharp crack with a short bright metallic clank",
+  "index": null,
+  "words": null,
+  "text": null,
+  "prompt": "Made for free from paid takes of this build, with no call to the sound service (the free layering rounds of November 28 on the fire and the five breaks of the finish): break 1, the guns, fourth pass: the small explosion of the third pass (big-fire take 1 from its loudest moment raised by a minor third, from 100 Hz to 3.5 kHz; a crash of noise with the colour of button-burst take 1 above 500 Hz, 4 dB under; one short clang without a tune, 11 dB under) with its eight small pieces (the thud of turret-cannon take 1 raised and the snaps of keys-break lowered) now flying off from 0.07 to 0.31 s instead of to 0.5 s; held down harder by the compressor and the soft clip, so that its first moment is dense; kept above 110 Hz so that the first break is the lightest; then led along the shape of one impact among five: full for its first 0.06 s, 8 dB down after a fifth of a second, about 15 dB down a quarter of a second after its start and gone after half a second. Changed from the third pass, which read right alone and lay over the break after it",
+  "settings": {
+    "made": "layered for free from paid takes",
+    "call": null,
+    "recipe": "wja-scratch/sound/fire6/made6.json",
+    "file": "finish-break.1.take-L4.wav"
+  },
+  "askedSeconds": null,
+  "cost": "0",
+  "take": {
+    "number": 1,
+    "round": "change-002-layer",
+    "file": "take-1.wav",
+    "sha256": "927449ac8f970a25be3e3e94137d96a8b91e8515ac5c7be3628cc94468506351",
+    "filed": "2026-11-28T23:10:45.446Z",
+    "measured": {
+      "seconds": 0.62,
+      "start": 0,
+      "end": 0.422,
+      "peakDb": -1,
+      "rmsDb": -13.01,
+      "lufs": -16.34,
+      "truePeakDb": -1,
+      "low": 0.635,
+      "mid": 0.327,
+      "high": 0.039,
+      "tailDb": -33.09,
+      "hits": 1,
+      "hitsAt": [
+        {
+          "start": 0,
+          "end": 0.406,
+          "peakDb": -1
+        }
+      ]
+    },
+    "line": null
+  },
+  "chain": {
+    "trimStart": 0,
+    "trimEnd": 0.422,
+    "cutToSeconds": null,
+    "fadeInMs": 3,
+    "fadeOutMs": 105.5,
+    "lowCutHz": 60,
+    "levelMeasure": "peak",
+    "levelDb": -5,
+    "gainDb": -6.36,
+    "channels": 1,
+    "loop": null
+  },
+  "measured": {
+    "seconds": 0.422,
+    "start": 0,
+    "end": 0.406,
+    "peakDb": -5,
+    "rmsDb": -19.33,
+    "lufs": -19.51,
+    "truePeakDb": -4.98,
+    "low": 0.628,
+    "mid": 0.332,
+    "high": 0.04,
+    "tailDb": -43.36,
+    "hits": 1,
+    "hitsAt": [
+      {
+        "start": 0,
+        "end": 0.348,
+        "peakDb": -5
+      }
+    ]
+  },
+  "listener": {
+    "by": "a listening model, not an ear: 9 asks on this sound alone in the fourth free pass, 28 November; each answer here is the majority; it fits its line in 7 of 9 answers",
+    "heard": "A sharp, brief metallic clack or snap.",
+    "madeOf": "Metal.",
+    "events": 1,
+    "voice": false,
+    "word": false,
+    "music": false,
+    "melody": false,
+    "fits": true,
+    "sameRoom": null
+  },
+  "why": "Break 1 of the row of five, carried at the gate's limit of four free passes, not passed: a listening model does not count five breaks in the row. This one alone fits its line by the model's majority. Kept on the trial tree only, so that the trial site and the trial mix play the finish as Preview 19 has it by hand. Not approved by Brandon; the five breaks are with Partner as a decision.",
+  "forced": false,
+  "problems": [],
+  "fixture": false,
+  "file": "finish-break-1.wav",
+  "seconds": 0.422,
+  "sha256": "b29f18667575e04bece74ed17165ae78de4fb58d1bf6da69db4666f76521d0eb"
+}

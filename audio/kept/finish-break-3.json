@@ -1,0 +1,108 @@
+{
+  "id": "finish-break-3",
+  "kind": "cue",
+  "cue": "finish-break-3",
+  "variant": null,
+  "class": "hit",
+  "loop": false,
+  "beat": null,
+  "liveKey": null,
+  "group": null,
+  "describes": "Break 3 of the finish, the legs. Heavy metal limbs are blown off a large machine: a heavy crunching thud and heavy parts landing",
+  "index": null,
+  "words": null,
+  "text": null,
+  "prompt": "Made for free from paid takes of this build, with no call to the sound service (the free layering rounds of November 28 on the fire and the five breaks of the finish): break 3, the legs, fourth pass: big-fire take 1 from its loudest moment at its own pitch, kept under 900 Hz, as a heavy boom; slab-slam take 2 from its loudest moment, 2 dB under, as a thud; the start of pillar-break take 1 from 200 Hz to 5 kHz, now as loud as the boom, as a crunch; boss-fall take 1 a little lowered, from 150 Hz to 3 kHz, 3 dB under, as a metal crash; a crash of noise with the colour of button-burst take 1, 5 dB under; slab-slam take 1 cut short at 0.14 s and the thud of turret-cannon take 1 lowered at 0.23 s as two heavy parts landing; held down harder by the compressor and the soft clip; overtones of the deep part added; then led along the shape of one impact among five: full for its first 0.06 s, 8 dB down after a fifth of a second, about 15 dB down a quarter of a second after its start and gone after half a second. Changed from the third pass, whose three landings at 0.32, 0.47 and 0.63 s fell on the starts of breaks 4 and 5 and where three of nine heard a dull or dry thud: the landings come inside a quarter of a second, and the crunch and the metal crash are louder against the boom",
+  "settings": {
+    "made": "layered for free from paid takes",
+    "call": null,
+    "recipe": "wja-scratch/sound/fire6/made6.json",
+    "file": "finish-break.3.take-L4.wav"
+  },
+  "askedSeconds": null,
+  "cost": "0",
+  "take": {
+    "number": 1,
+    "round": "change-002-layer",
+    "file": "take-1.wav",
+    "sha256": "5c490386620465bd79f60df8c4337f8ced0f6300106be835925378fe94611647",
+    "filed": "2026-11-28T23:10:47.986Z",
+    "measured": {
+      "seconds": 0.68,
+      "start": 0,
+      "end": 0.47,
+      "peakDb": -1,
+      "rmsDb": -11.83,
+      "lufs": -15.62,
+      "truePeakDb": -1,
+      "low": 0.799,
+      "mid": 0.198,
+      "high": 0.003,
+      "tailDb": -51.07,
+      "hits": 1,
+      "hitsAt": [
+        {
+          "start": 0,
+          "end": 0.4,
+          "peakDb": -1
+        }
+      ]
+    },
+    "line": null
+  },
+  "chain": {
+    "trimStart": 0,
+    "trimEnd": 0.47,
+    "cutToSeconds": null,
+    "fadeInMs": 3,
+    "fadeOutMs": 117.5,
+    "lowCutHz": 60,
+    "levelMeasure": "peak",
+    "levelDb": -5,
+    "gainDb": -7.54,
+    "channels": 1,
+    "loop": null
+  },
+  "measured": {
+    "seconds": 0.47,
+    "start": 0,
+    "end": 0.41,
+    "peakDb": -5,
+    "rmsDb": -20.67,
+    "lufs": -21.84,
+    "truePeakDb": -5,
+    "low": 0.7,
+    "mid": 0.295,
+    "high": 0.005,
+    "tailDb": -46.2,
+    "hits": 1,
+    "hitsAt": [
+      {
+        "start": 0,
+        "end": 0.342,
+        "peakDb": -5
+      }
+    ]
+  },
+  "listener": {
+    "by": "a listening model, not an ear: 9 asks on this sound alone in the fourth free pass, 28 November; each answer here is the majority; it fits its line in 0 of 9 answers",
+    "heard": "A single, abrupt metallic impact or clank.",
+    "madeOf": "Metal.",
+    "events": 1,
+    "voice": false,
+    "word": false,
+    "music": false,
+    "melody": false,
+    "fits": false,
+    "sameRoom": null
+  },
+  "why": "Forced. Break 3 of the row of five fits its line in 0 of 9 answers of a listening model on the sound alone, and by the rule it should not be kept. The gate closed at its limit of four free passes, not passed. Kept on the trial tree only, so that the trial site and the trial mix play the finish as Preview 19 has it by hand. Not approved by Brandon; the five breaks are with Partner as a decision.",
+  "forced": true,
+  "problems": [
+    "the listener says it does not fit the line that describes the cue"
+  ],
+  "fixture": false,
+  "file": "finish-break-3.wav",
+  "seconds": 0.47,
+  "sha256": "8562634d5ce3bb6f12383d5b7f1fff782f7d9004391610f224978e06a0bd2f82"
+}

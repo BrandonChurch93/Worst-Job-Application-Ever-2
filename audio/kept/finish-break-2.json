@@ -1,0 +1,108 @@
+{
+  "id": "finish-break-2",
+  "kind": "cue",
+  "cue": "finish-break-2",
+  "variant": null,
+  "class": "hit",
+  "loop": false,
+  "beat": null,
+  "liveKey": null,
+  "group": null,
+  "describes": "Break 2 of the finish, the wings. Metal plates are torn off a large machine: a tearing crash with metal plates clanging",
+  "index": null,
+  "words": null,
+  "text": null,
+  "prompt": "Made for free from paid takes of this build, with no call to the sound service (the free layering rounds of November 28 on the fire and the five breaks of the finish): break 2, the wings, fourth pass: the three sounds of the third pass (big-fire take 1 from its loudest moment raised by a tone, from 90 Hz to 2.5 kHz, as an explosion; a crash of noise with the colour of button-burst take 1 from 300 Hz to 5.5 kHz torn by two uneven flutters, 1 dB under, as sheet metal ripping; the start of boss-fall take 1 raised by a third, from 300 Hz to 5 kHz, 3 dB under, as a metal crash) with nine pieces (the thud of turret-cannon take 1 and the snaps of keys-break lowered) now from 0.09 to 0.33 s; held down harder by the compressor and the soft clip; overtones of the deep part added; no clang; then led along the shape of one impact among five: full for its first 0.06 s, 8 dB down after a fifth of a second, about 15 dB down a quarter of a second after its start and gone after half a second. Changed from the third pass, where its tearing and its pieces lay over the start of break 3",
+  "settings": {
+    "made": "layered for free from paid takes",
+    "call": null,
+    "recipe": "wja-scratch/sound/fire6/made6.json",
+    "file": "finish-break.2.take-L4.wav"
+  },
+  "askedSeconds": null,
+  "cost": "0",
+  "take": {
+    "number": 1,
+    "round": "change-002-layer",
+    "file": "take-1.wav",
+    "sha256": "13176dbc465f658b9383a18a338bbc3bb5c2c95a7f2bb5189ffd458f2bc58c44",
+    "filed": "2026-11-28T23:10:46.714Z",
+    "measured": {
+      "seconds": 0.65,
+      "start": 0,
+      "end": 0.55,
+      "peakDb": -1,
+      "rmsDb": -13.95,
+      "lufs": -15.18,
+      "truePeakDb": -1,
+      "low": 0.602,
+      "mid": 0.378,
+      "high": 0.02,
+      "tailDb": -55.11,
+      "hits": 1,
+      "hitsAt": [
+        {
+          "start": 0,
+          "end": 0.41,
+          "peakDb": -1
+        }
+      ]
+    },
+    "line": null
+  },
+  "chain": {
+    "trimStart": 0,
+    "trimEnd": 0.55,
+    "cutToSeconds": null,
+    "fadeInMs": 3,
+    "fadeOutMs": 120,
+    "lowCutHz": 60,
+    "levelMeasure": "peak",
+    "levelDb": -5,
+    "gainDb": -5.56,
+    "channels": 1,
+    "loop": null
+  },
+  "measured": {
+    "seconds": 0.55,
+    "start": 0,
+    "end": 0.492,
+    "peakDb": -5,
+    "rmsDb": -19.41,
+    "lufs": -21.02,
+    "truePeakDb": -5,
+    "low": 0.571,
+    "mid": 0.408,
+    "high": 0.021,
+    "tailDb": -52.53,
+    "hits": 1,
+    "hitsAt": [
+      {
+        "start": 0,
+        "end": 0.408,
+        "peakDb": -5
+      }
+    ]
+  },
+  "listener": {
+    "by": "a listening model, not an ear: 9 asks on this sound alone in the fourth free pass, 28 November; each answer here is the majority; it fits its line in 0 of 9 answers",
+    "heard": "A single, resonant metallic impact like a heavy hammer striking metal.",
+    "madeOf": "Metal",
+    "events": 1,
+    "voice": false,
+    "word": false,
+    "music": false,
+    "melody": false,
+    "fits": false,
+    "sameRoom": null
+  },
+  "why": "Forced. Break 2 of the row of five fits its line in 0 of 9 answers of a listening model on the sound alone, and by the rule it should not be kept. The gate closed at its limit of four free passes, not passed. Kept on the trial tree only, so that the trial site and the trial mix play the finish as Preview 19 has it by hand. Not approved by Brandon; the five breaks are with Partner as a decision.",
+  "forced": true,
+  "problems": [
+    "the listener says it does not fit the line that describes the cue"
+  ],
+  "fixture": false,
+  "file": "finish-break-2.wav",
+  "seconds": 0.55,
+  "sha256": "c3021039f86da374a7d85f2b255174fed3a9e9a9259216594b0ab80b24832a35"
+}

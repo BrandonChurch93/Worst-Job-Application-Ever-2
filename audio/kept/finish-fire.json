@@ -1,0 +1,106 @@
+{
+  "id": "finish-fire",
+  "kind": "cue",
+  "cue": "finish-fire",
+  "variant": null,
+  "class": "hit",
+  "loop": false,
+  "beat": null,
+  "liveKey": null,
+  "group": null,
+  "describes": "The last shot of the finish. A huge energy beam fires: a massive explosive boom at its start, then a sustained roaring beam that dies away",
+  "index": null,
+  "words": null,
+  "text": null,
+  "prompt": "Made for free from paid takes of this build, with no call to the sound service (the free layering rounds of November 28 on the fire and the five breaks of the finish): the recipe of the fire that stands (layer L1), unchanged but for its length: at its start the kept layered shot of the giant cannon with the crack of button-burst take 2 3 dB under, big-fire take 1 lowered by a fourth as a deeper boom, and slab-slam take 2 lowered by a third; from the first instant a beam of noise with the colour of vacuum-roar take 1 in three bands, each flickering at its own rate, now at full for 3.50 s, which is as long as the blast lasts (3.467 s from the fire to the boss gone), and dying away over 0.40 s with the beam on the screen; the kept sizzle of the first build 16 dB under for as long; a compressor and a soft clip; overtones of the deep part added for small speakers; fourth pass: from 1.35 s after the fire the roar steps down by 4.4 dB within a fifth of a second, before the boss begins to break, and then falls evenly to 8.0 dB under its full level by the end of the blast, so that each of the five breaks stands well over it (in the third pass it stepped down by 2.5 dB at 1.45 s and fell to 6 dB under)",
+  "settings": {
+    "made": "layered for free from paid takes",
+    "call": null,
+    "recipe": "wja-scratch/sound/fire6/made6.json",
+    "file": "finish-fire.take-L5.wav"
+  },
+  "askedSeconds": null,
+  "cost": "0",
+  "take": {
+    "number": 1,
+    "round": "change-002-layer",
+    "file": "take-1.wav",
+    "sha256": "836e87af04888be43a888333450c24cbd9787a227277c436b2c5c07d0e0c92ba",
+    "filed": "2026-11-28T23:10:44.151Z",
+    "measured": {
+      "seconds": 3.9,
+      "start": 0,
+      "end": 3.804,
+      "peakDb": -1,
+      "rmsDb": -13.07,
+      "lufs": -14.34,
+      "truePeakDb": -0.97,
+      "low": 0.545,
+      "mid": 0.443,
+      "high": 0.013,
+      "tailDb": -22.41,
+      "hits": 1,
+      "hitsAt": [
+        {
+          "start": 0,
+          "end": 3.726,
+          "peakDb": -1
+        }
+      ]
+    },
+    "line": null
+  },
+  "chain": {
+    "trimStart": 0,
+    "trimEnd": 3.804,
+    "cutToSeconds": null,
+    "fadeInMs": 3,
+    "fadeOutMs": 120,
+    "lowCutHz": 60,
+    "levelMeasure": "peak",
+    "levelDb": -5,
+    "gainDb": -7.33,
+    "channels": 1,
+    "loop": null
+  },
+  "measured": {
+    "seconds": 3.804,
+    "start": 0,
+    "end": 3.77,
+    "peakDb": -5,
+    "rmsDb": -20.98,
+    "lufs": -21.82,
+    "truePeakDb": -4.98,
+    "low": 0.477,
+    "mid": 0.509,
+    "high": 0.014,
+    "tailDb": -25.04,
+    "hits": 1,
+    "hitsAt": [
+      {
+        "start": 0,
+        "end": 3.704,
+        "peakDb": -5
+      }
+    ]
+  },
+  "listener": {
+    "by": "a listening model, not an ear: 9 asks on this sound alone in the fourth free pass, 28 November; each answer here is the majority; it fits its line in 9 of 9 answers",
+    "heard": "A massive explosion followed by a sustained, roaring rush of energy that fades out.",
+    "madeOf": "Explosive blast, synthesized roar, digital noise.",
+    "events": 1,
+    "voice": false,
+    "word": false,
+    "music": false,
+    "melody": false,
+    "fits": true,
+    "sameRoom": null
+  },
+  "why": "The longer fire of the fourth free pass (take L5): it roars for the whole blast, so the beam no longer outlasts its sound; a listening model says it fits its line in 9 of 9 answers. Kept on the trial tree only, so that the trial site and the trial mix play the finish as Preview 19 has it by hand. Not approved by Brandon; the five breaks are with Partner as a decision.",
+  "forced": false,
+  "problems": [],
+  "fixture": false,
+  "file": "finish-fire.wav",
+  "seconds": 3.804,
+  "sha256": "4def0d91f677818258e529370832a4255020f0e40921dc2d0bf687ca3023df7d"
+}
