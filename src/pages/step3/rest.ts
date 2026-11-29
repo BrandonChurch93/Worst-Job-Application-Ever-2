@@ -22,9 +22,10 @@ export const REST = {
   speed: 46,
   short: 26,
   rush: 2600,
-  // The button: the px between its end and the first mark, the seconds its cap takes to go down, the seconds its label takes to the port, and how far the label turns on the way, in radians.
+  // The button: the px between its end and the first mark, the seconds its label lies on the pressed cap before it is torn off, the seconds over which the label's ink goes from light to dark as it lifts (4 frames of 60), the seconds it takes to the port, and how far it turns on the way, in radians.
   gap: 34,
-  down: 0.1,
+  hold: 0.1,
+  inked: 4 / 60,
   flight: 0.8,
   spin: 0.9
 }

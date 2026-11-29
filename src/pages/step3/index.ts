@@ -1239,17 +1239,18 @@ export function makePage(): PageLogic {
       if (pull > 0) LEANERS.forEach((id, i) => { over[id] = { ...over[id], ...leanOf(boxOf(layout, id), port, pull, s.time, i) } })
       // TRIAL (Orders PV6 and PV7, b): the button stands on the page, live and in the film, until the arrow is sealed, when the view is close on the port and the button out of it; once the port has the arrow its label flies to the port, and its cap is down if it was pressed.
       // The film's view is close on the port and the button out of it when the label has landed: the film takes the button off there, so that its frames from there on are the frames it had (left standing out of the frame it changed 18 px in 100 by one level of 255, measured on frames 4854 to 5171).
-      if (trial === 'b' && (s.phase === 'wait' || s.phase === 'pull') && !(s.mode === 'film' && s.seen >= 0 && s.time - s.seen >= REST.down + REST.flight)) {
+      if (trial === 'b' && (s.phase === 'wait' || s.phase === 'pull') && !(s.mode === 'film' && s.seen >= 0 && s.time - s.seen >= REST.hold + REST.flight)) {
         states.push('start')
         if (s.seen >= 0 && startCap && startLabel) {
           const age = s.time - s.seen
-          // The label rides the cap down, then leaves it. Off the cap it is the page's ink, as the words torn off the text are: the cap's pale print does not show over the pale page (seen on the frames of Order PV7, point 3).
-          // Nobody pressed it in the film, or when the port took the arrow by itself: the cap stays up and only its label goes.
-          const top = config.scale.heights.button - (begun ? config.scale.heights.keyTravel * Math.min(1, age / REST.down) : 0)
+          // Pressed, the cap is down at once by the travel the site's buttons have, as step 2's Continue is (`heights.keyTravel`; the site has no press with a time of its own but the marketing page's Apply), and the label lies on it for `REST.hold`. Nobody pressed it in the film, or when the port took the arrow by itself: the cap stays up.
+          const top = config.scale.heights.button - (begun ? config.scale.heights.keyTravel : 0)
           if (begun) over['start-cap'] = { z1: top }
-          const u = Math.max(0, (age - REST.down) / REST.flight)
+          // Then the label leaves the cap. Off the cap it is the page's ink, as the words torn off the text are: the cap's light print does not show over the pale page. Its ink changes over `REST.inked` as it lifts, eased, and it is one run of type throughout.
+          const u = Math.max(0, (age - REST.hold) / REST.flight)
           const e = u * u
-          over['start-label'] = u >= 1 ? (null as unknown as Partial<Shape>) : u <= 0 ? { z0: top, z1: top } : { x: startLabel.x + (port.x - startLabel.w / 2 - startLabel.x) * e, y: startLabel.y + (port.y - startLabel.h / 2 - startLabel.y) * e - 60 * Math.sin(Math.PI * u), z0: top + LOOSE.lift, z1: top + LOOSE.lift, rot: REST.spin * e, tone: 'ink', moved: true }
+          const inked = smooth(Math.min(1, (age - REST.hold) / REST.inked))
+          over['start-label'] = u >= 1 ? (null as unknown as Partial<Shape>) : u <= 0 ? { z0: top, z1: top } : { x: startLabel.x + (port.x - startLabel.w / 2 - startLabel.x) * e, y: startLabel.y + (port.y - startLabel.h / 2 - startLabel.y) * e - 60 * Math.sin(Math.PI * u), z0: top + LOOSE.lift, z1: top + LOOSE.lift, rot: REST.spin * e, ...(inked < 1 ? { dark: inked } : { tone: 'ink' }), moved: true }
         }
       }
       drawLayout(out, layout, { states, runtime: { score: scoreText() }, over })
