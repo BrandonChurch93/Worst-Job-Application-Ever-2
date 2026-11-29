@@ -41,6 +41,8 @@ const TIDY = 0.3
 const FALL = { wait: 0.14, life: [0.5, 0.82] as [number, number], speed: [64, 118] as [number, number], ease: 0.08, sway: [2, 4.5] as [number, number], hz: [1.6, 2.6] as [number, number], turn: 0.42, lift: 3, thin: 1.7 }
 // The cue before the take: `frames` frames of 60 before the arms come out the arrow starts back from the paper, a swing of its angle of `lean` radians at `hz` a second that would die over `whole` seconds; it is most of the way back to upright on the step the arms come out, where what is left of it is dropped. It is laid over the body's angle and moves none of its springs, so the frames from the take on are as they were.
 const CUE = { frames: 6, lean: -0.45, hz: 4, whole: 0.2 }
+// A nervous arrow's swallow takes 0.6 s from tip to tail. In the last `DRY` seconds before the arms come out none begins: the take would cut it off part way down the body.
+const DRY = 0.62
 // The live takeover: the seconds the hands travel to the bitten paper before they close on it, then the seconds over which the taut arms haul the arrow in to arm's length, and the most the held paper leans from upright, in radians, wherever the arrow stands. On the step the hands close the paper swings to the arrow and a little past (`swing`: how fast it dies and how fast it turns, a second), and the arrow is drawn long (`long`) for `jolt` seconds and thrown toward the paper at `kick` px a second. Until that step the live sheet lies as the bite left it, and from it the sheet takes its held look over `crease` seconds, in the film too, where the sheet is at the hands' place from the first frame and shows `bare` of that look until then.
 const TAKE = { reach: 0.075, haul: 0.15, lean: 0.6, swing: { dies: 20, turns: 30 }, long: 1.2, jolt: 0.05, kick: 240, crease: 0.05, bare: 0.001 }
 // The way in on the taut arms, live: the arrow comes in from where it stood when the hands closed to where the arms' pull and the hand's meet, over `TAKE.haul` seconds, at `first` times the even pace on the first step, falling off as the `bow`th power of the way through, so that the first frames are the fastest and the last come to a stop (with `bow` 1 the pace falls evenly, to 2 less `first`). Each step the page gives it the pace it is short of and `near` a second of the distance it is behind; a slack under `least` px is left to the spring.
@@ -284,6 +286,8 @@ export function makeResume(host: ResumeHost): ResumeStage {
     }
     if (f.at === 'wind') {
       const share = film ? clamp(1 - (RESUME.drop - io.time) / flow.wind, 0, 1) : clamp(f.t / flow.wind, 0, 1)
+      const ahead = (film ? RESUME.drop - io.time : flow.wind - f.t) + TIMES.bite
+      if (ahead > 0 && ahead <= DRY) io.cursor.dry(ahead)
       const u = clamp((share - WIND.off) / (1 - WIND.off), 0, 1)
       const e = u * u * (3 - 2 * u)
       const bulge = Math.sin(Math.PI * e)
@@ -324,6 +328,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
       p.vx = (p.x - wx) / io.dt
       p.vy = (p.y - wy) / io.dt
       const left = (TIMES.bite - p.feed) * 60
+      if (left > 0) io.cursor.dry(left / 60)
       if (left > 0 && left <= CUE.frames && s.brace < 0) {
         s.brace = 0
         io.cursor.wobble(CUE.lean, CUE.hz, CUE.whole)

@@ -21,6 +21,7 @@ export const actingLook: LookMaker | null = (pose, look) => {
   b.melt = clamp(f.melt, 0, 1)
   // An arrow held in the room over a page that is coming in does not swallow: the lump's own shade crossed its face as the page seated.
   b.gulp = pose.over ? -1 : pose.gulp
+  b.gulpSize = pose.gulpSize ?? 1
   e.sweat = clamp(f.sweat, 0, 1)
   e.steam = clamp(f.steam * (1 - busy), 0, 1)
   if (pose.reaction === 'dustOff') e.dust = clamp(pose.reactionAt, 0, 1)

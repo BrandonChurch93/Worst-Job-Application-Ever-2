@@ -64,6 +64,7 @@ export class Deform {
   flat = 0
   peel = 0
   gulp = -1
+  gulpSize = 1
   time = 0
   // The share of the tremble a point takes: a strip still under the shredder's hood takes none of the body's shake and takes it up as it comes out, so it does not jump at its birth.
   shake = 1
@@ -106,6 +107,7 @@ export class Deform {
     this.flat = clamp01(look.flat)
     this.peel = clamp01(look.peel)
     this.gulp = look.gulp < 0 ? -1 : clamp01(look.gulp)
+    this.gulpSize = clamp01(look.gulpSize ?? 1)
     this.time = look.time
     this.sealed = (look.sealed ?? 0) > 0
     this.hold = 1
@@ -169,7 +171,7 @@ export class Deform {
       const u = x * AXIS[0] + y * AXIS[1]
       const v = x * AXIS[1] - y * AXIS[0]
       const at = 1.5 + this.gulp * 17
-      const lump = Math.exp(-(((u - at) / 1.5) * ((u - at) / 1.5))) * Math.sin(Math.PI * clamp01(this.gulp * 1.15))
+      const lump = Math.exp(-(((u - at) / 1.5) * ((u - at) / 1.5))) * Math.sin(Math.PI * clamp01(this.gulp * 1.15)) * this.gulpSize
       const v1 = v * (1 + 0.42 * lump)
       x += (v1 - v) * AXIS[1]
       y -= (v1 - v) * AXIS[0]

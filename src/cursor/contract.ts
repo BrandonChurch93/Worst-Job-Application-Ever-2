@@ -59,6 +59,8 @@ export interface BodyLook {
   peel: number
   // A bulge that travels from tip to tail: how far along it is, 0 to 1, or -1 for none.
   gulp: number
+  // The size of that bulge, 1 when not given.
+  gulpSize?: number
   time: number
 }
 
