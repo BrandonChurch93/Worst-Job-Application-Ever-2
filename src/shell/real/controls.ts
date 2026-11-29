@@ -313,6 +313,8 @@ function waitingCap(s: Shape): THREE.Object3D {
 
 const BUTTON_SHOULDER = 8
 const BUTTON_CROWN = 0.9
+// How far back a cap stands in a lamp's shadow map, in the least steps of depth the map can tell apart (TRIAL, Order PV7d). Measured on step 3: 1000 leaves the cap's grain, 3000 clears it.
+const CAP_SHADE_BACK = 4000
 const CHIP_SHADE = 9
 const CHIP_SHADE_DEPTH = 0.36
 const CHIP_CROWN = 0.5
@@ -393,7 +395,19 @@ function capsule(s: Shape, round: number): THREE.Object3D {
     const rise = Math.min(BUTTON_SHOULDER * 0.8, h * 0.45)
     const top = h - BUTTON_CROWN
     const points: ProfilePoint[] = [[0, 0, true], [0, top - rise], ...arc(0, top - rise, wide, rise, 10).slice(1), ...[0.75, 0.5, 0.25, 0.05].map((t): ProfilePoint => [half - (half - wide) * t, top + BUTTON_CROWN * (1 - t * t)])]
-    return mesh(shared(`cap:${dims(s)}:${round}`, () => sweep(outlineOf(s, 0, 18), profile(points))), s.tone === 'metal' ? materials().waiting : toneMaterial(s.tone))
+    const cap = mesh(shared(`cap:${dims(s)}:${round}`, () => sweep(outlineOf(s, 0, 18), profile(points))), s.tone === 'metal' ? materials().waiting : toneMaterial(s.tone))
+    // TRIAL (Order PV7d): a cap is drawn into a lamp's shadow map a hair farther from the lamp than it stands, so its own top is
+    // never behind itself there and the cap does not shade itself. Its shade on the page and the shade it takes from what stands
+    // over it are read from the same map as before. The step back is this mesh's alone: it is taken off again after its pass.
+    cap.onBeforeShadow = (_renderer, _object, _camera, _shadowCamera, _geometry, depth) => {
+      depth.polygonOffset = true
+      depth.polygonOffsetFactor = 0
+      depth.polygonOffsetUnits = CAP_SHADE_BACK
+    }
+    cap.onAfterShadow = (_renderer, _object, _camera, _shadowCamera, _geometry, depth) => {
+      depth.polygonOffset = false
+    }
+    return cap
   }
   // A chip's edge is a wide soft round that starts 40 degrees up from its wall, so no part of it looks at the floor.
   const from = (40 * Math.PI) / 180
