@@ -20,7 +20,7 @@ export const QUAKE = {
   rings: [64, 168] as const,
   wide: 40,
   ray: 7,
-  crater: { inner: 15, lift: [3.5, 9] as const, outer: [1.5, 4.5] as const, far: 112, from: 0.08, full: 0.6 },
+  crater: { inner: 15, lift: [3.5, 9] as const, outer: [1.5, 4.5] as const, far: 112, from: 0.08, full: 0.6, rest: 0, settle: [0.3, 1.6] as const, cracks: 0.34 },
   room: 0.5,
   roomBack: 0.6,
   lamp: { z: 12, power: 1.8, reach: 300, colour: [1, 0.6, 0.18] as [number, number, number] },
@@ -241,7 +241,7 @@ float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 
 function crackStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    uniforms: { uReach: { value: 0 }, uGlow: { value: 0 }, uTime: { value: 0 }, uWide: { value: QUAKE.wide }, uRoom: { value: 1 }, uThin: { value: 0 } },
+    uniforms: { uReach: { value: 0 }, uGlow: { value: 0 }, uTime: { value: 0 }, uWide: { value: QUAKE.wide }, uRoom: { value: 1 }, uThin: { value: 0 }, uOld: { value: 0 } },
     vertexShader: /* glsl */ `
       attribute vec4 aSeg; varying vec2 vUv; varying vec4 vSeg; varying float vLean;
       void main() {
@@ -255,14 +255,14 @@ function crackStuff(): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uReach; uniform float uGlow; uniform float uTime; uniform float uWide; uniform float uRoom; uniform float uThin;
+      uniform float uReach; uniform float uGlow; uniform float uTime; uniform float uWide; uniform float uRoom; uniform float uThin; uniform float uOld;
       varying vec2 vUv; varying vec4 vSeg; varying float vLean;
       ${NOISE}
       void main() {
         float d = mix(vSeg.x, vSeg.y, vUv.x);
         float shown = smoothstep(uReach, uReach - 26.0, d);
         if (shown < 0.004) discard;
-        float w = mix(vSeg.z, vSeg.w, vUv.x) * (0.3 + 0.7 * shown);
+        float w = mix(vSeg.z, vSeg.w, vUv.x) * (0.3 + 0.7 * shown) * (1.0 - 0.7 * uOld);
         float half_ = 0.5 * w;
         float y = (vUv.y - 0.5) * uWide;
         float lean = clamp(abs(vLean), 0.0, 5.0);
@@ -284,7 +284,7 @@ function crackStuff(): THREE.ShaderMaterial {
         vec3 inside = mix(mix(dark, hot, on), side, wall);
         float lip = smoothstep(half_ + 1.5, half_ + 0.2, abs(y)) * (1.0 - gap) * (ys < 0.0 ? 1.0 : 0.35);
         float halo = exp(-y * y / (2.0 * (1.1 * w + 2.0) * (1.1 * w + 2.0))) * clamp(heat, 0.0, 1.0);
-        float a = max(gap, max(lip * 0.7 * on, halo * 0.2)) * shown * mix(1.0, 0.8 * smoothstep(2.2, 4.6, w), uThin);
+        float a = max(gap, max(lip * 0.7 * on, halo * 0.2)) * shown * mix(1.0, 0.8 * smoothstep(2.2, 4.6, w / (1.0 - 0.7 * uOld)), uThin) * (1.0 - 0.45 * uOld);
         if (a < 0.004) discard;
         gl_FragColor = vec4(mix(gold * (0.85 + 0.3 * heat), inside, gap), a);
       }`
@@ -537,19 +537,21 @@ export function makeQuake(): Quake {
 
       crack.position.set(fx, fy, 0)
       const grow = q.echo ? QUAKE.echoReach * smooth(q.k * 1.4) : QUAKE.reach[1] * (QUAKE.first + (1 - QUAKE.first) * Math.pow(q.k, 0.7)) * (1 + 0.05 * peak)
-      crackMat.uniforms.uReach!.value = grow
+      const settle = q.fired < 0 ? 0 : smooth((q.fired - QUAKE.crater.settle[0]) / (QUAKE.crater.settle[1] - QUAKE.crater.settle[0]))
+      crackMat.uniforms.uReach!.value = grow * (1 - (1 - QUAKE.crater.cracks) * settle)
       const cool = q.fired >= 0 ? Math.exp(-q.fired / QUAKE.cool) : 1
       crackMat.uniforms.uGlow!.value = q.echo ? 0.7 * q.k : (0.55 + 0.6 * q.k + 0.7 * peak) * cool * (q.fired >= 0 ? 0.3 * room.beam : 1)
       crackMat.uniforms.uThin!.value = 1 - cool
+      crackMat.uniforms.uOld!.value = settle
       crackMat.uniforms.uTime!.value = q.t
       crackMat.uniforms.uRoom!.value = room.light * room.beam
       crack.visible = grow > 1
       crack.count = segs.length
 
       const sunk = q.echo ? 0 : smooth((q.k - QUAKE.crater.from) / (QUAKE.crater.full - QUAKE.crater.from))
-      crater.visible = sunk > 0.01
+      crater.visible = sunk * (1 - (1 - QUAKE.crater.rest) * settle) > 0.01
       crater.position.set(fx, fy, 0.3)
-      crater.scale.set(1, 1, sunk * (1 + 0.12 * peak))
+      crater.scale.set(1, 1, sunk * (1 + 0.12 * peak) * (1 - (1 - QUAKE.crater.rest) * settle))
 
       const age = q.fired >= 0 ? q.fired / QUAKE.ring.fire : q.beat
       const on = !q.echo && age >= 0 && age < QUAKE.ring.life
