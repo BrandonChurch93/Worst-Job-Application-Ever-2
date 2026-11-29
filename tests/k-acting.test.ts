@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { FIRE, SCALE, beamLead, finishState, type FinishInput, type FinishMarks } from '../src/boss/finish/acting'
+import { FIRE, GIVE, LAST, SCALE, SEEN, SHUDDER, beamLead, finishState, type FinishInput, type FinishMarks } from '../src/boss/finish/acting'
+import { BREAKS } from '../src/boss/look1/pose'
 import { SHOUT } from '../src/boss/tune'
 import { POSES, feetFor } from '../src/cursor/stand/rig'
 
@@ -33,7 +34,8 @@ describe('the acting of the standing arrow in the finish', () => {
     const late = at(FILM, FILM.marks.thrust! - 0.02)
     expect(late.fx.ball!.size).toBeGreaterThan(early.fx.ball!.size)
     expect(late.pose.hip[1]).toBeLessThan(early.pose.hip[1] - 4)
-    expect(late.pose.hip[1]).toBeLessThan(POSES.charge1.hip[1] - 3)
+    expect(late.pose.hip[1]).toBeLessThan(POSES.charge1.hip[1] - 6)
+    expect(late.pose.stretch).toBeLessThan(POSES.charge1.stretch - 0.02)
     expect(late.pose.feet[1][0] - late.pose.feet[0][0]).toBeGreaterThan(early.pose.feet[1][0] - early.pose.feet[0][0] + 5)
     expect(late.pose.tremble).toBeGreaterThan(early.pose.tremble + 0.3)
     const calm = travel(frames(FILM, BASE.charge + 0.8, 18))
@@ -76,18 +78,27 @@ describe('the acting of the standing arrow in the finish', () => {
   })
 
   for (const p of PATHS) {
-    it(`at the fire, ${p.name}: thrown back with both feet skidding, then leaning into the beam, arms rigid and shaking, the edge fluttering`, () => {
+    it(`at the fire, ${p.name}: thrown back onto its back foot, fighting forward into the beam within twenty frames, arms rigid and shaking, the edge fluttering`, () => {
       const go = leaves(p)
       const hit = frames(p, go, 9)
       const back = Math.max(...hit.map((s) => s.pose.lean))
       const kick = 0.4 + 0.6 * p.shot
       expect(back - hit[0]!.pose.lean).toBeGreaterThan(0.25 * kick)
       expect(Math.min(...hit.map((s) => s.pose.hip[0]))).toBeLessThan(hit[0]!.pose.hip[0] - 6 * kick)
-      const skid = at(p, go + 0.2)
-      expect(feetFor(ARROW).x - skid.feet.x).toBeGreaterThan(0.45 * FIRE.shove * SCALE * p.shot)
+      const give = hit.map((s) => handX(s))
+      expect(give[2]! - give[0]!).toBeLessThan(8)
+      const caught = GIVE.at[0] + GIVE.creep[0] + GIVE.step
+      const stagger = frames(p, go, Math.round(caught * FPS) + 1)
+      expect(rises(stagger.map((s) => s.pose.feet[0][1]), 0.3)).toBe(1)
+      expect(Math.max(...stagger.map((s) => s.pose.feet[0][1]))).toBeGreaterThan(8 * p.shot)
+      const skid = at(p, go + caught + 0.02)
+      expect(feetFor(ARROW).x - skid.feet.x).toBeGreaterThan(0.95 * (FIRE.skid + (1 - FIRE.skid) * GIVE.part[0]) * FIRE.shove * SCALE * p.shot)
       expect(skid.fx.skid.length).toBe(2)
       expect(skid.pose.feet[0][1]).toBe(0)
       expect(skid.pose.feet[1][1]).toBe(0)
+      const fought = frames(p, go, 20)
+      expect(fought[8]!.pose.lean).toBeLessThan(back - 0.2 * kick)
+      expect(fought[20]!.pose.lean).toBeLessThan(POSES.fire.lean - 0.08)
       const held = at(p, go + 0.7)
       expect(held.pose.lean).toBeLessThan(POSES.fire.lean - 0.03)
       expect(held.pose.lean).toBeLessThan(Math.min(...hit.map((s) => s.pose.lean)) + 0.5)
@@ -104,6 +115,28 @@ describe('the acting of the standing arrow in the finish', () => {
     })
   }
 
+  it('shudders across the beam twelve to fifteen times a second, hardest as the beam hits it and at each break, and not at all without a beam', () => {
+    expect(SHUDDER.hz).toBeGreaterThanOrEqual(12)
+    expect(SHUDDER.hz).toBeLessThanOrEqual(15)
+    const fire = FILM.marks.fire!
+    const swing = (from: number, n: number): number => { const v = frames(FILM, from, n).map((s) => s.pose.rise); return Math.max(...v) - Math.min(...v) }
+    const turns = (from: number, n: number): number => { const v = frames(FILM, from, n).map((s) => s.pose.rise - POSES.fire.rise); return v.filter((x, k) => k > 0 && x * v[k - 1]! < 0).length }
+    const hot = swing(fire + 0.1, 12)
+    const calm = swing(fire + 0.9, 12)
+    expect(hot).toBeGreaterThan(1.6 * SHUDDER.tip)
+    expect(calm).toBeGreaterThan(SHUDDER.calm * 1.6 * SHUDDER.tip)
+    expect(calm).toBeLessThan(0.8 * hot)
+    expect(turns(fire + 0.5, 60)).toBeGreaterThanOrEqual(24)
+    expect(turns(fire + 0.5, 60)).toBeLessThanOrEqual(30)
+    const sides = frames(FILM, fire + 0.1, 12).map((s) => s.pose.hands[0][2])
+    expect(Math.max(...sides) - Math.min(...sides)).toBeGreaterThan(SHUDDER.arms)
+    const blast = BASE.end - fire
+    for (const at of BREAKS) expect(swing(fire + at * blast + 0.01, 8)).toBeGreaterThan(1.15 * swing(fire + at * blast - 0.16, 8))
+    expect(swing(fire - 0.3, 12)).toBe(0)
+    expect(swing(BASE.end + FIRE.close + 0.05, 12)).toBeLessThan(0.002)
+    expect(at(FILM, fire + 0.5).fx.beam!.y).toBe(at(FILM, fire + 0.5 + 1 / SHUDDER.hz / 2).fx.beam!.y)
+  })
+
   it('shakes harder under the beam than in the hold before it, and harder the longer it is held', () => {
     const hold = travel(frames(FILM, FILM.marks.fire! - 0.25, 12))
     const first = travel(frames(FILM, FILM.marks.fire! + 0.3, 12))
@@ -114,7 +147,22 @@ describe('the acting of the standing arrow in the finish', () => {
 
   it('gives ground with the back foot in steps while the front foot stays down, and ends a whole shove back', () => {
     const list = frames(FILM, FILM.marks.fire!, Math.round((BASE.end - BASE.fire) * FPS) - 1)
-    expect(rises(list.map((s) => s.pose.feet[0][1]), 0.3)).toBe(4)
+    const lifts = list.map((s) => s.pose.feet[0][1])
+    expect(rises(lifts, 0.3)).toBe(4)
+    expect(rises(lifts, 8)).toBe(4)
+    expect(Math.max(...lifts)).toBeLessThanOrEqual(10)
+    for (let k = 0; k < 4; k++) {
+      const up = GIVE.at[k]! + GIVE.creep[k]!
+      expect((1 - FIRE.skid) * GIVE.part[k]! * FIRE.shove).toBeGreaterThanOrEqual(7.5)
+      expect((1 - FIRE.skid) * GIVE.part[k]! * FIRE.shove).toBeLessThanOrEqual(10)
+      const before = at(FILM, FILM.marks.fire! + up + GIVE.step - 0.04)
+      const landed = at(FILM, FILM.marks.fire! + up + GIVE.step + 0.05)
+      expect(landed.pose.feet[0][1]).toBe(0)
+      expect(landed.pose.hip[1]).toBeLessThan(before.pose.hip[1] - 2)
+      expect(at(FILM, FILM.marks.fire! + up + GIVE.step + GIVE.sag + 0.05).pose.hip[1]).toBeGreaterThan(landed.pose.hip[1] + 2)
+    }
+    expect(GIVE.at[1] + GIVE.creep[1] + GIVE.step).toBeCloseTo(SEEN.until - SEEN.land, 9)
+    expect(GIVE.at[0] + GIVE.creep[0] + GIVE.step).toBeLessThan(SEEN.hot)
     for (const s of list) expect(s.pose.feet[1][1]).toBe(0)
     const page = list.map((s) => s.feet.x + SCALE * s.pose.feet[0][0])
     let stood = 0
@@ -128,7 +176,7 @@ describe('the acting of the standing arrow in the finish', () => {
   })
 
   for (const p of PATHS) {
-    it(`as the beam dies, ${p.name}: tips forward, catches itself on the front foot, drops its shoulders and breathes once`, () => {
+    it(`as the beam dies, ${p.name}: tips forward, catches itself on the front foot and drops its shoulders; the breath is kept for the knees`, () => {
       const end = p.marks.end!
       const last = at(p, end - 1 / FPS)
       const tip = at(p, end + FIRE.tip)
@@ -146,13 +194,26 @@ describe('the acting of the standing arrow in the finish', () => {
       expect(dropped.pose.hands[1][1]).toBeLessThan(27)
       expect(dropped.pose.hands[0][0]).toBeLessThan(0)
       expect(dropped.pose.strain).toBeLessThan(0.05)
-      const from = end + FIRE.caught + FIRE.drop * 0.6
-      const air = frames(p, from, Math.round(FIRE.breath * FPS)).map((s) => s.pose.puff)
-      expect(rises(air, 0.12)).toBe(1)
-      expect(Math.max(...air)).toBeGreaterThan(0.2)
-      expect(air[air.length - 1]!).toBeLessThan(0.02)
-      const rest = frames(p, from + FIRE.breath, 90).map((s) => s.pose.puff)
+      const rest = frames(p, end + FIRE.caught + FIRE.drop, 120).map((s) => s.pose.puff)
       expect(Math.max(...rest)).toBeLessThan(0.02)
     })
   }
+
+  it('breathes once on its knees, deep enough to see from above, and is still again before the fist', () => {
+    const walk = BASE.end + 0.4
+    const kneel = walk + 2.8
+    const marks: FinishMarks = { ...FILM.marks, walk, kneel }
+    const on = (time: number) => finishState({ ...input(FILM, time), marks, walk: { x: 820, y: 700, walked: 318, pace: 0 }, button: { x: 960, y: 650, w: 226, h: 61 } })
+    const list = Array.from({ length: Math.round(LAST.breath * FPS) + 1 }, (_, k) => on(kneel + LAST.down + k / FPS))
+    const still = list[0]!
+    const full = list[Math.round(list.length / 2)]!
+    expect(rises(list.map((s) => s.pose.stretch - still.pose.stretch), 0.05)).toBe(1)
+    expect(full.pose.stretch).toBeGreaterThan(still.pose.stretch + 0.09)
+    expect(full.pose.hip[1]).toBeGreaterThan(still.pose.hip[1] + 5)
+    expect(full.pose.puff).toBeGreaterThan(still.pose.puff + 0.35)
+    expect(full.pose.hands[0][1]).toBeGreaterThan(still.pose.hands[0][1] + 3)
+    const out = list[list.length - 1]!
+    expect(out.pose.stretch).toBeCloseTo(still.pose.stretch, 2)
+    expect(out.pose.hip[1]).toBeCloseTo(still.pose.hip[1], 1)
+  })
 })
