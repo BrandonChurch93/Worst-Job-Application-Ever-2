@@ -1213,3 +1213,23 @@ Tests: tests/b-shell-row-lane.test.ts, new, 3 tests; on c48ec163 3 failed (EXIT 
 Not done: point 4 (steps 1 to 5 at rest); the row at 1280x720, 1920x1080 and 2560x1440 in a browser (counted from the sheet's numbers only); the caption at 1280x720 in a browser.
 
 Picture: proof/session/order-g2-row-lane.png.
+
+## 21. ORDER G2, the Builder's ruling and point 4 (written 2026-11-29T11:23Z)
+
+Ruling: the row is accepted as built, the 9 px type at 960x540 stands, no two-button form; the 586 positions under wide things stay open for the critics; the caption at the foot is accepted, the panel is not shrunk. No code changed after 30613946.
+
+Point 4, MEASURED in a browser on f03f24ad (code 30613946), each step opened with step=N, one click on the page's empty left margin, then watched at rest (22 s at 960x540, 30 s at 1920x1080).
+- 960x540, steps 1 to 5 alike: the row is in the strip, 54,-1.2 to 264.9,25.8 (button 64,0.3 to 88,24.3, link 102,0.3 to 254.9,24.3, type 14 px). The nearest word below is the header title (begins at y 42.5), the nearest button the first progress button (begins at x 514). Over no word and no button. The row's own capsule box begins 1.2 px above the picture's upper edge; its button and link lie inside the picture.
+- 1920x1080, steps 1 to 5 alike: the row 112,11 to 399.5,49 (type 18 px); header title begins at y 85, first progress button at x 1028. Over no word and no button.
+- Captions: none showed at rest on any step at either size. STATED from content/narration.json: on steps 1 to 5 the narrator speaks only on events (turrets rise, crank, vacuum, checkbox, boss, stamp), never on arrival.
+- COUNTED from each step's layout, for the place a caption would take (lower edge 1044 on steps 1 to 3, 828 on step 4, 264 on step 5; one row and two rows, widest panel): steps 2, 4, 5: 0 words and 0 buttons. Step 1: over the keyboard's lowest key rows (shift, z to m, space) when the keyboard is up; not at rest. Step 3: not counted (the table has its own coordinates).
+
+The careers page's own smallest words at 960x540, COUNTED from the layout's type sizes (half of the page px): 7 px (the five award fine lines and footer-closing, 14 page px), 8 px (award "from" lines and quote notes, 16), 10 px (navigation links and 53 others, 20). The row's link is 9 px (18).
+
+Air round the caption at the foot, panel MEASURED in a browser, words from the layout's boxes, and ink rows counted in the screenshot:
+- 960x540: panel 316 to 347.5; footnote box ends 314.3 (1.7 px above), heading box begins 349.5 (2.0 px below). Ink: the footnote's descenders end in row 315, the panel begins at row 316: 0 clear rows above; the heading's ink begins in row 349: 1 clear row below.
+- 1920x1080: panel 633 to 695; footnote box ends 628.6 (4.4 px), heading box begins 699 (4.0 px). Ink: footnote ends in row 630, 2 clear rows above; heading ink begins in row 699 (a faint row 698), 3 clear rows below.
+
+tests/film-captions-place.test.ts, not touched: "where the film lays the captions > keeps each picture on the frames the film gives its phrase, ended where the rise begins after the cut list's fire mark, in both kept lists" fails at line 83 with "run node pipeline/change002/shell-film-captions.mjs and the same with --size 960x540 after npm run cut: expected [ ...(52) ] to deeply equal [ ...(52) ]" (the kept lists hold frames 9728, 9729 to 9914, 9915 to 9979 where the film now gives 9706, 9707 to 9744, 9745 to 9907). Red 1 of 4 on c26ed173, on c48ec163 and on this head alike.
+
+Pictures: proof/session/order-g2-caption-air.png (960x540 above, 1920x1080 below, enlarged), order-g2-steps-960.png, order-g2-steps-1920.png (the upper strip of steps 1 to 5).
