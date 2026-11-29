@@ -91,3 +91,36 @@ Open, not mended: under the Submit socket something is drawn past the slab's low
 UNKNOWN: whether render frame numbers run one above the probe's (render 7277 shows the pinball page still leaving); a real graphics card; tiers other than draft; the live site after dbf68a5f; the whole suite on dbf68a5f.
 
 Checks on dbf68a5f: 12 turn test files, 181 passed, EXIT 0; tsc EXIT 0; build EXIT 0; merge-tree against d67ff77a EXIT 0.
+
+## Ruling of 19:02Z (answered 19:21Z 11-29)
+
+Built in 2a16fcb6: what lies flat on the arena's floor names itself with `endsAtSlab`: `rim()` in `src/boss/real/transform.ts` (the open socket, its pit, cracks and chips: the dark ring), the broken ground, chunks, shade and marks in `src/boss/look1/fx.ts`, the chips and the beam's shadows in `src/arena/finish.ts`. Other units' files, 6 lines in all. One test added in `tests/b-turn-face.test.ts`.
+
+MEASURED, hd draft renders, px differing by more than 6 levels:
+- dbf68a5f against 2a16fcb6: 5,439 at 10431; 10,662 at 10434.
+- Round the ring (x 760 to 1180) against 0a323f65: 5,459 before and 0 after at 10431; 10,746 before and 280 after at 10434 (smoke, a raised thing).
+- Outside a turn, 9ce53f67 against 2a16fcb6: 0 on each of 10380, 10400, 9966, 8850.
+
+The white band over the slab on the late leaving frames is the slab's top edge face: the slab's mesh is 160 px thick (node). 9ce53f67 shows the same band (0 px differ in those rows). Not touched.
+
+Frame numbers: renders 7276 and 7277 show the pinball page leaving, 7278 the next page arriving. Render numbers run one above the stage numbers of the lists further up in this file: add one to each frame of those lists and of the geometry table.
+
+UNKNOWN: why the socket, inside the window by its shape, was drawn past the slab's far edge; the node camera for turn frames is not exact, so the px of the geometry table are rough.
+
+A slip at 19:16Z: a render of a stopped job ran about 25 s beside the next one; its frame was rendered again.
+
+Checks on 2a16fcb6: 12 turn test files, 182 passed, EXIT 0; tsc EXIT 0; build EXIT 0.
+
+Whole suite on 2a16fcb6 (19:20Z to 19:31Z): EXIT 1; 26 failed, 2,838 passed, 40 skipped of 2,904; all 26 in tests/config.test.ts, as on 0a323f65.
+
+## ORDER T2, test times (19:32Z to 19:50Z, 29 November)
+
+- Order: say which boss tests come nearest the 20 s limit, why, and mend with less work or a fitting limit. Commit 8e23e8fb.
+- MEASURED on 4 cores, alone / inside the whole suite: b-boss-session second test 15.67 s / 15.70 s; the 12 live finish cases of b-boss 9.7 to 12.4 s / 10.9 to 13.9 s; the 12 spots test 10.5 s / 11.6 s.
+- Session test: 14.5 s was posing, about 1.75 s for each fresh arena's first pose after the finish beam, paid 8 times.
+- Found: the old way back did not go back. `stage.frameAt(t)` of an earlier moment returns a kept frame and `viewNow()` stays at the latest view (view time 41.908 at all 4 moments of the way back).
+- Decision: keep the view of each moment as the stage reaches it, one fresh arena per moment, the kept arena posed out and back under those views. 7.88 s alone. The way back now runs under the earlier views, as the title says.
+- Decision: the live finish cases draw frames from the event boss-fall on; same seeds and expects. 3.79 to 5.80 s alone.
+- Decision: the 12 spots test keeps its work and gets 60000 with a reason comment.
+- Checks: tests/b-boss.test.ts BBOSS EXIT 0 (47 of 47, 196 s summed, was 269 s); tests/b-boss-session.test.ts SESSION EXIT 0 (2 of 2); tsc TSC EXIT 0.
+- UNKNOWN: which test met the limit on the Builder's 2 cores; seconds on 2 cores; seconds inside the whole suite after the mend.

@@ -51,12 +51,18 @@ describe('the arena drawn at one moment after another moment of the same session
   it('does so too across the finish, and back from a later moment to an earlier one', () => {
     const moments = [fire + 0.3, beam + 0.2, beam + 1.5, beam + 5.3]
     const two = makeArena()
-    for (const t of [...moments, ...[...moments].reverse()]) {
+    const views = moments.map((t) => at(t))
+    expect(new Set(views.map((v) => v.time)).size).toBe(moments.length)
+    const alone = views.map((v) => {
       const one = makeArena()
-      two.pose(at(t), 0)
-      one.pose(at(t), 0)
-      expect([...seen(two.object)], `at ${t.toFixed(2)}`).toEqual([...seen(one.object)])
+      one.pose(v, 0)
+      const spheres = [...seen(one.object)]
       one.dispose()
+      return spheres
+    })
+    for (const i of [0, 1, 2, 3, 3, 2, 1, 0]) {
+      two.pose(views[i]!, 0)
+      expect([...seen(two.object)], `at ${moments[i]!.toFixed(2)}`).toEqual(alone[i])
     }
     two.dispose()
   })
