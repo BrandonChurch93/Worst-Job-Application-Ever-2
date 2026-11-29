@@ -4,7 +4,7 @@ import { registerData } from '../../shell/words'
 // `REST.page` is the setting: `was` (the page as it was), `a` or `b`. The address may ask for another: `?rest=was`, `?rest=a`, `?rest=b`.
 //   a, no new words: the port draws from the first moment (dust and the lit rim, at `idle` of the whole pull), and a printed track of marks runs from the words' column to the port and travels toward it.
 //   b, the same and a button in the words' column, on the port's line, at the track's start. Its label is ONE line of new words, a DRAFT, kept here and not in content/copy.json, which is locked.
-// When the port takes the arrow the marks run into the port (`rush` px a second squared more) and the button's label is torn off after them; the cap stays down. All of it is gone, or out of the frame, before the video joins.
+// When the port takes the arrow the marks run into the port (`rush` px a second squared more) and the button's label is torn off after them; the cap goes down only if it was pressed, and stays down. All of it is gone, or out of the frame, before the video joins.
 export type Rest = 'was' | 'a' | 'b'
 
 export const REST = {

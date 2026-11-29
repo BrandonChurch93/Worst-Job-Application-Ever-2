@@ -104,11 +104,11 @@ function buildLayout(trial: Rest = 'was'): LayoutNode {
 
 interface State {
   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
-  scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
+  scroll: number; floor: number; opened: number; result: number; pressed: boolean; begun: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
 }
 
 type Rolled = State & { over?: Record<string, number> }
-const fresh = (): State => ({ mode: 'live', time: 0, t: 0, phase: 'wait', pull: 0, said: [], drops: 0, tows: 0, scroll: 0, floor: 0, opened: 0, result: 0, pressed: false, hold: 0, took: -1, home: -1, pan: [0, 0, 0, 1], arc: -9, blow: [0, 0, -9], snap: -9, sway: -9, lay: [0, -9], seen: -9, out: [-9, 0, 0], done: false, skipped: false, saved: false, score: 0, shut: false, dim: 0, struck: -9, face: [0, 0, 1, 0], hit: [0, 0], was: [0, 0, 1, 0], scoreAt: -9, scoreWas: 0, flipped: false, sink: [-1, 0, 0, 0, 0, 0], latch: -9, sv: 0, roll: [0, 0] })
+const fresh = (): State => ({ mode: 'live', time: 0, t: 0, phase: 'wait', pull: 0, said: [], drops: 0, tows: 0, scroll: 0, floor: 0, opened: 0, result: 0, pressed: false, begun: false, hold: 0, took: -1, home: -1, pan: [0, 0, 0, 1], arc: -9, blow: [0, 0, -9], snap: -9, sway: -9, lay: [0, -9], seen: -9, out: [-9, 0, 0], done: false, skipped: false, saved: false, score: 0, shut: false, dim: 0, struck: -9, face: [0, 0, 1, 0], hit: [0, 0], was: [0, 0, 1, 0], scoreAt: -9, scoreWas: 0, flipped: false, sink: [-1, 0, 0, 0, 0, 0], latch: -9, sv: 0, roll: [0, 0] })
 
 const flips = (take as unknown as { flips: [string, number, number][] }).flips
 const held = (side: string, time: number): boolean => flips.some((f) => f[0] === side && time >= f[1] && time < f[2])
@@ -979,8 +979,12 @@ export function makePage(): PageLogic {
         // Enter and Space press it too (Order PV7): from the named control the site lays over it, or typed while the picture has the keyboard.
         const keyed = io.pointer.key === 'Enter' || io.pointer.key === ' '
         const asked = s.mode === 'live' && startCap !== null && (keyed || (io.pressed && io.pointer.x >= startCap.x && io.pointer.x <= startCap.x + startCap.w && io.pointer.y >= startCap.y && io.pointer.y <= startCap.y + startCap.h))
-        if (asked && s.phase === 'wait') io.emit('button-press', startCap!.x + startCap!.w / 2, startCap!.y + startCap!.h / 2, false)
-        if (s.phase === 'wait' && (d < reach || s.mode === 'film' || asked) && io.time >= T.arrive && !io.cursor.inAir) {
+        // A press is kept (`begun`): one made while the page still arrives starts the port when it has arrived, and only a pressed cap goes down.
+        if (asked && s.phase === 'wait' && !s.begun) {
+          s.begun = true
+          io.emit('button-press', startCap!.x + startCap!.w / 2, startCap!.y + startCap!.h / 2, false)
+        }
+        if (s.phase === 'wait' && (d < reach || s.mode === 'film' || s.begun) && io.time >= T.arrive && !io.cursor.inAir) {
           s.seen = io.time
           s.phase = 'pull'
           s.vac = [0, 0, io.pointer.x, io.pointer.y, -1]
@@ -1229,14 +1233,15 @@ export function makePage(): PageLogic {
       const wound = s.mode === 'live' ? windOf(s.seen < 0 ? s.time : s.seen) : 0
       const pull = s.seen < 0 ? (s.phase === 'wait' ? wound : 0) : (wound + (1 - wound) * smooth(Math.min(1, (s.time - s.seen) / LEAN.rise))) * (s.phase === 'wait' || s.phase === 'pull' ? 1 : Math.max(0, 1 - (s.t - s.took) / LEAN.fall))
       if (pull > 0) LEANERS.forEach((id, i) => { over[id] = { ...over[id], ...leanOf(boxOf(layout, id), port, pull, s.time, i) } })
-      // TRIAL (Orders PV6 and PV7, b): the button stands on the page, live and in the film, until the arrow is sealed, when the view is close on the port and the button out of it; once the port has the arrow its cap is down and its label flies to the port.
+      // TRIAL (Orders PV6 and PV7, b): the button stands on the page, live and in the film, until the arrow is sealed, when the view is close on the port and the button out of it; once the port has the arrow its label flies to the port, and its cap is down if it was pressed.
       if (trial === 'b' && (s.phase === 'wait' || s.phase === 'pull')) {
         states.push('start')
         if (s.seen >= 0 && startCap && startLabel) {
           const age = s.time - s.seen
           // The label rides the cap down, then leaves it. Off the cap it is the page's ink, as the words torn off the text are: the cap's pale print does not show over the pale page (seen on the frames of Order PV7, point 3).
-          const top = config.scale.heights.button - config.scale.heights.keyTravel * Math.min(1, age / REST.down)
-          over['start-cap'] = { z1: top }
+          // Nobody pressed it in the film, or when the port took the arrow by itself: the cap stays up and only its label goes.
+          const top = config.scale.heights.button - (s.begun ? config.scale.heights.keyTravel * Math.min(1, age / REST.down) : 0)
+          if (s.begun) over['start-cap'] = { z1: top }
           const u = Math.max(0, (age - REST.down) / REST.flight)
           const e = u * u
           over['start-label'] = u >= 1 ? (null as unknown as Partial<Shape>) : u <= 0 ? { z0: top, z1: top } : { x: startLabel.x + (port.x - startLabel.w / 2 - startLabel.x) * e, y: startLabel.y + (port.y - startLabel.h / 2 - startLabel.y) * e - 60 * Math.sin(Math.PI * u), z0: top + LOOSE.lift, z1: top + LOOSE.lift, rot: REST.spin * e, tone: 'ink', moved: true }
