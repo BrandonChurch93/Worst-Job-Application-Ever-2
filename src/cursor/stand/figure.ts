@@ -2,7 +2,7 @@
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 import * as THREE from 'three'
 import { makeArms, unseated, ARM, type Arms } from '../act/arms'
-import { UNIT, restLook, type BodyModel } from '../contract'
+import { OUTLINE, UNIT, restLook, type BodyModel } from '../contract'
 import { makeBody } from '../model/body'
 import { look as picture } from '../../post/look'
 import { STAND, tilt, type StandPose } from './rig'
@@ -77,14 +77,19 @@ function shadeStuff(): THREE.ShaderMaterial {
   })
 }
 
+const EDGE = { soft: 0.36, wide: 0.9, round: 0.6 }
+const SPANS = OUTLINE.map((a, i) => { const b = OUTLINE[(i + 1) % OUTLINE.length]!; return '          deep = min(deep, span(vIn, vec2(' + a[0].toFixed(2) + ', ' + a[1].toFixed(2) + '), vec2(' + b[0].toFixed(2) + ', ' + b[1].toFixed(2) + ')));' }).join('\n')
+
 function backStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
-    uniforms: { uK: { value: 0 }, uLight: { value: 0 }, uShade: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uToPlane: { value: new THREE.Matrix4() }, uTall: { value: STAND.tip[1] } },
+    uniforms: { uK: { value: 0 }, uLight: { value: 0 }, uShade: { value: 0 }, uSoft: { value: new THREE.Vector2(EDGE.soft, EDGE.wide) }, uFrom: { value: new THREE.Vector3() }, uToPlane: { value: new THREE.Matrix4() }, uTall: { value: STAND.tip[1] } },
     vertexShader: /* glsl */ `
       uniform mat4 uToPlane;
-      varying vec3 vN; varying vec3 vV; varying float vUp; varying vec3 vPn;
+      attribute vec3 aRest;
+      varying vec3 vN; varying vec3 vV; varying float vUp; varying vec3 vPn; varying vec2 vIn;
       void main() {
+        vIn = aRest.xy;
         vec4 at = modelViewMatrix * vec4(position, 1.0);
         vN = normalMatrix * normal;
         vPn = mat3(uToPlane * modelMatrix) * normal;
@@ -93,8 +98,9 @@ function backStuff(): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * at;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uK; uniform float uLight; uniform float uShade; uniform float uTall; uniform vec3 uFrom;
-      varying vec3 vN; varying vec3 vV; varying float vUp; varying vec3 vPn;
+      uniform float uK; uniform float uLight; uniform float uShade; uniform float uTall; uniform vec3 uFrom; uniform vec2 uSoft;
+      varying vec3 vN; varying vec3 vV; varying float vUp; varying vec3 vPn; varying vec2 vIn;
+      float span(vec2 q, vec2 a, vec2 b) { vec2 pa = q - a; vec2 ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
       void main() {
         float facing = abs(dot(normalize(vN), normalize(vV)));
         vec3 col = vec3(0.56, 0.57, 0.6) * (0.5 + 0.5 * facing) + vec3(0.62, 0.8, 1.0) * pow(1.0 - facing, 2.0) * (0.35 + 1.1 * uLight) + vec3(0.1, 0.14, 0.2) * uLight;
@@ -102,7 +108,13 @@ function backStuff(): THREE.ShaderMaterial {
           vec3 lamp = (viewMatrix * vec4(uFrom, 1.0)).xyz;
           float edge = smoothstep(0.96, 0.7, abs(normalize(vPn).z));
           float turned = smoothstep(-0.78, -0.36, dot(normalize(vN), normalize(lamp + vV)));
-          col = mix(col, vec3(0.088, 0.106, 0.148) * (0.6 + 0.4 * facing) + vec3(1.0, 1.14, 1.36) * edge * (0.06 + 0.94 * turned) * (0.5 + 0.9 * uLight), uShade);
+          float deep = 1e3;
+${SPANS}
+          vec2 out2 = -vec2(dFdx(deep), dFdy(deep));
+          vec2 to = lamp.xy / max(1e-3, -lamp.z) + vV.xy / max(1e-3, vV.z);
+          float side = smoothstep(0.1, 0.7, dot(normalize(out2 + vec2(1e-6)), normalize(to + vec2(1e-6))));
+          float soft = uSoft.x * (1.0 - edge) * side * pow(smoothstep(uSoft.y, 0.0, deep), 2.0);
+          col = mix(col, vec3(0.08, 0.097, 0.136) * (0.6 + 0.4 * facing) + vec3(1.0, 1.14, 1.36) * (edge * (0.06 + 0.94 * turned) + soft) * (0.5 + 0.9 * uLight), uShade);
         }
         // Darker toward the feet: the ball's light does not reach down the back.
         col *= mix(0.45, 1.0, smoothstep(0.25, 1.0, vUp / uTall));
@@ -115,7 +127,7 @@ function backStuff(): THREE.ShaderMaterial {
 function rimStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.BackSide,
-    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim } },
+    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim } },
     vertexShader: /* glsl */ `
       uniform float uWide;
       varying vec3 vN; varying vec3 vAt;
@@ -132,10 +144,10 @@ function rimStuff(): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * modelViewMatrix * at;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uK; uniform float uCold; uniform vec3 uFrom;
+      uniform float uK; uniform float uCold; uniform float uAll; uniform vec3 uFrom;
       varying vec3 vN; varying vec3 vAt;
       void main() {
-        float cold = uCold > 0.0 ? uCold * smoothstep(0.15, 0.7, dot(normalize(normalize(vN).xy + vec2(1e-5)), normalize((viewMatrix * vec4(uFrom, 1.0)).xy / max(1e-3, -(viewMatrix * vec4(uFrom, 1.0)).z) - vAt.xy / max(1e-3, -vAt.z)))) : 0.0;
+        float cold = uCold > 0.0 ? uCold * mix(1.0, uAll, 1.0 - smoothstep(0.15, 0.7, dot(normalize(normalize(vN).xy + vec2(1e-5)), normalize((viewMatrix * vec4(uFrom, 1.0)).xy / max(1e-3, -(viewMatrix * vec4(uFrom, 1.0)).z) - vAt.xy / max(1e-3, -vAt.z))))) : 0.0;
         float a = min(1.0, uK + cold);
         if (a < 0.004) discard;
         gl_FragColor = vec4(mix(vec3(1.0, 0.46, 0.12), vec3(0.8, 0.92, 1.1), cold / max(uK + cold, 1e-4)), a);
@@ -220,6 +232,7 @@ export function makeStand(): Stand {
     of.add(twin)
     rims.push({ of, twin })
   }
+  rimMat.uniforms.uAll!.value = EDGE.round
   const rim = (k: number, cold = 0, from?: THREE.Vector3): void => {
     const c = Math.min(1, Math.max(0, cold))
     const warm = Math.min(1, Math.max(0, k)) * STAND.ember * (1 - 0.7 * Math.min(1, c * 4))
