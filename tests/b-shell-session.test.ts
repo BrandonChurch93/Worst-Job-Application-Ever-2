@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { parts } from '../src/table/real/play'
 import { parts as lights } from '../src/table/real/lights'
 import { isAnchor } from '../src/table/real/zone'
+import { LIGHT_INK_LIFT, type as inked } from '../src/shell/real/type'
 import { pages } from '../src/pages'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import type { Shape } from '../src/stage/types'
@@ -94,5 +95,32 @@ describe('the table\'s sparks, rings, coins and papers drawn at one moment after
     }
     expect(compared).toBeGreaterThan(0)
     expect(moved).toBeGreaterThan(0)
+  })
+})
+
+describe('the words on a button of step 2 drawn after the button has gone grey', () => {
+  const STEP2 = { first: 3264, lit: 3950, grey: [4040, 4075], labels: ['slot-stop-1-label', 'slot-stop-2-label'] }
+  const film = new Stage({ mode: 'film', flow: filmFlow('step2'), pages, driver: new ScriptDriver(), film: filmOptions('step2') })
+  const of = (frame: number): RealContext => {
+    const f = film.frameAt((frame - STEP2.first) / FILM.rate)
+    const list = f.list as Shape[]
+    return { page: f.page, list, byId: new Map(list.map((s) => [s.id, s])), time: 0, scroll: 0, turning: false, width: 1920, top: 0, tall: 5976, light: () => undefined }
+  }
+  const ink = (o: THREE.Object3D): number[] => Array.from((o.userData.held as { member: { data: { colour: Float32Array } } }).member.data.colour)
+  it('are the ink a fresh session makes, the lift on the lit colour alone', () => {
+    const lit = of(STEP2.lit)
+    for (const id of STEP2.labels) {
+      const first = lit.byId.get(id)!
+      const key = inked.key(first, lit)
+      const made = inked.make(first, lit)
+      for (const frame of STEP2.grey) {
+        const now = of(frame)
+        const s = now.byId.get(id)!
+        const held = inked.key(s, now) === key ? made : inked.make(s, now)
+        const fresh = inked.make(s, now)
+        expect(ink(held), `${id} at ${frame}`).toEqual(ink(fresh))
+        expect(ink(made)[0]! / ink(fresh)[0]!, `${id} at ${frame}`).toBeCloseTo(LIGHT_INK_LIFT, 5)
+      }
+    }
   })
 })

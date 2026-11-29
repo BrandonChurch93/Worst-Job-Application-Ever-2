@@ -626,6 +626,7 @@ interface Held { said: string; style: string; lit: boolean; member: Member | nul
 
 // White paint on a lit colour gives back more of the lamps' light than its colour says, as the orange under it does. On the smoked grey it stays quiet.
 export const LIGHT_INK_LIFT = 1.22
+const isLit = (name: string, ground: Ground): boolean => name === 'gloss:light' && ground !== 'smoked'
 function lifted(data: RunData): RunData {
   const tint = data.colour
   for (let i = 0; i < tint.length; i += 4) {
@@ -653,15 +654,16 @@ export const type: PartMaker = {
   key(s, ctx) {
     if (s.kind !== 'text' || !s.type || !s.words) return null
     const t = s.type
-    const name = styleName(groundOf(s, ctx), s.tone, t.font, t.ink)
+    const ground = groundOf(s, ctx)
+    const name = styleName(ground, s.tone, t.font, t.ink)
     const said = s.words.startsWith('runtime:') ? '' : words(s.words)
-    return `${name}|${t.font}|${t.px}|${t.wrap ?? ''}|${t.align ?? ''}${t.cut ? ' cut' : ''}|${t.lead ?? ''}|${q(s.w)}|${q(s.h)}|${s.words}|${said}`
+    return `${name}${isLit(name, ground) ? '+lit' : ''}|${t.font}|${t.px}|${t.wrap ?? ''}|${t.align ?? ''}${t.cut ? ' cut' : ''}|${t.lead ?? ''}|${q(s.w)}|${q(s.h)}|${s.words}|${said}`
   },
   make(s, ctx) {
     const ground = groundOf(s, ctx)
     const name = styleName(ground, s.tone, s.type!.font, s.type!.ink)
     const said = words(s.words!, s.text)
-    const lit = name === 'gloss:light' && ground !== 'smoked'
+    const lit = isLit(name, ground)
     const data = lit ? lifted(dataOf(s, said, styles()[name]!)) : ground === 'frost' ? lowered(dataOf(s, said, styles()[name]!), capDrop(s, ctx)) : dataOf(s, said, styles()[name]!)
     const over = ground === 'glass'
     if (over || s.words!.startsWith('runtime:')) {
