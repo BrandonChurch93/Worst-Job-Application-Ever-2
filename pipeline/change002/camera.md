@@ -727,3 +727,36 @@ The fold rule is committed at -0.65, one side drawn: in `seat` in `src/cursor/ac
 
 Test: `tests/b-camera.test.ts`, "its rubber does not draw a piece of a hose that faces the eye with its back, and seats a hose at its far wall" pins the number, that the rule stands once in the shader, and that the rubber draws its front side only. On the rubber of ec152e5d it fails with `expected -1 to be greater than 5144`.
 
+### After the commit: the frames between, and the black star (the Builder's orders of 01:13Z and 01:30Z)
+
+Head 51727617. Nothing here changes `src`.
+
+The frames between the swept ones, N against T at draft, px over 30 in a channel (px over 8, most):
+
+| frame | over 30 (over 8, most) | frame | over 30 (over 8, most) |
+|---|---|---|---|
+| 9916 | 0 (0, 4) | 9961 | 0 (24, 11) |
+| 9921 | 0 (0, 6) | 9966 | 2 (30, 67) |
+| 9926 | 0 (1, 9) | 9971 | 0 (0, 7) |
+| 9931 | 0 (0, 4) | 9976 | 0 (0, 8) |
+| 9936 | 0 (67, 18) | 9981 | 0 (0, 1) |
+| 9941 | 0 (37, 13) | 9986 | 0 (0, 5) |
+| 9946 | 0 (14, 12) | 9991 | 0 px differ |
+| 9951 | 0 (41, 27) | 9996 | 0 px differ |
+| 9956 | 0 (0, 2) | 10001 | 0 px differ |
+
+- 9966 at final: 16 px over 8 at (1652 to 1656, 530 to 535); 1 px over 30, at (1655, 531): N (109, 72, 37), T (150, 127, 111), 74 levels in one channel, 53.4 in luma. That is stronger than 9990 at final (0 px over 30, most 18).
+- 9962 to 9970, every frame, draft: a px over 30 on 1 of the 9 frames (9966: 2 px, strongest 67).
+- What I SEE (`proof/camera/fold2-9966.jpg`, N and T at 4 times and at real size, final): at 4 times T has one pale grey px on the blurred brown limb. At real size I find it as a single speck when I know the place. The Builder did not find it at real size and let the ruling stand.
+
+The black star on 10095 to 10134, MEASURED by drawing the triangles of 10125 by hand from the vertex buffers:
+
+- It is not the limb's round end. The arm's pole (ring 0) lies at (412, 820) on screen, inside the body, 34 px from the star.
+- The round end that is seen is a bend: the hose leaves the body and turns back within rings 2 to 6, their centres 2.0 to 3.6 page px apart at a radius of 3.9 to 4.0. The tube folds, as at the shoulder on 10452.
+- The black px at (377 to 379, 820 to 824) are front faces of the quads between rings 3 and 4, places 8 to 10 round the ring. Their smooth normals stand 104 to 121 degrees off the true face (-0.23 to -0.52), so the rule at -0.65 keeps them and they are shaded black.
+- Arm hose px more than 30 levels darker than the hose's median within 10 px. At final: 10095 0 (28.3 at most), 10110 3 (33.9), 10125 6 in one piece (40.1). At draft, every 3rd frame: 0 on 10086 to 10092; 3, 1, 3, 2, 3, 5, 7, 7, 7, 11, 10, 10, 10, 8 on 10095 to 10134; 0 on 10137 and 10140. Strongest 44.1. Seen for 40 to 44 frames.
+- The same count on 10125 at final gives a second piece, 9 px, 33.6 at most, at (507, 841). It is not a star: there the hose passes under the corner of the white body and its tone falls evenly from about 100 to about 40 over 10 px. I SEE a soft shade, no spot and no crack.
+- What I SEE (`proof/camera/star-final.jpg`, final, 4 times and real size; `proof/camera/star-stretch.jpg`, draft, 4 times): a small black star on the hose's bend from 10095, largest on 10122 to 10131. At real size at final I find a dark dot on 10125, hardly on 10110, not on 10095.
+
+Not mended: the order allowed a mend only if the cause was the round end. Proposed to the Builder and not built: in place of the drop, shade a piece whose normal disagrees with its face by the face's own direction. Nothing would be dropped, so no far room could show, and the star's px would be lit like the rubber round them. Its costs: the second small tooth in the white edge on 10452 to 10500 comes back (8 px in place of 4), folded patches may show flat facets, and every px where face and normal disagree at all changes, so the tone frames and the sweep would have to be drawn again. Dropping only where the same limb lies behind is not sound in one draw. The cause proper is the hose's path, tighter than the hose is thick where it leaves the body; that is the arms' shape and outside these orders.
+
