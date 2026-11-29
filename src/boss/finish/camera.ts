@@ -106,7 +106,7 @@ const BEHIND: Key = { at: [141, 59, 56], az: -195, el: 14, tall: 300, fov: 56 }
 const ROWS: Row[] = [
   { name: 'dive', after: 'arms', from: 0, view: 'charge', dive: true },
   { name: 'face', after: 'arms', from: 0.5, view: 'charge', a: wider(CAMERA.charge, 1.12), b: wider(CAMERA.charge, 0.92) },
-  { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 151], az: -318, el: -8.4, tall: 440, fov: 60 }, b: { at: [0, 0, 149], az: -314, el: -8.4, tall: 424, fov: 60 } },
+  { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 196], az: -318, el: -8.4, tall: 540, fov: 60 }, b: { at: [0, 0, 192], az: -314, el: -8.4, tall: 520, fov: 60 } },
   { name: 'behind', after: 'fire', from: 0, view: 'fire', a: wider(BEHIND, 1.06), b: BEHIND },
   { name: 'rise', after: 'fire', from: 0.9, view: 'end', a: BEHIND, b: { at: CAMERA.top.at, az: CAMERA.top.az, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift' },
   { name: 'top', after: 'fire', from: CAMERA.rise[1], view: 'above' }

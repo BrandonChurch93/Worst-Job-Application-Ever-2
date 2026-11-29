@@ -131,8 +131,8 @@ export function rocks(n: number = MOST.rocks): Rock[] {
     const q = Math.sqrt(1 - az * az)
     const axis: [number, number, number] = [q * Math.cos(ax), q * Math.sin(ax), az]
     if (kind === 2) out.push({ kind, a: (QUAKE.slabAt[i % QUAKE.slabAt.length]! + 14 * (u - 0.5)) * (Math.PI / 180), r: 92 + 46 * v, size: [22 + 9 * w, 15 + 6 * u, 4.6 + 1.6 * v], from: 0.5 + 0.22 * w, high: 70 + 80 * u, spin: 0.45 + 0.4 * v, axis, turn: w * TAU, seed: u })
-    else if (kind === 1) out.push({ kind, a: u * TAU, r: 58 + 165 * Math.sqrt(v), size: [7.5 + 6 * w, 6 + 5 * u, 5 + 4 * v], from: 0.26 + 0.36 * w, high: 50 + 120 * v, spin: 0.4 + 0.6 * u, axis, turn: w * TAU, seed: v })
-    else out.push({ kind, a: u * TAU, r: 44 + 250 * Math.sqrt(v), size: [1.6 + 2 * w, 1.5 + 1.8 * u, 1.2 + 1.5 * v], from: 0.06 + 0.4 * w, high: 28 + 170 * u, spin: 1.6 + 2.6 * v, axis, turn: w * TAU, seed: w })
+    else if (kind === 1) out.push({ kind, a: u * TAU, r: 58 + 165 * Math.sqrt(v), size: [7.5 + 6 * w, 6 + 5 * u, 5 + 4 * v], from: 0.26 + 0.36 * w, high: 60 + 240 * v, spin: 0.4 + 0.6 * u, axis, turn: w * TAU, seed: v })
+    else out.push({ kind, a: u * TAU, r: 44 + 250 * Math.sqrt(v), size: [1.6 + 2 * w, 1.5 + 1.8 * u, 1.2 + 1.5 * v], from: 0.06 + 0.4 * w, high: 28 + 300 * u, spin: 1.6 + 2.6 * v, axis, turn: w * TAU, seed: w })
   }
   return out
 }
@@ -360,18 +360,18 @@ function arcStuff(): THREE.ShaderMaterial {
       void main() {
         float amp = 0.42 * uWide;
         float env = min(1.0, min(vUv.x, 1.0 - vUv.x) * 7.0);
-        float off = (jag(vUv.x, 7.0, vArc.x) * 0.62 + jag(vUv.x, 19.0, vArc.x + 0.37) * 0.22) * amp * env;
+        float off = (jag(vUv.x, 11.0, vArc.x) * 1.3 + jag(vUv.x, 29.0, vArc.x + 0.37) * 0.42) * amp * env;
         float y = (vUv.y - 0.5) * uWide;
-        float wv = 0.45 + 1.9 * h21(vec2(floor(vUv.x * 9.0), vArc.x * 53.0));
+        float wv = 0.3 + 1.3 * h21(vec2(floor(vUv.x * 11.0), vArc.x * 53.0));
         float d = abs(y - off);
         float core = smoothstep(wv, wv * 0.3, d);
-        float halo = exp(-d * d / (4.0 + 6.0 * wv));
+        float halo = exp(-d * d / (2.0 + 3.0 * wv));
         float x0 = 0.28 + 0.36 * h21(vec2(vArc.x * 91.0, 2.0));
         float f = (vUv.x - x0) / 0.3;
         float way = h21(vec2(vArc.x * 13.0, 5.0)) < 0.5 ? -1.0 : 1.0;
-        float offF = off + (way * f * 0.5 + jag(vUv.x, 23.0, vArc.x + 0.71) * 0.12) * amp;
-        float fork = step(0.0, f) * step(f, 1.0) * smoothstep(0.9 - 0.5 * f, 0.15, abs(y - offF));
-        float a = max(max(core, fork * 0.9), halo * 0.4) * vArc.y;
+        float offF = off + (way * f * 0.3 + jag(vUv.x, 23.0, vArc.x + 0.71) * 0.2) * amp;
+        float fork = step(0.0, f) * step(f, 1.0) * smoothstep(0.7 - 0.4 * f, 0.12, abs(y - offF));
+        float a = max(max(core, fork * 0.9), halo * 0.28) * vArc.y;
         if (a < 0.004) discard;
         gl_FragColor = vec4(mix(vec3(1.0, 0.6, 0.15) * 1.1, vec3(1.0, 0.95, 0.75) * 1.7, max(core, fork)), a);
       }`
