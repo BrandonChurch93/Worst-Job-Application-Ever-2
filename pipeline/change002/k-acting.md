@@ -46,3 +46,42 @@ No code changed. All pictures below are the figure alone, drawn by the finish ha
 - `proof/k-acting/act2-steps.png` (1200 by 900): the four back-foot steps, each with the frame before, the named frame, the frame after and the top of the lift, at 0.75, crop fixed on the floor.
 - MEASURED: the named frames are the start of each lift (0.6 to 1.6 figure px). The top comes three frames later and is 3.4 to 3.5 figure px, about 14 px on a 1920 frame; the foot goes back 5.4, 4.5, 3.5 and 2.5 figure px. On the sheet the lift can hardly be told from the frame before. This is a weakness, not a fault: the code does what it says.
 - STATED: the body of the arrow acts by its lean, its hip, its stretch and its tremble, the legs by the fold of the knees and the steps. There is no face.
+
+## Order ACT-3 and ACT-3b, third pass (22:16Z, 29 November)
+
+Code: `src/boss/finish/acting.ts` and `tests/k-acting.test.ts` only. No material, no camera, no rig, no mark of the page was touched. `LAST.wait` and `LAST.speed` are as they were.
+
+The marks, all in one place at the top of `acting.ts`, in seconds after the beam leaves:
+
+- `SEEN.until` 0.9: the camera stays behind the figure until then (its cut to the rise, film frame 9891). If the cut moves, this one number follows it.
+- `SEEN.land` 0.11: step 2 has landed that long before the cut.
+- `SEEN.hot` 0.38: the shudder is strongest until then (film frame 9860).
+- `GIVE.at`: the four steps at 0.02, 0.34, 1.2 and 2.0 of the beam's time; the second is worked out from `SEEN`, the last two play on the site only.
+- `GIVE.lift` 9, `GIVE.dip` 3.5, `GIVE.step` 0.17, `SHUDDER.hz` 13.5.
+
+What changed:
+
+- Recoil. The kick dies as a square from the snap, the brace comes in from 0.1 to 0.4 s, the arms give 16 px at the kick. MEASURED on the film's inputs: lean -0.12 at 9837, +0.17 at 9839, 0.01 at 9842, -0.22 at 9848, -0.37 at 9855, settled at -0.32 by 9864. The body is leaning into the beam again 9 frames after the snap.
+- Steps. MEASURED: step 1 lifts 9845 to 9854, top 9.0 figure px at 9849, lands 9854; step 2 lifts about 9875 to 9884 and lands about 9885. The foot goes back 9.0, 8.7, 8.0 and 7.7 figure px. The hip dips 3.5 figure px on each landing.
+- The lift limit of the finish stage is named, not moved: `tests/b-finish.test.ts` line 205 holds each foot to `WALK.lift` (3 figure px, `src/cursor/stand/rig.ts` line 180) from the walk mark on only. The steps come before the walk mark, so the limit does not meet them.
+- Shudder. The whole figure tips at 13.5 a second, the hands with it, strongest until `SEEN.hot`, weaker after, and again at each of the boss's five breaks. It is added after the beam's origin is worked out, so the beam is as steady as before.
+- Charge. The hip sinks 8 px (was 4.5), with more lean and wider feet.
+- Breath. The standing breath under the walk is gone. The breath on the knees is deeper (hip 5.5, stretch 0.1), film frames 10277 to 10313.
+
+Proof. The sheets are on the scratch branch `agent/k-acting-shots` (this branch merged with the camera's cuts and the dark room; never merged back here), in `pipeline/change002/proof/k-acting/`, film frames from the film's own camera at the draft tier, before above and after below, crops on the figure at the film's size:
+
+- `ba-recoil-1.png`, `ba-recoil-2.png`: 9837 to 9848, every frame.
+- `ba-steps.png`: steps 1 and 2 at start, top, landing and dip.
+- `ba-end.png`: 10045 to 10117. `ba-knees.png`: 10236 to 10314.
+- `ba-outline-count.png`: the count asked for in ACT-3b.
+
+The count. A model of the body's outline and the two hands is laid through the film's camera of each frame onto 1920 by 1080, and the pixels that differ from the frame before are counted. It is a model, not the drawn pixels; the drawn body is about a tenth larger.
+
+- MEASURED, film's camera, median changed pixels a frame: 9838 to 9848 before 36,865, after 32,914; 9849 to 9891 before 12,305, after 10,893; least 2,566 before, 2,428 after.
+- MEASURED, camera held still at 9860 (the figure's own change): 9838 to 9848 before 15,168, after 14,863; 9849 to 9891 before 4,567, after 5,730; least 741 before, 479 after.
+- STATED: by this count the figure was never still, and the camera's own shake changes the outline two to three times more than the acting does. With the film's camera the third pass does not raise the count. The count does not tell whether an action reads; the next two numbers do more.
+- MEASURED, height, camera held still: the tip of the arrow goes 32 px lower on the 1920 frame at the landing of step 1 (331 at 9853, 363 at 9855) and 50 px lower at step 2 (326 at 9883, 376 at 9887). Before, it stayed within 332 to 337 from 9883 to 9889.
+- MEASURED, sideways, camera held still, tip's x with a five frame mean taken off: 9861 to 9889 mean 3.0 px after, 0.9 before; 9842 to 9860 mean 4.7 px after, 3.5 before.
+- MEASURED, size: by 9889 the figure has come 22.7 figure px toward the camera (skid 4.6, steps 9.2 and 8.9).
+- NOT MET, the feet: the catching (back) foot lies at about (1876, 1317) at the top of step 1 and (2029, 1450) at step 2 on a 1920 by 1080 frame, so below and right of the frame. Only the front foot is in view. Acting cannot bring it in; the framing is the camera helper's.
+- UNKNOWN: how it reads in motion. No clip of the film's shot was drawn.
