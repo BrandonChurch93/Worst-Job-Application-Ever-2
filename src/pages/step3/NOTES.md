@@ -194,3 +194,7 @@ Not a finished build: two trials for pictures, asked for by the address (`?rest=
 ### The setting (Order PV7, point 1)
 
 `REST.page` in `rest.ts` is the page's rest: `was`, `a` or `b`. It is `b`, a DRAFT: the button's words are not approved, and `a` is the same page without the button. The address may ask for another: `?rest=was`, `?rest=a`, `?rest=b`. No number of the config was changed.
+
+### The waiting port draws motes (Order PV7, point 6)
+
+On frames drawn in a row the waiting port's draw of Order PV6 read as rays and as rings of thin line round the port, not as dust going in: long thin streaks, all pointing at the centre, and three closed rings of arcs. While it only waits it now draws motes: a streak is 0.22 of its length, half are left out, no ring of air is drawn (`DRAW.wait` in `src/table/real/frame/suction.ts`, asked for with a third number of `loader.draw`). As the pull winds up, over `LEAN.early`, the draw becomes the fight's own. The fight's draw, which the film and the video's first frame show, is not changed. `REST.motes` false gives the streaks of Order PV6 back.

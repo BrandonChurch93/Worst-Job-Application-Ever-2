@@ -13,6 +13,8 @@ export const REST = {
   // How hard the port draws while it waits, of 1, and from how far, of the whole reach of its streaks; the reach grows to the whole as the port winds up.
   idle: 0.3,
   reach: 0.55,
+  // While it only waits the port draws motes in place of streaks (Order PV7, point 6): shorter, fewer, and no ring of air. False: the streaks of Order PV6.
+  motes: true,
   // The track: the mark, its size in px, the px from one to the next, how fast they travel a second, how far before the port's ring the last one stands, and how much faster they run each second once the port has the arrow.
   mark: '\u203a',
   px: 40,
