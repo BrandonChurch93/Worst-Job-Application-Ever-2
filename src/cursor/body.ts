@@ -176,6 +176,8 @@ interface State {
   dir: number
   feel: Feel
   gulp: number
+  dry: number
+  parched: boolean
   strips: LooseStrip[] | null
   seed: number
   shreds: number
@@ -223,7 +225,7 @@ interface State {
 
 const fresh = (x: number, y: number): State => ({
   x, y, z: hover, vx: 0, vy: 0, vz: 0, squash: 1, squashV: 0, lean: 0, spin: 0, stride: 0, fast: 0, acting: 'plain', reaction: null, reactionLeft: 0,
-  damage: [], windowLeft: 0, leanV: 0, spinV: 0, bend: 0, bendV: 0, foot: 1, drag: 0, ticks: 0, dir: 1, feel: freshFeel(), gulp: -1,
+  damage: [], windowLeft: 0, leanV: 0, spinV: 0, bend: 0, bendV: 0, foot: 1, drag: 0, ticks: 0, dir: 1, feel: freshFeel(), gulp: -1, dry: 0, parched: false,
   strips: null, seed: config.seed, shreds: 0, sprout: 0, sproutV: 0, strain: 0, grip: 0, shed: 0, shedHands: null, arms: false, hands: null, onPage: true, inBall: false, face: null, air: null, ground: 0, aloft: false, taken: null, takenFor: 0, drive: null, handback: 1, shove: null, from: { x, y }, aimed: null, struck: null, pressed: null, held: 0, sway: null, swing: 0, centred: false
 })
 
@@ -438,6 +440,11 @@ export class CursorBody {
   // A swing of the arrow's angle, `amount` radians to each side at first, `hz` swings a second, that dies away to nothing over `seconds`.
   wobble(amount: number, hz: number, seconds: number): void {
     this.s.sway = { amount, hz, whole: Math.max(dt, seconds), t: 0 }
+  }
+
+  // No swallow begins in the next `seconds`: one that would be cut off part way down is not started. A swallow under way runs to its end, and the body's dip at the start of a swallow is kept.
+  dry(seconds: number): void {
+    this.s.dry = Math.max(this.s.dry, seconds)
   }
 
   aim(turn: number | null): void {
@@ -719,8 +726,11 @@ export class CursorBody {
     s.bendV += (SPRING.bend.k * (s.feel.bend + (pose ? pose.bend : 0) - ax * 0.9 - ay * 0.35 - s.bend) - SPRING.bend.c * s.bendV) * dt
     s.bend = Math.max(-1, Math.min(1, s.bend + s.bendV * dt))
     const beat = s.ticks % GULP.every
-    s.gulp = s.acting === 'nervous' && beat < GULP.steps ? beat / GULP.steps : -1
-    if (s.gulp === 0) s.squashV -= 1.6
+    if (beat === 0) s.parched = s.dry > 0
+    if (s.dry > 0) s.dry = Math.max(0, s.dry - dt)
+    const swallow = s.acting === 'nervous' && beat < GULP.steps
+    s.gulp = swallow && !s.parched ? beat / GULP.steps : -1
+    if (swallow && beat === 0) s.squashV -= 1.6
     if (s.reaction !== null) {
       if (s.held > dt / 2) s.held -= dt
       else {
