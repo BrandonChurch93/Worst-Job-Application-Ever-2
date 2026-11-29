@@ -20,6 +20,7 @@ export const QUAKE = {
   echoRocks: 9,
   echoLift: 0.4,
   slabs: 3,
+  slabAt: [40, 82, 182] as const,
   fists: 13,
   lift: 1.3,
   gravity: 900,
@@ -91,8 +92,8 @@ export function rocks(n: number = MOST.rocks): Rock[] {
     const az = h(i, 55) * 2 - 1
     const q = Math.sqrt(1 - az * az)
     const axis: [number, number, number] = [q * Math.cos(ax), q * Math.sin(ax), az]
-    if (kind === 2) out.push({ kind, a: ((i + 0.25 + 0.5 * u) / QUAKE.slabs) * TAU + 0.9, r: 92 + 70 * v, size: [15 + 6 * w, 10 + 4 * u, 3.4 + 1.2 * v], from: 0.5 + 0.22 * w, high: 52 + 56 * u, spin: 0.45 + 0.4 * v, axis, turn: w * TAU, seed: u })
-    else if (kind === 1) out.push({ kind, a: u * TAU, r: 58 + 165 * Math.sqrt(v), size: [5.5 + 4.5 * w, 4.5 + 3.5 * u, 3.5 + 3 * v], from: 0.26 + 0.36 * w, high: 42 + 108 * v, spin: 0.8 + 1.1 * u, axis, turn: w * TAU, seed: v })
+    if (kind === 2) out.push({ kind, a: (QUAKE.slabAt[i % QUAKE.slabAt.length]! + 14 * (u - 0.5)) * (Math.PI / 180), r: 105 + 60 * v, size: [22 + 9 * w, 15 + 6 * u, 4.6 + 1.6 * v], from: 0.5 + 0.22 * w, high: 70 + 80 * u, spin: 0.45 + 0.4 * v, axis, turn: w * TAU, seed: u })
+    else if (kind === 1) out.push({ kind, a: u * TAU, r: 58 + 165 * Math.sqrt(v), size: [7.5 + 6 * w, 6 + 5 * u, 5 + 4 * v], from: 0.26 + 0.36 * w, high: 50 + 120 * v, spin: 0.8 + 1.1 * u, axis, turn: w * TAU, seed: v })
     else out.push({ kind, a: u * TAU, r: 44 + 250 * Math.sqrt(v), size: [1.6 + 2 * w, 1.5 + 1.8 * u, 1.2 + 1.5 * v], from: 0.06 + 0.4 * w, high: 28 + 170 * u, spin: 1.6 + 2.6 * v, axis, turn: w * TAU, seed: w })
   }
   return out
