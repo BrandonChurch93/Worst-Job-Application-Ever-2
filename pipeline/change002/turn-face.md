@@ -55,3 +55,16 @@ Tests of other units changed because they held the rebound: fix-turn, stage-turn
 - The look of the pinball film frames listed above: no film frame was rendered.
 - Live turns of steps 2 to 5, and the quotes strip and table scroll places of the careers page: not captured.
 - Things seen through glass: that pass has no stencil.
+
+## Film frames looked at (18:17Z 11-29)
+
+Rendered with `npm run seq -- --format hd --tier draft`, before from a worktree at 9ce53f67, after from 0a323f65; px differing by more than 6 levels, MEASURED:
+- 4760 (pinball arriving, near edge on): 123. The crown of the step dot stood 3 px over the slab's far edge and is cut level with it.
+- 4768: 0. 7256: 0.
+- 7268 (pinball leaving): 3,482 at x 886 to 1024, y 0 to 43. The piece of the tube past the slab's top edge is gone; the tube on the slab is whole.
+- 7284, 7288, 7292 (boss arriving): 0.
+- 10416 and 10422 (boss leaving): 98,938 and 201,122. Before, the arena floor ran past the slab to the picture's edge; after, it ends at the slab's outline. At 10422, 192,431 of the px lie outside the outline and 18 on the slab away from it. The nearest column stands 38 px inside the left edge and is whole.
+
+Correction: the list of film frames that change with point 1 lacked the boss arena's leaving turn, 10406 to 10435 (STATED from the two frames rendered). The probe counted shapes; the arena floor's shape lies inside the window, its mesh does not.
+
+Not made, offered to the Builder: a flag on the maker of the arena floor that gives it the marking hooks of the ground, should the floor be wanted out to the picture's edge.
