@@ -323,14 +323,14 @@ const CAP_GRAIN = true
 const CAP_GRAIN_DEPTH = 0.29
 const CAP_GRAIN_PER_PIXEL = 0.9
 const CAP_GRAIN_SIZE = 256
-// TRIAL (Orders PV7g and PV7h): one button colour across the pages. The key is nearer to the upper left of the page than to the lower
-// right and the studio's soft box stands at the upper left, so a cap at the upper left is lighter than one at the lower right and
-// carries the soft box as a veil. A cap named here is drawn where it stands and lit as if it stood where step 1's Continue stands:
-// the key's strength, the key's gleam and the studio's reflection are those of that place. Its shade is read at its own place. The
-// light, the studio and the material are untouched; every other cap is as it was.
-const CAP_LIT_AS_CONTINUE = new Set(['start-cap', 'accept-cap'])
-// The middle of step 1's Continue in the world: the page's px from the middle of the screen, y up.
-const continuePlace = (): THREE.Vector2 => new THREE.Vector2(RIGHT - buttonWidth('copy:step1.continue') / 2 - 960, 540 - (ACTION.y + config.scale.sizes.button / 2))
+// TRIAL (Orders PV7g to PV7i): one button colour across the pages. The key is nearer to the upper left of the page than to the lower
+// right and the studio's soft box stands at the upper left, so a cap at the upper left would be lighter than one at the lower right
+// and carry the soft box as a veil. Every orange cap of this maker is drawn where it stands and lit as if it stood where step 1's
+// Continue stands: the key's strength, the key's gleam and the studio's reflection are those of that place. Its shade is read at
+// its own place. The place is kept from the key, which goes with the view, so it holds on a page that has scrolled. The light, the
+// studio and the material are untouched.
+// The middle of step 1's Continue as it lies from the key: the page's px, y up.
+const continuePlace = (): THREE.Vector2 => new THREE.Vector2(RIGHT - buttonWidth('copy:step1.continue') / 2 - 960 - look.key.at[0], 540 - (ACTION.y + config.scale.sizes.button / 2) - look.key.at[1])
 
 let capGrain: THREE.DataTexture | null = null
 // The site's own grain heights without their pits and lumps, as one tiling picture with its smaller copies, so that it fades and does not sparkle when the cap is drawn small.
@@ -360,25 +360,24 @@ function capGrainPicture(): THREE.DataTexture {
 
 // The line of three.js by which a surface learns where it stands before the view.
 const CAP_PLACE_LINE = 'vViewPosition = - mvPosition.xyz;'
-const grainedCaps = new Map<string, THREE.Material>()
+const grainedCaps = new Map<THREE.Material, THREE.Material>()
 // A cap's own copy of its material, the same in every number, with the grain laid over its colour. The grain is read at the
 // cap's own place, so it lies still on the cap whatever the cap, the page or the view does. It is whole on the top, thins over
 // the shoulder and is gone on the wall. Its mean is nought, so the colour of the cap is the material's.
-function grainedCap(of: THREE.Material, asContinue = false): THREE.Material {
-  const name = `${of.uuid}:${asContinue}`
-  const hit = grainedCaps.get(name)
+function grainedCap(of: THREE.Material): THREE.Material {
+  const hit = grainedCaps.get(of)
   if (hit) return hit
   const m = of.clone()
   const picture = { value: capGrainPicture() }
-  const litAt = { value: asContinue ? new THREE.Vector3(continuePlace().x, continuePlace().y, 1) : new THREE.Vector3() }
+  const litAt = { value: continuePlace() }
   m.onBeforeCompile = (shader, renderer) => {
     of.onBeforeCompile(shader, renderer)
     if (!shader.vertexShader.includes('#include <begin_vertex>') || !shader.fragmentShader.includes('#include <color_fragment>') || !shader.vertexShader.includes(CAP_PLACE_LINE)) throw new Error('The surface code of this three.js release is not the one this build was written for')
     shader.uniforms.wjaCapGrain = picture
     shader.uniforms.wjaCapLitAt = litAt
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWjaCapAt;\nuniform vec3 wjaCapLitAt;')
-      .replace(CAP_PLACE_LINE, 'vViewPosition = - mvPosition.xyz - ( viewMatrix * vec4( ( wjaCapLitAt.xy - modelMatrix[ 3 ].xy ) * wjaCapLitAt.z, 0.0, 0.0 ) ).xyz;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWjaCapAt;\nuniform vec2 wjaCapLitAt;\nuniform vec4 wjaKeyAt;')
+      .replace(CAP_PLACE_LINE, 'vViewPosition = - mvPosition.xyz - ( viewMatrix * vec4( wjaKeyAt.xy + wjaCapLitAt - modelMatrix[ 3 ].xy, 0.0, 0.0 ) ).xyz;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvWjaCapAt = vec3( position.xy, objectNormal.z );')
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWjaCapAt;\nuniform sampler2D wjaCapGrain;')
@@ -390,7 +389,7 @@ function grainedCap(of: THREE.Material, asContinue = false): THREE.Material {
 	}`)
   }
   m.customProgramCacheKey = () => `${of.customProgramCacheKey()}-cap-grain`
-  grainedCaps.set(name, m)
+  grainedCaps.set(of, m)
   return m
 }
 
@@ -512,7 +511,7 @@ function capsule(s: Shape, round: number): THREE.Object3D {
     const top = h - BUTTON_CROWN
     const points: ProfilePoint[] = [[0, 0, true], [0, top - rise], ...arc(0, top - rise, wide, rise, 10).slice(1), ...[0.75, 0.5, 0.25, 0.05].map((t): ProfilePoint => [half - (half - wide) * t, top + BUTTON_CROWN * (1 - t * t)])]
     const stuff = s.tone === 'metal' ? materials().waiting : toneMaterial(s.tone)
-    const cap = mesh(shared(`cap:${dims(s)}:${round}`, () => sweep(outlineOf(s, 0, 18), profile(points))), (CAP_GRAIN || CAP_LIT_AS_CONTINUE.has(s.id)) && stuff === materials().orange ? grainedCap(stuff, CAP_LIT_AS_CONTINUE.has(s.id)) : stuff)
+    const cap = mesh(shared(`cap:${dims(s)}:${round}`, () => sweep(outlineOf(s, 0, 18), profile(points))), stuff === materials().orange ? grainedCap(stuff) : stuff)
     // TRIAL (Order PV7d): a cap is drawn into a lamp's shadow map a hair farther from the lamp than it stands, so its own top is
     // never behind itself there and the cap does not shade itself. Its shade on the page and the shade it takes from what stands
     // over it are read from the same map as before. The step back is this mesh's alone: it is taken off again after its pass.
