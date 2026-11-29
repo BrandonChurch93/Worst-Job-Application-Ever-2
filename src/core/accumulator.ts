@@ -45,7 +45,7 @@ export function targetKind(renderer: THREE.WebGLRenderer): TargetKind {
 }
 
 function makeTarget(w: number, h: number, type: THREE.TextureDataType, depth: boolean, multisamples = 0): THREE.WebGLRenderTarget {
-  const t = new THREE.WebGLRenderTarget(w, h, { type, format: THREE.RGBAFormat, depthBuffer: depth, stencilBuffer: false, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, generateMipmaps: false, samples: multisamples })
+  const t = new THREE.WebGLRenderTarget(w, h, { type, format: THREE.RGBAFormat, depthBuffer: depth, stencilBuffer: depth, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, generateMipmaps: false, samples: multisamples })
   t.texture.colorSpace = type === THREE.UnsignedByteType ? THREE.SRGBColorSpace : THREE.NoColorSpace
   return t
 }
@@ -117,7 +117,8 @@ void main() {
   keepDepth(on: boolean): void {
     if (on && !this.deep) {
       this.deep = makeTarget(this.width, this.height, this.sampleType, true, this.multisamples)
-      const d = new THREE.DepthTexture(this.width, this.height)
+      const d = new THREE.DepthTexture(this.width, this.height, THREE.UnsignedInt248Type)
+      d.format = THREE.DepthStencilFormat
       d.minFilter = THREE.NearestFilter
       d.magFilter = THREE.NearestFilter
       this.deep.depthTexture = d

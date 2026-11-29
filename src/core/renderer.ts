@@ -41,6 +41,10 @@ export const slabTurn = (scene: THREE.Scene): SlabTurn | null => {
   return t && Math.abs(t.angle) > 1e-6 ? t : null
 }
 
+// What the picture's stencil holds wherever the slab of the page is drawn. A page that lies flat fills its picture, so the whole of it holds the mark; while the slab turns only its own outline does,
+// and what stands on the page is drawn where the mark is and nowhere else: a thing that reaches past the slab's edge ends at that edge.
+export const SLAB_MARK = 1
+
 // The knock a seating slab gives whoever looks at it: the camera goes `push` of its height over the page toward it and `rise` page units down, for the frames the page says.
 export interface ViewJolt { push: number; rise: number }
 export const viewJolt = (scene: THREE.Scene): ViewJolt | null => (scene.userData.jolt as ViewJolt | null | undefined) ?? null
@@ -484,7 +488,8 @@ export class Engine {
     this.lens = l ? { near: shot.camera.near, far: shot.camera.far, focus: l.focus, reach: (l.aperture * this.height) / (4 * l.focus * Math.tan((shot.camera.fov * Math.PI) / 360)) } : null
     const restore = this.beforeSample?.(shot, view)
     r.setRenderTarget(this.acc.sample)
-    r.clear(true, true, false)
+    r.state.buffers.stencil.setClear(turn ? 0 : SLAB_MARK)
+    r.clear(true, true, true)
     r.render(shot.scene, shot.camera)
     this.sampleBounds?.apply(r, this.acc.sample)
     if (restore) restore()

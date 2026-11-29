@@ -1081,9 +1081,9 @@ function wholeGroups(cfg, unit, facts) {
 }
 
 // The page turn in steps, as the stage plays it (src/stage/stage.ts, src/stage/turn.ts), counted from the first step of the new page, when it stands on its edge:
-// `seat` the page meets the stage, `flat` its last knock is over and the slab lies flat, `quiet` the loose things on it have stopped shivering.
+// `seat` the page meets the stage, `flat` the slab lies flat for good, which is the step of the seat, `quiet` the loose things on it have stopped shivering.
 // `lead` steps of the old page lying flat come first, `still` frames after `quiet` come last. A stepped test holds the first three against the stage's own numbers.
-export const TURNS = { seat: 18, flat: 27, quiet: 31, lead: 2, still: 4 }
+export const TURNS = { seat: 18, flat: 18, quiet: 31, lead: 2, still: 4 }
 // The key press: its run starts `before` frames before the press and ends `after` frames after the release. `mark` stands under a frame in which the visitor holds the mouse button.
 // `rest`: after it lets a key go the visitor stays where it is, hands still, for this many steps before it walks on. `spent`: a bolt of a turret (1500 px a second, TURRET.boltSpeed
 // in src/pages/step1/turrets.ts) crosses the whole 1920 px page in fewer steps than this, so this long after the turrets' last shot none is in the air.

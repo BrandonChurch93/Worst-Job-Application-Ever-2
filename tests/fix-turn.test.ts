@@ -26,11 +26,10 @@ describe('the seat of the page turn', () => {
     expect(Math.abs(arriveTurn(seatedAt()))).toBeLessThan(1e-12)
   })
 
-  it('covers at least four degrees in each of its last three film frames, and springs back far enough to be seen in a small picture', () => {
+  it('covers at least four degrees in each of its last three film frames, and lies flat from the seat on', () => {
     const frame = seatedAt() / 18
     for (let k = 1; k <= 3; k++) expect((arriveTurn(seatedAt() - (k - 1) * frame - 1e-9) - arriveTurn(seatedAt() - k * frame)) / DEG).toBeGreaterThan(4)
-    expect(TURN.knocks[0].size).toBeGreaterThanOrEqual(2.5 * DEG)
-    expect(TURN.knocks[1].size).toBeLessThan(TURN.knocks[0].size * 0.5)
+    for (let k = 0; k <= 12; k++) expect(arriveTurn(seatedAt() + k * frame)).toBe(0)
     expect(arriveTurn(0)).toBeCloseTo(-QUARTER, 12)
   })
 })

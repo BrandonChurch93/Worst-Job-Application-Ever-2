@@ -369,6 +369,7 @@ export function* groundSteps(seed: number): Steps<Ground> {
   const m = materials()
   const root = new THREE.Group()
   root.name = 'arena-ground'
+  root.userData.endsAtSlab = true
   const wounds = yield* woundsSteps()
   yield
   const s = yield* slabsSteps()
