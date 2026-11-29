@@ -1375,3 +1375,39 @@ DECIDED:
 Checks, MEASURED on aee66f92 with no browser job beside: tests/b-shell-* (17 files) with tests/site-backing, marketing, ui, audio-cues, audio-own-times, film-captions-place and b-step2-arrow-seen: 26 files, 353 tests, VITEST EXIT 0; npx tsc --noEmit -p .: TSC EXIT 0.
 
 Picture: proof/session/order-g7.png (1600x704): frames 8600, 8650, 8690, 8715, 8724, 8745, 8770 whole at 400x225 with this lane's caption pictures laid over, and 8715 and 8770 at real size round the panel.
+
+## 25. ORDER G8: the row's dock on the careers page, the skip control as a button, the film's still under a veil (written 2026-11-29T17:28Z)
+
+No merge of the trial: origin/agent/trial-p17 (9ce53f67) holds this lane to 2a45aa38 and differs from it only in cut/CUES.md, cut/CUTLIST.json and src/pages/step3/video/manifest.json, none of which the two points need.
+
+Point 1 (4714fe02), what was built:
+- src/ui/interface.module.css: on the careers page the row's lower edge is `max(calc(var(--bar) + var(--air)), var(--foot, 0px))` from the picture's lower edge. `--bar` is the sound bar's height (max(48px, 84 of 1920), the number the bar had; the bar now takes its height from it), `--air` is max(6px, 12 of 1920). The strip of quotes (band from 1009 of 1080) lies under the bar from end to end, so a row above the bar is above the strip. The capsule is the dark of the film's bar, rgb(30, 29, 27), with the row's pale ink and no hairline ring.
+- The sound bar no longer leaves a gap at its left for the row (`--row` is gone from the sheet and from src/ui/interface.ts): its words begin at the bar's own padding. The rule that drew the row over the bar is gone.
+- tests/b-shell-row-dock.test.ts is new, 6 tests. No test was changed or removed.
+
+Point 1, MEASURED (/tmp/sess/g8.mjs, the built page `?mode=live&assets=web&quality=low`, the row's box read from the page; the words of the strip from the layout: box y 1036.7 to 1051.3, band 1009 to 1079):
+- Before (39a018de), scroll 0: row y 1018 to 1056 at 1920x1080, 678.7 to 704 at 1280x720, 509 to 528 at 960x540. The words lie under it over the row's whole width: 14.6, 9.7 and 7.3 px high; the band 38, 25.3 and 19 px (all of the row).
+- After, scroll 0: row y 946 to 984, 630.7 to 656, 467 to 486. Overlap with the words 0, with the band 0; air to the band 25, 16.7 and 18.5 px; air to the sound bar 12, 8 and 6 px.
+- The foot of the page, before and after: the strip is out of the picture (overlap 0 both). Row y 944 to 982 and 626.7 to 652, as before; at 960x540 467 to 486, before 468 to 487 (1 px higher: the dock's 54 px is above the footer's 53).
+- x as before: 12 to 271.5, 8 to 180.9, 6 to 135.7. The page's column begins at 289 of 1920.
+- Not at rest: while the page scrolls, the strip's words pass under the row at 53 scroll positions of 4287 (53 to 105 at 1920x1080; worked out from the row's box and the layout). Before: 34 (0 to 33, among them the resting place).
+- SEEN: under the dock at scroll 0 the page is bare; the first award's small print begins to the right of the row's end and above its upper edge.
+
+Point 2 (466dac7a), what was built:
+- The skip control (src/ui/interface.ts, src/ui/icons.ts, the sheet): a button in the ring the sound control has (same ring, same round ends), the sign for "next" (a triangle and a bar, new among the icons) before its words, no underline. Its words are the locked ones and are its name for a reader that does not see; no aria-label, since content/copy.json has no other word for it and src/ui/names.ts is for controls with no word. The focus ring is the row's (2 px, the accent, 2 px off). The link to the film stays an underlined link: it is a link.
+- The film's still: while the film has not begun (`data-started='false'`) the surface over the picture is a pale veil, rgba(241, 238, 231, `--veil`) with `--veil: 0.7`. The Play disc is as it was and stands over the veil. Chosen over a dark dim because the disc is dark: on a darkened still it reads less (tried in the browser with the styles laid in, not kept), and a dark dim would have meant a new look for the disc.
+- tests/b-shell-skip-form.test.ts is new, 6 tests. No test was changed or removed.
+
+Point 2, MEASURED:
+- The row on step 1 with the skip control (/tmp/sess/g8c.mjs, the still path with the interface on): at 1920x1080 the control is x 411.5 to 677.4, y 14 to 46 (before 411.5 to 636.1), the capsule ends at 693.4 (before 652.1; the row's place in src/ui/backing.ts ends at 700). At 960x540 x 268.9 to 473.8, 24 px high, capsule end 483.8 (before 454.5). With the keyboard focus: outline solid 2 px rgb(196, 70, 15), offset 2 px, `:focus-visible` true.
+- The film not begun (/tmp/sess/g8f.mjs, `?mode=film`): the surface is the picture's box (49.8 to 1870.2 by 0 to 1024 at 1920x1080), its ground rgba(241, 238, 231, 0.7), before rgba(0, 0, 0, 0); the disc rgba(30, 29, 27, 0.9) with rgb(241, 238, 231) ink, both as before.
+- Worked out, not measured: in a window 390 wide the row with the skip control was about 30 px wider than the window before; it is about 29 px wider still.
+
+DECIDED:
+- The dock is a fixed place. A row that rides up on the strip while the page scrolls would have to jump back down once the strip has passed.
+- The dock is above the sound bar, not only above the strip: the bar covers the strip, and a row on the bar is the same fault on another ground.
+- The dark capsule is a change of look on the careers page. One rule of the sheet holds it.
+
+Checks, MEASURED with no browser job beside. On 4714fe02: the usual set with the new file, 27 files, 359 tests, VITEST EXIT 0; TSC EXIT 0. On 466dac7a: 28 files, 365 tests, VITEST EXIT 0; TSC EXIT 0. The two new files on 39a018de: both fail, VITEST EXIT 1.
+
+Picture: proof/session/order-g8.png (1400x820), before above and after below: point 1 at 1920x1080 and 960x540 (scroll 0 and the foot), point 2's row at 1920 and 960 wide and with the focus, the film not begun at 960x540 and 1920x1080.
