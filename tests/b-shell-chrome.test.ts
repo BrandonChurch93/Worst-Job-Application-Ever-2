@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { config, stepHz } from '../src/config'
 import { pages } from '../src/pages'
+import { captionLow } from '../src/ui/said'
 import { HEADER_OUT, isHeader, liveFlow, railFields, slideHeader, Stage, type Chrome, type Driver, type DrawList, type Frame, type PageMaker } from '../src/stage/stage'
 
 const still: Driver = { name: 'bot', input: () => ({ x: 960, y: 900, down: false }) }
@@ -22,7 +23,7 @@ describe('the header hook', () => {
       const s = new Stage({ mode: 'live', flow: [{ page }], pages, driver: still, seed: config.seed })
       s.advance(30)
       if (page === 'step4') expect(s.page.chrome!(), page).toEqual({ header: 1 })
-      else if (page === 'marketing') expect(s.page.chrome!(), page).toEqual({ header: 0, caption: 980 })
+      else if (page === 'marketing') expect(s.page.chrome!(), page).toEqual({ header: 0, caption: captionLow('marketing') })
       else if (page === 'step1') expect(s.page.chrome!(), page).toBeNull()
       else expect(s.page.chrome, page).toBeUndefined()
       const list: DrawList = []

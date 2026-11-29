@@ -9,6 +9,7 @@ import { layoutProblems, typeRegister } from '../src/shell/layout'
 import { hasWords, words } from '../src/shell/words'
 import { filmFlow, filmOptions, liveFlow, ScriptDriver, Stage, type Driver, type DriverView } from '../src/stage/stage'
 import type { DrawList, Pointer } from '../src/stage/types'
+import { captionLow } from '../src/ui/said'
 
 const tolerance = config.film.beatToleranceSeconds
 const beats = config.film.beats.filter((b) => b.unit === 'marketing')
@@ -63,7 +64,7 @@ describe('the careers page', () => {
     expect(page.height).toBeGreaterThan(5357)
     expect(page.height).toBeLessThan(5357 + 400)
     expect(page.gags.map((g) => g.id)).toEqual(beats.map((b) => b.id))
-    expect(page.chrome!()).toEqual({ header: 0, caption: 980 })
+    expect(page.chrome!()).toEqual({ header: 0, caption: captionLow('marketing') })
   })
 
   it('has the sections of the approved picture in its order, each on its own white sheet from edge to edge', () => {
