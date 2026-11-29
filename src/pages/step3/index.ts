@@ -1234,11 +1234,12 @@ export function makePage(): PageLogic {
         states.push('start')
         if (s.seen >= 0 && startCap && startLabel) {
           const age = s.time - s.seen
-          over['start-cap'] = { z1: config.scale.heights.button - config.scale.heights.keyTravel * Math.min(1, age / REST.down) }
+          // The label rides the cap down, then leaves it. Off the cap it is the page's ink, as the words torn off the text are: the cap's pale print does not show over the pale page (seen on the frames of Order PV7, point 3).
+          const top = config.scale.heights.button - config.scale.heights.keyTravel * Math.min(1, age / REST.down)
+          over['start-cap'] = { z1: top }
           const u = Math.max(0, (age - REST.down) / REST.flight)
           const e = u * u
-          const low = config.scale.heights.button - config.scale.heights.keyTravel
-          over['start-label'] = u >= 1 ? (null as unknown as Partial<Shape>) : u <= 0 ? { z0: low, z1: low } : { x: startLabel.x + (port.x - startLabel.w / 2 - startLabel.x) * e, y: startLabel.y + (port.y - startLabel.h / 2 - startLabel.y) * e - 60 * Math.sin(Math.PI * u), z0: low + LOOSE.lift, z1: low + LOOSE.lift, rot: REST.spin * e, moved: true }
+          over['start-label'] = u >= 1 ? (null as unknown as Partial<Shape>) : u <= 0 ? { z0: top, z1: top } : { x: startLabel.x + (port.x - startLabel.w / 2 - startLabel.x) * e, y: startLabel.y + (port.y - startLabel.h / 2 - startLabel.y) * e - 60 * Math.sin(Math.PI * u), z0: top + LOOSE.lift, z1: top + LOOSE.lift, rot: REST.spin * e, tone: 'ink', moved: true }
         }
       }
       drawLayout(out, layout, { states, runtime: { score: scoreText() }, over })
