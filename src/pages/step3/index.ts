@@ -1234,7 +1234,8 @@ export function makePage(): PageLogic {
       const pull = s.seen < 0 ? (s.phase === 'wait' ? wound : 0) : (wound + (1 - wound) * smooth(Math.min(1, (s.time - s.seen) / LEAN.rise))) * (s.phase === 'wait' || s.phase === 'pull' ? 1 : Math.max(0, 1 - (s.t - s.took) / LEAN.fall))
       if (pull > 0) LEANERS.forEach((id, i) => { over[id] = { ...over[id], ...leanOf(boxOf(layout, id), port, pull, s.time, i) } })
       // TRIAL (Orders PV6 and PV7, b): the button stands on the page, live and in the film, until the arrow is sealed, when the view is close on the port and the button out of it; once the port has the arrow its label flies to the port, and its cap is down if it was pressed.
-      if (trial === 'b' && (s.phase === 'wait' || s.phase === 'pull')) {
+      // The film's view is close on the port and the button out of it when the label has landed: the film takes the button off there, so that its frames from there on are the frames it had (left standing out of the frame it changed 18 px in 100 by one level of 255, measured on frames 4854 to 5171).
+      if (trial === 'b' && (s.phase === 'wait' || s.phase === 'pull') && !(s.mode === 'film' && s.seen >= 0 && s.time - s.seen >= REST.down + REST.flight)) {
         states.push('start')
         if (s.seen >= 0 && startCap && startLabel) {
           const age = s.time - s.seen
