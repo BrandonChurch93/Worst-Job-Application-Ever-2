@@ -1119,3 +1119,17 @@ Test: the same file, "the marquee built before the score's words are in the fram
 UNKNOWN: the 4 px at 5100 (not reached); any step 2 or pinball moment outside those drawn; other words that sit on a colour that goes from lit to grey on other pages (the same key now covers them, none was drawn).
 
 **Point 5 of the ruling, read at 06:26 UTC on the tree of 92908842.** MEASURED at 1920x1080, tier final (24 samples), assets web: one run drawing 3950, 4040, 5300, 5700, 5900, 6090 (777.4 s) against fresh sessions at 4040, 5700 and 6090 (47.2 s, 192.0 s, 220.0 s): 0 px that differ at each of the three, highest difference 0 levels. Point 4 (the 4 px at 5100) was not reached.
+
+## 15. The Builder's ORDER C: the 4 px at film frame 5100 (written 06:59 UTC, November 29)
+
+**The cause, MEASURED.** The cursor's beads of sweat and puffs (`src/cursor/model/effects.ts`, drawn as instances, see-through, no depth written, culling off) keep the sphere the renderer works out at their first draw; the renderer sorts them among the cursor's other see-through things from its middle. A session that drew them in step 1, where the cursor stands elsewhere, sorts them otherwise at 5100 than a session that starts there. Found by halves (960x540, draft, on the tree of a009bd17): 5100 after the careers moments 300, 600, 1000: 0 px from fresh; after step 1's 1340, 1410, 1475: 4 px, (407,275)-(409,278), on the arrow; after 1560 alone: 0; after step 1's 2120, 2440, 2870: 0; after step 2's 3450, 3950, 4330, 4540: 0.
+The lead `src/table/real/models/street/mats.ts` (`fwidth`): not the cause. The mend below touches `effects.ts` alone and the 4 px are gone; the street is not in the picture at 5100 (the page stands at its top).
+
+**The mend**: the two lines kept aside in section 13, now taken: the sphere worked out anew where the beads and the puffs are written. The patch and the test text kept under `proof/session/` are removed, the test is in `tests/b-shell-session.test.ts` ("the cursor's sweat and smoke ..."); it fails on the unmended tree.
+
+**MEASURED**, a run of 1340, 1410, 1475, 5080, 5100, 5120 against fresh sessions: before 5080: 0, 5100: 4, 5120: 0; after 0, 0, 0; inside the same mended run 1410 and 1475 are 0 px from their fresh pictures. Mended fresh against unmended fresh: 0 px at 5080, 5100, 5120; against the fresh pictures of e6d32c97 at 1410 and 1475: 0 px.
+The 4 px are of two levels at most and cannot be seen at real size; no picture is sent.
+
+**Checks on the tree of this commit** (read at 06:59 UTC). `npx tsc --noEmit` EXIT 0. `npx vitest run tests/b-shell-*.test.ts tests/cursor-*.test.ts` EXIT 0: 17 files, 346 passed. The whole suite was not run. No test changed or removed; one group added.
+
+UNKNOWN: which of the two meshes carries the 4 px (both are mended, not told apart); the cursor's effects at moments of smoke or steam on other pages (not drawn); tier final and 1920 for this moment.
