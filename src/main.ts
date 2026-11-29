@@ -12,7 +12,7 @@ import { BotDriver, type BotName } from './stage/bots'
 import { liveFlow, liveView, MouseDriver, Stage, type Frame } from './stage/stage'
 import type { CameraPose, Driver, Hint } from './stage/types'
 import { lessMotion, makeQualityPicker, messagesOf, mountInterface, mountProbe, mountTouchMessage, ready as controlsReady, touchOnly, type InterfaceApi, type Mounted, type ProbeRunner } from './ui/api'
-import { backingOf, type Backing } from './ui/backing'
+import { backingOf, footOf, type Backing } from './ui/backing'
 import { wallSeconds } from './ui/clock'
 import { listenToVisitor } from './ui/pointer'
 import { fitPicture } from './core/levelFit'
@@ -400,6 +400,7 @@ function play(first: PlayMode): void {
     },
     frameSeconds: () => frameSeconds,
     backing,
+    foot: () => (now === 'live' ? footOf(shown, stage.page.unit) : 0),
     typing: () => now === 'live' && (stage.page.typing?.() ?? false)
   }
   const picker = makeQualityPicker(qualityIds.map((id) => ({ id, minFps: quality(id).minFps })), levelIsFixed() ? { fixed: size.level() } : { start: size.level() })

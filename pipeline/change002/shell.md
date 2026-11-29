@@ -1154,3 +1154,82 @@ STATED: the title is now listed in every state of the page, so a visitor who scr
 UNKNOWN: the final setting and 1920x1080 at these frames; the look of the unlit table with its title in a live visit before the ball is taken (not drawn).
 
 **The final setting, mended, MEASURED** (read at 08:58 UTC; 1920x1080, tier final, one session 5292, 5316, 5317 and a fresh one at 5317): the title is in the picture at 5292, 5316 and 5317 (looked at); the pocket (728,28)-(1191,129) from 5316 to 5317: 0 px over 12 levels, 7 at most; 5317 of the run against the fresh 5317: 0 px at any level. This closes the first UNKNOWN above for the mended tree. The unmended tree was not drawn at the final setting: that the title arrived at 5316 there too is STATED from the code alone.
+
+## 19. ORDER G: the row of controls above the careers page's footer (written 2026-11-29T10:43Z)
+
+Sections 17 and 18 (ORDER E, ORDER F) are on agent/b-shell-seam-phase. This one is on agent/b-shell-foot-row, from origin agent/trial-p17 at c26ed173, commit 231199a1.
+
+**Decision**: the Builder's recommendation taken as it stands. `footOf` in src/ui/backing.ts says how far the footer's hairline (`footer-rule`) stands above the picture's lower edge; the site hands it to the interface (`foot` in src/ui/api.ts, set in src/main.ts beside `backing`, the tick untouched); the interface writes it to `--foot` with FOOT_AIR (8 px of the screen) and the row's `bottom` on the careers page is the larger of its rest place and that. No word, no footer shape and no config number changed.
+
+MEASURED at the foot (scroll 4286), sound bar gone, row box from getBoundingClientRect, word boxes from the layout:
+
+| window | row before | over the name before | row after | air to the nearest word after |
+| --- | --- | --- | --- | --- |
+| 800x600 | above the picture, 43.3,45.5 to 254.2,72 (picture from y 75) | 0 | the same | not over the page at any scroll |
+| 960x540 | 12,501 to 222.9,528 | 78.4 x 8.7 px | 12,460 to 222.9,487 | 21.0 px |
+| 1280x720 | 16,676 to 232.9,704 | 40.2 x 11.6 px | 16,624 to 232.9,652 | 25.3 px |
+| 1366x768 | 17.4,722.7 to 237,750.9 | 31.2 x 12.2 px | 17.4,667.8 to 237,696 | 26.5 px |
+| 1920x1080 | 24,1018 to 311.5,1056 | 22.5 x 15.5 px | 24,944 to 311.5,982 | 34.0 px |
+
+The row's lower edge is 8 px above the hairline in all four. 2560x1440 not tried.
+
+**Not met: "at no scroll position"**. Worked out for each of the 4287 scroll positions from the measured row box and the layout's word boxes: a word lies under the row at 1755 positions at 960x540 (before 1795), 1007 at 1280x720 (1047), 765 at 1366x768 (805), 641 at 1920x1080 (681). Worst: the text of the first perk card, 109 x 27 px at scroll 463 (960x540); the ticker at scroll 0, 287.5 x 14.6 px (1920x1080). STATED: the row is a capsule fixed over a scrolling page (src/ui/interface.module.css 73 to 75); the page's column begins at x 289 of 1920 and the row is 287.5 px wide at 1920x1080 and 211 px at 960x540 (margin 144.5 px), so with the link in it it cannot stand in the margin. Not mended; the Builder's to rule.
+
+MEASURED, real mouse at the foot after the mend: sound button 960x540 at 34,473.5 and 1920x1080 at 56,963: aria-pressed true to false; link at 136.5,473.5 and 197.8,963: mode live to film. Foot's Apply, bar accepted and not, both sizes: step 1 after 22 frames, 2.12 s stage, 4 of 4.
+
+Film: frames 300 and 1000 (careers page), 960x540 draft, 231199a1 against c26ed173: 0 px differ in both.
+
+Test: tests/b-shell-foot-row.test.ts, new, 5 tests; on c26ed173 EXIT 1 (the file does not load, no `footOf`), on 231199a1 passes. Run: b-shell-foot-row 5, site-backing 3, b-shell-session 8: 3 files, 16 passed, EXIT 0. TSC EXIT 0. The whole suite was not run. No test changed or removed.
+
+Seen and not mine: in the 960x540 picture after the press a caption ("They must have forgotten") lies over the line under the foot's Apply button.
+
+Picture: proof/session/foot-row-before-after.png.
+
+## 20. ORDER G2: the row keeps to the margin, the caption clears the foot's button (written 2026-11-29T11:10Z)
+
+Branch agent/b-shell-row-lane from c48ec163. Commits: c56fce03 (row), 2cb0a440 (caption and test), 30613946 (the scaled sizes hold only where the row lies over the picture). Three files differ from c48ec163: src/ui/interface.module.css, src/pages/marketing/index.ts, tests/b-shell-row-lane.test.ts.
+
+Decisions.
+- The row on the careers page, where it lies over the picture, is a share of the picture at every size: left 12, gap 12, padding 3 and 10, type 18, button 32, link padding 2, all of 1920. Its right end is 271.5 of 1920; the column begins at 289. This is narrower than the Builder's 287.5 of 1920 because the old row began at 24 and ended at 311.5, 22.5 over the column.
+- What is pressed keeps 24 px by a pad behind the button and the link (`::before`, max(100%, 24px)), so the row may be lower than 24 px.
+- Where the window has room above the picture (800x600, 1440x900) the row stands above the picture as before, at its old size, and lies over nothing. The choice of place still measures the row at its old size (30613946), so no window changes its place.
+- The caption: the Builder's first choice (move the panel the way --foot moves the row) has no place without a word: the panel's resting lower edge (980 of 1080) already is that place, and at the foot the button, the line under it and the footer fill everything below the last heading. The only band without a word at the foot lies between the footnote of the process section (ends at 4914.6) and the last heading (begins at 4985): 70.4 page px. A panel of one row is 61.8 high. So on the live careers page the lower edge is min(980, last heading minus 4 minus scroll): from scroll 4001 on the panel rides with the page in that band. A panel of two rows (96) would lie over the footnote; every phrase of line 1 is one row at these sizes. `CAPTION_AIR = 4` in src/pages/marketing/index.ts. The film keeps 980 (the change is behind `mode === 'live'`; the film's caption pictures are placed from src/ui/said.ts, not changed).
+
+MEASURED, browser, live site.
+- Row at 960x540 on c48ec163: 12,501 to 222.9,528, type 14 px, column begins at 144.5. On 2cb0a440 (scroll 1412, 2599, 3707) and again on 30613946 (scroll 3707), the same numbers: 6,509 to 135.7,528, type 9 px, button 11,510.5 to 27,526.5, link 33,510.5 to 130.7,526.5; a point 11 px above each centre hits the button and the link.
+- Row at 1366x768 on c48ec163: 17.4,722.7 to 237,750.9; on 2cb0a440: 8.9,723.9 to 193.3,750.9, type 12.8 px; column begins at 205.8.
+- Caption at the foot on c48ec163: 960x540 panel 420.7,458.5 to 539.3,490 over the button (341.5,432 to 618,465.5) by 7 px and over the whole line under it; a real mouse press at 480,462 in the covered strip landed on the canvas and turned the page (step 1 after 24 frames, 2.32 s). 1920x1080 panel 790.8,918 to 1129.3,980 over the button (683,864 to 1236,931) by 13 px and over the whole line (11.6 px).
+- Caption at the foot on 2cb0a440: 960x540 panel 316 to 347.5 (longest phrase "They must have forgotten" 383.3 to 576.7), 84.5 px above the button; 1920x1080 panel 633 to 695, 169 px above the button.
+- 1280x720 was not measured in a browser (the job was stopped for time). Computed from the same page numbers: before, panel 612.1 to 653.3 over the button (576 to 620.7) by 8.6 px; after, 442.1 to 463.3.
+
+COUNTED from the layout's 159 word boxes over the 4287 scroll positions (python, both card states counted, so an upper count).
+- Old row at 1920x1080, 641 positions: the ticker (scroll 0 to 33), the perks heading (131 to 220), words of perk cards 0 and 4 (409 to 663 and 815 to 1021), and process-0-title (3576 to 3630, 6 page px; the only word of the column).
+- New row at 960x540, 1280x720, 1366x768, 1920x1080, 2560x1440: words of the column under it 0. Wider than the column: 586 positions (587 at 1366x768): the ticker 34, the perks heading 90 (its box begins at 262; 9.1 page px under the row's end), perk cards 0 and 4 462 (their words begin at 223 to 236). The quotes strip no longer passes under it. 800x600 and 1440x900: the row is above the picture, 0 and 0.
+
+Film: draft frames 60 and 150, 30613946 against c48ec163, 0 px differ; these frames carry no caption (the caption is laid over the film by its own tool), so "with a caption on" is not shown by them.
+
+Tests: tests/b-shell-row-lane.test.ts, new, 3 tests; on c48ec163 3 failed (EXIT 1), on 30613946 3 passed. Run on 30613946: b-shell-row-lane 3, b-shell-foot-row 5, site-backing 3, marketing 12, b-shell-chrome 6, ui 25: 6 files, 54 passed, EXIT 0. TSC EXIT 0. tests/film-captions-place fails 1 of 4 on c48ec163 and on 30613946 alike (kept lists against the cut list); not touched.
+
+Not done: point 4 (steps 1 to 5 at rest); the row at 1280x720, 1920x1080 and 2560x1440 in a browser (counted from the sheet's numbers only); the caption at 1280x720 in a browser.
+
+Picture: proof/session/order-g2-row-lane.png.
+
+## 21. ORDER G2, the Builder's ruling and point 4 (written 2026-11-29T11:23Z)
+
+Ruling: the row is accepted as built, the 9 px type at 960x540 stands, no two-button form; the 586 positions under wide things stay open for the critics; the caption at the foot is accepted, the panel is not shrunk. No code changed after 30613946.
+
+Point 4, MEASURED in a browser on f03f24ad (code 30613946), each step opened with step=N, one click on the page's empty left margin, then watched at rest (22 s at 960x540, 30 s at 1920x1080).
+- 960x540, steps 1 to 5 alike: the row is in the strip, 54,-1.2 to 264.9,25.8 (button 64,0.3 to 88,24.3, link 102,0.3 to 254.9,24.3, type 14 px). The nearest word below is the header title (begins at y 42.5), the nearest button the first progress button (begins at x 514). Over no word and no button. The row's own capsule box begins 1.2 px above the picture's upper edge; its button and link lie inside the picture.
+- 1920x1080, steps 1 to 5 alike: the row 112,11 to 399.5,49 (type 18 px); header title begins at y 85, first progress button at x 1028. Over no word and no button.
+- Captions: none showed at rest on any step at either size. STATED from content/narration.json: on steps 1 to 5 the narrator speaks only on events (turrets rise, crank, vacuum, checkbox, boss, stamp), never on arrival.
+- COUNTED from each step's layout, for the place a caption would take (lower edge 1044 on steps 1 to 3, 828 on step 4, 264 on step 5; one row and two rows, widest panel): steps 2, 4, 5: 0 words and 0 buttons. Step 1: over the keyboard's lowest key rows (shift, z to m, space) when the keyboard is up; not at rest. Step 3: not counted (the table has its own coordinates).
+
+The careers page's own smallest words at 960x540, COUNTED from the layout's type sizes (half of the page px): 7 px (the five award fine lines and footer-closing, 14 page px), 8 px (award "from" lines and quote notes, 16), 10 px (navigation links and 53 others, 20). The row's link is 9 px (18).
+
+Air round the caption at the foot, panel MEASURED in a browser, words from the layout's boxes, and ink rows counted in the screenshot:
+- 960x540: panel 316 to 347.5; footnote box ends 314.3 (1.7 px above), heading box begins 349.5 (2.0 px below). Ink: the footnote's descenders end in row 315, the panel begins at row 316: 0 clear rows above; the heading's ink begins in row 349: 1 clear row below.
+- 1920x1080: panel 633 to 695; footnote box ends 628.6 (4.4 px), heading box begins 699 (4.0 px). Ink: footnote ends in row 630, 2 clear rows above; heading ink begins in row 699 (a faint row 698), 3 clear rows below.
+
+tests/film-captions-place.test.ts, not touched: "where the film lays the captions > keeps each picture on the frames the film gives its phrase, ended where the rise begins after the cut list's fire mark, in both kept lists" fails at line 83 with "run node pipeline/change002/shell-film-captions.mjs and the same with --size 960x540 after npm run cut: expected [ ...(52) ] to deeply equal [ ...(52) ]" (the kept lists hold frames 9728, 9729 to 9914, 9915 to 9979 where the film now gives 9706, 9707 to 9744, 9745 to 9907). Red 1 of 4 on c26ed173, on c48ec163 and on this head alike.
+
+Pictures: proof/session/order-g2-caption-air.png (960x540 above, 1920x1080 below, enlarged), order-g2-steps-960.png, order-g2-steps-1920.png (the upper strip of steps 1 to 5).

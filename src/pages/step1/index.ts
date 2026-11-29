@@ -6,6 +6,7 @@ import { block } from '../../shell/metrics'
 import { SCREEN_H, TYPE } from '../../shell/parts'
 import { homeDistance, smooth } from '../../stage/camera'
 import type { CameraPose, DrawList, Emit, GagInfo, Hint, Mode, PageContext, PageLogic, Pointer, Shape, StepIo } from '../../stage/types'
+import { captionLow, KEYS_PLACE } from '../../ui/said'
 import { CAP_TOP, DECK, DECK_TOP, hatchCentre, homePlaces, keyAt, onDeck, seatIndex, seats, SINK, TIP, tipOf, TRAVEL, typed } from './keyboard'
 import { buildLayout, FIELDS, SLAB, STAGES, stageState, type FieldName } from './layout'
 import { makeResume } from './resume'
@@ -764,6 +765,7 @@ export function makePage(): PageLogic {
     fields: () => ({ ...s.fields }),
     ignoring: () => false,
     typing: () => s.board > 0 && !s.skipped,
+    chrome: () => (s.board > 0 ? { header: 1, caption: captionLow(KEYS_PLACE) } : null),
     states: stateList
   }
 }
