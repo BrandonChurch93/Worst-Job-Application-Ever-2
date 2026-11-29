@@ -6,11 +6,11 @@ import { narration, timedLines, type Narration } from '../src/copy'
 import { filmLineId, filmLinePage, pageAfter, spoken, unitPage } from '../src/audio/cues'
 import { filmCaptions } from '../src/audio/standin'
 import { riseAfterFire } from '../src/ui/rise'
-import { CAPTION, captionLow, makeCaption } from '../src/ui/said'
+import { CAPTION, captionLow, careersCaptionLow, makeCaption } from '../src/ui/said'
 
 // The film's captions are pictures of the panel laid over the film (pipeline/change002/shell-film-captions.mjs keeps the list of them).
 // On the live site the panel lies at CAPTION.lowOn on the boss page and the decision page and at CAPTION.low elsewhere. The film must show it in the same place.
-interface Kept { key: string; phrase: number; words: string; page: string; lowerEdgeY: number; first: number; last: number; step?: { k: number; n: number }; panel: { box: number[] } }
+interface Kept { key: string; phrase: number; words: string; page: string; scroll?: number; lowerEdgeY: number; first: number; last: number; step?: { k: number; n: number }; panel: { box: number[] } }
 interface KeptList { fps: number; size: { width: number; height: number }; captions: Kept[]; hides: { riseAfterFire: number; names: string[]; marks: { name: string; frame: number }[] } }
 const kept = JSON.parse(readFileSync(path.resolve(__dirname, '../pipeline/change002/shell-film-captions.json'), 'utf8')) as KeptList
 const keptSmall = JSON.parse(readFileSync(path.resolve(__dirname, '../pipeline/change002/shell-film-captions-960x540.json'), 'utf8')) as KeptList
@@ -58,7 +58,9 @@ describe('where the film lays the captions', () => {
         continue
       }
       // What the live site tells the panel on that page (src/audio/index.ts: place(at ?? CAPTION.lowOn[id])), and where the panel then puts its lower edge.
-      const live = CAPTION.lowOn[page] ?? CAPTION.low
+      // On the careers page the place goes by the page's scroll when the phrase begins (careersCaptionLow), which the kept list names; tests/g13-caption-place.test.ts holds that scroll to the film's.
+      expect(k!.scroll !== undefined, name).toBe(page === 'marketing' && unitPage[unitOf(cap.key)] === 'marketing')
+      const live = k!.scroll !== undefined ? careersCaptionLow(k!.scroll) : CAPTION.lowOn[page] ?? CAPTION.low
       expect(k!.lowerEdgeY, name).toBe(live)
       expect(Math.abs(y + h - live), name).toBeLessThanOrEqual(0.5)
       expect(Math.abs(x + w / 2 - 960), name).toBeLessThanOrEqual(0.5)

@@ -64,9 +64,27 @@ const cutFile = at('cut', 'CUTLIST.json')
 const cut = fs.existsSync(cutFile) ? readJson(cutFile) : { fps, events: [] }
 const hideNames = new Set(Object.values(cues.spoken).filter((row) => row.steps?.hidesOnRise).map((row) => row.steps.last))
 const marks = cut.events.filter((e) => hideNames.has(e.name)).map((e) => ({ name: e.name, frame: Math.round(e.frame * fps / cut.fps) }))
+// On the careers page a phrase takes its place by the page's scroll at its first frame (careersCaptionLow of src/ui/said.ts) and keeps it.
+// The scroll is the film's own. A line set off by the turn of the page (line 9) begins while the page before is still on screen and runs through the turn:
+// the careers page does not stand at its top under it, so it keeps the usual low place.
+const stageOf = await load('/src/stage/stage.ts')
+const { pages } = await load('/src/pages/index.ts')
+const filmStage = new stageOf.Stage({ mode: 'film', flow: stageOf.wholeFilmFlow(), pages, driver: new stageOf.ScriptDriver(), film: { arrive: false, leave: false } })
+let stepped = 0
+const scrollAt = (frame) => {
+  const need = Math.ceil((frame / fps + 1) * c.sim.stepHz)
+  if (need > stepped) {
+    filmStage.advance(need - stepped)
+    stepped = need
+  }
+  return filmStage.frameAt(frame / fps).scroll
+}
 const caps = standin.filmCaptions(lines, fps, undefined, marks).map((cap) => {
-  const page = cues.filmLinePage(cap.key, unitOf(cap.key))
-  return { ...cap, page, lowerEdgeY: said.captionLow(page) }
+  const unit = unitOf(cap.key)
+  const page = cues.filmLinePage(cap.key, unit)
+  if (page !== 'marketing' || cues.unitPage[unit] !== page) return { ...cap, page, lowerEdgeY: said.captionLow(page) }
+  const scroll = Math.round(scrollAt(cap.first) * 10) / 10
+  return { ...cap, page, scroll, lowerEdgeY: said.careersCaptionLow(scroll) }
 })
 const fonts = [...metrics.FONTS]
 const low = said.CAPTION.low

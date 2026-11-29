@@ -3,7 +3,7 @@
   "browser": "159.0.8154.6",
   "source": {
     "file": "src/ui/said.ts",
-    "sha1": "340dfce0b30082dda613b84a88ee308ace7a6b11"
+    "sha1": "e6072ed6090e287e34112b7e4532e271eb3fe457"
   },
   "what": "the line that builds on marks, drawn by the panel of src/ui/said.ts at each step in each window; picture is the place of the 16 to 9 picture in the window (left, top, width, height), box is the panel (left, top, width, height), all in CSS pixels of the window; rows is the number of rows the words stand in",
   "windows": [
