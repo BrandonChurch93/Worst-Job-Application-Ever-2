@@ -209,6 +209,7 @@ function play(first: PlayMode): void {
   // The stepped site has no sound: the line the narrator owes a page is stood in for by the seconds of the page until which it is owed, set through liveRun.owe.
   let owedUntil = 0
   let stage = makeStage()
+  ;(window as unknown as { __live: unknown }).__live = { stage: () => stage, app, level: () => size.level(), warm: () => import('./pages/step4/real').then((m) => m.warm) }
   let sent = 0
   let gags = 0
   let entry = -1
