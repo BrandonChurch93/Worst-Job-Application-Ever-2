@@ -6,7 +6,7 @@ import { config, stepHz } from '../config'
 import { narration } from '../copy'
 import { openingFrames, openingTimes } from '../film/opening'
 import { wallSeconds } from '../ui/clock'
-import { CAPTION, type Caption, type CaptionSource } from '../ui/said'
+import { CAPTION, careersCaptionLow, type Caption, type CaptionSource } from '../ui/said'
 import { changeCue, changeLoops, changeStops, coverOf, cueFor, keptChange, landers, landing } from './change'
 import { allCues, alsoStarts, cueOfEvent, earlyEnd, endsSentence, eventCues, lineLateOf, loopCues, markStandsFor, openingEvents, pageAfter, pickVariant, quietPage, quietPageCues, spoken, spokenKeysFor, stopEvents, turnWaitsFor, unitPage, waitsFor } from './cues'
 import { dehum } from './dsp'
@@ -35,6 +35,9 @@ export interface SoundApi {
   // The page on screen, told by the site when it knows it: at a jump to a step and at each frame of the live site.
   // caption: where that page wants the spoken words, the y of the lower edge of their panel in pixels of the 1920 by 1080 page.
   page(id: string, caption?: number): void
+  // The film on the site, told at each of its pictures: the unit on screen and how far its page is scrolled. The careers page gives the panel its place by that scroll,
+  // as the exported film's list does; any other unit gives it the place of its page.
+  filmPage(unit: string, scroll: number): void
   // The phrases of the lines that are booked or being spoken, each with its words and its start and end on the sound's clock, and that clock's time now.
   said(): { now: number; lines: SaidLine[] }
   // True while the line that page's own way on waits for is booked and has not ended: spoken, or with the sound off the span of its caption.
@@ -1003,6 +1006,10 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
       atPage(id, 'live')
       captionAt = at
       caption?.place(at ?? CAPTION.lowOn[id])
+    },
+    filmPage(unit, scroll) {
+      captionAt = unitPage[unit] === 'marketing' ? careersCaptionLow(scroll) : undefined
+      caption?.place(captionAt ?? CAPTION.lowOn[here ?? ''])
     },
     said() {
       const now = backend ? backend.now() : 0

@@ -275,6 +275,7 @@ function play(first: PlayMode): void {
     }
     const { unit, time } = filmMoment(Math.min(body - 1 / stepHz, T - lead))
     const f = app.filmFrame(unit, time)
+    sound?.filmPage(unit, f.frame.scroll)
     return { key: `b${unit}${time}`, frame: f.frame, size: f.page, pose: f.pose }
   }
   const filmSound = (from: number, to: number) => {
