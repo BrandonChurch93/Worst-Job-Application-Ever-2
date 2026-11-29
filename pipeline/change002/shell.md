@@ -1169,3 +1169,25 @@ UNKNOWN: the final setting and 1920x1080 at these frames; the look of the unlit 
 - Picture `proof/session/title-live-no-video.png`: 5.9 s, unmended left, mended right, and the title's band at twice its size, unmended above, mended below. The room is still lit there: the marquee goes by before the lights go down.
 
 UNKNOWN: the same with another visitor or seed; the push towards the port before the video (not drawn; it turns to the port, away from the table).
+
+## 18. ORDER F: the three Apply buttons under a real mouse (report only, written 2026-11-29T10:15Z)
+
+Tree: origin agent/trial-p17 at 0a6803ab in a worktree, 0 changes. No code change, nothing spent. Live site, no stepped clock, no bot, no skip link, default level, a fresh browser context per press, mouse move, down, up at the centre of the box the page tests the press against (`nav-cta-cap`, `hero-cta-cap`, `final-cta-cap`; page px times width/1920, y minus scroll). Page read from `data-step` of the interface root. "stage" is the sum over frames of min(0.1 s, frame time), the rule of the tick; wall seconds are this sandbox's software renderer.
+
+MEASURED, page 0 before and 1 after in all twelve:
+
+| size | button | box | pressed | bar accepted | bar not accepted |
+| --- | --- | --- | --- | --- | --- |
+| 960x540 | top bar | 823,10 to 926.5,36 | 874.8,23 | 20.97 s wall, 22 frames, 2.12 s stage | 23.46 s wall, 22 frames, 2.12 s stage |
+| 960x540 | under the headline | 342.5,284 to 617.5,323 | 480,303.5 | 23.00 s wall, 24 frames, 2.15 s stage | 22.07 s wall (frames not counted in that run) |
+| 960x540 | foot, scroll 4286 | 341.5,432 to 618,465.5 | 479.8,448.8 | 17.04 s wall, 21 frames, 2.10 s stage (wheel 40 x 120) | 19.32 s wall, 24 frames, 2.15 s stage (wheel 12 x 360) |
+| 1920x1080 | top bar | 1646,20 to 1853,72 | 1749.5,46 | 77.72 s wall, 23 frames, 2.13 s stage | 78.49 s wall, 23 frames, 2.13 s stage |
+| 1920x1080 | under the headline | 685,568 to 1235,646 | 960,607 | 76.86 s wall, 23 frames, 2.13 s stage | 77.82 s wall, 22 frames, 2.12 s stage |
+| 1920x1080 | foot, scroll 4286 | 683,864 to 1236,931 | 959.5,897.5 | 61.15 s wall, 23 frames, 2.13 s stage | 62.58 s wall, 22 frames, 2.12 s stage |
+
+- "Accepted": the Accept button (859,500, 81 x 32 at 960x540; 1725,1012, 155 x 52 at 1920x1080) pressed at its centre first, gone 0.8 s later.
+- A press beside the foot's button, bar not accepted: at 479,299 and on circle 3 at 479,147 of 960x540 the page stays 0 for 36 and 39 frames; at 958,598 and 958,294 of 1920x1080 for 30 frames each. The sound bar leaves, nothing else. STATED: a press counts only inside one of the three caps (src/pages/marketing/index.ts 80, 342 to 346).
+- A first 1920x1080 foot run waited 30 s wall (12 frames) and pressed a second time; it is replaced by the clean run in the table.
+- Addition (the control row over the footer's company name, foot of the page, sound bar gone), MEASURED: 960x540 row 12,501 to 222.9,528, name 144.5,508 to 315.8,516.7, 78.4 of 171.3 px of the name under the row; 1920x1080 row 24,1018 to 311.5,1056, name 289,1016 to 631.7,1033.5, 22.5 of 342.7 px under the row. STATED: the row stands in the lower left corner over the picture on the careers page (src/ui/interface.ts 110 to 114, 350). UNKNOWN: other window sizes.
+- Pictures: proof/session/apply-buttons-960.png, proof/session/foot-corner-row-over-name.png.
+- No test changed or removed. Scratch test files `tests/zz-f.test.ts` were made in the worktree to read boxes and removed, never beside a browser job.
