@@ -68,3 +68,26 @@ Rendered with `npm run seq -- --format hd --tier draft`, before from a worktree 
 Correction: the list of film frames that change with point 1 lacked the boss arena's leaving turn, 10406 to 10435 (STATED from the two frames rendered). The probe counted shapes; the arena floor's shape lies inside the window, its mesh does not.
 
 Not made, offered to the Builder: a flag on the maker of the arena floor that gives it the marking hooks of the ground, should the floor be wanted out to the picture's edge.
+
+## Ruling and second follow-up (18:20Z, 18:22Z; answered 18:43Z 11-29)
+
+Ruling: the arena cut stays; the flag offered above is not built. A raised thing that stands wholly inside the slab's footprint may show past the slab's far edge and must not be cut level by the mark.
+
+Built in dbf68a5f:
+- `src/shell/view.ts`: only a shape that lies across the edge of the window is held to the mark; what lies wholly inside is free; a mesh that names itself with `userData.endsAtSlab` is held while its page turns. The switch is in `PageView.apply` (`this.turns`) and `made` (`holdInside`): at turn 0 nothing is held and no material of a part tests the mark.
+- `src/arena/ground.ts` (the arena unit's file): `root.userData.endsAtSlab = true`, one line, so the floor ends at the slab's outline.
+- `tests/b-turn-face.test.ts`: "rule one", "rule two", "acts only while a page turns".
+
+MEASURED, hd draft renders, px differing by more than 6 levels, 9ce53f67 against dbf68a5f:
+- Not a turn: 0 on each of 8832, 8850, 9966, 10020, 10125, 10200, 10300, 10380, 10400, 9805, 9724, 9846, 600, 1500, 3215, 5000, 11000.
+- 4760: 0. 7268: 0. 11173: 0.
+- Arena leaving: 224,404 at 10424; 213,380 at 10428; 182,206 at 10431; 129,258 at 10434; 103,057 at 10435; 200,933 at 10422 (the floor past the slab).
+- Against 0a323f65, drawn again: 0 at 10406; 110 at 10412; 309 at 10418; 995 at 10424; 5,005 at 10428; 22,150 at 10431; 65,999 at 10434. Under 0a323f65 one column lost 178 rows at 10434, another 161, a gun group 160.
+
+MEASURED by geometry in node (probe test, not committed), px past the slab's outline, frame from 0: hardware.static 345.7 at 7276; hardware.tube 338.6 at 7276; arena-wisps 236.7, arena unnamed meshes 186.4, arena-pillars 167.0 at 10435; stamp-block 146.3 at 11173; loader.metal 126.6, loader.tube 122.6 at 4757; stamp-grip 117.7 at 11173; arena-wreck 113.1 at 10435; smoke 67.1; look1-gun 38.9; wait-counter 19.3; submit cap 16.2; step caps and numerals 15.9.
+
+Open, not mended: under the Submit socket something is drawn past the slab's lower edge on the last leaving frames of the arena (x 800 to 1129; 35 rows at 10431, 66 at 10434), with a few specks. Which mesh: UNKNOWN.
+
+UNKNOWN: whether render frame numbers run one above the probe's (render 7277 shows the pinball page still leaving); a real graphics card; tiers other than draft; the live site after dbf68a5f; the whole suite on dbf68a5f.
+
+Checks on dbf68a5f: 12 turn test files, 181 passed, EXIT 0; tsc EXIT 0; build EXIT 0; merge-tree against d67ff77a EXIT 0.
