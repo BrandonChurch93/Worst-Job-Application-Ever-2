@@ -1184,3 +1184,32 @@ Test: tests/b-shell-foot-row.test.ts, new, 5 tests; on c26ed173 EXIT 1 (the file
 Seen and not mine: in the 960x540 picture after the press a caption ("They must have forgotten") lies over the line under the foot's Apply button.
 
 Picture: proof/session/foot-row-before-after.png.
+
+## 20. ORDER G2: the row keeps to the margin, the caption clears the foot's button (written 2026-11-29T11:10Z)
+
+Branch agent/b-shell-row-lane from c48ec163. Commits: c56fce03 (row), 2cb0a440 (caption and test), 30613946 (the scaled sizes hold only where the row lies over the picture). Three files differ from c48ec163: src/ui/interface.module.css, src/pages/marketing/index.ts, tests/b-shell-row-lane.test.ts.
+
+Decisions.
+- The row on the careers page, where it lies over the picture, is a share of the picture at every size: left 12, gap 12, padding 3 and 10, type 18, button 32, link padding 2, all of 1920. Its right end is 271.5 of 1920; the column begins at 289. This is narrower than the Builder's 287.5 of 1920 because the old row began at 24 and ended at 311.5, 22.5 over the column.
+- What is pressed keeps 24 px by a pad behind the button and the link (`::before`, max(100%, 24px)), so the row may be lower than 24 px.
+- Where the window has room above the picture (800x600, 1440x900) the row stands above the picture as before, at its old size, and lies over nothing. The choice of place still measures the row at its old size (30613946), so no window changes its place.
+- The caption: the Builder's first choice (move the panel the way --foot moves the row) has no place without a word: the panel's resting lower edge (980 of 1080) already is that place, and at the foot the button, the line under it and the footer fill everything below the last heading. The only band without a word at the foot lies between the footnote of the process section (ends at 4914.6) and the last heading (begins at 4985): 70.4 page px. A panel of one row is 61.8 high. So on the live careers page the lower edge is min(980, last heading minus 4 minus scroll): from scroll 4001 on the panel rides with the page in that band. A panel of two rows (96) would lie over the footnote; every phrase of line 1 is one row at these sizes. `CAPTION_AIR = 4` in src/pages/marketing/index.ts. The film keeps 980 (the change is behind `mode === 'live'`; the film's caption pictures are placed from src/ui/said.ts, not changed).
+
+MEASURED, browser, live site.
+- Row at 960x540 on c48ec163: 12,501 to 222.9,528, type 14 px, column begins at 144.5. On 30613946: 6,509 to 135.7,528, type 9 px, button 11,510.5 to 27,526.5, link 33,510.5 to 130.7,526.5; a point 11 px above each centre hits the button and the link (scroll 1412, 2599, 3707).
+- Row at 1366x768 on c48ec163: 17.4,722.7 to 237,750.9; on 2cb0a440: 8.9,723.9 to 193.3,750.9, type 12.8 px; column begins at 205.8.
+- Caption at the foot on c48ec163: 960x540 panel 420.7,458.5 to 539.3,490 over the button (341.5,432 to 618,465.5) by 7 px and over the whole line under it; a real mouse press at 480,462 in the covered strip landed on the canvas and turned the page (step 1 after 24 frames, 2.32 s). 1920x1080 panel 790.8,918 to 1129.3,980 over the button (683,864 to 1236,931) by 13 px and over the whole line (11.6 px).
+- Caption at the foot on 2cb0a440: 960x540 panel 316 to 347.5 (longest phrase "They must have forgotten" 383.3 to 576.7), 84.5 px above the button; 1920x1080 panel 633 to 695, 169 px above the button.
+- 1280x720 was not measured in a browser (the job was stopped for time). Computed from the same page numbers: before, panel 612.1 to 653.3 over the button (576 to 620.7) by 8.6 px; after, 442.1 to 463.3.
+
+COUNTED from the layout's 159 word boxes over the 4287 scroll positions (python, both card states counted, so an upper count).
+- Old row at 1920x1080, 641 positions: the ticker (scroll 0 to 33), the perks heading (131 to 220), words of perk cards 0 and 4 (409 to 663 and 815 to 1021), and process-0-title (3576 to 3630, 6 page px; the only word of the column).
+- New row at 960x540, 1280x720, 1366x768, 1920x1080, 2560x1440: words of the column under it 0. Wider than the column: 586 positions (587 at 1366x768): the ticker 34, the perks heading 90 (its box begins at 262; 9.1 page px under the row's end), perk cards 0 and 4 462 (their words begin at 223 to 236). The quotes strip no longer passes under it. 800x600 and 1440x900: the row is above the picture, 0 and 0.
+
+Film: draft frames 60 and 150, 30613946 against c48ec163, 0 px differ; these frames carry no caption (the caption is laid over the film by its own tool), so "with a caption on" is not shown by them.
+
+Tests: tests/b-shell-row-lane.test.ts, new, 3 tests; on c48ec163 3 failed (EXIT 1), on 30613946 3 passed. Run on 30613946: b-shell-row-lane 3, b-shell-foot-row 5, site-backing 3, marketing 12, b-shell-chrome 6, ui 25: 6 files, 54 passed, EXIT 0. TSC EXIT 0. tests/film-captions-place fails 1 of 4 on c48ec163 and on 30613946 alike (kept lists against the cut list); not touched.
+
+Not done: point 4 (steps 1 to 5 at rest); the row at 1280x720, 1920x1080 and 2560x1440 in a browser (counted from the sheet's numbers only); the caption at 1280x720 in a browser.
+
+Picture: proof/session/order-g2-row-lane.png.
