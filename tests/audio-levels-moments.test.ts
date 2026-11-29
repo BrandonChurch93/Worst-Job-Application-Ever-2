@@ -12,7 +12,7 @@ import { keyBeat, keyIndex, keyPage, standIns } from '../src/audio/standin'
 import { config } from '../src/config'
 import { narration } from '../src/copy'
 import { visit } from '../tools/lib/sound-visit.mjs'
-import { MOMENTS, heardSpans, restFor, scriptFor } from '../tools/lib/sound-levels.mjs'
+import { MOMENTS, heardSpans, restFor, scriptFor, shortBy } from '../tools/lib/sound-levels.mjs'
 
 interface Entry { at: number; line: string; trigger: string; what: string; start?: number; seconds?: number }
 interface Call { at: number; event?: { name: string; page?: string } }
@@ -121,6 +121,41 @@ describe('where a line was heard, from the log of the narrator', () => {
     const cut = v.log.some((e) => e.what === 'cut' && e.line === 'line.boss.unfold.0' && e.trigger === 'event boss-turn')
     if (cut) expect(heard.find((x) => x.line === 'line.boss.unfold.2')!.start).toBeLessThan(part.start!)
   }, 60000)
+})
+
+// The Builder's question of 29 November: the levels check said the shout was cut. Nothing cuts it: the engine leaves out the silence at the front of its file, so that its voice starts with the press.
+describe('a line heard for less than its file', () => {
+  const short = shortBy as (heard: number, file: number, lead: number, wasCut: boolean) => { cut: boolean; skipsFrontMs: number }
+
+  it('is whole when nothing is missing, skips silence at the front when no more than its lead-in is missing and nothing cut it, and is cut otherwise', () => {
+    expect(short(4, 4, 0.1, false)).toEqual({ cut: false, skipsFrontMs: 0 })
+    expect(short(3.99, 4, 0, false)).toEqual({ cut: false, skipsFrontMs: 0 })
+    expect(short(3.946, 4, 0.1, false)).toEqual({ cut: false, skipsFrontMs: 54 })
+    expect(short(3.9, 4, 0.1, false)).toEqual({ cut: false, skipsFrontMs: 100 })
+    expect(short(3.946, 4, 0.1, true)).toEqual({ cut: true, skipsFrontMs: 0 })
+    expect(short(3.946, 4, 0.03, false)).toEqual({ cut: true, skipsFrontMs: 0 })
+    expect(short(1.2, 4, 0.1, false)).toEqual({ cut: true, skipsFrontMs: 0 })
+  })
+
+  it('on the keen visit says of the shout that it skips its silent lead-in, by the engine\'s own number, and of no other line', async () => {
+    const rows = (JSON.parse(readFileSync(path.join(root, 'public', 'audio', 'index.json'), 'utf8')) as { lines: { id: string; seconds: number; starts?: number[] }[] }).lines
+    const v = await go([])
+    const log = v.log as (Entry & { why?: string })[]
+    const read = spans(log, spoken).map((x) => {
+      const row = rows.find((l) => l.id === x.line)!
+      return { line: x.line, ...short(x.end - x.start, row.seconds, row.starts?.[0] ?? 0, log.some((e) => e.what === 'cut' && e.line === x.line)) }
+    })
+    const skipping = read.filter((r) => r.skipsFrontMs > 0)
+    const told = log.filter((e) => e.what === 'spoken' && /into its file/.test(e.why ?? ''))
+    expect(told.length).toBe(1)
+    expect(skipping.map((r) => r.line)).toEqual([told[0]!.line])
+    expect(skipping[0]!.cut).toBe(false)
+    const skipped = Number(/, ([0-9.]+) s into its file/.exec(told[0]!.why!)![1])
+    expect(skipped).toBeGreaterThan(0.011)
+    expect(skipping[0]!.skipsFrontMs).toBe(Math.round(skipped * 1000))
+    expect(skipped).toBeLessThanOrEqual(rows.find((l) => l.id === told[0]!.line)!.starts![0]! + 1e-6)
+    for (const r of read.filter((x) => x.cut)) expect(log.some((e) => e.what === 'cut' && e.line === r.line), r.line).toBe(true)
+  })
 })
 
 describe('a moment that waits for its line', () => {

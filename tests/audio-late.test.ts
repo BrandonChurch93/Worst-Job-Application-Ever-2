@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as engine from '../src/audio/index'
@@ -10,7 +10,9 @@ import * as pagesModule from '../src/pages'
 import * as configModule from '../src/config'
 import { changeCue, changeCues } from '../src/audio/change'
 import type { Sound } from '../src/audio/dsp'
+import { LINE_LATE, lineLateOf } from '../src/audio/cues'
 import { LATE, burstAfterPowerUp, lateOf } from '../src/audio/late'
+import { DUCK, db } from '../src/audio/levels'
 import { mixFilm, type FilmEvent } from '../src/audio/mix'
 import { powerPlan } from '../src/boss/finish/acting'
 import { finishNow } from '../src/boss/viewof'
@@ -148,8 +150,9 @@ describe('the power-up sound laid so that its bell falls on the burst', () => {
 
 class Param {
   value = 1
-  setValueAtTime(v: number) { this.value = v }
-  linearRampToValueAtTime(v: number) { this.value = v }
+  calls: [string, number, number][] = []
+  setValueAtTime(v: number, t = 0) { this.value = v; this.calls.push(['set', v, t]) }
+  linearRampToValueAtTime(v: number, t = 0) { this.value = v; this.calls.push(['ramp', v, t]) }
   cancelScheduledValues() { /* nothing to cancel */ }
 }
 class Node {
@@ -177,7 +180,8 @@ class FakeContext {
   resume() { this.state = 'running'; return Promise.resolve() }
   suspend() { this.state = 'suspended'; return Promise.resolve() }
   close() { return Promise.resolve() }
-  createGain() { return new Gain() }
+  gains: Gain[] = []
+  createGain() { const g = new Gain(); this.gains.push(g); return g }
   createStereoPanner() { return new Panner() }
   createBufferSource() { const s = new Source(); this.sources.push(s); return s }
   decodeAudioData(bytes: ArrayBuffer, ok: (b: unknown) => void) {
@@ -228,4 +232,107 @@ describe('the power-up sound while it waits for its start on the site', () => {
       expect(begun.mine().map((x) => x.stopped)).toEqual([null])
     })
   }
+})
+
+// The Builder's ruling of 02:42Z, 29 November: on the live site the line on the stamp begins 0.10 s after the stamp, so that the blow is past before its first word.
+// The effects go down from the stamp, as they did. The film is not changed.
+describe('the line on the stamp', () => {
+  const LETTER = 'line.decision.letter.0'
+  const row = (index as unknown as SoundIndex).lines.find((l) => l.id === LETTER)!
+
+  beforeEach(() => {
+    contexts = []
+    vi.stubGlobal('window', { AudioContext: FakeContext, setTimeout, clearTimeout })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const site = async () => {
+    const enc = new TextEncoder()
+    const pack = enc.encode('stamp')
+    const made: SoundIndex = { version: 1, pack: { file: 'sfx.bin', bytes: pack.length }, sfx: [{ id: 'stamp', at: 0, bytes: pack.length, seconds: 0.6, mime: 'audio/flac' }], loops: [], lines: [row] }
+    const file = (b: Uint8Array) => ({ ok: true, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) })
+    vi.stubGlobal('fetch', async (url: string) => (url.endsWith('sfx.bin') ? file(pack) : url.endsWith(row.file) ? file(enc.encode(LETTER)) : { ok: false, status: 404 }))
+    const s = makeSound({ base: './audio/', index: made })
+    await s.unlock()
+    const ctx = contexts[0]!
+    const send = (name: string, mode: 'live' | 'film') => s.event({ name, x: 960, y: 540, hitsCursor: false, page: 'step5' }, mode)
+    const said = () => ctx.sources.filter((x) => x.buffer?.id === LETTER)
+    return { s, ctx, send, said }
+  }
+
+  it('is the one line that begins after its event, 0.10 s after it and on the live site only', () => {
+    expect(LINE_LATE).toEqual({ 'decision.letter.0': 0.1 })
+    expect(lineLateOf('decision.letter.0', 'live')).toBe(0.1)
+    expect(lineLateOf('decision.letter.0', 'film')).toBe(0)
+    expect(lineLateOf('boss.unfold.2', 'live')).toBe(0)
+  })
+
+  it('on the live site starts its voice 0.10 s after the stamp, with the stamp on its event and the effects going down from the stamp', async () => {
+    const live = await site()
+    live.ctx.currentTime = 5
+    live.send('stamp', 'live')
+    expect(live.ctx.sources.filter((x) => x.buffer?.id === 'stamp').map((x) => x.started)).toEqual([5])
+    expect(live.said().map((x) => x.started)).toEqual([5 + LINE_LATE['decision.letter.0']!])
+    const spoken = live.s.log().filter((e) => e.line === LETTER && e.what === 'spoken')
+    expect(spoken.map((e) => [e.at, e.start, e.seconds])).toEqual([[5, 5.1, row.seconds]])
+    const fx = live.ctx.gains[1]!.gain.calls.filter((c) => c[2] >= 5)
+    const low = db(-config.audio.duckDb)
+    expect(fx.find((c) => c[0] === 'ramp')).toEqual(['ramp', low, 5 + DUCK.attackSeconds])
+    expect(fx.some((c) => c[0] === 'set' && c[1] === 1 && c[2] > 5)).toBe(false)
+  })
+
+  it('in the film starts its voice on the stamp, as it did', async () => {
+    const film = await site()
+    film.ctx.currentTime = 5
+    film.send('stamp', 'film')
+    expect(film.said().map((x) => x.started)).toEqual([5])
+  })
+
+  // The page holds its turn for this line (turnWaitsFor). A press that comes before the voice has started is taken as a press on the voice's first moment:
+  // the line is said to its first pause, and the turn is owed until one gap after that. tests/step5.test.ts holds the page to the same clock.
+  for (const after of [0, 0.05, 0.09]) {
+    it(`pressed ${after.toFixed(2)} s after the stamp, before its voice, is said to its first pause and holds the turn one gap longer`, async () => {
+      const live = await site()
+      const late = LINE_LATE['decision.letter.0']!
+      live.ctx.currentTime = 5
+      live.send('stamp', 'live')
+      live.ctx.currentTime = 5 + after
+      live.send('button-press', 'live')
+      const pause = 5 + late + row.starts![1]!
+      const voice = live.said()
+      expect(voice.map((x) => x.started)).toEqual([5 + late])
+      expect(voice[0]!.stopped).not.toBeNull()
+      expect(Math.abs(voice[0]!.stopped! - pause)).toBeLessThanOrEqual(0.006)
+      const gap = config.audio.liveNarratorMinGapSeconds
+      live.ctx.currentTime = pause + gap - 0.01
+      expect(live.s.owed('step5')).toBe(true)
+      live.ctx.currentTime = pause + gap + 0.01
+      expect(live.s.owed('step5')).toBe(false)
+    })
+  }
+
+  it('has its number in one place: no file of the site but src/audio/cues.ts names LINE_LATE, and the engine and the page of the stamp read it through lineLateOf', () => {
+    const files: string[] = []
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const at = path.join(dir, e.name)
+        if (e.isDirectory()) walk(at)
+        else if (/\.(ts|tsx|mjs|js)$/.test(e.name)) files.push(at)
+      }
+    }
+    walk(path.join(root, 'src'))
+    const naming = (word: string): string[] => files.filter((f) => readFileSync(f, 'utf8').includes(word)).map((f) => path.relative(root, f).split(path.sep).join('/')).sort()
+    expect(naming('LINE_LATE')).toEqual(['src/audio/cues.ts'])
+    expect(naming('lineLateOf')).toEqual(['src/audio/cues.ts', 'src/audio/index.ts', 'src/pages/step5/index.ts'])
+  })
+
+  it('is taken back by a skip that comes in the 0.10 s before its voice', async () => {
+    const live = await site()
+    live.ctx.currentTime = 5
+    live.send('stamp', 'live')
+    live.ctx.currentTime = 5.05
+    live.send('skip', 'live')
+    expect(live.said().map((x) => x.stopped)).toEqual([5.05])
+    expect(live.s.log().some((e) => e.line === LETTER && e.what === 'taken back')).toBe(true)
+  })
 })

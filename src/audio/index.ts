@@ -8,7 +8,7 @@ import { openingFrames, openingTimes } from '../film/opening'
 import { wallSeconds } from '../ui/clock'
 import { CAPTION, type Caption, type CaptionSource } from '../ui/said'
 import { changeCue, changeLoops, changeStops, coverOf, cueFor, keptChange, landers, landing } from './change'
-import { allCues, alsoStarts, cueOfEvent, earlyEnd, endsSentence, eventCues, loopCues, markStandsFor, openingEvents, pageAfter, pickVariant, quietPage, quietPageCues, spoken, spokenKeysFor, stopEvents, turnWaitsFor, unitPage, waitsFor } from './cues'
+import { allCues, alsoStarts, cueOfEvent, earlyEnd, endsSentence, eventCues, lineLateOf, loopCues, markStandsFor, openingEvents, pageAfter, pickVariant, quietPage, quietPageCues, spoken, spokenKeysFor, stopEvents, turnWaitsFor, unitPage, waitsFor } from './cues'
 import { dehum } from './dsp'
 import { lateOf } from './late'
 import { DUCK, LIVE, OVER_VOICE, TONE, db } from './levels'
@@ -638,6 +638,8 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
 
   // Where the hold-down under a line lets go: at the holdEnd of its row, counted from where its file's start falls on the clock, and never after the booking's end.
   const fileLead = new WeakMap<Booking, number>()
+  // A line that begins after its event (lineLateOf): the effects go down from the event, not from its first word.
+  const heldFrom = new WeakMap<Booking, number>()
   const letGo = (b: Booking): number => {
     const hold = speaking.get(b)?.holdEnd
     return hold === undefined ? b.end : Math.max(b.start, Math.min(b.end, b.start - (fileLead.get(b) ?? 0) + hold))
@@ -646,7 +648,7 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
     if (!backend) return
     const now = backend.now()
     const held = [...speaking.keys()].filter((b) => b.end > now && b.end > b.start && (LIVE.standInDucks || voices.has(b)))
-    backend.duck(duckSpans(held.map((b) => ({ start: b.start, end: letGo(b) })), DUCK.attackSeconds, DUCK.releaseSeconds), db(-audio.duckDb))
+    backend.duck(duckSpans(held.map((b) => ({ start: Math.min(b.start, heldFrom.get(b) ?? b.start), end: letGo(b) })), DUCK.attackSeconds, DUCK.releaseSeconds), db(-audio.duckDb))
   }
 
   const inMode = (mode: SoundMode) => {
@@ -738,13 +740,15 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
       note({ at: round(now), line: line.id, trigger, what: 'dropped', why: 'the part before it was not said' })
       return
     }
-    const booking = desk.ask(now, { id: line.id, group: line.beat, seconds: line.seconds, page: row.keeps ? null : line.page, until: row.until, gap: mode === 'film' ? audio.lineGapSeconds : undefined, from })
+    const late = from === undefined ? lineLateOf(key, mode) : 0
+    const booking = desk.ask(now, { id: line.id, group: line.beat, seconds: line.seconds, page: row.keeps ? null : line.page, until: row.until, gap: mode === 'film' ? audio.lineGapSeconds : undefined, from: late > 0 ? now + late : from })
     if (!booking) {
       note({ at: round(now), line: line.id, trigger, what: 'dropped', why: narrator.why ?? '' })
       return
     }
     if (!waitsForPress(line)) note({ at: round(now), line: line.id, trigger, what: 'spoken', start: round(booking.start), seconds: round(line.seconds) })
     told.add(key)
+    if (late > 0 && booking.start <= now + late + 1e-9) heldFrom.set(booking, now)
     speak(booking, line)
     for (const [next, r] of Object.entries(spoken)) if (r.after === key) say(next, `after ${line.id}`, mode, booking.end)
     reduck()
