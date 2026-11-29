@@ -8,6 +8,7 @@ import type { Emitter, PartMaker, RealContext } from '../../real/types'
 import type { Shape } from '../../stage/types'
 import { emberOf, finishState, type FinishInput, type FinishState } from './acting'
 import { BEAM, makeFinishFx, type Level } from './fx'
+import { makeQuake } from './quake'
 
 export { finishState, finishEvents, kneelSpot, powerPlan, emberOf, KNEEL, SCALE, GETUP, LEAD, LIEDOWN, POWER, CHARGE, FIRE, LAST } from './acting'
 export type { FinishInput, FinishMarks, FinishState, FinishEvent, Fx } from './acting'
@@ -31,7 +32,8 @@ export function makeFinish(): Finish {
   object.name = 'finish'
   const stand = makeStand()
   const fx = makeFinishFx()
-  object.add(stand.object, fx.object)
+  const quake = makeQuake()
+  object.add(stand.object, fx.object, quake.object)
   object.visible = false
   return {
     object,
@@ -50,6 +52,7 @@ export function makeFinish(): Finish {
         stand.apply(s.pose, input.time, (1 - lit) * (1 + BLAST.dark * open), fall)
         stand.rim(emberOf(input) * Math.min(1, s.pose.legs))
         fx.pose(s.fx, s.pose, input.time, light)
+        quake.pose(input, s)
         // The white face is tipped away from the key when it stands: a little of the page's own light comes back up onto it.
         const up = Math.min(1, s.pose.rise * 1.5)
         const big = s.pose.scale ?? 1
@@ -64,15 +67,17 @@ export function makeFinish(): Finish {
     setLevel(level: Level): void {
       stand.setLevel(level)
       fx.setLevel(level)
+      quake.setLevel(level)
     },
     counts(): { draws: number; triangles: number } {
       if (!object.visible) return { draws: 0, triangles: 0 }
       const a = stand.counts()
-      return { draws: a.draws + fx.counts().draws, triangles: a.triangles }
+      return { draws: a.draws + fx.counts().draws + quake.counts().draws, triangles: a.triangles }
     },
     dispose(): void {
       stand.dispose()
       fx.dispose()
+      quake.dispose()
     }
   }
 }
