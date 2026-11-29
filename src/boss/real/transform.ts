@@ -248,6 +248,7 @@ export const PIT = { collar: 15, wallTo: 25, deep: -58 }
 function rim(): THREE.Object3D {
   const m = materials()
   const root = new THREE.Group()
+  root.userData.endsAtSlab = true
   const line = roundedRect(HOLE_W, HOLE_H, HOLE_H / 2, 22)
   const ring = sweep(line, profile([[-5.4, 0, true], [-5.4, 0.7], [-4.9, 1.25], [-4, 1.5], [3.2, 1.5], [4.2, 1.2], [4.9, 0.4], [5.2, -0.8, true]]), false)
   const pit = pitStuff()

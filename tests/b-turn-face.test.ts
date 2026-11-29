@@ -87,6 +87,18 @@ describe('a turning page is one slab', () => {
     expect(read('src/arena/ground.ts')).toMatch(/root\.name = 'arena-ground'\n\s+root\.userData\.endsAtSlab = true/)
   })
 
+  it('has what lies flat on the floor of the arena end at the slab with the floor: the socket and its cracks, the chips and chunks, the shade and the marks on the ground, the shadows of the beam', () => {
+    expect(read('src/boss/real/transform.ts')).toMatch(/function rim\(\): THREE\.Object3D \{\n.*\n\s+const root = new THREE\.Group\(\)\n\s+root\.userData\.endsAtSlab = true/)
+    const fx = read('src/boss/look1/fx.ts')
+    expect(fx).toMatch(/const ground = new THREE\.Group\(\)\n\s+ground\.userData\.endsAtSlab = true/)
+    expect(fx).toMatch(/shade\.mesh\.userData\.endsAtSlab = true/)
+    expect(fx).toMatch(/chunks\.mesh\.userData\.endsAtSlab = true/)
+    expect(fx).toMatch(/marks\.mesh\.userData\.endsAtSlab = true/)
+    const finish = read('src/arena/finish.ts')
+    expect(finish).toMatch(/chips\.userData\.endsAtSlab = true/)
+    expect(finish).toMatch(/shadows\.userData\.endsAtSlab = true/)
+  })
+
   it('acts only while a page turns: on a page that lies flat nothing is held and no material of a part tests the mark', () => {
     const view = new PageView()
     view.apply(turning, window)
