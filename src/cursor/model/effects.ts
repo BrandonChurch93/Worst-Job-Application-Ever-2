@@ -269,7 +269,10 @@ class Effects implements EffectsModel {
     }
     this.drops.count = n
     this.drops.visible = n > 0
-    if (n > 0) this.drops.instanceMatrix.needsUpdate = true
+    if (n > 0) {
+      this.drops.instanceMatrix.needsUpdate = true
+      this.drops.computeBoundingSphere()
+    }
   }
 
   private puff(n: number, x: number, y: number, z: number, rx: number, ry: number, rz: number, turn: number, r: number, g: number, b: number, alpha: number, salt: number): number {
@@ -347,6 +350,7 @@ class Effects implements EffectsModel {
     this.puffs.visible = n > 0
     if (n > 0) {
       this.puffs.instanceMatrix.needsUpdate = true
+      this.puffs.computeBoundingSphere()
       this.tint.needsUpdate = true
       this.seeds.needsUpdate = true
     }

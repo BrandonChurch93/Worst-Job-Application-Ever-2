@@ -7,6 +7,9 @@ import { seatOf } from '../src/table/real/frame/marquee'
 import { zoneOf } from '../src/table/real/zone'
 import { isAnchor } from '../src/table/real/zone'
 import { LIGHT_INK_LIFT, type as inked } from '../src/shell/real/type'
+import { restLook } from '../src/cursor/contract'
+import { makeBody } from '../src/cursor/model/body'
+import { makeEffects } from '../src/cursor/model/effects'
 import { pages } from '../src/pages'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import type { Shape } from '../src/stage/types'
@@ -152,5 +155,21 @@ describe('the marquee built before the score\'s words are in the frame', () => {
     expect(maker.key(a, at(SCORE.arrives - 1))).toBe(maker.key(a, at(SCORE.arrives)))
     maker.drop?.(early)
     maker.drop?.(late)
+  })
+})
+
+describe('the cursor\'s sweat and smoke drawn at one moment after another moment of the same session', () => {
+  it('are sorted from where their instances are now, not from where a session first drew them', () => {
+    const body = makeBody!()
+    body.apply({ ...restLook(0.7).body, time: 0.7 })
+    const look = (sweat: number, x: number, time: number) => ({ ...restLook(time).effects, sweat, smoke: [{ x, y: 0.2, amount: 1 }], time })
+    const two = makeEffects!(), one = makeEffects!()
+    two.apply(look(0.2, -0.4, 0.7), body, 0)
+    const first = seen(two.root, true)
+    two.apply(look(1, 0.4, 2.9), body, 1.1)
+    one.apply(look(1, 0.4, 2.9), body, 1.1)
+    expect(first.length).toBe(2)
+    expect(seen(two.root, true)).not.toEqual(first)
+    expect(seen(two.root, true)).toEqual(seen(one.root, true))
   })
 })
