@@ -68,6 +68,10 @@ export interface InterfaceApi {
   foot?(): number
   // Optional. True while the page takes typed letters: the M key then belongs to the page, and the menu opens with Alt and M.
   typing?(): boolean
+  // Optional. A button the page draws in the picture that a visitor may press now: its words and its box in page px, from the picture's top left. Null when there is none.
+  // The interface lays a control with no ink of its own over it, after the row in the tab order: it carries the name, shows the focus ring, and takes Enter and Space.
+  pageButton?(): { name: string; x: number; y: number; w: number; h: number } | null
+  pressPageButton?(): void
 }
 
 export interface Mounted {

@@ -1,0 +1,26 @@
+diff --git a/src/pages/step2/index.ts b/src/pages/step2/index.ts
+index 3f2b852f..ff1f78aa 100644
+--- a/src/pages/step2/index.ts
++++ b/src/pages/step2/index.ts
+@@ -1362,7 +1362,7 @@ export function makePage(): PageLogic {
+     const here = s.open >= 0 ? (leaving ? [s.open] : []) : s.field < FIELDS && !s.done[s.field] ? [s.field] : []
+     for (const i of here) {
+       const y = rowY(i)
+-      if (i !== 1) chevron(out, `${ROWS[i]}-chevron`, REST.x + REST.w - 24 - 28 + dx[i]!, y + (FH - 28) / 2, 0)
++      if (i === 2) chevron(out, `${ROWS[i]}-chevron`, REST.x + REST.w - 24 - 28 + dx[i]!, y + (FH - 28) / 2, 0)
+       const lit = leaving || (i === 1 && s.birth.focus && !s.done[1])
+       if (lit) out.push({ id: 'field-focus', part: 'rows', kind: 'box', x: REST.x + 14 + dx[i]!, y: y + FH - 5, w: REST.w - 28, h: 3, z0: 0.1, z1: 0.5, tone: 'accent', v: [0.3] })
+     }
+diff --git a/src/pages/step2/layout.ts b/src/pages/step2/layout.ts
+index e235ecb7..c4195216 100644
+--- a/src/pages/step2/layout.ts
++++ b/src/pages/step2/layout.ts
+@@ -171,7 +171,7 @@ function rowNodes(i: number): LayoutNode[] {
+   return [
+     text(`${name}-label`, `copy:step2.rows.${name}.label`, ROW_TITLE, REST.x, HEAD_Y + 6, { part: 'type', ...here }),
+     text(`${name}-helper`, `copy:step2.rows.${name}.helper`, ROW_HELPER, REST.x, HEAD_Y + 42, { part: 'type', ...here }),
+-    node(`${name}-pocket`, 'field', [REST.x, y, REST.w, FH], { part: 'rows', r: 14, children: name === 'birth' ? values : [...values, chevron], ...here })
++    node(`${name}-pocket`, 'field', [REST.x, y, REST.w, FH], { part: 'rows', r: 14, children: name === 'volume' ? [...values, chevron] : values, ...here })
+   ]
+ }
+ 

@@ -5,6 +5,7 @@ import { wallSeconds } from './clock'
 import { clockText } from './device'
 import { draw } from './glyphs'
 import { icon, setIcon } from './icons'
+import { BAR_WORDS, DOCK_CAPSULE, SKIP_NARROW } from './kept'
 import css from './interface.module.css'
 import { mountMenu } from './menu'
 import { names } from './names'
@@ -26,6 +27,8 @@ const SOUND_LOOK_MS = 250
 const NOTICE_LEAVE_MS = 260
 // The air between the row's lower edge and the hairline of the careers page's footer, in px of the screen.
 const FOOT_AIR = 8
+// The air the row keeps to the window's right edge, in px of the screen. A row that would end past it goes to its narrow form.
+const EDGE_ROOM = 8
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string | undefined, parent?: HTMLElement): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag)
@@ -88,6 +91,8 @@ function soundButton(api: InterfaceApi, parent: HTMLElement): { button: HTMLButt
 
 export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   const root = el('div', css.root, host)
+  root.dataset.capsule = DOCK_CAPSULE
+  root.dataset.barWords = BAR_WORDS
   const off: (() => void)[] = []
   const listen = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void, capture = false) => {
     window.addEventListener(type, fn, capture)
@@ -108,12 +113,17 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   }
   const live = el('div', css.live, root)
   // On a small picture the row keeps its least size and no longer fits the strip. It then stands above the picture where the window has room there, and on a capsule over the page where it has none.
+  // Where the whole row would end past the window's right edge it takes the narrow form of SKIP_NARROW. The second line is taken only above the picture and where the window has room for it there. Under the sign alone the words stay in the page as its name.
   const fit = (r: { top: number; width: number }) => {
+    root.dataset.tight = 'false'
     root.dataset.row = 'strip'
     const h = live.offsetHeight
     if (!h) return
-    if (live.offsetTop + h / 2 <= (STRIP * r.width) / PAGE_W) return
-    root.dataset.row = r.top >= h + ROW_ROOM ? 'above' : 'over'
+    if (live.offsetTop + h / 2 > (STRIP * r.width) / PAGE_W) root.dataset.row = r.top >= h + ROW_ROOM ? 'above' : 'over'
+    const past = () => live.getBoundingClientRect().right > document.documentElement.clientWidth - EDGE_ROOM
+    if (!past()) return
+    root.dataset.tight = SKIP_NARROW
+    if (SKIP_NARROW === 'line' && (root.dataset.row !== 'above' || r.top < live.offsetHeight + ROW_ROOM || past())) root.dataset.tight = 'sign'
   }
   place()
   // The picture may get its new size in a listener that runs after this one: look again once all of them have run.
@@ -123,6 +133,8 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   })
   const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null
   watch?.observe(api.canvas)
+  // The row grows when the skip control comes and when its words get their outlines: its form is looked at again.
+  watch?.observe(live)
 
   // The sound bar of the careers page (change note 004, item 6): one line and one button across the foot, while the browser still blocks sound.
   const notice = el('div', css.notice, root)
@@ -140,7 +152,7 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
     if (noticeState === 'never' && wanted) {
       noticeState = 'shown'
       notice.hidden = false
-      root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
+      if (BAR_WORDS === 'row') root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
     } else if (noticeState === 'shown' && !wanted) {
       noticeState = 'leaving'
       notice.dataset.leaving = 'true'
@@ -165,11 +177,38 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
     showMode()
     showFilm()
   })
-  const skip = el('button', css.link, live)
+  // The way past a step is a button in a ring like the sound control, with the sign for "next" before its words: it acts, it is not a line of the page. Its words are its name.
+  const skip = el('button', css.act, live)
   skip.type = 'button'
-  draw(skip, word('skip'), TYPE)
+  skip.append(icon('skip'))
+  draw(el('span', css.words, skip), word('skip'), TYPE)
   skip.hidden = true
   press(skip, () => api.skip())
+
+  // A button drawn in the picture, for the keyboard and for assistive technology: no ink of its own but the focus ring, and the pointer goes through it to the picture.
+  const proxy = el('button', css.proxy, root)
+  proxy.type = 'button'
+  proxy.hidden = true
+  let proxyKey = ''
+  press(proxy, () => api.pressPageButton?.())
+  const showProxy = () => {
+    const b = api.mode() === 'live' ? api.pageButton?.() ?? null : null
+    const key = b ? `${b.name}|${b.x}|${b.y}|${b.w}|${b.h}` : ''
+    if (key === proxyKey) return
+    proxyKey = key
+    if (!b) {
+      // The keyboard goes on to the picture: the keys that follow are the page's.
+      if (document.activeElement === proxy) api.canvas.focus({ preventScroll: true })
+      proxy.hidden = true
+      return
+    }
+    proxy.textContent = b.name
+    proxy.style.left = `calc(var(--u) * ${b.x})`
+    proxy.style.top = `calc(var(--u) * ${b.y})`
+    proxy.style.width = `calc(var(--u) * ${b.w})`
+    proxy.style.height = `calc(var(--u) * ${b.h})`
+    proxy.hidden = false
+  }
 
   live.addEventListener('wheel', (e) => {
     e.preventDefault()
@@ -232,7 +271,7 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   bar.addEventListener('focusin', wake)
 
   const look = window.setInterval(() => {
-    if (noticeState === 'shown') root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
+    if (BAR_WORDS === 'row' && noticeState === 'shown') root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
     showNotice()
     liveSound.update()
     barSound.update()
@@ -350,7 +389,7 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
       const m = mode
       showFilm()
       if (m === 'live') {
-        // The careers page has no empty strip at its top: its own bar with the company's name is there. The row then stands in the lower left corner of the picture.
+        // The careers page has no empty strip at its top: its own bar with the company's name is there. The row then stands in its dock in the left margin, above the foot of the picture.
         const stepNow = api.step()
         if (stepNow !== stepShown) {
           stepShown = stepNow
@@ -370,11 +409,13 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
           foot = up
           root.style.setProperty('--foot', up > 0 ? `calc(var(--u) * ${up} + ${FOOT_AIR}px)` : '0px')
         }
+        showProxy()
         const due = api.skipOffered()
         if (due !== skipDue) {
           skipDue = due
           if (!due && document.activeElement === skip) skip.blur()
           skip.hidden = !due
+          place()
         }
         if (picker && !picker.pinned()) {
           const level = picker.frame(api.frameSeconds())
@@ -385,7 +426,10 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
           }
         }
         menu.update()
-      } else if (m === 'film') barSound.update()
+      } else {
+        showProxy()
+        if (m === 'film') barSound.update()
+      }
       const h = api.heading()
       if (h !== heading) {
         heading = h

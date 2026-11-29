@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { EFFECT_MIN_SECONDS, WORST, addRow, allow, capsOf, effectSeconds, emptyLedger, estimate, limits, sheetOf, spentUnder, totalOf } from '../tools/credits.mjs'
+import { EFFECT_MIN_SECONDS, WORST, addRow, allow, capsOf, effectSeconds, emptyLedger, estimate, holdAt, limits, sheetOf, spentUnder, totalOf } from '../tools/credits.mjs'
 
 const cfg: any = JSON.parse(readFileSync(path.join(process.cwd(), 'config', 'showcase.json'), 'utf8'))
 const spent = (n: number): any => {
@@ -67,6 +67,31 @@ describe('the cap on sound credits', () => {
     expect(sheetOf(l, cfg)).toContain('Hard limit: 4677')
     l.hardLimits[0].lifted = 'his word'
     expect(allow({ kind: 'effect', what: 'x', prompt: 'p', seconds: 2 }, l, cfg).ok).toBe(true)
+  })
+
+  it('makes no paid call of any kind while a hold stands, and leaves the limit above it standing (Brandon, by Partner, November 29)', () => {
+    const l: any = spent(4214)
+    l.rates.effect = { perSecond: 12, how: 'measured' }
+    l.hardLimits = [{ limit: 4677, from: 'Brandon, by Partner', words: '"the ledger does not pass 4,677 without his word".' }]
+    expect(allow({ kind: 'effect', what: 'x', prompt: 'p', seconds: 1 }, l, cfg).ok).toBe(true)
+    const rows = l.rows.length
+    expect(holdAt(l, 'Brandon, by Partner, November 29', '"Let\'s hold off on spending more audio tokens now."', '2026-11-29T19:50:00Z')).toBe(4214)
+    expect(l.rows.length).toBe(rows + 1)
+    expect(totalOf(l)).toBe(4214)
+    expect(limits(cfg, l).limit).toBe(4214)
+    for (const call of [{ kind: 'effect', what: 'x', prompt: 'p', seconds: 0.5 }, { kind: 'speech', what: 'x', text: 'a' }]) {
+      const no = allow(call as any, l, cfg)
+      expect(no.ok).toBe(false)
+      expect(no.why).toContain('4214')
+      expect(no.why).toContain('hold off')
+    }
+    const sheet = sheetOf(l, cfg)
+    expect(sheet).toContain('Hard limit: 4214')
+    expect(sheet).toContain('Left before it: 0')
+    expect(sheet).toContain('Also standing, above it: 4677')
+    l.hardLimits[1].lifted = 'his word'
+    expect(limits(cfg, l).limit).toBe(4677)
+    expect(allow({ kind: 'effect', what: 'x', prompt: 'p', seconds: 1 }, l, cfg).ok).toBe(true)
   })
 
   it('counts each paid call under a cap Brandon has set for its kind of work, and makes none that would pass it (change note 004 item 7)', () => {

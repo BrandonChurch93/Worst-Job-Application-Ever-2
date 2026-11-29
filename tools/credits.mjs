@@ -35,6 +35,15 @@ export const hardLimitOf = (ledger) => (ledger.hardLimits ?? []).filter((h) => !
 export const capsOf = (ledger) => (ledger.caps ?? []).filter((x) => !x.lifted)
 export const spentUnder = (ledger, name) => ledger.rows.filter((r) => r.cap === name).reduce((n, r) => n + r.cost, 0)
 
+// A hold is a hard limit drawn at the ledger's present total: no paid call of any kind is made, tests included, until his word lifts it
+// (Brandon, by Partner, November 29, 2026: "Let's hold off on spending more audio tokens now."). The limits and caps under it stand as they were.
+export function holdAt(ledger, from, words, time) {
+  const total = totalOf(ledger)
+  ledger.hardLimits = [...(ledger.hardLimits ?? []), { limit: total, hold: true, since: time, from, words }]
+  addRow(ledger, { time, endpoint: 'none: a hold on every paid call', what: 'hold', asked: 'nothing, no call', answer: `${from}: ${words} No paid call is made while it stands; the total stays ${total}.`, cost: 0, how: 'a statement costs nothing' })
+  return total
+}
+
 export function limits(c, ledger) {
   const cap = c.audio.creditCap
   const reserve = ledger.reviewReached ? 0 : c.audio.creditReserveAfterReview
@@ -88,6 +97,7 @@ export function sheetOf(ledger, c) {
     '',
     `Running total: ${total} of ${L.cap}. Calls: ${ledger.rows.length}.`,
     ...(L.hard ? ['', `Hard limit: ${L.hard.limit}. ${L.hard.from}: ${L.hard.words} Left before it: ${L.hard.limit - total}. No call is made that would pass it.`] : []),
+    ...(ledger.hardLimits ?? []).filter((h) => !h.lifted && h !== L.hard).map((h) => `Also standing, above it: ${h.limit}. ${h.from}: ${h.words}`),
     ...(capsOf(ledger).length ? ['', '## Caps', '', ...capsOf(ledger).map((x) => `- ${x.name}: ${spentUnder(ledger, x.name)} of ${x.limit} used, ${x.limit - spentUnder(ledger, x.name)} left. ${x.from}: ${x.words}`)] : []),
     '',
     '## Rates',
@@ -291,6 +301,15 @@ async function main() {
       console.log('credits: the review has been reached, the held back credits may now be used')
       return
     }
+    if (a.hold) {
+      const from = a.from && a.from !== true ? String(a.from) : ''
+      const words = textOf(a.words, a['words-file'])
+      if (!from || !words) throw new Error('--hold needs --from F and --words W')
+      const total = holdAt(ledger, from, words, now())
+      save(ledger, c)
+      console.log(JSON.stringify({ ok: true, hold: total, n: ledger.rows.length, total: totalOf(ledger), left: limits(c, ledger).limit - totalOf(ledger) }))
+      return
+    }
     if (a.note) {
       // A statement in the ledger that costs nothing: the cost of a spend, said before the spend is made (change note 004 item 7).
       const what = a.what && a.what !== true ? String(a.what) : ''
@@ -375,7 +394,7 @@ async function main() {
     if (L.hard) console.log(`credits: the hard limit is from ${L.hard.from}.`)
     for (const x of capsOf(ledger)) console.log(`credits: cap ${x.name}: ${spentUnder(ledger, x.name)} of ${x.limit} used, ${x.limit - spentUnder(ledger, x.name)} left (${x.from}).`)
     console.log(`credits: speech ${ledger.rates.speech ? `${ledger.rates.speech.perCharacter} a character` : 'not measured'}, effects ${ledger.rates.effect ? `${ledger.rates.effect.perSecond} a second` : 'not measured'}`)
-    console.log('credits: --quota reads the account. --speech --what W --text T | --text-file F [--speed N --stability N --similarity N --style N --model ID --voice ID --out F] speaks a line. --effect --what W --prompt P | --prompt-file F --seconds N [--loop --influence N --out F] makes an effect. --add-voice --owner ID --voice ID --name NAME --what W puts a library voice on the list of the account. --measure reads the usage round a call. --extra marks a call section 2 of the addendum calls extra. --cap NAME counts a paid call under a cap of the ledger. --note --what W --text T [--cap NAME] writes a statement that costs nothing.')
+    console.log('credits: --quota reads the account. --speech --what W --text T | --text-file F [--speed N --stability N --similarity N --style N --model ID --voice ID --out F] speaks a line. --effect --what W --prompt P | --prompt-file F --seconds N [--loop --influence N --out F] makes an effect. --add-voice --owner ID --voice ID --name NAME --what W puts a library voice on the list of the account. --measure reads the usage round a call. --extra marks a call section 2 of the addendum calls extra. --cap NAME counts a paid call under a cap of the ledger. --note --what W --text T [--cap NAME] writes a statement that costs nothing. --hold --from F --words W | --words-file F draws a hard limit at the present total: no paid call until his word lifts it.')
   } finally {
     unlock()
   }

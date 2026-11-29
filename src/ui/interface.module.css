@@ -4,6 +4,12 @@
   --quiet: rgba(38, 37, 34, 0.74);
   --accent: #c4460f;
   --light: #f1eee7;
+  /* The height of the sound bar across the foot of the careers page. The page's strip of quotes (from 1009 of 1080) lies under it. */
+  --bar: max(48px, calc(var(--u) * 84));
+  /* The air between that bar and the row of controls in its dock above it. */
+  --air: max(6px, calc(var(--u) * 12));
+  /* How much of the film's still the pale veil hides while the film has not begun, so that Play alone reads as live. */
+  --veil: 0.7;
   position: fixed;
   left: 0;
   top: 0;
@@ -70,18 +76,28 @@
   box-shadow: none;
 }
 
-/* The careers page: its own bar with the company's name stands where the row stands on the steps, so the row goes to the lower left corner of the picture, on a pale capsule. */
+/* The careers page: its own bar with the company's name stands where the row stands on the steps, so the row has a dock of its own in the left margin, above the strip of quotes and the sound bar that lies over it. */
 .root[data-mode='live'][data-step='0'][data-row='strip'] .live,
 .root[data-mode='live'][data-step='0'][data-row='over'] .live {
   --quiet: rgba(38, 37, 34, 0.86);
   left: max(12px, calc(var(--u) * 24));
   top: auto;
-  bottom: max(12px, calc(var(--u) * 24), var(--foot, 0px));
+  bottom: max(calc(var(--bar) + var(--air)), var(--foot, 0px));
   transform: none;
   margin-left: 0;
   background-color: #ffffff;
   transition: none;
   box-shadow: 0 0 0 1px rgba(38, 37, 34, 0.16), 0 max(2px, calc(var(--u) * 4)) max(6px, calc(var(--u) * 14)) rgba(38, 37, 34, 0.14);
+}
+
+/* The dark capsule of DOCK_CAPSULE in kept.ts: the dark of the film's bar, so the row is the site's and not the company's page. */
+.root[data-mode='live'][data-step='0'][data-capsule='dark'][data-row='strip'] .live,
+.root[data-mode='live'][data-step='0'][data-capsule='dark'][data-row='over'] .live {
+  --quiet: rgba(241, 238, 231, 0.86);
+  --ink: #fbf8f2;
+  --accent: #f08a4b;
+  background-color: rgb(30, 29, 27);
+  box-shadow: 0 max(2px, calc(var(--u) * 4)) max(6px, calc(var(--u) * 14)) rgba(38, 37, 34, 0.22);
 }
 
 /* On the careers page the row is as large a share of the picture at every size, so it keeps to the margin beside the page's column (which begins at 289 of 1920). What is pressed stays 24 px high. */
@@ -116,7 +132,8 @@
 }
 
 .icon,
-.link {
+.link,
+.act {
   appearance: none;
   box-sizing: border-box;
   margin: 0;
@@ -171,17 +188,90 @@
   background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(100% - 0.07em) / 100% 1px;
 }
 
+/* The control that skips a step: a button in the ring of the sound control, the sign for "next" before its words and no underline. */
+.act {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34em;
+  min-height: max(24px, calc(var(--u) * 32));
+  padding: 0 max(9px, calc(var(--u) * 13)) 0 max(7px, calc(var(--u) * 10));
+  border-radius: 999px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 1.5)) currentColor;
+}
+
+.act svg[data-icon] {
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+}
+
+.words {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The narrow form of the row, where the whole of it is wider than the window. 'line': the skip control with its words stands on a second line, the row as wide as its widest control, --line-gap between the lines. */
+.root[data-tight='line'] .live {
+  --line-gap: 4px;
+  flex-wrap: wrap;
+  width: min-content;
+  row-gap: var(--line-gap);
+}
+
+/* 'sign': the skip control is its sign in its ring, and its words stay as its name for a reader that does not see. */
+.root[data-tight='sign'] .act {
+  justify-content: center;
+  gap: 0;
+  width: max(24px, calc(var(--u) * 32));
+  padding: 0;
+}
+
+.root[data-tight='sign'] .act .words {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .icon:hover,
-.link:hover {
+.link:hover,
+.act:hover {
   color: var(--ink);
 }
 
 .icon:focus-visible,
 .link:focus-visible,
+.act:focus-visible,
 .position:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   color: var(--ink);
+}
+
+/* A button drawn in the picture: the picture shows it, this carries its name and its focus ring. The pointer goes through to the picture. */
+.proxy {
+  appearance: none;
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: transparent;
+  font-size: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.proxy:focus-visible {
+  outline: max(2px, calc(var(--u) * 3)) solid var(--ink);
+  outline-offset: max(3px, calc(var(--u) * 5));
 }
 
 .root[data-mode='film'] .surface {
@@ -194,6 +284,11 @@
 
 .root[data-mode='film'][data-film='false'] .surface {
   pointer-events: none;
+}
+
+/* Until the film has begun its still lies under a pale veil: the page's own orange button fades with the page and the Play disc is the one thing that reads as live. */
+.root[data-mode='film'][data-started='false'] .surface {
+  background-color: rgba(241, 238, 231, var(--veil));
 }
 
 .offer {
@@ -368,9 +463,8 @@
   right: 0;
   bottom: 0;
   box-sizing: border-box;
-  height: max(48px, calc(var(--u) * 84));
-  /* The row of live controls stands in the lower left corner on this page, over the bar: the words start to its right. */
-  padding: 0 max(16px, calc(var(--u) * 40)) 0 calc(var(--row, 0px) + max(16px, calc(var(--u) * 40)));
+  height: var(--bar);
+  padding: 0 max(16px, calc(var(--u) * 40));
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -382,6 +476,11 @@
   cursor: default;
   transform: translateY(0);
   transition: transform 0.26s cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* The gap of BAR_WORDS 'row' in kept.ts: the words begin past the row's right end. */
+.root[data-bar-words='row'] .notice {
+  padding-left: calc(var(--row, 0px) + max(16px, calc(var(--u) * 40)));
 }
 
 .notice[data-leaving='true'] {
@@ -417,9 +516,4 @@
 .accept:focus-visible {
   outline: max(2px, calc(var(--u) * 3)) solid #111111;
   outline-offset: max(2px, calc(var(--u) * 3));
-}
-
-/* On this page the row of live controls is drawn over the bar. */
-.root[data-mode='live'][data-step='0'] .live {
-  z-index: 1;
 }

@@ -1,0 +1,15 @@
+diff --git a/cut/CUTLIST.json b/cut/CUTLIST.json
+index c5e0f50d..b9f348f5 100644
+--- a/cut/CUTLIST.json
++++ b/cut/CUTLIST.json
+@@ -5462,8 +5462,8 @@
+       "unit": "step1",
+       "beat": "step1.shredded",
+       "page": "step1",
+-      "x": 1686,
+-      "y": 779,
++      "x": 1691,
++      "y": 1004,
+       "hitsCursor": false,
+       "cue": "button-press"
+     },

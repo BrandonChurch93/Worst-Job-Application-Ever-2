@@ -1375,3 +1375,102 @@ DECIDED:
 Checks, MEASURED on aee66f92 with no browser job beside: tests/b-shell-* (17 files) with tests/site-backing, marketing, ui, audio-cues, audio-own-times, film-captions-place and b-step2-arrow-seen: 26 files, 353 tests, VITEST EXIT 0; npx tsc --noEmit -p .: TSC EXIT 0.
 
 Picture: proof/session/order-g7.png (1600x704): frames 8600, 8650, 8690, 8715, 8724, 8745, 8770 whole at 400x225 with this lane's caption pictures laid over, and 8715 and 8770 at real size round the panel.
+
+## 25. ORDER G8: the row's dock on the careers page, the skip control as a button, the film's still under a veil (written 2026-11-29T17:28Z)
+
+No merge of the trial: origin/agent/trial-p17 (9ce53f67) holds this lane to 2a45aa38 and differs from it only in cut/CUES.md, cut/CUTLIST.json and src/pages/step3/video/manifest.json, none of which the two points need.
+
+Point 1 (4714fe02), what was built:
+- src/ui/interface.module.css: on the careers page the row's lower edge is `max(calc(var(--bar) + var(--air)), var(--foot, 0px))` from the picture's lower edge. `--bar` is the sound bar's height (max(48px, 84 of 1920), the number the bar had; the bar now takes its height from it), `--air` is max(6px, 12 of 1920). The strip of quotes (band from 1009 of 1080) lies under the bar from end to end, so a row above the bar is above the strip. The capsule is the dark of the film's bar, rgb(30, 29, 27), with the row's pale ink and no hairline ring.
+- The sound bar no longer leaves a gap at its left for the row (`--row` is gone from the sheet and from src/ui/interface.ts): its words begin at the bar's own padding. The rule that drew the row over the bar is gone.
+- tests/b-shell-row-dock.test.ts is new, 6 tests. No test was changed or removed.
+
+Point 1, MEASURED (/tmp/sess/g8.mjs, the built page `?mode=live&assets=web&quality=low`, the row's box read from the page; the words of the strip from the layout: box y 1036.7 to 1051.3, band 1009 to 1079):
+- Before (39a018de), scroll 0: row y 1018 to 1056 at 1920x1080, 678.7 to 704 at 1280x720, 509 to 528 at 960x540. The words lie under it over the row's whole width: 14.6, 9.7 and 7.3 px high; the band 38, 25.3 and 19 px (all of the row).
+- After, scroll 0: row y 946 to 984, 630.7 to 656, 467 to 486. Overlap with the words 0, with the band 0; air to the band 25, 16.7 and 18.5 px; air to the sound bar 12, 8 and 6 px.
+- The foot of the page, before and after: the strip is out of the picture (overlap 0 both). Row y 944 to 982 and 626.7 to 652, as before; at 960x540 467 to 486, before 468 to 487 (1 px higher: the dock's 54 px is above the footer's 53).
+- x as before: 12 to 271.5, 8 to 180.9, 6 to 135.7. The page's column begins at 289 of 1920.
+- Not at rest: while the page scrolls, the strip's words pass under the row at 53 scroll positions of 4287 (53 to 105 at 1920x1080; worked out from the row's box and the layout). Before: 34 (0 to 33, among them the resting place).
+- SEEN: under the dock at scroll 0 the page is bare; the first award's small print begins to the right of the row's end and above its upper edge.
+
+Point 2 (466dac7a), what was built:
+- The skip control (src/ui/interface.ts, src/ui/icons.ts, the sheet): a button in the ring the sound control has (same ring, same round ends), the sign for "next" (a triangle and a bar, new among the icons) before its words, no underline. Its words are the locked ones and are its name for a reader that does not see; no aria-label, since content/copy.json has no other word for it and src/ui/names.ts is for controls with no word. The focus ring is the row's (2 px, the accent, 2 px off). The link to the film stays an underlined link: it is a link.
+- The film's still: while the film has not begun (`data-started='false'`) the surface over the picture is a pale veil, rgba(241, 238, 231, `--veil`) with `--veil: 0.7`. The Play disc is as it was and stands over the veil. Chosen over a dark dim because the disc is dark: on a darkened still it reads less (tried in the browser with the styles laid in, not kept), and a dark dim would have meant a new look for the disc.
+- tests/b-shell-skip-form.test.ts is new, 6 tests. No test was changed or removed.
+
+Point 2, MEASURED:
+- The row on step 1 with the skip control (/tmp/sess/g8c.mjs, the still path with the interface on): at 1920x1080 the control is x 411.5 to 677.4, y 14 to 46 (before 411.5 to 636.1), the capsule ends at 693.4 (before 652.1; the row's place in src/ui/backing.ts ends at 700). At 960x540 x 268.9 to 473.8, 24 px high, capsule end 483.8 (before 454.5). With the keyboard focus: outline solid 2 px rgb(196, 70, 15), offset 2 px, `:focus-visible` true.
+- The film not begun (/tmp/sess/g8f.mjs, `?mode=film`): the surface is the picture's box (49.8 to 1870.2 by 0 to 1024 at 1920x1080), its ground rgba(241, 238, 231, 0.7), before rgba(0, 0, 0, 0); the disc rgba(30, 29, 27, 0.9) with rgb(241, 238, 231) ink, both as before.
+- Worked out, not measured: in a window 390 wide the row with the skip control was about 30 px wider than the window before; it is about 29 px wider still.
+
+DECIDED:
+- The dock is a fixed place. A row that rides up on the strip while the page scrolls would have to jump back down once the strip has passed.
+- The dock is above the sound bar, not only above the strip: the bar covers the strip, and a row on the bar is the same fault on another ground.
+- The dark capsule is a change of look on the careers page. One rule of the sheet holds it.
+
+Checks, MEASURED with no browser job beside. On 4714fe02: the usual set with the new file, 27 files, 359 tests, VITEST EXIT 0; TSC EXIT 0. On 466dac7a: 28 files, 365 tests, VITEST EXIT 0; TSC EXIT 0. The two new files on 39a018de: both fail, VITEST EXIT 1.
+
+Picture: proof/session/order-g8.png (1400x820), before above and after below: point 1 at 1920x1080 and 960x540 (scroll 0 and the foot), point 2's row at 1920 and 960 wide and with the focus, the film not begun at 960x540 and 1920x1080.
+
+## 26. ORDER G9: the narrow form of the row, the two looks behind one constant each (written 2026-11-29T18:14Z)
+
+Commits on agent/b-shell-row-lane, on a246ee91: 1ef8888a (point 3), dc604e73 (point 1), then this section and two pictures.
+
+Point 1, the narrow form (src/ui/interface.ts, src/ui/interface.module.css):
+- `fit()` sets `data-tight` on the root: 'true' where the row's right end, measured in the page, lies past the window's width less EDGE_ROOM (8 px, named in interface.ts). The row is watched by the same ResizeObserver as the picture, so the form is looked at again when the skip control comes.
+- In the narrow form the skip control is its sign in its ring, max(24px, u*32) wide. Its words "Skip step (Accept Defeat)" stay in the page as its name, hidden from the eye by a clip. The sound control and the link to the film are as they were.
+- MEASURED (/tmp/sess/g9.mjs, headless Chromium, live site, the skip control shown by unhiding it in the page because its 20 s of stage time had not passed). The row's right end past the window, step 1 with the skip control, before then after: 360x640 83.8 then 0 (row 14 to 262.9); 390x844 55.8 then 0 (16 to 264.9); 414x896 33.4 then 0 (17.6 to 266.5); 768x1024 0 then 0 (41.2 to 471, the words kept); 960x540 0 then 0 (54 to 483.8); 1280x720 0 then 0 (74.7 to 515.1); 1920x1080 0 then 0 (112 to 693.4). The careers page: 0 before and after at all seven, the boxes unchanged.
+- MEASURED on the pictures of the careers page at rest: the row's lower edge against the first row of the strip's words, before and after alike: 360x640 215.8 against 413; 390x844 309.3 against 524; 414x896 328.6 against 555; 768x1024 293 against 711; 960x540 486 against 518; 1280x720 656 against 691; 1920x1080 984 against 1036. Overlap 0 px at all seven, before and after. At 360x640 after, the words were not found by the threshold; the row ends at 215.8, above the picture's upper edge 218.8.
+- At the four upright sizes the row stands above the picture (`data-row` 'above': its lower edge 3 px above the picture's upper edge), so it covers nothing of the picture. STATED from the layout numbers, not measured over all steps: on the steps the row lies in the upper strip of 56 page px and on the careers page in the lower left margin, where none of Continue, Apply, Submit stands.
+- NOT mended, outside the order: at 960x540 on step 1 the capsule's upper edge is 1.2 px above the window (its padding; the controls lie at 0.3 to 24.3), before and after.
+
+Point 3, src/ui/kept.ts (the name looks.ts was taken: src/ui/looks.mjs is a script, and an import without an ending finds it first):
+- `DOCK_CAPSULE` 'dark' or 'pale': the root carries it as `data-capsule`; the sheet's base rule for the careers dock is the white capsule again and one rule under `[data-capsule='dark']` holds the dark one.
+- `BAR_WORDS` 'edge' or 'row': the root carries it as `data-bar-words`; `--row` is set only under 'row', and one rule under `[data-bar-words='row']` gives the bar its left gap.
+- NOT RUN in a browser: the site with 'pale' or 'row'.
+
+Point 4, MEASURED (/tmp/sess/g9d.mjs, 1280x720, wheel in steps of 8, eleven pictures): the capsule's inside (x 20 to 170, y 633 to 654) differs from the picture at rest by 0 in every picture, while the strip's words lie at its height in six of them. The capsule is a pill: a word that it covers in part shows cut at its edge.
+
+Tests. CHANGED: tests/b-shell-row-dock.test.ts (my own file of G8): its last two tests now hold the two constants, their wiring and both forms of each rule. NEW: tests/b-shell-row-narrow.test.ts (4 tests).
+
+Checks, MEASURED with no browser job beside. On 1ef8888a: tests/b-shell-row-dock, b-shell-skip-form, b-shell-foot-row, b-shell-row-lane, tests/ui: 7 files, 55 tests, VITEST EXIT 0; TSC EXIT 0. On the tree of dc604e73: the usual set, 29 files, 369 tests, VITEST EXIT 0; TSC EXIT 0. NOT RUN: the whole suite; the new file on a246ee91.
+
+Pictures: proof/session/order-g9-narrow.png (1216x692), proof/session/order-g9-point2.png (1280x672).
+
+## 27. After G9: two questions of the Builder, no code change (written 2026-11-29T19:29Z)
+
+- MEASURED (/tmp/sess/g9h.mjs, built site, head 49e7420c, step 1 at 360x640, 390x844, 414x896, the skip control shown by hand): the control has no title and no aria-label and the page holds no tooltip. Under the pointer and with the keyboard focus its words stay 1 by 1 px under clip inset(50%). A visitor who sees cannot read them there. By role and name "Skip step (Accept Defeat)" the page finds 1 button. With the focus the ring is 2 px solid rgb(240, 138, 75).
+- MEASURED: the words are 171.5 px wide and 16.9 high at these sizes, the control with them 204.9 wide, the sign alone 24.
+- MEASURED: with DOCK_CAPSULE 'pale' and BAR_WORDS 'row' in the working tree (put back after), TSC EXIT 0, the usual set 29 files: 2 tests fail, both in tests/b-shell-row-dock.test.ts (the two that pin the constants), 367 pass, VITEST EXIT 1. No other test of the set reads either look.
+
+## 28. ORDER G10 part A: the white capsule and the bar's gap, looked at and measured (written 2026-11-29T19:42Z)
+
+Base: 24fbe3d1, the Builder's patch alone (DOCK_CAPSULE 'pale', BAR_WORDS 'row', the two pinning tests). No other code.
+- MEASURED (/tmp/sess/g10a.mjs, built live site, 1920x1080 and 960x540): the row's box is as under 'dark': 12 to 271.5 by 946 to 984 and 6 to 135.7 by 467 to 486 at scroll 0; 944 to 982 and 467 to 486 at the foot. The capsule's ground is rgb(255, 255, 255).
+- The sound bar: its box begins at y 996 (1920) and 492 (960), 12 and 6 px under the row. Its words begin at x 311 (1920) and 156 (960), y 1022.9 and 507.6; under 'edge' they began at the bar's left padding. Nothing of the row lies over them. The gap of 271 and 136 px at the bar's left holds nothing: the row stands above the bar since G8.
+- The foot: the hairline is the row y 990 (1920) and 495 (960) of the pictures, 8 and 9 px under the row's box. The first row of the company name's letters is y 1016 and 508. The capsule's shadow, not its box, fades out about 13 px under the box at 1920.
+- G9 point 4 again with the white capsule (/tmp/sess/g10d.mjs, 1280x720, eleven pictures while scrolling): its inside (x 20 to 170, y 633 to 654) differs from the picture at rest by 0 in every one; the band of the strip stands beside it at its height in eight.
+- The white capsule's ground against the page beside it on the pictures: 255 against 248 to 253 a channel. The dark one: 30 against 251. The white capsule's edge is its ring of 1 px and its shadow.
+Picture: proof/session/order-g10a.png (1250x872).
+Checks on 24fbe3d1: tests/b-shell-row-dock, b-shell-row-narrow, tests/ui: 5 files, 45 tests, VITEST EXIT 0; TSC EXIT 0. NOT RUN on it: the usual set, the build by hand (the capture tool built dist), the whole suite.
+
+## 29. ORDER G10 ruling and part B: BAR_WORDS back to 'edge'; the skip control with its words on a second line in the narrow form (written 2026-11-29T19:57Z)
+
+Ruling of the Builder at 19:46Z: the white capsule stays, the bar's gap goes. 930ea30c: BAR_WORDS 'edge' in src/ui/kept.ts with its pinning test and title as they were at dc604e73.
+
+Part B (settled by Brandon at 12:39 PM MT by the Partner's mail: the full words on a second line):
+- src/ui/kept.ts: `SKIP_NARROW = 'line' as 'line' | 'sign'`. 'sign' is the form of G9.
+- src/ui/interface.ts: `data-tight` on the root is now 'false', 'line' or 'sign' (it was 'false' or 'true'). `fit()` takes the form of SKIP_NARROW where the row would end past the window less EDGE_ROOM. DECIDED: 'line' is taken only where the row stands above the picture, the window has room for both lines there and the row then lies inside the window; else the sign. So the second line can never lie over the picture. `place()` is called in the turn in which the skip control comes or goes, so the form does not wait for the ResizeObserver.
+- src/ui/interface.module.css: one rule `.root[data-tight='line'] .live`: flex-wrap, width min-content (the row is as wide as its widest control, the skip control), row-gap `--line-gap` 4px. The two rules of the sign are under `[data-tight='sign']`.
+- MEASURED (/tmp/sess/g10b.mjs, built live site, the skip control shown by hand, steps 1 to 5 at 360x640, 390x844, 414x896: 15 pages): form 'line' and row 'above' in all 15; past the window 0 px in all 15; the row's lower edge 3 px above the picture's upper edge in all 15, so 3 px is the nearest gap to anything of the page (Continue, fields, discs, the caption panel are drawn inside the picture). Row boxes: 14 to 238.9 by 161.8 to 215.8 (360), 16 to 240.9 by 255.3 to 309.3 (390), 17.6 to 242.5 by 274.6 to 328.6 (414): 54 px high, 28 more than one line, and 24 px narrower than the sign's row. The skip control 204.9 by 24, its words 171.6 wide.
+- The switch, MEASURED at 800 high: at 458 wide the narrow form (row 20.5 to 245.4, two lines); at 459 wide one line (row 20.6 to 450.4, 8.6 px inside the window).
+- Shown by the site itself, MEASURED (/tmp/sess/g10r.mjs, 390x844, step 1, no hand): the control came after 71.7 s of wall time; in the same turn the form was 'line' and the row 16 to 240.9 by 255.3 to 309.3.
+- Shown by hand, the form comes with the next frame the browser makes: 1 ms to 6.2 s in headless Chromium with software GL.
+- Unchanged, MEASURED against the base: 1280x720 careers 8, 630.7, 180.9, 656 and step 1 74.7, 6, 515.1, 34; 1920x1080 careers 12, 946, 271.5, 984 and step 1 112, 11, 693.4, 49: 0 px of difference. The film not begun at 1280x720 and 1920x1080: picture, Play disc and veil boxes equal to those of G8 and G9, `data-tight` 'false'. The film's bar was not measured as a box; no rule of it is touched (STATED).
+- With SKIP_NARROW 'sign' built, MEASURED: the rows of G9 again: 14 to 262.9, 16 to 264.9, 17.6 to 266.5.
+
+Tests. NEW: tests/b-shell-skip-narrow.test.ts (6 tests). CHANGED: tests/b-shell-row-narrow.test.ts (my file of G9): the form's name 'true' is now 'sign', the line of `fit()` it pins is the new one, and it counts the three rules of the sheet.
+
+Picture: proof/session/order-g10b.png (1216x720), 'sign' above and 'line' below at the three narrow sizes.
+
+Checks, MEASURED with no browser job beside, on the tree of ad49a02c: TSC EXIT 0; the usual set with the new file, 30 files, 375 tests, VITEST EXIT 0; `npm run build` BUILD EXIT 0. On 930ea30c: tests/b-shell-row-dock, b-shell-row-narrow, tests/ui: 5 files, 45 tests, VITEST EXIT 0; TSC EXIT 0. NOT RUN: the whole suite; a real phone or GPU; a window that is narrow and has no room above the picture (there the code takes the sign; pinned by a test, not measured in a browser).

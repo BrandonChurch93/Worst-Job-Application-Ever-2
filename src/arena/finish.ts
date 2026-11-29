@@ -81,6 +81,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
   chips.receiveShadow = true
   chips.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
   chips.userData.small = 'count'
+  chips.userData.endsAtSlab = true
   root.add(chips)
 
   // Wisps of smoke: grey, lighter than the black they stand over and darker than the white beside it. Each has its own strength.
@@ -124,6 +125,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
   shadows.renderOrder = 3
   // It lies a hair under the top of the slabs and is drawn only where something lies over it: on the ceramic and on what stands on it, never down in a seam or a hole, whose light a shadow cannot dim.
   shadows.position.z = -1.4
+  shadows.userData.endsAtSlab = true
   root.add(shadows)
 
   let job: { key: string; s: Scorch; next: number; j1: number; done: boolean } | null = null

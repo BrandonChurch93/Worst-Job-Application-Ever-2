@@ -637,6 +637,20 @@ function lifted(data: RunData): RunData {
   return data
 }
 
+// A run between the light ink and its dark one (`dark` of the shape, TRIAL, Order PV7): it is set in its dark style and its colour is carried toward the light ink as a light label on a lit colour has it.
+const between = (s: Shape): number => (s.dark !== undefined && s.dark > 0 && s.dark < 1 ? Math.round(s.dark * 16) / 16 : -1)
+function towardLight(data: RunData, style: Style, dark: number): RunData {
+  const light = styles()['gloss:light']!.fill
+  const tint = data.colour
+  const by = [0, 1, 2].map((c) => (style.fill[c]! + (light[c]! * LIGHT_INK_LIFT - style.fill[c]!) * (1 - dark)) / style.fill[c]!)
+  for (let i = 0; i < tint.length; i += 4) {
+    tint[i] = tint[i]! * by[0]!
+    tint[i + 1] = tint[i + 1]! * by[1]!
+    tint[i + 2] = tint[i + 2]! * by[2]!
+  }
+  return data
+}
+
 // The label of a button that waits lies on its cap, which stands under the height the layout gives the label.
 function capDrop(s: Shape, ctx: RealContext): number {
   const cut = s.id.lastIndexOf('-')
@@ -655,16 +669,18 @@ export const type: PartMaker = {
     if (s.kind !== 'text' || !s.type || !s.words) return null
     const t = s.type
     const ground = groundOf(s, ctx)
-    const name = styleName(ground, s.tone, t.font, t.ink)
+    const mix = between(s)
+    const name = styleName(ground, mix < 0 ? s.tone : 'ink', t.font, t.ink)
     const said = s.words.startsWith('runtime:') ? '' : words(s.words)
-    return `${name}${isLit(name, ground) ? '+lit' : ''}|${t.font}|${t.px}|${t.wrap ?? ''}|${t.align ?? ''}${t.cut ? ' cut' : ''}|${t.lead ?? ''}|${q(s.w)}|${q(s.h)}|${s.words}|${said}`
+    return `${name}${isLit(name, ground) ? '+lit' : ''}${mix < 0 ? '' : `+dark${mix}`}|${t.font}|${t.px}|${t.wrap ?? ''}|${t.align ?? ''}${t.cut ? ' cut' : ''}|${t.lead ?? ''}|${q(s.w)}|${q(s.h)}|${s.words}|${said}`
   },
   make(s, ctx) {
     const ground = groundOf(s, ctx)
-    const name = styleName(ground, s.tone, s.type!.font, s.type!.ink)
+    const mix = between(s)
+    const name = styleName(ground, mix < 0 ? s.tone : 'ink', s.type!.font, s.type!.ink)
     const said = words(s.words!, s.text)
     const lit = isLit(name, ground)
-    const data = lit ? lifted(dataOf(s, said, styles()[name]!)) : ground === 'frost' ? lowered(dataOf(s, said, styles()[name]!), capDrop(s, ctx)) : dataOf(s, said, styles()[name]!)
+    const data = mix >= 0 ? towardLight(dataOf(s, said, styles()[name]!), styles()[name]!, mix) : lit ? lifted(dataOf(s, said, styles()[name]!)) : ground === 'frost' ? lowered(dataOf(s, said, styles()[name]!), capDrop(s, ctx)) : dataOf(s, said, styles()[name]!)
     const over = ground === 'glass'
     if (over || s.words!.startsWith('runtime:')) {
       const mesh = new THREE.Mesh(geometryOf(data), over ? kit(name).over : kit(name).opaque)

@@ -37,6 +37,12 @@ const JAW = { tug: 14, shred: 30, lag: 0.3 }
 const EATEN = -30
 const HEAP = { y: 20, spread: 34 }
 const TIDY = 0.3
+// After the arrow is whole again the strips under the mouth go as paper goes: each waits its own share of `wait` seconds, then drifts down the page at its own speed (px a second, reached over `ease` seconds), swaying `sway` px and turning `turn` radians to each side `hz` times a second and `lift` px off the page at the most, and grows shorter all its way until it is gone after its own share of `life` seconds. None stands still while it goes.
+const FALL = { wait: 0.14, life: [0.5, 0.82] as [number, number], speed: [64, 118] as [number, number], ease: 0.08, sway: [2, 4.5] as [number, number], hz: [1.6, 2.6] as [number, number], turn: 0.42, lift: 3, thin: 1.7 }
+// The cue before the take: `frames` frames of 60 before the arms come out the arrow starts back from the paper, a swing of its angle of `lean` radians at `hz` a second that would die over `whole` seconds; it is most of the way back to upright on the step the arms come out, where what is left of it is dropped. It is laid over the body's angle and moves none of its springs, so the frames from the take on are as they were.
+const CUE = { frames: 6, lean: -0.45, hz: 4, whole: 0.2 }
+// A nervous arrow's swallow takes 0.6 s from tip to tail. In the last `DRY` seconds before the arms come out none begins: the take would cut it off part way down the body.
+const DRY = 0.62
 // The live takeover: the seconds the hands travel to the bitten paper before they close on it, then the seconds over which the taut arms haul the arrow in to arm's length, and the most the held paper leans from upright, in radians, wherever the arrow stands. On the step the hands close the paper swings to the arrow and a little past (`swing`: how fast it dies and how fast it turns, a second), and the arrow is drawn long (`long`) for `jolt` seconds and thrown toward the paper at `kick` px a second. Until that step the live sheet lies as the bite left it, and from it the sheet takes its held look over `crease` seconds, in the film too, where the sheet is at the hands' place from the first frame and shows `bare` of that look until then.
 const TAKE = { reach: 0.075, haul: 0.15, lean: 0.6, swing: { dies: 20, turns: 30 }, long: 1.2, jolt: 0.05, kick: 240, crease: 0.05, bare: 0.001 }
 // The way in on the taut arms, live: the arrow comes in from where it stood when the hands closed to where the arms' pull and the hand's meet, over `TAKE.haul` seconds, at `first` times the even pace on the first step, falling off as the `bow`th power of the way through, so that the first frames are the fastest and the last come to a stop (with `bow` 1 the pace falls evenly, to 2 less `first`). Each step the page gives it the pace it is short of and `near` a second of the distance it is behind; a slack under `least` px is left to the spring.
@@ -95,6 +101,7 @@ interface State {
   received: boolean
   skipped: boolean
   cleaned: boolean
+  brace: number
   cx: number
   cy: number
 }
@@ -145,7 +152,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
   const fresh = (mode: Mode, seed: number): State => ({
     mode, seed, time: 0, phase: 'idle', phaseTime: 0,
     paper: { on: false, slide: 0, x: PAPER_REST.x, y: PAPER_REST.y, held: false, dx: 0, dy: 0, feed: -1, fx: 0, fy: 0, vx: 0, vy: 0, z: 0, rot: 0 }, flow: { at: 'field', t: 0, win: 0, lit: false, plate: 0, fast: false, cx: 0, cy: 0, cz: 0 }, slot: 0, shut: 0, tug: freshTug(),
-    lost: -1, last: -1, lostFrom: { x: 0, y: 0, ux: 0, uy: -1 }, jolt: 9, joltAmp: 0, give: -1, spin: 0, turn: 0, shred: 0, emptied: -1, received: false, skipped: false, cleaned: false, cx: 0, cy: 0
+    lost: -1, last: -1, lostFrom: { x: 0, y: 0, ux: 0, uy: -1 }, jolt: 9, joltAmp: 0, give: -1, spin: 0, turn: 0, shred: 0, emptied: -1, received: false, skipped: false, cleaned: false, brace: -1, cx: 0, cy: 0
   })
   let s = fresh('live', config.seed)
   const enter = (phase: Phase): void => {
@@ -279,6 +286,8 @@ export function makeResume(host: ResumeHost): ResumeStage {
     }
     if (f.at === 'wind') {
       const share = film ? clamp(1 - (RESUME.drop - io.time) / flow.wind, 0, 1) : clamp(f.t / flow.wind, 0, 1)
+      const ahead = (film ? RESUME.drop - io.time : flow.wind - f.t) + TIMES.bite
+      if (ahead > 0 && ahead <= DRY) io.cursor.dry(ahead)
       const u = clamp((share - WIND.off) / (1 - WIND.off), 0, 1)
       const e = u * u * (3 - 2 * u)
       const bulge = Math.sin(Math.PI * e)
@@ -318,7 +327,15 @@ export function makeResume(host: ResumeHost): ResumeStage {
       p.y = lerp(p.fy, to.y - BITE.jerk, u) + BITE.jerk * snap * snap
       p.vx = (p.x - wx) / io.dt
       p.vy = (p.y - wy) / io.dt
+      const left = (TIMES.bite - p.feed) * 60
+      if (left > 0) io.cursor.dry(left / 60)
+      if (left > 0 && left <= CUE.frames && s.brace < 0) {
+        s.brace = 0
+        io.cursor.wobble(CUE.lean, CUE.hz, CUE.whole)
+      }
       if (p.feed >= TIMES.bite) {
+        s.brace = -1
+        io.cursor.wobble(0, CUE.hz, io.dt)
         enter('tug')
         const here = Math.hypot(io.pointer.x - io.cursor.x, io.pointer.y - io.cursor.y) <= LEFT.near
         if (!film && io.cursor.taken && here) io.cursor.release(CHASE.back)
@@ -618,8 +635,8 @@ export function makeResume(host: ResumeHost): ResumeStage {
     const tug = s.phase === 'tug'
     if (!tug && s.phase !== 'shredded' && s.phase !== 'received') return
     const t = tug ? 0 : s.phase === 'received' ? SHRED.end + s.phaseTime : s.shred
-    const back = s.phase === 'received' ? smooth(s.phaseTime / TIDY) : 0
-    if (back >= 1) return
+    const gone = s.phase === 'received' ? s.phaseTime : -1
+    if (gone >= FALL.wait + FALL.life[1] || (gone >= 0 && s.skipped)) return
     for (let i = 0; i < STRIPS; i++) {
       const ink = i % STRIP.every === STRIP.every - 1
       if (ink && (tug || t >= SHRED.pile)) continue
@@ -634,10 +651,25 @@ export function makeResume(host: ResumeHost): ResumeStage {
       const y0 = HOOD.y - len / 2 + out0 * (len + 3)
       const tx = ink ? PILE.x + BODY.x + lane * 12 : SLOT.cx + lane * HEAP.spread + (hash01(i, 3, s.seed) - 0.5) * 8
       const ty = ink ? PILE.y + BODY.y + (hash01(i, 5, s.seed) - 0.5) * 6 : HOOD.y + HEAP.y + (hash01(i, 5, s.seed) - 0.5) * 12
-      const x = lerp(lerp(x0, tx, fall), x0, back)
-      const y = lerp(lerp(y0, ty, fall), HOOD.y - len / 2 - 2, back)
-      const z = (HOOD.z * (1 - fall) + Math.sin(Math.PI * fall) * 6) * (1 - back) + HOOD.z * back
-      out.push({ id: `strip-${i}`, part: 'shredder', kind: 'box', x: x - STRIP.wide / 2, y: y - len / 2, w: STRIP.wide, h: len, z0: z + 0.4 + i * 0.06 * fall, z1: z + 1.4 + i * 0.06 * fall, rot: (hash01(i, 7, s.seed) - 0.5) * (STRIP.askew * out0 + 1.1 * fall) * (1 - back), tone: ink ? 'dark' : 'paper', v: [u, ink ? 1 : 0] })
+      let x = lerp(x0, tx, fall)
+      let y = lerp(y0, ty, fall)
+      let z = HOOD.z * (1 - fall) + Math.sin(Math.PI * fall) * 6
+      let rot = (hash01(i, 7, s.seed) - 0.5) * (STRIP.askew * out0 + 1.1 * fall)
+      let long = len
+      const q = gone - FALL.wait * hash01(i, 31, s.seed)
+      if (q > 0) {
+        const life = lerp(FALL.life[0], FALL.life[1], hash01(i, 33, s.seed))
+        if (q >= life) continue
+        const k = q / life
+        const on = Math.min(1, q / FALL.ease)
+        const beat = 2 * Math.PI * (lerp(FALL.hz[0], FALL.hz[1], hash01(i, 37, s.seed)) * q + hash01(i, 39, s.seed))
+        x += lerp(FALL.sway[0], FALL.sway[1], hash01(i, 41, s.seed)) * (Math.sin(beat) - Math.sin(2 * Math.PI * hash01(i, 39, s.seed))) * on
+        y += (lerp(FALL.speed[0], FALL.speed[1], hash01(i, 35, s.seed)) * q * q) / (q + FALL.ease)
+        z += FALL.lift * Math.sin(Math.PI * k)
+        rot += FALL.turn * (Math.cos(beat) - Math.cos(2 * Math.PI * hash01(i, 39, s.seed))) * on
+        long = len * (1 - k ** FALL.thin)
+      }
+      out.push({ id: `strip-${i}`, part: 'shredder', kind: 'box', x: x - STRIP.wide / 2, y: y - long / 2, w: STRIP.wide, h: long, z0: z + 0.4 + i * 0.06 * fall, z1: z + 1.4 + i * 0.06 * fall, rot, tone: ink ? 'dark' : 'paper', v: [u, ink ? 1 : 0] })
     }
   }
 

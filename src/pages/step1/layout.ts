@@ -2,7 +2,7 @@ import { config } from '../../config'
 import type { LayoutNode } from '../../copy'
 import { node, text } from '../../shell/layout'
 import { block } from '../../shell/metrics'
-import { button, buttonWidth, field, HEADER, LEFT, page, RIGHT, SCREEN_H, stepHead, TYPE } from '../../shell/parts'
+import { ACTION, actionRule, button, buttonWidth, field, HEADER, LEFT, page, RIGHT, SCREEN_H, stepHead, TYPE } from '../../shell/parts'
 import { CAP_TOP, DECK, DECK_TOP, HATCH, hatchCentre, legendKey, seats, typed } from './keyboard'
 import { FORM_BOTTOM, resumeNodes } from './resume/layout'
 
@@ -27,7 +27,7 @@ export const LEGEND_WORD = { font: 'inter-500', px: 20, align: 'centre' as const
 export const SLAB = { w: 440, h: 104 }
 export const SLAB_TYPE = { font: 'inter-600', px: 34, align: 'centre' as const }
 export const NOTE_Y = FORM_BOTTOM + 24
-export const CONTINUE_Y = DECK.y + 10
+export const CONTINUE_Y = ACTION.y - 5
 
 const cap = (font: string, px: number): number => block(font, 'X', px).cap
 
@@ -38,7 +38,7 @@ export function buildLayout(): LayoutNode {
   const accepted = text('email-accepted', 'copy:step1.emailAccepted', { ...TYPE.helper, align: 'right' }, RIGHT, FIELD.y + labelCap - helperCap, { part: 'type', states: ['accepted'] })
   const note = text('keyboard-note', 'copy:step1.keyboardNote', TYPE.helper, LEFT, NOTE_Y, { part: 'type', states: ['note'] })
   const w = buttonWidth('copy:step1.continue')
-  const go = button('continue', RIGHT - 5 - w, CONTINUE_Y + 5, w, 'copy:step1.continue', { part: 'shell', tone: 'metal', states: ['closed'] })
+  const go = button('continue', RIGHT - w, ACTION.y, w, 'copy:step1.continue', { part: 'shell', tone: 'metal', states: ['closed'] })
   go.children![0]!.children![0]!.tone = 'ink'
 
   const keys: LayoutNode[] = seats.map((s) => {
@@ -62,5 +62,5 @@ export function buildLayout(): LayoutNode {
     children: [text('email-slab-label', 'copy:step1.emailError', SLAB_TYPE, slabX + SLAB.w / 2, slabY + (SLAB.h - cap(SLAB_TYPE.font, SLAB_TYPE.px)) / 2, { part: 'type', on: heights.slab, tone: 'inkLight' })]
   })
 
-  return page('step1', SCREEN_H, [...stepHead(1), ...fields, accepted, note, go, deck, slab, ...resumeNodes()])
+  return page('step1', SCREEN_H, [...stepHead(1), ...fields, accepted, note, ...actionRule(['closed']), go, deck, slab, ...resumeNodes()])
 }

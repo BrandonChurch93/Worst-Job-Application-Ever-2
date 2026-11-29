@@ -47,7 +47,7 @@ describe('the numbers the pack holds of the page', () => {
     const half = rec.turn.last - rec.turn.edge + 1
     expect(rec.turn.edge - rec.turn.first).toBe(half)
     expect(TURNS.seat).toBe(Math.round(TURN.seat * half))
-    expect(TURNS.flat).toBe(Math.round((TURN.seat + TURN.held + TURN.knocks.reduce((n, k) => n + k.lasts, 0)) * half))
+    expect(TURNS.flat).toBe(TURNS.seat)
     expect(TURNS.quiet).toBe(TURNS.seat + Math.round(shiverSeconds * VISITOR.hz))
     expect(SHIVER.beats).toBe(3)
     // The recorded run of the turn: it starts before the old page moves and ends four frames after the stop, before the visitor's pointer first moves.
