@@ -248,6 +248,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     o.visible = count > 0
     if (count === 0) return
     o.instanceMatrix.needsUpdate = true
+    o.computeBoundingSphere()
     if (coloured && o.instanceColor) o.instanceColor.needsUpdate = true
   }
   set(f.sparks, sparks, true)

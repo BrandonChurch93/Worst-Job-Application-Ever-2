@@ -256,6 +256,7 @@ export const targets = whole('targets', {
         p.mesh.setMatrixAt(i, b.m.makeTranslation(p.at[i]![0], p.at[i]![1], -PLATE.down * down))
       })
       p.mesh.instanceMatrix.needsUpdate = true
+      p.mesh.computeBoundingSphere()
     }
     if (b.standup) b.standup.rotation.y = -standupLean(ctx.byId.get(`target.${b.standup.userData.id as string}`)?.v?.[1] ?? 9)
     if (b.spinner) b.spinner.rotation.x = spinnerTurn(ctx.byId.get(`target.${b.spinner.userData.id as string}`)?.v?.[1] ?? 9)

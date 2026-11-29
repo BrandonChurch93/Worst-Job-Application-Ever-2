@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
+import { parts } from '../src/table/real/play'
+import { parts as lights } from '../src/table/real/lights'
+import { isAnchor } from '../src/table/real/zone'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+import type { Shape } from '../src/stage/types'
+import type { RealContext } from '../src/real/types'
+
+// A picture of the film is a function of its frame alone (the Builder's order of 04:13Z, after tests/b-boss-session.test.ts).
+// The renderer culls and sorts a thing drawn as instances by a sphere it keeps. The table's bumpers and drop targets are culled by it, and their instances move after it is worked out.
+const FILM = { first: 4758, rate: 60 }
+const MOMENTS = { rest: 5300, plates: 5845, bumpers: 5870, later: 6060 }
+const BURSTS = [5830, 5900, 5990, 6090]
+const stage = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
+const at = (frame: number): RealContext => {
+  const list = stage.frameAt((frame - FILM.first) / FILM.rate).list as Shape[]
+  return { page: 'step3', list, byId: new Map(list.map((s) => [s.id, s])), time: 0, scroll: 0, turning: false, width: 1920, top: 0, tall: 5976, light: () => undefined }
+}
+const instanced = (o: THREE.Object3D): THREE.InstancedMesh[] => {
+  const out: THREE.InstancedMesh[] = []
+  o.traverse((c) => {
+    if ((c as THREE.InstancedMesh).isInstancedMesh) out.push(c as THREE.InstancedMesh)
+  })
+  return out
+}
+const seen = (o: THREE.Object3D, drawn = false): [string, number[]][] =>
+  instanced(o).filter((m) => !drawn || (m.visible && m.count > 0)).map((m) => {
+    if (m.boundingSphere === null) m.computeBoundingSphere()
+    return [m.name, [...m.boundingSphere!.center.toArray(), m.boundingSphere!.radius].map((n) => Math.round(n * 1000) / 1000)]
+  })
+// How far the farthest instance reaches outside the sphere the renderer would cull by.
+const outside = (m: THREE.InstancedMesh): number => {
+  if (m.boundingSphere === null) m.computeBoundingSphere()
+  if (m.geometry.boundingSphere === null) m.geometry.computeBoundingSphere()
+  const mat = new THREE.Matrix4()
+  let worst = -Infinity
+  for (let i = 0; i < m.count; i++) {
+    m.getMatrixAt(i, mat)
+    const s = m.geometry.boundingSphere!.clone().applyMatrix4(mat)
+    worst = Math.max(worst, s.center.distanceTo(m.boundingSphere!.center) + s.radius - m.boundingSphere!.radius)
+  }
+  return worst
+}
+const anchors = (part: string, ctx: RealContext): Shape[] => ctx.list.filter((s) => isAnchor(s) && s.part === part)
+
+describe.each(['bumpers', 'targets'])('the table\'s %s drawn at one moment after another moment of the same session', (part) => {
+  const maker = parts[part]!
+  it('are culled and sorted from where their instances are now', () => {
+    const rest = at(MOMENTS.rest)
+    let moved = 0
+    for (const frame of [MOMENTS.plates, MOMENTS.bumpers, MOMENTS.later, MOMENTS.plates]) {
+      const now = at(frame)
+      for (const a of anchors(part, rest)) {
+        const two = maker.make(a, rest), one = maker.make(a, rest)
+        maker.pose!(two, a, rest)
+        const before = seen(two)
+        maker.pose!(two, a, at(MOMENTS.bumpers))
+        maker.pose!(two, a, now)
+        maker.pose!(one, a, now)
+        expect(seen(two), `${a.id} at ${frame}`).toEqual(seen(one))
+        for (const m of instanced(two)) expect(outside(m), `${m.name} at ${frame}`).toBeLessThan(0.001)
+        if (JSON.stringify(seen(two)) !== JSON.stringify(before)) moved++
+        maker.drop?.(two)
+        maker.drop?.(one)
+      }
+    }
+    expect(moved).toBeGreaterThan(0)
+  })
+})
+
+describe('the table\'s sparks, rings, coins and papers drawn at one moment after another moment of the same session', () => {
+  const maker = lights['table-lights']!
+  it('are sorted from where their instances are now, not from where a session first drew them', () => {
+    const rest = at(MOMENTS.rest)
+    let compared = 0, moved = 0
+    for (const a of anchors('table-lights', rest)) {
+      const two = maker.make(a, rest)
+      let last = ''
+      for (const frame of [...BURSTS, ...[...BURSTS].reverse()]) {
+        const now = at(frame)
+        const one = maker.make(a, rest)
+        maker.pose!(two, a, now)
+        maker.pose!(one, a, now)
+        const got = seen(two, true)
+        expect(got, `${a.id} at ${frame}`).toEqual(seen(one, true))
+        compared += got.length
+        if (got.length > 0 && last !== '' && JSON.stringify(got) !== last) moved++
+        if (got.length > 0) last = JSON.stringify(got)
+        maker.drop?.(one)
+      }
+      maker.drop?.(two)
+    }
+    expect(compared).toBeGreaterThan(0)
+    expect(moved).toBeGreaterThan(0)
+  })
+})

@@ -1059,3 +1059,42 @@ Not a bar and not mended, by the order: the keen visit's largest step after this
 UNKNOWN, carried: step 3 with the film's player mounted (the test runner has no video element; keen and clumsy read the stage's film path, random and skipper leave by the skip); whether the hand's own arrow of the leaving half is ever behind the result card's Continue (sums read height 4 over the box `go-cap`, four drawn frames show it in front); a real hand; other seeds.
 
 **Checks on the tree of this commit.** `npx tsc --noEmit` EXIT 0. `npx vitest run tests/b-shell-*.test.ts` EXIT 0: 10 files, 233 passed. `npx vitest run tests/polish-*.test.ts tests/site-finish*.test.ts` EXIT 0: 27 files passed and 9 skipped, 335 tests passed and 29 skipped. The whole suite is not run here, by the order: the Builder runs it on the trial.
+
+## 13. The Builder's order of 04:13 UTC, November 29: the sweep for pictures that depend on the session (written 04:37 UTC, November 29)
+
+STATED by the order: the renderer sorts see-through things by the middle of their bounding sphere, and for a thing drawn as instances the library works that sphere out once and keeps it; it culls by the same sphere where culling is on. Mine: every page but the boss unit and the arena.
+
+**The list (read from the source; no points, lines or sprites in these parts).** "kept" says when the sphere is worked out.
+- `src/table/real/lights/fx.ts`: fx-sparks, fx-rings, fx-cores (see-through, additive, order 6, culling off, move at every strike, kept from the first draw); fx-coins, fx-papers (not see-through, culling off, move, kept from the first draw).
+- `src/table/real/play/bumpers.ts` rings and lids, `play/targets.ts` plates: not see-through, culling ON, move at every hit, kept from the build.
+- `src/table/real/frame/suction.ts` (see-through, culling off, moves, first draw); `ball/index.ts` sweat (see-through, culling off, placed at the build); `lights/lamps.ts` cores and shell (shell see-through, culling on, placed at the build, do not move); `hardware/index.ts` steel balls (not see-through, culling off, move); `models/street/index.ts` doors (culling off, move) and screws, `models/corporate` doors, panes, chairs, leaves, `models/office/cubicles.ts` screws, the mats (placed at the build).
+- `src/pages/step2/real/slot.ts` coins (not see-through, culling off, move); `dial.ts` shades (see-through, culling off).
+- `src/pages/step1/real/turrets.ts` charge sparks, hatch doors, bolt tails, bolt sparks, scorch sparks (tails and sparks additive, each with an order of its own, culling off, move); `keyboard.ts` shades (see-through) and ghosts, culling off.
+- `src/cursor/model/effects.ts` drops and puffs (see-through, culling off, move, first draw); `stand/figure.ts` shoes and twins (sphere set by hand); `act/arms.ts` palms and joints (not see-through, culling off).
+- `src/pages/step5`: no instanced thing; the careers page: none.
+
+**MEASURED** (960x540, format preview, tier draft; `/tmp/sess/run.mjs`: one session drawing 39 moments in film order against one fresh session a moment; px that differ, any level): 0 px at 33 of 39 moments: careers 300, 600, 1000; step 1 at 1340, 1410, 1475, 1560, 1700, 2120, 2185, 2440, 2700, 2870; step 2 at 3450, 3630, 3950, 4330, 4540; pinball at 4900, 5300, 5560, 5830, 5990, 6180, 6490, 6600, 6760, 7020, 7100; step 5 at 10700, 10845, 10900, 11000. Six differ:
+
+| moment | px | where | what |
+| --- | --- | --- | --- |
+| 5900 | 4, one level | (435,274)-(439,277), inside a burst | fx: instanced, the fault of the order |
+| 6090 | 8, one level | (777,242)-(809,329), inside a burst | the same |
+| 5100 | 4, two levels | (407,275)-(409,278), on the cursor's arrow | UNKNOWN: not there in a session of two moments (4900, 5100), mended or not |
+| 4040, 4075 | 687, 702, up to 22 levels | (441,399)-(553,413): the word STOP on the middle and right buttons of the slot | NOT the sphere, see below |
+| 5700 | 7,671, up to 111 levels | (233,0)-(960,92): the marquee's back | NOT the sphere, see below |
+
+**Mended** (the sphere worked out anew where the instances are written, one line a mesh, no other line): `fx.ts` (`set`, for the five), `bumpers.ts` (rings, lids), `targets.ts` (plates). Bumpers and targets were not seen to differ in a picture; they are culled by a sphere kept from the build, and MEASURED in node a ring reaches 2.453, a lid 1.117 and a dropped plate 11.234 outside it (film frames 5870 and 5845).
+
+**After**: a session of 5700, 5830, 5900, 6090 against fresh sessions: 0 px at 5830, 5900 and 6090 (before, the same short session gave 4 px at 5900 and 8 px at 6090). Against the unmended tree, fresh against fresh: 0 px at 5100, 5700 (the first picture of its session) and 5900; 5830 not drawn fresh on the last tree (its picture inside the session is 0 px from the fresh one of the tree before); 1 px of one level at 6090, (808,295), inside the burst: the fresh picture itself is now sorted from where the sparks are in it. With the bumpers and targets alone mended: 0 px at 5830, 5900, 6090.
+
+**Test**: `tests/b-shell-session.test.ts`, 3 tests (bumpers, targets, the lights' fx). On the unmended tree all three fail (2.4526 and 11.2335 outside; fx at 5900 not as a fresh one).
+
+**Two finds that are not the sphere, not mended (the order allows that mend alone): a thing made once from a frame, whose key does not hold what it read.**
+- `src/shell/real/type.ts`: `make()` works out `lit` (white on a lit colour, lifted by 1.22) from the ground under the words; `key()` holds the style's name alone, and that name is 'gloss:light' on an orange cap and on a smoked one. STOP made while its button is orange keeps the lift after the reel stops and the button turns grey; a session that starts later makes it without. A render frame by frame from the unit's start gives the lifted one. The mend would be the ground's lit or not in the key (one line); it changes what the film shows after each stop, so it is the Builder's.
+- `src/table/real/frame/marquee.ts`: `marquee()` places the pocket from the shape `marquee-score`, which is not in the frame before 5560 (MEASURED: absent at 4900, 5100, 5300; there at 5560 and after); the key is the version and the id. A marquee made before the score is there stays as made.
+
+**Not taken**: `src/cursor/model/effects.ts` (drops, puffs): no picture seen to differ that is theirs. The two lines and a test are kept as `pipeline/change002/proof/session/cursor-effects-not-taken.patch` and `.test.txt`; in node the sphere kept from the first draw is not the one a fresh session works out.
+
+UNKNOWN: the 4 px at 5100; any moment not in the list of 39; moments taken backwards; tier final; 1920 and the master format; suction, the ball's sweat, the dial's shades, step 1's bolts and the keyboard's shades one by one (0 px at the moments above, no test of their own).
+
+**Checks on the tree of this commit** (read at 04:38 UTC). `npx tsc --noEmit` EXIT 0. `npx vitest run tests/b-shell-*.test.ts tests/table-play.test.ts tests/table-office.test.ts tests/table-lights.test.ts tests/polish-sharp-shadow.test.ts` EXIT 0: 15 files, 279 passed. The whole suite was not run. Pictures of the two finds: `pipeline/change002/proof/session/` (the long session above, the fresh one below).
