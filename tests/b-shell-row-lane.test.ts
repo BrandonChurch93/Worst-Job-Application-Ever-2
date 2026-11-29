@@ -6,7 +6,7 @@ import { boxOf } from '../src/shell/layout'
 import { SCREEN_H } from '../src/shell/parts'
 import { measure } from '../src/shell/metrics'
 import { Stage, type Driver, type DriverView, type Pointer } from '../src/stage/stage'
-import { CAPTION } from '../src/ui/said'
+import { CAPTION, captionLow } from '../src/ui/said'
 import { word } from '../src/ui/words'
 
 const sheet = readFileSync('src/ui/interface.module.css', 'utf8')
@@ -54,30 +54,30 @@ describe('the caption at the foot of the careers page', () => {
   const button = boxOf(layout, 'final-cta-cap')
   const under = boxOf(layout, 'final-under')
   const rule = boxOf(layout, 'footer-rule')
-  const head = boxOf(layout, 'final-heading')
-  const note = boxOf(layout, 'process-footnote')
+  const tagline = boxOf(layout, 'footer-tagline')
+  const credit = boxOf(layout, 'footer-credit')
   const oneRow = 2 * CAPTION.padY + CAPTION.fontPx * CAPTION.lineHigh
+  // The least a caption of one row keeps clear of the line under the closing button and of the footer's words beside it, in page px.
+  const CLEAR = 12
+  const kept = JSON.parse(readFileSync('pipeline/change002/shell-film-captions.json', 'utf8')) as { captions: { page: string; panel: { box: number[] } }[] }
 
-  it('lies over neither the foot\'s button nor the line under it while the footer is in view, comes there without a jump, and a caption of one row has no word under it at the foot', () => {
+  it('has one place at every scroll, the one the film gives the page; at the foot a caption of one row lies clear under the line under the button, inside the screen and between the footer\'s words', () => {
     const s = new Stage({ mode: 'live', flow: [{ page: 'marketing' }], pages, driver: wheel, seed: config.seed })
-    let seen = 0
-    let before = { low: s.page.chrome!()!.caption!, scroll: s.page.scroll() }
-    expect(before.low).toBe(980)
+    const low = s.page.chrome!()!.caption!
+    expect(low).toBe(captionLow('marketing'))
     for (let i = 0; i < 1200; i++) {
       s.advance(1)
-      const scroll = s.page.scroll()
-      const low = s.page.chrome!()!.caption!
-      expect(Math.abs(low - before.low), `step ${i}`).toBeLessThanOrEqual(Math.abs(scroll - before.scroll) + 1e-6)
-      before = { low, scroll }
-      if (scroll + SCREEN_H <= rule.y) continue
-      seen++
-      const top = low - CAPTION.high
-      for (const b of [button, under]) expect(low <= b.y - scroll || top >= b.y + b.h - scroll, `scroll ${scroll}`).toBe(true)
+      expect(s.page.chrome!()!.caption, `step ${i}`).toBe(low)
     }
-    expect(seen).toBeGreaterThan(100)
     const scroll = s.page.scroll()
-    const low = s.page.chrome!()!.caption!
-    expect(low).toBeLessThanOrEqual(head.y - scroll)
-    expect(low - oneRow).toBeGreaterThanOrEqual(note.y + note.h - scroll)
+    expect(scroll + SCREEN_H).toBeGreaterThan(rule.y)
+    expect(low).toBeLessThanOrEqual(SCREEN_H)
+    for (const b of [button, under]) expect(low - oneRow).toBeGreaterThanOrEqual(b.y + b.h - scroll + CLEAR)
+    const careers = kept.captions.filter((c) => c.page === 'marketing')
+    expect(careers.length).toBeGreaterThan(5)
+    for (const c of careers) expect(c.panel.box[3]).toBe(Math.ceil(oneRow))
+    const wide = Math.max(...careers.map((c) => c.panel.box[2]!))
+    expect(960 - wide / 2).toBeGreaterThanOrEqual(tagline.x + tagline.w + CLEAR)
+    expect(960 + wide / 2).toBeLessThanOrEqual(credit.x - CLEAR)
   })
 })
