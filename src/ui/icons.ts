@@ -5,7 +5,8 @@ const SHAPES = {
   soundOff: { fill: 'M3 9v6h4l5 4V5L7 9H3z', line: 'M16 9.5l5 5M21 9.5l-5 5' },
   play: { fill: 'M7 5v14l12-7z', line: '' },
   pause: { fill: 'M7 5h4v14H7zM13 5h4v14h-4z', line: '' },
-  back: { fill: '', line: 'M6 6l12 12M18 6L6 18' }
+  back: { fill: '', line: 'M6 6l12 12M18 6L6 18' },
+  skip: { fill: 'M5 5.5v13l10-6.5zM16.5 5.5H19v13h-2.5z', line: '' }
 } as const
 
 export type IconId = keyof typeof SHAPES

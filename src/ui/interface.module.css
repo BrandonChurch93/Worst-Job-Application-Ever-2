@@ -8,6 +8,8 @@
   --bar: max(48px, calc(var(--u) * 84));
   /* The air between that bar and the row of controls in its dock above it. */
   --air: max(6px, calc(var(--u) * 12));
+  /* How much of the film's still the pale veil hides while the film has not begun, so that Play alone reads as live. */
+  --veil: 0.7;
   position: fixed;
   left: 0;
   top: 0;
@@ -122,7 +124,8 @@
 }
 
 .icon,
-.link {
+.link,
+.act {
   appearance: none;
   box-sizing: border-box;
   margin: 0;
@@ -177,13 +180,39 @@
   background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(100% - 0.07em) / 100% 1px;
 }
 
+/* The control that skips a step: a button in the ring of the sound control, the sign for "next" before its words and no underline. */
+.act {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34em;
+  min-height: max(24px, calc(var(--u) * 32));
+  padding: 0 max(9px, calc(var(--u) * 13)) 0 max(7px, calc(var(--u) * 10));
+  border-radius: 999px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 1.5)) currentColor;
+}
+
+.act svg[data-icon] {
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+}
+
+.words {
+  display: inline-flex;
+  align-items: center;
+}
+
 .icon:hover,
-.link:hover {
+.link:hover,
+.act:hover {
   color: var(--ink);
 }
 
 .icon:focus-visible,
 .link:focus-visible,
+.act:focus-visible,
 .position:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -200,6 +229,11 @@
 
 .root[data-mode='film'][data-film='false'] .surface {
   pointer-events: none;
+}
+
+/* Until the film has begun its still lies under a pale veil: the page's own orange button fades with the page and the Play disc is the one thing that reads as live. */
+.root[data-mode='film'][data-started='false'] .surface {
+  background-color: rgba(241, 238, 231, var(--veil));
 }
 
 .offer {

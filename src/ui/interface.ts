@@ -164,9 +164,11 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
     showMode()
     showFilm()
   })
-  const skip = el('button', css.link, live)
+  // The way past a step is a button in a ring like the sound control, with the sign for "next" before its words: it acts, it is not a line of the page. Its words are its name.
+  const skip = el('button', css.act, live)
   skip.type = 'button'
-  draw(skip, word('skip'), TYPE)
+  skip.append(icon('skip'))
+  draw(el('span', css.words, skip), word('skip'), TYPE)
   skip.hidden = true
   press(skip, () => api.skip())
 
