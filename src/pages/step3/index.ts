@@ -19,6 +19,7 @@ import { stepOver } from '../../table/real/lights/over'
 import { berth } from './director-arrow'
 import { CLOCK, filmOf, sceneOf } from './clock'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
+import { REST, restTrial, START_WORDS } from './rest'
 import { FRENZY, noted, RIOT, riotAim, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
 import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
 import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
@@ -51,9 +52,11 @@ const centred = (id: string, key: string, type: { font: string; px: number; wrap
   return text(id, key, { ...type, align: 'centre' }, cx, cy - b.height / 2, extra)
 }
 
-function buildLayout(): LayoutNode {
+function buildLayout(trial = ''): LayoutNode {
   const kids: LayoutNode[] = [...stepHead(3)]
   kids.push(text('intro', 'copy:transitions.step3', { ...TYPE.body, wrap: 600, lead: 34 }, LEFT, HEADER.contentY, { part: 'type' }))
+  // TRIAL (Order PV6): the button of trial b, in the words' column, its middle on the port's line.
+  if (trial === 'b') kids.push(button('start', LEFT, px(PORT.y) - config.scale.sizes.button / 2, buttonWidth(START_WORDS), START_WORDS, { part: 'shell', states: ['start'] }))
   kids.push(node('loader-port', 'port', [px(PORT.x - PORT.ring / 2), px(PORT.y - PORT.ring / 2), px(PORT.ring), px(PORT.ring)], { part: 'loader', shape: 'none' }))
   const my = px(MARQUEE_Y)
   kids.push(node('marquee', 'marquee', [312, my + 24, 1296, 336], {
@@ -241,8 +244,12 @@ const shutOf = (u: number): number => {
 const ACT = { wake: 0.3, doors: 0.6, shock: 0.45, realise: 0.45, slow: 7, lead: 0.1, tall: 1.01, ease: 0.06 }
 
 export function makePage(): PageLogic {
-  const layout = buildLayout()
+  const trial = restTrial()
+  const layout = buildLayout(trial)
   const go = boxOf(layout, 'go-cap')
+  const startCap = trial === 'b' ? boxOf(layout, 'start-cap') : null
+  const startLabel = trial === 'b' ? boxOf(layout, 'start-label') : null
+  const markSize = block('inter-600', REST.mark, REST.px)
   const stood: Record<string, Partial<Shape>> = {}
   for (const id of ['marquee-title', 'marquee-score']) {
     const b = boxOf(layout, id)
@@ -968,7 +975,10 @@ export function makePage(): PageLogic {
         const reach = 150 + Math.max(0, io.time - 1.2) * 420
         const d = Math.hypot(io.cursor.x - port.x, io.cursor.y - port.y)
         if (s.mode === 'film' && io.time > 0.5 && io.cursor.pose().z < LOADER.low && once('act.land')) io.cursor.press(LOADER.land[0]!, LOADER.land[1]!)
-        if (s.phase === 'wait' && (d < reach || s.mode === 'film') && io.time >= T.arrive && !io.cursor.inAir) {
+        // TRIAL (Order PV6, b): a press on the button starts the port at once, wherever the arrow stands.
+        const asked = s.mode === 'live' && startCap !== null && io.pressed && io.pointer.x >= startCap.x && io.pointer.x <= startCap.x + startCap.w && io.pointer.y >= startCap.y && io.pointer.y <= startCap.y + startCap.h
+        if (asked && s.phase === 'wait') io.emit('button-press', startCap!.x + startCap!.w / 2, startCap!.y + startCap!.h / 2, false)
+        if (s.phase === 'wait' && (d < reach || s.mode === 'film' || asked) && io.time >= T.arrive && !io.cursor.inAir) {
           s.seen = io.time
           s.phase = 'pull'
           s.vac = [0, 0, io.pointer.x, io.pointer.y, -1]
@@ -1217,6 +1227,18 @@ export function makePage(): PageLogic {
       const wound = s.mode === 'live' ? windOf(s.seen < 0 ? s.time : s.seen) : 0
       const pull = s.seen < 0 ? (s.phase === 'wait' ? wound : 0) : (wound + (1 - wound) * smooth(Math.min(1, (s.time - s.seen) / LEAN.rise))) * (s.phase === 'wait' || s.phase === 'pull' ? 1 : Math.max(0, 1 - (s.t - s.took) / LEAN.fall))
       if (pull > 0) LEANERS.forEach((id, i) => { over[id] = { ...over[id], ...leanOf(boxOf(layout, id), port, pull, s.time, i) } })
+      // TRIAL (Order PV6, b): the button stands on the live page until the arrow is sealed, when the view is close on the port and the button out of it; once the port has the arrow its cap is down and its label flies to the port.
+      if (trial === 'b' && s.mode === 'live' && (s.phase === 'wait' || s.phase === 'pull')) {
+        states.push('start')
+        if (s.seen >= 0 && startCap && startLabel) {
+          const age = s.time - s.seen
+          over['start-cap'] = { z1: config.scale.heights.button - config.scale.heights.keyTravel * Math.min(1, age / REST.down) }
+          const u = Math.max(0, (age - REST.down) / REST.flight)
+          const e = u * u
+          const low = config.scale.heights.button - config.scale.heights.keyTravel
+          over['start-label'] = u >= 1 ? (null as unknown as Partial<Shape>) : u <= 0 ? { z0: low, z1: low } : { x: startLabel.x + (port.x - startLabel.w / 2 - startLabel.x) * e, y: startLabel.y + (port.y - startLabel.h / 2 - startLabel.y) * e - 60 * Math.sin(Math.PI * u), z0: low + LOOSE.lift, z1: low + LOOSE.lift, rot: REST.spin * e, moved: true }
+        }
+      }
       drawLayout(out, layout, { states, runtime: { score: scoreText() }, over })
       if (s.seen >= 0 && s.time - s.seen < LOOSE.at[LOOSE.at.length - 1]! + LOOSE.flight) {
         const from = boxOf(layout, 'intro')
@@ -1225,7 +1247,23 @@ export function makePage(): PageLogic {
           if (at) out.push({ id: `loose.${i}`, part: 'type', kind: 'text', x: at.x - w.size.width / 2, y: at.y - w.size.height / 2, w: w.size.width, h: w.size.height, z0: LOOSE.lift, z1: LOOSE.lift, tone: 'ink', words: 'runtime:loose', text: w.word, type: TYPE.body, rot: at.rot, moved: true })
         })
       }
-      if (pull > 0) out.push({ id: 'loader.draw', part: 'loader', kind: 'box', x: port.x, y: port.y, w: 0, h: 0, z0: 0, z1: 0, tone: 'dark', v: [pull] })
+      // TRIAL (Order PV6): while the page waits the port already draws, and a track of printed marks travels to it; the marks run into the port when it has the arrow.
+      const waits = trial !== '' && s.mode === 'live' && (s.phase === 'wait' || s.phase === 'pull')
+      const draws = Math.max(pull, waits ? REST.idle : 0)
+      if (waits) {
+        const from = startCap ? startCap.x + startCap.w + REST.gap : LEFT
+        const to = port.x - px(PORT.ring) / 2 - REST.short
+        const age = s.seen < 0 ? 0 : s.time - s.seen
+        const gone = (s.seen < 0 ? s.time : s.seen) * REST.speed + age * REST.speed + REST.rush * age * age
+        const lap = Math.floor(gone / REST.pitch)
+        // The mark `lap - i` was printed at the track's start when `gone` was that many pitches; none is printed once the port has the arrow.
+        for (let i = s.seen < 0 ? 0 : lap - Math.floor((s.seen * REST.speed) / REST.pitch); ; i++) {
+          const x = from + i * REST.pitch + gone - lap * REST.pitch
+          if (x > to) break
+          out.push({ id: `lead.${lap - i}`, part: 'type', kind: 'text', x: x - markSize.width / 2, y: port.y - markSize.height / 2, w: markSize.width, h: markSize.height, z0: 0, z1: 0, tone: 'ink', words: 'runtime:lead', text: REST.mark, type: { font: 'inter-600', px: REST.px }, moved: true })
+        }
+      }
+      if (draws > 0) out.push({ id: 'loader.draw', part: 'loader', kind: 'box', x: port.x, y: port.y, w: 0, h: 0, z0: 0, z1: 0, tone: 'dark', v: waits ? [draws, REST.reach + (1 - REST.reach) * Math.min(1, pull / LEAN.early)] : [draws] })
       if (s.mode === 'live' && s.phase === 'sealed' && !s.flipped && s.t >= T.onTable && s.t < T.onTable + HINT) out.push({ id: 'display.hint', part: 'displays', kind: 'box', x: px(MID), y: px(MARQUEE_Y), w: 0, h: 0, z0: 0, z1: 0, tone: 'dark', v: [s.t - T.onTable] })
       const ago = (at: number): number => (at < 0 ? 9 : Math.min(9, s.t - at))
       const rings: Record<string, number> = { 'loader.ring': Math.min(ago(s.took), ago(s.latch)), 'outlet.ring': ago(s.home) }

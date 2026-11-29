@@ -1,0 +1,34 @@
+import { registerData } from '../../shell/words'
+
+// TRIAL (Order PV6 of the Builder): the first screen while it waits, so that it does not read as a page whose panel never loaded.
+// Asked for by the address: `?rest=a` or `?rest=b`. Without it the page is as it was. Nothing of this is in the film.
+//   a, no new words: the port draws from the first moment (dust and the lit rim, at `idle` of the whole pull), and a printed track of marks runs from the words' column to the port and travels toward it.
+//   b, the same and a button in the words' column, on the port's line, at the track's start. Its label is ONE line of new words, a DRAFT, kept here and not in content/copy.json, which is locked.
+// When the port takes the arrow the marks run into the port (`rush` px a second squared more) and the button's label is torn off after them; the cap stays down. All of it is gone, or out of the frame, before the video joins.
+export const REST = {
+  // How hard the port draws while it waits, of 1, and from how far, of the whole reach of its streaks; the reach grows to the whole as the port winds up.
+  idle: 0.3,
+  reach: 0.55,
+  // The track: the mark, its size in px, the px from one to the next, how fast they travel a second, how far before the port's ring the last one stands, and how much faster they run each second once the port has the arrow.
+  mark: '\u203a',
+  px: 40,
+  pitch: 58,
+  speed: 46,
+  short: 26,
+  rush: 2600,
+  // The button: the px between its end and the first mark, the seconds its cap takes to go down, the seconds its label takes to the port, and how far the label turns on the way, in radians.
+  gap: 34,
+  down: 0.1,
+  flight: 0.8,
+  spin: 0.9
+}
+
+// DRAFT words: not approved. They go to Brandon through Partner before they may stand on the site.
+registerData('draft', { step3Start: 'Begin assessment' })
+export const START_WORDS = 'data:draft.step3Start'
+
+export const restTrial = (): '' | 'a' | 'b' => {
+  if (typeof location === 'undefined') return ''
+  const v = new URLSearchParams(location.search).get('rest')
+  return v === 'a' || v === 'b' ? v : ''
+}
