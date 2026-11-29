@@ -113,20 +113,26 @@ export const POWER = {
 } as const
 export const CHARGE = { sweep: 0.45, ball: 21, least: 0.25, aura: 0.3 } as const
 export const FIRE = {
-  coil: 0.1, // s the figure coils before the thrust
+  coil: 7 / 60, // s the figure winds up before the thrust: seven frames
   lead: 0.2, // s after the mark at which the beam leaves the hands
   ahead: 0.6, // s before the fire mark at which the film's thrust starts
-  reach: 0.2, // s the thrust with the ball takes, after the coil
+  reach: 0.3 - 7 / 60, // s the thrust with the ball takes, after the coil: out past the hold in `punch`, back to it in the rest
+  punch: 4.5 / 60, // s the hands take to go out: under five frames
   snap: 0.06, // s from the held thrust to the hands furthest out, as the beam leaves
   swift: 0.65, // the share of the time before the beam that a thrust without a coil takes
-  thrust: 0.25, // s after the mark at which the hands are furthest out
+  thrust: 0.2, // s after the mark at which the hands are furthest out
   settle: 0.48,
   open: 0.1, // s the beam takes to open
   shove: 38, // px a full blast shoves the figure back
-  slide: 0.24, // s, the time constant of the skid
+  slide: 0.09, // s, the time constant of the skid of both feet as the beam kicks
+  skid: 0.58, // the share of the shove that skid makes; the rest is given a step at a time
+  kick: 0.035, // s the recoil takes to throw the figure back
+  brace: 0.5, // s after the beam leaves at which it leans into it
   close: 0.32, // s the beam takes to die after its end
-  hang: 0.12, // s after the end the arms stay out
-  drop: 0.6, // s the arms take to fall
+  tip: 0.2, // s after the end in which the figure tips forward
+  caught: 0.32, // s after the end at which the front foot has caught it
+  drop: 0.42, // s the shoulders and the arms take to fall after that
+  breath: 0.6, // s the one breath takes
   smoke: 3.6, // s the hands smoke
   strain: 0.5, // tremble added to the held thrust by the time the beam leaves
   shiver: 1.8 // px the held hands shake by then
@@ -149,6 +155,34 @@ export const LAST = {
 } as const
 
 const inQuad = (v: number): number => clamp01(v) * clamp01(v)
+type Hands = StandPose['hands']
+const moved = (h: Hands, by: (n: number) => V3): Hands => [0, 1].map((n) => { const d = by(n); return [h[n]![0] + d[0], h[n]![1] + d[1], h[n]![2] + d[2]] }) as unknown as Hands
+
+const WIND: StandPose = { ...POSES.coil, hip: [0, 18], lean: 0.36, hands: [[-46, 33, 13], [-27, 15, 14]], stretch: 0.92, puff: 0.2 }
+const PAST: StandPose = { ...POSES.aim, hip: [13, 23], lean: -0.22, hands: [[57, 32, 14], [60, 24, 15]], stretch: 1.05 }
+const BRACE: StandPose = { ...POSES.fire, hip: [15, 22.5], lean: -0.32 }
+const TIPPED: StandPose = { ...POSES.fire, strain: 0.3, hip: [20, 21], lean: -0.47, hands: [[60, 23, 14], [62, 16, 15]], stretch: 1.02, puff: 0.1 }
+const CAUGHT: StandPose = { ...POSES.spent, hip: [15, 17.5], lean: -0.34, hands: [[30, 12, 9], [52, 11, 9]], feet: [[-37, 0], [35, 0]], stretch: 0.93, strain: 0.1 }
+const EASED: StandPose = { ...POSES.spent, feet: [[-22, 0], [22, 0]] }
+
+// The back foot gives ground a step at a time: when each begins, s after the beam leaves, and its share of the ground given that way.
+const GIVE = { at: [0.42, 0.95, 1.5, 2.1] as const, part: [0.34, 0.28, 0.22, 0.16] as const, creep: 0.36, step: 0.13 } as const
+function given(pushed: number): { done: number; ahead: number; lift: number; bent: number } {
+  let done = 0
+  let ahead = 0
+  let lift = 0
+  let bent = 0
+  for (let k = 0; k < GIVE.at.length; k++) {
+    const u = smooth(span(pushed, GIVE.at[k]!, GIVE.at[k]! + GIVE.creep))
+    const v = span(pushed, GIVE.at[k]! + GIVE.creep, GIVE.at[k]! + GIVE.creep + GIVE.step)
+    const held = u * (1 - smooth(v))
+    done += GIVE.part[k]! * u
+    ahead += GIVE.part[k]! * held
+    bent += held
+    lift += v > 0 && v < 1 ? Math.sin(Math.PI * v) : 0
+  }
+  return { done, ahead, lift, bent }
+}
 const none = (): Fx => ({ aura: 0, burst: 0, ring: 0, crackle: 0, ball: null, beam: null, skid: [], smoke: [], dust: [], scuffs: [] })
 
 function getUp(t: number): StandPose {
@@ -267,11 +301,24 @@ export function finishState(i: FinishInput): FinishState {
     const c = t - m.charge
     const share = m.fire !== undefined && t >= m.fire ? shot : clamp01(i.charge ?? 0)
     const reach: StandPose = { ...POSES.ready, hands: [[-30, 40, 8], [44, 42, 8]], hip: [0, 32], lean: -0.14 }
+    const grown = smooth(span(c, 0.22, CHARGE.sweep + 0.25))
+    const sunk = share * grown
     const cup = mixPose(POSES.charge0, POSES.charge1, share)
-    cup.tremble = 0.1 + 0.55 * share
+    cup.tremble = 0.1 + 0.75 * share
+    cup.hip = [cup.hip[0], cup.hip[1] - 4.5 * sunk]
+    cup.lean += 0.05 * sunk
+    cup.feet = [[cup.feet[0][0] - 5 * sunk, 0], [cup.feet[1][0] + 4 * sunk, 0]]
+    cup.strain = clamp01(cup.strain + 0.4 * sunk)
     pose = mixPose(pose, reach, smooth(span(c, 0, 0.1)))
     pose = mixPose(pose, cup, outBack(span(c, 0.08, CHARGE.sweep), 1.3))
-    const grown = smooth(span(c, 0.22, CHARGE.sweep + 0.25))
+    const busy = smooth(span(c, 0.3, 0.75))
+    const shake = (0.3 + 2.4 * share) * busy
+    pose.hands = moved(pose.hands, (n) => [
+      shake * Math.sin(t * 53 + n * 1.9) + 1.7 * busy * Math.cos(t * 5.5 + n * Math.PI),
+      0.7 * shake * Math.sin(t * 61 + n * 2.3 + 1) + 1.7 * busy * Math.sin(t * 5.5 + n * Math.PI),
+      0
+    ])
+    pose.grip = [clamp01(pose.grip[0] + 0.3 * busy * Math.sin(t * 9)), clamp01(pose.grip[1] + 0.3 * busy * Math.sin(t * 9 + 2.4))]
     const fired = m.fire !== undefined ? t - m.fire : -1
     const held = m.thrust !== undefined ? t - m.thrust : -1
     if (fired < lead) {
@@ -284,15 +331,17 @@ export function finishState(i: FinishInput): FinishState {
         const room = m.fire !== undefined ? m.fire + FIRE.lead - m.thrust! : FIRE.coil + FIRE.reach
         const coil = room >= FIRE.coil + FIRE.reach - 1e-6 ? FIRE.coil : 0
         const reach = coil > 0 ? FIRE.reach : Math.max(0.05, FIRE.swift * room)
-        if (coil > 0) pose = mixPose(pose, POSES.coil, outCubic(span(held, 0, coil)))
-        pose = mixPose(pose, POSES.aim, coil > 0 ? outBack(span(held, coil, coil + reach), 1.2) : outCubic(span(held, 0, reach)))
+        const punch = Math.min(FIRE.punch, reach * 0.6)
+        if (coil > 0) pose = mixPose(pose, WIND, smooth(span(held, 0, coil)))
+        const out = mixPose(coil > 0 ? PAST : mixPose(POSES.aim, PAST, 0.35), POSES.aim, smooth(span(held, coil + punch, coil + reach)))
+        pose = mixPose(pose, out, coil > 0 ? span(held, coil, coil + punch) : outCubic(span(held, 0, punch)))
         // Held out, the arms shake harder the nearer the beam is: nothing until the hands are there, the most as it leaves.
         const near = span(held, coil + reach, FIRE.ahead) ** 2
-        pose.tremble = 0.1 + 0.45 * share + FIRE.strain * near
+        pose.tremble = 0.1 + (0.75 - 0.3 * smooth(span(held, 0, coil + reach))) * share + FIRE.strain * near
         pose.hands = [[pose.hands[0][0] - FIRE.shiver * near * Math.sin(t * 47), pose.hands[0][1], pose.hands[0][2]], [pose.hands[1][0] - FIRE.shiver * near * Math.sin(t * 47 + 1.3), pose.hands[1][1], pose.hands[1][2]]]
       } else if (fired >= 0) {
-        pose = mixPose(pose, POSES.coil, outCubic(span(fired, 0, FIRE.coil)))
-        pose = mixPose(pose, POSES.fireOver, inQuad(span(fired, FIRE.coil, FIRE.thrust)))
+        pose = mixPose(pose, WIND, smooth(span(fired, 0, FIRE.coil)))
+        pose = mixPose(pose, POSES.fireOver, span(fired, FIRE.coil, FIRE.thrust))
       }
       const h = handsMid(pose)
       const b = toPage({ x: feet.x, y: feet.y, ground: 0, rise: pose.rise, scale: sc, tip }, h[0], h[1], h[2])
@@ -304,15 +353,29 @@ export function finishState(i: FinishInput): FinishState {
       const over = m.end !== undefined ? t - m.end : -1
       // The shove: the feet skid back while the beam stands.
       const pushed = (over >= 0 ? m.end! : t) - m.fire - lead
-      const back = sc * FIRE.shove * shot * (1 - Math.exp(-pushed / FIRE.slide))
+      const gave = given(pushed)
+      const back = sc * FIRE.shove * shot * (FIRE.skid * (1 - Math.exp(-pushed / FIRE.slide)) + (1 - FIRE.skid) * gave.done)
       feet = { x: home.x - back, y: home.y }
-      pose = held >= 0 ? mixPose(POSES.aim, POSES.fireOver, outCubic(span(fired, lead, lead + FIRE.snap))) : mixPose(POSES.coil, POSES.fireOver, inQuad(span(fired, FIRE.coil, FIRE.thrust)))
+      pose = held >= 0 ? mixPose(POSES.aim, POSES.fireOver, outCubic(span(fired, lead, lead + FIRE.snap))) : mixPose(WIND, POSES.fireOver, span(fired, FIRE.coil, FIRE.thrust))
       pose = mixPose(pose, POSES.fire, smooth(span(fired, held >= 0 ? lead + FIRE.snap : FIRE.thrust, FIRE.settle - FIRE.lead + lead)))
       const push = over < 0 ? 1 : 1 - smooth(span(over, 0, FIRE.close))
-      pose.tremble = 0.55 * shot * push
-      // The beam's kick runs up the arms.
-      pose.hands = [[pose.hands[0][0] - 2.5 * push * Math.sin(t * 47), pose.hands[0][1], pose.hands[0][2]], [pose.hands[1][0] - 2.5 * push * Math.sin(t * 47 + 1.3), pose.hands[1][1], pose.hands[1][2]]]
-      const h = handsMid(pose)
+      const age = fired - lead
+      // The recoil: the beam throws the figure back before it can lean into it.
+      const kick = smooth(span(age, 0, FIRE.kick)) * (1 - smooth(span(age, FIRE.kick + 0.02, 0.3))) * (0.4 + 0.6 * shot)
+      pose = mixPose(pose, BRACE, smooth(span(age, 0.14, FIRE.brace)))
+      pose.hip = [pose.hip[0] - 13 * kick - 3 * gave.bent * shot, pose.hip[1] - 2.5 * kick + 1.2 * gave.lift * shot]
+      pose.lean += 0.46 * kick + 0.05 * gave.bent * shot
+      pose.stretch += -0.06 * kick + 0.012 * push * shot * Math.sin(t * 29)
+      pose.puff += 0.12 * push * shot * Math.sin(t * 38 + 0.7)
+      pose.tremble = (0.85 + 0.1 * smooth(span(age, 0, FIRE.brace))) * shot * push
+      const stood = (1 - FIRE.skid) * FIRE.shove * shot * gave.ahead
+      pose.feet = [[pose.feet[0][0] + stood, pose.feet[0][1] + 3.5 * gave.lift * shot], pose.feet[1]]
+      // The beam's kick runs up the arms: they are rigid, and shake harder the longer it is held.
+      const hard = (2.6 + 1.4 * smooth(span(age, 0.1, 1.2))) * push * shot
+      const driven = moved(pose.hands, () => [-7 * kick - 1.5 * gave.bent * shot, 1.5 * kick, 0])
+      pose.hands = moved(driven, (n) => [-hard * (Math.sin(t * 47 + n * 1.3) + 0.45 * Math.sin(t * 83 + n * 2.1)), 0.45 * hard * Math.sin(t * 71 + n * 1.7), 0])
+      // The beam leaves from between the hands and is no less steady than it was: it does not take the harder shake.
+      const h = handsMid({ ...pose, hands: moved(driven, (n) => [-2.5 * push * Math.sin(t * 47 + n * 1.3), 0, 0]) })
       const b = toPage({ x: feet.x, y: feet.y, ground: 0, rise: pose.rise, scale: sc, tip }, h[0] + 9, h[1], h[2])
       const to = i.target ?? i.button ?? { x: b.x + 800, y: b.y }
       const aim = Math.atan2(to.y - b.y, to.x - b.x)
@@ -328,16 +391,25 @@ export function finishState(i: FinishInput): FinishState {
       for (let k = 0; k < 2; k++) {
         const f = POSES.fire.feet[k]!
         const long = back / sc + (k === 0 ? 10 : 4)
-        fx.skid.push({ x0: feet.x + sc * (f[0] + long), y0: feet.y + sc * (k === 0 ? 2 : -3), x1: feet.x + sc * (f[0] - 3), y1: feet.y + sc * (k === 0 ? 2 : -3), k: clamp01(back / (12 * sc)) })
+        fx.skid.push({ x0: feet.x + sc * (f[0] + long), y0: feet.y + sc * (k === 0 ? 2 : -3), x1: feet.x + sc * (f[0] + (k === 0 ? stood : 0) - 3), y1: feet.y + sc * (k === 0 ? 2 : -3), k: clamp01(back / (12 * sc)) })
       }
       if (over >= 0) {
-        const hang = mixPose(POSES.fire, { ...POSES.fire, strain: 0.2, hip: [7, 23], lean: -0.26, hands: [[55, 27, 14], [57, 19, 15]] }, smooth(span(over, 0, FIRE.hang)))
-        const d = span(over, FIRE.hang, FIRE.hang + FIRE.drop)
-        pose = mixPose(hang, POSES.spent, outBack(d, 1.1))
+        // The push falls away under a figure that was leaning on it: it tips forward, catches itself on the front foot, lets its shoulders drop and breathes once.
+        const step = span(over, FIRE.tip * 0.7, FIRE.caught)
+        pose = mixPose(pose, TIPPED, smooth(span(over, 0, FIRE.tip)))
+        pose = mixPose(pose, CAUGHT, inQuad(span(over, FIRE.tip * 0.8, FIRE.caught)))
+        pose.feet = [pose.feet[0], [pose.feet[1][0], pose.feet[1][1] + 4.5 * Math.sin(Math.PI * step)]]
+        const d = span(over, FIRE.caught, FIRE.caught + FIRE.drop)
+        pose = mixPose(pose, EASED, outBack(d, 1.1))
+        pose.feet = [[pose.feet[0][0], pose.feet[0][1] + 2.5 * Math.sin(Math.PI * span(over, FIRE.caught, FIRE.caught + 0.18))], pose.feet[1]]
         // The arms swing out their fall.
-        const swing = 5 * Math.sin((over - FIRE.hang) * 9) * Math.exp(-(over - FIRE.hang) * 2.6) * (over > FIRE.hang ? 1 : 0)
-        pose.hands = [[pose.hands[0][0] + swing, pose.hands[0][1], pose.hands[0][2]], [pose.hands[1][0] + swing * 0.8, pose.hands[1][1], pose.hands[1][2]]]
-        pose = breathe(pose, t, 2.2 * smooth(span(over, FIRE.hang + FIRE.drop, FIRE.hang + FIRE.drop + 0.4)))
+        const swing = 5 * Math.sin((over - FIRE.caught) * 9) * Math.exp(-(over - FIRE.caught) * 2.6) * (over > FIRE.caught ? 1 : 0)
+        pose.hands = moved(pose.hands, (n) => [swing * (n === 0 ? 1 : 0.8), 0, 0])
+        const b = span(over, FIRE.caught + FIRE.drop * 0.6, FIRE.caught + FIRE.drop * 0.6 + FIRE.breath)
+        const air = Math.sin(Math.PI * b) ** 2
+        pose = { ...pose, hip: [pose.hip[0] - 1.2 * air, pose.hip[1] + 3 * air], stretch: pose.stretch + 0.045 * air, puff: pose.puff + 0.24 * air, lean: pose.lean + 0.06 * air }
+        pose.hands = moved(pose.hands, () => [0, 1.6 * air, 0])
+        pose = breathe(pose, t, smooth(span(over, FIRE.caught + FIRE.drop * 0.6 + FIRE.breath, FIRE.caught + FIRE.drop * 0.6 + FIRE.breath + 0.6)))
       }
     }
   }
