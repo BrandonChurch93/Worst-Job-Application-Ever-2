@@ -184,6 +184,27 @@
   color: var(--ink);
 }
 
+/* A button drawn in the picture: the picture shows it, this carries its name and its focus ring. The pointer goes through to the picture. */
+.proxy {
+  appearance: none;
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: transparent;
+  font-size: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.proxy:focus-visible {
+  outline: max(2px, calc(var(--u) * 3)) solid var(--ink);
+  outline-offset: max(3px, calc(var(--u) * 5));
+}
+
 .root[data-mode='film'] .surface {
   display: block;
   position: absolute;

@@ -171,6 +171,31 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   skip.hidden = true
   press(skip, () => api.skip())
 
+  // A button drawn in the picture, for the keyboard and for assistive technology: no ink of its own but the focus ring, and the pointer goes through it to the picture.
+  const proxy = el('button', css.proxy, root)
+  proxy.type = 'button'
+  proxy.hidden = true
+  let proxyKey = ''
+  press(proxy, () => api.pressPageButton?.())
+  const showProxy = () => {
+    const b = api.mode() === 'live' ? api.pageButton?.() ?? null : null
+    const key = b ? `${b.name}|${b.x}|${b.y}|${b.w}|${b.h}` : ''
+    if (key === proxyKey) return
+    proxyKey = key
+    if (!b) {
+      // The keyboard goes on to the picture: the keys that follow are the page's.
+      if (document.activeElement === proxy) api.canvas.focus({ preventScroll: true })
+      proxy.hidden = true
+      return
+    }
+    proxy.textContent = b.name
+    proxy.style.left = `calc(var(--u) * ${b.x})`
+    proxy.style.top = `calc(var(--u) * ${b.y})`
+    proxy.style.width = `calc(var(--u) * ${b.w})`
+    proxy.style.height = `calc(var(--u) * ${b.h})`
+    proxy.hidden = false
+  }
+
   live.addEventListener('wheel', (e) => {
     e.preventDefault()
     api.canvas.dispatchEvent(new WheelEvent('wheel', { deltaX: e.deltaX, deltaY: e.deltaY, deltaMode: e.deltaMode, clientX: e.clientX, clientY: e.clientY, bubbles: true, cancelable: true }))
@@ -370,6 +395,7 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
           foot = up
           root.style.setProperty('--foot', up > 0 ? `calc(var(--u) * ${up} + ${FOOT_AIR}px)` : '0px')
         }
+        showProxy()
         const due = api.skipOffered()
         if (due !== skipDue) {
           skipDue = due
@@ -385,7 +411,10 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
           }
         }
         menu.update()
-      } else if (m === 'film') barSound.update()
+      } else {
+        showProxy()
+        if (m === 'film') barSound.update()
+      }
       const h = api.heading()
       if (h !== heading) {
         heading = h

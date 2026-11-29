@@ -195,6 +195,8 @@ export interface PageLogic {
   colliders?(): Collider[]
   sheet?(id: string): SheetFrame | null
   typing?(): boolean
+  // A button of the page that a visitor may press now, as the page draws it: its words and its box on the page, in px. The site lays a named control over it, so that it is reached by Tab and pressed with Enter or Space; the page takes that press as the key `Enter`.
+  button?(): { name: string; x: number; y: number; w: number; h: number } | null
   volume?(): number
   fields?(): FieldProgress | null
   chrome?(): Chrome | null

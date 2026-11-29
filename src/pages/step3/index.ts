@@ -976,7 +976,9 @@ export function makePage(): PageLogic {
         const d = Math.hypot(io.cursor.x - port.x, io.cursor.y - port.y)
         if (s.mode === 'film' && io.time > 0.5 && io.cursor.pose().z < LOADER.low && once('act.land')) io.cursor.press(LOADER.land[0]!, LOADER.land[1]!)
         // TRIAL (Order PV6, b): a press on the button starts the port at once, wherever the arrow stands.
-        const asked = s.mode === 'live' && startCap !== null && io.pressed && io.pointer.x >= startCap.x && io.pointer.x <= startCap.x + startCap.w && io.pointer.y >= startCap.y && io.pointer.y <= startCap.y + startCap.h
+        // Enter and Space press it too (Order PV7): from the named control the site lays over it, or typed while the picture has the keyboard.
+        const keyed = io.pointer.key === 'Enter' || io.pointer.key === ' '
+        const asked = s.mode === 'live' && startCap !== null && (keyed || (io.pressed && io.pointer.x >= startCap.x && io.pointer.x <= startCap.x + startCap.w && io.pointer.y >= startCap.y && io.pointer.y <= startCap.y + startCap.h))
         if (asked && s.phase === 'wait') io.emit('button-press', startCap!.x + startCap!.w / 2, startCap!.y + startCap!.h / 2, false)
         if (s.phase === 'wait' && (d < reach || s.mode === 'film' || asked) && io.time >= T.arrive && !io.cursor.inAir) {
           s.seen = io.time
@@ -1333,6 +1335,8 @@ export function makePage(): PageLogic {
     gag: () => gagAt(videoOn(vid) ? videoFrom + vid.clock : filmOf(s.t)),
     ignoring: () => machine().cut || machine().own.some((n) => n > 0),
     states: () => activeStates(),
+    // TRIAL (Order PV7, b): the start button while a press on it does something, for the named control the site lays over it.
+    button: () => (startCap !== null && s.mode === 'live' && s.phase === 'wait' && !s.skipped && s.time >= T.arrive ? { name: words(START_WORDS), x: startCap.x, y: startCap.y, w: startCap.w, h: startCap.h } : null),
     tableState(): TableState {
       const mc = machine()
       return {
