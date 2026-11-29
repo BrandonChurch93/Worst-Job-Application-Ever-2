@@ -349,6 +349,28 @@ describe('the narrator\'s voice: the engine', () => {
     }
   })
 
+  it('owes line 4b no longer than its end and LIVE.owedOverSeconds of the page\'s own steps when the sound\'s clock stands still, and counts nothing while the page is not stepped', async () => {
+    const seconds = TAKES['step2.crank.1']!.seconds
+    const { s, ctx } = await ready('step2')
+    ctx.currentTime = 20
+    s.event(ev('volume-sign', 'step2'), 'live')
+    ctx.currentTime = 30
+    s.event(ev('crank-full', 'step2'), 'live')
+    ctx.currentTime = 30.5
+    const most = Math.round((30 + seconds - 30.5 + LIVE.owedOverSeconds) * cfg.sim.stepHz)
+    const half = Math.floor(most / 2)
+    for (let i = 0; i < half; i++) expect(s.owed('step2'), `step ${i}`).toBe(true)
+    const later = performance.now() + 3600e3
+    const wall = vi.spyOn(performance, 'now').mockImplementation(() => later)
+    try {
+      for (let i = half; i < most; i++) expect(s.owed('step2'), `step ${i}`).toBe(true)
+      expect(s.owed('step2')).toBe(false)
+      expect(s.owed('step2')).toBe(false)
+    } finally {
+      wall.mockRestore()
+    }
+  })
+
   it('plays no line file at all through a visit when the index holds no take of the script\'s words, as before', async () => {
     const stale = Object.fromEntries(Object.entries(TAKES).map(([k, t]) => [k, { ...t, words: 'other words' }]))
     const { s, ctx } = await ready('marketing', stale)

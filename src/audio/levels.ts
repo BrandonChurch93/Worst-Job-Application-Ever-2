@@ -90,6 +90,8 @@ export const LIVE = {
   beatLateSeconds: 1.5,
   // The wait the narrator's arithmetic allows a live line when it is given none. The script's lines are given no limit: they wait for the line before and the gap.
   liveLateSeconds: 0.4,
+  // A line its page waits for is owed until the sound's clock says it has ended, and no longer than this many seconds of the page's own steps past that end, so that a sound clock that stands still cannot hold the page.
+  owedOverSeconds: 0.5,
   // Whether the effects are held down under a line that is a silent stand-in. Off: nothing is heard to make room for. A line with a voice holds them down always.
   standInDucks: false,
   // A line with a voice that ends sooner than its file, at a pause, on a mark or because it is taken back, goes out over this long.

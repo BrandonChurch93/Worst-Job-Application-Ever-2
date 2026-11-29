@@ -392,6 +392,8 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
   const marks = new Map<Booking, string>()
   const stepped = new WeakMap<Booking, number[]>()
   const hidden = new WeakMap<Booking, number>()
+  // The steps of its page on which a line the page waits for was asked after (owed is asked once a step), and the most it may be owed for: what the sound's clock says is left of it when first asked, and LIVE.owedOverSeconds.
+  const waited = new WeakMap<Booking, { steps: number; most: number }>()
   const byMark = new Set<string>()
   const entries: SoundLogEntry[] = []
   const note = (e: SoundLogEntry) => {
@@ -1010,7 +1012,11 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
       const now = backend.now()
       if ((turnHeld.get(page) ?? -Infinity) > now) return true
       if (key === undefined) return false
-      for (const [b, l] of speaking) if (l.key === key && b.end > now) return true
+      for (const [b, l] of speaking) if (l.key === key && b.end > now) {
+        const w = waited.get(b) ?? { steps: 0, most: Math.round((b.end - now + LIVE.owedOverSeconds) * stepHz) }
+        waited.set(b, w)
+        if (w.steps++ < w.most) return true
+      }
       return false
     },
     opening(from, to) {
