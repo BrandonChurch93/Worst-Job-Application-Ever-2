@@ -3,8 +3,8 @@
   "sampleRate": 48000,
   "pack": {
     "file": "sfx.bin",
-    "bytes": 4287880,
-    "sha256": "e0c68dea72d0c5b2a067545c2d0fc4e648711f9baf25627ada8789e0ebb6e8c0"
+    "bytes": 4339291,
+    "sha256": "5909e453dbfe736bb5b54738b95397adbe01e395926adc4cd2999484d0755426"
   },
   "sfx": [
     {
@@ -92,911 +92,918 @@
       "mime": "audio/flac"
     },
     {
-      "id": "boss-gone",
+      "id": "boss-fall",
       "at": 275543,
+      "bytes": 51411,
+      "seconds": 1,
+      "mime": "audio/flac"
+    },
+    {
+      "id": "boss-gone",
+      "at": 326954,
       "bytes": 57431,
       "seconds": 0.954,
       "mime": "audio/flac"
     },
     {
       "id": "boss-heal",
-      "at": 332974,
+      "at": 384385,
       "bytes": 22891,
       "seconds": 0.57,
       "mime": "audio/flac"
     },
     {
       "id": "bumper.1",
-      "at": 355865,
+      "at": 407276,
       "bytes": 25394,
       "seconds": 0.3,
       "mime": "audio/flac"
     },
     {
       "id": "bumper.2",
-      "at": 381259,
+      "at": 432670,
       "bytes": 19793,
       "seconds": 0.3,
       "mime": "audio/flac"
     },
     {
       "id": "bumper.3",
-      "at": 401052,
+      "at": 452463,
       "bytes": 20597,
       "seconds": 0.3,
       "mime": "audio/flac"
     },
     {
       "id": "bumper.4",
-      "at": 421649,
+      "at": 473060,
       "bytes": 13947,
       "seconds": 0.1583,
       "mime": "audio/flac"
     },
     {
       "id": "button-burst",
-      "at": 435596,
+      "at": 487007,
       "bytes": 66698,
       "seconds": 1.148,
       "mime": "audio/flac"
     },
     {
       "id": "button-crack",
-      "at": 502294,
+      "at": 553705,
       "bytes": 14900,
       "seconds": 0.208,
       "mime": "audio/flac"
     },
     {
       "id": "button-down",
-      "at": 517194,
+      "at": 568605,
       "bytes": 26940,
       "seconds": 0.5359,
       "mime": "audio/flac"
     },
     {
       "id": "button-press",
-      "at": 544134,
+      "at": 595545,
       "bytes": 21952,
       "seconds": 0.4,
       "mime": "audio/flac"
     },
     {
       "id": "cannon-fire",
-      "at": 566086,
+      "at": 617497,
       "bytes": 25059,
       "seconds": 0.42,
       "mime": "audio/flac"
     },
     {
       "id": "cannon-tell",
-      "at": 591145,
+      "at": 642556,
       "bytes": 33575,
       "seconds": 0.8,
       "mime": "audio/flac"
     },
     {
       "id": "card-flip",
-      "at": 624720,
+      "at": 676131,
       "bytes": 19772,
       "seconds": 0.48,
       "mime": "audio/flac"
     },
     {
       "id": "carpet-roll",
-      "at": 644492,
+      "at": 695903,
       "bytes": 28620,
       "seconds": 0.866,
       "mime": "audio/flac"
     },
     {
       "id": "checkbox",
-      "at": 673112,
+      "at": 724523,
       "bytes": 10055,
       "seconds": 0.0433,
       "mime": "audio/flac"
     },
     {
       "id": "coins.1",
-      "at": 683167,
+      "at": 734578,
       "bytes": 76685,
       "seconds": 1.2575,
       "mime": "audio/flac"
     },
     {
       "id": "coins.2",
-      "at": 759852,
+      "at": 811263,
       "bytes": 80919,
       "seconds": 1.3976,
       "mime": "audio/flac"
     },
     {
       "id": "crank-runaway",
-      "at": 840771,
+      "at": 892182,
       "bytes": 79323,
       "seconds": 1.752,
       "mime": "audio/flac"
     },
     {
       "id": "crank-turn",
-      "at": 920094,
+      "at": 971505,
       "bytes": 34339,
       "seconds": 0.67,
       "mime": "audio/flac"
     },
     {
       "id": "dart-fire.1",
-      "at": 954433,
+      "at": 1005844,
       "bytes": 12953,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "dart-fire.2",
-      "at": 967386,
+      "at": 1018797,
       "bytes": 13108,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "dart-fire.3",
-      "at": 980494,
+      "at": 1031905,
       "bytes": 13046,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "dart-fire.4",
-      "at": 993540,
+      "at": 1044951,
       "bytes": 12815,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "dart-hit.1",
-      "at": 1006355,
+      "at": 1057766,
       "bytes": 15111,
       "seconds": 0.2,
       "mime": "audio/flac"
     },
     {
       "id": "dart-hit.2",
-      "at": 1021466,
+      "at": 1072877,
       "bytes": 15384,
       "seconds": 0.2,
       "mime": "audio/flac"
     },
     {
       "id": "dart-hit.3",
-      "at": 1036850,
+      "at": 1088261,
       "bytes": 16428,
       "seconds": 0.2,
       "mime": "audio/flac"
     },
     {
       "id": "dart-hit.4",
-      "at": 1053278,
+      "at": 1104689,
       "bytes": 14607,
       "seconds": 0.2,
       "mime": "audio/flac"
     },
     {
       "id": "date-miss",
-      "at": 1067885,
+      "at": 1119296,
       "bytes": 29184,
       "seconds": 0.542,
       "mime": "audio/flac"
     },
     {
       "id": "dial-fling",
-      "at": 1097069,
+      "at": 1148480,
       "bytes": 23472,
       "seconds": 0.601,
       "mime": "audio/flac"
     },
     {
       "id": "dial-return",
-      "at": 1120541,
+      "at": 1171952,
       "bytes": 29116,
       "seconds": 0.804,
       "mime": "audio/flac"
     },
     {
       "id": "dial-wind",
-      "at": 1149657,
+      "at": 1201068,
       "bytes": 18540,
       "seconds": 0.38,
       "mime": "audio/flac"
     },
     {
       "id": "doors-slam",
-      "at": 1168197,
+      "at": 1219608,
       "bytes": 20791,
       "seconds": 0.406,
       "mime": "audio/flac"
     },
     {
       "id": "drain",
-      "at": 1188988,
+      "at": 1240399,
       "bytes": 41107,
       "seconds": 0.934,
       "mime": "audio/flac"
     },
     {
       "id": "drop-target.1",
-      "at": 1230095,
+      "at": 1281506,
       "bytes": 13564,
       "seconds": 0.182,
       "mime": "audio/flac"
     },
     {
       "id": "drop-target.2",
-      "at": 1243659,
+      "at": 1295070,
       "bytes": 17677,
       "seconds": 0.3,
       "mime": "audio/flac"
     },
     {
       "id": "finish-arms",
-      "at": 1261336,
+      "at": 1312747,
       "bytes": 32106,
       "seconds": 0.724,
       "mime": "audio/flac"
     },
     {
       "id": "finish-break-1",
-      "at": 1293442,
+      "at": 1344853,
       "bytes": 27229,
       "seconds": 0.422,
       "mime": "audio/flac"
     },
     {
       "id": "finish-break-2",
-      "at": 1320671,
+      "at": 1372082,
       "bytes": 26632,
       "seconds": 0.55,
       "mime": "audio/flac"
     },
     {
       "id": "finish-break-3",
-      "at": 1347303,
+      "at": 1398714,
       "bytes": 22570,
       "seconds": 0.47,
       "mime": "audio/flac"
     },
     {
       "id": "finish-break-4",
-      "at": 1369873,
+      "at": 1421284,
       "bytes": 22790,
       "seconds": 0.484,
       "mime": "audio/flac"
     },
     {
       "id": "finish-break-5",
-      "at": 1392663,
+      "at": 1444074,
       "bytes": 49556,
       "seconds": 0.976,
       "mime": "audio/flac"
     },
     {
       "id": "finish-charge",
-      "at": 1442219,
+      "at": 1493630,
       "bytes": 174949,
       "seconds": 2.988,
       "mime": "audio/flac"
     },
     {
       "id": "finish-fire",
-      "at": 1617168,
+      "at": 1668579,
       "bytes": 145449,
       "seconds": 3.804,
       "mime": "audio/flac"
     },
     {
       "id": "finish-fist",
-      "at": 1762617,
+      "at": 1814028,
       "bytes": 20871,
       "seconds": 0.3961,
       "mime": "audio/flac"
     },
     {
       "id": "finish-kneel",
-      "at": 1783488,
+      "at": 1834899,
       "bytes": 16282,
       "seconds": 0.4372,
       "mime": "audio/flac"
     },
     {
       "id": "finish-walk",
-      "at": 1799770,
+      "at": 1851181,
       "bytes": 22218,
       "seconds": 0.868,
       "mime": "audio/flac"
     },
     {
       "id": "firehouse-take",
-      "at": 1821988,
+      "at": 1873399,
       "bytes": 21501,
       "seconds": 0.5887,
       "mime": "audio/flac"
     },
     {
       "id": "flasher",
-      "at": 1843489,
+      "at": 1894900,
       "bytes": 15120,
       "seconds": 0.3921,
       "mime": "audio/flac"
     },
     {
       "id": "flatten",
-      "at": 1858609,
+      "at": 1910020,
       "bytes": 23903,
       "seconds": 0.4,
       "mime": "audio/flac"
     },
     {
       "id": "flipper-save",
-      "at": 1882512,
+      "at": 1933923,
       "bytes": 12841,
       "seconds": 0.1024,
       "mime": "audio/flac"
     },
     {
       "id": "flipper.1",
-      "at": 1895353,
+      "at": 1946764,
       "bytes": 17922,
       "seconds": 0.2,
       "mime": "audio/flac"
     },
     {
       "id": "flipper.2",
-      "at": 1913275,
+      "at": 1964686,
       "bytes": 12398,
       "seconds": 0.0896,
       "mime": "audio/flac"
     },
     {
       "id": "flipper.3",
-      "at": 1925673,
+      "at": 1977084,
       "bytes": 17513,
       "seconds": 0.2,
       "mime": "audio/flac"
     },
     {
       "id": "folder-open",
-      "at": 1943186,
+      "at": 1994597,
       "bytes": 22582,
       "seconds": 0.3783,
       "mime": "audio/flac"
     },
     {
       "id": "healthbar-drop",
-      "at": 1965768,
+      "at": 2017179,
       "bytes": 24352,
       "seconds": 0.48,
       "mime": "audio/flac"
     },
     {
       "id": "hold-music",
-      "at": 1990120,
+      "at": 2041531,
       "bytes": 77431,
       "seconds": 4,
       "mime": "audio/flac"
     },
     {
       "id": "inbox-take",
-      "at": 2067551,
+      "at": 2118962,
       "bytes": 18587,
       "seconds": 0.3988,
       "mime": "audio/flac"
     },
     {
       "id": "key-press.1",
-      "at": 2086138,
+      "at": 2137549,
       "bytes": 12889,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "key-press.2",
-      "at": 2099027,
+      "at": 2150438,
       "bytes": 13538,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "key-press.3",
-      "at": 2112565,
+      "at": 2163976,
       "bytes": 12626,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "key-press.4",
-      "at": 2125191,
+      "at": 2176602,
       "bytes": 12107,
       "seconds": 0.0954,
       "mime": "audio/flac"
     },
     {
       "id": "key-press.5",
-      "at": 2137298,
+      "at": 2188709,
       "bytes": 12217,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "key-press.6",
-      "at": 2149515,
+      "at": 2200926,
       "bytes": 13621,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "key-tap",
-      "at": 2163136,
+      "at": 2214547,
       "bytes": 10781,
       "seconds": 0.1,
       "mime": "audio/flac"
     },
     {
       "id": "keyboard-rise",
-      "at": 2173917,
+      "at": 2225328,
       "bytes": 46472,
       "seconds": 1,
       "mime": "audio/flac"
     },
     {
       "id": "keys-break",
-      "at": 2220389,
+      "at": 2271800,
       "bytes": 40335,
       "seconds": 0.578,
       "mime": "audio/flac"
     },
     {
       "id": "keys-shuffle",
-      "at": 2260724,
+      "at": 2312135,
       "bytes": 22659,
       "seconds": 0.41,
       "mime": "audio/flac"
     },
     {
       "id": "letter-drop",
-      "at": 2283383,
+      "at": 2334794,
       "bytes": 14607,
       "seconds": 0.2082,
       "mime": "audio/flac"
     },
     {
       "id": "lever-pull",
-      "at": 2297990,
+      "at": 2349401,
       "bytes": 19927,
       "seconds": 0.272,
       "mime": "audio/flac"
     },
     {
       "id": "lift",
-      "at": 2317917,
+      "at": 2369328,
       "bytes": 37454,
       "seconds": 1,
       "mime": "audio/flac"
     },
     {
       "id": "lights-down",
-      "at": 2355371,
+      "at": 2406782,
       "bytes": 73797,
       "seconds": 1.48,
       "mime": "audio/flac"
     },
     {
       "id": "metrics-card",
-      "at": 2429168,
+      "at": 2480579,
       "bytes": 15849,
       "seconds": 0.3116,
       "mime": "audio/flac"
     },
     {
       "id": "page-turn",
-      "at": 2445017,
+      "at": 2496428,
       "bytes": 26072,
       "seconds": 1.0951,
       "mime": "audio/flac"
     },
     {
       "id": "paper-slide",
-      "at": 2471089,
+      "at": 2522500,
       "bytes": 34123,
       "seconds": 0.6,
       "mime": "audio/flac"
     },
     {
       "id": "paper-strain",
-      "at": 2505212,
+      "at": 2556623,
       "bytes": 53393,
       "seconds": 1.48,
       "mime": "audio/flac"
     },
     {
       "id": "peel-up",
-      "at": 2558605,
+      "at": 2610016,
       "bytes": 34108,
       "seconds": 0.6,
       "mime": "audio/flac"
     },
     {
       "id": "pin-bell",
-      "at": 2592713,
+      "at": 2644124,
       "bytes": 16923,
       "seconds": 0.4,
       "mime": "audio/flac"
     },
     {
       "id": "pin-bumper",
-      "at": 2609636,
+      "at": 2661047,
       "bytes": 16969,
       "seconds": 0.25,
       "mime": "audio/flac"
     },
     {
       "id": "pin-coins",
-      "at": 2626605,
+      "at": 2678016,
       "bytes": 43384,
       "seconds": 0.88,
       "mime": "audio/flac"
     },
     {
       "id": "pin-frenzy",
-      "at": 2669989,
+      "at": 2721400,
       "bytes": 145010,
       "seconds": 2.34,
       "mime": "audio/flac"
     },
     {
       "id": "pin-kick",
-      "at": 2814999,
+      "at": 2866410,
       "bytes": 16225,
       "seconds": 0.2403,
       "mime": "audio/flac"
     },
     {
       "id": "pin-target",
-      "at": 2831224,
+      "at": 2882635,
       "bytes": 15540,
       "seconds": 0.25,
       "mime": "audio/flac"
     },
     {
       "id": "plunger",
-      "at": 2846764,
+      "at": 2898175,
       "bytes": 36110,
       "seconds": 0.7955,
       "mime": "audio/flac"
     },
     {
       "id": "popup-close",
-      "at": 2882874,
+      "at": 2934285,
       "bytes": 11747,
       "seconds": 0.082,
       "mime": "audio/flac"
     },
     {
       "id": "popup.1",
-      "at": 2894621,
+      "at": 2946032,
       "bytes": 16445,
       "seconds": 0.4,
       "mime": "audio/flac"
     },
     {
       "id": "popup.2",
-      "at": 2911066,
+      "at": 2962477,
       "bytes": 12954,
       "seconds": 0.136,
       "mime": "audio/flac"
     },
     {
       "id": "popup.3",
-      "at": 2924020,
+      "at": 2975431,
       "bytes": 25511,
       "seconds": 0.4,
       "mime": "audio/flac"
     },
     {
       "id": "power-down",
-      "at": 2949531,
+      "at": 3000942,
       "bytes": 54119,
       "seconds": 1.648,
       "mime": "audio/flac"
     },
     {
       "id": "power-on",
-      "at": 3003650,
+      "at": 3055061,
       "bytes": 93641,
       "seconds": 2.234,
       "mime": "audio/flac"
     },
     {
       "id": "power-up",
-      "at": 3097291,
+      "at": 3148702,
       "bytes": 34734,
       "seconds": 0.762,
       "mime": "audio/flac"
     },
     {
       "id": "ramp-roll",
-      "at": 3132025,
+      "at": 3183436,
       "bytes": 69499,
       "seconds": 1.934,
       "mime": "audio/flac"
     },
     {
       "id": "reel-stop",
-      "at": 3201524,
+      "at": 3252935,
       "bytes": 16677,
       "seconds": 0.1909,
       "mime": "audio/flac"
     },
     {
       "id": "reels-spin",
-      "at": 3218201,
+      "at": 3269612,
       "bytes": 121588,
       "seconds": 2.428,
       "mime": "audio/flac"
     },
     {
       "id": "row-close",
-      "at": 3339789,
+      "at": 3391200,
       "bytes": 18360,
       "seconds": 0.3,
       "mime": "audio/flac"
     },
     {
       "id": "row-open",
-      "at": 3358149,
+      "at": 3409560,
       "bytes": 23384,
       "seconds": 0.6,
       "mime": "audio/flac"
     },
     {
       "id": "scoop-kick",
-      "at": 3381533,
+      "at": 3432944,
       "bytes": 22979,
       "seconds": 0.5996,
       "mime": "audio/flac"
     },
     {
       "id": "session-expired",
-      "at": 3404512,
+      "at": 3455923,
       "bytes": 38834,
       "seconds": 0.8,
       "mime": "audio/flac"
     },
     {
       "id": "shield-glance",
-      "at": 3443346,
+      "at": 3494757,
       "bytes": 18035,
       "seconds": 0.2,
       "mime": "audio/flac"
     },
     {
       "id": "sizzle",
-      "at": 3461381,
+      "at": 3512792,
       "bytes": 64766,
       "seconds": 1.2,
       "mime": "audio/flac"
     },
     {
       "id": "skip",
-      "at": 3526147,
+      "at": 3577558,
       "bytes": 13134,
       "seconds": 0.3,
       "mime": "audio/flac"
     },
     {
       "id": "slab-drop.1",
-      "at": 3539281,
+      "at": 3590692,
       "bytes": 16777,
       "seconds": 0.4897,
       "mime": "audio/flac"
     },
     {
       "id": "slab-drop.2",
-      "at": 3556058,
+      "at": 3607469,
       "bytes": 13118,
       "seconds": 0.1918,
       "mime": "audio/flac"
     },
     {
       "id": "slab-drop.3",
-      "at": 3569176,
+      "at": 3620587,
       "bytes": 33681,
       "seconds": 0.8,
       "mime": "audio/flac"
     },
     {
       "id": "slab-fire.1",
-      "at": 3602857,
+      "at": 3654268,
       "bytes": 25576,
       "seconds": 0.48,
       "mime": "audio/flac"
     },
     {
       "id": "slab-fire.2",
-      "at": 3628433,
+      "at": 3679844,
       "bytes": 18689,
       "seconds": 0.48,
       "mime": "audio/flac"
     },
     {
       "id": "slab-fire.3",
-      "at": 3647122,
+      "at": 3698533,
       "bytes": 24300,
       "seconds": 0.48,
       "mime": "audio/flac"
     },
     {
       "id": "slab-slam",
-      "at": 3671422,
+      "at": 3722833,
       "bytes": 46529,
       "seconds": 0.97,
       "mime": "audio/flac"
     },
     {
       "id": "sling.1",
-      "at": 3717951,
+      "at": 3769362,
       "bytes": 19171,
       "seconds": 0.25,
       "mime": "audio/flac"
     },
     {
       "id": "sling.2",
-      "at": 3737122,
+      "at": 3788533,
       "bytes": 18432,
       "seconds": 0.25,
       "mime": "audio/flac"
     },
     {
       "id": "slot-in",
-      "at": 3755554,
+      "at": 3806965,
       "bytes": 22641,
       "seconds": 0.3,
       "mime": "audio/flac"
     },
     {
       "id": "spinner",
-      "at": 3778195,
+      "at": 3829606,
       "bytes": 28126,
       "seconds": 0.458,
       "mime": "audio/flac"
     },
     {
       "id": "spiral",
-      "at": 3806321,
+      "at": 3857732,
       "bytes": 47025,
       "seconds": 1.832,
       "mime": "audio/flac"
     },
     {
       "id": "stamp",
-      "at": 3853346,
+      "at": 3904757,
       "bytes": 32092,
       "seconds": 0.6,
       "mime": "audio/flac"
     },
     {
       "id": "step.1",
-      "at": 3885438,
+      "at": 3936849,
       "bytes": 13887,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "step.2",
-      "at": 3899325,
+      "at": 3950736,
       "bytes": 12884,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "step.3",
-      "at": 3912209,
+      "at": 3963620,
       "bytes": 14044,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "step.4",
-      "at": 3926253,
+      "at": 3977664,
       "bytes": 11696,
       "seconds": 0.125,
       "mime": "audio/flac"
     },
     {
       "id": "stop-press",
-      "at": 3937949,
+      "at": 3989360,
       "bytes": 14957,
       "seconds": 0.15,
       "mime": "audio/flac"
     },
     {
       "id": "strips-zip",
-      "at": 3952906,
+      "at": 4004317,
       "bytes": 38334,
       "seconds": 0.82,
       "mime": "audio/flac"
     },
     {
       "id": "tier-fall",
-      "at": 3991240,
+      "at": 4042651,
       "bytes": 19598,
       "seconds": 0.4694,
       "mime": "audio/flac"
     },
     {
       "id": "tube-run",
-      "at": 4010838,
+      "at": 4062249,
       "bytes": 46891,
       "seconds": 1.48,
       "mime": "audio/flac"
     },
     {
       "id": "tug-lost",
-      "at": 4057729,
+      "at": 4109140,
       "bytes": 35638,
       "seconds": 0.6,
       "mime": "audio/flac"
     },
     {
       "id": "turret-cannon",
-      "at": 4093367,
+      "at": 4144778,
       "bytes": 31355,
       "seconds": 0.766,
       "mime": "audio/flac"
     },
     {
       "id": "turret-rise",
-      "at": 4124722,
+      "at": 4176133,
       "bytes": 25518,
       "seconds": 0.6,
       "mime": "audio/flac"
     },
     {
       "id": "ui-send",
-      "at": 4150240,
+      "at": 4201651,
       "bytes": 13972,
       "seconds": 0.3,
       "mime": "audio/flac"
     },
     {
       "id": "ui-tick",
-      "at": 4164212,
+      "at": 4215623,
       "bytes": 9804,
       "seconds": 0.0333,
       "mime": "audio/flac"
     },
     {
       "id": "unfold",
-      "at": 4174016,
+      "at": 4225427,
       "bytes": 58709,
       "seconds": 1.868,
       "mime": "audio/flac"
     },
     {
       "id": "vacuum-gulp",
-      "at": 4232725,
+      "at": 4284136,
       "bytes": 21018,
       "seconds": 0.4158,
       "mime": "audio/flac"
     },
     {
       "id": "vacuum-slip",
-      "at": 4253743,
+      "at": 4305154,
       "bytes": 21926,
       "seconds": 0.35,
       "mime": "audio/flac"
     },
     {
       "id": "volume-sign",
-      "at": 4275669,
+      "at": 4327080,
       "bytes": 12211,
       "seconds": 0.1225,
       "mime": "audio/flac"
@@ -1050,7 +1057,8 @@
         0.66,
         1.3
       ],
-      "peak": 1.85
+      "peak": 1.85,
+      "holdEnd": 3.21
     },
     {
       "id": "line.boss.unfold.0",
@@ -1069,7 +1077,8 @@
         6.177,
         8.319,
         9.53
-      ]
+      ],
+      "holdEnd": 11.292
     },
     {
       "id": "line.boss.unfold.1",
@@ -1083,7 +1092,8 @@
         0.031,
         0.494,
         1.228
-      ]
+      ],
+      "holdEnd": 2.469
     },
     {
       "id": "line.boss.unfold.2",
@@ -1096,7 +1106,8 @@
       "starts": [
         0.031,
         1.057
-      ]
+      ],
+      "holdEnd": 1.877
     },
     {
       "id": "line.boss.verify.0",
@@ -1110,7 +1121,8 @@
         0.032,
         1.974,
         2.818
-      ]
+      ],
+      "holdEnd": 4.24
     },
     {
       "id": "line.decision.letter.0",
@@ -1126,7 +1138,8 @@
         2.491,
         3.569,
         4.822
-      ]
+      ],
+      "holdEnd": 6.031
     },
     {
       "id": "line.decision.reset.0",
@@ -1139,7 +1152,8 @@
       "starts": [
         0.031,
         0.395
-      ]
+      ],
+      "holdEnd": 1.306
     },
     {
       "id": "line.marketing.stroll.0",
@@ -1158,7 +1172,8 @@
         4.67,
         5.61,
         6.57
-      ]
+      ],
+      "holdEnd": 7.678
     },
     {
       "id": "line.pinball.seal.0",
@@ -1173,7 +1188,8 @@
         0.685,
         1.836,
         2.662
-      ]
+      ],
+      "holdEnd": 4.017
     },
     {
       "id": "line.step1.firstName.0",
@@ -1188,7 +1204,8 @@
         0.996,
         1.889,
         2.869
-      ]
+      ],
+      "holdEnd": 4.433
     },
     {
       "id": "line.step1.shredded.0",
@@ -1205,7 +1222,8 @@
         3.255,
         4.637,
         5.397
-      ]
+      ],
+      "holdEnd": 5.898
     },
     {
       "id": "line.step2.crank.0",
@@ -1219,7 +1237,8 @@
         0.03,
         0.765,
         2.151
-      ]
+      ],
+      "holdEnd": 2.864
     },
     {
       "id": "line.step2.crank.1",
@@ -1231,8 +1250,9 @@
       "words": "They will regret that.",
       "starts": [
         0.03
-      ]
+      ],
+      "holdEnd": 1.085
     }
   ],
-  "totalBytes": 7005168
+  "totalBytes": 7056579
 }

@@ -18860,6 +18860,82 @@
         "finish-break-5"
       ],
       "why": "Break 5 of the row of five, carried at the gate's limit of four free passes, not passed: a listening model does not count five breaks in the row. This one alone fits its line by the model's majority. Kept on the trial tree only, so that the trial site and the trial mix play the finish as Preview 19 has it by hand. Not approved by Brandon; the five breaks are with Partner as a decision."
+    },
+    {
+      "key": "boss-fall",
+      "kind": "cue",
+      "cue": "boss-fall",
+      "take": 2,
+      "round": "change-002-layer",
+      "file": "take-2.wav",
+      "sha256": "bd45a3d5939a291123f09d215b102bb876dd2e2a6eff094caae1ff998cc5781c",
+      "filed": "2026-11-29T00:43:41.742Z",
+      "prompt": "Made for free from paid takes of this build, with no call to the sound service (the sound helper, November 28; the script bfvar.py with bossfall.py and fallmake.py and the report are in the helper's folder send/boss-fall). 48 kHz, one channel, 1.3 s, peak -1.0 dB. The slump of plates: the paid boss-fall take 1 (sha256 911a4392ab8a) at 0 s at -5 dB, and the same take at the fixed speed 0.84 at 0.30 s at -8 dB. The one deep thud: the kept slab-slam at the fixed speed 0.8, laid so that its first sample within 9 dB of its peak falls 0.713 s into the file, which is 0.700 s after the chain trims 0.013 s off the start, where the body hits the ground; a second, softer copy 9 dB down 0.21 s later as the settle. The last 0.06 s faded out. Nothing else is done to it",
+      "settings": {
+        "made": "layered for free from paid takes",
+        "call": null,
+        "recipe": "bfvar.py U, with bossfall.py and fallmake.py"
+      },
+      "askedSeconds": null,
+      "cost": "0",
+      "measured": {
+        "seconds": 1.3,
+        "start": 0,
+        "end": 1.292,
+        "peakDb": -1,
+        "rmsDb": -18.39,
+        "lufs": -19.38,
+        "truePeakDb": -1,
+        "low": 0.686,
+        "mid": 0.303,
+        "high": 0.011,
+        "tailDb": -24.89,
+        "hits": 1,
+        "hitsAt": [
+          {
+            "start": 0,
+            "end": 1.28,
+            "peakDb": -1
+          }
+        ]
+      },
+      "listener": {
+        "by": "the audio evaluation tool: 11 asks, 10 whole, 0 void, 1 failed; the first 9 whole answers by order are counted. It heard the sound as the site plays it, after the build's chain as class hit cut to 1.0 s, played three times in a row, and was told the cue's line, as the sheet's eighth question asks",
+        "asks": 11,
+        "whole": 10,
+        "counted": 9,
+        "heard": "A heavy crash of breaking glass and metal hitting a solid surface. / A heavy metallic machine or object collapses to the floor with a clattering slump and a deep thud. / A heavy, solid object like a thick book or wooden block slamming onto a hard surface. / A large structure of glass and metal collapses to the floor with a heavy crash. / A large metallic structure collapses with a heavy clatter of plates and a deep thud. / A large structure of glass and steel collapses to the ground, ending with a heavy, deep thud. / A heavy machine made of metal and glass crashes to the floor. / A large structure of glass and metal collapses with a heavy thud. / A heavy metallic structure collapses or slams down, resulting in a sharp clatter followed by a deep thud.",
+        "madeOf": "glass, metal, impact / metal, impact, heavy object / heavy solid material, hard surface / glass, steel, impact / Metal and heavy objects / glass, steel, impact / metal, glass, heavy impact / glass, metal, impact / metal, impact, heavy thud",
+        "events": "1 / 1 / 1 / 1 / 1 / 2 / 1 / 2 / 1",
+        "voice": false,
+        "voiceVotes": "0 yes, 9 no",
+        "word": false,
+        "wordVotes": "0 yes, 9 no",
+        "music": false,
+        "musicVotes": "0 yes, 9 no",
+        "melody": false,
+        "melodyVotes": "0 yes, 9 no",
+        "fits": true,
+        "fitsVotes": "8 yes, 1 no; the first three by order: 2 yes, 1 no",
+        "fitsEach": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "basis": null,
+        "sameRoom": null
+      },
+      "kept": true,
+      "keptAs": [
+        "boss-fall"
+      ],
+      "why": "A free candidate for the landing of the beaten boss, layered by the sound helper from the paid boss-fall take 1 and the kept slab-slam. A listening model that was told the cue's line said it fits, 8 of 9 (2 of the first 3), on the sound as the site plays it after the chain at 1.0 s, and heard no voice, word, music or melody. Told nothing, 0 of 9 answers named a tape, a rewind or a scratch in the sum without the power-down, with or without the shout. A model cannot hear as a person does; Brandon's ear decides."
     }
   ]
 }

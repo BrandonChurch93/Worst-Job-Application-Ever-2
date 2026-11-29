@@ -63,6 +63,7 @@ One row for each kept sound and for each sound file the site ships, copied from 
 | `audio/kept/bolt-hit.1.wav` | Sound effect `bolt-hit`, variant 1 | Generated with the sound tool, take 1 (build) | `audio/kept/bolt-hit.1.json` |
 | `audio/kept/bolt-hit.2.wav` | Sound effect `bolt-hit`, variant 2 | Generated with the sound tool, take 1 (build) | `audio/kept/bolt-hit.2.json` |
 | `audio/kept/bolt-hit.3.wav` | Sound effect `bolt-hit`, variant 3 | Generated with the sound tool, take 1 (build) | `audio/kept/bolt-hit.3.json` |
+| `audio/kept/boss-fall.wav` | Sound effect `boss-fall` | Generated with the sound tool, take 2 (change-002-layer) | `audio/kept/boss-fall.json` |
 | `audio/kept/boss-gone.wav` | Sound effect `boss-gone` | Generated with the sound tool, take 1 (change-002-layer) | `audio/kept/boss-gone.json` |
 | `audio/kept/boss-heal.wav` | Sound effect `boss-heal` | Generated with the sound tool, take 2 (change-002-layer) | `audio/kept/boss-heal.json` |
 | `audio/kept/boss-loop.wav` | Sound effect `boss-loop` | Generated with the sound tool, take 1 (build) | `audio/kept/boss-loop.json` |
@@ -214,7 +215,7 @@ One row for each kept sound and for each sound file the site ships, copied from 
 
 | File | What it is | How it was made | Record |
 | --- | --- | --- | --- |
-| `public/audio/sfx.bin` | The 142 short sounds of the site in one file | Made by `npm run sound -- --pack` from the kept sounds of `audio/kept/` named in the index | `public/audio/index.json` |
+| `public/audio/sfx.bin` | The 143 short sounds of the site in one file | Made by `npm run sound -- --pack` from the kept sounds of `audio/kept/` named in the index | `public/audio/index.json` |
 | `public/audio/boss-loop.flac` | The site's copy of `boss-loop` | Made by `npm run sound -- --pack` from `audio/kept/boss-loop.wav` | `audio/kept/boss-loop.json` |
 | `public/audio/room-tone.flac` | The site's copy of `room-tone` | Made by `npm run sound -- --pack` from `audio/kept/room-tone.wav` | `audio/kept/room-tone.json` |
 | `public/audio/shredder.flac` | The site's copy of `shredder` | Made by `npm run sound -- --pack` from `audio/kept/shredder.wav` | `audio/kept/shredder.json` |

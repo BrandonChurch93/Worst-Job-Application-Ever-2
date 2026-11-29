@@ -1767,13 +1767,14 @@ Prompt: Made for free from paid takes, with no call to the sound service (layer 
 
 ### boss-fall
 
-Takes used: 1 of 3 in round change-002.
+Takes used: 1 of 3 in round change-002, 1 of 3 in round change-002-layer.
 
 | Take | Round | Filed | Length | Peak | Loudness | Hits | Cost | Kept | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | change-002 | 2026-11-28T11:39:04.763Z | 0.8 s | -0.92 dB | -17.29 LUFS | 1 | 9 | no |  |
+| 2 | change-002-layer | 2026-11-29T00:43:41.742Z | 1.3 s | -1 dB | -19.38 LUFS | 1 | 0 | yes, as boss-fall | A free candidate for the landing of the beaten boss, layered by the sound helper from the paid boss-fall take 1 and the kept slab-slam. A listening model that was told the cue's line said it fits, 8 of 9 (2 of the first 3), on the sound as the site plays it after the chain at 1.0 s, and heard no voice, word, music or melody. Told nothing, 0 of 9 answers named a tape, a rewind or a scratch in the sum without the power-down, with or without the shout. A model cannot hear as a person does; Brandon's ear decides. |
 
-Prompt: A large machine of glass and steel collapsing to the floor, a heavy slump of plates and one deep thud, very heavy, close and dry, recorded in a quiet room, real materials, no music, no melody, no voice
+Prompt: Made for free from paid takes of this build, with no call to the sound service (the sound helper, November 28; the script bfvar.py with bossfall.py and fallmake.py and the report are in the helper's folder send/boss-fall). 48 kHz, one channel, 1.3 s, peak -1.0 dB. The slump of plates: the paid boss-fall take 1 (sha256 911a4392ab8a) at 0 s at -5 dB, and the same take at the fixed speed 0.84 at 0.30 s at -8 dB. The one deep thud: the kept slab-slam at the fixed speed 0.8, laid so that its first sample within 9 dB of its peak falls 0.713 s into the file, which is 0.700 s after the chain trims 0.013 s off the start, where the body hits the ground; a second, softer copy 9 dB down 0.21 s later as the settle. The last 0.06 s faded out. Nothing else is done to it
 
 ### pillar-break
 
