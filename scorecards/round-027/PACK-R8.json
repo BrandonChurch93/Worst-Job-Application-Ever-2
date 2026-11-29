@@ -1,0 +1,105 @@
+{
+  "stamp": {
+    "role": "R8",
+    "round": 27,
+    "unit": "site",
+    "commit": "9ce53f678347becc6ea1bba86836f0fb45ac2bb5",
+    "tier": "live-high",
+    "engineHash": "a2043cdc856285a0",
+    "sharedHash": "d34375a25d8b3bb2",
+    "pageHashes": {
+      "step1": "687f46113f9f83c9",
+      "step2": "47da55125e3dcbec",
+      "marketing": "aea546829c987354",
+      "pinball": "4b05f6810e7fed09",
+      "boss": "1d48e41d9bbb3d2d",
+      "decision": "79b57af8b3b4e01b"
+    }
+  },
+  "format": "png",
+  "longEdgeMostPx": 1400,
+  "filesMostPerCritic": 10,
+  "sets": [
+    {
+      "set": "A",
+      "critic": "R8-1",
+      "groups": [
+        "page"
+      ],
+      "files": [
+        {
+          "name": "set-A-01.png",
+          "heading": "Page 1 of 6, at rest",
+          "width": 1400,
+          "height": 826,
+          "bytes": 859389,
+          "sha256": "9e5cc50ab06b40efbf4fcb62d9ed4cb7ebc9fabb31d33929c113b1563d20f543"
+        },
+        {
+          "name": "set-A-02.png",
+          "heading": "Page 2 of 6, at rest",
+          "width": 1400,
+          "height": 826,
+          "bytes": 1608547,
+          "sha256": "9c8901deba461fad4c38e95afd6a3ef90429eed4edc5a53b6c8c4a2a5d9f1120"
+        },
+        {
+          "name": "set-A-03.png",
+          "heading": "Page 3 of 6, at rest",
+          "width": 1400,
+          "height": 826,
+          "bytes": 1619286,
+          "sha256": "92608a70bc2c1709b324a1cf6d82ff690ae7980cf9eef837af813cd043fde450"
+        },
+        {
+          "name": "set-A-04.png",
+          "heading": "Page 4 of 6, at rest",
+          "width": 1400,
+          "height": 826,
+          "bytes": 1710474,
+          "sha256": "f99d60b38c5b2c912a434937ab4d5ef6f5739e8e44b63a83ef85c5ca101c5cc1"
+        },
+        {
+          "name": "set-A-05.png",
+          "heading": "Page 5 of 6, at rest",
+          "width": 1400,
+          "height": 826,
+          "bytes": 1647884,
+          "sha256": "788dab1182bc1c24d5ba00e2494707ad9045d48b133d7bf997e74acdcbf000d4"
+        },
+        {
+          "name": "set-A-06.png",
+          "heading": "Page 6 of 6, at rest",
+          "width": 1400,
+          "height": 826,
+          "bytes": 1748155,
+          "sha256": "72c7f7ea6771e40ed806f695797547df7dd3e26a058e67fcc4f84238c7a93031"
+        },
+        {
+          "name": "set-A-07.png",
+          "heading": "The application as a visitor has it, with its controls",
+          "width": 1400,
+          "height": 826,
+          "bytes": 863485,
+          "sha256": "d0375ff0798307732b95ece54de4538f04213ea1a2f60315f1c68c0552bc0a94"
+        },
+        {
+          "name": "set-A-08.png",
+          "heading": "What a visitor on a touch device gets in place of the application",
+          "width": 1400,
+          "height": 826,
+          "bytes": 1485737,
+          "sha256": "5a10fa2bf972dfaf3a5642c38cfc8e0cd8ac934dafeed2a64850ffe167ee2acd"
+        },
+        {
+          "name": "set-A-09.png",
+          "heading": "What a visitor can have on screen besides the page, each at its real size",
+          "width": 1400,
+          "height": 738,
+          "bytes": 530495,
+          "sha256": "0666706a1689d3c8a37998eb6465f6f1ac56fe72399929618877cf99aae48930"
+        }
+      ]
+    }
+  ]
+}

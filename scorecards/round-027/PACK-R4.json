@@ -1,0 +1,201 @@
+{
+  "stamp": {
+    "role": "R4",
+    "round": 27,
+    "unit": "site",
+    "commit": "9ce53f678347becc6ea1bba86836f0fb45ac2bb5",
+    "tier": "live-high",
+    "engineHash": "a2043cdc856285a0",
+    "sharedHash": "d34375a25d8b3bb2",
+    "pageHashes": {
+      "step1": "687f46113f9f83c9",
+      "step2": "47da55125e3dcbec",
+      "marketing": "aea546829c987354",
+      "pinball": "4b05f6810e7fed09",
+      "boss": "1d48e41d9bbb3d2d",
+      "decision": "79b57af8b3b4e01b"
+    }
+  },
+  "format": "png",
+  "longEdgeMostPx": 1400,
+  "filesMostPerCritic": 10,
+  "leftOut": [
+    "flippers: the machine page plays its scripted scene as a film, the visitor gets no flipper and the ball never leaves the port in the rows, so no sheet stands under that heading",
+    "flip: the run holds no step at which the visitor's own flipper meets the ball, so no sheet stands under that heading"
+  ],
+  "limitTook": [],
+  "missing": [],
+  "sets": [
+    {
+      "set": "A",
+      "critic": "R4-1",
+      "groups": [
+        "pages",
+        "machine"
+      ],
+      "files": [
+        {
+          "name": "set-A-01.png",
+          "heading": "Consecutive frames, 1/30 s apart, as a visitor's pointer walks the arrow across the page, whole frames at 24% of the page's size: 0:00.45 to 0:00.82",
+          "width": 1399,
+          "height": 1210,
+          "bytes": 1222323,
+          "sha256": "a2062fe624302721cac8eb47aa8e5458b295fd333eaf0a389a5995f26260f921"
+        },
+        {
+          "name": "set-A-02.png",
+          "heading": "Consecutive frames, 1/30 s apart, of one page turn, whole frames at 24% of the page's size, sheet 1 of 3 of one run, frames 1 to 12 of 36: 1 frame of the old page lying flat, the old page swings away: 0:09.67 to 0:10.03. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1399,
+          "height": 1254,
+          "bytes": 1236626,
+          "sha256": "c25eb8e94d095f2559d2a0f0a9bface14d08ca7fb7974e48b3d81d663d5c81e9"
+        },
+        {
+          "name": "set-A-03.png",
+          "heading": "Consecutive frames, 1/30 s apart, of one page turn, whole frames at 24% of the page's size, sheet 2 of 3 of one run, frames 13 to 24 of 36: the old page swings away, the new page stands on its edge from 0:10.18, and closes: 0:10.07 to 0:10.43. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1399,
+          "height": 1254,
+          "bytes": 1257160,
+          "sha256": "b6829996332258b6199e23b67e5ce895d024d4cef6d4f1f9110f210d9f5bd7b1"
+        },
+        {
+          "name": "set-A-04.png",
+          "heading": "Consecutive frames, 1/30 s apart, of one page turn, whole frames at 24% of the page's size, sheet 3 of 3 of one run, frames 25 to 36 of 36: the new page goes on closing, it seats at 0:10.48, it has stopped by 0:10.70, the last 4 frames come after the stop. The visitor does not move the mouse in these frames, and the page's arrow stays where it is: 0:10.47 to 0:10.83. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1399,
+          "height": 1276,
+          "bytes": 1656981,
+          "sha256": "bf6985d0532c270473783552e11cae9147afef9e4091ace01091ac078d59436c"
+        },
+        {
+          "name": "set-A-05.png",
+          "heading": "Consecutive frames, 1/60 s apart, the page's seat, close: every frame from 6 frames before the stage seats the page (0:10.48) to 14 frames after, two fixed windows side by side in each frame, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page: left, the page's upper edge down to under the step row, to the page's right edge (x 818 to 1920, y 0 to 176 of the page); right, the tray's corner (x 780 to 1070, y 290 to 466 of the page), sheet 1 of 4 of one run, frames 1 to 6 of 21: 0:10.38 to 0:10.47. Under a frame, \"contact\": the step at which the stage seats the page. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1400,
+          "height": 1390,
+          "bytes": 1728021,
+          "sha256": "5adcc6d969f3fcee24847d8326f50d77c167ead2be58f17d37682c11535e3456"
+        },
+        {
+          "name": "set-A-06.png",
+          "heading": "Consecutive frames, 1/60 s apart, the page's seat, close: every frame from 6 frames before the stage seats the page (0:10.48) to 14 frames after, two fixed windows side by side in each frame, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page: left, the page's upper edge down to under the step row, to the page's right edge (x 818 to 1920, y 0 to 176 of the page); right, the tray's corner (x 780 to 1070, y 290 to 466 of the page), sheet 2 of 4 of one run, frames 7 to 12 of 21: 0:10.48 to 0:10.57. Under a frame, \"contact\": the step at which the stage seats the page. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1400,
+          "height": 1390,
+          "bytes": 2239936,
+          "sha256": "645bd2881bea7a8f056dc3d12407dd5ed233e77256a1db488b494b08dc52df1c"
+        },
+        {
+          "name": "set-A-07.png",
+          "heading": "Consecutive frames, 1/60 s apart, the page's seat, close: every frame from 6 frames before the stage seats the page (0:10.48) to 14 frames after, two fixed windows side by side in each frame, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page: left, the page's upper edge down to under the step row, to the page's right edge (x 818 to 1920, y 0 to 176 of the page); right, the tray's corner (x 780 to 1070, y 290 to 466 of the page), sheet 3 of 4 of one run, frames 13 to 18 of 21: 0:10.58 to 0:10.67. Under a frame, \"contact\": the step at which the stage seats the page. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1400,
+          "height": 1390,
+          "bytes": 2328706,
+          "sha256": "6f233ec92aaee761da0a9063707073ee8a1d746ac83651c53d5f24123a058677"
+        },
+        {
+          "name": "set-A-08.png",
+          "heading": "Consecutive frames, 1/60 s apart, the page's seat, close: every frame from 6 frames before the stage seats the page (0:10.48) to 14 frames after, two fixed windows side by side in each frame, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page: left, the page's upper edge down to under the step row, to the page's right edge (x 818 to 1920, y 0 to 176 of the page); right, the tray's corner (x 780 to 1070, y 290 to 466 of the page), sheet 4 of 4 of one run, frames 19 to 21 of 21: 0:10.68 to 0:10.72. Under a frame, \"contact\": the step at which the stage seats the page. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1400,
+          "height": 754,
+          "bytes": 1198997,
+          "sha256": "049eacaef7f651a9654d563e17783d39239f0cefc1072b7252e29ef03350b739"
+        },
+        {
+          "name": "set-A-09.png",
+          "heading": "Consecutive frames, 1/30 s apart, as a turret's bolt hits the arrow, the visitor presses no button and no key in these frames, the part of the picture round the arrow at 50% of the page's size: 0:15.12 to 0:15.48",
+          "width": 1399,
+          "height": 1364,
+          "bytes": 2116763,
+          "sha256": "a4acda3e931372ec8e53cd92d45516020682bfc2ecd006d3de2c2e4b067978db"
+        },
+        {
+          "name": "set-A-10.png",
+          "heading": "The machine page plays its scripted scene as a film, 1:45.23 to 2:17.23 of the visit: whole frames at the scene's own events in order, not consecutive, at 24% of the page's size. Under a frame: its time in the visit and its event. Frames 1 to 8 are frames of the film the page plays there. Frame 9 is the page again at the step the arrow is the visitor's again.",
+          "width": 1399,
+          "height": 959,
+          "bytes": 2293085,
+          "sha256": "491d2f4a72b3a6787b2c8e4e44d8017b11cf792930441f27e3b118caa6efde6b"
+        }
+      ]
+    },
+    {
+      "set": "B",
+      "critic": "R4-2",
+      "groups": [
+        "arrow"
+      ],
+      "files": [
+        {
+          "name": "set-B-01.png",
+          "heading": "Consecutive frames, 1/60 s apart, as the visitor's arrow presses a key of the page's keyboard and lets it go: every frame from 3 frames before the press (0:22.38) to 8 after the release (0:22.58), one fixed window on the key, its neighbours and the arrow, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page (x 806 to 1267, y 812 to 1080 of the page), sheet 1 of 2 of one run, frames 1 to 12 of 24: 0:22.33 to 0:22.52. Press 7 of the visitor's 8 on the keyboard, on the key B (the arrow's tip lies on its letter), the first on the Email field after its keys have come home: the page went on to that field at 0:20.07 and these frames begin 2.27 s later; the turrets went down when the Name was done and no bolt lands in these frames. By the page's design the keys stay in their seats on the Email field: a pressed key sinks, and comes back up when it is let go. The visitor rests 6 frames after it lets a key go. Under a frame, \"down\": the visitor holds the mouse button in it. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1399,
+          "height": 1400,
+          "bytes": 1709065,
+          "sha256": "c519deac4be53c62f0573bdf686973a258771c90307e776be8223857bc804e39"
+        },
+        {
+          "name": "set-B-02.png",
+          "heading": "Consecutive frames, 1/60 s apart, as the visitor's arrow presses a key of the page's keyboard and lets it go: every frame from 3 frames before the press (0:22.38) to 8 after the release (0:22.58), one fixed window on the key, its neighbours and the arrow, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page (x 806 to 1267, y 812 to 1080 of the page), sheet 2 of 2 of one run, frames 13 to 24 of 24: 0:22.53 to 0:22.72. Press 7 of the visitor's 8 on the keyboard, on the key B (the arrow's tip lies on its letter), the first on the Email field after its keys have come home: the page went on to that field at 0:20.07 and these frames begin 2.27 s later; the turrets went down when the Name was done and no bolt lands in these frames. By the page's design the keys stay in their seats on the Email field: a pressed key sinks, and comes back up when it is let go. The visitor rests 6 frames after it lets a key go. Under a frame, \"down\": the visitor holds the mouse button in it. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1399,
+          "height": 1400,
+          "bytes": 1703407,
+          "sha256": "ff61791cf54113b7a833a8084b4684e8a472a02454a766b7efc1b61948329aff"
+        },
+        {
+          "name": "set-B-03.png",
+          "heading": "Consecutive frames, 1/60 s apart, as the page takes the arrow from the visitor: every frame from 6 frames before the take (0:30.03) to 6 frames after the arrow arrives (0:30.42, the first frame after its travel in which it moves under 1 px), one fixed window on the arrow at the button, both arms, the paper, its holder and the tray's lower right corner, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page (x 532 to 993, y 436 to 714 of the page), sheet 1 of 3 of one run, frames 1 to 12 of 36: 0:29.93 to 0:30.12. Under a frame, P: the page holds the arrow, from the take to the last frame before the arrow follows the pointer again. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1399,
+          "height": 1374,
+          "bytes": 2378358,
+          "sha256": "07d87b4a07a73de041968d49ef705e79685d0664040874940abb9d468ec6b806"
+        },
+        {
+          "name": "set-B-04.png",
+          "heading": "Consecutive frames, 1/60 s apart, as the page takes the arrow from the visitor: every frame from 6 frames before the take (0:30.03) to 6 frames after the arrow arrives (0:30.42, the first frame after its travel in which it moves under 1 px), one fixed window on the arrow at the button, both arms, the paper, its holder and the tray's lower right corner, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page (x 532 to 993, y 436 to 714 of the page), sheet 2 of 3 of one run, frames 13 to 24 of 36: 0:30.13 to 0:30.32. Under a frame, P: the page holds the arrow, from the take to the last frame before the arrow follows the pointer again. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1399,
+          "height": 1374,
+          "bytes": 2405158,
+          "sha256": "d3b3bc31010b077a9699f652d175c7bc218fbb3ab5aed04f885563ae234e7987"
+        },
+        {
+          "name": "set-B-05.png",
+          "heading": "Consecutive frames, 1/60 s apart, as the page takes the arrow from the visitor: every frame from 6 frames before the take (0:30.03) to 6 frames after the arrow arrives (0:30.42, the first frame after its travel in which it moves under 1 px), one fixed window on the arrow at the button, both arms, the paper, its holder and the tray's lower right corner, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page (x 532 to 993, y 436 to 714 of the page), sheet 3 of 3 of one run, frames 25 to 36 of 36: 0:30.33 to 0:30.52. Under a frame, P: the page holds the arrow, from the take to the last frame before the arrow follows the pointer again. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1399,
+          "height": 1374,
+          "bytes": 2406338,
+          "sha256": "f6e9e0a31d7dc0d17cec9bdaccee66a8ecd10dc3c4b3f27a1410883f2ba6596f"
+        },
+        {
+          "name": "set-B-06.png",
+          "heading": "Consecutive frames, 1/60 s apart, as the page gives the arrow back to the visitor, one fixed window round the arrow's way, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page (x 725 to 1186, y 581 to 853 of the page), sheet 1 of 4 of one run, frames 1 to 12 of 47: 0:42.17 to 0:42.35. In this run the arrow lies still to 0:42.25, it moves from 0:42.27 to 0:42.32, stands still from 0:42.33 to 0:42.67 and moves again from 0:42.68. By the page's design the arrow stands in its rest pose until the page lets it go, and from then it leans with the visitor's move, as it does on every move. Under a frame, P: the page holds the arrow, from the take to the last frame before the arrow follows the pointer again; \"follows\": the first frame in which the arrow follows the pointer again. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1399,
+          "height": 1372,
+          "bytes": 2134773,
+          "sha256": "c448c5cf32e948f5e2b88567ea3429f9944efc6e187c9f3c60d2ffa9f0c60486"
+        },
+        {
+          "name": "set-B-07.png",
+          "heading": "Consecutive frames, 1/60 s apart, as the page gives the arrow back to the visitor, one fixed window round the arrow's way, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page (x 725 to 1186, y 581 to 853 of the page), sheet 2 of 4 of one run, frames 13 to 24 of 47: 0:42.37 to 0:42.55. In this run the arrow lies still to 0:42.25, it moves from 0:42.27 to 0:42.32, stands still from 0:42.33 to 0:42.67 and moves again from 0:42.68. By the page's design the arrow stands in its rest pose until the page lets it go, and from then it leans with the visitor's move, as it does on every move. Under a frame, P: the page holds the arrow, from the take to the last frame before the arrow follows the pointer again; \"follows\": the first frame in which the arrow follows the pointer again. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1399,
+          "height": 1372,
+          "bytes": 2127103,
+          "sha256": "691b1104db4ab2c44bb69711db5798457fa82cc5bf47503428e229968a29d3bc"
+        },
+        {
+          "name": "set-B-08.png",
+          "heading": "Consecutive frames, 1/60 s apart, as the page gives the arrow back to the visitor, one fixed window round the arrow's way, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page (x 725 to 1186, y 581 to 853 of the page), sheet 3 of 4 of one run, frames 25 to 36 of 47: 0:42.57 to 0:42.75. In this run the arrow lies still to 0:42.25, it moves from 0:42.27 to 0:42.32, stands still from 0:42.33 to 0:42.67 and moves again from 0:42.68. By the page's design the arrow stands in its rest pose until the page lets it go, and from then it leans with the visitor's move, as it does on every move. Under a frame, P: the page holds the arrow, from the take to the last frame before the arrow follows the pointer again; \"follows\": the first frame in which the arrow follows the pointer again. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1399,
+          "height": 1372,
+          "bytes": 2097405,
+          "sha256": "8adba50605625cfa94028c6f22436531e30827db5c0f57af711e3c22744fe4bf"
+        },
+        {
+          "name": "set-B-09.png",
+          "heading": "Consecutive frames, 1/60 s apart, as the page gives the arrow back to the visitor, one fixed window round the arrow's way, at 100%: one pixel of the sheet is one pixel of the 1920 by 1080 page (x 725 to 1186, y 581 to 853 of the page), sheet 4 of 4 of one run, frames 37 to 47 of 47: 0:42.77 to 0:42.93. In this run the arrow lies still to 0:42.25, it moves from 0:42.27 to 0:42.32, stands still from 0:42.33 to 0:42.67 and moves again from 0:42.68. By the page's design the arrow stands in its rest pose until the page lets it go, and from then it leans with the visitor's move, as it does on every move. Under a frame, P: the page holds the arrow, from the take to the last frame before the arrow follows the pointer again; \"follows\": the first frame in which the arrow follows the pointer again. Under a frame, M: the visitor moved the mouse since the frame before it (no M: the hand rests).",
+          "width": 1399,
+          "height": 1372,
+          "bytes": 1909578,
+          "sha256": "33d6f880f7c0dfac8de8ad4b860580c4dcb67cc617aa0ac25530b49f1d9e9c49"
+        }
+      ]
+    }
+  ]
+}

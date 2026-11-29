@@ -1,0 +1,30 @@
+{
+ "critic": "R4",
+ "score": 7,
+ "pass": false,
+ "model": "gpt_6_2_sol",
+ "set": "A: 10 pictures of the motion pack as made the fifth time (exit 0 at 16:53:55Z): the arrow's walk, the turn from the careers page to step 1 in three sheets, the page's seat in four close sheets, a turret's bolt hitting the arrow, and the machine page's scripted scene as nine whole frames",
+ "issues": [
+  {
+   "severity": "severe",
+   "file": "set-A-03.png",
+   "where": "outgoing page, 0:10.07–0:10.17, the four benefit cards along the lower edge (starts in set-A-02.png)",
+   "what": "The four cards visibly hang below the rotating page silhouette like loose tabs. The turn is legible, but the old page does not read as one rigid slab.",
+   "fix": "Keep the page and its content on one rigid, clipped face during the turn so no cards or text escape the slab silhouette at a grazing angle."
+  },
+  {
+   "severity": "major",
+   "file": "set-A-06.png",
+   "where": "slab landing, 0:10.48–0:10.70 across set-A-06.png to set-A-08.png, especially the right edge and step rail",
+   "what": "The slab reaches the seat, then its edge pulls back into view and expands again through successive beats. The whole page looks spring-mounted rather than stopping with mass; the seat does not give a distinct counter-response.",
+   "fix": "Stop the slab decisively on the contact frame. Move the impact response to a short, lower-amplitude kick in the surrounding mount and mounted details, then hold the page steady."
+  },
+  {
+   "severity": "major",
+   "file": "set-A-10.png",
+   "where": "machine event montage, particularly the flipper-save and final return to the page",
+   "what": "The stills show roughly what happens, but not whether the ball snaps off the flipper or how the visitor loses and regains control. The frames are seconds apart, so ball speed, impact timing, camera ease and stability cannot be judged from this sheet.",
+   "fix": "Include consecutive native-cadence frames bracketing takeover, a flipper strike and return of control, with enough lead-in and hold to read each event without the labels."
+  }
+ ]
+}

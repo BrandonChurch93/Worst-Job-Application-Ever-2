@@ -1,0 +1,23 @@
+{
+ "critic": "R4",
+ "score": 8,
+ "pass": true,
+ "model": "kimi_k3",
+ "set": "B: 9 pictures of the motion pack as made the fifth time (exit 0 at 16:53:55Z), every frame, 1/60 s apart: the visitor's arrow pressing a key of the page's keyboard and letting it go in two sheets, the page taking the arrow from the visitor in three sheets, and the page giving the arrow back to the visitor in four sheets at 100% of the page's size",
+ "issues": [
+  {
+   "severity": "major",
+   "file": "set-B-07.png",
+   "where": "the shredded letter-bits under the shredder roller, upper left of the window (run set-B-06 to set-B-09, frames 0:42.33 to 0:42.55)",
+   "what": "the bits fall plausibly like light confetti until 0:42.33, then the remaining clump hangs motionless under the roller and dissolves in place instead of falling, landing or leaving view - the debris evaporates rather than obeying gravity, which reads weightless once you watch the slot for the second the arrow is being handed back",
+   "fix": "keep every piece falling with a slow paper flutter at staggered speeds and let it pass out of the fixed window (or land and rest); if a vanish is needed, let the pieces drift and shrink with their motion, never a static clump fading in place"
+  },
+  {
+   "severity": "minor",
+   "file": "set-B-03.png",
+   "where": "the take, frames 0:30.02 to 0:30.05 (run set-B-03 to set-B-05)",
+   "what": "the wind-up for the big action is a single frame of white wisp at the arrow tip (0:30.03), then both arms are at full extension two frames later; at normal speed the seizure reads as arms appearing rather than shooting out, and this is the story's biggest beat",
+   "fix": "give the take 4 to 6 frames of cue: let the wisp gather or the arrow flinch back a few pixels before the arms extend, and stretch the arms over 3 to 4 frames instead of 2 so the grab has a readable wind-up"
+  }
+ ]
+}

@@ -1,0 +1,106 @@
+{
+  "stamp": {
+    "role": "R5",
+    "round": 27,
+    "unit": "site",
+    "commit": "9ce53f678347becc6ea1bba86836f0fb45ac2bb5",
+    "tier": "live-high",
+    "engineHash": "a2043cdc856285a0",
+    "sharedHash": "d34375a25d8b3bb2",
+    "pageHashes": {
+      "step1": "687f46113f9f83c9",
+      "step2": "47da55125e3dcbec",
+      "marketing": "aea546829c987354",
+      "pinball": "4b05f6810e7fed09",
+      "boss": "1d48e41d9bbb3d2d",
+      "decision": "79b57af8b3b4e01b"
+    }
+  },
+  "format": "png",
+  "longEdgeMostPx": 1400,
+  "filesMostPerCritic": 10,
+  "sets": [
+    {
+      "set": "A",
+      "critic": "R5-1",
+      "groups": [
+        "rest",
+        "visit"
+      ],
+      "files": [
+        {
+          "name": "set-A-01.png",
+          "heading": "The 6 pages at rest",
+          "width": 1399,
+          "height": 620,
+          "bytes": 831749,
+          "sha256": "335a2e2d29f0807b059b03005feac174b98a6e336c096c47683443779154f033"
+        },
+        {
+          "name": "set-A-02.png",
+          "heading": "The application as a visitor has it, with its controls",
+          "width": 1400,
+          "height": 826,
+          "bytes": 863485,
+          "sha256": "d0375ff0798307732b95ece54de4538f04213ea1a2f60315f1c68c0552bc0a94"
+        },
+        {
+          "name": "set-A-03.png",
+          "heading": "What a visitor on a touch device gets in place of the application",
+          "width": 1400,
+          "height": 826,
+          "bytes": 1485737,
+          "sha256": "5a10fa2bf972dfaf3a5642c38cfc8e0cd8ac934dafeed2a64850ffe167ee2acd"
+        },
+        {
+          "name": "set-A-04.png",
+          "heading": "One visitor's visit in order, sheet 1 of 6, page 1 of 6: 0:00.00 to 0:09.67",
+          "width": 1399,
+          "height": 1210,
+          "bytes": 1056193,
+          "sha256": "5cc9360ca443bb1eb4783875e17aab456fcc40c2b41f25406f60c5c663011e72"
+        },
+        {
+          "name": "set-A-05.png",
+          "heading": "One visitor's visit in order, sheet 2 of 6, page 2 of 6: 0:10.68 to 0:43.43",
+          "width": 1399,
+          "height": 1210,
+          "bytes": 1830798,
+          "sha256": "298c6d098b66af53fc60da5fc90fa7dba8e87c206bba056e5286b427b2c2f845"
+        },
+        {
+          "name": "set-A-06.png",
+          "heading": "One visitor's visit in order, sheet 3 of 6, page 3 of 6: 0:44.45 to 1:39.37",
+          "width": 1399,
+          "height": 1210,
+          "bytes": 1792771,
+          "sha256": "725d875b48871823a99a3888bd51840774b22db74acfd9a901b11edd9f6304d6"
+        },
+        {
+          "name": "set-A-07.png",
+          "heading": "One visitor's visit in order, sheet 4 of 6, page 4 of 6: 1:40.38 to 2:17.92. Frames 3 to 11 are frames of the film the page plays there, each at its time in the visit",
+          "width": 1399,
+          "height": 1232,
+          "bytes": 2812422,
+          "sha256": "f31cf5aaab474e1b9198fe206e338d35576aee3f5da9ae81e293617bfbe35b9b"
+        },
+        {
+          "name": "set-A-08.png",
+          "heading": "One visitor's visit in order, sheet 5 of 6, page 5 of 6: 2:18.93 to 3:30.25",
+          "width": 1399,
+          "height": 1210,
+          "bytes": 2524328,
+          "sha256": "c0ae5ccf76845d08d5027c9132c76c11577c84539ae549176678a6e513848079"
+        },
+        {
+          "name": "set-A-09.png",
+          "heading": "One visitor's visit in order, sheet 6 of 6, page 6 of 6: 3:31.27 to 3:39.08",
+          "width": 1399,
+          "height": 1210,
+          "bytes": 1918925,
+          "sha256": "1949e12767993512589bdd89b9275b3180f47b7f648b4eee295bf35d0c19bd39"
+        }
+      ]
+    }
+  ]
+}

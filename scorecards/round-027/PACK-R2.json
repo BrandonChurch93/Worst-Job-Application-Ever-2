@@ -1,0 +1,226 @@
+{
+  "stamp": {
+    "role": "R2",
+    "round": 27,
+    "unit": "site",
+    "commit": "9ce53f678347becc6ea1bba86836f0fb45ac2bb5",
+    "tier": "live-high",
+    "engineHash": "a2043cdc856285a0",
+    "sharedHash": "d34375a25d8b3bb2",
+    "pageHashes": {
+      "step1": "687f46113f9f83c9",
+      "step2": "47da55125e3dcbec",
+      "marketing": "aea546829c987354",
+      "pinball": "4b05f6810e7fed09",
+      "boss": "1d48e41d9bbb3d2d",
+      "decision": "79b57af8b3b4e01b"
+    }
+  },
+  "format": "png",
+  "longEdgeMostPx": 1400,
+  "filesMostPerCritic": 10,
+  "sets": [
+    {
+      "set": "A",
+      "critic": "R2-1",
+      "groups": [
+        "judged"
+      ],
+      "files": [
+        {
+          "name": "set-A-01.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 852496,
+          "sha256": "eb53a10d8d1dd02f833645e20f5b17808f2b376373868904992dd99c627f76f6"
+        },
+        {
+          "name": "set-A-02.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1603368,
+          "sha256": "68fffa6a74703dd41bee8178d0808b121e3213c64f9cff5f078c4450ee789abf"
+        },
+        {
+          "name": "set-A-03.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1614136,
+          "sha256": "27ccecbffdac702382696ba6344a10e4201606c8a6d3343239ce4180dbf9b8fd"
+        },
+        {
+          "name": "set-A-04.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1705607,
+          "sha256": "c02901fabb9c0e6915ea7fd902064ec23f024ce83b59b41e431d7789d6890799"
+        },
+        {
+          "name": "set-A-05.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1642443,
+          "sha256": "cf6cd239599bd0b73ff401105d835ee47b57a9f6d3fde1aca288aeb38c68135e"
+        },
+        {
+          "name": "set-A-06.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1742948,
+          "sha256": "59504b553af314c6ccc3ee497fd62fbe4eabb2c5ad816bb92b867119d28a1ccc"
+        }
+      ]
+    },
+    {
+      "set": "B",
+      "critic": "R2-2",
+      "groups": [
+        "controls"
+      ],
+      "files": [
+        {
+          "name": "set-B-01.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1598718,
+          "sha256": "9623897e84c80fe444b9cb83846ebda81c738b1e7c9d8001c1c134c0ff497e9b"
+        },
+        {
+          "name": "set-B-02.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1900650,
+          "sha256": "c2f849733a5eac75e69be795ea67c52efea257805df9804170c2aa9d34a403fe"
+        },
+        {
+          "name": "set-B-03.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1578237,
+          "sha256": "6ce323cab130815d763357fae2c6432e10b5d1da5c669ebb6df1c9a6aa3c6222"
+        },
+        {
+          "name": "set-B-04.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1402679,
+          "sha256": "fb257c5b9555eb9addd55f02849e7d471f605f923287fa8d49d70576dfdf08b4"
+        },
+        {
+          "name": "set-B-05.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1529083,
+          "sha256": "8d157ec5c135d276b4d731b5acc9fd930d5b901a306a8e097ca66c7747f0956a"
+        },
+        {
+          "name": "set-B-06.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1567553,
+          "sha256": "8fc6c5afc7169a37556fceb1efbb438034307e5126d59a6bc00efde89e0dfff1"
+        },
+        {
+          "name": "set-B-07.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1308726,
+          "sha256": "1c56004b93c3c49910ded609a8d4770cbee165297a8b724b070191565095c7e0"
+        },
+        {
+          "name": "set-B-08.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1887057,
+          "sha256": "7b45359256a0dbdcad8f4e9d9646fbe8bb085d37c12fe80a1ddf79477877c22c"
+        },
+        {
+          "name": "set-B-09.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 2595676,
+          "sha256": "e671e4cfd130535581f506585ff554653c435cfd7d0c3591c617c7f8f1917c3c"
+        },
+        {
+          "name": "set-B-10.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 2532768,
+          "sha256": "0396ffcf3bf3470486c864e8f6d49c27395caa62c6c89a8407d259e63708aca7"
+        }
+      ]
+    },
+    {
+      "set": "C",
+      "critic": "R2-3",
+      "groups": [
+        "controls"
+      ],
+      "files": [
+        {
+          "name": "set-C-01.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 2623929,
+          "sha256": "9e6e151b974544f5b8a1d33fd9835f397a47e669bd289615df579cbcc468bc95"
+        },
+        {
+          "name": "set-C-02.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 2533416,
+          "sha256": "47c71132f0d37aa4433f8596a4d20df37b02c8de078a8b46c3cffd8f9445d949"
+        },
+        {
+          "name": "set-C-03.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 2657695,
+          "sha256": "b40e4f8c0bdc24f25628de4754302840ba66ce63dd24632ce59f0a828071e37e"
+        },
+        {
+          "name": "set-C-04.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 2288112,
+          "sha256": "a09c19da22c9e29d9b07de0a8ffac3dd8a1b51dd88e6cef43a726f0b62a53068"
+        },
+        {
+          "name": "set-C-05.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 2309762,
+          "sha256": "ae1fd4a65a1df9655ea70e5e5b7115ffb0caa91d8301b28aa9b43ba2592e1f9b"
+        },
+        {
+          "name": "set-C-06.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 2292591,
+          "sha256": "1b17ccd5472b71188eae9ae4903e8e6f2dc3125e1f99ac377903bdb328935f2b"
+        },
+        {
+          "name": "set-C-07.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1735938,
+          "sha256": "1c62a241148434e782319257961a99eacd0f7a1e7e7433e0c023c1f13b289fd9"
+        },
+        {
+          "name": "set-C-08.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1712182,
+          "sha256": "88c24cbc05a27a18029ea269199b272185ebfdb394e45f6867cff5213fde1f4c"
+        },
+        {
+          "name": "set-C-09.png",
+          "width": 1400,
+          "height": 788,
+          "bytes": 1659643,
+          "sha256": "01a0b40d0a1ac9158ccfae5de20b767d8e185155efb0f3e2db5a30478e74c686"
+        }
+      ]
+    }
+  ]
+}

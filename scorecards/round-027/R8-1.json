@@ -1,0 +1,44 @@
+{
+ "critic": "R8",
+ "score": 7,
+ "pass": false,
+ "model": "gpt_6_2_sol",
+ "set": "A: the site as web pages: the six pages at rest, the stills with the controls on, and the message page for touch devices",
+ "issues": [
+  {
+   "severity": "severe",
+   "file": "set-A-04.png",
+   "where": "Step 3 at rest, between the instructions on the left and the pipe at the far right",
+   "what": "There is no visible starting control or instruction that connects the assessment to the pipe. The pipe looks physically attached, but the page reads as if its main interactive panel never loaded.",
+   "fix": "Keep the pipe, but add a short, specific interaction cue and a visible starting affordance next to it, aligned with the assessment copy."
+  },
+  {
+   "severity": "major",
+   "file": "set-A-07.png",
+   "where": "Bottom-left sound and film controls over the landing-page ticker",
+   "what": "The utility pill covers the ticker text, so it is neither out of the way nor clearly separated from the page content.",
+   "fix": "Give the utility pill its own dock outside the ticker's bounds and reserve room for both."
+  },
+  {
+   "severity": "major",
+   "file": "set-A-03.png",
+   "where": "Contact number field and Continue button, compared with set-A-02.png and set-A-05.png",
+   "what": "The form jumps to a centered column while the heading stays left-aligned. Continue drops to the bottom-right with a large blank gap, then Submit moves to the center on the next form. The user has to find the primary action again on each step.",
+   "fix": "Use a shared form grid and a consistent action row within reach of the current field. Reserve intentional departures for the mechanism itself."
+  },
+  {
+   "severity": "major",
+   "file": "set-A-03.png",
+   "where": "Empty Contact number field beneath the label",
+   "what": "The blank field looks like a dropdown, not a phone input, and gives no cue about what opening it will do. Even if the unexpected picker is the joke, the first interaction should be legible.",
+   "fix": "Add a visible prompt such as 'Select a contact number' so the user knows to open the picker without giving away what happens next."
+  },
+  {
+   "severity": "major",
+   "file": "set-A-09.png",
+   "where": "Application utility row and centered Play button on the film still",
+   "what": "'Skip step (Accept Defeat)' borrows the joke's voice, so it is hard to tell whether it is a real escape hatch. In the film state the live-looking orange application button also competes with the Play control.",
+   "fix": "Use neutral wording for utility controls and dim the film poster behind Play so only the playback affordance reads as active."
+  }
+ ]
+}
