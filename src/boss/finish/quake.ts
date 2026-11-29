@@ -350,16 +350,16 @@ function craterGeometry(list: Plate[]): THREE.BufferGeometry {
 function gritStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
-    uniforms: { uRoom: { value: 1 } },
+    uniforms: { uRoom: { value: 1 }, uCold: { value: 0 } },
     vertexShader: /* glsl */ `attribute vec4 aGrit; attribute vec2 aTone; varying vec2 vUv; varying vec2 vTone; void main() { vUv = uv; vTone = aTone; vec4 mv = modelViewMatrix * vec4(aGrit.xyz, 1.0); mv.xy += position.xy * aGrit.w; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */ `
-      uniform float uRoom; varying vec2 vUv; varying vec2 vTone;
+      uniform float uRoom; uniform float uCold; varying vec2 vUv; varying vec2 vTone;
       void main() {
         float r = length(vUv - 0.5) * 2.0;
         float dust = step(0.25, vTone.x) * step(vTone.x, 0.75);
         float a = mix(smoothstep(1.0, 0.55, r), (1.0 - r) * (1.0 - r) * step(r, 1.0), dust) * vTone.y;
         if (a < 0.004) discard;
-        vec3 c = vTone.x > 0.75 ? vec3(1.0, 0.72, 0.28) * 1.3 : mix(vec3(0.24, 0.21, 0.19) * uRoom, vec3(0.5, 0.42, 0.33) * (0.4 + 0.6 * uRoom) + vec3(0.3, 0.16, 0.03), dust);
+        vec3 c = vTone.x > 0.75 ? mix(vec3(1.0, 0.72, 0.28) * 1.3, vec3(0.55, 0.78, 1.2) * 0.45, uCold) : mix(vec3(0.24, 0.21, 0.19) * uRoom, vec3(0.5, 0.42, 0.33) * (0.4 + 0.6 * uRoom) + vec3(0.3, 0.16, 0.03) * (1.0 - uCold), dust);
         gl_FragColor = vec4(c, a);
       }`
   })
@@ -613,6 +613,7 @@ export function makeQuake(): Quake {
       grit.visible = g > 0
       gritGeo.instanceCount = g
       gritMat.uniforms.uRoom!.value = room.light * room.beam
+      gritMat.uniforms.uCold!.value = q.fired >= 0 ? 1 : 0
       gritData.needsUpdate = true
       toneData.needsUpdate = true
 
