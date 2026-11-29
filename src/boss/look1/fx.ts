@@ -187,6 +187,8 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   const soft = new Sprites(260, tex.puff, false, 40, false)
   const shade = new Sprites(130, tex.puff, false, 39)
   const marks = new Sprites(8, tex.ring, false, 45, false)
+  shade.mesh.userData.endsAtSlab = true
+  marks.mesh.userData.endsAtSlab = true
   const lit = (c: [number, number, number], k: number): [number, number, number] => [Math.min(1, c[0] * k + 0.003), Math.min(1, c[1] * k + 0.003), Math.min(1, c[2] * k + 0.003)]
   // Each puff is laid twice, a darker underside and a lighter top pushed toward the light, and throws a faint shade on the ground: that is all its volume.
   const smoke = {
@@ -202,6 +204,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   const rings = new Sprites(24, tex.ring, true, 51)
   const bars = new Sprites(96, tex.bar, true, 52)
   const chunks = new Bits(64, chunkGeo(), kit.ceramic, true)
+  chunks.mesh.userData.endsAtSlab = true
   const shards = new Bits(24, new THREE.TetrahedronGeometry(1, 0), kit.glassEdge, true)
   const ballMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 0.36, 0.05) })
   const balls = new Bits(96, new THREE.IcosahedronGeometry(1, 2), ballMat, true)
@@ -212,6 +215,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   const sx = o.socket.x - 960
   const sy = 540 - o.socket.y
   const ground = new THREE.Group()
+  ground.userData.endsAtSlab = true
   const hw = PAGE_BTN.w / 2
   const hh = PAGE_BTN.h / 2
   const socket = new THREE.Group()
