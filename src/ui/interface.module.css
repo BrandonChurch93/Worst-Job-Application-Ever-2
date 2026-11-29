@@ -4,6 +4,10 @@
   --quiet: rgba(38, 37, 34, 0.74);
   --accent: #c4460f;
   --light: #f1eee7;
+  /* The height of the sound bar across the foot of the careers page. The page's strip of quotes (from 1009 of 1080) lies under it. */
+  --bar: max(48px, calc(var(--u) * 84));
+  /* The air between that bar and the row of controls in its dock above it. */
+  --air: max(6px, calc(var(--u) * 12));
   position: fixed;
   left: 0;
   top: 0;
@@ -70,18 +74,20 @@
   box-shadow: none;
 }
 
-/* The careers page: its own bar with the company's name stands where the row stands on the steps, so the row goes to the lower left corner of the picture, on a pale capsule. */
+/* The careers page: its own bar with the company's name stands where the row stands on the steps, so the row has a dock of its own in the left margin, above the strip of quotes and the sound bar that lies over it. Its capsule is the dark of the film's bar: the row is the site's, not the company's page. */
 .root[data-mode='live'][data-step='0'][data-row='strip'] .live,
 .root[data-mode='live'][data-step='0'][data-row='over'] .live {
-  --quiet: rgba(38, 37, 34, 0.86);
+  --quiet: rgba(241, 238, 231, 0.86);
+  --ink: #fbf8f2;
+  --accent: #f08a4b;
   left: max(12px, calc(var(--u) * 24));
   top: auto;
-  bottom: max(12px, calc(var(--u) * 24), var(--foot, 0px));
+  bottom: max(calc(var(--bar) + var(--air)), var(--foot, 0px));
   transform: none;
   margin-left: 0;
-  background-color: #ffffff;
+  background-color: rgb(30, 29, 27);
   transition: none;
-  box-shadow: 0 0 0 1px rgba(38, 37, 34, 0.16), 0 max(2px, calc(var(--u) * 4)) max(6px, calc(var(--u) * 14)) rgba(38, 37, 34, 0.14);
+  box-shadow: 0 max(2px, calc(var(--u) * 4)) max(6px, calc(var(--u) * 14)) rgba(38, 37, 34, 0.22);
 }
 
 /* On the careers page the row is as large a share of the picture at every size, so it keeps to the margin beside the page's column (which begins at 289 of 1920). What is pressed stays 24 px high. */
@@ -368,9 +374,8 @@
   right: 0;
   bottom: 0;
   box-sizing: border-box;
-  height: max(48px, calc(var(--u) * 84));
-  /* The row of live controls stands in the lower left corner on this page, over the bar: the words start to its right. */
-  padding: 0 max(16px, calc(var(--u) * 40)) 0 calc(var(--row, 0px) + max(16px, calc(var(--u) * 40)));
+  height: var(--bar);
+  padding: 0 max(16px, calc(var(--u) * 40));
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -417,9 +422,4 @@
 .accept:focus-visible {
   outline: max(2px, calc(var(--u) * 3)) solid #111111;
   outline-offset: max(2px, calc(var(--u) * 3));
-}
-
-/* On this page the row of live controls is drawn over the bar. */
-.root[data-mode='live'][data-step='0'] .live {
-  z-index: 1;
 }

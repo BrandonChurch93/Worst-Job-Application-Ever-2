@@ -140,7 +140,6 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
     if (noticeState === 'never' && wanted) {
       noticeState = 'shown'
       notice.hidden = false
-      root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
     } else if (noticeState === 'shown' && !wanted) {
       noticeState = 'leaving'
       notice.dataset.leaving = 'true'
@@ -232,7 +231,6 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   bar.addEventListener('focusin', wake)
 
   const look = window.setInterval(() => {
-    if (noticeState === 'shown') root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
     showNotice()
     liveSound.update()
     barSound.update()
@@ -350,7 +348,7 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
       const m = mode
       showFilm()
       if (m === 'live') {
-        // The careers page has no empty strip at its top: its own bar with the company's name is there. The row then stands in the lower left corner of the picture.
+        // The careers page has no empty strip at its top: its own bar with the company's name is there. The row then stands in its dock in the left margin, above the foot of the picture.
         const stepNow = api.step()
         if (stepNow !== stepShown) {
           stepShown = stepNow
