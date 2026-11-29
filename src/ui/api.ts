@@ -64,6 +64,8 @@ export interface InterfaceApi {
   frameSeconds(): number
   // Optional. What lies under the row of live controls now. 'page': the empty strip above the title, so the row is drawn bare. 'light': pale content that has scrolled under it, so the row gets a pale capsule. 'dark': something dark such as a tier of the table, so the row turns pale on a dark capsule. Left out, it is 'page'.
   backing?(): 'page' | 'light' | 'dark'
+  // Optional. How far the careers page's footer reaches up from the picture's lower edge now, in page px. The row in the lower left corner stands above it.
+  foot?(): number
   // Optional. True while the page takes typed letters: the M key then belongs to the page, and the menu opens with Alt and M.
   typing?(): boolean
 }

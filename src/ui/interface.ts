@@ -24,6 +24,8 @@ const ROW_ROOM = 6
 const SOUND_LOOK_MS = 250
 // How long the sound bar takes to leave, the same as its move in the style sheet.
 const NOTICE_LEAVE_MS = 260
+// The air between the row's lower edge and the hairline of the careers page's footer, in px of the screen.
+const FOOT_AIR = 8
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string | undefined, parent?: HTMLElement): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag)
@@ -285,6 +287,7 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   let hasFilm: boolean | null = null
   let skipDue: boolean | null = null
   let backing = ''
+  let foot = 0
   let stepShown = -1
   let heading = ''
   let playing: boolean | null = null
@@ -361,6 +364,11 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
         if (under !== backing) {
           backing = under
           root.dataset.backing = under
+        }
+        const up = api.foot ? api.foot() : 0
+        if (up !== foot) {
+          foot = up
+          root.style.setProperty('--foot', up > 0 ? `calc(var(--u) * ${up} + ${FOOT_AIR}px)` : '0px')
         }
         const due = api.skipOffered()
         if (due !== skipDue) {

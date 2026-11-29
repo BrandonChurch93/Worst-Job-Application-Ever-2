@@ -76,7 +76,7 @@
   --quiet: rgba(38, 37, 34, 0.86);
   left: max(12px, calc(var(--u) * 24));
   top: auto;
-  bottom: max(12px, calc(var(--u) * 24));
+  bottom: max(12px, calc(var(--u) * 24), var(--foot, 0px));
   transform: none;
   margin-left: 0;
   background-color: #ffffff;
