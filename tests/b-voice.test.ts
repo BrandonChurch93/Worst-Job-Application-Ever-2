@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeSound, type SoundIndex } from '../src/audio/index'
-import { SENTENCE_WAIT_SECONDS, earlyEnd, endsSentence, jumpsLiveOnly, spoken, turnWaitsFor, waitsFor } from '../src/audio/cues'
+import { SENTENCE_WAIT_SECONDS, earlyEnd, endsSentence, jumpsLiveOnly, lineLateOf, spoken, turnWaitsFor, waitsFor } from '../src/audio/cues'
 import * as dsp from '../src/audio/dsp'
 import * as levels from '../src/audio/levels'
 import { DUCK, LIVE, db } from '../src/audio/levels'
@@ -506,26 +506,28 @@ describe('the narrator\'s voice: lines 8 and 9 at the turn back to the careers p
   const LETTER = { seconds: 12.7, starts: [0.1, 4, 8] }
   const takes = { ...TAKES, 'decision.letter.0': LETTER }
   const fade = LIVE.voiceFadeSeconds
+  // On the live site line 8 begins this long after the stamp (LINE_LATE of src/audio/cues.ts).
+  const late = lineLateOf('decision.letter.0', 'live')
 
   it('ends line 8 at its next pause when Decision\'s button is pressed while it is said, owes the page its turn until that pause and the gap, and says line 9 on the turn', async () => {
     const { s, ctx } = await ready('step5', takes)
     ctx.currentTime = 50
     s.event(ev('stamp', 'step5'), 'live')
-    expect(booked(s)).toEqual([[id('decision.letter.0'), 50]])
+    expect(booked(s)).toEqual([[id('decision.letter.0'), 50 + late]])
     ctx.currentTime = 51.5
     expect(s.owed('step5')).toBe(false)
     s.event(ev('button-press', 'step5'), 'live')
-    expect(s.log().filter((e) => e.what === 'cut').map((e) => [e.line, e.start, e.seconds])).toEqual([[id('decision.letter.0'), 50, 4]])
-    expect(times(ctx, 'decision.letter.0')).toEqual([[50, 54]])
+    expect(s.log().filter((e) => e.what === 'cut').map((e) => [e.line, e.start, e.seconds])).toEqual([[id('decision.letter.0'), 50 + late, 4]])
+    expect(times(ctx, 'decision.letter.0')).toEqual([[50 + late, near(54 + late)]])
     expect(s.owed('step5')).toBe(true)
-    ctx.currentTime = 54 + gap - 0.01
+    ctx.currentTime = 54 + late + gap - 0.01
     expect(s.owed('step5')).toBe(true)
-    ctx.currentTime = 54 + gap
+    ctx.currentTime = 54 + late + gap
     expect(s.owed('step5')).toBe(false)
     s.event(ev('page-turn', 'step5'), 'live')
-    expect(booked(s)[1]).toEqual([id('decision.reset.0'), near(54 + gap)])
+    expect(booked(s)[1]).toEqual([id('decision.reset.0'), near(54 + late + gap)])
     expect(s.log().filter((e) => e.what === 'cut').length).toBe(1)
-    expect(s.said().lines.filter((l) => l.line === id('decision.letter.0') && l.end > 54 + 1e-9)).toEqual([])
+    expect(s.said().lines.filter((l) => l.line === id('decision.letter.0') && l.end > 54 + late + 1e-9)).toEqual([])
   })
 
   it('lets line 8 out over the voice fade when the careers page comes while it is still said, and says line 9 after the fade and the gap', async () => {
@@ -534,8 +536,8 @@ describe('the narrator\'s voice: lines 8 and 9 at the turn back to the careers p
     s.event(ev('stamp', 'step5'), 'live')
     ctx.currentTime = 52
     s.event(ev('page-turn', 'step5'), 'live')
-    expect(times(ctx, 'decision.letter.0')).toEqual([[50, near(52 + fade)]])
-    expect(s.log().filter((e) => e.what === 'cut').map((e) => [e.line, e.seconds, e.why])).toEqual([[id('decision.letter.0'), near(2 + fade), 'the careers page came while it was said']])
+    expect(times(ctx, 'decision.letter.0')).toEqual([[50 + late, near(52 + fade)]])
+    expect(s.log().filter((e) => e.what === 'cut').map((e) => [e.line, e.seconds, e.why])).toEqual([[id('decision.letter.0'), near(2 - late + fade), 'the careers page came while it was said']])
     expect(booked(s)[1]).toEqual([id('decision.reset.0'), near(52 + fade + gap)])
     expect(s.owed('step5')).toBe(false)
   })

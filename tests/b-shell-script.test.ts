@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeSound, type SoundIndex } from '../src/audio/index'
-import { SENTENCE_WAIT_SECONDS, cueOfEvent, liveTriggers, markStandsFor, quietPage, spoken, spokenKeysFor, unitPage } from '../src/audio/cues'
+import { SENTENCE_WAIT_SECONDS, cueOfEvent, lineLateOf, liveTriggers, markStandsFor, quietPage, spoken, spokenKeysFor, unitPage } from '../src/audio/cues'
 import { LIVE } from '../src/audio/levels'
 import { CAPTION, shoutPx, shoutShake } from '../src/ui/said'
 import { builtTo, draftFilm, filmCaptions, keyPage, phraseStart, phrasesOf, shippedLines, standIns, wordCount } from '../src/audio/standin'
@@ -289,8 +289,8 @@ describe('change note 003: line 1, the moment sound is allowed on the careers pa
     ctx.currentTime = 102
     s.event(ev('page-turn', 'step5'), 'live')
     s.page('marketing')
-    expect(booked(s).slice(1)).toEqual([[id('decision.letter.0'), 100], [id('decision.reset.0'), 102 + LIVE.voiceFadeSeconds + gap]])
-    expect(s.log().filter((e) => e.what === 'cut').map((e) => [e.line, e.seconds])).toEqual([[id('decision.letter.0'), 2 + LIVE.voiceFadeSeconds]])
+    expect(booked(s).slice(1)).toEqual([[id('decision.letter.0'), 100 + lineLateOf('decision.letter.0', 'live')], [id('decision.reset.0'), 102 + LIVE.voiceFadeSeconds + gap]])
+    expect(s.log().filter((e) => e.what === 'cut').map((e) => [e.line, e.seconds])).toEqual([[id('decision.letter.0'), Number((2 - lineLateOf('decision.letter.0', 'live') + LIVE.voiceFadeSeconds).toFixed(3))]])
     expect(back(s)).toEqual([])
     ctx.currentTime = 300
     s.event(ev('step', 'marketing'), 'live')
