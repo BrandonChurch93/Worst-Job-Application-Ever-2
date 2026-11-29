@@ -45,13 +45,18 @@ export function keepView(run: number, step: number): number[] {
   return [run, step]
 }
 // Between two steps a picture takes the later one, as the page's last drawing was the later one.
+// The standing arrow is a pure function of its marks and its time, so it is given the later step's marks at the picture's own time between the two steps: a blur sample then draws it where it is at that sample, not a whole step on.
 export function seatView(s: { v?: number[] }): void {
   if (!s.v || s.v.length !== 2) return
-  const hit = kept.get(`${s.v[0]}:${Math.ceil(s.v[1]! - 5e-7)}`)
+  const step = Math.ceil(s.v[1]! - 5e-7)
+  const hit = kept.get(`${s.v[0]}:${step}`)
   if (!hit) return
   now = hit.view
   figure = hit.figure
   bar = hit.bar
+  const short = step - s.v[1]!
+  const before = short > 5e-7 ? kept.get(`${s.v[0]}:${step - 1}`)?.figure : null
+  if (before && hit.figure && hit.figure.time > before.time) figure = { ...hit.figure, time: hit.figure.time - short * (hit.figure.time - before.time) }
 }
 
 export function viewOf(i: ViewInput): BossView | null {
