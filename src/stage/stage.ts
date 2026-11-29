@@ -43,6 +43,8 @@ export const BROUGHT = { frames: 10, clear: 6 }
 const broughtSteps = Math.round((BROUGHT.frames * stepHz) / 60)
 // Under a visitor's hand, after a page that left while the hand did not have the arrow: the arrow is drawn as far from the hand's own arrow of each frame, as that one lies on the coming slab, as the ease leaves of the gap between the two on the first frame the new page shows, over `frames` frames of 60 counted from that frame, and is the hand's own from then on. The gap's steps hold level and then fall to nothing as a cubic lands, so they never grow. The level is as high as leaves the first step on the screen, the slab's own carry of the hand's arrow counted in, at `first` px, where the gap allows that with a last step of `last` px at most; a larger gap is crossed in the same frames with the first step as small as that last step allows. A gap the plain cubic crosses with a first step under that has no level. `nearest` is the share of the way from the screen to the eye it may stand at: the view draws nothing nearer than 1500 px before the screen.
 export const CLOSES = { frames: 14, first: 38, last: 1, nearest: 0.4 }
+// The pages whose arrow, under a visitor's hand that has it, is carried across the turn the same way: it rides its slab, and a slab changes sides at the seam, so the place it lay on with the slab edge on is where the arrow of the coming page begins.
+export const CARRIED: readonly string[] = ['step1', 'step2', 'pinball']
 const closesSteps = Math.round((CLOSES.frames * stepHz) / 60)
 const landing = (level: number): number => (1 + 2 * level) * (1 - level) ** 2
 export const closesLevel = (gap: number, step = CLOSES.first): number => {
@@ -223,7 +225,7 @@ export class Stage {
   // Under a visitor's hand, when the page leaves while the hand does not have the arrow: where its middle lies on the screen with its slab edge on.
   private leftLoose(): Left | null {
     const c = this.cursor
-    if (!c.hand || !(c.taken || c.inBall || !c.onPage)) return null
+    if (!c.hand || !(c.taken || c.inBall || !c.onPage || CARRIED.includes(this.page.unit))) return null
     const pose = c.pose()
     const at = pose.inBall && pose.centred ? pose : this.middle(pose, { mid: true })
     return { ...this.edgeOn(at), size: homeDistance() / (homeDistance() - (540 - (at.y - this.page.scroll()))), mid: true }
