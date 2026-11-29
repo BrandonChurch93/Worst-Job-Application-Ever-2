@@ -449,7 +449,7 @@ export function makeFinishFx(): FinishFx {
   }
 
   const pose = (fx: Fx, p: StandPose, time: number, light?: (e: Emitter) => void): void => {
-    const k = fx.aura
+    const k = fx.aura * (fx.beam ? 1 - Math.min(1, fx.beam.open) : 1)
     const big = p.scale ?? 1
     flames.visible = glow.visible = k > 0.01 || fx.crackle > 0.01
     const side = fx.lens && backOf(p, fx.lens.eye) ? -1 : 1
@@ -580,7 +580,7 @@ export function makeFinishFx(): FinishFx {
       u.uRays!.value = 0.1 + 0.25 * Math.min(1, b.glow)
       u.uSize!.value = b.size * 11 + (CAMERA.flash * big - b.size * 11) * g
       ball.position.set(b.x - 960, 540 - b.y, b.z + b.size * 0.3)
-      light?.({ x: b.x, y: b.y, z: b.z + 6, colour: COLD, power: 0.2 + 1.0 * b.glow, reach: 220 + 260 * b.glow, shadow: true })
+      light?.({ x: b.x, y: b.y, z: b.z + 6, colour: COLD, power: 0.2 + 1.0 * b.glow, reach: 170 + 110 * b.glow, shadow: true })
     }
 
     const under = fx.under ?? 0

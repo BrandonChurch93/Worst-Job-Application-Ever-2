@@ -23,24 +23,25 @@ export const QUAKE = {
   crater: { inner: 15, lift: [3.5, 9] as const, outer: [1.5, 4.5] as const, far: 112, from: 0.08, full: 0.6 },
   room: 0.5,
   roomBack: 0.6,
-  lamp: { z: 12, power: 1.8, reach: 460, colour: [1, 0.6, 0.18] as [number, number, number] },
+  lamp: { z: 12, power: 1.8, reach: 300, colour: [1, 0.6, 0.18] as [number, number, number] },
   dust: 4,
   echoReach: 104,
   echoRocks: 9,
-  echoLift: 0.4,
-  slabs: 3,
-  slabAt: [40, 82, 182] as const,
-  fists: 13,
-  lift: 1.3,
+  slabs: 5,
+  slabAt: [95, 140, 185, 300, 345] as const,
+  fists: 34,
+  rise: 0.5,
+  clear: { back: -150, side: 170, in: 0.05 },
+  lift: 1,
   gravity: 900,
   way: 48,
   ring: { life: 0.55, from: 40, to: 560, fire: 1.5 },
-  arc: { hz: 22, from: 0.3, wide: 48 },
+  arc: { hz: 22, from: 0.2, wide: 30 },
   fade: 2.2,
   cool: 0.9
 } as const
 
-const COUNTS = { low: { rocks: 18, grit: 26, arcs: 0 }, medium: { rocks: 30, grit: 56, arcs: 3 }, high: { rocks: 40, grit: 90, arcs: 5 }, film: { rocks: 48, grit: 200, arcs: 7 } } as const
+const COUNTS = { low: { rocks: 48, grit: 26, arcs: 0 }, medium: { rocks: 80, grit: 56, arcs: 4 }, high: { rocks: 110, grit: 90, arcs: 6 }, film: { rocks: 170, grit: 200, arcs: 10 } } as const
 const MOST = COUNTS.film
 const TAU = Math.PI * 2
 const clamp = (v: number): number => Math.min(1, Math.max(0, v))
@@ -49,7 +50,13 @@ const h = (a: number, b: number): number => hash01(QUAKE.seed, a, b)
 
 export interface Seg { x0: number; y0: number; x1: number; y1: number; d0: number; d1: number; w: number; w1: number; seed: number }
 
-const rayAt = (i: number): number => ((i + 0.7 * (h(i, 11) - 0.5)) / QUAKE.rays) * TAU
+const rayAt = (i: number): number => ((i + 0.8 * (h(i, 11) - 0.5)) / QUAKE.rays) * TAU
+const coreAt = (i: number): number => 13 + 27 * h(i % QUAKE.rays, 90)
+const midAt = (i: number): number => QUAKE.rings[0] * (0.6 + 0.7 * h(i % QUAKE.rays, 91))
+const farAt = (i: number): number => QUAKE.crater.far * (0.7 + 0.6 * h(i % QUAKE.rays, 92))
+const wholeAt = (i: number): boolean => h(i % QUAKE.rays, 98) < 0.25
+const spot = (a: number, r: number): [number, number] => [Math.cos(a) * r, Math.sin(a) * r]
+const SPLIT = 5
 
 export function cracks(): Seg[] {
   const out: Seg[] = []
@@ -59,7 +66,9 @@ export function cracks(): Seg[] {
     while (left > 0) {
       const id = n++
       const step = Math.min(left + 8, 24 + 42 * h(id, 1))
-      a += h(id, 2) < 0.34 ? (h(id, 8) < 0.5 ? -1 : 1) * (0.42 + 0.5 * h(id, 9)) : (h(id, 8) - 0.5) * 0.14
+      const kink = h(id, 2) < 0.34 ? (h(id, 8) < 0.5 ? -1 : 1) * (0.42 + 0.5 * h(id, 9)) : (h(id, 8) - 0.5) * 0.14
+      a += kink
+      home += kink * 0.45
       a += (home - a) * 0.3
       const x1 = x + Math.cos(a) * step
       const y1 = y + Math.sin(a) * step
@@ -75,24 +84,27 @@ export function cracks(): Seg[] {
       left -= step
     }
   }
+  const edge = (a: [number, number], b: [number, number], d: number, w: number, seed: number): void => { out.push({ x0: a[0], y0: a[1], x1: b[0], y1: b[1], d0: d - 6, d1: d + 6, w, w1: w, seed }) }
   for (let i = 0; i < QUAKE.rays; i++) {
     const a = rayAt(i)
-    run(Math.cos(a) * 9, Math.sin(a) * 9, a, a, 9, QUAKE.reach[0] + (QUAKE.reach[1] - QUAKE.reach[0]) * h(i, 12), QUAKE.ray, 0)
+    const from = coreAt(i)
+    const len = 0.4 * QUAKE.reach[0] + (QUAKE.reach[1] - 0.4 * QUAKE.reach[0]) * Math.pow(h(i, 12), 1.5)
+    run(Math.cos(a) * from, Math.sin(a) * from, a, a, from, len, QUAKE.ray * (0.55 + 0.45 * h(i, 13)), 0)
+    const b = i + 1 < QUAKE.rays ? rayAt(i + 1) : rayAt(0) + TAU
+    edge(spot(a, from), spot(b, coreAt(i + 1)), from, 2.2 + 1.6 * h(i, 14), h(i, 41))
+    if (!wholeAt(i)) edge(spot(a, midAt(i)), spot(b, midAt(i + 1)), midAt(i), 1.8 + 1.4 * h(i, 15), h(i, 42))
   }
-  QUAKE.rings.forEach((r, k) => {
-    const m = 11 + 6 * k
-    let px = 0
-    let py = 0
-    for (let i = 0; i <= m; i++) {
-      const a = (i / m) * TAU
-      const rr = r * (0.84 + 0.32 * h(i % m, 21 + k))
-      const x = Math.cos(a) * rr
-      const y = Math.sin(a) * rr
-      if (i > 0 && (k === 0 || h(i, 31) < 0.62)) out.push({ x0: px, y0: py, x1: x, y1: y, d0: r - 6, d1: r + 6, w: k === 0 ? 2.6 : 1.7, w1: k === 0 ? 2.6 : 1.7, seed: h(i, 41 + k) })
-      px = x
-      py = y
-    }
-  })
+  edge(spot(rayAt(0), coreAt(0)), spot(rayAt(SPLIT), coreAt(SPLIT)), 6, 3.2, 0.37)
+  const r = QUAKE.rings[1]
+  const m = 17
+  let px = 0
+  let py = 0
+  for (let i = 0; i <= m; i++) {
+    const [x, y] = spot((i / m) * TAU, r * (0.7 + 0.6 * h(i % m, 22)))
+    if (i > 0 && h(i, 31) < 0.5) out.push({ x0: px, y0: py, x1: x, y1: y, d0: r - 6, d1: r + 6, w: 1.7, w1: 1.7, seed: h(i, 43) })
+    px = x
+    py = y
+  }
   return out
 }
 
@@ -102,17 +114,33 @@ export interface Plate { at: [number, number][]; lift: number[]; shade: number[]
 export function plates(): Plate[] {
   const out: Plate[] = []
   const c = QUAKE.crater
-  for (let i = 0; i < QUAKE.rays; i++) {
+  const n = QUAKE.rays
+  const up = (i: number, k: number, lo: number, hi: number): number => lo + (hi - lo) * h(i, k)
+  const inner = (i: number): [number, number] => spot(rayAt(i % n), coreAt(i) - 1.6)
+  const one = Array.from({ length: SPLIT + 1 }, (_, i) => inner(i))
+  const two = Array.from({ length: n - SPLIT + 1 }, (_, i) => inner(SPLIT + i))
+  out.push({ at: one, lift: one.map((_, i) => up(i, 103, 0.3, 1.5)), shade: one.map(() => 0.7) })
+  out.push({ at: two, lift: two.map((_, i) => up(i, 104, 1, 2.8)), shade: two.map(() => 0.8) })
+  for (let i = 0; i < n; i++) {
     const a0 = rayAt(i)
-    const a1 = i + 1 < QUAKE.rays ? rayAt(i + 1) : rayAt(0) + TAU
-    const gap = 0.05
-    const mid = QUAKE.rings[0] * (0.84 + 0.3 * h(i, 91))
-    const far = c.far * (0.86 + 0.3 * h(i, 92))
-    const up = [c.lift[0] + (c.lift[1] - c.lift[0]) * h(i, 93), c.lift[0] + (c.lift[1] - c.lift[0]) * h(i, 94)]
-    const out2 = [c.outer[0] + (c.outer[1] - c.outer[0]) * h(i, 95), c.outer[0] + (c.outer[1] - c.outer[0]) * h(i, 96)]
-    const p = (a: number, r: number): [number, number] => [Math.cos(a) * r, Math.sin(a) * r]
-    out.push({ at: [p(a0 + gap * 2, c.inner), p(a1 - gap * 2, c.inner), p(a1 - gap, mid - 2), p(a0 + gap, mid - 2)], lift: [0.5, 0.5, up[1]!, up[0]!], shade: [0.62, 0.62, 1, 1] })
-    out.push({ at: [p(a0 + gap, mid + 2.5), p(a1 - gap, mid + 2.5), p(a1 - gap * 0.6, far), p(a0 + gap * 0.6, far)], lift: [0.5 + 0.25 * up[0]!, 0.5 + 0.25 * up[1]!, out2[1]!, out2[0]!], shade: [0.86, 0.86, 1, 1] })
+    const a1 = i + 1 < n ? rayAt(i + 1) : rayAt(0) + TAU
+    const gap = 0.025 + 0.03 * h(i, 97)
+    const kind = h(i, 98)
+    const c0 = coreAt(i) + 2.5
+    const c1 = coreAt(i + 1) + 2.5
+    const m0 = midAt(i)
+    const m1 = midAt(i + 1)
+    const tip = spot((a0 + a1) / 2 + (a1 - a0) * (h(i, 105) - 0.5) * 0.5, ((farAt(i) + farAt(i + 1)) / 2) * up(i, 106, 0.9, 1.3))
+    const l0 = up(i, 93, c.lift[0], c.lift[1])
+    const l1 = up(i, 94, c.lift[0], c.lift[1])
+    if (wholeAt(i)) {
+      out.push({ at: [spot(a0 + gap * 2, c0), spot(a1 - gap * 2, c1), spot(a1 - gap, farAt(i + 1)), tip, spot(a0 + gap, farAt(i))], lift: [0.4, 0.9, l1 * 1.2, 0.6 * l0, 0.5], shade: [0.66, 0.66, 1, 1, 1] })
+      continue
+    }
+    const low = kind > 0.8
+    out.push({ at: [spot(a0 + gap * 2, c0), spot(a1 - gap * 2, c1), spot(a1 - gap, m1 - 2), spot(a0 + gap, m0 - 2)], lift: low ? [0.3, 0.5, 1.2, 0.4] : [0.4, 0.8, l1, l0], shade: low ? [0.6, 0.6, 0.74, 0.74] : [0.64, 0.64, 1, 1] })
+    if (kind > 0.55 && kind < 0.68) continue
+    out.push({ at: [spot(a0 + gap, m0 + 2.5), spot(a1 - gap, m1 + 2.5), spot(a1 - gap * 0.6, farAt(i + 1)), tip, spot(a0 + gap * 0.6, farAt(i))], lift: [up(i, 95, 2, 7.5), up(i, 96, 2, 7.5), up(i, 107, 0.4, 2), up(i, 108, 0.4, 1.6), up(i, 109, 0.4, 2)], shade: [0.9, 0.9, 1, 1, 1] })
   }
   return out
 }
@@ -130,9 +158,9 @@ export function rocks(n: number = MOST.rocks): Rock[] {
     const az = h(i, 55) * 2 - 1
     const q = Math.sqrt(1 - az * az)
     const axis: [number, number, number] = [q * Math.cos(ax), q * Math.sin(ax), az]
-    if (kind === 2) out.push({ kind, a: (QUAKE.slabAt[i % QUAKE.slabAt.length]! + 14 * (u - 0.5)) * (Math.PI / 180), r: 92 + 46 * v, size: [22 + 9 * w, 15 + 6 * u, 4.6 + 1.6 * v], from: 0.5 + 0.22 * w, high: 70 + 80 * u, spin: 0.45 + 0.4 * v, axis, turn: w * TAU, seed: u })
-    else if (kind === 1) out.push({ kind, a: u * TAU, r: 58 + 165 * Math.sqrt(v), size: [7.5 + 6 * w, 6 + 5 * u, 5 + 4 * v], from: 0.26 + 0.36 * w, high: 60 + 240 * v, spin: 0.4 + 0.6 * u, axis, turn: w * TAU, seed: v })
-    else out.push({ kind, a: u * TAU, r: 44 + 250 * Math.sqrt(v), size: [1.6 + 2 * w, 1.5 + 1.8 * u, 1.2 + 1.5 * v], from: 0.06 + 0.4 * w, high: 28 + 300 * u, spin: 1.6 + 2.6 * v, axis, turn: w * TAU, seed: w })
+    if (kind === 2) out.push({ kind, a: (QUAKE.slabAt[i % QUAKE.slabAt.length]! + 14 * (u - 0.5)) * (Math.PI / 180), r: 92 + 60 * v, size: [20 + 11 * w, 13 + 8 * u, 4.6 + 1.6 * v], from: 0.3 + 0.3 * w, high: 60 + 130 * u, spin: 0.45 + 0.4 * v, axis, turn: w * TAU, seed: u })
+    else if (kind === 1) out.push({ kind, a: u * TAU, r: 52 + 190 * Math.sqrt(v), size: [6.5 + 7 * w, 5.5 + 5 * u, 4.5 + 4 * v], from: 0.06 + 0.34 * w, high: 50 + 310 * h(i, 56), spin: 0.4 + 0.6 * u, axis, turn: w * TAU, seed: v })
+    else out.push({ kind, a: u * TAU, r: 40 + 260 * Math.sqrt(v), size: [2.2 + 2.8 * w, 2 + 2.2 * u, 1.6 + 1.8 * v], from: 0.02 + 0.36 * w, high: 30 + 390 * h(i, 56), spin: 1.6 + 2.6 * v, axis, turn: w * TAU, seed: w })
   }
   return out
 }
@@ -172,13 +200,17 @@ export interface RockAt { x: number; y: number; z: number; turn: number; scale: 
 // Where a rock is: x and y from the feet in the ground's frame, z over the ground.
 export function rockAt(r: Rock, q: QuakeNow): RockAt {
   const rest = r.size[2] * 0.8
-  const k = q.echo ? q.k * QUAKE.echoLift : q.k
+  const t = q.fired < 0 ? q.t : q.t - q.fired
+  if (q.echo) {
+    const up = smooth(q.k * 1.4 - 0.4 * r.seed)
+    return { x: Math.cos(r.a) * r.r * 0.42, y: Math.sin(r.a) * r.r * 0.42, z: rest + (20 + 40 * r.seed) * up + 2 * up * Math.sin(t * 1.7 + r.turn), turn: r.spin * t * 0.4 * up, scale: 1, lift: up }
+  }
+  const k = q.fired < 0 && q.beat >= 0 ? Math.min(1, 1.9 * q.k, QUAKE.rise * q.beat) : q.k
   const lift = smooth(((k - r.from) / (1 - r.from)) * QUAKE.lift)
   const out = 1 + 0.07 * lift
   const x = Math.cos(r.a) * r.r * out
   const y = Math.sin(r.a) * r.r * out
-  const t = q.fired < 0 ? q.t : q.t - q.fired
-  const hop = lift > 0 || r.kind === 2 ? 0 : Math.abs(Math.sin(t * (19 + 9 * r.seed) + r.turn)) * 2.4 * k
+  const hop = lift > 0 || r.kind === 2 ? 0 : Math.abs(Math.sin(t * (19 + 9 * r.seed) + r.turn)) * 2.4 * q.k
   const under = r.kind === 0 ? rest : -r.size[2] * 1.15
   const z = under + (r.high + rest - under) * lift + hop + 3 * lift * Math.sin(t * 1.7 + r.turn)
   const turn = r.spin * t * lift
@@ -188,7 +220,7 @@ export function rockAt(r: Rock, q: QuakeNow): RockAt {
   const ay = -Math.sin(q.aim)
   const along = x * ax + y * ay
   const side = Math.abs(-x * ay + y * ax)
-  if (along > 24 && side < QUAKE.way + r.size[0]) return { x, y, z, turn, scale: 1 - smooth(q.fired / 0.07), lift }
+  if ((along > 24 && side < QUAKE.way + r.size[0]) || (lift > 0 && along > QUAKE.clear.back && side < QUAKE.clear.side)) return { x, y, z, turn, scale: 1 - smooth(q.fired / QUAKE.clear.in), lift }
   const far = lift > 0 ? 1 : 0.12
   const u = h(Math.round(r.turn * 1000), 61)
   const v = h(Math.round(r.turn * 1000), 62)
@@ -252,7 +284,7 @@ function crackStuff(): THREE.ShaderMaterial {
         vec3 inside = mix(mix(dark, hot, on), side, wall);
         float lip = smoothstep(half_ + 1.5, half_ + 0.2, abs(y)) * (1.0 - gap) * (ys < 0.0 ? 1.0 : 0.35);
         float halo = exp(-y * y / (2.0 * (1.1 * w + 2.0) * (1.1 * w + 2.0))) * clamp(heat, 0.0, 1.0);
-        float a = max(gap, max(lip * 0.7 * on, halo * 0.2)) * shown * mix(1.0, smoothstep(1.0, 2.6, w), uThin);
+        float a = max(gap, max(lip * 0.7 * on, halo * 0.2)) * shown * mix(1.0, 0.8 * smoothstep(2.2, 4.6, w), uThin);
         if (a < 0.004) discard;
         gl_FragColor = vec4(mix(gold * (0.85 + 0.3 * heat), inside, gap), a);
       }`
@@ -310,12 +342,15 @@ function craterGeometry(list: Plate[]): THREE.BufferGeometry {
     const at = p.at.map((c, i) => [c[0], c[1], p.lift[i]!])
     const down = p.at.map((c) => [c[0] * 0.99, c[1] * 0.99, -4])
     const tone = (i: number): [number, number, number] => [WHITE[0] * p.shade[i]!, WHITE[1] * p.shade[i]!, WHITE[2] * p.shade[i]!]
-    tris.push([...at[0]!, ...at[2]!, ...at[1]!], [...at[0]!, ...at[3]!, ...at[2]!])
-    tones.push(tone(0), tone(3))
-    for (let i = 0; i < 4; i++) {
-      const j = (i + 1) % 4
+    const m = at.length
+    for (let i = 1; i < m - 1; i++) {
+      tris.push([...at[0]!, ...at[i + 1]!, ...at[i]!])
+      tones.push(tone(i))
+    }
+    for (let i = 0; i < m; i++) {
+      const j = (i + 1) % m
       tris.push([...at[i]!, ...at[j]!, ...down[j]!], [...at[i]!, ...down[j]!, ...down[i]!])
-      tones.push(stoneOf(k * 4 + i, 111), stoneOf(k * 4 + i, 112))
+      tones.push(stoneOf(k * 16 + i, 111), stoneOf(k * 16 + i, 112))
     }
   })
   return meshOf(tris, tones)
@@ -497,19 +532,17 @@ export function makeQuake(): Quake {
       }
       const fx = q.x - 960
       const fy = 540 - q.y
-      const live = 1 - q.dim
       const peak = q.beat >= 0 ? Math.exp(-q.beat * 5) : 0
-      const blast = q.fired >= 0 ? Math.exp(-q.fired * 2.5) : 0
       if (light && !q.echo && q.fired < 0 && q.k > 0.02) light({ x: q.x, y: q.y, z: QUAKE.lamp.z, colour: QUAKE.lamp.colour, power: QUAKE.lamp.power * q.k * (1 + 0.5 * peak), reach: QUAKE.lamp.reach })
 
       crack.position.set(fx, fy, 0)
       const grow = q.echo ? QUAKE.echoReach * smooth(q.k * 1.4) : QUAKE.reach[1] * (QUAKE.first + (1 - QUAKE.first) * Math.pow(q.k, 0.7)) * (1 + 0.05 * peak)
       crackMat.uniforms.uReach!.value = grow
       const cool = q.fired >= 0 ? Math.exp(-q.fired / QUAKE.cool) : 1
-      crackMat.uniforms.uGlow!.value = q.echo ? 0.7 * q.k : (0.55 + 0.6 * q.k + 0.7 * peak) * cool + 0.9 * blast * live
+      crackMat.uniforms.uGlow!.value = q.echo ? 0.7 * q.k : (0.55 + 0.6 * q.k + 0.7 * peak) * cool * (q.fired >= 0 ? 0.3 * room.beam : 1)
       crackMat.uniforms.uThin!.value = 1 - cool
       crackMat.uniforms.uTime!.value = q.t
-      crackMat.uniforms.uRoom!.value = room.light
+      crackMat.uniforms.uRoom!.value = room.light * room.beam
       crack.visible = grow > 1
       crack.count = segs.length
 
@@ -526,7 +559,7 @@ export function makeQuake(): Quake {
         ring.position.set(fx, fy, 0.5)
         ringMat.uniforms.uAt!.value = QUAKE.ring.from + (QUAKE.ring.to - QUAKE.ring.from) * (1 - (1 - u) ** 3) * (q.fired >= 0 ? 1 : 0.35 + 0.65 * q.k)
         ringMat.uniforms.uA!.value = (1 - u) * (q.fired >= 0 ? 0.75 : 0.25 + 0.4 * q.k)
-        ringMat.uniforms.uRoom!.value = room.light
+        ringMat.uniforms.uRoom!.value = room.light * room.beam
       }
 
       const most = q.echo ? Math.min(n.rocks, QUAKE.slabs + QUAKE.fists + QUAKE.echoRocks) : n.rocks
@@ -579,7 +612,7 @@ export function makeQuake(): Quake {
       }
       grit.visible = g > 0
       gritGeo.instanceCount = g
-      gritMat.uniforms.uRoom!.value = room.light
+      gritMat.uniforms.uRoom!.value = room.light * room.beam
       gritData.needsUpdate = true
       toneData.needsUpdate = true
 
@@ -587,16 +620,20 @@ export function makeQuake(): Quake {
       const ta = toData.array as Float32Array
       const aa = arcData.array as Float32Array
       let e = 0
+      const ball = s.fx.ball
+      const hot = ball ? [ball.x - 960, 540 - ball.y, ball.z] : [fx, fy, 50]
       if (!q.echo && q.fired < 0 && q.k > QUAKE.arc.from) for (let k = 0; k < n.arcs; k++) {
         const tick = Math.floor(q.t * QUAKE.arc.hz + h(k, 86)) + k * 7
-        if (hash01(QUAKE.seed + k, tick, 81) > 0.25 + 0.5 * q.k) continue
-        const r = list[Math.floor(hash01(QUAKE.seed + k, tick, 82) * Math.min(n.rocks, QUAKE.slabs + QUAKE.fists))]!
-        const at = rockAt(r, q)
-        if (at.lift < 0.2) continue
+        if (hash01(QUAKE.seed + k, tick, 81) > 0.3 + 0.5 * q.k) continue
         const ga = hash01(QUAKE.seed + k, tick, 83) * TAU
-        const gr = 26 * hash01(QUAKE.seed + k, tick, 84)
-        fa.set([fx + at.x * 0.86 + Math.cos(ga) * gr, fy + at.y * 0.86 + Math.sin(ga) * gr, 0.6], e * 3)
-        ta.set([fx + at.x, fy + at.y, at.z], e * 3)
+        const el = hash01(QUAKE.seed + k, tick, 84) * 1.7 - 0.5
+        const len = 30 + 84 * hash01(QUAKE.seed + k, tick, 82) * (0.5 + 0.5 * q.k)
+        const body = k % 2 === 1
+        const ox = body ? fx + 26 * (hash01(QUAKE.seed + k, tick, 87) - 0.5) : hot[0]!
+        const oy = body ? fy + 26 * (hash01(QUAKE.seed + k, tick, 88) - 0.5) : hot[1]!
+        const oz = body ? 12 + 62 * hash01(QUAKE.seed + k, tick, 89) : hot[2]!
+        fa.set([ox, oy, oz], e * 3)
+        ta.set([ox + Math.cos(el) * Math.cos(ga) * len, oy + Math.cos(el) * Math.sin(ga) * len, Math.max(3, oz + Math.sin(el) * len)], e * 3)
         aa.set([hash01(QUAKE.seed + k, tick, 85), 0.95], e * 2)
         e++
       }
