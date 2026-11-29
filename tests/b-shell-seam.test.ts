@@ -329,63 +329,113 @@ describe('on the running site the arrow of a page that had taken it comes back t
   })
 })
 
-// The keen visitor to the end of the boss page, which leaves with its finish figure drawn in the arrow's place. `mid` is the middle of the arrow as drawn, `own` that of the hand's own arrow of the frame.
-interface Stood { page: string; turn: number; rides: boolean; mid: { sx: number; sy: number }; own: { sx: number; sy: number }; is: boolean; lift: number; fig: { sx: number; sy: number } | null }
-const toDecision = (): { rows: Stood[]; seam: number } => {
-  const s = new Stage({ mode: 'live', flow: liveFlow(), pages, driver: new BotDriver('keen', config.seed), seed: config.seed })
+// The keen visitor to the end of the boss page, which leaves with its finish figure drawn in the arrow's place. `mid` is the middle of the arrow as drawn, `own` that of the hand's own arrow of the step.
+// `late` holds the end of the boss page back that many steps: a made-up visit, which puts the seam on another phase of the drawn frames. A drawn frame is a step that PER divides.
+// `at` is the seam's own step, the first of the Decision page, on which its slab is edge on. `early` are the steps after it up to the first drawn one, `rows` the drawn frames from that one on. `fig` is the place of the figure on the last step of the boss page.
+interface Stood { step: number; turn: number; rides: boolean; mid: { sx: number; sy: number }; own: { sx: number; sy: number }; is: boolean; lift: number }
+interface Arrives { late: number; phase: number; fig: { sx: number; sy: number } | null; at: Stood; early: Stood[]; rows: Stood[] }
+// Steps the visit is run on at a time before the boss page turns away, fewer than a turn has.
+const LEAP = 48
+// px, by how much a step of the arrow may grow over what the step of the hand's own arrow grows. The slab's turn on the drawn frames differs with the phase: 0.026, 0.038, 0.049 and 0.060 px measured on phases 0 to 3.
+const GROWS = 0.1
+// px, by how much a step of the arrow may grow in all, the growth of the hand's own arrow's step in it: 0.168, 0.193, 0.228 and 0.254 px measured on phases 0 to 3.
+const GROWS_IN_ALL = 0.3
+const toDecision = (late: number): Arrives => {
+  let stage: Stage | null = null
+  const held: Record<string, PageMaker> = { ...pages }
+  held.step4 = () => {
+    const page = pages.step4!()
+    const done = page.done.bind(page)
+    let since = -1
+    page.done = () => {
+      if (!done()) return false
+      if (since < 0) since = stage!.step
+      return stage!.step >= since + late
+    }
+    return page
+  }
+  const s = (stage = new Stage({ mode: 'live', flow: liveFlow(), pages: held, driver: new BotDriver('keen', config.seed), seed: config.seed }))
   const D = homeDistance()
-  const rows: Stood[] = []
   const mid = (c: { x: number; y: number; z: number; scale: number }, a: number, scroll: number): { sx: number; sy: number } => {
     const flat = 540 - (c.y + MIDDLE.y * c.scale - scroll)
     const k = D / (D - (flat * Math.sin(a) + c.z * Math.cos(a)))
     return { sx: 960 + (c.x + MIDDLE.x * c.scale - 960) * k, sy: 540 - (flat * Math.cos(a) - c.z * Math.sin(a)) * k }
   }
-  for (let i = 0; i < 4 * 60 * 60 && rows.filter((r) => r.page === 'decision' && r.turn === 0).length < 4; i++) {
-    const f = s.frameAt(((i + 1) * PER) / stepHz)
-    if (s.page.unit !== 'decision' && !(s.page.unit === 'boss' && s.turning)) continue
+  const shown = (n: number): Stood => {
+    const f = s.frameAt(n / stepHz)
     const b = s.cursor.pose()
-    rows.push({ page: s.page.unit, turn: f.turn, rides: f.cursor.rides === true, mid: mid(f.cursor, f.cursor.rides === true ? f.turn : 0, f.scroll), own: mid(b, f.turn, f.scroll), is: JSON.stringify({ ...f.cursor, z: 0 }) === JSON.stringify({ ...b, z: 0 }), lift: f.cursor.z - b.z, fig: edgeOn(s.page.stands?.() ?? null, f.scroll) })
+    return { step: n, turn: f.turn, rides: f.cursor.rides === true, mid: mid(f.cursor, f.cursor.rides === true ? f.turn : 0, f.scroll), own: mid(b, f.turn, f.scroll), is: JSON.stringify({ ...f.cursor, z: 0 }) === JSON.stringify({ ...b, z: 0 }), lift: f.cursor.z - b.z }
   }
-  return { rows, seam: rows.findIndex((r) => r.page === 'decision') }
+  let n = 0
+  let fig: { sx: number; sy: number } | null = null
+  while (s.page.unit !== 'decision' && n < 4 * 60 * stepHz) {
+    fig = edgeOn(s.page.stands?.() ?? null, s.page.scroll())
+    n += s.page.unit === 'boss' && s.turning ? 1 : LEAP
+    s.goto(n)
+  }
+  const at = shown(n)
+  const early: Stood[] = []
+  for (let k = n + 1; k % PER !== 0; k++) early.push(shown(k))
+  const rows: Stood[] = []
+  for (let k = n + PER - (n % PER); rows.filter((r) => r.turn === 0).length < 4; k += PER) rows.push(shown(k))
+  return { late, phase: n % PER, fig, at, early, rows }
 }
 
 // By the same ruling, on the running site: the Decision page's arrow begins with its middle where the body of the boss page's figure lay with its slab edge on, and closes on the hand's own arrow as the careers turn does.
-// In the keen visit this seam falls on a drawn frame: the coming slab is exactly edge on there and shows nothing that lies on it, so the arrow first shows on the frame after, and the fourteen frames are counted from that one.
-describe('on the running site the arrow of the Decision page comes from the figure of the boss page', () => {
-  const { rows, seam } = toDecision()
-  it('finds the figure on the last frame of the boss page, and the seam after it on a frame whose slab is edge on, where the arrow lies in the slab', () => {
-    expect(seam).toBeGreaterThan(20)
-    expect(rows[seam - 1]!.fig).not.toBeNull()
-    expect(rows[seam]!.turn).toBeCloseTo(-Math.PI / 2, 9)
-    expect(rows[seam]!.rides).toBe(true)
+// The seam falls on whatever step the visit brings it to, on a drawn frame or between two. The stage counts from the seam's own step: on that step the coming slab is exactly edge on, the arrow lies in it at its own height, straight over the figure's place, and so not on it up and down;
+// from the step after to the first drawn frame, 1 to 4 steps on, the arrow lies on the figure's place; the fourteen frames are counted from that frame, and its fourteenth is the last that is not the hand's own arrow.
+// So the first drawn frame of the Decision page is the seam itself when the seam falls on a drawn frame, the slab edge on; else it is the frame that first shows the arrow on the figure's place, the slab up to 3 steps of its turn from edge on.
+// The visit as it is and three made-up ones, whose boss page ends 1, 2 and 3 steps later, put the seam on each of the four phases.
+describe('on the running site the arrow of the Decision page comes from the figure of the boss page, on whatever step the seam falls', () => {
+  const visits = [0, 1, 2, 3].map(toDecision)
+  const each = (name: string, check: (v: Arrives) => void): void => {
+    for (const v of visits) it(`${name}, the seam ${v.phase} steps after a drawn frame${v.late > 0 ? `, the boss page ended ${v.late} later` : ', the keen visit as it is'}`, () => check(v))
+  }
+  it('has the seam on each of the four phases, on a drawn frame in one of the visits', () => {
+    expect(visits.map((v) => v.phase).sort()).toEqual([0, 1, 2, 3])
+    expect(visits[0]!.late).toBe(0)
   })
-  it('begins on the place of the figure within 1 px, on the first frame that shows it', () => {
-    const from = rows[seam - 1]!.fig!
-    expect(Math.hypot(rows[seam + 1]!.mid.sx - from.sx, rows[seam + 1]!.mid.sy - from.sy)).toBeLessThanOrEqual(1)
+  each('finds the figure on the last step of the boss page, and on the seam\'s own step the slab edge on and the arrow in it, at its own height, straight over the place of the figure', (v) => {
+    expect(v.fig).not.toBeNull()
+    expect(v.at.turn).toBeCloseTo(-Math.PI / 2, 9)
+    expect(v.at.rides).toBe(true)
+    expect(v.at.lift).toBe(0)
+    expect(Math.abs(v.at.mid.sx - v.fig!.sx)).toBeLessThanOrEqual(1)
   })
-  it(`is the hand's own arrow from ${CLOSES.frames} frames after the first that shows it, through the seat and after, and lies no higher over its slab than that one before the seat`, () => {
-    const first = seam + 1
-    expect(rows[first + CLOSES.frames - 1]!.is).toBe(false)
-    for (let k = first + CLOSES.frames; k < rows.length; k++) {
-      expect(rows[k]!.is, `frame ${k - seam + 1}`).toBe(true)
+  each('lies on the place of the figure within 1 px on every step after the seam\'s own up to the first drawn frame, and on that frame', (v) => {
+    expect(v.early.length).toBe(PER - 1 - v.phase)
+    expect(v.rows[0]!.step - v.at.step).toBe(PER - v.phase)
+    for (const r of [...v.early, v.rows[0]!]) {
+      expect(r.rides, `step ${r.step - v.at.step}`).toBe(true)
+      expect(Math.hypot(r.mid.sx - v.fig!.sx, r.mid.sy - v.fig!.sy), `step ${r.step - v.at.step}`).toBeLessThanOrEqual(1)
+    }
+  })
+  each(`is the hand's own arrow from ${CLOSES.frames} frames after the first drawn frame, through the seat and after, and lies no higher over its slab than that one before the seat`, (v) => {
+    const rows = v.rows
+    expect(rows[CLOSES.frames - 1]!.is).toBe(false)
+    for (let k = CLOSES.frames; k < rows.length; k++) {
+      expect(rows[k]!.is, `frame ${k + 1}`).toBe(true)
       expect(Math.hypot(rows[k]!.mid.sx - rows[k]!.own.sx, rows[k]!.mid.sy - rows[k]!.own.sy)).toBeLessThanOrEqual(1)
       expect(rows[k]!.lift).toBeGreaterThanOrEqual(0)
     }
-    for (let k = seam; k < seam + SEAT; k++) expect(rows[k]!.lift, `frame ${k - seam + 1}`).toBe(0)
-    expect(rows[seam + SEAT]!.turn).toBe(0)
+    const seated = v.at.step + SEAT * PER
+    for (const r of rows.filter((r) => r.step < seated)) expect(r.lift, `step ${r.step - v.at.step}`).toBe(0)
+    expect(rows.find((r) => r.step >= seated)!.turn).toBe(0)
+    expect(rows.filter((r) => r.step < seated).every((r) => r.turn < 0)).toBe(true)
   })
-  it('takes no step over 38 px from the first frame that shows it to the seat, none grows by more than the step of the hand\'s own arrow grows and 0.05 px, and the steps of the gap between the two never grow', () => {
+  each(`takes no step over 38 px from the first frame that shows it to the seat, none grows by more than the step of the hand's own arrow grows and ${GROWS} px, none by more than ${GROWS_IN_ALL} px in all, and the steps of the gap between the two never grow`, (v) => {
+    const rows = v.rows
     const steps: number[] = []
     const own: number[] = []
     const gaps: number[] = []
-    for (let k = seam + 2; k <= seam + SEAT; k++) {
+    for (let k = 1; k < SEAT; k++) {
       steps.push(Math.hypot(rows[k]!.mid.sx - rows[k - 1]!.mid.sx, rows[k]!.mid.sy - rows[k - 1]!.mid.sy))
       own.push(Math.hypot(rows[k]!.own.sx - rows[k - 1]!.own.sx, rows[k]!.own.sy - rows[k - 1]!.own.sy))
       gaps.push(Math.hypot(rows[k]!.mid.sx - rows[k]!.own.sx - (rows[k - 1]!.mid.sx - rows[k - 1]!.own.sx), rows[k]!.mid.sy - rows[k]!.own.sy - (rows[k - 1]!.mid.sy - rows[k - 1]!.own.sy)))
     }
     expect(Math.max(...steps)).toBeLessThanOrEqual(CLOSES.first + 1e-6)
-    for (let k = 1; k < steps.length; k++) expect(steps[k]!, `step ${k + 1}`).toBeLessThanOrEqual(steps[k - 1]! + Math.max(0, own[k]! - own[k - 1]!) + 0.05)
-    for (let k = 1; k < steps.length; k++) expect(steps[k]!, `step ${k + 1}`).toBeLessThanOrEqual(steps[k - 1]! + 0.25)
+    for (let k = 1; k < steps.length; k++) expect(steps[k]!, `step ${k + 1}`).toBeLessThanOrEqual(steps[k - 1]! + Math.max(0, own[k]! - own[k - 1]!) + GROWS)
+    for (let k = 1; k < steps.length; k++) expect(steps[k]!, `step ${k + 1}`).toBeLessThanOrEqual(steps[k - 1]! + GROWS_IN_ALL)
     for (let k = 1; k < CLOSES.frames; k++) expect(gaps[k]!, `the gap's step ${k + 1}`).toBeLessThanOrEqual(gaps[k - 1]! + 1e-6)
     expect(gaps[CLOSES.frames - 1]!).toBeLessThanOrEqual(CLOSES.last)
   })
