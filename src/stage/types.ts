@@ -71,6 +71,8 @@ export interface Shape {
   text?: string
   type?: TypeSpec
   mechanism?: boolean
+  // A run of type between its light ink and its dark one, 0 to 1 (TRIAL, Order PV7: the label torn off a button changes its ink over some frames, not in one). Absent: the ink its tone gives.
+  dark?: number
   fixed?: boolean
   pocket?: boolean
   moved?: boolean
