@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { waitsFor } from '../core/load'
-import type { Bounds } from '../core/renderer'
+import { SLAB_MARK, type Bounds } from '../core/renderer'
 import { CursorView, cursorUnmade } from '../cursor/view'
 import { real } from '../real'
 import type { Emitter, PartMaker, RealContext } from '../real/types'
@@ -13,6 +13,45 @@ export const TONES: Record<Tone, number> = {
 }
 
 const ORDER = { ground: -1000000, cursor: 1000000 }
+
+// The slab marks its own outline in the picture's stencil as it is drawn, whatever material it wears, and hands the material back as it was.
+interface Worn { write: boolean; mask: number; ref: number; func: THREE.StencilFunc; fail: THREE.StencilOp; zFail: THREE.StencilOp; zPass: THREE.StencilOp }
+const worn = new Map<THREE.Material, Worn>()
+const marks = (_r: unknown, _s: unknown, _c: unknown, _g: unknown, m: THREE.Material): void => {
+  worn.set(m, { write: m.stencilWrite, mask: m.stencilWriteMask, ref: m.stencilRef, func: m.stencilFunc, fail: m.stencilFail, zFail: m.stencilZFail, zPass: m.stencilZPass })
+  m.stencilWrite = true
+  m.stencilWriteMask = 0xff
+  m.stencilRef = SLAB_MARK
+  m.stencilFunc = THREE.AlwaysStencilFunc
+  m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.ReplaceStencilOp
+}
+const marked = (_r: unknown, _s: unknown, _c: unknown, _g: unknown, m: THREE.Material): void => {
+  const w = worn.get(m)
+  if (!w) return
+  worn.delete(m)
+  m.stencilWrite = w.write
+  m.stencilWriteMask = w.mask
+  m.stencilRef = w.ref
+  m.stencilFunc = w.func
+  m.stencilFail = w.fail
+  m.stencilZFail = w.zFail
+  m.stencilZPass = w.zPass
+}
+
+// What stands on the page is drawn only where the slab's outline is.
+function keepInside(o: THREE.Object3D): void {
+  o.traverse((c) => {
+    const held = (c as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined
+    if (!held) return
+    for (const m of Array.isArray(held) ? held : [held]) {
+      if (m.stencilWrite && m.stencilFunc === THREE.EqualStencilFunc) continue
+      m.stencilWrite = true
+      m.stencilWriteMask = 0
+      m.stencilRef = SLAB_MARK
+      m.stencilFunc = THREE.EqualStencilFunc
+    }
+  })
+}
 
 interface RealEntry { object: THREE.Object3D; key: string; maker: PartMaker; part: string; seen: number }
 
@@ -106,6 +145,7 @@ export class PageView {
     entry.object.visible = true
     hit.maker.pose?.(entry.object, s, ctx)
     this.shiver(entry.object, s)
+    keepInside(entry.object)
     entry.seen = this.tick
   }
 
@@ -129,6 +169,10 @@ export class PageView {
       this.realGround = { object: maker.make(ctx), key }
       this.sheet.add(this.realGround.object)
       this.tag(this.realGround.object, 'shell', ORDER.ground)
+      this.realGround.object.traverse((c) => {
+        c.onBeforeRender = marks
+        c.onAfterRender = marked
+      })
     }
     maker.pose?.(this.realGround.object, ctx)
   }
