@@ -6,7 +6,7 @@ import { homeDistance } from '../src/stage/camera'
 import { BotDriver } from '../src/stage/bots'
 import { BROUGHT, CLEAR, CLOSES, FIGURE_ON, MIDDLE, filmFlow, filmOptions, liveFlow, ScriptDriver, Stage, STAYS_ON, wholeFilmFlow } from '../src/stage/stage'
 import type { Driver, DriverView, PageMaker, Pointer, StepIo } from '../src/stage/types'
-import { underHand } from './under-hand'
+import { ownButRide, underHand } from './under-hand'
 
 const PER = Math.round(stepHz / 60)
 const WHOLE = Math.round(config.film.units.reduce((n, u) => n + u.seconds, 0) * 60)
@@ -377,6 +377,7 @@ describe('on the running site the arrow of a page that had taken it comes back t
 // The keen visitor to the end of the boss page, which leaves with its finish figure drawn in the arrow's place. `mid` is the middle of the arrow as drawn, `own` that of the hand's own arrow of the step.
 // `late` holds the end of the boss page back that many steps: a made-up visit, which puts the seam on another phase of the drawn frames. A drawn frame is a step that PER divides.
 // `at` is the seam's own step, the first of the Decision page, on which its slab is edge on. `early` are the steps after it up to the first drawn one, `rows` the drawn frames from that one on. `fig` is the place of the figure on the last step of the boss page.
+// `is` says the drawn arrow is the hand's own, its height apart and the slide of the thing under the hand apart: by the Builder's ruling of 18:35 UTC, November 29, an arrow that lies on a thing takes the thing's whole motion on the seat, and its y is held to the view's own slide (ownButRide), and `own` is the middle of the hand's own arrow carried by that slide, so that the 1 px between the two is asked as before.
 interface Stood { step: number; turn: number; rides: boolean; mid: { sx: number; sy: number }; own: { sx: number; sy: number }; is: boolean; lift: number }
 interface Arrives { late: number; phase: number; fig: { sx: number; sy: number } | null; at: Stood; early: Stood[]; rows: Stood[] }
 // Steps the visit is run on at a time before the boss page turns away, fewer than a turn has.
@@ -409,7 +410,7 @@ const toDecision = (late: number): Arrives => {
   const shown = (n: number): Stood => {
     const f = s.frameAt(n / stepHz)
     const b = s.cursor.pose()
-    return { step: n, turn: f.turn, rides: f.cursor.rides === true, mid: mid(f.cursor, f.cursor.rides === true ? f.turn : 0, f.scroll), own: mid(b, f.turn, f.scroll), is: JSON.stringify({ ...f.cursor, z: 0 }) === JSON.stringify({ ...b, z: 0 }), lift: f.cursor.z - b.z }
+    return { step: n, turn: f.turn, rides: f.cursor.rides === true, mid: mid(f.cursor, f.cursor.rides === true ? f.turn : 0, f.scroll), own: mid({ ...b, y: b.y - underHand(f, b.x, b.y).slide }, f.turn, f.scroll), is: ownButRide(f, f.cursor, b, (c, o) => JSON.stringify({ ...c, z: 0 }) === JSON.stringify({ ...o, z: 0 })), lift: f.cursor.z - b.z }
   }
   let n = 0
   let fig: { sx: number; sy: number } | null = null
@@ -488,6 +489,7 @@ describe('on the running site the arrow of the Decision page comes from the figu
 
 // By the Builder's ruling of 03:19 UTC, November 29, on change note 002 B9: under a hand that has the arrow, step 1 and step 2 leave with the arrow riding its slab, and a slab changes sides at the seam, so the arrow went up to 262 px over the screen between two frames. The place it lay on with its slab edge on is now where the arrow of the coming page begins, and it closes on the hand's own arrow as after the careers page.
 // The seam is put on the four phases by ending the page 0 to 3 steps later. A row is a drawn frame; the seam's own step is kept apart, as it is a drawn frame in one visit of the four.
+// `own` says the drawn arrow is the hand's own, its height apart and the slide of the thing under the hand apart, held to the view's own slide as for the Decision page above (ownButRide).
 interface Drawn { step: number; page: string; turning: boolean; turn: number; rides: boolean; sx: number; sy: number; lift: number; cap: number; z: number; x: number; y: number; own: boolean; edge: { sx: number; sy: number } }
 interface Across { late: number; phase: number; at: Drawn; left: Drawn; before: Drawn; leaving: Drawn[]; arriving: Drawn[]; after: Drawn[]; cap: { x: number; y: number; w: number; h: number } }
 const OVER = 1.5
@@ -520,7 +522,7 @@ const across = (bot: 'keen' | 'clumsy' | 'random' | 'skipper', unit: 'step1' | '
     const flat = 540 - (c.y + MIDDLE.y * c.scale - f.scroll)
     const k = D / (D - (flat * Math.sin(a) + c.z * Math.cos(a)))
     const ke = D / (D - (540 - (b.y + MIDDLE.y * b.scale - f.scroll)))
-    return { step: n, page: s.page.unit, turning: s.turning, turn: f.turn, rides: c.rides === true, sx: 960 + (c.x + MIDDLE.x * c.scale - 960) * k, sy: 540 - (flat * Math.cos(a) - c.z * Math.sin(a)) * k, lift: c.z - b.z, cap: underHand(f, b.x, b.y).lift, z: c.z, x: c.x, y: c.y, own: JSON.stringify({ ...c, z: 0, rides: true }) === JSON.stringify({ ...b, z: 0, rides: true }), edge: { sx: 960 + (b.x + MIDDLE.x * b.scale - 960) * ke, sy: 540 + b.z * ke } }
+    return { step: n, page: s.page.unit, turning: s.turning, turn: f.turn, rides: c.rides === true, sx: 960 + (c.x + MIDDLE.x * c.scale - 960) * k, sy: 540 - (flat * Math.cos(a) - c.z * Math.sin(a)) * k, lift: c.z - b.z, cap: underHand(f, b.x, b.y).lift, z: c.z, x: c.x, y: c.y, own: ownButRide(f, c, b, (d, o) => JSON.stringify({ ...d, z: 0, rides: true }) === JSON.stringify({ ...o, z: 0, rides: true })), edge: { sx: 960 + (b.x + MIDDLE.x * b.scale - 960) * ke, sy: 540 + b.z * ke } }
   }
   const rows: Drawn[] = []
   let at: Drawn | null = null
