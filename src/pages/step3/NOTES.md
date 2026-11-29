@@ -195,6 +195,22 @@ Not a finished build: two trials for pictures, asked for by the address (`?rest=
 
 `REST.page` in `rest.ts` is the page's rest: `was`, `a` or `b`. It is `b`, a DRAFT: the button's words are not approved, and `a` is the same page without the button. The address may ask for another: `?rest=was`, `?rest=a`, `?rest=b`. No number of the config was changed.
 
+### The film draws it too (Order PV7, point 2)
+
+Since Order PV7 the film draws what the site has: the waiting port's draw, the track and the button (the sentence of Order PV6 above, that nothing of it is in the film, no longer holds; the video has none of it still). The film's hand does not press: no event was added and no second; the arrow is taken at 0.7 s as before. Only a pressed cap goes down (`begun` in the page's state), so in the film, and live when the port takes the arrow by itself, the cap stays up and only its label is torn off. The film takes the button off when the label has landed, 0.9 s after the take, with the button out of the frame. Measured against `?rest=was`, frames drawn by the film's own frame renderer at draft tier, 1920 by 1080: frame 4757 equal; 4758, 4790, 4800, 4830, 4842 and 4853 differ; 4854, 4855, 4870, 4900, 5100, 5171, 5172 and 5208 equal px for px. So the film changes on frames 4758 to 4853, 96 frames, and they are not rendered yet.
+
+### The pressed run, seen on frames in a row (Order PV7, point 3)
+
+Every frame of the page's cadence from 0.2 s before the press to 1.0 s after, 1920 by 1080, press at page second 1.0. The cap goes down 6 px in 0.1 s and the label rides it; from 0.1 s the label is ink, lifts and turns, and reaches the port at 0.9 s; the marks run in and the last is gone by 0.6 s; the view moves in on the port from the press and the button is out of the frame at the left by 0.57 s. Mended on those frames: the label was under the cap and gone for five frames after the press, and was the cap's pale print in flight, which did not show over the page.
+
+### The button by keyboard and by touch (Order PV7, point 4)
+
+The page offers its button to the site (`PageLogic.button`) while it waits, from 0.7 s. The interface lays a named `button` over it (see `src/ui/NOTES.md`, decision 16). Enter and Space reach the page as a key and count as a press wherever the arrow stands; a press of the pointer counts on the cap only. A press made before 0.7 s is kept and starts the port at 0.7 s. A tap counts as a press of the pointer; a device with touch only gets the site's message page and never sees the button.
+
+### How long the control is taken (Order PV7, point 5)
+
+`live.controlTakenMaxSeconds` is 8 and was not changed. Measured with the site's own logic from the take to the seal, where the flippers have the control: a still hand 3.58 s unpressed and 3.59 s pressed; the worst hand found (it pulls straight away from the port at 260 px a second all the time and jumps back in one step at the page's edge) 7.35 s unpressed and 7.29 s pressed. `tests/step3-rest.test.ts` holds it under 8.
+
 ### The waiting port draws motes (Order PV7, point 6)
 
 On frames drawn in a row the waiting port's draw of Order PV6 read as rays and as rings of thin line round the port, not as dust going in: long thin streaks, all pointing at the centre, and three closed rings of arcs. While it only waits it now draws motes: a streak is 0.22 of its length, half are left out, no ring of air is drawn (`DRAW.wait` in `src/table/real/frame/suction.ts`, asked for with a third number of `loader.draw`). As the pull winds up, over `LEAN.early`, the draw becomes the fight's own. The fight's draw, which the film and the video's first frame show, is not changed. `REST.motes` false gives the streaks of Order PV6 back.
