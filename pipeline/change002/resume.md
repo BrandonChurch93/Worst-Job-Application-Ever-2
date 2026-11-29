@@ -301,3 +301,11 @@ Now (`CUE`): 6 frames before the arms come out the arrow starts back from the pa
 The arms are not later. Control taken, MEASURED on the stepped stage, before and after the same: 1.367 s from the wind to the bite (frames 1719 to 1800) and 4.233 s after the tug is lost (2305 to 2558); the limit is 8.
 
 Film frames changed: 2120 to 2125, the arrow's angle only. From the take on nothing moves: all 1920 film frames of step 1 were compared before and after, pose and every drawn shape, and they differ only on 2120 to 2125 (pose) and 2616 to 2669 (strips); the film tug's sum in tests/polish-tug3.test.ts is as it was. A first try that shortened the arrow instead (a pressed squash) left the squash spring up to 0.02 off for six frames after the take and changed that sum, so it was dropped for the swing, which is laid over the angle and moves no spring.
+
+Runs of order M1, MEASURED on the committed tree 3f5287d5, 29 November, 18:12Z to 18:29Z:
+- `npx tsc --noEmit -p .`: EXIT 0.
+- `npx vitest run tests/b-resume-fall.test.ts`: 6 passed, EXIT 0.
+- `npx vitest run` (the whole suite, 245 files): EXIT 1. 234 files passed, 9 skipped, 2 failed; 2833 tests passed, 40 skipped, 27 failed. The 27: 26 in tests/config.test.ts, the same 26 names as on the base 9ce53f67 (run there alone: 26 failed, 71 passed), and 1 in tests/b-boss.test.ts, a stop at its 20 s limit while a second suite ran beside it on the same machine.
+- `npx vitest run tests/b-boss.test.ts` alone afterwards: 47 passed, EXIT 0.
+- `npm run cut`: EXIT 0, `git status --short cut` empty.
+- NOT run: `npm run bots`, the determinism run, any render of the film. The film's frames were compared as numbers on the stepped stage only; no film picture was looked at. The whole suite on the base was stopped at 86 of 245 files to free the machine, so the base's reds outside tests/config.test.ts are UNKNOWN from this run.
