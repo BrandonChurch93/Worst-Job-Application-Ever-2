@@ -69,8 +69,8 @@ describe('the dock of the row of controls on the careers page', () => {
     }
   })
 
-  it('the bar keeps the gap it left for the row before order G8, and one word of kept.ts closes it', () => {
-    expect(BAR_WORDS).toBe('row')
+  it('the bar leaves no gap for the row, and one word of kept.ts brings the gap back', () => {
+    expect(BAR_WORDS).toBe('edge')
     expect(code).toContain('root.dataset.barWords = BAR_WORDS')
     expect(code.match(/setProperty\('--row'/g)).toHaveLength(2)
     expect(code.match(/if \(BAR_WORDS === 'row'[^\n]*setProperty\('--row'/g)).toHaveLength(2)
