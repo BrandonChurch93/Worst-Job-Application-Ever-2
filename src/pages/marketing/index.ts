@@ -20,6 +20,8 @@ export const LEAVE = 16
 const LOOK = 0.25
 // The page has its own navigation, so the stage draws no header over it; the panel of the spoken words ends at y 980, over the ticker.
 const CHROME = { header: 0, caption: 980 }
+// In a live visit the panel stands this many page px above the heading of the last section once that heading has come up to it: it then lies over neither the foot's button nor the line under it.
+const CAPTION_AIR = 4
 const SHOCK = 0.8
 const REJECTED_SETTLE = 1.7
 // What the stage's hold on an arrow in the air pulls it back up by in one step, as a share of how far under the hand-off it is.
@@ -119,6 +121,7 @@ export function makePage(): PageLogic {
   const gags: GagInfo[] = beats.map((b) => ({ id: b.id, event: b.event ?? null }))
   const [strollBeat, perksBeat, tickerBeat, applyBeat] = ['marketing.stroll', 'marketing.perks', 'marketing.ticker', 'marketing.apply'].map((id) => beat(id)) as [ReturnType<typeof beat>, ReturnType<typeof beat>, ReturnType<typeof beat>, ReturnType<typeof beat>]
   const maxScroll = height - SCREEN_H
+  const lastHead = boxOf(layout, 'final-heading').y
 
   const perkCount = copy.marketing.perks.items.length
   const cards: Box[] = []
@@ -379,7 +382,7 @@ export function makePage(): PageLogic {
       ticker(out)
     },
     scroll: () => s.scroll,
-    chrome: () => CHROME,
+    chrome: () => (s.mode === 'live' ? { header: CHROME.header, caption: Math.min(CHROME.caption, lastHead - CAPTION_AIR - s.scroll) } : CHROME),
     view: () => null,
     camera: () => null,
     script(time: number): Pointer {
