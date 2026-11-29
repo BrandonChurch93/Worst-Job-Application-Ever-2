@@ -48,8 +48,10 @@ export const AWAY: P = { x: FX + SW(2) + 34, y: CRANK.signY + CRANK.signH + 8 }
 const away = AWAY
 const under: P = { x: CRANK.segX - 16, y: CRANK.signY + CRANK.signH + 6 }
 const caught: P = { x: CRANK.hx + 37, y: CRANK.hy - 100 }
-const thrown: P = { x: caught.x + 127, y: caught.y + 27 }
-const shrunk: P = { x: thrown.x - 12, y: thrown.y + 26 }
+// Where the struck arrow comes to lie: flat on the face of the sign, left of its words, clear of the handle's sweep. Then it shrinks back a little down the sign.
+export const LAID: P = { x: caught.x + 161, y: caught.y + 22 }
+const thrown = LAID
+const shrunk: P = { x: thrown.x + 2, y: thrown.y + 12 }
 const WARNED = { see: 17.3, back: 17.38, held: 17.96, half: 18.62, stall: 18.95 }
 export const BUTTON: P = { x: 1688, y: 1004 }
 const beside: P = { x: BUTTON.x - 160, y: BUTTON.y - 30 }
