@@ -62,6 +62,7 @@ export function buildShow(group: THREE.Object3D, z: Zone, glow: () => THREE.Mesh
   streak.vertexColors = true
   const trail = mesh(band(), streak, SHOW.pieces, 'show-trail')
   const halo = glow()
+  halo.depthTest = false
   const ring = new THREE.Mesh(new THREE.RingGeometry(1 - HELD.wide, 1, SHOW.round), halo)
   ring.name = 'show-ring'
   ring.visible = false
@@ -83,8 +84,9 @@ const out = new THREE.Vector3()
 const turn = new THREE.Quaternion()
 const size = new THREE.Vector3()
 const basis = new THREE.Matrix4()
+const ball = new THREE.Vector3()
 
-export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 | null): void {
+export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 | null, veil: (p: THREE.Vector3, r: number, from: THREE.Vector3, ball: THREE.Vector3) => number): void {
   const strikes: number[] = []
   for (const s of ctx.list) {
     if (s.part !== 'table-lights' || !s.id.startsWith('fx.') || s.id === 'fx.hero' || s.v === undefined || s.v.length < 4) continue
@@ -115,6 +117,7 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
     let whole = 0
     for (let i = 1; i < pts.length; i++) whole += Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1], pts[i]![2] - pts[i - 1]![2])
     const full = TRAIL.long * BALL
+    ball.set(pts[0]![0], pts[0]![1], pts[0]![2])
     let done = 0
     for (let i = 1; i < pts.length && k < SHOW.pieces; i++) {
       a.set(pts[i - 1]![0], pts[i - 1]![1], pts[i - 1]![2])
@@ -141,8 +144,9 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
         turn.setFromRotationMatrix(basis)
         const wide = TRAIL.wide * BALL * fade
         const lit = fade * fade
+        const seen = fade * veil(mid, wide / 4 + long / parts / 2, eye, ball)
         f.trail.setMatrixAt(k, m4.compose(mid, turn, size.set(long / parts, wide, 1)))
-        f.trail.setColorAt(k++, tint.setRGB((TAIL[0] + (WHITE[0] - TAIL[0]) * lit) * fade, (TAIL[1] + (WHITE[1] - TAIL[1]) * lit) * fade, (TAIL[2] + (WHITE[2] - TAIL[2]) * lit) * fade))
+        f.trail.setColorAt(k++, tint.setRGB((TAIL[0] + (WHITE[0] - TAIL[0]) * lit) * seen, (TAIL[1] + (WHITE[1] - TAIL[1]) * lit) * seen, (TAIL[2] + (WHITE[2] - TAIL[2]) * lit) * seen))
       }
       done += far
     }

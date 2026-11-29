@@ -9,7 +9,7 @@ import { local, type Zone } from '../zone'
 import { buildShow, poseShow, type Show } from './show'
 
 // What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper) and its serial.
-// The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a ring of light of radius `rim`.
+// The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a ring of light of radius `rim`.
 export const FX = {
   strikes: 14,
   sparks: [0, 8, 14, 22],
@@ -46,7 +46,9 @@ export const FX = {
   berthFar: 2.5,
   back: 0.6,
   backDark: 0.6,
-  rim: 0.74
+  rim: 0.74,
+  veil: [0.45, 0.8],
+  veilLow: 0.08
 }
 const HOT: [number, number, number][] = [[3.2, 2.6, 1.6], [3.4, 1.9, 0.5], [3.6, 3.4, 2.8]]
 const GLOW: [number, number, number] = [1, 0.72, 0.36]
@@ -134,6 +136,19 @@ function clear(p: THREE.Vector3, r: number, on: boolean): void {
   p.addScaledVector(off, ((need - gap) * far) / along)
 }
 
+// How much of its light a glowing thing of the reach `r` keeps where the camera sees it over the ball with the arrow, `veilLow` to 1.
+export function veilAt(p: THREE.Vector3, r: number, from: THREE.Vector3, ball: THREE.Vector3): number {
+  ray.copy(p).sub(from)
+  const far = ray.length()
+  if (far < 1e-6) return 1
+  ray.multiplyScalar(1 / far)
+  const along = off.copy(ball).sub(from).dot(ray)
+  if (along <= 0) return 1
+  const gap = (off.copy(from).addScaledVector(ray, along).sub(ball).length() - (r * along) / far) / BALL
+  const u = Math.max(0, Math.min(1, (gap - FX.veil[0]!) / (FX.veil[1]! - FX.veil[0]!)))
+  return FX.veilLow + (1 - FX.veilLow) * u * u * (3 - 2 * u)
+}
+
 // Where a thrown thing is after `t` seconds: out along the floor, up, and down again with one bounce, in balls. The last number is 1 once it lies still.
 export function thrown(out: number, up: number, fall: number, bounce: number, start: number, t: number): [number, number, number] {
   const land = (up + Math.sqrt(up * up + 2 * fall * start)) / fall
@@ -163,7 +178,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     hero.set(c[0], c[1], c[2])
     eye.set(e[0], e[1], e[2])
   }
-  poseShow(f.show, z, ctx, guarded ? eye : null)
+  poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
   f.back.visible = worn
   f.rim.visible = worn
@@ -200,7 +215,8 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         const long = Math.hypot(speed, vz) * FX.sparkLong * BALL * (0.4 + 0.6 * k)
         size.set(long, FX.sparkWide * BALL * (0.5 + hard * 0.25), FX.sparkWide * BALL * (0.5 + hard * 0.25))
         f.sparks.setMatrixAt(sparks, at.compose(place, turn, size))
-        f.sparks.setColorAt(sparks++, tint.setRGB(hot[0] * k, hot[1] * k, hot[2] * k))
+        const lit = k * (guarded ? veilAt(place, long, eye, hero) : 1)
+        f.sparks.setColorAt(sparks++, tint.setRGB(hot[0] * lit, hot[1] * lit, hot[2] * lit))
       }
     }
     if (age < FX.ringSeconds) {
@@ -217,7 +233,8 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       place.set(p[0], p[1], p[2] + BALL * 0.5)
       clear(place, r, guarded)
       f.cores.setMatrixAt(cores, at.compose(place, turn, size.set(r, r, r)))
-      f.cores.setColorAt(cores++, tint.setRGB(hot[0] * (1 - u) * 0.3, hot[1] * (1 - u) * 0.3, hot[2] * (1 - u) * 0.3))
+      const lit = (1 - u) * 0.3 * (guarded ? veilAt(place, r, eye, hero) : 1)
+      f.cores.setColorAt(cores++, tint.setRGB(hot[0] * lit, hot[1] * lit, hot[2] * lit))
     }
     if (loot === 1 && age < FX.coinSeconds) {
       const fade = Math.min(1, (FX.coinSeconds - age) / FX.coinFade)
