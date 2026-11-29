@@ -108,10 +108,11 @@ function narratorLines(root: string, index: any, decode: (file: string) => dsp.S
 function endsWithItsKeptTake(l: Shipped): void {
   expect(Math.abs(l.record.seconds - l.mark), l.id).toBeLessThan(0.03)
 }
+// The row is held to the measure within 0.03 s, not closer: a shipped mp3 decodes about 0.023 s later than the wav its row was measured on.
 function endsWithItsOwnFile(l: Shipped): void {
   expect(l.mark, l.id).toBeLessThanOrEqual(l.seconds)
   expect(l.seconds - l.mark, l.id).toBeLessThanOrEqual(0.25)
-  if (l.row.holdEnd !== undefined) expect(Math.abs(l.row.holdEnd - l.mark), l.id).toBeLessThanOrEqual(0.005)
+  if (l.row.holdEnd !== undefined) expect(Math.abs(l.row.holdEnd - l.mark), l.id).toBeLessThanOrEqual(0.03)
 }
 
 describe('the measure on the files of public/audio', () => {
@@ -183,7 +184,7 @@ describe('which of the two rules a shipped narrator line is held to', () => {
     const silent = shaped([[1.3, -12], [0.1, -62], [0.4, SILENT]], -12)
     const tailed = shaped([[1.2, -12], [0.02, -30], [0.1, -62], [0.08, SILENT]], -12)
     const mark = Number(dsp.holdEnd(tailed, SR, 'narrator').toFixed(3))
-    const [long, off, near] = sorted([lay('line.a.0', silent, 3), lay('line.b.0', tailed, 3, { holdEnd: mark - 0.02 }), lay('line.c.0', tailed, 3, { holdEnd: mark + 0.004 })])
+    const [long, off, near] = sorted([lay('line.a.0', silent, 3), lay('line.b.0', tailed, 3, { holdEnd: mark - 0.05 }), lay('line.c.0', tailed, 3, { holdEnd: mark + 0.02 })])
     expect(long!.keptTake || off!.keptTake || near!.keptTake).toBe(false)
     expect(long!.seconds - long!.mark).toBeGreaterThan(0.25)
     expect(() => endsWithItsOwnFile(long!)).toThrow()
