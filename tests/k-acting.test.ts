@@ -216,4 +216,22 @@ describe('the acting of the standing arrow in the finish', () => {
     expect(out.pose.stretch).toBeCloseTo(still.pose.stretch, 2)
     expect(out.pose.hip[1]).toBeCloseTo(still.pose.hip[1], 1)
   })
+
+  it('is one figure across the moment the beam leaves: nothing of the pose starts anew, the plane falls back from rest, and no half of a shutter holds two figures', () => {
+    const flat = (q: ReturnType<typeof at>): number[] => [q.pose.x, q.pose.y, ...q.pose.hip, q.pose.lean * 100, q.pose.stretch * 100, q.pose.rise * 100, q.pose.puff * 10, q.pose.tremble * 10, q.pose.strain * 10, ...q.pose.hands.flat(), ...q.pose.feet.flat(), ...q.pose.grip]
+    for (const p of PATHS) {
+      const t = leaves(p)
+      const before = at(p, t - 1e-6)
+      const after = at(p, t + 1e-6)
+      flat(before).forEach((v, k) => expect(Math.abs(flat(after)[k]! - v)).toBeLessThan(0.02))
+      expect(Math.hypot(after.fx.ball!.x - before.fx.ball!.x, after.fx.ball!.y - before.fx.ball!.y)).toBeLessThan(0.05)
+    }
+    const t = leaves(FILM)
+    expect(at(FILM, t).pose.rise).toBeCloseTo(POSES.aim.rise, 6)
+    expect(Math.abs(at(FILM, t + 1 / FPS).pose.rise - POSES.aim.rise)).toBeLessThan(0.015)
+    expect(at(FILM, t + FIRE.back + 0.02).pose.rise).toBeLessThan(POSES.fire.rise + 0.02)
+    const half = Array.from({ length: 2 * Math.round(FIRE.back * FPS) + 3 }, (_, k) => at(FILM, t + k / (2 * FPS)).pose.rise)
+    expect(Math.max(...half.slice(1).map((v, k) => Math.abs(v - half[k]!)))).toBeLessThan(0.03)
+    expect(FIRE.join).toBeGreaterThanOrEqual(2 / FPS)
+  })
 })

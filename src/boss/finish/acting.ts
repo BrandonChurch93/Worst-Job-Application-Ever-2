@@ -122,6 +122,8 @@ export const FIRE = {
   reach: 0.3 - 7 / 60, // s the thrust with the ball takes, after the coil: out past the hold in `punch`, back to it in the rest
   punch: 4.5 / 60, // s the hands take to go out: under five frames
   snap: 0.06, // s from the held thrust to the hands furthest out, as the beam leaves
+  join: 0.05, // s after the beam leaves over which the harder shake takes the place of the held one: three frames, so no part of the pose starts anew at the mark
+  back: 0.12, // s the held figure's plane takes to fall back from the blast: it starts from rest, so a frame's shutter never holds two figures
   swift: 0.65, // the share of the time before the beam that a thrust without a coil takes
   thrust: 0.2, // s after the mark at which the hands are furthest out
   settle: 0.48,
@@ -193,6 +195,11 @@ function given(pushed: number): { done: number; ahead: number; lift: number; ben
     dip += d > 0 && d < 1 ? Math.sin(Math.PI * Math.sqrt(d)) : 0
   }
   return { done, ahead, lift, bent, dip }
+}
+function thrustOf(m: FinishMarks): { coil: number; reach: number } {
+  const room = m.fire !== undefined ? m.fire + FIRE.lead - m.thrust! : FIRE.coil + FIRE.reach
+  const coil = room >= FIRE.coil + FIRE.reach - 1e-6 ? FIRE.coil : 0
+  return { coil, reach: coil > 0 ? FIRE.reach : Math.max(0.05, FIRE.swift * room) }
 }
 const none = (): Fx => ({ aura: 0, burst: 0, ring: 0, crackle: 0, ball: null, beam: null, skid: [], smoke: [], dust: [], scuffs: [] })
 
@@ -340,9 +347,7 @@ export function finishState(i: FinishInput): FinishState {
       if (held >= 0) {
         // The ball goes forward with both hands and is held there: the beam leaves from in front of the figure.
         // With less room than the coil and the thrust take (the visitor's own release: the mark is the fire mark itself), there is no coil: the hands go forward at once, in the first frame, and are there before the beam leaves.
-        const room = m.fire !== undefined ? m.fire + FIRE.lead - m.thrust! : FIRE.coil + FIRE.reach
-        const coil = room >= FIRE.coil + FIRE.reach - 1e-6 ? FIRE.coil : 0
-        const reach = coil > 0 ? FIRE.reach : Math.max(0.05, FIRE.swift * room)
+        const { coil, reach } = thrustOf(m)
         const punch = Math.min(FIRE.punch, reach * 0.6)
         if (coil > 0) pose = mixPose(pose, WIND, smooth(span(held, 0, coil)))
         const out = mixPose(coil > 0 ? PAST : mixPose(POSES.aim, PAST, 0.35), POSES.aim, smooth(span(held, coil + punch, coil + reach)))
@@ -376,11 +381,18 @@ export function finishState(i: FinishInput): FinishState {
       const kick = smooth(span(age, 0, FIRE.kick)) * (1 - span(age, FIRE.kick, 0.3)) ** 2 * (0.4 + 0.6 * shot)
       // It fights its way forward into the beam at once, a little too far, and holds there.
       pose = mixPose(pose, BRACE, outBack(span(age, FIRE.fight, FIRE.brace), 1.7))
+      // Nothing starts anew as the beam leaves: what the beam adds comes in over `join`, from what the held thrust had.
+      const on = smooth(span(age, 0, FIRE.join))
+      const out = held >= 0 ? thrustOf(m) : null
+      const near = out ? span(m.fire + lead - m.thrust!, out.coil + out.reach, FIRE.ahead) ** 2 : 0
+      const was = FIRE.shiver * near
+      const calm = out ? 0.1 + 0.45 * shot + FIRE.strain * near : pose.tremble
+      if (out) pose.rise = POSES.aim.rise + (pose.rise - POSES.aim.rise) * smooth(span(age, 0, FIRE.back))
       pose.hip = [pose.hip[0] - 13 * kick - 4 * gave.bent * shot, pose.hip[1] - 2.5 * kick + 1.2 * gave.lift * shot - GIVE.dip * gave.dip * shot]
       pose.lean += 0.46 * kick + 0.08 * gave.bent * shot - 0.04 * gave.dip * shot
-      pose.stretch += -0.06 * kick + 0.012 * push * shot * Math.sin(t * 29)
-      pose.puff += 0.12 * push * shot * Math.sin(t * 38 + 0.7)
-      pose.tremble = (0.85 + 0.1 * smooth(span(age, 0, FIRE.brace))) * shot * push
+      pose.stretch += -0.06 * kick + 0.012 * push * shot * on * Math.sin(t * 29)
+      pose.puff += 0.12 * push * shot * on * Math.sin(t * 38 + 0.7)
+      pose.tremble = calm + ((0.85 + 0.1 * smooth(span(age, 0, FIRE.brace))) * shot * push - calm) * on
       const stood = (1 - FIRE.skid) * FIRE.shove * shot * gave.ahead
       pose.feet = [[pose.feet[0][0] + stood, pose.feet[0][1] + GIVE.lift * gave.lift * shot], pose.feet[1]]
       // The beam's kick runs up the arms: they are rigid, and shake harder the longer it is held.
@@ -390,10 +402,10 @@ export function finishState(i: FinishInput): FinishState {
       const broke = m.end === undefined ? 0 : BREAKS.reduce((sum, at) => { const d = t - (m.fire! + at * (m.end! - m.fire!)); return sum + (d >= 0 ? Math.exp(-d / SHUDDER.dies) : 0) }, 0)
       const rattle = push * shot * smooth(span(age, 0, 0.03)) * Math.min(SHUDDER.most, SHUDDER.calm + (1 - SHUDDER.calm) * (1 - smooth(span(age, SEEN.hot - 0.1, SEEN.hot + 0.15))) + SHUDDER.hit * broke)
       const beat = t * 2 * Math.PI * SHUDDER.hz
-      pose.hands = moved(driven, (n) => [-hard * (Math.sin(t * 47 + n * 1.3) + 0.45 * Math.sin(t * 83 + n * 2.1)), 0.45 * hard * Math.sin(t * 71 + n * 1.7), SHUDDER.arms * rattle * Math.sin(beat + 0.9 + n * 0.7)])
+      pose.hands = moved(driven, (n) => [-(was + (hard - was) * on) * Math.sin(t * 47 + n * 1.3) - 0.45 * hard * on * Math.sin(t * 83 + n * 2.1), 0.45 * hard * on * Math.sin(t * 71 + n * 1.7), SHUDDER.arms * rattle * Math.sin(beat + 0.9 + n * 0.7)])
       // The beam leaves from between the hands and is no less steady than it was: it does not take the harder shake.
-      const h = handsMid({ ...pose, hands: moved(driven, (n) => [-2.5 * push * Math.sin(t * 47 + n * 1.3), 0, 0]) })
-      const b = toPage({ x: feet.x, y: feet.y, ground: 0, rise: pose.rise, scale: sc, tip }, h[0] + 9, h[1], h[2])
+      const h = handsMid({ ...pose, hands: moved(driven, (n) => [-(was + (2.5 * push - was) * on) * Math.sin(t * 47 + n * 1.3), 0, 0]) })
+      const b = toPage({ x: feet.x, y: feet.y, ground: 0, rise: pose.rise, scale: sc, tip }, h[0] + 9 * on, h[1], h[2])
       const to = i.target ?? i.button ?? { x: b.x + 800, y: b.y }
       const aim = Math.atan2(to.y - b.y, to.x - b.x)
       // A beam that leaves on the mark opens fastest in its first frame: it is seen at once.
