@@ -540,6 +540,7 @@ MEASURED, 1920 by 1080, tier final, against the pictures of 6d2e4bf2 (before thi
 - The white face on 10452 (px of the body's mask before the turn at level 170 or more, 5493 px): 4 px darker by over 8, at (1033,725) 171 to 111, (1032,726) 172 to 78, (1033,726) 248 to 37, (1033,727) 251 to 202. At 6d2e4bf2 it was 8, 7 of them by 30 or more. NOT MET: the bar was 0. These 4 are the lower notch. There the arm's far wall itself stands a hair in front of the white face's corner; before the turn the far wall showed there as a pale nick.
 - The counts of the table of ruling (1) on the five frames (2520, 8760, 9900, 10362, 10452): hose px over body 0, 0, 0, 0, 0; over the white face 0, 0, 0, 0, 0; hose px 5690, 4224, 27556, 6111, 3977 (10452 was 3980); new over none near the body 6, 1, 0, 4, 20 (10452 was 22); over hands 19, 0, 0, 523, 341; over shoes 0, 486, 2576, 643, 534. By that table's own count (white px at level 200 or more, 30 or more darker) 10452 has 2 where it had 3. Not worse on any frame.
 - 9900: NOT MET, a new fault. The 1161 px lie at (1364 to 1413, 474 to 533), where the right arm leaves the body, out of focus in that shot. On the masks the arm has a HOLE there now: about 196 px of the mask at (1389 to 1403, 481 to 498) are no longer the arm's colour, and the room behind shows through (`proof/camera/fold-9900-far-mask.jpg`, 5 times: masks before the turn, 6d2e4bf2, now, the trial not taken; `proof/camera/fold-9900-far.jpg`, 6 times, the pictures). In the picture the blurred arm's dark core is paler by at most 23 levels. Why: where a hose is folded inside out the piece of far wall faces the eye and the piece of near wall in front of it faces away, so the near piece is never drawn (one side only), and with the far piece dropped nothing is left unless another stretch of hose lies behind. On 10452 another stretch does; on 9900 none does. Not mended: one pass was the limit. A mend would draw both sides of the hose and keep, of every piece, the one whose normal looks at the eye.
+  CORRECTED at 23:58Z, see "The fold rule after the last tone pass" below: this reading of 9900 was WRONG. The dropped pieces there are front faces, not a hose turned inside out, and drawing both sides changed 0 px over 8.
 - Widths on the clear stretches, px, median across the hose, before the turn and now: 2520 right arm 16.89 and 16.89, left arm 17.0 and 17.0; 10362 right arm 23.0 and 23.0, left arm 19.0 and 19.0. In those boxes the hose's px are the same px but for 1 in the last, as before.
 - One frame twice in one session: 10362 twice 0 px; 10362 after 2520 0 px; both equal to the single fresh picture, 0 px.
 
@@ -641,3 +642,66 @@ What I SEE (`proof/camera/tone2-8760-beside-approved.jpg`: the approved figure, 
 Test: `tests/b-camera.test.ts`, "its rubber is near black with one wide soft sheen and no coat of gloss" (the rubber's numbers; it draws no picture). On the rubber of 3c34a570 it failed with `expected 0.25 to be +0`.
 
 `npx tsc --noEmit -p .` exit 0. The same 24 test files: 24 passed, 345 tests passed, 5 skipped, exit 0.
+
+## The fold rule after the last tone pass (the Builder's rulings of 00:00Z and 00:22Z, 29 November)
+
+Head ec152e5d carries the first number, -0.2. Nothing of this section is committed in `src`; it is a record of what was drawn and counted.
+
+### The cause on 9900, corrected
+
+MEASURED by writing out the hoses' vertex buffers and the camera of 9900 and drawing the triangles by hand: the pieces the rule dropped on 9900 are front faces whose smooth normals stand 100 to 125 degrees off the true face (the rule's number between -0.2 and -0.6), on rings sheared by the bend. They are not the far wall seen from inside. Drawing both sides of the hose (tried, not committed) changed 0 px over 8 on 9900. On 10452 the slit's pieces stand at -0.7 to -1.0. So one number between the two was tried: -0.65, one side drawn (T), against no rule at all (N, the geometry of 6d2e4bf2).
+
+### Step 1: N and T on 10452, tier final, the final rubber
+
+Inside the arm at the bump (box x 1015 to 1050, y 690 to 735, arm px by the mask, pieces more than 12 levels darker than the arm's median there, 8-connected):
+
+| | arm median | piece at the slit's place | other pieces | slit count (40 or more darker) | white face px darker by over 8 against before the turn |
+|---|---|---|---|---|---|
+| N | 45.9 | 6 px at (1031 to 1033, 705 to 707), most 43.9 | 2 px (12.7), 1 px (12.8) | 2, most 48.1 | 8: the four known and (1040,717), (1039,718), (1040,718), (1041,718) |
+| T | 48.1 | none | 5 px (14.9) at (1015 to 1016, 728 to 731), 4 px (15.0) at (1036 to 1039, 698 to 699), 4 px (13.2) at (1022 to 1024, 715 to 716), 2 px (14.0), 1 px (12.9) | 0, most 13.5 | 4, the four known |
+
+The largest piece of shading on T is 5 px, 14.9 levels, at the box's left edge. With the old rubber the slit on N was 9 px and 71.0 darker. On 9900 the white face differs by 0 px over 8 on both.
+
+### Step 2: the sparse sweep, T against N, draft, the final rubber
+
+86 frames each: every 15th of 8580 to 8955 and of 9660 to 10515, plus 10362 and 10452. Limbs are not drawn on 8580 or from 8895 on, and 10515 is the next unit. Masks of N and T were drawn on the 22 frames that differ.
+
+64 frames differ by 0 px over 8; all 26 of the power-up differ in 0 px at all.
+
+| frame | px over 8 (over 30, most) | hose px of N's mask not hose in T's (of them 2 px or more inside the hose) | reading |
+|---|---|---|---|
+| 9720 | 29 (0, 14) | 0 | closes a notch |
+| 9735 | 84 (7, 71) | 1 (0) | closes a notch |
+| 9750 | 81 (17, 61) | 0 | closes a notch |
+| 9765 | 79 (14, 56) | 2 (0) | closes a notch |
+| 9780 | 94 (18, 58) | 3 (0) | closes a notch |
+| 9795 | 47 (0, 25) | 1 (0) | closes a notch |
+| 9810 | 43 (0, 25) | 1 (0) | closes a notch |
+| 9825 | 33 (0, 19) | 1 (0) | closes a notch |
+| 9840 | 22 (0, 15) | 0 | closes a notch |
+| 9870 | 3 (0, 10) | 0 | other, shading |
+| 9930 | 64 (1, 75) | 24 (6) at (1542 to 1546, 516 to 525) | opens a hole |
+| 9945 | 31 (0, 13) | 25 (23), 22 in one piece at (1625 to 1630, 525 to 531) | opens a hole by the mask; not seen in the picture |
+| 9960 | 41 (0, 12) | 0 | other, shading |
+| 9990 | 167 (36, 40) | 80 (40) at (1895 to 1914, 1057 to 1066) | opens a hole |
+| 10095 | 31 (1, 32) | 0 | other |
+| 10110 | 31 (3, 38) | 0 | other |
+| 10125 | 40 (7, 58) | 0 | other |
+| 10452 | 34 (14, 213) | 2 (0) | closes a slit |
+| 10455 | 83 (36, 204) | 12 (0) | closes a slit |
+| 10470 | 30 (13, 225) | 7 (0) | closes a slit |
+| 10485 | 20 (10, 70) | 7 (0) | closes a slit |
+| 10500 | 16 (3, 41) | 5 (0) | closes a slit |
+
+- Where the mask opens on 9930, 9945 and 9990, T shows none of the figure: the room behind. On no frame is a px hose in T that was not hose in N.
+- 9975 and 10005 differ by 0 px over 8. The holes stand between 9916 and 9959 and between 9976 and 10004.
+- N's slit at the shoulder is on 10452 to 10500 and not on 10440. Hose px 20 or more levels darker than the hose's median in the spot's box, N and T: 14 and 6, 15 and 3, 11 and 0, 13 and 6, 3 and 0.
+- 10095 to 10125: the two differ inside a black star on the hose's round end; the dark px are as many in T as in N (27 and 27, 61 and 59, 56 and 54).
+
+What I SEE (`proof/camera/fold2-step1-10452.jpg`: N left, T right, 4 times, final; `proof/camera/fold2-holes.jpg`: 9930, 9945, 9990, N picture, T picture, N mask, T mask, 4 times, draft)
+- 10452: on N a short black notch in the arm's upper side at the bump; on T none, the bump a little flatter. Both keep the small dark tooth in the white below it.
+- 9990: on T a pale round spot about 16 px across on the blurred brown limb near the frame's lower right corner, and the same spot in T's mask. N has none.
+- 9930: on T one pale px with a faint halo on the limb. 9945: I see no difference at this size.
+
+T opens a hole, so by the ruling it is not committed. The Builder rules between N and T.
+
