@@ -86,7 +86,7 @@ function* spillSteps(): Steps<THREE.DataTexture> {
 }
 
 // While the beam burns: how much of the room's own light the ground loses away from it, how strongly the ground beside it burns out to white, and within how many px.
-export const ROOM = { fall: 0.55, burn: 1.3, beside: 70 } as const
+export const ROOM = { fall: 0, burn: 1.3, beside: 70 } as const
 
 // The page's own ceramic, with the wounds read in: the soot darkens it, the cut bends its normal so the light of the site shades the trench, the embers and the light from below shine.
 export function woundedCeramic(w: Wounds): THREE.MeshPhysicalMaterial {
