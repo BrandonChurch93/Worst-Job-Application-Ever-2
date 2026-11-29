@@ -474,6 +474,7 @@ export class Engine {
       c.updateMatrixWorld()
     }
     lightLaw.viewInverse.value.copy(shot.camera.matrixWorld)
+    shot.scene.environmentIntensity = room.beam
     if (keep && view === 'beauty') {
       this.still.prepare(r, shot.scene, shot.rig.key, shot.list)
       this.keeps = true

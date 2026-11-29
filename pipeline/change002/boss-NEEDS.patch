@@ -1,5 +1,5 @@
 diff --git a/src/core/renderer.ts b/src/core/renderer.ts
-index bd690d3c..5ced1f02 100644
+index bd690d3c..a41fdbef 100644
 --- a/src/core/renderer.ts
 +++ b/src/core/renderer.ts
 @@ -335,11 +335,11 @@ export class LightRig {
@@ -27,6 +27,14 @@ index bd690d3c..5ced1f02 100644
      lightLaw.cap.value.set(look.glow.surfaceKnee, look.glow.surfaceMax)
      lightLaw.shade.value.set(look.studio.shadeKey, look.studio.shadeFill, look.studio.floorKept)
      const taps = filterTaps(one ? 1 : s.count, shadowFilter.tapsPerPicture, shadowFilter.minTaps, shadowFilter.blurTaps)
+@@ -474,6 +474,7 @@ export class Engine {
+       c.updateMatrixWorld()
+     }
+     lightLaw.viewInverse.value.copy(shot.camera.matrixWorld)
++    shot.scene.environmentIntensity = room.beam
+     if (keep && view === 'beauty') {
+       this.still.prepare(r, shot.scene, shot.rig.key, shot.list)
+       this.keeps = true
 diff --git a/src/post/look.ts b/src/post/look.ts
 index fc47a984..a7b9f1a6 100644
 --- a/src/post/look.ts
