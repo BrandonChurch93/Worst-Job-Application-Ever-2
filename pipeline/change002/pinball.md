@@ -2,6 +2,35 @@
 
 Branch `agent/b-pinball`. Owner of this file: the pinball helper.
 
+## Order P1 (Nov 29): the spectacle, a second pass. Read this first
+
+Base: `origin/agent/trial-p17`. Nothing in config, content, kit, parts or another unit's files is changed. All of it is on the film path of the scene (`s.mode === 'film'`); live play is as it was.
+
+### Decisions
+
+- P1-1. Item 7, the ball's path in the frenzy, is behind one switch: `RICOCHET.path` in `src/pages/step3/ricochet.ts`, `'ricochet'` (on) or `'round'` (the path before this order). One word.
+- P1-2. How the later events keep their steps: on the last step before the frenzy the page runs the old path ahead by itself, silently, to its last strike in the frenzy (film 22.4625 s), keeps the machine's whole state on that step, then goes back and flies the new path. On that same step the new path's ball is at the same place (the last leg is flown in exactly the seconds left) and the kept state is put in: machine, score numbers, and that strike in the ring with its old serial. From there on the film is the old film. MEASURED: `node pipeline/change002/pinball-run.mjs --all`, events from 22.5 s on compared with the base run: no line differs; events before 20.2 s: no line differs. Pinned by `tests/b-pinball-show.test.ts` (it runs both paths and compares every event from `frenzy-off` on, name and step).
+- P1-3. The route is written down, not found: `RICOCHET.route`, 20 places and then the place the old path leaves from. Each leg is flown at a speed that makes the whole route end on time and rises along it (`rise`). A strike at the place the ball was sent to takes the next place; a strike elsewhere sends it there again, three times at most. Three earlier tries that chose the next thing by a rule (a cone ahead, a line of sight, a score) gave lopsided paths and traps and are gone.
+- P1-4. The route keeps away from the cubicles (four of the five targets are down from 18.0 s; the fifth would finish the bank, and the bank would stand up again inside the frenzy) and from the inbox pocket. It goes behind the three cups once (the ball is half hidden there for about 0.3 s) and ends with six crossings from one slingshot to the other, in front of the view.
+- P1-5. The ball is never faster than 42 balls a second. The arrow lags the ball by 0.035 px for every ball a second (MEASURED on the film's steps), and `tests/machine-runner-arrow.test.ts` holds it within 1.5 px of the ball's middle; a first route at 51 balls a second broke that pin and one of `tests/polish-lamps.test.ts` (a lamp may rise by 0.4 in one frame at most). The route was made shorter instead of the pins wider.
+- P1-6. The score may not pass the old path's score at the join before the join; at the join it is the old score. The old path's flipper flips inside the frenzy (20.971 and 21.242 s) are still asked for by the same hint; nothing after the join moved.
+- P1-7. The view is not changed: the camera follows the ball as it did, by the same rule. At the join the follow point is 1.9 balls off the old one and closes on it by the same lag; the arrow carries its own motion over the join. MEASURED (both paths run, the states compared): at 27 s the largest difference is 2e-8 balls, from 32 s on the page's state, the machine's state (without the physics engine's own snapshot bytes) and the arrow's state are the same number for number. So the last second of the scene is the old one. Pinned in `tests/b-pinball-show.test.ts` at 32, 36 and 41 s.
+- P1-8. Item 3 so far: a wave of light through the lamps and the floor windows from every strike (`src/table/show.ts`, `WAVE`), a trail behind the ball in a frenzy (`TRAIL`), every second frenzy strike sets the tier's cups off in a chain (`CHAIN`), the arrow is shaken by every frenzy strike (`RATTLE` in `src/pages/step3/show.ts`). New shapes use the id prefix `show.`; with no strike alive nothing is added to the picture.
+
+### Events of the frenzy now (film seconds, MEASURED by `pinball-run --all`)
+
+New names in 20.2 to 22.5 s: `strike:office.bumper.1:3`, `strike:office.bumper.3:3`, `strike:office.sling.left:3`, `strike:office.coffee.standup:1`, beside `strike:office.bumper.2:3`, `strike:office.sling.right:3`, `strike:office.rail:3` as before. 24 strikes in the frenzy (before: 31). `frenzy-on` 20.204 and `frenzy-off` 22.504 as before, and every event after `frenzy-off` on its old step.
+
+### Tests changed by order P1
+
+Each pins the film of step 3 step by step and was moved by P1-1 (the ball's other path between 20.2 and 22.5 s) alone.
+
+- `tests/polish-gate.test.ts` and `tests/polish-save2.test.ts`: the machine's events 99 to 118 and their hash.
+- `tests/polish-port.test.ts`: `WAS`, the take's events (252 to 228).
+- `tests/polish-ball.test.ts`: `MAIN`, the samples from 21 s on. The later ones differ only by the physics engine's snapshot bytes, which are other bytes after the machine is loaded at the join (see P1-7).
+- `tests/polish-lamps.test.ts`: `STATE`, `CHANGED` (575 to 583) and `RANGES` (the frames inside the frenzy). `PATH` is as it was.
+- `tests/b-pinball-show.test.ts` is new: both paths run and compared, the route's rules, the wave.
+
 ## Second pass (orders of 22:45Z and 22:50Z): read this first
 
 Where a line below this section names a time of the first pass, the time here is the one that holds. Film seconds are seconds of step 3, MEASURED with `node pipeline/change002/pinball-run.mjs --all` and `npm run take -- --check`.

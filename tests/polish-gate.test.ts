@@ -18,7 +18,7 @@ const EACH = stepHz / 60
 // the stage step on which the ball left the feed rail; and the stage step of the release.
 // The stage step of the scene's second 5.85 in the film: the scene's clock stands for the long fight (clock.ts) and goes on one step after the film's second 6.9.
 const AT = Math.round(filmOf(5.85) * stepHz) + 1
-const WAS = { events: 99, hash: '134cb0eeff6f3dd587ac995f04449b167036a9984b06e315d196d65d7b7bffc8', at: 16.463416279267882, scroll: 1345.7169539350648, arrive: 3089, release: 1813 }
+const WAS = { events: 118, hash: '020548377be736497ab1f1a6e56f7e93059fa29678822dec809ef5f987fcd552', at: 16.463416279267882, scroll: 1345.7169539350648, arrive: 3089, release: 1813 }
 
 interface Row { mode: string; v: number; taken: number; names: string[]; turn: number; gap: number; flip: number[]; own: number[]; state: number[] }
 

@@ -1,0 +1,149 @@
+import * as THREE from 'three'
+import type { RealContext } from '../../../real/types'
+import { zoneAt } from '../../draw'
+import { BALL, table } from '../../layout'
+import { TRAIL, waveAt } from '../../show'
+import { local, localBalls, type Zone } from '../zone'
+
+// What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins.
+export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42 }
+const LAMP: [number, number, number] = [2.6, 1.9, 1.0]
+const TAIL: [number, number, number] = [0.3, 1.3, 2.2]
+const WHITE: [number, number, number] = [2.2, 2.3, 2.4]
+
+export interface Show { flares: THREE.InstancedMesh; trail: THREE.InstancedMesh; lamps: [number, number, number][]; at: [number, number][] }
+
+const soft = (): THREE.BufferGeometry => {
+  const g = new THREE.CircleGeometry(1, 28)
+  const p = g.getAttribute('position')
+  const c = new Float32Array(p.count * 3)
+  for (let i = 0; i < p.count; i++) {
+    const k = 1 - Math.min(1, Math.hypot(p.getX(i), p.getY(i)))
+    c[i * 3] = k
+    c[i * 3 + 1] = k
+    c[i * 3 + 2] = k
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3))
+  return g
+}
+
+const band = (): THREE.BufferGeometry => {
+  const g = new THREE.PlaneGeometry(1, 1, 1, 2)
+  const p = g.getAttribute('position')
+  const c = new Float32Array(p.count * 3)
+  for (let i = 0; i < p.count; i++) {
+    const k = Math.abs(p.getY(i)) < 0.25 ? 1 : 0
+    c[i * 3] = k
+    c[i * 3 + 1] = k
+    c[i * 3 + 2] = k
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3))
+  return g
+}
+
+export function buildShow(group: THREE.Object3D, z: Zone, glow: () => THREE.MeshBasicMaterial): Show {
+  const lamps = table.lamps.filter((l) => l.tier === z.tier)
+  const mesh = (g: THREE.BufferGeometry, m: THREE.Material, count: number, name: string): THREE.InstancedMesh => {
+    const o = new THREE.InstancedMesh(g, m, Math.max(1, count))
+    o.name = name
+    o.count = 0
+    o.visible = false
+    o.frustumCulled = false
+    o.renderOrder = 6
+    o.userData.order = 6
+    o.setColorAt(0, new THREE.Color(1, 1, 1))
+    group.add(o)
+    return o
+  }
+  const lit = glow()
+  lit.vertexColors = true
+  const flares = mesh(soft(), lit, lamps.length, 'show-flares')
+  const streak = glow()
+  streak.vertexColors = true
+  const trail = mesh(band(), streak, SHOW.pieces, 'show-trail')
+  return { flares, trail, lamps: lamps.map((l) => localBalls(z, l.c[0], l.c[1])), at: lamps.map((l) => [l.c[0], l.c[1]]) }
+}
+
+const m4 = new THREE.Matrix4()
+const tint = new THREE.Color()
+const a = new THREE.Vector3()
+const b = new THREE.Vector3()
+const mid = new THREE.Vector3()
+const dir = new THREE.Vector3()
+const side = new THREE.Vector3()
+const out = new THREE.Vector3()
+const turn = new THREE.Quaternion()
+const size = new THREE.Vector3()
+const basis = new THREE.Matrix4()
+
+export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 | null): void {
+  const strikes: number[] = []
+  for (const s of ctx.list) {
+    if (s.part !== 'table-lights' || !s.id.startsWith('fx.') || s.id === 'fx.hero' || s.v === undefined || s.v.length < 4) continue
+    strikes.push(s.x / BALL, s.y / BALL, s.v[0]!, s.v[1]!)
+  }
+  let n = 0
+  if (strikes.length > 0) {
+    f.lamps.forEach((p, i) => {
+      const level = waveAt(strikes, f.at[i]![0], f.at[i]![1])
+      if (level < 0.02) return
+      const r = SHOW.flare * BALL * (0.7 + 0.3 * level)
+      f.flares.setMatrixAt(n, m4.makeScale(r, r, 1).setPosition(p[0], p[1], p[2] + SHOW.flareLift))
+      f.flares.setColorAt(n++, tint.setRGB(LAMP[0] * level, LAMP[1] * level, LAMP[2] * level))
+    })
+  }
+  f.flares.count = n
+  f.flares.visible = n > 0
+  if (n > 0) {
+    f.flares.instanceMatrix.needsUpdate = true
+    if (f.flares.instanceColor) f.flares.instanceColor.needsUpdate = true
+    f.flares.computeBoundingSphere()
+  }
+  let k = 0
+  const t = ctx.byId.get('show.trail')
+  if (t && t.v && t.v.length >= 6 && eye && zoneAt(t.y) === z.id) {
+    const pts: [number, number, number][] = []
+    for (let i = 0; i + 3 <= t.v.length; i += 3) pts.push(local(z, t.v[i]!, t.v[i + 1]!, t.v[i + 2]!))
+    let whole = 0
+    for (let i = 1; i < pts.length; i++) whole += Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1], pts[i]![2] - pts[i - 1]![2])
+    const full = TRAIL.long * BALL
+    let done = 0
+    for (let i = 1; i < pts.length && k < SHOW.pieces; i++) {
+      a.set(pts[i - 1]![0], pts[i - 1]![1], pts[i - 1]![2])
+      b.set(pts[i]![0], pts[i]![1], pts[i]![2])
+      const far = a.distanceTo(b)
+      const skip = i === 1 ? Math.min(far, SHOW.clear * BALL) : 0
+      const long = far - skip
+      if (long < 1e-3) continue
+      a.lerp(b, skip / far)
+      const parts = Math.max(1, Math.round((SHOW.pieces * long) / Math.max(whole, 1)))
+      dir.copy(b).sub(a).multiplyScalar(1 / long)
+      for (let j = 0; j < parts && k < SHOW.pieces; j++) {
+        const u0 = (done + skip + (long * j) / parts) / full
+        const u1 = (done + skip + (long * (j + 1)) / parts) / full
+        const u = (u0 + u1) / 2
+        const fade = Math.max(0, 1 - u)
+        mid.copy(a).addScaledVector(dir, (long * (j + 0.5)) / parts)
+        out.copy(eye).sub(mid).normalize()
+        side.crossVectors(dir, out)
+        if (side.lengthSq() < 1e-6) continue
+        side.normalize()
+        out.crossVectors(dir, side)
+        basis.makeBasis(dir, side, out)
+        turn.setFromRotationMatrix(basis)
+        const wide = TRAIL.wide * BALL * fade
+        const lit = fade * fade
+        f.trail.setMatrixAt(k, m4.compose(mid, turn, size.set(long / parts, wide, 1)))
+        f.trail.setColorAt(k++, tint.setRGB((TAIL[0] + (WHITE[0] - TAIL[0]) * lit) * fade, (TAIL[1] + (WHITE[1] - TAIL[1]) * lit) * fade, (TAIL[2] + (WHITE[2] - TAIL[2]) * lit) * fade))
+      }
+      done += far
+    }
+  }
+  f.trail.count = k
+  f.trail.visible = k > 0
+  if (k > 0) {
+    f.trail.instanceMatrix.needsUpdate = true
+    if (f.trail.instanceColor) f.trail.instanceColor.needsUpdate = true
+    f.trail.computeBoundingSphere()
+  }
+}

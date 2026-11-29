@@ -1,0 +1,26 @@
+// The machine's light show: numbers and rules that the page of step 3 and the table's lights both read. Lengths are in balls, times in seconds.
+
+// A strike sends a wave of light out through the lamps: `speed` is how fast its front runs, `band` half its width, and by how hard the strike was (1 to 3): `seconds` how long it lives, `reach` how far it gets, `level` how bright a lamp under the front is.
+export const WAVE = { speed: 30, band: 1.6, seconds: [0, 0.3, 0.4, 0.75], reach: [0, 6, 9, 80], level: [0, 0.6, 0.85, 1] }
+// The trail behind the clear ball in a frenzy: `long` is its length, `seconds` the oldest strike it still bends at, `wide` its width at the ball, `points` the most bends it keeps.
+export const TRAIL = { long: 4.2, seconds: 0.3, wide: 0.8, points: 6 }
+// In a frenzy every `every`-th strike sets the tier's other cups off one after another, `gap` seconds apart, while the strike is younger than `seconds`.
+export const CHAIN = { every: 2, gap: 0.05, seconds: 0.4 }
+// Strikes that follow each other inside `seconds` build a heat from 0 to 1, full at `full` strikes; a full heat draws the sparks `sparks` times as long and the ring `ring` times as wide.
+export const HEAT = { seconds: 0.5, full: 5, sparks: 1.5, ring: 1.4 }
+
+// How bright a lamp `far` balls from a strike of the age `age` is, 0 to 1.
+export function waveLevel(far: number, age: number, hard: number): number {
+  const h = Math.max(1, Math.min(3, Math.round(hard)))
+  if (age < 0 || age >= WAVE.seconds[h]! || far > WAVE.reach[h]!) return 0
+  const u = (far - WAVE.speed * age) / WAVE.band
+  if (u <= -1 || u >= 1) return 0
+  return WAVE.level[h]! * (0.5 + 0.5 * Math.cos(Math.PI * u)) * (1 - age / WAVE.seconds[h]!)
+}
+
+// The brightest any of the strikes makes a lamp at `x`, `y`. A strike is four numbers in a row: x, y, age, hard.
+export function waveAt(strikes: number[], x: number, y: number): number {
+  let best = 0
+  for (let i = 0; i + 4 <= strikes.length; i += 4) best = Math.max(best, waveLevel(Math.hypot(x - strikes[i]!, y - strikes[i + 1]!), strikes[i + 2]!, strikes[i + 3]!))
+  return best
+}

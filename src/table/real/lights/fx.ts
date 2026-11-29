@@ -6,6 +6,7 @@ import { zoneAt } from '../../draw'
 import { BALL } from '../../layout'
 import { lit } from '../light'
 import { local, type Zone } from '../zone'
+import { buildShow, poseShow, type Show } from './show'
 
 // What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper) and its serial.
 // The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a ring of light of radius `rim`.
@@ -58,7 +59,7 @@ export const chance = (serial: number, n: number): number => {
 }
 const span = (r: number[], u: number): number => r[0]! + (r[1]! - r[0]!) * u
 
-export interface Fx { sparks: THREE.InstancedMesh; rings: THREE.InstancedMesh; cores: THREE.InstancedMesh; coins: THREE.InstancedMesh; papers: THREE.InstancedMesh; back: THREE.Mesh; rim: THREE.Mesh }
+export interface Fx { sparks: THREE.InstancedMesh; rings: THREE.InstancedMesh; cores: THREE.InstancedMesh; coins: THREE.InstancedMesh; papers: THREE.InstancedMesh; back: THREE.Mesh; rim: THREE.Mesh; show: Show }
 const made = new WeakMap<THREE.Object3D, Fx>()
 
 const glow = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
@@ -98,7 +99,7 @@ export function buildFx(group: THREE.Object3D, z: Zone): void {
     o.userData.order = order
     group.add(o)
   }
-  made.set(group, { sparks, rings, cores, coins, papers, back, rim })
+  made.set(group, { sparks, rings, cores, coins, papers, back, rim, show: buildShow(group, z, glow) })
 }
 
 const at = new THREE.Matrix4()
@@ -162,6 +163,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     hero.set(c[0], c[1], c[2])
     eye.set(e[0], e[1], e[2])
   }
+  poseShow(f.show, z, ctx, guarded ? eye : null)
   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
   f.back.visible = worn
   f.rim.visible = worn
