@@ -401,7 +401,12 @@ function play(first: PlayMode): void {
     frameSeconds: () => frameSeconds,
     backing,
     foot: () => (now === 'live' ? footOf(shown, stage.page.unit) : 0),
-    typing: () => now === 'live' && (stage.page.typing?.() ?? false)
+    typing: () => now === 'live' && (stage.page.typing?.() ?? false),
+    pageButton() {
+      const b = now === 'live' ? stage.page.button?.() ?? null : null
+      return b ? { ...b, y: b.y - stage.page.scroll() } : null
+    },
+    pressPageButton: () => mouse.pulse({ key: 'Enter' })
   }
   const picker = makeQualityPicker(qualityIds.map((id) => ({ id, minFps: quality(id).minFps })), levelIsFixed() ? { fixed: size.level() } : { start: size.level() })
 

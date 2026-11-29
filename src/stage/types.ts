@@ -71,6 +71,8 @@ export interface Shape {
   text?: string
   type?: TypeSpec
   mechanism?: boolean
+  // A run of type between its light ink and its dark one, 0 to 1 (TRIAL, Order PV7: the label torn off a button changes its ink over some frames, not in one). Absent: the ink its tone gives.
+  dark?: number
   fixed?: boolean
   pocket?: boolean
   moved?: boolean
@@ -195,6 +197,8 @@ export interface PageLogic {
   colliders?(): Collider[]
   sheet?(id: string): SheetFrame | null
   typing?(): boolean
+  // A button of the page that a visitor may press now, as the page draws it: its words and its box on the page, in px. The site lays a named control over it, so that it is reached by Tab and pressed with Enter or Space; the page takes that press as the key `Enter`.
+  button?(): { name: string; x: number; y: number; w: number; h: number } | null
   volume?(): number
   fields?(): FieldProgress | null
   chrome?(): Chrome | null
