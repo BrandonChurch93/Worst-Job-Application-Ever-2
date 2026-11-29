@@ -12,7 +12,7 @@ import { word } from '../src/ui/words'
 const sheet = readFileSync('src/ui/interface.module.css', 'utf8')
 const layout = pages.marketing!().layout
 const ruleOf = (selector: string): string => {
-  const at = sheet.indexOf(`${selector} {`)
+  const at = sheet.lastIndexOf(`${selector} {`)
   expect(at, selector).toBeGreaterThan(0)
   return sheet.slice(at, sheet.indexOf('}', at))
 }
