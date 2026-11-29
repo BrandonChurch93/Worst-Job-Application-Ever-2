@@ -4,6 +4,7 @@ import { allCues, alsoStarts, cueOfEvent, loopCues, pageAfter, pickVariant, quie
 
 export { openingEvents, type OpeningPlan } from './cues'
 import { dehum, master, repitch, type Mastered, type Sound } from './dsp'
+import { lateOf } from './late'
 import { DUCK, LIVE, MIX, OVER_VOICE, TONE, db } from './levels'
 import { duckAt, duckSpans, overVoice } from './narrator'
 import { standIns, type KeptLine } from './standin'
@@ -157,7 +158,10 @@ export function mixFilm(o: MixInput): MixResult {
       continue
     }
     const kept = o.sounds.get(pick.id)!
-    const start = at(e.frame)
+    // A cue that is laid late (LATE) starts that long after its event's frame.
+    const late = Math.round(lateOf(cue) * sr)
+    const start = at(e.frame) + late
+    if (start >= length) continue
     const gains = panGains(e.x)
     const loop = loops(cue)
     const stop = stopFrame(cue, e.frame)
@@ -196,7 +200,7 @@ export function mixFilm(o: MixInput): MixResult {
       }
     }
     // cue stays the cue the table of cues gives the event, where it gives one: the checks find an event's sound by it. id is the sound that was laid.
-    placed.push({ kind: 'cue', event: e.name, cue: slot === 0 ? cueOfEvent(e.name) ?? cue : cue, id: pick.id, frame: e.frame, sample: start, seconds: (until - start) / sr, cents: pick.cents, pan: gains.pan })
+    placed.push({ kind: 'cue', event: e.name, cue: slot === 0 ? cueOfEvent(e.name) ?? cue : cue, id: pick.id, frame: late > 0 ? Math.floor((start / sr) * o.fps) : e.frame, sample: start, seconds: (until - start) / sr, cents: pick.cents, pan: gains.pan })
   }
 
   // A kept cue that lands on an event (`lands` in the change list): once for each such event, its body ending on that event's frame and its tail under it.

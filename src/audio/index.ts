@@ -10,6 +10,7 @@ import { CAPTION, type Caption, type CaptionSource } from '../ui/said'
 import { changeCue, changeLoops, changeStops, coverOf, cueFor, keptChange, landers, landing } from './change'
 import { allCues, alsoStarts, cueOfEvent, earlyEnd, endsSentence, eventCues, loopCues, markStandsFor, openingEvents, pageAfter, pickVariant, quietPage, quietPageCues, spoken, spokenKeysFor, stopEvents, turnWaitsFor, unitPage, waitsFor } from './cues'
 import { dehum } from './dsp'
+import { lateOf } from './late'
 import { DUCK, LIVE, OVER_VOICE, TONE, db } from './levels'
 import { duckSpans, LiveDesk, Narrator, type Booking } from './narrator'
 import { riseAfterFire } from '../ui/rise'
@@ -449,6 +450,16 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
     tone = null
   }
 
+  // A cue that is laid late (LATE) and has not begun: a turn of the page or a skip takes it back, so that it does not sound on the next page.
+  const waiting = new Map<string, { voice: Voice; start: number }>()
+  const dropWaiting = (now: number) => {
+    for (const [cue, w] of waiting) if (w.start > now) {
+      w.voice.stop(0)
+      lastPlay.delete(cue)
+    }
+    waiting.clear()
+  }
+
   const stopCue = (cue: string, fade: number = LIVE.loopFadeSeconds) => {
     for (const v of running.get(cue) ?? []) v.stop(fade)
     running.delete(cue)
@@ -567,6 +578,7 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
     }
     const voice = b.play(pick.id, { bus: 'fx', when: now, cents: pick.cents, pan, loop, until, fade, fadeIn: loop ? LIVE.loopFadeSeconds : undefined, over: OVER_VOICE[cue] })
     if (voice) running.set(cue, [...(running.get(cue) ?? []).slice(-7), voice])
+    if (voice && now > b.now()) waiting.set(cue, { voice, start: now })
   }
 
   const ahead = (from: number) => {
@@ -931,12 +943,13 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
       startTone()
       for (const cue of [...(stopEvents[e.name] ?? []), ...changeStops(e.name)]) stopCue(cue)
       if (e.name === 'page-turn' || e.name === 'skip') for (const cue of [...loopCues, ...changeLoops]) if (cue !== 'room-tone') stopCue(cue)
+      if (e.name === 'page-turn' || e.name === 'skip') dropWaiting(backend.now())
       const cue = cueFor(e.name, e.page ?? here, has)
       const mark = markStandsFor[e.name]
       const marked = mark !== undefined && cue !== undefined && byMark.has(cue)
       land(e, mode, backend.now())
       if (cue && cue !== 'room-tone' && !marked && !hushed(e, mode, cue) && !covered(e.name, backend.now())) {
-        if (!changeCue(cue)?.lands) playCue(cue, e.x)
+        if (!changeCue(cue)?.lands) playCue(cue, e.x, lateOf(cue) > 0 ? backend.now() + lateOf(cue) : undefined)
         else if (mode !== 'film') playCue(cue, e.x, undefined, roomToFire(e.step, backend.now()), holdToFire(e.step, backend.now()))
         covers(cue, backend.now())
       }
@@ -1052,6 +1065,7 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
       marks.clear()
       byMark.clear()
       running.clear()
+      waiting.clear()
       landed.clear()
       tone = null
       leaving = null

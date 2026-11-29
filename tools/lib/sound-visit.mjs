@@ -76,9 +76,10 @@ function fakeFetch(index) {
 // held: the visit is run as if each page held its turn while the narrator owes it (sound.owed): the stage stands still for that long before the turn is told to the sound.
 // The times of the visit are then those of the sound's clock, the stage's time plus what was held.
 // rest, when given, is { page, line, seconds }: on that page the visitor does nothing from the moment that line is booked until so many seconds of it have been said.
-export async function visit(load, c, bot, seed = c.seed, calls = null, held = false, rest = null) {
+// started, when given, is filled with every sound the engine starts: its id, when it was asked for, when it starts and when it is stopped, on the sound's clock.
+export async function visit(load, c, bot, seed = c.seed, calls = null, held = false, rest = null, started = null) {
   const index = JSON.parse(fs.readFileSync(at('public', 'audio', 'index.json'), 'utf8'))
-  const heard = []
+  const heard = started ?? []
   const made = []
   const Fake = fakeContext(heard)
   const Ctx = class extends Fake { constructor() { super(); made.push(this) } }

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeSound, type SoundIndex } from '../src/audio/index'
 import { changeCue, changeCues, changeLoops, cueFor, eventMatches, keptChange, type ChangeCue } from '../src/audio/change'
 import { allCues, cueOfEvent, quietPage, quietPageCues, variantId } from '../src/audio/cues'
+import { lateOf } from '../src/audio/late'
 import { LIVE } from '../src/audio/levels'
 import { mixFilm, type FilmEvent, type MixInput } from '../src/audio/mix'
 import type { Sound } from '../src/audio/dsp'
@@ -70,7 +71,9 @@ describe('a cue of the change list in the film\'s mix', () => {
       const name = nameOf(e)
       const out = film([{ name, frame: 30, x: 960, page: pageOf(r) }], withKept(r.id))
       expect(cuesOf(out).length, `${r.id} on ${name}`).toBe(1)
-      expect(cuesOf(out)[0]).toMatchObject({ event: name, id: r.id, cue: cueOfEvent(name) ?? r.id, frame: 30, sample: Math.round((30 / FPS) * SR) })
+      // A row that is laid late (LATE of src/audio/late.ts) starts that long after its event's frame.
+      const sample = Math.round((30 / FPS) * SR) + Math.round(lateOf(r.id) * SR)
+      expect(cuesOf(out)[0]).toMatchObject({ event: name, id: r.id, cue: cueOfEvent(name) ?? r.id, frame: lateOf(r.id) > 0 ? Math.floor((sample / SR) * FPS) : 30, sample })
       expect(out.missingCues, name).toEqual([])
     }
   })
@@ -176,7 +179,7 @@ describe('the whole film with the change list', () => {
     for (const m of made) {
       const mine = events.filter((e) => e.page !== quietPage && cueFor(e.name, e.page, has) === m.id)
       if (mine.length) expect(laid.has(m.id), `${m.id} has ${mine.length} events in the film and is laid`).toBe(true)
-      for (const e of mine) expect(cuesOf(r).some((p) => p.frame === e.frame && p.id === m.id), `${m.id} at ${e.frame}`).toBe(true)
+      for (const e of mine) expect(cuesOf(r).some((p) => p.frame === Math.floor(e.frame + lateOf(m.id) * FPS + 1e-6) && p.id === m.id), `${m.id} at ${e.frame}`).toBe(true)
     }
     for (const p of cuesOf(r)) {
       const row = changeCue(p.id)

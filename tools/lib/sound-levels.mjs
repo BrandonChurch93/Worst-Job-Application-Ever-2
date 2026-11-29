@@ -207,6 +207,11 @@ export async function levelsRun(load, c, pub, keep = false) {
   const { visit } = await import('./sound-visit.mjs')
   const index = readJson(path.join(pub, 'index.json'))
   const { spoken } = await load('/src/audio/cues.ts')
+  const { cueFor } = await load('/src/audio/change.ts')
+  const { lateOf } = await load('/src/audio/late.ts')
+  // The s an event's sound starts after the event: 0 but for a cue that is laid late (LATE of src/audio/late.ts).
+  const packed = new Set([...index.sfx, ...index.loops].map((x) => x.id))
+  const lateAt = (e) => lateOf(cueFor(e.name, e.page, (id) => packed.has(id)))
   const film = readJson(at('content', 'narration.json')).film
   const none = { film: {}, drafts: {} }
   const lengthOf = (id) => index.lines.find((l) => l.id === id)?.seconds ?? 0
@@ -273,8 +278,14 @@ export async function levelsRun(load, c, pub, keep = false) {
       const mine = bed.spans.filter((p) => p.tried && p.moment === m.name)
       const loudest = mine.filter((p) => p.bed !== null).reduce((a, b) => (a === null || b.bed > a.bed ? b : a), null)
       const busiest = bed.spans.find((p) => p.page === m.page)?.bedLoudestWindow ?? null
+      // An event is under the line when its sound starts under it: an event whose sound is laid late and starts after the line's end is named apart.
       const events = {}
-      if (s) for (const x of runOf(m).shifted) if (x.event && x.at >= s.from && x.at < s.to && x.event.name !== 'step' && !x.event.name.startsWith('strike:')) events[x.event.name] = (events[x.event.name] ?? 0) + 1
+      const after = {}
+      if (s) for (const x of runOf(m).shifted) if (x.event && x.event.name !== 'step' && !x.event.name.startsWith('strike:')) {
+        const starts = x.at + lateAt(x.event)
+        if (starts >= s.from && starts < s.to) events[x.event.name] = (events[x.event.name] ?? 0) + 1
+        else if (x.at >= s.from && x.at < s.to) after[x.event.name] = Number((starts - s.to).toFixed(3))
+      }
       return {
         moment: m.name, page: m.page, line: m.line, visit: m.waits ? 'keen, waiting on the page until the line is said' : 'keen', trigger: `event ${m.event}${s && s.trigger !== `event ${m.event}` ? `, then ${s.trigger}` : ''}`, occurrences: mine.length,
         visitSeconds: s ? sec(s.at) : null, loudestOccurrenceSeconds: loudest ? sec(loudest.at) : null, atTheLoudest: s && loudest ? Math.abs(s.at - loudest.at) < 0.01 : null,
@@ -284,7 +295,7 @@ export async function levelsRun(load, c, pub, keep = false) {
         bedWithoutLineLufs: same?.bed ?? null, duckDb: margin(same?.bed, s?.bed),
         bedLoudestMomentLufs: s?.bedLoudestMoment?.lufs ?? null, marginAtLoudestMomentDb: margin(s?.voice, s?.bedLoudestMoment?.lufs),
         outputLufs: s?.output ?? null, outputTruePeakDb: s?.outputTruePeakDb ?? null, voiceTruePeakDb: s?.voiceTruePeakDb ?? null, voiceSamplePeakDb: s?.voiceSamplePeakDb ?? null,
-        eventsUnderTheLine: events,
+        eventsUnderTheLine: events, soundsLaidAfterTheLine: after,
         pageBusiest3s: busiest ? { visitSeconds: sec(busiest.at), lufs: busiest.lufs, underTheLine: s ? busiest.at < s.to && busiest.at + 3 > s.from : false } : null
       }
     })
@@ -322,7 +333,7 @@ export async function levelsRun(load, c, pub, keep = false) {
     }
     writeJson(at('out', 'work', 'audio', 'levels.json'), record)
     console.log(`levels: the keen visit, ${record.events} events over ${v.seconds} s, rendered offline through the site's engine in ${version}, backend ${record.backend}${record.waitingVisits.map((w) => `; ${w.moment} from a keen visit that waits for its line, ${w.seconds} s`).join('')}. Voice against bed over each line, wanted ${want} dB or more`)
-    for (const r of rows) console.log(`levels: ${r.moment}${r.visit === 'keen' ? '' : ` (${r.visit})`}: ${r.line} by ${r.trigger}, ${r.spokenAt === null ? `NOT SPOKEN (${r.occurrences} of its trigger in the visit)` : `set off at ${r.visitSeconds} s (${r.occurrences === 1 ? 'its one occurrence' : r.atTheLoudest ? `the loudest of ${r.occurrences}` : `one of ${r.occurrences}; the bed is loudest at ${r.loudestOccurrenceSeconds} s`}), heard from ${r.spokenAt} s for ${r.lineSeconds} s of its ${r.fileSeconds} s`}. Voice ${r.voiceLufs} LUFS, bed ${r.bedLufs} LUFS, margin ${r.marginDb} dB. Bed with no line there ${r.bedWithoutLineLufs} LUFS, so the duck took ${r.duckDb} dB. Loudest 0.4 s of the bed ${r.bedLoudestMomentLufs} LUFS, margin there ${r.marginAtLoudestMomentDb} dB. Output ${r.outputLufs} LUFS, true peak ${r.outputTruePeakDb} dB; the voice alone peaks at ${r.voiceTruePeakDb} dB, its largest sample at ${r.voiceSamplePeakDb} dB. The page's busiest 3 s: ${r.pageBusiest3s ? `at ${r.pageBusiest3s.visitSeconds} s, ${r.pageBusiest3s.lufs} LUFS, ${r.pageBusiest3s.underTheLine ? 'under the line' : 'not under the line'}` : 'unknown'}. Events under the line: ${Object.entries(r.eventsUnderTheLine).map(([n, k]) => `${n}${k > 1 ? ` x${k}` : ''}`).join(', ') || 'none'}`)
+    for (const r of rows) console.log(`levels: ${r.moment}${r.visit === 'keen' ? '' : ` (${r.visit})`}: ${r.line} by ${r.trigger}, ${r.spokenAt === null ? `NOT SPOKEN (${r.occurrences} of its trigger in the visit)` : `set off at ${r.visitSeconds} s (${r.occurrences === 1 ? 'its one occurrence' : r.atTheLoudest ? `the loudest of ${r.occurrences}` : `one of ${r.occurrences}; the bed is loudest at ${r.loudestOccurrenceSeconds} s`}), heard from ${r.spokenAt} s for ${r.lineSeconds} s of its ${r.fileSeconds} s`}. Voice ${r.voiceLufs} LUFS, bed ${r.bedLufs} LUFS, margin ${r.marginDb} dB. Bed with no line there ${r.bedWithoutLineLufs} LUFS, so the duck took ${r.duckDb} dB. Loudest 0.4 s of the bed ${r.bedLoudestMomentLufs} LUFS, margin there ${r.marginAtLoudestMomentDb} dB. Output ${r.outputLufs} LUFS, true peak ${r.outputTruePeakDb} dB; the voice alone peaks at ${r.voiceTruePeakDb} dB, its largest sample at ${r.voiceSamplePeakDb} dB. The page's busiest 3 s: ${r.pageBusiest3s ? `at ${r.pageBusiest3s.visitSeconds} s, ${r.pageBusiest3s.lufs} LUFS, ${r.pageBusiest3s.underTheLine ? 'under the line' : 'not under the line'}` : 'unknown'}. Events under the line: ${Object.entries(r.eventsUnderTheLine).map(([n, k]) => `${n}${k > 1 ? ` x${k}` : ''}`).join(', ') || 'none'}${Object.entries(r.soundsLaidAfterTheLine).map(([n, k]) => `. The event ${n} comes under the line and its sound is laid late: it starts ${k} s after the line's end`).join('')}`)
     for (const r of heard) console.log(`levels: as heard, ${r.page}: ${r.line} at ${r.visitSeconds} s for ${r.lineSeconds} s${r.cut ? ` of its ${r.fileSeconds} s, cut` : ''}. Voice ${r.voiceLufs} LUFS, bed ${r.bedLufs} LUFS, margin ${r.marginDb} dB, at the bed's loudest 0.4 s ${r.marginAtLoudestMomentDb} dB. Output true peak ${r.outputTruePeakDb} dB, the voice alone ${r.voiceTruePeakDb} dB, its largest sample ${r.voiceSamplePeakDb} dB`)
     console.log(`levels: the whole visit at the output, after a headroom of ${LIVE.headroomDb} dB: keen ${bare.whole.lufs} LUFS with no line and ${asHeard.whole.lufs} LUFS as heard (${record.linesSpokenInTheBrowser} lines booked in the browser, ${record.linesSpokenOnTheStageClock} on the stage's clock), skipper ${skipHeard.whole.lufs} LUFS as heard with ${record.skipperLinesHeard.length} lines. ${errors.length ? `Page errors: ${errors.join('; ')}` : 'No page error'}`)
     console.log(`levels: information, not judged: the voice against the bed's loudest 0.4 s under each line, smallest first: ${thin.map((r) => `${r.db} dB (${r.name}, ${r.line})`).join('; ')}. ${thin.filter((r) => r.db < want).length} of ${thin.length} are under ${want} dB`)
