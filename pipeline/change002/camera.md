@@ -934,3 +934,17 @@ Not looked at, or UNKNOWN:
 - The arena's instanced things at renderOrder 144, which the boss helper mends.
 - No picture at final or at 1920 by 1080, no frame before 6 s, the live game not at all.
 - Whether the flecks' sum differs in the last bit of a float target: no px differed where I measured.
+
+### The sweep's two unknowns for the final render (the Builder's ruling and order read at 05:51Z)
+
+The five renewals are not taken (ruled). They are kept ready in `pipeline/change002/belt-not-taken.patch`: one line in `Sprites.end` of `src/boss/look1/fx.ts`, three in `src/boss/finish/fx.ts` (flames, marks, puffs), one for the wisp in `src/boss/real/transform.ts`.
+
+MEASURED, tree 19724056, no source line changed, tool `boss-same.mjs`, the first picture of a fresh session against the same second of one long session:
+- (a) tier final at 1920 by 1080, long run 28, 36.5, 44.8, 47.45 s: 0 px differ at 36.5 s, 0 at 44.8 s, 0 at 47.45 s (SAME H EXIT 0).
+- (b) tier draft at 960 by 540, long run 1, 2, 4.5 s: 0 px differ at 2 s, 0 at 4.5 s (SAME B EXIT 0).
+
+What I SEE on the fresh pictures, small: 36.5 s the fight with the wreck, a turret firing and the bar; 44.8 s the boss in the beam; 47.45 s the scorched ground, the smoke and the arrow; 2 and 4.5 s the page with the card and the arrow, before the arena, so none of the listed moving things is on show there.
+
+The figure's twins at renderOrder 6 (`src/cursor/stand/figure.ts`): MEASURED on the 118 frames from 24.0 to 53.25 s, all six (three drawn as instances, three plain) hold the sphere (0, 0, 0) with radius 10000 on every frame they are drawn. STATED by reading: the figure sets it once when it is made (line 433 for the instanced, 434 for the bent plain ones), nothing in `src/cursor` works it out again, the twins' places come from the frame's pose, and equal depths fall back to the order in which the maker made them. So it cannot differ between runs.
+
+The patch, tried and taken back: it applies to 19724056 (BELT APPLY EXIT 0), compiles (BELT TSC EXIT 0), and the test passes with it (BELT TEST EXIT 0). No picture was drawn with it.
