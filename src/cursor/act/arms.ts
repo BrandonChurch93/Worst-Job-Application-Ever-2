@@ -7,7 +7,7 @@ import type { ArmsLook, ArmsModel } from '../contract'
 // Sizes in page pixels. The arm is a rubber hose 7% of the body's height thick, the hand a fifth of it long.
 // A hose is `rest` long and never shorter. A hand nearer than that leaves the rest as slack: the hose leaves the body outward (`out`), bows round in one loop and comes to the hand along the line of its reach (`into`). A hand further away stretches it: it is still `taut` longer than the straight line, so it keeps a curve, and it thins by `thin` at full strain and by the root of its stretch. `most` is the longest a short reach may be for its length, so a hand that is still growing out does not throw a loop. An open hand that pushes bends back at the wrist by `wrist`; an open hand that hangs lets its fingers fall by `droop`.
 const H = config.cursor.heightPxAt1080
-export const ARM = { radius: H * 0.04, rest: 43, taut: 1.15, most: 2.1, out: 0.16, into: 0.3, ease: 0.45, thin: 0.12, along: 34, round: 12, grainPx: 64, wrist: 2.5, droop: 0.6, low: 0.15, rise: 0.55, thick: 1.3, taper: 0.4, cuff: [1.3, 1.62, 1.62, 1.2] }
+export const ARM = { radius: H * 0.04, rest: 43, taut: 1.15, most: 2.1, out: 0.16, into: 0.3, ease: 0.45, thin: 0.12, along: 34, round: 12, seat: [5, 8], grainPx: 64, wrist: 2.5, droop: 0.6, low: 0.15, rise: 0.55, thick: 1.3, taper: 0.4, cuff: [1.3, 1.62, 1.62, 1.2] }
 const HAND = { palm: [4.5, 4, 2.3], palmY: 3.6, finger: 1.42, joint: 2.9, joints: 8, curl: 0.5, knuckle: 0.65 }
 // A hand that holds a sheet by its side edge: the arm leaves the shoulder outward and back (`side`, `back`), bends at an elbow and comes to the edge from outside the sheet (`into`). The two arms are not a pair: `lead` and `hand` set how far each elbow stands off at its shoulder end and at its hand end, first the left arm, then the right.
 const ELBOW = { lead: [0.8, 0.7], back: [0.4, 0.1], hand: [0.55, 1], side: 0.6, into: 0.3, least: 0.22 }
@@ -32,32 +32,66 @@ export interface Arms extends ArmsModel {
   inward: [[number, number] | null, [number, number] | null]
 }
 
-let shared: { rubber: THREE.MeshPhysicalMaterial; grain: THREE.DataTexture; palm: THREE.BufferGeometry; joint: THREE.BufferGeometry } | null = null
+// Where a hose leaves the body its near wall is drawn at the depth of its far wall, in depth alone and not on the screen: the body covers the end of a round hose as it covers a hose that began inside it. The hose sits so for the first `seat[0]` radii of its length and not at all from `seat[1]`. Each point carries the hose's direction there and how deep it sits. A hose bent tighter than it is thick folds, and pieces of its far wall turn their faces to the eye there: a piece whose normal stands more than 130 degrees off its face is not drawn.
+export function seat<T extends THREE.Material>(material: T): T {
+  const lit = material.onBeforeCompile
+  const key = material.customProgramCacheKey
+  material.onBeforeCompile = (shader, renderer) => {
+    lit.call(material, shader, renderer)
+    shader.fragmentShader = shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if ( dot( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), vNormal ) < -0.65 * length( vNormal ) ) discard;`)
+    shader.vertexShader = 'attribute vec4 aSeat;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+if ( aSeat.w > 0.0 ) {
+\tvec3 seatAway = isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( mvPosition.xyz );
+\tfloat seatAlong = dot( normalize( normalMatrix * aSeat.xyz ), seatAway );
+\tfloat seatDeep = 2.0 * aSeat.w * max( 0.0, -dot( normalize( normalMatrix * normal ), seatAway ) ) / max( 1.0 - seatAlong * seatAlong, 0.15 ) * length( modelMatrix[ 0 ].xyz );
+\tvec4 seatAt = projectionMatrix * vec4( mvPosition.xyz + seatAway * seatDeep, 1.0 );
+\tgl_Position.z = seatAt.z / seatAt.w * gl_Position.w;
+}`)
+  }
+  material.customProgramCacheKey = () => key.call(material) + '-seat'
+  return material
+}
+
+// A piece of rubber that is no hose has no seat.
+export function unseated<T extends THREE.BufferGeometry>(shape: T): T {
+  shape.setAttribute('aSeat', new THREE.BufferAttribute(new Float32Array(shape.getAttribute('position').count * 4), 4))
+  return shape
+}
+
+let shared: { grain: THREE.DataTexture; palm: THREE.BufferGeometry; joint: THREE.BufferGeometry } | null = null
+
+// Near black rubber with no coat over it: the grained rubber itself gives one wide soft sheen along the lit side of a hose, and no line and no points of light. Each pair of arms has a rubber of its own, made when the pair is made. Pieces of one render order are drawn in the order their materials were made, so one rubber for every pair would be drawn before or after a body by which frame first asked for arms.
+function rubberOf(grain: THREE.DataTexture): THREE.MeshPhysicalMaterial {
+  return seat(
+    studio(
+      new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color().setHex(0x080808, THREE.SRGBColorSpace),
+        roughness: 0.48,
+        metalness: 0,
+        normalMap: grain,
+        normalScale: new THREE.Vector2(0.07, 0.07),
+        specularIntensity: 0.45
+      })
+    )
+  )
+}
 
 function parts() {
   if (shared) return shared
   const grain = grainNormalMap(ARM.grainPx, config.seed + 7, 1.6)
   grain.repeat.set(2, 5)
-  const rubber = studio(
-    new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color().setHex(0x222223, THREE.SRGBColorSpace),
-      roughness: 0.56,
-      metalness: 0,
-      normalMap: grain,
-      normalScale: new THREE.Vector2(0.07, 0.07),
-      specularIntensity: 0.85
-    })
-  )
-  const palm = new THREE.SphereGeometry(1, 20, 14).scale(HAND.palm[0]!, HAND.palm[1]!, HAND.palm[2]!)
-  const joint = new THREE.CapsuleGeometry(HAND.finger, HAND.joint, 4, 10).translate(0, HAND.joint / 2, 0)
-  shared = { rubber, grain, palm, joint }
+  const palm = unseated(new THREE.SphereGeometry(1, 20, 14).scale(HAND.palm[0]!, HAND.palm[1]!, HAND.palm[2]!))
+  const joint = unseated(new THREE.CapsuleGeometry(HAND.finger, HAND.joint, 4, 10).translate(0, HAND.joint / 2, 0))
+  shared = { grain, palm, joint }
   return shared
 }
 
 interface Finger { base: THREE.Object3D; tip: THREE.Object3D; x: number; y: number; open: number; shut: number; thumb: boolean }
 
 const RING = ARM.round + 1
-const RINGS = ARM.along + 1
+// One ring more than the hose is long: the hand end is shut, so no ground shows through the cuff.
+const RINGS = ARM.along + 2
 
 // One arm: a tube written into the shared tube of the pair, and a hand whose pieces are instances of three shared shapes.
 class Limb {
@@ -195,9 +229,11 @@ class Limb {
     const thin = Math.pow(Math.min(1, ARM.rest / length), 0.2) * (1 - ARM.thin * strain)
     const pos = d3.position.array as Float32Array
     const nor = d3.normal.array as Float32Array
+    const sunk = d3.seat.array as Float32Array
+    const full = ARM.radius * ARM.thick * bulk
     let k = this.slot * RINGS * RING * 3
-    for (let i = 0; i <= ARM.along; i++) {
-      const u = i / ARM.along
+    for (let i = 0; i < RINGS; i++) {
+      const u = Math.min(i, ARM.along) / ARM.along
       this.at(this.t, Math.min(1, u + 0.015), from, to)
       this.at(this.p, Math.max(0, u - 0.015), from, to)
       this.t.sub(this.p).normalize()
@@ -208,8 +244,10 @@ class Limb {
       this.n2.crossVectors(this.n1, this.t)
       // The shoulder end is closed to a round nose: an arm that starts on the body's face must not show an open tube.
       const nose = i === 0 ? 0.04 : i === 1 ? 0.6 : i === 2 ? 0.9 : 1
-      const cuff = ARM.cuff[i - ARM.along + ARM.cuff.length - 1] ?? 1
+      const cuff = i > ARM.along ? 0.04 : ARM.cuff[i - ARM.along + ARM.cuff.length - 1] ?? 1
       const r = ARM.radius * thin * (ARM.thick - ARM.taper * u) * (0.35 + 0.65 * Math.min(1, grown)) * nose * cuff * bulk
+      const gone = Math.min(1, Math.max(0, (u * length / full - ARM.seat[0]) / (ARM.seat[1] - ARM.seat[0])))
+      const deep = (r / nose) * (1 - gone * gone * (3 - 2 * gone))
       for (let j = 0; j <= ARM.round; j++) {
         const w = (j / ARM.round) * Math.PI * 2
         const cx = Math.cos(w)
@@ -223,6 +261,11 @@ class Limb {
         nor[k] = nx
         nor[k + 1] = ny
         nor[k + 2] = nz
+        const q = (k / 3) * 4
+        sunk[q] = this.t.x
+        sunk[q + 1] = this.t.y
+        sunk[q + 2] = this.t.z
+        sunk[q + 3] = deep
         k += 3
       }
     }
@@ -283,16 +326,18 @@ const HAND_SCALE = 1.3
 // A closed hand is a touch larger than an open one, so it is not lost on the sheet it holds.
 const FIST = 0.08
 
-interface Draw { position: THREE.BufferAttribute; normal: THREE.BufferAttribute; palms: THREE.InstancedMesh; joints: THREE.InstancedMesh }
+interface Draw { position: THREE.BufferAttribute; normal: THREE.BufferAttribute; seat: THREE.BufferAttribute; palms: THREE.InstancedMesh; joints: THREE.InstancedMesh }
 
-// Two thin matte black rubber arms with small plain hands of three fingers and a thumb. Three draws for the pair: both tubes as one mesh, then the palms and the finger joints as instances.
+// Two thin black rubber arms with small plain hands of three fingers and a thumb. Three draws for the pair: both tubes as one mesh, then the palms and the finger joints as instances.
 export const makeArms: (() => Arms) | null = () => {
   const s = parts()
+  const rubber = rubberOf(s.grain)
   const root = new THREE.Group()
   const count = 2 * RINGS * RING
   const geometry = new THREE.BufferGeometry()
   const position = new THREE.BufferAttribute(new Float32Array(count * 3), 3)
   const normal = new THREE.BufferAttribute(new Float32Array(count * 3), 3)
+  const sunk = new THREE.BufferAttribute(new Float32Array(count * 4), 4)
   const uv = new Float32Array(count * 2)
   const index: number[] = []
   for (let limb = 0; limb < 2; limb++) {
@@ -300,15 +345,16 @@ export const makeArms: (() => Arms) | null = () => {
       for (let j = 0; j < RING; j++) {
         const a = limb * RINGS * RING + i * RING + j
         uv[a * 2] = j / ARM.round
-        uv[a * 2 + 1] = i / ARM.along
-        if (i === ARM.along || j === ARM.round) continue
+        uv[a * 2 + 1] = Math.min(i, ARM.along) / ARM.along
+        if (i === RINGS - 1 || j === ARM.round) continue
         const b = a + RING
-        index.push(a, a + 1, b, a + 1, b + 1, b)
+        index.push(a, b, a + 1, a + 1, b, b + 1)
       }
     }
   }
   geometry.setAttribute('position', position)
   geometry.setAttribute('normal', normal)
+  geometry.setAttribute('aSeat', sunk)
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
   geometry.setIndex(index)
   const add = <T extends THREE.Mesh>(m: T): T => {
@@ -318,12 +364,13 @@ export const makeArms: (() => Arms) | null = () => {
     root.add(m)
     return m
   }
-  add(new THREE.Mesh(geometry, s.rubber))
+  add(new THREE.Mesh(geometry, rubber))
   const draw: Draw = {
     position,
     normal,
-    palms: add(new THREE.InstancedMesh(s.palm, s.rubber, 2)),
-    joints: add(new THREE.InstancedMesh(s.joint, s.rubber, 2 * HAND.joints))
+    seat: sunk,
+    palms: add(new THREE.InstancedMesh(s.palm, rubber, 2)),
+    joints: add(new THREE.InstancedMesh(s.joint, rubber, 2 * HAND.joints))
   }
   const limbs = [new Limb(-1, 0), new Limb(1, 1)]
   const arms: Arms = {
@@ -339,6 +386,7 @@ export const makeArms: (() => Arms) | null = () => {
       for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown, arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench)
       position.needsUpdate = true
       normal.needsUpdate = true
+      sunk.needsUpdate = true
       draw.palms.instanceMatrix.needsUpdate = true
       draw.joints.instanceMatrix.needsUpdate = true
     },
@@ -346,6 +394,7 @@ export const makeArms: (() => Arms) | null = () => {
       geometry.dispose()
       draw.palms.dispose()
       draw.joints.dispose()
+      rubber.dispose()
     }
   }
   return arms

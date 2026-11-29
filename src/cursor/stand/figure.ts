@@ -1,7 +1,7 @@
 // The standing arrow: the approved body and the approved arms, with two hose legs of the arms' own rubber and small shoes.
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 import * as THREE from 'three'
-import { makeArms, ARM, type Arms } from '../act/arms'
+import { makeArms, unseated, ARM, type Arms } from '../act/arms'
 import { UNIT, restLook, type BodyModel } from '../contract'
 import { makeBody } from '../model/body'
 import { look as picture } from '../../post/look'
@@ -11,7 +11,7 @@ import { CAMERA } from '../../boss/tune'
 const ALONG = 22
 const ROUND = 10
 const RING = ROUND + 1
-const RINGS = ALONG + 1
+const RINGS = ALONG + 2
 
 export interface Stand {
   object: THREE.Object3D
@@ -136,8 +136,9 @@ export function makeStand(): Stand {
   object.name = 'stand'
   const plane = new THREE.Group()
   object.add(plane)
-  const body: BodyModel = makeBody()
+  // The arms before the body: the rubber is then the older material and every hose is drawn before the body, whatever was drawn before this figure was made. Where a seated hose and the body are equally deep the body is the one seen.
   const arms: Arms = makeArms()
+  const body: BodyModel = makeBody()
   plane.add(body.root, arms.root)
   const rubber = (arms.root.children[0] as THREE.Mesh).material as THREE.Material
 
@@ -145,6 +146,7 @@ export function makeStand(): Stand {
   const geometry = new THREE.BufferGeometry()
   const position = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage)
   const normal = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage)
+  const sunk = new THREE.BufferAttribute(new Float32Array(count * 4), 4).setUsage(THREE.DynamicDrawUsage)
   const uv = new Float32Array(count * 2)
   const index: number[] = []
   for (let leg = 0; leg < 2; leg++) {
@@ -152,19 +154,20 @@ export function makeStand(): Stand {
       for (let j = 0; j < RING; j++) {
         const a = leg * RINGS * RING + i * RING + j
         uv[a * 2] = j / ROUND
-        uv[a * 2 + 1] = i / ALONG
-        if (i === ALONG || j === ROUND) continue
+        uv[a * 2 + 1] = Math.min(i, ALONG) / ALONG
+        if (i === RINGS - 1 || j === ROUND) continue
         const b = a + RING
-        index.push(a, a + 1, b, a + 1, b + 1, b)
+        index.push(a, b, a + 1, a + 1, b, b + 1)
       }
     }
   }
   geometry.setAttribute('position', position)
   geometry.setAttribute('normal', normal)
+  geometry.setAttribute('aSeat', sunk)
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
   geometry.setIndex(index)
   const hose = new THREE.Mesh(geometry, rubber)
-  const shoe = shoeShape()
+  const shoe = unseated(shoeShape())
   const shoes = new THREE.InstancedMesh(shoe, rubber, 2)
   for (const m of [hose, shoes]) {
     m.castShadow = true
@@ -192,14 +195,11 @@ export function makeStand(): Stand {
   })
   // The rim's pieces: children of the rubber pieces they follow, added after the shadows are gathered so they throw none.
   const rimMat = rimStuff()
-  // The hoses are wound the other way round from the gloves and the shoes: their rim is the same one seen from the other side.
-  const rimHose = rimStuff()
-  rimHose.side = THREE.FrontSide
   const rims: { of: THREE.Mesh; twin: THREE.Mesh }[] = []
   for (const of of [...(arms.root.children as THREE.Mesh[]), hose, shoes]) {
     if (!of.isMesh) continue
     const inst = of as unknown as THREE.InstancedMesh
-    const twin = inst.isInstancedMesh ? new THREE.InstancedMesh(of.geometry, rimMat, inst.count) : new THREE.Mesh(of.geometry, rimHose)
+    const twin = inst.isInstancedMesh ? new THREE.InstancedMesh(of.geometry, rimMat, inst.count) : new THREE.Mesh(of.geometry, rimMat)
     if (inst.isInstancedMesh) (twin as THREE.InstancedMesh).instanceMatrix = inst.instanceMatrix
     twin.frustumCulled = false
     twin.visible = false
@@ -209,7 +209,7 @@ export function makeStand(): Stand {
   }
   const rim = (k: number): void => {
     const on = k > 0.004
-    rimMat.uniforms.uK!.value = rimHose.uniforms.uK!.value = Math.min(1, Math.max(0, k)) * STAND.ember
+    rimMat.uniforms.uK!.value = Math.min(1, Math.max(0, k)) * STAND.ember
     for (const r of rims) {
       r.twin.visible = on
       const inst = r.of as unknown as THREE.InstancedMesh
@@ -351,6 +351,7 @@ export function makeStand(): Stand {
     if (!hose.visible) return
     const pos = position.array as Float32Array
     const nor = normal.array as Float32Array
+    const seat = sunk.array as Float32Array
     let k = 0
     for (let i = 0; i < 2; i++) {
       const h = STAND.hips[i]!
@@ -371,8 +372,8 @@ export function makeStand(): Stand {
       const cx = (hip.x + ax) / 2 + (-dy / d) * (bend * 2 + 1.5) * side
       const cy = (hip.y + ay) / 2 + (dx / d) * (bend * 2 + 1.5) * side
       const thick = (STAND.hose / 2) * (0.4 + 0.6 * out)
-      for (let a = 0; a <= ALONG; a++) {
-        const u = a / ALONG
+      for (let a = 0; a < RINGS; a++) {
+        const u = Math.min(a, ALONG) / ALONG
         const v = 1 - u
         p3.set(v * v * hip.x + 2 * v * u * cx + u * u * ax, v * v * hip.y + 2 * v * u * cy + u * u * ay, hip.z + (az - hip.z) * u)
         t3.set(2 * v * (cx - hip.x) + 2 * u * (ax - cx), 2 * v * (cy - hip.y) + 2 * u * (ay - cy), az - hip.z)
@@ -383,8 +384,10 @@ export function makeStand(): Stand {
         n1.normalize()
         n2.crossVectors(n1, t3)
         const nose = a === 0 ? 0.05 : a === 1 ? 0.62 : a === 2 ? 0.92 : 1
-        const cuff = a === ALONG ? 1.15 : a === ALONG - 1 ? 1.5 : a === ALONG - 2 ? 1.5 : a === ALONG - 3 ? 1.2 : 1
+        const cuff = a > ALONG ? 0.04 : a === ALONG ? 1.15 : a === ALONG - 1 ? 1.5 : a === ALONG - 2 ? 1.5 : a === ALONG - 3 ? 1.2 : 1
         const r = thick * (ARM.thick - 0.2 * u) * nose * cuff
+        const gone = Math.min(1, Math.max(0, (u * long / (thick * ARM.thick) - STAND.seat[0]) / (STAND.seat[1] - STAND.seat[0])))
+        const deep = (r / nose) * (1 - gone * gone * (3 - 2 * gone))
         for (let j = 0; j <= ROUND; j++) {
           const w = (j / ROUND) * Math.PI * 2
           const c = Math.cos(w)
@@ -398,6 +401,11 @@ export function makeStand(): Stand {
           nor[k] = nx
           nor[k + 1] = ny
           nor[k + 2] = nz
+          const q = (k / 3) * 4
+          seat[q] = t3.x
+          seat[q + 1] = t3.y
+          seat[q + 2] = t3.z
+          seat[q + 3] = deep
           k += 3
         }
       }
@@ -409,6 +417,7 @@ export function makeStand(): Stand {
     }
     position.needsUpdate = true
     normal.needsUpdate = true
+    sunk.needsUpdate = true
     shoes.instanceMatrix.needsUpdate = true
   }
 
@@ -459,7 +468,6 @@ export function makeStand(): Stand {
       shadeBase.dispose()
       rimMat.dispose()
       backMat.dispose()
-      rimHose.dispose()
       for (const s of shades) s.stuff.dispose()
     }
   }

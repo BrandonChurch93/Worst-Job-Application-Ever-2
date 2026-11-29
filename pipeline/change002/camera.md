@@ -447,3 +447,283 @@ What I SEE
 - Hands (`proof/camera/mend4-hands.jpg`, 48.0 and 49.0 s): before, hand, shoe, shoe, hand touch in one row; after, each hand is apart from the shoes with page between and a little higher on the screen. They are still close to level with the shoes.
 
 `emberOf` in `src/boss/finish/acting.ts` and its test (`tests/b-finish.test.ts:160` to 167) are as they were: the page now says `ember: 0`, which is the "unless the fight says otherwise" that test names. `tests/b-finish.test.ts:187` (the arms drop) is green.
+
+## The hoses' winding turned, their ends seated in the body (the Builder's ruling of 19:56Z, 28 November)
+
+Checks ran on 2ac15398 with the three changed files on top. Before is 2ac15398 itself.
+
+What changed
+- `src/cursor/act/arms.ts` and `src/cursor/stand/figure.ts`: the triangles of the arm and leg hoses are wound the other way, so the wall that faces the camera is drawn and not the far wall seen through the near one. The hoses' rim on the stand is now the gloves' and shoes' own rim material; the second one that existed only for the old winding is gone.
+- The ends are pulled back in depth alone. Each point of a hose carries the hose's direction and how deep it sits (`aSeat`); where a hose leaves the body its near wall is written at the depth its far wall has, so the body covers it as it covered the far wall before. Nothing moves on the screen, no point of the model moves, the radius is the same, the shadows are thrown from the same shape. Arms sit so for 5 of their own radii and not at all from 8 (`ARM.seat`), legs for 2 and not at all from 4 (`STAND.seat`).
+- One ring of 0.04 radius more shuts the hand end and the shoe end: with the near wall drawn, the open end let the ground show as a pale sliver between cuff and glove (8760, right wrist).
+- The acting and the timing of the arms are as they were: no pose, path or number of the rig is touched.
+
+The live site: STATED from the code, not drawn. One class, `CursorView` in `src/cursor/view.ts`, made once in `src/shell/view.ts`, draws the arrow for the film and for the live site, with one `makeArms` and one rubber. The capture tool draws the film and the opening only, so there is no picture of the live site here; frame 2520 is the same step 1 page.
+
+MEASURED at 1920 by 1080, tier final. Counted on masks: the same frames drawn with the arms magenta, the legs blue, the gloves cyan, the shoes yellow and the body green, before and after, each px given to the part whose colour it shows. So the counts are over the whole figure on each frame, not only at the joins.
+
+| frame | what | hose px before | after | hose px where the body was before | of those on the white face | new hose px on px with no part before, within 12 px of the body | new over gloves | new over shoes |
+|---|---|---|---|---|---|---|---|---|
+| 2520 | tug of war | 5637 | 5690 | 0 | 0 | 6 | 19 | 0 |
+| 8760 | power-up, both fists raised | 3683 | 4224 | 0 | 0 | 1 | 0 | 486 |
+| 9900 | behind the arrow | 23449 | 27556 | 0 | 0 | 0 | 0 | 2576 |
+| 10362 | the kneel | 4545 | 6111 | 0 | 0 | 4 | 523 | 643 |
+| 10452 | the fist on the button | 2316 | 3980 | 0 | 0 | 22 | 341 | 534 |
+
+- 4950, the vacuum fight: the arrow has no arms there; 0 px differ.
+- The px outside the body where there was none before are not 0: 6, 1, 0, 4 and 22 within 12 px of the body. They lie along the hoses' own edges where the near wall's edge falls a px beside the far wall's.
+- The new px over gloves and shoes are the cuffs: the near wall of the cuff now covers the top of the glove or shoe it ends in. At 9900 the legs are seen from behind and close, so the count is large.
+- The other new px are hose where the ground showed through the hose before: the kneeling legs lying on the soot had their far wall under the ground.
+- On 10452, 3 px of the white face are 30 levels or more darker than before, none of them hose by the mask.
+- Drawn width of an arm on a clear stretch, px, median across the hose: 2520 right arm 16.89 before and after, left arm 17.0 and 17.0; 10362 right arm 23.0 and 23.0, left arm 19.0 and 19.0. In those boxes the hose's px are the same px, but for 1 px in the last. Gain 0.
+- One frame drawn twice in one session: 10362 twice as the first frames, 0 px. Drawn again after 2520 in the same session, 2 px differ by 1 level, at (989,735) and (990,736), where the left arm passes behind the body's edge. Before the turn the same order gave 0 px. Cause UNKNOWN.
+- `npx tsc --noEmit -p .` exit 0. The tests of the cursor's model, its acting, the finish, the tug and the stand-ins, 27 files: 24 passed, 3 skipped, 342 tests passed, 11 skipped, exit 0. No pinned picture and no pinned number moved.
+
+What I SEE (`proof/camera/winding-2520.jpg`, `-4950`, `-8760`, `-9900`, `-10362`, `-10452`; before above, after below, real size left, 3 times right)
+- 2520: before, each arm is a dark band with a paler band along one side; after, each is one round tube, darkest at its edges, that goes behind the body's outline.
+- 8760: after, the raised arms are round tubes; no pale sliver at the right wrist.
+- 9900: after, the legs begin behind the body's lower edge; no cap stands into the body's shape.
+- 10362: before, the left arm is a ring with black streaks like a comb inside it and the ground seen through; after, it is a solid round tube that passes behind the body's left edge. A piece of leg by the stem that the ground hid before is now seen.
+- 10452: after, the arm's closed shoulder end shows beside the body's edge as a round grey end with a dark slit of about 6 by 3 px, where before there was a black pit of about 20 by 12 px (`proof/camera/winding-10452-end.jpg`, 6 times). Not mended. Order (b) below found that the round end is not the shoulder's end but a fold of the hose.
+
+## Order (c): 10362 drawn after 2520 differed in 2 px (the Builder's order of 21:47Z, 28 November)
+
+The cause, found by the way the order gave. A hook after each sample's draw wrote out, for all 24 samples of a frame: the camera's and every drawn piece's matrices, every vertex buffer of every drawn piece (positions, normals, the seat's depth), every material's flags and uniforms, every light and its shadow camera, and the list of opaque pieces in the order they were drawn. 10362 fresh against 10362 after 2520 in one session:
+
+- MEASURED the same, bit for bit: the camera, every matrix, every vertex buffer of the standing arrow (so the rig and the seat keep nothing), the bounds and the lit rect.
+- MEASURED not the same: the order of the opaque pieces. Fresh, the body was piece 34 and the arms' tube piece 35; after 2520 the tube, gloves, joints, legs and shoes were pieces 34 to 38 and the body 39. Nothing else in the list moved.
+- Why: `src/core/renderer.ts` line 416 draws opaque pieces of one render order in the order their materials were made (`material.id`). The rubber was one material for every pair of arms, made the first time any arms were asked for and kept in `shared` in `src/cursor/act/arms.ts`. The body's material is made anew each time a figure is made. So the rubber was older than the body when a frame with arms had been drawn before (hoses first, body last) and younger when the finish was the first thing drawn (body first, hoses last). Where a seated hose and the body's edge are equally deep in the depth buffer the later drawn of the two is seen (`depthFunc` less or equal): the 2 px at (989,735) and (990,736).
+- The same order was history's before the turn too; the far wall then met the body's edge at no px that tied on these frames.
+
+The mend, in `src/cursor/act/arms.ts` and `src/cursor/stand/figure.ts`: each pair of arms makes a rubber of its own when it is made (the grain and the hands' shapes stay shared), and the standing arrow makes its arms before its body. The hoses are then always drawn before the body, and at a tie the body is seen. The lying arrow makes its body before its arms, as it did, so there the body is always drawn first. Nothing is worked out per frame for it. The hook is not in the commit.
+
+MEASURED after the mend, 1920 by 1080, tier final, five sessions (`10362,10362,2520,10362`; `8760,10362,9900,8760`; `10452,10362,2520,10452`; `2520,8760`; `9900,10452,2520`), px differing at all:
+
+| frame | against | px |
+|---|---|---|
+| 10362 fresh | 10362 again at once | 0 |
+| 10362 fresh | after 2520 | 0 |
+| 10362 fresh | after 8760 | 0 |
+| 10362 fresh | after 10452 | 0 |
+| 2520 fresh | after 10362; after 10452 and 10362; after 9900 and 10452 | 0, 0, 0 |
+| 8760 fresh | after 2520; after 10362 and 9900 | 0, 0 |
+| 9900 fresh | after 8760 and 10362 | 0 |
+| 10452 fresh | after 9900; after 10362 and 2520 | 0, 0 |
+
+Each of the five frames drawn fresh is the picture of the sheets of 9e592569 to the pixel (0 px), so the counts and widths above stand.
+
+Still not the same between the two orders, with 0 px to show for it: the last digit of the key's and the dome's shadow depth range and bias (for one, 790.5544909014748 against 790.5544909014739; the matrices made of them are the same as 32 bit numbers), and at 8760 the uniforms `pointShadowMatrix` and `arenaScorch`. Their causes are UNKNOWN and not looked for; they are not in the standing arrow.
+
+Test: `tests/b-camera.test.ts`, "its hoses are drawn before its body whatever pair of arms was made before it".
+On the figure of before it failed with `expected 37 to be less than 34`.
+
+## Order (b): the slit at the shoulder on 10452 (the Builder's order of 21:47Z, 28 November)
+
+The cause, MEASURED by writing out the hoses' vertex buffers and the camera of frame 10452 and drawing the triangles by hand. The round grey end is not the shoulder's nose. The arm's first ring is inside the body, at about (1059, 713) on screen. The hose leaves through the body's rim to the left and turns down within about 5 rings while it is 24 px thick, so the bend's radius (about 6 px) is less than the hose's (12 px) and the tube folds. Between rings 4.5 and 5.6 pieces of the far wall are turned with their faces to the eye. Since the winding was turned they were drawn; their normals point away from the eye, so they were shaded near black (levels 6 to 43 beside 80 to 110), and the seat does not push them back, so they won over the seated near wall. That band was the slit at (1030 to 1033, 703 to 706) and the upper of the two notches in the white edge at (1039 to 1041, 717 to 718).
+
+The mend, in `seat` in `src/cursor/act/arms.ts` alone: the rubber does not draw a piece whose face and whose normal disagree (the face's own direction, from the screen derivatives of the eye space position, against the smooth normal, less than minus 0.2). The legs' rubber goes through the same `seat`. No shape, radius, pose or timing is changed.
+
+A second thing was tried and not taken: seating the near wall at the plane under the hose instead of at the far wall. It hid the lower notch too (0 px of the white face changed on 10452) but changed the kneeling leg's start on 10362 (677 px, 131 by over 30 levels) and 7873 px on 9900. One pass was the limit, so it is out.
+
+MEASURED, 1920 by 1080, tier final, against the pictures of 6d2e4bf2 (before this order) and of 2ac15398 (before the turn):
+
+| frame | px differing from 6d2e4bf2 (over 8, over 30, most) | white face px changed by over 8 against before the turn | body px (mask before) over 8 apart |
+|---|---|---|---|
+| 2520 | 0 | 0 | 1 |
+| 4950 | 0 | no arms | no arms |
+| 8760 | 11 (2, 0, 26), one spot at (936 to 939, 560 to 562) | 0 | 1 |
+| 9900 | 1161 (262, 0, 23) | 0 | 0 |
+| 10362 | 0 | 0 | 0 |
+| 10452 | 230 (43, 24, 140) | 4, all darker by 30 or more | 7 |
+
+- The slit: of the hose's px in the box (1015 to 1050, 690 to 735) on 10452, those 40 or more levels darker than the median of the hose's px within 4 px: 6 before this order (the most 76.6 darker), 0 now (the most 12.9).
+- The white face on 10452 (px of the body's mask before the turn at level 170 or more, 5493 px): 4 px darker by over 8, at (1033,725) 171 to 111, (1032,726) 172 to 78, (1033,726) 248 to 37, (1033,727) 251 to 202. At 6d2e4bf2 it was 8, 7 of them by 30 or more. NOT MET: the bar was 0. These 4 are the lower notch. There the arm's far wall itself stands a hair in front of the white face's corner; before the turn the far wall showed there as a pale nick.
+- The counts of the table of ruling (1) on the five frames (2520, 8760, 9900, 10362, 10452): hose px over body 0, 0, 0, 0, 0; over the white face 0, 0, 0, 0, 0; hose px 5690, 4224, 27556, 6111, 3977 (10452 was 3980); new over none near the body 6, 1, 0, 4, 20 (10452 was 22); over hands 19, 0, 0, 523, 341; over shoes 0, 486, 2576, 643, 534. By that table's own count (white px at level 200 or more, 30 or more darker) 10452 has 2 where it had 3. Not worse on any frame.
+- 9900: NOT MET, a new fault. The 1161 px lie at (1364 to 1413, 474 to 533), where the right arm leaves the body, out of focus in that shot. On the masks the arm has a HOLE there now: about 196 px of the mask at (1389 to 1403, 481 to 498) are no longer the arm's colour, and the room behind shows through (`proof/camera/fold-9900-far-mask.jpg`, 5 times: masks before the turn, 6d2e4bf2, now, the trial not taken; `proof/camera/fold-9900-far.jpg`, 6 times, the pictures). In the picture the blurred arm's dark core is paler by at most 23 levels. Why: where a hose is folded inside out the piece of far wall faces the eye and the piece of near wall in front of it faces away, so the near piece is never drawn (one side only), and with the far piece dropped nothing is left unless another stretch of hose lies behind. On 10452 another stretch does; on 9900 none does. Not mended: one pass was the limit. A mend would draw both sides of the hose and keep, of every piece, the one whose normal looks at the eye.
+  CORRECTED at 23:58Z, see "The fold rule after the last tone pass" below: this reading of 9900 was WRONG. The dropped pieces there are front faces, not a hose turned inside out, and drawing both sides changed 0 px over 8.
+- Widths on the clear stretches, px, median across the hose, before the turn and now: 2520 right arm 16.89 and 16.89, left arm 17.0 and 17.0; 10362 right arm 23.0 and 23.0, left arm 19.0 and 19.0. In those boxes the hose's px are the same px but for 1 in the last, as before.
+- One frame twice in one session: 10362 twice 0 px; 10362 after 2520 0 px; both equal to the single fresh picture, 0 px.
+
+What I SEE (`proof/camera/fold-10452.jpg`: 6d2e4bf2 above, now below, real size left, 3 times right; `proof/camera/fold-10452-end.jpg`: 9 times, before the turn, 6d2e4bf2, now)
+- At 9 times the grey end is one smooth lit lobe with no dark slit; it still stands there as a round end beside the body's edge, because the hose is still folded under it. At real size I see a small pale bump on the arm beside the white edge.
+- The white edge above the corner is an even stair. At the corner 2 dark px and 2 greyed px remain.
+
+Test: `tests/b-camera.test.ts`, "its rubber does not draw a piece of a hose that faces the eye with its back, and seats a hose at its far wall". It reads the two shader texts the rubber makes; it does not draw a picture.
+On the rubber of before it failed with `expected -1 to be greater than 5144`.
+
+`npx tsc --noEmit -p .` exit 0. The tests of the cursor's model, its acting, the finish, the tug and the stand-ins, 24 files: 24 passed, 344 tests passed, 5 skipped, exit 0.
+
+## Order (2): the tone of the rubber (the Builder's orders of 21:47Z and 23:02Z, 28 November)
+
+MEASURED before any tuning. Level is luma (0.2126, 0.7152, 0.0722) of the 8 bit picture; every figure is a median.
+
+The approved sheet, `references/approved-002/finish-poses.png`, the Powering up figure. Boxes set by hand on clear stretches, dark px (below 150) worn in by 2 px; the white face is a polygon inside the outline.
+
+| part | level | of the white face (208.1) |
+|---|---|---|
+| arms | 24.3 | 0.117 |
+| legs | 35.8 | 0.172 |
+| arms and legs together | 32.4 | 0.156 |
+| fists | 35.2 | 0.169 |
+| shoes (they stand in the gold flames) | 70.4 | 0.338 |
+| fists and shoes together | 47.8 | 0.23 |
+
+Of the limbs' px 7.5 percent are over twice the limbs' median. The limbs' median colour is 42, 31, 13.
+
+The film, 1920 by 1080, tier final. Parts by the masks (each part drawn in a flat colour), worn in by 1 px; the white face is the body's px at level 170 or more.
+
+| frame | state | limbs | fists and shoes | white face | limbs of face | fists and shoes of face | px over twice the limbs' median |
+|---|---|---|---|---|---|---|---|
+| 8760 | before the turn (2ac15398) | 34.2 | 65.4 | 252.1 | 0.136 | 0.259 | 6.2 percent in 9 parts |
+| 8760 | after the turn (1b948a1d) | 69.6 | 65.6 | 252.1 | 0.276 | 0.260 | 0 |
+| 2520 | before the turn | 39.1 | 52.2 | 231.4 | 0.169 | 0.226 | 0.4 percent |
+| 2520 | after the turn | 56.1 | 52.9 | 231.4 | 0.243 | 0.229 | 0 |
+
+So before the turn the limbs were dark because the eye saw the hose's far wall from inside, with normals turned away; the fists and shoes were never dark. The rubber itself, lit, is at about a quarter of the white face.
+
+### The pass
+
+The bar, as set at 23:02Z: arms and legs together 0.12 to 0.17 of the white face on 8760 and on 2520; fists and shoes together 0.18 to 0.26; highlight px 3 to 12 percent of each limb, in one band; widths unchanged; other frames the same picture where no limb shows. From the order of 21:47Z: on 2520 the limbs within 6 levels of before the turn; limbs and fists within 10 levels of each other; 0 px of the body and the white face changed.
+
+The change, in `rubberOf` in `src/cursor/act/arms.ts`, numbers of the one rubber only (hoses, hands and shoes are all that rubber): colour 0x222223 to 0x080808, `specularIntensity` 0.85 to 0.32, and a coat over it, `clearcoat` 0.25 with `clearcoatRoughness` 0.18. Roughness 0.56 and the grain stay. The light, the flames, the ground and the body are not touched. The numbers were found on draft pictures of 8760 and 2520 with the rubber's numbers set from outside (26 sets); that tool is not in the commit.
+
+What makes the tone, MEASURED on 2520 at tier draft: with no reflection of the studio the rubber is at level 27, with it at 57; with the colour pure black it is still at 46. So the old pale tone was the wide reflection, not the colour.
+
+MEASURED after the pass, 1920 by 1080, tier final, the same masks:
+
+| frame | limbs | arms | legs | fists and shoes | fists | shoes | white face | limbs of face | fists and shoes of face |
+|---|---|---|---|---|---|---|---|---|---|
+| 8760 | 40.3 | 49.4 | 36.4 | 38.1 | 37.2 | 39.3 | 252.1 | 0.160 | 0.151 |
+| 2520 | 33.2 | 33.2 | none | 30.2 | 30.2 | none | 231.4 | 0.144 | 0.131 |
+| 9900 | 48.1 | none in focus | 48.1 | 41.2 | 90.3 | 40.6 | 198.4 | 0.242 | 0.208 |
+| 10362 | 26.1 | 25.9 | 26.9 | 25.9 | 21.9 | 36.2 | 252.1 | 0.104 | 0.103 |
+| 10452 | 23.1 | 22.2 | 28.2 | 24.9 | 21.9 | 30.9 | 250.1 | 0.093 | 0.100 |
+
+Against the bar:
+- Limbs on 8760: 0.160. MET. Limbs on 2520: 0.144, MET; 5.9 levels under before the turn (39.1), MET by 0.1.
+- Fists and shoes: 0.151 on 8760 and 0.131 on 2520. NOT MET, the bar is 0.18 to 0.26. On 8760 no flame stands at a shoe; the two shoes are at 34.1 (right) and 45.1 (left); without the left shoe 0.146, without the right 0.152, fists alone 0.148. Hoses, hands and shoes are one rubber and the hands come out a little under the hoses in every set tried, so with one rubber the limbs cannot be under 0.17 and the hands over 0.18. On the approved sheet the fists alone are at 0.169 and the 0.23 is the shoes in the flames.
+- Limbs and fists within 10 levels: 2.2 on 8760, 3.0 on 2520. MET.
+- Highlight px (over twice the limbs' median) on 8760: 7.4 percent of all limb px, MET as a whole; by limb 14.1 (left arm), 13.7 (right arm), 3.0 (left leg), 1.2 (right leg): NOT MET for the two arms (over 12) and the right leg (under 3). Against each limb's own median: 10.9, 5.1, 3.1, 1.8. In one band: NOT MET as counted, the px over the line lie in 23 pieces, the largest 38 px: the band's brightest stretches, broken by the grain and by the bends. On 2520: 14.2 percent, the left arm 25.1 and the right 2.7: NOT MET for the left arm, whose whole upper side faces the studio's light.
+- White face px changed by over 8 against 1b948a1d: 0 on each of the five frames. Body px changed by over 8: 0 on each. Body px changed at all: 64, 97, 55, 130, 135 (2520, 8760, 9900, 10362, 10452), by at most 4 levels 3 px or more from the rubber. So "0 px changed" is NOT MET to the last level, MET over 8.
+- 4950, no limb: 0 px differ. MET.
+- Widths: no shape code is touched and the masks were not drawn again; not measured anew.
+- 9900 is not in the bar: the legs are seen close from behind in blue light and stand at 0.242.
+
+What I SEE (`proof/camera/tone-8760.jpg`, `tone-2520.jpg`, `tone-9900.jpg`, `tone-10362.jpg`, `tone-10452.jpg`: 1b948a1d above, after below, real size left, 3 times right; `tone-8760-beside-approved.jpg`: the approved Powering up figure beside 8760 before and after)
+- 8760: the limbs, fists and shoes are near black where they were brown grey. Along the upper side of each arm and the left leg runs one thin pale line. On the knuckles and on each shoe there are small bright points. Beside the approved figure: its rubber has a wider, softer light along the top and no points; mine is a thinner line and points.
+- 2520: the arms are darker; the left arm has a pale band along its outer side about a third of its width.
+- 9900: the near leg, out of focus, has a thin pale line down it with a small orange point at its upper end, where before it had a wide grey sheen. It looks like a scratch to me.
+- 10362 and 10452: the limbs are darker on the dark ground (0.10 of the face) and stand out from it less than before.
+
+Test: `tests/b-camera.test.ts`, "its rubber is near black with a narrow band of gloss over a dim wide sheen" (the rubber's numbers; it draws no picture). On the rubber of before it failed with `expected 0.01680737574872402 to be less than 0.004`.
+
+`npx tsc --noEmit -p .` exit 0. The same 24 test files: 24 passed, 345 tests passed, 5 skipped, exit 0.
+
+### The last pass (the Builder's ruling of 23:51Z, 28 November)
+
+The ruling: the dark is accepted, one rubber stays, the light on it is not accepted (a thin line on 8760, points on knuckles and shoes, a streak with an orange point down the near leg on 9900). The bar for the fists is corrected to 0.13 to 0.19 of the face on 8760; shoes are not judged by ratio where flames light them.
+
+The change, in `rubberOf` alone: the coat is taken off (clearcoat 0), roughness 0.56 to 0.48, specularIntensity 0.32 to 0.45. Colour 0x080808 and the grain stay. The line, the points and the streak were all the coat's mirror picture of the lamps; without it the sheen comes from the rubber's own roughness. Found on 16 draft sets with a scratch tool (not committed): a coat of any roughness up to 0.5 kept points or made the limbs too pale, and the grain's strength made no difference to the sheen.
+
+MEASURED at 1920 by 1080, tier final, parts by the masks of 1b948a1d, luma, against the white face's median:
+- (a) 8760: limbs 42.0, 0.167 (arms 50.2, legs 37.2); fists 37.1, 0.147, 4.9 levels from the limbs; shoes 40.2 (right 34.3, left 46.3). 2520: limbs 33.1, 0.143; fists 29.2, 0.126. MET; 8760 stands at the upper edge of the bar (0.17).
+- (b) The sheen on 8760, cut across each limb at every point of its middle line, each cut averaged over 5 px along the limb, the outer 2 px of the limb left out, the line half way between the limb's median and the mean of its brightest tenth. Right arm: 4 px of 17 over the line in one run, a fifth to a half of the width on 100 percent of 21 cuts: MET. Left arm: 3 px of 17, a fifth to a half on 36 percent of 11 cuts: NOT MET as counted (3 px is 0.18 of the width); the sheen dims toward the fist, so against each cut's own peak it is 4 px and 64 percent. The fall on each side, from the peak down to a tenth of its height over the limb's median: right arm 4 and 3 px, left arm 3 and 3 px, 3 px or more on both sides on 100 percent of cuts of both arms. Counted from nine tenths to one tenth of the height it is 2 and 2 px on both arms: by that stricter count NOT MET. At 3c34a570 the same counts gave 2 px of 17 on 0 and 5 percent of cuts.
+- (c) Points (a connected piece under 12 px more than 60 levels over its own part's median, hoses, hands and shoes each by itself): 8760 0 (21 at 3c34a570), 2520 0, 10362 0, 10452 0. 9900: 0 on the legs and the near shoe; 5 pieces counted on the far shoe at (1707 to 1722, 999 to 1002), which is the blurred lower edge of the shoe where the pale ground is mixed in; I see no point of light there (at 3c34a570 4 were counted on that shoe).
+- (d) 9900, the near leg: pieces more than 25 levels over the leg's median, longer than 30 px and narrower than 6 px: 0 (1 at 3c34a570, 76 px long and 4.9 px wide). Orange px: 0.
+- (e) Limb against the ground in a band 6 px outside its edge, medians. 10362: right arm 27.1 and 85.3 (58.1 apart), left arm 22.9 and 62.4 (39.5), legs 20.9 and 66.7 (45.8), 29.9 and 83.4 (53.4). 10452: arms 28.9 and 68.8 (39.9), 19.7 and 97.0 (77.4), leg 27.6 and 59.4 (31.8). Edge px under 12 levels apart: 0 percent on six limbs, 8 percent on the arm at the button on 10452.
+- (f) Against 1b948a1d: white face px over 8 levels 0 on 2520, 8760, 9900, 10362, 10452; body px over 8 in any channel 0 on each (px that differ at all 68, 98, 57, 132, 138, by at most 4). 4950: 0 px differ.
+
+What I SEE (`proof/camera/tone2-8760-beside-approved.jpg`: the approved figure, 1b948a1d, 3c34a570, this pass; `tone2-9900.jpg`, `tone2-10362.jpg`, `tone2-10452.jpg`, `tone2-2520.jpg`: 3c34a570 above, this pass below, real size left, 3 times right)
+- 8760: limbs, fists and shoes stay near black. Along the upper side of each arm and leg lies one soft band, brown from the gold light; no line, no points on knuckles or shoes. Beside the approved figure: its sheen is grey, smoother and a little wider; mine shows the grain in the band.
+- 9900: the line and the orange point on the near leg are gone. In their place a wide dim band with the grain in it, close to what the leg had at 1b948a1d but darker.
+- 2520: the band on the left arm is a little dimmer than at 3c34a570 and as wide.
+- 10362 and 10452: the limbs are black hoses on a grey ground with a faint sheen on their upper sides; I can follow each one.
+
+Test: `tests/b-camera.test.ts`, "its rubber is near black with one wide soft sheen and no coat of gloss" (the rubber's numbers; it draws no picture). On the rubber of 3c34a570 it failed with `expected 0.25 to be +0`.
+
+`npx tsc --noEmit -p .` exit 0. The same 24 test files: 24 passed, 345 tests passed, 5 skipped, exit 0.
+
+## The fold rule after the last tone pass (the Builder's rulings of 00:00Z and 00:22Z, 29 November)
+
+Head ec152e5d carries the first number, -0.2. Nothing of this section is committed in `src`; it is a record of what was drawn and counted.
+
+### The cause on 9900, corrected
+
+MEASURED by writing out the hoses' vertex buffers and the camera of 9900 and drawing the triangles by hand: the pieces the rule dropped on 9900 are front faces whose smooth normals stand 100 to 125 degrees off the true face (the rule's number between -0.2 and -0.6), on rings sheared by the bend. They are not the far wall seen from inside. Drawing both sides of the hose (tried, not committed) changed 0 px over 8 on 9900. On 10452 the slit's pieces stand at -0.7 to -1.0. So one number between the two was tried: -0.65, one side drawn (T), against no rule at all (N, the geometry of 6d2e4bf2).
+
+### Step 1: N and T on 10452, tier final, the final rubber
+
+Inside the arm at the bump (box x 1015 to 1050, y 690 to 735, arm px by the mask, pieces more than 12 levels darker than the arm's median there, 8-connected):
+
+| | arm median | piece at the slit's place | other pieces | slit count (40 or more darker) | white face px darker by over 8 against before the turn |
+|---|---|---|---|---|---|
+| N | 45.9 | 6 px at (1031 to 1033, 705 to 707), most 43.9 | 2 px (12.7), 1 px (12.8) | 2, most 48.1 | 8: the four known and (1040,717), (1039,718), (1040,718), (1041,718) |
+| T | 48.1 | none | 5 px (14.9) at (1015 to 1016, 728 to 731), 4 px (15.0) at (1036 to 1039, 698 to 699), 4 px (13.2) at (1022 to 1024, 715 to 716), 2 px (14.0), 1 px (12.9) | 0, most 13.5 | 4, the four known |
+
+The largest piece of shading on T is 5 px, 14.9 levels, at the box's left edge. With the old rubber the slit on N was 9 px and 71.0 darker. On 9900 the white face differs by 0 px over 8 on both.
+
+### Step 2: the sparse sweep, T against N, draft, the final rubber
+
+86 frames each: every 15th of 8580 to 8955 and of 9660 to 10515, plus 10362 and 10452. Limbs are not drawn on 8580 or from 8895 on, and 10515 is the next unit. Masks of N and T were drawn on the 22 frames that differ.
+
+64 frames differ by 0 px over 8; all 26 of the power-up differ in 0 px at all.
+
+| frame | px over 8 (over 30, most) | hose px of N's mask not hose in T's (of them 2 px or more inside the hose) | reading |
+|---|---|---|---|
+| 9720 | 29 (0, 14) | 0 | closes a notch |
+| 9735 | 84 (7, 71) | 1 (0) | closes a notch |
+| 9750 | 81 (17, 61) | 0 | closes a notch |
+| 9765 | 79 (14, 56) | 2 (0) | closes a notch |
+| 9780 | 94 (18, 58) | 3 (0) | closes a notch |
+| 9795 | 47 (0, 25) | 1 (0) | closes a notch |
+| 9810 | 43 (0, 25) | 1 (0) | closes a notch |
+| 9825 | 33 (0, 19) | 1 (0) | closes a notch |
+| 9840 | 22 (0, 15) | 0 | closes a notch |
+| 9870 | 3 (0, 10) | 0 | other, shading |
+| 9930 | 64 (1, 75) | 24 (6) at (1542 to 1546, 516 to 525) | opens a hole |
+| 9945 | 31 (0, 13) | 25 (23), 22 in one piece at (1625 to 1630, 525 to 531) | opens a hole by the mask; not seen in the picture |
+| 9960 | 41 (0, 12) | 0 | other, shading |
+| 9990 | 167 (36, 40) | 80 (40) at (1895 to 1914, 1057 to 1066) | opens a hole |
+| 10095 | 31 (1, 32) | 0 | other |
+| 10110 | 31 (3, 38) | 0 | other |
+| 10125 | 40 (7, 58) | 0 | other |
+| 10452 | 34 (14, 213) | 2 (0) | closes a slit |
+| 10455 | 83 (36, 204) | 12 (0) | closes a slit |
+| 10470 | 30 (13, 225) | 7 (0) | closes a slit |
+| 10485 | 20 (10, 70) | 7 (0) | closes a slit |
+| 10500 | 16 (3, 41) | 5 (0) | closes a slit |
+
+- Where the mask opens on 9930, 9945 and 9990, T shows none of the figure: the room behind. On no frame is a px hose in T that was not hose in N.
+- 9975 and 10005 differ by 0 px over 8. The holes stand between 9916 and 9959 and between 9976 and 10004.
+- N's slit at the shoulder is on 10452 to 10500 and not on 10440. Hose px 20 or more levels darker than the hose's median in the spot's box, N and T: 14 and 6, 15 and 3, 11 and 0, 13 and 6, 3 and 0.
+- 10095 to 10125: the two differ inside a black star on the hose's round end; the dark px are as many in T as in N (27 and 27, 61 and 59, 56 and 54).
+
+What I SEE (`proof/camera/fold2-step1-10452.jpg`: N left, T right, 4 times, final; `proof/camera/fold2-holes.jpg`: 9930, 9945, 9990, N picture, T picture, N mask, T mask, 4 times, draft)
+- 10452: on N a short black notch in the arm's upper side at the bump; on T none, the bump a little flatter. Both keep the small dark tooth in the white below it.
+- 9990: on T a pale round spot about 16 px across on the blurred brown limb near the frame's lower right corner, and the same spot in T's mask. N has none.
+- 9930: on T one pale px with a faint halo on the limb. 9945: I see no difference at this size.
+
+By the cut of the mask T opens a hole on three frames, so it was not committed then; the Builder ruled between N and T after the same frames at final (below).
+
+### A correction on the cut of the mask count
+
+The column "hose px of N's mask not hose in T's" comes from a cut: a px counts as hose when it is within 70 levels of the mask's colour. On 9930, 9945 and 9990 the limb is far out of focus and its mask colour is washed, so many px stand right at that cut. MEASURED: where the count found the holes the two masks themselves differ at draft by at most 57 levels on 9930 (1 px over 30), 10 on 9945 and 24 on 9990, and at final by at most 10, 9 and 9. The mask does not open to bare room there; it thins by those levels. The rule does drop pieces there with nothing behind them, and the lens's blur spreads the gap thin.
+
+### The three frames at final, N against T
+
+| frame | hose in N's mask, not in T's, by the cut (2 px or more inside) | the masks' own difference there, most | picture px over 8 (over 30, most, in one channel) | the spot in luma, T over N: most, mean |
+|---|---|---|---|---|
+| 9930 | 22 (4) at (1542 to 1545, 515 to 525) | 10 | 66 (0, 17) | 8.9, 6.0 |
+| 9945 | 22 (21) at (1625 to 1629, 526 to 533) | 9 | 31 (0, 13) | 7.0, 5.8 |
+| 9990 | 29 (0) at (1903 to 1914, 1053 to 1062) | 9 | 176 (0, 18) | 8.8, 5.8 |
+
+At draft the same frames were 64 (1 over 30, most 75), 31 (0, 13) and 167 (36, 40).
+
+What I SEE (`proof/camera/fold2-final.jpg`, 4 times: 9930, 9945, 9990 as N picture, T picture, N mask, T mask; last row 10452 N and T): on the three frames I cannot tell N's picture from T's; T's mask on 9990 is a shade paler in its lower right. At real size, N over T, I saw no spot on any of the three. On 10452 N has the short black notch on the arm at the bump and T has none.
+
+### The ruling (01:13Z): T
+
+The fold rule is committed at -0.65, one side drawn: in `seat` in `src/cursor/act/arms.ts`, the one number changed from -0.2. A piece is not drawn when its smooth normal stands more than about 130 degrees off its true face. No shape, radius, pose or timing is changed.
+
+Test: `tests/b-camera.test.ts`, "its rubber does not draw a piece of a hose that faces the eye with its back, and seats a hose at its far wall" pins the number, that the rule stands once in the shader, and that the rubber draws its front side only. On the rubber of ec152e5d it fails with `expected -1 to be greater than 5144`.
+

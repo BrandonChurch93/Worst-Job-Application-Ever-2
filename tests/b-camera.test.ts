@@ -11,6 +11,7 @@ import { lineTimes } from '../src/audio/standin'
 import { CAMERA, CLOSE, FINISH, LAST, LOOK1_ON, SHOUT, SHOUT_LINE, SHOUT_RULE, shoutFloor, shoutOf, type ShoutMarks } from '../src/boss/tune'
 import { finishNow, viewOf } from '../src/boss/viewof'
 import { config, stepHz } from '../src/config'
+import { makeArms } from '../src/cursor/act/arms'
 import { makeStand } from '../src/cursor/stand/figure'
 import { POSES, at, toPage } from '../src/cursor/stand/rig'
 import { pages } from '../src/pages'
@@ -814,6 +815,55 @@ describe('the standing arrow drawn in pieces of the film', () => {
     expect(b).toEqual(a)
     run.dispose()
     alone.dispose()
+  })
+
+  it('its hoses are drawn before its body whatever pair of arms was made before it', () => {
+    const seen = new Set<number>()
+    for (let n = 0; n < 3; n++) {
+      if (n === 1) makeArms!().dispose()
+      const stand = makeStand()
+      const plane = stand.object.children[0]!
+      const body: number[] = []
+      plane.children[0]!.traverse((x) => {
+        const m = x as THREE.Mesh
+        if (m.isMesh) body.push((m.material as THREE.Material).id)
+      })
+      const rubber = new Set((plane.children[1]!.children as THREE.Mesh[]).map((m) => (m.material as THREE.Material).id))
+      expect(body.length).toBeGreaterThan(0)
+      expect(rubber.size).toBe(1)
+      const id = [...rubber][0]!
+      expect(id).toBeLessThan(Math.min(...body))
+      expect(seen.has(id)).toBe(false)
+      seen.add(id)
+      stand.dispose()
+    }
+  })
+
+  it('its rubber does not draw a piece of a hose that faces the eye with its back, and seats a hose at its far wall', () => {
+    const stand = makeStand()
+    const rubber = (stand.object.children[0]!.children[1]!.children[0] as THREE.Mesh).material as THREE.Material
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader }
+    rubber.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, null as unknown as THREE.WebGLRenderer)
+    const fold = shader.fragmentShader.indexOf('cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), vNormal ) < -0.65 * length( vNormal ) ) discard;')
+    expect(fold).toBeGreaterThan(shader.fragmentShader.indexOf('#include <clipping_planes_fragment>'))
+    expect(fold).toBeLessThan(shader.fragmentShader.indexOf('#include <map_fragment>'))
+    expect(shader.fragmentShader.split('dFdx( vViewPosition )').length).toBe(2)
+    expect(rubber.side).toBe(THREE.FrontSide)
+    expect(shader.vertexShader).toContain('float seatDeep = 2.0 * aSeat.w * max( 0.0, -dot( normalize( normalMatrix * normal ), seatAway ) )')
+    expect(rubber.customProgramCacheKey()).toContain('-seat')
+    stand.dispose()
+  })
+
+  it('its rubber is near black with one wide soft sheen and no coat of gloss', () => {
+    const stand = makeStand()
+    const rubber = (stand.object.children[0]!.children[1]!.children[0] as THREE.Mesh).material as THREE.MeshPhysicalMaterial
+    expect(Math.max(rubber.color.r, rubber.color.g, rubber.color.b)).toBeLessThan(0.004)
+    expect(rubber.clearcoat).toBe(0)
+    expect(rubber.roughness).toBeGreaterThan(0.4)
+    expect(rubber.roughness).toBeLessThan(0.55)
+    expect(rubber.specularIntensity).toBeGreaterThan(0.3)
+    expect(rubber.specularIntensity).toBeLessThan(0.6)
+    stand.dispose()
   })
 })
 
