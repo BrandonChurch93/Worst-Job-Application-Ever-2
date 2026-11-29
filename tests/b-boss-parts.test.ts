@@ -189,6 +189,25 @@ describe('making in parts', () => {
     expect(order.join('')).toBe('01234abc')
   })
 
+  it('a making taken in one go inside a frame\'s share does not wait though the time is up', () => {
+    const kept = new Set<number>()
+    const make = (): number => {
+      for (let i = 0; i < 4; i++) {
+        if (kept.has(i)) continue
+        mayWait()
+        kept.add(i)
+      }
+      return kept.size
+    }
+    function* outer(): Steps<number> {
+      yield
+      return whole(again(make))
+    }
+    const g = outer()
+    expect(slice(g, () => true).done).toBe(false)
+    expect(slice(g, () => true)).toEqual({ done: true, value: 4 })
+  })
+
   it('in a busy frame no long part is begun, in a full one nothing is made, and the frame after one without a part makes one part and no more', () => {
     const kept = new Set<number>()
     const order: string[] = []
