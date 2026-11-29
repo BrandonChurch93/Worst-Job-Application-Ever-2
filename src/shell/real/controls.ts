@@ -358,6 +358,39 @@ function capGrainPicture(): THREE.DataTexture {
   return t
 }
 
+// TRIAL (Order PV7j): the orange of the approved page's button deepens from its upper edge to its lower, and its green and blue
+// fall faster than its red. A cap's own colour is laid the same way: these are the shares of the material's colour that are kept
+// in red, green and blue at 0.55 of the cap's half height above its middle, at its middle and at 0.55 below, with one smooth
+// curve through the three. Measured against references/approved/page-look.png on step 4's Submit, film frame 7450.
+const CAP_DEEPER_AT = 0.55
+const CAP_DEEPER: readonly [readonly number[], readonly number[], readonly number[]] = [
+  [0.989, 0.836, 0.741],
+  [0.966, 0.743, 0.614],
+  [0.954, 0.648, 0.45],
+]
+// The curve as its three parts: the share at the middle, what one half height adds, and what its square adds.
+const capDeeper = (): string => {
+  const [up, mid, low] = CAP_DEEPER
+  const v = (f: (i: number) => number): string => `vec3( ${[0, 1, 2].map((i) => f(i).toFixed(5)).join(', ')} )`
+  const line = v((i) => (up[i]! - low[i]!) / (2 * CAP_DEEPER_AT))
+  const bend = v((i) => (up[i]! + low[i]! - 2 * mid[i]!) / (2 * CAP_DEEPER_AT * CAP_DEEPER_AT))
+  return `${v((i) => mid[i]!)} + ${line} * wjaUp + ${bend} * wjaUp * wjaUp`
+}
+// How high each point of a cap stands on the cap: 1 at its upper edge, -1 at its lower.
+function withCapUp(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const at = g.getAttribute('position')
+  let low = Infinity
+  let high = -Infinity
+  for (let i = 0; i < at.count; i++) {
+    low = Math.min(low, at.getY(i))
+    high = Math.max(high, at.getY(i))
+  }
+  const up = new Float32Array(at.count)
+  for (let i = 0; i < at.count; i++) up[i] = high > low ? ((at.getY(i) - low) / (high - low)) * 2 - 1 : 0
+  g.setAttribute('wjaCapUp', new THREE.BufferAttribute(up, 1))
+  return g
+}
+
 // The line of three.js by which a surface learns where it stands before the view.
 const CAP_PLACE_LINE = 'vViewPosition = - mvPosition.xyz;'
 const grainedCaps = new Map<THREE.Material, THREE.Material>()
@@ -376,16 +409,18 @@ function grainedCap(of: THREE.Material): THREE.Material {
     shader.uniforms.wjaCapGrain = picture
     shader.uniforms.wjaCapLitAt = litAt
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWjaCapAt;\nuniform vec2 wjaCapLitAt;\nuniform vec4 wjaKeyAt;')
+      .replace('#include <common>', '#include <common>\nattribute float wjaCapUp;\nvarying vec4 vWjaCapAt;\nuniform vec2 wjaCapLitAt;\nuniform vec4 wjaKeyAt;')
       .replace(CAP_PLACE_LINE, 'vViewPosition = - mvPosition.xyz - ( viewMatrix * vec4( wjaKeyAt.xy + wjaCapLitAt - modelMatrix[ 3 ].xy, 0.0, 0.0 ) ).xyz;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvWjaCapAt = vec3( position.xy, objectNormal.z );')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvWjaCapAt = vec4( position.xy, objectNormal.z, wjaCapUp );')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWjaCapAt;\nuniform sampler2D wjaCapGrain;')
+      .replace('#include <common>', '#include <common>\nvarying vec4 vWjaCapAt;\nuniform sampler2D wjaCapGrain;')
       .replace('#include <color_fragment>', `#include <color_fragment>
 	{
 		vec2 wjaAt = vWjaCapAt.xy * ${(CAP_GRAIN_PER_PIXEL / CAP_GRAIN_SIZE).toFixed(6)};
 		float wjaSpeck = texture2D( wjaCapGrain, wjaAt ).r + texture2D( wjaCapGrain, mat2( 0.7986, 0.6018, -0.6018, 0.7986 ) * wjaAt * 1.118 + vec2( 0.371, 0.113 ) ).r - 1.0;
 		diffuseColor.rgb *= 1.0 + ${(CAP_GRAIN ? CAP_GRAIN_DEPTH : 0).toFixed(4)} * smoothstep( 0.35, 0.9, vWjaCapAt.z ) * wjaSpeck;
+		float wjaUp = clamp( vWjaCapAt.w, -1.0, 1.0 );
+		diffuseColor.rgb *= ${capDeeper()};
 	}`)
   }
   m.customProgramCacheKey = () => `${of.customProgramCacheKey()}-cap-grain`
@@ -511,7 +546,7 @@ function capsule(s: Shape, round: number): THREE.Object3D {
     const top = h - BUTTON_CROWN
     const points: ProfilePoint[] = [[0, 0, true], [0, top - rise], ...arc(0, top - rise, wide, rise, 10).slice(1), ...[0.75, 0.5, 0.25, 0.05].map((t): ProfilePoint => [half - (half - wide) * t, top + BUTTON_CROWN * (1 - t * t)])]
     const stuff = s.tone === 'metal' ? materials().waiting : toneMaterial(s.tone)
-    const cap = mesh(shared(`cap:${dims(s)}:${round}`, () => sweep(outlineOf(s, 0, 18), profile(points))), stuff === materials().orange ? grainedCap(stuff) : stuff)
+    const cap = mesh(shared(`cap:${dims(s)}:${round}`, () => withCapUp(sweep(outlineOf(s, 0, 18), profile(points)))), stuff === materials().orange ? grainedCap(stuff) : stuff)
     // TRIAL (Order PV7d): a cap is drawn into a lamp's shadow map a hair farther from the lamp than it stands, so its own top is
     // never behind itself there and the cap does not shade itself. Its shade on the page and the shade it takes from what stands
     // over it are read from the same map as before. The step back is this mesh's alone: it is taken off again after its pass.
