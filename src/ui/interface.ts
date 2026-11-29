@@ -5,7 +5,7 @@ import { wallSeconds } from './clock'
 import { clockText } from './device'
 import { draw } from './glyphs'
 import { icon, setIcon } from './icons'
-import { BAR_WORDS, DOCK_CAPSULE } from './kept'
+import { BAR_WORDS, DOCK_CAPSULE, SKIP_NARROW } from './kept'
 import css from './interface.module.css'
 import { mountMenu } from './menu'
 import { names } from './names'
@@ -113,14 +113,17 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   }
   const live = el('div', css.live, root)
   // On a small picture the row keeps its least size and no longer fits the strip. It then stands above the picture where the window has room there, and on a capsule over the page where it has none.
-  // Where the whole row would end past the window's right edge, the control that skips a step shows its sign alone. Its words stay in the page as its name.
+  // Where the whole row would end past the window's right edge it takes the narrow form of SKIP_NARROW. The second line is taken only above the picture and where the window has room for it there. Under the sign alone the words stay in the page as its name.
   const fit = (r: { top: number; width: number }) => {
     root.dataset.tight = 'false'
     root.dataset.row = 'strip'
     const h = live.offsetHeight
     if (!h) return
     if (live.offsetTop + h / 2 > (STRIP * r.width) / PAGE_W) root.dataset.row = r.top >= h + ROW_ROOM ? 'above' : 'over'
-    if (live.getBoundingClientRect().right > document.documentElement.clientWidth - EDGE_ROOM) root.dataset.tight = 'true'
+    const past = () => live.getBoundingClientRect().right > document.documentElement.clientWidth - EDGE_ROOM
+    if (!past()) return
+    root.dataset.tight = SKIP_NARROW
+    if (SKIP_NARROW === 'line' && (root.dataset.row !== 'above' || r.top < live.offsetHeight + ROW_ROOM || past())) root.dataset.tight = 'sign'
   }
   place()
   // The picture may get its new size in a listener that runs after this one: look again once all of them have run.
@@ -412,6 +415,7 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
           skipDue = due
           if (!due && document.activeElement === skip) skip.blur()
           skip.hidden = !due
+          place()
         }
         if (picker && !picker.pinned()) {
           const level = picker.frame(api.frameSeconds())
