@@ -1436,3 +1436,9 @@ Tests. CHANGED: tests/b-shell-row-dock.test.ts (my own file of G8): its last two
 Checks, MEASURED with no browser job beside. On 1ef8888a: tests/b-shell-row-dock, b-shell-skip-form, b-shell-foot-row, b-shell-row-lane, tests/ui: 7 files, 55 tests, VITEST EXIT 0; TSC EXIT 0. On the tree of dc604e73: the usual set, 29 files, 369 tests, VITEST EXIT 0; TSC EXIT 0. NOT RUN: the whole suite; the new file on a246ee91.
 
 Pictures: proof/session/order-g9-narrow.png (1216x692), proof/session/order-g9-point2.png (1280x672).
+
+## 27. After G9: two questions of the Builder, no code change (written 2026-11-29T19:29Z)
+
+- MEASURED (/tmp/sess/g9h.mjs, built site, head 49e7420c, step 1 at 360x640, 390x844, 414x896, the skip control shown by hand): the control has no title and no aria-label and the page holds no tooltip. Under the pointer and with the keyboard focus its words stay 1 by 1 px under clip inset(50%). A visitor who sees cannot read them there. By role and name "Skip step (Accept Defeat)" the page finds 1 button. With the focus the ring is 2 px solid rgb(240, 138, 75).
+- MEASURED: the words are 171.5 px wide and 16.9 high at these sizes, the control with them 204.9 wide, the sign alone 24.
+- MEASURED: with DOCK_CAPSULE 'pale' and BAR_WORDS 'row' in the working tree (put back after), TSC EXIT 0, the usual set 29 files: 2 tests fail, both in tests/b-shell-row-dock.test.ts (the two that pin the constants), 367 pass, VITEST EXIT 1. No other test of the set reads either look.
