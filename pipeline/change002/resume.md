@@ -275,3 +275,44 @@ Runs on the final tree (MEASURED, 05:25Z):
 - `npm run cut`: EXIT 0, and `git status --short cut` after it is empty: the film is unchanged.
 
 Not done: the whole suite and determinism were not run on this branch (not asked). The stay-put hand was looked at for one place of the hand, x 1100, y 518; a hand left on the file itself at x 553, y 517 was not rendered (UNKNOWN how it reads in frames; the first mend's "before" strip is the nearest thing, and that case now waits 0.5 s and slides in over 0.34 s as well).
+
+## Order M1: the strips fall, and a cue before the arms (branch agent/b-shred-fall, from agent/trial-p17 at 9ce53f67; written 18:14Z on 29 November)
+
+Both changes are in src/pages/step1/resume/index.ts only. Frames are of 60 a second; a frame's clock is its number plus one over 60, as on the critic's sheets. Live frames are those of the pack's visitor, film frames are counted as tests/polish-tug3-run.ts counts them (step 1 starts after film frame 840).
+
+### Point 1, the strips
+
+Before (MEASURED): after the arrow is whole again the 15 paper strips under the mouth were drawn back up into it over 0.3 s (`TIDY`): at rest their highest top was at y 681.8 and their lowest bottom at y 737.9; on live frames 2535 to 2552 they rose to 639.1 and 688.1 and were gone on 2553. The mouth's hood covers what is above y 690, so the eye saw a clump at one height that dwindled.
+
+Now (`FALL`): each strip waits its own share of 0.14 s, then drifts down the page at its own speed (64 to 118 px a second), swaying 2 to 4.5 px and turning 0.42 radians to each side 1.6 to 2.6 times a second, lifted 3 px off the page at the most, and grows shorter all its way until it is gone after 0.5 to 0.82 s of its own. MEASURED: the strips start on 8 different frames; highest top and lowest bottom go from 681.8 and 737.9 to 775.7 and 776.7; the farthest middle goes 66.0 px down; the last strip is gone after live frame 2588 (0:43.15), 54 frames in all. On no frame does a strip grow shorter where it lies (held by tests/b-resume-fall.test.ts). Frame by frame, before and after: `proof/resume/fall-heights.tsv`. Sheets, live frames 2529 to 2594 at real size, window x 753 to 853, y 680 to 820: `proof/resume/fall-before.png`, `proof/resume/fall-after.png`.
+
+What is seen on the after sheet (looked at): the heap loosens strip by strip from 0:42.28, the strips drift down past the arrow (under it, the arrow is above the page), turn and thin as they go, and the last specks are 60 px lower when they are gone. Nothing stands still and fades.
+
+The same code runs in the film. Film frames changed: 2616 to 2669, the strips only (before, they were drawn back on 2616 to 2633 and gone on 2634). No event moves, the scene's length is the same, `npm run cut` leaves cut/ without a change.
+
+STATED: the page is seen from above and the strips lie on it, so "falling" here is going down the page; they do not land a second time. They go while moving, the second choice of the order. Kept: the strips start at the mouth and grow from it, the slot shuts 0.3 s after the give back, the paper and the label are not touched. After a skip no strips are drawn (STATED from reading the code, not run: before, a skip drew the whole heap for 0.3 s even if nothing had been shredded).
+
+### Point 2, the cue
+
+Before (MEASURED): no frame of cue before the take; the wisp is on the take's own frame (live 1801), the arms on 1802 to 1806.
+
+Now (`CUE`): 6 frames before the arms come out the arrow starts back from the paper, a swing laid over its angle that is most of the way back on the step of the take and is dropped there. MEASURED, degrees from where it stood: live frames 1795 to 1800: -8.8, -13.3, -13.8, -11.4, -7.6, -3.8, then the take on 1801 as before; film frames 2120 to 2125: -7.0, -12.6, -14.0, -12.2, -8.6, -4.7, the take on 2126. Sheets, live frames 1792 to 1807 at real size, window x 540 to 810, y 440 to 680: `proof/resume/cue-before.png`, `proof/resume/cue-after.png`. What is seen on the after sheet (looked at): the arrow tips back to the left, away from the sheet, over two frames, and comes upright over four; then the wisp and the arms exactly as on the before sheet.
+
+The arms are not later. Control taken, MEASURED on the stepped stage, before and after the same: 1.367 s from the wind to the bite (frames 1719 to 1800) and 4.233 s after the tug is lost (2305 to 2558); the limit is 8.
+
+Film frames changed: 2120 to 2125, the arrow's angle only. From the take on nothing moves: all 1920 film frames of step 1 were compared before and after, pose and every drawn shape, and they differ only on 2120 to 2125 (pose) and 2616 to 2669 (strips); the film tug's sum in tests/polish-tug3.test.ts is as it was. A first try that shortened the arrow instead (a pressed squash) left the squash spring up to 0.02 off for six frames after the take and changed that sum, so it was dropped for the swing, which is laid over the angle and moves no spring.
+
+Runs of order M1, MEASURED on the committed tree 3f5287d5, 29 November, 18:12Z to 18:29Z:
+- `npx tsc --noEmit -p .`: EXIT 0.
+- `npx vitest run tests/b-resume-fall.test.ts`: 6 passed, EXIT 0.
+- `npx vitest run` (the whole suite, 245 files): EXIT 1. 234 files passed, 9 skipped, 2 failed; 2833 tests passed, 40 skipped, 27 failed. The 27: 26 in tests/config.test.ts, the same 26 names as on the base 9ce53f67 (run there alone: 26 failed, 71 passed), and 1 in tests/b-boss.test.ts, a stop at its 20 s limit while a second suite ran beside it on the same machine.
+- `npx vitest run tests/b-boss.test.ts` alone afterwards: 47 passed, EXIT 0.
+- `npm run cut`: EXIT 0, `git status --short cut` empty.
+- NOT run: `npm run bots`, the determinism run, any render of the film. The film's frames were compared as numbers on the stepped stage only; no film picture was looked at. The whole suite on the base was stopped at 86 of 245 files to free the machine, so the base's reds outside tests/config.test.ts are UNKNOWN from this run.
+
+The film in pictures, order M1, written 18:42Z on 29 November.
+- A correction of the frame numbers above. The film frames given above for order M1 (2120 to 2125, 2126, 2616 to 2669) are counted as tests/polish-tug3-run.ts counts them, from 840, and that origin is older than the film's plan, where step 1 runs from frame 1140 to 3263. MEASURED from the plan and from the pictures: the film's own number is 300 more. So the cue is film frames 2420 to 2425, the take is 2426, the strips change on 2916 to 2969.
+- `npm run seq -- --format hd --tier draft --first 2418 --last 2427` and `--first 2916 --last 2969 --step 3`: both EXIT 0 on f5484691 and on the base 9ce53f67 (MEASURED). Sheets: proof/resume/film-sheet.png (after) and film-sheet-before.png (base), crops at real size, 240 by 250 round the arrow and 133 by 190 under the mouth, the film's frame number on each tile.
+- MEASURED on the pictures, base against branch, a pixel counted when a channel differs by more than 8: frames 2418, 2426 and 2427 are the same picture; 2419 to 2425 differ only round the arrow (2419 by the open shutter, which reaches half a frame on); 2916 to 2967 differ only under the mouth, from 5247 pixels on 2931 down to 26 on 2967.
+- MEASURED on the stepped stage: all 2124 film frames of step 1 (not 1920 as before) compared base against branch, pose and draw list: they differ on 2420 to 2425 and 2916 to 2969 and nowhere else; the events are the same.
+- What is seen, film against live. The cue is in a close shot, the arrow about twice its live size and still lumpy from its mending (so it is on the base too), and it tips back from the sheet on 2420 to 2423 and comes upright by 2425; the take on 2426 is the base's picture. The fall is in a wide shot, the strips smaller than live and softened by the shutter: the heap loosens from 2916, drifts down beside the arrow and thins, a last speck on 2967. The film's arrow stands beside the heap and walks off to the right from about 2952; the live visitor's arrow stands on the heap and leaves earlier.
