@@ -1411,3 +1411,28 @@ DECIDED:
 Checks, MEASURED with no browser job beside. On 4714fe02: the usual set with the new file, 27 files, 359 tests, VITEST EXIT 0; TSC EXIT 0. On 466dac7a: 28 files, 365 tests, VITEST EXIT 0; TSC EXIT 0. The two new files on 39a018de: both fail, VITEST EXIT 1.
 
 Picture: proof/session/order-g8.png (1400x820), before above and after below: point 1 at 1920x1080 and 960x540 (scroll 0 and the foot), point 2's row at 1920 and 960 wide and with the focus, the film not begun at 960x540 and 1920x1080.
+
+## 26. ORDER G9: the narrow form of the row, the two looks behind one constant each (written 2026-11-29T18:14Z)
+
+Commits on agent/b-shell-row-lane, on a246ee91: 1ef8888a (point 3), dc604e73 (point 1), then this section and two pictures.
+
+Point 1, the narrow form (src/ui/interface.ts, src/ui/interface.module.css):
+- `fit()` sets `data-tight` on the root: 'true' where the row's right end, measured in the page, lies past the window's width less EDGE_ROOM (8 px, named in interface.ts). The row is watched by the same ResizeObserver as the picture, so the form is looked at again when the skip control comes.
+- In the narrow form the skip control is its sign in its ring, max(24px, u*32) wide. Its words "Skip step (Accept Defeat)" stay in the page as its name, hidden from the eye by a clip. The sound control and the link to the film are as they were.
+- MEASURED (/tmp/sess/g9.mjs, headless Chromium, live site, the skip control shown by unhiding it in the page because its 20 s of stage time had not passed). The row's right end past the window, step 1 with the skip control, before then after: 360x640 83.8 then 0 (row 14 to 262.9); 390x844 55.8 then 0 (16 to 264.9); 414x896 33.4 then 0 (17.6 to 266.5); 768x1024 0 then 0 (41.2 to 471, the words kept); 960x540 0 then 0 (54 to 483.8); 1280x720 0 then 0 (74.7 to 515.1); 1920x1080 0 then 0 (112 to 693.4). The careers page: 0 before and after at all seven, the boxes unchanged.
+- MEASURED on the pictures of the careers page at rest: the row's lower edge against the first row of the strip's words, before and after alike: 360x640 215.8 against 413; 390x844 309.3 against 524; 414x896 328.6 against 555; 768x1024 293 against 711; 960x540 486 against 518; 1280x720 656 against 691; 1920x1080 984 against 1036. Overlap 0 px at all seven, before and after. At 360x640 after, the words were not found by the threshold; the row ends at 215.8, above the picture's upper edge 218.8.
+- At the four upright sizes the row stands above the picture (`data-row` 'above': its lower edge 3 px above the picture's upper edge), so it covers nothing of the picture. STATED from the layout numbers, not measured over all steps: on the steps the row lies in the upper strip of 56 page px and on the careers page in the lower left margin, where none of Continue, Apply, Submit stands.
+- NOT mended, outside the order: at 960x540 on step 1 the capsule's upper edge is 1.2 px above the window (its padding; the controls lie at 0.3 to 24.3), before and after.
+
+Point 3, src/ui/kept.ts (the name looks.ts was taken: src/ui/looks.mjs is a script, and an import without an ending finds it first):
+- `DOCK_CAPSULE` 'dark' or 'pale': the root carries it as `data-capsule`; the sheet's base rule for the careers dock is the white capsule again and one rule under `[data-capsule='dark']` holds the dark one.
+- `BAR_WORDS` 'edge' or 'row': the root carries it as `data-bar-words`; `--row` is set only under 'row', and one rule under `[data-bar-words='row']` gives the bar its left gap.
+- NOT RUN in a browser: the site with 'pale' or 'row'.
+
+Point 4, MEASURED (/tmp/sess/g9d.mjs, 1280x720, wheel in steps of 8, eleven pictures): the capsule's inside (x 20 to 170, y 633 to 654) differs from the picture at rest by 0 in every picture, while the strip's words lie at its height in six of them. The capsule is a pill: a word that it covers in part shows cut at its edge.
+
+Tests. CHANGED: tests/b-shell-row-dock.test.ts (my own file of G8): its last two tests now hold the two constants, their wiring and both forms of each rule. NEW: tests/b-shell-row-narrow.test.ts (4 tests).
+
+Checks, MEASURED with no browser job beside. On 1ef8888a: tests/b-shell-row-dock, b-shell-skip-form, b-shell-foot-row, b-shell-row-lane, tests/ui: 7 files, 55 tests, VITEST EXIT 0; TSC EXIT 0. On the tree of dc604e73: the usual set, 29 files, 369 tests, VITEST EXIT 0; TSC EXIT 0. NOT RUN: the whole suite; the new file on a246ee91.
+
+Pictures: proof/session/order-g9-narrow.png (1216x692), proof/session/order-g9-point2.png (1280x672).
