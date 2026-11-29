@@ -69,8 +69,8 @@ describe('the dock of the row of controls on the careers page', () => {
     }
   })
 
-  it('the bar leaves no gap for the row, and one word of kept.ts brings the gap back', () => {
-    expect(BAR_WORDS).toBe('edge')
+  it('the bar keeps the gap it left for the row before order G8, and one word of kept.ts closes it', () => {
+    expect(BAR_WORDS).toBe('row')
     expect(code).toContain('root.dataset.barWords = BAR_WORDS')
     expect(code.match(/setProperty\('--row'/g)).toHaveLength(2)
     expect(code.match(/if \(BAR_WORDS === 'row'[^\n]*setProperty\('--row'/g)).toHaveLength(2)
@@ -79,8 +79,8 @@ describe('the dock of the row of controls on the careers page', () => {
     expect(ruleOf('.notice')).toContain('padding: 0 max(16px, calc(var(--u) * 40));')
   })
 
-  it('the capsule is the dark of the film\'s bar, and one word of kept.ts brings the white one back', () => {
-    expect(DOCK_CAPSULE).toBe('dark')
+  it('the capsule is the white one it had before order G8, and one word of kept.ts makes it the dark of the film\'s bar', () => {
+    expect(DOCK_CAPSULE).toBe('pale')
     expect(code).toContain('root.dataset.capsule = DOCK_CAPSULE')
     const dark = ruleOf(".root[data-mode='film'] .bar").match(/background: (rgb\([0-9, ]+\));/)
     expect(dark).not.toBeNull()
