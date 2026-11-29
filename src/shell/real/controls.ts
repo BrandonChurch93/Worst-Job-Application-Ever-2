@@ -305,7 +305,7 @@ function waitingSocket(s: Shape): THREE.Object3D {
 }
 
 // The cap of a button that waits: frosted, its top a little under the page, a small soft edge, no gloss.
-function waitingCap(s: Shape): THREE.Object3D {
+function waitingCap(s: Shape): THREE.Mesh {
   const half = Math.min(s.w, s.h) / 2
   const top = WAITING_TOP - WAITING_CROWN
   const points: ProfilePoint[] = [[0, 0, true], [0, top - WAITING_EDGE * 0.8], ...arc(0, top - WAITING_EDGE * 0.8, WAITING_EDGE, WAITING_EDGE * 0.8, 8).slice(1), ...[0.75, 0.5, 0.25, 0.05].map((t): ProfilePoint => [half - (half - WAITING_EDGE) * t, top + WAITING_CROWN * (1 - t * t)])]
@@ -377,6 +377,39 @@ function grainedCap(of: THREE.Material): THREE.Material {
   m.customProgramCacheKey = () => `${of.customProgramCacheKey()}-cap-grain`
   grainedCaps.set(of, m)
   return m
+}
+
+// TRIAL (Order PV7f): the grained cap's program is made before a cap first shows it. A cap that waits is the sign that an orange one
+// follows it. With it rides an eye: the waiting cap's own material on a thing with nothing to draw, which asks for no program of its
+// own and tells which renderer, scene and camera draw the cap. Through them the renderer's own compileAsync makes the grained cap's
+// program beside the main thread. Once it is ready a stand-in with nothing to draw rides along as well, so the program's first use is
+// over before the orange cap shows. A cap that is orange from its page's first frame, as on step 3, has nothing ahead of it.
+let capAhead: 'no' | 'asked' | 'ready' | 'shown' = 'no'
+function nothingLike(of: THREE.Mesh, material: THREE.Material): THREE.Mesh {
+  const g = new THREE.BufferGeometry()
+  for (const [name, a] of Object.entries(of.geometry.attributes)) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * a.itemSize), a.itemSize))
+  g.setDrawRange(0, 0)
+  const t = new THREE.Mesh(g, material)
+  t.frustumCulled = false
+  t.receiveShadow = true
+  return t
+}
+function grainAhead(waiting: THREE.Mesh): void {
+  if (!CAP_GRAIN || capAhead === 'shown') return
+  const eye = nothingLike(waiting, waiting.material as THREE.Material)
+  const standIn = nothingLike(waiting, grainedCap(materials().orange))
+  eye.onBeforeRender = (renderer, scene, camera): void => {
+    if ((scene as THREE.Scene).overrideMaterial) return
+    if (capAhead === 'no') {
+      capAhead = 'asked'
+      const done = (): void => { capAhead = 'ready' }
+      queueMicrotask(() => { renderer.compileAsync(standIn, camera, scene as THREE.Scene).then(done, done) })
+    } else if (capAhead === 'ready') {
+      capAhead = 'shown'
+      eye.add(standIn)
+    }
+  }
+  waiting.add(eye)
 }
 
 const CHIP_SHADE = 9
@@ -451,7 +484,11 @@ function chipPocket(s: Shape): THREE.Mesh {
 
 function capsule(s: Shape, round: number): THREE.Object3D {
   const h = s.z1 - s.z0
-  if (isWaiting(s)) return waitingCap(s)
+  if (isWaiting(s)) {
+    const waiting = waitingCap(s)
+    grainAhead(waiting)
+    return waiting
+  }
   if (s.role !== 'chip') {
     // A button is moulded plastic: a straight wall, a wide soft shoulder and a top that is crowned by a hair, so the studio's light lies along its upper edge.
     const half = Math.min(s.w, s.h) / 2
