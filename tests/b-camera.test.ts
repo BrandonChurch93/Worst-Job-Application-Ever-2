@@ -5,7 +5,7 @@ import { makeArena } from '../src/arena'
 import { ARENA, EYE, PANES, PILLARS } from '../src/arena/layout'
 import { newFight } from '../src/boss/fight'
 import { finishState } from '../src/boss/finish/acting'
-import { ABOVE, BLOCKS, FEET, LAST_LOW, THIN, facing, fadesOf, feetFor, finishRig, finishShot, lowOf, marksOf, poseOf, sideOf, type Block, type Marks } from '../src/boss/finish/camera'
+import { ABOVE, BLOCKS, FEET, LAST_LOW, SHOTS, THIN, facing, fadesOf, feetFor, finishRig, finishShot, lowOf, marksOf, poseOf, sideOf, type Block, type Marks } from '../src/boss/finish/camera'
 import { FALLEN, UNFOLD } from '../src/boss/plan'
 import { lineTimes } from '../src/audio/standin'
 import { CAMERA, CLOSE, FINISH, LAST, LOOK1_ON, SHOUT, SHOUT_LINE, SHOUT_RULE, shoutFloor, shoutOf, type ShoutMarks } from '../src/boss/tune'
@@ -19,6 +19,10 @@ import { BotDriver } from '../src/stage/bots'
 import { basis, frame, project, toWorld } from '../src/stage/camera'
 import { filmFlow, filmOptions, ScriptDriver, Stage, type Driver, type DriverView, type FlowEntry, type Pointer } from '../src/stage/stage'
 import type { CameraPose } from '../src/stage/types'
+
+const SHOTS_ON = SHOTS.on
+SHOTS.on = false
+afterAll(() => { SHOTS.on = SHOTS_ON })
 
 const FPS = config.film.fps
 const PER = stepHz / FPS
@@ -935,6 +939,7 @@ describe('the marks of the shout, worked out from the line', () => {
     const sound = await import('../src/audio/standin')
     const cues = await import('../src/audio/cues')
     const cam = await import('../src/boss/finish/camera')
+    cam.SHOTS.on = false
     const st = await import('../src/stage/stage')
     const metrics = await import('../src/shell/metrics')
     for (const name of metrics.FONTS) metrics.registerFont(name, JSON.parse(fs.readFileSync(`public/fonts/${name}.json`, 'utf8')))
