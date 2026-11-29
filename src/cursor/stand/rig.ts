@@ -163,6 +163,15 @@ export function toPage(p: { x: number; y: number; ground: number; rise: number; 
   return { x: p.x + k * fx, y: p.y - k * (fy * c - fz * s), z: p.ground + k * (fy * s + fz * c) }
 }
 
+// The middle of the body's outline box as a pose carries it: page px and the height over the page.
+export function bodyAt(p: StandPose): { x: number; y: number; z: number } {
+  const dx = (OUTLINE_BOX.w / 2 - STAND.pivot[0]) * UNIT
+  const dy = (STAND.pivot[1] - OUTLINE_BOX.h / 2) * UNIT * p.stretch
+  const c = Math.cos(p.lean)
+  const s = Math.sin(p.lean)
+  return toPage(p, p.hip[0] + dx * c - dy * s, p.hip[1] + dx * s + dy * c, 0)
+}
+
 // Where the middle of the feet is for an arrow that lies with its tip at a place of the page.
 export const feetFor = (tip: { x: number; y: number }): { x: number; y: number } => ({ x: tip.x - STAND.tip[0], y: tip.y + STAND.tip[1] })
 

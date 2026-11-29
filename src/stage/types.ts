@@ -202,6 +202,8 @@ export interface PageLogic {
   arms?(): boolean
   // True while the page drives the arrow itself and still obeys the visitor's hand: such steps do not count as control taken.
   led?(): boolean
+  // The middle of the body of a figure the page draws in the arrow's place, page px and the height over the page; null when it draws none. The stage brings the next page's arrow from there.
+  stands?(): { x: number; y: number; z: number } | null
 }
 
 export type PageMaker = () => PageLogic
