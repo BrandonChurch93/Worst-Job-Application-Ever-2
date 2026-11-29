@@ -760,3 +760,31 @@ The black star on 10095 to 10134, MEASURED by drawing the triangles of 10125 by 
 
 Not mended: the order allowed a mend only if the cause was the round end. Proposed to the Builder and not built: in place of the drop, shade a piece whose normal disagrees with its face by the face's own direction. Nothing would be dropped, so no far room could show, and the star's px would be lit like the rubber round them. Its costs: the second small tooth in the white edge on 10452 to 10500 comes back (8 px in place of 4), folded patches may show flat facets, and every px where face and normal disagree at all changes, so the tone frames and the sweep would have to be drawn again. Dropping only where the same limb lies behind is not sound in one draw. The cause proper is the hose's path, tighter than the hose is thick where it leaves the body; that is the arms' shape and outside these orders.
 
+### A second rule tried and dropped: lighting a kept piece by its own face (the Builder's order of 01:47Z)
+
+Not in the code. Head stays at the fold rule of 51727617.
+
+What was tried, in `seat()` alone, one pass: the drop left as it is; after the normal is set up and before the grain, a kept piece lit by its own face wholly where face and smooth normal agree by -0.1 or less, not at all from 0.3, soft between.
+
+The span, MEASURED on the geometry of eight frames (10125, 9900, 10452, 9966, 8760, 2520, 10362, 10110), hose px by how far face and normal agree: 0.966 and over 3799 to 43559 px a frame; 0.5 to 0.966 719 to 21517 (the bends of a whole hose); 0.3 to 0.5 0 to 697; under 0.3 50 to 2268 (158 on 10125, 221 on 10452).
+
+Why it was dropped: the Builder's limit was no new mark over 30 on a frame of the sweep that the rule alone does not have, and the aim was that the star's px be lit like the rubber round them. MEASURED, the rule alone against the rule with this lighting:
+
+| frame, final | px over 8 | px over 30 | most | which way |
+|---|---|---|---|---|
+| 10452 | 39 | 0 | 22 | all lighter, at (938 to 978, 754 to 776) |
+| 9966 | 548 | 0 | 24 | all lighter |
+| 9900 | 857 | 0 | 26 | 816 lighter, 41 darker |
+| 10095 | 69 | 0 | 19 | all darker |
+| 10110 | 75 | 1 | 40 | 74 darker |
+| 10125 | 103 | 3 | 39 | 97 darker, mean 45.1 to 30.7 |
+
+- At draft on 10095 to 10134 every 3rd frame: px over 30 on each of the 14 frames (1, 1, 3, 2, 7, 3, 5, 12, 7, 13, 14, 7, 20, 5), strongest 57, nearly all darker.
+- The star count (hose px more than 30 darker than the hose's median within 10 px) at final: 10110 3 px to 0, 10125 6 px (40.1) to 1 px (32.3). At draft on the 14 frames: 3, 1, 3, 2, 3, 5, 7, 7, 7, 11, 11, 10, 11, 8 with the rule alone and 4, 1, 3, 3, 7, 4, 7, 11, 5, 8, 10, 7, 0, 7 with the lighting, in more and smaller pieces. The count flatters the lighting: the hose round the spot is itself darker, so the median falls.
+- The tooth on 10452: the same 4 px with and without. The pale px on 9966: (150, 127, 111) with and without.
+- Not drawn, the limit being met already: the five tone frames and the 86-frame sweep.
+
+Why the faces are dark, MEASURED on 10125 at draft, the 54 px that agree by under -0.1, mean luma (darkest): with the rule alone 35.2 (1.0); lit by their face 22.1 (7.4); with the normal pointed at the eye, a scratch draw, 34.3 (23.6). So the dark depends on where the normal points, and the true face inside the fold points to a dark side as well. An earlier mail of mine gave "the normal looks away from the eye and the lamps" as the cause; that was a guess and is not shown by this.
+
+What I SEE (`proof/camera/p2-dropped.jpg`, final, each row the rule alone and with the lighting, at 4 times and at real size): 10452 at the tooth and at the changed place, and 9966, I cannot tell apart. On 10125 the black spot is gone and a wider dark hollow, about 8 px across, with fine dark lines stands in its place; at real size a darker dent without a dot. On 9900 the blurred brown patch on the limb is paler and more orange. I see no flat facet on any of them.
+
