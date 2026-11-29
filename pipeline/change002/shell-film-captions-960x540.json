@@ -11,7 +11,8 @@
   "lowerEdgeY": 1044,
   "lowerEdgeYOn": {
     "step4": 828,
-    "step5": 264
+    "step5": 264,
+    "step1.keys": 644
   },
   "note": "every line is a silent stand-in; a line with draft true is a draft",
   "lines": [
@@ -57,15 +58,15 @@
     },
     {
       "id": "line.boss.finish.0",
-      "frame": 9667
+      "frame": 9727
     },
     {
       "id": "line.decision.letter.0",
-      "frame": 10838
+      "frame": 10763
     },
     {
       "id": "line.decision.reset.0",
-      "frame": 11219
+      "frame": 11144
     }
   ],
   "captions": [
@@ -262,15 +263,15 @@
       "last": 1380,
       "draft": false,
       "loud": false,
-      "page": "step1",
-      "lowerEdgeY": 1044,
+      "page": "step1.keys",
+      "lowerEdgeY": 644,
       "file": "out/work/captions-960x540/008-step1.firstName.0-0.png",
       "panel": {
         "words": "The application",
         "glyphs": true,
         "box": [
           415.1,
-          490.5,
+          290.5,
           129.8,
           31.5
         ]
@@ -285,15 +286,15 @@
       "last": 1433,
       "draft": false,
       "loud": false,
-      "page": "step1",
-      "lowerEdgeY": 1044,
+      "page": "step1.keys",
+      "lowerEdgeY": 644,
       "file": "out/work/captions-960x540/009-step1.firstName.0-1.png",
       "panel": {
         "words": "has sensed",
         "glyphs": true,
         "box": [
           427.6,
-          490.5,
+          290.5,
           104.8,
           31.5
         ]
@@ -308,15 +309,15 @@
       "last": 1492,
       "draft": false,
       "loud": false,
-      "page": "step1",
-      "lowerEdgeY": 1044,
+      "page": "step1.keys",
+      "lowerEdgeY": 644,
       "file": "out/work/captions-960x540/010-step1.firstName.0-2.png",
       "panel": {
         "words": "a candidate.",
         "glyphs": true,
         "box": [
           424.9,
-          490.5,
+          290.5,
           110.3,
           31.5
         ]
@@ -331,15 +332,15 @@
       "last": 1587,
       "draft": false,
       "loud": false,
-      "page": "step1",
-      "lowerEdgeY": 1044,
+      "page": "step1.keys",
+      "lowerEdgeY": 644,
       "file": "out/work/captions-960x540/011-step1.firstName.0-3.png",
       "panel": {
         "words": "ATS turrets rise.",
         "glyphs": true,
         "box": [
           413,
-          490.5,
+          290.5,
           134,
           31.5
         ]
@@ -1040,8 +1041,8 @@
       "key": "boss.finish.0",
       "phrase": 0,
       "words": "I have",
-      "first": 9673,
-      "last": 9728,
+      "first": 9733,
+      "last": 9766,
       "draft": true,
       "loud": true,
       "step": {
@@ -1068,8 +1069,8 @@
       "key": "boss.finish.0",
       "phrase": 1,
       "words": "I have five years",
-      "first": 9729,
-      "last": 9914,
+      "first": 9767,
+      "last": 9804,
       "draft": true,
       "loud": true,
       "step": {
@@ -1096,8 +1097,8 @@
       "key": "boss.finish.0",
       "phrase": 2,
       "words": "I have five years of experience",
-      "first": 9915,
-      "last": 9979,
+      "first": 9805,
+      "last": 9902,
       "draft": true,
       "loud": true,
       "step": {
@@ -1124,8 +1125,8 @@
       "key": "decision.letter.0",
       "phrase": 0,
       "words": "After careful consideration,",
-      "first": 10840,
-      "last": 10940,
+      "first": 10765,
+      "last": 10865,
       "draft": false,
       "loud": false,
       "page": "step5",
@@ -1147,8 +1148,8 @@
       "key": "decision.letter.0",
       "phrase": 1,
       "words": "the company",
-      "first": 10941,
-      "last": 10986,
+      "first": 10866,
+      "last": 10911,
       "draft": false,
       "loud": false,
       "page": "step5",
@@ -1170,8 +1171,8 @@
       "key": "decision.letter.0",
       "phrase": 2,
       "words": "has decided",
-      "first": 10987,
-      "last": 11051,
+      "first": 10912,
+      "last": 10976,
       "draft": false,
       "loud": false,
       "page": "step5",
@@ -1193,8 +1194,8 @@
       "key": "decision.letter.0",
       "phrase": 3,
       "words": "to move forward",
-      "first": 11052,
-      "last": 11126,
+      "first": 10977,
+      "last": 11051,
       "draft": false,
       "loud": false,
       "page": "step5",
@@ -1216,8 +1217,8 @@
       "key": "decision.letter.0",
       "phrase": 4,
       "words": "with other candidates.",
-      "first": 11127,
-      "last": 11200,
+      "first": 11052,
+      "last": 11125,
       "draft": false,
       "loud": false,
       "page": "step5",
@@ -1239,8 +1240,8 @@
       "key": "decision.reset.0",
       "phrase": 0,
       "words": "On to",
-      "first": 11221,
-      "last": 11242,
+      "first": 11146,
+      "last": 11167,
       "draft": false,
       "loud": false,
       "page": "marketing",
@@ -1262,8 +1263,8 @@
       "key": "decision.reset.0",
       "phrase": 1,
       "words": "the next application.",
-      "first": 11243,
-      "last": 11298,
+      "first": 11168,
+      "last": 11223,
       "draft": false,
       "loud": false,
       "page": "marketing",
@@ -1290,10 +1291,10 @@
     "marks": [
       {
         "name": "finish-fire",
-        "frame": 9914
+        "frame": 9837
       }
     ]
   },
-  "filter": "[0:v][1:v]overlay=0:0:enable='between(n,8,69)'[v1];[v1][2:v]overlay=0:0:enable='between(n,70,96)'[v2];[v2][3:v]overlay=0:0:enable='between(n,97,169)'[v3];[v3][4:v]overlay=0:0:enable='between(n,170,229)'[v4];[v4][5:v]overlay=0:0:enable='between(n,230,279)'[v5];[v5][6:v]overlay=0:0:enable='between(n,280,336)'[v6];[v6][7:v]overlay=0:0:enable='between(n,337,393)'[v7];[v7][8:v]overlay=0:0:enable='between(n,394,467)'[v8];[v8][9:v]overlay=0:0:enable='between(n,1323,1380)'[v9];[v9][10:v]overlay=0:0:enable='between(n,1381,1433)'[v10];[v10][11:v]overlay=0:0:enable='between(n,1434,1492)'[v11];[v11][12:v]overlay=0:0:enable='between(n,1493,1587)'[v12];[v12][13:v]overlay=0:0:enable='between(n,2906,2948)'[v13];[v13][14:v]overlay=0:0:enable='between(n,2949,3003)'[v14];[v14][15:v]overlay=0:0:enable='between(n,3004,3098)'[v15];[v15][16:v]overlay=0:0:enable='between(n,3099,3181)'[v16];[v16][17:v]overlay=0:0:enable='between(n,3182,3227)'[v17];[v17][18:v]overlay=0:0:enable='between(n,3228,3259)'[v18];[v18][19:v]overlay=0:0:enable='between(n,4161,4204)'[v19];[v19][20:v]overlay=0:0:enable='between(n,4205,4287)'[v20];[v20][21:v]overlay=0:0:enable='between(n,4288,4332)'[v21];[v21][22:v]overlay=0:0:enable='between(n,4532,4596)'[v22];[v22][23:v]overlay=0:0:enable='between(n,4802,4840)'[v23];[v23][24:v]overlay=0:0:enable='between(n,4841,4909)'[v24];[v24][25:v]overlay=0:0:enable='between(n,4910,4959)'[v25];[v25][26:v]overlay=0:0:enable='between(n,4960,5042)'[v26];[v26][27:v]overlay=0:0:enable='between(n,7508,7623)'[v27];[v27][28:v]overlay=0:0:enable='between(n,7624,7674)'[v28];[v28][29:v]overlay=0:0:enable='between(n,7675,7761)'[v29];[v29][30:v]overlay=0:0:enable='between(n,7820,7868)'[v30];[v30][31:v]overlay=0:0:enable='between(n,7869,7953)'[v31];[v31][32:v]overlay=0:0:enable='between(n,7954,8056)'[v32];[v32][33:v]overlay=0:0:enable='between(n,8057,8129)'[v33];[v33][34:v]overlay=0:0:enable='between(n,8130,8188)'[v34];[v34][35:v]overlay=0:0:enable='between(n,8189,8316)'[v35];[v35][36:v]overlay=0:0:enable='between(n,8317,8389)'[v36];[v36][37:v]overlay=0:0:enable='between(n,8390,8497)'[v37];[v37][38:v]overlay=0:0:enable='between(n,8518,8545)'[v38];[v38][39:v]overlay=0:0:enable='between(n,8546,8589)'[v39];[v39][40:v]overlay=0:0:enable='between(n,8590,8664)'[v40];[v40][41:v]overlay=0:0:enable='between(n,8685,8745)'[v41];[v41][42:v]overlay=0:0:enable='between(n,8746,8797)'[v42];[v42][43:v]overlay=0:0:enable='between(n,9673,9728)'[v43];[v43][44:v]overlay=0:0:enable='between(n,9729,9914)'[v44];[v44][45:v]overlay=0:0:enable='between(n,9915,9979)'[v45];[v45][46:v]overlay=0:0:enable='between(n,10840,10940)'[v46];[v46][47:v]overlay=0:0:enable='between(n,10941,10986)'[v47];[v47][48:v]overlay=0:0:enable='between(n,10987,11051)'[v48];[v48][49:v]overlay=0:0:enable='between(n,11052,11126)'[v49];[v49][50:v]overlay=0:0:enable='between(n,11127,11200)'[v50];[v50][51:v]overlay=0:0:enable='between(n,11221,11242)'[v51];[v51][52:v]overlay=0:0:enable='between(n,11243,11298)'[v52]",
+  "filter": "[0:v][1:v]overlay=0:0:enable='between(n,8,69)'[v1];[v1][2:v]overlay=0:0:enable='between(n,70,96)'[v2];[v2][3:v]overlay=0:0:enable='between(n,97,169)'[v3];[v3][4:v]overlay=0:0:enable='between(n,170,229)'[v4];[v4][5:v]overlay=0:0:enable='between(n,230,279)'[v5];[v5][6:v]overlay=0:0:enable='between(n,280,336)'[v6];[v6][7:v]overlay=0:0:enable='between(n,337,393)'[v7];[v7][8:v]overlay=0:0:enable='between(n,394,467)'[v8];[v8][9:v]overlay=0:0:enable='between(n,1323,1380)'[v9];[v9][10:v]overlay=0:0:enable='between(n,1381,1433)'[v10];[v10][11:v]overlay=0:0:enable='between(n,1434,1492)'[v11];[v11][12:v]overlay=0:0:enable='between(n,1493,1587)'[v12];[v12][13:v]overlay=0:0:enable='between(n,2906,2948)'[v13];[v13][14:v]overlay=0:0:enable='between(n,2949,3003)'[v14];[v14][15:v]overlay=0:0:enable='between(n,3004,3098)'[v15];[v15][16:v]overlay=0:0:enable='between(n,3099,3181)'[v16];[v16][17:v]overlay=0:0:enable='between(n,3182,3227)'[v17];[v17][18:v]overlay=0:0:enable='between(n,3228,3259)'[v18];[v18][19:v]overlay=0:0:enable='between(n,4161,4204)'[v19];[v19][20:v]overlay=0:0:enable='between(n,4205,4287)'[v20];[v20][21:v]overlay=0:0:enable='between(n,4288,4332)'[v21];[v21][22:v]overlay=0:0:enable='between(n,4532,4596)'[v22];[v22][23:v]overlay=0:0:enable='between(n,4802,4840)'[v23];[v23][24:v]overlay=0:0:enable='between(n,4841,4909)'[v24];[v24][25:v]overlay=0:0:enable='between(n,4910,4959)'[v25];[v25][26:v]overlay=0:0:enable='between(n,4960,5042)'[v26];[v26][27:v]overlay=0:0:enable='between(n,7508,7623)'[v27];[v27][28:v]overlay=0:0:enable='between(n,7624,7674)'[v28];[v28][29:v]overlay=0:0:enable='between(n,7675,7761)'[v29];[v29][30:v]overlay=0:0:enable='between(n,7820,7868)'[v30];[v30][31:v]overlay=0:0:enable='between(n,7869,7953)'[v31];[v31][32:v]overlay=0:0:enable='between(n,7954,8056)'[v32];[v32][33:v]overlay=0:0:enable='between(n,8057,8129)'[v33];[v33][34:v]overlay=0:0:enable='between(n,8130,8188)'[v34];[v34][35:v]overlay=0:0:enable='between(n,8189,8316)'[v35];[v35][36:v]overlay=0:0:enable='between(n,8317,8389)'[v36];[v36][37:v]overlay=0:0:enable='between(n,8390,8497)'[v37];[v37][38:v]overlay=0:0:enable='between(n,8518,8545)'[v38];[v38][39:v]overlay=0:0:enable='between(n,8546,8589)'[v39];[v39][40:v]overlay=0:0:enable='between(n,8590,8664)'[v40];[v40][41:v]overlay=0:0:enable='between(n,8685,8745)'[v41];[v41][42:v]overlay=0:0:enable='between(n,8746,8797)'[v42];[v42][43:v]overlay=0:0:enable='between(n,9733,9766)'[v43];[v43][44:v]overlay=0:0:enable='between(n,9767,9804)'[v44];[v44][45:v]overlay=0:0:enable='between(n,9805,9902)'[v45];[v45][46:v]overlay=0:0:enable='between(n,10765,10865)'[v46];[v46][47:v]overlay=0:0:enable='between(n,10866,10911)'[v47];[v47][48:v]overlay=0:0:enable='between(n,10912,10976)'[v48];[v48][49:v]overlay=0:0:enable='between(n,10977,11051)'[v49];[v49][50:v]overlay=0:0:enable='between(n,11052,11125)'[v50];[v50][51:v]overlay=0:0:enable='between(n,11146,11167)'[v51];[v51][52:v]overlay=0:0:enable='between(n,11168,11223)'[v52]",
   "filterUse": "ffmpeg -i FILM -i each picture in order -filter_complex FILTER -map [vN] -map 0:a? ...; n is the frame of the film"
 }
