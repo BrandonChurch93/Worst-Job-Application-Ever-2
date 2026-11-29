@@ -777,6 +777,151 @@ GD GD GD GD .. .. .. G. .. .. .. GD GD
 - Ruling of the Builder, about 02:15 UTC: the two raised bars are accepted; the seam's own step on a drawn frame is not ruled without a picture: draw the made-up visit whose seam falls on a drawn frame, the frame before, the seam's frame and the frame after, a crop on the arrow at real size and at three times, the arrow's place in px on each. No mend.
 - How it was drawn: the stepped live site (`&bot=keen&seed=20261124&clock=steps&step=4`, format hd, 1920 by 1080) through `tools/lib/capture.mjs`. The keen bot ends the boss page on the same step whatever the seed (seam on step 14993 begun at the boss page, 1 step after a drawn frame; seeds 20261124 to 20261135 tried, and the bots random and skipper, and the visit begun at steps 1, 2 and 3: none has the seam on a drawn frame). So the visit was made up by a scratch line in `src/stage/stage.ts` (the boss page's turn may begin only on a step that 4 divides), built, drawn, and taken out again with `git checkout`; it was never committed. That puts the seam on step 14996, 3 steps later.
 - MEASURED, the places by the stage (scratch test, the same patched tree): the frame before, step 14992, boss page, turn 1.4434 (7.3 degrees from edge on), the figure's place 862.2, 573.9; the seam's frame, step 14996, turn -1.5708, the arrow's middle by its pose 862.3, 536.0, and the figure's edge on place 862.3, 562.8, so 26.8 px under it; the frame after, step 15000, turn -1.4483 (7.0 degrees), the arrow's middle 862.3, 562.8.
-- MEASURED, the picture of the seam's frame: the slab edge on is a band from y 520 to 539 (bright from 526 to 533, near black from 534 to 539). The column of pixels at x 862, y 518 to 543, has the same rows as the column at x 700 (largest difference of a channel 20 of 255, in the bright rows; rows 534 to 539: at most 3). In x 760 to 945, y 505 to 560, 12 single pixels differ from the middle value of their row by over 40 of 765, none of them two together. So no shape of the arrow is seen on that frame: its pose lies in the dark rows of the slab's edge. On the frame before the figure is seen at its place, on the frame after the arrow is seen at the figure's edge on place.
+- MEASURED, the picture of the seam's frame: the slab edge on is a band from y 520 to 539 (bright from 526 to 533, near black from 534 to 539). The column of pixels at x 862, y 518 to 543, has the same rows as the column at x 700 (largest difference of a channel 25 of 255, in the bright rows; rows 534 to 539: at most 4). In x 760 to 944, y 505 to 560, 13 single pixels differ from the middle value of their row by over 40 of 765, no two of them touching; 10 of the 13 lie in row 533, spread from x 799 to 938. (An earlier writing of this line gave 20, 3 and 12: those were written before they were counted.) So no shape of the arrow is seen on that frame: its pose lies in the dark rows of the slab's edge. On the frame before the figure is seen at its place, on the frame after the arrow is seen at the figure's edge on place.
 - Said by reading only, `src/main.ts` (the tick of the running site): the site steps the stage by the wall clock (`Math.floor(owed * stepHz)` steps a display frame) and draws the step it stands on, so the frames of a real visit do not lie on steps that 4 divides, and the seam's own step is drawn whenever a display frame lands on it. The stage's `hold` counts to the next step that 4 divides. The tests and the stepped site draw on steps that 4 divide.
-- The sheet is scratch (/tmp/seamshot/sheet.png, 1446 by 632), mailed to the Builder. No mend made, none proposed: nothing is seen out of place.
+- The sheet, 1446 by 632, mailed to the Builder and kept as `pipeline/change002/proof/seam/decision-own-frame.png`. No mend made, none proposed: nothing is seen out of place.
+- Ruling of the Builder on it: no mend at the seam's own frame; an edge on page shows nothing that lies on it, so the pose's 26.8 px is not seen. Closed. The tick of `src/main.ts` is not to be changed.
+
+#### The careers group of tests/b-shell-seam.test.ts on any phase (November 29, written at 02:28 UTC)
+- Ruling of the Builder, about 02:15 UTC, item 3: make the careers group hold on any phase the same way, as its own commit. His later mail asks: say for each test touched whether it holds on all four phases, and list by name any other b-shell test that reads only the frames on steps that 4 divides and would be wrong on another phase. A list only.
+- The test changed, named: the group 'on the running site the arrow of a page that had taken it comes back to the hand across the turn' had 6 cases, all on the keen visit as it is, whose seam lies on step 2311, 3 steps after a drawn frame. It has 25 now: the 6 cases each on four visits (the keen visit as it is and three made-up ones whose careers page ends 1, 2 and 3 steps later, by a wrap of the page's `done()` in the test; no source changed), and one new case on the seam's own step. The file goes from 39 to 58 cases.
+- MEASURED, the phases reached: ended 0, 1, 2, 3 later the seam's own step is 2311, 2312, 2313, 2314, so 3, 0, 1 and 2 steps after a drawn frame; the first drawn frame of step 1 is 1, 4, 3 and 2 steps after it.
+- `visit()` now steps one by one through the leaving turn, keeps the seam's own step apart as `at` (never among the rows, also when it is a drawn frame), and gives `seat`, the first drawn frame 72 steps after the seam's own step or later.
+- Two bars failed on the phase where the seam's own step is a drawn frame, and were restated, not loosened on the other three:
+  - 'the step across the seam is no larger than the leaving step before it'. MEASURED: the step across is 28.080, 37.155, 9.491 and 18.855 px (ended 0, 1, 2, 3 later) against a leaving step before of 35.315, 34.634, 36.580 and 35.965 px. On the second the step across spans two drawn frames (the seam's own frame lies between them, with the slab edge on), so it is held to the leaving step for each drawn frame it spans: 37.155 against 69.268. On the other three the bar is as it was.
+  - 'the frame 18 after the first has turn 0 and the one before it has not'. The turn ends 72 steps after the seam's own step, which is 18 drawn frames after the first on three phases and 17 on the one whose first drawn frame comes 4 steps after the seam. The bar is now on `seat`, counted in steps from the seam's own step, with the count of frames held to 17 or 18. The loops that ran to frame 18 run to `seat`.
+- Every other bar of the group is unchanged and holds on all four. MEASURED on the four (ended 0, 1, 2, 3 later), the keen hand still: gap 169.17, 173.33, 171.70, 170.31 px (bar 160 to 180); the carry of the slab on the first frame 28.514, 25.543, 26.509, 27.500 px (bar over 25); the first step 38.000 on all four; the largest growth of a step to the seat 0.117, -0.109, -0.022, 0.053 px (bar 0.25); the size across the seam 0.00011, 0.00034, 0.00006, 0.00002 (bar 0.02); the first frame from the leaving place under 3e-7 px (bar 0.01). The far corner: gap 1337.99, 1338.13, 1338.00, 1337.95 px; the gap's last step 1.0000; the drop 0.221, 0.178, 0.247, 0.255 px (bar 2); the largest size step 0.0249, 0.0273, 0.0265, 0.0257 (bar 0.03). The hand at 300, 900: gap 919.73, 919.93, 919.77, 919.70 px; the drop 0.810, 1.279, 1.136, 0.977 px (bar 2).
+- The new case, MEASURED on all four: on the seam's own step the turn is -1.570796, the hop 0, the arrow 0.000 px across from the place it left with its slab edge on and 14.45 px from it up or down by its pose. Not drawn in a picture for this seam; by the Builder's ruling on the Decision seam an edge on page shows nothing that lies on it.
+- For each test touched, whether it holds on all four phases, MEASURED by the run of the file (58 passed): the new case, yes; the keen hand still, yes; the far corner, yes; the hand at 300, 900, yes; the grid of 5 by 5, yes; the hand that moves 20 px a frame, yes; the press made while the arrow closes, yes.
+- Other b-shell tests of the running site that read frames, and what was measured on other phases with scratch copies that were removed again (no file of the tree changed for it):
+  - `tests/b-shell-seam.test.ts`, 'on the running site a hand back that a page turn finds under way', the keen and the clumsy visit, step 1 to step 2: reads only the frames on steps that 4 divides. Run with step 1 ended 0, 1, 2 and 3 steps later: the keen seam on steps 8076 to 8079, the clumsy on 10550 to 10553, so each on all four phases; 8 of 8 passed. The jump across the seam 0.075, 0.057, 0.057, 0.057 px for the keen visit (largest leaving step 50.968 px) and 0.000 for the clumsy.
+  - `tests/b-shell-chrome.test.ts` (6 cases) and `tests/b-shell-fields.test.ts` (9 cases): each reads one frame of a seated page, on step 120, 30 or 240, with no turn in it. Run on those steps plus 1, 2 and 3: 6 of 6 and 9 of 9 passed on each.
+  - `tests/b-shell-wait.test.ts`: steps the stage one step at a time and reads no drawn frame.
+  - So the list of b-shell tests known to be wrong on another phase is empty. Not measured on other phases: the tests of the film (`tests/b-shell-turn.test.ts`, `tests/b-shell-lit.test.ts`, the first two groups of `tests/b-shell-seam.test.ts`, `tests/b-shell-script.test.ts`), because, by reading `config/showcase.json` (`film.fps` 60, `sim.stepHz` 240), every frame of the film is a step that 4 divides. `tests/b-shell-sound.test.ts`, `tests/b-shell-shout-row.test.ts` and `tests/b-shell-captions-size.test.ts` make no stage. Tests outside tests/b-shell-* were not looked at.
+- Checks, MEASURED at 02:30 UTC on the tree of this commit (the notes written after them apart): `npx tsc --noEmit` EXIT 0; b-shell-captions-size 4 passed, chrome 6, fields 9, lit 5, script 32, seam 58, shout-row 5, sound 18, turn 5, wait 11, each EXIT 0.
+- Not done: the seams' jumps across the live site, which wait for the Builder's mail with the trial's pushed head. No source file changed in this commit; no picture was drawn for it.
+
+#### The seam's own frame of the careers page, drawn once (November 29, written at 02:35 UTC)
+- Rulings of the Builder, about 02:31 UTC: the two restated bars of the careers group are accepted as written, no tightening. His ruling on the Decision seam rested on a picture and is not stretched to this seam: one picture of the careers seam's own frame, made the same way, the frame before, the seam's own frame, the frame after, at real size and at 4 times at the arrow's place. Say first whether any shape of the arrow is seen on the seam's own frame, and if so where and how large.
+- SEEN, YES: on the seam's own frame a shape of the arrow is seen. MEASURED on the picture: x 1120 to 1169, y 526 to 535, so 50 px wide and 10 px tall, a flat dark body with light ends, the arrow lying on the edge on slab and seen from its side. The slab's edge is a line from y 538 to 540; rows 536 and 537 under the shape are the dark of the ground.
+- The edge on slab of step 1 shows what stands on it: beside the arrow an orange dome from x 1019 to 1079 and four grey discs, the first from x 1169, whose rim touches the arrow's right end. This is unlike the Decision page, whose edge on slab is a level band from y 520 to 539 across the frame with nothing of the arrow in it (looked at again on /tmp/seamshot/k0.png, x 800 to 930: every row the same along x).
+- How it was drawn: the stepped live site (`&bot=keen&seed=20261124&clock=steps`, format hd, 1920 by 1080, begun at the careers page) through `tools/lib/capture.mjs`. The keen visit as it is has the seam on step 2311, so the visit was made up by a scratch line in `src/stage/stage.ts` (the careers page's turn may begin only on a step that 4 divides), built, drawn, and taken out again with `git checkout`; never committed. That puts the seam on step 2312. The browser told the careers page on step 2308 and step 1 on steps 2312 and 2316, turning on all three, no problem told.
+- MEASURED, the places of the arrow's middle by the stage (scratch test on the same patched tree, removed): the frame before, step 2308, careers page, turn 1.4434 (7.3 degrees from edge on), 1145.9, 513.3; the seam's own frame, step 2312, turn -1.5708, 1146.0, 536.0 by its pose; the frame after, step 2316, turn -1.4483 (7.0 degrees), 1146.0, 550.5, which is the place the leaving arrow had with its slab edge on. So on the seam's own frame the arrow lies on the same upright line, 22.7 px under its place of the frame before and 14.5 px over its place of the frame after. The steps of the drawn arrow on this phase: 34.6 px into step 2308, 22.7 px, 14.5 px, then 38.0 px into step 2320.
+- The middle the stage reckons is the foot of the body: the seen shape stands from y 535 up to y 526, its own middle at about 1144.5, 530.5.
+- The sheet, 1376 by 706, is kept as `pipeline/change002/proof/seam/careers-own-frame.png` and mailed to the Builder. No mend made and none named: none was ordered. No source file changed in this commit.
+
+
+#### The Builder's ruling on the careers seam's own frame, and his bars read on the three other phases (November 29, written at 02:49 UTC)
+
+- A correction, by the Builder's word: his sentence that an edge on page shows nothing that lies on it was wrong for the careers page, where the arrow IS seen on the edge on frame. His ruling: NO MEND. It lies where a thing on the turning slab must lie: on the slab's edge, on the same upright line, between its places before and after.
+- The drawn steps of the arrow on that phase, 34.6 px into step 2308, then 22.7 px, 14.5 px, and 38.0 px into step 2320, are carried as measured numbers. STATED by the Builder: no bar on them.
+- The task: for `tests/polish-hand.test.ts` (the bars built on turnsOf) and the two live groups of `tests/b-camera.test.ts`, the same bars on the three other phases. No test and no source changed; scratch copies only, removed, `git status --short` empty but for these notes.
+- The way: THE ROWS READ AT STEP OFFSETS 1, 2 AND 3. The visit is the same step for step and the hand the same by step; the frames are drawn at steps that leave 1, 2 and 3 when 4 divides them. A visit begun 1, 2 or 3 steps later was not used: it moves the hand and the grid together and leaves every seam on the phase it had.
+  - polish-hand: a scratch copy of `tests/polish-hand-run.ts` in which `visit()` runs as it is and the rows are then read from a second live stage that replays the kept pointer step for step, advanced by the offset once and then by 4 a row; `forked()` begins its forks at `from * 4 + offset`, and the frame of an event is `floor((step - offset) / 4)`. The bots' own stage (line 225) is advanced by the offset before its loop. `turnsOf` is as it is, on the shifted rows.
+  - b-camera: `live()` of line 307 gives a stage that goes the offset before its first advance. Run with `-t "on the live site"`: the three tests of the group of line 403 and the live test of line 542 (3 tests run, 33 skipped; the film is not touched).
+  - Every `expect` of the copies went through a scratch wrapper that asks the real bar, counts it, and keeps for each line the call nearest its limit. A cell below is that call: value / limit. Where the limit is reckoned from the rows the limit differs by phase. The column "step 0" is the committed test; on it nothing failed, which is the check that the copies say what the committed files say.
+- MEASURED, `ZZ_OFF=0..3 npx vitest run tests/zz-hand.test.ts`: EXIT 0 four times, 51 tests each. Of the bars built on turnsOf (lines 53 to 234) none fails on any phase.
+- MEASURED, one bar outside the ordered set fails on one phase: line 263, in the group of the bolt ("one throw along the line, a hold, one way back"), which forks at the hit and is not built on turnsOf. Read 1 step later, one frame of the way back rises 0.0103 px where 0.01 px is allowed (0.01415 against 0.01387, over by 0.0003 px), 1 call of 37. On the other three phases it holds. No test and no source changed.
+- MEASURED, `ZZ_OFF=0..3 npx vitest run tests/zz-camera.test.ts -t "on the live site"`: EXIT 0 four times; none of the bars of the two live groups fails on any phase. Nearest its limit: the field step of the view, 1.416 against 1.5 on all four; the frames over the soft limit, 2, 2, 3, 3 against 4.
+
+polish-hand.test.ts, the bars built on turnsOf (lines 53 to 234), worst value against its limit:
+
+| line | bar | step 0 | step +1 | step +2 | step +3 | failed of asked |
+|---|---|---|---|---|---|---|
+| 53 | the visitor ends the site | holds | holds | holds | holds | 0 of 4 |
+| 54 | the six turns by name | holds | holds | holds | holds | 0 of 4 |
+| 65 | resting hand: way of the arrow while the page leaves, px (limit 0.5 when held, else its distance before + 1) | 0.0019 / 0.5 | 2.633 / 2.794 | 2.46 / 2.947 | 0.0019 / 0.5 | 0 of 24 |
+| 66 | resting hand: off the pointer while leaving, px (limit: distance before + 1) | 1.45 / 2.671 | 2.13 / 2.794 | 2.12 / 2.947 | 2.084 / 3.049 | 0 of 480 |
+| 67 | resting hand: off the pointer from the half to play + 30, px | 0 / 2 | 0 / 2 | 0 / 2 | 0 / 2 | 0 of 1464 |
+| 68 | turn left at the seat | 0 / 0.01 | 0 / 0.01 | 0 / 0.01 | 0 / 0.01 | 0 of 24 |
+| 69 | off the pointer on screen at the seat, px | 1.848 / 4 | 1.686 / 4 | 1.848 / 4 | 1.848 / 4 | 0 of 24 |
+| 70 | off the pointer on screen at play, px | 1.848 / 4 | 1.686 / 4 | 1.848 / 4 | 1.848 / 4 | 0 of 24 |
+| 71 | way on screen in the 30 frames after play, px | 0 / 2 | 0 / 2 | 0 / 2 | 0 / 2 | 0 of 24 |
+| 72 | way on the page from the half to play + 30, px | 0 / 2 | 0 / 2 | 0 / 2 | 0 / 2 | 0 of 24 |
+| 73 | depth against the seat, px | 0.0009 / 1 | 0.0008 / 1 | 0.0012 / 1 | 0.0011 / 1 | 0 of 1032 |
+| 80 | events on the new page not its own | holds | holds | holds | holds | 0 of 24 |
+| 82 | reaction words on the new page | holds | holds | holds | holds | 0 of 1464 |
+| 89 | arriving page: step of the pressed length | 0.0153 / 0.03 | 0.0153 / 0.03 | 0.0153 / 0.03 | 0.0153 / 0.03 | 0 of 960 |
+| 90 | arriving page: step of the angle, degrees | 0 / 1 | 0 / 1 | 0 / 1 | 0 / 1 | 0 of 960 |
+| 91 | arriving page: step of the depth, px | 0.0001 / 1 | 0.0001 / 1 | 0.0002 / 1 | 0.0001 / 1 | 0 of 960 |
+| 93 | step 3: pressed length off 1 | 0 / 0.02 | 0 / 0.02 | 0 / 0.02 | 0 / 0.02 | 0 of 164 |
+| 101 | moving hand: off the pointer, px | 36.212 / 40 | 36.212 / 40 | 36.212 / 40 | 36.212 / 40 | 0 of 1944 |
+| 102 | moving hand: off the pointer at play, px | 18.035 / 20 | 18.035 / 20 | 18.035 / 20 | 18.035 / 20 | 0 of 24 |
+| 103 | moving hand: off the pointer once joined, px | 0.3584 / 2 | 0.3584 / 2 | 0.3584 / 2 | 0.3584 / 2 | 0 of 456 |
+| 104 | moving hand: step of the arrow between frames, px | 12.218 / 20 | 12.218 / 20 | 12.218 / 20 | 12.218 / 20 | 0 of 2136 |
+| 112 | press in the turn: events the same | holds | holds | holds | holds | 0 of 24 |
+| 114 | press in the turn: x the same | 1110 / 1110 | 1110 / 1110 | 1110 / 1110 | 1110 / 1110 | 0 of 2184 |
+| 115 | press in the turn: y the same | 603 / 603 | 603 / 603 | 603 / 603 | 603 / 603 | 0 of 2184 |
+| 116 | press in the turn: state the same | holds | holds | holds | holds | 0 of 2184 |
+| 124 | press on the first step of play: wait | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 of 24 |
+| 125 | press on the first step of play: lag left, px | 0 / 2 | 0 / 2 | 0 / 2 | 0 / 2 | 0 of 24 |
+| 144 | tray hop: top over the loose mark at the seat | 14 / 0.5 | 14 / 0.5 | 14 / 0.5 | 14 / 0.5 | 0 of 4 |
+| 145 | tray hop: lift the frame before the seat | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 of 4 |
+| 146 | tray hop: lift within two frames of the seat, px (more than 8) | 12.877 / 8 | 12.82 / 8 | 12.204 / 8 | 12.243 / 8 | 0 of 4 |
+| 148 | tray hop: lift never below 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 of 404 |
+| 149 | tray hop: lift, px | 12.877 / 26 | 12.82 / 26 | 12.204 / 26 | 12.243 / 26 | 0 of 404 |
+| 150 | tray hop: shift on screen, px | 3.266 / 4 | 3.251 / 4 | 3.094 / 4 | 3.104 / 4 | 0 of 404 |
+| 151 | tray hop: clear of the tray, px (more than 0) | 3.999 / 0 | 3.999 / 0 | 3.999 / 0 | 3.999 / 0 | 0 of 172 |
+| 153 | tray hop: lift from seat + 12 on, px | 0.127 / 0.5 | 0.0771 / 0.5 | 0.0332 / 0.5 | 0 / 0.5 | 0 of 124 |
+| 170 | carry: frames ridden | 11 / 11 | 11 / 11 | 11 / 11 | 11 / 11 | 0 of 4 |
+| 172 | carry: rides | holds | holds | holds | holds | 0 of 44 |
+| 173 | carry: way while riding, px | 0 / 0.5 | 0 / 0.5 | 0 / 0.5 | 0 / 0.5 | 0 of 44 |
+| 175 | carry at the seat, px (more than 4) | 7.914 / 4 | 7.17 / 4 | 6.429 / 4 | 5.729 / 4 | 0 of 4 |
+| 176 | carry in the first 4 frames, px | 7.914 / 9 | 7.17 / 9 | 6.429 / 9 | 5.729 / 9 | 0 of 16 |
+| 177 | carry up to frame 9, px | 5.789 / 6.5 | 5.92 / 6.5 | 5.605 / 6.5 | 5.005 / 6.5 | 0 of 20 |
+| 178 | carry after frame 9, px | 0 / 1 | 0 / 1 | 0 / 1 | 0 / 1 | 0 of 136 |
+| 185 | page that ends by itself: frames from the last press to the turn (more than 20) | 75 / 20 | 75 / 20 | 75 / 20 | 75 / 20 | 0 of 4 |
+| 188 | its turn found | holds | holds | holds | holds | 0 of 4 |
+| 191 | its leaving way, px | 0 / 0.5 | 0 / 0.5 | 0 / 0.5 | 0 / 0.5 | 0 of 4 |
+| 192 | off the pointer from the half on, px | 0 / 2 | 0 / 2 | 0 / 2 | 0 / 2 | 0 of 244 |
+| 199 | skip link: one skip told | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 0 of 4 |
+| 201 | its turn found | holds | holds | holds | holds | 0 of 4 |
+| 202 | it turns to step 2 | holds | holds | holds | holds | 0 of 4 |
+| 203 | off the pointer from the half on, px | 0 / 2 | 0 / 2 | 0 / 2 | 0 / 2 | 0 of 244 |
+| 204 | way on screen after flat, px | 0 / 2 | 0 / 2 | 0 / 2 | 0 / 2 | 0 of 4 |
+| 212 | rejected careers page: off the pointer, px | 0 / 2 | 0 / 2 | 0 / 2 | 0 / 2 | 0 of 244 |
+| 213 | way on screen after the landing, px | 0 / 2 | 0 / 2 | 0 / 2 | 0 / 2 | 0 of 4 |
+| 214 | no startle | holds | holds | holds | holds | 0 of 484 |
+| 228 | bot ends the site | holds | holds | holds | holds | 0 of 16 |
+| 230 | bot turns six pages | 6 / 6 | 6 / 6 | 6 / 6 | 6 / 6 | 0 of 16 |
+| 234 | bot: off the pointer on arriving pages, px (limit: one frame of its pointer + 2) | 0 / 2 | 0 / 2 | 0 / 2 | 0 / 2 | 0 of 2976 |
+
+polish-hand.test.ts, the bolt group (lines 255 to 294; not built on turnsOf, measured because the same copy ran it):
+
+| line | bar | step 0 | step +1 | step +2 | step +3 | failed of asked |
+|---|---|---|---|---|---|---|
+| 255 | throw longer than 59 px | 60 / 59 | 60 / 59 | 60 / 59 | 60 / 59 | 0 of 4 |
+| 256 | throw shorter than 61 px | 60 / 61 | 60 / 61 | 60 / 61 | 60 / 61 | 0 of 4 |
+| 258 | held at the far end, px | 0 / 0.5 | 0 / 0.5 | 0 / 0.5 | 0 / 0.5 | 0 of 16 |
+| 261 | aside of the line, px | 0 / 0.5 | 0 / 0.5 | 0 / 0.5 | 0 / 0.5 | 0 of 160 |
+| 262 | along, px (not under -1) | -0.6451 / -1 | -0.6508 / -1 | -0.6469 / -1 | -0.6351 / -1 | 0 of 160 |
+| 263 | way back goes one way: rise allowed 0.01 px | 0.0167 / 0.0225 | 0.0142 / 0.0139 | 0.0154 / 0.0174 | 0.0162 / 0.0202 | 1 of 148 |
+| 265 | back at the hand by frame 10, px | 0.6451 / 2 | 0.6508 / 2 | 0.6469 / 2 | 0.6351 / 2 | 0 of 124 |
+| 267 | crossings | 1 / 1 | 1 / 1 | 1 / 1 | 1 / 1 | 0 of 4 |
+| 276 | angle peak within hold + 1 frames | 4 / 5 | 4 / 5 | 3 / 5 | 3 / 5 | 0 of 4 |
+| 278 | angle turns back, degrees | 0.0455 / 0.5 | 0.0457 / 0.5 | 0.0455 / 0.5 | 0.0452 / 0.5 | 0 of 146 |
+| 279 | angle at rest by frame 16, degrees | 0.6299 / 1 | 0.5338 / 1 | 0.4443 / 1 | 0.3611 / 1 | 0 of 100 |
+| 280 | tail length in frames | 15 / 16 | 15 / 16 | 15 / 16 | 15 / 16 | 0 of 4 |
+| 291 | step of the step, px | 6.705 / 8 | 6.359 / 8 | 7.104 / 8 | 7.129 / 8 | 0 of 144 |
+| 293 | off the pointer, px (limit: lag + 2) | 76.849 / 83.189 | 76.937 / 83.189 | 77.026 / 83.189 | 77.113 / 83.189 | 0 of 164 |
+| 294 | off the pointer, px (limit: lag - 8, from below) | 74.708 / 73.189 | 74.705 / 73.189 | 74.703 / 73.189 | 74.701 / 73.189 | 0 of 84 |
+
+b-camera.test.ts, the group on the live site (lines 403 to 452, with jumps() of line 331) and the live test of the option (line 542):
+
+| line | bar | step 0 | step +1 | step +2 | step +3 | failed of asked |
+|---|---|---|---|---|---|---|
+| 335 | step of the view between two drawn frames, eye (WHIP) | 71.577 / 420 | 75.581 / 420 | 73.962 / 420 | 67.755 / 420 | 0 of 13987 |
+| 335 | step of the view between two drawn frames, field (WHIP) | 1.416 / 1.5 | 1.416 / 1.5 | 1.416 / 1.5 | 1.416 / 1.5 | 0 of 13987 |
+| 335 | step of the view between two drawn frames, roll (WHIP) | 4.764 / 60 | 4.764 / 60 | 4.764 / 60 | 4.764 / 60 | 0 of 13987 |
+| 335 | step of the view between two drawn frames, turn (WHIP) | 15.86 / 60 | 15.856 / 60 | 15.851 / 60 | 15.86 / 60 | 0 of 13987 |
+| 338 | frames over the soft limit, count | 2 / 4 | 2 / 4 | 3 / 4 | 3 / 4 | 0 of 20 |
+| 339 | span of the frames over the soft limit, frames | 1 / 4 | 1 / 4 | 2 / 4 | 2 / 4 | 0 of 20 |
+| 432 | pointer ignored, seconds | 3.867 / 8 | 3.867 / 8 | 3.867 / 8 | 3.867 / 8 | 0 of 20 |
+| 434 | events in their order: the closest pair, the step of one against the step of the one before | 13633 / 13537 | 13633 / 13537 | 13633 / 13537 | 13633 / 13537 | 0 of 140 |
+| 444 | arrow in the frame | holds | holds | holds | holds | 0 of 11243 |
+| 445 | boss in the frame | holds | holds | holds | holds | 0 of 3985 |
+| 446 | no low view once the boss is gone | holds | holds | holds | holds | 0 of 6500 |
+| 449 | a low view is used | holds | holds | holds | holds | 0 of 20 |
+| 569 | power-up seen, seconds (more than 0) | 12.867 / 0 | 12.871 / 0 | 12.875 / 0 | 12.863 / 0 | 0 of 8 |
+| 570 | pointer ignored round the power-up, seconds | 3.208 / 8 | 3.208 / 8 | 3.208 / 8 | 3.208 / 8 | 0 of 8 |
+| 577 | events the same with the option on | holds | holds | holds | holds | 0 of 4 |
