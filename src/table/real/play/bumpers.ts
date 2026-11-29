@@ -235,6 +235,8 @@ export const bumpers = whole('bumpers', {
     })
     b.rings.instanceMatrix.needsUpdate = true
     b.lids.instanceMatrix.needsUpdate = true
+    b.rings.computeBoundingSphere()
+    b.lids.computeBoundingSphere()
   },
   drop(o) {
     drop(o)
