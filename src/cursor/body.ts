@@ -179,10 +179,8 @@ interface State {
   dir: number
   feel: Feel
   gulp: number
-  dry: number
-  parched: boolean
-  lump: number
-  ebb: number
+  dry?: number
+  ebb?: number
   strips: LooseStrip[] | null
   seed: number
   shreds: number
@@ -230,7 +228,7 @@ interface State {
 
 const fresh = (x: number, y: number): State => ({
   x, y, z: hover, vx: 0, vy: 0, vz: 0, squash: 1, squashV: 0, lean: 0, spin: 0, stride: 0, fast: 0, acting: 'plain', reaction: null, reactionLeft: 0,
-  damage: [], windowLeft: 0, leanV: 0, spinV: 0, bend: 0, bendV: 0, foot: 1, drag: 0, ticks: 0, dir: 1, feel: freshFeel(), gulp: -1, dry: 0, parched: false, lump: 0, ebb: 0,
+  damage: [], windowLeft: 0, leanV: 0, spinV: 0, bend: 0, bendV: 0, foot: 1, drag: 0, ticks: 0, dir: 1, feel: freshFeel(), gulp: -1,
   strips: null, seed: config.seed, shreds: 0, sprout: 0, sproutV: 0, strain: 0, grip: 0, shed: 0, shedHands: null, arms: false, hands: null, onPage: true, inBall: false, face: null, air: null, ground: 0, aloft: false, taken: null, takenFor: 0, drive: null, handback: 1, shove: null, from: { x, y }, aimed: null, struck: null, pressed: null, held: 0, sway: null, swing: 0, centred: false
 })
 
@@ -449,7 +447,7 @@ export class CursorBody {
 
   // No swallow begins in the next `seconds`: one that would be cut off part way down is not started. A swallow under way runs to its end, and the body's dip at the start of a swallow is kept.
   dry(seconds: number): void {
-    this.s.dry = Math.max(this.s.dry, seconds)
+    if (seconds > 0) this.s.dry = Math.max(this.s.dry ?? 0, seconds)
   }
 
   aim(turn: number | null): void {
@@ -733,19 +731,17 @@ export class CursorBody {
     const beat = s.ticks % GULP.every
     const nervous = s.acting === 'nervous'
     if (beat === 0) {
-      s.parched = s.dry > 0
-      s.lump = 0
-      s.ebb = 0
+      delete s.ebb
       if (nervous) s.squashV -= 1.6
     }
-    if (s.dry > 0) s.dry = Math.max(0, s.dry - dt)
-    if (beat < GULP.start && s.lump === 0 && nervous && !s.parched) s.lump = 1
-    else if (beat >= GULP.steps) s.lump = -1
-    else if (s.lump > 0 && (!nervous || s.ebb > 0)) {
-      s.ebb += 1
-      s.lump = s.ebb < GULP.ebb ? 1 - s.ebb / GULP.ebb : -1
+    const parched = s.dry !== undefined
+    if (s.dry !== undefined) {
+      if (s.dry > dt) s.dry -= dt
+      else delete s.dry
     }
-    s.gulp = s.lump > 0 ? beat / GULP.steps : -1
+    const begun = beat === 0 ? nervous && !parched : beat < GULP.steps && (s.gulp >= 0 || (beat < GULP.start && nervous && !parched && s.ebb === undefined))
+    if (begun && (!nervous || s.ebb !== undefined)) s.ebb = (s.ebb ?? 0) + 1
+    s.gulp = begun && (s.ebb ?? 0) < GULP.ebb ? beat / GULP.steps : -1
     if (s.reaction !== null) {
       if (s.held > dt / 2) s.held -= dt
       else {
@@ -792,7 +788,7 @@ export class CursorBody {
       ...(this.hand && s.air ? { rides: true } : {}), x: s.x, y: s.y, z: s.z, squash: softSquash(s.squash), lean: softLean(s.lean), spin: this.hand && s.drawn !== undefined ? s.drawn - softLean(s.lean) : s.spin + s.swing, acting: s.acting, reaction: s.reaction,
       reactionAt: s.reaction ? 1 - s.reactionLeft / REACTION_SECONDS[s.reaction] : 0,
       damage: s.damage.map((d) => d.kind), healing, arms: arms && hands !== null, hands: arms && hands ? [{ ...hands[0] }, { ...hands[1] }] : null, onPage: s.onPage, inBall: s.inBall, face: s.inBall && s.face ? { ...s.face } : null, centred: s.inBall && s.centred, taken: s.taken !== null, scale: s.size ?? 1,
-      bend: s.bend, feel: { ...s.feel }, gulp: s.gulp, ...(s.gulp >= 0 && s.lump < 1 ? { gulpSize: s.lump } : {}),
+      bend: s.bend, feel: { ...s.feel }, gulp: s.gulp, ...(s.gulp >= 0 && s.ebb !== undefined ? { gulpSize: 1 - s.ebb / GULP.ebb } : {}),
       wounds: s.damage.map((d) => ({ kind: d.kind, at: Math.min(1, Math.max(0, 1 - d.left / Math.max(d.whole, dt))), x: d.x, y: d.y })),
       strips: s.strips ? s.strips.map(emerged) : null,
       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
