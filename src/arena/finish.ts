@@ -193,7 +193,10 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     }
     chips.count = nChips
     chips.visible = nChips > 0
-    if (nChips > 0) chips.instanceMatrix.needsUpdate = true
+    if (nChips > 0) {
+      chips.instanceMatrix.needsUpdate = true
+      chips.computeBoundingSphere()
+    }
 
     // Smoke: thin columns that stand over the burn and the trench once the black is there.
     let nSmoke = 0
@@ -210,6 +213,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     if (nSmoke > 0) {
       smoke.instanceMatrix.needsUpdate = true
       fade.needsUpdate = true
+      smoke.computeBoundingSphere()
     }
 
     // The cold beam: light on the ground from its line, and the shadows of what stands.
