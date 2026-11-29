@@ -1,5 +1,7 @@
 # Rows of ASSETS.md that are missing or out of date
 
+ANSWERED, 29 November 2026, 01:30Z. Nothing here is open. The four narrator ids named below (`line.live.hit.2`, `line.live.idle.1`, `line.live.tugLost.0`, `line.step1.email.0`) are retired: they are not in the script, the index or `audio/kept` any more, and their records are in `audio/retired`. MEASURED against `ASSETS.md` of trial 614b4d10: 15 of the 23 rows below are in it word for word; the 8 that are not are the 7 rows of those four ids and the row of `public/audio/sfx.bin`, which `ASSETS.md` carries with the count of today's pack. The rows are kept as they were written.
+
 MEASURED at 20:05Z against `ASSETS.md` of main 9267c2b: 23 of the 177 rows of `audio/ASSETS-ROWS.md` are not word for word in `ASSETS.md`. They are below. A row whose file is already named in `ASSETS.md` replaces the row there (the kept take changed); the others are new. Copying the whole of `audio/ASSETS-ROWS.md` over the block "Generated sounds" does the same.
 
 | File | What it is | How it was made | Record |

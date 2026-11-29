@@ -169,6 +169,12 @@ export function listenerSheet(t, describes) {
   }
 }
 
+// The Kept cell of a take in RECIPE.md. A take that carries the stamp of a retired line says so, with the id it was kept as.
+export function keptCell(t) {
+  const gone = (t.retired ?? []).map((r) => `retired ${String(r.when).slice(0, 10)}, was ${r.id}`)
+  return [...(t.kept ? [`yes, as ${t.keptAs.join(', ')}`] : []), ...gone].join('; ') || 'no'
+}
+
 function writeRecipe(P, ledger, c) {
   const file = path.join(P.audio, 'RECIPE.md')
   const mark = '## Takes'
@@ -183,7 +189,7 @@ function writeRecipe(P, ledger, c) {
     const rounds = [...new Set(mine.map((t) => t.round))]
     const used = rounds.length === 1 && rounds[0] === 'build' ? `${mine.length} of ${max}` : rounds.map((r) => `${mine.filter((t) => t.round === r).length} of ${max} in ${r === 'build' ? 'the build' : `round ${r}`}`).join(', ')
     lines.push(`### ${id}`, '', `Takes used: ${used}.`, '', '| Take | Round | Filed | Length | Peak | Loudness | Hits | Cost | Kept | Why |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
-    for (const t of mine) lines.push(`| ${t.take} | ${t.round} | ${t.filed} | ${t.measured.seconds} s | ${t.measured.peakDb} dB | ${t.measured.lufs} LUFS | ${t.measured.hits} | ${t.cost ?? 'not recorded'} | ${t.kept ? `yes, as ${t.keptAs.join(', ')}` : 'no'} | ${(t.why ?? '').replace(/\|/g, '/')} |`)
+    for (const t of mine) lines.push(`| ${t.take} | ${t.round} | ${t.filed} | ${t.measured.seconds} s | ${t.measured.peakDb} dB | ${t.measured.lufs} LUFS | ${t.measured.hits} | ${t.cost ?? 'not recorded'} | ${keptCell(t)} | ${(t.why ?? '').replace(/\|/g, '/')} |`)
     lines.push('', `${mine[0].kind === 'cue' ? 'Prompt' : 'Words'}: ${mine[mine.length - 1].prompt ?? mine[mine.length - 1].text ?? 'not recorded'}`, '')
   }
   fs.mkdirSync(P.audio, { recursive: true })
