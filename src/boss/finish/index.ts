@@ -10,6 +10,7 @@ import { emberOf, finishState, type FinishInput, type FinishState } from './acti
 import { makeFinishFx, type Level } from './fx'
 import { headOf } from './tube'
 import { filmFrameNow } from '../film/cues'
+import { makeFightFx } from '../fight/fx'
 import { makeQuake, quakeNow, rimOf } from './quake'
 
 export { finishState, finishEvents, kneelSpot, powerPlan, emberOf, KNEEL, SCALE, GETUP, LEAD, LIEDOWN, POWER, CHARGE, FIRE, LAST } from './acting'
@@ -38,13 +39,15 @@ export function makeFinish(): Finish {
   const stand = makeStand()
   const fx = makeFinishFx()
   const quake = makeQuake()
-  object.add(stand.object, fx.object, quake.object)
+  const fight = makeFightFx()
+  object.add(stand.object, fx.object, quake.object, fight.object)
   object.visible = false
   return {
     object,
     pose(input: FinishInput, light?: (e: Emitter) => void): FinishState {
       const s = finishState(input)
       object.visible = s.up
+      fight.pose(s.up ? filmFrameNow() : null)
       if (s.up) {
         const seen = atPalms(s)
         // A flame beside the figure outshines the key: its long shadow thins. The beam throws one of its own, long, away from the hands.
@@ -94,6 +97,7 @@ export function makeFinish(): Finish {
       stand.dispose()
       fx.dispose()
       quake.dispose()
+      fight.dispose()
     }
   }
 }
