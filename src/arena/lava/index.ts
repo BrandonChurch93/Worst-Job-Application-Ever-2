@@ -7,6 +7,7 @@ import { FILM_BREAKS } from '../../boss/film/breaks'
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, SEAMS, type Pt } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
+import { lavaUnder } from './under'
 
 export type Light = (e: Emitter) => void
 
@@ -24,6 +25,9 @@ export const LAVA = {
   // lava is there within so many frames.
   glowIn: 1.2,
   wellUp: 14,
+  // The light from below: how strong the lava lights from underneath whatever stands in the room, when it is to the
+  // brim and the room is dark.
+  under: 1,
   reach: 78,
   flow: 34,
   // The bed of a seam is narrower than its mouth: the share of the width the lava has at the bed.
@@ -599,6 +603,7 @@ export function makeLava(seed: number): Lava {
     const frame = filmFrameNow()
     const s = frame === null ? null : lavaAt(frame)
     root.visible = !!s && s.on
+    lavaUnder.value = 0
     if (frame === null || !s || !s.on) return
     const time = seconds(frame, CUE.STAGE2)
     const room = roomLightNow()
@@ -609,6 +614,8 @@ export function makeLava(seed: number): Lava {
     u.uCool!.value = s.cool
     u.uRoom!.value = room
     u.uGlow!.value = s.glow
+    // The light from below, for whatever says it is underlit.
+    lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - 0.6 * s.cool) * (0.3 + 0.7 * room)
     u.uLava!.value = s.lava
     let n = 0
     list.forEach((g, i) => {
@@ -746,6 +753,7 @@ export function makeLava(seed: number): Lava {
     standing,
     pose,
     dispose(): void {
+      lavaUnder.value = 0
       seamsGeo.dispose()
       jointsGeo.dispose()
       stuffs.forEach((m) => m.dispose())
