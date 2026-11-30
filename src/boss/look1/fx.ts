@@ -3,8 +3,8 @@ import type { BossView } from '../view'
 import type { Emitter } from '../../real/types'
 import { hash01 } from '../../core/random'
 import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
-import { FALL, FORM, GONE, K, LEFT, TAIL, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
-import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate } from './kit'
+import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
+import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
 
 // Everything round the body: the broken socket, the cracks where he lands, chunks, dust and smoke, bullets, flashes, the beam.
@@ -177,6 +177,28 @@ const SCRAP = { life: 0.75 }
 // The white flash at the hull's break: held small, short and low so the hull's parts are seen as they go.
 const CORE = { seconds: 0.08, size: 170, z: 40, strong: 1.3 } as const
 // Plates the beam strips from the hull from the strike until it comes apart: how long one is carried, the px a second it leaves with and gathers each second, the px over the ground it rides at.
+// What each of the five blows throws down the beam: dark pieces with hot edges, carried downstream inside the tube and out of its far end, a `sides` share of them out through its wall. `share`: how many a blow throws for each chunk of the level. `life` in seconds, `speed` and `more` px a second along the beam and how it gathers, `from`: where they start, px along the beam from the body's middle, px across and the height over the ground, `out`: px a second across and up for those that leave through the wall, `size` px, `spin` radians a second.
+export const CARRIED = { share: 0.4, life: 0.72, speed: [1100, 1900], more: 1.2, from: [[10, 150], 70, [44, 168]], sides: 0.25, out: [[240, 460], [160, 420]], size: [12, 50], spin: [5, 13], dark: [0.02, 0.02, 0.024], hot: [[1.8, 0.5, 0.07], [2.7, 2.2, 1.5]], power: 3.5 } as const
+function carriedMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true, toneMapped: false, fog: false, side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      varying vec3 vView; varying vec3 vNormal;
+      void main() {
+        vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        vView = -mvPosition.xyz;
+        vNormal = normalMatrix * mat3(instanceMatrix) * normal;
+        gl_Position = projectionMatrix * mvPosition;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec3 vView; varying vec3 vNormal;
+      void main() {
+        float hot = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), ${CARRIED.power.toFixed(1)});
+        vec3 glow = mix(vec3(${CARRIED.hot[0].map((v) => v.toFixed(2)).join(', ')}), vec3(${CARRIED.hot[1].map((v) => v.toFixed(2)).join(', ')}), hot * hot);
+        gl_FragColor = vec4(mix(vec3(${CARRIED.dark.map((v) => v.toFixed(3)).join(', ')}), glow, hot), 1.0);
+      }`
+  })
+}
 const STRIP = { life: 0.7, speed: [260, 2400], high: [26, 120] } as const
 const COUNTS = { low: { chunks: 10, puffs: 40, lamps: 2 }, medium: { chunks: 18, puffs: 90, lamps: 5 }, high: { chunks: 26, puffs: 150, lamps: 8 }, film: { chunks: 26, puffs: 150, lamps: 10 } }
 
@@ -214,6 +236,10 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   const balls = new Bits(96, new THREE.IcosahedronGeometry(1, 2), ballMat, true)
   const scraps = new Bits(176, new THREE.CylinderGeometry(1, 1, 0.3, 3).rotateX(Math.PI / 2), kit.scorched, true)
   balls.mesh.receiveShadow = false
+  const carriedMat = carriedMaterial()
+  const carried = new Bits(Math.ceil(COUNTS.film.chunks * CARRIED.share) * BREAKS.length, chunkGeo(), carriedMat, false)
+  carried.mesh.renderOrder = THROUGH.order + 0.1
+  carried.mesh.userData.order = carried.mesh.renderOrder
 
   // The ground he breaks: the socket and the cracks where he lands.
   const sx = o.socket.x - 960
@@ -243,7 +269,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
     ground.add(m)
     return m
   })
-  object.add(ground, chunks.mesh, shards.mesh, balls.mesh, scraps.mesh, shade.mesh, smoke.mesh, marks.mesh, glow.mesh, rings.mesh, bars.mesh)
+  object.add(ground, chunks.mesh, shards.mesh, balls.mesh, scraps.mesh, carried.mesh, shade.mesh, smoke.mesh, marks.mesh, glow.mesh, rings.mesh, bars.mesh)
 
   const rnd = (i: number, j: number): number => hash01(i, j, o.seed)
 
@@ -312,7 +338,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       lamps++
       light({ x: x + 960, y: 540 - y, z, colour, power, reach })
     }
-    smoke.begin(); marks.begin(); glow.begin(); rings.begin(); bars.begin(); chunks.begin(); shards.begin(); balls.begin(); scraps.begin()
+    smoke.begin(); marks.begin(); glow.begin(); rings.begin(); bars.begin(); chunks.begin(); shards.begin(); balls.begin(); scraps.begin(); carried.begin()
 
     // The forming.
     const tf = f * TIMES.form
@@ -723,6 +749,25 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         const turn = a * (5 + 9 * rnd(i, 146))
         scraps.add(x0 + ux * run + uy * drift, y0 + uy * run - ux * drift, z, size, size * (0.5 + 0.4 * rnd(i, 147)), size * 0.35, turn * (rnd(i, 148) - 0.5) * 2, turn, rnd(i, 149) * 6.28 + turn * 0.4)
       }
+      const each = Math.ceil(n.chunks * CARRIED.share)
+      BREAKS.forEach((g0, k) => {
+        const t = (p.gone - g0) * THROW.seconds + (p.gone >= 1 ? p.after : 0)
+        if (t <= 0 || t >= CARRIED.life) return
+        const C = CARRIED
+        for (let j = 0; j < each; j++) {
+          const id = 300 + k * 40 + j
+          const side = rnd(id, 180) < 0.5 ? -1 : 1
+          const leaves = rnd(id, 181) < C.sides
+          const v = C.speed[0] + (C.speed[1] - C.speed[0]) * rnd(id, 182)
+          const run = C.from[0][0] + (C.from[0][1] - C.from[0][0]) * rnd(id, 183) + v * (t + C.more * t * t)
+          const across = side * (C.from[1] * rnd(id, 184) + (leaves ? (C.out[0][0] + (C.out[0][1] - C.out[0][0]) * rnd(id, 185)) * t : 30 * rnd(id, 185) * t))
+          const z = C.from[2][0] + (C.from[2][1] - C.from[2][0]) * rnd(id, 186) + (leaves ? (C.out[1][0] + (C.out[1][1] - C.out[1][0]) * rnd(id, 187)) * t : 60 * (rnd(id, 187) - 0.5) * t)
+          const size = (C.size[0] + (C.size[1] - C.size[0]) * rnd(id, 188) * rnd(id, 189)) * (1 - smooth(lin(t / C.life, 0.85, 1)))
+          const kind = rnd(id, 190)
+          const turn = t * (C.spin[0] + (C.spin[1] - C.spin[0]) * rnd(id, 191))
+          carried.add(cx3 + ux * run + uy * across, cy3 + uy * run - ux * across, z, size * (kind < 0.35 ? 1.9 : 1), size * (kind < 0.35 ? 0.28 : 0.5 + 0.5 * rnd(id, 192)), size * (kind > 0.7 ? 0.7 : 0.22), rnd(id, 193) * 6.28 + turn * (rnd(id, 194) - 0.5) * 2, rnd(id, 195) * 6.28 + turn, rnd(id, 196) * 6.28 + turn * 0.4)
+        }
+      })
       const soot = (along: number, across: number, size: number, k: number): void => {
         if (k <= 0) return
         const ax = along - size * 0.34
@@ -836,7 +881,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         lamp(x, y, 30, [1, 0.3, 0.15], 0.4 * k, 140)
       }
     }
-    smoke.end(); marks.end(); glow.end(); rings.end(); bars.end(); chunks.end(); shards.end(); balls.end(); scraps.end()
+    smoke.end(); marks.end(); glow.end(); rings.end(); bars.end(); chunks.end(); shards.end(); balls.end(); scraps.end(); carried.end()
   }
 
   const dispose = (): void => {
@@ -844,6 +889,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
     for (const s of [chunks, shards, balls, scraps]) s.dispose()
     ballMat.dispose()
     tex.blob.dispose(); tex.puff.dispose(); tex.ring.dispose(); tex.bar.dispose()
+    carried.dispose(); carriedMat.dispose()
     ground.traverse((x) => { if ((x as THREE.Mesh).isMesh) (x as THREE.Mesh).geometry.dispose() })
   }
   return { object, pose, setLevel: (l) => { level = l }, dispose }

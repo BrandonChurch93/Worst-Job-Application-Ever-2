@@ -5,6 +5,7 @@ import { atPalms } from '../src/boss/finish/index'
 import { palmsAt } from '../src/cursor/stand/rig'
 import { beamHit, headAt, LAND, TONGUE, TUBE } from '../src/boss/finish/tube'
 import { THROUGH } from '../src/boss/look1/kit'
+import { CARRIED } from '../src/boss/look1/fx'
 import { BREAKS, HEAD, STRIKE, struck } from '../src/boss/look1/pose'
 import { SHOUT } from '../src/boss/tune'
 
@@ -87,5 +88,24 @@ describe('what stands inside the tube is laid dark over its near wall', () => {
     expect(THROUGH.order).toBeLessThan(TONGUE.over + 2)
     expect(THROUGH.strong).toBeGreaterThan(0.5)
     expect(THROUGH.strong).toBeLessThan(1)
+  })
+})
+
+describe('what each blow throws down the beam', () => {
+  it('the pieces start past the body\'s middle, only ever go downstream, are far down the beam when they end, and end before the beam does', () => {
+    const run = (v: number, t: number): number => CARRIED.from[0][0] + v * (t + CARRIED.more * t * t)
+    expect(CARRIED.from[0][0]).toBeGreaterThan(0)
+    let last = 0
+    for (let f = 0; f <= CARRIED.life * 60; f++) {
+      const at = run(CARRIED.speed[0], f / 60)
+      expect(at).toBeGreaterThanOrEqual(last)
+      last = at
+    }
+    expect(run(CARRIED.speed[0], CARRIED.life)).toBeGreaterThan(1400)
+    expect(Math.round((BREAKS[4] - BREAKS[3]) * 60 * 3.3) + CARRIED.life * 60).toBeLessThanOrEqual(20 + 44)
+    expect(CARRIED.sides).toBeGreaterThan(0)
+    expect(CARRIED.sides).toBeLessThan(0.5)
+    expect(CARRIED.from[2][0]).toBeGreaterThan(THROUGH.high - TUBE.radius * SCALE)
+    expect(CARRIED.from[2][1]).toBeLessThan(THROUGH.high + TUBE.radius * SCALE)
   })
 })
