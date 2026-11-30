@@ -91,13 +91,15 @@ export const GLASS = {
   // How thick the remains are drawn (the whole pane's sheet is ARENA.pane.thick; broken glass shows its thin edge).
   thick: 6,
   // After the shot, in shares of the pane's height: what stands at the ends, what is left at the hole; the hole's half width and the run over which the remains climb back up, px.
-  shot: { ends: [0.7, 0.95], hole: [0.03, 0.09], gap: 58, climb: 150 },
+  shot: { ends: [0.2, 0.42], hole: [0.03, 0.09], gap: 58, climb: 150 },
   // After the blast: the ends, the low teeth between, how many splinters stand and how tall.
-  blown: { ends: [0.26, 0.46], low: [0.035, 0.13], splinters: 3, splinter: [0.36, 0.68] },
+  blown: { ends: [0.1, 0.24], low: [0.035, 0.13], splinters: 3, splinter: [0.2, 0.4] },
   // A tooth: how wide, px, and how deep the notch between two is for the height there.
   tooth: [10, 34], notch: [0.4, 0.82],
   // The shards on the floor: how many each break throws, their size, how far they go, the seconds they fly.
-  shards: 18, shard: [9, 26], thrown: [36, 230], fly: 0.5
+  shards: 18, shard: [9, 26], thrown: [36, 230], fly: 0.5,
+  // Half the width of the lane the thrown arrow keeps clear of shards, px.
+  lane: 46
 } as const
 
 export interface Shard { x: number; y: number; size: number; wide: number; turn: number; born: number; from: number; high: number; three: boolean }
@@ -158,7 +160,10 @@ export function paneCuts(): PaneCut[] {
         const from = stage === 0 ? cross + (hash01(b.id, j, 432) - 0.5) * 2 * (GLASS.shot.gap + 50) : (hash01(b.id, j, 432) - 0.5) * (long - 30)
         const way = hash01(b.id, j, 433) < 0.82 ? side : -side
         const far = span(GLASS.thrown, u * u) * (way === side ? 1 : 0.45)
-        const at = pushClear(p.x + way * far, mid - from - (hash01(b.id, j, 434) - 0.5) * far * 0.9, size / 2, j % 2 === 0)
+        // The arrow went through the hole and lies on its way: no shard comes to rest on that line.
+        let down = mid - from - (hash01(b.id, j, 434) - 0.5) * far * 0.9
+        if (shot && Math.abs(down - shot.y) < GLASS.lane + size) down = shot.y + (down >= shot.y ? 1 : -1) * (GLASS.lane + size)
+        const at = pushClear(p.x + way * far, down, size / 2, j % 2 === 0)
         shards.push({ x: lx(Math.min(PAGE.w - 12, Math.max(12, at.x))), y: ly(Math.min(PAGE.h - 12, Math.max(12, at.y))), size, wide: 0.45 + 0.8 * hash01(b.id, j, 435), turn: hash01(b.id, j, 436) * 6.283, born: b.frame, from, high: 30 + 90 * hash01(b.id, j, 437), three: j % 2 === 1 })
       }
     }
