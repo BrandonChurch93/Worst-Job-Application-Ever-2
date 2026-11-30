@@ -21,10 +21,10 @@ export const BEYOND = {
   deck: { size: 0.2, drift: [0.004, 0.0022], open: [0.36, 0.66], dark: [0.016, 0.021, 0.034], under: [0.5, 0.17, 0.05], gap: [0.045, 0.062, 0.105], bolt: [0.75, 0.85, 1.25], rim: [0.075, 0.1, 0.16], band: 0.007, toward: 2.2, charge: 0.8, chargeIn: 1.5 },
   // day: the same sky at room light 0: how much it is open, the cloud, the sky between and at the horizon, the far ground.
   day: { open: [0.52, 0.9], cloud: [0.86, 0.86, 0.87], gap: [0.5, 0.58, 0.7], rim: [0.84, 0.84, 0.82], field: [0.42, 0.41, 0.4] },
-  // field: the far ground under the horizon: its dark, the colour of its burning veins, how large they are.
-  field: { dark: [0.022, 0.017, 0.016], vein: [1.25, 0.34, 0.04], size: 0.045 },
-  // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, the colour of the ceramic, the bed below.
-  skirt: { plates: 120, from: 58, out: 460, sunk: 250, heaved: 0.4, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, colour: [0.74, 0.72, 0.68], bed: -270, bedOut: 2600 },
+  // field: the far ground under the horizon: its dark, the colour of its burning veins, how large they are. It reads as distance: the veins glow less the farther out (glow: near the arena, far out; between `from` and `to` px from the middle of the page), wide stretches of crust have cooled (crust: the share of the glow they keep), and the ground goes into a cold haze toward the horizon (haze: its colour, how much of it at the most). top, side: the box of the picture, as shares of its height from the bottom and of its width from the left edge and mirrored from the right, in which the far ground gives way to the even haze, so nothing of it lies behind the health bar and its word. sky: how much of the veins' glow is left under the horizon of the sky's own far ground, and how much of that at the horizon itself.
+  field: { dark: [0.022, 0.017, 0.016], vein: [1.25, 0.34, 0.04], size: 0.045, glow: [0.5, 0.1], from: 1100, to: 2600, crust: 0.3, haze: [0.05, 0.06, 0.09], hazed: 0.85, top: [0.8, 0.87], side: [0.22, 0.29], sky: [0.5, 0.1] },
+  // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, how much smaller the farthest are, how far each is turned at the most (radians), the colour of the ceramic, the light of the lava on their sides and undersides (lit), the share of it in round one (cold) and the frames after STAGE2 over which the rest comes (fire), the bed below.
+  skirt: { plates: 210, from: 58, out: 820, sunk: 250, heaved: 0.2, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, small: 0.45, turn: 1.3, colour: [0.74, 0.72, 0.68], lit: [0.13, 0.042, 0.012], cold: 0.25, fire: 60, bed: -270, bedOut: 2600 },
   // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, how much less it reaches in from the top, where the health bar is, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
   veil: { dark: 0.78, reach: [1.6, 0.72], top: 0.62, colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, bar: [0.5, 0.68], shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
   // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark, how wide at the least; how near the hit nothing throws one; how far its light reaches over the page, in half pages; how strong the one stroke of a small hit is; deck: how much of a hit's stroke glows inside the cloud deck. The hits light the deck only: the room, the floor and the shadows answer the strikes of `bolt`.
@@ -118,7 +118,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
       uEye: { value: new THREE.Vector2() }, uDeckHigh: { value: BEYOND.tear.high }, uTearDir: { value: new THREE.Vector2(1, 0) },
       uTearSky: { value: v3(BEYOND.tear.sky) }, uTearRim: { value: v3(BEYOND.tear.rim) }, uHole: { value: 0 }, uHoleAt: { value: new THREE.Vector2() }, uHoleWide: { value: BEYOND.tear.hole },
       uBlowAt: { value: new THREE.Vector2() }, uBlow: { value: new THREE.Vector4(0, BEYOND.blow.band, 0, BEYOND.blow.push) }, uBlowSky: { value: v3(BEYOND.blow.sky) }, uBlowRim: { value: v3(BEYOND.blow.rim) }, uBreak: { value: 0 },
-      uDome: { value: new THREE.Vector2(0, 0.1) }, uUnderLit: { value: new THREE.Vector2(BEYOND.dome2.under[0], BEYOND.dome2.under[1]) }, uDomeColour: { value: v3(BEYOND.dome2.colour) }, uTurn: { value: new THREE.Vector4(0, BEYOND.pool.reach, BEYOND.pool.open, 0) }, uGold: { value: v3(BEYOND.pool.gold) },
+      uDome: { value: new THREE.Vector2(0, 0.1) }, uUnderLit: { value: new THREE.Vector2(BEYOND.dome2.under[0], BEYOND.dome2.under[1]) }, uDomeColour: { value: v3(BEYOND.dome2.colour) }, uTurn: { value: new THREE.Vector4(0, BEYOND.pool.reach, BEYOND.pool.open, 0) }, uGold: { value: v3(BEYOND.pool.gold) }, uHigh: { value: new THREE.Vector2(1, 1) }, uSide: { value: new THREE.Vector2(BEYOND.field.side[0], BEYOND.field.side[1]) }, uFar: { value: new THREE.Vector4(BEYOND.field.sky[0], BEYOND.field.sky[1], BEYOND.field.top[0], BEYOND.field.top[1]) },
       uCell: { value: new THREE.Vector3(0, 0, BEYOND.depth.cell.size) }, uCellGain: { value: BEYOND.depth.cell.gain }, uSmoke: { value: new THREE.Vector4(0, BEYOND.depth.smoke.round, BEYOND.depth.smoke.high, BEYOND.depth.smoke.dense) },
       uScud: { value: new THREE.Vector4(BEYOND.depth.scud.size, BEYOND.depth.scud.drift, BEYOND.depth.scud.open[0], BEYOND.depth.scud.open[1]) }, uScudDark: { value: BEYOND.depth.scud.dark }
     },
@@ -130,7 +130,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
       uniform vec3 uField; uniform vec3 uVein; uniform float uFieldSize; uniform vec3 uRim; uniform float uBand; uniform float uToward; uniform float uCharge;
       uniform vec2 uEye; uniform float uDeckHigh; uniform vec2 uTearDir; uniform vec3 uTearSky; uniform vec3 uTearRim; uniform float uHole; uniform vec2 uHoleAt; uniform float uHoleWide;
       uniform vec2 uBlowAt; uniform vec4 uBlow; uniform vec3 uBlowSky; uniform vec3 uBlowRim; uniform float uBreak; uniform vec2 uDome; uniform vec2 uUnderLit; uniform vec3 uDomeColour; uniform vec4 uTurn; uniform vec3 uGold;
-      uniform vec3 uCell; uniform float uCellGain; uniform vec4 uSmoke; uniform vec4 uScud; uniform float uScudDark;
+      uniform vec3 uCell; uniform float uCellGain; uniform vec4 uSmoke; uniform vec4 uScud; uniform float uScudDark; uniform vec2 uHigh; uniform vec4 uFar; uniform vec2 uSide;
       varying vec3 vDir;
       void main() {
         vec3 d = normalize(vDir);
@@ -189,7 +189,9 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
           float vein = smoothstep(0.075, 0.0, abs(a - 0.5)) * 0.8 + smoothstep(0.05, 0.0, abs(b - 0.52)) * 0.5;
           float pool = smoothstep(0.62, 0.74, a * 0.6 + b * 0.4);
           float haze = exp(-down * 9.0);
-          col = mix(uDayField, uField, uDusk) + uVein * (vein * 0.75 + pool) * (0.35 + 0.65 * haze) * smoothstep(0.0, 0.012, down) * (0.2 + 0.8 * uDusk) * (0.35 + 0.65 * toward);
+          float sx = gl_FragCoord.x / uHigh.x;
+          float band = 1.0 - smoothstep(uFar.z, uFar.w, gl_FragCoord.y / uHigh.y) * smoothstep(uSide.x, uSide.y, min(sx, 1.0 - sx));
+          col = mix(uDayField, uField, uDusk) + uVein * (vein * 0.75 + pool) * mix(uFar.x, uFar.x * uFar.y, haze) * band * smoothstep(0.0, 0.012, down) * (0.2 + 0.8 * uDusk) * (0.35 + 0.65 * toward);
           col = mix(col, mix(uDayRim, uRim + uUnder * 0.7 * toward, uDusk), haze * 0.75);
         }
         col *= 1.0 - uCharge * (1.0 - uFlash * uFlash);
@@ -204,16 +206,25 @@ function bedStuff(tex: THREE.Texture): THREE.ShaderMaterial {
   const f = BEYOND.field
   return new THREE.ShaderMaterial({
     toneMapped: false, fog: false,
-    uniforms: { uTex: { value: tex }, uTime: { value: 0 }, uK: { value: 1 }, uField: { value: v3(f.dark) }, uVein: { value: v3(f.vein) } },
+    uniforms: {
+      uTex: { value: tex }, uTime: { value: 0 }, uK: { value: 1 }, uField: { value: v3(f.dark) }, uVein: { value: v3(f.vein) }, uHaze: { value: v3(f.haze) }, uHigh: { value: new THREE.Vector2(1, 1) }, uSide: { value: new THREE.Vector2(f.side[0], f.side[1]) },
+      uGlow: { value: new THREE.Vector4(f.glow[0], f.glow[1], f.from, f.to) }, uFar: { value: new THREE.Vector4(f.crust, f.hazed, f.top[0], f.top[1]) }
+    },
     vertexShader: /* glsl */ `varying vec2 vAt; void main() { vAt = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uTex; uniform float uTime; uniform float uK; uniform vec3 uField; uniform vec3 uVein; varying vec2 vAt;
+      uniform sampler2D uTex; uniform float uTime; uniform float uK; uniform vec3 uField; uniform vec3 uVein; uniform vec3 uHaze; uniform vec2 uHigh; uniform vec2 uSide; uniform vec4 uGlow; uniform vec4 uFar; varying vec2 vAt;
       void main() {
         vec2 uv = vAt / 900.0;
         float a = texture2D(uTex, uv).r, b = texture2D(uTex, uv * 2.3 + 0.21 + uTime * 0.003).g;
-        float vein = smoothstep(0.075, 0.0, abs(a - 0.5)) * 0.8 + smoothstep(0.05, 0.0, abs(b - 0.52)) * 0.5;
-        float pool = smoothstep(0.62, 0.74, a * 0.6 + b * 0.4);
-        gl_FragColor = vec4((uField + uVein * (vein * 0.75 + pool)) * uK, 1.0);
+        float vein = smoothstep(0.05, 0.0, abs(a - 0.5)) * 0.8 + smoothstep(0.035, 0.0, abs(b - 0.52)) * 0.5;
+        float pool = smoothstep(0.66, 0.78, a * 0.6 + b * 0.4);
+        float far = smoothstep(uGlow.z, uGlow.w, length(vAt));
+        float warm = smoothstep(0.42, 0.62, texture2D(uTex, vAt / 5200.0 + 0.13).r * 0.7 + texture2D(uTex, vAt / 1900.0 + 0.61).g * 0.3);
+        float sx = gl_FragCoord.x / uHigh.x;
+        float band = smoothstep(uFar.z, uFar.w, gl_FragCoord.y / uHigh.y) * smoothstep(uSide.x, uSide.y, min(sx, 1.0 - sx));
+        float glow = (vein * 0.75 + pool) * mix(uGlow.x, uGlow.y, far) * mix(uFar.x, 1.0, warm) * (1.0 - band);
+        vec3 col = uField * (0.55 + 0.9 * a) + uVein * glow;
+        gl_FragColor = vec4(mix(col, uHaze, max(far * uFar.y, band)) * uK, 1.0);
       }`
   })
 }
@@ -465,25 +476,36 @@ export function makeBeyond(seed: number): Beyond {
 
   const s = BEYOND.skirt
   const plateMat = studio(new THREE.MeshStandardMaterial({ color: new THREE.Color(...s.colour), roughness: 0.82, metalness: 0 }))
+  const plateLit = { uLit: { value: v3(s.lit) }, uLitK: { value: 0 }, uHaze: { value: v3(BEYOND.field.haze) }, uHazeK: { value: 0 }, uHigh: { value: new THREE.Vector2(1, 1) }, uTop: { value: new THREE.Vector4(BEYOND.field.top[0], BEYOND.field.top[1], BEYOND.field.side[0], BEYOND.field.side[1]) } }
+  const studioCompile = plateMat.onBeforeCompile
+  plateMat.onBeforeCompile = (shader, renderer): void => {
+    studioCompile.call(plateMat, shader, renderer)
+    Object.assign(shader.uniforms, plateLit)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform vec3 uLit; uniform float uLitK; uniform vec3 uHaze; uniform float uHazeK; uniform vec2 uHigh; uniform vec4 uTop;\nvoid main() {')
+      .replace('#include <dithering_fragment>', 'gl_FragColor.rgb += uLit * uLitK * (0.5 - 0.5 * inverseTransformDirection(normal, viewMatrix).z);\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, uHazeK * smoothstep(uTop.x, uTop.y, gl_FragCoord.y / uHigh.y) * smoothstep(uTop.z, uTop.w, min(gl_FragCoord.x / uHigh.x, 1.0 - gl_FragCoord.x / uHigh.x)));\n  #include <dithering_fragment>')
+  }
+  plateMat.customProgramCacheKey = (): string => 'beyond-plates'
   const plates = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), plateMat, s.plates)
   const round = 2 * (PAGE.w + PAGE.h)
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), tilt = new THREE.Quaternion(), e = new THREE.Euler(), tint = new THREE.Color()
   for (let i = 0; i < s.plates; i++) {
     const along = ((i + rnd(seed, 811, i)) / s.plates) * round
-    const far = rnd(seed, 812, i) ** 1.35
+    const far = rnd(seed, 812, i) ** 1.6
     const o = s.from + s.out * far
     let x: number, y: number, nx: number, ny: number
     if (along < PAGE.w) { x = along - PAGE.w / 2; y = PAGE.h / 2; nx = 0; ny = 1 } else if (along < PAGE.w + PAGE.h) { x = PAGE.w / 2; y = PAGE.h / 2 - (along - PAGE.w); nx = 1; ny = 0 } else if (along < 2 * PAGE.w + PAGE.h) { x = PAGE.w / 2 - (along - PAGE.w - PAGE.h); y = -PAGE.h / 2; nx = 0; ny = -1 } else { x = -PAGE.w / 2; y = -PAGE.h / 2 + (along - 2 * PAGE.w - PAGE.h); nx = -1; ny = 0 }
-    const wide = s.wide[0]! + (s.wide[1]! - s.wide[0]!) * rnd(seed, 813, i), deep = s.deep[0]! + (s.deep[1]! - s.deep[0]!) * rnd(seed, 814, i)
-    const up = rnd(seed, 819, i) < s.heaved
-    const lean = up ? 0.3 + 0.6 * rnd(seed, 815, i) : 0.06 + 0.75 * far * (0.6 + 0.8 * rnd(seed, 815, i))
-    e.set(0, 0, Math.atan2(ny, nx) - Math.PI / 2 + (rnd(seed, 816, i) - 0.5) * 0.9)
+    const less = 1 - (1 - s.small) * far
+    const wide = (s.wide[0]! + (s.wide[1]! - s.wide[0]!) * rnd(seed, 813, i)) * less, deep = (s.deep[0]! + (s.deep[1]! - s.deep[0]!) * rnd(seed, 814, i)) * less
+    const up = rnd(seed, 819, i) < s.heaved * (1 - far)
+    const lean = up ? 0.2 + 0.9 * rnd(seed, 815, i) : 0.06 + 0.75 * far * (0.6 + 0.8 * rnd(seed, 815, i))
+    e.set(0, 0, Math.atan2(ny, nx) - Math.PI / 2 + (rnd(seed, 816, i) - 0.5) * 2 * s.turn)
     q.setFromEuler(e)
     tilt.setFromAxisAngle(new THREE.Vector3(-ny, nx, 0), -lean)
     q.premultiply(tilt)
-    e.set((rnd(seed, 817, i) - 0.5) * 0.5 * far, 0, 0)
+    e.set((rnd(seed, 817, i) - 0.5) * (0.5 * far + (up ? 0.9 : 0.25)), (rnd(seed, 821, i) - 0.5) * (up ? 0.7 : 0.2), 0)
     q.multiply(new THREE.Quaternion().setFromEuler(e))
-    m4.compose(new THREE.Vector3(x + nx * o, y + ny * o, up ? s.up * (0.15 + 0.85 * rnd(seed, 820, i)) * (1 - 0.5 * far) - 20 : -s.thick / 2 - s.sunk * far ** 1.4 - 3), q, new THREE.Vector3(wide, deep, s.thick))
+    m4.compose(new THREE.Vector3(x + nx * o, y + ny * o, up ? s.up * (0.1 + 0.9 * rnd(seed, 820, i) ** 1.7) * (1 - 0.5 * far) - 20 : -s.thick / 2 - s.sunk * far ** 1.4 - 3), q, new THREE.Vector3(wide, deep, s.thick))
     plates.setMatrixAt(i, m4)
     plates.setColorAt(i, tint.setScalar(0.72 + 0.28 * rnd(seed, 818, i) - 0.3 * far))
   }
@@ -645,7 +667,9 @@ export function makeBeyond(seed: number): Beyond {
     boltLine.geo.setDrawRange(0, n * 6)
   }
 
-  sky.onBeforeRender = (_renderer, _scene, camera): void => {
+  sky.onBeforeRender = (renderer, _scene, camera): void => {
+    px(renderer)
+    for (const u of [skyMat.uniforms.uHigh!, bedMat.uniforms.uHigh!, plateLit.uHigh]) u.value.copy(size)
     eye.setFromMatrixPosition(camera.matrixWorld)
     sky.matrixWorld.makeTranslation(eye.x, eye.y, 0)
     object.worldToLocal(near.copy(eye))
@@ -739,6 +763,10 @@ export function makeBeyond(seed: number): Beyond {
     veilMat.uniforms.uWheel!.value.set(po.wide, po.dim, 0, power)
     bedMat.uniforms.uTime!.value = t
     bedMat.uniforms.uK!.value = room.beam * (0.3 + 0.7 * dusk)
+    const fire = frame === null ? 0 : smooth((f - CUE.STAGE2) / BEYOND.skirt.fire)
+    plateLit.uLitK.value = room.beam * dusk * (BEYOND.skirt.cold + (1 - BEYOND.skirt.cold) * fire)
+    plateLit.uHazeK.value = dusk
+    plateLit.uHaze.value.set(BEYOND.field.haze[0] * room.beam, BEYOND.field.haze[1] * room.beam, BEYOND.field.haze[2] * room.beam)
 
     const seen = 1 - smooth(lowK * 4)
     veil.visible = seen > 0.004 && (dusk > 0.004 || flash.k > 0)

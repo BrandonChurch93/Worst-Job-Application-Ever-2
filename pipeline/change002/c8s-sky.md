@@ -161,3 +161,25 @@ Decisions:
 - The blown ring: rim lit harder, the bank behind it darker; the beam's light reaches further round on the underside of the clouds (`dome2.under`).
 
 Tests: c8s-sky has one new test, "draws a thin bolt that is full for a frame or two with a short afterglow, a small hot point, and tendrils that stay clear of the arrow". None removed.
+
+## DARK to ARRIVAL deeper (ruling on r2-long)
+
+STATED by the Builder: at 7638 it is still a page, not a dark room; about a quarter of the page's light by 7620, held to 7644.
+
+Decision: two keys in `ROOM.keys`: 24 frames before ARRIVAL and ARRIVAL itself at 0.81, which leaves 0.25 of the room's lights. FORMED stays 0.62, because the dusk at 8000 is taken: so the room comes up a little while the boss forms (7644 to 7819). Said in the mail.
+
+Test changed: c8s-roomlight "never brightens from DARK to a second after STAGE2, and stays between 0 and 1" is now "never brightens from DARK to ARRIVAL nor from FORMED to a second after STAGE2, is a quarter of the light from 24 frames before ARRIVAL, and stays between 0 and 1".
+
+## The far lava plain and its rim (order: the file is the sky helper's from now)
+
+STATED by the Builder: in the arena helper's frames the far plain is the brightest thing in the picture at 8258 and ends in a hard edge; in three views it cuts across the word above the health bar. Wanted: distance, darker and hazier toward the horizon; the rim as broken rock with depth, not a saw edge; the brightest thing is always the action; nothing of it in front of the bar or its word. Film only.
+
+Decisions (all in `BEYOND.field` and `BEYOND.skirt`, src/arena/beyond.ts):
+- The bed: thinner veins; their glow falls from 0.5 near the arena to 0.1 far out (1100 to 2600 px from the middle of the page); wide stretches of cooled crust keep 0.3 of the glow; the ground goes into a cold haze with distance (0.85 at the most).
+- Behind the health bar and its word the far ground, the sky's own far ground and the plates give way to the even haze: a box of the picture (top 13 to 20 percent of its height, inside 22 to 29 percent of its width from each side). The bar is fixed to the screen, so the box is too.
+- The plates: turned up to 1.3 radians either way (was 0.45), the farthest 0.45 the size, the heaved ones rolled and pitched, fewer heaved far out, so the rim is not a row of teeth. Their sides and undersides take the lava's light (a quarter of it in round one, all of it within 60 frames of STAGE2), so a plate has a lit face and a dark one.
+- The rows: the Builder's "slam" and "beams-wide" are not in the camera helper's table at a8dca50c. There 8258 is 'slam-ring', 9250 'change-wide', 9398 'beams-side'. Drawn through those.
+- MEASURED in the local join (camera a8dca50c, never pushed), 1920x1080, in the pixels this change touched: 99th percentile of luma 169 before and 85 after at 9250 (the rest of the frame 172), 161 and 85 at 9398 (rest 185). Share of the frame's brightest 1 percent of pixels that lies in the touched area at 9250: 26.4 percent before, 4.5 after.
+- NOT in my join: the arena helper's lava floor and islands. What its plain looks like under my bed is UNKNOWN until the trees are joined.
+
+Test: c8s-sky has one new test, "draws the far ground as distance: dimmer far out, cooled in stretches, gone into the haze behind the health bar, and no brighter in round one than after it". None changed or removed.
