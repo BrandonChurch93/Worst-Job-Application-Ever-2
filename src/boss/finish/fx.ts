@@ -8,7 +8,7 @@ import { STAND, tilt, type StandPose } from '../../cursor/stand/rig'
 import type { Fx } from './acting'
 import { CAMERA } from '../tune'
 import { look, room } from '../../post/look'
-import { beamHit, headOf, makeTube, TUBE } from './tube'
+import { beamHit, headOf, LAND, makeTube } from './tube'
 
 export type Level = 'low' | 'medium' | 'high' | null
 
@@ -653,7 +653,7 @@ export function makeFinishFx(): FinishFx {
     }
     flare.visible = fx.beam !== null
     press.visible = fx.beam !== null && fx.beam.age < PRESSURE.seconds
-    const since = fx.beam ? fx.beam.age - TUBE.travel[2] : -1
+    const since = fx.beam ? fx.beam.age - LAND : -1
     const far = fx.beam ? beamHit(fx.beam) : null
     struck.visible = far !== null && since >= 0 && since < PRESSURE.seconds
     beam.visible = false

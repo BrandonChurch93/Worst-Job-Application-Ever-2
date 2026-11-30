@@ -174,6 +174,8 @@ function chunkGeo(): THREE.BufferGeometry {
 // Scraps in the finishing blast: seconds each is seen, page px a second down the beam, page px to the side.
 const CRACKS = { least: 0.7, most: 1.3, gone: [0.12, 0.42] }
 const SCRAP = { life: 0.75 }
+// Plates the beam strips from the hull from the strike until it comes apart: how long one is carried, the px a second it leaves with and gathers each second, the px over the ground it rides at.
+const STRIP = { life: 0.7, speed: [260, 2400], high: [26, 120] } as const
 const COUNTS = { low: { chunks: 10, puffs: 40, lamps: 2 }, medium: { chunks: 18, puffs: 90, lamps: 5 }, high: { chunks: 26, puffs: 150, lamps: 8 }, film: { chunks: 26, puffs: 150, lamps: 10 } }
 
 export function makeFx(o: LookOptions, level0: Level): Fx {
@@ -208,7 +210,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   const shards = new Bits(40, new THREE.TetrahedronGeometry(1, 0), kit.glassEdge, true)
   const ballMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 0.36, 0.05) })
   const balls = new Bits(96, new THREE.IcosahedronGeometry(1, 2), ballMat, true)
-  const scraps = new Bits(128, new THREE.CylinderGeometry(1, 1, 0.3, 3).rotateX(Math.PI / 2), kit.scorched, true)
+  const scraps = new Bits(176, new THREE.CylinderGeometry(1, 1, 0.3, 3).rotateX(Math.PI / 2), kit.scorched, true)
   balls.mesh.receiveShadow = false
 
   // The ground he breaks: the socket and the cracks where he lands.
@@ -706,6 +708,18 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         const z = size * (sunk ? 0.02 : 0.1) + (u < 1 ? (30 + 90 * rnd(i, 88)) * 4 * u * (1 - u) : 0)
         const fly = (1 - e) * 9
         scraps.add(cx3 + ux * fx + uy * fy, cy3 + uy * fx - ux * fy, z, size * (1 + rnd(i, 89)), size * (0.45 + 0.5 * rnd(i, 90)), size * 0.5, (sunk ? (rnd(i, 91) - 0.5) * 1.1 : (rnd(i, 91) - 0.5) * 0.2) + fly * (rnd(i, 92) - 0.5), (sunk ? (rnd(i, 93) - 0.5) * 0.9 : 0) + fly * (rnd(i, 94) - 0.5), rnd(i, 95) * 6.28 + fly * 0.5)
+      }
+      for (let i = 0; i < n.chunks * 2; i++) {
+        const a = age - (0.012 + (GONE.hull[0] - 0.012) * rnd(i, 140)) * TIMES.gone
+        if (a < 0 || a >= STRIP.life) continue
+        const u = a / STRIP.life
+        const [x0, y0] = fromBody(p, (rnd(i, 141) - 0.5) * 520, (rnd(i, 142) - 0.5) * 360)
+        const run = STRIP.speed[0] * a + STRIP.speed[1] * a * a
+        const drift = (rnd(i, 143) - 0.5) * 70 * u
+        const size = (7 + 17 * rnd(i, 144)) * (1 - smooth(lin(u, 0.7, 1)))
+        const z = STRIP.high[0] + (STRIP.high[1] - STRIP.high[0]) * rnd(i, 145) * Math.sqrt(u)
+        const turn = a * (5 + 9 * rnd(i, 146))
+        scraps.add(x0 + ux * run + uy * drift, y0 + uy * run - ux * drift, z, size, size * (0.5 + 0.4 * rnd(i, 147)), size * 0.35, turn * (rnd(i, 148) - 0.5) * 2, turn, rnd(i, 149) * 6.28 + turn * 0.4)
       }
       const soot = (along: number, across: number, size: number, k: number): void => {
         if (k <= 0) return

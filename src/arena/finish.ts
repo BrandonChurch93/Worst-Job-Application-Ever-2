@@ -9,17 +9,18 @@ import { ARENA, PAGE, PANES, PILLARS } from './layout'
 import { softDot, type Kit } from './props'
 import { room } from '../post/look'
 import { SCORCH, aimOf, beamOf, beamShadow, chipsOf, lineKeyOf, paintScorch, scorchFrom, scorchOf, scorchReach, type BeamLight, type BlastLine, type Chip, type Scorch } from './scorch'
-import { STRIKE, struck } from '../boss/look1/pose'
+import { HEAD, struck } from '../boss/look1/pose'
 import { STANDS, brokenBy } from './solids'
 import { lumpGeometry } from './wreck'
 
 const wx = (x: number): number => x - PAGE.w / 2
 const wy = (y: number): number => PAGE.h / 2 - y
 
-// Over how many frames the scorch is painted ahead, from the boss's fall on, while the line to it lies still.
-const AHEAD_FRAMES = 96
-// What is not painted when the blast fires is painted in this share of the time before the head strikes: the burn shows from the strike on, never before.
-const AFTER = 0.6
+// The seconds over which the scorch is painted ahead, from the boss's fall on, while the line to it lies still; and the seconds after the fire in which what is still missing is painted. The burn shows once it is all there, and never before the head strikes.
+const AHEAD = 1.6
+const LATE = 0.4
+// Two calls further apart than this are not one run of the page: the picture is then painted at once.
+const APART = 0.5
 // How long a chip flies, as a share of the blast.
 const CHIP_FLIGHT = 0.16
 const COLUMNS = 4
@@ -141,8 +142,9 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
   let chipList: Chip[] = []
   const W = SCORCHED.w, H = SCORCHED.h
 
-  // Paints rows of the scorch of a line: one frame's share with no `upTo`, else as many as bring the share painted up to `upTo` (1: all that is left).
-  const paint = (line: BlastLine, upTo?: number): void => {
+  let seenAt = -Infinity
+  // Paints rows of the scorch of a line: `more` of them as a share of all, or as many as bring the share painted up to `upTo` (1: all that is left).
+  const paint = (line: BlastLine, more: number, upTo = 0): void => {
     const key = lineKeyOf(line)
     if (!job || job.key !== key) {
       // Another line: the picture is wiped where the old one lay.
@@ -157,7 +159,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     if (job.done) return
     const j0 = scorchReach(job.s, W, H).j0
     const rows = job.j1 - j0 + 1
-    const to = upTo === undefined ? Math.min(job.j1 + 1, job.next + Math.ceil(rows / AHEAD_FRAMES)) : upTo >= 1 ? job.j1 + 1 : Math.max(job.next, j0 + Math.ceil(rows * upTo))
+    const to = upTo >= 1 ? job.j1 + 1 : Math.min(job.j1 + 1, Math.max(job.next + Math.ceil(rows * more), j0 + Math.ceil(rows * upTo)))
     if (to > job.next) paintScorch(wounds.scorchData, W, H, job.s, seed, job.next, to)
     job.next = to
     if (to > job.j1) {
@@ -171,14 +173,18 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     if (view.finish) last = { x0: view.finish.x0, y0: view.finish.y0, x1: view.finish.x1, y1: view.finish.y1 }
     const burnt = scorchOf(view, last)
     const aim = burnt ? null : aimOf(view)
-    if (burnt) paint(burnt.line, view.finish ? clamp01(burnt.share / (STRIKE[0] * AFTER)) : 1)
+    const flowing = Math.abs(t - seenAt) < APART
+    const step = flowing ? Math.max(0, t - seenAt) : 0
+    seenAt = t
+    if (burnt) paint(burnt.line, 0, view.finish && flowing ? clamp01((t - view.finish.firedAt) / LATE) : 1)
     else if (aim) {
       // A line that still moves is not painted: the work starts once it has lain still from one call to the next.
       const key = lineKeyOf(aim)
-      if (key === aimedLast) paint(aim)
+      if (key === aimedLast) paint(aim, step / AHEAD)
       aimedLast = key
     }
-    const share = burnt && job?.done ? (view.finish ? struck(burnt.share) : burnt.share) : 0
+    const waits = !!view.finish && !((view.boss.gone ?? 0) > 0) && t - view.finish.firedAt < HEAD[HEAD.pace]
+    const share = burnt && job?.done && !waits ? (view.finish ? struck(burnt.share) : burnt.share) : 0
     wounds.burn.value.set(share, (1 + 1.4 * Math.sqrt(Math.max(0, Math.sin(Math.PI * share)))) * (SCORCH.dim + (1 - SCORCH.dim) * Math.exp(-(view.boss.goneFor ?? 0) / SCORCH.cool)))
 
     // The chips: thrown out as the front passes, then they lie.
