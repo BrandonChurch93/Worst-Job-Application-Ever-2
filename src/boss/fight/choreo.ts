@@ -532,7 +532,8 @@ function went(a: StandPose, b: StandPose): number {
 }
 const GHOST = { from: 26, full: 90, a: [0.44, 0.3, 0.18, 0.09], most: 4, gap: 0.8 } as const
 // A light blow of a flurry rings small and short (two rings at most in the air at once), a heavy one wide and long.
-const HIT = { long: 8, short: 4, heavy: 0.6, least: 24, light: 12, more: 70, parry: 30 } as const
+// A punch or a kick flashes small (the fist is seen whole on it and the place it hits is not covered): 21 to 30 px for a light one, 40 to 56 for a heavy one. A blast bursts wide: it is far from him.
+const HIT = { long: 8, short: 4, heavy: 0.6, least: 16, light: 10, more: 40, lightMore: 36, blast: 24, blastMore: 70, parry: 24 } as const
 const BALL = { tail: 0.42, stays: 2 } as const
 
 // After-images, hand blasts and flashes at the points of impact, as a pure function of the film frame.
@@ -564,7 +565,7 @@ export function fightFxAt(film: number): FightFx {
   const hits: FightFx['hits'] = []
   for (const b of BLOWS) {
     const light = b.kind !== 'blast' && b.force < HIT.heavy, life = light ? HIT.short : HIT.long
-    if (film >= b.frame && film < b.frame + life) hits.push({ x: b.x, y: b.y, z: b.z, r: (light ? HIT.light : HIT.least) + HIT.more * b.force, age: film - b.frame, life })
+    if (film >= b.frame && film < b.frame + life) hits.push({ x: b.x, y: b.y, z: b.z, r: b.kind === 'blast' ? HIT.blast + HIT.blastMore * b.force : light ? HIT.light + HIT.lightMore * b.force : HIT.least + HIT.more * b.force, age: film - b.frame, life })
   }
   for (const b of PARRIES) if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.parry, age: film - b.frame, life: HIT.long })
   return { ghosts, blasts, hits }
