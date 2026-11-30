@@ -8,14 +8,14 @@ import { arrowAt } from '../../boss/film/path'
 import { shockAt } from '../../boss/film/act'
 import { finishBeamAt } from '../../boss/film/beam'
 import { POWER_AURA, POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/act/aura'
-import { beamEnd, furrow, joined, type Rut } from '../wounds/furrow'
+import { beamEnd, furrow, furrowScorch, joined, type Rut } from '../wounds/furrow'
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
 import { KEEP, nearStand } from '../clear'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
 import { slabAt, slabCarry } from './slabs'
-import { FLARE_GLSL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaDull, lavaFill, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
+import { FLARE_GLSL, LAVA_DULL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDull, lavaFill, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
 import { woundLights } from '../wounds/lights'
 import { BAR_KEEP, clearOfBar, keepButtonClear, type Kept } from './bar'
 
@@ -27,9 +27,12 @@ export const LAVA = {
   level: [['SLAM', 0], ['HIT2', 0.2], ['POWERUP', 0.34], ['ROUND2', 0.5], ['HIT3', 0.64], ['STAGE2', 1]] as readonly (readonly [CueName, number])[],
   // How far it has spilt over the lips, 0 to 1 of `reach`.
   spill: [['STAGE2', 0], ['GALLOP', 0.3], ['BEAMS3', 0.42], ['VOLLEY', 0.62], ['FALL', 0.74], ['FIRE', 0.86], ['GONE', 1]] as readonly (readonly [CueName, number])[],
-  // How far it has crusted over, 0 molten to 1 all crust: still molten under the blast, crusting through the walk, and what it is at the last frame of the scene.
-  cool: [['WALK', 0], ['PRESS', 0.5]] as readonly (readonly [CueName, number])[],
-  coolAtEnd: 0.62,
+  // How far it has died down, 0 molten to 1 dull embers under crust. The blast puts the fires out: it begins `early` seconds before the cue the beam is
+  // gone at, while the beam still burns and its light covers the change, and runs `seconds`, fast at first, to `to`, and stays so to the end of the
+  // scene (the Builder, 3:21 PM MT: dull already on the frame before the walk, where the video stands for the visitor, and wholly a second after the beam).
+  dies: { from: 'GONE' as CueName, early: 100 / 60, seconds: 160 / 60, to: 1 },
+  // What is left of its heat, its fires and its light when it has died down: the share of each that goes.
+  dull: LAVA_DULL,
   // The flare at the roar's shock: as the boss's ring runs over the lava its crust is blown off and it burns bright, then dies down.
   // How wide the bright front is (px), the seconds in which what the ring has passed dies to about a third, the seconds after the
   // ring's last frame at which it is over, how much brighter the lava's lamps and its light from below burn at its height, and how
@@ -44,7 +47,9 @@ export const LAVA = {
   // all along it, each from `lip` of the furrow's half width off its middle; `after`: the seconds a drop that has landed takes to cool to a dark blot, which stays.
   answer: {
     power: { reach: 600, lift: 0.6, held: 0.3, spits: 64, out: [90, 420], up: [340, 720], size: [3.5, 8], ring: 180, ringFrom: 70, ringOut: [520, 1150], ringUp: [220, 500], ringSize: [7, 14], fades: 20 },
-    blast: { reach: 150, glow: 0.4, spits: 70, line: 100, lip: 0.7, out: [200, 760], up: [450, 1050], size: [6, 13], first: 8 },
+    // band: when the beam is gone, no lava and no glow of it within `clear` half widths of the cut on each side, whole again by `whole`
+    // (about 220 and 300 px: the wreck helper's ask of 3:06 PM MT, the Builder's yes of 3:08 PM MT), from `back` px behind the hands.
+    blast: { reach: 150, glow: 0.4, spits: 70, line: 100, lip: 0.7, out: [200, 760], up: [450, 1050], size: [6, 13], first: 8, band: { clear: 2.1, whole: 2.9, back: 60 } },
     after: 2.5,
     // wave: on the burst and on each pulse one ring of dust and sparks leaves his feet and runs out along the floor: a shock front,
     // thick at its front and thinning behind. It leaves with the acting helper's ring and at its speed, and runs on to `out` times
@@ -306,6 +311,19 @@ export function blastLine(): { from: Pt; to: Pt } | null {
   if (ruts.length < 2) return null
   return { from: pageOf(ruts[0]!), to: pageOf(ruts[ruts.length - 1]!) }
 }
+// The band beside the finishing cut that the lava leaves when the beam is gone: the cut's line from `back` px behind the beam's root to its
+// last step (page px), and the two distances from that line, in the cut's own half widths (the widest step of it).
+export function blastBand(): { from: Pt; to: Pt; inner: number; outer: number } | null {
+  const line = blastLine()
+  if (!line) return null
+  const B = LAVA.answer.blast.band
+  const root = [...furrowScorch(), ...furrow()].reduce((a, b) => (b.d < a.d ? b : a))
+  const first = pageOf(root)
+  const long = Math.hypot(line.to.x - first.x, line.to.y - first.y) || 1
+  const back = (B.back + root.d) / long
+  const half = Math.max(...furrow().map((r) => r.half))
+  return { from: { x: first.x - (line.to.x - first.x) * back, y: first.y - (line.to.y - first.y) * back }, to: line.to, inner: B.clear * half, outer: B.whole * half }
+}
 // Where the furrow crosses a seam: the place (page px), the step of the furrow there (its number, and with it the film frame the
 // beam's head passes). Only where the furrow is cut to its full depth: there a pool of lava sits in its bed.
 export function blastSeams(): { at: Pt; rut: Rut; step: number }[] {
@@ -466,8 +484,8 @@ export function lavaAt(frame: number): { fill: number; spill: number; cool: numb
   const first = LAVA.level[1]!
   const fill = frame <= CUE[first[0]] ? first[1] * smooth((frame - CRACKED) / Math.max(1, CUE[first[0]] - CRACKED)) : keyed(LAVA.level, frame, true)
   const spill = keyed(LAVA.spill, frame, false)
-  const last = LAVA.cool[LAVA.cool.length - 1]!
-  const cool = frame <= CUE[last[0]] ? keyed(LAVA.cool, frame, false) : last[1] + (LAVA.coolAtEnd - last[1]) * clamp01((frame - CUE[last[0]]) / Math.max(1, SCENE.last - CUE[last[0]]))
+  const left = 1 - clamp01((frame - (CUE[LAVA.dies.from] - LAVA.dies.early * SCENE.fps)) / (LAVA.dies.seconds * SCENE.fps))
+  const cool = LAVA.dies.to * (1 - left * left * left)
   return { fill, spill, cool, on: true, glow, lava }
 }
 
@@ -621,6 +639,8 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
       void main() {
         float d = abs( vLava.x );
         float half_ = vLava.z;
+        // What the band beside the finishing cut leaves of it here.
+        float keep = lavaCut( vAt );
         // The edge of the lava: the lips of the channel, and past them lobes that grow with the spill.
         float lobe = lavaFbm( vAt * 0.011 + 3.7 );
         lobe = smoothstep( 0.28, 0.78, lobe );
@@ -645,8 +665,8 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
             glow = ( 0.1 * exp( -away / 12.0 ) + ( 0.1 * exp( -away / 60.0 ) + uJet * 0.3 * exp( -away / 85.0 ) ) * far * far ) * lit * ( 1.0 - 0.7 * uCool );
             charred = 0.7 * exp( -away / 4.0 ) + 0.4 * exp( -away / 16.0 ) * ( 0.4 + 0.6 * lobe );
           }
-          glow *= 1.0 - vRaised;
-          charred *= 1.0 - vRaised;
+          glow *= ( 1.0 - vRaised ) * keep;
+          charred *= ( 1.0 - vRaised ) * keep;
           gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred );
           if ( gl_FragColor.a + glow < 0.004 ) discard;
           return;
@@ -656,7 +676,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           float down = inside / max( vWall.x, 1.0 );
           float course = lavaFbm( vec2( vLava.y * 0.05, down * 3.0 + 2.0 ) );
           vec3 wall = mix( vec3( 0.04, 0.03, 0.027 ), vec3( 0.17, 0.085, 0.05 ), course ) * ( 1.0 - 0.5 * uRoom );
-          wall += vec3( 1.5, 0.42, 0.04 ) * pow( down, 1.7 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - 0.7 * uCool );
+          wall += vec3( 1.5, 0.42, 0.04 ) * pow( down, 1.7 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - 0.9 * uCool ) * keep;
           gl_FragColor = vec4( wall * smoothstep( 0.0, 2.0, inside ), 1.0 );
           return;
         }
@@ -728,15 +748,19 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float flare = lavaFlare( vAt ) * uLava * ( 1.0 - 0.9 * rim * full );
         float calm = heat;
         heat = mix( heat, max( heat, 0.5 + 0.32 * swirl + 0.14 * crack ), 0.9 * flare );
+        // Died down: nothing of it brighter than a dull ember. In the band beside the cut: cold crust.
+        heat *= ( 1.0 - 0.88 * uCool ) * mix( 0.06, 1.0, keep );
         vec3 c = lavaRamp( clamp( heat, 0.0, 1.0 ) );
         // The hottest of it goes from yellow toward white. Not the flare: that stays orange.
-        c += vec3( 0.0, 0.2, 0.55 ) * smoothstep( 0.88, 1.0, calm );
-        c += vec3( 1.3, 0.36, 0.03 ) * flare * ( 0.45 + 0.55 * uRoom );
+        c += vec3( 0.0, 0.2, 0.55 ) * smoothstep( 0.88, 1.0, calm ) * ( 1.0 - uCool ) * keep;
+        c += vec3( 1.3, 0.36, 0.03 ) * flare * ( 0.45 + 0.55 * uRoom ) * keep;
         float facing = max( 0.0, dot( vOut.xy, vec2( -0.55, 0.83 ) ) );
         c += vec3( 0.17, 0.15, 0.14 ) * rim * full * facing * ( 1.0 - 0.6 * uRoom ) * smoothstep( 0.0, 1.5, inside );
         // The crust is rough: a grain on the dark plates.
         c *= 1.0 + ( lavaHash( floor( q * 1.3 ) ) - 0.5 ) * 0.5 * step( heat, 0.3 );
         float cover = uPass > 0.5 ? smoothstep( 2.0, 8.0, inside ) : 1.0;
+        // What has spilt over the lips is gone from the band beside the cut: the floor shows. In its channel it stays, cold.
+        cover *= mix( 1.0, keep, smoothstep( half_, half_ + 8.0, d ) * ( 1.0 - uRound ) );
         gl_FragColor = vec4( c * cover, cover );
       }`,
     transparent: true,
@@ -1427,6 +1451,7 @@ export function makeLava(seed: number): Lava {
   for (let i = 0; i < Math.max(1, spitList.length); i++) spat.setColorAt(i, tint.setRGB(1, 1, 1))
   standing.add(spat)
   const blast = blastLine()
+  const cutBand = blastBand()
   // The rings of dust and sparks from his feet: the burst's and one a pulse.
   const waveGeo = new THREE.BufferGeometry()
   {
@@ -1595,7 +1620,10 @@ export function makeLava(seed: number): Lava {
     const cut = furrow()[0]?.born ?? CUE.FIRE
     const burns = frame >= cut && blast ? Math.max(beam ? beam.strength : 0, finishBeamAt(frame)?.strength ?? 0, B.glow * smooth((frame - cut) / 10)) : 0
     if (blast) lavaBeamLine.value.set(wx(blast.from.x), wy(blast.from.y), wx(blast.to.x), wy(blast.to.y))
-    lavaBeamK.value.set(B.reach, burns * s.lava)
+    lavaBeamK.value.set(B.reach, burns * s.lava * (1 - s.cool))
+    // And when the beam is gone the band beside its cut is left free of lava and of its glow.
+    if (cutBand) { lavaCutLine.value.set(wx(cutBand.from.x), wy(cutBand.from.y), wx(cutBand.to.x), wy(cutBand.to.y)); lavaCutK.value.set(cutBand.inner, cutBand.outer, s.cool / LAVA.dies.to) }
+    else lavaCutK.value.z = 0
     // The rings that run out from his feet.
     {
       const W = LAVA.answer.wave, now = wavesAt(frame)
@@ -1621,7 +1649,8 @@ export function makeLava(seed: number): Lava {
         m4.makeScale(0, 0, 0)
         for (let i = 0; i < waves.length * PUFFS; i++) dust.setMatrixAt(i, m4)
         for (const w of now) {
-          const shown = smooth((w.r - W.clear[0]) / (W.clear[1] - W.clear[0])) * w.k
+          // The puffs come after the wall: in its first frames the ring is the closed wall alone, no loose crumbs round his feet.
+          const shown = smooth((w.r - W.clear[1]) / (W.clear[1] - W.clear[0])) * w.k
           if (shown < 0.01) continue
           const grown = smooth(w.run / 0.7)
           for (let i = 0; i < PUFFS; i++) {
@@ -1688,7 +1717,7 @@ export function makeLava(seed: number): Lava {
     }
     fire.pose(frame, s, boss, arrowAt(frame))
     // The light from below, for whatever says it is underlit.
-    lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - 0.6 * s.cool) * (0.3 + 0.7 * room) * (1 + LAVA.flare.under * lift)
+    lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - LAVA.dull * s.cool) * (0.3 + 0.7 * room) * (1 + LAVA.flare.under * lift)
     // The pillars' bright metal dulls as the room darkens and the lava glows; by day it stays as it is.
     lavaDull.value = room * Math.min(1, lavaUnder.value * 14)
     lavaSoot.value.set(wx(FIRE.ring.x), wy(FIRE.ring.y), frame >= CUE.STAGE2 ? Math.min(FIRE.ring.to, frontAt(frame)) : 0)
@@ -1701,7 +1730,7 @@ export function makeLava(seed: number): Lava {
       jet.mesh.visible = jet.glow.visible = up > 0.01
       // The light on the floor round its foot: with the jet, flickering, and a little of it stays while the pool is hot.
       const F = LAVA.geyser.floor
-      const lit = t > 0 ? (F.day + (F.dusk - F.day) * room) * Math.min(1, up * 1.15 + 0.12) * (1 - 0.5 * s.cool) * (0.88 + 0.12 * Math.sin(time * 31 + g.x) * Math.sin(time * 17.3 + g.y)) : 0
+      const lit = t > 0 ? (F.day + (F.dusk - F.day) * room) * Math.min(1, up * 1.15 + 0.12) * (1 - LAVA.dull * s.cool) * lavaCutAt(wx(g.x), wy(g.y)) * (0.88 + 0.12 * Math.sin(time * 31 + g.x) * Math.sin(time * 17.3 + g.y)) : 0
       const far = Math.max(F.least, g.height * F.reach) * (0.7 + 0.3 * Math.min(1, up))
       at.set(wx(g.x), wy(g.y), 0)
       size.set(far, far, 1)
@@ -1724,7 +1753,7 @@ export function makeLava(seed: number): Lava {
         jet.stuff.uniforms.uTime!.value = jet.glowStuff.uniforms.uTime!.value = time
         jet.stuff.uniforms.uUp!.value = jet.glowStuff.uniforms.uUp!.value = up
         jet.glowStuff.uniforms.uGlow!.value = (LAVA.geyser.glow[0] + (LAVA.geyser.glow[1] - LAVA.geyser.glow[0]) * room) * Math.min(1, up * 1.2)
-        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - 0.5 * s.cool), reach: 260 + g.height * 1.4 })
+        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool), reach: 260 + g.height * 1.4 })
       }
       // The crown: blobs thrown up and outward from the foot again and again while the geyser jets, falling back in
       // arcs to a ring round it. Each is read off the frame.
@@ -1811,7 +1840,7 @@ export function makeLava(seed: number): Lava {
           m4.compose(at, turn, size)
           marks.setMatrixAt(at0, m4)
           // It cools from orange to a dark clot with an ember in it.
-          const hot = Math.exp(-since / (th.clot ? 0.5 : 0.2)) * (1 - 0.6 * s.cool)
+          const hot = Math.exp(-since / (th.clot ? 0.5 : 0.2)) * (1 - LAVA.dull * s.cool)
           const ember = th.clot ? 0.1 : 0.02
           marks.setColorAt(at0, tint.setRGB(0.035 + ember + 1.7 * hot, 0.02 + ember * 0.2 + 0.5 * hot * hot, 0.014 + 0.04 * hot * hot * hot))
         }
@@ -1845,7 +1874,7 @@ export function makeLava(seed: number): Lava {
         smoke.setMatrixAt(at0, m4)
         const alpha = smooth(age / 0.3) * Math.pow(1 - age / life, 1.1) * strong * 1.5
         // r: how thick; g: how much of the lava's light reaches it from below; b: its own grain.
-        smoke.setColorAt(at0, tint.setRGB(alpha, 0.5 * Math.exp(-z / 170) * (0.4 + 0.6 * up) * (1 - 0.6 * s.cool), h2))
+        smoke.setColorAt(at0, tint.setRGB(alpha, 0.5 * Math.exp(-z / 170) * (0.4 + 0.6 * up) * (1 - LAVA.dull * s.cool), h2))
       }
     })
     blobs.instanceMatrix.needsUpdate = true
@@ -1862,7 +1891,7 @@ export function makeLava(seed: number): Lava {
     smokeStuff.uniforms.uTime!.value = time
     // The light of the lava in the seams on what stands near it.
     if (light && s.fill > 0.05) {
-      const power = (0.16 + 0.4 * room) * s.fill * (1 - 0.6 * s.cool) * (1 + 0.08 * Math.sin(time * 7.3))
+      const power = (0.16 + 0.4 * room) * s.fill * (1 - LAVA.dull * s.cool) * (1 + 0.08 * Math.sin(time * 7.3))
       for (const p of inPage) light({ x: p.x, y: p.y, z: 14, colour: [1, 0.4, 0.07], power: power * 0.7 * (1 + LAVA.flare.lamp * lift), reach: 250 * (1 + 0.5 * lift) })
     }
   }

@@ -44,7 +44,9 @@ describe('arena kept ground', () => {
 
   it('names where the finish stands the figure now and where its feet are: both read from the finish, both inside the kept ground', () => {
     expect(KEEP.figure).toEqual({ x: LAST.stand[0], y: LAST.stand[1] })
-    expect(KEEP.feet).toEqual(feetFor({ x: LAST.stand[0], y: LAST.stand[1] }))
+    // Plain numbers in clear.ts (the figure itself is not taken in there); held here to the figure's own feet.
+    const feet = feetFor({ x: LAST.stand[0], y: LAST.stand[1] })
+    expect(Math.hypot(KEEP.feet.x - feet.x, KEEP.feet.y - feet.y)).toBeLessThan(0.01)
     // The figure stands on the kept line; its feet stand off it, inside the band.
     expect(nearKeep(KEEP.figure.x, KEEP.figure.y).d).toBe(0)
     expect(nearKeep(KEEP.feet.x, KEEP.feet.y).d).toBeLessThan(KEEP.clear)
