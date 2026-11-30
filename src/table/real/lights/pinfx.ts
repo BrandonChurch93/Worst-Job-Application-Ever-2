@@ -187,8 +187,8 @@ void main() {
     float backBy = -dot(rel, wy) / uBall;
     float aside = length(rel - wy * dot(rel, wy)) / uBall;
     float zone = smoothstep(0.0, 0.35, backBy) * (1.0 - smoothstep(1.1, 1.5, backBy)) * (1.0 - smoothstep(0.14, 0.3, aside));
-    // Yellow for a ball and a half behind it, orange from three balls on; and orange at once out at the sides.
-    float cap = mix(0.78, 0.5, smoothstep(1.2, 3.2, backBy)) * mix(1.0, 0.7, smoothstep(0.3, 0.9, aside));
+    // Orange-yellow for a ball behind it, orange from two and a half balls on; and orange at once out at the sides. Pale yellow is left to the one tongue.
+    float cap = mix(0.65, 0.47, smoothstep(0.8, 2.6, backBy)) * mix(1.0, 0.72, smoothstep(0.3, 0.9, aside));
     // The whole flame is taken down by it and keeps its own fall from root to tip, so the tips stay dark red.
     heat = mix(heat, heat * max(cap, zone), cm);
     // The edge is soft, and softer on a tongue that comes at the camera, which is large in the picture.
@@ -1146,7 +1146,9 @@ function roofs(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
           const key = i + Math.floor(u) * 131
           const [px, py] = place(key)
           const up = TOWN.columnClimb * BALL * a01 * life
-          put(at[0] + px * 0.2 + (0.2 + (chance(key, 17) - 0.5) * 0.12) * up, at[1] + py * 0.2, at[2] + tall * 0.4 + up, 0.3 * BALL, 0, (1.4 + 1.4 * a01) * BALL, span(TOWN.columnWide, a01) * BALL, a01, chance(key, 19), 0, 1, TOWN.columnDark * Math.max(level, gust * 0.8), 1)
+          // The fire on the floor draws the air in: every column leans toward the middle of the table, so those of the buildings at the sides stand over the sky and not over one another.
+          const draw = (at[0] < 0 ? 1 : -1) * (TOWN.columnDraw + (chance(key, 17) - 0.5) * 0.12)
+          put(at[0] + px * 0.2 + draw * up, at[1] + py * 0.2, at[2] + tall * 0.4 + up, draw * (1.4 + 1.4 * a01) * BALL, 0, (1.4 + 1.4 * a01) * BALL, span(TOWN.columnWide, a01) * BALL, a01, chance(key, 19), 0, 1, TOWN.columnDark * Math.max(level, gust * 0.8), 1)
         }
         continue
       }
