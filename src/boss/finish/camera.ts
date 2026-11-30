@@ -126,7 +126,7 @@ const ROWS: Row[] = [
   { name: 'room', after: 'fire', from: 26 / 60, view: 'fire', a: { at: palms(130, 35, 135), az: 97, el: 8, tall: 520, fov: 44 }, b: { at: palms(120, 35, 127), az: 97, el: 8, tall: 480, fov: 44 }, ease: 'in', glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.1', 'shards'] },
   { name: 'hit', after: 'fire', from: 92 / 60, view: 'fire', a: { at: [392, 92, 40], az: 72, el: 21, tall: 500, fov: 50 }, b: { at: [392, 92, 40], az: 66, el: 23, tall: 540, fov: 50 }, sharp: [392, 92, 40], open: 0.3, glass: 0.25, fade: ['pane.1'] },
   { name: 'apart', after: 'fire', from: 141 / 60, view: 'fire', a: { at: [392, 92, 30], az: -240, el: 38, tall: 560, fov: 50 }, b: APART, sharp: [392, 92, 30], open: 0.3, glass: 0.25, fade: ['pane.1'] },
-  { name: 'rise', after: 'fire', from: CAMERA.climb[0], view: 'end', a: APART, b: { at: CAMERA.top.at, az: UPRIGHT, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift', tilt: 4.5, swing: 3, glass: 0.25, fade: ['pane.1'] },
+  { name: 'rise', after: 'fire', from: CAMERA.climb[0], view: 'end', a: APART, b: { at: CAMERA.top.at, az: UPRIGHT, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift', tilt: 4.5, swing: 0.2, glass: 0.25, fade: ['pane.1'] },
   { name: 'top', after: 'fire', from: CAMERA.climb[1], view: 'above' }
 ]
 // `live`: the live site takes the rows after the fire as the film does, for a hold, a click and the blast that goes by itself; before the fire it keeps its one take, and its rise ends as the visitor gets the arrow back (`climbOf`).
@@ -162,7 +162,7 @@ function cutAt(t: number, f: number, frames: number, fired: boolean, whole: numb
   const b = keyAt(row.b ?? row.a)
   if (row.ease === 'lift') {
     const up = smooth(u)
-    const r = mixRig(a, b, up, soon(up, CAMERA.lift), row.tilt ? late(up, row.tilt) : soon(up, CAMERA.lift), up, soon(up, row.swing ?? CAMERA.lift))
+    const r = mixRig(a, b, up, soon(up, CAMERA.lift), row.tilt ? late(up, row.tilt) : soon(up, CAMERA.lift), up, row.swing !== undefined ? glide(u, row.swing) : soon(up, CAMERA.lift))
     return { rig: { ...lens({ ...r, tall: r.tall * (1 + CAMERA.wide * Math.sin(Math.PI * up)) }), ...(row.fade ? { faded: 1 - smooth(u * 1.6 - 0.6) } : {}) }, view: row.view }
   }
   const near = row.near ? (1 - clamp((now - row.from) / row.near.over)) ** 2 : 0
