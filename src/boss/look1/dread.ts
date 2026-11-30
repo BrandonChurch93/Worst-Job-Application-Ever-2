@@ -26,7 +26,7 @@ export const EYE = { wide: 2 * ARMOUR.helm.slit.y[1], deep: 26, high: ARMOUR.hel
 export const SCAR = { count: 16, r: [15, 27], core: 0.55, soot: [0.02, 0.016, 0.014], hot: [2.6, 1.3, 0.5], keep: 0.4, cool: 2.5 } as const
 export const FURNACE = { floor: 520, dark: [0.06, 0.03, 0.02, 0.5], glow: [1, 0.36, 0.04, 0.6], inner: 620, seam: [2.2, 0.62, 0.1], beat: 5, smoke: 10, rise: 420, back: 440, puff: [50, 190], grey: 0.09, thin: 0.38, embers: 30, spark: [7, 15], pool: 880, cast: [1, 0.4, 0.06, 0.55], drift: [46, 34], flick: [9.1, 23.7], vent: 20 } as const
 const still = (): number => 0
-export const BEAM = { half: 15, glow: 3.2, mouth: 105, high: 165, tell: 1.5, strike: 9, hot: 4.5, steps: 160, trench: [56, 20, 9], cool: 2.6, fan: 0.16, dark: [0.07, 0.04, 0.03], hot3: [[1, 0.93, 0.7], [1, 0.5, 0.06], [0.5, 0.07, 0.02]] } as const
+export const BEAM = { half: 15, glow: 3.2, mouth: 105, high: 165, tell: 1.5, strike: 9, hot: 4.5, steps: 160, trench: [56, 20, 6], cool: 0.4, fan: 0.16, dark: [0.07, 0.04, 0.03], core: [[1, 0.93, 0.7], [0.55, 0.13, 0.02]], bed: [[1, 0.5, 0.06], [0.09, 0.03, 0.015]], faint: 0.45 } as const
 export const TRACER = { half: 3, muzzle: 75, flash: 46, colour: [1, 0.9, 0.55] } as const
 export const CRATER = { sides: 26, lip: 1.9, core: 0.7, cool: 1.1, long: 1.5, soot: [0.16, 0.13, 0.12], pit: [0.03, 0.025, 0.025], hot: [1, 0.5, 0.08], ash: [0.2, 0.035, 0.015], night: 0.12, ember: 2.5 } as const
 
@@ -265,9 +265,9 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
         ride(at, o, p.x + dx * (r - w), p.y + dy * (r - w), 6 + k, f)
         ride(at, o + 1, p.x + dx * (r + w), p.y + dy * (r + w), 6 + k, f)
         const heat = Math.exp(-Math.max(0, age) / BEAM.cool)
-        const h = BEAM.hot3
-        const c3 = k === 0 ? lipDark : k === 1 ? [(h[2][0] + (h[1][0] - h[2][0]) * heat) * ember, (h[2][1] + (h[1][1] - h[2][1]) * heat) * ember, (h[2][2] + (h[1][2] - h[2][2]) * heat) * ember] : [h[1][0] + (h[0][0] - h[1][0]) * heat, h[1][1] + (h[0][1] - h[1][1]) * heat, h[1][2] + (h[0][2] - h[1][2]) * heat]
-        const al = age < 0 ? 0 : k === 0 ? 0.94 : k === 1 ? 0.95 : (0.25 + 0.75 * heat) * (heat + (1 - heat) * hash01(i >> 2, 9, 46))
+        const hc = BEAM.core, hb = BEAM.bed
+        const c3 = k === 0 ? lipDark : k === 1 ? [hb[1][0] + (hb[0][0] - hb[1][0]) * heat, hb[1][1] + (hb[0][1] - hb[1][1]) * heat, hb[1][2] + (hb[0][2] - hb[1][2]) * heat] : [(hc[1][0] + (hc[0][0] - hc[1][0]) * heat) * ember, (hc[1][1] + (hc[0][1] - hc[1][1]) * heat) * ember, (hc[1][2] + (hc[0][2] - hc[1][2]) * heat) * ember]
+        const al = age < 0 ? 0 : k === 0 ? 0.94 : k === 1 ? 0.95 : (BEAM.faint + (1 - BEAM.faint) * heat) * (heat + (1 - heat) * hash01(i >> 2, 9, 46))
         c4.setXYZW(o, c3[0]!, c3[1]!, c3[2]!, al)
         c4.setXYZW(o + 1, c3[0]!, c3[1]!, c3[2]!, al)
       }
