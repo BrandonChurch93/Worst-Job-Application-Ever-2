@@ -149,7 +149,7 @@ export const streak = (turn: THREE.Quaternion, size: THREE.Vector3, s: number, v
   size.set(s * STREAK.thin, s * STREAK.thin, s === 0 ? 0 : Math.max(s * STREAK.least, v * STREAK.frames * 0.5))
 }
 
-export const CRACK = { rays: [2, 4], long: [1, 2.2], steps: 7, wide: 0.034, jag: 0.75, fork: 0.55, pit: [0.17, 0.08], dim: 0.8 } as const
+export const CRACK = { rays: [2, 4], long: [0.7, 1.5], steps: 6, wide: 0.04, jag: 0.75, fork: 0.4, pit: [0.17, 0.08], dim: 0.8 } as const
 export const cracked = (seed: number, widen: number, fade: boolean): THREE.BufferGeometry => {
   const C = CRACK, pos: number[] = [], col: number[] = [], idx: number[] = []
   const put = (x: number, y: number, c: number): number => { pos.push(x, y, 0); col.push(c, c, c); return pos.length / 3 - 1 }

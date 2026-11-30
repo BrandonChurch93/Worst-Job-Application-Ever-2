@@ -6,7 +6,7 @@ import { cracked, order, soft, spindle, star, streak } from './draw'
 import { K } from './pose'
 
 export const BLOWN = {
-  max: 64, sparks: 240, risen: BODY.risen, proud: 1, gouge: 2.6, far: 2000,
+  max: 64, sparks: 240, risen: BODY.risen, proud: 1, gouge: 2.6, far: 2000, seen: 40,
   boxes: [BODY.hull, BODY.helm],
   soot: [0.03, 0.028, 0.026], hot: [3.2, 1.5, 0.35], flash: [1, 0.97, 0.9], spark: [3, 1.9, 0.6], cool: [1.6, 0.5, 0.08]
 } as const
@@ -28,7 +28,21 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
   const dot = soft()
   const puffs = star()
   const flashMat = new THREE.MeshBasicMaterial({ map: dot, color: new THREE.Color(BLOWN.flash[0], BLOWN.flash[1], BLOWN.flash[2]), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
-  const flashes = Array.from({ length: 4 }, () => { const mesh = order(new THREE.Mesh(puffs, flashMat), 49.2); mesh.visible = false; mesh.frustumCulled = false; return mesh })
+  const flashAt = new THREE.Vector3(), eyeAt = new THREE.Vector3()
+  const flashes = Array.from({ length: 4 }, () => {
+    const mesh = order(new THREE.Mesh(puffs, flashMat), 49.2)
+    mesh.visible = false
+    mesh.frustumCulled = false
+    mesh.onBeforeRender = (_renderer, _scene, camera) => {
+      const cam = camera as THREE.PerspectiveCamera
+      if (!cam.isPerspectiveCamera) return
+      const far = flashAt.setFromMatrixPosition(mesh.matrixWorld).distanceTo(eyeAt.setFromMatrixPosition(cam.matrixWorld))
+      const unit = eyeAt.setFromMatrixColumn(mesh.parent!.matrixWorld, 0).length()
+      mesh.scale.setScalar(Math.min(mesh.scale.x, (BLOWN.seen * 2 * far * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect) / 1920 / unit))
+      mesh.updateMatrixWorld()
+    }
+    return mesh
+  })
   const sparks = order(new THREE.InstancedMesh(spindle(), new THREE.MeshBasicMaterial({ toneMapped: false }), BLOWN.sparks), 49.1)
   sparks.frustumCulled = false
   sparks.visible = false
