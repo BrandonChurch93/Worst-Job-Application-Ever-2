@@ -26,13 +26,13 @@ export const MARK = {
   },
   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], mouth: 40, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   shock: {
-    segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.9, night: 0.45, haze: { slam: [560, 700], stage2: [330, 440] },
+    segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.9, night: 0.45, ring: [1, 3], haze: { slam: [560, 700], stage2: [330, 440] },
     dust: [[0.9, 0, 0.3, 0.27, 0.24, 0], [0.93, 0.7, 0.34, 0.3, 0.26, 0.35], [0.955, 1, 0.38, 0.33, 0.28, 0.3], [0.975, 0.5, 0.36, 0.3, 0.24, 0.2], [0.99, 0, 0.36, 0.3, 0.24, 0]],
     glow: [[0.975, 0, 1, 0.4, 0.08, 0], [0.992, 0.35, 1, 0.55, 0.16, 0.8], [1, 0, 1, 0.92, 0.7, 1]],
     scorch: [[0.25, 0.05, 0.04, 0.035, 0], [0.6, 0.05, 0.04, 0.035, 0.5], [0.93, 0.04, 0.03, 0.025, 0.78], [0.99, 0.04, 0.03, 0.025, 0.85], [1, 0.04, 0.03, 0.025, 0]],
     front: [[0.975, 1, 0.4, 0.08, 0], [0.991, 1, 0.5, 0.14, 0.85], [0.995, 1, 0.93, 0.72, 1], [1, 1, 0.95, 0.8, 1], [1.003, 1, 0.95, 0.8, 0]],
     pale: [[0, 1, 0.92, 0.78, 0.35], [1, 1, 0.92, 0.78, 0.8], [1.06, 1, 0.92, 0.78, 0]],
-    chips: { count: 220, reach: [0.12, 0.8], ahead: 0.8, size: [2, 6], out: [12, 26], up: [8, 18], pull: 2.2, life: 16, colour: [0.1, 0.095, 0.09] },
+    chips: { count: 220, reach: [0.34, 0.85], ahead: 0.8, size: [2, 6], out: [12, 26], up: [8, 18], pull: 2.2, life: 16, colour: [0.1, 0.095, 0.09] },
     embers: { count: 110, reach: [0.1, 0.85], size: [2, 5], out: [1, 5], up: [2, 7], pull: 0.14, life: 22, colour: [1, 0.5, 0.1] }
   }
 } as const
@@ -88,7 +88,8 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const shockOf = (salt: number): { wall: THREE.Mesh[]; floor: THREE.Mesh[]; pale: THREE.Mesh; chips: THREE.InstancedMesh; embers: THREE.InstancedMesh; salt: number } => {
     const tall = (i: number): number => S.jag[0] + (S.jag[1] - S.jag[0]) * (0.6 * hash01(Math.floor(i / 3), salt, 71) + 0.4 * hash01(i, salt, 72))
     const dustGeo = strip((i) => S.dust.map(([r, z, ...c]) => [r, z * tall(i), ...c]))
-    const glowGeo = strip((i) => S.glow.map(([r, z, ...c]) => [r, z * tall(i), ...c]))
+    const wide = (r: number): number => 1 - (1 - r) * S.ring[salt - 1]!
+    const glowGeo = strip((i) => S.glow.map(([r, z, ...c]) => [wide(r!), z! * tall(i), ...c]))
     const make = (g: THREE.BufferGeometry, additive: boolean, n: number, flat: boolean): THREE.Mesh => { const mesh = order(new THREE.Mesh(g, paint(additive, flat)), n); mesh.frustumCulled = false; return mesh }
     const chips = order(new THREE.InstancedMesh(chipGeo, chipMat, S.chips.count), 46.6)
     chips.frustumCulled = false
@@ -96,7 +97,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     embers.frustumCulled = false
     return {
       wall: [make(dustGeo, false, 46.4, false), make(glowGeo, true, 46.45, false)],
-      floor: [make(strip(() => S.scorch.map(([r, ...c]) => [r, 0, ...c])), false, 46.2, true), make(strip(() => S.front.map(([r, ...c]) => [r, 0, ...c])), true, 46.25, true)],
+      floor: [make(strip(() => S.scorch.map(([r, ...c]) => [r, 0, ...c])), false, 46.2, true), make(strip(() => S.front.map(([r, ...c]) => [wide(r!), 0, ...c])), true, 46.25, true)],
       pale: make(strip(() => S.pale.map(([r, ...c]) => [r, 0, ...c])), true, 46.26, true), chips, embers, salt
     }
   }

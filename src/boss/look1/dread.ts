@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { slabAt, slabCarry, slabMatrix, slabPose } from '../../arena/lava/slabs'
 import { roomDimNow, roomLightNow } from '../../arena/roomlight'
 import { hash01 } from '../../core/random'
-import { BRACE, FALLS, ROAR, SHOWN, SLAMS, recoilAt, braceAt, fallAt, headingAt, roarAct, roarAt, slamAt, tellAt, tuckAt } from '../film/act'
+import { BRACE, FALLS, ROAR, SHOWN, SLAMS, recoilAt, braceAt, dyingAt, fallAt, headingAt, roarAct, roarAt, slamAt, tellAt, tuckAt } from '../film/act'
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
 import type { BossView } from '../view'
@@ -44,7 +44,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const flat = (c: readonly number[], additive = false): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ map: dot, color: new THREE.Color(c[0]!, c[1]!, c[2]!), transparent: true, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
   const tint = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })
   const plain = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })
-  const pupilMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(EYE.white[0], EYE.white[1], EYE.white[2]), toneMapped: false })
+  const pupilMat = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(EYE.white[0], EYE.white[1], EYE.white[2]), toneMapped: false }))
   const seamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(FURNACE.seam[0], FURNACE.seam[1], FURNACE.seam[2]), toneMapped: false })
   const eye = new THREE.Group()
   const pupil = new THREE.Mesh(blade(ARMOUR.helm.pupil, 1, EYE.deep), pupilMat)
@@ -225,7 +225,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const stage = film ? ease((f - CUE.STAGE2) / 20) * (1 - 0.8 * ease((f - CUE.DOWN) / 40)) : 0
     const act = film ? roarAct(f) : null
     const vent = film ? Math.max(act?.slit ?? 0, slamAt(f).lift) : 0
-    armour.pose({ tall, time: view.time, glow: (0.45 + 0.55 * roomLightNow()) * (act?.lit ?? 1), core: (0.3 + 0.7 * stage) * (act?.lit ?? 1), shed: film ? (f - CUE.DOWN) / fps : -1, part: ROAR.part * vent, gather: Math.max(act?.gather ?? 0, film ? tuckAt(f) : 0), fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, rattle: act ? act.rattle : still, flare: vent, boost: ROAR.flare, sway: film ? [((headingAt(f) ?? 0) - (headingAt(f - 1) ?? 0)) * fps, risen(f) - risen(f - 1)] : rest })
+    armour.pose({ tall, time: view.time, dying: film ? dyingAt(f) : 1, glow: (0.45 + 0.55 * roomLightNow()) * (act?.lit ?? 1) * (film ? dyingAt(f) : 1), core: (0.3 + 0.7 * stage) * (act?.lit ?? 1), shed: film ? (f - CUE.DOWN) / fps : -1, part: ROAR.part * vent, gather: Math.max(act?.gather ?? 0, film ? tuckAt(f) : 0), fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, rattle: act ? act.rattle : still, flare: vent, boost: ROAR.flare, sway: film ? [((headingAt(f) ?? 0) - (headingAt(f - 1) ?? 0)) * fps, risen(f) - risen(f - 1)] : rest })
     const turned = film && up ? headingAt(f) : null
     if (turned !== null) figure.rotation.z = -turned - p.body.yaw
     if (film) {
@@ -348,8 +348,9 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     if (fa) { m.cannon.root.rotation.z += fa.swing; m.cannon.root.rotation.y += fa.droop }
     m.cannon.root.rotation.y -= Math.max(0, Math.PI / 2 - p.cannon.elev) * ROAR.cannon * stage2 * tall
     m.cannon.barrel.position.x -= ROAR.kick[0] * (act?.kick ?? 0) * tall
+    m.cannon.root.rotation.y += (ROAR.droop * (act?.gather ?? 0) - ROAR.jerk * (act?.kick ?? 0)) * tall
     const yawNow = m.body.rotation.z
-    const away = (BRACE.back * brace + BRACE.away * recoil - ROAR.fore * (act?.lift ?? 0)) * tall
+    const away = (BRACE.back * brace + BRACE.away * recoil + ROAR.back * (act?.gather ?? 0) - ROAR.fore * (act?.lift ?? 0)) * tall
     const backX = -Math.cos(yawNow) * away, backY = -Math.sin(yawNow) * away
     m.body.position.x += backX
     m.body.position.y += backY
