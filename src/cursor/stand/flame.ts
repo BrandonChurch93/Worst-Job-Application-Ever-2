@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
-import type { StandPose } from '../stand/rig'
+import type { StandPose } from './rig'
 
 // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest. `front`: the share of its height a tongue between the lens and the figure keeps.
 export const FLAME = { r: 60, tongues: 56, small: 44, tall: [92, 16] as const, wide: 34, front: 0.3, line: 1.7, wash: 0.1, seed: 5209 } as const
