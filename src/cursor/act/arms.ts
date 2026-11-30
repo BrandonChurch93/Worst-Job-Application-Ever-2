@@ -24,6 +24,8 @@ export interface Arms extends ArmsModel {
   glove: number
   // How much further a gripping hand closes, 0 to 1: 0 is the approved grip, 1 a fist with the fingers folded under.
   clench: number
+  // A hand set by more than its arm: which way its fingers point and which way its back faces (unit vectors in the shoulders' space), by what share, and how far the fingers are spread and bent to a claw. Null everywhere but in the standing figure's two-handed hold.
+  turned: [Turned | null, Turned | null]
   // The height of the body's top face, in the same space as the shoulders.
   over: number
   // From the first shoulder to the second, a unit vector in the plane of the page: each hose bows away from the other.
@@ -87,6 +89,9 @@ function parts() {
   return shared
 }
 
+export interface Turned { along: [number, number, number]; back: [number, number, number]; share: number; claw: number }
+const CLAW = { spread: 1.5, curl: 0.42, tip: 0.6, thumb: 0.35 }
+
 interface Finger { base: THREE.Object3D; tip: THREE.Object3D; x: number; y: number; open: number; shut: number; thumb: boolean }
 
 const RING = ARM.round + 1
@@ -117,6 +122,7 @@ class Limb {
   private n1 = new THREE.Vector3()
   private n2 = new THREE.Vector3()
   private basis = new THREE.Matrix4()
+  private q = new THREE.Quaternion()
 
   constructor(private side: number, private slot: number) {
     this.palm.position.set(0, HAND.palmY, 0)
@@ -182,7 +188,7 @@ class Limb {
     return length
   }
 
-  pose(d3: Draw, from: THREE.Vector3, to: THREE.Vector3, grip: number, strain: number, grown: number, axis: [number, number], inward: [number, number] | null, over: number, bulk = 1, glove = 1, clench = 0): void {
+  pose(d3: Draw, from: THREE.Vector3, to: THREE.Vector3, grip: number, strain: number, grown: number, axis: [number, number], inward: [number, number] | null, over: number, bulk = 1, glove = 1, clench = 0, turned: Turned | null = null): void {
     const dx = to.x - from.x
     const dy = to.y - from.y
     const d = Math.max(1e-3, Math.hypot(dx, dy, to.z - from.z))
@@ -296,6 +302,15 @@ class Limb {
     this.n2.crossVectors(this.n1, this.t)
     this.basis.makeBasis(this.n1, this.t, this.n2)
     this.hand.quaternion.setFromRotationMatrix(this.basis)
+    const claw = turned ? turned.claw * turned.share : 0
+    if (turned && turned.share > 0) {
+      this.t.set(turned.along[0], turned.along[1], turned.along[2]).normalize()
+      this.n2.set(turned.back[0], turned.back[1], turned.back[2])
+      this.n1.crossVectors(this.t, this.n2).normalize()
+      this.n2.crossVectors(this.n1, this.t)
+      this.basis.makeBasis(this.n1, this.t, this.n2)
+      this.hand.quaternion.slerp(this.q.setFromRotationMatrix(this.basis), Math.min(1, turned.share))
+    }
     this.hand.position.copy(to)
     const size = (0.25 + 0.75 * Math.min(1.15, Math.max(0, grown))) * HAND_SCALE * (1 + FIST * grip) * glove
     this.hand.scale.setScalar(size)
@@ -305,12 +320,12 @@ class Limb {
       const splay = f.open + (f.shut - f.open) * grip
       if (f.thumb) {
         f.base.position.set(f.x * v + WRAP.thumb[0]! * this.side * w, f.y * v + WRAP.thumb[1]! * w, -0.4 * grip * v + WRAP.thumb[2]! * w)
-        f.base.rotation.set(-0.9 * grip * v - WRAP.flat * w, -0.5 * grip * this.side * v, splay * v + WRAP.turn * this.side * w)
-        f.tip.rotation.x = (-0.9 * grip - 0.1) * v - WRAP.flat * w
+        f.base.rotation.set(-0.9 * grip * v - WRAP.flat * w - CLAW.thumb * claw, -0.5 * grip * this.side * v, splay * v + WRAP.turn * this.side * w)
+        f.tip.rotation.x = (-0.9 * grip - 0.1) * v - WRAP.flat * w - CLAW.thumb * claw
       } else {
         f.base.position.set(f.x, f.y, WRAP.under * w)
-        f.base.rotation.set((-(HAND.curl + 1.15 * clench) * grip - 0.14) * v - WRAP.dive * w, 0, splay * (1 - 0.6 * clench * grip))
-        f.tip.rotation.x = (-(HAND.knuckle + 1.1 * clench) * grip - 0.22) * v - WRAP.tip * w
+        f.base.rotation.set((-(HAND.curl + 1.15 * clench) * grip - 0.14) * v - WRAP.dive * w - CLAW.curl * claw, 0, splay * (1 - 0.6 * clench * grip) * (1 + CLAW.spread * claw))
+        f.tip.rotation.x = (-(HAND.knuckle + 1.1 * clench) * grip - 0.22) * v - WRAP.tip * w - CLAW.tip * claw
       }
     }
     this.hand.updateMatrixWorld(true)
@@ -382,8 +397,9 @@ export const makeArms: (() => Arms) | null = () => {
     over: 0,
     axis: [1, 0],
     inward: [null, null],
+    turned: [null, null],
     apply(from: [THREE.Vector3, THREE.Vector3], to: [THREE.Vector3, THREE.Vector3], look: ArmsLook): void {
-      for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown, arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench)
+      for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown, arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!)
       position.needsUpdate = true
       normal.needsUpdate = true
       sunk.needsUpdate = true
