@@ -260,4 +260,15 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     const text = fs.readFileSync('src/boss/finish/acting.ts', 'utf8')
     expect(text).toContain('pose.ground = 0 - walkSink(w.x, w.y, filmFrameNow(), dir)')
   })
+
+  it('keeps the flame low in round two: tongues on the lens side at the ankle, a light on the floor and not a disc, gone while he is off the floor', () => {
+    const acting = fs.readFileSync('src/boss/finish/acting.ts', 'utf8')
+    expect(acting).toContain('...(fought.flame ? { flame: { ...fought.flame, low: 1 } } : {})')
+    const flame = fs.readFileSync('src/cursor/stand/flame.ts', 'utf8')
+    expect(flame).toContain('h = mix(h, min(h, uShin * (0.7 + 0.6 * fract(aShape.z * 7.3))), near * uLow);')
+    expect(flame).toContain('const air = low * Math.min(1, Math.max(0, Math.min(p.feet[0][1], p.feet[1][1]) / FLAME.air))')
+    expect(flame).toContain('u.uLow!.value = low')
+    expect(flame).toContain('const low = f.low ?? 0')
+    expect(flame).toMatch(/shin: \d+, air: \d+,/)
+  })
 })

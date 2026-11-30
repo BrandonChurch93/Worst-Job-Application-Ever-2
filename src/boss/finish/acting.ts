@@ -452,7 +452,7 @@ export function finishState(i: FinishInput): FinishState {
   if (rise0 === undefined || t < rise0) {
     const film = filmFrameNow()
     const fought = film !== null && film >= CUE.ROUND2 && film < CUE.ARMS ? fightPoseAt(film) : null
-    if (fought) return { up: true, pose: { ...fought, scale: fought.scale ?? sc, tip: fought.tip ?? tip }, fx: none(), feet: { x: fought.x, y: fought.y }, press: 0 }
+    if (fought) return { up: true, pose: { ...fought, scale: fought.scale ?? sc, tip: fought.tip ?? tip, ...(fought.flame ? { flame: { ...fought.flame, low: 1 } } : {}) }, fx: none(), feet: { x: fought.x, y: fought.y }, press: 0 }
     const p = powerUp(i, home)
     if (p) return p
     return { up: false, pose: at(POSES.lying, home.x, home.y), fx: none(), feet: home, press: 0 }
