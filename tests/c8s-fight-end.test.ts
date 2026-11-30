@@ -3,7 +3,8 @@ import { LANDED, MARK, fightPlaceAt, fightPoseAt } from '../src/boss/fight/chore
 import { CUE } from '../src/boss/film/cues'
 import { bladesAt, hullPointAt, legsAt } from '../src/boss/film/top'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
-import { SOCKET } from '../src/boss/plan'
+import { bossPlaceAt } from '../src/boss/film/act'
+import { BUTTON } from '../src/boss/finish/line'
 import { LAST } from '../src/boss/tune'
 import { feetFor } from '../src/cursor/stand/rig'
 
@@ -67,14 +68,14 @@ describe('round two ends where the finish is built from', () => {
     expect(air).toBeGreaterThanOrEqual(24)
     expect(up(9618)).toBe(false)
   })
-  it('his way clears the boss as it falls and lies by 40 px or more in plan, the Submit button\'s box by far more than 17 px, and he comes down on no crater', () => {
+  it('his way clears the boss as it falls and lies by 40 px or more in plan, the Submit button\'s box on it by far more than 17 px, and he comes down on no crater', () => {
     let least = Infinity
     for (let f = CUE.FALL; f < CUE.ARMS; f++) {
       const p = stood(f)
       for (const [a, b] of bossLines(f)) least = Math.min(least, toLine(p, a, b))
-      // The button: 288 px wide about the socket; its height is taken as 120 px, more than it is.
-      const dx = Math.max(0, Math.abs(p[0] - SOCKET.x) - 144), dy = Math.max(0, Math.abs(p[1] - SOCKET.y) - 60)
-      expect(Math.hypot(dx, dy), `button ${f}`).toBeGreaterThan(17 + 100)
+      // The Submit button lies on the fallen boss, about its middle: the finish's margin box of it is BUTTON (226 by 61 px), turned any way. He stays outside it by 17 px and far more.
+      const at = bossPlaceAt(f)
+      expect(Math.hypot(p[0] - at.x, p[1] - at.y), `button ${f}`).toBeGreaterThan(Math.hypot(BUTTON[0], BUTTON[1]) / 2 + 17 + 100)
       if (feet(f).every((t) => t[2] < 3)) for (const k of FILM_BREAKS) if (k.thing === 'crater' && k.frame <= f) expect(Math.hypot(k.x - p[0], k.y - p[1]), `crater ${k.arena} at ${f}`).toBeGreaterThan(k.r + 5)
     }
     expect(least).toBeGreaterThan(40)
