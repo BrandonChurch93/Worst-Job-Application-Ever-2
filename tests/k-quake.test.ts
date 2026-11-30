@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUAKE, cracks, quakeNow, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
+import { QUAKE, clearAt, cracks, pieceClear, pieces, quakeNow, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
 import { finishState, type FinishInput } from '../src/boss/finish/acting'
 
 const now = (o: Partial<QuakeNow>): QuakeNow => ({ k: 1, t: 2, beat: 9, fired: -1, aim: 0, x: 440, y: 650, echo: false, dim: 0, over: -1, ...o })
@@ -34,6 +34,57 @@ describe('the ground under the charge', () => {
         last = lift
       }
     }
+  })
+
+  it('in the power-up nothing is up at its start; at its full height six pieces of the floor and fourteen stones are, all clear of the feet', () => {
+    const list = [...pieces(), ...rocks().slice(QUAKE.slabs + QUAKE.fists, QUAKE.slabs + QUAKE.fists + QUAKE.echoRocks)]
+    expect(list.length).toBe(QUAKE.echoAt.length + QUAKE.echoRocks)
+    for (const r of list) {
+      const start = rockAt(r, now({ echo: true, k: 0.12, beat: -1 }))
+      expect(start.lift).toBe(0)
+      expect(start.scale).toBe(0)
+      const full = rockAt(r, now({ echo: true, k: 1, beat: -1 }))
+      expect(full.lift).toBeGreaterThan(0.9)
+      expect(full.scale).toBeGreaterThan(0.9)
+      expect(Math.hypot(full.x, full.y) - (r.kind === 2 ? Math.max(r.size[0], r.size[1]) * 1.16 : 0)).toBeGreaterThanOrEqual(QUAKE.echoOut[0])
+      expect(full.z).toBeGreaterThan(QUAKE.echoHigh[0] * 0.8)
+      let last = 0
+      for (let k = 0; k <= 1.0001; k += 0.05) {
+        const lift = rockAt(r, now({ echo: true, k, beat: -1 })).lift
+        expect(lift).toBeGreaterThanOrEqual(last)
+        last = lift
+      }
+    }
+  })
+
+  it('a piece of the floor is 40 to 90 film px across and no two of them touch', () => {
+    const list = pieces()
+    for (const r of list) for (const half of [r.size[0], r.size[1]]) {
+      expect(half * 2 * 1.6 * 0.74).toBeGreaterThanOrEqual(25)
+      expect(half * 2 * 1.6 * 1.16).toBeLessThanOrEqual(100)
+    }
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const [p, q] = [list[i]!, list[j]!]
+      expect(Math.hypot(Math.cos(p.a) * p.r - Math.cos(q.a) * q.r, Math.sin(p.a) * p.r - Math.sin(q.a) * q.r)).toBeGreaterThan(50)
+    }
+  })
+
+  it('a piece comes up only where its hole may lie: whole on a slab, and not under the bar or its word, a pillar, a pane, the socket or the boss as far as his feet reach', () => {
+    expect(clearAt(960, 620, 24)).toBe(true)
+    expect(clearAt(960, 100, 24)).toBe(false)
+    expect(clearAt(10, 620, 24)).toBe(false)
+    expect(clearAt(577, 352, 24)).toBe(false)
+    expect(clearAt(372, 540, 24)).toBe(false)
+    expect(clearAt(960, 40, 24)).toBe(false)
+    expect(clearAt(960, 940, 24)).toBe(false)
+    expect(clearAt(960, 620, 24, { x: 1000, y: 560 })).toBe(false)
+    expect(clearAt(790, 560, 24, { x: 1000, y: 560 })).toBe(false)
+    expect(clearAt(700, 620, 24, { x: 1000, y: 560 })).toBe(true)
+    const film = now({ echo: true, k: 1, beat: -1, x: 960, y: 640, boss: { x: 1500, y: 547 } })
+    expect(pieces().some((r) => pieceClear(r, film))).toBe(true)
+    const edge = now({ echo: true, k: 1, beat: -1, x: 60, y: 60, boss: { x: 982, y: 547 } })
+    expect(pieces().some((r) => !pieceClear(r, edge))).toBe(true)
+    for (const r of pieces()) expect(rockAt(r, edge).x).toBe(rockAt(r, film).x)
   })
 
   it('at the fire the rocks in the beam are gone, the rest land clear of the way to the button and stay', () => {
