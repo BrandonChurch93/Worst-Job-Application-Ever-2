@@ -116,6 +116,13 @@ describe('the two hands of the standing arrow as one jaw', () => {
     expect(text).toContain('const on = (r.limb ? lit : warm + lit) > 0.004')
   })
 
+  it('keeps the cold rim on the rubber thin and only on the side turned to the light, and no flame of the charge over the arms once the beam burns and the eye is behind', () => {
+    const text = fs.readFileSync('src/cursor/stand/figure.ts', 'utf8')
+    expect(text).toContain('round: 0, most: 2.4 / 1080')
+    expect(text).toContain('at.xyz += normalize(n) * min(uWide, most);')
+    expect(fs.readFileSync('src/boss/finish/fx.ts', 'utf8')).toContain('flames.visible = glow.visible && out > 0.06 && !(fx.beam && fx.lens && backOf(p, fx.lens.eye))')
+  })
+
   it('holds the hands as looked up: curled round the ball in the charge; at the fire open as a jaw, the upper fingers up, the lower down, both bent as claws as much as in the charge, both palms square to the target', () => {
     for (const p of [POSES.charge0, POSES.charge1]) expect(jawOf(p)!.claw).toBeCloseTo(1, 9)
     const fire = jawOf(POSES.fire)!

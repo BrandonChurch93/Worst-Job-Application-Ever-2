@@ -508,7 +508,7 @@ export function makeFinishFx(): FinishFx {
     const k = fx.aura * (fx.beam ? 1 - Math.min(1, fx.beam.open) : 1) * out
     const big = p.scale ?? 1
     glow.visible = k > 0.01 || fx.crackle > 0.01
-    flames.visible = glow.visible && out > 0.06
+    flames.visible = glow.visible && out > 0.06 && !(fx.beam && fx.lens && backOf(p, fx.lens.eye))
     const side = fx.lens && backOf(p, fx.lens.eye) ? -1 : 1
     if (glow.visible) {
       flameMat.uniforms.uTime!.value = time
