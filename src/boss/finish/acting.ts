@@ -265,8 +265,8 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
   return { quick, end: whole - tail * quick, over: whole }
 }
 
-// The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn. `stands`: seconds from POWERUP, as the fists go up, to the flame standing full.
-export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.18, ground: 0.25, full: 0.35, stands: 0.72 } as const
+// The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back; after the burst the arms stay open for `open`, then the let-go is hurried so the limbs are gone by ROUND2. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn. `stands`: seconds from POWERUP, as the fists go up, to the flame standing full.
+export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.18, ground: 0.25, full: 0.35, stands: 0.72, open: 0.2 } as const
 function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
   const F = FILM_POWER
   const up = span(t, POWER.dip[0], POWER.up[0])
@@ -285,6 +285,13 @@ function driven(pose: StandPose, t: number, now: number, held: number): StandPos
     lean: pose.lean - on * F.back * held,
     strain: Math.min(1, pose.strain + on * 0.5 * held)
   }
+}
+
+function hurried(u: number, burstFrame: number, quick: number): number {
+  const tail = POWER.burst + LIEDOWN
+  const room = (CUE.ROUND2 - burstFrame) / SCENE.fps / quick
+  const held = FILM_POWER.open
+  return u <= held || room >= tail || room <= held ? u : held + ((u - held) * (tail - held)) / (room - held)
 }
 
 function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | null {
@@ -317,9 +324,10 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
   else {
     // The burst: everything flung open for a moment, then let go.
     const open: StandPose = { ...POSES.power, hip: [0, 33], stretch: 1.09, hands: [[-52, 70, 6], [54, 72, 6]], puff: 0.8, tremble: 0.2 }
+    const v = film === null ? u : hurried(u, film - (now - end) * SCENE.fps, plan.quick)
     pose = mixPose(pose, open, outCubic(span(u, 0, 0.12)))
-    pose = mixPose(pose, POSES.ready, smooth(span(u, 0.2, POWER.burst)))
-    pose = lieDown(pose, u - POWER.burst)
+    pose = mixPose(pose, POSES.ready, smooth(span(v, 0.2, POWER.burst)))
+    pose = lieDown(pose, v - POWER.burst)
     fx.aura = (1 - smooth(span(u, 0.1, 0.75))) * 1.0
     fx.burst = u < 0.6 ? u / 0.6 : 0
   }
