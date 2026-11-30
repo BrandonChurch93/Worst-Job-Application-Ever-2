@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
+import { makeBoss } from '../src/boss/look1/index'
+import { viewNow } from '../src/boss/viewof'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import { BLOWS } from '../src/cursor/film/blows'
 import { PLACE2, bossPlaceAt, stateAt } from '../src/boss/film/act'
 import { ANSWER, blowSparks, dentsAt, staggerAt, staggerOf, tornAt } from '../src/boss/film/blows-answer'
-import { CUE } from '../src/boss/film/cues'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { FELL, FILM_BREAKS } from '../src/boss/film/breaks'
 import { LEFT } from '../src/boss/look1/pose'
 import { FALLEN } from '../src/boss/plan'
 import { KEEP } from '../src/arena/clear'
-import { BODY, feetAt, hullTopAt } from '../src/boss/film/top'
+import { BODY, feetAt, hullPointAt, hullTopAt, leanAt } from '../src/boss/film/top'
 import { TALL } from '../src/boss/look1/dread'
 
 const mean = (from: number, to: number, of: (f: number) => number): number => { let s = 0; for (let f = from; f < to; f++) s += of(f); return s / (to - from) }
@@ -25,9 +30,10 @@ describe('the boss answers the blows of the list and nothing else', () => {
     for (const f of [first.frame - 1, last.frame + ANSWER.stagger.rest]) expect(staggerAt(f)).toEqual({ x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 })
   })
 
-  it('is knocked the way each blow travels on the frame it lands, the forebody thrown up, and is at rest again after', () => {
+  it('stands as it stood on the frame a blow lands, is knocked the way the blow travels from the next frame, the forebody thrown up, and is at rest again after', () => {
     BLOWS.forEach((b, i) => {
-      const at = staggerOf(b, i, 0)!
+      for (const v of Object.values(staggerOf(b, i, 0)!)) expect(Math.abs(v)).toBe(0)
+      const at = staggerOf(b, i, 1)!
       if ((b.down ?? 0) < 1) expect(at.x * b.from[0] + at.y * b.from[1]).toBeGreaterThan(0)
       if ((b.down ?? 0) > 0) expect(at.dip).toBeGreaterThan(0); else expect(at.pitch).toBeGreaterThan(0)
       expect(staggerOf(b, i, ANSWER.stagger.rest)).toBeNull()
@@ -104,16 +110,49 @@ describe('where the boss stands in round two', () => {
     expect(Math.hypot(crater.x - LEFT.x, crater.y - LEFT.y)).toBeGreaterThan(KEEP.clear)
   })
 
-  it('has a back to stand on: the deck beside the long barrel, the barrel along the middle, the helm ahead, nothing beyond the hull', () => {
+  it('has a back to stand on, told as it is drawn: the deck beside the long barrel, the barrel along the middle, the helm ahead, standing and knocked', () => {
     expect(BODY.risen).toBe(TALL.rise - TALL.drop)
     expect(BODY.spread).toBe(TALL.spread)
+    expect(BODY.pitch).toBe(TALL.pitch)
+    const heel = BLOWS.findIndex((b) => b.down === 1 && b.frame > CUE.STAGE2)
+    const want = [BLOWS[heel]!.frame, BLOWS[heel]!.frame + ANSWER.stagger.peak]
+    expect(leanAt(want[0]!).pitch).toBeCloseTo(TALL.pitch, 2)
+    expect(leanAt(want[1]!).pitch).toBeGreaterThan(TALL.pitch + 0.2)
+    const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+    const boss = makeBoss(), ray = new THREE.Raycaster()
+    let seen = 0
+    for (let step = 0; stage.page.id === 'step4' && seen < want.length; step++) {
+      const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+      setFilmFrame(fr)
+      stage.advance(1 / SCENE.fps)
+      if (!want.includes(fr) || step % 4 !== 0) continue
+      stage.frameAt(stage.time)
+      boss.pose(viewNow()!, 0)
+      boss.object.updateMatrixWorld(true)
+      const solid: THREE.Object3D[] = []
+      boss.object.traverseVisible((o) => {
+        const m = o as THREE.Mesh
+        if (!m.isMesh) return
+        const mat = m.material as THREE.Material
+        if (mat.blending === THREE.AdditiveBlending || (mat.transparent && mat.opacity < 0.9)) return
+        mat.side = THREE.DoubleSide
+        solid.push(o)
+      })
+      const drawn = (x: number, y: number): number => { ray.set(new THREE.Vector3(x - 960, 540 - y, 3000), new THREE.Vector3(0, 0, -1)); return ray.intersectObjects(solid, false)[0]?.point.z ?? -1 }
+      for (const [fwd, left, up, tol] of [[-90, 0, 189, 12], [-40, 0, 186, 12], [0, 0, 186, 12], [30, 0, 186, 12], [-40, 41, 121, 12], [0, 41, 121, 12], [40, 41, 121, 12], [0, -41, 121, 12], [105, 0, 237, 8], [135, 0, 237, 8], [120, 30, 229, 8], [120, -30, 229, 8]] as const) {
+        const q = hullPointAt(fr, fwd, left, up), told = hullTopAt(fr, q[0], q[1]), is = drawn(q[0], q[1])
+        expect(told, `frame ${fr} forward ${fwd} left ${left}`).not.toBeNull()
+        expect(Math.abs(told! - is), `frame ${fr} forward ${fwd} left ${left}: told ${told}, drawn ${is}`).toBeLessThanOrEqual(tol)
+        expect(Math.abs(q[2] - is), `frame ${fr} forward ${fwd} left ${left}: point ${q[2]}, drawn ${is}`).toBeLessThanOrEqual(tol + 4)
+      }
+      seen++
+    }
+    setFilmFrame(null)
+    expect(seen).toBe(want.length)
     const f = 9200, at = bossPlaceAt(f), c = Math.cos(at.heading), s = Math.sin(at.heading)
     const to = (fwd: number, left: number): [number, number] => [at.x + fwd * c + left * s, at.y + fwd * s - left * c]
-    expect(hullTopAt(f, ...to(0, 0))).toBeCloseTo(186, 0)
-    expect(hullTopAt(f, ...to(0, 40))).toBeCloseTo(131, 0)
-    expect(hullTopAt(f, ...to(100, 0))).toBeCloseTo(237, 0)
     expect(hullTopAt(f, ...to(0, 80))).toBeNull()
     expect(hullTopAt(f, ...to(-200, 0))).toBeNull()
     for (const foot of feetAt(8900)) { const r = Math.hypot(foot.x - bossPlaceAt(8900).x, foot.y - bossPlaceAt(8900).y); expect(r).toBeGreaterThan(245); expect(r).toBeLessThan(260) }
-  })
+  }, 240000)
 })
