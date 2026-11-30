@@ -7,6 +7,8 @@ import { FELL, FILM_BREAKS } from '../src/boss/film/breaks'
 import { LEFT } from '../src/boss/look1/pose'
 import { FALLEN } from '../src/boss/plan'
 import { KEEP } from '../src/arena/clear'
+import { BODY, feetAt, hullTopAt } from '../src/boss/film/top'
+import { TALL } from '../src/boss/look1/dread'
 
 const mean = (from: number, to: number, of: (f: number) => number): number => { let s = 0; for (let f = from; f < to; f++) s += of(f); return s / (to - from) }
 
@@ -100,5 +102,18 @@ describe('where the boss stands in round two', () => {
     expect([late.x, late.y]).toEqual([FALLEN.x, FALLEN.y])
     const crater = FILM_BREAKS.find((b) => b.arena === 'fall.0')!
     expect(Math.hypot(crater.x - LEFT.x, crater.y - LEFT.y)).toBeGreaterThan(KEEP.clear)
+  })
+
+  it('has a back to stand on: the deck beside the long barrel, the barrel along the middle, the helm ahead, nothing beyond the hull', () => {
+    expect(BODY.risen).toBe(TALL.rise - TALL.drop)
+    expect(BODY.spread).toBe(TALL.spread)
+    const f = 9200, at = bossPlaceAt(f), c = Math.cos(at.heading), s = Math.sin(at.heading)
+    const to = (fwd: number, left: number): [number, number] => [at.x + fwd * c + left * s, at.y + fwd * s - left * c]
+    expect(hullTopAt(f, ...to(0, 0))).toBeCloseTo(186, 0)
+    expect(hullTopAt(f, ...to(0, 40))).toBeCloseTo(131, 0)
+    expect(hullTopAt(f, ...to(100, 0))).toBeCloseTo(237, 0)
+    expect(hullTopAt(f, ...to(0, 80))).toBeNull()
+    expect(hullTopAt(f, ...to(-200, 0))).toBeNull()
+    for (const foot of feetAt(8900)) { const r = Math.hypot(foot.x - bossPlaceAt(8900).x, foot.y - bossPlaceAt(8900).y); expect(r).toBeGreaterThan(245); expect(r).toBeLessThan(260) }
   })
 })
