@@ -1,6 +1,6 @@
 // The joins of the boss video on the site built with the switch ON (the source stays OFF): the join in after the visitor's tick, and the hand-back.
 //   node pipeline/change002/c8s-wire-join.mjs [--way stand|live] [--only 1920x1080,390x844] [--part in|back|both|walk] [--skip] [--keep]
-// --part walk: the site at the real clock with the keen bot, from the tick through the video to step 5 (--skip: the skip link is pressed 1.5 s into the video).
+// --part walk: the site at the real clock with no bot and the real mouse, from the tick through the video to step 5 (--press mouse: a press outside the margin, then one on the button; without it nobody presses; --skip: the skip link is pressed 3 s into the video).
 // The site is built into out/work/c8s-wire/dist-<way> with LIVE.bossFilm turned on by a plugin of this run; nothing in src/ is changed. --keep uses the build already there.
 // Pictures are screenshots of the page as the browser composites it. Differences are per channel out of 255; the picture of a difference is times 8.
 import fs from 'node:fs'
@@ -17,7 +17,7 @@ const part = typeof a.part === 'string' ? a.part : 'both'
 const out = at('out', 'work', 'c8s-wire', `join-${way}`)
 const dist = at('out', 'work', 'c8s-wire', `dist-${way}`)
 fs.mkdirSync(out, { recursive: true })
-const SIZES = [[1920, 1080], [390, 844]].map(([w, h]) => ({ w, h, id: `${w}x${h}` })).filter((s) => !a.only || String(a.only).split(',').includes(s.id))
+const SIZES = [[1920, 1080], [960, 540], [390, 844]].map(([w, h]) => ({ w, h, id: `${w}x${h}` })).filter((s) => (a.only ? String(a.only).split(',').includes(s.id) : s.id !== '960x540'))
 const QUERY = 'mode=live&step=4&bot=keen&seed=1&video=trace&clock=steps&quality=high'
 
 if (!a.keep || !fs.existsSync(path.join(dist, 'index.html'))) {
@@ -53,6 +53,8 @@ async function open(size) {
   return { context, page, problems }
 }
 const VIDEO = 'video:last-of-type'
+const HOLD = 400
+const BOX = (() => { const m = /button: \{ x: (\d+), y: (\d+), w: (\d+), h: (\d+) \}/.exec(fs.readFileSync('src/pages/step4/video/table.ts', 'utf8')); return { x: Number(m[1]), y: Number(m[2]), w: Number(m[3]), h: Number(m[4]) } })()
 const rect = (page) => page.evaluate((sel) => {
   const c = document.getElementById('stage')
   const r = c.getBoundingClientRect()
@@ -116,37 +118,65 @@ async function walk(size) {
   const page = await context.newPage()
   const problems = []
   page.on('pageerror', (e) => problems.push(String(e.message || e)))
-  await page.goto(`${server.url}/index.html?mode=live&step=4&bot=keen&seed=1&video=trace${a.quality ? `&quality=${a.quality}` : ''}`)
+  await page.goto(`${server.url}/index.html?mode=live&step=4&video=trace${a.quality ? `&quality=${a.quality}` : ''}`)
   await page.evaluate(() => window.showcase.ready)
   const box = async () => page.evaluate(() => { const r = document.getElementById('stage').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height } })
   const snap = async (name) => fs.writeFileSync(path.join(dir, name), await page.screenshot({ clip: await box(), type: 'png' }))
-  await page.waitForFunction(() => window.bossTrace && window.bossTrace.played >= 0, null, { timeout: 120000, polling: 50 })
+  const trace = async () => page.evaluate(() => { const t = window.bossTrace; return t ? { played: t.played, stood: t.stood ?? -1, went: t.went ?? -1, left: t.left, now: performance.now() } : null })
+  const until = async (test, ms) => { const end = Date.now() + ms; for (;;) { const t = await trace(); if (t && test(t)) return t; if (Date.now() > end) throw new Error(`walk ${size.id}: waited ${ms} ms in vain, trace ${JSON.stringify(t)}`); await sleep(40) } }
+  const b0 = await box()
+  const at = (x, y) => [b0.x + (x / 1920) * b0.width, b0.y + (y / 1080) * b0.height]
+  await sleep(2500)
+  await page.mouse.move(...at(100, 100))
+  await page.mouse.move(...at(250, 482), { steps: 12 })
+  await sleep(3000)
+  await page.mouse.down()
+  await sleep(HOLD)
+  await page.mouse.up()
+  await until((t) => t.played >= 0, 60000)
   await sleep(1500)
   await snap('walk-play.png')
-  if (a.skip) await page.evaluate(() => { const b = [...document.querySelectorAll('#controls button, #controls a')].find((x) => /Accept Defeat/i.test(x.textContent || '')); if (b) b.click(); window.__skipFound = !!b })
-  await page.waitForFunction(() => window.bossBridge.player.standing(), null, { timeout: 120000, polling: 20 })
-  const stoodAt = await page.evaluate(() => performance.now())
-  await sleep(700)
+  let skip = null
+  if (a.skip) {
+    await sleep(1500)
+    skip = await page.evaluate(() => { const all = [...document.querySelectorAll('button, a, [role=button]')]; const b = all.find((x) => /Accept Defeat/i.test(x.textContent || '')); if (b) b.click(); return { found: !!b, words: b ? b.textContent : null, at: performance.now() } })
+  }
+  const s0 = await until((t) => t.stood >= 0, 90000)
+  await sleep(900)
   await snap('walk-stand.png')
-  const stand = await page.evaluate((sel) => ({ media: document.querySelector(sel).currentTime, cursor: document.getElementById('stage').style.cursor, named: [...document.querySelectorAll('#controls button')].map((b) => b.textContent || b.getAttribute('aria-label')).filter(Boolean), skipFound: window.__skipFound ?? null }), VIDEO)
-  await page.waitForFunction(() => !window.bossBridge.player.standing(), null, { timeout: 60000, polling: 20 })
-  const wentAt = await page.evaluate(() => performance.now())
+  const stand = await page.evaluate((sel) => { const v = document.querySelector(sel); const ring = [...document.querySelectorAll('div')].find((d) => d.style.borderRadius && d.style.pointerEvents === 'none' && d.style.boxShadow); return { media: v.currentTime, cursor: document.getElementById('stage').style.cursor, ring: ring ? { opacity: ring.style.opacity, left: ring.style.left, top: ring.style.top, width: ring.style.width, height: ring.style.height } : null, named: [...document.querySelectorAll('#controls button')].map((b) => b.textContent || b.getAttribute('aria-label')).filter(Boolean) } }, VIDEO)
+  let press = null
+  if (a.press === 'mouse') {
+    const B = BOX
+    await page.mouse.move(...at(B.x + B.w + 140, B.y - 140), { steps: 8 })
+    await page.mouse.down(); await sleep(HOLD); await page.mouse.up()
+    await sleep(700)
+    const out = await trace()
+    await page.mouse.move(...at(B.x + B.w / 2, B.y + B.h / 2), { steps: 8 })
+    const pressedAt = await page.evaluate(() => performance.now())
+    await page.mouse.down(); await sleep(HOLD); await page.mouse.up()
+    press = { outsideWent: out.went >= 0, pressedAt }
+  }
+  const s1 = await until((t) => t.went >= 0, 120000)
+  if (press) press.pressToGoMs = Number((s1.went - press.pressedAt).toFixed(1))
+  const stoodAt = s1.stood, wentAt = s1.went
   await sleep(1500)
   await snap('walk-run.png')
-  await page.waitForFunction(() => window.bossTrace.left >= 0, null, { timeout: 120000, polling: 20 })
+  await until((t) => t.left >= 0, 240000)
   await sleep(1500)
   await snap('walk-after.png')
+  const pageNow = await page.evaluate(() => (window.showcase && window.showcase.state ? window.showcase.state().page : null)).catch(() => null)
   const t = await page.evaluate((sel) => {
     const v = document.querySelector(sel)
     const q = v.getVideoPlaybackQuality()
     const tr = window.bossTrace
-    return { asked: tr.asked, shown: tr.shown, played: tr.played, fell: tr.fell, faded: tr.faded, left: tr.left, waits: tr.waits, pictures: tr.frames.length, cues: window.bossBridge.cues, total: q.totalVideoFrames, dropped: q.droppedVideoFrames, gaveUp: window.bossBridge.gaveUp, opacity: v.style.opacity }
+    return { asked: tr.asked, shown: tr.shown, played: tr.played, fell: tr.fell, faded: tr.faded, left: tr.left, waits: tr.waits, pictures: tr.frames.length, cues: window.bossBridge.cues, total: q.totalVideoFrames, dropped: q.droppedVideoFrames, gaveUp: window.bossBridge.gaveUp, why: window.bossBridge.went, opacity: v.style.opacity }
   }, VIDEO)
   const late = t.cues.map((c) => (c.clock - c.at) * 1000)
   const r = {
-    size: size.id, walk: true, skip: !!a.skip, askedToShownMs: Number((t.shown - t.asked).toFixed(1)), fadeInMs: Number((t.played - t.shown).toFixed(1)), playToStandS: Number(((stoodAt - t.played) / 1000).toFixed(2)), stoodS: Number(((wentAt - stoodAt) / 1000).toFixed(2)),
+    size: size.id, walk: true, skip: !!a.skip, askedToShownMs: Number((t.shown - t.asked).toFixed(1)), fadeInMs: Number((t.played - t.shown).toFixed(1)), playToStandS: Number(((stoodAt - t.played) / 1000).toFixed(2)), stoodS: Number(((wentAt - stoodAt) / 1000).toFixed(2)), press, skipLink: skip, pageAfter: pageNow,
     standToFadeS: Number(((t.fell - wentAt) / 1000).toFixed(2)), fadeOutMs: Number((t.faded - t.fell).toFixed(1)), stand, picturesShown: t.pictures, decoded: t.total, dropped: t.dropped, cuesSounded: t.cues.length, cueLateMs: late.length ? { mean: Number((late.reduce((x, y) => x + y, 0) / late.length).toFixed(1)), worst: Number(Math.max(...late.map(Math.abs)).toFixed(1)) } : null,
-    gaveUp: t.gaveUp, videoOpacityAfter: t.opacity, problems
+    wentBy: t.why, gaveUp: t.gaveUp, videoOpacityAfter: t.opacity, problems
   }
   await context.close()
   return r

@@ -143,9 +143,11 @@ export function filmed(inner: PageLogic): PageLogic {
           v.clock = TURN
           v.sent = events.length
           v.phase = 'run'
+          bridge.went = 'skip'
           player?.go?.((BOSS_VIDEO.turnFrame - BOSS_VIDEO.joinFrame) / config.film.fps)
         } else if (keyed || pressed || v.idle >= FINISH.alone) {
           v.phase = 'run'
+          bridge.went = keyed ? 'key' : pressed ? 'press' : 'alone'
           player?.go?.()
         }
         return
@@ -183,6 +185,7 @@ export function filmed(inner: PageLogic): PageLogic {
     scroll: () => (on() && v.phase !== 'under' ? 0 : inner.scroll()),
     ignoring: () => (on() ? v.phase !== 'stand' : inner.ignoring()),
     led: () => (on() ? false : inner.led?.() ?? false),
+    dark: () => live && v.phase === 'stand',
     hint(): Hint | null {
       if (!on() || v.phase === 'under') return inner.hint()
       return { x: B.x + B.w / 2, y: B.y + B.h / 2, down: v.phase === 'stand' && Math.floor(v.time * 6) % 2 === 0 }

@@ -39,7 +39,7 @@ export interface PlayerPlan {
   ring?: { x: number; y: number; w: number; h: number; of: { w: number; h: number }; seconds: number }
 }
 
-interface Trace { buffer: number; width: number; asked: number; shown: number; played: number; fell: number; faded: number; left: number; waits: number; loaded: number; frames: { now: number; media: number; shown: number; count: number }[]; live: number[] }
+interface Trace { buffer: number; width: number; asked: number; shown: number; played: number; fell: number; faded: number; left: number; waits: number; loaded: number; frames: { now: number; media: number; shown: number; count: number }[]; live: number[]; stood?: number; went?: number }
 
 // The width of the stage's drawing buffer when the video is mounted. src/main.ts has sized the stage by then on a visit, and says so by the size it gave the canvas on the page.
 // A run that asks for a step mounts every page before the stage is sized: the buffer is then the one the stage gets next, at the level it starts at.
@@ -131,6 +131,7 @@ export function mountPlayer(plan: PlayerPlan): boolean {
       stood = true
       state = 'standing'
       stoodAt = performance.now()
+      if (trace) trace.stood = stoodAt
       video.pause()
       seek(span.stand)
     } else if (span.end !== null && !finished && media >= starts(span.end)) {
@@ -236,6 +237,7 @@ export function mountPlayer(plan: PlayerPlan): boolean {
       const was = state
       stood = true
       stoodAt = performance.now()
+      if (trace) trace.stood = stoodAt
       video.pause()
       seek(span.stand)
       if (was === 'playing') state = 'standing'
@@ -250,6 +252,7 @@ export function mountPlayer(plan: PlayerPlan): boolean {
       if (state !== 'standing' && state !== 'playing') return
       stood = true
       if (at !== undefined) seek(at)
+      if (trace) trace.went = performance.now()
       state = 'playing'
       quiet = 0
       void video.play().catch(() => undefined)
