@@ -73,25 +73,23 @@ describe('arena kept ground', () => {
     expect(lipMayStand({ ...slab, x: KEEP.button.x - w - 60, y: KEEP.button.y - h - 20, half: 20 }, passes)).toBe(false)
     expect(lipMayStand({ ...slab, x: KEEP.button.x, y: KEEP.button.y - h - 70 - 20 + 1, half: 20 }, passes)).toBe(false)
     expect(lipMayStand({ ...slab, x: KEEP.button.x, y: KEEP.button.y - h - 70 - 20 - 1, half: 20 }, passes)).toBe(true)
-    // The walk: the feet go level to where the figure kneels; nothing within 60 px of that way, nor of the straight line from the feet to the button.
-    const knees = feetFor(KEEP.kneel)
-    expect(knees.y).toBe(KEEP.feet.y)
-    expect(offWalk(KEEP.feet.x, KEEP.feet.y)).toBe(0)
-    expect(offWalk((KEEP.feet.x + knees.x) / 2, KEEP.feet.y + 60)).toBeCloseTo(60)
-    expect(offWalk((KEEP.feet.x + KEEP.button.x) / 2, (KEEP.feet.y + KEEP.button.y) / 2)).toBeCloseTo(0)
-    const mid = (KEEP.feet.x + knees.x) / 2
-    expect(lipMayStand({ ...slab, x: mid, y: KEEP.feet.y + 60 + 20 - 1, half: 20 }, passes)).toBe(false)
-    expect(lipMayStand({ ...slab, x: mid, y: KEEP.feet.y + 60 + 20 + 1, half: 20 }, passes)).toBe(true)
-    // The line the page walks, by its own names: it ends where `kneelSpot` puts the feet for the fallen button and is LAST.far long, from the height the feet stood.
+    // The walk: the line the page walks, by its own names. It ends where `kneelSpot` puts the feet for the fallen button and is LAST.far long, from the height
+    // the feet stood. The acting helper measured it on the film: (510.3, 741.8) to (817.5, 659.0).
     const line = walkLine()
     expect(line.to).toEqual(kneelSpot({ x: FALLEN.x, y: FALLEN.y, w: SIZE.button.w }))
     expect(line.from.y).toBe(KEEP.feet.y)
     expect(Math.hypot(line.to.x - line.from.x, line.to.y - line.from.y)).toBeCloseTo(LAST.far)
-    expect(line.from.x).toBeLessThan(line.to.x)
+    expect(Math.hypot(line.from.x - 510.3, line.from.y - 741.8)).toBeLessThan(3)
+    expect(Math.hypot(line.to.x - 817.5, line.to.y - 659)).toBeLessThan(1)
+    // Nothing within 60 px of that line, counted from the slab's edge; and of that line only.
     const half = { x: (line.from.x + line.to.x) / 2, y: (line.from.y + line.to.y) / 2 }
     expect(offWalk(half.x, half.y)).toBeCloseTo(0)
     expect(offWalk(line.from.x, line.from.y)).toBeCloseTo(0)
-    expect(lipMayStand({ ...slab, x: line.from.x - 20, y: line.from.y + 30, half: 20 }, passes)).toBe(false)
+    expect(offWalk(line.from.x - 30, line.from.y)).toBeCloseTo(30)
+    const ux = (line.to.x - line.from.x) / LAST.far, uy = (line.to.y - line.from.y) / LAST.far
+    expect(offWalk(half.x - uy * 60, half.y + ux * 60)).toBeCloseTo(60)
+    expect(lipMayStand({ ...slab, x: half.x - uy * 79, y: half.y + ux * 79, half: 20 }, passes)).toBe(false)
+    expect(lipMayStand({ ...slab, x: half.x - uy * 81, y: half.y + ux * 81, half: 20 }, passes)).toBe(true)
     // Loose pieces are not excepted: the measure they keep to has not moved.
     expect(nearKeep(700, 500).d).toBeCloseTo(150)
   })

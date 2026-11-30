@@ -62,7 +62,7 @@ export const FIRE = {
     tall: 2300, wide: [150, 455] as readonly [number, number], widens: 0.6, wind: [1000, -260] as readonly [number, number], bend: 2.3, straight: 0.14,
     roll: 150, rise: 700, dark: [1, 0.9] as readonly [number, number], top: 0.22, sway: 22,
     // Its billows: the smallest and the largest a lump may be along the column (px). The share of its height its foot is lit over.
-    lump: [44, 210] as readonly [number, number], lit: 0.26,
+    lump: [44, 210] as readonly [number, number], lit: 0.36,
     // soft: the share of its half width over which its body fades out at its outline.
     soft: 0.42,
     // How short a column may stand in the picture (leaning toward the lens) and its billows still be drawn round.
@@ -519,11 +519,11 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         a *= smoothstep( ${C.bar[0].toFixed(1)}, ${C.bar[1].toFixed(1)}, max( barOut.x, barOut.y ) );
         if ( a < 0.004 ) discard;
         // A dark core and a lighter edge; each billow a little lighter on its upper side.
-        vec3 c = mix( vec3( 0.024, 0.023, 0.026 ), vec3( 0.12, 0.118, 0.125 ), smoothstep( 0.3, 1.0, rim ) ) * ( 0.75 + 0.5 * fine ) * ( 1.0 - 0.4 * under );
+        vec3 c = mix( vec3( 0.024, 0.023, 0.026 ), vec3( 0.2, 0.195, 0.21 ), smoothstep( 0.3, 1.0, rim ) ) * ( 0.75 + 0.5 * fine ) * ( 1.0 - 0.5 * under );
         c *= 0.35 + 0.65 * uDim;
         // The lava lights its foot from below over the first fifth of its height: the underside of every billow.
         float foot = 1.0 - smoothstep( 0.0, ${C.lit.toFixed(3)}, up );
-        c += vec3( 1.5, 0.42, 0.05 ) * uGlow * foot * foot * ( 0.2 + 0.55 * smoothstep( 0.1, 0.9, under ) * smoothstep( 0.2, 1.0, rim ) );
+        c += vec3( 1.5, 0.42, 0.05 ) * uGlow * ( foot * foot * ( 0.3 + 0.8 * smoothstep( 0.1, 0.9, under ) * smoothstep( 0.2, 1.0, rim ) ) + 0.1 * exp( - up * 5.0 ) * under );
         gl_FragColor = vec4( c * a, a );
       }`,
     transparent: true,
