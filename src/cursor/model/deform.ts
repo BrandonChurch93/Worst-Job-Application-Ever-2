@@ -16,7 +16,7 @@ const ROUND_TOP = 2.12
 const PEEL_RADIUS = 9
 const POINTS: [number, number, number, number][] = [[0, 0, 0.035, 9], [0, 16.2, 0.06, 5], [11.8, 11.6, 0.07, 5]]
 const PEEL_TURN = 1.0
-const REAR = { hinge: 14, turn: 1.15 }
+const REAR = { hinge: 16, turn: 1.35 }
 // How much higher the body stands at the lump of a swallow, as a share of its height. `open` is kept small: the raise tilts the face under the lights, and a large one lays a dark band across it. `sealed` is what a body in the ball keeps: where it lies in the glass is measured from its outline as drawn, and the video of the pinball machine was made with it. The bulge of the outline that travels is the widening in `point`.
 const GULP_RAISE = { open: 0.08, sealed: 0.35 }
 // The body stands a little out of plumb, as a thing photographed from just off its axis: its face sits up and to the left of its foot, so the dark wall shows on the side away from the lamp.

@@ -214,7 +214,7 @@ export function actOf(m: Marks): Acted {
 // What the hits leave on it, added up over the three, and the gold it carries after the power-up.
 // The ember at its burnt tip: a coal after the slam that dies to grey as it holds its breath, catches again small on MUSIC and grows into the gold of the power-up.
 export const EMBER = { coal: 0.3, caught: 0.16, full: 0.7, gold: 0.4 } as const
-export const STAY = { char: [0.6, 0.72, 0.9] as const, smoke: [0.5, 0.45, 0.7] as const, tremble: 0.22, gold: 0.75 } as const
+export const STAY = { char: [0.42, 0.48, 0.54] as const, smoke: [0.5, 0.45, 0.7] as const, tremble: 0.22, gold: 0.75 } as const
 export function woundsOf(t: number, act: Acted): Pain {
   const h1 = t - caught()
   const h2 = t - at('HIT2')
