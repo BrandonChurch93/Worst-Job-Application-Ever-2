@@ -10,8 +10,6 @@ export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42, round:
 const LAMP: [number, number, number] = [2.6, 1.9, 1.0]
 const TAIL: [number, number, number] = [0.3, 1.3, 2.2]
 const WHITE: [number, number, number] = [2.2, 2.3, 2.4]
-const EMBER_TAIL: [number, number, number] = [1.5, 0.3, 0.03]
-const EMBER_WHITE: [number, number, number] = [2.3, 1.5, 0.45]
 const PALE: [number, number, number] = [0.45, 0.72, 1]
 
 export interface Show { flares: THREE.InstancedMesh; trail: THREE.InstancedMesh; ring: THREE.Mesh; lamps: [number, number, number][]; at: [number, number][] }
@@ -176,9 +174,6 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
   }
   let k = 0
   const t = ctx.byId.get('show.trail')
-  const burn = Math.max(0, Math.min(1, ctx.byId.get('show.fire')?.v?.[0] ?? 0))
-  const cold = TAIL.map((c, i) => c + (EMBER_TAIL[i]! - c) * burn)
-  const warm = WHITE.map((c, i) => c + (EMBER_WHITE[i]! - c) * burn)
   if (t && t.v && t.v.length >= 6 && eye && zoneAt(t.y) === z.id) {
     const pts: [number, number, number][] = []
     for (let i = 0; i + 3 <= t.v.length; i += 3) pts.push(local(z, t.v[i]!, t.v[i + 1]!, t.v[i + 2]!))
@@ -214,7 +209,7 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
         const lit = fade * fade
         const seen = fade * veil(mid, wide / 4 + long / parts / 2, eye, ball)
         f.trail.setMatrixAt(k, m4.compose(mid, turn, size.set(long / parts, wide, 1)))
-        f.trail.setColorAt(k++, tint.setRGB((cold[0]! + (warm[0]! - cold[0]!) * lit) * seen, (cold[1]! + (warm[1]! - cold[1]!) * lit) * seen, (cold[2]! + (warm[2]! - cold[2]!) * lit) * seen))
+        f.trail.setColorAt(k++, tint.setRGB((TAIL[0] + (WHITE[0] - TAIL[0]) * lit) * seen, (TAIL[1] + (WHITE[1] - TAIL[1]) * lit) * seen, (TAIL[2] + (WHITE[2] - TAIL[2]) * lit) * seen))
       }
       done += far
     }

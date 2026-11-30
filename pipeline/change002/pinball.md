@@ -184,3 +184,13 @@ Decisions:
 Measured: stretches of 20 frames or more under 6 balls a second, launch to drain, before 26, 60, 20, 23, 21, 43, 37, 143, 46 frames, after 20, 23, 21, 46. Strikes 99 (before 84). First and last second 12 of 12 pictures the same by pixel against ee2da368. Joins at unit frames 450 and 2369. Draft at 960 by 540, 24 frames 6012 to 6035: 5.97 s a frame before the fire, 6.02 s after.
 
 Tests red and left, 13: for the beat window and the keys, `tests/pinball.test.ts` (every beat event inside its beat) and `tests/pinball-stage.test.ts` (every key through its camera); for the resting camera, `tests/pinball-stage.test.ts` (shakes on a hard hit); for the old take, `tests/polish-ball`, `tests/polish-gate`, `tests/polish-lamps` (three), `tests/polish-port`, `tests/polish-save2`, `tests/b-pinball-show`, `tests/table-runner-roll`, `tests/b-pinball` (coins from the rail). None changed.
+
+## Round 2 (Nov 30, order of about 10:07Z, branch agent/c8s-pinball)
+
+Order: the list of the scene's events for the effects helper; the four slow stretches; the street frenzy as a written route; the long table and the extra balls; the red tests listed. The burning ball, scorch rings, blackout, steam, lightning, fireworks and paper are the effects helper's, in files of its own.
+
+Decisions:
+- R2-1. The spike's fire is out of the tree (`src/table/fire.ts`, `src/pages/step3/fire.ts`, `src/table/real/lights/fire.ts` removed; `lights/show.ts` and `lights/fx.ts` as at ee2da368). It stays in history at aec38242 for whoever builds the fire.
+- R2-2. The list is `src/pages/step3/film-events.json`, written by `pipeline/change002/pinball-events.mjs` from a run of the scene and never by hand; `--check` exits 1 when the file is not what the run gives. It is written again at every push where a route or a time moved.
+- R2-3. The strikes come from one new event of the film alone, `hit:<ball>:<layout id>:<hard>:<loot>` (`HIT_EVENT` in `pace.ts`), with the place in balls on the table. The old `strike:<id>:<hard>` event is left as it is: the sound unit's rows hang on its name and it speaks for the clear ball only. The new name has no cue and is not found by the sound unit's search of the source (it is built, not typed).
+- R2-4. `last-shot` in the list is the bat's save for now; it moves to the hard diagonal when that is written (item 4).

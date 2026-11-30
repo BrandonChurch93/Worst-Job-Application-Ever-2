@@ -12,3 +12,6 @@ export const PACE = {
   flapBy: 32.65,
   highwayEnd: 33.6
 }
+
+// The film names every strike of every ball once more for the list of the scene's events (`film-events.json`): this word, then the ball, the thing struck, how hard and the loot, with the place on the table in balls where other events carry a place on the screen.
+export const HIT_EVENT = 'hit'

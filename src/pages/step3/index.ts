@@ -18,11 +18,10 @@ import { ANSWER } from '../../table/real/lights/levels'
 import { stepOver } from '../../table/real/lights/over'
 import { berth } from './director-arrow'
 import { CLOCK, filmOf, sceneOf } from './clock'
-import { PACE } from './pace'
+import { HIT_EVENT, PACE } from './pace'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { FRENZY, noted, RIOT, riotAim, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
-import { burned, fireShapes } from './fire'
 import { frameLag, RATTLE, ringShape, showOn, trailShape } from './show'
 import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
 import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
@@ -109,7 +108,7 @@ function buildLayout(trial: Rest = 'was'): LayoutNode {
 
 interface State {
   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
-  scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; burns?: number[]; vac?: number[]
+  scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
   join?: Join
   still?: number[]
 }
@@ -529,7 +528,7 @@ export function makePage(): PageLogic {
     const struck = strikeOf(e, machine().frenzy > 0)
     if (struck) {
       s.fx = noted(s.fx, s.t, e, struck, e.name === RUN.name && from ? Math.max(0, from.z - floorZ(from.tier)) : 0)
-      if (s.mode === 'film') s.burns = burned(s.burns, s.fx)
+      if (s.mode === 'film') io.emit(`${HIT_EVENT}:${e.ball}:${struck.id}:${struck.hard}:${struck.loot}`, e.x, e.y, false)
       if (e.ball === 0) io.emit(`strike:${struck.id}:${struck.hard}`, x, y, false)
       if (e.ball === 0 && struck.hard === 3 && s.mode === 'film') io.cursor.wobble(RATTLE.by, RATTLE.hz, RATTLE.seconds)
       if (e.ball === 0 && struck.loot > 0) io.emit('loot', x, y, false)
@@ -1022,7 +1021,6 @@ export function makePage(): PageLogic {
     const ring: number[] = []
     for (let i = 0; i + STRIKE.each <= (s.fx?.length ?? 0); i += STRIKE.each) if (s.fx![i] !== j.fx[0]) ring.push(...s.fx!.slice(i, i + STRIKE.each))
     s.fx = [...ring.slice(Math.max(0, ring.length - (STRIKE.ring - 1) * STRIKE.each)), ...j.fx]
-    s.burns = burned(s.burns, s.fx)
     for (const e of j.said) io.emit(e[0], e[1], e[2], e[3])
     delete s.join
     delete s.still
@@ -1388,7 +1386,6 @@ export function makePage(): PageLogic {
         showOn(out, s.fx, s.t)
         const tail = b0 && b0.mode === 'plane' && machine().frenzy > 0 ? trailShape(s.fx, s.t, b0.x, b0.y, px(b0.z) + BALL / 2) : null
         if (tail) out.push(tail)
-        if (b0) for (const shape of fireShapes(s.burns, s.t, b0.x, b0.y, px(b0.z) + BALL / 2)) out.push(shape)
         const halo = b0 && s.still ? ringShape(s.still, s.t, px(b0.z) + BALL / 2, cut(sceneOf(s.time)), frameLag(s.time)) : null
         if (halo) out.push(halo)
       }
