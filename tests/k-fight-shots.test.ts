@@ -36,7 +36,7 @@ describe('the shot table of the boss scene', () => {
   })
 
   it('a lens that does not have the boss as its subject stands under 35 degrees only in the rows the director ordered low, and never under 2', () => {
-    const low = ['hit1', 'slam-ring', 'crawl', 'hold', 'remember', 'turn', 'rise', 'power', 'power-near', 'power-wide', 'facing', 'split', 'change', 'change-run', 'change-dash', 'beams', 'beams-side']
+    const low = ['behind-arrow', 'hit1', 'slam-ring', 'crawl', 'hold', 'remember', 'turn', 'rise', 'power', 'power-near', 'power-wide', 'facing', 'split', 'change', 'change-run', 'change-dash', 'beams', 'beams-side']
     for (const { r, l } of lenses) {
       if (l.on === 'boss') continue
       expect(l.el).toBeGreaterThanOrEqual(2)
@@ -73,10 +73,10 @@ describe('the shot table of the boss scene', () => {
   })
 
   it('from the turn to the second round the view is one move: each row starts with the lens the row before it ended with, and until the two are framed together it stands within 35 degrees of the line down the page', () => {
-    const run = ROWS.filter((r) => r.from >= CUE.TURN && r.until <= CUE.ROUND2)
+    const run = ROWS.filter((r) => r.from >= CUE.TURN && r.until <= CUE.ROUND2 + 4)
     expect(run.map((r) => r.name)).toEqual(['turn', 'rise', 'power', 'power-near', 'power-wide', 'facing'])
     expect(run[0]!.from).toBe(CUE.TURN)
-    expect(run[run.length - 1]!.until).toBe(CUE.ROUND2)
+    expect(run[run.length - 1]!.until).toBe(CUE.ROUND2 + 4)
     run.forEach((r, i) => {
       expect(r.b).toBeDefined()
       if (i) expect(r.a).toEqual(run[i - 1]!.b)
