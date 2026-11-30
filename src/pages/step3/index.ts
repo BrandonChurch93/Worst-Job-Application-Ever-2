@@ -21,6 +21,7 @@ import { CLOCK, filmOf, sceneOf } from './clock'
 import { HIT_EVENT, PACE, SINK } from './pace'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
+import { VIEWS } from './views'
 import { ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN } from './routes'
 import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
 import { frameLag, RATTLE, ringShape, showOn, trailShape } from './show'
@@ -159,10 +160,11 @@ const NAMED: Record<string, CameraPose> = {
   'table-nest': { ...look('table-nest', [MID, Y1 + 12.4, 0.5], [MID, Y1 + 6.4, -1.4]), fov: fov('rail') },
   'table-fired': look('table-fired', [8.1, Y2 + 6.45, 0.25], [4.45, Y2 + 3.75, -1.95]),
   'table-save': { ...look('table-save', [MID - 0.15, Y2 + 19.5, 3.5], [MID, Y2 + 8.5, -2.2]), omit: LAST_OUT },
-  'table-gap': { ...look('table-save', [11.9, Y2 + 14.3, 1.5], [12.2, Y2 + 8.3, -2.5]), omit: LAST_OUT }
+  'table-gap': { ...look('table-save', [11.9, Y2 + 14.3, 1.5], [12.2, Y2 + 8.3, -2.5]), omit: LAST_OUT },
+  'street-low': { ...look('table-save', [MID + VIEWS.low.eye[0]!, Y2 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y2 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]), omit: LAST_OUT }
 }
 const FILM: [number, string, number][] = [
-  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'follow', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.7, 'follow', 0], [31.14, 'table-fired', 0], [31.96, 'follow', 0],
+  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'follow', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.7, 'follow', 0], [22.42, 'street-low', 0], [25.9, 'street-side', 0], [27.83, 'follow', 0], [28.68, 'street-low', 0], [31.14, 'table-fired', 0], [31.96, 'follow', 0],
   [33.15, 'rail', 0], [33.45, 'follow', 0.6], [34.65, 'table-gap', 0], [35.35, 'table-save', 0], [37.2, 'follow', 0]
 ]
 const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
@@ -465,7 +467,11 @@ export function makePage(): PageLogic {
     const f = basis(p).forward
     return { ...p, focus: Math.max(BALL, (on[0] - p.eye[0]) * f[0] + (on[1] - p.eye[1]) * f[1] + (on[2] - p.eye[2]) * f[2]), aperture: open }
   }
-  const named = (name: string): CameraPose | null => lens(name, name === 'follow' ? follow() : name === 'rail' ? backPose() : name === 'ride' ? ridePose() : name === 'tube' ? tubePose() : name in NEAR ? nearPose(name) : NAMED[name] ?? null)
+  const sidePose = (): CameraPose => {
+    const y = Math.max(Y2 + VIEWS.side.span[0]!, Math.min(Y2 + VIEWS.side.span[1]!, s.pan[1]!))
+    return look('table-save', [MID + VIEWS.side.eye[0]!, y + VIEWS.side.eye[1]!, VIEWS.side.eye[2]!], [MID + VIEWS.side.at[0]!, y + VIEWS.side.at[1]!, VIEWS.side.at[2]!])
+  }
+  const named = (name: string): CameraPose | null => lens(name, name === 'follow' ? follow() : name === 'street-side' ? sidePose() : name === 'rail' ? backPose() : name === 'ride' ? ridePose() : name === 'tube' ? tubePose() : name in NEAR ? nearPose(name) : NAMED[name] ?? null)
 
   const shot = (time: number): string => {
     let i = 0
@@ -752,7 +758,7 @@ export function makePage(): PageLogic {
     const riot = !live && b.tier === 2 && t >= RIOT.from && t < RIOT.to
     const turn = wild && !ghost && RICOCHET.path === 'ricochet' && s.join && t < s.join.t - STEP / 2 ? s.join : null
     mc.frenzy = turn ? rampSpeed(t, FRENZY.from, turn.t) : wild ? FRENZY.speed : riot ? ROUTE.most : 0
-    const routed = (i: number, route: readonly Stop[], y0: number, home: Stop | null, gate: string | null = null): void => {
+    const routed = (i: number, route: readonly Stop[], y0: number, home: Stop | null, gate: readonly number[] | null = null): void => {
       const k = mc.balls[i]!
       if (k.mode !== 'plane') return
       const runs = (s.runs ??= [])
@@ -846,7 +852,7 @@ export function makePage(): PageLogic {
       }
     }
     if (t >= X().officeBy + 2) for (let i = 1; i < mc.balls.length; i++) if (mc.balls[i]!.mode !== 'none') mc.remove(i)
-    on['street.firehouse'] = (live || t >= X().firedOn || t >= RIOT.last) && t < H().scoopKick + 0.3
+    on['street.firehouse'] = riot ? t >= RIOT.last : (live || t >= X().firedOn) && t < H().scoopKick + 0.3
     const street = b.tier !== 2 ? 0 : t < H().scoopKick ? lob(holdOf('street.firehouse').mouth!, SHOT.fire, X().firedBy, 'street', H().scoopKick - slide[2]!, X().firedBy - slide[8]!) : t >= X().flapOn && t < X().highwayEnd ? lob(railOf('highway').points[0]!, SHOT.flap, X().flapBy, 'street', X().highwayEnd - slide[3]!, X().flapOn) : 0
     if (b.tier === 2 && b.mode === 'plane') {
       if (riot) routed(0, STREET_RUN, Y2, t >= RIOT.last ? STREET_END : null, STREET_GATE)

@@ -20,9 +20,9 @@ const SIDES: Record<string, string> = {
 const mirrored = (p: Stop): Stop => [-p[0], p[1], SIDES[p[2]] ?? p[2], p[3] === 2 ? 3 : p[3] === 3 ? 2 : p[3]]
 const FIRST = 2
 export const STREET_RUN: readonly Stop[] = [...LAP, LAP[0]!, ...LAP.slice(FIRST + 1, LAP.length - 1).map(mirrored)]
-// Where that run ends: in the mouth of the firehouse, from below, and the thing the ball must leave from to get there.
+// Where that run ends: in the mouth of the firehouse, from below. The ball is thrown there only from a stop this far right of the middle, in balls `[from, to]`, where nothing stands in the way.
 export const STREET_END: Stop = [-4.95, 4.5, 'street.firehouse', 1]
-export const STREET_GATE = 'street.sling.right'
+export const STREET_GATE = [2, 4.5]
 
 // One ball on a route: the stop it flies to, the second it was thrown, the second it is due, the throws it has had at this stop.
 export type Run = [number, number, number, number]
@@ -40,8 +40,8 @@ export function arcTo(x: number, y: number, tx: number, ty: number, seconds: num
   return [(tx - x) / seconds, (ty - y) / seconds - 0.5 * GRAVITY * seconds]
 }
 
-// What a ball on a route does on this step. `x`, `y`: the ball, in balls from the middle and down the tier; `vx`, `vy` its speed; `struck`: the machine named a strike of this ball on the step before. `home`: when given, the ball's next throw is to this stop and its last; with `gate`, only once it has reached a stop on that thing. Gives the run after the step, the throw if the ball is thrown on, the thing the page should name a strike on if the ball reached a wall, and the bat to raise (1 left, 2 right, 0 none).
-export function routeStep(route: readonly Stop[], run: Run | undefined, x: number, y: number, vx: number, vy: number, t: number, struck: boolean, home: Stop | null = null, gate: string | null = null): Thrown {
+// What a ball on a route does on this step. `x`, `y`: the ball, in balls from the middle and down the tier; `vx`, `vy` its speed; `struck`: the machine named a strike of this ball on the step before. `home`: when given, the ball's next throw is to this stop and its last; with `gate`, only from a stop between these two places across the table. Gives the run after the step, the throw if the ball is thrown on, the thing the page should name a strike on if the ball reached a wall, and the bat to raise (1 left, 2 right, 0 none).
+export function routeStep(route: readonly Stop[], run: Run | undefined, x: number, y: number, vx: number, vy: number, t: number, struck: boolean, home: Stop | null = null, gate: readonly number[] | null = null): Thrown {
   const leg = run ? run[0] : -1
   const stop = leg === HOME ? home : leg >= 0 ? route[leg % route.length]! : null
   const far = stop ? Math.hypot(stop[0] - x, stop[1] - y) : 0
@@ -55,7 +55,7 @@ export function routeStep(route: readonly Stop[], run: Run | undefined, x: numbe
   if (run && !(rested && (near || own || lost))) return { run, kick: null, name: null, bat }
   const again = lost && (leg === HOME || run![3] < ROUTE.tries)
   if (leg === HOME && !again) return { run: run!, kick: null, name: null, bat }
-  const next = again ? leg : home && (!gate || !stop || stop[2] === gate) ? HOME : leg + 1
+  const next = again ? leg : home && (!gate || !stop || (stop[0] >= gate[0]! && stop[0] <= gate[1]!)) ? HOME : leg + 1
   const to = next === HOME ? home! : route[next % route.length]!
   const d = Math.max(1e-6, Math.hypot(to[0] - x, to[1] - y))
   const aim = [to[0] + ((to[0] - x) / d) * ROUTE.over, to[1] + ((to[1] - y) / d) * ROUTE.over]
