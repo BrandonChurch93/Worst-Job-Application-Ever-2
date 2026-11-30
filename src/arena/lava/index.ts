@@ -2,25 +2,35 @@
 // Everything here is a pure function of the film frame (filmFrameNow) and the seed. Outside a frame of the real film nothing of it is made or drawn.
 // Frame of `object`: the arena's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 import * as THREE from 'three'
-import { CUE, SCENE, filmFrameNow } from '../../boss/film/cues'
+import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
+import { FILM_BREAKS } from '../../boss/film/breaks'
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, SEAMS, type Pt } from '../layout'
-import { roomLightNow } from '../roomlight'
+import { roomDimNow, roomLightNow } from '../roomlight'
 
 export type Light = (e: Emitter) => void
 
-// Every number of the lava, in seconds from a cue or in page px.
+// Every number of the lava, in seconds from a cue or in page px. No film frame is written here: every time is a cue's name.
 export const LAVA = {
-  // The seams: the bed wells up to the brim in `fill` seconds from STAGE2, then spills further until FIRE and a little more to GONE.
-  fill: 1.3,
-  spillFrom: 0.7,
-  spillAtFire: 0.86,
+  // How full the seams stand, cue by cue, 0 the bed to 1 the brim. Before the slam cracks the slabs there is no lava (the seams only glow, as the arena has them).
+  level: [['SLAM', 0], ['HIT2', 0.2], ['POWERUP', 0.34], ['ROUND2', 0.5], ['HIT3', 0.64], ['STAGE2', 1]] as readonly (readonly [CueName, number])[],
+  // How far it has spilt over the lips, 0 to 1 of `reach`.
+  spill: [['STAGE2', 0], ['GALLOP', 0.3], ['BEAMS3', 0.42], ['VOLLEY', 0.62], ['FALL', 0.74], ['FIRE', 0.86], ['GONE', 1]] as readonly (readonly [CueName, number])[],
+  // How far it has crusted over, 0 molten to 1 all crust: still molten under the blast, crusting through the walk, and what it is at the last frame of the scene.
+  cool: [['WALK', 0], ['PRESS', 0.5]] as readonly (readonly [CueName, number])[],
+  coolAtEnd: 0.62,
   // The widest a spill reaches past the lip of a seam.
+  // Round one: the seams come to glow over so many seconds from the cue the boss has formed at; after the crack the first
+  // lava is there within so many frames.
+  glowIn: 1.2,
+  wellUp: 14,
   reach: 78,
   flow: 34,
-  // After WALK the lava cools: how much of it is crust at the end of the scene.
-  crustAtEnd: 0.82,
-  geyser: { rise: 0.22, gravity: 1700, blobs: 30 }
+  // The bed of a seam is narrower than its mouth: the share of the width the lava has at the bed.
+  bed: 0.3,
+  geyser: { rise: 0.22, gravity: 1700, blobs: 96, rounds: 3, smoke: 12 },
+  // The health bar, with room round it: no jet may lean across it as the picture from above shows it.
+  bar: { x0: ARENA.bar.x0 - 30, y0: ARENA.bar.y0 - 50, x1: ARENA.bar.x1 + 30, y1: ARENA.bar.y1 + 30 }
 } as const
 
 const wx = (x: number): number => x - 960
@@ -46,30 +56,35 @@ const onSeam = (id: string, share: number): Pt => {
   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }
 }
 
-// The geysers of the scene, each at a point of a seam, timed from the cues.
+// The geysers of the scene: the one place where they are put. Each stands on a seam and is timed from a cue.
+// They burst where the arrow has just been, never on it: STATED by the camera helper, the pointer is at (440, 660) from HIT3 to GALLOP, at (1400, 500) from BEAMS3 to VOLLEY and at (1340, 240) at FALL. When its path by film frame is in, these rows are read against it.
+const ROWS: readonly (readonly [seam: string, share: number, cue: CueName, after: number, jet: number, height: number, width: number])[] = [
+  // The second stage: four that walk down the left of the floor toward the arrow; the last breaks out a slab's width from it.
+  ['tl', 0.3, 'STAGE2', 0.45, 1.5, 330, 18],
+  ['o.l1', 0.45, 'STAGE2', 0.8, 1.6, 390, 21],
+  ['l', 0.45, 'STAGE2', 1.15, 1.7, 430, 22],
+  ['o.l2', 0.02, 'STAGE2', 1.5, 1.9, 470, 25],
+  // The charge: one where the arrow lay a moment ago, one on the far side.
+  ['o.l2', 0.3, 'BEAMS3', 0.1, 1.6, 430, 22],
+  ['o.r1', 0.55, 'GALLOP', 0.5, 1.5, 370, 20],
+  // The three beams.
+  ['o.b1', 0.4, 'BEAMS3', 0.5, 1.6, 400, 21],
+  ['o.b2', 0.6, 'BEAMS3', 1.0, 1.8, 400, 23],
+  // The last volley is fired between two.
+  ['o.r1', 0.3, 'VOLLEY', 0.1, 2.0, 420, 24],
+  ['o.r2', 0.72, 'VOLLEY', 0.25, 2.0, 420, 24],
+  // The fall: lava wells up round the wreck.
+  ['bl', 0.5, 'FALL', 0.3, 1.4, 360, 22],
+  ['br', 0.8, 'FALL', 0.42, 1.4, 200, 23],
+  ['tr', 0.7, 'FALL', 0.55, 1.3, 310, 21]
+]
+
 export function geysers(): Geyser[] {
-  const at = (cue: number, s: number): number => cue + s * SCENE.fps
-  const row = (seam: string, share: number, frame: number, jet: number, height: number, width: number): Geyser => ({ ...onSeam(seam, share), frame, jet, height, width })
-  return [
-    // The second stage: four that walk down the floor.
-    row('o.t1', 0.4, at(CUE.STAGE2, 0.45), 1.5, 333, 18),
-    row('tl', 0.5, at(CUE.STAGE2, 0.8), 1.6, 391, 21),
-    row('o.l1', 0.3, at(CUE.STAGE2, 1.15), 1.7, 435, 22),
-    row('o.l2', 0.3, at(CUE.STAGE2, 1.5), 1.9, 493, 25),
-    // The charge and the three beams.
-    row('o.r1', 0.3, at(CUE.GALLOP, 0.2), 1.5, 377, 20),
-    row('br', 0.5, at(CUE.GALLOP, 0.7), 1.6, 435, 22),
-    row('o.t2', 0.45, at(CUE.BEAMS3, 0.4), 1.6, 406, 21),
-    row('o.r2', 0.35, at(CUE.BEAMS3, 1.0), 1.8, 464, 23),
-    // The last volley is fired between two.
-    row('o.b1', 0.35, at(CUE.VOLLEY, 0.1), 2.0, 522, 26),
-    row('o.b2', 0.35, at(CUE.VOLLEY, 0.25), 2.0, 522, 26),
-    // The fall: lava wells up round the wreck.
-    row('top', 0.3, at(CUE.FALL, 0.3), 1.4, 362, 22),
-    row('bot', 0.4, at(CUE.FALL, 0.42), 1.4, 406, 23),
-    row('l', 0.5, at(CUE.FALL, 0.55), 1.3, 319, 21)
-  ]
+  return ROWS.map(([seam, share, cue, after, jet, height, width]) => ({ ...onSeam(seam, share), frame: CUE[cue] + after * SCENE.fps, jet, height, width }))
 }
+
+// Where the head of a jet is drawn as the picture from above shows it: everything that stands leans up the screen and to the left.
+export const headOf = (g: Geyser): Pt => ({ x: g.x + (ARENA.leanX - wx(g.x) / EYE) * g.height, y: g.y - (ARENA.lean - wy(g.y) / EYE) * g.height })
 
 // How tall a geyser stands at a film frame, as a share of its height: 0 before it, 1 while it jets, a low fountain after.
 export function geyserUp(g: Geyser, frame: number): number {
@@ -81,17 +96,35 @@ export function geyserUp(g: Geyser, frame: number): number {
   return up * (1 + (low - 1) * down) * (1 + 0.06 * Math.sin(t * 23 + g.y))
 }
 
-// The state of the seams at a film frame: how full (0 the bed, 1 the brim), how far spilt (0 to 1), how far cooled (0 to 1).
-export function lavaAt(frame: number): { fill: number; spill: number; cool: number; on: boolean } {
-  const t = seconds(frame, CUE.STAGE2)
-  if (t < 0 || frame > SCENE.last) return { fill: 0, spill: 0, cool: 0, on: false }
-  const fill = smooth(t / LAVA.fill)
-  const toFire = seconds(CUE.FIRE, CUE.STAGE2)
-  const a = clamp01((t - LAVA.spillFrom) / (toFire - LAVA.spillFrom))
-  const b = clamp01(seconds(frame, CUE.FIRE) / seconds(CUE.GONE, CUE.FIRE))
-  const spill = LAVA.spillAtFire * Math.pow(a, 0.45) + (1 - LAVA.spillAtFire) * b
-  const cool = LAVA.crustAtEnd * smooth(seconds(frame, CUE.WALK) / seconds(SCENE.last, CUE.WALK))
-  return { fill, spill, cool, on: true }
+const keyed = (keys: readonly (readonly [CueName, number])[], frame: number, eased: boolean): number => {
+  if (frame <= CUE[keys[0]![0]]) return keys[0]![1]
+  for (let i = 1; i < keys.length; i++) {
+    const a = keys[i - 1]!, b = keys[i]!
+    if (frame <= CUE[b[0]]) {
+      const k = (frame - CUE[a[0]]) / Math.max(1, CUE[b[0]] - CUE[a[0]])
+      return a[1] + (b[1] - a[1]) * (eased ? smooth(k) : k)
+    }
+  }
+  return keys[keys.length - 1]![1]
+}
+
+// The frame the slam cracks the first slab: the list of breaks says it.
+const CRACKED = Math.min(...FILM_BREAKS.filter((b) => b.thing === 'slab' && b.how === 'cracked').map((b) => b.frame), CUE.HIT2)
+
+// The state of the seams at a film frame: how full (0 the bed, 1 the brim), how far spilt (0 to 1), how far crusted over (0 to 1).
+export function lavaAt(frame: number): { fill: number; spill: number; cool: number; on: boolean; glow: number; lava: number } {
+  if (frame <= CUE.FORMED || frame > SCENE.last) return { fill: 0, spill: 0, cool: 0, on: false, glow: 0, lava: 0 }
+  // Round one: no lava, the seams only glow from below.
+  const glow = smooth(seconds(frame, CUE.FORMED) / LAVA.glowIn)
+  if (frame <= CRACKED) return { fill: 0, spill: 0, cool: 0, on: true, glow, lava: 0 }
+  const lava = smooth((frame - CRACKED) / LAVA.wellUp)
+  // The first of it wells up from the frame of the crack, not from the cue before it.
+  const first = LAVA.level[1]!
+  const fill = frame <= CUE[first[0]] ? first[1] * smooth((frame - CRACKED) / Math.max(1, CUE[first[0]] - CRACKED)) : keyed(LAVA.level, frame, true)
+  const spill = keyed(LAVA.spill, frame, false)
+  const last = LAVA.cool[LAVA.cool.length - 1]!
+  const cool = frame <= CUE[last[0]] ? keyed(LAVA.cool, frame, false) : last[1] + (LAVA.coolAtEnd - last[1]) * clamp01((frame - CUE[last[0]]) / Math.max(1, SCENE.last - CUE[last[0]]))
+  return { fill, spill, cool, on: true, glow, lava }
 }
 
 const NOISE = /* glsl */ `
@@ -125,12 +158,12 @@ float lavaPlates( vec2 p, out float id ) {
   }
   return md;
 }
-// Heat to light: dark crust, deep red, orange, yellow, a white core. Above 1 so the lens glows on it.
+// Heat to light: dark crust, deep red, orange, yellow. No white: that is kept for the hero's beam and the boss's core. Above 1 so the lens glows on it.
 vec3 lavaRamp( float t ) {
-  vec3 c = mix( vec3( 0.022, 0.013, 0.011 ), vec3( 0.42, 0.028, 0.004 ), smoothstep( 0.0, 0.3, t ) );
-  c = mix( c, vec3( 1.7, 0.36, 0.02 ), smoothstep( 0.25, 0.55, t ) );
-  c = mix( c, vec3( 2.5, 0.95, 0.1 ), smoothstep( 0.5, 0.8, t ) );
-  return mix( c, vec3( 3.3, 2.1, 0.6 ), smoothstep( 0.8, 1.0, t ) );
+  vec3 c = mix( vec3( 0.02, 0.012, 0.01 ), vec3( 0.4, 0.026, 0.004 ), smoothstep( 0.0, 0.3, t ) );
+  c = mix( c, vec3( 1.35, 0.24, 0.015 ), smoothstep( 0.25, 0.52, t ) );
+  c = mix( c, vec3( 2.2, 0.66, 0.05 ), smoothstep( 0.5, 0.76, t ) );
+  return mix( c, vec3( 2.7, 1.5, 0.26 ), smoothstep( 0.76, 1.0, t ) );
 }
 `
 
@@ -141,17 +174,17 @@ vec3 lavaRamp( float t ) {
 type Uniforms = Record<string, THREE.IUniform>
 const lyingUniforms = (): Uniforms => ({
   uTime: { value: 0 }, uFill: { value: 0 }, uSpill: { value: 0 }, uCool: { value: 0 }, uRoom: { value: 0 },
-  uDeep: { value: ARENA.seamDepth }, uLean: { value: new THREE.Vector2(ARENA.leanX, ARENA.lean) }, uFlow: { value: LAVA.flow }
+  uDeep: { value: ARENA.seamDepth }, uLean: { value: new THREE.Vector2(ARENA.leanX, ARENA.lean) }, uFlow: { value: LAVA.flow }, uBed: { value: LAVA.bed }, uJet: { value: 0 }, uGlow: { value: 1 }, uLava: { value: 1 }
 })
-function lyingStuff(shared: Uniforms, pass: 0 | 1): THREE.ShaderMaterial {
+function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { ...shared, uPass: { value: pass } },
+    uniforms: { ...shared, uPass: { value: pass }, uRound: { value: round ? 1 : 0 } },
     vertexShader: /* glsl */ `
       attribute vec4 aLava;
       attribute vec4 aOut;
       attribute float aEnd;
       varying float vEnd;
-      uniform float uFill, uDeep;
+      uniform float uFill, uDeep, uBed, uRound;
       uniform vec2 uLean;
       varying vec4 vLava;
       varying vec4 vOut;
@@ -162,12 +195,15 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1): THREE.ShaderMaterial {
         vEnd = aEnd;
         vAt = position.xy;
         // In its channel the lava stands as deep as it has filled; past the lips it lies on the floor.
-        float z = abs( aLava.x ) <= aLava.z + 0.01 ? mix( -uDeep + 3.0, 1.1, uFill ) : 1.1;
-        vec3 p = vec3( position.xy + uLean * min( z, 0.0 ), z );
+        bool channel = abs( aLava.x ) <= aLava.z + 0.01;
+        float z = channel ? mix( -uDeep + 3.0, 1.1, uFill ) : 1.1;
+        // The channel is a trench that narrows to its bed: the lava is as wide as the trench is where it stands.
+        float narrow = channel ? ( 1.0 - mix( uBed, 1.0, uFill ) ) * ( 1.0 - uRound ) : 0.0;
+        vec3 p = vec3( position.xy - aOut.xy * abs( aLava.x ) * narrow + uLean * min( z, 0.0 ), z );
         gl_Position = projectionMatrix * modelViewMatrix * vec4( p, 1.0 );
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime, uFill, uSpill, uCool, uRoom, uFlow, uPass;
+      uniform float uTime, uFill, uSpill, uCool, uRoom, uFlow, uPass, uRound, uJet, uGlow, uLava;
       varying vec4 vLava;
       varying vec4 vOut;
       varying vec2 vAt;
@@ -189,7 +225,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1): THREE.ShaderMaterial {
           float away = -inside;
           float lit = 0.25 + 0.75 * uRoom;
           float far = clamp( ( half_ + vLava.w + 150.0 - d ) / 110.0, 0.0, 1.0 );
-          float glow = ( 0.6 * exp( -away / 9.0 ) + 0.3 * exp( -away / 42.0 ) * far * far * vEnd ) * lit * ( 1.0 - 0.7 * uCool ) * uFill;
+          float glow = ( 0.5 * exp( -away / 9.0 ) + ( 0.17 * exp( -away / 42.0 ) + uJet * 0.5 * exp( -away / 85.0 ) ) * far * far * vEnd ) * lit * ( 1.0 - 0.7 * uCool ) * max( uFill, 0.16 * uGlow * ( 1.0 - uLava ) );
           float low = dot( vOut.xy, vec2( 0.55, -0.83 ) ) * 0.5 + 0.5;
           float charred = full * ( 0.62 * exp( -away / 3.0 ) + 0.3 * low * exp( -away / 8.0 ) );
           gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred );
@@ -214,14 +250,25 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1): THREE.ShaderMaterial {
         float crack = 1.0 - smoothstep( 0.4, 1.9 + 2.2 * ( 1.0 - crust ), gap );
         float fine = 1.0 - smoothstep( 0.3, 1.4, gap2 );
         float swirl = lavaFbm( q * 0.045 + vec2( uTime * 0.2, 0.0 ) );
-        float heat = mix( 0.52 + 0.3 * swirl + 0.34 * core, 0.05 + 0.12 * swirl, crust );
-        heat = max( heat, crack * ( 0.72 + 0.2 * core - 0.45 * uCool ) );
-        heat = max( heat, fine * 0.5 * ( 1.0 - crust * 0.5 ) * ( 1.0 - uCool ) );
-        heat = mix( heat, min( 1.0, heat + 0.2 ), core * core * ( 1.0 - uCool ) * ( 1.0 - crust ) );
+        // The hot line: the fastest of the flow, wandering from lip to lip along the channel; in a round body it is the middle.
+        float wander = half_ * 0.62 * ( 2.0 * lavaNoise( vec2( vLava.y * 0.014 - uTime * 0.16, vLava.z * 3.1 ) ) - 1.0 );
+        float off = mix( abs( vLava.x - wander ), d * 0.45, uRound );
+        float line = exp( -off * off / 9.0 ) * ( 1.0 - uCool );
+        float lip = smoothstep( half_ * 0.4, half_, d ) * step( d, half_ + 1.0 );
+        // Plates of crust drift down the channel beside the hot line.
+        crust = mix( crust, smoothstep( 0.42, 0.6, id + 0.25 * lip - 0.5 * line + 0.5 * uCool ), core );
+        float heat = mix( 0.5 + 0.2 * swirl + 0.1 * core, 0.05 + 0.12 * swirl, crust );
+        heat = max( heat, crack * ( 0.66 + 0.1 * core - 0.4 * uCool ) );
+        heat = max( heat, fine * 0.42 * ( 1.0 - crust * 0.5 ) * ( 1.0 - uCool ) );
+        heat = mix( heat, max( heat, 0.55 + 0.45 * line ), smoothstep( 0.05, 0.4, line ) * ( 1.0 - 0.6 * crust ) );
+        // A darker edge under the lips.
+        heat *= 1.0 - 0.45 * lip * ( 1.0 - crack );
         // The rim: a dark rolled edge with the room's light on the side that faces it, so the lava has a height.
         float rim = 1.0 - smoothstep( 0.0, 5.0, inside );
         heat *= 1.0 - 0.94 * rim * full;
         heat *= 0.35 + 0.65 * uFill;
+        // Before the slabs crack there is no lava: a dull glow from below, deep in the seam.
+        heat = mix( ( 0.2 + 0.16 * swirl ) * uGlow * ( 1.0 - 0.8 * smoothstep( 0.0, half_, d ) ), heat, uLava );
         vec3 c = lavaRamp( clamp( heat, 0.0, 1.0 ) );
         float facing = max( 0.0, dot( vOut.xy, vec2( -0.55, 0.83 ) ) );
         c += vec3( 0.17, 0.15, 0.14 ) * rim * full * facing * ( 1.0 - 0.6 * uRoom ) * smoothstep( 0.0, 1.5, inside );
@@ -379,6 +426,7 @@ export function makeLava(seed: number): Lava {
 
   const shared = lyingUniforms()
   const stuffs = [lyingStuff(shared, 0), lyingStuff(shared, 1)]
+  const jointStuff = lyingStuff(shared, 0, true)
   const lying: THREE.Mesh[] = []
   // The order they are drawn in: the seams whole, the joints, the pools, then the insides of the seams over all of them.
   const lay = (g: THREE.BufferGeometry, pair: THREE.ShaderMaterial[], order = 6): void => {
@@ -399,12 +447,12 @@ export function makeLava(seed: number): Lava {
   for (const s of SEAMS) for (const p of [s.points[0]!, s.points[s.points.length - 1]!]) ends.set(`${Math.round(p.x)},${Math.round(p.y)}`, p)
   const inPage = [...ends.values()].filter((p) => p.x > 4 && p.x < 1916 && p.y > 4 && p.y < 1076)
   const jointsGeo = round(inPage.map((p) => ({ x: p.x, y: p.y, r: ARENA.seamHalf + 12, reach: LAVA.reach * 1.2 })))
-  lay(jointsGeo, [stuffs[0]!], 6.2)
+  lay(jointsGeo, [jointStuff], 6.2)
 
   // The pool at the foot of every geyser: its own stuff, because each wells up at its own time.
   const pools = list.map((g) => {
     const own = lyingUniforms()
-    const pair = [lyingStuff(own, 0)]
+    const pair = [lyingStuff(own, 0, true)]
     const geo = round([{ x: g.x, y: g.y, r: g.width * 1.6, reach: g.height * 0.36 }])
     const from = lying.length
     lay(geo, pair, 6.4)
@@ -449,6 +497,7 @@ export function makeLava(seed: number): Lava {
 
   const m4 = new THREE.Matrix4()
   const at = new THREE.Vector3(), size = new THREE.Vector3(), turn = new THREE.Quaternion()
+  const ahead = new THREE.Vector3(), zAxis = new THREE.Vector3(0, 0, 1)
 
   const pose = (light?: Light): void => {
     const frame = filmFrameNow()
@@ -463,6 +512,8 @@ export function makeLava(seed: number): Lava {
     u.uSpill!.value = s.spill
     u.uCool!.value = s.cool
     u.uRoom!.value = room
+    u.uGlow!.value = s.glow
+    u.uLava!.value = s.lava
     let n = 0
     list.forEach((g, i) => {
       const t = seconds(frame, g.frame)
@@ -478,48 +529,59 @@ export function makeLava(seed: number): Lava {
         pu.uSpill!.value = 0.2 + 0.8 * (1 - Math.exp(-t / (g.jet * 0.8)))
         pu.uCool!.value = s.cool
         pu.uRoom!.value = room
+        pu.uJet!.value = up
       }
       if (jet.mesh.visible) {
         jet.stuff.uniforms.uTime!.value = time
         jet.stuff.uniforms.uUp!.value = up
-        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.42, 0.08], power: (0.5 + 0.9 * room) * Math.min(1.2, up * 1.1) * (1 - 0.5 * s.cool), reach: 260 + g.height * 1.4 })
+        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.42, 0.08], power: (0.45 + 0.75 * room) * Math.min(1.2, up * 1.1) * (1 - 0.5 * s.cool), reach: 260 + g.height * 1.4 })
       }
-      // Blobs: each is thrown again and again while the geyser jets, on its own beat.
+      // The crown: blobs thrown up and outward from the foot again and again while the geyser jets, falling back in
+      // arcs to a ring round it. Each is read off the frame.
+      const G = LAVA.geyser.gravity
+      const where = (px: number, py: number, z: number, v: THREE.Vector3): THREE.Vector3 =>
+        v.set(wx(px) + (ARENA.leanX - wx(px) / EYE) * z, wy(py) + (ARENA.lean - wy(py) / EYE) * z, z)
       for (let k = 0; k < per; k++, n++) {
-        const every = 0.55 + 0.5 * hash(seed, i * 31 + k, 1)
-        const first = hash(seed, i * 31 + k, 2) * every
+        const id = i * 131 + k
+        const every = 0.5 + 0.45 * hash(seed, id, 1)
+        const first = hash(seed, id, 2) * every
         const since = t - first
         const round = Math.floor(since / every)
         const born = first + round * every
         const age = t - born
-        const live = since >= 0 && born < g.jet + 0.3
-        const a = hash(seed, i * 31 + k, 3 + round) * Math.PI * 2
-        const out = 40 + 190 * hash(seed, i * 31 + k, 4 + round)
-        const vz = Math.sqrt(2 * LAVA.geyser.gravity * g.height) * (0.72 + 0.4 * hash(seed, i * 31 + k, 5 + round))
-        const z = vz * age - 0.5 * LAVA.geyser.gravity * age * age
-        if (!live || z < 0) {
+        const vz = Math.sqrt(2 * G * g.height) * (0.55 + 0.5 * hash(seed, id, 5 + round))
+        const air = (2 * vz) / G
+        if (since < 0 || born > g.jet + 0.2 || age > air) {
           m4.makeScale(0, 0, 0)
           blobs.setMatrixAt(n, m4)
           continue
         }
-        const px = g.x + Math.cos(a) * out * age, py = g.y + Math.sin(a) * out * age
-        const r = (2.2 + 4.2 * hash(seed, i * 31 + k, 6 + round)) * (1 - 0.3 * clamp01(age / 1.2))
-        // Leant as everything that stands.
-        at.set(wx(px) + (ARENA.leanX - wx(px) / EYE) * z, wy(py) + (ARENA.lean - wy(py) / EYE) * z, z)
+        const a = hash(seed, id, 3 + round) * Math.PI * 2
+        // It lands on a ring: near the foot the pool, far out the spatter.
+        const ring = g.height * (0.22 + 0.34 * Math.sqrt(hash(seed, id, 4 + round)))
+        const out = ring / air
+        const cx = Math.cos(a) * out, cy = Math.sin(a) * out
+        const z = vz * age - 0.5 * G * age * age
+        where(g.x + cx * age, g.y + cy * age, z, at)
+        const dt = 0.012
+        where(g.x + cx * (age + dt), g.y + cy * (age + dt), vz * (age + dt) - 0.5 * G * (age + dt) * (age + dt), ahead)
+        ahead.sub(at)
+        const speed = ahead.length() / dt
+        turn.setFromUnitVectors(zAxis, ahead.normalize())
+        const r = (2.6 + 5.2 * hash(seed, id, 6 + round)) * (1 - 0.35 * clamp01(age / air))
         // Drawn out along its flight.
-        const fast = Math.abs(vz - LAVA.geyser.gravity * age)
-        size.set(r, r, r * (1 + fast / 420))
+        size.set(r, r, r * (1.2 + speed / 260))
         m4.compose(at, turn, size)
         blobs.setMatrixAt(n, m4)
-        const hot = 1 - 0.75 * clamp01(age / 1.1)
-        blobs.setColorAt(n, tint.setRGB(1.2 + 2.6 * hot, 0.22 + 1.5 * hot * hot, 0.02 + 0.4 * hot * hot * hot))
+        const hot = 1 - 0.7 * clamp01(age / air)
+        blobs.setColorAt(n, tint.setRGB(1.1 + 1.9 * hot, 0.2 + 1.0 * hot * hot, 0.02 + 0.14 * hot * hot * hot))
       }
     })
     blobs.instanceMatrix.needsUpdate = true
     if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true
     // The light of the lava in the seams on what stands near it.
     if (light && s.fill > 0.05) {
-      const power = (0.25 + 0.6 * room) * s.fill * (1 - 0.6 * s.cool) * (1 + 0.08 * Math.sin(time * 7.3))
+      const power = (0.16 + 0.4 * room) * s.fill * (1 - 0.6 * s.cool) * (1 + 0.08 * Math.sin(time * 7.3))
       for (const p of inPage) light({ x: p.x, y: p.y, z: 14, colour: [1, 0.4, 0.07], power, reach: 430 })
     }
   }
@@ -532,6 +594,7 @@ export function makeLava(seed: number): Lava {
       seamsGeo.dispose()
       jointsGeo.dispose()
       stuffs.forEach((m) => m.dispose())
+      jointStuff.dispose()
       pools.forEach((p) => { p.geo.dispose(); p.pair.forEach((m) => m.dispose()) })
       column.dispose()
       jets.forEach((j) => j.stuff.dispose())
