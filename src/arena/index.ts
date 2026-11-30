@@ -10,6 +10,7 @@ import type { Shape } from '../stage/types'
 import { rise, seamLight } from './change'
 import { makeFinish, type BeamDriver } from './finish'
 import { groundSteps } from './ground'
+import { makeLava, type Lava } from './lava'
 import { studio } from '../post/studio'
 import { makeBeyond, type Beyond } from './beyond'
 import { filmFrameNow } from '../boss/film/cues'
@@ -79,6 +80,8 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
   root.add(ground.object, pillars.object, panes.object, guns.object, bar.bar.root, wreck.object, finish.object)
   let beyond: Beyond | null = null
   let dimmed = false
+  // The lava of the film: made the first time a frame of the real film is drawn, so the live site and every still never hold it.
+  let lava: Lava | null = null
 
   const pose = (view: BossView, _dt?: number, light?: Light): void => {
     const t = view.time
@@ -123,11 +126,15 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
       if (dimmed) roomLightApply()
       dimmed = false
     }
+    if (filmFrameNow() !== null) {
+      if (!lava) root.add((lava = makeLava(seed)).object)
+      lava.pose(light)
+    } else if (lava) lava.object.visible = false
     const lit = 1 - 0.6 * Math.min(1, Math.max(0, o.shade?.() ?? 0))
     kit.standing.color.copy(metal.colour).multiplyScalar(lit)
     kit.standing.envMapIntensity = metal.mirrored * lit
     const k = Math.min(1, Math.max(0, o.upright?.() ?? 0))
-    for (const g of [pillars.object, panes.object, wreck.object]) {
+    for (const g of lava ? [pillars.object, panes.object, wreck.object, lava.standing] : [pillars.object, panes.object, wreck.object]) {
       if (k > 0) {
         g.matrixAutoUpdate = false
         g.matrix.set(1, 0, -k * ARENA.leanX, 0, 0, 1, -k * ARENA.lean, 0, 0, 0, 1, 0, 0, 0, -k / EYE, 1)
@@ -198,6 +205,7 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
       finish.dispose()
       beyond?.object.removeFromParent()
       beyond?.dispose()
+      lava?.dispose()
       kit.own.forEach((m) => m.dispose())
       ghosts.forEach((m) => m.dispose())
       glasses.forEach((g) => g.forEach((m) => m.dispose()))
