@@ -202,6 +202,10 @@ export function footAt(i: number, x: number, y: number, yaw: number, o: LookOpti
 }
 
 // Two links from the hip to the ankle. The knee is found in the upright plane through both and then leaned to one side about the line between them, so the leg reads bent from above.
+export function spearEnd(knee: readonly number[], foot: readonly number[], B: number, reach: number): { foot: [number, number, number]; tip: [number, number, number] } {
+  const d = [foot[0]! - knee[0]!, foot[1]! - knee[1]!, foot[2]! + LEG.ankle - knee[2]!], n = Math.hypot(d[0]!, d[1]!, d[2]!) || 1
+  return { foot: [knee[0]! + (d[0]! / n) * B, knee[1]! + (d[1]! / n) * B, knee[2]! + (d[2]! / n) * B - LEG.ankle], tip: [knee[0]! + (d[0]! / n) * (B + reach), knee[1]! + (d[1]! / n) * (B + reach), knee[2]! + (d[2]! / n) * (B + reach)] }
+}
 export function legIk(hip: [number, number, number], foot: [number, number, number], lean: number, A: number = LEG.a, B: number = LEG.b): { knee: [number, number, number]; yaw: number; up: number; yaw2: number; down: number } {
   const ankle: [number, number, number] = [foot[0], foot[1], foot[2] + LEG.ankle]
   const dx = ankle[0] - hip[0]

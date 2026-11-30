@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { BLASTS, bossAt, fightContacts, fightFxAt, fightPoseAt } from '../src/boss/fight/choreo'
+import { BLASTS, bossAt, fightAsks, fightContacts, fightFxAt, fightPoseAt } from '../src/boss/fight/choreo'
+import { SEATS } from '../src/boss/fight/seats'
 import { PARRIES } from '../src/boss/fight/parries'
 import { bossPlaceAt } from '../src/boss/film/act'
+import { barrelPointAt, hullPointAt } from '../src/boss/film/top'
 import { CUE } from '../src/boss/film/cues'
 import { BLOWS } from '../src/cursor/film/blows'
 
-// The heading the fight is staged on (the boss helper holds these): nose west while he is on its back, east through the big flurry and the vault, -0.45 through the hand blasts.
-const staged = (f: number): number | null => (f < 8944 ? -3.1 : f <= 8992 ? -3.11 : f >= 9165 && f <= 9306 ? 0 : f >= 9458 && f < CUE.FALL ? -0.45 : null)
 // The boss's own boxes, px: forward from, to; half width; up from, to (the boss helper's measure of the model at rest).
 const BOXES: Record<string, [number, number, number, number, number]> = {
   shield: [150, 197, 70, 91, 141], helm: [57, 151, 47, 134, 237], coil: [-50, 42, 27, 131, 186], breech: [-165, -50, 30, 131, 189], hull: [-113, 113, 49, 91, 131]
@@ -33,19 +33,37 @@ describe('the fight is seated on the boss', () => {
     const parries = cs.filter((c) => c.kind === 'parry')
     expect(parries.map((c) => [c.frame, Math.round(c.x), Math.round(c.y), Math.round(c.z)])).toEqual(PARRIES.map((p) => [p.frame, p.x, p.y, p.z]))
   })
-  it('every blow of beats 1, 2, 6, 7 and 9 lands on a part of the boss, not beside it (beat 8 is not seated yet)', () => {
+  it('every seat the fight asks for is where the boss\'s own body has that point on that frame, lean and stagger and all', () => {
+    const asks = fightAsks()
+    expect(asks.length).toBeGreaterThanOrEqual(58)
+    expect(Object.keys(SEATS).length).toBe(asks.length)
+    // The blasts into the coil and the breech are asked of the barrel, which droops from 9540 on.
+    expect(asks.filter((a) => a.barrel).length).toBeGreaterThanOrEqual(5)
+    for (const a of asks) {
+      const row = SEATS[a.key], p = (a.barrel ? barrelPointAt : hullPointAt)(a.frame, a.fwd, a.left, a.up)
+      expect(row, a.key).toBeDefined()
+      expect(Math.hypot(row![0] - p[0], row![1] - p[1], row![2] - p[2]), a.key).toBeLessThan(0.6)
+    }
+  })
+  it('every blow from the leap onto its back to the last hand blast lands on its seat (beat 1\'s one punch is on the shield, by the boxes)', () => {
     const off: string[] = []
+    let seated = 0
     for (const b of BLOWS) {
-      const h = staged(b.frame)
-      if (h === null) continue
-      const at = bossAt(b.frame)
-      const dx = b.x - at.x, dy = b.y - at.y
-      const fwd = dx * Math.cos(h) + dy * Math.sin(h), side = Math.abs(dx * Math.sin(h) - dy * Math.cos(h))
-      const on = Object.values(BOXES).some(([f0, f1, half, z0, z1]) => fwd >= f0 - NEAR && fwd <= f1 + NEAR && side <= half + NEAR && b.z >= z0 - NEAR && b.z <= z1 + NEAR)
-      if (!on) off.push(`${b.frame}: forward ${fwd.toFixed(0)}, side ${side.toFixed(0)}, up ${b.z}`)
+      const s = SEATS[`${b.frame} ${b.kind === 'blast' ? 'blast' : 'hit'}`]
+      if (!s) {
+        const h = -3.13, at = bossAt(b.frame), dx = b.x - at.x, dy = b.y - at.y
+        const fwd = dx * Math.cos(h) + dy * Math.sin(h), side = Math.abs(dx * Math.sin(h) - dy * Math.cos(h))
+        const on = Object.values(BOXES).some(([f0, f1, half, z0, z1]) => fwd >= f0 - NEAR && fwd <= f1 + NEAR && side <= half + NEAR && b.z >= z0 - NEAR && b.z <= z1 + NEAR)
+        if (!on) off.push(`${b.frame}: no seat, forward ${fwd.toFixed(0)}, side ${side.toFixed(0)}, up ${b.z}`)
+        continue
+      }
+      seated++
+      // On its back his feet ride the deck, so the fist lands on the helm's back plate at his own shoulder's height; everywhere else he is in the air and the limb is on the seat itself.
+      const tall = b.frame < CUE.ROCKETS ? 16 : 2.5
+      if (Math.hypot(b.x - s[0], b.y - s[1]) > 2.5 || Math.abs(b.z - s[2]) > tall) off.push(`${b.frame}: ${b.x}, ${b.y}, ${b.z} against seat ${s.join(', ')}`)
     }
     expect(off).toEqual([])
-    expect(BLOWS.filter((b) => staged(b.frame) !== null).length).toBe(40)
+    expect(seated).toBe(45)
   })
   it('a heavy punch or kick is held at the contact for two frames more, and the limb comes into it fast', () => {
     const limbs = (f: number): number[] => { const p = fightPoseAt(f)!; return [p.x, p.y, p.ground, ...p.hip, ...p.hands.flat(), ...p.feet.flat()] }

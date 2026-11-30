@@ -18,7 +18,7 @@ export interface Stagger { x: number; y: number; pitch: number; roll: number; he
 export function staggerOf(b: Blow, index: number, age: number): Stagger | null {
   const S = ANSWER.stagger
   if (age < 0 || age >= S.rest) return null
-  const e = age < S.peak ? (age + 1) / (S.peak + 1) : Math.exp(-(age - S.peak) / S.fade) * (0.5 + 0.5 * Math.cos((age - S.peak) * S.ring)) * (1 - age / S.rest)
+  const e = age < S.peak ? age / S.peak : Math.exp(-(age - S.peak) / S.fade) * (0.5 + 0.5 * Math.cos((age - S.peak) * S.ring)) * (1 - age / S.rest)
   const back = mix(S.back, b.force) * (b.kind === 'blast' ? S.blast : 1) * e
   const down = Math.max(0, Math.min(1, b.down ?? 0))
   return { x: b.from[0] * back * (1 - down), y: b.from[1] * back * (1 - down), dip: mix(S.dip, b.force) * down * e, pitch: mix(S.pitch, b.force) * (b.kind === 'kick' ? S.kick : 1) * e * (1 - down * (1 + S.nod)), roll: S.roll * b.force * e * (hash01(index, 1, 131) < 0.5 ? -1 : 1), helm: b.kind === 'kick' ? 0 : mix(S.helm, b.force) * e }

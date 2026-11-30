@@ -6,6 +6,7 @@ import { ground, railNow, underRail } from './draw'
 import { UNDERLIT, rimlit } from './kit'
 import type { Model } from './model'
 import { HULL, LEG } from './numbers'
+import { STAB } from '../film/act'
 import { SOLID } from '../tune'
 
 export const ARMOUR = {
@@ -13,6 +14,7 @@ export const ARMOUR = {
   ridge: { xs: [150, 40, -75, -190], long: [170, 240, 310, 390], r: 30, in: 22, fan: [0.4, 0.05, -0.3, -0.62], out: 0.78, up: 0.56 },
   limbs: [{ at: [-120, 118, HULL.top - 20], aim: [-0.34, 0.88, 0.34], long: 640, r: 34 }, { at: [-120, -118, HULL.top - 20], aim: [-0.34, -0.88, 0.34], long: 640, r: 34 }, { at: [-285, 0, HULL.top - 10], aim: [-0.96, 0, 0.28], long: 760, r: 36 }],
   knee: { long: 190, r: 26, aim: [0.3, 0, 1] },
+  stake: { r: 30, long: 100 },
   kneeSeam: { r: 30, tube: 4, out: 24 },
   greave: { thick: 9, gap: 3, shape: [[0.08, -0.5], [0.16, 0.74], [0.52, 0.92], [0.9, 0.5], [0.96, -0.36], [0.5, -0.78]], cap: [0.2, 0.78], capTall: 7, slit: [0.66, 0.9], slitTall: 3.5, top: [0.7, 9, 3] },
   plates: [{ at: [-250, 190, HULL.top + 34], size: [210, 150], tilt: 0.5, turn: 0.12 }, { at: [205, 196, HULL.top + 10], size: [230, 170], tilt: 0.72, turn: -0.1 }],
@@ -58,9 +60,17 @@ export const blade = (points: readonly (readonly [number, number])[], side: numb
 }
 const up = new THREE.Vector3(0, 1, 0)
 
-export interface Dressed { tall: number; time: number; dying: number; glow: number; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; boost: number; sway: readonly number[] }
+export interface Dressed { tall: number; time: number; dying: number; eye: number; glow: number; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; boost: number; sway: readonly number[] }
 
-export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Group; blades: THREE.Mesh[] } {
+export const spikeTall = (n: number, long: number): number => long * (ARMOUR.uneven[0] + (ARMOUR.uneven[1] - ARMOUR.uneven[0]) * hash01(n, 1, 95)) * ((ARMOUR.snapped as readonly number[]).includes(n) ? ARMOUR.snap[0] + ARMOUR.blade.jag : 1)
+export function bodySpikes(): { at: number[]; aim: number[]; tall: number }[] {
+  const A = ARMOUR, out: { at: number[]; aim: number[]; long: number }[] = []
+  for (const side of [1, -1]) for (const c of A.helm.crown) out.push({ at: [c.at[0], side * c.at[1], c.at[2]], aim: [c.aim[0], side * c.aim[1], c.aim[2]], long: c.long })
+  for (const L of A.limbs) out.push({ at: [...L.at], aim: [...L.aim], long: L.long })
+  for (const side of [1, -1]) A.ridge.xs.forEach((x, i) => out.push({ at: [x, side * (HULL.hy - A.ridge.in), HULL.top - 6], aim: [A.ridge.fan[i]!, side * A.ridge.out, A.ridge.up], long: A.ridge.long[i]! }))
+  return out.map((b, n) => { const l = Math.hypot(b.aim[0]!, b.aim[1]!, b.aim[2]!); return { at: b.at, aim: b.aim.map((v) => v / l), tall: spikeTall(n, b.long) } })
+}
+export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Group; blades: THREE.Mesh[]; stake: THREE.Group } {
   const steel = underRail(rimlit(underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength)))
   const hot = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false }))
   const lamp = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.eye[0], ARMOUR.eye[1], ARMOUR.eye[2]), toneMapped: false }))
@@ -131,7 +141,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     geo.setAttribute('color', new THREE.BufferAttribute(tint, 3))
     return geo
   }
-  const spike = (parent: THREE.Object3D, at: V3, aim: V3, long: number, r: number, grows = true): void => {
+  const spike = (parent: THREE.Object3D, at: V3, aim: V3, long: number, r: number, grows = true, fanned = true): THREE.Group => {
     const n = nth++
     const tall = long * (ARMOUR.uneven[0] + (ARMOUR.uneven[1] - ARMOUR.uneven[0]) * hash01(n, 1, 95))
     const blade = new THREE.Group()
@@ -162,9 +172,10 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     const to = new THREE.Vector3(aim[0], aim[1], aim[2]).normalize()
     g.quaternion.setFromUnitVectors(up, to)
     const axis = new THREE.Vector3(0, 0, 1).cross(to)
-    if (axis.lengthSq() > 1e-6) fans.push({ g, q0: g.quaternion.clone(), axis: axis.normalize(), lag: Math.min(1, long / B.far) })
+    if (fanned && axis.lengthSq() > 1e-6) fans.push({ g, q0: g.quaternion.clone(), axis: axis.normalize(), lag: Math.min(1, long / B.far) })
     parent.add(g)
     if (grows) grown.push(g)
+    return g
   }
   const A = ARMOUR
   const H = A.helm
@@ -370,6 +381,9 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
       grown.push(ring)
     }
   }
+  const stake = spike(m.legs[STAB.leg]!.lower, [LEG.b, 0, 0], [1, 0, 0], A.stake.long / (ARMOUR.uneven[0] + (ARMOUR.uneven[1] - ARMOUR.uneven[0]) * hash01(nth, 1, 95)), A.stake.r, false, false)
+  stake.visible = false
+  stake.name = 'stake'
 
   const pose = (d: Dressed): void => {
     const on = d.tall > 0
@@ -382,7 +396,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     edgeHot.color.setRGB(B.glow[0] * beat * d.glow, B.glow[1] * beat * d.glow, B.glow[2] * beat * d.glow)
     tipGlow.color.setRGB(B.tip.glow[0] * beat * d.glow, B.tip.glow[1] * beat * d.glow, B.tip.glow[2] * beat * d.glow)
     ember.color.setRGB(ARMOUR.ember[0] * d.dying, ARMOUR.ember[1] * d.dying, ARMOUR.ember[2] * d.dying)
-    lamp.color.setRGB(ARMOUR.eye[0] * d.dying, ARMOUR.eye[1] * d.dying, ARMOUR.eye[2] * d.dying)
+    lamp.color.setRGB(ARMOUR.eye[0] * d.dying * d.eye, ARMOUR.eye[1] * d.dying * d.eye, ARMOUR.eye[2] * d.dying * d.eye)
     const S = A.shed
     const lands = (S.up + Math.sqrt(S.up * S.up + 2 * S.pull * (H.hinge[1] - S.floor))) / S.pull
     const t = Math.min(Math.max(0, d.shed), lands)
@@ -413,5 +427,5 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
       f.mesh.scale.z *= (1 - press) * (V.mid[0] + V.mid[1] * (1 - Math.abs(f.x) / spanX)) * (1 - V.jit[1] + 2 * V.jit[1] * hash01(beat, f.n, 93))
     }
   }
-  return { pose, helm, blades }
+  return { pose, helm, blades, stake }
 }
