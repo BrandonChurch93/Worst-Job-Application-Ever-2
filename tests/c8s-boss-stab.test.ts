@@ -39,6 +39,12 @@ describe('a fore leg spears the floor where the arrow stood', () => {
       expect(tip[0] > 871.4 - 17 && tip[0] < 1048.5 + 17 && tip[1] > 621.2 - 17 && tip[1] < 678.8 + 17, `frame ${f}: the gash and the button`).toBe(false)
       expect(off([tip[0], tip[1], 0], [510.3, 741.8, 0], [817.5, 659.0, 0]), `frame ${f}: the gash and his walk`).toBeGreaterThan(40)
     }
+    for (let f = STAB.lands; f <= STAB.held; f++) {
+      const leg = legsAt(f)[STAB.leg]!
+      expect(leg.knee[1], `frame ${f}: the knee stands north of the point and of the hip`).toBeLessThan(Math.min(leg.point![1], leg.hip[1]) - 30)
+      expect(Math.asin((leg.knee[2] - leg.point![2]) / Math.hypot(leg.knee[0] - leg.point![0], leg.knee[1] - leg.point![1], leg.knee[2] - leg.point![2])), `frame ${f}: the shin comes down steep`).toBeGreaterThan(0.9)
+      for (const he of [[670, 556, 41], [676, 556, 40]]) expect(Math.min(off(he, leg.point!, leg.knee), off(he, leg.knee, leg.hip)), `frame ${f}: the arrow's middle as the fight helper gave it`).toBeGreaterThan(28)
+    }
     for (let f = STAB.from + 1; f < STAB.down; f++) expect(stabAt(f)).toEqual(stabAt(f))
     expect(legActAt(STAB.lands, STAB.leg)!.knee).toBe(STAB.knee)
     expect(legActAt(STAB.lands, 1)).toBeNull()
