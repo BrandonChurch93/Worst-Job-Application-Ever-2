@@ -672,12 +672,26 @@ function round(list: { x: number; y: number; r: number; reach: number }[]): THRE
 
 // The jet of a geyser: liquid thrown up. A narrow shaft that flares at its foot, lumps that travel up it, and a head
 // that spreads, splits into strands and bends over, so that it reads as a fountain and not as a tube.
+// How near the lens a jet may stand: the share of the picture's width at which it begins to sink and at which it is
+// down, and how wide a jet stands with its glow, as a multiple of its own width.
+export const JET_NEAR = { from: 0.065, gone: 0.1, wide: 2.2 } as const
 const JET_SHAPE = /* glsl */ `
+  #define JET_NEAR_FROM ${JET_NEAR.from.toFixed(4)}
+  #define JET_NEAR_GONE ${JET_NEAR.gone.toFixed(4)}
+  #define JET_NEAR_WIDE ${JET_NEAR.wide.toFixed(3)}
   uniform float uTime, uHeight, uWidth, uUp, uSeed;
   // The half width of the jet at a height (0 to 1) and an angle, and how far its head has bent over, both in px.
   // Noise round the jet that closes on itself, so the column has no seam down one side.
   float jetRound( float a, float k, float along ) {
     return 0.5 * lavaNoise( vec2( cos( a ) * k + uSeed, along ) ) + 0.5 * lavaNoise( vec2( sin( a ) * k + uSeed * 1.7, along * 0.83 + 3.1 ) );
+  }
+  // A jet that would stand wider in the picture than a tenth of it (its glow counted) is too near the lens: it sinks
+  // into its pool as the lens comes near, and rises again behind it. How much of it stands.
+  float jetKeep() {
+    if ( projectionMatrix[ 3 ][ 3 ] != 0.0 ) return 1.0;
+    vec4 foot = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );
+    float share = JET_NEAR_WIDE * uWidth * projectionMatrix[ 0 ][ 0 ] / ( 2.0 * max( - foot.z / foot.w, 1.0 ) );
+    return 1.0 - smoothstep( JET_NEAR_FROM, JET_NEAR_GONE, share );
   }
   float jetWide( float a, float v ) {
     float lump = 0.5 + 0.75 * lavaNoise( vec2( uSeed * 3.1, v * 5.0 - uTime * 6.5 ) ) + 0.25 * lavaNoise( vec2( uSeed * 5.7, v * 13.0 - uTime * 11.0 ) );
@@ -688,7 +702,7 @@ const JET_SHAPE = /* glsl */ `
   }
   float jetHigh( float a, float v ) {
     float head = smoothstep( 0.58, 1.0, v );
-    return uHeight * uUp * ( v - 0.38 * head * head * ( 0.5 + 1.0 * lavaNoise( vec2( a * 0.9 + uSeed * 2.3, uTime * 1.7 ) ) ) );
+    return uHeight * uUp * jetKeep() * ( v - 0.38 * head * head * ( 0.5 + 1.0 * lavaNoise( vec2( a * 0.9 + uSeed * 2.3, uTime * 1.7 ) ) ) );
   }
   // The shaft snakes as it climbs: a wave that travels up it, none at its foot.
   vec2 jetSway( float v ) { return uWidth * ( 0.9 * v * v * vec2( sin( uTime * 6.3 + uSeed + v * 4.0 ), cos( uTime * 5.1 + uSeed * 1.7 + v * 3.0 ) ) + 0.3 * smoothstep( 0.04, 0.3, v ) * vec2( sin( v * 8.0 - uTime * 9.0 + uSeed * 2.0 ), cos( v * 6.5 - uTime * 7.5 + uSeed ) ) ); }
@@ -834,7 +848,8 @@ export interface Lava {
   // What stands (the jets and the blobs): the arena stands it upright with its pillars for a low lens.
   standing: THREE.Group
   // `slabs`: where each of the nine slabs is now (the bodies' matrices); left out, the floor lies at rest.
-  pose(light?: Light, slabs?: readonly THREE.Matrix4[]): void
+  // `boss`: where the boss stands on the page.
+  pose(light?: Light, slabs?: readonly THREE.Matrix4[], boss?: { x: number; y: number }): void
   dispose(): void
 }
 
@@ -1024,7 +1039,7 @@ export function makeLava(seed: number): Lava {
     }
   }
 
-  const pose = (light?: Light, slabs?: readonly THREE.Matrix4[]): void => {
+  const pose = (light?: Light, slabs?: readonly THREE.Matrix4[], boss?: { x: number; y: number }): void => {
     SLAB_AT.forEach((m, i) => (slabs?.[i] ? m.copy(slabs[i]!) : m.identity()))
     const frame = filmFrameNow()
     const s = frame === null ? null : lavaAt(frame)
@@ -1051,7 +1066,7 @@ export function makeLava(seed: number): Lava {
     u.uCool!.value = s.cool
     u.uRoom!.value = room
     u.uGlow!.value = s.glow
-    fire.pose(frame, s)
+    fire.pose(frame, s, boss)
     // The light from below, for whatever says it is underlit.
     lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - 0.6 * s.cool) * (0.3 + 0.7 * room)
     // The pillars' bright metal dulls as the room darkens and the lava glows; by day it stays as it is.
