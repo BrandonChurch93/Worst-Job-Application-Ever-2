@@ -5,12 +5,12 @@ import type { RealContext } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 import { zoneAt } from '../../draw'
 import { BALL } from '../../layout'
-import { BLACKOUT, CALM, chance, COMET, CUP, FIRE, RAIL, TOWN, FLAME_CLEAR, FLAME_STEEL, LIGHT_CLEAR, LIGHT_STEEL, ROOT_CLEAR, SCORCH, STEAM, STORM, TRACK, TRAIL, WORKS } from '../../pinfx'
+import { BLACKOUT, CALM, chance, COMET, CUP, FIRE, RAIL, RIDE, TOWN, FLAME_CLEAR, FLAME_STEEL, LIGHT_CLEAR, LIGHT_STEEL, ROOT_CLEAR, SCORCH, STEAM, STORM, TRACK, TRAIL, WORKS } from '../../pinfx'
 import { local, zones, type Zone } from '../zone'
 import { CUP as CUP_SIZE } from '../play/bumpers'
 
 const BALLS = 8
-const EACH = FIRE.flames + FIRE.smoke + FIRE.embers + 4 + 2 * RAIL.frames
+const EACH = FIRE.flames + FIRE.smoke + FIRE.embers + 4 + 2 * RAIL.frames + RIDE.pieces
 const MOST = BALLS * EACH
 
 const NOISE = /* glsl */ `
@@ -587,6 +587,33 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       put(1, x - ax * 0.18, y - ay * 0.18, zz - az * 0.18, ax, ay, az, fat, a01, chance(key, 11), 1, level, steel, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet)
       // Each of the comet's tongues has a twin of soot, the same flame a little wider and longer: drawn before all the flames, it shows only where no flame covers it, so the fire has a thin dark ragged edge on a pale ground.
       if (comet > 0 && !steel && i % COMET.edgeEvery === 0) put(0, x - ax * 0.18 - ax * COMET.edgeOut, y - ay * 0.18 - ay * COMET.edgeOut, zz - az * 0.18 - az * COMET.edgeOut, ax * COMET.edgeLong, ay * COMET.edgeLong, az * COMET.edgeLong, fat * COMET.edgeWide, a01, chance(key, 11), 1, level * COMET.edgeDark, 0, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet + 2)
+    }
+    // On the wire the clear ball's fire is one body of flame: broad tongues that overlap, laid along the way it came and sliding back from the ball to the tail, hottest at the ball and thinning to the tail's end.
+    const ride = ball === 0 && level > 0 && comet === 0 ? (ctx.byId.get('pinfx.ride')?.v?.[0] ?? 0) : 0
+    if (ride > 0) {
+      const flow = time * RIDE.flow
+      const first = Math.floor(flow)
+      for (let k = 0; k < RIDE.pieces; k++) {
+        const u = (k + flow - first) / RIDE.pieces
+        const key = first - k
+        const want = (RIDE.clear + u * RIDE.long) * BALL
+        let j = 1
+        while (j < TRACK.points - 1 && far[j]! < want) j++
+        if (far[j]! < want) continue
+        const back = (j - (far[j]! - want) / Math.max(far[j]! - far[j - 1]!, 0.000001)) / TRACK.hz
+        if (back > since) continue
+        along(path, back, P)
+        along(path, back + 2 / TRACK.hz, B)
+        const dx = B[0] - P[0]
+        const dy = B[1] - P[1]
+        const dz = B[2] - P[2]
+        const dl = Math.hypot(dx, dy, dz) || 1
+        const fl = Math.hypot(dx, dy) || 1
+        const long = RIDE.tall * BALL * (0.8 + 0.4 * chance(key, 201))
+        const side = (chance(key, 202) - 0.5) * 2 * RIDE.spread * BALL * (0.35 + 0.65 * u)
+        const wide = span(RIDE.wide, u) * BALL * (0.85 + 0.3 * chance(key, 203))
+        put(1, P[0] - (dy / fl) * side, P[1] + (dx / fl) * side, P[2] + (chance(key, 204) - 0.4) * 0.3 * BALL, (dx / dl) * long, (dy / dl) * long, (dz / dl) * long + RIDE.rise * long, wide, 0.1 + 0.6 * u, chance(key, 205), 1, level * ride, 0, u * 0.9, 0)
+      }
     }
     // Where the ball rode a wire ramp the two wires under it glow dull red and cool: a piece for each film frame of the way it came.
     for (let j = 0; j < RAIL.frames && j / TRACK.hz < since && level > 0; j++) {

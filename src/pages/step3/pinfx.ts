@@ -3,7 +3,7 @@
 import type { Shape } from '../../stage/types'
 import { stepHz } from '../../config'
 import { APRON_Y, BALL, floorZ, table, tierAt, TIER_Y, W } from '../../table/layout'
-import { BLACKOUT, CALM, chance, COMET, CUP, FIRE, SCORCH, SMOULDER, STEAM, STORM, TOWN, TRACK, TRAIL, WORKS } from '../../table/pinfx'
+import { BLACKOUT, CALM, chance, COMET, CUP, FIRE, RIDE, SCORCH, SMOULDER, STEAM, STORM, TOWN, TRACK, TRAIL, WORKS } from '../../table/pinfx'
 import list from './film-events.json'
 import { CUPS as CUPS_HOP } from './storm'
 
@@ -272,6 +272,9 @@ const STEAMS = EVENTS.filter((e) => e.kind === STEAM.at)
 // How much the clear ball's fire is taken down as it comes to a stand: 0 to 1 over `CALM.before` film frames, ending `CALM.full` frames ahead of each event `CALM.at`, held `CALM.hold` frames after it.
 const CALMS = EVENTS.filter((e) => e.kind === CALM.at).map((e) => e.second)
 export const calmAt = (time: number): number => CALMS.reduce((most, c) => Math.max(most, time > c + CALM.hold / 60 ? 0 : Math.max(0, Math.min(1, 1 - (c - CALM.full / 60 - time) / (CALM.before / 60)))), 0)
+// How much the clear ball's fire is one body of flame on the wire: 1 from each event `RIDE.from` of the clear ball to the next event `RIDE.to` after it, eased in and out over `RIDE.ease` seconds.
+const RIDES = EVENTS.filter((e) => e.kind === RIDE.from && e.ball === 0).map((e) => [e.second, EVENTS.find((x) => x.kind === RIDE.to && x.ball === 0 && x.second > e.second)?.second ?? e.second])
+export const rideAt = (time: number): number => RIDES.reduce((most, r) => Math.max(most, Math.max(0, Math.min(1, (time - r[0]!) / RIDE.ease, (r[1]! - time) / RIDE.ease))), 0)
 
 const mark = (id: string, x: number, y: number, z: number, v: number[]): Shape => ({ id, part: 'table-lights', kind: 'box', x: x * BALL, y: y * BALL, w: 0, h: 0, z0: z * BALL, z1: z * BALL, tone: 'light', v })
 const floorAt = (y: number): number => floorZ(tierAt(clampY(y)))
@@ -304,6 +307,8 @@ function beats(out: Shape[], time: number): void {
   }
   const calm = calmAt(time)
   if (calm > 0) out.push(mark('pinfx.calm', 0, TIER_Y[0]!, 0, [calm]))
+  const ride = rideAt(time)
+  if (ride > 0) out.push(mark('pinfx.ride', 0, TIER_Y[0]!, 0, [ride]))
   for (const d of DARKS) {
     const age = time - d[0]!
     if (age >= 0 && age < BLACKOUT.sparkLife * 1.5) out.push(mark(`pinfx.sparks.${d[4]!}`, d[2]!, clampY(d[3]!), floorAt(d[3]!), [age, d[4]!]))
