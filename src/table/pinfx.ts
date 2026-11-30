@@ -11,7 +11,7 @@ export const TRACK = { hz: 60, points: 100, gone: -9999 }
 // `light`: the true light a burning ball throws, how strong, how far, how high over the ball's middle, and how much it flickers, `flickerHz` times a second.
 // The riot. No tongue of the tail is left farther than `reach` balls behind the ball along the way it came (first number: one ball alone; second: while steel balls burn too). While steel balls burn every tail is cut to `riotKeep` of its life (about 0.2 s) and only its first third is solid, so old fire never piles up where the balls cross their ways, the tongues are stretched by speed only `riotStretch` as much, and a steel ball has `steelShare` of the tongues at `steelSize` of the size with a tail `steelReach` as long, a third of the smoke and half the embers. The flames on the ball are drawn `over` balls nearer the camera than they stand, so a part of the table right under the ball does not cut them. A steel ball's fire throws `steelLight` of the clear ball's light and is drawn at `steelDim` of its brightness with no white in it, so the clear ball is the brightest thing on the table.
 // `hero`: within this many ball radii of the clear ball's middle, as the camera sees it, no flame is drawn (first number) and from the second on all of it, so the arrow is seen. Fire that lies behind the ball is seen through its glass at `heroBehind` of its strength.
-// On a clear ball at rest the fire stands `restTall` of its moving height (about 1.2 ball widths over the ball), behind and round it. `steelClear` of a steel ball's own disc is kept free of its flames, so the ball reads through its fire. `corona` is how far (in ball radii from its middle) the clear ball's own white-gold corona of flame reaches at most: torn by noise, mostly above the ball, with gaps, drawn in the film only while the ball burns. `steelRim` is the strength of the orange rim a burning steel ball wears in the blackout.
+// On a clear ball at rest the fire stands `restTall` of its moving height (about 1.2 ball widths over the ball), behind and round it. `steelClear` of a steel ball's own disc is kept free of its flames, so the ball reads through its fire. `corona` is how far (in ball radii from its middle) the clear ball's own white-gold corona of flame reaches at most: torn by noise, mostly above the ball, with gaps, drawn in the film only while the ball burns. `steelRim` is the strength of the orange rim a burning steel ball wears in the blackout. `arrowLamp`: a white light of this power stands this many balls from the burning clear ball's middle toward the camera and reaches this many balls, so the arrow in it is lit and never a dark mark.
 export const FIRE = {
   light: 'firehouse-kick',
   out: ['drain', 'ball-open'],
@@ -27,6 +27,7 @@ export const FIRE = {
   steelClear: 0.75,
   restTall: 0.6,
   corona: 2.6,
+  arrowLamp: [6, 0.7, 1.5],
   steelRim: 1,
   steelSize: 0.45,
   steelReach: 0.4,
@@ -66,7 +67,7 @@ export const FIRE = {
   smokeFrom: 0.5,
   smokeWide: [0.1, 0.26],
   smokeClimb: 1.5,
-  smokeDark: 0.6,
+  smokeDark: 0.38,
   smokeLit: [0.13, 0.085, 0.06],
   smokeGrey: [0.085, 0.085, 0.088],
   embers: 30,
@@ -191,7 +192,7 @@ export const WORKS = {
   emberLong: 0.008,
   emberWide: 0.075,
   colours: [[1.5, 0.3, 0.08], [1.5, 1.0, 0.25], [0.25, 1.2, 1.5], [1.5, 0.25, 0.8], [0.45, 1.5, 0.4], [1.3, 1.3, 1.5]],
-  light: 3
+  light: 0.6
 }
 
 // One number from 0 to 1 for two whole numbers: the same in every run and on every machine.

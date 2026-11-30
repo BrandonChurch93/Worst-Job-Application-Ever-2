@@ -45,6 +45,7 @@ varying vec3 vView;
 varying vec3 vHero;
 varying float vFore;
 varying float vDown;
+varying vec2 vGo;
 void main() {
   // How much the camera looks down on the table: 1 from straight above.
   vDown = abs(normalize((modelViewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz).z);
@@ -55,8 +56,10 @@ void main() {
   // The flames on the ball are drawn a little nearer the camera than they stand, so a part of the table right under the ball does not cut them.
   c.xyz += toEye * uOver * step(0.5, aP.w) * step(aP.w, 1.5) * (1.0 - smoothstep(0.0, 0.3, aQ.z));
   vec3 ax = (modelViewMatrix * vec4(aAxis, 0.0)).xyz;
-  float round = step(dot(aAxis, aAxis), 0.000001);
+  // The corona is a round piece whose axis is the way the ball goes, as the camera sees it.
+  float round = max(step(dot(aAxis, aAxis), 0.000001), step(10.5, aP.w));
   float full = length(ax);
+  vGo = full > 0.0001 ? ax.xy / full : vec2(0.0);
   // A flame that stands on a roof is seen end-on from above: there it is leaned toward the top of the picture by uLean of its length, so the camera still sees a flame and not a dot.
   float seen = full > 0.0001 ? length(ax - toEye * dot(ax, toEye)) / full : 1.0;
   ax += vec3(0.0, 1.0, 0.0) * full * uLean * (1.0 - seen) * (1.0 - round);
@@ -101,6 +104,7 @@ varying vec3 vView;
 varying vec3 vHero;
 varying float vFore;
 varying float vDown;
+varying vec2 vGo;
 ${NOISE}
 vec3 ramp(vec3 c[4], float h) {
   h = clamp(h, 0.0, 1.0) * 3.0;
@@ -223,23 +227,26 @@ void main() {
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0) * vQ.w;
     float r = length(q);
     vec2 way = q / max(r, 0.001);
-    // How far the fire stands off the ball in this direction: broad lobes that climb, finer teeth on them, most of it above the ball, and gaps where there is none at all.
-    float lobe = fbm(vec2(way.x * 2.4 + seed * 13.0, way.y * 1.1 - uTime * 1.4));
-    float tooth = fbm(way * 5.3 + vec2(seed * 3.0, -uTime * 2.6));
-    float above = 0.3 + 0.7 * smoothstep(-0.8, 0.7, way.y);
-    // It is open under the ball and on one side of it (the side wanders slowly), so it is never a closed ring round the ball.
-    float low = 1.0 - smoothstep(-0.5, 0.35, way.y);
-    float turn = 3.6 + 0.7 * sin(uTime * 0.8);
-    float open = smoothstep(-0.05, 0.75, dot(way, vec2(cos(turn), sin(turn))));
-    float reach = 1.0 + (vQ.w - 1.0) * above * (3.3 * lobe * lobe - 0.42 - 0.55 * low - 1.3 * open + 0.6 * (tooth - 0.5));
-    float there = smoothstep(1.02, 1.3, reach);
+    // Broken arcs of flame of unequal length, never a closed round: the side the ball travels toward (the top of it when it stands) is the brightest, and the third of the round opposite it carries nothing at all.
+    vec2 fav = normalize(mix(vec2(0.0, 1.0), vGo, vQ.z) + vec2(0.0, 0.0001));
+    float front = dot(way, fav);
+    // Each arc is a flame that bends as it leaves the ball, not a ray: the further out, the more the noise is read from a turned direction.
+    float bend = (r - 1.0) * 1.1 * sin(atan(way.y, way.x) * 3.0 + uTime * 2.3 + seed * 9.0);
+    vec2 wv = vec2(way.x * cos(bend) - way.y * sin(bend), way.x * sin(bend) + way.y * cos(bend));
+    float arcs = fbm(wv * 1.9 + vec2(seed * 13.0 + uTime * 0.35, -uTime * 0.5));
+    float fine = fbm(wv * 3.4 + vec2(seed * 3.0, -uTime * 1.9));
+    float lobe = fbm(vec2(wv.x * 2.4 + seed * 13.0, wv.y * 1.1 - uTime * 1.4));
+    float gate = smoothstep(0.5, 0.62, arcs + 0.11 * front + 0.2 * (fine - 0.5)) * smoothstep(-0.5, -0.2, front);
+    float bright = 0.5 + 0.6 * smoothstep(-0.2, 0.9, front);
+    float reach = 1.0 + (vQ.w - 1.0) * gate * (0.2 + 1.5 * lobe * lobe + 0.6 * (fine - 0.5)) * (0.5 + 0.5 * bright);
+    float there = smoothstep(1.02, 1.25, reach);
     float d = clamp((reach - r) / max(reach - 1.0, 0.001), 0.0, 1.0);
     float n2 = fbm(vec2(q.x * 4.6 + seed * 7.0, q.y * 2.6 - uTime * 3.4));
     float dens = d - n2 * (0.25 + 0.75 * (1.0 - d));
     float inner = smoothstep(0.9, 1.0, r);
     // A soft bloom: thick only at its heart, thinning to nothing outward with no edge to it.
-    a = smoothstep(0.0, 0.85, dens) * inner * there * level * 0.8;
-    rgb = mix(vec3(1.4, 0.6, 0.12), vec3(1.65, 1.45, 0.95), smoothstep(0.25, 0.85, dens)) * a + vec3(1.2, 0.75, 0.25) * exp(-max(0.0, r - 1.0) * 2.6) * inner * level * 0.45 * there * (0.3 + lobe) * (1.0 - 0.8 * open);
+    a = smoothstep(0.0, 0.85, dens) * inner * there * level * 0.8 * min(1.0, bright + 0.2);
+    rgb = mix(vec3(1.4, 0.6, 0.12), vec3(1.65, 1.45, 0.95), smoothstep(0.25, 0.85, dens) * min(1.0, bright)) * a + vec3(1.2, 0.75, 0.25) * exp(-max(0.0, r - 1.0) * 2.6) * inner * level * 0.45 * there * (0.3 + lobe) * bright;
   } else if (kind > 9.5) {
     // The light of its fire on a steel ball while the lamps are out: its edge shines on the side of the fire, unevenly, with one glint, so it reads as a ball of steel and not as a black disc.
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0);
@@ -517,9 +524,9 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       const zz = P[2] + (0.5 + FIRE.smokeClimb * age * (0.7 + 0.6 * chance(key, 25))) * BALL
       // Drawn out along the way the ball came, toward where it was, and a little upward.
       along(path, Math.min((TRACK.points - 2) / TRACK.hz, FIRE.smokeFrom + age + 0.1), B)
-      const sx = (B[0] - P[0]) * 2.2
-      const sy = (B[1] - P[1]) * 2.2
-      const sz = (B[2] - P[2]) * 2.2 + (0.9 + 1.2 * a01) * BALL
+      const sx = (B[0] - P[0]) * 1.2
+      const sy = (B[1] - P[1]) * 1.2
+      const sz = (B[2] - P[2]) * 1.2 + (0.7 + 0.8 * a01) * BALL
       put(0, x, y, zz, sx, sy, sz, span(FIRE.smokeWide, a01) * BALL * (0.8 + 0.4 * chance(key, 26)), a01, chance(key, 27), 0, 1, steel, FIRE.smokeDark * Math.max(level, smoulder))
     }
     // The embers: thrown out, falling, dying on the floor.
@@ -550,7 +557,26 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     const flick = 1 - FIRE.flicker * (0.5 + 0.5 * Math.sin(time * FIRE.flickerHz * 6.283 + Math.sin(time * 7.3) * 2.4))
     const glow = Math.max(level, smoulder * 0.8)
     put(3, path[0]!, path[1]!, path[2]! + 0.3 * BALL, 0, 0, 0, 1.7 * BALL * (1 + 0.4 * burst), 0, ball * 0.37, 3, glow, steel, FIRE.heat * flick * (1 + 0.5 * burst))
-    if (!steel && level > 0) put(3, path[0]!, path[1]!, path[2]!, 0, 0, 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level, 0, 0, FIRE.corona)
+    if (!steel && level > 0) {
+      // Which way it goes, and how much it moves at all (0 standing, 1 from three balls a second).
+      along(path, 0.05, B)
+      const gx = path[0]! - B[0]
+      const gy = path[1]! - B[1]
+      const gz = path[2]! - B[2]
+      const gl = Math.hypot(gx, gy, gz)
+      const moving = Math.min(1, Math.max(0, (gl / 0.05 / BALL - 0.4) / 2.6))
+      put(3, path[0]!, path[1]!, path[2]!, gl > 0.01 ? gx / gl : 0, gl > 0.01 ? gy / gl : 0, gl > 0.01 ? gz / gl : 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level, 0, moving, FIRE.corona)
+      // A white light on the arrow from the camera's side, so the arrow in the burning ball is never a dark mark.
+      const h = ctx.byId.get('fx.hero')
+      if (h?.v && h.v.length >= 3) {
+        const ex = h.v[0]! - h.x
+        const ey = h.v[1]! - h.y
+        const ez = h.v[2]! - h.z0
+        const el = Math.hypot(ex, ey, ez) || 1
+        const off = FIRE.arrowLamp[1]! * BALL / el
+        ctx.light({ x: h.x + ex * off, y: h.y + ey * off, z: h.z0 + ez * off, colour: [1, 1, 1], power: FIRE.arrowLamp[0]! * level, reach: FIRE.arrowLamp[2]! * BALL })
+      }
+    }
     if (steel && dark > 0) put(3, path[0]!, path[1]!, path[2]!, 0, 0, 0, BALL / 2, 0, ball * 0.37, 10, dark * level * FIRE.steelRim, 1, 0, BALL * 0.55)
     // The comet of the last shot throws far more light, and farther: it races over the floor and the lamps as the ball passes.
     const power = FIRE.lightPower * (steel ? FIRE.steelLight : 1) * Math.max(level, smoulder * 0.35) * flick * (1 + 0.3 * burst) * (1 + (COMET.light - 1) * comet)
