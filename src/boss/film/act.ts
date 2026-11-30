@@ -1,5 +1,5 @@
 import { hash01 } from '../../core/random'
-import { SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
+import { FILM_BREAKS, SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
 import type { BossView } from '../view'
 import { FALLEN } from '../plan'
 import { CUE, SAID, SCENE, cueEnd, filmFrameNow } from './cues'
@@ -109,7 +109,7 @@ export function fallAt(frame: number): { legs: number[]; pitch: number; roll: nu
 }
 
 export const PLACE2 = [[8868, 960, 548], [8930, 882, 545], [9000, 829, 544], [CUE.FALL, 829, 544]] as const
-export const TURNS = { from: -3.1, rate: 0.06, ease: 0.25, near: 120, soft: 80, guns: 1.2, holds: [[8944, 8992, null], [9165, 9306, 0], [9458, CUE.FALL, -0.45]] as readonly (readonly [number, number, number | null])[] } as const
+export const TURNS = { from: -3.1, rate: 0.06, ease: 0.25, near: 120, soft: 80, guns: 1.2, fire: 2, holds: [[8944, 8992, null], [9165, 9306, 0], [9458, CUE.FALL, -0.45]] as readonly (readonly [number, number, number | null])[] } as const
 const spotAt = (frame: number): { x: number; y: number } => {
   let i = 0
   while (i < PLACE2.length - 2 && frame >= PLACE2[i + 1]![0]) i++
@@ -124,23 +124,37 @@ const himFrom = (frame: number): { angle: number; far: number } | null => {
   const at = spotAt(frame)
   return { angle: Math.atan2(him[1] - at.y, him[0] - at.x), far: Math.hypot(him[0] - at.x, him[1] - at.y) }
 }
+export function beamAims(): { frame: number; angle: number }[] {
+  const rows = FILM_BREAKS.filter((b) => b.cue === 'BEAMS3'), out: { frame: number; angle: number }[] = []
+  for (const frame of [...new Set(rows.map((b) => b.frame))]) {
+    const at = spotAt(frame), here = rows.filter((b) => b.frame === frame)
+    const to = here.find((b) => b.thing === 'gun') ?? here[0]!
+    out.push({ frame, angle: Math.atan2(to.y - at.y, to.x - at.x) })
+  }
+  return out
+}
 let turned: number[] | null = null
 function turns(): number[] {
   if (turned) return turned
   const T = TURNS, n = CUE.FALL - CUE.ROUND2
+  const aims = beamAims()
+  const holds: [number, number, number | null, number][] = [...T.holds.map((k): [number, number, number | null, number] => [k[0], k[1], k[2], T.rate]), ...aims.map((a, i): [number, number, number | null, number] => {
+    const was = aims[i - 1]
+    return [a.frame, a.frame + T.fire, a.angle, was ? Math.max(T.rate, (Math.abs(a.angle - was.angle) / (a.frame - was.frame - T.fire)) * 1.001) : T.rate]
+  })].sort((a, b) => a[0] - b[0])
   const h: number[] = [T.from]
   for (let i = 1; i <= n; i++) {
     const f = CUE.ROUND2 + i, was = h[i - 1]!
-    const hold = T.holds.find((k) => f >= k[0] && f <= k[1])
+    const hold = holds.find((k) => f >= k[0] && f <= k[1])
     if (hold) { h.push(hold[2] === null ? was : nearest(hold[2], was)); continue }
     const him = himFrom(f)
     if (!him || him.far < T.near) { h.push(was); continue }
     h.push(was + Math.max(-T.rate, Math.min(T.rate, (nearest(him.angle, was) - was) * T.ease)))
   }
-  for (const hold of T.holds) {
+  for (const hold of holds) {
     if (hold[2] === null) continue
     for (let i = hold[0] - CUE.ROUND2 - 1; i > 0; i--) {
-      const next = h[i + 1]!, now = Math.max(next - T.rate, Math.min(next + T.rate, h[i]!))
+      const next = h[i + 1]!, now = Math.max(next - hold[3], Math.min(next + hold[3], h[i]!))
       if (now === h[i]) break
       h[i] = now
     }
