@@ -6,12 +6,15 @@ import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
 import { arrowAt } from '../../boss/film/path'
 import { shockAt } from '../../boss/film/act'
+import { FALLEN } from '../../boss/plan'
+import { POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/act/aura'
+import { scorchFrom } from '../scorch'
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
-import { slabAt } from './slabs'
-import { FLARE_GLSL, UNDER, WOUND_LAMPS, lavaDull, lavaFill, lavaShock, lavaShockBand, lavaSoot, lavaUnder, woundLamps } from './under'
+import { slabAt, slabCarry } from './slabs'
+import { FLARE_GLSL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaDull, lavaFill, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, woundLamps } from './under'
 import { woundLights } from '../wounds/lights'
 import { BAR_KEEP, clearOfBar } from './bar'
 
@@ -31,6 +34,20 @@ export const LAVA = {
   // ring's last frame at which it is over, how much brighter the lava's lamps and its light from below burn at its height, and how
   // far out the ring must have run for those to be at their height (px).
   flare: { front: 150, trail: 0.5, life: 2, lamp: 2.4, under: 1.2, full: 500 },
+  // The room answers the arrow.
+  // The power-up: within `reach` px of him the lava stands this much higher in its channels at a pulse (a share of the brim) and burns
+  // bright, and `held` of that stays between the pulses; each pulse spits `spits` drops out of the seams (thrown out and up at these
+  // speeds, px a second; their sizes, px); at the burst a ring of `ring` drops is thrown outward low along the floor from `ringFrom` px round him.
+  // The finishing blast: the lava within `reach` px of the beam's line burns bright while it burns and `glow` of that stays; where the
+  // line crosses a seam `spits` drops are thrown out to both sides while it burns, a third of them in its first frames, and `line` more
+  // all along it; `after`: the seconds a drop that has landed takes to cool to a dark blot, which stays.
+  answer: {
+    power: { reach: 600, lift: 0.6, held: 0.3, spits: 64, out: [90, 420], up: [340, 720], size: [3.5, 8], ring: 84, ringFrom: 70, ringOut: [700, 1500], ringUp: [140, 420], fades: 20 },
+    blast: { reach: 150, glow: 0.4, spits: 70, line: 150, out: [200, 760], up: [450, 1050], size: [6, 13], first: 8 },
+    after: 2.5,
+    // tail: the most a thrown drop is drawn out along its flight, in radii: a round head with a short tail, never a streak.
+    tail: 3.2
+  },
   // The widest a spill reaches past the lip of a seam.
   // Round one: the seams come to glow over so many seconds from the cue the boss has formed at; after the crack the first
   // lava is there within so many frames.
@@ -92,7 +109,7 @@ const onSeam = (id: string, share: number): Pt => {
 
 // The geysers of the scene: the one place where they are put. None is fired by the clock alone: each answers an event of
 // the list of breaks, within `within` film frames of it, on the seam the event strikes or the one nearest to it.
-export type Why = 'slam' | 'split' | 'rocket' | 'beam' | 'volley' | 'fall'
+export type Why = 'slam' | 'split' | 'rocket' | 'beam' | 'volley' | 'fall' | 'blast'
 export const GEYSERS = {
   within: 6,
   // most: how many jets may stand at one time. A jet is a burst: it falls back into its pool, which stays and glows.
@@ -112,6 +129,8 @@ export const GEYSERS = {
   volley: { reach: 240, jet: 0.9, height: [330, 440], width: 26 },
   // The fall of the boss: lava wells up round the wreck, on these seams at these shares of their length.
   fall: { seams: [['bl', 0.5], ['br', 0.8], ['tr', 0.7]] as readonly (readonly [string, number])[], jet: 1.4, height: [340, 480], width: 30 },
+  // The finishing blast: where its line crosses a seam the lava bursts up and stands for this share of the blast.
+  blast: { share: 0.8, height: [400, 540], width: 44 },
   // What a jet keeps clear of, page px, as the picture from above shows it from its foot to its head: the arrow while
   // the jet stands, the middle of the floor where the boss stands, the Submit button; and another jet of the same time.
   clear: { arrow: 110, low: 60, middle: 240, slot: 200, apart: 150 },
@@ -258,7 +277,66 @@ export function geysers(): Geyser[] {
   for (const b of FILM_BREAKS.filter((q) => q.thing === 'slab' && q.how === 'blown')) {
     GEYSERS.fall.seams.forEach(([seam, share], k) => add('fall', k, onSeam(seam, share), struck?.frame ?? b.frame, GEYSERS.fall))
   }
+  // The finishing blast.
+  const line = blastLine()
+  if (line) crossings(line.from, line.to).forEach((p, j) => add('blast', j, p, CUE.FIRE, { ...GEYSERS.blast, jet: ((CUE.GONE - CUE.FIRE) / SCENE.fps) * GEYSERS.blast.share }))
   return (GEYSER_LIST = out)
+}
+// The line of the finishing blast on the floor, page px: from in front of the arrow, through where the boss lies, to where it leaves the page.
+export function blastLine(): { from: Pt; to: Pt } | null {
+  const a = arrowAt(CUE.FIRE)
+  if (!a) return null
+  const l = scorchFrom({ x0: a.x, y0: a.y, x1: FALLEN.x, y1: FALLEN.y })
+  return { from: { x: l.sx, y: l.sy }, to: { x: l.ex, y: l.ey } }
+}
+// What the room throws in answer to the arrow: every drop's film frame, where it leaves the floor (page px), how fast it flies
+// over the page and up (px a second) and how big it is. Read off the seed, the cues and the names of the power-up; fixed for the scene.
+export interface Spit { born: number; x: number; y: number; vx: number; vy: number; vz: number; r: number }
+export function spits(seed: number): Spit[] {
+  const out: Spit[] = []
+  const P = LAVA.answer.power, B = LAVA.answer.blast
+  const span = (v: readonly number[], k: number): number => v[0]! + (v[1]! - v[0]!) * k
+  // The pulses: out of the seams round him, away from him.
+  POWER_PULSES.forEach((pulse, j) => {
+    const a = arrowAt(pulse)
+    if (!a) return
+    const near: Pt[] = []
+    for (const q of SEAMS) for (const p of q.points) { const d = Math.hypot(p.x - a.x, p.y - a.y); if (d < P.reach && d > 40 && p.x > 10 && p.x < PAGE.w - 10 && p.y > 10 && p.y < PAGE.h - 10) near.push(p) }
+    if (!near.length) return
+    for (let i = 0; i < P.spits; i++) {
+      const id = j * 1000 + i
+      const p = near[Math.floor(hash(seed, id, 201) * near.length)]!
+      const way = Math.atan2(p.y - a.y, p.x - a.x) + (hash(seed, id, 202) - 0.5) * 1.8
+      const v = span(P.out, hash(seed, id, 203))
+      out.push({ born: pulse + Math.floor(hash(seed, id, 204) * 6), x: p.x, y: p.y, vx: Math.cos(way) * v, vy: Math.sin(way) * v, vz: span(P.up, hash(seed, id, 205)), r: span(P.size, hash(seed, id, 206) ** 2) })
+    }
+  })
+  // The burst: a ring thrown outward, low along the floor.
+  const a0 = arrowAt(POWER_BURST)
+  if (a0) for (let i = 0; i < P.ring; i++) {
+    const way = ((i + hash(seed, i, 211)) / P.ring) * Math.PI * 2
+    const v = span(P.ringOut, hash(seed, i, 212))
+    out.push({ born: POWER_BURST + Math.floor(hash(seed, i, 213) * 3), x: a0.x + Math.cos(way) * P.ringFrom, y: a0.y + Math.sin(way) * P.ringFrom, vx: Math.cos(way) * v, vy: Math.sin(way) * v, vz: span(P.ringUp, hash(seed, i, 214)), r: span(P.size, hash(seed, i, 215) ** 2) })
+  }
+  // The blast: out to both sides of its line, most where it crosses a seam.
+  const line = blastLine()
+  if (line) {
+    const dx = line.to.x - line.from.x, dy = line.to.y - line.from.y, long = Math.hypot(dx, dy) || 1
+    const ux = dx / long, uy = dy / long
+    const lasts = CUE.GONE - CUE.FIRE
+    const one = (id: number, x: number, y: number, small: number): void => {
+      if (x < 0 || x > PAGE.w || y < 0 || y > PAGE.h) return
+      const side = hash(seed, id, 221) < 0.5 ? -1 : 1
+      const way = Math.atan2(ux, -uy) + (side < 0 ? Math.PI : 0) + (hash(seed, id, 222) - 0.5) * 1.1
+      const v = span(B.out, hash(seed, id, 223)) * small
+      const early = hash(seed, id, 224) < 0.34
+      const born = CUE.FIRE + 1 + Math.floor(early ? hash(seed, id, 225) * B.first : hash(seed, id, 225) * (lasts - 50))
+      out.push({ born, x, y, vx: Math.cos(way) * v, vy: Math.sin(way) * v, vz: span(B.up, hash(seed, id, 226)) * small, r: span(B.size, hash(seed, id, 227) ** 2) * small })
+    }
+    crossings(line.from, line.to).forEach((p, j) => { for (let i = 0; i < B.spits; i++) { const id = 5000 + j * 1000 + i; one(id, p.x + ux * (hash(seed, id, 228) - 0.5) * 70, p.y + uy * (hash(seed, id, 228) - 0.5) * 70, 1) } })
+    for (let i = 0; i < B.line; i++) { const id = 9000 + i; const u = 0.04 + 0.96 * hash(seed, id, 229); one(id, line.from.x + dx * u, line.from.y + dy * u, 0.7) }
+  }
+  return out
 }
 
 // Where the head of a jet is drawn as the picture from above shows it: everything that stands leans up the screen and to the left.
@@ -386,7 +464,7 @@ vec3 lavaRamp( float t ) {
 type Uniforms = Record<string, THREE.IUniform>
 const lyingUniforms = (): Uniforms => ({
   uTime: { value: 0 }, uFill: { value: 0 }, uSpill: { value: 0 }, uCool: { value: 0 }, uRoom: { value: 0 },
-  uShock: lavaShock, uShockBand: lavaShockBand,
+  ...flareUniforms(),
   uDeep: { value: ARENA.seamDepth }, uLean: { value: new THREE.Vector2(ARENA.leanX, ARENA.lean) }, uFlow: { value: LAVA.flow }, uCreep: { value: LAVA.creep }, uPlates: { value: new THREE.Vector3(...LAVA.plates) }, uBed: { value: LAVA.bed }, uJet: { value: 0 }, uGlow: { value: 1 }, uLava: { value: 1 }, uSlab: { value: SLAB_AT }
 })
 // Where every slab is now, for what lies on it: at rest outside the film.
@@ -409,6 +487,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
       varying vec4 vLava;
       varying vec4 vOut;
       varying vec2 vAt;
+      ${FLARE_GLSL}
       void main() {
         vLava = aLava;
         vOut = aOut;
@@ -416,9 +495,11 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
         vAt = position.xy;
         // In its channel the lava stands as deep as it has filled; past the lips it lies on the floor.
         bool channel = abs( aLava.x ) <= aLava.z + 0.01;
-        float z = channel ? mix( -uDeep + 3.0, 1.1, uFill ) : 1.1;
+        // Where the room answers the arrow the lava stands higher in its channel for the while.
+        float fill = clamp( uFill + ${LAVA.answer.power.lift.toFixed(2)} * lavaFlare( position.xy ), 0.0, 1.0 );
+        float z = channel ? mix( -uDeep + 3.0, 1.1, fill ) : 1.1;
         // The channel is a trench that narrows to its bed: the lava is as wide as the trench is where it stands.
-        float narrow = channel ? ( 1.0 - mix( uBed, 1.0, uFill ) ) * ( 1.0 - uRound ) : 0.0;
+        float narrow = channel ? ( 1.0 - mix( uBed, 1.0, fill ) ) * ( 1.0 - uRound ) : 0.0;
         vec3 p = vec3( position.xy - aOut.xy * abs( aLava.x ) * narrow + uLean * min( z, 0.0 ), z );
         vSunk = 0.0;
         vRaised = 0.0;
@@ -905,7 +986,8 @@ export interface Lava {
   standing: THREE.Group
   // `slabs`: where each of the nine slabs is now (the bodies' matrices); left out, the floor lies at rest.
   // `boss`: where the boss stands on the page.
-  pose(light?: Light, slabs?: readonly THREE.Matrix4[], boss?: { x: number; y: number }): void
+  // `beam`: the finishing blast as the arena sees it now (how strong, 0 to 1), or null.
+  pose(light?: Light, slabs?: readonly THREE.Matrix4[], boss?: { x: number; y: number }, beam?: { strength: number } | null): void
   dispose(): void
 }
 
@@ -1033,6 +1115,20 @@ export function makeLava(seed: number): Lava {
   for (let i = 0; i < list.length * per; i++) blobs.setColorAt(i, tint.setRGB(1, 1, 1))
   standing.add(blobs)
 
+  // What the room throws in answer to the arrow: the same drops, each on its own thrown path, and the blot each leaves.
+  const spitList = spits(seed)
+  const spat = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), dropStuff(), Math.max(1, spitList.length))
+  spat.name = 'arena-lava-answer'
+  spat.frustumCulled = false
+  spat.renderOrder = 10
+  spat.userData.order = 10
+  spat.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  // No jet's foot: these sink with none.
+  spat.geometry.setAttribute('aFoot', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, spitList.length) * 4), 4))
+  for (let i = 0; i < Math.max(1, spitList.length); i++) spat.setColorAt(i, tint.setRGB(1, 1, 1))
+  standing.add(spat)
+  const blast = blastLine()
+
   // Every drop, crown and puff knows the foot of its jet: a jet that sinks before the lens takes them with it.
   const feet = (each: number, count = list.length * each): THREE.InstancedBufferAttribute => {
     const a = new Float32Array(Math.max(1, count) * 4)
@@ -1104,7 +1200,7 @@ export function makeLava(seed: number): Lava {
     }
   }
 
-  const pose = (light?: Light, slabs?: readonly THREE.Matrix4[], boss?: { x: number; y: number }): void => {
+  const pose = (light?: Light, slabs?: readonly THREE.Matrix4[], boss?: { x: number; y: number }, beam?: { strength: number } | null): void => {
     SLAB_AT.forEach((m, i) => (slabs?.[i] ? m.copy(slabs[i]!) : m.identity()))
     const frame = filmFrameNow()
     const s = frame === null ? null : lavaAt(frame)
@@ -1137,6 +1233,48 @@ export function makeLava(seed: number): Lava {
     lavaShock.value.set(wx(mid.x), wy(mid.y), flare ? flare.r : 0, flare ? s.lava : 0)
     if (flare) lavaShockBand.value.set(LAVA.flare.front, flare.speed * LAVA.flare.trail * SCENE.fps)
     const lift = flare ? flare.lift * s.lava : 0
+    // The room answers the power-up: the lava round the arrow surges at every pulse.
+    const P = LAVA.answer.power, B = LAVA.answer.blast
+    const hero = frame >= POWER_BURST ? arrowAt(Math.min(frame, CUE.ROUND2)) : null
+    const surge = !hero ? 0 : frame < CUE.ROUND2 ? Math.max(powerPulse(frame), P.held * smooth((frame - POWER_BURST) / 6)) : P.held * (1 - clamp01((frame - CUE.ROUND2) / P.fades))
+    lavaSurge.value.set(hero ? wx(hero.x) : 0, hero ? wy(hero.y) : 0, P.reach, surge * s.lava)
+    // And the finishing blast: the lava along its line burns while it burns, and some of that stays.
+    const burns = frame >= CUE.FIRE && blast ? Math.max(beam ? beam.strength : 0, B.glow * smooth((frame - CUE.FIRE) / 10)) : 0
+    if (blast) lavaBeamLine.value.set(wx(blast.from.x), wy(blast.from.y), wx(blast.to.x), wy(blast.to.y))
+    lavaBeamK.value.set(B.reach, burns * s.lava)
+    // What it throws.
+    spat.visible = spitList.length > 0 && frame >= POWER_BURST
+    if (spat.visible) {
+      spitList.forEach((d, i) => {
+        const age = (frame - d.born) / SCENE.fps
+        if (age < 0) { m4.makeScale(0, 0, 0); spat.setMatrixAt(i, m4); return }
+        const air = (2 * d.vz) / G
+        if (age < air) {
+          where(d.x + d.vx * age, d.y + d.vy * age, d.vz * age - 0.5 * G * age * age, at)
+          const dt = 0.012, later = age + dt
+          where(d.x + d.vx * later, d.y + d.vy * later, d.vz * later - 0.5 * G * later * later, ahead)
+          ahead.sub(at)
+          const speed = ahead.length() / dt
+          turn.setFromUnitVectors(zAxis, ahead.normalize())
+          const r = d.r * (1 - 0.3 * age / air)
+          size.set(r * LAVA.geyser.strand[0]!, r * LAVA.geyser.strand[0]!, r * Math.min(LAVA.answer.tail, LAVA.geyser.strand[1]! + speed / LAVA.geyser.strand[2]!))
+          const life = age / air, first = 1 - smooth(life / 0.3), last = smooth((life - 0.6) / 0.4)
+          spat.setColorAt(i, tint.setRGB(2.4 + 1.2 * first - 1.5 * last, 0.75 + 2.0 * first - 0.6 * last, 0.07 + 0.9 * first - 0.06 * last))
+        } else {
+          // Down: a blot that glows, cools and stays.
+          const c = slabCarry(d.x + d.vx * air, d.y + d.vy * air, frame)
+          at.set(c.x, c.y, Math.max(c.z, 0) + 0.8)
+          turn.setFromAxisAngle(zAxis, Math.atan2(-d.vy, d.vx))
+          const k = smooth((age - air) / LAVA.answer.after)
+          size.set(d.r * 2.1, d.r * 1.3, 0.35)
+          spat.setColorAt(i, tint.setRGB(0.9 - 0.72 * k, 0.24 - 0.215 * k, 0.03 - 0.022 * k))
+        }
+        m4.compose(at, turn, size)
+        spat.setMatrixAt(i, m4)
+      })
+      spat.instanceMatrix.needsUpdate = true
+      if (spat.instanceColor) spat.instanceColor.needsUpdate = true
+    }
     fire.pose(frame, s, boss, arrowAt(frame))
     // The light from below, for whatever says it is underlit.
     lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - 0.6 * s.cool) * (0.3 + 0.7 * room) * (1 + LAVA.flare.under * lift)

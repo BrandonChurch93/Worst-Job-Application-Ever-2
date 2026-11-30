@@ -21,14 +21,51 @@ export const lavaSoot = { value: new THREE.Vector3(0, 0, 0) }
 export const lavaShock = { value: new THREE.Vector4(0, 0, 0, 0) }
 // How wide the bright front of the flare is, and how far behind the front its glow has died to about a third (px).
 export const lavaShockBand = { value: new THREE.Vector2(1, 1) }
+// The surge of the lava round the arrow at the power-up: where he stands (x, y), how far it reaches (px) and how strong it is now.
+export const lavaSurge = { value: new THREE.Vector4(0, 0, 1, 0) }
+// The finishing blast over the lava: its line on the floor (from x, y to x, y), how far to each side the lava flares (px) and how strong it is now.
+export const lavaBeamLine = { value: new THREE.Vector4(0, 0, 1, 0) }
+export const lavaBeamK = { value: new THREE.Vector2(1, 0) }
+// What a stuff of lava needs to flare by all three.
+export const flareUniforms = (): Record<string, THREE.IUniform> => ({ uShock: lavaShock, uShockBand: lavaShockBand, uSurge: lavaSurge, uBeamLine: lavaBeamLine, uBeamK: lavaBeamK })
+// How far the lava flares at a place of the floor now (the room's own measure), as the stuffs see it: for what is posed by hand.
+export function flareAtPlace(x: number, y: number): { ring: number; surge: number; beam: number; awayX: number; awayY: number } {
+  const s = lavaShock.value, band = lavaShockBand.value, g = lavaSurge.value, l = lavaBeamLine.value, k = lavaBeamK.value
+  const gone = s.z - Math.hypot(x - s.x, y - s.y)
+  const ring = s.w > 0 && gone >= 0 ? s.w * (0.5 * Math.exp(-gone / band.x) + 0.5 * Math.exp(-gone / band.y)) : 0
+  let surge = 0, beam = 0, awayX = 0, awayY = 0
+  if (g.w > 0) {
+    const d = Math.hypot(x - g.x, y - g.y), u = Math.min(1, Math.max(0, (d - 0.3 * g.z) / (0.7 * g.z)))
+    surge = g.w * (1 - u * u * (3 - 2 * u))
+    if (d > 1) { awayX = (x - g.x) / d; awayY = (y - g.y) / d }
+  }
+  if (k.y > 0) {
+    const ex = l.z - l.x, ey = l.w - l.y
+    const u = Math.min(1, Math.max(0, ((x - l.x) * ex + (y - l.y) * ey) / Math.max(1, ex * ex + ey * ey)))
+    const dx = x - l.x - ex * u, dy = y - l.y - ey * u, d = Math.hypot(dx, dy)
+    beam = k.y * Math.exp(-d / k.x)
+    if (beam > surge && d > 1) { awayX = dx / d; awayY = dy / d }
+  }
+  return { ring, surge, beam, awayX, awayY }
+}
 // For a stuff of lava: how far it flares at a place of the floor, 0 to 1. Nothing where the ring has not come yet.
 export const FLARE_GLSL = /* glsl */ `
 uniform vec4 uShock;
 uniform vec2 uShockBand;
+uniform vec4 uSurge;
+uniform vec4 uBeamLine;
+uniform vec2 uBeamK;
 float lavaFlare( vec2 at ) {
+  float f = 0.0;
   float gone = uShock.z - length( at - uShock.xy );
-  if ( gone < 0.0 ) return 0.0;
-  return uShock.w * ( 0.5 * exp( - gone / uShockBand.x ) + 0.5 * exp( - gone / uShockBand.y ) );
+  if ( gone >= 0.0 ) f = uShock.w * ( 0.5 * exp( - gone / uShockBand.x ) + 0.5 * exp( - gone / uShockBand.y ) );
+  if ( uSurge.w > 0.0 ) f = max( f, uSurge.w * ( 1.0 - smoothstep( 0.3 * uSurge.z, uSurge.z, length( at - uSurge.xy ) ) ) );
+  if ( uBeamK.y > 0.0 ) {
+    vec2 e = uBeamLine.zw - uBeamLine.xy;
+    float u = clamp( dot( at - uBeamLine.xy, e ) / max( dot( e, e ), 1.0 ), 0.0, 1.0 );
+    f = max( f, uBeamK.y * exp( - length( at - uBeamLine.xy - e * u ) / uBeamK.x ) );
+  }
+  return f;
 }
 `
 
