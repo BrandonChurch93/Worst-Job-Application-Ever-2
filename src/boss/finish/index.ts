@@ -11,6 +11,7 @@ import { makeFinishFx, type Level } from './fx'
 import { headOf } from './tube'
 import { filmFrameNow } from '../film/cues'
 import { makeFightFx } from '../fight/fx'
+import { makeCrater } from './crater'
 import { makeQuake, quakeNow, rimOf } from './quake'
 
 export { finishState, finishEvents, kneelSpot, powerPlan, emberOf, KNEEL, SCALE, GETUP, LEAD, LIEDOWN, POWER, CHARGE, FIRE, LAST } from './acting'
@@ -20,7 +21,7 @@ export type { Level } from './fx'
 const FACE = { y: -17, z: 73, colour: [1, 0.975, 0.945] as [number, number, number], power: 0.8, reach: 160, stood: [0.5, 1] as const, arm: 0.8, out: [0.5, 0.9] as const, lava: [960, 548, 30] as const }
 // The shadow the beam throws behind the figure: px of shadow for each px of height, a little down the page, and how much darker than the key's. `rim`: how strong the blue-white rim on the arms is while the beam burns and the eye is behind the figure; `flick`: the share of the rim's light that flickers with the beam; `cage`: the share of the rim the fingers take from the ball in the charge and from the beam's root, from any side.
 const STRIKE = { fall: [-2.4, -0.5] as const, dark: 0.4, at: [60, 20, 260] as const, colour: [1, 1, 1] as [number, number, number], power: 3, reach: 520 }
-const BELOW = { at: [0, 36, 10] as const, colour: [1, 0.8, 0.4] as [number, number, number], reach: 220 }
+const BELOW = { power: 0.3, edge: 0.9, deep: 60, at: [0, 36, 10] as const, colour: [1, 0.8, 0.4] as [number, number, number], reach: 220 }
 const FROM = new THREE.Vector3()
 const LIT = new THREE.Vector3()
 const BLAST = { fall: 2.6, down: -0.35, dark: 0.5, rim: 0.85, flick: 0.2, cage: 0.6, charge: 0.25 }
@@ -42,6 +43,8 @@ export function makeFinish(): Finish {
   const quake = makeQuake()
   const fight = makeFightFx()
   object.add(stand.object, fx.object, quake.object, fight.object)
+  const crater = makeCrater()
+  object.add(crater.object)
   object.visible = false
   return {
     object,
@@ -49,6 +52,7 @@ export function makeFinish(): Finish {
       const s = finishState(input)
       object.visible = s.up
       fight.pose(s.up ? filmFrameNow() : null)
+      crater.pose(s.up ? filmFrameNow() : null)
       if (s.up) {
         const seen = atPalms(s)
         // A flame beside the figure outshines the key: its long shadow thins. The beam throws one of its own, long, away from the hands.
@@ -72,15 +76,16 @@ export function makeFinish(): Finish {
         const dark = Math.min(1, (1 - (input.room ?? 1)) / 0.7)
         const behind = lens ? Math.min(1, Math.max(0, (lens.eye[1] - (540 - s.pose.y)) / 60)) * Math.min(1, lens.low * 2) : 0
         const lying = filmFrameNow() === null ? 0 : FACE.arm * smooth(span(s.pose.arms, FACE.out[0], FACE.out[1])) * (1 - smooth(span(s.pose.rise, FACE.stood[0], FACE.stood[1])))
+        const under = lying > 0 ? 0 : BELOW.edge * Math.min(1, s.fx.below ?? 0)
         const root = seen.ball ?? beam
-        if (root || lying > 0) object.updateWorldMatrix(true, false)
+        if (root || lying > 0 || under > 0) object.updateWorldMatrix(true, false)
         const from = root ? object.localToWorld(FROM.set(root.x - 960, 540 - root.y, root.z)) : undefined
         const flick = 1 - BLAST.flick * (0.5 + 0.5 * Math.sin(input.time * 31) * Math.sin(input.time * 7.3))
-        stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))), BLAST.rim * Math.max(Math.max(open, dark * (input.marks?.fire !== undefined && input.time >= input.marks.fire ? 1 : BLAST.charge)) * behind, BLAST.cage * Math.max(open, seen.ball ? Math.min(1, seen.ball.glow) : 0)) * flick, from, lying, lying > 0 ? object.localToWorld(LIT.set(FACE.lava[0] - 960, 540 - FACE.lava[1], FACE.lava[2])) : undefined)
+        stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))), BLAST.rim * Math.max(Math.max(open, dark * (input.marks?.fire !== undefined && input.time >= input.marks.fire ? 1 : BLAST.charge)) * behind, BLAST.cage * Math.max(open, seen.ball ? Math.min(1, seen.ball.glow) : 0)) * flick, from, Math.max(lying, under), lying > 0 ? object.localToWorld(LIT.set(FACE.lava[0] - 960, 540 - FACE.lava[1], FACE.lava[2])) : under > 0 ? object.localToWorld(LIT.set(s.pose.x - 960, 540 - s.pose.y, s.pose.ground - BELOW.deep)) : undefined)
         stand.back(behind, Math.min(1, (seen.ball ? seen.ball.glow : 0) + open) * (1 - open * (1 - flick)), Math.max(open, dark), from)
         stand.cap(s.fx.sky ? s.fx.sky.low : 0)
         if (lamp && strike > 0) lamp({ x: s.pose.x + STRIKE.at[0], y: s.pose.y + STRIKE.at[1], z: s.pose.ground + STRIKE.at[2], colour: STRIKE.colour, power: STRIKE.power * strike, reach: STRIKE.reach })
-        if (lamp && s.fx.below) for (const side of [1, -1]) lamp({ x: s.pose.x + BELOW.at[0] * big, y: s.pose.y + side * BELOW.at[1] * big, z: s.pose.ground + BELOW.at[2] * big, colour: BELOW.colour, power: s.fx.below, reach: BELOW.reach })
+        if (lamp && s.fx.below) for (const side of [1, -1]) lamp({ x: s.pose.x + BELOW.at[0] * big, y: s.pose.y + side * BELOW.at[1] * big, z: s.pose.ground + BELOW.at[2] * big, colour: BELOW.colour, power: BELOW.power * s.fx.below, reach: BELOW.reach })
         if (lamp && up > 0.02) lamp({ x: s.pose.x, y: s.pose.y + FACE.y * big, z: s.pose.ground + FACE.z * big, colour: FACE.colour, power: FACE.power * up * room.beam * (1 - 0.8 * open) * (1 - 0.6 * Math.min(1, s.fx.aura)), reach: FACE.reach })
       }
       return s
@@ -100,6 +105,7 @@ export function makeFinish(): Finish {
       fx.dispose()
       quake.dispose()
       fight.dispose()
+      crater.dispose()
     }
   }
 }

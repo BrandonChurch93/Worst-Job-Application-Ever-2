@@ -42,3 +42,17 @@ export function powerColumn(frame: number): number {
   const twice = 1 + (1 - within((n - (A.doubles - 1)) / A.settles))
   return tall * twice * within((n + 1) / 2) * (1 - within((frame - CUE.ROUND2) / A.ends))
 }
+
+// The crater under the power-up. `card`: half the side of its drawn square, page px. `bowl`: the bowl's radius as a share of that, at first and at last. `rim`, `plate`: where the tilting plates' inner ends lie, how long and how thick they are, px. `tilt`: the most a plate tilts, radians. `steps`: how deep it is after the burst and after each pulse, 0 to 1, and `sinks` the frames each step takes. `hot`: how the bed and the cracks glow, at rest and on a pulse.
+export const POWER_CRATER = { card: 330, bowl: [0.12, 0.26] as const, cracks: 11, plates: 9, rim: 88, plate: [64, 9] as const, tilt: 0.78, bed: 0.8, steps: [0.25, 0.5, 0.75, 1] as const, sinks: 5, hot: [0.35, 1] as const, high: 0.7, seed: 77 } as const
+
+// How deep the crater is at a film frame, 0 to 1: it deepens on the burst and on each pulse and stays. With `beat`, the pulse alone: 1 on a pulse, 0 at rest.
+export function craterDeep(frame: number, beat = false): number {
+  if (beat) return powerPulse(frame)
+  let deep = 0
+  ;[POWER_BURST, ...POWER_PULSES].forEach((p, i) => {
+    const k = within((frame - p + 1) / POWER_CRATER.sinks)
+    if (k > 0) deep = (i > 0 ? POWER_CRATER.steps[i - 1]! : 0) + (POWER_CRATER.steps[i]! - (i > 0 ? POWER_CRATER.steps[i - 1]! : 0)) * (1 - Math.pow(1 - k, 3))
+  })
+  return deep
+}

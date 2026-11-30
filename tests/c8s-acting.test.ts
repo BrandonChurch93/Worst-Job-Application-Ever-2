@@ -6,8 +6,9 @@ import { CursorBody } from '../src/cursor/body'
 import { actOf, at, caught, CAP, CENTRE, directed, filmed, firstThrow, FLATTENED, hurlOf, lostPlaces, lyingHigh, lyingSpin, lyingTip, moodAt, PLACES, restAfter, thirdEnds, thirdThrow, woundsOf, type Marks } from '../src/cursor/act/pain'
 import { sweepAngleAt } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
+import { craterDeep, POWER_AURA, POWER_BURST, POWER_CRATER, POWER_PULSES } from '../src/cursor/act/aura'
 import { powerFoot, powerHigh, SCALE } from '../src/boss/finish/acting'
+import { setWalkBed, walkSink, WALK_BED } from '../src/boss/finish/bed'
 import { STAND, feetFor } from '../src/cursor/stand/rig'
 import { CUE as CUES, SAID, SCENE } from '../src/boss/film/cues'
 import { lookOf } from '../src/cursor/look'
@@ -203,5 +204,60 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(text).toContain('object.add(stand.object, fx.object, quake.object, fight.object)')
     expect(text).toContain('fight.pose(s.up ? filmFrameNow() : null)')
     expect(text).toContain('fight.dispose()')
+  })
+
+  it('opens a crater under the power-up that deepens on the burst and on each pulse, never fills, and is not there outside the film', () => {
+    expect(craterDeep(POWER_BURST - 1)).toBe(0)
+    let last = 0
+    ;[POWER_BURST, ...POWER_PULSES].forEach((p, i) => {
+      const before = craterDeep(p - 1)
+      const after = craterDeep(p + POWER_CRATER.sinks)
+      expect(before).toBeCloseTo(last, 6)
+      expect(after).toBeCloseTo(POWER_CRATER.steps[i]!, 6)
+      expect(after).toBeGreaterThan(before + 0.2)
+      last = after
+    })
+    for (let f = POWER_BURST; f < CUES.ROUND2 + 60; f++) expect(craterDeep(f + 1)).toBeGreaterThanOrEqual(craterDeep(f))
+    expect(craterDeep(CUES.ROUND2)).toBe(1)
+    expect(craterDeep(POWER_PULSES[1], true)).toBeGreaterThan(0.9)
+    const text = fs.readFileSync('src/boss/finish/index.ts', 'utf8')
+    expect(text).toContain('object.add(crater.object)')
+    expect(text).toContain('crater.pose(s.up ? filmFrameNow() : null)')
+    expect(text).toContain('crater.dispose()')
+    const made = fs.readFileSync('src/boss/finish/crater.ts', 'utf8')
+    expect(made).toContain('const deep = frame === null ? 0 : craterDeep(frame)')
+    expect(made).toContain('object.visible = deep > 0')
+  })
+
+  it('walks down into the bed that is handed in and up out of it, in the film only, and stands on the floor when nothing is handed in', () => {
+    const pit = (x: number, _y: number, f: number): { deep: number; from: number } => ({ deep: x > 696 && x < 806 ? 85 * Math.sin(((x - 696) / 110) * Math.PI) : 0, from: f >= CUES.GONE ? CUES.GONE : Infinity })
+    expect(walkSink(750, 700, CUES.WALK + 60)).toBe(0)
+    setWalkBed(pit)
+    try {
+      expect(walkSink(750, 700, null)).toBe(0)
+      expect(walkSink(600, 700, CUES.WALK + 60)).toBe(0)
+      expect(walkSink(900, 700, CUES.WALK + 60)).toBe(0)
+      expect(walkSink(750, 700, CUES.FIRE)).toBe(0)
+      const mid = walkSink(751, 700, CUES.WALK + 60)
+      expect(mid).toBeGreaterThan(70)
+      expect(mid).toBeLessThanOrEqual(WALK_BED.most)
+      let last = 0
+      for (let x = 670; x <= 751; x += 1) {
+        const now = walkSink(x, 700, CUES.WALK + 60)
+        expect(now).toBeGreaterThanOrEqual(last)
+        expect(now - last).toBeLessThan(4)
+        last = now
+      }
+      for (let x = 751; x <= 825; x += 1) {
+        const now = walkSink(x, 700, CUES.WALK + 60)
+        expect(now).toBeLessThanOrEqual(last + 1e-9)
+        last = now
+      }
+      expect(last).toBe(0)
+    } finally {
+      setWalkBed(null)
+    }
+    const text = fs.readFileSync('src/boss/finish/acting.ts', 'utf8')
+    expect(text).toContain('pose.ground = 0 - walkSink(w.x, w.y, filmFrameNow(), dir)')
   })
 })
