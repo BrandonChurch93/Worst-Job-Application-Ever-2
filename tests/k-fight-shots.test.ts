@@ -36,7 +36,7 @@ describe('the shot table of the boss scene', () => {
   })
 
   it('a lens that does not have the boss as its subject stands under 35 degrees only in the rows the director ordered low, and never under 2', () => {
-    const low = ['behind-arrow', 'hit1', 'slam-ring', 'hit2', 'crawl', 'hold', 'face', 'remember', 'turn', 'rise', 'power', 'power-near', 'power-wide', 'facing', 'split', 'shoulder', 'change', 'change-run', 'change-dash', 'beams', 'beams-side']
+    const low = ['behind-arrow', 'hit1', 'slam-ring', 'lies', 'lies-near', 'beaten', 'turn', 'rise', 'power', 'power-near', 'power-wide', 'facing', 'split', 'shoulder', 'change', 'change-run', 'change-dash', 'beams', 'beams-side']
     for (const { r, l } of lenses) {
       if (l.on === 'boss') continue
       expect(l.el).toBeGreaterThanOrEqual(2)

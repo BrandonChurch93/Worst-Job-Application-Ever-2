@@ -13,8 +13,6 @@ export interface Row { name: string; from: number; until: number; a: Lens | null
 const RAD = Math.PI / 180
 const WIDE: Lens = { on: 'arena', az: -90, el: 35, tall: 1150, fov: 40 }
 const STANDS = CUE.TURN + 24
-const FACE: Lens = { on: 'arrow', lift: 16, az: -72, el: 14, tall: 175, fov: 50, drop: 0.2 }
-const NEAR: Lens = { on: 'arrow', lift: 40, az: -72, el: 26, tall: 300, fov: 38, drop: 0.12 }
 const PAN: Lens = { on: 'arrow', at: [462, 420], lift: 60, az: -112.3, el: 2, tall: 320, fov: 46, drop: 0 }
 const LOW: Lens = { on: 'arrow', at: [514, 442], lift: 62, az: -124, el: 4, tall: 430, fov: 56, drop: 0 }
 const TWO: Lens = { on: 'arrow', at: [488, 502], lift: 80, az: -138, el: 10, tall: 520, fov: 65, drop: 0.08 }
@@ -25,7 +23,7 @@ const TIGHT: Lens = { on: 'arrow', lift: 10, az: -80, el: 30, tall: 135, fov: 38
 const AFTER: Lens = { on: 'arrow', lift: 30, az: -28, el: 14, tall: 240, fov: 50, drop: 0.2 }
 const DASH: Lens = { on: 'arrow', lift: 20, az: -30, el: 30, tall: 210, fov: 45, drop: 0.02 }
 const SPLIT: Lens = { on: 'arrow', at: [572, 498], lift: 84, az: 120.5, free: true, el: 3, tall: 333, fov: 58, drop: 0 }
-const OVER: Lens = { on: 'arrow', lift: 30, az: 10, rel: true, el: 22, tall: 220, fov: 40, drop: 0.14 }
+const BEATEN: Lens = { on: 'arrow', lift: 12, az: -80, el: 12, tall: 180, fov: 38, drop: 0.06 }
 const SLAMMED = CUE.SLAM + 12
 const row = (name: string, from: number, until: number, a: Lens | null, b?: Lens, todo?: string): Row => ({ name, from, until, a, ...(b ? { b } : {}), ...(todo ? { todo } : {}) })
 
@@ -47,12 +45,10 @@ export const ROWS: readonly Row[] = [
   row('slam-rear', CUE.SLAM - 8, SLAMMED - 5, { on: 'boss', lift: 80, az: -168, el: -10, tall: 330, fov: 50, drop: 0.04 }),
   row('slam-button', SLAMMED - 5, SLAMMED + 1, { on: 'boss', lift: 130, az: 180, rel: true, el: 30, tall: 400, fov: 36, drop: 0.08 }, undefined, 'the button on the hull is seen: the boss helper'),
   row('slam-ring', SLAMMED + 1, SLAMMED + 23, { on: 'arrow', at: [175, 501], lift: 38, az: 160, free: true, el: 2, tall: 110, fov: 46, drop: 0, open: 0.12 }, { on: 'arrow', at: [175, 501], lift: 38, az: 160, free: true, el: 2, tall: 107, fov: 46, drop: 0, open: 0.12 }),
-  row('hit2', SLAMMED + 23, CUE.CRAWL, { on: 'arrow', at: [185, 503], lift: 16, az: -174, el: 14, tall: 200, fov: 50, drop: 0.2 }, { on: 'arrow', at: [185, 503], lift: 16, az: -174, el: 14, tall: 170, fov: 50, drop: 0.2 }),
-  row('crawl', CUE.CRAWL, 8416, { ...OVER, el: 16, drop: 0.2 }, { ...OVER, el: 18, tall: 250, drop: 0.2 }, 'the crawl: the acting helper'),
-  row('crawl-near', 8416, CUE.HOLD, { on: 'arrow', lift: 16, az: 40, rel: true, el: 42, tall: 250, fov: 38 }, { on: 'arrow', lift: 12, az: 24, rel: true, el: 36, tall: 150, fov: 38 }),
-  row('hold', CUE.HOLD, 8560, { ...OVER, az: -14, el: 14, tall: 225, drop: 0.12 }, { ...OVER, az: -14, el: 14, tall: 200, drop: 0.12 }),
-  row('face', 8560, CUE.MUSIC, { ...FACE, az: -78, tall: 200 }, FACE),
-  row('remember', CUE.MUSIC, CUE.TURN, FACE, TIGHT),
+  row('hit2', SLAMMED + 23, CUE.CRAWL, { on: 'arrow', lift: 10, az: -60, el: 55, tall: 260, fov: 38, drop: 0 }, { on: 'arrow', lift: 10, az: -60, el: 55, tall: 230, fov: 38, drop: 0 }),
+  row('lies', CUE.CRAWL, 8416, { on: 'arrow', lift: 30, az: -150, el: 8, tall: 300, fov: 55, drop: 0.05 }, { on: 'arrow', lift: 30, az: -150, el: 8, tall: 270, fov: 55, drop: 0.05 }),
+  row('lies-near', 8416, CUE.HOLD, { on: 'arrow', lift: 14, az: -25, el: 16, tall: 170, fov: 45, drop: 0.05 }, { on: 'arrow', lift: 14, az: -25, el: 16, tall: 150, fov: 45, drop: 0.05 }),
+  row('beaten', CUE.HOLD, CUE.TURN, BEATEN, TIGHT),
   row('turn', CUE.TURN, STANDS, TIGHT, MED),
   row('rise', STANDS, 8733, MED, POW),
   row('power', 8733, 8748, POW, PAN),
