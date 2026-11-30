@@ -80,7 +80,7 @@ export function makeKit(): Kit {
   const chip = studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.84, 0.83, 0.81), roughness: 0.6, metalness: 0, specularIntensity: 0.5, flatShading: true }))
   const hot = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.1, 0.16), toneMapped: false })
   // The pillars take the lava's light from below in the film (nothing is added outside it).
-  const standing = underlit(studio(m.aluminium.clone()), UNDER.reach, UNDER.strength, UNDER.pillarDark)
+  const standing = underlit(studio(m.aluminium.clone()), UNDER.reach, UNDER.strength, UNDER.pillarDark, UNDER.wounds)
   const finish = new THREE.DataTexture(new Float32Array([0, 1, 0, 1, 0, TOP_ROUGHER, 0, 1]), 2, 1, THREE.RGBAFormat, THREE.FloatType)
   finish.channel = 1
   finish.needsUpdate = true
