@@ -368,3 +368,12 @@ Tests changed in `tests/c8s-sky.test.ts` (mine):
 - `blow.rag` [520, 1.8]: a finer tooth on its lip. `blow.far` [4, 0.3, 1.2]: blue-white light low in the sky toward the beam's far end, on open sky and cloud edges.
 - The rent stays on the far side of the beam from whatever lens looks; if a later lens crosses the beam's line it changes sides. Said in the mail.
 - Test added: "the tear along the beam is a long narrow rent laid where a lens beside the beam sees it, with a ragged lip and a light from the beam's far end". None changed or removed.
+
+## The pulses' warm light on the room, and the bolt at 8747 (19:32Z)
+
+- The arena helper asked who owns the warm light the pulses throw on the room; I do. `pool.lamp` { high 0.7, strong [0.4, 3] }: one warm light (the pool's colour) from the arrow's side toward the boss, low lenses only, through the power-up; it comes and goes with the opening and is `1 + 3 * pulse` at a pulse (the pulse dies as the gold on the cloud does).
+- Tried first as a point lamp at the arrow: MEASURED no change on the floor (box 94.4 to 94.5 at 8820; 97.5 at 20 times the strength), so the room's materials take almost nothing from a point lamp of mine. As a light from a side they do. MEASURED with strong [1.2, 1.2] (floor box, mean luma): 8820 94.4 to 119.3, 8850 100.1 to 115.6. With the kept [0.4, 3]: 8800 134.7, 8850 108.9 (j4 set; 8800 was 127.2 at 56a26f05).
+- This is over the lead's aim of at most 105 in the floor box at 8800 and 8850; the two wishes pull against each other (said in the mail).
+- 8747: the bolt at POWERUP alone has `taper` [1.5, 0.5] (its trunk's width at the cloud and at the tip as shares of `wide`) and `tail` 0.5 (the share of its long fork that is drawn). The way itself (`channelOf`) is not changed, so the bolt test stays as it is. MEASURED on the still: px at luma 245 or more across the trunk, by row from the top: 8, 8, 11, 10, 10, 6, 4 (the halo's brightest px are in the count).
+- Test added: "the pulses throw a warm light on the room from the arrow's side, stronger at a pulse than between; the bolt at POWERUP is thinner toward its tip and its long fork drawn half as long". None changed or removed.
+- Seen at 8868 with the hole in the deck: the bolt at ROUND2 now crosses the hole's dark inside. The lead took 8868 before the hole was there. Said in the mail.

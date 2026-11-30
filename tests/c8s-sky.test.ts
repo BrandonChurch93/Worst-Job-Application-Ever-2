@@ -302,6 +302,18 @@ describe('the film sky and far ground', () => {
     expect(src).toMatch(/max\(\$\{BEYOND\.blow\.seen\.toFixed\(1\)\} - abs\(beside\), 0\.0\) \* uBlow\.z/)
   })
 
+  it('the pulses throw a warm light on the room from the arrow\'s side, stronger at a pulse than between; the bolt at POWERUP is thinner toward its tip and its long fork drawn half as long', () => {
+    const po = BEYOND.pool
+    expect(po.lamp.strong[0]).toBeGreaterThan(0)
+    expect(po.lamp.strong[1]).toBeGreaterThanOrEqual(1)
+    const n = BEYOND.bolt.at.findIndex((s) => s.cue === 'POWERUP')
+    const own = BEYOND.bolt.at[n]!
+    expect('taper' in own && own.taper).toEqual([1.5, 0.5])
+    expect('tail' in own && own.tail).toBe(0.5)
+    expect(BEYOND.bolt.at.filter((s) => 'taper' in s || 'tail' in s)).toHaveLength(1)
+    expect(fs.readFileSync('src/arena/beyond.ts', 'utf8')).toMatch(/fork === path\.forks\[0\] \? Math\.ceil\(\(fork\.length - 1\) \* tail\)/)
+  })
+
   it('answers the finishing blast: the blown ring is drawn out along the beam into a tear that stays open after GONE, the cloud banked along it is lit blue-white and no ember is drawn 6 px wide or wider', () => {
     const bl = BEYOND.blow
     expect(bl.tear[0]).toBeGreaterThanOrEqual(3)
