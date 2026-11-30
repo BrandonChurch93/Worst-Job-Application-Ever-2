@@ -9,7 +9,27 @@ import { ARENA, PAGE } from '../layout'
 // The rectangle in pixels of the 1920 by 1080 picture: the bar's own place on the page (ARENA.bar, where the film
 // fixes it on the screen) with room round it, and up to the top of the picture for the word above it; `soft`: over how
 // many pixels outside it what is drawn thins out to nothing, so that smoke does not end at a ruled line.
-export const BAR_CLEAR = { x0: ARENA.bar.x0 - 26, y0: 0, x1: ARENA.bar.x1 + 26, y1: ARENA.bar.y1 + 14, soft: 30, w: PAGE.w, h: PAGE.h } as const
+// `room`: the pixels kept clear round the bar's frame on every side (the Builder's number: 40 at 1920 wide).
+export const BAR_ROOM = 40
+export const BAR_CLEAR = { x0: ARENA.bar.x0 - BAR_ROOM, y0: 0, x1: ARENA.bar.x1 + BAR_ROOM, y1: ARENA.bar.y1 + BAR_ROOM, soft: 30, w: PAGE.w, h: PAGE.h } as const
+
+// A jet is not cut at that rectangle: it sinks before it reaches it. GLSL for a vertex shader: how much of a jet stands
+// whose foot (in the room of what stands) and height are given, by how near its line comes to the rectangle in the
+// picture; `wide`: half its width with its glow, px of the picture. Down within `soft` px of it, whole from `BAR_SINK` on.
+export const BAR_SINK = 110
+export const BAR_KEEP = /* glsl */ `
+  float barKeep( vec2 footAt, float high, float wide ) {
+    float least = 1e4;
+    for ( int i = 0; i <= 8; i ++ ) {
+      vec4 p = projectionMatrix * ( modelViewMatrix * vec4( footAt, high * float( i ) / 8.0, 1.0 ) );
+      if ( p.w <= 0.0 ) continue;
+      vec2 at = p.xy / p.w;
+      vec2 off = max( vec2( ${((BAR_CLEAR.x0 / BAR_CLEAR.w) * 2 - 1).toFixed(5)}, ${(1 - (BAR_CLEAR.y1 / BAR_CLEAR.h) * 2).toFixed(5)} ) - at, at - vec2( ${((BAR_CLEAR.x1 / BAR_CLEAR.w) * 2 - 1).toFixed(5)}, ${(1 - (BAR_CLEAR.y0 / BAR_CLEAR.h) * 2).toFixed(5)} ) ) * vec2( ${(BAR_CLEAR.w / 2).toFixed(1)}, ${(BAR_CLEAR.h / 2).toFixed(1)} );
+      least = min( least, max( off.x, off.y ) );
+    }
+    return smoothstep( ${BAR_CLEAR.soft.toFixed(1)}, ${BAR_SINK.toFixed(1)}, least - wide );
+  }
+`
 
 // Whether a point of the picture (px, y down) lies where nothing of the lava may be drawn.
 export const inBarClear = (x: number, y: number): boolean => x > BAR_CLEAR.x0 && x < BAR_CLEAR.x1 && y > BAR_CLEAR.y0 && y < BAR_CLEAR.y1
