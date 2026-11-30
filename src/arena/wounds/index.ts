@@ -16,7 +16,7 @@ import { roomDimNow, roomLightNow } from '../roomlight'
 import type { Kit } from '../props'
 import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands } from './stands'
-import { ARROW, arrowHalts, nearArrow } from './arrow'
+import { ARROW, arrowHalts, blownOut, nearArrow } from './arrow'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
@@ -479,6 +479,8 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
         raft.lumps.forEach((l, n) => {
           const at = lumpAt(l, (f - l.born) / fps)
           if (!at.shown) { raft.stones!.setMatrixAt(n, none); return }
+          // The power-up's burst blows a chip that lies near the arrow outward.
+          if (l.born < CUE.POWERUP && f > CUE.POWERUP) { const b = blownOut(l.x + PAGE.w / 2, PAGE.h / 2 - l.y, f, hash01(n, i, 77)); at.x += b.x - PAGE.w / 2 - l.x; at.y += PAGE.h / 2 - b.y - l.y; at.z += b.z }
           m4.compose(v.set(at.x, at.y, at.z), q.setFromEuler(e.set(at.turn * 0.7, at.turn * 1.3, at.turn)), sc.set(l.size, l.size * (0.65 + 0.35 * l.pale), l.size * l.flat))
           raft.stones!.setMatrixAt(n, m4)
         })
