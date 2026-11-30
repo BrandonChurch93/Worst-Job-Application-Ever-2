@@ -27,6 +27,8 @@ export interface StripPose { x: number; y: number; z: number; rot: number; tilt:
 export interface BodyLook {
   // The face's own light in the film's dark room, as a share of its colour. None when absent.
   own?: number
+  // The cracks cut wide and dark, to be read from far off in the film's fight. None when absent.
+  deep?: number
   // Length along the arrow, 1 at rest. The body keeps its volume.
   stretch: number
   // Curl of the tail to one side, -1 to 1.

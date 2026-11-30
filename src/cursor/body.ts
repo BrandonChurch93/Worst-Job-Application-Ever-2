@@ -434,7 +434,7 @@ export class CursorBody {
   // The film's fight alone, told each step the second of the scene: the hits, what they leave and how it feels are functions of that second.
   direct(time: number): void {
     const s = this.s
-    s.film = directed(s.film, time, s.x, s.y)
+    s.film = directed(time)
   }
 
   // Laid flat on the ground for `seconds`: the outline is drawn `scale` times its size in both directions and lies on the ground with no height under it. Then it springs back, once past its size.

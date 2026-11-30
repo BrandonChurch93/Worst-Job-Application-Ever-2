@@ -1,4 +1,5 @@
 import { PANES, PILLARS } from '../../arena/layout'
+import { slabCarry } from '../../arena/lava/slabs'
 import { roomDimNow } from '../../arena/roomlight'
 import { sweepAngleAt, THROWN } from '../../boss/film/breaks'
 import { CUE, SCENE, type CueName } from '../../boss/film/cues'
@@ -18,7 +19,7 @@ export const PLACES = { pane: THROWN.pane, pillar: THROWN.pillar, boss: [960, 54
 export interface Throw { from: V2; to: V2; fly: number; high: number; turns: number; hop: number; skid: number; lie: number; flown?: number; wall?: boolean }
 export interface Flown { cx: number; cy: number; z: number; spin: number; squash: number; dust: number }
 export interface Pain { crack: number; char: number; heat: number; chip: number; flat: number; peel: number; tremble: number; melt: number; pale: number; smoke: number; dust: number; gold: number; streak: V2 | null }
-export interface Marks { t: number; b?: V2 }
+export interface Marks { t: number }
 
 export const CENTRE: V2 = [18, 32]
 // The approved arrow keeps its outline: what the fight may ask of melt and pale at the most.
@@ -69,7 +70,6 @@ export const restAfter = (w: Throw): number => (w.wall ? w.fly + SHARE.drop + 0.
 
 const paneOf = (): { x: number; y0: number; y1: number } => PANES.find((p) => p.id === PLACES.pane)!
 const pillarOf = (): { x: number; y: number } => PILLARS.find((p) => p.id === PLACES.pillar)!
-const centreOf = (p: V2): V2 => [p[0] + CENTRE[0], p[1] + CENTRE[1]]
 
 // The first hit: the swept beam catches the arrow on its own line, `lead` s before the cue, and throws it away from the boss; at the cue it goes through the pane. For `run` s before the catch it is brought to that line from wherever the script has it.
 export const FIRST = { far: 284, flight: 240, fly: 0.3, high: 150, turns: 2, hop: 0.12, skid: 0.26, lie: 2.3, lead: 0.2, run: 0.5 } as const
@@ -85,13 +85,14 @@ export function firstThrow(): Throw & { cross: number; y: number } {
   return { from, to: [from[0] + FIRST.far * dx, from[1] + FIRST.far * dy], fly: FIRST.fly, high: FIRST.high, turns: FIRST.turns, hop: FIRST.hop, skid: FIRST.skid, lie: FIRST.lie, flown: FIRST.flight / FIRST.far, cross: FIRST.lead, y: from[1] + gap * dy }
 }
 
-// The third hit: a near miss throws it against the pillar, on the side it came from.
-export const THIRD = { fly: 0.3, high: 130, turns: 1.5, lie: 2.5, off: 54, still: 0.38, up: 0.5, home: 0.42 } as const
-export function thirdThrow(b: V2): Throw {
-  const from = centreOf(b)
+// The third hit: a near miss on the boss's side of it throws it against the pillar. It stands `far` px short of the pillar's foot on the line from the boss; for `run` s before the cue it is brought there from wherever the script has it.
+export const THIRD = { far: 196, run: 0.5, fly: 0.3, high: 130, turns: 1.5, lie: 2.5, off: 54, still: 0.38, up: 0.5, home: 0.42 } as const
+export function thirdThrow(): Throw {
   const foot = pillarOf()
-  const d = Math.hypot(from[0] - foot.x, from[1] - foot.y) || 1
-  return { from, to: [foot.x + ((from[0] - foot.x) / d) * THIRD.off, foot.y + ((from[1] - foot.y) / d) * THIRD.off], fly: THIRD.fly, high: THIRD.high, turns: THIRD.turns, hop: 0, skid: 0, lie: THIRD.lie, wall: true }
+  const d = Math.hypot(PLACES.boss[0] - foot.x, PLACES.boss[1] - foot.y) || 1
+  const ux = (PLACES.boss[0] - foot.x) / d
+  const uy = (PLACES.boss[1] - foot.y) / d
+  return { from: [foot.x + ux * (THIRD.off + THIRD.far), foot.y + uy * (THIRD.off + THIRD.far)], to: [foot.x + ux * THIRD.off, foot.y + uy * THIRD.off], fly: THIRD.fly, high: THIRD.high, turns: THIRD.turns, hop: 0, skid: 0, lie: THIRD.lie, wall: true }
 }
 
 // The first round, lost: seconds and px of what follows the first hit.
@@ -173,10 +174,11 @@ function lostOf(t: number): Acted {
   }
 }
 
-function thirdOf(t: number, b: V2): Acted {
+function thirdOf(t: number): Acted {
   const T = THIRD
-  const w = thirdThrow(b)
+  const w = thirdThrow()
   const u = t - at('HIT3')
+  if (u < 0) return { ...NONE, own: smooth(ramp(u, -T.run, -0.1)), cx: w.from[0], cy: w.from[1], z: config.scale.heights.cursorHover }
   const o = hurlOf(u, w)
   const up0 = restAfter(w) + T.still
   const up1 = up0 + T.up
@@ -190,7 +192,7 @@ export const thirdEnds = (): number => at('HIT3') + THIRD.fly + SHARE.drop + 0.1
 export function actOf(m: Marks): Acted {
   const t = m.t
   if (t >= caught() - FIRST.run && t < at('TURN') + LOST.home[1]) return lostOf(t)
-  if (m.b && t >= at('HIT3') && t < thirdEnds()) return thirdOf(t, m.b)
+  if (t >= at('HIT3') - THIRD.run && t < thirdEnds()) return thirdOf(t)
   return NONE
 }
 
@@ -241,13 +243,19 @@ export function feelAt(t: number, own: Feel): Feel {
   return f
 }
 
-export function directed(m: Marks | undefined, t: number, x: number, y: number): Marks {
-  const n: Marks = { ...(m ?? { t }), t }
-  if (!n.b && t >= at('HIT3') && t < thirdEnds()) n.b = [x, y]
-  return n
+export const directed = (t: number): Marks => ({ t })
+
+// The floor's slabs jolt, heave and tilt: on the floor the arrow rides its slab; in flight it is free.
+export const RIDE = { from: 2, free: 40 } as const
+export function ridden(x: number, y: number, z: number, t: number): [number, number, number] {
+  const hover = config.scale.heights.cursorHover
+  const k = 1 - ramp(z, hover + RIDE.from, hover + RIDE.free)
+  if (k <= 0) return [x, y, z]
+  const c = slabCarry(x, y, SCENE.first + t * SCENE.fps, z)
+  return [mix(x, c.x + 960, k), mix(y, 540 - c.y, k), mix(z, c.z, k)]
 }
 
-export const STREAK = { from: 500, full: 1400, long: 0.11 } as const
+export const STREAK = { from: 500, full: 1400, long: 0.11, look: 1 / 60 } as const
 
 export function filmed(p: CursorPose, m: Marks, v: V2): CursorPose {
   const o = actOf(m)
@@ -256,20 +264,27 @@ export function filmed(p: CursorPose, m: Marks, v: V2): CursorPose {
   const felt = feelAt(m.t, p.feel)
   const feel = fight ? { ...felt, melt: Math.min(felt.melt, CAP.melt), pale: Math.min(felt.pale, CAP.pale) } : felt
   const acting = moodAt(m.t) ?? p.acting
-  const fast = Math.hypot(v[0], v[1])
-  if (pain.gold > 0 && o.own < 0.5 && fast > STREAK.from) {
-    const k = ramp(fast, STREAK.from, STREAK.full) * pain.gold
-    pain.streak = [-v[0] * STREAK.long * k, -v[1] * STREAK.long * k]
-  }
-  if (o.own <= 0) return { ...p, acting, feel, pain }
   const c = Math.cos(o.spin)
   const s = Math.sin(o.spin)
   const x = o.cx - (CENTRE[0] * c - CENTRE[1] * s) * o.scale
   const y = o.cy - (CENTRE[0] * s + CENTRE[1] * c) * o.scale
+  const pull = o.own > 0 && o.own < 1 ? (o.own - actOf({ t: m.t - STREAK.look }).own) / STREAK.look : 0
   const k = 1 - o.own
+  const vx = v[0] * k + pull * (x - p.x)
+  const vy = v[1] * k + pull * (y - p.y)
+  const fast = Math.hypot(vx, vy)
+  if (pain.gold > 0 && fast > STREAK.from) {
+    const g = ramp(fast, STREAK.from, STREAK.full) * pain.gold
+    pain.streak = [-vx * STREAK.long * g, -vy * STREAK.long * g]
+  }
+  if (o.own <= 0) {
+    const [rx, ry, rz] = ridden(p.x, p.y, p.z, m.t)
+    return { ...p, acting, feel, x: rx, y: ry, z: rz, pain }
+  }
   const near = p.spin + TAU * Math.round((o.spin - p.spin) / TAU)
+  const [rx, ry, rz] = ridden(mix(x, p.x, k), mix(y, p.y, k), mix(o.z, p.z, k), m.t)
   return {
-    ...p, acting, feel, x: mix(x, p.x, k), y: mix(y, p.y, k), z: mix(o.z, p.z, k), spin: mix(o.spin, near, k), lean: p.lean * k, squash: mix(o.squash, p.squash, k), scale: mix(o.scale, p.scale, k), bend: mix(o.bend, p.bend, k),
+    ...p, acting, feel, x: rx, y: ry, z: rz, spin: mix(o.spin, near, k), lean: p.lean * k, squash: mix(o.squash, p.squash, k), scale: mix(o.scale, p.scale, k), bend: mix(o.bend, p.bend, k),
     damage: p.damage.filter((d) => d !== 'flattened'), wounds: p.wounds.filter((w) => w.kind !== 'flattened'), pain
   }
 }
@@ -283,6 +298,7 @@ export const painLook: LookMaker | null = (pose, look) => {
   const b = look.body
   b.own = OWN * (1 - roomDimNow())
   b.crack = Math.max(b.crack, n.crack)
+  b.deep = n.crack
   b.char = Math.max(b.char, n.char)
   b.heat = Math.max(b.heat, n.heat)
   b.flat = Math.max(b.flat, n.flat)

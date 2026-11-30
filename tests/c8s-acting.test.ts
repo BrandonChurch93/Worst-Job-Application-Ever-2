@@ -8,9 +8,8 @@ import { CUE as CUES, SCENE } from '../src/boss/film/cues'
 import { lookOf } from '../src/cursor/look'
 
 const A: [number, number] = [600, 520]
-const B: [number, number] = [1150, 640]
 const frame = (f: number): number => (f - SCENE.first) / 60
-const marks = (f: number): Marks => ({ t: frame(f), ...(f >= CUES.HIT3 ? { b: B } : {}) })
+const marks = (f: number): Marks => ({ t: frame(f) })
 const emit = (): void => {}
 
 describe('the arrow in the film\'s fight: three hits, each a function of the second of the scene', () => {
@@ -75,8 +74,12 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(actOf(marks(CUES.TURN + 73)).own).toBe(0)
   })
   it('the third throw ends against the pillar, above the floor, and drops to its foot; then it gets up shaking', () => {
-    const w = thirdThrow(B)
+    const w = thirdThrow()
     const foot = PILLARS.find((p) => p.id === PLACES.pillar)!
+    expect(Math.hypot(w.to[0] - w.from[0], w.to[1] - w.from[1])).toBeCloseTo(196, 6)
+    expect(Math.hypot(w.from[0] - PLACES.boss[0], w.from[1] - PLACES.boss[1])).toBeGreaterThan(200)
+    expect(actOf(marks(CUES.HIT3 - 1)).own).toBe(1)
+    expect(actOf(marks(CUES.HIT3 - 31)).own).toBe(0)
     const hit = hurlOf(w.fly, w)
     expect(Math.hypot(hit.cx - foot.x, hit.cy - foot.y)).toBeLessThan(60)
     expect(hit.z).toBeGreaterThan(80)
