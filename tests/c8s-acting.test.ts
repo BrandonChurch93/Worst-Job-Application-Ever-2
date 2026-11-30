@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { stepHz } from '../src/config'
 import { PANES, PILLARS } from '../src/arena/layout'
 import { CursorBody } from '../src/cursor/body'
-import { actOf, at, caught, CAP, CENTRE, firstThrow, FLATTENED, hurlOf, lostPlaces, moodAt, PLACES, restAfter, thirdEnds, thirdThrow, woundsOf, type Marks } from '../src/cursor/act/pain'
+import { actOf, at, caught, CAP, CENTRE, directed, filmed, firstThrow, FLATTENED, hurlOf, lostPlaces, moodAt, PLACES, restAfter, thirdEnds, thirdThrow, woundsOf, type Marks } from '../src/cursor/act/pain'
 import { sweepAngleAt } from '../src/boss/film/breaks'
 import { CUE as CUES, SCENE } from '../src/boss/film/cues'
 import { lookOf } from '../src/cursor/look'
@@ -164,10 +164,20 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     for (let i = Math.round((at('HIT1') - 0.5) * stepHz); i < Math.round((at('TURN') + 1.3) * stepHz); i++) {
       c.direct(i / stepHz)
       c.step({ x: A[0], y: A[1] }, emit, false)
-      far = Math.max(far, Math.hypot(c.pose().x - A[0], c.pose().y - A[1]))
+      const p = filmed(c.pose(), directed(i / stepHz), [0, 0])
+      far = Math.max(far, Math.hypot(p.x - A[0], p.y - A[1]))
     }
+    const last = filmed(c.pose(), directed(at('TURN') + 1.3), [0, 0])
     expect(far).toBeGreaterThan(380)
+    expect(Math.hypot(last.x - A[0], last.y - A[1])).toBeLessThan(1)
+    expect(last.pain!.crack).toBe(1)
+  })
+  it('outside a film frame a directed body is drawn as it always was: no hurt, no gold, no throw', () => {
+    const c = new CursorBody()
+    c.reset(A[0], A[1])
+    c.direct(at('HIT2') + 0.5)
+    c.step({ x: A[0], y: A[1] }, emit, false)
+    expect(c.pose().pain).toBeUndefined()
     expect(Math.hypot(c.pose().x - A[0], c.pose().y - A[1])).toBeLessThan(1)
-    expect(c.pose().pain!.crack).toBe(1)
   })
 })
