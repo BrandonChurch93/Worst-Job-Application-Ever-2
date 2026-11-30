@@ -1,9 +1,12 @@
 // The effects of the pinball scene hang on the scene's events by kind and id, never on a frame number, and they are in the film alone.
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { BALL, floorZ, table, tierAt } from '../src/table/layout'
 import { TOWN, BLACKOUT, CUP, FIRE, STORM, TRACK, TRAIL, WORKS } from '../src/table/pinfx'
 import { boltsOf, burning, burnsOf, BURNS, cupsOf, CUPPED, darkAt, darksOf, DARKS, EVENTS, lampsAt, marksOf, pinfxShapes, pinfxStep, stormOf, STORMED, townOf, TOWNS, wasAt, worksOf, type SceneEvent } from '../src/pages/step3/pinfx'
 import type { Shape } from '../src/stage/types'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+import { prepare } from '../src/table/physics'
 
 const ev = (second: number, kind: string, ball = 0, more: Partial<SceneEvent> = {}): SceneEvent => ({ frame: 0, second, kind, ball, ...more })
 
@@ -213,4 +216,44 @@ describe('the beats of the plan', () => {
     expect(trail.v!.length).toBe(2 + on[1]! * 6)
     expect(roll(floor, 12)[1]).toBeLessThanOrEqual(TRAIL.points)
   })
+})
+
+// The page's saved state holds one thing of the effects: `pfx`, the way the balls went (made from the film's time and the machine's balls alone, so it moves when a route moves and not when a flame is redrawn). The pinball scene's own state pins leave it out (tests/polish-ball.test.ts, tests/polish-lamps.test.ts); it is pinned here.
+// The pinball take replayed alone, 2520 film frames, which are the film's frames PINNED.first to PINNED.first + 2519: `all` folds `pfx` as it is saved after every film frame, `each` is the fold of `pfx` alone every three seconds (after the film frames 179, 359, ... 2519 of the take).
+const PINNED = { first: 4758, frames: 2520, all: 'd0e3c169', each: ['d0681257', '1f36ea3b', '0e355bc0', '7e5e02d8', '58a12f9a', '0fdc294b', 'dbe6667d', '4e30603e', '5937cde5', 'f9a6d235', '24de2779', '197b3a3d', '47e934d2', '05742d62'] }
+const fold = (text: string, h = 0x811c9dc5): number => {
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+const hex = (h: number): string => h.toString(16).padStart(8, '0')
+
+describe('the saved state of the effects', () => {
+  beforeAll(async () => {
+    await prepare()
+  })
+
+  it('is the same at every film frame of the pinball scene when the take is replayed', () => {
+    const s = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
+    const each: string[] = []
+    let all = 0x811c9dc5
+    let frames = 0
+    let kept = 0
+    while (frames < PINNED.frames && !s.finished) {
+      s.advance(4)
+      frames++
+      const saved = s['save']() as { page: { s: { pfx?: number[] } } }
+      const text = JSON.stringify(saved.page.s.pfx ?? null)
+      if (saved.page.s.pfx) kept++
+      all = fold(text, all)
+      if (frames % 180 === 0) each.push(hex(fold(text)))
+    }
+    if (process.env.PINFX_WAS) console.log('PINFX', JSON.stringify({ frames, kept, all: hex(all), each }))
+    expect(frames).toBe(PINNED.frames)
+    expect(kept).toBe(PINNED.frames)
+    expect(hex(all)).toBe(PINNED.all)
+    expect(each).toEqual(PINNED.each)
+  }, 120000)
 })
