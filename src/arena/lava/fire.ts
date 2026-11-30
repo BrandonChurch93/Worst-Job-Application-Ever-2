@@ -26,9 +26,11 @@ export const FIRE = {
     roar: 0.9,
     // The room answers the arrow: at a pulse of the power-up the tongues beside the seams round him leap this much higher, and at the
     // finishing blast every tongue near its line this much; both lean away from him or from the line by this share of their height.
-    pulse: 0.7, blast: 0.7, blown: 0.45,
+    pulse: 0.45, blast: 0.7, blown: 0.45,
     // What leaps also swells: a fuller flame, not a needle. The share of its leap that widens it.
     swells: 0.9,
+    // No needles: a tongue is never taller than this many times its width; a tall one is made wider.
+    slim: 1.6,
     // How near a seam a tongue must stand to be one that burns on, px.
     edge: 34,
     // From the cue the boss is down at, no tongue burns on the ground the arena keeps clear (the arrow's last stand, its line to the
@@ -215,12 +217,13 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         vec2 q = vec2( ( x - sway ) * 4.2 + seed, y * 2.6 - uTime * 3.6 + seed );
         float big = lavaFbm( q );
         float fine = lavaFbm( q * 2.7 + vec2( 5.2, - uTime * 2.4 ) );
-        float shape = ( 0.5 + 0.5 * sin( min( 1.0, y * 3.0 ) * 1.5708 ) ) * pow( max( 1.0 - y, 0.0 ), 0.8 + 0.8 * vOwn.g );
-        float mid = abs( x - sway + ( big - 0.5 ) * 0.24 * y );
+        // Its body holds its width over its lower half and closes above; what rises through it pulls its head into two or three licks.
+        float shape = ( 0.5 + 0.5 * sin( min( 1.0, y * 3.0 ) * 1.5708 ) ) * pow( max( 1.0 - y, 0.0 ), 0.5 + 0.45 * vOwn.g );
+        float mid = abs( x - sway + ( big - 0.5 ) * 0.42 * y );
         float dens = clamp( 1.0 - mid / max( 0.44 * shape, 1e-3 ), 0.0, 1.0 );
         dens = dens * dens * ( 3.0 - 2.0 * dens );
         // Toward the tip the thin places go first: the head frays, nothing comes away as a piece.
-        dens *= 1.0 - 0.95 * smoothstep( 0.12, 1.0, y ) * ( 1.0 - smoothstep( 0.32, 0.7, big ) );
+        dens *= 1.0 - 0.97 * smoothstep( 0.1, 0.85, y ) * ( 1.0 - smoothstep( 0.34, 0.66, big ) );
         dens *= 0.62 + 0.76 * fine;
         dens *= smoothstep( 0.0, 0.04, y );
         float a = smoothstep( 0.0, 0.6, dens ) * vOwn.r;
@@ -620,7 +623,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
           // Each its own: most are small, a few stand tall.
           const own = hash(seed, g.id, 41), big = own * own
           const high = (f.high[0] + (f.high[1] - f.high[0]) * big) * (0.12 + 0.88 * burn) * (0.35 + 0.65 * near) * (1 + more)
-          const wide = (f.wide[0] + (f.wide[1] - f.wide[0]) * hash(seed, g.id, 42)) * (0.55 + 0.45 * burn) * (1 + f.swells * more)
+          const wide = Math.max((f.wide[0] + (f.wide[1] - f.wide[0]) * hash(seed, g.id, 42)) * (0.55 + 0.45 * burn) * (1 + f.swells * more), high / f.slim)
           const z = Math.max(c.z, 0)
           // It leans the way the front runs, and with a wind of its own.
           const out = f.lean * (0.3 + 0.7 * burn) * (g.stays && burn < 0.5 ? 0.2 : 1)

@@ -1621,7 +1621,8 @@ export function makeLava(seed: number): Lava {
         m4.makeScale(0, 0, 0)
         for (let i = 0; i < waves.length * PUFFS; i++) dust.setMatrixAt(i, m4)
         for (const w of now) {
-          const shown = smooth((w.r - W.clear[0]) / (W.clear[1] - W.clear[0])) * w.k
+          // The puffs come after the wall: in its first frames the ring is the closed wall alone, no loose crumbs round his feet.
+          const shown = smooth((w.r - W.clear[1]) / (W.clear[1] - W.clear[0])) * w.k
           if (shown < 0.01) continue
           const grown = smooth(w.run / 0.7)
           for (let i = 0; i < PUFFS; i++) {
