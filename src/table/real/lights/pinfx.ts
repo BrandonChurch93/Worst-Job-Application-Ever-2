@@ -132,10 +132,11 @@ void main() {
     // The comet's fringe (vQ.w 2) is soot: dark from the start, so the fire has an edge on a pale ground.
     float soot = step(1.5, vQ.w);
     float n = fbm(vec2(q.x * 1.4 + seed * 37.0, q.y * 2.2 - uTime * 0.6));
-    float thread = 1.0 - abs(q.x + (fbm(vec2(vUv.y * 2.6 + seed * 11.0, uTime * 0.5 + seed * 5.0)) - 0.5) * mix(1.3, 0.5, fat)) * mix(1.9, 1.05, fat);
+    float thread = 1.0 - abs(q.x + (fbm(vec2(vUv.y * 2.6 + seed * 11.0, uTime * 0.5 + seed * 5.0)) - 0.5) * mix(1.3, 0.5, fat)) * mix(mix(1.9, 1.05, fat), 0.8, soot);
     float d = thread * smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y)) - n * 0.6;
-    a = smoothstep(0.0, 0.5, d) * vQ.z * smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(0.35, 1.0, age));
-    rgb = mix(mix(mix(uSmokeLit, vec3(0.5, 0.17, 0.035), fat), uSmokeGrey, smoothstep(0.0, mix(0.3, 0.55, fat), age)), vec3(0.07, 0.05, 0.045), soot) * (0.6 + 0.8 * n) * a;
+    a = smoothstep(0.0, 0.5, d) * vQ.z * smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(mix(0.35, 0.6, fat * (1.0 - soot)), 1.0, age));
+    // A column stands against a black sky: its body is a lighter grey than a wisp's, and only its foot, the first half ball over the roof, is lit orange by the fire under it.
+    rgb = mix(mix(mix(uSmokeLit, vec3(0.5, 0.17, 0.035), fat), mix(uSmokeGrey, vec3(0.115, 0.1, 0.1), fat), smoothstep(mix(0.0, 0.04, fat), mix(0.3, 0.26, fat), age + 0.12 * fat * vUv.y)), vec3(0.035, 0.025, 0.022), soot) * mix(0.6 + 0.8 * n, (0.3 + 1.4 * n) * (0.6 + 0.8 * vUv.x), fat * (1.0 - soot)) * a;
   } else if (kind < 1.5) {
     // A tongue of flame: wide at the root, drawn to a point, torn by noise that climbs it; more of it is torn away as it ages and toward its tip.
     float y = vUv.y;
@@ -177,13 +178,16 @@ void main() {
     float heat = clamp(max(bare, root * mix(1.0, 0.9, steel)) * (1.0 + 0.8 * near), 0.0, 1.0) * (1.0 - 0.5 * smoothstep(0.78, 1.0, y));
     // The comet of the last shot: white only in one tongue straight behind the ball, at most a ball long and half a ball high; behind that yellow, then orange, and dark red at the edges and tips.
     float cm = clamp(vQ.w, 0.0, 1.0) * (1.0 - steel);
-    vec3 rel = ray * dot(ray, vHero) - vHero;
+    // Measured where the flame truly is, not where it lies in the picture: a tail that comes at the camera is as long as one seen from the side.
+    vec3 rel = vView - vHero;
     vec3 wy = normalize(vWay + vec3(0.0, 0.0, 0.00001));
     float backBy = -dot(rel, wy) / uBall;
     float aside = length(rel - wy * dot(rel, wy)) / uBall;
     float zone = smoothstep(0.0, 0.35, backBy) * (1.0 - smoothstep(1.1, 1.5, backBy)) * (1.0 - smoothstep(0.14, 0.3, aside));
-    float cap = mix(0.74, 0.42, smoothstep(0.8, 5.0, backBy)) * mix(1.0, 0.72, smoothstep(0.25, 1.1, aside));
-    heat = mix(heat, min(heat, max(cap, zone)), cm);
+    // Yellow for a ball and a half behind it, orange from three balls on; and orange at once out at the sides.
+    float cap = mix(0.78, 0.5, smoothstep(1.2, 3.2, backBy)) * mix(1.0, 0.7, smoothstep(0.3, 0.9, aside));
+    // The whole flame is taken down by it and keeps its own fall from root to tip, so the tips stay dark red.
+    heat = mix(heat, heat * max(cap, zone), cm);
     // The edge is soft, and softer on a tongue that comes at the camera, which is large in the picture.
     a = smoothstep(0.0, mix(0.5, 0.36, smoothstep(0.2, 0.8, vFore)) + 0.45 * far, dens);
     rgb = steel > 0.5 ? ramp(uSteel, heat) : ramp(uClear, heat);
@@ -328,8 +332,12 @@ void main() {
   keep = min(keep, mix(1.0, mix(0.22, 1.0, smoothstep(uBerth.x * 1.12, uBerth.x * 1.6, off)), cmk * uGuard));
   // And nothing of it stands ahead of the ball in the way it goes, save a thin hot rim: no fin on the leading side.
   vec3 fore = ray * dot(ray, vHero) - vHero;
-  float lead = dot(fore, normalize(vWay + vec3(0.0, 0.0, 0.00001))) / uBall;
-  keep = min(keep, mix(1.0, 1.0 - smoothstep(0.5, 0.6, lead), cmk * uGuard));
+  // The way it goes as the picture shows it: what of it points at the camera does not count.
+  vec3 wayS = vWay - ray * dot(vWay, ray);
+  float seen = length(wayS);
+  float lead = dot(fore, wayS / max(seen, 0.0001)) / uBall;
+  // From the first frames of the comet on, in full: the cut does not wait for the comet to grow.
+  keep = min(keep, mix(1.0, 1.0 - smoothstep(0.4, 0.5, lead), min(1.0, cmk * 8.0) * uGuard * smoothstep(0.15, 0.4, seen)));
   gl_FragColor = vec4(rgb * keep, a * keep);
 }`
 
@@ -624,7 +632,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
         const long = COMET.fringeLong * BALL / fl
         put(0, P[0], P[1], P[2] + 0.15 * BALL, (B[0] - P[0]) * long, (B[1] - P[1]) * long, (B[2] - P[2]) * long, span(COMET.fringeWide, k / COMET.fringe) * BALL, 0.15 + 0.55 * k / COMET.fringe, chance(k, 71), 0, 1, 0, COMET.fringeDark * comet, 2)
       }
-      put(3, path[0]!, path[1]!, path[2]!, gl > 0.01 ? gx / gl : 0, gl > 0.01 ? gy / gl : 0, gl > 0.01 ? gz / gl : 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level * (1 - comet), 0, moving, FIRE.corona)
+      put(3, path[0]!, path[1]!, path[2]!, gl > 0.01 ? gx / gl : 0, gl > 0.01 ? gy / gl : 0, gl > 0.01 ? gz / gl : 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level * Math.max(0, 1 - comet * COMET.coronaOut), 0, moving, FIRE.corona)
       // A white light on the arrow from the camera's side, so the arrow in the burning ball is never a dark mark.
       // Not while the ball stands: there the table's own lamp is on the arrow, and the two together burn its face out.
       const h = ctx.byId.get('fx.hero')
@@ -1056,7 +1064,7 @@ function roofs(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
           const key = i + Math.floor(u) * 131
           const [px, py] = place(key)
           const up = TOWN.columnClimb * BALL * a01 * life
-          put(at[0] + px * 0.3 + (chance(key, 17) - 0.3) * 0.5 * up, at[1] + py * 0.3, at[2] + tall * 0.4 + up, (chance(key, 18) - 0.3) * 0.6 * BALL, 0, (1.4 + 1.4 * a01) * BALL, span(TOWN.columnWide, a01) * BALL, a01, chance(key, 19), 0, 1, TOWN.columnDark * Math.max(level, gust * 0.8), 1)
+          put(at[0] + px * 0.2 + (0.2 + (chance(key, 17) - 0.5) * 0.12) * up, at[1] + py * 0.2, at[2] + tall * 0.4 + up, 0.3 * BALL, 0, (1.4 + 1.4 * a01) * BALL, span(TOWN.columnWide, a01) * BALL, a01, chance(key, 19), 0, 1, TOWN.columnDark * Math.max(level, gust * 0.8), 1)
         }
         continue
       }
