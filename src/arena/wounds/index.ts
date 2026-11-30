@@ -19,7 +19,7 @@ import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands, paneFlat } from './stands'
 import { pillarCuts, stumpRubble } from './cuts'
 import { finishBeamAt } from '../../boss/film/beam'
-import { FURROW, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowGlass, furrowPlates, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
+import { FURROW, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGlass, furrowPlates, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
 import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
@@ -405,7 +405,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
         const slab = slabOf((a.x + b.x) / 2 + a.nx * a.half * u + PAGE.w / 2, PAGE.h / 2 - ((a.y + b.y) / 2 + a.ny * a.half * u))
         if (slab < 0) continue
         const raft = rafts[slab]!
-        const corner = (s: Rut, j: number): number => raft.plough.add(s.x + s.nx * s.half * at(s === a ? i : i + 1, j), s.y + s.ny * s.half * at(s === a ? i : i + 1, j), -s.deep * s.k * drop[j]!, { aC: [s.x, s.y, s.half * S * 2, s.born], aD: [s.nx, s.ny, F.cool, F.kept], aAmp: [end, F.cool, 0, 0], aPh: [s.half * S * lipAt(s === a ? i : i + 1, -1), s.half * S * lipAt(s === a ? i : i + 1, 1), 0, 0], aS: [drop[j]!, light[j]!] })
+        const corner = (s: Rut, j: number): number => raft.plough.add(s.x + s.nx * s.half * at(s === a ? i : i + 1, j), s.y + s.ny * s.half * at(s === a ? i : i + 1, j), -s.deep * s.k * drop[j]!, { aC: [s.x, s.y, s.half * S * 2, s.born], aD: [s.nx, s.ny, F.cool, F.kept], aAmp: [end, F.cool, F.first, 0], aPh: [s.half * S * lipAt(s === a ? i : i + 1, -1), s.half * S * lipAt(s === a ? i : i + 1, 1), 0, 0], aS: [drop[j]!, light[j]!] })
         raft.plough.quad(corner(a, k), corner(a, k + 1), corner(b, k), corner(b, k + 1))
       }
     }
@@ -423,7 +423,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     // The flash of each burst on the floor round it.
     for (const b of furrowBursts()) band(glow, [-1, 0, 1].map((t) => ({ x: b.at.x + b.at.tx * t * 130, y: b.at.y + b.at.ty * t * 130, w: 300 * (1 - 0.5 * Math.abs(t)) })), 0.5, 1, [1, 1, 1, 0.4], [b.frame, 0.3, 2, 0], true)
     for (const w of furrowPlates()) rafts[w.slab]!.wedges.push(w)
-    for (const l of [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowBurstLumps(), ...furrowSlag()]) rafts[l.slab]!.lumps.push(l)
+    for (const l of [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowStream(), ...furrowBurstLumps(), ...furrowSlag()]) rafts[l.slab]!.lumps.push(l)
     for (const l of furrowGlass()) rafts[l.slab]!.glass.push(l)
     for (const p of furrowPuffs()) rafts[p.slab]!.puffs.push(p.puff)
   }
@@ -431,7 +431,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   for (const raft of rafts) {
     // (and what would lie on the button's ground is gone from the boss's fall)
     raft.sweptW = raft.wedges.map((w, n) => Math.min((w.from ?? HOLES[w.hole]?.born ?? Infinity) < CUE.FIRE ? Math.min(sweptAt(w.x, w.y), thinnedAt(w.x, w.y, hash01(n, w.hole + 7, 530))) : Infinity, clearedAt(w.x - Math.cos(w.out) * Math.cos(w.tip) * w.long / 2, w.y - Math.sin(w.out) * Math.cos(w.tip) * w.long / 2, Math.max(w.long, w.wide) / 2)))
-    raft.sweptL = raft.lumps.map((l, n) => Math.min(l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 531))) : Infinity, clearedAt(l.x, l.y, l.size / 2)))
+    raft.sweptL = raft.lumps.map((l, n) => Math.min(l.gone ?? Infinity, l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 531))) : Infinity, clearedAt(l.x, l.y, l.size / 2)))
     raft.sweptG = raft.glass.map((l, n) => Math.min(l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 532))) : Infinity, clearedAt(l.x, l.y, l.size / 2)))
   }
 
@@ -538,7 +538,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     // The lava's light on what lies broken: next to nothing while the seams only glow, full when the lava stands.
     const lake = lavaAt(f)
     now.lava.value = 0.12 * lake.glow + 0.6 * lake.lava
-    now.beam.value = finishBeamAt(Math.floor(f))?.strength ?? 0
+    { const b = finishBeamAt(Math.floor(f)); now.beam.value = b?.strength ?? 0; if (b) { now.beamAt.value.set(b.x - PAGE.w / 2, PAGE.h / 2 - b.y, b.axis, b.head); now.beamWay.value.set(Math.cos(b.aim), -Math.sin(b.aim), b.radius, 0) } }
     // The picture's own lean, as every standing thing has it, taken out as far as a low lens stands things upright.
     const k = 1 - Math.min(1, Math.max(0, upright))
     root.matrix.set(1, 0, k * ARENA.leanX, 0, 0, 1, k * ARENA.lean, 0, 0, 0, 1, 0, 0, 0, k / EYE, 1)
@@ -580,7 +580,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
           if (!at.shown || f >= raft.sweptL![n]!) { raft.stones!.setMatrixAt(n, none); return }
           // The power-up's burst blows a chip that lies near the arrow outward.
           if (l.born < CUE.POWERUP && f > CUE.POWERUP) { const b = blownOut(l.x + PAGE.w / 2, PAGE.h / 2 - l.y, f, hash01(n, i, 77)); at.x += b.x - PAGE.w / 2 - l.x; at.y += PAGE.h / 2 - b.y - l.y; at.z += b.z }
-          m4.compose(v.set(at.x, at.y, at.z), q.setFromEuler(e.set(at.turn * 0.7, at.turn * 1.3, at.turn)), sc.set(l.size, l.size * (0.65 + 0.35 * l.pale), l.size * l.flat))
+          m4.compose(v.set(at.x, at.y, at.z), q.setFromEuler(e.set(at.turn * 0.7, at.turn * 1.3, at.turn)), sc.set(l.size, l.size * (0.65 + 0.35 * l.pale), l.size * l.flat).multiplyScalar(l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1))
           raft.stones!.setMatrixAt(n, m4)
         })
         raft.stones.instanceMatrix.needsUpdate = true

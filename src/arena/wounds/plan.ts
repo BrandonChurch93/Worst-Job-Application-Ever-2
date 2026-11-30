@@ -164,7 +164,7 @@ function rest(px: number, py: number, salt: number, born: number): { x: number; 
   return at
 }
 // A thrown piece: where it starts, where it comes to rest and stays, its size, the seconds it is in the air and how high it goes.
-export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number; glass?: boolean }
+export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number; glass?: boolean; gone?: number }
 export function rubbleOf(o: Hole, n: number): Lump[] {
   const big = o.kind !== 'pit'
   const R = WOUND.rubble
@@ -188,7 +188,8 @@ export function rubbleOf(o: Hole, n: number): Lump[] {
 export function lumpAt(l: Lump, age: number): { x: number; y: number; z: number; turn: number; shown: boolean } {
   if (age < 0) return { x: l.x0, y: l.y0, z: 0, turn: l.turn, shown: false }
   const k = Math.min(1, age / l.air)
-  const z = l.size * l.flat * 0.5 + l.high * 4 * k * (1 - k)
+  // (A piece that is gone at the end of its flight does not come down: it rises to its height and is taken there.)
+  const z = l.size * l.flat * 0.5 + l.high * (l.gone !== undefined ? 1 - (1 - k) ** 2 : 4 * k * (1 - k))
   return { x: l.x0 + (l.x - l.x0) * k, y: l.y0 + (l.y - l.y0) * k, z, turn: l.turn + l.spin * Math.min(age, l.air), shown: true }
 }
 

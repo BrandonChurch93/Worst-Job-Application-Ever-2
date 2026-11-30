@@ -5,7 +5,7 @@ import { ARENA, PAGE, SLABS, inset } from '../layout'
 // What every wound reads for the picture now drawn: the film frame, what is left of the room's light for things that give no light of their own, and how dark the room is (0 day to 1 storm dusk).
 // burntAt: the film frame the boss came down at: what is made hot after it (the finishing blast's furrow) is not burnt out.
 // burnt: where the boss came down (arena x, y), how far the burnt ground reaches, px, and how far it has cooled what glowed there (0 to 1).
-export const now = { frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) }, burntAt: { value: 1e9 }, beam: { value: 0 } }
+export const now = { frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) }, burntAt: { value: 1e9 }, beam: { value: 0 }, beamAt: { value: new THREE.Vector4(0, 0, 0, 0) }, beamWay: { value: new THREE.Vector4(1, 0, 100, 0) } }
 
 // Molten ground by its heat, 0 to 1: a dark crust, dull red, orange, yellow. White is kept for the arrow's beam and the boss's core.
 const LAVA = /* glsl */ `
@@ -29,6 +29,7 @@ float wNoise( vec2 p ) {
 const HOLE_VERTEX = /* glsl */ `
 uniform vec3 uEye;
 uniform float uLift;
+uniform float uFrame;
 attribute vec4 aC;
 attribute vec4 aD;
 attribute vec4 aAmp;
@@ -42,8 +43,13 @@ varying vec4 vAmp;
 varying vec4 vPh;
 varying vec2 vS;
 void main() {
-  float t = ( uEye.z - uLift ) / max( 1e-3, uEye.z - position.z );
-  vec3 x = uEye + ( position - uEye ) * t;
+  vec3 at = position;
+#ifdef FURROW
+  // (The Builder, 1:17 PM MT: the bed deepening for as long as the beam burns.) aD.z, aD.w are the bed's cooling numbers; aAmp.z: the share of its depth the cut has when the head passes.
+  at.z *= mix( aAmp.z, 1.0, smoothstep( 0.0, 1.0, ( uFrame - aC.w ) / max( 1.0, aAmp.x - aC.w ) ) );
+#endif
+  float t = ( uEye.z - uLift ) / max( 1e-3, uEye.z - at.z );
+  vec3 x = uEye + ( at - uEye ) * t;
   vX = x.xy;
   vP = position.xy;
   vC = aC; vD = aD; vAmp = aAmp; vPh = aPh; vS = aS;
@@ -134,10 +140,10 @@ void main() {
   // (The Builder, 11:50 AM MT: a dark, deep channel; its walls in shade on one side and lit from the glow at the bottom on the other.)
   float layer = 0.84 + 0.16 * step( 0.5, fract( vS.x * 3.0 + 1.1 * wNoise( vP * 0.05 ) ) );
   float block = 0.65 + 0.7 * wNoise( vP * 0.045 + 3.0 );
-  vec3 wall = mix( lipCol, vec3( 0.1, 0.088, 0.078 ) * layer * block * ( 1.0 - 0.75 * smoothstep( 0.05, 0.9, vS.x ) ), smoothstep( 0.0, 0.07, vS.x ) ) * vS.y * ( 0.35 + 0.65 * uDim );
+  vec3 wall = mix( lipCol, vec3( 0.17, 0.15, 0.135 ) * layer * block * ( 1.0 - 0.75 * smoothstep( 0.05, 0.9, vS.x ) ), smoothstep( 0.0, 0.07, vS.x ) ) * vS.y * ( 0.35 + 0.65 * uDim );
   // (The Builder, 12:38 PM MT: two walls lit from below by the furrow's glow.) Both walls take the bed's light, strongest at their foot; the wall in shade has nothing else.
   // (Not a flat orange face: the light climbs the wall from its foot and dies within the lower half, broken by the wall's own blocks and layers.)
-  wall += vec3( 0.95, 0.27, 0.04 ) * ( since < 0.0 ? 0.0 : 0.3 + 0.7 * left ) * pow( smoothstep( 0.4, 0.98, vS.x ), 2.2 ) * ( 0.7 + 0.3 * smoothstep( 0.1, 0.8, vS.y ) ) * layer * clamp( block * block, 0.25, 1.4 );
+  wall += vec3( 0.95, 0.27, 0.04 ) * ( since < 0.0 ? 0.0 : 0.3 + 0.7 * left ) * pow( smoothstep( 0.22, 0.98, vS.x ), 1.7 ) * ( 0.7 + 0.3 * smoothstep( 0.1, 0.8, vS.y ) ) * layer * clamp( block * block, 0.25, 1.4 );
 #else
   vec3 wall = mix( lipCol, vec3( 0.15, 0.13, 0.12 ) * 0.6, smoothstep( 0.0, 0.16, vS.x ) ) * vS.y * grain * uDim;
 #endif
@@ -322,6 +328,7 @@ varying vec3 vOwn;
 varying vec3 vAt;
 varying vec3 vTint;
 varying vec4 vLife;
+varying vec3 vW;
 void main() {
   vN = normalize( mat3( instanceMatrix ) * normal );
   vOwn = normal;
@@ -337,6 +344,7 @@ void main() {
 #else
   vTint = vec3( 1.0 );
 #endif
+  vW = ( instanceMatrix * vec4( at, 1.0 ) ).xyz;
   gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( at, 1.0 );
 }
 `
@@ -347,6 +355,9 @@ uniform float uNight;
 uniform vec3 uKey;
 uniform float uLava;
 uniform float uBeam;
+uniform vec4 uBeamAt;
+uniform vec4 uBeamWay;
+varying vec3 vW;
 varying vec3 vN;
 varying vec3 vOwn;
 varying vec3 vAt;
@@ -378,7 +389,13 @@ void main() {
   // (a piece that stands at no hot hole, its third number 0, lies on cold floor: next to no lava light under it)
   col += vec3( 1.5, 0.42, 0.05 ) * uLava * ( 0.5 * under + side * pow( deep, 3.2 ) ) * ( 0.3 + 0.7 * max( 0.0, -n.z + 0.4 ) ) * mix( 0.12, 1.0, step( 0.5, vLife.z ) );
   // The finishing beam's light while it burns: blue-white on every broken piece, so that what it throws up is seen as slabs and not as black shapes in the dark room.
-  col += base * vec3( 0.6, 0.8, 1.25 ) * uBeam * ( 0.4 + 0.6 * abs( n.z ) );
+  // (The Builder, 1:17 PM MT: lit from below by the beam, not by one flat light.) The light comes from the nearest place on the beam's axis (uBeamAt: where it leaves the hands, arena frame, and its length; uBeamWay: its heading and its radius):
+  // strong on the faces that look at the beam, next to none on the faces that look away, falling off with the distance from the beam's skin.
+  vec3 toAxis = vec3( uBeamAt.xy + uBeamWay.xy * clamp( dot( vW.xy - uBeamAt.xy, uBeamWay.xy ), 0.0, uBeamAt.w ), uBeamAt.z ) - vW;
+  float off = length( toAxis );
+  float facing = max( 0.0, dot( n, toAxis / max( 1.0, off ) ) );
+  float reach = 1.0 / ( 1.0 + pow( max( 0.0, off - uBeamWay.z ) / 220.0, 2.0 ) );
+  col += ( base * vec3( 0.75, 0.95, 1.4 ) * ( 0.1 + 2.6 * facing ) + vec3( 0.42, 0.58, 0.95 ) * facing ) * uBeam * reach;
   gl_FragColor = vec4( col, 1.0 );
 }
 `
@@ -430,7 +447,7 @@ void main() {
 }
 
 export function pieceStuff(key: THREE.Vector3): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uLava: now.lava, uBeam: now.beam, uKey: { value: key } }, vertexShader: PIECE_VERTEX, fragmentShader: PIECE_FRAGMENT, side: THREE.DoubleSide })
+  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uLava: now.lava, uBeam: now.beam, uBeamAt: now.beamAt, uBeamWay: now.beamWay, uKey: { value: key } }, vertexShader: PIECE_VERTEX, fragmentShader: PIECE_FRAGMENT, side: THREE.DoubleSide })
 }
 
 // A piece of floor as it breaks off: a slab with five uneven corners, one unit long (x, the low hinge at +0.5, the broken end at -0.5), wide and thick.
@@ -460,6 +477,7 @@ const PUFF_VERTEX = /* glsl */ `
 uniform float uFrame;
 uniform float uDim;
 uniform float uNight;
+uniform float uBeam;
 attribute vec4 aAt;
 attribute vec4 aLife;
 attribute vec2 aWay;
@@ -478,7 +496,8 @@ void main() {
     c.z += 8.0 + 30.0 * k;
     size *= 0.4 + 1.2 * k;
     a = 0.55 * pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );
-    col = vec3( 0.6, 0.585, 0.56 ) * max( uDim, 0.2 );
+    // (The Builder, 1:28 PM MT: dust thrown up pale against the dark.) While the finishing beam burns its light lies on the dust.
+    col = vec3( 0.6, 0.585, 0.56 ) * max( uDim, 0.2 ) + vec3( 0.4, 0.5, 0.74 ) * uBeam;
   } else if ( age >= 0.0 ) {
     float period = 2.6 + 1.8 * aLife.z;
     float ph = fract( age / period + aLife.z * 7.31 );
@@ -511,7 +530,7 @@ void main() {
 }
 `
 export function puffStuff(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night }, vertexShader: PUFF_VERTEX, fragmentShader: PUFF_FRAGMENT, transparent: true, depthWrite: false })
+  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uBeam: now.beam }, vertexShader: PUFF_VERTEX, fragmentShader: PUFF_FRAGMENT, transparent: true, depthWrite: false })
 }
 export interface Puff { x: number; y: number; z: number; size: number; born: number; smoke: boolean; seed: number; far: number; wx: number; wy: number }
 export function puffGeometry(list: readonly Puff[]): THREE.InstancedBufferGeometry {
