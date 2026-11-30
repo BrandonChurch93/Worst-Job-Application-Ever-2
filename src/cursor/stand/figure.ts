@@ -355,7 +355,7 @@ export function makeStand(): Stand {
       if (from) (m.uniforms.uFrom!.value as THREE.Vector3).copy(from)
     }
     for (const r of rims) {
-      const on = (r.limb ? arm + lit : warm + lit) > 0.004 || gilt > 0.004
+      const on = (r.limb ? lit : warm + lit) > 0.004 || gilt > 0.004 || (r.limb && arm > 0.004)
       r.twin.visible = on
       const inst = r.of as unknown as THREE.InstancedMesh
       if (on && inst.isInstancedMesh) (r.twin as THREE.InstancedMesh).count = inst.count
