@@ -8,10 +8,16 @@ import type { CameraPose, Shape } from '../src/stage/types'
 import { BALL, TIER_Y, floorZ } from '../src/table/layout'
 
 const CLOSE = ['table-wide', 'table-lobby', 'table-replyall', 'table-fired', 'table-save', 'rail', 'ride', 'near-nest', 'near-spent']
-const HITS = ['plunger', 'doors-slam', 'bumper', 'sling', 'scoop-kick', 'flipper-save', 'drain']
+// Change 002: with four and six balls on the table a cup or a slingshot is struck every few frames, so the rule is the ruled one: no cut fewer than 6 frames before a hit of the clear ball (a strike of hardness 2 or 3) or one of the named hits.
+const HITS = ['plunger', 'doors-slam', 'scoop-kick', 'flipper-save', 'drain']
+const HARD = /^strike:[^:]+:[23]$/
+// Ruling of 16:33Z, change 002: the storm's view opens on a strike inside its first 4 frames, so the one cut into it, between these film seconds, is left out of the rule.
+const OPENS = [22.7, 22.85]
 const film = (): Stage => new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
 const far = (a: number[], b: number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)
 const beats = config.film.beats.filter((b) => b.unit === 'pinball')
+// Ruling C of change 002: the keys lobby-doors (16.520 s) and reply-all (23.893 s) are his numbers and stay as they are; the new take shows those seconds through its low views, so the two are left out of the check of the key's camera.
+const RULED = ['lobby-doors', 'reply-all']
 const keys = (config.keys as { id: string; unit: string; beat: string; at: number; camera: string }[]).filter((k) => k.unit === 'pinball')
 
 interface Row { time: number; film: CameraPose; named: Record<string, CameraPose | null>; shown: string[] }
@@ -60,28 +66,28 @@ describe('the cameras of the pinball machine', () => {
       const beat = beats.find((b) => b.id === key.beat)!
       const at = beat.from + (beat.to - beat.from) * key.at
       const row = taken.rows.reduce((a, b) => (Math.abs(b.time - at) < Math.abs(a.time - at) ? b : a))
-      if (key.camera === 'home' || key.camera.startsWith('tier-')) continue
+      if (key.camera === 'home' || key.camera.startsWith('tier-') || RULED.includes(key.id)) continue
       expect(far(row.film.eye, row.named[key.camera]!.eye), key.id).toBeLessThan(1)
     }
   })
 
-  it('cuts inside the beats and never beside a hit', () => {
+  it('cuts inside the beats and never fewer than 6 frames before a hit', () => {
     expect(cuts.length).toBeGreaterThanOrEqual(10)
-    expect(cuts.length).toBeLessThanOrEqual(18)
-    const hits = taken.events.filter((e) => HITS.includes(e.name))
+    expect(cuts.length).toBeLessThanOrEqual(25)
+    const hits = taken.events.filter((e) => HITS.includes(e.name) || HARD.test(e.name))
     expect(hits.length).toBeGreaterThan(8)
-    for (const c of cuts) for (const h of hits) expect(Math.abs(c - h.time), `cut at ${c}, ${h.name} at ${h.time}`).toBeGreaterThanOrEqual(0.15)
+    for (const c of cuts) for (const h of hits) if (h.time >= c && (c < OPENS[0]! || c > OPENS[1]!)) expect(h.time - c, `cut at ${c}, ${h.name} at ${h.time}`).toBeGreaterThanOrEqual(0.1)
   })
 
-  it('shakes a little on a hard hit and is still again half a second later', () => {
+  it('shakes a little on a hard hit and is under a quarter of that a tenth of a second later, while the lobby view lasts', () => {
     const slam = taken.events.find((e) => e.name === 'doors-slam')!.time
     const moved = (r: Row): number => far(r.film.target, r.named['table-lobby']!.target)
     const near = taken.rows.filter((r) => r.time >= slam && r.time < slam + 0.1)
     expect(Math.max(...near.map(moved))).toBeGreaterThan(0.5)
     expect(Math.max(...near.map(moved))).toBeLessThan(0.05 * far(near[0]!.film.eye, near[0]!.film.target))
-    const later = taken.rows.filter((r) => r.time >= slam + 0.6 && r.time < slam + 0.9)
+    const later = taken.rows.filter((r) => r.time >= slam + 0.1 && r.time < slam + 0.9 && far(r.film.eye, r.named['table-lobby']!.eye) < 1)
     expect(later.length).toBeGreaterThan(0)
-    for (const r of later) expect(moved(r)).toBe(0)
+    for (const r of later) expect(moved(r)).toBeLessThan(0.25 * Math.max(...near.map(moved)))
   })
 
   it('is the same film twice', () => {

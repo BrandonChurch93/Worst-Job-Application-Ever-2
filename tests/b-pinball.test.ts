@@ -4,6 +4,7 @@ import { pages } from '../src/pages'
 import { T } from '../src/pages/step3'
 import { CLOCK, filmOf } from '../src/pages/step3/clock'
 import { FRENZY, RIOT, RUN, STRIKE, noted, strikeJolt, strikeOf, strikeShapes } from '../src/pages/step3/strikes'
+import { STORM } from '../src/pages/step3/storm'
 import { LOOSE, VAC, fight, held, kindAt, leanOf, looseOf } from '../src/pages/step3/vacuum'
 import { filmFlow, filmOptions, ScriptDriver, Stage, type Driver, type Pointer } from '../src/stage/stage'
 
@@ -216,11 +217,14 @@ describe('the strikes', () => {
 describe('the frenzy in the film', () => {
   const strikes = film.events.filter((e) => e.name.startsWith('strike:')).map((e) => ({ time: e.time, id: e.name.split(':')[1]!, hard: Number(e.name.split(':')[2]) }))
 
-  it('opens and shuts twice: in the office when its numbers say, and on the street until the bank has fallen', () => {
+  it('opens and shuts three times: in the office when its numbers say, on the street until the bank has fallen, and once more for the riot of six around the bat\'s save', () => {
     const on = times('frenzy-on')
     const off = times('frenzy-off')
-    expect(on.length).toBe(2)
-    expect(off.length).toBe(2)
+    expect(on.length).toBe(3)
+    expect(off.length).toBe(3)
+    expect(on[2]!).toBeGreaterThan(off[1]!)
+    expect(times('flipper-save')[0]!).toBeGreaterThan(on[2]!)
+    expect(times('flipper-save')[0]!).toBeLessThan(off[2]!)
     expect(on[0]!).toBeCloseTo(filmOf(FRENZY.from), 2)
     expect(off[0]!).toBeCloseTo(filmOf(FRENZY.to), 2)
     expect(on[1]!).toBeGreaterThanOrEqual(filmOf(RIOT.from))
@@ -240,7 +244,10 @@ describe('the frenzy in the film', () => {
     const [on, off] = [times('frenzy-on')[1]!, times('frenzy-off')[1]!]
     const street = strikes.filter((k) => k.time >= on && k.time < off)
     expect(street.filter((k) => k.hard === 3).length).toBeGreaterThanOrEqual(4 * (off - on))
-    expect(strikes.filter((k) => (k.time < from || k.time >= to) && (k.time < on || k.time >= off)).every((k) => k.hard < 3)).toBe(true)
+    const storm: [number, number] = [filmOf(STORM.from), times('tier-fall')[1]!]
+    const riot: [number, number] = [times('frenzy-on')[2]!, times('frenzy-off')[2]!]
+    const outside = (t: number): boolean => (t < from || t >= to) && (t < on || t >= off) && (t < storm[0] || t >= storm[1]) && (t < riot[0] || t > riot[1] + DT / 2)
+    expect(strikes.filter((k) => outside(k.time)).every((k) => k.hard < 3)).toBe(true)
   })
 
   it('names in every strike a thing of the table and a hardness from 1 to 3, and tells of loot only with a strike', () => {
@@ -253,14 +260,12 @@ describe('the frenzy in the film', () => {
     expect(times('loot').length).toBeGreaterThan(20)
   })
 
-  it('pays coins from the rail while the ball rides the highway and its spiral, so that no second from the frenzy on the street to the bat\'s save is without a strike', () => {
+  it('pays no coin from the rail while the ball burns on the highway and its spiral (ruling S1 of change 002), and no second from the fall onto the street to the bat\'s save is without a strike but the one after the ball takes the rail', () => {
     const paid = film.events.filter((e) => Object.values(RUN.ids).some((id) => e.name === `strike:${id}:1`)).map((e) => e.time)
-    expect(paid.length).toBeGreaterThanOrEqual(9)
-    expect(paid[0]!).toBeGreaterThan(times('ramp-roll')[0]! - 2 * DT)
-    expect(paid[paid.length - 1]!).toBeLessThan(times('flipper-save')[0]!)
-    for (let i = 1; i < paid.length; i++) expect(paid[i]! - paid[i - 1]!).toBeLessThan(RUN.every + 2 * DT)
+    expect(paid.length).toBe(0)
     const all = film.events.filter((e) => e.name.startsWith('strike:')).map((e) => e.time)
-    for (let t = Math.ceil(times('tier-fall')[0]!); t + 1 <= times('flipper-save')[0]!; t++) expect(all.some((x) => x >= t && x < t + 1), `second ${t}`).toBe(true)
+    const burns = times('ramp-roll')
+    for (let t = Math.ceil(times('tier-fall')[0]!); t + 1 <= times('flipper-save')[0]!; t++) expect(all.some((x) => x >= t && x < t + 1) || burns.some((x) => x >= t - 1 && x < t), `second ${t}`).toBe(true)
     const ring = noted(undefined, 1, { name: RUN.name, ball: 0, id: RUN.ids.highway!, x: 8, y: 40 }, { id: RUN.ids.highway!, hard: 1, loot: 1 }, 2)
     const flat = noted(undefined, 1, { name: RUN.name, ball: 0, id: RUN.ids.highway!, x: 8, y: 40 }, { id: RUN.ids.highway!, hard: 1, loot: 1 })
     expect(strikeShapes(ring, 1.1)[0]!.z0 - strikeShapes(flat, 1.1)[0]!.z0).toBe(2 * config.table.ballPx)

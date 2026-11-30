@@ -1,7 +1,7 @@
 import { config, stepHz } from '../../config'
 import type { CameraPose, Shape } from '../../stage/types'
 import { APRON_Y, BALL, table, tierAt, TIER_Y } from '../../table/layout'
-import { CHAIN, HELD, TRAIL, waveAt } from '../../table/show'
+import { CHAIN, HELD, TAILS, TRAIL, waveAt } from '../../table/show'
 import { STRIKE } from './strikes'
 
 // The arrow inside the ball is shaken by every strike of a frenzy: how far, how many times a second, and for how long.
@@ -26,7 +26,8 @@ export function trailShape(ring: number[] | undefined, t: number, x: number, y: 
   let px = x
   let py = y
   for (let i = ring.length - STRIKE.each; i >= 0 && left > 0 && pts.length < TRAIL.points * 3; i -= STRIKE.each) {
-    if (t - ring[i + 1]! > TRAIL.seconds || ring[i + 4]! < 3) break
+    if (t - ring[i + 1]! > TRAIL.seconds) break
+    if (ring[i + 4]! < 3) continue
     const qx = ring[i + 2]!
     const qy = ring[i + 3]!
     const d = Math.hypot(qx - px, qy - py)
@@ -39,6 +40,25 @@ export function trailShape(ring: number[] | undefined, t: number, x: number, y: 
   }
   if (pts.length < 6) return null
   return { id: 'show.trail', part: 'table-lights', kind: 'box', x: x * BALL, y: y * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: pts }
+}
+
+// The trail of the steel ball `i` in the film: two points in page pixels, the ball and the trail's end.
+export function steelTrail(i: number, ring: number[] | undefined, t: number, x: number, y: number, vx: number, vy: number, z: number): Shape | null {
+  const speed = Math.hypot(vx, vy)
+  if (i > TAILS.most || speed < TAILS.least) return null
+  const ux = -vx / speed
+  const uy = -vy / speed
+  let long = Math.min(TAILS.long, speed * TAILS.seconds)
+  if (ring) {
+    for (let j = ring.length - STRIKE.each; j >= 0 && t - ring[j + 1]! <= TAILS.seconds; j -= STRIKE.each) {
+      const dx = ring[j + 2]! - x
+      const dy = ring[j + 3]! - y
+      const along = dx * ux + dy * uy
+      if (along > 0 && along < long && Math.abs(dx * uy - dy * ux) < TAILS.near) long = along
+    }
+  }
+  if (long < TAILS.short) return null
+  return { id: `show.trail.${i}`, part: 'table-lights', kind: 'box', x: x * BALL, y: y * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: [x * BALL, y * BALL, z, (x + ux * long) * BALL, (y + uy * long) * BALL, z] }
 }
 
 // The light show on the shapes the machine has drawn: a strike's wave lights the floor windows it passes, and in a frenzy the tier's other cups fire in a chain.
