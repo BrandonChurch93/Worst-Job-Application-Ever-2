@@ -43,8 +43,8 @@ export function powerColumn(frame: number): number {
   return tall * twice * within((n + 1) / 2) * (1 - within((frame - CUE.ROUND2) / A.ends))
 }
 
-// The crater under the power-up. `card`: half the side of its drawn square, page px. `bowl`: the bowl's radius as a share of that, at first and at last. `rim`, `plate`: where the tilting plates' inner ends lie, how long and how thick they are, px. `tilt`: the most a plate tilts, radians. `steps`: how deep it is after the burst and after each pulse, 0 to 1, and `sinks` the frames each step takes. `hot`: how the bed and the cracks glow, at rest and on a pulse.
-export const POWER_CRATER = { card: 330, bowl: [0.21, 0.31] as const, cracks: 11, wall: [7, 11] as const, parts: 64, sink: 46, plates: 13, rim: 152, plate: [46, 8] as const, tilt: 0.7, bed: 0.5, lens: [0.9, 1.5] as const, steps: [0.37, 0.58, 0.79, 1] as const, sinks: 5, hot: [0.35, 1] as const, high: 0.7, seed: 77 } as const
+// The crater under the power-up. `card`: half the side of its drawn square, page px. `bowl`: the bowl's radius as a share of that, at first and at last. `rim`, `plate`: where the tilting plates' inner ends lie, how long and how thick they are, px. `tilt`: the most a plate tilts, radians. `steps`: how deep it is after the burst and after each pulse, 0 to 1, and `sinks` the frames each step takes. `hot`: how the bed and the cracks glow, at rest and on a pulse. `opens`: the depths between which the cracked ring of the burst breaks open into the pit. `toe`: the share of `sink` the feet go down while it is still a ring.
+export const POWER_CRATER = { card: 330, bowl: [0.21, 0.31] as const, cracks: 11, wall: [7, 11] as const, parts: 64, sink: 46, plates: 13, rim: 152, plate: [46, 8] as const, tilt: 0.7, bed: 0.5, lens: [0.9, 1.5] as const, steps: [0.37, 0.58, 0.79, 1] as const, sinks: 5, hot: [0.35, 1] as const, opens: [0.6, 0.76] as const, toe: 0.3, high: 0.7, seed: 77 } as const
 
 // How deep the crater is at a film frame, 0 to 1: it deepens on the burst and on each pulse and stays. With `beat`, the pulse alone: 1 on a pulse, 0 at rest.
 export function craterDeep(frame: number, beat = false): number {
@@ -56,3 +56,10 @@ export function craterDeep(frame: number, beat = false): number {
   })
   return deep
 }
+
+// How far the ring has broken open into the pit at a film frame, 0 to 1, and how far down the feet stand in it, px.
+export function craterOpen(frame: number): number {
+  const k = within((craterDeep(frame) - POWER_CRATER.opens[0]) / (POWER_CRATER.opens[1] - POWER_CRATER.opens[0]))
+  return k * k * (3 - 2 * k)
+}
+export const craterSink = (frame: number): number => POWER_CRATER.sink * craterDeep(frame) * (POWER_CRATER.toe + (1 - POWER_CRATER.toe) * craterOpen(frame))
