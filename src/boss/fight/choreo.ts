@@ -300,23 +300,27 @@ function make(): Key[] {
   put(9306, 'crouch', 1180, 500, 0, -1, 'in')
   put(9318, 'crouch', 1320, 455, 0, -1, 'out', { hands: [[6, 24, 8], [30, 4, 6]] })
   put(9330, 'guard', 1320, 455, 0, -1)
-  // ---- Beat 8, 9330 to 9438: three beams, three dodges, the face.
+  // ---- Beat 8, 9330 to 9438: three beams, three escapes, the face. The boss wheels after him through south: its nose (and the long barrel) is on
+  // -0.18 at 9342, +0.41 at 9364 and +2.90 at 9386, and each beam leaves the muzzle along the nose. He is on each line three frames before its cut and gone at the cut.
+  const round = (a: number, r: number): [number, number] => [829 + r * Math.cos(a), 544 + r * Math.sin(a)]
   put(9338, 'guard', 1320, 455, 0, -1)
-  put(9342, 'slide', 1290, 461, 0, -1, 'out')
-  put(9350, 'slide', 1200, 478, 0, -1, 'out')
-  run(9352, 9360, [1190, 500], [1104, 640], -1)
-  put(9364, 'tuck', 1076, 662, 130, -1, 'out', {}, 0.5)
-  put(9370, 'crouch', 1050, 640, 0, -1, 'in', {}, 1); unwind(-1)
-  put(9373, 'slide', 980, 610, 0, -1, 'line')
-  put(9382, 'slide', 640, 520, 0, -1, 'line')
-  put(9385, 'crouch', 590, 590, 0, 1)
-  put(9390, 'fly', 640, 630, 150, 1, 'out', {}, -0.5)
-  put(9394, 'hammerUp', 705, 648, 236, 1, 'line', {}, -1); unwind(1)
-  put(9396, 'hammer', 712, 650, 158, 1, 'in'); held(2); lands(9396, 'punch', 1)
-  flurry([9401, 9404, 9407, 9410], (n) => [667 + n, 650, 122 + (n % 2) * 8], 1, ['airL', 'airR'])
-  put(9414, 'kickWind', 690, 650, 128, 1)
-  put(9417, 'kick', 728, 650, 131, 1, 'in'); held(2); lands(9417, 'kick', 1)
-  put(9427, 'tuck', 1020, 500, 320, -1, 'out', {}, -1); unwind(1)
+  put(9339, 'crouch', 1320, 458, 0, -1, 'line')
+  put(9342, 'slide', 1300, 526, 0, -1, 'out')
+  run(9345, 9357, [1294, 544], round(0.41, 350), -1, 3)
+  put(9360, 'crouch', ...round(0.41, 350), 0, -1, 'line')
+  // The dash round the south side, 38 px a frame, low over the floor, the nose 0.4 rad behind him all the way.
+  for (let f = 9362; f <= 9382; f += 2) put(f, 'fly', ...round(0.41 + (2.49 * (f - 9361)) / 22, 340), 14, -1, 'line')
+  put(9383, 'crouch', ...round(2.9, 340), 0, 1, 'line')
+  // Up over the muzzle as the third beam leaves it under him; he comes down on the brow with both fists.
+  put(9386, 'tuck', 585, 600, 205, 1, 'out')
+  put(9390, 'hammerUp', 585, 570, 262, 1, 'out')
+  put(9393, 'hammerUp', 583, 567, 252, 1, 'smooth', { lean: 0.42 })
+  strike(9396, 'hammer', 582, 567, 174, 1, 2); lands(9396, 'punch', 1)
+  put(9399, 'windL', 548, 567, 125, 1, 'out')
+  flurry([9401, 9404, 9407, 9410], (n) => [542 + (n % 2 ? 2 : -1), 567, 117 + (n % 2) * 8], 1, ['airL', 'airR'])
+  put(9414, 'kickWind', 590, 571, 162, 1)
+  strike(9417, 'kick', 603, 571, 150, 1, 2); lands(9417, 'kick', 1)
+  put(9427, 'tuck', 1000, 480, 330, -1, 'out', {}, -1); unwind(1)
   put(9434, 'crouch', 1316, 369, 0, -1, 'in')
   put(9437, 'guard', 1316, 369, 0, -1, 'smooth', { grip: [0, 0] })
   // ---- Beat 9, 9438 to 9558: the volley struck back, the hand blasts.
