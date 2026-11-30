@@ -49,7 +49,8 @@ describe('the geysers', () => {
   it('answer events: each bursts within 6 film frames after a break of the list (the slam, a rocket strike, a beam, a strike of the volley, the fall), on the page', () => {
     expect(list.length).toBeGreaterThanOrEqual(12)
     for (const why of ['slam', 'rocket', 'beam', 'volley', 'fall']) expect(list.some((g) => g.why === why), why).toBe(true)
-    const cueOf: Record<string, string> = { slam: 'SLAM', rocket: 'ROCKETS', beam: 'BEAMS3', volley: 'VOLLEY', fall: 'FALL' }
+    // The fall's jets answer the strike of the body where the list names it (a crater at DOWN), else the slab's breaking; the split shot's jet is there once the list has its trench.
+    const cueOf: Record<string, string> = { slam: 'SLAM', split: 'POWERUP', rocket: 'ROCKETS', beam: 'BEAMS3', volley: 'VOLLEY', fall: FILM_BREAKS.some((b) => b.thing === 'crater' && b.cue === 'DOWN') ? 'DOWN' : 'FALL' }
     for (const g of list) {
       expect(FILM_BREAKS.some((b) => b.frame === g.event && b.cue === cueOf[g.why]), `${g.why} at ${g.event}`).toBe(true)
       expect(g.frame - g.event).toBeGreaterThan(0)
