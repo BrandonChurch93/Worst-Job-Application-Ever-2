@@ -510,7 +510,7 @@ export function fightContacts(): Contact[] {
 export interface FightFx {
   ghosts: { pose: StandPose; a: number }[]
   blasts: { from: V3; to: V3; r: number; age: number; hit?: boolean }[]
-  hits: { x: number; y: number; z: number; r: number; age: number }[]
+  hits: { x: number; y: number; z: number; r: number; age: number; life: number }[]
 }
 
 // How far the fastest point of him went between two frames, page px.
@@ -525,7 +525,8 @@ function went(a: StandPose, b: StandPose): number {
   return most
 }
 const GHOST = { from: 26, full: 90, a: [0.44, 0.3, 0.18, 0.09], most: 4, gap: 0.8 } as const
-const HIT = { long: 8, least: 24, more: 70, parry: 30 } as const
+// A light blow of a flurry rings small and short (two rings at most in the air at once), a heavy one wide and long.
+const HIT = { long: 8, short: 4, heavy: 0.6, least: 24, light: 12, more: 70, parry: 30 } as const
 const BALL = { tail: 0.42, stays: 2 } as const
 
 // After-images, hand blasts and flashes at the points of impact, as a pure function of the film frame.
@@ -555,8 +556,11 @@ export function fightFxAt(film: number): FightFx {
     blasts.push({ from: along(s), to: along(t), r: b.r, age: film - b.leave, ...(film >= b.land ? { hit: true } : {}) })
   }
   const hits: FightFx['hits'] = []
-  for (const b of BLOWS) if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.least + HIT.more * b.force, age: film - b.frame })
-  for (const b of PARRIES) if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.parry, age: film - b.frame })
+  for (const b of BLOWS) {
+    const light = b.kind !== 'blast' && b.force < HIT.heavy, life = light ? HIT.short : HIT.long
+    if (film >= b.frame && film < b.frame + life) hits.push({ x: b.x, y: b.y, z: b.z, r: (light ? HIT.light : HIT.least) + HIT.more * b.force, age: film - b.frame, life })
+  }
+  for (const b of PARRIES) if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.parry, age: film - b.frame, life: HIT.long })
   return { ghosts, blasts, hits }
 }
 
