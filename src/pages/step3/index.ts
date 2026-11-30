@@ -21,6 +21,8 @@ import { CLOCK, filmOf, sceneOf } from './clock'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { FRENZY, noted, RIOT, riotAim, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
+import { frameLag, RATTLE, ringShape, showOn, trailShape } from './show'
+import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
 import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
 import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
 import { mountVideo } from './video/player'
@@ -105,6 +107,8 @@ function buildLayout(trial: Rest = 'was'): LayoutNode {
 interface State {
   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
   scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
+  join?: Join
+  still?: number[]
 }
 
 type Rolled = State & { over?: Record<string, number> }
@@ -279,6 +283,7 @@ export function makePage(): PageLogic {
   const PORT_TOP = 28
   const lastScroll = PAGE_H - 1080
   let s = fresh()
+  let ghost = false
   const H = (): typeof HOLDS => (s.mode === 'film' ? T : HOLDS)
   let m: Machine | null = null
   const machine = (): Machine => {
@@ -521,6 +526,7 @@ export function makePage(): PageLogic {
     if (struck) {
       s.fx = noted(s.fx, s.t, e, struck, e.name === RUN.name && from ? Math.max(0, from.z - floorZ(from.tier)) : 0)
       if (e.ball === 0) io.emit(`strike:${struck.id}:${struck.hard}`, x, y, false)
+      if (e.ball === 0 && struck.hard === 3 && s.mode === 'film') io.cursor.wobble(RATTLE.by, RATTLE.hz, RATTLE.seconds)
       if (e.ball === 0 && struck.loot > 0) io.emit('loot', x, y, false)
     }
     if (e.name === 'flipper') {
@@ -738,7 +744,8 @@ export function makePage(): PageLogic {
     const inbox = b.tier === 1 && t >= H().inboxOn - SHOT.back && t < T.eject ? lob(holdOf('office.inbox').c, SHOT.inbox, H().inboxBy, 'office', T.eject - slide[2]!, H().inboxOn - slide[7]!) : 0
     const wild = !live && b.tier === 1 && t >= FRENZY.from && t < FRENZY.to
     const riot = !live && b.tier === 2 && t >= RIOT.from && t < RIOT.to && !(t >= RIOT.last && BANKED.some((id) => mc.since(id) < 9))
-    mc.frenzy = wild ? FRENZY.speed : riot ? RIOT.speed : 0
+    const turn = wild && !ghost && RICOCHET.path === 'ricochet' && s.join && t < s.join.t - STEP / 2 ? s.join : null
+    mc.frenzy = turn ? rampSpeed(t, FRENZY.from, turn.t) : wild ? FRENZY.speed : riot ? RIOT.speed : 0
     const hammer = (f: { speed: number; slow: number; gap: number; cone: number }, y0: number, id: string, to: readonly number[]): void => {
       const last = s.fx && s.fx.length > 0 ? s.fx[s.fx.length - STRIKE.each + 1]! : -9
       mc.magnet = null
@@ -749,13 +756,52 @@ export function makePage(): PageLogic {
         emitTable(io, { name: 'rebound', ball: 0, id, x: b.x, y: b.y })
       }
     }
+    const steer = (j: Join): void => {
+      const ring = s.fx ?? []
+      const at = ring.length - STRIKE.each
+      const last = at >= 0 ? ring[at + 1]! : -9
+      const speed = mc.frenzy
+      const left = j.t - t
+      const hx = j.fx[2]!
+      const hy = j.fx[3]!
+      const freed = s.still !== undefined && s.still[3] === 0 && t >= s.still[0]! - STEP / 2
+      const struck = freed || (at >= 0 && t - last < STEP * 1.5 && ring[at + 5]! > 0)
+      const held = RICOCHET.held
+      const place = RICOCHET.route[held.leg]!
+      if (!freed && struck && !s.still && j.leg === held.leg && Math.hypot(place[0]! - (b.x - MID), place[1]! - (b.y - Y1)) < RICOCHET.same) {
+        const way = Math.atan2(place[1]! - (ring[at - STRIKE.each + 3]! - Y1), place[0]! - (ring[at - STRIKE.each + 2]! - MID))
+        s.still = [t + held.seconds, t, way, 0, b.x, b.y]
+        io.cursor.strike(way + held.turn, held.seconds)
+        io.cursor.press(HIT.short, held.seconds)
+        io.emit('frenzy-hold', px(b.x), px(b.y), false)
+        return
+      }
+      if (freed) s.still![3] = 1
+      const slow = Math.hypot(b.vx, b.vy) < speed * RICOCHET.slow && t - last >= RICOCHET.gap
+      const low = (b.y - Y1 > RICOCHET.floor && b.vy > 0) || (b.y - Y1 < RICOCHET.top && b.vy >= 0 && t - last >= RICOCHET.gap)
+      mc.magnet = null
+      mc.aim = null
+      const rush = Math.hypot(b.vx, b.vy)
+      const off = inBox(b.x - MID, b.y - Y1) && t - last >= RICOCHET.gap
+      if (!(struck || slow || low || off)) {
+        mc.frenzy = Math.max(speed, rush)
+        return
+      }
+      const leg = nextLeg(j.leg, j.tries, b.x - MID, b.y - Y1, left, [hx - MID, hy - Y1])
+      const v = throwTo(b.x, b.y, MID + leg.to[0]!, Y1 + leg.to[1]!, leg.seconds)
+      mc.frenzy = Math.max(speed, Math.hypot(v[0]!, v[1]!))
+      mc.kick(0, v[0]!, v[1]!)
+      s.join = { ...j, leg: leg.leg, tries: leg.tries, home: leg.last ? 1 : 0 }
+      if ((slow || low || off) && !struck) emitTable(io, { name: 'rebound', ball: 0, id: 'office.rail', x: b.x, y: b.y })
+    }
     if (!live && b.mode === 'rail' && RUN.ids[b.rail] && once(`pay.${Math.floor(t / RUN.every)}`)) emitTable(io, { name: RUN.name, ball: 0, id: RUN.ids[b.rail]!, x: b.x, y: b.y })
     if (riot && once('riot-on')) io.emit('frenzy-on', px(MID), px(Y2 + RIOT.low[1]!), false)
     if (!riot && t >= RIOT.to && s.said.includes('riot-on') && once('riot-off')) io.emit('frenzy-off', px(MID), px(Y2 + RIOT.low[1]!), false)
     if (wild && once('frenzy-on')) io.emit('frenzy-on', px(MID), px(Y1 + FRENZY.low[1]!), false)
     if (!wild && t >= FRENZY.to && s.said.includes('frenzy-on') && once('frenzy-off')) io.emit('frenzy-off', px(MID), px(Y1 + FRENZY.low[1]!), false)
     if (b.tier === 1 && b.mode === 'plane') {
-      if (wild) hammer(FRENZY, Y1, 'office.rail', FRENZY.round[((s.fx?.length ?? 0) / STRIKE.each) % FRENZY.round.length]!)
+      if (turn) steer(turn)
+      else if (wild) hammer(FRENZY, Y1, 'office.rail', FRENZY.round[((s.fx?.length ?? 0) / STRIKE.each) % FRENZY.round.length]!)
       else if (t >= H().inboxOn && t < T.eject) {
         const c = holdOf('office.inbox').c
         if (!live && t >= H().inboxBy) towTo('office.inbox')
@@ -943,6 +989,38 @@ export function makePage(): PageLogic {
     mc.ride(0, 'drain')
   }
 
+  const scout = (io: StepIo): Join | undefined => {
+    const mc = machine()
+    const keep = { s: structuredClone(s), m: mc.save() }
+    const said: Join['said'] = []
+    const mute = new Proxy(io.cursor, { get: (c, k) => { const v = Reflect.get(c, k) as unknown; return typeof v !== 'function' ? v : k === 'pose' ? (v as () => unknown).bind(c) : () => undefined } })
+    const first = s.fx && s.fx.length > 0 ? s.fx[s.fx.length - STRIKE.each]! : 0
+    let out: Join | undefined
+    ghost = true
+    for (let i = 0; s.t < FRENZY.to && i < RICOCHET.most * stepHz; i++) {
+      said.length = 0
+      logic.step({ ...io, step: io.step + i, time: io.time + i * io.dt, cursor: mute, emit: (name, x, y, hits) => { said.push([name, x, y, hits === true]) } })
+      const at = (s.fx?.length ?? 0) - STRIKE.each
+      if (at >= 0 && s.fx![at + 1] === s.t && s.fx![at + 4] === 3 && s.t >= FRENZY.from && s.t < FRENZY.to) out = { t: s.t, m: mc.save(), score: [s.score, s.scoreAt, s.scoreWas], fx: s.fx!.slice(at), first, leg: 0, tries: 0, home: 0, said: said.map((e) => [...e] as Join['said'][number]) }
+    }
+    ghost = false
+    s = keep.s
+    mc.load(keep.m)
+    return out
+  }
+  const rejoin = (io: StepIo): void => {
+    const j = s.join!
+    machine().load(j.m)
+    s.score = j.score[0]!
+    s.scoreAt = j.score[1]!
+    s.scoreWas = j.score[2]!
+    const ring: number[] = []
+    for (let i = 0; i + STRIKE.each <= (s.fx?.length ?? 0); i += STRIKE.each) if (s.fx![i] !== j.fx[0]) ring.push(...s.fx!.slice(i, i + STRIKE.each))
+    s.fx = [...ring.slice(Math.max(0, ring.length - (STRIKE.ring - 1) * STRIKE.each)), ...j.fx]
+    for (const e of j.said) io.emit(e[0], e[1], e[2], e[3])
+    delete s.join
+    delete s.still
+  }
   const logic: PageLogic = {
     id: 'step3', unit: 'pinball', width: 1920, height: PAGE_H, layout, gags, start,
     get control(): 'pointer' | 'flippers' | 'film' { return videoOn(vid) ? 'film' : s.phase === 'sealed' ? 'flippers' : 'pointer' },
@@ -955,6 +1033,10 @@ export function makePage(): PageLogic {
     },
     step(io: StepIo) {
       const mc = machine()
+      if (!ghost && s.mode === 'film' && s.phase === 'sealed' && RICOCHET.path === 'ricochet' && !s.join && s.t + dt * RICOCHET.early >= FRENZY.from && s.t < FRENZY.from) {
+        const j = scout(io)
+        s.join = j
+      }
       if (s.mode === 'live') videoPush(vid, videoWanted(io.mode) && !s.skipped && (s.phase === 'pull' || s.phase === 'sealed'), io.dt, PUSH.seconds)
       if (s.mode === 'live' && !(s.skipped && vid.phase === 'before')) {
         const was = videoOn(vid)
@@ -1054,7 +1136,8 @@ export function makePage(): PageLogic {
         CLOCK.skips.forEach((k, i) => { if ((s.mode === 'film' || k[2] === 1) && s.t + dt / 2 >= k[0]! && once(`skip.${i}`)) for (let j = Math.round(k[1]! * stepHz); j > 0; j--) s.t += dt })
       }
       if (s.phase === 'sealed') {
-        direct(io)
+        const still = s.still !== undefined && s.still[3] === 0 && s.t < s.still[0]! - STEP / 2
+        if (!still) direct(io)
         if (s.took >= 0 && s.t < s.took + SHELL.shut && s.t < T.tube) {
           const k = smooth(Math.max(0, ((s.t - s.took) / SHELL.shut - LATCH.turn) / (1 - LATCH.turn)))
           if (k > 0) {
@@ -1070,7 +1153,7 @@ export function makePage(): PageLogic {
         if (s.blow[2] === s.latch && s.t >= s.latch + LATCH.over) s.blow = [0, 0, -9]
         const before = ball()
         const was = before.mode === 'plane' ? [before.vx, before.vy] : null
-        const events = mc.step(io.pointer.flipLeft === true, io.pointer.flipRight === true)
+        const events = s.still && s.still[3] === 0 ? [] : mc.step(io.pointer.flipLeft === true, io.pointer.flipRight === true)
         rollOver()
         const after = ball()
         if (was && after.mode === 'plane') {
@@ -1090,6 +1173,8 @@ export function makePage(): PageLogic {
           }
         }
         for (const e of events) emitTable(io, e)
+        if (!ghost && s.join && s.t < s.join.t - dt / 2 && mc.score > s.join.score[0]!) mc.score = s.join.score[0]!
+        if (!ghost && s.join && Math.abs(s.t - s.join.t) < dt / 2) rejoin(io)
         if (mc.score !== s.score) {
           s.scoreWas = s.score
           s.scoreAt = s.t
@@ -1293,10 +1378,17 @@ export function makePage(): PageLogic {
       for (const shape of hits) out.push(shape)
       const b0 = machine().balls[0]
       const paid = !!b0 && b0.mode === 'rail' && !!RUN.ids[b0.rail]
+      if (s.mode === 'film') {
+        showOn(out, s.fx, s.t)
+        const tail = b0 && b0.mode === 'plane' && machine().frenzy > 0 ? trailShape(s.fx, s.t, b0.x, b0.y, px(b0.z) + BALL / 2) : null
+        if (tail) out.push(tail)
+        const halo = b0 && s.still ? ringShape(s.still, s.t, px(b0.z) + BALL / 2, cut(sceneOf(s.time)), frameLag(s.time)) : null
+        if (halo) out.push(halo)
+      }
       if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid)) {
         const from = (s.mode === 'film' ? cut(sceneOf(s.time)) : follow()).eye
         const mid = px(paid ? lies.z : b0.z) + BALL / 2
-        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid ? lies.x : b0.x), y: px(paid ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0] })
+        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid ? lies.x : b0.x), y: px(paid ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || (s.still && s.still[3] === 0) ? 0 : Math.hypot(b0.vx, b0.vy)] })
       }
       const counts = (s as Rolled).over
       if (counts) for (const shape of out) if (shape.id in counts) shape.v = [shape.v?.[0] ?? 0, counts[shape.id]!]

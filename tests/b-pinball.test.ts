@@ -203,7 +203,7 @@ describe('the strikes', () => {
     const now = (STRIKE.ring + 4) * 0.1
     const shapes = strikeShapes(ring, now + 0.01)
     expect(shapes.length).toBeGreaterThan(0)
-    expect(shapes.every((s) => s.part === 'table-lights' && s.v!.length === 4)).toBe(true)
+    expect(shapes.every((s) => s.part === 'table-lights' && s.v!.length === 5)).toBe(true)
     expect(strikeShapes(ring, now + STRIKE.seconds + 0.1)).toEqual([])
     const j = strikeJolt(ring, now + 0.02)
     expect(Math.hypot(j.x, j.y)).toBeGreaterThan(0)

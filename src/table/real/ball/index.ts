@@ -12,6 +12,7 @@ import { zone } from '../zone'
 import { keyOf } from '../lights/key'
 import { backFragment, decalFragment, decalVertex, dropFragment, dropVertex, frontFragment, shellVertex, SQUASH, WALL } from './glsl'
 import { BOXES, LAMPS, lightAt, washAt, type Light, type RGB } from './lamps'
+import { FAST, fastAt } from './fast'
 import { line, TUBE } from '../frame/loader'
 
 export const PART = 'clear-ball'
@@ -220,6 +221,7 @@ const lightUniforms = (): Record<string, THREE.IUniform> => ({
   uOpen: { value: 0 },
   uJaws: { value: 0 },
   uGone: { value: 0 },
+  uFast: { value: 0 },
   uBend: { value: 1 },
   uPress: { value: new THREE.Vector4(1, 0, 0, 0) },
   uSweat: { value: 0 }
@@ -405,6 +407,8 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const head = keyOf(L.zone)
   if (head) (u.uSoftDir!.value as THREE.Vector3).set(head.toward[0], head.toward[1], Math.max(head.toward[2], 0.5)).normalize()
   else (u.uSoftDir!.value as THREE.Vector3).copy(SOFT_DIR)
+  const fast = fastAt(ctx.byId.get('fx.hero')?.v?.[4] ?? 0)
+  const glint = 1 - (1 - FAST.glint) * fast
   const pos = u.uLampPos!.value as THREE.Vector3[]
   const col = u.uLampCol!.value as THREE.Vector4[]
   const glow = u.uLampLit!.value as THREE.Vector3[]
@@ -412,8 +416,8 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     const l = L.lamps[i]
     if (l) {
       pos[i]!.set(l.x, l.y, l.z)
-      col[i]!.set(l.colour[0] * l.shine, l.colour[1] * l.shine, l.colour[2] * l.shine, l.window ? 1 : 0)
-      glow[i]!.set(l.colour[0] * l.amount, l.colour[1] * l.amount, l.colour[2] * l.amount)
+      col[i]!.set(l.colour[0] * l.shine * glint, l.colour[1] * l.shine * glint, l.colour[2] * l.shine * glint, l.window ? 1 : 0)
+      glow[i]!.set(l.colour[0] * l.amount * glint, l.colour[1] * l.amount * glint, l.colour[2] * l.amount * glint)
     } else {
       pos[i]!.set(0, 0, 1000)
       col[i]!.set(0, 0, 0, 0)
@@ -476,8 +480,11 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const lack = Math.max(0, INSIDE.least - level)
   for (let c = 0; c < 3; c++) inside[c]! += lack
   const most = within * Math.min(1, INSIDE.most / Math.max(1e-4, level + lack))
-  sealed.light.value.set(inside[0] * INSIDE.key * most, inside[1] * INSIDE.key * most, inside[2] * INSIDE.key * most)
-  sealed.fill.value.set(inside[0] * INSIDE.fill * most, inside[1] * INSIDE.fill * most, inside[2] * INSIDE.fill * most)
+  u.uFast!.value = fast * (1 - FAST.rim)
+  const lamp = most * (1 - (1 - FAST.arrow) * fast)
+  const lit = INSIDE.key * lamp
+  sealed.light.value.set(inside[0] * lit, inside[1] * lit, inside[2] * lit)
+  sealed.fill.value.set(inside[0] * INSIDE.fill * lamp, inside[1] * INSIDE.fill * lamp, inside[2] * INSIDE.fill * lamp)
   sealed.from.value.set(SOFT_DIR.x, SOFT_DIR.y, SOFT_DIR.z, INSIDE.face)
   u.uDrop!.value = L.drop
   u.uTrue!.value = debug.grade === 'true' ? 1 : 0

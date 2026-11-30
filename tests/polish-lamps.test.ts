@@ -39,14 +39,15 @@ const SHADOW_PLANE = 3.4
 // Every film frame's saved state of the pinball page with the windows' count left out, as one number: what `node pipeline/phase5/polish-lamps-state.mjs` gives on 308e96a1 and on this tree.
 // It was 4e4de23c7807426f until merge 52 joined agent/polish-port2: the port's slower fall down the feed tube moves the saved state (film frames 4219 to 4568), the lamps do not. Written at the join by the Builder for this file's owner (r25_fix_lamps): the same script gives f02499fec9df137c on the port's tree alone at 13639b48 (no frame with a count) and on the joined tree (575 frames with a count).
 // It was 48172ab9aec72201 until the trial joined agent/b-shred-fall (b97a3d5b): the rule that keeps the nervous arrow's swallow off its face now also acts on the arrow inside the ball, on 110 film frames of the pinball page between 4837 and 6893; the lamps do not move. Written at the join by the Builder from the whole suite's received value (20:53Z, November 29).
-const STATE = '4cca4cff87f9f411'
+// It was 4cca4cff87f9f411 until order P1 gave the ball another path in the Office frenzy (film 20.2 to 22.5 s of the pinball unit, and the state that follows until 32 s); the lamps' rule is as it was. Written by the pinball helper from `LAMPS_WAS=1` on the merged tree.
+const STATE = '1b8b0df60921384c'
 const FIRST = 4020
 const FRAMES = 2520
 const STEP = 1 / 240
 // The film frames on which some window has a ball in reach: the only frames of the film whose pictures differ from 308e96a1.
-const CHANGED = 575
+const CHANGED = 584
 // The same frames as runs, first and last of each.
-const RANGES: number[][] = [[4921, 4962], [5037, 5046], [5115, 5233], [5239, 5242], [5247, 5251], [5256, 5260], [5266, 5269], [5274, 5279], [5284, 5288], [5293, 5297], [5302, 5306], [5311, 5315], [5320, 5324], [5329, 5333], [5339, 5342], [5347, 5352], [5357, 5361], [5366, 5370], [5375, 5399], [5401, 5413], [5415, 5421], [5444, 5508], [5521, 5594], [5597, 5610], [5634, 5638], [5640, 5645], [5667, 5670], [5673, 5678], [5700, 5713], [5734, 5736], [5829, 5838], [5845, 5855], [6140, 6152], [6158, 6165], [6209, 6254], [6259, 6264]]
+const RANGES: number[][] = [[4921, 4962], [5037, 5046], [5115, 5245], [5273, 5286], [5314, 5370], [5375, 5399], [5401, 5413], [5415, 5421], [5444, 5508], [5521, 5594], [5597, 5610], [5634, 5638], [5640, 5645], [5667, 5670], [5673, 5678], [5700, 5713], [5734, 5736], [5829, 5838], [5845, 5855], [6140, 6152], [6158, 6165], [6209, 6254], [6259, 6264]]
 const context = (list: Shape[]): RealContext => ({ page: 'step3', list, byId: new Map(list.map((s) => [s.id, s])), time: 0, scroll: 0, turning: false, width: 1920, top: 0, tall: 1080, light: () => {} })
 const r6 = (n: number): number => Math.round(n * 1e6) / 1e6
 
