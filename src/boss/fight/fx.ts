@@ -66,7 +66,9 @@ function card(kind: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateria
   )
   m.frustumCulled = false
   m.visible = false
-  m.renderOrder = 30
+  // The balls are drawn over him (they are in the air between him and the lens or beside him). The flash and the ring of a blow are drawn UNDER him
+  // (the figure's own orders start at 6), so that the fist or the shoe that lands is a black shape on the white of its flash, not lost in it.
+  m.renderOrder = kind === 0 ? 30 : 5.5
   return m
 }
 
