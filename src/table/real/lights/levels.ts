@@ -40,7 +40,7 @@ if (typeof window !== 'undefined') {
 }
 
 // How a lamp answers a ball. A window in the floor rises as a ball rolls onto it and stands full when the ball is over its middle; a globe rests below full and flares when a ball strikes its post; the firehouse holds its red below full with a ball in the bay and throws it full on the frame of the catch and of the kick; the scoop of the letter tray flashes the Office on the same two frames.
-export const ANSWER = { reach: 0.55, globeRest: 0.62, globeReach: 1.1, heldRed: 0.6, catchSeconds: 0.3, kickSeconds: 1.2, scoopSeconds: 0.25, scoopFlash: 0.8 }
+export const ANSWER = { reach: 0.55, globeRest: 0.62, globeReach: 1.1, heldRed: 0.6, catchSeconds: 0.3, kickSeconds: 1.2, scoopSeconds: 0.25, scoopFlash: 0.8, deep: 0.8 }
 
 // How near the nearest ball is to a round thing, 1 when they touch (or, with `deep`, when the ball lies that many balls inside), 0 when the gap between them is `reach` balls or more.
 export function near(ctx: RealContext, id: string, reach: number, deep = 0): number {
@@ -63,7 +63,7 @@ export function near(ctx: RealContext, id: string, reach: number, deep = 0): num
 export function answer(ctx: RealContext, id: string): number {
   const v = ctx.byId.get(id)?.v
   const k = v !== undefined && v.length > 1 ? v[1]! : 1
-  return k <= 0 ? 0 : risen(k) * near(ctx, id, ANSWER.reach, 0.8)
+  return k <= 0 ? 0 : risen(k) * near(ctx, id, ANSWER.reach, ANSWER.deep)
 }
 
 const first = (ctx: RealContext, id: string, i: number, otherwise: number): number => {

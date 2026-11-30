@@ -15,7 +15,7 @@ import { BOARD, boardAt, DOORS, fixedShapes, movingShapes } from '../../table/dr
 import { APRON_Y, BALL, FLIP, FLIP_REACH, HIGHWAY_TOP, LAST_Y, MARQUEE_Y, MID, MOUTH, OUTLET, PAGE_H, PORT, TH, TIERS, TIER_Y, floorZ, holdOf, railAt, railLength, railOf, solids, table, tierAt } from '../../table/layout'
 import { drainWay, KNOCK, LET } from '../../table/real/frame/loader'
 import { ANSWER } from '../../table/real/lights/levels'
-import { stepOver } from '../../table/real/lights/over'
+import { placed, risen, stepLit, stepOver } from '../../table/real/lights/over'
 import { berth } from './director-arrow'
 import { CLOCK, filmOf, sceneOf } from './clock'
 import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
@@ -122,7 +122,7 @@ interface State {
   runs?: Run[]; hits?: number[]; bats?: number[]; ride?: number[]
 }
 
-type Rolled = State & { over?: Record<string, number> }
+type Rolled = State & { over?: Record<string, number>; lit?: Record<string, number[]> }
 const fresh = (): State => ({ mode: 'live', time: 0, t: 0, phase: 'wait', pull: 0, said: [], drops: 0, tows: 0, scroll: 0, floor: 0, opened: 0, result: 0, pressed: false, hold: 0, took: -1, home: -1, pan: [0, 0, 0, 1], arc: -9, blow: [0, 0, -9], snap: -9, sway: -9, lay: [0, -9], seen: -9, out: [-9, 0, 0], done: false, skipped: false, saved: false, score: 0, shut: false, dim: 0, struck: -9, face: [0, 0, 1, 0], hit: [0, 0], was: [0, 0, 1, 0], scoreAt: -9, scoreWas: 0, flipped: false, sink: [-1, 0, 0, 0, 0, 0], latch: -9, sv: 0, roll: [0, 0] })
 
 const flips = (take as unknown as { flips: [string, number, number][] }).flips
@@ -227,6 +227,7 @@ const DROP = { slow: 4, firm: 13.8, hold: 0.15, ramp: 0.8, over: 1.3 }
 // and at the second bend, which it reaches on the step its shadow does, it is its shadow and has the tube's pace. `ring`: the seconds after the release at which the ring opens (half a frame, so the first frame that shows it is the frame before the ball moves).
 const FALL = { still: 1 / 60, top: 46 / 60, ring: 1 / 120 }
 const STEP = 1 / stepHz
+const FRAME = Math.round(stepHz / config.film.fps)
 // The feed tube's first two bends: how far down the rail each lies, in balls, and the share of the ball's speed that the first leaves it.
 const BEND = (() => {
   const p = railOf('feed').points
@@ -328,6 +329,9 @@ export function makePage(): PageLogic {
   const rollOver = (): void => {
     const was = (s as Rolled).over
     let next: Record<string, number> | undefined
+    const shone = (s as Rolled).lit
+    let glow: Record<string, number[]> | undefined
+    const most = s.mode === 'film' ? glassMost() : 1
     for (const n of table.inserts) {
       let gap = 9
       machine().balls.forEach((b, i) => {
@@ -337,9 +341,15 @@ export function makePage(): PageLogic {
       })
       const k = stepOver(was?.[`insert.${n.id}`], gap, ANSWER.reach, STEP)
       if (k !== undefined) (next ??= {})[`insert.${n.id}`] = k
+      if (s.mode !== 'film') continue
+      const place = k === undefined ? 0 : placed(gap, ANSWER.reach, ANSWER.deep)
+      const lit = stepLit(shone?.[`insert.${n.id}`], k === undefined ? 0 : risen(Math.min(most, k)) * place, place, FRAME)
+      if (lit) (glow ??= {})[`insert.${n.id}`] = lit
     }
     if (next) (s as Rolled).over = next
     else delete (s as Rolled).over
+    if (glow) (s as Rolled).lit = glow
+    else delete (s as Rolled).lit
   }
   const glassMost = (): number => {
     if (s.saved) return s.still !== undefined && s.still[3] === 0 ? SAVE_HOLD.glass : 1
@@ -1564,7 +1574,8 @@ export function makePage(): PageLogic {
       if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
       const counts = (s as Rolled).over
       const most = s.mode === 'film' ? glassMost() : 1
-      if (counts) for (const shape of out) if (shape.id in counts) shape.v = [shape.v?.[0] ?? 0, Math.min(most, counts[shape.id]!)]
+      const caps = s.mode === 'film' ? (s as Rolled).lit : undefined
+      if (counts) for (const shape of out) if (shape.id in counts) shape.v = [shape.v?.[0] ?? 0, Math.min(most, counts[shape.id]!, caps?.[shape.id]?.[0] ?? 1)]
       out.push(hqPlate)
     },
     scroll: () => viewed(),
