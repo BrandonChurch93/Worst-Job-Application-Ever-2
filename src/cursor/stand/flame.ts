@@ -3,7 +3,7 @@ import { hash01 } from '../../core/random'
 import { STAND, tilt, type StandPose } from './rig'
 
 // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px round the flat arrow, `stand` round the standing figure. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest, and the widest is three times the narrowest. `shin`: how high a tongue between the lens and the figure stands. `line`: the ring's bright band. `glow`: the light behind the figure, its share of the figure's height and its strength.
-export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [78, 16] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [1.05, 1] as const, trail: 22, burst: 0.77, top: 0.66, gloss: [14, 0.8, 8, 2.5] as const, seed: 5209 } as const
+export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [112, 18] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [1.05, 1] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0.8, 8, 2.5] as const, seed: 5209 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
