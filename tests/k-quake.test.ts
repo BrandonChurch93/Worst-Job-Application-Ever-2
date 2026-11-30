@@ -57,7 +57,7 @@ describe('the ground under the charge', () => {
     }
   })
 
-  it('the pieces of the floor are unlike each other: 4 to 7 corners, uneven sides, 35 to 95 film px across with two big ones, the same every time, and no two of them touch', () => {
+  it('the lumps of the floor are unlike each other: 4 to 7 corners, uneven sides, 35 to 95 film px across with two big ones, unlike heights with two over 100 px, a slow turn, the same every time, and no two of them touch', () => {
     const list = pieces()
     expect(pieces()).toEqual(list)
     const span = (r: (typeof list)[number], i: number): number => {
@@ -78,6 +78,10 @@ describe('the ground under the charge', () => {
       expect(Math.max(...sides) / Math.min(...sides), `piece ${i}`).toBeGreaterThan(1.25)
     }
     expect(across.filter((v) => v >= 72).length).toBe(2)
+    const high = list.map((r) => rockAt(r, now({ echo: true, k: 1, beat: -1 })).z)
+    expect(Math.max(...high) / Math.min(...high)).toBeGreaterThan(2)
+    expect(high.filter((z) => z >= 100).length).toBeGreaterThanOrEqual(2)
+    for (const r of list) expect(Math.abs(rockAt(r, now({ echo: true, k: 1, beat: -1, t: 2 })).turn - rockAt(r, now({ echo: true, k: 1, beat: -1, t: 1 })).turn)).toBeCloseTo(QUAKE.echoTurn, 6)
     expect(new Set(list.map((r) => r.corners)).size).toBeGreaterThanOrEqual(4)
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
       const [p, q] = [list[i]!, list[j]!]

@@ -36,8 +36,9 @@ export const QUAKE = {
   echoDrop: 1.25,
   echoBand: 24,
   echoSlot: 30,
-  echoSize: [[27, 6], [14, 4], [25, 7], [21, 5], [13, 4], [18, 6]] as const,
-  echoShade: { way: [0.3, -0.26] as const, dark: 0.75, thin: 0.5, wide: 0.5, lean: 1.75 },
+  echoSize: [[27, 6, 75], [14, 4, 135], [25, 7, 100], [21, 5, 120], [13, 4, 60], [18, 6, 85]] as const,
+  echoShade: { way: [0.5, -0.43] as const, dark: 0.8, thin: 0.2, wide: 0.5 },
+  echoTurn: 0.3,
   echoOut: [64, 0.3] as const,
   echoHigh: [34, 96] as const,
   slabs: 5,
@@ -138,9 +139,9 @@ export function pieces(): Rock[] {
     const v = h(i, 82)
     const w = h(i, 83)
     const ax = h(i, 84) * TAU
-    const flat = Math.hypot(0.3, 0.95)
-    const [half, corners] = QUAKE.echoSize[i]!
-    return { kind: 2 as const, corners, a: deg * (Math.PI / 180), r: far, size: [half, half * (0.62 + 0.3 * u), 5 + 0.15 * half + 2 * v] as [number, number, number], from: 0.2 + 0.3 * h(i, 85), high: 55 + 45 * v, spin: (0.35 + 0.25 * u) * (i % 2 ? -1 : 1), axis: [(0.3 * Math.cos(ax)) / flat, (0.3 * Math.sin(ax)) / flat, 0.95 / flat] as [number, number, number], turn: w * TAU, seed: u }
+    const flat = Math.hypot(0.8, 0.6)
+    const [half, corners, high] = QUAKE.echoSize[i]!
+    return { kind: 2 as const, corners, a: deg * (Math.PI / 180), r: far, size: [half, half * (0.62 + 0.3 * u), half * (0.5 + 0.2 * v)] as [number, number, number], from: 0.2 + 0.3 * h(i, 85), high, spin: (0.35 + 0.25 * u) * (i % 2 ? -1 : 1), axis: [(0.8 * Math.cos(ax)) / flat, (0.8 * Math.sin(ax)) / flat, 0.6 / flat] as [number, number, number], turn: w * TAU, seed: u }
   })
 }
 
@@ -219,7 +220,7 @@ export function rockAt(r: Rock, q: QuakeNow): RockAt {
   if (q.echo && r.kind === 2) {
     const up = smooth((q.k * down - r.from) / (1 - r.from))
     const far = r.r + QUAKE.echoDrift * up
-    return { x: Math.cos(r.a) * far, y: Math.sin(r.a) * far, z: 0.5 - r.size[2] + r.high * up + 2 * up * Math.sin(t * 1.3 + r.turn), turn: r.spin * up + 0.05 * up * Math.sin(t * 0.9 + r.turn), scale: up > 0 ? 1 + 0.12 * up : 0, lift: up }
+    return { x: Math.cos(r.a) * far, y: Math.sin(r.a) * far, z: 0.5 - r.size[2] + r.high * up + 2 * up * Math.sin(t * 1.3 + r.turn), turn: (r.spin + Math.sign(r.spin) * QUAKE.echoTurn * t) * up, scale: up > 0 ? 1 + 0.12 * up : 0, lift: up }
   }
   if (q.echo) {
     const up = smooth(q.k * down * 1.4 - 0.17 - 0.4 * r.seed)
@@ -346,19 +347,28 @@ export function chunk(seed: number, n: number, taper: number, rough = 0): THREE.
   return meshOf(tris, tones)
 }
 
-// A piece the power-up breaks out, two units across: its flat white top on its own outline, a chipped rim of paler stone under it and a wall of dark broken stone below that.
+// A lump the power-up breaks out of the floor, two units across at its waist: its own outline there, a broken crown of paler stone over it, a darker broken underside, no flat face.
 export function shard(i: number, n: number): THREE.BufferGeometry {
   const seed = pieceSeed(i)
-  const top = outline(i, n).map(([x, y]) => [x, y, 1])
-  const rim = top.map(([x, y], k) => { const out = 0.98 + 0.12 * h(seed + k, 118); return [x! * out, y! * out, 0.15 + 0.45 * h(seed + k, 119)] })
-  const low = top.map(([x, y], k) => [x! * 0.8, y! * 0.8, -0.7 - 0.5 * h(seed + k, 105)])
+  const at = outline(i, n)
+  const waist = at.map(([x, y], k) => [x, y, -0.1 + 0.45 * h(seed + k, 118)])
+  const ring = (k: number, turn: number, lo: number, hi: number, z0: number, z1: number, salt: number): number[] => {
+    const [x, y] = at[k]!
+    const [c, d] = [Math.cos(turn), Math.sin(turn)]
+    const q = lo + (hi - lo) * h(seed + k, salt)
+    return [(x * c - y * d) * q, (x * d + y * c) * q, z0 + (z1 - z0) * h(seed + k, salt + 1)]
+  }
+  const crown = at.map((_, k) => ring(k, 0.35, 0.5, 0.85, 0.5, 0.95, 119))
+  const low = at.map((_, k) => ring(k, -0.3, 0.45, 0.85, -1.05, -0.55, 121))
+  const peak = [0.3 * (h(seed, 114) - 0.5), 0.3 * (h(seed, 115) - 0.5), 1]
+  const foot = [0.3 * (h(seed, 106) - 0.5), 0.3 * (h(seed, 107) - 0.5), -1.3]
   const tris: number[][] = []
   const tones: [number, number, number][] = []
-  const pale = (k: number, b: number): [number, number, number] => { const g = stoneOf(seed + k, b); return [g[0] * 1.8, g[1] * 1.8, g[2] * 1.8] }
+  const pale = (k: number, b: number): [number, number, number] => { const g = 0.4 + 0.22 * h(seed + k, b); return [g * 1.05, g, g * 0.92] }
   for (let k = 0; k < n; k++) {
     const j = (k + 1) % n
-    tris.push([0, 0, 1, ...top[k]!, ...top[j]!], [...top[k]!, ...rim[k]!, ...rim[j]!], [...top[k]!, ...rim[j]!, ...top[j]!], [...rim[k]!, ...low[k]!, ...low[j]!], [...rim[k]!, ...low[j]!, ...rim[j]!], [0, 0, -1.3, ...low[j]!, ...low[k]!])
-    tones.push(WHITE, pale(k, 120), pale(k, 121), stoneOf(seed + k, 108), stoneOf(seed + k, 109), stoneOf(seed + k, 110))
+    tris.push([...peak, ...crown[k]!, ...crown[j]!], [...crown[k]!, ...waist[k]!, ...waist[j]!], [...crown[k]!, ...waist[j]!, ...crown[j]!], [...waist[k]!, ...low[k]!, ...low[j]!], [...waist[k]!, ...low[j]!, ...waist[j]!], [...foot, ...low[j]!, ...low[k]!])
+    tones.push(pale(k, 123), pale(k, 124), pale(k, 125), stoneOf(seed + k, 108), stoneOf(seed + k, 109), stoneOf(seed + k, 110))
   }
   return meshOf(tris, tones)
 }
@@ -538,7 +548,6 @@ export function makeQuake(): Quake {
   const S = new THREE.Vector3()
   const A = new THREE.Vector3()
   const UP = new THREE.Vector3(0, 0, 1)
-  const LEAN = new THREE.Matrix4()
   const C = new THREE.Color()
   let draws = 0
 
@@ -604,13 +613,10 @@ export function makeQuake(): Quake {
         const open = q.boss ? bossClear(q.x + Math.cos(r.a) * r.r, q.y - Math.sin(r.a) * r.r, Math.max(r.size[0], r.size[1]) * 1.16, q.boss) : 1
         at.scale *= open
         const e = QUAKE.echoShade
-        const lean = e.lean * smooth(at.lift * 3)
-        const deep = r.size[2] * at.scale
         Y.setFromAxisAngle(UP, r.turn)
         Q.setFromAxisAngle(A.set(r.axis[0], r.axis[1], r.axis[2]), at.turn).multiply(Y)
-        S.set(r.size[0] * at.scale, r.size[1] * at.scale, deep)
-        LEAN.set(1, 0, -e.way[0] * lean, 0, 0, 1, -e.way[1] * lean, 0, 0, 0, 1, 0, 0, 0, 0, 1)
-        m4.compose(P.set(0, 0, 0), Q, S).premultiply(LEAN).setPosition(fx + at.x + e.way[0] * lean * deep, fy + at.y + e.way[1] * lean * deep, at.z)
+        S.set(r.size[0] * at.scale, r.size[1] * at.scale, r.size[2] * at.scale)
+        m4.compose(P.set(fx + at.x, fy + at.y, at.z), Q, S)
         rock.setMatrixAt(0, m4)
         rock.setColorAt(0, C.setRGB(1, 1, 1))
         P.set(fx + Math.cos(r.a) * r.r, fy + Math.sin(r.a) * r.r, 0.3)
