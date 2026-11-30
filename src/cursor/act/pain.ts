@@ -213,7 +213,7 @@ export function actOf(m: Marks): Acted {
 
 // What the hits leave on it, added up over the three, and the gold it carries after the power-up.
 // The ember at its burnt tip: a coal after the slam that dies to grey as it holds its breath, catches again small on MUSIC and grows into the gold of the power-up.
-export const EMBER = { coal: 0.3, caught: 0.16, full: 0.7, gold: 0.4 } as const
+export const EMBER = { coal: 0.3, caught: 0.16, full: 0.7, gold: 0.4, cools: 0.35 } as const
 export const STAY = { char: [0.42, 0.48, 0.54] as const, smoke: [0.5, 0.45, 0.7] as const, tremble: 0.22, gold: 0.75 } as const
 export function woundsOf(t: number, act: Acted): Pain {
   const h1 = t - caught()
@@ -225,7 +225,7 @@ export function woundsOf(t: number, act: Acted): Pain {
   const fresh = Math.max(h1 >= 0 ? 1 - ramp(h1, 0.1, 1.6) : 0, h3 >= 0 ? 1 - ramp(h3, 0.1, 1.6) : 0)
   const lit = ramp(t, at('MUSIC'), at('POWERUP'))
   const gold = t < at('POWERUP') ? EMBER.gold * lit * lit : mix(1, STAY.gold, ramp(t, at('ROUND2'), at('ROUND2') + 2)) * (1 - smooth(ramp(t, at('FALL'), at('DOWN'))))
-  const ember = h2 < 0 || t >= at('POWERUP') ? 0 : t < at('MUSIC') ? EMBER.coal * ramp(h2, 0, 0.4) * (1 - smooth(ramp(t, at('HOLD'), at('MUSIC') - 0.2))) : mix(EMBER.caught, EMBER.full, lit * lit) * ramp(t, at('MUSIC'), at('MUSIC') + 0.25)
+  const ember = h2 < 0 ? 0 : t >= at('POWERUP') ? EMBER.full * (1 - ramp(t, at('POWERUP'), at('POWERUP') + EMBER.cools)) : t < at('MUSIC') ? EMBER.coal * ramp(h2, 0, 0.4) * (1 - smooth(ramp(t, at('HOLD'), at('MUSIC') - 0.2))) : mix(EMBER.caught, EMBER.full, lit * lit) * ramp(t, at('MUSIC'), at('MUSIC') + 0.25)
   return {
     crack: Math.max(0.45 * on(h1), on(h2)) * out,
     char: (h3 >= 0 ? mix(STAY.char[1], STAY.char[2], on(h3)) : h2 >= 0 ? mix(STAY.char[0], STAY.char[1], on(h2)) : STAY.char[0] * on(h1)) * out,
