@@ -632,7 +632,7 @@ export function makeFinishFx(): FinishFx {
         shape.set(1, 1, 0, 0)
       }
       const flick = 0.85 + 0.15 * Math.sin(time * 23) * Math.sin(time * 7.3)
-      light?.({ x: p.x, y: p.y - 26 * big, z: p.ground + 44 * big, colour: GOLD, power: (1.3 * Math.min(1, k) + 2.5 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * flick * out, reach: 620 })
+      light?.({ x: p.x, y: p.y - 26 * big, z: p.ground + 44 * big, colour: GOLD, power: (1.3 * Math.min(1, k) + 2.5 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * flick * out * (fx.lamp ?? 1), reach: 620 })
     }
 
     const sky = fx.lens ?? fx.sky
