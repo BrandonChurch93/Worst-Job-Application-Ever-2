@@ -461,7 +461,8 @@ export function makePage(): PageLogic {
     }
     if (b.mode !== 'rail' || b.rail !== 'highway') return railPose()
     const r = railOf(b.rail)
-    const g = s.arc < -8 ? b.s : s.arc + BACK.lead + BACK.keep * (b.speed * BACK.lag - BACK.lead)
+    const lead = BACK.lead + BACK.keep * (b.speed * BACK.lag - BACK.lead)
+    const g = s.arc < -8 ? b.s : s.mode === 'film' ? b.s + RAILS.chase.lead + (s.arc + lead - b.s - RAILS.chase.lead) * smooth(Math.max(0, Math.min(1, (b.s - RAILS.chase.from) / (RAILS.chase.to - RAILS.chase.from)))) : s.arc + lead
     const c = soft(r, g)
     const e = soft(r, Math.max(0, g - BACK.behind))
     const a = soft(r, Math.min(railLength(r), g + BACK.aim))
