@@ -25,6 +25,16 @@ export interface StripPose { x: number; y: number; z: number; rot: number; tilt:
 
 // Everything the body can be asked to look like. Each number is 0 at rest unless it says otherwise.
 export interface BodyLook {
+  // The face's own light in the film's dark room, as a share of its colour. None when absent.
+  own?: number
+  // The film's hairline cracks from the place of each hit: a third for each hit taken. None when absent.
+  deep?: number
+  // How much of the gold's warmth the edge takes in the film's fight. None when absent.
+  warm?: number
+  // A small red glow in the middle of the soot at the tip, in the film's fight. None when absent.
+  ember?: number
+  // The soot's edge crumbles and its scorch runs down the arrow's edges, in the film's fight. None when absent.
+  soot?: number
   // Length along the arrow, 1 at rest. The body keeps its volume.
   stretch: number
   // Curl of the tail to one side, -1 to 1.
@@ -57,6 +67,8 @@ export interface BodyLook {
   crack: number
   // A flat body lifting off the page from its tail corner.
   peel: number
+  // A flat body lifting its tip off the floor, the rest peeling after it, 0 when not given.
+  rear?: number
   // A bulge that travels from tip to tail: how far along it is, 0 to 1, or -1 for none.
   gulp: number
   // The size of that bulge, 1 when not given.

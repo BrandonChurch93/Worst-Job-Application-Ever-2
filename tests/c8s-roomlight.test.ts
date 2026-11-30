@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
-import { room } from '../src/post/look'
-import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomShaft, roomShaftNow, setRoomStroke } from '../src/arena/roomlight'
+import { look, room } from '../src/post/look'
+import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, setRoomStroke } from '../src/arena/roomlight'
 import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 
 const C = { ...CUE, BREAKS_END: BREAKS[BREAKS.length - 1]!, END: SCENE.last }
@@ -14,13 +14,17 @@ describe('the room light of the film', () => {
     expect(roomLight(C.DARK + 30)).toBeGreaterThan(0)
   })
 
-  it('never brightens from DARK to a second after STAGE2, and stays between 0 and 1', () => {
-    let was = 0
-    for (let f = C.DARK; f <= C.STAGE2 + 60; f++) {
-      const v = roomLight(f)
-      expect(v).toBeGreaterThanOrEqual(was)
-      was = v
+  it('never brightens from DARK to ARRIVAL nor from FORMED to a second after STAGE2, is a quarter of the light from 24 frames before ARRIVAL, and stays between 0 and 1', () => {
+    for (const [from, to] of [[C.DARK, C.ARRIVAL], [C.FORMED, C.STAGE2 + 60]] as const) {
+      let was = 0
+      for (let f = from; f <= to; f++) {
+        const v = roomLight(f)
+        expect(v).toBeGreaterThanOrEqual(was)
+        was = v
+      }
     }
+    for (const f of [C.ARRIVAL - 24, C.ARRIVAL]) expect(1 - ROOM.dark * roomLight(f)).toBeCloseTo(0.25, 1)
+    expect(roomLight(C.FORMED)).toBeLessThan(roomLight(C.ARRIVAL))
     for (let f = C.TICK - 10; f <= C.END + 10; f += 0.5) {
       expect(roomLight(f)).toBeGreaterThanOrEqual(0)
       expect(roomLight(f)).toBeLessThanOrEqual(1)
@@ -32,9 +36,8 @@ describe('the room light of the film', () => {
     expect(roomLight(C.STAGE2)).toBeLessThan(1)
   })
 
-  it('opens in the WALK, with the shaft on the button', () => {
-    expect(roomLight(C.WALK + 240)).toBeLessThan(0.7)
-    expect(roomLight(C.PRESS)).toBeLessThan(roomLight(C.WALK))
+  it('holds the dusk through the WALK, where the shaft opens on the button', () => {
+    for (const f of [C.WALK, C.WALK + 240, C.PRESS, C.END]) expect(roomLight(f)).toBeGreaterThanOrEqual(0.9)
     expect(roomShaft(C.WALK)).toBe(0)
     expect(roomShaft(C.WALK + ROOM.shaft.frames)).toBe(1)
     expect(roomShaft(C.PRESS)).toBe(1)
@@ -81,15 +84,29 @@ describe('the room light of the film', () => {
     roomLightApply()
     expect(room.light).toBeCloseTo(1 - ROOM.dark)
     expect(room.env).toBeCloseTo(1 - ROOM.dark)
+    for (let i = 0; i < 3; i++) {
+      expect(look.key.colour[i]).toBeCloseTo(ROOM.tint.key[i]!)
+      expect(look.dome.colour[i]).toBeCloseTo(ROOM.tint.dome[i]!)
+    }
     setFilmFrame(null)
     roomLightApply()
     expect([room.light, room.env]).toEqual([1, 1])
+    expect(look.key.colour).toEqual([1.0, 0.975, 0.945])
+    expect(look.dome.colour).toEqual([1.0, 0.975, 0.945])
   })
 
   it('keeps no clock and no cue frames of its own, and reads no chance', () => {
     const own = fs.readFileSync('src/arena/roomlight.ts', 'utf8')
-    expect(own.match(/^import .*$/gm)).toEqual(["import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'", "import { room } from '../post/look'"])
+    expect(own.match(/^import .*$/gm)).toEqual(["import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'", "import { look, room } from '../post/look'", "import { shadowTall } from '../post/studio'"])
     expect(own).not.toMatch(/setFilmFrame|ROOM_CUES/)
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
+  })
+
+  it('gives a cool rim only in the run after the change and through the beams, none at 9150 and 9160, and none outside the film', () => {
+    for (const f of [SCENE.first, CUE.FORMED, 9150, 9160, 9205, 9320, CUE.VOLLEY, SCENE.last]) expect(roomRim(f)).toBe(0)
+    for (const f of [9170, 9180, 9195, 9330, 9354, 9430]) expect(roomRim(f)).toBe(1)
+    expect(roomRimNow()).toBe(0)
+    expect(ROOM.rim.high).toBeLessThan(0.1)
+    expect(ROOM.rim.colour[2]).toBeGreaterThan(ROOM.rim.colour[0])
   })
 })

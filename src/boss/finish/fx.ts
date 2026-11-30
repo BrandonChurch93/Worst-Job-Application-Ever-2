@@ -59,14 +59,14 @@ const add = { transparent: true, depthWrite: false, toneMapped: false, fog: fals
 function flameStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...add,
-    uniforms: { uTime: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uFull: { value: 0 } },
     vertexShader: /* glsl */ `
       attribute vec4 aFlame;
       varying vec2 vUv;
       varying vec4 vFlame;
       void main() { vUv = uv; vFlame = aFlame; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime;
+      uniform float uTime; uniform float uFull;
       varying vec2 vUv;
       varying vec4 vFlame;
       ${NOISE}
@@ -102,7 +102,7 @@ function flameStuff(): THREE.ShaderMaterial {
           // Gold: deep orange gold at the edge, white hot in the core, a lighter gold between that one sees through.
           col = mix(vec3(1.5, 0.75, 0.02), vec3(1.5, 0.45, 0.0), clamp(edge, 0.0, 1.0));
           col = mix(col, vec3(2.2, 2.0, 1.5), clamp(core, 0.0, 1.0));
-          a = lbody * k * min(1.0, 0.5 + 0.45 * edge + 0.5 * core) * smoothstep(0.0, 0.1, lt) * (1.0 - 0.22 * lt * lt);
+          a = lbody * k * min(1.0, 0.5 + 0.45 * edge + 0.5 * core + uFull) * smoothstep(0.0, 0.1, lt) * (1.0 - 0.22 * lt * lt);
         }
         if (a < 0.003) discard;
         gl_FragColor = vec4(col, min(1.0, a));
@@ -113,10 +113,10 @@ function flameStuff(): THREE.ShaderMaterial {
 function glowStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...add,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uBurst: { value: 0 }, uRing: { value: 1 }, uCrackle: { value: 0 }, uDark: { value: 0 }, uCold: { value: 0 }, uWide: { value: new THREE.Vector4(1, 1, 0, 0) } },
+    uniforms: { uTime: { value: 0 }, uGround: { value: 1 }, uK: { value: 0 }, uBurst: { value: 0 }, uRing: { value: 1 }, uCrackle: { value: 0 }, uDark: { value: 0 }, uCold: { value: 0 }, uWide: { value: new THREE.Vector4(1, 1, 0, 0) } },
     vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime; uniform float uK; uniform float uBurst; uniform float uRing; uniform float uCrackle; uniform float uDark; uniform float uCold; uniform vec4 uWide;
+      uniform float uTime; uniform float uGround; uniform float uK; uniform float uBurst; uniform float uRing; uniform float uCrackle; uniform float uDark; uniform float uCold; uniform vec4 uWide;
       varying vec2 vUv;
       ${NOISE}
       void main() {
@@ -128,7 +128,7 @@ function glowStuff(): THREE.ShaderMaterial {
         float lick = fbm(vec2(cos(ang), sin(ang)) * 3.0 + uTime * vec2(0.4, -0.9));
         float edge = 0.4 + 0.07 * (lick - 0.5) + 0.42 * uBurst;
         float ring = exp(-pow((r - edge) / (0.035 + 0.05 * uBurst), 2.0)) * (0.6 + 0.8 * lick) * uRing;
-        float pool = exp(-r * r * 5.5) * 0.5 + exp(-r * r * 2.2) * 0.12;
+        float pool = (exp(-r * r * 5.5) * 0.5 + exp(-r * r * 2.2) * 0.12) * uGround;
         float jump = floor(uTime * 15.0);
         float field = fbm(p * 3.4 + jump * 7.31);
         // The crackle keeps off the figure: it jumps round it, thin.
@@ -140,8 +140,8 @@ function glowStuff(): THREE.ShaderMaterial {
         // The power-up lights the air: a soft warm glow round the whole figure and a brighter pool on the ground inside the ring. Both are brighter than white and thin, so they add light; neither has an edge.
         vec2 h = vec2(whole.x, whole.y + uWide.w) * vec2(1.25, 1.1);
         float soft = smoothstep(1.0, 0.6, abs(whole.x)) * smoothstep(1.0, 0.6, abs(whole.y));
-        float halo = exp(-dot(h, h) * 3.4) * 0.18 * min(1.0, uK) * uRing * (1.0 - 0.5 * uBurst) * soft;
-        float hot = exp(-r * r * 7.0) * 0.42 * min(1.0, uK) * uRing * (1.0 - uBurst);
+        float halo = exp(-dot(h, h) * 3.4) * 0.18 * min(1.0, uK) * uRing * (1.0 - 0.5 * uBurst) * soft * uGround;
+        float hot = exp(-r * r * 7.0) * 0.42 * min(1.0, uK) * uRing * (1.0 - uBurst) * uGround;
         if (max(a, max(halo, hot)) < 0.002) discard;
         vec3 col = mix(mix(vec3(1.5, 0.72, 0.1), vec3(1.9, 1.3, 0.4), clamp(ring, 0.0, 1.0)), vec3(2.4, 1.25, 0.1), clamp(arcs * 1.6, 0.0, 1.0));
         col = mix(col, vec3(0.8, 1.25, 2.2), uCold);
@@ -529,6 +529,8 @@ export function makeFinishFx(): FinishFx {
     const side = fx.lens && backOf(p, fx.lens.eye) ? -1 : 1
     if (glow.visible) {
       flameMat.uniforms.uTime!.value = time
+      flameMat.uniforms.uFull!.value = fx.full ?? 0
+      glowMat.uniforms.uGround!.value = fx.ground ?? 1
       glowMat.uniforms.uTime!.value = time
       glowMat.uniforms.uK!.value = Math.min(1.2, Math.max(k, 0.55 * fx.crackle))
       glowMat.uniforms.uRing!.value = fx.ring
@@ -536,7 +538,7 @@ export function makeFinishFx(): FinishFx {
       glowMat.uniforms.uCold!.value = fx.beam ? 1 : 0
       glowMat.uniforms.uDark!.value = 0.75 * Math.min(1, fx.crackle) * (1 - fx.ring)
       glowMat.uniforms.uBurst!.value = fx.burst
-      const grow = (0.3 + 0.7 * Math.min(1, k) + 0.9 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * out
+      const grow = (0.3 + 0.7 * Math.min(1, k) + 0.9 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * out * (fx.tall ?? 1)
       const d = flameData.array as Float32Array
       let n = 0
       // In the power-up (`ring` 1) the fire is the pose sheet's: thin wisps that rise from the ring, as high as the fists at both sides, low between. Without the ring it stands behind the whole figure.
