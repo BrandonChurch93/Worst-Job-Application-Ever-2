@@ -18,10 +18,11 @@ import { ANSWER } from '../../table/real/lights/levels'
 import { stepOver } from '../../table/real/lights/over'
 import { berth } from './director-arrow'
 import { CLOCK, filmOf, sceneOf } from './clock'
-import { HIT_EVENT, PACE } from './pace'
+import { HIT_EVENT, PACE, SINK } from './pace'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
-import { FRENZY, noted, RIOT, riotAim, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
+import { ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN } from './routes'
+import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
 import { frameLag, RATTLE, ringShape, showOn, trailShape } from './show'
 import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
 import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
@@ -111,6 +112,7 @@ interface State {
   scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
   join?: Join
   still?: number[]
+  runs?: Run[]; hits?: number[]; bats?: number[]
 }
 
 type Rolled = State & { over?: Record<string, number> }
@@ -201,7 +203,6 @@ const PLUNGE = { reach: 0.24, sink: 5 / 60, grow: 2, lead: 0.35, floor: 2, long:
 // The words of the page that lean to the port while it pulls.
 // Where the film's ball is shot on the street before the firehouse opens: the face of the bank's targets, in balls from the left and down the tier.
 const BANK = [4.9, 4.35]
-const BANKED = table.targets.filter((g) => g.id.startsWith('street.bank.drop')).map((g) => `drop-target:${g.id}`)
 // The holds of the live table, which is played and keeps the times it had: when the inbox lights, by when the ball is in it, and when the firehouse kicks it out.
 const HOLDS = { inboxOn: 17.9, inboxBy: 19.1, scoopKick: 29.35 }
 const LEANERS = ['heading', 'subline', 'intro']
@@ -525,8 +526,9 @@ export function makePage(): PageLogic {
     const x = at.x
     const y = at.y
     const say = (name: string, hits = false) => io.emit(name, x, y, hits)
-    const struck = strikeOf(e, machine().frenzy > 0)
+    const struck = strikeOf(e, machine().frenzy > 0, s.mode === 'film' && s.t >= FRENZY.to)
     if (struck) {
+      if (s.mode === 'film' && e.name !== 'rebound') (s.hits ??= [])[e.ball] = s.t
       s.fx = noted(s.fx, s.t, e, struck, e.name === RUN.name && from ? Math.max(0, from.z - floorZ(from.tier)) : 0)
       if (s.mode === 'film') io.emit(`${HIT_EVENT}:${e.ball}:${struck.id}:${struck.hard}:${struck.loot}`, e.x, e.y, false)
       if (e.ball === 0) io.emit(`strike:${struck.id}:${struck.hard}`, x, y, false)
@@ -747,9 +749,20 @@ export function makePage(): PageLogic {
     on['office.inbox'] = t >= H().inboxOn && t < X().eject
     const inbox = b.tier === 1 && t >= H().inboxOn - SHOT.back && t < X().eject ? lob(holdOf('office.inbox').c, SHOT.inbox, H().inboxBy, 'office', X().eject - slide[2]!, H().inboxOn - slide[7]!) : 0
     const wild = !live && b.tier === 1 && t >= FRENZY.from && t < FRENZY.to
-    const riot = !live && b.tier === 2 && t >= RIOT.from && t < RIOT.to && !(t >= RIOT.last && BANKED.some((id) => mc.since(id) < 9))
+    const riot = !live && b.tier === 2 && t >= RIOT.from && t < RIOT.to
     const turn = wild && !ghost && RICOCHET.path === 'ricochet' && s.join && t < s.join.t - STEP / 2 ? s.join : null
-    mc.frenzy = turn ? rampSpeed(t, FRENZY.from, turn.t) : wild ? FRENZY.speed : riot ? RIOT.speed : 0
+    mc.frenzy = turn ? rampSpeed(t, FRENZY.from, turn.t) : wild ? FRENZY.speed : riot ? ROUTE.most : 0
+    const routed = (i: number, route: readonly Stop[], y0: number, home: Stop | null, gate: string | null = null): void => {
+      const k = mc.balls[i]!
+      if (k.mode !== 'plane') return
+      const runs = (s.runs ??= [])
+      const r = routeStep(route, runs[i], k.x - MID, k.y - y0, k.vx, k.vy, t, t - (s.hits?.[i] ?? -9) < STEP * 1.5, home, gate)
+      runs[i] = r.run
+      if (r.bat > 0) (s.bats ??= [-9, -9])[r.bat - 1] = t + ROUTE.flip
+      if (!r.kick) return
+      mc.kick(i, r.kick[0]!, r.kick[1]!)
+      if (r.name) emitTable(io, { name: 'rebound', ball: i, id: r.name, x: k.x, y: k.y })
+    }
     const hammer = (f: { speed: number; slow: number; gap: number; cone: number }, y0: number, id: string, to: readonly number[]): void => {
       const last = s.fx && s.fx.length > 0 ? s.fx[s.fx.length - STRIKE.each + 1]! : -9
       mc.magnet = null
@@ -833,10 +846,10 @@ export function makePage(): PageLogic {
       }
     }
     if (t >= X().officeBy + 2) for (let i = 1; i < mc.balls.length; i++) if (mc.balls[i]!.mode !== 'none') mc.remove(i)
-    on['street.firehouse'] = (live || t >= X().firedOn) && t < H().scoopKick + 0.3
+    on['street.firehouse'] = (live || t >= X().firedOn || t >= RIOT.last) && t < H().scoopKick + 0.3
     const street = b.tier !== 2 ? 0 : t < H().scoopKick ? lob(holdOf('street.firehouse').mouth!, SHOT.fire, X().firedBy, 'street', H().scoopKick - slide[2]!, X().firedBy - slide[8]!) : t >= X().flapOn && t < X().highwayEnd ? lob(railOf('highway').points[0]!, SHOT.flap, X().flapBy, 'street', X().highwayEnd - slide[3]!, X().flapOn) : 0
     if (b.tier === 2 && b.mode === 'plane') {
-      if (riot) hammer(RIOT, Y2, 'street.rail', riotAim(b.x - MID, b.y - Y2, b.vy, t))
+      if (riot) routed(0, STREET_RUN, Y2, t >= RIOT.last ? STREET_END : null, STREET_GATE)
       else if (t < H().scoopKick) {
         const c = holdOf('street.firehouse').mouth!
         if (!live && t >= X().firedTow) towTo('street.firehouse')
@@ -851,8 +864,10 @@ export function makePage(): PageLogic {
       } else if (t >= X().spiralEnd && t < T.streetOpen - SHOT.back) mc.shot = [MID + 1.2, Y2 + 2.2, SHOT.save]
       else {
         if (t >= T.streetOpen - SHOT.back) mc.aim = [MID, Y2 + MOUTH.v, lean]
-        if (!live && t >= T.streetBy) towGate(2)
-        else if (t >= T.streetOpen) mc.magnet = [MID, Y2 + 11.2, PULL.gate]
+        if (!live && t >= SINK.from && b.mode === 'plane' && b.tier === 2) {
+          s.tows++
+          mc.tow(0, MID, Y2 + MOUTH.hole, Math.hypot(MID - b.x, Y2 + MOUTH.hole - b.y) / ((Math.round((SINK.at - t) / STEP) + 0.99) * STEP), 'gate:2')
+        } else if (t >= T.streetOpen) mc.magnet = [MID, Y2 + 11.2, PULL.gate]
       }
     }
     if (street === 2) sink()
@@ -1410,8 +1425,9 @@ export function makePage(): PageLogic {
     },
     script(film: number): Pointer {
       const time = sceneOf(film)
-      const flipLeft = held('L', time)
-      const flipRight = held('R', time)
+      const up = s.mode === 'film' && s.bats ? s.bats : [-9, -9]
+      const flipLeft = held('L', time) || s.t < up[0]!
+      const flipRight = held('R', time) || s.t < up[1]!
       if (time < T.streetBy) {
         const at = filmHand(film, HANDOFF, port, TURN_HALF, T.arrive, FIGHT_END)
         return { x: at.x, y: at.y, down: false, flipLeft, flipRight }
