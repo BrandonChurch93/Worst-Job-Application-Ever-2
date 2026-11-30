@@ -2,7 +2,7 @@
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 import * as THREE from 'three'
 import { makeArms, unseated, ARM, type Arms } from '../act/arms'
-import { OUTLINE, UNIT, restLook, type BodyModel } from '../contract'
+import { OUTLINE, OUTLINE_BOX, UNIT, restLook, type BodyModel } from '../contract'
 import { makeBody } from '../model/body'
 import { wornBody } from '../act/pain'
 import { makeFlame } from '../act/flame'
@@ -349,9 +349,11 @@ export function makeStand(): Stand {
   // A point of the outline, as the body is drawn now, in the figure's plane.
   const onBody = (ux: number, uy: number, out: THREE.Vector3): THREE.Vector3 => body.anchor(ux, uy, out).applyEuler(body.root.rotation).add(body.root.position)
 
+  const heart = new THREE.Vector3()
   const apply = (p: StandPose, time: number, shade = 1, fall: [number, number] | null = null): void => {
-    flame.apply(p, time)
     pose(p, time)
+    onBody(OUTLINE_BOX.w / 2, OUTLINE_BOX.h / 2, heart)
+    flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p))])
     layShadow(shade * Math.min(1, p.rise * 2.5), fall)
   }
 

@@ -3,7 +3,7 @@ import { hash01 } from '../../core/random'
 import type { StandPose } from '../stand/rig'
 
 // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest. `front`: the share of its height a tongue between the lens and the figure keeps.
-export const FLAME = { r: 60, tongues: 56, small: 44, tall: [54, 12] as const, wide: 34, front: 0.3, line: 1.7, wash: 0.1, seed: 5209 } as const
+export const FLAME = { r: 60, tongues: 56, small: 44, tall: [92, 16] as const, wide: 34, front: 0.3, line: 1.7, wash: 0.1, seed: 5209 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -26,7 +26,7 @@ function tongueStuff(): THREE.ShaderMaterial {
         float s = length(modelMatrix[0].xyz);
         vec4 foot = viewMatrix * modelMatrix * vec4(aFoot, 1.0);
         vec4 mid = viewMatrix * modelMatrix * vec4(uMid, 1.0);
-        vec2 up = (viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xy + vec2(0.0, 0.3);
+        vec2 up = (viewMatrix * vec4(normalize(modelMatrix[2].xyz), 0.0)).xy + vec2(0.0, 0.3);
         up = normalize(up);
         float near = smoothstep(-0.25, 0.45, (foot.z - mid.z) / max(uR * s, 1e-3));
         float side = smoothstep(0.35, 0.95, abs(foot.x - mid.x) / max(uR * s, 1e-3));
@@ -40,7 +40,7 @@ function tongueStuff(): THREE.ShaderMaterial {
       ${NOISE}
       void main() {
         float seed = vShape.z;
-        float tall = 0.66 + 0.34 * vn(vec2(seed * 31.0, uTime * 3.1 + seed * 7.0));
+        float tall = 0.74 + 0.26 * vn(vec2(seed * 31.0, uTime * 3.1 + seed * 7.0));
         float t = clamp(vUv.y / tall, 0.0, 1.0);
         float sway = sin(t * 5.2 + seed * 40.0 - uTime * 5.5) * 0.2 * t + (fbm(vec2(seed * 9.0, t * 2.6 - uTime * 2.4)) - 0.5) * 0.42 * t;
         float x = (vUv.x - 0.5) * 2.0 - sway - vShape.w * 0.42 * pow(t, 2.6);
@@ -48,7 +48,7 @@ function tongueStuff(): THREE.ShaderMaterial {
         float ax = abs(x);
         float body = smoothstep(w, w * 0.7, ax) * step(vUv.y, tall);
         float rip = fbm(vec2(x * 7.0 + seed * 13.0, t * 6.0 - uTime * 3.4));
-        body *= smoothstep(-0.12, 0.02, rip + 0.2 - 0.8 * smoothstep(0.45, 1.0, t));
+        body *= smoothstep(-0.12, 0.02, rip + 0.25 - 0.8 * smoothstep(0.55, 1.0, t));
         float edge = smoothstep(w * 0.3, w * 0.8, ax);
         float core = smoothstep(w * 0.45, 0.0, ax) * (1.0 - t);
         vec3 col = mix(vec3(2.1, 1.25, 0.22), vec3(1.6, 0.52, 0.03), smoothstep(0.25, 0.95, t));
@@ -87,7 +87,7 @@ function ringStuff(): THREE.ShaderMaterial {
   })
 }
 
-export interface Flame { object: THREE.Object3D; apply(p: StandPose, time: number): void; dispose(): void }
+export interface Flame { object: THREE.Object3D; apply(p: StandPose, time: number, mid: readonly [number, number]): void; dispose(): void }
 
 export function makeFlame(): Flame {
   const object = new THREE.Group()
@@ -117,15 +117,15 @@ export function makeFlame(): Flame {
   object.visible = false
   return {
     object,
-    apply(p, time) {
+    apply(p, time, mid) {
       const f = p.flame
       object.visible = f !== undefined && f.k > 0.01
       if (!f || !object.visible) return
       const big = p.scale ?? 1
-      const r = FLAME.r * big * (0.55 + 0.45 * Math.min(1, f.grown)) * (1 + 0.22 * f.burst)
-      const cx = p.x - 960
-      const cy = 540 - p.y
-      const z = p.ground + 0.9
+      const r = FLAME.r * (0.55 + 0.45 * Math.min(1, f.grown)) * (1 + 0.22 * f.burst)
+      const z = 0.9 / big
+      const cx = mid[0] * (1 - p.rise)
+      const cy = mid[1] * (1 - p.rise)
       const k = Math.min(1, f.k)
       const high = (0.35 + 0.65 * k) * (1 + 0.9 * f.burst) * (0.55 + 0.45 * p.rise)
       const fa = foot.array as Float32Array
@@ -141,9 +141,9 @@ export function makeFlame(): Flame {
         fa[j * 3] = cx + Math.cos(ph) * r * off
         fa[j * 3 + 1] = cy + Math.sin(ph) * r * off
         fa[j * 3 + 2] = z
-        const tall = small ? 5 + 7 * pick : FLAME.tall[1] + (FLAME.tall[0] - FLAME.tall[1]) * Math.pow(pick, 2.2)
-        sa[j * 4] = (small ? 0.45 : 0.62 + 0.38 * pick) * FLAME.wide * big
-        sa[j * 4 + 1] = tall * big * high
+        const tall = small ? 5 + 7 * pick : FLAME.tall[1] + (FLAME.tall[0] - FLAME.tall[1]) * Math.pow(pick, 1.8)
+        sa[j * 4] = (0.4 + 0.6 * Math.min(1, tall / 60)) * FLAME.wide
+        sa[j * 4 + 1] = tall * high
         sa[j * 4 + 2] = seed + (small ? 0.37 : 0.61)
         sa[j * 4 + 3] = (hash01(i, 5, FLAME.seed) < 0.5 ? -1 : 1) * (0.5 + 0.5 * hash01(i, 6, FLAME.seed))
       }
@@ -155,11 +155,11 @@ export function makeFlame(): Flame {
       ;(u.uMid!.value as THREE.Vector3).set(cx, cy, z)
       u.uR!.value = r
       u.uFront!.value = FLAME.front + (1 - FLAME.front) * (1 - p.rise)
-      ring.position.set(cx, cy, p.ground + 0.7)
+      ring.position.set(cx, cy, 0.7 / big)
       ring.scale.set(2.6 * r, 2.6 * r, 1)
       ringMat.uniforms.uTime!.value = time
       ringMat.uniforms.uK!.value = Math.min(1, k * 1.15)
-      ringMat.uniforms.uLine!.value = (FLAME.line * big) / r
+      ringMat.uniforms.uLine!.value = FLAME.line / r
     },
     dispose() {
       geo.dispose()
