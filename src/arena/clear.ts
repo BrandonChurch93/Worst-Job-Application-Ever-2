@@ -5,14 +5,15 @@ import { FALLEN } from '../boss/plan'
 import { SIZE } from '../boss/look1/pose'
 import { kneelSpot } from '../boss/finish/acting'
 import { LAST } from '../boss/tune'
-import { feetFor } from '../cursor/stand/rig'
 import { lineOf } from './breaks'
 import { rnd } from './change'
 import { ARENA, PAGE, PANES, PILLARS } from './layout'
 
 // stand: the far end of the kept line (the fight's LAST.stand as it was without the look; the Builder's ruling names it and a test holds it, and no rest place on the live site moves). kneel: where it kneels after. button: where the button is left. clear: px kept free round them and round the line from the stand to the button.
-// figure: where the finish puts the standing figure for the charge and the blast now, read by name; it lies on the kept line. feet: where its feet are then.
-export const KEEP = { stand: { x: 440, y: 650 }, kneel: { x: 816, y: 650 }, button: { x: FALLEN.x, y: FALLEN.y }, clear: 140, figure: { x: LAST.stand[0], y: LAST.stand[1] }, feet: feetFor({ x: LAST.stand[0], y: LAST.stand[1] }) }
+// figure: where the finish puts the standing figure for the charge and the blast now, read by name; it lies on the kept line. feet: where its feet are then,
+// as plain numbers: the standing figure itself is reached from nowhere but the finish (tests/b-finish.test.ts), so its `feetFor` is not taken in here; my test holds
+// these numbers to feetFor(LAST.stand).
+export const KEEP = { stand: { x: 440, y: 650 }, kneel: { x: 816, y: 650 }, button: { x: FALLEN.x, y: FALLEN.y }, clear: 140, figure: { x: LAST.stand[0], y: LAST.stand[1] }, feet: { x: 567.316, y: 741.789 } }
 export const RUBBLE_EACH = 11
 export const SHARDS_EACH = 22
 // How long the toppled part of a pillar is, and how far from its foot it lies when nothing is in the way.
