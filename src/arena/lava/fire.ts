@@ -218,15 +218,24 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         float big = lavaFbm( q );
         float fine = lavaFbm( q * 2.7 + vec2( 5.2, - uTime * 2.4 ) );
         // Its body holds its width over its lower half and closes above; what rises through it pulls its head into two or three licks.
-        float shape = ( 0.5 + 0.5 * sin( min( 1.0, y * 3.0 ) * 1.5708 ) ) * pow( max( 1.0 - y, 0.0 ), 0.5 + 0.45 * vOwn.g );
+        // (It never closes to a point: its head stays a third as wide as its body and goes out by thinning, so no tip is a spike.)
+        float shape = ( 0.5 + 0.5 * sin( min( 1.0, y * 3.0 ) * 1.5708 ) ) * ( 0.34 + 0.66 * pow( max( 1.0 - y, 0.0 ), 0.5 + 0.45 * vOwn.g ) );
         float mid = abs( x - sway + ( big - 0.5 ) * 0.42 * y );
         float dens = clamp( 1.0 - mid / max( 0.44 * shape, 1e-3 ), 0.0, 1.0 );
         dens = dens * dens * ( 3.0 - 2.0 * dens );
         // Toward the tip the thin places go first: the head frays, nothing comes away as a piece.
-        dens *= 1.0 - 0.97 * smoothstep( 0.1, 0.85, y ) * ( 1.0 - smoothstep( 0.34, 0.66, big ) );
+        dens *= 1.0 - 0.97 * smoothstep( 0.1, 0.85, y ) * ( 1.0 - smoothstep( 0.24, 0.76, big ) );
         dens *= 0.62 + 0.76 * fine;
+        // Licks: streams that climb faster than the body and part it, so its middle is strands of fire with darker gaps between them,
+        // never one plate. Not in its head: a strand carried to the top would stand there as a spike.
+        float lick = lavaFbm( vec2( ( x - sway ) * 7.0 + seed * 1.7, y * 1.5 - uTime * 5.2 ) );
+        dens *= mix( 1.0, 0.42 + 1.05 * smoothstep( 0.22, 0.78, lick ), smoothstep( 0.06, 0.4, y ) * ( 1.0 - smoothstep( 0.42, 0.78, y ) ) );
+        dens = min( dens, 1.0 );
         dens *= smoothstep( 0.0, 0.04, y );
-        float a = smoothstep( 0.0, 0.6, dens ) * vOwn.r;
+        // The whole of it thins upward and is gone before its top: gas that goes out, not a shape that ends.
+        dens *= 1.0 - smoothstep( 0.42, 0.98, y );
+        // No edge anywhere: from nothing at its rim to full only in its middle.
+        float a = dens * dens * ( 3.0 - 2.0 * dens ) * vOwn.r;
         if ( a < 0.01 ) discard;
         // Deep red where it is thin (its edge, its wisps), orange in the body, yellow low in the middle. No white, and never a flat
         // plate of one colour: the heat follows what rises through it.
