@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
-import { STAND, type StandPose } from './rig'
+import { STAND, tilt, type StandPose } from './rig'
 
 // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px round the flat arrow, `stand` round the standing figure. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest, and the widest is three times the narrowest. `shin`: how high a tongue between the lens and the figure stands. `line`: the ring's bright band. `glow`: the light behind the figure, its share of the figure's height and its strength.
-export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [78, 16] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [1.05, 1] as const, trail: 22, burst: 0.77, top: 0.66, seed: 5209 } as const
+export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [78, 16] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [1.05, 1] as const, trail: 22, burst: 0.77, top: 0.66, gloss: [14, 0.8, 8, 2.5] as const, seed: 5209 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -169,12 +169,28 @@ export function makeFlame(): Flame {
       }`
   })
   const trail = new THREE.Mesh(ringGeo, trailMat)
+  const glossMat = [1, -1].map((side) => new THREE.ShaderMaterial({
+    ...over, depthTest: false, blending: THREE.AdditiveBlending,
+    uniforms: { uK: { value: 0 }, uSize: { value: FLAME.gloss[0] }, uSide: { value: side } },
+    vertexShader: /* glsl */ `uniform float uSize; varying vec2 vUv; void main() { vUv = uv; vec4 at = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); at.xy += (uv - 0.5) * uSize * length(modelViewMatrix[0].xyz); gl_Position = projectionMatrix * at; }`,
+    fragmentShader: /* glsl */ `
+      uniform float uK; uniform float uSide; varying vec2 vUv;
+      void main() {
+        vec2 q = (vUv - 0.5) * 2.0;
+        q.x *= uSide;
+        q = vec2(q.x * 0.82 + q.y * 0.57, (q.y * 0.82 - q.x * 0.57) * 2.6);
+        float a = exp(-dot(q, q) * 5.0) * uK;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(1.0, 0.84, 0.52, a);
+      }`
+  }))
+  const gloss = glossMat.map((m) => new THREE.Mesh(ringGeo, m))
   const cardGeo = new THREE.BufferGeometry()
   cardGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3))
   cardGeo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2))
   cardGeo.setIndex([0, 1, 2, 0, 2, 3])
   const glow = new THREE.Mesh(cardGeo, glowMat)
-  for (const [m, order] of [[glow, 6.4], [ring, 8.2], [trail, 8.3], [tongues, 8.6]] as const) {
+  for (const [m, order] of [[glow, 6.4], [ring, 8.2], [trail, 8.3], [tongues, 8.6], [gloss[0]!, 8.4], [gloss[1]!, 8.4]] as const) {
     m.frustumCulled = false
     m.castShadow = false
     m.receiveShadow = false
@@ -244,6 +260,14 @@ export function makeFlame(): Flame {
       ringMat.uniforms.uK!.value = Math.min(1, k * 1.15)
       ringMat.uniforms.uLine!.value = FLAME.line / r
       const flash = f.flash ?? 0
+      const t = tilt(p)
+      for (let i = 0; i < 2; i++) {
+        const h = p.hands[i]!
+        const y = h[1] + FLAME.gloss[2]
+        gloss[i]!.visible = flat < 0.5 && p.arms > 0.6
+        gloss[i]!.position.set(h[0] + Math.sign(h[0]) * FLAME.gloss[3], y * Math.cos(t) - h[2] * Math.sin(t), y * Math.sin(t) + h[2] * Math.cos(t))
+        glossMat[i]!.uniforms.uK!.value = FLAME.gloss[1] * k * (1 - flat) * Math.min(1, p.arms)
+      }
       glow.visible = flat < 0.98
       const g = glowMat.uniforms
       g.uK!.value = FLAME.glow[1] * k * (1 - flat)
@@ -259,6 +283,7 @@ export function makeFlame(): Flame {
       ringMat.dispose()
       glowMat.dispose()
       trailMat.dispose()
+      for (const m of glossMat) m.dispose()
       cardGeo.dispose()
     }
   }
