@@ -17,8 +17,9 @@ const OPEN = { lead: [1.1, 0.72], ease: [0.3, 0.62], swing: 9, clear: 1.5, up: 0
 const WRAP = { low: 0.76, rise: 0.22, dive: 1.05, tip: 0.5, under: -1.4, thumb: [1.7, 5.2, 2.1], turn: 0.3, flat: 0.12 }
 
 export interface Arms extends ArmsModel {
-  // How far the arms have grown, 0 to 1 and a little over: the hands swell with it.
+  // How far the arms have grown, 0 to 1 and a little over: the hands swell with it. `each`: each arm's own share of it.
   grown: number
+  each?: [number, number] | null
   // How thick the hoses are and how large the hands, as a share of the approved arms: 1 everywhere but on the standing figure.
   bulk: number
   glove: number
@@ -422,7 +423,7 @@ export const makeArms: (() => Arms) | null = () => {
     turned: [null, null],
     taut: 0,
     apply(from: [THREE.Vector3, THREE.Vector3], to: [THREE.Vector3, THREE.Vector3], look: ArmsLook): void {
-      for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown, arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!, Math.min(1, Math.max(0, arms.taut)))
+      for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown * (arms.each?.[i] ?? 1), arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!, Math.min(1, Math.max(0, arms.taut)))
       position.needsUpdate = true
       normal.needsUpdate = true
       sunk.needsUpdate = true
