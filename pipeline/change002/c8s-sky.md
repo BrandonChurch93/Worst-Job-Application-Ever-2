@@ -105,3 +105,11 @@ No test draws a film frame of the boss page and keeps its hash: `rg -l "renderFi
 - MEASURED at 8000 on the draft: seconds a frame 2.33 (2.41 without it), so no cost. Floor pixel (480,420): (129,115,120) without, (120,103,106) with.
 - What it does: the flat floor loses key light and goes a more even grey; the pillars' shadows do not grow long, they fade. Two causes, both outside the sky's files: the key's area is wide (radius 0.34 rad, so a shadow softens fast with height), and shadows are worked out in a world where everything above 8 px keeps a fifth of its height (look.shadowHeights, written into the surfaces' shader when they are made, src/post/studio.ts).
 - Decision: not kept. The drawn long shadows stay until the Builder rules on the squash.
+
+## Where a bolt lands, the wheel, the charge
+
+- Where a full stroke lands: a flare (one point sprite, additive, order 33) and, for the strokes the cues call, a ring in the veil that races off at 2600 px a second for 0.45 s and lifts the floor's light in its band (BEYOND.land).
+- The power-up: the veil carries a wheel of dark arms turning about the arrow with a gold eye, from POWERUP until ROUND2 (BEYOND.wheel).
+- The charge: eight weak single strokes between ARMS and FIRE, faster and faster (BEYOND.charge). The sky's charge dark gives way to a stroke by its square, so a weak stroke hardly lights the sky.
+- The veil's cloud shadow reaches farther in from the left, right and bottom (reach 0.72 closed) and less from the top (veil.top), where the bar is.
+- tests/c8s-sky.test.ts: the called strokes' test also checks the charge strokes (all before FIRE, none at FIRE) and `since`.

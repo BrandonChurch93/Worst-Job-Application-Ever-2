@@ -72,6 +72,12 @@ describe('the film sky and far ground', () => {
       }
     })
     expect(boltOf(CUE.SLAM + 13, 7, arrow)).toEqual(boltOf(CUE.SLAM + 13, 7, arrow))
+    for (const after of BEYOND.charge.at) {
+      expect(CUE.ARMS + after).toBeLessThan(CUE.FIRE)
+      expect(boltOf(CUE.ARMS + after, 7, arrow).k).toBeCloseTo(BEYOND.charge.strong)
+    }
+    expect(boltOf(CUE.FIRE, 7, arrow).k).toBe(0)
+    expect(boltOf(CUE.SLAM + 13 + 6, 7, arrow).since).toBeCloseTo(0.1)
   })
 
   it('is made by the ground only in a frame of the real film, beside the ground and not under it, and reads no clock and no chance of its own', () => {

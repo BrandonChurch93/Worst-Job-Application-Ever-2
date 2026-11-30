@@ -25,8 +25,8 @@ export const BEYOND = {
   field: { dark: [0.022, 0.017, 0.016], vein: [1.25, 0.34, 0.04], size: 0.045 },
   // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, the colour of the ceramic, the bed below.
   skirt: { plates: 120, from: 58, out: 460, sunk: 250, heaved: 0.4, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, colour: [0.74, 0.72, 0.68], bed: -270, bedOut: 2600 },
-  // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
-  veil: { dark: 0.78, reach: [1.6, 0.95], colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
+  // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, how much less it reaches in from the top, where the health bar is, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
+  veil: { dark: 0.78, reach: [1.6, 0.72], top: 0.62, colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
   // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark, how wide at the least; how near the hit nothing throws one; how far its light reaches over the page, in half pages; how strong the one stroke of a small hit is.
   flash: { strokes: [[0, 0.05, 1], [0.12, 0.05, 0.7], [0.24, 0.045, 0.45]], light: [0.62, 0.72, 1], gain: 0.3, shadow: 620, dark: 0.86, wide: 34, near: 60, reach: 1.9, small: 0.5 },
   // low: the long shadows of what stands, in the low light that is left at dusk: where that light stands (page px from the middle, far off to the key's side), how long they are, how dark.
@@ -39,6 +39,12 @@ export const BEYOND = {
     reach: 1500, high: 1300, toward: 0.75, steps: 22, wander: 62, forks: 3, forkSteps: 7, wide: 40, colour: [5, 6.5, 10], clear: 240, beside: 180, edge: 90,
     at: [['STRAFE', 20], ['SWEEP', 6], ['HIT1', 2], ['SLAM', 13], ['HIT2', 4], ['TURN', 3], ['SPEAR', 5], ['HIT3', 2], ['STAGE2', 0], ['GALLOP', 30], ['BEAMS3', 40], ['VOLLEY', 10], ['VOLLEY', 70], ['FALL', 6]]
   },
+  // land: where a bolt lands: the flare's width and strength, the ring of dust that races off from it: how fast, how long it lasts, how wide its band, how much lighter the floor is in it.
+  land: { flare: 420, gain: 1.6, speed: 2600, lasts: 0.45, band: 90, lift: 0.9 },
+  // wheel: the dark wheel of cloud shadow with a bright eye over the arrow at the power-up: its radius, its arms and how fast they turn, how dark, the eye's colour, the frames it takes to come and to go.
+  wheel: { wide: 560, arms: 3, turn: 5, dark: 0.8, eye: [2.4, 1.7, 0.6], come: 20, go: 30 },
+  // charge: the strokes that strike in toward the ball of light while it charges, in frames after ARMS, faster and faster, each one stroke and weak, so that the room stays dark.
+  charge: { at: [40, 75, 100, 120, 136, 148, 158, 165], strong: 0.3 },
   // tear: the lane the finishing beam tears in the deck along its line: how high the deck stands for it, its half width, how fast it runs, the sky seen through it, the fire on its rim. hole: the hole of clear sky over the Submit button from the WALK: its radius and where it stands from the button.
   tear: { high: 900, wide: 520, speed: 30000, sky: [0.5, 0.66, 1.0], rim: [0.8, 0.26, 0.05], hole: 750, holeAt: [-1470, 1356] },
   // cone: the shaft of light you can see, from the hole down onto the button: where its top stands from the button, its half widths at the top and at the floor, its colour, how strong, how far past the button it runs on while it fades (a share of its length).
@@ -136,7 +142,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
           col = mix(uDayField, uField, uDusk) + uVein * (vein * 0.75 + pool) * (0.35 + 0.65 * haze) * smoothstep(0.0, 0.012, down) * (0.2 + 0.8 * uDusk) * (0.35 + 0.65 * toward);
           col = mix(col, mix(uDayRim, uRim + uUnder * 0.7 * toward, uDusk), haze * 0.75);
         }
-        col *= 1.0 - uCharge * (1.0 - uFlash);
+        col *= 1.0 - uCharge * (1.0 - uFlash * uFlash);
         gl_FragColor = vec4(mix(uClear, col, uK), 1.0);
       }`
   })
@@ -168,16 +174,18 @@ function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
     uniforms: {
       uTex: { value: tex }, uTime: { value: 0 }, uClose: { value: 0 }, uFlash: { value: 0 }, uFrom: { value: new THREE.Vector2(1, 0) }, uSeen: { value: 1 },
       uDark: { value: v.dark }, uReach: { value: new THREE.Vector2(...v.reach) }, uColour: { value: v3(v.colour) }, uLight: { value: v3(f.light) }, uGain: { value: f.gain }, uFar: { value: f.reach },
-      uDrift: { value: v.drift }, uShaft: { value: 0 }, uShaftAt: { value: new THREE.Vector2() }, uShaftWide: { value: new THREE.Vector2(v.shaft.wide, v.shaft.soft) }, uShaftColour: { value: v3(v.shaft.colour) }
+      uDrift: { value: v.drift }, uShaft: { value: 0 }, uShaftAt: { value: new THREE.Vector2() }, uShaftWide: { value: new THREE.Vector2(v.shaft.wide, v.shaft.soft) }, uShaftColour: { value: v3(v.shaft.colour) }, uTop: { value: v.top },
+      uRingAt: { value: new THREE.Vector2() }, uRing: { value: new THREE.Vector3(0, BEYOND.land.band, 0) }, uWheelAt: { value: new THREE.Vector2() }, uWheel: { value: new THREE.Vector4(BEYOND.wheel.wide, BEYOND.wheel.arms, 0, 0) }, uEyeColour: { value: v3(BEYOND.wheel.eye) }
     },
     vertexShader: /* glsl */ `varying vec2 vAt; varying vec2 vPx; void main() { vAt = position.xy / vec2(960.0, 540.0); vPx = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
       uniform sampler2D uTex; uniform float uTime; uniform float uClose; uniform float uFlash; uniform vec2 uFrom; uniform float uSeen;
       uniform float uDark; uniform vec2 uReach; uniform vec3 uColour; uniform vec3 uLight; uniform float uGain; uniform float uFar;
-      uniform float uDrift; uniform float uShaft; uniform vec2 uShaftAt; uniform vec2 uShaftWide; uniform vec3 uShaftColour;
+      uniform float uDrift; uniform float uShaft; uniform vec2 uShaftAt; uniform vec2 uShaftWide; uniform vec3 uShaftColour; uniform float uTop;
+      uniform vec2 uRingAt; uniform vec3 uRing; uniform vec2 uWheelAt; uniform vec4 uWheel; uniform vec3 uEyeColour;
       varying vec2 vAt; varying vec2 vPx;
       void main() {
-        float out_ = length(vAt * vec2(0.82, 1.0));
+        float out_ = length(vAt * vec2(0.82, vAt.y > 0.0 ? uTop : 1.0));
         float n = texture2D(uTex, vAt * 0.33 + uTime * vec2(0.011, 0.006)).r;
         float m = texture2D(uTex, vAt * 0.95 - uTime * vec2(0.017, 0.009)).g;
         float reach = mix(uReach.x, uReach.y, uClose);
@@ -189,6 +197,13 @@ function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         vec3 by = vec3(1.0) - a * (vec3(1.0) - uColour) + uLight * uGain * uFlash * (lit - 0.45 * m);
         float disc = 1.0 - smoothstep(uShaftWide.x - uShaftWide.y, uShaftWide.x + uShaftWide.y, length((vPx - uShaftAt) * vec2(1.0, 1.25)) + (m - 0.5) * 60.0);
         by = mix(by, max(by, vec3(1.0)), disc * min(1.0, uShaft * 3.0)) * (vec3(1.0) + uShaftColour * uShaft * disc * disc);
+        float ring = length(vPx - uRingAt) - uRing.x + (m - 0.5) * 50.0;
+        by *= 1.0 + uRing.z * (1.0 - smoothstep(0.0, uRing.y, abs(ring))) * (0.5 + n);
+        vec2 wp = (vPx - uWheelAt) / uWheel.x;
+        float wr = length(wp);
+        float arms = 0.5 + 0.5 * sin(atan(wp.y, wp.x) * uWheel.y + wr * 9.0 - uWheel.z);
+        by *= 1.0 - uWheel.w * (1.0 - smoothstep(0.35, 1.0, wr)) * smoothstep(0.1, 0.3, wr) * (0.3 + 0.7 * arms);
+        by += uEyeColour * uWheel.w * exp(-wr * wr * 60.0);
         gl_FragColor = vec4(mix(vec3(1.0), by, uSeen), 1.0);
       }`
   })
@@ -279,8 +294,8 @@ export function flashOf(view: BossView): { k: number; at: number; x: number; y: 
   return { k: k < 0.02 ? 0 : k, at, x, y, big: seen }
 }
 
-// The strokes the film's cues call, at a film frame: the strength now, which of the list it is and where on the page it lands: beside the arrow, where the lens is, never nearer than the clear distance and never off the floor. None outside the film.
-export function boltOf(frame: number | null, seed: number, arrow: { x: number; y: number }): { k: number; n: number; x: number; y: number } {
+// The strokes the film's cues call, at a film frame: the strength now, which of the list it is and where on the page it lands: beside the arrow, where the lens is, never nearer than the clear distance and never off the floor. None outside the film. since: the seconds since that call's first stroke.
+export function boltOf(frame: number | null, seed: number, arrow: { x: number; y: number }): { k: number; n: number; x: number; y: number; since: number } {
   let k = 0, n = -1
   if (frame !== null) {
     BEYOND.bolt.at.forEach(([name, after], i) => {
@@ -291,12 +306,34 @@ export function boltOf(frame: number | null, seed: number, arrow: { x: number; y
         if (v > k) { k = v; n = i }
       }
     })
+    BEYOND.charge.at.forEach((after, i) => {
+      const d = (frame - CUE.ARMS - after) / SCENE.fps
+      const v = d < 0 || frame >= CUE.FIRE ? 0 : BEYOND.charge.strong * Math.exp(-d / BEYOND.flash.strokes[0][1])
+      if (v > k) { k = v; n = BEYOND.bolt.at.length + i }
+    })
   }
-  if (k < 0.02) return { k: 0, n: -1, x: PAGE.w / 2, y: PAGE.h / 2 }
+  if (k < 0.02) return { k: 0, n: -1, x: PAGE.w / 2, y: PAGE.h / 2, since: -1 }
+  const since = (frame! - (n < BEYOND.bolt.at.length ? CUE[BEYOND.bolt.at[n]![0]] + BEYOND.bolt.at[n]![1] : CUE.ARMS + BEYOND.charge.at[n - BEYOND.bolt.at.length]!)) / SCENE.fps
   const b = BEYOND.bolt, turn = rnd(seed, 900, n) * Math.PI * 2, far = b.clear + b.beside * rnd(seed, 901, n)
   const dx = Math.cos(turn) * far, dy = Math.sin(turn) * far
   const x = arrow.x + dx, y = arrow.y + dy
-  return { k, n, x: x < b.edge ? arrow.x + Math.abs(dx) : x > PAGE.w - b.edge ? arrow.x - Math.abs(dx) : x, y: y < b.edge ? arrow.y + Math.abs(dy) : y > PAGE.h - b.edge ? arrow.y - Math.abs(dy) : y }
+  return { k, n, since, x: x < b.edge ? arrow.x + Math.abs(dx) : x > PAGE.w - b.edge ? arrow.x - Math.abs(dx) : x, y: y < b.edge ? arrow.y + Math.abs(dy) : y > PAGE.h - b.edge ? arrow.y - Math.abs(dy) : y }
+}
+
+function flareStuff(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
+    uniforms: { uK: { value: 0 }, uScale: { value: 500 }, uWide: { value: BEYOND.land.flare }, uColour: { value: v3(BEYOND.bolt.colour) } },
+    vertexShader: /* glsl */ `uniform float uScale; uniform float uWide; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uWide * uScale / max(1.0, -mv.z); }`,
+    fragmentShader: /* glsl */ `
+      uniform float uK; uniform vec3 uColour;
+      void main() {
+        vec2 p = (gl_PointCoord - 0.5) * 2.0;
+        float r = length(p);
+        float star = exp(-r * r * 14.0) + 0.35 * exp(-r * 5.0) * (1.0 - smoothstep(0.6, 1.0, r)) + 0.25 * exp(-abs(p.y) * 40.0) * exp(-abs(p.x) * 3.5) * (1.0 - smoothstep(0.7, 1.0, r));
+        gl_FragColor = vec4(uColour * uK * star, 1.0);
+      }`
+  })
 }
 
 function ribbonStuff(tex: THREE.Texture, shaft: boolean): THREE.ShaderMaterial {
@@ -442,6 +479,17 @@ export function makeBeyond(seed: number): Beyond {
   bolt.renderOrder = bolt.userData.order = 32
   cone.renderOrder = cone.userData.order = 31
   bolt.visible = cone.visible = false
+  const flareMat = flareStuff()
+  const flareGeo = new THREE.BufferGeometry()
+  flareGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3))
+  const flare = new THREE.Points(flareGeo, flareMat)
+  flare.frustumCulled = false
+  flare.renderOrder = flare.userData.order = 33
+  flare.visible = false
+  flare.onBeforeRender = (renderer, _scene, camera): void => {
+    const target = renderer.getRenderTarget()
+    flareMat.uniforms.uScale!.value = 0.5 * (target ? target.height : renderer.getDrawingBufferSize(size).y) * camera.projectionMatrix.elements[5]!
+  }
   {
     const c = BEYOND.cone, bx = FALLEN.x - PAGE.w / 2, by = PAGE.h / 2 - FALLEN.y
     coneLine.put(0, [bx + c.from[0], by + c.from[1], c.from[2]], [bx - c.from[0] * c.past, by - c.from[1] * c.past, -c.from[2] * c.past], c.wide[0], c.wide[1], 0, 1)
@@ -502,7 +550,7 @@ export function makeBeyond(seed: number): Beyond {
   embers.onBeforeRender = sized(emberMat)
   ash.onBeforeRender = sized(ashMat)
 
-  object.add(sky, bed, plates, shadows, ash, embers, veil, cone, bolt)
+  object.add(sky, bed, plates, shadows, ash, embers, veil, cone, bolt, flare)
 
   const pose = (view: BossView, low: number): void => {
     const t = view.time
@@ -548,7 +596,16 @@ export function makeBeyond(seed: number): Beyond {
     if (bolt.visible) {
       strike(called.k >= hit.k ? called.n : 100 + Math.round(hit.at * 60), flash.x - PAGE.w / 2, PAGE.h / 2 - flash.y, Math.atan2(view.arrow.y - flash.y, flash.x - view.arrow.x))
       boltMat.uniforms.uK!.value = flash.k
+      flare.position.set(flash.x - PAGE.w / 2, PAGE.h / 2 - flash.y, 6)
+      flareMat.uniforms.uK!.value = flash.k * BEYOND.land.gain
     }
+    flare.visible = bolt.visible
+    const landed = called.since
+    veilMat.uniforms.uRingAt!.value.set(called.x - PAGE.w / 2, PAGE.h / 2 - called.y)
+    veilMat.uniforms.uRing!.value.set(landed * BEYOND.land.speed, BEYOND.land.band, landed >= 0 && landed < BEYOND.land.lasts ? BEYOND.land.lift * (1 - landed / BEYOND.land.lasts) * dusk : 0)
+    const w = BEYOND.wheel
+    veilMat.uniforms.uWheelAt!.value.set(view.arrow.x - PAGE.w / 2, PAGE.h / 2 - view.arrow.y)
+    veilMat.uniforms.uWheel!.value.set(w.wide, w.arms, t * w.turn, w.dark * smooth((f - CUE.POWERUP) / w.come) * (1 - smooth((f - CUE.ROUND2 + w.go) / w.go)))
     bedMat.uniforms.uTime!.value = t
     bedMat.uniforms.uK!.value = room.beam * (0.3 + 0.7 * dusk)
 
@@ -608,8 +665,8 @@ export function makeBeyond(seed: number): Beyond {
     object,
     pose,
     dispose(): void {
-      for (const m of [skyMat, bedMat, veilMat, shadowMat, emberMat, ashMat, plateMat, boltMat, coneMat]) m.dispose()
-      for (const g of [sky.geometry, bed.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo]) g.dispose()
+      for (const m of [skyMat, bedMat, veilMat, shadowMat, emberMat, ashMat, plateMat, boltMat, coneMat, flareMat]) m.dispose()
+      for (const g of [sky.geometry, bed.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo]) g.dispose()
       tex.dispose()
     }
   }
