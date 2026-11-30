@@ -5,6 +5,7 @@ import { roomLightNow } from '../../arena/roomlight'
 import { SHOCK, bossTurnAt, shockAt } from '../film/act'
 import { FILM_BREAKS, SLAM, SPLIT, SPLIT_AT, splitShot } from '../film/breaks'
 import { CUE, SCENE } from '../film/cues'
+import { PARRIES } from '../fight/parries'
 import { BODY, hullPointAt } from '../film/top'
 import { CANNON } from './numbers'
 import { K } from './pose'
@@ -27,7 +28,7 @@ export const MARK = {
     ember: [[0, 1, 0.62, 0.2, 1], [0.22, 1, 0.36, 0.05, 0.7], [0.5, 0.7, 0.1, 0.02, 0]],
     chips: { count: 70, sparks: 40, size: [1.5, 5], spark: [1, 2.5], out: [1.2, 6.5], on: 2.5, up: [7, 18], pull: 0.9, life: 44, glow: [1, 0.55, 0.12] }
   },
-  beams: { span: 0.56, lead: 10, tell: 8, thin: 2, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], muzzle: (CANNON.pivotX + CANNON.brake[1]) * K, breech: (CANNON.pivotX + CANNON.breech[0]) * K, bore: (CANNON.z + BODY.risen) * K, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
+  beams: { span: 0.56, lead: 10, tell: 8, thin: 2, swell: 3, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], muzzle: (CANNON.pivotX + CANNON.brake[1]) * K, breech: (CANNON.pivotX + CANNON.breech[0]) * K, bore: (CANNON.z + BODY.risen) * K, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   shock: {
     segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.9, night: 0.45, ring: [1, 3], haze: { slam: [560, 700], stage2: [330, 440] },
     dust: [[0.9, 0, 0.3, 0.27, 0.24, 0], [0.93, 0.7, 0.34, 0.3, 0.26, 0.35], [0.955, 1, 0.38, 0.33, 0.28, 0.3], [0.975, 0.5, 0.36, 0.3, 0.24, 0.2], [0.99, 0, 0.36, 0.3, 0.24, 0]],
@@ -239,7 +240,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       heads[i]!.scale.setScalar(R.half * 8)
     })
 
-    const S = MARK.split
+    const S = MARK.split, fist = PARRIES.find((k) => k.frame === SPLIT_AT)?.z ?? S.fork[0]
     const firing = film && up && f >= SPLIT_AT - SPLIT.grow && f < SPLIT_AT + S.hold
     const sp = splitShot()
     const sx = sp.at.x - 960, sy = 540 - sp.at.y
@@ -254,11 +255,11 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       const grown = Math.min(1, (f - SPLIT_AT + SPLIT.grow + 1) / SPLIT.grow)
       const w = S.half * (0.85 + 0.3 * hash01(Math.round(f), 4, 82)) * (0.4 + 0.6 * fade)
       const from = S.mouth + (d - S.mouth) * gone
-      lay(shot[0]!.geometry, x + ux * from, y + uy * from, S.high + (S.floor - S.high) * (from / d), x + ux * d * grown, y + uy * d * grown, S.high + (S.floor - S.high) * grown, w)
+      lay(shot[0]!.geometry, x + ux * from, y + uy * from, S.high + (fist - S.high) * (from / d), x + ux * d * grown, y + uy * d * grown, S.high + (fist - S.high) * grown, w)
       if (split) {
-        lay(shot[1]!.geometry, sx, sy, S.fork[0], sx + sp.up.x * sp.reach, sy - sp.up.y * sp.reach, S.fork[1], w * 0.7)
-        lay(shot[2]!.geometry, sx, sy, S.fork[0], sx + sp.down.x * S.reach, sy - sp.down.y * S.reach, S.fork[1], w * 0.7)
-        burst.position.set(sx, sy, S.fork[0])
+        lay(shot[1]!.geometry, sx, sy, fist, sx + sp.up.x * sp.reach, sy - sp.up.y * sp.reach, S.fork[1], w * 0.7)
+        lay(shot[2]!.geometry, sx, sy, fist, sx + sp.down.x * S.reach, sy - sp.down.y * S.reach, S.fork[1], w * 0.7)
+        burst.position.set(sx, sy, fist)
         burst.scale.setScalar(S.flash[0])
       }
     }
@@ -310,7 +311,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       const fore = Math.cos(Math.atan2(cut.y - 540 + y, cut.x - 960 - x) - bossTurnAt(cut.frame)) > 0
       const a = fore ? -bossTurnAt(f) : Math.atan2(ty - y, tx - x) + side * (B.span * (1 - u) - B.over * past)
       const dx = Math.cos(a), dy = Math.sin(a)
-      const full = since < -B.lead ? B.thin / B.half : Math.max(0, 1 - Math.max(0, since - B.pass) / B.fade)
+      const full = since < (fore ? 0 : -B.lead) ? (B.thin + (fore ? B.swell * u : 0)) / B.half : Math.max(0, 1 - Math.max(0, since - B.pass) / B.fade)
       const w = B.half * full * (0.85 + 0.3 * hash01(Math.round(f), i, 83))
       const from = hullPointAt(f, fore ? B.muzzle : B.breech, 0, B.bore), sx = from[0] - 960, sy = 540 - from[1]
       lay(beams[i]!.geometry, sx, sy, from[2], sx + dx * B.reach, sy + dy * B.reach, B.high[1], w)

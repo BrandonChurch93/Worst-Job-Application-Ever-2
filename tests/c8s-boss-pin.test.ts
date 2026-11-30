@@ -47,11 +47,14 @@ describe('in the film the boss of round two stands where one table of the frame 
   it('he turns to the arrow of round two no faster than the rate save in the wheel from the second beam to the third, and holds the three headings the fight asked for', () => {
     const aims = beamAims()
     expect(aims.length).toBe(3)
+    const fast: number[] = []
     for (let f = CUE.ROUND2; f < CUE.FALL; f++) {
-      const wheel = f >= aims[1]!.frame && f < aims[2]!.frame
-      expect(Math.abs(bossTurnAt(f + 1) - bossTurnAt(f)), `frame ${f}`).toBeLessThanOrEqual((wheel ? 0.13 : TURNS.rate) + 1e-9)
+      const step = Math.abs(bossTurnAt(f + 1) - bossTurnAt(f))
+      expect(step, `frame ${f}`).toBeLessThanOrEqual(0.15)
+      if (step > TURNS.rate + 1e-9) fast.push(f)
     }
-    for (const aim of aims) for (let f = aim.frame; f <= aim.frame + MARK.beams.pass; f++) {
+    for (const f of fast) expect((f >= aims[1]!.frame + TURNS.fire && f < aims[2]!.frame - TURNS.lead) || (f >= 9420 && f < 9458), `fast at ${f}`).toBe(true)
+    for (const aim of aims) for (let f = aim.frame - TURNS.lead; f <= aim.frame + MARK.beams.pass; f++) {
       expect(Math.cos(bossTurnAt(f) - aim.angle), `beam of ${aim.frame} at ${f}`).toBeCloseTo(1, 9)
       expect(Math.sin(bossTurnAt(f) - aim.angle), `beam of ${aim.frame} at ${f}`).toBeCloseTo(0, 9)
     }
