@@ -4,9 +4,10 @@ import * as THREE from 'three'
 import type { BossView } from '../boss/view'
 import type { Emitter } from '../real/types'
 import { clamp01, rise, rnd } from './change'
-import { SCORCHED, type Wounds } from './ground'
+import { ROOM, SCORCHED, type Wounds } from './ground'
 import { ARENA, PAGE, PANES, PILLARS } from './layout'
 import { softDot, type Kit } from './props'
+import { room } from '../post/look'
 import { SCORCH, aimOf, beamOf, beamShadow, chipsOf, lineKeyOf, paintScorch, scorchFrom, scorchOf, scorchReach, type BeamLight, type BlastLine, type Chip, type Scorch } from './scorch'
 import { STANDS, brokenBy } from './solids'
 import { lumpGeometry } from './wreck'
@@ -66,12 +67,14 @@ export function wispsOf(s: Scorch, seed: number, t: number, strong: number, fig:
 }
 
 export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
+  const PANE = { colour: kit.glass.color.clone(), coat: kit.glass.clearcoat, shine: kit.glass.specularIntensity }
   const root = new THREE.Group()
   root.name = 'arena-finish'
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3()
   const lean = ARENA.lean, leanX = ARENA.leanX
 
   const lump = lumpGeometry(seed + 7)
+  const broken = [kit.tooth, kit.shard].map((m) => ({ m, colour: m.color.clone() }))
   const chips = new THREE.InstancedMesh(lump, kit.chip, SCORCH.chips)
   chips.name = 'arena-chips'
   chips.count = 0
@@ -81,6 +84,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
   chips.receiveShadow = true
   chips.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
   chips.userData.small = 'count'
+  chips.userData.endsAtSlab = true
   root.add(chips)
 
   // Wisps of smoke: grey, lighter than the black they stand over and darker than the white beside it. Each has its own strength.
@@ -124,6 +128,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
   shadows.renderOrder = 3
   // It lies a hair under the top of the slabs and is drawn only where something lies over it: on the ceramic and on what stands on it, never down in a seam or a hole, whose light a shadow cannot dim.
   shadows.position.z = -1.4
+  shadows.userData.endsAtSlab = true
   root.add(shadows)
 
   let job: { key: string; s: Scorch; next: number; j1: number; done: boolean } | null = null
@@ -170,7 +175,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
       aimedLast = key
     }
     const share = burnt ? burnt.share : 0
-    wounds.burn.value.set(share, 1 + 1.4 * Math.sqrt(Math.max(0, Math.sin(Math.PI * share))))
+    wounds.burn.value.set(share, (1 + 1.4 * Math.sqrt(Math.max(0, Math.sin(Math.PI * share)))) * (SCORCH.dim + (1 - SCORCH.dim) * Math.exp(-(view.boss.goneFor ?? 0) / SCORCH.cool)))
 
     // The chips: thrown out as the front passes, then they lie.
     let nChips = 0
@@ -220,6 +225,15 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     const b = (beam ?? beamOf)(view)
     const on = !!b && b.strength > 0
     wounds.cold.value = on ? clamp01(b!.strength) : 0
+    room.beam = 1 - ROOM.fall * wounds.cold.value
+    kit.glass.emissiveIntensity = room.beam
+    kit.glass.color.copy(PANE.colour).multiplyScalar(room.beam * room.beam)
+    kit.glass.clearcoat = PANE.coat * room.beam
+    kit.glass.specularIntensity = PANE.shine * room.beam
+    for (const g of broken) {
+      g.m.emissiveIntensity = room.beam * room.glass
+      g.m.color.copy(g.colour).multiplyScalar(room.glass)
+    }
     shadows.visible = on
     if (on && b) {
       wounds.beam.value.set(b.x0, b.y0, b.x1, b.y1)
@@ -258,7 +272,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
       shadows.visible = k > 0
       if (light && !beam) {
         // The beam itself is another's. Nobody drives it: three cold lights along it stand in for the light it throws on the arena's own things. Whoever drives it brings its own lights, so there are none of mine then.
-        for (const u of [0.15, 0.5, 0.85]) light({ x: b.x0 + (b.x1 - b.x0) * u, y: b.y0 + (b.y1 - b.y0) * u, z: 46, colour: [0.72, 0.86, 1], power: 1.6 * b.strength, reach: 900 })
+        for (const u of [0.15, 0.5, 0.85]) light({ x: b.x0 + (b.x1 - b.x0) * u, y: b.y0 + (b.y1 - b.y0) * u, z: 46, colour: [0.72, 0.86, 1], power: 1.6 * b.strength, reach: ROOM.lamp })
       }
     }
   }
@@ -267,6 +281,15 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     object: root,
     pose,
     dispose(): void {
+      room.beam = 1
+      kit.glass.emissiveIntensity = 1
+      kit.glass.color.copy(PANE.colour)
+      kit.glass.clearcoat = PANE.coat
+      kit.glass.specularIntensity = PANE.shine
+      for (const g of broken) {
+        g.m.emissiveIntensity = 1
+        g.m.color.copy(g.colour)
+      }
       lump.dispose()
       plane.dispose()
       dot.dispose()

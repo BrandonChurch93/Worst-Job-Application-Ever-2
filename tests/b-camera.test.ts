@@ -710,7 +710,7 @@ const digest = (root: THREE.Object3D): { n: number; sum: number } => {
 }
 
 describe('the arena stood upright for a low lens (NEEDS)', () => {
-  const BEFORE = { n: 14721, sum: 61108466.590976 }
+  const BEFORE = { n: 14721, sum: 61176224.23649907 }
   const view = viewOf({ clock: UNFOLD.end + 40, unfold: UNFOLD.end, fight: newFight(), base: UNFOLD.end, fell: -1, pressed: false, arrow: { x: 500, y: 500 } })!
 
   it('at 0, and with nothing said, every body of the arena is where the code before the change had it', () => {
@@ -875,7 +875,7 @@ describe('the marks of the shout, worked out from the line', () => {
   const STAND_IN = { arms: 0, lead: 0, beats: [0.1, 1.04, 2.09, 2.9], fire: 4.13, gone: 7.56 }
   const TAKE = { starts: [0.2, 1.3, 3.9], seconds: 5.5 }
   const MOVED = { arms: 0, lead: 0, beats: [0.2, 1.3, 2.183, 2.865], fire: 3.9, gone: 7.33 }
-  const LEVEL = LAST_LOW + SHOUT_RULE.level
+  const LEVEL = SHOUT_RULE.least
   const FLOOR = CAMERA.down[1] + CAMERA.rest + CAMERA.ahead
   const INDEX = '../public/audio/index.json'
   afterAll(() => { vi.doUnmock(INDEX); vi.resetModules() })
@@ -895,7 +895,7 @@ describe('the marks of the shout, worked out from the line', () => {
     if (!now.kept) expect({ arms: SHOUT.arms, lead: SHOUT.lead, beats: SHOUT.beats, fire: SHOUT.fire, gone: SHOUT.gone }).toEqual(STAND_IN)
   })
 
-  it('a take whose last phrase starts at the floor or later is laid on the arms: the two middle marks keep their share of the gap; the body is gone 1.3 s after the line ends, and no sooner than the camera is level with the page again after the fire mark', () => {
+  it('a take whose last phrase starts at the floor or later is laid on the arms: the two middle marks keep their share of the gap; the body is gone 1.3 s after the line ends, and no sooner than the least length of the blast after the fire mark, a number of its own that no camera time moves', () => {
     expect(shoutFloor()).toBeCloseTo(FLOOR, 9)
     expect(shoutOf(TAKE)).toEqual(MOVED)
     const m = shoutOf({ starts: [0, 0.6, 4.2], seconds: 5.5 })

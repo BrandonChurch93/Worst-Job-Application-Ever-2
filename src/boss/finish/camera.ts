@@ -1,14 +1,15 @@
 import { config } from '../../config'
-import { feetFor, STAND } from '../../cursor/stand/rig'
+import { at as standAt, feetFor, longArms, palmsAt, POSES, STAND } from '../../cursor/stand/rig'
 
 export { feetFor }
 import { ARENA, EYE, PANES, PILLARS } from '../../arena/layout'
 import { project, toWorld } from '../../stage/camera'
 import type { CameraPose } from '../../stage/types'
 import { CAMERA, CLOSE, LAST, SHOUT } from '../tune'
+import { FIRE, SCALE } from './acting'
 
 type V3 = [number, number, number]
-export interface Rig { at: V3; az: number; el: number; tall: number; fov: number }
+export interface Rig { at: V3; az: number; el: number; tall: number; fov: number; sharp?: V3; open?: number; room?: number; glass?: number; fade?: readonly string[]; faded?: number }
 export interface Key { at: readonly [number, number, number]; az: number; el: number; tall: number; fov: number }
 // kick: s after the fire mark at which the view is thrown back: 0 where the beam leaves on the mark. due: the time the view from behind closes in toward: the fire mark, or where it is expected while it is not there yet.
 export interface Marks { arms: number; turn: number; fire: number; round: number; kick?: number; due?: number; film?: boolean }
@@ -24,6 +25,14 @@ const glide = (v: number, e: number): number => { const k = clamp(v); return k <
 
 export const ABOVE: Rig = { at: toWorld(CLOSE.x + CLOSE.w / 2, CLOSE.y + CLOSE.h / 2, 0), az: -90, el: 90, tall: CLOSE.h, fov: config.cameras.home.fovDeg }
 export const FEET = ((): V3 => { const f = feetFor({ x: LAST.stand[0], y: LAST.stand[1] }); return toWorld(f.x, f.y, 0) })()
+// The place between the two palms at the fire, from the feet, as the figure stands for a low lens: the acting helper's palmsAt on the fire's pose with the arms long. The fire's rows are framed from it.
+export const PALMS = ((): V3 => {
+  const f = feetFor({ x: LAST.stand[0], y: LAST.stand[1] })
+  const p = palmsAt({ ...standAt(longArms(POSES.fire, FIRE.arm[0], FIRE.arm[1], 1), f.x, f.y), scale: SCALE, tip: CAMERA.upright })!
+  const w = toWorld(p.x, p.y, p.z)
+  return [w[0] - FEET[0], w[1] - FEET[1], w[2] - FEET[2]]
+})()
+const palms = (dx: number, dy: number, dz: number): V3 => [PALMS[0] + dx, PALMS[1] + dy, PALMS[2] + dz]
 
 export const keyAt = (k: Key, feet: V3 = FEET): Rig => ({ at: [feet[0] + k.at[0], feet[1] + k.at[1], feet[2] + k.at[2]], az: k.az, el: k.el, tall: k.tall, fov: k.fov })
 
@@ -47,7 +56,7 @@ export function poseOf(r: Rig, shake: readonly [number, number] = [0, 0]): Camer
   const at: V3 = [r.at[0] + right[0] * shake[0] + up[0] * shake[1], r.at[1] + right[1] * shake[0] + up[1] * shake[1], r.at[2] + up[2] * shake[1]]
   const low = lowOf(r)
   const pose: CameraPose = { eye: [at[0] + ce * ca * d, at[1] + ce * sa * d, at[2] + se * d], target: at, up, fov: r.fov }
-  if (low > 0 && CAMERA.open > 0) { pose.focus = d; pose.aperture = CAMERA.open * low }
+  if (low > 0 && CAMERA.open > 0) { pose.focus = r.sharp ? Math.hypot(pose.eye[0] - r.sharp[0], pose.eye[1] - r.sharp[1], pose.eye[2] - r.sharp[2]) : d; pose.aperture = CAMERA.open * low * (r.open ?? 1) }
   return pose
 }
 
@@ -64,8 +73,11 @@ export const marksOf = (film: boolean, arms: number, thrust: number, fire: numbe
 }
 
 export const LAST_LOW = CAMERA.rise[1] + CAMERA.hold + CAMERA.turn
+export const LAST_CUT = CAMERA.climb[1] + CAMERA.climbTurn
+const cutting = (m: Marks): boolean => !!m.film && SHOTS.on
+export const lastLow = (m: Marks): number => (cutting(m) ? LAST_CUT : LAST_LOW)
 
-export const over = (time: number, m: Marks): boolean => m.arms < 0 || time <= m.arms + CAMERA.down[0] || (m.fire >= 0 && time >= m.fire + LAST_LOW)
+export const over = (time: number, m: Marks): boolean => m.arms < 0 || time <= m.arms + CAMERA.down[0] || (m.fire >= 0 && time >= m.fire + lastLow(m))
 
 export const TOP: Rig = { at: [FEET[0] + CAMERA.top.at[0], FEET[1] + CAMERA.top.at[1], CAMERA.top.at[2]], az: CAMERA.top.az, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }
 
@@ -99,49 +111,65 @@ export const whip = (u: number, round: number): { k: number; glare: number } => 
   return { k, glare }
 }
 
-// The film's shots, cut one to the next. Before the fire in s after the arms, after it in s after the fire mark. Each lasts 12 frames or more.
-export const SHOTS = {
-  on: true,
-  face: { from: 0.5, wide: 1.16, close: 0.97 },
-  floor: { from: 1.15, key: { at: [30, -10, 48], az: -48, el: -8, tall: 300, fov: 64 } as Key, push: 0.07 },
-  turn: { from: 1.75, key: { at: [10, 0, 70], az: -140, el: 4, tall: 320, fov: 50 } as Key, az: -52, el: 11, close: 0.92 },
-  behind: { from: 2.45, creep: 0.08 },
-  side: { until: 0.25, key: { at: [185, 0, 58], az: -90, el: 3, tall: 350, fov: 50 } as Key, push: 0.05 },
-  blast: { until: 0.9 },
-  back: { until: 1.5, key: { at: [150, 0, 50], az: -18, el: 2.5, tall: 270, fov: 58 } as Key, pull: 0.1 },
-  shake: 1.6,
-  beat: 2.4,
-  beatDies: 0.12
-}
+// The film's shots, cut one to the next: one table. A row begins `from` seconds after its mark and lasts until the next row; a row without keys is the one-take path. Each lasts 12 frames or more.
+export interface Row { name: string; after: 'arms' | 'fire'; from: number; view: ViewName; a?: Key; b?: Key; ease?: 'smooth' | 'square' | 'lift'; dive?: boolean; sharp?: readonly [number, number, number]; open?: number; room?: number; glass?: number; fade?: readonly string[] }
+const wider = (k: Key, by: number): Key => ({ ...k, tall: k.tall * by })
+const APART: Key = { at: [392, 92, 30], az: -245, el: 42, tall: 600, fov: 50 }
+const ROWS: Row[] = [
+  { name: 'dive', after: 'arms', from: 0, view: 'charge', dive: true, fade: ['pane.0', 'pane.1'] },
+  { name: 'face', after: 'arms', from: 0.5, view: 'charge', a: wider(CAMERA.charge, 1.12), b: wider(CAMERA.charge, 0.92), glass: 0.2, fade: ['pane.0', 'pane.1'] },
+  { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 116], az: -318, el: -8.4, tall: 380, fov: 60 }, b: { at: [0, 0, 84], az: -314, el: -8.4, tall: 240, fov: 60 }, room: 0.2, fade: ['pane.0', 'pane.1'] },
+  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: { at: palms(-34, 3, 8), az: -240, el: 6, tall: 200, fov: 56 }, b: { at: palms(-42, 3, 8), az: -243, el: 7, tall: 235, fov: 56 }, ease: 'smooth', sharp: [0, 0, 58], open: 0.3, glass: 0.25, fade: ['pane.0', 'pane.1'] },
+  { name: 'room', after: 'fire', from: 26 / 60, view: 'fire', a: { at: palms(130, 35, 62), az: 97, el: 8, tall: 520, fov: 44 }, b: { at: palms(130, 35, 62), az: 97, el: 8, tall: 500, fov: 44 }, glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.1'] },
+  { name: 'hit', after: 'fire', from: 92 / 60, view: 'fire', a: { at: [392, 92, 40], az: 72, el: 21, tall: 500, fov: 50 }, b: { at: [392, 92, 40], az: 66, el: 23, tall: 540, fov: 50 }, sharp: [392, 92, 40], open: 0.3, glass: 0.25, fade: ['pane.1'] },
+  { name: 'apart', after: 'fire', from: 141 / 60, view: 'fire', a: { at: [392, 92, 30], az: -240, el: 38, tall: 560, fov: 50 }, b: APART, sharp: [392, 92, 30], open: 0.3, glass: 0.25, fade: ['pane.1'] },
+  { name: 'rise', after: 'fire', from: CAMERA.climb[0], view: 'end', a: APART, b: { at: CAMERA.top.at, az: CAMERA.top.az, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift', glass: 0.25, fade: ['pane.1'] },
+  { name: 'top', after: 'fire', from: CAMERA.climb[1], view: 'above' }
+]
+export const SHOTS = { on: true, rows: ROWS, shake: 1.6, beat: 2.4, beatDies: 0.12 }
+export const rowOf = (name: string): Row => SHOTS.rows.find((r) => r.name === name)!
 
 const levelAt = (t: number, whole: number): number => clamp(0.5 * (t / whole) + (0.5 * SHOUT.beats.filter((b) => b <= t).length) / SHOUT.beats.length)
 
-function cutAt(t: number, f: number, fired: boolean): { rig: Rig; view: ViewName } | null {
-  const tall = (r: Rig, k: number): Rig => ({ ...r, tall: r.tall * k })
-  if (!fired) {
-    if (t < SHOTS.face.from) return null
-    if (t < SHOTS.floor.from) return { rig: tall(keyAt(CAMERA.charge), lerp(SHOTS.face.wide, SHOTS.face.close, (t - SHOTS.face.from) / (SHOTS.floor.from - SHOTS.face.from))), view: 'charge' }
-    if (t < SHOTS.turn.from) return { rig: tall(keyAt(SHOTS.floor.key), 1 - SHOTS.floor.push * ((t - SHOTS.floor.from) / (SHOTS.turn.from - SHOTS.floor.from))), view: 'charge' }
-    if (t < SHOTS.behind.from) {
-      const u = smooth((t - SHOTS.turn.from) / (SHOTS.behind.from - SHOTS.turn.from))
-      const key = keyAt(SHOTS.turn.key)
-      return { rig: { ...key, az: lerp(key.az, SHOTS.turn.az, u), el: lerp(key.el, SHOTS.turn.el, u), tall: key.tall * lerp(1, SHOTS.turn.close, u) }, view: 'charge' }
-    }
-    return { rig: tall(keyAt(CAMERA.fire), 1 - SHOTS.behind.creep * clamp((t - SHOTS.behind.from) / 0.4) ** 2), view: 'fire' }
+const FPS = config.film.fps
+// Whole frames since a mark. EDGE is the share of a frame added before the count, a mark: the film's marks are set on steps of the stage, not on frames, and with these every sample of one frame's shutter is in the same row (looked at on draft renders of the frames each side of every cut).
+const EDGE = { arms: 0.5, fire: 1e-4 }
+const tick = (v: number, edge: number): number => Math.floor(v * FPS + edge)
+
+function cutAt(t: number, f: number, frames: number, fired: boolean, whole: number): { rig: Rig; view: ViewName } | null {
+  const rows = SHOTS.rows.filter((r) => r.after === (fired ? 'fire' : 'arms'))
+  const now = Math.max(0, fired ? f : t)
+  let at = -1
+  for (let i = 0; i < rows.length; i++) if (frames >= Math.round(rows[i]!.from * FPS)) at = i
+  const row = rows[at]
+  if (!row) return null
+  const until = at + 1 < rows.length ? rows[at + 1]!.from : fired ? row.from + 1 : whole
+  const u = clamp((now - row.from) / Math.max(1e-6, until - row.from))
+  const next = rows[at + 1]
+  if (row.dive && next?.a) {
+    const to = keyAt(next.a)
+    const down = smooth(u)
+    return { rig: { ...mixRig(ABOVE, to, down, soon(down, CAMERA.dive[0]), late(down, CAMERA.dive[1])), az: lerp(ABOVE.az, to.az, soon(down, CAMERA.swing)), ...(row.fade ? { fade: row.fade, faded: smooth(u * 1.6) } : {}) }, view: row.view }
   }
-  if (f < SHOTS.side.until) return { rig: tall(keyAt(SHOTS.side.key), 1 + SHOTS.side.push * (f / SHOTS.side.until)), view: 'fire' }
-  if (f < SHOTS.blast.until) return null
-  if (f < SHOTS.back.until) return { rig: tall(keyAt(SHOTS.back.key), 1 + SHOTS.back.pull * ((f - SHOTS.blast.until) / (SHOTS.back.until - SHOTS.blast.until))), view: 'blast' }
-  if (f < CAMERA.rise[1]) return { rig: TOP, view: 'above' }
-  return null
+  if (!row.a) return null
+  const lens = (r: Rig): Rig => ({ ...r, ...(row.sharp ? { sharp: [FEET[0] + row.sharp[0], FEET[1] + row.sharp[1], FEET[2] + row.sharp[2]] as V3, open: row.open ?? 1 } : {}), ...(row.room !== undefined ? { room: row.room } : {}), ...(row.glass !== undefined ? { glass: row.glass } : {}), ...(row.fade ? { fade: row.fade } : {}) })
+  const k = row.ease === 'smooth' ? smooth(u) : row.ease === 'square' ? u * u : u
+  const a = keyAt(row.a)
+  const b = keyAt(row.b ?? row.a)
+  if (row.ease === 'lift') {
+    const up = smooth(u)
+    const r = mixRig(a, b, up, soon(up, CAMERA.lift), soon(up, CAMERA.lift), up, soon(up, CAMERA.lift))
+    return { rig: { ...lens({ ...r, tall: r.tall * (1 + CAMERA.wide * Math.sin(Math.PI * up)) }), ...(row.fade ? { faded: 1 - smooth(u * 1.6 - 0.6) } : {}) }, view: row.view }
+  }
+  return { rig: lens({ at: [lerp(a.at[0], b.at[0], k), lerp(a.at[1], b.at[1], k), lerp(a.at[2], b.at[2], k)], az: lerp(a.az, b.az, k), el: lerp(a.el, b.el, k), tall: lerp(a.tall, b.tall, k), fov: lerp(a.fov, b.fov, k) }), view: row.view }
 }
 
 export function finishRig(time: number, m: Marks): { rig: Rig; view: ViewName; shake: [number, number]; glare: number } {
   const base = pathRig(time, m)
   if (!m.film || !SHOTS.on) return base
   const t = time - m.arms
-  const fired = m.fire >= 0 && time > m.fire
-  const cut = cutAt(t, fired ? time - m.fire : -1, fired)
+  const fired = m.fire >= 0 && tick(time - m.fire, EDGE.fire) >= 0
+  const cut = cutAt(t, time - m.fire, fired ? tick(time - m.fire, EDGE.fire) : tick(time - m.arms, EDGE.arms), fired, m.fire >= 0 ? m.fire - m.arms : (m.due ?? Infinity) - m.arms)
   const rig = cut ? cut.rig : base.rig
   let shake = base.shake
   if (!fired && t > 0) {
@@ -154,7 +182,7 @@ export function finishRig(time: number, m: Marks): { rig: Rig; view: ViewName; s
     const k = CAMERA.shake * Math.exp(-b / (CAMERA.shakeDies * 2)) * smooth(b / 0.05) * (rig.tall / CAMERA.blast.tall) * lowOf(rig)
     shake = [k * Math.sin(b * 83), k * Math.sin(b * 67 + 1.3)]
   }
-  return { rig, view: cut ? cut.view : base.view, shake, glare: cut || t >= SHOTS.face.from ? 0 : base.glare }
+  return { rig, view: cut ? cut.view : base.view, shake, glare: cut || t >= rowOf('face').from ? 0 : base.glare }
 }
 
 function pathRig(time: number, m: Marks): { rig: Rig; view: ViewName; shake: [number, number]; glare: number } {
@@ -182,17 +210,18 @@ function pathRig(time: number, m: Marks): { rig: Rig; view: ViewName; shake: [nu
     const span = CAMERA.back[1] - CAMERA.back[0]
     // Thrown back on the mark itself, the view goes fastest on its first frame; where the beam leaves later it eases off as it did.
     rig = mixRig(rig, keyAt(CAMERA.blast), kick > 0 ? ease(f, kick, kick + span) : 1 - (1 - clamp(f / span)) ** 3)
-    const up = ease(f, CAMERA.rise[0], CAMERA.rise[1])
+    const rise = cutting(m) ? CAMERA.climb : CAMERA.rise
+    const up = ease(f, rise[0], rise[1])
     rig = mixRig(rig, TOP, up, soon(up, CAMERA.lift), soon(up, CAMERA.lift), up, soon(up, CAMERA.lift))
     if (up > 0 && up < 1) rig = { ...rig, tall: rig.tall * (1 + CAMERA.wide * Math.sin(Math.PI * up)) }
-    const turn = glide((f - CAMERA.rise[1] - CAMERA.hold) / CAMERA.turn, CAMERA.ramp)
+    const turn = cutting(m) ? glide((f - rise[1]) / CAMERA.climbTurn, CAMERA.ramp) : glide((f - rise[1] - CAMERA.hold) / CAMERA.turn, CAMERA.ramp)
     if (turn > 0) {
       const to = soon(turn, CAMERA.lift)
       const tall = Math.exp(lerp(Math.log(TOP.tall), Math.log(ABOVE.tall), late(turn, CAMERA.lift)))
       rig = { at: [lerp(TOP.at[0], ABOVE.at[0], to), lerp(TOP.at[1], ABOVE.at[1], to), 0], az: lerp(TOP.az, ABOVE.az, turn), el: 90, tall, fov: ABOVE.fov }
     }
     if (f > kick) {
-      view = f < CAMERA.rise[0] ? 'blast' : up < 1 ? 'end' : 'above'
+      view = f < rise[0] ? 'blast' : up < 1 ? 'end' : 'above'
       const b = f - kick
       const k = CAMERA.shake * Math.exp(-b / CAMERA.shakeDies) * smooth(b / 0.05) * (1 - up)
       shake = [k * Math.sin(b * 83), k * Math.sin(b * 67 + 1.3)]
@@ -207,7 +236,7 @@ export function finishShot(time: number, m: Marks): Shot | null {
   return shot(r.rig, r.view, r.shake, r.glare)
 }
 
-export const underOf = (time: number, m: Marks): number => (!CAMERA.on || m.fire < 0 || time <= m.fire + CAMERA.rise[0] ? 0 : 1 - (finishShot(time, m)?.low ?? 0))
+export const underOf = (time: number, m: Marks): number => (!CAMERA.on || m.fire < 0 || time <= m.fire + (cutting(m) ? CAMERA.climb : CAMERA.rise)[0] ? 0 : 1 - (finishShot(time, m)?.low ?? 0))
 
 export function facing(from: Rig, feet: V3, k: number): Shot | null {
   if (!CAMERA.on || k <= 0) return null
@@ -332,6 +361,11 @@ export function fadesOf(time: number, m: Marks): Record<string, number> | null {
       out ??= {}
       out[b.id] = Math.max(out[b.id] ?? 0, k)
     }
+  }
+  const now = finishShot(time, m)?.rig
+  for (const id of now?.fade ?? []) {
+    out ??= {}
+    out[id] = Math.max(out[id] ?? 0, now?.faded ?? 1)
   }
   kept = { time, m, out }
   return out
