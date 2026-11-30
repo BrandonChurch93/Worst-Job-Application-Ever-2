@@ -44,9 +44,9 @@ export const LAVA = {
   geyser: {
     rise: 0.22, fall: 0.7, gravity: 1700, blobs: 110, clots: 0.34, rounds: 3, smoke: 18, smokeLife: 3.2, crown: 0.72,
     // drop: the radius of the fine spray and of a clot in a jet 400 px tall, px [least, more]; a taller jet throws bigger ones.
-    spray: [2.2, 2.8], clot: [4.5, 5.5], dropsAt: 400,
+    spray: [1.3, 3.2], clot: [3.6, 6.0], dropsAt: 400,
     // strand: what is thrown is drawn as a strand along its flight: its width as a share of its radius, its length in radii at rest, and the speed (px a second) that adds one radius of length to spray and to a clot.
-    strand: [0.62, 1.5, 120, 170] as readonly number[],
+    strand: [0.8, 1.3, 150, 210] as readonly number[],
     // smokeEarly: above 1 the puffs of a jet crowd toward its start. pool: the round at the foot of a slam's or a split's jet, its radius in jet widths, its spill as a share of the jet's height and at most in px.
     smokeEarly: 1.8, pool: [2.2, 0.24, 90] as readonly number[],
     // The splash of a drop that lands: how many droplets its crown has, how long it lasts, how far out and how high it goes as a multiple of the drop's radius.
@@ -675,11 +675,16 @@ function round(list: { x: number; y: number; r: number; reach: number }[]): THRE
 const JET_SHAPE = /* glsl */ `
   uniform float uTime, uHeight, uWidth, uUp, uSeed;
   // The half width of the jet at a height (0 to 1) and an angle, and how far its head has bent over, both in px.
+  // Noise round the jet that closes on itself, so the column has no seam down one side.
+  float jetRound( float a, float k, float along ) {
+    return 0.5 * lavaNoise( vec2( cos( a ) * k + uSeed, along ) ) + 0.5 * lavaNoise( vec2( sin( a ) * k + uSeed * 1.7, along * 0.83 + 3.1 ) );
+  }
   float jetWide( float a, float v ) {
     float lump = 0.5 + 0.75 * lavaNoise( vec2( uSeed * 3.1, v * 5.0 - uTime * 6.5 ) ) + 0.25 * lavaNoise( vec2( uSeed * 5.7, v * 13.0 - uTime * 11.0 ) );
-    float ragged = 0.8 + 0.4 * lavaNoise( vec2( a * 1.3 + uSeed, v * 6.0 - uTime * 7.0 ) );
+    // A ragged edge: the column is thrown liquid, not a pipe.
+    float ragged = 0.45 + 1.1 * jetRound( a, 1.7, v * 9.0 - uTime * 8.0 );
     float head = smoothstep( 0.58, 1.0, v );
-    return uWidth * ( 0.34 - 0.1 * v + 0.6 * pow( 1.0 - v, 5.0 ) + 1.7 * head * head ) * lump * ragged;
+    return uWidth * ( 0.3 - 0.1 * v + 0.7 * pow( 1.0 - v, 5.0 ) + 1.5 * head * head ) * lump * ragged;
   }
   float jetHigh( float a, float v ) {
     float head = smoothstep( 0.58, 1.0, v );
@@ -717,10 +722,12 @@ function jetStuff(): THREE.ShaderMaterial {
         float v = vJet.y;
         float run = v * uHeight * uUp / 26.0 - uTime * 9.0;
         float n = lavaFbm( vec2( vJet.x * 1.6 + uSeed, run ) );
-        // The head splits into strands that the eye can follow, and each strand is torn at its end.
-        float strand = lavaNoise( vec2( vJet.x * 2.4 + uSeed * 1.3, v * 1.6 - uTime * 1.1 ) );
-        float torn = smoothstep( 0.36, 1.0, v );
-        if ( mix( n, strand, 0.62 ) < torn * 0.92 - 0.1 ) discard;
+        // Above its lower third the column breaks into a few strands with gaps between them, and each strand ends torn: no speckle.
+        float ca = cos( vJet.x ), sa = sin( vJet.x );
+        float strand = 0.5 * lavaNoise( vec2( ca * 2.3 + uSeed * 1.3, v * 1.5 - uTime * 1.1 ) ) + 0.5 * lavaNoise( vec2( sa * 2.3 + uSeed * 0.7, v * 1.9 - uTime * 1.3 ) );
+        float torn = smoothstep( 0.3, 1.0, v );
+        float gap = strand + 0.05 * n - ( torn * 0.78 - 0.1 );
+        if ( gap < 0.0 ) discard;
         float streak = lavaFbm( vec2( vJet.x * 2.6 + uSeed, run * 0.3 ) );
         // Liquid that glows: seen through its middle it is white-yellow, toward its rim orange and then a deep red.
         float face = vFace * ( 0.86 + 0.28 * streak );
@@ -730,6 +737,8 @@ function jetStuff(): THREE.ShaderMaterial {
         float clot = smoothstep( 0.7, 0.86, lavaNoise( vec2( vJet.x * 3.0 + uSeed * 2.0, run * 1.1 ) ) );
         c = mix( c, vec3( 0.5, 0.05, 0.006 ), 0.75 * clot * ( 1.0 - 0.6 * face ) );
         c *= 1.0 - 0.3 * torn * ( 1.0 - face );
+        // A strand cools to red at its torn edge.
+        c = mix( vec3( 0.8, 0.1, 0.01 ), c, smoothstep( 0.0, 0.07, gap ) );
         // Its root is the hottest of all.
         c += vec3( 1.3, 0.95, 0.4 ) * exp( -v * 7.0 ) * vFace;
         gl_FragColor = vec4( c, 1.0 );
@@ -812,10 +821,11 @@ function jetFloorStuff(): THREE.ShaderMaterial {
 function dropStuff(): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true })
   m.onBeforeCompile = (shader) => {
-    shader.vertexShader = 'varying float vDropFace;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed.xy *= mix( 0.22, 1.0, smoothstep( -1.0, 0.45, position.z ) );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
-    shader.fragmentShader = 'varying float vDropFace;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.rgb *= vec3( 0.6, 0.42, 0.3 ) + vec3( 0.62, 0.9, 1.7 ) * pow( vDropFace, 2.0 );')
+    // A drop of liquid: a round head, and behind it a tail that thins to a thread and fades.
+    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed.xy *= mix( 0.1, 1.0, smoothstep( -0.35, 0.55, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 1.8;\n\tvDropTail = smoothstep( -1.0, -0.1, position.z );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
+    shader.fragmentShader = 'varying float vDropFace;\nvarying float vDropTail;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vDropTail;\n\tdiffuseColor.rgb *= vec3( 0.6, 0.42, 0.3 ) + vec3( 0.62, 0.9, 1.7 ) * pow( vDropFace, 2.0 );')
   }
-  m.customProgramCacheKey = () => 'lava-drop'
+  m.customProgramCacheKey = () => 'lava-drop-2'
   return m
 }
 
@@ -872,7 +882,7 @@ export function makeLava(seed: number): Lava {
   })
 
   // The jets.
-  const column = new THREE.CylinderGeometry(1, 1, 1, 18, 26, true)
+  const column = new THREE.CylinderGeometry(1, 1, 1, 30, 48, true)
   column.rotateX(Math.PI / 2)
   column.translate(0, 0, 0.5)
   const jets = list.map((g, i) => {
@@ -1106,8 +1116,9 @@ export function makeLava(seed: number): Lava {
             size.set(r * LAVA.geyser.strand[0], r * LAVA.geyser.strand[0], r * (LAVA.geyser.strand[1] + speed / (th.clot ? LAVA.geyser.strand[3] : LAVA.geyser.strand[2])))
             m4.compose(at, turn, size)
             blobs.setMatrixAt(n, m4)
-            const hot = 1 - 0.7 * clamp01(age / th.air)
-            blobs.setColorAt(n, tint.setRGB(1.1 + 1.9 * hot, 0.2 + 1.0 * hot * hot, 0.02 + 0.14 * hot * hot * hot))
+            // White-yellow as it leaves, orange in flight, dark red before it lands.
+            const life = clamp01(age / th.air), first = 1 - smooth(life / 0.3), last = smooth((life - 0.55) / 0.45)
+            blobs.setColorAt(n, tint.setRGB(2.4 + 1.2 * first - 1.7 * last, 0.75 + 2.0 * first - 0.66 * last, 0.07 + 0.9 * first - 0.06 * last))
           }
         }
         if (!flying) {
