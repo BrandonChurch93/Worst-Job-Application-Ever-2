@@ -16,7 +16,7 @@ export const JOLT = { by: [0, 0, 0.5, 2.2], most: 2.6, decay: 0.07, hz: 27, last
 export const FRENZY = { from: 17.5, to: 19.8, speed: 36, round: [[0, 5.1], [-3.0, 6.25], [1.1, 3.2], [3.0, 6.25], [-1.1, 3.2], [3.0, 6.25], [0, 5.1], [-3.0, 6.25], [-1.1, 3.2], [3.0, 6.25], [1.1, 3.2], [-3.0, 6.25]], low: [0, 5.1], slow: 0.8, gap: 0.06, cone: 0.1 }
 
 // The second frenzy, on the street: a loop of three, a slingshot, the other slingshot, the top wall, and from `turn` on the same loop mirrored. `sling` and `top` are the places, in balls from the middle and down the tier; `band` is how far under the top wall the ball counts as up there; `up` is the speed upward from which it counts as on its way up. From `last` on the right slingshot throws the ball at the bank's targets (`bank`), and the frenzy ends when one of them falls, or at `to`.
-export const RIOT = { from: 24.95, to: 27.6, turn: 26.2, last: 27.1, speed: 36, sling: [3.3, 6.5], top: [2.5, 0.3], bank: [-5.3, 4.35], band: 2.2, up: 5, low: [0, 5.1], slow: 0.8, gap: 0.06, cone: 0.1 }
+export const RIOT = { from: 22.5, to: 31.2, turn: 27.0, last: 30.7, speed: 36, sling: [3.3, 6.5], top: [2.5, 0.3], bank: [-5.3, 4.35], band: 2.2, up: 5, low: [0, 5.1], slow: 0.8, gap: 0.06, cone: 0.1 }
 
 export function riotAim(x: number, y: number, vy: number, t: number): number[] {
   const m = t < RIOT.turn ? 1 : -1
