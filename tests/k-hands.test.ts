@@ -165,33 +165,51 @@ describe('the two hands of the standing arrow as one jaw', () => {
     expect(glove.palm.z / glove.palm.x).toBeLessThan(0.5)
   })
 
-  it('holds the fingers close together and bent as if round a ball in the charge and at the fire, by numbers of the hold alone: a turned hand that is given no hold is the glove as it was', () => {
+  it('holds the fingers close together and bent as if round a ball in the charge, and makes each hand a hooked claw at the fire, by numbers of the hold alone: a turned hand that is given no hold is the glove as it was', () => {
     expect(jawOf(POSES.charge0)!.hold).toBe(0)
     expect(jawOf(POSES.charge1)!.hold).toBe(0)
     expect(jawOf(POSES.fire)!.hold).toBe(1)
     expect(jawOf(POSES.fireOver)!.hold).toBe(1)
     for (const pose of [POSES.ready, POSES.power, POSES.spent, POSES.knees, POSES.fistUp]) expect(jawOf(pose)).toBeNull()
-    const fingers = (hold: number | undefined): THREE.Vector3[] => {
+    const hand = (hold: number | undefined): { roots: THREE.Vector3[]; tips: THREE.Vector3[]; long: number; thick: number; palm: number } => {
       const arms = makeArms!()
       const one = { along: [0, 1, 0] as [number, number, number], back: [0, 0, 1] as [number, number, number], share: 1, claw: 1, ...(hold === undefined ? {} : { hold }) }
       arms.turned = [one, one]
       arms.apply([new THREE.Vector3(-10, 0, 0), new THREE.Vector3(10, 0, 0)], [new THREE.Vector3(-40, 20, 5), new THREE.Vector3(40, 20, 5)], { grip: [0, 0], strain: 0, time: 0 })
-      const joints = (arms.root.children.filter((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[]).find((m) => m.count === 20)!
+      const meshes = arms.root.children.filter((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[]
+      const joints = meshes.find((m) => m.count === 20)!
+      const palms = meshes.find((m) => m.count === 2)!
       const m = new THREE.Matrix4()
-      const out = [0, 2, 4, 8].map((k) => { joints.getMatrixAt(k, m); return new THREE.Vector3().setFromMatrixColumn(m, 1).normalize() })
+      const size = new THREE.Vector3()
+      const way = (k: number): THREE.Vector3 => { joints.getMatrixAt(k, m); return new THREE.Vector3().setFromMatrixColumn(m, 1).normalize() }
+      joints.getMatrixAt(0, m)
+      size.setFromMatrixScale(m)
+      const long = size.y
+      const thick = size.x
+      palms.getMatrixAt(0, m)
+      const palm = size.setFromMatrixScale(m).y
+      const out = { roots: [0, 2, 4, 8].map(way), tips: [1, 3, 5, 9].map(way), long, thick, palm }
       arms.dispose()
       return out
     }
     const widest = (v: THREE.Vector3[]): number => Math.max(...v.map((a) => Math.max(...v.map((b) => a.angleTo(b)))))
-    const glove = fingers(undefined)
-    expect(widest(glove)).toBeGreaterThan(0.3)
-    expect(glove[0]!.y).toBeGreaterThan(0.75)
-    for (const hold of [0, 1]) {
-      const held = fingers(hold)
-      expect(widest(held)).toBeLessThan(1e-6)
-      expect(held[0]!.y).toBeLessThan(glove[0]!.y - 0.05)
-      expect(held[0]!.y).toBeGreaterThan(0.5)
-    }
-    expect(fingers(0)[0]!.y).toBeLessThan(fingers(1)[0]!.y)
+    const glove = hand(undefined)
+    const cage = hand(0)
+    const claw = hand(1)
+    expect(widest(glove.roots)).toBeGreaterThan(0.3)
+    expect(glove.roots[0]!.y).toBeGreaterThan(0.75)
+    expect(widest(cage.roots)).toBeLessThan(1e-6)
+    expect(cage.roots[0]!.y).toBeLessThan(glove.roots[0]!.y - 0.05)
+    expect(cage.roots[0]!.y).toBeGreaterThan(0.5)
+    expect(cage.long).toBeCloseTo(glove.long, 5)
+    expect(cage.palm).toBeCloseTo(glove.palm, 5)
+    expect(widest(claw.roots)).toBeGreaterThan(0.03)
+    expect(widest(claw.roots)).toBeLessThan(widest(glove.roots) * 0.5)
+    for (const r of claw.roots) expect(Math.acos(r.y)).toBeGreaterThan(0.9)
+    for (const [k, t] of claw.tips.entries()) expect(t.angleTo(claw.roots[k]!)).toBeGreaterThan(0.7)
+    for (const t of claw.tips) expect(t.y).toBeLessThan(0)
+    expect(claw.palm / glove.palm).toBeGreaterThan(1.2)
+    expect(claw.long / claw.palm).toBeGreaterThan((glove.long / glove.palm) * 1.25)
+    expect(claw.thick / claw.palm).toBeLessThan(glove.thick / glove.palm)
   })
 })
