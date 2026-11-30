@@ -2,10 +2,10 @@ import { PANES, PILLARS } from '../../arena/layout'
 import { slabCarry } from '../../arena/lava/slabs'
 import { roomDimNow } from '../../arena/roomlight'
 import { sweepAngleAt, THROWN } from '../../boss/film/breaks'
-import { CUE, SCENE, type CueName } from '../../boss/film/cues'
+import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { config } from '../../config'
 import type { Acting, CursorPose } from '../body'
-import type { LookMaker } from '../contract'
+import type { BodyLook, LookMaker } from '../contract'
 import { FEEL, FEEL_KEYS, type Feel } from './feel'
 
 type V2 = [number, number]
@@ -102,7 +102,7 @@ export const LOST = {
   twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6,
   // The crawl: pulls of about 20 frames. In each the tip reaches forward and thins, the tail is hauled after and bunches; on the third it slips back. `gross` and `slip` are shares of the whole way; `crook` is how far it lies off its line, to one side.
   gross: [0.2, 0.22, 0.2, 0.24, 0.24] as const, slip: [0, 0, 0.1, 0, 0] as const, reach: [0.05, 0.4] as const, haul: [0.4, 0.75] as const, slide: [0.76, 0.92] as const,
-  thin: 0.22, bunch: 0.2, spent: 0.06, crook: 0.32, sag: 0.3, sunk: 0.14,
+  thin: 0.34, bunch: 0.3, spent: 0.06, crook: 0.36, sag: 0.3, sunk: 0.14,
   breath: [0.9, 1.5] as const, swell: 0.07, turn: [0.1, 0.4] as const, home: [0.4, 1] as const
 } as const
 const HEAD = Math.atan2(-0.912, -0.409)
@@ -330,4 +330,18 @@ export const painLook: LookMaker | null = (pose, look) => {
   if (n.chip > 0.02) b.holes.push({ x: 0.9, y: 1.1, r: 1.7 * n.chip, glow: 0, burnt: 0 })
   if (n.smoke > 0.02) look.effects.smoke.push({ x: 4, y: 9, amount: n.smoke }, { x: 2, y: 3, amount: n.smoke * 0.8 })
   if (n.dust >= 0 && n.dust < 1) look.effects.dust = n.dust
+}
+
+// The standing figure of the power-up is the same arrow: it carries what the hits have left on it, in the film only.
+export function wornBody(b: BodyLook): void {
+  const f = filmFrameNow()
+  if (f === null) return
+  const t = (f - SCENE.first) / SCENE.fps
+  if (t < caught() || t >= at('ARMS')) return
+  const n = woundsOf(t, NONE)
+  b.own = OWN * (1 - roomDimNow())
+  b.crack = n.crack
+  b.deep = n.crack
+  b.char = n.char
+  b.heat = n.heat
 }
