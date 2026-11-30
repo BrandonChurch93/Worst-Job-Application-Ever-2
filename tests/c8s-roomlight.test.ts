@@ -1,21 +1,23 @@
 import fs from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { look, room } from '../src/post/look'
-import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, setRoomStroke } from '../src/arena/roomlight'
+import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomPower, roomRim, roomRimNow, roomShaft, roomShaftNow, setRoomLow, setRoomStroke } from '../src/arena/roomlight'
 import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 
 const C = { ...CUE, BREAKS_END: BREAKS[BREAKS.length - 1]!, END: SCENE.last }
 
 describe('the room light of the film', () => {
-  afterEach(() => { setFilmFrame(null); setRoomStroke(0) })
+  afterEach(() => { setFilmFrame(null); setRoomStroke(0); setRoomLow(0) })
 
   it('is day until DARK and starts to fall there', () => {
     for (const f of [0, C.TICK, C.TICK + 100, C.DARK]) expect(roomLight(f)).toBe(0)
     expect(roomLight(C.DARK + 30)).toBeGreaterThan(0)
   })
 
-  it('never brightens from DARK to ARRIVAL nor from FORMED to a second after STAGE2, is a quarter of the light from 24 frames before ARRIVAL, and stays between 0 and 1', () => {
-    for (const [from, to] of [[C.DARK, C.ARRIVAL], [C.FORMED, C.STAGE2 + 60]] as const) {
+  it('never brightens from DARK to ARRIVAL, from FORMED to ROUND2 nor from 30 frames after ROUND2 to a second after STAGE2, is dark through the power-up, is a quarter of the light from 24 frames before ARRIVAL, and stays between 0 and 1', () => {
+    for (const f of [C.POWERUP + 20, C.POWERUP + 60, C.ROUND2]) expect(1 - ROOM.dark * roomLight(f)).toBeLessThan(0.12)
+    expect(roomLight(C.ROUND2 + 30)).toBeLessThan(roomLight(C.STAGE2))
+    for (const [from, to] of [[C.DARK, C.ARRIVAL], [C.FORMED, C.ROUND2], [C.ROUND2 + 30, C.STAGE2 + 60]] as const) {
       let was = 0
       for (let f = from; f <= to; f++) {
         const v = roomLight(f)
@@ -102,9 +104,24 @@ describe('the room light of the film', () => {
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
   })
 
-  it('gives a cool rim only in the run after the change and through the beams, none at 9150 and 9160, and none outside the film', () => {
-    for (const f of [SCENE.first, CUE.FORMED, 9150, 9160, 9205, 9320, CUE.VOLLEY, SCENE.last]) expect(roomRim(f)).toBe(0)
-    for (const f of [9170, 9180, 9195, 9330, 9354, 9430]) expect(roomRim(f)).toBe(1)
+  it('gives the power-up its own shade under a low lens only: none from above, none outside the power-up, none outside the film', () => {
+    for (const f of [SCENE.first, CUE.POWERUP, CUE.ROUND2 + 30, CUE.STAGE2, SCENE.last]) expect(roomPower(f)).toBe(0)
+    for (const f of [CUE.POWERUP + 20, CUE.POWERUP + 60, CUE.ROUND2]) expect(roomPower(f)).toBe(1)
+    setRoomLow(1)
+    expect(roomDimNow()).toBe(1)
+    setFilmFrame(CUE.POWERUP + 60)
+    expect(roomDimNow()).toBeCloseTo((1 - ROOM.dark * roomLight(CUE.POWERUP + 60)) * (1 - ROOM.power.takes))
+    expect(roomDimNow()).toBeLessThan(0.05)
+    setRoomLow(0)
+    expect(roomDimNow()).toBeCloseTo(1 - ROOM.dark * roomLight(CUE.POWERUP + 60))
+    setRoomLow(1)
+    setFilmFrame(CUE.STAGE2 + 60)
+    expect(roomDimNow()).toBeCloseTo(1 - ROOM.dark)
+  })
+
+  it('gives a cool rim from the roar at STAGE2 through the run after the change and through the beams, and none outside the film', () => {
+    for (const f of [SCENE.first, CUE.FORMED, CUE.STAGE2 - 5, 9205, 9320, CUE.VOLLEY, SCENE.last]) expect(roomRim(f)).toBe(0)
+    for (const f of [CUE.STAGE2, 9130, 9150, 9160, 9170, 9180, 9195, 9330, 9354, 9430]) expect(roomRim(f)).toBe(1)
     expect(roomRimNow()).toBe(0)
     expect(ROOM.rim.high).toBeLessThan(0.1)
     expect(ROOM.rim.colour[2]).toBeGreaterThan(ROOM.rim.colour[0])
