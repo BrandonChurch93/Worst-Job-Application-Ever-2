@@ -18,6 +18,7 @@ import { roomDimNow, roomLightApply } from './roomlight'
 import { ARENA, EYE, PAGE, PANES, PILLARS } from './layout'
 import { gunsSteps, makeBar, makeKit, makePanes, makePillars, poseBar, poseGun } from './props'
 import { makeWreck } from './wreck'
+import { makeFilmWounds } from './wounds'
 
 export { ARENA, MIDDLE, PANES, PILLARS, SEAMS, SLABS } from './layout'
 export { solids, standing, brokenBy, breaksBox } from './solids'
@@ -77,7 +78,8 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
   const wreck = makeWreck(seed, kit, ground.wounds, pillars.list, panes.list)
   yield
   const finish = makeFinish(seed, kit, ground.wounds)
-  root.add(ground.object, pillars.object, panes.object, guns.object, bar.bar.root, wreck.object, finish.object)
+  const filmWounds = makeFilmWounds(seed)
+  root.add(ground.object, pillars.object, panes.object, guns.object, bar.bar.root, wreck.object, finish.object, filmWounds.object)
   let beyond: Beyond | null = null
   let dimmed = false
   // The lava of the film: made the first time a frame of the real film is drawn, so the live site and every still never hold it.
@@ -108,6 +110,7 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
     poseBar(bar.bar, view)
     const faded = o.fade?.() ?? null
     wreck.pose(view, light, faded)
+    filmWounds.pose(view, o.upright?.() ?? 0, light)
     finish.pose(view, light, o.beam)
     if (filmFrameNow() !== null && root.parent) {
       if (!beyond) beyond = makeBeyond(seed)
@@ -202,6 +205,7 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
       guns.dispose()
       bar.dispose()
       wreck.dispose()
+      filmWounds.dispose()
       finish.dispose()
       beyond?.object.removeFromParent()
       beyond?.dispose()
