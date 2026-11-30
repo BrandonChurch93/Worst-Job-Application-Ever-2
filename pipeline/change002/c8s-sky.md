@@ -74,3 +74,15 @@ No test draws a film frame of the boss page and keeps its hash: `rg -l "renderFi
 
 - tests/c8s-sky.test.ts: "keeps the storm away until the boss has formed..." replaced by "has no ash and no embers until the boss has formed, then more as the bar empties" (the storm has only `amount` now). New: "says where on the page the hit it answers was". "answers the arrow struck flat, the big gun and the boss struck" now pins one weaker stroke for the boss struck. "is made by the ground only when not live..." now pins the film frame and the place beside the root.
 - tests/c8s-roomlight.test.ts: cues and clock read from src/boss/film/cues.ts; "imports nothing..." replaced by "keeps no clock and no cue frames of its own, and reads no chance"; new: the room's dim by day, at dusk and under a stroke. The test sets the film frame itself (as tests/k-film-cues.test.ts does) and puts it back to null after each test.
+
+## After the ruling on the first dark room
+
+- `roomLightApply()` in src/arena/roomlight.ts is the one writer of the room's dim. It also writes the dusk's colour into the key's and the fill's colours of the look (`look.key.colour`, `look.dome.colour`), mixed from the day's by roomLight, and puts the day's back exactly when no film frame is drawn. The renderer reads both at every sample; the key's direction it reads once, so the direction cannot be turned. ROOM.tint: key 0.56, 0.72, 1.0; fill 0.44, 0.6, 1.0. ROOM.dark 0.93 with the tint (the blue takes light of its own).
+- The dusk is held through the WALK (0.96 at WALK, 0.9 from WALK + 240 to the end). The opening is the shaft alone.
+- The shaft: the veil gives back the day inside a soft disc where the boss fell (the Submit button), by roomShaft. It multiplies what is under it by more than 1; the picture is kept in floats before the curve.
+- The low light of dusk: the same drawn shadows the stroke throws now lie from every standing thing away from the key's side (BEYOND.low), longer and darker as roomLight rises. A stroke takes them over for its instant.
+- Cloud shadows drift over the middle of the floor in the veil (BEYOND.veil.drift).
+- The sky is cold: the under-light of the deck is a thin band at the horizon and strongest toward one side (BEYOND.deck.band, toward). From ARMS the sky falls to a fifth over 1.5 s and comes back at FIRE (BEYOND.deck.charge).
+- The veil and the shadows draw at orders 5 and 4, under the arena helper's lava (6 to 10) and every glow: the shade no longer darkens fire, lamps or embers. Each of the sky's meshes carries userData.order.
+- MEASURED at frame 10300: the room's light is 0.43 there in the first sheet and nothing else lit it; the floor pixel was (150,147,143), the same as at 8000. The lens is close on open floor there.
+- Needed in src/app.ts (the camera helper's lines, mailed): `roomLightApply()` after each of the two `setFilmFrame(` lines. The arena's part is not there before film frame 7644, so nothing of the sky's runs from DARK to ARRIVAL without it.

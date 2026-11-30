@@ -1,11 +1,11 @@
 // The film's room light for the boss scene: ONE curve of the film frame, 0 for day (the arena as it is approved, the look at the start) to 1 for storm dusk.
 // The sky's file; every other part only reads it. Its frames are the fight's cues by name and its clock is the film's one clock, both from the cue file. Outside a frame of the real film there is no film frame and the light is day: the live site and every still draw as they did.
 import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
-import { room } from '../post/look'
+import { look, room } from '../post/look'
 
 // Every number of the curve.
 export const ROOM = {
-  // keys: [film frame, light], eased from one to the next. Day until DARK; the deck closes by ARRIVAL; the first round under a heavy sky; dusk a second after STAGE2 and through the blast; the sky opens in the WALK.
+  // keys: [film frame, light], eased from one to the next. Day until DARK; the deck closes by ARRIVAL; the first round under a heavy sky; dusk a second after STAGE2 and through the blast; the dusk is held through the WALK, where the shaft is the light.
   keys: [
     [SCENE.first, 0],
     [CUE.DARK, 0],
@@ -15,15 +15,17 @@ export const ROOM = {
     [CUE.STAGE2, 0.78],
     [CUE.STAGE2 + 60, 1],
     [BREAKS[BREAKS.length - 1]!, 1],
-    [CUE.WALK, 0.92],
-    [CUE.WALK + 240, 0.6],
-    [SCENE.last, 0.55]
+    [CUE.WALK, 0.96],
+    [CUE.WALK + 240, 0.9],
+    [SCENE.last, 0.9]
   ],
   // shaft: the hole of clear sky and its one shaft of light on the Submit button: the frame it starts to open and the frames it takes.
   shaft: { from: CUE.WALK, frames: 240 },
   // dark: the share of the room's own light that storm dusk takes away. strike: the share of that dark a full stroke of lightning gives back for its instant; a stroke gives by its square, so its dying tail leaves the room dark.
-  dark: 0.95,
-  strike: 0.9
+  dark: 0.93,
+  strike: 0.9,
+  // tint: the colour of the light that is left at storm dusk, for the key and for the fill: cold, steel blue.
+  tint: { key: [0.56, 0.72, 1.0], dome: [0.44, 0.6, 1.0] }
 } as const
 
 const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
@@ -56,9 +58,16 @@ export const setRoomStroke = (k: number): void => { stroke = Math.min(1, Math.ma
 // What is left of the room's own light for the picture now being drawn, 1 by day: the one factor the room's lights are multiplied by.
 export const roomDimNow = (): number => 1 - ROOM.dark * roomLightNow() * (1 - ROOM.strike * stroke * stroke)
 
-// Writes that factor to the room's lights. Called at the start of each film frame, so that the room darkens before the arena is there, again by the ground once the sky has said its stroke, and once when the frame is drawn, which puts day back.
+// The key's and the fill's colours by day, as the look holds them when this file is first read.
+const DAY = { key: [...look.key.colour], dome: [...look.dome.colour] } as const
+
+// Writes that factor and the dusk's colour to the room's lights. Called at the start of each film frame, so that the room darkens before the arena is there, again by the ground once the sky has said its stroke, and once when the frame is drawn, which puts day back.
 export const roomLightApply = (): void => {
-  const dim = roomDimNow()
+  const dim = roomDimNow(), k = roomLightNow()
   room.light = dim
   room.env = dim
+  for (let i = 0; i < 3; i++) {
+    look.key.colour[i] = DAY.key[i]! + (ROOM.tint.key[i]! - DAY.key[i]!) * k
+    look.dome.colour[i] = DAY.dome[i]! + (ROOM.tint.dome[i]! - DAY.dome[i]!) * k
+  }
 }
