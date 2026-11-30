@@ -244,6 +244,9 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     const made = fs.readFileSync('src/boss/finish/crater.ts', 'utf8')
     expect(made).toContain('const open = frame === null ? 0 : craterOpen(frame)')
     expect(made).toContain('m.uniforms.uOpen!.value = open')
+    expect(made).toContain('const shape = toned(chunk(C.seed + 13 * n, 6, 0.85))')
+    expect(POWER_CRATER.lit[0][0]).toBeGreaterThan(POWER_CRATER.edge[0][0] * 2)
+    expect(Math.max(...POWER_CRATER.under)).toBeLessThan(0.05)
   })
 
   it('walks down into the bed that is handed in and up out of it, in the film only, and stands on the floor when nothing is handed in', () => {
