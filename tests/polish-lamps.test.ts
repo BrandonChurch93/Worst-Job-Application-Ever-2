@@ -46,7 +46,7 @@ const SHADOW_PLANE = 3.4
 // Was 42cba46d4994151d until the film's rail camera went over to the coil's camera in one ease and the cut onto the rail came two frames later (1ad5fb4b on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6532 to 6599, nothing else in the state does.
 // Was 344aa89ef447b34f until the film's view of the firehouse moved with the ball (b54881a7 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6496 to 6599, nothing else in the state does.
 // Was e2affca6b8559791 until the film's view of the storm went with the ball where it is (8468b114 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6121 to 6181, nothing else in the state does.
-// Was f0427d11601783a2 until the effects helper's saved state `pfx` was left out of the pin: it differed on 2519 of the film's 2520 frames between agent/c8s-pinball and the ninth join (6fbdb53f) and nothing else did, so the join was red. This value is the same on both trees.
+// Was f0427d11601783a2 until the effects helper's saved state `pfx` was left out of the pin: it differed on 2519 of the film's 2520 frames between agent/c8s-pinball and the ninth join (6fbdb53f) and nothing else did, so the join was red. This value is the same on both trees. `pfx` is pinned over the same 2520 film frames by tests/pinfx.test.ts, 'the saved state of the effects', 'is the same at every film frame of the pinball scene when the take is replayed'.
 const STATE = '39d1b718901c8081'
 const FIRST = 4020
 const FRAMES = 2520
