@@ -1,13 +1,13 @@
 import * as THREE from 'three'
 import { slabAt, slabMatrix } from '../../arena/lava/slabs'
 import { hash01 } from '../../core/random'
-import { FILM_BREAKS, SLAM, splitShot } from '../film/breaks'
+import { FILM_BREAKS, SLAM, SPLIT, SPLIT_AT, splitShot } from '../film/breaks'
 import { CUE, SCENE } from '../film/cues'
 import { band, lay, order, quad, soft, star } from './draw'
 
 export const MARK = {
   rocket: { warn: 44, fall: 14, high: 1100, lean: 320, half: 6, ring: 1.6, colour: [1, 0.1, 0.04] },
-  split: { reach: 1100, hold: 54, half: 20, high: 165, grow: 8, mouth: 105 },
+  split: { reach: 1100, hold: 18, half: 20, high: 165, mouth: 105 },
   beams: { count: 3, turn: 2.4, reach: 1150, half: 13, high: 46, from: 0.5, mouth: 105, end: 2.4 },
   wave: { stage2: 40, far2: 950, slam: 24, farSlam: 560, thick: 0.1 }
 } as const
@@ -85,17 +85,17 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     })
 
     const S = MARK.split
-    const firing = film && up && f >= CUE.TURN && f < CUE.POWERUP + S.hold
+    const firing = film && up && f >= SPLIT_AT - SPLIT.grow && f < SPLIT_AT + S.hold
     const sp = splitShot()
     const sx = sp.at.x - 960, sy = 540 - sp.at.y
     const d = Math.hypot(sx - x, sy - y) || 1
     const ux = (sx - x) / d, uy = (sy - y) / d
-    const split = f >= CUE.POWERUP
-    const fade = split ? Math.max(0, 1 - (f - CUE.POWERUP) / S.hold) : 1
+    const split = f >= SPLIT_AT
+    const fade = split ? Math.max(0, 1 - (f - SPLIT_AT) / S.hold) : 1
     shot.forEach((mesh, i) => { mesh.visible = firing && (i === 0 || split) })
     burst.visible = firing && split
     if (firing) {
-      const grown = Math.min(1, (f - CUE.TURN) / S.grow)
+      const grown = Math.min(1, (f - SPLIT_AT + SPLIT.grow + 1) / SPLIT.grow)
       const w = S.half * (0.85 + 0.3 * hash01(Math.round(f), 4, 82)) * (0.4 + 0.6 * fade)
       lay(shot[0]!.geometry, x + ux * S.mouth, y + uy * S.mouth, S.high, x + ux * d * grown, y + uy * d * grown, 40, w)
       if (split) {

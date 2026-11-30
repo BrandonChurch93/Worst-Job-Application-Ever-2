@@ -2,14 +2,16 @@
 // The sky's file; every other part only reads it. Its frames are the fight's cues by name and its clock is the film's one clock, both from the cue file. Outside a frame of the real film there is no film frame and the light is day: the live site and every still draw as they did.
 import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
 import { look, room } from '../post/look'
+import { shadowTall } from '../post/studio'
 
 // Every number of the curve.
 export const ROOM = {
-  // keys: [film frame, light], eased from one to the next. Day until DARK; the deck closes by ARRIVAL; the first round under a heavy sky; dusk a second after STAGE2 and through the blast; the dusk is held through the WALK, where the shaft is the light.
+  // keys: [film frame, light], eased from one to the next. Day until DARK; the daylight drains to a quarter of the page's light 24 frames before ARRIVAL and is held there; the room comes up a little as the boss forms; the first round under a heavy sky; dusk a second after STAGE2 and through the blast; the dusk is held through the WALK, where the shaft is the light.
   keys: [
     [SCENE.first, 0],
     [CUE.DARK, 0],
-    [CUE.ARRIVAL, 0.5],
+    [CUE.ARRIVAL - 24, 0.81],
+    [CUE.ARRIVAL, 0.81],
     [CUE.FORMED, 0.62],
     [CUE.POWERUP, 0.7],
     [CUE.STAGE2, 0.78],
@@ -24,6 +26,8 @@ export const ROOM = {
   // dark: the share of the room's own light that storm dusk takes away. strike: the share of that dark a full stroke of lightning gives back for its instant; a stroke gives by its square, so its dying tail leaves the room dark.
   dark: 0.93,
   strike: 0.9,
+  // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, from DARK to its last frame, so the shadows are long. One value for the whole scene: the still things' shadows are kept from frame to frame and a value that moved would leave them behind.
+  tall: 0.4,
   // tint: the colour of the light that is left at storm dusk, for the key and for the fill: cold, steel blue.
   tint: { key: [0.56, 0.72, 1.0], dome: [0.44, 0.6, 1.0] }
 } as const
@@ -66,6 +70,8 @@ export const roomLightApply = (): void => {
   const dim = roomDimNow(), k = roomLightNow()
   room.light = dim
   room.env = dim
+  const frame = filmFrameNow()
+  shadowTall.value = frame !== null && frame >= CUE.DARK && frame <= SCENE.last ? ROOM.tall : 0
   for (let i = 0; i < 3; i++) {
     look.key.colour[i] = DAY.key[i]! + (ROOM.tint.key[i]! - DAY.key[i]!) * k
     look.dome.colour[i] = DAY.dome[i]! + (ROOM.tint.dome[i]! - DAY.dome[i]!) * k

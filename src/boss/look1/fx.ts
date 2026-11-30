@@ -6,6 +6,7 @@ import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
 import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
 import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
+import { SLAM } from '../film/breaks'
 import { CUE, filmFrameNow } from '../film/cues'
 
 // Everything round the body: the broken socket, the cracks where he lands, chunks, dust and smoke, bullets, flashes, the beam.
@@ -23,7 +24,8 @@ export interface Fx {
 const ORANGE: [number, number, number] = [1, 0.42, 0.1]
 const HOT: [number, number, number] = [1, 0.82, 0.55]
 const FILM_HURT = { size: 16, frames: 3, strong: 2, fps: 30 } as const
-const FILM_LIT = { core: { z: 52, colour: [1, 0.46, 0.12] as [number, number, number], power: [0.9, 2.2], reach: 520 }, rim: { back: 300, z: 430, colour: [0.66, 0.6, 1] as [number, number, number], power: 1.5, reach: 900 } } as const
+const FILM_BLOW = { slam: 1, down: 1.5, life: 1.2, dust: 22, speed: 520, size: 96, from: 130, sparks: 30, fly: 760 } as const
+const FILM_LIT = { core: { z: 52, colour: [1, 0.46, 0.12] as [number, number, number], power: [0.9, 2.2], reach: 520 } } as const
 const DUST: [number, number, number] = [0.42, 0.4, 0.37]
 const SMOKE: [number, number, number] = [0.018, 0.018, 0.02]
 const STEAM: [number, number, number] = [0.56, 0.57, 0.59]
@@ -375,6 +377,10 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         m.scale.setScalar((f >= 1 ? 1 - 0.6 * leg.lift * 2 : 0.4 + 0.6 * outCubic(lin(f, at, at + 0.03))) * (CRACKS.least + (CRACKS.most - CRACKS.least) * rnd(i, 140)) * (1 - 0.8 * smooth(lin(p.gone, CRACKS.gone[0], CRACKS.gone[1]))))
       })
     }
+    const filmed = filmFrameNow()
+    const penned = filmed === null
+    socketCracks.visible = penned
+    if (!penned) { landCracks.visible = false; for (const m of footCracks) m.visible = false }
     if (p.shown && f > 0) {
       const launch = tf - FORM.launch * TIMES.form
       const land = tf - FORM.land * TIMES.form
@@ -481,9 +487,12 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
     if (ff !== null && ff >= CUE.FORMED && ff < CUE.DOWN) {
       const L = FILM_LIT
       lamp(p.x, p.y, L.core.z, L.core.colour, L.core.power[ff >= CUE.STAGE2 ? 1 : 0], L.core.reach)
-      const ax = p.x - (view.arrow.x - 960), ay = p.y - (540 - view.arrow.y)
-      const far = Math.max(1, Math.hypot(ax, ay))
-      lamp(p.x + (ax / far) * L.rim.back, p.y + (ay / far) * L.rim.back, L.rim.z, L.rim.colour, L.rim.power, L.rim.reach)
+    }
+    if (ff !== null) for (const blow of [{ at: CUE.SLAM + SLAM.rear, k: FILM_BLOW.slam }, { at: CUE.DOWN, k: FILM_BLOW.down }]) {
+      const age = (ff - blow.at) / FILM_HURT.fps
+      if (age < 0 || age > FILM_BLOW.life) continue
+      burst(p.x, p.y, 10, age, Math.round(FILM_BLOW.dust * blow.k), 9300 + blow.at, FILM_BLOW.speed * blow.k, FILM_BLOW.size, FILM_BLOW.life, DUST, 0.6, FILM_BLOW.from, 0.5)
+      sparks(p.x, p.y, 24, age, Math.round(FILM_BLOW.sparks * blow.k), 9400 + blow.at, FILM_BLOW.fly * blow.k, 0.7, HOT, 2.4)
     }
     const bare = acted && (filmFrameNow() ?? 0) >= CUE.STAGE2
     if (big && p.shown && beaten <= 0) {

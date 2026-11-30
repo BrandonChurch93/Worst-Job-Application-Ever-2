@@ -4,6 +4,9 @@ import type { Emitter, RealContext } from '../real/types'
 import { actingLook } from './act/acting'
 import { makeArms, type Arms } from './act/arms'
 import { damageLook } from './act/damage'
+import { GOLD, makeGold, type Gold } from './act/gold'
+import { makeTrail, type Trail } from './act/trail'
+import { SCENE } from '../boss/film/cues'
 import { makeTape, type Tape } from './act/tape'
 import type { CursorPose } from './body'
 import { SHOULDERS, UNIT, type BodyModel, type EffectsModel } from './contract'
@@ -40,6 +43,9 @@ export class CursorView {
   private effects: EffectsModel = made('cursor-effects', makeEffects)
   private arms: Arms = made('cursor-arms', makeArms)
   private tape: Tape = makeTape()
+  private gold: Gold | null = null
+  private trail: Trail | null = null
+  private shadeless = false
   private from: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()]
   private to: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()]
   private lit: Emitter[] = []
@@ -99,6 +105,22 @@ export class CursorView {
     else this.at.position.set(c.x - 960, 540 - c.y, c.z)
     this.at.scale.setScalar(c.scale)
     this.effects.apply(look.effects, this.body, turn)
+    if (c.pain && !this.gold) {
+      this.gold = makeGold()
+      this.at.add(this.gold.root)
+      this.trail = makeTrail()
+      this.root.add(this.trail.root)
+    }
+    if (this.trail) {
+      if (c.pain) this.trail.apply(c.pain.t, SCENE.first + c.pain.t * SCENE.fps)
+      else this.trail.root.visible = false
+    }
+    this.gold?.apply(c, turn)
+    const lit = c.pain !== undefined && c.pain.gold > GOLD.shadeless
+    if (lit !== this.shadeless) {
+      this.shadeless = lit
+      this.body.root.traverse((o) => { o.castShadow = !lit })
+    }
     const mended = c.wounds.find((w) => w.kind === 'reassembled')
     this.tape.root.rotation.set(0, 0, turn)
     this.tape.apply(mended ? mended.at : 0, this.body, c.strips ? Math.max(0, ...c.strips.map((p) => p.z)) : 0)
@@ -170,5 +192,7 @@ export class CursorView {
     this.effects.dispose()
     this.arms.dispose()
     this.tape.dispose()
+    this.gold?.dispose()
+    this.trail?.dispose()
   }
 }
