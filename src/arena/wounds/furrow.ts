@@ -1,13 +1,13 @@
 // The ground under the finishing blast (the owner, 10:41 AM MT: "the Kamehameha no longer destroys the ground"; the Builder's order of 10:40 AM MT).
 // A furrow as wide as the beam, cut as the beam's head passes: a white-hot bed, plates peeled up along both lips, a bow wave of plates thrown out in front of the hands, chunks thrown off while the beam burns, a burst at each of the boss's five breaks, and what stays after: a cooling bed, black lips, slag, glass and smoke.
 // Pure, no three.js. The beam's line, its head and its radius for each frame are the boss helper's (src/boss/film/beam.ts): none of its numbers are copied here.
-import { finishBeamAt } from '../../boss/film/beam'
+import { BUTTON, finishBeamAt } from '../../boss/film/beam'
 import { BREAKS, CUE } from '../../boss/film/cues'
 import { hash01 } from '../../core/random'
 import { KEEP, nearKeep } from '../clear'
 import { PAGE } from '../layout'
 import type { Puff } from './stuff'
-import { FINISH, byFinish, finishPlace, inFinishSight, lowLensAt, nearArrow } from './arrow'
+import { FINISH, byFinish, finishPlace, finishSightOver, inFinishSight, lowLensAt, nearArrow } from './arrow'
 import { lx, ly, slabOf, type Lump, type Wedge } from './plan'
 
 export const FURROW = {
@@ -21,8 +21,18 @@ export const FURROW = {
   start: 0.05, scorchFrom: -0.066, dig: 2.2,
   // (The Builder, 12:38 PM MT: the deep cut from the arrow's stand to the round's edge; that stretch is the one the film sees.) There the cut has `near` of its depth, reached over `rise` px from where it begins.
   near: 0.62, rise: 64,
+  // (The Builder, 1:17 PM MT: the ground goes on tearing behind the head for as long as the beam burns: the bed deepening.) The share of its depth the cut has the frame the head passes; full when the beam goes out.
+  first: 0.4,
+  // (The same order: slabs lifting and streaming along the beam, lit from below by it, so that every lens that sees the beam's body sees ground going.)
+  // The stream: every `every` frames `group` slabs lift from the lips of steps the head has passed and are drawn on along the beam, up into its body, and are gone in it; none comes to rest.
+  // on: px along the beam; high: px they rise (inside the beam's body); air: seconds; reach: px past the button's round within which they lift; fade: the frames over which one is taken.
+  // (The Builder, 1:28 PM MT: fixed rim slabs may stand on both lips of the cut inside the kept ground, up to 60 px high, from the frame the head passes each place; nothing within 70 px of the button's outline; a flat gap of 120 px where the walk crosses a lip; nothing of the arrow hidden.)
+  // The rim in front of the hands: a slab at every step on both lips. under: px its top stays under the lowest line of sight to the arrow's feet. gap: half the flat gap round the walk's line.
+  rim: { high: [30, 60], tip: [0.5, 0.95], wide: [44, 80], off: 70, under: 6, gap: 60 },
+  stream: { every: 2, group: 3, size: [34, 86], on: [160, 520], high: [40, 120], air: [0.45, 0.9], reach: 900, fade: 10 },
   // Across the cut, as shares of the beam's half width at the floor: the lip at `shoulder`, the wall's foot at `foot`, a break in the wall at `mid`; the bed lies flat between the feet.
-  foot: 0.74, mid: 1.04,
+  // (The Builder, 1:17 PM MT: walls opened outward, the near wall dark, the far wall lit; a broad torn pit is accepted.)
+  foot: 0.46, mid: 0.88,
   // (The Builder, 12:16 PM MT: inside the arena's kept round of the button the owner's approved picture wins: the arena helper's scorch, nothing deep, nothing of the wreck. Outside it the deep cut; over its last 60 to 80 px the cut grows shallow and ends as the cracks of the scorch, with no step.)
   // No step of the furrow lies in that round; toward it the cut loses its depth over `ramp` px, the last `end` px of them shallow, and its lips close to a point over `nose` px.
   end: 70,
@@ -57,6 +67,7 @@ export const FURROW = {
 // The share of what the near stretch throws that goes to the side away from the finish's low lens (it stands north of the beam; side -1 is south).
 const AWAY = 0.85
 const span = (r: readonly number[], u: number): number => r[0]! + (r[1]! - r[0]!) * u
+const ease = (t: number): number => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u) }
 const h = (a: number, b: number): number => hash01(a, b, 520)
 
 // One step of the furrow: how far from the hands it lies (px along the beam as it was when the head passed), its middle and the unit across it (arena frame), its half width, its depth, and the film frame the head passes it.
@@ -141,7 +152,8 @@ export function sweptAt(x: number, y: number): number {
   return Math.abs((x - best.x) * best.nx + (y - best.y) * best.ny) < best.half * FURROW.sweep ? best.born : Infinity
 }
 // How far under the floor the cut's bed lies at a place of the page (px; 0 beside the cut), and the film frame from which: for whoever walks through it (the arrow, on its way to the button).
-export function furrowDepthAt(px: number, py: number): { deep: number; from: number } {
+// frame: the film frame asked for; the bed deepens from `first` of its depth as the head passes to its full depth as the beam goes out. Without one, the full depth.
+export function furrowDepthAt(px: number, py: number, frame = Infinity): { deep: number; from: number } {
   const x = px - PAGE.w / 2, y = PAGE.h / 2 - py
   let best: Rut | null = null, least = Infinity
   for (const s of furrow()) { const a = Math.abs((x - s.x) * s.tx + (y - s.y) * s.ty); if (a < least) { least = a; best = s } }
@@ -153,7 +165,8 @@ export function furrowDepthAt(px: number, py: number): { deep: number; from: num
   let i = 0
   while (i < 2 && u > at[i + 1]!) i++
   const k = (u - at[i]!) / (at[i + 1]! - at[i]!)
-  return { deep: best.deep * best.k * (drop[i]! + (drop[i + 1]! - drop[i]!) * k), from: best.born }
+  const grown = frame < best.born ? 0 : FURROW.first + (1 - FURROW.first) * ease((frame - best.born) / Math.max(1, beamEnd() - best.born))
+  return { deep: best.deep * best.k * (drop[i]! + (drop[i + 1]! - drop[i]!) * k) * grown, from: best.born }
 }
 // The film frame from which an older loose piece at (x, y) (arena frame) is gone, blown off by the blast, or Infinity if it stays. `seed`: 0 to 1, its own.
 export function thinnedAt(x: number, y: number, seed: number): number {
@@ -181,6 +194,16 @@ export function furrowFree(px: number, py: number, born: number, half: number): 
   return nearKeep(px, py).d >= KEEP.clear + half
 }
 
+// May a fixed rim slab of this half size stand at this place of the page from `born` on? (Not the kept ground's rule: the Builder opened it for the lips of the cut.)
+export function rimFree(px: number, py: number, born: number, half: number): boolean {
+  if (px < half + 6 || px > PAGE.w - half - 6 || py < half + 6 || py > PAGE.h - half - 6 || slabOf(px, py) < 0) return false
+  if (nearArrow(px, py, born, half) || byFinish(px, py, half)) return false
+  if (Math.abs(px - KEEP.button.x) < BUTTON[0] / 2 + FURROW.rim.off + half && Math.abs(py - KEEP.button.y) < BUTTON[1] / 2 + FURROW.rim.off + half) return false
+  const a = finishPlace(), vx = KEEP.button.x - a.x, vy = KEEP.button.y - a.y
+  const t = Math.max(0, Math.min(1, ((px - a.x) * vx + (py - a.y) * vy) / (vx * vx + vy * vy)))
+  return Math.hypot(px - a.x - vx * t, py - a.y - vy * t) >= FURROW.rim.gap + half
+}
+
 // How far out the lip lies at step n on one side, as a share of the shoulder: a point where the cut begins and where it meets the button's round, wandering between.
 export const lipAt = (n: number, side: number): number => (furrow()[n]?.open ?? 0) * (1 + FURROW.wob * Math.sin(n * 0.83 + side * 1.7) * Math.sin(n * 0.29 + side) + 0.3 * FURROW.wob * Math.sin(n * 1.27 + side * 3))
 // The plates peeled up along both lips: each hinged on the floor outside the lip, its raised edge over the lip.
@@ -200,6 +223,22 @@ export function furrowPlates(): Wedge[] {
       const ox = side * s.nx, oy = side * s.ny
       const lip = s.half * FURROW.shoulder * lipAt(i, side) + P.gap
       const wide = span(P.wide, h(id, 4)) * (close ? 0.6 : 1), thick = span(P.thick, h(id, 5))
+      if (close) {
+        // The rim in front of the hands: fixed slabs on both lips, no higher than the Builder allows and under every line of sight to the arrow's feet.
+        const R = FURROW.rim
+        for (const part of [1, 0.75, 0.5]) {
+          const tip = span(R.tip, h(id, 2)), high = span(R.high, h(id, 3)) * part * Math.min(1, s.open * s.open + 0.2)
+          const long = Math.max(24, high / Math.sin(tip)), far = lip + long * Math.cos(tip), across = span(R.wide, h(id, 4))
+          const x = s.x + ox * far + s.tx * 8 * (h(id, 6) - 0.5), y = s.y + oy * far + s.ty * 8 * (h(id, 6) - 0.5)
+          // Its middle, between the hinge and the raised edge.
+          const mx = x - ox * long * Math.cos(tip) / 2 + PAGE.w / 2, my = PAGE.h / 2 - (y - oy * long * Math.cos(tip) / 2), half = Math.max(long * Math.cos(tip), across) / 2
+          if (!rimFree(mx, my, s.born, half)) break
+          if (high > finishSightOver(mx, my, half, s.born) - R.under) continue
+          out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide: across, thick, tip, turn: 0.5 * (h(id, 7) - 0.5), shade: 0.7 + 0.3 * h(id, 8), slab: slabOf(mx, my), from: s.born + Math.round(span(P.late, h(id, 9))), life: [s.born, (beamEnd() - s.born) / 60 + FURROW.lipCool, 1, FURROW.lipKept], seed: 900 + id })
+          break
+        }
+        continue
+      }
       for (const low of inFinishSight(lipX, lipY, 40, s.born) ? [true] : [false, true]) {
         const tip = low ? 0.2 + 0.15 * h(id, 2) : span(P.tip, h(id, 2)), high = low ? FINISH.high * (0.5 + 0.45 * h(id, 3)) : span(P.high, h(id, 3)) * Math.min(1, s.open * s.open * (0.3 + 0.7 * Math.max(s.k, close ? 0.7 : 0)))
         const long = Math.max(24, high / Math.sin(tip))
@@ -311,6 +350,43 @@ export function furrowChunks(): Lump[] {
     }
     f += Math.round(span(C.every, h(j, 58)))
     j++
+  }
+  return out
+}
+
+// The stream (see FURROW.stream): one of each group from the stretch in front of the hands, the others from the stretch past the button's round.
+export function furrowStream(): Lump[] {
+  const T = FURROW.stream, out: Lump[] = []
+  const end = beamEnd(), near = furrowNear(), far = furrowFar()
+  if (!far.length) return out
+  const edge = near.length ? near[near.length - 1]!.d : 0
+  for (let f = CUE.FIRE + 2, j = 0; f <= end; f += T.every, j++) {
+    for (let g = 0; g < T.group; g++) {
+      const id = 5000 + j * 5 + g
+      const close = g === 0 ? near.filter((s) => s.born <= f && s.open > 0.6) : []
+      const cut = close.length ? close : far.filter((s) => s.born <= f && s.open > 0.6 && s.d < far[0]!.d + T.reach)
+      if (!cut.length) continue
+      const s = cut[Math.floor(h(id, 1) * cut.length)]!
+      const air = span(T.air, h(id, 2)), gone = f + Math.ceil(air * 60)
+      // Taken by the beam: only while it burns.
+      if (gone > end) continue
+      const side = awayAt(s, f) || awayAt(s, gone) || (h(id, 3) < 0.5 ? -1 : 1)
+      // (In front of the hands a slab goes no farther than the edge of the button's round.)
+      const size = span(T.size, h(id, 5) ** 1.3)
+      const on = close.length ? Math.min(span(T.on, h(id, 4)), Math.max(0, edge - s.d - size / 2 - 6)) : span(T.on, h(id, 4))
+      const off = side * s.half * (0.85 + 0.4 * h(id, 6)), into = side * s.half * 0.55 * h(id, 7)
+      const x0 = s.x + s.nx * off, y0 = s.y + s.ny * off
+      const x = s.x + s.tx * on + s.nx * into, y = s.y + s.ty * on + s.ny * into
+      const slab = slabOf(x + PAGE.w / 2, PAGE.h / 2 - y)
+      if (slab < 0) continue
+      let seen = false
+      for (let k = 0; k <= 1.0001 && !seen; k += 0.125) {
+        const px = x0 + (x - x0) * k + PAGE.w / 2, py = PAGE.h / 2 - (y0 + (y - y0) * k)
+        seen = inFinishSight(px, py, size / 2, f, gone) || Math.hypot(px - KEEP.button.x, py - KEEP.button.y) < KEEP.clear + size / 2
+      }
+      if (seen) continue
+      out.push({ hole: -1, born: f, x0, y0, x, y, size, flat: 0.2 + 0.2 * h(id, 8), air, high: span(T.high, h(id, 9)), spin: 2 + 6 * h(id, 10), turn: 6.283 * h(id, 11), pale: 0.5 + 0.5 * h(id, 12), slab, gone })
+    }
   }
   return out
 }
