@@ -2,6 +2,7 @@ import { config, stepHz } from '../config'
 import { hash01 } from '../core/random'
 import type { Emit } from '../stage/types'
 import { FEEL, FEEL_EASE, FEEL_KEYS, freshFeel, reactionPose, type Feel } from './act/feel'
+import { hurled, type Hurl, type Pain } from './act/pain'
 import { OUTLINE, STRIP_AXIS, UNIT } from './contract'
 
 export const ACTING = ['plain', 'confident', 'nervous', 'shocked', 'angry', 'scared', 'proud', 'exhausted'] as const
@@ -147,11 +148,14 @@ export interface CursorPose {
   rides?: boolean
   // Standing in the room over a page that is coming in: the room's lights are brought round to it.
   over?: boolean
+  // In the film's fight alone: what a hit that threw it has left on it.
+  pain?: Pain
 }
 
 export interface Place { x: number; y: number; z: number }
 
 interface State {
+  hurl?: Hurl
   x: number
   y: number
   z: number
@@ -427,6 +431,11 @@ export class CursorBody {
     s.squashV = 0
   }
 
+  // The film's fight alone: a hit throws it from where it is to `to`, and what the hit leaves on it stays for `until` seconds.
+  hurl(to: { x: number; y: number }, until: number): void {
+    this.s.hurl = { t: 0, from: [this.s.x, this.s.y], to: [to.x, to.y], until }
+  }
+
   // Laid flat on the ground for `seconds`: the outline is drawn `scale` times its size in both directions and lies on the ground with no height under it. Then it springs back, once past its size.
   spread(scale: number, seconds: number): void {
     const s = this.s
@@ -496,6 +505,10 @@ export class CursorBody {
 
   step(target: { x: number; y: number }, emit: Emit, armsAllowed: boolean): void {
     const s = this.s
+    if (s.hurl) {
+      s.hurl.t += dt
+      if (s.hurl.t >= s.hurl.until) s.hurl = undefined
+    }
     const gait = s.reaction === 'dart' || (s.reaction === 'rear' && s.reactionLeft > REAR.settle) ? GAIT.scared : GAIT[s.acting]
     if (s.taken !== null && !s.inBall) {
       s.takenFor += dt
@@ -784,7 +797,7 @@ export class CursorBody {
     const shed = s.shed > 0 && s.shedHands !== null
     const arms = s.arms || shed
     const hands = s.arms ? s.hands : s.shedHands
-    return {
+    const p: CursorPose = {
       ...(this.hand && s.air ? { rides: true } : {}), x: s.x, y: s.y, z: s.z, squash: softSquash(s.squash), lean: softLean(s.lean), spin: this.hand && s.drawn !== undefined ? s.drawn - softLean(s.lean) : s.spin + s.swing, acting: s.acting, reaction: s.reaction,
       reactionAt: s.reaction ? 1 - s.reactionLeft / REACTION_SECONDS[s.reaction] : 0,
       damage: s.damage.map((d) => d.kind), healing, arms: arms && hands !== null, hands: arms && hands ? [{ ...hands[0] }, { ...hands[1] }] : null, onPage: s.onPage, inBall: s.inBall, face: s.inBall && s.face ? { ...s.face } : null, centred: s.inBall && s.centred, taken: s.taken !== null, scale: s.size ?? 1,
@@ -793,6 +806,7 @@ export class CursorBody {
       strips: s.strips ? s.strips.map(emerged) : null,
       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
     }
+    return s.hurl ? hurled(p, s.hurl, hover) : p
   }
 
   save(): unknown {
