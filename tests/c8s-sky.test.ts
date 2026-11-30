@@ -276,9 +276,12 @@ describe('the film sky and far ground', () => {
     expect(fs.readFileSync('src/arena/beyond.ts', 'utf8')).not.toMatch(/floorGold/)
   })
 
-  it('a strike beside the arrow lights the room in full for 2 frames, then fades to nothing over 4, with no second flicker while its bolt still stands', () => {
+  it('a strike beside the arrow lights the room in full for 2 frames, then fades to nothing over 4, with no second flicker while its bolt still stands, and lights the floor round its foot more than the rest of the room', () => {
     const b = BEYOND.bolt
     expect(b.near.lit).toEqual([2, 4])
+    expect(b.near.room).toBeLessThan(0.7)
+    expect(b.near.splash[0]).toBeGreaterThan(Math.max(...b.near.ring))
+    expect(b.near.splash[1]).toBeGreaterThan(0)
     for (const frame of pulses()) {
       const v = view(100, { breaks: [] })
       Object.assign(v.arrow, STOOD.arrow)
