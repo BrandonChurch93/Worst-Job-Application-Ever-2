@@ -5,12 +5,13 @@ import * as THREE from 'three'
 import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
 import { arrowAt } from '../../boss/film/path'
+import { shockAt } from '../../boss/film/act'
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
 import { slabAt } from './slabs'
-import { UNDER, WOUND_LAMPS, lavaDull, lavaFill, lavaSoot, lavaUnder, woundLamps } from './under'
+import { FLARE_GLSL, UNDER, WOUND_LAMPS, lavaDull, lavaFill, lavaShock, lavaShockBand, lavaSoot, lavaUnder, woundLamps } from './under'
 import { woundLights } from '../wounds/lights'
 import { BAR_KEEP, clearOfBar } from './bar'
 
@@ -25,6 +26,11 @@ export const LAVA = {
   // How far it has crusted over, 0 molten to 1 all crust: still molten under the blast, crusting through the walk, and what it is at the last frame of the scene.
   cool: [['WALK', 0], ['PRESS', 0.5]] as readonly (readonly [CueName, number])[],
   coolAtEnd: 0.62,
+  // The flare at the roar's shock: as the boss's ring runs over the lava its crust is blown off and it burns bright, then dies down.
+  // How wide the bright front is (px), the seconds in which what the ring has passed dies to about a third, the seconds after the
+  // ring's last frame at which it is over, how much brighter the lava's lamps and its light from below burn at its height, and how
+  // far out the ring must have run for those to be at their height (px).
+  flare: { front: 150, trail: 0.5, life: 2, lamp: 2.4, under: 1.2, full: 500 },
   // The widest a spill reaches past the lip of a seam.
   // Round one: the seams come to glow over so many seconds from the cue the boss has formed at; after the crack the first
   // lava is there within so many frames.
@@ -282,6 +288,25 @@ const keyed = (keys: readonly (readonly [CueName, number])[], frame: number, eas
 }
 
 // The frame the slam cracks the first slab: the list of breaks says it.
+// The frames the boss's ring of the roar runs over, read from its own function: the first and the last it is there at.
+const RING_SPAN = ((): { first: number; last: number } => {
+  let first = -1, last = -1
+  for (let f = CUE.STAGE2; f < CUE.GALLOP; f++) if (shockAt(f, 'stage2')) { if (first < 0) first = f; last = f }
+  return { first, last }
+})()
+// The flare of the lava at a film frame: how far out its front has run (px from where the boss stands; it follows the boss's ring
+// while that runs and runs on at the ring's last speed after it), how fast it runs (px a frame) and how high the whole floor's
+// lava burns for it (0 to 1). Null outside it.
+export function flareAt(frame: number): { r: number; speed: number; lift: number } | null {
+  const S = RING_SPAN, F = LAVA.flare
+  if (S.first < 0 || S.last <= S.first || frame < S.first || frame > S.last + F.life * SCENE.fps) return null
+  const end = shockAt(S.last, 'stage2')!, before = shockAt(S.last - 1, 'stage2')!
+  const speed = end.r - before.r
+  const r = frame <= S.last ? shockAt(frame, 'stage2')!.r : end.r + (frame - S.last) * speed
+  const lift = Math.min(1, r / F.full) * Math.exp(-Math.max(0, r - F.full) / (speed * F.trail * SCENE.fps))
+  return { r, speed, lift }
+}
+
 const CRACKED = Math.min(...FILM_BREAKS.filter((b) => b.thing === 'slab' && b.how === 'cracked').map((b) => b.frame), CUE.HIT2)
 
 // The state of the seams at a film frame: how full (0 the bed, 1 the brim), how far spilt (0 to 1), how far crusted over (0 to 1).
@@ -361,6 +386,7 @@ vec3 lavaRamp( float t ) {
 type Uniforms = Record<string, THREE.IUniform>
 const lyingUniforms = (): Uniforms => ({
   uTime: { value: 0 }, uFill: { value: 0 }, uSpill: { value: 0 }, uCool: { value: 0 }, uRoom: { value: 0 },
+  uShock: lavaShock, uShockBand: lavaShockBand,
   uDeep: { value: ARENA.seamDepth }, uLean: { value: new THREE.Vector2(ARENA.leanX, ARENA.lean) }, uFlow: { value: LAVA.flow }, uCreep: { value: LAVA.creep }, uPlates: { value: new THREE.Vector3(...LAVA.plates) }, uBed: { value: LAVA.bed }, uJet: { value: 0 }, uGlow: { value: 1 }, uLava: { value: 1 }, uSlab: { value: SLAB_AT }
 })
 // Where every slab is now, for what lies on it: at rest outside the film.
@@ -419,6 +445,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
       varying float vSunk;
       varying float vRaised;
       ${NOISE}
+      ${FLARE_GLSL}
       void main() {
         float d = abs( vLava.x );
         float half_ = vLava.z;
@@ -502,9 +529,14 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
         heat *= 0.62 + 0.38 * uFill;
         // Before the slabs crack there is no lava: a dull glow from below, deep in the seam.
         heat = mix( ( 0.2 + 0.16 * swirl ) * uGlow * ( 1.0 - 0.8 * smoothstep( 0.0, half_, d ) ), heat, uLava );
+        // The roar's shock blows the crust off: what its ring has just passed burns orange to yellow, the cracks brightest, and dies down.
+        float flare = lavaFlare( vAt ) * uLava * ( 1.0 - 0.9 * rim * full );
+        float calm = heat;
+        heat = mix( heat, max( heat, 0.5 + 0.32 * swirl + 0.14 * crack ), 0.9 * flare );
         vec3 c = lavaRamp( clamp( heat, 0.0, 1.0 ) );
-        // The hottest of it goes from yellow toward white.
-        c += vec3( 0.0, 0.2, 0.55 ) * smoothstep( 0.88, 1.0, heat );
+        // The hottest of it goes from yellow toward white. Not the flare: that stays orange.
+        c += vec3( 0.0, 0.2, 0.55 ) * smoothstep( 0.88, 1.0, calm );
+        c += vec3( 1.3, 0.36, 0.03 ) * flare * ( 0.45 + 0.55 * uRoom );
         float facing = max( 0.0, dot( vOut.xy, vec2( -0.55, 0.83 ) ) );
         c += vec3( 0.17, 0.15, 0.14 ) * rim * full * facing * ( 1.0 - 0.6 * uRoom ) * smoothstep( 0.0, 1.5, inside );
         // The crust is rough: a grain on the dark plates.
@@ -1099,9 +1131,15 @@ export function makeLava(seed: number): Lava {
     u.uCool!.value = s.cool
     u.uRoom!.value = room
     u.uGlow!.value = s.glow
+    // The flare at the roar's shock, from where the boss stands.
+    const flare = flareAt(frame)
+    const mid = boss ?? BOSS_HOME
+    lavaShock.value.set(wx(mid.x), wy(mid.y), flare ? flare.r : 0, flare ? s.lava : 0)
+    if (flare) lavaShockBand.value.set(LAVA.flare.front, flare.speed * LAVA.flare.trail * SCENE.fps)
+    const lift = flare ? flare.lift * s.lava : 0
     fire.pose(frame, s, boss, arrowAt(frame))
     // The light from below, for whatever says it is underlit.
-    lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - 0.6 * s.cool) * (0.3 + 0.7 * room)
+    lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - 0.6 * s.cool) * (0.3 + 0.7 * room) * (1 + LAVA.flare.under * lift)
     // The pillars' bright metal dulls as the room darkens and the lava glows; by day it stays as it is.
     lavaDull.value = room * Math.min(1, lavaUnder.value * 14)
     lavaSoot.value.set(wx(FIRE.ring.x), wy(FIRE.ring.y), frame >= CUE.STAGE2 ? Math.min(FIRE.ring.to, frontAt(frame)) : 0)
@@ -1276,7 +1314,7 @@ export function makeLava(seed: number): Lava {
     // The light of the lava in the seams on what stands near it.
     if (light && s.fill > 0.05) {
       const power = (0.16 + 0.4 * room) * s.fill * (1 - 0.6 * s.cool) * (1 + 0.08 * Math.sin(time * 7.3))
-      for (const p of inPage) light({ x: p.x, y: p.y, z: 14, colour: [1, 0.4, 0.07], power: power * 0.7, reach: 250 })
+      for (const p of inPage) light({ x: p.x, y: p.y, z: 14, colour: [1, 0.4, 0.07], power: power * 0.7 * (1 + LAVA.flare.lamp * lift), reach: 250 * (1 + 0.5 * lift) })
     }
   }
 

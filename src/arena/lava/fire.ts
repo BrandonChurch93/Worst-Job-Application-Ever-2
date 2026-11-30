@@ -7,6 +7,7 @@ import { CUE, SCENE } from '../../boss/film/cues'
 import { ARENA, EYE, PAGE, SEAMS } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import { SLAB, slabAt, slabCarry } from './slabs'
+import { FLARE_GLSL, lavaShock, lavaShockBand } from './under'
 
 // Every number of it. Places in page px, times in seconds.
 export const FIRE = {
@@ -20,6 +21,8 @@ export const FIRE = {
     tongues: 1100, wide: [34, 96] as readonly [number, number], high: [44, 190] as readonly [number, number],
     // A tongue catches in `catches` seconds as the front reaches it and burns down in `burns`; of those beside a seam one in `stays` burns on, this low.
     catches: 0.06, burns: 0.17, stays: 0.3, low: 0.3,
+    // The roar's shock: as the boss's ring runs over a seam, every tongue beside it leaps up, this much higher than it burns in the front, and dies down with the lava's flare.
+    roar: 0.9,
     // How near a seam a tongue must stand to be one that burns on, px.
     edge: 34,
     // A tongue burnt down below this share is out; behind the front the floor is dark but for the few that stay.
@@ -108,6 +111,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
   const lakeStuff = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 }, uRoom: { value: 0 }, uCool: { value: 0 }, uPlate: { value: FIRE.lake.plate }, uDrift: { value: new THREE.Vector2(...FIRE.lake.drift) },
+      uShock: lavaShock, uShockBand: lavaShockBand,
       // The pit of the Submit button stays as it is: no lake shows through it.
       uSlot: { value: new THREE.Vector4(wx(ARENA.slot.x), wy(ARENA.slot.y), ARENA.slot.w / 2 + FIRE.lake.slot, ARENA.slot.h / 2 + FIRE.lake.slot) }
     },
@@ -123,6 +127,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
       uniform vec4 uSlot;
       varying vec2 vAt;
       ${NOISE}
+      ${FLARE_GLSL}
       void main() {
         if ( abs( vAt.x - uSlot.x ) < uSlot.z && abs( vAt.y - uSlot.y ) < uSlot.w ) discard;
         vec2 drift = vec2( uTime * uDrift.x, uTime * uDrift.y );
@@ -149,8 +154,13 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         float heat = max( max( crack * ( 0.18 + 0.8 * vent ), bare * ( 0.6 + 0.3 * lavaFbm( vAt / 40.0 + drift / 30.0 ) ) ), plate );
         heat = max( heat, lavaBubbles( q, uTime ) * ( 0.25 + 0.75 * vent ) );
         heat *= 1.0 - 0.55 * uCool;
+        // The roar's shock: the lake under the slabs flares with the seams as the ring passes over it.
+        float flare = lavaFlare( vAt );
+        float calm = heat;
+        heat = mix( heat, max( heat, 0.42 + 0.3 * vent + 0.2 * crack ), 0.85 * flare );
         vec3 c = lavaRamp( clamp( heat, 0.0, 1.0 ) ) * ( 0.62 + 0.38 * uRoom );
-        c += vec3( 0.0, 0.2, 0.55 ) * smoothstep( 0.88, 1.0, heat );
+        c += vec3( 0.0, 0.2, 0.55 ) * smoothstep( 0.88, 1.0, calm );
+        c += vec3( 1.0, 0.28, 0.02 ) * flare * ( 0.45 + 0.55 * uRoom );
         gl_FragColor = vec4( c, 1.0 );
       }`,
     toneMapped: false,
@@ -214,7 +224,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
     toneMapped: false,
     fog: false
   }))
-  const tongues: { x: number; y: number; r: number; id: number; stays: boolean }[] = []
+  const tongues: { x: number; y: number; r: number; id: number; stays: boolean; seam: boolean }[] = []
   const R = FIRE.ring
   for (let i = 0; i < R.tongues; i++) {
     // Even over the floor between the two radii.
@@ -226,7 +236,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
     // The few that burn on stand at a slab's edge, beside a seam.
     let edge = Infinity
     for (const q of SEAMS) for (const p of q.points) edge = Math.min(edge, Math.hypot(p.x - x, p.y - y))
-    tongues.push({ x, y, r: rr, id: tongues.length, stays: edge < R.edge && hash(seed, i, 51) < R.stays })
+    tongues.push({ x, y, r: rr, id: tongues.length, stays: edge < R.edge && hash(seed, i, 51) < R.stays, seam: edge < R.edge })
   }
   const flames = new THREE.InstancedMesh(card, flameStuff, tongues.length)
   flames.frustumCulled = false
@@ -567,8 +577,15 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
       if (t2 > 0) {
         flameStuff.uniforms.uTime!.value = t2
         flameStuff.uniforms.uRoom!.value = room
+        // The lava's flare at the roar (set by the lava before this): where its ring has passed, the tongues beside the seams leap.
+        const shock = lavaShock.value, band = lavaShockBand.value
         for (const g of tongues) {
-          const burn = ringAt(frame, g.r, g.stays) * (1 - 0.5 * s.cool)
+          let kick = 0
+          if (shock.w > 0 && g.seam) {
+            const gone = shock.z - Math.hypot(wx(g.x) - shock.x, wy(g.y) - shock.y)
+            if (gone >= 0) kick = shock.w * (0.5 * Math.exp(-gone / band.x) + 0.5 * Math.exp(-gone / band.y))
+          }
+          const burn = Math.max(ringAt(frame, g.r, g.stays), kick) * (1 - 0.5 * s.cool)
           if (burn < f.out) {
             m4.makeScale(0, 0, 0)
             flames.setMatrixAt(g.id, m4)
@@ -578,7 +595,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
           const near = clamp01((g.y - f.barLine) / f.barSoft)
           // Each its own: most are small, a few stand tall.
           const own = hash(seed, g.id, 41), big = own * own
-          const high = (f.high[0] + (f.high[1] - f.high[0]) * big) * (0.12 + 0.88 * burn) * (0.35 + 0.65 * near)
+          const high = (f.high[0] + (f.high[1] - f.high[0]) * big) * (0.12 + 0.88 * burn) * (0.35 + 0.65 * near) * (1 + f.roar * kick)
           const wide = (f.wide[0] + (f.wide[1] - f.wide[0]) * hash(seed, g.id, 42)) * (0.55 + 0.45 * burn)
           const z = Math.max(c.z, 0)
           // It leans the way the front runs, and with a wind of its own.

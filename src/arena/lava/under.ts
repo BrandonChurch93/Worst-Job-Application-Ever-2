@@ -16,6 +16,21 @@ export const lavaDull = { value: 0 }
 export const lavaFill = { value: 0 }
 // Where the fire's front has passed: the middle it ran from (x, y in the room's own measure) and how far out it has come, 0 before it.
 export const lavaSoot = { value: new THREE.Vector3(0, 0, 0) }
+// The flare of the lava as the roar's shock runs over it: the middle it runs from (x, y in the room's own measure), how far its
+// ring has run (px; it runs on past the floor, so what it has passed dies down in its own time) and how strong it is, 0 outside the flare.
+export const lavaShock = { value: new THREE.Vector4(0, 0, 0, 0) }
+// How wide the bright front of the flare is, and how far behind the front its glow has died to about a third (px).
+export const lavaShockBand = { value: new THREE.Vector2(1, 1) }
+// For a stuff of lava: how far it flares at a place of the floor, 0 to 1. Nothing where the ring has not come yet.
+export const FLARE_GLSL = /* glsl */ `
+uniform vec4 uShock;
+uniform vec2 uShockBand;
+float lavaFlare( vec2 at ) {
+  float gone = uShock.z - length( at - uShock.xy );
+  if ( gone < 0.0 ) return 0.0;
+  return uShock.w * ( 0.5 * exp( - gone / uShockBand.x ) + 0.5 * exp( - gone / uShockBand.y ) );
+}
+`
 
 // The film's wound lights (the wreck helper's `woundLights(frame)`: the hot cores of holes, the trench, the slam's cracks), for a body
 // that asks for them: where each stands (x, y in the room's own measure, z above the floor, and its reach) and its light. `n` is 0
