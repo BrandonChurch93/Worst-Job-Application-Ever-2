@@ -24,10 +24,12 @@ describe('the film sky and far ground', () => {
     expect(flashOf(view(7, { breaks: [5] })).k).toBe(0)
   })
 
-  it('answers the arrow struck flat, the big gun and the boss struck', () => {
+  it('answers the arrow struck flat and the big gun with all three strokes, and the boss struck with one weaker stroke', () => {
     expect(flashOf(view(8, { flatAt: 8 })).k).toBeGreaterThan(0.9)
     expect(flashOf(view(8, { fired: 8 })).k).toBeGreaterThan(0.9)
-    expect(flashOf(view(8, { hitAt: 8 })).k).toBeGreaterThan(0.9)
+    expect(flashOf(view(8.13, { fired: 8 })).k).toBeGreaterThan(0.5)
+    expect(flashOf(view(8, { hitAt: 8 })).k).toBeCloseTo(0.5)
+    expect(flashOf(view(8.13, { hitAt: 8 })).k).toBeLessThan(0.05)
     expect(flashOf(view(8.01, { breaks: [2], hitAt: 8 })).at).toBe(8)
   })
 
@@ -37,22 +39,26 @@ describe('the film sky and far ground', () => {
     expect(stormOf(v)).toEqual(stormOf(v))
   })
 
-  it('keeps the storm away until the boss has formed, closes it as the bar empties and turns red in the second stage', () => {
-    expect(stormOf(view(1, { form: 0 }))).toEqual({ close: 0, red: 0, amount: 0 })
+  it('has no ash and no embers until the boss has formed, then more as the bar empties', () => {
+    expect(stormOf(view(1, { form: 0 }))).toEqual({ amount: 0 })
     const full = stormOf(view(9)), half = stormOf(view(9, { health: HEALTH / 2, stage: 1 })), none = stormOf(view(9, { health: 0, stage: 2 }))
-    expect(full.close).toBeGreaterThan(0)
-    expect(half.close).toBeGreaterThan(full.close)
-    expect(none.close).toBeCloseTo(1)
-    expect(full.red).toBe(0)
-    expect(half.red).toBeGreaterThan(0)
-    expect(none.red).toBeCloseTo(1)
+    expect(full.amount).toBeGreaterThan(0)
+    expect(half.amount).toBeGreaterThan(full.amount)
     expect(none.amount).toBeCloseTo(1)
   })
 
-  it('is made by the ground only when the page is not live, and reads no clock and no chance of its own', () => {
+  it('says where on the page the hit it answers was', () => {
+    const f = flashOf(view(5, { breaks: [5] }))
+    expect([f.x, f.y]).toEqual([50, 0])
+    const g = flashOf(view(8, { hitAt: 8 }))
+    expect([g.x, g.y]).toEqual([960, 550])
+  })
+
+  it('is made by the ground only in a frame of the real film, beside the ground and not under it, and reads no clock and no chance of its own', () => {
     const ground = fs.readFileSync('src/arena/index.ts', 'utf8')
-    expect(ground).toMatch(/if \(!liveNow\(\)\) \{\s*if \(!beyond\) root\.add\(\(beyond = makeBeyond\(seed\)\)\.object\)/)
+    expect(ground).toMatch(/if \(filmFrameNow\(\) !== null && root\.parent\) \{\s*if \(!beyond\) beyond = makeBeyond\(seed\)\s*if \(beyond\.object\.parent !== root\.parent\) root\.parent\.add\(beyond\.object\)/)
     expect(ground.match(/makeBeyond\(/g)).toHaveLength(1)
+    expect(ground).not.toMatch(/root\.add\(\(?beyond/)
     const own = fs.readFileSync('src/arena/beyond.ts', 'utf8')
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
   })

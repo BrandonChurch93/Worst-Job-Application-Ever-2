@@ -1,14 +1,15 @@
 // The film's own: what lies past the page's edge and above it. The sky with its cloud deck and the far burning ground, the skirt of broken ground past the apron,
-// the storm's shade and the lightning's light on the floor, the ash and the embers. It is posed from a BossView and keeps nothing; the live site never makes it.
+// the storm's shade and the lightning's light on the floor, the ash and the embers. It is posed from a BossView and the room light and keeps nothing; it is made and shown only in frames of the real film.
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 import * as THREE from 'three'
 import type { BossView } from '../boss/view'
 import { HEALTH } from '../boss/plan'
-import { room } from '../post/look'
+import { look, room } from '../post/look'
 import { studio } from '../post/studio'
 import { CAMERA } from '../boss/tune'
 import { rnd } from './change'
 import { PAGE, SEAMS } from './layout'
+import { roomLightNow, setRoomStroke } from './roomlight'
 import { standing } from './solids'
 
 // Every number of this file. Lengths in page px, times in s, colours in linear light.
@@ -18,14 +19,16 @@ export const BEYOND = {
   // dome: its radius, inside the dusk's. deck: the cloud deck over it: how large the clouds are, how fast they drift, the share of the sky they leave open, their dark, the light of the burning ground on their undersides.
   dome: 2740,
   deck: { size: 0.2, drift: [0.004, 0.0022], open: [0.36, 0.66], dark: [0.02, 0.022, 0.03], under: [0.5, 0.17, 0.05], gap: [0.07, 0.075, 0.1], bolt: [0.75, 0.85, 1.25] },
+  // day: the same sky at room light 0: how much it is open, the cloud, the sky between and at the horizon, the far ground.
+  day: { open: [0.52, 0.9], cloud: [0.86, 0.86, 0.87], gap: [0.5, 0.58, 0.7], rim: [0.84, 0.84, 0.82], field: [0.42, 0.41, 0.4] },
   // field: the far ground under the horizon: its dark, the colour of its burning veins, how large they are.
   field: { dark: [0.022, 0.017, 0.016], vein: [1.25, 0.34, 0.04], size: 0.045 },
   // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, the colour of the ceramic, the bed below.
   skirt: { plates: 120, from: 58, out: 460, sunk: 250, heaved: 0.4, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, colour: [0.74, 0.72, 0.68], bed: -270, bedOut: 2600 },
-  // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, what it leaves of each colour, what the red of the second stage leaves in the shade and over the whole floor.
-  veil: { dark: 0.92, reach: [1.6, 0.74], colour: [0.07, 0.09, 0.17], red: [0.5, 0.07, 0.03], turn: [1, 0.8, 0.7], high: 300 },
-  // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark.
-  flash: { strokes: [[0, 0.05, 1], [0.12, 0.05, 0.7], [0.24, 0.045, 0.45]], light: [0.62, 0.72, 1], gain: 0.3, shadow: 620, dark: 0.86, wide: 34 },
+  // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, what it leaves of each colour.
+  veil: { dark: 0.6, reach: [1.6, 0.7], colour: [0.07, 0.09, 0.17], high: 300 },
+  // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark, how wide at the least; how near the hit nothing throws one; how far its light reaches over the page, in half pages; how strong the one stroke of a small hit is.
+  flash: { strokes: [[0, 0.05, 1], [0.12, 0.05, 0.7], [0.24, 0.045, 0.45]], light: [0.62, 0.72, 1], gain: 0.3, shadow: 620, dark: 0.86, wide: 34, near: 60, reach: 1.9, small: 0.5 },
   // ember, ash: how many, their sizes, how high they go, how long one lives. most: the widest one is drawn, as a share of the picture's height.
   ember: { count: 320, size: [5, 13], rise: 900, life: [2.2, 5], colour: [1.6, 0.55, 0.08], most: 0.022 },
   ash: { count: 420, size: [4, 10], fall: 1100, life: [5, 9], colour: [0.34, 0.33, 0.33] }
@@ -70,15 +73,17 @@ const v3 = (c: readonly number[]): THREE.Vector3 => new THREE.Vector3(c[0], c[1]
 function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
   const d = BEYOND.deck, f = BEYOND.field, k = CAMERA.dusk
   return new THREE.ShaderMaterial({
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.BackSide,
+    depthWrite: false, toneMapped: false, fog: false, side: THREE.BackSide,
     uniforms: {
-      uTex: { value: tex }, uK: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uTop: { value: v3(k.top) }, uLow: { value: v3(k.low) },
+      uTex: { value: tex }, uK: { value: 0 }, uDusk: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uClear: { value: v3(look.background) },
+      uDayOpen: { value: new THREE.Vector2(...BEYOND.day.open) }, uDayCloud: { value: v3(BEYOND.day.cloud) }, uDayGap: { value: v3(BEYOND.day.gap) }, uDayRim: { value: v3(BEYOND.day.rim) }, uDayField: { value: v3(BEYOND.day.field) }, uTop: { value: v3(k.top) }, uLow: { value: v3(k.low) },
       uSize: { value: d.size }, uDrift: { value: new THREE.Vector2(...d.drift) }, uOpen: { value: new THREE.Vector2(...d.open) }, uDark: { value: v3(d.dark) }, uUnder: { value: v3(d.under) }, uGap: { value: v3(d.gap) }, uBolt: { value: v3(d.bolt) },
       uField: { value: v3(f.dark) }, uVein: { value: v3(f.vein) }, uFieldSize: { value: f.size }
     },
     vertexShader: /* glsl */ `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform float uFlash; uniform vec3 uTop; uniform vec3 uLow;
+      uniform sampler2D uTex; uniform float uK; uniform float uDusk; uniform float uTime; uniform float uFlash; uniform vec3 uClear; uniform vec3 uTop; uniform vec3 uLow;
+      uniform vec2 uDayOpen; uniform vec3 uDayCloud; uniform vec3 uDayGap; uniform vec3 uDayRim; uniform vec3 uDayField;
       uniform float uSize; uniform vec2 uDrift; uniform vec2 uOpen; uniform vec3 uDark; uniform vec3 uUnder; uniform vec3 uGap; uniform vec3 uBolt;
       uniform vec3 uField; uniform vec3 uVein; uniform float uFieldSize;
       varying vec3 vDir;
@@ -89,13 +94,15 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         if (h >= 0.0) {
           vec2 uv = d.xy / (h + 0.14) * uSize + uTime * uDrift;
           float n = texture2D(uTex, uv).r * 0.68 + texture2D(uTex, uv * 2.9 + 0.37).g * 0.32;
-          float c = smoothstep(uOpen.x, uOpen.y, n);
-          float edge = c * (1.0 - smoothstep(uOpen.y, uOpen.y + 0.16, n));
+          vec2 open = mix(uDayOpen, uOpen, uDusk);
+          float c = smoothstep(open.x, open.y, n);
+          float edge = c * (1.0 - smoothstep(open.y, open.y + 0.16, n));
           float near = exp(-h * h / 0.05);
-          vec3 sky = mix(uGap, uLow * 1.5, near);
-          vec3 cloud = mix(uDark, uUnder * 0.5, near * 0.8) + uUnder * 0.55 * edge * (0.25 + near);
+          vec3 sky = mix(mix(uDayGap, uDayRim, near), mix(uGap, uLow * 1.5, near), uDusk);
+          vec3 storm = mix(uDark, uUnder * 0.5, near * 0.8) + uUnder * 0.55 * edge * (0.25 + near);
+          vec3 cloud = mix(uDayCloud * (0.82 + 0.18 * n), storm, uDusk);
           col = mix(sky, cloud, c);
-          col += uBolt * uFlash * (0.25 + c * n * 1.6);
+          col += uBolt * uFlash * uDusk * (0.25 + c * n * 1.6);
         } else {
           float down = -h;
           vec2 uv = d.xy / (down + 0.035) * uFieldSize;
@@ -103,10 +110,10 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
           float vein = smoothstep(0.075, 0.0, abs(a - 0.5)) * 0.8 + smoothstep(0.05, 0.0, abs(b - 0.52)) * 0.5;
           float pool = smoothstep(0.62, 0.74, a * 0.6 + b * 0.4);
           float haze = exp(-down * 9.0);
-          col = uField + uVein * (vein * 0.75 + pool) * (0.35 + 0.65 * haze) * smoothstep(0.0, 0.012, down);
-          col = mix(col, uLow * 1.6 + uVein * 0.12, haze * 0.75);
+          col = mix(uDayField, uField, uDusk) + uVein * (vein * 0.75 + pool) * (0.35 + 0.65 * haze) * smoothstep(0.0, 0.012, down) * (0.2 + 0.8 * uDusk);
+          col = mix(col, mix(uDayRim, uLow * 1.6 + uVein * 0.12, uDusk), haze * 0.75);
         }
-        gl_FragColor = vec4(col * uK, 1.0);
+        gl_FragColor = vec4(mix(uClear, col, uK), 1.0);
       }`
   })
 }
@@ -135,13 +142,13 @@ function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
     transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor,
     uniforms: {
-      uTex: { value: tex }, uTime: { value: 0 }, uClose: { value: 0 }, uRed: { value: 0 }, uFlash: { value: 0 }, uFrom: { value: new THREE.Vector2(1, 0) }, uSeen: { value: 1 },
-      uDark: { value: v.dark }, uReach: { value: new THREE.Vector2(...v.reach) }, uColour: { value: v3(v.colour) }, uRedColour: { value: v3(v.red) }, uLight: { value: v3(f.light) }, uGain: { value: f.gain }, uTurn: { value: v3(v.turn) }
+      uTex: { value: tex }, uTime: { value: 0 }, uClose: { value: 0 }, uFlash: { value: 0 }, uFrom: { value: new THREE.Vector2(1, 0) }, uSeen: { value: 1 },
+      uDark: { value: v.dark }, uReach: { value: new THREE.Vector2(...v.reach) }, uColour: { value: v3(v.colour) }, uLight: { value: v3(f.light) }, uGain: { value: f.gain }, uFar: { value: f.reach }
     },
     vertexShader: /* glsl */ `varying vec2 vAt; void main() { vAt = position.xy / vec2(960.0, 540.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uTex; uniform float uTime; uniform float uClose; uniform float uRed; uniform float uFlash; uniform vec2 uFrom; uniform float uSeen;
-      uniform float uDark; uniform vec2 uReach; uniform vec3 uColour; uniform vec3 uRedColour; uniform vec3 uLight; uniform float uGain; uniform vec3 uTurn;
+      uniform sampler2D uTex; uniform float uTime; uniform float uClose; uniform float uFlash; uniform vec2 uFrom; uniform float uSeen;
+      uniform float uDark; uniform vec2 uReach; uniform vec3 uColour; uniform vec3 uLight; uniform float uGain; uniform float uFar;
       varying vec2 vAt;
       void main() {
         float out_ = length(vAt * vec2(0.82, 1.0));
@@ -149,10 +156,9 @@ function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         float m = texture2D(uTex, vAt * 0.95 - uTime * vec2(0.017, 0.009)).g;
         float reach = mix(uReach.x, uReach.y, uClose);
         float cloud = smoothstep(reach - 0.3, reach + 0.3, out_ + (n - 0.5) * 0.85 + (m - 0.5) * 0.3);
-        float lit = 0.35 + 0.65 * smoothstep(-1.1, 1.1, dot(vAt, uFrom));
+        float lit = 1.0 - 0.8 * smoothstep(0.1, uFar, length((vAt - uFrom) * vec2(1.0, 0.5625)));
         float a = uDark * uClose * (0.1 + 0.9 * cloud) * (1.0 - 0.6 * uFlash * lit);
-        vec3 tint = mix(uColour, uRedColour, uRed * (0.3 + 0.7 * cloud));
-        vec3 by = (vec3(1.0) - a * (vec3(1.0) - tint)) * mix(vec3(1.0), uTurn, uRed) + uLight * uGain * uFlash * lit;
+        vec3 by = vec3(1.0) - a * (vec3(1.0) - uColour) + uLight * uGain * uFlash * (lit - 0.45 * m);
         gl_FragColor = vec4(mix(vec3(1.0), by, uSeen), 1.0);
       }`
   })
@@ -225,29 +231,28 @@ function motes(seed: number, salt: number, count: number, size: readonly [number
   return g
 }
 
-// The strokes of lightning that answer what the view remembers: each break, the big gun's shot, the arrow struck flat and the boss struck. Its strength now and the hit it answers.
-export function flashOf(view: BossView): { k: number; at: number } {
-  const marks: number[] = view.breaks.map((b) => b.at)
-  if (view.arrow.flatAt !== null) marks.push(view.arrow.flatAt)
-  if (view.boss.big?.firedAt != null) marks.push(view.boss.big.firedAt)
-  if (view.boss.hitAt !== null) marks.push(view.boss.hitAt)
-  let k = 0, at = 0
-  for (const m of marks) {
+// The strokes of lightning that answer what the view remembers: each break, the big gun's shot and the arrow struck flat with all three strokes; the boss struck with the first alone and weaker, so that a run of small hits leaves the room dark between them. Its strength now, the hit it answers and where on the page that hit was.
+export function flashOf(view: BossView): { k: number; at: number; x: number; y: number } {
+  const marks: [number, number, number, boolean][] = view.breaks.map((b) => [b.at, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, true])
+  if (view.arrow.flatAt !== null) marks.push([view.arrow.flatAt, view.arrow.x, view.arrow.y, true])
+  if (view.boss.big?.firedAt != null) marks.push([view.boss.big.firedAt, view.boss.x, view.boss.y, true])
+  if (view.boss.hitAt !== null) marks.push([view.boss.hitAt, view.boss.x, view.boss.y, false])
+  let k = 0, at = 0, x = PAGE.w / 2, y = PAGE.h / 2
+  for (const [m, mx, my, big] of marks) {
     const d = view.time - m
     if (d < 0) continue
-    for (const [after, dies, strong] of BEYOND.flash.strokes) {
-      const v = d < after ? 0 : strong * Math.exp(-(d - after) / dies)
-      if (v > k) { k = v; at = m }
+    for (const [after, dies, strong] of big ? BEYOND.flash.strokes : BEYOND.flash.strokes.slice(0, 1)) {
+      const v = d < after ? 0 : strong * (big ? 1 : BEYOND.flash.small) * Math.exp(-(d - after) / dies)
+      if (v > k) { k = v; at = m; x = mx; y = my }
     }
   }
-  return { k: k < 0.02 ? 0 : k, at }
+  return { k: k < 0.02 ? 0 : k, at, x, y }
 }
 
-// How far the storm has closed in, 0 to 1, and how red the light has turned.
-export function stormOf(view: BossView): { close: number; red: number; amount: number } {
+// How much ash and how many embers the fight has earned, 0 to 1: none until the boss has formed, then more as the bar falls.
+export function stormOf(view: BossView): { amount: number } {
   const lost = clamp(1 - view.boss.health / HEALTH)
-  const formed = smooth(view.boss.form)
-  return { close: formed * (0.5 + 0.2 * Math.min(1, view.boss.stage) + 0.3 * lost), red: view.boss.stage >= 1 ? 0.45 + 0.55 * smooth((lost - 0.3) / 0.4) : 0, amount: formed * (0.2 + 0.8 * lost) }
+  return { amount: smooth(view.boss.form) * (0.2 + 0.8 * lost) }
 }
 
 export function makeBeyond(seed: number): Beyond {
@@ -258,7 +263,7 @@ export function makeBeyond(seed: number): Beyond {
   const skyMat = skyStuff(tex)
   const sky = new THREE.Mesh(new THREE.SphereGeometry(BEYOND.dome, 32, 20).rotateX(Math.PI / 2), skyMat)
   sky.frustumCulled = false
-  sky.renderOrder = -49
+  sky.renderOrder = -50
   sky.matrixAutoUpdate = false
   const eye = new THREE.Vector3(), size = new THREE.Vector2()
 
@@ -348,35 +353,35 @@ export function makeBeyond(seed: number): Beyond {
     const storm = stormOf(view)
     const flash = flashOf(view)
     const lowK = clamp(low)
-    object.visible = storm.close > 0.001 || lowK > 0.004
-    if (!object.visible) return
+    const dusk = roomLightNow()
+    setRoomStroke(flash.k)
+    object.visible = true
 
-    sky.visible = lowK > 0.004
-    skyMat.uniforms.uK!.value = lowK * room.beam
+    skyMat.uniforms.uK!.value = 0.2 + 0.8 * room.beam
+    skyMat.uniforms.uDusk!.value = dusk
     skyMat.uniforms.uTime!.value = t
     skyMat.uniforms.uFlash!.value = flash.k
-    plates.visible = bed.visible = lowK > 0.004
     bedMat.uniforms.uTime!.value = t
-    bedMat.uniforms.uK!.value = room.beam
+    bedMat.uniforms.uK!.value = room.beam * (0.3 + 0.7 * dusk)
 
     const seen = 1 - smooth(lowK * 4)
-    veil.visible = seen > 0.004 && (storm.close > 0.004 || flash.k > 0 || storm.red > 0)
+    veil.visible = seen > 0.004 && (dusk > 0.004 || flash.k > 0)
     veilMat.uniforms.uTime!.value = t
-    veilMat.uniforms.uClose!.value = storm.close
-    veilMat.uniforms.uRed!.value = storm.red
-    veilMat.uniforms.uFlash!.value = flash.k
+    veilMat.uniforms.uClose!.value = dusk
+    veilMat.uniforms.uFlash!.value = flash.k * dusk
     veilMat.uniforms.uSeen!.value = seen
-    const turn = rnd(seed, 870, Math.round(flash.at * 240)) * Math.PI * 2
-    const fx = Math.cos(turn), fy = Math.sin(turn)
-    veilMat.uniforms.uFrom!.value.set(fx, fy)
+    const hx = flash.x - PAGE.w / 2, hy = PAGE.h / 2 - flash.y
+    veilMat.uniforms.uFrom!.value.set(hx / (PAGE.w / 2), hy / (PAGE.h / 2))
 
-    shadows.visible = flash.k > 0 && seen > 0.004
+    shadows.visible = flash.k > 0 && dusk > 0.02 && seen > 0.004
     if (shadows.visible) {
-      shadowMat.uniforms.uK!.value = BEYOND.flash.dark * Math.min(1, flash.k * 1.4) * seen
+      shadowMat.uniforms.uK!.value = BEYOND.flash.dark * Math.min(1, flash.k * 1.4) * seen * Math.min(1, dusk * 2)
       const f = BEYOND.flash
       let n = 0
       const lay = (cx: number, cy: number, half: number, long: number): void => {
-        if (n >= most) return
+        const far = Math.hypot(cx - hx, cy - hy)
+        if (n >= most || far < f.near) return
+        const fx = (hx - cx) / far, fy = (hy - cy) / far
         const px = -fy, py = fx
         const ax = cx + px * half, ay = cy + py * half, bx = cx - px * half, by = cy - py * half
         const ex = -fx * long, ey = -fy * long, wide = 1.5
@@ -401,10 +406,10 @@ export function makeBeyond(seed: number): Beyond {
 
     embers.visible = ash.visible = storm.amount > 0.01
     emberMat.uniforms.uTime!.value = t
-    emberMat.uniforms.uAmount!.value = storm.amount * (0.35 + 0.65 * storm.red)
+    emberMat.uniforms.uAmount!.value = storm.amount * (0.35 + 0.65 * dusk)
     ashMat.uniforms.uTime!.value = t
     ashMat.uniforms.uAmount!.value = storm.amount
-    ashMat.uniforms.uDim!.value = 0.4 + 0.6 * room.beam
+    ashMat.uniforms.uDim!.value = (0.4 + 0.6 * room.beam) * (1 - 0.6 * dusk)
   }
 
   return {

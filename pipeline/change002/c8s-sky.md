@@ -55,3 +55,22 @@ No test draws a film frame of the boss page and keeps its hash: `rg -l "renderFi
 - The sky's light adds over things that write no depth: some flying pieces at 9800 look lit through.
 - The far ground on the dome has no parallax. No towers, no breaking horizon, no beam through the clouds, no fire falls, no rings.
 - The whole suite was not run.
+
+# Round 2 (build order of Nov 30)
+
+## Decisions
+
+- The room light is one curve of the film frame, `roomLight` in src/arena/roomlight.ts. Its frames are the cues by name from src/boss/film/cues.ts (the camera helper's file) and its clock is that file's `filmFrameNow()`. The file keeps no clock and no cue frames of its own.
+- The film frame is the one thing that tells a frame of the real film from a still by beat (both are drawn by a film stage). Everything of the sky is made and shown only while `filmFrameNow()` is not null. Stills and the live site read null.
+- The sky's group hangs beside the arena's root (same parent, same place, turn and size copied at each pose), not under it: the kept count and sum in tests/b-camera.test.ts stay.
+- The dark of the room: `roomDimNow()` = 1 - ROOM.dark * roomLight * (1 - ROOM.strike * stroke squared). The ground's wiring writes it to `room.light` and `room.env` at each pose of a film frame and puts both back to 1 at the first pose that is not one. While the finish's figure is up its quake writes both after the ground: it needs the darker of its own dim and the room's (lines mailed, not committed: the file is not the sky's).
+- ROOM.dark 0.95: 0.84 left the floor at about 110 of 255 at dusk (the picture's curve lifts a little light a long way); 0.95 leaves about 45.
+- The stroke gives light back by its square: a dying tail of 0.13 lit the whole floor to mid grey with a straight share.
+- The boss struck answers with the first stroke alone at half strength; breaks, the big gun and the arrow struck flat keep three. In the last volley the boss is struck about once a second and three full strokes each time left the room lit for most frames.
+- The red wash is gone from the veil. The storm no longer has `close` and `red`, only `amount` (ash and embers).
+- In a frame of the real film the finish's dusk sphere is off (line mailed, not committed) and the sky is opaque, drawn first, read against depth.
+
+## Tests changed (all the sky's own)
+
+- tests/c8s-sky.test.ts: "keeps the storm away until the boss has formed..." replaced by "has no ash and no embers until the boss has formed, then more as the bar empties" (the storm has only `amount` now). New: "says where on the page the hit it answers was". "answers the arrow struck flat, the big gun and the boss struck" now pins one weaker stroke for the boss struck. "is made by the ground only when not live..." now pins the film frame and the place beside the root.
+- tests/c8s-roomlight.test.ts: cues and clock read from src/boss/film/cues.ts; "imports nothing..." replaced by "keeps no clock and no cue frames of its own, and reads no chance"; new: the room's dim by day, at dusk and under a stroke. The test sets the film frame itself (as tests/k-film-cues.test.ts does) and puts it back to null after each test.
