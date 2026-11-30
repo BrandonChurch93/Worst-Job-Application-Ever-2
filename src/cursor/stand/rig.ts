@@ -38,6 +38,8 @@ export const STAND = {
   glove: 1.5,
   // The two hands as one jaw: how far the heels of the palms are behind the middle of what they hold, half the way between the wrists when the heels press together, how much further apart they are held when the jaw is nearly shut round a ball, and by how much less the lower hand opens than the upper when the jaw is wide open. Then how far the wide open hands turn their backs to the one who looks at the figure from its side, so they are not seen edge on, and how much of the claw's bend the fingers keep when the jaw is wide open.
   jaw: [9, 1.3, 2.6, 0.15, 0, 1] as [number, number, number, number, number, number],
+  // The jaw once the beam is out: from which `hold` to which it is rolled, and how far, radians, about the line the palms face. Upright, and seen from behind and above, the lower hand hides under the upper one and the wrists; rolled, the upper hand leans to one side and the lower to the other, so both are seen with the light between them. Up to the aim the jaw is upright.
+  roll: [0.82, 0.92, 0.4] as [number, number, number],
   // The long shadow: how far it runs for each px of height, as a share of what the key's own direction gives, and how dark it is at the feet.
   shadow: 0.62,
   shade: 0.3,
@@ -220,12 +222,19 @@ export function jawOf(p: StandPose): { at: V3; face: V3; wrists: [V3, V3]; along
   const sl = Math.sin(low)
   const half = STAND.jaw[1] + STAND.jaw[2] * clamp01(1 - gape / (Math.PI / 2))
   const at = mix3(p.hands[0], p.hands[1], 0.5)
+  const rolled = STAND.roll[2] * clamp01((open - STAND.roll[0]) / (STAND.roll[1] - STAND.roll[0]))
+  const rc = Math.cos(rolled)
+  const rn = Math.sin(rolled)
+  const roll = (v: V3): V3 => {
+    const k = (dx * v[0] + dz * v[2]) * (1 - rc)
+    return [v[0] * rc - dz * v[1] * rn + dx * k, v[1] * rc + (dz * v[0] - dx * v[2]) * rn, v[2] * rc + dx * v[1] * rn + dz * k]
+  }
   const hand = (up: number): V3 => [at[0] - dx * STAND.jaw[0], at[1] + up * half, at[2] - dz * STAND.jaw[0]]
   return {
     at, face: [dx, 0, dz], share, hold: open, claw: STAND.jaw[5] + (1 - STAND.jaw[5]) * clamp01((1.4 - gape) / 0.5),
     wrists: [mix3(p.hands[0], hand(1), share), mix3(p.hands[1], hand(-1), share)],
-    along: [[cg * ox, sg, cg * oz], [cl * ox, -sl, cl * oz]],
-    back: [[-sg * ox, cg, -sg * oz], [-sl * ox, -cl, -sl * oz]]
+    along: [roll([cg * ox, sg, cg * oz]), roll([cl * ox, -sl, cl * oz])],
+    back: [roll([-sg * ox, cg, -sg * oz]), roll([-sl * ox, -cl, -sl * oz])]
   }
 }
 
