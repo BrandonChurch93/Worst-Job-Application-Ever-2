@@ -138,3 +138,13 @@ export const lay = (g: THREE.BufferGeometry, x0: number, y0: number, z0: number,
   at.setXYZ(7, x1, y1, z1 + w)
   at.needsUpdate = true
 }
+
+export const STREAK = { thin: 0.45, frames: 1.6, least: 2.2 } as const
+const AHEAD = new THREE.Vector3(0, 0, 1)
+const flight = new THREE.Vector3()
+export const spindle = (): THREE.BufferGeometry => new THREE.OctahedronGeometry(1)
+export const streak = (turn: THREE.Quaternion, size: THREE.Vector3, s: number, vx: number, vy: number, vz: number): void => {
+  const v = Math.hypot(vx, vy, vz)
+  turn.setFromUnitVectors(AHEAD, flight.set(vx, vy, vz).divideScalar(v || 1))
+  size.set(s * STREAK.thin, s * STREAK.thin, s === 0 ? 0 : Math.max(s * STREAK.least, v * STREAK.frames * 0.5))
+}

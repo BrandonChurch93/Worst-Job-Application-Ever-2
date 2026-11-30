@@ -201,6 +201,8 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   }
   m.legs.forEach((leg, i) => { leg.upper.name = `thigh.${i}`; leg.lower.name = `shin.${i}`; leg.foot.name = `foot.${i}` })
   for (const leg of m.legs) for (const g of [leg.upper, leg.lower, leg.foot]) g.traverse((c) => { if (c instanceof THREE.Mesh && c.material === kit.limb) limbs.push(c) })
+  const warms: THREE.Mesh[] = []
+  object.traverse((c) => { if (c instanceof THREE.Mesh && c.material === kit.orange) warms.push(c) })
 
   const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), mounted = new THREE.Matrix4(), thrown = new THREE.Matrix4()
   const shift = new THREE.Matrix4().makeTranslation(-(CANNON.breech[0] + CANNON.brake[1]) / 2, 0, 0)
@@ -435,6 +437,8 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const left = !film || f < CUE.HIT3 ? 1 : f >= CUE.DOWN ? STATE.dead.low : state.lit
     if (left < 1) for (const lamp of [m.cannon.window, m.cannon.bore, m.cannon.slits, ...m.guns.map((g) => g.lamp)]) lamp.color.multiplyScalar(left)
     const warm = STATE.dead.warm + (1 - STATE.dead.warm) * Math.min(1, left)
+    const skin = film && f >= CUE.HIT3 ? kit.warm : kit.orange
+    for (const c of warms) if (c.material !== skin && (c.material === kit.orange || c.material === kit.warm)) c.material = skin
     kit.warm.color.copy(warmLit).multiplyScalar(warm)
     kit.warm.clearcoat = warmCoat[0]! * warm
     kit.warm.envMapIntensity = warmCoat[1]! * warm
