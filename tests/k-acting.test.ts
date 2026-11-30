@@ -134,7 +134,8 @@ describe('the acting of the standing arrow in the finish', () => {
     for (const at of BREAKS) expect(swing(fire + at * blast + 0.01, 8)).toBeGreaterThan(1.15 * swing(fire + at * blast - 0.16, 8))
     expect(swing(fire - 0.3, 12)).toBe(0)
     expect(swing(BASE.end + FIRE.close + 0.05, 12)).toBeLessThan(0.002)
-    expect(Math.abs(at(FILM, fire + 1.1).fx.beam!.y - at(FILM, fire + 1.1 + 1 / SHUDDER.hz / 2).fx.beam!.y)).toBeLessThan(0.01)
+    const still = fire + GIVE.at[3] + GIVE.creep[3] + GIVE.step + GIVE.sag + 0.2
+    expect(Math.abs(at(FILM, still).fx.beam!.y - at(FILM, still + 1 / SHUDDER.hz / 2).fx.beam!.y)).toBeLessThan(0.01)
   })
 
   it('shakes harder under the beam than in the hold before it, and harder the longer it is held', () => {
@@ -161,7 +162,14 @@ describe('the acting of the standing arrow in the finish', () => {
       expect(landed.pose.hip[1]).toBeLessThan(before.pose.hip[1] - 2)
       expect(at(FILM, FILM.marks.fire! + up + GIVE.step + GIVE.sag + 0.05).pose.hip[1]).toBeGreaterThan(landed.pose.hip[1] + 2)
     }
-    expect(GIVE.at[1] + GIVE.creep[1] + GIVE.step).toBeCloseTo(SEEN.until - SEEN.land, 9)
+    const views = [0, ...SEEN.cuts, Infinity]
+    for (let k = 0; k < 4; k++) {
+      const from = GIVE.at[k]!
+      const to = from + GIVE.creep[k]! + GIVE.step
+      expect(views.findIndex((c, n) => from >= c && to <= views[n + 1]!), `step ${k + 1}`).toBe([0, 1, 1, 2][k])
+    }
+    expect(GIVE.at).toEqual([0.02, 0.45, 0.91, 1.55])
+    expect(GIVE.at[2] + GIVE.creep[2] + GIVE.step).toBeLessThanOrEqual(SEEN.feet[0][1] - SEEN.land)
     expect(GIVE.at[0] + GIVE.creep[0] + GIVE.step).toBeLessThan(SEEN.hot)
     for (const s of list) expect(s.pose.feet[1][1]).toBe(0)
     const page = list.map((s) => s.feet.x + SCALE * s.pose.feet[0][0])

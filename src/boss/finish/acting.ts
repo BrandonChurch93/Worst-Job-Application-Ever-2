@@ -171,11 +171,12 @@ const CAUGHT: StandPose = { ...POSES.spent, hip: [15, 17.5], lean: -0.34, hands:
 const EASED: StandPose = { ...POSES.spent, feet: [[-22, 0], [22, 0]] }
 
 // The back foot gives ground a step at a time: when each begins, s after the beam leaves, and its share of the ground given that way.
-// What the film's camera shows of the figure under the beam, s after the beam leaves: it stands behind the figure until `until` (its row `rise`), and from there height, sideways and size read, the lean does not. The second step lands `land` before that cut; the shudder is at its strongest until `hot`.
-export const SEEN = { until: 0.9, land: 0.11, hot: 0.38 } as const
+// What the film's camera shows of the figure under the beam, s after the beam leaves. `cuts`: where the film cuts while the beam burns (its frames 9864, 9930 and 9979; the beam leaves on 9838). `feet`: the spans in which the lens shows the feet: the first two views, and not again while the beam burns. A step that is seen has landed `land` before the cut that hides the feet; the shudder is at its strongest until `hot`.
+export const SEEN = { cuts: [26 / 60, 92 / 60, 141 / 60] as const, feet: [[0, 92 / 60]] as const, land: 0.11, hot: 0.38 } as const
 // The shudder of the whole figure across the beam: `hz` a second, `tip` of the rise at its strongest, `arms` px of the hands; `calm` is its share once the figure is braced, `hit` what each break of the boss adds, dying in `dies` s.
 export const SHUDDER = { hz: 13.5, tip: 0.011, arms: 0.4, calm: 0.65, hit: 0.5, dies: 0.22, most: 1.3 } as const
-export const GIVE = { at: [0.02, SEEN.until - SEEN.land - 0.17 - 0.28, 1.2, 2] as const, part: [0.27, 0.26, 0.24, 0.23] as const, creep: [0.1, 0.28, 0.34, 0.36] as const, step: 0.17, lift: 9, dip: 3.5, sag: 0.18 } as const
+// No step lies across a cut: the first is in the first view, the second and the third in the second, the fourth where the figure is not seen.
+export const GIVE = { at: [0.02, 0.45, 0.91, 1.55] as const, part: [0.27, 0.26, 0.24, 0.23] as const, creep: [0.1, 0.28, 0.34, 0.36] as const, step: 0.17, lift: 9, dip: 3.5, sag: 0.18 } as const
 function given(pushed: number): { done: number; ahead: number; lift: number; bent: number; dip: number } {
   let done = 0
   let ahead = 0
