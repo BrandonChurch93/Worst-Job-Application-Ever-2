@@ -322,6 +322,8 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
   const kit = lookKit()
   const twins: THREE.Mesh[] = []
   const keeps: THREE.Mesh[] = []
+  const rims = new Set<THREE.Object3D>()
+  model.rim.traverse((c) => { rims.add(c) })
   const twinned = new Set<THREE.Mesh>()
   for (const g of [model.body, ...model.legs.flatMap((l) => [l.upper, l.lower, l.foot])]) {
     const solid: THREE.Mesh[] = []
@@ -331,8 +333,9 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
       if (me.isMesh && !twinned.has(me) && !own.isMeshBasicMaterial && !own.transparent) { twinned.add(me); solid.push(me) }
     })
     for (const me of solid) {
-      const keep = me.material === kit.button
-      const twin = new THREE.Mesh(me.geometry, keep ? kit.kept : kit.through)
+      const rim = rims.has(me)
+      const keep = rim || me.material === kit.button
+      const twin = new THREE.Mesh(me.geometry, rim ? kit.keptRim : keep ? kit.kept : kit.through)
       twin.userData.twin = true
       twin.renderOrder = keep ? THROUGH.kept.order : THROUGH.order
       twin.userData.order = twin.renderOrder
@@ -357,7 +360,7 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
     beamEdge(p.shown ? p.lit : 0, p.blow, fin ? [fin.x0 - 960, 540 - fin.y0] : undefined)
     const inside = p.shown && p.gone > 0 ? p.lit : 0
     const kept = !p.shown || p.gone <= 0 ? 0 : p.gone < 1 ? smooth(lin(p.gone, 0, 0.06)) : 1 - smooth(lin(p.after, THROUGH.kept.off[0], THROUGH.kept.off[1]))
-    beamThrough(inside, kept)
+    beamThrough(inside, kept, fin ? Math.hypot(fin.x1 - fin.x0, fin.y1 - fin.y0) : 0)
     if (inside > 0 !== through) { through = inside > 0; for (const t of twins) t.visible = through }
     if (kept > 0 !== keeping) { keeping = kept > 0; for (const t of keeps) t.visible = keeping }
     fx.pose(view, p, light)

@@ -287,6 +287,7 @@ export interface LookKit {
   inBeam: THREE.MeshPhysicalMaterial
   through: THREE.ShaderMaterial
   kept: THREE.ShaderMaterial
+  keptRim: THREE.ShaderMaterial
   heated: THREE.MeshPhysicalMaterial[]
   cold: THREE.MeshPhysicalMaterial
   under: THREE.MeshPhysicalMaterial
@@ -329,7 +330,8 @@ export function lookKit(): LookKit {
     torn: torn(),
     inBeam: torn(IN_BEAM.rim, TORN.rim, TORN.colour, false, true),
     through: through(),
-    kept: through(THROUGH.kept.colour, THROUGH.kept.strong, THROUGH.kept.heat, KEPT_K, THROUGH.above[2]),
+    kept: through(THROUGH.kept.colour, THROUGH.kept.strong, THROUGH.kept.heat, KEPT_K, THROUGH.above[2], THROUGH.kept.lit[0]),
+    keptRim: through(THROUGH.kept.rim, THROUGH.kept.strong, THROUGH.kept.heat, KEPT_K, THROUGH.above[2], THROUGH.kept.lit[0]),
     heated: TORN.heat.map((c, i) => { const h = torn(i / (TORN.heat.length - 1)); h.emissive.setRGB(c[0], c[1], c[2]); return h }),
     cold: torn(1, TORN.edge, TORN.grey, true),
     under: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6a6d72), roughness: 0.6, metalness: 0.4, specularIntensity: 0.5 }))
@@ -354,16 +356,17 @@ export const beamEdge = (k: number, way?: readonly [number, number], from?: read
   if (from) { BEAM_FROM.value.set(from[0], from[1], IN_BEAM.high); THROUGH_FROM.value.set(from[0], from[1], THROUGH.high) }
 }
 
-// What stands inside the tube is laid once more over the tube's near wall: a dark shape at `strong` of full, within `inside` px of the beam's line, which lies `high` px over the ground (the tube's own radius and height at the figure's size in the finish), hot on the faces turned to the arrow. `order`: drawn after the tube's walls and before its tongues. `above`: seen from over it the beam lies wider on the ground than the tube, so from the first to the second share of straight down the reach grows to the third times as wide. `kept`: the Submit button is laid over in its own orange at full, with little heat, so it is read whole in the beam and over the pieces thrown past it, until the beam thins: gone over `off`, the seconds since the boss was gone. It has the wide reach under every lens, since the button that is left lies on the ground under the tube.
-export const THROUGH = { strong: 0.88, high: 106, inside: [100, 84], dark: [0.012, 0.014, 0.022], hot: [[1.7, 0.5, 0.08], [2.7, 2.3, 1.7]], power: 1.6, order: 47.75, above: [0.8, 0.95, 2.2], kept: { colour: [0.92, 0.3, 0.06], strong: 1, heat: 0.35, off: [0.2, 0.27], order: 47.95 } } as const
+// What stands inside the tube is laid once more over the tube's near wall: a dark shape at `strong` of full, within `inside` px of the beam's line, which lies `high` px over the ground (the tube's own radius and height at the figure's size in the finish), hot on the faces turned to the arrow. `order`: drawn after the tube's walls and before its tongues. `above`: seen from over it the beam lies wider on the ground than the tube, so from the first to the second share of straight down the reach grows to the third times as wide. `kept`: the Submit button is laid over in its own orange at full, with little heat, so it is read whole in the beam and over the pieces thrown past it, until the beam thins: gone over `off`, the seconds since the boss was gone. Its scorched rim is laid over the same way in `rim`, so what stands in the beam is the button that is left and the handover is a change of gloss. The beam lights both: `light` is the beam's colour, `lit` how much of it lies on a face turned to the arrow and the share of that a face under the beam's line takes, `near` how much more lies on the end nearer the arrow and the button's half length in px. It has the wide reach under every lens, since the button that is left lies on the ground under the tube.
+export const THROUGH = { strong: 0.88, high: 106, inside: [100, 84], dark: [0.012, 0.014, 0.022], hot: [[1.7, 0.5, 0.08], [2.7, 2.3, 1.7]], power: 1.6, order: 47.75, above: [0.8, 0.95, 2.2], kept: { colour: [0.84, 0.2, 0.07], rim: [0.03, 0.028, 0.027], strong: 1, heat: 0, light: [0.9, 0.95, 1], lit: [0.6, 0.2], near: [0.3, 133], off: [0.2, 0.27], order: 47.95 } } as const
 const THROUGH_K = { value: 0 }
 const THROUGH_FROM = { value: new THREE.Vector3(0, 0, THROUGH.high) }
 const KEPT_K = { value: 0 }
-export const beamThrough = (k: number, kept = k): void => { THROUGH_K.value = k; KEPT_K.value = kept }
-function through(colour: readonly number[] = THROUGH.dark, strong: number = THROUGH.strong, heat = 1, k: { value: number } = THROUGH_K, reach = 1): THREE.ShaderMaterial {
+const KEPT_AT = { value: 0 }
+export const beamThrough = (k: number, kept = k, at = 0): void => { THROUGH_K.value = k; KEPT_K.value = kept; KEPT_AT.value = at }
+function through(colour: readonly number[] = THROUGH.dark, strong: number = THROUGH.strong, heat = 1, k: { value: number } = THROUGH_K, reach = 1, wash = 0): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
-    uniforms: { uFrom: THROUGH_FROM, uWay: BEAM_WAY, uK: k, uDark: { value: new THREE.Vector3(colour[0], colour[1], colour[2]) }, uStrong: { value: strong }, uHeat: { value: heat }, uReach: { value: reach } },
+    uniforms: { uFrom: THROUGH_FROM, uWay: BEAM_WAY, uK: k, uDark: { value: new THREE.Vector3(colour[0], colour[1], colour[2]) }, uStrong: { value: strong }, uHeat: { value: heat }, uReach: { value: reach }, uWash: { value: wash }, uAt: KEPT_AT },
     vertexShader: /* glsl */ `
       varying vec3 vView; varying vec3 vNormal;
       void main() {
@@ -373,7 +376,7 @@ function through(colour: readonly number[] = THROUGH.dark, strong: number = THRO
         gl_Position = projectionMatrix * mvPosition;
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uFrom; uniform vec3 uWay; uniform float uK; uniform vec3 uDark; uniform float uStrong; uniform float uHeat; uniform float uReach;
+      uniform vec3 uFrom; uniform vec3 uWay; uniform float uK; uniform vec3 uDark; uniform float uStrong; uniform float uHeat; uniform float uReach; uniform float uWash; uniform float uAt;
       varying vec3 vView; varying vec3 vNormal;
       void main() {
         vec3 eye = normalize(vView);
@@ -383,6 +386,7 @@ function through(colour: readonly number[] = THROUGH.dark, strong: number = THRO
         vec3 to = (viewMatrix * vec4(uFrom, 1.0)).xyz + vView;
         float along = -dot(to, ax);
         to -= ax * dot(to, ax);
+        float lit = uWash * uK * (${THROUGH.kept.lit[1].toFixed(2)} * max(0.0, dot(n, normalize(to))) + ${(1 - THROUGH.kept.lit[1]).toFixed(2)} * smoothstep(0.0, 0.8, -dot(n, ax)) + ${THROUGH.kept.near[0].toFixed(2)} * smoothstep(1.0, -1.0, (along - uAt) / ${THROUGH.kept.near[1].toFixed(1)}));
         to /= max(uReach, mix(1.0, ${THROUGH.above[2].toFixed(2)}, smoothstep(${THROUGH.above[0].toFixed(2)}, ${THROUGH.above[1].toFixed(2)}, viewMatrix[2].z)));
         float within = smoothstep(${THROUGH.inside[0].toFixed(1)}, ${THROUGH.inside[1].toFixed(1)}, length(to)) * step(0.0, along) * uK;
         float turn = 1.0 - clamp(dot(n, eye), 0.0, 1.0);
@@ -390,7 +394,7 @@ function through(colour: readonly number[] = THROUGH.dark, strong: number = THRO
         float a = within * max(uStrong, hot);
         if (a < 0.004) discard;
         vec3 glow = mix(vec3(${THROUGH.hot[0].map((v) => v.toFixed(2)).join(', ')}), vec3(${THROUGH.hot[1].map((v) => v.toFixed(2)).join(', ')}), hot * hot);
-        gl_FragColor = vec4(mix(uDark, glow, hot), a);
+        gl_FragColor = vec4(mix(mix(uDark, glow, hot), vec3(${THROUGH.kept.light.map((v) => v.toFixed(2)).join(', ')}), clamp(lit, 0.0, 1.0)), a);
       }`
   })
 }
