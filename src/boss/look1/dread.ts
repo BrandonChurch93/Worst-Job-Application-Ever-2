@@ -20,7 +20,7 @@ import { geometryOf, setRun, styleName, styles } from '../../shell/real/type'
 import { words } from '../../shell/words'
 import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
-export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.55 } as const
+export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.55, env: 0.4 } as const
 export const EYE = { wide: 2 * ARMOUR.helm.slit.y[1], deep: 26, high: ARMOUR.helm.slit.high, pupil: 64, shut: 0.3, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, streak: [900, 30], flare: [190, 460] } as const
 export const SCAR = { count: 16, r: [15, 27], core: 0.55, soot: [0.02, 0.016, 0.014], hot: [2.6, 1.3, 0.5], keep: 0.4, cool: 2.5 } as const
 export const FURNACE = { floor: 520, dark: [0.06, 0.03, 0.02, 0.5], glow: [1, 0.36, 0.04, 0.6], inner: 620, seam: [2.2, 0.62, 0.1], beat: 5, smoke: 10, rise: 420, back: 440, puff: [50, 190], grey: 0.09, thin: 0.38, embers: 30, spark: [7, 15] } as const
@@ -159,7 +159,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const armour = makeArmour(m)
   armour.helm.add(eye)
   const kit = lookKit()
-  const dimmed = [...new Set(bossMetals(kit))].map((mat) => ({ mat, base: mat.color.clone(), metal: mat.metalness }))
+  const dimmed = [...new Set(bossMetals(kit))].map((mat) => ({ mat, base: mat.color.clone(), metal: mat.metalness, env: mat.envMapIntensity }))
   const limbDark = rimlit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: TALL.limb, roughness: 0.42, metalness: TALL.metal })), UNDERLIT.reach, UNDERLIT.strength))
   const limbs: THREE.Mesh[] = []
   const buttonLit = kit.button.emissive.clone()
@@ -197,7 +197,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     eye.visible = live && open < EYE.shut && f < CUE.DOWN
     const dim = 1 - TALL.dark * tall * (TALL.day + (1 - TALL.day) * roomLightNow())
     const night = (1 - dim) / TALL.dark
-    for (const d of dimmed) { d.mat.color.copy(d.base).multiplyScalar(dim); d.mat.metalness = d.metal + Math.max(0, TALL.metal - d.metal) * night }
+    for (const d of dimmed) { d.mat.color.copy(d.base).multiplyScalar(dim); d.mat.metalness = d.metal + Math.max(0, TALL.metal - d.metal) * night; d.mat.envMapIntensity = d.env * (1 - (1 - TALL.env) * night) }
     for (const c of limbs) { if (live && c.material === kit.limb) c.material = limbDark; else if (!live && c.material === limbDark) c.material = kit.limb }
     bossRim.value = live ? RIM.strength * tall * roomLightNow() : 0
     if (live) kit.button.emissive.copy(buttonOwn).multiplyScalar(tall); else kit.button.emissive.copy(buttonLit)

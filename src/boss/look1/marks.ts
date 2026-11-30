@@ -8,7 +8,7 @@ import { band, lay, order, quad, soft, star } from './draw'
 export const MARK = {
   rocket: { warn: 44, fall: 14, high: 1100, lean: 320, half: 6, ring: 1.6, colour: [1, 0.1, 0.04] },
   split: { reach: 1100, hold: 18, half: 20, high: 165, mouth: 105 },
-  beams: { count: 3, turn: 2.4, reach: 1150, half: 13, high: 46, from: 0.5, mouth: 105, end: 2.4 },
+  beams: { span: 0.56, lead: 10, tell: 8, thin: 2, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], mouth: 40, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   wave: { stage2: 40, far2: 950, slam: 24, farSlam: 560, thick: 0.1 }
 } as const
 
@@ -37,12 +37,16 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const shot = [0, 1, 2].map(() => beamOf(shotMat, 47))
   const burst = order(new THREE.Mesh(puffs, glow([1, 0.8, 0.3])), 49)
 
-  const beams = Array.from({ length: MARK.beams.count }, () => beamOf(shotMat, 47))
-  const ends = beams.map(() => order(new THREE.Mesh(puffs, glow([1, 0.55, 0.12])), 48))
+  const cuts = FILM_BREAKS.filter((b) => b.cue === 'BEAMS3')
+  const sheathMat = line([1, 0.42, 0.06], 0.6)
+  const sheaths = cuts.map(() => beamOf(sheathMat, 46.9))
+  const beams = cuts.map(() => beamOf(shotMat, 47))
+  const ends = cuts.map(() => order(new THREE.Mesh(puffs, glow([1, 0.55, 0.12])), 48))
+  const hits = cuts.map(() => order(new THREE.Mesh(puffs, glow([1, 0.9, 0.6])), 48.1))
 
   const wave2 = flatRing([1, 0.85, 0.6], 1 - MARK.wave.thick)
   const waveSlam = flatRing([1, 0.6, 0.2], 1 - MARK.wave.thick)
-  object.add(...rings, ...streaks, ...heads, ...shot, burst, ...beams, ...ends, wave2, waveSlam)
+  object.add(...rings, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, wave2, waveSlam)
 
   const carry = new THREE.Matrix4()
   const flat = new THREE.Matrix4()
@@ -107,17 +111,31 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     }
 
     const B = MARK.beams
-    const sweeping = film && up && f >= CUE.BEAMS3 && f < CUE.VOLLEY
-    beams.forEach((mesh, i) => {
-      mesh.visible = sweeping
-      ends[i]!.visible = sweeping
-      if (!sweeping) return
-      const a = B.from + (i * 2 * Math.PI) / B.count + (B.turn * (f - CUE.BEAMS3)) / fps
-      const dx = Math.cos(a), dy = -Math.sin(a)
-      const w = B.half * (0.85 + 0.3 * hash01(Math.round(f), i, 83))
-      lay(mesh.geometry, x + dx * B.mouth, y + dy * B.mouth, B.high, x + dx * B.reach, y + dy * B.reach, B.high, w)
-      ends[i]!.position.set(x + dx * B.mouth, y + dy * B.mouth, B.high)
-      ends[i]!.scale.setScalar(w * B.end)
+    cuts.forEach((cut, i) => {
+      const since = f - cut.frame
+      const lit = film && up && since >= -B.lead - B.tell && since < B.pass + B.fade
+      const struck = film && up && since >= 0 && since < B.hitFor
+      beams[i]!.visible = lit
+      sheaths[i]!.visible = lit && since >= -B.lead
+      ends[i]!.visible = lit
+      hits[i]!.visible = struck
+      const tx = cut.x - 960, ty = 540 - cut.y
+      if (struck) {
+        hits[i]!.position.set(tx, ty, B.high[1])
+        hits[i]!.scale.setScalar(B.hit[0] + (B.hit[1] - B.hit[0]) * (since / B.hitFor))
+      }
+      if (!lit) return
+      const side = B.sides[i % B.sides.length]!
+      const u = Math.min(1, Math.max(0, (since + B.lead) / B.lead))
+      const past = Math.min(1, Math.max(0, since / B.pass))
+      const a = Math.atan2(ty - y, tx - x) + side * (B.span * (1 - u) - B.over * past)
+      const dx = Math.cos(a), dy = Math.sin(a)
+      const full = since < -B.lead ? B.thin / B.half : Math.max(0, 1 - Math.max(0, since - B.pass) / B.fade)
+      const w = B.half * full * (0.85 + 0.3 * hash01(Math.round(f), i, 83))
+      lay(beams[i]!.geometry, x + dx * B.mouth, y + dy * B.mouth, B.high[0], x + dx * B.reach, y + dy * B.reach, B.high[1], w)
+      lay(sheaths[i]!.geometry, x + dx * B.mouth, y + dy * B.mouth, B.high[0], x + dx * B.reach, y + dy * B.reach, B.high[1], w * B.sheath)
+      ends[i]!.position.set(x + dx * B.mouth, y + dy * B.mouth, B.high[0])
+      ends[i]!.scale.setScalar(w * B.end * 2)
     })
 
     wave(wave2, film ? f - CUE.STAGE2 : -1, MARK.wave.stage2, MARK.wave.far2, x, y)

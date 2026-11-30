@@ -299,7 +299,7 @@ export const UNDERLIT = { reach: 110, strength: 0.2 } as const
 
 export const bossMetals = (k: LookKit): THREE.MeshPhysicalMaterial[] => [k.hull, k.wing, k.hatch, k.plate, k.plateLight, k.steel, k.under, k.bezel, k.pin]
 export const bossRim = { value: 0 }
-export const RIM = { colour: [0.46, 0.44, 0.86], power: 3.4, strength: 2.4, side: 0.22 } as const
+export const RIM = { colour: [0.46, 0.44, 0.86], power: 5, strength: 1.6, side: 0.22 } as const
 export function rimlit<T extends THREE.MeshStandardMaterial>(material: T): T {
   const before = material.onBeforeCompile
   const key = material.customProgramCacheKey

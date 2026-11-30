@@ -1732,3 +1732,10 @@ Other findings.
 - The word on the button: step4's flat label cannot follow a body that rises, turns and bows. From FORMED - 70 in the film `wordAt` says show false and `dread.ts` sets the same word (copy key step4.submit, the shell's own type setter) as a child of the button, so it cannot move on the body. Live path untouched.
 - Black crack stars (`socketCracks`, `landCracks`, `footCracks` in `fx.ts`): not drawn in the film at any frame. The wreck helper's cracks do that work. Treads stay behind `setBossWounds`.
 - 5:52 AM MT ruling: nothing of the boss crosses the arrow from TURN 8683 to ROUND2 8868. The shot that was fired at TURN and split at POWERUP now fires at ROUND2 + 1 and is split at ROUND2 + 5 (`SPLIT_AT`), its rows in the list carry cue ROUND2. From TURN to ROUND2 the boss braces: body back 110, down 46, nose up 0.17, helm ajar, eye on the arrow. `cues.ts` still says "the boss fires" at TURN and "the gold burst splits the shot" at POWERUP; not my file.
+
+## 13:26Z
+
+- The three beams are tied to their rows in the list (cue BEAMS3): each row has its own beam. Thin line 8 frames, full beam 10 frames sweeping 0.56 rad to the target, on it at the row's frame, 0.04 rad past it in 2 frames, gone in 4 more. Sides: pillar.5 from above (toward the arrow's stand, ending short of it), pillar.0 and gun.3 together at 9364, pillar.2 last. They leave from under the hull (the core), 112 px up, and come down to 46 px.
+- Rim power 5, strength 1.6: at 3.4 and 2.4 the tops of the hull went lavender grey from any lens above 20 degrees.
+- The button has its own glow in the film (0.55 of its colour) so it stays orange in the body's shade.
+- Environment light on the dimmed metals scaled to 0.4 in the dark room.
