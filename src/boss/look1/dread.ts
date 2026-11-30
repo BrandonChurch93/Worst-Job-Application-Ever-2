@@ -183,7 +183,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const limbDark = rimlit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: TALL.limb, roughness: 0.42, metalness: TALL.metal })), UNDERLIT.reach, UNDERLIT.strength))
   const limbs: THREE.Mesh[] = []
   const buttonLit = kit.button.emissive.clone()
-  const coilLit = kit.coil.color.clone()
+  const warmLit = kit.warm.color.clone()
   const buttonOwn = kit.button.color.clone().multiplyScalar(TALL.button)
   const buttonEnv = kit.button.envMapIntensity
   let word: THREE.Mesh | null = null
@@ -380,6 +380,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     m.body.rotation.x += roll
     m.wings.forEach((w, i) => { const side = i === 0 ? 1 : -1; const a = SHOWN.wing * (act?.wings ?? 0) * tall; w.rotation.x += side * a; w.position.y += side * HULL.hy * (1 - Math.cos(a)); w.position.z -= HULL.hy * Math.sin(a) })
     if (fa) { m.cannon.root.rotation.z += fa.swing; m.cannon.root.rotation.y += fa.droop }
+    if (film && f < CUE.DOWN) m.cannon.root.rotation.y += STATE.dead.droop * (state.sag / STATE.dead.sag) * tall
     m.cannon.root.rotation.y -= Math.max(0, Math.PI / 2 - p.cannon.elev) * ROAR.cannon * stage2 * tall
     m.cannon.barrel.position.x -= ROAR.kick[0] * (act?.kick ?? 0) * tall
     m.cannon.root.rotation.y += (ROAR.droop * (act?.gather ?? 0) - ROAR.jerk * (act?.kick ?? 0)) * tall
@@ -432,7 +433,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const alive = beat * tall * state.lit
     const left = !film || f < CUE.HIT3 ? 1 : f >= CUE.DOWN ? STATE.dead.low : state.lit
     if (left < 1) for (const lamp of [m.cannon.window, m.cannon.bore, m.cannon.slits, ...m.guns.map((g) => g.lamp)]) lamp.color.multiplyScalar(left)
-    kit.coil.color.copy(coilLit).multiplyScalar(STATE.dead.coil + (1 - STATE.dead.coil) * Math.min(1, left))
+    kit.warm.color.copy(warmLit).multiplyScalar(STATE.dead.warm + (1 - STATE.dead.warm) * Math.min(1, left))
     seamMat.color.setRGB(FURNACE.seam[0] * alive, FURNACE.seam[1] * alive, FURNACE.seam[2] * alive)
     glowMat.opacity = alive
     const flick = 0.78 + 0.14 * Math.sin(view.time * FURNACE.flick[0]) + 0.08 * Math.sin(view.time * FURNACE.flick[1])

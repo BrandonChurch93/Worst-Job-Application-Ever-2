@@ -225,7 +225,7 @@ export function buildModel(): Model {
   bay.add(
     mesh(geo('bay.frame', () => joined([ringPlate(bo, bi, 62, 3).translate(0, 0, HATCH.top - 70), plateAt(oct(22, 60, 8, HULL.hx - HULL.hx * 2 + 16, 0), HULL.top - 40, HULL.top - 12, 3)])), kit.plate),
     mesh(geo('bay.floor', () => joined([plateAt(bo, HATCH.top - 88, HATCH.top - 66, 3), boxAt(HATCH.cx - 60, -70, HATCH.top - 66, HATCH.cx + 50, -40, HATCH.top - 40, 3), boxAt(HATCH.cx - 30, 30, HATCH.top - 66, HATCH.cx + 60, 74, HATCH.top - 34, 3)])), kit.bed),
-    mesh(geo('bay.hoses', () => joined([hose([[HATCH.cx + 70, -80, 110], [HATCH.cx + 20, -50, 124], [HATCH.cx - 40, -76, 112], [HATCH.cx - 80, -40, 104]], 7), hose([[HATCH.cx + 76, 60, 108], [HATCH.cx + 10, 86, 122], [HATCH.cx - 60, 60, 110]], 6)])), kit.orange)
+    mesh(geo('bay.hoses', () => joined([hose([[HATCH.cx + 70, -80, 110], [HATCH.cx + 20, -50, 124], [HATCH.cx - 40, -76, 112], [HATCH.cx - 80, -40, 104]], 7), hose([[HATCH.cx + 76, 60, 108], [HATCH.cx + 10, 86, 122], [HATCH.cx - 60, 60, 110]], 6)])), kit.warm)
   )
   body.add(bay)
 
@@ -311,7 +311,7 @@ export function buildModel(): Model {
       const g = new THREE.Group()
       g.add(mesh(shared.get(`leg.${name}.plate`)!, name === 'foot' ? kit.steel : kit.plateLight), mesh(shared.get(`leg.${name}.joint`)!, kit.limb), mesh(shared.get(`leg.${name}.pin`)!, kit.pin))
       const o = shared.get(`leg.${name}.orange`)
-      if (o) g.add(mesh(o, kit.orange))
+      if (o) g.add(mesh(o, kit.warm))
       const d = shared.get(`leg.${name}.dark`)
       if (d) g.add(mesh(d, kit.dark))
       g.rotation.order = 'ZYX'
@@ -332,9 +332,9 @@ export function buildModel(): Model {
   heat.transparent = true
   heat.opacity = 0
   heat.depthWrite = false
-  root.add(mesh(cg, kit.steel), mesh(c('breechDark'), kit.bed), mesh(c('window'), window, false, false), mesh(c('slit'), slits, false, false), mesh(c('yoke'), kit.joint), mesh(c('hoses'), kit.orange))
+  root.add(mesh(cg, kit.steel), mesh(c('breechDark'), kit.bed), mesh(c('window'), window, false, false), mesh(c('slit'), slits, false, false), mesh(c('yoke'), kit.joint), mesh(c('hoses'), kit.warm))
   const ribs = new THREE.Group()
-  ribs.add(mesh(c('ribCore'), kit.steel), mesh(c('ribs'), kit.coil))
+  ribs.add(mesh(c('ribCore'), kit.steel), mesh(c('ribs'), kit.warm))
   const sleeve = new THREE.Group()
   sleeve.add(mesh(c('sleeve'), kit.steel))
   const barrel = new THREE.Group()
@@ -387,7 +387,7 @@ export function buildModel(): Model {
       boxAt(-32, -24, 0, 32, 24, 5, 1.2).rotateX(0.6).rotateZ(-0.3).translate(-150, 226, WING.top + 12),
       chamfer([[-66, -40], [66, -40], [66, 40], [-66, 40]], 0, 8, 6, 3).rotateX(0.95).rotateZ(0.16).translate(hx - 6, hy - 22, HATCH.top - 30)
     ])), kit.plate),
-    mesh(geo('dmg2.hose', () => joined([hose([[226, 80, HULL.top - 4], [250, 60, HULL.top + 34], [292, 84, HULL.top + 26], [312, 124, HULL.top - 30]], 6.5, 16, 7), hose([[-150, 190, WING.top - 4], [-178, 204, WING.top + 26], [-202, 244, WING.top - 20]], 5.5, 12, 7), hose([[hx - 40, hy + 40, HATCH.top - 6], [hx - 20, hy + 14, HATCH.top + 16], [hx + 14, hy + 30, HATCH.top + 8], [hx + 36, hy + 12, HATCH.top - 10]], 5, 14, 7)])), kit.orange)
+    mesh(geo('dmg2.hose', () => joined([hose([[226, 80, HULL.top - 4], [250, 60, HULL.top + 34], [292, 84, HULL.top + 26], [312, 124, HULL.top - 30]], 6.5, 16, 7), hose([[-150, 190, WING.top - 4], [-178, 204, WING.top + 26], [-202, 244, WING.top - 20]], 5.5, 12, 7), hose([[hx - 40, hy + 40, HATCH.top - 6], [hx - 20, hy + 14, HATCH.top + 16], [hx + 14, hy + 30, HATCH.top + 8], [hx + 36, hy + 12, HATCH.top - 10]], 5, 14, 7)])), kit.warm)
   )
   const d3 = new THREE.Group()
   d3.add(mesh(geo('dmg3.soot', () => joined([onHull([...scorch(11, 104, -262, -60, HZ), ...scorch(12, 100, 262, 40, HZ)]), onWing(-1, scorch(13, 96, 30, -212, WZ)), onWing(1, scorch(14, 90, -40, 208, WZ))])), kit.soot, false, false))

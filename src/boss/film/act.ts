@@ -194,7 +194,7 @@ export const pinnedAt = (frame: number | null): frame is number => frame !== nul
 export const STATE = {
   flicker: { every: 3, low: 0.5, share: 0.2, dip: 0.12 },
   gutter: { window: 14, low: [0.1, 0.03], share: [0.55, 1], out: [4, 10], lead: 3, dips: [0.35, 0.8, 0.2], strike: 1.25, sag: 0.5, puff: [0.3, 0.75], cough: 2, eye: 0.8, jerk: 0.35 },
-  dead: { lead: 10, stutter: 4, keep: 0.3, low: 0.04, coil: 0.12, sag: 16, eye: [0.25, 0.9, 0.15, 0] as readonly number[], strikes: [[14, 4, 0.5], [31, 3, 0.28]] as readonly (readonly [number, number, number])[] }
+  dead: { lead: 10, stutter: 4, keep: 0.3, low: 0.04, warm: 0.12, droop: 0.22, sag: 16, eye: [0.25, 0.9, 0.15, 0] as readonly number[], strikes: [[14, 4, 0.5], [31, 3, 0.28]] as readonly (readonly [number, number, number])[] }
 } as const
 export interface Lamps { lit: number; sputter: number; eye: number; sag: number }
 export function stateAt(frame: number): Lamps {
