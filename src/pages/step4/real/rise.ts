@@ -29,7 +29,7 @@ export function riseLight(): RiseLight | null {
   const s = finishState(i)
   if (!s.up || s.fx.ring < 0.5) return null
   const flick = 0.85 + 0.15 * Math.sin(i.time * 23) * Math.sin(i.time * 7.3)
-  const level = clamp01((s.fx.aura - L.none) / (1 - L.none)) * flick
+  const level = clamp01((s.fx.aura - L.none) / (1 - L.none)) * flick * (s.fx.spill ?? 1)
   const x = s.pose.x
   const y = s.pose.y
   const since = i.time - pw.at - powerPlan(pw).end
