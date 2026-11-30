@@ -77,7 +77,7 @@ function shadeStuff(): THREE.ShaderMaterial {
   })
 }
 
-const EDGE = { soft: 0.36, wide: 0.9, round: 0.6 }
+const EDGE = { soft: 0.36, wide: 0.9, round: 0, most: 2.4 / 1080 }
 const SPANS = OUTLINE.map((a, i) => { const b = OUTLINE[(i + 1) % OUTLINE.length]!; return '          deep = min(deep, span(vIn, vec2(' + a[0].toFixed(2) + ', ' + a[1].toFixed(2) + '), vec2(' + b[0].toFixed(2) + ', ' + b[1].toFixed(2) + ')));' }).join('\n')
 
 function backStuff(): THREE.ShaderMaterial {
@@ -127,9 +127,9 @@ ${SPANS}
 function rimStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.BackSide,
-    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim } },
+    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim }, uMost: { value: EDGE.most } },
     vertexShader: /* glsl */ `
-      uniform float uWide;
+      uniform float uWide; uniform float uMost;
       varying vec3 vN; varying vec3 vAt;
       void main() {
         vec4 at = vec4(position, 1.0);
@@ -138,7 +138,8 @@ function rimStuff(): THREE.ShaderMaterial {
         at = instanceMatrix * at;
         n = mat3(instanceMatrix) * n;
         #endif
-        at.xyz += normalize(n) * uWide;
+        float most = projectionMatrix[3][3] > 0.5 ? uWide : uMost * 2.0 * -(modelViewMatrix * at).z / (projectionMatrix[1][1] * length(modelMatrix[0].xyz));
+        at.xyz += normalize(n) * min(uWide, most);
         vN = normalMatrix * n;
         vAt = (modelViewMatrix * at).xyz;
         gl_Position = projectionMatrix * modelViewMatrix * at;
