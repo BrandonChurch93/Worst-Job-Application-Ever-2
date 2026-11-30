@@ -72,6 +72,7 @@ export interface Fx {
   // How much of the flame's lamp falls on the room, and how much of its glow lies on the ground: 1 when left out. How much fuller the bodies of the licks are drawn: 0 when left out.
   lamp?: number
   ground?: number
+  tall?: number
   full?: number
   // The gold crackle round the figure while it charges and fires, 0 to 1.
   crackle: number
@@ -266,7 +267,7 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
 }
 
 // The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back; after the burst the arms stay open for `open`, then the let-go is hurried so the limbs are gone by ROUND2. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn. `stands`: seconds from POWERUP, as the fists go up, to the flame standing full.
-export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.25, full: 0.35, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22 } as const
+export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 1.45, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22 } as const
 function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
   const F = FILM_POWER
   const up = span(t, POWER.dip[0], POWER.up[0])
@@ -285,13 +286,6 @@ function driven(pose: StandPose, t: number, now: number, held: number): StandPos
     lean: pose.lean - on * F.back * held,
     strain: Math.min(1, pose.strain + on * 0.5 * held)
   }
-}
-
-// The gold that stays round the flat arrow as round two starts, film only: the ring on the ground round the arrow's place (the pointer's, `arrowAt` of the film's path), half as deep as wide on the page. px
-export const AURA2 = { rx: 56, ry: 21, most: 0.75, in: 3, lasts: 23, ground: 0.7 } as const
-export function auraAt(frame: number): { rx: number; ry: number; k: number } | null {
-  const k = AURA2.most * span(frame, CUE.ROUND2 + 1 - AURA2.in, CUE.ROUND2 + 1) * (1 - span(frame, CUE.ROUND2 + 1, CUE.ROUND2 + AURA2.lasts))
-  return k > 0 ? { rx: AURA2.rx, ry: AURA2.ry, k } : null
 }
 
 function hurried(u: number, burstFrame: number, quick: number): number {
@@ -327,14 +321,15 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
     fx.lamp = FILM_POWER.lamp
     fx.ground = FILM_POWER.ground
     fx.full = FILM_POWER.full
+    fx.tall = FILM_POWER.tall
   }
   const u = (now - end) / plan.quick
   if (u < 0 && film === null) fx.aura = 0.12 + 0.88 * build
   else if (u < 0) {
     const s = (film! - CUE.POWERUP) / SCENE.fps
     const F = FILM_POWER
-    fx.aura = (1 + F.over * (1 - smooth(span(s, F.bursts, F.settles)))) * outCubic(span(s, -1 / SCENE.fps, F.bursts))
-    fx.burst = F.kick * Math.sin(Math.PI * span(s, -1 / SCENE.fps, F.settles))
+    fx.aura = (1 + F.over * (1 - smooth(span(s, F.bursts, F.settles)))) * outCubic(span(s, -0.25 / SCENE.fps, F.bursts))
+    fx.burst = F.kick * Math.sin(Math.PI * span(s, -0.25 / SCENE.fps, F.settles))
   }
   else {
     // The burst: everything flung open for a moment, then let go.
@@ -345,11 +340,6 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
     pose = lieDown(pose, v - POWER.burst)
     fx.aura = (1 - smooth(span(u, 0.1, 0.75))) * 1.0
     fx.burst = u < 0.6 ? u / 0.6 : 0
-    const held2 = film === null ? null : auraAt(film)
-    if (held2 && held2.k > fx.aura) {
-      fx.aura = held2.k
-      fx.ground = AURA2.ground
-    }
   }
   return { up: true, pose: { ...at(pose, feet.x, feet.y), scale: 1 + ((i.scale ?? SCALE) - 1) * clamp01(pose.legs), tip: i.tip ?? 0 }, fx, feet, press: 0 }
 }
