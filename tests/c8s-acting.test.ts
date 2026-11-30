@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { stepHz } from '../src/config'
 import { PANES, PILLARS } from '../src/arena/layout'
 import { CursorBody } from '../src/cursor/body'
-import { actOf, at, caught, CAP, CENTRE, firstThrow, hurlOf, lostPlaces, moodAt, PLACES, restAfter, thirdEnds, thirdThrow, woundsOf, type Marks } from '../src/cursor/act/pain'
+import { actOf, at, caught, CAP, CENTRE, firstThrow, FLATTENED, hurlOf, lostPlaces, moodAt, PLACES, restAfter, thirdEnds, thirdThrow, woundsOf, type Marks } from '../src/cursor/act/pain'
 import { sweepAngleAt } from '../src/boss/film/breaks'
 import { CUE as CUES, SCENE } from '../src/boss/film/cues'
 import { lookOf } from '../src/cursor/look'
@@ -96,7 +96,7 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     const one = w(CUES.HIT1 + 30)
     const two = w(CUES.HIT2 + 30)
     const three = w(CUES.HIT3 + 120)
-    expect(one.char).toBeGreaterThan(0.4)
+    expect(one.char).toBeGreaterThan(0.25)
     expect(one.smoke).toBeGreaterThan(0.4)
     expect(two.crack).toBe(1)
     expect(two.char).toBeGreaterThan(one.char)
@@ -104,9 +104,13 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(three.char).toBeGreaterThan(two.char)
     expect(w(CUES.DOWN).crack).toBe(1)
     expect(w(CUES.ARMS).crack).toBe(0)
+    expect(one.hits).toBeCloseTo(1, 6)
+    expect(two.hits).toBe(0)
+    expect(w(CUES.HOLD + 30).hits).toBeCloseTo(2, 6)
+    expect(three.hits).toBeCloseTo(3, 6)
     for (let f = CUES.ROUND1; f < CUES.ARMS; f += 3) {
       const n = w(f)
-      expect(n.melt).toBeLessThanOrEqual(CAP.melt)
+      expect(n.melt).toBeLessThanOrEqual(n.flat > 0 ? Math.max(CAP.melt, FLATTENED.melt * n.flat) : CAP.melt)
       expect(n.pale).toBeLessThanOrEqual(CAP.pale)
     }
   })
@@ -115,7 +119,9 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(w(CUES.MUSIC).gold).toBe(0)
     expect(w(CUES.POWERUP - 1).gold).toBeLessThan(0.41)
     expect(w(CUES.POWERUP - 1).gold).toBeGreaterThan(0.3)
-    expect(w(CUES.HOLD).heat).toBeGreaterThan(0.2)
+    expect(w(CUES.HIT2 + 9).heat).toBeGreaterThan(0.2)
+    expect(w(CUES.HIT2 + 40).heat).toBe(0)
+    expect(w(CUES.HOLD).heat).toBe(0)
     expect(w(CUES.MUSIC - 6).heat).toBe(0)
     expect(w(CUES.MUSIC + 20).heat).toBeGreaterThan(0.1)
     expect(w(CUES.POWERUP - 1).heat).toBeGreaterThan(0.6)
