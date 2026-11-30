@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUAKE, clearAt, cracks, outline, pieceClear, pieces, quakeNow, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
+import { QUAKE, clearAt, cracks, outline, pieceClear, pieces, quakeNow, rifts, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
 import { finishState, type FinishInput } from '../src/boss/finish/acting'
 
 const now = (o: Partial<QuakeNow>): QuakeNow => ({ k: 1, t: 2, beat: 9, fired: -1, aim: 0, x: 440, y: 650, echo: false, dim: 0, over: -1, ...o })
@@ -87,6 +87,25 @@ describe('the ground under the charge', () => {
       const [p, q] = [list[i]!, list[j]!]
       expect(new Set([across[i]!.toFixed(0), across[j]!.toFixed(0)]).size, `pieces ${i} and ${j} alike`).toBe(2)
       expect(Math.hypot(Math.cos(p.a) * p.r - Math.cos(q.a) * q.r, Math.sin(p.a) * p.r - Math.sin(q.a) * q.r), `pieces ${i} and ${j}`).toBeGreaterThan((Math.max(p.size[0], p.size[1]) + Math.max(q.size[0], q.size[1])) * 1.16)
+    }
+  })
+
+  it('each hole has one or two short cracks that run from inside it toward the figure and end 9 to 18 px past its edge, the same every time', () => {
+    for (const [i, r] of pieces().entries()) {
+      const lines = rifts(i, r)
+      expect(rifts(i, r)).toEqual(lines)
+      expect(lines.length).toBeGreaterThanOrEqual(1)
+      expect(lines.length).toBeLessThanOrEqual(2)
+      for (const line of lines) {
+        const [first, last] = [line.at[0]!, line.at[line.at.length - 1]!]
+        const far = (p: readonly [number, number]): number => Math.hypot(Math.cos(r.a) * r.r + p[0], Math.sin(r.a) * r.r + p[1])
+        expect(far(last)).toBeLessThan(far(first))
+        expect(far(last)).toBeLessThan(r.r - 6)
+        expect(Math.hypot(first[0], first[1])).toBeLessThan(Math.max(r.size[0], r.size[1]) * 1.16)
+        expect(Math.hypot(last[0], last[1]) - Math.hypot(first[0], first[1]) / 0.6).toBeGreaterThan(7)
+        expect(Math.hypot(last[0], last[1]) - Math.hypot(first[0], first[1]) / 0.6).toBeLessThan(19)
+        expect(line.wide[line.wide.length - 1]).toBe(0)
+      }
     }
   })
 

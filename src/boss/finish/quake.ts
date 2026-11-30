@@ -298,10 +298,51 @@ export function pit(seed: number, n: number, rag = 0): THREE.BufferGeometry {
   for (let i = 0; i < n; i++) {
     const [ax, ay] = edge(seed, i, n, rag)
     const [bx, by] = edge(seed, (i + 1) % n, n, rag)
-    const k = 0.74
+    const k = 0.8
     tris.push([ax, ay, 0, bx, by, 0, bx * k, by * k, 0], [ax, ay, 0, bx * k, by * k, 0, ax * k, ay * k, 0], [0, 0, 0, ax * k, ay * k, 0, bx * k, by * k, 0])
-    const g = 0.2 + 0.12 * h(seed + i, 117)
-    tones.push([g * 1.1, g * 0.9, g * 0.72], [g * 1.1, g * 0.9, g * 0.72], [0.06, 0.045, 0.035])
+    const lip = stoneOf(seed + i, 108)
+    tones.push(lip, lip, [0.035, 0.03, 0.027])
+  }
+  return meshOf(tris, tones)
+}
+
+// One or two short cracks from the hole of the ith piece toward the figure: each a bent line from inside the hole to a point past its edge, in px from the hole's middle in the ground's frame, with its width at each point.
+export function rifts(i: number, r: Rock): { at: [number, number][]; wide: number[] }[] {
+  const seed = pieceSeed(i)
+  const [c, d] = [Math.cos(r.turn), Math.sin(r.turn)]
+  const rim = outline(i, r.corners ?? 5).map(([x, y]) => [x * r.size[0] * c - y * r.size[1] * d, x * r.size[0] * d + y * r.size[1] * c] as const)
+  const count = h(seed, 130) < 0.5 ? 2 : 1
+  return Array.from({ length: count }, (_, k) => {
+    const a = r.a + Math.PI + (count === 1 ? 0.5 * (h(seed, 131) - 0.5) : (k ? 1 : -1) * (0.2 + 0.35 * h(seed + k, 131)))
+    const [ux, uy] = [Math.cos(a), Math.sin(a)]
+    let edge = 0
+    rim.forEach((p, j) => {
+      const q = rim[(j + 1) % rim.length]!
+      const [ex, ey] = [q[0] - p[0], q[1] - p[1]]
+      const den = ux * ey - uy * ex
+      if (Math.abs(den) < 1e-9) return
+      const t = (p[0] * ey - p[1] * ex) / den
+      const along = (p[0] * uy - p[1] * ux) / den
+      if (t > 0 && along >= 0 && along <= 1) edge = Math.max(edge, t)
+    })
+    const past = 9 + 9 * h(seed + k, 132)
+    const bend = (h(seed + k, 133) < 0.5 ? -1 : 1) * (1.5 + 2 * h(seed + k, 134))
+    const veer = a + 0.5 * (h(seed + k, 135) - 0.5)
+    const mid: [number, number] = [ux * (edge + 0.45 * past) - uy * bend, uy * (edge + 0.45 * past) + ux * bend]
+    return { at: [[ux * edge * 0.6, uy * edge * 0.6], mid, [mid[0] + Math.cos(veer) * 0.55 * past, mid[1] + Math.sin(veer) * 0.55 * past]], wide: [2.6, 1.7, 0] }
+  })
+}
+
+function riftGeometry(i: number, r: Rock): THREE.BufferGeometry {
+  const tris: number[][] = []
+  const tones: [number, number, number][] = []
+  for (const line of rifts(i, r)) for (let k = 0; k + 1 < line.at.length; k++) {
+    const [a, b] = [line.at[k]!, line.at[k + 1]!]
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const [nx, ny] = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]
+    const [wa, wb] = [line.wide[k]! / 2, line.wide[k + 1]! / 2]
+    tris.push([a[0] + nx * wa, a[1] + ny * wa, 0, a[0] - nx * wa, a[1] - ny * wa, 0, b[0] - nx * wb, b[1] - ny * wb, 0], [a[0] + nx * wa, a[1] + ny * wa, 0, b[0] - nx * wb, b[1] - ny * wb, 0, b[0] + nx * wb, b[1] + ny * wb, 0])
+    tones.push([0.07, 0.055, 0.045], [0.07, 0.055, 0.045])
   }
   return meshOf(tris, tones)
 }
@@ -491,6 +532,8 @@ export function makeQuake(): Quake {
   const craterGeo = craterGeometry(plates())
   const holes = broke.map((r, i) => pit(pieceSeed(i), r.corners ?? 5, 1))
   const shards = broke.map((r, i) => shard(i, r.corners ?? 5))
+  const riftGeos = broke.map((r, i) => riftGeometry(i, r))
+  const riftEnds = broke.map((r, i) => rifts(i, r).map((l) => l.at[l.at.length - 1]!))
 
   const { crack, crackMat, crackGeo } = fissureMesh(segs, QUAKE.wide)
   const m4 = new THREE.Matrix4()
@@ -501,13 +544,14 @@ export function makeQuake(): Quake {
   const torn = shards.map((g) => new THREE.InstancedMesh(g, rockMat, 1))
   const pitMat = pitStuff()
   const pits = holes.map((g) => new THREE.InstancedMesh(g, pitMat, 1))
+  const splits = riftGeos.map((g) => new THREE.InstancedMesh(g, pitMat, 1))
   const shadeGeo = new THREE.InstancedBufferGeometry().copy(quad as unknown as THREE.InstancedBufferGeometry)
   const shadeData = new THREE.InstancedBufferAttribute(new Float32Array(broke.length * 4), 4).setUsage(THREE.DynamicDrawUsage)
   shadeGeo.setAttribute('aShade', shadeData)
   const shadeMat = shadeStuff()
   const shade = new THREE.Mesh(shadeGeo, shadeMat)
   const crater = new THREE.Mesh(craterGeo, rockMat)
-  for (const m of [lumps, slabs, ...pits, ...torn]) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  for (const m of [lumps, slabs, ...pits, ...splits, ...torn]) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
 
   const gritGeo = new THREE.InstancedBufferGeometry().copy(quad as unknown as THREE.InstancedBufferGeometry)
   const gritData = new THREE.InstancedBufferAttribute(new Float32Array(MOST.grit * 4), 4).setUsage(THREE.DynamicDrawUsage)
@@ -531,7 +575,7 @@ export function makeQuake(): Quake {
   const ring = new THREE.Mesh(quad, ringMat)
   ring.scale.set(QUAKE.ring.to * 2.5, QUAKE.ring.to * 2.5, 1)
 
-  const all: THREE.Mesh[] = [...pits, shade, ...torn, crater, crack, ring, slabs, lumps, grit, arcs]
+  const all: THREE.Mesh[] = [...pits, ...splits, shade, ...torn, crater, crack, ring, slabs, lumps, grit, arcs]
   all.forEach((m) => {
     m.frustumCulled = false
     m.castShadow = m === slabs || m === lumps
@@ -605,8 +649,8 @@ export function makeQuake(): Quake {
       let c = 0
       const sd = shadeData.array as Float32Array
       broke.forEach((r, i) => {
-        const [rock, pit] = [torn[i]!, pits[i]!]
-        rock.visible = pit.visible = false
+        const [rock, pit, split] = [torn[i]!, pits[i]!, splits[i]!]
+        rock.visible = pit.visible = split.visible = false
         if (!q.echo) return
         const at = rockAt(r, q)
         if (at.scale <= 0 || !pieceClear(r, q)) return
@@ -622,6 +666,12 @@ export function makeQuake(): Quake {
         P.set(fx + Math.cos(r.a) * r.r, fy + Math.sin(r.a) * r.r, 0.3)
         S.set(r.size[0] * open, r.size[1] * open, 1)
         pit.setMatrixAt(0, m4.compose(P, Y, S))
+        const [hx, hy] = [Math.cos(r.a) * r.r, Math.sin(r.a) * r.r]
+        if (riftEnds[i]!.every((end) => clearAt(q.x + hx + end[0], q.y - hy - end[1], 2, q.boss))) {
+          split.setMatrixAt(0, m4.compose(P.set(fx + hx, fy + hy, 0.35), Q.identity(), S.set(open, open, 1)))
+          split.visible = true
+          split.instanceMatrix.needsUpdate = true
+        }
         for (const g of [rock, pit]) {
           g.visible = true
           g.instanceMatrix.needsUpdate = true
@@ -734,12 +784,12 @@ export function makeQuake(): Quake {
       room.light = 1
       room.env = 1
       room.glass = 1
-      for (const g of [along, quad, stone, slab, ...holes, ...shards, shadeGeo, craterGeo, crackGeo, gritGeo, arcGeo]) g.dispose()
+      for (const g of [along, quad, stone, slab, ...holes, ...shards, ...riftGeos, shadeGeo, craterGeo, crackGeo, gritGeo, arcGeo]) g.dispose()
       for (const m of [crackMat, rockMat, gritMat, arcMat, ringMat, shadeMat, pitMat]) m.dispose()
       crack.dispose()
       lumps.dispose()
       slabs.dispose()
-      for (const m of [...pits, ...torn]) m.dispose()
+      for (const m of [...pits, ...splits, ...torn]) m.dispose()
     }
   }
 }
