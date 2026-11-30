@@ -63,30 +63,39 @@ void main() {
   float age = ( uFrame - vC.w ) / 60.0;
   if ( age < 0.0 ) discard;
   vec2 d = vX - vC.xy;
+  float grain = 0.75 + 0.5 * wNoise( vP * 0.7 );
 #ifdef TRENCH
   if ( abs( dot( d, normalize( vD.xy ) ) ) > vC.z ) discard;
-  float bed = smoothstep( 0.42, 0.95, vS.x );
-  float crust = wNoise( vP * 0.085 + vec2( uFrame * 0.003, 0.0 ) );
+  float bed = smoothstep( 0.5, 0.95, vS.x );
+  float crust = wNoise( vP * 0.13 );
+  float vein = 1.0 - smoothstep( 0.0, 0.14, abs( crust - 0.5 ) );
+  // White and yellow only at the head, a third of a second behind the beam; then orange; then a dull red under a black crust, for good.
+  float head = exp( -age / 0.2 );
+  float warm = exp( -age / 1.3 );
+  float tBed = max( head, max( 0.6 * warm * ( 0.5 + 0.5 * crust ), vD.w * 0.8 * vein ) );
+  float tWall = max( 0.9 * head, 0.52 * warm + 0.5 * vD.w );
+  float wallLight = 1.0;
 #else
   float c = cos( vD.x ), s = sin( vD.x );
   vec2 q = vec2( ( d.x * c + d.y * s ) / vD.y, d.y * c - d.x * s );
   float th = atan( q.y, q.x );
   float edge = vC.z * ( 1.0 + vAmp.x * cos( th - vPh.x ) + vAmp.y * cos( 2.0 * th - vPh.y ) + vAmp.z * cos( 3.0 * th - vPh.z ) + vAmp.w * cos( 5.0 * th - vPh.w ) );
   if ( length( q ) > edge * min( 1.0, 0.4 + age * 10.0 ) ) discard;
-  float bed = smoothstep( 0.8, 0.97, vS.x );
-  float crust = wNoise( vP * 0.16 + vec2( uFrame * 0.004, vC.w ) );
-#endif
-  float cooled = exp( -age / vD.z );
-  float heat = vD.w + ( 1.0 - vD.w ) * cooled;
-  // The wall: a thin pale lip where the page's ceramic broke, then the dark under it, lit by the room and, low down, by its own bed.
-  float grain = 0.75 + 0.5 * wNoise( vP * 0.7 );
-  vec3 wall = mix( vec3( 0.5, 0.49, 0.47 ), vec3( 0.03, 0.026, 0.025 ), smoothstep( 0.0, 0.2, vS.x ) ) * vS.y * grain * uDim;
-  wall += wLava( 0.3 + 0.3 * heat ) * ( 0.25 + 0.5 * heat ) * smoothstep( 0.3, 0.95, vS.x ) * ( 0.45 + 0.55 * uNight );
-  // The bed: a dark crust with veins that stay lit, and a hot core that cools away.
-  float vein = 1.0 - smoothstep( 0.0, 0.13, abs( crust - 0.5 ) );
+  float bed = smoothstep( 0.6, 0.82, vS.x );
+  float crust = wNoise( vP * 0.16 + vec2( 0.0, fract( vC.w * 0.013 ) * 40.0 ) );
+  float vein = 1.0 - smoothstep( 0.0, 0.14, abs( crust - 0.5 ) );
   float core = smoothstep( 0.86, 1.0, vS.x );
-  float t = heat * ( 0.16 + 0.95 * vein ) + cooled * ( 0.35 + 0.65 * core );
-  vec3 col = mix( wall, wLava( min( 1.0, t ) ) * ( 1.0 + 0.5 * uNight ), bed );
+  float heat = vD.w + ( 1.0 - vD.w ) * exp( -age / vD.z );
+  float flash = exp( -age / ( 0.3 * vD.z ) );
+  // A dark crust with veins that stay lit and a core that is the last to cool; by day nothing of it burns brighter than orange.
+  float tBed = min( 0.75 + 0.25 * uNight, ( 0.25 + 0.75 * heat ) * ( 0.2 + 0.8 * vein ) + 0.6 * heat * core + flash * ( 0.35 + 0.65 * core ) );
+  float tWall = 0.34 + 0.3 * heat;
+  float wallLight = 0.3 + 0.7 * heat;
+#endif
+  // The wall: a thin pale lip where the page's ceramic broke, then the dark under it, lit by the room on one side and, low down, by its own bed.
+  vec3 wall = mix( vec3( 0.56, 0.55, 0.53 ), vec3( 0.15, 0.13, 0.12 ), smoothstep( 0.0, 0.16, vS.x ) ) * vS.y * grain * uDim;
+  wall += wLava( tWall ) * wallLight * smoothstep( 0.12, 0.9, vS.x ) * ( 0.5 + 0.5 * uNight );
+  vec3 col = mix( wall, wLava( tBed ) * ( 1.0 + 0.5 * uNight ), bed );
   gl_FragColor = vec4( col, 1.0 );
 }
 `
@@ -119,8 +128,9 @@ attribute vec4 aCol;
 attribute vec4 aLife;
 varying vec4 vCol;
 varying vec4 vLife;
+varying vec2 vP;
 void main() {
-  vCol = aCol; vLife = aLife;
+  vCol = aCol; vLife = aLife; vP = position.xy;
   gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
 }
 `
@@ -130,17 +140,24 @@ uniform float uDim;
 uniform float uNight;
 varying vec4 vCol;
 varying vec4 vLife;
+varying vec2 vP;
 ${LAVA}
 void main() {
   float age = ( uFrame - vLife.x ) / 60.0;
   if ( age < 0.0 ) discard;
-  float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -age / vLife.y );
+  // A cooling time below nothing marks a stain: it has no heat and ends in flecks.
+  float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -age / max( 1e-3, vLife.y ) );
 #ifdef GLOW
   // Added light: next to nothing by day, where the pale floor would hide it, the wound's own light in the dark room.
-  gl_FragColor = vec4( wLava( 0.3 + 0.5 * heat ) * heat * vCol.a * vLife.z * ( 0.1 + 0.9 * uNight ), 1.0 );
+  // A mark whose third number is 2 is the flash of the blow itself: seen by day as well, gone in a few frames.
+  gl_FragColor = vec4( wLava( 0.3 + 0.5 * heat ) * heat * vCol.a * min( 1.0, vLife.z ) * ( vLife.z > 1.5 ? 0.55 + 0.45 * uNight : 0.03 + 0.97 * uNight ), 1.0 );
 #else
-  vec3 c = mix( vCol.rgb * uDim, wLava( heat ) * ( 1.0 + 0.5 * uNight ), vLife.z * smoothstep( 0.05, 0.3, heat ) );
-  gl_FragColor = vec4( c, vCol.a * min( 1.0, 0.3 + age * 14.0 ) );
+  vec3 c = mix( vCol.rgb * uDim, wLava( min( heat, 0.5 + 0.5 * uNight ) ) * ( 0.85 + 0.65 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.3, heat ) );
+  // Soot does not end on a line: it breaks up into flecks where it thins.
+  float a = vCol.a;
+  float ragged = smoothstep( 0.2, 0.5, a + 0.62 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.34 * ( wNoise( vP * 0.42 ) - 0.5 ) );
+  if ( vLife.y < 0.0 ) a = ragged * ( 0.3 + 0.7 * a );
+  gl_FragColor = vec4( c, a * min( 1.0, 0.3 + age * 14.0 ) );
 #endif
 }
 `
@@ -157,20 +174,26 @@ export function markStuff(glow: boolean): THREE.ShaderMaterial {
 // A lifted piece of floor: lit by the room's one soft light on its faces and by the hole it stands at on the faces that look into it. aLife as for a mark. Its own colour comes with each piece.
 const PIECE_VERTEX = /* glsl */ `
 attribute vec4 aLife;
+attribute vec3 aShape;
 varying vec3 vN;
 varying vec3 vAt;
 varying vec3 vTint;
 varying vec4 vLife;
 void main() {
   vN = normalize( mat3( instanceMatrix ) * normal );
-  vAt = position;
+  // Each piece has an outline of its own: narrowed toward one end, sheared, its broken end drawn to a point.
+  vec3 at = position;
+  at.y *= 1.0 + 1.1 * aShape.x * at.x;
+  at.x += 0.6 * aShape.y * at.y;
+  at.x *= 1.0 - aShape.z * step( at.x, 0.0 ) * abs( at.y );
+  vAt = at;
   vLife = aLife;
 #ifdef USE_INSTANCING_COLOR
   vTint = instanceColor;
 #else
   vTint = vec3( 1.0 );
 #endif
-  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
+  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( at, 1.0 );
 }
 `
 const PIECE_FRAGMENT = /* glsl */ `
@@ -222,6 +245,78 @@ export function pieceGeometry(): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  return g
+}
+
+// Dust and smoke: soft puffs that face the eye. aAt: where a puff starts and its size. aLife: the film frame it starts, what it is (0 dust thrown out once, 1 smoke that keeps rising), its own number, how far it goes (dust: out; smoke: up). aWay: the way it drifts on the floor.
+const PUFF_VERTEX = /* glsl */ `
+uniform float uFrame;
+uniform float uDim;
+uniform float uNight;
+attribute vec4 aAt;
+attribute vec4 aLife;
+attribute vec2 aWay;
+varying vec2 vUv;
+varying vec4 vCol;
+varying float vSeed;
+void main() {
+  float age = ( uFrame - aLife.x ) / 60.0;
+  vec3 c = aAt.xyz;
+  float size = aAt.w;
+  float a = 0.0;
+  vec3 col = vec3( 0.0 );
+  if ( age >= 0.0 && aLife.y < 0.5 ) {
+    float k = 1.0 - exp( -3.2 * age );
+    c.xy += aWay * aLife.w * k;
+    c.z += 8.0 + 30.0 * k;
+    size *= 0.4 + 1.2 * k;
+    a = 0.55 * pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );
+    col = vec3( 0.6, 0.585, 0.56 ) * max( uDim, 0.2 );
+  } else if ( age >= 0.0 ) {
+    float period = 2.6 + 1.8 * aLife.z;
+    float ph = fract( age / period + aLife.z * 7.31 );
+    float live = step( ph * period, age );
+    c.xy += aWay * ph * aLife.w * 0.3 + vec2( sin( aLife.z * 40.0 + ph * 5.0 ), cos( aLife.z * 23.0 + ph * 4.0 ) ) * 7.0 * ph;
+    c.z += 6.0 + aLife.w * ph;
+    size *= 0.45 + 1.35 * ph;
+    // Thick while the wound is new, a thin thread for the rest of the film.
+    a = live * ( 0.5 + 0.4 * exp( -age / 5.0 ) ) * smoothstep( 0.1, 0.4, ph ) * pow( 1.0 - ph, 0.9 ) * ( 1.0 - 0.45 * uNight );
+    col = mix( vec3( 0.07, 0.065, 0.065 ), vec3( 0.2, 0.195, 0.19 ), ph ) * max( uDim, 0.28 ) + vec3( 0.55, 0.13, 0.02 ) * pow( 1.0 - ph, 4.0 ) * ( 0.3 + 0.7 * uNight );
+  }
+  vUv = position.xy;
+  vCol = vec4( col, a );
+  vSeed = aLife.z;
+  vec4 mv = modelViewMatrix * vec4( c, 1.0 );
+  mv.xy += position.xy * size * mv.w;
+  gl_Position = projectionMatrix * mv;
+}
+`
+const PUFF_FRAGMENT = /* glsl */ `
+varying vec2 vUv;
+varying vec4 vCol;
+varying float vSeed;
+${LAVA}
+void main() {
+  if ( vCol.a <= 0.002 ) discard;
+  float d = length( vUv );
+  float soft = smoothstep( 1.0, 0.3, d ) * ( 0.68 + 0.32 * wNoise( vUv * 2.4 + vSeed * 31.0 ) );
+  gl_FragColor = vec4( vCol.rgb, vCol.a * soft );
+}
+`
+export function puffStuff(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night }, vertexShader: PUFF_VERTEX, fragmentShader: PUFF_FRAGMENT, transparent: true, depthWrite: false })
+}
+export interface Puff { x: number; y: number; z: number; size: number; born: number; smoke: boolean; seed: number; far: number; wx: number; wy: number }
+export function puffGeometry(list: readonly Puff[]): THREE.InstancedBufferGeometry {
+  const g = new THREE.InstancedBufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3))
+  g.setIndex([0, 1, 2, 0, 2, 3])
+  const at = new Float32Array(list.length * 4), life = new Float32Array(list.length * 4), way = new Float32Array(list.length * 2)
+  list.forEach((p, i) => { at.set([p.x, p.y, p.z, p.size], i * 4); life.set([p.born, p.smoke ? 1 : 0, p.seed, p.far], i * 4); way.set([p.wx, p.wy], i * 2) })
+  g.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4))
+  g.setAttribute('aLife', new THREE.InstancedBufferAttribute(life, 4))
+  g.setAttribute('aWay', new THREE.InstancedBufferAttribute(way, 2))
+  g.instanceCount = list.length
   return g
 }
 
