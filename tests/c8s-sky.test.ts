@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
-import { BEYOND, boltOf, flashOf, framed, lensOf, stormOf } from '../src/arena/beyond'
+import { BEYOND, boltOf, channelOf, flashOf, framed, lensOf, stormOf } from '../src/arena/beyond'
 import { CUE } from '../src/boss/film/cues'
 
 const view = (time: number, o: { form?: number; health?: number; stage?: 0 | 1 | 2; hitAt?: number | null; flatAt?: number | null; fired?: number | null; breaks?: number[] } = {}): BossView =>
@@ -69,8 +69,7 @@ describe('the film sky and far ground', () => {
       expect([first.k, first.n, first.live, first.since]).toEqual([1, n, drawn, 0])
       expect(boltOf(at + b.lives - 1, far).live).toBe(drawn)
       expect(boltOf(at + b.lives, far).live).toBe(false)
-      if (s.big) expect(boltOf(at + b.again[0], far).k).toBeCloseTo(b.again[1])
-      else expect(boltOf(at + b.again[0], far).k).toBeLessThan(0.2)
+      expect(boltOf(at + b.again[0], far).k).toBeCloseTo(b.again[1])
       for (const arrow of [{ x: first.x, y: first.y }, { x: 960, y: 900 }, { x: 248, y: 522 }, { x: 1400, y: 500 }]) {
         const v = view(100, {})
         v.arrow.x = arrow.x
@@ -79,7 +78,8 @@ describe('the film sky and far ground', () => {
         if (hit.k === 0) continue
         expect(Math.hypot(hit.x - arrow.x, hit.y - arrow.y)).toBeGreaterThanOrEqual(b.clear)
         expect(Math.hypot(hit.x - v.boss.x, hit.y - v.boss.y)).toBeGreaterThanOrEqual(b.body)
-        expect(hit.y < 220 && hit.x > 480 && hit.x < 1440).toBe(false)
+        if (hit.high > 0) expect(Math.hypot(hit.x - 960, hit.y - 540)).toBeGreaterThan(Math.hypot(960, 540))
+        else expect(hit.y < 220 && hit.x > 480 && hit.x < 1440).toBe(false)
       }
       const moved = view(100, {})
       moved.arrow.x = first.x
@@ -90,20 +90,42 @@ describe('the film sky and far ground', () => {
     expect(boltOf(CUE.SLAM, far)).toEqual(boltOf(CUE.SLAM, far))
   })
 
-  it('draws a bolt whose trunk is 6 to 10 px wide at its brightest and thins, with two to four branches, that is full for three frames and strikes again weaker two frames later, a hot point, and tendrils that stay clear of the arrow', () => {
+  it('draws a far bolt as lightning: 8 to 14 straight pieces of unequal length with sharp turns and uneven light, two to four short forks that thin to nothing, a white core 2 to 3 px wide with a narrow blue-violet glow, 3 frames, dark for 4, then 2 weaker frames on the same way, the same on any order of drawing, and from above tendrils that stay clear of the arrow', () => {
     const b = BEYOND.bolt
-    expect(b.full).toBe(3)
-    expect(b.again[0] - b.full).toBe(2)
+    expect(b.full).toBeGreaterThanOrEqual(2)
+    expect(b.full).toBeLessThanOrEqual(3)
+    expect(b.again[0] - b.full).toBeGreaterThanOrEqual(3)
+    expect(b.again[0] - b.full).toBeLessThanOrEqual(5)
+    expect(b.lives - b.again[0]).toBeGreaterThanOrEqual(1)
+    expect(b.lives - b.again[0]).toBeLessThanOrEqual(2)
     expect(b.again[1]).toBeLessThan(1)
-    expect(b.lives).toBeGreaterThan(b.again[0])
-    const trunk = 2 * b.core * Math.sqrt(Math.LN2)
-    expect(trunk).toBeGreaterThanOrEqual(6)
-    expect(trunk).toBeLessThanOrEqual(10)
-    expect(b.taper).toBeGreaterThan(0)
-    expect(b.taper).toBeLessThan(1)
-    expect(b.forks).toBeGreaterThanOrEqual(2)
-    expect(b.forks).toBeLessThanOrEqual(4)
-    expect(b.wide).toBeGreaterThan(b.core * 4)
+    const core = 2 * b.core * Math.sqrt(Math.LN2)
+    expect(core).toBeGreaterThanOrEqual(2)
+    expect(core).toBeLessThanOrEqual(3)
+    expect(b.wide).toBeLessThanOrEqual(16)
+    expect(b.halo[2]).toBeGreaterThan(b.halo[0] * 2)
+    expect(b.halo[0]).toBeGreaterThan(b.halo[1])
+    for (let key = 0; key < 16; key++) {
+      const path = channelOf(key, 1800, 400, b.under, 0.7, 900)
+      expect(channelOf(key, 1800, 400, b.under, 0.7, 900)).toEqual(path)
+      const pieces = path.main.length - 1
+      expect(pieces).toBeGreaterThanOrEqual(8)
+      expect(pieces).toBeLessThanOrEqual(14)
+      expect(path.main[pieces]).toEqual([1800, 400, b.under])
+      const long = path.main.slice(1).map((q, i) => Math.hypot(q[0]! - path.main[i]![0]!, q[1]! - path.main[i]![1]!, q[2]! - path.main[i]![2]!))
+      expect(Math.max(...long) / Math.min(...long)).toBeGreaterThan(1.5)
+      let sharp = 0
+      for (let i = 1; i < pieces; i++) {
+        const u = [0, 1, 2].map((a) => path.main[i]![a]! - path.main[i - 1]![a]!), w = [0, 1, 2].map((a) => path.main[i + 1]![a]! - path.main[i]![a]!)
+        if (Math.acos((u[0]! * w[0]! + u[1]! * w[1]! + u[2]! * w[2]!) / (Math.hypot(...u) * Math.hypot(...w))) > 0.5) sharp++
+      }
+      expect(sharp).toBeGreaterThanOrEqual(3)
+      expect(Math.max(...path.bright) - Math.min(...path.bright)).toBeGreaterThan(0.15)
+      expect(path.forks.length).toBeGreaterThanOrEqual(2)
+      expect(path.forks.length).toBeLessThanOrEqual(4)
+      for (const fork of path.forks) expect(Math.hypot(fork[fork.length - 1]![0]! - fork[0]![0]!, fork[fork.length - 1]![1]! - fork[0]![1]!, fork[fork.length - 1]![2]! - fork[0]![2]!)).toBeLessThan(0.25 * (900 - b.under))
+    }
+    expect(b.foot[0]).toBeLessThan(0.5)
     expect(BEYOND.land.flare).toBeLessThanOrEqual(60)
     expect(b.clear - b.floor.long[1] * Math.hypot(1, b.floor.sway)).toBeGreaterThanOrEqual(60)
     expect(b.clear - BEYOND.land.flare / 2).toBeGreaterThanOrEqual(60)
@@ -131,10 +153,14 @@ describe('the film sky and far ground', () => {
     for (const s of b.at) expect(typeof s.to[s.to.length - 1]).toBe('object')
   })
 
-  it('under a low lens of the film draws a bolt only on a thing that stands in the middle two thirds of the picture, under the health bar, and draws none where no thing does', () => {
+  it('under a low lens of the film draws a bolt only as far lightning whose foot stands behind the arena, below its floor, inside the picture and under the health bar, clear of the boss and the arrow, and keeps the flash alone where no such foot is seen', () => {
     const b = BEYOND.bolt, s = b.seen
-    expect(s.x[0]).toBeGreaterThanOrEqual(320 / 1920)
-    expect(s.x[1]).toBeLessThanOrEqual(1600 / 1920)
+    expect(s.x[0]).toBeGreaterThanOrEqual(0.1)
+    expect(s.x[1]).toBeLessThanOrEqual(0.9)
+    expect(s.out[0]).toBeLessThanOrEqual(s.x[0])
+    expect(s.out[1]).toBeGreaterThanOrEqual(s.x[1])
+    expect(Math.min(...b.rings)).toBeGreaterThan(Math.hypot(960, 540) + 200)
+    expect(b.under).toBeLessThan(0)
     expect(s.y[0] * b.bar.high).toBeGreaterThan(b.bar.y)
     let low = 0, drawn = 0
     for (const strike of b.at) {
@@ -148,12 +174,15 @@ describe('the film sky and far ground', () => {
         continue
       }
       low++
-      expect(hit.live).toBe(framed(lens, hit, v, true, hit.n) !== null)
+      expect(hit.live).toBe(hit.high > 0)
       if (!hit.live) continue
       drawn++
+      expect(framed(lens, hit, v, true, hit.n)).toEqual({ turn: hit.turn, high: hit.high })
+      expect(b.rings.some((r) => Math.abs(Math.hypot(hit.x - 960, hit.y - 540) - r) < 1e-6)).toBe(true)
+      expect(hit.z).toBe(b.under)
       const p = lens(hit.x, hit.y, hit.z)!
-      expect(p[0] * 1920).toBeGreaterThanOrEqual(320)
-      expect(p[0] * 1920).toBeLessThanOrEqual(1600)
+      expect(p[0]).toBeGreaterThanOrEqual(s.x[0])
+      expect(p[0]).toBeLessThanOrEqual(s.x[1])
       expect(p[1] * 1080).toBeGreaterThan(b.bar.y)
       expect(boltOf(frame + b.lives - 1, v).x).toBe(hit.x)
     }

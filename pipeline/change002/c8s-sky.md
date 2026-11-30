@@ -236,3 +236,26 @@ Rim (the Builder's order on the camera's sheet X): `ROOM.rim` in the one curve's
 Plates from above (the Builder's order on the arena's probe of 9063): `skirt.above` and `skirt.sinks`. Between 0.45 and 0.6 radians of the lens over its aim the plates sink and are then not drawn; the rows from 36 degrees up show the far ground only. With no row (the page's own lens) nothing changes.
 
 Tests added: c8s-roomlight "gives a cool rim only in the run after the change and through the beams, none at 9150 and 9160, and none outside the film"; c8s-sky "sinks the plates of the far ground out of sight before the film looks from 36 degrees above". None changed, none removed.
+
+## Ruling on sheet r2-bolt-sky (written 15:43Z)
+
+Asked: bolts in the rows that show sky, one at most per row, flash only where a row holds no sky; a jagged trunk of 8 to 14 straight pieces with two to four forks, a white core 2 to 3 px wide at 1920 with a narrow blue-violet glow, uneven brightness, no ball at the foot; the foot far off behind the rim; 2 to 3 frames, dark 3 to 5, a weaker second strike of 1 to 2 frames on the same path, seeded; the sky lit near the bolt only; the fall mended; the finish sky.
+
+Built in `src/arena/beyond.ts`:
+- Under a low lens a bolt is now far lightning only. Its foot is one of `bolt.rings` (radii 1350, 1700, 2100 round the page's middle, 96 places each) at `bolt.under` (80 below the floor), so the far ground and the rim hide it. `channelOf` makes the trunk in the plane across the lens: `pieces` straight pieces of unequal length, each turned to the other side, a brightness for each joint, and `forks` short branches. The whole way comes from the strike's place in the list alone.
+- `framed` now finds the top by the lens (out of the top of the picture, or under the bar's row when the foot is within `seen.room` of the bar) and passes a foot only when every sample of trunk and forks is inside `seen.out`, off the bar, outside the box that a drum round the boss (`seen.boss`) fills in the picture, and off the arrow's box. The two older boss zones (body and legs, scaled from one measured height) are gone.
+- Time: `full 3`, dark on frames 3 to 6, `again [7, 0.5]`, `lives 9`. Every strike flashes again, not only a big one. The bolt's geometry is built on every frame it lives, also the dark ones, so the picture does not depend on which frame was drawn first.
+- The sky: the whole-sky flash is cut to `deck.wide` (0.2) under a low lens and the cloud is lit by `deck.patch` round the bolt's top.
+- The foot's ball: the flare under a low lens is `bolt.foot` (0.3 of the size, 0.4 of the strength).
+- Strikes: STAGE2's second moved from 9117 to 9148 (the row "change" shows sky); added at the end of the list HIT1 8178, HIT2 8250, POWERUP 8747, SWEEP 8088. SLAM stays flash only (`blind`).
+- `bolt.top` 0.1 to 0.24 because `bolt.colour` fell from [8, 8.5, 10] to [3.2, 3.4, 4.4]; the lit top from above keeps its strength.
+- `land.lowLess` removed (not read any more).
+
+Decisions:
+- The boss guard is a drum of radius 200 and height 300 round `view.boss`, projected by the lens. MEASURED on the view of 9558: with 230 no foot passes in the free sky at the right, with 200 two do. At 9558 the boss has fallen to the left of its own middle, so the drum covers the right side too far and the left leg not fully; the strike of FALL is aimed to the right (`aim` has three shares) so it does not use the left.
+- `seen.x` and `seen.out` widened to 0.12 to 0.88 and 0.08 to 0.92; the free sky at 9558 lies at 0.84 to 0.92 of the width.
+
+Tests changed in `tests/c8s-sky.test.ts` (mine):
+- "draws a bolt whose trunk is 6 to 10 px wide..." replaced by "draws a far bolt as lightning: 8 to 14 straight pieces...": pins pieces, unequal lengths, sharp turns, uneven light, 2 to 4 forks, core 2 to 3 px, the frames of the strike and that `channelOf` gives the same way twice.
+- "strikes on the beats of the film only...": every strike flashes again at `again[1]` (was: only a big one); a far foot is checked to lie outside the page instead of off the bar's strip.
+- "under a low lens of the film draws a bolt only on a thing that stands in the middle two thirds..." replaced by "...only as far lightning whose foot stands behind the arena...": the foot is on a ring, below the floor, inside `seen.x`; `live` is true exactly when a far foot was found.
