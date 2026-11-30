@@ -90,6 +90,20 @@ describe('the ground under the charge', () => {
     }
   })
 
+  it('a lump leaves and comes back with no jump: it and its hole grow from nothing as it starts up and close to nothing as it comes down', () => {
+    for (const r of pieces()) {
+      let last = 0
+      for (let k = 0; k <= 1.0001; k += 0.005) {
+        const at = rockAt(r, now({ echo: true, k, beat: -1 }))
+        expect(at.scale - last, `k ${k.toFixed(3)}`).toBeLessThan(0.12)
+        expect(at.scale).toBeGreaterThanOrEqual(last)
+        if (at.lift === 0) expect(at.scale).toBe(0)
+        last = at.scale
+      }
+      expect(rockAt(r, now({ echo: true, k: 1, beat: -1, drop: 1 })).scale).toBe(0)
+    }
+  })
+
   it('each hole has one or two short cracks that run from inside it toward the figure and end 9 to 18 px past its edge, the same every time', () => {
     for (const [i, r] of pieces().entries()) {
       const lines = rifts(i, r)

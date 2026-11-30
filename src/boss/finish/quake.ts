@@ -39,6 +39,7 @@ export const QUAKE = {
   echoSize: [[27, 6, 75], [14, 4, 135], [25, 7, 100], [21, 5, 120], [13, 4, 60], [18, 6, 85]] as const,
   echoShade: { way: [0.5, -0.43] as const, dark: 0.8, thin: 0.2, wide: 0.5 },
   echoTurn: 0.3,
+  echoShut: 6,
   echoOut: [64, 0.3] as const,
   echoHigh: [34, 96] as const,
   slabs: 5,
@@ -220,7 +221,7 @@ export function rockAt(r: Rock, q: QuakeNow): RockAt {
   if (q.echo && r.kind === 2) {
     const up = smooth((q.k * down - r.from) / (1 - r.from))
     const far = r.r + QUAKE.echoDrift * up
-    return { x: Math.cos(r.a) * far, y: Math.sin(r.a) * far, z: 0.5 - r.size[2] + r.high * up + 2 * up * Math.sin(t * 1.3 + r.turn), turn: (r.spin + Math.sign(r.spin) * QUAKE.echoTurn * t) * up, scale: up > 0 ? 1 + 0.12 * up : 0, lift: up }
+    return { x: Math.cos(r.a) * far, y: Math.sin(r.a) * far, z: 0.5 - r.size[2] + r.high * up + 2 * up * Math.sin(t * 1.3 + r.turn), turn: (r.spin + Math.sign(r.spin) * QUAKE.echoTurn * t) * up, scale: smooth(up * QUAKE.echoShut) * (1 + 0.12 * up), lift: up }
   }
   if (q.echo) {
     const up = smooth(q.k * down * 1.4 - 0.17 - 0.4 * r.seed)
@@ -654,8 +655,10 @@ export function makeQuake(): Quake {
         if (!q.echo) return
         const at = rockAt(r, q)
         if (at.scale <= 0 || !pieceClear(r, q)) return
-        const open = q.boss ? bossClear(q.x + Math.cos(r.a) * r.r, q.y - Math.sin(r.a) * r.r, Math.max(r.size[0], r.size[1]) * 1.16, q.boss) : 1
-        at.scale *= open
+        const near = q.boss ? bossClear(q.x + Math.cos(r.a) * r.r, q.y - Math.sin(r.a) * r.r, Math.max(r.size[0], r.size[1]) * 1.16, q.boss) : 1
+        const shut = smooth(at.lift * QUAKE.echoShut)
+        const open = near * shut
+        at.scale *= near
         const e = QUAKE.echoShade
         Y.setFromAxisAngle(UP, r.turn)
         Q.setFromAxisAngle(A.set(r.axis[0], r.axis[1], r.axis[2]), at.turn).multiply(Y)
@@ -678,7 +681,7 @@ export function makeQuake(): Quake {
           if (g.instanceColor) g.instanceColor.needsUpdate = true
         }
         const lift = Math.max(0, at.z + r.size[2])
-        sd.set([fx + at.x + e.way[0] * lift, fy + at.y + e.way[1] * lift, (r.size[0] + r.size[1]) * (1.15 + e.wide * at.lift) * open, e.dark * (1 - e.thin * at.lift)], c++ * 4)
+        sd.set([fx + at.x + e.way[0] * lift, fy + at.y + e.way[1] * lift, (r.size[0] + r.size[1]) * (1.15 + e.wide * at.lift) * open, e.dark * (1 - e.thin * at.lift) * shut], c++ * 4)
       })
       shade.visible = c > 0
       shadeGeo.instanceCount = c
