@@ -6,7 +6,7 @@ import { shadowTall } from '../post/studio'
 
 // Every number of the curve.
 export const ROOM = {
-  // keys: [film frame, light], eased from one to the next. Day until DARK; the daylight drains to a quarter of the page's light 24 frames before ARRIVAL and is held there until 56 frames after it (frame 7700); from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; dusk a second after STAGE2 and through the blast; the dusk is held through the WALK, where the shaft is the light.
+  // keys: [film frame, light], eased from one to the next. Day until DARK; the daylight drains to a quarter of the page's light 24 frames before ARRIVAL and is held there until 56 frames after it (frame 7700); from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; the room goes dark within 20 frames of POWERUP and stays dark to ROUND2, so that the gold is the only light, and is back at the second round's dusk 30 frames after; dusk a second after STAGE2 and through the blast; the dusk is held through the WALK, where the shaft is the light.
   keys: [
     [SCENE.first, 0],
     [CUE.DARK, 0],
@@ -15,6 +15,9 @@ export const ROOM = {
     [CUE.ARRIVAL + 56, 0.81],
     [CUE.FORMED, 0.62],
     [CUE.POWERUP, 0.7],
+    [CUE.POWERUP + 20, 0.97],
+    [CUE.ROUND2, 0.97],
+    [CUE.ROUND2 + 30, 0.74],
     [CUE.STAGE2, 0.78],
     [CUE.STAGE2 + 60, 1],
     [BREAKS[BREAKS.length - 1]!, 1],
@@ -29,8 +32,8 @@ export const ROOM = {
   strike: 0.9,
   // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, from DARK to its last frame, so the shadows are long. One value for the whole scene: the still things' shadows are kept from frame to frame and a value that moved would leave them behind.
   tall: 0.4,
-  // rim: a cool light from low on the dusk horizon for the two stretches where the dark room loses the arrow (the run after the change, the beams): [film frame, share] keys, eased like the curve; how strong it is at 1; its colour; how far round from the horizon the lens looks at it stands (radians; a quarter turn is the side) and how high (radians). It throws no shadow and lights what stands up, hardly the floor.
-  rim: { keys: [[CUE.STAGE2 + 57, 0], [CUE.STAGE2 + 62, 1], [CUE.STAGE2 + 87, 1], [CUE.STAGE2 + 92, 0], [CUE.BEAMS3 - 5, 0], [CUE.BEAMS3, 1], [CUE.BEAMS3 + 100, 1], [CUE.VOLLEY, 0]], strength: 1.6, colour: [0.55, 0.72, 1.0], side: 1.75, high: 0.04 },
+  // rim: a cool light from low on the dusk horizon for the two stretches where the dark room loses the arrow and the boss's outline (from the roar at STAGE2 through the run after the change, the beams): [film frame, share] keys, eased like the curve; how strong it is at 1; its colour; how far round from the horizon the lens looks at it stands (radians; a quarter turn is the side) and how high (radians). It throws no shadow and lights what stands up, hardly the floor.
+  rim: { keys: [[CUE.STAGE2 - 5, 0], [CUE.STAGE2, 1], [CUE.STAGE2 + 87, 1], [CUE.STAGE2 + 92, 0], [CUE.BEAMS3 - 5, 0], [CUE.BEAMS3, 1], [CUE.BEAMS3 + 100, 1], [CUE.VOLLEY, 0]], strength: 1.6, colour: [0.55, 0.72, 1.0], side: 1.75, high: 0.04 },
   // tint: the colour of the light that is left at storm dusk, for the key and for the fill: cold, steel blue.
   tint: { key: [0.56, 0.72, 1.0], dome: [0.44, 0.6, 1.0] }
 } as const

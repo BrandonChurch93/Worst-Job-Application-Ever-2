@@ -91,7 +91,7 @@ describe('the film sky and far ground', () => {
     expect(boltOf(CUE.SLAM, far)).toEqual(boltOf(CUE.SLAM, far))
   })
 
-  it('draws a far bolt as lightning: 8 to 14 straight pieces of unequal length with sharp turns and uneven light, small kinks between the turns, one fork a third of the height long and one to three short ones that thin to nothing, a white core 2 to 3 px wide with a narrow blue-violet glow, 3 frames, dark for 4, then 2 weaker frames on the same way, the same on any order of drawing, and from above tendrils that stay clear of the arrow', () => {
+  it('draws a far bolt as lightning: 8 to 14 straight pieces of unequal length that all run downward, with sharp turns of which none is over 60 degrees and uneven light, small kinks between the turns, one fork a third of the height long and one to three short ones, all thinner than the trunk and ending in the air, a hard white core 3 to 5 px wide that marks itself sharp for the lens, with a narrow blue-violet glow, 3 frames, dark for 4, then 2 weaker frames on the same way, the same on any order of drawing, and from above tendrils that stay clear of the arrow', () => {
     const b = BEYOND.bolt
     expect(b.full).toBeGreaterThanOrEqual(2)
     expect(b.full).toBeLessThanOrEqual(3)
@@ -101,8 +101,11 @@ describe('the film sky and far ground', () => {
     expect(b.lives - b.again[0]).toBeLessThanOrEqual(2)
     expect(b.again[1]).toBeLessThan(1)
     const core = 2 * b.core
-    expect(core).toBeGreaterThanOrEqual(2)
-    expect(core).toBeLessThanOrEqual(3)
+    expect(core).toBeGreaterThanOrEqual(3)
+    expect(core).toBeLessThanOrEqual(5)
+    expect(b.sharp[0]).toBeLessThan(1)
+    expect(b.forkThin[0]).toBeLessThan(0.75)
+    expect(b.forkThin[1]).toBeLessThan(b.forkThin[0])
     expect(b.wide).toBeLessThanOrEqual(16)
     expect(b.halo[2]).toBeGreaterThan(b.halo[0] * 2)
     expect(b.halo[0]).toBeGreaterThan(b.halo[1])
@@ -121,6 +124,21 @@ describe('the film sky and far ground', () => {
         if (Math.acos((u[0]! * w[0]! + u[1]! * w[1]! + u[2]! * w[2]!) / (Math.hypot(...u) * Math.hypot(...w))) > 0.5) sharp++
       }
       expect(sharp).toBeGreaterThanOrEqual(3)
+      const turned = (line: number[][]): number => {
+        let most = 0
+        for (let i = 1; i < line.length - 1; i++) {
+          const u = [0, 1, 2].map((a) => line[i]![a]! - line[i - 1]![a]!), w = [0, 1, 2].map((a) => line[i + 1]![a]! - line[i]![a]!)
+          most = Math.max(most, Math.acos(Math.min(1, (u[0]! * w[0]! + u[1]! * w[1]! + u[2]! * w[2]!) / (Math.hypot(...u) * Math.hypot(...w)))))
+        }
+        return most
+      }
+      expect(turned(path.main)).toBeLessThan(Math.PI / 3)
+      expect(turned(path.fine)).toBeLessThan(Math.PI / 3)
+      for (const fork of path.forks) {
+        expect(turned(fork)).toBeLessThan(Math.PI / 3)
+        expect(fork[fork.length - 1]![2]!).toBeGreaterThan(b.under + (900 - b.under) * 0.1)
+      }
+      for (let i = 1; i < path.fine.length; i++) expect(path.fine[i]![2]!).toBeLessThan(path.fine[i - 1]![2]!)
       expect(Math.max(...path.bright) - Math.min(...path.bright)).toBeGreaterThan(0.15)
       expect(path.forks.length).toBeGreaterThanOrEqual(2)
       expect(path.forks.length).toBeLessThanOrEqual(4)
