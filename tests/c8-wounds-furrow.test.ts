@@ -5,7 +5,7 @@ import { BREAKS, CUE } from '../src/boss/film/cues'
 import { PAGE } from '../src/arena/layout'
 import { KEEP } from '../src/arena/clear'
 import { FINISH, LOW_LENS, finishPlace, finishSights, nearArrow } from '../src/arena/wounds/arrow'
-import { BUTTON } from '../src/boss/film/beam'
+import { lipMayStand, offButton } from '../src/arena/clear'
 import { FURROW, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowNear, furrowPlates, furrowPuffs, furrowScorch, furrowFar, furrowSlag, furrowStream, furrowWake, joined, lipAt, sweptAt } from '../src/arena/wounds/furrow'
 
 const page = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x + PAGE.w / 2, y: PAGE.h / 2 - p.y })
@@ -223,14 +223,17 @@ describe('the furrow of the finishing blast', () => {
     }
     // The rim in front of the hands: slabs on both lips, up to 60 px high, from the frame the head passes; none within 70 px of the button's outline; a flat gap of 120 px round the walk's line.
     const rim = furrowPlates().filter((w) => { const p = page(w); return p.x < KEEP.button.x - KEEP.clear })
-    for (const side of [-1, 1]) expect(rim.filter((w) => Math.sign((w.x - near[3]!.x) * near[3]!.nx + (w.y - near[3]!.y) * near[3]!.ny) === side).length, `lip ${side}`).toBeGreaterThanOrEqual(3)
+    // (On the south lip, side -1, the level line of the walk runs close by: until the walk is measured the gap is kept round three lines and fewer slabs fit there.)
+    for (const side of [-1, 1]) expect(rim.filter((w) => Math.sign((w.x - near[3]!.x) * near[3]!.nx + (w.y - near[3]!.y) * near[3]!.ny) === side).length, `lip ${side}`).toBeGreaterThanOrEqual(side < 0 ? 2 : 3)
     for (const w of rim) {
       const lie = w.long * Math.cos(w.tip), m = page({ x: w.x - Math.cos(w.out) * lie / 2, y: w.y - Math.sin(w.out) * lie / 2 }), half = Math.max(lie, w.wide) / 2
       expect(w.long * Math.sin(w.tip)).toBeLessThanOrEqual(60 + 1e-6)
       expect(w.from!).toBeGreaterThanOrEqual(CUE.FIRE)
-      expect(Math.abs(m.x - KEEP.button.x) >= BUTTON[0] / 2 + 70 + half || Math.abs(m.y - KEEP.button.y) >= BUTTON[1] / 2 + 70 + half).toBe(true)
-      const vx = KEEP.button.x - f.x, vy = KEEP.button.y - f.y, t = Math.max(0, Math.min(1, ((m.x - f.x) * vx + (m.y - f.y) * vy) / (vx * vx + vy * vy)))
-      expect(Math.hypot(m.x - f.x - vx * t, m.y - f.y - vy * t)).toBeGreaterThanOrEqual(60 + half)
+      expect(offButton(m.x, m.y) - half).toBeGreaterThanOrEqual(70)
+      // The arena helper's rule for the lips: the height, the button's outline, the flat gap round the walk.
+      // (The step of the cut the slab stands at: the nearest.)
+      const passes = [...near].sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0]!.born
+      expect(lipMayStand({ x: m.x, y: m.y, half, high: w.long * Math.sin(w.tip), born: w.from! }, passes), `rim slab at ${m.x.toFixed(0)},${m.y.toFixed(0)}`).toBe(true)
     }
     // The ground in front of the hands is thrown while the beam burns: pieces from that stretch at the start and later.
     const last = near[near.length - 1]!

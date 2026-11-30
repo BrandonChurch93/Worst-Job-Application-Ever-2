@@ -4,8 +4,9 @@ import { ARENA, PAGE, SLABS, inset } from '../layout'
 
 // What every wound reads for the picture now drawn: the film frame, what is left of the room's light for things that give no light of their own, and how dark the room is (0 day to 1 storm dusk).
 // burntAt: the film frame the boss came down at: what is made hot after it (the finishing blast's furrow) is not burnt out.
+// blast: the finishing beam's line on the floor (arena frame: where it begins, where it ends). blastK: how far it has put out what glowed near it before (0 to 1), how far that reaches, px, and the film frame it fires at.
 // burnt: where the boss came down (arena x, y), how far the burnt ground reaches, px, and how far it has cooled what glowed there (0 to 1).
-export const now = { frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) }, burntAt: { value: 1e9 }, beam: { value: 0 }, beamAt: { value: new THREE.Vector4(0, 0, 0, 0) }, beamWay: { value: new THREE.Vector4(1, 0, 100, 0) } }
+export const now = { frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) }, burntAt: { value: 1e9 }, beam: { value: 0 }, beamAt: { value: new THREE.Vector4(0, 0, 0, 0) }, beamWay: { value: new THREE.Vector4(1, 0, 100, 0) }, blast: { value: new THREE.Vector4(0, 0, 1, 0) }, blastK: { value: new THREE.Vector3(0, 1, 1e9) } }
 
 // Molten ground by its heat, 0 to 1: a dark crust, dull red, orange, yellow. White is kept for the arrow's beam and the boss's core.
 const LAVA = /* glsl */ `
@@ -68,6 +69,15 @@ varying vec4 vAmp;
 varying vec4 vPh;
 varying vec2 vS;
 ${LAVA}
+// (The Builder, 1:28 and 2:09 PM MT: ONE channel from the arrow's place through the button's place, the craters second to it, fewer glowing patches elsewhere.)
+// How far the finishing blast has put out what glowed at a place before it fired: all of it near the beam's line, none beyond its reach.
+uniform vec4 uBlast;
+uniform vec3 uBlastK;
+float wQuench( vec2 p, float born ) {
+  vec2 v = uBlast.zw - uBlast.xy;
+  float t = clamp( dot( p - uBlast.xy, v ) / max( 1.0, dot( v, v ) ), 0.0, 1.0 );
+  return uBlastK.x * step( born, uBlastK.z - 0.5 ) * smoothstep( uBlastK.y, uBlastK.y * 0.45, distance( p, uBlast.xy + v * t ) );
+}
 void main() {
   float age = ( uFrame - vC.w ) / 60.0;
   if ( age < 0.0 ) discard;
@@ -93,12 +103,16 @@ void main() {
   float tBed = max( head, max( 0.6 * warm * ( 0.5 + 0.5 * crust ), vD.w * 0.42 * smoothstep( 0.35, 0.8, crust ) ) );
   float tWall = max( 0.9 * head, 0.52 * warm + 0.2 * vD.w );
   float wallLight = 1.0;
+#ifndef FURROW
+  // The swept beam's old trench near the finishing beam's line is blown out by it as the craters are.
+  { float quench = wQuench( vX, vC.w ); tBed *= 1.0 - 0.86 * quench; tWall *= 1.0 - 0.8 * quench; }
+#endif
 #ifdef FURROW
   // The finishing blast's furrow. vAmp.x: the film frame the beam goes out; vAmp.y: the seconds the bed cools in after it.
   // While the beam burns the bed is white-hot; then orange, cooling to a dull red under a broken black crust.
   float since = ( uFrame - vAmp.x ) / 60.0;
   // (The Builder, 11:26 AM MT: depth before glow. Brightest in the 30 frames after the beam, a dull red crust with thin glowing veins by two and a half seconds; never a flat orange fill.)
-  float left = since < 0.0 ? 1.0 : vD.w + ( 1.0 - vD.w ) * exp( -max( 0.0, since - 0.5 ) / vAmp.y );
+  float left = since < 0.0 ? 1.0 : vD.w + ( 1.0 - vD.w ) * exp( -max( 0.0, since - 0.2 ) / vAmp.y );
   float plates = 0.6 * wNoise( vP * 0.045 ) + 0.4 * wNoise( vP * 0.13 + 7.0 );
   // Rubble on the bed: broken pieces of the floor that fell in, in heaps; no vein runs over a piece.
   float rub = smoothstep( 0.6, 0.66, wNoise( vP * 0.05 + 9.0 ) ) * smoothstep( 0.3, 0.5, wNoise( vP * 0.017 + 2.0 ) );
@@ -126,10 +140,16 @@ void main() {
   float tBed = min( 0.75 + 0.25 * uNight, ( 0.2 + 0.8 * heat ) * fall * ( 0.25 + 0.75 * smoothstep( 0.3, 0.75, rock ) ) + 0.5 * heat * core * fall + flash * ( 0.35 + 0.65 * core ) );
   float tWall = 0.34 + 0.3 * heat;
   float wallLight = 0.3 + 0.7 * heat;
+  // An older crater near the finishing beam's line is blown out by it: a dark bowl with a few dull veins.
+  float quench = wQuench( vC.xy, vC.w );
+  tBed *= 1.0 - 0.86 * quench;
+  tWall *= 1.0 - 0.8 * quench;
+  wallLight *= 1.0 - 0.8 * quench;
 #endif
   // The wall: a thin pale lip where the page's ceramic broke, then the dark under it, lit by the room on one side and, low down, by its own bed.
 #ifdef FURROW
-  vec3 lipCol = vec3( 0.3, 0.285, 0.265 );
+  // (From above the cut is drawn by its two lips: the pale broken edge of the floor on both sides of a dark channel.)
+  vec3 lipCol = vec3( 0.52, 0.5, 0.47 );
 #elif defined( TRENCH )
   vec3 lipCol = vec3( 0.2, 0.175, 0.155 );
 #else
@@ -143,7 +163,7 @@ void main() {
   vec3 wall = mix( lipCol, vec3( 0.17, 0.15, 0.135 ) * layer * block * ( 1.0 - 0.75 * smoothstep( 0.05, 0.9, vS.x ) ), smoothstep( 0.0, 0.07, vS.x ) ) * vS.y * ( 0.35 + 0.65 * uDim );
   // (The Builder, 12:38 PM MT: two walls lit from below by the furrow's glow.) Both walls take the bed's light, strongest at their foot; the wall in shade has nothing else.
   // (Not a flat orange face: the light climbs the wall from its foot and dies within the lower half, broken by the wall's own blocks and layers.)
-  wall += vec3( 0.95, 0.27, 0.04 ) * ( since < 0.0 ? 0.0 : 0.3 + 0.7 * left ) * pow( smoothstep( 0.22, 0.98, vS.x ), 1.7 ) * ( 0.7 + 0.3 * smoothstep( 0.1, 0.8, vS.y ) ) * layer * clamp( block * block, 0.25, 1.4 );
+  wall += vec3( 0.95, 0.27, 0.04 ) * ( since < 0.0 ? 0.0 : 0.05 + 0.95 * left ) * pow( smoothstep( 0.22, 0.98, vS.x ), 1.7 ) * ( 0.7 + 0.3 * smoothstep( 0.1, 0.8, vS.y ) ) * layer * clamp( block * block, 0.25, 1.4 );
 #else
   vec3 wall = mix( lipCol, vec3( 0.15, 0.13, 0.12 ) * 0.6, smoothstep( 0.0, 0.16, vS.x ) ) * vS.y * grain * uDim;
 #endif
@@ -164,7 +184,7 @@ void main() {
 
 export function holeStuff(trench: boolean, furrow = false): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uEye: { value: new THREE.Vector3(0, 0, 3000) }, uLift: { value: furrow ? 2.5 : 1 }, uFrame: now.frame, uDim: now.dim, uNight: now.night },
+    uniforms: { uEye: { value: new THREE.Vector3(0, 0, 3000) }, uLift: { value: furrow ? 2.5 : 1 }, uFrame: now.frame, uDim: now.dim, uNight: now.night, uBlast: now.blast, uBlastK: now.blastK },
     vertexShader: HOLE_VERTEX, fragmentShader: HOLE_FRAGMENT, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12
   })
   if (trench) m.defines = furrow ? { TRENCH: 1, FURROW: 1 } : { TRENCH: 1 }
@@ -208,6 +228,15 @@ varying vec4 vCol;
 varying vec4 vLife;
 varying vec2 vP;
 ${LAVA}
+// (The Builder, 1:28 and 2:09 PM MT: ONE channel from the arrow's place through the button's place, the craters second to it, fewer glowing patches elsewhere.)
+// How far the finishing blast has put out what glowed at a place before it fired: all of it near the beam's line, none beyond its reach.
+uniform vec4 uBlast;
+uniform vec3 uBlastK;
+float wQuench( vec2 p, float born ) {
+  vec2 v = uBlast.zw - uBlast.xy;
+  float t = clamp( dot( p - uBlast.xy, v ) / max( 1.0, dot( v, v ) ), 0.0, 1.0 );
+  return uBlastK.x * step( born, uBlastK.z - 0.5 ) * smoothstep( uBlastK.y, uBlastK.y * 0.45, distance( p, uBlast.xy + v * t ) );
+}
 void main() {
   float age = ( uFrame - vLife.x ) / 60.0;
   if ( age < 0.0 ) discard;
@@ -224,6 +253,8 @@ void main() {
   float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -age / max( 1e-3, vLife.y ) );
   // Where the boss came down the ground is burnt out: what glowed there has cooled to a crust.
   heat *= 1.0 - 0.88 * uBurnt.w * smoothstep( uBurnt.z, uBurnt.z * 0.6, distance( vP, uBurnt.xy ) ) * step( vLife.x, uBurntAt + 0.5 );
+  // And where the finishing beam passed, what glowed before it is put out.
+  heat *= 1.0 - 0.9 * wQuench( vP, vLife.x );
 #ifdef GLOW
   // Added light: next to nothing by day, where the pale floor would hide it, the wound's own light in the dark room.
   // A mark whose third number is 2 is the flash of the blow itself: seen by day as well, gone in a few frames.
@@ -311,7 +342,7 @@ export function needSlabMap(): void {
 }
 export function markStuff(glow: boolean, slab: number): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uBurnt: now.burnt, uBurntAt: now.burntAt }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
+    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uBurnt: now.burnt, uBurntAt: now.burntAt, uBlast: now.blast, uBlastK: now.blastK }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending
   })
@@ -396,6 +427,10 @@ void main() {
   float facing = max( 0.0, dot( n, toAxis / max( 1.0, off ) ) );
   float reach = 1.0 / ( 1.0 + pow( max( 0.0, off - uBeamWay.z ) / 220.0, 2.0 ) );
   col += ( base * vec3( 0.75, 0.95, 1.4 ) * ( 0.1 + 2.6 * facing ) + vec3( 0.42, 0.58, 0.95 ) * facing ) * uBeam * reach;
+  // (The Builder, 2:09 PM MT: a bright torn edge.) The beam's light runs along every broken edge of a piece, on the faces that look away from it too: a thin bright line where two faces meet.
+  vec3 a3 = abs( vAt );
+  float torn = smoothstep( 0.41, 0.49, a3.x + a3.y + a3.z - max( a3.x, max( a3.y, a3.z ) ) - min( a3.x, min( a3.y, a3.z ) ) );
+  col += vec3( 0.6, 0.78, 1.2 ) * torn * ( 0.4 + 0.6 * facing ) * uBeam * reach;
   gl_FragColor = vec4( col, 1.0 );
 }
 `
