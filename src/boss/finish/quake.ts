@@ -27,8 +27,11 @@ export const QUAKE = {
   lamp: { z: 12, power: 1.8, reach: 300, colour: [1, 0.6, 0.18] as [number, number, number] },
   dust: 4,
   echoReach: 104,
-  echoRocks: 30,
-  echoFists: 9,
+  echoRocks: 14,
+  echoAt: [[72, 150], [91, 178], [107, 150], [80, 215], [272, 98], [297, 118]] as const,
+  echoDrift: 8,
+  echoDrop: 1.25,
+  echoShade: { way: [0.3, -0.26] as const, dark: 0.75, thin: 0.5, wide: 0.5 },
   echoOut: [64, 0.3] as const,
   echoHigh: [34, 96] as const,
   slabs: 5,
@@ -122,7 +125,19 @@ export function rocks(n: number = MOST.rocks): Rock[] {
   return out
 }
 
-export interface QuakeNow { k: number; t: number; beat: number; fired: number; aim: number; x: number; y: number; echo: boolean; dim: number; over: number }
+// The pieces the power-up breaks out of the floor: each beside the cracks, clear of the figure and of its ring.
+export function pieces(): Rock[] {
+  return QUAKE.echoAt.map(([deg, far], i) => {
+    const u = h(i, 81)
+    const v = h(i, 82)
+    const w = h(i, 83)
+    const ax = h(i, 84) * TAU
+    const flat = Math.hypot(0.3, 0.95)
+    return { kind: 2 as const, a: deg * (Math.PI / 180), r: far, size: [15 + 6 * w, 13 + 5 * u, 6 + 3 * v] as [number, number, number], from: 0.2 + 0.3 * h(i, 85), high: 55 + 45 * v, spin: (0.35 + 0.25 * u) * (i % 2 ? -1 : 1), axis: [(0.3 * Math.cos(ax)) / flat, (0.3 * Math.sin(ax)) / flat, 0.95 / flat] as [number, number, number], turn: w * TAU, seed: u }
+  })
+}
+
+export interface QuakeNow { k: number; t: number; beat: number; fired: number; aim: number; x: number; y: number; echo: boolean; dim: number; over: number; drop?: number }
 
 export function quakeNow(i: FinishInput, s: FinishState): QuakeNow | null {
   if (!QUAKE.on || !s.up) return null
@@ -130,7 +145,7 @@ export function quakeNow(i: FinishInput, s: FinishState): QuakeNow | null {
   if (m.charge === undefined || i.time < m.charge) {
     if (!QUAKE.echo || !i.power || m.arms !== undefined) return null
     const k = clamp(s.fx.aura)
-    return k <= 0 ? null : { k, t: i.time - i.power.at, beat: -1, fired: -1, aim: 0, x: s.pose.x, y: s.pose.y, echo: true, dim: 0, over: -1 }
+    return k <= 0 ? null : { k, t: i.time - i.power.at, beat: -1, fired: -1, aim: 0, x: s.pose.x, y: s.pose.y, echo: true, dim: 0, over: -1, drop: s.fx.burst }
   }
   const feet = feetFor({ x: LAST.stand[0], y: LAST.stand[1] })
   const lit = m.fire !== undefined && i.time >= m.fire
@@ -158,10 +173,16 @@ export interface RockAt { x: number; y: number; z: number; turn: number; scale: 
 export function rockAt(r: Rock, q: QuakeNow): RockAt {
   const rest = r.size[2] * 0.8
   const t = q.fired < 0 ? q.t : q.t - q.fired
+  const down = q.echo ? 1 - smooth((q.drop ?? 0) * QUAKE.echoDrop) : 1
+  if (q.echo && r.kind === 2) {
+    const up = smooth((q.k * down - r.from) / (1 - r.from))
+    const far = r.r + QUAKE.echoDrift * up
+    return { x: Math.cos(r.a) * far, y: Math.sin(r.a) * far, z: 0.5 - r.size[2] + r.high * up + 2 * up * Math.sin(t * 1.3 + r.turn), turn: r.spin * up + 0.05 * up * Math.sin(t * 0.9 + r.turn), scale: up > 0 ? 1 + 0.12 * up : 0, lift: up }
+  }
   if (q.echo) {
-    const up = smooth(q.k * 1.4 - 0.17 - 0.4 * r.seed)
+    const up = smooth(q.k * down * 1.4 - 0.17 - 0.4 * r.seed)
     const far = QUAKE.echoOut[0] + QUAKE.echoOut[1] * r.r
-    return { x: Math.cos(r.a) * far, y: Math.sin(r.a) * far, z: rest + (QUAKE.echoHigh[0] + QUAKE.echoHigh[1] * r.seed) * up + 2 * up * Math.sin(t * 1.7 + r.turn), turn: r.spin * t * 0.4 * up, scale: (r.kind === 1 ? 0.6 : 1) * smooth(up * 4), lift: up }
+    return { x: Math.cos(r.a) * far, y: Math.sin(r.a) * far, z: rest + (QUAKE.echoHigh[0] + QUAKE.echoHigh[1] * r.seed) * up + 2 * up * Math.sin(t * 1.7 + r.turn), turn: r.spin * t * 0.4 * up, scale: smooth(up * 4), lift: up }
   }
   const k = q.fired < 0 && q.beat >= 0 ? Math.min(1, 1.9 * q.k, QUAKE.rise * q.beat) : q.k
   const lift = smooth(((k - r.from) / (1 - r.from)) * QUAKE.lift)
@@ -217,14 +238,51 @@ function meshOf(tris: number[][], tones: [number, number, number][]): THREE.Buff
   return g
 }
 
+const edge = (seed: number, i: number, n: number): [number, number] => {
+  const a = ((i + 0.6 * (h(seed + i, 101) - 0.5)) / n) * TAU
+  const r = 0.74 + 0.42 * h(seed + i, 102)
+  return [Math.cos(a) * r, Math.sin(a) * r]
+}
+
+// The hole a piece of the floor leaves: its own outline, a broken lip and a dark bed.
+export function pit(seed: number, n: number): THREE.BufferGeometry {
+  const tris: number[][] = []
+  const tones: [number, number, number][] = []
+  for (let i = 0; i < n; i++) {
+    const [ax, ay] = edge(seed, i, n)
+    const [bx, by] = edge(seed, (i + 1) % n, n)
+    const k = 0.74
+    tris.push([ax, ay, 0, bx, by, 0, bx * k, by * k, 0], [ax, ay, 0, bx * k, by * k, 0, ax * k, ay * k, 0], [0, 0, 0, ax * k, ay * k, 0, bx * k, by * k, 0])
+    const g = 0.2 + 0.12 * h(seed + i, 117)
+    tones.push([g * 1.1, g * 0.9, g * 0.72], [g * 1.1, g * 0.9, g * 0.72], [0.06, 0.045, 0.035])
+  }
+  return meshOf(tris, tones)
+}
+
+function pitStuff(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    vertexShader: /* glsl */ `varying vec3 vTone; void main() { vTone = color; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `varying vec3 vTone; void main() { gl_FragColor = vec4(vTone, 1.0); }`
+  })
+}
+
+function shadeStuff(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+    vertexShader: /* glsl */ `attribute vec4 aShade; varying vec2 vUv; varying float vA; void main() { vUv = uv; vA = aShade.w; gl_Position = projectionMatrix * modelViewMatrix * vec4(aShade.xy + position.xy * aShade.z, 0.7, 1.0); }`,
+    fragmentShader: /* glsl */ `varying vec2 vUv; varying float vA; void main() { float r = length(vUv - 0.5) * 2.0; float a = smoothstep(1.0, 0.25, r) * vA; if (a < 0.004) discard; gl_FragColor = vec4(0.1, 0.08, 0.06, a); }`
+  })
+}
+
 // A piece of the floor, two units across: its flat white top, broken stone on every other side. `rough` breaks the top too: a stone from under the floor.
 export function chunk(seed: number, n: number, taper: number, rough = 0): THREE.BufferGeometry {
   const top: number[][] = []
   const low: number[][] = []
   for (let i = 0; i < n; i++) {
     const a = ((i + 0.6 * (h(seed + i, 101) - 0.5)) / n) * TAU
-    const r = 0.74 + 0.42 * h(seed + i, 102)
-    top.push([Math.cos(a) * r, Math.sin(a) * r, 1 - rough * (0.35 + 0.65 * h(seed + i, 113))])
+    const [x, y] = edge(seed, i, n)
+    top.push([x, y, 1 - rough * (0.35 + 0.65 * h(seed + i, 113))])
     const b = a + 0.5 * (h(seed + i, 103) - 0.5)
     const q = (0.5 + 0.55 * h(seed + i, 104)) * taper
     low.push([Math.cos(b) * q, Math.sin(b) * q, -0.55 - 0.6 * h(seed + i, 105)])
@@ -352,11 +410,14 @@ export function makeQuake(): Quake {
   let n: { rocks: number; grit: number; arcs: number } = MOST
   const segs = cracks().sort((a, b) => a.d0 - b.d0)
   const list = rocks()
+  const broke = pieces()
   const along = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0)
   const quad = new THREE.PlaneGeometry(1, 1)
   const stone = chunk(3, 7, 0.8, 0.9)
   const slab = chunk(17, 7, 0.95)
   const craterGeo = craterGeometry(plates())
+  const hole = pit(23, 5)
+  const broken = chunk(23, 5, 0.9)
 
   const { crack, crackMat, crackGeo } = fissureMesh(segs, QUAKE.wide)
   const m4 = new THREE.Matrix4()
@@ -364,8 +425,16 @@ export function makeQuake(): Quake {
   const rockMat = rockStuff()
   const lumps = new THREE.InstancedMesh(stone, rockMat, MOST.rocks - QUAKE.slabs)
   const slabs = new THREE.InstancedMesh(slab, rockMat, QUAKE.slabs)
+  const torn = new THREE.InstancedMesh(broken, rockMat, broke.length)
+  const pitMat = pitStuff()
+  const pits = new THREE.InstancedMesh(hole, pitMat, broke.length)
+  const shadeGeo = new THREE.InstancedBufferGeometry().copy(quad as unknown as THREE.InstancedBufferGeometry)
+  const shadeData = new THREE.InstancedBufferAttribute(new Float32Array(broke.length * 4), 4).setUsage(THREE.DynamicDrawUsage)
+  shadeGeo.setAttribute('aShade', shadeData)
+  const shadeMat = shadeStuff()
+  const shade = new THREE.Mesh(shadeGeo, shadeMat)
   const crater = new THREE.Mesh(craterGeo, rockMat)
-  for (const m of [lumps, slabs]) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  for (const m of [lumps, slabs, pits, torn]) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
 
   const gritGeo = new THREE.InstancedBufferGeometry().copy(quad as unknown as THREE.InstancedBufferGeometry)
   const gritData = new THREE.InstancedBufferAttribute(new Float32Array(MOST.grit * 4), 4).setUsage(THREE.DynamicDrawUsage)
@@ -389,7 +458,7 @@ export function makeQuake(): Quake {
   const ring = new THREE.Mesh(quad, ringMat)
   ring.scale.set(QUAKE.ring.to * 2.5, QUAKE.ring.to * 2.5, 1)
 
-  const all: THREE.Mesh[] = [crater, crack, ring, slabs, lumps, grit, arcs]
+  const all: THREE.Mesh[] = [pits, shade, torn, crater, crack, ring, slabs, lumps, grit, arcs]
   all.forEach((m, k) => {
     m.frustumCulled = false
     m.castShadow = m === slabs || m === lumps
@@ -398,7 +467,7 @@ export function makeQuake(): Quake {
     m.userData.order = 7
     m.visible = false
     object.add(m)
-    if (k >= 5) { m.renderOrder = 9; m.userData.order = 9 }
+    if (k >= 8) { m.renderOrder = 9; m.userData.order = 9 }
   })
   const P = new THREE.Vector3()
   const Q = new THREE.Quaternion()
@@ -460,9 +529,37 @@ export function makeQuake(): Quake {
       const most = q.echo ? Math.min(n.rocks, QUAKE.slabs + QUAKE.fists + QUAKE.echoRocks) : n.rocks
       let a = 0
       let b = 0
-      for (let k = q.echo ? QUAKE.slabs + QUAKE.fists - QUAKE.echoFists : 0; k < most; k++) {
+      let c = 0
+      const sd = shadeData.array as Float32Array
+      if (q.echo) for (const r of broke) {
+        const at = rockAt(r, q)
+        if (at.scale <= 0) continue
+        P.set(fx + at.x, fy + at.y, at.z)
+        Y.setFromAxisAngle(UP, r.turn)
+        Q.setFromAxisAngle(A.set(r.axis[0], r.axis[1], r.axis[2]), at.turn).multiply(Y)
+        S.set(r.size[0] * at.scale, r.size[1] * at.scale, r.size[2] * at.scale)
+        torn.setMatrixAt(c, m4.compose(P, Q, S))
+        torn.setColorAt(c, C.setRGB(1, 1, 1))
+        P.set(fx + Math.cos(r.a) * r.r, fy + Math.sin(r.a) * r.r, 0.3)
+        S.set(r.size[0], r.size[1], 1)
+        pits.setMatrixAt(c, m4.compose(P, Y, S))
+        const e = QUAKE.echoShade
+        const lift = Math.max(0, at.z + r.size[2])
+        sd.set([fx + at.x + e.way[0] * lift, fy + at.y + e.way[1] * lift, (r.size[0] + r.size[1]) * (1.15 + e.wide * at.lift), e.dark * (1 - e.thin * at.lift)], c++ * 4)
+      }
+      for (const g of [pits, torn]) {
+        g.count = c
+        g.visible = c > 0
+        g.instanceMatrix.needsUpdate = true
+        if (g.instanceColor) g.instanceColor.needsUpdate = true
+      }
+      shade.visible = c > 0
+      shadeGeo.instanceCount = c
+      shadeData.needsUpdate = true
+      for (let k = q.echo ? QUAKE.slabs + QUAKE.fists : 0; k < most; k++) {
         const r = list[k]!
         const at = rockAt(r, q)
+        if (q.echo && broke.some((p) => Math.hypot(Math.cos(p.a) * p.r - at.x, Math.sin(p.a) * p.r - at.y) < 34)) continue
         const eye = at.lift > 0 ? s.fx.lens?.eye : undefined
         if (eye) at.scale *= smooth((Math.hypot(fx + at.x - eye[0], fy + at.y - eye[1], at.z - eye[2]) - QUAKE.near[0]) / (QUAKE.near[1] - QUAKE.near[0]))
         if (at.scale <= 0.01) continue
@@ -560,11 +657,13 @@ export function makeQuake(): Quake {
       room.light = 1
       room.env = 1
       room.glass = 1
-      for (const g of [along, quad, stone, slab, craterGeo, crackGeo, gritGeo, arcGeo]) g.dispose()
-      for (const m of [crackMat, rockMat, gritMat, arcMat, ringMat]) m.dispose()
+      for (const g of [along, quad, stone, slab, hole, broken, shadeGeo, craterGeo, crackGeo, gritGeo, arcGeo]) g.dispose()
+      for (const m of [crackMat, rockMat, gritMat, arcMat, ringMat, shadeMat, pitMat]) m.dispose()
       crack.dispose()
       lumps.dispose()
       slabs.dispose()
+      pits.dispose()
+      torn.dispose()
     }
   }
 }
