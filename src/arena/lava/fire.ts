@@ -25,7 +25,7 @@ export const FIRE = {
     roar: 0.9,
     // The room answers the arrow: at a pulse of the power-up the tongues beside the seams round him leap this much higher, and at the
     // finishing blast every tongue near its line this much; both lean away from him or from the line by this share of their height.
-    pulse: 0.7, blast: 0.7, blown: 0.75,
+    pulse: 0.7, blast: 0.7, blown: 0.45,
     // What leaps also swells: a fuller flame, not a needle. The share of its leap that widens it.
     swells: 0.9,
     // How near a seam a tongue must stand to be one that burns on, px.
@@ -205,22 +205,30 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
       void main() {
         float x = vUv.x - 0.5, y = vUv.y;
         float seed = vOwn.g * 37.0;
-        // A tongue: wide at the foot, licking to a point that wanders, torn by what rises through it, and breaking:
-        // gaps open across it toward the tip, so its head comes away.
-        float sway = ( lavaNoise( vec2( seed, uTime * 3.1 + y * 2.4 ) ) - 0.5 ) * 0.9 * y;
-        float rise = lavaFbm( vec2( x * 5.0 + seed, y * 3.4 - uTime * 4.6 + seed ) );
-        float width = 0.4 * ( 0.5 + 0.5 * sin( min( 1.0, y * 3.4 ) * 1.5708 ) ) * pow( 1.0 - y, 0.7 + 0.9 * vOwn.g ) * ( 0.5 + 0.9 * rise );
-        float body = smoothstep( width, width * 0.12, abs( x - sway ) ) * smoothstep( 1.0, 0.8, y ) * smoothstep( 0.0, 0.05, y );
-        float torn = lavaNoise( vec2( seed * 3.0, y * 5.5 - uTime * 6.5 ) );
-        body *= 1.0 - smoothstep( 0.3, 0.85, y ) * smoothstep( 0.46, 0.6, torn );
-        float a = body * vOwn.r;
+        // A tongue of gas, not a cut shape: it sways more toward its tip, what rises through it (two sizes of it, both climbing)
+        // eats its edge and thins its head to wisps, and it is densest and hottest low in its middle.
+        float sway = ( lavaNoise( vec2( seed, uTime * 2.6 + y * 2.0 ) ) - 0.5 ) * 0.7 * y * y;
+        vec2 q = vec2( ( x - sway ) * 4.2 + seed, y * 2.6 - uTime * 3.6 + seed );
+        float big = lavaFbm( q );
+        float fine = lavaFbm( q * 2.7 + vec2( 5.2, - uTime * 2.4 ) );
+        float shape = ( 0.5 + 0.5 * sin( min( 1.0, y * 3.0 ) * 1.5708 ) ) * pow( max( 1.0 - y, 0.0 ), 0.8 + 0.8 * vOwn.g );
+        float mid = abs( x - sway + ( big - 0.5 ) * 0.24 * y );
+        float dens = clamp( 1.0 - mid / max( 0.44 * shape, 1e-3 ), 0.0, 1.0 );
+        dens = dens * dens * ( 3.0 - 2.0 * dens );
+        // Toward the tip the thin places go first: the head frays, nothing comes away as a piece.
+        dens *= 1.0 - 0.95 * smoothstep( 0.12, 1.0, y ) * ( 1.0 - smoothstep( 0.32, 0.7, big ) );
+        dens *= 0.62 + 0.76 * fine;
+        dens *= smoothstep( 0.0, 0.04, y );
+        float a = smoothstep( 0.0, 0.6, dens ) * vOwn.r;
         if ( a < 0.01 ) discard;
-        // Yellow at the root, orange in the body, red at the tip and at the edge. No white, and not so bright that the lens clips it flat.
-        float heat = clamp( body * ( 1.08 - 1.05 * y ) * ( 0.6 + 0.55 * rise ), 0.0, 1.0 );
-        vec3 c = mix( vec3( 0.5, 0.03, 0.004 ), vec3( 1.5, 0.36, 0.028 ), smoothstep( 0.08, 0.5, heat ) );
-        c = mix( c, vec3( 1.85, 0.9, 0.13 ), smoothstep( 0.55, 0.95, heat ) );
-        // By day a dark edge holds it against the light floor; in the dark it is added light.
-        float add = mix( 0.7, 0.5, uRoom );
+        // Deep red where it is thin (its edge, its wisps), orange in the body, yellow low in the middle. No white, and never a flat
+        // plate of one colour: the heat follows what rises through it.
+        float heat = clamp( dens * ( 1.12 - 0.95 * y ) * ( 0.5 + 0.9 * fine ), 0.0, 1.0 );
+        vec3 c = mix( vec3( 0.36, 0.02, 0.003 ), vec3( 1.0, 0.27, 0.03 ), smoothstep( 0.04, 0.42, heat ) );
+        c = mix( c, vec3( 1.25, 0.6, 0.085 ), smoothstep( 0.38, 0.72, heat ) );
+        c = mix( c, vec3( 1.4, 0.92, 0.26 ), smoothstep( 0.72, 1.0, heat ) );
+        // Light, not paint: mostly added, so the floor and what stands behind show through its thin places.
+        float add = mix( 0.62, 0.45, uRoom ) * smoothstep( 0.05, 0.7, dens );
         gl_FragColor = vec4( c * a, a * add );
       }`,
     transparent: true,
@@ -594,7 +602,8 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         for (const g of tongues) {
           const fl = flareAtPlace(wx(g.x), wy(g.y))
           const blownBy = Math.max(g.seam ? fl.surge : 0, fl.beam, fl.wave)
-          const kick = Math.max(g.seam ? fl.ring : 0, blownBy)
+          // The ring of dust bends what burns; it lights nothing.
+          const kick = Math.max(g.seam ? fl.ring : 0, g.seam ? fl.surge : 0, fl.beam)
           const more = Math.max(g.seam ? f.roar * fl.ring : 0, g.seam ? f.pulse * fl.surge : 0, f.blast * fl.beam)
           const burn = Math.max(t2 > 0 ? ringAt(frame, g.r, g.stays) : 0, kick) * (1 - 0.5 * s.cool)
           if (burn < f.out) {
