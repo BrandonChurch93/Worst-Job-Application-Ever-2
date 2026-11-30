@@ -72,6 +72,14 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(down.cx).toBe(up.cx)
     expect(actOf(marks(CUES.CRAWL + 13)).rear).toBe(0)
   })
+  it('breathes as it lies: its whole body swells on each breath and is its own size again before the turn', () => {
+    const sizes = Array.from({ length: CUES.TURN - CUES.MUSIC }, (_, k) => actOf(marks(CUES.MUSIC + k)).scale)
+    expect(Math.max(...sizes)).toBeGreaterThan(1.06)
+    expect(Math.max(...sizes)).toBeLessThan(1.1)
+    expect(Math.min(...sizes)).toBeLessThan(1.012)
+    expect(actOf(marks(CUES.TURN - 1)).scale).toBeCloseTo(1, 6)
+    expect(actOf(marks(CUES.TURN + 20)).scale).toBe(1)
+  })
   it('never travels up the page: the last hit leaves it where the power-up stands, and it lies there to the turn', () => {
     const { stop } = lostPlaces()
     for (const f of [CUES.HIT2, CUES.CRAWL, SAID.chromeTab, SAID.part0Ends, CUES.HOLD, CUES.MUSIC, CUES.TURN, CUES.TURN + 20]) {
