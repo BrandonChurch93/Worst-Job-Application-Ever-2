@@ -356,7 +356,7 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
     const fin = view.finish ?? view.scorch
     beamEdge(p.shown ? p.lit : 0, p.blow, fin ? [fin.x0 - 960, 540 - fin.y0] : undefined)
     const inside = p.shown && p.gone > 0 ? p.lit : 0
-    const kept = !p.shown || !view.finish || p.gone <= 0 ? 0 : p.gone < 1 ? smooth(lin(p.gone, 0, 0.06)) : 1 - smooth(lin(p.after, THROUGH.kept.off[0], THROUGH.kept.off[1]))
+    const kept = !p.shown || p.gone <= 0 ? 0 : p.gone < 1 ? smooth(lin(p.gone, 0, 0.06)) : 1 - smooth(lin(p.after, THROUGH.kept.off[0], THROUGH.kept.off[1]))
     beamThrough(inside, kept)
     if (inside > 0 !== through) { through = inside > 0; for (const t of twins) t.visible = through }
     if (kept > 0 !== keeping) { keeping = kept > 0; for (const t of keeps) t.visible = keeping }
