@@ -1,0 +1,501 @@
+// Round two of the film's boss fight as a hand-to-hand fight: what the arrow figure looks like at every film frame from ROUND2 to ARMS.
+// Plain numbers: no three.js, no clock, no state. Every function here is a pure function of the film frame (fractions allowed).
+// The figure lives in one plane that shows its white face to the south of the page, so every blow is thrown along the page's x axis or up and down.
+// Places are page px; `lift` is px above the floor: carried by the hip, hands and feet over the floor, and by `ground` on a thing he stands on.
+import { POSES, mixPose, toPage, type StandPose, type V3 } from '../finish/acting'
+import { BLOWS } from '../../cursor/film/blows'
+import { PARRIES } from './parries'
+
+type V2 = [number, number]
+type Ease = 'smooth' | 'out' | 'in' | 'line' | 'hold'
+interface Key { f: number; p: StandPose; e: Ease }
+
+export const FIGHT = { from: 8868, until: 9667, scale: 1.5 } as const
+
+const TURN = Math.PI * 2
+
+// The boss's place by frame: STATED by the boss helper 18:06Z (its own measurement); replaced by its bossPlaceAt when that exists.
+export function bossAt(f: number): { x: number; y: number } {
+  if (f <= 8868) return { x: 960, y: 548 }
+  if (f <= 8930) { const t = (f - 8868) / 62; return { x: 960 - 78 * t, y: 548 - 3 * t } }
+  if (f <= 9000) { const t = (f - 8930) / 70; return { x: 882 - 53 * t, y: 545 - t } }
+  return { x: 829, y: 544 }
+}
+
+// Where he starts (the feet of the power-up at ROUND2) and where he must stand when the charge takes over at ARMS.
+export const START = { x: 409, y: 554 } as const
+export const MARK = { x: 1357, y: 332 } as const
+
+type Pick = 'far' | 'high' | 'low' | 'heel'
+interface Mark { f: number; kind: 'punch' | 'kick' | 'parry'; dir: 1 | -1; pick: Pick }
+export interface Contact { frame: number; kind: 'punch' | 'kick' | 'parry' | 'blast'; x: number; y: number; z: number; from: [number, number] }
+const marks: Mark[] = []
+// The strips of the hull's back he can stand on, beside the long barrel, and the helm's crown: px above the floor (the boss helper's measure).
+const DECK = 131
+const CROWN = 237
+
+// The frames the nine quick blasts leave his hands, and the last pose's aim: both palms thrown down and forward from the air.
+const RAPID = [9518, 9522, 9526, 9529, 9532, 9535, 9537, 9539, 9541] as const
+const AIMED: Partial<StandPose> = { lean: -0.62, hands: [[66, 30, 12], [62, 14, 13]] }
+
+let made: Key[] | null = null
+// The keys are laid out on the first call, not when the file is read: the finish's acting and this file read each other.
+function make(): Key[] {
+  const keys: Key[] = []
+  // A pose facing page-right (the enemy is to the right). `dir` -1 mirrors it.
+  const S = (hip: V2, lean: number, hands: [V3, V3], grip: V2, feet: [V2, V2], o: Partial<StandPose> = {}): StandPose => ({
+    ...POSES.ready, hip, lean, hands, grip, feet, toes: [1, 1], knees: [1, 1], pitch: [0, 0], stretch: 1, puff: 0, tremble: 0, strain: 0, taut: 0, ...o
+  })
+
+  function mirror(p: StandPose): StandPose {
+    const h = (v: V3): V3 => [-v[0], v[1], v[2]]
+    const g = (v: V2): V2 => [-v[0], v[1]]
+    return {
+      ...p, hip: g(p.hip), lean: -p.lean,
+      hands: [h(p.hands[1]), h(p.hands[0])], grip: [p.grip[1], p.grip[0]],
+      feet: [g(p.feet[1]), g(p.feet[0])], toes: [-p.toes[1], -p.toes[0]], knees: [-p.knees[1], -p.knees[0]], pitch: [p.pitch[1], p.pitch[0]]
+    }
+  }
+
+  // The poses the fight is cut from, all facing page-right.
+  const MOVES = {
+    // On guard: both fists up before the chest, weight low.
+    guard: S([0, 26], -0.14, [[16, 46, 8], [32, 52, 10]], [1, 1], [[-22, 0], [18, 0]]),
+    // Coiled: knees deep, fists at the hips.
+    crouch: S([-2, 16], -0.3, [[-22, 22, 6], [-6, 24, 8]], [1, 1], [[-26, 0], [22, 0]], { stretch: 0.9 }),
+    // Flying flat, one fist ahead.
+    fly: S([0, 30], -1.3, [[-26, 26, 4], [70, 36, 10]], [1, 1], [[-50, 26], [-42, 38]], { pitch: [1.2, 1.2], stretch: 1.08, taut: 1 }),
+    // Flying flat, the fist drawn back for the blow.
+    flyCocked: S([0, 30], -1.15, [[40, 40, 8], [-30, 46, 6]], [1, 1], [[-48, 24], [-36, 40]], { pitch: [1.2, 1.2], stretch: 1.04 }),
+    // The wind-up of a right: the fist behind the ear, the left out as a sight.
+    windR: S([-5, 26], 0.28, [[36, 46, 10], [-30, 50, 6]], [0.6, 1], [[-26, 0], [16, 0]], { strain: 0.5 }),
+    windL: S([-5, 26], 0.2, [[-28, 46, 6], [30, 44, 10]], [1, 0.6], [[-26, 0], [16, 0]], { strain: 0.5 }),
+    // A right at contact: the arm straight, the body thrown after it, the back leg stretched.
+    punchR: S([9, 25], -0.48, [[-20, 30, 4], [76, 41, 12]], [1, 1], [[-38, 0], [20, 0]], { strain: 1, stretch: 1.07, taut: 1 }),
+    punchL: S([8, 26], -0.36, [[74, 45, 12], [-16, 32, 4]], [1, 1], [[-36, 0], [20, 0]], { strain: 1, stretch: 1.05, taut: 1 }),
+    // The same thrown in the air: the legs trail.
+    airR: S([6, 28], -0.6, [[-22, 28, 4], [76, 42, 12]], [1, 1], [[-40, 12], [-18, 4]], { pitch: [0.9, 0.5], strain: 1, stretch: 1.07, taut: 1 }),
+    airL: S([5, 28], -0.45, [[74, 46, 12], [-18, 30, 4]], [1, 1], [[-38, 8], [-14, 2]], { pitch: [0.8, 0.4], strain: 1, stretch: 1.05, taut: 1 }),
+    // A hook: the arm bent, the fist at the level of the shoulder.
+    hookL: S([6, 27], -0.3, [[58, 58, 14], [-12, 36, 4]], [1, 1], [[-34, 6], [-10, 0]], { pitch: [0.7, 0.3], strain: 1 }),
+    hookR: S([8, 27], -0.5, [[-14, 34, 4], [60, 54, 14]], [1, 1], [[-36, 8], [-12, 2]], { pitch: [0.7, 0.3], strain: 1 }),
+    // The backhand: wound across the chest, then flung out.
+    backWind: S([-3, 25], 0.3, [[-30, 28, 5], [-16, 54, 12]], [1, 1], [[-24, 0], [18, 0]], { strain: 0.5 }),
+    backhand: S([5, 26], -0.34, [[-28, 30, 4], [62, 50, 10]], [1, 1], [[-30, 0], [22, 0]], { strain: 1, taut: 1 }),
+    // The wind-up of an uppercut: the fist at the knee.
+    upWind: S([-2, 15], 0.1, [[14, 36, 8], [8, 6, 8]], [1, 1], [[-24, 0], [22, 0]], { stretch: 0.9, strain: 0.6 }),
+    // The uppercut at contact: the fist over the head, the body stretched after it, the feet off the floor.
+    upper: S([5, 34], -0.22, [[-24, 24, 4], [30, 78, 10]], [1, 1], [[-16, 2], [8, 12]], { pitch: [0.8, 0.5], stretch: 1.12, strain: 1 }),
+    // A side kick: the wind-up (knee up) and the contact (the leg straight, the body leant away).
+    kickWind: S([-4, 30], 0.3, [[-26, 44, 6], [10, 50, 8]], [1, 1], [[-10, 0], [12, 30]], { pitch: [0, 0.4], knees: [1, 1] }),
+    kick: S([-6, 31], 0.72, [[-36, 36, 6], [-14, 56, 8]], [1, 1], [[-12, 0], [31, 45]], { pitch: [0, -0.5], strain: 0.8, stretch: 1.04 }),
+    // The same in the air, for a spin kick: the other leg tucked.
+    spinKick: S([-6, 32], 0.9, [[-40, 30, 6], [-22, 60, 8]], [1, 1], [[-16, 18], [31, 48]], { pitch: [0.6, -0.5], strain: 1, stretch: 1.05 }),
+    // The heel raised over the head, and brought down.
+    heelUp: S([0, 30], 0.42, [[-30, 40, 6], [26, 30, 6]], [1, 1], [[-10, 0], [12, 67]], { pitch: [0.8, -1.2], strain: 0.6 }),
+    heelDown: S([4, 32], -0.3, [[-28, 54, 6], [22, 60, 6]], [1, 1], [[-18, 14], [38, 22]], { pitch: [0.8, -0.7], strain: 1, stretch: 1.05 }),
+    // Coiled under a thing, both hands on the floor.
+    floorCoil: S([-4, 14], -0.9, [[8, 0, 4], [24, 0, 6]], [0, 0], [[-24, 0], [-8, 0]], { stretch: 0.9 }),
+    // Upside down on the hands, both feet driven up.
+    feetUp: S([8, 40], -2.6, [[-8, 0, 4], [10, 0, 6]], [0, 0], [[20, 78], [32, 74]], { pitch: [-1.4, -1.4], stretch: 1.1, strain: 1 }),
+    // A handstand on a thing, the body straight over it.
+    handstand: S([0, 44], Math.PI, [[-9, 0, 4], [9, 0, 6]], [0, 0], [[-6, 84], [8, 82]], { pitch: [-1.5, -1.5], stretch: 1.05 }),
+    // Both heels driven down on a thing.
+    stomp: S([0, 17], -0.1, [[-34, 46, 6], [36, 48, 6]], [1, 1], [[-8, 0], [9, 0]], { stretch: 0.92, strain: 1 }),
+    // Running: two poses, one for each foot.
+    runA: S([6, 25], -0.5, [[34, 40, 8], [-26, 30, 4]], [1, 1], [[-34, 12], [20, 0]], { pitch: [1.0, 0] }),
+    runB: S([6, 27], -0.5, [[-26, 30, 4], [34, 42, 8]], [1, 1], [[14, 2], [-28, 16]], { pitch: [0, 1.0] }),
+    // Rolled into a ball.
+    ball: S([0, 15], -0.6, [[10, 14, 6], [16, 20, 6]], [1, 1], [[-8, 4], [8, 2]], { stretch: 0.86 }),
+    // Thrown: limbs loose.
+    rag: S([0, 28], 0.5, [[-38, 52, 4], [34, 20, 4]], [0, 0], [[-26, 16], [22, 6]], { pitch: [0.6, 0.2] }),
+    // Flat against a pillar.
+    splat: S([0, 30], 0, [[-44, 58, 2], [44, 56, 2]], [0, 0], [[-24, 8], [26, 6]], { stretch: 0.9, pitch: [0.4, 0.4] }),
+    // Forearms crossed before the face, the back foot dug in.
+    brace: S([-3, 22], -0.34, [[20, 60, 12], [8, 56, 14]], [1, 1], [[-32, 0], [14, 0]], { strain: 1, stretch: 0.96 }),
+    // On the knees, leant flat back: the slide under a beam.
+    slide: S([-6, 12], 0.95, [[-36, 16, 4], [-30, 30, 4]], [0, 0], [[4, 0], [18, 0]], { toes: [1, 1], pitch: [1.2, 1.2], knees: [-1, -1], stretch: 0.96 }),
+    // Tucked, turning over in the air.
+    tuck: S([0, 22], -0.8, [[10, 22, 6], [16, 28, 6]], [1, 1], [[-10, 10], [6, 8]], { stretch: 0.9 }),
+    // Both fists locked over the head, and brought down.
+    hammerUp: S([0, 30], 0.3, [[2, 96, 8], [8, 98, 10]], [1, 1], [[-22, 10], [-6, 18]], { pitch: [0.8, 0.6], stretch: 1.1, strain: 0.7 }),
+    hammer: S([8, 28], -0.62, [[44, 32, 10], [48, 28, 12]], [1, 1], [[-34, 14], [-14, 6]], { pitch: [0.9, 0.5], strain: 1, stretch: 1.04 }),
+    // A blast from one open hand: the other is cocked at the hip.
+    palmR: S([4, 26], -0.24, [[-10, 30, 6], [74, 44, 12]], [0.6, 0], [[-30, 0], [20, 0]], { strain: 0.8, taut: 1 }),
+    palmL: S([4, 26], -0.16, [[72, 47, 12], [-8, 30, 6]], [0, 0.6], [[-30, 0], [20, 0]], { strain: 0.8, taut: 1 }),
+    // A shot struck away with the back of an open hand.
+    batL: S([0, 26], 0.2, [[30, 70, 12], [-6, 30, 6]], [0, 0.6], [[-26, 0], [20, 0]], { strain: 0.6 }),
+    batR: S([2, 26], -0.1, [[-8, 30, 6], [46, 24, 14]], [0.6, 0], [[-26, 0], [22, 0]], { strain: 0.6 }),
+    // An elbow thrown up.
+    elbow: S([2, 27], -0.2, [[-12, 30, 6], [22, 62, 14]], [1, 1], [[-24, 0], [20, 0]], { strain: 0.8, tuck: 0.6 }),
+    // Both arms swung back and high, then both palms thrown forward side by side.
+    bothWind: S([-6, 24], 0.36, [[-36, 68, 4], [-22, 80, 6]], [0.3, 0.3], [[-30, 0], [18, 0]], { strain: 0.7, stretch: 1.04, puff: 0.3 }),
+    both: S([9, 24], -0.3, [[70, 52, 12], [72, 36, 13]], [0, 0], [[-38, 0], [24, 0]], { strain: 1, stretch: 1.04, taut: 1, puff: 0.2 }),
+    // Knees at the chest in the air, both soles turned at the enemy; then both legs shot out, the body flat behind them.
+    dropWind: S([0, 30], 0.8, [[10, 44, 8], [20, 52, 8]], [1, 1], [[10, 22], [16, 30]], { pitch: [-0.3, -0.3], stretch: 0.92, strain: 0.6 }),
+    dropKick: S([-8, 30], 1.32, [[-44, 40, 6], [-36, 58, 8]], [1, 1], [[44, 31], [47, 40]], { pitch: [-0.9, -0.9], strain: 1, stretch: 1.12, taut: 1 }),
+    // After it: arms hanging.
+    spent: S([2, 27], -0.16, [[-34, 24, 5], [40, 23, 5]], [0, 0], [[-14, 0], [16, 0]], { stretch: 0.97 })
+  } satisfies Record<string, StandPose>
+
+  type Move = keyof typeof MOVES
+
+  // `lift` is px above the floor. Over the floor it is carried by the hip, the hands and the feet, so that the shadow stays on the floor; on a thing he stands on (`deck`, px) it is carried by `ground`, and the shadow lies on that thing.
+  let deck = 0
+  const put = (f: number, move: Move | StandPose, x: number, y: number, lift = 0, dir: 1 | -1 = 1, e: Ease = 'smooth', o: Partial<StandPose> = {}, turns = 0): void => {
+    const base = typeof move === 'string' ? MOVES[move] : move
+    // What is changed in a move is said in the move's own sense (facing page-right), before the mirror.
+    const faced = dir === 1 ? { ...base, ...o } : mirror({ ...base, ...o })
+    const up = (lift - deck) / FIGHT.scale
+    keys.push({
+      f, e,
+      p: {
+        ...faced, lean: faced.lean + turns * TURN, x, y, ground: deck, scale: FIGHT.scale,
+        hip: [faced.hip[0], faced.hip[1] + up],
+        hands: [[faced.hands[0][0], faced.hands[0][1] + up, faced.hands[0][2]], [faced.hands[1][0], faced.hands[1][1] + up, faced.hands[1][2]]],
+        feet: [[faced.feet[0][0], faced.feet[0][1] + up], [faced.feet[1][0], faced.feet[1][1] + up]]
+      }
+    })
+  }
+  // The same key again `n` frames on: the pose is HELD.
+  const held = (n: number): void => { const k = keys[keys.length - 1]!; keys.push({ f: k.f + n, p: k.p, e: 'hold' }) }
+  // A whole number of turns is taken off (or put on) at a frame without the figure moving: the key before it is said again with the new count.
+  const unwind = (turns: number): void => { const k = keys[keys.length - 1]!; keys.push({ f: k.f, p: { ...k.p, lean: k.p.lean + turns * TURN }, e: 'hold' }) }
+  // A run from one place to another: a step every `every` frames.
+  const run = (f0: number, f1: number, a: V2, b: V2, dir: 1 | -1, every = 4, lift: (t: number) => number = () => 0): void => {
+    for (let f = f0, n = 0; f <= f1; f += every, n++) {
+      const t = (f - f0) / (f1 - f0)
+      put(f, n % 2 ? 'runB' : 'runA', a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, lift(t), dir, 'line')
+    }
+  }
+  // The strike of a heavy blow: the key before it is the wind-up; one frame before the contact the limb is most of the way out and the body is stretched (the smear); the contact is HELD.
+  const strike = (c: number, move: Move | StandPose, x: number, y: number, lift: number, dir: 1 | -1, hold = 2, o: Partial<StandPose> = {}, turns = 0): void => {
+    const w = keys[keys.length - 1]!
+    put(c, move, x, y, lift, dir, 'line', o, turns)
+    const h = keys.pop()!
+    if (c - w.f >= 2) keys.push({ f: c - 1, e: 'in', p: { ...mixPose(w.p, h.p, 0.6), stretch: h.p.stretch * 1.16, scale: FIGHT.scale } })
+    keys.push(h)
+    held(hold)
+  }
+  // What lands at a frame: which limb, and which way it travels on the page.
+  const lands = (f: number, kind: Mark['kind'], dir: 1 | -1, pick: Pick = 'far'): void => { marks.push({ f, kind, dir, pick }) }
+  // A flurry: at each contact the fist is out (held one frame more); between two contacts the other arm is already on its way.
+  const flurry = (contacts: readonly number[], at: (n: number, f: number) => [number, number, number], dir: 1 | -1, moves: readonly Move[], flat = false): void => {
+    contacts.forEach((c, n) => {
+      const [x, y, lift] = at(n, c)
+      const m = MOVES[moves[n % moves.length]!]
+      // `flat`: the fists stay in his own plane (on the back's narrow strip the helm is straight ahead, not nearer the lens).
+      put(c, flat ? { ...m, hands: [[m.hands[0][0], m.hands[0][1], 1], [m.hands[1][0], m.hands[1][1], 1]] } : m, x, y, lift, dir, 'in')
+      lands(c, 'punch', dir)
+      const next = contacts[n + 1]
+      if (next === undefined || next - c >= 3) held(1)
+    })
+  }
+
+  // ---- Beat 1, 8868 to 8928: the split, the launch, the first blow on the shield.
+  put(8868, POSES.power, START.x, START.y, 0, 1, 'hold')
+  put(8871, 'backWind', START.x, START.y)
+  put(8873, 'backhand', START.x, START.y, 0, 1, 'in'); held(2); lands(8873, 'parry', 1)
+  put(8879, 'crouch', START.x - 6, START.y)
+  put(8886, 'fly', 500, 552, 70, 1, 'in')
+  put(8891, 'flyCocked', 600, 549, 62, 1, 'line')
+  put(8894, 'windR', 628, 548, 58, 1, 'line', { feet: [[-40, 10], [-20, 4]], pitch: [0.9, 0.5] })
+  put(8897, 'airR', 632, 548, 56, 1, 'in'); held(2); lands(8897, 'punch', 1)
+  put(8906, 'tuck', 596, 554, 120, 1, 'out', {}, 1); unwind(-1)
+  put(8912, 'crouch', 560, 560, 0, 1, 'in')
+  put(8920, 'crouch', 520, 560, 0, 1, 'out', { hands: [[-30, 4, 6], [-6, 24, 8]] })
+  put(8927, 'guard', 520, 560, 0, 1, 'smooth', { lean: 0.22, hip: [-4, 24] })
+  // ---- Beat 2, 8928 to 8988: the spear, the leap onto the hull's back, the first flurry on the back of the helm.
+  put(8938, 'crouch', 520, 560)
+  put(8942, 'ball', 580, 558, 6, 1, 'line', {}, -0.5)
+  put(8946, 'ball', 640, 556, 0, 1, 'line', {}, -1); unwind(1)
+  // Three steps up the planted leg, then over the helm's shoulder, head down at the top.
+  run(8947, 8951, [655, 556], [722, 566], 1, 2, (t) => 16 + 120 * t)
+  put(8953, 'tuck', 812, 576, 268, 1, 'line', {}, -0.5)
+  // He stands on the strip of the back south of the long barrel, behind the helm, and faces west.
+  deck = DECK
+  const on = (f: number): number => bossAt(f).x + 62
+  const strip = (f: number): number => bossAt(f).y + 38
+  put(8956, 'windL', on(8956), strip(8956), DECK, -1, 'out', {}, 1); unwind(-1)
+  flurry([8958, 8962, 8966, 8969, 8972, 8975], (n, f) => [on(f) - n, strip(f), DECK + (n % 2 ? 5 : 0)], -1, ['punchL', 'punchR'], true)
+  put(8978, 'kickWind', on(8978) - 22, strip(8978), DECK + 8, -1, 'out', {}, 1); unwind(-1)
+  held(1)
+  strike(8982, 'spinKick', bossAt(8982).x - 1, strip(8982), DECK + 4, -1, 2); lands(8982, 'kick', -1)
+  put(8988, 'crouch', bossAt(8988).x + 40, strip(8988), DECK, -1)
+  deck = 0
+  // ---- Beat 3, 8988 to 9078: the rockets.
+  put(8995, 'tuck', 720, 480, 210, -1, 'out')
+  put(9000, 'crouch', 640, 440, 0, -1, 'in')
+  run(9001, 9021, [636, 442], [560, 470], -1)
+  run(9023, 9035, [548, 440], [521, 222], -1)
+  put(9037, 'crouch', 521, 214, 0, 1)
+  put(9041, 'fly', 610, 214, 70, 1, 'out')
+  put(9056, 'fly', 1040, 228, 62, 1, 'line')
+  put(9058, 'kickWind', 1090, 230, 66, 1, 'line')
+  put(9060, 'kick', 1110, 230, 70, 1, 'in'); held(2); lands(9060, 'parry', 1)
+  put(9066, 'crouch', 1180, 290, 0, -1, 'in')
+  run(9068, 9076, [1182, 300], [1165, 455], -1)
+  put(9077, 'windR', 1165, 455, 0, -1, 'line')
+  // ---- Beat 4, 9078 to 9108: the one hit he takes.
+  put(9078, 'rag', 1168, 453, 4, -1, 'hold')
+  put(9096, 'splat', 1352, 374, 62, 1, 'line', {}, 2); unwind(-2); held(2)
+  put(9106, 'spent', 1348, 392, 0, -1, 'in', { hip: [0, 12], feet: [[-16, 0], [22, 0]], hands: [[-30, 8, 5], [30, 6, 5]] })
+  put(9107, POSES.knees, 1345, 395, 0, 1)
+  // ---- Beat 5, 9108 to 9162: the roar.
+  put(9118, 'guard', 1330, 425, 0, -1)
+  put(9121, 'guard', 1330, 425, 0, -1)
+  put(9125, 'brace', 1330, 425, 0, -1, 'out')
+  put(9126, 'brace', 1334, 424, 0, -1, 'hold', { lean: -0.5 }); held(2)
+  put(9146, 'brace', 1476, 390, 0, -1, 'out', { lean: -0.52, hip: [-4, 19] })
+  put(9156, 'guard', 1476, 390, 0, -1, 'smooth', { hands: [[12, 34, 10], [30, 30, 8]] })
+  put(9161, 'crouch', 1478, 390, 0, -1)
+  // ---- Beat 6, 9162 to 9258: THE BIG FLURRY, 16 blows, all on the helm's face from the east and from above (the boss's nose is east, its face plane at x = 980).
+  // The long barrel lies on the boss's middle line, its muzzle at (1104, 544), 158 px up: he fights 12 px south of that line, above the barrel, so that it is behind him.
+  const LINE = 556
+  // The dash: 370 px in three frames, the right fist cocked all the way.
+  put(9163, 'flyCocked', 1300, 468, 96, -1, 'in')
+  put(9164, 'flyCocked', 1180, 520, 118, -1, 'line')
+  strike(9165, 'airR', 1104, LINE, 124, -1, 2); lands(9165, 'punch', -1)
+  flurry([9169, 9173, 9177, 9180, 9183, 9186, 9188, 9190], (n) => [1104 + (n % 2 ? 3 : -2), LINE, 118 + [0, 10, -6][n % 3]!], -1, ['airL', 'airR'])
+  held(1)
+  // The blade sweeps where he hung: he has dropped under it, and the drop is the wind-up of the uppercut.
+  put(9194, 'upWind', 1052, LINE, 0, -1, 'in')
+  put(9197, 'upWind', 1040, LINE, 0, -1, 'smooth', { hip: [-4, 12], hands: [[14, 34, 8], [6, 2, 8]] })
+  strike(9200, 'upper', 1016, LINE, 12, -1, 2); lands(9200, 'punch', -1, 'high')
+  // The blow carries him up and over the helm, turning; the leg goes straight up at the top.
+  put(9206, 'upper', 1012, LINE, 150, -1, 'out')
+  put(9212, 'tuck', 1000, LINE, 318, -1, 'out', {}, 1); unwind(-1)
+  put(9216, 'heelUp', 994, LINE, 300, -1)
+  strike(9219, 'heelDown', 991, LINE, 210, -1, 2); lands(9219, 'kick', -1, 'heel')
+  // Off the crown, down before the face.
+  put(9225, 'windL', 1085, LINE, 70, -1, 'smooth')
+  flurry([9228, 9231], (n) => [1073 + n * 3, LINE, 63 + n * 5], -1, ['hookL', 'hookR'])
+  put(9233, 'kickWind', 1062, LINE, 112, -1, 'line')
+  put(9234, 'spinKick', 1042, LINE, 122, -1, 'in'); held(1); lands(9234, 'kick', -1)
+  put(9236, 'backWind', 1084, LINE, 82, -1, 'line')
+  put(9238, 'backhand', 1080, LINE, 80, -1, 'in'); held(1); lands(9238, 'punch', -1)
+  // The long barrel fires along the line he hung on: he is over it, turning backward, knees at his chest. Then both feet, down the line of the shot.
+  put(9242, 'tuck', 1150, LINE, 330, -1, 'out', {}, -0.5)
+  put(9245, 'dropWind', 1192, LINE, 336, -1, 'smooth', {}, -1); unwind(1)
+  strike(9249, 'dropKick', 1062, LINE, 134, -1, 3); lands(9249, 'kick', -1)
+  put(9254, 'tuck', 1150, 520, 190, -1, 'out', {}, -0.5)
+  put(9257, 'crouch', 1240, 500, 0, -1, 'in', {}, -1); unwind(1)
+  // ---- Beat 7, 9258 to 9330: he runs at it, hands on the crown, both heels down on it, and off again the way he came.
+  put(9262, 'guard', 1240, 500, 0, -1)
+  run(9263, 9283, [1236, 502], [1066, 544], -1)
+  put(9285, 'crouch', 1054, 544, 0, -1, 'line')
+  deck = CROWN
+  put(9288, 'handstand', 942, 544, CROWN, -1, 'out')
+  put(9291, 'tuck', 926, 544, CROWN + 25, -1, 'line', {}, -0.5)
+  put(9292, 'stomp', 918, 544, CROWN, -1, 'in', {}, -1); held(1); unwind(1); lands(9292, 'kick', -1, 'low')
+  deck = 0
+  put(9298, 'tuck', 1030, 536, 300, -1, 'out', {}, -1); unwind(1)
+  put(9306, 'crouch', 1180, 500, 0, -1, 'in')
+  put(9318, 'crouch', 1320, 455, 0, -1, 'out', { hands: [[6, 24, 8], [30, 4, 6]] })
+  put(9330, 'guard', 1320, 455, 0, -1)
+  // ---- Beat 8, 9330 to 9438: three beams, three dodges, the face.
+  put(9338, 'guard', 1320, 455, 0, -1)
+  put(9342, 'slide', 1290, 461, 0, -1, 'out')
+  put(9350, 'slide', 1200, 478, 0, -1, 'out')
+  run(9352, 9360, [1190, 500], [1104, 640], -1)
+  put(9364, 'tuck', 1076, 662, 130, -1, 'out', {}, 0.5)
+  put(9370, 'crouch', 1050, 640, 0, -1, 'in', {}, 1); unwind(-1)
+  put(9373, 'slide', 980, 610, 0, -1, 'line')
+  put(9382, 'slide', 640, 520, 0, -1, 'line')
+  put(9385, 'crouch', 590, 590, 0, 1)
+  put(9390, 'fly', 640, 630, 150, 1, 'out', {}, -0.5)
+  put(9394, 'hammerUp', 705, 648, 236, 1, 'line', {}, -1); unwind(1)
+  put(9396, 'hammer', 712, 650, 158, 1, 'in'); held(2); lands(9396, 'punch', 1)
+  flurry([9401, 9404, 9407, 9410], (n) => [667 + n, 650, 122 + (n % 2) * 8], 1, ['airL', 'airR'])
+  put(9414, 'kickWind', 690, 650, 128, 1)
+  put(9417, 'kick', 728, 650, 131, 1, 'in'); held(2); lands(9417, 'kick', 1)
+  put(9427, 'tuck', 1020, 500, 320, -1, 'out', {}, -1); unwind(1)
+  put(9434, 'crouch', 1316, 369, 0, -1, 'in')
+  put(9437, 'guard', 1316, 369, 0, -1, 'smooth', { grip: [0, 0] })
+  // ---- Beat 9, 9438 to 9558: the volley struck back, the hand blasts.
+  put(9454, 'guard', 1316, 369, 0, -1, 'smooth', { grip: [0, 0] })
+  put(9457, 'guard', 1330, 300, 14, -1, 'out', { lean: 0.5, grip: [0, 0] })
+  put(9459, 'batR', 1330, 300, 0, -1)
+  put(9461, 'palmR', 1330, 300, 0, -1, 'in'); held(2)
+  put(9465, 'batL', 1330, 300, 0, -1, 'in'); held(1); lands(9465, 'parry', -1, 'high')
+  put(9470, 'palmR', 1328, 301, 0, -1, 'in'); held(2)
+  put(9476, 'batR', 1326, 302, 0, -1, 'in'); held(1); lands(9476, 'parry', -1, 'low')
+  put(9481, 'palmL', 1324, 303, 0, -1, 'in'); held(2)
+  put(9487, 'kickWind', 1322, 304, 0, -1)
+  put(9489, 'kick', 1322, 304, 0, -1, 'in'); held(1); lands(9489, 'parry', -1, 'far')
+  put(9494, 'palmR', 1320, 305, 0, -1, 'in'); held(2)
+  put(9500, 'windR', 1318, 306, 0, -1)
+  put(9502, 'elbow', 1318, 306, 0, -1, 'in'); held(1); lands(9502, 'parry', -1, 'high')
+  put(9506, 'palmL', 1316, 307, 0, -1, 'in'); held(2)
+  put(9511, 'bothWind', 1314, 308, 0, -1)
+  put(9513, 'both', 1314, 308, 0, -1, 'in', { hands: [[58, 60, 12], [60, 30, 13]] }); held(1); lands(9513, 'parry', -1, 'high')
+  // Rapid fire, the hands in turn, walking at it.
+  RAPID.forEach((f, n) => put(f, n % 2 ? 'palmL' : 'palmR', 1312 - n * 5, 309 + n * 2.6, 0, -1, 'in'))
+  // The last one is thrown from the air with both hands, down at the helm; it throws him back to his mark.
+  put(9544, 'crouch', 1270, 331, 0, -1, 'out')
+  put(9547, 'bothWind', 1262, 332, 150, -1, 'out')
+  put(9548, 'bothWind', 1260, 332, 172, -1, 'line')
+  strike(9550, 'both', 1264, 332, 170, -1, 2, AIMED)
+  put(9557, 'both', 1326, 332, 150, -1, 'out', AIMED)
+  // ---- Beat 10, 9558 to 9667: he lands on his mark, skids, stands, and watches it fall, breathing hard.
+  put(9565, 'crouch', MARK.x - 12, MARK.y, 0, -1, 'in')
+  put(9573, 'crouch', MARK.x, MARK.y, 0, -1, 'out', { hands: [[6, 24, 8], [30, 4, 6]] })
+  for (let f = 9584, n = 0; f <= 9644; f += 10, n++) put(f, 'spent', MARK.x, MARK.y, 0, -1, 'smooth', n % 2 ? { puff: 0, hip: [2, 25.5] } : { puff: 0.7, hip: [2, 28.5], hands: [[-33, 27, 5], [39, 26, 5]] })
+  put(9656, POSES.ready, MARK.x, MARK.y)
+  put(9666, POSES.ready, MARK.x, MARK.y)
+
+  keys.sort((a, b) => a.f - b.f)
+  return keys
+}
+const all = (): Key[] => (made ??= make())
+
+
+const eased = (t: number, e: Ease): number => (e === 'hold' ? 0 : e === 'line' ? t : e === 'out' ? 1 - (1 - t) ** 3 : e === 'in' ? t * t : t * t * (3 - 2 * t))
+
+// The aura he keeps through round two: low while he moves, a column for a few frames on the heaviest blows and through the two-handed blast.
+const COLUMNS: readonly [number, number, number][] = [[8897, 10, 1], [8982, 10, 1], [9165, 8, 1], [9200, 10, 1.2], [9219, 10, 1.2], [9249, 12, 1.5], [9396, 10, 1.2], [9546, 16, 1.5]]
+function flameAt(f: number): NonNullable<StandPose['flame']> {
+  let column = 0
+  for (const [from, long, high] of COLUMNS) if (f >= from && f < from + long) column = Math.max(column, high * (1 - (f - from) / long) ** 0.5)
+  const calm = f > 9572 ? Math.max(0.12, 0.3 - (f - 9572) / 300) : 0.3
+  return { k: calm + 0.25 * Math.min(1, column), burst: 0, grown: 1, ...(column > 0 ? { column } : {}) }
+}
+
+function poseOnly(film: number): StandPose | null {
+  if (!(film >= FIGHT.from) || film >= FIGHT.until) return null
+  const keys = all()
+  let i = 0
+  while (i + 1 < keys.length && keys[i + 1]!.f <= film) i++
+  const a = keys[i]!
+  const b = keys[i + 1]
+  if (!b || b.f <= a.f) return a.p
+  const t = eased((film - a.f) / (b.f - a.f), b.e)
+  return t <= 0 ? a.p : { ...mixPose(a.p, b.p, t), scale: FIGHT.scale }
+}
+
+// What the figure looks like at a film frame of round two; null outside it.
+export function fightPoseAt(film: number): StandPose | null {
+  const p = poseOnly(film)
+  return p ? { ...p, flame: flameAt(film) } : null
+}
+
+// The figure's middle: page px and the px above the floor. For the lens and for the boss's helm and guns.
+export function fightPlaceAt(film: number): [number, number, number] | null {
+  const p = poseOnly(film)
+  if (!p) return null
+  const c = toPage({ ...p, rise: 1, tip: Math.PI / 2 - 0.698 }, p.hip[0], p.hip[1] + 12, 0)
+  return [c.x, p.y, c.z]
+}
+
+// The figure stands upright in the film: a point of its plane on the page.
+const UP = Math.PI / 2 - 0.698
+const page = (p: StandPose, fx: number, fy: number, fz = 0): V3 => { const c = toPage({ ...p, rise: 1, tip: UP }, fx, fy, fz); return [c.x, c.y, c.z] }
+
+// The limb that lands: the fist or the shoe furthest along the blow, the highest, or the lowest.
+function limbAt(p: StandPose, kind: Mark['kind'], dir: 1 | -1, pick: Pick): V3 {
+  const feet = kind === 'kick' || (kind === 'parry' && pick === 'far' && p.feet[0][1] + p.feet[1][1] > 20)
+  const pts: V3[] = feet ? p.feet.map((f) => [f[0], f[1], 0] as V3) : p.hands.map((h) => [h[0], h[1], h[2]] as V3)
+  const score = (v: V3): number => (pick === 'far' || pick === 'heel' ? dir * v[0] : pick === 'high' ? v[1] : -v[1])
+  const best = score(pts[0]!) >= score(pts[1]!) ? pts[0]! : pts[1]!
+  const at = page(p, best[0], best[1], best[2])
+  const reach = feet ? 14 : 8
+  return pick === 'far' ? [at[0] + dir * reach, at[1], at[2]] : [at[0] + dir * 4, at[1], at[2] + (pick === 'high' ? 8 : -6)]
+}
+
+// The hand blasts: the frame the ball leaves the palm, the frame it lands, where on the boss (page px, px above the floor), how big.
+// Up to 9509 the boss is still turning to him, so those land on the coil's top at its middle; from 9521 its nose is held at -0.45 and they walk over crown, coil and breech.
+export const BLASTS: readonly { leave: number; land: number; to: V3; r: number; both?: boolean }[] = [
+  { leave: 9461, land: 9464, to: [838, 540, 188], r: 15 },
+  { leave: 9470, land: 9473, to: [818, 550, 186], r: 15 },
+  { leave: 9481, land: 9484, to: [846, 552, 187], r: 16 },
+  { leave: 9494, land: 9497, to: [812, 538, 186], r: 16 },
+  { leave: 9506, land: 9509, to: [832, 546, 190], r: 17 },
+  { leave: 9518, land: 9521, to: [923, 499, 232], r: 17 },
+  { leave: 9522, land: 9525, to: [829, 544, 188], r: 17 },
+  { leave: 9526, land: 9529, to: [900, 509, 236], r: 18 },
+  { leave: 9529, land: 9532, to: [760, 577, 189], r: 18 },
+  { leave: 9532, land: 9535, to: [940, 492, 225], r: 19 },
+  { leave: 9535, land: 9538, to: [812, 552, 186], r: 19 },
+  { leave: 9537, land: 9540, to: [915, 503, 236], r: 20 },
+  { leave: 9539, land: 9542, to: [733, 590, 189], r: 20 },
+  { leave: 9541, land: 9544, to: [930, 496, 230], r: 21 },
+  { leave: 9550, land: 9552, to: [923, 499, 215], r: 36, both: true }
+]
+// Where a blast leaves him: the palm furthest toward the boss; for the last one the middle of both palms.
+function palmAt(leave: number, both = false): V3 {
+  const p = poseOnly(leave)!
+  if (!both) return limbAt(p, 'punch', -1, 'far')
+  const a = page(p, p.hands[0][0], p.hands[0][1], p.hands[0][2])
+  const b = page(p, p.hands[1][0], p.hands[1][1], p.hands[1][2])
+  return [(a[0] + b[0]) / 2 - 10, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
+}
+
+// Every contact of the fight as the poses give it: the fists and shoes on the boss, the things struck away, the blasts where they land. The lists BLOWS and PARRIES say the same places; a test holds them to these.
+export function fightContacts(): Contact[] {
+  all()
+  const out: Contact[] = marks.map((m) => {
+    const at = limbAt(poseOnly(m.f)!, m.kind, m.dir, m.pick)
+    return { frame: m.f, kind: m.kind, x: at[0], y: at[1], z: at[2], from: [m.dir, 0] as [number, number] }
+  })
+  for (const b of BLASTS) {
+    const from = palmAt(b.leave, b.both)
+    const d = Math.hypot(b.to[0] - from[0], b.to[1] - from[1])
+    out.push({ frame: b.land, kind: 'blast', x: b.to[0], y: b.to[1], z: b.to[2], from: [(b.to[0] - from[0]) / d, (b.to[1] - from[1]) / d] })
+  }
+  return out.sort((a, b) => a.frame - b.frame)
+}
+
+export interface FightFx {
+  ghosts: { pose: StandPose; a: number }[]
+  blasts: { from: V3; to: V3; r: number; age: number; hit?: boolean }[]
+  hits: { x: number; y: number; z: number; r: number; age: number }[]
+}
+
+// How far the fastest point of him went between two frames, page px.
+function went(a: StandPose, b: StandPose): number {
+  let most = 0
+  const pair = (u: V3, v: V3): void => { most = Math.max(most, Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2])) }
+  pair(page(a, a.hip[0], a.hip[1]), page(b, b.hip[0], b.hip[1]))
+  for (const i of [0, 1] as const) {
+    pair(page(a, a.hands[i][0], a.hands[i][1], a.hands[i][2]), page(b, b.hands[i][0], b.hands[i][1], b.hands[i][2]))
+    pair(page(a, a.feet[i][0], a.feet[i][1]), page(b, b.feet[i][0], b.feet[i][1]))
+  }
+  return most
+}
+const GHOST = { from: 26, full: 90, a: [0.44, 0.3, 0.18, 0.09], most: 4, gap: 0.8 } as const
+const HIT = { long: 8, least: 24, more: 70, parry: 30 } as const
+const BALL = { tail: 0.42, stays: 2 } as const
+
+// After-images, hand blasts and flashes at the points of impact, as a pure function of the film frame.
+// ghosts: where he was a moment ago, newest first, drawn under him; only while a fist, a shoe or the whole of him moves fast.
+// blasts: a short fat ball from `from` (its tail) to `to` (its head); `hit` on the frames its head is on the boss.
+// hits: a flash and a ring at each contact, `age` frames old.
+export function fightFxAt(film: number): FightFx {
+  const now = poseOnly(film)
+  if (!now) return { ghosts: [], blasts: [], hits: [] }
+  const ghosts: FightFx['ghosts'] = []
+  const before = poseOnly(film - 1)
+  const speed = before ? went(before, now) : 0
+  if (speed > GHOST.from) {
+    const many = Math.min(GHOST.most, 2 + Math.floor((2 * (speed - GHOST.from)) / (GHOST.full - GHOST.from)))
+    for (let k = 1; k <= many; k++) {
+      const pose = poseOnly(film - k * GHOST.gap)
+      if (pose) ghosts.push({ pose, a: GHOST.a[k - 1]! })
+    }
+  }
+  const blasts: FightFx['blasts'] = []
+  for (const b of BLASTS) {
+    if (film < b.leave || film >= b.land + BALL.stays) continue
+    const from = palmAt(b.leave, b.both)
+    const t = Math.min(1, (film - b.leave) / (b.land - b.leave))
+    const s = Math.max(0, t - BALL.tail)
+    const along = (k: number): V3 => [from[0] + (b.to[0] - from[0]) * k, from[1] + (b.to[1] - from[1]) * k, from[2] + (b.to[2] - from[2]) * k]
+    blasts.push({ from: along(s), to: along(t), r: b.r, age: film - b.leave, ...(film >= b.land ? { hit: true } : {}) })
+  }
+  const hits: FightFx['hits'] = []
+  for (const b of BLOWS) if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.least + HIT.more * b.force, age: film - b.frame })
+  for (const b of PARRIES) if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.parry, age: film - b.frame })
+  return { ghosts, blasts, hits }
+}
+
+export const fightKeys = (): readonly { f: number }[] => all()

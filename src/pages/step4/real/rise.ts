@@ -1,5 +1,6 @@
 // What the power-up's gold lights round the figure: the floor, the near pane, the shield and the boss's near side, and the ring that runs out at the burst.
 import * as THREE from 'three'
+import { CUE, filmFrameNow } from '../../../boss/film/cues'
 import { finishState, powerPlan, standTilt } from '../../../boss/finish/index'
 import { ringAt } from '../../../boss/rise'
 import { GUARD, RISE_LIGHT as L, SOLID } from '../../../boss/tune'
@@ -22,6 +23,10 @@ export interface RiseLight {
 
 const clamp01 = (u: number): number => Math.min(1, Math.max(0, u))
 
+export const FILM_RING = { frames: 12 } as const
+export const FILM_GLOSS = { power: 0, reach: 60, up: 8, front: 42, out: 1.05, fist: 0 } as const
+export const FILM_FLOOR = { reach: 190, after: 0.4, eases: 6, pane: 0, boss: 0.35 } as const
+
 export function riseLight(): RiseLight | null {
   const i = finishNow()
   const pw = i?.power
@@ -29,10 +34,13 @@ export function riseLight(): RiseLight | null {
   const s = finishState(i)
   if (!s.up || s.fx.ring < 0.5) return null
   const flick = 0.85 + 0.15 * Math.sin(i.time * 23) * Math.sin(i.time * 7.3)
-  const level = clamp01((s.fx.aura - L.none) / (1 - L.none)) * flick * (s.fx.spill ?? 1)
+  const film = filmFrameNow()
+  const held = film === null ? 1 : 1 - (1 - FILM_FLOOR.after) * clamp01((film - CUE.POWERUP - FILM_RING.frames) / FILM_FLOOR.eases)
+  const lit = clamp01((s.fx.aura - L.none) / (1 - L.none)) * flick * (s.fx.spill ?? 1)
+  const level = lit * held
   const x = s.pose.x
   const y = s.pose.y
-  const since = i.time - pw.at - powerPlan(pw).end
+  const since = film === null ? i.time - pw.at - powerPlan(pw).end : ((film - CUE.POWERUP) / FILM_RING.frames) * L.ring.seconds
   const radius = ringAt(since)
   const ring = radius !== null ? { radius, strength: L.ring.most * (1 - since / L.ring.seconds) } : null
   const lamps: Emitter[] = []
@@ -42,22 +50,26 @@ export function riseLight(): RiseLight | null {
   const bx = boss ? boss.x - x : 0
   const by = boss ? boss.y - y : 0
   const far = Math.hypot(bx, by)
-  if (level > 0.01) {
+  if (lit > 0.01) {
     const big = s.pose.scale ?? 1
     const tilt = standTilt(s.pose.rise)
+    const glossAt = (h: readonly number[]): { x: number; y: number; z: number } => ({ x: x + big * h[0]! * FILM_GLOSS.out, y: y - big * ((h[1]! + FILM_GLOSS.up) * Math.cos(tilt) - (h[2]! + FILM_GLOSS.front) * Math.sin(tilt)), z: s.pose.ground + big * ((h[1]! + FILM_GLOSS.up) * Math.sin(tilt) + (h[2]! + FILM_GLOSS.front) * Math.cos(tilt)) })
     const light = (px: number, py: number, pz: number, power: number, reach: number): void => {
-      own.push({ x: x + big * px, y: y - big * (py * Math.cos(tilt) - pz * Math.sin(tilt)), z: s.pose.ground + Math.max(6, big * (py * Math.sin(tilt) + pz * Math.cos(tilt))), colour, power: power * level, reach: reach * big })
+      own.push({ x: x + big * px, y: y - big * (py * Math.cos(tilt) - pz * Math.sin(tilt)), z: s.pose.ground + Math.max(6, big * (py * Math.sin(tilt) + pz * Math.cos(tilt))), colour, power: power * lit, reach: reach * big })
     }
     if (L.fist.power > 0) {
-      for (const h of s.pose.hands) light(h[0] * L.fist.in, h[1] - L.fist.drop, h[2] + L.fist.front, L.fist.power, L.fist.reach)
+      const fists = film === null ? 1 : FILM_GLOSS.fist
+      if (fists > 0) for (const h of s.pose.hands) light(h[0] * L.fist.in, h[1] - L.fist.drop, h[2] + L.fist.front, L.fist.power * fists, L.fist.reach)
+      if (film !== null && FILM_GLOSS.power > 0) for (const h of s.pose.hands) own.push({ ...glossAt(h), colour, power: FILM_GLOSS.power * clamp01(s.fx.aura), reach: FILM_GLOSS.reach * big })
       light(0, L.foot.up, L.foot.front, L.foot.power, L.foot.reach)
     }
     const pane = SOLID.panes.reduce((a, b) => (Math.abs((b[0] + b[2]) / 2 - x) < Math.abs((a[0] + a[2]) / 2 - x) ? b : a))
     const face = x > pane[2] ? pane[2] + L.lamp.off : pane[0] - L.lamp.off
-    lamps.push({ x: face, y: Math.min(pane[3], Math.max(pane[1], y)), z: L.lamp.high, colour, power: L.lamp.power * level, reach: L.lamp.reach })
+    const paned = film === null ? 1 : FILM_FLOOR.pane
+    if (paned > 0) lamps.push({ x: face, y: Math.min(pane[3], Math.max(pane[1], y)), z: L.lamp.high, colour, power: L.lamp.power * level * paned, reach: L.lamp.reach })
     if (boss && far > GUARD.radius) {
       const k = (far - GUARD.radius - L.lamp.off) / far
-      lamps.push({ x: x + bx * k, y: y + by * k, z: L.lamp.high, colour, power: L.lamp.power * level, reach: L.lamp.reach })
+      lamps.push({ x: x + bx * k, y: y + by * k, z: L.lamp.high, colour, power: L.lamp.power * level * (film === null ? 1 : FILM_FLOOR.boss), reach: L.lamp.reach })
     }
   }
   if (ring && boss && far > GUARD.radius) {
@@ -169,6 +181,7 @@ export function lit(inner: PartMaker): PartMaker {
       const near = group.userData.near as THREE.Mesh
       const pool = group.userData.pool as THREE.Mesh
       const r = riseLight()
+      const reach = filmFrameNow() === null ? L.floor.reach : FILM_FLOOR.reach
       floor.visible = r !== null && r.level > 0.01
       ring.visible = r !== null && r.ring !== null
       near.visible = floor.visible && L.near.most > 0
@@ -177,7 +190,7 @@ export function lit(inner: PartMaker): PartMaker {
       if (pool.visible) {
         const u = (pool.material as THREE.ShaderMaterial).uniforms
         pool.position.set(r.x - 960, 540 - r.y, r.ground + 0.3)
-        pool.scale.set(L.floor.reach * 2, L.floor.reach * 2, 1)
+        pool.scale.set(reach * 2, reach * 2, 1)
         u.uK!.value = Math.min(1, L.pool.most * r.level)
         u.uWide!.value = L.pool.top
       }
@@ -191,7 +204,7 @@ export function lit(inner: PartMaker): PartMaker {
       }
       if (floor.visible) {
         floor.position.set(r.x - 960, 540 - r.y, r.ground + 0.4)
-        floor.scale.set(L.floor.reach * 2, L.floor.reach * 2, 1)
+        floor.scale.set(reach * 2, reach * 2, 1)
         ;(floor.material as THREE.ShaderMaterial).uniforms.uK!.value = L.floor.most * r.level
       }
       if (r.ring) {

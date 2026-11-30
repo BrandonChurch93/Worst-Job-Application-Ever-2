@@ -4,15 +4,18 @@ import * as THREE from 'three'
 import type { BossView } from '../boss/view'
 import { alone, whole, type SlicedMaker, type Steps } from '../boss/slices'
 import { lookKit } from '../boss/look1/kit'
+import { buttonAt } from '../boss/look1/pose'
 import { config } from '../config'
 import type { Emitter, PartMaker, RealContext } from '../real/types'
 import type { Shape } from '../stage/types'
 import { rise, seamLight } from './change'
 import { makeFinish, type BeamDriver } from './finish'
+import { beamOf } from './scorch'
 import { groundSteps } from './ground'
 import { makeLava, type Lava } from './lava'
 import { makeBodies, type Bodies } from './lava/bodies'
 import { slabAt } from './lava/slabs'
+import { roomLightNow } from './roomlight'
 import { studio } from '../post/studio'
 import { makeBeyond, type Beyond } from './beyond'
 import { filmFrameNow } from '../boss/film/cues'
@@ -21,6 +24,9 @@ import { ARENA, EYE, PAGE, PANES, PILLARS } from './layout'
 import { gunsSteps, makeBar, makeKit, makePanes, makePillars, poseBar, poseGun } from './props'
 import { makeWreck } from './wreck'
 import { makeFilmWounds } from './wounds'
+
+// By how much more the health bar's fill glows of itself once the room is dark (film only): 0.6 is 1.6 times its own glow by day.
+const BAR_FILL_GLOW = 0.6
 
 export { ARENA, MIDDLE, PANES, PILLARS, SEAMS, SLABS } from './layout'
 export { solids, standing, brokenBy, breaksBox } from './solids'
@@ -62,6 +68,7 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
   const ghosts: THREE.MeshPhysicalMaterial[] = []
   // How far a lens has faded each pillar out of its way, as last posed.
   const fadedOut: number[] = []
+  // The film's own stuff for the health bar's fill.
   const glasses: [THREE.MeshPhysicalMaterial, THREE.MeshPhysicalMaterial][] = []
   const thin = <T extends THREE.MeshPhysicalMaterial>(m: T): T => {
     const g = studio(m.clone())
@@ -165,7 +172,10 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
       }
       bodies.pose(frame, Math.min(1, Math.max(0, o.upright?.() ?? 0)))
       if (!lava) root.add((lava = makeLava(seed)).object)
-      lava.pose(light, bodies.slabs.map((g) => g.matrix))
+      lava.pose(light, bodies.slabs.map((g) => g.matrix), view.boss, (o.beam ?? beamOf)(view), buttonAt(view))
+      // The health bar's fill, fixed to the screen, wears a copy of its orange that gives off its own light; that light is raised as the room darkens, so that the fill stays bright beside the lava.
+      const worn = bar.bar.fill.material as THREE.MeshStandardMaterial
+      if (worn !== kit.orange && worn.isMeshStandardMaterial) worn.emissiveIntensity = 1 + BAR_FILL_GLOW * roomLightNow()
     } else {
       if (lava) lava.object.visible = false
       if (bodies) bodies.pose(null, 0)
@@ -243,7 +253,11 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
           carry(p.foot, by(pillarSlab[i]!))
         })
       }
-      panes.list.forEach((p, i) => { for (const o of [p.root.parent!, p.foot, p.shade]) carry(o, by(paneSlab[i]!)) })
+      panes.list.forEach((p, i) => {
+        for (const o of [p.root.parent!, p.foot, p.shade]) carry(o, by(paneSlab[i]!))
+        // A pane that a lens has faded out of its way takes its rail and its shade with it (both are set anew at every pose).
+        if ((faded?.[PANES[i]!.id] ?? 0) >= 0.5) p.foot.visible = p.shade.visible = false
+      })
       guns.list.forEach((g, i) => carry(g.root, by(gunSlab[i]!)))
     } else if (rests.size) settle()
     // The surge of light as the page splits.

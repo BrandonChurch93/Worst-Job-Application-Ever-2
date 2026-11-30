@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { PLACE2, bossGaitAt, bossPlaceAt, bossStandAt } from '../src/boss/film/act'
+import { PLACE2, TURNS, bossAimAt, bossGaitAt, bossPlaceAt, bossStandAt, bossTurnAt } from '../src/boss/film/act'
 import { CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 import { newFight } from '../src/boss/fight'
 import { viewNow, viewOf } from '../src/boss/viewof'
@@ -20,7 +20,7 @@ describe('in the film the boss of round two stands where one table of the frame 
         const v = viewOf({ clock: 60, film: frame, unfold: 1, fight, base: 0, fell: -1, pressed: false, arrow })!
         expect([v.boss.x, v.boss.y, v.boss.heading], `frame ${frame}`).toEqual([at.x, at.y, at.heading])
         expect([v.boss.walked, v.boss.vx, v.boss.vy]).toEqual([gait.walked, gait.vx, gait.vy])
-        expect(v.boss.guns.map((g) => g.aim)).toEqual([at.heading, at.heading])
+        expect(v.boss.guns.map((g) => g.aim)).toEqual([bossAimAt(frame), bossAimAt(frame)])
         expect(bossPlaceAt(frame)).toEqual(at)
       }
     }
@@ -40,6 +40,19 @@ describe('in the film the boss of round two stands where one table of the frame 
     expect(all.walked).toBeCloseTo(Math.hypot(960 - 882, 548 - 545) + Math.hypot(882 - 829, 545 - 544), 6)
     expect([all.vx, all.vy]).toEqual([0, 0])
     expect(PLACE2[PLACE2.length - 1]![0]).toBe(CUE.FALL)
+  })
+
+  it('he turns to the arrow of round two no faster than the rate, and holds the three headings the fight asked for', () => {
+    for (let f = CUE.ROUND2; f < CUE.FALL; f++) expect(Math.abs(bossTurnAt(f + 1) - bossTurnAt(f)), `frame ${f}`).toBeLessThanOrEqual(TURNS.rate + 1e-9)
+    expect(bossTurnAt(CUE.ROUND2)).toBe(TURNS.from)
+    for (const [from, to, at] of TURNS.holds) {
+      const first = bossTurnAt(from)
+      for (let f = from; f <= to; f++) expect(bossTurnAt(f)).toBe(first)
+      if (at !== null) expect(Math.sin(first - at)).toBeCloseTo(0, 9)
+      if (at !== null) expect(Math.cos(first - at)).toBeCloseTo(1, 9)
+    }
+    expect(bossTurnAt(CUE.PRESS)).toBe(bossTurnAt(CUE.FALL))
+    for (const f of [8900, 9100, 9400]) expect(Math.abs(bossAimAt(f) - bossTurnAt(f))).toBeLessThanOrEqual(TURNS.guns)
   })
 
   it('the film as it is played gives the table at every frame it draws from round two to the fall, at least twelve of them', () => {
