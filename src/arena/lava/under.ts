@@ -30,7 +30,7 @@ export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reac
     const c = UNDER.colour.map((v) => (v * strength).toFixed(4)).join(', ')
     shader.fragmentShader =
       'uniform float lavaUnder;\n' +
-      (dark < 1 ? shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n\tif ( lavaUnder > 0.0 ) diffuseColor.rgb *= mix( 1.0, ${dark.toFixed(3)}, min( 1.0, lavaUnder * 2.5 ) );`) : shader.fragmentShader).replace(
+      (dark < 1 ? shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n\tif ( lavaUnder > 0.0 ) diffuseColor.rgb *= mix( 1.0, ${dark.toFixed(3)}, min( 1.0, lavaUnder * 14.0 ) );`) : shader.fragmentShader).replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 	if ( lavaUnder > 0.0 ) {
