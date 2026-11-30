@@ -5,6 +5,7 @@ import { CUE, SCENE, type CueName } from '../../boss/film/cues'
 import { config } from '../../config'
 import type { Acting, CursorPose } from '../body'
 import type { LookMaker } from '../contract'
+import { FEEL, FEEL_KEYS, type Feel } from './feel'
 
 type V2 = [number, number]
 
@@ -227,6 +228,19 @@ export function moodAt(t: number): Acting | null {
   return t >= at('ROUND1') + 1.2 && t < at('STRAFE') ? 'nervous' : mood
 }
 
+// The feeling is drawn, never played: the mood of the last `MOOD.over` s, evened out, so that a cue changes the face and not the way the arrow moves.
+export const MOOD = { over: 0.36, looks: 6 } as const
+export function feelAt(t: number, own: Feel): Feel {
+  const f = { ...own }
+  for (const key of FEEL_KEYS) f[key] = 0
+  for (let i = 0; i < MOOD.looks; i++) {
+    const m = moodAt(t - (MOOD.over * i) / MOOD.looks)
+    const from = m ? FEEL[m] : own
+    for (const key of FEEL_KEYS) f[key] += from[key] / MOOD.looks
+  }
+  return f
+}
+
 export function directed(m: Marks | undefined, t: number, x: number, y: number): Marks {
   const n: Marks = { ...(m ?? { t }), t }
   if (!n.b && t >= at('HIT3') && t < thirdEnds()) n.b = [x, y]
@@ -239,13 +253,15 @@ export function filmed(p: CursorPose, m: Marks, v: V2): CursorPose {
   const o = actOf(m)
   const pain = woundsOf(m.t, o)
   const fight = m.t >= at('ROUND1') && m.t < at('DOWN')
-  const feel = fight ? { ...p.feel, melt: Math.min(p.feel.melt, CAP.melt), pale: Math.min(p.feel.pale, CAP.pale) } : p.feel
+  const felt = feelAt(m.t, p.feel)
+  const feel = fight ? { ...felt, melt: Math.min(felt.melt, CAP.melt), pale: Math.min(felt.pale, CAP.pale) } : felt
+  const acting = moodAt(m.t) ?? p.acting
   const fast = Math.hypot(v[0], v[1])
   if (pain.gold > 0 && o.own < 0.5 && fast > STREAK.from) {
     const k = ramp(fast, STREAK.from, STREAK.full) * pain.gold
     pain.streak = [-v[0] * STREAK.long * k, -v[1] * STREAK.long * k]
   }
-  if (o.own <= 0) return { ...p, feel, pain }
+  if (o.own <= 0) return { ...p, acting, feel, pain }
   const c = Math.cos(o.spin)
   const s = Math.sin(o.spin)
   const x = o.cx - (CENTRE[0] * c - CENTRE[1] * s) * o.scale
@@ -253,7 +269,7 @@ export function filmed(p: CursorPose, m: Marks, v: V2): CursorPose {
   const k = 1 - o.own
   const near = p.spin + TAU * Math.round((o.spin - p.spin) / TAU)
   return {
-    ...p, feel, x: mix(x, p.x, k), y: mix(y, p.y, k), z: mix(o.z, p.z, k), spin: mix(o.spin, near, k), lean: p.lean * k, squash: mix(o.squash, p.squash, k), scale: mix(o.scale, p.scale, k), bend: mix(o.bend, p.bend, k),
+    ...p, acting, feel, x: mix(x, p.x, k), y: mix(y, p.y, k), z: mix(o.z, p.z, k), spin: mix(o.spin, near, k), lean: p.lean * k, squash: mix(o.squash, p.squash, k), scale: mix(o.scale, p.scale, k), bend: mix(o.bend, p.bend, k),
     damage: p.damage.filter((d) => d !== 'flattened'), wounds: p.wounds.filter((w) => w.kind !== 'flattened'), pain
   }
 }

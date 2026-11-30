@@ -2,7 +2,7 @@ import { config, stepHz } from '../config'
 import { hash01 } from '../core/random'
 import type { Emit } from '../stage/types'
 import { FEEL, FEEL_EASE, FEEL_KEYS, freshFeel, reactionPose, type Feel } from './act/feel'
-import { directed, filmed, moodAt, type Marks, type Pain } from './act/pain'
+import { directed, filmed, type Marks, type Pain } from './act/pain'
 import { OUTLINE, STRIP_AXIS, UNIT } from './contract'
 
 export const ACTING = ['plain', 'confident', 'nervous', 'shocked', 'angry', 'scared', 'proud', 'exhausted'] as const
@@ -435,8 +435,6 @@ export class CursorBody {
   direct(time: number): void {
     const s = this.s
     s.film = directed(s.film, time, s.x, s.y)
-    const mood = moodAt(time)
-    if (mood && mood !== s.acting) this.act(mood)
   }
 
   // Laid flat on the ground for `seconds`: the outline is drawn `scale` times its size in both directions and lies on the ground with no height under it. Then it springs back, once past its size.
