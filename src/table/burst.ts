@@ -2,5 +2,5 @@
 export const BURST = { on: true, name: 'burst', loot: 3, shards: 18, out: [2.5, 11], up: [5, 15], fall: 34, bounce: 0.45, from: 0.5, seconds: 0.7, fade: 0.25, long: 0.3, wide: 0.1, hot: [3.6, 2.0, 0.5], cold: [1.6, 0.3, 0.05], ring: 0.4, cores: [0, 0.2, 0.32, 0.55], hard: [1, 0, 2, 2, 3], flash: 0.04, short: 0.33, dim: 0.5, light: 1.0, tick: 1 / 240 }
 // The name a burst's strike carries for the steel ball `i`.
 export const burstId = (i: number): string => `steel.${i}.burst`
-// The lamp on the ball with the arrow while the machine stands at the save, so that the arrow reads white. `off`: how far from the ball's middle it hangs toward the camera, in balls; `power`, `reach`: as a strike's lamp, the reach in balls; `colour`: its light.
-export const LAMP = { off: 1.3, power: 1.2, reach: 2.4, colour: [1, 1, 1] }
+// The lamp on the ball with the arrow while the machine stands at the save, so that the arrow reads white. `off`: how far from the ball's middle it hangs toward the camera, in balls; `power`, `reach`: as a strike's lamp, the reach in balls; `colour`: its light. `lens`: how many times its own strength the arrow's lamp inside the ball shines from the camera's side at full level, in place of from the arrow's own face. `fill`: how much even light from all sides is added to the arrow at full level, as a share of the lamp's own, so that a face turned from the lens is lit as well.
+export const LAMP = { off: 1.3, power: 1.2, reach: 2.4, colour: [1, 1, 1], lens: 1.5, fill: 1.6 }

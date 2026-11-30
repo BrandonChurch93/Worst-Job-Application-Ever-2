@@ -13,6 +13,7 @@ import { keyOf } from '../lights/key'
 import { backFragment, decalFragment, decalVertex, dropFragment, dropVertex, frontFragment, shellVertex, SQUASH, WALL } from './glsl'
 import { BOXES, LAMPS, lightAt, washAt, type Light, type RGB } from './lamps'
 import { FAST, fastAt } from './fast'
+import { LAMP } from '../../burst'
 import { line, TUBE } from '../frame/loader'
 
 export const PART = 'clear-ball'
@@ -484,8 +485,14 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const lamp = most * (1 - (1 - FAST.arrow) * fast)
   const lit = INSIDE.key * lamp
   sealed.light.value.set(inside[0] * lit, inside[1] * lit, inside[2] * lit)
-  sealed.fill.value.set(inside[0] * INSIDE.fill * lamp, inside[1] * INSIDE.fill * lamp, inside[2] * INSIDE.fill * lamp)
-  sealed.from.value.set(SOFT_DIR.x, SOFT_DIR.y, SOFT_DIR.z, INSIDE.face)
+  const hero = ctx.byId.get('fx.hero')
+  const beam = hero?.v?.[5] ?? 0
+  const even = (INSIDE.fill + LAMP.fill * beam) * lamp
+  sealed.fill.value.set(inside[0] * even, inside[1] * even, inside[2] * even)
+  if (beam > 0 && hero && hero.v) {
+    toward.set(hero.v[0]! - hero.x, hero.y - hero.v[1]!, hero.v[2]! - hero.z0 - r).normalize().multiplyScalar(LAMP.lens * beam)
+    sealed.from.value.set(SOFT_DIR.x * (1 - beam) + toward.x, SOFT_DIR.y * (1 - beam) + toward.y, SOFT_DIR.z * (1 - beam) + toward.z, INSIDE.face * (1 - beam))
+  } else sealed.from.value.set(SOFT_DIR.x, SOFT_DIR.y, SOFT_DIR.z, INSIDE.face)
   u.uDrop!.value = L.drop
   u.uTrue!.value = debug.grade === 'true' ? 1 : 0
   u.uOpen!.value = jaws ? open : smooth(open / PARTING.swung)
