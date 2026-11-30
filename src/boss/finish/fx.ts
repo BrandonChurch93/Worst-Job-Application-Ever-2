@@ -174,6 +174,9 @@ function duskStuff(): THREE.ShaderMaterial {
   })
 }
 
+// px behind the beam's root, away from a low lens, at which the fire's flare stands: the hands are in front of it and hide it.
+const FLARE_BACK = 34
+
 function ballStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...add,
@@ -690,6 +693,13 @@ export function makeFinishFx(): FinishFx {
       ;(f.uAim!.value as THREE.Vector2).set(Math.cos(b.aim), -Math.sin(b.aim))
       f.uSize!.value = big * (120 + 70 * b.power) * (0.5 + 0.5 * b.open) * (1 + 1.6 * Math.exp(-b.age * 9))
       flare.position.set(b.x - 960, 540 - b.y, b.z + 2)
+      const low = fx.lens && fx.lens.low > 0.5 ? fx.lens : null
+      flareMat.depthTest = low !== null
+      if (low) {
+        const dx = b.x - 960 - low.eye[0], dy = 540 - b.y - low.eye[1], dz = b.z + 2 - low.eye[2]
+        const back = (FLARE_BACK * big) / Math.max(1, Math.hypot(dx, dy, dz))
+        flare.position.set(b.x - 960 + dx * back, 540 - b.y + dy * back, b.z + 2 + dz * back)
+      }
       const s = (0.4 + 0.6 * b.power) * b.open * (0.92 + 0.08 * Math.sin(time * 61))
       const c = Math.cos(b.aim)
       const sn = Math.sin(b.aim)

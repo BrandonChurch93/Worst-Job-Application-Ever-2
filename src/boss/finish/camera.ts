@@ -110,7 +110,7 @@ const ROWS: Row[] = [
   { name: 'dive', after: 'arms', from: 0, view: 'charge', dive: true, fade: ['pane.0', 'pane.1'] },
   { name: 'face', after: 'arms', from: 0.5, view: 'charge', a: wider(CAMERA.charge, 1.12), b: wider(CAMERA.charge, 0.92), glass: 0.2, fade: ['pane.0', 'pane.1'] },
   { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 116], az: -318, el: -8.4, tall: 380, fov: 60 }, b: { at: [0, 0, 84], az: -314, el: -8.4, tall: 240, fov: 60 }, room: 0.2, fade: ['pane.0', 'pane.1'] },
-  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: { at: [58, 6, 62], az: -218, el: 8, tall: 215, fov: 56 }, b: { at: [50, 6, 60], az: -222, el: 9, tall: 255, fov: 56 }, ease: 'smooth', sharp: [0, 0, 58], open: 0.3, glass: 0.25, fade: ['pane.0', 'pane.1'] },
+  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: { at: [62, 4, 60], az: -240, el: 6, tall: 200, fov: 56 }, b: { at: [56, 4, 60], az: -243, el: 7, tall: 235, fov: 56 }, ease: 'smooth', sharp: [0, 0, 58], open: 0.3, glass: 0.25, fade: ['pane.0', 'pane.1'] },
   { name: 'room', after: 'fire', from: 27 / 60, view: 'fire', a: { at: [196, 46, 48], az: 97, el: 7, tall: 345, fov: 50 }, b: { at: [196, 46, 48], az: 97, el: 7, tall: 320, fov: 50 }, glass: 0.25, fade: ['pane.0', 'pane.1'] },
   { name: 'hit', after: 'fire', from: 93 / 60, view: 'fire', a: { at: [392, 92, 40], az: 72, el: 21, tall: 500, fov: 50 }, b: { at: [392, 92, 40], az: 66, el: 23, tall: 540, fov: 50 }, sharp: [392, 92, 40], open: 0.3, glass: 0.25, fade: ['pane.1'] },
   { name: 'apart', after: 'fire', from: 142 / 60, view: 'fire', a: { at: [410, 92, 30], az: -222, el: 38, tall: 560, fov: 50 }, b: APART, sharp: [392, 92, 30], open: 0.3, glass: 0.25, fade: ['pane.1'] },
