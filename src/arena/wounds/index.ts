@@ -285,7 +285,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
           const shade = (facing: number): number[] => { const k = 0.2 + 0.62 * (0.5 + 0.5 * facing); return [k, k * 0.97, k * 0.94, 1] }
           return [[1, shade(-toKey)], [1 + (wide * 0.45) / s.half, shade(-toKey)], [1 + (wide * 0.45) / s.half, shade(toKey)], [1 + wide / s.half, shade(toKey)]].map(([u, col]) => raft.marks.add(s.x + side * s.nx * s.half * (u as number), s.y + side * s.ny * s.half * (u as number), 0.42, { aCol: col as number[], aLife: plain }))
         }),
-        glow: [-T.glow, 0, T.glow].map((u, k) => raft.glow.add(s.x + s.nx * u, s.y + s.ny * u, 0.5, { aCol: [1, 1, 1, k === 1 ? 0.5 : 0], aLife: [s.born, T.cool, 1, T.kept] }))
+        glow: [-T.glow, 0, T.glow].map((u, k) => raft.glow.add(s.x + s.nx * u, s.y + s.ny * u, 0.5, { aCol: [1, 1, 1, k === 1 ? 0.42 : 0], aLife: [s.born, T.cool, 1, T.kept * 0.5] }))
       }
     })
     const [p, q] = rows as [typeof rows[0], typeof rows[0]]

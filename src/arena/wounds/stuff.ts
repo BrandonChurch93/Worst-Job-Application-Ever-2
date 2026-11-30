@@ -150,15 +150,18 @@ void main() {
 #ifdef GLOW
   // Added light: next to nothing by day, where the pale floor would hide it, the wound's own light in the dark room.
   // A mark whose third number is 2 is the flash of the blow itself: seen by day as well, gone in a few frames.
-  gl_FragColor = vec4( wLava( 0.3 + 0.5 * heat ) * heat * vCol.a * min( 1.0, vLife.z ) * ( vLife.z > 1.5 ? 0.55 + 0.45 * uNight : 0.03 + 0.97 * uNight ), 1.0 );
+  gl_FragColor = vec4( wLava( 0.3 + 0.5 * heat ) * heat * vCol.a * min( 1.0, vLife.z ) * ( vLife.z > 1.5 ? 0.55 + 0.45 * uNight : 0.03 + 0.97 * uNight * uNight ), 1.0 );
 #else
-  vec3 c = mix( vCol.rgb * uDim, wLava( min( heat, 0.5 + 0.5 * uNight ) ) * ( 0.85 + 0.65 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.3, heat ) );
+  // What stays molten is not one flat colour: a dark crust in pieces with the bright melt between them.
+  float crust = wNoise( vP * 0.31 ) * 0.65 + wNoise( vP * 0.9 ) * 0.35;
+  float melt = heat * smoothstep( 0.3, 0.62, crust ) * ( 0.7 + 0.9 * crust );
+  vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, 0.62 + 0.38 * uNight ) ) * ( 0.95 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
   // Soot does not end on a line: it breaks up into flecks where it thins.
   float a = vCol.a;
   float ragged = smoothstep( 0.2, 0.5, a + 0.62 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.34 * ( wNoise( vP * 0.42 ) - 0.5 ) );
   if ( vLife.y < 0.0 ) {
     // Thin soot is a warm brown, thick soot a grainy char.
-    c = mix( vec3( 0.47, 0.39, 0.32 ), vCol.rgb * ( 0.7 + 0.9 * wNoise( vP * 0.9 ) ) + 0.05 * wNoise( vP * 0.21 ), smoothstep( 0.3, 0.8, a ) ) * uDim;
+    c = mix( vec3( 0.3, 0.235, 0.18 ), vCol.rgb * ( 0.7 + 0.9 * wNoise( vP * 0.9 ) ) + 0.05 * wNoise( vP * 0.21 ), smoothstep( 0.3, 0.8, a ) ) * uDim;
     a = ragged * ( 0.3 + 0.7 * a );
   }
   gl_FragColor = vec4( c, a * min( 1.0, 0.3 + age * 14.0 ) );
@@ -254,7 +257,7 @@ void main() {
   float grain = wNoise( vAt.xy * 0.33 + vAt.z * 0.21 );
   float heat = ( uLife.z + ( 1.0 - uLife.z ) * exp( -age / uLife.y ) ) * smoothstep( 0.0, 0.75, vK ) * ( 0.72 + 0.56 * grain );
   // By day nothing of it burns brighter than orange.
-  vec3 hot = wLava( min( heat, 0.55 + 0.45 * uNight ) ) * ( 0.9 + 0.6 * uNight );
+  vec3 hot = wLava( min( heat, 0.42 + 0.5 * uNight ) ) * ( 0.9 + 0.6 * uNight );
   vec3 metal = mix( vec3( 0.06, 0.05, 0.05 ), vec3( 0.27, 0.26, 0.26 ), grain * vK ) * uDim;
   gl_FragColor = vec4( mix( metal, hot, smoothstep( 0.06, 0.3, heat ) ), 1.0 );
 }

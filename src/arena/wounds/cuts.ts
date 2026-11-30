@@ -18,7 +18,7 @@ export const CUT = {
   // Kept free of the boss's home.
   home: { x: 960, y: 548, clear: 190 },
   // The cut face: seconds it cools in, and the share of its heat it keeps.
-  cool: 2.6, kept: 0.16
+  cool: 1.3, kept: 0.16
 } as const
 
 const span = (r: readonly number[], u: number): number => r[0]! + (r[1]! - r[0]!) * u
