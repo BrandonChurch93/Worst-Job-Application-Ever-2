@@ -11,6 +11,7 @@ import { ARENA, EYE, PAGE, SEAMS } from './layout'
 import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
 import { roomDimNow, roomLightNow, roomShaftNow, setRoomStroke } from './roomlight'
 import { breaksBox, standing } from './solids'
+import { clearOfBar } from './lava/bar'
 
 // Every number of this file. Lengths in page px, times in s, colours in linear light.
 export const BEYOND = {
@@ -561,10 +562,10 @@ export function makeBeyond(seed: number): Beyond {
   shadows.frustumCulled = false
   shadows.renderOrder = shadows.userData.order = BEYOND.veil.order - 1
 
-  const emberMat = moteStuff(true)
+  const emberMat = clearOfBar(moteStuff(true))
   emberMat.uniforms.uColour!.value.set(...BEYOND.ember.colour)
   emberMat.uniforms.uHigh!.value = BEYOND.ember.rise
-  const ashMat = moteStuff(false)
+  const ashMat = clearOfBar(moteStuff(false))
   ashMat.uniforms.uColour!.value.set(...BEYOND.ash.colour)
   ashMat.uniforms.uHigh!.value = BEYOND.ash.fall
   const embers = new THREE.Points(motes(seed, 830, BEYOND.ember.count, BEYOND.ember.size, BEYOND.ember.life, true), emberMat)

@@ -74,6 +74,7 @@ export class App {
   readonly rig = new LightRig()
   readonly camera = new THREE.PerspectiveCamera()
   private films = new Map<string, Stage>()
+  private gated = new Map<string, boolean>()
   private rests = new Map<string, Stage>()
   private counts = new Map<string, { triangles: number; drawCalls: number }>()
   private seen = new Set<string>()
@@ -188,6 +189,12 @@ export class App {
     if (!pageUnits.includes(unit)) throw new Error(`No page called "${unit}"`)
   }
 
+  // A stage stepped on one side of the film's clock is never carried to the other.
+  private gate(unit: string, on: boolean): void {
+    if (this.gated.has(unit) && this.gated.get(unit) !== on) this.films.delete(unit)
+    this.gated.set(unit, on)
+  }
+
   film(unit: string): Stage {
     this.unit(unit)
     let s = this.films.get(unit)
@@ -250,6 +257,7 @@ export class App {
   still(spec: StillSpec): { frame: Frame; pose: CameraPose; page: PageLogic; size?: { width: number; height: number } } {
     const sheet = this.sheet(spec)
     if (sheet) return sheet
+    if (spec.beat) this.gate(spec.page, false)
     const stage = spec.beat ? this.film(spec.page) : this.rest(spec.page)
     const time = this.momentOf(spec)
     const page = stage.page
@@ -396,6 +404,8 @@ export class App {
     this.tier = tier
     this.setLevel(null)
     this.engine.setSize(this.format.width, this.format.height)
+    setFilmFrame(frameIndex)
+    this.gate(unit, true)
     const pose = (s: number) => {
       setFilmFrame(frameIndex + s * open * config.film.fps)
       roomLightApply()
@@ -425,7 +435,10 @@ export class App {
     try {
       for (const frameIndex of frames) {
         const { unit, time } = this.filmMoment(frameIndex)
+        setFilmFrame(frameIndex)
+        this.gate(unit, true)
         const pose = (s: number) => {
+          setFilmFrame(frameIndex + s * open * config.film.fps)
           const f = this.filmFrame(unit, time + s * open)
           this.put(f.frame, f.page, f.pose)
           this.setCamera(f.pose)
@@ -435,6 +448,7 @@ export class App {
         pose(0)
         this.hole.probed = false
         await this.engine.picture(this.shot(pose), { samples: HOLE.probe.samples, frame: frameIndex + 1, diagnostic: 'beauty' })
+        setFilmFrame(null)
         if (this.hole.probed) met.push(frameIndex)
       }
     } finally {
