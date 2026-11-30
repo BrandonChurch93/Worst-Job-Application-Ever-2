@@ -1923,3 +1923,36 @@ Decisions and facts:
 - Knees were told wrong: `legsAt` solved the knee with the short legs of the live site (200 and 210 units), the film's legs are 1.9 times as long. `BODY.legs` 1.9 pinned to `TALL.legs`; test compares the told knee to the drawn one.
 - A1: `STAB` and `stabAt` in act.ts, leg 0 (south fore at heading -3.19). One function `legActAt(frame, leg)` serves dread.ts and `legsAt`, so the told leg carries both acts. No dragged gash: that would be a new row in the list of breaks and waits for the lead's word. Sparks and a 3 frame flash where the point lands.
 - The bolt (9239 to 9243) and the leg sweep (9194) are not in the film's present lens; asked of the camera helper.
+
+## 21:10Z to 21:45Z
+
+Mails in: lead 21:09Z (six items), lead 21:17Z (the fallen button has ONE size, 177 by 57.5 at (960, 650), top 17 px; BUTTON = [226, 61] stays and is only the beam's margin box; one comment line there, no number changed), camera helper (b029f52a: arrowAt follows the fighting figure 8868 to 9666; row 'beams-west' for the third beam), fight helper 21:28Z (takes the stab leg as drawn and re-seats his steps on `legsAt`; likes the nose starting after him at 9345; sparks are to be short streaks, lead's ruling to him of 21:26Z). Mails out: lead 21:13Z (button size MEASURED 177 by 57.5), arena and wreck 21:13Z, camera 21:18Z (frames and page places of the bolt, the leg blade and the spear), fight 21:27Z, lead 21:38Z with the sheet.
+
+Decisions and facts:
+- A1 (cc21461d): knee -1 so the arrow's middle is 34 px or more from the leg; test `tests/c8s-boss-stab.test.ts`.
+- Lamps as a death (5a980d2c, 7ccfca11, e1c35ab2): every orange line of the body but the capsule dies with the lamps. First try, floor 0.12 on the colour alone: still read orange (MEASURED rib about (164, 79, 23) at 9546), because gloss and the lava's light kept it. Now floor `STATE.dead.warm` 0.02 and clearcoat, environment and specular dimmed with it. The barrel droops `STATE.dead.droop` 0.22 rad in each dark run. On the stills the orange goes to a dull brown, not black; it still reads as a dimming.
+- Slip on the orange, second time: 5a980d2c and 7ccfca11 put the copy (`kit.warm`) on the legs and hoses at build. The frames check at 7ccfca11 said 8 px differ in live-14 (one pixel at (731, 8) changed colour, its neighbours by 1), a change of drawing order between two materials at the same depth. Never pushed. e1c35ab2: the model is built with `kit.orange` as before the change; dread.ts swaps to `kit.warm` only in the film from HIT3. Test `tests/c8s-boss-lamps.test.ts`.
+- Sparks (e1c35ab2): `streak` and `spindle` in draw.ts. The sparks of every blow (blows.ts) and of the last spark and the stab (marks.ts) are spindles laid along their flight, as long as 1.6 frames of travel, 0.45 of their old width. Film only.
+- Reach, true numbers: knees 229 to 249 px out, knee spikes to 263 px up, feet 255 standing and up to 272 in the leg acts, body blades to 305 px out and 380 px up on 8900, 8944, 9193, 9300. The "285 and 375" above was too small.
+- Red balls with orange caps on the floor and the dark red disc under the arrow: not drawn by any file under src/boss. Whose: UNKNOWN, asked of the lead.
+- FELL restated to the lead in one line; nothing built on it.
+
+Slips: 7ccfca11's red frames check (above). Push due 21:40Z is late.
+
+## 21:45Z to 22:02Z (the heading above was written at 21:41Z and covers 21:10Z to 21:41Z)
+
+Mails in: lead 21:45Z (spear gash is the wreck helper's row and I give the path; the fall's crater stays until the fire, then laid flat inside 140 px of the kneel spot; order: sparks, helm wounds as cracks, spear, lamps, then the 8873 flash), fight helper 21:47Z (A2 must not stand south of page y 556 from 9192 to 9230; his new roll for A1; seats wait for the droop).
+
+Decisions and facts:
+- Pushed 83873079, not 7ccfca11 (7ccfca11's frames check was red and it was never pushed).
+- A2 (a0141e5c): `SWIPE.b` [1090, 548, 150], `SWIPE.after` [1088, 512, 120], `SWIPE.south` 556. MEASURED by `tests/c8s-boss-swipe.test.ts` and a scratch run: the most southern point of that leg from 9192 to 9230 is y 548.0; `legsAt(9193)[SWIPE.leg].foot` (1097, 501, 150).
+- Spear (a0141e5c, rebuilt in 317a31b3): my decision, the blade is the shin's own. It is a part on the lower leg, along the shin, 80 px past the ankle at full, grown from 8924 and drawn back by 8976. The first build (a0141e5c) hung it straight down under the foot, so at the landing the shin lay nearly level and a thin pale pole stood in the floor (seen on the r82 frames); that is why it was rebuilt. Now the leg solves for shin plus blade, so the shin and the blade are one line into the floor.
+  MEASURED (scratch run of `legsAt`): 8936 and 8942 knee (799, 643, 239), knee spike's top 332, point (687, 579, 433); 8943 point (644, 569, 210); 8944 to 8948 point (600, 558, -14), foot (628, 591, 41), knee (680, 653, 183); 8958 point (642, 632, -14); 8976 home, no blade. The point falls 447 px in 2 frames. The knee spike's top is 101 px under the point's start.
+  `STAB.knee` -0.4, `STAB.back` [687, 579, 433], drag from (600, 558) to (642, 632), 85 px, held by the test: 60 to 110 px, along the pull home, 140 px or more from (816, 650), outside the button's box plus 17, more than 40 px from the walk line.
+- Orange lines glow from STAGE2 (my decision): `STATE.dead.glow` 0.7 times the lamp level, in over `wake` 40 frames, so that their going out is a light going out and not a paint change. To be MEASURED against the capsule and the core.
+- Wounds on the plate (317a31b3): no leaf shapes. Each blow leaves a branching crack, soot wide and a hot core inside it, 1 unit off the box it sits on (was 3). `cracked()` in draw.ts.
+- The barrel's droop is told: `barrelDroopAt(frame)` and `barrelPointAt(frame, fwd, left, up)` in top.ts. MEASURED: 9546 the coil sinks 33.3 px at its back and 53.4 at its front, the breech 8.3 to 33.4; 9552 half of that; 9536 nothing.
+- Dead ribs read brown, not black: the lava's light from below is added whatever the paint. Not reachable by paint in my files.
+- The fall's crater: the wreck helper draws it from my row (`FELL`). I told it the lead's ruling at 21:56Z; I offered a field on the row for the frame from which it is laid flat.
+
+Slips: I told the fight helper the droop was in `hullPointAt` (wrong, corrected in 2 minutes) and the wreck helper that I draw the crater (wrong, corrected in 1 minute). Times in three mails were written 1 to 2 minutes ahead of the clock (21:46Z, 21:55Z, 21:56Z). "42 test files" in earlier mails was 40 files plus two other lines; it is 41 files now.
