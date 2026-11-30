@@ -52,6 +52,8 @@ export interface StandPose {
   x: number
   y: number
   ground: number
+  // How high the film's floor is under the feet, px: the flame's ring lies on it. 0 when left out.
+  floor?: number
   // 0 lying on the page, 1 standing.
   rise: number
   // The figure's size about its feet: 1 is the cursor's own size.
@@ -86,8 +88,8 @@ export interface StandPose {
   toes: V2
   pitch: V2
   knees: V2
-  // The film's power-up flame round the feet: how strong, how far flung open, how far the ring has grown. Only the film sets it.
-  flame?: { k: number; burst: number; grown: number; flash?: number; rim?: number; back?: readonly [number, number]; column?: number; rings?: readonly number[] }
+  // The film's power-up flame round the feet: how strong, how far flung open, how far the ring has grown. `low`, 1 in round two: every tongue between the lens and the figure is cut to the ankle, the ring is a light on the floor and not a disc, and both go while he is off the floor. Only the film sets it.
+  flame?: { k: number; burst: number; grown: number; flash?: number; rim?: number; wash?: number; sides?: number; veil?: number; low?: number; back?: readonly [number, number]; column?: number; rings?: readonly number[] }
 }
 
 const P = (hip: V2, lean: number, hands: [V3, V3], grip: V2, feet: [V2, V2], o: Partial<StandPose> = {}): StandPose => ({
