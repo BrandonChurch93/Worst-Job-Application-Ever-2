@@ -6,12 +6,13 @@ import { shadowTall } from '../post/studio'
 
 // Every number of the curve.
 export const ROOM = {
-  // keys: [film frame, light], eased from one to the next. Day until DARK; the daylight drains to a quarter of the page's light 24 frames before ARRIVAL and is held there; the room comes up a little as the boss forms; the first round under a heavy sky; dusk a second after STAGE2 and through the blast; the dusk is held through the WALK, where the shaft is the light.
+  // keys: [film frame, light], eased from one to the next. Day until DARK; the daylight drains to a quarter of the page's light 24 frames before ARRIVAL and is held there until 56 frames after it (frame 7700); from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; dusk a second after STAGE2 and through the blast; the dusk is held through the WALK, where the shaft is the light.
   keys: [
     [SCENE.first, 0],
     [CUE.DARK, 0],
     [CUE.ARRIVAL - 24, 0.81],
     [CUE.ARRIVAL, 0.81],
+    [CUE.ARRIVAL + 56, 0.81],
     [CUE.FORMED, 0.62],
     [CUE.POWERUP, 0.7],
     [CUE.STAGE2, 0.78],

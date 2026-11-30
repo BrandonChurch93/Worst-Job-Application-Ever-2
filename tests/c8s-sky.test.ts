@@ -102,10 +102,14 @@ describe('the film sky and far ground', () => {
     expect(b.clear - BEYOND.land.flare / 2).toBeGreaterThanOrEqual(60)
   })
 
-  it('does not strike a pillar that has fallen or a corner gun a break has passed through, and still strikes a thing', () => {
+  it('strikes the first thing of its list the guards let through: not within reach of the arrow, not a pillar that has fallen nor a corner gun a break has passed through, and still a thing', () => {
     const b = BEYOND.bolt
     const v = view(100, { breaks: [] })
     v.boss.x = v.boss.y = v.arrow.x = v.arrow.y = -5000
+    const first = boltOf(CUE.STAGE2, v)
+    expect([first.x, first.y, first.z]).toEqual([1140, 300, 0])
+    v.arrow.x = 1140
+    v.arrow.y = 300
     const whole = boltOf(CUE.STAGE2, v)
     expect([whole.x, whole.y, whole.z]).toEqual([1775, 373, 210])
     const fallen = { ...v, breaks: [{ id: 0, at: 50, x0: 1700, y0: 373, x1: 1850, y1: 373, width: 130 }] } as unknown as BossView
