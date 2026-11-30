@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { finishState, type FinishInput } from '../src/boss/finish/acting'
+import { finishState, SCALE, type FinishInput } from '../src/boss/finish/acting'
 import { BEAM } from '../src/boss/finish/fx'
 import { atPalms } from '../src/boss/finish/index'
 import { palmsAt } from '../src/cursor/stand/rig'
-import { beamHit, headAt, LAND, TUBE } from '../src/boss/finish/tube'
+import { beamHit, headAt, LAND, TONGUE, TUBE } from '../src/boss/finish/tube'
+import { THROUGH } from '../src/boss/look1/kit'
 import { BREAKS, HEAD, STRIKE, struck } from '../src/boss/look1/pose'
 import { SHOUT } from '../src/boss/tune'
 
@@ -72,5 +73,19 @@ describe('the beam as a tube of light (order of 4:44 PM MT)', () => {
     expect(seen).toBeGreaterThan(100)
     expect(most).toBeLessThan(12)
     console.log('MOST PX A FRAME', most.toFixed(2), 'FRAMES', seen)
+  })
+})
+
+describe('what stands inside the tube is laid dark over its near wall', () => {
+  it('the dark shape follows the tube: its line lies at the tube\'s height, it ends inside the tube\'s radius, and it is drawn after the walls and before the tongues', () => {
+    const r = TUBE.radius * SCALE
+    expect(THROUGH.high).toBeCloseTo(r * TUBE.lift, 0)
+    expect(THROUGH.inside[0]).toBeGreaterThan(THROUGH.inside[1])
+    expect(THROUGH.inside[0]).toBeLessThanOrEqual(r * 1.1)
+    expect(THROUGH.inside[1]).toBeGreaterThanOrEqual(r * 0.8)
+    expect(THROUGH.order).toBeGreaterThan(TONGUE.over + 1.5)
+    expect(THROUGH.order).toBeLessThan(TONGUE.over + 2)
+    expect(THROUGH.strong).toBeGreaterThan(0.5)
+    expect(THROUGH.strong).toBeLessThan(1)
   })
 })
