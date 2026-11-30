@@ -4028,7 +4028,11 @@
       "seconds": 52.667,
       "bytes": 37692674,
       "megabytes": 37.7,
-      "pixelFormat": "yuv420p"
+      "pixelFormat": "yuv420p",
+      "colour": {
+        "range": "unknown",
+        "matrix": "unknown"
+      }
     }
   ]
 }
