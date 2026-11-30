@@ -50,14 +50,14 @@ const dress = (g: THREE.Object3D, as: THREE.Material): void => g.traverse((o) =>
   me.userData.whole ??= me.material
   me.material = as
 })
-// What stands in the light of the beam and has not gone yet: a dark shape with a hot rim. Its lamps keep their own light.
+// What stands in the light of the beam and has not gone yet: a dark shape with a thin edge of the beam's light on the side turned to the tube and no hot rim. Its lamps keep their own light.
 const shade = (g: THREE.Object3D): void => g.traverse((o) => {
   const me = o as THREE.Mesh
   if (!me.isMesh) return
   const own = me.material as THREE.Material & { isMeshBasicMaterial?: boolean }
   if (own.isMeshBasicMaterial || own.transparent) return
   me.userData.whole ??= me.material
-  me.material = lookKit().torn
+  me.material = lookKit().inBeam
 })
 const heatOf = (heat: number): THREE.Material => { const k = lookKit(); return heat <= 0.02 ? k.cold : k.heated[Math.min(k.heated.length - 1, Math.floor(heat * k.heated.length))]! }
 const SPIN = new THREE.Vector3()
@@ -330,7 +330,8 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
     figure.position.set(p.x, p.y, 0)
     if (p.shown) { apply(model, figure, p); shade.pose(p) }
     for (const mat of lit) mat.emissive.copy(mat.color).multiplyScalar(p.shown ? (floor.get(mat) ?? 0) + BEAMLIT * p.lit : 0)
-    beamEdge(p.shown ? p.lit : 0)
+    const fin = view.finish ?? view.scorch
+    beamEdge(p.shown ? p.lit : 0, p.blow, fin ? [fin.x0 - 960, 540 - fin.y0] : undefined)
     fx.pose(view, p, light)
   }
   const dispose = (): void => {
