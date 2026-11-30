@@ -145,7 +145,7 @@ export function filmed(inner: PageLogic): PageLogic {
           v.phase = 'run'
           bridge.went = 'skip'
           player?.go?.((BOSS_VIDEO.turnFrame - BOSS_VIDEO.joinFrame) / config.film.fps)
-        } else if (keyed || pressed || v.idle >= FINISH.alone) {
+        } else if (keyed || pressed || (player?.stood ? player.stood() : v.idle) >= FINISH.alone) {
           v.phase = 'run'
           bridge.went = keyed ? 'key' : pressed ? 'press' : 'alone'
           player?.go?.()

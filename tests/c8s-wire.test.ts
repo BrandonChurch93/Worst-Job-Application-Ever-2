@@ -12,6 +12,8 @@ import states from '../src/pages/step4/video/states.json'
 import { makeLayout } from '../src/pages/step4/layout'
 import { BOSS_PLAY, BOSS_VIDEO, LIVE } from '../src/pages/step4/video/table'
 import { LAST } from '../src/boss/tune'
+import { words } from '../src/shell/words'
+import type { VideoPlayer } from '../src/video/player'
 import { BotDriver, type BotName } from '../src/stage/bots'
 import { filmFlow, filmOptions, liveFlow, ScriptDriver, Stage, type Driver, type DriverView, type Pointer } from '../src/stage/stage'
 
@@ -76,6 +78,7 @@ function live(way: 'live' | 'stand', bot: BotName | 'ticker', skipAt = -1): Watc
 
 afterEach(() => {
   bridge.player = null
+  bridge.went = null
   BOSS_VIDEO.handBack = 'stand'
 })
 
@@ -177,6 +180,51 @@ describe('step 4 with the fight as a video, the video standing for the press', (
     expect(idle.done).toBe(true)
     expect(idle.standSteps).toBeGreaterThanOrEqual(LAST.alone * stepHz - 2)
     expect(idle.standSteps).toBeLessThanOrEqual(LAST.alone * stepHz + 2)
+  })
+})
+
+describe('the wait at the hand-back', () => {
+  // A player that plays as fast as the page steps and stands when told; the seconds it has stood are the test's to say, as the wall's clock is the player's.
+  const fake = (): VideoPlayer & { t: number; wall: number; state: 'idle' | 'playing' | 'standing' } => {
+    const p = {
+      t: 0, wall: 0, state: 'idle' as 'idle' | 'playing' | 'standing',
+      ready: () => true, enter: () => { p.state = 'playing' }, clock: () => p.t, over: () => false, gone: () => true, leave: () => undefined,
+      standing: () => p.state === 'standing', stand: () => { p.state = 'standing' }, go: () => { p.state = 'playing' }, beat: () => undefined,
+      stood: () => (p.state === 'standing' ? p.wall : 0)
+    }
+    return p
+  }
+  const toStand = (): { stage: Stage; p: ReturnType<typeof fake> } => {
+    const p = fake()
+    bridge.player = p
+    const stage = new Stage({ mode: 'live', flow: liveFlow().slice(STEP4), pages: withFilm, driver: new Ticker(), seed: config.seed })
+    while (p.state !== 'standing' && stage.step < LIMIT) {
+      stage.advance(1)
+      if (p.state === 'playing') p.t += 1 / stepHz
+    }
+    return { stage, p }
+  }
+
+  it('goes on by itself after 6 s of the wall, however little the page has stepped', () => {
+    const { stage, p } = toStand()
+    expect(p.state).toBe('standing')
+    p.wall = LAST.alone - 0.1
+    stage.advance(1)
+    expect(p.state).toBe('standing')
+    expect(bridge.went).toBe(null)
+    p.wall = LAST.alone
+    stage.advance(1)
+    expect(p.state).toBe('playing')
+    expect(bridge.went).toBe('alone')
+  })
+
+  it('does not go on before 6 s of the wall, however much the page has stepped', () => {
+    const { stage, p } = toStand()
+    p.wall = LAST.alone - 0.1
+    stage.advance(Math.round(5 * LAST.alone * stepHz))
+    expect(p.state).toBe('standing')
+    expect(bridge.went).toBe(null)
+    expect(stage.page.button?.()?.name).toBe(words('copy:step4.submit'))
   })
 })
 

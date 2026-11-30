@@ -14,6 +14,8 @@ export interface VideoPlayer {
   // A video that stands on a picture part way and goes on when told (the boss film). The pinball video has none of these.
   standing?(): boolean
   stand?(): void
+  // The seconds it has stood, by the wall's clock and not the page's: a machine that draws slowly waits as long as a fast one. 0 while it does not stand.
+  stood?(): number
   go?(at?: number): void
   beat?(): void
 }
@@ -231,6 +233,7 @@ export function mountPlayer(plan: PlayerPlan): boolean {
   }
   if (span) {
     player.standing = () => state === 'standing'
+    player.stood = () => (state === 'standing' ? (performance.now() - stoodAt) / 1000 : 0)
     // The skip link: the video is put on the picture of its stand at once, whatever it shows.
     player.stand = () => {
       if (span.stand === null || state === 'idle' || state === 'standing' || state === 'falling' || state === 'gone' || state === 'done') return
