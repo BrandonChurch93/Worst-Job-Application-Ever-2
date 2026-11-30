@@ -87,7 +87,7 @@ export interface StandPose {
   pitch: V2
   knees: V2
   // The film's power-up flame round the feet: how strong, how far flung open, how far the ring has grown. Only the film sets it.
-  flame?: { k: number; burst: number; grown: number; flash?: number; rim?: number; back?: readonly [number, number]; column?: number; rings?: readonly number[] }
+  flame?: { k: number; burst: number; grown: number; flash?: number; rim?: number; wash?: number; sides?: number; back?: readonly [number, number]; column?: number; rings?: readonly number[] }
 }
 
 const P = (hip: V2, lean: number, hands: [V3, V3], grip: V2, feet: [V2, V2], o: Partial<StandPose> = {}): StandPose => ({

@@ -52,7 +52,7 @@ export function makeFinish(): Finish {
       const s = finishState(input)
       object.visible = s.up
       fight.pose(s.up ? filmFrameNow() : null)
-      crater.pose(s.up ? filmFrameNow() : null)
+      crater.pose(s.up ? filmFrameNow() : null, s.fx.lens?.eye)
       if (s.up) {
         const seen = atPalms(s)
         // A flame beside the figure outshines the key: its long shadow thins. The beam throws one of its own, long, away from the hands.

@@ -222,7 +222,7 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(craterDeep(POWER_PULSES[1], true)).toBeGreaterThan(0.9)
     const text = fs.readFileSync('src/boss/finish/index.ts', 'utf8')
     expect(text).toContain('object.add(crater.object)')
-    expect(text).toContain('crater.pose(s.up ? filmFrameNow() : null)')
+    expect(text).toContain('crater.pose(s.up ? filmFrameNow() : null, s.fx.lens?.eye)')
     expect(text).toContain('crater.dispose()')
     const made = fs.readFileSync('src/boss/finish/crater.ts', 'utf8')
     expect(made).toContain('const deep = frame === null ? 0 : craterDeep(frame)')
