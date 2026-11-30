@@ -22,7 +22,7 @@ export interface Fx {
 
 const ORANGE: [number, number, number] = [1, 0.42, 0.1]
 const HOT: [number, number, number] = [1, 0.82, 0.55]
-const FILM_HURT = 40
+const FILM_HURT = { size: 16, frames: 3, strong: 2, fps: 30 } as const
 const DUST: [number, number, number] = [0.42, 0.4, 0.37]
 const SMOKE: [number, number, number] = [0.018, 0.018, 0.02]
 const STEAM: [number, number, number] = [0.56, 0.57, 0.59]
@@ -531,7 +531,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
 
     // The shield glanced, a hit taken, a heal, the open flank.
     if (p.shown && f >= 1) {
-      if (p.shield.flash > 0 && p.shield.broken <= 0) {
+      if (p.shield.flash > 0 && p.shield.broken <= 0 && !(acted && (filmFrameNow() ?? 0) >= CUE.STAGE2)) {
         for (let k = -3; k <= 3; k++) {
           const a = (k / 3) * 0.37
           const [x, y] = fromBody(p, Math.cos(a) * (SHIELD.r - 12) - (SHIELD.r - SHIELD.mid), Math.sin(a) * (SHIELD.r - 12))
@@ -543,7 +543,8 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       if (p.hurt > 0 && b.hitAt !== null) {
         const age = now - b.hitAt
         const [x, y] = fromBody(p, HATCH.cx - 20, 0)
-        flash(x, y, 70, (acted ? FILM_HURT : 150) * p.hurt + 30, HOT, (acted ? 1 : 2.6) * p.hurt)
+        if (!acted) flash(x, y, 70, 150 * p.hurt + 30, HOT, 2.6 * p.hurt)
+        else if (age * FILM_HURT.fps < FILM_HURT.frames) flash(x, y, 70, FILM_HURT.size, [1, 1, 1], FILM_HURT.strong)
         sparks(x, y, 66, age, 16, 700 + Math.floor(b.hitAt * 60), 420, 0.35, HOT, 2.4)
         burst(x, y, 60, age, 6, 720, 80, 30, 0.35, SMOKE, 0.5)
         lamp(x, y, 70, [1, 0.6, 0.3], 0.9 * p.hurt, 220)

@@ -10,7 +10,7 @@ describe('the one list of breaks of the film fight', () => {
   it('is in the order of the film and its ids are its own', () => {
     for (let i = 1; i < FILM_BREAKS.length; i++) expect(FILM_BREAKS[i]!.frame).toBeGreaterThanOrEqual(FILM_BREAKS[i - 1]!.frame)
     expect(FILM_BREAKS.every((b, i) => b.id === FIRST_ID + i)).toBe(true)
-    expect(FILM_BREAKS.every((b) => b.frame >= CUE.STRAFE && b.frame <= CUE.FALL)).toBe(true)
+    expect(FILM_BREAKS.every((b) => b.frame >= CUE.STRAFE && b.frame <= CUE.DOWN)).toBe(true)
     expect(FILM_BREAKS.every((b) => b.x >= 0 && b.x <= PAGE.w && b.y >= 0 && b.y <= PAGE.h)).toBe(true)
   })
 

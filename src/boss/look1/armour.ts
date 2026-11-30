@@ -1,5 +1,8 @@
 import * as THREE from 'three'
+import { underlit } from '../../arena/lava/under'
 import { hash01 } from '../../core/random'
+import { studio } from '../../post/studio'
+import { UNDERLIT } from './kit'
 import type { Model } from './model'
 import { HULL, LEG } from './numbers'
 
@@ -21,7 +24,7 @@ type V3 = readonly [number, number, number]
 const up = new THREE.Vector3(0, 1, 0)
 
 export function makeArmour(m: Model): { pose(tall: number, time: number, glow: number): void } {
-  const steel = new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })
+  const steel = underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength)
   const hot = new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false })
   const grown: THREE.Group[] = []
   const spike = (parent: THREE.Object3D, at: V3, aim: V3, long: number, r: number): void => {
@@ -60,7 +63,7 @@ export function makeArmour(m: Model): { pose(tall: number, time: number, glow: n
     m.body.add(hold)
     grown.push(hold)
   }
-  const rubber = new THREE.MeshStandardMaterial({ color: A.cable.rubber, roughness: 0.85, metalness: 0.1 })
+  const rubber = underlit(studio(new THREE.MeshStandardMaterial({ color: A.cable.rubber, roughness: 0.85, metalness: 0.1 })), UNDERLIT.reach, UNDERLIT.strength)
   const swing: THREE.Group[] = []
   const cable = (from: V3, to: V3, sag: number): void => {
     const mid = new THREE.Vector3((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2 - 2 * sag)

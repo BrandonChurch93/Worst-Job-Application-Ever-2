@@ -16,6 +16,7 @@ import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
 export const TALL = { legs: 1.75, thick: 1.3, drop: 24, pitch: 0.13, from: 70, to: 10, fall: 5, clear: 6 } as const
 export const EYE = { wide: 2 * HULL.hy - 10, deep: 26, high: 24, pupil: 52, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, flare: [150, 410] } as const
+export const SCAR = { count: 16, r: [15, 27], core: 0.55, soot: [0.02, 0.016, 0.014], hot: [2.6, 1.3, 0.5], keep: 0.4, cool: 2.5 } as const
 export const FURNACE = { floor: 520, dark: [0.06, 0.03, 0.02, 0.5], glow: [1, 0.36, 0.04, 0.6], inner: 620, seam: [2.2, 0.62, 0.1], beat: 5, smoke: 10, rise: 420, back: 440, puff: [50, 190], grey: 0.09, thin: 0.38, embers: 30, spark: [7, 15] } as const
 export const BEAM = { half: 15, glow: 3.2, mouth: 105, high: 100, tell: 1.5, strike: 9, hot: 4.5, steps: 160, trench: [56, 20, 9], cool: 2.6, fan: 0.16, dark: [0.07, 0.04, 0.03], hot3: [[1, 0.93, 0.7], [1, 0.5, 0.06], [0.5, 0.07, 0.02]] } as const
 export const TRACER = { half: 3, muzzle: 75, flash: 46, colour: [1, 0.9, 0.55] } as const
@@ -49,6 +50,25 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   eye.rotation.y = -0.7
   const seams = [1, -1].map((side) => { const s = new THREE.Mesh(new THREE.BoxGeometry(2 * HULL.hx - 150, 10, 6), seamMat); s.position.set(-20, side * (HULL.hy - 14), HULL.top + 2); return s })
   m.body.add(eye, ...seams)
+  const scars = Array.from({ length: SCAR.count }, (_, i) => {
+    const side = i % 2 === 0 ? 1 : -1
+    const top = i % 5 === 4
+    const r = SCAR.r[0] + (SCAR.r[1] - SCAR.r[0]) * hash01(i, 1, 96)
+    const soot = new THREE.Mesh(rough(8, i + 20, 0.9), new THREE.MeshBasicMaterial({ color: new THREE.Color(SCAR.soot[0], SCAR.soot[1], SCAR.soot[2]), side: THREE.DoubleSide, toneMapped: false }))
+    const coreMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })
+    const core = new THREE.Mesh(rough(6, i + 60, 1.1), coreMat)
+    core.position.z = 0.6
+    core.scale.setScalar(SCAR.core)
+    const g = new THREE.Group()
+    g.add(soot, core)
+    g.scale.setScalar(r)
+    const x = -HULL.hx + 60 + (2 * HULL.hx - 150) * hash01(i, 2, 96)
+    if (top) { g.position.set(x, side * (HULL.hy - 26), HULL.top + 1.5) }
+    else { g.position.set(x, side * (HULL.hy + 1.5), HULL.belly + 20 + (HULL.top - HULL.belly - 40) * hash01(i, 3, 96)); g.rotation.x = -side * Math.PI / 2 }
+    g.rotation.z = top ? 6.283 * hash01(i, 4, 96) : 0
+    m.body.add(g)
+    return { g, coreMat }
+  })
 
   const fan = new THREE.BufferGeometry()
   const half = Math.tan(EYE.spread) * EYE.cone
@@ -101,7 +121,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const tracers = [-1, 1].map(() => { const t = order(new THREE.Mesh(quad(), tracerMat), 47); t.frustumCulled = false; return t })
   const flashes = [-1, 1].map(() => order(new THREE.Mesh(puffs, hotMat), 49))
 
-  const holes = FILM_BREAKS.filter((b) => b.r > 0)
+  const holes = FILM_BREAKS.filter((b) => b.r > 0 && b.cue !== 'DOWN')
   const layer = (salt: number, edge: number, n: number): THREE.InstancedMesh => {
     const mesh = order(new THREE.InstancedMesh(rough(CRATER.sides, salt, edge), plain(), holes.length), n)
     mesh.frustumCulled = false
@@ -144,6 +164,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     figure.rotation.set(0, 0, 0)
     eye.visible = live
     for (const s of seams) s.visible = live
+    if (!live) for (const s of scars) s.g.visible = false
     dress.visible = live
 
     marks.pose(frame, p.x, p.y, up)
@@ -292,6 +313,13 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       g.lower.scale.set(legs, thick, thick)
     })
     const beat = 0.75 + 0.25 * Math.sin(view.time * FURNACE.beat)
+    const hits = Math.ceil((1 - b.health) * SCAR.count - 1e-6)
+    scars.forEach((s, i) => {
+      s.g.visible = i < hits
+      const heat = SCAR.keep + (1 - SCAR.keep) * Math.exp(-(hits - 1 - i) / SCAR.cool)
+      const flick = 0.85 + 0.15 * Math.sin(view.time * 11 + i * 2.3)
+      s.coreMat.color.setRGB(SCAR.hot[0] * heat * flick, SCAR.hot[1] * heat * heat * flick, SCAR.hot[2] * heat * heat * heat * flick)
+    })
     const tell = Math.max(tellAt(f), b.big && b.big.firedAt === null ? b.big.tell : 0)
     const open = ease((f - CUE.FORMED + EYE.open) / EYE.open)
     eye.scale.set(1, 1, 0.15 + 0.85 * open)
