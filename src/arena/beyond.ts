@@ -21,11 +21,11 @@ export const BEYOND = {
   // field: the far ground under the horizon: its dark, the colour of its burning veins, how large they are.
   field: { dark: [0.022, 0.017, 0.016], vein: [1.25, 0.34, 0.04], size: 0.045 },
   // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, the colour of the ceramic, the bed below.
-  skirt: { plates: 120, from: 58, out: 460, sunk: 250, heaved: 0.45, up: 150, wide: [90, 270], deep: [70, 210], thick: 26, colour: [0.74, 0.72, 0.68], bed: -270, bedOut: 2600 },
-  // veil: the storm's shade over the floor: how dark at the most, how far in from the edge it reaches when it is closed, its colour, the red of the second stage.
-  veil: { dark: 0.8, reach: [1.55, 0.42], colour: [0.008, 0.012, 0.03], red: [0.2, 0.028, 0.008], high: 300 },
+  skirt: { plates: 120, from: 58, out: 460, sunk: 250, heaved: 0.4, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, colour: [0.74, 0.72, 0.68], bed: -270, bedOut: 2600 },
+  // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, what it leaves of each colour, what the red of the second stage leaves in the shade and over the whole floor.
+  veil: { dark: 0.92, reach: [1.6, 0.74], colour: [0.07, 0.09, 0.17], red: [0.5, 0.07, 0.03], turn: [1, 0.8, 0.7], high: 300 },
   // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark.
-  flash: { strokes: [[0, 0.05, 1], [0.12, 0.05, 0.7], [0.24, 0.045, 0.45]], light: [0.62, 0.72, 1], gain: 0.12, shadow: 620, dark: 0.7, wide: 34 },
+  flash: { strokes: [[0, 0.05, 1], [0.12, 0.05, 0.7], [0.24, 0.045, 0.45]], light: [0.62, 0.72, 1], gain: 0.3, shadow: 620, dark: 0.86, wide: 34 },
   // ember, ash: how many, their sizes, how high they go, how long one lives. most: the widest one is drawn, as a share of the picture's height.
   ember: { count: 320, size: [5, 13], rise: 900, life: [2.2, 5], colour: [1.6, 0.55, 0.08], most: 0.022 },
   ash: { count: 420, size: [4, 10], fall: 1100, life: [5, 9], colour: [0.34, 0.33, 0.33] }
@@ -133,15 +133,15 @@ function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
   const v = BEYOND.veil, f = BEYOND.flash
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false,
-    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor,
     uniforms: {
       uTex: { value: tex }, uTime: { value: 0 }, uClose: { value: 0 }, uRed: { value: 0 }, uFlash: { value: 0 }, uFrom: { value: new THREE.Vector2(1, 0) }, uSeen: { value: 1 },
-      uDark: { value: v.dark }, uReach: { value: new THREE.Vector2(...v.reach) }, uColour: { value: v3(v.colour) }, uRedColour: { value: v3(v.red) }, uLight: { value: v3(f.light) }, uGain: { value: f.gain }
+      uDark: { value: v.dark }, uReach: { value: new THREE.Vector2(...v.reach) }, uColour: { value: v3(v.colour) }, uRedColour: { value: v3(v.red) }, uLight: { value: v3(f.light) }, uGain: { value: f.gain }, uTurn: { value: v3(v.turn) }
     },
     vertexShader: /* glsl */ `varying vec2 vAt; void main() { vAt = position.xy / vec2(960.0, 540.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
       uniform sampler2D uTex; uniform float uTime; uniform float uClose; uniform float uRed; uniform float uFlash; uniform vec2 uFrom; uniform float uSeen;
-      uniform float uDark; uniform vec2 uReach; uniform vec3 uColour; uniform vec3 uRedColour; uniform vec3 uLight; uniform float uGain;
+      uniform float uDark; uniform vec2 uReach; uniform vec3 uColour; uniform vec3 uRedColour; uniform vec3 uLight; uniform float uGain; uniform vec3 uTurn;
       varying vec2 vAt;
       void main() {
         float out_ = length(vAt * vec2(0.82, 1.0));
@@ -150,10 +150,10 @@ function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         float reach = mix(uReach.x, uReach.y, uClose);
         float cloud = smoothstep(reach - 0.3, reach + 0.3, out_ + (n - 0.5) * 0.85 + (m - 0.5) * 0.3);
         float lit = 0.35 + 0.65 * smoothstep(-1.1, 1.1, dot(vAt, uFrom));
-        float a = uDark * uClose * (0.3 + 0.7 * cloud) * (1.0 - 0.6 * uFlash * lit);
-        vec3 shade = mix(uColour, uRedColour, uRed * (0.35 + 0.65 * cloud) * (0.7 + 0.6 * m));
-        vec3 add = uLight * uGain * uFlash * lit;
-        gl_FragColor = vec4((shade * a + add) * uSeen, a * uSeen);
+        float a = uDark * uClose * (0.1 + 0.9 * cloud) * (1.0 - 0.6 * uFlash * lit);
+        vec3 tint = mix(uColour, uRedColour, uRed * (0.3 + 0.7 * cloud));
+        vec3 by = (vec3(1.0) - a * (vec3(1.0) - tint)) * mix(vec3(1.0), uTurn, uRed) + uLight * uGain * uFlash * lit;
+        gl_FragColor = vec4(mix(vec3(1.0), by, uSeen), 1.0);
       }`
   })
 }
@@ -275,7 +275,7 @@ export function makeBeyond(seed: number): Beyond {
     if (along < PAGE.w) { x = along - PAGE.w / 2; y = PAGE.h / 2; nx = 0; ny = 1 } else if (along < PAGE.w + PAGE.h) { x = PAGE.w / 2; y = PAGE.h / 2 - (along - PAGE.w); nx = 1; ny = 0 } else if (along < 2 * PAGE.w + PAGE.h) { x = PAGE.w / 2 - (along - PAGE.w - PAGE.h); y = -PAGE.h / 2; nx = 0; ny = -1 } else { x = -PAGE.w / 2; y = -PAGE.h / 2 + (along - 2 * PAGE.w - PAGE.h); nx = -1; ny = 0 }
     const wide = s.wide[0]! + (s.wide[1]! - s.wide[0]!) * rnd(seed, 813, i), deep = s.deep[0]! + (s.deep[1]! - s.deep[0]!) * rnd(seed, 814, i)
     const up = rnd(seed, 819, i) < s.heaved
-    const lean = up ? 0.55 + 0.8 * rnd(seed, 815, i) : 0.06 + 0.75 * far * (0.6 + 0.8 * rnd(seed, 815, i))
+    const lean = up ? 0.3 + 0.6 * rnd(seed, 815, i) : 0.06 + 0.75 * far * (0.6 + 0.8 * rnd(seed, 815, i))
     e.set(0, 0, Math.atan2(ny, nx) - Math.PI / 2 + (rnd(seed, 816, i) - 0.5) * 0.9)
     q.setFromEuler(e)
     tilt.setFromAxisAngle(new THREE.Vector3(-ny, nx, 0), -lean)
