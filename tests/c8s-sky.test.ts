@@ -89,6 +89,19 @@ describe('the film sky and far ground', () => {
     expect(boltOf(CUE.SLAM, far)).toEqual(boltOf(CUE.SLAM, far))
   })
 
+  it('draws a thin bolt that is full for a frame or two with a short afterglow, a small hot point, and tendrils that stay clear of the arrow', () => {
+    const b = BEYOND.bolt
+    expect(b.full).toBeGreaterThanOrEqual(1)
+    expect(b.full).toBeLessThanOrEqual(2)
+    expect(b.lives - b.full).toBeGreaterThanOrEqual(4)
+    expect(b.lives - b.full).toBeLessThanOrEqual(6)
+    expect(b.core * 2).toBeGreaterThanOrEqual(3)
+    expect(b.core * 2).toBeLessThanOrEqual(5)
+    expect(BEYOND.land.flare).toBeLessThanOrEqual(60)
+    expect(b.clear - b.floor.long[1] * Math.hypot(1, b.floor.sway)).toBeGreaterThanOrEqual(60)
+    expect(b.clear - BEYOND.land.flare / 2).toBeGreaterThanOrEqual(60)
+  })
+
   it('does not strike a pillar that has fallen or a corner gun a break has passed through, and still strikes a thing', () => {
     const b = BEYOND.bolt
     const v = view(100, { breaks: [] })

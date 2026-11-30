@@ -7,7 +7,7 @@ import { FALLEN, HEALTH } from '../boss/plan'
 import { look, room } from '../post/look'
 import { studio } from '../post/studio'
 import { rnd } from './change'
-import { ARENA, PAGE, SEAMS } from './layout'
+import { ARENA, EYE, PAGE, SEAMS } from './layout'
 import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
 import { roomDimNow, roomLightNow, roomShaftNow, setRoomStroke } from './roomlight'
 import { breaksBox, standing } from './solids'
@@ -32,11 +32,12 @@ export const BEYOND = {
   // ember, ash: how many, their sizes, how high they go, how long one lives. most: the widest one is drawn, as a share of the picture's height.
   ember: { count: 320, size: [5, 13], rise: 900, life: [2.2, 5], colour: [1.6, 0.55, 0.08], most: 0.022 },
   ash: { count: 420, size: [4, 10], fall: 1100, life: [5, 9], colour: [0.34, 0.33, 0.33] },
-  // bolt: the strikes of lightning, which fall on the film's beats and each on one thing. The channel in the sky, drawn only when the lens is low (low: how low at the least): how far out and how high it starts, its steps and how far each wanders, its forks and their steps, its half width, its colour. The strike: the frames it lives, how fast its flash dies (s), the second weaker flash of a big one as [frames after, strength]. The guards: how near the arrow and how near the boss's middle nothing strikes, how high a corner gun stands and how near it a break of the view takes it off the list. Every list ends on seam junctions, which are always there, so a strike has a thing whatever has been broken.
+  // bolt: the strikes of lightning, which fall on the film's beats and each on one thing. Widths are px of a picture `ref` high. For a low lens a thin jagged channel runs from the cloud down to the thing (low: how low the lens at the least): how far out and how high it starts, its steps and how far each wanders, its forks and their steps, its half width with the glow, the half width of its core, the share of the glow, its colour. From above there is no channel: tendrils run over the floor from the thing's foot (floor: how many, their steps, how long, how far to the side at the most as a share of the length, their half width, their core). The strike: the frames it is full, the frames it lives with its afterglow, how bright the afterglow starts, how fast its flash dies (s), the second weaker flash of a big one as [frames after, strength], how strongly the top of the struck thing is lit. The guards: how near the arrow and how near the boss's middle nothing strikes, how high a corner gun stands, the half side of its top, and how near it a break of the view takes it off the list. Every list ends on seam junctions, which are always there, so a strike has a thing whatever has been broken.
   // at: each strike as a cue, the frames after it, whether it is a big one, and the things it may strike, the first that passes the guards: a pillar's top, a corner gun (gun.0 to gun.3 as the corners are listed), or a seam junction as page px. Few in round one, more in round two. None lies under the health bar.
   bolt: {
-    reach: 520, high: 1500, low: 0.3, steps: 22, wander: 62, forks: 3, forkSteps: 7, wide: 40, colour: [5, 6.5, 10],
-    lives: 3, dies: 0.022, again: [3, 0.5], clear: 200, body: 300, gunHigh: 60, gunWide: 40,
+    ref: 1080, reach: 520, high: 1500, low: 0.3, steps: 44, wander: 44, forks: 4, forkSteps: 6, wide: 16, core: 2.2, glow: 0.1, colour: [5, 6.5, 10],
+    floor: { count: 6, steps: 7, long: [70, 130], sway: 0.25, wide: 9, core: 1.5 },
+    full: 2, lives: 7, after: 0.4, dies: 0.022, again: [3, 0.5], top: 0.1, clear: 200, body: 300, gunHigh: 60, gunTop: 22, gunWide: 40,
     at: [
       { cue: 'FORMED', after: 0, big: false, to: ['gun.3', 'gun.2', [1368, 655]] },
       { cue: 'SWEEP', after: -24, big: false, to: ['pillar.2', 'pillar.3', 'gun.2', [745, 805]] },
@@ -53,8 +54,8 @@ export const BEYOND = {
       { cue: 'ARMS', after: 78, big: true, to: ['pillar.1', [598, 438], [590, 650]] }
     ]
   },
-  // land: where a bolt lands: the flare's width, how much smaller it is for a low lens, and its strength, the ring of dust that races off from it: how fast, how long it lasts, how wide its band, how much lighter the floor is in it.
-  land: { flare: 170, lowLess: 0.3, gain: 1.6, speed: 2600, lasts: 0.45, band: 70, lift: 2.6 },
+  // land: where a bolt lands: the hot point's width (px of a picture `bolt.ref` high), how much smaller it is for a low lens, and its strength, the ring of dust that races off from it: how fast, how long it lasts, how wide its band, how much lighter the floor is in it.
+  land: { flare: 56, lowLess: 0.3, gain: 1.6, speed: 2600, lasts: 0.45, band: 70, lift: 2.6 },
   // pool: the power-up, from POWERUP to ROUND2. The room dims evenly (dim: by how much at full power) and the gold is the light of the scene: a pool of warm light on the floor round the arrow: how far it reaches, its colour at full power; the shadows of what stands, thrown outward from the arrow: how long and how dark at full power; the frames in which all of it goes at ROUND2. For a low lens: the clouds above the arrow turn slowly (turn: radians at the most; reach: how far out, px of the deck) round an opening (open: its radius) lit gold from below.
   pool: { wide: 760, dim: 0.35, colour: [0.9, 0.5, 0.1], shadow: 420, dark: 0.6, go: 30, turn: 1.3, reach: 3200, open: 900, gold: [0.95, 0.55, 0.12] },
   // tear: how high the deck stands for what is cut in it. hole: the hole of clear sky over the Submit button from the WALK: its radius, where it stands from the button, the sky seen through it, the light on its rim.
@@ -343,19 +344,19 @@ export function flashOf(view: BossView): { k: number; at: number; x: number; y: 
   return { k: k < 0.02 ? 0 : k, at, x, y, big: seen }
 }
 
-export interface Strike { k: number; n: number; x: number; y: number; z: number; since: number; live: boolean }
-const NO_STRIKE: Strike = { k: 0, n: -1, x: PAGE.w / 2, y: PAGE.h / 2, z: 0, since: -1, live: false }
+export interface Strike { k: number; n: number; x: number; y: number; z: number; half: number; since: number; live: boolean }
+const NO_STRIKE: Strike = { k: 0, n: -1, x: PAGE.w / 2, y: PAGE.h / 2, z: 0, half: 0, since: -1, live: false }
 
 // Where a thing of the strikes' list is: its foot on the page and how high its top stands; null for a pillar that no longer stands or a gun a break has passed through.
-function thingAt(to: string | readonly [number, number], view: BossView): { x: number; y: number; z: number } | null {
-  if (typeof to !== 'string') return { x: to[0], y: to[1], z: 0 }
+function thingAt(to: string | readonly [number, number], view: BossView): { x: number; y: number; z: number; half: number } | null {
+  if (typeof to !== 'string') return { x: to[0], y: to[1], z: 0, half: 0 }
   if (to.startsWith('gun.')) {
     const c = ARENA.corners[Number(to.slice(4))]!, w = BEYOND.bolt.gunWide
     const box = { x0: c.x - w, y0: c.y - w, x1: c.x + w, y1: c.y + w }
-    return view.breaks.some((k) => k.at <= view.time && breaksBox(k, box)) ? null : { x: c.x, y: c.y, z: BEYOND.bolt.gunHigh }
+    return view.breaks.some((k) => k.at <= view.time && breaksBox(k, box)) ? null : { x: c.x, y: c.y, z: BEYOND.bolt.gunHigh, half: BEYOND.bolt.gunTop }
   }
   const st = standing(view).find((s) => s.id === to)
-  return st ? { x: (st.box.x0 + st.box.x1) / 2, y: (st.box.y0 + st.box.y1) / 2, z: ARENA.pillar.high } : null
+  return st ? { x: (st.box.x0 + st.box.x1) / 2, y: (st.box.y0 + st.box.y1) / 2, z: ARENA.pillar.high, half: ARENA.pillar.side / 2 } : null
 }
 
 // The strike of lightning at a film frame: its flash now (1 on its first frame, dying fast; a big one flashes again, weaker), which of the list it is, the thing it strikes (the first of its list that stands, is clear of the arrow and of the boss's body), the seconds since it fell, and whether the bolt itself still lives. None outside the film, and none when nothing of its list passes.
@@ -370,12 +371,12 @@ export function boltOf(frame: number | null, view: BossView): Strike {
     if (s.big && f >= b.again[0]) v = Math.max(v, b.again[1] * Math.exp(-(f - b.again[0]) / SCENE.fps / b.dies))
     if (v > k) { k = v; n = i; d = f }
   })
-  if (k < 0.02) return NO_STRIKE
+  if (n < 0 || (k < 0.02 && d >= b.lives)) return NO_STRIKE
   const body = view.boss.form > 0.5 && !((view.boss.gone ?? 0) >= 1)
   for (const to of b.at[n]!.to) {
     const at = thingAt(to, view)
     if (!at) continue
-    if (Math.hypot(at.x - view.arrow.x, at.y - view.arrow.y) < b.clear) continue
+    if (Math.min(Math.hypot(at.x - view.arrow.x, at.y - view.arrow.y), Math.hypot(at.x + ARENA.leanX * at.z - view.arrow.x, at.y - ARENA.lean * at.z - view.arrow.y)) < b.clear) continue
     if (body && Math.hypot(at.x - view.boss.x, at.y - view.boss.y) < b.body) continue
     return { k, n, ...at, since: d / SCENE.fps, live: d < b.lives }
   }
@@ -385,22 +386,45 @@ export function boltOf(frame: number | null, view: BossView): Strike {
 function flareStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
-    uniforms: { uK: { value: 0 }, uScale: { value: 500 }, uWide: { value: BEYOND.land.flare }, uColour: { value: v3(BEYOND.bolt.colour) } },
-    vertexShader: /* glsl */ `uniform float uScale; uniform float uWide; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uWide * uScale / max(1.0, -mv.z); }`,
+    uniforms: { uK: { value: 0 }, uPx: { value: 1 }, uWide: { value: BEYOND.land.flare }, uColour: { value: v3(BEYOND.bolt.colour) } },
+    vertexShader: /* glsl */ `uniform float uPx; uniform float uWide; void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = uWide * uPx; }`,
     fragmentShader: /* glsl */ `
       uniform float uK; uniform vec3 uColour;
       void main() {
-        vec2 p = (gl_PointCoord - 0.5) * 2.0;
-        float r = length(p);
-        float star = exp(-r * r * 14.0) + 0.35 * exp(-r * 5.0) * (1.0 - smoothstep(0.6, 1.0, r)) + 0.25 * exp(-abs(p.y) * 40.0) * exp(-abs(p.x) * 3.5) * (1.0 - smoothstep(0.7, 1.0, r));
-        gl_FragColor = vec4(uColour * uK * star, 1.0);
+        float r = length((gl_PointCoord - 0.5) * 2.0);
+        float hot = exp(-r * r * 26.0) + 0.12 * exp(-r * 4.0) * (1.0 - smoothstep(0.5, 1.0, r));
+        gl_FragColor = vec4(uColour * uK * hot, 1.0);
       }`
   })
 }
 
-function ribbonStuff(tex: THREE.Texture, shaft: boolean): THREE.ShaderMaterial {
+function boltStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: !shaft, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    uniforms: { uView: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1 }, uK: { value: 0 }, uCore: { value: 1 }, uGlow: { value: BEYOND.bolt.glow }, uColour: { value: v3(BEYOND.bolt.colour) } },
+    vertexShader: /* glsl */ `
+      attribute vec3 aOther; attribute vec4 aSide; uniform vec2 uView; uniform float uPx; varying float vU; varying float vT;
+      void main() {
+        vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec4 b = projectionMatrix * modelViewMatrix * vec4(aOther, 1.0);
+        vec2 along = (b.xy / max(b.w, 0.001) - a.xy / max(a.w, 0.001)) * uView * aSide.z;
+        vec2 across = normalize(vec2(-along.y, along.x) + vec2(0.00001));
+        vU = aSide.x; vT = aSide.w;
+        a.xy += across * aSide.x * aSide.y * uPx / uView * 2.0 * a.w;
+        gl_Position = a;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uK; uniform float uCore; uniform float uGlow; uniform vec3 uColour; varying float vU; varying float vT;
+      void main() {
+        float c = exp(-vU * vU * uCore) + uGlow * exp(-vU * vU * 5.0) * (1.0 - vU * vU);
+        gl_FragColor = vec4(uColour * uK * vT * c, 1.0);
+      }`
+  })
+}
+
+function shaftStuff(tex: THREE.Texture): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     uniforms: { uTex: { value: tex }, uEye: { value: new THREE.Vector3() }, uK: { value: 0 }, uTime: { value: 0 }, uColour: { value: new THREE.Vector3() } },
     vertexShader: /* glsl */ `
       attribute vec3 aOther; attribute vec4 aSide; uniform vec3 uEye; varying float vU; varying float vT;
@@ -409,7 +433,7 @@ function ribbonStuff(tex: THREE.Texture, shaft: boolean): THREE.ShaderMaterial {
         vU = aSide.x; vT = aSide.w;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position + n * aSide.x * aSide.y, 1.0);
       }`,
-    fragmentShader: shaft ? /* glsl */ `
+    fragmentShader: /* glsl */ `
       uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform vec3 uColour; varying float vU; varying float vT;
       void main() {
         float across = 1.0 - smoothstep(0.0, 1.0, abs(vU));
@@ -417,11 +441,6 @@ function ribbonStuff(tex: THREE.Texture, shaft: boolean): THREE.ShaderMaterial {
         float dust = texture2D(uTex, vec2(vU * 0.6 + uTime * 0.004, vT * 2.2 - uTime * 0.012)).r;
         float a = across * across * (0.35 + 1.1 * ray * ray) * (0.6 + 0.8 * dust) * smoothstep(0.0, 0.3, vT) * (1.0 - smoothstep(0.8, 1.0, vT));
         gl_FragColor = vec4(uColour * uK * a, 1.0);
-      }` : /* glsl */ `
-      uniform float uK; uniform vec3 uColour; varying float vU; varying float vT;
-      void main() {
-        float c = exp(-vU * vU * 60.0) + 0.05 * exp(-vU * vU * 6.0);
-        gl_FragColor = vec4(uColour * uK * vT * c, 1.0);
       }`
   })
 }
@@ -510,7 +529,7 @@ export function makeBeyond(seed: number): Beyond {
   embers.renderOrder = embers.userData.order = 30
   ash.renderOrder = ash.userData.order = 29
 
-  const segs = BEYOND.bolt.steps + BEYOND.bolt.forks * BEYOND.bolt.forkSteps
+  const segs = Math.max(BEYOND.bolt.steps + BEYOND.bolt.forks * BEYOND.bolt.forkSteps, BEYOND.bolt.floor.count * BEYOND.bolt.floor.steps + 1)
   const ribbon = (most: number): { geo: THREE.BufferGeometry; put(i: number, a: readonly number[], b: readonly number[], wa: number, wb: number, ta: number, tb: number): void } => {
     const at = new Float32Array(most * 12), other = new Float32Array(most * 12), side = new Float32Array(most * 16), index: number[] = []
     for (let i = 0; i < most; i++) index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3)
@@ -533,8 +552,7 @@ export function makeBeyond(seed: number): Beyond {
     }
   }
   const boltLine = ribbon(segs), coneLine = ribbon(1)
-  const boltMat = ribbonStuff(tex, false), coneMat = ribbonStuff(tex, true)
-  boltMat.uniforms.uColour!.value.set(...BEYOND.bolt.colour)
+  const boltMat = boltStuff(), coneMat = shaftStuff(tex)
   coneMat.uniforms.uColour!.value.set(...BEYOND.cone.colour)
   const bolt = new THREE.Mesh(boltLine.geo, boltMat), cone = new THREE.Mesh(coneLine.geo, coneMat)
   bolt.frustumCulled = cone.frustumCulled = false
@@ -548,10 +566,17 @@ export function makeBeyond(seed: number): Beyond {
   flare.frustumCulled = false
   flare.renderOrder = flare.userData.order = 33
   flare.visible = false
-  flare.onBeforeRender = (renderer, _scene, camera): void => {
+  const litMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending })
+  const lit = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), litMat)
+  lit.renderOrder = lit.userData.order = 32
+  lit.visible = false
+  const px = (renderer: THREE.WebGLRenderer): number => {
     const target = renderer.getRenderTarget()
-    flareMat.uniforms.uScale!.value = 0.5 * (target ? target.height : renderer.getDrawingBufferSize(size).y) * camera.projectionMatrix.elements[5]!
+    if (target) size.set(target.width, target.height)
+    else renderer.getDrawingBufferSize(size)
+    return size.y / BEYOND.bolt.ref
   }
+  flare.onBeforeRender = (renderer): void => { flareMat.uniforms.uPx!.value = px(renderer) }
   {
     const c = BEYOND.cone, bx = FALLEN.x - PAGE.w / 2, by = PAGE.h / 2 - FALLEN.y
     coneLine.put(0, [bx + c.from[0], by + c.from[1], c.from[2]], [bx - c.from[0] * c.past, by - c.from[1] * c.past, -c.from[2] * c.past], c.wide[0], c.wide[1], 0, 1)
@@ -561,7 +586,10 @@ export function makeBeyond(seed: number): Beyond {
     object.worldToLocal(near.setFromMatrixPosition(camera.matrixWorld))
     mat.uniforms.uEye!.value.copy(near)
   }
-  bolt.onBeforeRender = seenFrom(boltMat)
+  bolt.onBeforeRender = (renderer): void => {
+    boltMat.uniforms.uPx!.value = px(renderer)
+    boltMat.uniforms.uView!.value.copy(size)
+  }
   cone.onBeforeRender = seenFrom(coneMat)
   // The bolt's path to a place on the page: the same for all strokes of one call, so a second stroke runs down the first one's channel.
   const strike = (key: number, ex: number, ey: number, ez: number, away: number): void => {
@@ -582,15 +610,35 @@ export function makeBeyond(seed: number): Beyond {
     let n = 0
     for (let i = 0; i < b.steps; i++) boltLine.put(n++, main[i]!, main[i + 1]!, b.wide, b.wide, 1, 1)
     for (let f = 0; f < b.forks; f++) {
-      const from = 3 + Math.floor(rnd(seed, 930, key * 8 + f) * (b.steps - 8))
+      const from = Math.floor(b.steps * (0.5 + 0.38 * rnd(seed, 930, key * 8 + f)))
       const fw = walk(940 + f * 3, b.forkSteps)
       const lean = [rnd(seed, 950, key * 8 + f) * 2 - 1, rnd(seed, 951, key * 8 + f) * 2 - 1, -0.4]
       let last = main[from]!
       for (let i = 1; i <= b.forkSteps; i++) {
         const stepLong = Math.hypot(...[0, 1, 2].map((a) => main[from + 1]![a]! - main[from]![a]!))
         const next = [0, 1, 2].map((a) => main[from]![a]! + (main[Math.min(b.steps, from + i)]![a]! - main[from]![a]!) * 0.7 + lean[a]! * stepLong * 0.55 * i + fw[i]![a]! * b.wander * 0.6)
-        const fade = 0.5 * (1 - (i - 1) / b.forkSteps)
+        const fade = 0.6 * (1 - (i - 1) / b.forkSteps)
         boltLine.put(n++, last, next, b.wide * 0.7, b.wide * 0.7, fade, fade * (1 - 1 / b.forkSteps))
+        last = next
+      }
+    }
+    boltLine.geo.setDrawRange(0, n * 6)
+  }
+  // From above: the strike's point on the thing's top, a line down to its foot, and the tendrils that run from the foot over the floor.
+  const creep = (key: number, tx: number, ty: number, tz: number, fx: number, fy: number): void => {
+    const fl = BEYOND.bolt.floor
+    let n = 0
+    if (tz > 1) boltLine.put(n++, [tx, ty, tz], [fx, fy, 1], fl.wide, fl.wide, 1, 0.8)
+    for (let i = 0; i < fl.count; i++) {
+      const turn = ((i + rnd(seed, 960, key * 16 + i)) / fl.count) * Math.PI * 2
+      const long = fl.long[0] + (fl.long[1] - fl.long[0]) * rnd(seed, 961, key * 16 + i)
+      const cx = Math.cos(turn), cy = Math.sin(turn)
+      let last = [fx, fy, 1], side = 0
+      for (let j = 1; j <= fl.steps; j++) {
+        side = Math.max(-fl.sway * long, Math.min(fl.sway * long, side + (rnd(seed, 962 + i, key * 16 + j) * 2 - 1) * long * 0.11))
+        const far = (long * j) / fl.steps
+        const next = [fx + cx * far - cy * side, fy + cy * far + cx * side, 1]
+        boltLine.put(n++, last, next, fl.wide, fl.wide, 0.8 * (1 - (j - 1) / fl.steps), 0.8 * (1 - j / fl.steps))
         last = next
       }
     }
@@ -612,7 +660,7 @@ export function makeBeyond(seed: number): Beyond {
   embers.onBeforeRender = sized(emberMat)
   ash.onBeforeRender = sized(ashMat)
 
-  object.add(sky, bed, plates, shadows, ash, embers, veil, cone, bolt, flare)
+  object.add(sky, bed, plates, shadows, ash, embers, veil, cone, lit, bolt, flare)
 
   const pose = (view: BossView, low: number): void => {
     const t = view.time
@@ -659,15 +707,31 @@ export function makeBeyond(seed: number): Beyond {
     cone.visible = shaft > 0.004
     coneMat.uniforms.uK!.value = shaft * BEYOND.cone.gain
     coneMat.uniforms.uTime!.value = t
-    bolt.visible = called.live && lowK > BEYOND.bolt.low && dusk > 0.02
+    const bo = BEYOND.bolt
+    const age = Math.round(called.since * SCENE.fps)
+    let glows = age < bo.full ? 1 : bo.after * (1 - (age - bo.full) / (bo.lives - bo.full)) ** 2
+    if (called.n >= 0 && bo.at[called.n]!.big && age === bo.again[0]) glows = Math.max(glows, bo.again[1])
+    const down = lowK > bo.low
+    const fx = called.x - PAGE.w / 2, fy = PAGE.h / 2 - called.y, tw = 1 - (lowK * called.z) / EYE
+    const tx = (fx + ((1 - lowK) * ARENA.leanX - fx / EYE) * called.z) / tw, ty = (fy + ((1 - lowK) * ARENA.lean - fy / EYE) * called.z) / tw, tz = called.z / tw
+    bolt.visible = called.live && dusk > 0.02
     if (bolt.visible) {
-      strike(called.n, flash.x - PAGE.w / 2, PAGE.h / 2 - flash.y, called.z, Math.atan2(PAGE.h / 2 - flash.y, flash.x - PAGE.w / 2))
-      boltMat.uniforms.uK!.value = smooth((lowK - BEYOND.bolt.low) / (1 - BEYOND.bolt.low))
+      if (down) strike(called.n, tx, ty, tz, Math.atan2(ty, tx))
+      else creep(called.n, tx, ty, tz, fx, fy)
+      boltMat.depthTest = down
+      boltMat.uniforms.uCore!.value = down ? (bo.wide / bo.core) ** 2 : (bo.floor.wide / bo.floor.core) ** 2
+      boltMat.uniforms.uK!.value = glows
     }
-    flare.visible = called.live && dusk > 0.02
-    flare.position.set(flash.x - PAGE.w / 2, PAGE.h / 2 - flash.y, called.z + 6)
+    flare.visible = bolt.visible
+    flare.position.set(tx, ty, tz + 6)
     flareMat.uniforms.uWide!.value = BEYOND.land.flare * (1 - BEYOND.land.lowLess * lowK)
-    flareMat.uniforms.uK!.value = BEYOND.land.gain * Math.max(0, 1 - (called.since * SCENE.fps) / BEYOND.bolt.lives) ** 3
+    flareMat.uniforms.uK!.value = BEYOND.land.gain * glows
+    lit.visible = bolt.visible && called.half > 0
+    if (lit.visible) {
+      lit.position.set(tx, ty, tz + 0.5)
+      lit.scale.set(called.half * 2, called.half * 2, 1)
+      litMat.color.setRGB(bo.colour[0] * bo.top * glows, bo.colour[1] * bo.top * glows, bo.colour[2] * bo.top * glows)
+    }
     const landed = called.since
     veilMat.uniforms.uRingAt!.value.set(flash.x - PAGE.w / 2, PAGE.h / 2 - flash.y)
     veilMat.uniforms.uRing!.value.set(landed * BEYOND.land.speed, BEYOND.land.band, landed >= 0 && landed < BEYOND.land.lasts ? BEYOND.land.lift * (1 - landed / BEYOND.land.lasts) * dusk : 0)
@@ -733,8 +797,8 @@ export function makeBeyond(seed: number): Beyond {
     object,
     pose,
     dispose(): void {
-      for (const m of [skyMat, bedMat, veilMat, shadowMat, emberMat, ashMat, plateMat, boltMat, coneMat, flareMat]) m.dispose()
-      for (const g of [sky.geometry, bed.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo]) g.dispose()
+      for (const m of [skyMat, bedMat, veilMat, shadowMat, emberMat, ashMat, plateMat, boltMat, coneMat, flareMat, litMat]) m.dispose()
+      for (const g of [sky.geometry, bed.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
       tex.dispose()
     }
   }

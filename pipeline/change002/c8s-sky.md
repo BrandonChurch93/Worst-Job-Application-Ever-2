@@ -144,3 +144,20 @@ No test draws a film frame of the boss page and keeps its hash: `rg -l "renderFi
 - The flare on a struck thing is smaller (170 px wide, was 300) and dies within its 3 frames by the cube.
 - DARK to ARRIVAL: MEASURED in this tree, drawn in order from a fresh session at 7560, 7600, 7638: the form page dims evenly to a blue grey, with or without the two quake.ts lines. It is a fade, not a front. The front waits for the camera helper's hook into the form page's film path.
 - A trap of the draw: a frame of the form page drawn AFTER frames of the arena in the same session shows the arena's plates and cloud shadows over the form page. Frames drawn in order do not.
+
+## The bolt rebuilt (after the ruling on r2-strikes)
+
+STATED by the Builder: the bolt read as a lamp (a round ball from above, a short thick capsule from the low view). Wanted: a thin jagged branching path from the cloud to the thing, core 3 to 5 px at 1920 with a glow, 1 to 2 frames full, 4 to 6 frames of afterglow; from above a hot point of at most 60 px with tendrils over the floor and the struck thing lit hard.
+
+Decisions:
+- The bolt's ribbon is now as wide on the screen as its numbers say, counted in px of a picture 1080 high (`BEYOND.bolt.ref`), so it is as thin in every lens. Core half width 2.2, with the glow 16.
+- 44 steps, 4 forks in the lower half of the channel.
+- Full for 2 frames, alive for 7 (`full`, `lives`), the afterglow starts at 0.4 and dies by the square; a big one is brighter again on its frame 3.
+- From above no channel: the hot point (56 px, was 170 px of the page), a line down the thing to its foot, and 6 tendrils of 70 to 130 px from the foot over the floor, each kept within a quarter of its length to the side, so none comes within 60 px of the arrow.
+- The top of the struck pillar or gun is lit (a square the size of its top, strength `top`).
+- The strike's end, the hot point and the lit top now stand where the thing's top really is in the film's lenses (the lean of what stands taken from `stand` in props.ts, undone as the lens goes low). Before, the flare stood beside the top.
+- The arrow guard now measures to the foot and to the leaned top, whichever is nearer.
+- `boltOf` now answers through the whole life of a strike (7 frames) with `live` true; its `k` may be under 0.02 in the last frames. `Strike` has a new field `half` (half the side of the lit top, 0 for a junction).
+- The blown ring: rim lit harder, the bank behind it darker; the beam's light reaches further round on the underside of the clouds (`dome2.under`).
+
+Tests: c8s-sky has one new test, "draws a thin bolt that is full for a frame or two with a short afterglow, a small hot point, and tendrils that stay clear of the arrow". None removed.
