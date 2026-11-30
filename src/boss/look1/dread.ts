@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { slabAt, slabCarry, slabMatrix } from '../../arena/lava/slabs'
+import { slabAt, slabCarry, slabMatrix, slabPose } from '../../arena/lava/slabs'
 import { roomDimNow, roomLightNow } from '../../arena/roomlight'
 import { hash01 } from '../../core/random'
 import { headingAt, tellAt } from '../film/act'
@@ -8,12 +8,14 @@ import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
 import type { BossView } from '../view'
 import type { Model } from './model'
 import { band, ease, lay, order, quad, ringed, rough, soft, star } from './draw'
+import { makeArmour } from './armour'
 import { makeMarks } from './marks'
 import { GUN, HIPS, HULL, LEG } from './numbers'
 import { K, legIk, type Pose } from './pose'
+import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
-export const TALL = { legs: 1.75, thick: 1.3, drop: 24, pitch: 0.13, from: 70, to: 10, fall: 5 } as const
-export const EYE = { wide: 2 * HULL.hy - 10, deep: 26, high: 16, pupil: 44, cone: 900, spread: 0.16, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.55, open: 40, flare: [150, 410] } as const
+export const TALL = { legs: 1.75, thick: 1.3, drop: 24, pitch: 0.13, from: 70, to: 10, fall: 5, slump: 62, nose: 0.22, takes: 27, shake: 5 } as const
+export const EYE = { wide: 2 * HULL.hy - 10, deep: 26, high: 24, pupil: 52, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, flare: [150, 410] } as const
 export const FURNACE = { floor: 520, dark: [0.06, 0.03, 0.02, 0.5], glow: [1, 0.36, 0.04, 0.6], inner: 620, seam: [2.2, 0.62, 0.1], beat: 5, smoke: 10, rise: 420, back: 440, puff: [50, 190], grey: 0.09, thin: 0.38, embers: 30, spark: [7, 15] } as const
 export const BEAM = { half: 15, glow: 3.2, mouth: 105, high: 100, tell: 1.5, strike: 9, hot: 4.5, steps: 160, trench: [56, 20, 9], cool: 2.6, fan: 0.16, dark: [0.07, 0.04, 0.03], hot3: [[1, 0.93, 0.7], [1, 0.5, 0.06], [0.5, 0.07, 0.02]] } as const
 export const TRACER = { half: 3, muzzle: 75, flash: 46, colour: [1, 0.9, 0.55] } as const
@@ -128,6 +130,8 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   }
   const sweepEnd = cueEnd('SWEEP')
   const marks = makeMarks(object)
+  const treadMarks = makeTreads(object)
+  const armour = makeArmour(m)
 
   const pose = (view: BossView, p: Pose): void => {
     const frame = filmFrameNow()
@@ -137,14 +141,23 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const up = film && p.shown && b.beaten * TALL.fall < 1 && p.gone <= 0
     const tall = up ? ease((f - CUE.FORMED + TALL.from) / (TALL.from - TALL.to)) * (1 - ease(b.beaten * TALL.fall)) : 0
     const live = tall > 0
-    figure.rotation.z = 0
+    figure.rotation.set(0, 0, 0)
     eye.visible = live
     for (const s of seams) s.visible = live
     dress.visible = live
 
     marks.pose(frame, p.x, p.y, up)
+    treadMarks.pose(wounds ? frame : null)
+    armour.pose(tall, view.time, 0.45 + 0.55 * roomLightNow())
     const turned = film && up ? headingAt(f) : null
     if (turned !== null) figure.rotation.z = -turned - p.body.yaw
+    if (film) {
+      const ride = slabCarry(p.x + 960, 540 - p.y, f, 0)
+      const lean = slabPose(ride.slab, f)
+      figure.position.set(ride.x, ride.y, ride.z)
+      figure.rotation.x = lean.tiltX
+      figure.rotation.y = lean.tiltY
+    }
 
     const shade = Math.max(CRATER.night, roomDimNow())
     const ember = 1 + CRATER.ember * roomLightNow()
@@ -244,15 +257,23 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     if (!live) return
     const legs = 1 + (TALL.legs - 1) * tall
     const thick = 1 + (TALL.thick - 1) * tall
-    const pitch = TALL.pitch * tall
-    m.body.position.z -= TALL.drop * tall
+    const slump = ease((f - CUE.FALL) / TALL.takes)
+    const shake = slump > 0 && slump < 1 ? TALL.shake * (hash01(Math.round(f), 1, 47) - 0.5) : 0
+    const pitch = (TALL.pitch + TALL.nose * slump) * tall
+    const sink = (TALL.drop + TALL.slump * slump) * tall + shake
+    m.body.position.z -= sink
     m.body.rotation.y += pitch
+    const rho = turned === null ? null : turnedAt(f)
     p.legs.forEach((l, i) => {
       if (l.show <= 0) return
       const g = m.legs[i]!
       const h = HIPS[i]!
-      const hip: [number, number, number] = [l.hip[0], l.hip[1], l.hip[2] - TALL.drop * tall - h[0] * Math.sin(pitch)]
-      const ik = legIk(hip, l.foot, (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean, LEG.a * legs, LEG.b * legs)
+      const hip: [number, number, number] = [l.hip[0], l.hip[1], l.hip[2] - sink - h[0] * Math.sin(pitch)]
+      const plant = rho === null ? null : plantOf(rho, pairOf(i))
+      const ct = plant ? Math.cos(plant.turn) : 1, st = plant ? Math.sin(plant.turn) : 0
+      const foot: [number, number, number] = plant ? [l.foot[0] * ct - l.foot[1] * st, l.foot[0] * st + l.foot[1] * ct, l.foot[2] + plant.lift * STEP.lift] : l.foot
+      if (plant) { g.foot.position.set(...foot); g.foot.rotation.z = l.footYaw + plant.turn }
+      const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean, LEG.a * legs, LEG.b * legs)
       g.upper.position.set(...hip)
       g.upper.rotation.set(0, -ik.up, ik.yaw)
       g.upper.scale.set(legs, thick, thick)

@@ -2,7 +2,7 @@ import { SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
 import type { BossView } from '../view'
 import { CUE, SAID, cueEnd, filmFrameNow } from './cues'
 
-export const ACT = { back: 8, hold: 20, rest: 180, tell: 40, aim: 30, wait: 20, rise: 96 } as const
+export const ACT = { back: 8, hold: 20, rest: 180, tell: 40, aim: 30, rise: 96, keep: 10, stow: 56 } as const
 
 const RAD = Math.PI / 180
 const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
@@ -35,7 +35,11 @@ export function tellAt(frame: number): number {
 
 export function actView(view: BossView): BossView {
   const f = filmFrameNow()
-  if (f === null || f < CUE.FORMED + ACT.wait) return view
-  const turret = Math.max(view.boss.turret, Math.min(1, (f - CUE.FORMED - ACT.wait) / ACT.rise))
+  if (f === null) return view
+  const up = CUE.SWEEP - ACT.back
+  const end = cueEnd('SWEEP') + ACT.keep
+  const share = f < end ? (f - up + ACT.rise) / ACT.rise : 1 - (f - end) / ACT.stow
+  const again = (f - CUE.HOLD) / Math.min(ACT.rise, CUE.TURN - ACT.back - CUE.HOLD)
+  const turret = Math.max(view.boss.turret, Math.min(1, Math.max(0, share, again)))
   return turret === view.boss.turret ? view : { ...view, boss: { ...view.boss, turret } }
 }
