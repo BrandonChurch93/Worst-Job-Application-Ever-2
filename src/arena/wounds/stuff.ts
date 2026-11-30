@@ -166,9 +166,17 @@ void main() {
   // What stays molten is not one flat colour: a dark crust in pieces with the bright melt between them.
   float crust = wNoise( vP * 0.17 ) * 0.7 + wNoise( vP * 0.47 ) * 0.3;
   float melt = heat * smoothstep( 0.32, 0.5, crust ) * ( 0.75 + 0.9 * crust );
-  vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, 0.54 + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
-  // Soot does not end on a line: it breaks up into flecks where it thins.
   float a = vCol.a;
+  float dayCap = 0.54;
+  if ( vLife.z > 2.5 ) {
+    // A molten patch: a ragged outline, red at its edge, yellow at its heart, by day as well.
+    float k = vCol.a + 0.7 * ( crust - 0.5 );
+    a = smoothstep( 0.2, 0.34, k );
+    melt = heat * ( 0.42 + 0.9 * smoothstep( 0.3, 0.95, k ) );
+    dayCap = 0.86;
+  }
+  vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
+  // Soot does not end on a line: it breaks up into flecks where it thins.
   float ragged = smoothstep( 0.2, 0.5, a + 0.62 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.34 * ( wNoise( vP * 0.42 ) - 0.5 ) );
   if ( vLife.y < 0.0 ) {
     // Thin soot is a warm brown, thick soot a grainy char.

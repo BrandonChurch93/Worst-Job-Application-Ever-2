@@ -258,13 +258,6 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   const T = WOUND.trench
   const line = trench()
   for (const l of trenchRubble(line)) rafts[l.slab]!.lumps.push(l)
-  // Molten patches in the char: each a lumpy streak with a dark rim that stays lit.
-  for (const c of trenchMolten(line)) for (const f of filed(c)) {
-    const raft = rafts[f.slab]!
-    band(raft.marks, f.crack.pts.map((q) => ({ x: q.x, y: q.y, w: q.w + 8 })), 0.3, 1, [0.03, 0.02, 0.018, 0.85], [c.born, 1, 0, 0], true)
-    band(raft.marks, f.crack.pts, 0.34, 1, [0.05, 0.03, 0.025, 1], [c.born, c.cool, c.hot, c.kept])
-    band(raft.glow, f.crack.pts.map((q) => ({ x: q.x, y: q.y, w: c.glow + q.w })), 0.5, 1.5, [1, 1, 1, 0.16], [c.born, c.cool, 1, c.kept], true)
-  }
   const across = [-1.05, -0.6, 0, 0.6, 1.05], fall = [0, 0.8, 1, 0.8, 0]
   const keyFlat = Math.hypot(KEY.x, KEY.y)
   for (let i = 0; i + 1 < line.length; i++) {
@@ -298,7 +291,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     for (const side of [-1, 1]) {
       if (h(i, side, 395) >= T.flecks) continue
       const far = side * (charHalf(i) + T.fleck[0] + (T.fleck[1] - T.fleck[0]) * h(i, side, 396) ** 1.4)
-      const long = 3 + 6 * h(i, side, 397), wide = 1 + 1.2 * h(i, side, 398), lean = 0.5 * (h(i, side, 399) - 0.5)
+      const long = 5 + 10 * h(i, side, 397), wide = 1.4 + 1.8 * h(i, side, 398), lean = 0.5 * (h(i, side, 399) - 0.5)
       const tx = -a.ny * Math.cos(lean) + a.nx * Math.sin(lean), ty = a.nx * Math.cos(lean) + a.ny * Math.sin(lean)
       const cx = a.x + a.nx * far, cy = a.y + a.ny * far
       const life = [a.born + 1, 1, 0, 0], colour = [...SOOT, 0.82]
@@ -306,12 +299,19 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       raft.marks.tri(c0, c1, c2)
       raft.marks.tri(c3, c2, c1)
     }
-    for (let k = 0; k < 2; k++) raft.glow.quad(p.glow[k]!, p.glow[k + 1]!, q.glow[k]!, q.glow[k + 1]!)
     if (i % (WOUND.puff.trench * 4) === 0) {
       const P = WOUND.puff
       raft.puffs.push({ x: a.x, y: a.y, z: -a.deep * 0.4, size: P.trenchSize * (0.7 + 0.6 * h(i, 1, 332)), born: a.born + 6, smoke: true, seed: h(i, 2, 332), far: P.trenchHigh[0] + (P.trenchHigh[1] - P.trenchHigh[0]) * h(i, 3, 332), wx: a.nx * 30 * (h(i, 4, 332) - 0.5), wy: a.ny * 30 * (h(i, 4, 332) - 0.5) })
       for (const side of [-1, 1]) raft.puffs.push({ x: a.x, y: a.y, z: 0, size: P.trenchSize * 0.9, born: a.born, smoke: false, seed: h(i, 5 + side, 332), far: 30 + 40 * h(i, 7 + side, 332), wx: side * a.nx, wy: side * a.ny })
     }
+  }
+  // Molten patches in the char, drawn after it so they lie on it: each a lumpy streak with a dark rim that stays lit.
+  for (const c of trenchMolten(line)) for (const f of filed(c)) {
+    const raft = rafts[f.slab]!
+    band(raft.marks, f.crack.pts.map((q) => ({ x: q.x, y: q.y, w: q.w + 8 })), 0.3, 1, [0.03, 0.02, 0.018, 0.85], [c.born, 1, 0, 0], true)
+    // The third number 3 marks a molten patch: its edge is ragged and its heart the hottest.
+    band(raft.marks, f.crack.pts, 0.34, 1, [0.05, 0.03, 0.025, 1], [c.born, c.cool, 3, c.kept], true)
+    band(raft.glow, f.crack.pts.map((q) => ({ x: q.x, y: q.y, w: c.glow + q.w })), 0.5, 1.5, [1, 1, 1, 0.16], [c.born, c.cool, 1, c.kept], true)
   }
 
   // The pillars the list breaks: stumps and fallen upper parts, each on the slab its foot stands on.

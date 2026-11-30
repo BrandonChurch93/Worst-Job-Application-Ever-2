@@ -6,6 +6,7 @@ import { hash01 } from '../../core/random'
 import { slabAt } from '../lava/slabs'
 import { pushClear } from '../clear'
 import { PAGE } from '../layout'
+import { SOLID } from '../../boss/tune'
 
 export const fps = SCENE.fps
 const HOME = { x: 960, y: 548 } as const
@@ -31,7 +32,7 @@ export const WOUND = {
   // soot: the stain thrown downrange, in radii.
   soot: { near: 1.6, far: 3.4, sides: 22, dark: 0.8 },
   // trench: the channel the swept beam cuts. Steps along it, half width and its play, depth, where its lips, scorch and glow end (px from the middle), cooling seconds, what stays lit.
-  trench: { steps: 230, half: 6.5, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 56], flecks: 0.62, glow: 20, molten: { start: 0.2, run: [2, 5], at: [0.42, 0.8], wide: [5, 12], cool: 5, kept: 0.7 }, chip: [3, 10], thrown: [16, 120], run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.3, wobble: 7 },
+  trench: { steps: 230, half: 6.5, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 56], flecks: 0.62, glow: 20, molten: { start: 0.6, run: [2, 4], at: [0.45, 0.85], wide: [5.5, 12], drops: 0.5, drop: [2.2, 4.5], cool: 5, kept: 0.7 }, chip: [3, 10], thrown: [16, 120], run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.3, wobble: 7 },
   // slam: the ring cracks through the slabs: first radius, step, count, px a frame the ring runs, widths, cooling, what stays lit.
   // fissure: a wide crack is a cut through the floor. From what width it opens, px; how its width changes along it; how deep it is for its half width; its broken lip, px; the soot at its edge, px; its glow.
   fissure: { open: 6, vary: [0.6, 1.45], deep: 1.7, lip: [2.5, 7], gaps: 0.3, soot: 7, glow: 16 },
@@ -137,7 +138,10 @@ export function wedgesOf(o: Hole, n: number): Wedge[] {
 }
 
 // Where a thrown piece may rest, in page px: on the page, and never on the ground the arena keeps clear for the arrow's last stand.
+// The box round the health bar (the boss helper's, page px) and a margin: nothing thrown comes to rest in it and no plate lifts in it.
+export const overBar = (px: number, py: number, more = 24): boolean => px > SOLID.bar[0] - more && px < SOLID.bar[2] + more && py < SOLID.bar[3] + more
 function rest(px: number, py: number, salt: number): { x: number; y: number } {
+  if (overBar(px, py)) py = SOLID.bar[3] + 24 + (salt % 7) * 9
   const c = pushClear(Math.min(PAGE.w - 8, Math.max(8, px)), Math.min(PAGE.h - 8, Math.max(8, py)), 14, salt % 2 === 0)
   return { x: Math.min(PAGE.w - 8, Math.max(8, c.x)), y: Math.min(PAGE.h - 8, Math.max(8, c.y)) }
 }
@@ -269,7 +273,7 @@ export function slamPlates(hole: number): Wedge[] {
       const k = p.w / S.wide
       const long = span(P.long, h(n, 4 + i, 362)) * (0.6 + 0.4 * k), tip = span(WOUND.wedge.tip, h(n, 5 + i, 363)) * (0.55 + 0.45 * k)
       const x = p.x + nx * (p.w / 2 + long * Math.cos(tip)), y = p.y + ny * (p.w / 2 + long * Math.cos(tip))
-      if (!inPage(x, y, 4)) continue
+      if (!inPage(x, y, 4) || overBar(x + PAGE.w / 2, PAGE.h / 2 - y, 40)) continue
       out.push({ hole, x, y, out: Math.atan2(ny, nx), long, wide: span(P.wide, h(n, 6 + i, 364)) * (0.6 + 0.4 * k), thick: span(P.thick, h(n, 7 + i, 365)), tip, turn: 0.3 * (h(n, 8 + i, 366) - 0.5), shade: 0.5 + 0.5 * h(n, 9 + i, 367), slab: slabOf(p.x + PAGE.w / 2, PAGE.h / 2 - p.y) })
     }
   })
@@ -343,11 +347,21 @@ export function trenchMolten(line: readonly Station[]): Crack[] {
       const pts: Crack['pts'] = []
       for (let j = 0; j <= long && i + j < line.length; j++) {
         const s = line[i + j]!
-        const off = side * charHalf(i + j) * (at + 0.1 * (h(i + j, side, 393) - 0.5))
+        const off = side * charHalf(i + j) * (at + 0.2 * (h(i + j, side, 393) - 0.5))
         const end = j === 0 || j === long
         pts.push({ x: s.x + s.nx * off, y: s.y + s.ny * off, w: end ? 1.5 : span(M.wide, h(i + j, side, 394)) })
       }
       if (pts.length > 2) out.push({ pts, born: line[i]!.born + 2, hot: 1, cool: M.cool, kept: M.kept, glow: 10 })
+      // Small drops beside the patch, so a row reads broken and not as one field.
+      for (let d = 0; d < 3; d++) {
+        if (h(i, side * (d + 2), 395) >= M.drops) continue
+        const k = Math.min(line.length - 2, i + Math.round(h(i, side * (d + 2), 396) * (long + 2)))
+        const s = line[k]!, t = line[k + 1]!
+        const off = side * charHalf(k) * (at + 0.34 * (h(i, side * (d + 2), 397) - 0.5))
+        const w = span(M.drop, h(i, side * (d + 2), 398)), f = 0.3 + 0.5 * h(i, side * (d + 2), 399)
+        const x0 = s.x + s.nx * off, y0 = s.y + s.ny * off, dx = (t.x - s.x) * f, dy = (t.y - s.y) * f
+        out.push({ pts: [{ x: x0 - dx, y: y0 - dy, w: 1 }, { x: x0, y: y0, w }, { x: x0 + dx, y: y0 + dy, w: 1 }], born: s.born + 2, hot: 1, cool: M.cool, kept: M.kept, glow: 6 })
+      }
       i += long + 1
     }
   }
