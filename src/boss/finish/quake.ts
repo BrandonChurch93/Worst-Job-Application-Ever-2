@@ -13,6 +13,7 @@ import { LAST, SHAPE } from '../tune'
 import { beamLead, type FinishInput, type FinishState } from './acting'
 import { fissureLines, fissureMesh, type Seg } from './fissures'
 import type { Level } from './fx'
+import { headOf } from './tube'
 
 export const QUAKE = {
   on: true,
@@ -48,6 +49,8 @@ export const QUAKE = {
   rise: 0.5,
   clear: { back: -150, side: 170, in: 0.05 },
   near: [80, 170] as const,
+  sight: [30, 14] as const,
+  sightIn: [0.05, 0.06] as const,
   lift: 1,
   gravity: 900,
   way: 48,
@@ -213,6 +216,24 @@ export const bossClear = (x: number, y: number, half: number, boss: { x: number;
 
 // A piece of the power-up comes up only where its hole may lie: elsewhere it is left out, never moved.
 export const pieceClear = (r: Rock, q: QuakeNow): boolean => clearAt(q.x + Math.cos(r.a) * r.r, q.y - Math.sin(r.a) * r.r, Math.max(r.size[0], r.size[1]) * 1.16, q.boss)
+
+// How much of a thrown stone is drawn while the beam burns, 0 to 1: nothing while it stands between the lens and the beam, that is while the line from the lens through it meets the beam beyond it, between the hands and the head. `at`, `eye` and the beam's start in the ground's frame; `half` the stone's half size.
+export function sightOf(at: readonly [number, number, number], eye: readonly [number, number, number], from: readonly [number, number, number], aim: number, head: number, half: number): number {
+  const d = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]]
+  const len = Math.hypot(d[0]!, d[1]!, d[2]!)
+  if (len < 1e-6 || head <= 0) return 1
+  const u = d.map((v) => v / len)
+  const v = [Math.cos(aim), -Math.sin(aim), 0]
+  const w = [eye[0] - from[0], eye[1] - from[1], eye[2] - from[2]]
+  const dot = (a: number[], b: number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+  const [b, dd, e] = [dot(u, v), dot(u, w), dot(v, w)]
+  const den = 1 - b * b
+  let along = clamp((den > 1e-9 ? (e - b * dd) / den : 0) / head) * head
+  const t = Math.max(len, b * along - dd)
+  along = clamp((e + b * t) / head) * head
+  const gap = Math.hypot(w[0]! + t * u[0]! - along * v[0]!, w[1]! + t * u[1]! - along * v[1]!, w[2]! + t * u[2]! - along * v[2]!)
+  return smooth((gap - QUAKE.sight[0] - half) / QUAKE.sight[1])
+}
 
 export interface RockAt { x: number; y: number; z: number; turn: number; scale: number; lift: number }
 
@@ -697,6 +718,9 @@ export function makeQuake(): Quake {
         if (q.echo && (broke.some((p) => Math.hypot(Math.cos(p.a) * p.r - at.x, Math.sin(p.a) * p.r - at.y) < Math.max(34, p.size[0] * 1.16 + 8)) || inBox(BAR, q.x + at.x, q.y - at.y, 8) || inBox(SLOT, q.x + at.x, q.y - at.y, 8) || (q.boss && Math.hypot(q.x + at.x - q.boss.x, q.y - at.y - q.boss.y) < SHAPE.guard + SHAPE.thick + 8))) continue
         const eye = at.lift > 0 ? s.fx.lens?.eye : undefined
         if (eye) at.scale *= smooth((Math.hypot(fx + at.x - eye[0], fy + at.y - eye[1], at.z - eye[2]) - QUAKE.near[0]) / (QUAKE.near[1] - QUAKE.near[0]))
+        const lit = eye && q.fired >= 0 ? s.fx.beam : null
+        const seen = lit && eye ? sightOf([fx + at.x, fy + at.y, at.z], eye, [lit.x - 960, 540 - lit.y, lit.z], lit.aim, headOf(lit), r.size[0]) : 1
+        at.scale *= 1 - (1 - seen) * smooth((q.fired - QUAKE.sightIn[0]) / QUAKE.sightIn[1])
         if (at.scale <= 0.01) continue
         const flat = r.kind === 2
         P.set(fx + at.x, fy + at.y, at.z)

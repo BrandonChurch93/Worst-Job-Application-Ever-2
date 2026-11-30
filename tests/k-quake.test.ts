@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUAKE, clearAt, cracks, outline, pieceClear, pieces, quakeNow, rifts, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
+import { QUAKE, clearAt, cracks, outline, pieceClear, pieces, quakeNow, rifts, rockAt, rocks, sightOf, type QuakeNow } from '../src/boss/finish/quake'
 import { finishState, type FinishInput } from '../src/boss/finish/acting'
 
 const now = (o: Partial<QuakeNow>): QuakeNow => ({ k: 1, t: 2, beat: 9, fired: -1, aim: 0, x: 440, y: 650, echo: false, dim: 0, over: -1, ...o })
@@ -160,6 +160,23 @@ describe('the ground under the charge', () => {
       expect(a.x > 24 && Math.abs(a.y) < QUAKE.way).toBe(false)
     }
     expect(gone).toBeGreaterThan(0)
+  })
+
+  it('a thrown stone is not drawn while it stands between the lens and the burning beam, and is drawn whole beside it, past its head or before the fire; the rule comes in after the first three frames of the fire and is whole by the seventh', () => {
+    const eye = [0, 0, 300] as const
+    const from = [0, 200, 50] as const
+    expect(sightOf([100, 100, 175], eye, from, 0, 400, 8)).toBe(0)
+    expect(sightOf([100, 92, 175], eye, from, 0, 400, 8)).toBe(0)
+    expect(sightOf([100, 20, 175], eye, from, 0, 400, 8)).toBe(1)
+    expect(sightOf([300, 100, 175], eye, from, 0, 400, 8)).toBe(1)
+    expect(sightOf([-80, 100, 175], eye, from, 0, 400, 8)).toBe(1)
+    expect(sightOf([100, 100, 175], eye, from, 0, 0, 8)).toBe(1)
+    const mid = sightOf([100, 75, 175], eye, from, 0, 400, 8)
+    expect(mid).toBeGreaterThan(0)
+    expect(mid).toBeLessThan(1)
+    expect(QUAKE.sight[0]).toBeGreaterThanOrEqual(24)
+    expect(QUAKE.sightIn[0] * 60).toBeGreaterThanOrEqual(3)
+    expect((QUAKE.sightIn[0] + QUAKE.sightIn[1]) * 60).toBeLessThanOrEqual(7)
   })
 
   it('is quiet before the charge, on while it builds, and dims after the beam', () => {
