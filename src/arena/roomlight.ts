@@ -4,9 +4,12 @@ import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
 import { look, room } from '../post/look'
 import { shadowTall } from '../post/studio'
 
+// The frames the storm takes to break after GONE: over them the room's light comes back from storm dusk to day.
+export const ROOM_CLEARS = 120
+
 // Every number of the curve.
 export const ROOM = {
-  // keys: [film frame, light], eased from one to the next. Day until DARK; the daylight drains to a quarter of the page's light 24 frames before ARRIVAL and is held there until 56 frames after it (frame 7700); from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; the room goes dark within 20 frames of POWERUP and stays dark to ROUND2, so that the gold is the only light, and is back at the second round's dusk 30 frames after; dusk a second after STAGE2 and through the blast; the dusk is held through the WALK, where the shaft is the light.
+  // keys: [film frame, light], eased from one to the next. Day until DARK; the daylight drains to a quarter of the page's light 24 frames before ARRIVAL and is held there until 56 frames after it (frame 7700); from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; the room goes dark within 20 frames of POWERUP and stays dark to ROUND2, so that the gold is the only light, and is back at the second round's dusk 30 frames after; dusk a second after STAGE2 and through the blast, easing a little toward the WALK as it did; the curve is read from these keys up to GONE, where the storm breaks (see `roomLight`).
   keys: [
     [SCENE.first, 0],
     [CUE.DARK, 0],
@@ -21,9 +24,7 @@ export const ROOM = {
     [CUE.STAGE2, 0.78],
     [CUE.STAGE2 + 60, 1],
     [BREAKS[BREAKS.length - 1]!, 1],
-    [CUE.WALK, 0.96],
-    [CUE.WALK + 240, 0.9],
-    [SCENE.last, 0.9]
+    [CUE.WALK, 0.96]
   ],
   // shaft: the hole of clear sky and its one shaft of light on the Submit button: the frame it starts to open and the frames it takes.
   shaft: { from: CUE.WALK, frames: 240 },
@@ -50,8 +51,11 @@ const along = (keys: readonly (readonly [number, number])[], frame: number): num
   }
   return keys[keys.length - 1]![1]
 }
+// After GONE the storm breaks: the dusk left is what the keys give at GONE times the square of what an even easing over `ROOM_CLEARS` frames would leave, so most of the day is back by the middle of them and all of it at their end, to the scene's last frame.
 export function roomLight(frame: number): number {
-  return along(ROOM.keys, frame)
+  if (!(frame > CUE.GONE)) return along(ROOM.keys, frame)
+  const left = 1 - ease((frame - CUE.GONE) / ROOM_CLEARS)
+  return along(ROOM.keys, CUE.GONE) * left * left
 }
 
 // The cool rim's share at a film frame, 0 to 1.

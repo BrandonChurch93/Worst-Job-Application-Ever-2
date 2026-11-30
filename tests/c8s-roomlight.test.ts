@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { look, room } from '../src/post/look'
-import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, roomTall, setRoomStroke } from '../src/arena/roomlight'
+import { ROOM, ROOM_CLEARS, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, roomTall, setRoomStroke } from '../src/arena/roomlight'
 import { shadowTall } from '../src/post/studio'
 import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 
@@ -39,8 +39,15 @@ describe('the room light of the film', () => {
     expect(roomLight(C.STAGE2)).toBeLessThan(1)
   })
 
-  it('holds the dusk through the WALK, where the shaft opens on the button', () => {
-    for (const f of [C.WALK, C.WALK + 240, C.PRESS, C.END]) expect(roomLight(f)).toBeGreaterThanOrEqual(0.9)
+  it('breaks the storm from GONE: up to GONE the curve as it was (easing from the last break toward 0.96 at the WALK), three quarters of the way back to day at the middle of ROOM_CLEARS frames, day at their end and to the scene\'s end, falling all the way; the shaft still opens on the button', () => {
+    expect(ROOM_CLEARS).toBeGreaterThanOrEqual(90)
+    expect(ROOM_CLEARS).toBeLessThanOrEqual(150)
+    const held = 1 - 0.04 * ((t: number): number => t * t * (3 - 2 * t))((C.GONE - C.BREAKS_END) / (C.WALK - C.BREAKS_END))
+    expect(roomLight(C.GONE)).toBeCloseTo(held, 9)
+    expect(roomLight(C.GONE - 1)).toBeGreaterThan(held)
+    expect(roomLight(C.GONE + ROOM_CLEARS / 2)).toBeCloseTo(0.25 * held, 6)
+    for (const f of [C.GONE + ROOM_CLEARS, C.PRESS, C.END]) expect(roomLight(f)).toBe(0)
+    for (let f = C.GONE; f < C.GONE + ROOM_CLEARS; f++) expect(roomLight(f + 1)).toBeLessThan(roomLight(f))
     expect(roomShaft(C.WALK)).toBe(0)
     expect(roomShaft(C.WALK + ROOM.shaft.frames)).toBe(1)
     expect(roomShaft(C.PRESS)).toBe(1)
