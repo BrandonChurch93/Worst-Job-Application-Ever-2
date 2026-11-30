@@ -29,7 +29,7 @@ const fps = SCENE.fps
 export const STRAFE = { heading: 5.7, side: 79, near: 230, far: 900, step: 62, pit: 24, stray: 30, lead: 30, tail: 6, edge: 30 } as const
 export const SWEEP = { from: 343, turn: 245, reach: 590, near: 130, wide: 24, top: 150, edge: 40 } as const
 export const SLAM = { rear: 12, ring: 6, crater: 52, reach: 190, apart: 80 } as const
-export const THROW = { pane: 0, y: 527, pillar: 18 } as const
+export const THROW = { pane: 0, y: 527, pillar: 18, near: 290 } as const
 export const ROCKETS = { count: 12, lead: 30, every: 5, crater: 44, clear: 260, top: 170, edge: 70, guns: [1, 2] as readonly number[] } as const
 export const STAGE2 = { glass: 10, tilt: 14, tilted: ['pillar.5', 'pillar.0'] as readonly string[] } as const
 export const BEAMS3 = { cut: ['pillar.5', 'pillar.0', 'pillar.2'] as readonly string[], every: 22, lead: 12, guns: [0, 3] as readonly number[] } as const
@@ -129,6 +129,8 @@ function rows(): Row[] {
     else out.push({ thing: 'gun', arena: `gun.${gun}`, index: gun, cue: 'ROCKETS', frame, how: 'blown', x: ARENA.corners[gun]!.x, y: ARENA.corners[gun]!.y, fromX: HOME.x, fromY: HOME.y, r: ROCKETS.crater })
   }
   const h = pillar(THROWN.pillar)
+  const far = Math.hypot(h.x - HOME.x, h.y - HOME.y)
+  out.push({ thing: 'crater', arena: 'near.0', index: out.length, cue: 'HIT3', frame: CUE.HIT3, how: 'blown', x: h.x - ((h.x - HOME.x) / far) * THROW.near, y: h.y - ((h.y - HOME.y) / far) * THROW.near, fromX: HOME.x, fromY: HOME.y, r: ROCKETS.crater })
   out.push({ thing: 'pillar', arena: THROWN.pillar, index: h.index, cue: 'HIT3', frame: CUE.HIT3 + THROW.pillar, how: 'shot', x: h.x, y: h.y, fromX: HOME.x, fromY: HOME.y, r: 0 })
 
   PANES.forEach((p, i) => out.push({ thing: 'pane', arena: p.id, index: i, cue: 'STAGE2', frame: CUE.STAGE2 + STAGE2.glass, how: 'blown', x: p.x, y: (p.y0 + p.y1) / 2, fromX: HOME.x, fromY: HOME.y, r: 0 }))

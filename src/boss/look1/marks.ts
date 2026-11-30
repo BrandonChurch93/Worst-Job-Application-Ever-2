@@ -7,9 +7,9 @@ import { band, lay, order, quad, soft, star } from './draw'
 
 export const MARK = {
   rocket: { warn: 44, fall: 14, high: 1100, lean: 320, half: 6, ring: 1.6, colour: [1, 0.1, 0.04] },
-  split: { x: 250, y: 380, short: 130, spread: 0.3, reach: 1100, hold: 54, half: 20, high: 100, grow: 8, mouth: 105 },
+  split: { x: 256, y: 384, short: 130, spread: 0.3, reach: 1100, hold: 54, half: 20, high: 100, grow: 8, mouth: 105 },
   beams: { count: 3, turn: 2.4, reach: 1150, half: 13, high: 46, from: 0.5, mouth: 105 },
-  wave: { stage2: 40, far2: 950, slam: 24, farSlam: 560, thick: 0.1 },
+  wave: { stage2: 40, far2: 950, slam: 24, farSlam: 560, fall: 34, farFall: 620, thick: 0.1 },
   core: { size: 170, high: 110, beat: 9 }
 } as const
 
@@ -28,7 +28,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   }
   const beamOf = (mat: THREE.Material, n: number): THREE.Mesh => { const mesh = order(new THREE.Mesh(quad(), mat), n); mesh.frustumCulled = false; return mesh }
 
-  const falls = FILM_BREAKS.filter((b) => b.cue === 'ROCKETS' || b.cue === 'VOLLEY')
+  const falls = FILM_BREAKS.filter((b) => b.cue === 'ROCKETS' || b.cue === 'VOLLEY' || b.arena.startsWith('near'))
   const rings = falls.map(() => flatRing(MARK.rocket.colour, 0.86))
   const streakMat = line([1, 0.8, 0.5])
   const streaks = falls.map(() => beamOf(streakMat, 50))
@@ -43,8 +43,9 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
 
   const wave2 = flatRing([1, 0.85, 0.6], 1 - MARK.wave.thick)
   const waveSlam = flatRing([1, 0.6, 0.2], 1 - MARK.wave.thick)
+  const waveFall = flatRing([0.5, 0.46, 0.42], 1 - 2.5 * MARK.wave.thick)
   const core = order(new THREE.Mesh(puffs, glow([1, 1, 1])), 52)
-  object.add(...rings, ...streaks, ...heads, ...shot, burst, ...beams, ...ends, wave2, waveSlam, core)
+  object.add(...rings, ...streaks, ...heads, ...shot, burst, ...beams, ...ends, wave2, waveSlam, waveFall, core)
 
   const carry = new THREE.Matrix4()
   const flat = new THREE.Matrix4()
@@ -128,7 +129,8 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
 
     wave(wave2, film ? f - CUE.STAGE2 : -1, MARK.wave.stage2, MARK.wave.far2, x, y)
     wave(waveSlam, film ? f - CUE.SLAM - SLAM.rear : -1, MARK.wave.slam, MARK.wave.farSlam, x, y)
-    core.visible = film && up && f >= CUE.STAGE2
+    wave(waveFall, film ? f - CUE.FALL : -1, MARK.wave.fall, MARK.wave.farFall, x, y)
+    core.visible = film && up && f >= CUE.STAGE2 && f < CUE.FALL
     if (core.visible) {
       core.position.set(x, y, MARK.core.high)
       core.scale.setScalar(MARK.core.size * (0.85 + 0.15 * Math.sin((f / fps) * MARK.core.beat)))
