@@ -333,6 +333,16 @@ function tearStuff(depth = false): THREE.ShaderMaterial {
       void main() {
         vec2 p = (vUv - 0.5) * 2.0;
         float r = length(p);
+        if (uRag < 0.0) {
+          float at = 0.2 + 0.74 * (1.0 - (1.0 - uK) * (1.0 - uK));
+          float wide = 0.2 + 0.1 * uK;
+          float wave = smoothstep(wide, 0.0, abs(r - at));
+          float grain = 0.55 + 0.45 * fbm(p * 5.0 + uK * 1.3);
+          float al = wave * wave * grain * 0.42 * (1.0 - uK * uK);
+          if (al < 0.004) discard;
+          gl_FragColor = vec4(mix(vec3(0.34, 0.4, 0.52), vec3(0.62, 0.76, 1.0), wave * (1.0 - uK)), al);
+          return;
+        }
         if (uRag > 0.0) {
           vec2 dir = p / max(r, 0.001);
           float sway = vn(dir * 1.7 + uSeed);
@@ -430,9 +440,11 @@ export function makeFinishFx(): FinishFx {
   press.renderOrder = marks.renderOrder
   press.userData.order = marks.userData.order
   pressMat.uniforms.uCold!.value = 1
+  pressMat.uniforms.uRag!.value = -1
   struck.renderOrder = marks.renderOrder
   struck.userData.order = marks.userData.order
   struckMat.uniforms.uCold!.value = 1
+  struckMat.uniforms.uRag!.value = -1
 
   const m4 = new THREE.Matrix4()
   const X = new THREE.Vector3()

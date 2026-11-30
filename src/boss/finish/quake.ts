@@ -8,6 +8,7 @@ import { studio } from '../../post/studio'
 import type { Emitter } from '../../real/types'
 import { LAST } from '../tune'
 import { beamLead, type FinishInput, type FinishState } from './acting'
+import { fissureLines, fissureMesh, type Seg } from './fissures'
 import type { Level } from './fx'
 
 export const QUAKE = {
@@ -49,7 +50,7 @@ const clamp = (v: number): number => Math.min(1, Math.max(0, v))
 const smooth = (v: number): number => { const t = clamp(v); return t * t * (3 - 2 * t) }
 const h = (a: number, b: number): number => hash01(QUAKE.seed, a, b)
 
-export interface Seg { x0: number; y0: number; x1: number; y1: number; d0: number; d1: number; w: number; w1: number; seed: number }
+export type { Seg }
 
 const rayAt = (i: number): number => ((i + 0.8 * (h(i, 11) - 0.5)) / QUAKE.rays) * TAU
 const coreAt = (i: number): number => 13 + 27 * h(i % QUAKE.rays, 90)
@@ -59,46 +60,7 @@ const wholeAt = (i: number): boolean => h(i % QUAKE.rays, 98) < 0.25
 const spot = (a: number, r: number): [number, number] => [Math.cos(a) * r, Math.sin(a) * r]
 const SPLIT = 5
 
-export function cracks(): Seg[] {
-  const out: Seg[] = []
-  let n = 0
-  const run = (x: number, y: number, a: number, home: number, d: number, len: number, w: number, depth: number): void => {
-    let left = len
-    while (left > 0) {
-      const id = n++
-      const step = Math.min(left + 6, 11 + 20 * h(id, 1))
-      const big = h(id, 2) < 0.15
-      const kink = big ? (h(id, 8) < 0.5 ? -1 : 1) * (0.3 + 0.4 * h(id, 9)) : (h(id, 8) - 0.5) * 0.56
-      a += kink
-      home += kink * (big ? 0.85 : 0.35)
-      a += (home - a) * 0.1
-      const x1 = x + Math.cos(a) * step
-      const y1 = y + Math.sin(a) * step
-      const here = w * (0.12 + 0.88 * Math.pow(Math.max(0, left / len), 1.3))
-      out.push({ x0: x, y0: y, x1, y1, d0: d, d1: d + step, w: here, w1: w * (0.12 + 0.88 * Math.pow(Math.max(0, (left - step) / len), 1.3)), seed: h(id, 3) })
-      if (depth < 2 && left > 50 && h(id, 4) < (depth === 0 ? 0.2 : 0.1)) {
-        const turn = a + (h(id, 5) < 0.5 ? -1 : 1) * (0.5 + 0.55 * h(id, 6))
-        run(x1, y1, turn, turn, d + step, left * (0.35 + 0.3 * h(id, 7)), here * 0.72, depth + 1)
-      }
-      x = x1
-      y = y1
-      d += step
-      left -= step
-    }
-  }
-  const edge = (a: [number, number], b: [number, number], d: number, w: number, seed: number): void => { out.push({ x0: a[0], y0: a[1], x1: b[0], y1: b[1], d0: d - 6, d1: d + 6, w, w1: w, seed }) }
-  for (let i = 0; i < QUAKE.rays; i++) {
-    const a = rayAt(i)
-    const from = coreAt(i)
-    const len = 0.4 * QUAKE.reach[0] + (QUAKE.reach[1] - 0.4 * QUAKE.reach[0]) * Math.pow(h(i, 12), 1.5)
-    run(Math.cos(a) * from, Math.sin(a) * from, a, a, from, len, QUAKE.ray * (0.55 + 0.45 * h(i, 13)), 0)
-    const b = i + 1 < QUAKE.rays ? rayAt(i + 1) : rayAt(0) + TAU
-    edge(spot(a, from), spot(b, coreAt(i + 1)), from, 2.2 + 1.6 * h(i, 14), h(i, 41))
-    if (!wholeAt(i)) edge(spot(a, midAt(i)), spot(b, midAt(i + 1)), midAt(i), 1.8 + 1.4 * h(i, 15), h(i, 42))
-  }
-  edge(spot(rayAt(0), coreAt(0)), spot(rayAt(SPLIT), coreAt(SPLIT)), 6, 3.2, 0.37)
-  return out
-}
+export const cracks = (): Seg[] => fissureLines({ seed: QUAKE.seed, rays: QUAKE.rays, reach: QUAKE.reach, rayAt, coreAt, midAt, whole: wholeAt, split: SPLIT })
 
 export interface Plate { at: [number, number][]; lift: number[]; shade: number[] }
 
@@ -229,59 +191,6 @@ const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
 `
-
-function crackStuff(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    uniforms: { uReach: { value: 0 }, uGlow: { value: 0 }, uTime: { value: 0 }, uWide: { value: QUAKE.wide }, uRoom: { value: 1 }, uThin: { value: 0 }, uOld: { value: 0 }, uCold: { value: 0 } },
-    vertexShader: /* glsl */ `
-      attribute vec4 aSeg; varying vec2 vUv; varying vec4 vSeg; varying float vLean;
-      void main() {
-        vUv = uv; vSeg = aSeg;
-        mat4 mm = modelMatrix * instanceMatrix;
-        vec4 w = mm * vec4(position, 1.0);
-        vec3 side = normalize((mm * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-        vec3 up = normalize((modelMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
-        vec3 v = cameraPosition - w.xyz;
-        vLean = dot(v, side) / max(dot(v, up), 0.14 * length(v));
-        gl_Position = projectionMatrix * viewMatrix * w;
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform float uReach; uniform float uGlow; uniform float uTime; uniform float uWide; uniform float uRoom; uniform float uThin; uniform float uOld; uniform float uCold;
-      varying vec2 vUv; varying vec4 vSeg; varying float vLean;
-      ${NOISE}
-      void main() {
-        float d = mix(vSeg.x, vSeg.y, vUv.x);
-        float shown = smoothstep(uReach, uReach - 26.0, d);
-        if (shown < 0.004) discard;
-        float w = mix(vSeg.z, vSeg.w, vUv.x) * (0.3 + 0.7 * shown) * (1.0 - 0.7 * uOld);
-        float half_ = 0.5 * w;
-        float y = (vUv.y - 0.5) * uWide;
-        float lean = clamp(abs(vLean), 0.0, 5.0);
-        float ys = vLean < 0.0 ? -y : y;
-        float deep = 1.2 * w + 1.0;
-        float gap = smoothstep(half_ + 0.45, half_ - 0.45, abs(y));
-        float hit = (ys + half_) / max(lean, 0.001);
-        float wall = step(hit, deep);
-        float u = clamp(hit / deep, 0.0, 1.0);
-        float head = smoothstep(uReach - 60.0, uReach - 10.0, d);
-        float flick = 0.72 + 0.28 * vn(vec2(d * 0.05 - uTime * 3.0, vSeg.x * 0.37));
-        float heat = uGlow * flick * (1.0 + 1.2 * head) * smoothstep(0.4, 2.6, w);
-        float on = clamp(heat * 1.3, 0.0, 1.0);
-        vec3 gold = mix(vec3(1.0, 0.56, 0.12), vec3(0.55, 0.78, 1.2), uCold);
-        vec3 hot = mix(gold, mix(vec3(1.0, 0.9, 0.62), vec3(0.88, 0.96, 1.0), uCold), clamp(heat - 0.7, 0.0, 1.0)) * (0.6 + 0.9 * heat);
-        vec3 dark = vec3(0.05, 0.045, 0.042);
-        vec3 stone = vec3(0.2, 0.19, 0.18) * uRoom;
-        vec3 side = mix(mix(stone, dark, smoothstep(0.0, 0.35, u)), hot * 0.8, u * u * on);
-        vec3 inside = mix(mix(dark, hot, on), side, wall);
-        float lip = smoothstep(half_ + 1.5, half_ + 0.2, abs(y)) * (1.0 - gap) * (ys < 0.0 ? 1.0 : 0.35);
-        float halo = exp(-y * y / (2.0 * (1.1 * w + 2.0) * (1.1 * w + 2.0))) * clamp(heat, 0.0, 1.0);
-        float a = max(gap, max(lip * 0.7 * on, halo * 0.2)) * shown * mix(1.0, 0.8 * smoothstep(2.2, 4.6, w / (1.0 - 0.7 * uOld)), uThin) * (1.0 - 0.45 * uOld);
-        if (a < 0.004) discard;
-        gl_FragColor = vec4(mix(gold * (0.85 + 0.3 * heat), inside, gap), a);
-      }`
-  })
-}
 
 function rockStuff(): THREE.MeshPhysicalMaterial {
   return studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), vertexColors: true, roughness: 0.66, metalness: 0, specularIntensity: 0.4, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))
@@ -443,22 +352,8 @@ export function makeQuake(): Quake {
   const slab = chunk(17, 7, 0.95)
   const craterGeo = craterGeometry(plates())
 
-  const crackGeo = new THREE.InstancedBufferGeometry().copy(along as unknown as THREE.InstancedBufferGeometry)
-  const segData = new Float32Array(segs.length * 4)
-  const crackMat = crackStuff()
-  const crack = new THREE.InstancedMesh(crackGeo, crackMat, segs.length)
+  const { crack, crackMat, crackGeo } = fissureMesh(segs, QUAKE.wide)
   const m4 = new THREE.Matrix4()
-  segs.forEach((g, k) => {
-    const a = Math.atan2(g.y1 - g.y0, g.x1 - g.x0)
-    const back = 0.35 * g.w
-    const long = Math.hypot(g.x1 - g.x0, g.y1 - g.y0) + back + 0.35 * g.w1
-    const c = Math.cos(a)
-    const s = Math.sin(a)
-    m4.set(c * long, -s * QUAKE.wide, 0, g.x0 - c * back, s * long, c * QUAKE.wide, 0, g.y0 - s * back, 0, 0, 1, 0.4, 0, 0, 0, 1)
-    crack.setMatrixAt(k, m4)
-    segData.set([g.d0, g.d1, g.w, g.w1], k * 4)
-  })
-  crackGeo.setAttribute('aSeg', new THREE.InstancedBufferAttribute(segData, 4))
 
   const rockMat = rockStuff()
   const lumps = new THREE.InstancedMesh(stone, rockMat, MOST.rocks - QUAKE.slabs)

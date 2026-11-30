@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FIRE, GIVE, LAST, SCALE, SEEN, SHUDDER, beamLead, finishState, type FinishInput, type FinishMarks } from '../src/boss/finish/acting'
 import { BREAKS } from '../src/boss/look1/pose'
 import { SHOUT } from '../src/boss/tune'
-import { POSES, feetFor } from '../src/cursor/stand/rig'
+import { POSES, bodyAt, feetFor, palmsAt } from '../src/cursor/stand/rig'
 
 const FPS = 60
 const ARROW = { x: 690, y: 548 }
@@ -134,7 +134,8 @@ describe('the acting of the standing arrow in the finish', () => {
     for (const at of BREAKS) expect(swing(fire + at * blast + 0.01, 8)).toBeGreaterThan(1.15 * swing(fire + at * blast - 0.16, 8))
     expect(swing(fire - 0.3, 12)).toBe(0)
     expect(swing(BASE.end + FIRE.close + 0.05, 12)).toBeLessThan(0.002)
-    expect(Math.abs(at(FILM, fire + 1.1).fx.beam!.y - at(FILM, fire + 1.1 + 1 / SHUDDER.hz / 2).fx.beam!.y)).toBeLessThan(0.01)
+    const still = fire + GIVE.at[3] + GIVE.creep[3] + GIVE.step + GIVE.sag + 0.2
+    expect(Math.abs(at(FILM, still).fx.beam!.y - at(FILM, still + 1 / SHUDDER.hz / 2).fx.beam!.y)).toBeLessThan(0.01)
   })
 
   it('shakes harder under the beam than in the hold before it, and harder the longer it is held', () => {
@@ -161,7 +162,14 @@ describe('the acting of the standing arrow in the finish', () => {
       expect(landed.pose.hip[1]).toBeLessThan(before.pose.hip[1] - 2)
       expect(at(FILM, FILM.marks.fire! + up + GIVE.step + GIVE.sag + 0.05).pose.hip[1]).toBeGreaterThan(landed.pose.hip[1] + 2)
     }
-    expect(GIVE.at[1] + GIVE.creep[1] + GIVE.step).toBeCloseTo(SEEN.until - SEEN.land, 9)
+    const views = [0, ...SEEN.cuts, Infinity]
+    for (let k = 0; k < 4; k++) {
+      const from = GIVE.at[k]!
+      const to = from + GIVE.creep[k]! + GIVE.step
+      expect(views.findIndex((c, n) => from >= c && to <= views[n + 1]!), `step ${k + 1}`).toBe([0, 1, 1, 2][k])
+    }
+    expect(GIVE.at).toEqual([0.02, 0.45, 0.91, 1.55])
+    expect(GIVE.at[2] + GIVE.creep[2] + GIVE.step).toBeLessThanOrEqual(SEEN.feet[0][1] - SEEN.land)
     expect(GIVE.at[0] + GIVE.creep[0] + GIVE.step).toBeLessThan(SEEN.hot)
     for (const s of list) expect(s.pose.feet[1][1]).toBe(0)
     const page = list.map((s) => s.feet.x + SCALE * s.pose.feet[0][0])
@@ -222,6 +230,20 @@ describe('the acting of the standing arrow in the finish', () => {
       const from = leaves(p)
       const list = frames(p, from + 1 / FPS, Math.round((p.marks.end! - from) * FPS) - 2).map((s) => s.fx.beam!)
       list.forEach((b, k) => { if (k > 0) expect(Math.hypot(b.x - list[k - 1]!.x, b.y - list[k - 1]!.y, b.z - list[k - 1]!.z)).toBeLessThan(k > 12 ? 4.6 : 9) })
+    }
+  })
+
+  it('holds the place between the palms while the recoil throws the body back: in the fifth of a second after the beam leaves the palms stay within 4.5 px and the body goes back over 20', () => {
+    for (const p of [FILM, HOLD]) {
+      const t = leaves(p)
+      const far = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+      const first = at(p, t).pose
+      const list = Array.from({ length: 25 }, (_, k) => at(p, t + k / 120).pose)
+      const palms = Math.max(...list.map((q) => far(palmsAt(q)!, palmsAt(first)!)))
+      const body = Math.max(...list.map((q) => far(bodyAt(q), bodyAt(first))))
+      console.log(`${p.name}: the palms move ${palms.toFixed(2)} px at most, the middle of the body ${body.toFixed(2)} px`)
+      expect(palms).toBeLessThan(4.5)
+      expect(body).toBeGreaterThan(20 * p.shot)
     }
   })
 

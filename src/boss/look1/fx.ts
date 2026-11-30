@@ -174,6 +174,8 @@ function chunkGeo(): THREE.BufferGeometry {
 // Scraps in the finishing blast: seconds each is seen, page px a second down the beam, page px to the side.
 const CRACKS = { least: 0.7, most: 1.3, gone: [0.12, 0.42] }
 const SCRAP = { life: 0.75 }
+// The white flash at the hull's break: held small, short and low so the hull's parts are seen as they go.
+const CORE = { seconds: 0.08, size: 170, z: 40, strong: 1.3 } as const
 // Plates the beam strips from the hull from the strike until it comes apart: how long one is carried, the px a second it leaves with and gathers each second, the px over the ground it rides at.
 const STRIP = { life: 0.7, speed: [260, 2400], high: [26, 120] } as const
 const COUNTS = { low: { chunks: 10, puffs: 40, lamps: 2 }, medium: { chunks: 18, puffs: 90, lamps: 5 }, high: { chunks: 26, puffs: 150, lamps: 8 }, film: { chunks: 26, puffs: 150, lamps: 10 } }
@@ -622,7 +624,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       const [cx3, cy3] = fromBody(p, 0, 0)
       const ca = (p.gone - GONE.hull[0]) * THROW.seconds + p.after
       if (ca >= 0) {
-        if (ca < 0.16) flash(cx3, cy3, 120, 400 * (1.25 - ca / 0.16), [1, 1, 1], 3.2 * (1 - ca / 0.16))
+        if (ca < CORE.seconds) flash(cx3, cy3, CORE.z, CORE.size * (1.25 - ca / CORE.seconds), [1, 1, 1], CORE.strong * (1 - ca / CORE.seconds))
         if (ca < 0.45) {
           const r = 160 + 1100 * outCubic(ca / 0.45)
           rings.add(cx3, cy3, 4, r, r, 0, [0.62, 0.8, 1], 0.3 * (1 - ca / 0.45))
