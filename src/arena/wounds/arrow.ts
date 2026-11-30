@@ -6,6 +6,7 @@ import { bossPlaceAt } from '../../boss/film/act'
 import { PAGE } from '../layout'
 import { LAST } from '../../boss/tune'
 import { feetFor } from '../../cursor/stand/rig'
+import { finishShot, marksOf } from '../../boss/finish/camera'
 
 // A place the arrow stays at (page px) and the film frames it is there.
 export interface Halt { x: number; y: number; from: number; to: number; gap: number }
@@ -44,6 +45,38 @@ export function inSight(px: number, py: number, half = 0): boolean {
     const vx = l.ax - l.ex, vy = l.ay - l.ey
     const t = Math.max(0, Math.min(1, ((px - l.ex) * vx + (py - l.ey) * vy) / Math.max(1e-6, vx * vx + vy * vy)))
     if (Math.hypot(px - l.ex - vx * t, py - l.ey - vy * t) < SIGHT.wide + half) return true
+  }
+  return false
+}
+
+// (The Builder, 12:38 PM MT: the same rule for the finish: nothing of the wreck standing or flying within 70 px of the ground line from the low lens to the arrow, held by a test.)
+// The low lens of the finish, as the finish's own camera gives it for the film, every `every` frames from ARMS to PRESS; a lens higher than `high` over the floor looks down on the arrow and is not counted.
+export const LOW_LENS = { every: 3, wide: 70, high: 320 } as const
+let lows: { f: number; ex: number; ey: number }[] | null = null
+export function finishSights(): readonly { f: number; ex: number; ey: number }[] {
+  if (lows) return lows
+  lows = []
+  const marks = marksOf(true, 0, -1, (CUE.FIRE - CUE.ARMS) / SCENE.fps)
+  for (let f = CUE.ARMS; f <= CUE.PRESS; f += LOW_LENS.every) {
+    const shot = finishShot((f - CUE.ARMS) / SCENE.fps, marks)
+    if (!shot || shot.low < 1 || shot.pose.eye[2] > LOW_LENS.high) continue
+    lows.push({ f, ex: shot.pose.eye[0] + PAGE.w / 2, ey: PAGE.h / 2 - shot.pose.eye[1] })
+  }
+  return lows
+}
+// Where that lens stands over the floor at a film frame (page px), or null when no low lens looks at the finish then.
+export function lowLensAt(frame: number): { x: number; y: number } | null {
+  for (const l of finishSights()) if (Math.abs(l.f - frame) <= LOW_LENS.every) return { x: l.ex, y: l.ey }
+  return null
+}
+// Is a thing of this half size at (px, py), there over the film frames `from` to `to`, between that lens and the arrow where it stands for the finish?
+export function inFinishSight(px: number, py: number, half = 0, from = -Infinity, to = Infinity): boolean {
+  const a = finishPlace()
+  for (const l of finishSights()) {
+    if (l.f < from - LOW_LENS.every || l.f > to + LOW_LENS.every) continue
+    const vx = a.x - l.ex, vy = a.y - l.ey
+    const t = Math.max(0, Math.min(1, ((px - l.ex) * vx + (py - l.ey) * vy) / Math.max(1e-6, vx * vx + vy * vy)))
+    if (Math.hypot(px - l.ex - vx * t, py - l.ey - vy * t) < LOW_LENS.wide + half) return true
   }
   return false
 }

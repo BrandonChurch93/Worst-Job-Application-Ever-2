@@ -135,7 +135,9 @@ void main() {
   float layer = 0.84 + 0.16 * step( 0.5, fract( vS.x * 3.0 + 1.1 * wNoise( vP * 0.05 ) ) );
   float block = 0.65 + 0.7 * wNoise( vP * 0.045 + 3.0 );
   vec3 wall = mix( lipCol, vec3( 0.1, 0.088, 0.078 ) * layer * block * ( 1.0 - 0.75 * smoothstep( 0.05, 0.9, vS.x ) ), smoothstep( 0.0, 0.07, vS.x ) ) * vS.y * ( 0.35 + 0.65 * uDim );
-  wall += vec3( 0.6, 0.12, 0.02 ) * ( since < 0.0 ? 0.0 : 0.34 + 0.66 * left ) * pow( smoothstep( 0.25, 0.93, vS.x ), 1.6 ) * ( 0.2 + 0.8 * smoothstep( 0.1, 0.8, vS.y ) );
+  // (The Builder, 12:38 PM MT: two walls lit from below by the furrow's glow.) Both walls take the bed's light, strongest at their foot; the wall in shade has nothing else.
+  // (Not a flat orange face: the light climbs the wall from its foot and dies within the lower half, broken by the wall's own blocks and layers.)
+  wall += vec3( 0.95, 0.27, 0.04 ) * ( since < 0.0 ? 0.0 : 0.3 + 0.7 * left ) * pow( smoothstep( 0.4, 0.98, vS.x ), 2.2 ) * ( 0.7 + 0.3 * smoothstep( 0.1, 0.8, vS.y ) ) * layer * clamp( block * block, 0.25, 1.4 );
 #else
   vec3 wall = mix( lipCol, vec3( 0.15, 0.13, 0.12 ) * 0.6, smoothstep( 0.0, 0.16, vS.x ) ) * vS.y * grain * uDim;
 #endif
