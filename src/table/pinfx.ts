@@ -11,6 +11,7 @@ export const TRACK = { hz: 60, points: 100, gone: -9999 }
 // `light`: the true light a burning ball throws, how strong, how far, how high over the ball's middle, and how much it flickers, `flickerHz` times a second.
 // The riot. No tongue of the tail is left farther than `reach` balls behind the ball along the way it came (first number: one ball alone; second: while steel balls burn too). While steel balls burn every tail is cut to `riotKeep` of its life (about 0.2 s) and only its first third is solid, so old fire never piles up where the balls cross their ways, the tongues are stretched by speed only `riotStretch` as much, and a steel ball has `steelShare` of the tongues at `steelSize` of the size with a tail `steelReach` as long, a third of the smoke and half the embers. The flames on the ball are drawn `over` balls nearer the camera than they stand, so a part of the table right under the ball does not cut them. A steel ball's fire throws `steelLight` of the clear ball's light and is drawn at `steelDim` of its brightness with no white in it, so the clear ball is the brightest thing on the table.
 // `hero`: within this many ball radii of the clear ball's middle, as the camera sees it, no flame is drawn (first number) and from the second on all of it, so the arrow is seen. Fire that lies behind the ball is seen through its glass at `heroBehind` of its strength.
+// On a clear ball at rest the fire stands `restTall` of its moving height (about 1.2 ball widths over the ball), behind and round it. `steelClear` of a steel ball's own disc is kept free of its flames, so the ball reads through its fire. `corona` is how far (in ball radii from its middle) the clear ball's own white-gold corona of flame reaches at most: torn by noise, mostly above the ball, with gaps, drawn in the film only while the ball burns. `steelRim` is the strength of the orange rim a burning steel ball wears in the blackout.
 export const FIRE = {
   light: 'firehouse-kick',
   out: ['drain', 'ball-open'],
@@ -22,10 +23,13 @@ export const FIRE = {
   reach: [16, 6],
   riotKeep: 0.3,
   riotStretch: 0.3,
-  steelShare: 0.4,
+  steelShare: 0.3,
+  steelClear: 0.75,
+  restTall: 0.6,
+  corona: 2.6,
   steelRim: 1,
-  steelSize: 0.55,
-  steelReach: 0.5,
+  steelSize: 0.45,
+  steelReach: 0.4,
   over: 0.8,
   lifeVary: 0.5,
   shell: 0.34,
@@ -102,10 +106,10 @@ export const LIGHT_STEEL: [number, number, number] = [1, 0.46, 0.13]
 // The wire a burning ball has ridden glows: where the foot of the ball was more than `over` above its tier's floor, the two wires under it (`across` page pixels to each side of its way, `up` over its foot, `wide` across, drawn `lift` nearer the camera than the wire's middle) glow yellow-hot right behind the ball, where they show through the flames, and cool to the dull red `colour` and to nothing over `frames` film frames.
 export const RAIL = { frames: 60, over: 0.25, across: 36, up: 10, wide: 6, lift: 9, colour: [0.95, 0.1, 0.012] }
 
-// The town catches fire (a trial on `on`): a building burns on its roof from the first strike of a burning ball on it (a strike whose id is the building's or starts with it), or from an event of a kind named for it in `pass` when a burning ball makes it (the garage by `spiral`: the rail carries no strikes after the kick), until the event `out`. `rise` seconds to its size; `tongues` flames on the back `share` of the roof so the sign on its front stays clear, none taller than `tall` of the building's height (at most `most` balls), `wide` across, living `life`; `smoke` thin puffs, `smokeDark` thick, climbing `smokeClimb`; a warm light of `light` over the roof reaching `reach`, which lights its walls and windows. At `out` all go out in one beat: a gust runs from where the ball went at `gust` balls a second, each fire lasts `die` seconds once it reaches it.
+// The town catches fire (a trial on `on`): a building burns on its roof from the first strike of a burning ball on it (a strike whose id is the building's or starts with it), or from an event of a kind named for it in `pass` when a burning ball makes it (the garage by `spiral`: the rail carries no strikes after the kick), until the event `out`. `rise` seconds to its size; `tongues` flames on the back `share` of the roof so the sign on its front stays clear, none taller than `tall` of the building's height (at most `most` balls), `wide` across, living `life`; `smoke` thin puffs, `smokeDark` thick, climbing `smokeClimb`; a warm light of `light` over the roof reaching `reach`, which lights its walls and windows. At `out` all go out in one beat: a gust runs from where the ball went at `gust` balls a second, each fire lasts `die` seconds once it reaches it. Seen from above the tongues lie flat, so there they lean `lean` toward the lens and a bed of glowing roof `bed` of the roof across, `bedPower` strong, lies under them.
 export const TOWN = { on: ['street.firehouse', 'street.garage', 'street.police'], pass: { 'street.garage': ['spiral'] } as Record<string, string[]>, out: 'drain', rise: 0.5, tongues: 34, share: 0.55, tall: 0.8, most: 1.5, wide: 0.3, life: 0.55, smoke: 7, smokeLife: 1.2, smokeDark: 0.3, smokeClimb: 1.6, light: 1.3, reach: 3.2, gust: 45, die: 0.3, lean: 1, bed: 0.42, bedPower: 1.1 }
 
-// The comet: from the event `at` (the last shot) the clear ball's fire grows to this: its tongues live `life` times as long, are `wide` times as wide and burn `hot` hotter, `rise` seconds in.
+// The comet: from the event `at` (the last shot) the clear ball's fire grows to this: its tongues live `life` times as long, are `wide` times as wide and burn `hot` hotter, `rise` seconds in. Its light on the table is `light` times the fire's and reaches `reach` times as far, its pool on the floor `pool` times as far.
 export const COMET = { at: 'last-shot', rise: 0.3, life: 1.6, wide: 2.3, hot: 1, light: 3.2, reach: 2.4, pool: 2.2 }
 
 // The burst of steam at the firehouse: at every event `at`, for `seconds`. `puffs` white puffs, born over the first `born` seconds, thrown `out` sideways (in the directions `turn`, away from the sign) and `up`, slowed by `drag` a second, `wide` across at birth and at the end, as thick as `level`.
@@ -166,7 +170,7 @@ export const STORM = {
   light: 2.4
 }
 
-// The fireworks of the riot. Over the roofs: one at every `tenth` strike after the fire is lit, at a place over the tier the strike was on, `high` over its floor, after a rocket has climbed for `climb` seconds. And a burning steel ball bursts into one where it goes (`gone`). Each has `stars` stars thrown `out`, slowed by `drag`, falling at `fall`, living `seconds`, `wide` across and drawn `long` seconds of their speed long, in one of `colours`; its flash lights the table by `light`.
+// The fireworks of the riot. Over the roofs: one at every `tenth` strike after the fire is lit, at a place over the tier the strike was on, `high` over its floor, after a rocket has climbed for `climb` seconds. And a burning steel ball bursts into one where it goes (`gone`). Each has `stars` stars thrown `out`, slowed by `drag`, falling at `fall`, living `seconds`, `wide` across and drawn `long` seconds of their speed long, in one of `colours`; its flash lights the table by `light`. At `gone` no stars are drawn (the pinball scene's own burst is the burst there): `embers` embers leave the place instead, thrown `emberOut` sideways and `emberUp` upward, falling at `emberFall`, living `emberLife` seconds, `emberWide` across and drawn `emberLong` seconds of their speed long, so they arc, fall and die.
 export const WORKS = {
   tenth: 10,
   gone: 'ball-gone',
@@ -179,6 +183,13 @@ export const WORKS = {
   seconds: 1.25,
   wide: 0.07,
   long: 0.035,
+  embers: 26,
+  emberLife: 0.9,
+  emberOut: [1.5, 6],
+  emberUp: [4, 11],
+  emberFall: 30,
+  emberLong: 0.03,
+  emberWide: 0.07,
   colours: [[1.5, 0.3, 0.08], [1.5, 1.0, 0.25], [0.25, 1.2, 1.5], [1.5, 0.25, 0.8], [0.45, 1.5, 0.4], [1.3, 1.3, 1.5]],
   light: 3
 }
