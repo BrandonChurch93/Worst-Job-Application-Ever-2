@@ -183,11 +183,48 @@ function warmStuff(): THREE.ShaderMaterial {
   })
 }
 
+// The film's power-up burns in front of the limbs as well as behind them: each piece of rubber once more, dark, drawn after the flames, so that an arm or a leg behind a lick is still black. Its under side is left to the gold edge.
+function veilStuff(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -1,
+    uniforms: { uK: { value: 0 } },
+    vertexShader: /* glsl */ `
+      attribute vec4 aSeat;
+      varying vec3 vN;
+      void main() {
+        vec4 at = vec4(position, 1.0);
+        vec3 n = normal;
+        #ifdef USE_INSTANCING
+        at = instanceMatrix * at;
+        n = mat3(instanceMatrix) * n;
+        #endif
+        vN = normalMatrix * n;
+        vec4 mv = modelViewMatrix * at;
+        gl_Position = projectionMatrix * mv;
+        if (aSeat.w > 0.0) {
+          vec3 away = isOrthographic ? vec3(0.0, 0.0, -1.0) : normalize(mv.xyz);
+          float along = dot(normalize(normalMatrix * aSeat.xyz), away);
+          float deep = 2.0 * aSeat.w * max(0.0, -dot(normalize(vN), away)) / max(1.0 - along * along, 0.15) * length(modelMatrix[0].xyz);
+          vec4 seated = projectionMatrix * vec4(mv.xyz + away * deep, 1.0);
+          gl_Position.z = seated.z / seated.w * gl_Position.w;
+        }
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uK;
+      varying vec3 vN;
+      void main() {
+        float a = uK * smoothstep(-0.75, -0.25, normalize(vN).y);
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(0.008, 0.006, 0.003, a);
+      }`
+  })
+}
+
 // The ember rim: each piece of rubber once more, a little larger and seen from inside, so only its edge shows round the piece itself.
 function rimStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.BackSide,
-    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uGold: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim }, uMost: { value: EDGE.most }, uSide: { value: 0 }, uLit: { value: new THREE.Vector3() } },
+    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uGold: { value: 0 }, uSides: { value: 1 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim }, uMost: { value: EDGE.most }, uSide: { value: 0 }, uLit: { value: new THREE.Vector3() } },
     vertexShader: /* glsl */ `
       uniform float uWide; uniform float uMost;
       varying vec3 vN; varying vec3 vAt; varying float vCx;
@@ -206,7 +243,7 @@ function rimStuff(): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * modelViewMatrix * at;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uK; uniform float uCold; uniform float uAll; uniform float uGold; uniform vec3 uFrom; uniform float uSide; uniform vec3 uLit;
+      uniform float uK; uniform float uCold; uniform float uAll; uniform float uGold; uniform float uSides; uniform vec3 uFrom; uniform float uSide; uniform vec3 uLit;
       varying vec3 vN; varying vec3 vAt; varying float vCx;
       void main() {
         float cold = uCold > 0.0 ? uCold * mix(1.0, uAll, 1.0 - smoothstep(0.15, 0.7, dot(normalize(normalize(vN).xy + vec2(1e-5)), normalize((viewMatrix * vec4(uFrom, 1.0)).xy / max(1e-3, -(viewMatrix * vec4(uFrom, 1.0)).z) - vAt.xy / max(1e-3, -vAt.z))))) : 0.0;
@@ -214,7 +251,7 @@ function rimStuff(): THREE.ShaderMaterial {
         float a = min(1.0, uK + cold + side);
         if (uGold > 0.0) {
           vec2 n = normalize(vN.xy + vec2(1e-5));
-          float gold = uGold * max(smoothstep(0.25, -0.6, n.y), 0.8 * smoothstep(0.1, 0.8, n.x * sign(vCx - vAt.x)));
+          float gold = uGold * max(smoothstep(0.25, -0.6, n.y), 0.8 * uSides * smoothstep(0.1, 0.8, n.x * sign(vCx - vAt.x)));
           if (gold < 0.004) discard;
           gl_FragColor = vec4(1.0, 0.7, 0.16, min(1.0, gold));
           return;
@@ -296,6 +333,8 @@ export function makeStand(): Stand {
   const rims: { of: THREE.Mesh; twin: THREE.Mesh; limb: boolean }[] = []
   const warmMat = warmStuff()
   const warms: { of: THREE.Mesh; twin: THREE.Mesh }[] = []
+  const veilMat = veilStuff()
+  const veils: { of: THREE.Mesh; twin: THREE.Mesh }[] = []
   for (const of of [...(arms.root.children as THREE.Mesh[]), hose, shoes]) {
     if (!of.isMesh) continue
     const inst = of as unknown as THREE.InstancedMesh
@@ -316,15 +355,30 @@ export function makeStand(): Stand {
     warm.renderOrder = 7.1
     of.add(warm)
     warms.push({ of, twin: warm })
+    if (limb) {
+      const veil = inst.isInstancedMesh ? new THREE.InstancedMesh(of.geometry, veilMat, inst.count) : new THREE.Mesh(of.geometry, veilMat)
+      if (inst.isInstancedMesh) (veil as THREE.InstancedMesh).instanceMatrix = inst.instanceMatrix
+      veil.frustumCulled = false
+      veil.visible = false
+      veil.renderOrder = 11.5
+      of.add(veil)
+      veils.push({ of, twin: veil })
+    }
   }
   rimMat.uniforms.uAll!.value = EDGE.round
   limbMat.uniforms.uAll!.value = EDGE.round
   let gilt = 0
-  const gild = (k: number): void => {
+  const gild = (k: number, wash = 1, sides = 1, veil = 0): void => {
     gilt = k
+    veilMat.uniforms.uK!.value = veil
+    for (const v of veils) {
+      v.twin.visible = veil > 0.004
+      const inst = v.of as unknown as THREE.InstancedMesh
+      if (inst.isInstancedMesh) (v.twin as THREE.InstancedMesh).count = inst.count
+    }
     underMat.uniforms.uK!.value = GILT.most * Math.min(1, k)
     for (const t of unders) t.visible = k > 0.004
-    warmMat.uniforms.uK!.value = GILT.warm * Math.min(1, k)
+    warmMat.uniforms.uK!.value = GILT.warm * Math.min(1, k) * wash
     for (const w of warms) {
       w.twin.visible = k > 0.004
       const inst = w.of as unknown as THREE.InstancedMesh
@@ -332,6 +386,7 @@ export function makeStand(): Stand {
     }
     for (const m of [rimMat, limbMat]) {
       m.uniforms.uGold!.value = k
+      m.uniforms.uSides!.value = sides
       m.uniforms.uWide!.value = STAND.rim * (1 + GILT.wide * k)
       m.uniforms.uMost!.value = EDGE.most * (1 + GILT.wide * k)
     }
@@ -473,7 +528,7 @@ export function makeStand(): Stand {
   const apply = (p: StandPose, time: number, shade = 1, fall: [number, number] | null = null): void => {
     pose(p, time)
     onBody(OUTLINE_BOX.w * 0.35, OUTLINE_BOX.h * 0.42, heart)
-    if (gilt > 0 || p.flame?.rim) gild((p.flame?.rim ?? 0) * (1 - GILT.sway * (0.5 + 0.5 * Math.sin(time * 13.1) * Math.sin(time * 5.3 + 1.7))))
+    if (gilt > 0 || p.flame?.rim) gild((p.flame?.rim ?? 0) * (1 - GILT.sway * (0.5 + 0.5 * Math.sin(time * 13.1) * Math.sin(time * 5.3 + 1.7))), p.flame?.wash ?? 1, p.flame?.sides ?? 1, p.flame?.veil ?? 0)
     licks.length = 0
     if (p.flame && p.legs > 0.5) {
       const c = Math.cos(tilt(p)), n = Math.sin(tilt(p))
@@ -666,6 +721,7 @@ export function makeStand(): Stand {
       backMat.dispose()
       underMat.dispose()
       warmMat.dispose()
+      veilMat.dispose()
       for (const s of shades) s.stuff.dispose()
       flame.dispose()
     }

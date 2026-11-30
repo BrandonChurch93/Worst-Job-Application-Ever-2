@@ -64,6 +64,7 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
     const core = new THREE.Mesh(cracked(i + 140, 1, true), coreMat)
     core.position.z = BLOWN.proud / 2
     const g = new THREE.Group()
+    soot.userData.wound = core.userData.wound = true
     g.add(soot, core)
     g.visible = false
     body.add(g)
