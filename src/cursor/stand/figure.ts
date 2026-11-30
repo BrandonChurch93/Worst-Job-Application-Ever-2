@@ -133,8 +133,9 @@ function rimStuff(): THREE.ShaderMaterial {
     uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uGold: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim }, uMost: { value: EDGE.most } },
     vertexShader: /* glsl */ `
       uniform float uWide; uniform float uMost;
-      varying vec3 vN; varying vec3 vAt;
+      varying vec3 vN; varying vec3 vAt; varying float vCx;
       void main() {
+        vCx = (viewMatrix * modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).x;
         vec4 at = vec4(position, 1.0);
         vec3 n = normal;
         #ifdef USE_INSTANCING
@@ -149,12 +150,13 @@ function rimStuff(): THREE.ShaderMaterial {
       }`,
     fragmentShader: /* glsl */ `
       uniform float uK; uniform float uCold; uniform float uAll; uniform float uGold; uniform vec3 uFrom;
-      varying vec3 vN; varying vec3 vAt;
+      varying vec3 vN; varying vec3 vAt; varying float vCx;
       void main() {
         float cold = uCold > 0.0 ? uCold * mix(1.0, uAll, 1.0 - smoothstep(0.15, 0.7, dot(normalize(normalize(vN).xy + vec2(1e-5)), normalize((viewMatrix * vec4(uFrom, 1.0)).xy / max(1e-3, -(viewMatrix * vec4(uFrom, 1.0)).z) - vAt.xy / max(1e-3, -vAt.z))))) : 0.0;
         float a = min(1.0, uK + cold);
         if (uGold > 0.0) {
-          float gold = uGold * (0.2 + 0.8 * smoothstep(0.3, -0.6, normalize(vN.xy + vec2(1e-5)).y));
+          vec2 n = normalize(vN.xy + vec2(1e-5));
+          float gold = uGold * max(smoothstep(0.25, -0.6, n.y), 0.8 * smoothstep(0.1, 0.8, n.x * sign(vCx - vAt.x)));
           if (gold < 0.004) discard;
           gl_FragColor = vec4(2.4, 1.65, 0.5, min(1.0, gold));
           return;
@@ -373,7 +375,7 @@ export function makeStand(): Stand {
   const heart = new THREE.Vector3()
   const apply = (p: StandPose, time: number, shade = 1, fall: [number, number] | null = null): void => {
     pose(p, time)
-    onBody(OUTLINE_BOX.w / 2, OUTLINE_BOX.h / 2, heart)
+    onBody(OUTLINE_BOX.w * 0.35, OUTLINE_BOX.h * 0.42, heart)
     if (gilt > 0 || p.flame?.rim) gild(p.flame?.rim ?? 0)
     flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p)), heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))])
     layShadow(shade * Math.min(1, p.rise * 2.5), fall)

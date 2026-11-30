@@ -3,7 +3,7 @@ import { hash01 } from '../../core/random'
 import { STAND, type StandPose } from './rig'
 
 // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px round the flat arrow, `stand` round the standing figure. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest, and the widest is three times the narrowest. `shin`: how high a tongue between the lens and the figure stands. `line`: the ring's bright band. `glow`: the light behind the figure, its share of the figure's height and its strength.
-export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [112, 18] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [1.05, 1] as const, trail: 22, seed: 5209 } as const
+export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [78, 16] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [1.05, 1] as const, trail: 22, burst: 0.77, top: 0.66, seed: 5209 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -16,11 +16,11 @@ const over = { transparent: true, depthWrite: false, toneMapped: false, fog: fal
 function tongueStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...over,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uHot: { value: 0 }, uMid: { value: new THREE.Vector3() }, uR: { value: 1 }, uShin: { value: FLAME.shin }, uFlat: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uHot: { value: 0 }, uMid: { value: new THREE.Vector3() }, uR: { value: 1 }, uShin: { value: FLAME.shin }, uFlat: { value: 0 }, uSmall: { value: 0 }, uTop: { value: FLAME.top } },
     vertexShader: /* glsl */ `
       attribute vec3 aFoot; attribute vec4 aShape;
-      uniform vec3 uMid; uniform float uR; uniform float uShin; uniform float uFlat;
-      varying vec2 vUv; varying vec4 vShape; varying float vLean;
+      uniform vec3 uMid; uniform float uR; uniform float uShin; uniform float uFlat; uniform float uSmall; uniform float uTop;
+      varying vec2 vUv; varying vec4 vShape; varying float vLean; varying float vNear;
       void main() {
         vUv = uv; vShape = aShape;
         float s = length(modelMatrix[0].xyz);
@@ -28,17 +28,24 @@ function tongueStuff(): THREE.ShaderMaterial {
         vec4 mid = viewMatrix * modelMatrix * vec4(uMid, 1.0);
         vec2 up = (viewMatrix * vec4(normalize(modelMatrix[2].xyz), 0.0)).xy + vec2(0.0, 0.3);
         up = normalize(up);
-        float near = smoothstep(-0.25, 0.45, (foot.z - mid.z) / max(uR * s, 1e-3));
+        float near = smoothstep(-0.35, 0.1, (foot.z - mid.z) / max(uR * s, 1e-3));
+        vNear = smoothstep(-0.9, 0.9, (foot.z - mid.z) / max(uR * s, 1e-3));
         float side = smoothstep(0.35, 0.95, abs(foot.x - mid.x) / max(uR * s, 1e-3));
-        float sideH = aShape.y * mix(0.42, 1.0, side);
+        float sideH = aShape.y * mix(0.3, 1.0, side);
         float h = mix(mix(sideH, min(sideH, uShin * (0.7 + 0.6 * fract(aShape.z * 7.3))), near), aShape.y * 0.7, uFlat);
+        if (aShape.y < uSmall) h = aShape.y * mix(0.7, 2.4, vNear);
+        vec4 footC = projectionMatrix * foot;
+        vec4 tipC = projectionMatrix * (foot + vec4(up * h * s, 0.0, 0.0));
+        float fy = footC.y / footC.w;
+        float ty = tipC.y / tipC.w;
+        if (ty > uTop && ty > fy) h *= clamp((uTop - fy) / (ty - fy), 0.0, 1.0);
         vLean = mix(clamp((mid.x - foot.x) / max(uR * s, 1e-3), -1.0, 1.0) * (0.45 + 0.55 * abs(aShape.w)), aShape.w * 0.6, uFlat);
         vec2 at = vec2(up.y, -up.x) * (position.x * aShape.x) + up * (position.y * h);
         gl_Position = projectionMatrix * (foot + vec4(at * s, 0.0, 0.0));
       }`,
     fragmentShader: /* glsl */ `
       uniform float uTime; uniform float uK; uniform float uHot;
-      varying vec2 vUv; varying vec4 vShape; varying float vLean;
+      varying vec2 vUv; varying vec4 vShape; varying float vLean; varying float vNear;
       ${NOISE}
       void main() {
         float seed = vShape.z;
@@ -58,7 +65,7 @@ function tongueStuff(): THREE.ShaderMaterial {
         col = mix(col, vec3(2.6, 2.3, 1.6), clamp(core + (1.0 - smoothstep(0.0, 0.22, t)) * 0.8, 0.0, 1.0));
         float a = body * uK * (0.6 + 0.4 * max(edge, core)) * (1.0 - 0.3 * t * t);
         if (a < 0.004) discard;
-        gl_FragColor = vec4(col * (1.0 + 0.6 * uHot), min(1.0, a * (1.0 + 0.5 * uHot)));
+        gl_FragColor = vec4(col * (1.0 + 0.3 * uHot) * mix(0.85, 1.2, vNear), min(1.0, a * (1.0 + 0.3 * uHot)));
       }`
   })
 }
@@ -67,10 +74,10 @@ function ringStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...over,
     uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uLine: { value: 0.03 }, uWash: { value: FLAME.wash } },
-    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    vertexShader: /* glsl */ `varying vec2 vUv; varying float vDeep; void main() { vUv = uv; vec4 at = modelViewMatrix * vec4(position, 1.0); vDeep = (at.z - (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).z) / max(length(modelViewMatrix[0].xyz) * 0.5, 1e-4); gl_Position = projectionMatrix * at; }`,
     fragmentShader: /* glsl */ `
       uniform float uTime; uniform float uK; uniform float uLine; uniform float uWash;
-      varying vec2 vUv;
+      varying vec2 vUv; varying float vDeep;
       ${NOISE}
       void main() {
         vec2 p = (vUv - 0.5) * 3.6;
@@ -78,8 +85,10 @@ function ringStuff(): THREE.ShaderMaterial {
         float ang = atan(p.y, p.x);
         float lick = fbm(vec2(cos(ang), sin(ang)) * 4.0 + uTime * vec2(0.7, -1.3));
         float d = r - (1.0 + 0.03 * (lick - 0.5));
-        float band = exp(-pow(d / uLine, 2.0));
-        float hot = exp(-pow((d + uLine * 0.55) / (uLine * 0.5), 2.0));
+        float near = clamp(0.5 + 0.9 * vDeep, 0.0, 1.0);
+        float wide = uLine * mix(0.75, 1.6, near);
+        float band = exp(-pow(d / wide, 2.0)) * mix(0.55, 1.0, near);
+        float hot = exp(-pow((d + wide * 0.55) / (wide * 0.5), 2.0)) * near;
         float spill = exp(-max(d, 0.0) / (uLine * 4.5)) * step(0.0, d) * 0.6 * smoothstep(1.8, 1.25, r);
         float wash = exp(-pow(max(-d, 0.0) / 0.3, 2.0)) * step(d, 0.0) * uWash;
         float a = min(1.0, max(band, max(spill, wash))) * uK;
@@ -198,7 +207,7 @@ export function makeFlame(): Flame {
         trailMat.uniforms.uK!.value = Math.min(1, long / 30)
       }
       const k = Math.min(1, f.k)
-      const high = (0.35 + 0.65 * k) * (1 + f.burst) * (0.55 + 0.45 * p.rise)
+      const high = (0.35 + 0.65 * k) * (1 + FLAME.burst * f.burst) * (0.55 + 0.45 * p.rise)
       const fa = foot.array as Float32Array
       const sa = shape.array as Float32Array
       for (let j = 0; j < n; j++) {
@@ -213,7 +222,7 @@ export function makeFlame(): Flame {
         fa[j * 3 + 1] = cy + Math.sin(ph) * r * off
         fa[j * 3 + 2] = z
         const tall = small ? 5 + 7 * pick : FLAME.tall[1] + (FLAME.tall[0] - FLAME.tall[1]) * Math.pow(pick, 1.25)
-        sa[j * 4] = (0.45 + 0.55 * Math.min(1, tall / 60)) * (0.55 + 1.1 * hash01(i, small ? 8 : 7, FLAME.seed)) * FLAME.wide
+        sa[j * 4] = (0.45 + 0.55 * Math.min(1, tall / 60)) * (0.55 + 1.1 * hash01(i, small ? 8 : 7, FLAME.seed)) * FLAME.wide * (1 + 0.9 * f.burst)
         sa[j * 4 + 1] = tall * high
         sa[j * 4 + 2] = seed + (small ? 0.37 : 0.61)
         sa[j * 4 + 3] = (hash01(i, 5, FLAME.seed) < 0.5 ? -1 : 1) * (0.5 + 0.5 * hash01(i, 6, FLAME.seed))
@@ -227,6 +236,7 @@ export function makeFlame(): Flame {
       ;(u.uMid!.value as THREE.Vector3).set(cx, cy, z)
       u.uR!.value = r
       u.uShin!.value = FLAME.shin * high
+      u.uSmall!.value = 13 * high
       u.uFlat!.value = flat
       ring.position.set(cx, cy, z - 0.2 / big)
       ring.scale.set(3.6 * r, 3.6 * r, 1)
@@ -239,7 +249,7 @@ export function makeFlame(): Flame {
       g.uK!.value = FLAME.glow[1] * k * (1 - flat)
       g.uFlash!.value = flash * (1 - flat)
       ;(g.uMid!.value as THREE.Vector3).set(cx, cy, z)
-      ;(g.uSize!.value as THREE.Vector2).set(r * (4.4 + 2.2 * flash), STAND.tip[1] * FLAME.glow[0] * (1 + 0.5 * flash))
+      ;(g.uSize!.value as THREE.Vector2).set(r * (4.4 + 1.2 * flash), STAND.tip[1] * FLAME.glow[0] * (1 + 0.25 * flash))
       g.uBack!.value = r * 1.2
     },
     dispose() {
