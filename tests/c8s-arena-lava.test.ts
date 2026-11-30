@@ -182,5 +182,9 @@ describe('the smoke and the jets keep the picture clear', () => {
     // A column of smoke keeps the same room, and its room round the arrow.
     expect(FIRE.columns.bar[0]).toBeGreaterThanOrEqual(40)
     expect(FIRE.columns.arrow).toBeGreaterThan(0)
+    // Only smoke before the arrow gives way to it; billows are drawn round however the column leans to the lens.
+    expect(FIRE.columns.arrowBehind).toBeGreaterThan(0)
+    expect(FIRE.columns.squash[0]).toBeLessThan(1)
+    expect(FIRE.columns.squash[1]).toBeGreaterThan(1)
   })
 })
