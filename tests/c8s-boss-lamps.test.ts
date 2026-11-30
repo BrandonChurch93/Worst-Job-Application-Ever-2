@@ -60,4 +60,30 @@ describe('the orange lines die with the lamps, in the film only', () => {
     }
     expect([...seen].sort((a, b) => a - b)).toEqual(want)
   }, 240000)
+  it('lies dead after the blast whichever frame is drawn first: no live orange, no lit lamp on the torn barrel', () => {
+    const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+    const boss = makeBoss()
+    const kit = lookKit()
+    let done = false
+    for (let step = 0; stage.page.id === 'step4' && !done; step++) {
+      const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+      setFilmFrame(fr)
+      stage.advance(1 / SCENE.fps)
+      if (fr !== 10106) continue
+      stage.frameAt(stage.time)
+      boss.pose(viewNow()!, 0)
+      done = true
+      let live = 0, lit = 0
+      boss.object.traverse((c) => { if (c instanceof THREE.Mesh && c.material === kit.orange) live++ })
+      boss.object.traverseVisible((c) => {
+        const mat = (c as THREE.Mesh).material as THREE.MeshBasicMaterial
+        if ((c as THREE.Mesh).isMesh && mat.isMeshBasicMaterial && mat.vertexColors && mat.userData.base) lit = Math.max(lit, mat.color.r, mat.color.g, mat.color.b)
+      })
+      expect(live, 'meshes in the live orange at 10106').toBe(0)
+      expect(lit, 'the lamp in the breech at 10106').toBeLessThan(0.2)
+      expect(Math.max(kit.warm.color.r, kit.warm.color.g, kit.warm.color.b)).toBeLessThan(0.1)
+    }
+    setFilmFrame(null)
+    expect(done).toBe(true)
+  }, 240000)
 })
