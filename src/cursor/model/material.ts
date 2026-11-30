@@ -16,6 +16,8 @@ export interface BodyUniforms {
   uWarm: { value: number }
   // A small red glow in the middle of the soot: 0 everywhere but in the film's fight.
   uEmber: { value: number }
+  // The soot's edge crumbles and its scorch runs down the arrow's edges: 0 everywhere but in the film's fight.
+  uSoot: { value: number }
   // pale, heat, char, melt
   uState: { value: THREE.Vector4 }
   // crack, seam, the number of strips the seams are drawn for, time
@@ -69,6 +71,7 @@ export function bodyUniforms(): BodyUniforms {
     uDeep: { value: 0 },
     uWarm: { value: 0 },
     uEmber: { value: 0 },
+    uSoot: { value: 0 },
     uState: { value: new THREE.Vector4() },
     uMarks: { value: new THREE.Vector4() },
     uCut: { value: new THREE.Vector2(-6.1, 1.4) },
@@ -271,10 +274,11 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
   // Char: a black crust of glossy lumps that crumbles at its edge and grows back from the tip, with a narrow amber fringe.
   if ( charred > 0.0 ) {
     float front = charred * 7.4;
-    float ragged = along + ( wide.g - 0.5 ) * 2.0 + ( mid.b - 0.5 ) * 1.8 + ( fine.g - 0.5 ) * 1.1;
+    float ragged = along + ( wide.g - 0.5 ) * 2.0 + ( mid.b - 0.5 ) * 1.8 + ( fine.g - 0.5 ) * 1.1 + uSoot * ( ( fine.b - 0.5 ) * 2.2 + ( mid.g - 0.5 ) * 1.6 );
     float crust = smoothstep( front + 0.12, front - 0.2, ragged );
     float near = along + ( wide.g - 0.5 ) * 2.0 + ( mid.b - 0.5 ) * 1.2;
-    float soot = smoothstep( front + 1.25, front + 0.05, near ) * smoothstep( 0.0, 0.12, charred );
+    float down = uSoot * ( 1.0 - smoothstep( 0.5, 1.7, vInset ) ) * ( 2.6 + 2.2 * mid.g );
+    float soot = smoothstep( front + 1.25 + down, front + 0.05, near ) * smoothstep( 0.0, 0.12, charred );
     vec3 scorch = mix( vec3( 0.85, 0.48, 0.16 ), vec3( 0.14, 0.05, 0.012 ), soot * soot );
     col = mix( col, col * scorch, pow( soot, 0.7 ) * ( 1.0 - crust ) * mix( 1.0, 0.55, ink ) );
     wjaSpec *= 1.0 - 0.7 * soot;
@@ -405,7 +409,7 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       '#include <begin_vertex>',
       '#include <begin_vertex>\nvRest = aRest;\nvInk = aInk;\nvInset = aInset;\nvAcross = normalize( normalMatrix * vec3( 1.0, 0.0, 0.0 ) );\nvDown = normalize( normalMatrix * vec3( 0.0, -1.0, 0.0 ) );'
     )
-    shader.fragmentShader = ('uniform float uOwn;\nuniform float uDeep;\nuniform float uWarm;\nuniform float uEmber;\nuniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
+    shader.fragmentShader = ('uniform float uOwn;\nuniform float uDeep;\nuniform float uWarm;\nuniform float uEmber;\nuniform float uSoot;\nuniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
       .replace(ROOM_LIGHT, LIT)
       .replace('#include <lights_fragment_end>', SEALED + '#include <lights_fragment_end>')
       .replace('#include <opaque_fragment>', SEALED_TOP + '#include <opaque_fragment>')
