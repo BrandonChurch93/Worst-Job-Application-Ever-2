@@ -7,10 +7,10 @@ import { BALL } from '../../layout'
 import { HEAT } from '../../show'
 import { lit } from '../light'
 import { local, type Zone } from '../zone'
-import { buildShow, poseShow, type Show } from './show'
+import { buildShow, poseShow, raised, SHOW, type Show } from './show'
 
 // What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper), its serial and its heat (0 to 1, how many strikes fell just before it).
-// The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a thin band of light of radius `rim`, `rimBand` across, in a soft halo that is `haloLevel` of the band's light at the band's sides and falls to nothing at the two radii of `halo`, drawn in `haloSteps` steps each way. Band and halo stand upright at the ball's middle, facing the camera; a point of them that would lie lower than `rimClear` balls over the ball's foot is moved toward the camera's eye until it lies that high, at most `rimPull` of the way, so the floor under the ball does not cut them and a thing in front of the ball hides them; the middle `rimSharp` of the band's width tells the lens its distance, written after the band is drawn so it does not cut the band. A coin shrinks to nothing as its rim nears the ball's middle as the camera sees it, from whole at the second number of `coinOff`, in balls, to gone at the first; a coin behind that middle grows back, from gone at the first number of `coinBehind`, in balls, to whole at the second.
+// The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a thin band of light of radius `rim`, `rimBand` across, in a soft halo that is `haloLevel` of the band's light at the band's sides and falls to nothing at the two radii of `halo`, drawn in `haloSteps` steps each way, with `rimRound` sides. Band and halo stand upright at the ball's middle, facing the camera; a point of them that would lie lower than `SHOW.foot` balls over the ball's foot is moved toward the camera's eye until it lies that high (`raised`), so the floor under the ball does not cut them and a thing in front of the ball hides them; the middle `rimSharp` of the band's width tells the lens its distance, written after the band is drawn so it does not cut the band. The fifth number of the shape's `v` is the ball's speed in balls a second: the thin band loses its light evenly as the ball gains speed and is one with its halo from `rimFast` on, so a fast ball wears the halo alone and the thin line shows on a slow or a standing ball. A coin shrinks to nothing as its rim nears the ball's middle as the camera sees it, from whole at the second number of `coinOff`, in balls, to gone at the first; a coin behind that middle grows back, from gone at the first number of `coinBehind`, in balls, to whole at the second.
 export const FX = {
   strikes: 14,
   sparks: [0, 8, 14, 22],
@@ -50,8 +50,8 @@ export const FX = {
   rim: 0.68,
   rimBand: 0.024,
   rimSharp: 0.5,
-  rimClear: 0.12,
-  rimPull: 0.5,
+  rimRound: 64,
+  rimFast: 20,
   halo: [0.5, 1],
   haloLevel: 0.3,
   haloSteps: 8,
@@ -93,7 +93,7 @@ const shell = (): THREE.BufferGeometry => {
     radii.push(FX.halo[1]! - (FX.halo[1]! - FX.rim - FX.rimBand / 2) * u)
     levels.push(FX.haloLevel * u * u)
   }
-  const g = new THREE.RingGeometry(1, 2, 64, radii.length - 1)
+  const g = new THREE.RingGeometry(1, 2, FX.rimRound, radii.length - 1)
   const p = g.getAttribute('position')
   const c = new Float32Array(p.count * 3)
   for (let i = 0; i < p.count; i++) {
@@ -103,8 +103,12 @@ const shell = (): THREE.BufferGeometry => {
     c.set([RIM[0] * levels[n]!, RIM[1] * levels[n]!, RIM[2] * levels[n]!], i * 3)
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3))
+  g.userData.band = [(FX.haloSteps + 1) * (FX.rimRound + 1), FX.rimRound + 1]
   return g
 }
+
+// How much of the thin band's own light a ball of this speed keeps, 0 to 1.
+export const thinAt = (speed: number): number => Math.max(0, Math.min(1, 1 - speed / FX.rimFast))
 
 // Moves the low points of a flat ring at the ball toward the camera's eye until they clear the floor. `upX` and `upY` are the way up as the ring sees it, `foot` the ball's middle over the height they may not go under, `tall` the eye's height over that height, `far` the eye's distance.
 function lift(g: THREE.BufferGeometry, upX: number, upY: number, foot: number, tall: number, far: number): void {
@@ -113,8 +117,7 @@ function lift(g: THREE.BufferGeometry, upX: number, upY: number, foot: number, t
   for (let i = 0; i < p.count; i++) {
     const x = flat[i * 3]!
     const y = flat[i * 3 + 1]!
-    const low = -(foot + upX * x + upY * y)
-    const t = low > 0 && tall + low > 0 ? Math.min(FX.rimPull, low / (tall + low)) : 0
+    const t = raised(upX * x + upY * y, foot, tall)
     p.setXYZ(i, x * (1 - t), y * (1 - t), far * t)
   }
   p.needsUpdate = true
@@ -146,7 +149,7 @@ export function buildFx(group: THREE.Object3D, z: Zone): void {
   const back = new THREE.Mesh(new THREE.CircleGeometry(FX.back * BALL, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: FX.backDark, depthWrite: false, toneMapped: false }))
   const rim = new THREE.Mesh(shell(), glow())
   ;(rim.material as THREE.MeshBasicMaterial).vertexColors = true
-  const near = new THREE.Mesh(new THREE.RingGeometry((FX.rim - (FX.rimBand * FX.rimSharp) / 2) * BALL, (FX.rim + (FX.rimBand * FX.rimSharp) / 2) * BALL, 64), new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide }))
+  const near = new THREE.Mesh(new THREE.RingGeometry((FX.rim - (FX.rimBand * FX.rimSharp) / 2) * BALL, (FX.rim + (FX.rimBand * FX.rimSharp) / 2) * BALL, FX.rimRound), new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide }))
   near.name = 'fx-hero-near'
   near.frustumCulled = false
   near.renderOrder = 8
@@ -264,8 +267,18 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     f.back.quaternion.copy(turn)
     f.rim.position.copy(hero)
     f.rim.quaternion.copy(turn)
+    const thin = thinAt(h.v![4] ?? 0)
+    if (f.rim.userData.thin !== thin) {
+      const c = f.rim.geometry.getAttribute('color') as THREE.BufferAttribute
+      const [first, count] = f.rim.geometry.userData.band as number[]
+      const level = FX.haloLevel + (1 - FX.haloLevel) * thin
+      for (let i = first!; i < first! + count!; i++) c.setXYZ(i, RIM[0] * level, RIM[1] * level, RIM[2] * level)
+      c.needsUpdate = true
+      f.rim.userData.thin = thin
+    }
+    f.rim.children[0]!.visible = thin > 0
     ray.copy(UP).applyQuaternion(unturn.copy(turn).invert())
-    const foot = BALL / 2 - FX.rimClear * BALL
+    const foot = BALL / 2 - SHOW.foot * BALL
     for (const o of [f.rim, f.rim.children[0] as THREE.Mesh]) lift(o.geometry, ray.x, ray.y, foot, eye.z - hero.z + foot, far)
   }
   for (const s of strikesIn(ctx, z)) {

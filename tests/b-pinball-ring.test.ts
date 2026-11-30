@@ -4,7 +4,8 @@ import { config, stepHz } from '../src/config'
 import type { CameraPose } from '../src/stage/types'
 import { FRAME, frameLag, ringShape } from '../src/pages/step3/show'
 import { BALL } from '../src/table/layout'
-import { FX, overBall } from '../src/table/real/lights/fx'
+import { FX, overBall, thinAt } from '../src/table/real/lights/fx'
+import { raised, SHOW } from '../src/table/real/lights/show'
 import { HELD } from '../src/table/show'
 
 const cam: CameraPose = { eye: [300, -700, 900], target: [120, -40, 60], fov: 32 }
@@ -44,5 +45,28 @@ describe('order P1-4: a coin leaves the ball softly', () => {
       last = k
     }
     expect(overBall(new THREE.Vector3(0, 0, -(FX.coinBehind[1]! + 0.1) * BALL), 0, eye, ball)).toBe(1)
+  })
+})
+
+describe('order of 01:16Z: the thin band fades into its halo as the ball gains speed', () => {
+  it('is whole on a standing ball, gone from the speed named on, and has no jump between', () => {
+    expect(thinAt(0)).toBe(1)
+    expect(thinAt(FX.rimFast)).toBe(0)
+    expect(thinAt(FX.rimFast * 2)).toBe(0)
+    for (let v = 0; v < FX.rimFast; v += 0.5) expect(thinAt(v) - thinAt(v + 0.5)).toBeCloseTo(0.5 / FX.rimFast, 9)
+  })
+})
+
+describe('ruling of 00:20Z: a ring of light round the ball is hidden by what stands in front and not cut by the floor', () => {
+  it('leaves a point over the foot where it is and lifts a lower one to the height named', () => {
+    const foot = BALL / 2 - SHOW.foot * BALL
+    const tall = 900
+    expect(raised(0, foot, tall)).toBe(0)
+    expect(raised(-foot, foot, tall)).toBe(0)
+    const over = -BALL
+    const t = raised(over, foot, tall)
+    expect(t).toBeGreaterThan(0)
+    expect(t).toBeLessThanOrEqual(SHOW.pull)
+    expect(over + t * (tall - foot - over)).toBeCloseTo(-foot, 6)
   })
 })

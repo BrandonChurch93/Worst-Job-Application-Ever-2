@@ -5,8 +5,8 @@ import { BALL, table } from '../../layout'
 import { HELD, TRAIL, waveAt } from '../../show'
 import { local, localBalls, type Zone } from '../zone'
 
-// What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins; `round` is how many sides the ring of the held instant has; `ringEdge` is how bright the pale blue either side of its white middle is, and `ringSharp` how much of the band's width, about its middle, tells the lens that it stands at the ball's distance, so the lens does not spread the band over what lies far behind it.
-export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42, round: 56, ringEdge: 0.6, ringSharp: 0.5 }
+// What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins; `round` is how many sides the ring of the held instant has. Across its width the ring's light rises from nothing at the inner side to its most at `ringPeak` of the way out, in `ringSteps` steps, and falls to nothing at the outer side in as many, level at both ends and at the top of each (`eased`), so it has no edge and no sharp crest; it is white where it is strongest and the pale blue elsewhere. Round its turn its strength is uneven: each pair of `ringWaves` is how many times a wave goes round and where it begins, in turns, and the weakest place has `ringLow` of the strongest. The ring does not tell the lens its distance: the lens spreads it by what lies behind it, which keeps it soft. `foot` and `pull`: a point of a ring of light round the ball that would lie lower than `foot` balls over the ball's foot is moved toward the camera's eye until it lies that high, at most `pull` of the way, so the floor does not cut it and a thing in front of the ball hides it.
+export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42, round: 96, ringPeak: 0.7, ringSteps: 6, ringWaves: [[2, 0.1], [5, 0.37], [9, 0.72]], ringLow: 0.12, foot: 0.12, pull: 0.5 }
 const LAMP: [number, number, number] = [2.6, 1.9, 1.0]
 const TAIL: [number, number, number] = [0.3, 1.3, 2.2]
 const WHITE: [number, number, number] = [2.2, 2.3, 2.4]
@@ -42,17 +42,45 @@ const band = (): THREE.BufferGeometry => {
   return g
 }
 
+// How far toward the camera's eye a point of a flat ring at the ball is moved, 0 to `pull`: `over` is the point's height over the ball's middle, `foot` the ball's middle over the height it may not go under, `tall` the eye's height over that height.
+export function raised(over: number, foot: number, tall: number): number {
+  const low = -(foot + over)
+  return low > 0 && tall + low > 0 ? Math.min(SHOW.pull, low / (tall + low)) : 0
+}
+
+// How strong the ring of the held instant is at one place of its turn, `ringLow` to 1.
+function strength(way: number): number {
+  let sum = 0
+  for (const [times, from] of SHOW.ringWaves) sum += 0.5 + 0.5 * Math.sin(times! * way + from! * Math.PI * 2)
+  const share = sum / SHOW.ringWaves.length
+  return SHOW.ringLow + (1 - SHOW.ringLow) * share * share
+}
+
+const eased = (u: number): number => u * u * (3 - 2 * u)
+
 const hoop = (): THREE.BufferGeometry => {
-  const g = new THREE.RingGeometry(1, 2, SHOW.round, 4)
+  const across: number[] = []
+  const levels: number[] = []
+  for (let i = 0; i <= SHOW.ringSteps; i++) {
+    across.push((SHOW.ringPeak * i) / SHOW.ringSteps)
+    levels.push(eased(i / SHOW.ringSteps))
+  }
+  for (let i = SHOW.ringSteps - 1; i >= 0; i--) {
+    across.push(1 - ((1 - SHOW.ringPeak) * i) / SHOW.ringSteps)
+    levels.push(eased(i / SHOW.ringSteps))
+  }
+  const g = new THREE.RingGeometry(1, 2, SHOW.round, across.length - 1)
   const p = g.getAttribute('position')
   const c = new Float32Array(p.count * 3)
   const lie = new Float32Array(p.count * 3)
+  let most = 0
+  for (let i = 0; i <= SHOW.round; i++) most = Math.max(most, strength((i / SHOW.round) * Math.PI * 2))
   for (let i = 0; i < p.count; i++) {
     const r = Math.hypot(p.getX(i), p.getY(i))
-    const t = Math.round((r - 1) * 4) / 4
-    const k = t === 0.5 ? [1, 1, 1] : t === 0 || t === 1 ? [0, 0, 0] : PALE.map((v) => v * SHOW.ringEdge)
-    c.set(k, i * 3)
-    lie.set([p.getX(i) / r, p.getY(i) / r, t - 0.5], i * 3)
+    const n = Math.round((r - 1) * (across.length - 1))
+    const lit = (levels[n]! * strength(Math.atan2(p.getY(i), p.getX(i)))) / most
+    c.set(PALE.map((v) => (v + (1 - v) * lit) * lit), i * 3)
+    lie.set([p.getX(i) / r, p.getY(i) / r, across[n]! - SHOW.ringPeak], i * 3)
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3))
   g.userData.lie = lie
@@ -66,7 +94,7 @@ const seat = new THREE.Vector3()
 
 // Run for the ring as each picture is drawn: the ring is put where the camera would show it if it looked at the point its path looks at, so a kick of the view moves the picture and not the ring, and the ring's band is not smeared by it.
 function hold(this: THREE.Object3D, _r: THREE.WebGLRenderer, _s: THREE.Scene, camera: THREE.Camera): void {
-  const ring = this.name === 'show-ring' ? this : this.parent
+  const ring = this
   const to = ring?.userData.aim as number[] | undefined
   if (!ring || !ring.parent || !to || !(camera as THREE.PerspectiveCamera).isPerspectiveCamera) return
   still.lookAt(camera.position, aim.set(to[0]!, to[1]!, to[2]!), camera.up).transpose()
@@ -96,7 +124,6 @@ export function buildShow(group: THREE.Object3D, z: Zone, glow: () => THREE.Mesh
   streak.vertexColors = true
   const trail = mesh(band(), streak, SHOW.pieces, 'show-trail')
   const halo = glow()
-  halo.depthTest = false
   halo.vertexColors = true
   const ring = new THREE.Mesh(hoop(), halo)
   ring.name = 'show-ring'
@@ -104,14 +131,7 @@ export function buildShow(group: THREE.Object3D, z: Zone, glow: () => THREE.Mesh
   ring.frustumCulled = false
   ring.renderOrder = 6
   ring.userData.order = 6
-  const near = new THREE.Mesh(new THREE.RingGeometry(1, 2, SHOW.round, 1), new THREE.MeshBasicMaterial({ colorWrite: false, depthFunc: THREE.AlwaysDepth, side: THREE.DoubleSide }))
-  near.name = 'show-ring-near'
-  near.frustumCulled = false
-  near.renderOrder = 6
-  near.userData.order = 6
-  ring.add(near)
   ring.onBeforeRender = hold
-  near.onBeforeRender = hold
   group.add(ring)
   return { flares, trail, ring, lamps: lamps.map((l) => localBalls(z, l.c[0], l.c[1])), at: lamps.map((l) => [l.c[0], l.c[1]]) }
 }
@@ -211,26 +231,27 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
     const to = Math.max(from, h.v[3] ?? HELD.ring[1]! * BALL)
     const r = from + (HELD.ring[1]! * BALL - from) * u
     const lit = to > from ? HELD.level * Math.max(0, 1 - (r - from) / (to - from)) : 0
-    const edge = f.ring.geometry.getAttribute('position') as THREE.BufferAttribute
-    const lie = f.ring.geometry.userData.lie as Float32Array
-    for (let i = 0; i < edge.count; i++) edge.setXYZ(i, lie[i * 3]! * (r + lie[i * 3 + 2]! * wide), lie[i * 3 + 1]! * (r + lie[i * 3 + 2]! * wide), 0)
-    edge.needsUpdate = true
-    const near = (f.ring.children[0] as THREE.Mesh).geometry.getAttribute('position') as THREE.BufferAttribute
-    for (let i = 0; i < near.count; i++) {
-      const way = Math.atan2(near.getY(i), near.getX(i))
-      const side = i <= SHOW.round ? -0.5 : 0.5
-      near.setXYZ(i, Math.cos(way) * (r + side * SHOW.ringSharp * wide), Math.sin(way) * (r + side * SHOW.ringSharp * wide), 0)
-    }
-    near.needsUpdate = true
     mid.set(p[0], p[1], p[2])
     f.ring.position.copy(mid)
     f.ring.userData.aim = h.v.length >= 7 ? [h.v[4]!, h.v[5]!, h.v[6]!] : undefined
-    out.copy(eye).sub(mid).normalize()
+    const far = out.copy(eye).sub(mid).length()
+    out.normalize()
     side.set(0, 1, 0).cross(out)
     if (side.lengthSq() < 1e-6) side.set(1, 0, 0)
     side.normalize()
     dir.crossVectors(out, side)
     f.ring.quaternion.setFromRotationMatrix(basis.makeBasis(side, dir, out))
+    const foot = BALL / 2 - SHOW.foot * BALL
+    const tall = eye.z - mid.z + foot
+    const edge = f.ring.geometry.getAttribute('position') as THREE.BufferAttribute
+    const lie = f.ring.geometry.userData.lie as Float32Array
+    for (let i = 0; i < edge.count; i++) {
+      const x = lie[i * 3]! * (r + lie[i * 3 + 2]! * wide)
+      const y = lie[i * 3 + 1]! * (r + lie[i * 3 + 2]! * wide)
+      const t = raised(side.z * x + dir.z * y, foot, tall)
+      edge.setXYZ(i, x * (1 - t), y * (1 - t), far * t)
+    }
+    edge.needsUpdate = true
     const paint = f.ring.material as THREE.MeshBasicMaterial
     paint.color.setRGB(lit, lit, lit)
     f.ring.visible = lit > 0
