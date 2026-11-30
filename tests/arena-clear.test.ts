@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { ViewBreak } from '../src/boss/view'
 import { FALLEN } from '../src/boss/plan'
 import { ARENA, PAGE, PANES, PILLARS } from '../src/arena/layout'
-import { KEEP, LYING, RUBBLE_EACH, SHARDS_EACH, columnLie, nearKeep, rubbleRest, shardRest } from '../src/arena/clear'
+import { KEEP, LIP, LYING, RUBBLE_EACH, SHARDS_EACH, columnLie, lipMayStand, nearKeep, nearStand, offButton, offWalk, rubbleRest, shardRest, walkLine } from '../src/arena/clear'
+import { kneelSpot } from '../src/boss/finish/acting'
+import { CUE } from '../src/boss/film/cues'
+import { SIZE } from '../src/boss/look1/pose'
+import { LAST } from '../src/boss/tune'
+import { feetFor } from '../src/cursor/stand/rig'
 import { SCORCH, chipsOf, scorchFrom } from '../src/arena/scorch'
 
 // The Builder's ruling of 01:54Z: no piece of the arena lies on, in front of or within 140 px of the arrow's stand (440, 650), of the line from it to the button (960, 650) or of the kneel spot, from finish-arms to the page turn.
@@ -35,6 +40,60 @@ describe('arena kept ground', () => {
     expect(nearKeep(700, 500).d).toBeCloseTo(150)
     expect(nearKeep(300, 650).d).toBeCloseTo(140)
     expect(nearKeep(1100, 650).d).toBeCloseTo(140)
+  })
+
+  it('names where the finish stands the figure now and where its feet are: both read from the finish, both inside the kept ground', () => {
+    expect(KEEP.figure).toEqual({ x: LAST.stand[0], y: LAST.stand[1] })
+    // Plain numbers in clear.ts (the figure itself is not taken in there); held here to the figure's own feet.
+    const feet = feetFor({ x: LAST.stand[0], y: LAST.stand[1] })
+    expect(Math.hypot(KEEP.feet.x - feet.x, KEEP.feet.y - feet.y)).toBeLessThan(0.01)
+    // The figure stands on the kept line; its feet stand off it, inside the band.
+    expect(nearKeep(KEEP.figure.x, KEEP.figure.y).d).toBe(0)
+    expect(nearKeep(KEEP.feet.x, KEEP.feet.y).d).toBeLessThan(KEEP.clear)
+    // The film's measure counts from the feet too, and is never further than the live site's.
+    expect(nearStand(KEEP.feet.x, KEEP.feet.y)).toBe(0)
+    for (const [x, y] of [[300, 300], [567, 900], [960, 650], [1500, 800]] as const) expect(nearStand(x, y)).toBeLessThanOrEqual(nearKeep(x, y).d)
+    expect(nearStand(KEEP.feet.x, KEEP.feet.y + 100)).toBeCloseTo(100)
+  })
+
+  it('opens the kept ground for the lips of the finishing cut, and only for them: a fixed slab no higher than 60 px, not before the beam has passed, 70 px off the button, a flat gap 120 px wide on the walk', () => {
+    expect(LIP).toEqual({ high: 60, button: 70, walk: 120 })
+    const passes = CUE.FIRE + 6
+    // A slab on a lip of the near stretch, inside the band of the kept line, well off the button and the walk.
+    const slab = { x: 730, y: 560, half: 20, high: 60, born: passes }
+    expect(nearKeep(slab.x, slab.y).d).toBeLessThan(KEEP.clear)
+    expect(lipMayStand(slab, passes)).toBe(true)
+    // Too high, or there before the beam's head.
+    expect(lipMayStand({ ...slab, high: 61 }, passes)).toBe(false)
+    expect(lipMayStand({ ...slab, born: passes - 1 }, passes)).toBe(false)
+    // The button's outline is its own size about where it lies; 70 px off it is the least, counted from the slab's edge.
+    const w = SIZE.button.w / 2, h = SIZE.button.h / 2
+    expect(offButton(KEEP.button.x, KEEP.button.y)).toBe(0)
+    expect(offButton(KEEP.button.x - w - 70, KEEP.button.y)).toBeCloseTo(70)
+    expect(offButton(KEEP.button.x + w + 30, KEEP.button.y - h - 40)).toBeCloseTo(50)
+    expect(lipMayStand({ ...slab, x: KEEP.button.x - w - 70 - 20 + 1, y: KEEP.button.y - 150, half: 20 }, passes)).toBe(true)
+    expect(lipMayStand({ ...slab, x: KEEP.button.x - w - 60, y: KEEP.button.y - h - 20, half: 20 }, passes)).toBe(false)
+    expect(lipMayStand({ ...slab, x: KEEP.button.x, y: KEEP.button.y - h - 70 - 20 + 1, half: 20 }, passes)).toBe(false)
+    expect(lipMayStand({ ...slab, x: KEEP.button.x, y: KEEP.button.y - h - 70 - 20 - 1, half: 20 }, passes)).toBe(true)
+    // The walk: the line the page walks, by its own names. It ends where `kneelSpot` puts the feet for the fallen button and is LAST.far long, from the height
+    // the feet stood. The acting helper measured it on the film: (510.3, 741.8) to (817.5, 659.0).
+    const line = walkLine()
+    expect(line.to).toEqual(kneelSpot({ x: FALLEN.x, y: FALLEN.y, w: SIZE.button.w }))
+    expect(line.from.y).toBe(KEEP.feet.y)
+    expect(Math.hypot(line.to.x - line.from.x, line.to.y - line.from.y)).toBeCloseTo(LAST.far)
+    expect(Math.hypot(line.from.x - 510.3, line.from.y - 741.8)).toBeLessThan(3)
+    expect(Math.hypot(line.to.x - 817.5, line.to.y - 659)).toBeLessThan(1)
+    // Nothing within 60 px of that line, counted from the slab's edge; and of that line only.
+    const half = { x: (line.from.x + line.to.x) / 2, y: (line.from.y + line.to.y) / 2 }
+    expect(offWalk(half.x, half.y)).toBeCloseTo(0)
+    expect(offWalk(line.from.x, line.from.y)).toBeCloseTo(0)
+    expect(offWalk(line.from.x - 30, line.from.y)).toBeCloseTo(30)
+    const ux = (line.to.x - line.from.x) / LAST.far, uy = (line.to.y - line.from.y) / LAST.far
+    expect(offWalk(half.x - uy * 60, half.y + ux * 60)).toBeCloseTo(60)
+    expect(lipMayStand({ ...slab, x: half.x - uy * 79, y: half.y + ux * 79, half: 20 }, passes)).toBe(false)
+    expect(lipMayStand({ ...slab, x: half.x - uy * 81, y: half.y + ux * 81, half: 20 }, passes)).toBe(true)
+    // Loose pieces are not excepted: the measure they keep to has not moved.
+    expect(nearKeep(700, 500).d).toBeCloseTo(150)
   })
 
   for (const level of LEVELS) {
