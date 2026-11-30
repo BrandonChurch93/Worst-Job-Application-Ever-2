@@ -12,16 +12,23 @@ import { ZONES } from '../../table/draw'
 import type { CameraPose, Collider, DrawList, GagInfo, Hint, PageContext, PageLogic, Pointer, Shape, SheetFrame, StepIo, TableState } from '../../stage/types'
 import take from '../../../cut/TABLE-TAKE.json'
 import { BOARD, boardAt, DOORS, fixedShapes, movingShapes } from '../../table/draw'
-import { APRON_Y, BALL, FLIP, FLIP_REACH, LAST_Y, MARQUEE_Y, MID, MOUTH, OUTLET, PAGE_H, PORT, TH, TIERS, TIER_Y, floorZ, holdOf, railAt, railLength, railOf, solids, table, tierAt } from '../../table/layout'
+import { APRON_Y, BALL, FLIP, FLIP_REACH, HIGHWAY_TOP, LAST_Y, MARQUEE_Y, MID, MOUTH, OUTLET, PAGE_H, PORT, TH, TIERS, TIER_Y, floorZ, holdOf, railAt, railLength, railOf, solids, table, tierAt } from '../../table/layout'
 import { drainWay, KNOCK, LET } from '../../table/real/frame/loader'
 import { ANSWER } from '../../table/real/lights/levels'
 import { stepOver } from '../../table/real/lights/over'
 import { berth } from './director-arrow'
 import { CLOCK, filmOf, sceneOf } from './clock'
+import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
-import { FRENZY, noted, RIOT, riotAim, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
+import { VIEWS } from './views'
+import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun } from './finale'
+import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
+import { BURST, burstId } from '../../table/burst'
+import { CROWD_WEIGHT } from '../../table/crowd'
+import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
 import { frameLag, RATTLE, ringShape, showOn, trailShape } from './show'
+import { pinfxShapes, pinfxStep } from './pinfx'
 import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
 import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
 import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
@@ -44,6 +51,7 @@ export const T = {
   drops: [20.78, 20.88, 20.98], eject: 20.72, officeOpen: 24.3, officeBy: 24.9, firedOn: 27.4, firedTow: 27.45, firedBy: 27.2, scoopKick: 29.35, flapOn: 29.4, flapBy: 31.2, highwayEnd: 33.0, spiralEnd: 34.45, save: 35.6, streetOpen: 36.9, streetBy: 37.9,
   press: seconds - TURN_HALF - 0.5
 }
+const PACED = { ...T, ...PACE }
 const MODES: { at: number; tier: number; mode: number }[] = [
   { at: 11.95, tier: 0, mode: 5 }, { at: 12.55, tier: 0, mode: 6 }, { at: 13.3, tier: 0, mode: 7 }, { at: 15, tier: 1, mode: 0 }, { at: 19, tier: 1, mode: 4 }, { at: 23, tier: 1, mode: 8 },
   { at: 26, tier: 2, mode: 3 }, { at: 29.5, tier: 2, mode: 1 }, { at: 34, tier: 2, mode: 2 }
@@ -105,10 +113,12 @@ function buildLayout(trial: Rest = 'was'): LayoutNode {
 }
 
 interface State {
+  pfx?: number[]
   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
   scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
   join?: Join
   still?: number[]
+  runs?: Run[]; hits?: number[]; bats?: number[]
 }
 
 type Rolled = State & { over?: Record<string, number> }
@@ -155,11 +165,12 @@ const NAMED: Record<string, CameraPose> = {
   'table-nest': { ...look('table-nest', [MID, Y1 + 12.4, 0.5], [MID, Y1 + 6.4, -1.4]), fov: fov('rail') },
   'table-fired': look('table-fired', [8.1, Y2 + 6.45, 0.25], [4.45, Y2 + 3.75, -1.95]),
   'table-save': { ...look('table-save', [MID - 0.15, Y2 + 19.5, 3.5], [MID, Y2 + 8.5, -2.2]), omit: LAST_OUT },
-  'table-gap': { ...look('table-save', [11.9, Y2 + 14.3, 1.5], [12.2, Y2 + 8.3, -2.5]), omit: LAST_OUT }
+  'table-gap': { ...look('table-save', [11.9, Y2 + 14.3, 1.5], [12.2, Y2 + 8.3, -2.5]), omit: LAST_OUT },
+  'street-low': { ...look('table-save', [MID + VIEWS.low.eye[0]!, Y2 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y2 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]), omit: LAST_OUT }
 }
 const FILM: [number, string, number][] = [
-  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.75, 'table-lobby', 0], [14.3, 'follow', 0], [16.55, 'table-nest', 0], [20.5, 'table-replyall', 0], [22.2, 'follow', 0], [27.5, 'table-fired', 0], [29.6, 'follow', 0],
-  [30.75, 'rail', 0], [32.3, 'follow', 0.6], [34.65, 'table-gap', 0], [35.35, 'table-save', 0], [37.2, 'follow', 0]
+  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'follow', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.7, 'follow', 0], [22.42, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.06, 'rail', 0],
+  [30.12, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.24, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.57, 'street-side', 0], [37.76, 'follow', 0]
 ]
 const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
 const LENS: Record<string, number> = { tube: 9, 'table-wide': 5, 'table-lobby': 4, 'table-replyall': 12, 'table-nest': 12, 'table-fired': 3, 'table-save': 12, 'table-gap': 12, rail: 5, ride: 7, 'near-nest': 14, 'near-spent': 14 }
@@ -199,7 +210,6 @@ const PLUNGE = { reach: 0.24, sink: 5 / 60, grow: 2, lead: 0.35, floor: 2, long:
 // The words of the page that lean to the port while it pulls.
 // Where the film's ball is shot on the street before the firehouse opens: the face of the bank's targets, in balls from the left and down the tier.
 const BANK = [4.9, 4.35]
-const BANKED = table.targets.filter((g) => g.id.startsWith('street.bank.drop')).map((g) => `drop-target:${g.id}`)
 // The holds of the live table, which is played and keeps the times it had: when the inbox lights, by when the ball is in it, and when the firehouse kicks it out.
 const HOLDS = { inboxOn: 17.9, inboxBy: 19.1, scoopKick: 29.35 }
 const LEANERS = ['heading', 'subline', 'intro']
@@ -284,7 +294,8 @@ export function makePage(): PageLogic {
   const lastScroll = PAGE_H - 1080
   let s = fresh()
   let ghost = false
-  const H = (): typeof HOLDS => (s.mode === 'film' ? T : HOLDS)
+  const X = (): typeof T => (s.mode === 'film' ? PACED : T)
+  const H = (): typeof HOLDS => (s.mode === 'film' ? PACED : HOLDS)
   let m: Machine | null = null
   const machine = (): Machine => {
     if (!m) m = new Machine()
@@ -421,8 +432,14 @@ export function makePage(): PageLogic {
     const u = b.mode === 'rail' && b.rail === 'launch' ? smooth(Math.min(1, b.s / 7)) : b.mode === 'hold' ? 0 : 1
     return railPose(0.7 + 2.7 * u, 2.6 + 0.8 * u, 0.95 + 1.55 * u, 0.5, 36 * (1 - u))
   }
+  const again = (): boolean => s.mode === 'film' && s.t >= AGAIN.from && s.t < RAILS.over.till
   const backPose = (): CameraPose => {
     const b = ball()
+    if (again()) {
+      const o = RAILS.over
+      const u = b.mode === 'rail' && b.rail === 'highway' ? smooth(b.s / railLength(railOf(b.rail))) : 0
+      return { eye: toWorld(px(MID + o.eye[0]!), px(TIER_Y[2]! + o.eye[1]!), px(floorZ(2) + HIGHWAY_TOP + o.eye[2]!)), target: toWorld(px(MID + o.from[0]! + (o.to[0]! - o.from[0]!) * u), px(TIER_Y[2]! + o.from[1]! + (o.to[1]! - o.from[1]!) * u), px(floorZ(2))), up: [0, 0, 1], fov: fov('rail') }
+    }
     if (b.mode !== 'rail' || b.rail !== 'highway') return railPose()
     const r = railOf(b.rail)
     const g = s.arc < -8 ? b.s : s.arc + BACK.lead + BACK.keep * (b.speed * BACK.lag - BACK.lead)
@@ -457,11 +474,27 @@ export function makePage(): PageLogic {
     const open = LENS[name]
     if (!p || open === undefined) return p
     const b = ball()
+    const down = name === 'rail' && again()
     const on = name === 'table-wide' || b.mode === 'none' ? p.target : toWorld(px(b.x), px(b.y), px(b.z) + BALL / 2)
     const f = basis(p).forward
-    return { ...p, focus: Math.max(BALL, (on[0] - p.eye[0]) * f[0] + (on[1] - p.eye[1]) * f[1] + (on[2] - p.eye[2]) * f[2]), aperture: open }
+    return { ...p, focus: Math.max(BALL, (on[0] - p.eye[0]) * f[0] + (on[1] - p.eye[1]) * f[1] + (on[2] - p.eye[2]) * f[2]), aperture: down ? RAILS.over.open : open }
   }
-  const named = (name: string): CameraPose | null => lens(name, name === 'follow' ? follow() : name === 'rail' ? backPose() : name === 'ride' ? ridePose() : name === 'tube' ? tubePose() : name in NEAR ? nearPose(name) : NAMED[name] ?? null)
+  const sidePose = (): CameraPose => {
+    const time = sceneOf(s.time)
+    let i = 0
+    let k = -1
+    for (let j = 0; j < FILM.length && FILM[j]![0] <= time; j++) {
+      i = j
+      if (FILM[j]![1] === 'street-side') k++
+    }
+    const run = VIEWS.side.runs[Math.max(0, k) % VIEWS.side.runs.length]!
+    const from = FILM[i]![0]
+    const to = FILM[Math.min(i + 1, FILM.length - 1)]![0]
+    const u = to > from ? Math.max(0, Math.min(1, (time - from) / (to - from))) : 0
+    const y = Y2 + run[0]! + (run[1]! - run[0]!) * u * u * (3 - 2 * u)
+    return look('table-save', [MID + VIEWS.side.eye[0]!, y + VIEWS.side.eye[1]!, VIEWS.side.eye[2]!], [MID + VIEWS.side.at[0]!, y + VIEWS.side.at[1]!, VIEWS.side.at[2]!])
+  }
+  const named = (name: string): CameraPose | null => lens(name, name === 'follow' ? follow() : name === 'street-side' ? sidePose() : name === 'rail' ? backPose() : name === 'ride' ? ridePose() : name === 'tube' ? tubePose() : name === 'table-save' && s.mode === 'film' ? { ...NAMED[name]!, ...look('table-save', [MID + VIEWS.save.eye[0]!, Y2 + VIEWS.save.eye[1]!, VIEWS.save.eye[2]!], [MID + VIEWS.save.at[0]!, Y2 + VIEWS.save.at[1]!, VIEWS.save.at[2]!]) } : name in NEAR ? nearPose(name) : NAMED[name] ?? null)
 
   const shot = (time: number): string => {
     let i = 0
@@ -522,9 +555,11 @@ export function makePage(): PageLogic {
     const x = at.x
     const y = at.y
     const say = (name: string, hits = false) => io.emit(name, x, y, hits)
-    const struck = strikeOf(e, machine().frenzy > 0)
+    const struck = strikeOf(e, machine().frenzy > 0, s.mode === 'film' && s.t >= FRENZY.to)
     if (struck) {
+      if (s.mode === 'film' && e.name !== 'rebound') (s.hits ??= [])[e.ball] = s.t
       s.fx = noted(s.fx, s.t, e, struck, e.name === RUN.name && from ? Math.max(0, from.z - floorZ(from.tier)) : 0)
+      if (s.mode === 'film') io.emit(`${HIT_EVENT}:${e.ball}:${struck.id}:${struck.hard}:${struck.loot}`, e.x, e.y, false)
       if (e.ball === 0) io.emit(`strike:${struck.id}:${struck.hard}`, x, y, false)
       if (e.ball === 0 && struck.hard === 3 && s.mode === 'film') io.cursor.wobble(RATTLE.by, RATTLE.hz, RATTLE.seconds)
       if (e.ball === 0 && struck.loot > 0) io.emit('loot', x, y, false)
@@ -532,7 +567,7 @@ export function makePage(): PageLogic {
     if (e.name === 'flipper') {
       io.emit('flipper', px(e.x), px(TIER_Y[ball().mode === 'none' ? 2 : ball().tier]! + FLIP.pivotV), false)
       const want = machine().wants(0.3, -60)
-      if (gag === 'pinball.save' && !s.saved && (e.id === 'left' ? want[0] : want[1])) {
+      if (gag === 'pinball.save' && !s.saved && (e.id === 'left' ? want[0] : want[1]) && s.mode !== 'film') {
         s.saved = true
         const b = seen(px(ball().x), px(ball().y), px(ball().z) + BALL / 2)
         io.emit('flipper-save', b.x, b.y, false)
@@ -559,7 +594,7 @@ export function makePage(): PageLogic {
       say('flasher', true)
       flat()
     } else if (e.name === 'ball-save') {
-      const first = gag === 'pinball.save' && !s.saved
+      const first = gag === 'pinball.save' && !s.saved && s.mode !== 'film'
       if (first) s.saved = true
       say(first ? 'flipper-save' : 'flasher', first)
       if (first || s.mode === 'live') flat()
@@ -623,11 +658,11 @@ export function makePage(): PageLogic {
     if (b.mode === 'tow') return b.then.startsWith('gate:') ? 'exhausted' : 'scared'
     if (t - s.struck < ACT.shock) return 'shocked'
     if (s.saved && b.tier === 2) return 'exhausted'
-    if (b.tier === 2 && !s.saved && t >= T.spiralEnd && t < T.save - ACT.wake) return 'exhausted'
+    if (s.mode === 'live' && b.tier === 2 && !s.saved && t >= X().spiralEnd && t < T.save - ACT.wake) return 'exhausted'
     const w = mc.wants(0.2, -60)
     if ((w[0] || w[1]) && Math.hypot(b.vx, b.vy) < ACT.slow) return 'nervous'
     if (b.tier === 0) return s.shut ? 'scared' : 'confident'
-    if (b.tier === 1) return t >= T.eject && t < T.officeOpen ? 'angry' : 'scared'
+    if (b.tier === 1) return t >= X().eject && t < X().officeOpen ? 'angry' : 'scared'
     return t < H().scoopKick ? 'nervous' : 'scared'
   }
 
@@ -695,8 +730,8 @@ export function makePage(): PageLogic {
     on['plunger'] = false
     on['lifts'] = false
     on['corporate.ladder'] = false
-    on['street.mom'] = t > T.spiralEnd
-    mc.gate = [t >= T.doorOpen, t >= T.officeOpen, t >= T.streetOpen]
+    on['street.mom'] = t > X().spiralEnd
+    mc.gate = [t >= X().doorOpen, t >= X().officeOpen, t >= T.streetOpen]
     mc.magnet = null
     mc.aim = null
     mc.shot = null
@@ -727,25 +762,39 @@ export function makePage(): PageLogic {
     }
     if (b.mode === 'rail' && b.rail === 'launch') b.speed = Math.max(20, Math.min(60, (railLength(railOf('launch')) - b.s) / Math.max(0.05, T.onTable - t)))
     on['corporate.revolving'] = t < T.doorKick
-    on['corporate.doors'] = t < T.doorOpen && mc.since('spinner:corporate.revolving') < 1
+    on['corporate.doors'] = t < X().doorOpen && mc.since('spinner:corporate.revolving') < 1
     if (b.mode === 'hold' && b.hold === 'corporate.revolving') {
       b.wait = t >= T.doorKick ? Math.min(b.wait, 0.05) : 1e9
     }
-    if (b.mode === 'hold' && b.hold === 'corporate.doors') b.wait = t >= T.doorOpen ? Math.min(b.wait, 0.01) : 1e9
-    if (!stay(T.lobbyEnd, 1e9, 0) && !stay(H().inboxBy, T.eject - slide[2]!, 1) && !stay(T.officeBy, 1e9, 1) && !stay(T.firedBy, H().scoopKick - slide[2]!, 2) && !stay(T.flapBy, T.highwayEnd - slide[3]!, 2)) stay(T.streetBy, 1e9, 2)
-    if (spent(T.doorOpen, 0) || spent(T.officeOpen, 1) || spent(T.streetOpen, 2)) cut()
+    if (b.mode === 'hold' && b.hold === 'corporate.doors') b.wait = t >= X().doorOpen ? Math.min(b.wait, 0.01) : 1e9
+    if (!stay(X().lobbyEnd, 1e9, 0) && !stay(H().inboxBy, X().eject - slide[2]!, 1) && !stay(X().officeBy, 1e9, 1) && !stay(X().firedBy, H().scoopKick - slide[2]!, 2) && !stay(X().flapBy, X().highwayEnd - slide[3]!, 2)) stay(T.streetBy, 1e9, 2)
+    if (spent(X().doorOpen, 0) || spent(X().officeOpen, 1) || spent(T.streetOpen, 2)) cut()
     if (b.tier === 0 && b.mode === 'plane') {
       if (t >= T.doorKick - 0.3 && t < T.doorKick) towTo('corporate.revolving', 18)
-      else if (!live && t >= T.lobbyEnd) towGate(0)
+      else if (!live && t >= X().lobbyEnd) towGate(0)
       else if (t < T.doorKick) shoot(holdOf('corporate.revolving').stand![0], holdOf('corporate.revolving').stand![1], SHOT.door, PULL.door)
-      else if (t >= T.doorOpen) mc.magnet = [MID, Y0 + 11.2, PULL.gate]
+      else if (t >= X().doorOpen) mc.magnet = [MID, Y0 + 11.2, PULL.gate]
     }
-    on['office.inbox'] = t >= H().inboxOn && t < T.eject
-    const inbox = b.tier === 1 && t >= H().inboxOn - SHOT.back && t < T.eject ? lob(holdOf('office.inbox').c, SHOT.inbox, H().inboxBy, 'office', T.eject - slide[2]!, H().inboxOn - slide[7]!) : 0
+    on['office.inbox'] = t >= H().inboxOn && t < X().eject
+    const inbox = b.tier === 1 && t >= H().inboxOn - SHOT.back && t < X().eject ? lob(holdOf('office.inbox').c, SHOT.inbox, H().inboxBy, 'office', X().eject - slide[2]!, H().inboxOn - slide[7]!) : 0
     const wild = !live && b.tier === 1 && t >= FRENZY.from && t < FRENZY.to
-    const riot = !live && b.tier === 2 && t >= RIOT.from && t < RIOT.to && !(t >= RIOT.last && BANKED.some((id) => mc.since(id) < 9))
+    const riot = !live && b.tier === 2 && t >= RIOT.from && t < RIOT.to
+    const fin = !live && b.tier === 2 && t >= X().spiralEnd && b.mode === 'plane'
+    const crowd = !live && b.tier === 2 && t >= X().spiralEnd && !s.saved && (b.mode === 'plane' || t >= AGAIN.from)
     const turn = wild && !ghost && RICOCHET.path === 'ricochet' && s.join && t < s.join.t - STEP / 2 ? s.join : null
-    mc.frenzy = turn ? rampSpeed(t, FRENZY.from, turn.t) : wild ? FRENZY.speed : riot ? RIOT.speed : 0
+    mc.frenzy = turn ? rampSpeed(t, FRENZY.from, turn.t) : wild ? FRENZY.speed : fin && s.saved ? SAVE_HOLD.off : riot || fin || crowd ? ROUTE.most : 0
+    mc.crowd = crowd ? ROUTE.most : 0
+    const routed = (i: number, route: readonly Stop[], y0: number, home: Stop | null, gate: readonly number[] | null = null, by = 0, keep = 1e9): void => {
+      const k = mc.balls[i]!
+      if (k.mode !== 'plane') return
+      const runs = (s.runs ??= [])
+      const r = routeStep(route, runs[i] ?? undefined, k.x - MID, k.y - y0, k.vx, k.vy, t, t - (s.hits?.[i] ?? -9) < STEP * 1.5 || (k.vy > 0 && k.y - y0 > keep), home, gate, by)
+      runs[i] = r.run
+      if (r.bat > 0) (s.bats ??= [-9, -9])[r.bat - 1] = t + ROUTE.flip
+      if (!r.kick) return
+      mc.kick(i, r.kick[0]!, r.kick[1]!)
+      if (r.name) emitTable(io, { name: 'rebound', ball: i, id: r.name, x: k.x, y: k.y })
+    }
     const hammer = (f: { speed: number; slow: number; gap: number; cone: number }, y0: number, id: string, to: readonly number[]): void => {
       const last = s.fx && s.fx.length > 0 ? s.fx[s.fx.length - STRIKE.each + 1]! : -9
       mc.magnet = null
@@ -794,7 +843,8 @@ export function makePage(): PageLogic {
       s.join = { ...j, leg: leg.leg, tries: leg.tries, home: leg.last ? 1 : 0 }
       if ((slow || low || off) && !struck) emitTable(io, { name: 'rebound', ball: 0, id: 'office.rail', x: b.x, y: b.y })
     }
-    if (!live && b.mode === 'rail' && RUN.ids[b.rail] && once(`pay.${Math.floor(t / RUN.every)}`)) emitTable(io, { name: RUN.name, ball: 0, id: RUN.ids[b.rail]!, x: b.x, y: b.y })
+    if (!live && t < H().scoopKick && b.mode === 'rail' && RUN.ids[b.rail] && once(`pay.${Math.floor(t / RUN.every)}`)) emitTable(io, { name: RUN.name, ball: 0, id: RUN.ids[b.rail]!, x: b.x, y: b.y })
+    if (fin && once('fin-on')) io.emit('frenzy-on', px(MID), px(Y2 + RIOT.low[1]!), false)
     if (riot && once('riot-on')) io.emit('frenzy-on', px(MID), px(Y2 + RIOT.low[1]!), false)
     if (!riot && t >= RIOT.to && s.said.includes('riot-on') && once('riot-off')) io.emit('frenzy-off', px(MID), px(Y2 + RIOT.low[1]!), false)
     if (wild && once('frenzy-on')) io.emit('frenzy-on', px(MID), px(Y1 + FRENZY.low[1]!), false)
@@ -802,14 +852,14 @@ export function makePage(): PageLogic {
     if (b.tier === 1 && b.mode === 'plane') {
       if (turn) steer(turn)
       else if (wild) hammer(FRENZY, Y1, 'office.rail', FRENZY.round[((s.fx?.length ?? 0) / STRIKE.each) % FRENZY.round.length]!)
-      else if (t >= H().inboxOn && t < T.eject) {
+      else if (t >= H().inboxOn && t < X().eject) {
         const c = holdOf('office.inbox').c
         if (!live && t >= H().inboxBy) towTo('office.inbox')
         else shoot(c[0], c[1], SHOT.scoop, inbox === 1 ? 0 : PULL.scoop)
-      } else if (t >= T.officeOpen - SHOT.back) {
+      } else if (t >= X().officeOpen - SHOT.back) {
         mc.aim = [MID, Y1 + MOUTH.v, lean]
-        if (!live && t >= T.officeBy) towGate(1)
-        else if (t >= T.officeOpen) mc.magnet = [MID, Y1 + 11.2, PULL.gate]
+        if (!live && t >= X().officeBy) towGate(1)
+        else if (t >= X().officeOpen) mc.magnet = [MID, Y1 + 11.2, PULL.gate]
       } else {
         const low = table.bumpers.filter((m) => m.tier === 1)[2]!.c
         mc.shot = [low[0], low[1], SHOT.nest]
@@ -819,8 +869,8 @@ export function makePage(): PageLogic {
       }
     }
     if (inbox === 2) sink()
-    if (b.mode === 'hold' && b.hold === 'office.inbox') b.wait = t >= T.eject ? 0 : 1e9
-    while (s.drops < T.drops.length && t >= T.drops[s.drops]! && b.tier === 1) {
+    if (b.mode === 'hold' && b.hold === 'office.inbox') b.wait = t >= X().eject ? 0 : 1e9
+    while (s.drops < X().drops.length && t >= X().drops[s.drops]! && b.tier === 1) {
       const h = holdOf('office.inbox')
       s.drops++
       if (s.drops < mc.balls.length) {
@@ -828,23 +878,73 @@ export function makePage(): PageLogic {
         io.emit('ball-drop', px(h.c[0]), px(h.c[1]), false)
       }
     }
-    if (t >= T.officeBy + 2) for (let i = 1; i < mc.balls.length; i++) if (mc.balls[i]!.mode !== 'none') mc.remove(i)
-    on['street.firehouse'] = (live || t >= T.firedOn) && t < H().scoopKick + 0.3
-    const street = b.tier !== 2 ? 0 : t < H().scoopKick ? lob(holdOf('street.firehouse').mouth!, SHOT.fire, T.firedBy, 'street', H().scoopKick - slide[2]!, T.firedBy - slide[8]!) : t >= T.flapOn && t < T.highwayEnd ? lob(railOf('highway').points[0]!, SHOT.flap, T.flapBy, 'street', T.highwayEnd - slide[3]!, T.flapOn) : 0
+    if (t >= X().officeBy + 2 && (live || t < H().scoopKick)) for (let i = 1; i < mc.balls.length; i++) if (mc.balls[i]!.mode !== 'none') mc.remove(i)
+    on['street.firehouse'] = riot ? t >= RIOT.last : (live || t >= X().firedOn) && t < H().scoopKick + 0.3
+    const street = b.tier !== 2 ? 0 : t < H().scoopKick ? lob(holdOf('street.firehouse').mouth!, SHOT.fire, X().firedBy, 'street', H().scoopKick - slide[2]!, X().firedBy - slide[8]!) : t >= X().flapOn && t < X().highwayEnd ? lob(railOf('highway').points[0]!, SHOT.flap, X().flapBy, 'street', X().highwayEnd - slide[3]!, X().flapOn) : 0
+    if (crowd) for (let i = 1; i < mc.balls.length; i++) {
+      if (t >= CROWD.from + (i - 1) * CROWD.every && once(`crowd.${i}`)) {
+        mc.weigh(i, CROWD_WEIGHT)
+        mc.toPlane(i, MID + CROWD.at[0]!, Y2 + CROWD.at[1]!, CROWD.out[0]!, CROWD.out[1]!)
+      }
+      const k = mc.balls[i]!
+      const home = s.runs?.[0]
+      if (t >= FINALE.save && home?.[0] === HOME && s.said.includes(AGAIN.key) && b.mode === 'plane') {
+        const to = GATHER.round[i - 1]
+        if (k.mode !== 'plane' || !to) continue
+        const left = Math.max(GATHER.least, home[2]! - t, Math.hypot(MID + SAVE_STOP[0] - b.x, Y2 + SAVE_STOP[1] - b.y) / ROUTE.most)
+        const d = Math.hypot(MID + to[0]! - k.x, Y2 + to[1]! - k.y)
+        const v = Math.min(GATHER.most, d / left)
+        if (d > 0) mc.kick(i, ((MID + to[0]! - k.x) / d) * v, ((Y2 + to[1]! - k.y) / d) * v)
+      } else if (k.tier === 2) routed(i, crowdRun(i), Y2, null, null, 0, CROWD.keep)
+    }
     if (b.tier === 2 && b.mode === 'plane') {
-      if (riot) hammer(RIOT, Y2, 'street.rail', riotAim(b.x - MID, b.y - Y2, b.vy, t))
+      if (riot) routed(0, STREET_RUN, Y2, t >= RIOT.last ? STREET_END : null, STREET_GATE, RIOT.home)
+      else if (fin) {
+        if (!s.saved) {
+          const foot = railOf('highway').points[0]!
+          const ramp = t >= AGAIN.from && !s.said.includes(AGAIN.key)
+          routed(0, RIOT_RUN, Y2, ramp ? [foot[0] - MID, foot[1] - Y2, RUN.ids.highway!, THROUGH] : t >= FINALE.save ? SAVE_STOP : null, ramp ? RAMP_GATE : SAVE_GATE, 0, CROWD.floor)
+          if (ramp && s.runs?.[0]?.[0] === HOME && s.runs[0][1] === t && once(AGAIN.key)) {
+            s.tows++
+            mc.tow(0, foot[0], foot[1], AGAIN.onto, 'rail:highway')
+          }
+          if (t >= FINALE.save && s.runs?.[0]?.[0] === HOME && b.vy < 0 && b.y - Y2 < SAVE_STOP[1] + ROUTE.bat && Math.hypot(b.x - MID - SAVE_STOP[0], b.y - Y2 - SAVE_STOP[1]) < ROUTE.reach) {
+            s.saved = true
+            s.runs = undefined
+            s.still = [t + SAVE_HOLD.seconds, t, 0, 0, b.x, b.y]
+            emitTable(io, { name: 'rebound', ball: 0, id: SAVE_STOP[2], x: b.x, y: b.y })
+            const at = seen(px(b.x), px(b.y), px(b.z) + BALL / 2)
+            io.emit('flipper-save', at.x, at.y, false)
+          }
+        } else {
+          const freed = s.still !== undefined && s.still[3] === 0 && t >= s.still[0]! - STEP / 2
+          if (freed) s.still![3] = 1
+          const far = Math.hypot(b.x - MID - LAST_STOP[0], b.y - Y2 - LAST_STOP[1])
+          if (t >= FINALE.late || (t >= FINALE.early && s.runs?.[0]?.[0] === HOME && far < ROUTE.bat)) {
+            if (far < ROUTE.reach) emitTable(io, { name: 'rebound', ball: 0, id: LAST_STOP[2], x: b.x, y: b.y })
+            io.emit(FINALE_EVENTS.shot, px(b.x), px(b.y), false)
+            io.emit('frenzy-off', px(MID), px(Y2 + RIOT.low[1]!), false)
+            s.tows++
+            mc.tow(0, MID, Y2 + MOUTH.hole, Math.hypot(MID - b.x, Y2 + MOUTH.hole - b.y) / ((Math.round((SINK.at - t) / STEP) + 0.99) * STEP), 'gate:2')
+          } else {
+            routed(0, AFTER_RUN, Y2, t >= FINALE.last ? LAST_STOP : null, LAST_GATE, FINALE.at)
+            const fast = Math.hypot(b.vx, b.vy)
+            if (freed && fast > SAVE_HOLD.off) mc.kick(0, (b.vx / fast) * SAVE_HOLD.off, (b.vy / fast) * SAVE_HOLD.off)
+          }
+        }
+      }
       else if (t < H().scoopKick) {
         const c = holdOf('street.firehouse').mouth!
-        if (!live && t >= T.firedTow) towTo('street.firehouse')
-        else if (!live && t < T.firedOn) shoot(BANK[0]!, Y2 + BANK[1]!, SHOT.scoop)
+        if (!live && t >= X().firedTow) towTo('street.firehouse')
+        else if (!live && t < X().firedOn) shoot(BANK[0]!, Y2 + BANK[1]!, SHOT.scoop)
         else shoot(c[0], c[1], SHOT.scoop, PULL.scoop)
-      } else if (t < T.highwayEnd) {
+      } else if (t < X().highwayEnd) {
         const p = railOf('highway').points[0]!
-        if (!live && t >= T.flapBy) {
+        if (!live && t >= X().flapBy) {
           s.tows++
-          mc.tow(0, p[0], p[1], 16, 'rail:highway')
+          mc.tow(0, p[0], p[1], RAILS.onto, 'rail:highway')
         } else mc.shot = [p[0], p[1], SHOT.ramp]
-      } else if (t >= T.spiralEnd && t < T.streetOpen - SHOT.back) mc.shot = [MID + 1.2, Y2 + 2.2, SHOT.save]
+      } else if (t >= X().spiralEnd && t < T.streetOpen - SHOT.back) mc.shot = [MID + 1.2, Y2 + 2.2, SHOT.save]
       else {
         if (t >= T.streetOpen - SHOT.back) mc.aim = [MID, Y2 + MOUTH.v, lean]
         if (!live && t >= T.streetBy) towGate(2)
@@ -852,12 +952,19 @@ export function makePage(): PageLogic {
       }
     }
     if (street === 2) sink()
+    if (!live && (b.mode === 'hold' || b.mode === 'rail')) {
+      if (crowd && s.runs) delete s.runs[0]
+      else s.runs = undefined
+    }
+    if (!live && t >= FINALE.dark && once('fin.dark')) io.emit(FINALE_EVENTS.dark, px(MID), px(Y2 + RIOT.low[1]!), false)
     if (b.mode === 'hold' && b.hold === 'street.firehouse') {
       b.wait = t >= H().scoopKick ? Math.min(b.wait, 0.01) : 1e9
     }
-    on['street.flap'] = t >= T.flapOn && t < T.highwayEnd
-    if (b.mode === 'rail' && b.rail === 'highway') b.speed = Math.max(RIDE.crest, Math.min(16, (2 * (railLength(railOf('highway')) - b.s)) / Math.max(0.05, T.highwayEnd - t) - RIDE.crest))
-    if (b.mode === 'rail' && b.rail === 'spiral') b.speed = Math.max(RIDE.crest, Math.min(30, (2 * (railLength(railOf('spiral')) - b.s)) / Math.max(0.05, T.spiralEnd - t) - RIDE.foot))
+    const ends = !live && t >= AGAIN.from ? AGAIN : X()
+    on['street.flap'] = (t >= X().flapOn && t < X().highwayEnd) || (!live && s.said.includes(AGAIN.key) && t < AGAIN.highwayEnd)
+    if (!live && b.mode === 'rail' && (b.rail === 'highway' || b.rail === 'spiral')) b.speed = Math.min(RAILS.most, Math.max(RAILS.least, (railLength(railOf(b.rail)) - b.s) / Math.max(0.05, (b.rail === 'highway' ? ends.highwayEnd : ends.spiralEnd) - t)))
+    else if (b.mode === 'rail' && b.rail === 'highway') b.speed = Math.max(RIDE.crest, Math.min(16, (2 * (railLength(railOf('highway')) - b.s)) / Math.max(0.05, X().highwayEnd - t) - RIDE.crest))
+    else if (b.mode === 'rail' && b.rail === 'spiral') b.speed = Math.max(RIDE.crest, Math.min(30, (2 * (railLength(railOf('spiral')) - b.s)) / Math.max(0.05, X().spiralEnd - t) - RIDE.foot))
     if (b.mode === 'rail' && b.rail === 'drain') b.speed = s.skipped ? 40 : 13
     io.cursor.act(mood())
     const snap = (squash: number, seconds: number, turn = 0): void => {
@@ -882,15 +989,15 @@ export function makePage(): PageLogic {
       io.cursor.wobble(BEATS.shiver[1]!, BEATS.shiver[2]!, T.plunger - BEATS.brace[0]! - t)
     }
     if (t >= T.plunger - BEATS.brace[0]! && t < T.plunger && once('act.brace')) snap(BEATS.brace[1]!, BEATS.brace[0]!)
-    if (t >= T.eject - BEATS.alarm[1]! && t < T.eject && once('act.alarm')) {
+    if (t >= X().eject - BEATS.alarm[1]! && t < X().eject && once('act.alarm')) {
       io.cursor.react('startle')
       io.cursor.hold(BEATS.alarm[0]!)
       snap(BEATS.alarm[2]!, BEATS.alarm[1]!, BEATS.alarm[3]!)
     }
-    if (b.mode === 'hold' && b.hold === 'street.firehouse' && t >= T.firedBy + BEATS.shiver[0]! && once('act.shiver')) io.cursor.wobble(BEATS.shiver[1]!, BEATS.shiver[2]!, BEATS.shiver[3]!)
-    if (b.mode === 'rail' && b.rail === 'highway' && t < T.highwayEnd - BEATS.lip[0]! - LOAD.hop[0]! && Math.floor(t / LOAD.hop[0]!) !== Math.floor((t - dt) / LOAD.hop[0]!)) io.cursor.press(LOAD.hop[1]!, LOAD.hop[2]!)
-    if (b.mode === 'rail' && b.rail === 'highway' && t >= T.highwayEnd - BEATS.lip[0]! && once('act.lip')) snap(BEATS.lip[1]!, BEATS.lip[0]!, BEATS.lip[2]!)
-    if (b.mode === 'rail' && b.rail === 'spiral') for (const d of BEATS.dizzy) if (t >= T.highwayEnd + d[0]! * (T.spiralEnd - T.highwayEnd) && once(`act.dizzy.${d[0]}`)) io.cursor.wobble(d[1]!, d[2]!, d[3]!)
+    if (b.mode === 'hold' && b.hold === 'street.firehouse' && t >= X().firedBy + BEATS.shiver[0]! && once('act.shiver')) io.cursor.wobble(BEATS.shiver[1]!, BEATS.shiver[2]!, BEATS.shiver[3]!)
+    if (b.mode === 'rail' && b.rail === 'highway' && t < X().highwayEnd - BEATS.lip[0]! - LOAD.hop[0]! && Math.floor(t / LOAD.hop[0]!) !== Math.floor((t - dt) / LOAD.hop[0]!)) io.cursor.press(LOAD.hop[1]!, LOAD.hop[2]!)
+    if (b.mode === 'rail' && b.rail === 'highway' && t >= X().highwayEnd - BEATS.lip[0]! && once('act.lip')) snap(BEATS.lip[1]!, BEATS.lip[0]!, BEATS.lip[2]!)
+    if (b.mode === 'rail' && b.rail === 'spiral') for (const d of BEATS.dizzy) if (t >= X().highwayEnd + d[0]! * (X().spiralEnd - X().highwayEnd) && once(`act.dizzy.${d[0]}`)) io.cursor.wobble(d[1]!, d[2]!, d[3]!)
   }
 
   const sealNow = (io: StepIo): void => {
@@ -1050,6 +1157,7 @@ export function makePage(): PageLogic {
         if (act === 'hold' || videoOn(vid)) return
       }
       s.time = io.time
+      if (s.mode === 'film') s.pfx = pinfxStep(s.pfx, s.time, machine().balls)
       if (s.skipped && (s.phase === 'wait' || s.phase === 'pull')) {
         sealNow(io)
         s.t = Math.max(s.t, T.streetBy)
@@ -1138,6 +1246,16 @@ export function makePage(): PageLogic {
       if (s.phase === 'sealed') {
         const still = s.still !== undefined && s.still[3] === 0 && s.t < s.still[0]! - STEP / 2
         if (!still) direct(io)
+        else if (s.saved) {
+          const mc = machine()
+          for (let i = 1; i < mc.balls.length; i++) {
+            const k = mc.balls[i]!
+            if (k.mode === 'none' || s.t < s.still![1]! + Math.min((i - 1) * SAVE_HOLD.every + (i > 1 ? SAVE_HOLD.late : 0), SAVE_HOLD.seconds - SAVE_HOLD.end) - STEP / 2) continue
+            if (BURST.on) emitTable(io, { name: BURST.name, ball: i, id: burstId(i), x: k.x, y: k.y })
+            mc.remove(i)
+            delete (s as Rolled).over
+          }
+        }
         if (s.took >= 0 && s.t < s.took + SHELL.shut && s.t < T.tube) {
           const k = smooth(Math.max(0, ((s.t - s.took) / SHELL.shut - LATCH.turn) / (1 - LATCH.turn)))
           if (k > 0) {
@@ -1188,7 +1306,7 @@ export function makePage(): PageLogic {
         const b = ball()
         const ease = b.mode === 'none' ? 0 : s.t < T.onTable ? 1 : Math.min(1, dt / PAN.lag)
         s.pan = [s.pan[0]! + (b.x - s.pan[0]!) * ease, s.pan[1]! + (b.y - s.pan[1]!) * ease, s.pan[2]! + (b.z - s.pan[2]!) * ease, s.pan[3]! + ((b.mode === 'hold' ? PAN.in : 1) - s.pan[3]!) * Math.min(1, dt / PAN.slow)]
-        s.arc = b.mode === 'rail' && b.rail === 'highway' ? (s.arc < -8 ? b.s - BACK.start : s.arc + (b.s - s.arc) * Math.min(1, dt / BACK.lag)) : -9
+        s.arc = b.mode === 'rail' && b.rail === 'highway' ? (s.arc < -8 ? b.s - BACK.start : s.arc + (b.s - s.arc) * Math.min(1, dt / (s.mode === 'film' ? RAILS.lag : BACK.lag))) : -9
         face(io)
         const lead = ACT.lead * Math.max(0, Math.min(1, (ACT.tall - io.cursor.pose().squash) / ACT.ease))
         if (b.mode !== 'hold') io.cursor.knock(px(b.vx) * lead, px(b.vy) * lead)
@@ -1375,6 +1493,7 @@ export function makePage(): PageLogic {
       const lies = seen3()
       for (const shape of movingShapes(mc, lit(), false, general(), drawn(), s.shut, website())) out.push(shape.id === 'ball.clear' ? { ...shape, x: px(lies.x - 0.5), y: px(lies.y - 0.5), z0: px(lies.z), z1: px(lies.z) + BALL, v: shell } : shape)
       const hits = strikeShapes(s.fx, s.t)
+      if (s.mode === 'film') for (const h of hits) h.v!.push(1)
       for (const shape of hits) out.push(shape)
       const b0 = machine().balls[0]
       const paid = !!b0 && b0.mode === 'rail' && !!RUN.ids[b0.rail]
@@ -1390,6 +1509,7 @@ export function makePage(): PageLogic {
         const mid = px(paid ? lies.z : b0.z) + BALL / 2
         out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid ? lies.x : b0.x), y: px(paid ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || (s.still && s.still[3] === 0) ? 0 : Math.hypot(b0.vx, b0.vy)] })
       }
+      if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
       const counts = (s as Rolled).over
       if (counts) for (const shape of out) if (shape.id in counts) shape.v = [shape.v?.[0] ?? 0, counts[shape.id]!]
       out.push(hqPlate)
@@ -1406,8 +1526,10 @@ export function makePage(): PageLogic {
     },
     script(film: number): Pointer {
       const time = sceneOf(film)
-      const flipLeft = held('L', time)
-      const flipRight = held('R', time)
+      const up = s.mode === 'film' && s.bats ? s.bats : [-9, -9]
+      const routed = s.mode === 'film' && s.t >= X().spiralEnd
+      const flipLeft = (!routed && held('L', time)) || s.t < up[0]!
+      const flipRight = (!routed && held('R', time)) || s.t < up[1]!
       if (time < T.streetBy) {
         const at = filmHand(film, HANDOFF, port, TURN_HALF, T.arrive, FIGHT_END)
         return { x: at.x, y: at.y, down: false, flipLeft, flipRight }
@@ -1421,7 +1543,7 @@ export function makePage(): PageLogic {
       if (s.phase === 'sealed') {
         const b = ball()
         const held = gagAt(filmOf(s.t)) === 'pinball.save' && !s.saved && s.t < T.save
-        const want = machine().shot && b.mode === 'plane' && !machine().gate[b.tier] && !held ? machine().wants(s.t >= H().scoopKick && s.t < T.highwayEnd ? RIDE.tip : 1.2) : [false, false]
+        const want = machine().shot && b.mode === 'plane' && !machine().gate[b.tier] && !held ? machine().wants(s.t >= H().scoopKick && s.t < X().highwayEnd ? RIDE.tip : 1.2) : [false, false]
         return { x: px(MID), y: px(TIER_Y[b.mode === 'none' ? 2 : Math.min(2, b.tier)]! + 10), down: false, flipLeft: want[0], flipRight: want[1] }
       }
       return { x: go.cx, y: go.cy, down: s.phase === 'result' && Math.floor(s.time * 4) % 2 === 0 }
