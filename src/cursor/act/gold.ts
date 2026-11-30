@@ -1,48 +1,47 @@
 import * as THREE from 'three'
-import { roomLightNow } from '../../arena/roomlight'
+import { roomDimNow, roomLightNow } from '../../arena/roomlight'
 import type { CursorPose } from '../body'
-import { OUTLINE, UNIT } from '../contract'
+import { OUTLINE, OUTLINE_BOX, UNIT } from '../contract'
 import { CENTRE } from './pain'
 
-// The gold the arrow carries after the power-up: a rim round its outline and a streak behind it when it dashes. Made only when a pose asks for it.
-export const GOLD = { wide: 5, soft: 13, halo: [0.34, 0.7] as const, under: 1.5, streak: 30, colour: [1.0, 0.66, 0.08] as const, hot: [1.0, 0.9, 0.55] as const } as const
+// The gold the arrow carries after the power-up: a rim round its outline and a streak behind it when it dashes. Before it, in the film's dark room, the rim is pale. Made only when a pose asks for it.
+export const GOLD = { wide: 1.5, soft: 1.7, reach: 8, halo: [0.6, 0.95] as const, under: 1.5, streak: 22, colour: [1.0, 0.66, 0.08] as const, hot: [1.0, 0.92, 0.6] as const, pale: [0.8, 0.9, 1.0] as const, dusk: 1 } as const
 
-function grown(by: number): THREE.ShapeGeometry {
-  const n = OUTLINE.length
-  const pts = OUTLINE.map(([x, y]): [number, number] => [x * UNIT, -y * UNIT])
-  let area = 0
-  for (let i = 0; i < n; i++) area += pts[i]![0] * pts[(i + 1) % n]![1] - pts[(i + 1) % n]![0] * pts[i]![1]
-  const side = area > 0 ? 1 : -1
-  const out = pts.map((p, i) => {
-    const a = pts[(i + n - 1) % n]!
-    const b = pts[(i + 1) % n]!
-    const e0 = [p[0] - a[0], p[1] - a[1]]
-    const e1 = [b[0] - p[0], b[1] - p[1]]
-    const l0 = Math.hypot(e0[0]!, e0[1]!) || 1
-    const l1 = Math.hypot(e1[0]!, e1[1]!) || 1
-    const n0 = [(e0[1]! / l0) * side, (-e0[0]! / l0) * side]
-    const n1 = [(e1[1]! / l1) * side, (-e1[0]! / l1) * side]
-    const mx = n0[0]! + n1[0]!
-    const my = n0[1]! + n1[1]!
-    const ml = Math.hypot(mx, my) || 1
-    const k = Math.min(2.2, 1 / Math.max(0.3, (mx / ml) * n0[0]! + (my / ml) * n0[1]!))
-    return new THREE.Vector2(p[0] + (mx / ml) * by * k, p[1] + (my / ml) * by * k)
+const SPANS = OUTLINE.map((a, i) => { const b = OUTLINE[(i + 1) % OUTLINE.length]!; return '        d = min(d, span(vIn, vec2(' + a[0].toFixed(2) + ', ' + a[1].toFixed(2) + '), vec2(' + b[0].toFixed(2) + ', ' + b[1].toFixed(2) + ')));' }).join('\n')
+
+function rimStuff(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, fog: false,
+    uniforms: { uK: { value: 0 }, uHalo: { value: GOLD.halo[0] }, uWide: { value: GOLD.wide }, uSoft: { value: GOLD.soft }, uA: { value: new THREE.Color(GOLD.colour[0], GOLD.colour[1], GOLD.colour[2]) }, uB: { value: new THREE.Color(GOLD.hot[0], GOLD.hot[1], GOLD.hot[2]) } },
+    vertexShader: /* glsl */ `
+      varying vec2 vIn;
+      void main() { vIn = vec2(position.x, -position.y) / ${UNIT.toFixed(5)}; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform float uK; uniform float uHalo; uniform float uWide; uniform float uSoft; uniform vec3 uA; uniform vec3 uB;
+      varying vec2 vIn;
+      float span(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a; vec2 ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
+      void main() {
+        float d = 1000.0;
+${SPANS}
+        float core = 1.0 - smoothstep(uWide * 0.55, uWide, d);
+        float glow = exp(-max(0.0, d - uWide * 0.5) / uSoft);
+        gl_FragColor = vec4(mix(uA, uB, core * 0.55), uK * max(core, glow * uHalo));
+      }`
   })
-  return new THREE.ShapeGeometry(new THREE.Shape(out))
 }
-
-const stuff = (colour: readonly [number, number, number]): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: new THREE.Color(colour[0], colour[1], colour[2]), transparent: true, depthWrite: false, toneMapped: false, fog: false })
 
 export interface Gold { root: THREE.Group; apply(c: CursorPose, turn: number): void; dispose(): void }
 
 export function makeGold(): Gold {
   const root = new THREE.Group()
   const turned = new THREE.Group()
-  const soft = new THREE.Mesh(grown(GOLD.soft), stuff(GOLD.colour))
-  const rim = new THREE.Mesh(grown(GOLD.wide), stuff(GOLD.colour))
-  soft.position.z = -GOLD.under - 0.2
+  const reach = GOLD.reach * UNIT
+  const sheet = new THREE.PlaneGeometry(OUTLINE_BOX.w * UNIT + 2 * reach, OUTLINE_BOX.h * UNIT + 2 * reach)
+  sheet.translate((OUTLINE_BOX.w * UNIT) / 2, (-OUTLINE_BOX.h * UNIT) / 2, 0)
+  const rimMade = rimStuff()
+  const rim = new THREE.Mesh(sheet, rimMade)
   rim.position.z = -GOLD.under
-  turned.add(soft, rim)
+  turned.add(rim)
   const tail = new THREE.BufferGeometry()
   const cuts = 8
   const pos: number[] = []
@@ -67,7 +66,7 @@ export function makeGold(): Gold {
       void main() { vA = color.r; vS = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
       uniform float uK; uniform vec3 uA; uniform vec3 uB; varying float vA; varying float vS;
-      void main() { gl_FragColor = vec4(mix(uA, uB, vA * (1.0 - smoothstep(0.0, 0.3, abs(vS)))), uK * vA); }`
+      void main() { gl_FragColor = vec4(mix(uA, uB, vA * (1.0 - smoothstep(0.0, 0.2, abs(vS)))), uK * vA * (1.0 - smoothstep(0.08, 0.5, abs(vS)))); }`
   })
   const streak = new THREE.Mesh(tail, streakStuff)
   streak.frustumCulled = false
@@ -78,12 +77,16 @@ export function makeGold(): Gold {
     root,
     apply(c, turn) {
       const n = c.pain
-      const k = n ? n.gold : 0
+      const gold = n ? n.gold : 0
+      const k = n ? Math.max(gold, GOLD.dusk * (1 - roomDimNow())) : 0
       root.visible = k > 0.004
       if (!n || !root.visible) return
       turned.rotation.set(0, 0, turn)
-      ;(rim.material as THREE.MeshBasicMaterial).opacity = 0.95 * k
-      ;(soft.material as THREE.MeshBasicMaterial).opacity = (GOLD.halo[0] + (GOLD.halo[1] - GOLD.halo[0]) * roomLightNow()) * k
+      rimMade.uniforms.uK!.value = k
+      const g = gold / k
+      rimMade.uniforms.uA!.value.setRGB(GOLD.pale[0] + (GOLD.colour[0] - GOLD.pale[0]) * g, GOLD.pale[1] + (GOLD.colour[1] - GOLD.pale[1]) * g, GOLD.pale[2] + (GOLD.colour[2] - GOLD.pale[2]) * g)
+      rimMade.uniforms.uB!.value.setRGB(1 + (GOLD.hot[0] - 1) * g, 1 + (GOLD.hot[1] - 1) * g, 1 + (GOLD.hot[2] - 1) * g)
+      rimMade.uniforms.uHalo!.value = GOLD.halo[0] + (GOLD.halo[1] - GOLD.halo[0]) * roomLightNow()
       const s = n.streak
       streak.visible = s !== null
       if (!s) return
@@ -93,13 +96,11 @@ export function makeGold(): Gold {
       streak.position.y = -(CENTRE[0] * Math.sin(a) + CENTRE[1] * Math.cos(a))
       streak.rotation.set(0, 0, Math.atan2(-s[1], s[0]))
       streak.scale.set(long, GOLD.streak, 1)
-      streakStuff.uniforms.uK!.value = Math.min(1, long / 60) * k
+      streakStuff.uniforms.uK!.value = Math.min(1, long / 60) * gold
     },
     dispose() {
-      soft.geometry.dispose()
-      rim.geometry.dispose()
-      ;(soft.material as THREE.Material).dispose()
-      ;(rim.material as THREE.Material).dispose()
+      sheet.dispose()
+      rimMade.dispose()
       tail.dispose()
       streakStuff.dispose()
     }

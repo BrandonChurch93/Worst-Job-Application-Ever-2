@@ -101,7 +101,7 @@ export class CursorView {
     else this.at.position.set(c.x - 960, 540 - c.y, c.z)
     this.at.scale.setScalar(c.scale)
     this.effects.apply(look.effects, this.body, turn)
-    if (c.pain && c.pain.gold > 0 && !this.gold) {
+    if (c.pain && !this.gold) {
       this.gold = makeGold()
       this.at.add(this.gold.root)
     }
