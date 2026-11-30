@@ -4,7 +4,7 @@ import { BEYOND } from '../../arena/beyond'
 import { roomDimNow, roomLightNow, roomShaftNow } from '../../arena/roomlight'
 import { hash01 } from '../../core/random'
 import { barrelAt } from '../film/barrel'
-import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STATE, recoilAt, braceAt, dyingAt, fallAt, headingAt, legActAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
+import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, recoilAt, braceAt, dyingAt, fallAt, headingAt, legActAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { fightPlaceAt } from '../fight/choreo'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
@@ -414,6 +414,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
         for (let n = 0; n < 3; n++) foot[n] = foot[n]! + (to[n]! - foot[n]!) * sw.k
       }
       g.foot.position.set(...foot)
+      if (i === STAB.leg) { const out = sw?.out ?? 0; armour.stake.visible = out > 0; armour.stake.scale.set(1, Math.max(0.001, out), 1) }
       if (plant || fa) g.foot.rotation.z = l.footYaw + (plant ? plant.turn : 0)
       const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * (LEG.lean - (fa ? fa.legs[nth]! * FALLS.flop : 0)) + (sw ? sw.knee * sw.k : 0), LEG.a * legs, LEG.b * legs)
       g.upper.position.set(...hip)
@@ -443,6 +444,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     kit.warm.clearcoat = warmCoat[0]! * warm
     kit.warm.envMapIntensity = warmCoat[1]! * warm
     kit.warm.specularIntensity = warmCoat[2]! * warm
+    kit.warm.emissive.copy(warmLit).multiplyScalar(film && f >= CUE.STAGE2 ? STATE.dead.glow * ease((f - CUE.STAGE2) / STATE.dead.wake) * Math.min(1, left) : 0)
     seamMat.color.setRGB(FURNACE.seam[0] * alive, FURNACE.seam[1] * alive, FURNACE.seam[2] * alive)
     glowMat.opacity = alive
     const flick = 0.78 + 0.14 * Math.sin(view.time * FURNACE.flick[0]) + 0.08 * Math.sin(view.time * FURNACE.flick[1])

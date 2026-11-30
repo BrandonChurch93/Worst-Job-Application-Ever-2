@@ -1,7 +1,7 @@
 import { ARMOUR, bodySpikes } from '../look1/armour'
 import { CANNON, FEET, HIPS, HULL, LEG } from '../look1/numbers'
 import { K, legIk } from '../look1/pose'
-import { ROAR, SHOWN, bossPlaceAt, legActAt, roarAct, roarAt, stateAt } from './act'
+import { ROAR, SHOWN, STAB, bossPlaceAt, legActAt, roarAct, roarAt, stabAt, stateAt } from './act'
 import { staggerAt } from './blows-answer'
 
 export const BODY = {
@@ -66,6 +66,13 @@ export function legsAt(frame: number): { hip: P3; knee: P3; spike: P3; foot: P3 
     const knee = legIk([hip[0] / K, -hip[1] / K, hip[2] / K], [foot[0] / K, -foot[1] / K, foot[2] / K], (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean + (act ? act.knee * act.k : 0), LEG.a * BODY.legs, LEG.b * BODY.legs).knee
     return { hip, knee: [knee[0] * K, -knee[1] * K, knee[2] * K], spike: [knee[0] * K, -knee[1] * K, (knee[2] + ARMOUR.knee.long * ARMOUR.uneven[1]) * K], foot }
   })
+}
+
+export function stakeAt(frame: number): { top: P3; tip: P3 } | null {
+  const act = stabAt(Math.floor(frame))
+  if (!act || act.out <= 0) return null
+  const top = legsAt(frame)[STAB.leg]!.foot
+  return { top, tip: [top[0], top[1], top[2] - STAB.stake * act.out] }
 }
 
 export function bladesAt(frame: number): { root: P3; tip: P3 }[] {
