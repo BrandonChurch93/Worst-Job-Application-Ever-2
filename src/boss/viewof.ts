@@ -1,4 +1,5 @@
 import type { FinishInput } from './finish/acting'
+import { sweepBreaks } from './look1/spike'
 import { smooth } from './body'
 import { blastLine, cornerAt, cursorCentre, muzzle, newFight, SPARK_SECONDS, weakSide, type Fight } from './fight'
 import { COLLAPSE_SECONDS, DART, FALLEN, HOME, SOCKET, UNFOLD } from './plan'
@@ -104,7 +105,7 @@ export function viewOf(i: ViewInput): BossView | null {
     hits: b.sparks.filter((k) => k.t < SPARK_SECONDS).map((k) => ({ id: k.n, at: time - k.t, x: k.x, y: k.y, kind: k.k ?? 'round' })),
     corners: [corner(0), corner(1), corner(2), corner(3)],
     arrow: { x: c.x, y: c.y, flat: b.flat > 0 ? 1 : flatAt !== null ? Math.max(0, 1 - (time - flatAt - FLAT.down) / (FLAT.life - FLAT.down)) : 0, flatAt, power: i.power ?? 0, arms: i.arms ?? 0, charge: i.charge ?? 0 },
-    breaks: b.breaks.map((k) => ({ id: k.n, at: i.base - LEAD + k.at, x0: k.x0, y0: k.y0, x1: k.x1, y1: k.y1, width: k.width })),
+    breaks: [...b.breaks.map((k) => ({ id: k.n, at: i.base - LEAD + k.at, x0: k.x0, y0: k.y0, x1: k.x1, y1: k.y1, width: k.width })), ...sweepBreaks(time, place.x, place.y)],
     finish: i.blast ? { x0: c.x, y0: c.y, x1: FALLEN.x, y1: FALLEN.y, power: i.blast.power, firedAt: time - i.blast.since } : null,
     scorch: i.scorch ? { x0: cursorCentre(i.scorch).x, y0: cursorCentre(i.scorch).y, x1: FALLEN.x, y1: FALLEN.y } : null,
     last: i.last ?? null,

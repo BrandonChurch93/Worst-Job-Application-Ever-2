@@ -11,6 +11,7 @@ import { beamLead, bodyOf, FIRE, finishState, kneelSpot, powerPlan, type FinishI
 import { ABOVE, fadesOf, feetFor, finishShot, marksOf, riseFades, riseShot, underOf, type Rig as Rig3, type Shot } from '../../boss/finish/camera'
 import { BEAM } from '../../boss/finish/fx'
 import { clearSpot as clearOf } from '../../boss/spot'
+import { lowShot, SPIKE } from '../../boss/look1/spike'
 import { BREAKS, buttonAt, SIZE, WORD, wordAt } from '../../boss/look1/pose'
 import { keepView, LEAD, setBar, setFinish, setLive, setView, viewOf } from '../../boss/viewof'
 import { drawArena, drawRules, drawTurretOff, drawWeapons } from '../../boss/weapons'
@@ -227,6 +228,7 @@ export function makePage(): PageLogic {
   const rowClock = (): number => (firstAt >= 0 && s.clock > firstAt && s.clock - firstAt < 0.75 / config.film.fps ? firstAt : s.clock) - LEAD
   const shotNow = (): Shot | null => {
     if (!LOOK1_ON || s.inSocket || s.clock < 0) return null
+    if (SPIKE.lens && s.mode === 'film' && s.fin.arms < 0 && s.clock > 20) return lowShot(s.fight?.x, s.fight?.y)
     if (s.fin.arms >= 0) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film', s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock())
     const w = rising()
     return w ? riseShot(w.r, RISE, w.feet, w.from) : null
