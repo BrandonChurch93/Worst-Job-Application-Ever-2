@@ -8,6 +8,8 @@ import { detailTexture } from './texture'
 export const MAX_HOLES = 4
 
 export interface BodyUniforms {
+  // The face's own light, as a share of its colour: 0 everywhere but in the film's dark room.
+  uOwn: { value: number }
   // pale, heat, char, melt
   uState: { value: THREE.Vector4 }
   // crack, seam, the number of strips the seams are drawn for, time
@@ -57,6 +59,7 @@ outgoingLight += wjaSealed * clamp( 1.0 - dot( outgoingLight, vec3( 0.2126, 0.71
 
 export function bodyUniforms(): BodyUniforms {
   return {
+    uOwn: { value: 0 },
     uState: { value: new THREE.Vector4() },
     uMarks: { value: new THREE.Vector4() },
     uCut: { value: new THREE.Vector2(-6.1, 1.4) },
@@ -365,7 +368,7 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       '#include <begin_vertex>',
       '#include <begin_vertex>\nvRest = aRest;\nvInk = aInk;\nvInset = aInset;\nvAcross = normalize( normalMatrix * vec3( 1.0, 0.0, 0.0 ) );\nvDown = normalize( normalMatrix * vec3( 0.0, -1.0, 0.0 ) );'
     )
-    shader.fragmentShader = ('uniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
+    shader.fragmentShader = ('uniform float uOwn;\nuniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
       .replace(ROOM_LIGHT, LIT)
       .replace('#include <lights_fragment_end>', SEALED + '#include <lights_fragment_end>')
       .replace('#include <opaque_fragment>', SEALED_TOP + '#include <opaque_fragment>')
@@ -374,7 +377,7 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal + vAcross * wjaTilt.x + vDown * wjaTilt.y );')
       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normalize( clearcoatNormal + vAcross * wjaCoatTilt.x + vDown * wjaCoatTilt.y );')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = saturate( wjaCoat );\nmaterial.specularColor *= wjaSpec;\nmaterial.specularF90 *= wjaSpec;\nmaterial.clearcoatRoughness = max( wjaCoatRough, 0.0525 );\ntotalEmissiveRadiance += diffuseColor.rgb * wjaFill * ( 1.0 - dot( normal, normalize( ( viewMatrix * vec4( 0.0, 0.0, 1.0, 0.0 ) ).xyz ) ) );')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += wjaGlow;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += wjaGlow + diffuseColor.rgb * uOwn;')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nvec3 wjaTone = max( diffuseColor.rgb, vec3( 1e-4 ) );\nreflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, wjaTone * vec3( 1.0, 0.975, 0.945 ) * dot( reflectedLight.directDiffuse / wjaTone, vec3( 0.25, 0.6, 0.15 ) ), 0.85 * wjaPlain );\nreflectedLight.directDiffuse *= 1.0 + ' + (FACE_LIFT - 1).toFixed(3) + ' * wjaPlain;')
   }
   m.customProgramCacheKey = () => 'wja-studio-cursor-body'
