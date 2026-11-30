@@ -11,6 +11,7 @@ import { makeFinishFx, type Level } from './fx'
 import { headOf } from './tube'
 import { filmFrameNow } from '../film/cues'
 import { makeFightFx } from '../fight/fx'
+import { makeCrater } from './crater'
 import { makeQuake, quakeNow, rimOf } from './quake'
 
 export { finishState, finishEvents, kneelSpot, powerPlan, emberOf, KNEEL, SCALE, GETUP, LEAD, LIEDOWN, POWER, CHARGE, FIRE, LAST } from './acting'
@@ -42,6 +43,8 @@ export function makeFinish(): Finish {
   const quake = makeQuake()
   const fight = makeFightFx()
   object.add(stand.object, fx.object, quake.object, fight.object)
+  const crater = makeCrater()
+  object.add(crater.object)
   object.visible = false
   return {
     object,
@@ -49,6 +52,7 @@ export function makeFinish(): Finish {
       const s = finishState(input)
       object.visible = s.up
       fight.pose(s.up ? filmFrameNow() : null)
+      crater.pose(s.up ? filmFrameNow() : null)
       if (s.up) {
         const seen = atPalms(s)
         // A flame beside the figure outshines the key: its long shadow thins. The beam throws one of its own, long, away from the hands.
@@ -101,6 +105,7 @@ export function makeFinish(): Finish {
       fx.dispose()
       quake.dispose()
       fight.dispose()
+      crater.dispose()
     }
   }
 }

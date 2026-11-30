@@ -1,6 +1,7 @@
 // The acting of the standing arrow in the power-up, the finishing blast and the last moment, as plain numbers.
 // Everything is a pure function of the marks (view times at which a thing began) and the view time. No clock, no random.
 import { CUE, SCENE, filmFrameNow } from '../film/cues'
+import { walkSink } from './bed'
 import { AURA, POWER_AURA, POWER_PULSES, auraAt, powerColumn, powerPulse, powerRings } from '../../cursor/act/aura'
 import { lostPlaces, lyingHigh, lyingSpin, lyingTip } from '../../cursor/act/pain'
 import { fightPoseAt } from '../fight/choreo'
@@ -629,6 +630,7 @@ export function finishState(i: FinishInput): FinishState {
     const own = smooth(span(t - m.walk, 0.25, 0.85))
     pose.hands = [0, 1].map((n) => falling[n]!.map((v, a) => v + (stride.hands[n]![a]! - v) * own)) as unknown as StandPose['hands']
     feet = { x: w.x, y: w.y }
+    pose.ground = 0 - walkSink(w.x, w.y, filmFrameNow(), dir)
     // The button is not walked into: a hand that hangs ahead of the body is held back from its near end.
     if (i.button) {
       const room = (dir * (i.button.x - feet.x) - (i.button.w ?? 110) / 2) / sc - KNEEL.hand
