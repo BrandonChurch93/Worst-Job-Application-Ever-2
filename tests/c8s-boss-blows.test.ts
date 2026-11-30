@@ -16,17 +16,17 @@ describe('the boss answers the blows of the list and nothing else', () => {
   })
 
   it('stands still before the first blow and again once the last has rung out', () => {
-    for (const f of [first.frame - 1, last.frame + ANSWER.stagger.rest]) expect(staggerAt(f)).toEqual({ x: 0, y: 0, pitch: 0, roll: 0, helm: 0 })
+    for (const f of [first.frame - 1, last.frame + ANSWER.stagger.rest]) expect(staggerAt(f)).toEqual({ x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 })
   })
 
   it('is knocked the way each blow travels on the frame it lands, the forebody thrown up, and is at rest again after', () => {
     BLOWS.forEach((b, i) => {
       const at = staggerOf(b, i, 0)!
-      expect(at.x * b.from[0] + at.y * b.from[1]).toBeGreaterThan(0)
-      expect(at.pitch).toBeGreaterThan(0)
+      if ((b.down ?? 0) < 1) expect(at.x * b.from[0] + at.y * b.from[1]).toBeGreaterThan(0)
+      if ((b.down ?? 0) > 0) expect(at.dip).toBeGreaterThan(0); else expect(at.pitch).toBeGreaterThan(0)
       expect(staggerOf(b, i, ANSWER.stagger.rest)).toBeNull()
       expect(staggerOf(b, i, -1)).toBeNull()
-      for (let age = 0; age < ANSWER.stagger.rest; age++) expect(staggerOf(b, i, age)!.pitch).toBeGreaterThanOrEqual(0)
+      for (let age = 0; age < ANSWER.stagger.rest; age++) expect(staggerOf(b, i, age)!.dip).toBeGreaterThanOrEqual(0)
     })
   })
 

@@ -1,6 +1,7 @@
 import { ARENA, PAGE, PANES, PILLARS, SLABS } from '../../arena/layout'
 import { hash01 } from '../../core/random'
 import type { ViewBreak } from '../view'
+import { LEFT } from '../look1/pose'
 import { CUE, SAID, SCENE, cueEnd, type CueName } from './cues'
 
 export type Thing = 'pillar' | 'pane' | 'gun' | 'slab' | 'crater'
@@ -174,7 +175,7 @@ function rows(): Row[] {
   }
   const mid = SLABS.findIndex((s) => s.id === 'middle')
   out.push({ thing: 'slab', arena: 'slab.middle', index: mid, cue: 'FALL', frame: CUE.FALL, how: 'blown', x: HOME.x, y: HOME.y, fromX: HOME.x, fromY: HOME.y, r: 0 })
-  out.push({ thing: 'crater', arena: 'fall.0', index: out.length, cue: 'DOWN', frame: CUE.DOWN, how: 'blown', x: HOME.x, y: HOME.y, fromX: HOME.x, fromY: HOME.y, r: STRUCK.dent })
+  out.push({ thing: 'crater', arena: 'fall.0', index: out.length, cue: 'DOWN', frame: CUE.DOWN, how: 'blown', x: LEFT.x, y: LEFT.y, fromX: HOME.x, fromY: HOME.y, r: STRUCK.dent })
   return out
 }
 

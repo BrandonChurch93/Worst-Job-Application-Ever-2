@@ -6,28 +6,30 @@ export const ANSWER = {
   flash: { frames: 3, px: [24, 40] },
   sparks: { count: [12, 30], life: 40, out: [4, 12], up: [4, 11], pull: 0.55, fan: 1.2, size: [1.3, 3] },
   dent: { r: [9, 22], cool: 80, keep: 0.35 },
-  stagger: { back: [10, 46], blast: 1.5, pitch: [0.02, 0.1], kick: 2.2, roll: 0.05, helm: [0.12, 0.4], peak: 2, rest: 26, ring: 0.42, fade: 7 },
+  stagger: { back: [10, 46], blast: 1.5, pitch: [0.02, 0.1], kick: 2.2, roll: 0.05, helm: [0.12, 0.4], dip: [16, 60], nod: 1.6, peak: 2, rest: 26, ring: 0.42, fade: 7 },
   torn: { force: 0.9, life: 70, out: [6, 10], up: [9, 14], pull: 0.5, spin: [0.2, 0.5] }
 } as const
 
 const mix = (r: readonly number[], k: number): number => r[0]! + (r[1]! - r[0]!) * k
 
-export interface Stagger { x: number; y: number; pitch: number; roll: number; helm: number }
+export interface Stagger { x: number; y: number; pitch: number; roll: number; helm: number; dip: number }
 export function staggerOf(b: Blow, index: number, age: number): Stagger | null {
   const S = ANSWER.stagger
   if (age < 0 || age >= S.rest) return null
   const e = age < S.peak ? (age + 1) / (S.peak + 1) : Math.exp(-(age - S.peak) / S.fade) * (0.5 + 0.5 * Math.cos((age - S.peak) * S.ring)) * (1 - age / S.rest)
   const back = mix(S.back, b.force) * (b.kind === 'blast' ? S.blast : 1) * e
-  return { x: b.from[0] * back, y: b.from[1] * back, pitch: mix(S.pitch, b.force) * (b.kind === 'kick' ? S.kick : 1) * e, roll: S.roll * b.force * e * (hash01(index, 1, 131) < 0.5 ? -1 : 1), helm: b.kind === 'kick' ? 0 : mix(S.helm, b.force) * e }
+  const down = Math.max(0, Math.min(1, b.down ?? 0))
+  return { x: b.from[0] * back * (1 - down), y: b.from[1] * back * (1 - down), dip: mix(S.dip, b.force) * down * e, pitch: mix(S.pitch, b.force) * (b.kind === 'kick' ? S.kick : 1) * e * (1 - down * (1 + S.nod)), roll: S.roll * b.force * e * (hash01(index, 1, 131) < 0.5 ? -1 : 1), helm: b.kind === 'kick' ? 0 : mix(S.helm, b.force) * e }
 }
 export function staggerAt(frame: number): Stagger {
-  const out: Stagger = { x: 0, y: 0, pitch: 0, roll: 0, helm: 0 }
+  const out: Stagger = { x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 }
   BLOWS.forEach((b, i) => {
     const one = staggerOf(b, i, frame - b.frame)
     if (!one) return
     out.x += one.x
     out.y += one.y
     out.pitch += one.pitch
+    out.dip += one.dip
     out.roll += one.roll
     out.helm = Math.min(1, out.helm + one.helm)
   })

@@ -1,5 +1,5 @@
 export type BlowKind = 'punch' | 'kick' | 'blast'
-export interface Blow { frame: number; x: number; y: number; z: number; from: [number, number]; kind: BlowKind; force: number }
+export interface Blow { frame: number; x: number; y: number; z: number; from: [number, number]; kind: BlowKind; force: number; down?: number }
 
 export const BLOWS: readonly Blow[] = [
   { frame: 9180, x: 689, y: 600, z: 205, from: [0.93, -0.37], kind: 'punch', force: 0.4 },
