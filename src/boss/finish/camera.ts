@@ -114,15 +114,15 @@ export const whip = (u: number, round: number): { k: number; glare: number } => 
 // The film's shots, cut one to the next: one table. A row begins `from` seconds after its mark and lasts until the next row; a row without keys is the one-take path. Each lasts 12 frames or more.
 export interface Row { name: string; after: 'arms' | 'fire'; from: number; view: ViewName; a?: Key; b?: Key; ease?: 'smooth' | 'square' | 'lift'; dive?: boolean; sharp?: readonly [number, number, number]; open?: number; room?: number; glass?: number; fade?: readonly string[] }
 const wider = (k: Key, by: number): Key => ({ ...k, tall: k.tall * by })
-const APART: Key = { at: [420, 92, 30], az: -216, el: 42, tall: 600, fov: 50 }
+const APART: Key = { at: [392, 92, 30], az: -245, el: 42, tall: 600, fov: 50 }
 const ROWS: Row[] = [
   { name: 'dive', after: 'arms', from: 0, view: 'charge', dive: true, fade: ['pane.0', 'pane.1'] },
   { name: 'face', after: 'arms', from: 0.5, view: 'charge', a: wider(CAMERA.charge, 1.12), b: wider(CAMERA.charge, 0.92), glass: 0.2, fade: ['pane.0', 'pane.1'] },
   { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 116], az: -318, el: -8.4, tall: 380, fov: 60 }, b: { at: [0, 0, 84], az: -314, el: -8.4, tall: 240, fov: 60 }, room: 0.2, fade: ['pane.0', 'pane.1'] },
   { name: 'behind', after: 'fire', from: 0, view: 'fire', a: { at: palms(-34, 3, 8), az: -240, el: 6, tall: 200, fov: 56 }, b: { at: palms(-42, 3, 8), az: -243, el: 7, tall: 235, fov: 56 }, ease: 'smooth', sharp: [0, 0, 58], open: 0.3, glass: 0.25, fade: ['pane.0', 'pane.1'] },
-  { name: 'room', after: 'fire', from: 26 / 60, view: 'fire', a: { at: palms(100, 45, -3), az: 97, el: 7, tall: 345, fov: 50 }, b: { at: palms(100, 45, -3), az: 97, el: 7, tall: 320, fov: 50 }, glass: 0.25, fade: ['pane.0', 'pane.1'] },
+  { name: 'room', after: 'fire', from: 26 / 60, view: 'fire', a: { at: palms(130, 35, 62), az: 97, el: 8, tall: 520, fov: 44 }, b: { at: palms(130, 35, 62), az: 97, el: 8, tall: 500, fov: 44 }, glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.1'] },
   { name: 'hit', after: 'fire', from: 92 / 60, view: 'fire', a: { at: [392, 92, 40], az: 72, el: 21, tall: 500, fov: 50 }, b: { at: [392, 92, 40], az: 66, el: 23, tall: 540, fov: 50 }, sharp: [392, 92, 40], open: 0.3, glass: 0.25, fade: ['pane.1'] },
-  { name: 'apart', after: 'fire', from: 141 / 60, view: 'fire', a: { at: [410, 92, 30], az: -222, el: 38, tall: 560, fov: 50 }, b: APART, sharp: [392, 92, 30], open: 0.3, glass: 0.25, fade: ['pane.1'] },
+  { name: 'apart', after: 'fire', from: 141 / 60, view: 'fire', a: { at: [392, 92, 30], az: -240, el: 38, tall: 560, fov: 50 }, b: APART, sharp: [392, 92, 30], open: 0.3, glass: 0.25, fade: ['pane.1'] },
   { name: 'rise', after: 'fire', from: CAMERA.climb[0], view: 'end', a: APART, b: { at: CAMERA.top.at, az: CAMERA.top.az, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift', glass: 0.25, fade: ['pane.1'] },
   { name: 'top', after: 'fire', from: CAMERA.climb[1], view: 'above' }
 ]

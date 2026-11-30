@@ -32,11 +32,12 @@ export const QUAKE = {
   fists: 34,
   rise: 0.5,
   clear: { back: -150, side: 170, in: 0.05 },
+  near: [80, 170] as const,
   lift: 1,
   gravity: 900,
   way: 48,
   ring: { life: 0.55, from: 40, to: 560, fire: 1.5 },
-  arc: { hz: 22, from: 0.2, wide: 30, px: 1.1, cage: 30, reach: [40, 130] as const, fan: 1.1, lens: 0.4, floor: 3 },
+  arc: { hz: 22, from: 0.2, wide: 30, px: 1.1, cage: 30, reach: [40, 130] as const, fan: 1.1, lens: 0.4, floor: 3, out: 1.5 },
   fade: 2.2,
   cool: 0.9
 } as const
@@ -561,6 +562,8 @@ export function makeQuake(): Quake {
       for (let k = q.echo ? QUAKE.slabs + QUAKE.fists : 0; k < most; k++) {
         const r = list[k]!
         const at = rockAt(r, q)
+        const eye = at.lift > 0 ? s.fx.lens?.eye : undefined
+        if (eye) at.scale *= smooth((Math.hypot(fx + at.x - eye[0], fy + at.y - eye[1], at.z - eye[2]) - QUAKE.near[0]) / (QUAKE.near[1] - QUAKE.near[0]))
         if (at.scale <= 0.01) continue
         const flat = r.kind === 2
         P.set(fx + at.x, fy + at.y, at.z)
@@ -619,7 +622,7 @@ export function makeQuake(): Quake {
       if (!q.echo && q.fired < 0 && q.k > QUAKE.arc.from) for (let k = 0; k < n.arcs; k++) {
         const tick = Math.floor(q.t * QUAKE.arc.hz + h(k, 86)) + k * 7
         if (hash01(QUAKE.seed + k, tick, 81) > 0.3 + 0.5 * q.k) continue
-        // No arc starts on the figure or lies between it and the lens: each runs in to the cage of the hands from the side the figure is not on, or out along the floor from under the ball.
+        // No arc starts on the figure: each runs in to the cage of the hands from the side the figure is not on. The raised ones are left out when they would lie between the hands and the lens; the ones on the floor stop `out` cages short of the point under the ball.
         const ax = hot[0]! - fx, ay = hot[1]! - fy
         const away = Math.hypot(ax, ay) > 1 ? Math.atan2(ay, ax) : Math.PI
         const ga = away + (hash01(QUAKE.seed + k, tick, 83) - 0.5) * 2 * QUAKE.arc.fan
@@ -628,12 +631,12 @@ export function makeQuake(): Quake {
         const len = QUAKE.arc.reach[0] + (QUAKE.arc.reach[1] - QUAKE.arc.reach[0]) * hash01(QUAKE.seed + k, tick, 82) * (0.5 + 0.5 * q.k)
         const dx = Math.cos(el) * Math.cos(ga), dy = Math.cos(el) * Math.sin(ga), dz = Math.sin(el)
         const eye = s.fx.lens?.eye
-        if (eye) {
+        if (eye && !low) {
           const lx = eye[0] - hot[0]!, ly = eye[1] - hot[1]!, lz = eye[2] - hot[2]!
           if ((dx * lx + dy * ly + dz * lz) / Math.max(1, Math.hypot(lx, ly, lz)) > QUAKE.arc.lens) continue
         }
         const oz = low ? QUAKE.arc.floor : hot[2]!
-        const near = QUAKE.arc.cage
+        const near = QUAKE.arc.cage * (low ? QUAKE.arc.out : 1)
         fa.set([hot[0]! + dx * (near + len), hot[1]! + dy * (near + len), Math.max(QUAKE.arc.floor, oz + dz * (near + len))], e * 3)
         ta.set([hot[0]! + dx * near, hot[1]! + dy * near, Math.max(QUAKE.arc.floor, oz + dz * near)], e * 3)
         aa.set([hash01(QUAKE.seed + k, tick, 85), 0.95], e * 2)
