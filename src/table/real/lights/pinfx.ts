@@ -130,6 +130,9 @@ void main() {
   vec3 ray = normalize(vView);
   float off = length(cross(ray, vHero));
   float kind = vP.w;
+  // A tongue whose last number is 2 or more is a twin of soot (see below); what is over 2 is its share of the comet.
+  float twin = kind > 0.5 && kind < 1.5 && vQ.w > 1.5 ? 1.0 : 0.0;
+  float cw = vQ.w - 2.0 * twin;
   float age = vP.y;
   float seed = vP.z;
   float level = vQ.x;
@@ -183,12 +186,12 @@ void main() {
     // Yellow at the ball, orange behind it, red and dark at the tips and at the far end of the tail.
     // The fire is hottest right at the ball, as the camera sees it: the ball keeps the roots of the tongues clear, so what shows round its edge must carry the yellow.
     float near = (1.0 - smoothstep(uBerth.x, uBerth.x * 2.4, off)) * (1.0 - smoothstep(0.0, 0.45, tail)) * uGuard * (1.0 - steel);
-    float bare = clamp(dens * (0.55 + 1.1 * lick) * (1.0 - 0.75 * age) * (1.0 - 0.85 * y) * (1.0 - 0.8 * tail) * (1.0 + uComet * vQ.w * (1.0 - smoothstep(0.04, 0.3, tail))), 0.0, 1.0);
+    float bare = clamp(dens * (0.55 + 1.1 * lick) * (1.0 - 0.75 * age) * (1.0 - 0.85 * y) * (1.0 - 0.8 * tail) * (1.0 + uComet * cw * (1.0 - smoothstep(0.04, 0.3, tail))), 0.0, 1.0);
     // Every flame has its own heart: white-yellow in the middle of its root, orange in its body, dark red where it thins and at its torn tip.
     float root = (1.0 - smoothstep(0.33, 0.8, y)) * smoothstep(0.08, 0.7, dens) * (1.0 - 0.55 * age) * (1.0 - 0.7 * smoothstep(0.1, 0.6, tail));
     float heat = clamp(max(bare, root * mix(1.0, 0.9, steel)) * (1.0 + 0.8 * near), 0.0, 1.0) * (1.0 - 0.5 * smoothstep(0.78, 1.0, y));
     // The comet of the last shot: white only in one tongue straight behind the ball, at most a ball long and half a ball high; behind that yellow, then orange, and dark red at the edges and tips.
-    float cm = clamp(vQ.w, 0.0, 1.0) * (1.0 - steel);
+    float cm = clamp(cw, 0.0, 1.0) * (1.0 - steel);
     // Measured where the flame truly is, not where it lies in the picture: a tail that comes at the camera is as long as one seen from the side.
     vec3 rel = vView - vHero;
     vec3 wy = normalize(vWay + vec3(0.0, 0.0, 0.00001));
@@ -209,13 +212,15 @@ void main() {
     // It is torn by the flames' own noise and reaches out unevenly, so it is no ring.
     float head = (1.0 - smoothstep(uBerth.x, uBerth.x * (1.15 + 0.75 * lick), off)) * (1.0 - smoothstep(0.0, 0.3, tail)) * smoothstep(0.1, 0.4, dens) * smoothstep(0.25, 0.7, lick) * uGuard * (1.0 - steel);
     // The comet of the last shot: all the fire near its head is white-hot.
-    head = max(head, uComet * vQ.w * smoothstep(0.25, 0.7, bare) * (1.0 - smoothstep(0.0, 0.14, tail)) * (1.0 - steel));
+    head = max(head, uComet * cw * smoothstep(0.25, 0.7, bare) * (1.0 - smoothstep(0.0, 0.14, tail)) * (1.0 - steel));
     // The comet's one white tongue hangs on the ball: whitest at the rim, gone a ball behind it, so no white patch stands loose in the tail.
     float hung = cm * zone * smoothstep(0.15, 0.55, dens) * (1.0 - smoothstep(0.45, 1.1, backBy)) * 0.85;
     rgb = mix(rgb, vec3(1.5, 1.5, 1.4), max(max(heart, head * 0.9) * (1.0 - steel) * mix(1.0, zone * (1.0 - smoothstep(0.6, 1.1, backBy)), cm), hung));
     rgb *= mix(1.0, uSteelDim, steel);
     // Only the first third of the tail is solid; the rest thins to nothing.
     a *= mix(0.85, 1.0, smoothstep(0.1, 0.5, heat)) * level * (1.0 - mix(0.55 * tail * tail, 0.95 * smoothstep(0.33, 1.0, tail), uCrowd));
+    // A comet tongue's twin of soot: the same flame a little larger, drawn dark before all the flames, so each tongue has a thin sooty edge where it stands on a pale ground.
+    rgb = mix(rgb, vec3(0.05, 0.032, 0.026), twin);
     rgb *= a;
   } else if (kind < 2.5) {
     // An ember: a bright streak with a solid heart, dying red.
@@ -349,7 +354,7 @@ void main() {
   float behind = smoothstep(0.0, uBerth.x, vHero.z - vView.z) * uBehind;
   float keep = kind > 10.5 && kind < 12.5 ? 1.0 : mix(1.0, max(front, behind), uGuard);
   // In the comet the ball's rim is seen all the way round: its fire is thin where it crosses the rim.
-  float cmk = kind > 0.5 && kind < 1.5 ? clamp(vQ.w, 0.0, 1.0) : 0.0;
+  float cmk = kind > 0.5 && kind < 1.5 ? clamp(cw, 0.0, 1.0) : 0.0;
   // Less thin in the white tongue straight behind the ball, which must hang on the rim; the dark line below keeps the rim there.
   vec3 relH = vView - vHero;
   vec3 wyH = normalize(vWay + vec3(0.0, 0.0, 0.00001));
@@ -368,7 +373,7 @@ void main() {
   keep = min(keep, mix(1.0, 1.0 - smoothstep(0.4, 0.5, lead), max(min(1.0, cmk * 8.0), sootk) * uGuard * smoothstep(0.15, 0.4, seen)));
   // Where the comet's fire lies under the ball's rim, a thin dark line just inside the rim keeps the rim readable: only as strong as the fire there, so it is no ring.
   float cut = 1.0 - smoothstep(0.4, 0.5, lead) * smoothstep(0.15, 0.4, seen);
-  float line = smoothstep(uBall * 0.41, uBall * 0.445, off) * (1.0 - smoothstep(uBall * 0.485, uBall * 0.52, off)) * cmk * uGuard * smoothstep(0.08, 0.45, a) * uRim * cut;
+  float line = smoothstep(uBall * 0.41, uBall * 0.445, off) * (1.0 - smoothstep(uBall * 0.485, uBall * 0.52, off)) * cmk * (1.0 - twin) * uGuard * smoothstep(0.08, 0.45, a) * uRim * cut;
   gl_FragColor = vec4(rgb * keep * (1.0 - line) + vec3(0.07, 0.04, 0.025) * line, a * keep + line * (1.0 - a * keep));
 }`
 
@@ -575,8 +580,8 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       // A tongue stretched by speed grows wider with it: a flame, not a spike.
       const fat = Math.max(wide, long / FIRE.slim)
       put(1, x - ax * 0.18, y - ay * 0.18, zz - az * 0.18, ax, ay, az, fat, a01, chance(key, 11), 1, level, steel, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet)
-      // The comet's tongues each lay a little soot under themselves, a little wider and longer than they are: drawn before all the flames, it shows only where no flame covers it, so the fire has a dark ragged edge on a pale ground.
-      if (comet > 0 && !steel && !crown && i % COMET.edgeEvery === 0) put(0, x - ax * 0.18, y - ay * 0.18, zz - az * 0.18, ax * COMET.edgeLong, ay * COMET.edgeLong, az * COMET.edgeLong, fat * COMET.edgeWide, 0.3, chance(key, 12), 0, 1, 0, COMET.edgeDark * comet * (1 - a01) * level, 2)
+      // Each of the comet's tongues has a twin of soot, the same flame a little wider and longer: drawn before all the flames, it shows only where no flame covers it, so the fire has a thin dark ragged edge on a pale ground.
+      if (comet > 0 && !steel && i % COMET.edgeEvery === 0) put(0, x - ax * 0.18 - ax * COMET.edgeOut, y - ay * 0.18 - ay * COMET.edgeOut, zz - az * 0.18 - az * COMET.edgeOut, ax * COMET.edgeLong, ay * COMET.edgeLong, az * COMET.edgeLong, fat * COMET.edgeWide, a01, chance(key, 11), 1, level * COMET.edgeDark, 0, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet + 2)
     }
     // Where the ball rode a wire ramp the two wires under it glow dull red and cool: a piece for each film frame of the way it came.
     for (let j = 0; j < RAIL.frames && j / TRACK.hz < since && level > 0; j++) {
