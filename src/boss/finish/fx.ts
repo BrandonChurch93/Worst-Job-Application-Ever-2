@@ -8,6 +8,7 @@ import { STAND, tilt, type StandPose } from '../../cursor/stand/rig'
 import type { Fx } from './acting'
 import { CAMERA } from '../tune'
 import { look, room } from '../../post/look'
+import { beamHit, headOf, makeTube } from './tube'
 
 export type Level = 'low' | 'medium' | 'high' | null
 
@@ -407,7 +408,8 @@ export function makeFinishFx(): FinishFx {
   dusk.renderOrder = -50
   dusk.visible = false
   object.add(dusk)
-  const all: THREE.Mesh[] = [marks, glow, flames, puffs, beam, ball, flare, sunk, tear, press]
+  const tube = makeTube()
+  const all: THREE.Mesh[] = [marks, glow, flames, puffs, beam, ...tube.meshes, ball, flare, sunk, tear, press]
   all.forEach((m, i) => {
     m.frustumCulled = false
     m.castShadow = false
@@ -640,8 +642,9 @@ export function makeFinishFx(): FinishFx {
     }
     flare.visible = fx.beam !== null
     press.visible = fx.beam !== null && fx.beam.age < PRESSURE.seconds
-    beam.visible = fx.beam !== null && under < 1
-    sunk.visible = fx.beam !== null && under > 0
+    beam.visible = false
+    sunk.visible = false
+    tube.pose(fx.beam, time, big, fx.beam ? beamHit(fx.beam) : null)
     if (fx.beam) {
       const b = fx.beam
       const u = beamMat.uniforms
@@ -691,9 +694,12 @@ export function makeFinishFx(): FinishFx {
       const c = Math.cos(b.aim)
       const sn = Math.sin(b.aim)
       const kick = 1 + 1.5 * Math.exp(-b.age * 9)
-      light?.({ x: b.x + c * 80, y: b.y + sn * 80, z: b.z + 6, colour: COLD, power: 1.0 * s * kick, reach: BEAM.lamp })
-      light?.({ x: b.x + c * 330, y: b.y + sn * 330, z: b.z + 14, colour: COLD, power: 1.1 * s, reach: BEAM.lamp })
-      light?.({ x: b.x + c * 800, y: b.y + sn * 800, z: b.z + 40, colour: COLD, power: 0.9 * s, reach: BEAM.lamp })
+      const head = headOf(b)
+      const met = b.keep ? Math.max(60, (b.keep.x - b.x) * c + (b.keep.y - b.y) * sn - 150 * big) : 330
+      const l1 = Math.min(80, head), l2 = Math.min(330, met, head), l3 = Math.min(800, head)
+      light?.({ x: b.x + c * l1, y: b.y + sn * l1, z: b.z + 6, colour: COLD, power: 1.0 * s * kick, reach: BEAM.lamp })
+      light?.({ x: b.x + c * l2, y: b.y + sn * l2, z: b.z + 14, colour: COLD, power: 1.1 * s * (head > met ? 0.4 : 1), reach: BEAM.lamp })
+      light?.({ x: b.x + c * l3, y: b.y + sn * l3, z: b.z + 40, colour: COLD, power: 0.9 * s, reach: BEAM.lamp })
     }
 
     let n = 0
@@ -771,6 +777,7 @@ export function makeFinishFx(): FinishFx {
     pose,
     setLevel(level: Level): void {
       pieces = level === null ? PIECES.film : PIECES[level]
+      tube.setRich(level === 'low' ? 0 : 1)
     },
     counts(): { draws: number } {
       return { draws: all.filter((m) => m.visible).length }
@@ -779,6 +786,7 @@ export function makeFinishFx(): FinishFx {
       for (const g of [quad, standing, along, flameGeo, markGeo, puffGeo]) g.dispose()
       for (const m of [flameMat, glowMat, ballMat, flareMat, beamMat, sunkMat, tearMat, pressMat, markMat, puffMat, duskMat]) m.dispose()
       dusk.geometry.dispose()
+      tube.dispose()
       flames.dispose()
       marks.dispose()
       puffs.dispose()
