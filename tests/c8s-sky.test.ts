@@ -91,7 +91,7 @@ describe('the film sky and far ground', () => {
     expect(boltOf(CUE.SLAM, far)).toEqual(boltOf(CUE.SLAM, far))
   })
 
-  it('draws a far bolt as lightning: 8 to 14 straight pieces of unequal length with sharp turns and uneven light, two to four short forks that thin to nothing, a white core 2 to 3 px wide with a narrow blue-violet glow, 3 frames, dark for 4, then 2 weaker frames on the same way, the same on any order of drawing, and from above tendrils that stay clear of the arrow', () => {
+  it('draws a far bolt as lightning: 8 to 14 straight pieces of unequal length with sharp turns and uneven light, small kinks between the turns, one fork a third of the height long and one to three short ones that thin to nothing, a white core 2 to 3 px wide with a narrow blue-violet glow, 3 frames, dark for 4, then 2 weaker frames on the same way, the same on any order of drawing, and from above tendrils that stay clear of the arrow', () => {
     const b = BEYOND.bolt
     expect(b.full).toBeGreaterThanOrEqual(2)
     expect(b.full).toBeLessThanOrEqual(3)
@@ -100,7 +100,7 @@ describe('the film sky and far ground', () => {
     expect(b.lives - b.again[0]).toBeGreaterThanOrEqual(1)
     expect(b.lives - b.again[0]).toBeLessThanOrEqual(2)
     expect(b.again[1]).toBeLessThan(1)
-    const core = 2 * b.core * Math.sqrt(Math.LN2)
+    const core = 2 * b.core
     expect(core).toBeGreaterThanOrEqual(2)
     expect(core).toBeLessThanOrEqual(3)
     expect(b.wide).toBeLessThanOrEqual(16)
@@ -124,7 +124,15 @@ describe('the film sky and far ground', () => {
       expect(Math.max(...path.bright) - Math.min(...path.bright)).toBeGreaterThan(0.15)
       expect(path.forks.length).toBeGreaterThanOrEqual(2)
       expect(path.forks.length).toBeLessThanOrEqual(4)
-      for (const fork of path.forks) expect(Math.hypot(fork[fork.length - 1]![0]! - fork[0]![0]!, fork[fork.length - 1]![1]! - fork[0]![1]!, fork[fork.length - 1]![2]! - fork[0]![2]!)).toBeLessThan(0.25 * (900 - b.under))
+      const reach = path.forks.map((fork) => Math.hypot(fork[fork.length - 1]![0]! - fork[0]![0]!, fork[fork.length - 1]![1]! - fork[0]![1]!, fork[fork.length - 1]![2]! - fork[0]![2]!) / (900 - b.under))
+      expect(reach[0]).toBeGreaterThanOrEqual(1 / 3)
+      for (const far of reach.slice(1)) expect(far).toBeLessThan(0.25)
+      expect(path.fine[0]).toEqual(path.main[0])
+      expect(path.fine[path.fine.length - 1]).toEqual(path.main[pieces])
+      expect(path.fine.length).toBeGreaterThan(path.main.length * 1.5)
+      expect(path.fine.length - 1 + path.forks.reduce((sum, fork) => sum + fork.length - 1, 0)).toBeLessThanOrEqual(b.most)
+      const steps = path.fine.slice(1).map((q, i) => Math.hypot(q[0]! - path.fine[i]![0]!, q[1]! - path.fine[i]![1]!, q[2]! - path.fine[i]![2]!) / (900 - b.under))
+      expect(steps.reduce((sum, v) => sum + v, 0) / steps.length).toBeLessThan(0.09)
     }
     expect(b.foot[0]).toBeLessThan(0.5)
     expect(BEYOND.land.flare).toBeLessThanOrEqual(60)
@@ -233,14 +241,14 @@ describe('the film sky and far ground', () => {
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
   })
 
-  it('leaves the plates of the far ground out of every row of the film that looks from 36 degrees above or more, keeps them in every row that comes down to 18 degrees or less, and changes them on a cut only', () => {
+  it('leaves the plates of the far ground out of every row of the film that starts from 36 degrees above or more, keeps them in every row that starts at 18 degrees or less, and changes them on a cut only', () => {
     expect(BEYOND.skirt.above).toBeLessThan(36)
     expect(BEYOND.skirt.above).toBeGreaterThan(18)
     expect(platesOut(null)).toBe(false)
     let out = 0, kept = 0
     for (const row of ROWS) {
       if (!row.a || row.until <= row.from) continue
-      const least = Math.min(row.a.el, row.b?.el ?? row.a.el)
+      const least = row.a.el
       const first = platesOut(row.from)
       for (let f = row.from; f < row.until; f++) expect(platesOut(f)).toBe(first)
       if (least >= 36) expect(first).toBe(true)
