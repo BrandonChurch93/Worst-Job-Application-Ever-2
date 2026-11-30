@@ -374,7 +374,7 @@ describe('the film sky and far ground', () => {
     expect(out).toBeGreaterThan(0)
     expect(kept).toBeGreaterThan(0)
   })
-  it('the strike at ROUND2 is answered where its foot goes down: a cold burst behind the rim for 2 frames, hidden by what stands in front of it', () => {
+  it('the strike at ROUND2 is answered where its foot goes down: a hard flash for 2 frames, a flat white core with a ring and thin rays, hidden by what stands in front of it', () => {
     const own = BEYOND.bolt.at.find((s) => s.cue === 'ROUND2')!
     const back = 'answer' in own ? own.answer : null
     expect(back).not.toBeNull()
@@ -383,6 +383,14 @@ describe('the film sky and far ground', () => {
     expect(back![1]).toBeGreaterThan(0)
     expect(back![1]).toBeLessThan(1)
     expect(BEYOND.bolt.at.filter((s) => 'answer' in s)).toHaveLength(1)
+    const [flat, core, ring, rays, thin] = BEYOND.bolt.struck
+    expect(flat).toBeGreaterThanOrEqual(3)
+    expect(core).toBeLessThan(ring)
+    expect(ring).toBeLessThan(0.5)
+    expect(rays).toBeGreaterThanOrEqual(7)
+    expect(thin).toBeLessThan(0.2)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).not.toMatch(/answerMat = flareStuff\(\)/)
   })
   it('the beam\'s far end lights the deck from behind: thick cloud darker before it, the side of each cloud that faces it lit, on from FIRE within a few frames and out after GONE', () => {
     const bl = BEYOND.blow

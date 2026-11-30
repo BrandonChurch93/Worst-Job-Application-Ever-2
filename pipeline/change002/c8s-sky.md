@@ -402,3 +402,11 @@ Tests changed in `tests/c8s-sky.test.ts` (mine):
 - By eye: at 9900 and 9920 pale wisps lie across the deck where before it was plain dark; at 9850 the sky is brighter all over and the dark wedge of cloud of the "before" is weaker; on the right of 9850 the lit sides are small flecks.
 - Test added in tests/c8s-sky.test.ts: "the beam's far end lights the deck from behind: thick cloud darker before it, the side of each cloud that faces it lit, on from FIRE within a few frames and out after GONE".
 - Lead's rulings (r15): shaft into the hole left out; 8178 doubling goes to the camera helper; 8747 core kept; 8868 foot: to become a hard short flash on the floor instead of fog.
+
+## 8868: the foot answers with a hard flash (way A, the lead's ruling) (20:33Z)
+
+- The soft burst is out. `answer` on the ROUND2 strike is now [460, 0.5, 2, -25] and has its own material: a white core lying flat with a hard edge, a thin ring round it and thin rays of unequal length fanning up, shape in `bolt.struck` [4, 0.22, 0.4, 13, 0.11]. Tested against depth: the plate in front hides its left part. 2 frames (8868, 8869), nothing at 8870.
+- First shape (9 thick rays, core 0.3) read as a sun sign; rays made thinner, tapered, more and of unequal length.
+- Test changed in tests/c8s-sky.test.ts (my own, added this hour): "the strike at ROUND2 is answered where its foot goes down: a cold burst behind the rim for 2 frames, hidden by what stands in front of it" is now "...: a hard flash for 2 frames, a flat white core with a ring and thin rays, hidden by what stands in front of it" and asks for the shape's numbers and that the soft flare's material is not used.
+- The far light, the lead's limit (a): `blow.far` gets two more numbers [0.04, 0.5]: the light on the sides of the clouds is only given toward the far end (by the cosine of the angle from that way). MEASURED at 9900, mean luma of the sky's thirds (x thirds, y 150-420), before 661cd062 / at 661cd062 / now: left 82.8 / 123.3 / 123.2; middle 64.7 / 71.9 / 67.9; right 54.2 / 64.0 / 54.2. Limit (b), the dark wedge at 9850 (box x 1100-1900, y 130-330): 71.8 / 100.1 / 98.6: NOT back yet.
+- Scratch join moved to acting 7d60b5fe (9f63867e, never pushed). The pale band is gone at 8820 and 8847 on it.
