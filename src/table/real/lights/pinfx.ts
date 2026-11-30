@@ -5,7 +5,7 @@ import type { RealContext } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 import { zoneAt } from '../../draw'
 import { BALL } from '../../layout'
-import { BLACKOUT, CALM, chance, COMET, CUP, FIRE, RAIL, RIDE, TOWN, FLAME_CLEAR, FLAME_STEEL, LIGHT_CLEAR, LIGHT_STEEL, ROOT_CLEAR, SCORCH, STEAM, STORM, TRACK, TRAIL, WORKS } from '../../pinfx'
+import { BLACKOUT, CALM, chance, CHAR, COMET, CUP, FIRE, RAIL, RIDE, TOWN, FLAME_CLEAR, FLAME_STEEL, LIGHT_CLEAR, LIGHT_STEEL, ROOT_CLEAR, SCORCH, STEAM, STORM, TRACK, TRAIL, WORKS } from '../../pinfx'
 import { local, zones, type Zone } from '../zone'
 import { CUP as CUP_SIZE } from '../play/bumpers'
 
@@ -1077,8 +1077,11 @@ varying vec2 vUv;
 varying vec4 vP;
 varying vec4 vQ;
 void main() {
-  float c = cos(aQ.w); float s = sin(aQ.w);
-  vec2 q = vec2(position.x * c - position.y * s, position.x * s + position.y * c) * aP.x;
+  // A burnt roof (kind 4) lies square on its deck and keeps aQ.w for itself.
+  float turn = aP.w > 3.5 ? 0.0 : aQ.w;
+  float c = cos(turn); float s = sin(turn);
+  // A burnt roof (kind 4) is a rectangle, aP.y its depth over its width; every other piece is square.
+  vec2 q = vec2(position.x * c - position.y * s, position.x * s + position.y * c) * (aP.w > 3.5 ? vec2(aP.x, aP.x * aP.y) : vec2(aP.x));
   vUv = position.xy;
   vP = aP;
   vQ = aQ;
@@ -1120,6 +1123,24 @@ void main() {
     float dots = smoothstep(0.6, 0.74, fbm(vUv * 6.0 + seed * 59.0)) * soot;
     vec3 hot = vQ.y > 0.5 ? mix(uSteel[0], uSteel[2], cool * cool) : mix(uClear[0], uClear[2], cool * cool);
     rgb = hot * dots * cool * (0.55 + 0.45 * sin(uTime * 8.0 + seed * 40.0 + grain * 14.0)) * 1.3 + hot * soot * cool * cool * 0.12;
+  } else if (vP.w > 3.5) {
+    // The burnt deck of a roof that burns: one rectangle, the deck's own. The burn spreads from under the flames with a ragged front, black and uneven behind it; the front and the cracks glow while the fire burns. vQ: its darkness, its glow, how far it has spread, where the fire's middle lies across the depth.
+    vec2 p = vUv * vec2(1.0, vP.y);
+    vec2 from = p - vec2(0.0, vQ.w * vP.y);
+    float d = length(from * vec2(0.8, 1.25));
+    float n1 = fbm(p * 2.6 + seed * 17.0);
+    float n2 = fbm(p * 8.0 + seed * 5.0);
+    float n3 = fbm(p * 19.0 + seed * 3.0);
+    float reach = vQ.z * (0.6 + 0.9 * n1);
+    float soot = (1.0 - smoothstep(reach * 0.7, reach, d + (n2 - 0.5) * 0.16)) * (0.88 + 0.12 * n3);
+    // Never past the deck's edge: the last of it fades into the foot of the parapet.
+    float rim = (1.0 - smoothstep(0.93, 1.0, abs(vUv.x))) * (1.0 - smoothstep(0.9, 1.0, abs(vUv.y)));
+    a = soot * vQ.x * rim;
+    float front = smoothstep(reach * 0.74, reach * 0.94, d + (n2 - 0.5) * 0.16) * soot * smoothstep(0.45, 0.65, n3);
+    // Thin cracks, hot near the front and nearly cold behind it, where the roof has burnt out.
+    float crack = pow(1.0 - abs(fbm(p * 7.5 + seed * 59.0) - 0.5) * 2.0, 30.0) * soot * (0.15 + 0.85 * smoothstep(reach * 0.4, reach * 0.9, d));
+    float flick = 0.6 + 0.4 * sin(uTime * 9.0 + seed * 40.0 + n2 * 14.0);
+    rgb = (mix(uSteel[1], uSteel[3], 0.35) * crack * 0.9 + uSteel[1] * front * 1.2) * vQ.y * flick * rim;
   } else if (vP.w > 2.5) {
     // The light of a cup's lamp on the floor: a warm amber pool laid on the floor, not added to it, so it shows on a pale floor too; soft and uneven, with no edge, strongest near the ring.
     float n = fbm(vUv * 2.6 + seed * 7.0);
@@ -1138,7 +1159,7 @@ void main() {
 
 interface Floor { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; at: Float32Array; p: Float32Array; q: Float32Array; mat: THREE.ShaderMaterial }
 const floors = new WeakMap<THREE.Object3D, Floor>()
-const MOST_FLOOR = SCORCH.marks + TRAIL.points + BALLS + CUP.pools + STORM.pools
+const MOST_FLOOR = SCORCH.marks + TRAIL.points + BALLS + CUP.pools + STORM.pools + CHAR.on.length
 
 function buildFloor(group: THREE.Object3D): Floor {
   const geo = new THREE.InstancedBufferGeometry()
@@ -1279,7 +1300,7 @@ function roofs(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       }
       const flick = 0.75 + 0.25 * Math.sin(time * 19 + m * 2.1 + Math.sin(time * 7.7 + m) * 2)
       // The bed of the fire: a soft uneven glow on the roof, which is what the camera sees of it from above.
-      put(at[0], at[1] + (round ? 0 : (TOWN.share / 2 - 0.5) * h), at[2] + 0.1 * BALL, 0, 0, 0, TOWN.bed * Math.max(w, h), 0, m * 0.37, 3, level, TOWN.bedPower * flick, 1)
+      put(at[0], at[1] + (round ? 0 : (TOWN.share / 2 - 0.5) * h), at[2] + 0.1 * BALL, 0, 0, 0, TOWN.bed * Math.max(w, h), 0, m * 0.37, 3, level, TOWN.bedPower * flick * (1 - (1 - CHAR.bed) * ((v[9] ?? 0) > 0 ? Math.min(1, since / CHAR.grow) : 0)), 1)
       ctx.light({ x: s.x, y: s.y, z: s.z0 + 0.6 * BALL, colour: LIGHT_STEEL, power: TOWN.light * level * flick, reach: TOWN.reach * BALL })
     }
   }
@@ -1309,7 +1330,10 @@ export function posePinfx(group: THREE.Object3D, z: Zone, ctx: RealContext): voi
   // The bolts that stand on a cup of this tier: each throws a cold light on the floor round the cup's foot.
   const bolts: Shape[] = []
   for (const s of ctx.list) if (s.id.startsWith('pinfx.bolt.') && s.v && s.v.length >= 6 && zoneAt(s.y) === z.id) bolts.push(s)
-  if (marks.length === 0 && pools.length === 0 && !trail && lamps.length === 0 && bolts.length === 0) {
+  // The roofs that burn black in this zone.
+  const chars: Shape[] = []
+  for (const s of ctx.list) if (s.id.startsWith('pinfx.roof.') && s.v && s.v.length >= 11 && s.v[0]! > 0 && s.v[9]! > 0 && home(s.y) === z.id) chars.push(s)
+  if (marks.length === 0 && pools.length === 0 && !trail && lamps.length === 0 && bolts.length === 0 && chars.length === 0) {
     if (f) f.mesh.visible = false
     return
   }
@@ -1378,6 +1402,24 @@ export function posePinfx(group: THREE.Object3D, z: Zone, ctx: RealContext): voi
       n++
       used++
     }
+  }
+  // The burnt deck of a roof that burns: one rectangle laid on the sunken deck and no larger than it. The burn spreads from under the flames from the first flame on and goes out with the fire.
+  for (const s of chars) {
+    if (n >= MOST_FLOOR) break
+    const v = s.v!
+    const level = v[0]!
+    const since = v[3]!
+    const hw = v[4]! / 2 - v[10]!
+    const hh = v[5]! / 2 - v[10]!
+    if (hw <= 0 || hh <= 0) continue
+    const at = local(z, s.x, s.y, s.z0)
+    const k = Math.min(1, since / CHAR.grow)
+    // The flames stand on the part of the roof `place` in the roofs gives them: the burn starts under its middle.
+    const middle = ((TOWN.share / 2 - 0.44) * v[5]!) / hh
+    f.at.set([at[0], at[1], at[2] - v[9]! + CHAR.lift], n * 3)
+    f.p.set([hw, hh / hw, chance(Math.round(v[1]!), 44), 4], n * 4)
+    f.q.set([CHAR.dark * Math.min(1, since / 0.4) * (v[8]! > 0.5 ? level : 1), CHAR.glow * level, CHAR.small + (CHAR.reach - CHAR.small) * k * (2 - k), middle], n * 4)
+    n++
   }
   for (const name of ['aAt', 'aP', 'aQ']) (f.geo.getAttribute(name) as THREE.InstancedBufferAttribute).needsUpdate = true
   f.geo.instanceCount = n
