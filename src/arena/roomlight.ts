@@ -29,6 +29,8 @@ export const ROOM = {
   strike: 0.9,
   // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, from DARK to its last frame, so the shadows are long. One value for the whole scene: the still things' shadows are kept from frame to frame and a value that moved would leave them behind.
   tall: 0.4,
+  // rim: a cool light from low on the dusk horizon for the two stretches where the dark room loses the arrow (the run after the change, the beams): [film frame, share] keys, eased like the curve; how strong it is at 1; its colour; how far round from the horizon the lens looks at it stands (radians; a quarter turn is the side) and how high (radians). It throws no shadow and lights what stands up, hardly the floor.
+  rim: { keys: [[CUE.STAGE2 + 57, 0], [CUE.STAGE2 + 62, 1], [CUE.STAGE2 + 87, 1], [CUE.STAGE2 + 92, 0], [CUE.BEAMS3 - 5, 0], [CUE.BEAMS3, 1], [CUE.BEAMS3 + 100, 1], [CUE.VOLLEY, 0]], strength: 1.6, colour: [0.55, 0.72, 1.0], side: 1.75, high: 0.04 },
   // tint: the colour of the light that is left at storm dusk, for the key and for the fill: cold, steel blue.
   tint: { key: [0.56, 0.72, 1.0], dome: [0.44, 0.6, 1.0] }
 } as const
@@ -36,14 +38,21 @@ export const ROOM = {
 const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
 
 // The room's light at a film frame, 0 day to 1 storm dusk. Frames may be fractions (the shutter's samples).
-export function roomLight(frame: number): number {
-  const keys = ROOM.keys
+const along = (keys: readonly (readonly [number, number])[], frame: number): number => {
   if (!(frame > keys[0][0])) return keys[0][1]
   for (let i = 1; i < keys.length; i++) {
     const a = keys[i - 1]!, b = keys[i]!
     if (frame <= b[0]) return a[1] + (b[1] - a[1]) * ease((frame - a[0]) / (b[0] - a[0]))
   }
   return keys[keys.length - 1]![1]
+}
+export function roomLight(frame: number): number {
+  return along(ROOM.keys, frame)
+}
+
+// The cool rim's share at a film frame, 0 to 1.
+export function roomRim(frame: number): number {
+  return along(ROOM.rim.keys, frame)
 }
 
 // How far the hole of clear sky and its shaft of light on the Submit button have opened at a film frame, 0 to 1.
@@ -54,6 +63,7 @@ export function roomShaft(frame: number): number {
 // The same two for the picture now being drawn: day and no shaft whenever it is not a frame of the real film, or not a frame of this scene.
 const frameIn = (): number | null => { const f = filmFrameNow(); return f !== null && f >= SCENE.first && f <= SCENE.last ? f : null }
 export const roomLightNow = (): number => { const f = frameIn(); return f === null ? 0 : roomLight(f) }
+export const roomRimNow = (): number => { const f = frameIn(); return f === null ? 0 : roomRim(f) }
 export const roomShaftNow = (): number => { const f = frameIn(); return f === null ? 0 : roomShaft(f) }
 
 // The lightning's stroke now, 0 to 1, as the sky said it at its last posing.

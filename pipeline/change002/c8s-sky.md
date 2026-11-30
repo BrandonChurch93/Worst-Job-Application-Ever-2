@@ -212,3 +212,79 @@ Known wrong on this commit: at 9117 the drawn channel leaves by the top right co
 Tests: added c8s-sky "under a low lens of the film draws a bolt only on a thing that stands in the middle two thirds of the picture, under the health bar, and draws none where no thing does". Changed c8s-sky "strikes on the beats of the film only, each one thing that stands, clear of the arrow, of the body of the boss and of the health bar": a strike is expected to live only where no row is on (`lensOf` gives null). None removed.
 
 Correction: the grey shards behind the bar's word at 7819 are not the plates of the far ground. With the plates switched off the same pale ground lies behind the bar.
+
+## The Builder's ruling on sheet r2-chrome-strikes: the bolt, what it strikes, the lit deck
+
+Bolt: the trunk's core is `bolt.core` 4.6, which is 7.7 px wide at half its brightness in a picture 1080 high, thinning to `bolt.taper` of that at the cloud; `bolt.forks` 3 branches that leave it between `bolt.forkFrom` of its way down; `bolt.glow` the halo. It is full for `bolt.full` 3 frames, drops to `bolt.after`, and strikes again at `bolt.again` (frame 5, half as strong), gone by `bolt.lives`. `land.lowLess` makes the bloom at the foot larger under a low lens. No sparks at the foot yet.
+
+The way of a bolt is `channelOf()`, drawn from `bolt.seed` alone, so `framed()` reads the very path that is drawn: every piece of the trunk and of the branches that the picture holds must lie inside `bolt.seen.out` and off the bar. This replaces the mend planned for 9117.
+
+What it strikes under a low lens: after a strike's own list, points on rings round the page's middle (`bolt.rings`: radius and height, the arena's rim and the horizon; `bolt.round` points on each), those nearest `bolt.aim` of the picture's width first, then `bolt.pool`. `bolt.blind` names the cues whose row holds no sky: flash only. `bolt.seen.deep`: nothing nearer or farther than the film's lens draws (its nearest 4 at the least, 1500 nearer than its aim, 2300 past it, which is the lens's 3000 less the reach of a channel). `bolt.seen.boss`: half width, measuring height and how far the top stands over the middle of the zone no bolt may stand in.
+
+The deck: `deck.patch` (radius in deck px, strength) lights the cloud from inside round the top of the living bolt (`uBoltAt`).
+
+Tests changed in c8s-sky: "draws a thin bolt..." is now "draws a bolt whose trunk is 6 to 10 px wide at its brightest and thins, with two to four branches, that is full for three frames and strikes again weaker two frames later, a hot point, and tendrils that stay clear of the arrow". "strikes the first thing of its list the guards let through..." now reads its strikes at ARMS and ARMS + 78, which are seen from above. None removed.
+
+Not done on this commit: sparks at the foot; strikes moved to frames whose row shows sky; the far eruptions aimed into the rows slam-rear, change, beams and fall; the arena's newer head is not merged here.
+
+`bolt.seen.boss` is now the body's zone [220, 260, 220] and `bolt.seen.legs` [340, 85] the wider, lower zone of the legs: on the join a bolt at FALL 9558 had its foot on the near leg (page 392, 495 of 1920 by 1080) with the body's zone alone.
+
+## The cool rim and the plates from above
+
+Rim (the Builder's order on the camera's sheet X): `ROOM.rim` in the one curve's file. A light without shadow, made in beyond.ts and switched on only while `roomRimNow()` is over 0 (frames 9165 to 9200 and 9325 to 9438, full from 9170 to 9195 and from 9330 to 9430). It stands low (`high`) and `side` radians round from the horizon the film's lens looks at, so it lights what stands up and hardly the floor. Outside those frames it is not in the scene at all. Decision: the side is counted from the lens of the row, not from one side of the page, so that every row has it as a rim.
+
+Plates from above (the Builder's order on the arena's probe of 9063): `skirt.above` and `skirt.sinks`. Between 0.45 and 0.6 radians of the lens over its aim the plates sink and are then not drawn; the rows from 36 degrees up show the far ground only. With no row (the page's own lens) nothing changes.
+
+Tests added: c8s-roomlight "gives a cool rim only in the run after the change and through the beams, none at 9150 and 9160, and none outside the film"; c8s-sky "sinks the plates of the far ground out of sight before the film looks from 36 degrees above". None changed, none removed.
+
+## Ruling on sheet r2-bolt-sky (written 15:43Z)
+
+Asked: bolts in the rows that show sky, one at most per row, flash only where a row holds no sky; a jagged trunk of 8 to 14 straight pieces with two to four forks, a white core 2 to 3 px wide at 1920 with a narrow blue-violet glow, uneven brightness, no ball at the foot; the foot far off behind the rim; 2 to 3 frames, dark 3 to 5, a weaker second strike of 1 to 2 frames on the same path, seeded; the sky lit near the bolt only; the fall mended; the finish sky.
+
+Built in `src/arena/beyond.ts`:
+- Under a low lens a bolt is now far lightning only. Its foot is one of `bolt.rings` (radii 1350, 1700, 2100 round the page's middle, 96 places each) at `bolt.under` (80 below the floor), so the far ground and the rim hide it. `channelOf` makes the trunk in the plane across the lens: `pieces` straight pieces of unequal length, each turned to the other side, a brightness for each joint, and `forks` short branches. The whole way comes from the strike's place in the list alone.
+- `framed` now finds the top by the lens (out of the top of the picture, or under the bar's row when the foot is within `seen.room` of the bar) and passes a foot only when every sample of trunk and forks is inside `seen.out`, off the bar, outside the box that a drum round the boss (`seen.boss`) fills in the picture, and off the arrow's box. The two older boss zones (body and legs, scaled from one measured height) are gone.
+- Time: `full 3`, dark on frames 3 to 6, `again [7, 0.5]`, `lives 9`. Every strike flashes again, not only a big one. The bolt's geometry is built on every frame it lives, also the dark ones, so the picture does not depend on which frame was drawn first.
+- The sky: the whole-sky flash is cut to `deck.wide` (0.2) under a low lens and the cloud is lit by `deck.patch` round the bolt's top.
+- The foot's ball: the flare under a low lens is `bolt.foot` (0.3 of the size, 0.4 of the strength).
+- Strikes: STAGE2's second moved from 9117 to 9148 (the row "change" shows sky); added at the end of the list HIT1 8178, HIT2 8250, POWERUP 8747, SWEEP 8088. SLAM stays flash only (`blind`).
+- `bolt.top` 0.1 to 0.24 because `bolt.colour` fell from [8, 8.5, 10] to [3.2, 3.4, 4.4]; the lit top from above keeps its strength.
+- `land.lowLess` removed (not read any more).
+
+Decisions:
+- The boss guard is a drum of radius 200 and height 300 round `view.boss`, projected by the lens. MEASURED on the view of 9558: with 230 no foot passes in the free sky at the right, with 200 two do. At 9558 the boss has fallen to the left of its own middle, so the drum covers the right side too far and the left leg not fully; the strike of FALL is aimed to the right (`aim` has three shares) so it does not use the left.
+- `seen.x` and `seen.out` widened to 0.12 to 0.88 and 0.08 to 0.92; the free sky at 9558 lies at 0.84 to 0.92 of the width.
+
+Tests changed in `tests/c8s-sky.test.ts` (mine):
+- "draws a bolt whose trunk is 6 to 10 px wide..." replaced by "draws a far bolt as lightning: 8 to 14 straight pieces...": pins pieces, unequal lengths, sharp turns, uneven light, 2 to 4 forks, core 2 to 3 px, the frames of the strike and that `channelOf` gives the same way twice.
+- "strikes on the beats of the film only...": every strike flashes again at `again[1]` (was: only a big one); a far foot is checked to lie outside the page instead of off the bar's strip.
+- "under a low lens of the film draws a bolt only on a thing that stands in the middle two thirds..." replaced by "...only as far lightning whose foot stands behind the arena...": the foot is on a ring, below the floor, inside `seen.x`; `live` is true exactly when a far foot was found.
+- `bolt.aim` has five shares, read by the strike's place in the list: the strikes of 8178, 8747, 8868 and 9558 try the right of the picture first, those of 8088 and 8250 the left. MEASURED on a draw of 8088 with the right tried first: the bolt came down onto the top of the boss's near leg, so 8088 goes left, where the earlier draw showed it behind the left pillar.
+
+## The finish sky and the core's width (written 15:59Z)
+
+- MEASURED with the sky painted one marker colour on join 8c7fcf48 (share of the 1920 by 1080 picture that is sky above the horizon): 9670 0.0%, 9700 35.0%, 9740 40.8%, 9780 39.6%, 9820 45.3%, 9840 27.1%, 9870 41.5%, 9900 41.1%, 9930 13.5%. So the finish's own camera shows sky from about 9700 to 9900; no row is needed.
+- Why it read as a brown murk: `deck.charge` took 0.8 of the sky's light away from ARMS to FIRE. Now 0.3.
+- `wind` (new): from ARMS to FIRE the deck turns round the point above the arrow by `turn` radians (steady, held until the blown ring closes), the opening there grows from `open[0]` to `open[1]` and its lip and the cloud round it are lit by `lit` (blue-white); it uses the sky's turning that the power-up already had (`uTurn`, `uGold`), which now takes its colour and radius from whichever of the two is on. At FIRE the opening gives way to the blown ring over `go` frames. `flare`: for 3 frames from FIRE the cloud patch that a bolt lights is set over the arrow, wide and strong.
+- The white core: MEASURED on the draws of e09b920b at 1920, the run of pixels with every channel at 235 or more across upright pieces of the trunk was 5 to 9 px (8747: 5, 8178: 6 to 9, 9558: 7 to 9). The ruling asks 2 to 3. `bolt.colour` fell from [3.2, 3.4, 4.4] to [1.8, 1.9, 2.4] so that the core clips to white over about 2.2 px; `bolt.top` 0.24 to 0.44 keeps the lit top from above.
+- Test added: "winds the deck up from ARMS to FIRE...". None removed.
+
+## Plates tied to the cut (the Builder's ruling on r2-rim-skirt, item 2; written 16:11Z)
+
+- MEASURED by running the camera's lens over every frame at 5b464c57: with the old band (0.45 to 0.6 radians, 25.8 to 34.4 degrees) the lens moved inside the band in the rows "remember" (35.0 to 30.1), "turn" (30.0 to 31.9), "rise" (32.0 to 3.2), "roar" (28.0 to 26.1) and "change-run" (14.0 to 29.3), and was held inside it in "slam-button" 30, "change-dash" 30, "beams" 26 and "beams-side" 30. There the plates would have been seen sinking, or held part sunk.
+- Now `skirt.above` is one number in degrees (29) and `platesOut(frame)` decides for the whole row from the lowest lens the row has (`min(a.el, b.el)`): at 29 or more the plates are not drawn, below they are drawn where they lie. Nothing sinks any more; `skirt.sinks` is removed.
+- By that rule the plates are out in: eye, behind-arrow, strafe, strafe-pane, slam-button, hit2, crawl-near, face, remember, turn, shoulder, marks, among-hits, hit3, change-dash, beams-side, volley, volley-hits, down. In: helm, sweep, hit1, slam-rear, slam-ring, crawl, hold, rise, power, power-near, power-wide, facing, split, leg, roar, change, change-run, belly, beams, fall.
+- Decision: "rise" starts at 32 degrees with the plates in (it comes down to 3 within 26 frames), "roar" (28 to 26) and "beams" (26) keep them, "change-run" keeps them up to its last frame at 29.3.
+- Test changed: "sinks the plates of the far ground out of sight before the film looks from 36 degrees above" replaced by "leaves the plates of the far ground out of every row of the film that looks from 36 degrees above or more, keeps them in every row that comes down to 18 degrees or less, and changes them on a cut only".
+- Drawn on join 8c7fcf48 both ways for "rise" (8708, 8718, 8728): with the plates in, flat grey plates lie past the rim at the top left of 8708 (the lens is at 32 degrees there); with the plates out for the whole row the rim stands bare against the far ground at 8718 and 8728 and the heaved plates behind the arrow are gone. Kept: in (the lowest lens of the row decides), because the row ends low and the next row "power" shows the same plates. The pair goes to the Builder to pick.
+
+## After the ruling on the nine pictures (2026-11-30T16:33Z)
+
+- The line above that says the lowest lens of the row decides is replaced: the Builder said yes to "once per row from the lens at the row's first frame". `platesOut(frame)` now reads `row.a.el` only. "rise" starts at 32 degrees, so it is drawn without plates for the whole row. "remember", "turn", "change-dash", "beams-side" stay out; "roar" (28), "beams" (26), "change-run" (14) stay in.
+- Test changed: "leaves the plates of the far ground out of every row of the film that looks from 36 degrees above or more, keeps them in every row that comes down to 18 degrees or less, and changes them on a cut only" is renamed to "... that starts from 36 degrees above or more, keeps them in every row that starts at 18 degrees or less ..." and reads the first lens.
+- Bolt, item 1: between the big turns the trunk now has small kinks (`bolt.kink`: a step 0.05 of the height long, standing aside by up to 0.02 of it; `bolt.most` 96 pieces drawn at the most). The first fork is a long one (`bolt.forkFar`: 0.4 of the height, leaving in the upper part). The core is hard: `bolt.core` 1.25 is its half width in px of a picture 1080 high, white inside, no falloff (`uHard`); tendrils from above keep the old soft law. `bolt.colour` [3, 3.1, 3.5].
+- Test changed: the bolt test is renamed "... small kinks between the turns, one fork a third of the height long and one to three short ones that thin to nothing ..." and asks for the long fork, the kinks and the count of pieces; the core's width is now 2 * core.
+- Bolt, item 2: the lit patch in the cloud is now placed where the lens sees the trunk against the dome (the dome is centred under the lens at height 0, so the old place was wrong for any lens above the floor), is drawn on the low scud as well, and has an edge shaped by the cloud. `deck.patch` [460, 0.85, 0.5, 0.25]. The cool light at the foot is NOT in: a point light at the foot was tried and taken out again. Drawn at 8747 on the join with strength 2.4 and reach 450, then 1800: no pixel under row 720 differs from the picture without it. With strength 6 and no limit: 1,212 px differ, by 17 levels at the most. The fight's materials do not take a point light of mine; why is not found. A directional light does show (the rim does), but it lights the arrow and the whole picture, so it waits for the Builder's word.
+- Item 3: the opening over the arrow from ARMS to FIRE has its own edge law (`wind.lip`: hard edge, thin lip 3.2 strong; `wind.sky` 0.5); the power-up's gold opening keeps the old law through `pool.lip` and `pool.sky`, the same numbers as before.
+- Item 4: `bolt.blind` now holds HIT2 as well as SLAM: the strike at 8250 is dropped.
+- Lens blur on the bolt: not solved. The lens is a pass after the scene that blurs by the depth picture; the bolt writes no depth (it must stand behind rubble and in front of sky), so it is blurred as the sky behind it is. It can only be answered in the pass or by a lens with no opening in that row; neither is my file.
