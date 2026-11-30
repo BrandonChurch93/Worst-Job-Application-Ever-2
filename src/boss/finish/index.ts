@@ -2,22 +2,25 @@
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 import * as THREE from 'three'
 import { makeStand } from '../../cursor/stand/figure'
-import { STAND, palmsAt } from '../../cursor/stand/rig'
+import { STAND, palmsAt, smooth, span } from '../../cursor/stand/rig'
 import { look, room } from '../../post/look'
 import type { Emitter, PartMaker, RealContext } from '../../real/types'
 import type { Shape } from '../../stage/types'
 import { emberOf, finishState, type FinishInput, type FinishState } from './acting'
 import { makeFinishFx, type Level } from './fx'
 import { headOf } from './tube'
+import { filmFrameNow } from '../film/cues'
 import { makeQuake, quakeNow, rimOf } from './quake'
 
 export { finishState, finishEvents, kneelSpot, powerPlan, emberOf, KNEEL, SCALE, GETUP, LEAD, LIEDOWN, POWER, CHARGE, FIRE, LAST } from './acting'
 export type { FinishInput, FinishMarks, FinishState, FinishEvent, Fx } from './acting'
 export type { Level } from './fx'
 
-const FACE = { y: -17, z: 73, colour: [1, 0.975, 0.945] as [number, number, number], power: 0.8, reach: 160 }
+const FACE = { y: -17, z: 73, colour: [1, 0.975, 0.945] as [number, number, number], power: 0.8, reach: 160, stood: [0.5, 1] as const, arm: 0.8, out: [0.5, 0.9] as const, lava: [960, 548, 30] as const }
 // The shadow the beam throws behind the figure: px of shadow for each px of height, a little down the page, and how much darker than the key's. `rim`: how strong the blue-white rim on the arms is while the beam burns and the eye is behind the figure; `flick`: the share of the rim's light that flickers with the beam; `cage`: the share of the rim the fingers take from the ball in the charge and from the beam's root, from any side.
+const STRIKE = { fall: [-2.4, -0.5] as const, dark: 0.4, at: [60, 20, 260] as const, colour: [1, 1, 1] as [number, number, number], power: 2.2, reach: 520 }
 const FROM = new THREE.Vector3()
+const LIT = new THREE.Vector3()
 const BLAST = { fall: 2.6, down: -0.35, dark: 0.5, rim: 0.85, flick: 0.2, cage: 0.6, charge: 0.25 }
 
 export interface Finish {
@@ -50,26 +53,29 @@ export function makeFinish(): Finish {
         const open = beam ? beam.open : 0
         const kx = (-key[0] / key[2]) * STAND.shadow
         const ky = (-key[1] / key[2]) * STAND.shadow
-        const fall: [number, number] = beam ? [kx + (-Math.cos(beam.aim) * BLAST.fall - kx) * open, ky + (Math.sin(beam.aim) * BLAST.fall + BLAST.down - ky) * open] : [kx, ky]
-        const lit = Math.max(0.75 * Math.min(1, s.fx.aura) * (1 - open), seen.ball ? 0.5 * Math.min(1, seen.ball.glow) : 0)
+        const strike = s.fx.strike ?? 0
+        const fall: [number, number] = beam ? [kx + (-Math.cos(beam.aim) * BLAST.fall - kx) * open, ky + (Math.sin(beam.aim) * BLAST.fall + BLAST.down - ky) * open] : [kx + (STRIKE.fall[0] - kx) * strike, ky + (STRIKE.fall[1] - ky) * strike]
+        const lit = Math.max(0.75 * Math.min(1, s.fx.aura) * (1 - open), seen.ball ? 0.5 * Math.min(1, seen.ball.glow) : 0) * (1 - strike) - STRIKE.dark * strike
         stand.apply(s.pose, input.time, (1 - lit) * (1 + BLAST.dark * open), fall)
         const dim = input.room ?? 1
         const lamp = light && dim < 1 ? (e: Parameters<typeof light>[0]): void => light({ ...e, power: e.power * dim }) : light
         fx.pose(seen, s.pose, input.time, lamp)
         quake.pose(input, s, lamp)
         // The white face is tipped away from the key when it stands: a little of the page's own light comes back up onto it.
-        const up = Math.min(1, s.pose.rise * 1.5)
+        const up = filmFrameNow() === null ? Math.min(1, s.pose.rise * 1.5) : smooth(span(s.pose.rise, FACE.stood[0], FACE.stood[1]))
         const big = s.pose.scale ?? 1
         const lens = s.fx.lens
         const dark = Math.min(1, (1 - (input.room ?? 1)) / 0.7)
         const behind = lens ? Math.min(1, Math.max(0, (lens.eye[1] - (540 - s.pose.y)) / 60)) * Math.min(1, lens.low * 2) : 0
+        const lying = filmFrameNow() === null ? 0 : FACE.arm * smooth(span(s.pose.arms, FACE.out[0], FACE.out[1])) * (1 - smooth(span(s.pose.rise, FACE.stood[0], FACE.stood[1])))
         const root = seen.ball ?? beam
-        if (root) object.updateWorldMatrix(true, false)
+        if (root || lying > 0) object.updateWorldMatrix(true, false)
         const from = root ? object.localToWorld(FROM.set(root.x - 960, 540 - root.y, root.z)) : undefined
         const flick = 1 - BLAST.flick * (0.5 + 0.5 * Math.sin(input.time * 31) * Math.sin(input.time * 7.3))
-        stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))), BLAST.rim * Math.max(Math.max(open, dark * (input.marks?.fire !== undefined && input.time >= input.marks.fire ? 1 : BLAST.charge)) * behind, BLAST.cage * Math.max(open, seen.ball ? Math.min(1, seen.ball.glow) : 0)) * flick, from)
+        stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))), BLAST.rim * Math.max(Math.max(open, dark * (input.marks?.fire !== undefined && input.time >= input.marks.fire ? 1 : BLAST.charge)) * behind, BLAST.cage * Math.max(open, seen.ball ? Math.min(1, seen.ball.glow) : 0)) * flick, from, lying, lying > 0 ? object.localToWorld(LIT.set(FACE.lava[0] - 960, 540 - FACE.lava[1], FACE.lava[2])) : undefined)
         stand.back(behind, Math.min(1, (seen.ball ? seen.ball.glow : 0) + open) * (1 - open * (1 - flick)), Math.max(open, dark), from)
         stand.cap(s.fx.sky ? s.fx.sky.low : 0)
+        if (lamp && strike > 0) lamp({ x: s.pose.x + STRIKE.at[0], y: s.pose.y + STRIKE.at[1], z: s.pose.ground + STRIKE.at[2], colour: STRIKE.colour, power: STRIKE.power * strike, reach: STRIKE.reach })
         if (lamp && up > 0.02) lamp({ x: s.pose.x, y: s.pose.y + FACE.y * big, z: s.pose.ground + FACE.z * big, colour: FACE.colour, power: FACE.power * up * room.beam * (1 - 0.8 * open) * (1 - 0.6 * Math.min(1, s.fx.aura)), reach: FACE.reach })
       }
       return s
