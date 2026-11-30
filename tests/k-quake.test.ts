@@ -162,7 +162,7 @@ describe('the ground under the charge', () => {
     expect(gone).toBeGreaterThan(0)
   })
 
-  it('a thrown stone is not drawn while it stands between the lens and the burning beam, and is drawn whole beside it, past its head or before the fire; the rule comes in after the fire's first three frames and is whole by its seventh', () => {
+  it('a thrown stone is not drawn while it stands between the lens and the burning beam, and is drawn whole beside it, past its head or before the fire; the rule comes in after the first three frames of the fire and is whole by the seventh', () => {
     const eye = [0, 0, 300] as const
     const from = [0, 200, 50] as const
     expect(sightOf([100, 100, 175], eye, from, 0, 400, 8)).toBe(0)
