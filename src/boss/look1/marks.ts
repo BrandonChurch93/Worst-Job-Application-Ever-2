@@ -5,10 +5,18 @@ import { roomLightNow } from '../../arena/roomlight'
 import { SHOCK, shockAt } from '../film/act'
 import { FILM_BREAKS, SLAM, SPLIT, SPLIT_AT, splitShot } from '../film/breaks'
 import { CUE, SCENE } from '../film/cues'
-import { band, lay, order, quad, soft, star } from './draw'
+import { SOLID } from '../tune'
+import { band, lay, order, quad, soft, star, underBar } from './draw'
 
 export const MARK = {
-  rocket: { warn: 44, fall: 14, high: 1100, lean: 320, half: 6, ring: 1.6, colour: [1, 0.1, 0.04] },
+  clear: 0.012,
+  rocket: {
+    warn: 44, fall: 14, high: 1100, lean: 320, half: 6, ring: 1.6, segs: 40, dim: 0.12, flick: 0.3, add: 0.5,
+    pool: [[0, 1, 0.5, 0.14, 0.5], [0.7, 1, 0.34, 0.06, 0.3], [0.93, 1, 0.42, 0.08, 0.9], [1, 1, 0.66, 0.24, 1], [1.1, 1, 0.3, 0.04, 0]],
+    blast: { long: 12, far: 3.2, flash: 6 },
+    burn: [[0.5, 0.6, 0.12, 0.02, 0], [0.88, 1, 0.32, 0.05, 0.7], [1.04, 1, 0.72, 0.28, 0.95], [1.28, 0.9, 0.2, 0.03, 0]],
+    flame: { high: [70, 0], knee: 0.3, lean: 0.86, jag: [0.35, 1.3], cool: 260, ember: 0.32, every: 2, wall: [[1, 0.88, 0.55, 1], [1, 0.5, 0.1, 0.8], [0.8, 0.15, 0.02, 0]] }
+  },
   split: { reach: 1100, hold: 18, half: 20, high: 165, mouth: 105 },
   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], mouth: 40, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   shock: { segs: 96, jag: [0.5, 1.5], knee: 0.2, wall: [[1, 0.9, 0.7, 1], [1, 0.5, 0.14, 0.85], [0.36, 0.31, 0.27, 0]], floor: [[0.5, 0.36, 0.3, 0, 0], [0.8, 0.36, 0.3, 0.27, 0.4], [0.95, 1, 0.5, 0.14, 0.9], [1, 1, 0.92, 0.75, 1], [1.07, 1, 0.5, 0.14, 0]], lift: 9 }
@@ -22,18 +30,15 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const puffs = star()
   const line = (c: readonly number[], opacity = 1): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ map: bandMap, color: new THREE.Color(c[0]!, c[1]!, c[2]!), transparent: true, opacity, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide })
   const glow = (c: readonly number[]): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ map: dot, color: new THREE.Color(c[0]!, c[1]!, c[2]!), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide })
-  const flatRing = (c: readonly number[], inner: number): THREE.Mesh => {
-    const mesh = order(new THREE.Mesh(new THREE.RingGeometry(inner, 1, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0]!, c[1]!, c[2]!), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })), 46.2)
-    mesh.frustumCulled = false
-    return mesh
-  }
   const beamOf = (mat: THREE.Material, n: number): THREE.Mesh => { const mesh = order(new THREE.Mesh(quad(), mat), n); mesh.frustumCulled = false; return mesh }
 
   const falls = FILM_BREAKS.filter((b) => b.cue === 'ROCKETS' || b.cue === 'VOLLEY' || b.arena.startsWith('near'))
-  const rings = falls.map(() => flatRing(MARK.rocket.colour, 0.86))
   const streakMat = line([1, 0.8, 0.5])
+  streakMat.depthTest = true
   const streaks = falls.map(() => beamOf(streakMat, 50))
-  const heads = falls.map(() => order(new THREE.Mesh(puffs, glow([1, 0.95, 0.8])), 51))
+  const headMat = glow([1, 0.95, 0.8])
+  headMat.depthTest = true
+  const heads = falls.map(() => order(new THREE.Mesh(puffs, headMat), 51))
 
   const shotMat = line([1, 1, 1])
   const shot = [0, 1, 2].map(() => beamOf(shotMat, 47))
@@ -47,13 +52,13 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const hits = cuts.map(() => order(new THREE.Mesh(puffs, glow([1, 0.9, 0.6])), 48.1))
 
   const S = MARK.shock
-  const strip = (rows: (i: number) => number[][]): THREE.BufferGeometry => {
+  const strip = (rows: (i: number) => number[][], segs: number = S.segs): THREE.BufferGeometry => {
     const pos: number[] = [], col: number[] = [], idx: number[] = []
     const n = rows(0).length
-    for (let i = 0; i <= S.segs; i++) {
-      const a = (i / S.segs) * Math.PI * 2
-      for (const [r, z, ...c] of rows(i % S.segs)) { pos.push(Math.cos(a) * r!, Math.sin(a) * r!, z!); col.push(...c) }
-      if (i < S.segs) for (let j = 0; j < n - 1; j++) { const q = i * n + j; idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1) }
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2
+      for (const [r, z, ...c] of rows(i % segs)) { pos.push(Math.cos(a) * r!, Math.sin(a) * r!, z!); col.push(...c) }
+      if (i < segs) for (let j = 0; j < n - 1; j++) { const q = i * n + j; idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1) }
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
@@ -70,17 +75,33 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     return { wall: [make(wallGeo, false, 46.4, false), make(wallGeo, true, 46.45, false)], floor: [make(floorGeo, false, 46.2, true), make(floorGeo, true, 46.25, true)] }
   }
   const shocks = { slam: shockOf(1), stage2: shockOf(2) }
+  const R = MARK.rocket
+  const flatOf = (g: THREE.BufferGeometry, n: number): THREE.Mesh => { const mesh = order(new THREE.Mesh(g, paint(true, true)), n); mesh.frustumCulled = false; return mesh }
+  const poolGeo = strip(() => R.pool.map(([r, ...c]) => [r, 0, ...c]), R.segs)
+  const burnGeo = strip(() => R.burn.map(([r, ...c]) => [r, 0, ...c]), R.segs)
+  const flameGeo = strip((i) => {
+    const t = R.flame.jag[0] + (R.flame.jag[1] - R.flame.jag[0]) * hash01(i, 5, 73)
+    return [[1, 0, ...R.flame.wall[0]], [1 - (1 - R.flame.lean) * R.flame.knee, R.flame.knee * t, ...R.flame.wall[1]], [R.flame.lean, t, ...R.flame.wall[2]]]
+  }, R.segs)
+  const pools = falls.map(() => flatOf(poolGeo, 46.3))
+  const lamps = falls.map(() => { const mesh = order(new THREE.Mesh(poolGeo, paint(false, true)), 46.29); mesh.frustumCulled = false; return mesh })
+  const blasts = falls.map(() => flatOf(burnGeo, 46.31))
+  const burns = falls.map(() => flatOf(burnGeo, 46.32))
+  const flames = falls.map(() => { const mesh = order(new THREE.Mesh(flameGeo, paint(true, false)), 46.5); mesh.frustumCulled = false; return mesh })
   const shockMeshes = [shocks.slam, shocks.stage2].flatMap((s) => [...s.wall, ...s.floor])
-  object.add(...rings, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, ...shockMeshes)
+  for (const mesh of [...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits]) underBar(mesh, SOLID.frame, MARK.clear)
+  object.add(...lamps, ...pools, ...blasts, ...burns, ...flames, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, ...shockMeshes)
 
   const carry = new THREE.Matrix4()
   const flat = new THREE.Matrix4()
-  const onSlab = (mesh: THREE.Mesh, x: number, y: number, z: number, r: number, frame: number): void => {
-    flat.makeScale(r, r, 1).setPosition(x - 960, 540 - y, z)
+  const scaled = new THREE.Vector3()
+  const onSlab = (mesh: THREE.Mesh, x: number, y: number, z: number, r: number, frame: number, high = 1, turn = 0): void => {
+    flat.makeRotationZ(turn).scale(scaled.set(r, r, high)).setPosition(x - 960, 540 - y, z)
     mesh.matrixAutoUpdate = false
     mesh.matrix.copy(slabMatrix(slabAt(x, y), frame, carry)).multiply(flat)
     mesh.matrixWorldNeedsUpdate = true
   }
+  const opaque = (mesh: THREE.Mesh, a: number): void => { (mesh.material as THREE.MeshBasicMaterial).opacity = a }
   const shock = (which: 'slam' | 'stage2', frame: number | null, x: number, y: number): void => {
     const at = frame === null ? null : shockAt(frame, which)
     const s = shocks[which]
@@ -98,10 +119,45 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     const f = frame ?? 0
     falls.forEach((b, i) => {
       const left = b.frame - f
-      const R = MARK.rocket
+      const since = -left
+      const light = roomLightNow()
+      const flick = 1 - R.flick * hash01(Math.round(f), i, 84)
       const warned = film && left > 0 && left <= R.warn
-      rings[i]!.visible = warned
-      if (warned) onSlab(rings[i]!, b.x, b.y, 8, b.r * (1 + (R.ring - 1) * (left / R.warn)), f)
+      const flash = film && since >= 0 && since < R.blast.flash
+      pools[i]!.visible = warned || flash
+      lamps[i]!.visible = warned
+      if (warned) {
+        const u = 1 - left / R.warn
+        onSlab(pools[i]!, b.x, b.y, 8, b.r * (R.ring + (1 - R.ring) * u), f)
+        opaque(pools[i]!, (R.dim + (1 - R.dim) * u * u) * flick * light * R.add)
+        lamps[i]!.matrixAutoUpdate = false
+        lamps[i]!.matrix.copy(pools[i]!.matrix)
+        lamps[i]!.matrixWorldNeedsUpdate = true
+        opaque(lamps[i]!, (R.dim + (1 - R.dim) * u * u) * flick)
+      } else if (flash) {
+        onSlab(pools[i]!, b.x, b.y, 8, b.r * (1 + since / R.blast.flash), f)
+        opaque(pools[i]!, (1 - since / R.blast.flash) * light)
+      }
+      const blown = film && since >= 0 && since < R.blast.long
+      blasts[i]!.visible = blown
+      if (blown) {
+        const k = since / R.blast.long
+        onSlab(blasts[i]!, b.x, b.y, 8, b.r * (1 + (R.blast.far - 1) * (1 - (1 - k) * (1 - k))), f)
+        opaque(blasts[i]!, (1 - k) * (1 - k) * light)
+      }
+      const burning = film && since >= 0
+      const heat = Math.max(0, 1 - since / R.flame.cool)
+      burns[i]!.visible = burning
+      flames[i]!.visible = burning && heat > 0
+      if (burning) {
+        onSlab(burns[i]!, b.x, b.y, 8, b.r, f)
+        opaque(burns[i]!, Math.max(R.flame.ember, heat) * (0.5 + 0.5 * flick) * light)
+        if (heat > 0) {
+          const beat = Math.floor(f / R.flame.every)
+          onSlab(flames[i]!, b.x, b.y, 8, b.r, f, (R.flame.high[1] + (R.flame.high[0] - R.flame.high[1]) * heat) * (0.7 + 0.6 * hash01(beat, i, 85)), hash01(beat, i, 86) * Math.PI * 2)
+          opaque(flames[i]!, Math.min(1, heat * 2) * light)
+        }
+      }
       const falling = film && left > 0 && left <= R.fall
       streaks[i]!.visible = falling
       heads[i]!.visible = falling

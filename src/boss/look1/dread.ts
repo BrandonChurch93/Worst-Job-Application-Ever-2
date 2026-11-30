@@ -7,12 +7,13 @@ import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } f
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
 import type { BossView } from '../view'
 import type { Model } from './model'
-import { band, ease, lay, order, quad, ringed, rough, soft, star } from './draw'
+import { SOLID } from '../tune'
+import { band, ease, lay, order, quad, ringed, rough, soft, star, underBar } from './draw'
 import { ARMOUR, blade, makeArmour } from './armour'
 import { RIM, UNDERLIT, bossMetals, bossRim, lookKit, rimlit } from './kit'
 import { underlit } from '../../arena/lava/under'
 import { studio } from '../../post/studio'
-import { makeMarks } from './marks'
+import { MARK, makeMarks } from './marks'
 import { BTN, GUN, HIPS, HULL, LEG } from './numbers'
 import { K, RISEN, WORD, legIk, wordOwn, type Pose } from './pose'
 import { block } from '../../shell/metrics'
@@ -139,6 +140,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const pits = layer(2, 0.45, 45.84)
   const cores = layer(3, 0.7, 45.86)
   ;(cores.material as THREE.MeshBasicMaterial).map = dot
+  for (const mesh of [halo, beam, strike, hot, mouth, ...tracers, ...flashes]) underBar(mesh, SOLID.frame, MARK.clear)
   object.add(trench, lips, pits, cores, halo, beam, strike, hot, mouth, ...tracers, ...flashes)
 
   const m4 = new THREE.Matrix4()

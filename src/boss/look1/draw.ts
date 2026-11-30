@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
+import { filmFrameNow } from '../film/cues'
 
 export const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
 
@@ -32,6 +33,23 @@ export const band = (): THREE.DataTexture => {
   t.minFilter = THREE.LinearFilter
   t.needsUpdate = true
   return t
+}
+
+const barBox = { value: new THREE.Vector4(2, 2, -2, -2) }
+
+export const underBar = <T extends THREE.Mesh>(mesh: T, box: readonly number[], edge: number): T => {
+  const mat = mesh.material as THREE.Material
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uBar = barBox
+    shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec4 vClip;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvClip = gl_Position;')
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform vec4 uBar;\nvarying vec4 vClip;\nvoid main() {\nvec2 at = vClip.xy / vClip.w;\nif (at.x > uBar.x && at.y > uBar.y && at.x < uBar.z && at.y < uBar.w) discard;')
+  }
+  mat.customProgramCacheKey = () => 'boss-under-bar'
+  mesh.onBeforeRender = () => {
+    if (filmFrameNow() === null) barBox.value.set(2, 2, -2, -2)
+    else barBox.value.set(box[0]! / 960 - 1 - edge, 1 - box[3]! / 540 - edge, box[2]! / 960 - 1 + edge, 2)
+  }
+  return mesh
 }
 
 export const order = <T extends THREE.Object3D>(o: T, n: number): T => { o.renderOrder = n; o.userData.order = n; return o }
