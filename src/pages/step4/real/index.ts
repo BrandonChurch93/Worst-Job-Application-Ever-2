@@ -4,7 +4,7 @@ import { barDrop } from '../../../arena/change'
 import { ARENA } from '../../../arena/layout'
 import { beamLight, finishPart, finishState } from '../../../boss/finish/index'
 import { fightFadeNow, fightLowNow } from '../../../boss/finish/camera'
-import { fixToScreen, lensAt } from '../../../boss/film/screen'
+import { fixToScreen, lensAt, lightWord } from '../../../boss/film/screen'
 import { type as typePart } from '../../../shell/real/type'
 import { makeBoss, type BossLook } from '../../../boss/look1'
 import { buildModel } from '../../../boss/look1/model'
@@ -104,7 +104,7 @@ export const real: PageReal = { parts: { 'verify-card': verifyCard, 'health-bar'
 real.parts['boss-finish'] = lit(real.parts['boss-finish']!)
 real.parts['boss-arena'] = barLeaves(real.parts['boss-arena']!)
 real.parts['boss-arena'] = barFixed(real.parts['boss-arena']!)
-real.parts['bar-word'] = { ...typePart, pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void { typePart.pose?.(o, s, ctx); fixToScreen(o, lensAt(s.v)) } }
+real.parts['bar-word'] = { ...typePart, pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void { typePart.pose?.(o, s, ctx); fixToScreen(o, lensAt(s.v)); lightWord(o, lensAt(s.v)) } }
 const whole = (id: string, part: string): Shape => ({ id, part, kind: 'anchor', x: 0, y: 0, w: 1920, h: SCREEN_H, z0: 0, z1: 0, tone: 'dark' })
 // The live site makes the things of the warm-up in parts, by the wall clock; the film makes each in one go. No picture depends on which.
 export const warm = warmUp(() => (liveNow() ? wallSeconds() : null))
