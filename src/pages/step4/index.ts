@@ -95,7 +95,6 @@ const SQUARE_UP = 0.8
 const SHAKE = 1.2
 const LOOKS = { first: [0.56, 0.9], second: [1.12, 1.64], take: 1.02, at: [-10, -80] } as const
 const KICK = { shot: 150, popup: 200 } as const
-const HURL_AT = { to: { x: 562, y: 373 }, until: 6.9 } as const
 const RELIEF = { pose: 0.42, hold: 1.5 } as const
 const PRESS = { down: 0.03, deep: 12, hold: 0.06, back: 0.07, over: 0.4, ring: 0.5, stand: 16, shove: [7, -10], rock: -0.07 } as const
 const TIP_AT_REST = 1.965
@@ -499,6 +498,7 @@ export function makePage(): PageLogic {
       s.cy = io.cursor.y
       if (s.mode === 'film') {
         while (s.cue < film.reactions.length && s.time >= film.reactions[s.cue]!.at) io.cursor.react(film.reactions[s.cue++]!.name)
+        io.cursor.direct(s.time)
       }
       if (s.clock >= 0) {
         const was = s.clock - UNFOLD.crack
@@ -638,7 +638,6 @@ export function makePage(): PageLogic {
         const ups = f.popupCount
         const health = f.health
         stepFight(f, io, arena, LOOK1_ON && f.turret < 1)
-        if (s.mode === 'film' && f.hits > hits) io.cursor.hurl(HURL_AT.to, HURL_AT.until)
         if (f.health < health) s.struck = 0
         else if (s.struck >= 0) s.struck += dt
         if (f.health > health + 0.01 && !(f.phase === 2 && f.expired >= 0 && f.expired < GAIN.glow[1])) {
