@@ -20,7 +20,7 @@ export const MARK = {
     pool: [[0.6, 1, 0.2, 0.04, 0], [0.795, 1, 0.24, 0.05, 0.22], [0.805, 1, 0.5, 0.16, 1], [0.835, 1, 0.5, 0.16, 1], [0.845, 1, 0.24, 0.05, 0.3], [0.955, 1, 0.24, 0.05, 0.3], [0.965, 1, 0.62, 0.24, 1], [1, 1, 0.62, 0.24, 1], [1.01, 1, 0.24, 0.05, 0.25], [1.3, 1, 0.2, 0.04, 0]],
     blast: { long: 12, far: 3.2, flash: 6 },
     burn: [[0.5, 0.6, 0.12, 0.02, 0], [0.88, 1, 0.32, 0.05, 0.7], [1.04, 1, 0.72, 0.28, 0.95], [1.28, 0.9, 0.2, 0.03, 0]],
-    flame: { burst: 110, high: 40, settle: 30, rows: [[0, 0.45], [0.15, 0.9], [0.35, 1], [0.6, 0.7], [0.82, 0.38], [1, 0.04]], lean: 0.45, jag: [0.45, 1], cool: 260, flat: 40, every: 2, tongues: 14, within: [0.15, 0.92], wide: [0.12, 0.26], last: [0.1, 1], end: 0.1, sway: 0.6, wall: [[0.5, 0.09, 0.01, 0.9], [1, 0.5, 0.1, 1], [1, 0.72, 0.3, 0.9], [0.9, 0.3, 0.04, 0.6], [0.6, 0.1, 0.01, 0.3], [0.3, 0.03, 0, 0]], smoke: { puffs: 2, from: 6, life: 70, rise: [14, 90], drift: 16, size: [16, 46], grey: 0.07, thick: 0.3 } }
+    flame: { burst: 110, high: 40, settle: 30, rows: [[0, 0.45], [0.15, 0.9], [0.35, 1], [0.6, 0.7], [0.82, 0.38], [1, 0.04]], lean: 0.45, jag: [0.45, 1], cool: 260, flat: 40, every: 2, tongues: 14, within: [0.15, 0.92], wide: [0.12, 0.26], last: [0.1, 1], end: 0.1, sway: 0.6, wall: [[0.32, 0.04, 0, 0.5], [0.9, 0.3, 0.04, 0.6], [1, 0.6, 0.18, 0.62], [0.9, 0.3, 0.04, 0.5], [0.6, 0.1, 0.01, 0.3], [0.3, 0.03, 0, 0]], smoke: { puffs: 3, from: 6, life: 80, rise: [34, 150], drift: 22, size: [22, 70], tint: [0.34, 0.27, 0.23], thick: 0.6 } }
   },
   split: {
     reach: 1100, hold: 18, half: 9, tail: 4, high: 165, mouth: 105, floor: 6, fork: [14, 40], flash: [44, 2], seen: 36, wide: 3,
@@ -30,7 +30,7 @@ export const MARK = {
   },
   last: { fwd: (CANNON.pivotX + (CANNON.ribs[0] + CANNON.ribs[1]) / 2) * K, up: (CANNON.z + CANNON.r.ribs + BODY.risen) * K, count: 34, life: 40, size: [1.2, 3], out: [0.8, 5], rise: [3, 11], pull: 0.55, flash: [38, 3] },
   stab: { count: 30, life: 36, size: [1.2, 3.2], out: [1, 6.5], rise: [4, 13], pull: 0.6, flash: [40, 3] },
-  bolt: { glow: CUE.GALLOP - 20, leave: CUE.GALLOP - 18, until: CUE.GALLOP - 13, tell: 5, speed: 135, tail: 300, half: 10, sheath: 2.6, puff: [20, 110], flare: [170, 3], faint: 0.35 },
+  bolt: { glow: CUE.GALLOP - 20, leave: CUE.GALLOP - 18, until: CUE.GALLOP - 13, again: { glow: CUE.GALLOP + 10, leave: CUE.GALLOP + 14, until: CUE.GALLOP + 19, flare: 90, under: 70 }, tell: 5, speed: 135, tail: 300, half: 10, sheath: 2.6, puff: [20, 110], flare: [170, 3], faint: 0.35 },
   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, swell: 3, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], muzzle: (CANNON.pivotX + CANNON.brake[1]) * K, breech: (CANNON.pivotX + CANNON.breech[0]) * K, bore: (CANNON.z + BODY.risen) * K, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   shock: {
     segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.9, night: 0.45, ring: [1, 3], haze: { slam: [560, 700], stage2: [330, 440] },
@@ -55,14 +55,15 @@ const fps = SCENE.fps
 
 export function boltAt(f: number): { glow: { at: [number, number, number]; size: number; light: number } | null; fly: { a: [number, number, number]; b: [number, number, number] } | null } {
   const T = MARK.bolt, B = MARK.beams
+  const S = f >= T.again.glow - T.tell ? T.again : T
   let glow = null, fly = null
-  if (f >= T.glow - T.tell && f < T.leave + T.flare[1]) {
-    const k = Math.min(1, Math.max(0, (f - T.glow + T.tell) / (T.tell + T.leave - T.glow)))
-    glow = { at: hullPointAt(f, B.muzzle, 0, B.bore), size: f >= T.leave ? T.flare[0] * (1 - (f - T.leave) / T.flare[1]) : T.puff[0] + (T.puff[1] - T.puff[0]) * k * k, light: f >= T.glow ? 1 : T.faint + (1 - T.faint) * k }
+  if (f >= S.glow - T.tell && f < S.leave + T.flare[1]) {
+    const k = Math.min(1, Math.max(0, (f - S.glow + T.tell) / (T.tell + S.leave - S.glow)))
+    glow = { at: hullPointAt(f, B.muzzle, 0, B.bore), size: f >= S.leave ? (S === T.again ? T.again.flare : T.flare[0]) * (1 - (f - S.leave) / T.flare[1]) : T.puff[0] + (T.puff[1] - T.puff[0]) * k * k, light: f >= S.glow ? 1 : T.faint + (1 - T.faint) * k }
   }
-  if (f >= T.leave && f <= T.until) {
-    const head = (f - T.leave + 1) * T.speed, tail = Math.max(0, head - T.tail)
-    fly = { a: hullPointAt(T.leave, B.muzzle + tail, 0, B.bore), b: hullPointAt(T.leave, B.muzzle + head, 0, B.bore) }
+  if (f >= S.leave && f <= S.until) {
+    const head = (f - S.leave + 1) * T.speed, tail = Math.max(0, head - T.tail)
+    fly = { a: hullPointAt(S.leave, B.muzzle + tail, 0, B.bore), b: hullPointAt(S.leave, B.muzzle + head, 0, B.bore) }
   }
   return { glow, fly }
 }
@@ -186,7 +187,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const flames = falls.map(() => { const mesh = order(new THREE.InstancedMesh(flameGeo, paint(true, false), R.flame.tongues), 46.5); mesh.frustumCulled = false; return mesh })
   const tongue = new THREE.Matrix4(), tongueSize = new THREE.Vector3()
   const smokeDot = soft()
-  const smokes = falls.map(() => Array.from({ length: R.flame.smoke.puffs }, () => { const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeDot, color: new THREE.Color(R.flame.smoke.grey, R.flame.smoke.grey, R.flame.smoke.grey * 1.1), transparent: true, depthWrite: false, toneMapped: false })); puff.visible = false; puff.renderOrder = 46.6; return puff }))
+  const smokes = falls.map(() => Array.from({ length: R.flame.smoke.puffs }, () => { const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeDot, color: new THREE.Color(R.flame.smoke.tint[0], R.flame.smoke.tint[1], R.flame.smoke.tint[2]), transparent: true, depthWrite: false, toneMapped: false })); puff.visible = false; puff.renderOrder = 46.6; return puff }))
   const smokeAt = new THREE.Vector3()
   const P = MARK.split
   const struck = FILM_BREAKS.find((b) => b.arena === 'shot.0')!
