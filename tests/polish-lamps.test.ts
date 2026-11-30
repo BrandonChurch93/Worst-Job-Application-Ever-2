@@ -44,7 +44,8 @@ const SHADOW_PLANE = 3.4
 // It was 1b8b0df60921384c until change 002 gave the film its new take (the storm of four on routes, the riot of six and the save, rulings S1 and of 15:54:43Z); the lamps' rule is as it was. Written by the pinball helper from `LAMPS_WAS=1`.
 // Was b2b2bca89d4aed85 until the film's rail camera followed the ball on the straight run into the coil (3dd83a62 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6532 to 6599, nothing else in the state does.
 // Was 42cba46d4994151d until the film's rail camera went over to the coil's camera in one ease and the cut onto the rail came two frames later (1ad5fb4b on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6532 to 6599, nothing else in the state does.
-const STATE = '344aa89ef447b34f'
+// Was 344aa89ef447b34f until the film's view of the firehouse moved with the ball (b54881a7 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6496 to 6599, nothing else in the state does.
+const STATE = 'e2affca6b8559791'
 const FIRST = 4020
 const FRAMES = 2520
 const STEP = 1 / 240
