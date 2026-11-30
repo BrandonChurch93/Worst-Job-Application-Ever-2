@@ -98,7 +98,8 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
     }
     guns.list.forEach((g, i) => poseGun(g, view.corners[i]!, t, light))
     poseBar(bar.bar, view)
-    wreck.pose(view, light)
+    const faded = o.fade?.() ?? null
+    wreck.pose(view, light, faded)
     finish.pose(view, light, o.beam)
     const lit = 1 - 0.6 * Math.min(1, Math.max(0, o.shade?.() ?? 0))
     kit.standing.color.copy(metal.colour).multiplyScalar(lit)
@@ -111,7 +112,6 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
         g.matrixWorldNeedsUpdate = true
       } else g.matrixAutoUpdate = true
     }
-    const faded = o.fade?.() ?? null
     panes.list.forEach((p, i) => {
       const gone = Math.min(1, Math.max(0, faded?.[PANES[i]!.id] ?? 0))
       const [sheet, cap] = p.whole.children as [THREE.Mesh, THREE.Mesh]
