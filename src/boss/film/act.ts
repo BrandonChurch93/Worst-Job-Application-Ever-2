@@ -244,6 +244,25 @@ export function swipeAt(frame: number): { k: number; at: [number, number, number
   return { k: 1 - ease((frame - W.past) / (W.down - W.past)), at: [W.after[0], W.after[1], W.after[2]] }
 }
 
+export const STAB = { leg: 0, from: CUE.SPEAR - 4, wound: CUE.SPEAR + 8, falls: CUE.SPEAR + 12, lands: CUE.SPEAR + 16, held: CUE.SPEAR + 26, down: CUE.SPEAR + 48, knee: -1, back: [716, 650, 236], point: [600, 558, 0] } as const
+export function stabAt(frame: number): { k: number; at: [number, number, number] } | null {
+  const W = STAB
+  if (frame <= W.from || frame >= W.down) return null
+  if (frame <= W.wound) return { k: ease((frame - W.from) / (W.wound - W.from)), at: [W.back[0], W.back[1], W.back[2]] }
+  if (frame <= W.falls) return { k: 1, at: [W.back[0], W.back[1], W.back[2]] }
+  if (frame < W.lands) { const t = (frame - W.falls) / (W.lands - W.falls), q = t * t; return { k: 1, at: [W.back[0] + (W.point[0] - W.back[0]) * q, W.back[1] + (W.point[1] - W.back[1]) * q, W.back[2] + (W.point[2] - W.back[2]) * q] } }
+  if (frame <= W.held) return { k: 1, at: [W.point[0], W.point[1], W.point[2]] }
+  const t = (frame - W.held) / (W.down - W.held)
+  return { k: 1 - ease(t), at: [W.point[0], W.point[1], W.point[2] + W.back[2] * Math.sin(Math.PI * Math.min(1, t * 2)) * 0.5] }
+}
+
+export function legActAt(frame: number, leg: number): { k: number; at: [number, number, number]; knee: number } | null {
+  const stab = leg === STAB.leg ? stabAt(frame) : null
+  if (stab) return { ...stab, knee: STAB.knee }
+  const swipe = leg === SWIPE.leg ? swipeAt(frame) : null
+  return swipe ? { ...swipe, knee: SWIPE.knee } : null
+}
+
 const ramp = (frame: number, from: number, to: number, off: number): number => (frame < from || frame > off ? 0 : Math.min(1, (frame - from) / (to - from)))
 
 export function tellAt(frame: number): number {

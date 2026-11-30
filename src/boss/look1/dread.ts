@@ -4,7 +4,7 @@ import { BEYOND } from '../../arena/beyond'
 import { roomDimNow, roomLightNow, roomShaftNow } from '../../arena/roomlight'
 import { hash01 } from '../../core/random'
 import { barrelAt } from '../film/barrel'
-import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STATE, SWIPE, recoilAt, braceAt, dyingAt, fallAt, headingAt, roarAct, roarAt, slamAt, stateAt, swipeAt, tellAt, tuckAt } from '../film/act'
+import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STATE, recoilAt, braceAt, dyingAt, fallAt, headingAt, legActAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { fightPlaceAt } from '../fight/choreo'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
@@ -403,7 +403,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       const wide = gone + TALL.spread * tall
       const fx = l.foot[0] + (l.foot[0] - l.hip[0]) * wide + SLAMS.reach * raised, fy = l.foot[1] + (l.foot[1] - l.hip[1]) * wide
       const foot: [number, number, number] = [fx * ct - fy * st, fx * st + fy * ct, l.foot[2] + (plant ? plant.lift * STEP.lift : 0) + SLAMS.leg * raised]
-      const sw = film && i === SWIPE.leg ? swipeAt(f) : null
+      const sw = film ? legActAt(f, i) : null
       if (sw) {
         const px = sw.at[0] - 960 - figure.position.x, py = 540 - sw.at[1] - figure.position.y, cz = Math.cos(figure.rotation.z), sz = Math.sin(figure.rotation.z)
         const to = [(px * cz + py * sz) / K, (py * cz - px * sz) / K, l.foot[2] + sw.at[2] / K]
@@ -411,7 +411,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       }
       g.foot.position.set(...foot)
       if (plant || fa) g.foot.rotation.z = l.footYaw + (plant ? plant.turn : 0)
-      const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * (LEG.lean - (fa ? fa.legs[nth]! * FALLS.flop : 0)) + (sw ? SWIPE.knee * sw.k : 0), LEG.a * legs, LEG.b * legs)
+      const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * (LEG.lean - (fa ? fa.legs[nth]! * FALLS.flop : 0)) + (sw ? sw.knee * sw.k : 0), LEG.a * legs, LEG.b * legs)
       g.upper.position.set(...hip)
       g.upper.rotation.set(0, -ik.up, ik.yaw)
       g.upper.scale.set(legs, thick, thick)

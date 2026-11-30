@@ -1910,3 +1910,16 @@ Decisions and facts:
 - FELL: nothing further built on it until the lead rules.
 
 Slips: a type check was started while a frame job ran (20:26Z). Push due 20:23Z went 20:24Z.
+
+## 20:35Z to 21:10Z
+
+Mails in: lead 20:35Z (flame ring mine; 9386 the camera's; bolt no lasting mark; A3 in a frame, then A2, then A1; 8872 to 8875 at real size, the flash gives way to the fist). Mail out: lead 20:58Z with the sheet.
+
+Decisions and facts:
+- Coil (40b0fbab, c9e7e157): the coil's ribs are orange paint, so they stayed orange with the lamps out. They have their own material now (`kit.coil`) on the lamp curve, floor 0.12, dead from DOWN. The lamps of the barrel stay dead from DOWN too (they used to light again and fade to ARMS).
+- Slip on the coil: the first copy went through `studio()` and lost the orange's own lift in its surface code. MEASURED by the frames check at 40b0fbab: 3969 px differ in one still, about 1200 px in five live frames, all at the coil. 40b0fbab was never pushed. c9e7e157 copies the orange's surface code as it is: SAME 0 px.
+- A2 (40b0fbab): `SWIPE` and `swipeAt` in act.ts, leg 0 (north fore at heading 0). Lifts from GALLOP - 80, wound back by GALLOP - 70, cuts GALLOP - 66 to GALLOP - 63 through (1095, 544) at 150 to 210 px up, down by GALLOP - 48. Knee thrown out by 1.1 rad so the leg stays clear of the helm.
+- 8873 (c9e7e157): the split's flash was sized in floor px and came out about 220 px wide on screen for 3 frames in the close lens. Now capped at 36 px on screen through any lens, 2 frames. On the redrawn frames no white ball is seen at all; the fork starts at a dark blurred lump (his fist, blurred by his own motion).
+- Knees were told wrong: `legsAt` solved the knee with the short legs of the live site (200 and 210 units), the film's legs are 1.9 times as long. `BODY.legs` 1.9 pinned to `TALL.legs`; test compares the told knee to the drawn one.
+- A1: `STAB` and `stabAt` in act.ts, leg 0 (south fore at heading -3.19). One function `legActAt(frame, leg)` serves dread.ts and `legsAt`, so the told leg carries both acts. No dragged gash: that would be a new row in the list of breaks and waits for the lead's word. Sparks and a 3 frame flash where the point lands.
+- The bolt (9239 to 9243) and the leg sweep (9194) are not in the film's present lens; asked of the camera helper.

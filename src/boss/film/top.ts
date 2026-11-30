@@ -1,12 +1,13 @@
 import { ARMOUR, bodySpikes } from '../look1/armour'
 import { CANNON, FEET, HIPS, HULL, LEG } from '../look1/numbers'
 import { K, legIk } from '../look1/pose'
-import { ROAR, SHOWN, bossPlaceAt, roarAct, roarAt, stateAt } from './act'
+import { ROAR, SHOWN, bossPlaceAt, legActAt, roarAct, roarAt, stateAt } from './act'
 import { staggerAt } from './blows-answer'
 
 export const BODY = {
   risen: 146,
   spread: 0.36,
+  legs: 1.9,
   pitch: 0.13,
   hull: [-HULL.hx, HULL.hx, -HULL.hy, HULL.hy, HULL.belly, HULL.top],
   helm: [ARMOUR.helm.x - ARMOUR.helm.bevel, ARMOUR.helm.x + ARMOUR.helm.deep + ARMOUR.helm.bevel, -122, 122, 205, 472],
@@ -60,7 +61,9 @@ export function legsAt(frame: number): { hip: P3; knee: P3; spike: P3; foot: P3 
   const feet = feetAt(frame)
   return HIPS.map((h, i) => {
     const hip = hullPointAt(frame, h[0] * K, h[1] * K, (LEG.hipZ + BODY.risen) * K), foot: P3 = [feet[i]!.x, feet[i]!.y, 0]
-    const knee = legIk([hip[0] / K, -hip[1] / K, hip[2] / K], [foot[0] / K, -foot[1] / K, 0], (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean).knee
+    const act = legActAt(Math.floor(frame), i)
+    if (act) for (let n = 0; n < 3; n++) foot[n] = foot[n]! + (act.at[n]! - foot[n]!) * act.k
+    const knee = legIk([hip[0] / K, -hip[1] / K, hip[2] / K], [foot[0] / K, -foot[1] / K, foot[2] / K], (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean + (act ? act.knee * act.k : 0), LEG.a * BODY.legs, LEG.b * BODY.legs).knee
     return { hip, knee: [knee[0] * K, -knee[1] * K, knee[2] * K], spike: [knee[0] * K, -knee[1] * K, (knee[2] + ARMOUR.knee.long * ARMOUR.uneven[1]) * K], foot }
   })
 }

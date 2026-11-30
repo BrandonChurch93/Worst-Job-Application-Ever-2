@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { slabAt, slabMatrix } from '../../arena/lava/slabs'
 import { hash01 } from '../../core/random'
 import { roomLightNow } from '../../arena/roomlight'
-import { LAST_SPARK, SHOCK, bossTurnAt, shockAt } from '../film/act'
+import { LAST_SPARK, SHOCK, STAB, bossTurnAt, shockAt } from '../film/act'
 import { FILM_BREAKS, SLAM, SPLIT, SPLIT_AT, splitShot } from '../film/breaks'
 import { CUE, SCENE } from '../film/cues'
 import { PARRIES } from '../fight/parries'
@@ -29,6 +29,7 @@ export const MARK = {
     chips: { count: 70, sparks: 40, size: [1.5, 5], spark: [1, 2.5], out: [1.2, 6.5], on: 2.5, up: [7, 18], pull: 0.9, life: 44, glow: [1, 0.55, 0.12] }
   },
   last: { fwd: (CANNON.pivotX + (CANNON.ribs[0] + CANNON.ribs[1]) / 2) * K, up: (CANNON.z + CANNON.r.ribs + BODY.risen) * K, count: 34, life: 40, size: [1.2, 3], out: [0.8, 5], rise: [3, 11], pull: 0.55, flash: [38, 3] },
+  stab: { count: 30, life: 36, size: [1.2, 3.2], out: [1, 6.5], rise: [4, 13], pull: 0.6, flash: [40, 3] },
   bolt: { glow: CUE.GALLOP - 20, leave: CUE.GALLOP - 18, until: CUE.GALLOP - 13, tell: 5, speed: 135, tail: 300, half: 10, sheath: 2.6, puff: [20, 110], flare: [170, 3], faint: 0.35 },
   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, swell: 3, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], muzzle: (CANNON.pivotX + CANNON.brake[1]) * K, breech: (CANNON.pivotX + CANNON.breech[0]) * K, bore: (CANNON.z + BODY.risen) * K, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   shock: {
@@ -85,9 +86,29 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const beams = cuts.map(() => beamOf(shotMat, 47))
   const ends = cuts.map(() => order(new THREE.Mesh(puffs, glow([1, 0.55, 0.12])), 48))
   const hits = cuts.map(() => order(new THREE.Mesh(puffs, glow([1, 0.9, 0.6])), 48.1))
-  const lastSparks = order(new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.62, 0.2), toneMapped: false }), MARK.last.count), 48.2)
-  lastSparks.frustumCulled = false
-  const lastFlash = order(new THREE.Mesh(puffs, glow([1, 0.95, 0.85])), 48.3)
+  const burstOf = (L: { count: number; life: number; size: readonly number[]; out: readonly number[]; rise: readonly number[]; pull: number; flash: readonly number[] }, seed: number) => {
+    const sparks = order(new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.62, 0.2), toneMapped: false }), L.count), 48.2)
+    sparks.frustumCulled = false
+    const flash = order(new THREE.Mesh(puffs, glow([1, 0.95, 0.85])), 48.3)
+    const show = (on: boolean, spent: number, from: () => readonly number[]): void => {
+      flash.visible = on && spent >= 0 && spent < L.flash[1]!
+      sparks.visible = on && spent >= 0 && spent <= L.life
+      if (!sparks.visible) return
+      const at = from()
+      flash.position.set(at[0]! - 960, 540 - at[1]!, at[2]!)
+      flash.scale.setScalar(L.flash[0]! * (1 - spent / (L.flash[1]! + 1)))
+      for (let i = 0; i < L.count; i++) {
+        const z = at[2]! + (L.rise[0]! + (L.rise[1]! - L.rise[0]!) * hash01(i, seed, 87)) * spent - 0.5 * L.pull * spent * spent
+        const size = z < 0 ? 0 : (L.size[0]! + (L.size[1]! - L.size[0]!) * hash01(i, seed, 88)) * (1 - 0.6 * spent / L.life)
+        const a = hash01(i, seed, 89) * 2 * Math.PI, r = (L.out[0]! + (L.out[1]! - L.out[0]!) * hash01(i, seed, 90)) * spent
+        chipAt.compose(chipPlace.set(at[0]! - 960 + Math.cos(a) * r, 540 - at[1]! + Math.sin(a) * r, z), chipTurn.setFromEuler(chipSpin.set(spent * 0.5 + i, spent * 0.37 + 2 * i, 0)), scaled.set(size, size, size))
+        sparks.setMatrixAt(i, chipAt)
+      }
+      sparks.instanceMatrix.needsUpdate = true
+    }
+    return { sparks, flash, show }
+  }
+  const lastBurst = burstOf(MARK.last, 6), stabBurst = burstOf(MARK.stab, 8)
   const bolt = beamOf(shotMat, 47)
   const boltSheath = beamOf(sheathMat, 46.9)
   const boltGlow = order(new THREE.Mesh(puffs, glow([1, 0.75, 0.35])), 48)
@@ -172,7 +193,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     burst.scale.setScalar(Math.min(burst.scale.x, (MARK.split.seen * 2 * far * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect) / 1920 / unit))
     burst.updateMatrixWorld()
   }
-  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, boltSheath, bolt, boltGlow, lastSparks, lastFlash, ...shockMeshes)
+  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, boltSheath, bolt, boltGlow, lastBurst.sparks, lastBurst.flash, stabBurst.sparks, stabBurst.flash, ...shockMeshes)
 
   const carry = new THREE.Matrix4()
   const flat = new THREE.Matrix4()
@@ -395,22 +416,8 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       lay(boltSheath.geometry, a[0] - 960, 540 - a[1], a[2], b[0] - 960, 540 - b[1], b[2], w * T.sheath)
     }
 
-    const L = MARK.last, spent = f - LAST_SPARK
-    lastFlash.visible = film && up && spent >= 0 && spent < L.flash[1]
-    lastSparks.visible = film && up && spent >= 0 && spent <= L.life
-    if (lastSparks.visible) {
-      const from = hullPointAt(LAST_SPARK, L.fwd, 0, L.up)
-      lastFlash.position.set(from[0] - 960, 540 - from[1], from[2])
-      lastFlash.scale.setScalar(L.flash[0] * (1 - spent / (L.flash[1] + 1)))
-      for (let i = 0; i < L.count; i++) {
-        const z = from[2] + (L.rise[0] + (L.rise[1] - L.rise[0]) * hash01(i, 6, 87)) * spent - 0.5 * L.pull * spent * spent
-        const size = z < 0 ? 0 : (L.size[0] + (L.size[1] - L.size[0]) * hash01(i, 6, 88)) * (1 - 0.6 * spent / L.life)
-        const a = hash01(i, 6, 89) * 2 * Math.PI, r = (L.out[0] + (L.out[1] - L.out[0]) * hash01(i, 6, 90)) * spent
-        chipAt.compose(chipPlace.set(from[0] - 960 + Math.cos(a) * r, 540 - from[1] + Math.sin(a) * r, z), chipTurn.setFromEuler(chipSpin.set(spent * 0.5 + i, spent * 0.37 + 2 * i, 0)), scaled.set(size, size, size))
-        lastSparks.setMatrixAt(i, chipAt)
-      }
-      lastSparks.instanceMatrix.needsUpdate = true
-    }
+    lastBurst.show(film && up, f - LAST_SPARK, () => hullPointAt(LAST_SPARK, MARK.last.fwd, 0, MARK.last.up))
+    stabBurst.show(film, f - STAB.lands, () => STAB.point)
 
     shock('stage2', frame, x, y)
     shock('slam', frame, x, y)

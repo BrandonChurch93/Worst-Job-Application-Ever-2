@@ -148,6 +148,7 @@ describe('where the boss stands in round two', () => {
   it('has a back to stand on and blades that reach, told as they are drawn: the deck beside the long barrel, the barrel along the middle, the helm ahead, standing and knocked', () => {
     expect(BODY.risen).toBe(TALL.rise - TALL.drop)
     expect(BODY.spread).toBe(TALL.spread)
+    expect(BODY.legs).toBe(TALL.legs)
     expect(BODY.pitch).toBe(TALL.pitch)
     const heel = BLOWS.findIndex((b) => b.down === 1 && b.frame > CUE.STAGE2)
     const want = [BLOWS[heel]!.frame, BLOWS[heel]!.frame + ANSWER.stagger.peak]
