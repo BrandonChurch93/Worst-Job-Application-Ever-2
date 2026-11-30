@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { KEEP, nearKeep } from '../src/arena/clear'
 import { ARENA, PAGE, PANES, SLABS } from '../src/arena/layout'
 import { slabAt } from '../src/arena/lava/slabs'
-import { CUT, GLASS, halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
-import { ARROW, BURST, FINISH, arrowHalts, blownOut, finishPlace, nearArrow } from '../src/arena/wounds/arrow'
+import { CUT, GLASS, faceAt, halfAt, landed, paneCuts, pillarCuts, stumpRubble } from '../src/arena/wounds/cuts'
+import { ARROW, BURST, FINISH, SIGHT, arrowHalts, blownOut, finishPlace, inSight, nearArrow } from '../src/arena/wounds/arrow'
 import { finishShot, marksOf } from '../src/boss/finish/camera'
-import { ROWS } from '../src/boss/film/shots'
+import { ROWS, filmLens } from '../src/boss/film/shots'
 import { WOUND_LIGHT, woundLights } from '../src/arena/wounds/lights'
-import { HOLES, SLAM_AT, WOUND, charHalf, cracksOf, edgeOf, inMouth, lumpAt, onEdge, rubbleOf, slamCracks, slamFront, slamPlates, slamRubble, trench, trenchMolten, trenchRubble, wallAt, wedgesOf } from '../src/arena/wounds/plan'
+import { HOLES, SLAM_AT, WOUND, charHalf, cracksOf, edgeOf, inMouth, lumpAt, onEdge, rubbleOf, slamCracks, slamFront, slamPlates, slamRubble, trench, trenchGlass, trenchMolten, trenchRubble, wallAt, wedgesOf } from '../src/arena/wounds/plan'
 import { SHOCK, shockAt } from '../src/boss/film/act'
 import { makeFilmWounds } from '../src/arena/wounds'
 import { FILM_BREAKS, SWEEP } from '../src/boss/film/breaks'
@@ -196,7 +196,7 @@ describe('the wounds of the boss arena in the film', () => {
       expect(long).toBeLessThanOrEqual(WOUND.trench.molten.strand[1] + 0.01)
       // None of it within 60 px of a place the arrow rests at after the beam.
       for (const p of c.pts) expect(nearArrow(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, c.born)).toBe(false)
-      for (const p of c.pts) { expect(p.w).toBeGreaterThan(0.6); expect(p.w).toBeLessThanOrEqual(5) }
+      for (const p of c.pts) { expect(p.w).toBeGreaterThan(0.6); expect(p.w).toBeLessThanOrEqual(c.fork ? 8 : 5) }
     }
     for (const c of m) {
       expect(c.kept).toBeGreaterThan(0.3)
@@ -264,8 +264,9 @@ describe('the wounds of the boss arena in the film', () => {
       const row = rows.find((b) => b.index === c.index)!
       expect(c.born).toBe(row.frame)
       expect(c.how).toBe(row.how)
-      expect(c.waist / ARENA.pillar.high).toBeGreaterThanOrEqual(CUT.waist[c.how][0])
-      expect(c.waist / ARENA.pillar.high).toBeLessThanOrEqual(CUT.waist[c.how][1])
+      const share = c.low ? CUT.low.share : 1
+      expect(c.waist / ARENA.pillar.high).toBeGreaterThanOrEqual(CUT.waist[c.how][0] * share)
+      expect(c.waist / ARENA.pillar.high).toBeLessThanOrEqual(CUT.waist[c.how][1] * share)
       // A beam cuts a column in two and nothing is lost; a shot takes a piece of it away.
       expect(c.waist + c.long).toBeCloseTo(ARENA.pillar.high - CUT.gone[c.how], 6)
       // (The Builder, 8:38 AM MT: a shot pillar's stump is low.)
@@ -277,7 +278,8 @@ describe('the wounds of the boss arena in the film', () => {
       expect(at0.tip).toBe(0)
       // It goes down and never under the floor, and lies for good.
       let last = at0.z
-      for (let age = 0; age <= c.slide + CUT.fall; age += 1 / 60) { const at = halfAt(c, age); expect(at.z).toBeLessThanOrEqual(last + 1e-9); expect(at.z - (side / 2) * Math.sin(at.tip)).toBeGreaterThan(-1e-6); last = at.z }
+      // (A top thrown off a low stump flies in an arc first.)
+      for (let age = 0; age <= c.slide + CUT.fall; age += 1 / 60) { const at = halfAt(c, age); if (!c.low) expect(at.z).toBeLessThanOrEqual(last + 1e-9); expect(at.z - (side / 2) * Math.sin(at.tip)).toBeGreaterThan(-1e-6); last = at.z }
       const rest = halfAt(c, landed(c) + 1 / 60)
       expect(rest.tip).toBeCloseTo(Math.PI / 2, 6)
       expect(rest.z).toBeCloseTo(side / 2, 6)
@@ -293,6 +295,45 @@ describe('the wounds of the boss arena in the film', () => {
     }
   })
 
+  it('breaks the shot pillar beside the arrow\'s rest under the close lens low, throws its top to the far side from that lens, and leaves rubble at its foot (the Builder, 10:28 AM MT)', () => {
+    const cuts = pillarCuts()
+    const close = arrowHalts().filter((a) => a.gap >= ARROW.close)
+    expect(close.length).toBeGreaterThan(0)
+    const low = cuts.filter((c) => c.low)
+    expect(low.length).toBeGreaterThan(0)
+    for (const c of low) {
+      const px = c.x + PAGE.w / 2, py = PAGE.h / 2 - c.y
+      const rest = close.find((a) => Math.hypot(a.x - px, a.y - py) < CUT.low.near)!
+      expect(rest).toBeDefined()
+      expect(c.how).toBe('shot')
+      // A third of a shot stump's height, and never a flat top: the torn face falls by more than a third of the stump across the section.
+      expect(c.waist).toBeLessThanOrEqual(ARENA.pillar.high * CUT.waist.shot[1] * CUT.low.share + 1e-9)
+      const hs = ARENA.pillar.side / 2
+      const tops = [-hs, 0, hs].flatMap((u) => [-hs, 0, hs].map((v) => faceAt(c, u, v)))
+      expect(Math.max(...tops) - Math.min(...tops)).toBeGreaterThan(c.waist / 3)
+      expect(Math.min(...tops)).toBeGreaterThan(0)
+      // The top lies beyond the stump from every lens of the close rows of that rest, all of it farther from the lens than the stump is, and clear of the arrow.
+      const lying = halfAt(c, landed(c) + 1)
+      for (let f = Math.max(c.born, rest.from); f <= rest.to; f += 4) {
+        const l = filmLens(f)
+        if (!l || !ARROW.closeRows.includes(l.row)) continue
+        const far = Math.hypot(c.x - l.eye[0], c.y - l.eye[1])
+        for (let s = 0; s <= c.long; s += c.long / 6) expect(Math.hypot(lying.x + Math.cos(c.dir) * s - l.eye[0], lying.y + Math.sin(c.dir) * s - l.eye[1])).toBeGreaterThan(far + ARENA.pillar.side / 2)
+      }
+      for (let s = 0; s <= c.long; s += c.long / 6) expect(nearArrow(lying.x + Math.cos(c.dir) * s + PAGE.w / 2, PAGE.h / 2 - (lying.y + Math.sin(c.dir) * s), c.born, ARENA.pillar.side / 2)).toBe(false)
+      // Rubble at its foot: small, close by, none where the arrow rests.
+      const rubble = stumpRubble(c)
+      expect(rubble.length).toBeGreaterThanOrEqual(8)
+      for (const r of rubble) {
+        expect(r.size).toBeLessThanOrEqual(CUT.low.size[1])
+        expect(Math.hypot(r.x - c.x, r.y - c.y)).toBeLessThanOrEqual(CUT.low.far[1])
+        expect(nearArrow(r.x + PAGE.w / 2, PAGE.h / 2 - r.y, c.born, r.size / 2)).toBe(false)
+      }
+    }
+    // A shot pillar away from such a rest keeps its height.
+    for (const c of cuts.filter((k) => k.how === 'shot' && !k.low)) expect(c.waist / ARENA.pillar.high).toBeGreaterThanOrEqual(CUT.waist.shot[0])
+  })
+
   it('leaves every broken pane jagged remains: low and broken toward its ends with a hole where the shot went through, then low teeth after the blast, and shards that stay', () => {
     const panes = paneCuts()
     expect(panes.length).toBe(PANES.length)
@@ -306,7 +347,9 @@ describe('the wounds of the boss arena in the film', () => {
       // (The Builder, 8:38 AM MT: a row of 5 to 8 upright jagged shards standing in the rail with gaps; none in the hole the shot left; under 14 pieces of glass in view with those in flight.)
       const [after, last] = g.rail as [typeof g.rail[number], typeof g.rail[number]]
       for (const rail of [after, last]) {
-        expect(rail.length).toBeGreaterThanOrEqual(5)
+        // (A rail that stands between the film's lens and the arrow from TURN to ROUND2 keeps none: the Builder, 12:16 PM MT.)
+        const sight = rail === after && g.shot <= SIGHT.to && g.blown >= SIGHT.from && inSight(PANES[g.index]!.x, (PANES[g.index]!.y0 + PANES[g.index]!.y1) / 2, 200)
+        if (!sight) expect(rail.length).toBeGreaterThanOrEqual(5)
         expect(rail.length).toBeLessThanOrEqual(8)
         for (const l of rail) {
           expect(Math.abs(l.s)).toBeLessThanOrEqual(g.long / 2)
@@ -430,13 +473,21 @@ describe('the wounds of the boss arena in the film', () => {
     // (The Builder, 9:56 AM MT: lumps of slag and glass chunks on the furrow's lips.)
     const r = trenchRubble(trench())
     const S = WOUND.trench.slag
-    const slag = r.filter((l) => !l.glass && l.size >= S.size[0]), glass = r.filter((l) => l.glass)
+    const slag = r.filter((l) => l.size >= S.size[0]), glass = trenchGlass(trench())
     expect(slag.length).toBeGreaterThan(20)
-    expect(glass.length).toBeGreaterThan(8)
+    expect(r.some((l) => l.glass)).toBe(false)
+    // (The Builder, 10:30 AM MT: the glass on the lips is LARGE, a fifth of the trench's width and more.)
+    expect(glass.length).toBeGreaterThan(5)
     for (const l of glass) {
-      expect(l.size).toBeGreaterThanOrEqual(S.chunk[0])
-      for (const a of arrowHalts()) expect(Math.hypot(l.x + PAGE.w / 2 - a.x, PAGE.h / 2 - l.y - a.y)).toBeGreaterThan(150)
+      const n = trench().findIndex((s) => s.x === l.x0 && s.y === l.y0)
+      expect(l.size).toBeGreaterThanOrEqual((2 * charHalf(n)) / 5)
+      for (const a of arrowHalts()) expect(Math.hypot(l.x + PAGE.w / 2 - a.x, PAGE.h / 2 - l.y - a.y) - l.size / 2).toBeGreaterThan(150)
     }
+    // And the glow lies in patches: forks are marked as knots, none by a resting arrow.
+    const m = trenchMolten(trench())
+    expect(m.filter((c) => c.fork).length).toBeGreaterThan(20)
+    expect(WOUND.trench.molten.gap[0]).toBeGreaterThanOrEqual(WOUND.trench.molten.island[0])
+    expect(WOUND.trench.molten.gap[1]).toBeGreaterThanOrEqual(WOUND.trench.molten.island[1])
   })
 
   it('throws a few large panes with the burst of a shot pane, each at least twice the size of the other large pieces, none starting inside the hole', () => {
@@ -558,5 +609,26 @@ describe('the wounds of the boss arena in the film', () => {
     }
     const near = plates.filter((w) => Math.hypot(w.x - SLAM_AT.x, w.y - SLAM_AT.y) < 200), far = plates.filter((w) => Math.hypot(w.x - SLAM_AT.x, w.y - SLAM_AT.y) > 600)
     if (near.length && far.length) expect(Math.max(...near.map((w) => w.from!))).toBeLessThan(Math.min(...far.map((w) => w.from!)))
+  })
+})
+
+describe('the standing glass and the lens (the Builder, 12:16 PM MT)', () => {
+  it('leaves no shard standing in a rail between the film\'s lens and the arrow from TURN to ROUND2', () => {
+    expect(SIGHT.from).toBe(CUE.TURN)
+    expect(SIGHT.to).toBe(CUE.ROUND2)
+    // The arrow's own place is in the sight; a place far behind the lens is not.
+    const a = arrowAt(CUE.TURN + 60)!
+    expect(inSight(a.x, a.y)).toBe(true)
+    expect(inSight(PAGE.w - 40, 40)).toBe(false)
+    let standing = 0
+    for (const c of paneCuts()) {
+      const p = PANES[c.index]!, mid = (p.y0 + p.y1) / 2
+      c.rail.forEach((rail, stage) => {
+        const from = stage === 0 ? c.shot : c.blown, to = stage === 0 ? c.blown : Infinity
+        for (const t of rail) { standing++; if (from <= SIGHT.to && to >= SIGHT.from) expect(inSight(p.x, mid - t.s, t.w / 2)).toBe(false) }
+      })
+    }
+    // Shards still stand in the rails elsewhere.
+    expect(standing).toBeGreaterThanOrEqual(5)
   })
 })

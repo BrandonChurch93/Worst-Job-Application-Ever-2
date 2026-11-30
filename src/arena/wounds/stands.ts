@@ -94,6 +94,8 @@ const OUTLINE: Record<'three' | 'five' | 'blade' | 'fang' | 'pane', [number, num
   blade: [[-0.5, -0.5], [0.5, -0.5], [0.42, 0.5], [0.1, -0.08]],
   fang: [[-0.5, -0.5], [0.5, -0.5], [0.3, 0.02], [0.02, -0.2], [-0.36, 0.5]],
 }
+// A whole piece of pane, for the glass that lies on the lips of the beam's furrow.
+export const paneFlat = (): THREE.BufferGeometry => shardFlat('pane')
 function shardFlat(outline: keyof typeof OUTLINE): THREE.BufferGeometry {
   const pts = OUTLINE[outline]
   const pos: number[] = [], col: number[] = []
@@ -130,7 +132,7 @@ function shardFlat(outline: keyof typeof OUTLINE): THREE.BufferGeometry {
 // All of it is laid in the body's own frame, so it rides with the body; the soot and the orange rim go by the height over the floor.
 // lit: the share of the lava's glow a broken column's skin takes (the Builder, 9:14 AM MT: less orange). chip: how far in from a corner the skin is chipped pale, px.
 // (The Builder, 9:56 AM MT: seams and cracks on its faces, the glow only on the cut edge. So: no orange rim at the foot, next to none of the lava's glow on the skin, soot only low down, and each seam a dark groove with a pale lip under it that reads on a face in shade.)
-const SCAR = { panel: 26, seam: 3, lip: 0.2, dark: 0.9, crack: [20, 46], soot: 22, sooty: 0.85, rim: 4, rimPower: 0, up: 60, upPower: 0, burnt: 0.6, lit: 0.12, corner: 0.4, chip: 3.2, cool: [0.78, 0.85, 0.94], edge: 2.6 } as const
+const SCAR = { lip: 0.2, dark: 0.9, crack: [20, 46], soot: 22, sooty: 0.85, rim: 4, rimPower: 0, up: 60, upPower: 0, burnt: 0.6, lit: 0.12, corner: 0.4, chip: 3.2, cool: [0.78, 0.85, 0.94], edge: 2.6 } as const
 function scarred<T extends THREE.MeshStandardMaterial>(material: T): T {
   const before = material.onBeforeCompile
   const key = material.customProgramCacheKey
@@ -158,13 +160,14 @@ vec3 scarRim = vec3( 0.0 );
       .replace('#include <color_fragment>', `#include <color_fragment>
 	{
 		float scarZ = max( 0.0, vScarF );
-		// The grain runs along the column; the seams cross it, a little off the level.
-		float scarGrain = scarNoise( vec3( vScarP.xy * 1.1, vScarP.z * 0.015 ) );
-		float scarSeam = 1.0 - smoothstep( 0.5, ${SCAR.seam.toFixed(1)}, abs( mod( vScarP.z + 4.0 * scarNoise( vScarP * 0.02 ) + ${(SCAR.panel * 0.3).toFixed(1)}, ${SCAR.panel.toFixed(1)} ) - ${(SCAR.panel / 2).toFixed(1)} ) );
-		// Cracks run from the break along the column, each its own length, wandering a little.
-		float scarAcross = scarNoise( vec3( vScarP.xy * 0.16 + 1.4 * scarNoise( vec3( vScarP.z * 0.1, vScarP.xy * 0.04 ) ), 7.0 ) );
+		// (The Builder, 10:30 AM MT: no level seams and no upright grain, they read as a crate.) The skin is mottled, the same every way.
+		float scarGrain = scarNoise( vScarP * 0.42 );
+		float scarSeam = 0.0;
+		// Cracks run from the break down the column on a slant, each its own length, wandering a little.
+		vec2 scarD = vScarP.xy + vec2( 0.8, -0.8 ) * vScarP.z;
+		float scarAcross = scarNoise( vec3( scarD * 0.11 + 1.4 * scarNoise( vec3( vScarP.z * 0.1, vScarP.xy * 0.04 ) ), 7.0 ) );
 		float scarLong = mix( ${SCAR.crack[0].toFixed(1)}, ${SCAR.crack[1].toFixed(1)}, scarNoise( vec3( vScarP.xy * 0.09, 3.0 ) ) );
-		float scarCrack = ( 1.0 - smoothstep( 0.08, 0.3, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
+		float scarCrack = ( 1.0 - smoothstep( 0.05, 0.16, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
 		// Soot rises from the foot, uneven.
 		// It climbs in tongues: higher on some faces than on others, with a ragged top.
 		float scarSoot = 1.0 - smoothstep( 0.35, 1.0, scarZ / ( ${SCAR.soot.toFixed(1)} * ( 0.35 + 1.1 * scarNoise( vec3( vScarP.xy * 0.07, scarZ * 0.02 ) ) ) ) ) + 0.3 * smoothstep( 0.55, 0.8, scarNoise( vScarP * 0.03 + 3.0 ) );
@@ -173,9 +176,8 @@ vec3 scarRim = vec3( 0.0 );
 		// The corners of the column are chipped: pale and cool in broken runs, and they catch the sky, so that a column in shade keeps an outline.
 		float scarCorner = smoothstep( ${(ARENA.pillar.side / 2).toFixed(1)} - ${SCAR.chip.toFixed(1)} * ( 0.4 + 1.2 * scarNoise( vec3( vScarP.z * 0.11, 5.0, 2.0 ) ) ), ${(ARENA.pillar.side / 2).toFixed(1)} - 0.3, min( abs( vScarP.x ), abs( vScarP.y ) ) );
 		scarShade = mix( scarShade, ${SCAR.corner.toFixed(2)}, scarCorner );
-		// Under each seam and beside each crack a pale lip catches the sky.
-		float scarLip = ( 1.0 - smoothstep( 0.4, 2.2, abs( mod( vScarP.z + 4.0 * scarNoise( vScarP * 0.02 ) + ${(SCAR.panel * 0.3).toFixed(1)} + 3.2, ${SCAR.panel.toFixed(1)} ) - ${(SCAR.panel / 2).toFixed(1)} ) ) ) * ( 1.0 - scarSeam );
-		scarLip = max( scarLip, 0.8 * ( smoothstep( 0.3, 0.36, abs( scarAcross - 0.5 ) ) - smoothstep( 0.36, 0.5, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) ) );
+		// Beside each crack a pale lip catches the sky.
+		float scarLip = 0.8 * ( smoothstep( 0.16, 0.2, abs( scarAcross - 0.5 ) ) - smoothstep( 0.2, 0.3, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
 		scarRim += vec3( ${SCAR.cool.map((v) => (v * SCAR.lip).toFixed(3)).join(', ')} ) * scarLip * ( 1.0 - min( 1.0, scarSoot ) ) * scarDim;
 		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${SCAR.cool.map((v) => v.toFixed(2)).join(', ')} ), 0.75 * scarCorner );
 		scarRim += vec3( ${SCAR.cool.map((v) => (v * 0.26).toFixed(3)).join(', ')} ) * scarCorner * scarDim;
