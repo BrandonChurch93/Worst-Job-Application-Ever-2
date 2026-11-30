@@ -23,6 +23,7 @@ export const FIRE = {
   riotKeep: 0.3,
   riotStretch: 0.3,
   steelShare: 0.4,
+  steelRim: 1,
   steelSize: 0.55,
   steelReach: 0.5,
   over: 0.8,
@@ -102,10 +103,10 @@ export const LIGHT_STEEL: [number, number, number] = [1, 0.46, 0.13]
 export const RAIL = { frames: 60, over: 0.25, across: 36, up: 10, wide: 6, lift: 9, colour: [0.95, 0.1, 0.012] }
 
 // The town catches fire (a trial on `on`): a building burns on its roof from the first strike of a burning ball on it (a strike whose id is the building's or starts with it), or from an event of a kind named for it in `pass` when a burning ball makes it (the garage by `spiral`: the rail carries no strikes after the kick), until the event `out`. `rise` seconds to its size; `tongues` flames on the back `share` of the roof so the sign on its front stays clear, none taller than `tall` of the building's height (at most `most` balls), `wide` across, living `life`; `smoke` thin puffs, `smokeDark` thick, climbing `smokeClimb`; a warm light of `light` over the roof reaching `reach`, which lights its walls and windows. At `out` all go out in one beat: a gust runs from where the ball went at `gust` balls a second, each fire lasts `die` seconds once it reaches it.
-export const TOWN = { on: ['street.firehouse', 'street.garage', 'street.police'], pass: { 'street.garage': ['spiral'] } as Record<string, string[]>, out: 'drain', rise: 0.5, tongues: 34, share: 0.55, tall: 0.8, most: 1.5, wide: 0.3, life: 0.55, smoke: 7, smokeLife: 1.2, smokeDark: 0.3, smokeClimb: 1.6, light: 1.3, reach: 3.2, gust: 45, die: 0.3 }
+export const TOWN = { on: ['street.firehouse', 'street.garage', 'street.police'], pass: { 'street.garage': ['spiral'] } as Record<string, string[]>, out: 'drain', rise: 0.5, tongues: 34, share: 0.55, tall: 0.8, most: 1.5, wide: 0.3, life: 0.55, smoke: 7, smokeLife: 1.2, smokeDark: 0.3, smokeClimb: 1.6, light: 1.3, reach: 3.2, gust: 45, die: 0.3, lean: 1, bed: 0.42, bedPower: 1.1 }
 
 // The comet: from the event `at` (the last shot) the clear ball's fire grows to this: its tongues live `life` times as long, are `wide` times as wide and burn `hot` hotter, `rise` seconds in.
-export const COMET = { at: 'last-shot', rise: 0.3, life: 1.6, wide: 1.3, hot: 0.4 }
+export const COMET = { at: 'last-shot', rise: 0.3, life: 1.6, wide: 2.3, hot: 1, light: 3.2, reach: 2.4, pool: 2.2 }
 
 // The burst of steam at the firehouse: at every event `at`, for `seconds`. `puffs` white puffs, born over the first `born` seconds, thrown `out` sideways (in the directions `turn`, away from the sign) and `up`, slowed by `drag` a second, `wide` across at birth and at the end, as thick as `level`.
 export const STEAM = { at: 'firehouse-take', seconds: 1.5, puffs: 90, born: 0.45, out: [0.6, 6.5], up: [2, 8], drag: 2.6, wide: [0.3, 1.5], level: 0.5, high: 0.6, turn: [3.3, 6.1] }

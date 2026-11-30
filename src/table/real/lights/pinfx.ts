@@ -9,7 +9,7 @@ import { BLACKOUT, chance, COMET, FIRE, RAIL, TOWN, FLAME_CLEAR, FLAME_STEEL, LI
 import { local, zones, type Zone } from '../zone'
 
 const BALLS = 8
-const EACH = FIRE.flames + FIRE.smoke + FIRE.embers + 2 + 2 * RAIL.frames
+const EACH = FIRE.flames + FIRE.smoke + FIRE.embers + 3 + 2 * RAIL.frames
 const MOST = BALLS * EACH
 
 const NOISE = /* glsl */ `
@@ -37,13 +37,17 @@ attribute vec4 aP;
 attribute vec4 aQ;
 uniform vec3 uHero;
 uniform float uOver;
+uniform float uLean;
 varying vec2 vUv;
 varying vec4 vP;
 varying vec4 vQ;
 varying vec3 vView;
 varying vec3 vHero;
 varying float vFore;
+varying float vDown;
 void main() {
+  // How much the camera looks down on the table: 1 from straight above.
+  vDown = abs(normalize((modelViewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz).z);
   vec4 c = modelViewMatrix * vec4(aAt, 1.0);
   vec3 toEye = normalize(-c.xyz);
   // A glowing stretch of wire is drawn on the camera's side of the wire, so the wire does not hide it.
@@ -53,10 +57,13 @@ void main() {
   vec3 ax = (modelViewMatrix * vec4(aAxis, 0.0)).xyz;
   float round = step(dot(aAxis, aAxis), 0.000001);
   float full = length(ax);
+  // A flame that stands on a roof is seen end-on from above: there it is leaned toward the top of the picture by uLean of its length, so the camera still sees a flame and not a dot.
+  float seen = full > 0.0001 ? length(ax - toEye * dot(ax, toEye)) / full : 1.0;
+  ax += vec3(0.0, 1.0, 0.0) * full * uLean * (1.0 - seen) * (1.0 - round);
   ax -= toEye * dot(ax, toEye);
   float len = length(ax);
   // How much of the piece's length the camera sees: 1 from the side, 0 when it points at the camera.
-  vFore = mix(full > 0.0001 ? len / full : 1.0, 1.0, round);
+  vFore = mix(full > 0.0001 ? min(1.0, len / full) : 1.0, 1.0, round);
   vec3 dir = len > 0.0001 ? ax / len : vec3(0.0, 1.0, 0.0);
   len = max(len, aP.x * 1.7);
   vec3 side = normalize(cross(dir, toEye)) * aP.x;
@@ -93,6 +100,7 @@ varying vec4 vQ;
 varying vec3 vView;
 varying vec3 vHero;
 varying float vFore;
+varying float vDown;
 ${NOISE}
 vec3 ramp(vec3 c[4], float h) {
   h = clamp(h, 0.0, 1.0) * 3.0;
@@ -145,12 +153,12 @@ void main() {
     // White only in the small heart at the ball.
     float heart = smoothstep(0.66, 0.98, bare) * (1.0 - smoothstep(0.05, 0.3, age)) * (1.0 - smoothstep(0.1, 0.45, y));
     // The head of the comet: the flames that hug the clear ball are white-hot, so its rim is the brightest thing on the table.
-    float head = (1.0 - smoothstep(uBerth.x, uBerth.x * 1.7, off)) * (1.0 - smoothstep(0.0, 0.3, tail)) * smoothstep(0.1, 0.4, dens) * uGuard * (1.0 - steel);
+    // It is torn by the flames' own noise and reaches out unevenly, so it is no ring.
+    float head = (1.0 - smoothstep(uBerth.x, uBerth.x * (1.15 + 0.75 * lick), off)) * (1.0 - smoothstep(0.0, 0.3, tail)) * smoothstep(0.1, 0.4, dens) * smoothstep(0.25, 0.7, lick) * uGuard * (1.0 - steel);
+    // The comet of the last shot: all the fire near its head is white-hot.
+    head = max(head, uComet * vQ.w * smoothstep(0.25, 0.7, bare) * (1.0 - smoothstep(0.0, 0.3, tail)) * (1.0 - steel));
     rgb = mix(rgb, vec3(1.5, 1.5, 1.4), max(heart, head * 0.9) * (1.0 - steel));
     rgb *= mix(1.0, uSteelDim, steel);
-    // One thin blue root right at the clear ball: the flames that lick its edge, as the camera sees it. Made of the flames, so it is uneven and alive, not a drawn ring; nowhere else is the fire blue.
-    float rim = uGuard * (1.0 - steel) * smoothstep(uBerth.x * 0.92, uBerth.x * 1.06, off) * (1.0 - smoothstep(uBerth.x * 1.04, uBerth.x * 1.2, off)) * (1.0 - smoothstep(0.3, 0.75, heat)) * (1.0 - smoothstep(0.0, 0.1, tail));
-    rgb = mix(rgb, uRoot, rim * 0.2);
     // Only the first third of the tail is solid; the rest thins to nothing.
     a *= mix(0.85, 1.0, smoothstep(0.1, 0.5, heat)) * level * (1.0 - mix(0.55 * tail * tail, 0.95 * smoothstep(0.33, 1.0, tail), uCrowd));
     rgb *= a;
@@ -194,6 +202,20 @@ void main() {
     float ends = smoothstep(0.0, 0.05, vUv.y) * (1.0 - smoothstep(0.95, 1.0, vUv.y));
     a = core * level;
     rgb = (vec3(1.6, 1.6, 1.7) * core + uBolt * glow * (1.0 - core) * mix(0.75, 1.0, ends)) * level;
+  } else if (kind > 9.5) {
+    // The light of its fire on a steel ball while the lamps are out: its edge shines on the side of the fire, unevenly, with one glint, so it reads as a ball of steel and not as a black disc.
+    vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0);
+    float r = length(q);
+    float nz = sqrt(max(0.0, 1.0 - r * r));
+    vec2 lit = normalize(vec2(sin(seed * 6.283) * 0.7, 1.0));
+    float side = 0.5 + 0.5 * dot(q / max(r, 0.001), lit);
+    float n = fbm(q * 2.3 + seed * 17.0 + vec2(0.0, -uTime * 1.1));
+    float edge = pow(1.0 - nz, 1.5) * (0.4 + 0.6 * side * side) * (0.6 + 0.8 * n);
+    vec2 g = q - lit * 0.5;
+    float glint = exp(-dot(g, g) * 34.0) * (0.75 + 0.25 * sin(uTime * 31.0 + seed * 50.0));
+    float disc = 1.0 - smoothstep(0.94, 1.0, r);
+    rgb = (uSteel[2] * edge * 2.3 + vec3(1.2, 0.95, 0.6) * glint) * level * disc;
+    a = 0.0;
   } else if (kind > 8.5) {
     // A stretch of wire the fire has passed: it glows dull red, brightest along its middle, and cools.
     float x = abs(vUv.x);
@@ -219,6 +241,11 @@ void main() {
     float d = max(0.0, 1.0 - length(q) * (0.85 + 0.4 * n));
     rgb = (steel > 0.5 ? uSteel[2] : uClear[2]) * d * d * vQ.z * level;
     a = 0.0;
+    // The bed of a roof fire, seen from above: a solid ragged patch, yellow in its heart and dark red at its edge, since light that is only added does not show on a bright roof.
+    float solid = vQ.w * smoothstep(0.45, 0.8, vDown);
+    float laid = smoothstep(0.28, 0.6, d - 0.25 * fbm(q * 3.1 + seed * 23.0 + vec2(0.0, -uTime * 2.2))) * level * solid * 0.9;
+    rgb = rgb * (1.0 - laid) + ramp(uSteel, 0.15 + 0.85 * smoothstep(0.3, 0.9, d)) * laid;
+    a = laid;
   }
   // The ball with the arrow stays clear of it all.
   float front = smoothstep(uBerth.x, uBerth.y, off);
@@ -247,7 +274,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uOver: { value: FIRE.over * BALL } },
+    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -319,6 +346,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     n++
   }
   // While steel balls burn too it is the riot: every tail is cut short.
+  const dark = ctx.byId.get('pinfx.dark')?.v?.[0] ?? 0
   const crowd = Math.min(1, fires.reduce((sum, s) => sum + (Math.round(s.v![1]!) === 0 ? 0 : s.v![0]!), 0))
   const keep = 1 - (1 - FIRE.riotKeep) * crowd
   let time = 0
@@ -475,9 +503,11 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     const flick = 1 - FIRE.flicker * (0.5 + 0.5 * Math.sin(time * FIRE.flickerHz * 6.283 + Math.sin(time * 7.3) * 2.4))
     const glow = Math.max(level, smoulder * 0.8)
     put(3, path[0]!, path[1]!, path[2]! + 0.3 * BALL, 0, 0, 0, 1.7 * BALL * (1 + 0.4 * burst), 0, ball * 0.37, 3, glow, steel, FIRE.heat * flick * (1 + 0.5 * burst))
-    const power = FIRE.lightPower * (steel ? FIRE.steelLight : 1) * Math.max(level, smoulder * 0.35) * flick * (1 + 0.3 * burst)
-    ctx.light({ x: v[5]!, y: v[6]!, z: v[7]! + FIRE.lightHigh * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power, reach: FIRE.lightReach * BALL })
-    pools.push([path[0]!, path[1]!, path[2]!, glow * flick * (1 + 0.2 * burst), steel, ball])
+    if (steel && dark > 0) put(3, path[0]!, path[1]!, path[2]!, 0, 0, 0, BALL / 2, 0, ball * 0.37, 10, dark * level * FIRE.steelRim, 1, 0, BALL * 0.55)
+    // The comet of the last shot throws far more light, and farther: it races over the floor and the lamps as the ball passes.
+    const power = FIRE.lightPower * (steel ? FIRE.steelLight : 1) * Math.max(level, smoulder * 0.35) * flick * (1 + 0.3 * burst) * (1 + (COMET.light - 1) * comet)
+    ctx.light({ x: v[5]!, y: v[6]!, z: v[7]! + FIRE.lightHigh * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power, reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
+    pools.push([path[0]!, path[1]!, path[2]!, glow * flick * (1 + 0.2 * burst) * (1 + (COMET.pool - 1) * comet), steel, ball])
   }
   // The order they are drawn in: smoke, then the tongues from the oldest, then the embers and the heat. The pieces are moved into that order in place.
   const order: number[] = []
@@ -825,12 +855,12 @@ function roofs(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
   }
   if (!b) b = build(group, MOST_ROOF, 'pinfx-roof', 7, roofed)
   let n = 0
-  const put = (x: number, y: number, zz: number, ax: number, ay: number, az: number, wide: number, age: number, seed: number, kind: number, level: number, extra: number): void => {
+  const put = (x: number, y: number, zz: number, ax: number, ay: number, az: number, wide: number, age: number, seed: number, kind: number, level: number, extra: number, more = 0): void => {
     if (n >= MOST_ROOF) return
     b!.at.set([x, y, zz], n * 3)
     b!.axis.set([ax, ay, az], n * 3)
     b!.p.set([wide, age, seed, kind], n * 4)
-    b!.q.set([level, 1, extra, 0], n * 4)
+    b!.q.set([level, 1, extra, more], n * 4)
     n++
   }
   let time = 0
@@ -883,12 +913,15 @@ function roofs(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         put(at[0] + px, at[1] + py, at[2] - 2, (chance(key, 6) - 0.5) * long * 0.35 + laid * long, (chance(key, 7) - 0.5) * long * 0.35, long * (1 - 0.6 * laid), TOWN.wide * BALL * (0.6 + 0.5 * size), a01, chance(key, 8), 1, level, 0.25)
       }
       const flick = 0.75 + 0.25 * Math.sin(time * 19 + m * 2.1 + Math.sin(time * 7.7 + m) * 2)
+      // The bed of the fire: a soft uneven glow on the roof, which is what the camera sees of it from above.
+      put(at[0], at[1] + (round ? 0 : (TOWN.share / 2 - 0.5) * h), at[2] + 0.1 * BALL, 0, 0, 0, TOWN.bed * Math.max(w, h), 0, m * 0.37, 3, level, TOWN.bedPower * flick, 1)
       ctx.light({ x: s.x, y: s.y, z: s.z0 + 0.6 * BALL, colour: LIGHT_STEEL, power: TOWN.light * level * flick, reach: TOWN.reach * BALL })
     }
   }
   for (const name of ['aAt', 'aAxis', 'aP', 'aQ']) (b.geo.getAttribute(name) as THREE.InstancedBufferAttribute).needsUpdate = true
   b.geo.instanceCount = n
   b.mat.uniforms.uTime!.value = time
+  b.mat.uniforms.uLean!.value = TOWN.lean
   const hero = ctx.byId.get('pinfx.fire.0')
   const lit = hero !== undefined && hero.v !== undefined && hero.v[0]! > 0 && home(hero.y) === z.id
   if (lit) b.mat.uniforms.uHero!.value.set(...local(z, hero!.x, hero!.y, hero!.z0))
