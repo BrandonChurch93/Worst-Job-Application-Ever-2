@@ -14,7 +14,7 @@ import { LAST, SHAPE } from '../tune'
 import { beamLead, type FinishInput, type FinishState } from './acting'
 import { fissureLines, fissureMesh, type Seg } from './fissures'
 import type { Level } from './fx'
-import { liveNow } from '../viewof'
+import { filmFrameNow } from '../film/cues'
 import { beamHit, headAt, headOf } from './tube'
 
 export const QUAKE = {
@@ -765,7 +765,7 @@ export function makeQuake(): Quake {
         if (q.echo && (broke.some((p) => Math.hypot(Math.cos(p.a) * p.r - at.x, Math.sin(p.a) * p.r - at.y) < Math.max(34, p.size[0] * 1.16 + 8)) || inBox(BAR, q.x + at.x, q.y - at.y, 8) || inBox(SLOT, q.x + at.x, q.y - at.y, 8) || (q.boss && Math.hypot(q.x + at.x - q.boss.x, q.y - at.y - q.boss.y) < SHAPE.guard + SHAPE.thick + 8))) continue
         const eye = at.lift > 0 ? s.fx.lens?.eye : undefined
         if (eye) at.scale *= smooth((Math.hypot(fx + at.x - eye[0], fy + at.y - eye[1], at.z - eye[2]) - QUAKE.near[0]) / (QUAKE.near[1] - QUAKE.near[0]))
-        const lit = eye && q.fired >= 0 ? s.fx.beam : null
+        const lit = eye && q.fired >= 0 && filmFrameNow() !== null ? s.fx.beam : null
         const seen = lit && eye ? sightOf([fx + at.x, fy + at.y, at.z], eye, [lit.x - 960, 540 - lit.y, lit.z], lit.aim, headOf(lit), r.size[0]) : 1
         at.scale *= 1 - (1 - seen) * smooth((q.fired - QUAKE.sightIn[0]) / QUAKE.sightIn[1])
         if (at.scale <= 0.01) continue
@@ -781,7 +781,7 @@ export function makeQuake(): Quake {
         to.setColorAt(slot, r.kind === 0 ? C.setRGB(0.5, 0.48, 0.46) : C.setRGB(1, 1, 1))
       }
       let d = 0
-      const beam = QUAKE.blast.on && !q.echo && q.fired >= 0 && !liveNow() ? s.fx.beam : null
+      const beam = QUAKE.blast.on && !q.echo && q.fired >= 0 && filmFrameNow() !== null ? s.fx.beam : null
       if (beam) {
         const [ax, ay] = [Math.cos(q.aim), -Math.sin(q.aim)]
         const hands = (beam.x - q.x) * Math.cos(q.aim) + (beam.y - q.y) * Math.sin(q.aim)
