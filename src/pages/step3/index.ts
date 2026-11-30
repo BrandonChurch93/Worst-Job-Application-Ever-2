@@ -25,6 +25,7 @@ import { VIEWS } from './views'
 import { ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN } from './routes'
 import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
 import { frameLag, RATTLE, ringShape, showOn, trailShape } from './show'
+import { pinfxShapes, pinfxStep } from './pinfx'
 import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
 import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
 import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
@@ -109,6 +110,7 @@ function buildLayout(trial: Rest = 'was'): LayoutNode {
 }
 
 interface State {
+  pfx?: number[]
   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
   scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
   join?: Join
@@ -1075,6 +1077,7 @@ export function makePage(): PageLogic {
         if (act === 'hold' || videoOn(vid)) return
       }
       s.time = io.time
+      if (s.mode === 'film') s.pfx = pinfxStep(s.pfx, s.time, machine().balls)
       if (s.skipped && (s.phase === 'wait' || s.phase === 'pull')) {
         sealNow(io)
         s.t = Math.max(s.t, T.streetBy)
@@ -1415,6 +1418,7 @@ export function makePage(): PageLogic {
         const mid = px(paid ? lies.z : b0.z) + BALL / 2
         out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid ? lies.x : b0.x), y: px(paid ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || (s.still && s.still[3] === 0) ? 0 : Math.hypot(b0.vx, b0.vy)] })
       }
+      if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
       const counts = (s as Rolled).over
       if (counts) for (const shape of out) if (shape.id in counts) shape.v = [shape.v?.[0] ?? 0, counts[shape.id]!]
       out.push(hqPlate)
