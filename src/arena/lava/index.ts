@@ -27,9 +27,10 @@ export const LAVA = {
   level: [['SLAM', 0], ['HIT2', 0.2], ['POWERUP', 0.34], ['ROUND2', 0.5], ['HIT3', 0.64], ['STAGE2', 1]] as readonly (readonly [CueName, number])[],
   // How far it has spilt over the lips, 0 to 1 of `reach`.
   spill: [['STAGE2', 0], ['GALLOP', 0.3], ['BEAMS3', 0.42], ['VOLLEY', 0.62], ['FALL', 0.74], ['FIRE', 0.86], ['GONE', 1]] as readonly (readonly [CueName, number])[],
-  // How far it has died down, 0 molten to 1 dull embers under crust: molten while the finishing beam burns; from the cue the beam is gone at it dies down over
-  // `seconds`, fast at first, to `to`, and stays so to the end of the scene (the Builder, 2:45 PM MT: after the beam the brightest warm thing is the button).
-  dies: { from: 'GONE' as CueName, seconds: 2, to: 1 },
+  // How far it has died down, 0 molten to 1 dull embers under crust. The blast puts the fires out: it begins `early` seconds before the cue the beam is
+  // gone at, while the beam still burns and its light covers the change, and runs `seconds`, fast at first, to `to`, and stays so to the end of the
+  // scene (the Builder, 3:21 PM MT: dull already on the frame before the walk, where the video stands for the visitor, and wholly a second after the beam).
+  dies: { from: 'GONE' as CueName, early: 100 / 60, seconds: 160 / 60, to: 1 },
   // What is left of its heat, its fires and its light when it has died down: the share of each that goes.
   dull: LAVA_DULL,
   // The flare at the roar's shock: as the boss's ring runs over the lava its crust is blown off and it burns bright, then dies down.
@@ -483,7 +484,7 @@ export function lavaAt(frame: number): { fill: number; spill: number; cool: numb
   const first = LAVA.level[1]!
   const fill = frame <= CUE[first[0]] ? first[1] * smooth((frame - CRACKED) / Math.max(1, CUE[first[0]] - CRACKED)) : keyed(LAVA.level, frame, true)
   const spill = keyed(LAVA.spill, frame, false)
-  const left = 1 - clamp01((frame - CUE[LAVA.dies.from]) / (LAVA.dies.seconds * SCENE.fps))
+  const left = 1 - clamp01((frame - (CUE[LAVA.dies.from] - LAVA.dies.early * SCENE.fps)) / (LAVA.dies.seconds * SCENE.fps))
   const cool = LAVA.dies.to * (1 - left * left * left)
   return { fill, spill, cool, on: true, glow, lava }
 }

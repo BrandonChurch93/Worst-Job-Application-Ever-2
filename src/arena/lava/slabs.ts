@@ -7,6 +7,7 @@ import { FILM_BREAKS } from '../../boss/film/breaks'
 import { arrowAt } from '../../boss/film/path'
 import { POWER_BURST, POWER_PULSES } from '../../cursor/act/aura'
 import { PAGE, SLABS, type Pt } from '../layout'
+import { KEEP, offButton, offWalk, walkLine } from '../clear'
 
 // Every number of the motion. Lifts in page px, tilts in radians, times in seconds.
 export const SLAB = {
@@ -46,7 +47,12 @@ export const SLAB = {
   // The finishing beam: one more jolt through the whole floor.
   fire: { jolt: 10, swing: 20, die: 4.5, speed: 2600 },
   // Once lava stands under them the slabs ride it.
-  ride: { lift: 1.3, tilt: 0.0035, slow: 1.1 }
+  ride: { lift: 1.3, tilt: 0.0035, slow: 1.1 },
+  // The ground of the finish lies flat (the Builder, 3:29 PM MT: the charge figure, the lens, the beam and the cut are built to a flat floor). Every slab
+  // that holds the figure's last stand, his walk, the round of `KEEP.clear` about where he kneels, or the fallen button and `button` px round it drops
+  // flat and stays so: in `takes` seconds from the boss's fall, falling faster as it goes and stopping hard; the slab the boss comes down on from the
+  // frame its belly strikes. `shake`: how far it still shudders as it lands (px); `left`: the share of the beam's jolt it still takes.
+  flat: { takes: 0.28, button: 17, grid: 10, shake: 1.5, swing: 24, die: 6, left: 0.12 }
 } as const
 
 export interface SlabPose {
@@ -113,6 +119,25 @@ export function slabAt(x: number, y: number): number {
 const cracked = SLABS.map((_, i) => FILM_BREAKS.find((b) => b.thing === 'slab' && b.index === i && b.how === 'cracked')?.frame ?? CUE.SLAM)
 const blown = FILM_BREAKS.find((b) => b.thing === 'slab' && b.how === 'blown')
 const REST: readonly SlabPose[] = SLABS.map((_, i) => ({ index: i, lift: 0, tiltX: 0, tiltY: 0, pivot: SLAB_MIDDLES[i]!, slideX: 0, slideY: 0, turn: 0 }))
+
+// The slabs that hold the ground of the finish, found once from the names of that ground.
+let flatSlabs: boolean[] | null = null
+export function slabsOfFinish(): readonly boolean[] {
+  if (flatSlabs) return flatSlabs
+  const F = SLAB.flat, kneel = walkLine().to
+  const held = SLABS.map(() => false)
+  held[slabAt(KEEP.feet.x, KEEP.feet.y)] = true
+  for (let y = F.grid / 2; y < PAGE.h; y += F.grid) for (let x = F.grid / 2; x < PAGE.w; x += F.grid) {
+    if (offWalk(x, y) <= F.grid || Math.hypot(x - kneel.x, y - kneel.y) <= KEEP.clear || offButton(x, y) <= F.button) held[slabAt(x, y)] = true
+  }
+  return (flatSlabs = held)
+}
+// How far a slab has dropped flat at a film frame (0 not at all, 1 flat), and the seconds since it landed (below 0 before).
+function flatAt(index: number, frame: number): { k: number; landed: number } {
+  if (!slabsOfFinish()[index]) return { k: 0, landed: -1 }
+  const t = since(frame, blown && index === blown.index ? CUE.DOWN : CUE.FALL)
+  return { k: Math.pow(clamp01(t / SLAB.flat.takes), 1.5), landed: t - SLAB.flat.takes }
+}
 
 // Where the power-up's rings run out from: the arrow's place at the burst.
 const POWER_AT: Pt = arrowAt(POWER_BURST) ?? { x: SLAB.power.x, y: SLAB.power.y }
@@ -228,11 +253,19 @@ export function slabPose(index: number, frame: number | null): SlabPose {
     if (blown && index === blown.index) lift -= jolt(t, k.drive, k.swing, k.die)
     else lift += jolt(t - away(SLAB.dome).far / k.speed, k.jolt, k.swing, k.die)
   }
+  // 5c. The ground of the finish drops flat, shudders once as it lands, and lies still.
+  const flat = flatAt(index, frame)
+  if (flat.k > 0) {
+    lift *= 1 - flat.k
+    tx *= 1 - flat.k
+    ty *= 1 - flat.k
+    lift -= jolt(flat.landed, SLAB.flat.shake, SLAB.flat.swing, SLAB.flat.die)
+  }
   // 6. The finishing beam.
   {
     const f = SLAB.fire
     const a = away(SLAB.dome)
-    lift += jolt(since(frame, CUE.FIRE) - a.far / f.speed, f.jolt, f.swing, f.die)
+    lift += jolt(since(frame, CUE.FIRE) - a.far / f.speed, f.jolt, f.swing, f.die) * (1 - (1 - SLAB.flat.left) * flat.k)
   }
   return { index, lift, tiltX: tx, tiltY: ty, pivot: m, slideX, slideY, turn }
 }

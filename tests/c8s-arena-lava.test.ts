@@ -44,14 +44,18 @@ describe('the lava in the seams, by film frame', () => {
     expect(spill).toBeCloseTo(1, 6)
     expect(cool).toBeCloseTo(LAVA.dies.to, 6)
   })
-  it('stands at the brim and molten while the finishing beam burns, and dies down to dull embers in about two seconds from the cue the beam is gone at', () => {
+  it('stands at the brim and molten when the finishing beam fires; the blast puts the fires out: dull on the frame before the walk, wholly a second after the beam, and held', () => {
     expect(lavaAt(CUE.FIRE).fill).toBe(1)
     expect(lavaAt(CUE.FIRE).cool).toBe(0)
     expect(LAVA.dies.from).toBe('GONE')
-    expect(lavaAt(CUE.GONE).cool).toBe(0)
-    // Fast at first: a second after, most of it has gone.
-    expect(lavaAt(CUE.GONE + SCENE.fps).cool).toBeGreaterThan(0.7 * LAVA.dies.to)
-    expect(lavaAt(CUE.GONE + LAVA.dies.seconds * SCENE.fps).cool).toBeCloseTo(LAVA.dies.to, 6)
+    // It begins while the beam still burns, after the breaks, and not before.
+    const begins = CUE.GONE - LAVA.dies.early * SCENE.fps
+    expect(begins).toBeGreaterThan(CUE.BREAKS)
+    expect(begins).toBeLessThan(CUE.GONE)
+    expect(lavaAt(Math.floor(begins)).cool).toBe(0)
+    // The frame the video stands on for the visitor is the one before the walk.
+    expect(lavaAt(CUE.WALK - 1).cool).toBeGreaterThanOrEqual(0.9 * LAVA.dies.to)
+    expect(lavaAt(CUE.GONE + SCENE.fps).cool).toBeCloseTo(LAVA.dies.to, 6)
     expect(lavaAt(CUE.PRESS).cool).toBeCloseTo(LAVA.dies.to, 6)
     // Dull, not out: it stays to the end of the scene.
     expect(LAVA.dull).toBeGreaterThan(0.8)
