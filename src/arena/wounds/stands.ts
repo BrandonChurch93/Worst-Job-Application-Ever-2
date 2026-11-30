@@ -1,9 +1,10 @@
+// The film's broken panes: what glass still stands, jagged, and the shards on the floor.
 // The film's broken pillars as bodies: the stump that stays, cut at the waist with a hot face, and the upper part that slides off it, falls and lies where it fell.
 // Film only. The old stump, lying column and rubble of src/arena/wreck.ts do not draw for the list's breaks while these do (setOldStands).
 import * as THREE from 'three'
 import { ARENA } from '../layout'
 import type { Kit } from '../props'
-import { CUT, faceAt, halfAt, landed, pillarCuts, type PillarCut } from './cuts'
+import { CUT, GLASS, faceAt, halfAt, landed, paneCuts, pillarCuts, type PillarCut } from './cuts'
 import { fps } from './plan'
 import { faceStuff, type Puff } from './stuff'
 
@@ -67,6 +68,50 @@ function face(side: number, z: (u: number, v: number) => number, drop: number, t
   return g
 }
 
+// What stands of a pane: two faces under a skyline, and the broken edge along it as a ribbon of its own.
+function remains(sky: readonly [number, number][]): { faces: THREE.BufferGeometry; edge: THREE.BufferGeometry } {
+  const h = GLASS.thick / 2
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = []
+  const epos: number[] = [], enor: number[] = [], euv: number[] = [], eidx: number[] = []
+  for (const side of [-1, 1]) {
+    const first = pos.length / 3
+    sky.forEach(([s, z]) => { pos.push(side * h, s, 0, side * h, s, z); nor.push(side, 0, 0, side, 0, 0); uv.push(s * 0.01, 0, s * 0.01, z * 0.01) })
+    for (let i = 0; i + 1 < sky.length; i++) { const k = first + i * 2; if (side > 0) idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); else idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) }
+  }
+  for (let i = 0; i + 1 < sky.length; i++) {
+    const [s0, z0] = sky[i]!, [s1, z1] = sky[i + 1]!
+    const l = Math.hypot(s1 - s0, z1 - z0) || 1
+    const ny = -(z1 - z0) / l, nz = (s1 - s0) / l
+    const k = epos.length / 3
+    epos.push(-h, s0, z0, h, s0, z0, -h, s1, z1, h, s1, z1)
+    for (let j = 0; j < 4; j++) { enor.push(0, ny, nz); euv.push(0, 0) }
+    eidx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
+  }
+  const geo = (p: number[], n: number[], u: number[], ix: number[]): THREE.BufferGeometry => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3))
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2))
+    g.setIndex(ix)
+    return g
+  }
+  return { faces: geo(pos, nor, uv, idx), edge: geo(epos, enor, euv, eidx) }
+}
+
+// A flat shard, one unit across, lying on the floor.
+function shardFlat(three: boolean): THREE.BufferGeometry {
+  const pts: [number, number][] = three ? [[-0.58, -0.3], [0.62, -0.08], [-0.14, 0.5]] : [[-0.6, -0.12], [-0.08, -0.44], [0.56, -0.3], [0.34, 0.16], [-0.26, 0.5]]
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = []
+  for (const [x, y] of pts) { pos.push(x, y, 0); nor.push(0, 0, 1); uv.push(x, y) }
+  for (let i = 1; i + 1 < pts.length; i++) idx.push(0, i, i + 1)
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setIndex(idx)
+  return g
+}
+
 export interface Stands { cuts: PillarCut[]; puffs: { slab: number; puff: Puff }[]; place(groups: readonly THREE.Group[]): void; pose(frame: number): void; dispose(): void }
 
 export function makeStands(kit: Kit): Stands {
@@ -76,6 +121,39 @@ export function makeStands(kit: Kit): Stands {
   const cuts = pillarCuts()
   const puffs: { slab: number; puff: Puff }[] = []
   const axis = new THREE.Vector3()
+  // Panes.
+  const glass = paneCuts()
+  const flats = [keep(shardFlat(false)), keep(shardFlat(true))]
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at3 = new THREE.Vector3(), sc = new THREE.Vector3()
+  const none = new THREE.Matrix4().makeScale(0, 0, 0)
+  const sheets = glass.map((g, n) => {
+    const stages = g.sky.map((sky) => {
+      const r = remains(sky)
+      const group = new THREE.Group()
+      const faces = new THREE.Mesh(keep(r.faces), kit.tooth), edge = new THREE.Mesh(keep(r.edge), kit.glassEdge)
+      faces.renderOrder = 4
+      edge.renderOrder = 5
+      group.add(faces, edge)
+      group.position.set(g.x, g.y, 0)
+      group.visible = false
+      group.traverse((o) => { o.frustumCulled = false })
+      return group
+    })
+    const lying = [false, true].map((three, k) => {
+      const mine = g.shards.filter((s) => s.three === three)
+      const mesh = new THREE.InstancedMesh(flats[k]!, kit.shard, Math.max(1, mine.length))
+      mesh.frustumCulled = false
+      mesh.renderOrder = 4
+      mesh.visible = false
+      return { mesh, mine }
+    })
+    // The burst of glass dust where it breaks.
+    for (const [born, along] of [[g.shot, g.cross], [g.blown, 0]] as const) {
+      if (!Number.isFinite(born)) continue
+      for (let j = 0; j < 4; j++) puffs.push({ slab: g.slab, puff: { x: g.x, y: g.y + along + (j - 1.5) * 34, z: ARENA.pane.high * (0.25 + 0.12 * j), size: 44 + 9 * j, born, smoke: false, seed: (n * 13 + j) / 47, far: 50 + 18 * j, wx: g.x > 0 ? 1 : -1, wy: (j - 1.5) * 0.4 } })
+    }
+    return { g, stages, lying }
+  })
   const bodies = cuts.map((c, n) => {
     const top = (u: number, v: number): number => faceAt(c, u, v)
     const hot = c.how === 'cut'
@@ -100,8 +178,29 @@ export function makeStands(kit: Kit): Stands {
   })
   return {
     cuts, puffs,
-    place: (groups) => { for (const b of bodies) groups[b.c.slab]!.add(b.stump, b.half) },
+    place: (groups) => {
+      for (const b of bodies) groups[b.c.slab]!.add(b.stump, b.half)
+      for (const s of sheets) { groups[s.g.slab]!.add(...s.stages, ...s.lying.map((l) => l.mesh)) }
+    },
     pose: (frame) => {
+      for (const s of sheets) {
+        s.stages[0]!.visible = frame >= s.g.shot && frame < s.g.blown
+        s.stages[1]!.visible = frame >= s.g.blown
+        for (const l of s.lying) {
+          l.mesh.visible = frame >= s.g.shot
+          if (!l.mesh.visible) continue
+          l.mine.forEach((p, i) => {
+            const age = (frame - p.born) / fps
+            if (age < 0) { l.mesh.setMatrixAt(i, none); return }
+            const fly = Math.min(1, age / GLASS.fly), out = 1 - (1 - fly) * (1 - fly), spin = (1 - fly) * (1 - fly)
+            e.set(spin * 5 * Math.sin(p.turn * 3), spin * 4 * Math.cos(p.turn * 5), p.turn + spin * 3)
+            q.setFromEuler(e)
+            at3.set(s.g.x + (p.x - s.g.x) * out, s.g.y + p.from + (p.y - s.g.y - p.from) * out, 0.9 + (1 - fly) * ARENA.pane.high * 0.3 + Math.sin(Math.PI * fly) * p.high)
+            l.mesh.setMatrixAt(i, m4.compose(at3, q, sc.set(p.size, p.size * p.wide, 1)))
+          })
+          l.mesh.instanceMatrix.needsUpdate = true
+        }
+      }
       for (const b of bodies) {
         const on = frame >= b.c.born
         b.stump.visible = on

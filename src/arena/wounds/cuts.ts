@@ -2,8 +2,8 @@
 // Pure, no three.js; stands.ts draws from these.
 import { FILM_BREAKS } from '../../boss/film/breaks'
 import { hash01 } from '../../core/random'
-import { KEEP, nearKeep } from '../clear'
-import { ARENA, PAGE, PILLARS } from '../layout'
+import { KEEP, nearKeep, pushClear } from '../clear'
+import { ARENA, PAGE, PANES, PILLARS } from '../layout'
 import { lx, ly, slabOf } from './plan'
 
 export const CUT = {
@@ -84,4 +84,85 @@ export function halfAt(c: PillarCut, age: number): { x: number; y: number; z: nu
   const v = Math.min(1, Math.max(0, (t - c.slide - CUT.fall) / CUT.bounce.seconds))
   if (u >= 1 && v < 1) { z += CUT.bounce.high * Math.sin(Math.PI * v); tip -= CUT.bounce.tip * Math.sin(Math.PI * v) }
   return { x: ax + (rx - ax) * go, y: ay + (ry - ay) * go, z, tip }
+}
+
+// The panes of glass. A shot goes through a pane and it bursts round the hole: it keeps tall jagged remains toward its two ends. The blast of the second stage knocks those down to low teeth with a few splinters left standing. The shards lie where they fall.
+export const GLASS = {
+  // How thick the remains are drawn (the whole pane's sheet is ARENA.pane.thick; broken glass shows its thin edge).
+  thick: 6,
+  // After the shot, in shares of the pane's height: what stands at the ends, what is left at the hole; the hole's half width and the run over which the remains climb back up, px.
+  shot: { ends: [0.7, 0.95], hole: [0.03, 0.09], gap: 58, climb: 150 },
+  // After the blast: the ends, the low teeth between, how many splinters stand and how tall.
+  blown: { ends: [0.26, 0.46], low: [0.035, 0.13], splinters: 3, splinter: [0.36, 0.68] },
+  // A tooth: how wide, px, and how deep the notch between two is for the height there.
+  tooth: [10, 34], notch: [0.4, 0.82],
+  // The shards on the floor: how many each break throws, their size, how far they go, the seconds they fly.
+  shards: 18, shard: [9, 26], thrown: [36, 230], fly: 0.5
+} as const
+
+export interface Shard { x: number; y: number; size: number; wide: number; turn: number; born: number; from: number; high: number; three: boolean }
+export interface PaneCut {
+  index: number; x: number; y: number; slab: number; long: number
+  // the frame of the shot and of the blast (the blast alone when no shot came first), and where along the pane the shot went through (from its middle, arena y)
+  shot: number; blown: number; cross: number
+  // the skyline of what stands after each: points (along the pane from its middle, height)
+  sky: [number, number][][]
+  shards: Shard[]
+}
+
+function skyline(id: number, long: number, stage: 0 | 1, cross: number): [number, number][] {
+  const T = ARENA.pane
+  const out: [number, number][] = []
+  const env = (s: number): number => {
+    const end = 1 - Math.min(1, (long / 2 - Math.abs(s)) / (long / 2))
+    if (stage === 0) {
+      const off = Math.abs(s - cross)
+      const up = Math.min(1, Math.max(0, (off - GLASS.shot.gap) / GLASS.shot.climb))
+      const k = up * up * (3 - 2 * up)
+      return T.high * (span(GLASS.shot.hole, hash01(id, Math.round(s / 20), 410)) * (1 - k) + span(GLASS.shot.ends, 0.5 + 0.5 * end) * k)
+    }
+    return T.high * (span(GLASS.blown.low, hash01(id, Math.round(s / 20), 411)) + (span(GLASS.blown.ends, hash01(id, s > 0 ? 1 : 2, 412)) - GLASS.blown.low[0]) * end ** 5)
+  }
+  let s = -long / 2, i = 0, left = stage === 1 ? GLASS.blown.splinters : 0
+  out.push([s, env(s)])
+  while (s < long / 2 - 2) {
+    const thin = left > 0 && Math.abs(s - cross) > long * 0.16 && Math.abs(s) < long * 0.4 && hash01(id, i, 413 + stage) < 0.2
+    const w = Math.min(long / 2 - s, thin ? 7 + 6 * hash01(id, i, 414) : span(GLASS.tooth, hash01(id, i, 415 + stage)))
+    const peak = s + w * (0.25 + 0.5 * hash01(id, i, 417 + stage))
+    if (thin) left--
+    const top = thin ? T.high * span(GLASS.blown.splinter, hash01(id, i, 419)) : env(peak) * (0.8 + 0.2 * hash01(id, i, 420 + stage))
+    if (w > 4) out.push([peak, top])
+    s += w
+    out.push([s, s >= long / 2 - 2 ? env(long / 2) : Math.min(top, env(s)) * span(GLASS.notch, hash01(id, i, 422 + stage))])
+    i++
+  }
+  return out
+}
+
+export function paneCuts(): PaneCut[] {
+  const out: PaneCut[] = []
+  PANES.forEach((p, index) => {
+    const rows = FILM_BREAKS.filter((b) => b.thing === 'pane' && b.index === index)
+    const shot = rows.find((b) => b.how === 'shot'), blown = rows.find((b) => b.how === 'blown')
+    const first = shot ?? blown
+    if (!first) return
+    const long = p.y1 - p.y0, mid = (p.y0 + p.y1) / 2
+    const cross = shot ? Math.max(-long / 2 + 40, Math.min(long / 2 - 40, mid - shot.y)) : 0
+    const side = p.x >= CUT.home.x ? 1 : -1
+    const shards: Shard[] = []
+    for (const [stage, b] of [[0, shot], [1, blown]] as const) {
+      if (!b) continue
+      for (let j = 0; j < GLASS.shards; j++) {
+        const u = hash01(b.id, j, 430), size = span(GLASS.shard, hash01(b.id, j, 431) ** 1.6)
+        // Out of the pane where it broke: the shot's from its hole, the blast's from all along it; most go on the way the blow went, away from the boss.
+        const from = stage === 0 ? cross + (hash01(b.id, j, 432) - 0.5) * 2 * (GLASS.shot.gap + 50) : (hash01(b.id, j, 432) - 0.5) * (long - 30)
+        const way = hash01(b.id, j, 433) < 0.82 ? side : -side
+        const far = span(GLASS.thrown, u * u) * (way === side ? 1 : 0.45)
+        const at = pushClear(p.x + way * far, mid - from - (hash01(b.id, j, 434) - 0.5) * far * 0.9, size / 2, j % 2 === 0)
+        shards.push({ x: lx(Math.min(PAGE.w - 12, Math.max(12, at.x))), y: ly(Math.min(PAGE.h - 12, Math.max(12, at.y))), size, wide: 0.45 + 0.8 * hash01(b.id, j, 435), turn: hash01(b.id, j, 436) * 6.283, born: b.frame, from, high: 30 + 90 * hash01(b.id, j, 437), three: j % 2 === 1 })
+      }
+    }
+    out.push({ index, x: lx(p.x), y: ly(mid), slab: slabOf(p.x, mid), long, shot: first.frame, blown: blown ? blown.frame : Infinity, cross, sky: [skyline(first.id, long, shot ? 0 : 1, cross), skyline(first.id + 1000, long, 1, cross)], shards })
+  })
+  return out
 }

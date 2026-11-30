@@ -93,6 +93,51 @@ function crack(raft: Raft, c: Crack): void {
   if (c.glow > 0) band(raft.glow, c.pts.map((p) => ({ x: p.x, y: p.y, w: c.glow + p.w, a: Math.min(1, p.w / WOUND.crack.fine) })), 0.5, 2, [1, 1, 1, 0.3], [c.born, c.cool, 1, c.kept], true)
 }
 
+// A main fissure: where it is wide it is a cut through the floor of changing width, with dark walls, a hot bed that cools and a broken lip pushed up on both sides; only where it has thinned out is it a line.
+function fissure(raft: Raft, c: Crack, seed: number): void {
+  const F = WOUND.fissure
+  let m = 0
+  while (m < c.pts.length && c.pts[m]!.w >= F.open) m++
+  if (m < 2) { crack(raft, c); return }
+  if (m < c.pts.length) crack(raft, { ...c, pts: c.pts.slice(m - 1), lip: false })
+  const across = [-1.05, -0.6, 0, 0.6, 1.05], fall = [0, 0.8, 1, 0.8, 0]
+  const keyFlat = Math.hypot(KEY.x, KEY.y)
+  let last: { cut: number[]; soot: number[][]; lips: number[][]; glow: number[] } | null = null
+  for (let i = 0; i < m; i++) {
+    const p = c.pts[i]!, a = c.pts[Math.max(0, i - 1)]!, b = c.pts[Math.min(c.pts.length - 1, i + 1)]!
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d
+    // It closes to the line's width where the line takes over, and to nothing at a slab's edge it does not.
+    const end = i === m - 1 && m < c.pts.length
+    const vary = F.vary[0] + (F.vary[1] - F.vary[0]) * (0.5 * h(seed, i >> 1, 371) + 0.5 * h(seed, (i + 1) >> 1, 371))
+    const half = end ? WOUND.crack.fine / 2 : Math.max(2.4, (p.w / 2) * vary)
+    const deep = half * F.deep
+    const lit = (side: number): number => 0.2 + 0.8 * Math.max(0, new THREE.Vector3(-side * nx * deep * 0.8, -side * ny * deep * 0.8, half * 0.45).normalize().dot(KEY))
+    const plain = [c.born, 1, 0, 0]
+    const row = {
+      cut: across.map((u, k) => raft.cut.add(p.x + nx * half * u, p.y + ny * half * u, -deep * fall[k]!, { aC: [p.x, p.y, half, c.born], aD: [nx, ny, c.cool * 3, Math.max(c.kept, 0.4)], aAmp: [0, 0, 0, 0], aPh: [0, 0, 0, 0], aS: [fall[k]!, (k < 2 ? lit(-1) : k > 2 ? lit(1) : 0.5) * (1 - 0.5 * fall[k]!)] })),
+      soot: [-1, 1].map((side) => [1, 1 + F.soot / half].map((u, k) => raft.marks.add(p.x + side * nx * half * u, p.y + side * ny * half * u, 0.22, { aCol: [...SOOT, k === 0 ? 0.85 : 0], aLife: [c.born, -1, 0, 0] }))),
+      lips: [-1, 1].map((side) => {
+        const run = i >> 1
+        const wide = end || h(seed + run, side, 372) < F.gaps ? 0 : F.lip[0] + (F.lip[1] - F.lip[0]) * h(seed + run, side, 373) * Math.min(1, p.w / 14)
+        const toKey = (side * (nx * KEY.x + ny * KEY.y)) / keyFlat
+        const shade = (facing: number): number[] => { const k = 0.2 + 0.62 * (0.5 + 0.5 * facing); return [k, k * 0.97, k * 0.94, 1] }
+        return [[1, shade(-toKey)], [1 + (wide * 0.45) / half, shade(-toKey)], [1 + (wide * 0.45) / half, shade(toKey)], [1 + wide / half, shade(toKey)]].map(([u, col]) => raft.marks.add(p.x + side * nx * half * (u as number), p.y + side * ny * half * (u as number), 0.42, { aCol: col as number[], aLife: plain }))
+      }),
+      glow: [-(F.glow + half), 0, F.glow + half].map((u, k) => raft.glow.add(p.x + nx * u, p.y + ny * u, 0.5, { aCol: [1, 1, 1, k === 1 ? 0.34 : 0], aLife: [c.born, c.cool * 3, 1, Math.max(c.kept, 0.4)] }))
+    }
+    if (last) {
+      for (let k = 0; k < 4; k++) raft.cut.quad(last.cut[k]!, last.cut[k + 1]!, row.cut[k]!, row.cut[k + 1]!)
+      for (let k = 0; k < 2; k++) {
+        raft.marks.quad(last.soot[k]![0]!, last.soot[k]![1]!, row.soot[k]![0]!, row.soot[k]![1]!)
+        for (const j of [0, 2]) raft.marks.quad(last.lips[k]![j]!, last.lips[k]![j + 1]!, row.lips[k]![j]!, row.lips[k]![j + 1]!)
+        raft.glow.quad(last.glow[k]!, last.glow[k + 1]!, row.glow[k]!, row.glow[k + 1]!)
+      }
+    }
+    last = row
+  }
+}
+
 // Cuts a crack where it passes from one slab to the next, so that each piece rides its own slab.
 function filed(c: Crack): { slab: number; crack: Crack }[] {
   const out: { slab: number; crack: Crack }[] = []
@@ -177,7 +222,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   })
 
   // The slam's ring cracks through all nine slabs.
-  for (const c of slamCracks()) for (const f of filed(c)) crack(rafts[f.slab]!, f.crack)
+  slamCracks().forEach((c, n) => { for (const f of filed(c)) { if (c.lip) fissure(rafts[f.slab]!, f.crack, 600 + n); else crack(rafts[f.slab]!, f.crack) } })
   const foot = HOLES.findIndex((o) => o.kind === 'slam')
   if (foot >= 0) {
     for (const w of slamPlates(foot)) rafts[w.slab]!.wedges.push(w)

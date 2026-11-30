@@ -14,8 +14,8 @@ export const ly = (y: number): number => PAGE.h / 2 - y
 
 // Every number of the wounds.
 export const WOUND = {
-  // ride: how much of its slab's pose a wound takes (0 to 1). The floor's own bodies do not move with the pose yet, and a wound that rides alone sinks under the flat floor: 0 until they do, then 1.
-  ride: 0,
+  // ride: how much of its slab's pose a wound takes (0 to 1). 1 since the floor's own bodies take the pose (the arena helper's bodies.ts).
+  ride: 1,
   // crater: how deep a blown hole is for its radius, the seconds its floor takes to cool, what stays lit for good, the sides of its bowl and its rings.
   crater: { deep: 0.62, cool: 3, kept: 0.36, sides: 30, rings: [1, 0.86, 0.66, 0.42, 0.2, 0], fall: [0, 0.34, 0.66, 0.88, 1, 1], lobes: [0.12, 0.13, 0.1, 0.07], long: [1.05, 1.3] },
   // pit: the same for one shot of a strafing gun: long in the gun's line, shallow, soon cold.
@@ -33,6 +33,8 @@ export const WOUND = {
   // trench: the channel the swept beam cuts. Steps along it, half width and its play, depth, where its lips, scorch and glow end (px from the middle), cooling seconds, what stays lit.
   trench: { steps: 230, half: 9, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 56], flecks: 0.62, glow: 46, molten: { start: 0.2, run: [3, 9], at: [0.42, 0.8], wide: [4, 13], cool: 5, kept: 0.55 }, chip: [3, 10], thrown: [16, 120], run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.5, wobble: 7 },
   // slam: the ring cracks through the slabs: first radius, step, count, px a frame the ring runs, widths, cooling, what stays lit.
+  // fissure: a wide crack is a cut through the floor. From what width it opens, px; how its width changes along it; how deep it is for its half width; its broken lip, px; the soot at its edge, px; its glow.
+  fissure: { open: 6, vary: [0.6, 1.45], deep: 1.7, lip: [2.5, 7], gaps: 0.3, soot: 7, glow: 16 },
   slam: { first: 140, step: 150, rings: 3, speed: 46, wide: 24, ringWide: 10, glow: 8, cool: 0.6, kept: 0.34, gap: 0.3, edge: 10, rays: 9, root: [55, 95], ray: [420, 900], forks: 2, taper: 0.55, hot: 0.2, plate: { every: [70, 150], least: 9, long: [30, 62], wide: [44, 96], thick: [7, 13] }, thrown: { count: 54, far: [110, 640], size: [6, 22] }, stains: 16, stain: [70, 170], stainFar: [60, 470], stainDark: 0.5, dust: 12, dustSize: [110, 190], dustFar: [140, 420] }
 } as const
 

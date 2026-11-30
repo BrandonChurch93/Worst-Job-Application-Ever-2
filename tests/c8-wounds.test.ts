@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { KEEP, nearKeep } from '../src/arena/clear'
-import { ARENA, PAGE, SLABS } from '../src/arena/layout'
+import { ARENA, PAGE, PANES, SLABS } from '../src/arena/layout'
 import { slabAt } from '../src/arena/lava/slabs'
-import { CUT, halfAt, landed, pillarCuts } from '../src/arena/wounds/cuts'
+import { CUT, GLASS, halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
 import { WOUND_LIGHT, woundLights } from '../src/arena/wounds/lights'
 import { HOLES, SLAM_AT, WOUND, charHalf, cracksOf, edgeOf, inMouth, lumpAt, onEdge, rubbleOf, slamCracks, slamPlates, slamRubble, trench, trenchMolten, trenchRubble, wedgesOf } from '../src/arena/wounds/plan'
 import { makeFilmWounds } from '../src/arena/wounds'
@@ -164,8 +164,8 @@ describe('the wounds of the boss arena in the film', () => {
     w.pose({} as never, 0)
     expect(w.object.visible).toBe(false)
     expect(w.object.children.length).toBe(SLABS.length)
-    // Until the floor's own bodies take the slab pose, the wounds do not take it either.
-    expect(WOUND.ride).toBe(0)
+    // The floor's own bodies take the slab pose, and the wounds take all of it.
+    expect(WOUND.ride).toBe(1)
     expect(SCENE.last).toBeGreaterThan(CUE.FALL)
     w.dispose()
   })
@@ -268,6 +268,44 @@ describe('the wounds of the boss arena in the film', () => {
         expect(y).toBeGreaterThan(0)
         expect(y).toBeLessThan(PAGE.h)
         expect(nearKeep(x, y).d).toBeGreaterThanOrEqual(KEEP.clear)
+      }
+    }
+  })
+
+  it('leaves every broken pane jagged remains: tall toward its ends with a hole where the shot went through, then low teeth after the blast, and shards that stay', () => {
+    const panes = paneCuts()
+    expect(panes.length).toBe(PANES.length)
+    const high = ARENA.pane.high
+    for (const g of panes) {
+      const rows = FILM_BREAKS.filter((b) => b.thing === 'pane' && b.index === g.index)
+      // The pane bursts on the frame the list gives for its shot (pane.0: CUE.HIT1), and is knocked down on the frame of its blast.
+      expect(g.shot).toBe(rows.find((b) => b.how === 'shot')!.frame)
+      expect(g.blown).toBe(rows.find((b) => b.how === 'blown')!.frame)
+      if (PANES[g.index]!.id === 'pane.0') expect(g.shot).toBe(CUE.HIT1)
+      const [after, last] = g.sky as [[number, number][], [number, number][]]
+      for (const sky of [after, last]) {
+        expect(sky[0]![0]).toBeCloseTo(-g.long / 2, 6)
+        expect(sky[sky.length - 1]![0]).toBeCloseTo(g.long / 2, 6)
+        for (let i = 1; i < sky.length; i++) expect(sky[i]![0]).toBeGreaterThanOrEqual(sky[i - 1]![0])
+        for (const [, z] of sky) { expect(z).toBeGreaterThan(0); expect(z).toBeLessThanOrEqual(high) }
+        // Jagged: it goes up and down many times.
+        let turns = 0
+        for (let i = 2; i < sky.length; i++) if ((sky[i]![1] - sky[i - 1]![1]) * (sky[i - 1]![1] - sky[i - 2]![1]) < 0) turns++
+        expect(turns).toBeGreaterThan(12)
+      }
+      const at = (sky: [number, number][], from: number, to: number): number[] => sky.filter(([s]) => s >= from && s <= to).map(([, z]) => z)
+      expect(Math.max(...at(after, g.cross - GLASS.shot.gap, g.cross + GLASS.shot.gap))).toBeLessThan(high * 0.12)
+      expect(Math.max(...after.map(([, z]) => z))).toBeGreaterThan(high * 0.6)
+      expect(Math.max(...at(last, -g.long * 0.4, g.long * 0.4))).toBeLessThan(high * 0.7)
+      expect(at(last, -g.long * 0.4, g.long * 0.4).filter((z) => z < high * 0.14).length).toBeGreaterThan(10)
+      expect(g.shards.length).toBe(GLASS.shards * 2)
+      for (const p of g.shards) {
+        const x = p.x + PAGE.w / 2, y = PAGE.h / 2 - p.y
+        expect(x).toBeGreaterThanOrEqual(12)
+        expect(x).toBeLessThanOrEqual(PAGE.w - 12)
+        expect(y).toBeGreaterThanOrEqual(12)
+        expect(y).toBeLessThanOrEqual(PAGE.h - 12)
+        expect(nearKeep(x, y).d).toBeGreaterThan(KEEP.clear - 1)
       }
     }
   })
