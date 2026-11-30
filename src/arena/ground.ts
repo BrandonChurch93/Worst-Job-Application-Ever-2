@@ -85,8 +85,8 @@ function* spillSteps(): Steps<THREE.DataTexture> {
   return t
 }
 
-// While the beam burns: `fall` is the share of its light that the ground and every body in the room loses, `seam` the share the seams' own light loses, `corridor` the px from the beam's line within which the beam's own blue wash lights the ground instead (it falls off as a bell), `wash` its strength, `burn` how strongly the ground right beside the beam burns blue within `beside` px, `lamp` the reach of the beam's lamps over the arena, px.
-export const ROOM = { fall: 0.95, corridor: 100, wash: 0.6, burn: 0.55, beside: 70, lamp: 340, seam: 0.9 } as const
+// While the beam burns: `fall` is the share of its light that the ground and every body in the room loses, `seam` the share the seams' own light loses, `corridor` the px from the beam's line within which the beam's own blue wash lights the ground instead (it falls off as a bell), `wash` its strength, `burn` how strongly the ground right beside the beam burns blue within `beside` px, `gap` the px from the line within which the ground under the tube stays dark and by which its pool of light is full (the tube is round: its lower rim stands against a dark gap, the pool lies beside it), `lamp` the reach of the beam's lamps over the arena, px.
+export const ROOM = { fall: 0.95, corridor: 100, wash: 0.4, burn: 0.3, beside: 70, lamp: 340, seam: 0.9, gap: [80, 190] } as const
 
 // The page's own ceramic, with the wounds read in: the soot darkens it, the cut bends its normal so the light of the site shades the trench, the embers and the light from below shine.
 export function woundedCeramic(w: Wounds): THREE.MeshPhysicalMaterial {
@@ -142,7 +142,7 @@ export function woundedCeramic(w: Wounds): THREE.MeshPhysicalMaterial {
 \t\t\tvec2 arenaE = arenaBeam.zw - arenaBeam.xy;
 \t\t\tfloat arenaU = clamp( dot( arenaP - arenaBeam.xy, arenaE ) / max( 1.0, dot( arenaE, arenaE ) ), 0.0, 1.0 );
 \t\t\tfloat arenaD = distance( arenaP, arenaBeam.xy + arenaE * arenaU );
-\t\t\tfloat arenaNear = exp( - arenaD * arenaD / ${(2 * ROOM.corridor * ROOM.corridor).toFixed(1)} );\n\t\t\tarenaGlow = diffuseColor.rgb * vec3( 0.3, 0.52, 1.25 ) * arenaCold * ${ROOM.wash.toFixed(2)} * arenaNear + vec3( 0.5, 0.72, 1.3 ) * arenaCold * ${ROOM.burn.toFixed(2)} * exp( - arenaD / ${ROOM.beside.toFixed(1)} );\n\t\t\tarenaDark = 1.0 - ${ROOM.fall.toFixed(2)} * min( 1.0, arenaCold );
+\t\t\tfloat arenaNear = exp( - arenaD * arenaD / ${(2 * ROOM.corridor * ROOM.corridor).toFixed(1)} );\n\t\t\tarenaGlow = diffuseColor.rgb * vec3( 0.3, 0.52, 1.25 ) * arenaCold * ${ROOM.wash.toFixed(2)} * arenaNear + vec3( 0.5, 0.72, 1.3 ) * arenaCold * ${ROOM.burn.toFixed(2)} * exp( - arenaD / ${ROOM.beside.toFixed(1)} );\n\t\t\tarenaGlow *= smoothstep( ${ROOM.gap[0].toFixed(1)}, ${ROOM.gap[1].toFixed(1)}, arenaD );\n\t\t\tarenaDark = 1.0 - ${ROOM.fall.toFixed(2)} * min( 1.0, arenaCold );
 \t\t}
 \t\tif ( arenaW.a > 0.5 ) {
 \t\t\t// Where a slab is broken through, the picture looks under its upper left edge: the broken side of the slab shows there as a wall, copper at its top and lit at its foot, and past the wall lies the light itself.

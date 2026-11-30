@@ -1591,3 +1591,49 @@ JOIN-2 measured 23:38Z on 7d3a4569 (the BEHIND camera moved): face at 9845 69.6 
 - MEASURED: k-tube, k-blast, b-finish, b-boss-warm, b-boss-effects-session, k-shots EXIT 0 (48 passed); TSC EXIT 0.
 - Finger rim: no pale line on the fingers on the view from behind at 9846 (seen on the tile at real size); side-on at 9866 one line on the side turned to the beam, median 3 px over 23 row runs in the box x 1100 to 1300, y 480 to 690 (the box also holds rays, so the number is an upper reading).
 - NOT measured: the cost of the new body on the live site.
+
+## 03:02Z, the tube round, the boss dark in the light (orders of 02:36Z and of the first sheet of Preview 27)
+- The tube's line lies at 1.14 radii over the ground at least (TUBE.lift; it was 0.94, so the lower rim was cut by the ground). Body: white over the inner 57 percent, a blue band, a saturated rim; the edge falls off over the outer part only past the root.
+- A fourth draw of the same tube (TUBE.veil): the light in front of what stands inside, strongest on the beam's line, no new shader source.
+- The boss in the light (kit inBeam): near black, no hot rim, a thin edge of the beam's light on the side turned to the beam's line; within 20 to 64 px of the line the edge runs all round. The broad light on faces was tried and dropped: it made him pale all over.
+- Tongues: 5 on the body (4 at low), 2 where the beam meets the boss, 3 wisps behind the head, the head a round disc turned to the lens. They hook back and taper.
+- Ground: ROOM.gap keeps the ground dark under the tube, wash 0.4, burn 0.3.
+- Decision: the pieces' flight along the beam is not changed in this push; the lower band of the tube still reads paler than the upper one where other light lies over it (STATED from columns on 9866 and 9892).
+- Checks: 15 test files EXIT 0 (196 passed), TSC EXIT 0.
+
+## 03:37Z, fourth pass pushed (47401cb7), measured
+- Holds k-charge df2029bb and k-acting f16d398b. Checks on the joined tree: 20 test files EXIT 0 (248 passed), TSC EXIT 0.
+- The tube leaves the hands at their own height and climbs to 1.14 radii over the ground within 2.6 radii (uRise), so the root stays on the hands.
+- MEASURED, 9866, column x 1040 of 1920 (mean of 7 px): halo and rim above luma 115 to 157, band above 181 to 203, core 254, band below 202, rim below 104, gap 12 to 28, ground beyond the gap 44 to 70. The ground's pool is NOT at most half the rim there. The white reaches 0.84 of the half width below against 0.49 above at that column (it lies in the climb next to the hands).
+- MEASURED, 9863 from behind, white body across its line: 110 px at the far end, 143 px in the middle, 124 to 141 px at the hands' end (the boss covers part of it). At ba48305d: 102, 100 to 132, 108 to 130.
+- MEASURED live, software renderer, 4 cores, 960 by 540, warmed, pace 5 (the times say nothing about a graphics card; only the comparison counts). Beam frames, fire to break 5 + 0.3 s: low median 1,649.9 ms (ba48305d 1,549.9), longest 3,099.9 at 54.0 s (one frame, script 20.5 ms); medium median 2,124.9, longest 2,449.9; high median 2,291.6, longest 3,066.6. Fire frame script: low 95.3 ms (was 84.3), medium 100.1, high 102.9. Programs made from finish-arms on: low 4, medium 10, high 9, all between 50.9 and 51.6 s in the charge, none in the beam frames, none of the tube's.
+- Levels: low drops the halo and one body tongue (4 of 5); the veil, both walls, the head and the breakers stay at every level.
+- Not done: pass line (c); the pieces' flight along the beam; a thin ring round the hull on 10006 (seen on ba48305d too, source UNKNOWN); a thin arc at the hands in the HIT view (seen on ba48305d too, source UNKNOWN); tongues in the pushed-in ROOM view are 1 or 2 in view, not 5 to 7; the head's front at 9846 is pale and see-through, not brightest at its centre; scorch map half size and its growth under the tube.
+- figure.ts: this branch carries NEEDS commits 09b83d00, 735cd9d6 and 8d618371 there and adds nothing more.
+
+## Rulings of message 81 and after (written 05:10Z November 30)
+
+Heads pushed in this stretch: eb032cd2 (head solid, lower rim, tongues, no veil at low), 6cdefe57 (join of k-acting 48323a97), 0b2ffebc (crackle off while the beam is on, the Builder's order), 3cc186fc (the scorch asks no noise where the ground stays clean).
+
+Decisions.
+- The head (point 3). The dark oval and the dotted lines inside the white at 9846 were the boss's own smoke (the sprites of src/boss/look1/fx.ts with orders 39 and 40, the second drawn without a depth test), drawn after the tube. MEASURED by a probe: with those sprites hidden the oval and the dots are gone. The tube is now drawn after them (`TONGUE.over` 46, walls first, tongues and front last), the front is solid white to 0.85 of its radius and is drawn 4 radii nearer the lens than it stands once it has left the hands. One small dark piece nearer the lens than that still stands in front of it at 9846.
+- The pale half-clear dome left of the head at 9846 is not the beam: it stays with the head hidden (probe). It stands where the boss's glass is and is there at 9838 before the fire. Not changed.
+- The lower edge (point 4). The near wall is no longer pushed behind what stands in the tube (`uBack` 0 for it), and its blue rim is laid over the boss along the tube's lower half (`TUBE.under` 0.6). The far wall's rim band is wider (0.66 to 0.54). Tongues: `TUBE.tongues` [6, 4, 460], so 3 to 5 lie in the pushed-in view.
+- The low level drops the halo, two tongues and now the veil (the light laid in front of what stands inside); the near wall's light is in front of the boss at every level.
+- k-acting: 48323a97 only, by the Builder's word; f5fd3f38 is not taken.
+- The crackle: one line, `uCrackle = fx.beam ? 0 : fx.crackle`, in the charge part of fx.ts by the Builder's order. MEASURED: 0 px on 9755 and 9812, 11,309 px on 9858, 8,137 px on 9900.
+- The fire frame's cost. MEASURED with the browser's own record at low (unminified build, join 0b2ffebc): of 69.4 ms of script on the fire frame 36.6 ms were `paintScorch`, 35.0 of them in `edgeAt` and its noise, and 5.4 ms the upload of the scorch map. The scorch is painted over the whole charge, 12 to 140 ms a frame in that run, and the rows that fall on the fire frame change with where the frame falls, which is why single runs of the same tree differed by 30 ms. `clearOf` now tells a place clear of the scorch before any noise is asked. MEASURED: 0 px of 4 film frames differ (9858, 9900, 9934, 10006).
+
+Measures on the ONE head 4c582461 (k-charge 57a5432d, k-acting 48323a97, k-rocks 869aac11, the crackle line, my work), software renderer, 4 cores, 960 by 540, warmed, pace 5:
+- low, 3 runs: fire frame's script 56.1, 38.8, 48.2 ms (middle 48.2; the Builder's limit 84.3); beam frames median 1,583.3 to 1,649.9 ms, longest 1,966.7.
+- medium, 1 run: fire frame's script 51.1 ms; beam frames median 2,083.3, longest 2,449.8.
+- high, 1 run: fire frame's script 65.9 ms; beam frames median 2,233.3, longest 2,599.9.
+- Programs made from finish-arms on: low 4 (5 in one run), medium 10, high 9, all in the charge; pass line (c) is not met.
+- Tests: 20 files, 254 passed, each EXIT 0; TSC EXIT 0.
+
+Faults that stay (as of 05:38Z).
+- The scorch's inner rows cost 100 to 220 ms of script a frame during the charge at low on this machine (same on ba48305d). The halved map at low and medium is not done: the arena has no word of the level, and the way to it runs through files that are not mine.
+- At 9934 and 9962 the boss's body inside the tube reads paler than on 47401cb7, since the near wall now lies in front of it.
+- 9866 shows 2 to 3 tongues, 9892 shows 4.
+- The thin ring round the hull at 10006 and the pieces' flight along the beam are untouched.
+- Point 7's two probes were not run by me: the acting helper traced the wavy lines to the ground glow's crackle, which 0b2ffebc switches off while the beam is on.

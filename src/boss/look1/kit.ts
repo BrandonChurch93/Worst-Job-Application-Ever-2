@@ -284,6 +284,8 @@ export interface LookKit {
   ceramic: THREE.MeshPhysicalMaterial
   scorched: THREE.MeshPhysicalMaterial
   torn: THREE.MeshPhysicalMaterial
+  inBeam: THREE.MeshPhysicalMaterial
+  through: THREE.ShaderMaterial
   heated: THREE.MeshPhysicalMaterial[]
   cold: THREE.MeshPhysicalMaterial
   under: THREE.MeshPhysicalMaterial
@@ -324,6 +326,8 @@ export function lookKit(): LookKit {
     ceramic: m.ceramic,
     scorched: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x4a4744), roughness: 0.62, metalness: 0.7, specularIntensity: 0.5 })),
     torn: torn(),
+    inBeam: torn(IN_BEAM.rim, TORN.rim, TORN.colour, false, true),
+    through: through(),
     heated: TORN.heat.map((c, i) => { const h = torn(i / (TORN.heat.length - 1)); h.emissive.setRGB(c[0], c[1], c[2]); return h }),
     cold: torn(1, TORN.edge, TORN.grey, true),
     under: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6a6d72), roughness: 0.6, metalness: 0.4, specularIntensity: 0.5 }))
@@ -331,13 +335,63 @@ export function lookKit(): LookKit {
   return look
 }
 
+// What stands in the beam or before it: near black, no hot rim, and a thin edge of the beam's light on the side turned to the tube; inside the light, within `inside` px of the beam's line, the edge runs all round. `high`: how far above the ground the beam's line lies, px. `power`: how thin the edge is.
+export const IN_BEAM = { rim: 0, high: 58, inside: [20, 64], power: 3.5 } as const
 // A part the blast is tearing off: burnt dark, and hot where its faces turn away from the eye.
 export const TORN = { colour: 0x24211f, rim: [2.4, 0.6, 0.1], grey: 0x77726c, edge: [0.62, 0.6, 0.56], power: 4, heat: [[0.22, 0.03, 0.004], [0.6, 0.1, 0.012], [1.2, 0.26, 0.03], [1.9, 0.6, 0.08], [2.4, 1.2, 0.3], [2.8, 2, 0.9], [3, 2.7, 2]] } as const
 const BEAM_EDGE = { colour: [0.42, 0.56, 0.84], value: new THREE.Vector3() }
+// The beam's light on the edges turned to it: its colour, a place on the beam's line and the way the beam goes.
+const BEAM_FACE = { colour: [0.9, 1.15, 1.7], value: new THREE.Vector3() }
+const BEAM_FROM = { value: new THREE.Vector3(0, 0, IN_BEAM.high) }
+const BEAM_WAY = { value: new THREE.Vector3(1, 0, 0) }
 const NO_EDGE = { value: new THREE.Vector3() }
-export const beamEdge = (k: number): void => { BEAM_EDGE.value.set(BEAM_EDGE.colour[0]! * k, BEAM_EDGE.colour[1]! * k, BEAM_EDGE.colour[2]! * k) }
+export const beamEdge = (k: number, way?: readonly [number, number], from?: readonly [number, number]): void => {
+  BEAM_EDGE.value.set(BEAM_EDGE.colour[0]! * k, BEAM_EDGE.colour[1]! * k, BEAM_EDGE.colour[2]! * k)
+  BEAM_FACE.value.set(BEAM_FACE.colour[0]! * k, BEAM_FACE.colour[1]! * k, BEAM_FACE.colour[2]! * k)
+  if (way) BEAM_WAY.value.set(way[0], way[1], 0)
+  if (from) { BEAM_FROM.value.set(from[0], from[1], IN_BEAM.high); THROUGH_FROM.value.set(from[0], from[1], THROUGH.high) }
+}
 
-function torn(rim = 1, edge: readonly number[] = TORN.rim, colour: number = TORN.colour, beam = false): THREE.MeshPhysicalMaterial {
+// What stands inside the tube is laid once more over the tube's near wall: a dark shape at `strong` of full, within `inside` px of the beam's line, which lies `high` px over the ground (the tube's own radius and height at the figure's size in the finish), hot on the faces turned to the arrow. `order`: drawn after the tube's walls and before its tongues.
+export const THROUGH = { strong: 0.88, high: 106, inside: [100, 84], dark: [0.012, 0.014, 0.022], hot: [[1.7, 0.5, 0.08], [2.7, 2.3, 1.7]], power: 1.6, order: 47.75 } as const
+const THROUGH_K = { value: 0 }
+const THROUGH_FROM = { value: new THREE.Vector3(0, 0, THROUGH.high) }
+export const beamThrough = (k: number): void => { THROUGH_K.value = k }
+function through(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    uniforms: { uFrom: THROUGH_FROM, uWay: BEAM_WAY, uK: THROUGH_K },
+    vertexShader: /* glsl */ `
+      varying vec3 vView; varying vec3 vNormal;
+      void main() {
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vView = -mvPosition.xyz;
+        vNormal = normalMatrix * normal;
+        gl_Position = projectionMatrix * mvPosition;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uFrom; uniform vec3 uWay; uniform float uK;
+      varying vec3 vView; varying vec3 vNormal;
+      void main() {
+        vec3 eye = normalize(vView);
+        vec3 n = normalize(vNormal);
+        if (dot(n, eye) < 0.0) n = -n;
+        vec3 ax = normalize((viewMatrix * vec4(uWay, 0.0)).xyz);
+        vec3 to = (viewMatrix * vec4(uFrom, 1.0)).xyz + vView;
+        float along = -dot(to, ax);
+        to -= ax * dot(to, ax);
+        float within = smoothstep(${THROUGH.inside[0].toFixed(1)}, ${THROUGH.inside[1].toFixed(1)}, length(to)) * step(0.0, along) * uK;
+        float turn = 1.0 - clamp(dot(n, eye), 0.0, 1.0);
+        float hot = smoothstep(0.2, 0.9, -dot(n, ax)) * pow(turn, ${THROUGH.power.toFixed(2)});
+        float a = within * max(${THROUGH.strong.toFixed(2)}, hot);
+        if (a < 0.004) discard;
+        vec3 glow = mix(vec3(${THROUGH.hot[0].map((v) => v.toFixed(2)).join(', ')}), vec3(${THROUGH.hot[1].map((v) => v.toFixed(2)).join(', ')}), hot * hot);
+        gl_FragColor = vec4(mix(vec3(${THROUGH.dark.map((v) => v.toFixed(3)).join(', ')}), glow, hot), a);
+      }`
+  })
+}
+
+function torn(rim = 1, edge: readonly number[] = TORN.rim, colour: number = TORN.colour, beam = false, face = false): THREE.MeshPhysicalMaterial {
   const m = studio(new THREE.MeshPhysicalMaterial({ color: srgb(colour), roughness: 0.8, metalness: 0.4, specularIntensity: 0.3, side: THREE.DoubleSide }))
   const lit = m.onBeforeCompile
   const glow = { value: new THREE.Vector3(edge[0]! * rim, edge[1]! * rim, edge[2]! * rim) }
@@ -345,7 +399,10 @@ function torn(rim = 1, edge: readonly number[] = TORN.rim, colour: number = TORN
     lit.call(m, shader, renderer)
     shader.uniforms.tornRim = glow
     shader.uniforms.tornBeam = beam ? BEAM_EDGE : NO_EDGE
-    shader.fragmentShader = 'uniform vec3 tornRim;\nuniform vec3 tornBeam;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += tornRim * pow( 1.0 - clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 ), ${TORN.power.toFixed(2)} ) + tornBeam * pow( 1.0 - clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.6 );`)
+    shader.uniforms.tornFace = face ? BEAM_FACE : NO_EDGE
+    shader.uniforms.tornFrom = BEAM_FROM
+    shader.uniforms.tornWay = BEAM_WAY
+    shader.fragmentShader = 'uniform vec3 tornRim;\nuniform vec3 tornBeam;\nuniform vec3 tornFace;\nuniform vec3 tornFrom;\nuniform vec3 tornWay;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\tfloat tornTurn = 1.0 - clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 );\n\tvec3 tornAx = normalize( ( viewMatrix * vec4( tornWay, 0.0 ) ).xyz );\n\tvec3 tornTo = ( viewMatrix * vec4( tornFrom, 1.0 ) ).xyz + vViewPosition;\n\ttornTo -= tornAx * dot( tornTo, tornAx );\n\tfloat tornFar = length( tornTo );\n\tfloat tornSide = mix( 1.0, smoothstep( 0.0, 0.6, dot( normalize( normal ), tornTo / max( tornFar, 1.0 ) ) ), smoothstep( ${IN_BEAM.inside[0].toFixed(1)}, ${IN_BEAM.inside[1].toFixed(1)}, tornFar ) );\n\ttotalEmissiveRadiance += tornRim * pow( tornTurn, ${TORN.power.toFixed(2)} ) + tornBeam * pow( tornTurn, 2.6 ) + tornFace * pow( tornTurn, ${IN_BEAM.power.toFixed(2)} ) * tornSide;`)
   }
   m.customProgramCacheKey = () => 'wja-studio-torn'
   return m

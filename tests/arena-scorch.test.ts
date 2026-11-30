@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { PAGE } from '../src/arena/layout'
-import { SCORCH, aimOf, beamOf, beamShadow, chipsOf, crust, edgeAt, paintScorch, scorchFrom, scorchOf, scorchReach, shownAt } from '../src/arena/scorch'
+import { SCORCH, aimOf, beamOf, beamShadow, chipsOf, clearOf, crust, edgeAt, paintScorch, scorchFrom, scorchOf, scorchReach, shownAt } from '../src/arena/scorch'
 
 const W = 480, H = 270, SEED = 20261124
 const LINE = { x0: 420, y0: 640, x1: 960, y1: 650 }
@@ -248,5 +248,23 @@ describe('arena scorch', () => {
     expect(beamShadow(b, [{ x: 700, y: 400 }, { x: 760, y: 400 }], 60, false)!.y[2]!).toBeGreaterThan(above.y[2]!)
     expect(beamShadow(b, [{ x: 800, y: 500 }, { x: 800, y: 800 }], 240, true)).toBeNull()
     expect(beamShadow(b, [{ x: 800, y: 640 }, { x: 856, y: 640 }], 210, false)).toBeNull()
+  })
+
+  it('asks no noise where the ground stays clean for certain, and calls no place clear that the scorch reaches', () => {
+    const lines = [LINE, { x0: 1500, y0: 900, x1: 960, y1: 650 }, { x0: 300, y0: 300, x1: 960, y1: 650 }, { x0: 620, y0: 780, x1: 960, y1: 650 }]
+    let clear = 0, all = 0
+    lines.forEach((line, k) => {
+      const sc = scorchFrom(line)
+      for (let y = 2; y < PAGE.h; y += 7) {
+        for (let x = 2; x < PAGE.w; x += 7) {
+          all++
+          if (!clearOf(sc, x, y, 120)) continue
+          clear++
+          expect(edgeAt(sc, x, y, SEED + 31 * k).px).toBeGreaterThan(120)
+        }
+      }
+    })
+    // Most of the page is told clear without a noise.
+    expect(clear / all).toBeGreaterThan(0.5)
   })
 })

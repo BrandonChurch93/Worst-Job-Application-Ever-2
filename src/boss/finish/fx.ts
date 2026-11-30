@@ -8,7 +8,7 @@ import { STAND, tilt, type StandPose } from '../../cursor/stand/rig'
 import type { Fx } from './acting'
 import { CAMERA } from '../tune'
 import { look, room } from '../../post/look'
-import { beamHit, headOf, LAND, makeTube } from './tube'
+import { beamHit, headOf, LAND, makeTube, TONGUE } from './tube'
 
 export type Level = 'low' | 'medium' | 'high' | null
 
@@ -435,6 +435,10 @@ export function makeFinishFx(): FinishFx {
     m.visible = false
     object.add(m)
   })
+  tube.meshes.forEach((m, i) => {
+    m.renderOrder = TONGUE.over + i * 0.5
+    m.userData.order = m.renderOrder
+  })
   sunk.renderOrder = beam.renderOrder
   sunk.userData.order = beam.userData.order
   press.renderOrder = marks.renderOrder
@@ -527,7 +531,7 @@ export function makeFinishFx(): FinishFx {
       glowMat.uniforms.uTime!.value = time
       glowMat.uniforms.uK!.value = Math.min(1.2, Math.max(k, 0.55 * fx.crackle))
       glowMat.uniforms.uRing!.value = fx.ring
-      glowMat.uniforms.uCrackle!.value = fx.crackle
+      glowMat.uniforms.uCrackle!.value = fx.beam ? 0 : fx.crackle
       glowMat.uniforms.uCold!.value = fx.beam ? 1 : 0
       glowMat.uniforms.uDark!.value = 0.75 * Math.min(1, fx.crackle) * (1 - fx.ring)
       glowMat.uniforms.uBurst!.value = fx.burst

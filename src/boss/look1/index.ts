@@ -5,7 +5,7 @@ import { buildModel, type Model } from './model'
 import { CANNON, GUN, HATCH, SHIELD, WING, HULL } from './numbers'
 import { BEAMLIT, LEGLIT, BENT, BREAKS, DEFAULTS, GONE, K, LEFT, PIECES, lin, poseOf, smooth, thrown, type LookOptions, type Piece, type Pose, type Thrown } from './pose'
 import { hash01 } from '../../core/random'
-import { beamEdge, lookKit, setGlow } from './kit'
+import { beamEdge, beamThrough, lookKit, setGlow, THROUGH } from './kit'
 import { makeFx, type Fx } from './fx'
 import { poseGun } from './gun'
 import { makeShade } from './shade'
@@ -30,14 +30,14 @@ export interface BossLook {
 
 const char = (g: THREE.Object3D, on: boolean): void => g.traverse((o) => {
   const me = o as THREE.Mesh
-  if (!me.isMesh) return
+  if (!me.isMesh || me.userData.twin) return
   me.userData.own ??= me.material
   me.material = on ? lookKit().scorched : me.userData.own
 })
 
 const tear = (g: THREE.Object3D, on: boolean): void => g.traverse((o) => {
   const me = o as THREE.Mesh
-  if (!me.isMesh) return
+  if (!me.isMesh || me.userData.twin) return
   if (on) {
     me.userData.whole ??= me.material
     me.material = lookKit().torn
@@ -46,18 +46,18 @@ const tear = (g: THREE.Object3D, on: boolean): void => g.traverse((o) => {
 
 const dress = (g: THREE.Object3D, as: THREE.Material): void => g.traverse((o) => {
   const me = o as THREE.Mesh
-  if (!me.isMesh) return
+  if (!me.isMesh || me.userData.twin) return
   me.userData.whole ??= me.material
   me.material = as
 })
-// What stands in the light of the beam and has not gone yet: a dark shape with a hot rim. Its lamps keep their own light.
+// What stands in the light of the beam and has not gone yet: a dark shape with a thin edge of the beam's light on the side turned to the tube and no hot rim. Its lamps keep their own light.
 const shade = (g: THREE.Object3D): void => g.traverse((o) => {
   const me = o as THREE.Mesh
-  if (!me.isMesh) return
+  if (!me.isMesh || me.userData.twin) return
   const own = me.material as THREE.Material & { isMeshBasicMaterial?: boolean }
   if (own.isMeshBasicMaterial || own.transparent) return
   me.userData.whole ??= me.material
-  me.material = lookKit().torn
+  me.material = lookKit().inBeam
 })
 const heatOf = (heat: number): THREE.Material => { const k = lookKit(); return heat <= 0.02 ? k.cold : k.heated[Math.min(k.heated.length - 1, Math.floor(heat * k.heated.length))]! }
 const SPIN = new THREE.Vector3()
@@ -320,6 +320,26 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
   model.button.traverse((c) => { c.castShadow = true })
   object.add(figure)
   const kit = lookKit()
+  const twins: THREE.Mesh[] = []
+  const twinned = new Set<THREE.Mesh>()
+  for (const g of [model.body, ...model.legs.flatMap((l) => [l.upper, l.lower, l.foot])]) {
+    const solid: THREE.Mesh[] = []
+    g.traverse((c) => {
+      const me = c as THREE.Mesh
+      const own = me.material as THREE.Material & { isMeshBasicMaterial?: boolean }
+      if (me.isMesh && !twinned.has(me) && !own.isMeshBasicMaterial && !own.transparent) { twinned.add(me); solid.push(me) }
+    })
+    for (const me of solid) {
+      const twin = new THREE.Mesh(me.geometry, kit.through)
+      twin.userData.twin = true
+      twin.renderOrder = THROUGH.order
+      twin.userData.order = THROUGH.order
+      twin.visible = false
+      me.add(twin)
+      twins.push(twin)
+    }
+  }
+  let through = false
   const lit = [kit.hull, kit.wing, kit.hatch, kit.bezel, kit.steel, kit.gunBody, kit.gunBase, kit.plateLight, kit.limb, kit.under]
   const floor = new Map<THREE.Material, number>([[kit.plateLight, LEGLIT], [kit.limb, LEGLIT]])
   const fx: Fx = makeFx(o, ctx.level ?? null)
@@ -330,7 +350,11 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
     figure.position.set(p.x, p.y, 0)
     if (p.shown) { apply(model, figure, p); shade.pose(p) }
     for (const mat of lit) mat.emissive.copy(mat.color).multiplyScalar(p.shown ? (floor.get(mat) ?? 0) + BEAMLIT * p.lit : 0)
-    beamEdge(p.shown ? p.lit : 0)
+    const fin = view.finish ?? view.scorch
+    beamEdge(p.shown ? p.lit : 0, p.blow, fin ? [fin.x0 - 960, 540 - fin.y0] : undefined)
+    const inside = p.shown && p.gone > 0 ? p.lit : 0
+    beamThrough(inside)
+    if (inside > 0 !== through) { through = inside > 0; for (const t of twins) t.visible = through }
     fx.pose(view, p, light)
   }
   const dispose = (): void => {
