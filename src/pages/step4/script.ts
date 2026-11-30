@@ -78,7 +78,7 @@ const ROUND: Key[] = [
   [at(7869), COVER.x, COVER.y], [at(7930), 940, 880], [at(7975), RIGHT.x, 560, 'out'], [at(7984), RIGHT.x, 560],
   [at(8012), 1600, 815, 'line'], [at(8040), HIDE.x, HIDE.y, 'out'], [at(8088), HIDE.x, HIDE.y],
   [at(8104), 1328, 1018, 'line'], [at(8122), 960, 1030, 'line'], [at(8140), 520, 1000, 'line'], [at(8154), 478, 740, 'line'], [at(8166), CATCH.x, CATCH.y, 'line'],
-  [at(8178), 372, 527, 'line'], [at(8184), 292, 524, 'line'], [at(8207), 248, 522, 'out'], [at(8238), 248, 522], [at(8250), 220, 521], [at(8399), 220, 521], [at(8423), 226, 505], [at(8528), 256, 384], [at(8689), 256, 384], [at(8707), LEFT.x, LEFT.y]
+  [at(8178), 372, 527, 'line'], [at(8184), 292, 524, 'line'], [at(8207), 248, 522, 'out'], [at(8238), 248, 522], [at(8250), 256, 384, 'line'], [at(8689), 256, 384], [at(8707), LEFT.x, LEFT.y]
 ]
 
 export function makeScript(L: Step4Layout): FilmScript {
