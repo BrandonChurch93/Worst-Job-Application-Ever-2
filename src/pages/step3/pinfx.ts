@@ -3,7 +3,7 @@
 import type { Shape } from '../../stage/types'
 import { stepHz } from '../../config'
 import { APRON_Y, BALL, floorZ, table, tierAt, TIER_Y, W } from '../../table/layout'
-import { BLACKOUT, chance, COMET, FIRE, SCORCH, SMOULDER, STEAM, STORM, TRACK, TRAIL, WORKS } from '../../table/pinfx'
+import { BLACKOUT, chance, COMET, FIRE, SCORCH, SMOULDER, STEAM, STORM, TOWN, TRACK, TRAIL, WORKS } from '../../table/pinfx'
 import list from './film-events.json'
 
 export interface SceneEvent { frame: number; second: number; kind: string; event?: string; id?: string; ball: number; hard?: number; loot?: number; x?: number; y?: number; tier?: number }
@@ -138,14 +138,44 @@ export function darksOf(events: SceneEvent[]): number[][] {
   }
   return out.sort((a, b) => a[0]! - b[0]!)
 }
-export const DARKS = darksOf(EVENTS)
+// The blackouts of the film: a span that ends `on` an event is moved to the one nearest its end, and each carries how long the wave of its lamps coming back takes: `[from, to, x, y, serial, wave]`.
+function snapped(darks: number[][], events: SceneEvent[]): number[][] {
+  return darks.map((d) => {
+    const span = BLACKOUT.spans.find((s) => events[d[4]! - 1]?.kind === s.kind)
+    if (!span) return d
+    let to = d[1]!
+    if (span.on) {
+      let best = BLACKOUT.within
+      for (const e of events) if (e.kind === span.on && Math.abs(e.second - d[1]!) < best) { best = Math.abs(e.second - d[1]!); to = e.second }
+    }
+    return [d[0]!, to, d[2]!, d[3]!, d[4]!, span.wave]
+  })
+}
+export const DARKS = snapped(darksOf(EVENTS), EVENTS)
+// The town on fire: `[from, to, model]` for each building of `TOWN.on` that a burning ball strikes; `to` is when the gust that puts all out reaches it.
+export function townOf(events: SceneEvent[], burns: [number, number, number][]): number[][] {
+  const out: number[][] = []
+  TOWN.on.forEach((id) => {
+    const m = table.models.findIndex((x) => x.id === id)
+    if (m < 0) return
+    const first = events.find((e) => e.kind === 'strike' && e.id !== undefined && (e.id === id || e.id.startsWith(`${id}.`)) && burns.some(([b, from, to]) => b === e.ball && e.second >= from && e.second < to))
+    if (!first) return
+    const end = events.find((e) => e.kind === TOWN.out && e.second > first.second)
+    const box = table.models[m]!.box
+    const far = end && end.x !== undefined && end.y !== undefined ? Math.hypot(end.x - box[0] - box[2] / 2, end.y - box[1] - box[3] / 2) : 0
+    out.push([first.second, end ? end.second + far / TOWN.gust : Infinity, m])
+  })
+  return out
+}
+export const TOWNS = townOf(EVENTS, BURNS)
+const STRIKES = EVENTS.filter((e) => e.kind === 'strike' && e.x !== undefined && e.y !== undefined)
 
 // How the lamps stand at the second `t`, `along` of the way down a tier (0 at its top, 1 at its foot): their level (0 out, 1 on) and the flash they slam back with.
 export function lampsAt(t: number, along: number, darks: number[][] = DARKS): [number, number] {
-  for (const [from, to] of darks) {
-    if (t < from! || t >= to! + BLACKOUT.wave + BLACKOUT.back) continue
+  for (const [from, to, , , , wave] of darks) {
+    if (t < from! || t >= to! + (wave ?? BLACKOUT.wave) + BLACKOUT.back) continue
     if (t < from! + BLACKOUT.snap) return [1 - (t - from!) / BLACKOUT.snap, 0]
-    const back = to! + BLACKOUT.wave * Math.floor(Math.max(0, Math.min(0.999, along)) * BLACKOUT.steps) / BLACKOUT.steps
+    const back = to! + (wave ?? BLACKOUT.wave) * Math.floor(Math.max(0, Math.min(0.999, along)) * BLACKOUT.steps) / BLACKOUT.steps
     if (t < back) return [0, 0]
     return [1, BLACKOUT.over * Math.max(0, 1 - (t - back) / BLACKOUT.back)]
   }
@@ -230,7 +260,14 @@ function beats(out: Shape[], time: number): void {
         const y = (s.y + s.h / 2) / BALL
         const k = tierAt(clampY(y))
         const [level, flash] = lampsAt(time, (y - TIER_Y[k]!) / ((k < 2 ? TIER_Y[k + 1]! : APRON_Y) - TIER_Y[k]!))
-        s.v = [Math.min(1, s.v[0]! * level + flash), ...s.v.slice(1)]
+        // A lamp a ball has just struck stays lit in the dark.
+        const x = (s.x + s.w / 2) / BALL
+        let struck = 0
+        for (const e of STRIKES) {
+          const age = time - e.second
+          if (age >= 0 && age < BLACKOUT.struck && Math.hypot(e.x! - x, e.y! - y) < BLACKOUT.near) struck = Math.max(struck, 1 - age / BLACKOUT.struck)
+        }
+        s.v = [Math.min(1, s.v[0]! * Math.max(level, struck) + flash), ...s.v.slice(1)]
       }
     }
     out.push(mark('pinfx.dark', 0, TIER_Y[0]!, 0, [darkAt(time)]))
@@ -255,6 +292,13 @@ function beats(out: Shape[], time: number): void {
       const q = CUPS[b[2]!]!
       out.push(mark(`pinfx.bolt.${b[3]!}`, p.c[0], p.c[1], floorZ(p.tier), [since / STORM.bolt, b[3]!, time, q.c[0] * BALL, q.c[1] * BALL, floorZ(q.tier) * BALL]))
     }
+  }
+  for (const [from, to, m] of TOWNS) {
+    if (time < from! || time >= to! + TOWN.die) continue
+    const level = Math.min(1, (time - from!) / TOWN.rise) * (time <= to! ? 1 : Math.max(0, 1 - (time - to!) / TOWN.die))
+    const model = table.models[m!]!
+    const [x, y, w, h] = model.box
+    out.push({ id: `pinfx.roof.${m!}`, part: 'table-lights', kind: 'box', x: (x + w / 2) * BALL, y: (y + h / 2) * BALL, w: 0, h: 0, z0: (floorZ(model.tier) + (model.base ?? 0) + model.h) * BALL, z1: 0, tone: 'light', v: [level, m!, time, time - from!, w * BALL, h * BALL, Math.min(TOWN.most, model.h * TOWN.tall) * BALL, model.round ? 1 : 0, time > to! ? 1 : 0] })
   }
   for (const w of WORKED) {
     const age = time - w[0]! + (w[6] ? 0 : 0)

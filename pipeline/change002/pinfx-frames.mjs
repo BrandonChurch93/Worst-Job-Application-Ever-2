@@ -1,4 +1,4 @@
-// node pipeline/change002/pinfx-frames.mjs --event KIND [--id ID] [--nth N] [--ball B] [--format hd|preview] [--also kind:nth:after,...] [--before F] [--count 12] [--every 1] [--crop W,H] [--shrink S] [--centre X,Y] [--columns 6] [--whole F,F] [--name N] [--tier draft] [--keep] [--again]: a sheet of film frames in a row of the pinball scene, starting at an event of src/pages/step3/film-events.json (never at a frame number), drawn at 1920 by 1080 and shown as crops at real size round the ball, with whole frames under them (--whole F,F picks which) and the film frame written on every picture. --event KIND takes the N-th event of that kind (of ball B when given), --before F starts F frames ahead of it. The sheet is a PNG of at most 1.15 megapixels and 1500 pixels across, in out/work/sheets/pinfx-NAME.png; --keep also writes the whole frames into out/work/pinfx/NAME/, and --again lays the sheet out from those without drawing.
+// node pipeline/change002/pinfx-frames.mjs --event KIND [--id ID] [--nth N] [--ball B] [--format hd|preview] [--also kind:nth:after,...] [--before F] [--count 12] [--every 1] [--frames F,F,...] [--crop W,H] [--shrink S] [--centre X,Y] [--columns 6] [--whole F,F] [--name N] [--tier draft] [--keep] [--again]: a sheet of film frames in a row of the pinball scene, starting at an event of src/pages/step3/film-events.json (never at a frame number), drawn at 1920 by 1080 and shown as crops at real size round the ball, with whole frames under them (--whole F,F picks which) and the film frame written on every picture. --event KIND takes the N-th event of that kind (of ball B when given), --before F starts F frames ahead of it. The sheet is a PNG of at most 1.15 megapixels and 1500 pixels across, in out/work/sheets/pinfx-NAME.png; --keep also writes the whole frames into out/work/pinfx/NAME/, and --again lays the sheet out from those without drawing.
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
@@ -16,7 +16,8 @@ if (!event) {
   console.error(`no event "${kind}" number ${a.nth ?? 1} in film-events.json`)
   process.exit(1)
 }
-const count = Number(a.count ?? 12)
+const list = a.frames ? String(a.frames).split(',').map(Number) : null
+const count = list ? list.length : Number(a.count ?? 12)
 const every = Number(a.every ?? 1)
 const first = event.frame - Number(a.before ?? 0)
 const [cw, ch] = String(a.crop ?? '224,248').split(',').map(Number)
@@ -30,7 +31,7 @@ const shots = []
 const t0 = Date.now()
 const dir = at('out', 'work', 'pinfx', name)
 for (let i = 0; i < count; i++) {
-  const f = first + i * every
+  const f = list ? list[i] : first + i * every
   if (!session) {
     shots.push({ f, png: fs.readFileSync(path.join(dir, `${f}.png`)), cursor: JSON.parse(fs.readFileSync(path.join(dir, `${f}.json`), 'utf8')) })
     continue
