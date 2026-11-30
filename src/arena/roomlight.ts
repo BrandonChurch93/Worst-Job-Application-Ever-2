@@ -1,6 +1,7 @@
 // The film's room light for the boss scene: ONE curve of the film frame, 0 for day (the arena as it is approved, the look at the start) to 1 for storm dusk.
 // The sky's file; every other part only reads it. Its frames are the fight's cues by name and its clock is the film's one clock, both from the cue file. Outside a frame of the real film there is no film frame and the light is day: the live site and every still draw as they did.
 import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
+import { room } from '../post/look'
 
 // Every number of the curve.
 export const ROOM = {
@@ -54,3 +55,10 @@ export const setRoomStroke = (k: number): void => { stroke = Math.min(1, Math.ma
 
 // What is left of the room's own light for the picture now being drawn, 1 by day: the one factor the room's lights are multiplied by.
 export const roomDimNow = (): number => 1 - ROOM.dark * roomLightNow() * (1 - ROOM.strike * stroke * stroke)
+
+// Writes that factor to the room's lights. Called at the start of each film frame, so that the room darkens before the arena is there, again by the ground once the sky has said its stroke, and once when the frame is drawn, which puts day back.
+export const roomLightApply = (): void => {
+  const dim = roomDimNow()
+  room.light = dim
+  room.env = dim
+}
