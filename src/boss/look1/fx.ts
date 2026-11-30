@@ -602,7 +602,6 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       }
       const sa = age - GONE.shield[0] * TIMES.gone
       if (sa >= 0 && sa < 1.2) {
-        if (sa < 0.3) rings.add(hx3, hy3, 90, 120 + 620 * outCubic(sa / 0.3), 120 + 620 * outCubic(sa / 0.3), 0, [1, 0.9, 0.7], 0.9 * (1 - sa / 0.3))
         if (sa < 0.12) flash(hx3, hy3, 110, 300 * (1.3 - sa / 0.12), [1, 0.92, 0.8], 3 * (1 - sa / 0.12))
         for (let i = 0; i < 14; i++) {
           const f = flight(sa, 1, 260 + 420 * rnd(i, 141), 150, 3)
