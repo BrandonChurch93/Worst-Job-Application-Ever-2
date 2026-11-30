@@ -4,11 +4,13 @@ import { KEEP, nearKeep } from '../src/arena/clear'
 import { ARENA, PAGE, PANES, SLABS } from '../src/arena/layout'
 import { slabAt } from '../src/arena/lava/slabs'
 import { CUT, GLASS, halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
+import { ARROW, arrowHalts, nearArrow } from '../src/arena/wounds/arrow'
 import { WOUND_LIGHT, woundLights } from '../src/arena/wounds/lights'
 import { HOLES, SLAM_AT, WOUND, charHalf, cracksOf, edgeOf, inMouth, lumpAt, onEdge, rubbleOf, slamCracks, slamPlates, slamRubble, trench, trenchMolten, trenchRubble, wedgesOf } from '../src/arena/wounds/plan'
 import { makeFilmWounds } from '../src/arena/wounds'
 import { FILM_BREAKS, SWEEP } from '../src/boss/film/breaks'
 import { CUE, SCENE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
+import { arrowAt } from '../src/boss/film/path'
 import { setOldStands } from '../src/arena/wreck'
 
 vi.mock('../src/arena/wreck', async (real) => ({ ...(await real<typeof import('../src/arena/wreck')>()), setOldStands: vi.fn() }))
@@ -67,7 +69,8 @@ describe('the wounds of the boss arena in the film', () => {
   it('lifts pieces of floor at the rim of every blown hole, outside its mouth', () => {
     HOLES.forEach((o, n) => {
       const w = wedgesOf(o, n)
-      if (o.kind !== 'pit') expect(w.length).toBeGreaterThanOrEqual(WOUND.wedge.count[0])
+      // (a hole beside a place where the arrow rests later keeps that side of its rim flat)
+      if (o.kind !== 'pit' && !nearArrow(o.x + PAGE.w / 2, PAGE.h / 2 - o.y, o.born, o.r * 3)) expect(w.length).toBeGreaterThanOrEqual(WOUND.wedge.count[0])
       for (const x of w) {
         expect(inMouth(o, x.x, x.y)).toBe(false)
         expect(x.tip).toBeGreaterThan(0)
@@ -349,5 +352,27 @@ describe('the wounds of the boss arena in the film', () => {
     w.dispose()
     bare.dispose()
     fake.dispose()
+  })
+
+  it('keeps clear ground round the arrow wherever the film\'s script rests it', () => {
+    // The halts are read from the camera helper's arrowAt, no place of them is written here.
+    const halts = arrowHalts()
+    expect(halts.length).toBeGreaterThan(5)
+    for (const a of halts) {
+      const mid = arrowAt(Math.round((a.from + a.to) / 2))!
+      expect(Math.hypot(mid.x - a.x, mid.y - a.y)).toBeLessThanOrEqual(ARROW.gap / 2 + ARROW.slow)
+    }
+    // From the slam's hit to the fall the arrow rests for most of the time, so the gap is a real promise.
+    let rests = 0
+    for (let f = CUE.HIT2; f <= CUE.FALL; f++) if (halts.some((a) => f >= a.from && f <= a.to)) rests++
+    expect(rests / (CUE.FALL - CUE.HIT2)).toBeGreaterThan(0.7)
+    const page = (x: number, y: number) => ({ x: x + PAGE.w / 2, y: PAGE.h / 2 - y })
+    const line = trench()
+    const lumps = [...HOLES.flatMap((o, n) => rubbleOf(o, n)), ...slamRubble(0), ...trenchRubble(line)]
+    expect(lumps.length).toBeGreaterThan(200)
+    for (const l of lumps) { const p = page(l.x, l.y); expect(nearArrow(p.x, p.y, l.born, 0), `piece at ${Math.round(p.x)},${Math.round(p.y)} from ${l.born}`).toBe(false) }
+    for (const w of slamPlates(0)) { const p = page(w.x, w.y); expect(nearArrow(p.x, p.y, SLAM_AT.frame, 0)).toBe(false) }
+    HOLES.forEach((o, n) => { for (const w of wedgesOf(o, n)) { const p = page(w.x, w.y); expect(nearArrow(p.x, p.y, o.born, 0)).toBe(false) } })
+    for (const pane of paneCuts()) for (const sh of pane.shards) { const p = page(sh.x, sh.y); expect(nearArrow(p.x, p.y, sh.born, 0), `shard at ${Math.round(p.x)},${Math.round(p.y)} from ${sh.born}`).toBe(false) }
   })
 })

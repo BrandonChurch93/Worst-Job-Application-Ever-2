@@ -166,9 +166,17 @@ void main() {
   // What stays molten is not one flat colour: a dark crust in pieces with the bright melt between them.
   float crust = wNoise( vP * 0.17 ) * 0.7 + wNoise( vP * 0.47 ) * 0.3;
   float melt = heat * smoothstep( 0.32, 0.5, crust ) * ( 0.75 + 0.9 * crust );
-  vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, 0.54 + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
-  // Soot does not end on a line: it breaks up into flecks where it thins.
   float a = vCol.a;
+  float dayCap = 0.54;
+  if ( vLife.z > 2.5 ) {
+    // A molten patch: a ragged outline, red at its edge, yellow at its heart, by day as well.
+    float k = vCol.a + 0.7 * ( crust - 0.5 );
+    a = smoothstep( 0.2, 0.34, k );
+    melt = heat * ( 0.42 + 0.9 * smoothstep( 0.3, 0.95, k ) );
+    dayCap = 0.86;
+  }
+  vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
+  // Soot does not end on a line: it breaks up into flecks where it thins.
   float ragged = smoothstep( 0.2, 0.5, a + 0.62 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.34 * ( wNoise( vP * 0.42 ) - 0.5 ) );
   if ( vLife.y < 0.0 ) {
     // Thin soot is a warm brown, thick soot a grainy char.
@@ -220,11 +228,13 @@ const PIECE_VERTEX = /* glsl */ `
 attribute vec4 aLife;
 attribute vec3 aShape;
 varying vec3 vN;
+varying vec3 vOwn;
 varying vec3 vAt;
 varying vec3 vTint;
 varying vec4 vLife;
 void main() {
   vN = normalize( mat3( instanceMatrix ) * normal );
+  vOwn = normal;
   // Each piece has an outline of its own: narrowed toward one end, sheared, its broken end drawn to a point.
   vec3 at = position;
   at.y *= 1.0 + 1.1 * aShape.x * at.x;
@@ -247,6 +257,7 @@ uniform float uNight;
 uniform vec3 uKey;
 uniform float uLava;
 varying vec3 vN;
+varying vec3 vOwn;
 varying vec3 vAt;
 varying vec3 vTint;
 varying vec4 vLife;
@@ -255,17 +266,25 @@ void main() {
   float age = ( uFrame - vLife.x ) / 60.0;
   float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -max( 0.0, age ) / vLife.y );
   vec3 n = normalize( vN );
-  float top = step( 0.5, n.z );
-  // The broken faces are the page's pale ceramic; the top keeps the floor's glaze, charred toward the hole.
+  // The piece's own faces: its top is the floor's grey glaze, its sides and underside the dark rough body the floor breaks to.
+  float top = step( 0.5, vOwn.z ), under = step( 0.5, -vOwn.z ), side = 1.0 - top - under;
   float grain = 0.82 + 0.36 * wNoise( vAt.xy * 9.0 + vAt.z * 5.0 );
+  float rough = wNoise( vAt.xy * 23.0 + vAt.z * 17.0 );
+  // How deep under the top a point of a side lies, 0 to 1.
+  float deep = clamp( 0.5 - vAt.z, 0.0, 1.0 );
+  // The body: the arena helper's clay (pale at the top edge, dark within the first third), in layers, with dark splits.
+  vec3 clay = mix( vec3( 0.2, 0.185, 0.17 ), vec3( 0.075, 0.066, 0.06 ), smoothstep( 0.0, 0.33, deep ) ) * ( 0.8 + 0.3 * step( 0.5, fract( deep * 4.0 + 0.3 * rough ) ) ) * ( 0.55 + 0.9 * rough );
+  // The top: glaze, a little charred toward the broken end, chipped dark along its broken edges.
   float char = smoothstep( 0.1, -0.5, vAt.x );
-  vec3 base = vTint * mix( 1.0, mix( 1.0, 0.42, char ), top ) * grain;
+  float rim = max( smoothstep( 0.36, 0.5, abs( vAt.y ) + 0.1 * rough ), smoothstep( -0.3, -0.5, vAt.x - 0.12 * rough ) );
+  vec3 glaze = mix( vTint * mix( 1.0, 0.6, char ) * grain, clay * 1.4, rim * step( 0.35, rough + 0.5 * rim ) );
+  vec3 base = top * glaze + ( 1.0 - top ) * clay;
   vec3 col = base * ( 0.3 + 0.85 * max( 0.0, dot( n, uKey ) ) ) * uDim;
-  // The hole's light: on the end that hangs over it and on the underside; a thin hot line on the top's broken edge.
-  float inward = mix( max( 0.0, -n.z ) + 0.8 * smoothstep( -0.2, -0.5, vAt.x ) * ( 1.0 - top ), smoothstep( -0.38, -0.5, vAt.x ) * 0.8, top );
+  // The hole's light: on the underside and low on the broken faces that look into it; none on the top.
+  float inward = ( under + side * smoothstep( -0.1, -0.5, vAt.x ) * deep ) * 0.8;
   col += wLava( 0.3 + 0.45 * heat ) * heat * inward * vLife.z * ( 0.3 + 0.7 * uNight );
-  // The lava's light from below: on the underside and the broken faces, a little on the top's edge; the room's dark does not take it away.
-  col += vec3( 1.0, 0.4, 0.09 ) * uLava * base * ( 0.9 * max( 0.0, -n.z ) + 0.55 * ( 1.0 - abs( n.z ) ) + 0.16 * top );
+  // The lava's light from below, as on the arena helper's slabs: it rises with the depth of a side and is strongest on the underside. The room's dark does not take it away.
+  col += vec3( 1.5, 0.42, 0.05 ) * uLava * ( 0.5 * under + side * pow( deep, 3.2 ) ) * ( 0.3 + 0.7 * max( 0.0, -n.z + 0.4 ) );
   gl_FragColor = vec4( col, 1.0 );
 }
 `
@@ -296,13 +315,20 @@ ${LAVA}
 void main() {
   float age = max( 0.0, ( uFrame - uLife.x ) / 60.0 );
   float grain = 0.5 * wNoise( vAt.xy * 0.9 + vAt.z * 0.4 ) + 0.5 * wNoise( vAt.xy * 2.3 + 7.0 );
-  // Hottest in the middle of the cut, where the beam stayed longest; the rim has cooled to dark metal.
-  float mid = 1.0 - smoothstep( 0.15, 1.0, max( abs( vAt.x ), abs( vAt.y ) ) / uHalf );
-  float heat = ( uLife.z + ( 1.0 - uLife.z ) * exp( -age / uLife.y ) ) * smoothstep( 0.0, 0.75, vK ) * ( 0.25 + 0.95 * mid ) * ( 0.8 + 0.4 * grain );
+  // A dark face: the heat stays in its cracks and along its rim, where it meets what still burns. No lit field.
+  float ridge = 1.0 - abs( 2.0 * wNoise( vAt.xy * 0.2 + 3.0 ) - 1.0 );
+  float ridge2 = 1.0 - abs( 2.0 * wNoise( vAt.yx * 0.33 + 11.0 ) - 1.0 );
+  float crack = max( smoothstep( 0.86, 0.97, ridge ), 0.7 * smoothstep( 0.9, 0.98, ridge2 ) );
+  float out2 = max( abs( vAt.x ), abs( vAt.y ) ) / uHalf;
+  float rim = smoothstep( 0.82, 1.0, out2 ) * ( 0.5 + 0.5 * grain );
+  float left = uLife.z + ( 1.0 - uLife.z ) * exp( -age / uLife.y );
+  // For the first moments after the cut the whole face still glows dully, hottest in the middle.
+  float fresh = exp( -age / ( 0.35 * uLife.y ) ) * ( 1.0 - smoothstep( 0.1, 1.0, out2 ) ) * 0.45;
+  float heat = left * smoothstep( 0.0, 0.75, vK ) * ( crack * ( 0.75 + 0.5 * grain ) + 0.55 * rim + fresh );
   // By day nothing of it burns brighter than orange.
   vec3 hot = wLava( min( heat, 0.4 + 0.5 * uNight ) ) * ( 0.8 + 0.6 * uNight );
-  vec3 metal = mix( vec3( 0.06, 0.05, 0.05 ), vec3( 0.27, 0.26, 0.26 ), grain * vK ) * uDim;
-  gl_FragColor = vec4( mix( metal, hot, smoothstep( 0.08, 0.34, heat ) ), 1.0 );
+  vec3 metal = mix( vec3( 0.035, 0.03, 0.03 ), vec3( 0.16, 0.155, 0.155 ), grain * vK ) * uDim;
+  gl_FragColor = vec4( mix( metal, hot, smoothstep( 0.1, 0.4, heat ) ), 1.0 );
 }
 `,
     side: THREE.DoubleSide

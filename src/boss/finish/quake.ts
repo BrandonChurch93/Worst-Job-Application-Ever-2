@@ -35,6 +35,7 @@ export const QUAKE = {
   echoReach: 104,
   echoRocks: 14,
   echoAt: [[115, 112], [183, 140], [240, 185], [165, 190], [270, 86], [222, 80]] as const,
+  echoFilm: [[105, 130], [195, 150], [240, 170], [210, 210], [225, 90], [345, 130]] as const,
   echoDrift: 8,
   echoDrop: 1.25,
   echoBand: 24,
@@ -218,6 +219,8 @@ export function clearAt(x: number, y: number, half: number, boss?: { x: number; 
 export const bossClear = (x: number, y: number, half: number, boss: { x: number; y: number }): number => smooth((Math.hypot(x - boss.x, y - boss.y) - REACH - half) / QUAKE.echoBand)
 
 // A piece of the power-up comes up only where its hole may lie: elsewhere it is left out, never moved.
+export const piecesFilm = (): Rock[] => pieces().map((r, i) => ({ ...r, a: QUAKE.echoFilm[i]![0] * (Math.PI / 180), r: QUAKE.echoFilm[i]![1] }))
+
 export const pieceClear = (r: Rock, q: QuakeNow): boolean => clearAt(q.x + Math.cos(r.a) * r.r, q.y - Math.sin(r.a) * r.r, Math.max(r.size[0], r.size[1]) * 1.16, q.boss)
 
 // How much of a thrown stone is drawn while the beam burns, 0 to 1: nothing while it stands between the lens and the beam, that is while the line from the lens through it meets the beam beyond it, between the hands and the head. `at`, `eye` and the beam's start in the ground's frame; `half` the stone's half size.
@@ -595,6 +598,7 @@ export function makeQuake(): Quake {
   const segs = cracks().sort((a, b) => a.d0 - b.d0)
   const list = rocks()
   const broke = pieces()
+  const brokeFilm = piecesFilm()
   const along = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0)
   const quad = new THREE.PlaneGeometry(1, 1)
   const stone = chunk(3, 7, 0.8, 0.9)
@@ -722,7 +726,8 @@ export function makeQuake(): Quake {
       let b = 0
       let c = 0
       const sd = shadeData.array as Float32Array
-      broke.forEach((r, i) => {
+      const lifted = filmFrameNow() !== null ? brokeFilm : broke
+      lifted.forEach((r, i) => {
         const [rock, pit, split] = [torn[i]!, pits[i]!, splits[i]!]
         rock.visible = pit.visible = split.visible = false
         if (!q.echo) return
@@ -762,7 +767,7 @@ export function makeQuake(): Quake {
       for (let k = q.echo ? QUAKE.slabs + QUAKE.fists : 0; k < most; k++) {
         const r = list[k]!
         const at = rockAt(r, q)
-        if (q.echo && (broke.some((p) => Math.hypot(Math.cos(p.a) * p.r - at.x, Math.sin(p.a) * p.r - at.y) < Math.max(34, p.size[0] * 1.16 + 8)) || inBox(BAR, q.x + at.x, q.y - at.y, 8) || inBox(SLOT, q.x + at.x, q.y - at.y, 8) || (q.boss && Math.hypot(q.x + at.x - q.boss.x, q.y - at.y - q.boss.y) < SHAPE.guard + SHAPE.thick + 8))) continue
+        if (q.echo && (lifted.some((p) => Math.hypot(Math.cos(p.a) * p.r - at.x, Math.sin(p.a) * p.r - at.y) < Math.max(34, p.size[0] * 1.16 + 8)) || inBox(BAR, q.x + at.x, q.y - at.y, 8) || inBox(SLOT, q.x + at.x, q.y - at.y, 8) || (q.boss && Math.hypot(q.x + at.x - q.boss.x, q.y - at.y - q.boss.y) < SHAPE.guard + SHAPE.thick + 8))) continue
         const eye = at.lift > 0 ? s.fx.lens?.eye : undefined
         if (eye) at.scale *= smooth((Math.hypot(fx + at.x - eye[0], fy + at.y - eye[1], at.z - eye[2]) - QUAKE.near[0]) / (QUAKE.near[1] - QUAKE.near[0]))
         const lit = eye && q.fired >= 0 && filmFrameNow() !== null ? s.fx.beam : null

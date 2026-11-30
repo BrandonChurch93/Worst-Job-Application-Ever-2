@@ -518,6 +518,7 @@ export function makePage(): PageLogic {
       s.cy = io.cursor.y
       if (s.mode === 'film') {
         while (s.cue < film.reactions.length && s.time >= film.reactions[s.cue]!.at) io.cursor.react(film.reactions[s.cue++]!.name)
+        io.cursor.direct(s.time)
       }
       if (s.clock >= 0) {
         const was = s.clock - UNFOLD.crack

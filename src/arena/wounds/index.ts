@@ -10,12 +10,13 @@ import { studio } from '../../post/studio'
 import type { Emitter } from '../../real/types'
 import { lavaAt } from '../lava'
 import { slabMatrix } from '../lava/slabs'
-import { underlit } from '../lava/under'
+import { UNDER, underlit } from '../lava/under'
 import { ARENA, EYE, PAGE, SLABS } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import type { Kit } from '../props'
 import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands } from './stands'
+import { nearArrow } from './arrow'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamPlates, slamRubble, slabOf, trench, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
@@ -24,7 +25,8 @@ export interface FilmWounds { object: THREE.Group; pose(view: BossView, upright?
 // Where the room's one soft light comes from, in the arena's frame: the upper left.
 const KEY = new THREE.Vector3(-0.65, 0.6, 0.55).normalize()
 // The colours of what gives no light: the page's ceramic where it broke, what a blast chars, soot.
-const CERAMIC = [0.84, 0.83, 0.81] as const
+// The floor's own grey, for the tops of what breaks off it; no warm tint.
+const CERAMIC = [0.7, 0.71, 0.73] as const
 const CHAR = [0.15, 0.13, 0.12] as const
 const SOOT = [0.03, 0.026, 0.025] as const
 // Things that give no light keep at least this much of their colour in the dark room, so a hole stays darker than the dark floor and is still a hole.
@@ -258,13 +260,6 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   const T = WOUND.trench
   const line = trench()
   for (const l of trenchRubble(line)) rafts[l.slab]!.lumps.push(l)
-  // Molten patches in the char: each a lumpy streak with a dark rim that stays lit.
-  for (const c of trenchMolten(line)) for (const f of filed(c)) {
-    const raft = rafts[f.slab]!
-    band(raft.marks, f.crack.pts.map((q) => ({ x: q.x, y: q.y, w: q.w + 8 })), 0.3, 1, [0.03, 0.02, 0.018, 0.85], [c.born, 1, 0, 0], true)
-    band(raft.marks, f.crack.pts, 0.34, 1, [0.05, 0.03, 0.025, 1], [c.born, c.cool, c.hot, c.kept])
-    band(raft.glow, f.crack.pts.map((q) => ({ x: q.x, y: q.y, w: c.glow + q.w })), 0.5, 1.5, [1, 1, 1, 0.16], [c.born, c.cool, 1, c.kept], true)
-  }
   const across = [-1.05, -0.6, 0, 0.6, 1.05], fall = [0, 0.8, 1, 0.8, 0]
   const keyFlat = Math.hypot(KEY.x, KEY.y)
   for (let i = 0; i + 1 < line.length; i++) {
@@ -298,7 +293,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     for (const side of [-1, 1]) {
       if (h(i, side, 395) >= T.flecks) continue
       const far = side * (charHalf(i) + T.fleck[0] + (T.fleck[1] - T.fleck[0]) * h(i, side, 396) ** 1.4)
-      const long = 3 + 6 * h(i, side, 397), wide = 1 + 1.2 * h(i, side, 398), lean = 0.5 * (h(i, side, 399) - 0.5)
+      const long = 5 + 10 * h(i, side, 397), wide = 1.4 + 1.8 * h(i, side, 398), lean = 0.5 * (h(i, side, 399) - 0.5)
       const tx = -a.ny * Math.cos(lean) + a.nx * Math.sin(lean), ty = a.nx * Math.cos(lean) + a.ny * Math.sin(lean)
       const cx = a.x + a.nx * far, cy = a.y + a.ny * far
       const life = [a.born + 1, 1, 0, 0], colour = [...SOOT, 0.82]
@@ -306,12 +301,19 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       raft.marks.tri(c0, c1, c2)
       raft.marks.tri(c3, c2, c1)
     }
-    for (let k = 0; k < 2; k++) raft.glow.quad(p.glow[k]!, p.glow[k + 1]!, q.glow[k]!, q.glow[k + 1]!)
     if (i % (WOUND.puff.trench * 4) === 0) {
       const P = WOUND.puff
       raft.puffs.push({ x: a.x, y: a.y, z: -a.deep * 0.4, size: P.trenchSize * (0.7 + 0.6 * h(i, 1, 332)), born: a.born + 6, smoke: true, seed: h(i, 2, 332), far: P.trenchHigh[0] + (P.trenchHigh[1] - P.trenchHigh[0]) * h(i, 3, 332), wx: a.nx * 30 * (h(i, 4, 332) - 0.5), wy: a.ny * 30 * (h(i, 4, 332) - 0.5) })
       for (const side of [-1, 1]) raft.puffs.push({ x: a.x, y: a.y, z: 0, size: P.trenchSize * 0.9, born: a.born, smoke: false, seed: h(i, 5 + side, 332), far: 30 + 40 * h(i, 7 + side, 332), wx: side * a.nx, wy: side * a.ny })
     }
+  }
+  // Molten patches in the char, drawn after it so they lie on it: each a lumpy streak with a dark rim that stays lit.
+  for (const c of trenchMolten(line)) for (const f of filed(c)) {
+    const raft = rafts[f.slab]!
+    band(raft.marks, f.crack.pts.map((q) => ({ x: q.x, y: q.y, w: q.w + 8 })), 0.3, 1, [0.03, 0.02, 0.018, 0.85], [c.born, 1, 0, 0], true)
+    // The third number 3 marks a molten patch: its edge is ragged and its heart the hottest.
+    band(raft.marks, f.crack.pts, 0.34, 1, [0.05, 0.03, 0.025, 1], [c.born, c.cool, 3, c.kept], true)
+    band(raft.glow, f.crack.pts.map((q) => ({ x: q.x, y: q.y, w: c.glow + q.w })), 0.5, 1.5, [1, 1, 1, 0.16], [c.born, c.cool, 1, c.kept], true)
   }
 
   // The pillars the list breaks: stumps and fallen upper parts, each on the slab its foot stands on.
@@ -320,7 +322,8 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
 
   // The meshes, slab by slab.
   // What is thrown takes the lava's light from below, as the arena helper's standing things do.
-  const lit = keep(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.66, metalness: 0, specularIntensity: 0.45, flatShading: true }))))
+  // (a weak share of it: at full strength pale stone turns tan)
+  const lit = keep(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.8, metalness: 0, specularIntensity: 0.25, flatShading: true })), undefined, UNDER.strength * 0.3))
   const box = keep(pieceGeometry())
   const piece = keep(pieceStuff(KEY))
   const puff = keep(puffStuff())
@@ -349,7 +352,9 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       raft.boxes = m
       raft.group.add(m)
     }
-    if (raft.puffs.length) raft.group.add(order(new THREE.Mesh(keep(puffGeometry(raft.puffs)), puff), 46.2))
+    // No smoke or dust of the wreck over a resting arrow: smoke keeps rising for good, dust is gone in a second and a half.
+    const puffs = raft.puffs.filter((p) => !nearArrow(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.born, p.size * 0.5, p.smoke ? Infinity : p.born + 90))
+    if (puffs.length) raft.group.add(order(new THREE.Mesh(keep(puffGeometry(puffs)), puff), 46.2))
     if (raft.lumps.length) {
       const m = new THREE.InstancedMesh(stone, lit, raft.lumps.length)
       raft.lumps.forEach((l, i) => { const k = 0.32 + 0.68 * l.pale; m.setColorAt(i, col.setRGB(CHAR[0] + (CERAMIC[0] - CHAR[0]) * k, CHAR[1] + (CERAMIC[1] - CHAR[1]) * k, CHAR[2] + (CERAMIC[2] - CHAR[2]) * k)) })

@@ -5,6 +5,7 @@ import { hash01 } from '../../core/random'
 import { KEEP, nearKeep, pushClear } from '../clear'
 import { ARENA, PAGE, PANES, PILLARS } from '../layout'
 import { lx, ly, slabOf } from './plan'
+import { nearArrow, offArrow } from './arrow'
 
 export const CUT = {
   // The waist: the share of a pillar's height the cut goes through at its middle.
@@ -89,7 +90,9 @@ export function halfAt(c: PillarCut, age: number): { x: number; y: number; z: nu
 // The panes of glass. A shot goes through a pane and it bursts round the hole: it keeps tall jagged remains toward its two ends. The blast of the second stage knocks those down to low teeth with a few splinters left standing. The shards lie where they fall.
 export const GLASS = {
   // How thick the remains are drawn (the whole pane's sheet is ARENA.pane.thick; broken glass shows its thin edge).
-  thick: 6,
+  thick: 3,
+  // How much of the glass shows: on a standing face, along the broken edge, on a shard lying on the floor (0 to 1).
+  face: 0.07, line: 0.6, lying: 0.2,
   // After the shot, in shares of the pane's height: what stands at the ends, what is left at the hole; the hole's half width and the run over which the remains climb back up, px.
   shot: { ends: [0.2, 0.42], hole: [0.03, 0.09], gap: 58, climb: 150 },
   // After the blast: the ends, the low teeth between, how many splinters stand and how tall.
@@ -163,7 +166,9 @@ export function paneCuts(): PaneCut[] {
         // The arrow went through the hole and lies on its way: no shard comes to rest on that line.
         let down = mid - from - (hash01(b.id, j, 434) - 0.5) * far * 0.9
         if (shot && Math.abs(down - shot.y) < GLASS.lane + size) down = shot.y + (down >= shot.y ? 1 : -1) * (GLASS.lane + size)
-        const at = pushClear(p.x + way * far, down, size / 2, j % 2 === 0)
+        const free = offArrow(p.x + way * far, down, b.frame, size / 2)
+        let at = pushClear(free.x, free.y, size / 2, j % 2 === 0)
+        for (let k = 0; k < 3 && nearArrow(at.x, at.y, b.frame, 0); k++) at = offArrow(at.x, at.y, b.frame, size / 2 + 10 * k)
         shards.push({ x: lx(Math.min(PAGE.w - 12, Math.max(12, at.x))), y: ly(Math.min(PAGE.h - 12, Math.max(12, at.y))), size, wide: 0.45 + 0.8 * hash01(b.id, j, 435), turn: hash01(b.id, j, 436) * 6.283, born: b.frame, from, high: 30 + 90 * hash01(b.id, j, 437), three: j % 2 === 1 })
       }
     }
