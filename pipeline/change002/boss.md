@@ -1666,3 +1666,13 @@ Other findings.
 - Draw history: the same code gives 2,438 px off by one level at 10060 when 9846 is drawn earlier in the same run. Frames are compared only from runs with the same frame list, or each drawn alone.
 - The thin ring at 10006 is not the look's ring sprites (0 px change with them hidden). Its source is UNKNOWN.
 - Not done: the stone at 9846, the ring at 10006, the halved scorch map, the scorch growing along the beam's path, the wreck on the ground from above.
+
+## C8-S2 spike (branch agent/c8s-boss from ee2da368), written 08:39Z
+
+- One new file, `src/boss/look1/spike.ts`, holds all of it behind `SPIKE = { on, size, lens, sweep }`, each off as pushed. Decision: switches set by hand per drawing, because `makeBoss()` is made with no level and the film has no cue table yet.
+- Tall stance: `legIk` in `pose.ts` now takes the two leg lengths (defaults unchanged); the spike lays the legs again at 1.75 times the length, hull 24 lower and pitched 0.13.
+- Eye: a dark brow with a red slit and a white pupil on the hull's front edge, a red wedge on the floor toward the arrow. Furnace: two seams on the hull, a dark ring and an orange ring on the floor, 26 puffs, 46 embers, each a function of the view's time and `hash01`.
+- Sweep: 20 cut lines from the boss outward, one after another over 1.6 s, given to the view's `breaks` so the arena as it is cuts what they cross; the beam and the trench are drawn by the spike.
+- Outside my files, as one `NEEDS:` commit: `src/boss/viewof.ts` (one line adds the cut lines), `src/pages/step4/index.ts` (one line gives the low lens before the finish).
+- Found: `THREE.Sprite` is not drawn on this page (cause UNKNOWN), flat marks lower than about 3 px above the floor are not seen from above, additive light does not show on the pale floor.
+- Faults seen: from above the two floor rings do not show and the smoke sits as one blob on the hull; the slit is under the barrel; the boss is turned bodily to aim the sweep; nothing of the arena, the shade or the muzzle is scaled with 1.6.
