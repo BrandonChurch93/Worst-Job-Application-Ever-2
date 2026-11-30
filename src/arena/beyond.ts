@@ -19,9 +19,9 @@ import { toWorld } from '../stage/camera'
 export const BEYOND = {
   // noise: px a side of the one picture of noise all layers read.
   noise: 256,
-  // dome: its radius, inside the dusk's. deck: the cloud deck over it: how large the clouds are, how fast they drift, the share of the sky they leave open, their dark, the light of the burning ground on their undersides, the sky between them, the stroke's light in them, the cold horizon; how thin the warm band at the horizon is, toward which side of the page it lies (an angle), how much of the sky the charge takes away and over how many seconds after ARMS. patch: the cloud lit from inside round the top of a living bolt, as [radius on the deck, strength, the share of it that the flash keeps while the bolt is dark, how far down the trunk its middle lies as a share of the height]. wide: the share of the whole sky's flash, and of the room's, that is kept under a low lens, so the far side and the room stay dusk when the bolt is far off.
+  // dome: its radius, inside the dusk's. deck: the cloud deck over it: how large the clouds are, how fast they drift, the share of the sky they leave open, their dark, the light of the burning ground on their undersides, the sky between them, the stroke's light in them, the cold horizon; how thin the warm band at the horizon is, toward which side of the page it lies (an angle), how much of the sky the charge takes away and over how many seconds after ARMS. hush: through the power-up the pale band at the horizon is darkened, as [the share taken away at the horizon itself, how far above and below it the darkening reaches, as the square of the sight line's rise]. patch: the cloud lit from inside round the top of a living bolt, as [radius on the deck, strength, the share of it that the flash keeps while the bolt is dark, how far down the trunk its middle lies as a share of the height]. lit: that light is broken up, so it lies on puffs of cloud with dark between, as [how much finer the puffs are than the clouds, the two levels of the cloud's own noise between which a puff goes from dark to lit, the share of the light left between the puffs, the light on a cloud's thin edge]; the flare at FIRE keeps the unbroken light. wide: the share of the whole sky's flash, and of the room's, that is kept under a low lens, so the far side and the room stay dusk when the bolt is far off.
   dome: 2740,
-  deck: { size: 0.2, drift: [0.004, 0.0022], open: [0.36, 0.66], dark: [0.016, 0.021, 0.034], under: [0.5, 0.17, 0.05], gap: [0.045, 0.062, 0.105], bolt: [0.75, 0.85, 1.25], patch: [460, 0.85, 0.5, 0.25], wide: 0.2, rim: [0.075, 0.1, 0.16], band: 0.007, toward: 2.2, charge: 0.3, chargeIn: 1.5 },
+  deck: { size: 0.2, drift: [0.004, 0.0022], open: [0.36, 0.66], dark: [0.016, 0.021, 0.034], under: [0.5, 0.17, 0.05], gap: [0.045, 0.062, 0.105], bolt: [0.75, 0.85, 1.25], patch: [460, 0.85, 0.5, 0.25], lit: [3.3, 0.5, 0.72, 0.05, 0.9], wide: 0.2, rim: [0.075, 0.1, 0.16], band: 0.007, toward: 2.2, charge: 0.3, chargeIn: 1.5, hush: [0.75, 0.02] },
   // day: the same sky at room light 0: how much it is open, the cloud, the sky between and at the horizon, the far ground.
   day: { open: [0.52, 0.9], cloud: [0.86, 0.86, 0.87], gap: [0.5, 0.58, 0.7], rim: [0.84, 0.84, 0.82], field: [0.42, 0.41, 0.4] },
   // field: the far ground under the horizon: its dark, the colour of its burning veins, how large they are. It reads as distance: the veins glow less the farther out (glow: near the arena, far out; between `from` and `to` px from the middle of the page), wide stretches of crust have cooled (crust: the share of the glow they keep), and the ground goes into a cold haze toward the horizon (haze: its colour, how much of it at the most). top, side: the box of the picture, as shares of its height from the bottom and of its width from the left edge and mirrored from the right, in which the far ground gives way to the even haze, so nothing of it lies behind the health bar and its word. sky: how much of the veins' glow is left under the horizon of the sky's own far ground, and how much of that at the horizon itself. line: the low line of glow far out on the plain: its strength, how far from the middle of the page it lies, its half width (px).
@@ -69,8 +69,8 @@ export const BEYOND = {
   },
   // land: where a bolt lands: the hot point's width (px of a picture `bolt.ref` high) and its strength, the ring of dust that races off from it: how fast, how long it lasts, how wide its band, how much lighter the floor is in it.
   land: { flare: 56, gain: 1.6, speed: 2600, lasts: 0.45, band: 70, lift: 2.6 },
-  // pool: the power-up, from POWERUP to ROUND2. The room dims evenly (dim: by how much at full power) and the gold is the light of the scene: a pool of warm light on the floor round the arrow: how far it reaches, its colour at full power; the shadows of what stands, thrown outward from the arrow: how long and how dark at full power; the frames in which all of it goes at ROUND2. For a low lens: the clouds above the arrow turn slowly (turn: radians at the most; reach: how far out, px of the deck) round an opening (open: its radius) lit gold from below. lip: the opening's edge, as [the share of the radius inside which it is fully open, how far the cloud's shape moves the edge as a share of the radius, how wide the lit lip is as a share of the radius, how strong]; sky: how much of the light is in the open sky. low: under a low lens the shade over the floor is not drawn, so the pool is a disc of gold light lying on the floor under the arrow: its radius, its strength at full power, how high over the floor it lies.
-  pool: { wide: 760, dim: 0.35, colour: [0.9, 0.5, 0.1], shadow: 420, dark: 0.6, go: 30, turn: 1.3, reach: 3200, open: 900, gold: [0.95, 0.55, 0.12], lip: [0.6, 0.8, 0.5, 1], sky: 0.25, low: [320, 0.4, 3] },
+  // pool: the power-up, from POWERUP to ROUND2. The room dims evenly (dim: by how much at full power) and the gold is the light of the scene: a pool of warm light on the floor round the arrow: how far it reaches, its colour at full power; the shadows of what stands, thrown outward from the arrow: how long and how dark at full power; the frames in which all of it goes at ROUND2. For a low lens: the clouds above the arrow turn slowly (turn: radians at the most; reach: how far out, px of the deck) round an opening (open: its radius) lit gold from below. lip: the opening's edge, as [the share of the radius inside which it is fully open, how far the cloud's shape moves the edge as a share of the radius, how wide the lit lip is as a share of the radius, how strong]; sky: how much of the light is in the open sky. low: under a low lens the shade over the floor is not drawn, so the pool is a disc of gold light lying on the floor under the arrow: its radius, its strength at full power, how high over the floor it lies, the frames after POWERUP in which it comes; the horizon's band is darkened in step with it.
+  pool: { wide: 760, dim: 0.35, colour: [0.9, 0.5, 0.1], shadow: 420, dark: 0.6, go: 30, turn: 1.3, reach: 3200, open: 900, gold: [0.95, 0.55, 0.12], lip: [0.6, 0.8, 0.5, 1], sky: 0.25, low: [200, 0.4, 3, 20] },
   // wind: the charge, from ARMS to FIRE. The deck turns round the point above the arrow (turn: radians reached at FIRE, held until the ring closes) and opens there on lighter sky (open: the radius at ARMS and at FIRE, px of the deck), its under-side lit blue-white as the charge grows (lit); go: the frames in which the opening gives way to the blown ring at FIRE. flare: at FIRE the under-side is lit hard, as [radius on the deck, strength, frames]. lip and sky: as the pool's, here a hard edge with a thin bright lip. clear: how far from the health bar's box the lip stays, px of a picture 1920 wide; it fades to nothing over as much again.
   wind: { turn: 2.4, open: [900, 2600], lit: [0.75, 1.0, 1.7], go: 12, flare: [3200, 2.6, 3], lip: [0.86, 0.3, 0.1, 3.2], sky: 0.5, clear: 40 },
   // tear: how high the deck stands for what is cut in it. hole: the hole of clear sky over the Submit button from the WALK: its radius, where it stands from the button, the sky seen through it, the light on its rim.
@@ -128,8 +128,8 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
     uniforms: {
       uTex: { value: tex }, uK: { value: 0 }, uDusk: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uClear: { value: v3(look.background) },
       uDayOpen: { value: new THREE.Vector2(...BEYOND.day.open) }, uDayCloud: { value: v3(BEYOND.day.cloud) }, uDayGap: { value: v3(BEYOND.day.gap) }, uDayRim: { value: v3(BEYOND.day.rim) }, uDayField: { value: v3(BEYOND.day.field) },
-      uSize: { value: d.size }, uDrift: { value: new THREE.Vector2(...d.drift) }, uOpen: { value: new THREE.Vector2(...d.open) }, uDark: { value: v3(d.dark) }, uUnder: { value: v3(d.under) }, uGap: { value: v3(d.gap) }, uBolt: { value: v3(d.bolt) }, uBoltAt: { value: new THREE.Vector4(0, 0, d.patch[0], 0) },
-      uField: { value: v3(f.dark) }, uVein: { value: v3(f.vein) }, uFieldSize: { value: f.size }, uRim: { value: v3(d.rim) }, uBand: { value: d.band }, uToward: { value: d.toward }, uCharge: { value: 0 },
+      uSize: { value: d.size }, uDrift: { value: new THREE.Vector2(...d.drift) }, uOpen: { value: new THREE.Vector2(...d.open) }, uDark: { value: v3(d.dark) }, uUnder: { value: v3(d.under) }, uGap: { value: v3(d.gap) }, uBolt: { value: v3(d.bolt) }, uBoltAt: { value: new THREE.Vector4(0, 0, d.patch[0], 0) }, uLit: { value: new THREE.Vector4(d.lit[1], d.lit[2], d.lit[3], d.lit[4]) }, uFlared: { value: 0 },
+      uField: { value: v3(f.dark) }, uVein: { value: v3(f.vein) }, uFieldSize: { value: f.size }, uRim: { value: v3(d.rim) }, uBand: { value: d.band }, uToward: { value: d.toward }, uCharge: { value: 0 }, uHush: { value: new THREE.Vector2(0, d.hush[1]) },
       uEye: { value: new THREE.Vector2() }, uDeckHigh: { value: BEYOND.tear.high }, uTearDir: { value: new THREE.Vector2(1, 0) },
       uTearSky: { value: v3(BEYOND.tear.sky) }, uTearRim: { value: v3(BEYOND.tear.rim) }, uHole: { value: 0 }, uHoleAt: { value: new THREE.Vector2() }, uHoleWide: { value: BEYOND.tear.hole },
       uBlowAt: { value: new THREE.Vector2() }, uBlow: { value: new THREE.Vector4(0, BEYOND.blow.band, 0, BEYOND.blow.push) }, uBlowSky: { value: v3(BEYOND.blow.sky) }, uBlowRim: { value: v3(BEYOND.blow.rim) }, uBreak: { value: 0 },
@@ -141,8 +141,8 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
     fragmentShader: /* glsl */ `
       uniform sampler2D uTex; uniform float uK; uniform float uDusk; uniform float uTime; uniform float uFlash; uniform vec3 uClear;
       uniform vec2 uDayOpen; uniform vec3 uDayCloud; uniform vec3 uDayGap; uniform vec3 uDayRim; uniform vec3 uDayField;
-      uniform float uSize; uniform vec2 uDrift; uniform vec2 uOpen; uniform vec3 uDark; uniform vec3 uUnder; uniform vec3 uGap; uniform vec3 uBolt; uniform vec4 uBoltAt;
-      uniform vec3 uField; uniform vec3 uVein; uniform float uFieldSize; uniform vec3 uRim; uniform float uBand; uniform float uToward; uniform float uCharge;
+      uniform float uSize; uniform vec2 uDrift; uniform vec2 uOpen; uniform vec3 uDark; uniform vec3 uUnder; uniform vec3 uGap; uniform vec3 uBolt; uniform vec4 uBoltAt; uniform vec4 uLit; uniform float uFlared;
+      uniform vec3 uField; uniform vec3 uVein; uniform float uFieldSize; uniform vec3 uRim; uniform float uBand; uniform float uToward; uniform float uCharge; uniform vec2 uHush;
       uniform vec2 uEye; uniform float uDeckHigh; uniform vec2 uTearDir; uniform vec3 uTearSky; uniform vec3 uTearRim; uniform float uHole; uniform vec2 uHoleAt; uniform float uHoleWide;
       uniform vec4 uLip; uniform float uOpenSky; uniform vec4 uBarBox; uniform vec2 uBlowAt; uniform vec4 uBlow; uniform vec3 uBlowSky; uniform vec3 uBlowRim; uniform float uBreak; uniform vec2 uDome; uniform vec2 uUnderLit; uniform vec3 uDomeColour; uniform vec4 uTurn; uniform vec3 uGold;
       uniform vec3 uCell; uniform float uCellGain; uniform vec4 uSmoke; uniform vec4 uScud; uniform float uScudDark; uniform vec2 uHigh; uniform vec4 uFar; uniform vec2 uSide; uniform vec2 uLine; uniform vec4 uErupt;
@@ -186,7 +186,8 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
           float c2 = smoothstep(uScud.z, uScud.w, n2) * uScudDark * uDusk * smoothstep(0.02, 0.12, h) * (1.0 - inside);
           col = mix(col, uDark * 0.55 + uUnder * (0.1 + 0.3 * uSmoke.x) * warm * (1.0 - smoothstep(uScud.z, uScud.w + 0.1, n2)), c2);
           float pr = exp(-dot(q - uBoltAt.xy, q - uBoltAt.xy) / (uBoltAt.z * uBoltAt.z));
-          col += uBolt * uBoltAt.w * uDusk * (0.12 * pr + 0.88 * smoothstep(0.4, 0.5, pr * (0.5 + n))) * (0.3 + 0.7 * c) * (0.45 + 0.75 * n);
+          float puffs = smoothstep(uLit.x, uLit.y, texture2D(uTex, uv * ${BEYOND.deck.lit[0].toFixed(2)} + 0.11).r * 0.6 + n * 0.4);
+          col += uBolt * uBoltAt.w * uDusk * mix(pr * (uLit.z + puffs * puffs + uLit.w * edge), (0.12 * pr + 0.88 * smoothstep(0.4, 0.5, pr * (0.5 + n))) * (0.45 + 0.75 * n), uFlared) * (0.3 + 0.7 * c);
           float shaped = br + (n - 0.5) * uTurn.z * uLip.y;
           float open2 = uTurn.w * (1.0 - smoothstep(uTurn.z * uLip.x, uTurn.z, shaped));
           float lip = (mix(br, shaped, step(1.5, uLip.w)) - uTurn.z) / (uTurn.z * uLip.z);
@@ -230,6 +231,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         }
         col += uVein * burst * uErupt.y * boxed;
         col *= 1.0 - uCharge * (1.0 - uFlash * uFlash);
+        col *= 1.0 - uHush.x * exp(-h * h / uHush.y);
         float da = acos(clamp(dot(d, vec3(uTearDir, 0.0)), -1.0, 1.0)) / uDome.y;
         col += uDomeColour * uDome.x * exp(-da * da) * (h < 0.0 ? exp(h * 30.0) : 1.0);
         gl_FragColor = vec4(mix(uClear, col, uK), 1.0);
@@ -942,6 +944,7 @@ export function makeBeyond(seed: number): Beyond {
     skyMat.uniforms.uBoltAt!.value.w = bolt.visible && down ? BEYOND.deck.patch[1] * Math.max(glows, BEYOND.deck.patch[2] * flash.k) : 0
     const flared = frame !== null && frame >= CUE.FIRE && frame < CUE.FIRE + BEYOND.wind.flare[2]
     skyMat.uniforms.uBoltAt!.value.z = flared ? BEYOND.wind.flare[0] : BEYOND.deck.patch[0]
+    skyMat.uniforms.uFlared!.value = flared ? 1 : 0
     if (flared) {
       skyMat.uniforms.uBoltAt!.value.x = skyMat.uniforms.uBlowAt!.value.x
       skyMat.uniforms.uBoltAt!.value.y = skyMat.uniforms.uBlowAt!.value.y
@@ -963,7 +966,9 @@ export function makeBeyond(seed: number): Beyond {
     veilMat.uniforms.uRing!.value.set(landed * BEYOND.land.speed, BEYOND.land.band, landed >= 0 && landed < BEYOND.land.lasts ? BEYOND.land.lift * (1 - landed / BEYOND.land.lasts) * dusk : 0)
     veilMat.uniforms.uWheelAt!.value.set(view.arrow.x - PAGE.w / 2, PAGE.h / 2 - view.arrow.y)
     veilMat.uniforms.uWheel!.value.set(po.wide, po.dim, 0, power)
-    floorGoldMat.uniforms.uK!.value = po.low[1] * power * smooth(lowK * 4)
+    const came = frame === null ? 0 : smooth((f - CUE.POWERUP) / po.low[3]) * (1 - smooth((f - CUE.ROUND2) / po.go))
+    skyMat.uniforms.uHush!.value.x = BEYOND.deck.hush[0] * came
+    floorGoldMat.uniforms.uK!.value = po.low[1] * came * smooth(lowK * 4)
     floorGold.visible = floorGoldMat.uniforms.uK!.value > 0.004
     floorGold.position.set(view.arrow.x - PAGE.w / 2, PAGE.h / 2 - view.arrow.y, po.low[2])
     bedMat.uniforms.uTime!.value = t
