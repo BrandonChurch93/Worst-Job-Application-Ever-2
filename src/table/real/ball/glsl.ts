@@ -163,6 +163,7 @@ uniform float uTrue;
 uniform float uPlugTurn;
 uniform float uOpen;
 uniform float uGone;
+uniform float uFast;
 uniform float uBend;
 varying vec3 vO;
 varying vec3 vP;
@@ -414,19 +415,21 @@ void paint() {
 	float wall = band * ( 1.0 - smoothstep( 0.95, 0.995, rho ) );
 	col += wall * ( sky * ( 0.02 + uneven * ( 0.03 + 0.12 * pow( max( lightward, 0.0 ), 6.0 ) ) + 0.1 * uneven * pow( max( - lightward, 0.0 ), 8.0 ) ) + min( plain( uFloor ), vec3( 0.8 ) ) * 0.03 );
 	float fine = ( 1.0 - smoothstep( 0.0, 0.012, abs( rho - RIN - 0.022 ) ) ) * pow( max( lightward, 0.0 ), 2.0 ) + 0.6 * ( 1.0 - smoothstep( 0.0, 0.009, abs( rho - 0.955 ) ) ) * pow( max( - lightward, 0.0 ), 3.0 );
-	col += fine * ( sky * 0.3 + gather * 0.4 );
+	float calm = 1.0 - uFast;
+	col += fine * calm * ( sky * 0.3 + gather * 0.4 );
 	float veil = smoothstep( 0.42, RIN, rho ) * ( 1.0 - band );
 	col += veil * veil * ( sky * 0.08 * ( 0.25 + 0.75 * uneven ) + gather * 0.05 );
 	alpha = max( alpha, veil * veil * 0.05 );
 	float ring = ( 1.0 - smoothstep( 0.0, 0.035, abs( rho - RIN ) ) ) * pow( 0.5 + 0.5 * sin( th * 2.0 + 2.6 ), 2.0 );
+	ring *= calm;
 	col *= 1.0 - 0.22 * ring;
 	alpha = max( alpha, 0.26 * ring );
 
 	vec3 refl = sky * window( Np, rho, V, 0.64, 0.07, 0.24 ) * 0.3;
 	refl += plain( pane( Np, rho, V, - 1.0, 0.78, 0.03, 0.3, 0.0 ) ) * SOFT * 0.04;
 	refl += blobs( Np, rho, V, C, 0.83, 0.035, 0.24 ) * 0.45;
-	refl += sky * ( 0.8 * arc( la, rho, 0.35 + 0.3 * sin( ph ), 0.42, 0.775, 0.04 ) + 0.5 * arc( la, rho, - 0.9 + 0.3 * sin( ph + 1.3 ), 0.26, 0.885, 0.03 ) );
-	refl += ( sky * 0.5 + gather ) * 0.4 * arc( la, rho, 2.7 + 0.4 * sin( ph + 0.7 ), 0.4, 0.75, 0.04 );
+	refl += sky * calm * ( 0.8 * arc( la, rho, 0.35 + 0.3 * sin( ph ), 0.42, 0.775, 0.04 ) + 0.5 * arc( la, rho, - 0.9 + 0.3 * sin( ph + 1.3 ), 0.26, 0.885, 0.03 ) );
+	refl += ( sky * 0.5 + gather ) * 0.4 * calm * arc( la, rho, 2.7 + 0.4 * sin( ph + 0.7 ), 0.4, 0.75, 0.04 );
 	vec3 under = floorAt( vP, R ).rgb;
 	refl += mix( plain( under ), under, 0.5 ) * F * 0.9;
 	refl += lampsIn( R, vP, 0.7 ) * ( 0.3 + 0.9 * F ) * rimward;
@@ -435,20 +438,20 @@ void paint() {
 		refl += sky * uPress.w * ( 6.0 * pow( struck, 90.0 ) + 0.8 * pow( struck, 10.0 ) * band );
 	}
 	col += refl;
-	alpha = clamp( alpha + 0.012 + F * 0.6, 0.0, 1.0 );
+	alpha = clamp( alpha + 0.012 + F * 0.6 * calm, 0.0, 1.0 );
 
 	float lw = max( lightward, 0.0 );
 	float aw = max( - lightward, 0.0 );
-	float edge = smoothstep( 0.895, 0.94, rho ) * ( 1.0 - smoothstep( 0.95, 0.972, rho ) ) * ( 1.0 - 0.85 * smoothstep( 0.25, 0.75, lw ) );
+	float edge = smoothstep( 0.895, 0.94, rho ) * ( 1.0 - smoothstep( 0.95, 0.972, rho ) ) * ( 1.0 - 0.85 * smoothstep( 0.25, 0.75, lw ) ) * calm;
 	col = mix( col, col * 0.3 + plain( surround( R ) ) * 0.3, edge * 0.7 );
 	alpha = mix( alpha, 0.75, edge * 0.7 );
 	float taper = smoothstep( 0.5, 0.97, lw );
 	float near = smoothstep( 0.8 + 0.1 * ( 1.0 - taper ), 0.86 + 0.07 * ( 1.0 - taper ), rho ) * ( 1.0 - smoothstep( 0.935, 0.965, rho ) ) * smoothstep( 0.4, 0.75, lw ) * ( 0.2 + 0.8 * ( streak - 0.45 ) / 0.9 );
 	float far = smoothstep( 0.875, 0.9, rho ) * ( 1.0 - smoothstep( 0.93, 0.955, rho ) ) * smoothstep( 0.55, 0.95, aw );
-	vec3 crescent = sky * near * 0.5 + ( sky * 0.22 + gather * 0.5 ) * far;
+	vec3 crescent = ( sky * near * 0.5 + ( sky * 0.22 + gather * 0.5 ) * far ) * calm;
 	col += crescent;
 	alpha = max( alpha, min( 1.0, dot( crescent, vec3( 0.2126, 0.7152, 0.0722 ) ) * 1.5 ) );
-	float lip = smoothstep( 0.952, 0.974, rho ) * ( 1.0 - 0.5 * smoothstep( 0.985, 1.0, rho ) );
+	float lip = smoothstep( 0.952, 0.974, rho ) * ( 1.0 - 0.5 * smoothstep( 0.985, 1.0, rho ) ) * calm;
 	vec3 brim = sky * ( 0.2 + 0.8 * uneven * uneven ) * ( 0.08 + 0.6 * pow( lw, 2.0 ) + 0.3 * pow( aw, 4.0 ) ) + gather * 1.0 + min( plain( uFloor ), vec3( 0.8 ) ) * 0.05;
 	col = mix( col, brim, lip * 0.85 );
 	alpha = mix( alpha, max( 0.5, min( 1.0, dot( brim, vec3( 0.2126, 0.7152, 0.0722 ) ) * 2.0 ) ), lip * 0.85 );
@@ -457,9 +460,9 @@ void paint() {
 	float line = seamLine( glint );
 	vec3 Nb = normalize( N + vAxisY * 0.5 * sign( vO.y ) );
 	vec3 Rb = reflect( - V, Nb );
-	col += glint * 0.35 * ( softbox( Rb, 0.15 ) * SOFT * 0.14 + lampsIn( Rb, vP, 2.4 ) * 0.08 + uHaze * 2.0 + uFloor * 0.03 );
-	col += line * ( sky * 0.12 + uHaze );
-	alpha = max( alpha, 0.3 * line );
+	col += glint * 0.35 * calm * ( softbox( Rb, 0.15 ) * SOFT * 0.14 + lampsIn( Rb, vP, 2.4 ) * 0.08 + uHaze * 2.0 + uFloor * 0.03 );
+	col += line * calm * ( sky * 0.12 + uHaze );
+	alpha = max( alpha, 0.3 * line * calm );
 
 	gl_FragColor = vec4( col, alpha );
 }
@@ -519,8 +522,8 @@ void paint() {
 
 	float glint;
 	float line = seamLine( glint );
-	col += glint * 0.25 * ( softbox( reflect( - V, normalize( - N + vAxisY * 0.5 * sign( vO.y ) ) ), 0.15 ) * SOFT * 0.12 + uHaze * 2.0 + uFloor * 0.03 );
-	alpha = max( alpha, 0.08 * line );
+	col += glint * 0.25 * ( 1.0 - uFast ) * ( softbox( reflect( - V, normalize( - N + vAxisY * 0.5 * sign( vO.y ) ) ), 0.15 ) * SOFT * 0.12 + uHaze * 2.0 + uFloor * 0.03 );
+	alpha = max( alpha, 0.08 * line * ( 1.0 - uFast ) );
 	if ( uOpen < 0.002 && uTrue < 0.5 ) {
 		vec3 along = normalize( vView );
 		float mid = dot( vMid, along );

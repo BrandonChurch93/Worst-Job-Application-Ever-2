@@ -6,8 +6,8 @@ export const WAVE = { speed: 30, band: 1.6, seconds: [0, 0.3, 0.4, 0.75], reach:
 export const TRAIL = { long: 4.2, seconds: 0.3, wide: 0.8, points: 6 }
 // In a frenzy every `every`-th strike sets the tier's other cups off one after another, `gap` seconds apart, while the strike is younger than `seconds`.
 export const CHAIN = { every: 2, gap: 0.05, seconds: 0.4 }
-// Strikes that follow each other inside `seconds` build a heat from 0 to 1, full at `full` strikes; a full heat draws the sparks `sparks` times as long, the ring `ring` times as wide and the flash at the strike `core` times as big, and takes their colour `tint` of the way from gold to an electric blue.
-export const HEAT = { seconds: 0.5, full: 9, sparks: 1.3, ring: 1.4, core: 1.3, tint: 0.6 }
+// Strikes that follow each other inside `run` are a run and build a heat from 0 to 1, full at the strike that has `full` strikes of its run before it; the heat does not fall while the run goes on, and after its last strike it falls evenly to nothing at `seconds`; a full heat draws the sparks `sparks` times as long, the ring `ring` times as wide and the flash at the strike `core` times as big, and takes their colour `tint` of the way from gold to an electric blue.
+export const HEAT = { seconds: 0.5, full: 11, run: 0.25, sparks: 1.3, ring: 1.4, core: 1.3, tint: 0.6 }
 // The ring of the held instant on the hardest strike of a frenzy, a ring of added light round the ball: its radius runs evenly from the first to the second `ring` over `seconds`, and its light falls evenly to nothing on the way. It is a soft band, uneven round its turn (`SHOW` in `real/lights/show.ts`), `wide` across and never more than `most` pixels of the `picture`; where the picture's edge is nearer than the second radius, the light is gone by the edge. `level` is how bright its strongest place is at birth, against white.
 export const HELD = { ring: [0.75, 1.75], seconds: 0.1, wide: 0.12, most: 24, picture: [1920, 1080], level: 3 }
 

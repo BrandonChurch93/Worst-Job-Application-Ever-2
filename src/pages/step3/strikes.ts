@@ -50,10 +50,15 @@ export function noted(ring: number[] | undefined, t: number, e: TableEvent, k: S
   return [...kept, serial, t, e.x, e.y, k.hard, k.loot, lift]
 }
 
-// How hot a strike is, 0 to 1: how many strikes fell just before it.
+// How hot a strike is, 0 to 1: how many strikes of its run fell before it. A wait longer than `run` between two strikes counts the earlier ones for less, and for nothing from `seconds` on.
 export function heatOf(ring: number[], i: number): number {
   let n = 0
-  for (let j = 0; j < i; j += STRIKE.each) if (ring[i + 1]! - ring[j + 1]! <= HEAT.seconds) n++
+  let share = 1
+  for (let j = i; j >= STRIKE.each && share > 0; j -= STRIKE.each) {
+    const wait = ring[j + 1]! - ring[j - STRIKE.each + 1]!
+    share *= Math.max(0, Math.min(1, 1 - (wait - HEAT.run) / (HEAT.seconds - HEAT.run)))
+    n += share
+  }
   return Math.min(1, n / HEAT.full)
 }
 
