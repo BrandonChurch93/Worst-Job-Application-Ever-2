@@ -45,6 +45,10 @@ export const LAVA = {
     rise: 0.22, fall: 0.7, gravity: 1700, blobs: 110, clots: 0.34, rounds: 3, smoke: 18, smokeLife: 3.2, crown: 0.72,
     // drop: the radius of the fine spray and of a clot in a jet 400 px tall, px [least, more]; a taller jet throws bigger ones.
     spray: [2.2, 2.8], clot: [4.5, 5.5], dropsAt: 400,
+    // strand: what is thrown is drawn as a strand along its flight: its width as a share of its radius, its length in radii at rest, and the speed (px a second) that adds one radius of length to spray and to a clot.
+    strand: [0.62, 1.5, 120, 170] as readonly number[],
+    // smokeEarly: above 1 the puffs of a jet crowd toward its start. pool: the round at the foot of a slam's or a split's jet, its radius in jet widths, its spill as a share of the jet's height and at most in px.
+    smokeEarly: 1.8, pool: [2.2, 0.24, 90] as readonly number[],
     // The splash of a drop that lands: how many droplets its crown has, how long it lasts, how far out and how high it goes as a multiple of the drop's radius.
     crownDrops: 7, crownSeconds: 0.26, crownOut: 3.4, crownHigh: 3.2,
     // The light a jet throws on the floor: how far, as a share of its height and at the least in px, and how strong by day and in the dark room.
@@ -790,7 +794,7 @@ function jetFloorStuff(): THREE.ShaderMaterial {
 function dropStuff(): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true })
   m.onBeforeCompile = (shader) => {
-    shader.vertexShader = 'varying float vDropFace;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
+    shader.vertexShader = 'varying float vDropFace;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed.xy *= mix( 0.22, 1.0, smoothstep( -1.0, 0.45, position.z ) );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
     shader.fragmentShader = 'varying float vDropFace;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.rgb *= vec3( 0.6, 0.42, 0.3 ) + vec3( 0.62, 0.9, 1.7 ) * pow( vDropFace, 2.0 );')
   }
   m.customProgramCacheKey = () => 'lava-drop'
@@ -843,7 +847,7 @@ export function makeLava(seed: number): Lava {
     const own = lyingUniforms()
     const pair = [lyingStuff(own, 0, true)]
     // Before the second stage the seams are hardly filled: a jet leaves a small pool.
-    const geo = round([{ x: g.x, y: g.y, r: g.width * 1.6, reach: g.why === 'slam' || g.why === 'split' ? Math.min(46, g.height * 0.14) : g.height * 0.36 }])
+    const geo = round([{ x: g.x, y: g.y, r: g.width * (g.why === 'slam' || g.why === 'split' ? LAVA.geyser.pool[0]! : 1.6), reach: g.why === 'slam' || g.why === 'split' ? Math.min(LAVA.geyser.pool[2]!, g.height * LAVA.geyser.pool[1]!) : g.height * 0.36 }])
     const from = lying.length
     lay(geo, pair, 6.4)
     return { meshes: lying.slice(from), geo, pair, u: own }
@@ -1080,8 +1084,8 @@ export function makeLava(seed: number): Lava {
             const speed = ahead.length() / dt
             turn.setFromUnitVectors(zAxis, ahead.normalize())
             const r = th.r * (1 - 0.35 * clamp01(age / th.air))
-            // Drawn out along its flight.
-            size.set(r, r, r * (1.2 + speed / (th.clot ? 520 : 300)))
+            // Liquid in flight: a thin strand drawn out along its arc while it is fast, a small bead at the top of the arc.
+            size.set(r * LAVA.geyser.strand[0], r * LAVA.geyser.strand[0], r * (LAVA.geyser.strand[1] + speed / (th.clot ? LAVA.geyser.strand[3] : LAVA.geyser.strand[2])))
             m4.compose(at, turn, size)
             blobs.setMatrixAt(n, m4)
             const hot = 1 - 0.7 * clamp01(age / th.air)
@@ -1153,7 +1157,8 @@ export function makeLava(seed: number): Lava {
       for (let k = 0; k < puffs; k++) {
         const at0 = i * puffs + k
         const id = i * 977 + k
-        const phase = (k / puffs + 0.05 * hash(seed, id, 11)) * life
+        // The first of them come with the jet itself, so that dark smoke stands over its head from the start.
+        const phase = (Math.pow(k / puffs, LAVA.geyser.smokeEarly) + 0.02 * hash(seed, id, 11)) * life
         const turnOf = Math.floor((t - phase) / life)
         const age = t - phase - turnOf * life
         const born = phase + turnOf * life
