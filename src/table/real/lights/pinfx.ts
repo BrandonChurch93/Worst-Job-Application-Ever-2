@@ -99,6 +99,7 @@ uniform float uDark;
 uniform float uComet;
 uniform float uBall;
 uniform vec3 uFoam;
+uniform float uRim;
 uniform vec3 uRail;
 uniform float uSteelDim;
 uniform float uCrowd;
@@ -199,7 +200,9 @@ void main() {
     float head = (1.0 - smoothstep(uBerth.x, uBerth.x * (1.15 + 0.75 * lick), off)) * (1.0 - smoothstep(0.0, 0.3, tail)) * smoothstep(0.1, 0.4, dens) * smoothstep(0.25, 0.7, lick) * uGuard * (1.0 - steel);
     // The comet of the last shot: all the fire near its head is white-hot.
     head = max(head, uComet * vQ.w * smoothstep(0.25, 0.7, bare) * (1.0 - smoothstep(0.0, 0.14, tail)) * (1.0 - steel));
-    rgb = mix(rgb, vec3(1.5, 1.5, 1.4), max(heart, head * 0.9) * (1.0 - steel) * mix(1.0, zone, cm));
+    // The comet's one white tongue hangs on the ball: whitest at the rim, gone a ball behind it, so no white patch stands loose in the tail.
+    float hung = cm * zone * smoothstep(0.15, 0.55, dens) * (1.0 - smoothstep(0.45, 1.1, backBy)) * 0.85;
+    rgb = mix(rgb, vec3(1.5, 1.5, 1.4), max(max(heart, head * 0.9) * (1.0 - steel) * mix(1.0, zone * (1.0 - smoothstep(0.6, 1.1, backBy)), cm), hung));
     rgb *= mix(1.0, uSteelDim, steel);
     // Only the first third of the tail is solid; the rest thins to nothing.
     a *= mix(0.85, 1.0, smoothstep(0.1, 0.5, heat)) * level * (1.0 - mix(0.55 * tail * tail, 0.95 * smoothstep(0.33, 1.0, tail), uCrowd));
@@ -337,7 +340,12 @@ void main() {
   float keep = kind > 10.5 && kind < 12.5 ? 1.0 : mix(1.0, max(front, behind), uGuard);
   // In the comet the ball's rim is seen all the way round: its fire is thin where it crosses the rim.
   float cmk = kind > 0.5 && kind < 1.5 ? clamp(vQ.w, 0.0, 1.0) : 0.0;
-  keep = min(keep, mix(1.0, mix(0.22, 1.0, smoothstep(uBerth.x * 1.12, uBerth.x * 1.6, off)), cmk * uGuard));
+  // Less thin in the white tongue straight behind the ball, which must hang on the rim; the dark line below keeps the rim there.
+  vec3 relH = vView - vHero;
+  vec3 wyH = normalize(vWay + vec3(0.0, 0.0, 0.00001));
+  float backH = -dot(relH, wyH) / uBall;
+  float tongueH = smoothstep(0.0, 0.35, backH) * (1.0 - smoothstep(0.14, 0.3, length(relH - wyH * dot(relH, wyH)) / uBall));
+  keep = min(keep, mix(1.0, mix(mix(0.22, 0.6, tongueH), 1.0, smoothstep(uBerth.x * 1.12, uBerth.x * 1.6, off)), cmk * uGuard));
   // And nothing of it stands ahead of the ball in the way it goes, save a thin hot rim: no fin on the leading side.
   vec3 fore = ray * dot(ray, vHero) - vHero;
   // The way it goes as the picture shows it: what of it points at the camera does not count.
@@ -346,7 +354,10 @@ void main() {
   float lead = dot(fore, wayS / max(seen, 0.0001)) / uBall;
   // From the first frames of the comet on, in full: the cut does not wait for the comet to grow.
   keep = min(keep, mix(1.0, 1.0 - smoothstep(0.4, 0.5, lead), min(1.0, cmk * 8.0) * uGuard * smoothstep(0.15, 0.4, seen)));
-  gl_FragColor = vec4(rgb * keep, a * keep);
+  // Where the comet's fire lies under the ball's rim, a thin dark line just inside the rim keeps the rim readable: only as strong as the fire there, so it is no ring.
+  float cut = 1.0 - smoothstep(0.4, 0.5, lead) * smoothstep(0.15, 0.4, seen);
+  float line = smoothstep(uBall * 0.41, uBall * 0.445, off) * (1.0 - smoothstep(uBall * 0.485, uBall * 0.52, off)) * cmk * uGuard * smoothstep(0.08, 0.45, a) * uRim * cut;
+  gl_FragColor = vec4(rgb * keep * (1.0 - line) + vec3(0.07, 0.04, 0.025) * line, a * keep + line * (1.0 - a * keep));
 }`
 
 interface Built { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; at: Float32Array; axis: Float32Array; p: Float32Array; q: Float32Array; mat: THREE.ShaderMaterial }
@@ -369,7 +380,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uWay: { value: new THREE.Vector3() } },
+    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uWay: { value: new THREE.Vector3() } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
