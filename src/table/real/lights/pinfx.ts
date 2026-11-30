@@ -7,6 +7,7 @@ import { zoneAt } from '../../draw'
 import { BALL } from '../../layout'
 import { BLACKOUT, CALM, chance, COMET, CUP, FIRE, RAIL, TOWN, FLAME_CLEAR, FLAME_STEEL, LIGHT_CLEAR, LIGHT_STEEL, ROOT_CLEAR, SCORCH, STEAM, STORM, TRACK, TRAIL, WORKS } from '../../pinfx'
 import { local, zones, type Zone } from '../zone'
+import { CUP as CUP_SIZE } from '../play/bumpers'
 
 const BALLS = 8
 const EACH = FIRE.flames + FIRE.smoke + FIRE.embers + 4 + 2 * RAIL.frames
@@ -881,11 +882,14 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         const up = span(CUP.up, chance(i, id * 31 + 133)) * BALL * strong
         const vx = dx * out - dy * side
         const vy = dy * out + dx * side
-        const zz = at[2] + CUP.tall + up * t - 0.5 * CUP.fall * BALL * t * t
+        // It leaves the rim where the rim is at that moment: the cup hops when it is hit (the pinball scene's hop, handed over with the shape).
+        const late = age - t
+        const hop = (v[6] ?? 0) * (1 - (1 - Math.min(1, late / Math.max(v[7] ?? 1, 0.001))) ** 2)
+        const zz = at[2] + CUP_SIZE.rimZ + hop + up * t - 0.5 * CUP.fall * BALL * t * t
         if (zz < at[2] + 2) continue
         const vz = up - CUP.fall * BALL * t
         const big = chance(i, id * 31 + 135)
-        put(at[0] + dx * r * CUP.rim + vx * t, at[1] + dy * r * CUP.rim + vy * t, zz, vx * CUP.long, vy * CUP.long, vz * CUP.long, span(CUP.wide, big * big) * BALL, t / CUP.life, chance(i, id * 31 + 136), 13, 1 - Math.pow(t / CUP.life, 3), CUP.coffee)
+        put(at[0] + dx * CUP_SIZE.lidR * CUP.rim + vx * t, at[1] + dy * CUP_SIZE.lidR * CUP.rim + vy * t, zz, vx * CUP.long, vy * CUP.long, vz * CUP.long, span(CUP.wide, big * big) * BALL, t / CUP.life, chance(i, id * 31 + 136), 13, 1 - Math.pow(t / CUP.life, 3), CUP.coffee)
       }
     } else if (s.id.startsWith('pinfx.works.')) {
       const id = Math.round(v[1]!)
@@ -1003,7 +1007,7 @@ void main() {
     float cool = vQ.z;
     vec3 hot = vQ.y > 0.5 ? mix(uSteel[1], uSteel[3], cool * cool) : mix(uClear[1], uClear[3], cool * cool);
     rgb = hot * crack * cool * soot * (0.6 + 0.4 * sin(uTime * 9.0 + seed * 40.0 + grain * 12.0)) * 1.4;
-  } else if (vP.w > 1.5) {
+  } else if (vP.w > 1.5 && vP.w < 2.5) {
     // A piece of the scorched trail: a solid ragged burn, black in the middle, with cinders that glow as points and cool to red, then to nothing.
     float grain = fbm(vUv * 3.2 + seed * 17.0);
     float soot = 1.0 - smoothstep(0.3, 0.86, r + (grain - 0.5) * 0.7);
@@ -1012,6 +1016,12 @@ void main() {
     float dots = smoothstep(0.6, 0.74, fbm(vUv * 6.0 + seed * 59.0)) * soot;
     vec3 hot = vQ.y > 0.5 ? mix(uSteel[0], uSteel[2], cool * cool) : mix(uClear[0], uClear[2], cool * cool);
     rgb = hot * dots * cool * (0.55 + 0.45 * sin(uTime * 8.0 + seed * 40.0 + grain * 14.0)) * 1.3 + hot * soot * cool * cool * 0.12;
+  } else if (vP.w > 2.5) {
+    // The light of a cup's lamp on the floor: a warm amber pool laid on the floor, not added to it, so it shows on a pale floor too; soft and uneven, with no edge, strongest near the ring.
+    float n = fbm(vUv * 2.6 + seed * 7.0);
+    float d = max(0.0, 1.0 - r * (0.9 + 0.3 * n));
+    a = smoothstep(0.0, 0.75, d) * (0.7 + 0.3 * d) * vQ.x;
+    rgb = vQ.yzw * a;
   } else {
     // The pool of light: soft and uneven, added to the floor.
     float n = fbm(vUv * 2.2 + seed * 7.0 + vec2(uTime * 0.9, -uTime * 0.6));
@@ -1023,7 +1033,7 @@ void main() {
 
 interface Floor { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; at: Float32Array; p: Float32Array; q: Float32Array; mat: THREE.ShaderMaterial }
 const floors = new WeakMap<THREE.Object3D, Floor>()
-const MOST_FLOOR = SCORCH.marks + TRAIL.points + BALLS
+const MOST_FLOOR = SCORCH.marks + TRAIL.points + BALLS + CUP.pools
 
 function buildFloor(group: THREE.Object3D): Floor {
   const geo = new THREE.InstancedBufferGeometry()
@@ -1186,7 +1196,10 @@ export function posePinfx(group: THREE.Object3D, z: Zone, ctx: RealContext): voi
   const marks: Shape[] = []
   for (const s of ctx.list) if (s.id.startsWith('pinfx.mark.') && s.v && s.v.length >= 4 && zoneAt(s.y) === z.id) marks.push(s)
   const trail = ctx.byId.get('pinfx.trail')
-  if (marks.length === 0 && pools.length === 0 && !trail) {
+  // The lamps of the cups that were hit, on this tier.
+  const lamps: Shape[] = []
+  for (const s of ctx.list) if (s.id.startsWith('pinfx.cup.') && s.v && s.v.length >= 6 && s.v[0]! < CUP.pool && zoneAt(s.y) === z.id) lamps.push(s)
+  if (marks.length === 0 && pools.length === 0 && !trail && lamps.length === 0) {
     if (f) f.mesh.visible = false
     return
   }
@@ -1228,6 +1241,17 @@ export function posePinfx(group: THREE.Object3D, z: Zone, ctx: RealContext): voi
     f.at.set([pool[0]!, pool[1]!, SCORCH.lift + 1], n * 3)
     f.p.set([size, 0, pool[5]! * 0.31, 1], n * 4)
     f.q.set([(FIRE.poolLevel * pool[3]!) / (1 + high * high * 0.5), pool[4]!, 0, 0], n * 4)
+    n++
+  }
+  // The newest first, so a cup hit again and again keeps its light.
+  for (let j = lamps.length - 1, used = 0; j >= 0 && used < CUP.pools; j--, used++) {
+    const v = lamps[j]!.v!
+    const k = 1 - v[0]! / CUP.pool
+    const strong = 0.5 + 0.5 * Math.min(1, Math.max(0, (v[4]! - 1) / 2))
+    const at = local(z, lamps[j]!.x - v[2]! * v[5]! * BALL * CUP.poolOff, lamps[j]!.y - v[3]! * v[5]! * BALL * CUP.poolOff, lamps[j]!.z0)
+    f.at.set([at[0], at[1], at[2] + SCORCH.lift + 1], n * 3)
+    f.p.set([CUP.poolWide * BALL, 0, chance(Math.round(v[1]!), 141), 3], n * 4)
+    f.q.set([CUP.poolLevel * Math.pow(k, 1.5) * strong, CUP.poolColour[0]!, CUP.poolColour[1]!, CUP.poolColour[2]!], n * 4)
     n++
   }
   for (const name of ['aAt', 'aP', 'aQ']) (f.geo.getAttribute(name) as THREE.InstancedBufferAttribute).needsUpdate = true

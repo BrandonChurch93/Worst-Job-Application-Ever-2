@@ -5,6 +5,7 @@ import { stepHz } from '../../config'
 import { APRON_Y, BALL, floorZ, table, tierAt, TIER_Y, W } from '../../table/layout'
 import { BLACKOUT, CALM, chance, COMET, CUP, FIRE, SCORCH, SMOULDER, STEAM, STORM, TOWN, TRACK, TRAIL, WORKS } from '../../table/pinfx'
 import list from './film-events.json'
+import { CUPS as CUPS_HOP } from './storm'
 
 export interface SceneEvent { frame: number; second: number; kind: string; event?: string; id?: string; ball: number; hard?: number; loot?: number; x?: number; y?: number; tier?: number }
 export const EVENTS: SceneEvent[] = (list as { events: SceneEvent[] }).events
@@ -327,7 +328,7 @@ function beats(out: Shape[], time: number): void {
       const age = time - c[0]!
       if (age < 0 || age >= CUP.life) continue
       const cup = CUPS[c[1]!]!
-      out.push(mark(`pinfx.cup.${c[5]!}`, cup.c[0], cup.c[1], floorZ(cup.tier), [age, c[5]!, c[2]!, c[3]!, c[4]!, cup.r]))
+      out.push(mark(`pinfx.cup.${c[5]!}`, cup.c[0], cup.c[1], floorZ(cup.tier), [age, c[5]!, c[2]!, c[3]!, c[4]!, cup.r, CUPS_HOP.hop, CUPS_HOP.up]))
     }
   }
   for (const [from, to, m] of TOWNS) {

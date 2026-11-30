@@ -180,6 +180,10 @@ describe('the beats of the plan', () => {
     const out: Shape[] = []
     pinfxShapes(out, [0, 0, 0], CUPPED[0]![0]! + CUP.life / 2)
     expect(out.some((s) => s.id === `pinfx.cup.${CUPPED[0]![5]!}`)).toBe(true)
+    // The shape carries the cup's hop (how high, how long up) so the coffee leaves the rim where the rim is.
+    const shape = out.find((s) => s.id === `pinfx.cup.${CUPPED[0]![5]!}`)!
+    expect(shape.v![6]).toBeGreaterThan(0)
+    expect(shape.v![7]).toBeGreaterThan(0)
     const late: Shape[] = []
     pinfxShapes(late, [0, 0, 0], CUPPED[CUPPED.length - 1]![0]! + CUP.life + 0.01)
     expect(late.some((s) => s.id.startsWith('pinfx.cup.'))).toBe(false)
