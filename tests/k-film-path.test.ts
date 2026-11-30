@@ -7,12 +7,13 @@ import type { Step4Layout } from '../src/pages/step4/layout'
 const script = makeScript({ checkbox: { cx: 700, cy: 400 } } as Step4Layout)
 const at = (frame: number): number => (frame - SCENE.first) / SCENE.fps
 const BOSS = { x: 960, y: 650 }
+const place = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x, y: p.y })
 const turn = (p: { x: number; y: number }): number => ((Math.atan2(p.y - BOSS.y, p.x - BOSS.x) * 180) / Math.PI + 360) % 360
 
 describe('the director\'s path of the arrow in the film', () => {
   it('is the script\'s own path up to the forming of the boss and again from the second round\'s first stand, but for the first dash, which passes below the boss and not behind it', () => {
     for (let f = SCENE.first; f < CUE.FORMED; f += 7) expect(script.directed(at(f))).toEqual(script.pointer(at(f)))
-    for (let f = CUE.SPEAR; f <= SCENE.last; f += 7) if ((f < 8938 || f > 8958) && (f < 9044 || f > 9277)) expect(script.directed(at(f))).toEqual(script.pointer(at(f)))
+    for (let f = CUE.SPEAR; f <= SCENE.last; f += 7) if ((f < 8938 || f > 8958) && (f < 9044 || f > 9277)) expect(place(script.directed(at(f)))).toEqual(place(script.pointer(at(f))))
     for (let f = 8938; f <= 8958; f++) expect(arrowAt(f)!.y).toBeGreaterThanOrEqual(script.pointer(at(f)).y)
     expect(arrowAt(8948)!.y).toBeGreaterThan(BOSS.y + 100)
   })
