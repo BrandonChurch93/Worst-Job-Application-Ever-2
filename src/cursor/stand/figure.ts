@@ -377,7 +377,7 @@ export function makeStand(): Stand {
         for (let i = 0; i < 2; i++) {
           const w = jaw.wrists[i]!
           to[i]!.set(w[0], w[1], w[2])
-          arms.turned[i] = { along: jaw.along[i]!, back: jaw.back[i]!, share: jaw.share, claw: 1 }
+          arms.turned[i] = { along: jaw.along[i]!, back: jaw.back[i]!, share: jaw.share, claw: jaw.claw }
         }
       } else arms.turned = [null, null]
       for (let i = 0; i < 2; i++) to[i]!.lerpVectors(from[i]!, to[i]!, Math.min(1.12, p.arms))

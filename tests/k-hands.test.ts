@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { finishState, type FinishInput } from '../src/boss/finish/acting'
 import fs from 'node:fs'
-import { ARM } from '../src/cursor/act/arms'
-import { POSES, mixPose, palmsAt, reachOf, toPage } from '../src/cursor/stand/rig'
+import * as THREE from 'three'
+import { ARM, makeArms } from '../src/cursor/act/arms'
+import { POSES, jawOf, mixPose, palmsAt, reachOf, toPage } from '../src/cursor/stand/rig'
 
 const M = { arms: 0, charge: 0.1, thrust: 3.68, fire: 4.13, end: 6.26 }
 const at = (time: number): FinishInput => ({ time, arrow: { x: 520, y: 500 }, marks: M, target: { x: 960, y: 650 }, charge: Math.min(1, Math.max(0, (time - M.charge) / (M.fire - M.charge - 0.3))), shot: 1 })
@@ -103,5 +104,46 @@ describe('the two hands of the standing arrow as one jaw', () => {
     expect(text).toContain('limbMat.uniforms.uK!.value = 0')
     expect(text.match(/limbMat\.uniforms\.uK!\.value = /g)!.length).toBe(1)
     expect(text).toContain('const on = (r.limb ? lit : warm + lit) > 0.004')
+  })
+
+  it('holds the hands as on the approved sheet: curled round the ball in the charge; at the fire open as a jaw, the upper fingers up, the lower down, both still bent as claws, the backs to the one who looks from the side', () => {
+    for (const p of [POSES.charge0, POSES.charge1]) expect(jawOf(p)!.claw).toBeCloseTo(1, 9)
+    const fire = jawOf(POSES.fire)!
+    expect(fire.claw).toBeCloseTo(0.6, 9)
+    expect(fire.along[0][1]).toBeGreaterThan(0.95)
+    expect(fire.along[1][0]).toBeLessThan(0.3)
+    expect(fire.along[1][1]).toBeLessThan(-0.95)
+    expect(fire.back[0][2]).toBeGreaterThan(0.3)
+    expect(fire.back[0][0]).toBeLessThan(-0.7)
+    expect(fire.face).toEqual([1, 0, 0])
+    const cage = jawOf(POSES.charge1)!
+    expect(cage.along[1][1]).toBeCloseTo(-cage.along[0][1], 9)
+  })
+
+  it('gives a turned hand four fingers and a thumb, and leaves a hand that is not turned as it was: its fourth finger is nothing', () => {
+    const scales = (turned: boolean): { fingers: number[]; palm: THREE.Vector3 } => {
+      const arms = makeArms!()
+      const one = { along: [0, 1, 0] as [number, number, number], back: [0, 0, 1] as [number, number, number], share: 1, claw: 0 }
+      arms.turned = turned ? [one, one] : [null, null]
+      arms.apply([new THREE.Vector3(-10, 0, 0), new THREE.Vector3(10, 0, 0)], [new THREE.Vector3(-40, 20, 5), new THREE.Vector3(40, 20, 5)], { grip: [0, 0], strain: 0, time: 0 })
+      const meshes = arms.root.children.filter((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[]
+      const joints = meshes.find((m) => m.count === 20)!
+      const palms = meshes.find((m) => m.count === 2)!
+      const m = new THREE.Matrix4()
+      const size = new THREE.Vector3()
+      const fingers = [0, 2, 4, 6, 8].map((k) => { joints.getMatrixAt(k, m); return size.setFromMatrixScale(m).y })
+      palms.getMatrixAt(0, m)
+      const palm = new THREE.Vector3().setFromMatrixScale(m)
+      arms.dispose()
+      return { fingers, palm }
+    }
+    const plain = scales(false)
+    const glove = scales(true)
+    expect(plain.fingers[4]).toBe(0)
+    expect(plain.fingers[1]! / plain.fingers[0]!).toBeCloseTo(1.1, 6)
+    expect(plain.fingers[3]! / plain.fingers[0]!).toBeCloseTo(0.8, 6)
+    expect(plain.palm.x).toBeCloseTo(plain.palm.z, 6)
+    for (const k of [0, 1, 2, 4]) expect(glove.fingers[k]! / plain.fingers[0]!).toBeGreaterThan(1.04)
+    expect(glove.palm.z / glove.palm.x).toBeLessThan(0.5)
   })
 })

@@ -36,8 +36,8 @@ export const STAND = {
   // How far down the outline the arms' roots slide at `tuck` 1, in outline units: the arms then leave the body low, and fists held at the shoulders bow the elbows out and down.
   tuck: 3.8,
   glove: 1.5,
-  // The two hands as one jaw: how far the heels of the palms are behind the middle of what they hold, half the way between the wrists when the heels press together, and how much further apart they are held when the jaw is nearly shut round a ball.
-  jaw: [9, 1.3, 2.6] as V3,
+  // The two hands as one jaw: how far the heels of the palms are behind the middle of what they hold, half the way between the wrists when the heels press together, how much further apart they are held when the jaw is nearly shut round a ball, and by how much less the lower hand opens than the upper when the jaw is wide open. Then how far the wide open hands turn their backs to the one who looks at the figure from its side, so they are not seen edge on, and how much of the claw's bend the fingers keep when the jaw is wide open.
+  jaw: [9, 1.3, 2.6, 0.15, 0.5, 0.6] as [number, number, number, number, number, number],
   // The long shadow: how far it runs for each px of height, as a share of what the key's own direction gives, and how dark it is at the feet.
   shadow: 0.62,
   shade: 0.3,
@@ -193,7 +193,7 @@ export function shoulderOf(p: StandPose, i: 0 | 1): V3 {
 }
 
 // The two hands as one jaw, in the figure's plane: what they hold (`at`, the point between the two palms), which way the palms face (`face`, a unit vector), the two wrists, and for each hand which way its fingers point and its back faces. Null when the hands are not joined at all.
-export function jawOf(p: StandPose): { at: V3; face: V3; wrists: [V3, V3]; along: [V3, V3]; back: [V3, V3]; share: number } | null {
+export function jawOf(p: StandPose): { at: V3; face: V3; wrists: [V3, V3]; along: [V3, V3]; back: [V3, V3]; share: number; claw: number } | null {
   const share = clamp01(p.jaw ?? 0)
   if (share <= 0) return null
   const gape = p.gape ?? 0
@@ -201,14 +201,20 @@ export function jawOf(p: StandPose): { at: V3; face: V3; wrists: [V3, V3]; along
   const dz = Math.sin(p.bear ?? 0)
   const cg = Math.cos(gape)
   const sg = Math.sin(gape)
+  const open = clamp01((gape - 0.95) / 0.5)
+  const low = gape - STAND.jaw[3] * open
+  const ox = Math.cos((p.bear ?? 0) - STAND.jaw[4] * open)
+  const oz = Math.sin((p.bear ?? 0) - STAND.jaw[4] * open)
+  const cl = Math.cos(low)
+  const sl = Math.sin(low)
   const half = STAND.jaw[1] + STAND.jaw[2] * clamp01(1 - gape / (Math.PI / 2))
   const at = mix3(p.hands[0], p.hands[1], 0.5)
   const hand = (up: number): V3 => [at[0] - dx * STAND.jaw[0], at[1] + up * half, at[2] - dz * STAND.jaw[0]]
   return {
-    at, face: [dx, 0, dz], share,
+    at, face: [dx, 0, dz], share, claw: STAND.jaw[5] + (1 - STAND.jaw[5]) * clamp01((1.4 - gape) / 0.5),
     wrists: [mix3(p.hands[0], hand(1), share), mix3(p.hands[1], hand(-1), share)],
-    along: [[cg * dx, sg, cg * dz], [cg * dx, -sg, cg * dz]],
-    back: [[-sg * dx, cg, -sg * dz], [-sg * dx, -cg, -sg * dz]]
+    along: [[cg * ox, sg, cg * oz], [cl * ox, -sl, cl * oz]],
+    back: [[-sg * ox, cg, -sg * oz], [-sl * ox, -cl, -sl * oz]]
   }
 }
 

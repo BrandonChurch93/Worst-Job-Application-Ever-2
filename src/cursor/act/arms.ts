@@ -8,7 +8,7 @@ import type { ArmsLook, ArmsModel } from '../contract'
 // A hose is `rest` long and never shorter. A hand nearer than that leaves the rest as slack: the hose leaves the body outward (`out`), bows round in one loop and comes to the hand along the line of its reach (`into`). A hand further away stretches it: it is still `taut` longer than the straight line, so it keeps a curve, and it thins by `thin` at full strain and by the root of its stretch. `most` is the longest a short reach may be for its length, so a hand that is still growing out does not throw a loop. An open hand that pushes bends back at the wrist by `wrist`; an open hand that hangs lets its fingers fall by `droop`.
 const H = config.cursor.heightPxAt1080
 export const ARM = { radius: H * 0.04, rest: 43, taut: 1.15, most: 2.1, out: 0.16, into: 0.3, ease: 0.45, thin: 0.12, along: 34, round: 12, seat: [5, 8], grainPx: 64, wrist: 2.5, droop: 0.6, low: 0.15, rise: 0.55, thick: 1.3, taper: 0.4, cuff: [1.3, 1.62, 1.62, 1.2] }
-const HAND = { palm: [4.5, 4, 2.3], palmY: 3.6, finger: 1.42, joint: 2.9, joints: 8, curl: 0.5, knuckle: 0.65 }
+const HAND = { palm: [4.5, 4, 2.3], palmY: 3.6, finger: 1.42, joint: 2.9, joints: 10, curl: 0.5, knuckle: 0.65 }
 // A hand that holds a sheet by its side edge: the arm leaves the shoulder outward and back (`side`, `back`), bends at an elbow and comes to the edge from outside the sheet (`into`). The two arms are not a pair: `lead` and `hand` set how far each elbow stands off at its shoulder end and at its hand end, first the left arm, then the right.
 const ELBOW = { lead: [0.8, 0.7], back: [0.4, 0.1], hand: [0.55, 1], side: 0.6, into: 0.3, least: 0.22 }
 // The same hand: the palm stands outside the edge, the fingers go down behind the sheet and the thumb lies on its face.
@@ -92,9 +92,10 @@ function parts() {
 }
 
 export interface Turned { along: [number, number, number]; back: [number, number, number]; share: number; claw: number }
-const CLAW = { spread: 1.5, curl: 0.42, tip: 0.6, thumb: 0.35 }
+// A turned hand is an open glove: a flatter palm and four fingers about as long as the palm is wide, side by side in a small fan, the thumb out to the side. `claw` curls them, and the whole hand is `size` larger. The fourth finger is nothing on a hand that is not turned.
+const GLOVE = { size: 1.25, palm: [1.28, 1.12, 0.62], thin: 1, curl: 0.45, tip: 0.55, thumb: 0.4, thumbAt: [5.6, 2], thumbOut: -0.95, thumbLong: 1.1 }
 
-interface Finger { base: THREE.Object3D; tip: THREE.Object3D; x: number; y: number; open: number; shut: number; thumb: boolean }
+interface Finger { base: THREE.Object3D; tip: THREE.Object3D; x: number; y: number; open: number; shut: number; long: number; thumb: boolean; gx: number; gy: number; fan: number; glong: number; extra: boolean }
 
 const RING = ARM.round + 1
 // One ring more than the hose is long: the hand end is shut, so no ground shows through the cuff.
@@ -130,18 +131,20 @@ class Limb {
     this.palm.position.set(0, HAND.palmY, 0)
     this.hand.add(this.palm)
     const lay: [number, number, number, number, number, boolean][] = [
-      [-3, 6.2, 0.2, 0.14, 1, false], [0, 6.9, 0, 0, 1.1, false], [3, 6.2, -0.2, -0.14, 1, false], [3.7, 2.6, -1, -0.6, 0.8, true]
+      [-3, 6.2, 0.2, 0.14, 1, false], [0, 6.9, 0, 0, 1.1, false], [3, 6.2, -0.2, -0.14, 1, false], [3.7, 2.6, -1, -0.6, 0.8, true], [1.4, 7.1, 0, 0, 1, false]
     ]
-    for (const [x, y, open, shut, long, thumb] of lay) {
+    const glove: [number, number, number, number][] = [[-4.2, 6.4, 0.22, 1.12], [-1.4, 7.1, 0.07, 1.3], [4.2, 6.3, -0.22, 1.05], [GLOVE.thumbAt[0]!, GLOVE.thumbAt[1]!, GLOVE.thumbOut, GLOVE.thumbLong], [1.4, 7.1, -0.07, 1.25]]
+    for (const [k, [x, y, open, shut, long, thumb]] of lay.entries()) {
+      const [gx, gy, fan, glong] = glove[k]!
       const base = new THREE.Object3D()
       base.rotation.order = 'ZXY'
-      base.scale.set(1, long, 1)
+      base.scale.set(k === 4 ? 0 : 1, k === 4 ? 0 : long, k === 4 ? 0 : 1)
       const tip = new THREE.Object3D()
       tip.position.set(0, HAND.joint, 0)
       tip.scale.set(0.92, 0.9, 0.92)
       base.add(tip)
       this.hand.add(base)
-      this.fingers.push({ base, tip, x: x * side, y, open: open * side, shut: shut * side, thumb })
+      this.fingers.push({ base, tip, x: x * side, y, open: open * side, shut: shut * side, long, thumb, gx: gx * side, gy, fan: fan * side, glong, extra: k === 4 })
     }
   }
 
@@ -315,20 +318,28 @@ class Limb {
       this.hand.quaternion.slerp(this.q.setFromRotationMatrix(this.basis), Math.min(1, turned.share))
     }
     this.hand.position.copy(to)
+    const g = turned ? Math.min(1, Math.max(0, turned.share)) : 0
     const size = (0.25 + 0.75 * Math.min(1.15, Math.max(0, grown))) * HAND_SCALE * (1 + FIST * grip) * glove
-    this.hand.scale.setScalar(size)
+    this.hand.scale.setScalar(size * (1 + (GLOVE.size - 1) * g))
     const w = this.wrap
     const v = 1 - w
+    this.palm.scale.set(1 + (GLOVE.palm[0]! - 1) * g, 1 + (GLOVE.palm[1]! - 1) * g, 1 + (GLOVE.palm[2]! - 1) * g)
     for (const f of this.fingers) {
       const splay = f.open + (f.shut - f.open) * grip
+      const wide = (1 + (GLOVE.thin - 1) * g) * (f.extra ? g : 1)
+      f.base.scale.set(wide, (f.long + (f.glong - f.long) * g) * (f.extra ? g : 1), wide)
+      const x = f.x + (f.gx - f.x) * g
+      const y = f.y + (f.gy - f.y) * g
       if (f.thumb) {
-        f.base.position.set(f.x * v + WRAP.thumb[0]! * this.side * w, f.y * v + WRAP.thumb[1]! * w, -0.4 * grip * v + WRAP.thumb[2]! * w)
-        f.base.rotation.set(-0.9 * grip * v - WRAP.flat * w - CLAW.thumb * claw, -0.5 * grip * this.side * v, splay * v + WRAP.turn * this.side * w)
-        f.tip.rotation.x = (-0.9 * grip - 0.1) * v - WRAP.flat * w - CLAW.thumb * claw
+        const out = splay * v + WRAP.turn * this.side * w
+        f.base.position.set(x * v + WRAP.thumb[0]! * this.side * w, y * v + WRAP.thumb[1]! * w, -0.4 * grip * v + WRAP.thumb[2]! * w)
+        f.base.rotation.set(-0.9 * grip * v - WRAP.flat * w - GLOVE.thumb * claw, -0.5 * grip * this.side * v, out + (f.fan - out) * g)
+        f.tip.rotation.x = (-0.9 * grip - 0.1) * v - WRAP.flat * w - GLOVE.thumb * claw
       } else {
-        f.base.position.set(f.x, f.y, WRAP.under * w)
-        f.base.rotation.set((-(HAND.curl + 1.15 * clench) * grip - 0.14) * v - WRAP.dive * w - CLAW.curl * claw, 0, splay * (1 - 0.6 * clench * grip) * (1 + CLAW.spread * claw))
-        f.tip.rotation.x = (-(HAND.knuckle + 1.1 * clench) * grip - 0.22) * v - WRAP.tip * w - CLAW.tip * claw
+        const out = splay * (1 - 0.6 * clench * grip)
+        f.base.position.set(x, y, WRAP.under * w)
+        f.base.rotation.set((-(HAND.curl + 1.15 * clench) * grip - 0.14) * v - WRAP.dive * w - GLOVE.curl * claw, 0, out + (f.fan - out) * g)
+        f.tip.rotation.x = (-(HAND.knuckle + 1.1 * clench) * grip - 0.22) * v - WRAP.tip * w - GLOVE.tip * claw
       }
     }
     this.hand.updateMatrixWorld(true)
