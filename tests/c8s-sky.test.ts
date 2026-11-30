@@ -291,6 +291,17 @@ describe('the film sky and far ground', () => {
     }
   })
 
+  it('the tear along the beam is a long narrow rent laid where a lens beside the beam sees it, with a ragged lip and a light from the beam\'s far end', () => {
+    const bl = BEYOND.blow
+    expect(bl.wide).toBeLessThanOrEqual(600)
+    expect(bl.wide * bl.tear[0]).toBeGreaterThanOrEqual(10000)
+    expect(bl.seen).toBeGreaterThan(bl.wide * 3)
+    expect(bl.rag[0]).toBeLessThan(1700)
+    expect(bl.far[2]).toBeGreaterThan(0)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/max\(\$\{BEYOND\.blow\.seen\.toFixed\(1\)\} - abs\(beside\), 0\.0\) \* uBlow\.z/)
+  })
+
   it('answers the finishing blast: the blown ring is drawn out along the beam into a tear that stays open after GONE, the cloud banked along it is lit blue-white and no ember is drawn 6 px wide or wider', () => {
     const bl = BEYOND.blow
     expect(bl.tear[0]).toBeGreaterThanOrEqual(3)

@@ -358,3 +358,13 @@ Tests changed in `tests/c8s-sky.test.ts` (mine):
 - The acting helper's names for the column: `powerFoot()` and `powerHigh(frame)` in src/boss/finish/acting.ts, not pushed yet; the column is a card about 480 px high at the most, so it does not reach the deck. A shaft from its top into the hole would be mine: not built.
 - Lower and stronger (`rim` 9, `high` 0.12) is what is kept; `deck.most` 0.7 so the bolt's own halo over a lit cloud stays under 235. MEASURED on 8775, 8811, 8847: sky px (rows 0 to 450) at luma 235 or more and blue 200 or more that lie more than 40 px from the bolt (the bolt = what of them is thinner than 15 px): 0, 0, 0. The gold lip still has px at 235 or more that are yellow, not white (8847: 7,100).
 - Test added in tests/c8s-sky.test.ts: "a strike beside the arrow lights the room in full for 2 frames, then fades to nothing over 4, with no second flicker while its bolt still stands". None changed or removed.
+- The lead's word (19:04Z): the boss helper has typed the shaft's two numbers (`BEYOND.veil.shaft` lift 0.8 and its colour [1.5, 1.1, 0.75]) into its own file until the join. I do not change those two numbers, nor the names `roomShaftNow` and `roomDimNow`, without a word to the boss helper and to the lead.
+- The arena helper asked who owns the warm light the pulses throw on the room: I do (answered). Not built yet.
+
+## Ruling 4, the sky during the finishing blast (19:11Z), first build
+
+- MEASURED by a scratch print in the join: the beam's line runs from the arrow (568, 682) to (960, 650) on the page, and in the rows "behind" and "room" the lens stands beside the beam and looks across it. A rent straight over the beam is over the lens and out of the picture; the wide ring of before filled the whole seen sky with its dark inside, which read flat.
+- So the rent is narrow and long (`blow.wide` 340, was 2500; `blow.band` 170, was 420; `blow.tear` [36, 0.9, 2.2]) and is laid parallel to the beam on the far side of it from the lens, `blow.seen` 2300 px of the deck from the eye, so that it crosses the low sky the lens sees. Only when blown; the live site has no blown sky.
+- `blow.rag` [520, 1.8]: a finer tooth on its lip. `blow.far` [4, 0.3, 1.2]: blue-white light low in the sky toward the beam's far end, on open sky and cloud edges.
+- The rent stays on the far side of the beam from whatever lens looks; if a later lens crosses the beam's line it changes sides. Said in the mail.
+- Test added: "the tear along the beam is a long narrow rent laid where a lens beside the beam sees it, with a ragged lip and a light from the beam's far end". None changed or removed.

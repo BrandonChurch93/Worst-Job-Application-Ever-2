@@ -77,7 +77,7 @@ export const BEYOND = {
   // tear: how high the deck stands for what is cut in it. hole: the hole of clear sky over the Submit button from the WALK: its radius, where it stands from the button, the sky seen through it, the light on its rim.
   tear: { high: 900, sky: [0.5, 0.66, 1.0], rim: [2.0, 1.4, 0.9], hole: 750, holeAt: [-1470, 1356] },
   // blow: at FIRE the deck above the arrow is blown outward as a ring: how far out the ring stands at last (px of the deck), the frames it takes, the half width of its lit rim, how far the cloud is pushed out with it (share), the darker clear sky inside, the light on the rim; glow: how fast the glow inside the cloud near the ring dies on each of the five breaks (s). tear: the ring is drawn out along the beam's line into a tear, as [how many times longer along the beam than across, the blue-white light on the bellies of the cloud banked along it, how far out from the edge that light reaches as a share of the band]. It stays open after GONE.
-  blow: { wide: 2500, frames: 40, band: 420, push: 0.45, sky: [0.012, 0.02, 0.045], rim: [1.3, 1.7, 2.6], glow: 0.07, tear: [4, 0.55, 2.2] },
+  blow: { wide: 340, frames: 40, band: 170, push: 0.45, sky: [0.012, 0.02, 0.045], rim: [1.3, 1.7, 2.6], glow: 0.07, tear: [36, 0.9, 2.2], far: [4, 0.3, 1.2], seen: 2300, rag: [520, 1.8] },
   // dome2: where the beam leaves the arena a dome of light stands on the skyline and lights the underside of the far clouds: its colour, its half width (radians) at FIRE and at the last break, its strength at FIRE and at the last break, the frames it takes to come and to go after GONE; under: how far round from the beam its light reaches on the underside of the clouds (radians) and how strong.
   dome2: { colour: [0.55, 0.75, 1.3], wide: [0.05, 0.3], strong: [0.7, 1.8], come: 12, go: 40, under: [1.1, 0.9] },
   // depth: what stands between the lens and the deck. scud: a lower, nearer, darker layer: its size, how fast it drifts against the deck, how open, how dark. cell: how large the cells are that a stroke lights from inside, and how strongly. smoke: the columns that rise from the lava from STAGE2 on, lit from below: how many stand round the horizon, how high, how dense, the frames they take to rise.
@@ -155,7 +155,8 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         vec3 col;
         if (h >= 0.0) {
           vec2 q = uEye + d.xy / (h + 0.14) * uDeckHigh;
-          vec2 at = uSeenAt > 0.0 ? uEye + normalize(uBlowAt - uEye + vec2(0.0001)) * uSeenAt : uBlowAt;
+          float beside = dot(uEye - uBlowAt, vec2(-uTearDir.y, uTearDir.x));
+          vec2 at = uSeenAt > 0.0 ? uEye + normalize(uBlowAt - uEye + vec2(0.0001)) * uSeenAt : uBlowAt - vec2(-uTearDir.y, uTearDir.x) * (beside < 0.0 ? -1.0 : 1.0) * max(${BEYOND.blow.seen.toFixed(1)} - abs(beside), 0.0) * uBlow.z;
           vec2 rel = q - at;
           float br = length(rel);
           float tb = length(vec2(dot(rel, uTearDir) / uTear.x, dot(rel, vec2(-uTearDir.y, uTearDir.x))));
@@ -165,7 +166,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
           float n = texture2D(uTex, uv).r * 0.68 + texture2D(uTex, uv * 2.9 + 0.37).g * 0.32;
           vec2 open = mix(uDayOpen, uOpen, uDusk);
           float c = smoothstep(open.x, open.y, n);
-          float band = (tb - uBlow.x) / uBlow.y + (texture2D(uTex, rq / 5200.0 + 0.3).r - 0.5) * 5.0 + (texture2D(uTex, rq / 1700.0 + 0.7).g - 0.5) * 2.2 + (n - 0.5) * 1.2;
+          float band = (tb - uBlow.x) / uBlow.y + (texture2D(uTex, rq / 5200.0 + 0.3).r - 0.5) * 5.0 + (texture2D(uTex, rq / 1700.0 + 0.7).g - 0.5) * 2.2 + (n - 0.5) * 1.2 + (texture2D(uTex, rq / ${BEYOND.blow.rag[0].toFixed(1)} + 0.13).r - 0.5) * ${BEYOND.blow.rag[1].toFixed(2)} * uBlow.z;
           float rimK = uBlow.z * smoothstep(-0.4, 0.2, band) * exp(-max(band, 0.0) / 0.7);
           float inside = uBlow.z * (1.0 - smoothstep(-0.5, 0.2, band));
           float bank = uBlow.z * smoothstep(-0.3, 0.4, band) * (1.0 - smoothstep(2.5, 5.0, band));
@@ -205,6 +206,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
           col = mix(col, col * 0.45, bank * (1.0 - exp(-max(band, 0.0) / 0.7)));
           col += uBlowRim * rimK * (0.2 + 0.8 * smoothstep(0.32, 0.62, n)) + uBolt * uBreak * exp(-band * band / 9.0) * c * n * uCellGain * cell;
           col += uBlowRim * uBlow.z * uTear.y * smoothstep(-0.3, 0.3, band) * exp(-max(band, 0.0) / uTear.z) * c * (0.12 + 0.88 * n * n);
+          col += uBlowRim * uBlow.z * ${BEYOND.blow.far[2].toFixed(2)} * pow(max(dot(normalize(d.xy + vec2(0.00001)), uTearDir), 0.0), ${BEYOND.blow.far[0].toFixed(1)}) * exp(-h / ${BEYOND.blow.far[1].toFixed(2)}) * (0.7 * (1.0 - c) + edge);
           float dang = acos(clamp(dot(d, vec3(uTearDir, 0.0)), -1.0, 1.0));
           col += uDomeColour * uDome.x * uUnderLit.y * exp(-dang / uUnderLit.x) * max(c, c2) * (0.25 + 0.75 * n) * exp(-h / 0.35);
           float hd = length(q - uHoleAt), hw = uHoleWide * (0.75 + 0.5 * n);
