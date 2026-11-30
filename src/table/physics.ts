@@ -190,6 +190,16 @@ export class Machine {
     this.world.free()
   }
 
+  // The film only, with no ball on the plane: the world is built again as on the first step, so that what the balls did before leaves no trace in what they do after. `turn`: ball i's body is turned by i + 1 times this, in radians.
+  renew(turn = 0): void {
+    if (this.balls.some((b) => b.mode === 'plane')) return
+    const kept = this.save()
+    this.world.free()
+    this.build()
+    for (let i = 0; i < this.balls.length; i++) this.body(i).setRotation(turn * (i + 1), false)
+    this.load({ ...kept, snap: toBase64(this.world.takeSnapshot()) })
+  }
+
   save(): MachineState {
     return {
       snap: toBase64(this.world.takeSnapshot()), balls: this.balls.map((b) => ({ ...b })), flip: [...this.flip], held: [...this.held], down: [...this.down], bank: [...this.bank], cool: [...this.cool], gate: [...this.gate],
