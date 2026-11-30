@@ -1,14 +1,15 @@
 import * as THREE from 'three'
+import { ARENA, PAGE } from '../layout'
 
 // The health bar is the only thing up top in the film, and it stays clear in every frame. The film fixes the bar and
 // its word to the screen, so what must stay off it is a rectangle of the picture, whatever the lens: nothing of the
 // lava that flies or stands (jets, drops, embers, flames, smoke, ash) is drawn inside it. What lies on the floor is
 // not cut: the bar is drawn in front of the floor.
 //
-// The rectangle in pixels of the 1920 by 1080 picture, read off film frames (the bar's frame from x 580 to 1228 and
-// y 58 to 120, the word above it from y 25), with room round it; `soft`: over how many pixels outside it what is drawn
-// thins out to nothing, so that smoke does not end at a ruled line.
-export const BAR_CLEAR = { x0: 556, y0: 8, x1: 1252, y1: 136, soft: 34, w: 1920, h: 1080 } as const
+// The rectangle in pixels of the 1920 by 1080 picture: the bar's own place on the page (ARENA.bar, where the film
+// fixes it on the screen) with room round it, and up to the top of the picture for the word above it; `soft`: over how
+// many pixels outside it what is drawn thins out to nothing, so that smoke does not end at a ruled line.
+export const BAR_CLEAR = { x0: ARENA.bar.x0 - 26, y0: 0, x1: ARENA.bar.x1 + 26, y1: ARENA.bar.y1 + 14, soft: 30, w: PAGE.w, h: PAGE.h } as const
 
 // Whether a point of the picture (px, y down) lies where nothing of the lava may be drawn.
 export const inBarClear = (x: number, y: number): boolean => x > BAR_CLEAR.x0 && x < BAR_CLEAR.x1 && y > BAR_CLEAR.y0 && y < BAR_CLEAR.y1
