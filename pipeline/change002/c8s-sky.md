@@ -117,3 +117,47 @@ No test draws a film frame of the boss page and keeps its hash: `rg -l "renderFi
 - The room at day through the power-up (the acting helper's finding): MEASURED at 8780, floor pixel (60,480): (152,160,178) without the two quake.ts lines, (90,96,107) with. The mend is those two lines, with the camera helper.
 - The full suite on 9c7d1bf9: 27 failed, 3054 passed, 40 skipped; the same 27 fail on the base ee2da368 (26 in tests/config.test.ts on film.maxSeconds, 1 in tests/b-video.test.ts on a stage hash, received cc9a1933 on both).
 - arrowAt(frame) of the camera helper (agent/c8s-camera 265096cf) is not taken yet: its commit stands on files this branch does not have (src/boss/film/path.ts, shots.ts). Once the trees are joined the one line in beyond.ts is: the arrow for the bolts is `arrowAt(frame) ?? view.arrow`.
+
+## The lightning rebuilt, the gold pool, the blown ring (on the Builder's two rulings)
+
+- The lightning of 9c7d1bf9 and 10fedd46 was not taken (from above a bolt read as a white crack on the floor; one crossed the boss). Rebuilt in src/arena/beyond.ts:
+- A strike falls on a beat of the film and on one thing: BEYOND.bolt.at lists each as a cue, frames after it, whether it is a big one, and the things it may strike in order (a pillar's top, a corner gun, a seam junction). `boltOf(frame, view)` takes the first that stands, lies 200 px or more from the arrow and 300 px or more from the boss's middle. It lives 3 frames; its flash is 1 on its frame and dies in about 4; a big one flashes again 3 frames later at half.
+- The room, the floor and the hard shadows answer the strikes only. The hits (`flashOf`) light the cloud deck only, at half.
+- From above no channel is drawn: the flare on the struck thing, the cold flash from the strike's side, the shadows thrown away from it. The channel in the sky is drawn only for a low lens (upright over 0.3), from the deck down to the thing, and is hidden by what stands before it.
+- The charge strokes are gone (BEYOND.charge removed).
+- The arrow for the guard is `view.arrow` until the camera helper's `arrowAt(frame)` is in this tree; then the one line is `arrowAt(frame) ?? view.arrow`.
+- tests/c8s-sky.test.ts: the test "calls a stroke at the film cues of its list and none outside the film, and lands it beside the arrow, never on it and never off the floor" is REMOVED, since strikes no longer land beside the arrow. In its place: "strikes on the beats of the film only, each one thing that stands, clear of the arrow, of the body of the boss and of the health bar" and "does not strike a pillar that has fallen".
+- The wheel of dark arms at the power-up was not taken. In its place (BEYOND.pool): the room dims evenly by up to 0.35, a pool of warm light lies on the floor round the arrow and falls off with distance, and the shadows of what stands are thrown outward from the arrow and grow with the power. For a low lens the deck above the arrow turns slowly round an opening lit gold from below. No film frame between POWERUP and ROUND2 has a low lens in this tree, so that part is not seen yet.
+- The lane at FIRE was not taken. In its place: (a) BEYOND.blow: the deck above the arrow is blown outward as a ring of banked cloud with a lit, ragged rim over 40 frames, darker clear sky inside; glow inside the cloud near the ring on each of the five breaks, no drawn bolt; (b) BEYOND.dome2: a dome of light on the skyline where the beam leaves, growing through the breaks and lighting the underside of the far clouds.
+- Depth in the sky (BEYOND.depth): a second, nearer, darker layer of scud that drifts against the deck; cells in the deck that a stroke lights from inside; columns of smoke on the skyline from STAGE2, lit from below.
+- The veil's drifting cloud shadow is kept out of the top band (veil.bar), where the health bar is.
+- Not done: the film-only squash value in src/post/studio.ts for long shadows (the drawn wedges stay until then); the strike points are mailed to the wreck helper for scorch and sparks.
+
+## Long shadows by the film-only value, the wedges gone, strikes that stay true when things are broken
+
+- 904d364f is ONE NEEDS commit in src/post/studio.ts: `shadowTall`, a value added to the share of its height a thing keeps for its shadow (look.shadowHeights.keep). It is a uniform of the shadow pass and of the surfaces made by `studio()`; 0 by default, and a uniform nobody sets is 0, so the default is the look's own value. MEASURED on that commit alone: live site 8 stills 0 px against ee2da368; film frames 600, 2400, 4000, 5600, 7000, 7400 0 px against ee2da368; tsc EXIT 0.
+- src/arena/roomlight.ts sets it in `roomLightApply`: ROOM.tall (0.4) for film frames from DARK to the scene's last frame, 0 otherwise and when there is no film frame. One value for the whole scene, not a ramp: the still things' shadows are kept from frame to frame (src/core/levelShadows.ts) and a value that moved would leave them behind.
+- tests/c8s-roomlight.test.ts CHANGED: "keeps no clock and no cue frames of its own, and reads no chance" now expects a third import line in roomlight.ts, `import { shadowTall } from '../post/studio'`.
+- The drawn wedges of dusk are gone (BEYOND.low removed). The wedge mesh is still used for the instant of a strike and for the shadows thrown outward from the arrow at the power-up.
+- The wreck helper's answer (MEASURED by it from the boss helper's list of breaks): by the frames of my first list most of the things were already broken (guns 1 and 2 from 9068 and 9073, pillars 7, 6, 3, 1 in round one). The list of breaks is not in this tree, so my draws showed them standing. Mended so that it holds once the trees are joined: a corner gun is off the list once a break of the view has passed within 40 px of it (BEYOND.bolt.gunWide); every strike's list ends on seam junctions, which are always there; the lists are reordered toward things that stand late.
+- tests/c8s-sky.test.ts CHANGED: "does not strike a pillar that has fallen" is now "does not strike a pillar that has fallen or a corner gun a break has passed through, and still strikes a thing".
+- The flare on a struck thing is smaller (170 px wide, was 300) and dies within its 3 frames by the cube.
+- DARK to ARRIVAL: MEASURED in this tree, drawn in order from a fresh session at 7560, 7600, 7638: the form page dims evenly to a blue grey, with or without the two quake.ts lines. It is a fade, not a front. The front waits for the camera helper's hook into the form page's film path.
+- A trap of the draw: a frame of the form page drawn AFTER frames of the arena in the same session shows the arena's plates and cloud shadows over the form page. Frames drawn in order do not.
+
+## The bolt rebuilt (after the ruling on r2-strikes)
+
+STATED by the Builder: the bolt read as a lamp (a round ball from above, a short thick capsule from the low view). Wanted: a thin jagged branching path from the cloud to the thing, core 3 to 5 px at 1920 with a glow, 1 to 2 frames full, 4 to 6 frames of afterglow; from above a hot point of at most 60 px with tendrils over the floor and the struck thing lit hard.
+
+Decisions:
+- The bolt's ribbon is now as wide on the screen as its numbers say, counted in px of a picture 1080 high (`BEYOND.bolt.ref`), so it is as thin in every lens. Core half width 2.2, with the glow 16.
+- 44 steps, 4 forks in the lower half of the channel.
+- Full for 2 frames, alive for 7 (`full`, `lives`), the afterglow starts at 0.4 and dies by the square; a big one is brighter again on its frame 3.
+- From above no channel: the hot point (56 px, was 170 px of the page), a line down the thing to its foot, and 6 tendrils of 70 to 130 px from the foot over the floor, each kept within a quarter of its length to the side, so none comes within 60 px of the arrow.
+- The top of the struck pillar or gun is lit (a square the size of its top, strength `top`).
+- The strike's end, the hot point and the lit top now stand where the thing's top really is in the film's lenses (the lean of what stands taken from `stand` in props.ts, undone as the lens goes low). Before, the flare stood beside the top.
+- The arrow guard now measures to the foot and to the leaned top, whichever is nearer.
+- `boltOf` now answers through the whole life of a strike (7 frames) with `live` true; its `k` may be under 0.02 in the last frames. `Strike` has a new field `half` (half the side of the lit top, 0 for a junction).
+- The blown ring: rim lit harder, the bank behind it darker; the beam's light reaches further round on the underside of the clouds (`dome2.under`).
+
+Tests: c8s-sky has one new test, "draws a thin bolt that is full for a frame or two with a short afterglow, a small hot point, and tendrils that stay clear of the arrow". None removed.
