@@ -6,7 +6,7 @@ import { HEAD } from '../look1/pose'
 // `radius`: half the tube's width in the figure's own px. `root`: the length of the rounded root in radii, how much wider it flares as the beam leaves and for how many seconds. `head`: the head's width in radii.
 // `splash`: how much wider than the tube the splash stands, how deep it folds back along the beam, both in radii, the seconds it takes to open, how far before the button it stands and how far its lip curls back toward the hands, in radii. `glow`: how far out the halo's shell lies, in radii. `back`: how far behind itself, in radii, the near wall and the halo are taken to lie when they are hidden by what stands in the tube, so that a body in the light is a dark shape and not a pale one. `tongues`: how many tongues of energy leave the body at once, how many of them at the low level, and over how many px from the hands they start.
 // `travel`: the head's way to the boss: the share of its time and the share of the way of its start out of the hands, and how it gathers speed after that; the seconds at which it strikes are `LAND`. `speed`: px a second past the boss. `reach`: px to strike at when there is no button.
-export const TUBE = { long: 2600, speed: 4200, travel: [0.123, 0.4, 1.7], reach: 400, glow: 1.22, back: 1.7, radius: 62, root: [0.55, 0.45, 0.05], head: 1.3, splash: [0.75, 0.6, 0.22, 0.75, 0.4], floor: 1.2, rings: 220, round: 64, tongues: [56, 24, 760] } as const
+export const TUBE = { long: 2600, speed: 4200, travel: [0.123, 0.4, 1.7], reach: 400, glow: 1.22, back: 1.7, radius: 62, root: [0.55, 0.45, 0.05], head: 1.04, splash: [0.1, 0.6, 0.22, 0.75, 0.05], floor: 1.2, rings: 220, round: 64, tongues: [56, 24, 760] } as const
 
 // The seconds after the fire mark at which the head that is seen strikes.
 export const LAND = HEAD[HEAD.pace]
@@ -38,8 +38,8 @@ float folded(float d) {
 }
 float radius(float d, float th) {
   float grown = smoothstep(uR * 0.6, uR * 2.2, d);
-  float w = 0.05 * sin(d * 0.013 - uTime * 26.0 + 1.7 * sin(th * 2.0 + d * 0.004)) + 0.03 * sin(d * 0.031 - uTime * 47.0 + th * 3.0);
-  float body = uR * (1.0 + (w + licks(d, th)) * grown * (uFat > 1.01 ? 0.25 : 1.0));
+  float w = 0.03 * sin(d * 0.013 - uTime * 26.0 + 1.7 * sin(th * 2.0 + d * 0.004)) + 0.03 * sin(d * 0.031 - uTime * 47.0 + th * 3.0);
+  float body = uR * (1.0 + (w + 0.12 * licks(d, th)) * grown * (uFat > 1.01 ? 0.25 : 1.0));
   // The splash: where the beam meets the boss the light is thrown outward and folds back, torn at its lip.
   float fold = folded(d);
   float torn = 1.0 + 0.16 * sin(th * 3.0 + uTime * 23.0) + 0.12 * sin(th * 5.0 - uTime * 37.0 + 1.5 * sin(th * 2.0 + uTime * 11.0));
@@ -64,7 +64,7 @@ void main() {
   vS = vec2(d, th);
   vFold = folded(d);
   vSide = 1.0 / sqrt(1.0 + slope * slope);
-  vLick = licks(d, th) * smoothstep(uR * 0.6, uR * 2.2, d);
+  vLick = 0.12 * licks(d, th) * smoothstep(uR * 0.6, uR * 2.2, d);
   vec4 w = modelMatrix * vec4(p, 1.0);
   w.z = max(w.z, ${TUBE.floor.toFixed(1)});
   vec4 mv = viewMatrix * w;
@@ -107,9 +107,9 @@ void main() {
   } else if (uNear > 0.5) {
     col = mix(deep * 1.15, pale, clamp(streak, 0.0, 1.0));
     col = mix(col, vec3(1.5, 1.8, 2.5), ribbon);
-    alpha = clamp(edge * 0.3 + vLick * 1.2 * (0.4 + 0.6 * edge) + dark * 0.18 * (1.0 - edge) + streak * 0.22 + ribbon * 0.6, 0.0, 1.0) * smoothstep(0.0, 0.3, ndv);
+    alpha = clamp(edge * 0.1 + vLick * 1.2 * (0.4 + 0.6 * edge) + dark * 0.18 * (1.0 - edge) + streak * 0.22 + ribbon * 0.6, 0.0, 1.0) * smoothstep(0.0, 0.3, ndv);
     col = mix(col, pale * 1.25, vFold * 0.7);
-    alpha = max(alpha, vFold * 0.55);
+    alpha = max(alpha, vFold * 0.2);
   } else {
     // A cylinder of light: white along the axis for about half the width, pale blue, a deeper blue edge.
     float core = smoothstep(0.78, 0.9, ndv);
@@ -117,7 +117,7 @@ void main() {
     col = mix(col, deep, edge * 0.85);
     col += vec3(0.5, 0.7, 1.1) * streak * (1.0 - core);
     col = mix(col, vec3(1.4, 1.7, 2.4), ribbon * 0.5);
-    col = mix(col, pale * 1.25, vFold * 0.8 * (1.0 - core));
+    col = mix(col, pale * 1.25, vFold * 0.35 * (1.0 - core));
     alpha = max(smoothstep(0.0, 0.28, ndv), vFold * 0.9);
   }
   // Round the hands the near wall and the halo thin out: the fingers stand dark against the white of the far wall.
@@ -148,7 +148,7 @@ void main() {
   float lift = uR * (0.6 + 0.6 * h1(k + 5.3));
   float c = lift * pow(u, 1.25) * (0.3 + 0.7 * s) + uR * 0.5 * smoothstep(0.45, 1.0, s);
   c += uR * 0.14 * u * sin(u * 5.0 + k * 3.1 + uTime * 11.0);
-  float thick = uR * 0.12 * pow(max(0.0, sin(3.14159 * u)), 0.6) * (1.0 - 0.45 * u) * (1.0 - 0.55 * smoothstep(0.6, 1.0, s));
+  float thick = uR * 0.17 * smoothstep(0.0, 0.1, u) * pow(1.0 - u, 0.85) * (1.0 - 0.55 * smoothstep(0.6, 1.0, s));
   vec3 axis = normalize((modelMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
   vec3 on = (modelMatrix * vec4(d, 0.0, 0.0, 1.0)).xyz;
   vec3 seen = cross(axis, cameraPosition - on);
@@ -180,7 +180,7 @@ void main() {
   float a = abs(vT.y);
   float thread = smoothstep(0.5, 0.86, a) * (1.0 - smoothstep(0.9, 1.0, a));
   float band = 1.0 - smoothstep(0.75, 1.0, a);
-  float ends = smoothstep(0.0, 0.1, vT.x) * (1.0 - smoothstep(0.8, 1.0, vT.x));
+  float ends = smoothstep(0.0, 0.08, vT.x);
   vec3 col = vec3(0.1, 0.34, 1.2) * band * 0.8 + vec3(1.3, 1.7, 2.6) * thread;
   float alpha = vLife * ends * uOpen;
   if (alpha < 0.003) discard;
