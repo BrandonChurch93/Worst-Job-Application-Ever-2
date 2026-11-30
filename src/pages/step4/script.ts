@@ -69,6 +69,8 @@ export const LEFT = { x: 292.4, y: 389.1 } as const
 const HIDE = { x: 1872, y: 736 } as const
 // The third hit, the acting helper's places too: where the arrow stands when it is taken, and the foot of the pillar it is thrown against, where it is given back.
 export const THROW3 = { from: { x: 1157, y: 457 }, foot: { x: 1335, y: 375 } } as const
+const NORTH = { x: 940, y: 236 } as const
+const SOUTH = { x: 940, y: 850 } as const
 const FLANK_ENDS = 13.3
 const OTHER_ENDS = 17.2
 const at = (frame: number): number => (frame - SCENE.first) / SCENE.fps
@@ -86,7 +88,7 @@ export function makeScript(L: Step4Layout): FilmScript {
   const back = { x: cb.cx + STAND.x, y: cb.cy + STAND.y }
   const answer = { x: cb.cx + ANSWER.x, y: cb.cy + ANSWER.y }
   const fight: Key[] = [
-    [11.55, GLANCE.x, GLANCE.y], [11.75, 940, 236], [11.95, FLANK.x, FLANK.y, 'out'],
+    [11.55, GLANCE.x, GLANCE.y], [11.75, NORTH.x, NORTH.y], [11.95, FLANK.x, FLANK.y, 'out'],
     [FLANK_ENDS, FLANK.x, FLANK.y], [13.44, 720, 236], [13.58, 440, 430], [13.72, OTHER.x, OTHER.y, 'out'],
     [OTHER_ENDS, OTHER.x, OTHER.y], [17.36, 900, 950], [17.55, RIGHT.x, RIGHT.y, 'out'], [LAST[0], RIGHT.x, RIGHT.y], [LAST[0] + 0.16, 940, 236], [LAST[0] + 0.35, GLANCE.x, GLANCE.y, 'out'],
     [LAST[1], GLANCE.x, GLANCE.y], [LAST[1] + 0.14, 940, 236], [LAST[1] + 0.28, OVER.x, OVER.y, 'out'], [FIGHT + BASE, OVER.x, OVER.y]
@@ -117,9 +119,9 @@ export function makeScript(L: Step4Layout): FilmScript {
   const other = path.findIndex((k) => k[0] === late(OTHER_ENDS))
   const third: Key[] = [
     [at(9048), FLANK.x, FLANK.y], [at(9072), THROW3.from.x, THROW3.from.y, 'out'], [at(9078), THROW3.from.x, THROW3.from.y],
-    [at(9096), THROW3.foot.x, THROW3.foot.y, 'line'], [at(9188), THROW3.foot.x, THROW3.foot.y], [at(9212), OTHER.x, OTHER.y, 'out']
+    [at(9096), THROW3.foot.x, THROW3.foot.y, 'line'], [at(9188), THROW3.foot.x, THROW3.foot.y], [at(9200), SOUTH.x, SOUTH.y], [at(9212), OTHER.x, OTHER.y, 'out']
   ]
-  const lost: Key[] = [...path.slice(0, formed + 1), ...ROUND, [TWO + LINE7.part2 + LINE7.full, LEFT.x, LEFT.y], ...path.slice(fights, flank + 1), ...third, ...path.slice(other)]
+  const lost: Key[] = [...path.slice(0, formed + 1), ...ROUND, [TWO + LINE7.part2 + LINE7.full, LEFT.x, LEFT.y], ...path.slice(fights, flank + 1).map((k): Key => (k[1] === NORTH.x && k[2] === NORTH.y ? [k[0], SOUTH.x, SOUTH.y] : k)), ...third, ...path.slice(other)]
   const pointer = (time: number): Pointer => follow(path, time)
   const directed = (time: number): Pointer => follow(lost, time)
   const follow = (path: Key[], time: number): Pointer => {
