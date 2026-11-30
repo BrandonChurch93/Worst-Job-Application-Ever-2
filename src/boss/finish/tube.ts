@@ -4,7 +4,7 @@ import * as THREE from 'three'
 
 // `radius`: half the tube's width in the figure's own px. `ball`: where the ball's middle lies before the hands and how wide it is, in radii. `head`: the head's width in radii. `dome`: the dome's, and the seconds it takes to swell. `glow`: how far out the halo's shell lies, in radii of the shape it wraps.
 // `travel`: the head's way to the boss: the seconds and the share of the way of its start out of the hands, the seconds at which it strikes, and how it gathers speed in between. `speed`: px a second past the boss. `reach`: px to strike at when there is no button.
-export const TUBE = { long: 2600, speed: 4200, travel: [0.1, 0.4, 0.75, 1.5], reach: 400, glow: 1.4, radius: 62, ball: [0.7, 1.25], head: 1.55, dome: [1.6, 0.22], floor: 1.2, rings: 200, round: 40 } as const
+export const TUBE = { long: 2600, speed: 4200, travel: [0.1, 0.4, 0.75, 1.5], reach: 400, glow: 1.4, radius: 62, ball: [1.15, 1.25], head: 1.55, dome: [1.6, 0.22], floor: 1.2, rings: 200, round: 40 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }

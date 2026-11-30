@@ -16,9 +16,9 @@ export type { FinishInput, FinishMarks, FinishState, FinishEvent, Fx } from './a
 export type { Level } from './fx'
 
 const FACE = { y: -17, z: 73, colour: [1, 0.975, 0.945] as [number, number, number], power: 0.8, reach: 160 }
-// The shadow the beam throws behind the figure: px of shadow for each px of height, a little down the page, and how much darker than the key's. `rim`: how strong the blue-white rim on the arms is while the beam burns and the eye is behind the figure; `flick`: the share of the rim's light that flickers with the beam.
+// The shadow the beam throws behind the figure: px of shadow for each px of height, a little down the page, and how much darker than the key's. `rim`: how strong the blue-white rim on the arms is while the beam burns and the eye is behind the figure; `flick`: the share of the rim's light that flickers with the beam; `cage`: the share of the rim the fingers take from the ball in the charge and from the beam's root, from any side.
 const FROM = new THREE.Vector3()
-const BLAST = { fall: 2.6, down: -0.35, dark: 0.5, rim: 0.85, flick: 0.2 }
+const BLAST = { fall: 2.6, down: -0.35, dark: 0.5, rim: 0.85, flick: 0.2, cage: 0.6 }
 
 export interface Finish {
   object: THREE.Object3D
@@ -62,10 +62,11 @@ export function makeFinish(): Finish {
         const lens = s.fx.lens
         const dark = Math.min(1, (1 - (input.room ?? 1)) / 0.7)
         const behind = lens ? Math.min(1, Math.max(0, (lens.eye[1] - (540 - s.pose.y)) / 60)) * Math.min(1, lens.low * 2) : 0
-        if (s.fx.ball) object.updateWorldMatrix(true, false)
-        const from = s.fx.ball ? object.localToWorld(FROM.set(s.fx.ball.x - 960, 540 - s.fx.ball.y, s.fx.ball.z)) : undefined
+        const root = s.fx.ball ?? beam
+        if (root) object.updateWorldMatrix(true, false)
+        const from = root ? object.localToWorld(FROM.set(root.x - 960, 540 - root.y, root.z)) : undefined
         const flick = 1 - BLAST.flick * (0.5 + 0.5 * Math.sin(input.time * 31) * Math.sin(input.time * 7.3))
-        stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))), BLAST.rim * Math.max(open, dark) * behind * flick, from)
+        stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))), BLAST.rim * Math.max(Math.max(open, dark) * behind, BLAST.cage * Math.max(open, s.fx.ball ? Math.min(1, s.fx.ball.glow) : 0)) * flick, from)
         stand.back(behind, Math.min(1, (s.fx.ball ? s.fx.ball.glow : 0) + open) * (1 - open * (1 - flick)), Math.max(open, dark), from)
         stand.cap(s.fx.sky ? s.fx.sky.low : 0)
         if (lamp && up > 0.02) lamp({ x: s.pose.x, y: s.pose.y + FACE.y * big, z: s.pose.ground + FACE.z * big, colour: FACE.colour, power: FACE.power * up * room.beam * (1 - 0.8 * open) * (1 - 0.6 * Math.min(1, s.fx.aura)), reach: FACE.reach })
