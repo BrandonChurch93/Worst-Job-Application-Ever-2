@@ -95,8 +95,8 @@ export interface Turned { along: [number, number, number]; back: [number, number
 // A turned hand is an open glove: a flatter palm and four fingers about as long as the palm is wide, side by side in a small fan, the thumb out to the side. `claw` curls them, and the whole hand is `size` larger. The fourth finger is nothing on a hand that is not turned.
 const GLOVE = { size: 1.25, palm: [1.28, 1.12, 0.62], thin: 1, curl: 0.45, tip: 0.55, thumb: 0.4, thumbAt: [5.6, 2], thumbOut: -0.95, thumbLong: 1.1 }
 
-// The two-handed hold of the standing figure, as looked up. For each number, first the charge at the hip (`hold` 0), then the fire (`hold` 1): how much of the glove's fan the four fingers keep, how much of it the thumb keeps, how much further the fingers bend at the root, at the tip, and the thumb, radians, and then how much larger the whole hand is, how much longer its fingers and how much thinner. At the charge the fingers lie close together and bend as if round a ball. At the fire each hand is a claw: larger, its fingers long, a little apart, bent forward over the beam at the root and hooked at the tip, so that from behind the two hands are two claws one above the other and not a wall of fingers. A turned hand that is given no `hold` is the glove as it was.
-export const HOLD = { fan: [0, 0.35], thumb: [0.45, 0.7], root: [0.3, 0.65], tip: [0.45, 0.35], in: [0.35, 0.3], size: [1, 1.3], long: [1, 1.35], thin: [1, 0.85] }
+// The two-handed hold of the standing figure, as looked up. For each number, first the charge at the hip (`hold` 0), then the fire (`hold` 1): how much of the glove's fan the four fingers keep, how much of it the thumb keeps, how much further the fingers bend at the root, at the tip, and the thumb, radians, then how much larger the whole hand is, how much longer its fingers and how much thinner, and last how far the two outer fingers are twisted so that their tips bend toward the middle, radians. At the charge the fingers lie close together and bend as if round a ball. At the fire each hand is a claw: larger, its fingers long, a little apart, leaning toward each other, bent forward over the beam at the root and hooked at the tip with the tips nearer each other than the roots, so that from behind each hand is cupped round the light and not a row of straight bars. A turned hand that is given no `hold` is the glove as it was.
+export const HOLD = { fan: [0, -0.5], thumb: [0.45, 0.5], root: [0.3, 0.85], tip: [0.45, 1.2], in: [0.35, 0.7], size: [1, 1.3], long: [1, 1.35], thin: [1, 0.85], cup: [0, 1] }
 
 interface Finger { base: THREE.Object3D; tip: THREE.Object3D; x: number; y: number; open: number; shut: number; long: number; thumb: boolean; gx: number; gy: number; fan: number; glong: number; extra: boolean }
 
@@ -346,7 +346,7 @@ class Limb {
       } else {
         const out = splay * (1 - 0.6 * clench * grip)
         f.base.position.set(x, y, WRAP.under * w)
-        f.base.rotation.set((-(HAND.curl + 1.15 * clench) * grip - 0.14) * v - WRAP.dive * w - GLOVE.curl * claw - of(HOLD.root) * held, 0, out + (f.fan * fan - out) * g)
+        f.base.rotation.set((-(HAND.curl + 1.15 * clench) * grip - 0.14) * v - WRAP.dive * w - GLOVE.curl * claw - of(HOLD.root) * held, of(HOLD.cup) * held * (f.gx / 4.2), out + (f.fan * fan - out) * g)
         f.tip.rotation.x = (-(HAND.knuckle + 1.1 * clench) * grip - 0.22) * v - WRAP.tip * w - GLOVE.tip * claw - of(HOLD.tip) * held
       }
     }
