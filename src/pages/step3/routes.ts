@@ -37,7 +37,7 @@ export const HOME = 1e6
 const OWN = 1
 const LEFT = 2
 const RIGHT = 3
-const THROUGH = 4
+export const THROUGH = 4
 
 // The throw that reaches a place in so many seconds under the table's slope.
 export function arcTo(x: number, y: number, tx: number, ty: number, seconds: number): number[] {

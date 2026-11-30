@@ -232,3 +232,29 @@ MEASURED (events list at this state, 230 events): flipper-save 36.075, five `ste
 UNKNOWN. How the wire ramp reads through the rail camera with the shorter lag, and the view under the sign from 28.95 s: not seen on a picture at this state.
 
 DECIDED (12:50Z). The ball leaves the bat after the hold no faster than `SAVE_HOLD.off` (40.4 balls a second): at 41.4 the arrow stood 1.517 px from the ball's middle (MEASURED, `pinball-arrow.mjs`), over the 1.5 px the arrow's test allows; now the largest from 30 s to 38 s is 1.486 px (MEASURED). After it: top wall 36.525, firehouse roof 36.733, right slingshot 37.046, top wall and last-shot 37.325 (MEASURED, events list).
+
+## R2-18 The second ride (way B), light steel balls, the bursts one by one (13:17Z)
+
+STATED (the Builder, 12:28Z and 13:01Z). The rail key keeps its number; the rail camera must show the riot on the floor below; a rail shot of 13 frames is not taken; at ball-gone the five are spread by 2 to 3 frames each; my own bursts stay behind a film switch; no strike of loot 0; the last shot comes from the top wall.
+
+DECIDED. Way B: in the riot the clear ball is thrown from the right bat to the highway's foot and rides the wire a second time (`AGAIN` in `finale.ts`: from script second 31.1, onto the wire at 38 balls a second, off the wire 32.4, out of the garage 33.0). His key at 32.0 s (frame 6678) lies inside the rail shot.
+
+DECIDED (13:26Z, after the Builder's ruling of 13:18Z). On that second ride the rail camera stands still over the wire's upper end and looks back down the wire at the floor, so that the burning ball comes up the wire toward the lens (`RAILS.over` in `pace.ts`); its look goes once, eased, between two places on the floor while the ball climbs. The lens is shut to `RAILS.over.open` and the focus is on the ball. The shot runs from 31.80 s to 32.20 s, 24 frames (6666 to 6689), his key frame 6678 inside it; the low view takes the rest of the wire, the spiral and the way out of the garage. Film only: the first ride and the live site keep `BACK`. A first try from behind the ball looking down (13:12Z) was dropped for it.
+
+DECIDED. The machine is rigid-body physics and a steel ball (density 3) knocked the clear ball (density 1) off its written route mid-table. In the film's riot the steel balls are made light (`CROWD_WEIGHT` 0.08 in `crowd.ts`, `weigh` in `physics.ts`), so the clear ball keeps its route and the steel balls fly off it.
+
+DECIDED. The old take's scripted flips are not played in the film from the garage's end on: they held the right bat up from 35.63 s and made a false save at the gate. The bats there are the route's own.
+
+DECIDED. The five steel balls go one after another during the hold, `SAVE_HOLD.every` (0.05 s, 3 frames) apart: MEASURED (events list, 228 events) ball-gone 35.900, 35.950, 36.000, 36.050, 36.100; flipper-save 35.900. `BURST.on` in `burst.ts` is the film's switch for my own burst: off, the ball only goes, no `burst` strike is made and nothing of mine is drawn.
+
+MEASURED (events list). Clear ball after the garage: right bat 33.129, top 33.358, left bat 33.558, top 33.783, right bat 34.025, left bat 34.483, police roof 34.813, left slingshot 35.079, firehouse roof 35.517, save on the right bat 35.900, top 36.358, firehouse roof 36.567, right slingshot 36.879, top 37.033, left slingshot 37.183, top wall and last-shot 37.329 at (-3.0, 1.1), drain 37.608. Strikes 30.66 to 37.62: 93, the clear ball's 30.
+
+DECIDED. Cuts of the tail (script seconds): street-low 30.12, rail 31.80, street-low 32.20, street-side 33.24, street-low 34.3, table-save 35.23, street-low 35.63, street-side 36.72, follow 37.76. MEASURED: each lies at least 0.111 s from the clear ball's nearest strike of the machine on either side; counting contacts with steel balls too, 35.23 lies 0.013 s after one and 35.63 lies 0.088 s after one.
+
+MEASURED. Largest offset of the arrow from the ball's middle, 14 s to 38 s: 1.481 px at 37.1625 s (`pinball-arrow.mjs --from 14 --to 38 --over 9`), under the 1.5 px of the arrow's test by 0.019 px.
+
+DECIDED (13:28Z, the Builder's ruling of 13:18Z). A strike's sparks in the film (`src/table/spark.ts`, drawn in `fx.ts` only for a strike the film marks with a sixth value 1; the live site's strikes carry five values and are drawn as before): half as many white lines, 0.6 of the length, thinning to nothing and gone in 0.1 s (6 frames); 0.6 of them go on as amber pieces that fall, fade over the last 0.25 s of 0.55 s, and of which about a third bounce once. The lines are boxes: they thin over their life, they do not taper along their length.
+
+DECIDED. The burst is smaller: ring 0.4, core 1.0 and lamp 1.0 times a hard strike's (were 1.8, 2.2, 2.5).
+
+DECIDED. In the film the save camera stands nearer and lower (`VIEWS.save` in `views.ts`), so that the apron is out of the picture at frame 6880. The camera's name and its field of view are his and unchanged; the live site keeps the old place.

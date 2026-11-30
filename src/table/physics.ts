@@ -263,6 +263,10 @@ export class Machine {
     return this.steps * DT
   }
 
+  weigh(i: number, density: number): void {
+    this.body(i).collider(0).setDensity(density)
+  }
+
   toPlane(i: number, x: number, y: number, vx: number, vy: number): void {
     const b = this.balls[i]!
     const body = this.body(i)
@@ -674,7 +678,7 @@ export class Machine {
     }
     if (k === 2) {
       const p = railOf('highway').points[0]!
-      if (this.on['street.flap'] !== false && Math.hypot(b.x - p[0], b.y - p[1]) < 0.45 && b.vy < -3) {
+      if (this.on['street.flap'] !== false && (i === 0 || !(this.crowd > 0)) && Math.hypot(b.x - p[0], b.y - p[1]) < 0.45 && b.vy < -3) {
         this.ride(i, 'highway')
         this.say('ramp-roll', i, 'highway')
       }
