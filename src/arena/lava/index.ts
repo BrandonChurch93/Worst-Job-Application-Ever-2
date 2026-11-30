@@ -378,7 +378,8 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
         // the lava stands over it.
         if ( aSlab > -0.5 ) {
           vec3 on = ( uSlab[ int( aSlab + 0.5 ) ] * vec4( position.xy, 0.0, 1.0 ) ).xyz;
-          vSunk = clamp( -on.z / 10.0, 0.0, 1.0 );
+          // Only once the lava stands high in its channels: a slab that dips in a shock before that floods nothing.
+          vSunk = clamp( -on.z / 10.0, 0.0, 1.0 ) * smoothstep( 0.35, 0.7, uFill );
           // An edge that stands up out of the floor carries no lava: its broken side shows.
           vRaised = clamp( ( on.z - 2.5 ) / 7.0, 0.0, 1.0 );
           p = vec3( on.xy, max( on.z, 0.0 ) + 1.1 );
