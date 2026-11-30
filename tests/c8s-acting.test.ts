@@ -4,7 +4,7 @@ import { PANES, PILLARS } from '../src/arena/layout'
 import { CursorBody } from '../src/cursor/body'
 import { actOf, at, caught, CAP, CENTRE, directed, filmed, firstThrow, FLATTENED, hurlOf, lostPlaces, moodAt, PLACES, restAfter, thirdEnds, thirdThrow, woundsOf, type Marks } from '../src/cursor/act/pain'
 import { sweepAngleAt } from '../src/boss/film/breaks'
-import { CUE as CUES, SCENE } from '../src/boss/film/cues'
+import { CUE as CUES, SAID, SCENE } from '../src/boss/film/cues'
 import { lookOf } from '../src/cursor/look'
 
 const A: [number, number] = [600, 520]
@@ -50,30 +50,37 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect([b.cx, b.cy, b.spin, b.squash, b.scale]).toEqual([a.cx, a.cy, a.spin, a.squash, a.scale])
     expect(woundsOf(frame(CUES.HIT2 + 20), a).tremble).toBe(0)
   })
-  it('the first try fails: it lifts, falls back with dust and lies still again before it gets up', () => {
-    const up = actOf(marks(CUES.CRAWL + 13))
+  it('the one try fails on "remember": it rears, shakes, falls back with dust and lies still and bowed to the turn', () => {
+    const up = actOf(marks(SAID.remember + 16))
     expect(up.rear).toBeGreaterThan(0.8)
     expect(up.peel).toBe(0)
-    const held = [14, 17, 20, 23].map((f) => actOf(marks(CUES.CRAWL + f)).rear)
+    const held = [16, 19, 22, 25].map((f) => actOf(marks(SAID.remember + f)).rear)
     expect(Math.min(...held)).toBeGreaterThan(0.75)
     expect(Math.max(...held) - Math.min(...held)).toBeGreaterThan(0.02)
-    const down = actOf(marks(CUES.CRAWL + 36))
+    const down = actOf(marks(SAID.remember + 42))
     expect(down.z).toBe(0)
     expect(down.dust).toBeGreaterThan(0)
     expect(down.still).toBe(true)
+    expect(down.bend).toBeGreaterThan(0.25)
     expect(down.cx).toBe(up.cx)
+    expect(actOf(marks(CUES.CRAWL + 13)).rear).toBe(0)
   })
-  it('crawls toward the top edge in lurches, stops at the hold and turns to the boss at the turn', () => {
-    const { flat, stop } = lostPlaces()
-    expect(flat[1] - stop[1]).toBeGreaterThan(100)
-    const mid = actOf(marks(CUES.HOLD - 20))
-    expect(mid.cy).toBeLessThan(flat[1] - 20)
-    expect(mid.cy).toBeGreaterThan(stop[1])
-    const held = actOf(marks(CUES.HOLD + 100))
-    expect([held.cx, held.cy]).toEqual([stop[0], stop[1]])
-    expect(held.still).toBe(true)
-    const turned = actOf(marks(CUES.TURN + 26))
-    expect(Math.abs(turned.spin - held.spin)).toBeGreaterThan(1)
+  it('never travels up the page: the last hit leaves it where the power-up stands, and it lies there to the turn', () => {
+    const { stop } = lostPlaces()
+    for (const f of [CUES.HIT2, CUES.CRAWL, SAID.chromeTab, SAID.part0Ends, CUES.HOLD, CUES.MUSIC, CUES.TURN, CUES.TURN + 20]) {
+      const o = actOf(marks(f))
+      expect([o.cx, o.cy]).toEqual([stop[0], stop[1]])
+    }
+    for (const f of [SAID.chromeTab, SAID.chromeTab + 50, SAID.part0Ends, CUES.HOLD]) {
+      const o = actOf(marks(f))
+      expect(o.still).toBe(true)
+      expect(o.z).toBe(0)
+      expect(o.flat).toBe(1)
+    }
+    const lying = actOf(marks(CUES.TURN - 1))
+    const turned = actOf(marks(CUES.TURN + 13))
+    expect(Math.abs(turned.spin - lying.spin)).toBeLessThan(0.5)
+    expect(turned.flat).toBe(0)
     expect(actOf(marks(CUES.TURN + 73)).own).toBe(0)
   })
   it('the third throw ends against the pillar, above the floor, and drops to its foot; then it gets up shaking', () => {
@@ -106,7 +113,7 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(w(CUES.ARMS).crack).toBe(0)
     expect(one.hits).toBeCloseTo(1, 6)
     expect(two.hits).toBe(0)
-    expect(w(CUES.HOLD + 30).hits).toBeCloseTo(2, 6)
+    expect(w(CUES.MUSIC + 30).hits).toBeCloseTo(2, 6)
     expect(three.hits).toBeCloseTo(3, 6)
     for (let f = CUES.ROUND1; f < CUES.ARMS; f += 3) {
       const n = w(f)
@@ -130,18 +137,6 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(w(CUES.ROUND2).gold).toBe(1)
     expect(w(CUES.VOLLEY).gold).toBeGreaterThan(0.7)
     expect(w(CUES.DOWN).gold).toBe(0)
-  })
-  it('crawls in five pulls that reach and bunch, slips back on the third, and sags where it stops', () => {
-    const up = at('CRAWL') + 0.33 + 0.14 + 0.9 + 0.4
-    const end = at('HOLD') + 0.2
-    const o = (share: number) => actOf({ t: up + (end - up) * share })
-    const { flat, stop } = lostPlaces()
-    const gone = (share: number): number => Math.hypot(o(share).cx - flat[0], o(share).cy - flat[1]) / Math.hypot(stop[0] - flat[0], stop[1] - flat[1])
-    expect(o(0.08).squash).toBeGreaterThan(1.1)
-    expect(o(0.15).squash).toBeLessThan(0.87)
-    expect(gone(0.55)).toBeGreaterThan(gone(0.6) + 0.05)
-    expect(gone(1)).toBeCloseTo(1, 6)
-    expect(actOf({ t: end + 0.4 }).squash).toBeLessThan(0.85)
   })
   it('has a mood for every second of the fight and none outside it', () => {
     expect(moodAt(at('ROUND1') - 0.1)).toBe(null)
