@@ -531,7 +531,7 @@ export function makeFinishFx(): FinishFx {
       glowMat.uniforms.uTime!.value = time
       glowMat.uniforms.uK!.value = Math.min(1.2, Math.max(k, 0.55 * fx.crackle))
       glowMat.uniforms.uRing!.value = fx.ring
-      glowMat.uniforms.uCrackle!.value = fx.crackle
+      glowMat.uniforms.uCrackle!.value = fx.beam ? 0 : fx.crackle
       glowMat.uniforms.uCold!.value = fx.beam ? 1 : 0
       glowMat.uniforms.uDark!.value = 0.75 * Math.min(1, fx.crackle) * (1 - fx.ring)
       glowMat.uniforms.uBurst!.value = fx.burst
