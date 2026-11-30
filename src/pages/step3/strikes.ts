@@ -26,7 +26,7 @@ const PAPER = ['office.cubicles', 'corporate.boardroom', 'corporate.note', 'offi
 
 // `dry`: the buildings have stopped paying coins; paper still flies.
 export function strikeOf(e: TableEvent, frenzy: boolean, dry = false): Strike | null {
-  if (e.name === BURST.name) return { id: e.id, hard: 3, loot: BURST.loot }
+  if (e.name === BURST.name) return { id: e.id, hard: BURST.hard[(Math.max(1, e.ball) - 1) % BURST.hard.length]!, loot: BURST.loot }
   const h = HARD[e.name]
   if (!h) return null
   const paper = PAPER.some((p) => e.id.startsWith(p))

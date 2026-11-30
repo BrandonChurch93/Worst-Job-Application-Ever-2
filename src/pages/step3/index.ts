@@ -163,14 +163,17 @@ const NAMED: Record<string, CameraPose> = {
   'table-lobby': look('table-lobby', [MID + 0.35, Y0 + 9.2, 1.3], [MID - 0.55, Y0 + 5.02, 0.36]),
   'table-replyall': look('table-replyall', [MID, Y1 + 18.3, 13.6], [MID, Y1 + 5.9, -2]),
   'table-nest': { ...look('table-nest', [MID, Y1 + 12.4, 0.5], [MID, Y1 + 6.4, -1.4]), fov: fov('rail') },
+  'table-storm': { ...look('table-nest', [MID + VIEWS.storm.eye[0]!, Y1 + VIEWS.storm.eye[1]!, VIEWS.storm.eye[2]!], [MID + VIEWS.storm.at[0]!, Y1 + VIEWS.storm.at[1]!, VIEWS.storm.at[2]!]), fov: fov('rail') },
+  'corporate-low': look('table-save', [MID + VIEWS.low.eye[0]!, Y0 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y0 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]),
+  'office-low': look('table-save', [MID + VIEWS.low.eye[0]!, Y1 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y1 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]),
   'table-fired': look('table-fired', [8.1, Y2 + 6.45, 0.25], [4.45, Y2 + 3.75, -1.95]),
   'table-save': { ...look('table-save', [MID - 0.15, Y2 + 19.5, 3.5], [MID, Y2 + 8.5, -2.2]), omit: LAST_OUT },
   'table-gap': { ...look('table-save', [11.9, Y2 + 14.3, 1.5], [12.2, Y2 + 8.3, -2.5]), omit: LAST_OUT },
   'street-low': { ...look('table-save', [MID + VIEWS.low.eye[0]!, Y2 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y2 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]), omit: LAST_OUT }
 }
 const FILM: [number, string, number][] = [
-  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'follow', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.7, 'follow', 0], [22.42, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.06, 'rail', 0],
-  [30.12, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.24, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.57, 'street-side', 0], [37.76, 'follow', 0]
+  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.6, 'table-storm', 0], [22.08, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.06, 'rail', 0],
+  [29.97, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.24, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0]
 ]
 const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
 const LENS: Record<string, number> = { tube: 9, 'table-wide': 5, 'table-lobby': 4, 'table-replyall': 12, 'table-nest': 12, 'table-fired': 3, 'table-save': 12, 'table-gap': 12, rail: 5, ride: 7, 'near-nest': 14, 'near-spent': 14 }
@@ -336,6 +339,11 @@ export function makePage(): PageLogic {
     }
     if (next) (s as Rolled).over = next
     else delete (s as Rolled).over
+  }
+  const glassMost = (): number => {
+    if (s.saved) return s.still !== undefined && s.still[3] === 0 ? SAVE_HOLD.glass : 1
+    const home = s.runs?.[0]
+    return s.t >= FINALE.save && home?.[0] === HOME && s.said.includes(AGAIN.key) ? Math.min(1, SAVE_HOLD.glass + Math.max(0, home[2]! - s.t - SAVE_HOLD.lead) * SAVE_HOLD.dusk) : 1
   }
   const modeOf = (k: number): number | null => {
     let out: number | null = null
@@ -893,7 +901,17 @@ export function makePage(): PageLogic {
         if (k.mode !== 'plane' || !to) continue
         const left = Math.max(GATHER.least, home[2]! - t, Math.hypot(MID + SAVE_STOP[0] - b.x, Y2 + SAVE_STOP[1] - b.y) / ROUTE.most)
         const d = Math.hypot(MID + to[0]! - k.x, Y2 + to[1]! - k.y)
-        const v = Math.min(GATHER.most, d / left)
+        const way = [MID + SAVE_STOP[0] - b.x, Y2 + SAVE_STOP[1] - b.y]
+        const apart = (speed: number): number => {
+          let least = HOME
+          for (let j = 1; j <= GATHER.looks; j++) {
+            const u = j / GATHER.looks
+            const g = d > 0 ? Math.min(1, (speed * left * u) / d) : 0
+            least = Math.min(least, Math.hypot(k.x + (MID + to[0]! - k.x) * g - b.x - way[0]! * u, k.y + (Y2 + to[1]! - k.y) * g - b.y - way[1]! * u))
+          }
+          return least
+        }
+        const v = apart(Math.min(GATHER.most, d / left)) >= GATHER.clear ? Math.min(GATHER.most, d / left) : apart(GATHER.most) >= GATHER.clear ? Math.min(GATHER.most, d / GATHER.least) : 0
         if (d > 0) mc.kick(i, ((MID + to[0]! - k.x) / d) * v, ((Y2 + to[1]! - k.y) / d) * v)
       } else if (k.tier === 2) routed(i, crowdRun(i), Y2, null, null, 0, CROWD.keep)
     }
@@ -903,7 +921,7 @@ export function makePage(): PageLogic {
         if (!s.saved) {
           const foot = railOf('highway').points[0]!
           const ramp = t >= AGAIN.from && !s.said.includes(AGAIN.key)
-          routed(0, RIOT_RUN, Y2, ramp ? [foot[0] - MID, foot[1] - Y2, RUN.ids.highway!, THROUGH] : t >= FINALE.save ? SAVE_STOP : null, ramp ? RAMP_GATE : SAVE_GATE, 0, CROWD.floor)
+          routed(0, RIOT_RUN, Y2, ramp ? [foot[0] - MID, foot[1] - Y2, RUN.ids.highway!, THROUGH] : t >= FINALE.save ? SAVE_STOP : null, ramp ? RAMP_GATE : SAVE_GATE, ramp ? 0 : FINALE.caught, CROWD.floor)
           if (ramp && s.runs?.[0]?.[0] === HOME && s.runs[0][1] === t && once(AGAIN.key)) {
             s.tows++
             mc.tow(0, foot[0], foot[1], AGAIN.onto, 'rail:highway')
@@ -912,6 +930,8 @@ export function makePage(): PageLogic {
             s.saved = true
             s.runs = undefined
             s.still = [t + SAVE_HOLD.seconds, t, 0, 0, b.x, b.y]
+            const fast = Math.hypot(b.vx, b.vy)
+            if (fast > SAVE_HOLD.off) mc.kick(0, (b.vx / fast) * SAVE_HOLD.off, (b.vy / fast) * SAVE_HOLD.off)
             emitTable(io, { name: 'rebound', ball: 0, id: SAVE_STOP[2], x: b.x, y: b.y })
             const at = seen(px(b.x), px(b.y), px(b.z) + BALL / 2)
             io.emit('flipper-save', at.x, at.y, false)
@@ -1253,8 +1273,9 @@ export function makePage(): PageLogic {
             if (k.mode === 'none' || s.t < s.still![1]! + Math.min((i - 1) * SAVE_HOLD.every + (i > 1 ? SAVE_HOLD.late : 0), SAVE_HOLD.seconds - SAVE_HOLD.end) - STEP / 2) continue
             if (BURST.on) emitTable(io, { name: BURST.name, ball: i, id: burstId(i), x: k.x, y: k.y })
             mc.remove(i)
-            delete (s as Rolled).over
           }
+          const glass = (s as Rolled).over
+          if (glass && mc.balls[1]?.mode === 'none') for (const id in glass) glass[id] = Math.max(0, glass[id]! - SAVE_HOLD.dim * dt)
         }
         if (s.took >= 0 && s.t < s.took + SHELL.shut && s.t < T.tube) {
           const k = smooth(Math.max(0, ((s.t - s.took) / SHELL.shut - LATCH.turn) / (1 - LATCH.turn)))
@@ -1507,11 +1528,12 @@ export function makePage(): PageLogic {
       if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid)) {
         const from = (s.mode === 'film' ? cut(sceneOf(s.time)) : follow()).eye
         const mid = px(paid ? lies.z : b0.z) + BALL / 2
-        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid ? lies.x : b0.x), y: px(paid ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || (s.still && s.still[3] === 0) ? 0 : Math.hypot(b0.vx, b0.vy)] })
+        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid ? lies.x : b0.x), y: px(paid ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || (s.still && s.still[3] === 0) ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0] })
       }
       if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
       const counts = (s as Rolled).over
-      if (counts) for (const shape of out) if (shape.id in counts) shape.v = [shape.v?.[0] ?? 0, counts[shape.id]!]
+      const most = s.mode === 'film' ? glassMost() : 1
+      if (counts) for (const shape of out) if (shape.id in counts) shape.v = [shape.v?.[0] ?? 0, Math.min(most, counts[shape.id]!)]
       out.push(hqPlate)
     },
     scroll: () => viewed(),
