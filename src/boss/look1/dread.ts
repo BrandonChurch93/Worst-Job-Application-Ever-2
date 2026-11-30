@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { slabAt, slabCarry, slabMatrix, slabPose } from '../../arena/lava/slabs'
 import { roomDimNow, roomLightNow } from '../../arena/roomlight'
 import { hash01 } from '../../core/random'
-import { BRACE, FALLS, ROAR, SHOWN, SLAMS, recoilAt, braceAt, dyingAt, fallAt, headingAt, roarAct, roarAt, slamAt, tellAt, tuckAt } from '../film/act'
+import { BRACE, FALLS, ROAR, SHOWN, SLAMS, recoilAt, braceAt, dyingAt, fallAt, headingAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
 import type { BossView } from '../view'
@@ -13,9 +13,11 @@ import { ARMOUR, blade, makeArmour } from './armour'
 import { RIM, UNDERLIT, bossMetals, bossRim, lookKit, rimlit } from './kit'
 import { underlit } from '../../arena/lava/under'
 import { studio } from '../../post/studio'
+import { makeBlows } from './blows'
+import { staggerAt } from '../film/blows-answer'
 import { MARK, makeMarks } from './marks'
 import { BTN, GUN, HIPS, HULL, LEG } from './numbers'
-import { K, RISEN, WORD, legIk, wordOwn, type Pose } from './pose'
+import { GONE, K, RISEN, WORD, legIk, wordOwn, type Pose } from './pose'
 import { block } from '../../shell/metrics'
 import { geometryOf, setRun, styleName, styles } from '../../shell/real/type'
 import { words } from '../../shell/words'
@@ -169,6 +171,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   }
   const sweepEnd = cueEnd('SWEEP')
   const marks = makeMarks(object)
+  const blows = makeBlows(object, m.body)
   const treadMarks = makeTreads(object)
   const armour = makeArmour(m)
   armour.helm.add(eye)
@@ -220,12 +223,15 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     if (!live) for (const s of scars) s.g.visible = false
     dress.visible = live
 
+    m.button.rotation.z = film && Math.cos(p.word.rot) < 0 ? Math.PI * ease((p.gone - GONE.button[0]) / (GONE.button[1] - GONE.button[0])) : 0
     marks.pose(frame, p.x, p.y, up)
+    blows.pose(frame, live, tall)
     treadMarks.pose(wounds && TREADS.film ? frame : null)
     const stage = film ? ease((f - CUE.STAGE2) / 20) * (1 - 0.8 * ease((f - CUE.DOWN) / 40)) : 0
     const act = film ? roarAct(f) : null
-    const vent = film ? Math.max(act?.slit ?? 0, slamAt(f).lift) : 0
-    armour.pose({ tall, time: view.time, dying: film ? dyingAt(f) : 1, glow: (0.45 + 0.55 * roomLightNow()) * (act?.lit ?? 1) * (film ? dyingAt(f) : 1), core: (0.3 + 0.7 * stage) * (act?.lit ?? 1), shed: film ? (f - CUE.DOWN) / fps : -1, part: ROAR.part * vent, gather: Math.max(act?.gather ?? 0, film ? tuckAt(f) : 0), fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, rattle: act ? act.rattle : still, flare: vent, boost: ROAR.flare, sway: film ? [((headingAt(f) ?? 0) - (headingAt(f - 1) ?? 0)) * fps, risen(f) - risen(f - 1)] : rest })
+    const state = film ? stateAt(Math.floor(f)) : { lit: 1, sputter: 0 }
+    const vent = film ? Math.max(act?.slit ?? 0, slamAt(f).lift, state.sputter) : 0
+    armour.pose({ tall, time: view.time, dying: film ? dyingAt(f) : 1, glow: (0.45 + 0.55 * roomLightNow()) * (act?.lit ?? 1) * (film ? dyingAt(f) : 1) * state.lit, core: (0.3 + 0.7 * stage) * (act?.lit ?? 1) * state.lit, shed: film ? (f - CUE.DOWN) / fps : -1, part: ROAR.part * vent, gather: Math.max(act?.gather ?? 0, film ? tuckAt(f) : 0), fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, rattle: act ? act.rattle : still, flare: vent, boost: ROAR.flare, sway: film ? [((headingAt(f) ?? 0) - (headingAt(f - 1) ?? 0)) * fps, risen(f) - risen(f - 1)] : rest })
     const turned = film && up ? headingAt(f) : null
     if (turned !== null) figure.rotation.z = -turned - p.body.yaw
     if (film) {
@@ -336,9 +342,10 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const thick = 1 + (TALL.thick - 1) * tall
     const fa = fallAt(f)
     const sl = slamAt(f)
-    const pitch = (TALL.pitch * (fa ? 1 - fa.sink : 1) + (fa ? fa.pitch : 0) + SHOWN.slam * sl.lift + SHOWN.bow * stage2 - BRACE.pitch * brace - BRACE.rear * recoil) * tall
-    const roll = fa ? fa.roll * tall : -SHOWN.roll * roar * tall
-    const stand = (TALL.drop - TALL.rise) * tall - SLAMS.lift * sl.lift * tall + SLAMS.dip * sl.dip * tall + BRACE.dip * brace * tall + (ROAR.sink * (act?.gather ?? 0) - ROAR.rise * (act?.lift ?? 0)) * tall
+    const st = staggerAt(Math.floor(f))
+    const pitch = (-st.pitch + TALL.pitch * (fa ? 1 - fa.sink : 1) + (fa ? fa.pitch : 0) + SHOWN.slam * sl.lift + SHOWN.bow * stage2 - BRACE.pitch * brace - BRACE.rear * recoil) * tall
+    const roll = fa ? fa.roll * tall : (st.roll - SHOWN.roll * roar) * tall
+    const stand = (TALL.drop - TALL.rise) * tall - SLAMS.lift * sl.lift * tall + SLAMS.dip * sl.dip * tall + BRACE.dip * brace * tall + (ROAR.sink * (act?.gather ?? 0) - ROAR.rise * (act?.lift ?? 0) + st.dip / K) * tall
     const lie = m.body.position.z + HULL.belly - HULL.hx * Math.sin(Math.abs(pitch)) - TALL.clear - TALL.crush
     const sink = fa ? stand + (lie - stand) * fa.sink - fa.hop : stand
     m.body.position.z -= sink
@@ -351,7 +358,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     m.cannon.root.rotation.y += (ROAR.droop * (act?.gather ?? 0) - ROAR.jerk * (act?.kick ?? 0)) * tall
     const yawNow = m.body.rotation.z
     const away = (BRACE.back * brace + BRACE.away * recoil + ROAR.back * (act?.gather ?? 0) - ROAR.fore * (act?.lift ?? 0)) * tall
-    const backX = -Math.cos(yawNow) * away, backY = -Math.sin(yawNow) * away
+    const backX = -Math.cos(yawNow) * away + st.x / K * tall, backY = -Math.sin(yawNow) * away - st.y / K * tall
     m.body.position.x += backX
     m.body.position.y += backY
     const first = [0, 1, 2, 3].sort((a, b) => HIPS[b]![0] - HIPS[a]![0] || HIPS[b]![1] - HIPS[a]![1])
@@ -389,8 +396,9 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     })
     const wake = ease((f - CUE.FORMED + EYE.open) / EYE.open)
     eye.scale.set(1, 1, 0.15 + 0.85 * wake)
-    seamMat.color.setRGB(FURNACE.seam[0] * beat * tall, FURNACE.seam[1] * beat * tall, FURNACE.seam[2] * beat * tall)
-    glowMat.opacity = beat * tall
+    const alive = beat * tall * state.lit
+    seamMat.color.setRGB(FURNACE.seam[0] * alive, FURNACE.seam[1] * alive, FURNACE.seam[2] * alive)
+    glowMat.opacity = alive
     const flick = 0.78 + 0.14 * Math.sin(view.time * FURNACE.flick[0]) + 0.08 * Math.sin(view.time * FURNACE.flick[1])
     pool.position.set(FURNACE.drift[0] * Math.sin(view.time * 2.3), FURNACE.drift[1] * Math.sin(view.time * 3.1 + 1), 22)
     pool.scale.setScalar(flick)
@@ -405,7 +413,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     coneMat.opacity = Math.min(1, 0.6 + 0.4 * tell) * wake
     pupil.position.y = off
     flare.position.y = off
-    const lit = (1 + Math.max(tell, vent)) * (act?.lit ?? 1)
+    const lit = (1 + Math.max(tell, vent)) * (act?.lit ?? 1) * state.lit
     flare.scale.setScalar(EYE.flare[0] + (EYE.flare[1] - EYE.flare[0]) * Math.max(tell, vent))
     pupilMat.color.setRGB(EYE.white[0] * lit, EYE.white[1] * lit, EYE.white[2] * lit)
     smoke.forEach((s, i) => {
