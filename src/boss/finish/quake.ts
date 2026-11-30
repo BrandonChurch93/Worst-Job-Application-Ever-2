@@ -346,17 +346,19 @@ export function chunk(seed: number, n: number, taper: number, rough = 0): THREE.
   return meshOf(tris, tones)
 }
 
-// A piece the power-up breaks out, two units across: its flat white top on its own outline and a wall of broken stone under it.
+// A piece the power-up breaks out, two units across: its flat white top on its own outline, a chipped rim of paler stone under it and a wall of dark broken stone below that.
 export function shard(i: number, n: number): THREE.BufferGeometry {
   const seed = pieceSeed(i)
   const top = outline(i, n).map(([x, y]) => [x, y, 1])
-  const low = top.map(([x, y], k) => [x! * 0.9, y! * 0.9, -0.7 - 0.5 * h(seed + k, 105)])
+  const rim = top.map(([x, y], k) => { const out = 0.98 + 0.12 * h(seed + k, 118); return [x! * out, y! * out, 0.15 + 0.45 * h(seed + k, 119)] })
+  const low = top.map(([x, y], k) => [x! * 0.8, y! * 0.8, -0.7 - 0.5 * h(seed + k, 105)])
   const tris: number[][] = []
   const tones: [number, number, number][] = []
+  const pale = (k: number, b: number): [number, number, number] => { const g = stoneOf(seed + k, b); return [g[0] * 1.8, g[1] * 1.8, g[2] * 1.8] }
   for (let k = 0; k < n; k++) {
     const j = (k + 1) % n
-    tris.push([0, 0, 1, ...top[k]!, ...top[j]!], [...top[k]!, ...low[k]!, ...low[j]!], [...top[k]!, ...low[j]!, ...top[j]!], [0, 0, -1.3, ...low[j]!, ...low[k]!])
-    tones.push(WHITE, stoneOf(seed + k, 108), stoneOf(seed + k, 109), stoneOf(seed + k, 110))
+    tris.push([0, 0, 1, ...top[k]!, ...top[j]!], [...top[k]!, ...rim[k]!, ...rim[j]!], [...top[k]!, ...rim[j]!, ...top[j]!], [...rim[k]!, ...low[k]!, ...low[j]!], [...rim[k]!, ...low[j]!, ...rim[j]!], [0, 0, -1.3, ...low[j]!, ...low[k]!])
+    tones.push(WHITE, pale(k, 120), pale(k, 121), stoneOf(seed + k, 108), stoneOf(seed + k, 109), stoneOf(seed + k, 110))
   }
   return meshOf(tris, tones)
 }
