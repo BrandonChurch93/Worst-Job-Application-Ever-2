@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { slabAt, slabCarry, slabMatrix } from '../../arena/lava/slabs'
 import { roomDimNow, roomLightNow } from '../../arena/roomlight'
 import { hash01 } from '../../core/random'
 import { headingAt, tellAt } from '../film/act'
@@ -6,6 +7,8 @@ import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } f
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
 import type { BossView } from '../view'
 import type { Model } from './model'
+import { band, ease, lay, order, quad, ringed, rough, soft, star } from './draw'
+import { makeMarks } from './marks'
 import { GUN, HIPS, HULL, LEG } from './numbers'
 import { K, legIk, type Pose } from './pose'
 
@@ -17,90 +20,8 @@ export const TRACER = { half: 3, muzzle: 75, flash: 46, colour: [1, 0.9, 0.55] }
 export const CRATER = { sides: 26, lip: 1.9, core: 0.7, cool: 1.1, long: 1.5, soot: [0.16, 0.13, 0.12], pit: [0.03, 0.025, 0.025], hot: [1, 0.5, 0.08], ash: [0.2, 0.035, 0.015], night: 0.12, ember: 2.5 } as const
 
 const fps = SCENE.fps
-const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
-
-const soft = (): THREE.DataTexture => {
-  const n = 48
-  const d = new Uint8Array(n * n * 4)
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const r = Math.hypot(i - (n - 1) / 2, j - (n - 1) / 2) / (n / 2)
-    const a = Math.max(0, 1 - r)
-    d.set([255, 255, 255, Math.round(255 * a * a * (3 - 2 * a))], (j * n + i) * 4)
-  }
-  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat)
-  t.magFilter = THREE.LinearFilter
-  t.minFilter = THREE.LinearFilter
-  t.needsUpdate = true
-  return t
-}
-
-const band = (): THREE.DataTexture => {
-  const n = 32
-  const d = new Uint8Array(n * 4)
-  for (let i = 0; i < n; i++) {
-    const r = Math.abs(i - (n - 1) / 2) / (n / 2)
-    const a = Math.max(0, 1 - r)
-    const core = Math.min(1, Math.max(0, (a - 0.55) / 0.25))
-    d.set([255, Math.round(255 * (0.25 + 0.75 * core)), Math.round(255 * core), Math.round(255 * Math.min(1, a * 1.6))], i * 4)
-  }
-  const t = new THREE.DataTexture(d, n, 1, THREE.RGBAFormat)
-  t.magFilter = THREE.LinearFilter
-  t.minFilter = THREE.LinearFilter
-  t.needsUpdate = true
-  return t
-}
-
-const order = <T extends THREE.Object3D>(o: T, n: number): T => { o.renderOrder = n; o.userData.order = n; return o }
-
-const star = (): THREE.BufferGeometry => {
-  const g = new THREE.BufferGeometry()
-  const h = 0.5
-  g.setAttribute('position', new THREE.Float32BufferAttribute([-h, -h, 0, h, -h, 0, -h, h, 0, h, h, 0, -h, 0, -h, h, 0, -h, -h, 0, h, h, 0, h, 0, -h, -h, 0, h, -h, 0, -h, h, 0, h, h], 3))
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1], 2))
-  g.setIndex([0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7, 8, 9, 10, 10, 9, 11])
-  return g
-}
-
-const ringed = (r: number, inner: readonly number[], outer: readonly number[]): THREE.BufferGeometry => {
-  const g = new THREE.CircleGeometry(r, 48)
-  const cols: number[] = []
-  for (let i = 0; i < g.attributes.position!.count; i++) cols.push(...(i === 0 ? inner : outer))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 4))
-  return g
-}
-
-const rough = (sides: number, salt: number, edge: number): THREE.BufferGeometry => {
-  const g = new THREE.CircleGeometry(1, sides)
-  const p = g.attributes.position as THREE.BufferAttribute
-  for (let i = 1; i < p.count; i++) {
-    const k = 1 + edge * (hash01((i - 1) % sides, salt, 61) - 0.5)
-    p.setXY(i, p.getX(i) * k, p.getY(i) * k)
-  }
-  return g
-}
-
-const quad = (): THREE.BufferGeometry => {
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(24), 3))
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1], 2))
-  g.setIndex([0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7])
-  return g
-}
-
-const lay = (g: THREE.BufferGeometry, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, w: number): void => {
-  const d = Math.hypot(x1 - x0, y1 - y0) || 1
-  const nx = -(y1 - y0) / d, ny = (x1 - x0) / d
-  const at = g.attributes.position as THREE.BufferAttribute
-  at.setXYZ(0, x0 + nx * w, y0 + ny * w, z0)
-  at.setXYZ(1, x0 - nx * w, y0 - ny * w, z0)
-  at.setXYZ(2, x1 + nx * w, y1 + ny * w, z1)
-  at.setXYZ(3, x1 - nx * w, y1 - ny * w, z1)
-  at.setXYZ(4, x0, y0, z0 - w)
-  at.setXYZ(5, x0, y0, z0 + w)
-  at.setXYZ(6, x1, y1, z1 - w)
-  at.setXYZ(7, x1, y1, z1 + w)
-  at.needsUpdate = true
-}
+let wounds = true
+export const setBossWounds = (on: boolean): void => { wounds = on }
 
 export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): { pose(view: BossView, p: Pose): void } {
   const dot = soft()
@@ -196,13 +117,17 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const sc = new THREE.Vector3()
   const col = new THREE.Color()
   const axis = new THREE.Vector3(0, 0, 1)
+  const carry = new THREE.Matrix4()
+  const ride = (at: THREE.BufferAttribute, o: number, x: number, y: number, z: number, frame: number): void => { const c = slabCarry(x + 960, 540 - y, frame, z); at.setXYZ(o, c.x, c.y, c.z) }
   const hole = (mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: number, r: number, turn: number, c: readonly number[]): void => {
     q.setFromAxisAngle(axis, turn)
     m4.compose(v.set(x - 960, 540 - y, z), q, sc.set(r * CRATER.long, r, 1))
+    m4.premultiply(slabMatrix(slabAt(x, y), filmFrameNow(), carry))
     mesh.setMatrixAt(i, m4)
     mesh.setColorAt(i, col.setRGB(c[0]!, c[1]!, c[2]!))
   }
   const sweepEnd = cueEnd('SWEEP')
+  const marks = makeMarks(object)
 
   const pose = (view: BossView, p: Pose): void => {
     const frame = filmFrameNow()
@@ -217,6 +142,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     for (const s of seams) s.visible = live
     dress.visible = live
 
+    marks.pose(frame, p.x, p.y, up)
     const turned = film && up ? headingAt(f) : null
     if (turned !== null) figure.rotation.z = -turned - p.body.yaw
 
@@ -231,7 +157,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     strike.visible = firing
     hot.visible = firing
     mouth.visible = firing || warning
-    trench.visible = film && since >= 0
+    trench.visible = film && wounds && since >= 0
     if (trench.visible) {
       const at = trenchGeo.attributes.position as THREE.BufferAttribute
       const c4 = trenchGeo.attributes.color as THREE.BufferAttribute
@@ -244,8 +170,8 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
         const reach = sweepReach(a)
         const dx = Math.cos(a), dy = -Math.sin(a)
         if (k === 3) {
-          at.setXYZ(o, p.x + dx * SWEEP.near, p.y + dy * SWEEP.near, 5)
-          at.setXYZ(o + 1, p.x + dx * reach, p.y + dy * reach, 5)
+          ride(at, o, p.x + dx * SWEEP.near, p.y + dy * SWEEP.near, 5, f)
+          ride(at, o + 1, p.x + dx * reach, p.y + dy * reach, 5, f)
           c4.setXYZW(o, lipDark[0]!, lipDark[1]!, lipDark[2]!, 0)
           c4.setXYZW(o + 1, lipDark[0]!, lipDark[1]!, lipDark[2]!, age < 0 ? 0 : BEAM.fan)
           continue
@@ -253,8 +179,8 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
         const jag = k === 0 ? 0.35 + 1.3 * hash01(i, k, 43) : 0.6 + 0.8 * hash01(i >> 1, k, 44)
         const w = age < 0 ? 0 : (BEAM.trench[k]! / 2) * jag
         const r = reach + (k === 0 ? 0 : 4 * (hash01(i, 5, 45) - 0.5))
-        at.setXYZ(o, p.x + dx * (r - w), p.y + dy * (r - w), 6 + k)
-        at.setXYZ(o + 1, p.x + dx * (r + w), p.y + dy * (r + w), 6 + k)
+        ride(at, o, p.x + dx * (r - w), p.y + dy * (r - w), 6 + k, f)
+        ride(at, o + 1, p.x + dx * (r + w), p.y + dy * (r + w), 6 + k, f)
         const heat = Math.exp(-Math.max(0, age) / BEAM.cool)
         const h = BEAM.hot3
         const c3 = k === 0 ? lipDark : k === 1 ? [(h[2][0] + (h[1][0] - h[2][0]) * heat) * ember, (h[2][1] + (h[1][1] - h[2][1]) * heat) * ember, (h[2][2] + (h[1][2] - h[2][2]) * heat) * ember] : [h[1][0] + (h[0][0] - h[1][0]) * heat, h[1][1] + (h[0][1] - h[1][1]) * heat, h[1][2] + (h[0][2] - h[1][2]) * heat]
@@ -298,10 +224,10 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       flashes[i]!.scale.setScalar(TRACER.flash * (0.7 + 0.6 * hash01(Math.round(f), i, 73)))
     })
 
-    lips.visible = film
-    pits.visible = film
-    cores.visible = film
-    if (film) {
+    lips.visible = film && wounds
+    pits.visible = film && wounds
+    cores.visible = film && wounds
+    if (film && wounds) {
       holes.forEach((c, i) => {
         const age = (f - c.frame) / fps
         const on = age >= 0

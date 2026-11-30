@@ -1,0 +1,87 @@
+import * as THREE from 'three'
+import { hash01 } from '../../core/random'
+
+export const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
+
+export const soft = (): THREE.DataTexture => {
+  const n = 48
+  const d = new Uint8Array(n * n * 4)
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const r = Math.hypot(i - (n - 1) / 2, j - (n - 1) / 2) / (n / 2)
+    const a = Math.max(0, 1 - r)
+    d.set([255, 255, 255, Math.round(255 * a * a * (3 - 2 * a))], (j * n + i) * 4)
+  }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat)
+  t.magFilter = THREE.LinearFilter
+  t.minFilter = THREE.LinearFilter
+  t.needsUpdate = true
+  return t
+}
+
+export const band = (): THREE.DataTexture => {
+  const n = 32
+  const d = new Uint8Array(n * 4)
+  for (let i = 0; i < n; i++) {
+    const r = Math.abs(i - (n - 1) / 2) / (n / 2)
+    const a = Math.max(0, 1 - r)
+    const core = Math.min(1, Math.max(0, (a - 0.55) / 0.25))
+    d.set([255, Math.round(255 * (0.25 + 0.75 * core)), Math.round(255 * core), Math.round(255 * Math.min(1, a * 1.6))], i * 4)
+  }
+  const t = new THREE.DataTexture(d, n, 1, THREE.RGBAFormat)
+  t.magFilter = THREE.LinearFilter
+  t.minFilter = THREE.LinearFilter
+  t.needsUpdate = true
+  return t
+}
+
+export const order = <T extends THREE.Object3D>(o: T, n: number): T => { o.renderOrder = n; o.userData.order = n; return o }
+
+export const star = (): THREE.BufferGeometry => {
+  const g = new THREE.BufferGeometry()
+  const h = 0.5
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-h, -h, 0, h, -h, 0, -h, h, 0, h, h, 0, -h, 0, -h, h, 0, -h, -h, 0, h, h, 0, h, 0, -h, -h, 0, h, -h, 0, -h, h, 0, h, h], 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1], 2))
+  g.setIndex([0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7, 8, 9, 10, 10, 9, 11])
+  return g
+}
+
+export const ringed = (r: number, inner: readonly number[], outer: readonly number[]): THREE.BufferGeometry => {
+  const g = new THREE.CircleGeometry(r, 48)
+  const cols: number[] = []
+  for (let i = 0; i < g.attributes.position!.count; i++) cols.push(...(i === 0 ? inner : outer))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 4))
+  return g
+}
+
+export const rough = (sides: number, salt: number, edge: number): THREE.BufferGeometry => {
+  const g = new THREE.CircleGeometry(1, sides)
+  const p = g.attributes.position as THREE.BufferAttribute
+  for (let i = 1; i < p.count; i++) {
+    const k = 1 + edge * (hash01((i - 1) % sides, salt, 61) - 0.5)
+    p.setXY(i, p.getX(i) * k, p.getY(i) * k)
+  }
+  return g
+}
+
+export const quad = (): THREE.BufferGeometry => {
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(24), 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1], 2))
+  g.setIndex([0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7])
+  return g
+}
+
+export const lay = (g: THREE.BufferGeometry, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, w: number): void => {
+  const d = Math.hypot(x1 - x0, y1 - y0) || 1
+  const nx = -(y1 - y0) / d, ny = (x1 - x0) / d
+  const at = g.attributes.position as THREE.BufferAttribute
+  at.setXYZ(0, x0 + nx * w, y0 + ny * w, z0)
+  at.setXYZ(1, x0 - nx * w, y0 - ny * w, z0)
+  at.setXYZ(2, x1 + nx * w, y1 + ny * w, z1)
+  at.setXYZ(3, x1 - nx * w, y1 - ny * w, z1)
+  at.setXYZ(4, x0, y0, z0 - w)
+  at.setXYZ(5, x0, y0, z0 + w)
+  at.setXYZ(6, x1, y1, z1 - w)
+  at.setXYZ(7, x1, y1, z1 + w)
+  at.needsUpdate = true
+}
