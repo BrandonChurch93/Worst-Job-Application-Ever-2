@@ -50,6 +50,15 @@ const dress = (g: THREE.Object3D, as: THREE.Material): void => g.traverse((o) =>
   me.userData.whole ??= me.material
   me.material = as
 })
+// What stands in the light of the beam and has not gone yet: a dark shape with a hot rim. Its lamps keep their own light.
+const shade = (g: THREE.Object3D): void => g.traverse((o) => {
+  const me = o as THREE.Mesh
+  if (!me.isMesh) return
+  const own = me.material as THREE.Material & { isMeshBasicMaterial?: boolean }
+  if (own.isMeshBasicMaterial || own.transparent) return
+  me.userData.whole ??= me.material
+  me.material = lookKit().torn
+})
 const heatOf = (heat: number): THREE.Material => { const k = lookKit(); return heat <= 0.02 ? k.cold : k.heated[Math.min(k.heated.length - 1, Math.floor(heat * k.heated.length))]! }
 const SPIN = new THREE.Vector3()
 const TURN = new THREE.Quaternion()
@@ -59,7 +68,7 @@ const TILT = new THREE.Euler()
 function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
   const b = m.body
   if (b.userData.torn) {
-    for (const o of [m.bay, ...m.wings, ...m.guns.map((g) => g.root), ...m.legs.flatMap((l) => [l.upper, l.lower, l.foot]), ...m.plates.map((q) => q.g)]) tear(o, false)
+    for (const o of [m.hull, m.bay, ...m.wings, ...m.guns.map((g) => g.root), ...m.legs.flatMap((l) => [l.upper, l.lower, l.foot]), ...m.plates.map((q) => q.g)]) tear(o, false)
     b.userData.torn = false
   }
   b.position.set(0, 0, 0)
@@ -170,6 +179,7 @@ function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
         return [p.x + (X * cy - Y * sy) * K, p.y + (X * sy + Y * cy) * K, z * K]
       }
       if (q.t <= 0) {
+        if (kind !== 'shield' && kind !== 'leg' && !th.keep && !(hot && q.heat > 0)) { shade(o); b.userData.torn = true }
         if (!hot || q.heat <= 0) return
         if (!th.keep) { dress(o, heatOf(0.2 + 0.3 * q.heat)); b.userData.torn = true }
         if (note) { const [x, y, z] = place(cx, cy0, z0); p.pieces.push({ kind, x, y, z, t: q.t, heat: q.heat, rest: 0, out: th.out, tail: [] }) }
@@ -208,6 +218,7 @@ function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
       const Y = along * wy - acr * wx
       return [(X * cyaw - Y * syaw) / K, (X * syaw + Y * cyaw) / K]
     }
+    if (p.gone < BREAKS[1]) { shade(m.hull); b.userData.torn = true }
     fling(m.shield, PIECES.shield, GONE.shield[0], 'shield', bx, by, sideOf(bx, by, 1, 0, 0), 0, true, true)
     m.wings.forEach((w, i) => fling(w, PIECES.wings[i]!, GONE.wings[i]![0], 'wing', bx, by, sideOf(bx, by, 0, i === 0 ? 1 : -1, 1 + i), 1 + i, true, true))
     m.guns.forEach((g, i) => fling(g.root, PIECES.guns[i]!, GONE.guns[i]![0], 'gun', bx, by, sideOf(bx, by, 0, i === 0 ? 1 : -1, 3 + i), 3 + i, true, true))
