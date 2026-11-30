@@ -103,7 +103,7 @@ export function thirdThrow(): Throw {
 export const LOST = {
   toss: 0.2, tossHigh: 90, tossFar: 28, stop: [256, 384] as const, flat: 1.35,
   tryUp: 0.25, tryHold: 0.22, tryDown: 0.15, tryHigh: 0.16, still: 0.85, up: 0.2, bowed: 0.3, shakes: 0.09, askew: -0.7,
-  twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6, spent: 0.06, turn: [0.4, 0.6] as const, home: [0.4, 1] as const, breath: [1.3, 0.32, 0.08, 0.3] as const, start: [0.1, 0.5, 0.5] as const
+  twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6, spent: 0.06, turn: [0.4, 0.6] as const, home: [0.4, 1] as const, breath: [1.3, 0.6, 0.14, 0.3] as const, start: [0.1, 0.5, 0.72] as const
 } as const
 const HEAD = Math.atan2(-0.912, -0.409)
 const facing = (dx: number, dy: number): number => Math.atan2(dy, dx) - HEAD
