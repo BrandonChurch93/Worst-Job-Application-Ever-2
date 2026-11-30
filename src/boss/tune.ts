@@ -403,7 +403,7 @@ export const CAMERA = {
   creep: 0.06,
   back: [0.08, 0.3] as const,
   rise: [1.1, 1.7] as const,
-  climb: [199 / 60, 247 / 60] as const,
+  climb: [198 / 60, 246 / 60] as const,
   climbTurn: 1.2,
   lift: 2,
   lag: 2,
