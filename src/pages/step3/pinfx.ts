@@ -3,7 +3,7 @@
 import type { Shape } from '../../stage/types'
 import { stepHz } from '../../config'
 import { APRON_Y, BALL, floorZ, table, tierAt, TIER_Y, W } from '../../table/layout'
-import { BLACKOUT, chance, COMET, FIRE, SCORCH, SMOULDER, STEAM, STORM, TOWN, TRACK, TRAIL, WORKS } from '../../table/pinfx'
+import { BLACKOUT, CALM, chance, COMET, FIRE, SCORCH, SMOULDER, STEAM, STORM, TOWN, TRACK, TRAIL, WORKS } from '../../table/pinfx'
 import list from './film-events.json'
 
 export interface SceneEvent { frame: number; second: number; kind: string; event?: string; id?: string; ball: number; hard?: number; loot?: number; x?: number; y?: number; tier?: number }
@@ -217,16 +217,19 @@ export function boltsOf(events: SceneEvent[], storm: number[] | null, cups = CUP
 }
 export const BOLTS = boltsOf(EVENTS, STORMED)
 
-// The fireworks: `[second, x, y in balls, tier, serial, colour, of a ball (1) or over the roofs (0)]`. Over the roofs at every `WORKS.tenth` strike after the fire is lit; and where a burning steel ball goes.
+// The fireworks: `[second, x, y in balls, tier, serial, colour, of a ball (1) or over the roofs (0)]`. Over the roofs at every `WORKS.tenth` strike after the event `WORKS.from`, `WORKS.most` at most; and where a burning steel ball goes.
 export function worksOf(events: SceneEvent[], burns: [number, number, number][]): number[][] {
   const lit = firstOf(events, FIRE.light)?.second
   if (lit === undefined) return []
   const out: number[][] = []
   let strikes = 0
   let n = 0
+  let roofs = 0
+  const from = firstOf(events, WORKS.from, lit)?.second ?? Infinity
   for (const e of events) {
     if (e.second < lit) continue
-    if (e.kind === 'strike' && ++strikes % WORKS.tenth === 0) {
+    if (e.kind === 'strike' && e.second >= from && ++strikes % WORKS.tenth === 0 && roofs < WORKS.most) {
+      roofs++
       const tier = e.tier ?? tierAt(clampY(e.y ?? TIER_Y[2]!))
       const top = TIER_Y[tier]!
       const deep = (tier < 2 ? TIER_Y[tier + 1]! : APRON_Y) - top
@@ -243,6 +246,9 @@ export function worksOf(events: SceneEvent[], burns: [number, number, number][])
 export const WORKED = worksOf(EVENTS, BURNS)
 const COMET_AT = firstOf(EVENTS, COMET.at, BURNS[0]?.[1] ?? Infinity)?.second ?? Infinity
 const STEAMS = EVENTS.filter((e) => e.kind === STEAM.at)
+// How much the clear ball's fire is taken down as it comes to a stand: 0 to 1 over `CALM.before` film frames, ending `CALM.full` frames ahead of each event `CALM.at`, held `CALM.hold` frames after it.
+const CALMS = EVENTS.filter((e) => e.kind === CALM.at).map((e) => e.second)
+export const calmAt = (time: number): number => CALMS.reduce((most, c) => Math.max(most, time > c + CALM.hold / 60 ? 0 : Math.max(0, Math.min(1, 1 - (c - CALM.full / 60 - time) / (CALM.before / 60)))), 0)
 
 const mark = (id: string, x: number, y: number, z: number, v: number[]): Shape => ({ id, part: 'table-lights', kind: 'box', x: x * BALL, y: y * BALL, w: 0, h: 0, z0: z * BALL, z1: z * BALL, tone: 'light', v })
 const floorAt = (y: number): number => floorZ(tierAt(clampY(y)))
@@ -273,6 +279,8 @@ function beats(out: Shape[], time: number): void {
     }
     out.push(mark('pinfx.dark', 0, TIER_Y[0]!, 0, [darkAt(time)]))
   }
+  const calm = calmAt(time)
+  if (calm > 0) out.push(mark('pinfx.calm', 0, TIER_Y[0]!, 0, [calm]))
   for (const d of DARKS) {
     const age = time - d[0]!
     if (age >= 0 && age < BLACKOUT.sparkLife * 1.5) out.push(mark(`pinfx.sparks.${d[4]!}`, d[2]!, clampY(d[3]!), floorAt(d[3]!), [age, d[4]!]))

@@ -143,7 +143,13 @@ describe('the beats of the plan', () => {
     expect(bolts.every((b) => b[1] !== b[2] && b[0]! > 2 - STORM.every && b[0]! < 6 + STORM.every)).toBe(true)
     expect(bolts[bolts.length - 1]!.slice(0, 2)).toEqual([3, 1])
     const works = worksOf(moved, burnsOf(moved))
-    expect(works.filter((w) => w[6] === 0).length).toBe(Math.floor(25 / WORKS.tenth))
+    // Over the roofs: none before the riot, and no more than `WORKS.most` in it however many strikes there are.
+    expect(works.filter((w) => w[6] === 0).length).toBe(0)
+    const riot = [...moved, ev(10.45, 'riot-blackout')]
+    for (let i = 0; i < 10; i++) riot.push(ev(13.5 + i * 0.1, 'strike', 0, { id: 'street.top', x: 5, y: 44, tier: 2 }))
+    const roofs = worksOf(riot, burnsOf(riot)).filter((w) => w[6] === 0)
+    expect(roofs.length).toBe(Math.min(WORKS.most, Math.floor(35 / WORKS.tenth)))
+    expect(roofs.every((w) => w[0]! >= 10.45)).toBe(true)
     expect(works.filter((w) => w[6] === 1).map((w) => [w[0], w[1], w[2]])).toEqual([[13, 4, 44]])
     expect(stormOf([ev(1, 'firehouse-kick'), ev(2, 'ball-launch', 1)])).toBeNull()
     expect(STORMED).not.toBeNull()
