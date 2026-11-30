@@ -107,7 +107,8 @@ export const GLASS = {
   ring: { r: [90, 115], high: 100, tilt: 0.5 },
   // The burst itself (the Builder, 9:14 AM MT: 20 to 30 pieces in the first 12 frames, the nearest six 60 to 120 px long on the film's frame, the rest 20 to 50; they fan outward from the two sides of the hole and spin).
   // These fly and do not stay: each breaks to dust where it lands. count: how many a shot throws beside the shards that stay; big: how many of them are large; sizes, px; out: how far along the rail, away from the hole; off: how far from the pane, away from the boss; fly: seconds; spin: radians; up, down: the most of a turn up and down from level they leave at.
-  burst: { count: 16, big: 6, bigger: [14, 22], size: [5, 10], out: [50, 190], off: [20, 150], fly: 0.6, spin: 5, up: 0.08, down: 0.5 },
+  // panes: how many of the large ones are whole pieces of pane, and their length (the Builder, 9:56 AM MT: for the first 10 frames a few large panes turning near the lens, at least twice the size, each with one bright rim).
+  burst: { count: 16, big: 6, panes: 4, pane: [34, 48], bigger: [14, 22], size: [5, 10], out: [50, 190], off: [20, 150], fly: 0.6, spin: 5, up: 0.08, down: 0.5 },
   // The clear ground round a resting arrow for glass, px (the Builder, 8:38 AM MT: 80, in every row).
   clear: 80,
   // Round the arrow (the Builder, 7:33 AM MT): within `near` px of any place the film rests it lie at most `few` pieces, none longer than `small` (half the arrow, which is 74 px from corner to corner).
@@ -120,7 +121,7 @@ export const GLASS = {
 export interface Shard { x: number; y: number; size: number; wide: number; turn: number; born: number; from: number; high: number; three: boolean; lean: number }
 // A shard standing in the rail: where along it (from its middle), how wide, how high, its lean and turn, and which outline.
 // A piece of the burst: where it leaves the pane (along the rail from its middle, and over the floor), how far it goes along the rail and off the pane, its size and outline.
-export interface Flyer { from: number; high: number; dy: number; dx: number; size: number; wide: number; turn: number; three: boolean }
+export interface Flyer { from: number; high: number; dy: number; dx: number; size: number; wide: number; turn: number; three: boolean; pane: boolean }
 export interface RailShard { s: number; w: number; high: number; lean: number; yaw: number; three: boolean }
 export interface PaneCut {
   index: number; x: number; y: number; slab: number; long: number
@@ -193,10 +194,12 @@ export function paneCuts(): PaneCut[] {
         // Half from each side of the hole; the big ones nearest the lens, which stands outside the pane.
         const edge = j % 2 === 0 ? 1 : -1, r = span(GLASS.ring.r, hash01(shot.id, j, 451)), tilt = B.up - (B.up + B.down) * hash01(shot.id, j, 452)
         const big = j < B.big
+        const pane = j < B.panes, size = pane ? span(B.pane, hash01(shot.id, j, 455)) : big ? span(B.bigger, hash01(shot.id, j, 455)) : span(B.size, hash01(shot.id, j, 455))
         burst.push({
-          from: cross + edge * r * Math.cos(tilt), high: GLASS.ring.high + r * Math.sin(tilt),
+          // (a pane leaves with its whole length outside the hole)
+          from: cross + edge * (r + (pane ? size * 0.5 : 0)) * Math.cos(tilt), high: GLASS.ring.high + r * Math.sin(tilt),
           dy: edge * span(B.out, hash01(shot.id, j, 453)), dx: side * span(B.off, big ? 0.55 + 0.45 * hash01(shot.id, j, 454) : hash01(shot.id, j, 454) * 0.7),
-          size: big ? span(B.bigger, hash01(shot.id, j, 455)) : span(B.size, hash01(shot.id, j, 455)), wide: 0.4 + 0.45 * hash01(shot.id, j, 456), turn: hash01(shot.id, j, 457) * 6.283, three: j % 4 < 2
+          size, wide: pane ? 0.62 + 0.25 * hash01(shot.id, j, 456) : 0.4 + 0.45 * hash01(shot.id, j, 456), turn: hash01(shot.id, j, 457) * 6.283, three: j % 4 < 2, pane
         })
       }
     }

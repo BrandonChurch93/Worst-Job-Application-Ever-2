@@ -84,9 +84,11 @@ function face(side: number, z: (u: number, v: number) => number, drop: number, t
 // A shard of broken glass, one unit long and one unit thick: a flat piece with three or five sharp corners and straight edges. Its face is frosted and pale; the edges that look toward the light are bright, the others in shade; one glint at a corner.
 // (The Builder, 8:38 AM MT. Its first outline stands on a flat foot with a point up, for the shards left in the rail.)
 // (The Builder, 9:14 AM MT: sea-green like the glass in his picture, not grey; a body: the shade side dark enough to read against a pale sky, a bright rim, a little of what is behind seen through.)
-const FROST = { face: [0.42, 0.78, 0.66], deep: 0.5, shade: [0.07, 0.25, 0.22], edge: [0.82, 1, 0.94], glint: [1, 1, 1], light: [-0.5, 0.86] } as const
+export const FROST = { face: [0.42, 0.78, 0.66], deep: 0.5, shade: [0.07, 0.25, 0.22], edge: [0.82, 1, 0.94], glint: [1, 1, 1], light: [-0.5, 0.86], rim: 0.085 } as const
 // What stands in the rail is a splinter: a flat foot, its point well off to one side, one of the two with a second lower tooth.
-const OUTLINE: Record<'three' | 'five' | 'blade' | 'fang', [number, number][]> = {
+const OUTLINE: Record<'three' | 'five' | 'blade' | 'fang' | 'pane', [number, number][]> = {
+  // A piece of pane: broad, five straight edges, its longest the one that catches the light.
+  pane: [[-0.5, -0.36], [0.34, -0.5], [0.5, 0.08], [0.12, 0.5], [-0.4, 0.3]],
   three: [[-0.42, -0.5], [0.5, -0.5], [0.12, 0.5]],
   five: [[-0.5, -0.5], [0.4, -0.5], [0.5, -0.02], [0.08, 0.5], [-0.3, 0.06]],
   blade: [[-0.5, -0.5], [0.5, -0.5], [0.42, 0.5], [0.1, -0.08]],
@@ -112,6 +114,12 @@ function shardFlat(outline: keyof typeof OUTLINE): THREE.BufferGeometry {
   // The glint: a sliver along one edge at the sharpest corner, a hair over the face.
   const g0 = pts[pts.length - 2]!, g1 = pts[pts.length - 1]!, g2 = pts[0]!
   tri([g0[0], g0[1], 1.02], [g0[0] + (g1[0] - g0[0]) * 0.7, g0[1] + (g1[1] - g0[1]) * 0.7, 1.02], [g0[0] + (g2[0] - g0[0]) * 0.3 + (g1[0] - g0[0]) * 0.25, g0[1] + (g2[1] - g0[1]) * 0.3 + (g1[1] - g0[1]) * 0.25, 1.02], FROST.glint, 1)
+  if (outline === 'pane') {
+    // One bright rim along its longest edge, on both faces: the edge of the glass catching the room's light.
+    const a = pts[0]!, b = pts[1]!, n = [-(b[1] - a[1]), b[0] - a[0]], w = FROST.rim / Math.hypot(n[0]!, n[1]!)
+    const a2 = [a[0] + n[0]! * w + (b[0] - a[0]) * 0.06, a[1] + n[1]! * w + (b[1] - a[1]) * 0.06], b2 = [b[0] + n[0]! * w - (b[0] - a[0]) * 0.1, b[1] + n[1]! * w - (b[1] - a[1]) * 0.1]
+    for (const z of [1.03, -0.03]) { tri([...a, z], [...b, z], [...b2, z], FROST.edge, 1); tri([...a, z], [...b2, z], [...a2, z], FROST.edge, 1) }
+  }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4))
@@ -121,7 +129,8 @@ function shardFlat(outline: keyof typeof OUTLINE): THREE.BufferGeometry {
 // The faces of a broken pillar (the Builder, 8:22 and 8:38 AM MT: no flat face; the column's grain running up it, panel seams, cracks running down from the break, soot rising from the foot, an orange rim low down toward the lava, a cool pale rim at the break toward the sky).
 // All of it is laid in the body's own frame, so it rides with the body; the soot and the orange rim go by the height over the floor.
 // lit: the share of the lava's glow a broken column's skin takes (the Builder, 9:14 AM MT: less orange). chip: how far in from a corner the skin is chipped pale, px.
-const SCAR = { panel: 30, seam: 3, dark: 0.88, crack: [14, 34], soot: 50, sooty: 0.93, rim: 4, rimPower: 0.7, up: 60, upPower: 0.03, burnt: 0.6, lit: 0.4, chip: 3.2, cool: [0.78, 0.85, 0.94], edge: 2.6 } as const
+// (The Builder, 9:56 AM MT: seams and cracks on its faces, the glow only on the cut edge. So: no orange rim at the foot, next to none of the lava's glow on the skin, soot only low down, and each seam a dark groove with a pale lip under it that reads on a face in shade.)
+const SCAR = { panel: 26, seam: 3, lip: 0.2, dark: 0.9, crack: [20, 46], soot: 22, sooty: 0.85, rim: 4, rimPower: 0, up: 60, upPower: 0, burnt: 0.6, lit: 0.12, corner: 0.4, chip: 3.2, cool: [0.78, 0.85, 0.94], edge: 2.6 } as const
 function scarred<T extends THREE.MeshStandardMaterial>(material: T): T {
   const before = material.onBeforeCompile
   const key = material.customProgramCacheKey
@@ -163,9 +172,13 @@ vec3 scarRim = vec3( 0.0 );
 		scarShade = ( 1.0 - ${SCAR.dark.toFixed(2)} * max( scarSeam, scarCrack ) ) * ( 1.0 - ${SCAR.sooty.toFixed(2)} * min( 1.0, scarSoot ) ) * ( 0.7 + 0.6 * scarGrain );
 		// The corners of the column are chipped: pale and cool in broken runs, and they catch the sky, so that a column in shade keeps an outline.
 		float scarCorner = smoothstep( ${(ARENA.pillar.side / 2).toFixed(1)} - ${SCAR.chip.toFixed(1)} * ( 0.4 + 1.2 * scarNoise( vec3( vScarP.z * 0.11, 5.0, 2.0 ) ) ), ${(ARENA.pillar.side / 2).toFixed(1)} - 0.3, min( abs( vScarP.x ), abs( vScarP.y ) ) );
-		scarShade = mix( scarShade, 1.0, scarCorner );
+		scarShade = mix( scarShade, ${SCAR.corner.toFixed(2)}, scarCorner );
+		// Under each seam and beside each crack a pale lip catches the sky.
+		float scarLip = ( 1.0 - smoothstep( 0.4, 2.2, abs( mod( vScarP.z + 4.0 * scarNoise( vScarP * 0.02 ) + ${(SCAR.panel * 0.3).toFixed(1)} + 3.2, ${SCAR.panel.toFixed(1)} ) - ${(SCAR.panel / 2).toFixed(1)} ) ) ) * ( 1.0 - scarSeam );
+		scarLip = max( scarLip, 0.8 * ( smoothstep( 0.3, 0.36, abs( scarAcross - 0.5 ) ) - smoothstep( 0.36, 0.5, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) ) );
+		scarRim += vec3( ${SCAR.cool.map((v) => (v * SCAR.lip).toFixed(3)).join(', ')} ) * scarLip * ( 1.0 - min( 1.0, scarSoot ) ) * scarDim;
 		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${SCAR.cool.map((v) => v.toFixed(2)).join(', ')} ), 0.75 * scarCorner );
-		scarRim += vec3( ${SCAR.cool.map((v) => (v * 0.16).toFixed(3)).join(', ')} ) * scarCorner * scarDim;
+		scarRim += vec3( ${SCAR.cool.map((v) => (v * 0.26).toFixed(3)).join(', ')} ) * scarCorner * scarDim;
 		// The chipped edge of the break: pale and cool, toward the sky.
 		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${SCAR.cool.map((v) => v.toFixed(2)).join(', ')} ), 0.6 * ( 1.0 - smoothstep( 0.6, ${SCAR.edge.toFixed(1)}, vScarB + 1.5 * scarNoise( vScarP * 0.4 ) ) ) );
 	}`)
@@ -203,6 +216,7 @@ export function makeStands(kit: Kit): Stands {
   const frosted = [lyingStuff], tones = frosted.map((m) => m.color.clone())
   const flats = [keep(shardFlat('five')), keep(shardFlat('three'))]
   const splinters = [keep(shardFlat('fang')), keep(shardFlat('blade'))]
+  const wholePane = keep(shardFlat('pane'))
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at3 = new THREE.Vector3(), sc = new THREE.Vector3()
   const none = new THREE.Matrix4().makeScale(0, 0, 0)
   // A piece set on its edge: its length along the pane, its width up, its thickness across the pane.
@@ -236,9 +250,9 @@ export function makeStands(kit: Kit): Stands {
       mesh.visible = false
       return { mesh, mine }
     })
-    const flying = [false, true].map((three, k) => {
-      const mine = g.burst.filter((s) => s.three === three)
-      const mesh = new THREE.InstancedMesh(flats[k]!, lyingStuff, Math.max(1, mine.length))
+    const flying = [0, 1, 2].map((k) => {
+      const mine = g.burst.filter((s) => (k === 2 ? s.pane : !s.pane && s.three === (k === 1)))
+      const mesh = new THREE.InstancedMesh(k === 2 ? wholePane : flats[k]!, lyingStuff, Math.max(1, mine.length))
       mesh.frustumCulled = false
       mesh.renderOrder = 4
       mesh.visible = false

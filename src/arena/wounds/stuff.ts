@@ -183,14 +183,16 @@ void main() {
     // A molten patch: a ragged outline, red at its edge, yellow at its heart, by day as well.
     // It is a cluster of lumps, not one streak: fine noise breaks it up from within.
     float k = vCol.a + 0.5 * ( crust - 0.5 ) + 0.8 * ( wNoise( vP * 0.31 + 3.0 ) - 0.5 ) + 0.45 * ( wNoise( vP * 0.9 ) - 0.5 );
-    a = smoothstep( 0.32, 0.44, k );
-    // A dark red edge, an orange body, and only the heart of it white-yellow.
-    melt = heat * ( 0.42 + 0.3 * smoothstep( 0.6, 0.9, k ) + 0.42 * smoothstep( 1.0, 1.25, k ) );
+    a = smoothstep( 0.2, 0.36, k );
+    // (The Builder, 9:56 AM MT: the glow deep orange to red inside the cracks, yellow only at a few hot spots, a dark red edge to every glowing line.)
+    // Hot spots lie in a few places along the run, not all through it.
+    float spot = smoothstep( 0.6, 0.78, wNoise( vP * 0.045 + 9.0 ) );
+    melt = heat * ( 0.2 + 0.2 * smoothstep( 0.42, 0.75, k ) + 0.12 * smoothstep( 0.85, 1.15, k ) + 0.42 * spot * smoothstep( 0.9, 1.2, k ) );
     dayCap = 0.95;
   }
   vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
   // Soot does not end on a line: it breaks up into flecks where it thins.
-  float ragged = smoothstep( 0.2, 0.5, a + 0.62 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.34 * ( wNoise( vP * 0.42 ) - 0.5 ) );
+  float ragged = smoothstep( 0.2, 0.5, a + 0.8 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.5 * ( wNoise( vP * 0.42 ) - 0.5 ) );
   if ( vLife.y < 0.0 ) {
     // Thin soot is a warm brown, thick soot a grainy char.
     // Thick char is rough: coarse lumps and fine grain, with paler ash lying in its heart.
@@ -203,9 +205,12 @@ void main() {
     thick *= 1.0 - 0.6 * smoothstep( 0.7, 0.9, wNoise( vP * 0.5 + 31.0 ) );
     // A grain of a few px all through it: no flat fill.
     thick *= 0.62 + 0.76 * wNoise( vP * 0.34 + 41.0 );
+    // A broken crust: the char lies in plates, darker than ash, with black joints between them.
+    float joint = abs( fract( ( wNoise( vP * 0.06 + 23.0 ) + 0.35 * wNoise( vP * 0.17 + 5.0 ) ) * 5.0 ) - 0.5 );
+    thick *= mix( 1.0, 0.72 - 0.5 * ( 1.0 - smoothstep( 0.03, 0.1, joint ) ), isChar * smoothstep( 0.55, 0.85, a ) );
     // Pale ash lies down the middle of the beam's path, in drifts.
     float ash = smoothstep( 0.928, 0.955, a ) * smoothstep( 0.28, 0.62, lump ) * isChar;
-    thick = mix( thick, vec3( 0.4, 0.35, 0.285 ) * ( 0.62 + 0.5 * fine + 0.3 * grit ), 0.4 * ash );
+    thick = mix( thick, vec3( 0.4, 0.35, 0.285 ) * ( 0.62 + 0.5 * fine + 0.3 * grit ), 0.2 * ash );
     c = mix( vec3( 0.3, 0.235, 0.18 ), thick, smoothstep( 0.3, 0.8, a ) ) * uDim;
     // No outline, and no soft fog either: the edge is powder, broken up finely where the soot thins.
     float powder = smoothstep( 0.25, 0.55, a + 0.5 * ( fine - 0.5 ) + 0.5 * ( wNoise( vP * 0.31 ) - 0.5 ) );

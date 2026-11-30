@@ -2,6 +2,7 @@
 // Drawn only on a frame of the real film (filmFrameNow() not null): on the live site and in every still nothing here is seen. Every value is a function of the film frame and of the boss helper's one list of breaks.
 // Every wound is filed under the slab it lies on and rides that slab's pose (the arena helper's slabMatrix).
 import * as THREE from 'three'
+import { SHOCK } from '../../boss/film/act'
 import { CUE, SCENE, filmFrameNow } from '../../boss/film/cues'
 import { setBossWounds } from '../../boss/look1/dread'
 import type { BossView } from '../../boss/view'
@@ -15,8 +16,8 @@ import { ARENA, EYE, PAGE, SLABS } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import type { Kit } from '../props'
 import { lumpGeometry, setOldStands } from '../wreck'
-import { makeStands } from './stands'
-import { ARROW, arrowHalts, blownOut, nearArrow } from './arrow'
+import { FROST, makeStands } from './stands'
+import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
@@ -414,11 +415,12 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       raft.group.add(m)
     }
     // No smoke or dust of the wreck over a resting arrow: smoke keeps rising for good, dust is gone in a second and a half.
-    const puffs = raft.puffs.filter((p) => !nearArrow(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.born, p.size * 0.5, p.smoke ? Infinity : p.born + 90))
+    // And no smoke of it within the reach of the place the arrow stands for the finish: smoke stands high.
+    const puffs = raft.puffs.filter((p) => !nearArrow(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.born, p.size * 0.5, p.smoke ? Infinity : p.born + 90) && !(p.smoke && byFinish(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.size * 0.5)))
     if (puffs.length) raft.group.add(order(new THREE.Mesh(keep(puffGeometry(puffs)), puff), 46.2))
     if (raft.lumps.length) {
       const m = new THREE.InstancedMesh(stone, lit, raft.lumps.length)
-      raft.lumps.forEach((l, i) => { const k = 0.32 + 0.68 * l.pale; m.setColorAt(i, col.setRGB(CHAR[0] + (CERAMIC[0] - CHAR[0]) * k, CHAR[1] + (CERAMIC[1] - CHAR[1]) * k, CHAR[2] + (CERAMIC[2] - CHAR[2]) * k)) })
+      raft.lumps.forEach((l, i) => { const k = 0.32 + 0.68 * l.pale; if (l.glass) m.setColorAt(i, col.setRGB(FROST.face[0] * 0.8, FROST.face[1] * 0.8, FROST.face[2] * 0.8)); else m.setColorAt(i, col.setRGB(CHAR[0] + (CERAMIC[0] - CHAR[0]) * k, CHAR[1] + (CERAMIC[1] - CHAR[1]) * k, CHAR[2] + (CERAMIC[2] - CHAR[2]) * k)) })
       m.castShadow = true
       m.receiveShadow = true
       m.frustumCulled = false
@@ -461,8 +463,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       raft.group.matrixWorldNeedsUpdate = true
       if (raft.boxes) {
         raft.wedges.forEach((w, n) => {
-          const age = (f - HOLES[w.hole]!.born) / fps
+          const age = (f - (w.from ?? HOLES[w.hole]!.born)) / fps
           if (age < 0) { raft.boxes!.setMatrixAt(n, none); return }
+          // A plate the shock wall lifts jumps as the wall passes and comes down tipped.
+          const hop = w.from !== undefined && age < WOUND.wedge.hopLong ? SHOCK.slam.high[0] * WOUND.wedge.hop * Math.sin((Math.PI * age) / WOUND.wedge.hopLong) : 0
           const tip = w.tip * Math.min(1, age / WOUND.wedge.rise) ** 0.6
           const c = Math.cos(w.out), s = Math.sin(w.out), ct = Math.cos(tip), st = Math.sin(tip)
           const c2 = Math.cos(w.out + w.turn), s2 = Math.sin(w.out + w.turn)
@@ -470,7 +474,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
           uy.set(-s2, c2, 0)
           uz.set(c2 * st, s2 * st, ct)
           m4.makeBasis(ux, uy, uz).scale(sc.set(w.long, w.wide, w.thick))
-          m4.setPosition(w.x - c * ct * w.long / 2 + c * st * w.thick / 2, w.y - s * ct * w.long / 2 + s * st * w.thick / 2, st * w.long / 2 + ct * w.thick / 2 - 0.3 * w.thick)
+          m4.setPosition(w.x - c * ct * w.long / 2 + c * st * w.thick / 2, w.y - s * ct * w.long / 2 + s * st * w.thick / 2, st * w.long / 2 + ct * w.thick / 2 - 0.3 * w.thick + hop)
           raft.boxes!.setMatrixAt(n, m4)
         })
         raft.boxes.instanceMatrix.needsUpdate = true
