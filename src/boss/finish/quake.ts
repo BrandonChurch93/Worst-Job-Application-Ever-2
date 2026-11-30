@@ -27,7 +27,10 @@ export const QUAKE = {
   lamp: { z: 12, power: 1.8, reach: 300, colour: [1, 0.6, 0.18] as [number, number, number] },
   dust: 4,
   echoReach: 104,
-  echoRocks: 9,
+  echoRocks: 30,
+  echoFists: 9,
+  echoOut: [64, 0.3] as const,
+  echoHigh: [34, 96] as const,
   slabs: 5,
   slabAt: [95, 140, 185, 300, 345] as const,
   fists: 34,
@@ -156,8 +159,9 @@ export function rockAt(r: Rock, q: QuakeNow): RockAt {
   const rest = r.size[2] * 0.8
   const t = q.fired < 0 ? q.t : q.t - q.fired
   if (q.echo) {
-    const up = smooth(q.k * 1.4 - 0.4 * r.seed)
-    return { x: Math.cos(r.a) * r.r * 0.42, y: Math.sin(r.a) * r.r * 0.42, z: rest + (20 + 40 * r.seed) * up + 2 * up * Math.sin(t * 1.7 + r.turn), turn: r.spin * t * 0.4 * up, scale: 1, lift: up }
+    const up = smooth(q.k * 1.4 - 0.17 - 0.4 * r.seed)
+    const far = QUAKE.echoOut[0] + QUAKE.echoOut[1] * r.r
+    return { x: Math.cos(r.a) * far, y: Math.sin(r.a) * far, z: rest + (QUAKE.echoHigh[0] + QUAKE.echoHigh[1] * r.seed) * up + 2 * up * Math.sin(t * 1.7 + r.turn), turn: r.spin * t * 0.4 * up, scale: (r.kind === 1 ? 0.6 : 1) * smooth(up * 4), lift: up }
   }
   const k = q.fired < 0 && q.beat >= 0 ? Math.min(1, 1.9 * q.k, QUAKE.rise * q.beat) : q.k
   const lift = smooth(((k - r.from) / (1 - r.from)) * QUAKE.lift)
@@ -456,7 +460,7 @@ export function makeQuake(): Quake {
       const most = q.echo ? Math.min(n.rocks, QUAKE.slabs + QUAKE.fists + QUAKE.echoRocks) : n.rocks
       let a = 0
       let b = 0
-      for (let k = q.echo ? QUAKE.slabs + QUAKE.fists : 0; k < most; k++) {
+      for (let k = q.echo ? QUAKE.slabs + QUAKE.fists - QUAKE.echoFists : 0; k < most; k++) {
         const r = list[k]!
         const at = rockAt(r, q)
         const eye = at.lift > 0 ? s.fx.lens?.eye : undefined

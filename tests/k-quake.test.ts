@@ -36,6 +36,26 @@ describe('the ground under the charge', () => {
     }
   })
 
+  it('in the power-up nothing is afloat at its start, and at its full height nine fists and thirty stones are, all clear of the figure', () => {
+    const from = QUAKE.slabs + QUAKE.fists - QUAKE.echoFists
+    const list = rocks().slice(from, QUAKE.slabs + QUAKE.fists + QUAKE.echoRocks)
+    expect(list.length).toBe(QUAKE.echoFists + QUAKE.echoRocks)
+    for (const r of list) {
+      expect(rockAt(r, now({ echo: true, k: 0.12, beat: -1 })).lift).toBe(0)
+      const full = rockAt(r, now({ echo: true, k: 1, beat: -1 }))
+      expect(full.lift).toBeGreaterThan(0.9)
+      expect(full.scale).toBeGreaterThan(0.5)
+      expect(Math.hypot(full.x, full.y)).toBeGreaterThanOrEqual(QUAKE.echoOut[0])
+      expect(full.z).toBeGreaterThan(QUAKE.echoHigh[0] * 0.8)
+      let last = 0
+      for (let k = 0; k <= 1.0001; k += 0.05) {
+        const lift = rockAt(r, now({ echo: true, k, beat: -1 })).lift
+        expect(lift).toBeGreaterThanOrEqual(last)
+        last = lift
+      }
+    }
+  })
+
   it('at the fire the rocks in the beam are gone, the rest land clear of the way to the button and stay', () => {
     let gone = 0
     for (const r of rocks()) {
