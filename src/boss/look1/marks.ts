@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { slabAt, slabMatrix } from '../../arena/lava/slabs'
 import { hash01 } from '../../core/random'
+import { roomLightNow } from '../../arena/roomlight'
+import { SHOCK, shockAt } from '../film/act'
 import { FILM_BREAKS, SLAM, SPLIT, SPLIT_AT, splitShot } from '../film/breaks'
 import { CUE, SCENE } from '../film/cues'
 import { band, lay, order, quad, soft, star } from './draw'
@@ -9,7 +11,7 @@ export const MARK = {
   rocket: { warn: 44, fall: 14, high: 1100, lean: 320, half: 6, ring: 1.6, colour: [1, 0.1, 0.04] },
   split: { reach: 1100, hold: 18, half: 20, high: 165, mouth: 105 },
   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], mouth: 40, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
-  wave: { stage2: 40, far2: 950, slam: 24, farSlam: 560, thick: 0.1 }
+  shock: { segs: 96, jag: [0.5, 1.5], knee: 0.2, wall: [[1, 0.9, 0.7, 1], [1, 0.5, 0.14, 0.85], [0.36, 0.31, 0.27, 0]], floor: [[0.5, 0.36, 0.3, 0, 0], [0.8, 0.36, 0.3, 0.27, 0.4], [0.95, 1, 0.5, 0.14, 0.9], [1, 1, 0.92, 0.75, 1], [1.07, 1, 0.5, 0.14, 0]], lift: 9 }
 } as const
 
 const fps = SCENE.fps
@@ -44,9 +46,32 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const ends = cuts.map(() => order(new THREE.Mesh(puffs, glow([1, 0.55, 0.12])), 48))
   const hits = cuts.map(() => order(new THREE.Mesh(puffs, glow([1, 0.9, 0.6])), 48.1))
 
-  const wave2 = flatRing([1, 0.85, 0.6], 1 - MARK.wave.thick)
-  const waveSlam = flatRing([1, 0.6, 0.2], 1 - MARK.wave.thick)
-  object.add(...rings, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, wave2, waveSlam)
+  const S = MARK.shock
+  const strip = (rows: (i: number) => number[][]): THREE.BufferGeometry => {
+    const pos: number[] = [], col: number[] = [], idx: number[] = []
+    const n = rows(0).length
+    for (let i = 0; i <= S.segs; i++) {
+      const a = (i / S.segs) * Math.PI * 2
+      for (const [r, z, ...c] of rows(i % S.segs)) { pos.push(Math.cos(a) * r!, Math.sin(a) * r!, z!); col.push(...c) }
+      if (i < S.segs) for (let j = 0; j < n - 1; j++) { const q = i * n + j; idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1) }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4))
+    g.setIndex(idx)
+    return g
+  }
+  const paint = (additive: boolean, flat: boolean): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: flat, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })
+  const shockOf = (salt: number): { wall: THREE.Mesh[]; floor: THREE.Mesh[] } => {
+    const tall = (i: number): number => S.jag[0] + (S.jag[1] - S.jag[0]) * (0.6 * hash01(Math.floor(i / 3), salt, 71) + 0.4 * hash01(i, salt, 72))
+    const wallGeo = strip((i) => [[1, 0, ...S.wall[0]], [1, S.knee * tall(i), ...S.wall[1]], [1, tall(i), ...S.wall[2]]])
+    const floorGeo = strip(() => S.floor.map(([r, ...c]) => [r, 0, ...c]))
+    const make = (g: THREE.BufferGeometry, additive: boolean, n: number, flat: boolean): THREE.Mesh => { const mesh = order(new THREE.Mesh(g, paint(additive, flat)), n); mesh.frustumCulled = false; return mesh }
+    return { wall: [make(wallGeo, false, 46.4, false), make(wallGeo, true, 46.45, false)], floor: [make(floorGeo, false, 46.2, true), make(floorGeo, true, 46.25, true)] }
+  }
+  const shocks = { slam: shockOf(1), stage2: shockOf(2) }
+  const shockMeshes = [shocks.slam, shocks.stage2].flatMap((s) => [...s.wall, ...s.floor])
+  object.add(...rings, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, ...shockMeshes)
 
   const carry = new THREE.Matrix4()
   const flat = new THREE.Matrix4()
@@ -56,14 +81,16 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     mesh.matrix.copy(slabMatrix(slabAt(x, y), frame, carry)).multiply(flat)
     mesh.matrixWorldNeedsUpdate = true
   }
-  const wave = (mesh: THREE.Mesh, since: number, long: number, far: number, x: number, y: number): void => {
-    const k = since / long
-    mesh.visible = k >= 0 && k < 1
-    if (!mesh.visible) return
-    const r = far * (1 - (1 - k) * (1 - k))
-    mesh.position.set(x, y, 9)
-    mesh.scale.set(r, r, 1)
-    ;(mesh.material as THREE.MeshBasicMaterial).opacity = 1 - k
+  const shock = (which: 'slam' | 'stage2', frame: number | null, x: number, y: number): void => {
+    const at = frame === null ? null : shockAt(frame, which)
+    const s = shocks[which]
+    for (const mesh of [...s.wall, ...s.floor]) mesh.visible = at !== null
+    if (!at) return
+    const high = SHOCK[which].high
+    const light = roomLightNow()
+    for (const mesh of s.wall) { mesh.position.set(x, y, MARK.shock.lift); mesh.scale.set(at.r, at.r, high[0] + (high[1] - high[0]) * at.k) }
+    for (const mesh of s.floor) { mesh.position.set(x, y, MARK.shock.lift); mesh.scale.set(at.r, at.r, 1) }
+    ;[s.wall, s.floor].forEach((pair) => { (pair[0]!.material as THREE.MeshBasicMaterial).opacity = at.fade; (pair[1]!.material as THREE.MeshBasicMaterial).opacity = at.fade * light })
   }
 
   const pose = (frame: number | null, x: number, y: number, up: boolean): void => {
@@ -138,8 +165,8 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       ends[i]!.scale.setScalar(w * B.end * 2)
     })
 
-    wave(wave2, film ? f - CUE.STAGE2 : -1, MARK.wave.stage2, MARK.wave.far2, x, y)
-    wave(waveSlam, film ? f - CUE.SLAM - SLAM.rear : -1, MARK.wave.slam, MARK.wave.farSlam, x, y)
+    shock('stage2', frame, x, y)
+    shock('slam', frame, x, y)
   }
   return { pose }
 }
