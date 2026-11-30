@@ -1,7 +1,7 @@
 // The acting of the standing arrow in the power-up, the finishing blast and the last moment, as plain numbers.
 // Everything is a pure function of the marks (view times at which a thing began) and the view time. No clock, no random.
 import { BREAKS } from '../look1/pose'
-import { POSES, STAND, WALK, at, bodyAt, clamp01, feetFor, inCubic, longArms, mixPose, outBack, outCubic, smooth, span, stepsBy, toPage, walkPose, type StandPose, type V3 } from '../../cursor/stand/rig'
+import { POSES, STAND, WALK, at, bodyAt, clamp01, feetFor, fromPage, inCubic, longArms, mixPose, outBack, outCubic, smooth, span, stepsBy, toPage, walkPose, type StandPose, type V3 } from '../../cursor/stand/rig'
 
 // Where the middle of the figure's body is: page px and the height over the page. The page of the fight tells the stage, which brings the next page's arrow from there.
 export const bodyOf = (pose: StandPose): { x: number; y: number; z: number } => bodyAt(pose)
@@ -131,6 +131,7 @@ export const FIRE = {
   slide: 0.09, // s, the time constant of the skid of both feet as the beam kicks
   skid: 0.12, // the share of the shove that skid makes; the rest is given a step at a time
   kick: 0.035, // s the recoil takes to throw the figure back
+  hold: [0.15, 0.4] as [number, number], // s after the beam leaves: until the first the place between the palms stays where the ball was while the recoil throws the body back, by the second the arms carry it with them again
   fight: 0.1, // s after the beam leaves at which it starts to fight its way forward again
   brace: 0.4, // s after the beam leaves at which it leans into it
   close: 0.32, // s the beam takes to die after its end
@@ -410,10 +411,20 @@ export function finishState(i: FinishInput): FinishState {
       // The arms are straight and stay as long as they are: the body's kick and lean pull the hands with them.
       const share = held >= 0 ? 1 : smooth(span(fired, (FIRE.coil + FIRE.thrust) / 2, FIRE.thrust))
       const kept = (hands: Hands): Hands => longArms({ ...pose, hands }, FIRE.arm[0], FIRE.arm[1], share).hands
-      pose.hands = kept(moved(driven, (n) => [-(was + (hard - was) * on) * Math.sin(t * 47 + n * 1.3) - 0.45 * hard * on * Math.sin(t * 83 + n * 2.1), 0.6 * hard * on * Math.sin(t * 71 + n * 1.7), SHUDDER.arms * rattle * Math.sin(beat + 0.9 + n * 0.7)]))
+      // The recoil throws the body back, not the hands: the place between the palms stays where the ball was, and the arms give for as long.
+      const plane = { x: feet.x, y: feet.y, ground: 0, rise: pose.rise, scale: sc, tip }
+      const calmed = longArms({ ...pose, stretch: pose.stretch - flutter, hands: driven }, FIRE.arm[0], FIRE.arm[1], share).hands
+      const left = m.fire + lead
+      const ball = age > 1e-9 && age < FIRE.hold[1] ? finishState({ ...i, time: left }).fx.ball : null
+      const pin = ball ? 1 - smooth(span(age, FIRE.hold[0], FIRE.hold[1])) : 0
+      const mid = handsMid({ ...pose, hands: calmed })
+      const goal = ball ? fromPage(plane, ball.x, ball.y, ball.z) : mid
+      const still = ball ? was * (Math.sin(left * 47) + Math.sin(left * 47 + 1.3)) / 2 : 0
+      const give = (): V3 => [pin * (goal[0] + still - mid[0]), pin * (goal[1] - mid[1]), pin * (goal[2] - mid[2])]
+      pose.hands = moved(kept(moved(driven, (n) => [-(was + (hard - was) * on) * Math.sin(t * 47 + n * 1.3) - 0.45 * hard * on * Math.sin(t * 83 + n * 2.1), 0.6 * hard * on * Math.sin(t * 71 + n * 1.7), SHUDDER.arms * rattle * Math.sin(beat + 0.9 + n * 0.7)])), give)
       // The beam leaves from between the hands and is no less steady than it was: it does not take the harder shake.
-      const h = handsMid({ ...pose, hands: moved(longArms({ ...pose, stretch: pose.stretch - flutter, hands: driven }, FIRE.arm[0], FIRE.arm[1], share).hands, (n) => [-(was + (2.5 * push - was) * on) * Math.sin(t * 47 + n * 1.3), 0, 0]) })
-      const b = toPage({ x: feet.x, y: feet.y, ground: 0, rise: pose.rise, scale: sc, tip }, h[0] + 9 * on, h[1], h[2])
+      const h = handsMid({ ...pose, hands: moved(moved(calmed, (n) => [-(was + (2.5 * push - was) * on) * Math.sin(t * 47 + n * 1.3), 0, 0]), give) })
+      const b = toPage(plane, h[0] + 9 * on, h[1], h[2])
       const to = i.target ?? i.button ?? { x: b.x + 800, y: b.y }
       const aim = Math.atan2(to.y - b.y, to.x - b.x)
       // A beam that leaves on the mark opens fastest in its first frame: it is seen at once.

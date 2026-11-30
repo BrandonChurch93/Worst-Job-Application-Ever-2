@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FIRE, GIVE, LAST, SCALE, SEEN, SHUDDER, beamLead, finishState, type FinishInput, type FinishMarks } from '../src/boss/finish/acting'
 import { BREAKS } from '../src/boss/look1/pose'
 import { SHOUT } from '../src/boss/tune'
-import { POSES, feetFor } from '../src/cursor/stand/rig'
+import { POSES, bodyAt, feetFor, palmsAt } from '../src/cursor/stand/rig'
 
 const FPS = 60
 const ARROW = { x: 690, y: 548 }
@@ -222,6 +222,20 @@ describe('the acting of the standing arrow in the finish', () => {
       const from = leaves(p)
       const list = frames(p, from + 1 / FPS, Math.round((p.marks.end! - from) * FPS) - 2).map((s) => s.fx.beam!)
       list.forEach((b, k) => { if (k > 0) expect(Math.hypot(b.x - list[k - 1]!.x, b.y - list[k - 1]!.y, b.z - list[k - 1]!.z)).toBeLessThan(k > 12 ? 4.6 : 9) })
+    }
+  })
+
+  it('holds the place between the palms while the recoil throws the body back: in the fifth of a second after the beam leaves the palms stay within 4.5 px and the body goes back over 20', () => {
+    for (const p of [FILM, HOLD]) {
+      const t = leaves(p)
+      const far = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+      const first = at(p, t).pose
+      const list = Array.from({ length: 25 }, (_, k) => at(p, t + k / 120).pose)
+      const palms = Math.max(...list.map((q) => far(palmsAt(q)!, palmsAt(first)!)))
+      const body = Math.max(...list.map((q) => far(bodyAt(q), bodyAt(first))))
+      console.log(`${p.name}: the palms move ${palms.toFixed(2)} px at most, the middle of the body ${body.toFixed(2)} px`)
+      expect(palms).toBeLessThan(4.5)
+      expect(body).toBeGreaterThan(20 * p.shot)
     }
   })
 
