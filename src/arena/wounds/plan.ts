@@ -39,7 +39,7 @@ export const WOUND = {
   // (The Builder, 8:06 AM MT, on the approved picture: a pale ash margin outside the char, cream white and soft with black flecks on it, about as wide as the char band on each side; the molten blotches small, in two fine rows along the inner edges of the char.)
   // ash: how far the margin reaches beyond the char, px; how much of it shows; within how many px of a resting arrow it thins to nothing, so that the white arrow never lies on pale ash.
   // trench: the channel the swept beam cuts. Steps along it, half width and its play, depth, where its lips, scorch and glow end (px from the middle), cooling seconds, what stays lit.
-  trench: { steps: 230, half: 6.5, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 84], flecks: 0.95, glow: 20, ash: { wide: [56, 92], dark: 0.8, clear: 120 }, molten: { island: [120, 400], gap: [40, 140], every: 3, strand: [6, 17], thick: [2, 3.8], turn: 1.25, swell: [0.3, 1.3], fork: 0.6, at: [0.42, 0.9], cool: 5, kept: 0.7 }, chip: [3, 10], thrown: [16, 120], slag: { every: 5, size: [9, 19], at: [0.7, 1.08], glass: 7, chunk: [16, 30], clear: 180 }, run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.3, wobble: 7 },
+  trench: { steps: 230, half: 6.5, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 84], flecks: 0.95, glow: 20, ash: { wide: [56, 92], dark: 0.8, clear: 120 }, molten: { island: [70, 190], gap: [80, 210], every: 3, strand: [6, 17], thick: [2, 3.8], turn: 1.25, swell: [0.3, 1.3], knot: 7, fork: 0.6, at: [0.42, 0.9], cool: 5, kept: 0.7 }, chip: [3, 10], thrown: [16, 120], slag: { every: 5, size: [9, 19], at: [0.7, 1.08], glass: 13, chunk: [34, 62], lip: [0.7, 1.3], clear: 180 }, run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.3, wobble: 7 },
   // slam: the ring cracks through the slabs: first radius, step, count, px a frame the ring runs, widths, cooling, what stays lit.
   // fissure: a wide crack is a cut through the floor. From what width it opens, px; how its width changes along it; how deep it is for its half width; its broken lip, px; the soot at its edge, px; its glow.
   fissure: { open: 6, vary: [0.6, 1.45], deep: 1.7, lip: [2.5, 7], gaps: 0.3, soot: 7, glow: 16 },
@@ -123,7 +123,7 @@ export const HOLES: readonly Hole[] = (() => {
 
 // A piece of floor lifted at a hole's rim: where its low outer end lies, the way it points (outward), its three sizes and how far it is tipped up.
 // from: the film frame it lifts at, where that is not the frame its hole opens (the slam's plates lift as the shock wall reaches them).
-export interface Wedge { hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number; cold?: boolean; from?: number }
+export interface Wedge { hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number; cold?: boolean; from?: number; life?: readonly number[]; seed?: number }
 export function wedgesOf(o: Hole, n: number): Wedge[] {
   const big = o.kind !== 'pit'
   const count = Math.round(span(big ? WOUND.wedge.count : WOUND.wedge.pit, h(o.id, 20, 302)))
@@ -194,7 +194,7 @@ export function lumpAt(l: Lump, age: number): { x: number; y: number; z: number;
 
 // A crack as a line of places with a width at each, the film frame it opens at, and how it is lit: `hot` 0 to 1 of it glows, `kept` of the glow stays for good.
 // `lip`: wide enough to show the lit side of its groove.
-export interface Crack { pts: { x: number; y: number; w: number; a?: number }[]; born: number; hot: number; cool: number; kept: number; glow: number; lip?: boolean }
+export interface Crack { pts: { x: number; y: number; w: number; a?: number }[]; born: number; hot: number; cool: number; kept: number; glow: number; lip?: boolean; fork?: boolean }
 
 const inPage = (x: number, y: number, edge: number): boolean => x > -PAGE.w / 2 + edge && x < PAGE.w / 2 - edge && y > -PAGE.h / 2 + edge && y < PAGE.h / 2 - edge
 
@@ -437,16 +437,30 @@ export function trenchRubble(line: readonly Station[]): Lump[] {
     const u = h(i, 2, 350)
     // Every few steps a lump of slag stays on the furrow's lip: bigger, dark, lumpy (the Builder, 9:56 AM MT).
     const slag = i % T.slag.every === 2
-    // And now and then a chunk of the shot pane's glass, lying flat.
-    const wants = !slag && i % T.slag.glass === 5
-    const far = slag || wants ? charHalf(i) * span(T.slag.at, u) + (wants ? 10 : 0) : s.half + span(T.thrown, u * u)
+    const far = slag ? charHalf(i) * span(T.slag.at, u) : s.half + span(T.thrown, u * u)
     const along = 30 * (h(i, 3, 350) - 0.5)
     const at = rest(s.x + side * s.nx * far - s.ny * along + PAGE.w / 2, PAGE.h / 2 - (s.y + side * s.ny * far + s.nx * along), i, s.born)
     const x = lx(at.x), y = ly(at.y)
-    // No glass of the furrow within 150 px of a place the film rests the arrow (the Builder: at most two glass pieces there; the pane's own shards have that share).
-    const glass = wants && arrowHalts().every((q) => Math.hypot(q.x - at.x, q.y - at.y) > T.slag.clear)
-    return { hole: -1, born: s.born, x0: s.x, y0: s.y, x, y, size: glass ? span(T.slag.chunk, h(i, 4, 350)) : slag ? span(T.slag.size, h(i, 4, 350)) : span(T.chip, h(i, 4, 350) ** 1.8), flat: glass ? 0.22 : slag ? 0.6 + 0.35 * h(i, 5, 350) : 0.45 + 0.5 * h(i, 5, 350), air: span(R.air, u), high: span(R.high, h(i, 6, 350)) * 0.4, spin: 4 + 14 * h(i, 7, 350), turn: 6.283 * h(i, 8, 350), pale: slag ? 0.12 * h(i, 9, 350) : h(i, 9, 350), slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y), ...(glass ? { glass: true } : {}) }
+    return { hole: -1, born: s.born, x0: s.x, y0: s.y, x, y, size: slag ? span(T.slag.size, h(i, 4, 350)) : span(T.chip, h(i, 4, 350) ** 1.8), flat: slag ? 0.6 + 0.35 * h(i, 5, 350) : 0.45 + 0.5 * h(i, 5, 350), air: span(R.air, u), high: span(R.high, h(i, 6, 350)) * 0.4, spin: 4 + 14 * h(i, 7, 350), turn: 6.283 * h(i, 8, 350), pale: slag ? 0.12 * h(i, 9, 350) : h(i, 9, 350), slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y)}
   })
+}
+// The glass on the furrow's lips (the Builder, 10:30 AM MT, on the approved picture: LARGE there, pieces a fifth of the trench's width and more, pale green, with a bright edge). Flat pieces of pane, lying; `size` is the length.
+// None within `clear` px of a place the film rests the arrow (the Builder: at most two glass pieces there, none longer than half the arrow; the pane's own shards have that share).
+export function trenchGlass(line: readonly Station[]): Lump[] {
+  const S = WOUND.trench.slag
+  const out: Lump[] = []
+  line.forEach((s, i) => {
+    if (i % S.glass !== 5) return
+    const side = h(i, 1, 360) < 0.5 ? -1 : 1, far = charHalf(i) * span(S.lip, h(i, 2, 360)), size = span(S.chunk, h(i, 4, 360))
+    const x = s.x + side * s.nx * far, y = s.y + side * s.ny * far
+    const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
+    if (px < size || px > PAGE.w - size || py < size || py > PAGE.h - size) return
+    if (arrowHalts().some((q) => Math.hypot(q.x - px, q.y - py) < S.clear + size / 2)) return
+    const slab = slabOf(px, py)
+    if (slab < 0) return
+    out.push({ hole: -1, born: s.born, x0: s.x, y0: s.y, x, y, size, flat: 0.62 + 0.3 * h(i, 5, 360), air: 0, high: 0, spin: 0, turn: 6.283 * h(i, 8, 360), pale: 1, slab, glass: true })
+  })
+  return out
 }
 // How far to each side of its middle the beam's path is charred at step n: the band of the approved picture (about 90 px across, 100 where it runs slanted), never of one width.
 export const charHalf = (n: number): number => WOUND.trench.char[0] + (WOUND.trench.char[1] - WOUND.trench.char[0]) * (0.5 + 0.5 * Math.sin(n * 0.13) * Math.sin(n * 0.041 + 2))
@@ -489,6 +503,8 @@ export function trenchMolten(line: readonly Station[]): Crack[] {
         const a = (h(c * 53 + j, side, 396) - 0.5) * 2 * M.turn, long = span(M.strand, h(c * 53 + j, side, 397) ** 1.4), w = span(M.thick, h(c * 53 + j, side, 399)) * (h(c * 53 + j, side, 387) < M.swell[0] ? M.swell[1] : 1)
         const mid = strand(x0, y0, a, long, w, c * 53 + j)
         // A fork from its kink: there the two run together and it is hottest.
+        // (The Builder, 10:30 AM MT: yellow-white at the forks.) The fork itself is a small hot knot, where it lies clear of the arrow.
+        if (h(c * 53 + j, side, 398) < M.fork && !nearArrow(mid.x + PAGE.w / 2, PAGE.h / 2 - mid.y, s.born, 6)) out.push({ pts: [{ x: mid.x - tx * 3.5, y: mid.y - ty * 3.5, w: 2.2 }, { x: mid.x, y: mid.y, w: M.knot }, { x: mid.x + tx * 3.5, y: mid.y + ty * 3.5, w: 2.2 }], born: s.born + 2, hot: 1, cool: M.cool, kept: M.kept, glow: 5, fork: true })
         if (h(c * 53 + j, side, 398) < M.fork) strand(mid.x, mid.y, a + (h(c * 53 + j, side, 388) < 0.5 ? -1 : 1) * (0.6 + 0.7 * h(c * 53 + j, side, 389)), Math.max(M.strand[0], long * 0.65), w * 0.85, c * 97 + j)
       }
       i += n + Math.max(2, Math.round(span(M.gap, h(c, side, 394)) / step))
