@@ -1720,3 +1720,15 @@ Other findings.
 - Decision on the halves of the split shot, with the aim at (256, 384): they pass pillar.0 on both sides by 55 and 64 px from its middle and nothing else; neither is in the list. Offered to the Builder: a spread of 0.12 rad takes pillar.0.
 - Seen on the sheet of 12:04Z: the bounce is about 5 px and does not show; 9602 and 9609 look alike; nothing marks the second stage on the body now; cables under the hull are not seen from the film's rows.
 - The camera's rows for looking are at agent/c8s-camera 993fe56b in the scratch tree.
+
+## 12:56Z, the look after the 5:40 and 5:52 AM MT rulings
+
+- Underlit stays reach 110, strength 0.2 (Builder confirmed): 260 and 0.7 flooded the body tan.
+- `src/boss/finish/acting.ts` is the acting helper's file (its commit 10636b05), taken byte for byte, never edited here.
+- Tusks and tail dropped: no machine reading found for them in the time given. The spikes are four-sided blades of uneven length, three snapped, steel to dull red to a hot tip.
+- Legs: the grey limb material is swapped for dark metal in the film, side plates (greaves) and a top plate added, a hot slit by each knee.
+- Rim: no lamp. `rimlit` in `kit.ts` adds the sky's colour at grazing angles, more on faces that look up, scaled by `roomLightNow()`, 0 outside the film.
+- Helm: opens for the cannon (from its elevation), opens a little on a tell, and swings wide (`ARMOUR.helm.roar`) at the slam's rise and for 54 frames at STAGE2, with the body bowed nose down, so the Submit button on the hull's top faces a lens in front. At STAGE2 the cannon lifts for those frames, because level it lies over the button.
+- The word on the button: step4's flat label cannot follow a body that rises, turns and bows. From FORMED - 70 in the film `wordAt` says show false and `dread.ts` sets the same word (copy key step4.submit, the shell's own type setter) as a child of the button, so it cannot move on the body. Live path untouched.
+- Black crack stars (`socketCracks`, `landCracks`, `footCracks` in `fx.ts`): not drawn in the film at any frame. The wreck helper's cracks do that work. Treads stay behind `setBossWounds`.
+- 5:52 AM MT ruling: nothing of the boss crosses the arrow from TURN 8683 to ROUND2 8868. The shot that was fired at TURN and split at POWERUP now fires at ROUND2 + 1 and is split at ROUND2 + 5 (`SPLIT_AT`), its rows in the list carry cue ROUND2. From TURN to ROUND2 the boss braces: body back 110, down 46, nose up 0.17, helm ajar, eye on the arrow. `cues.ts` still says "the boss fires" at TURN and "the gold burst splits the shot" at POWERUP; not my file.

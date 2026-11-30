@@ -1,5 +1,6 @@
 import type { BossView, ViewPoint } from '../view'
 import { hash01 } from '../../core/random'
+import { CUE, filmFrameNow } from '../film/cues'
 import { BTN, CANNON, FEET, GUN, HATCH, HIPS, HULL, LEG, PAGE_BTN, SHIELD } from './numbers'
 
 // The pose of every part as plain numbers, a pure function of the view and a seed. No three.js here, so the tests read it in Node.
@@ -432,7 +433,9 @@ export function weakOf(view: BossView): { x: number; y: number } {
   return { x: b.x + Math.cos(b.heading) * back, y: b.y + Math.sin(b.heading) * back }
 }
 
-export const wordAt = (view: BossView, o: LookOptions = DEFAULTS): Pose['word'] => poseOf(view, o).word
+export const RISEN = { from: 70 } as const
+export const wordOwn = (): boolean => { const f = filmFrameNow(); return f !== null && f >= CUE.FORMED - RISEN.from }
+export const wordAt = (view: BossView, o: LookOptions = DEFAULTS): Pose['word'] => { const w = poseOf(view, o).word; return wordOwn() ? { ...w, show: false } : w }
 
 // His size in the fight, page px, measured in the targets and scaled.
 export const SIZE = {
