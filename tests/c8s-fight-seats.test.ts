@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLASTS, bossAt, fightAsks, fightContacts, fightFxAt, fightPoseAt } from '../src/boss/fight/choreo'
+import { BLASTS, bossAt, fightAsks, fightCarryAt, fightContacts, fightFxAt, fightPoseAt } from '../src/boss/fight/choreo'
 import { SEATS } from '../src/boss/fight/seats'
 import { PARRIES } from '../src/boss/fight/parries'
 import { bossPlaceAt } from '../src/boss/film/act'
@@ -87,7 +87,7 @@ describe('the fight is seated on the boss', () => {
       expect(fightFxAt(b.leave - 1).blasts.some((x) => x.age === -1)).toBe(false)
     }
     for (const b of BLOWS) {
-      expect(fightFxAt(b.frame).hits.some((h) => h.age === 0 && h.x === b.x && h.z === b.z), `flash ${b.frame}`).toBe(true)
+      expect(fightFxAt(b.frame).hits.some((h) => h.age === 0 && h.x === b.x && h.z === b.z + (b.kind === 'blast' ? 0 : fightCarryAt(b.frame))), `flash ${b.frame}`).toBe(true)
       expect(fightFxAt(b.frame - 1).hits.some((h) => h.x === b.x && h.y === b.y && h.z === b.z && h.age < 1), `early ${b.frame}`).toBe(false)
     }
   })

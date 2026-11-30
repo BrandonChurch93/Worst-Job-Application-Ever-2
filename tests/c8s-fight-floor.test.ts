@@ -1,6 +1,6 @@
 // Order C8-S9, the floor ruling: the film's floor is slabs that heave and lift, and the fight's poses are drawn on a flat one. The fight lifts what it plants.
 import { describe, expect, it } from 'vitest'
-import { FIGHT, RIDE, fightLiftAt, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
+import { FIGHT, RIDE, fightCarryAt, fightContacts, fightFxAt, fightLiftAt, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
 import { floorHigh, toPage } from '../src/boss/finish/acting'
 
 const UP = Math.PI / 2 - 0.698
@@ -47,6 +47,21 @@ describe('C8-S9 the fight stands on the floor as it is', () => {
       expect(p.floor, `frame ${f}`).toBeCloseTo(floorHigh(p.x, p.y, f), 6)
       expect(Number.isFinite(fightPlaceAt(f)![2])).toBe(true)
     }
+  })
+
+  it('no blow leaves its mark: the flash of a fist, a shoe or a parry is drawn where the list has it plus what the floor lifts that limb by, and that is never more than the floor under him', () => {
+    let limbs = 0
+    for (const c of fightContacts()) {
+      if (c.kind === 'blast') continue
+      limbs++
+      const hit = fightFxAt(c.frame).hits.find((h) => h.limb && Math.hypot(h.x - c.x, h.y - c.y) < 1.5)
+      expect(hit, `frame ${c.frame}`).toBeDefined()
+      const up = fightCarryAt(c.frame), [a, b] = fightLiftAt(c.frame)
+      // The lists are whole px.
+      expect(Math.abs(hit!.z - c.z - up), `frame ${c.frame}`).toBeLessThanOrEqual(0.51)
+      expect(Math.abs(up), `frame ${c.frame}`).toBeLessThanOrEqual(Math.max(Math.abs(a), Math.abs(b)) + 0.01)
+    }
+    expect(limbs).toBeGreaterThan(30)
   })
 
   it('a foot in the air is not thrown about by the slabs it passes: its lift moves 12 px a frame at most unless it must clear one', () => {
