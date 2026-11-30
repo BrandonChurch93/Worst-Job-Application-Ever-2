@@ -1,8 +1,8 @@
 // The effects of the pinball scene hang on the scene's events by kind and id, never on a frame number, and they are in the film alone.
 import { describe, expect, it } from 'vitest'
-import { BALL } from '../src/table/layout'
-import { FIRE, TRACK } from '../src/table/pinfx'
-import { burning, burnsOf, BURNS, EVENTS, marksOf, pinfxShapes, pinfxStep, wasAt, type SceneEvent } from '../src/pages/step3/pinfx'
+import { BALL, floorZ, tierAt } from '../src/table/layout'
+import { BLACKOUT, FIRE, STORM, TRACK, TRAIL, WORKS } from '../src/table/pinfx'
+import { boltsOf, burning, burnsOf, BURNS, darkAt, darksOf, DARKS, EVENTS, lampsAt, marksOf, pinfxShapes, pinfxStep, stormOf, STORMED, wasAt, worksOf, type SceneEvent } from '../src/pages/step3/pinfx'
 import type { Shape } from '../src/stage/types'
 
 const ev = (second: number, kind: string, ball = 0, more: Partial<SceneEvent> = {}): SceneEvent => ({ frame: 0, second, kind, ball, ...more })
@@ -50,7 +50,7 @@ describe('the way the balls went', () => {
   it('keeps one row a film frame, at most TRACK.points of them, as plain numbers', () => {
     let track: number[] | undefined
     for (let step = 0; step < 400; step++) track = pinfxStep(track, step / 240, [ball(step / 240), { mode: 'none', x: 0, y: 0, z: 0 }])
-    expect(track!.length).toBe(1 + TRACK.points * 7)
+    expect(track!.length).toBe(2 + TRACK.points * 7)
     expect(track!.every((v) => Number.isFinite(v))).toBe(true)
     const at = wasAt(track!, 0, 399 / 240, 0.5)!
     expect(at[0] / BALL).toBeCloseTo(399 / 240 - 0.5, 3)
@@ -78,5 +78,83 @@ describe('the way the balls went', () => {
     expect(fire.v![5 + 30 * 3]! / BALL).toBeCloseTo(t - 0.5, 2)
     expect(coin.v![2]).toBe(0)
     expect(early.v![2]).toBe(1)
+  })
+})
+
+describe('the beats of the plan', () => {
+  it('puts the lamps out at the second fall and at every riot-blackout, and slams them back in a wave down the tier', () => {
+    const moved = [ev(2, 'tier-fall'), ev(5, 'tier-fall'), ev(9, 'riot-blackout'), ev(12, 'riot-blackout')]
+    const darks = darksOf(moved)
+    expect(darks.map((d) => [d[0], d[1]])).toEqual([[5, 5 + BLACKOUT.spans[0]!.seconds], [9, 9 + BLACKOUT.spans[1]!.seconds], [12, 12 + BLACKOUT.spans[1]!.seconds]])
+    expect(lampsAt(2.1, 0.5, darks)).toEqual([1, 0])
+    expect(lampsAt(5.1, 0.5, darks)).toEqual([0, 0])
+    expect(darkAt(5.1, darks)).toBe(1)
+    const end = 5 + BLACKOUT.spans[0]!.seconds
+    expect(lampsAt(end + 0.001, 0, darks)[0]).toBe(1)
+    expect(lampsAt(end + 0.001, 0.99, darks)[0]).toBe(0)
+    expect(lampsAt(end + BLACKOUT.wave + 0.001, 0.99, darks)[0]).toBe(1)
+    expect(lampsAt(end + BLACKOUT.wave + BLACKOUT.back + 0.01, 0.99, darks)).toEqual([1, 0])
+  })
+
+  it('takes the lamps of the draw list down in a blackout and leaves the website level alone', () => {
+    const d = DARKS[0]!
+    expect(d).toBeDefined()
+    const t = (d[0]! + d[1]!) / 2
+    let track: number[] | undefined
+    for (let step = Math.round((t - 0.2) * 240); step <= Math.round(t * 240); step++) track = pinfxStep(track, step / 240, [{ mode: 'plane', x: 3, y: 45, z: 0 }])
+    const anchor: Shape = { id: 'whole.table-lights.street', part: 'table-lights', kind: 'anchor', x: 0, y: 0, w: 1920, h: 100, z0: 0, z1: 0, tone: 'dark', v: [1, 0.7, 0, 1, 0.35] }
+    const lamp: Shape = { id: 'lamp.x', part: 'table-lights', kind: 'box', x: 0, y: 45 * BALL, w: 4, h: 4, z0: 0, z1: 0, tone: 'light', v: [1] }
+    const out: Shape[] = [anchor, lamp]
+    pinfxShapes(out, track, t)
+    expect(anchor.v).toEqual([0, 0.7, 0, 0, 0])
+    expect(lamp.v).toEqual([0])
+    expect(out.find((s) => s.id === 'pinfx.dark')!.v).toEqual([1])
+    expect(out.some((s) => s.id.startsWith('pinfx.sparks.'))).toBe(true)
+    // The ball glows as a coal while the lamps are out: smoke and glow, no flame.
+    const coal = out.find((s) => s.id === 'pinfx.fire.0')!
+    expect(coal.v![0]).toBe(0)
+    expect(coal.v![4]).toBeGreaterThan(0)
+  })
+
+  it('reads the storm, its bolts and the fireworks off the events', () => {
+    const moved = [ev(2, 'inbox-take', 0, { x: 14, y: 30 }), ev(2.2, 'ball-launch', 1), ev(3, 'strike', 1, { id: 'office.bumper.2', x: 1, y: 1 }), ev(6, 'ball-gone', 1), ev(10, 'firehouse-kick'), ev(11, 'ball-launch', 2), ev(13, 'ball-gone', 2, { x: 4, y: 44 })]
+    for (let i = 0; i < 25; i++) moved.push(ev(10.5 + i * 0.1, 'strike', 0, { id: 'street.top', x: 5, y: 44, tier: 2 }))
+    moved.push(ev(20, 'drain'))
+    const storm = stormOf(moved)!
+    expect(storm).toEqual([2, 6, 14, 30])
+    const bolts = boltsOf(moved, storm)
+    expect(bolts.length).toBe(Math.ceil((6 - 2) / STORM.every) + 1)
+    expect(bolts.every((b) => b[1] !== b[2] && b[0]! > 2 - STORM.every && b[0]! < 6 + STORM.every)).toBe(true)
+    expect(bolts[bolts.length - 1]!.slice(0, 2)).toEqual([3, 1])
+    const works = worksOf(moved, burnsOf(moved))
+    expect(works.filter((w) => w[6] === 0).length).toBe(Math.floor(25 / WORKS.tenth))
+    expect(works.filter((w) => w[6] === 1).map((w) => [w[0], w[1], w[2]])).toEqual([[13, 4, 44]])
+    expect(stormOf([ev(1, 'firehouse-kick'), ev(2, 'ball-launch', 1)])).toBeNull()
+    expect(STORMED).not.toBeNull()
+  })
+
+  it('scorches a trail where a burning ball rolls on the floor, and keeps at most TRAIL.points of it', () => {
+    const from = BURNS[0]![1]
+    const roll = (z: number, seconds: number): number[] => {
+      let track: number[] | undefined
+      for (let step = Math.round((from - 0.1) * 240); step <= Math.round((from + seconds) * 240); step++) {
+        const t = step / 240
+        track = pinfxStep(track, t, [{ mode: 'plane', x: 3 + ((t - from) * 8) % 12, y: 45, z }])
+      }
+      return track!
+    }
+    const floor = floorZ(tierAt(45))
+    // In the air over the floor: no trail. On it: a point every TRAIL.gap of the way, none from before the ball was lit.
+    expect(roll(floor + 1, 1)[1]).toBe(0)
+    const on = roll(floor, 1)
+    expect(on[1]).toBeGreaterThan(8 / TRAIL.gap * 0.6)
+    expect(on[1]).toBeLessThanOrEqual(8 / TRAIL.gap + 1)
+    expect(on[2]).toBeGreaterThanOrEqual(from)
+    const out: Shape[] = []
+    pinfxShapes(out, on, from + 1)
+    const trail = out.find((s) => s.id === 'pinfx.trail')!
+    expect(trail.v![1]).toBe(on[1])
+    expect(trail.v!.length).toBe(2 + on[1]! * 6)
+    expect(roll(floor, 12)[1]).toBeLessThanOrEqual(TRAIL.points)
   })
 })
