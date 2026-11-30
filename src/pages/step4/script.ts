@@ -1,13 +1,14 @@
 import type { Reaction } from '../../cursor/body'
 import { FALLEN } from '../../boss/plan'
 import { BIG, FINISH, LAST as LAST_MOMENT, LINE6, LINE7, LOOK1_ON, RAISE, SHOUT } from '../../boss/tune'
+import { SCENE } from '../../boss/film/cues'
 import type { Pointer } from '../../stage/types'
 import type { Step4Layout } from './layout'
 
 type Ease = 'out' | 'in' | 'line'
 type Key = [number, number, number, Ease?]
 
-export interface FilmScript { pointer(time: number): Pointer; reactions: { at: number; name: Reaction }[]; tickAt: number }
+export interface FilmScript { pointer(time: number): Pointer; directed(time: number): Pointer; reactions: { at: number; name: Reaction }[]; tickAt: number }
 
 // The film's cues, in seconds of the unit. Each idea is one move, one pose and a hold of 0.2 s or more, and no cue lands inside another's pose.
 // The doubt: one quick move that stops short of the box and holds, a flinch and a pull back that is held with the sweat, a wind-up, the commit onto the box and a stamp on the click, then it stands under the answer, clear of the card, and looks at it.
@@ -62,6 +63,21 @@ const DRIFT = [{ x: 520, y: 430 }, { x: 478, y: 26 }, { x: 520, y: 22 }] as cons
 // Where it gets up for the rise: between the left pane and the shield, the figure's fists 235 px from the pane as it is drawn (one and a half times the 155 px they span) and its flames 34 px short of the shield's glass. It slides to the fight's first stand while it lies down again.
 const RISE_AT = { x: 680, y: 500 } as const
 export const TALK = { top: DRIFT[2], stand: RISE_AT } as const
+// The director's path of the lost round, for the frames of the film only. CATCH and LEFT are the acting helper's places (its lostPlaces(): the pointer where the beam catches the arrow, and where its track gives the arrow back, which is where the power-up stands).
+export const CATCH = { x: 513.9, y: 500.6 } as const
+export const LEFT = { x: 292.4, y: 389.1 } as const
+const HIDE = { x: 1872, y: 736 } as const
+// The third hit, the acting helper's places too: where the arrow stands when it is taken, and the foot of the pillar it is thrown against, where it is given back.
+export const THROW3 = { from: { x: 1157, y: 457 }, foot: { x: 1335, y: 375 } } as const
+const FLANK_ENDS = 13.3
+const OTHER_ENDS = 17.2
+const at = (frame: number): number => (frame - SCENE.first) / SCENE.fps
+const ROUND: Key[] = [
+  [at(7869), COVER.x, COVER.y], [at(7930), 940, 880], [at(7975), RIGHT.x, 560, 'out'], [at(7984), RIGHT.x, 560],
+  [at(8012), 1600, 815, 'line'], [at(8040), HIDE.x, HIDE.y, 'out'], [at(8088), HIDE.x, HIDE.y],
+  [at(8104), 1328, 1018, 'line'], [at(8122), 960, 1030, 'line'], [at(8140), 520, 1000, 'line'], [at(8154), 478, 740, 'line'], [at(8166), CATCH.x, CATCH.y, 'line'],
+  [at(8178), 372, 527, 'line'], [at(8184), 292, 524, 'line'], [at(8207), 248, 522, 'out'], [at(8238), 248, 522], [at(8250), 220, 521], [at(8399), 220, 521], [at(8423), 226, 505], [at(8528), 256, 384], [at(8689), 256, 384], [at(8707), LEFT.x, LEFT.y]
+]
 
 export function makeScript(L: Step4Layout): FilmScript {
   const cb = L.checkbox
@@ -71,8 +87,8 @@ export function makeScript(L: Step4Layout): FilmScript {
   const answer = { x: cb.cx + ANSWER.x, y: cb.cy + ANSWER.y }
   const fight: Key[] = [
     [11.55, GLANCE.x, GLANCE.y], [11.75, 940, 236], [11.95, FLANK.x, FLANK.y, 'out'],
-    [13.3, FLANK.x, FLANK.y], [13.44, 720, 236], [13.58, 440, 430], [13.72, OTHER.x, OTHER.y, 'out'],
-    [17.2, OTHER.x, OTHER.y], [17.36, 900, 950], [17.55, RIGHT.x, RIGHT.y, 'out'], [LAST[0], RIGHT.x, RIGHT.y], [LAST[0] + 0.16, 940, 236], [LAST[0] + 0.35, GLANCE.x, GLANCE.y, 'out'],
+    [FLANK_ENDS, FLANK.x, FLANK.y], [13.44, 720, 236], [13.58, 440, 430], [13.72, OTHER.x, OTHER.y, 'out'],
+    [OTHER_ENDS, OTHER.x, OTHER.y], [17.36, 900, 950], [17.55, RIGHT.x, RIGHT.y, 'out'], [LAST[0], RIGHT.x, RIGHT.y], [LAST[0] + 0.16, 940, 236], [LAST[0] + 0.35, GLANCE.x, GLANCE.y, 'out'],
     [LAST[1], GLANCE.x, GLANCE.y], [LAST[1] + 0.14, 940, 236], [LAST[1] + 0.28, OVER.x, OVER.y, 'out'], [FIGHT + BASE, OVER.x, OVER.y]
   ]
   const path: Key[] = [
@@ -95,7 +111,18 @@ export function makeScript(L: Step4Layout): FilmScript {
   burst(late(17.6), late(LAST[0] - 0.05), 0.17)
   burst(late(LAST[0] + 0.4), late(LAST[1] - 0.05), 0.15)
   burst(late(LAST[1] + 0.3), late(FIGHT + BASE), 0.1)
-  const pointer = (time: number): Pointer => {
+  const formed = path.findIndex((k) => k[0] === FORMED)
+  const fights = path.findIndex((k) => k[0] === TWO + LINE7.rise - RAISE.early)
+  const flank = path.findIndex((k) => k[0] === late(FLANK_ENDS))
+  const other = path.findIndex((k) => k[0] === late(OTHER_ENDS))
+  const third: Key[] = [
+    [at(9048), FLANK.x, FLANK.y], [at(9072), THROW3.from.x, THROW3.from.y, 'out'], [at(9078), THROW3.from.x, THROW3.from.y],
+    [at(9096), THROW3.foot.x, THROW3.foot.y, 'line'], [at(9188), THROW3.foot.x, THROW3.foot.y], [at(9212), OTHER.x, OTHER.y, 'out']
+  ]
+  const lost: Key[] = [...path.slice(0, formed + 1), ...ROUND, [TWO + LINE7.part2 + LINE7.full, LEFT.x, LEFT.y], ...path.slice(fights, flank + 1), ...third, ...path.slice(other)]
+  const pointer = (time: number): Pointer => follow(path, time)
+  const directed = (time: number): Pointer => follow(lost, time)
+  const follow = (path: Key[], time: number): Pointer => {
     let x = path[0]![1]
     let y = path[0]![2]
     for (let i = 1; i < path.length; i++) {
@@ -129,5 +156,5 @@ export function makeScript(L: Step4Layout): FilmScript {
     { at: ACT.charge, name: 'anticipate' },
     { at: ACT.ram, name: 'stamp' }
   ]
-  return { pointer, reactions, tickAt }
+  return { pointer, directed, reactions, tickAt }
 }

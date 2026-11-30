@@ -11,6 +11,10 @@ export interface Row { name: string; from: number; until: number; a: Lens | null
 
 const RAD = Math.PI / 180
 const WIDE: Lens = { on: 'arena', az: -90, el: 35, tall: 1150, fov: 40 }
+const STANDS = CUE.TURN + 24
+const LEFT_EDGE: Lens = { on: 'arrow', lift: 16, az: 36, rel: true, el: 36, tall: 640, fov: 40, drop: 0.22 }
+const NEAR: Lens = { on: 'arrow', lift: 16, az: 40, rel: true, el: 40, tall: 300, fov: 40 }
+const LOW: Lens = { on: 'arrow', lift: 50, az: 40, rel: true, el: 14, tall: 440, fov: 46, drop: 0.12 }
 const row = (name: string, from: number, until: number, a: Lens | null, b?: Lens, todo?: string): Row => ({ name, from, until, a, ...(b ? { b } : {}), ...(todo ? { todo } : {}) })
 
 export const SHOTS_ON = true
@@ -29,11 +33,12 @@ export const ROWS: readonly Row[] = [
   row('hit1', CUE.HIT1, CUE.SLAM, { on: 'arrow', lift: 40, az: -74, el: 38, tall: 640, fov: 40 }, undefined, 'the arrow thrown through the left pane: the acting helper'),
   row('slam', CUE.SLAM, 8262, WIDE),
   row('hit2', 8262, CUE.CRAWL, { on: 'arrow', lift: 20, az: -90, el: 50, tall: 680, fov: 40 }, { on: 'arrow', lift: 20, az: -90, el: 46, tall: 560, fov: 40 }),
-  row('crawl', CUE.CRAWL, 8416, { on: 'arrow', lift: 20, az: 0, rel: true, el: 36, tall: 300, span: 0.35, fov: 40, drop: 0.28 }, { on: 'arrow', lift: 20, az: 0, rel: true, el: 36, tall: 240, span: 0.35, fov: 40 }, 'the crawl: the acting helper'),
+  row('crawl', CUE.CRAWL, 8416, { on: 'arrow', lift: 20, az: 34, rel: true, el: 36, tall: 300, span: 0.3, fov: 40, drop: 0.16 }, { on: 'arrow', lift: 20, az: 34, rel: true, el: 36, tall: 250, span: 0.3, fov: 40 }, 'the crawl: the acting helper'),
   row('crawl-near', 8416, CUE.HOLD, { on: 'arrow', lift: 16, az: 38, rel: true, el: 42, tall: 330, fov: 40 }, { on: 'arrow', lift: 16, az: 38, rel: true, el: 42, tall: 270, fov: 40 }),
-  row('hold', CUE.HOLD, CUE.MUSIC, { on: 'arrow', lift: 16, az: 180, rel: true, el: 40, tall: 280, fov: 40 }, { on: 'arrow', lift: 16, az: 180, rel: true, el: 40, tall: 250, fov: 40 }),
-  row('remember', CUE.MUSIC, CUE.TURN, { on: 'arrow', lift: 16, az: -90, el: 56, tall: 440, fov: 40 }, { on: 'arrow', lift: 16, az: -90, el: 46, tall: 320, fov: 40 }),
-  row('turn', CUE.TURN, CUE.ROUND2, { on: 'arrow', lift: 16, az: -90, el: 46, tall: 320, fov: 40 }, { on: 'arrow', lift: 16, az: -90, el: 46, tall: 300, fov: 40 }),
+  row('hold', CUE.HOLD, CUE.MUSIC, { ...LEFT_EDGE, tall: 640 }, { ...LEFT_EDGE, tall: 540 }),
+  row('remember', CUE.MUSIC, STANDS, { on: 'arrow', lift: 16, az: 40, rel: true, el: 46, tall: 380, fov: 40 }, NEAR),
+  row('rise', STANDS, STANDS + 36, NEAR, LOW),
+  row('power', STANDS + 36, CUE.ROUND2, LOW, { ...LOW, el: 12, tall: 420, fov: 48 }),
   row('shoulder', CUE.ROUND2, CUE.SPEAR, { on: 'mid', lift: 30, az: 180, rel: true, el: 36, tall: 460, span: 0.9, fov: 45, drop: 0.16 }),
   row('leg', CUE.SPEAR, CUE.ROCKETS, { on: 'boss', lift: 60, az: -38, el: 18, tall: 460, fov: 50 }, { on: 'boss', lift: 60, az: -52, el: 18, tall: 430, fov: 50 }, 'the spear: the boss helper; a low lens wants the sky'),
   row('marks', CUE.ROCKETS, 9040, null, undefined, 'the rocket marks: the boss helper'),
