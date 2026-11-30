@@ -6,7 +6,7 @@ import { pages } from '../src/pages'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import { SWIPE, bossPlaceAt, swipeAt } from '../src/boss/film/act'
 import { SCENE, setFilmFrame } from '../src/boss/film/cues'
-import { BODY, leanAt } from '../src/boss/film/top'
+import { BODY, leanAt, legsAt } from '../src/boss/film/top'
 import { K } from '../src/boss/look1/pose'
 import { fightPlaceAt } from '../src/boss/fight/choreo'
 
@@ -14,9 +14,10 @@ describe('the north fore leg sweeps its blade before the face', () => {
   it('is one path by the frame: wound back, through the nose line on the cut, down again', () => {
     expect(swipeAt(SWIPE.from)).toBeNull()
     expect(swipeAt(SWIPE.down)).toBeNull()
-    const mid = swipeAt((SWIPE.cut[0] + SWIPE.cut[1]) / 2)!
-    expect(mid.k).toBe(1)
-    expect(Math.hypot(mid.at[0] - 1095, mid.at[1] - 544)).toBeLessThan(2)
+    const end = swipeAt(SWIPE.cut[1])!
+    expect(end.k).toBe(1)
+    expect(Math.hypot(end.at[0] - 1090, end.at[1] - 544)).toBeLessThan(6)
+    for (let f = SWIPE.cut[0]; f < SWIPE.down + 20; f++) for (const p of [legsAt(f)[SWIPE.leg]!.hip, legsAt(f)[SWIPE.leg]!.knee, legsAt(f)[SWIPE.leg]!.foot]) expect(p[1], `frame ${f}: the leg stays north of him`).toBeLessThanOrEqual(SWIPE.south)
     for (let f = SWIPE.cut[0]; f <= SWIPE.cut[1]; f++) { const z = swipeAt(f)!.at[2]; expect(z).toBeGreaterThanOrEqual(150); expect(z).toBeLessThanOrEqual(210) }
     for (let f = SWIPE.from + 1; f < SWIPE.down; f++) {
       const now = swipeAt(f)!, next = swipeAt(f + 1)

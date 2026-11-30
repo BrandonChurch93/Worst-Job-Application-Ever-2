@@ -334,7 +334,7 @@ export function buildModel(): Model {
   heat.depthWrite = false
   root.add(mesh(cg, kit.steel), mesh(c('breechDark'), kit.bed), mesh(c('window'), window, false, false), mesh(c('slit'), slits, false, false), mesh(c('yoke'), kit.joint), mesh(c('hoses'), kit.orange))
   const ribs = new THREE.Group()
-  ribs.add(mesh(c('ribCore'), kit.steel), mesh(c('ribs'), kit.coil))
+  ribs.add(mesh(c('ribCore'), kit.steel), mesh(c('ribs'), kit.orange))
   const sleeve = new THREE.Group()
   sleeve.add(mesh(c('sleeve'), kit.steel))
   const barrel = new THREE.Group()

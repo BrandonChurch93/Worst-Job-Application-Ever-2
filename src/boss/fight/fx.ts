@@ -10,7 +10,10 @@ const FX = {
   // A ball: three cards from head to tail; the head's size in ball radii, the tail's share of it; the burst when it lands.
   head: 3.2, tail: 0.55, burst: 2.4,
   // A flash: how many radii wide on the contact frame and how fast it dies (per frame); the ring: how far it has gone at each age, in radii, and how thin it is.
-  flash: 2.2, die: 0.45, ring: [0.35, 0.75, 1.05, 1.3, 1.5, 1.65, 1.78, 1.88], thin: 0.11,
+  // The flash is small, a star behind the fist; the ring is no drawn hoop but a soft swell of light that widens and fades (`thin` is the half width of its soft band, in card radii).
+  // `back`: the flash and the swell stand this many px behind the contact as the lens sees it, so that the limb that lands is drawn dark and whole against them.
+  back: 22,
+  flash: 1.25, die: 0.45, ring: [0.3, 0.55, 0.75, 0.9, 1.02, 1.12, 1.2, 1.26], thin: 0.42, swell: 0.3,
   gold: [1.0, 0.78, 0.3] as [number, number, number],
   white: [1.0, 0.97, 0.9] as [number, number, number],
   power: 2.6
@@ -18,14 +21,18 @@ const FX = {
 
 const VERT = /* glsl */ `
 uniform float uSize;
+uniform float uBack;
 varying vec2 vUv;
 void main() {
   vUv = position.xy * 2.0;
   vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   mv.xy += position.xy * uSize;
   gl_Position = projectionMatrix * mv;
+  // Its depth is told as if it stood uBack px farther from the lens: the fist that lands is nearer than its flash and so hides it, from any lens.
+  vec4 deep = projectionMatrix * vec4(mv.xy, mv.z - uBack, 1.0);
+  gl_Position.z = deep.z / deep.w * gl_Position.w;
 }`
-// uKind 0: a soft ball, white in the middle, gold at the edge. 1: a flash, a white heart with eight short rays. 2: a thin ring.
+// uKind 0: a soft ball, white in the middle, gold at the edge. 1: a flash, a small white heart with eight thin rays. 2: a soft swell of light, no edge anywhere.
 const FRAG = /* glsl */ `
 uniform float uKind;
 uniform float uGain;
@@ -45,12 +52,13 @@ void main() {
     c = mix(uGold, uWhite, core);
   } else if (uKind < 1.5) {
     float ang = atan(vUv.y, vUv.x);
-    float rays = pow(abs(cos(ang * 4.0)), 6.0);
-    float heart = smoothstep(0.5, 0.0, r);
-    a = max(heart, rays * smoothstep(1.0, 0.1, r)) ;
+    float rays = pow(abs(cos(ang * 4.0)), 14.0);
+    float heart = smoothstep(0.42, 0.0, r);
+    a = max(heart, rays * smoothstep(1.0, 0.15, r)) ;
     c = mix(uGold, uWhite, max(heart, rays * 0.6));
   } else {
-    a = smoothstep(uThin, 0.0, abs(r - uAt)) * step(r, 0.999);
+    float d = (r - uAt) / uThin;
+    a = exp(-d * d) * smoothstep(1.0, 0.6, r);
     c = mix(uGold, uWhite, 0.5);
   }
   gl_FragColor = vec4(c * uGain, a * min(1.0, uGain));
@@ -61,13 +69,13 @@ function card(kind: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateria
     new THREE.PlaneGeometry(1, 1),
     new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
-      uniforms: { uSize: { value: 1 }, uKind: { value: kind }, uGain: { value: 1 }, uAt: { value: 0.5 }, uThin: { value: FX.thin }, uGold: { value: new THREE.Vector3(...FX.gold) }, uWhite: { value: new THREE.Vector3(...FX.white) } }
+      uniforms: { uSize: { value: 1 }, uBack: { value: kind === 0 ? 0 : FX.back }, uKind: { value: kind }, uGain: { value: 1 }, uAt: { value: 0.5 }, uThin: { value: FX.thin }, uGold: { value: new THREE.Vector3(...FX.gold) }, uWhite: { value: new THREE.Vector3(...FX.white) } }
     })
   )
   m.frustumCulled = false
   m.visible = false
-  // The balls are drawn over him (they are in the air between him and the lens or beside him). The flash and the ring of a blow are drawn UNDER him
-  // (the figure's own orders start at 6), so that the fist or the shoe that lands is a black shape on the white of its flash, not lost in it.
+  // The balls are drawn over him (they are in the air between him and the lens or beside him). The flash and the swell of a blow are behind the limb that lands:
+  // his limbs are solid and drawn first, so it is the depth (uBack) that keeps them dark; the order 5.5 keeps his rim lights (6 and up) over the flash.
   m.renderOrder = kind === 0 ? 30 : 5.5
   return m
 }
@@ -118,7 +126,7 @@ export function makeFightFx(): FightFx {
         const ring = rings[n]!
         // The ring runs its whole way out in the hit's own life, short or long.
         const at = FX.ring[Math.min(FX.ring.length - 1, Math.max(0, Math.floor((h.age * FX.ring.length) / h.life)))]!
-        set(ring, h.x, h.y, h.z, h.r * 2 * 2, FX.power * 0.7 * Math.max(0, 1 - h.age / h.life))
+        set(ring, h.x, h.y, h.z, h.r * 2 * 2, FX.power * FX.swell * Math.max(0, 1 - h.age / h.life))
         ring.material.uniforms.uAt!.value = at / 2
       })
     },
