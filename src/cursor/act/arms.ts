@@ -26,6 +26,8 @@ export interface Arms extends ArmsModel {
   clench: number
   // A hand set by more than its arm: which way its fingers point and which way its back faces (unit vectors in the shoulders' space), by what share, and how far the fingers are spread and bent to a claw. Null everywhere but in the standing figure's two-handed hold.
   turned: [Turned | null, Turned | null]
+  // 0 to 1: the slack is pulled out of both hoses, so each runs straight from its shoulder to its wrist, over the body if the wrist is on its far side. 0 everywhere but on the standing figure's thrust.
+  taut: number
   // The height of the body's top face, in the same space as the shoulders.
   over: number
   // From the first shoulder to the second, a unit vector in the plane of the page: each hose bows away from the other.
@@ -188,14 +190,15 @@ class Limb {
     return length
   }
 
-  pose(d3: Draw, from: THREE.Vector3, to: THREE.Vector3, grip: number, strain: number, grown: number, axis: [number, number], inward: [number, number] | null, over: number, bulk = 1, glove = 1, clench = 0, turned: Turned | null = null): void {
+  pose(d3: Draw, from: THREE.Vector3, to: THREE.Vector3, grip: number, strain: number, grown: number, axis: [number, number], inward: [number, number] | null, over: number, bulk = 1, glove = 1, clench = 0, turned: Turned | null = null, taut = 0): void {
     const dx = to.x - from.x
     const dy = to.y - from.y
     const d = Math.max(1e-3, Math.hypot(dx, dy, to.z - from.z))
     const flat = Math.max(1e-3, Math.hypot(dx, dy))
     const ex = dx / flat
     const ey = dy / flat
-    const length = Math.min(d * ARM.most, Math.max(ARM.rest * Math.min(1, Math.max(0.2, grown)), d * ARM.taut))
+    const slack = Math.min(d * ARM.most, Math.max(ARM.rest * Math.min(1, Math.max(0.2, grown)), d * ARM.taut))
+    const length = slack + (d * 1.002 - slack) * taut
     let px = -ey
     let py = ex
     const want = (px * axis[0] + py * axis[1]) * this.side * 0.857 + py * 0.514
@@ -204,7 +207,7 @@ class Limb {
       py = -py
     }
     // An arm whose hand is on the far side of the body goes under it and comes out at the far edge: no arm lies over the white face.
-    const across = Math.min(1, Math.max(0, (-this.side * (dx * axis[0] + dy * axis[1]) - 6) / 10))
+    const across = Math.min(1, Math.max(0, (-this.side * (dx * axis[0] + dy * axis[1]) - 6) / 10)) * (1 - taut)
     this.wrap = inward ? grip : 0
     this.cross = across * (1 - grip)
     this.top = Math.max(to.z, over + ARM.radius * ARM.thick + OPEN.clear)
@@ -398,8 +401,9 @@ export const makeArms: (() => Arms) | null = () => {
     axis: [1, 0],
     inward: [null, null],
     turned: [null, null],
+    taut: 0,
     apply(from: [THREE.Vector3, THREE.Vector3], to: [THREE.Vector3, THREE.Vector3], look: ArmsLook): void {
-      for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown, arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!)
+      for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown, arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!, Math.min(1, Math.max(0, arms.taut)))
       position.needsUpdate = true
       normal.needsUpdate = true
       sunk.needsUpdate = true
