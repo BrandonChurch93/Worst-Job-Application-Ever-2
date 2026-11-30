@@ -33,7 +33,7 @@ export const WOUND = {
   // soot: the stain thrown downrange, in radii.
   soot: { near: 1.6, far: 3.4, sides: 22, dark: 0.8 },
   // trench: the channel the swept beam cuts. Steps along it, half width and its play, depth, where its lips, scorch and glow end (px from the middle), cooling seconds, what stays lit.
-  trench: { steps: 230, half: 6.5, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 56], flecks: 0.62, glow: 20, molten: { start: 0.9, run: [2, 5], at: [0.45, 0.85], wide: [9, 18], drops: 0.85, drop: [3, 7], cool: 5, kept: 0.7 }, chip: [3, 10], thrown: [16, 120], run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.3, wobble: 7 },
+  trench: { steps: 230, half: 6.5, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 56], flecks: 0.62, glow: 20, molten: { start: 0.62, blots: [3, 8], spread: 5, across: 0.34, blot: [7, 24], thick: [6, 15], skip: [2, 4], at: [0.45, 0.85], cool: 5, kept: 0.7 }, chip: [3, 10], thrown: [16, 120], run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.3, wobble: 7 },
   // slam: the ring cracks through the slabs: first radius, step, count, px a frame the ring runs, widths, cooling, what stays lit.
   // fissure: a wide crack is a cut through the floor. From what width it opens, px; how its width changes along it; how deep it is for its half width; its broken lip, px; the soot at its edge, px; its glow.
   fissure: { open: 6, vary: [0.6, 1.45], deep: 1.7, lip: [2.5, 7], gaps: 0.3, soot: 7, glow: 16 },
@@ -396,34 +396,30 @@ export function trenchRubble(line: readonly Station[]): Lump[] {
 }
 // How far to each side of its middle the beam's path is charred at step n: the band of the approved picture (about 90 px across, 100 where it runs slanted), never of one width.
 export const charHalf = (n: number): number => WOUND.trench.char[0] + (WOUND.trench.char[1] - WOUND.trench.char[0]) * (0.5 + 0.5 * Math.sin(n * 0.13) * Math.sin(n * 0.041 + 2))
-// Molten patches left in the char: two broken rows, one toward each edge of the band, each patch a lumpy streak that stays lit.
+// Molten patches left in the char: two broken rows, one toward each edge of the band. Each patch is a cluster of small blotches, none a streak; they stay lit.
 export function trenchMolten(line: readonly Station[]): Crack[] {
   const M = WOUND.trench.molten
   const out: Crack[] = []
   for (const side of [-1, 1]) {
     for (let i = 2; i < line.length - 2; i++) {
       if (h(i, side, 390) >= M.start) continue
-      const long = Math.round(span(M.run, h(i, side, 391)))
       const at = span(M.at, h(i, side, 392))
-      const pts: Crack['pts'] = []
-      for (let j = 0; j <= long && i + j < line.length; j++) {
-        const s = line[i + j]!
-        const off = side * charHalf(i + j) * (at + 0.2 * (h(i + j, side, 393) - 0.5))
-        const end = j === 0 || j === long
-        pts.push({ x: s.x + s.nx * off, y: s.y + s.ny * off, w: end ? 1.5 : span(M.wide, h(i + j, side, 394)) })
-      }
-      if (pts.length > 2) out.push({ pts, born: line[i]!.born + 2, hot: 1, cool: M.cool, kept: M.kept, glow: 10 })
-      // Small drops beside the patch, so a row reads broken and not as one field.
-      for (let d = 0; d < 5; d++) {
-        if (h(i, side * (d + 2), 395) >= M.drops) continue
-        const k = Math.min(line.length - 2, i + Math.round(h(i, side * (d + 2), 396) * (long + 2)))
+      const blots = Math.round(span(M.blots, h(i, side, 391)))
+      for (let d = 0; d < blots; d++) {
+        const key = side * (d + 2)
+        const where = Math.min(line.length - 2.001, Math.max(1, i + (h(i, key, 396) - 0.5) * M.spread))
+        const k = Math.floor(where), f = where - k
         const s = line[k]!, t = line[k + 1]!
-        const off = side * charHalf(k) * (at + 0.34 * (h(i, side * (d + 2), 397) - 0.5))
-        const w = span(M.drop, h(i, side * (d + 2), 398)), f = 0.3 + 0.5 * h(i, side * (d + 2), 399)
-        const x0 = s.x + s.nx * off, y0 = s.y + s.ny * off, dx = (t.x - s.x) * f, dy = (t.y - s.y) * f
-        out.push({ pts: [{ x: x0 - dx, y: y0 - dy, w: 1 }, { x: x0, y: y0, w }, { x: x0 + dx, y: y0 + dy, w: 1 }], born: s.born + 2, hot: 1, cool: M.cool, kept: M.kept, glow: 6 })
+        const run = Math.hypot(t.x - s.x, t.y - s.y) || 1
+        const off = side * charHalf(k) * Math.min(0.9, Math.max(0.3, at + M.across * (h(i, key, 397) - 0.5)))
+        // Lying roughly along the beam's path, each turned a little its own way.
+        const lean = 1.1 * (h(i, key, 393) - 0.5), ux = (t.x - s.x) / run, uy = (t.y - s.y) / run
+        const dx = ux * Math.cos(lean) - uy * Math.sin(lean), dy = uy * Math.cos(lean) + ux * Math.sin(lean)
+        const half = span(M.blot, h(i, key, 398) ** 1.6) / 2, w = span(M.thick, h(i, key, 399))
+        const x0 = s.x + (t.x - s.x) * f + s.nx * off, y0 = s.y + (t.y - s.y) * f + s.ny * off
+        out.push({ pts: [{ x: x0 - dx * half, y: y0 - dy * half, w: w * 0.35 }, { x: x0, y: y0, w }, { x: x0 + dx * half, y: y0 + dy * half, w: w * 0.35 }], born: s.born + 2, hot: 1, cool: M.cool, kept: M.kept, glow: 5 })
       }
-      i += long + 1
+      i += Math.round(span(M.skip, h(i, side, 394)))
     }
   }
   return out

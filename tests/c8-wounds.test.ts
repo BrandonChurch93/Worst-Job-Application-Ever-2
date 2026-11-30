@@ -381,4 +381,12 @@ describe('the wounds of the boss arena in the film', () => {
     for (const c of cracks) for (const q of c.pts) { const p = page(q.x, q.y); expect(nearArrow(p.x, p.y, c.born, 0), `crack at ${Math.round(p.x)},${Math.round(p.y)} from ${c.born}`).toBe(false) }
     for (const pane of paneCuts()) for (const sh of pane.shards) { const p = page(sh.x, sh.y); expect(nearArrow(p.x, p.y, sh.born, 0), `shard at ${Math.round(p.x)},${Math.round(p.y)} from ${sh.born}`).toBe(false) }
   })
+  it('keeps the glass few and small round the arrow: at most two pieces within 150 px of a place the film rests it, none longer than half the arrow', () => {
+    for (const p of paneCuts()) {
+      const near = p.shards.filter((s) => arrowHalts().some((a) => a.to >= s.born && Math.hypot(s.x + PAGE.w / 2 - a.x, PAGE.h / 2 - s.y - a.y) - s.size / 2 < GLASS.near))
+      expect(near.length).toBeLessThanOrEqual(GLASS.few)
+      for (const s of near) expect(s.size).toBeLessThanOrEqual(GLASS.small)
+    }
+  })
+
 })
