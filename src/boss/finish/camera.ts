@@ -116,16 +116,20 @@ export const whip = (u: number, round: number): { k: number; glare: number } => 
 // The film's shots, cut one to the next: one table. A row begins `from` seconds after its mark and lasts until the next row; a row without keys is the one-take path. Each lasts 12 frames or more.
 export interface Row { name: string; after: 'arms' | 'fire'; from: number; view: ViewName; a?: Key; b?: Key; ease?: 'smooth' | 'square' | 'out' | 'in' | 'lift'; tilt?: number; swing?: number; near?: { by: number; over: number; at: V3 }; dive?: boolean; sharp?: readonly [number, number, number]; open?: number; room?: number; dusk?: readonly [number, number]; glass?: number; fade?: readonly string[] }
 const wider = (k: Key, by: number): Key => ({ ...k, tall: k.tall * by })
-const UPRIGHT = -95
-const APART: Key = { at: [392, 92, 30], az: -245, el: 42, tall: 600, fov: 50 }
+const UPRIGHT = -90
+const LINE = Math.atan2(92 - PALMS[1], 392 - PALMS[0])
+const across = (p: readonly [number, number, number]): V3 => { const [x, y] = [p[0] - PALMS[0], p[1] - PALMS[1]]; const along = x * Math.cos(LINE) + y * Math.sin(LINE); return [PALMS[0] + 2 * along * Math.cos(LINE) - x, PALMS[1] + 2 * along * Math.sin(LINE) - y, p[2]] }
+const flip = (k: Key): Key => { const az = (2 * LINE) / RAD - k.az; return { ...k, at: across(k.at), az: az > 180 ? az - 360 : az } }
+const turn = (k: Key): Key => ({ ...k, az: flip(k).az - 28 })
+const APART: Key = flip({ at: [392, 92, 30], az: -245, el: 42, tall: 600, fov: 50 })
 const ROWS: Row[] = [
   { name: 'dive', after: 'arms', from: 0, view: 'charge', dive: true, fade: ['pane.0', 'pane.1'] },
   { name: 'face', after: 'arms', from: 0.5, view: 'charge', a: wider(CAMERA.charge, 1.12), b: wider(CAMERA.charge, 0.92), glass: 0.2, fade: ['pane.0', 'pane.1'] },
-  { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 116], az: -318, el: -8.4, tall: 380, fov: 60 }, b: { at: [0, 0, 84], az: -314, el: -8.4, tall: 240, fov: 60 }, room: 0.2, fade: ['pane.0', 'pane.1'] },
-  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: { at: palms(150, 0, 62), az: -216, el: 16, tall: 620, fov: 58 }, b: { at: palms(150, 0, 66), az: -218, el: 17, tall: 740, fov: 58 }, ease: 'out', near: { by: 0.3, over: 8 / 60, at: palms(90, 0, 5) }, sharp: [150, 1, 52], open: 0.3, dusk: [0.2, 5 / 60], glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.1', 'shards'] },
-  { name: 'room', after: 'fire', from: 26 / 60, view: 'fire', a: { at: palms(130, 35, 135), az: 97, el: 8, tall: 520, fov: 44 }, b: { at: palms(120, 35, 127), az: 97, el: 8, tall: 480, fov: 44 }, ease: 'in', glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.1', 'shards'] },
-  { name: 'hit', after: 'fire', from: 92 / 60, view: 'fire', a: { at: [392, 92, 40], az: 72, el: 21, tall: 500, fov: 50 }, b: { at: [392, 92, 40], az: 66, el: 23, tall: 540, fov: 50 }, sharp: [392, 92, 40], open: 0.3, glass: 0.25, fade: ['pane.1'] },
-  { name: 'apart', after: 'fire', from: 141 / 60, view: 'fire', a: { at: [392, 92, 30], az: -240, el: 38, tall: 560, fov: 50 }, b: APART, sharp: [392, 92, 30], open: 0.3, glass: 0.25, fade: ['pane.1'] },
+  { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: turn({ at: [0, 0, 116], az: -318, el: -8.4, tall: 380, fov: 60 }), b: turn({ at: [0, 0, 84], az: -314, el: -8.4, tall: 240, fov: 60 }), room: 0.2, fade: ['pane.0', 'pane.1', 'pillar.3'] },
+  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: flip({ at: palms(150, 0, 62), az: -216, el: 16, tall: 620, fov: 58 }), b: flip({ at: palms(150, 0, 66), az: -218, el: 17, tall: 740, fov: 58 }), ease: 'out', near: { by: 0.3, over: 8 / 60, at: across(palms(90, 0, 5)) }, sharp: across([150, 1, 52]), open: 0.3, dusk: [0.2, 5 / 60], glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.3', 'shards'] },
+  { name: 'room', after: 'fire', from: 26 / 60, view: 'fire', a: flip({ at: palms(130, 35, 135), az: 97, el: 8, tall: 520, fov: 44 }), b: flip({ at: palms(120, 35, 127), az: 97, el: 8, tall: 480, fov: 44 }), ease: 'in', glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.3', 'shards'] },
+  { name: 'hit', after: 'fire', from: 92 / 60, view: 'fire', a: flip({ at: [392, 92, 40], az: 72, el: 21, tall: 500, fov: 50 }), b: flip({ at: [392, 92, 40], az: 66, el: 23, tall: 540, fov: 50 }), sharp: [392, 92, 40], open: 0.3, glass: 0.25, fade: ['pane.1'] },
+  { name: 'apart', after: 'fire', from: 141 / 60, view: 'fire', a: flip({ at: [392, 92, 30], az: -240, el: 38, tall: 560, fov: 50 }), b: APART, sharp: [392, 92, 30], open: 0.3, glass: 0.25, fade: ['pane.1'] },
   { name: 'rise', after: 'fire', from: CAMERA.climb[0], view: 'end', a: APART, b: { at: CAMERA.top.at, az: UPRIGHT, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift', tilt: 4.5, swing: 0.2, glass: 0.25, fade: ['pane.1'] },
   { name: 'top', after: 'fire', from: CAMERA.climb[1], view: 'above' }
 ]
