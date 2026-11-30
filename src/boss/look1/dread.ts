@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { slabAt, slabCarry, slabMatrix, slabPose } from '../../arena/lava/slabs'
 import { roomDimNow, roomLightNow } from '../../arena/roomlight'
 import { hash01 } from '../../core/random'
-import { BRACE, FALLS, ROAR, SHOWN, SLAMS, recoilAt, braceAt, fallAt, headingAt, roarAct, roarAt, slamAt, tellAt } from '../film/act'
+import { BRACE, FALLS, ROAR, SHOWN, SLAMS, recoilAt, braceAt, fallAt, headingAt, roarAct, roarAt, slamAt, tellAt, tuckAt } from '../film/act'
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
 import type { BossView } from '../view'
@@ -200,9 +200,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const brace = film ? braceAt(f) : 0
     const recoil = film ? recoilAt(f) : 0
     if (word || (film && wordOwn())) { const w = wordOn(); w.visible = film && wordOwn() && p.shown; w.scale.set(1 / (K * p.button.sx), 1 / (K * p.button.sy), 1) }
-    const e = p.cannon.elev
-    const open = !live ? 0 : Math.max(p.cannon.show ? Math.min(1, Math.max(0, Math.min((e - 0.03) / 0.08, (1.1 - e) / 0.35))) : 0, ARMOUR.helm.snarl / ARMOUR.helm.flare * Math.max(tell, BRACE.snarl * brace * (1 - BRACE.shut * recoil)), slamAt(f).lift)
-    eye.visible = live && open < EYE.shut && f < CUE.DOWN
+    eye.visible = live && f < CUE.DOWN
     const dim = 1 - TALL.dark * tall * (TALL.day + (1 - TALL.day) * roomLightNow())
     const night = (1 - dim) / TALL.dark
     for (const d of dimmed) { d.mat.color.copy(d.base).multiplyScalar(dim); d.mat.metalness = d.metal + Math.max(0, TALL.metal - d.metal) * night; d.mat.envMapIntensity = d.env * (1 - (1 - TALL.env) * night) }
@@ -218,7 +216,8 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     treadMarks.pose(wounds && TREADS.film ? frame : null)
     const stage = film ? ease((f - CUE.STAGE2) / 20) * (1 - 0.8 * ease((f - CUE.DOWN) / 40)) : 0
     const act = film ? roarAct(f) : null
-    armour.pose({ tall, time: view.time, glow: 0.45 + 0.55 * roomLightNow(), open, roar: film ? slamAt(f).lift : 0, core: 0.3 + 0.7 * stage, shed: film ? (f - CUE.DOWN) / fps : -1, part: ROAR.part * (act?.slit ?? 0), gather: act?.gather ?? 0, fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, flare: act?.slit ?? 0, boost: ROAR.flare })
+    const vent = film ? Math.max(act?.slit ?? 0, slamAt(f).lift) : 0
+    armour.pose({ tall, time: view.time, glow: (0.45 + 0.55 * roomLightNow()) * (act?.lit ?? 1), core: (0.3 + 0.7 * stage) * (act?.lit ?? 1), shed: film ? (f - CUE.DOWN) / fps : -1, part: ROAR.part * vent, gather: Math.max(act?.gather ?? 0, film ? tuckAt(f) : 0), fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, rattle: act ? act.rattle : still, flare: vent, boost: ROAR.flare })
     const turned = film && up ? headingAt(f) : null
     if (turned !== null) figure.rotation.z = -turned - p.body.yaw
     if (film) {
@@ -331,7 +330,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const sl = slamAt(f)
     const pitch = (TALL.pitch * (fa ? 1 - fa.sink : 1) + (fa ? fa.pitch : 0) + SHOWN.slam * sl.lift + SHOWN.bow * stage2 - BRACE.pitch * brace - BRACE.rear * recoil) * tall
     const roll = fa ? fa.roll * tall : -SHOWN.roll * roar * tall
-    const stand = (TALL.drop - TALL.rise) * tall - SLAMS.lift * sl.lift * tall + SLAMS.dip * sl.dip * tall + BRACE.dip * brace * tall + ROAR.sink * (act?.gather ?? 0) * tall
+    const stand = (TALL.drop - TALL.rise) * tall - SLAMS.lift * sl.lift * tall + SLAMS.dip * sl.dip * tall + BRACE.dip * brace * tall + (ROAR.sink * (act?.gather ?? 0) - ROAR.rise * (act?.lift ?? 0)) * tall
     const lie = m.body.position.z + HULL.belly - HULL.hx * Math.sin(Math.abs(pitch)) - TALL.clear - TALL.crush
     const sink = fa ? stand + (lie - stand) * fa.sink - fa.hop : stand
     m.body.position.z -= sink
@@ -340,8 +339,9 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     m.wings.forEach((w, i) => { const side = i === 0 ? 1 : -1; const a = SHOWN.wing * (act?.wings ?? 0) * tall; w.rotation.x += side * a; w.position.y += side * HULL.hy * (1 - Math.cos(a)); w.position.z -= HULL.hy * Math.sin(a) })
     if (fa) { m.cannon.root.rotation.z += fa.swing; m.cannon.root.rotation.y += fa.droop }
     m.cannon.root.rotation.y -= Math.max(0, Math.PI / 2 - p.cannon.elev) * ROAR.cannon * stage2 * tall
+    m.cannon.barrel.position.x -= ROAR.kick[0] * (act?.kick ?? 0) * tall
     const yawNow = m.body.rotation.z
-    const away = (BRACE.back * brace + BRACE.away * recoil) * tall
+    const away = (BRACE.back * brace + BRACE.away * recoil - ROAR.fore * (act?.lift ?? 0)) * tall
     const backX = -Math.cos(yawNow) * away, backY = -Math.sin(yawNow) * away
     m.body.position.x += backX
     m.body.position.y += backY
@@ -396,8 +396,9 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     coneMat.opacity = Math.min(1, 0.6 + 0.4 * tell) * wake
     pupil.position.y = off
     flare.position.y = off
-    flare.scale.setScalar(EYE.flare[0] + (EYE.flare[1] - EYE.flare[0]) * tell)
-    pupilMat.color.setRGB(EYE.white[0] * (1 + tell), EYE.white[1] * (1 + tell), EYE.white[2] * (1 + tell))
+    const lit = (1 + Math.max(tell, vent)) * (act?.lit ?? 1)
+    flare.scale.setScalar(EYE.flare[0] + (EYE.flare[1] - EYE.flare[0]) * Math.max(tell, vent))
+    pupilMat.color.setRGB(EYE.white[0] * lit, EYE.white[1] * lit, EYE.white[2] * lit)
     smoke.forEach((s, i) => {
       const t = (view.time * (0.22 + 0.1 * hash01(i, 1, 51)) + hash01(i, 2, 51)) % 1
       const side = i % 2 === 0 ? -1 : 1

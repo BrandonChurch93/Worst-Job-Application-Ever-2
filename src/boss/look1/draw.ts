@@ -52,6 +52,24 @@ export const underBar = <T extends THREE.Mesh>(mesh: T, box: readonly number[], 
   return mesh
 }
 
+const railBox = { value: new THREE.Vector4(2, 2, -2, 0) }
+export const railNow = (box: readonly number[], gap: number, band: number): void => {
+  if (filmFrameNow() === null) railBox.value.set(2, 2, -2, 0)
+  else railBox.value.set(box[0]! / 960 - 1, 1 - (box[3]! + gap + band) / 540, box[2]! / 960 - 1, band / 540)
+}
+export const underRail = <T extends THREE.Material>(mat: T): T => {
+  const before = mat.onBeforeCompile
+  const key = mat.customProgramCacheKey
+  mat.onBeforeCompile = (shader, renderer) => {
+    before.call(mat, shader, renderer)
+    shader.uniforms.uRail = railBox
+    shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec4 vRail;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvRail = gl_Position;')
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform vec4 uRail;\nvarying vec4 vRail;\nvoid main() {\nvec2 railAt = vRail.xy / vRail.w;\nif (railAt.x > uRail.x && railAt.x < uRail.z && railAt.y > uRail.y && (railAt.y - uRail.y) / uRail.w >= fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard;')
+  }
+  mat.customProgramCacheKey = () => `${key.call(mat)}-boss-under-rail`
+  return mat
+}
+
 export const order = <T extends THREE.Object3D>(o: T, n: number): T => { o.renderOrder = n; o.userData.order = n; return o }
 
 export const star = (): THREE.BufferGeometry => {

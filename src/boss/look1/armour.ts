@@ -2,11 +2,14 @@ import * as THREE from 'three'
 import { underlit } from '../../arena/lava/under'
 import { hash01 } from '../../core/random'
 import { studio } from '../../post/studio'
+import { railNow, underRail } from './draw'
 import { UNDERLIT, rimlit } from './kit'
 import type { Model } from './model'
 import { HULL, LEG } from './numbers'
+import { SOLID } from '../tune'
 
 export const ARMOUR = {
+  rail: [12, 16],
   ridge: { xs: [150, 40, -75, -190], long: [170, 240, 310, 390], r: 30, in: 22, fan: [0.4, 0.05, -0.3, -0.62], out: 0.78, up: 0.56 },
   limbs: [{ at: [-120, 118, HULL.top - 20], aim: [-0.34, 0.88, 0.34], long: 640, r: 34 }, { at: [-120, -118, HULL.top - 20], aim: [-0.34, -0.88, 0.34], long: 640, r: 34 }, { at: [-285, 0, HULL.top - 10], aim: [-0.96, 0, 0.28], long: 760, r: 36 }],
   knee: { long: 190, r: 26, aim: [0.3, 0, 1] },
@@ -37,7 +40,7 @@ export const ARMOUR = {
   snapped: [3, 8, 11],
   snap: [0.42, 0.5],
   ember: [0.5, 0.05, 0.015],
-  blade: { wide: 1.25, thick: 0.34, bevel: 0.46, proud: 1.08, line: [2.4, 0.11], jag: 0.03, far: 400, spine: [[-1, 0], [-0.92, 0.3], [-0.5, 0.345], [-0.8, 0.41], [-0.62, 0.62], [-0.28, 0.655], [-0.42, 0.73]], edge: [[1, 0], [0.86, 0.14], [0.42, 0.62]] },
+  blade: { wide: 1.25, thick: 0.34, bevel: 0.46, proud: 1.08, line: [2.4, 0.11], jag: 0.03, far: 400, lit: 0.8, glow: [1, 0.42, 0.06], rim: { colour: 0x4a4d55, rough: 0.2 }, back: { colour: 0x1c1612, rough: 0.78, metal: 0.3 }, soot: 0x040404, spine: [[-1, 0], [-0.92, 0.3], [-0.5, 0.345], [-0.8, 0.41], [-0.62, 0.62], [-0.28, 0.655], [-0.42, 0.73]], edge: [[1, 0], [0.86, 0.14], [0.42, 0.62], [0.3, 0.74], [0.21, 0.752], [0.27, 0.775], [0.15, 0.872], [0.08, 0.882], [0.11, 0.9]] },
   steel: 0x0c0d10,
   pitch: 0x020203,
   vents: { xs: [-185, -110, -35, 40, 115, 190], tall: [60, 130], wide: [9, 15] },
@@ -55,18 +58,30 @@ export const blade = (points: readonly (readonly [number, number])[], side: numb
 }
 const up = new THREE.Vector3(0, 1, 0)
 
-export interface Dressed { tall: number; time: number; glow: number; open: number; roar: number; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; flare: number; boost: number }
+export interface Dressed { tall: number; time: number; glow: number; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; boost: number }
 
 export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Group } {
-  const steel = rimlit(underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength))
-  const hot = new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false })
+  const steel = underRail(rimlit(underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength)))
+  const hot = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false }))
   const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.eye[0], ARMOUR.eye[1], ARMOUR.eye[2]), toneMapped: false })
   const grown: THREE.Object3D[] = []
   const dark = new THREE.MeshBasicMaterial({ color: ARMOUR.pitch })
   const cast = <T extends THREE.Mesh>(mesh: T): T => { mesh.castShadow = true; return mesh }
-  const ember = new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.ember[0], ARMOUR.ember[1], ARMOUR.ember[2]), toneMapped: false })
+  const ember = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.ember[0], ARMOUR.ember[1], ARMOUR.ember[2]), toneMapped: false }))
   let nth = 0
   const B = ARMOUR.blade
+  const dress = (mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => underRail(rimlit(underlit(studio(mat), UNDERLIT.reach, UNDERLIT.strength)))
+  const rim = dress(new THREE.MeshStandardMaterial({ color: B.rim.colour, roughness: B.rim.rough, metalness: 1 }))
+  const backFace = dress(new THREE.MeshStandardMaterial({ color: B.back.colour, roughness: B.back.rough, metalness: B.back.metal }))
+  const soot = underRail(new THREE.MeshStandardMaterial({ color: B.soot, roughness: 1, metalness: 0 }))
+  const edgeHot = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(B.glow[0], B.glow[1], B.glow[2]), toneMapped: false }))
+  const faced = (geo: THREE.BufferGeometry): THREE.BufferGeometry => {
+    const lid = geo.groups[0]!
+    const half = lid.count / 2
+    geo.groups[0] = { start: lid.start, count: half, materialIndex: 0 }
+    geo.addGroup(lid.start + half, half, 2)
+    return geo
+  }
   const fans: Array<{ g: THREE.Group; q0: THREE.Quaternion; axis: THREE.Vector3; lag: number }> = []
   const flatOf = (pts: number[][], thick: number, bevel: number): THREE.BufferGeometry => {
     const shape = new THREE.Shape()
@@ -86,13 +101,17 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     const edge = B.edge.filter((q) => q[1] < cut).map((q) => [q[0] * w, q[1] * tall])
     const at1 = (line: readonly (readonly number[])[], v: number): number => { for (let i = 1; i < line.length; i++) if (line[i]![1]! >= v) { const a = line[i - 1]!, b = line[i]!; return a[0]! + ((b[0]! - a[0]!) * (v - a[1]!)) / (b[1]! - a[1]!) } return 0 }
     const top = snapped ? [[at1(B.spine, cut) * w, cut * tall], [0.2 * (at1(B.spine, cut) + at1(B.edge, cut)) * w, (cut - B.jag) * tall], [at1(B.edge, cut) * w, (cut + B.jag) * tall]] : [[0, tall]]
-    const body = new THREE.Mesh(flatOf([...spine, ...top, ...edge.slice().reverse()], thick, thick * B.bevel), steel)
+    const body = new THREE.Mesh(faced(flatOf([...spine, ...top, ...edge.slice().reverse()], thick, thick * B.bevel)), [steel, rim, backFace])
     body.castShadow = true
     blade.add(body)
     const lineW = Math.max(B.line[0], w * B.line[1])
-    const run = [...edge, top[top.length - 1]!]
-    const lit = new THREE.Mesh(flatOf([...run, ...run.slice().reverse().map((q) => [q[0]! - lineW * Math.min(1, (tall - q[1]!) / (tall * 0.08) + 0.15), q[1]!])], thick * B.proud, 0), snapped ? ember : hot)
+    const whole = [...edge, top[top.length - 1]!]
+    const inner = (run: number[][], wide: number): number[][] => [...run, ...run.slice().reverse().map((q) => [q[0]! - wide * Math.min(1, (tall - q[1]!) / (tall * 0.08) + 0.15), q[1]!])]
+    const run = whole.filter((q) => q[1]! <= B.lit * tall)
+    const lit = new THREE.Mesh(flatOf(inner(run, lineW), thick * B.proud, 0), snapped ? ember : edgeHot)
     blade.add(lit)
+    const tip = whole.filter((q) => q[1]! >= B.lit * tall)
+    if (tip.length > 1) blade.add(new THREE.Mesh(flatOf(inner(tip, 3 * lineW), thick * B.proud, 0), soot))
     blade.rotation.y = Math.PI * hash01(n, 2, 95)
     const g = new THREE.Group()
     g.add(blade)
@@ -292,19 +311,21 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     swing.forEach((g, i) => { g.visible = on; g.scale.setScalar(Math.max(0.001, d.tall)); g.rotation.set(A.cable.sway * Math.sin(d.time * A.cable.slow + i * 1.9), A.cable.sway * Math.sin(d.time * A.cable.slow * 0.8 + i * 2.7), 0) })
     for (const g of grown) { g.visible = on; if (on) g.scale.setScalar(Math.max(0.001, d.tall)) }
     if (!on) return
+    railNow(SOLID.frame, A.rail[0], A.rail[1])
     const beat = 0.7 + 0.3 * Math.sin(d.time * A.beat)
     hot.color.setRGB(A.hot[0] * beat * d.glow, A.hot[1] * beat * d.glow, A.hot[2] * beat * d.glow)
+    edgeHot.color.setRGB(B.glow[0] * beat * d.glow, B.glow[1] * beat * d.glow, B.glow[2] * beat * d.glow)
     const S = A.shed
     const lands = (S.up + Math.sqrt(S.up * S.up + 2 * S.pull * (H.hinge[1] - S.floor))) / S.pull
     const t = Math.min(Math.max(0, d.shed), lands)
     const k = t / lands
-    for (const h of halves) {
-      h.half.position.set(H.x + S.fore * t, h.side * (H.hinge[0] + S.out * t), H.hinge[1] + S.up * t - 0.5 * S.pull * t * t)
-      h.half.rotation.set(-h.side * (H.flare * d.open + (H.roar - H.flare) * d.roar + d.part + S.roll * k), S.pitch * k, h.side * S.yaw * k)
-    }
+    halves.forEach((h, i) => {
+      h.half.position.set(H.x + S.fore * t, h.side * (H.hinge[0] + S.out * t), H.hinge[1] + S.up * t - 0.5 * S.pull * t * t + d.rattle(i))
+      h.half.rotation.set(-h.side * (d.part + S.roll * k), S.pitch * k, h.side * S.yaw * k)
+    })
     vent.visible = d.flare > 0 && d.shed <= 0
     ventMat.color.setRGB(H.vent.white[0] * d.flare, H.vent.white[1] * d.flare, H.vent.white[2] * d.flare)
-    for (const b of fans) b.g.quaternion.setFromAxisAngle(b.axis, d.spread * d.fan(b.lag) - d.gather * d.fold).multiply(b.q0)
+    fans.forEach((b, i) => b.g.quaternion.setFromAxisAngle(b.axis, d.spread * d.fan(b.lag) - d.gather * d.fold + d.rattle(i + 2) / H.deep).multiply(b.q0))
     const pulse = (0.82 + 0.18 * Math.sin(d.time * C0.beat)) * (1 + d.boost * d.flare)
     coreMat.color.setRGB((C0.dim[0] + (C0.white[0] - C0.dim[0]) * d.core) * pulse, (C0.dim[1] + (C0.white[1] - C0.dim[1]) * d.core) * pulse, (C0.dim[2] + (C0.white[2] - C0.dim[2]) * d.core) * pulse)
     spun.forEach((g, i) => { g.rotation.z = d.time * C0.turn[i]! })

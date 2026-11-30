@@ -26,13 +26,14 @@ export const MARK = {
   },
   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], mouth: 40, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   shock: {
-    segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.3,
-    night: 0.45, dust: [[0.88, 0, 0.2, 0.17, 0.15, 0], [0.935, 0.6, 0.3, 0.26, 0.22, 0.8], [0.97, 1, 0.44, 0.39, 0.34, 0], [0.99, 0.5, 0.4, 0.35, 0.3, 0.9], [1, 0, 0.3, 0.26, 0.22, 1]],
-    glow: [[0.955, 0, 1, 0.35, 0.06, 0], [0.985, 0.22, 1, 0.5, 0.14, 0.7], [1, 0, 1, 0.8, 0.5, 1]],
-    scorch: [[0.25, 0.05, 0.04, 0.035, 0], [0.6, 0.05, 0.04, 0.035, 0.5], [0.93, 0.04, 0.03, 0.025, 0.78], [1, 0.04, 0.03, 0.025, 0.85], [1.01, 0.04, 0.03, 0.025, 0]],
-    front: [[0.95, 1, 0.4, 0.08, 0], [0.99, 1, 0.5, 0.14, 0.9], [1, 1, 0.9, 0.7, 1], [1.03, 1, 0.5, 0.14, 0]],
+    segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.9, night: 0.45, haze: { slam: [560, 700], stage2: [330, 440] },
+    dust: [[0.9, 0, 0.3, 0.27, 0.24, 0], [0.93, 0.7, 0.34, 0.3, 0.26, 0.35], [0.955, 1, 0.38, 0.33, 0.28, 0.3], [0.975, 0.5, 0.36, 0.3, 0.24, 0.2], [0.99, 0, 0.36, 0.3, 0.24, 0]],
+    glow: [[0.975, 0, 1, 0.4, 0.08, 0], [0.992, 0.35, 1, 0.55, 0.16, 0.8], [1, 0, 1, 0.92, 0.7, 1]],
+    scorch: [[0.25, 0.05, 0.04, 0.035, 0], [0.6, 0.05, 0.04, 0.035, 0.5], [0.93, 0.04, 0.03, 0.025, 0.78], [0.99, 0.04, 0.03, 0.025, 0.85], [1, 0.04, 0.03, 0.025, 0]],
+    front: [[0.975, 1, 0.4, 0.08, 0], [0.991, 1, 0.5, 0.14, 0.85], [0.995, 1, 0.93, 0.72, 1], [1, 1, 0.95, 0.8, 1], [1.003, 1, 0.95, 0.8, 0]],
     pale: [[0, 1, 0.92, 0.78, 0.35], [1, 1, 0.92, 0.78, 0.8], [1.06, 1, 0.92, 0.78, 0]],
-    chips: { count: 220, reach: [0.12, 0.7], size: [8, 26], out: [4, 12], up: [9, 20], pull: 2.6, life: 14, colour: [0.1, 0.095, 0.09] }
+    chips: { count: 220, reach: [0.12, 0.8], ahead: 0.8, size: [4, 12], out: [12, 26], up: [8, 18], pull: 2.2, life: 16, colour: [0.1, 0.095, 0.09] },
+    embers: { count: 110, reach: [0.1, 0.85], size: [2, 5], out: [1, 5], up: [2, 7], pull: 0.14, life: 22, colour: [1, 0.5, 0.1] }
   }
 } as const
 
@@ -83,17 +84,20 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const paint = (additive: boolean, flat: boolean): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: flat, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })
   const chipGeo = new THREE.TetrahedronGeometry(1)
   const chipMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(S.chips.colour[0], S.chips.colour[1], S.chips.colour[2]) })
-  const shockOf = (salt: number): { wall: THREE.Mesh[]; floor: THREE.Mesh[]; pale: THREE.Mesh; chips: THREE.InstancedMesh; salt: number } => {
+  const emberMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(S.embers.colour[0], S.embers.colour[1], S.embers.colour[2]), toneMapped: false })
+  const shockOf = (salt: number): { wall: THREE.Mesh[]; floor: THREE.Mesh[]; pale: THREE.Mesh; chips: THREE.InstancedMesh; embers: THREE.InstancedMesh; salt: number } => {
     const tall = (i: number): number => S.jag[0] + (S.jag[1] - S.jag[0]) * (0.6 * hash01(Math.floor(i / 3), salt, 71) + 0.4 * hash01(i, salt, 72))
     const dustGeo = strip((i) => S.dust.map(([r, z, ...c]) => [r, z * tall(i), ...c]))
     const glowGeo = strip((i) => S.glow.map(([r, z, ...c]) => [r, z * tall(i), ...c]))
     const make = (g: THREE.BufferGeometry, additive: boolean, n: number, flat: boolean): THREE.Mesh => { const mesh = order(new THREE.Mesh(g, paint(additive, flat)), n); mesh.frustumCulled = false; return mesh }
     const chips = order(new THREE.InstancedMesh(chipGeo, chipMat, S.chips.count), 46.6)
     chips.frustumCulled = false
+    const embers = order(new THREE.InstancedMesh(chipGeo, emberMat, S.embers.count), 46.62)
+    embers.frustumCulled = false
     return {
       wall: [make(dustGeo, false, 46.4, false), make(glowGeo, true, 46.45, false)],
       floor: [make(strip(() => S.scorch.map(([r, ...c]) => [r, 0, ...c])), false, 46.2, true), make(strip(() => S.front.map(([r, ...c]) => [r, 0, ...c])), true, 46.25, true)],
-      pale: make(strip(() => S.pale.map(([r, ...c]) => [r, 0, ...c])), true, 46.26, true), chips, salt
+      pale: make(strip(() => S.pale.map(([r, ...c]) => [r, 0, ...c])), true, 46.26, true), chips, embers, salt
     }
   }
   const shocks = { slam: shockOf(1), stage2: shockOf(2) }
@@ -118,7 +122,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const thrown = order(new THREE.InstancedMesh(chipGeo, chipMat, P.chips.count), 46.6)
   const sparks = order(new THREE.InstancedMesh(chipGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(P.chips.glow[0], P.chips.glow[1], P.chips.glow[2]), toneMapped: false }), P.chips.sparks), 46.61)
   for (const mesh of [char, thrown, sparks]) mesh.frustumCulled = false
-  const shockMeshes = [shocks.slam, shocks.stage2].flatMap((s) => [...s.wall, ...s.floor, s.pale, s.chips])
+  const shockMeshes = [shocks.slam, shocks.stage2].flatMap((s) => [...s.wall, ...s.floor, s.pale, s.chips, s.embers])
   for (const mesh of [...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits]) underBar(mesh, SOLID.frame, MARK.clear)
   object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, ...shockMeshes)
 
@@ -139,32 +143,34 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const shock = (which: 'slam' | 'stage2', frame: number | null, x: number, y: number): void => {
     const at = frame === null ? null : shockAt(frame, which)
     const s = shocks[which]
-    for (const mesh of [...s.wall, ...s.floor, s.pale, s.chips]) mesh.visible = at !== null
+    for (const mesh of [...s.wall, ...s.floor, s.pale, s.chips, s.embers]) mesh.visible = at !== null
     if (!at) return
     const high = SHOCK[which].high
     const light = roomLightNow()
     const age = at.k * SHOCK[which].long
     for (const mesh of s.wall) { mesh.position.set(x, y, S.lift); mesh.scale.set(at.r, at.r, high[0] + (high[1] - high[0]) * at.k) }
     for (const mesh of [...s.floor, s.pale]) { mesh.position.set(x, y, S.lift); mesh.scale.set(at.r, at.r, 1) }
-    opaque(s.wall[0]!, at.fade)
+    const haze = S.haze[which]
+    opaque(s.wall[0]!, at.fade * Math.min(1, Math.max(0, (haze[1] - at.r) / (haze[1] - haze[0]))))
     ;(s.wall[0]!.material as THREE.MeshBasicMaterial).color.setScalar(1 - S.night * light)
-    opaque(s.wall[1]!, at.fade * light * (age < S.flash ? 1 : S.after))
+    opaque(s.wall[1]!, at.fade * at.fade * light * (age < S.flash ? 1 : S.after))
     opaque(s.floor[0]!, at.fade)
-    opaque(s.floor[1]!, at.fade * light)
+    opaque(s.floor[1]!, at.fade * at.fade * light)
     s.pale.visible = age < S.flash
     opaque(s.pale, light * (1 - age / S.flash))
-    const C = S.chips
-    for (let i = 0; i < C.count; i++) {
-      const reach = C.reach[0] + (C.reach[1] - C.reach[0]) * hash01(i, s.salt, 74)
-      const t = age - (1 - Math.sqrt(1 - reach)) * SHOCK[which].long
-      const z = (C.up[0] + (C.up[1] - C.up[0]) * hash01(i, s.salt, 75)) * t - 0.5 * C.pull * t * t
-      const size = t < 0 || t > C.life || z < 0 ? 0 : C.size[0] + (C.size[1] - C.size[0]) * hash01(i, s.salt, 76)
-      const a = hash01(i, s.salt, 77) * 2 * Math.PI
-      const r = reach * SHOCK[which].far + (C.out[0] + (C.out[1] - C.out[0]) * hash01(i, s.salt, 78)) * t
-      chipAt.compose(chipPlace.set(x + Math.cos(a) * r, y + Math.sin(a) * r, S.lift + z), chipTurn.setFromEuler(chipSpin.set(t * 0.5 + i, t * 0.37 + 2 * i, 0)), scaled.set(size, size, size))
-      s.chips.setMatrixAt(i, chipAt)
+    for (const [mesh, C, salt] of [[s.chips, S.chips, s.salt], [s.embers, { ...S.embers, ahead: 1 }, s.salt + 7]] as const) {
+      for (let i = 0; i < C.count; i++) {
+        const reach = C.reach[0] + (C.reach[1] - C.reach[0]) * hash01(i, salt, 74)
+        const t = age - (1 - Math.sqrt(1 - reach * C.ahead)) * SHOCK[which].long
+        const z = (C.up[0] + (C.up[1] - C.up[0]) * hash01(i, salt, 75)) * t - 0.5 * C.pull * t * t
+        const size = t < 0 || t > C.life || z < 0 ? 0 : C.size[0] + (C.size[1] - C.size[0]) * hash01(i, salt, 76)
+        const a = hash01(i, salt, 77) * 2 * Math.PI
+        const r = reach * SHOCK[which].far + (C.out[0] + (C.out[1] - C.out[0]) * hash01(i, salt, 78)) * t
+        chipAt.compose(chipPlace.set(x + Math.cos(a) * r, y + Math.sin(a) * r, S.lift + z), chipTurn.setFromEuler(chipSpin.set(t * 0.5 + i, t * 0.37 + 2 * i, 0)), scaled.set(size, size, size))
+        mesh.setMatrixAt(i, chipAt)
+      }
+      mesh.instanceMatrix.needsUpdate = true
     }
-    s.chips.instanceMatrix.needsUpdate = true
   }
 
   const pose = (frame: number | null, x: number, y: number, up: boolean): void => {
