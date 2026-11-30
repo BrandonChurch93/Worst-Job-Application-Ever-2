@@ -1,10 +1,17 @@
-import { describe, expect, it } from 'vitest'
-import { PAGE, SLABS } from '../src/arena/layout'
+import * as THREE from 'three'
+import { describe, expect, it, vi } from 'vitest'
+import { KEEP, nearKeep } from '../src/arena/clear'
+import { ARENA, PAGE, PANES, SLABS } from '../src/arena/layout'
 import { slabAt } from '../src/arena/lava/slabs'
-import { HOLES, SLAM_AT, WOUND, cracksOf, edgeOf, inMouth, lumpAt, onEdge, rubbleOf, slamCracks, trench, trenchRubble, wedgesOf } from '../src/arena/wounds/plan'
+import { CUT, GLASS, halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
+import { WOUND_LIGHT, woundLights } from '../src/arena/wounds/lights'
+import { HOLES, SLAM_AT, WOUND, charHalf, cracksOf, edgeOf, inMouth, lumpAt, onEdge, rubbleOf, slamCracks, slamPlates, slamRubble, trench, trenchMolten, trenchRubble, wedgesOf } from '../src/arena/wounds/plan'
 import { makeFilmWounds } from '../src/arena/wounds'
 import { FILM_BREAKS, SWEEP } from '../src/boss/film/breaks'
-import { CUE, SCENE, cueEnd, filmFrameNow } from '../src/boss/film/cues'
+import { CUE, SCENE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
+import { setOldStands } from '../src/arena/wreck'
+
+vi.mock('../src/arena/wreck', async (real) => ({ ...(await real<typeof import('../src/arena/wreck')>()), setOldStands: vi.fn() }))
 
 describe('the wounds of the boss arena in the film', () => {
   it('makes one hole for every crater of the list and one under every gun that breaks, at the frame the list gives', () => {
@@ -157,9 +164,187 @@ describe('the wounds of the boss arena in the film', () => {
     w.pose({} as never, 0)
     expect(w.object.visible).toBe(false)
     expect(w.object.children.length).toBe(SLABS.length)
-    // Until the floor's own bodies take the slab pose, the wounds do not take it either.
-    expect(WOUND.ride).toBe(0)
+    // The floor's own bodies take the slab pose, and the wounds take all of it.
+    expect(WOUND.ride).toBe(1)
     expect(SCENE.last).toBeGreaterThan(CUE.FALL)
     w.dispose()
+  })
+
+  it('chars the beam\'s path as wide as the approved picture has it, with molten patches inside the char', () => {
+    const t = trench()
+    for (let n = 0; n < t.length; n++) {
+      // Measured on references/approved-002/boss-arena-after-the-cannon.png: 90 px across at x 1250 and x 1450, about 100 px where it runs slanted.
+      expect(charHalf(n) * 2).toBeGreaterThanOrEqual(80)
+      expect(charHalf(n) * 2).toBeLessThanOrEqual(104)
+      expect(charHalf(n)).toBeGreaterThan(t[n]!.half * 1.5)
+    }
+    const m = trenchMolten(t)
+    expect(m.length).toBeGreaterThan(20)
+    for (const c of m) {
+      expect(c.kept).toBeGreaterThan(0.3)
+      for (const p of c.pts) {
+        const d = Math.min(...t.map((s) => Math.hypot(p.x - s.x, p.y - s.y)))
+        expect(d).toBeLessThan(WOUND.trench.char[1])
+      }
+    }
+  })
+
+  it('lifts plates along the slam\'s widest cracks and throws pieces that stay, none on the ground kept for the arrow', () => {
+    const plates = slamPlates(0)
+    expect(plates.length).toBeGreaterThan(12)
+    for (const w of plates) expect(w.long).toBeGreaterThan(10)
+    const thrown = [...slamRubble(0), ...trenchRubble(trench()), ...HOLES.flatMap((o, n) => rubbleOf(o, n))]
+    expect(slamRubble(0).length).toBe(WOUND.slam.thrown.count)
+    for (const l of thrown) {
+      const x = l.x + PAGE.w / 2, y = PAGE.h / 2 - l.y
+      expect(x).toBeGreaterThanOrEqual(8)
+      expect(x).toBeLessThanOrEqual(PAGE.w - 8)
+      expect(y).toBeGreaterThanOrEqual(8)
+      expect(y).toBeLessThanOrEqual(PAGE.h - 8)
+      // On the page first; where the page's edge and the kept ground meet, the page wins by a few px.
+      expect(nearKeep(x, y).d).toBeGreaterThan(KEEP.clear - 1)
+    }
+  })
+
+  it('gives the light of the wounds as at most six lights, strongest first, and none where there is no film frame', () => {
+    expect(woundLights(null)).toEqual([])
+    expect(woundLights(CUE.STRAFE - 1)).toEqual([])
+    const lum = (l: { r: number; g: number; b: number }): number => 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
+    for (const f of [CUE.STRAFE + 40, CUE.SWEEP + 50, SLAM_AT.frame + 2, CUE.HIT3 + 4, CUE.STAGE2 + 60, CUE.BEAMS3 + 80, SCENE.last]) {
+      const l = woundLights(f)
+      expect(l.length).toBeGreaterThan(0)
+      expect(l.length).toBeLessThanOrEqual(WOUND_LIGHT.most)
+      expect(WOUND_LIGHT.most).toBe(6)
+      for (let i = 1; i < l.length; i++) expect(lum(l[i]!)).toBeLessThanOrEqual(lum(l[i - 1]!))
+      for (const e of l) {
+        expect(e.x).toBeGreaterThanOrEqual(0)
+        expect(e.x).toBeLessThanOrEqual(PAGE.w)
+        expect(e.y).toBeGreaterThanOrEqual(0)
+        expect(e.y).toBeLessThanOrEqual(PAGE.h)
+        expect(e.reach).toBeGreaterThan(0)
+        // Never white: red is the strongest of the three.
+        expect(e.r).toBeGreaterThan(e.g)
+        expect(e.g).toBeGreaterThan(e.b)
+      }
+    }
+    // While the beam cuts, the strongest light is the trench's head.
+    const t = trench()
+    const f = CUE.SWEEP + 50
+    const head = [...t].reverse().find((s) => s.born <= f)!
+    const first = woundLights(f)[0]!
+    expect(Math.hypot(first.x - (head.x + PAGE.w / 2), first.y - (PAGE.h / 2 - head.y))).toBeLessThan(1)
+    // The same frame, the same lights.
+    expect(woundLights(f)).toEqual(woundLights(f))
+  })
+
+  it('cuts every pillar of the list at the waist: a stump that stays, an upper part that slides off, falls and lies clear of the kept ground', () => {
+    const cuts = pillarCuts()
+    const rows = FILM_BREAKS.filter((b) => b.thing === 'pillar' && (b.how === 'cut' || b.how === 'shot'))
+    expect(cuts.length).toBe(new Set(rows.map((b) => b.index)).size)
+    const side = ARENA.pillar.side
+    for (const c of cuts) {
+      const row = rows.find((b) => b.index === c.index)!
+      expect(c.born).toBe(row.frame)
+      expect(c.how).toBe(row.how)
+      expect(c.waist / ARENA.pillar.high).toBeGreaterThanOrEqual(CUT.waist[c.how][0])
+      expect(c.waist / ARENA.pillar.high).toBeLessThanOrEqual(CUT.waist[c.how][1])
+      expect(c.waist + c.long).toBeCloseTo(ARENA.pillar.high, 6)
+      // At the cut it stands where it stood.
+      const at0 = halfAt(c, 0)
+      expect(at0.x).toBeCloseTo(c.x, 6)
+      expect(at0.z).toBeCloseTo(c.waist, 6)
+      expect(at0.tip).toBe(0)
+      // It goes down and never under the floor, and lies for good.
+      let last = at0.z
+      for (let age = 0; age <= c.slide + CUT.fall; age += 1 / 60) { const at = halfAt(c, age); expect(at.z).toBeLessThanOrEqual(last + 1e-9); expect(at.z - (side / 2) * Math.sin(at.tip)).toBeGreaterThan(-1e-6); last = at.z }
+      const rest = halfAt(c, landed(c) + 1 / 60)
+      expect(rest.tip).toBeCloseTo(Math.PI / 2, 6)
+      expect(rest.z).toBeCloseTo(side / 2, 6)
+      expect(halfAt(c, 500)).toEqual(rest)
+      for (let s = 0; s <= c.long; s += c.long / 8) {
+        const x = rest.x + Math.cos(c.dir) * s + PAGE.w / 2, y = PAGE.h / 2 - (rest.y + Math.sin(c.dir) * s)
+        expect(x).toBeGreaterThan(0)
+        expect(x).toBeLessThan(PAGE.w)
+        expect(y).toBeGreaterThan(0)
+        expect(y).toBeLessThan(PAGE.h)
+        expect(nearKeep(x, y).d).toBeGreaterThanOrEqual(KEEP.clear)
+      }
+    }
+  })
+
+  it('leaves every broken pane jagged remains: tall toward its ends with a hole where the shot went through, then low teeth after the blast, and shards that stay', () => {
+    const panes = paneCuts()
+    expect(panes.length).toBe(PANES.length)
+    const high = ARENA.pane.high
+    for (const g of panes) {
+      const rows = FILM_BREAKS.filter((b) => b.thing === 'pane' && b.index === g.index)
+      // The pane bursts on the frame the list gives for its shot (pane.0: CUE.HIT1), and is knocked down on the frame of its blast.
+      expect(g.shot).toBe(rows.find((b) => b.how === 'shot')!.frame)
+      expect(g.blown).toBe(rows.find((b) => b.how === 'blown')!.frame)
+      if (PANES[g.index]!.id === 'pane.0') expect(g.shot).toBe(CUE.HIT1)
+      const [after, last] = g.sky as [[number, number][], [number, number][]]
+      for (const sky of [after, last]) {
+        expect(sky[0]![0]).toBeCloseTo(-g.long / 2, 6)
+        expect(sky[sky.length - 1]![0]).toBeCloseTo(g.long / 2, 6)
+        for (let i = 1; i < sky.length; i++) expect(sky[i]![0]).toBeGreaterThanOrEqual(sky[i - 1]![0])
+        for (const [, z] of sky) { expect(z).toBeGreaterThan(0); expect(z).toBeLessThanOrEqual(high) }
+        // Jagged: it goes up and down many times.
+        let turns = 0
+        for (let i = 2; i < sky.length; i++) if ((sky[i]![1] - sky[i - 1]![1]) * (sky[i - 1]![1] - sky[i - 2]![1]) < 0) turns++
+        expect(turns).toBeGreaterThan(12)
+      }
+      const at = (sky: [number, number][], from: number, to: number): number[] => sky.filter(([s]) => s >= from && s <= to).map(([, z]) => z)
+      expect(Math.max(...at(after, g.cross - GLASS.shot.gap, g.cross + GLASS.shot.gap))).toBeLessThan(high * 0.12)
+      expect(Math.max(...after.map(([, z]) => z))).toBeGreaterThan(high * 0.6)
+      expect(Math.max(...at(last, -g.long * 0.4, g.long * 0.4))).toBeLessThan(high * 0.7)
+      expect(at(last, -g.long * 0.4, g.long * 0.4).filter((z) => z < high * 0.14).length).toBeGreaterThan(10)
+      expect(g.shards.length).toBe(GLASS.shards * 2)
+      for (const p of g.shards) {
+        const x = p.x + PAGE.w / 2, y = PAGE.h / 2 - p.y
+        expect(x).toBeGreaterThanOrEqual(12)
+        expect(x).toBeLessThanOrEqual(PAGE.w - 12)
+        expect(y).toBeGreaterThanOrEqual(12)
+        expect(y).toBeLessThanOrEqual(PAGE.h - 12)
+        expect(nearKeep(x, y).d).toBeGreaterThan(KEEP.clear - 1)
+      }
+    }
+  })
+
+  it('takes the old stumps and teeth away only while there is a film frame, and gives them back after', () => {
+    const fake = new THREE.MeshBasicMaterial()
+    const kit = { standing: fake, fallen: fake, broken: fake } as never
+    const spy = vi.mocked(setOldStands)
+    const w = makeFilmWounds(7, kit)
+    spy.mockClear()
+    w.pose({} as never, 0)
+    expect(spy).toHaveBeenLastCalledWith(true)
+    setFilmFrame(CUE.SWEEP + 40)
+    try {
+      w.pose({} as never, 0)
+      expect(spy).toHaveBeenLastCalledWith(false)
+      expect(w.object.visible).toBe(true)
+    } finally {
+      setFilmFrame(null)
+    }
+    w.pose({} as never, 0)
+    expect(spy).toHaveBeenLastCalledWith(true)
+    expect(w.object.visible).toBe(false)
+    // In the arena's root only while a film frame is drawn: the live tree of bodies is the one it was.
+    const holder = new THREE.Group()
+    const hung = makeFilmWounds(7, kit, holder)
+    hung.pose({} as never, 0)
+    expect(holder.children.length).toBe(0)
+    setFilmFrame(CUE.SWEEP + 40)
+    try { hung.pose({} as never, 0); expect(holder.children).toEqual([hung.object]) } finally { setFilmFrame(null) }
+    hung.pose({} as never, 0)
+    expect(holder.children.length).toBe(0)
+    hung.dispose()
+    // Without the kit there are no stands of mine, and the old ones stay even in the film.
+    const bare = makeFilmWounds(7)
+    setFilmFrame(CUE.SWEEP + 40)
+    try { bare.pose({} as never, 0); expect(spy).toHaveBeenLastCalledWith(true) } finally { setFilmFrame(null) }
+    w.dispose()
+    bare.dispose()
+    fake.dispose()
   })
 })

@@ -82,8 +82,8 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
   const wreck = makeWreck(seed, kit, ground.wounds, pillars.list, panes.list)
   yield
   const finish = makeFinish(seed, kit, ground.wounds)
-  const filmWounds = makeFilmWounds(seed)
-  root.add(ground.object, pillars.object, panes.object, guns.object, bar.bar.root, wreck.object, finish.object, filmWounds.object)
+  const filmWounds = makeFilmWounds(seed, kit, root)
+  root.add(ground.object, pillars.object, panes.object, guns.object, bar.bar.root, wreck.object, finish.object)
   let beyond: Beyond | null = null
   let dimmed = false
   // The lava of the film: made the first time a frame of the real film is drawn, so the live site and every still never hold it.
@@ -136,8 +136,8 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
     guns.list.forEach((g, i) => poseGun(g, view.corners[i]!, t, light))
     poseBar(bar.bar, view)
     const faded = o.fade?.() ?? null
-    wreck.pose(view, light, faded)
     filmWounds.pose(view, o.upright?.() ?? 0, light)
+    wreck.pose(view, light, faded)
     finish.pose(view, light, o.beam)
     if (filmFrameNow() !== null && root.parent) {
       if (!beyond) beyond = makeBeyond(seed)
