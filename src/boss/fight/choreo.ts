@@ -456,7 +456,11 @@ function flameAt(f: number): NonNullable<StandPose['flame']> {
   return { k: calm + 0.25 * Math.min(1, column), burst: 0, grown: 1, ...(column > 0 ? { column } : {}) }
 }
 
+// Other files ask for his place while this one is still being read in (the floor's file does, by way of the acting file): before round two is laid out there is no pose.
+// eslint-disable-next-line no-var
+var LAID = false
 function drawnAt(film: number): StandPose | null {
+  if (!LAID) return null
   if (!(film >= FIGHT.from) || film >= FIGHT.until) return null
   const keys = all()
   let i = 0
@@ -489,6 +493,7 @@ function soles(): [Sole, Sole][] {
 }
 // How far each foot is lifted at a film frame, px: for the pose, for the tests and for whoever asks what the floor did to him.
 export function fightLiftAt(film: number): [number, number] {
+  if (!LAID) return [0, 0]
   const f = Math.floor(film) - FIGHT.from, all = soles()
   if (!(f >= 0) || f >= all.length) return [0, 0]
   const up = (i: number): number => {
@@ -564,15 +569,17 @@ export const BLASTS: readonly { leave: number; land: number; to: V3; r: number; 
   shot(9550, 9552, 146, 0, CROWN, 36, true)
 ]
 // Where a blast leaves him: the palm furthest toward the boss; for the last one the middle of both palms.
-function palmAt(leave: number, both = false): V3 {
-  const p = poseOnly(leave)!
+function palmAt(leave: number, both = false, flat = false): V3 {
+  const p = (flat ? drawnAt(leave) : poseOnly(leave))!
   if (!both) return limbAt(p, 'punch', -1, 'far')
   const a = page(p, p.hands[0][0], p.hands[0][1], p.hands[0][2])
   const b = page(p, p.hands[1][0], p.hands[1][1], p.hands[1][2])
   return [(a[0] + b[0]) / 2 - 10, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
 }
 
-// Every contact of the fight as the poses give it: the fists and shoes on the boss, the things struck away, the blasts where they land. The lists BLOWS and PARRIES say the same places; a test holds them to these.
+// Every contact of the fight as the poses give it ON A FLAT FLOOR: the fists and shoes on the boss, the things struck away, the blasts where they land. The lists BLOWS
+// and PARRIES say the same places; a test holds them to these. They do not change with the floor; what the floor lifts a limb by on its frame is `fightCarryAt`, and
+// the flashes are drawn with it (fightFxAt), so no blow leaves its mark.
 // Every seat the fight stands or strikes on, for the tool that asks the boss where each is.
 export function fightAsks(): Ask[] {
   all()
@@ -582,15 +589,22 @@ export function fightAsks(): Ask[] {
 export function fightContacts(): Contact[] {
   all()
   const out: Contact[] = marks.map((m) => {
-    const at = limbAt(poseOnly(m.f)!, m.kind, m.dir, m.pick)
+    const at = limbAt(drawnAt(m.f)!, m.kind, m.dir, m.pick)
     return { frame: m.f, kind: m.kind, x: at[0], y: at[1], z: at[2], from: [m.dir, 0] as [number, number] }
   })
   for (const b of BLASTS) {
-    const from = palmAt(b.leave, b.both)
+    const from = palmAt(b.leave, b.both, true)
     const d = Math.hypot(b.to[0] - from[0], b.to[1] - from[1])
     out.push({ frame: b.land, kind: 'blast', x: b.to[0], y: b.to[1], z: b.to[2], from: [(b.to[0] - from[0]) / d, (b.to[1] - from[1]) / d] })
   }
   return out.sort((a, b) => a.frame - b.frame)
+}
+
+// How far the floor has lifted the limb that lands on a contact frame, px: 0 on the boss and high in the air.
+export function fightCarryAt(frame: number): number {
+  all()
+  const m = marks.find((k) => k.f === frame), flat = m && drawnAt(frame), up = m && poseOnly(frame)
+  return m && flat && up ? limbAt(up, m.kind, m.dir, m.pick)[2] - limbAt(flat, m.kind, m.dir, m.pick)[2] : 0
 }
 
 export interface FightFx {
@@ -646,10 +660,12 @@ export function fightFxAt(film: number): FightFx {
   const hits: FightFx['hits'] = []
   for (const b of BLOWS) {
     if (b.kind === 'blast') { if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.blast + HIT.blastMore * b.force, age: film - b.frame, life: HIT.long }) }
-    else if (film >= b.frame && film < b.frame + 1) hits.push({ x: b.x, y: b.y, z: b.z, r: b.kind === 'kick' ? HIT.shoe : HIT.fist, age: film - b.frame, life: 1, limb: true })
+    else if (film >= b.frame && film < b.frame + 1) hits.push({ x: b.x, y: b.y, z: b.z + fightCarryAt(b.frame), r: b.kind === 'kick' ? HIT.shoe : HIT.fist, age: film - b.frame, life: 1, limb: true })
   }
-  for (const b of PARRIES) if (film >= b.frame && film < b.frame + 1) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.fist, age: film - b.frame, life: 1, limb: true })
+  for (const b of PARRIES) if (film >= b.frame && film < b.frame + 1) hits.push({ x: b.x, y: b.y, z: b.z + fightCarryAt(b.frame), r: HIT.fist, age: film - b.frame, life: 1, limb: true })
   return { ghosts, blasts, hits }
 }
 
 export const fightKeys = (): readonly { f: number }[] => all()
+
+LAID = true

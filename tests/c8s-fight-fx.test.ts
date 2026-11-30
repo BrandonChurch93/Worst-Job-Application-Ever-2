@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type * as THREE from 'three'
 import { makeFightFx } from '../src/boss/fight/fx'
+import { fightCarryAt } from '../src/boss/fight/choreo'
 import { BLOWS } from '../src/cursor/film/blows'
 
 describe('the balls and flashes of the fight as they are drawn', () => {
@@ -20,14 +21,14 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     const fx = makeFightFx()
     for (const b of BLOWS.filter((x) => x.kind !== 'blast')) {
       fx.pose(b.frame)
-      const up = (fx.object.children.filter((c) => c.visible) as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[]).filter((m) => m.position.x === b.x - 960 && m.position.y === 540 - b.y && m.position.z === b.z)
+      const up = (fx.object.children.filter((c) => c.visible) as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[]).filter((m) => m.position.x === b.x - 960 && m.position.y === 540 - b.y && m.position.z === b.z + fightCarryAt(b.frame))
       expect(up.length, `flash ${b.frame}`).toBe(1)
       expect(up[0]!.material.uniforms.uKind!.value).toBe(1)
       // The fist is about 12 px, the shoe 34 px long and 15 tall.
       expect(up[0]!.material.uniforms.uSize!.value, `width ${b.frame}`).toBeLessThanOrEqual(b.kind === 'kick' ? 26 : 18)
       expect(up[0]!.material.uniforms.uBack!.value).toBeGreaterThanOrEqual(12)
       fx.pose(b.frame + 1)
-      const after = (fx.object.children.filter((c) => c.visible) as THREE.Mesh[]).filter((m) => m.position.x === b.x - 960 && m.position.y === 540 - b.y && m.position.z === b.z)
+      const after = (fx.object.children.filter((c) => c.visible) as THREE.Mesh[]).filter((m) => m.position.x === b.x - 960 && m.position.y === 540 - b.y && m.position.z === b.z + fightCarryAt(b.frame))
       expect(after.length, `after ${b.frame}`).toBe(0)
     }
     fx.pose(9249 + 1)
