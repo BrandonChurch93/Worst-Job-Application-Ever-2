@@ -1637,3 +1637,32 @@ Faults that stay (as of 05:38Z).
 - 9866 shows 2 to 3 tongues, 9892 shows 4.
 - The thin ring round the hull at 10006 and the pieces' flight along the beam are untouched.
 - Point 7's two probes were not run by me: the acting helper traced the wavy lines to the ground glow's crackle, which 0b2ffebc switches off while the beam is on.
+
+## 07:07 UTC, November 30: orders 1 to 3 of the Builder's verdict on sheet 6 (heads a491aae6, 3dcbeb23, 877c56e9, fb3c6d6d)
+
+Order 1, the hull inside the tube (a491aae6, mend 3dcbeb23). Files: `src/boss/look1/kit.ts`, `src/boss/look1/index.ts`, `tests/k-tube.test.ts`.
+- Every solid mesh of the body and the legs has a second mesh on the same shape with one shared material (`THROUGH`): drawn after the tube's walls and before its tongues, dark at 0.88 within the tube's radius of the beam's line (93 px, 106 px over the ground), hot on the faces turned to the arrow. Seen only while the boss is shown, struck and lit.
+- DECISION: 0.88 and not the half that was asked. At 0.6 the hull stayed pale (hull patch at 9934: 182, then 144 of 255). Told to the Builder.
+- Mend 3dcbeb23: the page's `tag` in `src/shell/view.ts` overwrites `renderOrder` unless `userData.order` is set, so the second meshes carry it.
+- MEASURED: 20 test files, 255 passed, each EXIT 0; TSC EXIT 0; 0 px differing on 9830, 9846, 10060 (same frame list) and 10100 against 7a90206e; low level live run: fire frame 44.4 ms script, beam frames script median 21.4, whole frame median 1,716.7 ms, 4 programs from arms on.
+
+Order 2, the pieces fly with the beam (877c56e9). Files: `src/boss/look1/fx.ts`, `tests/k-tube.test.ts`.
+- Each of the five blows throws pieces downstream (`CARRIED`), placed by hashes of their number, so every run is the same picture.
+- CORRECTION to my mail: film and high threw 11 a blow, not 10 (low 4, medium 8).
+- MEASURED: 20 files, 256 passed, each EXIT 0; TSC EXIT 0; 0 px on 9830 and 10100 (each drawn alone) against 7a90206e; low run: fire frame 48.8 ms script, beam frames script median 19.0, whole frame median 1,650.0, 4 programs from arms on. Medium and high not run.
+
+Order 3 as re-ordered (from above; fb3c6d6d). Files: `src/boss/look1/kit.ts`, `src/boss/look1/index.ts`, `src/boss/look1/fx.ts`, `tests/k-tube.test.ts`.
+- The camera helper's agent/k-rise-early (56161df9, then 1df1c3e6) puts the film's lens straight above from 9975. Joined locally on 877c56e9 for drawing only (branch tmp/rise-view, not pushed): both joins clean.
+- The Submit button's second mesh has its own material from the same program (`THROUGH.kept`): its own orange at full, drawn after the thrown pieces, on while the beam stands and faded 0.12 to 0.27 s after the boss is gone.
+- `THROUGH.above`: when the lens is more than 0.8 of straight down the dark pass reaches 2.2 times as wide, since the beam lies wider on the ground than the tube. Side-on lenses are not changed by it.
+- The thrown pieces are now thin plates: a box with two slanted cuts set by the plate's own shape, grey steel with an orange rim, 34 to 100 px, started past the button's far end (220 to 380 px), 0.46 of them out by the wall at 0.4 of the speed. A blow throws 10 at low, 18 at medium, 26 at high and film.
+- MEASURED: 20 files, 258 passed, each EXIT 0; TSC EXIT 0; 0 px on 9830 and 10100 (each alone) against 877c56e9; low run `/tmp/k2/w15-low.json`: fire frame 42.9 ms script, beam frames script median 18.6, longest 42.9, whole frame median 1,683.2, 4 programs from arms on. Medium and high not run.
+- FAULTS told: the word is half hidden on 9977 and under sparks on 10040; the hull itself lies under the button from above; the plates are not the body's own shell, their rims read as outlines on some; on the break frames the last blow's plates are already far downstream.
+
+Other findings.
+- The unit of "beam frames median about 1,600": ms of the whole frame on this machine's software GL at 960 by 540. Script median is 17 to 21 ms.
+- agent/trial-p18 45586bdc, low level, same script: beam frames whole frame median 1,441.7 ms, script median 17.2; fire frame 941.3 ms script (919.9 putting things on); 3 programs from arms on. One run.
+- Film frames: breaks 9937, 9957, 9977, 9997, 10018; boss gone 10046 (STATED); the beam's last drawn frame 10062 (MEASURED: blue beam px 53,991 at 10060, 37,987 at 10061, 8,001 at 10062, 0 at 10063).
+- Draw history: the same code gives 2,438 px off by one level at 10060 when 9846 is drawn earlier in the same run. Frames are compared only from runs with the same frame list, or each drawn alone.
+- The thin ring at 10006 is not the look's ring sprites (0 px change with them hidden). Its source is UNKNOWN.
+- Not done: the stone at 9846, the ring at 10006, the halved scorch map, the scorch growing along the beam's path, the wreck on the ground from above.
