@@ -7,7 +7,7 @@ import { band, lay, order, quad, soft, star } from './draw'
 
 export const MARK = {
   rocket: { warn: 44, fall: 14, high: 1100, lean: 320, half: 6, ring: 1.6, colour: [1, 0.1, 0.04] },
-  split: { reach: 1100, hold: 54, half: 20, high: 100, grow: 8, mouth: 105 },
+  split: { reach: 1100, hold: 54, half: 20, high: 165, grow: 8, mouth: 105 },
   beams: { count: 3, turn: 2.4, reach: 1150, half: 13, high: 46, from: 0.5, mouth: 105, end: 2.4 },
   wave: { stage2: 40, far2: 950, slam: 24, farSlam: 560, thick: 0.1 }
 } as const

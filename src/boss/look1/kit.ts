@@ -295,7 +295,7 @@ export interface LookKit {
 
 let look: LookKit | null = null
 
-export const UNDERLIT = { reach: 260, strength: 0.7 } as const
+export const UNDERLIT = { reach: 110, strength: 0.2 } as const
 
 export function lookKit(): LookKit {
   if (look) return look
