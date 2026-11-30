@@ -36,7 +36,7 @@ export const QUAKE = {
   gravity: 900,
   way: 48,
   ring: { life: 0.55, from: 40, to: 560, fire: 1.5 },
-  arc: { hz: 22, from: 0.2, wide: 30 },
+  arc: { hz: 22, from: 0.2, wide: 30, px: 1.1, cage: 30, reach: [40, 130] as const, fan: 1.1, lens: 0.4, floor: 3 },
   fade: 2.2,
   cool: 0.9
 } as const
@@ -380,29 +380,22 @@ function arcStuff(): THREE.ShaderMaterial {
       }`,
     fragmentShader: /* glsl */ `
       uniform float uWide; varying vec2 vUv; flat varying vec2 vArc;
+      const float ARC_PX = ${QUAKE.arc.px.toFixed(2)};
       ${NOISE}
       float kn(float i, float s) { return h21(vec2(i * 1.37 + s * 31.0, s * 17.0 + 3.1)) - 0.5; }
-      float jag(float x, float n, float s) { float i = floor(x * n); return mix(kn(i, s), kn(i + 1.0, s), fract(x * n)); }
+      float bend(float x, float n, float s) { float i = floor(x * n); float f = fract(x * n); return mix(kn(i, s), kn(i + 1.0, s), f * f * (3.0 - 2.0 * f)); }
       void main() {
-        float amp = 0.42 * uWide;
-        float env = min(1.0, min(vUv.x, 1.0 - vUv.x) * 7.0);
-        float off = (jag(vUv.x, 11.0, vArc.x) * 1.3 + jag(vUv.x, 29.0, vArc.x + 0.37) * 0.42) * amp * env;
-        float y = (vUv.y - 0.5) * uWide;
-        float wv = (1.7 + 1.0 * h21(vec2(floor(vUv.x * 11.0), vArc.x * 53.0))) * (0.35 + 0.65 * env);
-        float g = y - off;
+        float amp = 0.3 * uWide;
+        float env = min(1.0, min(vUv.x, 1.0 - vUv.x) * 5.0);
+        float off = (bend(vUv.x, 3.0, vArc.x) * 1.2 + bend(vUv.x, 7.0, vArc.x + 0.37) * 0.3) * amp * env;
+        float g = (vUv.y - 0.5) * uWide - off;
         float d = abs(g) / max(length(vec2(dFdx(g), dFdy(g))), 1e-5);
-        float core = smoothstep(wv, wv * 0.6, d);
-        float halo = exp(-d * d / (2.0 * (wv * 2.4) * (wv * 2.4)));
-        float x0 = 0.28 + 0.36 * h21(vec2(vArc.x * 91.0, 2.0));
-        float f = (vUv.x - x0) / 0.3;
-        float way = h21(vec2(vArc.x * 13.0, 5.0)) < 0.5 ? -1.0 : 1.0;
-        float offF = off + (way * f * 0.3 + jag(vUv.x, 23.0, vArc.x + 0.71) * 0.2) * amp;
-        float gf = y - offF;
-        float df = abs(gf) / max(length(vec2(dFdx(gf), dFdy(gf))), 1e-5);
-        float fork = step(0.0, f) * step(f, 1.0) * smoothstep(1.6 - 0.9 * f, 0.9 - 0.6 * f, df);
-        float a = max(max(core, fork * 0.9), halo * 0.28) * vArc.y;
+        float wv = ARC_PX * (0.8 + 0.4 * h21(vec2(vArc.x * 53.0, 1.0))) * (0.5 + 0.5 * env);
+        float core = smoothstep(wv, wv * 0.5, d);
+        float halo = exp(-d * d / (2.0 * (wv * 2.2) * (wv * 2.2)));
+        float a = max(core, halo * 0.22) * vArc.y;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(mix(vec3(1.0, 0.6, 0.15) * 1.1, vec3(1.0, 0.95, 0.75) * 1.7, max(core, fork)), a);
+        gl_FragColor = vec4(mix(vec3(0.3, 0.55, 1.0) * 1.2, vec3(0.86, 0.95, 1.0) * 1.7, core), a);
       }`
   })
 }
@@ -626,15 +619,23 @@ export function makeQuake(): Quake {
       if (!q.echo && q.fired < 0 && q.k > QUAKE.arc.from) for (let k = 0; k < n.arcs; k++) {
         const tick = Math.floor(q.t * QUAKE.arc.hz + h(k, 86)) + k * 7
         if (hash01(QUAKE.seed + k, tick, 81) > 0.3 + 0.5 * q.k) continue
-        const ga = hash01(QUAKE.seed + k, tick, 83) * TAU
-        const el = hash01(QUAKE.seed + k, tick, 84) * 1.7 - 0.5
-        const len = 30 + 84 * hash01(QUAKE.seed + k, tick, 82) * (0.5 + 0.5 * q.k)
-        const body = k % 2 === 1
-        const ox = body ? fx + 26 * (hash01(QUAKE.seed + k, tick, 87) - 0.5) : hot[0]!
-        const oy = body ? fy + 26 * (hash01(QUAKE.seed + k, tick, 88) - 0.5) : hot[1]!
-        const oz = body ? 12 + 62 * hash01(QUAKE.seed + k, tick, 89) : hot[2]!
-        fa.set([ox, oy, oz], e * 3)
-        ta.set([ox + Math.cos(el) * Math.cos(ga) * len, oy + Math.cos(el) * Math.sin(ga) * len, Math.max(3, oz + Math.sin(el) * len)], e * 3)
+        // No arc starts on the figure or lies between it and the lens: each runs in to the cage of the hands from the side the figure is not on, or out along the floor from under the ball.
+        const ax = hot[0]! - fx, ay = hot[1]! - fy
+        const away = Math.hypot(ax, ay) > 1 ? Math.atan2(ay, ax) : Math.PI
+        const ga = away + (hash01(QUAKE.seed + k, tick, 83) - 0.5) * 2 * QUAKE.arc.fan
+        const low = k % 2 === 1
+        const el = low ? 0 : hash01(QUAKE.seed + k, tick, 84) * 1.2 - 0.2
+        const len = QUAKE.arc.reach[0] + (QUAKE.arc.reach[1] - QUAKE.arc.reach[0]) * hash01(QUAKE.seed + k, tick, 82) * (0.5 + 0.5 * q.k)
+        const dx = Math.cos(el) * Math.cos(ga), dy = Math.cos(el) * Math.sin(ga), dz = Math.sin(el)
+        const eye = s.fx.lens?.eye
+        if (eye) {
+          const lx = eye[0] - hot[0]!, ly = eye[1] - hot[1]!, lz = eye[2] - hot[2]!
+          if ((dx * lx + dy * ly + dz * lz) / Math.max(1, Math.hypot(lx, ly, lz)) > QUAKE.arc.lens) continue
+        }
+        const oz = low ? QUAKE.arc.floor : hot[2]!
+        const near = QUAKE.arc.cage
+        fa.set([hot[0]! + dx * (near + len), hot[1]! + dy * (near + len), Math.max(QUAKE.arc.floor, oz + dz * (near + len))], e * 3)
+        ta.set([hot[0]! + dx * near, hot[1]! + dy * near, Math.max(QUAKE.arc.floor, oz + dz * near)], e * 3)
         aa.set([hash01(QUAKE.seed + k, tick, 85), 0.95], e * 2)
         e++
       }

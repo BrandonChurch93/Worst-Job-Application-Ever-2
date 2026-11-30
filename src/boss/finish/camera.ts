@@ -132,7 +132,9 @@ export const rowOf = (name: string): Row => SHOTS.rows.find((r) => r.name === na
 const levelAt = (t: number, whole: number): number => clamp(0.5 * (t / whole) + (0.5 * SHOUT.beats.filter((b) => b <= t).length) / SHOUT.beats.length)
 
 const FPS = config.film.fps
-const tick = (v: number): number => Math.floor(v * FPS + 1e-4)
+// Whole frames since a mark. EDGE is the share of a frame added before the count, a mark: the film's marks are set on steps of the stage, not on frames, and with these every sample of one frame's shutter is in the same row (looked at on draft renders of the frames each side of every cut).
+const EDGE = { arms: 0.5, fire: 1e-4 }
+const tick = (v: number, edge: number): number => Math.floor(v * FPS + edge)
 
 function cutAt(t: number, f: number, frames: number, fired: boolean, whole: number): { rig: Rig; view: ViewName } | null {
   const rows = SHOTS.rows.filter((r) => r.after === (fired ? 'fire' : 'arms'))
@@ -166,8 +168,8 @@ export function finishRig(time: number, m: Marks): { rig: Rig; view: ViewName; s
   const base = pathRig(time, m)
   if (!m.film || !SHOTS.on) return base
   const t = time - m.arms
-  const fired = m.fire >= 0 && tick(time - m.fire) >= 0
-  const cut = cutAt(t, time - m.fire, tick(time - (fired ? m.fire : m.arms)), fired, m.fire >= 0 ? m.fire - m.arms : (m.due ?? Infinity) - m.arms)
+  const fired = m.fire >= 0 && tick(time - m.fire, EDGE.fire) >= 0
+  const cut = cutAt(t, time - m.fire, fired ? tick(time - m.fire, EDGE.fire) : tick(time - m.arms, EDGE.arms), fired, m.fire >= 0 ? m.fire - m.arms : (m.due ?? Infinity) - m.arms)
   const rig = cut ? cut.rig : base.rig
   let shake = base.shake
   if (!fired && t > 0) {
