@@ -186,6 +186,7 @@ export interface PageLogic {
   scroll(): number
   view(): CameraPose | null
   camera(name: string, time: number): CameraPose | null
+  frameStart?(): void
   script(time: number): Pointer
   hint(): Hint | null
   skip(): void

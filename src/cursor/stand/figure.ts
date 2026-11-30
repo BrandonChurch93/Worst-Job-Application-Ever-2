@@ -2,10 +2,10 @@
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 import * as THREE from 'three'
 import { makeArms, unseated, ARM, type Arms } from '../act/arms'
-import { UNIT, restLook, type BodyModel } from '../contract'
+import { OUTLINE, UNIT, restLook, type BodyModel } from '../contract'
 import { makeBody } from '../model/body'
 import { look as picture } from '../../post/look'
-import { STAND, tilt, type StandPose } from './rig'
+import { STAND, jawOf, tilt, type StandPose } from './rig'
 import { CAMERA } from '../../boss/tune'
 
 const ALONG = 22
@@ -18,8 +18,8 @@ export interface Stand {
   // `shade`: how dark the long shadow is, 0 to 1 (a flame beside the figure washes it out), and which way it falls when another light than the key throws it: px along the page (x right, y up the page) for each px of height.
   apply(p: StandPose, time: number, shade?: number, fall?: [number, number] | null): void
   // A thin warm rim on the legs, the arms and the gloves, 0 to 1: the light of embers on black rubber over burnt ground. The white body has none.
-  rim(k: number): void
-  back(k: number, light: number): void
+  rim(k: number, cold?: number, from?: THREE.Vector3): void
+  back(k: number, light: number, shade?: number, from?: THREE.Vector3): void
   cap(k: number): void
   // The live site's level: at `low` the long shadow is thrown by fewer pieces.
   setLevel(level: 'low' | 'medium' | 'high' | null): void
@@ -77,29 +77,48 @@ function shadeStuff(): THREE.ShaderMaterial {
   })
 }
 
+const EDGE = { soft: 0.36, wide: 0.9, round: 0, most: 2.4 / 1080 }
+const SPANS = OUTLINE.map((a, i) => { const b = OUTLINE[(i + 1) % OUTLINE.length]!; return '          deep = min(deep, span(vIn, vec2(' + a[0].toFixed(2) + ', ' + a[1].toFixed(2) + '), vec2(' + b[0].toFixed(2) + ', ' + b[1].toFixed(2) + ')));' }).join('\n')
+
 function backStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
-    uniforms: { uK: { value: 0 }, uLight: { value: 0 }, uToPlane: { value: new THREE.Matrix4() }, uTall: { value: STAND.tip[1] } },
+    uniforms: { uK: { value: 0 }, uLight: { value: 0 }, uShade: { value: 0 }, uSoft: { value: new THREE.Vector2(EDGE.soft, EDGE.wide) }, uFrom: { value: new THREE.Vector3() }, uToPlane: { value: new THREE.Matrix4() }, uTall: { value: STAND.tip[1] } },
     vertexShader: /* glsl */ `
       uniform mat4 uToPlane;
-      varying vec3 vN; varying vec3 vV; varying float vUp;
+      attribute vec3 aRest;
+      varying vec3 vN; varying vec3 vV; varying float vUp; varying vec3 vPn; varying vec2 vIn;
       void main() {
+        vIn = aRest.xy;
         vec4 at = modelViewMatrix * vec4(position, 1.0);
         vN = normalMatrix * normal;
+        vPn = mat3(uToPlane * modelMatrix) * normal;
         vV = -at.xyz;
         vUp = (uToPlane * modelMatrix * vec4(position, 1.0)).y;
         gl_Position = projectionMatrix * at;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uK; uniform float uLight; uniform float uTall;
-      varying vec3 vN; varying vec3 vV; varying float vUp;
+      uniform float uK; uniform float uLight; uniform float uShade; uniform float uTall; uniform vec3 uFrom; uniform vec2 uSoft;
+      varying vec3 vN; varying vec3 vV; varying float vUp; varying vec3 vPn; varying vec2 vIn;
+      float span(vec2 q, vec2 a, vec2 b) { vec2 pa = q - a; vec2 ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
       void main() {
         float facing = abs(dot(normalize(vN), normalize(vV)));
         vec3 col = vec3(0.56, 0.57, 0.6) * (0.5 + 0.5 * facing) + vec3(0.62, 0.8, 1.0) * pow(1.0 - facing, 2.0) * (0.35 + 1.1 * uLight) + vec3(0.1, 0.14, 0.2) * uLight;
+        if (uShade > 0.0) {
+          vec3 lamp = (viewMatrix * vec4(uFrom, 1.0)).xyz;
+          float edge = smoothstep(0.96, 0.7, abs(normalize(vPn).z));
+          float turned = smoothstep(-0.78, -0.36, dot(normalize(vN), normalize(lamp + vV)));
+          float deep = 1e3;
+${SPANS}
+          vec2 out2 = -vec2(dFdx(deep), dFdy(deep));
+          vec2 to = lamp.xy / max(1e-3, -lamp.z) + vV.xy / max(1e-3, vV.z);
+          float side = smoothstep(0.1, 0.7, dot(normalize(out2 + vec2(1e-6)), normalize(to + vec2(1e-6))));
+          float soft = uSoft.x * (1.0 - edge) * side * pow(smoothstep(uSoft.y, 0.0, deep), 2.0);
+          col = mix(col, vec3(0.08, 0.097, 0.136) * (0.6 + 0.4 * facing) + vec3(1.0, 1.14, 1.36) * (edge * (0.06 + 0.94 * turned) + soft) * (0.5 + 0.9 * uLight), uShade);
+        }
         // Darker toward the feet: the ball's light does not reach down the back.
         col *= mix(0.45, 1.0, smoothstep(0.25, 1.0, vUp / uTall));
-        gl_FragColor = vec4(col, uK);
+        gl_FragColor = vec4(col, max(uK, uShade * step(0.004, uK)));
       }`
   })
 }
@@ -108,9 +127,10 @@ function backStuff(): THREE.ShaderMaterial {
 function rimStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.BackSide,
-    uniforms: { uK: { value: 0 }, uWide: { value: STAND.rim } },
+    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim }, uMost: { value: EDGE.most } },
     vertexShader: /* glsl */ `
-      uniform float uWide;
+      uniform float uWide; uniform float uMost;
+      varying vec3 vN; varying vec3 vAt;
       void main() {
         vec4 at = vec4(position, 1.0);
         vec3 n = normal;
@@ -118,14 +138,20 @@ function rimStuff(): THREE.ShaderMaterial {
         at = instanceMatrix * at;
         n = mat3(instanceMatrix) * n;
         #endif
-        at.xyz += normalize(n) * uWide;
+        float most = projectionMatrix[3][3] > 0.5 ? uWide : uMost * 2.0 * -(modelViewMatrix * at).z / (projectionMatrix[1][1] * length(modelMatrix[0].xyz));
+        at.xyz += normalize(n) * min(uWide, most);
+        vN = normalMatrix * n;
+        vAt = (modelViewMatrix * at).xyz;
         gl_Position = projectionMatrix * modelViewMatrix * at;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uK;
+      uniform float uK; uniform float uCold; uniform float uAll; uniform vec3 uFrom;
+      varying vec3 vN; varying vec3 vAt;
       void main() {
-        if (uK < 0.004) discard;
-        gl_FragColor = vec4(1.0, 0.46, 0.12, uK);
+        float cold = uCold > 0.0 ? uCold * mix(1.0, uAll, 1.0 - smoothstep(0.15, 0.7, dot(normalize(normalize(vN).xy + vec2(1e-5)), normalize((viewMatrix * vec4(uFrom, 1.0)).xy / max(1e-3, -(viewMatrix * vec4(uFrom, 1.0)).z) - vAt.xy / max(1e-3, -vAt.z))))) : 0.0;
+        float a = min(1.0, uK + cold);
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(mix(vec3(1.0, 0.46, 0.12), vec3(0.8, 0.92, 1.1), cold / max(uK + cold, 1e-4)), a);
       }`
   })
 }
@@ -195,22 +221,36 @@ export function makeStand(): Stand {
   })
   // The rim's pieces: children of the rubber pieces they follow, added after the shadows are gathered so they throw none.
   const rimMat = rimStuff()
-  const rims: { of: THREE.Mesh; twin: THREE.Mesh }[] = []
+  const limbMat = rimStuff()
+  const rims: { of: THREE.Mesh; twin: THREE.Mesh; limb: boolean }[] = []
   for (const of of [...(arms.root.children as THREE.Mesh[]), hose, shoes]) {
     if (!of.isMesh) continue
     const inst = of as unknown as THREE.InstancedMesh
-    const twin = inst.isInstancedMesh ? new THREE.InstancedMesh(of.geometry, rimMat, inst.count) : new THREE.Mesh(of.geometry, rimMat)
+    const limb = of !== shoes
+    const stuff = limb ? limbMat : rimMat
+    const twin = inst.isInstancedMesh ? new THREE.InstancedMesh(of.geometry, stuff, inst.count) : new THREE.Mesh(of.geometry, stuff)
     if (inst.isInstancedMesh) (twin as THREE.InstancedMesh).instanceMatrix = inst.instanceMatrix
     twin.frustumCulled = false
     twin.visible = false
     twin.renderOrder = 7
+    twin.userData.limb = limb
     of.add(twin)
-    rims.push({ of, twin })
+    rims.push({ of, twin, limb })
   }
-  const rim = (k: number): void => {
-    const on = k > 0.004
-    rimMat.uniforms.uK!.value = Math.min(1, Math.max(0, k)) * STAND.ember
+  rimMat.uniforms.uAll!.value = EDGE.round
+  limbMat.uniforms.uAll!.value = EDGE.round
+  const rim = (k: number, cold = 0, from?: THREE.Vector3): void => {
+    const c = Math.min(1, Math.max(0, cold))
+    const warm = Math.min(1, Math.max(0, k)) * STAND.ember * (1 - 0.7 * Math.min(1, c * 4))
+    const lit = from ? c : 0
+    rimMat.uniforms.uK!.value = warm
+    limbMat.uniforms.uK!.value = 0
+    for (const m of [rimMat, limbMat]) {
+      m.uniforms.uCold!.value = lit
+      if (from) (m.uniforms.uFrom!.value as THREE.Vector3).copy(from)
+    }
     for (const r of rims) {
+      const on = (r.limb ? lit : warm + lit) > 0.004
       r.twin.visible = on
       const inst = r.of as unknown as THREE.InstancedMesh
       if (on && inst.isInstancedMesh) (r.twin as THREE.InstancedMesh).count = inst.count
@@ -256,9 +296,11 @@ export function makeStand(): Stand {
     const twin = backs.find((b) => b.geometry === of.geometry && !b.parent)
     if (twin) of.add(twin)
   })
-  const back = (k: number, light: number): void => {
+  const back = (k: number, light: number, shade = 0, from?: THREE.Vector3): void => {
     backMat.uniforms.uK!.value = Math.min(1, Math.max(0, k))
     backMat.uniforms.uLight!.value = Math.min(1, Math.max(0, light))
+    backMat.uniforms.uShade!.value = Math.min(1, Math.max(0, shade))
+    if (from) (backMat.uniforms.uFrom!.value as THREE.Vector3).copy(from)
     plane.updateWorldMatrix(true, false)
     ;(backMat.uniforms.uToPlane!.value as THREE.Matrix4).copy(plane.matrixWorld).invert()
     for (const b of backs) b.visible = k > 0.004
@@ -329,8 +371,17 @@ export function makeStand(): Stand {
         const s = STAND.shoulders[i]!
         onBody(s[0], s[1] + STAND.tuck * Math.min(1, Math.max(0, p.tuck ?? 0)), from[i]!)
         const h = p.hands[i]!
-        to[i]!.set(h[0], h[1], h[2]).lerpVectors(from[i]!, to[i]!, Math.min(1.12, p.arms))
+        to[i]!.set(h[0], h[1], h[2])
       }
+      const jaw = jawOf(p)
+      if (jaw) {
+        for (let i = 0; i < 2; i++) {
+          const w = jaw.wrists[i]!
+          to[i]!.set(w[0], w[1], w[2])
+          arms.turned[i] = { along: jaw.along[i]!, back: jaw.back[i]!, share: jaw.share, claw: jaw.claw, hold: jaw.hold }
+        }
+      } else arms.turned = [null, null]
+      for (let i = 0; i < 2; i++) to[i]!.lerpVectors(from[i]!, to[i]!, Math.min(1.12, p.arms))
       const ax = from[1]!.x - from[0]!.x
       const ay = from[1]!.y - from[0]!.y
       const al = Math.hypot(ax, ay) || 1
@@ -340,6 +391,7 @@ export function makeStand(): Stand {
       arms.bulk = 1 + (STAND.bulk - 1) * Math.min(1, p.legs)
       arms.glove = 1 + (STAND.glove - 1) * Math.min(1, p.legs)
       arms.clench = Math.min(1, p.legs)
+      arms.taut = p.taut ?? 0
       arms.over = 2 * Math.max(from[0]!.z, from[1]!.z)
       look.arms.grip = [p.grip[0], p.grip[1]]
       look.arms.strain = p.strain
