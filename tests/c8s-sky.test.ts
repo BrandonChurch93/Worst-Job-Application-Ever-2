@@ -90,14 +90,20 @@ describe('the film sky and far ground', () => {
     expect(boltOf(CUE.SLAM, far)).toEqual(boltOf(CUE.SLAM, far))
   })
 
-  it('draws a thin bolt that is full for a frame or two with a short afterglow, a small hot point, and tendrils that stay clear of the arrow', () => {
+  it('draws a bolt whose trunk is 6 to 10 px wide at its brightest and thins, with two to four branches, that is full for three frames and strikes again weaker two frames later, a hot point, and tendrils that stay clear of the arrow', () => {
     const b = BEYOND.bolt
-    expect(b.full).toBeGreaterThanOrEqual(1)
-    expect(b.full).toBeLessThanOrEqual(2)
-    expect(b.lives - b.full).toBeGreaterThanOrEqual(4)
-    expect(b.lives - b.full).toBeLessThanOrEqual(6)
-    expect(b.core * 2).toBeGreaterThanOrEqual(3)
-    expect(b.core * 2).toBeLessThanOrEqual(5)
+    expect(b.full).toBe(3)
+    expect(b.again[0] - b.full).toBe(2)
+    expect(b.again[1]).toBeLessThan(1)
+    expect(b.lives).toBeGreaterThan(b.again[0])
+    const trunk = 2 * b.core * Math.sqrt(Math.LN2)
+    expect(trunk).toBeGreaterThanOrEqual(6)
+    expect(trunk).toBeLessThanOrEqual(10)
+    expect(b.taper).toBeGreaterThan(0)
+    expect(b.taper).toBeLessThan(1)
+    expect(b.forks).toBeGreaterThanOrEqual(2)
+    expect(b.forks).toBeLessThanOrEqual(4)
+    expect(b.wide).toBeGreaterThan(b.core * 4)
     expect(BEYOND.land.flare).toBeLessThanOrEqual(60)
     expect(b.clear - b.floor.long[1] * Math.hypot(1, b.floor.sway)).toBeGreaterThanOrEqual(60)
     expect(b.clear - BEYOND.land.flare / 2).toBeGreaterThanOrEqual(60)
@@ -107,18 +113,21 @@ describe('the film sky and far ground', () => {
     const b = BEYOND.bolt
     const v = view(100, { breaks: [] })
     v.boss.x = v.boss.y = v.arrow.x = v.arrow.y = -5000
-    const first = boltOf(CUE.STAGE2, v)
-    expect([first.x, first.y, first.z]).toEqual([1140, 300, 0])
-    v.arrow.x = 1140
-    v.arrow.y = 300
-    const whole = boltOf(CUE.STAGE2, v)
-    expect([whole.x, whole.y, whole.z]).toEqual([1775, 373, 210])
-    const fallen = { ...v, breaks: [{ id: 0, at: 50, x0: 1700, y0: 373, x1: 1850, y1: 373, width: 130 }] } as unknown as BossView
-    const next = boltOf(CUE.STAGE2, fallen)
-    expect([next.x, next.y, next.z]).toEqual([1824, 981, b.gunHigh])
-    const both = { ...v, breaks: [...fallen.breaks, { id: 1, at: 60, x0: 1700, y0: 981, x1: 1900, y1: 981, width: 60 }, { id: 2, at: 70, x0: 100, y0: 712, x1: 220, y1: 712, width: 130 }] } as unknown as BossView
-    const last = boltOf(CUE.STAGE2, both)
-    expect([last.k, last.x, last.y, last.z]).toEqual([1, 1368, 655, 0])
+    const first = boltOf(CUE.ARMS, v)
+    expect([first.x, first.y, first.z]).toEqual([598, 438, 0])
+    v.arrow.x = 598
+    v.arrow.y = 438
+    const whole = boltOf(CUE.ARMS, v)
+    expect(whole.z).toBe(b.gunHigh)
+    const broken = { ...v, breaks: [{ id: 1, at: 60, x0: whole.x - 100, y0: whole.y, x1: whole.x + 100, y1: whole.y, width: 60 }] } as unknown as BossView
+    const last = boltOf(CUE.ARMS, broken)
+    expect([last.k, last.x, last.y, last.z]).toEqual([1, 745, 805, 0])
+    v.arrow.x = v.arrow.y = -5000
+    const top = boltOf(CUE.ARMS + 78, v)
+    expect(top.z).toBe(210)
+    const fallen = { ...v, breaks: [{ id: 0, at: 50, x0: top.x - 75, y0: top.y, x1: top.x + 75, y1: top.y, width: 130 }] } as unknown as BossView
+    const next = boltOf(CUE.ARMS + 78, fallen)
+    expect([next.x, next.y, next.z]).toEqual([598, 438, 0])
     for (const s of b.at) expect(typeof s.to[s.to.length - 1]).toBe('object')
   })
 
@@ -139,7 +148,7 @@ describe('the film sky and far ground', () => {
         continue
       }
       low++
-      expect(hit.live).toBe(framed(lens, hit, v, true) !== null)
+      expect(hit.live).toBe(framed(lens, hit, v, true, hit.n) !== null)
       if (!hit.live) continue
       drawn++
       const p = lens(hit.x, hit.y, hit.z)!

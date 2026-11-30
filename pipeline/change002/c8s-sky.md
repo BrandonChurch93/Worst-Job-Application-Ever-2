@@ -212,3 +212,19 @@ Known wrong on this commit: at 9117 the drawn channel leaves by the top right co
 Tests: added c8s-sky "under a low lens of the film draws a bolt only on a thing that stands in the middle two thirds of the picture, under the health bar, and draws none where no thing does". Changed c8s-sky "strikes on the beats of the film only, each one thing that stands, clear of the arrow, of the body of the boss and of the health bar": a strike is expected to live only where no row is on (`lensOf` gives null). None removed.
 
 Correction: the grey shards behind the bar's word at 7819 are not the plates of the far ground. With the plates switched off the same pale ground lies behind the bar.
+
+## The Builder's ruling on sheet r2-chrome-strikes: the bolt, what it strikes, the lit deck
+
+Bolt: the trunk's core is `bolt.core` 4.6, which is 7.7 px wide at half its brightness in a picture 1080 high, thinning to `bolt.taper` of that at the cloud; `bolt.forks` 3 branches that leave it between `bolt.forkFrom` of its way down; `bolt.glow` the halo. It is full for `bolt.full` 3 frames, drops to `bolt.after`, and strikes again at `bolt.again` (frame 5, half as strong), gone by `bolt.lives`. `land.lowLess` makes the bloom at the foot larger under a low lens. No sparks at the foot yet.
+
+The way of a bolt is `channelOf()`, drawn from `bolt.seed` alone, so `framed()` reads the very path that is drawn: every piece of the trunk and of the branches that the picture holds must lie inside `bolt.seen.out` and off the bar. This replaces the mend planned for 9117.
+
+What it strikes under a low lens: after a strike's own list, points on rings round the page's middle (`bolt.rings`: radius and height, the arena's rim and the horizon; `bolt.round` points on each), those nearest `bolt.aim` of the picture's width first, then `bolt.pool`. `bolt.blind` names the cues whose row holds no sky: flash only. `bolt.seen.deep`: nothing nearer or farther than the film's lens draws (its nearest 4 at the least, 1500 nearer than its aim, 2300 past it, which is the lens's 3000 less the reach of a channel). `bolt.seen.boss`: half width, measuring height and how far the top stands over the middle of the zone no bolt may stand in.
+
+The deck: `deck.patch` (radius in deck px, strength) lights the cloud from inside round the top of the living bolt (`uBoltAt`).
+
+Tests changed in c8s-sky: "draws a thin bolt..." is now "draws a bolt whose trunk is 6 to 10 px wide at its brightest and thins, with two to four branches, that is full for three frames and strikes again weaker two frames later, a hot point, and tendrils that stay clear of the arrow". "strikes the first thing of its list the guards let through..." now reads its strikes at ARMS and ARMS + 78, which are seen from above. None removed.
+
+Not done on this commit: sparks at the foot; strikes moved to frames whose row shows sky; the far eruptions aimed into the rows slam-rear, change, beams and fall; the arena's newer head is not merged here.
+
+`bolt.seen.boss` is now the body's zone [220, 260, 220] and `bolt.seen.legs` [340, 85] the wider, lower zone of the legs: on the join a bolt at FALL 9558 had its foot on the near leg (page 392, 495 of 1920 by 1080) with the body's zone alone.
