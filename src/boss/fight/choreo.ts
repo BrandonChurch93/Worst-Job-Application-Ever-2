@@ -5,6 +5,7 @@
 import { POSES, mixPose, toPage, type StandPose, type V3 } from '../finish/acting'
 import { BLOWS } from '../../cursor/film/blows'
 import { PARRIES } from './parries'
+import { SEATS } from './seats'
 
 type V2 = [number, number]
 type Ease = 'smooth' | 'out' | 'in' | 'line' | 'hold'
@@ -31,8 +32,26 @@ interface Mark { f: number; kind: 'punch' | 'kick' | 'parry'; dir: 1 | -1; pick:
 export interface Contact { frame: number; kind: 'punch' | 'kick' | 'parry' | 'blast'; x: number; y: number; z: number; from: [number, number] }
 const marks: Mark[] = []
 // The strips of the hull's back he can stand on, beside the long barrel, and the helm's crown: px above the floor (the boss helper's measure).
-const DECK = 131
+// A SEAT is a point of the boss's standing body in its own px (ahead along the nose, to its left, up from the floor as if it stood level). Where that point is
+// on the page at a frame (the stance leans 0.13 rad nose-down, and every blow before it has knocked the body about) is the boss helper's to say: a tool asks
+// hullPointAt for every seat in `fightAsks()` and writes the answers into seats.ts. This file must not call the boss (the boss turns to where he is).
+// The body: deck 121 up, 30 to 49 to a side; coil 186 up; breech 189 up, 50 to 165 behind; helm 84 to 154 ahead, its crown 237 up on the middle line, its face the plate 154 ahead.
+export interface Ask { key: string; frame: number; fwd: number; left: number; up: number }
+const asks: Ask[] = []
+const BODY = { risen: 55.93, pitch: 0.13 } as const
+const nose = (f: number): number => (f < 9000 ? -3.19 : f < 9330 ? 0 : f < 9438 ? 2.9 : -0.45)
+function seat(f: number, fwd: number, left: number, up: number, name = 'hit'): V3 {
+  const key = `${f} ${name}`
+  if (!asks.some((a) => a.key === key)) asks.push({ key, frame: f, fwd, left, up })
+  const told = SEATS[key]
+  if (told) return [told[0], told[1], told[2]]
+  // Not told yet (the tool has not run): the body at rest.
+  const b = bossAt(f), h = nose(f), z = up - BODY.risen, ahead = fwd * Math.cos(BODY.pitch) + z * Math.sin(BODY.pitch)
+  return [b.x + ahead * Math.cos(h) + left * Math.sin(h), b.y + ahead * Math.sin(h) - left * Math.cos(h), z * Math.cos(BODY.pitch) - fwd * Math.sin(BODY.pitch) + BODY.risen]
+}
+const DECK = 121
 const CROWN = 237
+const FACE = 154
 
 // The frames the nine quick blasts leave his hands, and the last pose's aim: both palms thrown down and forward from the air.
 const RAPID = [9518, 9522, 9526, 9529, 9532, 9535, 9537, 9539, 9541] as const
@@ -157,6 +176,15 @@ function make(): Key[] {
       }
     })
   }
+  // How far the limb that lands is from his feet in a move (page x, page y, px up), and where the feet must be for it to land on a seat.
+  const reach = (move: Move | StandPose, dir: 1 | -1, kind: Mark['kind'], pick: Pick = 'far', o: Partial<StandPose> = {}): V3 => {
+    const d = deck
+    deck = 0
+    put(0, move, 0, 0, 0, dir, 'hold', o)
+    deck = d
+    return limbAt(keys.pop()!.p, kind, dir, pick)
+  }
+  const feetOn = (s: V3, r: V3): [number, number, number] => [s[0] - r[0], s[1] - r[1], s[2] - r[2]]
   // The same key again `n` frames on: the pose is HELD.
   const held = (n: number): void => { const k = keys[keys.length - 1]!; keys.push({ f: k.f + n, p: k.p, e: 'hold' }) }
   // A whole number of turns is taken off (or put on) at a frame without the figure moving: the key before it is said again with the new count.
@@ -180,12 +208,13 @@ function make(): Key[] {
   // What lands at a frame: which limb, and which way it travels on the page.
   const lands = (f: number, kind: Mark['kind'], dir: 1 | -1, pick: Pick = 'far'): void => { marks.push({ f, kind, dir, pick }) }
   // A flurry: at each contact the fist is out (held one frame more); between two contacts the other arm is already on its way.
-  const flurry = (contacts: readonly number[], at: (n: number, f: number) => [number, number, number], dir: 1 | -1, moves: readonly Move[], flat = false): void => {
+  const flurry = (contacts: readonly number[], at: (n: number, f: number, r: V3) => [number, number, number], dir: 1 | -1, moves: readonly Move[], flat = false): void => {
     contacts.forEach((c, n) => {
-      const [x, y, lift] = at(n, c)
-      const m = MOVES[moves[n % moves.length]!]
+      const m0 = MOVES[moves[n % moves.length]!]
       // `flat`: the fists stay in his own plane (on the back's narrow strip the helm is straight ahead, not nearer the lens).
-      put(c, flat ? { ...m, hands: [[m.hands[0][0], m.hands[0][1], 1], [m.hands[1][0], m.hands[1][1], 1]] } : m, x, y, lift, dir, 'in')
+      const m: StandPose = flat ? { ...m0, hands: [[m0.hands[0][0], m0.hands[0][1], 1], [m0.hands[1][0], m0.hands[1][1], 1]] } : m0
+      const [x, y, lift] = at(n, c, reach(m, dir, 'punch'))
+      put(c, m, x, y, lift, dir, 'in')
       lands(c, 'punch', dir)
       const next = contacts[n + 1]
       if (next === undefined || next - c >= 3) held(1)
@@ -218,15 +247,16 @@ function make(): Key[] {
   run(8947, 8951, [655, 556], [722, 566], 1, 2, (t) => 16 + 120 * t)
   put(8953, 'tuck', 812, 576, 268, 1, 'line', {}, -0.5)
   // He stands on the strip of the back south of the long barrel, behind the helm, and faces west.
-  deck = DECK
-  const on = (f: number): number => bossAt(f).x + 62
-  const strip = (f: number): number => bossAt(f).y + 38
-  put(8956, 'windL', on(8956), strip(8956), DECK, -1, 'out', {}, 1); unwind(-1)
-  flurry([8958, 8962, 8966, 8969, 8972, 8975], (n, f) => [on(f) - n, strip(f), DECK + (n % 2 ? 5 : 0)], -1, ['punchL', 'punchR'], true)
-  put(8978, 'kickWind', on(8978) - 22, strip(8978), DECK + 8, -1, 'out', {}, 1); unwind(-1)
+  // His feet ride the deck and his fists the back plate of the helm, wherever the blows before have knocked them.
+  const stood = (f: number): number => { deck = seat(f, -18, 38, DECK, 'deck')[2]; return deck }
+  const behind = (f: number, r: V3, up = 212): [number, number, number] => { const s = seat(f, 84, 38, up); return [s[0] - r[0], s[1] - r[1], stood(f)] }
+  const flat = (m: StandPose): StandPose => ({ ...m, hands: [[m.hands[0][0], m.hands[0][1], 1], [m.hands[1][0], m.hands[1][1], 1]] })
+  { const [x, y, z] = behind(8956, reach(flat(MOVES.punchL), -1, 'punch')); put(8956, 'windL', x + 4, y, z, -1, 'out', {}, 1); unwind(-1) }
+  flurry([8958, 8962, 8966, 8969, 8972, 8975], (n, f, r) => { const [x, y, z] = behind(f, r); return [x, y, z + (n % 2 ? 5 : 0)] }, -1, ['punchL', 'punchR'], true)
+  { const [x, y, z] = behind(8978, reach('spinKick', -1, 'kick'), 219); put(8978, 'kickWind', x - 21, y, z + 8, -1, 'out', {}, 1); unwind(-1) }
   held(1)
-  strike(8982, 'spinKick', bossAt(8982).x - 1, strip(8982), DECK + 4, -1, 2); lands(8982, 'kick', -1)
-  put(8988, 'crouch', bossAt(8988).x + 40, strip(8988), DECK, -1)
+  { const [x, y, z] = behind(8982, reach('spinKick', -1, 'kick'), 219); strike(8982, 'spinKick', x, y, z + 4, -1, 2); lands(8982, 'kick', -1) }
+  { const [x, y, z] = behind(8988, reach('spinKick', -1, 'kick'), 219); put(8988, 'crouch', x + 41, y, z, -1) }
   deck = 0
   // ---- Beat 3, 8988 to 9078: the rockets.
   put(8995, 'tuck', 720, 480, 210, -1, 'out')
@@ -261,40 +291,50 @@ function make(): Key[] {
   // The dash: 370 px in three frames, the right fist cocked all the way.
   put(9163, 'flyCocked', 1300, 468, 96, -1, 'in')
   put(9164, 'flyCocked', 1180, 520, 118, -1, 'line')
-  strike(9165, 'airR', 1104, LINE, 124, -1, 2); lands(9165, 'punch', -1)
-  flurry([9169, 9173, 9177, 9180, 9183, 9186, 9188, 9190], (n) => [1104 + (n % 2 ? 3 : -2), LINE, 118 + [0, 10, -6][n % 3]!], -1, ['airL', 'airR'])
+  // Every blow is seated on the face plate where it is on that frame: the flurry drives the boss back about 40 px, and he goes with it.
+  const face = (f: number, up: number, left = -30): V3 => seat(f, FACE, left, up)
+  strike(9165, 'airR', ...feetOn(face(9165, 207), reach('airR', -1, 'punch')), -1, 2); lands(9165, 'punch', -1)
+  flurry([9169, 9173, 9177, 9180, 9183, 9186, 9188, 9190], (n, f, r) => feetOn(face(f, 207 + [0, 10, -6][n % 3]!), r), -1, ['airL', 'airR'])
   held(1)
   // The blade sweeps where he hung: he has dropped under it, and the drop is the wind-up of the uppercut.
-  put(9194, 'upWind', 1052, LINE, 0, -1, 'in')
-  put(9197, 'upWind', 1040, LINE, 0, -1, 'smooth', { hip: [-4, 12], hands: [[14, 34, 8], [6, 2, 8]] })
-  strike(9200, 'upper', 1016, LINE, 12, -1, 2); lands(9200, 'punch', -1, 'high')
+  const cut = feetOn(seat(9200, FACE, -27, 160), reach('upper', -1, 'punch', 'high'))
+  put(9194, 'upWind', cut[0] + 36, LINE, 0, -1, 'in')
+  put(9197, 'upWind', cut[0] + 24, LINE, 0, -1, 'smooth', { hip: [-4, 12], hands: [[14, 34, 8], [6, 2, 8]] })
+  strike(9200, 'upper', cut[0], LINE, Math.max(0, cut[2]), -1, 2); lands(9200, 'punch', -1, 'high')
   // The blow carries him straight up before the face, turning; the leg goes straight up at the top, and the heel comes down on the brow,
   // the front edge of the helm's top, clear of the tall blades behind it.
-  put(9206, 'upper', 1024, LINE, 150, -1, 'out')
-  put(9212, 'tuck', 1040, LINE, 312, -1, 'out', {}, 1); unwind(-1)
-  put(9216, 'heelUp', 1040, LINE, 292, -1)
-  strike(9219, 'heelDown', 1036, LINE, 199, -1, 2); lands(9219, 'kick', -1, 'heel')
+  const heel = feetOn(seat(9219, 150, -12, 234), reach('heelDown', -1, 'kick', 'heel'))
+  put(9206, 'upper', cut[0] + 8, LINE, 150, -1, 'out')
+  put(9212, 'tuck', heel[0] + 4, LINE, heel[2] + 113, -1, 'out', {}, 1); unwind(-1)
+  put(9216, 'heelUp', heel[0] + 4, LINE, heel[2] + 93, -1)
+  strike(9219, 'heelDown', heel[0], LINE, heel[2], -1, 2); lands(9219, 'kick', -1, 'heel')
   // Off the brow, down before the face.
-  put(9225, 'windL', 1085, LINE, 70, -1, 'smooth')
-  flurry([9228, 9231], (n) => [1073 + n * 3, LINE, 63 + n * 5], -1, ['hookL', 'hookR'])
-  put(9233, 'kickWind', 1062, LINE, 112, -1, 'line')
-  put(9234, 'spinKick', 1042, LINE, 122, -1, 'in'); held(1); lands(9234, 'kick', -1)
-  put(9236, 'backWind', 1084, LINE, 82, -1, 'line')
-  put(9238, 'backhand', 1080, LINE, 80, -1, 'in'); held(1); lands(9238, 'punch', -1)
+  const hook = feetOn(face(9228, 170, -33), reach('hookL', -1, 'punch'))
+  put(9225, 'windL', hook[0] + 12, LINE, hook[2] + 7, -1, 'smooth')
+  flurry([9228, 9231], (_n, f, r) => feetOn(face(f, 170, -33), r), -1, ['hookL', 'hookR'])
+  const spin = feetOn(face(9234, 212, -12), reach('spinKick', -1, 'kick'))
+  put(9233, 'kickWind', spin[0] + 20, LINE, spin[2] - 10, -1, 'line')
+  put(9234, 'spinKick', spin[0], LINE, spin[2], -1, 'in'); held(1); lands(9234, 'kick', -1)
+  const bh = feetOn(face(9238, 178, -27), reach('backhand', -1, 'punch'))
+  put(9236, 'backWind', bh[0] + 4, LINE, bh[2] + 2, -1, 'line')
+  put(9238, 'backhand', bh[0], LINE, bh[2], -1, 'in'); held(1); lands(9238, 'punch', -1)
   // The long barrel fires along the line he hung on: he is over it, turning backward, knees at his chest. Then both feet, down the line of the shot.
-  put(9242, 'tuck', 1150, LINE, 330, -1, 'out', {}, -0.5)
-  put(9245, 'dropWind', 1192, LINE, 336, -1, 'smooth', {}, -1); unwind(1)
-  strike(9249, 'dropKick', 1062, LINE, 134, -1, 3); lands(9249, 'kick', -1)
+  const drop = feetOn(face(9249, 205, -12), reach('dropKick', -1, 'kick'))
+  put(9242, 'tuck', drop[0] + 88, LINE, 330, -1, 'out', {}, -0.5)
+  put(9245, 'dropWind', drop[0] + 130, LINE, 336, -1, 'smooth', {}, -1); unwind(1)
+  strike(9249, 'dropKick', drop[0], LINE, drop[2], -1, 3); lands(9249, 'kick', -1)
   put(9254, 'tuck', 1150, 520, 190, -1, 'out', {}, -0.5)
   put(9257, 'crouch', 1240, 500, 0, -1, 'in', {}, -1); unwind(1)
   // ---- Beat 7, 9258 to 9330: he runs at it, hands on the crown, both heels down on it, and off again the way he came.
   put(9262, 'guard', 1240, 500, 0, -1)
   run(9263, 9283, [1236, 502], [1066, 544], -1)
   put(9285, 'crouch', 1054, 544, 0, -1, 'line')
-  deck = CROWN
-  put(9288, 'handstand', 942, 544, CROWN, -1, 'out')
-  put(9291, 'tuck', 926, 544, CROWN + 25, -1, 'line', {}, -0.5)
-  put(9292, 'stomp', 918, 544, CROWN, -1, 'in', {}, -1); held(1); unwind(1); lands(9292, 'kick', -1, 'low')
+  const top = seat(9292, 120, 0, CROWN)
+  const heels = feetOn(top, reach('stomp', -1, 'kick', 'low'))
+  deck = heels[2]
+  put(9288, 'handstand', heels[0] + 24, 544, deck, -1, 'out')
+  put(9291, 'tuck', heels[0] + 8, 544, deck + 25, -1, 'line', {}, -0.5)
+  put(9292, 'stomp', heels[0], 544, deck, -1, 'in', {}, -1); held(1); unwind(1); lands(9292, 'kick', -1, 'low')
   deck = 0
   put(9298, 'tuck', 1030, 536, 300, -1, 'out', {}, -1); unwind(1)
   put(9306, 'crouch', 1180, 500, 0, -1, 'in')
@@ -313,13 +353,16 @@ function make(): Key[] {
   put(9383, 'crouch', ...round(2.9, 340), 0, 1, 'line')
   // Up over the muzzle as the third beam leaves it under him; he comes down on the brow with both fists.
   put(9386, 'tuck', 585, 600, 205, 1, 'out')
-  put(9390, 'hammerUp', 585, 570, 262, 1, 'out')
-  put(9393, 'hammerUp', 583, 567, 252, 1, 'smooth', { lean: 0.42 })
-  strike(9396, 'hammer', 582, 567, 174, 1, 2); lands(9396, 'punch', 1)
-  put(9399, 'windL', 548, 567, 125, 1, 'out')
-  flurry([9401, 9404, 9407, 9410], (n) => [542 + (n % 2 ? 2 : -1), 567, 117 + (n % 2) * 8], 1, ['airL', 'airR'])
-  put(9414, 'kickWind', 590, 571, 162, 1)
-  strike(9417, 'kick', 603, 571, 150, 1, 2); lands(9417, 'kick', 1)
+  const ham = feetOn(seat(9396, 150, 0, CROWN), reach('hammer', 1, 'punch'))
+  put(9390, 'hammerUp', ham[0] + 3, ham[1] + 3, ham[2] + 88, 1, 'out')
+  put(9393, 'hammerUp', ham[0] + 1, ham[1], ham[2] + 78, 1, 'smooth', { lean: 0.42 })
+  strike(9396, 'hammer', ...ham, 1, 2); lands(9396, 'punch', 1)
+  const first = feetOn(seat(9401, FACE, 0, 205), reach('airL', 1, 'punch'))
+  put(9399, 'windL', first[0] + 6, first[1], first[2] + 8, 1, 'out')
+  flurry([9401, 9404, 9407, 9410], (n, f, r) => feetOn(seat(f, FACE, 0, 205 + (n % 2) * 8), r), 1, ['airL', 'airR'])
+  const boot = feetOn(seat(9417, FACE, 0, 228), reach('kick', 1, 'kick'))
+  put(9414, 'kickWind', boot[0] - 13, boot[1], boot[2] + 12, 1)
+  strike(9417, 'kick', ...boot, 1, 2); lands(9417, 'kick', 1)
   put(9427, 'tuck', 1000, 480, 330, -1, 'out', {}, -1); unwind(1)
   put(9434, 'crouch', 1316, 369, 0, -1, 'in')
   put(9437, 'guard', 1316, 369, 0, -1, 'smooth', { grip: [0, 0] })
@@ -415,22 +458,23 @@ function limbAt(p: StandPose, kind: Mark['kind'], dir: 1 | -1, pick: Pick): V3 {
 
 // The hand blasts: the frame the ball leaves the palm, the frame it lands, where on the boss (page px, px above the floor), how big.
 // Up to 9509 the boss is still turning to him, so those land on the coil's top at its middle; from 9521 its nose is held at -0.45 and they walk over crown, coil and breech.
+const shot = (leave: number, land: number, fwd: number, left: number, up: number, r: number, both = false): { leave: number; land: number; to: V3; r: number; both?: boolean } => ({ leave, land, to: seat(land, fwd, left, up, 'blast'), r, ...(both ? { both } : {}) })
 export const BLASTS: readonly { leave: number; land: number; to: V3; r: number; both?: boolean }[] = [
-  { leave: 9461, land: 9464, to: [838, 540, 188], r: 15 },
-  { leave: 9470, land: 9473, to: [818, 550, 186], r: 15 },
-  { leave: 9481, land: 9484, to: [846, 552, 187], r: 16 },
-  { leave: 9494, land: 9497, to: [812, 538, 186], r: 16 },
-  { leave: 9506, land: 9509, to: [832, 546, 190], r: 17 },
-  { leave: 9518, land: 9521, to: [923, 499, 232], r: 17 },
-  { leave: 9522, land: 9525, to: [829, 544, 188], r: 17 },
-  { leave: 9526, land: 9529, to: [900, 509, 236], r: 18 },
-  { leave: 9529, land: 9532, to: [760, 577, 189], r: 18 },
-  { leave: 9532, land: 9535, to: [940, 492, 225], r: 19 },
-  { leave: 9535, land: 9538, to: [812, 552, 186], r: 19 },
-  { leave: 9537, land: 9540, to: [915, 503, 236], r: 20 },
-  { leave: 9539, land: 9542, to: [733, 590, 189], r: 20 },
-  { leave: 9541, land: 9544, to: [930, 496, 230], r: 21 },
-  { leave: 9550, land: 9552, to: [923, 499, 215], r: 36, both: true }
+  shot(9461, 9464, 8, 0, 186, 15),
+  shot(9470, 9473, -14, 0, 186, 15),
+  shot(9481, 9484, 14, 4, 185, 16),
+  shot(9494, 9497, -14, -4, 185, 16),
+  shot(9506, 9509, 2, 0, 186, 17),
+  shot(9518, 9521, 120, 0, CROWN, 17),
+  shot(9522, 9525, 0, 0, 186, 17),
+  shot(9526, 9529, 100, 0, CROWN, 18),
+  shot(9529, 9532, -76, 0, 189, 18),
+  shot(9532, 9535, 140, 0, CROWN, 19),
+  shot(9535, 9538, -19, 0, 186, 19),
+  shot(9537, 9540, 110, 0, CROWN, 20),
+  shot(9539, 9542, -106, 0, 189, 20),
+  shot(9541, 9544, 128, 0, CROWN, 21),
+  shot(9550, 9552, 146, 0, CROWN, 36, true)
 ]
 // Where a blast leaves him: the palm furthest toward the boss; for the last one the middle of both palms.
 function palmAt(leave: number, both = false): V3 {
@@ -442,6 +486,12 @@ function palmAt(leave: number, both = false): V3 {
 }
 
 // Every contact of the fight as the poses give it: the fists and shoes on the boss, the things struck away, the blasts where they land. The lists BLOWS and PARRIES say the same places; a test holds them to these.
+// Every seat the fight stands or strikes on, for the tool that asks the boss where each is.
+export function fightAsks(): Ask[] {
+  all()
+  return asks.slice()
+}
+
 export function fightContacts(): Contact[] {
   all()
   const out: Contact[] = marks.map((m) => {
