@@ -92,8 +92,8 @@ function parts() {
 }
 
 export interface Turned { along: [number, number, number]; back: [number, number, number]; share: number; claw: number }
-// A turned hand is an open glove: a flatter palm and four fingers about as long as the palm is wide, side by side in a small fan, the thumb out to the side. `claw` curls them. The fourth finger is nothing on a hand that is not turned.
-const GLOVE = { palm: [1.28, 1.12, 0.62], thin: 1, curl: 0.45, tip: 0.55, thumb: 0.4, thumbAt: [5.6, 2], thumbOut: -0.95, thumbLong: 1.1 }
+// A turned hand is an open glove: a flatter palm and four fingers about as long as the palm is wide, side by side in a small fan, the thumb out to the side. `claw` curls them, and the whole hand is `size` larger. The fourth finger is nothing on a hand that is not turned.
+const GLOVE = { size: 1.25, palm: [1.28, 1.12, 0.62], thin: 1, curl: 0.45, tip: 0.55, thumb: 0.4, thumbAt: [5.6, 2], thumbOut: -0.95, thumbLong: 1.1 }
 
 interface Finger { base: THREE.Object3D; tip: THREE.Object3D; x: number; y: number; open: number; shut: number; long: number; thumb: boolean; gx: number; gy: number; fan: number; glong: number; extra: boolean }
 
@@ -318,11 +318,11 @@ class Limb {
       this.hand.quaternion.slerp(this.q.setFromRotationMatrix(this.basis), Math.min(1, turned.share))
     }
     this.hand.position.copy(to)
+    const g = turned ? Math.min(1, Math.max(0, turned.share)) : 0
     const size = (0.25 + 0.75 * Math.min(1.15, Math.max(0, grown))) * HAND_SCALE * (1 + FIST * grip) * glove
-    this.hand.scale.setScalar(size)
+    this.hand.scale.setScalar(size * (1 + (GLOVE.size - 1) * g))
     const w = this.wrap
     const v = 1 - w
-    const g = turned ? Math.min(1, Math.max(0, turned.share)) : 0
     this.palm.scale.set(1 + (GLOVE.palm[0]! - 1) * g, 1 + (GLOVE.palm[1]! - 1) * g, 1 + (GLOVE.palm[2]! - 1) * g)
     for (const f of this.fingers) {
       const splay = f.open + (f.shut - f.open) * grip
