@@ -40,13 +40,13 @@ export const BEYOND = {
     at: [['STRAFE', 20], ['SWEEP', 6], ['HIT1', 2], ['SLAM', 13], ['HIT2', 4], ['TURN', 3], ['SPEAR', 5], ['HIT3', 2], ['STAGE2', 0], ['GALLOP', 30], ['BEAMS3', 40], ['VOLLEY', 10], ['VOLLEY', 70], ['FALL', 6]]
   },
   // land: where a bolt lands: the flare's width and strength, the ring of dust that races off from it: how fast, how long it lasts, how wide its band, how much lighter the floor is in it.
-  land: { flare: 420, gain: 1.6, speed: 2600, lasts: 0.45, band: 90, lift: 0.9 },
+  land: { flare: 420, gain: 1.6, speed: 2600, lasts: 0.45, band: 70, lift: 2.6 },
   // wheel: the dark wheel of cloud shadow with a bright eye over the arrow at the power-up: its radius, its arms and how fast they turn, how dark, the eye's colour, the frames it takes to come and to go.
-  wheel: { wide: 560, arms: 3, turn: 5, dark: 0.8, eye: [2.4, 1.7, 0.6], come: 20, go: 30 },
+  wheel: { wide: 760, arms: 3, turn: 5, dark: 0.85, eye: [2.4, 1.7, 0.6], come: 20, go: 30 },
   // charge: the strokes that strike in toward the ball of light while it charges, in frames after ARMS, faster and faster, each one stroke and weak, so that the room stays dark.
-  charge: { at: [40, 75, 100, 120, 136, 148, 158, 165], strong: 0.3 },
+  charge: { at: [40, 75, 100, 120, 136, 148, 158, 165], strong: 0.18 },
   // tear: the lane the finishing beam tears in the deck along its line: how high the deck stands for it, its half width, how fast it runs, the sky seen through it, the fire on its rim. hole: the hole of clear sky over the Submit button from the WALK: its radius and where it stands from the button.
-  tear: { high: 900, wide: 520, speed: 30000, sky: [0.5, 0.66, 1.0], rim: [0.8, 0.26, 0.05], hole: 750, holeAt: [-1470, 1356] },
+  tear: { high: 900, wide: 330, speed: 30000, sky: [0.5, 0.66, 1.0], rim: [2.0, 1.4, 0.9], hole: 750, holeAt: [-1470, 1356] },
   // cone: the shaft of light you can see, from the hole down onto the button: where its top stands from the button, its half widths at the top and at the floor, its colour, how strong, how far past the button it runs on while it fades (a share of its length).
   cone: { from: [-1470, 1356, 900], wide: [400, 210], colour: [1.5, 1.1, 0.75], gain: 0.2, past: 0.14 }
 } as const
@@ -131,7 +131,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
           float lane = (1.0 - smoothstep(w * 0.55, w, off)) * smoothstep(-500.0, 0.0, al) * (1.0 - smoothstep(uTearLong * 0.8, uTearLong, al)) * uTear;
           float hd = length(q - uHoleAt), hw = uHoleWide * (0.75 + 0.5 * n);
           float hole = (1.0 - smoothstep(hw * 0.6, hw, hd)) * uHole;
-          col = mix(col, uTearSky, max(lane, hole)) + uTearRim * (smoothstep(w * 0.4, w * 0.8, off) * lane + smoothstep(hw * 0.45, hw * 0.85, hd) * hole * 0.5) * (0.4 + 0.6 * c);
+          col = mix(col, uTearSky, max(lane, hole)) + uTearRim * (smoothstep(w * 0.55, w * 0.9, off) * lane * (1.0 - lane) * 4.0 + smoothstep(hw * 0.45, hw * 0.85, hd) * hole * 0.5) * (0.4 + 0.6 * c);
         } else {
           float down = -h;
           vec2 uv = d.xy / (down + 0.035) * uFieldSize;
@@ -191,18 +191,18 @@ function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         float reach = mix(uReach.x, uReach.y, uClose);
         float cloud = smoothstep(reach - 0.3, reach + 0.3, out_ + (n - 0.5) * 0.85 + (m - 0.5) * 0.3);
         float over = texture2D(uTex, vAt * vec2(0.21, 0.14) + uTime * vec2(0.019, 0.008)).r * 0.7 + texture2D(uTex, vAt * vec2(0.5, 0.33) + uTime * vec2(0.027, 0.012)).g * 0.3;
-        cloud = max(cloud, uDrift * smoothstep(0.4, 0.54, over));
+        cloud = max(cloud, uDrift * (1.0 - 0.45 * smoothstep(0.7, 1.0, uClose)) * smoothstep(0.44, 0.52, over));
         float lit = 1.0 - 0.8 * smoothstep(0.1, uFar, length((vAt - uFrom) * vec2(1.0, 0.5625)));
-        float a = uDark * uClose * (0.1 + 0.9 * cloud) * (1.0 - 0.6 * uFlash * lit);
+        float a = uDark * min(1.0, uClose * 1.6) * (0.1 + 0.9 * cloud) * (1.0 - 0.6 * uFlash * lit);
         vec3 by = vec3(1.0) - a * (vec3(1.0) - uColour) + uLight * uGain * uFlash * (lit - 0.45 * m);
         float disc = 1.0 - smoothstep(uShaftWide.x - uShaftWide.y, uShaftWide.x + uShaftWide.y, length((vPx - uShaftAt) * vec2(1.0, 1.25)) + (m - 0.5) * 60.0);
         by = mix(by, max(by, vec3(1.0)), disc * min(1.0, uShaft * 3.0)) * (vec3(1.0) + uShaftColour * uShaft * disc * disc);
         float ring = length(vPx - uRingAt) - uRing.x + (m - 0.5) * 50.0;
-        by *= 1.0 + uRing.z * (1.0 - smoothstep(0.0, uRing.y, abs(ring))) * (0.5 + n);
+        by *= 1.0 + uRing.z * ((1.0 - smoothstep(0.0, uRing.y, abs(ring))) * (0.5 + n) - 0.35 * (1.0 - smoothstep(0.0, uRing.y * 2.5, abs(ring + uRing.y * 2.0))));
         vec2 wp = (vPx - uWheelAt) / uWheel.x;
         float wr = length(wp);
-        float arms = 0.5 + 0.5 * sin(atan(wp.y, wp.x) * uWheel.y + wr * 9.0 - uWheel.z);
-        by *= 1.0 - uWheel.w * (1.0 - smoothstep(0.35, 1.0, wr)) * smoothstep(0.1, 0.3, wr) * (0.3 + 0.7 * arms);
+        float arms = smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(atan(wp.y, wp.x) * uWheel.y + wr * 5.0 - uWheel.z + (n - 0.5) * 2.5));
+        by *= 1.0 - uWheel.w * (1.0 - smoothstep(0.6, 1.0, wr)) * smoothstep(0.12, 0.3, wr) * (0.15 + 0.85 * arms);
         by += uEyeColour * uWheel.w * exp(-wr * wr * 60.0);
         gl_FragColor = vec4(mix(vec3(1.0), by, uSeen), 1.0);
       }`
