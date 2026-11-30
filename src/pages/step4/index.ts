@@ -8,7 +8,7 @@ import { BAR_GONE, BIG, CAMERA, CHANGE, CLOSE, FINISH, FLAT, GUARD, LAST, LINE6,
 import { ARENA as GROUND } from '../../arena/layout'
 import { STANDS as GROUND_STANDS } from '../../arena/solids'
 import { beamLead, bodyOf, FIRE, finishState, kneelSpot, powerPlan, type FinishInput } from '../../boss/finish/acting'
-import { ABOVE, fadesOf, feetFor, finishShot, marksOf, riseFades, riseShot, underOf, type Rig as Rig3, type Shot } from '../../boss/finish/camera'
+import { ABOVE, fadesOf, feetFor, fightShot, finishShot, marksOf, riseFades, riseShot, setFightLow, underOf, type Rig as Rig3, type Shot } from '../../boss/finish/camera'
 import { BEAM } from '../../boss/finish/fx'
 import { clearSpot as clearOf } from '../../boss/spot'
 import { BREAKS, buttonAt, SIZE, WORD, wordAt } from '../../boss/look1/pose'
@@ -229,7 +229,11 @@ export function makePage(): PageLogic {
     if (!LOOK1_ON || s.inSocket || s.clock < 0) return null
     if (s.fin.arms >= 0) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film', s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock())
     const w = rising()
-    return w ? riseShot(w.r, RISE, w.feet, w.from) : null
+    return w ? riseShot(w.r, RISE, w.feet, w.from) : fighting()
+  }
+  const fighting = (): Shot | null => {
+    const v = s.mode === 'film' && s.fight && raising() < 0 ? view() : null
+    return v ? fightShot(rowClock(), toWorld(s.cx, s.cy, 0), toWorld(v.boss.x, v.boss.y, 0)) : null
   }
   const RISE = { fists: FISTS, burst: BURST, end: RAISED }
   const rising = (): { r: number; feet: [number, number, number]; from: Rig3 } | null => {
@@ -942,6 +946,7 @@ export function makePage(): PageLogic {
       if (rig && !look) drawRig(out, give === 0 ? rig : { ...rig, cap: { ...rig.cap, x: rig.cap.x + PRESS.shove[0] * give, y: rig.cap.y + PRESS.shove[1] * give, rot: rig.cap.rot + PRESS.rock * give } }, 'boss', s.inSocket ? (s.pressed >= 0 ? heights.keyTravel : 0) : PRESS.deep * give)
       setView(v)
       setFinish(figure())
+      setFightLow(s.fin.arms < 0 && raising() < 0 ? shotNow()?.low ?? 0 : 0)
       setBar(barLeft())
       setLive(s.mode === 'live')
       if (look && v) {
