@@ -392,11 +392,16 @@ function make(): Key[] {
   put(9547, 'bothWind', 1150, 374, 150, -1, 'out')
   put(9548, 'bothWind', 1148, 374, 172, -1, 'line')
   strike(9550, 'both', 1152, 374, 170, -1, 2, AIMED)
-  put(9557, 'both', 1262, 356, 150, -1, 'out', AIMED)
-  // ---- Beat 10, 9558 to 9667: he lands on his mark, skids, stands, and watches it fall, breathing hard.
-  put(9565, 'crouch', MARK.x - 12, MARK.y, 0, -1, 'in')
-  put(9573, 'crouch', MARK.x, MARK.y, 0, -1, 'out', { hands: [[6, 24, 8], [30, 4, 6]] })
-  for (let f = 9584, n = 0; f <= 9644; f += 10, n++) put(f, 'spent', MARK.x, MARK.y, 0, -1, 'smooth', n % 2 ? { puff: 0, hip: [2, 25.5] } : { puff: 0.7, hip: [2, 28.5], hands: [[-33, 27, 5], [39, 26, 5]] })
+  put(9557, 'both', 1222, 352, 150, -1, 'out', AIMED)
+  // ---- Beat 10, 9558 to 9667: he lands WEST of the first shell's crater, in the clear from the south (his mark is on that crater's far rim, behind its fire),
+  // skids, stands, and watches it fall, breathing hard. At the end he hops the crater's corner onto his mark and is ready.
+  const REST = { x: 1252, y: 347 } as const
+  put(9565, 'crouch', REST.x - 12, REST.y, 0, -1, 'in')
+  put(9573, 'crouch', REST.x, REST.y, 0, -1, 'out', { hands: [[6, 24, 8], [30, 4, 6]] })
+  for (let f = 9584, n = 0; f <= 9634; f += 10, n++) put(f, 'spent', REST.x, REST.y, 0, -1, 'smooth', n % 2 ? { puff: 0, hip: [2, 25.5] } : { puff: 0.7, hip: [2, 28.5], hands: [[-33, 27, 5], [39, 26, 5]] })
+  put(9640, 'crouch', REST.x, REST.y, 0, -1, 'smooth')
+  put(9645, 'tuck', (REST.x + MARK.x) / 2, (REST.y + MARK.y) / 2, 46, -1, 'out')
+  put(9650, 'crouch', MARK.x, MARK.y, 0, -1, 'in')
   put(9656, POSES.ready, MARK.x, MARK.y)
   put(9666, POSES.ready, MARK.x, MARK.y)
 
