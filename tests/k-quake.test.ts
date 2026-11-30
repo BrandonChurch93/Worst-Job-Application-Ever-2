@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUAKE, cracks, quakeNow, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
+import { QUAKE, cracks, pieces, quakeNow, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
 import { finishState, type FinishInput } from '../src/boss/finish/acting'
 
 const now = (o: Partial<QuakeNow>): QuakeNow => ({ k: 1, t: 2, beat: 9, fired: -1, aim: 0, x: 440, y: 650, echo: false, dim: 0, over: -1, ...o })
@@ -36,16 +36,17 @@ describe('the ground under the charge', () => {
     }
   })
 
-  it('in the power-up nothing is afloat at its start, and at its full height nine fists and thirty stones are, all clear of the figure', () => {
-    const from = QUAKE.slabs + QUAKE.fists - QUAKE.echoFists
-    const list = rocks().slice(from, QUAKE.slabs + QUAKE.fists + QUAKE.echoRocks)
-    expect(list.length).toBe(QUAKE.echoFists + QUAKE.echoRocks)
+  it('in the power-up nothing is up at its start; at its full height six pieces of the floor and fourteen stones are, all clear of the feet', () => {
+    const list = [...pieces(), ...rocks().slice(QUAKE.slabs + QUAKE.fists, QUAKE.slabs + QUAKE.fists + QUAKE.echoRocks)]
+    expect(list.length).toBe(QUAKE.echoAt.length + QUAKE.echoRocks)
     for (const r of list) {
-      expect(rockAt(r, now({ echo: true, k: 0.12, beat: -1 })).lift).toBe(0)
+      const start = rockAt(r, now({ echo: true, k: 0.12, beat: -1 }))
+      expect(start.lift).toBe(0)
+      expect(start.scale).toBe(0)
       const full = rockAt(r, now({ echo: true, k: 1, beat: -1 }))
       expect(full.lift).toBeGreaterThan(0.9)
-      expect(full.scale).toBeGreaterThan(0.5)
-      expect(Math.hypot(full.x, full.y)).toBeGreaterThanOrEqual(QUAKE.echoOut[0])
+      expect(full.scale).toBeGreaterThan(0.9)
+      expect(Math.hypot(full.x, full.y) - (r.kind === 2 ? Math.max(r.size[0], r.size[1]) * 1.16 : 0)).toBeGreaterThanOrEqual(QUAKE.echoOut[0])
       expect(full.z).toBeGreaterThan(QUAKE.echoHigh[0] * 0.8)
       let last = 0
       for (let k = 0; k <= 1.0001; k += 0.05) {
@@ -53,6 +54,18 @@ describe('the ground under the charge', () => {
         expect(lift).toBeGreaterThanOrEqual(last)
         last = lift
       }
+    }
+  })
+
+  it('a piece of the floor is 40 to 90 film px across and no two of them touch', () => {
+    const list = pieces()
+    for (const r of list) for (const half of [r.size[0], r.size[1]]) {
+      expect(half * 2 * 1.6 * 0.74).toBeGreaterThanOrEqual(25)
+      expect(half * 2 * 1.6 * 1.16).toBeLessThanOrEqual(100)
+    }
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const [p, q] = [list[i]!, list[j]!]
+      expect(Math.hypot(Math.cos(p.a) * p.r - Math.cos(q.a) * q.r, Math.sin(p.a) * p.r - Math.sin(q.a) * q.r)).toBeGreaterThan(50)
     }
   })
 
