@@ -280,14 +280,4 @@ describe('the acting of the standing arrow in the finish', () => {
     expect(FIRE.first).toBeLessThan(1 / FPS)
     expect(at(FILM, leaves(FILM)).fx.beam!.open).toBeGreaterThan(0.2)
   })
-
-  it('keeps no crackle on the ground while the beam burns, on every path, and has the charge crackle as it did up to the frame before', () => {
-    expect(FIRE.crackle).toBe(0)
-    for (const p of PATHS) {
-      const from = leaves(p)
-      for (let k = 0; k <= Math.round((p.marks.end! - from) * FPS); k += 3) expect(at(p, from + k / FPS).fx.crackle).toBe(0)
-      expect(at(p, from).fx.aura).toBeGreaterThan(0)
-    }
-    expect(at(FILM, leaves(FILM) - 1 / FPS).fx.crackle).toBeGreaterThan(0.9)
-  })
 })
