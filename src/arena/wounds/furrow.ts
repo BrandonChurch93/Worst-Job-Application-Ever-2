@@ -36,7 +36,7 @@ export const FURROW = {
   lane: 84,
   // The molten shoulder: the cut's lip lies at this share of the beam's half width, so its glowing slope shows on both sides of the beam. wob: how far the lip wanders, as a share. nose: px over which the cut widens from a point at the beam's root.
   shoulder: 1.7, wob: 0.13, nose: 90,
-  sweep: 1.6
+  sweep: 1.9
 } as const
 
 const span = (r: readonly number[], u: number): number => r[0]! + (r[1]! - r[0]!) * u
