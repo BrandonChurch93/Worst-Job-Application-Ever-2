@@ -2,6 +2,7 @@
 // Drawn only on a frame of the real film (filmFrameNow() not null): on the live site and in every still nothing here is seen. Every value is a function of the film frame and of the boss helper's one list of breaks.
 // Every wound is filed under the slab it lies on and rides that slab's pose (the arena helper's slabMatrix).
 import * as THREE from 'three'
+import { SHOCK } from '../../boss/film/act'
 import { CUE, SCENE, filmFrameNow } from '../../boss/film/cues'
 import { setBossWounds } from '../../boss/look1/dread'
 import type { BossView } from '../../boss/view'
@@ -15,9 +16,11 @@ import { ARENA, EYE, PAGE, SLABS } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import type { Kit } from '../props'
 import { lumpGeometry, setOldStands } from '../wreck'
-import { makeStands } from './stands'
-import { ARROW, arrowHalts, blownOut, nearArrow } from './arrow'
-import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
+import { makeStands, paneFlat } from './stands'
+import { pillarCuts, stumpRubble } from './cuts'
+import { FURROW, beamEnd, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowGlass, furrowPlates, furrowPuffs, furrowScorch, furrowSlag, lipAt, sweptAt, type Rut } from './furrow'
+import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
+import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
 export interface FilmWounds { object: THREE.Group; pose(view: BossView, upright?: number, light?: (e: Emitter) => void): void; dispose(): void }
@@ -34,7 +37,7 @@ const ASH = [0.95, 0.9, 0.8] as const
 // Things that give no light keep at least this much of their colour in the dark room, so a hole stays darker than the dark floor and is still a hole.
 const NIGHT = 0.12
 
-interface Raft { group: THREE.Group; holes: Corners; cut: Corners; marks: Corners; glow: Corners; wedges: Wedge[]; lumps: Lump[]; puffs: Puff[]; boxes?: THREE.InstancedMesh; stones?: THREE.InstancedMesh }
+interface Raft { group: THREE.Group; holes: Corners; cut: Corners; plough: Corners; marks: Corners; glow: Corners; wedges: Wedge[]; lumps: Lump[]; sweptW?: number[]; sweptL?: number[]; sweptG?: number[]; puffs: Puff[]; boxes?: THREE.InstancedMesh; stones?: THREE.InstancedMesh; glass: Lump[]; panes?: THREE.InstancedMesh }
 
 const h = (a: number, b: number, c: number): number => hash01(a, b, c)
 
@@ -180,7 +183,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     group.name = `wounds-slab-${i}`
     group.matrixAutoUpdate = false
     root.add(group)
-    return { group, holes: new Corners(), cut: new Corners(), marks, glow, wedges: [], lumps: [], puffs: [] }
+    return { group, holes: new Corners(), cut: new Corners(), plough: new Corners(), marks, glow, wedges: [], lumps: [], puffs: [], glass: [] }
   })
 
   // Holes: soot first (it lies under everything), then the body, the lifted rim, the cracks, what is thrown.
@@ -277,6 +280,9 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   const T = WOUND.trench
   const line = trench()
   for (const l of trenchRubble(line)) rafts[l.slab]!.lumps.push(l)
+  // The rubble at the foot of a pillar broken low.
+  for (const c of pillarCuts()) for (const l of stumpRubble(c)) rafts[l.slab]!.lumps.push(l)
+  for (const l of trenchGlass(line)) rafts[l.slab]!.glass.push(l)
   const across = [-1.05, -0.6, 0, 0.6, 1.05], fall = [0, 0.8, 1, 0.8, 0]
   // The pale ash beyond the char, on both sides: soft, cream white, thinning to nothing; none where the arrow rests. Laid first, all of it, so that the char and its flecks lie on it.
   for (const side of [-1, 1]) {
@@ -339,10 +345,11 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       const side = Math.sign(key)
       if (h(i, key, 395) >= (Math.abs(key) === 1 ? T.flecks : T.flecks * 0.6)) continue
       const far = side * (charHalf(i) + T.fleck[0] + (T.fleck[1] - T.fleck[0]) * h(i, key, 396) ** 1.4)
-      const long = 5 + 10 * h(i, key, 397), wide = 1.2 + 1.5 * h(i, key, 398), lean = 0.3 * (h(i, key, 399) - 0.5)
+      // (The Builder, 10:30 AM MT: black flecks on the pale ash beside the char. Longer and blacker than before.)
+      const long = 7 + 15 * h(i, key, 397) ** 1.5, wide = 1.8 + 2.4 * h(i, key, 398), lean = 0.5 * (h(i, key, 399) - 0.5)
       const tx = -a.ny * Math.cos(lean) + a.nx * Math.sin(lean), ty = a.nx * Math.cos(lean) + a.ny * Math.sin(lean)
       const cx = a.x + a.nx * far, cy = a.y + a.ny * far
-      const life = [a.born + 1, 1, 0, 0], colour = [...SOOT, 0.82]
+      const life = [a.born + 1, 1, 0, 0], colour = [...SOOT, 0.95]
       const c0 = raft.marks.add(cx - tx * long, cy - ty * long, 0.24, { aCol: [...SOOT, 0], aLife: life }), c1 = raft.marks.add(cx - ty * wide, cy + tx * wide, 0.24, { aCol: colour, aLife: life }), c2 = raft.marks.add(cx + ty * wide, cy - tx * wide, 0.24, { aCol: colour, aLife: life }), c3 = raft.marks.add(cx + tx * long, cy + ty * long, 0.24, { aCol: [...SOOT, 0], aLife: life })
       raft.marks.tri(c0, c1, c2)
       raft.marks.tri(c3, c2, c1)
@@ -357,8 +364,71 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   for (const c of trenchMolten(line)) for (const f of filed(c)) {
     const raft = rafts[f.slab]!
     // The third number 3 marks a molten patch: its edge is ragged and its heart the hottest.
-    band(raft.marks, f.crack.pts, 0.34, 1, [0.05, 0.03, 0.025, 1], [c.born, c.cool, 3, c.kept], true)
+    band(raft.marks, f.crack.pts, 0.34, 1, [c.fork ? 0.9 : 0.05, 0.03, 0.025, 1], [c.born, c.cool, 3, c.kept], true)
     band(raft.glow, f.crack.pts.map((q) => ({ x: q.x, y: q.y, w: c.glow + q.w })), 0.5, 1.5, [1, 1, 1, 0.16], [c.born, c.cool, 1, c.kept], true)
+  }
+
+  // The finishing blast's furrow (furrow.ts): cut as the beam's head passes, as wide as the beam.
+  {
+    const F = FURROW, line = furrow(), before = furrowScorch(), end = beamEnd()
+    const S = F.shoulder, cross = [-S, -1.02, -0.6, 0, 0.6, 1.02, S], drop = [0, 0.6, 0.9, 1, 0.9, 0.6, 0], light = [0.3, 0.34, 0.4, 0.7, 1.1, 1.3, 1.3]
+    // Across the cut at step n: the lips wander, the inner corners follow them by the same share.
+    const at = (n: number, j: number): number => cross[j]! * lipAt(n, Math.sign(cross[j]!))
+    // The floor before the cut, from the beam's root to the button: scorched black, not cut.
+    {
+      const us = [-F.soot, -F.char, -0.5, 0.5, F.char, F.soot], al = [0, 0.82, 0.95, 0.95, 0.82, 0]
+      let last: number[] | null = null
+      before.forEach((s, n) => {
+        const fade = Math.min(1, (n + 1) / 4)
+        const row = us.map((u, k) => marks.add(s.x + s.nx * s.half * u * (0.8 + 0.2 * Math.sin(n * 0.9 + k)), s.y + s.ny * s.half * u * (0.8 + 0.2 * Math.sin(n * 0.9 + k)), 0.3, { aCol: [...SOOT, al[k]! * fade], aLife: [s.born, -1, 0, 0] }))
+        if (last) for (let k = 0; k < 5; k++) marks.quad(last[k]!, last[k + 1]!, row[k]!, row[k + 1]!)
+        last = row
+      })
+    }
+    // Black lips on both sides of the cut, thinning to soot.
+    for (const side of [-1, 1]) {
+      let last: number[] | null = null
+      line.forEach((s, n) => {
+        const wob = 1 + 0.14 * Math.sin(n * 0.7 + side) * Math.sin(n * 0.23 + 1)
+        const row = [S * 0.98 * lipAt(n, side), (S + 0.34) * lipAt(n, side) * wob, (S + 0.9) * wob].map((u, k) => marks.add(s.x + side * s.nx * s.half * u, s.y + side * s.ny * s.half * u, 0.3, { aCol: [...SOOT, [0.97, 0.86, 0][k]!], aLife: [s.born, -1, 0, 0] }))
+        if (last) for (let k = 0; k < 2; k++) marks.quad(last[k]!, last[k + 1]!, row[k]!, row[k + 1]!)
+        last = row
+      })
+    }
+    // The cut itself, piece by piece on the slab under each piece.
+    for (let i = 0; i + 1 < line.length; i++) {
+      const a = line[i]!, b = line[i + 1]!
+      for (let k = 0; k < 6; k++) {
+        const u = (at(i, k) + at(i, k + 1)) / 2
+        const slab = slabOf((a.x + b.x) / 2 + a.nx * a.half * u + PAGE.w / 2, PAGE.h / 2 - ((a.y + b.y) / 2 + a.ny * a.half * u))
+        if (slab < 0) continue
+        const raft = rafts[slab]!
+        const corner = (s: Rut, j: number): number => raft.plough.add(s.x + s.nx * s.half * at(s === a ? i : i + 1, j), s.y + s.ny * s.half * at(s === a ? i : i + 1, j), -s.deep * s.k * drop[j]!, { aC: [s.x, s.y, s.half * 1.12, s.born], aD: [s.nx, s.ny, F.cool, F.kept], aAmp: [end, F.cool, 0, 0], aPh: [0, 0, 0, 0], aS: [drop[j]!, light[j]! * (1 - 0.5 * drop[j]!)] })
+        raft.plough.quad(corner(a, k), corner(a, k + 1), corner(b, k), corner(b, k + 1))
+      }
+    }
+    // Molten patches on the lips, in runs with gaps, and the glow the furrow throws on the floor beside it.
+    for (let i = 0; i + 6 < line.length; i += 5) {
+      const run = line.slice(i, i + 7), born = run[run.length - 1]!.born
+      for (const side of [-1, 1]) {
+        if (h(i, side, 521) < 0.2) continue
+        const far = (S + 0.02 + 0.2 * h(i, side, 522))
+        band(marks, run.map((s, n) => ({ x: s.x + side * s.nx * s.half * far * lipAt(i + n, side), y: s.y + side * s.ny * s.half * far * lipAt(i + n, side), w: (26 + 30 * h(i + n, side, 523)) * Math.sin((Math.PI * (n + 0.5)) / run.length), a: 1 })), 0.34, 1, [0.05, 0.03, 0.025, 1], [born, F.lipCool, 3, F.lipKept], true)
+      }
+      band(glow, run.map((s) => ({ x: s.x, y: s.y, w: s.half * 4.4 })), 0.5, 1, [1, 1, 1, 0.4], [born, (end - born) / fps + 0.6, 2, 0], true)
+    }
+    // The flash of each burst on the floor round it.
+    for (const b of furrowBursts()) band(glow, [-1, 0, 1].map((t) => ({ x: b.at.x + b.at.tx * t * 130, y: b.at.y + b.at.ty * t * 130, w: 300 * (1 - 0.5 * Math.abs(t)) })), 0.5, 1, [1, 1, 1, 0.4], [b.frame, 0.3, 2, 0], true)
+    for (const w of furrowPlates()) rafts[w.slab]!.wedges.push(w)
+    for (const l of [...furrowBow(), ...furrowChunks(), ...furrowBurstLumps(), ...furrowSlag()]) rafts[l.slab]!.lumps.push(l)
+    for (const l of furrowGlass()) rafts[l.slab]!.glass.push(l)
+    for (const p of furrowPuffs()) rafts[p.slab]!.puffs.push(p.puff)
+  }
+  // What of the older wreck lies in the beam's way is gone when its head passes.
+  for (const raft of rafts) {
+    raft.sweptW = raft.wedges.map((w) => ((w.from ?? HOLES[w.hole]?.born ?? Infinity) < CUE.FIRE ? sweptAt(w.x, w.y) : Infinity))
+    raft.sweptL = raft.lumps.map((l) => (l.born < CUE.FIRE ? sweptAt(l.x, l.y) : Infinity))
+    raft.sweptG = raft.glass.map((l) => (l.born < CUE.FIRE ? sweptAt(l.x, l.y) : Infinity))
   }
 
   // The burnt middle: where the boss comes down the floor round it is soot and cooled crust, laid over what glowed there; its edge runs out from the blow.
@@ -389,6 +459,8 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   const piece = keep(pieceStuff(KEY))
   const puff = keep(puffStuff())
   const stone = keep(lumpGeometry(seed))
+  const paneGeo = keep(paneFlat())
+  const paneStuff = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), vertexColors: true, transparent: true, side: THREE.DoubleSide }))
   const col = new THREE.Color()
   const order = <M extends THREE.Object3D>(m: M, n: number): M => { m.renderOrder = n; m.userData.order = n; m.frustumCulled = false; return m }
   const marksGeo = marks.empty ? null : keep(marks.geometry()), glowGeo = glow.empty ? null : keep(glow.geometry())
@@ -397,13 +469,14 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     if (glowGeo) raft.group.add(order(new THREE.Mesh(glowGeo, keep(markStuff(true, slab))), 45.75))
     if (!raft.holes.empty) raft.group.add(order(holeMesh(keep(raft.holes.geometry()), keep(holeStuff(false))), 2))
     if (!raft.cut.empty) raft.group.add(order(holeMesh(keep(raft.cut.geometry()), keep(holeStuff(true))), 2))
+    if (!raft.plough.empty) raft.group.add(order(holeMesh(keep(raft.plough.geometry()), keep(holeStuff(true, true))), 2))
     if (raft.wedges.length) {
       const g = keep(box.clone())
       const life = new Float32Array(raft.wedges.length * 4)
-      raft.wedges.forEach((w, i) => { const o = HOLES[w.hole]!; life.set(w.cold ? [o.born, 1, 0, 0] : [o.born, o.cool * 1.6, 1, o.kept], i * 4) })
+      raft.wedges.forEach((w, i) => { if (w.life) { life.set(w.life, i * 4); return } const o = HOLES[w.hole]!; life.set(w.cold ? [o.born, 1, 0, 0] : [o.born, o.cool * 1.6, 1, o.kept], i * 4) })
       g.setAttribute('aLife', new THREE.InstancedBufferAttribute(life, 4))
       const shape = new Float32Array(raft.wedges.length * 3)
-      raft.wedges.forEach((w, i) => { const id = HOLES[w.hole]!.id; shape.set([h(id, i, 333) - 0.5, 1.4 * (h(id, i, 334) - 0.5), 0.9 * h(id, i, 335)], i * 3) })
+      raft.wedges.forEach((w, i) => { const id = w.seed ?? HOLES[w.hole]!.id; shape.set([h(id, i, 333) - 0.5, 1.4 * (h(id, i, 334) - 0.5), 0.9 * h(id, i, 335)], i * 3) })
       g.setAttribute('aShape', new THREE.InstancedBufferAttribute(shape, 3))
       const m = new THREE.InstancedMesh(g, piece, raft.wedges.length)
       raft.wedges.forEach((w, i) => m.setColorAt(i, col.setRGB(CERAMIC[0] * w.shade, CERAMIC[1] * w.shade, CERAMIC[2] * w.shade)))
@@ -414,7 +487,8 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       raft.group.add(m)
     }
     // No smoke or dust of the wreck over a resting arrow: smoke keeps rising for good, dust is gone in a second and a half.
-    const puffs = raft.puffs.filter((p) => !nearArrow(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.born, p.size * 0.5, p.smoke ? Infinity : p.born + 90))
+    // And no smoke of it within the reach of the place the arrow stands for the finish: smoke stands high.
+    const puffs = raft.puffs.filter((p) => !nearArrow(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.born, p.size * 0.5, p.smoke ? Infinity : p.born + 90) && !(p.smoke && byFinish(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.size * 0.5)))
     if (puffs.length) raft.group.add(order(new THREE.Mesh(keep(puffGeometry(puffs)), puff), 46.2))
     if (raft.lumps.length) {
       const m = new THREE.InstancedMesh(stone, lit, raft.lumps.length)
@@ -423,6 +497,14 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       m.receiveShadow = true
       m.frustumCulled = false
       raft.stones = m
+      raft.group.add(m)
+    }
+    if (raft.glass.length) {
+      // The large glass on the furrow's lips: flat pieces of pane, pale green, a bright edge; they ride the slab like the rest.
+      const m = new THREE.InstancedMesh(paneGeo, paneStuff, raft.glass.length)
+      m.frustumCulled = false
+      m.renderOrder = 4
+      raft.panes = m
       raft.group.add(m)
     }
   })
@@ -445,8 +527,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     needSlabMap()
     now.frame.value = f
     now.dim.value = Math.max(NIGHT, roomDimNow())
+    // (paler than the pane's own shards: the glass on the lips is pale green in the approved picture)
+    paneStuff.color.setRGB(1.25, 1.02, 1.06).multiplyScalar(0.3 + 0.7 * now.dim.value)
     now.night.value = roomLightNow()
-    { const o = HOLES[HOLES.length - 1]; if (o && o.born >= CUE.FALL) now.burnt.value.set(o.x, o.y, WOUND.burnt.reach, Math.min(1, Math.max(0, (f - o.born) / WOUND.burnt.cool))) }
+    { const o = HOLES[HOLES.length - 1]; if (o && o.born >= CUE.FALL) { now.burnt.value.set(o.x, o.y, WOUND.burnt.reach, Math.min(1, Math.max(0, (f - o.born) / WOUND.burnt.cool))); now.burntAt.value = o.born } }
     // The lava's light on what lies broken: next to nothing while the seams only glow, full when the lava stands.
     const lake = lavaAt(f)
     now.lava.value = 0.12 * lake.glow + 0.6 * lake.lava
@@ -461,8 +545,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       raft.group.matrixWorldNeedsUpdate = true
       if (raft.boxes) {
         raft.wedges.forEach((w, n) => {
-          const age = (f - HOLES[w.hole]!.born) / fps
-          if (age < 0) { raft.boxes!.setMatrixAt(n, none); return }
+          const age = (f - (w.from ?? HOLES[w.hole]!.born)) / fps
+          if (age < 0 || f >= raft.sweptW![n]!) { raft.boxes!.setMatrixAt(n, none); return }
+          // A plate the shock wall lifts jumps as the wall passes and comes down tipped.
+          const hop = w.from !== undefined && !w.life && age < WOUND.wedge.hopLong ? SHOCK.slam.high[0] * WOUND.wedge.hop * Math.sin((Math.PI * age) / WOUND.wedge.hopLong) : 0
           const tip = w.tip * Math.min(1, age / WOUND.wedge.rise) ** 0.6
           const c = Math.cos(w.out), s = Math.sin(w.out), ct = Math.cos(tip), st = Math.sin(tip)
           const c2 = Math.cos(w.out + w.turn), s2 = Math.sin(w.out + w.turn)
@@ -470,15 +556,23 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
           uy.set(-s2, c2, 0)
           uz.set(c2 * st, s2 * st, ct)
           m4.makeBasis(ux, uy, uz).scale(sc.set(w.long, w.wide, w.thick))
-          m4.setPosition(w.x - c * ct * w.long / 2 + c * st * w.thick / 2, w.y - s * ct * w.long / 2 + s * st * w.thick / 2, st * w.long / 2 + ct * w.thick / 2 - 0.3 * w.thick)
+          m4.setPosition(w.x - c * ct * w.long / 2 + c * st * w.thick / 2, w.y - s * ct * w.long / 2 + s * st * w.thick / 2, st * w.long / 2 + ct * w.thick / 2 - 0.3 * w.thick + hop)
           raft.boxes!.setMatrixAt(n, m4)
         })
         raft.boxes.instanceMatrix.needsUpdate = true
       }
+      if (raft.panes) {
+        raft.glass.forEach((l, n) => {
+          if (f < l.born + 6 || f >= raft.sweptG![n]!) { raft.panes!.setMatrixAt(n, none); return }
+          m4.compose(v.set(l.x, l.y, 1.2), q.setFromEuler(e.set(0.05 * Math.sin(l.turn * 3), 0.05 * Math.cos(l.turn * 5), l.turn)), sc.set(l.size, l.size * l.flat, 3))
+          raft.panes!.setMatrixAt(n, m4)
+        })
+        raft.panes.instanceMatrix.needsUpdate = true
+      }
       if (raft.stones) {
         raft.lumps.forEach((l, n) => {
           const at = lumpAt(l, (f - l.born) / fps)
-          if (!at.shown) { raft.stones!.setMatrixAt(n, none); return }
+          if (!at.shown || f >= raft.sweptL![n]!) { raft.stones!.setMatrixAt(n, none); return }
           // The power-up's burst blows a chip that lies near the arrow outward.
           if (l.born < CUE.POWERUP && f > CUE.POWERUP) { const b = blownOut(l.x + PAGE.w / 2, PAGE.h / 2 - l.y, f, hash01(n, i, 77)); at.x += b.x - PAGE.w / 2 - l.x; at.y += PAGE.h / 2 - b.y - l.y; at.z += b.z }
           m4.compose(v.set(at.x, at.y, at.z), q.setFromEuler(e.set(at.turn * 0.7, at.turn * 1.3, at.turn)), sc.set(l.size, l.size * (0.65 + 0.35 * l.pale), l.size * l.flat))

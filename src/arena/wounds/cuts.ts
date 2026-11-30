@@ -4,13 +4,17 @@ import { FILM_BREAKS } from '../../boss/film/breaks'
 import { hash01 } from '../../core/random'
 import { KEEP, nearKeep, pushClear } from '../clear'
 import { ARENA, PAGE, PANES, PILLARS } from '../layout'
-import { lx, ly, slabOf } from './plan'
-import { ARROW, nearArrow, offArrow } from './arrow'
+import { filmLens } from '../../boss/film/shots'
+import { lx, ly, slabOf, type Lump } from './plan'
+import { ARROW, arrowHalts, nearArrow, offArrow } from './arrow'
 
 export const CUT = {
   // The waist: the share of a pillar's height the cut goes through at its middle.
   // (The Builder, 8:38 AM MT: no face of a stump over a tenth of the film's frame; a shot pillar's stump is low, and the shot takes `gone` px of the column with it, so the fallen part is shorter too.)
   waist: { cut: [0.42, 0.56], shot: [0.2, 0.3] }, gone: { cut: 0, shot: 44 },
+  // A shot pillar beside a place the arrow rests under a close lens (the Builder, 10:28 AM MT: beside the arrow the stump filled the frame): broken lower, to `share` of the height, with a steep torn top; the upper part is thrown to the far side from the lens of that rest, `off` px and more, `arc` px high on its way.
+  // near: how close to the resting arrow that is, px. least: the lowest point of the torn top, px. rubble: how many lumps stay at its foot, how far from its middle, their sizes, px.
+  low: { near: 120, share: 1 / 3, slope: 0.5, jag: 5, least: 4, off: 80, arc: 46, rubble: 12, far: [36, 74], size: [5, 15] },
   // How steep the cut face is, radians, and how rough: a beam leaves a clean slanted face, a shot a torn one.
   slope: { cut: [0.3, 0.46], shot: [0.1, 0.22] }, jag: { cut: 1.4, shot: 8 },
   // The upper part: seconds it slides down the face, how far (in sides), seconds it falls, the bounce.
@@ -34,12 +38,27 @@ export interface PillarCut {
   // the way the face slopes down and the upper part goes (radians, arena frame), how long that part is, how far from the foot its near end rests
   dir: number; long: number; off: number
   slide: number
+  // broken low beside a resting arrow
+  low?: boolean
 }
 
 // The height of the cut face over the point (u, v) of the pillar's section, measured from the floor.
 export function faceAt(c: PillarCut, u: number, v: number): number {
   const rough = c.jag * (hash01(c.id, Math.round(u * 3) * 31 + Math.round(v * 3), 401) - 0.5) * 2
-  return c.waist - Math.tan(c.slope) * (u * Math.cos(c.dir) + v * Math.sin(c.dir)) + rough
+  const z = c.waist - Math.tan(c.slope) * (u * Math.cos(c.dir) + v * Math.sin(c.dir)) + rough
+  return c.low ? Math.max(CUT.low.least + 0.3 * rough, z) : z
+}
+
+// The lens that stands nearest a place while the arrow rests beside it: its eye on the floor, arena frame.
+function lensBy(px: number, py: number, from: number, to: number): { x: number; y: number } | null {
+  let best: { x: number; y: number } | null = null, least = Infinity
+  for (let f = from; f <= to; f += 2) {
+    const l = filmLens(f)
+    if (!l) continue
+    const d = Math.hypot(l.eye[0] - lx(px), l.eye[1] - ly(py))
+    if (d < least) { least = d; best = { x: l.eye[0], y: l.eye[1] } }
+  }
+  return best
 }
 
 export function pillarCuts(): PillarCut[] {
@@ -49,22 +68,46 @@ export function pillarCuts(): PillarCut[] {
     if (b.thing !== 'pillar' || (b.how !== 'cut' && b.how !== 'shot') || out.some((c) => c.index === b.index)) continue
     const p = PILLARS[b.index]!
     const how = b.how
-    const waist = P.high * span(CUT.waist[how], hash01(b.id, 1, 400))
+    // (Only where a lens stands close to that rest: the camera helper's close rows.)
+    const rest = how === 'shot' ? arrowHalts().find((a) => a.to >= b.frame && a.gap >= ARROW.close && Math.hypot(a.x - p.x, a.y - p.y) < CUT.low.near) : undefined
+    const low = !!rest
+    const waist = P.high * span(CUT.waist[how], hash01(b.id, 1, 400)) * (low ? CUT.low.share : 1)
     const long = P.high - waist - CUT.gone[how]
+    const lens = rest ? lensBy(p.x, p.y, Math.max(b.frame, rest.from), rest.to) : null
     // A shot throws the top on along its way; a beam's cut lets it slide off outward, away from the boss, a little along the sweep.
-    const first = Math.atan2(-(p.y - b.fromY), p.x - b.fromX) + (how === 'cut' ? 0.7 * (hash01(b.id, 2, 400) - 0.5) : 0.3 * (hash01(b.id, 2, 400) - 0.5))
+    // Beside a resting arrow it is thrown away from the lens of that rest, so that it lies behind the stump and not before it.
+    const first = lens ? Math.atan2(ly(p.y) - lens.y, lx(p.x) - lens.x) : Math.atan2(-(p.y - b.fromY), p.x - b.fromX) + (how === 'cut' ? 0.7 * (hash01(b.id, 2, 400) - 0.5) : 0.3 * (hash01(b.id, 2, 400) - 0.5))
     const free = (dir: number, off: number): boolean => {
       for (let s = off; s <= off + long + 0.01; s += long / 12) {
         const x = p.x + Math.cos(dir) * s, y = p.y - Math.sin(dir) * s
         if (x < half || x > PAGE.w - half || y < half || y > PAGE.h - half) return false
         if (nearKeep(x, y).d < KEEP.clear + half) return false
         if (Math.hypot(x - CUT.home.x, y - CUT.home.y) < CUT.home.clear) return false
+        if (low && nearArrow(x, y, b.frame, half + 20)) return false
       }
       return true
     }
     let dir = first, off: number = CUT.off[0]
-    search: for (const o of CUT.off) for (const w of CUT.ways) if (free(first + w, o)) { dir = first + w; off = o; break search }
-    out.push({ index: b.index, id: b.id, born: b.frame, how, x: lx(p.x), y: ly(p.y), slab: slabOf(p.x, p.y), waist, slope: span(CUT.slope[how], hash01(b.id, 3, 400)), jag: CUT.jag[how], dir, long, off, slide: CUT.slide[how] })
+    // (A thrown top keeps to the far side: no more than a sixth of a turn off the way from the lens.)
+    search: for (const o of CUT.off) { if (low && o < CUT.low.off) continue; for (const w of CUT.ways) { if (low && Math.abs(w) > 1.05) continue; if (free(first + w, o)) { dir = first + w; off = o; break search } } }
+    out.push({ index: b.index, id: b.id, born: b.frame, how, x: lx(p.x), y: ly(p.y), slab: slabOf(p.x, p.y), waist, slope: low ? CUT.low.slope : span(CUT.slope[how], hash01(b.id, 3, 400)), jag: low ? CUT.low.jag : CUT.jag[how], dir, long, off, slide: CUT.slide[how], ...(low ? { low } : {}) })
+  }
+  return out
+}
+
+// The rubble at the foot of a pillar broken low: small grey lumps round it, none where the arrow rests and none on the kept ground.
+export function stumpRubble(c: PillarCut): Lump[] {
+  if (!c.low) return []
+  const L = CUT.low, out: Lump[] = []
+  for (let j = 0; j < L.rubble * 3 && out.length < L.rubble; j++) {
+    const a = 6.283 * hash01(c.id, 10 + j, 402), far = span(L.far, hash01(c.id, 50 + j, 402)), size = span(L.size, hash01(c.id, 90 + j, 402) ** 1.5)
+    const x = c.x + Math.cos(a) * far, y = c.y + Math.sin(a) * far
+    const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
+    if (nearArrow(px, py, c.born, size / 2 + 6) || nearKeep(px, py).d < KEEP.clear + size / 2) continue
+    if (px < 12 || px > PAGE.w - 12 || py < 12 || py > PAGE.h - 12) continue
+    const slab = slabOf(px, py)
+    if (slab < 0) continue
+    out.push({ hole: -1, born: c.born, x0: c.x, y0: c.y, x, y, size, flat: 0.5 + 0.45 * hash01(c.id, 130 + j, 402), air: 0.22 + 0.3 * hash01(c.id, 170 + j, 402), high: 14 + 30 * hash01(c.id, 210 + j, 402), spin: 4 + 10 * hash01(c.id, 250 + j, 402), turn: 6.283 * hash01(c.id, 290 + j, 402), pale: hash01(c.id, 330 + j, 402), slab })
   }
   return out
 }
@@ -77,12 +120,14 @@ export function halfAt(c: PillarCut, age: number): { x: number; y: number; z: nu
   const t = Math.max(0, age)
   const q = Math.min(1, t / c.slide) ** 2
   const run = CUT.slid * side * q
-  const ax = c.x + dx * run * Math.cos(c.slope), ay = c.y + dy * run * Math.cos(c.slope), az = c.waist - run * Math.sin(c.slope)
+  // (A top thrown off a low stump does not slide down the face: it leaves level and flies in an arc.)
+  const slope = c.low ? 0 : c.slope
+  const ax = c.x + dx * run * Math.cos(slope), ay = c.y + dy * run * Math.cos(slope), az = c.waist - run * Math.sin(slope)
   if (t <= c.slide) return { x: ax, y: ay, z: az, tip: CUT.lean * q }
   const u = Math.min(1, (t - c.slide) / CUT.fall)
   const rx = c.x + dx * c.off, ry = c.y + dy * c.off, rz = side / 2
   const go = 1 - (1 - u) * (1 - u)
-  let z = az + (rz - az) * u * u, tip = CUT.lean + (Math.PI / 2 - CUT.lean) * u ** 1.6
+  let z = az + (rz - az) * u * u + (c.low ? CUT.low.arc * 4 * u * (1 - u) : 0), tip = CUT.lean + (Math.PI / 2 - CUT.lean) * u ** 1.6
   const v = Math.min(1, Math.max(0, (t - c.slide - CUT.fall) / CUT.bounce.seconds))
   if (u >= 1 && v < 1) { z += CUT.bounce.high * Math.sin(Math.PI * v); tip -= CUT.bounce.tip * Math.sin(Math.PI * v) }
   return { x: ax + (rx - ax) * go, y: ay + (ry - ay) * go, z, tip }
@@ -107,7 +152,8 @@ export const GLASS = {
   ring: { r: [90, 115], high: 100, tilt: 0.5 },
   // The burst itself (the Builder, 9:14 AM MT: 20 to 30 pieces in the first 12 frames, the nearest six 60 to 120 px long on the film's frame, the rest 20 to 50; they fan outward from the two sides of the hole and spin).
   // These fly and do not stay: each breaks to dust where it lands. count: how many a shot throws beside the shards that stay; big: how many of them are large; sizes, px; out: how far along the rail, away from the hole; off: how far from the pane, away from the boss; fly: seconds; spin: radians; up, down: the most of a turn up and down from level they leave at.
-  burst: { count: 16, big: 6, bigger: [14, 22], size: [5, 10], out: [50, 190], off: [20, 150], fly: 0.6, spin: 5, up: 0.08, down: 0.5 },
+  // panes: how many of the large ones are whole pieces of pane, and their length (the Builder, 9:56 AM MT: for the first 10 frames a few large panes turning near the lens, at least twice the size, each with one bright rim).
+  burst: { count: 16, big: 6, panes: 4, pane: [34, 48], bigger: [14, 22], size: [5, 10], out: [50, 190], off: [20, 150], fly: 0.6, spin: 5, up: 0.08, down: 0.5 },
   // The clear ground round a resting arrow for glass, px (the Builder, 8:38 AM MT: 80, in every row).
   clear: 80,
   // Round the arrow (the Builder, 7:33 AM MT): within `near` px of any place the film rests it lie at most `few` pieces, none longer than `small` (half the arrow, which is 74 px from corner to corner).
@@ -120,7 +166,7 @@ export const GLASS = {
 export interface Shard { x: number; y: number; size: number; wide: number; turn: number; born: number; from: number; high: number; three: boolean; lean: number }
 // A shard standing in the rail: where along it (from its middle), how wide, how high, its lean and turn, and which outline.
 // A piece of the burst: where it leaves the pane (along the rail from its middle, and over the floor), how far it goes along the rail and off the pane, its size and outline.
-export interface Flyer { from: number; high: number; dy: number; dx: number; size: number; wide: number; turn: number; three: boolean }
+export interface Flyer { from: number; high: number; dy: number; dx: number; size: number; wide: number; turn: number; three: boolean; pane: boolean }
 export interface RailShard { s: number; w: number; high: number; lean: number; yaw: number; three: boolean }
 export interface PaneCut {
   index: number; x: number; y: number; slab: number; long: number
@@ -193,10 +239,12 @@ export function paneCuts(): PaneCut[] {
         // Half from each side of the hole; the big ones nearest the lens, which stands outside the pane.
         const edge = j % 2 === 0 ? 1 : -1, r = span(GLASS.ring.r, hash01(shot.id, j, 451)), tilt = B.up - (B.up + B.down) * hash01(shot.id, j, 452)
         const big = j < B.big
+        const pane = j < B.panes, size = pane ? span(B.pane, hash01(shot.id, j, 455)) : big ? span(B.bigger, hash01(shot.id, j, 455)) : span(B.size, hash01(shot.id, j, 455))
         burst.push({
-          from: cross + edge * r * Math.cos(tilt), high: GLASS.ring.high + r * Math.sin(tilt),
+          // (a pane leaves with its whole length outside the hole)
+          from: cross + edge * (r + (pane ? size * 0.5 : 0)) * Math.cos(tilt), high: GLASS.ring.high + r * Math.sin(tilt),
           dy: edge * span(B.out, hash01(shot.id, j, 453)), dx: side * span(B.off, big ? 0.55 + 0.45 * hash01(shot.id, j, 454) : hash01(shot.id, j, 454) * 0.7),
-          size: big ? span(B.bigger, hash01(shot.id, j, 455)) : span(B.size, hash01(shot.id, j, 455)), wide: 0.4 + 0.45 * hash01(shot.id, j, 456), turn: hash01(shot.id, j, 457) * 6.283, three: j % 4 < 2
+          size, wide: pane ? 0.62 + 0.25 * hash01(shot.id, j, 456) : 0.4 + 0.45 * hash01(shot.id, j, 456), turn: hash01(shot.id, j, 457) * 6.283, three: j % 4 < 2, pane
         })
       }
     }
