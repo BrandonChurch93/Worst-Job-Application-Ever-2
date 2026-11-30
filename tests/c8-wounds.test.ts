@@ -4,7 +4,8 @@ import { KEEP, nearKeep } from '../src/arena/clear'
 import { ARENA, PAGE, PANES, SLABS } from '../src/arena/layout'
 import { slabAt } from '../src/arena/lava/slabs'
 import { CUT, GLASS, halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
-import { ARROW, arrowHalts, nearArrow } from '../src/arena/wounds/arrow'
+import { ARROW, BURST, arrowHalts, blownOut, nearArrow } from '../src/arena/wounds/arrow'
+import { ROWS } from '../src/boss/film/shots'
 import { WOUND_LIGHT, woundLights } from '../src/arena/wounds/lights'
 import { HOLES, SLAM_AT, WOUND, charHalf, cracksOf, edgeOf, inMouth, lumpAt, onEdge, rubbleOf, slamCracks, slamFront, slamPlates, slamRubble, trench, trenchMolten, trenchRubble, wedgesOf } from '../src/arena/wounds/plan'
 import { makeFilmWounds } from '../src/arena/wounds'
@@ -184,7 +185,15 @@ describe('the wounds of the boss arena in the film', () => {
       expect(charHalf(n)).toBeGreaterThan(t[n]!.half * 1.5)
     }
     const m = trenchMolten(t)
-    expect(m.length).toBeGreaterThan(20)
+    // (The Builder, 9:14 AM MT: a dense crackle of many short jagged strands, 6 to 24 px long and 2 to 5 px wide, in islands with dark gaps between.)
+    expect(m.length).toBeGreaterThan(150)
+    for (const c of m) {
+      expect(c.pts.length).toBe(3)
+      const long = Math.hypot(c.pts[2]!.x - c.pts[0]!.x, c.pts[2]!.y - c.pts[0]!.y)
+      expect(long).toBeGreaterThan(5)
+      expect(long).toBeLessThanOrEqual(WOUND.trench.molten.strand[1] + 0.01)
+      for (const p of c.pts) { expect(p.w).toBeGreaterThan(0.6); expect(p.w).toBeLessThanOrEqual(WOUND.trench.molten.thick[1]) }
+    }
     for (const c of m) {
       expect(c.kept).toBeGreaterThan(0.3)
       for (const p of c.pts) {
@@ -253,7 +262,10 @@ describe('the wounds of the boss arena in the film', () => {
       expect(c.how).toBe(row.how)
       expect(c.waist / ARENA.pillar.high).toBeGreaterThanOrEqual(CUT.waist[c.how][0])
       expect(c.waist / ARENA.pillar.high).toBeLessThanOrEqual(CUT.waist[c.how][1])
-      expect(c.waist + c.long).toBeCloseTo(ARENA.pillar.high, 6)
+      // A beam cuts a column in two and nothing is lost; a shot takes a piece of it away.
+      expect(c.waist + c.long).toBeCloseTo(ARENA.pillar.high - CUT.gone[c.how], 6)
+      // (The Builder, 8:38 AM MT: a shot pillar's stump is low.)
+      if (c.how === 'shot') expect(c.waist).toBeLessThan(ARENA.pillar.high * 0.31)
       // At the cut it stands where it stood.
       const at0 = halfAt(c, 0)
       expect(at0.x).toBeCloseTo(c.x, 6)
@@ -287,26 +299,37 @@ describe('the wounds of the boss arena in the film', () => {
       expect(g.shot).toBe(rows.find((b) => b.how === 'shot')!.frame)
       expect(g.blown).toBe(rows.find((b) => b.how === 'blown')!.frame)
       if (PANES[g.index]!.id === 'pane.0') expect(g.shot).toBe(CUE.HIT1)
-      const [after, last] = g.sky as [[number, number][], [number, number][]]
-      for (const sky of [after, last]) {
-        expect(sky[0]![0]).toBeCloseTo(-g.long / 2, 6)
-        expect(sky[sky.length - 1]![0]).toBeCloseTo(g.long / 2, 6)
-        for (let i = 1; i < sky.length; i++) expect(sky[i]![0]).toBeGreaterThanOrEqual(sky[i - 1]![0])
-        for (const [, z] of sky) { expect(z).toBeGreaterThan(0); expect(z).toBeLessThanOrEqual(high) }
-        // Jagged: it goes up and down many times.
-        let turns = 0
-        for (let i = 2; i < sky.length; i++) if ((sky[i]![1] - sky[i - 1]![1]) * (sky[i - 1]![1] - sky[i - 2]![1]) < 0) turns++
-        // (The Builder, 7:00 AM MT: no saw-tooth row; an uneven low stub.)
-        expect(turns).toBeGreaterThan(2)
+      // (The Builder, 8:38 AM MT: a row of 5 to 8 upright jagged shards standing in the rail with gaps; none in the hole the shot left; under 14 pieces of glass in view with those in flight.)
+      const [after, last] = g.rail as [typeof g.rail[number], typeof g.rail[number]]
+      for (const rail of [after, last]) {
+        expect(rail.length).toBeGreaterThanOrEqual(5)
+        expect(rail.length).toBeLessThanOrEqual(8)
+        for (const l of rail) {
+          expect(Math.abs(l.s)).toBeLessThanOrEqual(g.long / 2)
+          // The Builder's word, 6:01 AM MT: a shot pane comes down; no strip of it is left standing tall.
+          expect(l.high).toBeLessThan(high * 0.16)
+          expect(l.w).toBeLessThan(l.high)
+        }
       }
-      const at = (sky: [number, number][], from: number, to: number): number[] => sky.filter(([s]) => s >= from && s <= to).map(([, z]) => z)
-      expect(Math.max(...at(after, g.cross - GLASS.shot.gap, g.cross + GLASS.shot.gap))).toBeLessThan(high * 0.12)
-      // The Builder's word, 6:01 AM MT: a shot pane comes down; no strip of it is left standing tall.
-      expect(Math.max(...after.map(([, z]) => z))).toBeLessThan(high * 0.45)
-      expect(Math.max(...after.map(([, z]) => z))).toBeLessThan(high * 0.15)
-      expect(Math.max(...at(last, -g.long * 0.4, g.long * 0.4))).toBeLessThan(high * 0.7)
-      expect(at(last, -g.long * 0.4, g.long * 0.4).filter((z) => z < high * 0.14).length).toBeGreaterThan(3)
+      for (const l of after) expect(Math.abs(l.s - g.cross)).toBeGreaterThanOrEqual(GLASS.shot.gap)
+      // What flies is small: most of it under 9 px of the floor (some 40 px of the film's frame), two pieces bigger.
+      expect(g.shards.filter((p) => p.size > GLASS.shard[1]).length).toBeLessThanOrEqual(GLASS.big * 2)
+      for (const p of g.shards) expect(p.size).toBeLessThanOrEqual(GLASS.bigger[1])
+      // A shot's shards leave the two sides of the hole, not its middle, and none from over 150 px up (the bar).
+      for (const p of g.shards.filter((q) => q.born === g.shot && g.shot !== g.blown)) { expect(Math.abs(p.from - g.cross)).toBeGreaterThan(GLASS.shot.gap); expect(p.high).toBeLessThan(160) }
       expect(g.shards.length).toBe(GLASS.shards * 2)
+      // The burst (the Builder, 9:14 AM MT): 20 to 30 pieces in the air after a shot, six of them large; they leave the two sides of the hole, go on outward along the rail and away from the boss, and none starts higher than the hole's top (the bar is above).
+      if (g.shot !== g.blown) {
+        expect(g.burst.length + GLASS.shards).toBeGreaterThanOrEqual(20)
+        expect(g.burst.length + GLASS.shards).toBeLessThanOrEqual(30)
+        expect(g.burst.filter((p) => p.size >= GLASS.burst.bigger[0]).length).toBe(6)
+        for (const p of g.burst) {
+          expect(Math.abs(p.from - g.cross)).toBeGreaterThan(GLASS.shot.gap)
+          expect(Math.sign(p.dy)).toBe(Math.sign(p.from - g.cross))
+          expect(Math.sign(p.dx)).toBe(Math.sign(g.x))
+          expect(p.high).toBeLessThan(GLASS.ring.high + 12)
+        }
+      }
       for (const p of g.shards) {
         const x = p.x + PAGE.w / 2, y = PAGE.h / 2 - p.y
         expect(x).toBeGreaterThanOrEqual(12)
@@ -319,7 +342,7 @@ describe('the wounds of the boss arena in the film', () => {
   })
 
   it('takes the old stumps and teeth away only while there is a film frame, and gives them back after', () => {
-    const fake = new THREE.MeshBasicMaterial()
+    const fake = new THREE.MeshPhysicalMaterial()
     const kit = { standing: fake, fallen: fake, broken: fake } as never
     const spy = vi.mocked(setOldStands)
     const w = makeFilmWounds(7, kit)
@@ -364,6 +387,13 @@ describe('the wounds of the boss arena in the film', () => {
       const mid = arrowAt(Math.round((a.from + a.to) / 2))!
       expect(Math.hypot(mid.x - a.x, mid.y - a.y)).toBeLessThanOrEqual(ARROW.gap / 2 + ARROW.slow)
     }
+    // Where the film's lens lies low beside the arrow in the change (the camera helper, 8:00 AM MT) the clear ground is wider.
+    const change = ROWS.filter((r) => ARROW.closeRows.includes(r.name))
+    expect(change.length).toBe(ARROW.closeRows.length)
+    const wide = halts.filter((a) => change.some((r) => a.to >= r.from && a.from < r.until))
+    expect(wide.length).toBeGreaterThan(0)
+    for (const a of halts) expect(a.gap).toBe(wide.includes(a) ? ARROW.close : ARROW.gap)
+    expect(ARROW.close).toBeGreaterThanOrEqual(80)
     // From the slam's hit to the fall the arrow rests for most of the time, so the gap is a real promise.
     let rests = 0
     for (let f = CUE.HIT2; f <= CUE.FALL; f++) if (halts.some((a) => f >= a.from && f <= a.to)) rests++
@@ -379,7 +409,7 @@ describe('the wounds of the boss arena in the film', () => {
     const cracks = [...slamCracks(), ...HOLES.flatMap((o) => cracksOf(o))]
     expect(cracks.length).toBeGreaterThan(30)
     for (const c of cracks) for (const q of c.pts) { const p = page(q.x, q.y); expect(nearArrow(p.x, p.y, c.born, 0), `crack at ${Math.round(p.x)},${Math.round(p.y)} from ${c.born}`).toBe(false) }
-    for (const pane of paneCuts()) for (const sh of pane.shards) { const p = page(sh.x, sh.y); expect(nearArrow(p.x, p.y, sh.born, 0), `shard at ${Math.round(p.x)},${Math.round(p.y)} from ${sh.born}`).toBe(false) }
+    for (const pane of paneCuts()) for (const sh of pane.shards) { const p = page(sh.x, sh.y); expect(nearArrow(p.x, p.y, sh.born, GLASS.clear - ARROW.gap), `shard at ${Math.round(p.x)},${Math.round(p.y)} from ${sh.born}`).toBe(false) }
   })
   it('keeps the glass few and small round the arrow: at most two pieces within 150 px of a place the film rests it, none longer than half the arrow', () => {
     for (const p of paneCuts()) {
@@ -404,4 +434,17 @@ describe('the wounds of the boss arena in the film', () => {
     }
   })
 
+  it('lets the power-up burst blow every shard and chip near the arrow outward, and leaves the rest where it lies', () => {
+    // (The Builder, 9:14 AM MT: the burst at 8747 to 8760 blows every shard and chip within about 160 px of the arrow outward.)
+    const a = arrowAt(CUE.POWERUP)!
+    for (let k = 0; k < 40; k++) {
+      const r = 8 + k * 6, t = k * 1.7, x = a.x + r * Math.cos(t), y = a.y + r * Math.sin(t)
+      expect(blownOut(x, y, CUE.POWERUP, k / 40)).toEqual({ x, y, z: 0 })
+      const end = blownOut(x, y, CUE.POWERUP + BURST.long, k / 40)
+      // Blown out of the reach, and not onto a place the arrow rests at later; what lay further off stays.
+      if (r < BURST.reach) { expect(Math.hypot(end.x - a.x, end.y - a.y)).toBeGreaterThanOrEqual(BURST.reach); expect(nearArrow(end.x, end.y, CUE.POWERUP)).toBe(false) }
+      else expect(end).toEqual({ x, y, z: 0 })
+      expect(end.z).toBe(0)
+    }
+  })
 })
