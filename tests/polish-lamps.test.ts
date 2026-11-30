@@ -102,7 +102,8 @@ describe('a ball over a window in the floor', () => {
     for (let f = 0; f < FRAMES; f++) {
       fresh.seek(f / 60)
       const saved = fresh['save']() as { page: { s: Record<string, unknown> } }
-      const { over: _count, ...rest } = saved.page.s
+      // `lit` is the memory of the film's limiter on a window's rise (the level each lit window showed on the last four steps). It belongs to the count and is left out with it, so the pin still says the rest of the state is as it was.
+      const { over: _count, lit: _lit, ...rest } = saved.page.s
       h.update(JSON.stringify({ ...saved, page: { ...saved.page, s: rest } }))
     }
     const state = h.digest('hex').slice(0, 16)
