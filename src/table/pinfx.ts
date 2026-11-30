@@ -142,7 +142,7 @@ export const BLACKOUT = {
 
 // The reply-all storm at the inbox: from the first of the events `from` before the fire is lit until the last `to` before it, at least `least` seconds.
 // The paper blizzard: `sheets` sheets fly out of the inbox, `burst` of them in the first `burstSeconds` and the rest through the storm; thrown `out` sideways and `up`, slowed by `drag`, then fluttering down at `fall`, swaying `sway` to the side; a sheet is `size` across and long, tumbles `tumble` times a second and lies where it lands until `settle` seconds after the storm, when all fade in `fade` seconds.
-// The lightning: a bolt jumps between two of the cups (the things whose id starts with `cups`) every `every` seconds and at every strike on a cup that comes at least `apart` seconds after the last such bolt; every `over`-th bolt, while the camera is within `overNear` balls of its cup, leaves the cups and arcs over the lens, `overClear` balls above it, to a place `overPast` times as far away; such a bolt is `overWide` times as wide, cut into `overPieces` pieces bent by `overJag` of its length, with `overForks` forks `overFork` of its length long; within `overFar` balls of the lens its pieces thin toward `overThin` of their width; a glow of `flash` balls stands at each end; it lives `bolt` seconds, is drawn in `pieces` pieces bent by `jag` of its length, arched `arch` of its length upward, `wide` across, from `high` over the floor, with `forks` forks that reach `fork` of its length, and is drawn anew `redraw` times a second.
+// The lightning: a bolt jumps between two of the cups (the things whose id starts with `cups`) every `every` seconds and at every strike on a cup that comes at least `apart` seconds after the last such bolt; every `over`-th bolt, while the camera is within `overNear` balls of its cup, leaves the cups and arcs over the lens, `overClear` balls above it, to a place `overPast` times as far away; such a bolt is `overWide` times as wide, cut into `overPieces` pieces bent by `overJag` of its length, with `overForks` forks `overFork` of its length long; within `overFar` balls of the lens its pieces thin toward `overThin` of their width; a glow of `flash` balls stands at each end; it lives `bolt` seconds, is drawn in `pieces` pieces bent by `jag` of its length, arched `arch` of its length upward, `wide` across, from `high` over the floor, with `forks` forks that reach `fork` of its length, and is drawn anew `redraw` times a second. In the film, where the lens is known, no piece of any bolt is wider (half width) than `seenWide` of its distance from the lens, and a piece longer than `overPiece` of that distance is cut again into at most `overCuts` short pieces, each kinked aside by up to `overKink` of its length; no fork leaves a bolt where it is thinned near the lens: so the bolt is a fine jagged thread however close the lens is, and never a straight bar across the picture.
 export const STORM = {
   from: ['inbox-take', 'ball-launch'],
   to: 'ball-gone',
@@ -178,14 +178,18 @@ export const STORM = {
   over: 3,
   overNear: 9,
   overPast: 2.2,
-  overClear: 1.2,
-  overWide: 0.55,
+  overClear: 1.6,
+  overWide: 0.4,
   overPieces: 34,
   overJag: 0.07,
   overForks: 7,
   overFork: 0.3,
   overFar: 5,
-  overThin: 0.2
+  overThin: 0.2,
+  overPiece: 0.03,
+  overCuts: 16,
+  overKink: 0.45,
+  seenWide: 0.012
 }
 
 // The cups answer a hit in the storm: at every strike on a cup (an id that starts with `STORM.cups`) from the storm's start until the first event `until` after it, the lamp in the cup's steel ring flashes for `lamp` seconds and throws `light` on the floor within `reach` balls from `lampHigh` balls up, and coffee splashes over the rim on the side away from the ball: `drops` drops (a soft hit to a hard one), thrown `out` and `up` balls a second, `side` to the sides, falling at `fall`, each `wide` across and drawn out `long` seconds of its flight, from `rim` of the lid's radius out, at the height the rim has at that moment (the cup hops); gone after `life` seconds. The lamp's light is also laid on the floor as a warm pool (added light hardly shows on a pale floor): for `pool` seconds, `poolWide` balls across (half width), `poolOff` of the cup's radius toward the ball, `poolLevel` thick in `poolColour` (no channel of it at full, so it clips nothing), thinner under the cup's plate, for the `pools` newest hits at most.

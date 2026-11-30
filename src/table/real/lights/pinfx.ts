@@ -716,7 +716,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
 }
 
 // What flies in the air at the plan's beats: the steam of the firehouse, the sparks of a blackout, the paper blizzard and the lightning of the reply-all storm, the fireworks of the riot. One more mesh of the same pieces, built only when the page hands over one of their shapes.
-const MOST_AIR = 1500
+const MOST_AIR = 2400
 const aired = new WeakMap<THREE.Object3D, Built>()
 const A: [number, number, number] = [0, 0, 0]
 
@@ -833,12 +833,18 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       const lens = ctx.byId.get('fx.hero')
       let over = false
       const eye: [number, number, number] = [0, 0, 0]
-      if ((v[6] ?? 0) > 0.5 && lens?.v && lens.v.length >= 3) {
+      // Where the film's lens is, so a bolt can be drawn as fine as the lens sees it.
+      let seen = false
+      if (lens?.v && lens.v.length >= 3) {
         const e = local(z, lens.v[0]!, lens.v[1]!, lens.v[2]!)
+        eye[0] = e[0]; eye[1] = e[1]; eye[2] = e[2]
+        seen = true
+      }
+      if ((v[6] ?? 0) > 0.5 && seen && lens?.v) {
+        const e = eye
         const flat = Math.hypot(e[0] - from[0], e[1] - from[1])
         if (flat > BALL && flat < STORM.overNear * BALL) {
           over = true
-          eye[0] = e[0]; eye[1] = e[1]; eye[2] = e[2]
           to = [from[0] + (e[0] - from[0]) * STORM.overPast, from[1] + (e[1] - from[1]) * STORM.overPast, from[2]]
           arch = Math.max(STORM.arch, (e[2] + STORM.overClear * BALL - from[2] - STORM.high * BALL) / (Math.sin(Math.PI / STORM.overPast) * flat * STORM.overPast))
           lightX = s.x + (lens.v[0]! - s.x) * 0.5
@@ -863,8 +869,24 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         at((i + 1) / pieces, shape * 53 + i + 1, B)
         // Close to the lens a piece is as thin in the picture as one among the cups: no broad white bar across the frame.
         const nearLens = over ? Math.min(1, Math.max(STORM.overThin, Math.hypot(P[0] - eye[0], P[1] - eye[1], P[2] - eye[2]) / (STORM.overFar * BALL))) : 1
-        put(P[0], P[1], P[2], B[0] - P[0], B[1] - P[1], B[2] - P[2], STORM.wide * BALL * (over ? STORM.overWide : 1) * nearLens, a01, chance(shape, 104 + i), 7, level, [])
-        if (i > 1 && i < pieces - 1 && chance(shape * 53 + i, 105) < (over ? STORM.overForks : STORM.forks) / pieces) {
+        // And a lens that is down among the cups sees every piece large: no piece is wider than `seenWide` of its distance from the lens, and one longer than `overPiece` of that distance is cut again into short kinked pieces, so the bolt is a fine jagged thread at any distance and never a straight bar.
+        const far = seen ? Math.hypot((P[0] + B[0]) / 2 - eye[0], (P[1] + B[1]) / 2 - eye[1], (P[2] + B[2]) / 2 - eye[2]) : 0
+        const thick = seen ? Math.min(STORM.wide * BALL * (over ? STORM.overWide : 1) * nearLens, far * STORM.seenWide) : STORM.wide * BALL
+        const pl = Math.hypot(B[0] - P[0], B[1] - P[1], B[2] - P[2])
+        const cuts = seen ? Math.min(STORM.overCuts, Math.max(1, Math.ceil(pl / (STORM.overPiece * far)))) : 1
+        if (cuts === 1) put(P[0], P[1], P[2], B[0] - P[0], B[1] - P[1], B[2] - P[2], thick, a01, chance(shape, 104 + i), 7, level, [])
+        else {
+          let qx = P[0], qy = P[1], qz = P[2]
+          for (let c = 1; c <= cuts; c++) {
+            const kink = c < cuts ? (pl / cuts) * STORM.overKink : 0
+            const nx = P[0] + (B[0] - P[0]) * c / cuts + sx * (chance(shape * 53 + i, 130 + c) - 0.5) * 2 * kink
+            const ny = P[1] + (B[1] - P[1]) * c / cuts + sy * (chance(shape * 53 + i, 130 + c) - 0.5) * 2 * kink
+            const nz = P[2] + (B[2] - P[2]) * c / cuts + (chance(shape * 53 + i, 140 + c) - 0.5) * 2 * kink
+            put(qx, qy, qz, nx - qx, ny - qy, nz - qz, thick, a01, chance(shape, 104 + i + c * 7), 7, level, [])
+            qx = nx; qy = ny; qz = nz
+          }
+        }
+        if (i > 1 && i < pieces - 1 && nearLens >= 1 && chance(shape * 53 + i, 105) < (over ? STORM.overForks : STORM.forks) / pieces) {
           // A fork: three shorter pieces off to one side.
           A[0] = P[0]; A[1] = P[1]; A[2] = P[2]
           const fx = (chance(shape * 53 + i, 106) - 0.5) * len * (over ? STORM.overFork : STORM.fork)
@@ -873,7 +895,7 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
           for (let k = 0; k < 3; k++) {
             const jx = fx / 3 + (chance(shape * 53 + i, 109 + k) - 0.5) * len * 0.08
             const jy = fy / 3 + (chance(shape * 53 + i, 113 + k) - 0.5) * len * 0.08
-            put(A[0], A[1], A[2], jx, jy, fz / 3, STORM.wide * BALL * 0.6, a01, chance(shape, 117 + k), 7, level * (0.8 - 0.2 * k), [])
+            put(A[0], A[1], A[2], jx, jy, fz / 3, Math.min(STORM.wide * BALL, thick) * 0.6, a01, chance(shape, 117 + k), 7, level * (0.8 - 0.2 * k), [])
             A[0] += jx; A[1] += jy; A[2] += fz / 3
           }
         }
