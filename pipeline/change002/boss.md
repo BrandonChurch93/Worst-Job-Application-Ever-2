@@ -1732,3 +1732,96 @@ Other findings.
 - The word on the button: step4's flat label cannot follow a body that rises, turns and bows. From FORMED - 70 in the film `wordAt` says show false and `dread.ts` sets the same word (copy key step4.submit, the shell's own type setter) as a child of the button, so it cannot move on the body. Live path untouched.
 - Black crack stars (`socketCracks`, `landCracks`, `footCracks` in `fx.ts`): not drawn in the film at any frame. The wreck helper's cracks do that work. Treads stay behind `setBossWounds`.
 - 5:52 AM MT ruling: nothing of the boss crosses the arrow from TURN 8683 to ROUND2 8868. The shot that was fired at TURN and split at POWERUP now fires at ROUND2 + 1 and is split at ROUND2 + 5 (`SPLIT_AT`), its rows in the list carry cue ROUND2. From TURN to ROUND2 the boss braces: body back 110, down 46, nose up 0.17, helm ajar, eye on the arrow. `cues.ts` still says "the boss fires" at TURN and "the gold burst splits the shot" at POWERUP; not my file.
+
+## 13:25Z
+
+- The three beams are tied to their rows in the list (cue BEAMS3): each row has its own beam. Thin line 8 frames, full beam 10 frames sweeping 0.56 rad to the target, on it at the row's frame, 0.04 rad past it in 2 frames, gone in 4 more. Sides: pillar.5 from above (toward the arrow's stand, ending short of it), pillar.0 and gun.3 together at 9364, pillar.2 last. They leave from under the hull (the core), 112 px up, and come down to 46 px.
+- Rim power 5, strength 1.6: at 3.4 and 2.4 the tops of the hull went lavender grey from any lens above 20 degrees.
+- The button has its own glow in the film (0.55 of its colour) so it stays orange in the body's shade.
+- Environment light on the dimmed metals scaled to 0.4 in the dark room.
+
+## 13:53Z (Builder's ruling of 6:28 AM MT and its three additions)
+
+- Order 0, "problems 1" (toNonIndexed on a geometry without an index): it was `armour.ts` line 125 of 61033209 (the core's crust, an icosahedron). Gone since 428cbb56. MEASURED on 59e0f407: problems [] after the site opens and after frames 7700, 7900 and 8234.
+- Where the word reads from: the word is not moved, so it reads the right way round from the body's +y flank only. MEASURED net yaw (console line in a scratch tree): pi at rest up to CRAWL (nose west, word reads from the south, as on the page), 132 deg at the slam (word reads from the south-west), 48.8 deg at 9130 and about -6 deg from 9300 (nose east, word reads from the north). After ROUND2 the fight moves the boss: page (827, 543) at 9130, (1024, 492) at 9300 and 9450. The list rows and the beams still start at home (960, 548): open.
+- Decision: in the slam's rise and in the roar the body rolls its top 0.62 rad toward the +y flank (`SHOWN` in `act.ts`) and bows 0.5 (slam) or 0.3 (roar). The camera takes a south-west lens for the slam and a north-west lens (free) for the roar; the hull does not spin. The raised leg at the slam is the front right one (`SLAMS.far`), behind the button from that lens.
+- Rim: the sky's colour only on faces that do not look up (`RIM.flat`), so the hull's top stays dark.
+- From above: feet set 0.36 further out from the hips (`TALL.spread`), ridge blades fanned outward and fore to aft (`ARMOUR.ridge.fan`), a hot line on top of every leg plate, fire licking up through the two vents beside the button (`ARMOUR.vents`), and a flickering pool of furnace light that drifts on the floor (`FURNACE.pool`, additive, scaled by `roomLightNow()`).
+- Helm: the faces where the halves meet are lined black with a hot line along each (`ARMOUR.helm.throat`), so the opening is a dark slot with a hot line inside.
+- Power-up: at POWERUP the boss rears 0.24 rad and steps 170 further back in 5 frames (`recoilAt`), and a gold lamp stands 330 px toward the arrow to light its near side.
+- Split shot: aims at the arrow's place at 8873 as the acting helper measured it (422, 470) and forks 60 px short of it (the aura's rim, radius ASSUMED until the acting helper says). Typed numbers until `arrowAt` (camera's path.ts) and the acting helper's aura export are in a join with this branch; I have neither file.
+- `cues.ts`: only the three `what` texts of TURN, POWERUP and ROUND2 changed, on the Builder's word; no number.
+- Health bar: its frame and fill are drawn in `src/arena/props.ts` (`makeBar`, `poseBar`), the arena helper's file. Not mine.
+
+## 14:36Z, after the Builder's ruling on the 14:10Z sheet (head bf08839b)
+
+- Black Submit at 7620. CAUSE MEASURED: the film's unfold starts at 7602 (tick 7506 + 1.6 s). From then `src/pages/step4/index.ts` leaves the page's cap out (`loose`), and with the look on it leaves the old rig out too; my model was shown only from the crack (`shown: f > 0`, the view's clock is 0 at the crack, 0.7 s later). So for 42 frames nobody drew the cap and the socket's black well showed. Not the room, not the sky. MEND in my file, film only: `shown` is true in the film from the first view; `wordOwn()` is true for the whole film so the word is my lit one from 7602; the word's size is divided by the button's own scale so it does not jump; the pill's own glow is `max(tall, TALL.ember * roomLightNow())`; its sky reflection is cut to `TALL.gloss` of itself in the film (that was the salmon).
+- Submit orange: his approved boss-turret-out.png measures (225, 118, 68) on the lit face (x 1040 to 1100, y 478 to 490), median of all orange in the pill's box (205, 101, 48). Mine at 8236 through the camera's row after the gloss cut: median (219, 123, 61). Before, at 8230 on my scratch lens: (231, 157, 132).
+- The veil at the roar: the arena's lava fire and jet smoke (four ways at 9130, numbers in my mail of 14:28Z). Mailed to the arena helper and the Builder.
+- The word is not moved or turned. The flank from which it lies level and clear is the body's +y side (az 90 rel); named to the camera helper. From behind (az 205 rel) the raised cannon's breech lies over it.
+- Blade tips: the round additive sprites are gone; each tip has a thin additive cone along the blade, twice the hot tip's width at its foot (`ARMOUR.glow`).
+- Shock: `SHOCK` and `shockAt(frame, which)` in src/boss/film/act.ts give the radius of the slam's and of the second stage's wall per frame. Drawn in marks.ts as a standing strip with a jagged top (hot at the foot, dust at the top) and a flat band of light on the floor, each once normal and once additive, the additive scaled by `roomLightNow()`. The slam's reaches 640 px at HIT2. It is not placed through the slab's carry: it is a passing wave, nothing that lies.
+- Roar: the two wings flare `SHOWN.wing` about their roots with the roar.
+- The wreck helper's branch edits my src/arena/wreck.ts (adds `setOldStands`). Left as it is for the join; I do not copy my wreck.ts over a join.
+
+## 15:10Z, after the Builder's ruling of 15:02Z
+
+- The health bar in the film is drawn at a fixed place on the picture. MEASURED on frames 9024, 9076 and 9503 at 1920 by 1080: its frame lies at x 589 to 1333, y 65 to 136 whatever the lens. So my lines of light (rocket streaks and heads, split shot, beams, sweep beam, tracers) are cut in the film inside that box and above it (`underBar` in `src/boss/look1/draw.ts`, the box is `SOLID.frame` of `src/boss/tune.ts`). Live nothing is cut. STATED: only checked in the hd format.
+- The thin upright line at 9503 across the bar was my rocket streak (drawn with the depth test off). MEASURED after: no line over or above the bar at 9076 and 9503.
+- Rocket marks: the plain red ring is gone. Before the hit a thin double ring closes in over 20 frames and blinks twice (30 frames in all). At the hit a ring flash, a band that runs out for 12 frames, then a ring of flames that cools over 260 frames and an ember ring that stays. All placed through the slab carry.
+- Roar at STAGE2 as ruled: gather 0 to 6 (blades fold 0.16 rad, body sinks 14), blades fan 6 to 15 with a lag of up to 2 frames by length and an overshoot, wings snap 10 to 16 with one shudder of 3 frames, helm parts by a slit of 0.2 rad from 14 to 22 with a white slab behind it and the core 1.6 times brighter. Held from 22 to 40, back by 54. The shock leaves the body at frame 14. The helm no longer opens wide at STAGE2. At the slam it still opens as on the tile the Builder took: asked.
+- Blades: a flat profile with a bevelled edge, two notches on the back, a hot strip along the edge only. The cone, the ember band, the hot tip and the tip sheath are gone.
+- Three long blades off the rear of the hull (640, 640 and 760 long) to break the outline from above. The body is not grown.
+- Slam shock: a ridge of dust with a jagged crest (120 falling to 70 high), 150 chips thrown as the front passes, a dark scorch band behind the front, a hot line at the front's foot, a pale flash for 3 frames only.
+
+## 15:40Z, after the mails of 15:20Z and 15:27Z
+
+- Pushed 5661d1a8 at 15:35:56Z. Checks on it: live frames 0 px, tsc EXIT 0, 28 test files EXIT 0. Sheet mailed 15:36Z.
+- The sweep's furrow (camera helper, yellow band on 8178 to 8258): its bed now cools to near black in under a second and only a thin broken ember core stays. Seen on 8190 through the camera's row: a dark furrow with a dashed ember line.
+- Round two's shot (Builder, 15:20Z): aimed at the spot the arrow stands on at the frame of firing, page (398, 455). MEASURED on the join: arrowAt(8869) is about (398.2, 455.1). The number is typed in SPLIT because src/boss/film/path.ts is not on my branch; to be an import once it is.
+- The shot now comes down to the floor there (it ended 40 over the floor and 60 short before). At the hit: a white flash 44 wide for 3 frames, 70 chips and 40 sparks thrown up for 44 frames, a scorch 125 across that stays, an ember centre that cools over 90 frames. A crater `shot.0` is added to the list of breaks (not named split.n, so the arena's geyser choice does not move). The two halves still fork from the hit to gun 0 and through pane 0.
+
+## 16:05Z, after the Builder's ruling of 15:41Z
+
+- Pushed 0e636300 at 15:52:53Z (checks on it: live frames 0 px, tsc EXIT 0, 28 test files EXIT 0).
+- Round two's shot now aims at the arrow's place at ROUND2, page (392, 451) (acting helper, 15:45Z: the ring is to be held there). MEASURED on the join: arrowAt(8868) is (391.9, 451.2).
+- (a) The helm never gapes in the film: the two halves part by 0.14 rad at most (the inner edges lift about 21 of the slit's 44) at the slam and at the roar, the white slab behind the slit and the eye's flare light up with it. The old opening with the cannon, the tell and the brace is gone from the helm.
+- (b) The bar in the film is the camera helper's src/boss/film/screen.ts (fixToScreen): its parts are drawn at order 9000 and above with the depth test always passing, so after my solid parts and over them. What touched it at 9503 was a blade standing behind it. Mended twice: all blades tuck 0.7 of the roar's fold through the volley (tuckAt), and every armour material (steel, hot lines, blade rims) is thinned out by a dither over 16 px that ends 12 px under the bar's lower rail (underRail, film only).
+- Roar in three beats (roarAct): wind-up frames 0 to 10 (body sinks 50, blades fold 0.3 rad, lights to a third), release from frame 11 (body up 26 past rest and 44 forward for about 6 frames, all blades to their widest plus 22 per cent within 4 frames, wings one frame later, slit and lights full, barrel kicks back 70 and returns), hold from frame 23 (plates rattle 4.5 px at 13.5 a second dying over about 20 frames, blades settle from the over-wide pose one after another over 14 frames by length).
+- Shock fronts (slam and roar) rebuilt as one kind: a thin white-yellow line on the floor with a short orange tail and a low glowing lip, dust behind it at most 35 per cent that ends between 560 and 700 px (slam) or 330 and 440 px (roar) from the boss, chips thrown ahead of the front, embers behind it. The roar's shock starts at frame 12, runs 20 frames and reaches 1300 px. shockAt('slam') is unchanged.
+- Blades: the rim (bevel) is polished steel so it takes the lava's and the sky's light, the two faces are two tones, three nicks toward the tip, the hot line ends at 0.8 of the length and the tip beyond is soot, the hot line's colour is kept inside the picture's range so that its edge is smoothed.
+
+## 16:15Z
+
+- MEASURED on the slam ring row at 1920 (arrow's brightest twentieth against the middle value of a 60 px band round it, /tmp/k2/arrow2.py): 8240 1.73, 8248 1.09 (the arrow is in the air in front of the burning boss there), 8252 1.75, 8254 1.54, 8256 1.70, 8258 1.52. Two to one is not reached on any of them. The floor by the lens is a pale grey (135 to 150 of 255) in the dark room, so a white arrow cannot reach 2 to 1 on it whatever the front does; the front itself costs about 0.2 at 8254.
+- Found on the sheet: in stage two the cannon stands 0.9 of the way to upright (ROAR.cannon), and from the camera's high roar row the barrel runs up behind the bar at 9130. Decision: lower that share until the barrel stays under the rail in the roar rows, and tell the Builder.
+- Found on the sheet: at 9020 one blade rises beside the bar's left end to the top of the frame, about 14 px clear of it. Not in front of it and not touching it. Left as it is and reported.
+- Blades: the rim now also carries a film-only line of light by where it faces (warm toward the floor, cool toward the sky, stronger at a grazing angle), since the room's own light is too low in the dark room to show a bevel.
+- Vent flames rebuilt: each is one tall tongue, three shorter ragged ones round it and a white heart, fading to red at the tips. They lean against the turn of the body (headingAt, frame against the frame before) and are pressed or stretched by the body's rise and fall (roar, slam). Both are read from the frame alone.
+- Rocket rings: three times as bright for their first 6 frames, back to their own strength over 5 more, then fading to half as they close; the dark ring under them stays.
+- Camera helper, 16:14Z: the flat dark plate at 9340 is the fight kit's stand-in beam box, which it will hide in the film from its own file. My beam does not lean on that box.
+
+## 16:28Z
+
+- Sheet of e90c5df7 mailed 16:20Z. e90c5df7 pushed 16:19Z (live frames 0 px, tsc EXIT 0, 28 test files EXIT 0).
+- Builder 16:19Z: the eighth join is at 17:00Z, push before it; the camera helper hides the fight kit's stand-in beam box in the film; after its head is mailed I draw the big-beam ranges and list other stand-in ids; the helm's glow stands behind the bar and the word at 9340.
+- MEASURED by switching (frame 9130): the two grey-white puffs right of the capsule are the two steam plumes of the turret bay (fx.ts, the two plume calls after the lock). The puff on the capsule's left end is not the guns' muzzle steam (switched off, still there).
+- Decision: in the dark room every puff of fx.ts (steam, dust) is toned down to a dark warm smoke by roomLightNow (film only), so that no pale puff lies over the capsule or under the bar.
+- Decision: ROAR.cannon 0.9 to 0.72. MEASURED on 9130 in the camera's high row: at 0.9 the barrel ran up behind the bar, at 0.45 it lay over the capsule, at 0.72 it leaves the frame at the top left clear of both.
+- The eye's flare is thinned under the bar's rail like the armour, and the eye's red streak fades out as the eye comes within 72 px of the rail (film only), for the helm behind the bar at 9340.
+- Acting helper 16:26Z: on 8872 to 8878 the arrow cannot be found under round two's beam. Decision: the beam is 9 wide in place of 20 and its tail runs in to the hit within 4 frames of landing, so that from 8877 only the two forks and the hit are left.
+
+## 16:36Z
+
+- Committed 95535abb (vent flames, rocket rings, bevel light, dark smoke, cannon 0.72, thinner round two beam with a tail that runs in, smaller chips). Check started 16:33:46Z.
+- The red shape behind the bar and the word at 9340, MEASURED by switching on that frame: not the cannon (hidden, shape stays), not the eye (hidden: only the two white spikes go, they are the eye's white pupil). STATED from the code: it is the helm's red slit lamp (armour.ts, material lamp), the only helm material that was not thinned under the rail. Now thinned under the rail with the pupil and the slit's white slab. Not in 95535abb; in the commit after it.
+- UNKNOWN still: the grey-white puff about 40 px under the bar at 9503. It is not a puff of fx.ts (those went dark in the same frame).
+
+## 16:46Z
+
+- 95535abb pushed 16:43Z (live frames 0 px, tsc EXIT 0, 28 test files EXIT 0).
+- Lead's ruling of 16:41Z on the sheet of e90c5df7: keep the helm, the stance of blades, the orange edge lines, the capsule. 1 roar as three pictures anyone can put in order (wind-up drops and pulls back at least 120 px on the frame, release lunges forward and up with the barrel jerking up and the core bright, hold shakes while the ring leaves). 2 blades with thickness, one lit and one shaded face, nicks, hot edge brightest at the tip. 3 cold blue-white rim along the upper outline, fill darker than the ground behind, capsule and core the two brightest warm things. 4 one clear roar ring that crosses the floor in 12 to 16 frames. 5 the arrow at the slam 2 to 1: say what I need from the acting and sky helpers. 6 a test: no blade pixel inside the bar's box in any film frame.
+- Roar, second pass: wind-up sinks 80 and pulls back 130, blades fold 0.5 rad, barrel droops 0.3 rad; release goes 120 forward and 70 up, barrel jerks up 0.32 rad and kicks back 70; hold rattles 8 px. TUCK.share lowered to 0.42 so the volley's tuck stays 0.21 rad as drawn.
+- Roar ring: runs at an even speed to 1300 px in 15 frames, keeps its full strength to three quarters of the way, front three times as wide as the slam's. shockAt('slam') is unchanged; shockAt('stage2') changed (the arena helper has the function's numbers from 15:54Z and must be told).
+- Sparks: 90 from the vents over the 30 frames after the release, rising and falling, film only.
+- Seen on 9130 before the push: the vent sparks draw as black specks over the capsule. Cause UNKNOWN. They are switched off (sparked -1) in this commit and mended after the join. The roar's chips started 156 px from the middle, inside the body; they now start 440 px out. At 9122 a barrel jerk of 0.32 rad put the barrel behind the bar's left end; the jerk is 0.1 rad.

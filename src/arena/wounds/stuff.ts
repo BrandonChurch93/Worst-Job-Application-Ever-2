@@ -3,7 +3,8 @@ import * as THREE from 'three'
 import { ARENA, PAGE, SLABS, inset } from '../layout'
 
 // What every wound reads for the picture now drawn: the film frame, what is left of the room's light for things that give no light of their own, and how dark the room is (0 day to 1 storm dusk).
-export const now = { frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 } }
+// burnt: where the boss came down (arena x, y), how far the burnt ground reaches, px, and how far it has cooled what glowed there (0 to 1).
+export const now = { frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) } }
 
 // Molten ground by its heat, 0 to 1: a dark crust, dull red, orange, yellow. White is kept for the arrow's beam and the boss's core.
 const LAVA = /* glsl */ `
@@ -147,6 +148,7 @@ uniform float uDim;
 uniform float uNight;
 uniform sampler2D uMap;
 uniform float uSlab;
+uniform vec4 uBurnt;
 varying vec4 vCol;
 varying vec4 vLife;
 varying vec2 vP;
@@ -155,13 +157,22 @@ void main() {
   float age = ( uFrame - vLife.x ) / 60.0;
   if ( age < 0.0 ) discard;
   // Only the part that lies on this slab's own top: the same drawing hangs on every slab, and each carries its share.
-  if ( abs( texture2D( uMap, ( vP + vec2( 960.0, 540.0 ) ) / vec2( 1920.0, 1080.0 ) ).r * 255.0 - uSlab ) > 0.5 ) discard;
+  // Its edge at the slab's edge is soft over a few px, not a stair of whole px: how many of five places round this one lie on the slab.
+  float onSlab = 0.0;
+  for ( int tap = 0; tap < 5; tap++ ) {
+    vec2 off = tap == 0 ? vec2( 0.0 ) : tap == 1 ? vec2( 2.2, 0.7 ) : tap == 2 ? vec2( -2.2, -0.7 ) : tap == 3 ? vec2( -0.7, 2.2 ) : vec2( 0.7, -2.2 );
+    onSlab += step( abs( texture2D( uMap, ( vP + off + vec2( 960.0, 540.0 ) ) / vec2( 1920.0, 1080.0 ) ).r * 255.0 - uSlab ), 0.5 );
+  }
+  if ( onSlab < 0.5 ) discard;
+  onSlab *= 0.2;
   // A cooling time below nothing marks a stain: it has no heat and ends in flecks.
   float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -age / max( 1e-3, vLife.y ) );
+  // Where the boss came down the ground is burnt out: what glowed there has cooled to a crust.
+  heat *= 1.0 - 0.88 * uBurnt.w * smoothstep( uBurnt.z, uBurnt.z * 0.6, distance( vP, uBurnt.xy ) );
 #ifdef GLOW
   // Added light: next to nothing by day, where the pale floor would hide it, the wound's own light in the dark room.
   // A mark whose third number is 2 is the flash of the blow itself: seen by day as well, gone in a few frames.
-  gl_FragColor = vec4( wLava( 0.3 + 0.5 * heat ) * heat * vCol.a * min( 1.0, vLife.z ) * ( vLife.z > 1.5 ? 0.55 + 0.45 * uNight : 0.03 + 0.97 * uNight * uNight ), 1.0 );
+  gl_FragColor = vec4( wLava( 0.3 + 0.5 * heat ) * heat * vCol.a * onSlab * min( 1.0, vLife.z ) * ( vLife.z > 1.5 ? 0.55 + 0.45 * uNight : 0.03 + 0.97 * uNight * uNight ), 1.0 );
 #else
   // What stays molten is not one flat colour: a dark crust in pieces with the bright melt between them.
   float crust = wNoise( vP * 0.17 ) * 0.7 + wNoise( vP * 0.47 ) * 0.3;
@@ -170,21 +181,44 @@ void main() {
   float dayCap = 0.54;
   if ( vLife.z > 2.5 ) {
     // A molten patch: a ragged outline, red at its edge, yellow at its heart, by day as well.
-    float k = vCol.a + 0.7 * ( crust - 0.5 );
-    a = smoothstep( 0.2, 0.34, k );
-    melt = heat * ( 0.42 + 0.9 * smoothstep( 0.3, 0.95, k ) );
-    dayCap = 0.86;
+    // It is a cluster of lumps, not one streak: fine noise breaks it up from within.
+    float k = vCol.a + 0.5 * ( crust - 0.5 ) + 0.8 * ( wNoise( vP * 0.31 + 3.0 ) - 0.5 ) + 0.45 * ( wNoise( vP * 0.9 ) - 0.5 );
+    a = smoothstep( 0.32, 0.44, k );
+    // A dark red edge, an orange body, and only the heart of it white-yellow.
+    melt = heat * ( 0.42 + 0.3 * smoothstep( 0.6, 0.9, k ) + 0.42 * smoothstep( 1.0, 1.25, k ) );
+    dayCap = 0.95;
   }
   vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
   // Soot does not end on a line: it breaks up into flecks where it thins.
   float ragged = smoothstep( 0.2, 0.5, a + 0.62 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.34 * ( wNoise( vP * 0.42 ) - 0.5 ) );
   if ( vLife.y < 0.0 ) {
     // Thin soot is a warm brown, thick soot a grainy char.
-    c = mix( vec3( 0.3, 0.235, 0.18 ), vCol.rgb * ( 0.7 + 0.9 * wNoise( vP * 0.9 ) ) + 0.05 * wNoise( vP * 0.21 ), smoothstep( 0.3, 0.8, a ) ) * uDim;
-    // No outline: the soot thins out softly and only its last breath breaks into flecks.
-    a = a * mix( 0.55 + 0.45 * ragged, 1.0, smoothstep( 0.45, 0.85, a ) );
+    // Thick char is rough: coarse lumps and fine grain, with paler ash lying in its heart.
+    float lump = 0.65 * wNoise( vP * 0.075 ) + 0.35 * wNoise( vP * 0.19 + 5.0 ), fine = wNoise( vP * 0.9 );
+    vec3 thick = vCol.rgb * ( 0.45 + 0.8 * fine + 0.7 * lump );
+    // Gravel: pale grit and dark pits in the char, at two sizes.
+    float grit = smoothstep( 0.6, 0.82, wNoise( vP * 0.55 + 7.0 ) ) + 0.6 * smoothstep( 0.66, 0.85, wNoise( vP * 0.24 + 13.0 ) );
+    float isChar = step( 0.012, vCol.r ) * step( vCol.r, 0.2 );
+    thick += vec3( 0.12, 0.11, 0.1 ) * grit * isChar * smoothstep( 0.6, 0.9, a );
+    thick *= 1.0 - 0.6 * smoothstep( 0.7, 0.9, wNoise( vP * 0.5 + 31.0 ) );
+    // A grain of a few px all through it: no flat fill.
+    thick *= 0.62 + 0.76 * wNoise( vP * 0.34 + 41.0 );
+    // Pale ash lies down the middle of the beam's path, in drifts.
+    float ash = smoothstep( 0.928, 0.955, a ) * smoothstep( 0.28, 0.62, lump ) * isChar;
+    thick = mix( thick, vec3( 0.4, 0.35, 0.285 ) * ( 0.62 + 0.5 * fine + 0.3 * grit ), 0.4 * ash );
+    c = mix( vec3( 0.3, 0.235, 0.18 ), thick, smoothstep( 0.3, 0.8, a ) ) * uDim;
+    // No outline, and no soft fog either: the edge is powder, broken up finely where the soot thins.
+    float powder = smoothstep( 0.25, 0.55, a + 0.5 * ( fine - 0.5 ) + 0.5 * ( wNoise( vP * 0.31 ) - 0.5 ) );
+    a = a * mix( ( 0.25 + 0.75 * ragged ) * ( 0.35 + 0.65 * powder ), 1.0, smoothstep( 0.6, 0.92, a ) );
   }
-  gl_FragColor = vec4( c, a * min( 1.0, 0.3 + age * 14.0 ) );
+  if ( vLife.y < -1.5 ) {
+    // Pale ash: a soft cream drift that thins in clouds, not on a line.
+    float drift = 0.6 * wNoise( vP * 0.03 + 17.0 ) + 0.4 * wNoise( vP * 0.11 + 3.0 );
+    c = vCol.rgb * ( 0.9 + 0.16 * wNoise( vP * 0.3 ) ) * ( 0.25 + 0.75 * uDim );
+    a = vCol.a * smoothstep( 0.12, 0.62, vCol.a + 0.7 * ( drift - 0.5 ) );
+    a *= smoothstep( 0.0, 1.6, age );
+  }
+  gl_FragColor = vec4( c, a * onSlab * min( 1.0, 0.3 + age * 14.0 ) );
 #endif
 }
 `
@@ -215,7 +249,7 @@ export function needSlabMap(): void {
 }
 export function markStuff(glow: boolean, slab: number): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 } }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
+    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uBurnt: now.burnt }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending
   })
@@ -284,7 +318,8 @@ void main() {
   float inward = ( under + side * smoothstep( -0.1, -0.5, vAt.x ) * deep ) * 0.8;
   col += wLava( 0.3 + 0.45 * heat ) * heat * inward * vLife.z * ( 0.3 + 0.7 * uNight );
   // The lava's light from below, as on the arena helper's slabs: it rises with the depth of a side and is strongest on the underside. The room's dark does not take it away.
-  col += vec3( 1.5, 0.42, 0.05 ) * uLava * ( 0.5 * under + side * pow( deep, 3.2 ) ) * ( 0.3 + 0.7 * max( 0.0, -n.z + 0.4 ) );
+  // (a piece that stands at no hot hole, its third number 0, lies on cold floor: next to no lava light under it)
+  col += vec3( 1.5, 0.42, 0.05 ) * uLava * ( 0.5 * under + side * pow( deep, 3.2 ) ) * ( 0.3 + 0.7 * max( 0.0, -n.z + 0.4 ) ) * mix( 0.12, 1.0, step( 0.5, vLife.z ) );
   gl_FragColor = vec4( col, 1.0 );
 }
 `

@@ -31,13 +31,13 @@ export const SWEEP = { from: 343, turn: 245, reach: 590, near: 130, wide: 24, to
 export const SLAM = { rear: 12, ring: 6, crater: 52, reach: 190, apart: 80 } as const
 export const THROW = { pane: 0, y: 527, pillar: 18, near: 290 } as const
 export const STRUCK = { dent: 100 } as const
-export const SPLIT = { x: 256, y: 384, short: 130, gun: 0, land: 2, step: 62, pit: 26, edge: 24, fire: 1, grow: 4 } as const
+export const SPLIT = { x: 392, y: 451, gun: 0, land: 2, step: 62, pit: 26, hit: 1.6, edge: 24, fire: 1, grow: 4 } as const
 export const SPLIT_AT = CUE.ROUND2 + SPLIT.fire + SPLIT.grow
 
 export function splitShot(): { at: { x: number; y: number }; up: { x: number; y: number }; down: { x: number; y: number }; reach: number } {
   const d = Math.hypot(SPLIT.x - HOME.x, SPLIT.y - HOME.y)
   const ux = (SPLIT.x - HOME.x) / d, uy = (SPLIT.y - HOME.y) / d
-  const at = { x: HOME.x + ux * (d - SPLIT.short), y: HOME.y + uy * (d - SPLIT.short) }
+  const at = { x: SPLIT.x, y: SPLIT.y }
   const g = ARENA.corners[SPLIT.gun]!
   const reach = Math.hypot(g.x - at.x, g.y - at.y)
   const up = { x: (g.x - at.x) / reach, y: (g.y - at.y) / reach }
@@ -145,6 +145,7 @@ function rows(): Row[] {
   const sp = splitShot()
   const corner = ARENA.corners[SPLIT.gun]!
   out.push({ thing: 'gun', arena: `gun.${SPLIT.gun}`, index: SPLIT.gun, cue: 'ROUND2', frame: SPLIT_AT + SPLIT.land, how: 'blown', x: corner.x, y: corner.y, fromX: sp.at.x, fromY: sp.at.y, r: ROCKETS.crater })
+  out.push({ thing: 'crater', arena: 'shot.0', index: out.length, cue: 'ROUND2', frame: SPLIT_AT, how: 'shot', x: sp.at.x, y: sp.at.y, fromX: HOME.x, fromY: HOME.y, r: SPLIT.pit * SPLIT.hit })
   const glass = pane(THROWN.pane)
   const first = (glass.x - sp.at.x) / sp.down.x
   out.push({ thing: 'pane', arena: THROWN.pane, index: glass.index, cue: 'ROUND2', frame: SPLIT_AT, how: 'blown', x: glass.x, y: sp.at.y + sp.down.y * first, fromX: sp.at.x, fromY: sp.at.y, r: 0 })

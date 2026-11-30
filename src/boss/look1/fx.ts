@@ -6,8 +6,10 @@ import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
 import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
 import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
+import { BRACE, recoilAt } from '../film/act'
 import { SLAM } from '../film/breaks'
 import { CUE, filmFrameNow } from '../film/cues'
+import { roomLightNow } from '../../arena/roomlight'
 
 // Everything round the body: the broken socket, the cracks where he lands, chunks, dust and smoke, bullets, flashes, the beam.
 // All of it is a pure function of the view and the seed: a puff's age is read from the view's own clocks, never kept.
@@ -29,6 +31,7 @@ const FILM_LIT = { core: { z: 52, colour: [1, 0.46, 0.12] as [number, number, nu
 const DUST: [number, number, number] = [0.42, 0.4, 0.37]
 const SMOKE: [number, number, number] = [0.018, 0.018, 0.02]
 const STEAM: [number, number, number] = [0.56, 0.57, 0.59]
+const DUSK = [0.38, 0.2, 0.1] as const
 const SHADE: [number, number, number] = [0.05, 0.048, 0.045]
 const SOOT: [number, number, number] = [0.006, 0.006, 0.006]
 
@@ -232,14 +235,17 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   marks.mesh.userData.endsAtSlab = true
   const lit = (c: [number, number, number], k: number): [number, number, number] => [Math.min(1, c[0] * k + 0.003), Math.min(1, c[1] * k + 0.003), Math.min(1, c[2] * k + 0.003)]
   // Each puff is laid twice, a darker underside and a lighter top pushed toward the light, and throws a faint shade on the ground: that is all its volume.
+  let dusk = 0
+  const dusky = (c: [number, number, number]): [number, number, number] => [c[0] * (1 - (1 - DUSK[0]) * dusk), c[1] * (1 - (1 - DUSK[1]) * dusk), c[2] * (1 - (1 - DUSK[2]) * dusk)]
   const smoke = {
     add(x: number, y: number, z: number, w: number, h: number, turn: number, colour: [number, number, number], a: number): void {
       if (a <= 0.003) return
       if (z > 6) shade.add(x + z * 0.32, y - z * 0.42, 1.2, w * 1.15, h * 1.15, turn, SHADE, a * 0.3)
-      soft.add(x + w * 0.05, y - h * 0.05, z, w, h, turn, lit(colour, 0.55), a)
-      soft.add(x - w * 0.07, y + h * 0.07, z + 0.4, w * 0.8, h * 0.8, turn + 1.7, lit(colour, 1.5), a * 0.85)
+      const tone = dusk > 0 ? dusky(colour) : colour
+      soft.add(x + w * 0.05, y - h * 0.05, z, w, h, turn, lit(tone, 0.55), a)
+      soft.add(x - w * 0.07, y + h * 0.07, z + 0.4, w * 0.8, h * 0.8, turn + 1.7, lit(tone, 1.5), a * 0.85)
     },
-    begin: (): void => { soft.begin(); shade.begin() }, end: (): void => { soft.end(); shade.end() }, dispose: (): void => { soft.dispose(); shade.dispose() }, mesh: soft.mesh
+    begin: (): void => { dusk = filmFrameNow() === null ? 0 : roomLightNow(); soft.begin(); shade.begin() }, end: (): void => { soft.end(); shade.end() }, dispose: (): void => { soft.dispose(); shade.dispose() }, mesh: soft.mesh
   }
   const glow = new Sprites(160, tex.blob, true, 50)
   const rings = new Sprites(24, tex.ring, true, 51)
@@ -487,6 +493,11 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
     if (ff !== null && ff >= CUE.FORMED && ff < CUE.DOWN) {
       const L = FILM_LIT
       lamp(p.x, p.y, L.core.z, L.core.colour, L.core.power[ff >= CUE.STAGE2 ? 1 : 0], L.core.reach)
+    }
+    const golden = ff === null ? 0 : recoilAt(ff)
+    if (golden > 0) {
+      const far = Math.hypot(view.arrow.x - 960 - p.x, 540 - view.arrow.y - p.y) || 1
+      lamp(p.x + ((view.arrow.x - 960 - p.x) / far) * BRACE.near, p.y + ((540 - view.arrow.y - p.y) / far) * BRACE.near, BRACE.high, BRACE.gold, BRACE.lamp * golden, BRACE.reach)
     }
     if (ff !== null) for (const blow of [{ at: CUE.SLAM + SLAM.rear, k: FILM_BLOW.slam }, { at: CUE.DOWN, k: FILM_BLOW.down }]) {
       const age = (ff - blow.at) / FILM_HURT.fps
