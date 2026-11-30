@@ -13,7 +13,7 @@ import { BEAM } from '../../boss/finish/fx'
 import { clearSpot as clearOf } from '../../boss/spot'
 import { BREAKS, buttonAt, SIZE, WORD, wordAt } from '../../boss/look1/pose'
 import { keepView, LEAD, setBar, setFinish, setLive, setView, viewOf } from '../../boss/viewof'
-import { filmFrameNow, filmFrameOf } from '../../boss/film/cues'
+import { CUE, filmFrameNow, filmFrameOf } from '../../boss/film/cues'
 import { keepLens } from '../../boss/film/screen'
 import { sceneFades, sceneRow, sceneShot } from '../../boss/film/shots'
 import { words as wordsOf } from '../../shell/words'
@@ -122,6 +122,8 @@ for (let y = 220; y <= 1000; y += 130) for (let x = 140; x <= 1780; x += 205) ST
 const FORM_OFF = UNFOLD.crack
 const BAR = { x: 604, right: 1320, label: 6 } as const
 const KEPT = ['health', 'submit', 'defeated', 'fight-type']
+// In the film the page's header (title, rule, step row) leaves the picture as a move up the page between these frames, this far (page px), and is left out from then until the press.
+const CHROME_OUT = { from: CUE.ARRIVAL + 56, to: CUE.FORMED - 6, far: 2200 } as const
 const ofHeader = (id: string): boolean => id === 'header-title' || id === 'header-rule' || id.startsWith('progress-')
 
 const fresh = (mode: Mode): State => ({ mode, time: 0, stage: 'verify', t: 0, ticked: -1, since: -1, selfTick: false, cracked: false, opened: false, fight: null, from: null, inSocket: false, pressed: -1, struck: -1, skipping: false, damaged: false, done: false, cue: 0, busy: 0, mad: -1, last: -9, cx: 700, cy: 820, away: 0, turned: -1, asked: false, alone: 0, drifted: 0, led: false, px: 0, py: 0, gold: -1, charge: -1, own: false, freed: false, swell: false, said: 0, due: -1, round: -1, fired: -1, lag: 0, shot: 0, blown: false, gainFrom: 0, gainT: -1, fig: null, fin: { power: -1, arms: -1, charge: -1, thrust: -1, fire: -1, walk: -1, kneel: -1, fist: -1, walked: 0, pace: 0, x: 0, y: 0, tx: 0, ty: 0, held: false }, dash: 0, close: 0, end: null, burn: null, left: -1, clock: -1, base: -1, fell: -1 })
@@ -916,6 +918,9 @@ export function makePage(): PageLogic {
       const up = barLift()
       if (s.away > 0) {
         const far = gone() * SCREEN_H
+        const f = filmFrameNow()
+        const u = f !== null && s.mode === 'film' && !s.inSocket ? Math.min(1, Math.max(0, (f - CHROME_OUT.from) / (CHROME_OUT.to - CHROME_OUT.from))) : 0
+        const lift = u * u * (3 - 2 * u)
         for (let i = out.length - 1; i >= first; i--) {
           const shape = out[i]!
           if (shape.id.startsWith('health-')) {
@@ -926,6 +931,12 @@ export function makePage(): PageLogic {
               shape.w = t.w
             } else shape.x += barShift()
             shape.moved = true
+          } else if (lift > 0 && ofHeader(shape.id)) {
+            if (lift >= 1) out.splice(i, 1)
+            else {
+              shape.y -= lift * CHROME_OUT.far
+              shape.moved = true
+            }
           } else if (!kept.has(shape.id) && !shape.id.startsWith('submit') && !ofHeader(shape.id)) {
             if (s.away >= 1) out.splice(i, 1)
             else {
