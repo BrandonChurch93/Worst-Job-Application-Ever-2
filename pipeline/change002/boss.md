@@ -1600,3 +1600,13 @@ JOIN-2 measured 23:38Z on 7d3a4569 (the BEHIND camera moved): face at 9845 69.6 
 - Ground: ROOM.gap keeps the ground dark under the tube, wash 0.4, burn 0.3.
 - Decision: the pieces' flight along the beam is not changed in this push; the lower band of the tube still reads paler than the upper one where other light lies over it (STATED from columns on 9866 and 9892).
 - Checks: 15 test files EXIT 0 (196 passed), TSC EXIT 0.
+
+## 03:37Z, fourth pass pushed (47401cb7), measured
+- Holds k-charge df2029bb and k-acting f16d398b. Checks on the joined tree: 20 test files EXIT 0 (248 passed), TSC EXIT 0.
+- The tube leaves the hands at their own height and climbs to 1.14 radii over the ground within 2.6 radii (uRise), so the root stays on the hands.
+- MEASURED, 9866, column x 1040 of 1920 (mean of 7 px): halo and rim above luma 115 to 157, band above 181 to 203, core 254, band below 202, rim below 104, gap 12 to 28, ground beyond the gap 44 to 70. The ground's pool is NOT at most half the rim there. The white reaches 0.84 of the half width below against 0.49 above at that column (it lies in the climb next to the hands).
+- MEASURED, 9863 from behind, white body across its line: 110 px at the far end, 143 px in the middle, 124 to 141 px at the hands' end (the boss covers part of it). At ba48305d: 102, 100 to 132, 108 to 130.
+- MEASURED live, software renderer, 4 cores, 960 by 540, warmed, pace 5 (the times say nothing about a graphics card; only the comparison counts). Beam frames, fire to break 5 + 0.3 s: low median 1,649.9 ms (ba48305d 1,549.9), longest 3,099.9 at 54.0 s (one frame, script 20.5 ms); medium median 2,124.9, longest 2,449.9; high median 2,291.6, longest 3,066.6. Fire frame script: low 95.3 ms (was 84.3), medium 100.1, high 102.9. Programs made from finish-arms on: low 4, medium 10, high 9, all between 50.9 and 51.6 s in the charge, none in the beam frames, none of the tube's.
+- Levels: low drops the halo and one body tongue (4 of 5); the veil, both walls, the head and the breakers stay at every level.
+- Not done: pass line (c); the pieces' flight along the beam; a thin ring round the hull on 10006 (seen on ba48305d too, source UNKNOWN); a thin arc at the hands in the HIT view (seen on ba48305d too, source UNKNOWN); tongues in the pushed-in ROOM view are 1 or 2 in view, not 5 to 7; the head's front at 9846 is pale and see-through, not brightest at its centre; scorch map half size and its growth under the tube.
+- figure.ts: this branch carries NEEDS commits 09b83d00, 735cd9d6 and 8d618371 there and adds nothing more.
