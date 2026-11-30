@@ -11,6 +11,9 @@ import { rise, seamLight } from './change'
 import { makeFinish, type BeamDriver } from './finish'
 import { groundSteps } from './ground'
 import { studio } from '../post/studio'
+import { makeBeyond, type Beyond } from './beyond'
+import { filmFrameNow } from '../boss/film/cues'
+import { roomDimNow, roomLightApply } from './roomlight'
 import { ARENA, EYE, PAGE, PANES, PILLARS } from './layout'
 import { gunsSteps, makeBar, makeKit, makePanes, makePillars, poseBar, poseGun } from './props'
 import { makeWreck } from './wreck'
@@ -74,6 +77,8 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
   yield
   const finish = makeFinish(seed, kit, ground.wounds)
   root.add(ground.object, pillars.object, panes.object, guns.object, bar.bar.root, wreck.object, finish.object)
+  let beyond: Beyond | null = null
+  let dimmed = false
 
   const pose = (view: BossView, _dt?: number, light?: Light): void => {
     const t = view.time
@@ -101,6 +106,23 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
     const faded = o.fade?.() ?? null
     wreck.pose(view, light, faded)
     finish.pose(view, light, o.beam)
+    if (filmFrameNow() !== null && root.parent) {
+      if (!beyond) beyond = makeBeyond(seed)
+      if (beyond.object.parent !== root.parent) root.parent.add(beyond.object)
+      beyond.object.position.copy(root.position)
+      beyond.object.quaternion.copy(root.quaternion)
+      beyond.object.scale.copy(root.scale)
+      beyond.pose(view, o.upright?.() ?? 0)
+      const dim = roomDimNow()
+      roomLightApply()
+      dimmed = true
+      kit.glass.emissiveIntensity *= dim
+      kit.glass.color.multiplyScalar(dim * dim)
+    } else {
+      if (beyond) beyond.object.visible = false
+      if (dimmed) roomLightApply()
+      dimmed = false
+    }
     const lit = 1 - 0.6 * Math.min(1, Math.max(0, o.shade?.() ?? 0))
     kit.standing.color.copy(metal.colour).multiplyScalar(lit)
     kit.standing.envMapIntensity = metal.mirrored * lit
@@ -174,6 +196,8 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
       bar.dispose()
       wreck.dispose()
       finish.dispose()
+      beyond?.object.removeFromParent()
+      beyond?.dispose()
       kit.own.forEach((m) => m.dispose())
       ghosts.forEach((m) => m.dispose())
       glasses.forEach((g) => g.forEach((m) => m.dispose()))
