@@ -129,6 +129,7 @@ export const FIRE = {
   thrust: 0.2, // s after the mark at which the hands are furthest out
   settle: 0.48,
   open: 0.1, // s the beam takes to open
+  first: 1 / 120, // s of its opening the beam has behind it on the frame it leaves, at the least: it is seen leaving on that frame, not one later
   shove: 38, // px a full blast shoves the figure back
   slide: 0.09, // s, the time constant of the skid of both feet as the beam kicks
   skid: 0.12, // the share of the shove that skid makes; the rest is given a step at a time
@@ -432,11 +433,12 @@ export function finishState(i: FinishInput): FinishState {
       const aim = Math.atan2(to.y - b.y, to.x - b.x)
       // A beam that leaves on the mark opens fastest in its first frame: it is seen at once.
       const grow = (u: number): number => (lead > 0 ? smooth(u) : 1 - (1 - u) ** 3)
-      const open = grow(span(fired, lead, lead + FIRE.open)) * push
+      const lit = Math.max(fired - lead, FIRE.first)
+      const open = grow(span(lit, 0, FIRE.open)) * push
       // The ball does not go out before the beam is there: it is spent into the beam as it opens.
-      const opening = grow(span(fired, lead, lead + FIRE.open))
+      const opening = grow(span(lit, 0, FIRE.open))
       if (opening < 1) fx.ball = { x: b.x, y: b.y, z: b.z, size: sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * shot) * (1 - 0.4 * opening), glow: clamp01(0.35 + 0.65 * shot) * 1.5 * (1 - opening) }
-      if (open > 0.002) fx.beam = { x: b.x, y: b.y, z: b.z, aim, open, power: shot, age: fired - lead, keep: i.button ? { x: i.button.x, y: i.button.y, w: i.button.w ?? 110, h: i.button.h ?? (i.button.w ?? 110) * 0.36 } : null }
+      if (open > 0.002) fx.beam = { x: b.x, y: b.y, z: b.z, aim, open, power: shot, age: lit, keep: i.button ? { x: i.button.x, y: i.button.y, w: i.button.w ?? 110, h: i.button.h ?? (i.button.w ?? 110) * 0.36 } : null }
       fx.aura = CHARGE.aura * shot * push
       fx.crackle = shot * push
       pose.rise += SHUDDER.tip * rattle * Math.sin(beat)
