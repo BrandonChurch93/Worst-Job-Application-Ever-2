@@ -64,16 +64,19 @@ describe('the geysers', () => {
       expect(lavaAt(g.frame).lava).toBeGreaterThan(0)
     }
   })
-  it('stand at nothing before their frame, at full height while they jet, and stay as a low fountain to the end of the scene unless the arrow comes by later', () => {
+  it('stand at nothing before their frame, at full height while they jet, and fall back into their pools: a burst, not a fountain that stands to the end', () => {
     for (const g of list) {
       expect(geyserUp(g, g.frame - 1)).toBe(0)
       expect(geyserUp(g, g.frame + 0.6 * g.jet * SCENE.fps)).toBeGreaterThan(0.9)
-      // A fountain stays to the end; one in the way the arrow takes later dies out after its jet.
-      const end = geyserUp(g, SCENE.last)
-      if (g.stays) {
-        expect(end).toBeGreaterThan(0.08)
-        expect(end).toBeLessThan(0.3)
-      } else expect(end).toBe(0)
+      // Down within its jet, its fall and what it takes to die; nothing of the column is left at the end. Its pool stays.
+      expect(geyserUp(g, g.frame + (g.jet + LAVA.geyser.fall + GEYSERS.dies) * SCENE.fps + 1)).toBe(0)
+      expect(geyserUp(g, SCENE.last)).toBe(0)
+    }
+  })
+
+  it('never has more than a few standing tall at one frame', () => {
+    for (let frame = SCENE.first; frame <= SCENE.last; frame++) {
+      expect(list.filter((g) => geyserUp(g, frame) > 0.5).length, `frame ${frame}`).toBeLessThanOrEqual(GEYSERS.most)
     }
   })
 })

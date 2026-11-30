@@ -36,7 +36,7 @@ export const FIRE = {
   // Embers: how many, how fast they rise (px a second), how long each lives.
   embers: { count: 260, rise: [50, 130] as readonly [number, number], life: [2.2, 4.6] as readonly [number, number], size: [1.1, 2.6] as readonly [number, number] },
   // Smoke and ash from the lake: how many puffs, how long each lives, how big it gets.
-  ash: { count: 46, life: 5.2, size: [44, 120] as readonly [number, number], rise: 62 }
+  ash: { count: 46, life: 5.2, size: [30, 74] as readonly [number, number], rise: 62 }
 } as const
 
 const wx = (x: number): number => x - PAGE.w / 2
