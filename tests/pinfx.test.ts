@@ -1,8 +1,8 @@
 // The effects of the pinball scene hang on the scene's events by kind and id, never on a frame number, and they are in the film alone.
 import { describe, expect, it } from 'vitest'
-import { BALL, floorZ, tierAt } from '../src/table/layout'
-import { TOWN, BLACKOUT, FIRE, STORM, TRACK, TRAIL, WORKS } from '../src/table/pinfx'
-import { boltsOf, burning, burnsOf, BURNS, darkAt, darksOf, DARKS, EVENTS, lampsAt, marksOf, pinfxShapes, pinfxStep, stormOf, STORMED, townOf, TOWNS, wasAt, worksOf, type SceneEvent } from '../src/pages/step3/pinfx'
+import { BALL, floorZ, table, tierAt } from '../src/table/layout'
+import { TOWN, BLACKOUT, CUP, FIRE, STORM, TRACK, TRAIL, WORKS } from '../src/table/pinfx'
+import { boltsOf, burning, burnsOf, BURNS, cupsOf, CUPPED, darkAt, darksOf, DARKS, EVENTS, lampsAt, marksOf, pinfxShapes, pinfxStep, stormOf, STORMED, townOf, TOWNS, wasAt, worksOf, type SceneEvent } from '../src/pages/step3/pinfx'
 import type { Shape } from '../src/stage/types'
 
 const ev = (second: number, kind: string, ball = 0, more: Partial<SceneEvent> = {}): SceneEvent => ({ frame: 0, second, kind, ball, ...more })
@@ -153,6 +153,36 @@ describe('the beats of the plan', () => {
     expect(works.filter((w) => w[6] === 1).map((w) => [w[0], w[1], w[2]])).toEqual([[13, 4, 44]])
     expect(stormOf([ev(1, 'firehouse-kick'), ev(2, 'ball-launch', 1)])).toBeNull()
     expect(STORMED).not.toBeNull()
+  })
+
+  it('makes a cup answer every hit in the storm, away from the ball, and no bolt for every hit of a rattling ball', () => {
+    const cups = table.bumpers.filter((b) => b.id.startsWith(STORM.cups))
+    const cup = cups[1]!
+    const moved = [ev(2, 'inbox-take', 0, { x: 14, y: 30 }), ev(2.2, 'ball-launch', 1), ev(1.5, 'strike', 0, { id: cup.id, x: cup.c[0] - 1.25, y: cup.c[1], hard: 3 }), ev(6, 'ball-gone', 1), ev(6.4, 'tier-fall'), ev(7, 'strike', 0, { id: cup.id, x: cup.c[0], y: cup.c[1] + 1.25 }), ev(10, 'firehouse-kick'), ev(20, 'drain')]
+    // Five hits of one ball in a rattle, 0.03 s apart, and one on something that is no cup.
+    for (let i = 0; i < 5; i++) moved.push(ev(3 + i * 0.03, 'strike', 0, { id: cup.id, x: cup.c[0], y: cup.c[1] - 1.25, hard: 3 }))
+    moved.push(ev(3.5, 'strike', 0, { id: 'office.sling.right', x: 1, y: 1 }))
+    moved.sort((p, q) => p.second - q.second)
+    const storm = stormOf(moved)!
+    const hits = cupsOf(moved, storm)
+    // Every hit on a cup in the storm, none before it and none after the fall to the next tier.
+    expect(hits.length).toBe(5)
+    expect(hits.every((h) => h[0]! >= 3 && h[0]! < 3.2 && h[1] === 1 && h[4] === 3)).toBe(true)
+    // The ball came from above the cup on the page, so the coffee goes down the page.
+    expect(hits.every((h) => Math.abs(h[2]!) < 1e-9 && Math.abs(h[3]! - 1) < 1e-9)).toBe(true)
+    const timed = Math.ceil((storm[1]! - storm[0]!) / STORM.every)
+    expect(boltsOf(moved, storm).length).toBe(timed + Math.ceil((4 * 0.03 + 1e-9) / STORM.apart))
+    expect(cupsOf(moved, null)).toEqual([])
+    // On the film's own list: as many answers as there are strikes on the cups in the storm, read by kind and id.
+    const until = EVENTS.find((e) => e.kind === CUP.until && e.second > STORMED![0]!)?.second ?? STORMED![1]!
+    expect(CUPPED.length).toBe(EVENTS.filter((e) => e.kind === 'strike' && (e.id ?? '').startsWith(STORM.cups) && e.second >= STORMED![0]! && e.second <= until).length)
+    expect(CUPPED.length).toBeGreaterThan(0)
+    const out: Shape[] = []
+    pinfxShapes(out, [0, 0, 0], CUPPED[0]![0]! + CUP.life / 2)
+    expect(out.some((s) => s.id === `pinfx.cup.${CUPPED[0]![5]!}`)).toBe(true)
+    const late: Shape[] = []
+    pinfxShapes(late, [0, 0, 0], CUPPED[CUPPED.length - 1]![0]! + CUP.life + 0.01)
+    expect(late.some((s) => s.id.startsWith('pinfx.cup.'))).toBe(false)
   })
 
   it('scorches a trail where a burning ball rolls on the floor, and keeps at most TRAIL.points of it', () => {

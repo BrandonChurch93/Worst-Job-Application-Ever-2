@@ -141,7 +141,7 @@ export const BLACKOUT = {
 
 // The reply-all storm at the inbox: from the first of the events `from` before the fire is lit until the last `to` before it, at least `least` seconds.
 // The paper blizzard: `sheets` sheets fly out of the inbox, `burst` of them in the first `burstSeconds` and the rest through the storm; thrown `out` sideways and `up`, slowed by `drag`, then fluttering down at `fall`, swaying `sway` to the side; a sheet is `size` across and long, tumbles `tumble` times a second and lies where it lands until `settle` seconds after the storm, when all fade in `fade` seconds.
-// The lightning: a bolt jumps between two of the cups (the things whose id starts with `cups`) every `every` seconds and at every strike on a cup; it lives `bolt` seconds, is drawn in `pieces` pieces bent by `jag` of its length, arched `arch` of its length upward, `wide` across, from `high` over the floor, with `forks` forks that reach `fork` of its length, and is drawn anew `redraw` times a second.
+// The lightning: a bolt jumps between two of the cups (the things whose id starts with `cups`) every `every` seconds and at every strike on a cup that comes at least `apart` seconds after the last such bolt; every `over`-th bolt, while the camera is within `overNear` balls of its cup, leaves the cups and arcs over the lens, `overClear` balls above it, to a place `overPast` times as far away; a glow of `flash` balls stands at each end; it lives `bolt` seconds, is drawn in `pieces` pieces bent by `jag` of its length, arched `arch` of its length upward, `wide` across, from `high` over the floor, with `forks` forks that reach `fork` of its length, and is drawn anew `redraw` times a second.
 export const STORM = {
   from: ['inbox-take', 'ball-launch'],
   to: 'ball-gone',
@@ -165,14 +165,23 @@ export const STORM = {
   pieces: 14,
   jag: 0.18,
   arch: 0.25,
-  wide: 0.2,
+  wide: 0.1,
   high: 1.15,
   forks: 4,
   fork: 1.1,
   redraw: 30,
   colour: [0.55, 0.85, 1.7],
-  light: 2.4
+  light: 3.2,
+  apart: 0.09,
+  flash: 1,
+  over: 3,
+  overNear: 9,
+  overPast: 2.2,
+  overClear: 1.2, overWide: 0.55
 }
+
+// The cups answer a hit in the storm: at every strike on a cup (an id that starts with `STORM.cups`) from the storm's start until the first event `until` after it, the lamp in the cup's steel ring flashes for `lamp` seconds and throws `light` on the floor within `reach` balls from `lampHigh` balls up, and coffee splashes over the rim on the side away from the ball: `drops` drops (a soft hit to a hard one), thrown `out` and `up` balls a second, `side` to the sides, falling at `fall`, each `wide` across and drawn out `long` seconds of its flight, from `rim` of the cup's radius out and `tall` pixels over the floor; gone after `life` seconds.
+export const CUP = { until: 'tier-fall', life: 0.5, lamp: 0.16, light: 3.4, reach: 2.6, lampHigh: 0.2, lampColour: [1, 0.84, 0.58], lampWide: 0.85, drops: [3, 7], out: [1, 4.4], side: 1.3, up: [2.5, 7.5], fall: 26, wide: [0.04, 0.12], long: 0.075, rim: 0.85, tall: 84, coffee: [0.1, 0.045, 0.018], foam: [0.42, 0.27, 0.14] }
 
 // The fireworks of the riot. Over the roofs: one at every `tenth` strike after the event `from` (the riot), `most` of them at most and none before it (none at all now: no coloured firework stands over the burning town), at a place over the tier the strike was on, `high` over its floor, after a rocket has climbed for `climb` seconds. And a burning steel ball bursts into one where it goes (`gone`). Each has `stars` stars thrown `out`, slowed by `drag`, falling at `fall`, living `seconds`, `wide` across and drawn `long` seconds of their speed long, in one of `colours`; its flash lights the table by `light`. At `gone` no stars are drawn (the pinball scene's own burst is the burst there): `embers` embers leave the place instead, thrown `emberOut` sideways and `emberUp` upward, falling at `emberFall`, living `emberLife` seconds, `emberWide` across and drawn `emberLong` seconds of their speed long, so they arc, fall and die; no two are a size (many small, a few large) and they are nearly round.
 export const WORKS = {

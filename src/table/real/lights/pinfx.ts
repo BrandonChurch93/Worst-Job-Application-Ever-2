@@ -5,7 +5,7 @@ import type { RealContext } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 import { zoneAt } from '../../draw'
 import { BALL } from '../../layout'
-import { BLACKOUT, CALM, chance, COMET, FIRE, RAIL, TOWN, FLAME_CLEAR, FLAME_STEEL, LIGHT_CLEAR, LIGHT_STEEL, ROOT_CLEAR, SCORCH, STEAM, STORM, TRACK, TRAIL, WORKS } from '../../pinfx'
+import { BLACKOUT, CALM, chance, COMET, CUP, FIRE, RAIL, TOWN, FLAME_CLEAR, FLAME_STEEL, LIGHT_CLEAR, LIGHT_STEEL, ROOT_CLEAR, SCORCH, STEAM, STORM, TRACK, TRAIL, WORKS } from '../../pinfx'
 import { local, zones, type Zone } from '../zone'
 
 const BALLS = 8
@@ -59,7 +59,7 @@ void main() {
   c.xyz += toEye * uOver * step(0.5, aP.w) * step(aP.w, 1.5) * (1.0 - smoothstep(0.0, 0.3, aQ.z));
   vec3 ax = (modelViewMatrix * vec4(aAxis, 0.0)).xyz;
   // The corona is a round piece whose axis is the way the ball goes, as the camera sees it.
-  float round = max(step(dot(aAxis, aAxis), 0.000001), step(10.5, aP.w));
+  float round = max(step(dot(aAxis, aAxis), 0.000001), step(10.5, aP.w) * step(aP.w, 12.5));
   float full = length(ax);
   vGo = full > 0.0001 ? ax.xy / full : vec2(0.0);
   // A flame that stands on a roof is seen end-on from above: there it is leaned toward the top of the picture by uLean of its length, so the camera still sees a flame and not a dot.
@@ -98,6 +98,7 @@ uniform vec3 uBolt;
 uniform float uDark;
 uniform float uComet;
 uniform float uBall;
+uniform vec3 uFoam;
 uniform vec3 uRail;
 uniform float uSteelDim;
 uniform float uCrowd;
@@ -243,6 +244,13 @@ void main() {
     float ends = smoothstep(0.0, 0.05, vUv.y) * (1.0 - smoothstep(0.95, 1.0, vUv.y));
     a = core * level;
     rgb = (vec3(1.6, 1.6, 1.7) * core + uBolt * glow * (1.0 - core) * mix(0.75, 1.0, ends)) * level;
+  } else if (kind > 12.5) {
+    // A drop of coffee: a dark brown bead drawn out along its flight, with a paler crest, solid, so it reads on a bright floor and on a white lid.
+    vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0);
+    float n = fbm(q * 2.1 + seed * 23.0);
+    float d = 1.0 - length(vec2(q.x / mix(0.4, 1.0, smoothstep(0.0, 0.8, vUv.y)), q.y)) - 0.2 * n;
+    a = smoothstep(0.0, 0.3, d) * level;
+    rgb = mix(vQ.yzw, uFoam, smoothstep(0.45, 0.8, d) * smoothstep(0.1, 0.7, q.y) * 0.55) * a;
   } else if (kind > 11.5) {
     // The bloom behind the standing ball: white-gold, brightest toward the top, with no outline and no closed shape; nothing of it is drawn over the ball itself.
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0) * vQ.w;
@@ -326,7 +334,7 @@ void main() {
   // The ball with the arrow stays clear of it all.
   float front = smoothstep(uBerth.x, uBerth.y, off);
   float behind = smoothstep(0.0, uBerth.x, vHero.z - vView.z) * uBehind;
-  float keep = kind > 10.5 ? 1.0 : mix(1.0, max(front, behind), uGuard);
+  float keep = kind > 10.5 && kind < 12.5 ? 1.0 : mix(1.0, max(front, behind), uGuard);
   // In the comet the ball's rim is seen all the way round: its fire is thin where it crosses the rim.
   float cmk = kind > 0.5 && kind < 1.5 ? clamp(vQ.w, 0.0, 1.0) : 0.0;
   keep = min(keep, mix(1.0, mix(0.22, 1.0, smoothstep(uBerth.x * 1.12, uBerth.x * 1.6, off)), cmk * uGuard));
@@ -361,7 +369,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uWay: { value: new THREE.Vector3() } },
+    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uWay: { value: new THREE.Vector3() } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -787,7 +795,24 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       const id = Math.round(v[1]!)
       const shape = id * 37 + Math.floor(v[2]! * STORM.redraw)
       const from = local(z, s.x, s.y, s.z0)
-      const to = local(z, v[3]!, v[4]!, v[5]!)
+      let to = local(z, v[3]!, v[4]!, v[5]!)
+      let arch = STORM.arch
+      let lightX = (s.x + v[3]!) / 2
+      let lightY = (s.y + v[4]!) / 2
+      // A bolt that leaves the cups: while the camera is down among them it arcs over the lens to a place beyond it.
+      const lens = ctx.byId.get('fx.hero')
+      let over = false
+      if ((v[6] ?? 0) > 0.5 && lens?.v && lens.v.length >= 3) {
+        const e = local(z, lens.v[0]!, lens.v[1]!, lens.v[2]!)
+        const flat = Math.hypot(e[0] - from[0], e[1] - from[1])
+        if (flat > BALL && flat < STORM.overNear * BALL) {
+          over = true
+          to = [from[0] + (e[0] - from[0]) * STORM.overPast, from[1] + (e[1] - from[1]) * STORM.overPast, from[2]]
+          arch = Math.max(STORM.arch, (e[2] + STORM.overClear * BALL - from[2] - STORM.high * BALL) / (Math.sin(Math.PI / STORM.overPast) * flat * STORM.overPast))
+          lightX = s.x + (lens.v[0]! - s.x) * 0.5
+          lightY = s.y + (lens.v[1]! - s.y) * 0.5
+        }
+      }
       const len = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) || 1
       const sx = -(to[1] - from[1]) / len
       const sy = (to[0] - from[0]) / len
@@ -797,12 +822,12 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         const side = (chance(key, 102) - 0.5) * 2 * STORM.jag * len * Math.min(1, bend * 2.5)
         to3[0] = from[0] + (to[0] - from[0]) * u + sx * side
         to3[1] = from[1] + (to[1] - from[1]) * u + sy * side
-        to3[2] = from[2] + (to[2] - from[2]) * u + STORM.high * BALL + bend * STORM.arch * len + (chance(key, 103) - 0.5) * STORM.jag * len * bend
+        to3[2] = from[2] + (to[2] - from[2]) * u + STORM.high * BALL + bend * arch * len + (chance(key, 103) - 0.5) * STORM.jag * len * bend * (over ? 0.4 : 1)
       }
       for (let i = 0; i < STORM.pieces; i++) {
         at(i / STORM.pieces, shape * 53 + i, P)
         at((i + 1) / STORM.pieces, shape * 53 + i + 1, B)
-        put(P[0], P[1], P[2], B[0] - P[0], B[1] - P[1], B[2] - P[2], STORM.wide * BALL, a01, chance(shape, 104 + i), 7, level, [])
+        put(P[0], P[1], P[2], B[0] - P[0], B[1] - P[1], B[2] - P[2], STORM.wide * BALL * (over ? STORM.overWide : 1), a01, chance(shape, 104 + i), 7, level, [])
         if (i > 1 && i < STORM.pieces - 1 && chance(shape * 53 + i, 105) < STORM.forks / STORM.pieces) {
           // A fork: three shorter pieces off to one side.
           A[0] = P[0]; A[1] = P[1]; A[2] = P[2]
@@ -817,9 +842,38 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
           }
         }
       }
-      flashes.push([from[0], from[1], from[2] + STORM.high * BALL, 2 * BALL, level, STORM.colour], [to[0], to[1], to[2] + STORM.high * BALL, 2 * BALL, level, STORM.colour])
-      at(0.5, shape * 53 + 7, P)
-      ctx.light({ x: (s.x + v[3]!) / 2, y: (s.y + v[4]!) / 2, z: s.z0 + (STORM.high + 1) * BALL, colour: [STORM.colour[0]! / 1.7, STORM.colour[1]! / 1.7, 1], power: STORM.light * level, reach: 7 * BALL })
+      flashes.push([from[0], from[1], from[2] + STORM.high * BALL, STORM.flash * BALL, level, STORM.colour])
+      if (!over) flashes.push([to[0], to[1], to[2] + STORM.high * BALL, STORM.flash * BALL, level, STORM.colour])
+      ctx.light({ x: lightX, y: lightY, z: s.z0 + (STORM.high + 1) * BALL, colour: [STORM.colour[0]! / 1.7, STORM.colour[1]! / 1.7, 1], power: STORM.light * level, reach: 7 * BALL })
+    } else if (s.id.startsWith('pinfx.cup.')) {
+      // A cup answers a hit: the lamp in its steel ring flashes and lights the floor, and coffee goes over the rim on the side away from the ball.
+      const age = v[0]!
+      const id = Math.round(v[1]!)
+      const dx = v[2]!
+      const dy = -v[3]!
+      const strong = 0.5 + 0.5 * Math.min(1, Math.max(0, (v[4]! - 1) / 2))
+      const r = v[5]! * BALL
+      const at = local(z, s.x, s.y, s.z0)
+      const k = Math.max(0, 1 - age / CUP.lamp)
+      if (k > 0) {
+        ctx.light({ x: s.x - v[2]! * r * 0.5, y: s.y - v[3]! * r * 0.5, z: s.z0 + CUP.lampHigh * BALL, colour: CUP.lampColour as [number, number, number], power: CUP.light * k * k * strong, reach: CUP.reach * BALL })
+        flashes.push([at[0] - dx * r, at[1] - dy * r, at[2] + 0.12 * BALL, CUP.lampWide * BALL, k * strong * 0.4, CUP.lampColour])
+      }
+      const drops = Math.round(span(CUP.drops, strong * 2 - 1))
+      for (let i = 0; i < drops; i++) {
+        const t = age - 0.03 * chance(i, id * 31 + 134)
+        if (t < 0) continue
+        const out = span(CUP.out, chance(i, id * 31 + 131)) * BALL * strong
+        const side = (chance(i, id * 31 + 132) - 0.5) * 2 * CUP.side * BALL
+        const up = span(CUP.up, chance(i, id * 31 + 133)) * BALL * strong
+        const vx = dx * out - dy * side
+        const vy = dy * out + dx * side
+        const zz = at[2] + CUP.tall + up * t - 0.5 * CUP.fall * BALL * t * t
+        if (zz < at[2] + 2) continue
+        const vz = up - CUP.fall * BALL * t
+        const big = chance(i, id * 31 + 135)
+        put(at[0] + dx * r * CUP.rim + vx * t, at[1] + dy * r * CUP.rim + vy * t, zz, vx * CUP.long, vy * CUP.long, vz * CUP.long, span(CUP.wide, big * big) * BALL, t / CUP.life, chance(i, id * 31 + 136), 13, 1 - Math.pow(t / CUP.life, 3), CUP.coffee)
+      }
     } else if (s.id.startsWith('pinfx.works.')) {
       const id = Math.round(v[1]!)
       const colour = WORKS.colours[Math.round(v[2]!) % WORKS.colours.length]!
