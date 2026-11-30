@@ -2,7 +2,8 @@ import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
-import { BEYOND, flashOf, stormOf } from '../src/arena/beyond'
+import { BEYOND, boltOf, flashOf, stormOf } from '../src/arena/beyond'
+import { CUE } from '../src/boss/film/cues'
 
 const view = (time: number, o: { form?: number; health?: number; stage?: 0 | 1 | 2; hitAt?: number | null; flatAt?: number | null; fired?: number | null; breaks?: number[] } = {}): BossView =>
   ({
@@ -52,6 +53,25 @@ describe('the film sky and far ground', () => {
     expect([f.x, f.y]).toEqual([50, 0])
     const g = flashOf(view(8, { hitAt: 8 }))
     expect([g.x, g.y]).toEqual([960, 550])
+  })
+
+  it('calls a stroke at the film cues of its list and none outside the film, and lands it beside the arrow, never on it and never off the floor', () => {
+    const arrow = { x: 960, y: 900 }
+    expect(boltOf(null, 7, arrow).k).toBe(0)
+    expect(boltOf(CUE.SLAM, 7, arrow).k).toBe(0)
+    BEYOND.bolt.at.forEach(([name, after], n) => {
+      for (const at of [arrow, { x: 30, y: 30 }, { x: 1900, y: 1060 }]) {
+        const b = boltOf(CUE[name] + after, 7, at)
+        expect(b.k).toBeCloseTo(BEYOND.flash.strokes[0][2])
+        expect(b.n).toBe(n)
+        expect(Math.hypot(b.x - at.x, b.y - at.y)).toBeGreaterThanOrEqual(BEYOND.bolt.clear - 1e-6)
+        expect(b.x).toBeGreaterThan(0)
+        expect(b.x).toBeLessThan(1920)
+        expect(b.y).toBeGreaterThan(0)
+        expect(b.y).toBeLessThan(1080)
+      }
+    })
+    expect(boltOf(CUE.SLAM + 13, 7, arrow)).toEqual(boltOf(CUE.SLAM + 13, 7, arrow))
   })
 
   it('is made by the ground only in a frame of the real film, beside the ground and not under it, and reads no clock and no chance of its own', () => {

@@ -87,3 +87,14 @@ No test draws a film frame of the boss page and keeps its hash: `rg -l "renderFi
 - MEASURED at frame 10300: the room's light is 0.43 there in the first sheet and nothing else lit it; the floor pixel was (150,147,143), the same as at 8000. The lens is close on open floor there.
 - Needed in src/app.ts (the camera helper's lines, mailed): `roomLightApply()` after each of the two `setFilmFrame(` lines. The arena's part is not there before film frame 7644, so nothing of the sky's runs from DARK to ARRIVAL without it.
 - The shaft lies at FALLEN of src/boss/plan.ts, not at the boss's last place of the fight: MEASURED at 10300 the view gives the boss at 829, 543 while the button lies at 960, 650.
+
+## Bolts, the torn deck, the cone of light
+
+- b87adcc4 is the three lines in src/app.ts alone, on the Builder's yes. The two lines in quake.ts and fx.ts stay local and uncommitted; mailed to their owners.
+- Bolts that show: one ribbon mesh (BEYOND.bolt), a wandering channel from the deck to the floor with forks, turned to face the lens in the vertex shader, additive, drawn over everything (order 32). It shows only for a full stroke (breaks, the big gun, the arrow struck flat, and the strokes the film's cues call), not for the boss's small hits.
+- `boltOf(frame, seed, arrow)`: the strokes the film's cues call (BEYOND.bolt.at, a cue and frames after it). A called stroke lands beside the arrow (240 to 420 px from it), since the lens is where the arrow is, and never off the page. Every stroke that would land nearer than 240 px to the arrow is pushed out to 240, and the channel comes in from the side away from the arrow. When the camera helper's arrowAt(frame) is pushed, it replaces view.arrow here.
+- The shadows a stroke throws are thrown from where the bolt lands.
+- The tear (BEYOND.tear): from FIRE the sky's shader opens a lane of clear sky along the beam's line (the view's finish or scorch line), projected on a deck 900 px up, running out at 30000 px a second, with fire on its rim. From the WALK the same shader opens a round hole toward the side the shaft comes from.
+- The cone (BEYOND.cone): one ribbon from 900 px up and to the key's side down onto the button, running on past it while it fades, with slow noise in it for the dust. Additive, order 31.
+- Cloud shadows made darker (veil.dark 0.78, a steeper edge).
+- Test added in tests/c8s-sky.test.ts: "calls a stroke at the film cues of its list and none outside the film, and lands it beside the arrow, never on it and never off the floor". It caught a landing off the page on its first run; mended.
