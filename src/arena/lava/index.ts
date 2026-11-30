@@ -76,7 +76,7 @@ export const GEYSERS = {
   slam: { count: 3, reach: 460, jet: 0.6, height: [480, 540], width: 30,
     // One large and two smaller, a few frames apart: the share of the height and the width, and the frame after the slam.
     sizes: [0.5, 1, 0.42] as readonly number[], after: [3, 1, 6] as readonly number[] },
-  // The split shot at the power-up: where its trench crosses a seam the thin line of lava in the bed spits. Low, like
+  // The split shot: where its trench crosses a seam the thin line of lava in the bed spits. Low, like
   // the slam's: the seams are hardly filled yet. `reach`: how near a seam a mark of the trench must be.
   split: { count: 1, reach: 100, jet: 0.4, height: [170, 230], width: 17 },
   // A rocket strike shakes lava out of the nearest seam, if one is this near.
@@ -201,8 +201,8 @@ export function geysers(): Geyser[] {
       if (have < GEYSERS.slam.count) add('slam', k, near.at, b.frame, GEYSERS.slam, GEYSERS.slam.sizes[have] ?? 0.5, GEYSERS.slam.after[have] ?? null)
     }
   }
-  // The split shot: the first marks of its trench that lie on a seam.
-  for (const b of craters('POWERUP')) {
+  // The split shot: the first marks of its trench that lie on a seam (the rows named split.n, whatever their cue).
+  for (const b of FILM_BREAKS.filter((q) => q.thing === 'crater' && q.arena.startsWith('split.'))) {
     if (out.filter((g) => g.why === 'split').length >= GEYSERS.split.count) break
     const near = nearestOnSeams(b)
     if (near.far <= GEYSERS.split.reach) add('split', b.index, near.at, b.frame, GEYSERS.split)
