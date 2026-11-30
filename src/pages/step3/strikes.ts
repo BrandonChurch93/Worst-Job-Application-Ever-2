@@ -1,6 +1,7 @@
 import type { Shape } from '../../stage/types'
 import { BALL, floorZ, tierAt, APRON_Y, TIER_Y } from '../../table/layout'
 import type { TableEvent } from '../../table/physics'
+import { HEAT } from '../../table/show'
 
 // A strike on the table: what was hit, how hard (1 soft, 2 hard, 3 in the frenzy) and what bursts out of it (0 sparks alone, 1 coins, 2 paper).
 export interface Strike { id: string; hard: number; loot: number }
@@ -49,6 +50,13 @@ export function noted(ring: number[] | undefined, t: number, e: TableEvent, k: S
   return [...kept, serial, t, e.x, e.y, k.hard, k.loot, lift]
 }
 
+// How hot a strike is, 0 to 1: how many strikes fell just before it.
+export function heatOf(ring: number[], i: number): number {
+  let n = 0
+  for (let j = 0; j < i; j += STRIKE.each) if (ring[i + 1]! - ring[j + 1]! <= HEAT.seconds) n++
+  return Math.min(1, n / HEAT.full)
+}
+
 export function strikeShapes(ring: number[] | undefined, t: number): Shape[] {
   const out: Shape[] = []
   if (!ring) return out
@@ -57,7 +65,7 @@ export function strikeShapes(ring: number[] | undefined, t: number): Shape[] {
     if (age < 0 || age > STRIKE.seconds) continue
     const y = Math.max(TIER_Y[0]!, Math.min(APRON_Y - 0.01, ring[i + 3]!))
     const z = (floorZ(tierAt(y)) + ring[i + 6]!) * BALL
-    out.push({ id: `fx.${ring[i]!}`, part: 'table-lights', kind: 'box', x: ring[i + 2]! * BALL, y: y * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: [age, ring[i + 4]!, ring[i + 5]!, ring[i]!] })
+    out.push({ id: `fx.${ring[i]!}`, part: 'table-lights', kind: 'box', x: ring[i + 2]! * BALL, y: y * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: [age, ring[i + 4]!, ring[i + 5]!, ring[i]!, heatOf(ring, i)] })
   }
   return out
 }

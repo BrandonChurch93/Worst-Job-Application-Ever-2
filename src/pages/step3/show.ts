@@ -1,6 +1,7 @@
+import { config, stepHz } from '../../config'
 import type { CameraPose, Shape } from '../../stage/types'
 import { APRON_Y, BALL, table, tierAt, TIER_Y } from '../../table/layout'
-import { CHAIN, HEAT, HELD, TRAIL, waveAt } from '../../table/show'
+import { CHAIN, HELD, TRAIL, waveAt } from '../../table/show'
 import { STRIKE } from './strikes'
 
 // The arrow inside the ball is shaken by every strike of a frenzy: how far, how many times a second, and for how long.
@@ -15,13 +16,6 @@ export function strikesAt(ring: number[] | undefined, t: number): number[] {
     if (age >= 0 && age <= STRIKE.seconds) out.push(ring[i + 2]!, ring[i + 3]!, age, ring[i + 4]!)
   }
   return out
-}
-
-// How hot a strike is, 0 to 1: how many strikes fell just before it.
-export function heatOf(ring: number[], i: number): number {
-  let n = 0
-  for (let j = 0; j < i; j += STRIKE.each) if (ring[i + 1]! - ring[j + 1]! <= HEAT.seconds) n++
-  return Math.min(1, n / HEAT.full)
 }
 
 // The trail of the clear ball in a frenzy: from the ball back through the places it was last struck, as one shape whose `v` is the points in page pixels, three numbers each.
@@ -91,13 +85,21 @@ export function seenAt(cam: CameraPose, x: number, y: number, z: number): [numbe
   return [k, Math.max(0, Math.min(HELD.picture[0]! / 2 - Math.abs(across), HELD.picture[1]! / 2 - Math.abs(high)))]
 }
 
-// The ring of the held instant: where the ball stood still, as one shape whose `v` is how far through its life the ring is, 0 to 1, whether the machine still stands, how wide the ring is and the radius at which its light is gone, both in page pixels.
-export function ringShape(still: number[], t: number, z: number, cam: CameraPose): Shape | null {
-  const age = t - still[1]!
-  if (age < 0 || age >= HELD.seconds) return null
+// How far into its film frame the page's second `time` is, in seconds: the pictures that make one frame's blur are taken across the first part of the frame. The page's clock reads `FRAME.behind` steps less than the film's at the same picture.
+export const FRAME = { behind: 1 }
+export function frameLag(time: number): number {
+  const film = time + FRAME.behind / stepHz
+  return film - Math.floor(film * config.film.fps + 1e-6) / config.film.fps
+}
+
+// The ring of the held instant: where the ball stood still, as one shape whose `v` is how far through its life the ring is, 0 to 1, whether the machine still stands, how wide the ring is and the radius at which its light is gone, both in page pixels, and the point the camera path looks at, with no kick in it, so the ring can be drawn where the path alone shows it. The ring's age is that of the start of its film frame, `lag` seconds back, so the ring does not grow while the shutter is open and its band is not smeared outward.
+export function ringShape(still: number[], t: number, z: number, cam: CameraPose, lag = 0): Shape | null {
+  const since = t - still[1]!
+  if (since < 0 || since >= HELD.seconds) return null
+  const age = Math.max(0, since - lag)
   const [k, edge] = seenAt(cam, still[4]! * BALL, still[5]! * BALL, z)
   if (k <= 0) return null
   const wide = Math.min(HELD.wide * BALL, HELD.most / k)
   const reach = Math.max(HELD.ring[0]! * BALL, Math.min(HELD.ring[1]! * BALL, edge / k - wide / 2))
-  return { id: 'show.ring', part: 'table-lights', kind: 'box', x: still[4]! * BALL, y: still[5]! * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: [age / HELD.seconds, still[3] === 0 ? 1 : 0, wide, reach] }
+  return { id: 'show.ring', part: 'table-lights', kind: 'box', x: still[4]! * BALL, y: still[5]! * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: [age / HELD.seconds, still[3] === 0 ? 1 : 0, wide, reach, cam.target[0], cam.target[1], cam.target[2]] }
 }

@@ -21,7 +21,7 @@ import { CLOCK, filmOf, sceneOf } from './clock'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { FRENZY, noted, RIOT, riotAim, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
-import { RATTLE, ringShape, showOn, trailShape } from './show'
+import { frameLag, RATTLE, ringShape, showOn, trailShape } from './show'
 import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
 import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
 import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
@@ -1382,7 +1382,7 @@ export function makePage(): PageLogic {
         showOn(out, s.fx, s.t)
         const tail = b0 && b0.mode === 'plane' && machine().frenzy > 0 ? trailShape(s.fx, s.t, b0.x, b0.y, px(b0.z) + BALL / 2) : null
         if (tail) out.push(tail)
-        const halo = b0 && s.still ? ringShape(s.still, s.t, px(b0.z) + BALL / 2, s.mode === 'film' ? cut(sceneOf(s.time)) : follow()) : null
+        const halo = b0 && s.still ? ringShape(s.still, s.t, px(b0.z) + BALL / 2, cut(sceneOf(s.time)), frameLag(s.time)) : null
         if (halo) out.push(halo)
       }
       if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid)) {

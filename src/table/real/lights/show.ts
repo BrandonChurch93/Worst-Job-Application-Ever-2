@@ -5,8 +5,8 @@ import { BALL, table } from '../../layout'
 import { HELD, TRAIL, waveAt } from '../../show'
 import { local, localBalls, type Zone } from '../zone'
 
-// What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins; `round` is how many sides the ring of the held instant has; `ringEdge` is how bright the pale blue either side of its white middle is.
-export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42, round: 56, ringEdge: 0.6 }
+// What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins; `round` is how many sides the ring of the held instant has; `ringEdge` is how bright the pale blue either side of its white middle is, and `ringSharp` how much of the band's width, about its middle, tells the lens that it stands at the ball's distance, so the lens does not spread the band over what lies far behind it.
+export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42, round: 56, ringEdge: 0.6, ringSharp: 0.5 }
 const LAMP: [number, number, number] = [2.6, 1.9, 1.0]
 const TAIL: [number, number, number] = [0.3, 1.3, 2.2]
 const WHITE: [number, number, number] = [2.2, 2.3, 2.4]
@@ -59,6 +59,22 @@ const hoop = (): THREE.BufferGeometry => {
   return g
 }
 
+const still = new THREE.Matrix4()
+const kick = new THREE.Matrix4()
+const aim = new THREE.Vector3()
+const seat = new THREE.Vector3()
+
+// Run for the ring as each picture is drawn: the ring is put where the camera would show it if it looked at the point its path looks at, so a kick of the view moves the picture and not the ring, and the ring's band is not smeared by it.
+function hold(this: THREE.Object3D, _r: THREE.WebGLRenderer, _s: THREE.Scene, camera: THREE.Camera): void {
+  const ring = this.name === 'show-ring' ? this : this.parent
+  const to = ring?.userData.aim as number[] | undefined
+  if (!ring || !ring.parent || !to || !(camera as THREE.PerspectiveCamera).isPerspectiveCamera) return
+  still.lookAt(camera.position, aim.set(to[0]!, to[1]!, to[2]!), camera.up).transpose()
+  kick.extractRotation(camera.matrixWorld).multiply(still)
+  seat.copy(ring.position).applyMatrix4(ring.parent.matrixWorld).sub(camera.position).applyMatrix4(kick).add(camera.position)
+  this.matrixWorld.setPosition(seat)
+}
+
 export function buildShow(group: THREE.Object3D, z: Zone, glow: () => THREE.MeshBasicMaterial): Show {
   const lamps = table.lamps.filter((l) => l.tier === z.tier)
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, count: number, name: string): THREE.InstancedMesh => {
@@ -88,6 +104,14 @@ export function buildShow(group: THREE.Object3D, z: Zone, glow: () => THREE.Mesh
   ring.frustumCulled = false
   ring.renderOrder = 6
   ring.userData.order = 6
+  const near = new THREE.Mesh(new THREE.RingGeometry(1, 2, SHOW.round, 1), new THREE.MeshBasicMaterial({ colorWrite: false, depthFunc: THREE.AlwaysDepth, side: THREE.DoubleSide }))
+  near.name = 'show-ring-near'
+  near.frustumCulled = false
+  near.renderOrder = 6
+  near.userData.order = 6
+  ring.add(near)
+  ring.onBeforeRender = hold
+  near.onBeforeRender = hold
   group.add(ring)
   return { flares, trail, ring, lamps: lamps.map((l) => localBalls(z, l.c[0], l.c[1])), at: lamps.map((l) => [l.c[0], l.c[1]]) }
 }
@@ -191,8 +215,16 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
     const lie = f.ring.geometry.userData.lie as Float32Array
     for (let i = 0; i < edge.count; i++) edge.setXYZ(i, lie[i * 3]! * (r + lie[i * 3 + 2]! * wide), lie[i * 3 + 1]! * (r + lie[i * 3 + 2]! * wide), 0)
     edge.needsUpdate = true
+    const near = (f.ring.children[0] as THREE.Mesh).geometry.getAttribute('position') as THREE.BufferAttribute
+    for (let i = 0; i < near.count; i++) {
+      const way = Math.atan2(near.getY(i), near.getX(i))
+      const side = i <= SHOW.round ? -0.5 : 0.5
+      near.setXYZ(i, Math.cos(way) * (r + side * SHOW.ringSharp * wide), Math.sin(way) * (r + side * SHOW.ringSharp * wide), 0)
+    }
+    near.needsUpdate = true
     mid.set(p[0], p[1], p[2])
     f.ring.position.copy(mid)
+    f.ring.userData.aim = h.v.length >= 7 ? [h.v[4]!, h.v[5]!, h.v[6]!] : undefined
     out.copy(eye).sub(mid).normalize()
     side.set(0, 1, 0).cross(out)
     if (side.lengthSq() < 1e-6) side.set(1, 0, 0)

@@ -4,12 +4,13 @@ import { studio } from '../../../post/studio'
 import type { Shape } from '../../../stage/types'
 import { zoneAt } from '../../draw'
 import { BALL } from '../../layout'
+import { HEAT } from '../../show'
 import { lit } from '../light'
 import { local, type Zone } from '../zone'
 import { buildShow, poseShow, type Show } from './show'
 
-// What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper) and its serial.
-// The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a ring of light of radius `rim`. A coin is not drawn where its rim would stand within `coinOff` balls of the ball's middle as the camera sees it, unless it lies more than `coinBehind` balls behind that middle.
+// What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper), its serial and its heat (0 to 1, how many strikes fell just before it).
+// The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a thin band of light of radius `rim`, `rimBand` across, in a soft halo that is `haloLevel` of the band's light at the band's sides and falls to nothing at the two radii of `halo`, drawn in `haloSteps` steps each way. Band and halo stand upright at the ball's middle, facing the camera; a point of them that would lie lower than `rimClear` balls over the ball's foot is moved toward the camera's eye until it lies that high, at most `rimPull` of the way, so the floor under the ball does not cut them and a thing in front of the ball hides them; the middle `rimSharp` of the band's width tells the lens its distance, written after the band is drawn so it does not cut the band. A coin shrinks to nothing as its rim nears the ball's middle as the camera sees it, from whole at the second number of `coinOff`, in balls, to gone at the first; a coin behind that middle grows back, from gone at the first number of `coinBehind`, in balls, to whole at the second.
 export const FX = {
   strikes: 14,
   sparks: [0, 8, 14, 22],
@@ -46,15 +47,23 @@ export const FX = {
   berthFar: 2.5,
   back: 0.6,
   backDark: 0.6,
-  rim: 0.74,
+  rim: 0.68,
+  rimBand: 0.024,
+  rimSharp: 0.5,
+  rimClear: 0.12,
+  rimPull: 0.5,
+  halo: [0.5, 1],
+  haloLevel: 0.3,
+  haloSteps: 8,
   veil: [0.45, 0.8],
   veilLow: 0.08,
-  coinOff: 0.6,
-  coinBehind: 0.5
+  coinOff: [0.6, 0.9],
+  coinBehind: [0.5, 0.8]
 }
 const HOT: [number, number, number][] = [[3.2, 2.6, 1.6], [3.4, 1.9, 0.5], [3.6, 3.4, 2.8]]
 const GLOW: [number, number, number] = [1, 0.72, 0.36]
 const RIM: [number, number, number] = [0.3, 1.5, 2.4]
+const FIERCE: [number, number, number] = [0.7, 1.5, 3.2]
 
 // One number from 0 to 1 for a strike's serial and a count: the same in every run.
 export const chance = (serial: number, n: number): number => {
@@ -67,6 +76,49 @@ export interface Fx { sparks: THREE.InstancedMesh; rings: THREE.InstancedMesh; c
 const made = new WeakMap<THREE.Object3D, Fx>()
 
 const glow = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
+
+// The band of light round the ball and its halo, as one flat ring whose light is in its corners' colours.
+const shell = (): THREE.BufferGeometry => {
+  const radii: number[] = []
+  const levels: number[] = []
+  for (let i = 0; i <= FX.haloSteps; i++) {
+    const u = i / FX.haloSteps
+    radii.push(FX.halo[0]! + (FX.rim - FX.rimBand / 2 - FX.halo[0]!) * u)
+    levels.push(FX.haloLevel * u * u)
+  }
+  radii.push(FX.rim)
+  levels.push(1)
+  for (let i = FX.haloSteps; i >= 0; i--) {
+    const u = i / FX.haloSteps
+    radii.push(FX.halo[1]! - (FX.halo[1]! - FX.rim - FX.rimBand / 2) * u)
+    levels.push(FX.haloLevel * u * u)
+  }
+  const g = new THREE.RingGeometry(1, 2, 64, radii.length - 1)
+  const p = g.getAttribute('position')
+  const c = new Float32Array(p.count * 3)
+  for (let i = 0; i < p.count; i++) {
+    const r = Math.hypot(p.getX(i), p.getY(i))
+    const n = Math.round((r - 1) * (radii.length - 1))
+    p.setXYZ(i, (p.getX(i) / r) * radii[n]! * BALL, (p.getY(i) / r) * radii[n]! * BALL, 0)
+    c.set([RIM[0] * levels[n]!, RIM[1] * levels[n]!, RIM[2] * levels[n]!], i * 3)
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3))
+  return g
+}
+
+// Moves the low points of a flat ring at the ball toward the camera's eye until they clear the floor. `upX` and `upY` are the way up as the ring sees it, `foot` the ball's middle over the height they may not go under, `tall` the eye's height over that height, `far` the eye's distance.
+function lift(g: THREE.BufferGeometry, upX: number, upY: number, foot: number, tall: number, far: number): void {
+  const p = g.getAttribute('position') as THREE.BufferAttribute
+  const flat = (g.userData.flat ??= Float32Array.from(p.array)) as Float32Array
+  for (let i = 0; i < p.count; i++) {
+    const x = flat[i * 3]!
+    const y = flat[i * 3 + 1]!
+    const low = -(foot + upX * x + upY * y)
+    const t = low > 0 && tall + low > 0 ? Math.min(FX.rimPull, low / (tall + low)) : 0
+    p.setXYZ(i, x * (1 - t), y * (1 - t), far * t)
+  }
+  p.needsUpdate = true
+}
 
 export function buildFx(group: THREE.Object3D, z: Zone): void {
   if (z.tier < 0) return
@@ -92,8 +144,14 @@ export function buildFx(group: THREE.Object3D, z: Zone): void {
     o.userData.order = 6
   }
   const back = new THREE.Mesh(new THREE.CircleGeometry(FX.back * BALL, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: FX.backDark, depthWrite: false, toneMapped: false }))
-  const rim = new THREE.Mesh(new THREE.RingGeometry(FX.rim * BALL * 0.84, FX.rim * BALL, 48), glow())
-  ;(rim.material as THREE.MeshBasicMaterial).color.setRGB(RIM[0], RIM[1], RIM[2])
+  const rim = new THREE.Mesh(shell(), glow())
+  ;(rim.material as THREE.MeshBasicMaterial).vertexColors = true
+  const near = new THREE.Mesh(new THREE.RingGeometry((FX.rim - (FX.rimBand * FX.rimSharp) / 2) * BALL, (FX.rim + (FX.rimBand * FX.rimSharp) / 2) * BALL, 64), new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide }))
+  near.name = 'fx-hero-near'
+  near.frustumCulled = false
+  near.renderOrder = 8
+  near.userData.order = 8
+  rim.add(near)
   back.name = 'fx-hero-back'
   rim.name = 'fx-hero-rim'
   for (const [o, order] of [[back, 5], [rim, 7]] as const) {
@@ -108,6 +166,7 @@ export function buildFx(group: THREE.Object3D, z: Zone): void {
 
 const at = new THREE.Matrix4()
 const turn = new THREE.Quaternion()
+const unturn = new THREE.Quaternion()
 const size = new THREE.Vector3()
 const place = new THREE.Vector3()
 const axis = new THREE.Vector3()
@@ -151,15 +210,18 @@ export function veilAt(p: THREE.Vector3, r: number, from: THREE.Vector3, ball: T
   return FX.veilLow + (1 - FX.veilLow) * u * u * (3 - 2 * u)
 }
 
-// Whether a thing of the radius `r` would be drawn over the ball with the arrow: in front of it or inside it, and within `coinOff` balls of its middle as the camera sees it.
-export function overBall(p: THREE.Vector3, r: number, from: THREE.Vector3, ball: THREE.Vector3): boolean {
+// How much of a thing of the radius `r` is drawn beside the ball with the arrow, 0 to 1: nothing in front of it or inside it within the first number of `coinOff` balls of its middle as the camera sees it, all of it from the second number on or far enough behind.
+export function overBall(p: THREE.Vector3, r: number, from: THREE.Vector3, ball: THREE.Vector3): number {
   ray.copy(p).sub(from)
   const far = ray.length()
-  if (far < 1e-6) return true
+  if (far < 1e-6) return 0
   ray.multiplyScalar(1 / far)
   const along = off.copy(ball).sub(from).dot(ray)
-  if (along <= 0 || far > along + FX.coinBehind * BALL) return false
-  return off.copy(from).addScaledVector(ray, along).sub(ball).length() - (r * along) / far < FX.coinOff * BALL
+  if (along <= 0) return 1
+  const gap = (off.copy(from).addScaledVector(ray, along).sub(ball).length() - (r * along) / far) / BALL
+  const side = Math.max(0, Math.min(1, (gap - FX.coinOff[0]!) / (FX.coinOff[1]! - FX.coinOff[0]!)))
+  const behind = Math.max(0, Math.min(1, ((far - along) / BALL - FX.coinBehind[0]!) / (FX.coinBehind[1]! - FX.coinBehind[0]!)))
+  return Math.max(side, behind)
 }
 
 // Where a thrown thing is after `t` seconds: out along the floor, up, and down again with one bounce, in balls. The last number is 1 once it lies still.
@@ -196,11 +258,15 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
   f.back.visible = worn
   f.rim.visible = worn
   if (worn) {
-    turn.setFromUnitVectors(UP, off.copy(eye).sub(hero).normalize())
+    const far = off.copy(eye).sub(hero).length()
+    turn.setFromUnitVectors(UP, off.normalize())
     f.back.position.copy(hero)
     f.back.quaternion.copy(turn)
     f.rim.position.copy(hero)
     f.rim.quaternion.copy(turn)
+    ray.copy(UP).applyQuaternion(unturn.copy(turn).invert())
+    const foot = BALL / 2 - FX.rimClear * BALL
+    for (const o of [f.rim, f.rim.children[0] as THREE.Mesh]) lift(o.geometry, ray.x, ray.y, foot, eye.z - hero.z + foot, far)
   }
   for (const s of strikesIn(ctx, z)) {
     const age = s.v![0]!
@@ -208,7 +274,9 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     const loot = Math.round(s.v![2]!)
     const serial = s.v![3]!
     const p = local(z, s.x, s.y, s.z0)
-    const hot = HOT[serial % HOT.length]!
+    const heat = Math.max(0, Math.min(1, s.v![4] ?? 0))
+    const warm = HOT[serial % HOT.length]!
+    const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
     if (age < FX.lightSeconds) {
       const k = 1 - age / FX.lightSeconds
       ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k, reach: FX.lightReach * BALL })
@@ -225,29 +293,29 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         clear(place, 0, guarded)
         axis.set(Math.cos(way) * speed, Math.sin(way) * speed, vz).normalize()
         turn.setFromUnitVectors(along, axis)
-        const long = Math.hypot(speed, vz) * FX.sparkLong * BALL * (0.4 + 0.6 * k)
+        const long = Math.hypot(speed, vz) * FX.sparkLong * BALL * (0.4 + 0.6 * k) * (1 + (HEAT.sparks - 1) * heat)
         size.set(long, FX.sparkWide * BALL * (0.5 + hard * 0.25), FX.sparkWide * BALL * (0.5 + hard * 0.25))
         f.sparks.setMatrixAt(sparks, at.compose(place, turn, size))
         const lit = k * (guarded ? veilAt(place, long, eye, hero) : 1)
-        f.sparks.setColorAt(sparks++, tint.setRGB(hot[0] * lit, hot[1] * lit, hot[2] * lit))
+        f.sparks.setColorAt(sparks++, tint.setRGB(hot[0]! * lit, hot[1]! * lit, hot[2]! * lit))
       }
     }
     if (age < FX.ringSeconds) {
       const u = age / FX.ringSeconds
-      const r = (0.4 + (FX.ringTo[hard]! - 0.4) * (1 - (1 - u) * (1 - u))) * BALL
+      const r = (0.4 + (FX.ringTo[hard]! * (1 + (HEAT.ring - 1) * heat) - 0.4) * (1 - (1 - u) * (1 - u))) * BALL
       turn.identity()
       f.rings.setMatrixAt(rings, at.compose(place.set(p[0], p[1], p[2] + 3), turn, size.set(r, r, 1)))
-      f.rings.setColorAt(rings++, tint.setRGB(hot[0] * (1 - u) * 0.3, hot[1] * (1 - u) * 0.3, hot[2] * (1 - u) * 0.3))
+      f.rings.setColorAt(rings++, tint.setRGB(hot[0]! * (1 - u) * 0.3, hot[1]! * (1 - u) * 0.3, hot[2]! * (1 - u) * 0.3))
     }
     if (age < FX.coreSeconds) {
       const u = age / FX.coreSeconds
-      const r = FX.core[hard]! * (0.5 + 0.5 * u) * BALL
+      const r = FX.core[hard]! * (1 + (HEAT.core - 1) * heat) * (0.5 + 0.5 * u) * BALL
       turn.identity()
       place.set(p[0], p[1], p[2] + BALL * 0.5)
       clear(place, r, guarded)
       f.cores.setMatrixAt(cores, at.compose(place, turn, size.set(r, r, r)))
       const lit = (1 - u) * 0.3 * (guarded ? veilAt(place, r, eye, hero) : 1)
-      f.cores.setColorAt(cores++, tint.setRGB(hot[0] * lit, hot[1] * lit, hot[2] * lit))
+      f.cores.setColorAt(cores++, tint.setRGB(hot[0]! * lit, hot[1]! * lit, hot[2]! * lit))
     }
     if (loot === 1 && age < FX.coinSeconds) {
       const fade = Math.min(1, (FX.coinSeconds - age) / FX.coinFade)
@@ -258,8 +326,9 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         spin.set(rest ? 0 : FX.coinSpin * age * (0.6 + chance(serial, i + 240)), rest ? 0 : FX.coinSpin * 0.7 * age * chance(serial, i + 280), way)
         turn.setFromEuler(spin)
         place.set(p[0] + Math.cos(way) * q[0] * BALL, p[1] + Math.sin(way) * q[0] * BALL, p[2] + (q[1] + FX.coinThick * 0.5 + (rest ? 0 : FX.coinR * 0.6)) * BALL)
-        if (guarded && overBall(place, FX.coinR * BALL * fade, eye, hero)) continue
-        f.coins.setMatrixAt(coins++, at.compose(place, turn, size.set(fade, fade, fade)))
+        const k = guarded ? fade * overBall(place, FX.coinR * BALL * fade, eye, hero) : fade
+        if (k <= 0) continue
+        f.coins.setMatrixAt(coins++, at.compose(place, turn, size.set(k, k, k)))
       }
     }
     if (loot === 2 && age < FX.paperSeconds) {
