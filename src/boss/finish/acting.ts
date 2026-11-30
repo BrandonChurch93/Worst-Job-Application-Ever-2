@@ -2,7 +2,7 @@
 // Everything is a pure function of the marks (view times at which a thing began) and the view time. No clock, no random.
 import { CUE, SCENE, filmFrameNow } from '../film/cues'
 import { walkSink } from './bed'
-import { AURA, POWER_AURA, POWER_PULSES, auraAt, powerColumn, powerPulse, powerRings } from '../../cursor/act/aura'
+import { AURA, POWER_AURA, POWER_CRATER, POWER_PULSES, auraAt, craterDeep, powerColumn, powerPulse, powerRings } from '../../cursor/act/aura'
 import { lostPlaces, lyingHigh, lyingSpin, lyingTip } from '../../cursor/act/pain'
 import { fightPoseAt } from '../fight/choreo'
 import { BREAKS } from '../look1/pose'
@@ -323,7 +323,7 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
 }
 
 // The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back; after the burst the arms stay open for `open`, then the let-go is hurried so the limbs are gone by ROUND2. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn. `stands`: seconds from POWERUP, as the fists go up, to the flame standing full.
-export const FILM_POWER = { beat2: 0.7, lit: 0.5, struck: 3, rising: [0.5, 0.75, 1] as const, below: [0.5, 0.5] as const, lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 0, spill: 0.35, low: 0, rim: 0.07, pool: 0.25, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22, twice: [5, 11] as const, flash: 2, gold: [0.55, 43, 62] as const, flies: [3, 14, 0.14, -0.45] as const } as const
+export const FILM_POWER = { wash: 0.1, sides: 0, beat2: 0.7, lit: 0.5, struck: 3, rising: [0.5, 0.75, 1] as const, below: [0.5, 0.5] as const, lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 0, spill: 0.35, low: 0, rim: 0.07, pool: 0.25, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22, twice: [5, 11] as const, flash: 2, gold: [0.55, 43, 62] as const, flies: [3, 14, 0.14, -0.45] as const } as const
 function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
   const F = FILM_POWER
   const up = span(t, POWER.dip[0], POWER.up[0])
@@ -415,8 +415,9 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
   const shown: StandPose = { ...at(pose, feet.x + (lain.x - feet.x) * laid + lay.by[0] * big, feet.y + (lain.y - feet.y) * laid - lay.by[1] * big, laid > 0 ? lyingHigh() * laid : 0), scale: big, tip: (i.tip ?? 0) * (film === null ? 1 : clamp01(pose.rise)) }
   if (film !== null && film >= CUE.POWERUP && film <= CUE.ROUND2) launched = { x: feet.x, y: feet.y }
   const flown = film === null ? 0 : smooth(span(film - CUE.ROUND2, 0, FILM_POWER.flies[0])) * (1 - smooth(span(film - CUE.ROUND2, FILM_POWER.flies[0], AURA.lasts)))
+  if (film !== null && film >= CUE.POWERUP && film < CUE.ROUND2 + FILM_POWER.flies[0] && laid <= 0) shown.ground = -POWER_CRATER.sink * craterDeep(film) * (1 - flown)
   if (flown > 0) {
-    shown.ground = FILM_POWER.flies[1] * flown
+    shown.ground += FILM_POWER.flies[1] * flown
     shown.rise = pose.rise + FILM_POWER.flies[2] * flown
     shown.lean = pose.lean + FILM_POWER.flies[3] * flown
   }
@@ -429,6 +430,8 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
       burst: stands && n >= 0 ? 1 - smooth(span(n, F.twice[0], F.twice[1])) : 0,
       flash: stands && n >= 0 ? Math.max(0, 1 - n / F.flash) : 0,
       rim: stands ? Math.min(1, fx.aura) * (F.gold[0] + (1 - F.gold[0]) * (1 - smooth(span(n, F.gold[1], F.gold[2])))) : 0,
+      wash: F.wash,
+      sides: F.sides,
       grown: u < 0 ? outCubic(span(n / SCENE.fps, 0, F.settles)) : 1,
       back: launched && film > CUE.ROUND2 ? [launched.x - feet.x, launched.y - feet.y] : undefined,
       column: stands || film < CUE.ROUND2 + POWER_AURA.ends ? powerColumn(film) : 0,
@@ -449,7 +452,7 @@ export function finishState(i: FinishInput): FinishState {
   if (rise0 === undefined || t < rise0) {
     const film = filmFrameNow()
     const fought = film !== null && film >= CUE.ROUND2 && film < CUE.ARMS ? fightPoseAt(film) : null
-    if (fought) return { up: true, pose: { ...fought, scale: fought.scale ?? sc, tip: fought.tip ?? tip }, fx: none(), feet: { x: fought.x, y: fought.y }, press: 0 }
+    if (fought) return { up: true, pose: { ...fought, scale: fought.scale ?? sc, tip: fought.tip ?? tip, ...(fought.flame ? { flame: { ...fought.flame, low: 1 } } : {}) }, fx: none(), feet: { x: fought.x, y: fought.y }, press: 0 }
     const p = powerUp(i, home)
     if (p) return p
     return { up: false, pose: at(POSES.lying, home.x, home.y), fx: none(), feet: home, press: 0 }

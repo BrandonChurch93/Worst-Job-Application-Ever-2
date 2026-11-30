@@ -4,8 +4,8 @@ import { SCENE } from '../../boss/film/cues'
 import { POWER_AURA } from '../act/aura'
 import { STAND, tilt, type StandPose } from './rig'
 
-// The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px round the flat arrow, `stand` round the standing figure. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest, and the widest is three times the narrowest. `shin`: how high a tongue between the lens and the figure stands. `line`: the ring's bright band. `glow`: the light behind the figure, its share of the figure's height and its strength.
-export const FLAME = { arc: 3, r: 60, stand: 72, tongues: 64, small: 36, low: [22, 15, 9] as const, tall: [86, 58, 32] as const, wide: 24, shin: 17, line: 4.5, wash: 0.1, glow: [0.8, 0.55] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0, 8, 2.5] as const, wisps: 27, wisp: [20, 34, 11, 5] as const, column: [3.8, 0.12, POWER_AURA.card, 0.5] as const, streaks: [10, 7] as const, shock: POWER_AURA.reach, seed: 5209 } as const
+// The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px round the flat arrow, `stand` round the standing figure. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest, and the widest is three times the narrowest. `shin`: how high a tongue between the lens and the figure stands. `air`: with `low`, how far off the floor his lower sole is when the ring and the tongues on the floor are gone. `line`: the ring's bright band. `glow`: the light behind the figure, its share of the figure's height and its strength.
+export const FLAME = { arc: 3, r: 60, stand: 72, tongues: 64, small: 36, low: [22, 15, 9] as const, tall: [86, 58, 32] as const, wide: 24, shin: 17, air: 26, line: 4.5, wash: 0.1, glow: [0.8, 0.55] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0, 8, 2.5] as const, wisps: 27, wisp: [20, 34, 11, 5] as const, column: [3.8, 0.12, POWER_AURA.card, 0.5] as const, streaks: [10, 7] as const, shock: POWER_AURA.reach, seed: 5209 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -18,10 +18,10 @@ const over = { transparent: true, depthWrite: false, toneMapped: false, fog: fal
 function tongueStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...over,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uHot: { value: 0 }, uMid: { value: new THREE.Vector3() }, uR: { value: 1 }, uShin: { value: FLAME.shin }, uFlat: { value: 0 }, uSmall: { value: 0 }, uTop: { value: FLAME.top }, uWisp: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uHot: { value: 0 }, uMid: { value: new THREE.Vector3() }, uR: { value: 1 }, uShin: { value: FLAME.shin }, uFlat: { value: 0 }, uLow: { value: 0 }, uSmall: { value: 0 }, uTop: { value: FLAME.top }, uWisp: { value: 0 } },
     vertexShader: /* glsl */ `
       attribute vec3 aFoot; attribute vec4 aShape;
-      uniform vec3 uMid; uniform float uR; uniform float uShin; uniform float uFlat; uniform float uSmall; uniform float uTop; uniform float uWisp;
+      uniform vec3 uMid; uniform float uR; uniform float uShin; uniform float uFlat; uniform float uLow; uniform float uSmall; uniform float uTop; uniform float uWisp;
       varying vec2 vUv; varying vec4 vShape; varying float vLean; varying float vNear;
       void main() {
         vUv = uv; vShape = aShape;
@@ -36,6 +36,7 @@ function tongueStuff(): THREE.ShaderMaterial {
         float sideH = aShape.y * mix(0.3, 1.0, side);
         float h = mix(mix(sideH, min(sideH, uShin * (0.7 + 0.6 * fract(aShape.z * 7.3))), near), aShape.y * 0.7, uFlat);
         if (aShape.y < uSmall) h = aShape.y * mix(0.8, 1.25, vNear);
+        h = mix(h, min(h, uShin * (0.7 + 0.6 * fract(aShape.z * 7.3))), near * uLow);
         if (uWisp > 0.5) { h = aShape.y; vNear = 1.0; }
         vec4 footC = projectionMatrix * foot;
         vec4 tipC = projectionMatrix * (foot + vec4(up * h * s, 0.0, 0.0));
@@ -81,10 +82,10 @@ function tongueStuff(): THREE.ShaderMaterial {
 function ringStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...over,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uLine: { value: 0.03 }, uWash: { value: FLAME.wash } },
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uLine: { value: 0.03 }, uWash: { value: FLAME.wash }, uLow: { value: 0 } },
     vertexShader: /* glsl */ `varying vec2 vUv; varying float vDeep; void main() { vUv = uv; vec4 at = modelViewMatrix * vec4(position, 1.0); vDeep = (at.z - (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).z) / max(length(modelViewMatrix[0].xyz) * 0.5, 1e-4); gl_Position = projectionMatrix * at; }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime; uniform float uK; uniform float uLine; uniform float uWash;
+      uniform float uTime; uniform float uK; uniform float uLine; uniform float uWash; uniform float uLow;
       varying vec2 vUv; varying float vDeep;
       ${NOISE}
       void main() {
@@ -99,9 +100,11 @@ function ringStuff(): THREE.ShaderMaterial {
         float hot = exp(-pow(d / (wide * 0.3), 2.0)) * near;
         float spill = exp(-max(d, 0.0) / (uLine * 2.6)) * step(0.0, d) * 0.6 * smoothstep(1.45, 1.05, r);
         float wash = exp(-pow(max(-d, 0.0) / 0.3, 2.0)) * step(d, 0.0) * uWash;
-        float a = min(1.0, max(band, max(spill, wash))) * uK;
+        float light = exp(-pow(r / 0.8, 2.0)) * 0.34;
+        band *= 1.0 - 0.6 * uLow; hot *= 1.0 - 0.6 * uLow; spill *= 1.0 - uLow;
+        float a = min(1.0, max(band, max(spill, mix(wash, light, uLow)))) * uK;
         if (a < 0.004) discard;
-        vec3 col = mix(vec3(1.0, 0.42, 0.03), vec3(1.0, 0.68, 0.1), band);
+        vec3 col = mix(mix(vec3(1.0, 0.42, 0.03), vec3(1.0, 0.8, 0.46), uLow), vec3(1.0, 0.68, 0.1), band);
         col = mix(col, vec3(1.0, 0.95, 0.72), clamp(hot, 0.0, 1.0));
         gl_FragColor = vec4(col, a);
       }`
@@ -430,6 +433,10 @@ export function makeFlame(): Flame {
       u.uShin!.value = FLAME.shin * high
       u.uSmall!.value = 26 * high
       u.uFlat!.value = flat
+      const low = f.low ?? 0
+      const air = low * Math.min(1, Math.max(0, Math.min(p.feet[0][1], p.feet[1][1]) / FLAME.air))
+      u.uLow!.value = low
+      u.uK!.value = k * (1 - air)
       const lit = edge && flat < 0.5 ? Math.min(FLAME.wisps, Math.floor(edge.length / 3)) : 0
       wisps.visible = lit > 0
       wispGeo.instanceCount = lit
@@ -457,7 +464,8 @@ export function makeFlame(): Flame {
       ring.position.set(cx, cy, z - 0.2 / big)
       ring.scale.set(3.6 * r, 3.6 * r, 1)
       ringMat.uniforms.uTime!.value = time
-      ringMat.uniforms.uK!.value = Math.min(1, k * 1.15)
+      ringMat.uniforms.uK!.value = Math.min(1, k * 1.15) * (1 - air)
+      ringMat.uniforms.uLow!.value = low
       ringMat.uniforms.uLine!.value = FLAME.line / r
       const flash = f.flash ?? 0
       const t = tilt(p)

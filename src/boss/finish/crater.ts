@@ -8,7 +8,7 @@ import { studio } from '../../post/studio'
 // The ground under the film's power-up: a crater that deepens with each pulse, cracks that run out from it and plates of the floor round its rim that tilt outward. It hangs in the finish group: x is page x less 960, y is 540 less page y, z is px above the floor. Pure in the film frame.
 export interface Crater {
   object: THREE.Object3D
-  pose(frame: number | null): void
+  pose(frame: number | null, eye?: readonly [number, number, number]): void
   dispose(): void
 }
 
@@ -63,6 +63,53 @@ function plateStuff(): THREE.MeshPhysicalMaterial {
   return studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), vertexColors: true, roughness: 0.66, metalness: 0, specularIntensity: 0.4, flatShading: true, side: THREE.DoubleSide }))
 }
 
+function wallStuff(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    toneMapped: false, fog: false, side: THREE.DoubleSide,
+    uniforms: { uHot: { value: 0 }, uDown: { value: 0 } },
+    vertexShader: /* glsl */ `attribute float aIn; attribute float aTone; uniform float uDown; varying float vIn; varying float vTone; varying float vZ; void main() { vIn = aIn; vTone = aTone; vec3 p = position; if (p.z < 0.0) p.z = -uDown; vZ = p.z; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform float uHot;
+      varying float vIn; varying float vTone; varying float vZ;
+      void main() {
+        vec3 out3 = mix(vec3(0.008, 0.007, 0.007), vec3(0.03, 0.026, 0.024), vTone);
+        out3 = mix(out3, vec3(0.36, 0.33, 0.29), smoothstep(0.8, 1.1, vZ) * vTone);
+        vec3 in3 = mix(vec3(0.3, 0.13, 0.03), vec3(1.0, 0.7, 0.22), uHot) * (1.05 - 0.5 * clamp(vZ, 0.0, 1.0)) * (0.7 + 0.5 * vTone) * (1.0 - 0.35 * step(0.5, fract(vZ * 1.7 + vTone)));
+        gl_FragColor = vec4(mix(out3, in3, vIn), 1.0);
+      }`
+  })
+}
+
+// The pushed-up rim of the crater, one unit in radius and one unit high: its inner face, then its outer face, part by part round the ring, with a broken crest.
+function wallShape(): THREE.BufferGeometry {
+  const at: number[] = []
+  const inner: number[] = []
+  const tone: number[] = []
+  const ring = (i: number): [number[], number[], number[]] => {
+    const n = ((i % C.parts) + C.parts) % C.parts
+    const a = (n / C.parts) * Math.PI * 2
+    const crest = 1 + 0.1 * (hash01(n, 11, C.seed) - 0.5)
+    const high = 0.55 + 0.75 * hash01(n, 12, C.seed)
+    const foot = crest + 0.16 + 0.14 * hash01(n, 13, C.seed)
+    const c = Math.cos(a), s = Math.sin(a)
+    return [[0.84 * c, 0.84 * s, -0.4], [crest * c, crest * s, high], [foot * c, foot * s, 0]]
+  }
+  for (let i = 0; i < C.parts; i++) {
+    const [a0, b0, c0] = ring(i)
+    const [a1, b1, c1] = ring(i + 1)
+    const push = (tri: number[][], isIn: number, t: number): void => { for (const v of tri) { at.push(...v); inner.push(isIn); tone.push(t) } }
+    push([a0!, b0!, b1!], 1, hash01(i, 14, C.seed))
+    push([a0!, b1!, a1!], 1, hash01(i, 15, C.seed))
+    push([b0!, c0!, c1!], 0, hash01(i, 16, C.seed))
+    push([b0!, c1!, b1!], 0, hash01(i, 17, C.seed))
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+  g.setAttribute('aIn', new THREE.Float32BufferAttribute(inner, 1))
+  g.setAttribute('aTone', new THREE.Float32BufferAttribute(tone, 1))
+  return g
+}
+
 export function makeCrater(): Crater {
   const object = new THREE.Group()
   object.name = 'power-crater'
@@ -72,13 +119,17 @@ export function makeCrater(): Crater {
   bowl.renderOrder = 6.1
   bowl.frustumCulled = false
   object.add(bowl)
+  const wallMat = wallStuff()
+  const wall = new THREE.Mesh(wallShape(), wallMat)
+  wall.frustumCulled = false
+  object.add(wall)
   const plateMat = plateStuff()
   const shapes: THREE.BufferGeometry[] = []
-  const hinges: { hinge: THREE.Group; most: number; late: number }[] = []
+  const hinges: { hinge: THREE.Group; most: number; late: number; ang: number }[] = []
   for (let n = 0; n < C.plates; n++) {
     const ang = ((n + 0.5 * (hash01(n, 1, C.seed) - 0.5)) / C.plates) * Math.PI * 2
     const long = C.plate[0] * (0.7 + 0.6 * hash01(n, 2, C.seed))
-    const wide = ((Math.PI * 2 * C.rim) / C.plates) * (0.8 + 0.3 * hash01(n, 3, C.seed))
+    const wide = ((Math.PI * 2 * C.rim) / C.plates) * (0.6 + 0.3 * hash01(n, 3, C.seed))
     const out = C.rim + long
     const hinge = new THREE.Group()
     hinge.position.set(Math.cos(ang) * out, Math.sin(ang) * out, 0)
@@ -92,21 +143,29 @@ export function makeCrater(): Crater {
     tip.add(slab)
     hinge.add(tip)
     object.add(hinge)
-    hinges.push({ hinge: tip, most: C.tilt * (0.55 + 0.45 * hash01(n, 5, C.seed)), late: 0.25 * hash01(n, 6, C.seed) })
+    hinges.push({ hinge: tip, most: C.tilt * (0.55 + 0.45 * hash01(n, 5, C.seed)), late: 0.25 * hash01(n, 6, C.seed), ang })
   }
   const foot = powerFoot()
   object.position.set(foot.x - 960, 540 - foot.y, C.high)
   return {
     object,
-    pose(frame: number | null): void {
+    pose(frame: number | null, eye?: readonly [number, number, number]): void {
       const deep = frame === null ? 0 : craterDeep(frame)
       object.visible = deep > 0
       if (!object.visible) return
       const hot = frame === null ? 0 : C.hot[0] + (C.hot[1] - C.hot[0]) * craterDeep(frame, true)
       bowlMat.uniforms.uDeep!.value = deep
       bowlMat.uniforms.uHot!.value = hot
+      wallMat.uniforms.uHot!.value = hot
+      const wide = C.card * (C.bowl[0] + (C.bowl[1] - C.bowl[0]) * deep)
+      const high = C.wall[0] + (C.wall[1] - C.wall[0]) * deep
+      wall.scale.set(wide, wide, high)
+      wallMat.uniforms.uDown!.value = (C.sink * deep + 4) / high
+      const lens = eye ? Math.atan2(eye[1] - object.position.y, eye[0] - object.position.x) : null
       for (const h of hinges) {
-        const k = Math.min(1, Math.max(0, (deep - h.late) / (1 - h.late)))
+        const off = lens === null ? Math.PI : Math.abs(Math.atan2(Math.sin(h.ang - lens), Math.cos(h.ang - lens)))
+        const clear = Math.min(1, Math.max(0, (off - C.lens[0]) / (C.lens[1] - C.lens[0])))
+        const k = Math.min(1, Math.max(0, (deep - h.late) / (1 - h.late))) * clear
         h.hinge.rotation.y = h.most * k
         h.hinge.visible = k > 0
       }
@@ -116,6 +175,8 @@ export function makeCrater(): Crater {
       bowlMat.dispose()
       for (const g of shapes) g.dispose()
       plateMat.dispose()
+      wall.geometry.dispose()
+      wallMat.dispose()
     }
   }
 }
