@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type * as THREE from 'three'
-import { buildFightFx } from '../src/boss/fight/fx'
+import { makeFightFx } from '../src/boss/fight/fx'
 import { BLOWS } from '../src/cursor/film/blows'
 
 describe('the balls and flashes of the fight as they are drawn', () => {
   it('nothing is up without a film frame, before round two, after it, or while nothing lands', () => {
-    const fx = buildFightFx()
+    const fx = makeFightFx()
     for (const f of [null, 8867, 9667, 9130, 9660]) {
       fx.pose(f)
       expect([f, fx.shown(), fx.object.visible]).toEqual([f, 0, false])
@@ -17,7 +17,7 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     fx.dispose()
   })
   it('a flash and a ring stand at the contact of a blow, in the ground\'s own frame', () => {
-    const fx = buildFightFx()
+    const fx = makeFightFx()
     const b = BLOWS.find((x) => x.frame === 9249)!
     fx.pose(9249)
     const up = fx.object.children.filter((c) => c.visible) as THREE.Mesh[]
@@ -28,7 +28,7 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     fx.dispose()
   })
   it('a blast is three cards in the air and one large one with its flash and ring when it lands', () => {
-    const fx = buildFightFx()
+    const fx = makeFightFx()
     fx.pose(9463)
     expect(fx.shown()).toBe(3)
     fx.pose(9464)

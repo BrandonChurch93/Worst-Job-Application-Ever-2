@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { stepHz } from '../src/config'
 import { PANES, PILLARS } from '../src/arena/layout'
@@ -195,5 +196,12 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(powerHigh(POWER_PULSES[2] + 12)).toBeGreaterThan(2.9 * one)
     expect(powerHigh(POWER_BURST + 2)).toBeCloseTo(2 * POWER_AURA.tall[0] * one, 3)
     expect(powerHigh(CUES.ROUND2 + POWER_AURA.ends)).toBe(0)
+  })
+
+  it('hangs the fight\'s drawing in the finish group and feeds it the film frame, null when the figure is not up', () => {
+    const text = fs.readFileSync('src/boss/finish/index.ts', 'utf8')
+    expect(text).toContain('object.add(stand.object, fx.object, quake.object, fight.object)')
+    expect(text).toContain('fight.pose(s.up ? filmFrameNow() : null)')
+    expect(text).toContain('fight.dispose()')
   })
 })
