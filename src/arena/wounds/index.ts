@@ -16,7 +16,7 @@ import { UNDER, underlit } from '../lava/under'
 import { ARENA, EYE, PAGE, SLABS } from '../layout'
 import { KEEP } from '../clear'
 import { pieceKeeps, pieceTrod, plateSink, plateTrod, standsAt } from './feet'
-import { roomDimNow, roomLightNow } from '../roomlight'
+import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
 import type { Kit } from '../props'
 import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands, paneFlat } from './stands'
@@ -25,7 +25,7 @@ import { finishBeamAt } from '../../boss/film/beam'
 import { FURROW, beamEnd, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
 import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
-import { Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
+import { beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
 export interface FilmWounds { object: THREE.Group; pose(view: BossView, upright?: number, light?: (e: Emitter) => void): void; dispose(): void }
 
@@ -481,7 +481,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   // The meshes, slab by slab.
   // What is thrown takes the lava's light from below, as the arena helper's standing things do.
   // (a weak share of it: at full strength pale stone turns tan)
-  const lit = keep(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.8, metalness: 0, specularIntensity: 0.25, flatShading: true })), undefined, UNDER.strength * 0.3))
+  const lit = keep(beamLit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.8, metalness: 0, specularIntensity: 0.25, flatShading: true })), undefined, UNDER.strength * 0.3)))
   const box = keep(pieceGeometry())
   const piece = keep(pieceStuff(KEY))
   const puff = keep(puffStuff())
@@ -558,6 +558,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     // (paler than the pane's own shards: the glass on the lips is pale green in the approved picture)
     paneStuff.color.setRGB(1.25, 1.02, 1.06).multiplyScalar(0.3 + 0.7 * now.dim.value)
     now.night.value = roomLightNow()
+    now.day.value.x = roomDayNow()
     { const o = HOLES[HOLES.length - 1]; if (o && o.born >= CUE.FALL) { now.burnt.value.set(o.x, o.y, WOUND.burnt.reach, Math.min(1, Math.max(0, (f - o.born) / WOUND.burnt.cool))); now.burntAt.value = o.born } }
     // The lava's light on what lies broken: next to nothing while the seams only glow, full when the lava stands.
     const lake = lavaAt(f)
