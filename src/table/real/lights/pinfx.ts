@@ -279,13 +279,13 @@ void main() {
     float heart = smoothstep(0.1, 0.5, d);
     rgb = mix(vQ.yzw * vec3(2.4, 2.3, 1.8), vQ.yzw, heart) * a;
   } else if (kind > 11.5) {
-    // The bloom behind the standing ball: white-gold, brightest toward the top, with no outline and no closed shape; nothing of it is drawn over the ball itself.
+    // The bloom behind the standing ball: white-gold, a soft uneven light that sits above and behind the ball (its middle vQ.z ball radii over the ball's), with no outline and no closed shape. It does not follow the ball's outline: there is none of it beside or under the ball, and nothing of it is drawn over the ball itself.
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0) * vQ.w;
     float r = length(q);
-    vec2 way = q / max(r, 0.001);
+    vec2 c = q - vec2(0.0, vQ.z);
     float n = fbm(q * 1.3 + vec2(seed * 9.0, -uTime * 0.7));
-    float fall = 1.0 - smoothstep(1.0, vQ.w * (0.55 + 0.45 * n), r);
-    float body = fall * fall * (0.15 + 0.85 * smoothstep(-0.5, 0.8, way.y)) * (0.5 + n);
+    float fall = 1.0 - smoothstep(0.0, (vQ.w - vQ.z - 0.05) * (0.55 + 0.45 * n), length(c * vec2(0.85, 1.0)));
+    float body = fall * fall * (0.5 + n) * smoothstep(-0.2, 0.7, q.y);
     a = clamp(body, 0.0, 1.0) * smoothstep(0.92, 1.0, r) * level * 0.9;
     rgb = mix(vec3(1.5, 0.95, 0.35), vec3(1.6, 1.4, 0.9), fall * fall) * a;
   } else if (kind > 10.5) {
@@ -691,7 +691,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     if (!steel && level > 0) {
       // While it stands, a soft white-gold bloom behind it: gone by the frame it leaves.
       const stand = Math.max(0, 1 - went / CALM.bloomGone)
-      if (stand > 0) put(0, path[0]!, path[1]!, path[2]!, 0, 0, 0, CALM.bloom * BALL / 2, 0, 0.23, 12, level * stand, 0, 0, CALM.bloom)
+      if (stand > 0) put(0, path[0]!, path[1]!, path[2]!, 0, 0, 0, CALM.bloom * BALL / 2, 0, 0.23, 12, level * stand, 0, CALM.bloomUp, CALM.bloom)
       // Which way it goes, and how much it moves at all (0 standing, 1 from three balls a second).
       along(path, 0.05, B)
       const gx = path[0]! - B[0]
