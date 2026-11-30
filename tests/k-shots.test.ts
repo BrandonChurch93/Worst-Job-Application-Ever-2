@@ -3,7 +3,6 @@ import { config, stepHz } from '../src/config'
 import { ARENA, PILLARS } from '../src/arena/layout'
 import { FEET, LAST_CUT, SHOTS, finishRig, finishShot, climbOf, lowOf, marksOf, poseOf, rowOf, sideOf } from '../src/boss/finish/camera'
 import { CAMERA, LAST as WALK, LOOK1_ON, SHOUT } from '../src/boss/tune'
-import { FIRE } from '../src/boss/finish/acting'
 import { pages } from '../src/pages'
 import { BotDriver } from '../src/stage/bots'
 import { project } from '../src/stage/camera'
@@ -14,6 +13,8 @@ const FILM = marksOf(true, 0, SHOUT.fire - 0.45, Math.floor(SHOUT.fire * FPS) / 
 const LIVE = marksOf(false, 0, 2.3, 2.3 + CAMERA.roundLive)
 const LAST = Math.round((FILM.fire + LAST_CUT) * FPS)
 const FIRED = Math.round(FILM.fire * FPS)
+// Frames after the fire mark, as the wreck helper states its film frames (9937, 9957, 9977, 9997, 10018; the beam's last drawn frame 10062; the fire mark 9838).
+const [FIRST, THIRD, BEAM_END] = [99, 139, 224]
 const BOSS: [number, number, number] = [FEET[0] + 392, FEET[1] + 92, 40]
 const eyeAt = (n: number): readonly number[] => poseOf(finishRig(n / FPS, FILM).rig).eye
 const cuts = (): number[] => {
@@ -26,7 +27,7 @@ const cuts = (): number[] => {
 }
 
 describe('the shots of the finish in the film', () => {
-  it('are on as committed; the live site keeps its one take until the fire and takes the film\'s shots from the fire on, frame for frame', () => {
+  it('are on as committed; the live site keeps its one take until the fire and takes the film\'s shots from the fire until the film goes up, frame for frame, then its own', () => {
     expect(SHOTS.on).toBe(true)
     expect(SHOTS.live).toBe(true)
     const before = Math.floor(LIVE.fire * FPS)
@@ -35,7 +36,7 @@ describe('the shots of the finish in the film', () => {
     const without = Array.from({ length: before }, (_, n) => finishRig(n / FPS, LIVE))
     SHOTS.on = true
     expect(with_).toEqual(without)
-    for (let n = 0; n < Math.round(rowOf('rise').from * FPS); n++) {
+    for (let n = 0; n < Math.round(rowOf('rise', true).from * FPS); n++) {
       const [a, b] = [poseOf(finishRig(LIVE.fire + n / FPS, LIVE).rig), poseOf(finishRig(FILM.fire + n / FPS, FILM).rig)]
       for (let i = 0; i < 3; i++) {
         expect(a.eye[i]!, `frame ${n} after the fire, eye ${i}`).toBeCloseTo(b.eye[i]!, 6)
@@ -52,12 +53,16 @@ describe('the shots of the finish in the film', () => {
     SHOTS.live = true
   })
 
-  it('are the dive onto the face, the low wide view, then behind him at the fire, side-on across the room, beside the boss, above the boss and the rise to the top: five cuts, none inside 6 frames after the fire, and none is shorter than 12 frames', () => {
+  it('are the dive onto the face, the low wide view, then behind him at the fire, side-on across the room, and beside the boss the rise that is above from the third break on: four cuts, none inside 6 frames after the fire, and none is shorter than 12 frames; the live site keeps its own rows', () => {
     const at = cuts()
     console.log('cuts, frames after the arms', JSON.stringify(at))
-    expect(at.length).toBe(5)
-    expect(at.slice(2).map((n) => n - FIRED)).toEqual([26, 92, 141])
+    expect(at.length).toBe(4)
+    expect(at.slice(2).map((n) => n - FIRED)).toEqual([26, 92])
     expect(Math.abs(at[1]! - FIRED)).toBeLessThanOrEqual(1)
+    expect(Math.round(rowOf('rise', true).from * FPS)).toBe(92)
+    expect(Math.round(rowOf('over', true).from * FPS)).toBeLessThanOrEqual(THIRD - 2)
+    expect(Math.round(rowOf('top', true).from * FPS)).toBe(246)
+    expect(Math.round(rowOf('apart').from * FPS)).toBe(141)
     expect(Math.round(rowOf('rise').from * FPS)).toBe(198)
     expect(Math.round(rowOf('top').from * FPS)).toBe(246)
     expect(Math.round(LAST_CUT * FPS)).toBe(318)
@@ -80,10 +85,18 @@ describe('the shots of the finish in the film', () => {
     }
   })
 
-  it('look straight down on no frame before the rise, and from 35 to 45 degrees above while the boss comes apart', () => {
-    for (let n = FIRED; n < Math.round((FILM.fire + rowOf('rise').from) * FPS); n++) expect(finishRig(n / FPS, FILM).rig.el, `frame ${n}`).toBeLessThanOrEqual(45)
-    for (let n = Math.round((FILM.fire + rowOf('apart').from) * FPS); n < Math.round((FILM.fire + rowOf('rise').from) * FPS); n++) expect(finishRig(n / FPS, FILM).rig.el, `frame ${n}`).toBeGreaterThanOrEqual(35)
-    expect(finishRig(FILM.fire + rowOf('top').from, FILM).rig.el).toBe(90)
+  it('look straight down on no frame before the rise, and straight down from before the third break until the old rise would have ended, wide enough there for the arrow and the boss while the beam burns', () => {
+    for (let n = FIRED; n < Math.round((FILM.fire + rowOf('rise', true).from) * FPS); n++) expect(finishRig(n / FPS, FILM).rig.el, `frame ${n}`).toBeLessThanOrEqual(45)
+    for (let n = FIRED + THIRD - 2; n <= FIRED + 246; n++) expect(finishRig(n / FPS, FILM).rig.el, `frame ${n}`).toBe(90)
+    for (let n = FIRED + THIRD - 2; n <= FIRED + BEAM_END; n++) {
+      const shot = finishShot(n / FPS, FILM)!
+      for (const at of [[FEET[0], FEET[1], 0], BOSS] as [number, number, number][]) {
+        const p = project(shot.pose, at)
+        expect(p.x >= 60 && p.x <= 1860 && p.y >= 60 && p.y <= 1020, `frame ${n}`).toBe(true)
+      }
+    }
+    const top = finishRig((FIRED + 246) / FPS, FILM).rig
+    expect([top.at[0] - FEET[0], top.at[1] - FEET[1], top.tall]).toEqual([CAMERA.top.at[0], CAMERA.top.at[1], CAMERA.top.tall])
   })
 
   it('never show the figure edge on while it charges or as it fires', () => {
@@ -100,7 +113,7 @@ describe('the shots of the finish in the film', () => {
   })
 
   it('draw a frame whole in the shot its first sample lies in, when a later sample of it lies past a cut', () => {
-    for (const cut of [FILM.fire, ...['room', 'hit', 'apart'].map((name) => FILM.fire + rowOf(name).from)]) {
+    for (const cut of [FILM.fire, ...['room', 'rise'].map((name) => FILM.fire + rowOf(name, true).from)]) {
       const [first, later] = [cut - 1 / 240, cut + 1 / 240]
       const [a, b, c] = [poseOf(finishRig(first, FILM).rig).eye, poseOf(finishRig(later, FILM, first).rig).eye, poseOf(finishRig(later, FILM).rig).eye]
       expect(Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!), `cut at ${cut.toFixed(3)} s, held`).toBeLessThan(30)
@@ -119,27 +132,31 @@ describe('the shots of the finish in the film', () => {
     expect(tall[0]! / tall[tall.length - 1]!).toBeLessThanOrEqual(1.1)
   })
 
-  it('look from no steeper than 50 degrees for as long as any of the beam is left, and from straight above only once the rise is over', () => {
-    const dead = Math.floor((SHOUT.gone + FIRE.close) * FPS)
-    for (let n = FIRED; n <= dead; n++) expect(finishRig(n / FPS, FILM).rig.el, `frame ${n}`).toBeLessThanOrEqual(50)
-    for (let n = dead; n < Math.round((FILM.fire + rowOf('top').from) * FPS); n++) expect(finishRig(n / FPS, FILM).rig.el, `frame ${n}`).toBeLessThan(90)
-    console.log('the rise', [dead - 16, dead - 8, dead - 2, dead, dead + 6].map((n) => `${n - FIRED} frames after the fire: ${finishRig(n / FPS, FILM).rig.el.toFixed(1)} degrees`).join('; '))
+  it('look from no steeper than 50 degrees until the shield has broken, and give the room light back from above only in the film and only by the rows that are above', () => {
+    for (let n = FIRED; n <= FIRED + FIRST + 6; n++) expect(finishRig(n / FPS, FILM).rig.el, `frame ${n}`).toBeLessThanOrEqual(50)
+    for (let n = FIRED; n <= LAST; n++) {
+      const [film, live] = [finishRig(n / FPS, FILM).rig, finishRig(LIVE.fire + (n - FIRED) / FPS, LIVE).rig]
+      expect(live.room ?? 1, `frame ${n}, the live site`).toBeLessThanOrEqual(1)
+      if ((film.room ?? 1) > 1) expect(n - FIRED >= 92 && n - FIRED < 246, `frame ${n}`).toBe(true)
+    }
+    expect(finishRig((FIRED + THIRD) / FPS, FILM).rig.room).toBeGreaterThan(1)
+    console.log('the rise', [92, FIRST, 119, 130, 137].map((n) => `${n} frames after the fire: ${finishRig((FIRED + n) / FPS, FILM).rig.el.toFixed(1)} degrees`).join('; '))
   })
 
-  it('start the shot from behind close on the arrow and are back on its own path 8 frames later; the rise swings round by no more than 4 degrees a frame, eased at both ends, and the word on the button stands upright within 15 degrees from its 42nd frame on', () => {
+  it('start the shot from behind close on the arrow and are back on its own path 8 frames later; the rise swings round by no more than 4 degrees a frame, eased at both ends, and the word on the button stands upright within 15 degrees from its 90th frame on', () => {
     const [near, base] = [finishRig(FILM.fire, FILM).rig, finishRig(FILM.fire + 8 / FPS, FILM).rig]
     expect(near.tall / base.tall).toBeLessThan(0.7)
     const row = rowOf('behind')
     expect(base.tall).toBeCloseTo(row.a!.tall + (row.b!.tall - row.a!.tall) * (1 - (1 - 8 / 26) ** 2), 6)
     const steps = Array.from({ length: 12 }, (_, n) => finishRig(FILM.fire + (n + 1) / FPS, FILM).rig.tall - finishRig(FILM.fire + n / FPS, FILM).rig.tall)
     for (const [n, d] of steps.entries()) expect(d, `frame ${n + 1} after the fire`).toBeGreaterThan(0)
-    const rise = FIRED + Math.round(rowOf('rise').from * FPS)
-    for (let n = rise + 42; n <= LAST; n++) expect(Math.abs(finishRig(n / FPS, FILM).rig.az + 90), `frame ${n}`).toBeLessThanOrEqual(15)
-    const turns = Array.from({ length: LAST - rise + 12 }, (_, n) => Math.abs(finishRig((rise - 11 + n) / FPS, FILM).rig.az - finishRig((rise - 12 + n) / FPS, FILM).rig.az))
+    const rise = FIRED + Math.round(rowOf('rise', true).from * FPS)
+    for (let n = rise + 90; n <= LAST; n++) expect(Math.abs(finishRig(n / FPS, FILM).rig.az + 90), `frame ${n}`).toBeLessThanOrEqual(15)
+    const turns = Array.from({ length: LAST - rise }, (_, n) => Math.abs(finishRig((rise + 1 + n) / FPS, FILM).rig.az - finishRig((rise + n) / FPS, FILM).rig.az))
     const live = Array.from({ length: 90 }, (_, n) => Math.abs(finishRig(LIVE.fire + rowOf('rise').from + (n - 11) / FPS, LIVE).rig.az - finishRig(LIVE.fire + rowOf('rise').from + (n - 12) / FPS, LIVE).rig.az))
-    console.log('the swing of the rise, most degrees in one frame', Math.max(...turns).toFixed(2), 'at frame', rise - 11 + turns.indexOf(Math.max(...turns)) - FIRED, 'after the fire; first and last frame of it', turns.slice(11, 14).map((v) => v.toFixed(2)).join(' '), turns.slice(56, 60).map((v) => v.toFixed(2)).join(' '), '; on the live site', Math.max(...live).toFixed(2))
+    console.log('the swing of the rise, most degrees in one frame', Math.max(...turns).toFixed(2), 'at frame', rise + 1 + turns.indexOf(Math.max(...turns)) - FIRED, 'after the fire; its first frames and its last', turns.slice(0, 3).map((v) => v.toFixed(2)).join(' '), turns.slice(42, 46).map((v) => v.toFixed(2)).join(' '), '; on the live site', Math.max(...live).toFixed(2))
     expect(Math.max(...turns)).toBeLessThanOrEqual(4)
-    expect(turns[12]!).toBeLessThan(1)
+    expect(turns[0]!).toBeLessThan(1)
   })
 
   it('pass no pillar close', () => {

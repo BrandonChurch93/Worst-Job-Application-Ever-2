@@ -146,6 +146,9 @@ export function roomOf(q: QuakeNow | null): number {
   return 1 - QUAKE.room * down * (q.over < 0 ? 1 : 1 - smooth(q.over / QUAKE.roomBack))
 }
 
+// How strong the beam's cold light is, 0 to 1, as the arena takes it. A `room` over 1 gives the room light back by that much only while the beam takes it away.
+export const coldOf = (s: FinishState): number => (s.fx.beam ? clamp((0.4 + 0.6 * s.fx.beam.power) * s.fx.beam.open) : 0)
+
 // The gold that comes up onto the figure from the broken ground while it charges.
 export const rimOf = (q: QuakeNow | null): number => (!q || q.echo || q.fired >= 0 ? 0 : 0.85 * q.k)
 
@@ -408,8 +411,10 @@ export function makeQuake(): Quake {
     pose(i: FinishInput, s: FinishState, light?: (e: Emitter) => void): void {
       const q = quakeNow(i, s)
       draws = 0
-      room.light = roomOf(q) * (i.room ?? 1)
-      room.env = i.room ?? 1
+      const dim = Math.min(1, i.room ?? 1)
+      const lit = 1 + (Math.max(1, i.room ?? 1) - 1) * coldOf(s)
+      room.light = roomOf(q) * dim * lit
+      room.env = dim * lit
       room.glass = i.glass ?? i.room ?? 1
       if (!q) {
         for (const m of all) m.visible = false
