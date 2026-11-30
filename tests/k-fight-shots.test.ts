@@ -34,9 +34,15 @@ describe('the shot table of the boss scene', () => {
     expect(sceneShot(down[0]!.from, down[0]!.from, arrow, boss)).toBeNull()
   })
 
-  it('before the second round no lens that has the arrow as its subject stands under 35 degrees', () => {
-    for (const { r, l } of lenses) if (r.from < CUE.ROUND2 && l.on !== 'boss') expect(l.el).toBeGreaterThanOrEqual(35)
-    for (const { l } of lenses) if (l.on !== 'boss') expect(l.el).toBeGreaterThanOrEqual(35)
+  it('no lens that has the arrow as its subject stands under 35 degrees while the arrow is on the floor: only the power-up, in which it stands on its legs, is seen from lower', () => {
+    const stands = CUE.TURN + 24
+    for (const { r, l } of lenses) {
+      if (l.on === 'boss') continue
+      if (r.until <= stands || r.from >= CUE.ROUND2) expect(l.el).toBeGreaterThanOrEqual(35)
+      else if (r.from === stands) expect(r.a!.el).toBeGreaterThanOrEqual(35)
+    }
+    expect(sceneRow(stands)!.name).toBe('rise')
+    expect(sceneRow(CUE.POWERUP)!.name).toBe('power')
   })
 
   it('the eye stays on the south half of the arena wherever the two fighters stand', () => {
