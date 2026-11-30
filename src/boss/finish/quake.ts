@@ -32,6 +32,7 @@ export const QUAKE = {
   fists: 34,
   rise: 0.5,
   clear: { back: -150, side: 170, in: 0.05 },
+  near: [80, 170] as const,
   lift: 1,
   gravity: 900,
   way: 48,
@@ -561,6 +562,8 @@ export function makeQuake(): Quake {
       for (let k = q.echo ? QUAKE.slabs + QUAKE.fists : 0; k < most; k++) {
         const r = list[k]!
         const at = rockAt(r, q)
+        const eye = at.lift > 0 ? s.fx.lens?.eye : undefined
+        if (eye) at.scale *= smooth((Math.hypot(fx + at.x - eye[0], fy + at.y - eye[1], at.z - eye[2]) - QUAKE.near[0]) / (QUAKE.near[1] - QUAKE.near[0]))
         if (at.scale <= 0.01) continue
         const flat = r.kind === 2
         P.set(fx + at.x, fy + at.y, at.z)
