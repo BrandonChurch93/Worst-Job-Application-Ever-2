@@ -66,7 +66,9 @@ function card(kind: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateria
   )
   m.frustumCulled = false
   m.visible = false
-  m.renderOrder = 30
+  // The balls are drawn over him (they are in the air between him and the lens or beside him). The flash and the ring of a blow are drawn UNDER him
+  // (the figure's own orders start at 6), so that the fist or the shoe that lands is a black shape on the white of its flash, not lost in it.
+  m.renderOrder = kind === 0 ? 30 : 5.5
   return m
 }
 
@@ -114,8 +116,9 @@ export function makeFightFx(): FightFx {
         const flash = Math.max(0, 1 - h.age * FX.die)
         if (flash > 0) set(flashes[n]!, h.x, h.y, h.z, h.r * FX.flash * (0.7 + 0.3 * flash), FX.power * flash)
         const ring = rings[n]!
-        const at = FX.ring[Math.min(FX.ring.length - 1, Math.max(0, Math.floor(h.age)))]!
-        set(ring, h.x, h.y, h.z, h.r * 2 * 2, FX.power * 0.7 * Math.max(0, 1 - h.age / FX.ring.length))
+        // The ring runs its whole way out in the hit's own life, short or long.
+        const at = FX.ring[Math.min(FX.ring.length - 1, Math.max(0, Math.floor((h.age * FX.ring.length) / h.life)))]!
+        set(ring, h.x, h.y, h.z, h.r * 2 * 2, FX.power * 0.7 * Math.max(0, 1 - h.age / h.life))
         ring.material.uniforms.uAt!.value = at / 2
       })
     },

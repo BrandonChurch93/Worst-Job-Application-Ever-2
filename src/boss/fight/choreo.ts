@@ -345,8 +345,9 @@ function make(): Key[] {
   const round = (a: number, r: number): [number, number] => [829 + r * Math.cos(a), 544 + r * Math.sin(a)]
   put(9338, 'guard', 1320, 455, 0, -1)
   put(9339, 'crouch', 1320, 458, 0, -1, 'line')
-  put(9342, 'slide', 1300, 526, 0, -1, 'out')
-  run(9345, 9357, [1294, 544], round(0.41, 350), -1, 3)
+  // The first beam is lit 9342 to 9348 and its nose starts after him at 9345: he is 75 px off its line at the cut and it comes after him to 9348, when it dies behind his back.
+  put(9342, 'slide', 1300, 536, 0, -1, 'out')
+  run(9344, 9353, [1292, 552], round(0.41, 350), -1, 3)
   put(9360, 'crouch', ...round(0.41, 350), 0, -1, 'line')
   // The dash round the south side, 38 px a frame, low over the floor, the nose 0.4 rad behind him all the way.
   for (let f = 9362; f <= 9382; f += 2) put(f, 'fly', ...round(0.41 + (2.49 * (f - 9361)) / 22, 340), 14, -1, 'line')
@@ -368,33 +369,39 @@ function make(): Key[] {
   put(9437, 'guard', 1316, 369, 0, -1, 'smooth', { grip: [0, 0] })
   // ---- Beat 9, 9438 to 9558: the volley struck back, the hand blasts.
   put(9454, 'guard', 1316, 369, 0, -1, 'smooth', { grip: [0, 0] })
-  put(9457, 'guard', 1330, 300, 14, -1, 'out', { lean: 0.5, grip: [0, 0] })
-  put(9459, 'batR', 1330, 300, 0, -1)
-  put(9461, 'palmR', 1330, 300, 0, -1, 'in'); held(2)
-  put(9465, 'batL', 1330, 300, 0, -1, 'in'); held(1); lands(9465, 'parry', -1, 'high')
-  put(9470, 'palmR', 1328, 301, 0, -1, 'in'); held(2)
-  put(9476, 'batR', 1326, 302, 0, -1, 'in'); held(1); lands(9476, 'parry', -1, 'low')
-  put(9481, 'palmL', 1324, 303, 0, -1, 'in'); held(2)
-  put(9487, 'kickWind', 1322, 304, 0, -1)
-  put(9489, 'kick', 1322, 304, 0, -1, 'in'); held(1); lands(9489, 'parry', -1, 'far')
-  put(9494, 'palmR', 1320, 305, 0, -1, 'in'); held(2)
-  put(9500, 'windR', 1318, 306, 0, -1)
-  put(9502, 'elbow', 1318, 306, 0, -1, 'in'); held(1); lands(9502, 'parry', -1, 'high')
-  put(9506, 'palmL', 1316, 307, 0, -1, 'in'); held(2)
-  put(9511, 'bothWind', 1314, 308, 0, -1)
-  put(9513, 'both', 1314, 308, 0, -1, 'in', { hands: [[58, 60, 12], [60, 30, 13]] }); held(1); lands(9513, 'parry', -1, 'high')
+  // He springs west-north-west out of the place the first shell lands on (9458), so that from the south its crater and the stump of pillar.4 are beside him, not in front of him.
+  put(9457, 'guard', 1218, 342, 14, -1, 'out', { lean: 0.5, grip: [0, 0] })
+  put(9459, 'batR', 1218, 342, 0, -1)
+  put(9461, 'palmR', 1218, 342, 0, -1, 'in'); held(2)
+  put(9465, 'batL', 1218, 342, 0, -1, 'in'); held(1); lands(9465, 'parry', -1, 'high')
+  put(9470, 'palmR', 1216, 343, 0, -1, 'in'); held(2)
+  put(9476, 'batR', 1214, 344, 0, -1, 'in'); held(1); lands(9476, 'parry', -1, 'low')
+  put(9481, 'palmL', 1212, 345, 0, -1, 'in'); held(2)
+  put(9487, 'kickWind', 1210, 346, 0, -1)
+  put(9489, 'kick', 1210, 346, 0, -1, 'in'); held(1); lands(9489, 'parry', -1, 'far')
+  put(9494, 'palmR', 1208, 347, 0, -1, 'in'); held(2)
+  put(9500, 'windR', 1206, 348, 0, -1)
+  put(9502, 'elbow', 1206, 348, 0, -1, 'in'); held(1); lands(9502, 'parry', -1, 'high')
+  put(9506, 'palmL', 1204, 349, 0, -1, 'in'); held(2)
+  put(9511, 'bothWind', 1202, 350, 0, -1)
+  put(9513, 'both', 1202, 350, 0, -1, 'in', { hands: [[58, 60, 12], [60, 30, 13]] }); held(1); lands(9513, 'parry', -1, 'high')
   // Rapid fire, the hands in turn, walking at it.
-  RAPID.forEach((f, n) => put(f, n % 2 ? 'palmL' : 'palmR', 1312 - n * 5, 309 + n * 2.6, 0, -1, 'in'))
+  RAPID.forEach((f, n) => put(f, n % 2 ? 'palmL' : 'palmR', 1200 - n * 5, 351 + n * 2.6, 0, -1, 'in'))
   // The last one is thrown from the air with both hands, down at the helm; it throws him back to his mark.
-  put(9544, 'crouch', 1270, 331, 0, -1, 'out')
-  put(9547, 'bothWind', 1262, 332, 150, -1, 'out')
-  put(9548, 'bothWind', 1260, 332, 172, -1, 'line')
-  strike(9550, 'both', 1264, 332, 170, -1, 2, AIMED)
-  put(9557, 'both', 1326, 332, 150, -1, 'out', AIMED)
-  // ---- Beat 10, 9558 to 9667: he lands on his mark, skids, stands, and watches it fall, breathing hard.
-  put(9565, 'crouch', MARK.x - 12, MARK.y, 0, -1, 'in')
-  put(9573, 'crouch', MARK.x, MARK.y, 0, -1, 'out', { hands: [[6, 24, 8], [30, 4, 6]] })
-  for (let f = 9584, n = 0; f <= 9644; f += 10, n++) put(f, 'spent', MARK.x, MARK.y, 0, -1, 'smooth', n % 2 ? { puff: 0, hip: [2, 25.5] } : { puff: 0.7, hip: [2, 28.5], hands: [[-33, 27, 5], [39, 26, 5]] })
+  put(9544, 'crouch', 1158, 373, 0, -1, 'out')
+  put(9547, 'bothWind', 1150, 374, 150, -1, 'out')
+  put(9548, 'bothWind', 1148, 374, 172, -1, 'line')
+  strike(9550, 'both', 1152, 374, 170, -1, 2, AIMED)
+  put(9557, 'both', 1222, 352, 150, -1, 'out', AIMED)
+  // ---- Beat 10, 9558 to 9667: he lands WEST of the first shell's crater, in the clear from the south (his mark is on that crater's far rim, behind its fire),
+  // skids, stands, and watches it fall, breathing hard. At the end he hops the crater's corner onto his mark and is ready.
+  const REST = { x: 1252, y: 347 } as const
+  put(9565, 'crouch', REST.x - 12, REST.y, 0, -1, 'in')
+  put(9573, 'crouch', REST.x, REST.y, 0, -1, 'out', { hands: [[6, 24, 8], [30, 4, 6]] })
+  for (let f = 9584, n = 0; f <= 9634; f += 10, n++) put(f, 'spent', REST.x, REST.y, 0, -1, 'smooth', n % 2 ? { puff: 0, hip: [2, 25.5] } : { puff: 0.7, hip: [2, 28.5], hands: [[-33, 27, 5], [39, 26, 5]] })
+  put(9640, 'crouch', REST.x, REST.y, 0, -1, 'smooth')
+  put(9645, 'tuck', (REST.x + MARK.x) / 2, (REST.y + MARK.y) / 2, 46, -1, 'out')
+  put(9650, 'crouch', MARK.x, MARK.y, 0, -1, 'in')
   put(9656, POSES.ready, MARK.x, MARK.y)
   put(9666, POSES.ready, MARK.x, MARK.y)
 
@@ -509,7 +516,7 @@ export function fightContacts(): Contact[] {
 export interface FightFx {
   ghosts: { pose: StandPose; a: number }[]
   blasts: { from: V3; to: V3; r: number; age: number; hit?: boolean }[]
-  hits: { x: number; y: number; z: number; r: number; age: number }[]
+  hits: { x: number; y: number; z: number; r: number; age: number; life: number }[]
 }
 
 // How far the fastest point of him went between two frames, page px.
@@ -524,7 +531,8 @@ function went(a: StandPose, b: StandPose): number {
   return most
 }
 const GHOST = { from: 26, full: 90, a: [0.44, 0.3, 0.18, 0.09], most: 4, gap: 0.8 } as const
-const HIT = { long: 8, least: 24, more: 70, parry: 30 } as const
+// A light blow of a flurry rings small and short (two rings at most in the air at once), a heavy one wide and long.
+const HIT = { long: 8, short: 4, heavy: 0.6, least: 24, light: 12, more: 70, parry: 30 } as const
 const BALL = { tail: 0.42, stays: 2 } as const
 
 // After-images, hand blasts and flashes at the points of impact, as a pure function of the film frame.
@@ -554,8 +562,11 @@ export function fightFxAt(film: number): FightFx {
     blasts.push({ from: along(s), to: along(t), r: b.r, age: film - b.leave, ...(film >= b.land ? { hit: true } : {}) })
   }
   const hits: FightFx['hits'] = []
-  for (const b of BLOWS) if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.least + HIT.more * b.force, age: film - b.frame })
-  for (const b of PARRIES) if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.parry, age: film - b.frame })
+  for (const b of BLOWS) {
+    const light = b.kind !== 'blast' && b.force < HIT.heavy, life = light ? HIT.short : HIT.long
+    if (film >= b.frame && film < b.frame + life) hits.push({ x: b.x, y: b.y, z: b.z, r: (light ? HIT.light : HIT.least) + HIT.more * b.force, age: film - b.frame, life })
+  }
+  for (const b of PARRIES) if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.parry, age: film - b.frame, life: HIT.long })
   return { ghosts, blasts, hits }
 }
 
