@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { slabAt, slabMatrix } from '../../arena/lava/slabs'
 import { hash01 } from '../../core/random'
 import { roomLightNow } from '../../arena/roomlight'
-import { SHOCK, bossTurnAt, shockAt } from '../film/act'
+import { LAST_SPARK, SHOCK, STAB, bossTurnAt, shockAt } from '../film/act'
 import { FILM_BREAKS, SLAM, SPLIT, SPLIT_AT, splitShot } from '../film/breaks'
 import { CUE, SCENE } from '../film/cues'
 import { PARRIES } from '../fight/parries'
@@ -20,14 +20,17 @@ export const MARK = {
     pool: [[0.6, 1, 0.2, 0.04, 0], [0.795, 1, 0.24, 0.05, 0.22], [0.805, 1, 0.5, 0.16, 1], [0.835, 1, 0.5, 0.16, 1], [0.845, 1, 0.24, 0.05, 0.3], [0.955, 1, 0.24, 0.05, 0.3], [0.965, 1, 0.62, 0.24, 1], [1, 1, 0.62, 0.24, 1], [1.01, 1, 0.24, 0.05, 0.25], [1.3, 1, 0.2, 0.04, 0]],
     blast: { long: 12, far: 3.2, flash: 6 },
     burn: [[0.5, 0.6, 0.12, 0.02, 0], [0.88, 1, 0.32, 0.05, 0.7], [1.04, 1, 0.72, 0.28, 0.95], [1.28, 0.9, 0.2, 0.03, 0]],
-    flame: { high: [70, 0], knee: 0.3, lean: 0.86, jag: [0.35, 1.3], cool: 260, ember: 0.32, every: 2, wall: [[1, 0.88, 0.55, 1], [1, 0.5, 0.1, 0.8], [0.8, 0.15, 0.02, 0]] }
+    flame: { high: 70, knee: 0.35, waist: 0.6, tip: 0.15, jag: [0.35, 1.3], cool: 260, flat: 40, every: 2, tongues: 11, within: [0.15, 0.92], wide: [0.14, 0.3], last: [0.1, 1], end: 0.1, sway: 0.6, wall: [[1, 0.88, 0.55, 1], [1, 0.5, 0.1, 0.8], [0.8, 0.15, 0.02, 0]] }
   },
   split: {
-    reach: 1100, hold: 18, half: 9, tail: 4, high: 165, mouth: 105, floor: 6, fork: [14, 40], flash: [44, 3], wide: 3, cool: 90, keep: 0.2,
+    reach: 1100, hold: 18, half: 9, tail: 4, high: 165, mouth: 105, floor: 6, fork: [14, 40], flash: [44, 2], seen: 36, wide: 3,
     scorch: [[0, 0.03, 0.025, 0.02, 0.92], [0.5, 0.03, 0.025, 0.02, 0.86], [0.8, 0.04, 0.03, 0.025, 0.5], [1, 0.04, 0.03, 0.025, 0]],
     ember: [[0, 1, 0.62, 0.2, 1], [0.22, 1, 0.36, 0.05, 0.7], [0.5, 0.7, 0.1, 0.02, 0]],
     chips: { count: 70, sparks: 40, size: [1.5, 5], spark: [1, 2.5], out: [1.2, 6.5], on: 2.5, up: [7, 18], pull: 0.9, life: 44, glow: [1, 0.55, 0.12] }
   },
+  last: { fwd: (CANNON.pivotX + (CANNON.ribs[0] + CANNON.ribs[1]) / 2) * K, up: (CANNON.z + CANNON.r.ribs + BODY.risen) * K, count: 34, life: 40, size: [1.2, 3], out: [0.8, 5], rise: [3, 11], pull: 0.55, flash: [38, 3] },
+  stab: { count: 30, life: 36, size: [1.2, 3.2], out: [1, 6.5], rise: [4, 13], pull: 0.6, flash: [40, 3] },
+  bolt: { glow: CUE.GALLOP - 20, leave: CUE.GALLOP - 18, until: CUE.GALLOP - 13, tell: 5, speed: 135, tail: 300, half: 10, sheath: 2.6, puff: [20, 110], flare: [170, 3], faint: 0.35 },
   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, swell: 3, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], muzzle: (CANNON.pivotX + CANNON.brake[1]) * K, breech: (CANNON.pivotX + CANNON.breech[0]) * K, bore: (CANNON.z + BODY.risen) * K, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   shock: {
     segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.9, night: 0.45, ring: [1, 3], haze: { slam: [560, 700], stage2: [330, 440] },
@@ -42,6 +45,20 @@ export const MARK = {
 } as const
 
 const fps = SCENE.fps
+
+export function boltAt(f: number): { glow: { at: [number, number, number]; size: number; light: number } | null; fly: { a: [number, number, number]; b: [number, number, number] } | null } {
+  const T = MARK.bolt, B = MARK.beams
+  let glow = null, fly = null
+  if (f >= T.glow - T.tell && f < T.leave + T.flare[1]) {
+    const k = Math.min(1, Math.max(0, (f - T.glow + T.tell) / (T.tell + T.leave - T.glow)))
+    glow = { at: hullPointAt(f, B.muzzle, 0, B.bore), size: f >= T.leave ? T.flare[0] * (1 - (f - T.leave) / T.flare[1]) : T.puff[0] + (T.puff[1] - T.puff[0]) * k * k, light: f >= T.glow ? 1 : T.faint + (1 - T.faint) * k }
+  }
+  if (f >= T.leave && f <= T.until) {
+    const head = (f - T.leave + 1) * T.speed, tail = Math.max(0, head - T.tail)
+    fly = { a: hullPointAt(T.leave, B.muzzle + tail, 0, B.bore), b: hullPointAt(T.leave, B.muzzle + head, 0, B.bore) }
+  }
+  return { glow, fly }
+}
 
 export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: number, y: number, up: boolean): void } {
   const dot = soft()
@@ -69,6 +86,32 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const beams = cuts.map(() => beamOf(shotMat, 47))
   const ends = cuts.map(() => order(new THREE.Mesh(puffs, glow([1, 0.55, 0.12])), 48))
   const hits = cuts.map(() => order(new THREE.Mesh(puffs, glow([1, 0.9, 0.6])), 48.1))
+  const burstOf = (L: { count: number; life: number; size: readonly number[]; out: readonly number[]; rise: readonly number[]; pull: number; flash: readonly number[] }, seed: number) => {
+    const sparks = order(new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.62, 0.2), toneMapped: false }), L.count), 48.2)
+    sparks.frustumCulled = false
+    const flash = order(new THREE.Mesh(puffs, glow([1, 0.95, 0.85])), 48.3)
+    const show = (on: boolean, spent: number, from: () => readonly number[]): void => {
+      flash.visible = on && spent >= 0 && spent < L.flash[1]!
+      sparks.visible = on && spent >= 0 && spent <= L.life
+      if (!sparks.visible) return
+      const at = from()
+      flash.position.set(at[0]! - 960, 540 - at[1]!, at[2]!)
+      flash.scale.setScalar(L.flash[0]! * (1 - spent / (L.flash[1]! + 1)))
+      for (let i = 0; i < L.count; i++) {
+        const z = at[2]! + (L.rise[0]! + (L.rise[1]! - L.rise[0]!) * hash01(i, seed, 87)) * spent - 0.5 * L.pull * spent * spent
+        const size = z < 0 ? 0 : (L.size[0]! + (L.size[1]! - L.size[0]!) * hash01(i, seed, 88)) * (1 - 0.6 * spent / L.life)
+        const a = hash01(i, seed, 89) * 2 * Math.PI, r = (L.out[0]! + (L.out[1]! - L.out[0]!) * hash01(i, seed, 90)) * spent
+        chipAt.compose(chipPlace.set(at[0]! - 960 + Math.cos(a) * r, 540 - at[1]! + Math.sin(a) * r, z), chipTurn.setFromEuler(chipSpin.set(spent * 0.5 + i, spent * 0.37 + 2 * i, 0)), scaled.set(size, size, size))
+        sparks.setMatrixAt(i, chipAt)
+      }
+      sparks.instanceMatrix.needsUpdate = true
+    }
+    return { sparks, flash, show }
+  }
+  const lastBurst = burstOf(MARK.last, 6), stabBurst = burstOf(MARK.stab, 8)
+  const bolt = beamOf(shotMat, 47)
+  const boltSheath = beamOf(sheathMat, 46.9)
+  const boltGlow = order(new THREE.Mesh(puffs, glow([1, 0.75, 0.35])), 48)
 
   const S = MARK.shock
   const strip = (rows: (i: number) => number[][], segs: number = S.segs): THREE.BufferGeometry => {
@@ -110,16 +153,27 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const flatOf = (g: THREE.BufferGeometry, n: number): THREE.Mesh => { const mesh = order(new THREE.Mesh(g, paint(true, true)), n); mesh.frustumCulled = false; return mesh }
   const poolGeo = strip(() => R.pool.map(([r, ...c]) => [r, 0, ...c]), R.segs)
   const burnGeo = strip(() => R.burn.map(([r, ...c]) => [r, 0, ...c]), R.segs)
-  const flameGeo = strip((i) => {
-    const t = R.flame.jag[0] + (R.flame.jag[1] - R.flame.jag[0]) * hash01(i, 5, 73)
-    return [[1, 0, ...R.flame.wall[0]], [1 - (1 - R.flame.lean) * R.flame.knee, R.flame.knee * t, ...R.flame.wall[1]], [R.flame.lean, t, ...R.flame.wall[2]]]
-  }, R.segs)
+  const flameGeo = ((): THREE.BufferGeometry => {
+    const F = R.flame
+    const pos: number[] = [], col: number[] = [], idx: number[] = []
+    for (const [cx, cy] of [[1, 0], [0, 1]] as const) {
+      const q = pos.length / 3
+      for (const [side, z, c] of [[-1, 0, F.wall[0]], [1, 0, F.wall[0]], [-F.waist, F.knee, F.wall[1]], [F.waist, F.knee, F.wall[1]], [F.tip, 1, F.wall[2]]] as const) { pos.push(cx * side, cy * side, z); col.push(...c) }
+      idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2, q + 2, q + 3, q + 4)
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4))
+    g.setIndex(idx)
+    return g
+  })()
   const pools = falls.map(() => flatOf(poolGeo, 46.3))
   const charGeo = strip(() => R.char.map(([r, ...c]) => [r, 0, ...c]), R.segs)
   const lamps = falls.map(() => { const mesh = order(new THREE.Mesh(charGeo, paint(false, true)), 46.29); mesh.frustumCulled = false; return mesh })
   const blasts = falls.map(() => flatOf(burnGeo, 46.31))
   const burns = falls.map(() => flatOf(burnGeo, 46.32))
-  const flames = falls.map(() => { const mesh = order(new THREE.Mesh(flameGeo, paint(true, false)), 46.5); mesh.frustumCulled = false; return mesh })
+  const flames = falls.map(() => { const mesh = order(new THREE.InstancedMesh(flameGeo, paint(true, false), R.flame.tongues), 46.5); mesh.frustumCulled = false; return mesh })
+  const tongue = new THREE.Matrix4(), tongueSize = new THREE.Vector3()
   const P = MARK.split
   const struck = FILM_BREAKS.find((b) => b.arena === 'shot.0')!
   const char = order(new THREE.Mesh(strip(() => P.scorch.map(([r, ...c]) => [r, 0, ...c]), R.segs), paint(false, true)), 46.27)
@@ -129,7 +183,17 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   for (const mesh of [char, thrown, sparks]) mesh.frustumCulled = false
   const shockMeshes = [shocks.slam, shocks.stage2].flatMap((s) => [...s.wall, ...s.floor, s.pale, s.chips, s.embers])
   for (const mesh of [...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits]) underBar(mesh, SOLID.frame, MARK.clear)
-  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, ...shockMeshes)
+  const burstAt = new THREE.Vector3(), eyeAt = new THREE.Vector3(), barred = burst.onBeforeRender
+  burst.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
+    barred.call(burst, renderer, scene, camera, geometry, material, group)
+    const cam = camera as THREE.PerspectiveCamera
+    if (!cam.isPerspectiveCamera) return
+    const far = burstAt.setFromMatrixPosition(burst.matrixWorld).distanceTo(eyeAt.setFromMatrixPosition(cam.matrixWorld))
+    const unit = eyeAt.setFromMatrixColumn(burst.parent!.matrixWorld, 0).length()
+    burst.scale.setScalar(Math.min(burst.scale.x, (MARK.split.seen * 2 * far * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect) / 1920 / unit))
+    burst.updateMatrixWorld()
+  }
+  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, boltSheath, bolt, boltGlow, lastBurst.sparks, lastBurst.flash, stabBurst.sparks, stabBurst.flash, ...shockMeshes)
 
   const carry = new THREE.Matrix4()
   const flat = new THREE.Matrix4()
@@ -216,15 +280,27 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       }
       const burning = film && since >= 0
       const heat = Math.max(0, 1 - since / R.flame.cool)
-      burns[i]!.visible = burning
+      burns[i]!.visible = burning && since < R.flame.flat
       flames[i]!.visible = burning && heat > 0
       if (burning) {
         onSlab(burns[i]!, b.x, b.y, 8, b.r, f)
-        opaque(burns[i]!, Math.max(R.flame.ember, heat) * (0.5 + 0.5 * flick) * light)
+        opaque(burns[i]!, Math.max(0, 1 - since / R.flame.flat) * (0.5 + 0.5 * flick) * light)
         if (heat > 0) {
-          const beat = Math.floor(f / R.flame.every)
-          onSlab(flames[i]!, b.x, b.y, 8, b.r, f, (R.flame.high[1] + (R.flame.high[0] - R.flame.high[1]) * heat) * (0.7 + 0.6 * hash01(beat, i, 85)), hash01(beat, i, 86) * Math.PI * 2)
-          opaque(flames[i]!, Math.min(1, heat * 2) * light)
+          const F = R.flame
+          const beat = Math.floor(f / F.every)
+          onSlab(flames[i]!, b.x, b.y, 8, b.r, f)
+          for (let j = 0; j < F.tongues; j++) {
+            const h = hash01(i, j, 85)
+            const last = F.last[0] + (F.last[1] - F.last[0]) * h * h
+            const alive = Math.min(1, Math.max(0, (last - since / F.cool) / F.end))
+            const a = hash01(i, j, 86) * Math.PI * 2, far = F.within[0] + (F.within[1] - F.within[0]) * Math.sqrt(hash01(i, j, 87))
+            const wide = (F.wide[0] + (F.wide[1] - F.wide[0]) * hash01(i, j, 88)) * (0.5 + 0.5 * alive)
+            const tall = F.high * (F.jag[0] + (F.jag[1] - F.jag[0]) * hash01(i, j, 89)) * alive * (0.5 + 0.5 * heat) * (0.7 + 0.6 * hash01(beat, i * 31 + j, 90))
+            tongue.makeRotationZ(a + (hash01(beat, i * 31 + j, 91) - 0.5) * F.sway).scale(tongueSize.set(wide, wide, tall)).setPosition(Math.cos(a) * far, Math.sin(a) * far, 0)
+            flames[i]!.setMatrixAt(j, tongue)
+          }
+          flames[i]!.instanceMatrix.needsUpdate = true
+          opaque(flames[i]!, light)
         }
       }
       const falling = film && left > 0 && left <= R.fall
@@ -265,12 +341,14 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     }
     const age = f - SPLIT_AT
     const hit = film && age >= 0
-    char.visible = hit
-    ember.visible = hit
-    if (hit) {
+    const scorched = hit && age < R.flame.flat
+    char.visible = scorched
+    ember.visible = scorched
+    if (scorched) {
       onSlab(char, struck.x, struck.y, 8, struck.r * S.wide, f)
       onSlab(ember, struck.x, struck.y, 8, struck.r * S.wide, f)
-      opaque(ember, (S.keep + (1 - S.keep) * Math.exp(-age / S.cool)) * roomLightNow())
+      opaque(char, 1 - age / R.flame.flat)
+      opaque(ember, (1 - age / R.flame.flat) * roomLightNow())
     }
     const C = S.chips
     const flying = hit && age <= C.life
@@ -319,6 +397,27 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       ends[i]!.position.set(sx, sy, from[2])
       ends[i]!.scale.setScalar(w * B.end * 2)
     })
+
+    const T = MARK.bolt
+    const shotNow = film && up ? boltAt(f) : null
+    boltGlow.visible = !!shotNow?.glow
+    bolt.visible = !!shotNow?.fly
+    boltSheath.visible = !!shotNow?.fly
+    if (shotNow?.glow) {
+      const g = shotNow.glow
+      boltGlow.position.set(g.at[0] - 960, 540 - g.at[1], g.at[2])
+      boltGlow.scale.setScalar(g.size)
+      opaque(boltGlow, g.light)
+    }
+    if (shotNow?.fly) {
+      const { a, b } = shotNow.fly
+      const w = T.half * (0.9 + 0.2 * hash01(Math.round(f), 5, 83))
+      lay(bolt.geometry, a[0] - 960, 540 - a[1], a[2], b[0] - 960, 540 - b[1], b[2], w)
+      lay(boltSheath.geometry, a[0] - 960, 540 - a[1], a[2], b[0] - 960, 540 - b[1], b[2], w * T.sheath)
+    }
+
+    lastBurst.show(film && up, f - LAST_SPARK, () => hullPointAt(LAST_SPARK, MARK.last.fwd, 0, MARK.last.up))
+    stabBurst.show(film, f - STAB.lands, () => STAB.point)
 
     shock('stage2', frame, x, y)
     shock('slam', frame, x, y)
