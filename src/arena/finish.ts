@@ -9,14 +9,17 @@ import { ARENA, PAGE, PANES, PILLARS } from './layout'
 import { softDot, type Kit } from './props'
 import { room } from '../post/look'
 import { SCORCH, aimOf, beamOf, beamShadow, chipsOf, lineKeyOf, paintScorch, scorchFrom, scorchOf, scorchReach, type BeamLight, type BlastLine, type Chip, type Scorch } from './scorch'
+import { STRIKE, struck } from '../boss/look1/pose'
 import { STANDS, brokenBy } from './solids'
 import { lumpGeometry } from './wreck'
 
 const wx = (x: number): number => x - PAGE.w / 2
 const wy = (y: number): number => PAGE.h / 2 - y
 
-// Over how many frames the scorch is painted ahead while the arrow charges.
-const AHEAD_FRAMES = 48
+// Over how many frames the scorch is painted ahead, from the boss's fall on, while the line to it lies still.
+const AHEAD_FRAMES = 96
+// What is not painted when the blast fires is painted in this share of the time before the head strikes: the burn shows from the strike on, never before.
+const AFTER = 0.6
 // How long a chip flies, as a share of the blast.
 const CHIP_FLIGHT = 0.16
 const COLUMNS = 4
@@ -138,8 +141,8 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
   let chipList: Chip[] = []
   const W = SCORCHED.w, H = SCORCHED.h
 
-  // Paints rows of the scorch of a line: all that is left of it when `whole`, else one frame's share.
-  const paint = (line: BlastLine, whole: boolean): void => {
+  // Paints rows of the scorch of a line: one frame's share with no `upTo`, else as many as bring the share painted up to `upTo` (1: all that is left).
+  const paint = (line: BlastLine, upTo?: number): void => {
     const key = lineKeyOf(line)
     if (!job || job.key !== key) {
       // Another line: the picture is wiped where the old one lay.
@@ -152,9 +155,10 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
       job = { key, s, next: r.j0, j1: r.j1, done: false }
     }
     if (job.done) return
-    const rows = job.j1 - scorchReach(job.s, W, H).j0 + 1
-    const to = whole ? job.j1 + 1 : Math.min(job.j1 + 1, job.next + Math.ceil(rows / AHEAD_FRAMES))
-    paintScorch(wounds.scorchData, W, H, job.s, seed, job.next, to)
+    const j0 = scorchReach(job.s, W, H).j0
+    const rows = job.j1 - j0 + 1
+    const to = upTo === undefined ? Math.min(job.j1 + 1, job.next + Math.ceil(rows / AHEAD_FRAMES)) : upTo >= 1 ? job.j1 + 1 : Math.max(job.next, j0 + Math.ceil(rows * upTo))
+    if (to > job.next) paintScorch(wounds.scorchData, W, H, job.s, seed, job.next, to)
     job.next = to
     if (to > job.j1) {
       job.done = true
@@ -167,14 +171,14 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     if (view.finish) last = { x0: view.finish.x0, y0: view.finish.y0, x1: view.finish.x1, y1: view.finish.y1 }
     const burnt = scorchOf(view, last)
     const aim = burnt ? null : aimOf(view)
-    if (burnt) paint(burnt.line, true)
+    if (burnt) paint(burnt.line, view.finish ? clamp01(burnt.share / (STRIKE[0] * AFTER)) : 1)
     else if (aim) {
       // A line that still moves is not painted: the work starts once it has lain still from one call to the next.
       const key = lineKeyOf(aim)
-      if (key === aimedLast) paint(aim, false)
+      if (key === aimedLast) paint(aim)
       aimedLast = key
     }
-    const share = burnt ? burnt.share : 0
+    const share = burnt && job?.done ? (view.finish ? struck(burnt.share) : burnt.share) : 0
     wounds.burn.value.set(share, (1 + 1.4 * Math.sqrt(Math.max(0, Math.sin(Math.PI * share)))) * (SCORCH.dim + (1 - SCORCH.dim) * Math.exp(-(view.boss.goneFor ?? 0) / SCORCH.cool)))
 
     // The chips: thrown out as the front passes, then they lie.

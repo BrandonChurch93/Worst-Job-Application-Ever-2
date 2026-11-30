@@ -67,7 +67,7 @@ export function scorchOf(view: BossView, last: BlastLine | null = null): { line:
 // The line the blast will take while the arrow charges it: known before it is fired, so that the ground can be painted out of sight.
 export function aimOf(view: BossView): BlastLine | null {
   if (view.finish) return null
-  if ((view.arrow.charge ?? 0) <= 0 && (view.arrow.arms ?? 0) <= 0) return null
+  if (view.phase !== 'beaten' && (view.arrow.charge ?? 0) <= 0 && (view.arrow.arms ?? 0) <= 0) return null
   return { x0: view.arrow.x, y0: view.arrow.y, x1: FALLEN.x, y1: FALLEN.y }
 }
 
