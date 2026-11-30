@@ -183,3 +183,20 @@ Decisions (all in `BEYOND.field` and `BEYOND.skirt`, src/arena/beyond.ts):
 - NOT in my join: the arena helper's lava floor and islands. What its plain looks like under my bed is UNKNOWN until the trees are joined.
 
 Test: c8s-sky has one new test, "draws the far ground as distance: dimmer far out, cooled in stretches, gone into the haze behind the health bar, and no brighter in round one than after it". None changed or removed.
+
+## Rulings of 6:18 and 6:32 AM MT (written 2026-11-30)
+
+STATED by the Builder: Submit black at 7620 and 7638; the bolt cut by the frame edge at 8226, none in frame at 9108; a quarter to hold to about 7700 and then dusk (0.42) by FORMED; three depths of far ground with dim eruptions on SLAM, STAGE2, BEAMS3 and the fall; black slabs past the floor's edge and a black strip at the foot of the picture; embers and ash on the health bar; the page's chrome out by FORMED.
+
+Decisions:
+- Room: one new key, ARRIVAL + 56 at 0.81, so the quarter holds to 7700 and the room rises to 0.42 by FORMED (`ROOM.keys`, src/arena/roomlight.ts).
+- Bolt and bar: the bolt's channel leans aside on screen so it never runs behind the health bar (`BEYOND.bolt.bar`: the bar's box on a 1920 by 1080 picture, how far clear, the least lean). The strike lists are reordered so the first thing the guards let through lies in the frame of the camera row on at that frame (camera head 661d4837). The lists go stale when a row changes: a strike chosen by what the lens sees needs the lens before the frame is drawn, which my file does not have.
+- Afterglow: `lives` stays 7 (two frames full, five of afterglow), as ruled at 5:20. The 5:35 wording "one after-image frame" is not applied.
+- Far ground: `BEYOND.far`: a low line of glow along the horizon and six dim eruptions round it on SLAM, STAGE2, BEAMS3 and FALL (rise 8 frames, last 110), both gone behind the bar's haze box; `field.line`: a low glow far out on the bed. The haze box is wider (`field.top`, `field.side`) so plates stay clear of the bar's ends.
+- Plates: top faces take the dusk (`skirt.sky`), every face has a least light so none is pure black (`skirt.least`), and in the film they thin out and are gone in the lowest tenth to fifth of the picture (`skirt.foot`), so none stands as a dark bar across its foot.
+- Merge: agent/c8s-arena 461a9d6f by one merge commit (its files as they are; mine kept; tests/k-film-cues.test.ts taken as theirs). The air's embers and ash are wrapped in the arena helper's `clearOfBar`.
+- MEASURED in a local four way join (sky, camera 661d4837, boss 428cbb56, arena bb7f3a96; never pushed): with my dimming switched off (`dark: 0`) the Submit button is still black at 7620 and 7638. The black is the button's own face, not the room's light.
+
+Test changed: c8s-sky "does not strike a pillar that has fallen or a corner gun a break has passed through, and still strikes a thing" is now "strikes the first thing of its list the guards let through: not within reach of the arrow, not a pillar that has fallen nor a corner gun a break has passed through, and still a thing". None removed.
+
+Not done: the step row's orange highlights (they are the shell's accent material, which the room's light does not reach); sparks and a scorch where a strike lands; standing smoke columns on the far plain; strikes on stumps and plates; the page's chrome out of the picture by FORMED; the low lens cloud in rows 'power' and 'power-wide'.

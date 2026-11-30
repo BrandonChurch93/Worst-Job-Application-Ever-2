@@ -243,8 +243,8 @@ function bedStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         float band = smoothstep(uFar.z, uFar.w, gl_FragCoord.y / uHigh.y) * smoothstep(uSide.x, uSide.y, min(sx, 1.0 - sx));
         float glow = (vein * 0.75 + pool) * mix(uGlow.x, uGlow.y, far) * mix(uFar.x, 1.0, warm) * (1.0 - band);
         vec3 col = uField * (0.55 + 0.9 * a) + uVein * glow;
-        float out = (length(vAt) - uLine.y) / uLine.z;
-        float line = uLine.x * exp(-out * out) * (0.3 + 0.7 * warm) * (0.6 + 0.4 * b) * (1.0 - band);
+        float off = (length(vAt) - uLine.y) / uLine.z;
+        float line = uLine.x * exp(-off * off) * (0.3 + 0.7 * warm) * (0.6 + 0.4 * b) * (1.0 - band);
         gl_FragColor = vec4((mix(col, uHaze, max(far * uFar.y, band)) + uVein * line) * uK, 1.0);
       }`
   })
