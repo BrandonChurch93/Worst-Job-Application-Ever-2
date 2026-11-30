@@ -21,7 +21,7 @@ export const BLOWS: readonly Blow[] = [
   { frame: 9188, x: 983, y: 574, z: 187, from: [-1, 0], kind: 'punch', force: 0.45 },
   { frame: 9190, x: 985, y: 574, z: 191, from: [-1, 0], kind: 'punch', force: 0.5 },
   { frame: 9200, x: 967, y: 571, z: 137, from: [-1, 0], kind: 'punch', force: 0.8 },
-  { frame: 9219, x: 930, y: 556, z: 237, from: [-1, 0], kind: 'kick', force: 0.85, down: 1 },
+  { frame: 9219, x: 975, y: 556, z: 226, from: [-1, 0], kind: 'kick', force: 0.85, down: 1 },
   { frame: 9228, x: 978, y: 577, z: 150, from: [-1, 0], kind: 'punch', force: 0.5 },
   { frame: 9231, x: 978, y: 577, z: 149, from: [-1, 0], kind: 'punch', force: 0.55 },
   { frame: 9234, x: 982, y: 556, z: 194, from: [-1, 0], kind: 'kick', force: 0.6 },
