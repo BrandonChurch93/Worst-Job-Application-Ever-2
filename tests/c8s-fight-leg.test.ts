@@ -11,22 +11,15 @@ function off(p: P3, a: P3, b: P3): number {
   return Math.hypot(v[0]! - d[0]! * t, v[1]! - d[1]! * t, v[2]! - d[2]! * t)
 }
 
-describe('the run up the leg that spears the floor', () => {
-  it('each of the three steps is on the leg as the boss draws it on that frame', () => {
+describe('the spring off the leg that spears the floor', () => {
+  it('his one step is on the hip of that leg as the boss draws it on that frame, while the leg is in the floor', () => {
+    expect(LEG_STEPS.length).toBe(1)
     for (const [frame, x, y, up] of LEG_STEPS) {
       expect(frame).toBeGreaterThanOrEqual(STAB.lands)
-      expect(frame).toBeLessThanOrEqual(STAB.held)
-      const leg = legsAt(frame)[STAB.leg]!
-      const least = Math.min(off([x, y, up], leg.foot, leg.knee), off([x, y, up], leg.knee, leg.hip))
-      expect(least, `step at ${frame}`).toBeLessThan(6)
+      expect(frame).toBeLessThan(STAB.down)
+      const hip = legsAt(frame)[STAB.leg]!.hip
+      expect(Math.hypot(x - hip[0], y - hip[1], up - hip[2]), `step at ${frame}`).toBeLessThan(8)
     }
-  })
-  it('the steps go up: shin, thigh, hip', () => {
-    const [a, b, c] = LEG_STEPS
-    const leg = legsAt(b![0])[STAB.leg]!
-    expect(off([a![1], a![2], a![3]], leg.foot, leg.knee)).toBeLessThan(6)
-    expect(off([b![1], b![2], b![3]], leg.knee, leg.hip)).toBeLessThan(6)
-    expect(Math.hypot(c![1] - leg.hip[0], c![2] - leg.hip[1], c![3] - leg.hip[2])).toBeLessThan(12)
   })
   it('the point lands where he was two to four frames before, and misses him by a hair', () => {
     const point = STAB.point as unknown as P3
