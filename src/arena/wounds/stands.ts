@@ -3,18 +3,23 @@
 // Film only. The old stump, lying column and rubble of src/arena/wreck.ts do not draw for the list's breaks while these do (setOldStands).
 import * as THREE from 'three'
 import { studio } from '../../post/studio'
-import { underlit } from '../lava/under'
+import { UNDER, lavaUnder, underlit } from '../lava/under'
+import { hash01 } from '../../core/random'
 import { ARENA } from '../layout'
 import type { Kit } from '../props'
 import { CUT, GLASS, faceAt, halfAt, landed, paneCuts, pillarCuts, type PillarCut } from './cuts'
 import { fps } from './plan'
 import { faceStuff, now, type Puff } from './stuff'
 
-const N = 4
+// How finely a column's section is cut: a torn top has two teeth to a side at 4, four at 8.
+const N = 8
 
 // The four walls of a square column between two heights that vary over its section, with the column's own two sets of places (the brushing runs up the wall; the left half of the second set says "a side").
-function walls(side: number, low: (u: number, v: number) => number, high: (u: number, v: number) => number): THREE.BufferGeometry {
-  const pos: number[] = [], nor: number[] = [], uv: number[] = [], uv1: number[] = [], idx: number[] = []
+// aBreak: how far a point is from the broken end, px (`broken` says which end that is).
+// aFoot: how high a point is over the floor once the body is at rest, px (a standing body: its own height; a lying one: how far up its section).
+type Foot = (u: number, v: number, z: number) => number
+function walls(side: number, low: (u: number, v: number) => number, high: (u: number, v: number) => number, broken: 'low' | 'high', foot: Foot): THREE.BufferGeometry {
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [], uv1: number[] = [], idx: number[] = [], brk: number[] = [], ft: number[] = []
   const hs = side / 2
   const corners: [number, number][] = [[-hs, -hs], [hs, -hs], [hs, hs], [-hs, hs]]
   for (let e = 0; e < 4; e++) {
@@ -23,7 +28,8 @@ function walls(side: number, low: (u: number, v: number) => number, high: (u: nu
     for (let i = 0; i <= N; i++) {
       const u = a[0] + ((b[0] - a[0]) * i) / N, v = a[1] + ((b[1] - a[1]) * i) / N
       const round = Math.abs(nx) > Math.abs(ny) ? v : u
-      for (const z of [low(u, v), high(u, v)]) { pos.push(u, v, z); nor.push(nx, ny, 0); uv.push(z * 1.7, round * 6); uv1.push(0.25, 0.25) }
+      const z0 = low(u, v), z1 = high(u, v)
+      for (const z of [z0, z1]) { pos.push(u, v, z); nor.push(nx, ny, 0); uv.push(z * 1.7, round * 6); uv1.push(0.25, 0.25); brk.push(broken === 'high' ? z1 - z : z - z0); ft.push(foot(u, v, z)) }
       if (i < N) { const k = (e * (N + 1) + i) * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3) }
     }
   }
@@ -32,12 +38,14 @@ function walls(side: number, low: (u: number, v: number) => number, high: (u: nu
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
   g.setAttribute('uv1', new THREE.Float32BufferAttribute(uv1, 2))
+  g.setAttribute('aBreak', new THREE.Float32BufferAttribute(brk, 1))
+  g.setAttribute('aFoot', new THREE.Float32BufferAttribute(ft, 1))
   g.setIndex(idx)
   return g
 }
 
 // A face over the column's section at height z(u, v), and a collar `drop` px down the walls from it (toward +z when drop is negative). aK is 1 on the face and falls to 0 down the collar.
-function face(side: number, z: (u: number, v: number) => number, drop: number, top: boolean): THREE.BufferGeometry {
+function face(side: number, z: (u: number, v: number) => number, drop: number, top: boolean, foot: Foot = () => 999): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], k: number[] = [], uv: number[] = [], uv1: number[] = [], idx: number[] = []
   const hs = side / 2
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
@@ -63,6 +71,8 @@ function face(side: number, z: (u: number, v: number) => number, drop: number, t
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
   g.setAttribute('aK', new THREE.Float32BufferAttribute(k, 1))
+  g.setAttribute('aBreak', new THREE.Float32BufferAttribute(k.map(() => 999), 1))
+  g.setAttribute('aFoot', new THREE.Float32BufferAttribute(k.map((_, i) => foot(pos[i * 3]!, pos[i * 3 + 1]!, pos[i * 3 + 2]!)), 1))
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
   g.setAttribute('uv1', new THREE.Float32BufferAttribute(uv1, 2))
   g.setIndex(idx)
@@ -70,55 +80,76 @@ function face(side: number, z: (u: number, v: number) => number, drop: number, t
   return g
 }
 
-// What stands of a pane: two faces under a skyline, and the broken edge along it as a ribbon of its own.
-function remains(sky: readonly [number, number][]): { faces: THREE.BufferGeometry; edge: THREE.BufferGeometry } {
-  const h = GLASS.thick / 2
-  const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = []
-  const epos: number[] = [], enor: number[] = [], euv: number[] = [], eidx: number[] = []
-  for (const side of [-1, 1]) {
-    const first = pos.length / 3
-    sky.forEach(([s, z]) => { pos.push(side * h, s, 0, side * h, s, z); nor.push(side, 0, 0, side, 0, 0); uv.push(s * 0.01, 0, s * 0.01, z * 0.01) })
-    for (let i = 0; i + 1 < sky.length; i++) { const k = first + i * 2; if (side > 0) idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); else idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) }
-  }
-  for (let i = 0; i + 1 < sky.length; i++) {
-    const [s0, z0] = sky[i]!, [s1, z1] = sky[i + 1]!
-    const l = Math.hypot(s1 - s0, z1 - z0) || 1
-    const ny = -(z1 - z0) / l, nz = (s1 - s0) / l
-    const k = epos.length / 3
-    epos.push(-h, s0, z0, h, s0, z0, -h, s1, z1, h, s1, z1)
-    for (let j = 0; j < 4; j++) { enor.push(0, ny, nz); euv.push(0, 0) }
-    eidx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
-  }
-  const geo = (p: number[], n: number[], u: number[], ix: number[]): THREE.BufferGeometry => {
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3))
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2))
-    g.setIndex(ix)
-    return g
-  }
-  return { faces: geo(pos, nor, uv, idx), edge: geo(epos, enor, euv, eidx) }
-}
-
-// A piece of broken glass, one unit across and one unit thick, lying on the floor: a thick slab with an outline of its own. Its top is the frosted face, its sides the brighter broken edge.
-const FROST = { face: [0.55, 0.72, 0.63], edge: [0.88, 0.98, 0.93] } as const
-function shardThick(three: boolean): THREE.BufferGeometry {
-  const pts: [number, number][] = three ? [[-0.58, -0.3], [0.1, -0.42], [0.62, -0.08], [0.2, 0.36], [-0.14, 0.5]] : [[-0.6, -0.12], [-0.08, -0.44], [0.56, -0.3], [0.5, 0.1], [0.14, 0.42], [-0.26, 0.5]]
+// A shard of broken glass, one unit long and one unit thick: a flat piece with three or five sharp corners and straight edges. Its face is frosted and pale; the edges that look toward the light are bright, the others in shade; one glint at a corner.
+// (The Builder, 8:38 AM MT. Its first outline stands on a flat foot with a point up, for the shards left in the rail.)
+const FROST = { face: [0.62, 0.8, 0.72], shade: [0.3, 0.46, 0.42], edge: [0.96, 1, 0.98], glint: [1, 1, 1], light: [-0.5, 0.86] } as const
+function shardFlat(three: boolean): THREE.BufferGeometry {
+  const pts: [number, number][] = three ? [[-0.42, -0.5], [0.5, -0.5], [0.12, 0.5]] : [[-0.5, -0.5], [0.4, -0.5], [0.5, -0.02], [0.08, 0.5], [-0.3, 0.06]]
   const pos: number[] = [], col: number[] = []
   const tri = (a: number[], b: number[], c: number[], k: readonly number[]): void => { pos.push(...a, ...b, ...c); col.push(...k, ...k, ...k) }
-  for (let i = 1; i + 1 < pts.length; i++) {
-    tri([...pts[0]!, 1], [...pts[i]!, 1], [...pts[i + 1]!, 1], FROST.face)
-    tri([...pts[0]!, 0], [...pts[i + 1]!, 0], [...pts[i]!, 0], FROST.face)
-  }
+  for (let i = 1; i + 1 < pts.length; i++) tri([...pts[0]!, 1], [...pts[i]!, 1], [...pts[i + 1]!, 1], FROST.face)
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i]!, b = pts[(i + 1) % pts.length]!
-    tri([...a, 0], [...b, 0], [...b, 1], FROST.edge)
-    tri([...a, 0], [...b, 1], [...a, 1], FROST.edge)
+    const m = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const lit = ((b[1] - a[1]) / m) * FROST.light[0] - ((b[0] - a[0]) / m) * FROST.light[1] > 0.2
+    tri([...a, 0], [...b, 0], [...b, 1], lit ? FROST.edge : FROST.shade)
+    tri([...a, 0], [...b, 1], [...a, 1], lit ? FROST.edge : FROST.shade)
   }
+  // The glint: a sliver along one edge at the sharpest corner, a hair over the face.
+  const g0 = pts[pts.length - 2]!, g1 = pts[pts.length - 1]!, g2 = pts[0]!
+  tri([g0[0], g0[1], 1.02], [g0[0] + (g1[0] - g0[0]) * 0.7, g0[1] + (g1[1] - g0[1]) * 0.7, 1.02], [g0[0] + (g2[0] - g0[0]) * 0.3 + (g1[0] - g0[0]) * 0.25, g0[1] + (g2[1] - g0[1]) * 0.3 + (g1[1] - g0[1]) * 0.25, 1.02], FROST.glint)
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
   return g
+}
+
+// The faces of a broken pillar (the Builder, 8:22 and 8:38 AM MT: no flat face; the column's grain running up it, panel seams, cracks running down from the break, soot rising from the foot, an orange rim low down toward the lava, a cool pale rim at the break toward the sky).
+// All of it is laid in the body's own frame, so it rides with the body; the soot and the orange rim go by the height over the floor.
+const SCAR = { panel: 30, seam: 2.2, dark: 0.8, crack: [10, 30], soot: 22, sooty: 0.8, rim: 8, rimPower: 1.6, up: 70, upPower: 0.16, cool: [0.78, 0.85, 0.94], edge: 2.6 } as const
+function scarred<T extends THREE.MeshStandardMaterial>(material: T): T {
+  const before = material.onBeforeCompile
+  const key = material.customProgramCacheKey
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer)
+    shader.uniforms.lavaUnder = lavaUnder
+    shader.vertexShader = 'attribute float aBreak;\nattribute float aFoot;\nvarying vec3 vScarP;\nvarying float vScarB;\nvarying float vScarF;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvScarP = position;\n\tvScarB = aBreak;\n\tvScarF = aFoot;')
+    const c = UNDER.colour.map((v) => v.toFixed(4)).join(', ')
+    shader.fragmentShader = `varying vec3 vScarP;
+varying float vScarB;
+varying float vScarF;
+float scarHash( vec3 p ) { return fract( sin( dot( p, vec3( 127.1, 311.7, 74.7 ) ) ) * 43758.5453 ); }
+float scarNoise( vec3 p ) {
+  vec3 i = floor( p ), f = fract( p );
+  f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( mix( scarHash( i ), scarHash( i + vec3( 1.0, 0.0, 0.0 ) ), f.x ), mix( scarHash( i + vec3( 0.0, 1.0, 0.0 ) ), scarHash( i + vec3( 1.0, 1.0, 0.0 ) ), f.x ), f.y ),
+    mix( mix( scarHash( i + vec3( 0.0, 0.0, 1.0 ) ), scarHash( i + vec3( 1.0, 0.0, 1.0 ) ), f.x ), mix( scarHash( i + vec3( 0.0, 1.0, 1.0 ) ), scarHash( i + vec3( 1.0, 1.0, 1.0 ) ), f.x ), f.y ), f.z );
+}
+` + shader.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+	{
+		float scarZ = max( 0.0, vScarF );
+		// The grain runs along the column; the seams cross it, a little off the level.
+		float scarGrain = scarNoise( vec3( vScarP.xy * 1.1, vScarP.z * 0.015 ) );
+		float scarSeam = 1.0 - smoothstep( 0.5, ${SCAR.seam.toFixed(1)}, abs( mod( vScarP.z + 4.0 * scarNoise( vScarP * 0.02 ) + ${(SCAR.panel * 0.3).toFixed(1)}, ${SCAR.panel.toFixed(1)} ) - ${(SCAR.panel / 2).toFixed(1)} ) );
+		// Cracks run from the break along the column, each its own length, wandering a little.
+		float scarAcross = scarNoise( vec3( vScarP.xy * 0.16 + 1.4 * scarNoise( vec3( vScarP.z * 0.1, vScarP.xy * 0.04 ) ), 7.0 ) );
+		float scarLong = mix( ${SCAR.crack[0].toFixed(1)}, ${SCAR.crack[1].toFixed(1)}, scarNoise( vec3( vScarP.xy * 0.09, 3.0 ) ) );
+		float scarCrack = ( 1.0 - smoothstep( 0.05, 0.2, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
+		// Soot rises from the foot, uneven.
+		float scarSoot = exp( - scarZ / ${SCAR.soot.toFixed(1)} ) * ( 0.75 + 0.5 * scarNoise( vec3( vScarP.xy * 0.12, scarZ * 0.06 ) ) ) + 0.3 * smoothstep( 0.55, 0.8, scarNoise( vScarP * 0.03 + 3.0 ) );
+		diffuseColor.rgb *= ( 1.0 - ${SCAR.dark.toFixed(2)} * max( scarSeam, scarCrack ) ) * ( 1.0 - ${SCAR.sooty.toFixed(2)} * min( 1.0, scarSoot ) ) * ( 0.84 + 0.3 * scarGrain );
+		// The chipped edge of the break: pale and cool, toward the sky.
+		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${SCAR.cool.map((v) => v.toFixed(2)).join(', ')} ), 0.6 * ( 1.0 - smoothstep( 0.6, ${SCAR.edge.toFixed(1)}, vScarB + 1.5 * scarNoise( vScarP * 0.4 ) ) ) );
+	}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+	if ( lavaUnder > 0.0 ) {
+		float scarH = max( 0.0, vScarF );
+		totalEmissiveRadiance += vec3( ${c} ) * min( 1.0, lavaUnder * 3.0 ) * ( ${SCAR.rimPower.toFixed(2)} * exp( - scarH / ${SCAR.rim.toFixed(1)} ) + ${SCAR.upPower.toFixed(2)} * exp( - scarH / ${SCAR.up.toFixed(1)} ) ) * ( 0.6 + 0.6 * scarNoise( vScarP * 0.07 + 2.0 ) );
+	}`)
+  }
+  material.customProgramCacheKey = () => `${key.call(material)}-scarred`
+  return material
 }
 
 export interface Stands { cuts: PillarCut[]; puffs: { slab: number; puff: Puff }[]; place(groups: readonly THREE.Group[]): void; pose(frame: number): void; dispose(): void }
@@ -129,28 +160,40 @@ export function makeStands(kit: Kit): Stands {
   const keep = <T extends THREE.BufferGeometry | THREE.Material>(x: T): T => { made.push(x); return x }
   const cuts = pillarCuts()
   // The fallen half: the old wreck's grey, and the lava's light on the sides that look toward it.
-  const fallen = keep(underlit(studio(new THREE.MeshPhysicalMaterial({ color: kit.fallen ? kit.fallen.color.clone() : new THREE.Color(0.47, 0.47, 0.49), roughness: 0.74, metalness: 0.35, specularIntensity: 0.5 })), 120))
+  const fallen = keep(scarred(underlit(studio(new THREE.MeshPhysicalMaterial({ color: kit.fallen ? kit.fallen.color.clone() : new THREE.Color(0.47, 0.47, 0.49), roughness: 0.74, metalness: 0.35, specularIntensity: 0.5 })), 120)))
+  // The stump that stays: the standing pillar's own stuff, with the same scars. (A copy: the standing pillars' material is the arena's and is on the live site.)
+  const stumpStuff = keep(scarred(underlit(studio(new THREE.MeshPhysicalMaterial().copy(kit.standing)), UNDER.reach, UNDER.strength, UNDER.pillarDark)))
+  // Where a shot tore a column through: the break itself, lighter than the skin, rough and faceted.
+  const torn = keep(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.66, 0.67, 0.7), emissive: new THREE.Color(0.6, 0.61, 0.66), emissiveIntensity: 0.3, roughness: 0.92, metalness: 0.1, specularIntensity: 0.3, flatShading: true })))
   const puffs: { slab: number; puff: Puff }[] = []
   const axis = new THREE.Vector3()
   // Panes.
   const glass = paneCuts()
-  // Broken glass as the approved picture has it: thick, frosted, a pale green-grey, matte; its broken edge is brighter. No clear panes, no bright line, no saturated fill.
-  const clear = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(...FROST.face), transparent: true, opacity: GLASS.frost * 0.8, depthWrite: false, side: THREE.DoubleSide }))
-  const line = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(...FROST.edge), transparent: true, opacity: GLASS.frost, depthWrite: false, side: THREE.DoubleSide }))
+  // Broken glass: frosted, a pale grey-green, the floor showing through it; its edges toward the light bright. No clear panes, no bright line, no saturated fill.
   const lyingStuff = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), vertexColors: true, transparent: true, opacity: GLASS.frost, side: THREE.DoubleSide }))
-  const frosted = [clear, line, lyingStuff], tones = frosted.map((m) => m.color.clone())
-  const flats = [keep(shardThick(false)), keep(shardThick(true))]
+  const frosted = [lyingStuff], tones = frosted.map((m) => m.color.clone())
+  const flats = [keep(shardFlat(false)), keep(shardFlat(true))]
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at3 = new THREE.Vector3(), sc = new THREE.Vector3()
   const none = new THREE.Matrix4().makeScale(0, 0, 0)
+  // A piece set on its edge: its length along the pane, its width up, its thickness across the pane.
+  const upright = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)))
   const sheets = glass.map((g, n) => {
-    const stages = g.sky.map((sky) => {
-      const r = remains(sky)
+    // What stands of the pane in its rail: a few upright jagged shards, with gaps.
+    const stages = g.rail.map((rail) => {
       const group = new THREE.Group()
-      const faces = new THREE.Mesh(keep(r.faces), clear), edge = new THREE.Mesh(keep(r.edge), line)
-      faces.renderOrder = 4
-      edge.renderOrder = 5
-      group.add(faces, edge)
-      group.position.set(g.x, g.y, 0)
+      for (const k of [0, 1]) {
+        const mine = rail.filter((l) => l.three === (k === 1))
+        const mesh = new THREE.InstancedMesh(flats[k]!, lyingStuff, Math.max(1, mine.length))
+        mesh.count = mine.length
+        mine.forEach((l, i) => {
+          q.setFromEuler(e.set(0, l.lean, l.yaw, 'ZYX')).multiply(upright)
+          at3.set(g.x + Math.sin(l.lean) * l.high * 0.5, g.y + l.s, 0.5 * l.high * Math.cos(l.lean))
+          mesh.setMatrixAt(i, m4.compose(at3, q, sc.set(l.w, l.high, GLASS.thick)))
+        })
+        mesh.instanceMatrix.needsUpdate = true
+        mesh.renderOrder = 4
+        group.add(mesh)
+      }
       group.visible = false
       group.traverse((o) => { o.frustumCulled = false })
       return group
@@ -173,15 +216,17 @@ export function makeStands(kit: Kit): Stands {
   const bodies = cuts.map((c, n) => {
     const top = (u: number, v: number): number => faceAt(c, u, v)
     const hot = c.how === 'cut'
-    const faceStuffOf = hot ? keep(faceStuff(c.born, CUT.cool, CUT.kept, P.side / 2)) : kit.broken
+    const faceStuffOf = hot ? keep(faceStuff(c.born, CUT.cool, CUT.kept, P.side / 2)) : torn
     const stump = new THREE.Group()
     stump.position.set(c.x, c.y, 0)
-    stump.add(new THREE.Mesh(keep(walls(P.side, () => 0, top)), kit.standing), new THREE.Mesh(keep(face(P.side, top, hot ? 9 : 0, true)), faceStuffOf))
+    stump.add(new THREE.Mesh(keep(walls(P.side, () => 0, top, 'high', (_u, _v, z) => z)), stumpStuff), new THREE.Mesh(keep(face(P.side, top, hot ? 9 : 0, true)), faceStuffOf))
+    // The upper part comes to rest on the side it fell toward.
+    const lying: Foot = (u, v) => P.side / 2 - (u * Math.cos(c.dir) + v * Math.sin(c.dir))
     const half = new THREE.Group()
     half.add(
-      new THREE.Mesh(keep(walls(P.side, (u, v) => top(u, v) - c.waist, () => c.long)), fallen),
+      new THREE.Mesh(keep(walls(P.side, (u, v) => top(u, v) - c.waist, () => c.long, 'low', lying)), fallen),
       new THREE.Mesh(keep(face(P.side, (u, v) => top(u, v) - c.waist, hot ? -9 : 0, false)), faceStuffOf),
-      new THREE.Mesh(keep(face(P.side, () => c.long, 0, true)), fallen)
+      new THREE.Mesh(keep(face(P.side, () => c.long, 0, true, lying)), fallen)
     )
     for (const g of [stump, half]) { g.visible = false; g.traverse((o) => { o.frustumCulled = false }) }
     // The sparks and dust of the cut at the waist, the smoke off the hot face, the dust where the upper part lands.
@@ -201,6 +246,8 @@ export function makeStands(kit: Kit): Stands {
     pose: (frame) => {
       // Matte glass takes the room's light: it does not shine in the dark room.
       frosted.forEach((m, k) => m.color.copy(tones[k]!).multiplyScalar(0.3 + 0.7 * now.dim.value))
+      // The torn break is pale stone: it keeps a share of its own tone in the dark room, so that it stays lighter than the skin.
+      torn.emissiveIntensity = 0.08 + 0.22 * now.dim.value
       for (const s of sheets) {
         s.stages[0]!.visible = frame >= s.g.shot && frame < s.g.blown
         s.stages[1]!.visible = frame >= s.g.blown
@@ -212,10 +259,11 @@ export function makeStands(kit: Kit): Stands {
             if (age < 0) { l.mesh.setMatrixAt(i, none); return }
             const fly = Math.min(1, age / GLASS.fly), out = 1 - (1 - fly) * (1 - fly), spin = (1 - fly) * (1 - fly)
             // A leaning piece comes to rest tipped up on one edge.
-            e.set(spin * 5 * Math.sin(p.turn * 3) + p.lean * fly, spin * 4 * Math.cos(p.turn * 5), p.turn + spin * 3)
+            e.set(spin * GLASS.spin * Math.sin(p.turn * 3) + p.lean * fly, spin * GLASS.spin * 0.8 * Math.cos(p.turn * 5), p.turn + spin * GLASS.spin * 0.6)
             q.setFromEuler(e)
-            at3.set(s.g.x + (p.x - s.g.x) * out, s.g.y + p.from + (p.y - s.g.y - p.from) * out, 0.9 + Math.sin(p.lean) * p.size * p.wide * 0.5 * fly + (1 - fly) * ARENA.pane.high * 0.3 + Math.sin(Math.PI * fly) * p.high)
-            l.mesh.setMatrixAt(i, m4.compose(at3, q, sc.set(p.size, p.size * p.wide, GLASS.deep)))
+            // It leaves the pane at its own height and falls; it does not rise.
+            at3.set(s.g.x + (p.x - s.g.x) * out, s.g.y + p.from + (p.y - s.g.y - p.from) * out, 0.6 + Math.sin(p.lean) * p.size * p.wide * 0.5 * fly + (1 - fly * fly) * p.high)
+            l.mesh.setMatrixAt(i, m4.compose(at3, q, sc.set(p.size, p.size * p.wide, GLASS.thick)))
           })
           l.mesh.instanceMatrix.needsUpdate = true
         }

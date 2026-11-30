@@ -2,9 +2,10 @@
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 import * as THREE from 'three'
 import { makeArms, unseated, ARM, type Arms } from '../act/arms'
-import { OUTLINE, UNIT, restLook, type BodyModel } from '../contract'
+import { OUTLINE, OUTLINE_BOX, UNIT, restLook, type BodyModel } from '../contract'
 import { makeBody } from '../model/body'
 import { wornBody } from '../act/pain'
+import { makeFlame } from './flame'
 import { look as picture } from '../../post/look'
 import { STAND, jawOf, tilt, type StandPose } from './rig'
 import { CAMERA } from '../../boss/tune'
@@ -79,6 +80,7 @@ function shadeStuff(): THREE.ShaderMaterial {
 }
 
 const EDGE = { soft: 0.36, wide: 0.9, round: 0, most: 2.4 / 1080 }
+const GILT = { wide: 1.6, under: 1.1, most: 0.9, sway: 0.22 }
 const SPANS = OUTLINE.map((a, i) => { const b = OUTLINE[(i + 1) % OUTLINE.length]!; return '          deep = min(deep, span(vIn, vec2(' + a[0].toFixed(2) + ', ' + a[1].toFixed(2) + '), vec2(' + b[0].toFixed(2) + ', ' + b[1].toFixed(2) + ')));' }).join('\n')
 
 function backStuff(): THREE.ShaderMaterial {
@@ -124,15 +126,40 @@ ${SPANS}
   })
 }
 
+function underStuff(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+    uniforms: { uK: { value: 0 }, uWide: { value: GILT.under } },
+    vertexShader: /* glsl */ `
+      attribute vec3 aRest;
+      varying vec2 vIn; varying float vFace; varying float vNy;
+      void main() { vIn = aRest.xy; vFace = abs(normal.z); vNy = normalize(normalMatrix * normal).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform float uK; uniform float uWide;
+      varying vec2 vIn; varying float vFace; varying float vNy;
+      float span(vec2 q, vec2 a, vec2 b) { vec2 pa = q - a; vec2 ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
+      void main() {
+        float deep = 1e3;
+${SPANS}
+        vec2 out2 = -vec2(dFdx(deep), dFdy(deep));
+        float down = smoothstep(0.15, 0.8, dot(normalize(out2 + vec2(1e-6)), vec2(0.0, -1.0)));
+        float a = uK * mix(smoothstep(0.2, 0.7, -vNy), down * pow(smoothstep(uWide, 0.0, deep), 1.5), smoothstep(0.6, 0.9, vFace));
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(vec3(1.0, 0.66, 0.16), a);
+      }`
+  })
+}
+
 // The ember rim: each piece of rubber once more, a little larger and seen from inside, so only its edge shows round the piece itself.
 function rimStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.BackSide,
-    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim }, uMost: { value: EDGE.most } },
+    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uGold: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim }, uMost: { value: EDGE.most } },
     vertexShader: /* glsl */ `
       uniform float uWide; uniform float uMost;
-      varying vec3 vN; varying vec3 vAt;
+      varying vec3 vN; varying vec3 vAt; varying float vCx;
       void main() {
+        vCx = (viewMatrix * modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).x;
         vec4 at = vec4(position, 1.0);
         vec3 n = normal;
         #ifdef USE_INSTANCING
@@ -146,11 +173,18 @@ function rimStuff(): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * modelViewMatrix * at;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uK; uniform float uCold; uniform float uAll; uniform vec3 uFrom;
-      varying vec3 vN; varying vec3 vAt;
+      uniform float uK; uniform float uCold; uniform float uAll; uniform float uGold; uniform vec3 uFrom;
+      varying vec3 vN; varying vec3 vAt; varying float vCx;
       void main() {
         float cold = uCold > 0.0 ? uCold * mix(1.0, uAll, 1.0 - smoothstep(0.15, 0.7, dot(normalize(normalize(vN).xy + vec2(1e-5)), normalize((viewMatrix * vec4(uFrom, 1.0)).xy / max(1e-3, -(viewMatrix * vec4(uFrom, 1.0)).z) - vAt.xy / max(1e-3, -vAt.z))))) : 0.0;
         float a = min(1.0, uK + cold);
+        if (uGold > 0.0) {
+          vec2 n = normalize(vN.xy + vec2(1e-5));
+          float gold = uGold * max(smoothstep(0.25, -0.6, n.y), 0.8 * smoothstep(0.1, 0.8, n.x * sign(vCx - vAt.x)));
+          if (gold < 0.004) discard;
+          gl_FragColor = vec4(2.4, 1.65, 0.5, min(1.0, gold));
+          return;
+        }
         if (a < 0.004) discard;
         gl_FragColor = vec4(mix(vec3(1.0, 0.46, 0.12), vec3(0.8, 0.92, 1.1), cold / max(uK + cold, 1e-4)), a);
       }`
@@ -203,6 +237,8 @@ export function makeStand(): Stand {
     plane.add(m)
   }
 
+  const flame = makeFlame()
+  object.add(flame.object)
   const shades: { of: THREE.Mesh; twin: THREE.Mesh; stuff: THREE.ShaderMaterial; small: boolean }[] = []
   const shadeBase = shadeStuff()
   const shadow = new THREE.Group()
@@ -240,6 +276,22 @@ export function makeStand(): Stand {
   }
   rimMat.uniforms.uAll!.value = EDGE.round
   limbMat.uniforms.uAll!.value = EDGE.round
+  let gilt = 0
+  const gild = (k: number): void => {
+    gilt = k
+    underMat.uniforms.uK!.value = GILT.most * Math.min(1, k)
+    for (const t of unders) t.visible = k > 0.004
+    for (const m of [rimMat, limbMat]) {
+      m.uniforms.uGold!.value = k
+      m.uniforms.uWide!.value = STAND.rim * (1 + GILT.wide * k)
+      m.uniforms.uMost!.value = EDGE.most * (1 + GILT.wide * k)
+    }
+    if (k > 0.004) for (const r of rims) {
+      r.twin.visible = true
+      const inst = r.of as unknown as THREE.InstancedMesh
+      if (inst.isInstancedMesh) (r.twin as THREE.InstancedMesh).count = inst.count
+    }
+  }
   const rim = (k: number, cold = 0, from?: THREE.Vector3): void => {
     const c = Math.min(1, Math.max(0, cold))
     const warm = Math.min(1, Math.max(0, k)) * STAND.ember * (1 - 0.7 * Math.min(1, c * 4))
@@ -251,7 +303,7 @@ export function makeStand(): Stand {
       if (from) (m.uniforms.uFrom!.value as THREE.Vector3).copy(from)
     }
     for (const r of rims) {
-      const on = (r.limb ? lit : warm + lit) > 0.004
+      const on = (r.limb ? lit : warm + lit) > 0.004 || gilt > 0.004
       r.twin.visible = on
       const inst = r.of as unknown as THREE.InstancedMesh
       if (on && inst.isInstancedMesh) (r.twin as THREE.InstancedMesh).count = inst.count
@@ -295,6 +347,23 @@ export function makeStand(): Stand {
     const of = o as THREE.Mesh
     if (!of.isMesh || !(of.material as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial || backs.includes(of)) return
     const twin = backs.find((b) => b.geometry === of.geometry && !b.parent)
+    if (twin) of.add(twin)
+  })
+  const underMat = underStuff()
+  const unders: THREE.Mesh[] = []
+  body.root.traverse((o) => {
+    const of = o as THREE.Mesh
+    if (!of.isMesh || !(of.material as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial || !of.geometry.getAttribute('aRest')) return
+    const twin = new THREE.Mesh(of.geometry, underMat)
+    twin.frustumCulled = false
+    twin.visible = false
+    twin.renderOrder = 7.2
+    unders.push(twin)
+  })
+  body.root.traverse((o) => {
+    const of = o as THREE.Mesh
+    if (!of.isMesh || !(of.material as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) return
+    const twin = unders.find((b) => b.geometry === of.geometry && !b.parent)
     if (twin) of.add(twin)
   })
   const back = (k: number, light: number, shade = 0, from?: THREE.Vector3): void => {
@@ -346,8 +415,12 @@ export function makeStand(): Stand {
   // A point of the outline, as the body is drawn now, in the figure's plane.
   const onBody = (ux: number, uy: number, out: THREE.Vector3): THREE.Vector3 => body.anchor(ux, uy, out).applyEuler(body.root.rotation).add(body.root.position)
 
+  const heart = new THREE.Vector3()
   const apply = (p: StandPose, time: number, shade = 1, fall: [number, number] | null = null): void => {
     pose(p, time)
+    onBody(OUTLINE_BOX.w * 0.35, OUTLINE_BOX.h * 0.42, heart)
+    if (gilt > 0 || p.flame?.rim) gild((p.flame?.rim ?? 0) * (1 - GILT.sway * (0.5 + 0.5 * Math.sin(time * 13.1) * Math.sin(time * 5.3 + 1.7))))
+    flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p)), heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))])
     layShadow(shade * Math.min(1, p.rise * 2.5), fall)
   }
 
@@ -522,7 +595,9 @@ export function makeStand(): Stand {
       shadeBase.dispose()
       rimMat.dispose()
       backMat.dispose()
+      underMat.dispose()
       for (const s of shades) s.stuff.dispose()
+      flame.dispose()
     }
   }
 }

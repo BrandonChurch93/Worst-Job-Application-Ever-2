@@ -1,5 +1,6 @@
 // What the power-up's gold lights round the figure: the floor, the near pane, the shield and the boss's near side, and the ring that runs out at the burst.
 import * as THREE from 'three'
+import { CUE, filmFrameNow } from '../../../boss/film/cues'
 import { finishState, powerPlan, standTilt } from '../../../boss/finish/index'
 import { ringAt } from '../../../boss/rise'
 import { GUARD, RISE_LIGHT as L, SOLID } from '../../../boss/tune'
@@ -22,6 +23,9 @@ export interface RiseLight {
 
 const clamp01 = (u: number): number => Math.min(1, Math.max(0, u))
 
+export const FILM_RING = { frames: 12 } as const
+export const FILM_GLOSS = { power: 0.7, reach: 60, up: 8, front: 42, out: 1.05 } as const
+
 export function riseLight(): RiseLight | null {
   const i = finishNow()
   const pw = i?.power
@@ -32,7 +36,8 @@ export function riseLight(): RiseLight | null {
   const level = clamp01((s.fx.aura - L.none) / (1 - L.none)) * flick * (s.fx.spill ?? 1)
   const x = s.pose.x
   const y = s.pose.y
-  const since = i.time - pw.at - powerPlan(pw).end
+  const film = filmFrameNow()
+  const since = film === null ? i.time - pw.at - powerPlan(pw).end : ((film - CUE.POWERUP) / FILM_RING.frames) * L.ring.seconds
   const radius = ringAt(since)
   const ring = radius !== null ? { radius, strength: L.ring.most * (1 - since / L.ring.seconds) } : null
   const lamps: Emitter[] = []
@@ -45,11 +50,13 @@ export function riseLight(): RiseLight | null {
   if (level > 0.01) {
     const big = s.pose.scale ?? 1
     const tilt = standTilt(s.pose.rise)
+    const glossAt = (h: readonly number[]): { x: number; y: number; z: number } => ({ x: x + big * h[0]! * FILM_GLOSS.out, y: y - big * ((h[1]! + FILM_GLOSS.up) * Math.cos(tilt) - (h[2]! + FILM_GLOSS.front) * Math.sin(tilt)), z: s.pose.ground + big * ((h[1]! + FILM_GLOSS.up) * Math.sin(tilt) + (h[2]! + FILM_GLOSS.front) * Math.cos(tilt)) })
     const light = (px: number, py: number, pz: number, power: number, reach: number): void => {
       own.push({ x: x + big * px, y: y - big * (py * Math.cos(tilt) - pz * Math.sin(tilt)), z: s.pose.ground + Math.max(6, big * (py * Math.sin(tilt) + pz * Math.cos(tilt))), colour, power: power * level, reach: reach * big })
     }
     if (L.fist.power > 0) {
       for (const h of s.pose.hands) light(h[0] * L.fist.in, h[1] - L.fist.drop, h[2] + L.fist.front, L.fist.power, L.fist.reach)
+      if (film !== null) for (const h of s.pose.hands) own.push({ ...glossAt(h), colour, power: FILM_GLOSS.power * clamp01(s.fx.aura), reach: FILM_GLOSS.reach * big })
       light(0, L.foot.up, L.foot.front, L.foot.power, L.foot.reach)
     }
     const pane = SOLID.panes.reduce((a, b) => (Math.abs((b[0] + b[2]) / 2 - x) < Math.abs((a[0] + a[2]) / 2 - x) ? b : a))
