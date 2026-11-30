@@ -19,8 +19,8 @@ export interface Stand {
   object: THREE.Object3D
   // `shade`: how dark the long shadow is, 0 to 1 (a flame beside the figure washes it out), and which way it falls when another light than the key throws it: px along the page (x right, y up the page) for each px of height.
   apply(p: StandPose, time: number, shade?: number, fall?: [number, number] | null): void
-  // A thin warm rim on the legs, the arms and the gloves, 0 to 1: the light of embers on black rubber over burnt ground. The white body has none.
-  rim(k: number, cold?: number, from?: THREE.Vector3): void
+  // A thin warm rim on the legs, the arms and the gloves, 0 to 1: the light of embers on black rubber over burnt ground. The white body has none. `limbs`: a warm light on the arms and gloves from one side only, the side that faces `lit`.
+  rim(k: number, cold?: number, from?: THREE.Vector3, limbs?: number, lit?: THREE.Vector3): void
   back(k: number, light: number, shade?: number, from?: THREE.Vector3): void
   cap(k: number): void
   // The live site's level: at `low` the long shadow is thrown by fewer pieces.
@@ -187,7 +187,7 @@ function warmStuff(): THREE.ShaderMaterial {
 function rimStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.BackSide,
-    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uGold: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim }, uMost: { value: EDGE.most } },
+    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uGold: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim }, uMost: { value: EDGE.most }, uSide: { value: 0 }, uLit: { value: new THREE.Vector3() } },
     vertexShader: /* glsl */ `
       uniform float uWide; uniform float uMost;
       varying vec3 vN; varying vec3 vAt; varying float vCx;
@@ -206,11 +206,12 @@ function rimStuff(): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * modelViewMatrix * at;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uK; uniform float uCold; uniform float uAll; uniform float uGold; uniform vec3 uFrom;
+      uniform float uK; uniform float uCold; uniform float uAll; uniform float uGold; uniform vec3 uFrom; uniform float uSide; uniform vec3 uLit;
       varying vec3 vN; varying vec3 vAt; varying float vCx;
       void main() {
         float cold = uCold > 0.0 ? uCold * mix(1.0, uAll, 1.0 - smoothstep(0.15, 0.7, dot(normalize(normalize(vN).xy + vec2(1e-5)), normalize((viewMatrix * vec4(uFrom, 1.0)).xy / max(1e-3, -(viewMatrix * vec4(uFrom, 1.0)).z) - vAt.xy / max(1e-3, -vAt.z))))) : 0.0;
-        float a = min(1.0, uK + cold);
+        float side = uSide > 0.0 ? uSide * smoothstep(0.1, 0.85, dot(normalize(normalize(vN).xy + vec2(1e-5)), normalize((viewMatrix * vec4(uLit, 1.0)).xy / max(1e-3, -(viewMatrix * vec4(uLit, 1.0)).z) - vAt.xy / max(1e-3, -vAt.z)))) : 0.0;
+        float a = min(1.0, uK + cold + side);
         if (uGold > 0.0) {
           vec2 n = normalize(vN.xy + vec2(1e-5));
           float gold = uGold * max(smoothstep(0.25, -0.6, n.y), 0.8 * smoothstep(0.1, 0.8, n.x * sign(vCx - vAt.x)));
@@ -219,7 +220,7 @@ function rimStuff(): THREE.ShaderMaterial {
           return;
         }
         if (a < 0.004) discard;
-        gl_FragColor = vec4(mix(vec3(1.0, 0.46, 0.12), vec3(0.8, 0.92, 1.1), cold / max(uK + cold, 1e-4)), a);
+        gl_FragColor = vec4(mix(vec3(1.0, 0.46, 0.12), vec3(0.8, 0.92, 1.1), cold / max(uK + cold + side, 1e-4)), a);
       }`
   })
 }
@@ -340,18 +341,21 @@ export function makeStand(): Stand {
       if (inst.isInstancedMesh) (r.twin as THREE.InstancedMesh).count = inst.count
     }
   }
-  const rim = (k: number, cold = 0, from?: THREE.Vector3): void => {
+  const rim = (k: number, cold = 0, from?: THREE.Vector3, limbs = 0, shone?: THREE.Vector3): void => {
     const c = Math.min(1, Math.max(0, cold))
     const warm = Math.min(1, Math.max(0, k)) * STAND.ember * (1 - 0.7 * Math.min(1, c * 4))
     const lit = from ? c : 0
     rimMat.uniforms.uK!.value = warm
+    const arm = shone ? Math.min(1, Math.max(0, limbs)) * STAND.ember : 0
     limbMat.uniforms.uK!.value = 0
+    limbMat.uniforms.uSide!.value = arm
+    if (shone) (limbMat.uniforms.uLit!.value as THREE.Vector3).copy(shone)
     for (const m of [rimMat, limbMat]) {
       m.uniforms.uCold!.value = lit
       if (from) (m.uniforms.uFrom!.value as THREE.Vector3).copy(from)
     }
     for (const r of rims) {
-      const on = (r.limb ? lit : warm + lit) > 0.004 || gilt > 0.004
+      const on = (r.limb ? lit : warm + lit) > 0.004 || gilt > 0.004 || (r.limb && arm > 0.004)
       r.twin.visible = on
       const inst = r.of as unknown as THREE.InstancedMesh
       if (on && inst.isInstancedMesh) (r.twin as THREE.InstancedMesh).count = inst.count

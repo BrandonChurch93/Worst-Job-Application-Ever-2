@@ -1,8 +1,10 @@
 import { hash01 } from '../../core/random'
 import { BLOWS, type Blow } from '../../cursor/film/blows'
+import { barrelSparks } from './barrel'
 import { bossPlaceAt } from './act'
 
 export const ANSWER = {
+  own: 1000,
   flash: { frames: 3, px: [24, 40] },
   sparks: { count: [12, 30], life: 40, out: [4, 12], up: [4, 11], pull: 0.55, fan: 1.2, size: [1.3, 3] },
   dent: { r: [9, 22], cool: 80, keep: 0.35 },
@@ -16,7 +18,7 @@ export interface Stagger { x: number; y: number; pitch: number; roll: number; he
 export function staggerOf(b: Blow, index: number, age: number): Stagger | null {
   const S = ANSWER.stagger
   if (age < 0 || age >= S.rest) return null
-  const e = age < S.peak ? (age + 1) / (S.peak + 1) : Math.exp(-(age - S.peak) / S.fade) * (0.5 + 0.5 * Math.cos((age - S.peak) * S.ring)) * (1 - age / S.rest)
+  const e = age < S.peak ? age / S.peak : Math.exp(-(age - S.peak) / S.fade) * (0.5 + 0.5 * Math.cos((age - S.peak) * S.ring)) * (1 - age / S.rest)
   const back = mix(S.back, b.force) * (b.kind === 'blast' ? S.blast : 1) * e
   const down = Math.max(0, Math.min(1, b.down ?? 0))
   return { x: b.from[0] * back * (1 - down), y: b.from[1] * back * (1 - down), dip: mix(S.dip, b.force) * down * e, pitch: mix(S.pitch, b.force) * (b.kind === 'kick' ? S.kick : 1) * e * (1 - down * (1 + S.nod)), roll: S.roll * b.force * e * (hash01(index, 1, 131) < 0.5 ? -1 : 1), helm: b.kind === 'kick' ? 0 : mix(S.helm, b.force) * e }
@@ -70,6 +72,11 @@ export function blowSparks(frame: number): BlowSpark[] {
     const age = frame - b.frame
     if (age < 0 || age > A.sparks.life) return
     out.push({ index: i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: b.kind, flash: age < A.flash.frames ? mix(A.flash.px, b.force) : 0, count: Math.round(mix(A.sparks.count, b.force)) })
+  })
+  barrelSparks().forEach((b, i) => {
+    const age = frame - b.frame
+    if (age < 0 || age > A.sparks.life) return
+    out.push({ index: A.own + i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: 'kick', flash: age < A.flash.frames ? mix(A.flash.px, b.force) : 0, count: Math.round(mix(A.sparks.count, b.force)) })
   })
   return out
 }

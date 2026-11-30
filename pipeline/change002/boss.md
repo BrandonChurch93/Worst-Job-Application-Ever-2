@@ -1860,3 +1860,37 @@ Other findings.
 - Legs, MEASURED from the pose: the film's stance sets the feet 0.36 further out: foot middles 251 to 255 px from the middle at 8900, 230 to 264 at 9200, 219 to 251 at 9400. The 211 I gave was the live stance. Reach of the foot blades UNKNOWN.
 - State pair 9500 (lit 0.74) and 9507 (lit 0.07) seen at one lens: seam lines and lamp dots go out, body greyer; the barrel's coil and box lamp do not follow the curve yet. Small at sheet size.
 - Lead 18:53Z, order: state pair first; then `down` settled with the fight helper; heading follows fightPlaceAt once its head is on origin; hull back as a floor 8956 to 8988; spear's point at 8944. Two scratch runs of a few seconds were made while a check ran (slip against one job at a time).
+
+## 19:03Z to 19:25Z (written 19:25Z)
+
+Lead's seven rulings, 19:03Z: (1) the long barrel is torn off its mount in the fall, 9558 to 9607, as a seen event, and rests north-east of the hull, over 150 px off the beam's line and outside KEEP; (2) the join takes 44d670a6 or later, never 4cfd68c8; (3) the crater of the fall stays, rim radius 65 at most, exported; (4) nothing may lie on the button or its word from DOWN to the press (the slabs were the wreck helper's, mended in its tree by `clearedAt`); (5) the shaft's two typed numbers stand until the join, then swapped for the import as its own commit; (6) the lamps' dying must read at film size: coil and box lamp on the curve too, eye and seams flicker a few frames before they go; (7) legs: export the blades' reach as well.
+
+Lead, 19:16Z: (1) flecks at the vents: mend as its own commit with a test; (2) from ROUND2 to FALL body, heading, guns and legs from one pure function of the frame, tested on twelve frames with the figure and without; (3) 1438e066 is the boss head for the tenth join until I name a later one.
+
+Decisions and facts:
+- Flecks. The clamp was already in `tongue()` of armour.ts since 2d27447f (17:24Z); the camera helper's tree holds an older file. Test added, `tests/c8s-boss-flames.test.ts`. MEASURED: with the clamp taken out the test fails, with it 2 tests pass.
+- Pin. Done in `viewOf` (film lines of `src/boss/viewof.ts`), not in `actView`: so `viewNow()` itself is the table and every reader of the view sees the same body. `bossStandAt(frame)` is the table (held at its last row), `bossPlaceAt` adds the throw of the fall, `bossGaitAt` gives the way walked and the speed from the same table. The guns' aim is the heading until the fight helper's `fightPlaceAt` is on my branch. The test sets the film's frame with `setFilmFrame` as `src/app.ts` does, since in a test nothing else sets it; told to the lead.
+- Fight helper MEASURED (19:13Z) that with the figure drawn the played fight runs otherwise (9165: (869, 533) against (829, 544); 9249 on: (1023, 493)). That is why the pin.
+- Crater of the fall: `FELL = { x: 829, y: 544, r: 65 }`. The rim is 42 px from the kneel spot (816, 650) and 41 px from the walk line y = 650; the "140 px clear to the kneel spot" of the ruling cannot be met at any radius, the centre being 107 px from it. Told to the lead.
+- Barrel: `BARREL` in breaks.ts, `barrelAt` in `src/boss/film/barrel.ts`: shears at FALL + 4, lands at DOWN - 3 at (1196, 427), skids to rest at (1260, 400), yaw -0.35. First pass only: seen at 9566 (free, level, above the hull) and 9590 (steep, nose up); its resting place is not in any film lens I have drawn.
+- Tops: `src/boss/film/top.ts`: `hullTopAt`, `feetAt`, `BODY`. Deck 131 px on a strip each side of the barrel, coil top 186, breech top 189, helm crown 237.
+- Fight helper's holds for the heading (19:22Z): H1 8944 to 8992 as at 8944; H2 9165 to 9306 exactly 0.00; H3 9458 to 9558 -0.45; else toward fightPlaceAt at 0.06 rad a frame at most. Its three attacks to be escaped: spear point 8944 at (600, 558); foreleg blade through (1095, 544) 9192 to 9195; long barrel fires east along y = 544 at 9240 to 9245. All three accepted by me.
+
+Slips: two mails (camera, wreck) carried "19:13Z" written without reading the clock, sent about 19:10Z. The flames test was committed before the type check and needed a second commit. The push due at 19:22Z is late: the check of 64207582 started 19:23Z.
+
+## 19:31Z to 20:00Z, November 30
+
+Pushed 19:31Z: 94763e3c (check: SAME 0 px, SAME EXIT 0, TSC EXIT 0, 33 test files EXIT 0). Pushed 19:51Z: d1ab6c0c (check: SAME 0 px, SAME EXIT 0, TSC EXIT 0, 37 test files EXIT 0).
+
+Lead's seven rulings, 19:03Z: barrel torn off in the fall and at rest north-east; join takes 44d670a6 or later; crater rim 65 at most; nothing on the button from DOWN to the press; shaft's numbers swapped for the import after the join; lamps dying must read at film size, coil and box lamp on the curve, eye and seams flicker; export the blades' reach.
+
+Decisions and facts:
+- Merged origin/agent/c8s-fight 8c7ec501 into my branch (8d175468) so the heading can read `fightPlaceAt`; it brought the join with it (`BEYOND.veil.shaft`, `ROOM.rim`).
+- Heading (d1ab6c0c): `turns()` in act.ts, a table by frame: toward `fightPlaceAt` at 0.06 rad a frame at most, kept while he is within 120 px, the three holds reached by a backward pass. Guns: `bossAimAt`, within 1.2 rad of the heading. Eye aims at him.
+- Beat 8, the three beams. MEASURED: marks.ts drew each from the body's middle with an aim of its own. Decided: the nose is on the target on the frame each beam cuts and for its pass (2 frames); the beam leaves the long barrel's muzzle along the heading; pillar.0's beam at the second cut leaves the breech end with its own aim (it lies within 0.1 rad of the bore's line). Angles from the rows of the list: -0.18 at 9342, +0.41 at 9364, +2.90 at 9386. The wheel between the second and third is 0.124 rad a frame at most; everywhere else 0.06. I mailed the fight helper -0.23 and 2.96 at 19:52Z from my own arithmetic on older positions: wrong, corrected in the next mail.
+- Stagger: the body was already a third of the way down on the contact frame. Changed: at rest on the contact frame, peak 2 frames after.
+- Tops were wrong, MEASURED by casting rays down on the built model: I had left out the stance's 0.13 rad nose-down lean, taken the helm from 150 units (the hinge's y, not its x) and put the deck 26 units too high. Now: `leanAt`, `hullPointAt`, `hullTopAt` in top.ts carry the lean, the stagger and the roar; the helm is 219 to 401 units along the body with its crown's own profile; the deck is at `HULL.top`. A test casts rays on the built boss on a standing frame and a knocked frame and holds the told heights to the drawn within 8 to 12 px.
+- Reach: `legsAt`, `bladesAt`, `reachAt` in top.ts (ruling 7).
+- Shaft and rim: dread.ts reads `BEYOND.veil.shaft`, kit.ts reads `ROOM.rim` (ruling 5), each its own commit.
+
+Slips: push due 19:46Z went 19:51Z (the check was still running). Wrong beam angles mailed to the fight helper at 19:52Z.
