@@ -343,8 +343,9 @@ function make(): Key[] {
   // ---- Beat 7, 9258 to 9330: he runs at it, hands on the crown, both heels down on it, and off again the way he came.
   put(9262, 'guard', 1240, 500, 0, -1)
   // The long barrel fires again as he comes (glow 9268, the bolt leaves 9272 along y 544, 122 px up at the muzzle and falling east): he is in its way, drops on his
-  // knees flat on his back and slides under it, and is up and running again when it is gone.
-  const UNDER = { lean: 1.38, hip: [-4, 9] as V2, hands: [[-34, 10, 4], [-26, 20, 4]] as [V3, V3] }
+  // back and slides under it feet first, one leg out ahead, a hand on the floor behind and the other arm up under the bolt, and is up and running again when it is
+  // gone. The limbs are thrown wide of the body, so that they are seen from the side while he lies flat.
+  const UNDER = { lean: 1.38, hip: [-4, 9] as V2, hands: [[-30, 0, 26], [14, 36, -16]] as [V3, V3], grip: [0, 1] as V2, feet: [[18, 0], [46, 7]] as [V2, V2], knees: [1, 1] as V2, pitch: [0, -0.5] as V2 }
   run(9263, 9267, [1236, 502], [1202, 510], -1)
   put(9270, 'slide', 1176, 517, 0, -1, 'in', UNDER)
   put(9275, 'slide', 1132, 527, 0, -1, 'line', UNDER)
