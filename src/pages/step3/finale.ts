@@ -1,13 +1,13 @@
 import { mirrored, type Stop } from './routes'
 
 // The film's end on the Street tier, in seconds of the scene. `dark`: the riot's blackout begins. `save`: from here the ball's next throw off the top wall is down the length of the table onto the right bat, the save. `last`: from here its next throw is to the top wall where the last shot starts. `at`: the second the ball is at the place where the last shot starts; `early` and `late`: the last shot starts when the ball is there, no sooner and no later than these.
-export const FINALE = { dark: 34.0, save: 35.5, last: 37.0, early: 37.32, at: 37.34, late: 37.365 }
+export const FINALE = { dark: 34.0, save: 35.3, last: 37.0, early: 37.32, at: 37.34, late: 37.365 }
 
 // The riot's route for the clear ball after the garage: volleys the length of the table off both bats, the roofs crossed, both slingshots, the spinner.
 const LAP: readonly Stop[] = [
   [1.46, 8.9, 'street.flipper.right', 3], [-3.4, 0.8, 'street.top', 0], [-1.46, 8.9, 'street.flipper.left', 2], [3.2, 0.8, 'street.top', 0], [1.46, 8.9, 'street.flipper.right', 3],
   [0, 0.8, 'street.top', 0], [-1.46, 8.9, 'street.flipper.left', 2], [5.34, 1.55, 'street.police.roof', 0], [-2.89, 6.22, 'street.sling.left', 1], [2.89, 6.22, 'street.sling.right', 1],
-  [-5.34, 1.55, 'street.firehouse.roof', 0], [1.46, 8.9, 'street.flipper.right', 3], [-2.0, 0.8, 'street.top', 0], [2.89, 6.22, 'street.sling.right', 1], [3.75, 0.8, 'street.top', 0],
+  [-3.4, 0.8, 'street.top', 0], [1.46, 8.9, 'street.flipper.right', 3], [-2.0, 0.8, 'street.top', 0], [2.89, 6.22, 'street.sling.right', 1], [3.75, 0.8, 'street.top', 0],
   [-1.46, 8.9, 'street.flipper.left', 2], [2.4, 0.8, 'street.top', 0], [-2.89, 6.22, 'street.sling.left', 1], [-0.6, 0.8, 'street.top', 0]
 ]
 // The ball leaves the garage down the lane beside the right slingshot: one place it only flies through, then the laps.
@@ -30,9 +30,11 @@ export const crowdRun = (i: number): readonly Stop[] => {
 export const AGAIN = { from: 31.1, onto: 38, highwayEnd: 32.4, spiralEnd: 33.0, key: 'again' }
 // It goes to the ramp only from a stop low on the table, `[from, to]` across it then down it, in balls.
 export const RAMP_GATE = [-6, 6, 5, 10]
-// The save: the right bat, reached only from a stop on the top wall, `[from, to]` across the table then down it, in balls.
+// The save: the right bat, reached only from a stop on the left of the top wall, so that the ball comes down the table on a diagonal and passes between the steel balls' places: `[from, to]` across the table then down it, in balls.
 export const SAVE_STOP: Stop = [1.46, 8.9, 'street.flipper.right', 3]
-export const SAVE_GATE = [-6, 6, 0, 2]
+export const SAVE_GATE = [-4, -1.5, 0, 1.2]
+// Before the save the five steel balls close in on the clear ball: from the step the clear ball is thrown to the bat, each steel ball is steered in a straight line so that it reaches its own place round the bat as the clear ball reaches the bat. `round`: those places, in balls from the table's middle and down the tier, in the order the balls burst; `most`: the most a steel ball's speed on the way, in balls a second; `least`: the fewest seconds reckoned to be left.
+export const GATHER = { round: [[-1.6, 8.3], [-0.4, 8.6], [1.4, 6.0], [2.0, 6.9], [3.0, 7.9]], most: 41.5, least: 1 / 240 }
 // The held instant: at the save the machine stands still for `seconds` while the five steel balls go one after another, `every` seconds apart, the last of them inside the hold. `off`: the most the ball's speed from the save on, in balls a second, so that the arrow keeps its place in the ball.
 export const SAVE_HOLD = { seconds: 0.25, every: 0.05, off: 40.4 }
 // After the save: off the top wall, roof to roof, both slingshots, until the last shot is due.
