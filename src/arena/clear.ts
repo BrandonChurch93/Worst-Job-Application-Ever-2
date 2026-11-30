@@ -2,6 +2,7 @@
 // Here is where every loose piece comes to rest: the toppled column of a pillar, its rubble, the shards of a pane. Pure, no three.js; wreck.ts draws from these.
 import type { ViewBreak } from '../boss/view'
 import { FALLEN } from '../boss/plan'
+import { SIZE } from '../boss/look1/pose'
 import { LAST } from '../boss/tune'
 import { feetFor } from '../cursor/stand/rig'
 import { lineOf } from './breaks'
@@ -31,6 +32,37 @@ export function nearKeep(x: number, y: number): { d: number; qx: number; qy: num
 // The film's measure: as nearKeep, and from the feet of the standing figure as well, which stand off the kept line.
 export function nearStand(x: number, y: number): number {
   return Math.min(nearKeep(x, y).d, Math.hypot(x - KEEP.feet.x, y - KEEP.feet.y))
+}
+
+// The Builder, 1:28 PM MT: the kept ground is opened for the lips of the finishing cut. A fixed rim slab of the wreck may stand inside the band of the kept line,
+// where a loose piece may not, if it stands no higher than `high` px over the floor, is there no earlier than the frame the beam's head passes its place, comes no
+// nearer than `button` px to the button's outline, and leaves a flat gap `walk` px wide where the figure walks from WALK: round the way of its feet to where it kneels,
+// and round the straight line from its feet to the button. Loose pieces are not excepted: they keep out as before (nearKeep, pushClear).
+export const LIP = { high: 60, button: 70, walk: 120 } as const
+// The button's outline as it lies after the fall: a box of its own size about its middle, page px.
+const outline = (): { x0: number; y0: number; x1: number; y1: number } => ({ x0: KEEP.button.x - SIZE.button.w / 2, y0: KEEP.button.y - SIZE.button.h / 2, x1: KEEP.button.x + SIZE.button.w / 2, y1: KEEP.button.y + SIZE.button.h / 2 })
+// How far (x, y) lies from the button's outline; 0 on it and inside it.
+export function offButton(x: number, y: number): number {
+  const b = outline()
+  return Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1))
+}
+const offLine = (x: number, y: number, a: { x: number; y: number }, b: { x: number; y: number }): number => {
+  const vx = b.x - a.x, vy = b.y - a.y
+  const t = Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / Math.max(vx * vx + vy * vy, 1e-9)))
+  return Math.hypot(x - a.x - vx * t, y - a.y - vy * t)
+}
+// How far (x, y) lies from the figure's walk: the way of its feet to where it kneels, and the straight line from its feet to the button.
+export function offWalk(x: number, y: number): number {
+  return Math.min(offLine(x, y, KEEP.feet, feetFor(KEEP.kneel)), offLine(x, y, KEEP.feet, KEEP.button))
+}
+// May a fixed rim slab stand here? Its middle (page px), its half size on the floor, its height over the floor, the film frame it is first there, and
+// the film frame the beam's head passes its place.
+export function lipMayStand(slab: { x: number; y: number; half: number; high: number; born: number }, passes: number): boolean {
+  if (slab.high > LIP.high) return false
+  if (slab.born < passes) return false
+  if (offButton(slab.x, slab.y) - slab.half < LIP.button) return false
+  if (offWalk(slab.x, slab.y) - slab.half < LIP.walk / 2) return false
+  return true
 }
 
 // A piece of radius r that would rest at (x, y), moved straight out of the kept ground if it lies in it. `flip` says which way one that lies right on the line goes.
