@@ -1,8 +1,10 @@
 import * as THREE from 'three'
 import { homePose } from '../../stage/camera'
 import type { CameraPose } from '../../stage/types'
+import { roomDimNow } from '../../arena/roomlight'
+import { filmFrameNow } from './cues'
 
-export const SCREEN = { on: true, kept: 64, near: 1.1, clear: 8, order: 9000, own: 0.8, lit: 0.3 } as const
+export const SCREEN = { on: true, bar: false, kept: 64, near: 1.1, clear: 8, order: 9000, own: 0.8, lit: 0.3, dusk: [0.3, 0.12], pale: 0.92 } as const
 
 const kept = new Map<string, CameraPose | null>()
 export function keepLens(run: number, step: number, pose: CameraPose | null): void {
@@ -50,12 +52,14 @@ const own = (m: THREE.Material): THREE.Material => {
   if (c) return c
   c = m.clone()
   c.depthFunc = THREE.AlwaysDepth
+  c.transparent = true
   const s = c as THREE.MeshStandardMaterial
   if (s.isMeshStandardMaterial) {
     s.emissive.add(s.color.clone().multiplyScalar(SCREEN.own))
     if (s.map && !s.emissiveMap) s.emissiveMap = s.map
     s.color.multiplyScalar(SCREEN.lit)
     s.envMapIntensity *= SCREEN.lit
+    s.userData.ink = s.emissive.clone()
   }
   owned.set(m, c)
   return c
@@ -70,6 +74,10 @@ const heightOf = (m: THREE.Mesh): number => {
 
 export function fixToScreen(o: THREE.Object3D | undefined, lens: CameraPose | null, still?: THREE.Object3D): void {
   if (!o) return
+  const off = !SCREEN.bar && filmFrameNow() !== null
+  if (off) o.visible = false
+  else if (o.userData.off === true) o.visible = true
+  o.userData.off = off
   const fixed = lens !== null
   if (fixed !== (o.userData.fixed === true)) {
     o.userData.fixed = fixed
@@ -120,4 +128,20 @@ export function fixToScreen(o: THREE.Object3D | undefined, lens: CameraPose | nu
   back.copy(o.parent.matrixWorld).invert()
   o.matrix.multiplyMatrices(back, world)
   o.matrixWorldNeedsUpdate = true
+}
+
+// How far the word over the bar has turned from ink to pale: 0 by day, 1 in the dark room. `dim` is the room's light.
+export const wordPale = (dim: number): number => {
+  const k = Math.min(1, Math.max(0, (SCREEN.dusk[0] - dim) / (SCREEN.dusk[0] - SCREEN.dusk[1])))
+  return k * k * (3 - 2 * k)
+}
+
+const pale = new THREE.Color(SCREEN.pale, SCREEN.pale, SCREEN.pale)
+export function lightWord(o: THREE.Object3D | undefined, lens: CameraPose | null): void {
+  if (!o || !lens) return
+  const k = wordPale(roomDimNow())
+  o.traverse((c) => {
+    const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
+    if (m?.isMeshStandardMaterial && m.userData.ink) m.emissive.copy(m.userData.ink as THREE.Color).lerp(pale, k)
+  })
 }
