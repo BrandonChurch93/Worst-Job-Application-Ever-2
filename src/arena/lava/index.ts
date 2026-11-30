@@ -7,6 +7,7 @@ import { FILM_BREAKS } from '../../boss/film/breaks'
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, SEAMS, SLABS, type Pt } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
+import { makeFire } from './fire'
 import { slabAt } from './slabs'
 import { lavaUnder } from './under'
 
@@ -601,6 +602,10 @@ export function makeLava(seed: number): Lava {
   smoke.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
   for (let i = 0; i < list.length * puffs; i++) smoke.setColorAt(i, tint.setRGB(0, 0, 0))
   standing.add(smoke)
+  // The ring of fire, the lake under the slabs, the embers and the ash.
+  const fire = makeFire(seed, NOISE, smokeMaterial)
+  root.add(fire.object)
+  standing.add(fire.standing)
   root.add(standing)
   root.visible = false
 
@@ -649,6 +654,7 @@ export function makeLava(seed: number): Lava {
     u.uCool!.value = s.cool
     u.uRoom!.value = room
     u.uGlow!.value = s.glow
+    fire.pose(frame, s)
     // The light from below, for whatever says it is underlit.
     lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - 0.6 * s.cool) * (0.3 + 0.7 * room)
     u.uLava!.value = s.lava
@@ -789,6 +795,7 @@ export function makeLava(seed: number): Lava {
     pose,
     dispose(): void {
       lavaUnder.value = 0
+      fire.dispose()
       seamsGeo.dispose()
       jointsGeo.dispose()
       stuffs.forEach((m) => m.dispose())

@@ -49,14 +49,22 @@ describe('the pose of a slab by film frame', () => {
       expect(slabPose(b.index, b.frame + 3).lift).not.toBe(0)
     }
   })
-  it('keeps what is broken to the end of the scene: two slabs tilted, the middle one sunk', () => {
+  it('breaks the floor up by the last volley and keeps it so: six slabs tilted, two of them sunk, one riding the flow, the middle one sunk at the fall', () => {
     const tilt = (i: number, f: number): number => Math.hypot(slabPose(i, f).tiltX, slabPose(i, f).tiltY)
-    const two = SLAB.tilted.slabs.map((id) => SLABS.findIndex((s) => s.id === id))
-    for (const i of two) {
-      expect(i).toBeGreaterThan(0)
-      expect(tilt(i, CUE.BEAMS3)).toBeLessThan(0.05)
-      for (const f of [CUE.VOLLEY, CUE.FIRE, CUE.WALK, SCENE.last]) expect(tilt(i, f)).toBeGreaterThan(0.09)
+    const all = SLABS.map((_, i) => i)
+    for (const f of [CUE.VOLLEY, CUE.FIRE, CUE.WALK, SCENE.last]) {
+      expect(all.filter((i) => tilt(i, f) > 0.05).length).toBeGreaterThanOrEqual(6)
+      expect(all.filter((i) => i !== 0 && slabPose(i, f).lift < -12).length).toBe(2)
     }
+    // Nothing of it before the second stage.
+    for (const i of all) expect(tilt(i, CUE.STAGE2)).toBeLessThan(0.05)
+    const rider = SLABS.findIndex((s) => s.id === SLAB.rides.slab)
+    expect(Math.hypot(slabPose(rider, CUE.BEAMS3).slideX, slabPose(rider, CUE.BEAMS3).slideY)).toBe(0)
+    const far = (f: number): number => Math.hypot(slabPose(rider, f).slideX, slabPose(rider, f).slideY)
+    expect(far(CUE.VOLLEY)).toBeGreaterThan(4)
+    expect(far(CUE.FALL)).toBeGreaterThan(far(CUE.VOLLEY))
+    expect(far(SCENE.last)).toBeGreaterThan(30)
+    for (const i of all) if (i !== rider) expect([slabPose(i, SCENE.last).slideX, slabPose(i, SCENE.last).turn]).toEqual([0, 0])
     const mid = SLABS.findIndex((s) => s.id === 'middle')
     expect(slabPose(mid, CUE.FALL).lift).toBeGreaterThan(-5)
     for (const f of [CUE.DOWN + 30, CUE.WALK, SCENE.last]) expect(slabPose(mid, f).lift).toBeLessThan(-9)
@@ -72,7 +80,7 @@ describe('the pose of a slab by film frame', () => {
   })
   it('tilts the way it says: tiltX above 0 lifts the upper edge, tiltY above 0 lifts the left edge', () => {
     const f = CUE.VOLLEY
-    const i = SLABS.findIndex((s) => s.id === SLAB.tilted.slabs[0])
+    const i = SLABS.findIndex((s) => s.id === 'right')
     const p = slabPose(i, f)
     const m = SLAB_MIDDLES[i]!
     const up = new THREE.Vector3(m.x - 960, 540 - m.y + 100, 0).applyMatrix4(slabMatrix(i, f))
