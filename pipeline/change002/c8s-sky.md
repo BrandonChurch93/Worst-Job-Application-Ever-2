@@ -448,3 +448,9 @@ Tests changed in `tests/c8s-sky.test.ts` (mine):
 - The button, mean luma of its orange px before / trial: 10069 69.1 / 58.9; 10106 91.6 / 85.0; 10166 112.3 / 113.8; 10250 150.3 / 128.8. It gets DARKER as the room clears: its lift is in the boss helper's src/boss/look1/dread.ts (`TALL.shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()`, nothing left at day, and `TALL.dark`, `TALL.day` hold it down by day). Warm px elsewhere brighter than the button: 518,638 at 10069, 82,482 at 10250.
 - What stays dark is painted dark, not unlit: the bed round the button (the boss helper's `CRATER.soot`, `CRATER.pit` in dread.ts, the wreck's bed), the far ground, the lava's own glow.
 - Test changed in tests/c8s-roomlight.test.ts (my own): "holds the dusk through the WALK, where the shaft opens on the button" is now "breaks the storm from GONE: up to GONE the curve as it was (easing from the last break toward 0.96 at the WALK), three quarters of the way back to day at the middle of ROOM_CLEARS frames, day at their end and to the scene's end, falling all the way; the shaft still opens on the button".
+
+## The trial is kept; one value for the others (23:02Z)
+
+- The lead's ruling on sheet r20: the trial is kept and pushed, `ROOM_CLEARS` 120 stands for now. The button's own light goes to the boss helper, the dark bed and the lava's light after GONE to the wreck and arena helpers.
+- For them, one exported value in src/arena/roomlight.ts: `roomDay(frame)` and `roomDayNow()`, 0 to 1, how far the day is back: 0 up to GONE (10046), 0.75 at 10106, 1 from 10166 to the scene's end; `roomDayNow()` is 0 whenever no frame of the real film of this scene is being drawn, so the live page reads nothing of it.
+- Test added in tests/c8s-roomlight.test.ts: "says how far the day is back, 0 to 1, for the other parts: ...".

@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { look, room } from '../src/post/look'
-import { ROOM, ROOM_CLEARS, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, roomTall, setRoomStroke } from '../src/arena/roomlight'
+import { ROOM, ROOM_CLEARS, roomDay, roomDayNow, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, roomTall, setRoomStroke } from '../src/arena/roomlight'
 import { shadowTall } from '../src/post/studio'
 import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 
@@ -52,6 +52,20 @@ describe('the room light of the film', () => {
     expect(roomShaft(C.WALK + ROOM.shaft.frames)).toBe(1)
     expect(roomShaft(C.PRESS)).toBe(1)
     expect(roomShaft(C.FIRE)).toBe(0)
+  })
+
+  it('says how far the day is back, 0 to 1, for the other parts: 0 up to GONE, three quarters at the middle of ROOM_CLEARS frames, 1 from their end to the scene\'s end, and 0 when no frame of the real film is being drawn', () => {
+    for (const f of [C.TICK, C.FIRE, C.BREAKS_END, C.GONE - 0.01, C.GONE]) expect(roomDay(f)).toBe(0)
+    expect(roomDay(C.GONE + ROOM_CLEARS / 2)).toBeCloseTo(0.75, 6)
+    for (const f of [C.GONE + ROOM_CLEARS, C.PRESS, C.END]) expect(roomDay(f)).toBe(1)
+    for (let f = C.GONE; f < C.GONE + ROOM_CLEARS; f++) expect(roomDay(f + 1)).toBeGreaterThan(roomDay(f))
+    expect(filmFrameNow()).toBeNull()
+    expect(roomDayNow()).toBe(0)
+    setFilmFrame(C.PRESS)
+    expect(roomDayNow()).toBe(1)
+    setFilmFrame(C.END + 1)
+    expect(roomDayNow()).toBe(0)
+    setFilmFrame(null)
   })
 
   it('takes fractions of a frame without a step', () => {

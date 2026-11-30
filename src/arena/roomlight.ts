@@ -58,6 +58,11 @@ export function roomLight(frame: number): number {
   return along(ROOM.keys, CUE.GONE) * left * left
 }
 
+// How far the day is back at a film frame, 0 to 1: 0 up to GONE, 1 from `ROOM_CLEARS` frames after it to the scene's last frame; between them the share of the dusk at GONE that is gone. For the other parts, whose own dark and glow after the blast follow it.
+export function roomDay(frame: number): number {
+  return frame > CUE.GONE ? 1 - roomLight(frame) / along(ROOM.keys, CUE.GONE) : 0
+}
+
 // The cool rim's share at a film frame, 0 to 1.
 export function roomRim(frame: number): number {
   return along(ROOM.rim.keys, frame)
@@ -78,6 +83,8 @@ const frameIn = (): number | null => { const f = filmFrameNow(); return f !== nu
 export const roomLightNow = (): number => { const f = frameIn(); return f === null ? 0 : roomLight(f) }
 export const roomRimNow = (): number => { const f = frameIn(); return f === null ? 0 : roomRim(f) }
 export const roomShaftNow = (): number => { const f = frameIn(); return f === null ? 0 : roomShaft(f) }
+// The same for the picture now being drawn: 0 whenever it is not a frame of the real film, or not a frame of this scene, so the live page reads nothing of it.
+export const roomDayNow = (): number => { const f = frameIn(); return f === null ? 0 : roomDay(f) }
 
 // The lightning's stroke now, 0 to 1, as the sky said it at its last posing.
 let stroke = 0
