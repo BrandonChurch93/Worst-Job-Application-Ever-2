@@ -8,6 +8,10 @@ import { detailTexture } from './texture'
 export const MAX_HOLES = 4
 
 export interface BodyUniforms {
+  // The face's own light, as a share of its colour: 0 everywhere but in the film's dark room.
+  uOwn: { value: number }
+  // How wide and dark the cracks are cut: 0 everywhere but in the film's fight.
+  uDeep: { value: number }
   // pale, heat, char, melt
   uState: { value: THREE.Vector4 }
   // crack, seam, the number of strips the seams are drawn for, time
@@ -57,6 +61,8 @@ outgoingLight += wjaSealed * clamp( 1.0 - dot( outgoingLight, vec3( 0.2126, 0.71
 
 export function bodyUniforms(): BodyUniforms {
   return {
+    uOwn: { value: 0 },
+    uDeep: { value: 0 },
     uState: { value: new THREE.Vector4() },
     uMarks: { value: new THREE.Vector4() },
     uCut: { value: new THREE.Vector2(-6.1, 1.4) },
@@ -189,7 +195,7 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
     vec2 cq = q + ( mid.gb - 0.5 ) * 0.8 + ( wide.gb - 0.5 ) * 2.4;
     vec3 cell = wjaCells( cq / 4.2 + vec2( 0.37, 0.61 ) );
     vec3 twig = wjaCells( cq / 1.9 + vec2( 0.11, 0.83 ) );
-    float thin = 0.002 + 0.002 * fine.g;
+    float thin = 0.002 + 0.002 * fine.g + 0.05 * uDeep;
     float line = 1.0 - smoothstep( thin, thin + max( fwidth( cell.x ) * 1.2, 0.005 ), cell.x );
     float branch = ( 1.0 - smoothstep( thin * 2.0, thin * 2.0 + max( fwidth( twig.x ) * 1.2, 0.01 ), twig.x ) ) * step( 0.45, cell.z ) * ( 1.0 - smoothstep( 0.1, 0.34, cell.x ) );
     float plate = cell.y * 6.2832;
@@ -201,7 +207,7 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
     float lip = ( 1.0 - smoothstep( thin, thin + 0.016, cell.x ) ) * ( 1.0 - line );
     wjaTilt += crack * lip * toGap * 0.5;
     col = mix( col, vec3( 0.80, 0.75, 0.65 ), crack * lip * 0.1 * smoothstep( 0.0, 0.8, dot( toGap, vec2( 0.6, 0.8 ) ) ) );
-    col *= 1.0 - crack * ( 0.3 * line + 0.12 * branch + 0.02 * near );
+    col *= 1.0 - crack * ( ( 0.3 + 0.55 * uDeep ) * line + 0.12 * branch + 0.02 * near );
     col *= 1.0 - crack * 0.012 * ( cell.z - 0.5 );
     wjaCoat *= 1.0 - 0.8 * crack * line;
   }
@@ -365,7 +371,7 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       '#include <begin_vertex>',
       '#include <begin_vertex>\nvRest = aRest;\nvInk = aInk;\nvInset = aInset;\nvAcross = normalize( normalMatrix * vec3( 1.0, 0.0, 0.0 ) );\nvDown = normalize( normalMatrix * vec3( 0.0, -1.0, 0.0 ) );'
     )
-    shader.fragmentShader = ('uniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
+    shader.fragmentShader = ('uniform float uOwn;\nuniform float uDeep;\nuniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
       .replace(ROOM_LIGHT, LIT)
       .replace('#include <lights_fragment_end>', SEALED + '#include <lights_fragment_end>')
       .replace('#include <opaque_fragment>', SEALED_TOP + '#include <opaque_fragment>')
@@ -374,7 +380,7 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal + vAcross * wjaTilt.x + vDown * wjaTilt.y );')
       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normalize( clearcoatNormal + vAcross * wjaCoatTilt.x + vDown * wjaCoatTilt.y );')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = saturate( wjaCoat );\nmaterial.specularColor *= wjaSpec;\nmaterial.specularF90 *= wjaSpec;\nmaterial.clearcoatRoughness = max( wjaCoatRough, 0.0525 );\ntotalEmissiveRadiance += diffuseColor.rgb * wjaFill * ( 1.0 - dot( normal, normalize( ( viewMatrix * vec4( 0.0, 0.0, 1.0, 0.0 ) ).xyz ) ) );')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += wjaGlow;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += wjaGlow + diffuseColor.rgb * uOwn;')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nvec3 wjaTone = max( diffuseColor.rgb, vec3( 1e-4 ) );\nreflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, wjaTone * vec3( 1.0, 0.975, 0.945 ) * dot( reflectedLight.directDiffuse / wjaTone, vec3( 0.25, 0.6, 0.15 ) ), 0.85 * wjaPlain );\nreflectedLight.directDiffuse *= 1.0 + ' + (FACE_LIFT - 1).toFixed(3) + ' * wjaPlain;')
   }
   m.customProgramCacheKey = () => 'wja-studio-cursor-body'
