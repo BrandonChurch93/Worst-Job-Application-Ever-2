@@ -244,9 +244,9 @@ export function swipeAt(frame: number): { k: number; at: [number, number, number
   return { k: 1 - ease((frame - W.past) / (W.down - W.past)), at: [W.after[0], W.after[1], W.after[2]] }
 }
 
-export const STAB = { leg: 0, from: CUE.SPEAR - 4, wound: CUE.SPEAR + 8, falls: CUE.SPEAR + 14, lands: CUE.SPEAR + 16, held: CUE.SPEAR + 20, dragged: CUE.SPEAR + 30, down: CUE.SPEAR + 48, knee: -1.3, back: [644, 569, 348], point: [600, 558, 0], to: [642, 632, 0], stake: 80, deep: 14 } as const
+export const STAB = { leg: 0, from: CUE.SPEAR - 4, wound: CUE.SPEAR + 8, falls: CUE.SPEAR + 14, lands: CUE.SPEAR + 16, held: CUE.SPEAR + 20, dragged: CUE.SPEAR + 30, down: CUE.SPEAR + 48, knee: -0.4, back: [687, 579, 433], point: [600, 558, 0], to: [642, 632, 0], stake: 80, deep: 14 } as const
 export function stabAt(frame: number): { k: number; at: [number, number, number]; out: number } | null {
-  const W = STAB, z = W.stake - W.deep
+  const W = STAB, z = -W.deep
   if (frame <= W.from || frame >= W.down) return null
   if (frame <= W.wound) { const k = ease((frame - W.from) / (W.wound - W.from)); return { k, at: [W.back[0], W.back[1], W.back[2]], out: k } }
   if (frame <= W.falls) return { k: 1, at: [W.back[0], W.back[1], W.back[2]], out: 1 }

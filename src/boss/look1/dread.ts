@@ -4,6 +4,7 @@ import { BEYOND } from '../../arena/beyond'
 import { roomDimNow, roomLightNow, roomShaftNow } from '../../arena/roomlight'
 import { hash01 } from '../../core/random'
 import { barrelAt } from '../film/barrel'
+import { barrelDroopAt } from '../film/top'
 import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, recoilAt, braceAt, dyingAt, fallAt, headingAt, legActAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { fightPlaceAt } from '../fight/choreo'
@@ -20,7 +21,7 @@ import { makeBlows } from './blows'
 import { staggerAt } from '../film/blows-answer'
 import { MARK, makeMarks } from './marks'
 import { BTN, CANNON, GUN, HIPS, HULL, LEG } from './numbers'
-import { GONE, K, RISEN, WORD, legIk, wordOwn, type Pose } from './pose'
+import { GONE, K, RISEN, WORD, legIk, spearEnd, wordOwn, type Pose } from './pose'
 import { block } from '../../shell/metrics'
 import { geometryOf, setRun, styleName, styles } from '../../shell/real/type'
 import { words } from '../../shell/words'
@@ -383,7 +384,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     m.body.rotation.x += roll
     m.wings.forEach((w, i) => { const side = i === 0 ? 1 : -1; const a = SHOWN.wing * (act?.wings ?? 0) * tall; w.rotation.x += side * a; w.position.y += side * HULL.hy * (1 - Math.cos(a)); w.position.z -= HULL.hy * Math.sin(a) })
     if (fa) { m.cannon.root.rotation.z += fa.swing; m.cannon.root.rotation.y += fa.droop }
-    if (film && f < CUE.DOWN) m.cannon.root.rotation.y += STATE.dead.droop * (state.sag / STATE.dead.sag) * tall
+    if (film) m.cannon.root.rotation.y += barrelDroopAt(f) * tall
     m.cannon.root.rotation.y -= Math.max(0, Math.PI / 2 - p.cannon.elev) * ROAR.cannon * stage2 * tall
     m.cannon.barrel.position.x -= ROAR.kick[0] * (act?.kick ?? 0) * tall
     m.cannon.root.rotation.y += (ROAR.droop * (act?.gather ?? 0) - ROAR.jerk * (act?.kick ?? 0)) * tall
@@ -408,15 +409,16 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       const fx = l.foot[0] + (l.foot[0] - l.hip[0]) * wide + SLAMS.reach * raised, fy = l.foot[1] + (l.foot[1] - l.hip[1]) * wide
       const foot: [number, number, number] = [fx * ct - fy * st, fx * st + fy * ct, l.foot[2] + (plant ? plant.lift * STEP.lift : 0) + SLAMS.leg * raised]
       const sw = film ? legActAt(f, i) : null
+      const reach = sw ? (sw.out * STAB.stake) / K : 0
       if (sw) {
         const px = sw.at[0] - 960 - figure.position.x, py = 540 - sw.at[1] - figure.position.y, cz = Math.cos(figure.rotation.z), sz = Math.sin(figure.rotation.z)
-        const to = [(px * cz + py * sz) / K, (py * cz - px * sz) / K, l.foot[2] + sw.at[2] / K]
+        const to = [(px * cz + py * sz) / K, (py * cz - px * sz) / K, l.foot[2] + sw.at[2] / K - sw.out * LEG.ankle]
         for (let n = 0; n < 3; n++) foot[n] = foot[n]! + (to[n]! - foot[n]!) * sw.k
       }
-      g.foot.position.set(...foot)
-      if (i === STAB.leg) { const out = sw?.out ?? 0; armour.stake.visible = out > 0; armour.stake.scale.set(1, Math.max(0.001, out), 1) }
       if (plant || fa) g.foot.rotation.z = l.footYaw + (plant ? plant.turn : 0)
-      const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * (LEG.lean - (fa ? fa.legs[nth]! * FALLS.flop : 0)) + (sw ? sw.knee * sw.k : 0), LEG.a * legs, LEG.b * legs)
+      const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * (LEG.lean - (fa ? fa.legs[nth]! * FALLS.flop : 0)) + (sw ? sw.knee * sw.k : 0), LEG.a * legs, LEG.b * legs + reach)
+      g.foot.position.set(...(reach > 0 ? spearEnd(ik.knee, foot, LEG.b * legs, reach).foot : foot))
+      if (i === STAB.leg) { armour.stake.visible = reach > 0; armour.stake.scale.set(1, Math.max(0.001, reach / legs / ARMOUR.stake.long), 1) }
       g.upper.position.set(...hip)
       g.upper.rotation.set(0, -ik.up, ik.yaw)
       g.upper.scale.set(legs, thick, thick)

@@ -1,8 +1,9 @@
 import { ARMOUR, bodySpikes } from '../look1/armour'
 import { CANNON, FEET, HIPS, HULL, LEG } from '../look1/numbers'
-import { K, legIk } from '../look1/pose'
-import { ROAR, SHOWN, STAB, bossPlaceAt, legActAt, roarAct, roarAt, stabAt, stateAt } from './act'
+import { K, legIk, spearEnd } from '../look1/pose'
+import { ROAR, SHOWN, STAB, STATE, bossPlaceAt, legActAt, roarAct, roarAt, stateAt } from './act'
 import { staggerAt } from './blows-answer'
+import { CUE } from './cues'
 
 export const BODY = {
   risen: 146,
@@ -31,6 +32,12 @@ export function hullPointAt(frame: number, fwd: number, left: number, up: number
   return [L.x + ahead * c + left * s, L.y + ahead * s - left * c, z * cp - fwd * sp + L.risen * K]
 }
 
+export const barrelDroopAt = (frame: number): number => (frame < CUE.DOWN ? (STATE.dead.droop * stateAt(Math.floor(frame)).sag) / STATE.dead.sag : 0)
+export function barrelPointAt(frame: number, fwd: number, left: number, up: number): [number, number, number] {
+  const d = barrelDroopAt(frame), px = CANNON.pivotX * K, pz = (CANNON.z + BODY.risen) * K, x = fwd - px, z = up - pz
+  return hullPointAt(frame, px + x * Math.cos(d) + z * Math.sin(d), left, pz - x * Math.sin(d) + z * Math.cos(d))
+}
+
 export function hullTopAt(frame: number, x: number, y: number): number | null {
   const L = leanAt(frame), c = Math.cos(L.heading), s = Math.sin(L.heading), cp = Math.cos(L.pitch), sp = Math.sin(L.pitch), B = BODY
   const dx = (x - L.x) / K, dy = (y - L.y) / K, ahead = dx * c + dy * s, left = dx * s - dy * c
@@ -57,22 +64,24 @@ export function feetAt(frame: number): { x: number; y: number }[] {
 
 type P3 = [number, number, number]
 const paged = (frame: number): ((p: readonly number[]) => P3) => (p) => hullPointAt(frame, p[0]! * K, p[1]! * K, (p[2]! + BODY.risen) * K)
-export function legsAt(frame: number): { hip: P3; knee: P3; spike: P3; foot: P3 }[] {
+export function legsAt(frame: number): { hip: P3; knee: P3; spike: P3; foot: P3; point: P3 | null }[] {
   const feet = feetAt(frame)
   return HIPS.map((h, i) => {
     const hip = hullPointAt(frame, h[0] * K, h[1] * K, (LEG.hipZ + BODY.risen) * K), foot: P3 = [feet[i]!.x, feet[i]!.y, 0]
     const act = legActAt(Math.floor(frame), i)
-    if (act) for (let n = 0; n < 3; n++) foot[n] = foot[n]! + (act.at[n]! - foot[n]!) * act.k
-    const knee = legIk([hip[0] / K, -hip[1] / K, hip[2] / K], [foot[0] / K, -foot[1] / K, foot[2] / K], (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean + (act ? act.knee * act.k : 0), LEG.a * BODY.legs, LEG.b * BODY.legs).knee
-    return { hip, knee: [knee[0] * K, -knee[1] * K, knee[2] * K], spike: [knee[0] * K, -knee[1] * K, (knee[2] + ARMOUR.knee.long * ARMOUR.uneven[1]) * K], foot }
+    const reach = act ? (act.out * STAB.stake) / K : 0
+    if (act) for (let n = 0; n < 3; n++) foot[n] = foot[n]! + (act.at[n]! - (n === 2 ? act.out * LEG.ankle * K : 0) - foot[n]!) * act.k
+    const at: P3 = [foot[0] / K, -foot[1] / K, foot[2] / K]
+    const knee = legIk([hip[0] / K, -hip[1] / K, hip[2] / K], at, (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean + (act ? act.knee * act.k : 0), LEG.a * BODY.legs, LEG.b * BODY.legs + reach).knee
+    const end = reach > 0 ? spearEnd(knee, at, LEG.b * BODY.legs, reach) : null
+    const paged = (p: readonly number[]): P3 => [p[0]! * K, -p[1]! * K, p[2]! * K]
+    return { hip, knee: paged(knee), spike: [knee[0] * K, -knee[1] * K, (knee[2] + ARMOUR.knee.long * ARMOUR.uneven[1]) * K], foot: end ? paged(end.foot) : foot, point: end ? paged(end.tip) : null }
   })
 }
 
 export function stakeAt(frame: number): { top: P3; tip: P3 } | null {
-  const act = stabAt(Math.floor(frame))
-  if (!act || act.out <= 0) return null
-  const top = legsAt(frame)[STAB.leg]!.foot
-  return { top, tip: [top[0], top[1], top[2] - STAB.stake * act.out] }
+  const leg = legsAt(frame)[STAB.leg]!
+  return leg.point ? { top: [leg.foot[0], leg.foot[1], leg.foot[2] + LEG.ankle * K], tip: leg.point } : null
 }
 
 export function bladesAt(frame: number): { root: P3; tip: P3 }[] {

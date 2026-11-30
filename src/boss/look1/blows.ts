@@ -2,13 +2,13 @@ import * as THREE from 'three'
 import { hash01 } from '../../core/random'
 import { ANSWER, blowSparks, dentsAt } from '../film/blows-answer'
 import { BODY } from '../film/top'
-import { order, rough, soft, spindle, star, streak } from './draw'
+import { cracked, order, soft, spindle, star, streak } from './draw'
 import { K } from './pose'
 
 export const BLOWN = {
-  max: 64, sparks: 240, risen: BODY.risen, proud: 3, far: 2000,
+  max: 64, sparks: 240, risen: BODY.risen, proud: 1, gouge: 2.6, far: 2000,
   boxes: [BODY.hull, BODY.helm],
-  soot: [0.03, 0.028, 0.026], hot: [3.2, 1.5, 0.35], core: 0.55, flash: [1, 0.97, 0.9], spark: [3, 1.9, 0.6], cool: [1.6, 0.5, 0.08]
+  soot: [0.03, 0.028, 0.026], hot: [3.2, 1.5, 0.35], flash: [1, 0.97, 0.9], spark: [3, 1.9, 0.6], cool: [1.6, 0.5, 0.08]
 } as const
 
 const enter = (box: readonly number[], o: readonly number[], d: readonly number[]): { t: number; axis: number; sign: number } | null => {
@@ -34,11 +34,10 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
   sparks.visible = false
   object.add(...flashes, sparks)
   const dents = Array.from({ length: BLOWN.max }, (_, i) => {
-    const soot = new THREE.Mesh(rough(9, i + 140, 0.9), new THREE.MeshBasicMaterial({ color: new THREE.Color(BLOWN.soot[0], BLOWN.soot[1], BLOWN.soot[2]), side: THREE.DoubleSide, toneMapped: false }))
-    const coreMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })
-    const core = new THREE.Mesh(rough(7, i + 190, 1.2), coreMat)
-    core.position.z = 0.8
-    core.scale.setScalar(BLOWN.core)
+    const soot = new THREE.Mesh(cracked(i + 140, BLOWN.gouge, false), new THREE.MeshBasicMaterial({ color: new THREE.Color(BLOWN.soot[0], BLOWN.soot[1], BLOWN.soot[2]), side: THREE.DoubleSide, toneMapped: false }))
+    const coreMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false, vertexColors: true })
+    const core = new THREE.Mesh(cracked(i + 140, 1, true), coreMat)
+    core.position.z = BLOWN.proud / 2
     const g = new THREE.Group()
     g.add(soot, core)
     g.visible = false

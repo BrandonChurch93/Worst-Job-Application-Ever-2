@@ -148,3 +148,37 @@ export const streak = (turn: THREE.Quaternion, size: THREE.Vector3, s: number, v
   turn.setFromUnitVectors(AHEAD, flight.set(vx, vy, vz).divideScalar(v || 1))
   size.set(s * STREAK.thin, s * STREAK.thin, s === 0 ? 0 : Math.max(s * STREAK.least, v * STREAK.frames * 0.5))
 }
+
+export const CRACK = { rays: [4, 6], long: [0.8, 1.7], steps: 5, wide: 0.1, jag: 0.45, pit: [0.36, 0.17], dim: 0.8 } as const
+export const cracked = (seed: number, widen: number, fade: boolean): THREE.BufferGeometry => {
+  const C = CRACK, pos: number[] = [], col: number[] = [], idx: number[] = []
+  const put = (x: number, y: number, c: number): number => { pos.push(x, y, 0); col.push(c, c, c); return pos.length / 3 - 1 }
+  const n = Math.round(C.rays[0] + (C.rays[1] - C.rays[0]) * hash01(seed, 1, 161))
+  const turn = hash01(seed, 2, 161) * Math.PI
+  for (let r = 0; r < n; r++) {
+    let a = turn + ((r + 0.7 * (hash01(seed, r, 162) - 0.5)) / n) * 2 * Math.PI
+    const step = (C.long[0] + (C.long[1] - C.long[0]) * hash01(seed, r, 163)) / C.steps
+    let x = 0, y = 0, last: [number, number] | null = null
+    for (let i = 0; i <= C.steps; i++) {
+      const t = i / C.steps, w = C.wide * widen * (1 - t) * (0.6 + 0.8 * hash01(seed, r * 9 + i, 164)), c = fade ? 1 - C.dim * t : 1
+      const now: [number, number] = [put(x - Math.sin(a) * w, y + Math.cos(a) * w, c), put(x + Math.sin(a) * w, y - Math.cos(a) * w, c)]
+      if (last) idx.push(last[0], last[1], now[0], last[1], now[1], now[0])
+      last = now
+      a += C.jag * 2 * (hash01(seed, r * 9 + i, 165) - 0.5)
+      x += Math.cos(a) * step
+      y += Math.sin(a) * step
+    }
+  }
+  const mid = put(0, 0, 1), rim = 8
+  for (let i = 0; i <= rim; i++) {
+    const a = (i / rim) * 2 * Math.PI, k = (0.7 + 0.6 * hash01(seed, i % rim, 166)) * (0.6 + 0.4 * widen)
+    const px = Math.cos(a) * C.pit[0] * k, py = Math.sin(a) * C.pit[1] * k
+    const q = put(px * Math.cos(turn) - py * Math.sin(turn), px * Math.sin(turn) + py * Math.cos(turn), fade ? 0.7 : 1)
+    if (i > 0) idx.push(mid, q - 1, q)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  g.setIndex(idx)
+  return g
+}
