@@ -288,8 +288,8 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
     wjaGlow += vec3( 0.2, 0.195, 0.185 ) * glint * crust;
     float coal = crust * smoothstep( front - 1.3, front - 0.2, ragged ) * smoothstep( 0.66, 0.8, fine.b * 0.55 + mid.g * 0.6 );
     wjaGlow += vec3( 1.3, 0.42, 0.05 ) * coal * 1.2 * ( 1.0 - step( 0.0001, uOwn ) );
-    float heart = exp( -pow( ( ragged - front * 0.5 ) / max( front * 0.24, 0.05 ), 2.0 ) ) * crust * ( 0.55 + 0.45 * smoothstep( 0.3, 0.7, fine.b * 0.6 + mid.g * 0.5 ) );
-    wjaGlow += vec3( 1.25, 0.16, 0.02 ) * heart * uEmber * 1.6;
+    float heart = exp( -pow( ( ragged - front * 0.45 ) / max( front * 0.14, 0.05 ), 2.0 ) ) * crust * ( 0.55 + 0.45 * smoothstep( 0.3, 0.7, fine.b * 0.6 + mid.g * 0.5 ) );
+    wjaGlow += vec3( 1.0, 0.09, 0.012 ) * heart * uEmber * 1.1;
   }
 
   // Heat: the enamel glows from inside, deep red at the tip, through orange to a pale warm white where it dies out.
