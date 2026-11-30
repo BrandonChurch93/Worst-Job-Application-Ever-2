@@ -149,26 +149,27 @@ export const streak = (turn: THREE.Quaternion, size: THREE.Vector3, s: number, v
   size.set(s * STREAK.thin, s * STREAK.thin, s === 0 ? 0 : Math.max(s * STREAK.least, v * STREAK.frames * 0.5))
 }
 
-export const CRACK = { rays: [4, 6], long: [0.8, 1.7], steps: 5, wide: 0.1, jag: 0.45, pit: [0.36, 0.17], dim: 0.8 } as const
+export const CRACK = { rays: [2, 4], long: [1, 2.2], steps: 7, wide: 0.034, jag: 0.75, fork: 0.55, pit: [0.17, 0.08], dim: 0.8 } as const
 export const cracked = (seed: number, widen: number, fade: boolean): THREE.BufferGeometry => {
   const C = CRACK, pos: number[] = [], col: number[] = [], idx: number[] = []
   const put = (x: number, y: number, c: number): number => { pos.push(x, y, 0); col.push(c, c, c); return pos.length / 3 - 1 }
   const n = Math.round(C.rays[0] + (C.rays[1] - C.rays[0]) * hash01(seed, 1, 161))
   const turn = hash01(seed, 2, 161) * Math.PI
-  for (let r = 0; r < n; r++) {
-    let a = turn + ((r + 0.7 * (hash01(seed, r, 162) - 0.5)) / n) * 2 * Math.PI
-    const step = (C.long[0] + (C.long[1] - C.long[0]) * hash01(seed, r, 163)) / C.steps
-    let x = 0, y = 0, last: [number, number] | null = null
+  const ray = (r: number, x0: number, y0: number, a0: number, long: number, from: number): void => {
+    let a = a0, x = x0, y = y0, last: [number, number] | null = null
+    const step = long / C.steps
     for (let i = 0; i <= C.steps; i++) {
-      const t = i / C.steps, w = C.wide * widen * (1 - t) * (0.6 + 0.8 * hash01(seed, r * 9 + i, 164)), c = fade ? 1 - C.dim * t : 1
+      const t = from + (1 - from) * (i / C.steps), w = C.wide * widen * (1 - t) * (0.6 + 0.8 * hash01(seed, r * 9 + i, 164)), c = fade ? 1 - C.dim * t : 1
       const now: [number, number] = [put(x - Math.sin(a) * w, y + Math.cos(a) * w, c), put(x + Math.sin(a) * w, y - Math.cos(a) * w, c)]
       if (last) idx.push(last[0], last[1], now[0], last[1], now[1], now[0])
       last = now
+      if (from === 0 && i === 3 && hash01(seed, r, 167) < C.fork) ray(r + 40, x, y, a + (hash01(seed, r, 168) < 0.5 ? -1 : 1) * (0.5 + 0.5 * hash01(seed, r, 169)), long * 0.5, 0.45)
       a += C.jag * 2 * (hash01(seed, r * 9 + i, 165) - 0.5)
       x += Math.cos(a) * step
       y += Math.sin(a) * step
     }
   }
+  for (let r = 0; r < n; r++) ray(r, 0, 0, turn + ((r + 0.7 * (hash01(seed, r, 162) - 0.5)) / n) * 2 * Math.PI, C.long[0] + (C.long[1] - C.long[0]) * hash01(seed, r, 163), 0)
   const mid = put(0, 0, 1), rim = 8
   for (let i = 0; i <= rim; i++) {
     const a = (i / rim) * 2 * Math.PI, k = (0.7 + 0.6 * hash01(seed, i % rim, 166)) * (0.6 + 0.4 * widen)
