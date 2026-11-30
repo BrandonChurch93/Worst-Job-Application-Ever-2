@@ -25,7 +25,8 @@ describe('the wounds of the boss arena in the film', () => {
       expect(o.y).toBeCloseTo(PAGE.h / 2 - b.y, 6)
       expect(o.slab).toBe(slabAt(b.x, b.y))
     }
-    expect(HOLES.every((o) => o.born >= CUE.STRAFE && o.born <= CUE.FALL)).toBe(true)
+    // The last is the crater where the boss comes down (the row fall.0, at DOWN).
+    expect(HOLES.every((o) => o.born >= CUE.STRAFE && o.born <= CUE.DOWN)).toBe(true)
   })
 
   it('gives every hole an outline of its own, and no two the same', () => {
