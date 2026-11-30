@@ -51,10 +51,13 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(woundsOf(frame(CUES.HIT2 + 20), a).tremble).toBe(0)
   })
   it('the first try fails: it lifts, falls back with dust and lies still again before it gets up', () => {
-    const up = actOf(marks(CUES.CRAWL + 19))
-    expect(up.peel).toBeGreaterThan(0.7)
-    expect(up.z).toBeGreaterThan(1.5)
-    const down = actOf(marks(CUES.CRAWL + 34))
+    const up = actOf(marks(CUES.CRAWL + 13))
+    expect(up.rear).toBeGreaterThan(0.8)
+    expect(up.peel).toBe(0)
+    const held = [14, 17, 20, 23].map((f) => actOf(marks(CUES.CRAWL + f)).rear)
+    expect(Math.min(...held)).toBeGreaterThan(0.75)
+    expect(Math.max(...held) - Math.min(...held)).toBeGreaterThan(0.02)
+    const down = actOf(marks(CUES.CRAWL + 36))
     expect(down.z).toBe(0)
     expect(down.dust).toBeGreaterThan(0)
     expect(down.still).toBe(true)
@@ -107,12 +110,30 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
       expect(n.pale).toBeLessThanOrEqual(CAP.pale)
     }
   })
-  it('carries gold from the power-up to the fall and none before', () => {
+  it('carries gold from the power-up to the fall; before it only the ember that catches on MUSIC and grows into it', () => {
     const w = (f: number) => woundsOf(frame(f), actOf(marks(f)))
-    expect(w(CUES.POWERUP - 1).gold).toBe(0)
+    expect(w(CUES.MUSIC).gold).toBe(0)
+    expect(w(CUES.POWERUP - 1).gold).toBeLessThan(0.41)
+    expect(w(CUES.POWERUP - 1).gold).toBeGreaterThan(0.3)
+    expect(w(CUES.HOLD).heat).toBeGreaterThan(0.2)
+    expect(w(CUES.MUSIC - 6).heat).toBe(0)
+    expect(w(CUES.MUSIC + 20).heat).toBeGreaterThan(0.1)
+    expect(w(CUES.POWERUP - 1).heat).toBeGreaterThan(0.6)
     expect(w(CUES.ROUND2).gold).toBe(1)
     expect(w(CUES.VOLLEY).gold).toBeGreaterThan(0.7)
     expect(w(CUES.DOWN).gold).toBe(0)
+  })
+  it('crawls in five pulls that reach and bunch, slips back on the third, and sags where it stops', () => {
+    const up = at('CRAWL') + 0.33 + 0.14 + 0.9 + 0.4
+    const end = at('HOLD') + 0.2
+    const o = (share: number) => actOf({ t: up + (end - up) * share })
+    const { flat, stop } = lostPlaces()
+    const gone = (share: number): number => Math.hypot(o(share).cx - flat[0], o(share).cy - flat[1]) / Math.hypot(stop[0] - flat[0], stop[1] - flat[1])
+    expect(o(0.08).squash).toBeGreaterThan(1.1)
+    expect(o(0.15).squash).toBeLessThan(0.87)
+    expect(gone(0.55)).toBeGreaterThan(gone(0.6) + 0.05)
+    expect(gone(1)).toBeCloseTo(1, 6)
+    expect(actOf({ t: end + 0.4 }).squash).toBeLessThan(0.85)
   })
   it('has a mood for every second of the fight and none outside it', () => {
     expect(moodAt(at('ROUND1') - 0.1)).toBe(null)

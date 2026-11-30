@@ -61,6 +61,8 @@ export interface BodyLook {
   crack: number
   // A flat body lifting off the page from its tail corner.
   peel: number
+  // A flat body lifting its tip off the floor, the rest peeling after it, 0 when not given.
+  rear?: number
   // A bulge that travels from tip to tail: how far along it is, 0 to 1, or -1 for none.
   gulp: number
   // The size of that bulge, 1 when not given.

@@ -1,5 +1,6 @@
 // The acting of the standing arrow in the power-up, the finishing blast and the last moment, as plain numbers.
 // Everything is a pure function of the marks (view times at which a thing began) and the view time. No clock, no random.
+import { filmFrameNow } from '../film/cues'
 import { BREAKS } from '../look1/pose'
 import { POSES, STAND, WALK, at, bodyAt, clamp01, feetFor, fromPage, inCubic, longArms, mixPose, outBack, outCubic, smooth, span, stepsBy, toPage, walkPose, type StandPose, type V3 } from '../../cursor/stand/rig'
 
@@ -68,6 +69,8 @@ export interface Fx {
   burst: number
   // The ring of flame on the ground, 0 to 1.
   ring: number
+  // How much of the flame's lamp falls on the room: 1 when left out.
+  lamp?: number
   // The gold crackle round the figure while it charges and fires, 0 to 1.
   crackle: number
   // The ball between the hands: its place, its size in px and how bright, 0 to 1.
@@ -260,6 +263,28 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
   return { quick, end: whole - tail * quick, over: whole }
 }
 
+// The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back. px, seconds, beats a second. `lamp`: the share of the flame's lamp that falls on the dark room.
+export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 1.8, pump: 3.2, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.24 } as const
+function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
+  const F = FILM_POWER
+  const up = span(t, POWER.dip[0], POWER.up[0])
+  const lift = Math.sin(Math.PI * up) * (t < POWER.up[0] ? 1 : 0)
+  const set = smooth(span(t, POWER.dip[0], POWER.up[0] + 0.05))
+  const jolt = t >= POWER.up[0] ? Math.exp(-(t - POWER.up[0]) / F.dies) : 0
+  const much = 0.25 + 0.75 * held
+  const beat = Math.sin(now * Math.PI * 2 * F.beat)
+  const on = t >= POWER.up[1] ? 1 : 0
+  const hands = pose.hands.map((h, n) => [h[0] + on * F.shake * much * Math.sin(now * 139 + n * 2.1), h[1] + on * (F.pump * held * beat + F.shake * much * Math.sin(now * 167 + n * 1.3)), h[2]]) as unknown as StandPose['hands']
+  return {
+    ...pose, hands,
+    feet: [[pose.feet[0][0] - 0.5 * F.wide * set, pose.feet[0][1]], [pose.feet[1][0] + F.wide * set, pose.feet[1][1] + F.lift * lift]],
+    hip: [pose.hip[0], pose.hip[1] - F.sink * jolt],
+    stretch: pose.stretch + on * F.swell * held * (0.6 + 0.4 * beat),
+    lean: pose.lean - on * F.back * held,
+    strain: Math.min(1, pose.strain + on * 0.5 * held)
+  }
+}
+
 function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | null {
   const pw = i.power
   if (!pw) return null
@@ -275,9 +300,11 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
   const build = pw.full === undefined ? smooth(span(now, POWER.lead * plan.quick, end)) : smooth(span(now, (pw.fists ?? pw.at + POWER.lead * plan.quick) - pw.at, Math.min(end, pw.full - pw.at)))
   const held = span(now, POWER.up[1] * plan.quick, end)
   if (t >= POWER.up[1]) pose = { ...pose, tremble: 0.15 + 0.5 * held, hip: [0, pose.hip[1] - 2.5 * held], puff: 0.35 + 0.3 * held }
+  if (filmFrameNow() !== null) pose = driven(pose, t, now, held)
   const fx = none()
   if (i.low && i.eye) fx.sky = { low: i.low, eye: i.eye }
   fx.ring = 1
+  if (filmFrameNow() !== null) fx.lamp = FILM_POWER.lamp
   const u = (now - end) / plan.quick
   if (u < 0) fx.aura = 0.12 + 0.88 * build
   else {

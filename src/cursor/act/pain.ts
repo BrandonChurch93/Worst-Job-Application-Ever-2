@@ -2,10 +2,10 @@ import { PANES, PILLARS } from '../../arena/layout'
 import { slabCarry } from '../../arena/lava/slabs'
 import { roomDimNow } from '../../arena/roomlight'
 import { sweepAngleAt, THROWN } from '../../boss/film/breaks'
-import { CUE, SCENE, type CueName } from '../../boss/film/cues'
+import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { config } from '../../config'
 import type { Acting, CursorPose } from '../body'
-import type { LookMaker } from '../contract'
+import type { BodyLook, LookMaker } from '../contract'
 import { FEEL, FEEL_KEYS, type Feel } from './feel'
 
 type V2 = [number, number]
@@ -18,7 +18,7 @@ export const PLACES = { pane: THROWN.pane, pillar: THROWN.pillar, boss: [960, 54
 
 export interface Throw { from: V2; to: V2; fly: number; high: number; turns: number; hop: number; skid: number; lie: number; flown?: number; wall?: boolean }
 export interface Flown { cx: number; cy: number; z: number; spin: number; squash: number; dust: number }
-export interface Pain { crack: number; char: number; heat: number; chip: number; flat: number; peel: number; tremble: number; melt: number; pale: number; smoke: number; dust: number; gold: number; streak: V2 | null }
+export interface Pain { crack: number; char: number; heat: number; chip: number; flat: number; peel: number; rear: number; tremble: number; melt: number; pale: number; smoke: number; dust: number; gold: number; streak: V2 | null; t: number }
 export interface Marks { t: number }
 
 export const CENTRE: V2 = [18, 32]
@@ -98,14 +98,17 @@ export function thirdThrow(): Throw {
 // The first round, lost: seconds and px of what follows the first hit.
 export const LOST = {
   toss: 0.2, tossHigh: 90, tossFar: 28, stop: [256, 384] as const, flat: 1.35, lieFlat: 0.5,
-  tryUp: 0.33, tryDown: 0.14, tryHigh: 0.55, still: 0.9, up: 0.4,
-  lurches: 3, late: 0.2, low: 0.35, bend: 0.6,
+  tryUp: 0.22, tryHold: 0.17, tryDown: 0.13, tryHigh: 0.1, tryFull: 0.45, still: 0.85, up: 0.4,
+  twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6,
+  // The crawl: pulls of about 20 frames. In each the tip reaches forward and thins, the tail is hauled after and bunches; on the third it slips back. `gross` and `slip` are shares of the whole way; `crook` is how far it lies off its line, to one side.
+  gross: [0.2, 0.22, 0.2, 0.24, 0.24] as const, slip: [0, 0, 0.1, 0, 0] as const, reach: [0.05, 0.4] as const, haul: [0.4, 0.75] as const, slide: [0.76, 0.92] as const,
+  thin: 0.34, bunch: 0.3, spent: 0.06, crook: 0.36, sag: 0.3, sunk: 0.14,
   breath: [0.9, 1.5] as const, swell: 0.07, turn: [0.1, 0.4] as const, home: [0.4, 1] as const
 } as const
 const HEAD = Math.atan2(-0.912, -0.409)
 const facing = (dx: number, dy: number): number => Math.atan2(dy, dx) - HEAD
 
-export interface Acted { own: number; cx: number; cy: number; z: number; spin: number; squash: number; scale: number; bend: number; flat: number; peel: number; dust: number; still: boolean }
+export interface Acted { own: number; cx: number; cy: number; z: number; spin: number; squash: number; scale: number; bend: number; flat: number; peel: number; rear: number; dust: number; still: boolean }
 
 // Where the first round leaves the arrow: flat, after the slam's ring has tossed it; and where its crawl stops.
 export function lostPlaces(): { first: Throw & { cross: number; y: number }; flat: V2; stop: V2; home: V2 } {
@@ -117,7 +120,7 @@ export function lostPlaces(): { first: Throw & { cross: number; y: number }; fla
   return { first, flat, stop, home: [stop[0] - (CENTRE[0] * Math.cos(face) - CENTRE[1] * Math.sin(face)), stop[1] - (CENTRE[0] * Math.sin(face) + CENTRE[1] * Math.cos(face))] }
 }
 
-const NONE: Acted = { own: 0, cx: 0, cy: 0, z: 0, spin: 0, squash: 1, scale: 1, bend: 0, flat: 0, peel: 0, dust: -1, still: false }
+const NONE: Acted = { own: 0, cx: 0, cy: 0, z: 0, spin: 0, squash: 1, scale: 1, bend: 0, flat: 0, peel: 0, rear: 0, dust: -1, still: false }
 
 function lostOf(t: number): Acted {
   const L = LOST
@@ -140,37 +143,49 @@ function lostOf(t: number): Acted {
   }
   const try0 = crawl
   const try1 = try0 + L.tryUp
-  const try2 = try1 + L.tryDown
+  const held = try1 + L.tryHold
+  const try2 = held + L.tryDown
   const up0 = try2 + L.still
   const up1 = up0 + L.up
   const landed = ramp(t, at('HIT2'), at('HIT2') + 0.04)
-  const first1 = t < try1 ? smooth(ramp(t, try0, try1)) : 1 - ramp(t, try1, try2) ** 2
+  const first1 = t < try1 ? smooth(ramp(t, try0, try1)) : t < held ? 1 : 1 - ramp(t, held, try2) ** 2
   const rise = smooth(ramp(t, up0, up1))
   const lift = t < up0 ? first1 * L.tryHigh : rise
   const gone = ramp(t, up1, hold + L.late)
-  const step = gone * L.lurches
-  const lurch = Math.min(L.lurches, Math.floor(step))
-  const part = step - lurch
-  const moved = (lurch + smooth(ramp(part, 0.1, 0.62))) / L.lurches
+  const pulls = L.gross.length
+  const step = gone * pulls
+  const pull = Math.min(pulls - 1, Math.floor(step))
+  const part = gone >= 1 ? 1 : step - pull
+  let before = 0
+  for (let i = 0; i < pull; i++) before += L.gross[i]! - L.slip[i]!
+  const reached = smooth(ramp(part, L.reach[0], L.reach[1]))
+  const hauled = smooth(ramp(part, L.haul[0], L.haul[1]))
+  const slid = smooth(ramp(part, L.slide[0], L.slide[1]))
+  const moved = before + L.gross[pull]! * (0.3 * reached + 0.7 * hauled) - L.slip[pull]! * slid
+  const crawling = t > up1 && gone < 1
+  const sag = smooth(ramp(t, hold + L.late, hold + L.late + L.sag))
   const dir = facing(stop[0] - flat[0], stop[1] - flat[1])
   const boss = facing(PLACES.boss[0] - stop[0], PLACES.boss[1] - stop[1])
   const round = boss + TAU * Math.round((dir - boss) / TAU)
   const turned = smooth(ramp(t, turn + L.turn[0], turn + L.turn[1]))
   const wind = -0.22 * pulse(t, turn + L.turn[0], 0.14)
-  const way = mix(lie2 - 0.12 * first1 * (t < up0 ? 1 : 0), dir, rise)
+  const twitch = pulse(t, at('HIT2') + L.twitch, 0.14)
+  const crook = L.crook * rise * (1 - 0.65 * reached * (1 - hauled)) + 0.12 * sag + (L.slip[pull]! > 0 ? 0.3 * arc(ramp(part, L.slide[0], 1)) : 0)
+  const way = mix(lie2 - 0.12 * first1 * (t < up0 ? 1 : 0) + 0.1 * twitch * Math.sin(t * 70), dir + crook, rise)
   const breath = smooth(ramp(t, hold + L.breath[0], hold + L.breath[1])) * (1 - turned)
-  const shake = t >= try0 && t < hold + L.late ? Math.sin(t * 61) * 0.05 * Math.max(first1 * (t < up0 ? 1 : 0), arc(ramp(t, up0, up1 + 0.2)), gone < 1 && t > up1 ? 0.35 : 0) : 0
-  const stretch = t > up1 && gone < 1 ? 0.13 * Math.sin(Math.PI * ramp(part, 0.05, 0.6)) - 0.1 * Math.sin(Math.PI * ramp(part, 0.6, 1)) : 0
-  const flatness = t < up0 ? landed * (1 - 0.3 * first1) : 1 - rise
-  const dust = t < at('HIT2') + 0.55 ? (t - at('HIT2')) / 0.55 : t >= try2 && t < try2 + 0.5 ? (t - try2) / 0.5 : -1
+  const shake = t >= try0 && t < hold + L.late ? Math.sin(t * 61) * 0.05 * Math.max(first1 * (t < up0 ? 1 : 0), arc(ramp(t, up0, up1 + 0.2)), crawling ? 0.35 + 0.9 * hauled * (1 - ramp(part, L.haul[1], 1)) : 0) : 0
+  const stretch = crawling ? mix(mix(-L.spent, L.thin, reached), -L.bunch, hauled) + (L.bunch - L.spent) * smooth(ramp(part, L.haul[1], 1)) : t > up1 ? -L.spent - L.sunk * sag : 0
+  const flatness = t < up0 ? landed * (1 - L.tryFull * first1) : 1 - rise
+  const slipAt = up1 + ((L.slip.findIndex((v) => v > 0) + L.slide[0]) / pulls) * (hold + L.late - up1)
+  const dust = t < at('HIT2') + 0.55 ? (t - at('HIT2')) / 0.55 : t >= try2 && t < try2 + 0.5 ? (t - try2) / 0.5 : t >= slipAt && t < slipAt + 0.45 ? (t - slipAt) / 0.45 : -1
   return {
     own: 1 - smooth(ramp(t, turn + L.home[0], turn + L.home[1])),
     cx: mix(flat[0], stop[0], moved), cy: mix(flat[1], stop[1], moved),
-    z: config.scale.heights.cursorHover * mix(mix(lift * 2, L.low + 0.25 * Math.sin(Math.PI * ramp(part, 0.05, 0.6)), rise), 1, Math.max(turned, breath * 0.5)),
+    z: config.scale.heights.cursorHover * mix(mix(lift * 2, (L.low + 0.3 * arc(reached) * (1 - hauled)) * (1 - 0.7 * sag), rise), 1, Math.max(turned, breath * 0.5)),
     spin: mix(way, round, turned) + wind + shake,
-    squash: 1 - 0.3 * pulse(t, at('HIT2'), 0.08) + stretch + L.swell * breath - 0.12 * pulse(t, turn + L.turn[0] - 0.04, 0.12) - 0.1 * pulse(t, try2, 0.08),
-    scale: mix(1, L.flat, flatness), bend: L.bend * rise * (1 - turned) * (1 - 0.5 * breath), flat: flatness, peel: t < up0 ? 0.8 * first1 : arc(rise) * 0.8, dust,
-    still: (t >= at('HIT2') + 0.06 && t < try0) || (t >= try2 + 0.04 && t < up0) || (t >= hold + L.breath[1] && t < turn)
+    squash: 1 - 0.3 * pulse(t, at('HIT2'), 0.08) + 0.06 * twitch + stretch * (1 - turned) + L.swell * breath - 0.12 * pulse(t, turn + L.turn[0] - 0.04, 0.12) - 0.1 * pulse(t, try2, 0.08),
+    scale: mix(1, L.flat, flatness), bend: L.bend * rise * (1 - turned) * (1 - 0.5 * breath), flat: flatness, peel: t < up0 ? 0 : arc(rise) * 0.8, rear: t < up0 ? first1 * (0.9 + 0.1 * Math.sin(t * 80) * ramp(t, try1 - 0.05, try1)) : 0, dust,
+    still: ((t >= at('HIT2') + 0.06 && t < try0) || (t >= try2 + 0.04 && t < up0) || (t >= hold + L.breath[1] && t < turn)) && twitch <= 0
   }
 }
 
@@ -197,7 +212,9 @@ export function actOf(m: Marks): Acted {
 }
 
 // What the hits leave on it, added up over the three, and the gold it carries after the power-up.
-export const STAY = { char: [0.6, 0.72, 0.9] as const, smoke: [0.5, 0.45, 0.7] as const, tremble: 0.22, gold: 0.75 } as const
+// The ember at its burnt tip: a coal after the slam that dies to grey as it holds its breath, catches again small on MUSIC and grows into the gold of the power-up.
+export const EMBER = { coal: 0.3, caught: 0.16, full: 0.7, gold: 0.4, cools: 0.35 } as const
+export const STAY = { char: [0.42, 0.48, 0.54] as const, smoke: [0.5, 0.45, 0.7] as const, tremble: 0.22, gold: 0.75 } as const
 export function woundsOf(t: number, act: Acted): Pain {
   const h1 = t - caught()
   const h2 = t - at('HIT2')
@@ -206,18 +223,20 @@ export function woundsOf(t: number, act: Acted): Pain {
   const on = (h: number): number => ramp(h, 0, 0.04)
   const lying = act.own > 0 && act.z < 1 ? 1 : 0
   const fresh = Math.max(h1 >= 0 ? 1 - ramp(h1, 0.1, 1.6) : 0, h3 >= 0 ? 1 - ramp(h3, 0.1, 1.6) : 0)
-  const gold = t < at('POWERUP') ? 0 : mix(1, STAY.gold, ramp(t, at('ROUND2'), at('ROUND2') + 2)) * (1 - smooth(ramp(t, at('FALL'), at('DOWN'))))
+  const lit = ramp(t, at('MUSIC'), at('POWERUP'))
+  const gold = t < at('POWERUP') ? EMBER.gold * lit * lit : mix(1, STAY.gold, ramp(t, at('ROUND2'), at('ROUND2') + 2)) * (1 - smooth(ramp(t, at('FALL'), at('DOWN'))))
+  const ember = h2 < 0 ? 0 : t >= at('POWERUP') ? EMBER.full * (1 - ramp(t, at('POWERUP'), at('POWERUP') + EMBER.cools)) : t < at('MUSIC') ? EMBER.coal * ramp(h2, 0, 0.4) * (1 - smooth(ramp(t, at('HOLD'), at('MUSIC') - 0.2))) : mix(EMBER.caught, EMBER.full, lit * lit) * ramp(t, at('MUSIC'), at('MUSIC') + 0.25)
   return {
     crack: Math.max(0.45 * on(h1), on(h2)) * out,
     char: (h3 >= 0 ? mix(STAY.char[1], STAY.char[2], on(h3)) : h2 >= 0 ? mix(STAY.char[0], STAY.char[1], on(h2)) : STAY.char[0] * on(h1)) * out,
-    heat: Math.max(h1 >= 0 ? 0.5 * (1 - ramp(h1, 0, 1.2)) : 0, h3 >= 0 ? 0.5 * (1 - ramp(h3, 0, 1)) : 0) * out,
+    heat: Math.max(h1 >= 0 ? 0.5 * (1 - ramp(h1, 0, 1.2)) : 0, h3 >= 0 ? 0.5 * (1 - ramp(h3, 0, 1)) : 0, ember) * out,
     chip: on(h3 - THIRD.fly) * out,
-    flat: act.flat, peel: act.peel,
+    flat: act.flat, peel: act.peel, rear: act.rear,
     tremble: (act.still ? 0 : h3 >= 0 ? Math.max(STAY.tremble, 0.7 * (1 - ramp(h3, 1.5, 2.8))) : h2 >= 0 && t < at('HOLD') ? 0.45 : 0) * out,
     melt: CAP.melt * lying * out,
     pale: (h1 >= 0 && t < at('POWERUP') ? CAP.pale * ramp(h1, 0, 0.5) : h3 >= 0 ? CAP.pale * 0.6 : 0) * out,
     smoke: (h1 < 0 ? 0 : Math.max(fresh, h3 >= 0 ? STAY.smoke[2] : h2 >= 0 ? STAY.smoke[1] : STAY.smoke[0])) * out,
-    dust: act.dust, gold, streak: null
+    dust: act.dust, gold, streak: null, t
   }
 }
 
@@ -255,14 +274,15 @@ export function ridden(x: number, y: number, z: number, t: number): [number, num
   return [mix(x, c.x + 960, k), mix(y, 540 - c.y, k), mix(z, c.z, k)]
 }
 
-export const STREAK = { from: 500, full: 1400, long: 0.11, look: 1 / 60 } as const
+export const STREAK = { from: 500, full: 1400, long: 0.11, look: 1 / 60, pale: 0.7 } as const
 
 export function filmed(p: CursorPose, m: Marks, v: V2): CursorPose {
   const o = actOf(m)
   const pain = woundsOf(m.t, o)
   const fight = m.t >= at('ROUND1') && m.t < at('DOWN')
   const felt = feelAt(m.t, p.feel)
-  const feel = fight ? { ...felt, melt: Math.min(felt.melt, CAP.melt), pale: Math.min(felt.pale, CAP.pale) } : felt
+  const cold = m.t >= caught() && m.t < at('POWERUP')
+  const feel = fight ? { ...felt, melt: Math.min(felt.melt, CAP.melt), pale: Math.min(felt.pale, CAP.pale), ...(cold ? { heat: 0, steam: 0 } : {}) } : felt
   const acting = moodAt(m.t) ?? p.acting
   const c = Math.cos(o.spin)
   const s = Math.sin(o.spin)
@@ -273,8 +293,8 @@ export function filmed(p: CursorPose, m: Marks, v: V2): CursorPose {
   const vx = v[0] * k + pull * (x - p.x)
   const vy = v[1] * k + pull * (y - p.y)
   const fast = Math.hypot(vx, vy)
-  if (pain.gold > 0 && fast > STREAK.from) {
-    const g = ramp(fast, STREAK.from, STREAK.full) * pain.gold
+  if (fight && fast > STREAK.from) {
+    const g = ramp(fast, STREAK.from, STREAK.full) * Math.max(pain.gold, STREAK.pale)
     pain.streak = [-vx * STREAK.long * g, -vy * STREAK.long * g]
   }
   if (o.own <= 0) {
@@ -303,10 +323,25 @@ export const painLook: LookMaker | null = (pose, look) => {
   b.heat = Math.max(b.heat, n.heat)
   b.flat = Math.max(b.flat, n.flat)
   b.peel = Math.max(b.peel, n.peel)
+  b.rear = n.rear
   b.tremble = Math.max(b.tremble, n.tremble)
   b.melt = Math.max(b.melt, n.melt)
   b.pale = Math.max(b.pale, n.pale)
   if (n.chip > 0.02) b.holes.push({ x: 0.9, y: 1.1, r: 1.7 * n.chip, glow: 0, burnt: 0 })
   if (n.smoke > 0.02) look.effects.smoke.push({ x: 4, y: 9, amount: n.smoke }, { x: 2, y: 3, amount: n.smoke * 0.8 })
   if (n.dust >= 0 && n.dust < 1) look.effects.dust = n.dust
+}
+
+// The standing figure of the power-up is the same arrow: it carries what the hits have left on it, in the film only.
+export function wornBody(b: BodyLook): void {
+  const f = filmFrameNow()
+  if (f === null) return
+  const t = (f - SCENE.first) / SCENE.fps
+  if (t < caught() || t >= at('ARMS')) return
+  const n = woundsOf(t, NONE)
+  b.own = OWN * (1 - roomDimNow())
+  b.crack = n.crack
+  b.deep = n.crack
+  b.char = n.char
+  b.heat = n.heat
 }
