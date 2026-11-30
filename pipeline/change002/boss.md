@@ -1666,3 +1666,19 @@ Other findings.
 - Draw history: the same code gives 2,438 px off by one level at 10060 when 9846 is drawn earlier in the same run. Frames are compared only from runs with the same frame list, or each drawn alone.
 - The thin ring at 10006 is not the look's ring sprites (0 px change with them hidden). Its source is UNKNOWN.
 - Not done: the stone at 9846, the ring at 10006, the halved scorch map, the scorch growing along the beam's path, the wreck on the ground from above.
+
+Notes written 2026-11-30 07:51Z.
+
+Order A, the handover (938ce573). Files: `src/boss/look1/kit.ts`, `src/boss/look1/index.ts`.
+- FOUND by drawing 10046 to 10066 on the local join: in fb3c6d6d the button turned white at 10046 and 10050, because the pass was switched off by `view.finish`, which is null from the gone frame. Told to the Builder at once.
+- Mend: the pass no longer asks `view.finish`; it holds till 0.2 s after the boss is gone and is off at 0.27 s; it uses the wide reach under every lens (`uReach`).
+- MEASURED: 20 files, 258 passed, each EXIT 0; TSC EXIT 0; 0 px on 9830 and 10100 (each alone) against 877c56e9; medium run `/tmp/k2/w16-medium.json`: fire frame 51.0 ms script, beam frames script median 22.1, longest 99.6, whole frame median 2,191.6, 10 programs from arms on. Button face median of 255: 240,164,114 at 10046; 240,158,102 at 10054; 241,157,101 at 10058; real button 242,148,132 at 10062; 163,82,48 at 10066.
+
+Order B, the real button's colour and rim on the pass (dfac6fac). Files: `src/boss/look1/kit.ts`, `src/boss/look1/index.ts`, `tests/k-tube.test.ts`.
+- The pass takes the button's colour 0.84, 0.2, 0.07; the rim's meshes get a second mesh too (`keptRim`); a wash to pale blue-white on faces turned to the beam and on the end nearer the beam (`uWash`, `uAt`). Same shader program, new uniforms.
+- MEASURED: 20 files, 258 passed, each EXIT 0; TSC EXIT 0; 0 px on 9830 and 10100 (each alone) against 877c56e9; low run `/tmp/k2/w17-low.json`: fire frame 43.0 ms script, beam frames script median 20.8, longest 53.1, whole frame median 1,616.7, 4 programs from arms on. Button face median on the local join: 236,171,156 at 10046; 235,167,152 at 10054; 237,166,150 at 10058; real 242,148,132 at 10062.
+- FAULTS told: the rim draws grey and pale, not dark; the pass is paler and pinker than the real button and has no gloss; the brighter end is weak; side-on at 9934 the slab turns salmon and the word is no easier to read. Medium and high not run on it. 9997 and 10040 from above not redrawn on the final commit.
+- DECISION: pushed as its own commit so it can be taken or left; 938ce573 named to the Builder as the safe head.
+
+The stone at 9846 (order C).
+- MEASURED by probe (not committed): the stone at x 916, y 604 of 1920 by 1080 is one of the power-up's lumps in `src/boss/finish/quake.ts`; hiding that group removes it. Not my file. Told to the camera helper and the Builder; no change by me.
