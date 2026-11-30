@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
-import { ROOM, roomDimNow, roomLight, roomLightNow, roomShaft, roomShaftNow, setRoomStroke } from '../src/arena/roomlight'
+import { room } from '../src/post/look'
+import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomShaft, roomShaftNow, setRoomStroke } from '../src/arena/roomlight'
 import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 
 const C = { ...CUE, BREAKS_END: BREAKS[BREAKS.length - 1]!, END: SCENE.last }
@@ -75,9 +76,19 @@ describe('the room light of the film', () => {
     expect(roomDimNow()).toBe(1)
   })
 
+  it('writes that to the room and puts day back when no film frame is drawn', () => {
+    setFilmFrame(C.FIRE)
+    roomLightApply()
+    expect(room.light).toBeCloseTo(1 - ROOM.dark)
+    expect(room.env).toBeCloseTo(1 - ROOM.dark)
+    setFilmFrame(null)
+    roomLightApply()
+    expect([room.light, room.env]).toEqual([1, 1])
+  })
+
   it('keeps no clock and no cue frames of its own, and reads no chance', () => {
     const own = fs.readFileSync('src/arena/roomlight.ts', 'utf8')
-    expect(own.match(/^import .*$/gm)).toEqual(["import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'"])
+    expect(own.match(/^import .*$/gm)).toEqual(["import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'", "import { room } from '../post/look'"])
     expect(own).not.toMatch(/setFilmFrame|ROOM_CUES/)
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
   })

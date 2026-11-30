@@ -10,11 +10,10 @@ import type { Shape } from '../stage/types'
 import { rise, seamLight } from './change'
 import { makeFinish, type BeamDriver } from './finish'
 import { groundSteps } from './ground'
-import { room } from '../post/look'
 import { studio } from '../post/studio'
 import { makeBeyond, type Beyond } from './beyond'
 import { filmFrameNow } from '../boss/film/cues'
-import { roomDimNow } from './roomlight'
+import { roomDimNow, roomLightApply } from './roomlight'
 import { ARENA, EYE, PAGE, PANES, PILLARS } from './layout'
 import { gunsSteps, makeBar, makeKit, makePanes, makePillars, poseBar, poseGun } from './props'
 import { makeWreck } from './wreck'
@@ -115,18 +114,14 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
       beyond.object.scale.copy(root.scale)
       beyond.pose(view, o.upright?.() ?? 0)
       const dim = roomDimNow()
-      room.light = dim
-      room.env = dim
+      roomLightApply()
       dimmed = true
       kit.glass.emissiveIntensity *= dim
       kit.glass.color.multiplyScalar(dim * dim)
     } else {
       if (beyond) beyond.object.visible = false
-      if (dimmed) {
-        room.light = 1
-        room.env = 1
-        dimmed = false
-      }
+      if (dimmed) roomLightApply()
+      dimmed = false
     }
     const lit = 1 - 0.6 * Math.min(1, Math.max(0, o.shade?.() ?? 0))
     kit.standing.color.copy(metal.colour).multiplyScalar(lit)
