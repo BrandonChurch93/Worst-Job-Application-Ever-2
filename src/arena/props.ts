@@ -1,4 +1,5 @@
 // What stands in the arena: eight pillars, two panes, a rotary gun in each corner, and the health bar in its bolted frame.
+import { underlit } from './lava/under'
 import { makeGun as makeLookGun, poseGun as poseLookGun, type Gun as LookGun } from '../boss/look1/gun'
 import * as THREE from 'three'
 import { again, whole, type Steps } from '../boss/slices'
@@ -78,7 +79,8 @@ export function makeKit(): Kit {
   // A bit of the ceramic, broken off: the page's white, matt where it broke.
   const chip = studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.84, 0.83, 0.81), roughness: 0.6, metalness: 0, specularIntensity: 0.5, flatShading: true }))
   const hot = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.1, 0.16), toneMapped: false })
-  const standing = studio(m.aluminium.clone())
+  // The pillars take the lava's light from below in the film (nothing is added outside it).
+  const standing = underlit(studio(m.aluminium.clone()))
   const finish = new THREE.DataTexture(new Float32Array([0, 1, 0, 1, 0, TOP_ROUGHER, 0, 1]), 2, 1, THREE.RGBAFormat, THREE.FloatType)
   finish.channel = 1
   finish.needsUpdate = true
