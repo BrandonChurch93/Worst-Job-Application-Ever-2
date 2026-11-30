@@ -22,7 +22,7 @@ import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
-import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun } from './finale'
+import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun } from './finale'
 import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
 import { BURST, burstId } from '../../table/burst'
 import { CROWD_WEIGHT } from '../../table/crowd'
@@ -170,7 +170,7 @@ const NAMED: Record<string, CameraPose> = {
 }
 const FILM: [number, string, number][] = [
   [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'follow', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.7, 'follow', 0], [22.42, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.06, 'rail', 0],
-  [30.12, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.24, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.72, 'street-side', 0], [37.76, 'follow', 0]
+  [30.12, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.24, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.64, 'street-side', 0], [37.76, 'follow', 0]
 ]
 const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
 const LENS: Record<string, number> = { tube: 9, 'table-wide': 5, 'table-lobby': 4, 'table-replyall': 12, 'table-nest': 12, 'table-fired': 3, 'table-save': 12, 'table-gap': 12, rail: 5, ride: 7, 'near-nest': 14, 'near-spent': 14 }
@@ -886,7 +886,16 @@ export function makePage(): PageLogic {
         mc.weigh(i, CROWD_WEIGHT)
         mc.toPlane(i, MID + CROWD.at[0]!, Y2 + CROWD.at[1]!, CROWD.out[0]!, CROWD.out[1]!)
       }
-      if (mc.balls[i]!.tier === 2) routed(i, crowdRun(i), Y2, null, null, 0, CROWD.keep)
+      const k = mc.balls[i]!
+      const home = s.runs?.[0]
+      if (t >= FINALE.save && home?.[0] === HOME && s.said.includes(AGAIN.key) && b.mode === 'plane') {
+        const to = GATHER.round[i - 1]
+        if (k.mode !== 'plane' || !to) continue
+        const left = Math.max(GATHER.least, home[2]! - t, Math.hypot(MID + SAVE_STOP[0] - b.x, Y2 + SAVE_STOP[1] - b.y) / ROUTE.most)
+        const d = Math.hypot(MID + to[0]! - k.x, Y2 + to[1]! - k.y)
+        const v = Math.min(GATHER.most, d / left)
+        if (d > 0) mc.kick(i, ((MID + to[0]! - k.x) / d) * v, ((Y2 + to[1]! - k.y) / d) * v)
+      } else if (k.tier === 2) routed(i, crowdRun(i), Y2, null, null, 0, CROWD.keep)
     }
     if (b.tier === 2 && b.mode === 'plane') {
       if (riot) routed(0, STREET_RUN, Y2, t >= RIOT.last ? STREET_END : null, STREET_GATE, RIOT.home)
