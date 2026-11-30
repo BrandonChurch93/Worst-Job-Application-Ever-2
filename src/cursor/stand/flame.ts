@@ -3,7 +3,7 @@ import { hash01 } from '../../core/random'
 import { STAND, tilt, type StandPose } from './rig'
 
 // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px round the flat arrow, `stand` round the standing figure. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest, and the widest is three times the narrowest. `shin`: how high a tongue between the lens and the figure stands. `line`: the ring's bright band. `glow`: the light behind the figure, its share of the figure's height and its strength.
-export const FLAME = { r: 60, stand: 72, tongues: 64, small: 36, low: [22, 15, 9] as const, tall: [86, 58, 32] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [0.8, 0.55] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0.62, 8, 2.5] as const, seed: 5209 } as const
+export const FLAME = { r: 60, stand: 72, tongues: 64, small: 36, low: [22, 15, 9] as const, tall: [86, 58, 32] as const, wide: 24, shin: 17, line: 4.5, wash: 0.1, glow: [0.8, 0.55] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0, 8, 2.5] as const, seed: 5209 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -53,7 +53,7 @@ function tongueStuff(): THREE.ShaderMaterial {
         float t = clamp(vUv.y / tall, 0.0, 1.0);
         float sway = sin(t * 5.2 + seed * 40.0 - uTime * 5.5) * 0.14 * t + (fbm(vec2(seed * 9.0, t * 2.6 - uTime * 2.4)) - 0.5) * 0.3 * t;
         float x = (vUv.x - 0.5) * 2.0 - sway - vLean * 0.62 * pow(t, 2.0);
-        float w = 0.43 * pow(t + 0.02, 0.35) * pow(1.0 - t, 0.9) + 0.02 * (1.0 - t);
+        float w = 0.46 * pow(t + 0.02, 0.35) * pow(1.0 - t, 1.25) + 0.02 * (1.0 - t);
         float ax = abs(x);
         float body = smoothstep(w, w * 0.7, ax) * step(vUv.y, tall);
         float rip = fbm(vec2(x * 7.0 + seed * 13.0, t * 6.0 - uTime * 3.4));
@@ -62,9 +62,10 @@ function tongueStuff(): THREE.ShaderMaterial {
         float core = smoothstep(w * 0.45, 0.0, ax) * (1.0 - t);
         vec3 col = mix(vec3(1.0, 0.66, 0.07), vec3(1.0, 0.4, 0.02), smoothstep(0.25, 0.9, t));
         col = mix(col, vec3(0.92, 0.26, 0.01), smoothstep(0.5, 1.0, ax / max(w, 1e-3)) * (0.3 + 0.7 * t));
-        col = mix(col, vec3(1.0, 0.82, 0.24), core * 0.7 * smoothstep(0.6, 0.15, t));
+        col = mix(col, vec3(0.93, 0.3, 0.015), 0.6 * smoothstep(0.48, 0.7, fbm(vec2(x * 4.0 + seed * 17.0, t * 5.0 - uTime * 3.0))));
+        col = mix(col, vec3(1.0, 0.88, 0.36), smoothstep(w * 0.42, 0.0, ax) * (0.92 - 0.8 * t));
         col = mix(col, vec3(1.0, 0.97, 0.8), (1.0 - smoothstep(0.06, 0.2, t)) * smoothstep(w, w * 0.35, ax));
-        float a = body * uK * (0.86 + 0.14 * max(edge, core)) * (1.0 - 0.3 * t * t);
+        float a = body * uK * (0.86 + 0.14 * max(edge, core)) * mix(1.0, 0.5, smoothstep(0.4, 1.0, t));
         if (a < 0.004) discard;
         gl_FragColor = vec4(col * mix(0.86, 1.0, vNear), min(1.0, a * (1.0 + 0.3 * uHot)));
       }`
@@ -265,7 +266,7 @@ export function makeFlame(): Flame {
       for (let i = 0; i < 2; i++) {
         const h = p.hands[i]!
         const y = h[1] + FLAME.gloss[2]
-        gloss[i]!.visible = flat < 0.5 && p.arms > 0.6
+        gloss[i]!.visible = FLAME.gloss[1] > 0 && flat < 0.5 && p.arms > 0.6
         gloss[i]!.position.set(h[0] + Math.sign(h[0]) * FLAME.gloss[3], y * Math.cos(t) - h[2] * Math.sin(t), y * Math.sin(t) + h[2] * Math.cos(t))
         glossMat[i]!.uniforms.uK!.value = FLAME.gloss[1] * k * (1 - flat) * Math.min(1, p.arms)
       }

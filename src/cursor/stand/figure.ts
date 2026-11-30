@@ -175,7 +175,7 @@ function warmStuff(): THREE.ShaderMaterial {
         vec3 n = normalize(vN);
         float edge = 1.0 - clamp(dot(n, normalize(-vAt)), 0.0, 1.0);
         float down = smoothstep(0.25, -0.6, n.y);
-        float a = uK * down * (0.05 + 0.95 * pow(edge, 2.0));
+        float a = uK * (down * (0.05 + 0.95 * pow(edge, 2.0)) + 0.45 * pow(edge, 3.0));
         if (a < 0.004) discard;
         gl_FragColor = vec4(mix(vec3(1.0, 0.46, 0.06), vec3(1.0, 0.78, 0.3), pow(edge, 3.0)), a);
       }`
