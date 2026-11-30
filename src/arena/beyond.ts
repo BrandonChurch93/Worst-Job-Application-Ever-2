@@ -10,7 +10,7 @@ import { rnd } from './change'
 import { ARENA, PAGE, SEAMS } from './layout'
 import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
 import { roomDimNow, roomLightNow, roomShaftNow, setRoomStroke } from './roomlight'
-import { standing } from './solids'
+import { breaksBox, standing } from './solids'
 
 // Every number of this file. Lengths in page px, times in s, colours in linear light.
 export const BEYOND = {
@@ -29,34 +29,32 @@ export const BEYOND = {
   veil: { dark: 0.78, reach: [1.6, 0.72], top: 0.62, colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, bar: [0.5, 0.68], shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
   // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark, how wide at the least; how near the hit nothing throws one; how far its light reaches over the page, in half pages; how strong the one stroke of a small hit is; deck: how much of a hit's stroke glows inside the cloud deck. The hits light the deck only: the room, the floor and the shadows answer the strikes of `bolt`.
   flash: { strokes: [[0, 0.05, 1], [0.12, 0.05, 0.7], [0.24, 0.045, 0.45]], light: [0.62, 0.72, 1], gain: 0.3, shadow: 620, dark: 0.86, wide: 34, near: 60, reach: 1.9, small: 0.5, deck: 0.5 },
-  // low: the long shadows of what stands, in the low light that is left at dusk: where that light stands (page px from the middle, far off to the key's side), how long they are, how dark.
-  low: { from: [-6500, 6000], long: 300, dark: 0.5 },
   // ember, ash: how many, their sizes, how high they go, how long one lives. most: the widest one is drawn, as a share of the picture's height.
   ember: { count: 320, size: [5, 13], rise: 900, life: [2.2, 5], colour: [1.6, 0.55, 0.08], most: 0.022 },
   ash: { count: 420, size: [4, 10], fall: 1100, life: [5, 9], colour: [0.34, 0.33, 0.33] },
-  // bolt: the strikes of lightning, which fall on the film's beats and each on one thing. The channel in the sky, drawn only when the lens is low (low: how low at the least): how far out and how high it starts, its steps and how far each wanders, its forks and their steps, its half width, its colour. The strike: the frames it lives, how fast its flash dies (s), the second weaker flash of a big one as [frames after, strength]. The guards: how near the arrow and how near the boss's middle nothing strikes, how high a corner gun stands.
+  // bolt: the strikes of lightning, which fall on the film's beats and each on one thing. The channel in the sky, drawn only when the lens is low (low: how low at the least): how far out and how high it starts, its steps and how far each wanders, its forks and their steps, its half width, its colour. The strike: the frames it lives, how fast its flash dies (s), the second weaker flash of a big one as [frames after, strength]. The guards: how near the arrow and how near the boss's middle nothing strikes, how high a corner gun stands and how near it a break of the view takes it off the list. Every list ends on seam junctions, which are always there, so a strike has a thing whatever has been broken.
   // at: each strike as a cue, the frames after it, whether it is a big one, and the things it may strike, the first that passes the guards: a pillar's top, a corner gun (gun.0 to gun.3 as the corners are listed), or a seam junction as page px. Few in round one, more in round two. None lies under the health bar.
   bolt: {
     reach: 520, high: 1500, low: 0.3, steps: 22, wander: 62, forks: 3, forkSteps: 7, wide: 40, colour: [5, 6.5, 10],
-    lives: 3, dies: 0.022, again: [3, 0.5], clear: 200, body: 300, gunHigh: 60,
+    lives: 3, dies: 0.022, again: [3, 0.5], clear: 200, body: 300, gunHigh: 60, gunWide: 40,
     at: [
-      { cue: 'FORMED', after: 0, big: false, to: ['gun.3', 'gun.2'] },
-      { cue: 'SWEEP', after: -24, big: false, to: ['pillar.2', 'pillar.3', 'gun.2'] },
-      { cue: 'SLAM', after: 0, big: true, to: [[1215, 825], 'pillar.6', 'gun.3'] },
-      { cue: 'ROUND2', after: 0, big: false, to: ['gun.1', 'pillar.7'] },
-      { cue: 'SPEAR', after: 0, big: false, to: ['gun.3', 'pillar.7'] },
-      { cue: 'STAGE2', after: 0, big: true, to: ['pillar.7', 'pillar.5', 'gun.2'] },
-      { cue: 'STAGE2', after: 9, big: false, to: ['gun.2', 'gun.0'] },
-      { cue: 'GALLOP', after: 0, big: false, to: ['pillar.5', 'gun.1'] },
-      { cue: 'BEAMS3', after: 20, big: false, to: ['gun.0', 'gun.2'] },
-      { cue: 'VOLLEY', after: 0, big: false, to: [[590, 650], 'gun.2'] },
-      { cue: 'FALL', after: 0, big: true, to: ['pillar.6', [745, 805], 'gun.3'] },
-      { cue: 'ARMS', after: 0, big: false, to: ['pillar.7', 'gun.2'] },
-      { cue: 'ARMS', after: 78, big: true, to: ['pillar.1', 'pillar.5', 'pillar.4', 'gun.1'] }
+      { cue: 'FORMED', after: 0, big: false, to: ['gun.3', 'gun.2', [1368, 655]] },
+      { cue: 'SWEEP', after: -24, big: false, to: ['pillar.2', 'pillar.3', 'gun.2', [745, 805]] },
+      { cue: 'SLAM', after: 0, big: true, to: [[1215, 825], [745, 805]] },
+      { cue: 'ROUND2', after: 0, big: false, to: ['gun.1', 'pillar.5', [1368, 440]] },
+      { cue: 'SPEAR', after: 0, big: false, to: ['gun.3', 'pillar.2', [1368, 655]] },
+      { cue: 'STAGE2', after: 0, big: true, to: ['pillar.5', 'gun.3', 'pillar.2', [1368, 655]] },
+      { cue: 'STAGE2', after: 9, big: false, to: ['gun.0', 'gun.3', [745, 805]] },
+      { cue: 'GALLOP', after: 0, big: false, to: ['pillar.2', 'gun.0', [1368, 655]] },
+      { cue: 'BEAMS3', after: 20, big: false, to: ['gun.3', 'pillar.2', [1368, 440]] },
+      { cue: 'VOLLEY', after: 0, big: false, to: ['pillar.2', [1368, 655], [1215, 825]] },
+      { cue: 'FALL', after: 0, big: true, to: [[745, 805], [1368, 440], [1215, 825]] },
+      { cue: 'ARMS', after: 0, big: false, to: ['pillar.2', [1368, 655], [745, 805]] },
+      { cue: 'ARMS', after: 78, big: true, to: ['pillar.1', [598, 438], [590, 650]] }
     ]
   },
   // land: where a bolt lands: the flare's width, how much smaller it is for a low lens, and its strength, the ring of dust that races off from it: how fast, how long it lasts, how wide its band, how much lighter the floor is in it.
-  land: { flare: 300, lowLess: 0.6, gain: 1.6, speed: 2600, lasts: 0.45, band: 70, lift: 2.6 },
+  land: { flare: 170, lowLess: 0.3, gain: 1.6, speed: 2600, lasts: 0.45, band: 70, lift: 2.6 },
   // pool: the power-up, from POWERUP to ROUND2. The room dims evenly (dim: by how much at full power) and the gold is the light of the scene: a pool of warm light on the floor round the arrow: how far it reaches, its colour at full power; the shadows of what stands, thrown outward from the arrow: how long and how dark at full power; the frames in which all of it goes at ROUND2. For a low lens: the clouds above the arrow turn slowly (turn: radians at the most; reach: how far out, px of the deck) round an opening (open: its radius) lit gold from below.
   pool: { wide: 760, dim: 0.35, colour: [0.9, 0.5, 0.1], shadow: 420, dark: 0.6, go: 30, turn: 1.3, reach: 3200, open: 900, gold: [0.95, 0.55, 0.12] },
   // tear: how high the deck stands for what is cut in it. hole: the hole of clear sky over the Submit button from the WALK: its radius, where it stands from the button, the sky seen through it, the light on its rim.
@@ -347,10 +345,14 @@ export function flashOf(view: BossView): { k: number; at: number; x: number; y: 
 export interface Strike { k: number; n: number; x: number; y: number; z: number; since: number; live: boolean }
 const NO_STRIKE: Strike = { k: 0, n: -1, x: PAGE.w / 2, y: PAGE.h / 2, z: 0, since: -1, live: false }
 
-// Where a thing of the strikes' list is: its foot on the page and how high its top stands; null for a pillar that no longer stands.
+// Where a thing of the strikes' list is: its foot on the page and how high its top stands; null for a pillar that no longer stands or a gun a break has passed through.
 function thingAt(to: string | readonly [number, number], view: BossView): { x: number; y: number; z: number } | null {
   if (typeof to !== 'string') return { x: to[0], y: to[1], z: 0 }
-  if (to.startsWith('gun.')) { const c = ARENA.corners[Number(to.slice(4))]!; return { x: c.x, y: c.y, z: BEYOND.bolt.gunHigh } }
+  if (to.startsWith('gun.')) {
+    const c = ARENA.corners[Number(to.slice(4))]!, w = BEYOND.bolt.gunWide
+    const box = { x0: c.x - w, y0: c.y - w, x1: c.x + w, y1: c.y + w }
+    return view.breaks.some((k) => k.at <= view.time && breaksBox(k, box)) ? null : { x: c.x, y: c.y, z: BEYOND.bolt.gunHigh }
+  }
   const st = standing(view).find((s) => s.id === to)
   return st ? { x: (st.box.x0 + st.box.x1) / 2, y: (st.box.y0 + st.box.y1) / 2, z: ARENA.pillar.high } : null
 }
@@ -664,7 +666,7 @@ export function makeBeyond(seed: number): Beyond {
     flare.visible = called.live && dusk > 0.02
     flare.position.set(flash.x - PAGE.w / 2, PAGE.h / 2 - flash.y, called.z + 6)
     flareMat.uniforms.uWide!.value = BEYOND.land.flare * (1 - BEYOND.land.lowLess * lowK)
-    flareMat.uniforms.uK!.value = BEYOND.land.gain * Math.max(0, 1 - (called.since * SCENE.fps) / BEYOND.bolt.lives) ** 1.5
+    flareMat.uniforms.uK!.value = BEYOND.land.gain * Math.max(0, 1 - (called.since * SCENE.fps) / BEYOND.bolt.lives) ** 3
     const landed = called.since
     veilMat.uniforms.uRingAt!.value.set(flash.x - PAGE.w / 2, PAGE.h / 2 - flash.y)
     veilMat.uniforms.uRing!.value.set(landed * BEYOND.land.speed, BEYOND.land.band, landed >= 0 && landed < BEYOND.land.lasts ? BEYOND.land.lift * (1 - landed / BEYOND.land.lasts) * dusk : 0)
@@ -683,13 +685,13 @@ export function makeBeyond(seed: number): Beyond {
     veilMat.uniforms.uSeen!.value = seen
     const struck = flash.k > 0.04
     const gold = !struck && power > 0.02
-    const hx = struck ? flash.x - PAGE.w / 2 : gold ? view.arrow.x - PAGE.w / 2 : BEYOND.low.from[0], hy = struck ? PAGE.h / 2 - flash.y : gold ? PAGE.h / 2 - view.arrow.y : BEYOND.low.from[1]
+    const hx = (struck ? flash.x : view.arrow.x) - PAGE.w / 2, hy = PAGE.h / 2 - (struck ? flash.y : view.arrow.y)
     veilMat.uniforms.uFrom!.value.set((flash.x - PAGE.w / 2) / (PAGE.w / 2), (PAGE.h / 2 - flash.y) / (PAGE.h / 2))
 
-    shadows.visible = dusk > 0.02 && seen > 0.004
+    shadows.visible = dusk > 0.02 && seen > 0.004 && (struck || gold)
     if (shadows.visible) {
-      shadowMat.uniforms.uK!.value = (struck ? BEYOND.flash.dark * Math.min(1, flash.k * 1.4) * Math.min(1, dusk * 2) : gold ? Math.max(BEYOND.low.dark * dusk, po.dark * power) : BEYOND.low.dark * dusk) * seen
-      const long = struck ? BEYOND.flash.shadow : gold ? po.shadow * power : BEYOND.low.long * dusk
+      shadowMat.uniforms.uK!.value = (struck ? BEYOND.flash.dark * Math.min(1, flash.k * 1.4) * Math.min(1, dusk * 2) : po.dark * power) * seen
+      const long = struck ? BEYOND.flash.shadow : po.shadow * power
       const fl = BEYOND.flash
       let n = 0
       const lay = (cx: number, cy: number, half: number, long: number): void => {

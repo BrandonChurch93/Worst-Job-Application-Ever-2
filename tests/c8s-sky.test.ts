@@ -89,14 +89,19 @@ describe('the film sky and far ground', () => {
     expect(boltOf(CUE.SLAM, far)).toEqual(boltOf(CUE.SLAM, far))
   })
 
-  it('does not strike a pillar that has fallen', () => {
+  it('does not strike a pillar that has fallen or a corner gun a break has passed through, and still strikes a thing', () => {
+    const b = BEYOND.bolt
     const v = view(100, { breaks: [] })
     v.boss.x = v.boss.y = v.arrow.x = v.arrow.y = -5000
     const whole = boltOf(CUE.STAGE2, v)
-    expect([whole.x, whole.y, whole.z]).toEqual([1802, 712, 210])
-    const fallen = { ...v, breaks: [{ id: 0, at: 50, x0: 1700, y0: 712, x1: 1900, y1: 712, width: 130 }] } as unknown as BossView
+    expect([whole.x, whole.y, whole.z]).toEqual([1775, 373, 210])
+    const fallen = { ...v, breaks: [{ id: 0, at: 50, x0: 1700, y0: 373, x1: 1850, y1: 373, width: 130 }] } as unknown as BossView
     const next = boltOf(CUE.STAGE2, fallen)
-    expect([next.x, next.y]).not.toEqual([1802, 712])
+    expect([next.x, next.y, next.z]).toEqual([1824, 981, b.gunHigh])
+    const both = { ...v, breaks: [...fallen.breaks, { id: 1, at: 60, x0: 1700, y0: 981, x1: 1900, y1: 981, width: 60 }, { id: 2, at: 70, x0: 100, y0: 712, x1: 220, y1: 712, width: 130 }] } as unknown as BossView
+    const last = boltOf(CUE.STAGE2, both)
+    expect([last.k, last.x, last.y, last.z]).toEqual([1, 1368, 655, 0])
+    for (const s of b.at) expect(typeof s.to[s.to.length - 1]).toBe('object')
   })
 
   it('is made by the ground only in a frame of the real film, beside the ground and not under it, and reads no clock and no chance of its own', () => {
