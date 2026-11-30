@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUAKE, clearAt, cracks, outline, pieceClear, pieces, quakeNow, rifts, flung, flungAt, passAt, rockAt, rocks, sightOf, type QuakeNow } from '../src/boss/finish/quake'
+import { QUAKE, clearAt, cracks, outline, pieceClear, pieces, piecesFilm, quakeNow, rifts, flung, flungAt, passAt, rockAt, rocks, sightOf, type QuakeNow } from '../src/boss/finish/quake'
 import { finishState, type FinishInput } from '../src/boss/finish/acting'
 
 const now = (o: Partial<QuakeNow>): QuakeNow => ({ k: 1, t: 2, beat: 9, fired: -1, aim: 0, x: 440, y: 650, echo: false, dim: 0, over: -1, ...o })
@@ -126,6 +126,14 @@ describe('the ground under the charge', () => {
   it('all six pieces come up where the film powers up: the arrow at 697, 592 of the page and the boss at 960, 548, as drawn on frame 8800', () => {
     const film = now({ echo: true, k: 1, beat: -1, x: 697.3, y: 591.8, boss: { x: 960, y: 548 } })
     expect(pieces().filter((r) => pieceClear(r, film)).length).toBe(6)
+  })
+
+  it('where the film stands the figure up, at 292, 389 by the left pillar and pane, the film has its own six places and all six are clear; the live six leave one', () => {
+    const stand = now({ echo: true, k: 1, beat: -1, x: 292.4, y: 389.1, boss: { x: 960, y: 650 } })
+    expect(QUAKE.echoFilm.length).toBe(QUAKE.echoAt.length)
+    expect(piecesFilm().filter((r) => pieceClear(r, stand)).length).toBe(6)
+    expect(pieces().filter((r) => pieceClear(r, stand)).length).toBe(1)
+    piecesFilm().forEach((r, i) => expect(r.size).toEqual(pieces()[i]!.size))
   })
 
   it('a piece comes up only where its hole may lie: whole on a slab, and not under the bar or its word, a pillar, a pane, the socket or the boss as far as his feet reach', () => {
