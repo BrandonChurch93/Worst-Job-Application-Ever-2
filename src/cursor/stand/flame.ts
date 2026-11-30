@@ -3,7 +3,7 @@ import { hash01 } from '../../core/random'
 import { STAND, type StandPose } from './rig'
 
 // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px round the flat arrow, `stand` round the standing figure. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest, and the widest is three times the narrowest. `shin`: how high a tongue between the lens and the figure stands. `line`: the ring's bright band. `glow`: the light behind the figure, its share of the figure's height and its strength.
-export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [112, 18] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [1.05, 1] as const, seed: 5209 } as const
+export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [112, 18] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [1.05, 1] as const, trail: 22, seed: 5209 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -146,12 +146,26 @@ export function makeFlame(): Flame {
   const ringMat = ringStuff()
   const ring = new THREE.Mesh(ringGeo, ringMat)
   const glowMat = glowStuff()
+  const trailMat = new THREE.ShaderMaterial({
+    ...over,
+    uniforms: { uK: { value: 0 } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform float uK; varying vec2 vUv;
+      void main() {
+        float v = (vUv.y - 0.5) * 2.0;
+        float a = pow(vUv.x, 1.4) * exp(-v * v * 5.0) * uK;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(mix(vec3(2.0, 1.1, 0.16), vec3(2.6, 2.3, 1.5), exp(-v * v * 30.0) * vUv.x), a);
+      }`
+  })
+  const trail = new THREE.Mesh(ringGeo, trailMat)
   const cardGeo = new THREE.BufferGeometry()
   cardGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3))
   cardGeo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2))
   cardGeo.setIndex([0, 1, 2, 0, 2, 3])
   const glow = new THREE.Mesh(cardGeo, glowMat)
-  for (const [m, order] of [[glow, 6.4], [ring, 8.2], [tongues, 8.6]] as const) {
+  for (const [m, order] of [[glow, 6.4], [ring, 8.2], [trail, 8.3], [tongues, 8.6]] as const) {
     m.frustumCulled = false
     m.castShadow = false
     m.receiveShadow = false
@@ -169,9 +183,20 @@ export function makeFlame(): Flame {
       const big = p.scale ?? 1
       const flat = 1 - Math.min(1, p.legs)
       const r = (FLAME.r + (FLAME.stand - FLAME.r) * (1 - flat)) * (0.55 + 0.45 * Math.min(1, f.grown))
-      const z = 0.9 / big + mid[2] * flat
-      const cx = mid[0] * flat
-      const cy = mid[1] * flat
+      const back = f.back
+      const bx = mid[0] * flat
+      const by = mid[1] * flat
+      const z = back ? (0.9 - p.ground) / big : 0.9 / big + mid[2] * flat
+      const cx = bx + (back ? back[0] / big : 0)
+      const cy = by - (back ? back[1] / big : 0)
+      const long = Math.hypot(bx - cx, by - cy)
+      trail.visible = back !== undefined && long > 6
+      if (trail.visible) {
+        trail.position.set((bx + cx) / 2, (by + cy) / 2, (0.5 - p.ground) / big)
+        trail.rotation.set(0, 0, Math.atan2(by - cy, bx - cx))
+        trail.scale.set(long, FLAME.trail, 1)
+        trailMat.uniforms.uK!.value = Math.min(1, long / 30)
+      }
       const k = Math.min(1, f.k)
       const high = (0.35 + 0.65 * k) * (1 + f.burst) * (0.55 + 0.45 * p.rise)
       const fa = foot.array as Float32Array
@@ -223,6 +248,7 @@ export function makeFlame(): Flame {
       ringGeo.dispose()
       ringMat.dispose()
       glowMat.dispose()
+      trailMat.dispose()
       cardGeo.dispose()
     }
   }

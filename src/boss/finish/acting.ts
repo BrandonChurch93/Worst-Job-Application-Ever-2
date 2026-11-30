@@ -1,7 +1,7 @@
 // The acting of the standing arrow in the power-up, the finishing blast and the last moment, as plain numbers.
 // Everything is a pure function of the marks (view times at which a thing began) and the view time. No clock, no random.
 import { CUE, SCENE, filmFrameNow } from '../film/cues'
-import { auraAt } from '../../cursor/act/aura'
+import { AURA, auraAt } from '../../cursor/act/aura'
 import { BREAKS } from '../look1/pose'
 import { POSES, STAND, WALK, at, bodyAt, clamp01, feetFor, fromPage, inCubic, longArms, mixPose, outBack, outCubic, smooth, span, stepsBy, toPage, walkPose, type StandPose, type V3 } from '../../cursor/stand/rig'
 
@@ -270,7 +270,7 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
 }
 
 // The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back; after the burst the arms stay open for `open`, then the let-go is hurried so the limbs are gone by ROUND2. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn. `stands`: seconds from POWERUP, as the fists go up, to the flame standing full.
-export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 0, spill: 0.35, low: 0, rim: 0.07, pool: 0.25, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22, twice: [5, 11] as const, flash: 3, gold: [0.55, 43, 62] as const } as const
+export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 0, spill: 0.35, low: 0, rim: 0.07, pool: 0.25, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22, twice: [5, 11] as const, flash: 3, gold: [0.55, 43, 62] as const, flies: [3, 14, 0.14] as const } as const
 function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
   const F = FILM_POWER
   const up = span(t, POWER.dip[0], POWER.up[0])
@@ -298,6 +298,8 @@ function hurried(u: number, burstFrame: number, quick: number): number {
   return u <= held || room >= tail || room <= held ? u : held + ((u - held) * (tail - held)) / (room - held)
 }
 
+let launched: { x: number; y: number } | null = null
+
 function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | null {
   const pw = i.power
   if (!pw) return null
@@ -307,6 +309,7 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
   if (now < 0 || now >= plan.over) return null
   // The moves run on their own time; the hold between them runs on the view's.
   const film = filmFrameNow()
+  if (film !== null && film >= CUE.ROUND2 + AURA.lasts) return null
   const late = film === null || pw.fists === undefined ? 0 : Math.max(0, (CUE.POWERUP - 1 - film) / SCENE.fps + now - (pw.fists - pw.at))
   const acted = now - late
   const t = acted / plan.quick
@@ -354,6 +357,12 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
     }
   }
   const shown: StandPose = { ...at(pose, feet.x, feet.y), scale: 1 + ((i.scale ?? SCALE) - 1) * clamp01(pose.legs), tip: i.tip ?? 0 }
+  if (film !== null && film >= CUE.POWERUP && film <= CUE.ROUND2) launched = { x: feet.x, y: feet.y }
+  const flown = film === null ? 0 : smooth(span(film - CUE.ROUND2, 0, FILM_POWER.flies[0]))
+  if (flown > 0) {
+    shown.ground = FILM_POWER.flies[1] * flown
+    shown.rise = pose.rise + FILM_POWER.flies[2] * flown
+  }
   if (film !== null && fx.aura > 0) {
     const n = film - CUE.POWERUP
     const stands = fx.ring > 0.5
@@ -363,7 +372,8 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
       burst: stands && n >= 0 ? 1 - smooth(span(n, F.twice[0], F.twice[1])) : 0,
       flash: stands && n >= 0 ? Math.max(0, 1 - n / F.flash) : 0,
       rim: stands ? Math.min(1, fx.aura) * (F.gold[0] + (1 - F.gold[0]) * (1 - smooth(span(n, F.gold[1], F.gold[2])))) : 0,
-      grown: u < 0 ? outCubic(span(n / SCENE.fps, 0, F.settles)) : 1
+      grown: u < 0 ? outCubic(span(n / SCENE.fps, 0, F.settles)) : 1,
+      back: launched && film > CUE.ROUND2 ? [launched.x - feet.x, launched.y - feet.y] : undefined
     }
   }
   return { up: true, pose: shown, fx, feet, press: 0 }
