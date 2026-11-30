@@ -29,6 +29,7 @@ import { BURST, burstId } from '../../table/burst'
 import { CROWD_WEIGHT } from '../../table/crowd'
 import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
 import { frameLag, RATTLE, ringShape, showOn, steelTrail, trailShape } from './show'
+import { between, keep, type Seen } from './lens'
 import { cupsOn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
 import { pinfxShapes, pinfxStep } from './pinfx'
 import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
@@ -571,6 +572,7 @@ export function makePage(): PageLogic {
     const k = size > SHAKE.most ? SHAKE.most / size : 1
     return { x: x * k, y: y * k }
   }
+  const lenses: Seen = []
   const filmPose = (time: number): CameraPose => {
     const p = cut(time)
     const a = jolt()
@@ -1482,6 +1484,7 @@ export function makePage(): PageLogic {
       machine().load(x.m)
     },
     draw(out: DrawList) {
+      if (s.mode === 'film') keep(lenses, s.time + STEP, shot(sceneOf(s.time + STEP)), filmPose(sceneOf(s.time + STEP)))
       const mc = machine()
       const states = activeStates()
       const over: Record<string, Partial<Shape>> = s.pressed ? { ...stood, 'go-cap': { z1: config.scale.heights.button - config.scale.heights.keyTravel } } : { ...stood }
@@ -1600,7 +1603,7 @@ export function makePage(): PageLogic {
       return s.floor === 0 ? null : follow()
     },
     camera(name: string, time: number): CameraPose | null {
-      return name === 'film' ? filmPose(sceneOf(time)) : named(name)
+      return name === 'film' ? between(lenses, s.time + STEP, shot(sceneOf(s.time + STEP)), filmPose(sceneOf(s.time + STEP)), time) ?? filmPose(sceneOf(time)) : named(name)
     },
     script(film: number): Pointer {
       const time = sceneOf(film)
