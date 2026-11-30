@@ -1,4 +1,4 @@
-import { ARMOUR } from '../look1/armour'
+import { ARMOUR, bodySpikes } from '../look1/armour'
 import { CANNON, FEET, HIPS, HULL, LEG } from '../look1/numbers'
 import { K, legIk } from '../look1/pose'
 import { ROAR, SHOWN, bossPlaceAt, roarAct, roarAt } from './act'
@@ -56,21 +56,18 @@ export function feetAt(frame: number): { x: number; y: number }[] {
 
 type P3 = [number, number, number]
 const paged = (frame: number): ((p: readonly number[]) => P3) => (p) => hullPointAt(frame, p[0]! * K, p[1]! * K, (p[2]! + BODY.risen) * K)
-const tipOf = (b: { at: readonly number[]; aim: readonly number[]; long: number }): P3 => [b.at[0]! + b.aim[0]! * b.long, b.at[1]! + b.aim[1]! * b.long, b.at[2]! + b.aim[2]! * b.long]
-
 export function legsAt(frame: number): { hip: P3; knee: P3; spike: P3; foot: P3 }[] {
   const feet = feetAt(frame)
   return HIPS.map((h, i) => {
     const hip = hullPointAt(frame, h[0] * K, h[1] * K, (LEG.hipZ + BODY.risen) * K), foot: P3 = [feet[i]!.x, feet[i]!.y, 0]
     const knee = legIk([hip[0] / K, -hip[1] / K, hip[2] / K], [foot[0] / K, -foot[1] / K, 0], (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean).knee
-    return { hip, knee: [knee[0] * K, -knee[1] * K, knee[2] * K], spike: [knee[0] * K, -knee[1] * K, (knee[2] + ARMOUR.knee.long) * K], foot }
+    return { hip, knee: [knee[0] * K, -knee[1] * K, knee[2] * K], spike: [knee[0] * K, -knee[1] * K, (knee[2] + ARMOUR.knee.long * ARMOUR.uneven[1]) * K], foot }
   })
 }
 
 export function bladesAt(frame: number): { root: P3; tip: P3 }[] {
-  const to = paged(frame), H = ARMOUR.helm
-  const both = (b: { at: readonly number[]; aim: readonly number[]; long: number }): { at: number[]; aim: number[]; long: number }[] => [1, -1].map((side) => ({ at: [b.at[0]!, side * b.at[1]!, b.at[2]!], aim: [b.aim[0]!, side * b.aim[1]!, b.aim[2]!], long: b.long }))
-  return [...ARMOUR.limbs, ...H.crown.flatMap(both)].map((b) => ({ root: to(b.at), tip: to(tipOf(b)) }))
+  const to = paged(frame)
+  return bodySpikes().map((b) => ({ root: to(b.at), tip: to([b.at[0]! + b.aim[0]! * b.tall, b.at[1]! + b.aim[1]! * b.tall, b.at[2]! + b.aim[2]! * b.tall]) }))
 }
 
 export function reachAt(frame: number): { feet: number; knees: number; kneeHigh: number; blades: number; bladeHigh: number } {

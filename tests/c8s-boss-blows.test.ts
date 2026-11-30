@@ -12,7 +12,7 @@ import { FELL, FILM_BREAKS } from '../src/boss/film/breaks'
 import { LEFT } from '../src/boss/look1/pose'
 import { FALLEN } from '../src/boss/plan'
 import { KEEP } from '../src/arena/clear'
-import { BODY, feetAt, hullPointAt, hullTopAt, leanAt } from '../src/boss/film/top'
+import { BODY, bladesAt, feetAt, hullPointAt, hullTopAt, leanAt, reachAt } from '../src/boss/film/top'
 import { TALL } from '../src/boss/look1/dread'
 
 const mean = (from: number, to: number, of: (f: number) => number): number => { let s = 0; for (let f = from; f < to; f++) s += of(f); return s / (to - from) }
@@ -129,7 +129,7 @@ describe('where the boss stands in round two', () => {
     expect(Math.hypot(crater.x - LEFT.x, crater.y - LEFT.y)).toBeGreaterThan(KEEP.clear)
   })
 
-  it('has a back to stand on, told as it is drawn: the deck beside the long barrel, the barrel along the middle, the helm ahead, standing and knocked', () => {
+  it('has a back to stand on and blades that reach, told as they are drawn: the deck beside the long barrel, the barrel along the middle, the helm ahead, standing and knocked', () => {
     expect(BODY.risen).toBe(TALL.rise - TALL.drop)
     expect(BODY.spread).toBe(TALL.spread)
     expect(BODY.pitch).toBe(TALL.pitch)
@@ -163,6 +163,24 @@ describe('where the boss stands in round two', () => {
         expect(told, `frame ${fr} forward ${fwd} left ${left}`).not.toBeNull()
         expect(Math.abs(told! - is), `frame ${fr} forward ${fwd} left ${left}: told ${told}, drawn ${is}`).toBeLessThanOrEqual(tol)
         expect(Math.abs(q[2] - is), `frame ${fr} forward ${fwd} left ${left}: point ${q[2]}, drawn ${is}`).toBeLessThanOrEqual(tol + 4)
+      }
+      if (seen === 0) {
+        const p = new THREE.Vector3(), at = bossPlaceAt(fr)
+        let far = 0, high = 0
+        for (const o of solid) {
+          const pos = (o as THREE.Mesh).geometry.getAttribute('position')
+          for (let i = 0; i < pos.count; i++) {
+            p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld)
+            high = Math.max(high, p.z)
+            if (p.z > 200) far = Math.max(far, Math.hypot(p.x + 960 - at.x, 540 - p.y - at.y))
+          }
+        }
+        const told = reachAt(fr)
+        const over = Math.max(...bladesAt(fr).filter((b) => b.tip[2] > 200).map((b) => Math.hypot(b.tip[0] - at.x, b.tip[1] - at.y)))
+        expect(Math.abs(over - far), `blades above 200 px reach ${over}, drawn ${far}`).toBeLessThanOrEqual(10)
+        expect(told.blades).toBeGreaterThanOrEqual(over)
+        expect(Math.abs(told.bladeHigh - high), `blades stand ${told.bladeHigh}, drawn ${high}`).toBeLessThanOrEqual(10)
+        expect(bladesAt(fr).length).toBe(17)
       }
       seen++
     }

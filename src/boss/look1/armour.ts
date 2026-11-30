@@ -60,6 +60,14 @@ const up = new THREE.Vector3(0, 1, 0)
 
 export interface Dressed { tall: number; time: number; dying: number; glow: number; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; boost: number; sway: readonly number[] }
 
+export const spikeTall = (n: number, long: number): number => long * (ARMOUR.uneven[0] + (ARMOUR.uneven[1] - ARMOUR.uneven[0]) * hash01(n, 1, 95)) * ((ARMOUR.snapped as readonly number[]).includes(n) ? ARMOUR.snap[0] + ARMOUR.blade.jag : 1)
+export function bodySpikes(): { at: number[]; aim: number[]; tall: number }[] {
+  const A = ARMOUR, out: { at: number[]; aim: number[]; long: number }[] = []
+  for (const side of [1, -1]) for (const c of A.helm.crown) out.push({ at: [c.at[0], side * c.at[1], c.at[2]], aim: [c.aim[0], side * c.aim[1], c.aim[2]], long: c.long })
+  for (const L of A.limbs) out.push({ at: [...L.at], aim: [...L.aim], long: L.long })
+  for (const side of [1, -1]) A.ridge.xs.forEach((x, i) => out.push({ at: [x, side * (HULL.hy - A.ridge.in), HULL.top - 6], aim: [A.ridge.fan[i]!, side * A.ridge.out, A.ridge.up], long: A.ridge.long[i]! }))
+  return out.map((b, n) => { const l = Math.hypot(b.aim[0]!, b.aim[1]!, b.aim[2]!); return { at: b.at, aim: b.aim.map((v) => v / l), tall: spikeTall(n, b.long) } })
+}
 export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Group; blades: THREE.Mesh[] } {
   const steel = underRail(rimlit(underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength)))
   const hot = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false }))
