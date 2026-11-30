@@ -1,0 +1,354 @@
+// The wounds of the boss arena in the film, as numbers: where each hole is, its own outline, what it lifts and throws, the trench the swept beam cuts and the ring cracks of the slam.
+// Read from the boss helper's one list of breaks and from nothing else. Everything is in the arena's own frame: x = page x - 960, y = 540 - page y, z up, page px. Nothing here draws.
+import { FILM_BREAKS, SWEEP, sweepAngleAt, sweepReach, type FilmBreak } from '../../boss/film/breaks'
+import { CUE, SCENE, cueEnd } from '../../boss/film/cues'
+import { hash01 } from '../../core/random'
+import { slabAt } from '../lava/slabs'
+import { pushClear } from '../clear'
+import { PAGE } from '../layout'
+
+export const fps = SCENE.fps
+const HOME = { x: 960, y: 548 } as const
+export const lx = (x: number): number => x - PAGE.w / 2
+export const ly = (y: number): number => PAGE.h / 2 - y
+
+// Every number of the wounds.
+export const WOUND = {
+  // ride: how much of its slab's pose a wound takes (0 to 1). The floor's own bodies do not move with the pose yet, and a wound that rides alone sinks under the flat floor: 0 until they do, then 1.
+  ride: 0,
+  // crater: how deep a blown hole is for its radius, the seconds its floor takes to cool, what stays lit for good, the sides of its bowl and its rings.
+  crater: { deep: 0.62, cool: 3, kept: 0.36, sides: 30, rings: [1, 0.86, 0.66, 0.42, 0.2, 0], fall: [0, 0.34, 0.66, 0.88, 1, 1], lobes: [0.12, 0.13, 0.1, 0.07], long: [1.05, 1.3] },
+  // pit: the same for one shot of a strafing gun: long in the gun's line, shallow, soon cold.
+  pit: { deep: 0.5, cool: 0.9, kept: 0.1, sides: 16, lobes: [0.2, 0.12, 0.12, 0.06], long: [1.25, 1.6], grow: 0.62 },
+  // wedge: the pieces of floor a blast lifts round its rim: how many, how long for the radius, how thick, how far tipped (radians), the seconds they take to come up.
+  wedge: { count: [5, 8], long: [0.7, 1.15], thick: [8, 14], tip: [0.22, 0.75], rise: 0.09, pit: [3, 5] },
+  // rubble: thrown pieces that stay where they fall: how many, their size, how far for the radius, the seconds in the air, how high.
+  rubble: { count: [12, 18], size: [4, 13], far: [1.25, 4.6], air: [0.22, 0.62], high: [24, 150], chips: [4, 7], chip: [2.2, 5.5], spread: 0.6 },
+  // crack: ring and ray cracks round a crater, in radii; widths in px.
+  crack: { taper: 1.25, ring: [1.3, 1.75], rays: [5, 8], ray: [1.6, 3.2], wide: 5, ringWide: 3.4, step: 10, bend: 0.42, fine: 2.6 },
+  // puff: dust thrown out once when a hole is made and smoke that keeps rising from it: how many, sizes for the radius, how far out and how high (px).
+  puff: { dust: 7, dustSize: 0.8, out: [1.2, 2.6], smoke: 6, smokeSize: 0.9, high: [90, 190], pit: 2, trench: 3, trenchSize: 26, trenchHigh: [50, 120] },
+  // soot: the stain thrown downrange, in radii.
+  soot: { near: 1.6, far: 3.4, sides: 22, dark: 0.8 },
+  // trench: the channel the swept beam cuts. Steps along it, half width and its play, depth, where its lips, scorch and glow end (px from the middle), cooling seconds, what stays lit.
+  trench: { steps: 230, half: 9, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 56], flecks: 0.62, glow: 46, molten: { start: 0.2, run: [3, 9], at: [0.42, 0.8], wide: [4, 13], cool: 5, kept: 0.55 }, chip: [3, 10], thrown: [16, 120], run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.5, wobble: 7 },
+  // slam: the ring cracks through the slabs: first radius, step, count, px a frame the ring runs, widths, cooling, what stays lit.
+  slam: { first: 140, step: 150, rings: 3, speed: 46, wide: 24, ringWide: 10, glow: 8, cool: 0.6, kept: 0.34, gap: 0.3, edge: 10, rays: 9, root: [55, 95], ray: [420, 900], forks: 2, taper: 0.55, hot: 0.2, plate: { every: [70, 150], least: 9, long: [30, 62], wide: [44, 96], thick: [7, 13] }, thrown: { count: 54, far: [110, 640], size: [6, 22] }, stains: 16, stain: [70, 170], stainFar: [60, 470], stainDark: 0.5, dust: 12, dustSize: [110, 190], dustFar: [140, 420] }
+} as const
+
+const h = (a: number, b: number, c: number): number => hash01(a, b, c)
+const span = (r: readonly [number, number] | readonly number[], u: number): number => r[0]! + (r[1]! - r[0]!) * u
+
+// Which slab a place of the page lies on: the arena helper's own law.
+export const slabOf = (x: number, y: number): number => slabAt(x, y)
+
+export type HoleKind = 'crater' | 'pit' | 'slam' | 'gun'
+export interface Hole {
+  id: number
+  kind: HoleKind
+  // the film frame it is made at
+  born: number
+  // its middle and radius, in the arena's frame
+  x: number; y: number; r: number
+  deep: number
+  // the way the blow went (radians, arena frame), and how long the hole is that way
+  dir: number
+  long: number
+  // its own outline: r * (1 + sum of amp[i] * cos(n[i] * angle - phase[i])) for n = 1, 2, 3, 5
+  amp: [number, number, number, number]
+  phase: [number, number, number, number]
+  cool: number
+  kept: number
+  slab: number
+}
+
+const N = [1, 2, 3, 5] as const
+// The hole's edge at an angle of its own frame (0 is downrange), as a distance from its middle before the stretch.
+export function edgeOf(o: Hole, angle: number): number {
+  let k = 1
+  for (let i = 0; i < 4; i++) k += o.amp[i]! * Math.cos(N[i]! * angle - o.phase[i]!)
+  return o.r * k
+}
+// A place on the hole's edge, or `at` of the way out to it, in the arena's frame.
+export function onEdge(o: Hole, angle: number, at = 1): { x: number; y: number } {
+  const e = edgeOf(o, angle) * at
+  const qx = e * Math.cos(angle) * o.long, qy = e * Math.sin(angle)
+  const c = Math.cos(o.dir), s = Math.sin(o.dir)
+  return { x: o.x + qx * c - qy * s, y: o.y + qx * s + qy * c }
+}
+// Whether a place of the floor lies in the hole's mouth: the same law the picture throws pixels away by.
+export function inMouth(o: Hole, x: number, y: number): boolean {
+  const c = Math.cos(o.dir), s = Math.sin(o.dir)
+  const dx = x - o.x, dy = y - o.y
+  const qx = (dx * c + dy * s) / o.long, qy = -dx * s + dy * c
+  return Math.hypot(qx, qy) < edgeOf(o, Math.atan2(qy, qx))
+}
+
+function holeOf(b: FilmBreak): Hole {
+  const shot = b.how === 'shot'
+  const kind: HoleKind = b.thing === 'gun' ? 'gun' : shot ? 'pit' : b.cue === 'SLAM' ? 'slam' : 'crater'
+  const law = shot ? WOUND.pit : WOUND.crater
+  const s = b.id
+  // The slam's feet come straight down: no downrange. A rocket and a volley come in from the boss's side and throw away from it.
+  const dir = Math.atan2(-(b.y - b.fromY), b.x - b.fromX) + (kind === 'pit' ? 0 : 0.5 * (h(s, 1, 301) - 0.5))
+  const amp: Hole['amp'] = [law.lobes[0] * (0.4 + 0.6 * h(s, 2, 301)), law.lobes[1] * (0.3 + 0.7 * h(s, 3, 301)), law.lobes[2] * (0.2 + 0.8 * h(s, 4, 301)), law.lobes[3] * (0.3 + 0.7 * h(s, 5, 301))]
+  const phase: Hole['phase'] = [0.6 * (h(s, 6, 301) - 0.5), 6.283 * h(s, 7, 301), 6.283 * h(s, 8, 301), 6.283 * h(s, 9, 301)]
+  const r = b.r > 0 ? b.r * (shot ? WOUND.pit.grow : 0.85 + 0.3 * h(s, 10, 301)) : 40
+  return {
+    id: b.id, kind, born: b.frame, x: lx(b.x), y: ly(b.y), r, deep: r * law.deep * (0.8 + 0.4 * h(s, 11, 301)), dir,
+    long: kind === 'slam' ? 1 : span(law.long, h(s, 12, 301)), amp, phase, cool: law.cool * (0.7 + 0.6 * h(s, 13, 301)), kept: law.kept * (0.6 + 0.8 * h(s, 14, 301)), slab: slabOf(b.x, b.y)
+  }
+}
+
+// Every hole of the list: the craters, the pits of the strafing guns, the slam's two, and the one under each corner gun that is blown or cut (the first break of a gun only).
+export const HOLES: readonly Hole[] = (() => {
+  const guns = new Set<number>()
+  const out: Hole[] = []
+  for (const b of FILM_BREAKS) {
+    if (b.thing === 'crater') out.push(holeOf(b))
+    else if (b.thing === 'gun' && !guns.has(b.index)) { guns.add(b.index); out.push(holeOf(b)) }
+  }
+  return out
+})()
+
+// A piece of floor lifted at a hole's rim: where its low outer end lies, the way it points (outward), its three sizes and how far it is tipped up.
+export interface Wedge { hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number }
+export function wedgesOf(o: Hole, n: number): Wedge[] {
+  const big = o.kind !== 'pit'
+  const count = Math.round(span(big ? WOUND.wedge.count : WOUND.wedge.pit, h(o.id, 20, 302)))
+  const out: Wedge[] = []
+  for (let j = 0; j < count; j++) {
+    const a = ((j + 0.8 * (h(o.id, 21 + j, 302) - 0.5)) / count) * 6.283
+    // Fewer and smaller on the side the blow came from: the floor is thrown downrange.
+    const down = 0.5 + 0.5 * Math.cos(a)
+    if (!big && down < 0.25) continue
+    const long = o.r * span(WOUND.wedge.long, h(o.id, 40 + j, 302)) * (big ? 0.75 + 0.35 * down : 0.9)
+    const p = onEdge(o, a, 1.02)
+    const q = onEdge(o, a, 1.3)
+    const outward = Math.atan2(q.y - p.y, q.x - p.x)
+    const tip = span(WOUND.wedge.tip, h(o.id, 60 + j, 302))
+    const wide = Math.min(long * 1.5, ((6.283 * o.r) / count) * (0.62 + 0.4 * h(o.id, 80 + j, 302)))
+    const thick = span(WOUND.wedge.thick, h(o.id, 100 + j, 302)) * (big ? 1 : 0.5)
+    out.push({ hole: n, x: p.x + Math.cos(outward) * long * Math.cos(tip), y: p.y + Math.sin(outward) * long * Math.cos(tip), out: outward, long, wide, thick, tip, turn: 0.5 * (h(o.id, 120 + j, 302) - 0.5), shade: 0.62 + 0.38 * h(o.id, 140 + j, 302), slab: o.slab })
+  }
+  return out
+}
+
+// Where a thrown piece may rest, in page px: on the page, and never on the ground the arena keeps clear for the arrow's last stand.
+function rest(px: number, py: number, salt: number): { x: number; y: number } {
+  const c = pushClear(Math.min(PAGE.w - 8, Math.max(8, px)), Math.min(PAGE.h - 8, Math.max(8, py)), 14, salt % 2 === 0)
+  return { x: Math.min(PAGE.w - 8, Math.max(8, c.x)), y: Math.min(PAGE.h - 8, Math.max(8, c.y)) }
+}
+// A thrown piece: where it starts, where it comes to rest and stays, its size, the seconds it is in the air and how high it goes.
+export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number }
+export function rubbleOf(o: Hole, n: number): Lump[] {
+  const big = o.kind !== 'pit'
+  const R = WOUND.rubble
+  const count = Math.round(span(big ? R.count : R.chips, h(o.id, 20, 303)))
+  const out: Lump[] = []
+  for (let j = 0; j < count; j++) {
+    const u = h(o.id, 30 + j, 303)
+    // Downrange for the most part: a cone for a gun's pit, nearly all round for a blast.
+    const a = o.dir + (big ? 6.283 * (h(o.id, 50 + j, 303) - 0.5) * (0.45 + 0.55 * h(o.id, 70 + j, 303)) : R.spread * 2 * (h(o.id, 50 + j, 303) - 0.5))
+    const far = o.r * o.long * span(R.far, u * u) * (big ? 1 : 1.5)
+    const x = o.x + Math.cos(a) * far, y = o.y + Math.sin(a) * far
+    const { x: px, y: py } = rest(x + PAGE.w / 2, PAGE.h / 2 - y, j)
+    out.push({
+      hole: n, born: o.born, x0: o.x, y0: o.y, x: lx(px), y: ly(py), size: span(big ? R.size : R.chip, h(o.id, 90 + j, 303) ** 1.6), flat: 0.45 + 0.5 * h(o.id, 110 + j, 303),
+      air: span(R.air, u), high: span(R.high, h(o.id, 130 + j, 303)) * (big ? 1 : 0.3), spin: 4 + 14 * h(o.id, 150 + j, 303), turn: 6.283 * h(o.id, 170 + j, 303), pale: h(o.id, 190 + j, 303), slab: slabOf(px, py)
+    })
+  }
+  return out
+}
+// Where a thrown piece is, `age` seconds after its hole was made: on its way, then at rest for good.
+export function lumpAt(l: Lump, age: number): { x: number; y: number; z: number; turn: number; shown: boolean } {
+  if (age < 0) return { x: l.x0, y: l.y0, z: 0, turn: l.turn, shown: false }
+  const k = Math.min(1, age / l.air)
+  const z = l.size * l.flat * 0.5 + l.high * 4 * k * (1 - k)
+  return { x: l.x0 + (l.x - l.x0) * k, y: l.y0 + (l.y - l.y0) * k, z, turn: l.turn + l.spin * Math.min(age, l.air), shown: true }
+}
+
+// A crack as a line of places with a width at each, the film frame it opens at, and how it is lit: `hot` 0 to 1 of it glows, `kept` of the glow stays for good.
+// `lip`: wide enough to show the lit side of its groove.
+export interface Crack { pts: { x: number; y: number; w: number; a?: number }[]; born: number; hot: number; cool: number; kept: number; glow: number; lip?: boolean }
+
+const inPage = (x: number, y: number, edge: number): boolean => x > -PAGE.w / 2 + edge && x < PAGE.w / 2 - edge && y > -PAGE.h / 2 + edge && y < PAGE.h / 2 - edge
+
+// One crack: it runs out from its root, bending as it goes, thick at the root and thin at its end, and `forks` more leave it on the way.
+function run(out: Crack[], seed: number, salt: number, x: number, y: number, a: number, reach: number, wide: number, forks: number, life: Omit<Crack, 'pts'>, edge: number, taper: number = WOUND.crack.taper): void {
+  const C = WOUND.crack
+  const pts: Crack['pts'] = [{ x, y, w: wide }]
+  const at = Array.from({ length: forks }, (_, k) => 0.2 + 0.5 * h(seed, salt * 8 + k, 340))
+  for (let d = C.step, i = 0; d < reach; d += C.step, i++) {
+    a += C.bend * (h(seed, salt * 64 + i, 341) - 0.5)
+    x += Math.cos(a) * C.step
+    y += Math.sin(a) * C.step
+    if (!inPage(x, y, edge)) break
+    const w = wide * (1 - d / reach) ** taper
+    pts.push({ x, y, w })
+    for (let k = 0; k < forks; k++) {
+      if (Math.abs(d - at[k]! * reach) >= C.step / 2) continue
+      const turn = (h(seed, salt * 8 + k, 342) < 0.5 ? -1 : 1) * (0.45 + 0.5 * h(seed, salt * 8 + k, 343))
+      run(out, seed, salt * 5 + k + 11, x, y, a + turn, (reach - d) * (0.45 + 0.35 * h(seed, salt * 8 + k, 344)), w * 0.75, forks > 1 ? 1 : 0, life, edge, taper)
+    }
+  }
+  if (pts.length > 2) out.push({ ...life, pts })
+}
+// A ring as broken arcs, each thin at both its ends.
+function arcs(out: Crack[], seed: number, at: (angle: number, i: number) => { x: number; y: number }, steps: number, gap: number, wide: number, life: Omit<Crack, 'pts'>, edge: number): void {
+  let pts: Crack['pts'] = []
+  const close = (): void => {
+    if (pts.length > 3) out.push({ ...life, pts: pts.map((p, i) => ({ x: p.x, y: p.y, w: wide * Math.sin((Math.PI * (i + 0.5)) / pts.length) ** 0.7 })) })
+    pts = []
+  }
+  for (let i = 0; i <= steps; i++) {
+    const p = at((i / steps) * 6.283, i)
+    if (h(seed, Math.floor(i / 6), 345) < gap || !inPage(p.x, p.y, edge)) { close(); continue }
+    pts.push({ x: p.x, y: p.y, w: wide })
+  }
+  close()
+}
+
+// The cracks round a hole: a broken ring outside its rim and rays that run out from it, forking as they go.
+export function cracksOf(o: Hole): Crack[] {
+  if (o.kind === 'pit') return []
+  const C = WOUND.crack
+  const out: Crack[] = []
+  const slam = o.kind === 'slam'
+  const ring = span(C.ring, h(o.id, 20, 304))
+  arcs(out, o.id, (a, i) => onEdge(o, a, ring * (1 + 0.06 * Math.sin(a * 5 + o.id) + 0.03 * (h(o.id, 60 + i, 304) - 0.5))), 40, 0.3, C.ringWide, { born: o.born + 1, hot: slam ? 1 : 0.55, cool: 1.2, kept: 0.12, glow: 0 }, 6)
+  const rays = Math.round(span(C.rays, h(o.id, 21, 304)))
+  for (let j = 0; j < rays; j++) {
+    const a = o.dir + ((j + 0.7 * (h(o.id, 160 + j, 304) - 0.5)) / rays) * 6.283
+    const from = onEdge(o, a - o.dir, 1.04)
+    run(out, o.id, j + 1, from.x, from.y, a, o.r * span(C.ray, h(o.id, 180 + j, 304)), C.wide, 1, { born: o.born, hot: slam ? 1 : 0.55, cool: 1.4, kept: slam ? WOUND.slam.kept : 0.14, glow: slam ? WOUND.slam.glow : 0 }, 6)
+  }
+  return out
+}
+
+// The middle of the slam: between the two feet, in the arena's frame; and the frame they land.
+export const SLAM_AT = (() => {
+  const feet = HOLES.filter((o) => o.kind === 'slam')
+  if (!feet.length) return { x: lx(HOME.x), y: ly(HOME.y), frame: CUE.SLAM }
+  return { x: feet.reduce((a, o) => a + o.x, 0) / feet.length, y: feet.reduce((a, o) => a + o.y, 0) / feet.length, frame: Math.min(...feet.map((o) => o.born)) }
+})()
+
+// The slam's cracks through all nine slabs: long cracks that run out from the feet to the page's edges, forking, thick where they start; and a few broken rings between them.
+export function slamCracks(): Crack[] {
+  const S = WOUND.slam
+  const out: Crack[] = []
+  for (let j = 0; j < S.rays; j++) {
+    const a = ((j + 0.6 * (h(j, 1, 308) - 0.5)) / S.rays) * 6.283
+    const d = span(S.root, h(j, 3, 308))
+    run(out, 900 + j, 1, SLAM_AT.x + Math.cos(a) * d, SLAM_AT.y + Math.sin(a) * d, a, span(S.ray, h(j, 2, 308)), S.wide * (0.7 + 0.3 * h(j, 4, 308)), S.forks, { born: SLAM_AT.frame + 1, hot: 1, cool: S.cool, kept: S.kept, glow: S.glow, lip: true }, S.edge, S.taper)
+  }
+  for (let j = 0; j < S.rings; j++) {
+    const R = S.first + S.step * j
+    arcs(out, 950 + j, (a) => { const r = R + 16 * Math.sin(a * 3 + j * 1.7) + 9 * Math.sin(a * 7 + j); return { x: SLAM_AT.x + Math.cos(a) * r, y: SLAM_AT.y + Math.sin(a) * r } }, Math.max(48, Math.round((6.283 * R) / 13)), S.gap, S.ringWide * (1 - 0.25 * j), { born: SLAM_AT.frame + R / S.speed, hot: 1, cool: S.cool, kept: S.kept * (1 - 0.15 * j), glow: S.glow, lip: j === 0 }, S.edge)
+  }
+  return out
+}
+
+// Plates of floor the slam lifts along its widest cracks, tipped up at the crack and away from it, on one side or the other.
+export function slamPlates(hole: number): Wedge[] {
+  const S = WOUND.slam, P = S.plate
+  const out: Wedge[] = []
+  slamCracks().forEach((c, n) => {
+    if (!c.lip) return
+    let next = span(P.every, h(n, 1, 360)) * 0.4, gone = 0
+    for (let i = 1; i < c.pts.length - 1; i++) {
+      const p = c.pts[i]!, a = c.pts[i - 1]!, b = c.pts[i + 1]!
+      gone += Math.hypot(p.x - a.x, p.y - a.y)
+      if (gone < next || p.w < P.least) continue
+      next = gone + span(P.every, h(n, 2 + i, 360))
+      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1
+      const side = h(n, 3 + i, 361) < 0.5 ? -1 : 1
+      const nx = (-(b.y - a.y) / d) * side, ny = ((b.x - a.x) / d) * side
+      const k = p.w / S.wide
+      const long = span(P.long, h(n, 4 + i, 362)) * (0.6 + 0.4 * k), tip = span(WOUND.wedge.tip, h(n, 5 + i, 363)) * (0.55 + 0.45 * k)
+      const x = p.x + nx * (p.w / 2 + long * Math.cos(tip)), y = p.y + ny * (p.w / 2 + long * Math.cos(tip))
+      if (!inPage(x, y, 4)) continue
+      out.push({ hole, x, y, out: Math.atan2(ny, nx), long, wide: span(P.wide, h(n, 6 + i, 364)) * (0.6 + 0.4 * k), thick: span(P.thick, h(n, 7 + i, 365)), tip, turn: 0.3 * (h(n, 8 + i, 366) - 0.5), shade: 0.5 + 0.5 * h(n, 9 + i, 367), slab: slabOf(p.x + PAGE.w / 2, PAGE.h / 2 - p.y) })
+    }
+  })
+  return out
+}
+// What the slam throws: pieces all round the feet that stay where they fall.
+export function slamRubble(hole: number): Lump[] {
+  const T = WOUND.slam.thrown, R = WOUND.rubble
+  return Array.from({ length: T.count }, (_, j) => {
+    const u = h(j, 1, 370), a = 6.283 * h(j, 2, 370)
+    const far = span(T.far, u ** 1.5)
+    const { x: px, y: py } = rest(SLAM_AT.x + Math.cos(a) * far + PAGE.w / 2, PAGE.h / 2 - (SLAM_AT.y + Math.sin(a) * far), j)
+    return { hole, born: SLAM_AT.frame, x0: SLAM_AT.x + Math.cos(a) * 60, y0: SLAM_AT.y + Math.sin(a) * 60, x: lx(px), y: ly(py), size: span(T.size, h(j, 3, 370) ** 1.7), flat: 0.45 + 0.5 * h(j, 4, 370), air: span(R.air, u) * 1.3, high: span(R.high, h(j, 5, 370)), spin: 4 + 14 * h(j, 6, 370), turn: 6.283 * h(j, 7, 370), pale: h(j, 8, 370), slab: slabOf(px, py) }
+  })
+}
+
+// One step of the trench: its middle, the unit across it, its half width, the film frame the beam cut it, its slab.
+export interface Station { x: number; y: number; nx: number; ny: number; half: number; born: number; slab: number; deep: number }
+export function trench(): Station[] {
+  const T = WOUND.trench
+  const end = cueEnd('SWEEP')
+  const raw: { x: number; y: number; born: number }[] = []
+  for (let i = 0; i <= T.steps; i++) {
+    const share = i / T.steps
+    const born = CUE.SWEEP + share * (end - CUE.SWEEP)
+    const a = sweepAngleAt(born)
+    const reach = sweepReach(a) + T.wobble * (Math.sin(i * 0.37) * 0.6 + (h(i, 1, 309) - 0.5))
+    raw.push({ x: lx(HOME.x + Math.cos(a) * reach), y: ly(HOME.y + Math.sin(a) * reach), born })
+  }
+  // The cut is not of one width: straight runs of unequal length along the slab's grain, and bites where a piece broke out to one side.
+  let n = 0, left = 0, wide = 1, shift = 0
+  return raw.map((p, i) => {
+    const a = raw[Math.max(0, i - 1)]!, b = raw[Math.min(raw.length - 1, i + 1)]!
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d
+    if (left <= 0) {
+      n++
+      const bite = h(n, 5, 309) < T.bite
+      left = bite ? 1 + Math.round(2 * h(n, 7, 309)) : Math.round(span(T.run, h(n, 6, 309)))
+      wide = bite ? span(T.biteWide, h(n, 8, 309)) : span(T.runWide, h(n, 9, 309))
+      shift = bite ? (h(n, 10, 309) < 0.5 ? -1 : 1) * (wide - 1) * T.half : 0
+    }
+    left--
+    return { x: p.x + nx * shift, y: p.y + ny * shift, nx, ny, half: T.half * wide, born: p.born, slab: slabOf(p.x + PAGE.w / 2, PAGE.h / 2 - p.y), deep: T.deep * (0.8 + 0.4 * h(i >> 1, 4, 309)) }
+  })
+}
+// What the beam throws out of its cut: one piece a step, to one side or the other, that stays where it falls.
+export function trenchRubble(line: readonly Station[]): Lump[] {
+  const T = WOUND.trench, R = WOUND.rubble
+  return line.map((s, i) => {
+    const side = h(i, 1, 350) < 0.5 ? -1 : 1
+    const u = h(i, 2, 350)
+    const far = s.half + span(T.thrown, u * u)
+    const along = 30 * (h(i, 3, 350) - 0.5)
+    const at = rest(s.x + side * s.nx * far - s.ny * along + PAGE.w / 2, PAGE.h / 2 - (s.y + side * s.ny * far + s.nx * along), i)
+    const x = lx(at.x), y = ly(at.y)
+    return { hole: -1, born: s.born, x0: s.x, y0: s.y, x, y, size: span(T.chip, h(i, 4, 350) ** 1.8), flat: 0.45 + 0.5 * h(i, 5, 350), air: span(R.air, u), high: span(R.high, h(i, 6, 350)) * 0.4, spin: 4 + 14 * h(i, 7, 350), turn: 6.283 * h(i, 8, 350), pale: h(i, 9, 350), slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y) }
+  })
+}
+// How far to each side of its middle the beam's path is charred at step n: the band of the approved picture (about 90 px across, 100 where it runs slanted), never of one width.
+export const charHalf = (n: number): number => WOUND.trench.char[0] + (WOUND.trench.char[1] - WOUND.trench.char[0]) * (0.5 + 0.5 * Math.sin(n * 0.13) * Math.sin(n * 0.041 + 2))
+// Molten patches left in the char: two broken rows, one toward each edge of the band, each patch a lumpy streak that stays lit.
+export function trenchMolten(line: readonly Station[]): Crack[] {
+  const M = WOUND.trench.molten
+  const out: Crack[] = []
+  for (const side of [-1, 1]) {
+    for (let i = 2; i < line.length - 2; i++) {
+      if (h(i, side, 390) >= M.start) continue
+      const long = Math.round(span(M.run, h(i, side, 391)))
+      const at = span(M.at, h(i, side, 392))
+      const pts: Crack['pts'] = []
+      for (let j = 0; j <= long && i + j < line.length; j++) {
+        const s = line[i + j]!
+        const off = side * charHalf(i + j) * (at + 0.1 * (h(i + j, side, 393) - 0.5))
+        const end = j === 0 || j === long
+        pts.push({ x: s.x + s.nx * off, y: s.y + s.ny * off, w: end ? 1.5 : span(M.wide, h(i + j, side, 394)) })
+      }
+      if (pts.length > 2) out.push({ pts, born: line[i]!.born + 2, hot: 1, cool: M.cool, kept: M.kept, glow: 10 })
+      i += long + 1
+    }
+  }
+  return out
+}
+export const SWEEP_REACH = SWEEP.reach
