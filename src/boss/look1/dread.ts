@@ -20,7 +20,7 @@ import { geometryOf, setRun, styleName, styles } from '../../shell/real/type'
 import { words } from '../../shell/words'
 import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
-export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, env: 0.4, spread: 0.36 } as const
+export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36 } as const
 export const EYE = { wide: 2 * ARMOUR.helm.slit.y[1], deep: 26, high: ARMOUR.helm.slit.high, pupil: 64, shut: 0.3, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, streak: [900, 30], flare: [190, 460] } as const
 export const SCAR = { count: 16, r: [15, 27], core: 0.55, soot: [0.02, 0.016, 0.014], hot: [2.6, 1.3, 0.5], keep: 0.4, cool: 2.5 } as const
 export const FURNACE = { floor: 520, dark: [0.06, 0.03, 0.02, 0.5], glow: [1, 0.36, 0.04, 0.6], inner: 620, seam: [2.2, 0.62, 0.1], beat: 5, smoke: 10, rise: 420, back: 440, puff: [50, 190], grey: 0.09, thin: 0.38, embers: 30, spark: [7, 15], pool: 880, cast: [1, 0.4, 0.06, 0.55], drift: [46, 34], flick: [9.1, 23.7], vent: 20 } as const
@@ -167,6 +167,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const limbs: THREE.Mesh[] = []
   const buttonLit = kit.button.emissive.clone()
   const buttonOwn = kit.button.color.clone().multiplyScalar(TALL.button)
+  const buttonEnv = kit.button.envMapIntensity
   let word: THREE.Mesh | null = null
   const wordOn = (): THREE.Mesh => {
     if (word) return word
@@ -195,7 +196,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const roar = film ? Math.max(slamAt(f).lift, stage2) : 0
     const brace = film ? braceAt(f) : 0
     const recoil = film ? recoilAt(f) : 0
-    if (word || (film && wordOwn())) wordOn().visible = film && wordOwn() && p.shown
+    if (word || (film && wordOwn())) { const w = wordOn(); w.visible = film && wordOwn() && p.shown; w.scale.set(1 / (K * p.button.sx), 1 / (K * p.button.sy), 1) }
     const e = p.cannon.elev
     const open = !live ? 0 : Math.max(p.cannon.show ? Math.min(1, Math.max(0, Math.min((e - 0.03) / 0.08, (1.1 - e) / 0.35))) : 0, ARMOUR.helm.snarl / ARMOUR.helm.flare * Math.max(tell, BRACE.snarl * brace * (1 - BRACE.shut * recoil)), roar)
     eye.visible = live && open < EYE.shut && f < CUE.DOWN
@@ -204,7 +205,8 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     for (const d of dimmed) { d.mat.color.copy(d.base).multiplyScalar(dim); d.mat.metalness = d.metal + Math.max(0, TALL.metal - d.metal) * night; d.mat.envMapIntensity = d.env * (1 - (1 - TALL.env) * night) }
     for (const c of limbs) { if (live && c.material === kit.limb) c.material = limbDark; else if (!live && c.material === limbDark) c.material = kit.limb }
     bossRim.value = live ? RIM.strength * tall * roomLightNow() : 0
-    if (live) kit.button.emissive.copy(buttonOwn).multiplyScalar(tall); else kit.button.emissive.copy(buttonLit)
+    if (film && p.shown) kit.button.emissive.copy(buttonOwn).multiplyScalar(Math.max(tall, TALL.ember * roomLightNow())); else kit.button.emissive.copy(buttonLit)
+    kit.button.envMapIntensity = film && p.shown ? buttonEnv * TALL.gloss : buttonEnv
     for (const s of seams) s.visible = live
     if (!live) for (const s of scars) s.g.visible = false
     dress.visible = live
@@ -331,6 +333,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     m.body.position.z -= sink
     m.body.rotation.y += pitch
     m.body.rotation.x += roll
+    m.wings.forEach((w, i) => { const side = i === 0 ? 1 : -1; const a = SHOWN.wing * stage2 * tall; w.rotation.x += side * a; w.position.y += side * HULL.hy * (1 - Math.cos(a)); w.position.z -= HULL.hy * Math.sin(a) })
     if (fa) { m.cannon.root.rotation.z += fa.swing; m.cannon.root.rotation.y += fa.droop }
     m.cannon.root.rotation.y -= Math.max(0, Math.PI / 2 - p.cannon.elev) * ROAR.cannon * stage2 * tall
     const yawNow = m.body.rotation.z

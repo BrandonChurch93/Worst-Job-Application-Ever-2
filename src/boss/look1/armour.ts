@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { underlit } from '../../arena/lava/under'
 import { hash01 } from '../../core/random'
-import { soft } from './draw'
 import { studio } from '../../post/studio'
 import { UNDERLIT, rimlit } from './kit'
 import type { Model } from './model'
@@ -37,7 +36,7 @@ export const ARMOUR = {
   snap: [0.42, 0.5],
   ember: [0.5, 0.05, 0.015],
   tipGlow: [1, 0.4, 0.06],
-  glow: 120,
+  glow: [2, 0.1, 0.55],
   steel: 0x0c0d10,
   pitch: 0x020203,
   vents: { xs: [-185, -110, -35, 40, 115, 190], tall: [60, 130], wide: [9, 15] },
@@ -65,7 +64,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
   const dark = new THREE.MeshBasicMaterial({ color: ARMOUR.pitch })
   const cast = <T extends THREE.Mesh>(mesh: T): T => { mesh.castShadow = true; return mesh }
   const ember = new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.ember[0], ARMOUR.ember[1], ARMOUR.ember[2]), toneMapped: false })
-  const tipMat = new THREE.SpriteMaterial({ map: soft(), color: new THREE.Color(ARMOUR.tipGlow[0], ARMOUR.tipGlow[1], ARMOUR.tipGlow[2]), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+  const tipMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.tipGlow[0], ARMOUR.tipGlow[1], ARMOUR.tipGlow[2]), transparent: true, opacity: ARMOUR.glow[2], blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
   let nth = 0
   const spike = (parent: THREE.Object3D, at: V3, aim: V3, long: number, r: number, grows = true): void => {
     const n = nth++
@@ -85,10 +84,10 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
       part(0, ARMOUR.grade[0], steel, true)
       part(ARMOUR.grade[0], ARMOUR.grade[1], ember, false)
       part(ARMOUR.grade[1], 1, hot, false)
-      const glow = new THREE.Sprite(tipMat)
-      glow.position.set(0, tall, 0)
-      glow.scale.setScalar(ARMOUR.glow)
-      blade.add(glow)
+      const from = ARMOUR.grade[1] - ARMOUR.glow[1]
+      const sheath = new THREE.CylinderGeometry(0, r * (1 - ARMOUR.grade[1]) * ARMOUR.glow[0], tall * (1 - from), ARMOUR.facets, 1, true)
+      sheath.translate(0, (tall * (from + 1)) / 2, 0)
+      blade.add(new THREE.Mesh(sheath, tipMat))
     }
     blade.scale.set(1, 1, ARMOUR.flat)
     blade.rotation.y = Math.PI * hash01(n, 2, 95)

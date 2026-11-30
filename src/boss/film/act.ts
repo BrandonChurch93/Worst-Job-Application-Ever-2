@@ -3,7 +3,7 @@ import type { BossView } from '../view'
 import { CUE, SAID, cueEnd, filmFrameNow } from './cues'
 
 export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.9 } as const
-export const SHOWN = { roll: 0.62, bow: 0.3, slam: 0.5, leg: 0.5 } as const
+export const SHOWN = { roll: 0.62, bow: 0.3, slam: 0.5, leg: 0.5, wing: 0.5 } as const
 export const BRACE = { in: 16, out: 8, pitch: 0.17, dip: 46, back: 110, snarl: 0.5, kick: 5, rear: 0.24, away: 170, shut: 0.5, gold: [1, 0.78, 0.3] as [number, number, number], lamp: 2.6, reach: 900, near: 330, high: 260 } as const
 export const roarAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.STAGE2) / ROAR.in, (CUE.STAGE2 + ROAR.in + ROAR.held + ROAR.out - frame) / ROAR.out))
 export const recoilAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.POWERUP) / BRACE.kick, (CUE.ROUND2 - frame) / BRACE.out))
@@ -31,6 +31,14 @@ export function headingAt(frame: number): number | null {
 
 export const SLAMS = { rise: 10, held: 4, strike: 2, settle: 8, lift: 230, leg: 300, far: 1, reach: 150, dip: 34 } as const
 export const FALLS = { legs: [0, 8, 24, 32], buckle: 10, nose: 0.3, roll: 0.1, drop: 36, flat: 0.03, bounce: 46, spring: 6, slide: 0.45, flop: 0.6, loose: 10, swing: 0.9, droop: 0.55, slow: 0.42, die: 26 } as const
+
+export const SHOCK = { slam: { long: 30, far: 1000, high: [200, 90] }, stage2: { long: 40, far: 1000, high: [300, 130] }, hold: 0.4 } as const
+export function shockAt(frame: number, which: 'slam' | 'stage2' = 'slam'): { r: number; k: number; fade: number } | null {
+  const s = SHOCK[which]
+  const k = (frame - (which === 'slam' ? CUE.SLAM + SLAM.rear : CUE.STAGE2)) / s.long
+  if (k < 0 || k >= 1) return null
+  return { r: s.far * (1 - (1 - k) * (1 - k)), k, fade: k < SHOCK.hold ? 1 : ((1 - k) / (1 - SHOCK.hold)) ** 2 }
+}
 
 export function slamAt(frame: number): { lift: number; leg: number; dip: number } {
   const k = frame - (CUE.SLAM + SLAM.rear - SLAMS.strike - SLAMS.held - SLAMS.rise)
