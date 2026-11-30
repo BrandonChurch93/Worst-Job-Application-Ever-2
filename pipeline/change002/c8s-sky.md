@@ -98,3 +98,10 @@ No test draws a film frame of the boss page and keeps its hash: `rg -l "renderFi
 - The cone (BEYOND.cone): one ribbon from 900 px up and to the key's side down onto the button, running on past it while it fades, with slow noise in it for the dust. Additive, order 31.
 - Cloud shadows made darker (veil.dark 0.78, a steeper edge).
 - Test added in tests/c8s-sky.test.ts: "calls a stroke at the film cues of its list and none outside the film, and lands it beside the arrow, never on it and never off the floor". It caught a landing off the page on its first run; mended.
+
+## The key lowered at dusk: tried, not kept
+
+- Tried on the Builder's leave: the renderer re-reads look.key.direction at every placing (a private `lean()` called first thing in `place()`, 1 line in the constructor) and roomLightApply mixes the direction from the day's (-0.65, 0.6, 0.36) to (-0.65, 0.6, 0.16) by roomLight. The patch is kept outside the tree, not committed.
+- MEASURED at 8000 on the draft: seconds a frame 2.33 (2.41 without it), so no cost. Floor pixel (480,420): (129,115,120) without, (120,103,106) with.
+- What it does: the flat floor loses key light and goes a more even grey; the pillars' shadows do not grow long, they fade. Two causes, both outside the sky's files: the key's area is wide (radius 0.34 rad, so a shadow softens fast with height), and shadows are worked out in a world where everything above 8 px keeps a fifth of its height (look.shadowHeights, written into the surfaces' shader when they are made, src/post/studio.ts).
+- Decision: not kept. The drawn long shadows stay until the Builder rules on the squash.
