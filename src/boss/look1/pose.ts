@@ -380,7 +380,7 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
     }
   }) as [GunPose, GunPose]
 
-  const off = lin(beaten, FALL.off[0], FALL.off[1])
+  const off = Math.max(lin(beaten, FALL.off[0], FALL.off[1]), filmFrameNow() !== null ? lin(gone, GONE.bay[0], GONE.bay[1]) : 0)
   const cannon = {
     show: t > TURRET.rise[0] && off < 1, x: mix(CANNON.bayX, CANNON.pivotX, smooth(sw)), z: cannonZ, elev, yaw: 0,
     ribs: -225 * (1 - prog(t, 0.44, 0.6)), sleeve: -295 * (1 - prog(t, 0.5, 0.68)), barrel: -640 * (1 - (t >= 1 ? 1 : outBack(lin(t, 0.6, 0.92), 1.2))) - 46 * blast - 20 * charge,

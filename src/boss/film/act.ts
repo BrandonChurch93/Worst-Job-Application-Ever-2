@@ -1,3 +1,4 @@
+import { hash01 } from '../../core/random'
 import { SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
 import type { BossView } from '../view'
 import { CUE, SAID, SCENE, cueEnd, filmFrameNow } from './cues'
@@ -31,6 +32,13 @@ export function roarAct(frame: number): RoarAct | null {
   }
 }
 export const TUCK = { in: 14, out: 8, share: 0.42 } as const
+export const DIE = { low: 0.1, every: 2, more: 0.85 } as const
+export function dyingAt(frame: number): number {
+  if (frame < CUE.DOWN) return 1
+  if (frame >= CUE.ARMS) return 0
+  const k = (frame - CUE.DOWN) / (CUE.ARMS - CUE.DOWN)
+  return (1 - k) * (hash01(Math.floor(frame / DIE.every), 1, 99) < 0.15 + DIE.more * k ? DIE.low : 1)
+}
 export const tuckAt = (frame: number): number => TUCK.share * ease((frame - CUE.VOLLEY + TUCK.in) / TUCK.in) * (1 - ease((frame - CUE.FALL + TUCK.out) / TUCK.out))
 export const recoilAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.POWERUP) / BRACE.kick, (CUE.ROUND2 - frame) / BRACE.out))
 export const braceAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.TURN) / BRACE.in, (CUE.ROUND2 - frame) / BRACE.out))
