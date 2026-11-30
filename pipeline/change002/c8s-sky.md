@@ -1,0 +1,55 @@
+# C8-S4 spike: sky and far background of the boss page, film only
+
+Written 2026-11-30 08:30Z. Branch agent/c8s-sky from origin agent/trial-p18 = ee2da368. A spike for the plan, not the build.
+
+## What is in it
+
+One new file, src/arena/beyond.ts, made by src/arena/index.ts only when the page is not live. It is posed from the view and the low share of the lens, seeded, and writes nothing to the stage.
+
+- From above: lightning that answers each break, the big gun, the arrow struck flat and the boss struck (three strokes); its light on the floor from a seeded side; long shadows of the standing pillars, panes and the boss thrown away from that side; a storm shade that closes in from the page's edge as the bar empties; the red turn of the second stage; ash that falls and embers that rise from the seams, their number tied to the bar.
+- Low: a cloud deck lit from below in place of the flat gradient, a far burning ground below the horizon, and a skirt of broken plates past the apron, a share of them heaved up on edge.
+
+## Decisions
+
+- The shade multiplies what is under it (blend DstColor, Zero). The first try, a dark laid over with light added, washed the picture pale: the floor is brighter than white before the grade.
+- The sky is drawn with the see-through things (transparent, order -49). As a solid thing it was drawn before the dusk sphere of src/boss/finish/fx.ts and covered by it.
+- The skirt's plates below the floor are hidden by the floor's own edge in every low view, so 40 percent of them stand heaved above it.
+- The lightning's shadows are flat quads from the view's boxes, not the renderer's shadows: src/core/renderer.ts stays untouched.
+- Embers and ash are drawn no wider than 2.2 percent of the picture's height and fade by the same share: near the low lens they were wide flat discs.
+- The storm and the motes are hidden by nothing after the boss falls: see Not done.
+
+## Measured
+
+Draft tier, preview 960 x 540, the least of three draws of the same frame after a first draw (so drawing only), seconds a frame. Script /tmp/sess/kf2.mjs.
+
+| frame | before ee2da368 | after | more |
+| --- | --- | --- | --- |
+| 9189 | 2.41 | 2.54 | 5.4 percent |
+| 9327 | 2.49 | 2.52 | 1.2 percent |
+| 9480 | 2.41 | 2.41 | 0.0 percent |
+| 9800 | 1.89 | 2.06 | 9.0 percent |
+| 9880 | 2.58 | 2.66 | 3.1 percent |
+
+Aim: under 10 percent from above, under 25 percent low. The same frame's three draws spread by up to 0.65 s (9189: 3.19, 2.54, 2.55).
+
+Live: a still of the boss page at rest (stage mode live), head against the base's src/arena/index.ts: 0 of 518,400 px different. The stills by beat are drawn by a film stage and do change (boss.slabs at 0.46, boss.finish at 0.35 and at 1: 513,241, 301,466 and 518,385 px different), so the keys boss-fight and boss-down of config/showcase.json draw differently from references/approved/boss-fight.png and boss-down.png.
+
+## Kept hashes
+
+No test draws a film frame of the boss page and keeps its hash: `rg -l "renderFilmFrame|renderJob|openSession|drawStill|toMatchSnapshot|pixelmatch" tests` gives no file. The kept hashes in tests/b-video.test.ts, tests/stage.test.ts, tests/polish-gate.test.ts, tests/polish-port2.test.ts, tests/polish-save2.test.ts and tests/polish-keys2.test.ts are of the stage's state or of lists, which this file does not write. No kept number was remade. tools/lib/hashes.mjs lists the boss unit's folders as src/pages/step4 and src/boss; src/arena is not among them.
+
+## Tests
+
+- New: tests/c8s-sky.test.ts, 5 tests (the strokes after a hit and none before, what they answer, the same answer to the same view, the storm with the bar and the stage, made only when the page is not live and no clock or chance of its own).
+- Fails with this file and is not changed: tests/b-camera.test.ts, "the arena stood upright for a low lens (NEEDS) > at 0, and with nothing said, every body of the arena is where the code before the change had it". It keeps a count and a sum of every body under the arena's root (n 14721, sum 61176224.23649907); the new group under that root makes it n 15072, sum 57525247.5930984. It passes with the base's src/arena/index.ts (36 of 36). The kept number is not remade. Two ways out for the build: hang the group beside the arena's root, or remake the number on the Builder's word.
+- Run on the spike: 31 files (c8s-sky, arena-*, b-boss*, boss*, bosslook-pose, b-camera, harness-chunks, harness-parts, harness-local, pack-site, site-loading, fix-packs): 381 passed, 1 failed (the one above).
+
+## Not done
+
+- After the boss falls the red turn and the embers stay over the whole floor (still boss.finish at 1). The aftermath is item 13.
+- The shade lies over the fighters and the bar as well as the floor.
+- The flash's side is seeded for each hit, not tied to where the hit was.
+- At 9880 the sky is nearly dark: it is shown by the room's own beam share, as the dusk is.
+- The heaved plates read as dark blocks at the horizon; none is lit by the far ground.
+- The far ground on the dome has no parallax. No towers, no breaking horizon, no beam through the clouds, no fire falls, no rings.
+- The whole suite was not run.
