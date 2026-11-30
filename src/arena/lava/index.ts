@@ -8,7 +8,7 @@ import { arrowAt } from '../../boss/film/path'
 import { shockAt } from '../../boss/film/act'
 import { finishBeamAt } from '../../boss/film/beam'
 import { POWER_AURA, POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/act/aura'
-import { beamEnd, furrow, type Rut } from '../wounds/furrow'
+import { beamEnd, furrow, joined, type Rut } from '../wounds/furrow'
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
@@ -307,7 +307,8 @@ export function blastSeams(): { at: Pt; rut: Rut; step: number }[] {
   const ruts = furrow()
   const out: { at: Pt; rut: Rut; step: number }[] = []
   for (let i = 0; i < ruts.length - 1; i++) {
-    if (ruts[i]!.k < 1) continue
+    // Only between two steps that are neighbours: the furrow leaves the kept round of the button open, and nothing is found across that gap.
+    if (ruts[i]!.k < 1 || !joined(ruts[i]!, ruts[i + 1]!)) continue
     for (const at of crossings(pageOf(ruts[i]!), pageOf(ruts[i + 1]!))) out.push({ at, rut: ruts[i]!, step: i })
   }
   return out
