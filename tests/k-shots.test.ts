@@ -3,6 +3,7 @@ import { config, stepHz } from '../src/config'
 import { ARENA, PILLARS } from '../src/arena/layout'
 import { FEET, LAST_CUT, SHOTS, finishRig, finishShot, climbOf, lowOf, marksOf, poseOf, rowOf, sideOf } from '../src/boss/finish/camera'
 import { CAMERA, LAST as WALK, LOOK1_ON, SHOUT } from '../src/boss/tune'
+import { FIRE } from '../src/boss/finish/acting'
 import { pages } from '../src/pages'
 import { BotDriver } from '../src/stage/bots'
 import { project } from '../src/stage/camera'
@@ -96,6 +97,33 @@ describe('the shots of the finish in the film', () => {
     }
     console.log('least degrees off the plane of the figure', least.toFixed(1), 'frame', where)
     expect(least, `frame ${where}`).toBeGreaterThanOrEqual(CAMERA.thin)
+  })
+
+  it('draw a frame whole in the shot its first sample lies in, when a later sample of it lies past a cut', () => {
+    for (const cut of [FILM.fire, ...['room', 'hit', 'apart'].map((name) => FILM.fire + rowOf(name).from)]) {
+      const [first, later] = [cut - 1 / 240, cut + 1 / 240]
+      const [a, b, c] = [poseOf(finishRig(first, FILM).rig).eye, poseOf(finishRig(later, FILM, first).rig).eye, poseOf(finishRig(later, FILM).rig).eye]
+      expect(Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!), `cut at ${cut.toFixed(3)} s, held`).toBeLessThan(30)
+      expect(Math.hypot(c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!), `cut at ${cut.toFixed(3)} s, not held`).toBeGreaterThan(130)
+    }
+  })
+
+  it('push in across the room on every frame of that shot, 6 to 10 percent closer at its end, and soft only at its start', () => {
+    const [from, to] = [Math.round((FILM.fire + rowOf('room').from) * FPS), Math.round((FILM.fire + rowOf('hit').from) * FPS) - 1]
+    const tall = Array.from({ length: to - from + 1 }, (_, n) => finishRig((from + n) / FPS, FILM).rig.tall)
+    const steps = tall.slice(1).map((v, n) => tall[n]! - v)
+    for (const [n, d] of steps.entries()) expect(d, `frame ${n + 1} of the shot`).toBeGreaterThan(0)
+    expect(steps[0]!).toBeLessThan(steps[30]! / 4)
+    expect(steps[steps.length - 1]!).toBeCloseTo(steps[30]!, 6)
+    expect(tall[0]! / tall[tall.length - 1]!).toBeGreaterThanOrEqual(1.06)
+    expect(tall[0]! / tall[tall.length - 1]!).toBeLessThanOrEqual(1.1)
+  })
+
+  it('look from no steeper than 50 degrees for as long as any of the beam is left, and from straight above only once the rise is over', () => {
+    const dead = Math.floor((SHOUT.gone + FIRE.close) * FPS)
+    for (let n = FIRED; n <= dead; n++) expect(finishRig(n / FPS, FILM).rig.el, `frame ${n}`).toBeLessThanOrEqual(50)
+    for (let n = dead; n < Math.round((FILM.fire + rowOf('top').from) * FPS); n++) expect(finishRig(n / FPS, FILM).rig.el, `frame ${n}`).toBeLessThan(90)
+    console.log('the rise', [dead - 16, dead - 8, dead - 2, dead, dead + 6].map((n) => `${n - FIRED} frames after the fire: ${finishRig(n / FPS, FILM).rig.el.toFixed(1)} degrees`).join('; '))
   })
 
   it('pass no pillar close', () => {
