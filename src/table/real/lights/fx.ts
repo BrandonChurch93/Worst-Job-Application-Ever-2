@@ -4,7 +4,7 @@ import { studio } from '../../../post/studio'
 import type { Shape } from '../../../stage/types'
 import { zoneAt } from '../../draw'
 import { BALL } from '../../layout'
-import { BURST } from '../../burst'
+import { BURST, LAMP } from '../../burst'
 import { SPARK } from '../../spark'
 import { HEAT } from '../../show'
 import { lit } from '../light'
@@ -264,6 +264,9 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     const e = local(z, h.v![0]!, h.v![1]!, h.v![2]!)
     hero.set(c[0], c[1], c[2])
     eye.set(e[0], e[1], e[2])
+    const lamp = h.v![5] ?? 0
+    const far = Math.hypot(h.v![0]! - h.x, h.v![1]! - h.y, h.v![2]! - h.z0)
+    if (lamp > 0 && far > 0) ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
   }
   poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
@@ -289,9 +292,10 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
   const ringed = youngest(alive.map((s) => s.v![0]!), alive.map((s) => s.v![3]!))
   for (const s of struck) {
     const age = s.v![0]!
-    const hard = Math.max(1, Math.min(3, Math.round(s.v![1]!)))
     const loot = Math.round(s.v![2]!)
     const burst = loot === BURST.loot
+    const hard = Math.max(burst ? 0 : 1, Math.min(3, Math.round(s.v![1]!)))
+    const dim = burst ? BURST.dim : 1
     const serial = s.v![3]!
     const p = local(z, s.x, s.y, s.z0)
     const heat = Math.max(0, Math.min(1, s.v![4] ?? 0))
@@ -303,7 +307,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     }
     const film = s.v![5] === 1
     const thrownOut = film ? Math.ceil(FX.sparks[hard]! * SPARK.share) : FX.sparks[hard]!
-    const life = film ? SPARK.seconds : FX.sparkSeconds
+    const life = burst ? BURST.flash : film ? SPARK.seconds : FX.sparkSeconds
     if (age < life) {
       const k = 1 - age / life
       for (let i = 0; i < thrownOut; i++) {
@@ -320,7 +324,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         const wide = FX.sparkWide * BALL * (0.5 + hard * 0.25) * (film ? k : 1)
         size.set(long, wide, wide)
         f.sparks.setMatrixAt(sparks, at.compose(place, turn, size))
-        const lit = k * (guarded ? veilAt(place, long, eye, hero) : 1)
+        const lit = k * dim * (guarded ? veilAt(place, long, eye, hero) : 1)
         f.sparks.setColorAt(sparks++, tint.setRGB(hot[0]! * lit, hot[1]! * lit, hot[2]! * lit))
       }
     }
@@ -338,27 +342,29 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         clear(place, 0, guarded)
         axis.set(Math.cos(way) * (next[0] - q[0]), Math.sin(way) * (next[0] - q[0]), next[1] - q[1])
         if (axis.lengthSq() > 0) turn.setFromUnitVectors(along, axis.normalize())
-        size.set(SPARK.size[0]! * BALL, SPARK.size[1]! * BALL, SPARK.size[1]! * BALL)
+        const long = SPARK.size[0]! * (SPARK.mix[0]! + (SPARK.mix[1]! - SPARK.mix[0]!) * chance(serial, i + 720)) * BALL
+        size.set(long, SPARK.size[1]! * BALL, SPARK.size[1]! * BALL)
         f.sparks.setMatrixAt(sparks, at.compose(place, turn, size))
-        const lit = fade * (guarded ? veilAt(place, SPARK.size[0]! * BALL, eye, hero) : 1)
+        const lit = fade * (guarded ? veilAt(place, long, eye, hero) : 1)
         f.sparks.setColorAt(sparks++, tint.setRGB((SPARK.warm[0]! + (SPARK.cold[0]! - SPARK.warm[0]!) * u) * lit, (SPARK.warm[1]! + (SPARK.cold[1]! - SPARK.warm[1]!) * u) * lit, (SPARK.warm[2]! + (SPARK.cold[2]! - SPARK.warm[2]!) * u) * lit))
       }
     }
-    if (age < FX.ringSeconds && ringed.has(serial)) {
+    if (age < FX.ringSeconds && ringed.has(serial) && hard > 0) {
       const u = age / FX.ringSeconds
       const r = (0.4 + (FX.ringTo[hard]! * (1 + (HEAT.ring - 1) * heat) - 0.4) * (1 - (1 - u) * (1 - u))) * BALL * (burst ? BURST.ring : 1)
       turn.setFromAxisAngle(UP, serial * SOFT.turn)
       f.rings.setMatrixAt(rings, at.compose(place.set(p[0], p[1], p[2] + 3), turn, size.set(r, r, 1)))
       f.rings.setColorAt(rings++, tint.setRGB(hot[0]! * (1 - u) * 0.3 * SOFT.level, hot[1]! * (1 - u) * 0.3 * SOFT.level, hot[2]! * (1 - u) * 0.3 * SOFT.level))
     }
-    if (age < FX.coreSeconds) {
-      const u = age / FX.coreSeconds
-      const r = FX.core[hard]! * (1 + (HEAT.core - 1) * heat) * (0.5 + 0.5 * u) * BALL * (burst ? BURST.core : 1)
+    const flash = burst ? BURST.flash : FX.coreSeconds
+    if (age < flash && hard > 0) {
+      const u = age / flash
+      const r = (burst ? BURST.cores[hard]! : FX.core[hard]! * (1 + (HEAT.core - 1) * heat)) * (0.5 + 0.5 * u) * BALL
       turn.identity()
       place.set(p[0], p[1], p[2] + BALL * 0.5)
       clear(place, r, guarded)
       f.cores.setMatrixAt(cores, at.compose(place, turn, size.set(r, r, r)))
-      const lit = (1 - u) * 0.3 * (guarded ? veilAt(place, r, eye, hero) : 1)
+      const lit = (1 - u) * 0.3 * dim * (guarded ? veilAt(place, r, eye, hero) : 1)
       f.cores.setColorAt(cores++, tint.setRGB(hot[0]! * lit, hot[1]! * lit, hot[2]! * lit))
     }
     if (loot === 1 && age < FX.coinSeconds) {
@@ -376,7 +382,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       }
     }
     if (burst && age < BURST.seconds) {
-      const fade = Math.min(1, (BURST.seconds - age) / BURST.fade)
+      const fade = Math.min(1, (BURST.seconds - age) / BURST.fade) * BURST.dim
       const u = age / BURST.seconds
       for (let i = 0; i < BURST.shards && sparks < f.sparks.instanceMatrix.count; i++) {
         const way = 6.283185307179586 * chance(serial, i + 520)
@@ -387,7 +393,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         place.set(p[0] + Math.cos(way) * q[0] * BALL, p[1] + Math.sin(way) * q[0] * BALL, p[2] + (q[1] + BURST.wide) * BALL)
         axis.set(Math.cos(way) * (next[0] - q[0]), Math.sin(way) * (next[0] - q[0]), next[1] - q[1])
         if (axis.lengthSq() > 0) turn.setFromUnitVectors(along, axis.normalize())
-        size.set(BURST.long * BALL * (0.5 + 0.5 * chance(serial, i + 640)), BURST.wide * BALL, BURST.wide * BALL)
+        size.set(BURST.long * BALL * (BURST.short + (1 - BURST.short) * chance(serial, i + 640)), BURST.wide * BALL, BURST.wide * BALL)
         f.sparks.setMatrixAt(sparks, at.compose(place, turn, size))
         f.sparks.setColorAt(sparks++, tint.setRGB((BURST.hot[0]! + (BURST.cold[0]! - BURST.hot[0]!) * u) * fade, (BURST.hot[1]! + (BURST.cold[1]! - BURST.hot[1]!) * u) * fade, (BURST.hot[2]! + (BURST.cold[2]! - BURST.hot[2]!) * u) * fade))
       }
