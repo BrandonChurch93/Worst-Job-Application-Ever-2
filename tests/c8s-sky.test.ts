@@ -384,4 +384,17 @@ describe('the film sky and far ground', () => {
     expect(back![1]).toBeLessThan(1)
     expect(BEYOND.bolt.at.filter((s) => 'answer' in s)).toHaveLength(1)
   })
+  it('the beam\'s far end lights the deck from behind: thick cloud darker before it, the side of each cloud that faces it lit, on from FIRE within a few frames and out after GONE', () => {
+    const bl = BEYOND.blow
+    expect(bl.far[3]).toBeGreaterThan(0)
+    expect(bl.far[3]).toBeLessThan(1)
+    expect(bl.far[4]).toBeGreaterThan(0)
+    expect(bl.far[6]).toBeGreaterThan(0)
+    expect(bl.lit[0]).toBeLessThanOrEqual(6)
+    expect(bl.lit[1]).toBeGreaterThan(0)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/uFarK!\.value = blown \* smooth\(since \/ bl\.lit\[0\]\) \* \(1 - smooth\(\(f - CUE\.GONE\) \/ bl\.lit\[1\]\)\)/)
+    expect(src).toMatch(/float faces = uFarK \* smoothstep/)
+  })
+
 })

@@ -392,3 +392,13 @@ Tests changed in `tests/c8s-sky.test.ts` (mine):
 - Test added in tests/c8s-sky.test.ts: "the strike at ROUND2 is answered where its foot goes down: a cold burst behind the rim for 2 frames, hidden by what stands in front of it".
 - 8747 core, measured again on K/j6-f8747.png: the widths in the file are 6 px across at the cloud and 2 px at the tip (core 2 x taper 1.5 and 0.5, both sides). Horizontal runs of px at 254 or more down the trunk, every 30 rows: 3, 7, 6, 5, 8, 6, 2, 5, 1, 4. A run across a leaning piece is longer than the piece is wide.
 - The pale curved band in the stills of the join comes in with acting 0614bc73 (MEASURED by switching my file back to a07d2860: band still there at 8820; absent on acting 95491104). Not mine; the acting helper and the lead are told.
+
+## The beam's far end lights the deck from behind (20:18Z)
+
+- Ruling 4, second half. Found by a test with the old light made 25 times as strong: the far end of the beam is in the frame only in the row "behind" (upper left of 9850); in "room" and "rise" it lies out of the frame to the left, so a light round that direction alone cannot be seen there.
+- `blow.far` is now [2, 0.34, 2.4, 0.55, 260, 0.14, 1.5]: the light round the far end is wider and stronger and thick cloud stands darker before it; and each cloud is read a second time 260 px of the deck toward the far end: where it is thinner there, that side of the cloud is lit blue-white, in every lens. `blow.lit` [4, 30]: on within 4 frames of FIRE, out over 30 frames after GONE (before, the far light stayed on for the rest of the film).
+- Tried and removed: a light on the deck by its distance from a point 2400 px along the beam. It lit the whole deck at 9900 pale and flat.
+- MEASURED on the join with acting 0614bc73 (mean luma, standard deviation): 9850 rows 0-300: 93.8, 38.6 before; 134.7, 56.0 after. 9900 rows 0-360: 68.3, 38.7 to 83.6, 47.7. 9900 box x 960-1920, y 150-420: 53.7, 18.3 to 62.4, 28.5. 10400 (from above, no sky): 0 px differ.
+- By eye: at 9900 and 9920 pale wisps lie across the deck where before it was plain dark; at 9850 the sky is brighter all over and the dark wedge of cloud of the "before" is weaker; on the right of 9850 the lit sides are small flecks.
+- Test added in tests/c8s-sky.test.ts: "the beam's far end lights the deck from behind: thick cloud darker before it, the side of each cloud that faces it lit, on from FIRE within a few frames and out after GONE".
+- Lead's rulings (r15): shaft into the hole left out; 8178 doubling goes to the camera helper; 8747 core kept; 8868 foot: to become a hard short flash on the floor instead of fog.
