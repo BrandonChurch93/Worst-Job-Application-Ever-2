@@ -373,6 +373,8 @@ void main() {
   // The soot under the comet's tongues is cut the same way.
   float sootk = kind < 0.5 && vQ.w > 1.5 ? 1.0 : 0.0;
   keep = min(keep, mix(1.0, 1.0 - smoothstep(0.4, 0.5, lead), max(min(1.0, cmk * 8.0), sootk) * uGuard * smoothstep(0.15, 0.4, seen)));
+  // A tongue's twin of soot ends at the ball's middle: no dark arc lies round the leading side of the ball.
+  keep *= 1.0 - twin * smoothstep(-0.05, 0.3, lead) * uGuard * smoothstep(0.15, 0.4, seen);
   // Where the comet's fire lies under the ball's rim, a thin dark line just inside the rim keeps the rim readable: only as strong as the fire there, so it is no ring.
   float cut = 1.0 - smoothstep(0.4, 0.5, lead) * smoothstep(0.15, 0.4, seen);
   float line = smoothstep(uBall * 0.41, uBall * 0.445, off) * (1.0 - smoothstep(uBall * 0.485, uBall * 0.52, off)) * cmk * (1.0 - twin) * uGuard * smoothstep(0.08, 0.45, a) * uRim * cut;
