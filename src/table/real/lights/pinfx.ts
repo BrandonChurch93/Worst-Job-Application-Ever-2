@@ -165,8 +165,8 @@ void main() {
     float near = (1.0 - smoothstep(uBerth.x, uBerth.x * 2.4, off)) * (1.0 - smoothstep(0.0, 0.45, tail)) * uGuard * (1.0 - steel);
     float bare = clamp(dens * (0.55 + 1.1 * lick) * (1.0 - 0.75 * age) * (1.0 - 0.85 * y) * (1.0 - 0.8 * tail) * (1.0 + uComet * vQ.w * (1.0 - smoothstep(0.04, 0.3, tail))), 0.0, 1.0);
     // Every flame has its own heart: white-yellow in the middle of its root, orange in its body, dark red where it thins and at its torn tip.
-    float root = (1.0 - smoothstep(0.04, 0.62, y)) * smoothstep(0.08, 0.7, dens) * (1.0 - 0.55 * age) * (1.0 - 0.7 * smoothstep(0.1, 0.6, tail));
-    float heat = clamp(max(bare, root * mix(1.0, 0.9, steel)) * (1.0 + 0.8 * near), 0.0, 1.0) * (1.0 - 0.5 * smoothstep(0.55, 1.0, y));
+    float root = (1.0 - smoothstep(0.33, 0.8, y)) * smoothstep(0.08, 0.7, dens) * (1.0 - 0.55 * age) * (1.0 - 0.7 * smoothstep(0.1, 0.6, tail));
+    float heat = clamp(max(bare, root * mix(1.0, 0.9, steel)) * (1.0 + 0.8 * near), 0.0, 1.0) * (1.0 - 0.5 * smoothstep(0.78, 1.0, y));
     // The edge is soft, and softer on a tongue that comes at the camera, which is large in the picture.
     a = smoothstep(0.0, mix(0.5, 0.36, smoothstep(0.2, 0.8, vFore)) + 0.45 * far, dens);
     rgb = steel > 0.5 ? ramp(uSteel, heat) : ramp(uClear, heat);
@@ -441,11 +441,10 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       for (let j = 0; j < CALM.ease + 1; j++) {
         if (Math.hypot(path[j * 3]! - path[j * 3 + 3]!, path[j * 3 + 1]! - path[j * 3 + 4]!, path[j * 3 + 2]! - path[j * 3 + 5]!) * TRACK.hz / BALL < CALM.still) { stood = j; break }
       }
-      const eased = Math.min(1, (stood + 1) / (CALM.ease + 2))
+      const eased = Math.min(1, stood / (CALM.ease + 1))
       quiet = (1 - (ctx.byId.get('pinfx.calm')?.v?.[0] ?? 0)) * eased * eased
     }
-    const pace = went * quiet
-    const fast = Math.min(1, pace / FIRE.fast)
+    const fast = Math.min(1, went / FIRE.fast) * quiet
     const lives = FIRE.slowLife + (1 - FIRE.slowLife) * fast
     // A ball at rest burns low: its fire stands about 1.2 balls high, behind and round it.
     const low = FIRE.restTall + (1 - FIRE.restTall) * fast
@@ -482,6 +481,8 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       const bz = (B[2] - P[2]) * TRACK.hz / 2 * quiet
       const speed = Math.hypot(bx, by, bz) / BALL
       const turn = chance(key, 3) * Math.PI * 2
+      // On a fast ball no tongue is born on the side it goes toward: nothing sticks out ahead of the ball.
+      if ((crown || a01 < 0.3) && fast > 0.3 && (Math.cos(turn) * bx + Math.sin(turn) * by) < -0.1 * Math.hypot(bx, by)) continue
       const up = crown ? 0.3 + 0.7 * chance(key, 4) : chance(key, 4) * 1.1 - 0.1
       const flat = Math.sqrt(Math.max(0, 1 - Math.min(1, up) * Math.min(1, up)))
       const shell = FIRE.shell * BALL * (0.5 + 0.6 * chance(key, 5)) * (crown ? 1 : 1 + 1.2 * a01)
@@ -589,7 +590,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       const gz = path[2]! - B[2]
       const gl = Math.hypot(gx, gy, gz)
       const moving = Math.min(1, Math.max(0, (gl / 0.05 / BALL - 0.4) / 2.6))
-      put(3, path[0]!, path[1]!, path[2]!, gl > 0.01 ? gx / gl : 0, gl > 0.01 ? gy / gl : 0, gl > 0.01 ? gz / gl : 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level, 0, moving, FIRE.corona)
+      put(3, path[0]!, path[1]!, path[2]!, gl > 0.01 ? gx / gl : 0, gl > 0.01 ? gy / gl : 0, gl > 0.01 ? gz / gl : 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level * (1 - comet), 0, moving, FIRE.corona)
       // A white light on the arrow from the camera's side, so the arrow in the burning ball is never a dark mark.
       const h = ctx.byId.get('fx.hero')
       if (h?.v && h.v.length >= 3) {
@@ -598,7 +599,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
         const ez = h.v[2]! - h.z0
         const el = Math.hypot(ex, ey, ez) || 1
         const off = FIRE.arrowLamp[1]! * BALL / el
-        ctx.light({ x: h.x + ex * off, y: h.y + ey * off, z: h.z0 + ez * off, colour: [1, 1, 1], power: FIRE.arrowLamp[0]! * level, reach: FIRE.arrowLamp[2]! * BALL })
+        ctx.light({ x: h.x + ex * off, y: h.y + ey * off, z: h.z0 + ez * off, colour: [1, 1, 1], power: FIRE.arrowLamp[0]! * level * (1 - comet), reach: FIRE.arrowLamp[2]! * BALL })
       }
     }
     if (steel && dark > 0) put(3, path[0]!, path[1]!, path[2]!, 0, 0, 0, BALL / 2, 0, ball * 0.37, 10, dark * level * FIRE.steelRim, 1, 0, BALL * 0.55)
