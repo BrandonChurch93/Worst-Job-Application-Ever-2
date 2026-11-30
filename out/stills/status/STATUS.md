@@ -1,8 +1,8 @@
 # Status pictures
 
-Time: 2026-11-30T17:50Z. Phase 5, status 351.
+Time: 2026-11-30T18:12Z. Phase 5, status 352.
 
-1. `01-still-343-1.jpg`: The roar of the boss at the change on nine film frames, with three cuts at real size. Below the bar: from this high view the helm, the slit and the blade fan are hidden behind the cannon, and the release and the hold look alike. The cut at 8871, lower right, is the best picture of the boss so far. The boss helper's sheet.
-2. `02-still-343-2.jpg`: The power-up on six whole film frames, with the flames at the feet and the fist at real size, beside your approved pose. Below the bar: the figure is cut by the left edge of the frame, the flames are flat and at the feet only, and the arrow is small and grey at round two. The acting helper's sheet 11.
-3. `03-still-343-3.jpg`: The trench beside your approved picture at one scale, the pane bursts at the first hit, the slam, the stump at 9160 and the fallen boss with and without the wounds. Below the bar: the trench glows in ribbons, not patches, and the stump reads as a crate. The wreck helper's sheet 13.
-4. `04-still-343-4.jpg`: The health bar from above at film frames 10000 and 10040, as the eighth join has it above and with the camera helper's one-line mend below: the bar whole with both caps and the word SUBMIT. The camera helper's sheet.
+1. `01-still-344-1.jpg`: The health bar taken out of the film's boss scene, at film frames 8262, 9340 and 10000: as the eighth join draws it above, and with the camera helper's switch off below. The bar and the word SUBMIT are gone and the picture behind them stands. Also seen here: the floor under the beam at 10000 is not torn open yet. The camera helper's sheet.
+2. `02-still-344-2.jpg`: The new storm among the coffee cups on four pinball film frames (6124, 6131, 6137, 6172), draft setting. It reads as a storm; below the bar: the white patch on the floor and the ball cut by the frame at 6172, and the thick cyan arc at 6124. The pinball helper's sheet.
+3. `03-still-344-3.jpg`: A fault being traced: film frame 8862 from the seventh join on the left and from the eighth join, drawn in one run, on the right, where small black flecks lie across the health bar and over the middle of the picture. The cause is UNKNOWN; the camera helper has it. The preview helper's picture.
+4. `04-still-344-4.jpg`: The lightning at film frames 8178, 8747 and 8868 at real size, the old bolt above and the new one below: thin, one direction, a hard core and thin branches. Below the bar: at 8178 it is two strands side by side and the sky round its top is clipped white. The sky helper's sheet.
