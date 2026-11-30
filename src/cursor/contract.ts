@@ -33,6 +33,8 @@ export interface BodyLook {
   warm?: number
   // A small red glow in the middle of the soot at the tip, in the film's fight. None when absent.
   ember?: number
+  // The soot's edge crumbles and its scorch runs down the arrow's edges, in the film's fight. None when absent.
+  soot?: number
   // Length along the arrow, 1 at rest. The body keeps its volume.
   stretch: number
   // Curl of the tail to one side, -1 to 1.

@@ -217,7 +217,7 @@ export function actOf(m: Marks): Acted {
 
 // What the hits leave on it, added up over the three, and the gold it carries after the power-up.
 // The ember at its burnt tip, a small red glow in the middle of the black soot: for half a second after each hit, then none; it catches again small on MUSIC and grows into the gold of the power-up.
-export const EMBER = { coal: 0.5, caught: 0.16, full: 0.7, gold: 0.4, cools: 0.35, after: 0.5 } as const
+export const EMBER = { coal: 0.5, caught: 0.16, seed: 0.26, full: 0.7, gold: 0.4, cools: 0.35, after: 0.5 } as const
 export const STAY = { char: [0.3, 0.44, 0.6] as const, smoke: [0.5, 0.45, 0.7] as const, tremble: 0.22, gold: 0.75 } as const
 export function woundsOf(t: number, act: Acted): Pain {
   const h1 = t - caught()
@@ -229,7 +229,7 @@ export function woundsOf(t: number, act: Acted): Pain {
   const fresh = Math.max(h1 >= 0 ? 1 - ramp(h1, 0.1, 1.6) : 0, h3 >= 0 ? 1 - ramp(h3, 0.1, 1.6) : 0)
   const lit = ramp(t, at('MUSIC'), at('POWERUP'))
   const gold = t < at('POWERUP') ? EMBER.gold * lit * lit : mix(1, STAY.gold, ramp(t, at('ROUND2'), at('ROUND2') + 2)) * (1 - smooth(ramp(t, at('FALL'), at('DOWN'))))
-  const ember = h2 < 0 ? 0 : t >= at('POWERUP') ? EMBER.full * (1 - ramp(t, at('POWERUP'), at('POWERUP') + EMBER.cools)) : t < at('MUSIC') ? EMBER.coal * ramp(h2, 0, 0.06) * (1 - ramp(h2, 0.2, EMBER.after)) : mix(EMBER.caught, EMBER.full, lit * lit) * ramp(t, at('MUSIC'), at('MUSIC') + 0.25)
+  const ember = h2 < 0 ? 0 : t >= at('POWERUP') ? EMBER.full * (1 - ramp(t, at('POWERUP'), at('POWERUP') + EMBER.cools)) : t < at('MUSIC') ? EMBER.coal * ramp(h2, 0, 0.06) * (1 - ramp(h2, 0.2, EMBER.after)) : mix(EMBER.caught, EMBER.seed, lit) * ramp(t, at('MUSIC'), at('MUSIC') + 0.25)
   return {
     crack: Math.max(0.45 * on(h1), on(h2)) * out,
     hits: (on(h1) + on(h2) + on(h3)) * (1 - FLATTENED.clean * act.flat) * out,
@@ -327,6 +327,7 @@ export const painLook: LookMaker | null = (pose, look) => {
   b.warm = n.gold
   b.char = Math.max(b.char, n.char)
   b.ember = n.heat
+  b.soot = 1
   b.flat = Math.max(b.flat, n.flat)
   b.peel = Math.max(b.peel, n.peel)
   b.rear = n.rear
@@ -343,11 +344,13 @@ export function wornBody(b: BodyLook): void {
   const f = filmFrameNow()
   if (f === null) return
   const t = (f - SCENE.first) / SCENE.fps
-  if (t < caught() || t >= at(FILM_WEAR.finish ? 'PRESS' : 'ARMS')) return
-  const n = woundsOf(Math.min(t, at('ARMS') - 1 / SCENE.fps), NONE)
+  if (t < caught() || t >= at('PRESS')) return
   b.own = OWN * (1 - roomDimNow())
+  if (!FILM_WEAR.finish && t >= at('ARMS')) return
+  const n = woundsOf(Math.min(t, at('ARMS') - 1 / SCENE.fps), NONE)
   b.crack = 0
   b.deep = n.hits / 3
   b.char = n.char
   b.ember = n.heat
+  b.soot = 1
 }
