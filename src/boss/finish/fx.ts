@@ -8,7 +8,7 @@ import { STAND, tilt, type StandPose } from '../../cursor/stand/rig'
 import type { Fx } from './acting'
 import { CAMERA } from '../tune'
 import { look, room } from '../../post/look'
-import { beamHit, headOf, LAND, makeTube } from './tube'
+import { beamHit, headOf, LAND, makeTube, TONGUE } from './tube'
 
 export type Level = 'low' | 'medium' | 'high' | null
 
@@ -434,6 +434,10 @@ export function makeFinishFx(): FinishFx {
     m.userData.order = 8 + i
     m.visible = false
     object.add(m)
+  })
+  tube.meshes.forEach((m, i) => {
+    m.renderOrder = TONGUE.over + i * 0.5
+    m.userData.order = m.renderOrder
   })
   sunk.renderOrder = beam.renderOrder
   sunk.userData.order = beam.userData.order

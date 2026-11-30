@@ -5,9 +5,9 @@ import { HEAD } from '../look1/pose'
 
 // `radius`: half the tube's width in the figure's own px. `root`: over how many radii the tube opens out of the hands, how much wider it flares as the beam leaves and for how many seconds, and its width at the hands as a share of its own. `head`: the head's width in radii. `lead`: how far past the head that is seen the wall closes, in radii, so that the light ends as a soft round front where the head is.
 // `splash`: how much wider than the tube the splash stands, how deep it folds back along the beam, both in radii, the seconds it takes to open, how far before the button it stands and how far its lip curls back toward the hands, in radii. `glow`: how far out the halo's shell lies, in radii. `back`: how far behind itself, in radii, the near wall and the halo are taken to lie when they are hidden by what stands in the tube, so that a body in the light is a dark shape and not a pale one. `tongues`: how many tongues of energy leave the body at once, how many of them at the low level, and over how many px from the hands they start.
-// `lift`: how high the beam's line lies over the ground at least, in radii, past its first radii (at the hands it lies at their height): above 1 the tube clears the ground and its lower rim is seen whole. `veil`: how strongly the light in front of what stands inside the tube is laid over it on the beam's line.
+// `lift`: how high the beam's line lies over the ground at least, in radii, past its first radii (at the hands it lies at their height): above 1 the tube clears the ground and its lower rim is seen whole. `veil`: how strongly the light in front of what stands inside the tube is laid over it on the beam's line. `under`: how strongly the near wall's blue rim is laid over what stands inside along the tube's lower edge, so that the tube keeps a lower edge where the boss stands in it.
 // `travel`: the head's way to the boss: the share of its time and the share of the way of its start out of the hands, and how it gathers speed after that; the seconds at which it strikes are `LAND`. `speed`: px a second past the boss. `reach`: px to strike at when there is no button.
-export const TUBE = { long: 2600, speed: 4200, travel: [0.123, 0.4, 1.7], reach: 400, glow: 1.22, back: 1.7, radius: 62, root: [1.3, 0.06, 0.05, 0.36], head: 1.04, lead: 1, splash: [0.045, 0.6, 0.22, 0.75, 0.05], floor: 1.2, rings: 220, round: 64, tongues: [5, 4, 760], lift: 1.14, veil: 0.4 } as const
+export const TUBE = { long: 2600, speed: 4200, travel: [0.123, 0.4, 1.7], reach: 400, glow: 1.22, back: 1.7, radius: 62, root: [1.3, 0.06, 0.05, 0.36], head: 1.04, lead: 1, splash: [0.045, 0.6, 0.22, 0.75, 0.05], floor: 1.2, rings: 220, round: 64, tongues: [6, 4, 460], lift: 1.14, veil: 0.4, under: 0.6 } as const
 
 // The seconds after the fire mark at which the head that is seen strikes.
 export const LAND = HEAD[HEAD.pace]
@@ -113,7 +113,7 @@ void main() {
   float r2 = smoothstep(0.06, 0.0, abs(fract(-turn + d * 0.0007 - uTime * 1.3 + 0.3) - 0.5));
   float lit = smoothstep(0.3, 0.7, vn(vec2(d * 0.012 - uTime * 29.0, 4.0)));
   float ribbon = max(r1 * r1, r2 * r2 * 0.8) * lit * vSide * uRich;
-  float edge = smoothstep(0.6, 0.46, ndv) * vSide;
+  float edge = smoothstep(0.66, 0.54, ndv) * vSide;
   if (uNear > 2.5) {
     // The light in front of what stands inside: strongest on the beam's line, nothing at the outline.
     col = mix(vec3(0.3, 0.55, 1.4), vec3(1.5, 1.7, 2.1), smoothstep(0.75, 0.98, ndv));
@@ -125,7 +125,7 @@ void main() {
   } else if (uNear > 0.5) {
     col = mix(deep * 1.15, pale, clamp(streak, 0.0, 1.0));
     col = mix(col, vec3(1.5, 1.8, 2.5), ribbon);
-    alpha = clamp(edge * 0.1 + vLick * 1.2 * (0.4 + 0.6 * edge) + dark * 0.18 * (1.0 - edge) + streak * 0.22 + ribbon * 0.6 + vFold * 0.2, 0.0, 1.0) * thin;
+    alpha = clamp(edge * mix(0.1, ${TUBE.under.toFixed(2)}, smoothstep(-0.15, -0.6, a2)) + vLick * 1.2 * (0.4 + 0.6 * edge) + dark * 0.18 * (1.0 - edge) + streak * 0.22 + ribbon * 0.6 + vFold * 0.2, 0.0, 1.0) * thin;
     col = mix(col, pale * 1.25, vFold * 0.7);
   } else {
     // A cylinder of light: white along the axis over the inner 57 percent of the width, a band of blue clearly darker than the white, a saturated blue rim on the outer 13 percent.
@@ -148,8 +148,8 @@ void main() {
 
 // The tongues: bodies of light that leave the tube. Each stands on the tube's outline as the lens sees it: it grows out of the wall, hooks back along the travel, is whipped flat and lets go, all within `TONGUE.life` seconds; white at its root, blue from a third of its length, its tip torn into strands.
 // The same bodies serve three more things: the wisps that stream back from the head, the light that breaks round the boss where the beam meets him, and the head itself, a round front of light turned to the lens.
-// `life`: the shortest and the longest life of a tongue, seconds. `long`: its length in radii, least and most. `lift`: how far it stands off the wall, radii, least and most. `wide`: its width at the root in radii, least and most. `head`: the round front's radius in radii. `wisps`, `breaks`: how many of each.
-export const TONGUE = { life: [0.15, 0.35], long: [1, 3], lift: [0.35, 0.95], wide: [0.3, 0.5], head: 1.07, wisps: 3, breaks: 2 } as const
+// `life`: the shortest and the longest life of a tongue, seconds. `long`: its length in radii, least and most. `lift`: how far it stands off the wall, radii, least and most. `wide`: its width at the root in radii, least and most. `head`: the round front's radius in radii. `fore`: how many radii nearer the lens the front is drawn than it stands. `over`: the place of the tube in the order of drawing, its walls first and the tongues and the front last, after the boss's own smoke, so that no smoke lies dark over the light. `wisps`, `breaks`: how many of each.
+export const TONGUE = { life: [0.15, 0.35], long: [1, 3], lift: [0.35, 0.95], wide: [0.3, 0.5], head: 1.07, fore: 4, over: 46, wisps: 3, breaks: 2 } as const
 
 const TONGUE_VERTEX = /* glsl */ `
 uniform float uTime; uniform float uR; uniform float uHead; uniform float uReach; uniform float uWall; uniform float uSwell; uniform float uRise;
@@ -183,7 +183,11 @@ void main() {
     vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
     vSeed = 0.0;
     vLife = going;
-    gl_Position = projectionMatrix * viewMatrix * vec4(mid + (right * (u * 2.0 - 1.0) + up * v) * rh, 1.0);
+    vec3 at = mid + (right * (u * 2.0 - 1.0) + up * v) * rh;
+    gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
+    // The head is solid: it is drawn as if it stood nearer the lens, by up to a few radii once it has left the hands, so nothing that stands in the tube cuts a hole in it.
+    vec4 fore = projectionMatrix * viewMatrix * vec4(at + normalize(cameraPosition - at) * clamp(uHead - uR * 2.0, 0.0, uR * ${TONGUE.fore.toFixed(1)}), 1.0);
+    gl_Position.z = fore.z / fore.w * gl_Position.w;
     return;
   }
   float run = uTime / mix(${TONGUE.life[0].toFixed(2)}, ${TONGUE.life[1].toFixed(2)}, h1(id + 0.3 + kind * 9.1)) + h1(id + kind * 3.3) * 7.0;
@@ -242,10 +246,10 @@ void main() {
   vec3 blue = vec3(0.16, 0.42, 1.5);
   if (vKind > 2.5) {
     float r = length(vec2(u * 2.0 - 1.0, vT.y));
-    float lit = mix(1.0, 0.3, smoothstep(0.25, 0.85, r)) * (1.0 - smoothstep(0.85, 1.0, r));
+    float lit = 1.0 - smoothstep(0.85, 1.0, r);
     float gone = lit * vLife * uOpen;
     if (gone < 0.003) discard;
-    gl_FragColor = vec4(mix(white, vec3(0.5, 0.74, 1.5), smoothstep(0.35, 0.85, r)), gone);
+    gl_FragColor = vec4(mix(white, vec3(1.1, 1.4, 2.2), smoothstep(0.55, 0.95, r)), gone);
     return;
   }
   float soft = 1.0 - smoothstep(0.45, 1.0, a);
@@ -355,7 +359,7 @@ export function makeTube(): Tube {
       tubeFar.visible = on
       tubeNear.visible = on
       tubeGlow.visible = on && rich > 0
-      tubeVeil.visible = on
+      tubeVeil.visible = on && rich > 0
       tongues.visible = on
       if (!beam) return
       const c = Math.cos(beam.aim)
@@ -380,7 +384,7 @@ export function makeTube(): Tube {
         u.uWall!.value = hit === null ? 0 : Math.max(r, hit - r * TUBE.splash[3])
         u.uOpen!.value = open
         u.uRich!.value = rich
-        u.uBack!.value = m === tubeFar || m === tubeVeil ? 0 : r * TUBE.back
+        u.uBack!.value = m === tubeGlow ? r * TUBE.back : 0
         u.uRise!.value = rise
       }
       tongues.matrix.copy(m4)
