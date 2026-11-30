@@ -1,0 +1,18 @@
+Edit image 1 and return one film frame, 16:9 widescreen. Image 1 is the frame to keep: a wrecked arena seen low and wide under a red storm sky, with great white ceramic slabs tilted and broken apart, lava falling between them, four tall lava geysers, craters, small fires, shards of pale-green glass, lightning, burning pieces raining down, and a health bar at the top centre with the word "SUBMIT" above it. Keep all of that exactly as it is: the same camera, the same slabs in the same places, the same lava falls, the same geysers, the same sky, the same light, the same health bar and its word.
+
+Change three things, and only these three.
+
+One, the hero. On the big tilted slab in the foreground of image 1 stands a small white figure with a round head, a body, arms and legs. Remove that figure completely; nothing of it may remain. In its place put the hero of this film, which is a computer mouse arrow and nothing else: the flat white arrow pointer of image 5, the classic cursor shape, a flat piece of glossy white enamel with a thin dark rim, its tip scorched black with a thread of smoke. It lies flat on the surface of the slab like a tile, seen in perspective, about as large as the figure was, its tip pointing toward the machine. It is only an arrow shape: it has no head, no body, no arms, no legs, no hands, no feet, no face, no eyes.
+
+Two, the boss. In the middle distance at the right of image 1 stands a machine with a round ball-shaped body. Remove it completely and put in its place, at the same spot and about the same height in the frame, the machine of image 2 and image 3, the same design and not a new one. Image 2 shows it from straight above with its long cannon out; image 3 shows its build from the side. It is a flat, wide, low hull of riveted brushed aluminium; a glossy orange pill-shaped button set into the top of the hull; one long cannon with orange cooling rings lying along its back over the button, its muzzle reaching forward toward the arrow; a flat six-sided wing plate on each side of the hull, each carrying one small six-barrel rotary gun; a curved pane of pale-green glass as a shield across its front with one narrow orange slit lamp behind it; and exactly four tall jointed mechanical legs, one at each corner, with orange hydraulic hoses and two-toed steel feet (image 3 wrongly shows six legs: draw four). No round body, no dome, no ball. It is only a machine: no creature, no person, no face. It is lit by the lava from below and by the storm from behind.
+
+Three, the pillars. The short thick metal blocks standing on the slabs in image 1 become the pillars of image 4: tall and slim square columns of brushed aluminium, each about six times as tall as it is wide, standing where the blocks stand. Most of them are broken: some snapped off at the waist with a glowing edge, their upper halves lying on the slab beside them; one leaning; two still whole and tall.
+
+The health bar at the top centre stays the only thing at the top of the frame. No pop-up windows, no other display. No words, letters or numbers anywhere other than the word "SUBMIT" above the health bar. No watermark, no border, no logo. Nothing from any existing film, series or game. One single full-frame image, 16:9 widescreen.
+
+IMAGES IN ORDER:
+(my machine) raw/ARENA-B-take1.png
+references/approved-002/boss-turret-out.png
+references/drafts/round-11/inputs/boss-side.png
+references/approved-002/boss-arena.png
+references/drafts/round-11/inputs/arrow-scorched.png
