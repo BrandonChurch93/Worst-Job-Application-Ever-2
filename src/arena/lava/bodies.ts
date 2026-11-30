@@ -74,7 +74,7 @@ function sideStuff(): THREE.ShaderMaterial {
         vec3 clay = mix( vec3( 0.2, 0.185, 0.17 ), vec3( 0.075, 0.066, 0.06 ), smoothstep( 0.0, 0.3, deep ) ) * ( 0.62 + 0.6 * layer ) * ( 1.0 - 0.55 * split );
         clay *= 0.22 + 0.78 * uDim;
         // The lava's light climbs the side from below; in the breaks it is hottest.
-        float up = pow( deep, 1.7 );
+        float up = 0.6 * pow( deep, 3.2 );
         vec3 hot = vec3( 1.5, 0.42, 0.05 ) * uGlow * ( up * ( 0.55 + 0.5 * layer ) + 0.9 * split * up * up + 1.4 * smoothstep( 0.9, 1.0, deep ) );
         gl_FragColor = vec4( clay + hot, 1.0 );
       }`,

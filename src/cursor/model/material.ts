@@ -8,6 +8,14 @@ import { detailTexture } from './texture'
 export const MAX_HOLES = 4
 
 export interface BodyUniforms {
+  // The face's own light, as a share of its colour: 0 everywhere but in the film's dark room.
+  uOwn: { value: number }
+  // The film's hairline cracks: thirds of it are the hits taken, 0 everywhere but in the film's fight.
+  uDeep: { value: number }
+  // How much of the gold's warmth the edge takes: 0 everywhere but in the film's fight.
+  uWarm: { value: number }
+  // A small red glow in the middle of the soot: 0 everywhere but in the film's fight.
+  uEmber: { value: number }
   // pale, heat, char, melt
   uState: { value: THREE.Vector4 }
   // crack, seam, the number of strips the seams are drawn for, time
@@ -57,6 +65,10 @@ outgoingLight += wjaSealed * clamp( 1.0 - dot( outgoingLight, vec3( 0.2126, 0.71
 
 export function bodyUniforms(): BodyUniforms {
   return {
+    uOwn: { value: 0 },
+    uDeep: { value: 0 },
+    uWarm: { value: 0 },
+    uEmber: { value: 0 },
     uState: { value: new THREE.Vector4() },
     uMarks: { value: new THREE.Vector4() },
     uCut: { value: new THREE.Vector2(-6.1, 1.4) },
@@ -166,7 +178,7 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
   float reach = clamp( 3.4 * fwidth( vInset ), 0.545, 0.92 );
   float ink = max( smoothstep( 0.3, 0.7, vInk ), 1.0 - smoothstep( reach - 0.03, reach + 0.03, vInset ) ) * ( 1.0 - bare ) * ( 1.0 - smoothstep( 0.0, 0.55, melt ) );
   float face = 1.0 - ink;
-  vec3 col = mix( enamel, edge * 0.62, ink );
+  vec3 col = mix( enamel, mix( mix( edge * 0.62, vec3( 0.47, 0.475, 0.49 ), clamp( uOwn * 1.25, 0.0, 1.0 ) * 0.85 ), vec3( 0.93, 0.66, 0.3 ), 0.8 * uWarm ), ink );
   wjaRough = mix( 0.3, 0.46, ink );
   wjaCoatRough = mix( 0.09, 0.26, ink );
   wjaCoat = mix( 1.0, 0.32, ink );
@@ -204,6 +216,32 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
     col *= 1.0 - crack * ( 0.3 * line + 0.12 * branch + 0.02 * near );
     col *= 1.0 - crack * 0.012 * ( cell.z - 0.5 );
     wjaCoat *= 1.0 - 0.8 * crack * line;
+  }
+
+  // The film's cracks: up to four hairlines from the place of each hit, a pixel or two wide, each thinning to nothing.
+  if ( uDeep > 0.0 ) {
+    float px = max( length( fwidth( q ) ) * 0.7071, 0.0005 );
+    float cut = 0.0;
+    for ( int i = 0; i < 3; i ++ ) {
+      float k = clamp( uDeep * 3.0 - float( i ), 0.0, 1.0 );
+      vec2 from = i == 0 ? vec2( 1.7, 4.4 ) : i == 1 ? vec2( 4.3, 10.8 ) : vec2( 7.3, 14.6 );
+      vec2 d = q - from;
+      for ( int j = 0; j < 4; j ++ ) {
+        vec2 h = wjaHash2( vec2( float( i ) * 7.3 + 1.7, float( j ) * 3.1 + 0.9 ) );
+        float a = ( float( j ) + 0.2 + 0.6 * h.x ) * 1.5708 + float( i ) * 0.9;
+        vec2 u = vec2( cos( a ), sin( a ) );
+        float len = ( 2.6 + 3.4 * h.y ) * k;
+        float along = dot( d, u );
+        float bend = ( 0.2 * sin( along * 1.7 + h.x * 6.0 ) + 0.09 * sin( along * 4.3 + h.y * 9.0 ) ) * smoothstep( 0.0, 1.2, along );
+        float off = abs( dot( d, vec2( -u.y, u.x ) ) + bend );
+        float t = clamp( along / max( len, 0.001 ), 0.0, 1.0 );
+        float w = 0.5 * px * ( 1.0 - 0.7 * t );
+        cut = max( cut, ( 1.0 - smoothstep( w, w + px, off ) ) * step( 0.0, along ) * ( 1.0 - smoothstep( 0.75, 1.0, t ) ) * step( 0.001, k ) );
+      }
+    }
+    cut *= face;
+    col *= 1.0 - 0.7 * cut;
+    wjaCoat *= 1.0 - 0.8 * cut;
   }
 
   // The seams of a body put back together.
@@ -249,7 +287,9 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
     wjaTilt += grain * 12.0 * crust;
     wjaGlow += vec3( 0.2, 0.195, 0.185 ) * glint * crust;
     float coal = crust * smoothstep( front - 1.3, front - 0.2, ragged ) * smoothstep( 0.66, 0.8, fine.b * 0.55 + mid.g * 0.6 );
-    wjaGlow += vec3( 1.3, 0.42, 0.05 ) * coal * 1.2;
+    wjaGlow += vec3( 1.3, 0.42, 0.05 ) * coal * 1.2 * ( 1.0 - step( 0.0001, uOwn ) );
+    float heart = exp( -pow( ( ragged - front * 0.45 ) / max( front * 0.14, 0.05 ), 2.0 ) ) * crust * ( 0.55 + 0.45 * smoothstep( 0.3, 0.7, fine.b * 0.6 + mid.g * 0.5 ) );
+    wjaGlow += vec3( 1.0, 0.09, 0.012 ) * heart * uEmber * 1.1;
   }
 
   // Heat: the enamel glows from inside, deep red at the tip, through orange to a pale warm white where it dies out.
@@ -365,7 +405,7 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       '#include <begin_vertex>',
       '#include <begin_vertex>\nvRest = aRest;\nvInk = aInk;\nvInset = aInset;\nvAcross = normalize( normalMatrix * vec3( 1.0, 0.0, 0.0 ) );\nvDown = normalize( normalMatrix * vec3( 0.0, -1.0, 0.0 ) );'
     )
-    shader.fragmentShader = ('uniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
+    shader.fragmentShader = ('uniform float uOwn;\nuniform float uDeep;\nuniform float uWarm;\nuniform float uEmber;\nuniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
       .replace(ROOM_LIGHT, LIT)
       .replace('#include <lights_fragment_end>', SEALED + '#include <lights_fragment_end>')
       .replace('#include <opaque_fragment>', SEALED_TOP + '#include <opaque_fragment>')
@@ -374,7 +414,7 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal + vAcross * wjaTilt.x + vDown * wjaTilt.y );')
       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normalize( clearcoatNormal + vAcross * wjaCoatTilt.x + vDown * wjaCoatTilt.y );')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = saturate( wjaCoat );\nmaterial.specularColor *= wjaSpec;\nmaterial.specularF90 *= wjaSpec;\nmaterial.clearcoatRoughness = max( wjaCoatRough, 0.0525 );\ntotalEmissiveRadiance += diffuseColor.rgb * wjaFill * ( 1.0 - dot( normal, normalize( ( viewMatrix * vec4( 0.0, 0.0, 1.0, 0.0 ) ).xyz ) ) );')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += wjaGlow;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += wjaGlow + diffuseColor.rgb * uOwn;')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nvec3 wjaTone = max( diffuseColor.rgb, vec3( 1e-4 ) );\nreflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, wjaTone * vec3( 1.0, 0.975, 0.945 ) * dot( reflectedLight.directDiffuse / wjaTone, vec3( 0.25, 0.6, 0.15 ) ), 0.85 * wjaPlain );\nreflectedLight.directDiffuse *= 1.0 + ' + (FACE_LIFT - 1).toFixed(3) + ' * wjaPlain;')
   }
   m.customProgramCacheKey = () => 'wja-studio-cursor-body'

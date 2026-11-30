@@ -60,6 +60,8 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
   const kit = makeKit()
   const metal = { colour: kit.standing.color.clone(), mirrored: kit.standing.envMapIntensity }
   const ghosts: THREE.MeshPhysicalMaterial[] = []
+  // How far a lens has faded each pillar out of its way, as last posed.
+  const fadedOut: number[] = []
   const glasses: [THREE.MeshPhysicalMaterial, THREE.MeshPhysicalMaterial][] = []
   const thin = <T extends THREE.MeshPhysicalMaterial>(m: T): T => {
     const g = studio(m.clone())
@@ -201,10 +203,12 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
     pillars.one.bodies.visible = settled
     pillars.one.feet.visible = settled
     let stood = 0
+    fadedOut.length = 0
     if (settled) {
       let standing = 0
       pillars.list.forEach((p, i) => {
         const gone = Math.min(1, Math.max(0, faded?.[PILLARS[i]!.id] ?? 0))
+        fadedOut[i] = gone
         const stands = p.root.visible
         if (stands && gone <= 0) standing |= 1 << i
         p.root.visible = stands && gone > 0 && gone < 1
@@ -233,7 +237,8 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
         pillars.one.feet.visible = false
         pillars.list.forEach((p, i) => {
           if (stood & (1 << i)) p.root.visible = true
-          p.foot.visible = true
+          // A pillar that a lens has faded out of its way takes its foot with it.
+          p.foot.visible = (fadedOut[i] ?? 0) < 0.5
           carry(p.root.parent!, by(pillarSlab[i]!))
           carry(p.foot, by(pillarSlab[i]!))
         })
