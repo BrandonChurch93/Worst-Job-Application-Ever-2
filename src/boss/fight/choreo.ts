@@ -2,9 +2,8 @@
 // Plain numbers: no three.js, no clock, no state. Every function here is a pure function of the film frame (fractions allowed).
 // The figure lives in one plane that shows its white face to the south of the page, so every blow is thrown along the page's x axis or up and down.
 // Places are page px; `lift` is px above the floor: carried by the hip, hands and feet over the floor, and by `ground` on a thing he stands on.
-import { POSES, mixPose, toPage, type StandPose, type V3 } from '../finish/acting'
+import { POSES, STAND, mixPose, toPage, type StandPose, type V3 } from '../finish/acting'
 import { BLOWS } from '../../cursor/film/blows'
-import { feetFor } from '../../cursor/stand/rig'
 import { LAST } from '../tune'
 import { PARRIES } from './parries'
 import { SEATS } from './seats'
@@ -27,14 +26,11 @@ export function bossAt(f: number): { x: number; y: number } {
 
 // Where he starts (the feet of the power-up at ROUND2) and where he must stand when the charge takes over at ARMS.
 export const START = { x: 310, y: 481 } as const
-// Where round two leaves him: the feet of the stand the finish is built from (`LAST.stand` is the tip of that stand).
-const END_FEET = feetFor({ x: LAST.stand[0], y: LAST.stand[1] })
-export const MARK = { x: END_FEET.x, y: END_FEET.y } as const
-// The way there after the boss falls (beat 10): where the first leap touches down, the top of the second leap's bow, where he lands, and the feet he stands on from then on.
-const END = MARK
+// Where round two leaves him: the feet of the stand the finish is built from (`LAST.stand` is the tip of that stand). Read when asked, not when this file loads: the acting file takes this one in.
+export const MARK = { get x(): number { return LAST.stand[0] - STAND.tip[0] }, get y(): number { return LAST.stand[1] + STAND.tip[1] } }
+// The way there after the boss falls (beat 10): where the first leap touches down, the top of the second leap's bow, and the feet he stands on from the landing on.
 const TOUCH = { x: 735, y: 338 } as const
 const BOW = { x: 634, y: 532 } as const
-const LAND = { x: END_FEET.x + 15, y: END_FEET.y - 34 } as const
 const STOOD: [V2, V2] = [[-15, 0], [17, 0]]
 export const LANDED = 9644
 // His stand before the volley: on the place the first shell lands on (1316, 369), and 40 px or more from the stump of pillar.4 at (1384, 352).
@@ -120,7 +116,7 @@ function make(): Key[] {
     // The wind-up of an uppercut: the fist at the knee.
     upWind: S([-2, 15], 0.1, [[14, 36, 8], [8, 6, 8]], [1, 1], [[-24, 0], [22, 0]], { stretch: 0.9, strain: 0.6 }),
     // The uppercut at contact: the fist over the head, the body stretched after it, the feet off the floor.
-    upper: S([5, 34], -0.22, [[-24, 24, 4], [30, 78, 10]], [1, 1], [[-16, 2], [8, 12]], { pitch: [0.8, 0.5], stretch: 1.12, strain: 1 }),
+    upper: S([5, 34], -0.22, [[-24, 24, 4], [30, 78, 10]], [1, 1], [[-16, 2], [8, 12]], { pitch: [0.8, 0.5], stretch: 1.12, strain: 1, taut: 1 }),
     // A side kick: the wind-up (knee up) and the contact (the leg straight, the body leant away).
     kickWind: S([-4, 30], 0.3, [[-26, 44, 6], [10, 50, 8]], [1, 1], [[-10, 0], [12, 30]], { pitch: [0, 0.4], knees: [1, 1] }),
     kick: S([-6, 31], 0.72, [[-36, 36, 6], [-14, 56, 8]], [1, 1], [[-12, 0], [31, 45]], { pitch: [0, -0.5], strain: 0.8, stretch: 1.04 }),
@@ -128,7 +124,7 @@ function make(): Key[] {
     spinKick: S([-6, 32], 0.9, [[-40, 30, 6], [-22, 60, 8]], [1, 1], [[-16, 18], [31, 48]], { pitch: [0.6, -0.5], strain: 1, stretch: 1.05 }),
     // The heel raised over the head, and brought down.
     heelUp: S([0, 30], 0.42, [[-30, 40, 6], [26, 30, 6]], [1, 1], [[-10, 0], [12, 67]], { pitch: [0.8, -1.2], strain: 0.6 }),
-    heelDown: S([4, 32], -0.3, [[-28, 54, 6], [22, 60, 6]], [1, 1], [[-18, 14], [38, 22]], { pitch: [0.8, -0.7], strain: 1, stretch: 1.05 }),
+    heelDown: S([4, 32], -0.3, [[-28, 54, 6], [22, 60, 6]], [1, 1], [[-18, 14], [43, 21]], { pitch: [0.8, -0.7], strain: 1, stretch: 1.05 }),
     // Coiled under a thing, both hands on the floor.
     floorCoil: S([-4, 14], -0.9, [[8, 0, 4], [24, 0, 6]], [0, 0], [[-24, 0], [-8, 0]], { stretch: 0.9 }),
     // Upside down on the hands, both feet driven up.
@@ -417,6 +413,8 @@ function make(): Key[] {
   // leap south round its legs to the place the finish is built from. He comes down on his feet, his knees give, he skids 37 px on one hand and both feet,
   // and from 9644 his feet do not move again: he pushes himself up and is ready.
   const REST = { x: 1252, y: 347 } as const
+  // He lands 37 px short of the place and skids onto it.
+  const END = { x: MARK.x, y: MARK.y }, LAND = { x: END.x + 15, y: END.y - 34 }
   put(9565, 'crouch', REST.x - 12, REST.y, 0, -1, 'in')
   put(9573, 'crouch', REST.x, REST.y, 0, -1, 'out', { hands: [[6, 24, 8], [30, 4, 6]] })
   put(9582, 'spent', REST.x, REST.y, 0, -1, 'smooth', { puff: 0.7, hip: [2, 28.5], hands: [[-33, 27, 5], [39, 26, 5]] })
@@ -514,7 +512,7 @@ export const BLASTS: readonly { leave: number; land: number; to: V3; r: number; 
   shot(9532, 9535, 140, 0, CROWN, 19),
   shot(9535, 9538, -19, 0, 186, 19),
   shot(9537, 9540, 110, 0, CROWN, 20),
-  shot(9539, 9542, -106, 0, 189, 20),
+  shot(9539, 9542, -60, 0, 189, 20),
   shot(9541, 9544, 128, 0, CROWN, 21),
   shot(9550, 9552, 146, 0, CROWN, 36, true)
 ]
@@ -551,7 +549,8 @@ export function fightContacts(): Contact[] {
 export interface FightFx {
   ghosts: { pose: StandPose; a: number }[]
   blasts: { from: V3; to: V3; r: number; age: number; hit?: boolean }[]
-  hits: { x: number; y: number; z: number; r: number; age: number; life: number }[]
+  // `limb`: a fist or a shoe landed: a flash `r` px in radius on the contact frame only, behind the limb, and no ring. Without it (a blast): a flash and a swell that live `life` frames.
+  hits: { x: number; y: number; z: number; r: number; age: number; life: number; limb?: true }[]
 }
 
 // How far the fastest point of him went between two frames, page px.
@@ -566,9 +565,9 @@ function went(a: StandPose, b: StandPose): number {
   return most
 }
 const GHOST = { from: 26, full: 90, a: [0.44, 0.3, 0.18, 0.09], most: 4, gap: 0.8 } as const
-// A light blow of a flurry rings small and short (two rings at most in the air at once), a heavy one wide and long.
-// A punch or a kick flashes small (the fist is seen whole on it and the place it hits is not covered): 21 to 30 px for a light one, 29 to 38 for a heavy one (the shoe of the kick at 9249 was lost in a wider one). A blast bursts wide: it is far from him.
-const HIT = { long: 8, short: 4, heavy: 0.6, least: 16, light: 10, more: 22, lightMore: 36, blast: 24, blastMore: 70, parry: 24 } as const
+// A punch, a kick or a parry flashes for ONE frame, behind the fist or the shoe, and no wider than one and a half of it: the fist (about 12 px) and the shoe
+// (34 px long, 15 tall) stay dark and whole on it, and the frames after it hold the boss's sparks only. A blast bursts wide and lives `long` frames: it is far from him.
+const HIT = { long: 8, fist: 9, shoe: 13, blast: 24, blastMore: 70 } as const
 const BALL = { tail: 0.42, stays: 2 } as const
 
 // After-images, hand blasts and flashes at the points of impact, as a pure function of the film frame.
@@ -599,10 +598,10 @@ export function fightFxAt(film: number): FightFx {
   }
   const hits: FightFx['hits'] = []
   for (const b of BLOWS) {
-    const light = b.kind !== 'blast' && b.force < HIT.heavy, life = light ? HIT.short : HIT.long
-    if (film >= b.frame && film < b.frame + life) hits.push({ x: b.x, y: b.y, z: b.z, r: b.kind === 'blast' ? HIT.blast + HIT.blastMore * b.force : light ? HIT.light + HIT.lightMore * b.force : HIT.least + HIT.more * b.force, age: film - b.frame, life })
+    if (b.kind === 'blast') { if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.blast + HIT.blastMore * b.force, age: film - b.frame, life: HIT.long }) }
+    else if (film >= b.frame && film < b.frame + 1) hits.push({ x: b.x, y: b.y, z: b.z, r: b.kind === 'kick' ? HIT.shoe : HIT.fist, age: film - b.frame, life: 1, limb: true })
   }
-  for (const b of PARRIES) if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.parry, age: film - b.frame, life: HIT.long })
+  for (const b of PARRIES) if (film >= b.frame && film < b.frame + 1) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.fist, age: film - b.frame, life: 1, limb: true })
   return { ghosts, blasts, hits }
 }
 
