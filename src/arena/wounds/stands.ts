@@ -127,6 +127,10 @@ export function makeStands(kit: Kit): Stands {
   const axis = new THREE.Vector3()
   // Panes.
   const glass = paneCuts()
+  // Broken glass as glass: next to nothing on its faces, a thin bright line along its broken edge. No coloured fill.
+  const clear = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.82, 0.92, 0.95), transparent: true, opacity: GLASS.face, depthWrite: false, side: THREE.DoubleSide }))
+  const line = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.92, 0.98, 1), transparent: true, opacity: GLASS.line, depthWrite: false, side: THREE.DoubleSide }))
+  const lyingStuff = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.85, 0.94, 0.97), transparent: true, opacity: GLASS.lying, depthWrite: false, side: THREE.DoubleSide }))
   const flats = [keep(shardFlat(false)), keep(shardFlat(true))]
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at3 = new THREE.Vector3(), sc = new THREE.Vector3()
   const none = new THREE.Matrix4().makeScale(0, 0, 0)
@@ -134,7 +138,7 @@ export function makeStands(kit: Kit): Stands {
     const stages = g.sky.map((sky) => {
       const r = remains(sky)
       const group = new THREE.Group()
-      const faces = new THREE.Mesh(keep(r.faces), kit.tooth), edge = new THREE.Mesh(keep(r.edge), kit.glassEdge)
+      const faces = new THREE.Mesh(keep(r.faces), clear), edge = new THREE.Mesh(keep(r.edge), line)
       faces.renderOrder = 4
       edge.renderOrder = 5
       group.add(faces, edge)
@@ -145,7 +149,7 @@ export function makeStands(kit: Kit): Stands {
     })
     const lying = [false, true].map((three, k) => {
       const mine = g.shards.filter((s) => s.three === three)
-      const mesh = new THREE.InstancedMesh(flats[k]!, kit.shard, Math.max(1, mine.length))
+      const mesh = new THREE.InstancedMesh(flats[k]!, lyingStuff, Math.max(1, mine.length))
       mesh.frustumCulled = false
       mesh.renderOrder = 4
       mesh.visible = false

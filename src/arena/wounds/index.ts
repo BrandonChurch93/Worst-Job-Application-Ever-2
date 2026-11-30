@@ -10,7 +10,7 @@ import { studio } from '../../post/studio'
 import type { Emitter } from '../../real/types'
 import { lavaAt } from '../lava'
 import { slabMatrix } from '../lava/slabs'
-import { underlit } from '../lava/under'
+import { UNDER, underlit } from '../lava/under'
 import { ARENA, EYE, PAGE, SLABS } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import type { Kit } from '../props'
@@ -25,7 +25,8 @@ export interface FilmWounds { object: THREE.Group; pose(view: BossView, upright?
 // Where the room's one soft light comes from, in the arena's frame: the upper left.
 const KEY = new THREE.Vector3(-0.65, 0.6, 0.55).normalize()
 // The colours of what gives no light: the page's ceramic where it broke, what a blast chars, soot.
-const CERAMIC = [0.84, 0.83, 0.81] as const
+// The floor's own grey, for the tops of what breaks off it; no warm tint.
+const CERAMIC = [0.7, 0.71, 0.73] as const
 const CHAR = [0.15, 0.13, 0.12] as const
 const SOOT = [0.03, 0.026, 0.025] as const
 // Things that give no light keep at least this much of their colour in the dark room, so a hole stays darker than the dark floor and is still a hole.
@@ -321,7 +322,8 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
 
   // The meshes, slab by slab.
   // What is thrown takes the lava's light from below, as the arena helper's standing things do.
-  const lit = keep(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.66, metalness: 0, specularIntensity: 0.45, flatShading: true }))))
+  // (a weak share of it: at full strength pale stone turns tan)
+  const lit = keep(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.8, metalness: 0, specularIntensity: 0.25, flatShading: true })), undefined, UNDER.strength * 0.3))
   const box = keep(pieceGeometry())
   const piece = keep(pieceStuff(KEY))
   const puff = keep(puffStuff())
