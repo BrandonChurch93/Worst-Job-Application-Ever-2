@@ -1,6 +1,6 @@
 // The acting of the standing arrow in the power-up, the finishing blast and the last moment, as plain numbers.
 // Everything is a pure function of the marks (view times at which a thing began) and the view time. No clock, no random.
-import { filmFrameNow } from '../film/cues'
+import { CUE, SCENE, filmFrameNow } from '../film/cues'
 import { BREAKS } from '../look1/pose'
 import { POSES, STAND, WALK, at, bodyAt, clamp01, feetFor, fromPage, inCubic, longArms, mixPose, outBack, outCubic, smooth, span, stepsBy, toPage, walkPose, type StandPose, type V3 } from '../../cursor/stand/rig'
 
@@ -265,8 +265,8 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
   return { quick, end: whole - tail * quick, over: whole }
 }
 
-// The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn.
-export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 1.8, pump: 3.2, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.18, ground: 0.25, full: 0.35 } as const
+// The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn. `stands`: seconds from POWERUP, as the fists go up, to the flame standing full.
+export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 1.8, pump: 3.2, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.18, ground: 0.25, full: 0.35, stands: 0.72 } as const
 function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
   const F = FILM_POWER
   const up = span(t, POWER.dip[0], POWER.up[0])
@@ -312,7 +312,8 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
     fx.full = FILM_POWER.full
   }
   const u = (now - end) / plan.quick
-  if (u < 0) fx.aura = 0.12 + 0.88 * build
+  const film = filmFrameNow()
+  if (u < 0) fx.aura = film !== null ? Math.max(0.12 + 0.88 * build, smooth(span((film - CUE.POWERUP) / SCENE.fps, 0, FILM_POWER.stands))) : 0.12 + 0.88 * build
   else {
     // The burst: everything flung open for a moment, then let go.
     const open: StandPose = { ...POSES.power, hip: [0, 33], stretch: 1.09, hands: [[-52, 70, 6], [54, 72, 6]], puff: 0.8, tremble: 0.2 }

@@ -14,6 +14,8 @@ export interface BodyUniforms {
   uDeep: { value: number }
   // How much of the gold's warmth the edge takes: 0 everywhere but in the film's fight.
   uWarm: { value: number }
+  // A small red glow in the middle of the soot: 0 everywhere but in the film's fight.
+  uEmber: { value: number }
   // pale, heat, char, melt
   uState: { value: THREE.Vector4 }
   // crack, seam, the number of strips the seams are drawn for, time
@@ -66,6 +68,7 @@ export function bodyUniforms(): BodyUniforms {
     uOwn: { value: 0 },
     uDeep: { value: 0 },
     uWarm: { value: 0 },
+    uEmber: { value: 0 },
     uState: { value: new THREE.Vector4() },
     uMarks: { value: new THREE.Vector4() },
     uCut: { value: new THREE.Vector2(-6.1, 1.4) },
@@ -284,7 +287,9 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
     wjaTilt += grain * 12.0 * crust;
     wjaGlow += vec3( 0.2, 0.195, 0.185 ) * glint * crust;
     float coal = crust * smoothstep( front - 1.3, front - 0.2, ragged ) * smoothstep( 0.66, 0.8, fine.b * 0.55 + mid.g * 0.6 );
-    wjaGlow += vec3( 1.3, 0.42, 0.05 ) * coal * 1.2;
+    wjaGlow += vec3( 1.3, 0.42, 0.05 ) * coal * 1.2 * ( 1.0 - step( 0.0001, uOwn ) );
+    float heart = exp( -pow( ( ragged - front * 0.5 ) / max( front * 0.24, 0.05 ), 2.0 ) ) * crust * ( 0.55 + 0.45 * smoothstep( 0.3, 0.7, fine.b * 0.6 + mid.g * 0.5 ) );
+    wjaGlow += vec3( 1.25, 0.16, 0.02 ) * heart * uEmber * 1.6;
   }
 
   // Heat: the enamel glows from inside, deep red at the tip, through orange to a pale warm white where it dies out.
@@ -400,7 +405,7 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       '#include <begin_vertex>',
       '#include <begin_vertex>\nvRest = aRest;\nvInk = aInk;\nvInset = aInset;\nvAcross = normalize( normalMatrix * vec3( 1.0, 0.0, 0.0 ) );\nvDown = normalize( normalMatrix * vec3( 0.0, -1.0, 0.0 ) );'
     )
-    shader.fragmentShader = ('uniform float uOwn;\nuniform float uDeep;\nuniform float uWarm;\nuniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
+    shader.fragmentShader = ('uniform float uOwn;\nuniform float uDeep;\nuniform float uWarm;\nuniform float uEmber;\nuniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
       .replace(ROOM_LIGHT, LIT)
       .replace('#include <lights_fragment_end>', SEALED + '#include <lights_fragment_end>')
       .replace('#include <opaque_fragment>', SEALED_TOP + '#include <opaque_fragment>')

@@ -31,6 +31,8 @@ export interface BodyLook {
   deep?: number
   // How much of the gold's warmth the edge takes in the film's fight. None when absent.
   warm?: number
+  // A small red glow in the middle of the soot at the tip, in the film's fight. None when absent.
+  ember?: number
   // Length along the arrow, 1 at rest. The body keeps its volume.
   stretch: number
   // Curl of the tail to one side, -1 to 1.
