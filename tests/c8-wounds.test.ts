@@ -25,7 +25,8 @@ describe('the wounds of the boss arena in the film', () => {
       expect(o.y).toBeCloseTo(PAGE.h / 2 - b.y, 6)
       expect(o.slab).toBe(slabAt(b.x, b.y))
     }
-    expect(HOLES.every((o) => o.born >= CUE.STRAFE && o.born <= CUE.FALL)).toBe(true)
+    // The last is the crater where the boss comes down (the row fall.0, at DOWN).
+    expect(HOLES.every((o) => o.born >= CUE.STRAFE && o.born <= CUE.DOWN)).toBe(true)
   })
 
   it('gives every hole an outline of its own, and no two the same', () => {
@@ -272,7 +273,7 @@ describe('the wounds of the boss arena in the film', () => {
     }
   })
 
-  it('leaves every broken pane jagged remains: tall toward its ends with a hole where the shot went through, then low teeth after the blast, and shards that stay', () => {
+  it('leaves every broken pane jagged remains: low and broken toward its ends with a hole where the shot went through, then low teeth after the blast, and shards that stay', () => {
     const panes = paneCuts()
     expect(panes.length).toBe(PANES.length)
     const high = ARENA.pane.high
@@ -295,7 +296,9 @@ describe('the wounds of the boss arena in the film', () => {
       }
       const at = (sky: [number, number][], from: number, to: number): number[] => sky.filter(([s]) => s >= from && s <= to).map(([, z]) => z)
       expect(Math.max(...at(after, g.cross - GLASS.shot.gap, g.cross + GLASS.shot.gap))).toBeLessThan(high * 0.12)
-      expect(Math.max(...after.map(([, z]) => z))).toBeGreaterThan(high * 0.6)
+      // The Builder's word, 6:01 AM MT: a shot pane comes down; no strip of it is left standing tall.
+      expect(Math.max(...after.map(([, z]) => z))).toBeLessThan(high * 0.45)
+      expect(Math.max(...after.map(([, z]) => z))).toBeGreaterThan(high * 0.15)
       expect(Math.max(...at(last, -g.long * 0.4, g.long * 0.4))).toBeLessThan(high * 0.7)
       expect(at(last, -g.long * 0.4, g.long * 0.4).filter((z) => z < high * 0.14).length).toBeGreaterThan(10)
       expect(g.shards.length).toBe(GLASS.shards * 2)

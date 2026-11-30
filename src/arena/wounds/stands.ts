@@ -161,7 +161,7 @@ export function makeStands(kit: Kit): Stands {
   const bodies = cuts.map((c, n) => {
     const top = (u: number, v: number): number => faceAt(c, u, v)
     const hot = c.how === 'cut'
-    const faceStuffOf = hot ? keep(faceStuff(c.born, CUT.cool, CUT.kept)) : kit.broken
+    const faceStuffOf = hot ? keep(faceStuff(c.born, CUT.cool, CUT.kept, P.side / 2)) : kit.broken
     const stump = new THREE.Group()
     stump.position.set(c.x, c.y, 0)
     stump.add(new THREE.Mesh(keep(walls(P.side, () => 0, top)), kit.standing), new THREE.Mesh(keep(face(P.side, top, hot ? 9 : 0, true)), faceStuffOf))

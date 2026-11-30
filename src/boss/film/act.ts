@@ -23,7 +23,7 @@ export function headingAt(frame: number): number | null {
   return deg * RAD
 }
 
-export const SLAMS = { rise: 10, held: 4, strike: 2, settle: 8, lift: 150, back: 0.14, leg: 250, reach: 150, dip: 34 } as const
+export const SLAMS = { rise: 10, held: 4, strike: 2, settle: 8, lift: 230, back: 0.14, leg: 300, reach: 150, dip: 34 } as const
 export const FALLS = { legs: [0, 8, 24, 32], buckle: 10, nose: 0.3, roll: 0.1, drop: 36, flat: 0.03, bounce: 13, spring: 5, slide: 0.45, flop: 1.25, loose: 10, swing: 0.9, droop: 0.55, slow: 0.42, die: 26 } as const
 
 export function slamAt(frame: number): { lift: number; leg: number; dip: number } {
