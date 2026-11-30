@@ -26,8 +26,22 @@ export const lavaSurge = { value: new THREE.Vector4(0, 0, 1, 0) }
 // The finishing blast over the lava: its line on the floor (from x, y to x, y), how far to each side the lava flares (px) and how strong it is now.
 export const lavaBeamLine = { value: new THREE.Vector4(0, 0, 1, 0) }
 export const lavaBeamK = { value: new THREE.Vector2(1, 0) }
-// What a stuff of lava needs to flare by all three.
-export const flareUniforms = (): Record<string, THREE.IUniform> => ({ uShock: lavaShock, uShockBand: lavaShockBand, uSurge: lavaSurge, uBeamLine: lavaBeamLine, uBeamK: lavaBeamK })
+// The band beside the finishing cut that is kept free of lava and of its glow once the beam is gone (the Builder, 3:08 PM MT: at the end
+// the approved picture rules, a pale floor and one dark scorched band): the cut's line on the floor (from x, y to x, y), inside how many px
+// of it nothing of the lava is left, by how many px it is whole again, and how far the band has come (0 not at all, 1 wholly).
+export const lavaCutLine = { value: new THREE.Vector4(0, 0, 1, 0) }
+export const lavaCutK = { value: new THREE.Vector3(1, 2, 0) }
+// How much of the lava is left at a place of the floor (the room's own measure) by that band: 1 outside it, 0 inside it once it has come.
+export function lavaCutAt(x: number, y: number): number {
+  const l = lavaCutLine.value, k = lavaCutK.value
+  if (k.z <= 0) return 1
+  const ex = l.z - l.x, ey = l.w - l.y
+  const u = Math.min(1, Math.max(0, ((x - l.x) * ex + (y - l.y) * ey) / Math.max(1, ex * ex + ey * ey)))
+  const t = Math.min(1, Math.max(0, (Math.hypot(x - l.x - ex * u, y - l.y - ey * u) - k.x) / Math.max(1, k.y - k.x)))
+  return 1 - k.z * (1 - t * t * (3 - 2 * t))
+}
+// What a stuff of lava needs to flare by all three, and to leave the band beside the cut.
+export const flareUniforms = (): Record<string, THREE.IUniform> => ({ uShock: lavaShock, uShockBand: lavaShockBand, uSurge: lavaSurge, uBeamLine: lavaBeamLine, uBeamK: lavaBeamK, uCutLine: lavaCutLine, uCutK: lavaCutK })
 // The rings of dust that run out from the arrow's feet now (the room's own measure): what they pass bends away from him.
 let waveList: { x: number; y: number; r: number; k: number }[] = []
 let waveBand = 1
@@ -67,6 +81,15 @@ uniform vec2 uShockBand;
 uniform vec4 uSurge;
 uniform vec4 uBeamLine;
 uniform vec2 uBeamK;
+uniform vec4 uCutLine;
+uniform vec3 uCutK;
+// How much of the lava is left here by the band beside the finishing cut: 1 outside it, 0 inside it once it has come.
+float lavaCut( vec2 at ) {
+  if ( uCutK.z <= 0.0 ) return 1.0;
+  vec2 e = uCutLine.zw - uCutLine.xy;
+  float u = clamp( dot( at - uCutLine.xy, e ) / max( dot( e, e ), 1.0 ), 0.0, 1.0 );
+  return 1.0 - uCutK.z * ( 1.0 - smoothstep( uCutK.x, uCutK.y, length( at - uCutLine.xy - e * u ) ) );
+}
 float lavaFlare( vec2 at ) {
   float f = 0.0;
   float gone = uShock.z - length( at - uShock.xy );
@@ -90,6 +113,9 @@ export const woundLamps = {
   at: { value: Array.from({ length: WOUND_LAMPS }, () => new THREE.Vector4(0, 0, 0, 1)) },
   rgb: { value: Array.from({ length: WOUND_LAMPS }, () => new THREE.Vector3(0, 0, 0)) }
 }
+
+// What goes of the lava's heat, its fires and its light when it has died down after the finishing beam (0 nothing, 1 all of it).
+export const LAVA_DULL = 0.9
 
 export const UNDER = {
   colour: [1, 0.34, 0.05] as const,

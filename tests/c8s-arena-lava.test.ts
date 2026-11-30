@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { CUE, SCENE } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
+import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
 import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
+import { finishBeamAt } from '../src/boss/film/beam'
+import { lavaCutAt, lavaCutK, lavaCutLine } from '../src/arena/lava/under'
 import { KEEP, nearStand } from '../src/arena/clear'
 import { shockAt } from '../src/boss/film/act'
 import { FIRE } from '../src/arena/lava/fire'
@@ -40,15 +42,47 @@ describe('the lava in the seams, by film frame', () => {
     }
     expect(fill).toBe(1)
     expect(spill).toBeCloseTo(1, 6)
-    expect(cool).toBeCloseTo(LAVA.coolAtEnd, 6)
+    expect(cool).toBeCloseTo(LAVA.dies.to, 6)
   })
-  it('stands at the brim under the finishing beam and cools only in the walk', () => {
+  it('stands at the brim and molten while the finishing beam burns, and dies down to dull embers in about two seconds from the cue the beam is gone at', () => {
     expect(lavaAt(CUE.FIRE).fill).toBe(1)
     expect(lavaAt(CUE.FIRE).cool).toBe(0)
-    expect(lavaAt(CUE.WALK).cool).toBe(0)
-    expect(lavaAt(CUE.PRESS).cool).toBeGreaterThan(0.4)
-    expect(lavaAt(SCENE.last).cool).toBeLessThan(0.7)
+    expect(LAVA.dies.from).toBe('GONE')
+    expect(lavaAt(CUE.GONE).cool).toBe(0)
+    // Fast at first: a second after, most of it has gone.
+    expect(lavaAt(CUE.GONE + SCENE.fps).cool).toBeGreaterThan(0.7 * LAVA.dies.to)
+    expect(lavaAt(CUE.GONE + LAVA.dies.seconds * SCENE.fps).cool).toBeCloseTo(LAVA.dies.to, 6)
+    expect(lavaAt(CUE.PRESS).cool).toBeCloseTo(LAVA.dies.to, 6)
+    // Dull, not out: it stays to the end of the scene.
+    expect(LAVA.dull).toBeGreaterThan(0.8)
+    expect(LAVA.dull).toBeLessThan(1)
+    expect(lavaAt(SCENE.last).on).toBe(true)
     expect(lavaAt(CUE.PRESS).spill).toBeCloseTo(1, 6)
+  })
+  it('leaves a band beside the finishing cut when the beam is gone: no lava within about 220 px of the cut on each side, whole again by about 300 px, from behind the hands to the far end of the cut', () => {
+    const band = blastBand()!, line = blastLine()!
+    expect(band.inner).toBeGreaterThan(200)
+    expect(band.inner).toBeLessThan(240)
+    expect(band.outer).toBeGreaterThan(280)
+    expect(band.outer).toBeLessThan(320)
+    // It ends where the cut ends and begins behind the hands, on the cut's own line.
+    expect(band.to).toEqual(line.to)
+    const hands = finishBeamAt(CUE.FIRE + 12)!
+    const ex = band.to.x - band.from.x, ey = band.to.y - band.from.y, long = Math.hypot(ex, ey)
+    const along = ((hands.x - band.from.x) * ex + (hands.y - band.from.y) * ey) / long
+    expect(along).toBeGreaterThan(LAVA.answer.blast.band.back - 30)
+    expect(along).toBeLessThan(LAVA.answer.blast.band.back + 30)
+    expect(Math.abs((hands.x - band.from.x) * ey - (hands.y - band.from.y) * ex) / long).toBeLessThan(40)
+    // As the stuffs and the posed things read it: nothing left on the line, all of it left far from it, nothing taken while the band has not come.
+    const w = (p: { x: number; y: number }): [number, number] => [p.x - 960, 540 - p.y]
+    lavaCutLine.value.set(...w(band.from), ...w(band.to))
+    lavaCutK.value.set(band.inner, band.outer, 1)
+    const mid = { x: (band.from.x + band.to.x) / 2, y: (band.from.y + band.to.y) / 2 }
+    expect(lavaCutAt(...w(mid))).toBe(0)
+    expect(lavaCutAt(...w({ x: mid.x, y: mid.y - band.inner + 5 }))).toBeLessThan(0.02)
+    expect(lavaCutAt(...w({ x: mid.x, y: mid.y - band.outer - 20 }))).toBe(1)
+    lavaCutK.value.z = 0
+    expect(lavaCutAt(...w(mid))).toBe(1)
   })
 })
 

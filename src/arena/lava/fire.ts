@@ -8,7 +8,7 @@ import { ARENA, EYE, PAGE, SEAMS } from '../layout'
 import { KEEP, nearStand } from '../clear'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import { SLAB, slabAt, slabCarry } from './slabs'
-import { FLARE_GLSL, flareAtPlace, flareUniforms, lavaBeamK, lavaBeamLine, lavaSurge } from './under'
+import { FLARE_GLSL, LAVA_DULL, flareAtPlace, lavaCutAt, flareUniforms, lavaBeamK, lavaBeamLine, lavaSurge } from './under'
 
 // Every number of it. Places in page px, times in seconds.
 export const FIRE = {
@@ -66,7 +66,7 @@ export const FIRE = {
     // Its billows: the smallest and the largest a lump may be along the column (px). The share of its height its foot is lit over.
     lump: [44, 210] as readonly [number, number], lit: 0.36,
     // soft: the share of its half width over which its body fades out at its outline.
-    soft: 0.42,
+    soft: 0.27,
     // How short a column may stand in the picture (leaning toward the lens) and its billows still be drawn round.
     squash: [0.22, 3] as readonly [number, number],
     // The far side: how far behind the boss (px of depth from the lens) a column's foot must stand to be drawn at all, and whole.
@@ -168,14 +168,14 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         float plate = 0.015 + 0.05 * id + ( 0.08 + 0.3 * vent ) * edgeGlow * ( 0.25 + 0.75 * vent );
         float heat = max( max( crack * ( 0.18 + 0.8 * vent ), bare * ( 0.6 + 0.3 * lavaFbm( vAt / 40.0 + drift / 30.0 ) ) ), plate );
         heat = max( heat, lavaBubbles( q, uTime ) * ( 0.25 + 0.75 * vent ) );
-        heat *= 1.0 - 0.55 * uCool;
+        heat *= ( 1.0 - 0.86 * uCool ) * mix( 0.06, 1.0, lavaCut( vAt ) );
         // The roar's shock: the lake under the slabs flares with the seams as the ring passes over it.
         float flare = lavaFlare( vAt );
         float calm = heat;
         heat = mix( heat, max( heat, 0.42 + 0.3 * vent + 0.2 * crack ), 0.85 * flare );
         vec3 c = lavaRamp( clamp( heat, 0.0, 1.0 ) ) * ( 0.62 + 0.38 * uRoom );
-        c += vec3( 0.0, 0.2, 0.55 ) * smoothstep( 0.88, 1.0, calm );
-        c += vec3( 1.0, 0.28, 0.02 ) * flare * ( 0.45 + 0.55 * uRoom );
+        c += vec3( 0.0, 0.2, 0.55 ) * smoothstep( 0.88, 1.0, calm ) * ( 1.0 - uCool ) * lavaCut( vAt );
+        c += vec3( 1.0, 0.28, 0.02 ) * flare * ( 0.45 + 0.55 * uRoom ) * lavaCut( vAt );
         gl_FragColor = vec4( c, 1.0 );
       }`,
     toneMapped: false,
@@ -506,7 +506,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         float fine = lavaFbm( vec2( X, Y ) / ( cell * 0.55 ) + vec2( 3.1 + vRib.z * 5.0, 1.7 ) );
         // Where a billow is lit: its upper side lighter, its under side darker (and lit by the lava at the foot).
         float under = clamp( 0.5 - ( big - lavaFbm( q + vec2( 0.0, 0.28 ) ) ) * 3.2, 0.0, 1.0 );
-        float edge = clamp( 0.6 + 0.72 * ( big - 0.5 ) + 0.2 * ( fine - 0.5 ), 0.2, 0.97 );
+        float edge = clamp( 0.6 + 0.95 * ( big - 0.5 ) + 0.26 * ( fine - 0.5 ), 0.2, 0.97 );
         float across = abs( vRib.x );
         float rim = across / edge;
         float body = ( 1.0 - smoothstep( edge - ${C.soft.toFixed(2)}, edge, across ) ) * ( 0.62 + 0.38 * fine );
@@ -526,7 +526,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         c *= 0.35 + 0.65 * uDim;
         // The lava lights its foot from below over the first fifth of its height: the underside of every billow.
         float foot = 1.0 - smoothstep( 0.0, ${C.lit.toFixed(3)}, up );
-        c += vec3( 1.5, 0.42, 0.05 ) * uGlow * ( foot * foot * ( 0.3 + 0.8 * smoothstep( 0.1, 0.9, under ) * smoothstep( 0.2, 1.0, rim ) ) + 0.1 * exp( - up * 5.0 ) * under );
+        c += vec3( 1.5, 0.42, 0.05 ) * uGlow * ( foot * foot * ( 0.3 + 0.8 * smoothstep( 0.1, 0.9, under ) * smoothstep( 0.2, 1.0, rim ) ) + 0.24 * exp( - up * 3.0 ) * smoothstep( 0.35, 0.9, under ) );
         gl_FragColor = vec4( c * a, a );
       }`,
     transparent: true,
@@ -612,7 +612,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
           // The ring of dust bends what burns; it lights nothing.
           const kick = Math.max(g.seam ? fl.ring : 0, g.seam ? fl.surge : 0, fl.beam)
           const more = Math.max(g.seam ? f.roar * fl.ring : 0, g.seam ? f.pulse * fl.surge : 0, f.blast * fl.beam)
-          const burn = Math.max(t2 > 0 ? ringAt(frame, g.r, g.stays) : 0, kick) * (1 - 0.5 * s.cool)
+          const burn = Math.max(t2 > 0 ? ringAt(frame, g.r, g.stays) : 0, kick) * (1 - LAVA_DULL * s.cool) * lavaCutAt(wx(g.x), wy(g.y))
           if (burn < f.out || (g.kept && frame >= CUE.DOWN)) {
             m4.makeScale(0, 0, 0)
             flames.setMatrixAt(g.id, m4)
@@ -641,7 +641,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
       const tr = (frame - CUE.ROUND2) / SCENE.fps
       embers.visible = tr > 0
       if (tr > 0) {
-        const many = clamp01(0.25 + 0.75 * s.fill) * (1 - 0.5 * s.cool)
+        const many = clamp01(0.25 + 0.75 * s.fill) * (1 - LAVA_DULL * s.cool)
         for (let i = 0; i < E.count; i++) {
           const life = E.life[0] + (E.life[1] - E.life[0]) * hash(seed, i, 61)
           const phase = hash(seed, i, 62) * life
@@ -696,7 +696,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
           m4.compose(at, turn, size)
           ash.setMatrixAt(i, m4)
           const thick = smooth(age / 0.6) * Math.pow(1 - age / life, 1.1) * clamp01(s.spill * 2.2) * 0.85
-          ash.setColorAt(i, tint.setRGB(thick, Math.exp(-z / 260) * (1 - 0.6 * s.cool), h2))
+          ash.setColorAt(i, tint.setRGB(thick, Math.exp(-z / 260) * (1 - LAVA_DULL * s.cool), h2))
         }
         ash.instanceMatrix.needsUpdate = true
         if (ash.instanceColor) ash.instanceColor.needsUpdate = true
@@ -710,7 +710,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         colStuff.uniforms.uBlowK!.value = C.blownBy * lavaBeamK.value.y
         colStuff.uniforms.uOn!.value = risen
         colStuff.uniforms.uDim!.value = roomDimNow()
-        colStuff.uniforms.uGlow!.value = (1 - 0.6 * s.cool) * (0.4 + 0.6 * room)
+        colStuff.uniforms.uGlow!.value = (1 - LAVA_DULL * s.cool) * (0.4 + 0.6 * room)
         if (boss) where(wx(boss.x), wy(boss.y), C.bossHigh, colStuff.uniforms.uBoss!.value as THREE.Vector3)
         colStuff.uniforms.uBossR!.value = boss ? C.boss : 0
         if (arrow) where(wx(arrow.x), wy(arrow.y), 20, colStuff.uniforms.uArrow!.value as THREE.Vector3)
