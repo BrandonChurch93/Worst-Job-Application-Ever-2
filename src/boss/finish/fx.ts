@@ -176,6 +176,8 @@ function duskStuff(): THREE.ShaderMaterial {
 
 // Half the room between the two palms and inside the fingers, in the figure's own px: the white middle of the ball is no larger.
 const CAGE = 9
+// px behind the beam's root, away from a low lens, at which the fire's flare stands: the hands are in front of it and hide it.
+const FLARE_BACK = 34
 
 function ballStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -695,6 +697,13 @@ export function makeFinishFx(): FinishFx {
       f.uHalo!.value = 0.1
       f.uCore!.value = Math.min(0.1, (CAGE * big * 2) / (f.uSize!.value as number))
       flare.position.set(b.x - 960, 540 - b.y, b.z + 2)
+      const low = fx.lens && fx.lens.low > 0.5 ? fx.lens : null
+      flareMat.depthTest = low !== null
+      if (low) {
+        const dx = b.x - 960 - low.eye[0], dy = 540 - b.y - low.eye[1], dz = b.z + 2 - low.eye[2]
+        const back = (FLARE_BACK * big) / Math.max(1, Math.hypot(dx, dy, dz))
+        flare.position.set(b.x - 960 + dx * back, 540 - b.y + dy * back, b.z + 2 + dz * back)
+      }
       const s = (0.4 + 0.6 * b.power) * b.open * (0.92 + 0.08 * Math.sin(time * 61))
       const c = Math.cos(b.aim)
       const sn = Math.sin(b.aim)
