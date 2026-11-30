@@ -286,7 +286,9 @@ export function makePage(): PageLogic {
     const v = view()
     const low = shotNow()
     const r = raising()
-    if (!LOOK1_ON || !v || (r < 0 && s.fin.arms < 0)) return null
+    const ff = filmFrameNow()
+    const fighting = s.mode === 'film' && ff !== null && ff >= CUE.ROUND2 && ff < CUE.ARMS
+    if (!LOOK1_ON || !v || (r < 0 && s.fin.arms < 0 && !fighting)) return null
     const m = s.fin
     const b = buttonAt(v)
     const w = rising()
