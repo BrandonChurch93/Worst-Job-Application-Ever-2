@@ -164,7 +164,7 @@ function rest(px: number, py: number, salt: number, born: number): { x: number; 
   return at
 }
 // A thrown piece: where it starts, where it comes to rest and stays, its size, the seconds it is in the air and how high it goes.
-export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number; glass?: boolean; gone?: number; streak?: number }
+export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number; glass?: boolean; gone?: number; streak?: number; plate?: boolean }
 export function rubbleOf(o: Hole, n: number): Lump[] {
   const big = o.kind !== 'pit'
   const R = WOUND.rubble

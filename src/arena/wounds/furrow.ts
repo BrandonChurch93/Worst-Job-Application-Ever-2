@@ -31,7 +31,9 @@ export const FURROW = {
   // (The Builder, 3:46 PM MT: ONE long narrow channel running THROUGH the place of the button and on beyond it.) Inside the button's keep the channel is not cut: it goes on flat, the same dark bed and torn pale lips
   // painted on the floor under the button (furrowUnder), as wide as the trough beside it. The lips do not close toward the button any more; only the depth does.
   // fill: a crater within this many px of the blast's line is laid flat by it (the Builder, 3:21 and 3:46 PM MT: the round disc with a ring above the button goes), `fillAfter` frames after the fire.
-  fill: 220, fillAfter: 16,
+  fill: 310, fillAfter: 16,
+  // rest: what the finishing beam throws breaks where it lands (the Builder, 4:44 PM MT: the ground round the cut a pale floor, not a grey heap): the largest piece left of it, px.
+  rest: 20,
   // (The Builder, 2:56 and 3:46 PM MT: a bright torn lip that runs ahead of the beam's head; the lip glows white-blue at the head as it travels.) The floor tears open `lead` frames before the head's front is there;
   // the lips glow from the tear back to `long` px behind the head.
   // The lip the lenses see is the one at the beam's skin, where the tube meets the floor (the trough's own lips lie under the beam's body): short torn pieces of white-blue light on the floor on both sides,
@@ -64,19 +66,21 @@ export const FURROW = {
   plate: { every: 32, high: [40, 120], tip: [0.55, 1.05], wide: [50, 110], thick: [9, 15], late: [0, 5], gap: 6, grow: 64 },
   // The bow wave: plates in front of the hands that lift and fly out to both sides with the beam's head over its first `frames` frames: how many, their size, how far out, how high, the seconds in the air.
   // (The Builder, 2:56 PM MT: not clumps of rock hanging over the beam; a spray thrown forward and outward along the beam's direction, more and smaller pieces, each with a motion streak. `streak`: frames of its way each is drawn out by.)
-  bow: { frames: 12, reach: 280, near: 30, forward: 260, count: 72, streak: 2, size: [10, 54], out: [120, 340], high: [70, 220], air: [0.5, 0.9] },
+  bow: { frames: 12, reach: 280, near: 14, forward: 260, count: 28, streak: 2, size: [10, 84], out: [120, 340], high: [70, 220], air: [0.5, 0.9] },
   // A chunk thrown off every `every` frames while the beam burns: size, how far out from the lip, how high, seconds in the air. near: the share of them thrown from the first `nearBy` px past the beam's root, where the film's low lens looks.
   // sweep: what of the older wreck lies within this share of the furrow's half width is gone when the head passes.
-  chunk: { every: [3, 5], group: 7, size: [10, 56], out: [50, 300], high: [60, 220], air: [0.45, 0.95], near: 0.5, nearBy: 260, small: 0.4 },
+  chunk: { every: [3, 5], group: 3, size: [10, 56], out: [50, 300], high: [60, 220], air: [0.45, 0.95], near: 0.5, nearBy: 260, small: 0.4 },
   // The wake (the Builder, 11:26 AM MT: along both sides slabs lift, tip and are thrown up and outward as the head passes): a slab from each lip at each step, the frame the head passes it or up to `late` frames after; the share of places that throw none.
   // (The Builder, 3:46 PM MT: plates of the floor thrown up and outward along BOTH lips in a wave that follows the head of the beam: many pieces of many sizes, not one slab.) `each` from each lip at each step,
   // most of them small and a few large; they stay low enough to be lit by the beam.
-  wake: { each: 2, size: [9, 66], out: [50, 250], high: [45, 190], air: [0.45, 0.95], late: 3, skip: 0.12 },
+  // (The Builder, 4:44 PM MT: fewer and larger, with thickness and a dark underside, three sizes, rising as one wave just behind the head of the beam and falling behind it. Not a cloud of splinters.)
+  // sizes: the three sizes of plate, px; share: how many of ten are small, and small or middle.
+  wake: { each: 1, size: [8, 92], sizes: [[18, 26], [36, 50], [68, 96]], share: [0.45, 0.82], out: [50, 250], high: [60, 170], air: [0.5, 0.78], late: 3, skip: 0.22 },
   // Dust thrown out from the lips while the beam burns: one puff every `dustEvery` frames.
   // (The Builder, 2:09 PM MT: pale dust thrown up.) In front of the hands every other puff rises over the lip away from the lens, `plume` px over the floor, so that it stands pale over the beam.
   dustEvery: 3, dustSize: [60, 120], plume: [30, 230],
   // A burst along the furrow at each of the boss's breaks: how many pieces, their size, how far, how high; the dust.
-  burst: { pieces: 16, size: [16, 56], out: [70, 340], high: [90, 300], air: [0.5, 0.95], dust: 5, dustSize: [70, 120] },
+  burst: { pieces: 8, size: [16, 56], out: [70, 340], high: [90, 300], air: [0.5, 0.95], dust: 5, dustSize: [70, 120] },
   // What stays: smoke along it after the beam is gone (one every `smoke` px), glass on the lips (one every `glass` px, its length), slag on the lips (one every `slag` px, its size).
   smoke: 130, smokeSize: [22, 40], smokeHigh: [170, 300], glass: 170, pane: [38, 66], slag: 26, lump: [12, 38],
   // Nothing thrown comes to rest within this many px of the line the arrow walks from its stand to the button.
@@ -325,6 +329,11 @@ function awayAt(s: Rut, frame: number): number {
   if (!lens || s.d > furrowFar()[0]!.d + FURROW.bow.reach) return 0
   return (lens.x - PAGE.w / 2 - s.x) * s.nx + (PAGE.h / 2 - lens.y - s.y) * s.ny > 0 ? -1 : 1
 }
+// (The Builder, 4:44 PM MT: you keep your own rubble off the width of the cut on both sides of the button.) Does a piece of this half size at rest reach onto the cut's own width, anywhere along it, the button's place included?
+export function onCut(x: number, y: number, half: number): boolean {
+  for (const s of [...furrow(), ...furrowUnder()]) if (Math.hypot(x - s.x, y - s.y) < s.half + half) return true
+  return false
+}
 function thrown(seed: number, from: { x: number; y: number }, s: Rut, side: number, born: number, size: number, far: number, high: number, air: number, flat: number, pale: number, swap = true, forward = 0): Lump | null {
   // While the low lens looks, everything is thrown to the side away from it: nothing flies between the lens and the beam.
   const away = awayAt(s, born) || awayAt(s, born + Math.ceil(air * 60))
@@ -339,7 +348,7 @@ function thrown(seed: number, from: { x: number; y: number }, s: Rut, side: numb
     const along = (h(seed, 20 + k) - 0.3) * 120 + forward * (0.4 + 0.6 * h(seed, 26 + k))
     const x = s.x + side * s.nx * (s.half + far * (1 + 0.3 * k)) + s.tx * along, y = s.y + side * s.ny * (s.half + far * (1 + 0.3 * k)) + s.ty * along
     const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
-    if (!furrowFree(px, py, born, size / 2) || sighted(from.x, from.y, x, y, born, air, size, flat)) { if (swap) side = -side; continue }
+    if (!furrowFree(px, py, born, size / 2) || onCut(x, y, Math.min(size, FURROW.rest) / 2) || sighted(from.x, from.y, x, y, born, air, size, flat)) { if (swap) side = -side; continue }
     return { hole: -1, born, x0: from.x, y0: from.y, x, y, size, flat, air, high, spin: 3 + 9 * h(seed, 31), turn: 6.283 * h(seed, 32), pale, slab: slabOf(px, py) }
   }
   return null
@@ -355,8 +364,8 @@ export function furrowBow(): Lump[] {
   for (let j = 0; j < B.count; j++) {
     const s = all[Math.min(all.length - 1, Math.floor((j / B.count) * all.length))]!
     const side = j % 2 ? 1 : -1
-    const l = thrown(1000 + j, { x: s.x + side * s.nx * s.half * 0.6, y: s.y + side * s.ny * s.half * 0.6 }, s, side, s.born, span(B.size, h(j, 40) ** 1.7), span(B.out, h(j, 41)), span(B.high, h(j, 42)), span(B.air, h(j, 43)), 0.22 + 0.16 * h(j, 44), 0.55 + 0.45 * h(j, 45), true, B.forward * 0.7)
-    if (l) out.push({ ...l, streak: B.streak })
+    const l = thrown(1000 + j, { x: s.x + side * s.nx * s.half * 0.6, y: s.y + side * s.ny * s.half * 0.6 }, s, side, s.born, span(FURROW.wake.sizes[h(j, 40) < 0.45 ? 0 : h(j, 40) < 0.82 ? 1 : 2]!, h(j, 39)), span(B.out, h(j, 41)), span(B.high, h(j, 42)), span(B.air, h(j, 43)), 0.22 + 0.16 * h(j, 44), 0.55 + 0.45 * h(j, 45), true, B.forward * 0.7)
+    if (l) out.push({ ...l, streak: B.streak, plate: true })
   }
   // In front of the hands, where the film's low lens looks: the floor bursts up as the beam leaves them, most of it to the side away from the lens and on along the beam.
   const near = furrowHands().filter((s) => s.open > 0.5)
@@ -364,7 +373,7 @@ export function furrowBow(): Lump[] {
     const s = near[Math.min(near.length - 1, Math.floor((j / B.near) * near.length))]!
     const side = h(j, 46) < AWAY ? -1 : 1
     const l = thrown(1500 + j, { x: s.x + side * s.nx * s.half * 0.7, y: s.y + side * s.ny * s.half * 0.7 }, s, side, s.born + Math.round(3 * h(j, 47)), span(B.size, h(j, 48) ** 1.7) * 0.8, span(B.out, h(j, 49)) * 0.6, span(B.high, h(j, 50)), span(B.air, h(j, 51)), 0.22 + 0.16 * h(j, 52), 0.55 + 0.45 * h(j, 53), false, B.forward)
-    if (l) out.push({ ...l, streak: B.streak })
+    if (l) out.push({ ...l, streak: B.streak, plate: true })
   }
   return out
 }
@@ -378,8 +387,8 @@ export function furrowWake(): Lump[] {
         const id = 5000 + i * 2 + (side > 0 ? 1 : 0) + e * 4000
         if (h(id, 90) < W.skip || s.open < 0.6) continue
         const lip = s.half * FURROW.shoulder * lipAt(i, side)
-        const l = thrown(id, { x: s.x + side * s.nx * lip, y: s.y + side * s.ny * lip }, s, side, s.born + Math.round(W.late * h(id, 91)), span(W.size, h(id, 92) ** 1.9), s.half * (FURROW.shoulder - 1) + span(W.out, h(id, 93) ** 1.5), span(W.high, h(id, 94)), span(W.air, h(id, 95)), 0.14 + 0.16 * h(id, 96), 0.45 + 0.55 * h(id, 97), false)
-        if (l) out.push({ ...l, streak: 1.6 })
+        const l = thrown(id, { x: s.x + side * s.nx * lip, y: s.y + side * s.ny * lip }, s, side, s.born + Math.round(W.late * h(id, 91)), span(W.sizes[h(id, 92) < W.share[0] ? 0 : h(id, 92) < W.share[1] ? 1 : 2]!, h(id, 98)), s.half * (FURROW.shoulder - 1) + span(W.out, h(id, 93) ** 1.5), span(W.high, h(id, 94)), span(W.air, h(id, 95)), 0.2 + 0.12 * h(id, 96), 0.45 + 0.55 * h(id, 97), false)
+        if (l) out.push({ ...l, streak: 1.6, plate: true })
       }
     }
   })
@@ -406,7 +415,7 @@ export function furrowChunks(): Lump[] {
         return thrown(2000 + j * 7 + g, { x: s.x + side * s.nx * s.half, y: s.y + side * s.ny * s.half }, s, side, f, span(C.size, h(j * 7 + g, 52) ** 1.4) * (near ? C.small : 1), span(C.out, h(j * 7 + g, 53)), span(C.high, h(j * 7 + g, 54)), span(C.air, h(j * 7 + g, 55)), 0.45 + 0.5 * h(j * 7 + g, 56), 0.2 + 0.8 * h(j * 7 + g, 57), !close.length, FURROW.bow.forward * 0.6)
       }
       const l = from(cut, close.length > 0) ?? (close.length && far.length ? from(far, false) : null)
-      if (l) out.push({ ...l, streak: 1.6 })
+      if (l) out.push({ ...l, streak: 1.6, plate: h(j * 7 + g, 60) < 0.6 })
     }
     f += Math.round(span(C.every, h(j, 58)))
     j++

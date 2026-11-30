@@ -6,7 +6,7 @@ import { PAGE } from '../src/arena/layout'
 import { offButton } from '../src/arena/clear'
 import { HOLES, SLAM_AT, fps, lumpAt, rubbleOf, slamFront, slamNear, slamPlates, slamRubble, trench, trenchRubble, wedgesOf, type Lump, type Wedge } from '../src/arena/wounds/plan'
 import { pillarCuts, stumpRubble } from '../src/arena/wounds/cuts'
-import { clearedAt, furrowBow, furrowBurstLumps, furrowChunks, furrowCrumbs, furrowGlass, furrowGrit, furrowPlates, furrowSlag, furrowStream, furrowWake, kneltAt } from '../src/arena/wounds/furrow'
+import { clearedAt, FURROW, furrowBow, furrowBurstLumps, furrowChunks, furrowCrumbs, furrowGlass, furrowGrit, furrowPlates, furrowSlag, furrowStream, furrowWake, kneltAt, onCut } from '../src/arena/wounds/furrow'
 
 const FREE = 20
 // The home view's lens after the blast, page px and px over the floor (MEASURED at 10106: it looks down from here). A thing in the air hides the floor at the place its ray from this lens meets the floor.
@@ -68,5 +68,15 @@ describe('the fallen Submit button stays free of the wounds', () => {
     }
     expect(flying).toBeGreaterThan(0)
     expect(over).toBe(0)
+  })
+
+  it('leaves none of the rubble the finishing beam throws on the width of the cut, on either side of the button', () => {
+    // (The Builder, 4:44 PM MT. What it throws breaks where it lands: FURROW.rest px is the largest piece left of it. The crumbs strewn along the channel, 11 px and less, are the Builder's own order of 2:56 PM MT and stay.)
+    expect(FURROW.rest).toBeLessThanOrEqual(24)
+    const flown = [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowBurstLumps()]
+    expect(flown.length).toBeGreaterThan(100)
+    let on = 0
+    for (const l of flown) if (l.gone === undefined && onCut(l.x, l.y, Math.min(l.size, FURROW.rest) / 2)) on++
+    expect(on).toBe(0)
   })
 })
