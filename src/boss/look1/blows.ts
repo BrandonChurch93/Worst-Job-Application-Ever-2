@@ -2,13 +2,13 @@ import * as THREE from 'three'
 import { hash01 } from '../../core/random'
 import { ANSWER, blowSparks, dentsAt } from '../film/blows-answer'
 import { BODY } from '../film/top'
-import { order, rough, soft, star } from './draw'
+import { cracked, order, soft, spindle, star, streak } from './draw'
 import { K } from './pose'
 
 export const BLOWN = {
-  max: 64, sparks: 240, risen: BODY.risen, proud: 3, far: 2000,
+  max: 64, sparks: 240, risen: BODY.risen, proud: 1, gouge: 2.6, far: 2000,
   boxes: [BODY.hull, BODY.helm],
-  soot: [0.03, 0.028, 0.026], hot: [3.2, 1.5, 0.35], core: 0.55, flash: [1, 0.97, 0.9], spark: [3, 1.9, 0.6], cool: [1.6, 0.5, 0.08]
+  soot: [0.03, 0.028, 0.026], hot: [3.2, 1.5, 0.35], flash: [1, 0.97, 0.9], spark: [3, 1.9, 0.6], cool: [1.6, 0.5, 0.08]
 } as const
 
 const enter = (box: readonly number[], o: readonly number[], d: readonly number[]): { t: number; axis: number; sign: number } | null => {
@@ -29,16 +29,15 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
   const puffs = star()
   const flashMat = new THREE.MeshBasicMaterial({ map: dot, color: new THREE.Color(BLOWN.flash[0], BLOWN.flash[1], BLOWN.flash[2]), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
   const flashes = Array.from({ length: 4 }, () => { const mesh = order(new THREE.Mesh(puffs, flashMat), 49.2); mesh.visible = false; mesh.frustumCulled = false; return mesh })
-  const sparks = order(new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({ toneMapped: false }), BLOWN.sparks), 49.1)
+  const sparks = order(new THREE.InstancedMesh(spindle(), new THREE.MeshBasicMaterial({ toneMapped: false }), BLOWN.sparks), 49.1)
   sparks.frustumCulled = false
   sparks.visible = false
   object.add(...flashes, sparks)
   const dents = Array.from({ length: BLOWN.max }, (_, i) => {
-    const soot = new THREE.Mesh(rough(9, i + 140, 0.9), new THREE.MeshBasicMaterial({ color: new THREE.Color(BLOWN.soot[0], BLOWN.soot[1], BLOWN.soot[2]), side: THREE.DoubleSide, toneMapped: false }))
-    const coreMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })
-    const core = new THREE.Mesh(rough(7, i + 190, 1.2), coreMat)
-    core.position.z = 0.8
-    core.scale.setScalar(BLOWN.core)
+    const soot = new THREE.Mesh(cracked(i + 140, BLOWN.gouge, false), new THREE.MeshBasicMaterial({ color: new THREE.Color(BLOWN.soot[0], BLOWN.soot[1], BLOWN.soot[2]), side: THREE.DoubleSide, toneMapped: false }))
+    const coreMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false, vertexColors: true })
+    const core = new THREE.Mesh(cracked(i + 140, 1, true), coreMat)
+    core.position.z = BLOWN.proud / 2
     const g = new THREE.Group()
     g.add(soot, core)
     g.visible = false
@@ -47,7 +46,6 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
   })
   const at = new THREE.Matrix4()
   const turn = new THREE.Quaternion()
-  const spin = new THREE.Euler()
   const place = new THREE.Vector3()
   const size = new THREE.Vector3()
   const tint = new THREE.Color()
@@ -101,7 +99,8 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
         const z = b.z + up * b.age - 0.5 * S.pull * b.age * b.age
         const k = 1 - b.age / S.life
         const s = z < 0 ? 0 : (S.size[0] + (S.size[1] - S.size[0]) * hash01(i, b.index, 154)) * (0.4 + 0.6 * k)
-        at.compose(place.set(b.x - 960 - Math.cos(a) * out * b.age, 540 - b.y - Math.sin(a) * out * b.age, z), turn.setFromEuler(spin.set(b.age * 0.6 + i, b.age * 0.4 + 2 * i, 0)), size.set(s, s, s))
+        streak(turn, size, s, -Math.cos(a) * out, -Math.sin(a) * out, up - S.pull * b.age)
+        at.compose(place.set(b.x - 960 - Math.cos(a) * out * b.age, 540 - b.y - Math.sin(a) * out * b.age, z), turn, size)
         sparks.setMatrixAt(n, at)
         sparks.setColorAt(n, tint.setRGB(BLOWN.cool[0] + (BLOWN.spark[0] - BLOWN.cool[0]) * k, BLOWN.cool[1] + (BLOWN.spark[1] - BLOWN.cool[1]) * k, BLOWN.cool[2] + (BLOWN.spark[2] - BLOWN.cool[2]) * k))
         n++
