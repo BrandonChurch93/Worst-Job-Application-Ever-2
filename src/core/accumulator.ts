@@ -59,6 +59,10 @@ export class Accumulator {
   private sampleType: THREE.TextureDataType
   private means: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget]
   private stats: THREE.WebGLRenderTarget
+  private lost: THREE.WebGLRenderTarget
+  private tally: THREE.RawShaderMaterial
+  private watched = false
+  private fresh = true
   private current = 0
   private count = 0
   private mean: THREE.RawShaderMaterial
@@ -78,13 +82,22 @@ export class Accumulator {
     this.means = [makeTarget(width, height, meanType, false), makeTarget(width, height, meanType, false)]
     this.stats = makeTarget(64, 36, this.kind === 'byte' ? THREE.UnsignedByteType : meanType, false)
     this.stats.texture.colorSpace = THREE.NoColorSpace
+    this.lost = makeTarget(64, 36, this.kind === 'byte' ? THREE.UnsignedByteType : meanType, false)
+    this.lost.texture.colorSpace = THREE.NoColorSpace
     this.mean = fullscreen(
       /* glsl */ `
 uniform sampler2D tSample;
 uniform sampler2D tMean;
 uniform float weight;
 void main() {
-  outColor = mix( texture( tMean, vUv ), texture( tSample, vUv ), weight );
+  vec4 s = texture( tSample, vUv );
+  bool lost = any( isnan( s ) ) || any( isinf( s ) );
+  if ( weight >= 1.0 ) {
+    outColor = lost ? vec4( 0.0, 0.0, 0.0, 1.0 ) : s;
+  } else {
+    vec4 m = texture( tMean, vUv );
+    outColor = lost ? m : mix( m, s, weight );
+  }
 }`,
       { tSample: { value: null }, tMean: { value: null }, weight: { value: 1 } }
     )
@@ -106,6 +119,57 @@ void main() {
 }`,
       { tMean: { value: null }, block: { value: new THREE.Vector2(1, 1) } }
     )
+    this.tally = fullscreen(
+      /* glsl */ `
+uniform sampler2D tSample;
+uniform ivec2 block;
+void main() {
+  ivec2 base = ivec2( gl_FragCoord.xy ) * block;
+  float bad = 0.0;
+  for ( int y = 0; y < block.y; y ++ ) {
+    for ( int x = 0; x < block.x; x ++ ) {
+      vec4 c = texelFetch( tSample, base + ivec2( x, y ), 0 );
+      bad += any( isnan( c ) ) || any( isinf( c ) ) ? 1.0 : 0.0;
+    }
+  }
+  outColor = vec4( bad, 0.0, 0.0, 1.0 );
+}`,
+      { tSample: { value: null }, block: { value: new THREE.Vector2(1, 1) } }
+    )
+    this.tally.blendSrc = THREE.OneFactor
+    this.tally.blendDst = THREE.OneFactor
+  }
+
+  // Counts the pixels of the sample just drawn that the mean will not take, on top of those of the samples before it.
+  private left(): void {
+    const r = this.renderer
+    const auto = r.autoClear
+    const calls = r.info.render.calls
+    const triangles = r.info.render.triangles
+    this.tally.uniforms.tSample!.value = this.sample.texture
+    ;(this.tally.uniforms.block!.value as THREE.Vector2).set(Math.ceil(this.width / 64), Math.ceil(this.height / 36))
+    this.tally.blending = this.fresh ? THREE.NoBlending : THREE.CustomBlending
+    r.autoClear = false
+    this.quad.draw(r, this.tally, this.lost)
+    r.autoClear = auto
+    r.info.render.calls = calls
+    r.info.render.triangles = triangles
+    this.fresh = false
+  }
+
+  private sum(t: THREE.WebGLRenderTarget): number {
+    const total = 64 * 36
+    let bad = 0
+    if (this.kind === 'float') {
+      const buf = new Float32Array(total * 4)
+      this.renderer.readRenderTargetPixels(t, 0, 0, 64, 36, buf)
+      for (let i = 0; i < total; i++) bad += buf[i * 4]!
+    } else {
+      const buf = new Uint16Array(total * 4)
+      this.renderer.readRenderTargetPixels(t, 0, 0, 64, 36, buf)
+      for (let i = 0; i < total; i++) bad += THREE.DataUtils.fromHalfFloat(buf[i * 4]!)
+    }
+    return bad
   }
 
   // The target a sample is drawn into.
@@ -142,12 +206,14 @@ void main() {
 
   begin(): void {
     this.count = 0
+    this.fresh = true
   }
 
   // Folds the sample just drawn into the mean.
   add(): void {
     const from = this.means[this.current]
     const to = this.means[1 - this.current]
+    if (this.watched) this.left()
     this.mean.uniforms.tSample!.value = this.sample.texture
     this.mean.uniforms.tMean!.value = from.texture
     this.mean.uniforms.weight!.value = 1 / (this.count + 1)
@@ -164,25 +230,21 @@ void main() {
     return this.means[this.current].texture
   }
 
-  // Counts the pixels of the mean that hold no number, an endless one or a negative one.
+  // Counts the pixels of the mean that hold no number, an endless one or a negative one, and the pixels of its samples that it did not take for the same cause.
+  // The samples are counted from the first asking on; at that first asking only the last sample is.
   invalidValues(): number {
     if (this.kind === 'byte') return 0
+    if (!this.watched) {
+      this.watched = true
+      this.fresh = true
+      this.left()
+    }
     const bx = Math.ceil(this.width / 64)
     const by = Math.ceil(this.height / 36)
     this.count_.uniforms.tMean!.value = this.texture
     ;(this.count_.uniforms.block!.value as THREE.Vector2).set(bx, by)
     this.quad.draw(this.renderer, this.count_, this.stats)
-    const total = 64 * 36
-    let bad = 0
-    if (this.kind === 'float') {
-      const buf = new Float32Array(total * 4)
-      this.renderer.readRenderTargetPixels(this.stats, 0, 0, 64, 36, buf)
-      for (let i = 0; i < total; i++) bad += buf[i * 4]!
-    } else {
-      const buf = new Uint16Array(total * 4)
-      this.renderer.readRenderTargetPixels(this.stats, 0, 0, 64, 36, buf)
-      for (let i = 0; i < total; i++) bad += THREE.DataUtils.fromHalfFloat(buf[i * 4]!)
-    }
+    const bad = this.sum(this.stats) + this.sum(this.lost)
     this.renderer.setRenderTarget(null)
     return Math.round(bad)
   }
@@ -194,7 +256,9 @@ void main() {
     this.means[0].dispose()
     this.means[1].dispose()
     this.stats.dispose()
+    this.lost.dispose()
     this.mean.dispose()
     this.count_.dispose()
+    this.tally.dispose()
   }
 }
