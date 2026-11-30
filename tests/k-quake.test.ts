@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUAKE, clearAt, cracks, outline, pieceClear, pieces, quakeNow, rifts, rockAt, rocks, sightOf, type QuakeNow } from '../src/boss/finish/quake'
+import { QUAKE, clearAt, cracks, outline, pieceClear, pieces, quakeNow, rifts, flung, flungAt, passAt, rockAt, rocks, sightOf, type QuakeNow } from '../src/boss/finish/quake'
 import { finishState, type FinishInput } from '../src/boss/finish/acting'
 
 const now = (o: Partial<QuakeNow>): QuakeNow => ({ k: 1, t: 2, beat: 9, fired: -1, aim: 0, x: 440, y: 650, echo: false, dim: 0, over: -1, ...o })
@@ -177,6 +177,40 @@ describe('the ground under the charge', () => {
     expect(QUAKE.sight[0]).toBeGreaterThanOrEqual(24)
     expect(QUAKE.sightIn[0] * 60).toBeGreaterThanOrEqual(3)
     expect((QUAKE.sightIn[0] + QUAKE.sightIn[1]) * 60).toBeLessThanOrEqual(7)
+  })
+
+  it('the ground under the beam is blasted away: each stone lies in the floor until the head is over it, then is thrown up and out to its own side, lands and lies there; none past the boss', () => {
+    const list = flung()
+    expect(list).toEqual(flung())
+    expect(list.length).toBe(QUAKE.blast.count)
+    const hit = 300
+    const hands = 113
+    let flew = 0
+    list.forEach((f, i) => {
+      expect(Math.sign(f.side)).toBe(i % 2 === 0 ? 1 : -1)
+      expect(Math.sign(f.out)).toBe(Math.sign(f.side))
+      expect(flungAt(f, -1, hands, hit).scale).toBe(0)
+      if (f.along - hands > hit - QUAKE.blast.short) {
+        expect(flungAt(f, 1, hands, hit).scale).toBe(0)
+        return
+      }
+      flew++
+      const pass = passAt(f.along - hands - QUAKE.blast.lead, hit)
+      expect(flungAt(f, pass - 0.001, hands, hit).scale).toBe(0)
+      const up = flungAt(f, pass + 0.2, hands, hit)
+      expect(up.scale).toBe(1)
+      expect(up.z).toBeGreaterThan(30)
+      expect(Math.abs(up.side)).toBeGreaterThan(Math.abs(f.side))
+      const a = flungAt(f, pass + 3, hands, hit)
+      const b = flungAt(f, pass + 6, hands, hit)
+      expect(a).toEqual(b)
+      expect(a.z).toBeCloseTo(f.size[2] * 0.6, 6)
+      expect(Math.abs(a.side)).toBeGreaterThan(QUAKE.way)
+    })
+    expect(flew).toBeGreaterThanOrEqual(12)
+    const first = list[0]!
+    const last = list.filter((f) => f.along - hands <= hit - QUAKE.blast.short).pop()!
+    expect(passAt(last.along - hands - QUAKE.blast.lead, hit)).toBeGreaterThan(passAt(first.along - hands - QUAKE.blast.lead, hit))
   })
 
   it('is quiet before the charge, on while it builds, and dims after the beam', () => {

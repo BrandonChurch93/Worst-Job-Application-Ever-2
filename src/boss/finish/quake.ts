@@ -13,7 +13,8 @@ import { LAST, SHAPE } from '../tune'
 import { beamLead, type FinishInput, type FinishState } from './acting'
 import { fissureLines, fissureMesh, type Seg } from './fissures'
 import type { Level } from './fx'
-import { headOf } from './tube'
+import { liveNow } from '../viewof'
+import { beamHit, headAt, headOf } from './tube'
 
 export const QUAKE = {
   on: true,
@@ -51,6 +52,7 @@ export const QUAKE = {
   near: [80, 170] as const,
   sight: [30, 14] as const,
   sightIn: [0.05, 0.06] as const,
+  blast: { on: true, count: 30, from: 150, gap: [5, 13] as const, side: [16, 58] as const, out: [80, 320] as const, up: [240, 560] as const, drag: [40, 200] as const, size: [8, 26] as const, lead: 30, short: 30, grow: 0.05 },
   lift: 1,
   gravity: 900,
   way: 48,
@@ -233,6 +235,48 @@ export function sightOf(at: readonly [number, number, number], eye: readonly [nu
   along = clamp((e + b * t) / head) * head
   const gap = Math.hypot(w[0]! + t * u[0]! - along * v[0]!, w[1]! + t * u[1]! - along * v[1]!, w[2]! + t * u[2]! - along * v[2]!)
   return smooth((gap - QUAKE.sight[0] - half) / QUAKE.sight[1])
+}
+
+// The ground blasted away under the beam, the film only: stones that lie in the floor along the beam's way, each torn up as the head goes over it and thrown up and out to its own side, to land and lie there. `along`: px from the feet along the aim; `side`: px across it.
+export interface Flung { along: number; side: number; out: number; up: number; drag: number; size: [number, number, number]; spin: number; turn: number; axis: [number, number, number] }
+
+export function flung(): Flung[] {
+  const b = QUAKE.blast
+  const mix = (r: readonly [number, number], u: number): number => r[0] + (r[1] - r[0]) * u
+  const list: Flung[] = []
+  let along = b.from
+  for (let i = 0; i < b.count; i++) {
+    const u = (n: number): number => h(700 + i, n)
+    along += mix(b.gap, u(1))
+    const way = i % 2 === 0 ? 1 : -1
+    const size = mix(b.size, u(2) ** 2)
+    const tilt = u(11) * Math.PI * 2
+    list.push({ along, side: way * mix(b.side, u(3)), out: way * mix(b.out, u(4)), up: mix(b.up, u(5)), drag: mix(b.drag, u(6)), size: [size, size * (0.7 + 0.5 * u(7)), size * (0.5 + 0.4 * u(8))], spin: (u(9) - 0.5) * 14, turn: u(10) * Math.PI * 2, axis: [Math.cos(tilt), Math.sin(tilt), 0.3] })
+  }
+  return list
+}
+
+// The s after the fire at which the beam's head is `far` px from the hands.
+export function passAt(far: number, hit: number | null): number {
+  if (far <= 0) return 0
+  let [lo, hi] = [0, 4]
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2
+    if (headAt(mid, hit) < far) lo = mid
+    else hi = mid
+  }
+  return hi
+}
+
+// Where a flung stone is `fired` s after the fire. `hands`: how far the hands are from the feet along the aim; `hit`: how far the boss is from the hands. Scale 0: still in the floor, or past the boss.
+export function flungAt(f: Flung, fired: number, hands: number, hit: number | null): { along: number; side: number; z: number; turn: number; scale: number } {
+  const none = { along: f.along, side: f.side, z: 0, turn: 0, scale: 0 }
+  if (fired < 0 || (hit !== null && f.along - hands > hit - QUAKE.blast.short)) return none
+  const age = fired - passAt(f.along - hands - QUAKE.blast.lead, hit)
+  if (age <= 0) return none
+  const rest = f.size[2] * 0.6
+  const c = Math.min(age, (f.up + Math.sqrt(Math.max(0, f.up * f.up - 2 * QUAKE.gravity * rest))) / QUAKE.gravity)
+  return { along: f.along + f.drag * c, side: f.side + f.out * c, z: Math.max(rest, f.up * c - 0.5 * QUAKE.gravity * c * c), turn: f.spin * c, scale: smooth(age / QUAKE.blast.grow) }
 }
 
 export interface RockAt { x: number; y: number; z: number; turn: number; scale: number; lift: number }
@@ -566,6 +610,8 @@ export function makeQuake(): Quake {
   const rockMat = rockStuff()
   const lumps = new THREE.InstancedMesh(stone, rockMat, MOST.rocks - QUAKE.slabs)
   const slabs = new THREE.InstancedMesh(slab, rockMat, QUAKE.slabs)
+  const thrown = flung()
+  const flown = new THREE.InstancedMesh(stone, rockMat, thrown.length)
   const torn = shards.map((g) => new THREE.InstancedMesh(g, rockMat, 1))
   const pitMat = pitStuff()
   const pits = holes.map((g) => new THREE.InstancedMesh(g, pitMat, 1))
@@ -576,7 +622,7 @@ export function makeQuake(): Quake {
   const shadeMat = shadeStuff()
   const shade = new THREE.Mesh(shadeGeo, shadeMat)
   const crater = new THREE.Mesh(craterGeo, rockMat)
-  for (const m of [lumps, slabs, ...pits, ...splits, ...torn]) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  for (const m of [lumps, slabs, flown, ...pits, ...splits, ...torn]) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
 
   const gritGeo = new THREE.InstancedBufferGeometry().copy(quad as unknown as THREE.InstancedBufferGeometry)
   const gritData = new THREE.InstancedBufferAttribute(new Float32Array(MOST.grit * 4), 4).setUsage(THREE.DynamicDrawUsage)
@@ -600,11 +646,11 @@ export function makeQuake(): Quake {
   const ring = new THREE.Mesh(quad, ringMat)
   ring.scale.set(QUAKE.ring.to * 2.5, QUAKE.ring.to * 2.5, 1)
 
-  const all: THREE.Mesh[] = [...pits, ...splits, shade, ...torn, crater, crack, ring, slabs, lumps, grit, arcs]
+  const all: THREE.Mesh[] = [...pits, ...splits, shade, ...torn, crater, crack, ring, slabs, lumps, flown, grit, arcs]
   all.forEach((m) => {
     m.frustumCulled = false
-    m.castShadow = m === slabs || m === lumps
-    m.receiveShadow = m === slabs || m === lumps || m === crater
+    m.castShadow = m === slabs || m === lumps || m === flown
+    m.receiveShadow = m === slabs || m === lumps || m === flown || m === crater
     m.renderOrder = 7
     m.userData.order = 7
     m.visible = false
@@ -733,7 +779,26 @@ export function makeQuake(): Quake {
         to.setMatrixAt(slot, m4)
         to.setColorAt(slot, r.kind === 0 ? C.setRGB(0.5, 0.48, 0.46) : C.setRGB(1, 1, 1))
       }
-      for (const [g, count] of [[slabs, a], [lumps, b]] as const) {
+      let d = 0
+      const beam = QUAKE.blast.on && !q.echo && q.fired >= 0 && !liveNow() ? s.fx.beam : null
+      if (beam) {
+        const [ax, ay] = [Math.cos(q.aim), -Math.sin(q.aim)]
+        const hands = (beam.x - q.x) * Math.cos(q.aim) + (beam.y - q.y) * Math.sin(q.aim)
+        const eye = s.fx.lens?.eye
+        for (const f of thrown) {
+          const at = flungAt(f, q.fired, hands, beamHit(beam))
+          if (at.scale <= 0) continue
+          P.set(fx + ax * at.along - ay * at.side, fy + ay * at.along + ax * at.side, at.z)
+          let k = at.scale
+          if (eye) k *= smooth((Math.hypot(P.x - eye[0], P.y - eye[1], P.z - eye[2]) - QUAKE.near[0]) / (QUAKE.near[1] - QUAKE.near[0])) * sightOf([P.x, P.y, P.z], eye, [beam.x - 960, 540 - beam.y, beam.z], beam.aim, headOf(beam), f.size[0])
+          if (k <= 0.01) continue
+          Y.setFromAxisAngle(UP, f.turn)
+          Q.setFromAxisAngle(A.set(f.axis[0], f.axis[1], f.axis[2]).normalize(), at.turn).multiply(Y)
+          flown.setMatrixAt(d, m4.compose(P, Q, S.set(f.size[0] * k, f.size[1] * k, f.size[2] * k)))
+          flown.setColorAt(d++, f.size[0] > 15 ? C.setRGB(1, 1, 1) : C.setRGB(0.5, 0.48, 0.46))
+        }
+      }
+      for (const [g, count] of [[slabs, a], [lumps, b], [flown, d]] as const) {
         g.count = count
         g.visible = count > 0
         g.instanceMatrix.needsUpdate = true
@@ -820,6 +885,7 @@ export function makeQuake(): Quake {
       for (const m of [crackMat, rockMat, gritMat, arcMat, ringMat, shadeMat, pitMat]) m.dispose()
       crack.dispose()
       lumps.dispose()
+      flown.dispose()
       slabs.dispose()
       for (const m of [...pits, ...splits, ...torn]) m.dispose()
     }
