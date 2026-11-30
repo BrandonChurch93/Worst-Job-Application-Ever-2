@@ -74,7 +74,7 @@ describe('the boss answers the blows of the list and nothing else', () => {
 
 describe('the body shows how the fight stands', () => {
   it('is full and steady until the third hit', () => {
-    for (let f = CUE.FORMED; f < CUE.HIT3; f++) expect(stateAt(f)).toEqual({ lit: 1, sputter: 0 })
+    for (let f = CUE.FORMED; f < CUE.HIT3; f++) expect(stateAt(f)).toEqual({ lit: 1, sputter: 0, eye: 1, sag: 0 })
   })
 
   it('flickers after it: mostly lit, dropping out for a few frames at a time', () => {
@@ -106,10 +106,26 @@ describe('the body shows how the fight stands', () => {
       if (f + long < CUE.FALL - D.lead) expect(stateAt(f + long).sputter, `cough at ${f + long}`).toBeGreaterThan(0)
     }
     expect(runs).toBeGreaterThanOrEqual(5)
-    for (let f = CUE.FALL - D.lead; f < CUE.FALL; f += 2) { expect(stateAt(f).lit).toBeGreaterThan(D.low); expect(stateAt(f + 1).lit).toBe(D.low) }
+    for (let f = CUE.FALL - D.lead; f < CUE.FALL; f++) { const n = f - CUE.FALL + D.lead; if (n < D.stutter && n % 2 === 0) expect(stateAt(f).lit).toBeGreaterThan(D.low); else expect(stateAt(f).lit).toBe(D.low) }
     let lit = 0
     for (let f = CUE.FALL; f < CUE.DOWN; f++) { const s = stateAt(f).lit; expect(s).toBeLessThanOrEqual(0.5); if (s > D.low) lit++ }
     expect(lit).toBe(D.strikes.reduce((n, k) => n + k[1], 0))
+  })
+
+  it('shows it without colour: the eye outlives every lamp and dies before the fall, the body sags a hand and stays down', () => {
+    const G = STATE.gutter, D = STATE.dead
+    for (let f = CUE.HIT3; f < CUE.FALL - D.eye.length; f++) expect(stateAt(f).eye, `eye at ${f}`).toBeGreaterThanOrEqual(G.eye)
+    for (let f = CUE.VOLLEY; f < CUE.FALL; f++) if (stateAt(f).lit <= G.low[0]) { expect(stateAt(f).sag, `sag at ${f}`).toBeGreaterThan(0); if (f < CUE.FALL - 1) expect(stateAt(f).eye).toBeGreaterThan(stateAt(f).lit) }
+    let alone = 0
+    for (let f = CUE.FALL - D.lead; f < CUE.FALL; f++) if (stateAt(f).lit === D.low && stateAt(f).eye >= G.eye) alone++
+    expect(alone).toBeGreaterThanOrEqual(4)
+    expect(stateAt(CUE.FALL - 1).eye).toBe(0)
+    for (let f = CUE.FALL; f < CUE.ARMS; f++) expect(stateAt(f).eye).toBe(0)
+    expect(stateAt(CUE.FALL - 1).sag).toBe(D.sag)
+    expect(D.sag).toBeGreaterThanOrEqual(12)
+    expect(D.sag).toBeLessThanOrEqual(24)
+    for (let f = CUE.FALL - D.lead + 1; f < CUE.FALL; f++) expect(stateAt(f).sag).toBeGreaterThanOrEqual(stateAt(f - 1).sag)
+    for (let f = CUE.FORMED; f < CUE.VOLLEY; f++) expect(stateAt(f).sag).toBe(0)
   })
 })
 

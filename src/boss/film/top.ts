@@ -1,7 +1,7 @@
 import { ARMOUR, bodySpikes } from '../look1/armour'
 import { CANNON, FEET, HIPS, HULL, LEG } from '../look1/numbers'
 import { K, legIk } from '../look1/pose'
-import { ROAR, SHOWN, bossPlaceAt, roarAct, roarAt } from './act'
+import { ROAR, SHOWN, bossPlaceAt, roarAct, roarAt, stateAt } from './act'
 import { staggerAt } from './blows-answer'
 
 export const BODY = {
@@ -21,7 +21,7 @@ export function leanAt(frame: number): Lean {
   return {
     x: at.x - c * away + st.x, y: at.y - s * away + st.y, heading: at.heading,
     pitch: BODY.pitch + SHOWN.bow * roarAt(frame) - st.pitch,
-    risen: BODY.risen - ROAR.sink * (act?.gather ?? 0) + ROAR.rise * (act?.lift ?? 0) - st.dip / K
+    risen: BODY.risen - ROAR.sink * (act?.gather ?? 0) + ROAR.rise * (act?.lift ?? 0) - (st.dip + stateAt(Math.floor(frame)).sag) / K
   }
 }
 export function hullPointAt(frame: number, fwd: number, left: number, up: number): [number, number, number] {
