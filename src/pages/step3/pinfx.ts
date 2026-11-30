@@ -345,7 +345,7 @@ function beats(out: Shape[], time: number): void {
     const level = Math.min(1, (time - from!) / TOWN.rise) * (time <= to! ? 1 : Math.max(0, 1 - (time - to!) / TOWN.die))
     const model = table.models[m!]!
     const [x, y, w, h] = model.box
-    out.push({ id: `pinfx.roof.${m!}`, part: 'table-lights', kind: 'box', x: (x + w / 2) * BALL, y: (y + h / 2) * BALL, w: 0, h: 0, z0: (floorZ(model.tier) + (model.base ?? 0) + model.h) * BALL, z1: 0, tone: 'light', v: [level, m!, time, time - from!, w * BALL, h * BALL, Math.min(TOWN.most, model.h * TOWN.tall) * BALL, model.round ? 1 : 0, time > to! ? 1 : 0, ...(CHAR.on.includes(model.id) ? [CHAR.sunk, CHAR.inset] : [0, 0])] })
+    out.push({ id: `pinfx.roof.${m!}`, part: 'table-lights', kind: 'box', x: (x + w / 2) * BALL, y: (y + h / 2) * BALL, w: 0, h: 0, z0: (floorZ(model.tier) + (model.base ?? 0) + model.h) * BALL, z1: 0, tone: 'light', v: [level, m!, time, time - from!, w * BALL, h * BALL, Math.min(TOWN.most, model.h * TOWN.tall) * BALL, model.round ? 1 : 0, time > to! ? 1 : 0, 1 + CHAR.on.indexOf(model.id)] })
   }
   for (const w of WORKED) {
     const age = time - w[0]! + (w[6] ? 0 : 0)
