@@ -9,6 +9,7 @@ export const ARMOUR = {
   tail: { long: 300, r: 30, at: [-HULL.hx - 150, 70, HULL.top - 30], aim: [-0.86, 0.34, 0.38] },
   knee: { long: 170, r: 24, aim: [0.3, 0, 1] },
   plate: { at: [-250, 190, HULL.top + 34], size: [210, 150], tilt: 0.5, sides: 9, edge: 0.9, thick: 10 },
+  cable: { side: [240, 130, 20, -90, -200, -290], rear: [-110, -40, 40, 110], high: HULL.belly + 26, sag: [90, 170], r: 7, hang: [110, 210], sway: 0.16, slow: 1.7, rubber: 0x08080a, parts: 10 },
   sides: 5,
   tip: 0.34,
   steel: 0x101114,
@@ -59,10 +60,45 @@ export function makeArmour(m: Model): { pose(tall: number, time: number, glow: n
     m.body.add(hold)
     grown.push(hold)
   }
+  const rubber = new THREE.MeshStandardMaterial({ color: A.cable.rubber, roughness: 0.85, metalness: 0.1 })
+  const swing: THREE.Group[] = []
+  const cable = (from: V3, to: V3, sag: number): void => {
+    const mid = new THREE.Vector3((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2 - 2 * sag)
+    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(from[0], from[1], from[2]), mid, new THREE.Vector3(to[0], to[1], to[2]))
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, A.cable.parts, A.cable.r, A.sides), rubber)
+    mesh.castShadow = true
+    m.body.add(mesh)
+    grown.push(mesh as unknown as THREE.Group)
+  }
+  const strand = (at: V3, long: number): void => {
+    const body = new THREE.CylinderGeometry(A.cable.r * 0.8, A.cable.r * 0.45, long, A.sides)
+    body.rotateX(Math.PI / 2)
+    body.translate(0, 0, -long / 2)
+    const g = new THREE.Group()
+    const mesh = new THREE.Mesh(body, rubber)
+    mesh.castShadow = true
+    g.add(mesh)
+    g.position.set(at[0], at[1], at[2])
+    m.body.add(g)
+    swing.push(g)
+  }
+  const C = A.cable
+  const drop = (i: number, salt: number): number => C.sag[0] + (C.sag[1] - C.sag[0]) * hash01(i, salt, 98)
+  for (const side of [1, -1]) {
+    for (let i = 0; i + 1 < C.side.length; i++) {
+      cable([C.side[i]!, side * (HULL.hy + 6), C.high], [C.side[i + 1]!, side * (HULL.hy + 6), C.high], drop(i, side + 2))
+      strand([(C.side[i]! + C.side[i + 1]!) / 2, side * (HULL.hy + 2), C.high], C.hang[0] + (C.hang[1] - C.hang[0]) * hash01(i, side + 5, 98))
+    }
+  }
+  for (let i = 0; i + 1 < C.rear.length; i++) {
+    cable([-HULL.hx - 8, C.rear[i]!, C.high], [-HULL.hx - 8, C.rear[i + 1]!, C.high], drop(i, 9))
+    strand([-HULL.hx - 4, (C.rear[i]! + C.rear[i + 1]!) / 2, C.high], C.hang[0] + (C.hang[1] - C.hang[0]) * hash01(i, 10, 98))
+  }
   for (const leg of m.legs) spike(leg.upper, [LEG.a - 16, 0, 14], A.knee.aim, A.knee.long, A.knee.r)
 
   const pose = (tall: number, time: number, glow: number): void => {
     const on = tall > 0
+    swing.forEach((g, i) => { g.visible = on; g.scale.setScalar(Math.max(0.001, tall)); g.rotation.set(A.cable.sway * Math.sin(time * A.cable.slow + i * 1.9), A.cable.sway * Math.sin(time * A.cable.slow * 0.8 + i * 2.7), 0) })
     for (const g of grown) { g.visible = on; if (on) g.scale.setScalar(Math.max(0.001, tall)) }
     if (!on) return
     const beat = 0.7 + 0.3 * Math.sin(time * A.beat)

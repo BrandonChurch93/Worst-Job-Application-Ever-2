@@ -8,7 +8,7 @@ import { ease, order } from './draw'
 import { FEET, HIPS } from './numbers'
 import { K } from './pose'
 
-export const STEP = { turn: 22, lag: 0.35, band: 0.3, lift: 70, home: [0, -8], crack: 46, rays: 7, cool: 1.3, dark: [0.03, 0.025, 0.025], hot: [0.9, 0.26, 0.03], night: 0.12, core: [0.16, 0.3], ember: 0.5, cold: 0.1 } as const
+export const STEP = { turn: 22, lag: 0.35, band: 0.3, lift: 70, home: [0, -8], crack: 52, rays: 5, kinds: 4, wide: 0.026, thin: 0.004, cool: 1.3, dark: [0.03, 0.025, 0.025], hot: [0.9, 0.26, 0.03], night: 0.12, core: [0.16, 0.3], ember: 0.5, cold: 0.1 } as const
 
 const RAD = Math.PI / 180
 const fps = SCENE.fps
@@ -52,7 +52,7 @@ const cracks = (salt: number): THREE.BufferGeometry => {
     const parts = 4
     const long = 0.55 + 0.45 * hash01(r, salt, 92)
     for (let k = 0; k <= parts; k++) {
-      const w = 0.05 * (1 - k / parts) + 0.006
+      const w = STEP.wide * (1 - k / parts) + STEP.thin
       const nx = -Math.sin(a), ny = Math.cos(a)
       const o = at.length / 3
       at.push(x + nx * w, y + ny * w, 0, x - nx * w, y - ny * w, 0)
@@ -71,33 +71,36 @@ const cracks = (salt: number): THREE.BufferGeometry => {
 export function makeTreads(object: THREE.Group): { pose(frame: number | null): void } {
   const list = treads()
   const mat = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })
-  const dark = order(new THREE.InstancedMesh(cracks(1), mat(), list.length), 45.9)
-  const hot = order(new THREE.InstancedMesh(cracks(1), mat(), list.length), 45.95)
-  dark.frustumCulled = false
-  hot.frustumCulled = false
-  object.add(dark, hot)
+  const kinds = Array.from({ length: STEP.kinds }, (_, kind) => {
+    const mine = list.map((t, i) => ({ t, i })).filter((e) => e.i % STEP.kinds === kind)
+    const dark = order(new THREE.InstancedMesh(cracks(kind + 1), mat(), mine.length), 45.9)
+    const hot = order(new THREE.InstancedMesh(cracks(kind + 1), mat(), mine.length), 45.95)
+    dark.frustumCulled = false
+    hot.frustumCulled = false
+    object.add(dark, hot)
+    return { mine, dark, hot }
+  })
   const m4 = new THREE.Matrix4(), carry = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color()
   const axis = new THREE.Vector3(0, 0, 1)
   const pose = (frame: number | null): void => {
-    dark.visible = frame !== null
-    hot.visible = frame !== null
+    for (const k of kinds) { k.dark.visible = frame !== null; k.hot.visible = frame !== null }
     if (frame === null) return
     const shade = Math.max(STEP.night, roomDimNow())
     const ember = 1 + STEP.ember * roomLightNow()
-    list.forEach((t, i) => {
+    for (const { mine, dark, hot } of kinds) mine.forEach(({ t, i }, n) => {
       const age = (frame - t.frame) / fps
       const r = age < 0 ? 0 : STEP.crack * Math.min(1, 0.5 + age * 8)
       const heat = age < 0 ? 0 : Math.exp(-age / STEP.cool)
       q.setFromAxisAngle(axis, 6.283 * hash01(i, 3, 94))
       const slab = slabMatrix(slabAt(t.x + 960, 540 - t.y), frame, carry)
-      dark.setMatrixAt(i, m4.compose(v.set(t.x, t.y, 5.6), q, sc.set(r, r, 1)).premultiply(slab))
-      dark.setColorAt(i, col.setRGB(STEP.dark[0] * shade, STEP.dark[1] * shade, STEP.dark[2] * shade))
+      dark.setMatrixAt(n, m4.compose(v.set(t.x, t.y, 5.6), q, sc.set(r, r, 1)).premultiply(slab))
+      dark.setColorAt(n, col.setRGB(STEP.dark[0] * shade, STEP.dark[1] * shade, STEP.dark[2] * shade))
       const rh = r * (STEP.core[0] + STEP.core[1] * heat)
       const warm = (STEP.cold + (1 - STEP.cold) * heat) * ember
-      hot.setMatrixAt(i, m4.compose(v.set(t.x, t.y, 5.9), q, sc.set(rh, rh, 1)).premultiply(slab))
-      hot.setColorAt(i, col.setRGB(STEP.hot[0] * warm, STEP.hot[1] * warm, STEP.hot[2] * warm))
+      hot.setMatrixAt(n, m4.compose(v.set(t.x, t.y, 5.9), q, sc.set(rh, rh, 1)).premultiply(slab))
+      hot.setColorAt(n, col.setRGB(STEP.hot[0] * warm, STEP.hot[1] * warm, STEP.hot[2] * warm))
     })
-    for (const mesh of [dark, hot]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
+    for (const mesh of kinds.flatMap((k) => [k.dark, k.hot])) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
   }
   return { pose }
 }

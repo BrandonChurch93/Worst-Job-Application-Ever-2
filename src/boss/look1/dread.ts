@@ -15,7 +15,7 @@ import { K, legIk, type Pose } from './pose'
 import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
 export const TALL = { legs: 1.75, thick: 1.3, drop: 24, pitch: 0.13, from: 70, to: 10, fall: 5, slump: 62, nose: 0.22, takes: 27, shake: 5 } as const
-export const EYE = { wide: 2 * HULL.hy - 10, deep: 26, high: 16, pupil: 44, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, flare: [150, 410] } as const
+export const EYE = { wide: 2 * HULL.hy - 10, deep: 26, high: 24, pupil: 52, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, flare: [150, 410] } as const
 export const FURNACE = { floor: 520, dark: [0.06, 0.03, 0.02, 0.5], glow: [1, 0.36, 0.04, 0.6], inner: 620, seam: [2.2, 0.62, 0.1], beat: 5, smoke: 10, rise: 420, back: 440, puff: [50, 190], grey: 0.09, thin: 0.38, embers: 30, spark: [7, 15] } as const
 export const BEAM = { half: 15, glow: 3.2, mouth: 105, high: 100, tell: 1.5, strike: 9, hot: 4.5, steps: 160, trench: [56, 20, 9], cool: 2.6, fan: 0.16, dark: [0.07, 0.04, 0.03], hot3: [[1, 0.93, 0.7], [1, 0.5, 0.06], [0.5, 0.07, 0.02]] } as const
 export const TRACER = { half: 3, muzzle: 75, flash: 46, colour: [1, 0.9, 0.55] } as const
