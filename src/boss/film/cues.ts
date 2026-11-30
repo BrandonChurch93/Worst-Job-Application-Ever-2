@@ -1,4 +1,4 @@
-import { config, stepHz, unitStart } from '../../config'
+import { config, unitStart } from '../../config'
 import { LINE7 } from '../tune'
 
 const fps = config.film.fps
@@ -90,5 +90,5 @@ export const filmFrameOf = (unitSeconds: number): number => SCENE.first + unitSe
 export const sceneSecondsOf = (frame: number): number => (frame - SCENE.first) / fps
 
 let drawn: number | null = null
-export const seatFilm = (v: readonly number[] | undefined): void => { drawn = v && v.length === 2 && v[0] === 0 ? SCENE.first + (v[1]! * fps) / stepHz : null }
+export const setFilmFrame = (frame: number | null): void => { drawn = frame }
 export const filmFrameNow = (): number | null => drawn
