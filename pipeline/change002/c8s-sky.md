@@ -86,3 +86,4 @@ No test draws a film frame of the boss page and keeps its hash: `rg -l "renderFi
 - The veil and the shadows draw at orders 5 and 4, under the arena helper's lava (6 to 10) and every glow: the shade no longer darkens fire, lamps or embers. Each of the sky's meshes carries userData.order.
 - MEASURED at frame 10300: the room's light is 0.43 there in the first sheet and nothing else lit it; the floor pixel was (150,147,143), the same as at 8000. The lens is close on open floor there.
 - Needed in src/app.ts (the camera helper's lines, mailed): `roomLightApply()` after each of the two `setFilmFrame(` lines. The arena's part is not there before film frame 7644, so nothing of the sky's runs from DARK to ARRIVAL without it.
+- The shaft lies at FALLEN of src/boss/plan.ts, not at the boss's last place of the fight: MEASURED at 10300 the view gives the boss at 829, 543 while the button lies at 960, 650.

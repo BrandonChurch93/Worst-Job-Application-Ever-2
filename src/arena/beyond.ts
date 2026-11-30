@@ -3,7 +3,7 @@
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 import * as THREE from 'three'
 import type { BossView } from '../boss/view'
-import { HEALTH } from '../boss/plan'
+import { FALLEN, HEALTH } from '../boss/plan'
 import { look, room } from '../post/look'
 import { studio } from '../post/studio'
 import { rnd } from './change'
@@ -25,7 +25,7 @@ export const BEYOND = {
   field: { dark: [0.022, 0.017, 0.016], vein: [1.25, 0.34, 0.04], size: 0.045 },
   // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, the colour of the ceramic, the bed below.
   skirt: { plates: 120, from: 58, out: 460, sunk: 250, heaved: 0.4, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, colour: [0.74, 0.72, 0.68], bed: -270, bedOut: 2600 },
-  // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; the shaft of light on the Submit button, which lies where the boss fell: how wide, how soft its edge, how much of the day it gives back, its colour.
+  // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
   veil: { dark: 0.6, reach: [1.6, 0.95], colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
   // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark, how wide at the least; how near the hit nothing throws one; how far its light reaches over the page, in half pages; how strong the one stroke of a small hit is.
   flash: { strokes: [[0, 0.05, 1], [0.12, 0.05, 0.7], [0.24, 0.045, 0.45]], light: [0.62, 0.72, 1], gain: 0.3, shadow: 620, dark: 0.86, wide: 34, near: 60, reach: 1.9, small: 0.5 },
@@ -380,7 +380,7 @@ export function makeBeyond(seed: number): Beyond {
     const seen = 1 - smooth(lowK * 4)
     veil.visible = seen > 0.004 && (dusk > 0.004 || flash.k > 0)
     veilMat.uniforms.uShaft!.value = roomShaftNow() * BEYOND.veil.shaft.lift * (1 / roomDimNow() - 1)
-    veilMat.uniforms.uShaftAt!.value.set(view.boss.x - PAGE.w / 2, PAGE.h / 2 - view.boss.y)
+    veilMat.uniforms.uShaftAt!.value.set(FALLEN.x - PAGE.w / 2, PAGE.h / 2 - FALLEN.y)
     veilMat.uniforms.uTime!.value = t
     veilMat.uniforms.uClose!.value = dusk
     veilMat.uniforms.uFlash!.value = flash.k * dusk
