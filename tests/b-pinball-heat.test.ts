@@ -100,7 +100,7 @@ describe('ruling of 01:48Z: the ring a strike lays on the floor is wide, soft an
 })
 
 describe('ruling of 01:48Z: the lamp on the arrow in a fast ball', () => {
-  it('is whole under the first speed, gone from the second, and falls evenly between', () => {
+  it('is whole under the first speed, at its least from the second, and falls evenly between', () => {
     const [from, to] = FAST.from as [number, number]
     expect(fastAt(0)).toBe(0)
     expect(fastAt(from)).toBe(0)
@@ -115,6 +115,8 @@ describe('ruling of 02:05Z: the fine lines at the rim of a fast ball', () => {
     expect(FAST.rim).toBeGreaterThan(0)
     expect(FAST.rim).toBeLessThan(0.6)
     expect(FAST.glint).toBeGreaterThan(0)
+    expect(FAST.arrow).toBeGreaterThanOrEqual(0.5)
+    expect(FAST.arrow).toBeLessThan(1)
     expect(FAST.glint).toBeLessThan(0.6)
     expect(SOFT.level).toBeGreaterThanOrEqual(1)
   })

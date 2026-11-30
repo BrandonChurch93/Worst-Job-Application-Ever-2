@@ -481,7 +481,7 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   for (let c = 0; c < 3; c++) inside[c]! += lack
   const most = within * Math.min(1, INSIDE.most / Math.max(1e-4, level + lack))
   u.uFast!.value = fast * (1 - FAST.rim)
-  const lamp = most * (1 - fast)
+  const lamp = most * (1 - (1 - FAST.arrow) * fast)
   const lit = INSIDE.key * lamp
   sealed.light.value.set(inside[0] * lit, inside[1] * lit, inside[2] * lit)
   sealed.fill.value.set(inside[0] * INSIDE.fill * lamp, inside[1] * INSIDE.fill * lamp, inside[2] * INSIDE.fill * lamp)
