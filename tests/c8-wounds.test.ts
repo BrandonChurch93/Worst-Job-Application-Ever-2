@@ -150,7 +150,8 @@ describe('the wounds of the boss arena in the film', () => {
     expect(c.length).toBeGreaterThan(WOUND.slam.rings)
     for (const k of c) {
       expect(k.born).toBeGreaterThan(SLAM_AT.frame)
-      expect(k.kept).toBeGreaterThan(0)
+      // (the fine dry cracks round the arrow hold no lava)
+      if (k.hot > 0) expect(k.kept).toBeGreaterThan(0)
       for (const p of k.pts) {
         expect(Math.abs(p.x)).toBeLessThan(PAGE.w / 2)
         expect(Math.abs(p.y)).toBeLessThan(PAGE.h / 2)
@@ -295,15 +296,16 @@ describe('the wounds of the boss arena in the film', () => {
         // Jagged: it goes up and down many times.
         let turns = 0
         for (let i = 2; i < sky.length; i++) if ((sky[i]![1] - sky[i - 1]![1]) * (sky[i - 1]![1] - sky[i - 2]![1]) < 0) turns++
-        expect(turns).toBeGreaterThan(12)
+        // (The Builder, 7:00 AM MT: no saw-tooth row; an uneven low stub.)
+        expect(turns).toBeGreaterThan(2)
       }
       const at = (sky: [number, number][], from: number, to: number): number[] => sky.filter(([s]) => s >= from && s <= to).map(([, z]) => z)
       expect(Math.max(...at(after, g.cross - GLASS.shot.gap, g.cross + GLASS.shot.gap))).toBeLessThan(high * 0.12)
       // The Builder's word, 6:01 AM MT: a shot pane comes down; no strip of it is left standing tall.
       expect(Math.max(...after.map(([, z]) => z))).toBeLessThan(high * 0.45)
-      expect(Math.max(...after.map(([, z]) => z))).toBeGreaterThan(high * 0.15)
+      expect(Math.max(...after.map(([, z]) => z))).toBeLessThan(high * 0.15)
       expect(Math.max(...at(last, -g.long * 0.4, g.long * 0.4))).toBeLessThan(high * 0.7)
-      expect(at(last, -g.long * 0.4, g.long * 0.4).filter((z) => z < high * 0.14).length).toBeGreaterThan(10)
+      expect(at(last, -g.long * 0.4, g.long * 0.4).filter((z) => z < high * 0.14).length).toBeGreaterThan(3)
       expect(g.shards.length).toBe(GLASS.shards * 2)
       for (const p of g.shards) {
         const x = p.x + PAGE.w / 2, y = PAGE.h / 2 - p.y
@@ -373,6 +375,10 @@ describe('the wounds of the boss arena in the film', () => {
     for (const l of lumps) { const p = page(l.x, l.y); expect(nearArrow(p.x, p.y, l.born, 0), `piece at ${Math.round(p.x)},${Math.round(p.y)} from ${l.born}`).toBe(false) }
     for (const w of slamPlates(0)) { const p = page(w.x, w.y); expect(nearArrow(p.x, p.y, SLAM_AT.frame, 0)).toBe(false) }
     HOLES.forEach((o, n) => { for (const w of wedgesOf(o, n)) { const p = page(w.x, w.y); expect(nearArrow(p.x, p.y, o.born, 0)).toBe(false) } })
+    // Nor a crack: it bends round the clear ground.
+    const cracks = [...slamCracks(), ...HOLES.flatMap((o) => cracksOf(o))]
+    expect(cracks.length).toBeGreaterThan(30)
+    for (const c of cracks) for (const q of c.pts) { const p = page(q.x, q.y); expect(nearArrow(p.x, p.y, c.born, 0), `crack at ${Math.round(p.x)},${Math.round(p.y)} from ${c.born}`).toBe(false) }
     for (const pane of paneCuts()) for (const sh of pane.shards) { const p = page(sh.x, sh.y); expect(nearArrow(p.x, p.y, sh.born, 0), `shard at ${Math.round(p.x)},${Math.round(p.y)} from ${sh.born}`).toBe(false) }
   })
 })
