@@ -31,7 +31,7 @@ export const SWEEP = { from: 343, turn: 245, reach: 590, near: 130, wide: 24, to
 export const SLAM = { rear: 12, ring: 6, crater: 52, reach: 190, apart: 80 } as const
 export const THROW = { pane: 0, y: 527, pillar: 18, near: 290 } as const
 export const STRUCK = { dent: 100 } as const
-export const SPLIT = { x: 256, y: 384, short: 130, gun: 0, land: 2, step: 62, pit: 26, edge: 24, fire: 1, grow: 4 } as const
+export const SPLIT = { x: 422, y: 470, short: 60, gun: 0, land: 2, step: 62, pit: 26, edge: 24, fire: 1, grow: 4 } as const
 export const SPLIT_AT = CUE.ROUND2 + SPLIT.fire + SPLIT.grow
 
 export function splitShot(): { at: { x: number; y: number }; up: { x: number; y: number }; down: { x: number; y: number }; reach: number } {

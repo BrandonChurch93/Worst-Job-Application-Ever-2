@@ -6,6 +6,7 @@ import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
 import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
 import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
+import { BRACE, recoilAt } from '../film/act'
 import { SLAM } from '../film/breaks'
 import { CUE, filmFrameNow } from '../film/cues'
 
@@ -487,6 +488,11 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
     if (ff !== null && ff >= CUE.FORMED && ff < CUE.DOWN) {
       const L = FILM_LIT
       lamp(p.x, p.y, L.core.z, L.core.colour, L.core.power[ff >= CUE.STAGE2 ? 1 : 0], L.core.reach)
+    }
+    const golden = ff === null ? 0 : recoilAt(ff)
+    if (golden > 0) {
+      const far = Math.hypot(view.arrow.x - 960 - p.x, 540 - view.arrow.y - p.y) || 1
+      lamp(p.x + ((view.arrow.x - 960 - p.x) / far) * BRACE.near, p.y + ((540 - view.arrow.y - p.y) / far) * BRACE.near, BRACE.high, BRACE.gold, BRACE.lamp * golden, BRACE.reach)
     }
     if (ff !== null) for (const blow of [{ at: CUE.SLAM + SLAM.rear, k: FILM_BLOW.slam }, { at: CUE.DOWN, k: FILM_BLOW.down }]) {
       const age = (ff - blow.at) / FILM_HURT.fps
