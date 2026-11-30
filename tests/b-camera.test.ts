@@ -5,7 +5,7 @@ import { makeArena } from '../src/arena'
 import { ARENA, EYE, PANES, PILLARS } from '../src/arena/layout'
 import { newFight } from '../src/boss/fight'
 import { finishState } from '../src/boss/finish/acting'
-import { ABOVE, BLOCKS, FEET, LAST_LOW, THIN, facing, fadesOf, feetFor, finishRig, finishShot, lowOf, marksOf, poseOf, sideOf, type Block, type Marks } from '../src/boss/finish/camera'
+import { ABOVE, BLOCKS, FEET, LAST_LOW, SHOTS, THIN, facing, fadesOf, feetFor, finishRig, finishShot, lowOf, marksOf, poseOf, sideOf, type Block, type Marks } from '../src/boss/finish/camera'
 import { FALLEN, UNFOLD } from '../src/boss/plan'
 import { lineTimes } from '../src/audio/standin'
 import { CAMERA, CLOSE, FINISH, LAST, LOOK1_ON, SHOUT, SHOUT_LINE, SHOUT_RULE, shoutFloor, shoutOf, type ShoutMarks } from '../src/boss/tune'
@@ -19,6 +19,10 @@ import { BotDriver } from '../src/stage/bots'
 import { basis, frame, project, toWorld } from '../src/stage/camera'
 import { filmFlow, filmOptions, ScriptDriver, Stage, type Driver, type DriverView, type FlowEntry, type Pointer } from '../src/stage/stage'
 import type { CameraPose } from '../src/stage/types'
+
+const SHOTS_ON = SHOTS.on
+SHOTS.on = false
+afterAll(() => { SHOTS.on = SHOTS_ON })
 
 const FPS = config.film.fps
 const PER = stepHz / FPS
@@ -706,7 +710,7 @@ const digest = (root: THREE.Object3D): { n: number; sum: number } => {
 }
 
 describe('the arena stood upright for a low lens (NEEDS)', () => {
-  const BEFORE = { n: 14721, sum: 61108466.590976 }
+  const BEFORE = { n: 14721, sum: 61176224.23649907 }
   const view = viewOf({ clock: UNFOLD.end + 40, unfold: UNFOLD.end, fight: newFight(), base: UNFOLD.end, fell: -1, pressed: false, arrow: { x: 500, y: 500 } })!
 
   it('at 0, and with nothing said, every body of the arena is where the code before the change had it', () => {
@@ -871,7 +875,7 @@ describe('the marks of the shout, worked out from the line', () => {
   const STAND_IN = { arms: 0, lead: 0, beats: [0.1, 1.04, 2.09, 2.9], fire: 4.13, gone: 7.56 }
   const TAKE = { starts: [0.2, 1.3, 3.9], seconds: 5.5 }
   const MOVED = { arms: 0, lead: 0, beats: [0.2, 1.3, 2.183, 2.865], fire: 3.9, gone: 7.33 }
-  const LEVEL = LAST_LOW + SHOUT_RULE.level
+  const LEVEL = SHOUT_RULE.least
   const FLOOR = CAMERA.down[1] + CAMERA.rest + CAMERA.ahead
   const INDEX = '../public/audio/index.json'
   afterAll(() => { vi.doUnmock(INDEX); vi.resetModules() })
@@ -891,7 +895,7 @@ describe('the marks of the shout, worked out from the line', () => {
     if (!now.kept) expect({ arms: SHOUT.arms, lead: SHOUT.lead, beats: SHOUT.beats, fire: SHOUT.fire, gone: SHOUT.gone }).toEqual(STAND_IN)
   })
 
-  it('a take whose last phrase starts at the floor or later is laid on the arms: the two middle marks keep their share of the gap; the body is gone 1.3 s after the line ends, and no sooner than the camera is level with the page again after the fire mark', () => {
+  it('a take whose last phrase starts at the floor or later is laid on the arms: the two middle marks keep their share of the gap; the body is gone 1.3 s after the line ends, and no sooner than the least length of the blast after the fire mark, a number of its own that no camera time moves', () => {
     expect(shoutFloor()).toBeCloseTo(FLOOR, 9)
     expect(shoutOf(TAKE)).toEqual(MOVED)
     const m = shoutOf({ starts: [0, 0.6, 4.2], seconds: 5.5 })
@@ -935,6 +939,7 @@ describe('the marks of the shout, worked out from the line', () => {
     const sound = await import('../src/audio/standin')
     const cues = await import('../src/audio/cues')
     const cam = await import('../src/boss/finish/camera')
+    cam.SHOTS.on = false
     const st = await import('../src/stage/stage')
     const metrics = await import('../src/shell/metrics')
     for (const name of metrics.FONTS) metrics.registerFont(name, JSON.parse(fs.readFileSync(`public/fonts/${name}.json`, 'utf8')))

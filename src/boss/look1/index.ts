@@ -3,9 +3,9 @@ import type { BossView } from '../view'
 import type { Emitter } from '../../real/types'
 import { buildModel, type Model } from './model'
 import { CANNON, GUN, HATCH, SHIELD, WING, HULL } from './numbers'
-import { BEAMLIT, LEGLIT, BENT, DEFAULTS, FLY, K, LEFT, clamp01, poseOf, type LookOptions, type Pose } from './pose'
+import { BEAMLIT, LEGLIT, BENT, BREAKS, DEFAULTS, GONE, K, LEFT, PIECES, lin, poseOf, smooth, thrown, type LookOptions, type Piece, type Pose, type Thrown } from './pose'
 import { hash01 } from '../../core/random'
-import { lookKit, setGlow } from './kit'
+import { beamEdge, lookKit, setGlow } from './kit'
 import { makeFx, type Fx } from './fx'
 import { poseGun } from './gun'
 import { makeShade } from './shade'
@@ -44,10 +44,31 @@ const tear = (g: THREE.Object3D, on: boolean): void => g.traverse((o) => {
   } else if (me.userData.whole) me.material = me.userData.whole
 })
 
+const dress = (g: THREE.Object3D, as: THREE.Material): void => g.traverse((o) => {
+  const me = o as THREE.Mesh
+  if (!me.isMesh) return
+  me.userData.whole ??= me.material
+  me.material = as
+})
+// What stands in the light of the beam and has not gone yet: a dark shape with a hot rim. Its lamps keep their own light.
+const shade = (g: THREE.Object3D): void => g.traverse((o) => {
+  const me = o as THREE.Mesh
+  if (!me.isMesh) return
+  const own = me.material as THREE.Material & { isMeshBasicMaterial?: boolean }
+  if (own.isMeshBasicMaterial || own.transparent) return
+  me.userData.whole ??= me.material
+  me.material = lookKit().torn
+})
+const heatOf = (heat: number): THREE.Material => { const k = lookKit(); return heat <= 0.02 ? k.cold : k.heated[Math.min(k.heated.length - 1, Math.floor(heat * k.heated.length))]! }
+const SPIN = new THREE.Vector3()
+const TURN = new THREE.Quaternion()
+const LIE = new THREE.Quaternion()
+const TILT = new THREE.Euler()
+
 function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
   const b = m.body
   if (b.userData.torn) {
-    for (const o of [m.bay, ...m.wings, ...m.guns.map((g) => g.root), ...m.legs.flatMap((l) => [l.upper, l.lower, l.foot]), ...m.plates.map((q) => q.g)]) tear(o, false)
+    for (const o of [m.hull, m.bay, ...m.wings, ...m.guns.map((g) => g.root), ...m.legs.flatMap((l) => [l.upper, l.lower, l.foot]), ...m.plates.map((q) => q.g)]) tear(o, false)
     b.userData.torn = false
   }
   b.position.set(0, 0, 0)
@@ -142,39 +163,74 @@ function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
     const syaw = Math.sin(-p.body.yaw)
     const bx = wx * cyaw - wy * syaw
     const by = wx * syaw + wy * cyaw
-    // A piece leaves along the beam and fans out to its own side of it as it goes: nothing moves toward the arrow and nothing crosses the button that stays.
-    const fling = (o: THREE.Object3D, k: number, id: number, dx: number, dy: number, ox: number, oy: number): void => {
-      if (k <= 0) return
-      if (k >= 1) { o.visible = false; return }
-      if (o !== m.shield) { tear(o, true); b.userData.torn = true }
-      const e = k * (0.3 + 0.7 * k)
-      const d = Math.hypot(ox, oy) || 1
-      const h = (n: number): number => hash01(id, n, 77) - 0.5
-      const across = ((ox / d) * -dy + (oy / d) * dx) + h(1) * 0.5
-      const lean = Math.abs(across) < FLY.least ? (across < 0 || (across === 0 && h(2) < 0) ? -FLY.least : FLY.least) : across
-      const far = FLY.far * e * (0.75 + 0.5 * (h(6) + 0.5))
-      const side = lean * (FLY.wide * Math.pow(k, 0.6) + FLY.fan * far)
-      o.position.x += dx * far - dy * side
-      o.position.y += dy * far + dx * side
-      o.position.z += FLY.high * Math.sqrt(k)
-      o.rotation.x += h(3) * 11 * e
-      o.rotation.y += h(4) * 9 * e
-      o.rotation.z += h(5) * 6 * e
+    // A piece leaves down the beam on its own side of it, falls, lands, bounces and skids: nothing moves toward the arrow and nothing crosses the button that stays.
+    const sideOf = (dx: number, dy: number, ox: number, oy: number, id: number): number => { const c = dx * oy - dy * ox; return Math.abs(c) > 1e-6 ? Math.sign(c) : hash01(id, 2, 77) < 0.5 ? -1 : 1 }
+    const fling = (o: THREE.Object3D, th: Thrown, g0: number, kind: Piece['kind'], dx: number, dy: number, sgn: number, id: number, inBody: boolean, note: boolean, pivot?: readonly [number, number, number], roll?: readonly [number, number]): void => {
+      const pz = inBody ? p.body.z : 0
+      const z0 = pz + (pivot ? pivot[2] : o.position.z)
+      const q = thrown(th, p.gone, p.after, g0, z0, 0.85 + 0.3 * hash01(id, 6, 77))
+      const hot = kind === 'wing' || kind === 'plate'
+      const cx = pivot ? pivot[0] : o.position.x
+      const cy0 = pivot ? pivot[1] : o.position.y
+      const place = (x: number, y: number, z: number): [number, number, number] => {
+        if (!inBody) return [p.x + x * K, p.y + y * K, z * K]
+        const X = x + p.body.x
+        const Y = y + p.body.y
+        return [p.x + (X * cy - Y * sy) * K, p.y + (X * sy + Y * cy) * K, z * K]
+      }
+      if (q.t <= 0) {
+        if (kind !== 'shield' && !th.keep && !(hot && q.heat > 0)) { shade(o); b.userData.torn = true }
+        if (!hot || q.heat <= 0) return
+        if (!th.keep) { dress(o, heatOf(0.2 + 0.3 * q.heat)); b.userData.torn = true }
+        if (note) { const [x, y, z] = place(cx, cy0, z0); p.pieces.push({ kind, x, y, z, t: q.t, heat: q.heat, rest: 0, out: th.out, tail: [] }) }
+        return
+      }
+      if (q.off) { o.visible = false; return }
+      const heat = q.heat * (hot ? 1 : 0.6)
+      if (kind !== 'shield') { dress(o, th.keep ? lookKit().scorched : lookKit().cold); b.userData.torn = true }
+      SPIN.set(th.spin[0] * sgn, th.spin[1], th.spin[2] * sgn)
+      const w = SPIN.length()
+      SPIN.divideScalar(w)
+      TURN.setFromAxisAngle(SPIN, th.out ? w * q.t : Math.PI * 2 * Math.max(1, Math.round((w * q.end) / (Math.PI * 2))) * q.turn)
+      if (!th.out) {
+        const e = smooth(q.turn)
+        if (roll) LIE.setFromAxisAngle(SPIN.set(roll[0], roll[1], 0).normalize(), sgn * (Math.PI / 2) * e)
+        else LIE.setFromEuler(TILT.set((th.lie?.[0] ?? 0) * e, (th.lie?.[1] ?? 0) * e, 0))
+        TURN.multiply(LIE)
+      }
+      if (pivot) o.position.sub(SPIN.set(pivot[0], pivot[1], pivot[2])).applyQuaternion(TURN).add(SPIN)
+      o.quaternion.premultiply(TURN)
+      const [tx, ty] = !th.to ? [0, 0] : inBody ? laid(th.to[0], -sgn * th.to[1]) : [(th.to[0] * wx - sgn * th.to[1] * wy) / K, (th.to[0] * wy + sgn * th.to[1] * wx) / K]
+      const off = (run: number): [number, number] => (th.to ? [((tx - cx) * run) / q.end, ((ty - cy0) * run) / q.end] : [(dx * q.speed - dy * sgn * q.drift) * run, (dy * q.speed + dx * sgn * q.drift) * run])
+      const [ax, ay] = off(q.run)
+      o.position.x += ax
+      o.position.y += ay
+      o.position.z += q.z - z0
+      if (note) {
+        const [x, y, z] = place(cx + ax, cy0 + ay, q.z)
+        const tail: number[] = []
+        for (let n = 0; n < q.tail.length; n += 2) { const [ox, oy] = off(q.tail[n]!); tail.push(...place(cx + ox, cy0 + oy, q.tail[n + 1]!)) }
+        p.pieces.push({ kind, x, y, z, t: q.t, heat, rest: q.rest, out: th.out, tail })
+      }
     }
     const laid = (along: number, acr: number): [number, number] => {
       const X = along * wx + acr * wy
       const Y = along * wy - acr * wx
       return [(X * cyaw - Y * syaw) / K, (X * syaw + Y * cyaw) / K]
     }
-    fling(m.shield, p.away.shield, 0, bx, by, 1, 0)
-    m.wings.forEach((w, i) => fling(w, p.away.wings[i]!, 1 + i, bx, by, 0, i === 0 ? 1 : -1))
-    m.guns.forEach((g, i) => fling(g.root, p.away.guns[i]!, 3 + i, bx, by, 0, i === 0 ? 1 : -1))
+    if (p.gone < BREAKS[1]) { shade(m.hull); b.userData.torn = true }
+    fling(m.shield, PIECES.shield, GONE.shield[0], 'shield', bx, by, sideOf(bx, by, 1, 0, 0), 0, true, true)
+    m.wings.forEach((w, i) => fling(w, PIECES.wings[i]!, GONE.wings[i]![0], 'wing', bx, by, sideOf(bx, by, 0, i === 0 ? 1 : -1, 1 + i), 1 + i, true, true))
+    m.guns.forEach((g, i) => fling(g.root, PIECES.guns[i]!, GONE.guns[i]![0], 'gun', bx, by, sideOf(bx, by, 0, i === 0 ? 1 : -1, 3 + i), 3 + i, true, true))
     p.legs.forEach((l, i) => {
       const g = m.legs[i]!
-      ;[g.upper, g.lower, g.foot].forEach((o, n) => fling(o, clamp01(p.away.legs[i]! * (1 + 0.12 * n) - 0.06 * n), 5 + i * 3 + n, wx, wy, l.foot[0] - l.hip[0], l.foot[1] - l.hip[1]))
+      const th: Thrown = PIECES.legs[i]!
+      const sgn = sideOf(wx, wy, l.foot[0] - l.hip[0], l.foot[1] - l.hip[1], 5 + i)
+      const whole = !th.out
+      ;[g.upper, g.lower, g.foot].forEach((o, n) => fling(o, th, GONE.legs[i]![0] + (whole ? 0 : 0.004 * n), 'leg', wx, wy, sgn, whole ? 5 + i * 3 : 5 + i * 3 + n, false, n === 1, whole ? l.knee : undefined, whole ? [l.foot[0] - l.hip[0], l.foot[1] - l.hip[1]] : undefined))
     })
-    fling(m.bay, p.away.bay, 20, bx, by, -0.4, 0.3)
-    if (p.away.hull > 0) {
+    fling(m.bay, PIECES.bay, GONE.bay[0], 'bay', bx, by, sideOf(bx, by, -0.4, 0.3, 20), 20, true, true)
+    if (p.gone >= BREAKS[1]) {
       m.hull.visible = false
       m.plates.forEach((q, i) => {
         q.g.visible = true
@@ -199,14 +255,8 @@ function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
           q.g.scale.setScalar(size)
           return
         }
-        const k = p.away.plates[i]!
-        const jump = 1 - Math.pow(1 - Math.min(1, k * 3), 3)
-        const d = Math.hypot(q.at[0], q.at[1]) || 1
-        const fwd = Math.max(0, (q.at[0] / d) * bx + (q.at[1] / d) * by)
-        const out = (q.at[0] / d) * -by + (q.at[1] / d) * bx
-        q.g.position.x += (bx * fwd * FLY.burst[0] - by * out * FLY.burst[1]) * jump
-        q.g.position.y += (by * fwd * FLY.burst[0] + bx * out * FLY.burst[1]) * jump
-        fling(q.g, k, 30 + i, bx, by, q.at[0], q.at[1])
+        const early = GONE.peel.find((e) => e[0] === i)
+        fling(q.g, PIECES.plate, early ? early[1] : GONE.hull[0] + GONE.plate[0] * i, 'plate', bx, by, sideOf(bx, by, q.at[0], q.at[1], 30 + i), 30 + i, true, true)
       })
       m.rim.visible = true
     }
@@ -280,6 +330,7 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
     figure.position.set(p.x, p.y, 0)
     if (p.shown) { apply(model, figure, p); shade.pose(p) }
     for (const mat of lit) mat.emissive.copy(mat.color).multiplyScalar(p.shown ? (floor.get(mat) ?? 0) + BEAMLIT * p.lit : 0)
+    beamEdge(p.shown ? p.lit : 0)
     fx.pose(view, p, light)
   }
   const dispose = (): void => {
