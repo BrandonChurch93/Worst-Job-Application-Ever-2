@@ -1,13 +1,13 @@
 import fs from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { look, room } from '../src/post/look'
-import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomPower, roomRim, roomRimNow, roomShaft, roomShaftNow, setRoomLow, setRoomStroke } from '../src/arena/roomlight'
+import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, setRoomStroke } from '../src/arena/roomlight'
 import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 
 const C = { ...CUE, BREAKS_END: BREAKS[BREAKS.length - 1]!, END: SCENE.last }
 
 describe('the room light of the film', () => {
-  afterEach(() => { setFilmFrame(null); setRoomStroke(0); setRoomLow(0) })
+  afterEach(() => { setFilmFrame(null); setRoomStroke(0) })
 
   it('is day until DARK and starts to fall there', () => {
     for (const f of [0, C.TICK, C.TICK + 100, C.DARK]) expect(roomLight(f)).toBe(0)
@@ -102,21 +102,6 @@ describe('the room light of the film', () => {
     expect(own.match(/^import .*$/gm)).toEqual(["import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'", "import { look, room } from '../post/look'", "import { shadowTall } from '../post/studio'"])
     expect(own).not.toMatch(/setFilmFrame|ROOM_CUES/)
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
-  })
-
-  it('gives the power-up its own shade under a low lens only: none from above, none outside the power-up, none outside the film', () => {
-    for (const f of [SCENE.first, CUE.POWERUP, CUE.ROUND2 + 30, CUE.STAGE2, SCENE.last]) expect(roomPower(f)).toBe(0)
-    for (const f of [CUE.POWERUP + 20, CUE.POWERUP + 60, CUE.ROUND2]) expect(roomPower(f)).toBe(1)
-    setRoomLow(1)
-    expect(roomDimNow()).toBe(1)
-    setFilmFrame(CUE.POWERUP + 60)
-    expect(roomDimNow()).toBeCloseTo((1 - ROOM.dark * roomLight(CUE.POWERUP + 60)) * (1 - ROOM.power.takes))
-    expect(roomDimNow()).toBeLessThan(0.05)
-    setRoomLow(0)
-    expect(roomDimNow()).toBeCloseTo(1 - ROOM.dark * roomLight(CUE.POWERUP + 60))
-    setRoomLow(1)
-    setFilmFrame(CUE.STAGE2 + 60)
-    expect(roomDimNow()).toBeCloseTo(1 - ROOM.dark)
   })
 
   it('gives a cool rim from the roar at STAGE2 through the run after the change and through the beams, and none outside the film', () => {

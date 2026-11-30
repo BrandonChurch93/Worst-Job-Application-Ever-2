@@ -34,8 +34,6 @@ export const ROOM = {
   tall: 0.4,
   // rim: a cool light from low on the dusk horizon for the two stretches where the dark room loses the arrow and the boss's outline (from the roar at STAGE2 through the run after the change, the beams): [film frame, share] keys, eased like the curve; how strong it is at 1; its colour; how far round from the horizon the lens looks at it stands (radians; a quarter turn is the side) and how high (radians). It throws no shadow and lights what stands up, hardly the floor.
   rim: { keys: [[CUE.STAGE2 - 5, 0], [CUE.STAGE2, 1], [CUE.STAGE2 + 87, 1], [CUE.STAGE2 + 92, 0], [CUE.BEAMS3 - 5, 0], [CUE.BEAMS3, 1], [CUE.BEAMS3 + 100, 1], [CUE.VOLLEY, 0]], strength: 1.6, colour: [0.55, 0.72, 1.0], side: 1.75, high: 0.04 },
-  // power: the power-up's own shade. From above it lies in the sky's shade over the floor; under a low lens that shade is not drawn, so there the room's lights take it: [film frame, share] keys, eased like the curve, and how much of the light that is left it takes away at 1.
-  power: { keys: [[CUE.POWERUP, 0], [CUE.POWERUP + 20, 1], [CUE.ROUND2, 1], [CUE.ROUND2 + 30, 0]], takes: 0.65 },
   // tint: the colour of the light that is left at storm dusk, for the key and for the fill: cold, steel blue.
   tint: { key: [0.56, 0.72, 1.0], dome: [0.44, 0.6, 1.0] }
 } as const
@@ -68,10 +66,6 @@ export function roomShaft(frame: number): number {
 // The same two for the picture now being drawn: day and no shaft whenever it is not a frame of the real film, or not a frame of this scene.
 const frameIn = (): number | null => { const f = filmFrameNow(); return f !== null && f >= SCENE.first && f <= SCENE.last ? f : null }
 export const roomLightNow = (): number => { const f = frameIn(); return f === null ? 0 : roomLight(f) }
-// The power-up's shade at a film frame, 0 to 1.
-export function roomPower(frame: number): number {
-  return along(ROOM.power.keys, frame)
-}
 export const roomRimNow = (): number => { const f = frameIn(); return f === null ? 0 : roomRim(f) }
 export const roomShaftNow = (): number => { const f = frameIn(); return f === null ? 0 : roomShaft(f) }
 
@@ -79,12 +73,8 @@ export const roomShaftNow = (): number => { const f = frameIn(); return f === nu
 let stroke = 0
 export const setRoomStroke = (k: number): void => { stroke = Math.min(1, Math.max(0, k)) }
 
-// How low the lens is now, 0 from above to 1, as the sky said it at its last posing.
-let lowLens = 0
-export const setRoomLow = (k: number): void => { lowLens = Math.min(1, Math.max(0, k)) }
-
 // What is left of the room's own light for the picture now being drawn, 1 by day: the one factor the room's lights are multiplied by.
-export const roomDimNow = (): number => { const f = frameIn(); return (1 - ROOM.dark * roomLightNow() * (1 - ROOM.strike * stroke * stroke)) * (1 - (f === null ? 0 : ROOM.power.takes * roomPower(f) * lowLens)) }
+export const roomDimNow = (): number => 1 - ROOM.dark * roomLightNow() * (1 - ROOM.strike * stroke * stroke)
 
 // The key's and the fill's colours by day, as the look holds them when this file is first read.
 const DAY = { key: [...look.key.colour], dome: [...look.dome.colour] } as const

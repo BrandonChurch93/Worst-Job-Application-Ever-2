@@ -9,7 +9,7 @@ import { studio } from '../post/studio'
 import { rnd } from './change'
 import { ARENA, EYE, PAGE, SEAMS } from './layout'
 import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
-import { ROOM, roomDimNow, roomLightNow, roomRimNow, roomShaftNow, setRoomLow, setRoomStroke } from './roomlight'
+import { ROOM, roomDimNow, roomLightNow, roomRimNow, roomShaftNow, setRoomStroke } from './roomlight'
 import { breaksBox, standing } from './solids'
 import { clearOfBar } from './lava/bar'
 import { sceneRow, sceneShot } from '../boss/film/shots'
@@ -870,7 +870,6 @@ export function makeBeyond(seed: number): Beyond {
     const flash = { k: called.k, x: called.x + ARENA.leanX * lean, y: called.y - ARENA.lean * lean }
     const dusk = roomLightNow()
     setRoomStroke(flash.k * (low > BEYOND.bolt.low ? BEYOND.deck.wide : 1))
-    setRoomLow(smooth(lowK * 4))
     object.visible = true
 
     skyMat.uniforms.uK!.value = 0.2 + 0.8 * room.beam
