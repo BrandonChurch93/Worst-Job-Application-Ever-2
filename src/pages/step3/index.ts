@@ -22,7 +22,7 @@ import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
-import { AFTER_RUN, FINALE, FINALE_EVENTS, LAST_STOP, RIOT_RUN, SAVE_GATE, SAVE_STOP } from './finale'
+import { AFTER_RUN, CROWD, FINALE, FINALE_EVENTS, LAST_STOP, RIOT_RUN, SAVE_GATE, SAVE_STOP, crowdRun } from './finale'
 import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN } from './routes'
 import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
 import { frameLag, RATTLE, ringShape, showOn, trailShape } from './show'
@@ -168,7 +168,7 @@ const NAMED: Record<string, CameraPose> = {
 }
 const FILM: [number, string, number][] = [
   [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'follow', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.7, 'follow', 0], [22.42, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.4, 'table-fired', 0], [29.1, 'street-side', 0], [29.34, 'rail', 0],
-  [30.12, 'street-low', 0], [32.46, 'street-side', 0], [33.275, 'street-low', 0], [35.23, 'table-save', 0], [36.72, 'street-side', 0], [37.2, 'follow', 0]
+  [30.12, 'street-low', 0], [32.6, 'street-side', 0], [33.275, 'street-low', 0], [35.23, 'table-save', 0], [36.37, 'street-side', 0], [37.2, 'follow', 0]
 ]
 const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
 const LENS: Record<string, number> = { tube: 9, 'table-wide': 5, 'table-lobby': 4, 'table-replyall': 12, 'table-nest': 12, 'table-fired': 3, 'table-save': 12, 'table-gap': 12, rail: 5, ride: 7, 'near-nest': 14, 'near-spent': 14 }
@@ -585,7 +585,7 @@ export function makePage(): PageLogic {
       say('flasher', true)
       flat()
     } else if (e.name === 'ball-save') {
-      const first = gag === 'pinball.save' && !s.saved
+      const first = gag === 'pinball.save' && !s.saved && s.mode !== 'film'
       if (first) s.saved = true
       say(first ? 'flipper-save' : 'flasher', first)
       if (first || s.mode === 'live') flat()
@@ -773,11 +773,12 @@ export function makePage(): PageLogic {
     const fin = !live && b.tier === 2 && t >= X().spiralEnd && b.mode === 'plane'
     const turn = wild && !ghost && RICOCHET.path === 'ricochet' && s.join && t < s.join.t - STEP / 2 ? s.join : null
     mc.frenzy = turn ? rampSpeed(t, FRENZY.from, turn.t) : wild ? FRENZY.speed : riot || fin ? ROUTE.most : 0
-    const routed = (i: number, route: readonly Stop[], y0: number, home: Stop | null, gate: readonly number[] | null = null, by = 0): void => {
+    mc.crowd = fin && !s.saved ? ROUTE.most : 0
+    const routed = (i: number, route: readonly Stop[], y0: number, home: Stop | null, gate: readonly number[] | null = null, by = 0, keep = 1e9): void => {
       const k = mc.balls[i]!
       if (k.mode !== 'plane') return
       const runs = (s.runs ??= [])
-      const r = routeStep(route, runs[i], k.x - MID, k.y - y0, k.vx, k.vy, t, t - (s.hits?.[i] ?? -9) < STEP * 1.5, home, gate, by)
+      const r = routeStep(route, runs[i] ?? undefined, k.x - MID, k.y - y0, k.vx, k.vy, t, t - (s.hits?.[i] ?? -9) < STEP * 1.5 || (k.vy > 0 && k.y - y0 > keep), home, gate, by)
       runs[i] = r.run
       if (r.bat > 0) (s.bats ??= [-9, -9])[r.bat - 1] = t + ROUTE.flip
       if (!r.kick) return
@@ -867,17 +868,22 @@ export function makePage(): PageLogic {
         io.emit('ball-drop', px(h.c[0]), px(h.c[1]), false)
       }
     }
-    if (t >= X().officeBy + 2) for (let i = 1; i < mc.balls.length; i++) if (mc.balls[i]!.mode !== 'none') mc.remove(i)
+    if (t >= X().officeBy + 2 && (live || t < H().scoopKick)) for (let i = 1; i < mc.balls.length; i++) if (mc.balls[i]!.mode !== 'none') mc.remove(i)
     on['street.firehouse'] = riot ? t >= RIOT.last : (live || t >= X().firedOn) && t < H().scoopKick + 0.3
     const street = b.tier !== 2 ? 0 : t < H().scoopKick ? lob(holdOf('street.firehouse').mouth!, SHOT.fire, X().firedBy, 'street', H().scoopKick - slide[2]!, X().firedBy - slide[8]!) : t >= X().flapOn && t < X().highwayEnd ? lob(railOf('highway').points[0]!, SHOT.flap, X().flapBy, 'street', X().highwayEnd - slide[3]!, X().flapOn) : 0
     if (b.tier === 2 && b.mode === 'plane') {
       if (riot) routed(0, STREET_RUN, Y2, t >= RIOT.last ? STREET_END : null, STREET_GATE, RIOT.home)
       else if (fin) {
         if (!s.saved) {
-          routed(0, RIOT_RUN, Y2, t >= FINALE.save ? SAVE_STOP : null, SAVE_GATE)
+          routed(0, RIOT_RUN, Y2, t >= FINALE.save ? SAVE_STOP : null, SAVE_GATE, 0, CROWD.floor)
+          for (let i = 1; i < mc.balls.length; i++) {
+            if (t >= CROWD.from + (i - 1) * CROWD.every && once(`crowd.${i}`)) mc.toPlane(i, MID + CROWD.at[0]!, Y2 + CROWD.at[1]!, CROWD.out[0]!, CROWD.out[1]!)
+            if (mc.balls[i]!.tier === 2) routed(i, crowdRun(i), Y2, null, null, 0, CROWD.keep)
+          }
           if (s.runs?.[0]?.[0] === HOME && b.vy < 0 && Math.hypot(b.x - MID - SAVE_STOP[0], b.y - Y2 - SAVE_STOP[1]) < ROUTE.reach) {
             s.saved = true
             s.runs = undefined
+            for (let i = 1; i < mc.balls.length; i++) if (mc.balls[i]!.mode !== 'none') mc.remove(i)
             emitTable(io, { name: 'rebound', ball: 0, id: SAVE_STOP[2], x: b.x, y: b.y })
             const at = seen(px(b.x), px(b.y), px(b.z) + BALL / 2)
             io.emit('flipper-save', at.x, at.y, false)
