@@ -117,6 +117,24 @@ describe('the film sky and far ground', () => {
     for (const s of b.at) expect(typeof s.to[s.to.length - 1]).toBe('object')
   })
 
+  it('draws the far ground as distance: dimmer far out, cooled in stretches, gone into the haze behind the health bar, and no brighter in round one than after it', () => {
+    const f = BEYOND.field, s = BEYOND.skirt
+    expect(f.glow[1]).toBeLessThan(f.glow[0] / 3)
+    expect(f.from).toBeLessThan(f.to)
+    expect(f.crust).toBeLessThan(0.5)
+    expect(f.hazed).toBeGreaterThan(0.6)
+    expect(Math.max(...f.haze)).toBeLessThan(0.2)
+    const bar = { x0: 590, x1: 1333, y1: 137 }, wide = 1920, high = 1080
+    expect(f.side[1] * wide).toBeLessThanOrEqual(bar.x0)
+    expect((1 - f.side[1]) * wide).toBeGreaterThanOrEqual(bar.x1)
+    expect((1 - f.top[1]) * high).toBeGreaterThanOrEqual(bar.y1)
+    expect(f.sky[1]).toBeLessThan(1)
+    expect(s.small).toBeLessThan(1)
+    expect(s.turn).toBeGreaterThan(0.9)
+    expect(s.cold).toBeLessThan(1)
+    expect(Math.max(...s.lit)).toBeLessThan(f.vein[0] * f.glow[0])
+  })
+
   it('is made by the ground only in a frame of the real film, beside the ground and not under it, and reads no clock and no chance of its own', () => {
     const ground = fs.readFileSync('src/arena/index.ts', 'utf8')
     expect(ground).toMatch(/if \(filmFrameNow\(\) !== null && root\.parent\) \{\s*if \(!beyond\) beyond = makeBeyond\(seed\)\s*if \(beyond\.object\.parent !== root\.parent\) root\.parent\.add\(beyond\.object\)/)
