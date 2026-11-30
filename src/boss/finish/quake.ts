@@ -27,7 +27,10 @@ export const QUAKE = {
   lamp: { z: 12, power: 1.8, reach: 300, colour: [1, 0.6, 0.18] as [number, number, number] },
   dust: 4,
   echoReach: 104,
-  echoRocks: 9,
+  echoRocks: 30,
+  echoFists: 9,
+  echoOut: [64, 0.3] as const,
+  echoHigh: [34, 96] as const,
   slabs: 5,
   slabAt: [95, 140, 185, 300, 345] as const,
   fists: 34,
@@ -156,8 +159,9 @@ export function rockAt(r: Rock, q: QuakeNow): RockAt {
   const rest = r.size[2] * 0.8
   const t = q.fired < 0 ? q.t : q.t - q.fired
   if (q.echo) {
-    const up = smooth(q.k * 1.4 - 0.4 * r.seed)
-    return { x: Math.cos(r.a) * r.r * 0.42, y: Math.sin(r.a) * r.r * 0.42, z: rest + (20 + 40 * r.seed) * up + 2 * up * Math.sin(t * 1.7 + r.turn), turn: r.spin * t * 0.4 * up, scale: 1, lift: up }
+    const up = smooth(q.k * 1.4 - 0.17 - 0.4 * r.seed)
+    const far = QUAKE.echoOut[0] + QUAKE.echoOut[1] * r.r
+    return { x: Math.cos(r.a) * far, y: Math.sin(r.a) * far, z: rest + (QUAKE.echoHigh[0] + QUAKE.echoHigh[1] * r.seed) * up + 2 * up * Math.sin(t * 1.7 + r.turn), turn: r.spin * t * 0.4 * up, scale: (r.kind === 1 ? 0.6 : 1) * smooth(up * 4), lift: up }
   }
   const k = q.fired < 0 && q.beat >= 0 ? Math.min(1, 1.9 * q.k, QUAKE.rise * q.beat) : q.k
   const lift = smooth(((k - r.from) / (1 - r.from)) * QUAKE.lift)
@@ -213,25 +217,27 @@ function meshOf(tris: number[][], tones: [number, number, number][]): THREE.Buff
   return g
 }
 
-// A piece of the floor, two units across: its flat white top, broken stone on every other side.
-export function chunk(seed: number, n: number, taper: number): THREE.BufferGeometry {
+// A piece of the floor, two units across: its flat white top, broken stone on every other side. `rough` breaks the top too: a stone from under the floor.
+export function chunk(seed: number, n: number, taper: number, rough = 0): THREE.BufferGeometry {
   const top: number[][] = []
   const low: number[][] = []
   for (let i = 0; i < n; i++) {
     const a = ((i + 0.6 * (h(seed + i, 101) - 0.5)) / n) * TAU
     const r = 0.74 + 0.42 * h(seed + i, 102)
-    top.push([Math.cos(a) * r, Math.sin(a) * r, 1])
+    top.push([Math.cos(a) * r, Math.sin(a) * r, 1 - rough * (0.35 + 0.65 * h(seed + i, 113))])
     const b = a + 0.5 * (h(seed + i, 103) - 0.5)
     const q = (0.5 + 0.55 * h(seed + i, 104)) * taper
     low.push([Math.cos(b) * q, Math.sin(b) * q, -0.55 - 0.6 * h(seed + i, 105)])
   }
   const foot = [0.3 * (h(seed, 106) - 0.5), 0.3 * (h(seed, 107) - 0.5), -1.3]
+  const head = [0.5 * rough * (h(seed, 114) - 0.5), 0.5 * rough * (h(seed, 115) - 0.5), 1]
   const tris: number[][] = []
   const tones: [number, number, number][] = []
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n
-    tris.push([0, 0, 1, ...top[i]!, ...top[j]!], [...top[i]!, ...low[i]!, ...low[j]!], [...top[i]!, ...low[j]!, ...top[j]!], [...foot, ...low[j]!, ...low[i]!])
-    tones.push(WHITE, stoneOf(seed + i, 108), stoneOf(seed + i, 109), stoneOf(seed + i, 110))
+    tris.push([...head, ...top[i]!, ...top[j]!], [...top[i]!, ...low[i]!, ...low[j]!], [...top[i]!, ...low[j]!, ...top[j]!], [...foot, ...low[j]!, ...low[i]!])
+    const cap = stoneOf(seed + i, 116)
+    tones.push(rough > 0 ? [cap[0] * 1.5, cap[1] * 1.5, cap[2] * 1.5] : WHITE, stoneOf(seed + i, 108), stoneOf(seed + i, 109), stoneOf(seed + i, 110))
   }
   return meshOf(tris, tones)
 }
@@ -348,7 +354,7 @@ export function makeQuake(): Quake {
   const list = rocks()
   const along = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0)
   const quad = new THREE.PlaneGeometry(1, 1)
-  const stone = chunk(3, 5, 0.8)
+  const stone = chunk(3, 7, 0.8, 0.9)
   const slab = chunk(17, 7, 0.95)
   const craterGeo = craterGeometry(plates())
 
@@ -454,7 +460,7 @@ export function makeQuake(): Quake {
       const most = q.echo ? Math.min(n.rocks, QUAKE.slabs + QUAKE.fists + QUAKE.echoRocks) : n.rocks
       let a = 0
       let b = 0
-      for (let k = q.echo ? QUAKE.slabs + QUAKE.fists : 0; k < most; k++) {
+      for (let k = q.echo ? QUAKE.slabs + QUAKE.fists - QUAKE.echoFists : 0; k < most; k++) {
         const r = list[k]!
         const at = rockAt(r, q)
         const eye = at.lift > 0 ? s.fx.lens?.eye : undefined
