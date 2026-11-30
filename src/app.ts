@@ -5,6 +5,7 @@ import { beat as beatOf, config, configProblems, fail, formatById, stepHz, tierS
 import { contentProblems, copy, narration, type LayoutNode } from './copy'
 import { eventCues } from './audio/cues'
 import { setFilmFrame } from './boss/film/cues'
+import { roomLightApply } from './arena/roomlight'
 import { assetSet, type AssetSet } from './core/assets'
 import { pageReady, showPage, stageLoading } from './core/load'
 import { Engine, LightRig, type Shot } from './core/renderer'
@@ -397,6 +398,7 @@ export class App {
     this.engine.setSize(this.format.width, this.format.height)
     const pose = (s: number) => {
       setFilmFrame(frameIndex + s * open * config.film.fps)
+      roomLightApply()
       const f = this.filmFrame(unit, time + s * open)
       this.put(f.frame, f.page, f.pose)
       this.setCamera(f.pose)
@@ -406,6 +408,7 @@ export class App {
     pose(0)
     await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: frameIndex + 1, diagnostic: this.diagnostic })
     setFilmFrame(null)
+    roomLightApply()
     this.note(unit)
   }
 
