@@ -18,7 +18,7 @@ export const PLACES = { pane: THROWN.pane, pillar: THROWN.pillar, boss: [960, 54
 
 export interface Throw { from: V2; to: V2; fly: number; high: number; turns: number; hop: number; skid: number; lie: number; flown?: number; wall?: boolean }
 export interface Flown { cx: number; cy: number; z: number; spin: number; squash: number; dust: number }
-export interface Pain { crack: number; char: number; heat: number; chip: number; flat: number; peel: number; tremble: number; melt: number; pale: number; smoke: number; dust: number; gold: number; streak: V2 | null; t: number }
+export interface Pain { crack: number; char: number; heat: number; chip: number; flat: number; peel: number; rear: number; tremble: number; melt: number; pale: number; smoke: number; dust: number; gold: number; streak: V2 | null; t: number }
 export interface Marks { t: number }
 
 export const CENTRE: V2 = [18, 32]
@@ -98,7 +98,7 @@ export function thirdThrow(): Throw {
 // The first round, lost: seconds and px of what follows the first hit.
 export const LOST = {
   toss: 0.2, tossHigh: 90, tossFar: 28, stop: [256, 384] as const, flat: 1.35, lieFlat: 0.5,
-  tryUp: 0.33, tryDown: 0.14, tryHigh: 0.55, still: 0.9, up: 0.4,
+  tryUp: 0.22, tryHold: 0.17, tryDown: 0.13, tryHigh: 0.1, tryFull: 0.45, still: 0.85, up: 0.4,
   twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6,
   // The crawl: pulls of about 20 frames. In each the tip reaches forward and thins, the tail is hauled after and bunches; on the third it slips back. `gross` and `slip` are shares of the whole way; `crook` is how far it lies off its line, to one side.
   gross: [0.2, 0.22, 0.2, 0.24, 0.24] as const, slip: [0, 0, 0.1, 0, 0] as const, reach: [0.05, 0.4] as const, haul: [0.4, 0.75] as const, slide: [0.76, 0.92] as const,
@@ -108,7 +108,7 @@ export const LOST = {
 const HEAD = Math.atan2(-0.912, -0.409)
 const facing = (dx: number, dy: number): number => Math.atan2(dy, dx) - HEAD
 
-export interface Acted { own: number; cx: number; cy: number; z: number; spin: number; squash: number; scale: number; bend: number; flat: number; peel: number; dust: number; still: boolean }
+export interface Acted { own: number; cx: number; cy: number; z: number; spin: number; squash: number; scale: number; bend: number; flat: number; peel: number; rear: number; dust: number; still: boolean }
 
 // Where the first round leaves the arrow: flat, after the slam's ring has tossed it; and where its crawl stops.
 export function lostPlaces(): { first: Throw & { cross: number; y: number }; flat: V2; stop: V2; home: V2 } {
@@ -120,7 +120,7 @@ export function lostPlaces(): { first: Throw & { cross: number; y: number }; fla
   return { first, flat, stop, home: [stop[0] - (CENTRE[0] * Math.cos(face) - CENTRE[1] * Math.sin(face)), stop[1] - (CENTRE[0] * Math.sin(face) + CENTRE[1] * Math.cos(face))] }
 }
 
-const NONE: Acted = { own: 0, cx: 0, cy: 0, z: 0, spin: 0, squash: 1, scale: 1, bend: 0, flat: 0, peel: 0, dust: -1, still: false }
+const NONE: Acted = { own: 0, cx: 0, cy: 0, z: 0, spin: 0, squash: 1, scale: 1, bend: 0, flat: 0, peel: 0, rear: 0, dust: -1, still: false }
 
 function lostOf(t: number): Acted {
   const L = LOST
@@ -143,11 +143,12 @@ function lostOf(t: number): Acted {
   }
   const try0 = crawl
   const try1 = try0 + L.tryUp
-  const try2 = try1 + L.tryDown
+  const held = try1 + L.tryHold
+  const try2 = held + L.tryDown
   const up0 = try2 + L.still
   const up1 = up0 + L.up
   const landed = ramp(t, at('HIT2'), at('HIT2') + 0.04)
-  const first1 = t < try1 ? smooth(ramp(t, try0, try1)) : 1 - ramp(t, try1, try2) ** 2
+  const first1 = t < try1 ? smooth(ramp(t, try0, try1)) : t < held ? 1 : 1 - ramp(t, held, try2) ** 2
   const rise = smooth(ramp(t, up0, up1))
   const lift = t < up0 ? first1 * L.tryHigh : rise
   const gone = ramp(t, up1, hold + L.late)
@@ -174,7 +175,7 @@ function lostOf(t: number): Acted {
   const breath = smooth(ramp(t, hold + L.breath[0], hold + L.breath[1])) * (1 - turned)
   const shake = t >= try0 && t < hold + L.late ? Math.sin(t * 61) * 0.05 * Math.max(first1 * (t < up0 ? 1 : 0), arc(ramp(t, up0, up1 + 0.2)), crawling ? 0.35 + 0.9 * hauled * (1 - ramp(part, L.haul[1], 1)) : 0) : 0
   const stretch = crawling ? mix(mix(-L.spent, L.thin, reached), -L.bunch, hauled) + (L.bunch - L.spent) * smooth(ramp(part, L.haul[1], 1)) : t > up1 ? -L.spent - L.sunk * sag : 0
-  const flatness = t < up0 ? landed * (1 - 0.3 * first1) : 1 - rise
+  const flatness = t < up0 ? landed * (1 - L.tryFull * first1) : 1 - rise
   const slipAt = up1 + ((L.slip.findIndex((v) => v > 0) + L.slide[0]) / pulls) * (hold + L.late - up1)
   const dust = t < at('HIT2') + 0.55 ? (t - at('HIT2')) / 0.55 : t >= try2 && t < try2 + 0.5 ? (t - try2) / 0.5 : t >= slipAt && t < slipAt + 0.45 ? (t - slipAt) / 0.45 : -1
   return {
@@ -183,7 +184,7 @@ function lostOf(t: number): Acted {
     z: config.scale.heights.cursorHover * mix(mix(lift * 2, (L.low + 0.3 * arc(reached) * (1 - hauled)) * (1 - 0.7 * sag), rise), 1, Math.max(turned, breath * 0.5)),
     spin: mix(way, round, turned) + wind + shake,
     squash: 1 - 0.3 * pulse(t, at('HIT2'), 0.08) + 0.06 * twitch + stretch * (1 - turned) + L.swell * breath - 0.12 * pulse(t, turn + L.turn[0] - 0.04, 0.12) - 0.1 * pulse(t, try2, 0.08),
-    scale: mix(1, L.flat, flatness), bend: L.bend * rise * (1 - turned) * (1 - 0.5 * breath), flat: flatness, peel: t < up0 ? 0.8 * first1 : arc(rise) * 0.8, dust,
+    scale: mix(1, L.flat, flatness), bend: L.bend * rise * (1 - turned) * (1 - 0.5 * breath), flat: flatness, peel: t < up0 ? 0 : arc(rise) * 0.8, rear: t < up0 ? first1 * (0.9 + 0.1 * Math.sin(t * 80) * ramp(t, try1 - 0.05, try1)) : 0, dust,
     still: ((t >= at('HIT2') + 0.06 && t < try0) || (t >= try2 + 0.04 && t < up0) || (t >= hold + L.breath[1] && t < turn)) && twitch <= 0
   }
 }
@@ -230,7 +231,7 @@ export function woundsOf(t: number, act: Acted): Pain {
     char: (h3 >= 0 ? mix(STAY.char[1], STAY.char[2], on(h3)) : h2 >= 0 ? mix(STAY.char[0], STAY.char[1], on(h2)) : STAY.char[0] * on(h1)) * out,
     heat: Math.max(h1 >= 0 ? 0.5 * (1 - ramp(h1, 0, 1.2)) : 0, h3 >= 0 ? 0.5 * (1 - ramp(h3, 0, 1)) : 0, ember) * out,
     chip: on(h3 - THIRD.fly) * out,
-    flat: act.flat, peel: act.peel,
+    flat: act.flat, peel: act.peel, rear: act.rear,
     tremble: (act.still ? 0 : h3 >= 0 ? Math.max(STAY.tremble, 0.7 * (1 - ramp(h3, 1.5, 2.8))) : h2 >= 0 && t < at('HOLD') ? 0.45 : 0) * out,
     melt: CAP.melt * lying * out,
     pale: (h1 >= 0 && t < at('POWERUP') ? CAP.pale * ramp(h1, 0, 0.5) : h3 >= 0 ? CAP.pale * 0.6 : 0) * out,
@@ -322,6 +323,7 @@ export const painLook: LookMaker | null = (pose, look) => {
   b.heat = Math.max(b.heat, n.heat)
   b.flat = Math.max(b.flat, n.flat)
   b.peel = Math.max(b.peel, n.peel)
+  b.rear = n.rear
   b.tremble = Math.max(b.tremble, n.tremble)
   b.melt = Math.max(b.melt, n.melt)
   b.pale = Math.max(b.pale, n.pale)

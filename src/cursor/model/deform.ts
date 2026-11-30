@@ -16,6 +16,7 @@ const ROUND_TOP = 2.12
 const PEEL_RADIUS = 9
 const POINTS: [number, number, number, number][] = [[0, 0, 0.035, 9], [0, 16.2, 0.06, 5], [11.8, 11.6, 0.07, 5]]
 const PEEL_TURN = 1.0
+const REAR = { hinge: 14, turn: 1.15 }
 // How much higher the body stands at the lump of a swallow, as a share of its height. `open` is kept small: the raise tilts the face under the lights, and a large one lays a dark band across it. `sealed` is what a body in the ball keeps: where it lies in the glass is measured from its outline as drawn, and the video of the pinball machine was made with it. The bulge of the outline that travels is the widening in `point`.
 const GULP_RAISE = { open: 0.08, sealed: 0.35 }
 // The body stands a little out of plumb, as a thing photographed from just off its axis: its face sits up and to the left of its foot, so the dark wall shows on the side away from the lamp.
@@ -63,6 +64,7 @@ export class Deform {
   pale = 0
   flat = 0
   peel = 0
+  rear = 0
   gulp = -1
   gulpSize = 1
   time = 0
@@ -106,6 +108,7 @@ export class Deform {
     this.pale = clamp01(look.pale)
     this.flat = clamp01(look.flat)
     this.peel = clamp01(look.peel)
+    this.rear = clamp01(look.rear ?? 0)
     this.gulp = look.gulp < 0 ? -1 : clamp01(look.gulp)
     this.gulpSize = clamp01(look.gulpSize ?? 1)
     this.time = look.time
@@ -300,6 +303,19 @@ export class Deform {
         const a = Math.min(PEEL_TURN, (u - hinge) / PEEL_RADIUS)
         const more = u - hinge - a * PEEL_RADIUS
         const u1 = hinge + (PEEL_RADIUS - z) * Math.sin(a) + more * Math.cos(a)
+        z = PEEL_RADIUS - (PEEL_RADIUS - z) * Math.cos(a) + more * Math.sin(a)
+        x = u1 * AXIS[0] + v * AXIS[1]
+        y = u1 * AXIS[1] - v * AXIS[0]
+      }
+    }
+    if (this.rear > 0) {
+      const u = x * AXIS[0] + y * AXIS[1]
+      const v = x * AXIS[1] - y * AXIS[0]
+      const hinge = REAR.hinge * this.rear
+      if (u < hinge) {
+        const a = Math.min(REAR.turn * this.rear, (hinge - u) / PEEL_RADIUS)
+        const more = hinge - u - a * PEEL_RADIUS
+        const u1 = hinge - (PEEL_RADIUS - z) * Math.sin(a) - more * Math.cos(a)
         z = PEEL_RADIUS - (PEEL_RADIUS - z) * Math.cos(a) + more * Math.sin(a)
         x = u1 * AXIS[0] + v * AXIS[1]
         y = u1 * AXIS[1] - v * AXIS[0]

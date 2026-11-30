@@ -172,7 +172,7 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
   float reach = clamp( 3.4 * fwidth( vInset ), 0.545, 0.92 );
   float ink = max( smoothstep( 0.3, 0.7, vInk ), 1.0 - smoothstep( reach - 0.03, reach + 0.03, vInset ) ) * ( 1.0 - bare ) * ( 1.0 - smoothstep( 0.0, 0.55, melt ) );
   float face = 1.0 - ink;
-  vec3 col = mix( enamel, edge * 0.62, ink );
+  vec3 col = mix( enamel, mix( edge * 0.62, vec3( 0.47, 0.475, 0.49 ), clamp( uOwn * 1.25, 0.0, 1.0 ) * 0.85 ), ink );
   wjaRough = mix( 0.3, 0.46, ink );
   wjaCoatRough = mix( 0.09, 0.26, ink );
   wjaCoat = mix( 1.0, 0.32, ink );
