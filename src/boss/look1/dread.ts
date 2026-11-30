@@ -4,7 +4,7 @@ import { BEYOND } from '../../arena/beyond'
 import { roomDimNow, roomLightNow, roomShaftNow } from '../../arena/roomlight'
 import { hash01 } from '../../core/random'
 import { barrelAt } from '../film/barrel'
-import { BRACE, FALLS, ROAR, SHOWN, SLAMS, recoilAt, braceAt, dyingAt, fallAt, headingAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
+import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STATE, SWIPE, recoilAt, braceAt, dyingAt, fallAt, headingAt, roarAct, roarAt, slamAt, stateAt, swipeAt, tellAt, tuckAt } from '../film/act'
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { fightPlaceAt } from '../fight/choreo'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
@@ -183,6 +183,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const limbDark = rimlit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: TALL.limb, roughness: 0.42, metalness: TALL.metal })), UNDERLIT.reach, UNDERLIT.strength))
   const limbs: THREE.Mesh[] = []
   const buttonLit = kit.button.emissive.clone()
+  const coilLit = kit.coil.color.clone()
   const buttonOwn = kit.button.color.clone().multiplyScalar(TALL.button)
   const buttonEnv = kit.button.envMapIntensity
   let word: THREE.Mesh | null = null
@@ -197,6 +198,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     m.button.add(word)
     return word
   }
+  m.legs.forEach((leg, i) => { leg.upper.name = `thigh.${i}`; leg.lower.name = `shin.${i}`; leg.foot.name = `foot.${i}` })
   for (const leg of m.legs) for (const g of [leg.upper, leg.lower, leg.foot]) g.traverse((c) => { if (c instanceof THREE.Mesh && c.material === kit.limb) limbs.push(c) })
 
   const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), mounted = new THREE.Matrix4(), thrown = new THREE.Matrix4()
@@ -401,9 +403,15 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       const wide = gone + TALL.spread * tall
       const fx = l.foot[0] + (l.foot[0] - l.hip[0]) * wide + SLAMS.reach * raised, fy = l.foot[1] + (l.foot[1] - l.hip[1]) * wide
       const foot: [number, number, number] = [fx * ct - fy * st, fx * st + fy * ct, l.foot[2] + (plant ? plant.lift * STEP.lift : 0) + SLAMS.leg * raised]
+      const sw = film && i === SWIPE.leg ? swipeAt(f) : null
+      if (sw) {
+        const px = sw.at[0] - 960 - figure.position.x, py = 540 - sw.at[1] - figure.position.y, cz = Math.cos(figure.rotation.z), sz = Math.sin(figure.rotation.z)
+        const to = [(px * cz + py * sz) / K, (py * cz - px * sz) / K, l.foot[2] + sw.at[2] / K]
+        for (let n = 0; n < 3; n++) foot[n] = foot[n]! + (to[n]! - foot[n]!) * sw.k
+      }
       g.foot.position.set(...foot)
       if (plant || fa) g.foot.rotation.z = l.footYaw + (plant ? plant.turn : 0)
-      const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * (LEG.lean - (fa ? fa.legs[nth]! * FALLS.flop : 0)), LEG.a * legs, LEG.b * legs)
+      const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * (LEG.lean - (fa ? fa.legs[nth]! * FALLS.flop : 0)) + (sw ? SWIPE.knee * sw.k : 0), LEG.a * legs, LEG.b * legs)
       g.upper.position.set(...hip)
       g.upper.rotation.set(0, -ik.up, ik.yaw)
       g.upper.scale.set(legs, thick, thick)
@@ -422,7 +430,9 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const wake = ease((f - CUE.FORMED + EYE.open) / EYE.open)
     eye.scale.set(1, 1, 0.15 + 0.85 * wake)
     const alive = beat * tall * state.lit
-    if (film && f >= CUE.HIT3) { const left = state.lit * dyingAt(f); for (const lamp of [m.cannon.window, m.cannon.bore, m.cannon.slits, ...m.guns.map((g) => g.lamp)]) lamp.color.multiplyScalar(left) }
+    const left = !film || f < CUE.HIT3 ? 1 : f >= CUE.DOWN ? STATE.dead.low : state.lit
+    if (left < 1) for (const lamp of [m.cannon.window, m.cannon.bore, m.cannon.slits, ...m.guns.map((g) => g.lamp)]) lamp.color.multiplyScalar(left)
+    kit.coil.color.copy(coilLit).multiplyScalar(STATE.dead.coil + (1 - STATE.dead.coil) * Math.min(1, left))
     seamMat.color.setRGB(FURNACE.seam[0] * alive, FURNACE.seam[1] * alive, FURNACE.seam[2] * alive)
     glowMat.opacity = alive
     const flick = 0.78 + 0.14 * Math.sin(view.time * FURNACE.flick[0]) + 0.08 * Math.sin(view.time * FURNACE.flick[1])

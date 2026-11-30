@@ -194,7 +194,7 @@ export const pinnedAt = (frame: number | null): frame is number => frame !== nul
 export const STATE = {
   flicker: { every: 3, low: 0.5, share: 0.2, dip: 0.12 },
   gutter: { window: 14, low: [0.1, 0.03], share: [0.55, 1], out: [4, 10], lead: 3, dips: [0.35, 0.8, 0.2], strike: 1.25, sag: 0.5, puff: [0.3, 0.75], cough: 2, eye: 0.8, jerk: 0.35 },
-  dead: { lead: 10, stutter: 4, keep: 0.3, low: 0.04, sag: 16, eye: [0.25, 0.9, 0.15, 0] as readonly number[], strikes: [[14, 4, 0.5], [31, 3, 0.28]] as readonly (readonly [number, number, number])[] }
+  dead: { lead: 10, stutter: 4, keep: 0.3, low: 0.04, coil: 0.12, sag: 16, eye: [0.25, 0.9, 0.15, 0] as readonly number[], strikes: [[14, 4, 0.5], [31, 3, 0.28]] as readonly (readonly [number, number, number])[] }
 } as const
 export interface Lamps { lit: number; sputter: number; eye: number; sag: number }
 export function stateAt(frame: number): Lamps {
@@ -231,6 +231,18 @@ export function stateAt(frame: number): Lamps {
   return on(sag)
 }
 export const LAST_SPARK = CUE.FALL - 1
+
+export const SWIPE = { leg: 0, from: CUE.GALLOP - 80, wound: CUE.GALLOP - 70, cut: [CUE.GALLOP - 66, CUE.GALLOP - 63], past: CUE.GALLOP - 59, down: CUE.GALLOP - 48, knee: -1.1, back: [1068, 418, 215], a: [1100, 478, 150], b: [1090, 610, 210], after: [1085, 648, 100] } as const
+export function swipeAt(frame: number): { k: number; at: [number, number, number] } | null {
+  const W = SWIPE
+  if (frame <= W.from || frame >= W.down) return null
+  const mix = (p: readonly number[], q: readonly number[], t: number): [number, number, number] => [p[0]! + (q[0]! - p[0]!) * t, p[1]! + (q[1]! - p[1]!) * t, p[2]! + (q[2]! - p[2]!) * t]
+  if (frame <= W.wound) return { k: ease((frame - W.from) / (W.wound - W.from)), at: [W.back[0], W.back[1], W.back[2]] }
+  if (frame < W.cut[0]) { const t = (frame - W.wound) / (W.cut[0] - W.wound); return { k: 1, at: mix(W.back, W.a, t * t) } }
+  if (frame <= W.cut[1]) return { k: 1, at: mix(W.a, W.b, (frame - W.cut[0]) / (W.cut[1] - W.cut[0])) }
+  if (frame < W.past) { const t = (frame - W.cut[1]) / (W.past - W.cut[1]); return { k: 1, at: mix(W.b, W.after, 1 - (1 - t) * (1 - t)) } }
+  return { k: 1 - ease((frame - W.past) / (W.down - W.past)), at: [W.after[0], W.after[1], W.after[2]] }
+}
 
 const ramp = (frame: number, from: number, to: number, off: number): number => (frame < from || frame > off ? 0 : Math.min(1, (frame - from) / (to - from)))
 
