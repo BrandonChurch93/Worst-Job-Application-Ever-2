@@ -3,10 +3,10 @@
 import * as THREE from 'three'
 import { HEAD } from '../look1/pose'
 
-// `radius`: half the tube's width in the figure's own px. `root`: over how many radii the tube opens out of the hands, how much wider it flares as the beam leaves and for how many seconds, and its width at the hands as a share of its own. `head`: the head's width in radii.
+// `radius`: half the tube's width in the figure's own px. `root`: over how many radii the tube opens out of the hands, how much wider it flares as the beam leaves and for how many seconds, and its width at the hands as a share of its own. `head`: the head's width in radii. `lead`: how far past the head that is seen the wall closes, in radii, so that the light ends as a soft round front where the head is.
 // `splash`: how much wider than the tube the splash stands, how deep it folds back along the beam, both in radii, the seconds it takes to open, how far before the button it stands and how far its lip curls back toward the hands, in radii. `glow`: how far out the halo's shell lies, in radii. `back`: how far behind itself, in radii, the near wall and the halo are taken to lie when they are hidden by what stands in the tube, so that a body in the light is a dark shape and not a pale one. `tongues`: how many tongues of energy leave the body at once, how many of them at the low level, and over how many px from the hands they start.
 // `travel`: the head's way to the boss: the share of its time and the share of the way of its start out of the hands, and how it gathers speed after that; the seconds at which it strikes are `LAND`. `speed`: px a second past the boss. `reach`: px to strike at when there is no button.
-export const TUBE = { long: 2600, speed: 4200, travel: [0.123, 0.4, 1.7], reach: 400, glow: 1.22, back: 1.7, radius: 62, root: [1.3, 0.45, 0.05, 0.36], head: 1.04, splash: [0.1, 0.6, 0.22, 0.75, 0.05], floor: 1.2, rings: 220, round: 64, tongues: [56, 24, 760] } as const
+export const TUBE = { long: 2600, speed: 4200, travel: [0.123, 0.4, 1.7], reach: 400, glow: 1.22, back: 1.7, radius: 62, root: [1.3, 0.06, 0.05, 0.36], head: 1.04, lead: 1.5, splash: [0.045, 0.6, 0.22, 0.75, 0.05], floor: 1.2, rings: 220, round: 64, tongues: [7, 5, 760] } as const
 
 // The seconds after the fire mark at which the head that is seen strikes.
 export const LAND = HEAD[HEAD.pace]
@@ -19,7 +19,7 @@ float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 
 const VERTEX = /* glsl */ `
 uniform float uTime; uniform float uR; uniform float uHead; uniform float uSwell; uniform float uWall; uniform float uFat; uniform float uFlare; uniform float uBack;
 attribute vec2 aT;
-varying vec3 vAx; varying vec3 vOr; varying float vRad; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick;
+varying vec3 vN; varying vec3 vAx; varying vec3 vOr; varying float vRad; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick;
 const float TAU = 6.2831853;
 // A lick: a tongue of the outline that grows downstream and tears off, each at its own place round the tube.
 float lick(float run, float th) {
@@ -39,7 +39,7 @@ float folded(float d) {
 float radius(float d, float th) {
   float grown = smoothstep(uR * 0.6, uR * 2.2, d);
   float w = 0.03 * sin(d * 0.013 - uTime * 26.0 + 1.7 * sin(th * 2.0 + d * 0.004)) + 0.03 * sin(d * 0.031 - uTime * 47.0 + th * 3.0);
-  float body = uR * (1.0 + (w + 0.12 * licks(d, th)) * grown * (uFat > 1.01 ? 0.25 : 1.0));
+  float body = uR * (1.0 + w * grown * (uFat > 1.01 ? 0.25 : 1.0));
   // The splash: where the beam meets the boss the light is thrown outward and folds back, torn at its lip.
   float fold = folded(d);
   float torn = 1.0 + 0.16 * sin(th * 3.0 + uTime * 23.0) + 0.12 * sin(th * 5.0 - uTime * 37.0 + 1.5 * sin(th * 2.0 + uTime * 11.0));
@@ -56,7 +56,11 @@ float radius(float d, float th) {
 // The lip of the splash curls back toward the hands.
 vec3 place(float d, float th) { float r = radius(d, th) * uFat; float f = folded(d); return vec3(d - uR * ${TUBE.splash[4].toFixed(2)} * f * f, r * cos(th), r * sin(th)); }
 void main() {
-  float d = min(aT.x * aT.x * ${TUBE.long.toFixed(1)}, uHead);
+  // The rings: most of them along the body, set closer toward the hands, and the last of them round the head, so that the head is round and not a few flat bands.
+  float rh = uR * ${TUBE.head.toFixed(2)};
+  float hc = clamp(uHead - rh, 0.0, ${TUBE.long.toFixed(1)});
+  float along = aT.x / 0.88;
+  float d = min(uHead, aT.x < 0.88 ? along * along * hc : hc + min(uHead, rh) * sin((aT.x - 0.88) / 0.12 * 1.5708));
   float th = aT.y * TAU;
   vec3 p = place(d, th);
   float slope = clamp((radius(d + 2.0, th) - radius(d - 2.0, th)) / 4.0, -30.0, 30.0);
@@ -67,6 +71,7 @@ void main() {
   vec4 w = modelMatrix * vec4(p, 1.0);
   w.z = max(w.z, ${TUBE.floor.toFixed(1)});
   vec4 mv = viewMatrix * w;
+  vN = normalize((viewMatrix * modelMatrix * vec4(-slope, cos(th), sin(th), 0.0)).xyz);
   vAx = normalize((viewMatrix * modelMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
   vOr = (viewMatrix * modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   vRad = length((viewMatrix * modelMatrix * vec4(0.0, radius(d, th) * uFat, 0.0, 0.0)).xyz);
@@ -79,14 +84,16 @@ void main() {
 }`
 
 const FRAGMENT = /* glsl */ `
-uniform float uTime; uniform float uOpen; uniform float uNear; uniform float uRich; uniform float uR;
-varying vec3 vAx; varying vec3 vOr; varying float vRad; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick;
+uniform float uTime; uniform float uOpen; uniform float uNear; uniform float uRich; uniform float uR; uniform float uHead;
+varying vec3 vN; varying vec3 vAx; varying vec3 vOr; varying float vRad; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick;
 ${NOISE}
 void main() {
   // How deep in the light the lens looks: how near the line of sight passes to the beam's axis, in the tube's own width there. The body is lit by that alone, so no bulge, nozzle or head carries a rim of its own.
   vec3 across = cross(normalize(vV), normalize(vAx));
   float off = min(1.0, abs(dot(vOr, across)) / max(length(across), 0.0001) / max(vRad, 1.0));
   float ndv = sqrt(1.0 - off * off);
+  // Where the wall itself turns away from the lens the light thins out, so the head and the opening at the hands end softly from every side.
+  float thin = smoothstep(0.0, 0.5, min(ndv, abs(dot(normalize(vN), normalize(vV)))));
   float d = vS.x;
   float th = vS.y;
   float a1 = cos(th), a2 = sin(th);
@@ -105,15 +112,14 @@ void main() {
   float ribbon = max(r1 * r1, r2 * r2 * 0.8) * lit * vSide * uRich;
   float edge = smoothstep(0.58, 0.22, ndv) * vSide;
   if (uNear > 1.5) {
-    float g = smoothstep(0.0, 0.67, ndv);
+    float g = smoothstep(0.0, 0.67, ndv) * thin;
     col = vec3(0.22, 0.48, 1.5);
-    alpha = g * g * (1.0 - smoothstep(0.67, 0.84, ndv)) * 0.5;
+    alpha = g * g * (1.0 - smoothstep(0.67, 0.84, ndv)) * 0.5 * smoothstep(uR * 0.35, uR * 1.3, d) * (1.0 - smoothstep(uHead - uR * 2.4, uHead - uR * 1.2, d));
   } else if (uNear > 0.5) {
     col = mix(deep * 1.15, pale, clamp(streak, 0.0, 1.0));
     col = mix(col, vec3(1.5, 1.8, 2.5), ribbon);
-    alpha = clamp(edge * 0.1 + vLick * 1.2 * (0.4 + 0.6 * edge) + dark * 0.18 * (1.0 - edge) + streak * 0.22 + ribbon * 0.6, 0.0, 1.0) * smoothstep(0.0, 0.3, ndv);
+    alpha = clamp(edge * 0.1 + vLick * 1.2 * (0.4 + 0.6 * edge) + dark * 0.18 * (1.0 - edge) + streak * 0.22 + ribbon * 0.6 + vFold * 0.2, 0.0, 1.0) * thin;
     col = mix(col, pale * 1.25, vFold * 0.7);
-    alpha = max(alpha, vFold * 0.2);
   } else {
     // A cylinder of light: white along the axis for about half the width, pale blue, a deeper blue edge.
     float core = smoothstep(0.78, 0.9, ndv);
@@ -122,10 +128,12 @@ void main() {
     col += vec3(0.5, 0.7, 1.1) * streak * (1.0 - core);
     col = mix(col, vec3(1.4, 1.7, 2.4), ribbon * 0.5);
     col = mix(col, pale * 1.25, vFold * 0.35 * (1.0 - core));
-    alpha = max(smoothstep(0.0, 0.28, ndv), vFold * 0.9);
+    alpha = thin;
   }
+  // The head is a round front of light and not a shell: the light ends softly before the wall closes, sooner at the sides than on the axis.
+  alpha *= 1.0 - smoothstep(-0.9 * uR, 0.0, d - (uHead - uR * (2.0 - ndv)));
   // Round the hands the near wall and the halo thin out: the fingers stand dark against the white of the far wall.
-  if (uNear > 0.5) alpha *= 0.12 + 0.88 * smoothstep(uR * 0.35, uR * 1.3, d);
+  if (uNear > 0.5 && uNear < 1.5) alpha *= 0.12 + 0.88 * smoothstep(uR * 0.35, uR * 1.3, d);
   alpha *= uOpen;
   if (alpha < 0.003) discard;
   gl_FragColor = vec4(col, alpha);
@@ -144,7 +152,7 @@ void main() {
   float k = aSeed * 17.0 + cell;
   float far = min(uHead - uR * 1.3, uReach);
   float d0 = uR * 1.2 + pow(h1(k + 2.9), 1.6) * max(0.0, far - uR * 2.1);
-  float len = uR * (0.6 + 1.7 * h1(k + 4.1) * h1(k + 4.1));
+  float len = uR * (1.3 + 2.0 * h1(k + 4.1) * h1(k + 4.1));
   float u = aT.x;
   float v = aT.y * 2.0 - 1.0;
   float base = d0 + s * uR * 1.5;
@@ -152,14 +160,14 @@ void main() {
   float lift = uR * (0.6 + 0.6 * h1(k + 5.3));
   float c = lift * pow(u, 1.25) * (0.3 + 0.7 * s) + uR * 0.45 * smoothstep(0.55, 1.0, s) - uR * 0.22 * (1.0 - u);
   c += uR * 0.14 * u * sin(u * 5.0 + k * 3.1 + uTime * 11.0);
-  float thick = uR * (0.1 + 0.14 * h1(k + 7.7)) * pow(1.0 - u, 0.8);
+  float thick = uR * (0.15 + 0.13 * h1(k + 7.7)) * pow(1.0 - u, 0.8);
   vec3 axis = normalize((modelMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
   vec3 on = (modelMatrix * vec4(d, 0.0, 0.0, 1.0)).xyz;
   vec3 seen = cross(axis, cameraPosition - on);
   vec3 e = normalize(seen);
   float side = h1(k + 6.7) < 0.5 ? -1.0 : 1.0;
   vec3 w;
-  if (h1(aSeed + 8.9) < 0.55) {
+  if (h1(aSeed + 8.9) < 0.35) {
     // On the floor: from the foot of the tube out over the ground, on the side the lens stands on, rising a little.
     vec3 lay = normalize(vec3(-axis.y, axis.x, 0.0));
     if (dot(lay, cameraPosition - on) < 0.0) lay = -lay;
@@ -305,7 +313,7 @@ export function makeTube(): Tube {
         const u = (m.material as THREE.ShaderMaterial).uniforms
         u.uTime!.value = time
         u.uR!.value = r
-        u.uHead!.value = headAt(beam.age, hit)
+        u.uHead!.value = headAt(beam.age, hit) + r * TUBE.lead
         u.uFlare!.value = TUBE.root[1] * Math.exp(-Math.max(0, beam.age) / TUBE.root[2])
         u.uSwell!.value = swell
         u.uWall!.value = hit === null ? 0 : Math.max(r, hit - r * TUBE.splash[3])

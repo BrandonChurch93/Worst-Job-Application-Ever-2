@@ -1580,3 +1580,14 @@ JOIN-2 measured 23:38Z on 7d3a4569 (the BEHIND camera moved): face at 9845 69.6 
 - Decision: the body is lit by how near the line of sight passes to the beam's axis, in the tube's own width at that place (`off` in the fragment of tube.ts). One measure for the far wall, the near wall and the halo. No number in TUBE changed.
 - MEASURED: k-tube, k-blast, b-finish, b-boss-warm EXIT 0 (39 passed); TSC EXIT 0. Seen on 9846, 9850, 9896, 9950, 10005: one body in all four views, no ring at the root on 9950.
 - Finger rim on the view from behind at 9850: `python3 /tmp/k2/rimw.py` finds 0 runs; the lit side is turned away from that lens.
+
+## 02:27Z, the Builder's second look (from behind): no rim anywhere, fewer and larger tongues
+
+- Cause of the nested glassy arcs at the head from behind: the round wall of the head seen at each sample of the shutter, each with a crisp outline. The light now ends softly before the wall closes (`TUBE.lead` 1.5 radii of wall past the head that is seen), sooner at the sides than on the axis, so the head is a round soft front; the head that is seen still reaches the boss at LAND.
+- Where the wall itself turns away from the lens the light thins out (`thin`): soft falloff over the outer 13 percent of the radius (alpha rises from the outline to full at 0.866 of the radius), on all three walls. No alpha floor from the splash any more.
+- Swell: licks out of the outline (the tongues carry the uneven sides); wobble 0.03 + 0.03 of the radius at most; splash 0.045 (0.058 with its tear); flare at the fire 0.06; head 1.04. The halo is off at the root and at the head.
+- Rings round the head: the last 12 percent of the rings sit on the head.
+- Tongues: 7 (5 at the low level), two of them on the floor; root 0.3 to 0.56 radii across before the soft edge, 1.3 to 3.3 radii long.
+- MEASURED: k-tube, k-blast, b-finish, b-boss-warm, b-boss-effects-session, k-shots EXIT 0 (48 passed); TSC EXIT 0.
+- Finger rim: no pale line on the fingers on the view from behind at 9846 (seen on the tile at real size); side-on at 9866 one line on the side turned to the beam, median 3 px over 23 row runs in the box x 1100 to 1300, y 480 to 690 (the box also holds rays, so the number is an upper reading).
+- NOT measured: the cost of the new body on the live site.
