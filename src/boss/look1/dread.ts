@@ -5,6 +5,7 @@ import { hash01 } from '../../core/random'
 import { barrelAt } from '../film/barrel'
 import { BRACE, FALLS, ROAR, SHOWN, SLAMS, recoilAt, braceAt, dyingAt, fallAt, headingAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
+import { fightPlaceAt } from '../fight/choreo'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
 import type { BossView } from '../view'
 import type { Model } from './model'
@@ -429,7 +430,8 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     dress.position.set(p.body.x, p.body.y, 0)
     const c = Math.cos(p.body.yaw)
     const sn = Math.sin(p.body.yaw)
-    const to = Math.atan2(540 - view.arrow.y - p.y, view.arrow.x - 960 - p.x) - figure.rotation.z
+    const him = frame !== null ? fightPlaceAt(frame) : null
+    const to = Math.atan2(540 - (him ? him[1] : view.arrow.y) - p.y, (him ? him[0] : view.arrow.x) - 960 - p.x) - figure.rotation.z
     const off = Math.max(-1, Math.min(1, Math.sin(to - p.body.yaw) * 1.6)) * (EYE.wide - EYE.pupil) / 2
     cone.position.set(HULL.hx * c - off * sn, HULL.hx * sn + off * c, 24)
     cone.rotation.z = to
