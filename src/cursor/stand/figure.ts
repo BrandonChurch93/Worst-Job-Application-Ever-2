@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { makeArms, unseated, ARM, type Arms } from '../act/arms'
 import { OUTLINE, UNIT, restLook, type BodyModel } from '../contract'
 import { makeBody } from '../model/body'
+import { wornBody } from '../act/pain'
 import { look as picture } from '../../post/look'
 import { STAND, jawOf, tilt, type StandPose } from './rig'
 import { CAMERA } from '../../boss/tune'
@@ -358,6 +359,7 @@ export function makeStand(): Stand {
     look.body.stretch = p.stretch
     look.body.puff = p.puff
     look.body.tremble = p.tremble
+    wornBody(look.body)
     body.root.rotation.set(0, 0, p.lean)
     body.root.position.set(0, 0, 0)
     body.apply(look.body)

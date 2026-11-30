@@ -5,7 +5,7 @@ import { OUTLINE, OUTLINE_BOX, UNIT } from '../contract'
 import { CENTRE } from './pain'
 
 // The gold the arrow carries after the power-up: a rim round its outline and a streak behind it when it dashes. Before it, in the film's dark room, the rim is pale. Made only when a pose asks for it.
-export const GOLD = { wide: 1.5, soft: 1.7, reach: 8, halo: [0.6, 0.95] as const, under: 1.5, streak: 22, colour: [1.0, 0.56, 0.1] as const, hot: [1.0, 0.82, 0.45] as const, add: 0.8, pale: [0.8, 0.9, 1.0] as const, dusk: 1 } as const
+export const GOLD = { wide: 1.5, soft: 1.7, reach: 8, halo: [0.6, 0.95] as const, under: 1.5, streak: 22, colour: [1.0, 0.56, 0.1] as const, hot: [1.0, 0.82, 0.45] as const, add: 0.8, pale: [0.8, 0.9, 1.0] as const, dusk: 1, shadeless: 0.5, dash: 0.85 } as const
 
 const SPANS = OUTLINE.map((a, i) => { const b = OUTLINE[(i + 1) % OUTLINE.length]!; return '        d = min(d, span(vIn, vec2(' + a[0].toFixed(2) + ', ' + a[1].toFixed(2) + '), vec2(' + b[0].toFixed(2) + ', ' + b[1].toFixed(2) + ')));' }).join('\n')
 
@@ -83,8 +83,9 @@ export function makeGold(): Gold {
       root.visible = k > 0.004
       if (!n || !root.visible) return
       turned.rotation.set(0, 0, turn)
-      rimMade.uniforms.uK!.value = k
       const g = gold / k
+      const dash = n.streak ? Math.min(1, Math.hypot(n.streak[0], n.streak[1]) / 40) : 0
+      rimMade.uniforms.uK!.value = k * (1 - GOLD.dash * dash * (1 - g))
       rimMade.uniforms.uAdd!.value = GOLD.add * g
       rimMade.uniforms.uA!.value.setRGB(GOLD.pale[0] + (GOLD.colour[0] - GOLD.pale[0]) * g, GOLD.pale[1] + (GOLD.colour[1] - GOLD.pale[1]) * g, GOLD.pale[2] + (GOLD.colour[2] - GOLD.pale[2]) * g)
       rimMade.uniforms.uB!.value.setRGB(1 + (GOLD.hot[0] - 1) * g, 1 + (GOLD.hot[1] - 1) * g, 1 + (GOLD.hot[2] - 1) * g)

@@ -4,7 +4,7 @@ import type { Emitter, RealContext } from '../real/types'
 import { actingLook } from './act/acting'
 import { makeArms, type Arms } from './act/arms'
 import { damageLook } from './act/damage'
-import { makeGold, type Gold } from './act/gold'
+import { GOLD, makeGold, type Gold } from './act/gold'
 import { makeTrail, type Trail } from './act/trail'
 import { SCENE } from '../boss/film/cues'
 import { makeTape, type Tape } from './act/tape'
@@ -45,6 +45,7 @@ export class CursorView {
   private tape: Tape = makeTape()
   private gold: Gold | null = null
   private trail: Trail | null = null
+  private shadeless = false
   private from: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()]
   private to: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()]
   private lit: Emitter[] = []
@@ -115,6 +116,11 @@ export class CursorView {
       else this.trail.root.visible = false
     }
     this.gold?.apply(c, turn)
+    const lit = c.pain !== undefined && c.pain.gold > GOLD.shadeless
+    if (lit !== this.shadeless) {
+      this.shadeless = lit
+      this.body.root.traverse((o) => { o.castShadow = !lit })
+    }
     const mended = c.wounds.find((w) => w.kind === 'reassembled')
     this.tape.root.rotation.set(0, 0, turn)
     this.tape.apply(mended ? mended.at : 0, this.body, c.strips ? Math.max(0, ...c.strips.map((p) => p.z)) : 0)
