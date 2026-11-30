@@ -20,10 +20,10 @@ export const MARK = {
     pool: [[0.6, 1, 0.2, 0.04, 0], [0.795, 1, 0.24, 0.05, 0.22], [0.805, 1, 0.5, 0.16, 1], [0.835, 1, 0.5, 0.16, 1], [0.845, 1, 0.24, 0.05, 0.3], [0.955, 1, 0.24, 0.05, 0.3], [0.965, 1, 0.62, 0.24, 1], [1, 1, 0.62, 0.24, 1], [1.01, 1, 0.24, 0.05, 0.25], [1.3, 1, 0.2, 0.04, 0]],
     blast: { long: 12, far: 3.2, flash: 6 },
     burn: [[0.5, 0.6, 0.12, 0.02, 0], [0.88, 1, 0.32, 0.05, 0.7], [1.04, 1, 0.72, 0.28, 0.95], [1.28, 0.9, 0.2, 0.03, 0]],
-    flame: { high: [70, 0], knee: 0.3, lean: 0.86, jag: [0.35, 1.3], cool: 260, ember: 0.32, every: 2, wall: [[1, 0.88, 0.55, 1], [1, 0.5, 0.1, 0.8], [0.8, 0.15, 0.02, 0]] }
+    flame: { high: [70, 0], knee: 0.3, lean: 0.86, jag: [0.35, 1.3], cool: 260, flat: 40, every: 2, wall: [[1, 0.88, 0.55, 1], [1, 0.5, 0.1, 0.8], [0.8, 0.15, 0.02, 0]] }
   },
   split: {
-    reach: 1100, hold: 18, half: 9, tail: 4, high: 165, mouth: 105, floor: 6, fork: [14, 40], flash: [44, 3], wide: 3, cool: 90, keep: 0.2,
+    reach: 1100, hold: 18, half: 9, tail: 4, high: 165, mouth: 105, floor: 6, fork: [14, 40], flash: [44, 3], wide: 3,
     scorch: [[0, 0.03, 0.025, 0.02, 0.92], [0.5, 0.03, 0.025, 0.02, 0.86], [0.8, 0.04, 0.03, 0.025, 0.5], [1, 0.04, 0.03, 0.025, 0]],
     ember: [[0, 1, 0.62, 0.2, 1], [0.22, 1, 0.36, 0.05, 0.7], [0.5, 0.7, 0.1, 0.02, 0]],
     chips: { count: 70, sparks: 40, size: [1.5, 5], spark: [1, 2.5], out: [1.2, 6.5], on: 2.5, up: [7, 18], pull: 0.9, life: 44, glow: [1, 0.55, 0.12] }
@@ -216,11 +216,11 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       }
       const burning = film && since >= 0
       const heat = Math.max(0, 1 - since / R.flame.cool)
-      burns[i]!.visible = burning
+      burns[i]!.visible = burning && since < R.flame.flat
       flames[i]!.visible = burning && heat > 0
       if (burning) {
         onSlab(burns[i]!, b.x, b.y, 8, b.r, f)
-        opaque(burns[i]!, Math.max(R.flame.ember, heat) * (0.5 + 0.5 * flick) * light)
+        opaque(burns[i]!, Math.max(0, 1 - since / R.flame.flat) * (0.5 + 0.5 * flick) * light)
         if (heat > 0) {
           const beat = Math.floor(f / R.flame.every)
           onSlab(flames[i]!, b.x, b.y, 8, b.r, f, (R.flame.high[1] + (R.flame.high[0] - R.flame.high[1]) * heat) * (0.7 + 0.6 * hash01(beat, i, 85)), hash01(beat, i, 86) * Math.PI * 2)
@@ -265,12 +265,14 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     }
     const age = f - SPLIT_AT
     const hit = film && age >= 0
-    char.visible = hit
-    ember.visible = hit
-    if (hit) {
+    const flat = hit && age < R.flame.flat
+    char.visible = flat
+    ember.visible = flat
+    if (flat) {
       onSlab(char, struck.x, struck.y, 8, struck.r * S.wide, f)
       onSlab(ember, struck.x, struck.y, 8, struck.r * S.wide, f)
-      opaque(ember, (S.keep + (1 - S.keep) * Math.exp(-age / S.cool)) * roomLightNow())
+      opaque(char, 1 - age / R.flame.flat)
+      opaque(ember, (1 - age / R.flame.flat) * roomLightNow())
     }
     const C = S.chips
     const flying = hit && age <= C.life
