@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CUE, SCENE } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { GEYSERS, JET_NEAR, LAVA, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava } from '../src/arena/lava'
+import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava } from '../src/arena/lava'
 import { FIRE } from '../src/arena/lava/fire'
 
 describe('the lava in the seams, by film frame', () => {
@@ -162,5 +162,10 @@ describe('the smoke and the jets keep the picture clear', () => {
     expect(JET_NEAR.gone).toBeLessThanOrEqual(0.1)
     expect(JET_NEAR.from).toBeLessThan(JET_NEAR.gone)
     expect(JET_NEAR.wide).toBeGreaterThanOrEqual(1)
+  })
+  it('no thrown drop stands larger in the picture than a twentieth of half its height: it is gone by then', () => {
+    expect(DROP_NEAR[1]).toBeLessThanOrEqual(0.05)
+    expect(DROP_NEAR[0]).toBeLessThan(DROP_NEAR[1])
+    expect(DROP_NEAR[0]).toBeGreaterThan(0)
   })
 })

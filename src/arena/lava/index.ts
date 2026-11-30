@@ -832,14 +832,17 @@ function jetFloorStuff(): THREE.ShaderMaterial {
 }
 
 // A drop of lava: a ball with a hot middle and a darker, redder rim, so that it reads as liquid and not as a cut-out.
+// A thrown drop beside the lens would stand in the picture as a soft orange shape larger than the boss's head: a drop thins from the
+// first share (its radius as a share of half the picture's height) and is gone at the second.
+export const DROP_NEAR = [0.022, 0.05] as const
 function dropStuff(): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true })
   m.onBeforeCompile = (shader) => {
     // A drop of liquid: a round head, and behind it a tail that thins to a thread and fades.
-    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed.xy *= mix( 0.1, 1.0, smoothstep( -0.35, 0.55, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 1.8;\n\tvDropTail = smoothstep( -1.0, -0.1, position.z );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
-    shader.fragmentShader = 'varying float vDropFace;\nvarying float vDropTail;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vDropTail;\n\tdiffuseColor.rgb *= vec3( 0.6, 0.42, 0.3 ) + vec3( 0.62, 0.9, 1.7 ) * pow( vDropFace, 2.0 );')
+    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\t{\n\t\tvec4 dropMid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n\t\tfloat dropShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz ) * projectionMatrix[ 1 ][ 1 ] / max( - dropMid.z / dropMid.w, 1e-3 ) : 0.0;\n\t\tvDropNear = 1.0 - smoothstep( ${DROP_NEAR[0].toFixed(4)}, ${DROP_NEAR[1].toFixed(4)}, dropShare );\n\t}\n` + '\ttransformed.xy *= mix( 0.1, 1.0, smoothstep( -0.35, 0.55, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 1.8;\n\tvDropTail = smoothstep( -1.0, -0.1, position.z );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
+    shader.fragmentShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vDropTail * vDropNear;\n\tif ( diffuseColor.a < 0.004 ) discard;\n\tdiffuseColor.rgb *= vec3( 0.6, 0.42, 0.3 ) + vec3( 0.62, 0.9, 1.7 ) * pow( vDropFace, 2.0 );')
   }
-  m.customProgramCacheKey = () => 'lava-drop-2'
+  m.customProgramCacheKey = () => 'lava-drop-3'
   return m
 }
 

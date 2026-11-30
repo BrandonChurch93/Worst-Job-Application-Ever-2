@@ -413,7 +413,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         float fine = lavaFbm( vec2( x * 2.7 + vRib.z * 4.0, up * uLook.x * 0.015 - uTime * uLook.y * 0.019 ) );
         // A ragged edge that billows in and out; a thick middle.
         float reach = 0.52 + 0.4 * big;
-        float body = 1.0 - smoothstep( reach * 0.6, reach, abs( x + 0.3 * ( fine - 0.5 ) ) );
+        float body = 1.0 - smoothstep( reach * 0.72, reach, abs( x + 0.3 * ( fine - 0.5 ) ) );
         float thick = mix( uLook.z, uLook.w, smoothstep( 0.0, 0.75, up ) ) * ( 0.86 + 0.3 * fine );
         // It has risen as deep as the fire has burnt, and thins out at its top.
         float a = clamp( body * thick, 0.0, 1.0 ) * smoothstep( 0.0, 0.012, up ) * ( 1.0 - smoothstep( 1.0 - ${C.top.toFixed(3)}, 1.0, up / max( uOn, 1e-3 ) ) ) * step( up, uOn ) * vNear;
