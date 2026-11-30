@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
-import { BEYOND, boltOf, channelOf, flashOf, framed, lensOf, platesOut, stormOf } from '../src/arena/beyond'
+import { BEYOND, boltOf, channelOf, flashOf, framed, lensOf, platesOut, pulses, stormOf, strikes } from '../src/arena/beyond'
 import { CUE } from '../src/boss/film/cues'
 import { ROWS } from '../src/boss/film/shots'
 
@@ -14,6 +14,9 @@ const view = (time: number, o: { form?: number; health?: number; stage?: 0 | 1 |
     breaks: (o.breaks ?? []).map((at, id) => ({ id, at, x0: 0, y0: 0, x1: 100, y1: 0, width: 130 })),
     hits: []
   }) as unknown as BossView
+
+// Where the arrow and the boss stand on the page through the film's power-up, read from the film at frame 8811.
+const STOOD = { arrow: { x: 310, y: 421 }, boss: { x: 960, y: 548 } }
 
 describe('the film sky and far ground', () => {
   it('has no lightning before a hit, the first stroke at the hit, and none long after', () => {
@@ -230,6 +233,47 @@ describe('the film sky and far ground', () => {
     far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
     const none = boltOf(CUE.STAGE2, far)
     expect([none.k, none.live]).toEqual([1, lensOf(CUE.STAGE2, far) === null])
+  })
+
+  it('answers the power-up: three strikes beside the arrow at its pulses, each foot on the floor 150 to 300 px from him and off the boss, the opening over him growing and its gold stronger at a pulse; no disc of light on the floor', () => {
+    const b = BEYOND.bolt, po = BEYOND.pool, at = pulses()
+    expect(at).toHaveLength(3)
+    expect(po.pulses).toHaveLength(3)
+    for (const [i, frame] of at.entries()) {
+      expect(frame).toBeGreaterThan(CUE.POWERUP + po.come)
+      expect(frame).toBeLessThan(CUE.ROUND2 - b.lives)
+      if (i > 0) expect(frame - at[i - 1]!).toBeGreaterThan(b.lives)
+    }
+    expect(strikes().filter((s) => s.near).map((s) => s.frame)).toEqual(at)
+    expect(strikes().filter((s) => !s.near)).toHaveLength(b.at.length)
+    expect(b.near.him[0]).toBeGreaterThanOrEqual(100)
+    expect(Math.max(...b.near.ring)).toBeLessThanOrEqual(300)
+    expect(Math.min(...b.near.ring)).toBeGreaterThanOrEqual(150)
+    let drawn = 0
+    for (const frame of at) {
+      const v = view(100, { breaks: [] })
+      Object.assign(v.arrow, STOOD.arrow)
+      Object.assign(v.boss, STOOD.boss)
+      const lens = lensOf(frame, v)
+      expect(lens).not.toBeNull()
+      const hit = boltOf(frame, v)
+      expect(strikes()[hit.n]!.near).toBe(true)
+      expect(hit.live).toBe(true)
+      expect(hit.z).toBe(0)
+      drawn++
+      const far = Math.hypot(hit.x - v.arrow.x, hit.y - v.arrow.y)
+      expect(far).toBeGreaterThanOrEqual(150)
+      expect(far).toBeLessThanOrEqual(300)
+      expect(Math.hypot(hit.x - v.boss.x, hit.y - v.boss.y)).toBeGreaterThanOrEqual(b.body)
+      expect(framed(lens!, hit, v, true, hit.n, true)).toEqual({ turn: hit.turn, high: hit.high })
+      expect(boltOf(frame + b.lives - 1, v).x).toBe(hit.x)
+    }
+    expect(drawn).toBe(3)
+    expect(po.open[1]).toBeGreaterThan(po.open[0])
+    expect(po.pulse[0]).toBeGreaterThan(0)
+    expect(b.near.room).toBeGreaterThan(BEYOND.deck.wide)
+    expect('low' in po).toBe(false)
+    expect(fs.readFileSync('src/arena/beyond.ts', 'utf8')).not.toMatch(/floorGold/)
   })
 
   it('draws the far ground as distance: dimmer far out, cooled in stretches, gone into the haze behind the health bar, and no brighter in round one than after it', () => {
