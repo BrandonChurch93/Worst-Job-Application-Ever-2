@@ -2,15 +2,10 @@ import * as THREE from 'three'
 import { roomDimNow, roomLightNow } from '../../arena/roomlight'
 import type { CursorPose } from '../body'
 import { OUTLINE, OUTLINE_BOX, UNIT } from '../contract'
-import { SCENE } from '../../boss/film/cues'
-import { auraAt } from './aura'
 import { CENTRE } from './pain'
 
 // The gold the arrow carries after the power-up: a rim round its outline and a streak behind it when it dashes. Before it, in the film's dark room, the rim is pale. Made only when a pose asks for it.
 export const GOLD = { wide: 1.5, soft: 1.7, reach: 8, halo: [0.6, 0.95] as const, under: 1.5, streak: 22, colour: [1.0, 0.56, 0.1] as const, hot: [1.0, 0.82, 0.45] as const, add: 0.8, pale: [0.8, 0.9, 1.0] as const, dusk: 1, shadeless: 0.5, dash: 0.85 } as const
-
-// The ring of `aura.ts` as it is drawn on the floor under the arrow: the card is `card` times the ring's radius, the rim's width a share of the radius.
-export const RING = { card: 1.35, rim: 0.07, pool: 0.3, fill: 0.12, cover: 0.35 } as const
 
 const SPANS = OUTLINE.map((a, i) => { const b = OUTLINE[(i + 1) % OUTLINE.length]!; return '        d = min(d, span(vIn, vec2(' + a[0].toFixed(2) + ', ' + a[1].toFixed(2) + '), vec2(' + b[0].toFixed(2) + ', ' + b[1].toFixed(2) + ')));' }).join('\n')
 
@@ -74,30 +69,6 @@ export function makeGold(): Gold {
       uniform float uK; uniform float uAdd; uniform vec3 uA; uniform vec3 uB; varying float vA; varying float vS;
       void main() { float a = uK * vA * (1.0 - smoothstep(0.08, 0.5, abs(vS))); gl_FragColor = vec4(mix(uA, uB, vA * (1.0 - smoothstep(0.0, 0.2, abs(vS)))) * a, a * (1.0 - uAdd)); }`
   })
-  const discShape = new THREE.PlaneGeometry(2, 2)
-  const discStuff = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { uK: { value: 0 } },
-    vertexShader: /* glsl */ `
-      varying vec2 vP;
-      void main() { vP = position.xy * ${RING.card.toFixed(2)}; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `
-      uniform float uK; varying vec2 vP;
-      void main() {
-        float r = length(vP);
-        float lick = 0.5 + 0.5 * sin(atan(vP.y, vP.x) * 7.0 + r * 3.0);
-        float rim = exp(-pow((r - 1.0 + 0.04 * lick) / ${RING.rim.toFixed(3)}, 2.0));
-        float pool = exp(-r * r * 2.2) * ${RING.pool.toFixed(2)} + smoothstep(1.0, 0.6, r) * ${RING.fill.toFixed(2)};
-        float a = clamp(uK * (rim + pool), 0.0, 1.0) * (1.0 - smoothstep(1.05, ${RING.card.toFixed(2)}, r));
-        vec3 col = mix(vec3(${GOLD.colour.join(', ')}), vec3(1.6, 1.25, 0.6), clamp(rim, 0.0, 1.0));
-        gl_FragColor = vec4(col * a, a * ${RING.cover.toFixed(2)});
-      }`
-  })
-  const disc = new THREE.Mesh(discShape, discStuff)
-  disc.frustumCulled = false
-  disc.visible = false
-  disc.renderOrder = -1
-  root.add(disc)
   const streak = new THREE.Mesh(tail, streakStuff)
   streak.frustumCulled = false
   streak.position.z = -GOLD.under - 0.4
@@ -119,18 +90,11 @@ export function makeGold(): Gold {
       rimMade.uniforms.uA!.value.setRGB(GOLD.pale[0] + (GOLD.colour[0] - GOLD.pale[0]) * g, GOLD.pale[1] + (GOLD.colour[1] - GOLD.pale[1]) * g, GOLD.pale[2] + (GOLD.colour[2] - GOLD.pale[2]) * g)
       rimMade.uniforms.uB!.value.setRGB(1 + (GOLD.hot[0] - 1) * g, 1 + (GOLD.hot[1] - 1) * g, 1 + (GOLD.hot[2] - 1) * g)
       rimMade.uniforms.uHalo!.value = GOLD.halo[0] + (GOLD.halo[1] - GOLD.halo[0]) * roomLightNow()
-      const a = c.lean + c.spin
-      const held = auraAt(SCENE.first + n.t * SCENE.fps)
-      disc.visible = held !== null
-      if (held) {
-        disc.position.set(CENTRE[0] * Math.cos(a) - CENTRE[1] * Math.sin(a), -(CENTRE[0] * Math.sin(a) + CENTRE[1] * Math.cos(a)), -GOLD.under + 0.1)
-        disc.scale.setScalar((held.r * RING.card) / Math.max(0.2, c.scale))
-        discStuff.uniforms.uK!.value = held.k
-      }
       const s = n.streak
       streak.visible = s !== null
       if (!s) return
       const long = Math.hypot(s[0], s[1])
+      const a = c.lean + c.spin
       streak.position.x = CENTRE[0] * Math.cos(a) - CENTRE[1] * Math.sin(a)
       streak.position.y = -(CENTRE[0] * Math.sin(a) + CENTRE[1] * Math.cos(a))
       streak.rotation.set(0, 0, Math.atan2(-s[1], s[0]))
@@ -144,8 +108,6 @@ export function makeGold(): Gold {
       sheet.dispose()
       rimMade.dispose()
       tail.dispose()
-      discShape.dispose()
-      discStuff.dispose()
       streakStuff.dispose()
     }
   }
