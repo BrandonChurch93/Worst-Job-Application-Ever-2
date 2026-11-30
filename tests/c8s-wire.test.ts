@@ -143,7 +143,8 @@ describe('the record of the boss video is of the scene as it is built now', () =
 
   it('carries the events of the film from the join in to its page turn', () => {
     const between = stage.events.filter((e) => e.step >= manifest.from.step && e.name !== 'page-turn')
-    expect(manifest.events.map((e) => [e.name, e.at + manifest.from.step])).toEqual(between.map((e) => [e.name, e.step]))
+    const px = (n: number): number => Math.round(n * 100) / 100
+    expect(manifest.events.map((e) => [e.name, e.at + manifest.from.step, px(e.x), px(e.y)])).toEqual(between.map((e) => [e.name, e.step, px(e.x), px(e.y)]))
   })
 
   it('sends the fight\'s events of round two once each, 78 in all, each on the first step of its film frame, and none of them has a sound', () => {

@@ -577,7 +577,7 @@
     {
       "at": 5820,
       "name": "fight-fist-light",
-      "x": 748,
+      "x": 749,
       "y": 587,
       "hits": false
     },
@@ -2048,7 +2048,7 @@
       "at": 6744,
       "name": "fight-escape",
       "x": 1097,
-      "y": 522,
+      "y": 501,
       "hits": false
     },
     {
@@ -3077,7 +3077,7 @@
       "at": 7828,
       "name": "fight-blast-hit",
       "x": 851,
-      "y": 533,
+      "y": 534,
       "hits": false
     },
     {
@@ -3279,7 +3279,7 @@
     {
       "at": 7908,
       "name": "fight-blast-hit",
-      "x": 854,
+      "x": 853,
       "y": 528,
       "hits": false
     },
@@ -3335,8 +3335,8 @@
     {
       "at": 7960,
       "name": "fight-blast-hit",
-      "x": 832,
-      "y": 548,
+      "x": 830,
+      "y": 549,
       "hits": false
     },
     {
@@ -3580,8 +3580,8 @@
     {
       "at": 8072,
       "name": "fight-blast-hit",
-      "x": 825,
-      "y": 553,
+      "x": 822,
+      "y": 554,
       "hits": false
     },
     {
@@ -3678,7 +3678,7 @@
     {
       "at": 8100,
       "name": "fight-blast-hit",
-      "x": 746,
+      "x": 747,
       "y": 593,
       "hits": false
     },
@@ -3769,7 +3769,7 @@
     {
       "at": 8124,
       "name": "fight-blast-hit",
-      "x": 788,
+      "x": 789,
       "y": 576,
       "hits": false
     },
@@ -3832,8 +3832,8 @@
     {
       "at": 8140,
       "name": "fight-blast-hit",
-      "x": 679,
-      "y": 637,
+      "x": 722,
+      "y": 615,
       "hits": false
     },
     {
@@ -3847,7 +3847,7 @@
       "at": 8148,
       "name": "fight-blast-hit",
       "x": 881,
-      "y": 536,
+      "y": 537,
       "hits": false
     },
     {
