@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { config } from '../src/config'
+import { config, stepHz } from '../src/config'
 import { ARENA, PILLARS } from '../src/arena/layout'
-import { FEET, LAST_CUT, SHOTS, finishRig, finishShot, lowOf, marksOf, poseOf, rowOf, sideOf } from '../src/boss/finish/camera'
-import { CAMERA, SHOUT } from '../src/boss/tune'
+import { FEET, LAST_CUT, SHOTS, finishRig, finishShot, climbOf, lowOf, marksOf, poseOf, rowOf, sideOf } from '../src/boss/finish/camera'
+import { CAMERA, LAST as WALK, LOOK1_ON, SHOUT } from '../src/boss/tune'
+import { pages } from '../src/pages'
+import { BotDriver } from '../src/stage/bots'
 import { project } from '../src/stage/camera'
+import { Stage, type DriverView, type Pointer } from '../src/stage/stage'
 
 const FPS = config.film.fps
 const FILM = marksOf(true, 0, SHOUT.fire - 0.45, Math.floor(SHOUT.fire * FPS) / FPS)
@@ -22,13 +25,30 @@ const cuts = (): number[] => {
 }
 
 describe('the shots of the finish in the film', () => {
-  it('are on as committed, and the live site has none of them', () => {
+  it('are on as committed; the live site keeps its one take until the fire and takes the film\'s shots from the fire on, frame for frame', () => {
     expect(SHOTS.on).toBe(true)
-    const with_ = Array.from({ length: 400 }, (_, n) => finishRig(n / FPS, LIVE))
+    expect(SHOTS.live).toBe(true)
+    const before = Math.floor(LIVE.fire * FPS)
+    const with_ = Array.from({ length: before }, (_, n) => finishRig(n / FPS, LIVE))
     SHOTS.on = false
-    const without = Array.from({ length: 400 }, (_, n) => finishRig(n / FPS, LIVE))
+    const without = Array.from({ length: before }, (_, n) => finishRig(n / FPS, LIVE))
     SHOTS.on = true
     expect(with_).toEqual(without)
+    for (let n = 0; n < Math.round(rowOf('rise').from * FPS); n++) {
+      const [a, b] = [poseOf(finishRig(LIVE.fire + n / FPS, LIVE).rig), poseOf(finishRig(FILM.fire + n / FPS, FILM).rig)]
+      for (let i = 0; i < 3; i++) {
+        expect(a.eye[i]!, `frame ${n} after the fire, eye ${i}`).toBeCloseTo(b.eye[i]!, 6)
+        expect(a.target[i]!, `frame ${n} after the fire, target ${i}`).toBeCloseTo(b.target[i]!, 6)
+      }
+    }
+    expect(climbOf(FILM)).toEqual(CAMERA.climb)
+    expect(climbOf(LIVE)[0]).toBe(CAMERA.climb[0])
+    expect(climbOf(LIVE)[1]).toBeCloseTo(SHOUT.gone - SHOUT.fire + WALK.wait, 9)
+    expect(finishRig(LIVE.fire + climbOf(LIVE)[1], LIVE).rig.el).toBe(90)
+    expect(finishShot(LIVE.fire + climbOf(LIVE)[1] + CAMERA.climbTurn, LIVE)).toBeNull()
+    SHOTS.live = false
+    expect(Array.from({ length: 400 }, (_, n) => finishRig(n / FPS, LIVE))).toEqual(Array.from({ length: 400 }, (_, n) => { SHOTS.on = false; const r = finishRig(n / FPS, LIVE); SHOTS.on = true; return r }))
+    SHOTS.live = true
   })
 
   it('are the dive onto the face, the low wide view, then behind him at the fire, side-on across the room, beside the boss, above the boss and the rise to the top: five cuts, none inside 6 frames after the fire, and none is shorter than 12 frames', () => {
@@ -93,5 +113,53 @@ describe('the shots of the finish in the film', () => {
     }
     console.log('nearest body of a pillar to the lens, px', least.toFixed(1), where)
     expect(least, where).toBeGreaterThanOrEqual(85)
+  })
+})
+
+type Act = ((since: number) => boolean) | null
+const VISITORS: [string, Act][] = [
+  ['one who holds 2 s and lets go', (t) => t >= 0.3 && t < 2.3],
+  ['one who clicks once', (t) => t >= 0.3 && t < 0.38],
+  ['one who never presses', () => false]
+]
+const seen = (stage: Stage, name: string): number => stage.events.find((e) => e.name === name)?.step ?? -1
+
+describe.runIf(LOOK1_ON)('the shots of the finish on the live site', () => {
+  const PER = stepHz / FPS
+  const runs = VISITORS.map(([name, act]) => {
+    const bot = new BotDriver('keen', config.seed)
+    let arms = -1
+    const stage: Stage = new Stage({ mode: 'live', flow: [{ page: 'step4' }, { page: 'step5' }], pages, seed: config.seed, driver: {
+      name: 'bot',
+      input(v: DriverView): Pointer {
+        const p = bot.input(v)
+        if (arms < 0 && seen(stage, 'finish-arms') >= 0) arms = v.time
+        if (arms < 0 || seen(stage, 'boss-gone') >= 0) return p
+        return { ...p, down: act!(v.time - arms) }
+      }
+    } })
+    const els: [number, number][] = []
+    while (stage.page.id === 'step4' && seen(stage, 'finish-press') < 0 && stage.time < 500) {
+      stage.advance(PER)
+      const view = stage.page.id === 'step4' ? stage.frameAt(stage.time).view : null
+      if (view) els.push([stage.step, (Math.asin(Math.min(1, Math.max(-1, (view.eye[2] - view.target[2]) / Math.hypot(view.eye[0] - view.target[0], view.eye[1] - view.target[1], view.eye[2] - view.target[2])))) * 180) / Math.PI])
+    }
+    return { name, stage, els }
+  })
+
+  it('a hold, a click and the blast that goes by itself: the pointer is taken no longer than the limit, the arrow sets off when it did, the lens stands straight above from there on and is never straight above while the beam burns', () => {
+    const told: Record<string, unknown> = {}
+    for (const r of runs) {
+      const at = (n: string): number => seen(r.stage, n)
+      const [fire, gone, walk] = [at('finish-fire'), at('boss-gone'), at('finish-walk')]
+            expect(fire, r.name).toBeGreaterThan(0)
+      expect(r.stage.longestIgnored.pointer, r.name).toBeLessThanOrEqual(config.live.controlTakenMaxSeconds)
+      expect(Math.abs((walk - gone) / stepHz - WALK.wait), r.name).toBeLessThanOrEqual(1 / FPS)
+      const most = Math.max(...r.els.filter(([step]) => step >= fire && step < gone).map(([, el]) => el))
+      expect(most, r.name).toBeLessThanOrEqual(60)
+      expect(r.els.filter(([step]) => step >= walk).every(([, el]) => el > 89.9), r.name).toBe(true)
+      told[r.name] = { taken: r.stage.longestIgnored.pointer, fireToGone: (gone - fire) / stepHz, fireToWalk: (walk - fire) / stepHz, mostDegreesUpBeforeGone: Math.round(most * 10) / 10 }
+    }
+    console.log('live shots', JSON.stringify(told))
   })
 })

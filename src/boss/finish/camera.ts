@@ -74,8 +74,10 @@ export const marksOf = (film: boolean, arms: number, thrust: number, fire: numbe
 
 export const LAST_LOW = CAMERA.rise[1] + CAMERA.hold + CAMERA.turn
 export const LAST_CUT = CAMERA.climb[1] + CAMERA.climbTurn
-const cutting = (m: Marks): boolean => !!m.film && SHOTS.on
-export const lastLow = (m: Marks): number => (cutting(m) ? LAST_CUT : LAST_LOW)
+const cutting = (m: Marks): boolean => SHOTS.on && (!!m.film || SHOTS.live)
+// The rise of the cut path, s after the fire mark. On the live site it ends where the arrow sets off again, so that no event of the page moves.
+export const climbOf = (m: Marks): readonly [number, number] => (m.film ? CAMERA.climb : [CAMERA.climb[0], Math.max(CAMERA.climb[0] + 0.2, Math.min(CAMERA.climb[1], SHOUT.gone - SHOUT.fire + LAST.wait))])
+export const lastLow = (m: Marks): number => (cutting(m) ? climbOf(m)[1] + CAMERA.climbTurn : LAST_LOW)
 
 export const over = (time: number, m: Marks): boolean => m.arms < 0 || time <= m.arms + CAMERA.down[0] || (m.fire >= 0 && time >= m.fire + lastLow(m))
 
@@ -126,7 +128,8 @@ const ROWS: Row[] = [
   { name: 'rise', after: 'fire', from: CAMERA.climb[0], view: 'end', a: APART, b: { at: CAMERA.top.at, az: CAMERA.top.az, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift', glass: 0.25, fade: ['pane.1'] },
   { name: 'top', after: 'fire', from: CAMERA.climb[1], view: 'above' }
 ]
-export const SHOTS = { on: true, rows: ROWS, shake: 1.6, beat: 2.4, beatDies: 0.12 }
+// `live`: the live site takes the rows after the fire as the film does, for a hold, a click and the blast that goes by itself; before the fire it keeps its one take, and its rise ends as the visitor gets the arrow back (`climbOf`).
+export const SHOTS = { on: true, live: true, rows: ROWS, shake: 1.6, beat: 2.4, beatDies: 0.12 }
 export const rowOf = (name: string): Row => SHOTS.rows.find((r) => r.name === name)!
 
 const levelAt = (t: number, whole: number): number => clamp(0.5 * (t / whole) + (0.5 * SHOUT.beats.filter((b) => b <= t).length) / SHOUT.beats.length)
@@ -136,8 +139,8 @@ const FPS = config.film.fps
 const EDGE = { arms: 0.5, fire: 1e-4 }
 const tick = (v: number, edge: number): number => Math.floor(v * FPS + edge)
 
-function cutAt(t: number, f: number, frames: number, fired: boolean, whole: number): { rig: Rig; view: ViewName } | null {
-  const rows = SHOTS.rows.filter((r) => r.after === (fired ? 'fire' : 'arms'))
+function cutAt(t: number, f: number, frames: number, fired: boolean, whole: number, top: number): { rig: Rig; view: ViewName } | null {
+  const rows = SHOTS.rows.filter((r) => r.after === (fired ? 'fire' : 'arms')).map((r) => (r.name === 'top' ? { ...r, from: top } : r))
   const now = Math.max(0, fired ? f : t)
   let at = -1
   for (let i = 0; i < rows.length; i++) if (frames >= Math.round(rows[i]!.from * FPS)) at = i
@@ -166,10 +169,11 @@ function cutAt(t: number, f: number, frames: number, fired: boolean, whole: numb
 
 export function finishRig(time: number, m: Marks): { rig: Rig; view: ViewName; shake: [number, number]; glare: number } {
   const base = pathRig(time, m)
-  if (!m.film || !SHOTS.on) return base
+  if (!cutting(m)) return base
   const t = time - m.arms
   const fired = m.fire >= 0 && tick(time - m.fire, EDGE.fire) >= 0
-  const cut = cutAt(t, time - m.fire, fired ? tick(time - m.fire, EDGE.fire) : tick(time - m.arms, EDGE.arms), fired, m.fire >= 0 ? m.fire - m.arms : (m.due ?? Infinity) - m.arms)
+  if (!m.film && !fired) return base
+  const cut = cutAt(t, time - m.fire, fired ? tick(time - m.fire, EDGE.fire) : tick(time - m.arms, EDGE.arms), fired, m.fire >= 0 ? m.fire - m.arms : (m.due ?? Infinity) - m.arms, climbOf(m)[1])
   const rig = cut ? cut.rig : base.rig
   let shake = base.shake
   if (!fired && t > 0) {
@@ -210,7 +214,7 @@ function pathRig(time: number, m: Marks): { rig: Rig; view: ViewName; shake: [nu
     const span = CAMERA.back[1] - CAMERA.back[0]
     // Thrown back on the mark itself, the view goes fastest on its first frame; where the beam leaves later it eases off as it did.
     rig = mixRig(rig, keyAt(CAMERA.blast), kick > 0 ? ease(f, kick, kick + span) : 1 - (1 - clamp(f / span)) ** 3)
-    const rise = cutting(m) ? CAMERA.climb : CAMERA.rise
+    const rise = cutting(m) ? climbOf(m) : CAMERA.rise
     const up = ease(f, rise[0], rise[1])
     rig = mixRig(rig, TOP, up, soon(up, CAMERA.lift), soon(up, CAMERA.lift), up, soon(up, CAMERA.lift))
     if (up > 0 && up < 1) rig = { ...rig, tall: rig.tall * (1 + CAMERA.wide * Math.sin(Math.PI * up)) }
@@ -236,7 +240,7 @@ export function finishShot(time: number, m: Marks): Shot | null {
   return shot(r.rig, r.view, r.shake, r.glare)
 }
 
-export const underOf = (time: number, m: Marks): number => (!CAMERA.on || m.fire < 0 || time <= m.fire + (cutting(m) ? CAMERA.climb : CAMERA.rise)[0] ? 0 : 1 - (finishShot(time, m)?.low ?? 0))
+export const underOf = (time: number, m: Marks): number => (!CAMERA.on || m.fire < 0 || time <= m.fire + (cutting(m) ? climbOf(m) : CAMERA.rise)[0] ? 0 : 1 - (finishShot(time, m)?.low ?? 0))
 
 export function facing(from: Rig, feet: V3, k: number): Shot | null {
   if (!CAMERA.on || k <= 0) return null

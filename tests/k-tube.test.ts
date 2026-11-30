@@ -3,19 +3,20 @@ import { finishState, type FinishInput } from '../src/boss/finish/acting'
 import { BEAM } from '../src/boss/finish/fx'
 import { atPalms } from '../src/boss/finish/index'
 import { palmsAt } from '../src/cursor/stand/rig'
-import { beamHit, headAt, TUBE } from '../src/boss/finish/tube'
-import { BREAKS, STRIKE, struck } from '../src/boss/look1/pose'
+import { beamHit, headAt, LAND, TUBE } from '../src/boss/finish/tube'
+import { BREAKS, HEAD, STRIKE, struck } from '../src/boss/look1/pose'
 import { SHOUT } from '../src/boss/tune'
 
 describe('the beam as a tube of light (order of 4:44 PM MT)', () => {
   const far = 410
-  it('the head that is seen strikes 47 to 51 frames after the fire mark (film frames 9884 to 9888 with the mark at 9837) and has at least 40 percent of the way left at the cut to the wide shot, 27 frames after it', () => {
-    const land = TUBE.travel[2] * 60
-    expect(land).toBeGreaterThanOrEqual(47)
-    expect(land).toBeLessThanOrEqual(51)
-    expect(headAt(27 / 60, far)).toBeLessThanOrEqual(far * 0.6)
-    expect(headAt(TUBE.travel[2], far)).toBeCloseTo(far, 6)
-    expect(headAt(23 / 60, far)).toBeLessThanOrEqual(far * 0.6)
+  it('the head that is seen is quick: it strikes 10 to 14 frames after the fire mark, and one word puts back the slow head of 48.9 frames', () => {
+    expect(HEAD.pace).toBe('quick')
+    expect(LAND).toBe(HEAD.quick)
+    expect(LAND * 60).toBeGreaterThanOrEqual(10)
+    expect(LAND * 60).toBeLessThanOrEqual(14)
+    expect(HEAD.slow * 60).toBeCloseTo(48.9, 1)
+    expect(headAt(27 / 60, far)).toBeGreaterThan(far)
+    expect(headAt(LAND, far)).toBeCloseTo(far, 6)
     expect(headAt(0, far)).toBe(0)
   })
   it('the head never goes back and goes on past the boss', () => {
@@ -25,7 +26,7 @@ describe('the beam as a tube of light (order of 4:44 PM MT)', () => {
       expect(at).toBeGreaterThanOrEqual(last)
       last = at
     }
-    expect(headAt(TUBE.travel[2] + 0.5, far)).toBeCloseTo(far + 0.5 * TUBE.speed, 6)
+    expect(headAt(LAND + 0.5, far)).toBeCloseTo(far + 0.5 * TUBE.speed, 6)
     expect(headAt(1, null)).toBeGreaterThan(TUBE.reach)
   })
   it('the stage keeps its own number for the lag of the burn and of the five breaks', () => {
@@ -33,7 +34,7 @@ describe('the beam as a tube of light (order of 4:44 PM MT)', () => {
   })
   it('the look of the burn waits for the strike and is level with the stage again before the first blow', () => {
     const blast = SHOUT.gone - SHOUT.fire
-    for (const lag of [0.08, 0.098, 0.11]) expect(Math.abs((TUBE.travel[2] - lag) / (blast - lag) - STRIKE[0])).toBeLessThan(0.01)
+    for (const lag of [0.08, 0.098, 0.11]) expect(Math.abs((LAND - lag) / (blast - lag) - STRIKE[0])).toBeLessThan(0.01)
     expect(struck(0)).toBe(0)
     expect(struck(STRIKE[0])).toBe(0)
     expect(struck(STRIKE[1])).toBeCloseTo(STRIKE[1], 9)
