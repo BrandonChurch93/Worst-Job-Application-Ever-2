@@ -65,6 +65,15 @@ const shot = (rig: Rig, view: ViewName, shake: readonly [number, number] = [0, 0
   return { pose: poseOf(rig, shake), rig, low, tip: CAMERA.upright * low, view, glare }
 }
 
+export const rigShot = (rig: Rig, shake: readonly [number, number] = [0, 0]): Shot => shot(rig, 'charge', shake)
+
+let fightLow = 0
+export const fightLowNow = (): number => fightLow
+export const setFightLow = (k: number): void => { fightLow = k }
+let fightFade: Record<string, number> | null = null
+export const fightFadeNow = (): Record<string, number> | null => fightFade
+export const setFightFade = (f: Record<string, number> | null): void => { fightFade = f }
+
 export const marksOf = (film: boolean, arms: number, thrust: number, fire: number, lead?: number): Marks => {
   const kick = lead === undefined ? (film ? 0 : CAMERA.back[0]) : lead > 0 ? CAMERA.back[0] : 0
   if (film) return { arms, turn: arms + SHOUT.fire - SHOUT.arms - CAMERA.ahead, fire, round: CAMERA.round, kick, due: arms + SHOUT.fire - SHOUT.arms, film: true }
@@ -301,7 +310,7 @@ export const BLOCKS: Block[] = [
   })
 ]
 
-const spotsAt = (feet: readonly number[], [half, high]: readonly [number, number]): V3[] => {
+export const spotsAt = (feet: readonly number[], [half, high]: readonly [number, number]): V3[] => {
   const out: V3[] = []
   for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [0.03, 0.36, 0.7, 1]) out.push([feet[0]! + x * half * (z < 0.1 ? CAMERA.fade.feet : 1), feet[1]! + y * half * (z < 0.1 ? CAMERA.fade.feet : 1), z * high])
   return out

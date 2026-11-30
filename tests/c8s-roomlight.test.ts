@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
-import { room } from '../src/post/look'
+import { look, room } from '../src/post/look'
 import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomShaft, roomShaftNow, setRoomStroke } from '../src/arena/roomlight'
 import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 
@@ -32,9 +32,8 @@ describe('the room light of the film', () => {
     expect(roomLight(C.STAGE2)).toBeLessThan(1)
   })
 
-  it('opens in the WALK, with the shaft on the button', () => {
-    expect(roomLight(C.WALK + 240)).toBeLessThan(0.7)
-    expect(roomLight(C.PRESS)).toBeLessThan(roomLight(C.WALK))
+  it('holds the dusk through the WALK, where the shaft opens on the button', () => {
+    for (const f of [C.WALK, C.WALK + 240, C.PRESS, C.END]) expect(roomLight(f)).toBeGreaterThanOrEqual(0.9)
     expect(roomShaft(C.WALK)).toBe(0)
     expect(roomShaft(C.WALK + ROOM.shaft.frames)).toBe(1)
     expect(roomShaft(C.PRESS)).toBe(1)
@@ -81,14 +80,20 @@ describe('the room light of the film', () => {
     roomLightApply()
     expect(room.light).toBeCloseTo(1 - ROOM.dark)
     expect(room.env).toBeCloseTo(1 - ROOM.dark)
+    for (let i = 0; i < 3; i++) {
+      expect(look.key.colour[i]).toBeCloseTo(ROOM.tint.key[i]!)
+      expect(look.dome.colour[i]).toBeCloseTo(ROOM.tint.dome[i]!)
+    }
     setFilmFrame(null)
     roomLightApply()
     expect([room.light, room.env]).toEqual([1, 1])
+    expect(look.key.colour).toEqual([1.0, 0.975, 0.945])
+    expect(look.dome.colour).toEqual([1.0, 0.975, 0.945])
   })
 
   it('keeps no clock and no cue frames of its own, and reads no chance', () => {
     const own = fs.readFileSync('src/arena/roomlight.ts', 'utf8')
-    expect(own.match(/^import .*$/gm)).toEqual(["import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'", "import { room } from '../post/look'"])
+    expect(own.match(/^import .*$/gm)).toEqual(["import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'", "import { look, room } from '../post/look'"])
     expect(own).not.toMatch(/setFilmFrame|ROOM_CUES/)
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
   })
