@@ -94,7 +94,7 @@ void main() {
   float off = min(1.0, abs(dot(vOr, across)) / max(length(across), 0.0001) / max(vRad, 1.0));
   float ndv = sqrt(1.0 - off * off);
   // Where the wall itself turns away from the lens the light thins out, so the head and the opening at the hands end softly from every side.
-  float thin = smoothstep(0.0, 0.4, min(ndv, abs(dot(normalize(vN), normalize(vV)))));
+  float thin = smoothstep(0.0, mix(0.5, 0.4, smoothstep(uR * 1.3, uR * 3.0, vS.x)), min(ndv, abs(dot(normalize(vN), normalize(vV)))));
   float d = vS.x;
   float th = vS.y;
   float a1 = cos(th), a2 = sin(th);
@@ -126,9 +126,9 @@ void main() {
     alpha = clamp(edge * 0.1 + vLick * 1.2 * (0.4 + 0.6 * edge) + dark * 0.18 * (1.0 - edge) + streak * 0.22 + ribbon * 0.6 + vFold * 0.2, 0.0, 1.0) * thin;
     col = mix(col, pale * 1.25, vFold * 0.7);
   } else {
-    // A cylinder of light: white along the axis for about half the width, pale blue, a deeper blue edge.
+    // A cylinder of light: white along the axis over the inner 57 percent of the width, a band of blue clearly darker than the white, a saturated blue rim on the outer 13 percent.
     float core = smoothstep(0.76, 0.84, ndv);
-    col = mix(mix(vec3(0.2, 0.46, 1.3), pale, smoothstep(0.35, 0.7, ndv)), white, core);
+    col = mix(mix(vec3(0.12, 0.34, 1.2), vec3(0.32, 0.58, 1.35), smoothstep(0.45, 0.76, ndv)), white, core);
     col = mix(col, deep * 1.2, edge * 0.9);
     col += vec3(0.5, 0.7, 1.1) * streak * (1.0 - core);
     col = mix(col, vec3(1.4, 1.7, 2.4), ribbon * 0.5);

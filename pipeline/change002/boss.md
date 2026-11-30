@@ -1591,3 +1591,12 @@ JOIN-2 measured 23:38Z on 7d3a4569 (the BEHIND camera moved): face at 9845 69.6 
 - MEASURED: k-tube, k-blast, b-finish, b-boss-warm, b-boss-effects-session, k-shots EXIT 0 (48 passed); TSC EXIT 0.
 - Finger rim: no pale line on the fingers on the view from behind at 9846 (seen on the tile at real size); side-on at 9866 one line on the side turned to the beam, median 3 px over 23 row runs in the box x 1100 to 1300, y 480 to 690 (the box also holds rays, so the number is an upper reading).
 - NOT measured: the cost of the new body on the live site.
+
+## 03:02Z, the tube round, the boss dark in the light (orders of 02:36Z and of the first sheet of Preview 27)
+- The tube's line lies at 1.14 radii over the ground at least (TUBE.lift; it was 0.94, so the lower rim was cut by the ground). Body: white over the inner 57 percent, a blue band, a saturated rim; the edge falls off over the outer part only past the root.
+- A fourth draw of the same tube (TUBE.veil): the light in front of what stands inside, strongest on the beam's line, no new shader source.
+- The boss in the light (kit inBeam): near black, no hot rim, a thin edge of the beam's light on the side turned to the beam's line; within 20 to 64 px of the line the edge runs all round. The broad light on faces was tried and dropped: it made him pale all over.
+- Tongues: 5 on the body (4 at low), 2 where the beam meets the boss, 3 wisps behind the head, the head a round disc turned to the lens. They hook back and taper.
+- Ground: ROOM.gap keeps the ground dark under the tube, wash 0.4, burn 0.3.
+- Decision: the pieces' flight along the beam is not changed in this push; the lower band of the tube still reads paler than the upper one where other light lies over it (STATED from columns on 9866 and 9892).
+- Checks: 15 test files EXIT 0 (196 passed), TSC EXIT 0.

@@ -334,12 +334,12 @@ export function lookKit(): LookKit {
 }
 
 // What stands in the beam or before it: near black, no hot rim, and a thin edge of the beam's light on the side turned to the tube; inside the light, within `inside` px of the beam's line, the edge runs all round. `high`: how far above the ground the beam's line lies, px. `power`: how thin the edge is.
-export const IN_BEAM = { rim: 0, high: 58, inside: [20, 64], power: 3 } as const
+export const IN_BEAM = { rim: 0, high: 58, inside: [20, 64], power: 3.5 } as const
 // A part the blast is tearing off: burnt dark, and hot where its faces turn away from the eye.
 export const TORN = { colour: 0x24211f, rim: [2.4, 0.6, 0.1], grey: 0x77726c, edge: [0.62, 0.6, 0.56], power: 4, heat: [[0.22, 0.03, 0.004], [0.6, 0.1, 0.012], [1.2, 0.26, 0.03], [1.9, 0.6, 0.08], [2.4, 1.2, 0.3], [2.8, 2, 0.9], [3, 2.7, 2]] } as const
 const BEAM_EDGE = { colour: [0.42, 0.56, 0.84], value: new THREE.Vector3() }
 // The beam's light on the edges turned to it: its colour, a place on the beam's line and the way the beam goes.
-const BEAM_FACE = { colour: [1.3, 1.6, 2.2], value: new THREE.Vector3() }
+const BEAM_FACE = { colour: [0.9, 1.15, 1.7], value: new THREE.Vector3() }
 const BEAM_FROM = { value: new THREE.Vector3(0, 0, IN_BEAM.high) }
 const BEAM_WAY = { value: new THREE.Vector3(1, 0, 0) }
 const NO_EDGE = { value: new THREE.Vector3() }
