@@ -235,6 +235,22 @@ describe('the wait at the hand-back', () => {
     expect(bridge.went).toBe(null)
     expect(stage.page.button?.()?.name).toBe(words('copy:step4.submit'))
   })
+
+  it('goes on within one picture after 6 s on a machine that draws 60 pictures a second', () => {
+    const { stage, p } = toStand()
+    const count = standClock()
+    const hz = 60
+    count.start(0, false)
+    let k = 0
+    while (p.state === 'standing' && k < 20 * hz) {
+      k++
+      p.wall = count.seconds((k * 1000) / hz)
+      stage.advance(stepHz / hz)
+    }
+    expect(bridge.went).toBe('alone')
+    expect(k / hz).toBeGreaterThanOrEqual(LAST.alone)
+    expect(k / hz - LAST.alone).toBeLessThanOrEqual(1 / hz + 1e-9)
+  })
 })
 
 describe('the count of the seconds a video has stood', () => {
