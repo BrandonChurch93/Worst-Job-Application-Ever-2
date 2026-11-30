@@ -39,6 +39,7 @@ attribute vec4 aQ;
 uniform vec3 uHero;
 uniform float uOver;
 uniform float uLean;
+uniform float uTall;
 uniform vec3 uWay;
 varying vec2 vUv;
 varying vec4 vP;
@@ -72,7 +73,13 @@ void main() {
   vFore = mix(full > 0.0001 ? min(1.0, len / full) : 1.0, 1.0, round);
   vec3 dir = len > 0.0001 ? ax / len : vec3(0.0, 1.0, 0.0);
   len = max(len, aP.x * 1.7);
-  vec3 side = normalize(cross(dir, toEye)) * aP.x;
+  // Seen from close, no tongue of a ball's fire is taller in the picture than uTall of its height: the fire does not fill the frame and hide the scene. The comet's tail is left as it is.
+  float tongue = step(0.5, aP.w) * step(aP.w, 1.5) * (1.0 - clamp(aQ.w, 0.0, 1.0));
+  float capped = min(len, 2.0 * uTall * max(-c.z, 1.0) / projectionMatrix[1][1]);
+  // A tongue cut short is made slimmer with it, so it stays a tongue and is no patch.
+  float slim = mix(1.0, sqrt(capped / max(len, 0.0001)), tongue);
+  len = mix(len, capped, tongue);
+  vec3 side = normalize(cross(dir, toEye)) * aP.x * slim;
   vec3 p = mix(c.xyz + dir * len * position.y + side * position.x, c.xyz + vec3(position.x, position.y * 2.0 - 1.0, 0.0) * aP.x, round);
   vUv = position.xy;
   vP = aP;
@@ -385,7 +392,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
+    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -743,7 +750,7 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       const far = (1 - Math.exp(-STEAM.drag * t)) / STEAM.drag
       const out = span(STEAM.out, chance(i, id * 31 + 65)) * BALL * far
       const up = span(STEAM.up, chance(i, id * 31 + 66)) * BALL * far + 0.5 * BALL * t
-      put(at[0] + Math.cos(turn) * out, at[1] + Math.sin(turn) * out, at[2] + STEAM.high * BALL + up, 0, 0, 0, span(STEAM.wide, Math.sqrt(t / life)) * BALL * (0.7 + 0.6 * chance(i, id * 31 + 67)), t / life, chance(i, id * 31 + 68), 4, STEAM.level, [])
+      put(at[0] + Math.cos(turn) * out, at[1] + Math.sin(turn) * out, at[2] + STEAM.high * BALL + up, 0, 0, 0, span(STEAM.wide, Math.sqrt(t / life)) * BALL * (0.7 + 0.6 * chance(i, id * 31 + 67)), t / life, chance(i, id * 31 + 68), 4, STEAM.level * (s.v![2] ?? 1), [])
     }
   }
   const paper = mine.find((s) => s.id === 'pinfx.paper')

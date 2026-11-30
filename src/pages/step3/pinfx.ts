@@ -310,7 +310,11 @@ function beats(out: Shape[], time: number): void {
   }
   STEAMS.forEach((e, i) => {
     const age = time - e.second
-    if (age >= 0 && age < STEAM.seconds && e.x !== undefined && e.y !== undefined) out.push(mark(`pinfx.steam.${i}`, e.x, clampY(e.y), floorAt(e.y), [age, i]))
+    if (age < 0 || age >= STEAM.seconds || e.x === undefined || e.y === undefined) return
+    // The fire blows it away: from the first event `clear` after it the steam thins to `left` of itself within `clearSeconds`.
+    const blown = EVENTS.find((x) => x.kind === STEAM.clear && x.second >= e.second)
+    const thin = blown && time > blown.second ? Math.max(STEAM.left, 1 - (time - blown.second) / STEAM.clearSeconds) : 1
+    out.push(mark(`pinfx.steam.${i}`, e.x, clampY(e.y), floorAt(e.y), [age, i, thin]))
   })
   if (STORMED) {
     const [from, to, x, y] = STORMED as [number, number, number, number]
