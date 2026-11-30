@@ -2,7 +2,7 @@ import { config, stepHz } from '../config'
 import { hash01 } from '../core/random'
 import type { Emit } from '../stage/types'
 import { FEEL, FEEL_EASE, FEEL_KEYS, freshFeel, reactionPose, type Feel } from './act/feel'
-import { hurled, type Hurl, type Pain } from './act/pain'
+import { directed, filmed, moodAt, type Marks, type Pain } from './act/pain'
 import { OUTLINE, STRIP_AXIS, UNIT } from './contract'
 
 export const ACTING = ['plain', 'confident', 'nervous', 'shocked', 'angry', 'scared', 'proud', 'exhausted'] as const
@@ -148,14 +148,14 @@ export interface CursorPose {
   rides?: boolean
   // Standing in the room over a page that is coming in: the room's lights are brought round to it.
   over?: boolean
-  // In the film's fight alone: what a hit that threw it has left on it.
+  // In the film's fight alone: what the hits have left on it, and the gold it carries.
   pain?: Pain
 }
 
 export interface Place { x: number; y: number; z: number }
 
 interface State {
-  hurl?: Hurl
+  film?: Marks
   x: number
   y: number
   z: number
@@ -431,9 +431,12 @@ export class CursorBody {
     s.squashV = 0
   }
 
-  // The film's fight alone: a hit throws it from where it is to `to`, and what the hit leaves on it stays for `until` seconds.
-  hurl(to: { x: number; y: number }, until: number): void {
-    this.s.hurl = { t: 0, from: [this.s.x, this.s.y], to: [to.x, to.y], until }
+  // The film's fight alone, told each step the second of the scene: the hits, what they leave and how it feels are functions of that second.
+  direct(time: number): void {
+    const s = this.s
+    s.film = directed(s.film, time, s.x, s.y)
+    const mood = moodAt(time)
+    if (mood && mood !== s.acting) this.act(mood)
   }
 
   // Laid flat on the ground for `seconds`: the outline is drawn `scale` times its size in both directions and lies on the ground with no height under it. Then it springs back, once past its size.
@@ -505,10 +508,6 @@ export class CursorBody {
 
   step(target: { x: number; y: number }, emit: Emit, armsAllowed: boolean): void {
     const s = this.s
-    if (s.hurl) {
-      s.hurl.t += dt
-      if (s.hurl.t >= s.hurl.until) s.hurl = undefined
-    }
     const gait = s.reaction === 'dart' || (s.reaction === 'rear' && s.reactionLeft > REAR.settle) ? GAIT.scared : GAIT[s.acting]
     if (s.taken !== null && !s.inBall) {
       s.takenFor += dt
@@ -806,7 +805,7 @@ export class CursorBody {
       strips: s.strips ? s.strips.map(emerged) : null,
       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
     }
-    return s.hurl ? hurled(p, s.hurl, hover) : p
+    return s.film ? filmed(p, s.film, [s.vx, s.vy]) : p
   }
 
   save(): unknown {
