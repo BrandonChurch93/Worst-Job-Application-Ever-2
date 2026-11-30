@@ -537,7 +537,7 @@ export function makeFinishFx(): FinishFx {
       glowMat.uniforms.uCold!.value = fx.beam ? 1 : 0
       glowMat.uniforms.uDark!.value = 0.75 * Math.min(1, fx.crackle) * (1 - fx.ring)
       glowMat.uniforms.uBurst!.value = fx.burst
-      const grow = (0.3 + 0.7 * Math.min(1, k) + 0.9 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * out
+      const grow = (0.3 + 0.7 * Math.min(1, k) + 0.9 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * out * (fx.tall ?? 1)
       const d = flameData.array as Float32Array
       let n = 0
       // In the power-up (`ring` 1) the fire is the pose sheet's: thin wisps that rise from the ring, as high as the fists at both sides, low between. Without the ring it stands behind the whole figure.
