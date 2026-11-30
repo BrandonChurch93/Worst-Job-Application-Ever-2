@@ -116,14 +116,22 @@ describe('the two hands of the standing arrow as one jaw', () => {
     expect(text).toContain('const on = (r.limb ? lit : warm + lit) > 0.004')
   })
 
-  it('holds the hands as on the approved sheet: curled round the ball in the charge; at the fire open as a jaw, the upper fingers up, the lower down, both still bent as claws, the backs to the one who looks from the side', () => {
+  it('keeps the cold rim on the rubber thin and only on the side turned to the light, and no flame of the charge over the arms once the beam burns and the eye is behind', () => {
+    const text = fs.readFileSync('src/cursor/stand/figure.ts', 'utf8')
+    expect(text).toContain('round: 0, most: 2.4 / 1080')
+    expect(text).toContain('at.xyz += normalize(n) * min(uWide, most);')
+    expect(fs.readFileSync('src/boss/finish/fx.ts', 'utf8')).toContain('flames.visible = glow.visible && out > 0.06 && !(fx.beam && fx.lens && backOf(p, fx.lens.eye))')
+  })
+
+  it('holds the hands as looked up: curled round the ball in the charge; at the fire open as a jaw, the upper fingers up, the lower down, both bent as claws as much as in the charge, both palms square to the target', () => {
     for (const p of [POSES.charge0, POSES.charge1]) expect(jawOf(p)!.claw).toBeCloseTo(1, 9)
     const fire = jawOf(POSES.fire)!
-    expect(fire.claw).toBeCloseTo(0.6, 9)
+    expect(fire.claw).toBeCloseTo(1, 9)
     expect(fire.along[0][1]).toBeGreaterThan(0.95)
     expect(fire.along[1][0]).toBeLessThan(0.3)
     expect(fire.along[1][1]).toBeLessThan(-0.95)
-    expect(fire.back[0][2]).toBeGreaterThan(0.3)
+    for (const v of [...fire.back, ...fire.along]) expect(Math.abs(v[2])).toBeLessThan(1e-9)
+    expect(Math.hypot(fire.wrists[0][0] - fire.wrists[1][0], fire.wrists[0][1] - fire.wrists[1][1], fire.wrists[0][2] - fire.wrists[1][2])).toBeLessThanOrEqual(3)
     expect(fire.back[0][0]).toBeLessThan(-0.7)
     expect(fire.face).toEqual([1, 0, 0])
     const cage = jawOf(POSES.charge1)!
@@ -155,5 +163,53 @@ describe('the two hands of the standing arrow as one jaw', () => {
     expect(plain.palm.x).toBeCloseTo(plain.palm.z, 6)
     for (const k of [0, 1, 2, 4]) expect(glove.fingers[k]! / plain.fingers[0]!).toBeGreaterThan(1.04)
     expect(glove.palm.z / glove.palm.x).toBeLessThan(0.5)
+  })
+
+  it('holds the fingers close together and bent as if round a ball in the charge, and makes each hand a hooked claw at the fire, by numbers of the hold alone: a turned hand that is given no hold is the glove as it was', () => {
+    expect(jawOf(POSES.charge0)!.hold).toBe(0)
+    expect(jawOf(POSES.charge1)!.hold).toBe(0)
+    expect(jawOf(POSES.fire)!.hold).toBe(1)
+    expect(jawOf(POSES.fireOver)!.hold).toBe(1)
+    for (const pose of [POSES.ready, POSES.power, POSES.spent, POSES.knees, POSES.fistUp]) expect(jawOf(pose)).toBeNull()
+    const hand = (hold: number | undefined): { roots: THREE.Vector3[]; tips: THREE.Vector3[]; long: number; thick: number; palm: number } => {
+      const arms = makeArms!()
+      const one = { along: [0, 1, 0] as [number, number, number], back: [0, 0, 1] as [number, number, number], share: 1, claw: 1, ...(hold === undefined ? {} : { hold }) }
+      arms.turned = [one, one]
+      arms.apply([new THREE.Vector3(-10, 0, 0), new THREE.Vector3(10, 0, 0)], [new THREE.Vector3(-40, 20, 5), new THREE.Vector3(40, 20, 5)], { grip: [0, 0], strain: 0, time: 0 })
+      const meshes = arms.root.children.filter((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[]
+      const joints = meshes.find((m) => m.count === 20)!
+      const palms = meshes.find((m) => m.count === 2)!
+      const m = new THREE.Matrix4()
+      const size = new THREE.Vector3()
+      const way = (k: number): THREE.Vector3 => { joints.getMatrixAt(k, m); return new THREE.Vector3().setFromMatrixColumn(m, 1).normalize() }
+      joints.getMatrixAt(0, m)
+      size.setFromMatrixScale(m)
+      const long = size.y
+      const thick = size.x
+      palms.getMatrixAt(0, m)
+      const palm = size.setFromMatrixScale(m).y
+      const out = { roots: [0, 2, 4, 8].map(way), tips: [1, 3, 5, 9].map(way), long, thick, palm }
+      arms.dispose()
+      return out
+    }
+    const widest = (v: THREE.Vector3[]): number => Math.max(...v.map((a) => Math.max(...v.map((b) => a.angleTo(b)))))
+    const glove = hand(undefined)
+    const cage = hand(0)
+    const claw = hand(1)
+    expect(widest(glove.roots)).toBeGreaterThan(0.3)
+    expect(glove.roots[0]!.y).toBeGreaterThan(0.75)
+    expect(widest(cage.roots)).toBeLessThan(1e-6)
+    expect(cage.roots[0]!.y).toBeLessThan(glove.roots[0]!.y - 0.05)
+    expect(cage.roots[0]!.y).toBeGreaterThan(0.5)
+    expect(cage.long).toBeCloseTo(glove.long, 5)
+    expect(cage.palm).toBeCloseTo(glove.palm, 5)
+    expect(widest(claw.roots)).toBeGreaterThan(0.03)
+    expect(widest(claw.roots)).toBeLessThan(widest(glove.roots) * 0.5)
+    for (const r of claw.roots) expect(Math.acos(r.y)).toBeGreaterThan(0.9)
+    for (const [k, t] of claw.tips.entries()) expect(t.angleTo(claw.roots[k]!)).toBeGreaterThan(0.7)
+    for (const t of claw.tips) expect(t.y).toBeLessThan(0)
+    expect(claw.palm / glove.palm).toBeGreaterThan(1.2)
+    expect(claw.long / claw.palm).toBeGreaterThan((glove.long / glove.palm) * 1.25)
+    expect(claw.thick / claw.palm).toBeLessThan(glove.thick / glove.palm)
   })
 })

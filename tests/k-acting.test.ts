@@ -264,4 +264,20 @@ describe('the acting of the standing arrow in the finish', () => {
     expect(Math.max(...half.slice(1).map((v, k) => Math.abs(v - half[k]!)))).toBeLessThan(0.03)
     expect(FIRE.join).toBeGreaterThanOrEqual(2 / FPS)
   })
+
+  it('shows the beam leaving on the very frame it leaves, on every path, and is the beam it was from the next frame on', () => {
+    for (const p of PATHS) {
+      const from = leaves(p)
+      const first = at(p, from).fx.beam!
+      expect(first).not.toBeNull()
+      expect(first.age).toBeCloseTo(FIRE.first, 12)
+      expect(first.open).toBeGreaterThan(0.004)
+      const next = at(p, from + 1 / FPS).fx.beam!
+      expect(next.age).toBeCloseTo(1 / FPS, 9)
+      expect(next.open).toBeGreaterThan(first.open)
+      expect(at(p, from - 1 / FPS).fx.beam).toBeNull()
+    }
+    expect(FIRE.first).toBeLessThan(1 / FPS)
+    expect(at(FILM, leaves(FILM)).fx.beam!.open).toBeGreaterThan(0.2)
+  })
 })
