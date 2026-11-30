@@ -826,7 +826,7 @@ export function makeLava(seed: number): Lava {
       if (jet.mesh.visible) {
         jet.stuff.uniforms.uTime!.value = time
         jet.stuff.uniforms.uUp!.value = up
-        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.42, 0.08], power: (0.45 + 0.75 * room) * Math.min(1.2, up * 1.1) * (1 - 0.5 * s.cool), reach: 260 + g.height * 1.4 })
+        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.24 + 0.66 * room) * Math.min(1.2, up * 1.1) * (1 - 0.5 * s.cool), reach: 260 + g.height * 1.4 })
       }
       // The crown: blobs thrown up and outward from the foot again and again while the geyser jets, falling back in
       // arcs to a ring round it. Each is read off the frame.

@@ -16,9 +16,9 @@ export const FIRE = {
     // Where the front starts and where it dies, px from the middle; how fast it runs, px a second.
     from: 90, to: 640, speed: 430,
     // How many tongues stand ready over the floor; the least and most of each one's width and height, px.
-    tongues: 1100, wide: [22, 62] as readonly [number, number], high: [26, 118] as readonly [number, number],
+    tongues: 1100, wide: [34, 96] as readonly [number, number], high: [44, 190] as readonly [number, number],
     // A tongue catches in `catches` seconds as the front reaches it and burns down in `burns`; one in `stays` burns on, this low.
-    catches: 0.06, burns: 0.21, stays: 0.05, low: 0.4,
+    catches: 0.06, burns: 0.27, stays: 0.05, low: 0.26,
     // How far a tongue leans the way the front runs, as a share of its height.
     lean: 0.2,
     // Nothing burns above this line of the page (the health bar), and lower near it.

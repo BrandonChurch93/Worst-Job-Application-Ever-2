@@ -14,10 +14,14 @@ export const UNDER = {
   colour: [1, 0.34, 0.05] as const,
   // Up to what height above the floor the glow falls to about a third, in page pixels.
   reach: 80,
-  strength: 0.85
+  strength: 0.85,
+  // How dull the pillars' metal goes once the lava is up (1 would leave it as bright as by day).
+  pillarDark: 0.46
 } as const
 
-export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reach: number = UNDER.reach, strength: number = UNDER.strength): T {
+// `dark` below 1 also dulls the body as the lava rises (1 leaves it alone): bright brushed metal beside fire takes the
+// fire's yellow over its whole face and reads as wood; a darker body keeps the glow to the side that faces the lava.
+export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reach: number = UNDER.reach, strength: number = UNDER.strength, dark: number = 1): T {
   const before = material.onBeforeCompile
   const key = material.customProgramCacheKey
   material.onBeforeCompile = (shader, renderer) => {
@@ -26,7 +30,7 @@ export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reac
     const c = UNDER.colour.map((v) => (v * strength).toFixed(4)).join(', ')
     shader.fragmentShader =
       'uniform float lavaUnder;\n' +
-      shader.fragmentShader.replace(
+      (dark < 1 ? shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n\tif ( lavaUnder > 0.0 ) diffuseColor.rgb *= mix( 1.0, ${dark.toFixed(3)}, min( 1.0, lavaUnder * 2.5 ) );`) : shader.fragmentShader).replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 	if ( lavaUnder > 0.0 ) {
@@ -40,6 +44,6 @@ export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reac
 	}`
       )
   }
-  material.customProgramCacheKey = () => `${key.call(material)}-lava-under-${reach}-${strength}`
+  material.customProgramCacheKey = () => `${key.call(material)}-lava-under-${reach}-${strength}-${dark}`
   return material
 }
