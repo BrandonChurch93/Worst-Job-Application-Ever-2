@@ -3,6 +3,7 @@ import { materials } from '../../shell/materials'
 import { studio } from '../../post/studio'
 import { hash01 } from '../../core/random'
 import { underlit } from '../../arena/lava/under'
+import { ROOM } from '../../arena/roomlight'
 
 const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
 
@@ -299,7 +300,7 @@ export const UNDERLIT = { reach: 110, strength: 0.2 } as const
 
 export const bossMetals = (k: LookKit): THREE.MeshPhysicalMaterial[] => [k.hull, k.wing, k.hatch, k.plate, k.plateLight, k.steel, k.under, k.bezel, k.pin]
 export const bossRim = { value: 0 }
-export const RIM = { colour: [0.55, 0.72, 1.0], power: 5, strength: 1.6, flat: [0.3, 0.7], sky: { power: 4, from: [0.1, 0.7], up: 0.55, lean: 0.65, gain: 1, side: 1.75, high: 0.04 } } as const
+export const RIM = { colour: ROOM.rim.colour, power: 5, strength: 1.6, flat: [0.3, 0.7], sky: { power: 4, from: [0.1, 0.7], up: 0.55, lean: 0.65, gain: 1, side: ROOM.rim.side, high: ROOM.rim.high } } as const
 export function rimlit<T extends THREE.MeshStandardMaterial>(material: T, wide: readonly number[] | null = null): T {
   const before = material.onBeforeCompile
   const key = material.customProgramCacheKey
