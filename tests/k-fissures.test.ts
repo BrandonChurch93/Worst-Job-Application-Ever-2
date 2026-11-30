@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { SCORCH } from '../src/arena/scorch'
-import { FISSURE, fissureMesh, type Seg } from '../src/boss/finish/fissures'
+import { ARENA, SEAMS } from '../src/arena/layout'
+import { FISSURE, fissureLines, fissureMesh, floorOf, type Seg } from '../src/boss/finish/fissures'
 import { QUAKE, cracks } from '../src/boss/finish/quake'
 import { FALLEN } from '../src/boss/plan'
 import { LAST } from '../src/boss/tune'
 import { feetFor } from '../src/cursor/stand/rig'
 
 const all = cracks()
+const floor = floorOf()
+const web = { seed: QUAKE.seed, rays: QUAKE.rays, reach: QUAKE.reach, rayAt: (i: number) => Math.atan2(all.filter((s) => s.kind === 0)[0]!.y0, all.filter((s) => s.kind === 0)[0]!.x0) + i, coreAt: () => 20, midAt: () => 60, whole: () => true, split: 5 }
+const met = (r: Seg[]): boolean => floor.rim(r[r.length - 1]!.x1, r[r.length - 1]!.y1) < FISSURE.rim + 1.6
 const runs = new Map<number, Seg[]>()
 for (const s of all) if (s.kind === 0) runs.set(s.run, [...(runs.get(s.run) ?? []), s])
 const long = (r: Seg[]): number => r[r.length - 1]!.d1 - r[0]!.d0
+const lipped = (r: Seg[]): number => r.reduce((a, s) => a + (s.lip !== 0 ? s.d1 - s.d0 : 0), 0)
 const rays = [...runs.values()].filter((r) => Math.hypot(r[0]!.x0, r[0]!.y0) < 41)
 const sides = [...runs.values()].filter((r) => !rays.includes(r))
 const mains = rays.filter((r) => r[0]!.w >= FISSURE.main[0])
@@ -20,23 +25,28 @@ describe('the look of the cracks of the charge', () => {
     expect(rays.length).toBe(QUAKE.rays)
     expect(mains.length).toBe(FISSURE.mains)
     expect(mains.length).toBeLessThan(QUAKE.rays / 2)
-    for (const r of mains) expect(long(r)).toBeGreaterThan(0.5 * QUAKE.reach[1])
+    for (const r of mains) if (!met(r)) expect(long(r)).toBeGreaterThan(0.5 * QUAKE.reach[1])
+    expect(mains.some((r) => !met(r))).toBe(true)
     for (const r of rays.filter((x) => !mains.includes(x))) {
       expect(long(r)).toBeLessThanOrEqual(FISSURE.short[1])
       expect(r[0]!.w).toBeLessThan(0.82 * FISSURE.main[0])
     }
   })
 
-  it('a main crack is 3 to 8 px wide near the middle in the close view, ragged edge counted', () => {
+  it('a main crack is 3 to 8 px wide at its widest in the close view, its width going up and down by two fifths', () => {
+    expect(FISSURE.uneven).toBeCloseTo(0.4, 9)
     for (const r of mains) {
-      expect(CLOSE_PX * r[0]!.w * 0.78).toBeGreaterThanOrEqual(3)
-      expect(CLOSE_PX * r[0]!.w * 1.08).toBeLessThanOrEqual(8)
+      const most = CLOSE_PX * (r[0]!.w * (1 + FISSURE.uneven) + FISSURE.rag[0] + FISSURE.rag[1] * r[0]!.w * (1 + FISSURE.uneven))
+      expect(most).toBeGreaterThanOrEqual(3)
+      expect(most).toBeLessThanOrEqual(8)
     }
+    expect(CLOSE_PX * FISSURE.jog * (1 - 0.33)).toBeGreaterThanOrEqual(20)
+    expect(CLOSE_PX * FISSURE.jog * (1 + 0.33)).toBeLessThanOrEqual(40)
   })
 
-  it('every crack thins to nothing at its tip and never widens on the way', () => {
+  it('every crack thins to nothing at its tip, or ends at the foot of a rim, and never widens on the way', () => {
     for (const r of runs.values()) {
-      expect(r[r.length - 1]!.w1).toBe(0)
+      if (!met(r)) expect(r[r.length - 1]!.w1).toBe(0)
       for (let k = 0; k < r.length; k++) {
         expect(r[k]!.w1).toBeLessThanOrEqual(r[k]!.w)
         if (k > 0) expect(r[k]!.w).toBeCloseTo(r[k - 1]!.w1, 9)
@@ -44,8 +54,35 @@ describe('the look of the cracks of the charge', () => {
     }
   })
 
+  it('no line lies on a rim or in a trench of the arena: a crack ends at the foot of the rim', () => {
+    const feet = feetFor({ x: LAST.stand[0], y: LAST.stand[1] })
+    const foot = ARENA.seamHalf + ARENA.chamfer
+    let near = Infinity
+    for (const s of all) {
+      for (const u of [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]) {
+        const x = feet.x + s.x0 + (s.x1 - s.x0) * u
+        const y = feet.y - (s.y0 + (s.y1 - s.y0) * u)
+        for (const m of SEAMS) for (const p of m.points) near = Math.min(near, Math.hypot(p.x - x, p.y - y))
+        expect(floor.rim(s.x0 + (s.x1 - s.x0) * u, s.y0 + (s.y1 - s.y0) * u)).toBeGreaterThanOrEqual(FISSURE.rim - 0.01)
+      }
+    }
+    expect(near).toBeGreaterThanOrEqual(foot)
+    expect([...runs.values()].filter(met).length).toBeGreaterThanOrEqual(1)
+    const open = fissureLines({ ...web, floor: null })
+    const shut = fissureLines({ ...web, floor: { rim: (x, y) => 90 - Math.hypot(x, y) } })
+    expect(shut.length).toBeLessThan(open.length)
+    for (const s of shut) expect(Math.hypot(s.x1, s.y1)).toBeLessThanOrEqual(90 - FISSURE.rim + 0.01)
+    const on = (o: Seg, x: number, y: number): boolean => {
+      const ex = o.x1 - o.x0
+      const ey = o.y1 - o.y0
+      const u = Math.max(0, Math.min(1, ((x - o.x0) * ex + (y - o.y0) * ey) / (ex * ex + ey * ey)))
+      return Math.hypot(x - o.x0 - ex * u, y - o.y0 - ey * u) < 1e-6
+    }
+    for (const s of shut.filter((x) => x.kind === 0)) expect(open.some((o) => on(o, s.x0, s.y0)) && open.some((o) => on(o, s.x1, s.y1))).toBe(true)
+  })
+
   it('side cracks are short, thinner than the crack they leave, and leave only main cracks', () => {
-    expect(sides.length).toBeGreaterThanOrEqual(2 * FISSURE.mains)
+    expect(sides.length).toBeGreaterThanOrEqual(FISSURE.mains)
     expect(sides.length).toBeLessThanOrEqual(6 * FISSURE.mains)
     for (const r of sides) {
       expect(long(r)).toBeLessThanOrEqual(FISSURE.side.long[1])
@@ -55,10 +92,27 @@ describe('the look of the cracks of the charge', () => {
     }
   })
 
-  it('the lip is on one side of a crack all the way, and the seams between lifted plates have none', () => {
-    for (const r of runs.values()) expect(new Set(r.map((s) => s.lip)).size).toBe(1)
-    for (const s of all) expect(Math.abs(s.lip)).toBe(s.kind === 2 ? 0 : 1)
-    expect(new Set(all.map((s) => s.lip)).has(1) && new Set(all.map((s) => s.lip)).has(-1)).toBe(true)
+  it('the lip lies in broken pieces on two to three fifths of the cracks, on the wall that faces the light, no wider than half the core', () => {
+    const kind0 = all.filter((s) => s.kind === 0)
+    const share = lipped(kind0) / kind0.reduce((a, s) => a + s.d1 - s.d0, 0)
+    expect(share).toBeGreaterThanOrEqual(0.4)
+    expect(share).toBeLessThanOrEqual(0.6)
+    for (const r of mains.filter((m) => long(m) > 100)) {
+      expect(lipped(r) / long(r)).toBeGreaterThanOrEqual(0.3)
+      expect(lipped(r) / long(r)).toBeLessThanOrEqual(0.7)
+      expect(r.some((s, k) => k > 0 && (s.lip !== 0) !== (r[k - 1]!.lip !== 0))).toBe(true)
+    }
+    for (const s of all) {
+      if (s.kind === 2) expect(s.lip).toBe(0)
+      if (s.lip === 0) continue
+      const a = Math.atan2(s.y1 - s.y0, s.x1 - s.x0)
+      const left = -Math.sin(a) * FISSURE.light[0] + Math.cos(a) * FISSURE.light[1]
+      expect(s.lip * left).toBeLessThanOrEqual(0)
+    }
+    expect(FISSURE.lip.wide[1]).toBeLessThanOrEqual(0.5)
+    expect(FISSURE.lip.gain).toBeLessThanOrEqual(0.35)
+    expect(FISSURE.lip.dusk[2]).toBeGreaterThan(FISSURE.lip.dusk[0])
+    expect(Math.max(...FISSURE.lip.dusk)).toBeLessThan(0.5)
   })
 
   it('after the blast no crack that still shows comes within 120 px of the button or of the words over it', () => {
@@ -88,6 +142,11 @@ describe('the look of the cracks of the charge', () => {
     expect(crackGeo.getAttribute('aMore').count).toBe(all.length)
     for (const name of ['uReach', 'uGlow', 'uTime', 'uWide', 'uRoom', 'uThin', 'uOld', 'uCold']) expect(crackMat.uniforms[name], name).toBeDefined()
     expect(crackMat.uniforms.uWide!.value).toBe(QUAKE.wide)
+    expect(crack.children.length).toBe(1)
+    const lip = crack.children[0] as typeof crack
+    expect(lip.geometry).toBe(crackGeo)
+    expect((lip.material as typeof crackMat).uniforms).toBe(crackMat.uniforms)
+    expect((lip.material as typeof crackMat).defines.LIP).toBe(1)
     crackGeo.dispose()
     crackMat.dispose()
     crack.dispose()
