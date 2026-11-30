@@ -7,7 +7,7 @@ import { slabAt } from '../lava/slabs'
 import { pushClear } from '../clear'
 import { PAGE } from '../layout'
 import { SOLID } from '../../boss/tune'
-import { nearArrow, offArrow } from './arrow'
+import { ARROW, arrowHalts, nearArrow, offArrow } from './arrow'
 
 export const fps = SCENE.fps
 const HOME = { x: 960, y: 548 } as const
@@ -37,7 +37,7 @@ export const WOUND = {
   // slam: the ring cracks through the slabs: first radius, step, count, px a frame the ring runs, widths, cooling, what stays lit.
   // fissure: a wide crack is a cut through the floor. From what width it opens, px; how its width changes along it; how deep it is for its half width; its broken lip, px; the soot at its edge, px; its glow.
   fissure: { open: 6, vary: [0.6, 1.45], deep: 1.7, lip: [2.5, 7], gaps: 0.3, soot: 7, glow: 16 },
-  slam: { first: 140, step: 150, rings: 3, speed: 46, wide: 24, ringWide: 10, glow: 8, cool: 0.6, kept: 0.34, gap: 0.3, edge: 10, rays: 9, root: [55, 95], ray: [420, 900], forks: 2, taper: 0.55, hot: 0.2, plate: { every: [70, 150], least: 9, long: [30, 62], wide: [44, 96], thick: [10, 17] }, thrown: { count: 40, far: [110, 640], size: [8, 26] }, stains: 16, stain: [70, 170], stainFar: [60, 470], stainDark: 0.5, dust: 12, dustSize: [110, 190], dustFar: [140, 420] }
+  slam: { first: 140, step: 150, rings: 3, speed: 46, wide: 24, ringWide: 10, glow: 8, cool: 0.6, kept: 0.34, gap: 0.3, edge: 10, rays: 9, root: [55, 95], ray: [420, 900], forks: 2, taper: 0.55, hot: 0.2, plate: { every: [70, 150], least: 9, long: [30, 62], wide: [44, 96], thick: [10, 17] }, thrown: { count: 40, far: [110, 640], size: [8, 26] }, stains: 16, stain: [70, 170], stainFar: [60, 470], stainDark: 0.5, dust: 12, dustSize: [110, 190], dustFar: [140, 420], near: { chips: 40, far: [68, 260], size: [3, 12], hair: 7, hairFrom: [70, 110], hairLong: [110, 280], hairWide: 3.2 } }
 } as const
 
 const h = (a: number, b: number, c: number): number => hash01(a, b, c)
@@ -135,7 +135,7 @@ export function wedgesOf(o: Hole, n: number): Wedge[] {
     const thick = span(WOUND.wedge.thick, h(o.id, 100 + j, 302)) * (big ? 1 : 0.5)
     const wx = p.x + Math.cos(outward) * long * Math.cos(tip), wy = p.y + Math.sin(outward) * long * Math.cos(tip)
     // No lifted piece where the arrow rests afterwards.
-    if (nearArrow(wx + PAGE.w / 2, PAGE.h / 2 - wy, o.born, long * 0.5)) continue
+    if (nearArrow(wx + PAGE.w / 2, PAGE.h / 2 - wy, o.born, long + 20)) continue
     out.push({ hole: n, x: wx, y: wy, out: outward, long, wide, thick, tip, turn: 0.5 * (h(o.id, 120 + j, 302) - 0.5), shade: 0.62 + 0.38 * h(o.id, 140 + j, 302), slab: o.slab })
   }
   return out
@@ -223,6 +223,32 @@ function arcs(out: Crack[], seed: number, at: (angle: number, i: number) => { x:
   close()
 }
 
+// No crack runs under the arrow where it rests afterwards: there the crack bends round the clear ground and lies beside it.
+function beside(c: Crack): Crack {
+  const pts = c.pts.map((p) => ({ ...p, x: p.x + PAGE.w / 2, y: PAGE.h / 2 - p.y }))
+  for (const a of arrowHalts()) {
+    if (a.to < c.born) continue
+    // The crack's nearest point to the halt, and the side of the halt it passes on.
+    let near = Infinity, at = 0
+    pts.forEach((p, i) => { const d = Math.hypot(p.x - a.x, p.y - a.y) - p.w / 2; if (d < near) { near = d; at = i } })
+    const need = ARROW.gap + 4
+    if (near >= need) continue
+    const p = pts[at]!, m = Math.hypot(p.x - a.x, p.y - a.y)
+    const q = pts[Math.min(pts.length - 1, at + 1)]!, r = pts[Math.max(0, at - 1)]!, t = Math.hypot(q.x - r.x, q.y - r.y) || 1
+    const nx = m > 4 ? (p.x - a.x) / m : -(q.y - r.y) / t, ny = m > 4 ? (p.y - a.y) / m : (q.x - r.x) / t
+    // The whole stretch near the halt moves over to that side, most at the halt, easing out: one bend, not a corner.
+    const reach = need * 3.2
+    for (const o of pts) {
+      const d = Math.hypot(o.x - a.x, o.y - a.y)
+      if (d >= reach) continue
+      const k = 1 - d / reach, ease = k * k * (3 - 2 * k)
+      o.x += nx * (need - near) * Math.min(1, ease * 2.2)
+      o.y += ny * (need - near) * Math.min(1, ease * 2.2)
+    }
+  }
+  // Whatever is still inside a gap is moved straight out of it.
+  return { ...c, pts: pts.map((p) => { const q = offArrow(p.x, p.y, c.born, p.w / 2); return { ...p, x: lx(q.x), y: ly(q.y) } }) }
+}
 // The cracks round a hole: a broken ring outside its rim and rays that run out from it, forking as they go.
 export function cracksOf(o: Hole): Crack[] {
   if (o.kind === 'pit') return []
@@ -237,7 +263,7 @@ export function cracksOf(o: Hole): Crack[] {
     const from = onEdge(o, a - o.dir, 1.04)
     run(out, o.id, j + 1, from.x, from.y, a, o.r * span(C.ray, h(o.id, 180 + j, 304)), C.wide, 1, { born: o.born, hot: slam ? 1 : 0.55, cool: 1.4, kept: slam ? WOUND.slam.kept : 0.14, glow: slam ? WOUND.slam.glow : 0 }, 6)
   }
-  return out
+  return out.map(beside)
 }
 
 // The middle of the slam: between the two feet, in the arena's frame; and the frame they land.
@@ -260,7 +286,16 @@ export function slamCracks(): Crack[] {
     const R = S.first + S.step * j
     arcs(out, 950 + j, (a) => { const r = R + 16 * Math.sin(a * 3 + j * 1.7) + 9 * Math.sin(a * 7 + j); return { x: SLAM_AT.x + Math.cos(a) * r, y: SLAM_AT.y + Math.sin(a) * r } }, Math.max(48, Math.round((6.283 * R) / 13)), S.gap, S.ringWide * (1 - 0.25 * j), { born: SLAM_AT.frame + R / S.speed, hot: 1, cool: S.cool, kept: S.kept * (1 - 0.15 * j), glow: S.glow, lip: j === 0 }, S.edge)
   }
-  return out
+  // Fine dry cracks in the ground round the arrow, with no lava in them: the floor there is broken too.
+  const at = slamHalt()
+  if (at) {
+    const N = S.near
+    for (let k = 0; k < N.hair; k++) {
+      const a = 6.283 * (k + 0.7 * h(k, 1, 373)) / N.hair, d = span(N.hairFrom, h(k, 2, 373))
+      run(out, 980 + k, 1, at.x + Math.cos(a) * d, at.y + Math.sin(a) * d, a + 1.7 * (h(k, 3, 373) - 0.5), span(N.hairLong, h(k, 4, 373)), N.hairWide, 1, { born: SLAM_AT.frame + 3, hot: 0, cool: 1, kept: 0, glow: 0 }, 6)
+    }
+  }
+  return out.map(beside)
 }
 
 // Plates of floor the slam lifts along its widest cracks, tipped up at the crack and away from it, on one side or the other.
@@ -281,11 +316,29 @@ export function slamPlates(hole: number): Wedge[] {
       const k = p.w / S.wide
       const long = span(P.long, h(n, 4 + i, 362)) * (0.6 + 0.4 * k), tip = span(WOUND.wedge.tip, h(n, 5 + i, 363)) * (0.55 + 0.45 * k)
       const x = p.x + nx * (p.w / 2 + long * Math.cos(tip)), y = p.y + ny * (p.w / 2 + long * Math.cos(tip))
-      if (!inPage(x, y, 4) || overBar(x + PAGE.w / 2, PAGE.h / 2 - y, 40) || nearArrow(x + PAGE.w / 2, PAGE.h / 2 - y, SLAM_AT.frame, long * 0.6)) continue
+      if (!inPage(x, y, 4) || overBar(x + PAGE.w / 2, PAGE.h / 2 - y, 40) || nearArrow(x + PAGE.w / 2, PAGE.h / 2 - y, SLAM_AT.frame, long + 30)) continue
       out.push({ hole, x, y, out: Math.atan2(ny, nx), long, wide: span(P.wide, h(n, 6 + i, 364)) * (0.6 + 0.4 * k), thick: span(P.thick, h(n, 7 + i, 365)), tip, turn: 0.3 * (h(n, 8 + i, 366) - 0.5), shade: 0.5 + 0.5 * h(n, 9 + i, 367), slab: slabOf(p.x + PAGE.w / 2, PAGE.h / 2 - p.y) })
     }
   })
   return out
+}
+// Where the arrow lies when the slam lands (arena frame): the ground round it is the nearest floor to the lens in the shots that follow.
+export function slamHalt(): { x: number; y: number } | null {
+  const f = SLAM_AT.frame + 12
+  const a = arrowHalts().find((q) => q.from <= f && q.to >= f) ?? arrowHalts().find((q) => q.from > f)
+  return a ? { x: lx(a.x), y: ly(a.y) } : null
+}
+// Chips of floor the slam throws down round the arrow: small, many, close; they stay.
+export function slamNear(hole: number): Lump[] {
+  const at = slamHalt()
+  if (!at) return []
+  const N = WOUND.slam.near, R = WOUND.rubble
+  return Array.from({ length: N.chips }, (_, j) => {
+    const a = 6.283 * h(j, 1, 372), far = span(N.far, h(j, 2, 372) ** 1.6)
+    const { x: px, y: py } = rest(at.x + Math.cos(a) * far + PAGE.w / 2, PAGE.h / 2 - (at.y + Math.sin(a) * far), j, SLAM_AT.frame)
+    const toward = Math.atan2(at.y - SLAM_AT.y, at.x - SLAM_AT.x)
+    return { hole, born: SLAM_AT.frame + Math.round(6 * h(j, 8, 372)), x0: SLAM_AT.x + Math.cos(toward) * 90, y0: SLAM_AT.y + Math.sin(toward) * 90, x: lx(px), y: ly(py), size: span(N.size, h(j, 3, 372) ** 1.8), flat: 0.4 + 0.5 * h(j, 4, 372), air: span(R.air, h(j, 5, 372)) * 1.2, high: span(R.high, h(j, 6, 372)) * 0.8, spin: 5 + 14 * h(j, 7, 372), turn: 6.283 * h(j, 9, 372), pale: h(j, 10, 372), slab: slabOf(px, py) }
+  })
 }
 // What the slam throws: pieces all round the feet that stay where they fall.
 export function slamRubble(hole: number): Lump[] {

@@ -17,7 +17,7 @@ import type { Kit } from '../props'
 import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands } from './stands'
 import { nearArrow } from './arrow'
-import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamPlates, slamRubble, slabOf, trench, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
+import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamHalt, slamNear, slamPlates, slamRubble, slabOf, trench, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
 export interface FilmWounds { object: THREE.Group; pose(view: BossView, upright?: number, light?: (e: Emitter) => void): void; dispose(): void }
@@ -235,6 +235,14 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   if (foot >= 0) {
     for (const w of slamPlates(foot)) rafts[w.slab]!.wedges.push(w)
     for (const l of slamRubble(foot)) rafts[l.slab]!.lumps.push(l)
+    // Round the arrow, the nearest ground to the lens after the slam: chips, and low dust that drifts on from the feet.
+    for (const l of slamNear(foot)) rafts[l.slab]!.lumps.push(l)
+    const near = slamHalt()
+    if (near) for (let j = 0; j < 7; j++) {
+      const a = 6.283 * (j + h(j, 1, 383)) / 7, d = 120 + 90 * h(j, 2, 383)
+      const x = near.x + Math.cos(a) * d, y = near.y + Math.sin(a) * d, m = Math.hypot(x - SLAM_AT.x, y - SLAM_AT.y) || 1
+      rafts[slabOf(x + PAGE.w / 2, PAGE.h / 2 - y)]!.puffs.push({ x, y, z: 0, size: 44 + 22 * h(j, 3, 383), born: SLAM_AT.frame + 5 + Math.round(8 * h(j, 4, 383)), smoke: false, seed: h(j, 5, 383), far: 50 + 60 * h(j, 6, 383), wx: (x - SLAM_AT.x) / m, wy: (y - SLAM_AT.y) / m })
+    }
     // Soot blown out over the floor in unequal patches, each on its own slab, and the dust of the blow.
     const S = WOUND.slam
     for (let j = 0; j < S.stains; j++) {

@@ -8,7 +8,7 @@ import { ARENA } from '../layout'
 import type { Kit } from '../props'
 import { CUT, GLASS, faceAt, halfAt, landed, paneCuts, pillarCuts, type PillarCut } from './cuts'
 import { fps } from './plan'
-import { faceStuff, type Puff } from './stuff'
+import { faceStuff, now, type Puff } from './stuff'
 
 const N = 4
 
@@ -100,17 +100,24 @@ function remains(sky: readonly [number, number][]): { faces: THREE.BufferGeometr
   return { faces: geo(pos, nor, uv, idx), edge: geo(epos, enor, euv, eidx) }
 }
 
-// A flat shard, one unit across, lying on the floor.
-function shardFlat(three: boolean): THREE.BufferGeometry {
-  const pts: [number, number][] = three ? [[-0.58, -0.3], [0.62, -0.08], [-0.14, 0.5]] : [[-0.6, -0.12], [-0.08, -0.44], [0.56, -0.3], [0.34, 0.16], [-0.26, 0.5]]
-  const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = []
-  for (const [x, y] of pts) { pos.push(x, y, 0); nor.push(0, 0, 1); uv.push(x, y) }
-  for (let i = 1; i + 1 < pts.length; i++) idx.push(0, i, i + 1)
+// A piece of broken glass, one unit across and one unit thick, lying on the floor: a thick slab with an outline of its own. Its top is the frosted face, its sides the brighter broken edge.
+const FROST = { face: [0.66, 0.76, 0.71], edge: [0.9, 0.96, 0.93] } as const
+function shardThick(three: boolean): THREE.BufferGeometry {
+  const pts: [number, number][] = three ? [[-0.58, -0.3], [0.1, -0.42], [0.62, -0.08], [0.2, 0.36], [-0.14, 0.5]] : [[-0.6, -0.12], [-0.08, -0.44], [0.56, -0.3], [0.5, 0.1], [0.14, 0.42], [-0.26, 0.5]]
+  const pos: number[] = [], col: number[] = []
+  const tri = (a: number[], b: number[], c: number[], k: readonly number[]): void => { pos.push(...a, ...b, ...c); col.push(...k, ...k, ...k) }
+  for (let i = 1; i + 1 < pts.length; i++) {
+    tri([...pts[0]!, 1], [...pts[i]!, 1], [...pts[i + 1]!, 1], FROST.face)
+    tri([...pts[0]!, 0], [...pts[i + 1]!, 0], [...pts[i]!, 0], FROST.face)
+  }
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i]!, b = pts[(i + 1) % pts.length]!
+    tri([...a, 0], [...b, 0], [...b, 1], FROST.edge)
+    tri([...a, 0], [...b, 1], [...a, 1], FROST.edge)
+  }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  g.setIndex(idx)
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
   return g
 }
 
@@ -127,11 +134,12 @@ export function makeStands(kit: Kit): Stands {
   const axis = new THREE.Vector3()
   // Panes.
   const glass = paneCuts()
-  // Broken glass as glass: next to nothing on its faces, a thin bright line along its broken edge. No coloured fill.
-  const clear = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.82, 0.92, 0.95), transparent: true, opacity: GLASS.face, depthWrite: false, side: THREE.DoubleSide }))
-  const line = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.92, 0.98, 1), transparent: true, opacity: GLASS.line, depthWrite: false, side: THREE.DoubleSide }))
-  const lyingStuff = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.85, 0.94, 0.97), transparent: true, opacity: GLASS.lying, depthWrite: false, side: THREE.DoubleSide }))
-  const flats = [keep(shardFlat(false)), keep(shardFlat(true))]
+  // Broken glass as the approved picture has it: thick, frosted, a pale green-grey, matte; its broken edge is brighter. No clear panes, no bright line, no saturated fill.
+  const clear = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(...FROST.face), transparent: true, opacity: GLASS.frost * 0.8, depthWrite: false, side: THREE.DoubleSide }))
+  const line = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(...FROST.edge), transparent: true, opacity: GLASS.frost, depthWrite: false, side: THREE.DoubleSide }))
+  const lyingStuff = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), vertexColors: true, transparent: true, opacity: GLASS.frost, side: THREE.DoubleSide }))
+  const frosted = [clear, line, lyingStuff], tones = frosted.map((m) => m.color.clone())
+  const flats = [keep(shardThick(false)), keep(shardThick(true))]
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at3 = new THREE.Vector3(), sc = new THREE.Vector3()
   const none = new THREE.Matrix4().makeScale(0, 0, 0)
   const sheets = glass.map((g, n) => {
@@ -191,6 +199,8 @@ export function makeStands(kit: Kit): Stands {
       for (const s of sheets) { groups[s.g.slab]!.add(...s.stages, ...s.lying.map((l) => l.mesh)) }
     },
     pose: (frame) => {
+      // Matte glass takes the room's light: it does not shine in the dark room.
+      frosted.forEach((m, k) => m.color.copy(tones[k]!).multiplyScalar(0.3 + 0.7 * now.dim.value))
       for (const s of sheets) {
         s.stages[0]!.visible = frame >= s.g.shot && frame < s.g.blown
         s.stages[1]!.visible = frame >= s.g.blown
@@ -201,10 +211,11 @@ export function makeStands(kit: Kit): Stands {
             const age = (frame - p.born) / fps
             if (age < 0) { l.mesh.setMatrixAt(i, none); return }
             const fly = Math.min(1, age / GLASS.fly), out = 1 - (1 - fly) * (1 - fly), spin = (1 - fly) * (1 - fly)
-            e.set(spin * 5 * Math.sin(p.turn * 3), spin * 4 * Math.cos(p.turn * 5), p.turn + spin * 3)
+            // A leaning piece comes to rest tipped up on one edge.
+            e.set(spin * 5 * Math.sin(p.turn * 3) + p.lean * fly, spin * 4 * Math.cos(p.turn * 5), p.turn + spin * 3)
             q.setFromEuler(e)
-            at3.set(s.g.x + (p.x - s.g.x) * out, s.g.y + p.from + (p.y - s.g.y - p.from) * out, 0.9 + (1 - fly) * ARENA.pane.high * 0.3 + Math.sin(Math.PI * fly) * p.high)
-            l.mesh.setMatrixAt(i, m4.compose(at3, q, sc.set(p.size, p.size * p.wide, 1)))
+            at3.set(s.g.x + (p.x - s.g.x) * out, s.g.y + p.from + (p.y - s.g.y - p.from) * out, 0.9 + Math.sin(p.lean) * p.size * p.wide * 0.5 * fly + (1 - fly) * ARENA.pane.high * 0.3 + Math.sin(Math.PI * fly) * p.high)
+            l.mesh.setMatrixAt(i, m4.compose(at3, q, sc.set(p.size, p.size * p.wide, GLASS.deep)))
           })
           l.mesh.instanceMatrix.needsUpdate = true
         }
