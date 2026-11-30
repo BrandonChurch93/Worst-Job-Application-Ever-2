@@ -1,43 +1,69 @@
 import { describe, expect, it } from 'vitest'
-import { config } from '../src/config'
-import { FIGHT, fightRig, fightRow, fightShot, poseOf } from '../src/boss/finish/camera'
+import { poseOf } from '../src/boss/finish/camera'
+import { CUE, SCENE } from '../src/boss/film/cues'
+import { ROWS, rigOf, sceneFades, sceneRow, sceneShot, south } from '../src/boss/film/shots'
 
-const FPS = config.film.fps
 const arrow = [-500, -150, 0] as [number, number, number]
-const boss = [0, -8, 0] as [number, number, number]
+const boss = [0, -110, 0] as [number, number, number]
+const lenses = ROWS.flatMap((r) => [r.a, r.b].filter((l) => !!l).map((l) => ({ r, l: l! })))
 
-describe('the film\'s shots of the fight', () => {
-  it('each row lasts 12 frames or more, begins and ends on a whole frame of the clock, and stands 12 frames or more from the next', () => {
-    expect(FIGHT.rows.length).toBeGreaterThan(0)
-    FIGHT.rows.forEach((r, i) => {
-      expect(Math.round((r.until - r.from) * FPS)).toBeGreaterThanOrEqual(12)
-      for (const t of [r.from, r.until]) expect(Math.abs(t * FPS - Math.round(t * FPS))).toBeLessThan(0.02)
-      const next = FIGHT.rows[i + 1]
-      if (next) expect(Math.round((next.from - r.until) * FPS) === 0 || Math.round((next.from - r.until) * FPS) >= 12).toBe(true)
+describe('the shot table of the boss scene', () => {
+  it('its rows are in film frames, in order, 12 frames or more each and never longer than four seconds', () => {
+    expect(ROWS.length).toBeGreaterThan(20)
+    ROWS.forEach((r, i) => {
+      expect(Number.isInteger(r.from) && Number.isInteger(r.until)).toBe(true)
+      expect(r.until - r.from).toBeGreaterThanOrEqual(12)
+      expect(r.until - r.from).toBeLessThanOrEqual(4 * SCENE.fps)
+      const next = ROWS[i + 1]
+      if (next) expect(next.from === r.until || next.from - r.until >= 12).toBe(true)
     })
+    expect(ROWS[0]!.from).toBe(CUE.ARRIVAL + 1)
+    expect(ROWS[ROWS.length - 1]!.until).toBe(CUE.ARMS)
   })
 
-  it('outside its rows there is no shot, so the page is seen straight down; inside one every step of a frame gets the same row', () => {
-    const r = FIGHT.rows[0]!
-    expect(fightShot(r.from - 0.5 / FPS, arrow, boss)).toBeNull()
-    expect(fightShot(r.until + 0.5 / FPS, arrow, boss)).toBeNull()
-    expect(fightRow(r.from + 0.5 / FPS)).toBe(r)
-    expect(fightRow(r.until - 0.5 / FPS)).toBe(r)
-    expect(fightShot(r.from + 0.5 / FPS, arrow, boss)!.low).toBeGreaterThan(0.9)
+  it('from the arrival to the finish the rows leave no gap, and the finish and the walk keep their own rows', () => {
+    for (let f = CUE.ARRIVAL + 1; f < CUE.ARMS; f++) expect(sceneRow(f)).not.toBeNull()
+    for (let f = CUE.ARMS; f <= SCENE.last; f++) expect(sceneRow(f)).toBeNull()
+    expect(sceneRow(CUE.ARRIVAL)).toBeNull()
   })
 
-  it('the low lens stands behind the arrow at its own height and looks up at the boss; the high one stands behind and over the boss and looks down at the arrow; the wide one is tilted 35 degrees over the arena', () => {
-    const up = poseOf(fightRig('up', arrow, boss))
-    expect(up.eye[2]).toBeCloseTo(FIGHT.up.high, 4)
-    expect(up.target[2]).toBeGreaterThan(up.eye[2])
-    expect(Math.hypot(up.eye[0] - boss[0], up.eye[1] - boss[1])).toBeGreaterThan(Math.hypot(arrow[0] - boss[0], arrow[1] - boss[1]))
-    expect((up.eye[0] - boss[0]) * (arrow[1] - boss[1]) - (up.eye[1] - boss[1]) * (arrow[0] - boss[0])).toBeCloseTo(0, 3)
-    const over = poseOf(fightRig('over', arrow, boss))
-    expect(over.eye[2]).toBeGreaterThan(200)
-    expect(Math.hypot(over.eye[0] - arrow[0], over.eye[1] - arrow[1])).toBeGreaterThan(Math.hypot(arrow[0] - boss[0], arrow[1] - boss[1]))
-    expect([over.target[0], over.target[1]]).toEqual([arrow[0], arrow[1]])
-    const tilt = fightRig('tilt', arrow, boss)
-    expect(tilt.el).toBe(35)
-    expect(tilt).toEqual(fightRig('tilt', boss, arrow))
+  it('before the second round the page is seen straight down three times at most, each under two seconds', () => {
+    const down = ROWS.filter((r) => !r.a && r.from < CUE.ROUND2)
+    expect(down.length).toBeLessThanOrEqual(3)
+    for (const r of down) expect(r.until - r.from).toBeLessThan(2 * SCENE.fps)
+    expect(sceneShot(down[0]!.from, down[0]!.from, arrow, boss)).toBeNull()
+  })
+
+  it('before the second round no lens that has the arrow as its subject stands under 35 degrees', () => {
+    for (const { r, l } of lenses) if (r.from < CUE.ROUND2 && l.on !== 'boss') expect(l.el).toBeGreaterThanOrEqual(35)
+    for (const { l } of lenses) if (l.on !== 'boss') expect(l.el).toBeGreaterThanOrEqual(35)
+  })
+
+  it('the eye stays on the south half of the arena wherever the two fighters stand', () => {
+    for (const a of [-170, -90, -10, 10, 90, 170, 185, 350, -350]) expect(Math.sin((south(a) * Math.PI) / 180)).toBeLessThanOrEqual(1e-9)
+    for (const { l } of lenses) for (const at of [arrow, [400, 300, 0], [300, -400, 0], [-200, 380, 0]] as [number, number, number][]) {
+      const rig = rigOf(l, at, boss)
+      expect(poseOf(rig).eye[1]).toBeLessThanOrEqual(rig.at[1] + 1e-6)
+    }
+  })
+
+  it('every step of one frame is in the same row, and a row with two lenses moves from the first to the second', () => {
+    const r = ROWS.find((x) => x.name === 'eye')!
+    const a = sceneShot(r.from, r.from, arrow, boss)!
+    const b = sceneShot(r.until - 1, r.until - 0.001, arrow, boss)!
+    expect(a.rig.tall).toBeCloseTo(r.a!.tall, 6)
+    expect(b.rig.tall).toBeCloseTo(r.b!.tall, 1)
+    expect(sceneShot(r.from, r.from + 0.49, arrow, boss)!.rig.tall).toBeLessThan(a.rig.tall)
+    expect(sceneRow(r.until - 1)).toBe(r)
+    expect(sceneRow(r.until)).not.toBe(r)
+  })
+
+  it('a pillar that stands between the lens and the arrow is faded, and one that stands clear is not', () => {
+    const r = ROWS.find((x) => x.name === 'sweep')!
+    const behind = [-383, 260, 0] as [number, number, number]
+    const fade = sceneFades(r.from + 20, r.from + 20, behind, boss)
+    expect(fade).not.toBeNull()
+    expect(Object.values(fade!).every((k) => k > 0 && k <= 1)).toBe(true)
+    expect(sceneFades(r.from - 10, r.from - 10, behind, boss)).toBeNull()
   })
 })

@@ -7,6 +7,7 @@ import { room } from '../../post/look'
 import { studio } from '../../post/studio'
 import type { Emitter } from '../../real/types'
 import { ARENA, PAGE, PANES, PILLARS, SLABS, inset, paneBox, pillarBox, type Pt } from '../../arena/layout'
+import { roomDimNow } from '../../arena/roomlight'
 import { SIZE } from '../look1/pose'
 import { drawnBoxes } from '../spot'
 import { LAST, SHAPE } from '../tune'
@@ -673,8 +674,8 @@ export function makeQuake(): Quake {
       draws = 0
       const dim = Math.min(1, i.room ?? 1)
       const lit = 1 + (Math.max(1, i.room ?? 1) - 1) * coldOf(s)
-      room.light = roomOf(q) * dim * lit
-      room.env = dim * lit
+      room.light = Math.min(roomOf(q) * dim, roomDimNow()) * lit
+      room.env = Math.min(dim, roomDimNow()) * lit
       room.glass = i.glass ?? i.room ?? 1
       if (!q) {
         for (const m of all) m.visible = false

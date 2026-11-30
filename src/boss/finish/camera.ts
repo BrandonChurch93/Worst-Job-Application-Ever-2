@@ -65,37 +65,14 @@ const shot = (rig: Rig, view: ViewName, shake: readonly [number, number] = [0, 0
   return { pose: poseOf(rig, shake), rig, low, tip: CAMERA.upright * low, view, glare }
 }
 
-// The film's own shots of the fight: a table on the page's clock, the one `finishShot` counts on. Between its rows the page is seen straight down. A row lasts 12 frames or more and stands 12 frames or more from the next (tests/k-fight-shots.test.ts).
-export type FightLens = 'up' | 'over' | 'tilt'
-export interface FightRow { name: string; from: number; until: number; lens: FightLens }
-export const FIGHT = {
-  on: true,
-  rows: [{ name: 'blast', from: 27.7833, until: 28.3833, lens: 'tilt' }] as FightRow[],
-  up: { behind: 170, high: 34, look: 95, fov: 50 },
-  over: { behind: 230, el: 30, look: 12, fov: 45 },
-  tilt: { at: [0, -30, 0] as V3, az: -90, el: 35, tall: 1150, fov: 40 }
-}
-
-// `up`: low behind the arrow, looking up at the boss. `over`: behind and above the boss, down at the arrow. `tilt`: the whole arena from its near side.
-export function fightRig(lens: FightLens, arrow: V3, boss: V3): Rig {
-  if (lens === 'tilt') return { ...FIGHT.tilt }
-  const [from, to, p] = lens === 'up' ? [boss, arrow, FIGHT.up] as const : [arrow, boss, FIGHT.over] as const
-  const d = Math.hypot(to[0] - from[0], to[1] - from[1]) + p.behind
-  const el = lens === 'up' ? Math.asin(Math.max(-1, Math.min(1, (FIGHT.up.high - FIGHT.up.look) / d))) / RAD : FIGHT.over.el
-  return { at: [from[0], from[1], p.look], az: Math.atan2(to[1] - from[1], to[0] - from[0]) / RAD, el, tall: 2 * d * Math.tan((p.fov * RAD) / 2), fov: p.fov }
-}
-
-export const fightRow = (row: number): FightRow | null => (FIGHT.on ? FIGHT.rows.find((r) => row >= r.from && row < r.until) ?? null : null)
-
-// `row`: the clock of the frame's first step, so that every sample of one frame's shutter is in the same row.
-export function fightShot(row: number, arrow: V3, boss: V3): Shot | null {
-  const r = fightRow(row)
-  return r ? shot(fightRig(r.lens, arrow, boss), 'charge') : null
-}
+export const rigShot = (rig: Rig, shake: readonly [number, number] = [0, 0]): Shot => shot(rig, 'charge', shake)
 
 let fightLow = 0
 export const fightLowNow = (): number => fightLow
 export const setFightLow = (k: number): void => { fightLow = k }
+let fightFade: Record<string, number> | null = null
+export const fightFadeNow = (): Record<string, number> | null => fightFade
+export const setFightFade = (f: Record<string, number> | null): void => { fightFade = f }
 
 export const marksOf = (film: boolean, arms: number, thrust: number, fire: number, lead?: number): Marks => {
   const kick = lead === undefined ? (film ? 0 : CAMERA.back[0]) : lead > 0 ? CAMERA.back[0] : 0
@@ -333,7 +310,7 @@ export const BLOCKS: Block[] = [
   })
 ]
 
-const spotsAt = (feet: readonly number[], [half, high]: readonly [number, number]): V3[] => {
+export const spotsAt = (feet: readonly number[], [half, high]: readonly [number, number]): V3[] => {
   const out: V3[] = []
   for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [0.03, 0.36, 0.7, 1]) out.push([feet[0]! + x * half * (z < 0.1 ? CAMERA.fade.feet : 1), feet[1]! + y * half * (z < 0.1 ? CAMERA.fade.feet : 1), z * high])
   return out
