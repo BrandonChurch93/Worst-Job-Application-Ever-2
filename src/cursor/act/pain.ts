@@ -16,7 +16,7 @@ export const PLACES = { pane: THROWN.pane, pillar: THROWN.pillar, boss: [960, 54
 
 export interface Throw { from: V2; to: V2; fly: number; high: number; turns: number; hop: number; skid: number; lie: number; flown?: number; wall?: boolean }
 export interface Flown { cx: number; cy: number; z: number; spin: number; squash: number; dust: number }
-export interface Pain { crack: number; char: number; heat: number; chip: number; flat: number; peel: number; tremble: number; melt: number; pale: number; smoke: number; pits: number; dust: number; gold: number; streak: V2 | null }
+export interface Pain { crack: number; char: number; heat: number; chip: number; flat: number; peel: number; tremble: number; melt: number; pale: number; smoke: number; dust: number; gold: number; streak: V2 | null }
 export interface Marks { t: number; b?: V2 }
 
 export const CENTRE: V2 = [18, 32]
@@ -214,7 +214,7 @@ export function woundsOf(t: number, act: Acted): Pain {
     melt: CAP.melt * lying * out,
     pale: (h1 >= 0 && t < at('POWERUP') ? CAP.pale * ramp(h1, 0, 0.5) : h3 >= 0 ? CAP.pale * 0.6 : 0) * out,
     smoke: (h1 < 0 ? 0 : Math.max(fresh, h3 >= 0 ? STAY.smoke[2] : h2 >= 0 ? STAY.smoke[1] : STAY.smoke[0])) * out,
-    pits: (on(h1) + on(h2) + on(h3 - THIRD.fly)) * out, dust: act.dust, gold, streak: null
+    dust: act.dust, gold, streak: null
   }
 }
 
@@ -260,7 +260,6 @@ export function filmed(p: CursorPose, m: Marks, v: V2): CursorPose {
 
 // What the white face gives of itself for each share of the room's light that is gone.
 export const OWN = 0.8
-const PITS: [number, number, number][] = [[3.4, 8.6, 1], [6.6, 10.4, 0.9], [2.4, 12.6, 0.9]]
 
 export const painLook: LookMaker | null = (pose, look) => {
   const n = pose.pain
@@ -276,10 +275,6 @@ export const painLook: LookMaker | null = (pose, look) => {
   b.melt = Math.max(b.melt, n.melt)
   b.pale = Math.max(b.pale, n.pale)
   if (n.chip > 0.02) b.holes.push({ x: 0.9, y: 1.1, r: 1.7 * n.chip, glow: 0, burnt: 0 })
-  PITS.forEach(([x, y, r], i) => {
-    const k = clamp(n.pits - i, 0, 1)
-    if (k > 0.02) b.holes.push({ x, y, r: r * k, glow: n.heat, burnt: 1 })
-  })
   if (n.smoke > 0.02) look.effects.smoke.push({ x: 4, y: 9, amount: n.smoke }, { x: 2, y: 3, amount: n.smoke * 0.8 })
   if (n.dust >= 0 && n.dust < 1) look.effects.dust = n.dust
 }
