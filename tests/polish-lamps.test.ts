@@ -42,14 +42,14 @@ const SHADOW_PLANE = 3.4
 // It was 48172ab9aec72201 until the trial joined agent/b-shred-fall (b97a3d5b): the rule that keeps the nervous arrow's swallow off its face now also acts on the arrow inside the ball, on 110 film frames of the pinball page between 4837 and 6893; the lamps do not move. Written at the join by the Builder from the whole suite's received value (20:53Z, November 29).
 // It was 4cca4cff87f9f411 until order P1 gave the ball another path in the Office frenzy (film 20.2 to 22.5 s of the pinball unit, and the state that follows until 32 s); the lamps' rule is as it was. Written by the pinball helper from `LAMPS_WAS=1` on the merged tree.
 // It was 1b8b0df60921384c until change 002 gave the film its new take (the storm of four on routes, the riot of six and the save, rulings S1 and of 15:54:43Z); the lamps' rule is as it was. Written by the pinball helper from `LAMPS_WAS=1`.
-const STATE = '010d3ca306d0513d'
+const STATE = 'b2b2bca89d4aed85'
 const FIRST = 4020
 const FRAMES = 2520
 const STEP = 1 / 240
 // The film frames on which some window has a ball in reach: the only frames of the film whose pictures differ from 308e96a1.
-const CHANGED = 613
+const CHANGED = 614
 // The same frames as runs, first and last of each.
-const RANGES: number[][] = [[4921, 4953], [4983, 4992], [5061, 5191], [5219, 5232], [5260, 5316], [5321, 5345], [5347, 5359], [5361, 5367], [5386, 5392], [5406, 5417], [5429, 5447], [5486, 5488], [5508, 5510], [5529, 5536], [5591, 5598], [5621, 5629], [5640, 5641], [5660, 5668], [5684, 5691], [5713, 5717], [5736, 5739], [5763, 5766], [5864, 5869], [5888, 5899], [5917, 5935], [5941, 5948], [5952, 5972], [5977, 5978], [5999, 6002], [6006, 6011], [6021, 6025], [6030, 6037], [6039, 6052], [6055, 6080], [6083, 6094], [6111, 6117], [6120, 6131], [6138, 6145], [6152, 6182], [6200, 6201], [6219, 6220], [6237, 6241], [6243, 6247], [6268, 6274]]
+const RANGES: number[][] = [[4921, 4953], [4983, 4992], [5061, 5191], [5219, 5232], [5260, 5316], [5321, 5345], [5347, 5359], [5361, 5367], [5387, 5391], [5403, 5416], [5428, 5447], [5486, 5488], [5508, 5510], [5529, 5536], [5591, 5598], [5621, 5629], [5640, 5641], [5660, 5668], [5684, 5691], [5713, 5717], [5736, 5739], [5763, 5766], [5864, 5869], [5888, 5899], [5917, 5935], [5941, 5948], [5952, 5972], [5977, 5978], [5999, 6002], [6006, 6011], [6021, 6025], [6030, 6037], [6039, 6052], [6055, 6080], [6083, 6094], [6111, 6117], [6120, 6131], [6138, 6145], [6152, 6182], [6200, 6201], [6219, 6220], [6237, 6241], [6243, 6247], [6268, 6274]]
 const context = (list: Shape[]): RealContext => ({ page: 'step3', list, byId: new Map(list.map((s) => [s.id, s])), time: 0, scroll: 0, turning: false, width: 1920, top: 0, tall: 1080, light: () => {} })
 const r6 = (n: number): number => Math.round(n * 1e6) / 1e6
 

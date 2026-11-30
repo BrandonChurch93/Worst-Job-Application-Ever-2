@@ -28,7 +28,7 @@ import { BURST, burstId } from '../../table/burst'
 import { CROWD_WEIGHT } from '../../table/crowd'
 import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
 import { frameLag, RATTLE, ringShape, showOn, steelTrail, trailShape } from './show'
-import { STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+import { cupsOn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
 import { pinfxShapes, pinfxStep } from './pinfx'
 import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
 import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
@@ -119,7 +119,7 @@ interface State {
   scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
   join?: Join
   still?: number[]
-  runs?: Run[]; hits?: number[]; bats?: number[]
+  runs?: Run[]; hits?: number[]; bats?: number[]; ride?: number[]
 }
 
 type Rolled = State & { over?: Record<string, number> }
@@ -173,7 +173,7 @@ const NAMED: Record<string, CameraPose> = {
   'street-low': { ...look('table-save', [MID + VIEWS.low.eye[0]!, Y2 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y2 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]), omit: LAST_OUT }
 }
 const FILM: [number, string, number][] = [
-  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.97, 'table-storm', 0], [21.92, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.06, 'rail', 0],
+  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.9, 'table-storm', 0], [21.92, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.06, 'rail', 0],
   [29.97, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0]
 ]
 const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
@@ -508,7 +508,10 @@ export function makePage(): PageLogic {
   const pushed = (p: CameraPose, name: string, u: number): CameraPose => {
     if (name !== 'table-storm') return p
     const k = STORM.near * Math.max(0, Math.min(1, u))
-    return { ...p, eye: [p.eye[0] + (p.target[0] - p.eye[0]) * k, p.eye[1] + (p.target[1] - p.eye[1]) * k, p.eye[2] + (p.target[2] - p.eye[2]) * k] }
+    const w = BALL * smooth(Math.max(0, Math.min(1, u / STORM.ease)))
+    const x = (s.ride?.[0] ?? 0) * w
+    const at: [number, number, number] = [p.target[0] + x * STORM.pan, p.target[1], p.target[2] - (s.ride?.[1] ?? 0) * w * STORM.tilt]
+    return { ...p, target: at, eye: [p.eye[0] + x * STORM.truck + (at[0] - p.eye[0] - x * STORM.truck) * k, p.eye[1] + (at[1] - p.eye[1]) * k, p.eye[2] + (at[2] - p.eye[2]) * k] }
   }
   const shot = (time: number): string => {
     let i = 0
@@ -801,7 +804,15 @@ export function makePage(): PageLogic {
     mc.frenzy = turn ? rampSpeed(t, FRENZY.from, turn.t) : wild ? FRENZY.speed : fin && s.saved ? SAVE_HOLD.off : riot || fin || crowd || storm ? ROUTE.most : 0
     mc.crowd = crowd || storm ? ROUTE.most : 0
     mc.quick = storm ? STORM.cool : 0
-    if (!live && t >= X().officeBy && once('storm-off')) s.runs = undefined
+    if (!live && t >= X().officeBy && once('storm-off')) {
+      s.runs = undefined
+      delete s.ride
+    }
+    if (storm && b.mode === 'plane') {
+      const was = s.ride ?? [b.x - MID, 0]
+      const k = 1 - Math.exp(-STEP / STORM.lag)
+      s.ride = [was[0]! + (b.x - MID - was[0]!) * k, was[1]! + (Math.max(0, b.y - Y1 - STORM.front) - was[1]!) * k]
+    }
     const routed = (i: number, route: readonly Stop[], y0: number, home: Stop | null, gate: readonly number[] | null = null, by = 0, keep = 1e9, speed = ROUTE.speed, gap = ROUTE.gap): void => {
       const k = mc.balls[i]!
       if (k.mode !== 'plane') return
@@ -988,7 +999,7 @@ export function makePage(): PageLogic {
     }
     if (street === 2) sink()
     if (!live && (b.mode === 'hold' || b.mode === 'rail')) {
-      if (crowd && s.runs) delete s.runs[0]
+      if ((crowd || storm) && s.runs) delete s.runs[0]
       else s.runs = undefined
     }
     if (!live && t >= FINALE.dark && once('fin.dark')) io.emit(FINALE_EVENTS.dark, px(MID), px(Y2 + RIOT.low[1]!), false)
@@ -1535,6 +1546,7 @@ export function makePage(): PageLogic {
       const paid = !!b0 && b0.mode === 'rail' && !!RUN.ids[b0.rail]
       if (s.mode === 'film') {
         showOn(out, s.fx, s.t)
+        if (s.t >= STORM.from && s.t < X().officeBy + STORM.gone) cupsOn(out, s.fx, s.t, table.bumpers.filter((m) => m.tier === 1))
         const tail = b0 && b0.mode === 'plane' && machine().frenzy > 0 ? trailShape(s.fx, s.t, b0.x, b0.y, px(b0.z) + BALL / 2) : null
         if (tail) out.push(tail)
         machine().balls.forEach((b, i) => {
