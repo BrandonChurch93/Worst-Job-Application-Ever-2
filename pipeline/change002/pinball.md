@@ -169,3 +169,18 @@ Every one of these pins the film of step 3 frame by frame, and each was moved by
 - `tests/polish-sharp-shadow.test.ts`, by D-P9: the frames of the pipe 4265 to 4536 are 4304 to 4575 (39 frames, 0.65 s).
 - `tests/polish-slide.test.ts`, by D-P5: the longest live scene and page may be longer by the longest fight a hand can make, `VAC.end / (1 - VAC.stall)` (5.1 s). The visitor `wander 1` is taken off the list of visitors whose bats are never cut: its hand wanders during the fight, the ball enters later, its game is another game, and in it the scene's waiting is spent (2 cuts, MEASURED). The rule itself is kept for it: no cut before the budget is spent.
 - `tests/b-pinball.test.ts` is new: the fight's parts, the film's events of the fight, one `strike` event for every strike, the frenzy's count and speed, loot, signs from the copy.
+
+## Spike C8-S1 (Nov 30, branch agent/c8s-pinball from ee2da368, head aec38242 before this note)
+
+Order: the stops out of the film's take, fire on the ball at full heat, 60 minutes. Report mailed to the Builder at 08:47Z with the sheet of 24 frames. Item 3 (reply-all balls on keyed routes) not started.
+
+Decisions:
+- C8-1. The film has its own times in `src/pages/step3/pace.ts`; the page read live keeps the old table. Times before frenzy 1 are not moved: the office is chaotic and frenzy 1 changed when they were. The waits before it are cut by skips of the script clock inside the holds instead (`CLOCK.skips` in `clock.ts`, still 3.6 s in all).
+- C8-2. The time the cuts gave back went to the street frenzy (`RIOT` in `strikes.ts`, 22.5 to 31.2 of the script): the old slingshot loop made longer, not a written route.
+- C8-3. `flapBy` 32.65 and `highwayEnd` 33.6 were chosen because with them the ball leaves the spiral in the state it had, so the save, the drain, the ball opening and the peel fall on their old steps (35.617, 37.608, 38.796, 39.300). Other values moved the end by one to thirteen steps or missed the save.
+- C8-4. The passes of the cameras `table-lobby`, `table-replyall`, `table-fired` and `rail` are 18 or 19 frames, with each cut at least 0.15 s from a hit.
+- C8-5. Fire: a strike of the frenzy at full heat leaves a mark (`burned` in `src/pages/step3/fire.ts`); the ball burns for `FIRE.seconds` after the last one. Numbers in `src/table/fire.ts`, drawn by `src/table/real/lights/fire.ts`; the trail of `lights/show.ts` turns to fire colours while the ball burns. About ten plain numbers still sit in `lights/fire.ts`; they go into the table in the full version.
+
+Measured: stretches of 20 frames or more under 6 balls a second, launch to drain, before 26, 60, 20, 23, 21, 43, 37, 143, 46 frames, after 20, 23, 21, 46. Strikes 99 (before 84). First and last second 12 of 12 pictures the same by pixel against ee2da368. Joins at unit frames 450 and 2369. Draft at 960 by 540, 24 frames 6012 to 6035: 5.97 s a frame before the fire, 6.02 s after.
+
+Tests red and left, 13: for the beat window and the keys, `tests/pinball.test.ts` (every beat event inside its beat) and `tests/pinball-stage.test.ts` (every key through its camera); for the resting camera, `tests/pinball-stage.test.ts` (shakes on a hard hit); for the old take, `tests/polish-ball`, `tests/polish-gate`, `tests/polish-lamps` (three), `tests/polish-port`, `tests/polish-save2`, `tests/b-pinball-show`, `tests/table-runner-roll`, `tests/b-pinball` (coins from the rail). None changed.
