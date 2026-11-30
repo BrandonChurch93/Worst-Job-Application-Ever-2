@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { materials } from '../../shell/materials'
 import { studio } from '../../post/studio'
 import { hash01 } from '../../core/random'
+import { underlit } from '../../arena/lava/under'
 
 const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
 
@@ -294,6 +295,8 @@ export interface LookKit {
 
 let look: LookKit | null = null
 
+export const UNDERLIT = { reach: 110, strength: 0.2 } as const
+
 export function lookKit(): LookKit {
   if (look) return look
   const b = bossKit()
@@ -334,6 +337,7 @@ export function lookKit(): LookKit {
     cold: torn(1, TORN.edge, TORN.grey, true),
     under: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6a6d72), roughness: 0.6, metalness: 0.4, specularIntensity: 0.5 }))
   }
+  for (const mat of new Set(Object.values(look))) if (mat instanceof THREE.MeshStandardMaterial && !mat.transparent) underlit(mat, UNDERLIT.reach, UNDERLIT.strength)
   return look
 }
 

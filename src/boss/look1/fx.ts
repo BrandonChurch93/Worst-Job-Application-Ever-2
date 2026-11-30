@@ -6,6 +6,7 @@ import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
 import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
 import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
+import { CUE, filmFrameNow } from '../film/cues'
 
 // Everything round the body: the broken socket, the cracks where he lands, chunks, dust and smoke, bullets, flashes, the beam.
 // All of it is a pure function of the view and the seed: a puff's age is read from the view's own clocks, never kept.
@@ -21,6 +22,8 @@ export interface Fx {
 
 const ORANGE: [number, number, number] = [1, 0.42, 0.1]
 const HOT: [number, number, number] = [1, 0.82, 0.55]
+const FILM_HURT = { size: 16, frames: 3, strong: 2, fps: 30 } as const
+const FILM_LIT = { core: { z: 52, colour: [1, 0.46, 0.12] as [number, number, number], power: [0.9, 2.2], reach: 520 }, rim: { back: 300, z: 430, colour: [0.66, 0.6, 1] as [number, number, number], power: 1.5, reach: 900 } } as const
 const DUST: [number, number, number] = [0.42, 0.4, 0.37]
 const SMOKE: [number, number, number] = [0.018, 0.018, 0.02]
 const STEAM: [number, number, number] = [0.56, 0.57, 0.59]
@@ -472,7 +475,17 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
     }
 
     // The big cannon: the charge, the line, the beam, the heat after.
-    const big = b.big
+    const acted = filmFrameNow() !== null && (filmFrameNow() ?? 0) >= CUE.STRAFE
+    const big = acted ? null : b.big
+    const ff = filmFrameNow()
+    if (ff !== null && ff >= CUE.FORMED && ff < CUE.DOWN) {
+      const L = FILM_LIT
+      lamp(p.x, p.y, L.core.z, L.core.colour, L.core.power[ff >= CUE.STAGE2 ? 1 : 0], L.core.reach)
+      const ax = p.x - (view.arrow.x - 960), ay = p.y - (540 - view.arrow.y)
+      const far = Math.max(1, Math.hypot(ax, ay))
+      lamp(p.x + (ax / far) * L.rim.back, p.y + (ay / far) * L.rim.back, L.rim.z, L.rim.colour, L.rim.power, L.rim.reach)
+    }
+    const bare = acted && (filmFrameNow() ?? 0) >= CUE.STAGE2
     if (big && p.shown && beaten <= 0) {
       const m = bigMuzzleOf(view)
       const mx = m.x - 960
@@ -528,7 +541,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
 
     // The shield glanced, a hit taken, a heal, the open flank.
     if (p.shown && f >= 1) {
-      if (p.shield.flash > 0 && p.shield.broken <= 0) {
+      if (p.shield.flash > 0 && p.shield.broken <= 0 && !bare) {
         for (let k = -3; k <= 3; k++) {
           const a = (k / 3) * 0.37
           const [x, y] = fromBody(p, Math.cos(a) * (SHIELD.r - 12) - (SHIELD.r - SHIELD.mid), Math.sin(a) * (SHIELD.r - 12))
@@ -540,12 +553,13 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       if (p.hurt > 0 && b.hitAt !== null) {
         const age = now - b.hitAt
         const [x, y] = fromBody(p, HATCH.cx - 20, 0)
-        flash(x, y, 70, 150 * p.hurt + 30, HOT, 2.6 * p.hurt)
+        if (!acted) flash(x, y, 70, 150 * p.hurt + 30, HOT, 2.6 * p.hurt)
+        else if (age * FILM_HURT.fps < FILM_HURT.frames) flash(x, y, 70, FILM_HURT.size, [1, 1, 1], FILM_HURT.strong)
         sparks(x, y, 66, age, 16, 700 + Math.floor(b.hitAt * 60), 420, 0.35, HOT, 2.4)
         burst(x, y, 60, age, 6, 720, 80, 30, 0.35, SMOKE, 0.5)
         lamp(x, y, 70, [1, 0.6, 0.3], 0.9 * p.hurt, 220)
       }
-      if (p.heal > 0 && b.healedAt !== null) {
+      if (p.heal > 0 && b.healedAt !== null && !bare) {
         const u = clamp01((now - b.healedAt) / TIMES.heal)
         const s = 120 + 330 * outCubic(u)
         rings.add(p.x, p.y, 76, s, s, 0, [0.35, 1, 0.75], 1.3 * (1 - u))
@@ -871,7 +885,10 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       const x = h.x - 960
       const y = 540 - h.y
       const id = 1000 + h.id * 13
-      if (h.kind === 'glance') {
+      if (h.kind === 'glance' && bare) {
+        if (age * FILM_HURT.fps < FILM_HURT.frames) flash(x, y, 64, FILM_HURT.size, [1, 1, 1], FILM_HURT.strong)
+        sparks(x, y, 62, age, 8, id, 360, 0.25, HOT, 2)
+      } else if (h.kind === 'glance') {
         const k = kick(age, 0.22)
         flash(x, y, 64, 60 * k + 14, [0.7, 1, 0.9], 2 * k)
         sparks(x, y, 62, age, 8, id, 360, 0.25, [0.8, 1, 0.92], 2)

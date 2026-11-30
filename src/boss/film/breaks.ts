@@ -30,9 +30,22 @@ export const STRAFE = { heading: 5.7, side: 79, near: 230, far: 900, step: 62, p
 export const SWEEP = { from: 343, turn: 245, reach: 590, near: 130, wide: 24, top: 150, edge: 40 } as const
 export const SLAM = { rear: 12, ring: 6, crater: 52, reach: 190, apart: 80 } as const
 export const THROW = { pane: 0, y: 527, pillar: 18, near: 290 } as const
+export const STRUCK = { dent: 100 } as const
+export const SPLIT = { x: 256, y: 384, short: 130, gun: 0, land: 2, step: 62, pit: 26, edge: 24 } as const
+
+export function splitShot(): { at: { x: number; y: number }; up: { x: number; y: number }; down: { x: number; y: number }; reach: number } {
+  const d = Math.hypot(SPLIT.x - HOME.x, SPLIT.y - HOME.y)
+  const ux = (SPLIT.x - HOME.x) / d, uy = (SPLIT.y - HOME.y) / d
+  const at = { x: HOME.x + ux * (d - SPLIT.short), y: HOME.y + uy * (d - SPLIT.short) }
+  const g = ARENA.corners[SPLIT.gun]!
+  const reach = Math.hypot(g.x - at.x, g.y - at.y)
+  const up = { x: (g.x - at.x) / reach, y: (g.y - at.y) / reach }
+  const along = up.x * ux + up.y * uy
+  return { at, up, down: { x: 2 * along * ux - up.x, y: 2 * along * uy - up.y }, reach }
+}
 export const ROCKETS = { count: 12, lead: 30, every: 5, crater: 44, clear: 260, top: 170, edge: 70, guns: [1, 2] as readonly number[] } as const
 export const STAGE2 = { glass: 10, tilt: 14, tilted: ['pillar.5', 'pillar.0'] as readonly string[] } as const
-export const BEAMS3 = { cut: ['pillar.5', 'pillar.0', 'pillar.2'] as readonly string[], every: 22, lead: 12, guns: [0, 3] as readonly number[] } as const
+export const BEAMS3 = { cut: ['pillar.5', 'pillar.0', 'pillar.2'] as readonly string[], every: 22, lead: 12, guns: [3] as readonly number[], nth: 1 } as const
 export const VOLLEY = { count: 6, lead: 20, every: 12, crater: 58 } as const
 export const SWEPT = ['pillar.6', 'pillar.3', 'pillar.1'] as const
 export const STRAFED = { pillar: 'pillar.7', pane: 'pane.1' } as const
@@ -128,6 +141,16 @@ function rows(): Row[] {
     if (gun === undefined) out.push({ thing: 'crater', arena: `rocket.${i}`, index: out.length, cue: 'ROCKETS', frame, how: 'blown', x, y, fromX: HOME.x, fromY: HOME.y, r: ROCKETS.crater })
     else out.push({ thing: 'gun', arena: `gun.${gun}`, index: gun, cue: 'ROCKETS', frame, how: 'blown', x: ARENA.corners[gun]!.x, y: ARENA.corners[gun]!.y, fromX: HOME.x, fromY: HOME.y, r: ROCKETS.crater })
   }
+  const sp = splitShot()
+  const corner = ARENA.corners[SPLIT.gun]!
+  out.push({ thing: 'gun', arena: `gun.${SPLIT.gun}`, index: SPLIT.gun, cue: 'POWERUP', frame: CUE.POWERUP + SPLIT.land, how: 'blown', x: corner.x, y: corner.y, fromX: sp.at.x, fromY: sp.at.y, r: ROCKETS.crater })
+  const glass = pane(THROWN.pane)
+  const first = (glass.x - sp.at.x) / sp.down.x
+  out.push({ thing: 'pane', arena: THROWN.pane, index: glass.index, cue: 'POWERUP', frame: CUE.POWERUP, how: 'blown', x: glass.x, y: sp.at.y + sp.down.y * first, fromX: sp.at.x, fromY: sp.at.y, r: 0 })
+  for (let n = 1; sp.at.x + sp.down.x * (first + n * SPLIT.step) > SPLIT.edge; n++) {
+    const r = first + n * SPLIT.step
+    out.push({ thing: 'crater', arena: `split.${n - 1}`, index: out.length, cue: 'POWERUP', frame: CUE.POWERUP + Math.min(SPLIT.land, n), how: 'shot', x: sp.at.x + sp.down.x * r, y: sp.at.y + sp.down.y * r, fromX: sp.at.x, fromY: sp.at.y, r: SPLIT.pit * (0.8 + 0.5 * hash01(11, n, 3)) })
+  }
   const h = pillar(THROWN.pillar)
   const far = Math.hypot(h.x - HOME.x, h.y - HOME.y)
   out.push({ thing: 'crater', arena: 'near.0', index: out.length, cue: 'HIT3', frame: CUE.HIT3, how: 'blown', x: h.x - ((h.x - HOME.x) / far) * THROW.near, y: h.y - ((h.y - HOME.y) / far) * THROW.near, fromX: HOME.x, fromY: HOME.y, r: ROCKETS.crater })
@@ -142,13 +165,14 @@ function rows(): Row[] {
     const p = pillar(id)
     out.push({ thing: 'pillar', arena: id, index: p.index, cue: 'BEAMS3', frame: CUE.BEAMS3 + BEAMS3.lead + i * BEAMS3.every, how: 'cut', x: p.x, y: p.y, fromX: HOME.x, fromY: HOME.y, r: 0 })
   })
-  BEAMS3.guns.forEach((gun, i) => out.push({ thing: 'gun', arena: `gun.${gun}`, index: gun, cue: 'BEAMS3', frame: CUE.BEAMS3 + BEAMS3.lead + i * BEAMS3.every, how: 'cut', x: ARENA.corners[gun]!.x, y: ARENA.corners[gun]!.y, fromX: HOME.x, fromY: HOME.y, r: 0 }))
+  BEAMS3.guns.forEach((gun, i) => out.push({ thing: 'gun', arena: `gun.${gun}`, index: gun, cue: 'BEAMS3', frame: CUE.BEAMS3 + BEAMS3.lead + (i + BEAMS3.nth) * BEAMS3.every, how: 'cut', x: ARENA.corners[gun]!.x, y: ARENA.corners[gun]!.y, fromX: HOME.x, fromY: HOME.y, r: 0 }))
   for (let i = 0; i < VOLLEY.count; i++) {
     const a = hash01(9, i, 1) * 2 * Math.PI, r = ROCKETS.clear + hash01(9, i, 2) * 160
     out.push({ thing: 'crater', arena: `volley.${i}`, index: out.length, cue: 'VOLLEY', frame: CUE.VOLLEY + VOLLEY.lead + i * VOLLEY.every, how: 'blown', x: HOME.x + Math.cos(a) * r * 1.5, y: HOME.y + Math.sin(a) * r * 0.9, fromX: HOME.x, fromY: HOME.y, r: VOLLEY.crater })
   }
   const mid = SLABS.findIndex((s) => s.id === 'middle')
   out.push({ thing: 'slab', arena: 'slab.middle', index: mid, cue: 'FALL', frame: CUE.FALL, how: 'blown', x: HOME.x, y: HOME.y, fromX: HOME.x, fromY: HOME.y, r: 0 })
+  out.push({ thing: 'crater', arena: 'fall.0', index: out.length, cue: 'DOWN', frame: CUE.DOWN, how: 'blown', x: HOME.x, y: HOME.y, fromX: HOME.x, fromY: HOME.y, r: STRUCK.dent })
   return out
 }
 
