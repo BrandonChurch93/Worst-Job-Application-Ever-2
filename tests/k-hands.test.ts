@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { finishState, type FinishInput } from '../src/boss/finish/acting'
+import { FIRE, beamLead, finishState, type FinishInput } from '../src/boss/finish/acting'
 import fs from 'node:fs'
 import * as THREE from 'three'
 import { ARM, makeArms } from '../src/cursor/act/arms'
@@ -64,10 +64,20 @@ describe('the two hands of the standing arrow as one jaw', () => {
     for (const p of [POSES.lying, POSES.ready, POSES.power, POSES.charge1, POSES.coil, POSES.spent, POSES.knees]) expect((p as { taut?: number }).taut ?? 0).toBe(0)
   })
 
-  it('thrusts the arms out long: the near arm at its rest length from the thrust to the end of the beam, never over 1.1 of it', () => {
+  it('thrusts the arms out long: the near arm at its rest length from the thrust to the end of the beam, never over 1.1 of it, but while the recoil throws the body back from the palms, which stay: then both arms give, for under a quarter of a second', () => {
     const near: number[] = []
     const far: number[] = []
-    for (let t = M.thrust + 12 / 60; t <= M.end; t += 1 / 120) { const r = reachOf(finishState(at(t)).pose); far.push(r[0]); near.push(r[1]) }
+    const thrown: [number, number][] = []
+    const leaves = M.fire + beamLead(M.thrust, M.fire)
+    for (let t = M.thrust + 12 / 60; t <= M.end; t += 1 / 120) {
+      const r = reachOf(finishState(at(t)).pose)
+      if (t > leaves && t < leaves + FIRE.hold[1]) thrown.push(r)
+      else { far.push(r[0]); near.push(r[1]) }
+    }
+    expect(Math.max(...thrown.map((r) => r[1]))).toBeGreaterThan(1.2 * ARM.rest)
+    expect(Math.max(...thrown.map((r) => r[1]))).toBeLessThan(1.36 * ARM.rest)
+    expect(Math.max(...thrown.map((r) => r[0]))).toBeLessThan(1.78 * ARM.rest)
+    expect(thrown.filter((r) => r[1] > 1.1 * ARM.rest).length / 120).toBeLessThan(0.25)
     expect(Math.min(...near)).toBeGreaterThanOrEqual(38)
     expect(Math.max(...near)).toBeLessThanOrEqual(ARM.rest)
     expect(Math.max(...near)).toBeLessThan(1.1 * ARM.rest)

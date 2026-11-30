@@ -173,6 +173,17 @@ export function toPage(p: { x: number; y: number; ground: number; rise: number; 
   return { x: p.x + k * fx, y: p.y - k * (fy * c - fz * s), z: p.ground + k * (fy * s + fz * c) }
 }
 
+// The other way round: the point of the figure's own that stands at a place of the page.
+export function fromPage(p: { x: number; y: number; ground: number; rise: number; scale?: number; tip?: number }, x: number, y: number, z: number): V3 {
+  const a = tilt(p)
+  const c = Math.cos(a)
+  const s = Math.sin(a)
+  const k = p.scale ?? 1
+  const v = (p.y - y) / k
+  const w = (z - p.ground) / k
+  return [(x - p.x) / k, v * c + w * s, w * c - v * s]
+}
+
 // The middle of the body's outline box as a pose carries it: page px and the height over the page.
 export function bodyAt(p: StandPose): { x: number; y: number; z: number } {
   const dx = (OUTLINE_BOX.w / 2 - STAND.pivot[0]) * UNIT

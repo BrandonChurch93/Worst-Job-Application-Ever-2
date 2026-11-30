@@ -183,8 +183,9 @@ describe('the finish: the standing arrow', () => {
     expect(feetFor(ARROW).x - late.feet.x).toBeGreaterThan(FIRE.shove * 0.9)
     expect(late.fx.skid.length).toBe(2)
     expect(late.fx.skid[0]!.x0 - late.fx.skid[0]!.x1).toBeGreaterThan(FIRE.shove * 0.9)
-    const aim = lit.fx.beam!.aim
+    const aim = finishState(finish(M.fire + FIRE.lead + FIRE.hold[1] + 0.05)).fx.beam!.aim
     expect(Math.abs(aim)).toBeLessThan(0.3)
+    expect(Math.abs(lit.fx.beam!.aim)).toBeLessThan(0.35)
   })
 
   it('ends the beam over a few frames, drops its arms and smokes at each hand', () => {
