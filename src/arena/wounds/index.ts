@@ -9,6 +9,7 @@ import { hash01 } from '../../core/random'
 import { studio } from '../../post/studio'
 import type { Emitter } from '../../real/types'
 import { slabMatrix } from '../lava/slabs'
+import { underlit } from '../lava/under'
 import { ARENA, EYE, PAGE, SLABS } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import type { Kit } from '../props'
@@ -159,6 +160,8 @@ function filed(c: Crack): { slab: number; crack: Crack }[] {
 
 // `into`: the arena's root. The wounds hang in it only while a film frame is drawn, so the live arena's tree of bodies is the one it was.
 export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): FilmWounds {
+  // The boss helper's stand-in craters, trench and foot cracks are film-only drawings; they give way to these from the start, so that the boss's pose never draws them in a frame before this pose has run.
+  setBossWounds(false)
   const root = new THREE.Group()
   root.name = 'arena-wounds'
   root.matrixAutoUpdate = false
@@ -314,7 +317,8 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   if (stands) for (const p of stands.puffs) rafts[p.slab]!.puffs.push(p.puff)
 
   // The meshes, slab by slab.
-  const lit = keep(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.66, metalness: 0, specularIntensity: 0.45, flatShading: true })))
+  // What is thrown takes the lava's light from below, as the arena helper's standing things do.
+  const lit = keep(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.66, metalness: 0, specularIntensity: 0.45, flatShading: true }))))
   const box = keep(pieceGeometry())
   const piece = keep(pieceStuff(KEY))
   const puff = keep(puffStuff())

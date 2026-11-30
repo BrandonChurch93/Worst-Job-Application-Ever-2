@@ -2,6 +2,8 @@
 // The film's broken pillars as bodies: the stump that stays, cut at the waist with a hot face, and the upper part that slides off it, falls and lies where it fell.
 // Film only. The old stump, lying column and rubble of src/arena/wreck.ts do not draw for the list's breaks while these do (setOldStands).
 import * as THREE from 'three'
+import { studio } from '../../post/studio'
+import { underlit } from '../lava/under'
 import { ARENA } from '../layout'
 import type { Kit } from '../props'
 import { CUT, GLASS, faceAt, halfAt, landed, paneCuts, pillarCuts, type PillarCut } from './cuts'
@@ -119,6 +121,8 @@ export function makeStands(kit: Kit): Stands {
   const made: (THREE.BufferGeometry | THREE.Material)[] = []
   const keep = <T extends THREE.BufferGeometry | THREE.Material>(x: T): T => { made.push(x); return x }
   const cuts = pillarCuts()
+  // The fallen half: the old wreck's grey, and the lava's light on the sides that look toward it.
+  const fallen = keep(underlit(studio(new THREE.MeshPhysicalMaterial({ color: kit.fallen ? kit.fallen.color.clone() : new THREE.Color(0.47, 0.47, 0.49), roughness: 0.74, metalness: 0.35, specularIntensity: 0.5 })), 120))
   const puffs: { slab: number; puff: Puff }[] = []
   const axis = new THREE.Vector3()
   // Panes.
@@ -163,9 +167,9 @@ export function makeStands(kit: Kit): Stands {
     stump.add(new THREE.Mesh(keep(walls(P.side, () => 0, top)), kit.standing), new THREE.Mesh(keep(face(P.side, top, hot ? 9 : 0, true)), faceStuffOf))
     const half = new THREE.Group()
     half.add(
-      new THREE.Mesh(keep(walls(P.side, (u, v) => top(u, v) - c.waist, () => c.long)), kit.fallen),
+      new THREE.Mesh(keep(walls(P.side, (u, v) => top(u, v) - c.waist, () => c.long)), fallen),
       new THREE.Mesh(keep(face(P.side, (u, v) => top(u, v) - c.waist, hot ? -9 : 0, false)), faceStuffOf),
-      new THREE.Mesh(keep(face(P.side, () => c.long, 0, true)), kit.fallen)
+      new THREE.Mesh(keep(face(P.side, () => c.long, 0, true)), fallen)
     )
     for (const g of [stump, half]) { g.visible = false; g.traverse((o) => { o.frustumCulled = false }) }
     // The sparks and dust of the cut at the waist, the smoke off the hot face, the dust where the upper part lands.
