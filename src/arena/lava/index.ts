@@ -89,6 +89,8 @@ const onSeam = (id: string, share: number): Pt => {
 export type Why = 'slam' | 'split' | 'rocket' | 'beam' | 'volley' | 'fall'
 export const GEYSERS = {
   within: 6,
+  // most: how many jets may stand at one time. A jet is a burst: it falls back into its pool, which stays and glows.
+  most: 5,
   // The slam: the first lava of the scene bursts from the seams nearest the crater. Low: the seams are hardly filled.
   slam: { count: 3, reach: 460, jet: 0.6, height: [480, 540], width: 30,
     // One large and two smaller, a few frames apart: the share of the height and the width, and the frame after the slam.
@@ -199,6 +201,8 @@ export function geysers(): Geyser[] {
           if (!jetIsClear(g)) continue
           // Not beside another that stands at the same time.
           if (out.some((q) => Math.hypot(q.x - g.x, q.y - g.y) < apart && Math.abs(q.frame - g.frame) < (Math.max(q.jet, g.jet) + LAVA.geyser.fall) * SCENE.fps)) continue
+          // Never more than a few stand at once: the rest of the heat is seams and pools.
+          if (out.filter((q) => Math.abs(q.frame - g.frame) < (Math.max(q.jet, g.jet) + LAVA.geyser.fall) * SCENE.fps).length >= GEYSERS.most) return false
           out.push(g)
           return true
         }
@@ -260,7 +264,8 @@ export function geyserUp(g: Geyser, frame: number): number {
   if (t <= 0) return 0
   const up = smooth(t / LAVA.geyser.rise)
   const down = smooth((t - g.jet) / LAVA.geyser.fall)
-  const low = (0.16 + 0.04 * Math.sin(t * 5.1 + g.x)) * (g.stays ? 1 : 1 - smooth((t - g.jet - LAVA.geyser.fall) / GEYSERS.dies))
+  // What is left after the burst is a low welling that sinks into the pool; the pool is what stays to the end.
+  const low = (0.16 + 0.04 * Math.sin(t * 5.1 + g.x)) * (1 - smooth((t - g.jet - LAVA.geyser.fall) / GEYSERS.dies))
   return up * (1 + (low - 1) * down) * (1 + 0.06 * Math.sin(t * 23 + g.y))
 }
 
@@ -573,19 +578,31 @@ function ribbons(): THREE.BufferGeometry {
 
 // A round of lava: the joints of the seams and the pools at the feet of the geysers. `r` is its channel, `reach` what it may spill.
 // Smoke: soft balls, dark as the room is, lit from below where the lava is near.
+// Smoke never lies over the picture as a sheet: a puff whose radius is more than the first share of half the picture's
+// height thins, and at the second it is gone. Under every lens, read off the lens itself and not off frame numbers.
+const SMOKE_NEAR = [0.1, 0.3] as const
+
 function smokeMaterial(): THREE.ShaderMaterial {
   return clearOfBar(new THREE.ShaderMaterial({
-    uniforms: { uDim: { value: 1 }, uTime: { value: 0 } },
+    uniforms: { uDim: { value: 1 }, uTime: { value: 0 }, uNear: { value: new THREE.Vector2(SMOKE_NEAR[0], SMOKE_NEAR[1]) } },
     vertexShader: /* glsl */ `
+      uniform vec2 uNear;
       varying float vFace;
       varying vec3 vPuff;
       varying vec3 vAt;
+      varying float vNear;
       void main() {
         vec4 mv = modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
         vec3 n = normalize( normalMatrix * mat3( instanceMatrix ) * normal );
         vFace = abs( n.z );
         vPuff = instanceColor.rgb;
         vAt = position;
+        // How large the puff stands in the picture: its radius as a share of half the picture's height. A puff the lens
+        // stands in or close to would lie over the picture as a sheet, so it thins as it grows there and is gone.
+        vec4 mid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );
+        float wide = length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz );
+        float share = projectionMatrix[ 3 ][ 3 ] == 0.0 ? wide * projectionMatrix[ 1 ][ 1 ] / max( - mid.z, 1e-3 ) : 0.0;
+        vNear = 1.0 - smoothstep( uNear.x, uNear.y, share );
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -593,11 +610,12 @@ function smokeMaterial(): THREE.ShaderMaterial {
       varying float vFace;
       varying vec3 vPuff;
       varying vec3 vAt;
+      varying float vNear;
       ${NOISE}
       void main() {
         float grain = lavaFbm( vAt.xy * 2.2 + vPuff.b * 17.0 + vec2( 0.0, uTime * 0.2 ) );
         float soft = pow( vFace, 2.2 ) * ( 0.55 + 0.75 * grain );
-        float a = clamp( soft * vPuff.r, 0.0, 1.0 );
+        float a = clamp( soft * vPuff.r, 0.0, 1.0 ) * vNear;
         if ( a < 0.004 ) discard;
         vec3 c = vec3( 0.09, 0.082, 0.082 ) * ( 0.3 + 0.7 * uDim ) * ( 0.7 + 0.6 * grain );
         // The light of the lava from below: on the whole puff a little, on its rim and its folds more.
@@ -1174,7 +1192,7 @@ export function makeLava(seed: number): Lava {
         const px = g.x + (h1 - 0.5) * g.width * 2 + (34 + 26 * h2) * age + 14 * Math.sin(age * 2.1 + h2 * 6)
         const py = g.y + (h2 - 0.5) * g.width * 2 + 10 * age
         where(px, py, z, at)
-        const r = (g.width * 1.5 + (40 + 26 * h1) * age) * (0.7 + 0.3 * strong)
+        const r = (g.width * 1.2 + (22 + 14 * h1) * age) * (0.7 + 0.3 * strong)
         size.set(r, r, r * 0.8)
         turn.setFromAxisAngle(zAxis, h1 * 6 + age * 0.4)
         m4.compose(at, turn, size)
