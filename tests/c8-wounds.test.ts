@@ -228,7 +228,9 @@ describe('the wounds of the boss arena in the film', () => {
     expect(woundLights(null)).toEqual([])
     expect(woundLights(CUE.STRAFE - 1)).toEqual([])
     const lum = (l: { r: number; g: number; b: number }): number => 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
-    for (const f of [CUE.STRAFE + 40, CUE.SWEEP + 50, SLAM_AT.frame + 2, CUE.HIT3 + 4, CUE.STAGE2 + 60, CUE.BEAMS3 + 80, SCENE.last]) {
+    // (The Builder, 3:46 PM MT: the wounds add no orange from the frame the video stands on, the one before the walk: no light of theirs from there to the end.)
+    for (const f of [CUE.WALK - 1, CUE.WALK + 36, CUE.PRESS, SCENE.last]) expect(woundLights(f)).toEqual([])
+    for (const f of [CUE.STRAFE + 40, CUE.SWEEP + 50, SLAM_AT.frame + 2, CUE.HIT3 + 4, CUE.STAGE2 + 60, CUE.BEAMS3 + 80, CUE.FIRE + 30]) {
       const l = woundLights(f)
       expect(l.length).toBeGreaterThan(0)
       expect(l.length).toBeLessThanOrEqual(WOUND_LIGHT.most)

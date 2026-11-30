@@ -6,7 +6,7 @@ import { PAGE } from '../src/arena/layout'
 import { KEEP } from '../src/arena/clear'
 import { FINISH, LOW_LENS, finishPlace, finishSights, nearArrow } from '../src/arena/wounds/arrow'
 import { lipMayStand, offButton, walkLine } from '../src/arena/clear'
-import { FURROW, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowNear, furrowPlates, furrowPuffs, furrowScorch, furrowFar, furrowGrit, furrowSlag, furrowStream, furrowWake, joined, lensBehind, lipAt, sweptAt } from '../src/arena/wounds/furrow'
+import { FURROW, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowNear, furrowPlates, furrowPuffs, furrowScorch, furrowUnder, furrowFar, furrowGrit, furrowSlag, furrowStream, furrowWake, joined, lensBehind, lipAt, sweptAt } from '../src/arena/wounds/furrow'
 
 const page = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x + PAGE.w / 2, y: PAGE.h / 2 - p.y })
 
@@ -49,9 +49,28 @@ describe('the furrow of the finishing blast', () => {
       expect(FURROW.ramp).toBeGreaterThanOrEqual(60)
       if (s.d < full.hit) expect(s.deep * s.k).toBeLessThanOrEqual(FURROW.trough + 1e-6)
       if (s.d >= furrowFar()[0]!.d + FURROW.ramp && off >= FURROW.close) { expect(s.k).toBe(1); expect(s.open).toBe(1) }
-      if (off < FURROW.close / 2) { expect(s.deep * s.k).toBeLessThan(FURROW.trough * 0.6); expect(s.open).toBeLessThan(0.9) }
-      if (off < FURROW.step / 4) { expect(s.k).toBeLessThan(0.03); expect(s.open).toBeLessThan(0.45) }
+      // (The Builder, 3:46 PM MT: the channel runs THROUGH the place of the button. The lips do not close toward the button any more; the depth does.)
+      if (off < FURROW.close / 2) expect(s.deep * s.k).toBeLessThan(FURROW.trough * 0.6)
+      if (off < FURROW.step / 4) expect(s.k).toBeLessThan(0.03)
+      if (off < FURROW.close) expect(s.open).toBe(1)
     }
+    // Through the button: between the two stretches of the cut the channel goes on flat (no depth at all), every step of it inside the button's keep, so that from the hands to the edge of the page no step is missing.
+    const flat = furrowUnder()
+    expect(flat.length).toBeGreaterThanOrEqual(8)
+    for (const s of flat) {
+      expect(s.k).toBe(0)
+      expect(s.open).toBe(1)
+      const p0 = page(s)
+      let off = Infinity
+      for (const u of [-1, 0, 1]) off = Math.min(off, offButton(p0.x + s.nx * s.half * FURROW.shoulder * u, p0.y - s.ny * s.half * FURROW.shoulder * u) - FURROW.box)
+      expect(off).toBeLessThanOrEqual(0)
+    }
+    const whole = [...line, ...flat].sort((a, b) => a.d - b.d)
+    for (let i = 1; i < whole.length; i++) expect(joined(whole[i - 1]!, whole[i]!)).toBe(true)
+    // ONE long narrow channel, 5 to 1 or longer: from the hands to 400 px past the button it is at least five times as long as it is wide at its widest there.
+    const seen = whole.filter((s) => s.d <= full.hit + 400)
+    const long = seen[seen.length - 1]!.d - seen[0]!.d, wide = Math.max(...seen.map((s) => 2 * s.half * FURROW.shoulder * s.open))
+    expect(long / wide).toBeGreaterThanOrEqual(5)
     // The shallow part by the ground itself: on the arrow's walk from his stand to the kneel spot, and everywhere within the arena's clear round of the kneel spot, the bed lies `trough` px deep at most.
     const walk = walkLine()
     for (let t = 0; t <= 1.0001; t += 0.005) for (const side of [-12, 0, 12]) expect(furrowDepthAt(walk.from.x + (walk.to.x - walk.from.x) * t, walk.from.y + (walk.to.y - walk.from.y) * t + side).deep).toBeLessThanOrEqual(12)
@@ -86,7 +105,8 @@ describe('the furrow of the finishing blast', () => {
       expect(high).toBeLessThanOrEqual(FURROW.plate.high[1] + 1e-6)
       if (high >= FURROW.plate.high[0]) tall++
       // (A plate between the finish's low lens and the arrow, or reaching into the finish's ground, lies low: the Builder, 12:38 PM MT.)
-      if (high <= FINISH.high) low++
+      // (and the low rim along the stretch the home view sees, `rim.high` at most: the Builder, 3:08 PM MT, low torn lips)
+      if (high <= Math.max(FINISH.high, FURROW.rim.high[1])) low++
       // The raised edge stands over the lip: the hinge lies outside it by the plate's own run.
       let near = line[0]!
       for (const s of line) if (Math.hypot(s.x - w.x, s.y - w.y) < Math.hypot(near.x - w.x, near.y - w.y)) near = s
