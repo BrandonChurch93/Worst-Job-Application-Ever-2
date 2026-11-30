@@ -202,3 +202,15 @@ Decisions:
 - R2-10. The throw home into the firehouse leaves only from a stop on the right of the tier (`STREET_GATE`, a range across the table in balls), not from one named thing. An attempt to let the firehouse take the ball straight from the route at 41 balls a second failed: the highway rail's start took the ball before the scoop did. The slow tow of d0e23e82 stays until the firehouse moves to film second 29.1 (R2-9).
 - R2-11. The long table's views are in `src/pages/step3/views.ts` (`VIEWS`), film only, two new cameras: `street-low` looks up the length of the Street tier from behind the bats (apron left out, as `table-save` does), `street-side` stands outside the left wall, high, and travels down the tier with the ball (`s.pan`). The straight-down view is kept for two passes of under a second. Cuts in script seconds 22.42, 25.9, 27.83, 28.68: film 24.22, 26.40, 28.33, 29.18, each between two strikes. `tests/pinball-stage-out.test.ts` names the cameras that may leave the apron out (`OUT`) and does not know `street-low`: red, the edit is proposed to the Builder, not made.
 - R2-12. The effects helper's six hook lines wait for its push: at 11:12Z no `agent/c8s-pinfx` on origin. When it is there: its branch merged, then the six lines as one commit. The second blackout's event kind is `riot-blackout` (proposed to it at 10:55Z, no other name came back); it enters the list with the riot's route.
+
+## R2-13 The end of the scene moved in time (12:03Z Nov 30)
+
+DECIDED. The firehouse takes the ball from the written route at speed and holds it 0.18 s (take 29.263, kick 29.442, film seconds, MEASURED from `film-events.json`). The highway is ridden in 0.4 s and the garage in 0.7 s: the rail speed is the length left over the time left, between `RAILS.least` and `RAILS.most` in `pace.ts`. The ball is out of the garage at 30.658 and on the first bat at 30.771.
+
+## R2-14 The finale as its own file
+
+DECIDED. `src/pages/step3/finale.ts` holds the riot's route after the garage, the save, the run after it and the last shot. The page finds the save itself (the ball going up within reach of the right bat on the leg home) and names it `flipper-save` (36.417). The last shot is a timed tow from the top wall to the drain (`last-shot` 37.329, drain 37.608 as pinned). `riot-blackout` is named once at 34.0, as agreed with the effects helper. NOT BUILT: more than one ball in the riot, the held instant at the save.
+
+## R2-15 Views of the long table after the Builder's ruling of 4:46 and 4:52 AM MT
+
+DECIDED. No straight-down view between the garage and the last shot. The side view no longer follows the ball: each shot from the side makes one eased move down the tier (`VIEWS.side.runs`), and its look is turned about 10 degrees from square across the table (STATED from the numbers, was about 21). Every cut after the firehouse kick stands at least 0.1 s before the next strike (MEASURED against the events list, least 0.104 s at film 29.6; 0.105 s at 36.72). Approved by the Builder: `street-low` added to `OUT` in `tests/pinball-stage-out.test.ts`.
