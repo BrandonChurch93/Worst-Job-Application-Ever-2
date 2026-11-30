@@ -4,7 +4,7 @@ import { FILM_BREAKS, SWEEP, sweepAngleAt, sweepReach, type FilmBreak } from '..
 import { CUE, SCENE, cueEnd } from '../../boss/film/cues'
 import { hash01 } from '../../core/random'
 import { slabAt } from '../lava/slabs'
-import { pushClear } from '../clear'
+import { KEEP, nearKeep, pushClear } from '../clear'
 import { PAGE } from '../layout'
 import { SOLID } from '../../boss/tune'
 import { ARROW, arrowHalts, nearArrow, offArrow } from './arrow'
@@ -37,7 +37,7 @@ export const WOUND = {
   // slam: the ring cracks through the slabs: first radius, step, count, px a frame the ring runs, widths, cooling, what stays lit.
   // fissure: a wide crack is a cut through the floor. From what width it opens, px; how its width changes along it; how deep it is for its half width; its broken lip, px; the soot at its edge, px; its glow.
   fissure: { open: 6, vary: [0.6, 1.45], deep: 1.7, lip: [2.5, 7], gaps: 0.3, soot: 7, glow: 16 },
-  slam: { first: 140, step: 150, rings: 3, speed: 46, wide: 24, ringWide: 10, glow: 8, cool: 0.6, kept: 0.34, gap: 0.3, edge: 10, rays: 9, root: [55, 95], ray: [420, 900], forks: 2, taper: 0.55, hot: 0.2, plate: { every: [70, 150], least: 9, long: [30, 62], wide: [44, 96], thick: [10, 17] }, thrown: { count: 40, far: [110, 640], size: [8, 26] }, stains: 16, stain: [70, 170], stainFar: [60, 470], stainDark: 0.5, dust: 12, dustSize: [110, 190], dustFar: [140, 420], near: { chips: 40, far: [68, 260], size: [3, 12], hair: 7, hairFrom: [70, 110], hairLong: [110, 280], hairWide: 3.2 } }
+  slam: { first: 140, step: 150, rings: 3, speed: 46, wide: 24, ringWide: 10, glow: 8, cool: 0.6, kept: 0.34, gap: 0.3, edge: 10, rays: 9, root: [55, 95], ray: [420, 900], forks: 2, taper: 0.55, hot: 0.2, plate: { every: [70, 150], least: 9, long: [30, 62], wide: [44, 96], thick: [10, 17] }, thrown: { count: 40, far: [110, 640], size: [8, 26] }, stains: 16, stain: [70, 170], stainFar: [60, 470], stainDark: 0.5, dust: 12, dustSize: [110, 190], dustFar: [140, 420], near: { chips: 40, far: [68, 260], size: [3, 12], hair: 7, hairFrom: [70, 110], hairLong: [110, 280], hairWide: 3.2 }, front: { plates: 5, tries: 40, far: [100, 175], long: [42, 64], wide: [60, 98], thick: [12, 17], tip: [0.16, 0.36], apart: 82, fan: 3.1416 } }
 } as const
 
 const h = (a: number, b: number, c: number): number => hash01(a, b, c)
@@ -116,7 +116,7 @@ export const HOLES: readonly Hole[] = (() => {
 })()
 
 // A piece of floor lifted at a hole's rim: where its low outer end lies, the way it points (outward), its three sizes and how far it is tipped up.
-export interface Wedge { hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number }
+export interface Wedge { hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number; cold?: boolean }
 export function wedgesOf(o: Hole, n: number): Wedge[] {
   const big = o.kind !== 'pit'
   const count = Math.round(span(big ? WOUND.wedge.count : WOUND.wedge.pit, h(o.id, 20, 302)))
@@ -327,6 +327,34 @@ export function slamHalt(): { x: number; y: number } | null {
   const f = SLAM_AT.frame + 12
   const a = arrowHalts().find((q) => q.from <= f && q.to >= f) ?? arrowHalts().find((q) => q.from > f)
   return a ? { x: lx(a.x), y: ly(a.y) } : null
+}
+// Larger plates of floor the slam breaks loose on the lens's side of the arrow (the Builder, 7:33 AM MT): three to five, low, each tipped up toward the lens so its dark gap shows,
+// none within the arrow's clear ground. The lens stands beyond the arrow as seen from the boss, so they lie on that side and beside the arrow, never between it and the boss.
+export function slamFront(hole: number): Wedge[] {
+  const at = slamHalt()
+  if (!at) return []
+  const F = WOUND.slam.front
+  const toward = Math.atan2(at.y - SLAM_AT.y, at.x - SLAM_AT.x)
+  const out: Wedge[] = []
+  for (let j = 0; j < F.tries && out.length < F.plates; j++) {
+    const a = toward + (h(j, 1, 386) - 0.5) * 2 * F.fan, far = span(F.far, h(j, 2, 386))
+    const long = span(F.long, h(j, 3, 386)), wide = span(F.wide, h(j, 4, 386)), tip = span(F.tip, h(j, 5, 386))
+    // The raised edge is the one toward the lens; the plate's low end lies `long` nearer the boss.
+    const rx = at.x + Math.cos(a) * far, ry = at.y + Math.sin(a) * far
+    const x = rx - Math.cos(toward) * long * Math.cos(tip), y = ry - Math.sin(toward) * long * Math.cos(tip)
+    const mx = (rx + x) / 2 + PAGE.w / 2, my = PAGE.h / 2 - (ry + y) / 2
+    if (!inPage(rx, ry, 24) || !inPage(x, y, 24) || overBar(mx, my, 40) || nearArrow(mx, my, SLAM_AT.frame, Math.max(long, wide) / 2 + 6) || nearKeep(mx, my).d < KEEP.clear) continue
+    if (out.some((o) => Math.hypot(o.x - x, o.y - y) < F.apart)) continue
+    out.push({ hole, x, y, out: toward + Math.PI, long, wide, thick: span(F.thick, h(j, 6, 386)), tip, turn: 0.5 * (h(j, 7, 386) - 0.5), shade: 0.62 + 0.38 * h(j, 8, 386), slab: slabOf(mx, my), cold: true })
+  }
+  return out
+}
+// The dark gap a lifted plate leaves: a short wide dry cut under its raised edge.
+export function gapUnder(w: Wedge): Crack {
+  const ux = Math.cos(w.out), uy = Math.sin(w.out), run = w.long * Math.cos(w.tip)
+  const cx = w.x - ux * run * 0.62, cy = w.y - uy * run * 0.62
+  const pts = [-0.6, -0.34, 0.34, 0.6].map((k, i) => ({ x: cx - uy * w.wide * k, y: cy + ux * w.wide * k, w: i === 0 || i === 3 ? 3 : w.long * 0.8 }))
+  return { pts, born: HOLES[w.hole]!.born, hot: 0, cool: 1, kept: 0, glow: 0 }
 }
 // Chips of floor the slam throws down round the arrow: small, many, close; they stay.
 export function slamNear(hole: number): Lump[] {

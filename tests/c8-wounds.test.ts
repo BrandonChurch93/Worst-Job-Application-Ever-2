@@ -6,7 +6,7 @@ import { slabAt } from '../src/arena/lava/slabs'
 import { CUT, GLASS, halfAt, landed, paneCuts, pillarCuts } from '../src/arena/wounds/cuts'
 import { ARROW, arrowHalts, nearArrow } from '../src/arena/wounds/arrow'
 import { WOUND_LIGHT, woundLights } from '../src/arena/wounds/lights'
-import { HOLES, SLAM_AT, WOUND, charHalf, cracksOf, edgeOf, inMouth, lumpAt, onEdge, rubbleOf, slamCracks, slamPlates, slamRubble, trench, trenchMolten, trenchRubble, wedgesOf } from '../src/arena/wounds/plan'
+import { HOLES, SLAM_AT, WOUND, charHalf, cracksOf, edgeOf, inMouth, lumpAt, onEdge, rubbleOf, slamCracks, slamFront, slamPlates, slamRubble, trench, trenchMolten, trenchRubble, wedgesOf } from '../src/arena/wounds/plan'
 import { makeFilmWounds } from '../src/arena/wounds'
 import { FILM_BREAKS, SWEEP } from '../src/boss/film/breaks'
 import { CUE, SCENE, cueEnd, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
@@ -386,6 +386,21 @@ describe('the wounds of the boss arena in the film', () => {
       const near = p.shards.filter((s) => arrowHalts().some((a) => a.to >= s.born && Math.hypot(s.x + PAGE.w / 2 - a.x, PAGE.h / 2 - s.y - a.y) - s.size / 2 < GLASS.near))
       expect(near.length).toBeLessThanOrEqual(GLASS.few)
       for (const s of near) expect(s.size).toBeLessThanOrEqual(GLASS.small)
+    }
+  })
+
+  it('lifts three to five larger plates on the lens\'s side of the arrow after the slam, none on the arrow\'s clear ground', () => {
+    const foot = HOLES.findIndex((o) => o.kind === 'slam')
+    const plates = slamFront(foot)
+    expect(plates.length).toBeGreaterThanOrEqual(3)
+    expect(plates.length).toBeLessThanOrEqual(5)
+    for (const w of plates) {
+      const run = w.long * Math.cos(w.tip)
+      for (const k of [0, 0.5, 1]) {
+        const x = w.x - Math.cos(w.out) * run * k + PAGE.w / 2, y = PAGE.h / 2 - (w.y - Math.sin(w.out) * run * k)
+        expect(nearArrow(x, y, SLAM_AT.frame, 0)).toBe(false)
+      }
+      expect(w.long * Math.sin(w.tip) + w.thick).toBeLessThan(42)
     }
   })
 

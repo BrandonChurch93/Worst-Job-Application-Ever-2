@@ -17,7 +17,7 @@ import type { Kit } from '../props'
 import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands } from './stands'
 import { nearArrow } from './arrow'
-import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamHalt, slamNear, slamPlates, slamRubble, slabOf, trench, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
+import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
 export interface FilmWounds { object: THREE.Group; pose(view: BossView, upright?: number, light?: (e: Emitter) => void): void; dispose(): void }
@@ -237,6 +237,13 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     for (const l of slamRubble(foot)) rafts[l.slab]!.lumps.push(l)
     // Round the arrow, the nearest ground to the lens after the slam: chips, and low dust that drifts on from the feet.
     for (const l of slamNear(foot)) rafts[l.slab]!.lumps.push(l)
+    // And on the lens's side of it a few larger plates, lifted, each over its own dark gap, with dust.
+    slamFront(foot).forEach((w, j) => {
+      const raft = rafts[w.slab]!
+      crack(raft, gapUnder(w))
+      raft.wedges.push(w)
+      raft.puffs.push({ x: w.x, y: w.y, z: 0, size: 40 + 20 * h(j, 1, 387), born: SLAM_AT.frame + 3 + Math.round(6 * h(j, 2, 387)), smoke: false, seed: h(j, 3, 387), far: 40 + 40 * h(j, 4, 387), wx: Math.cos(w.out + Math.PI), wy: Math.sin(w.out + Math.PI) })
+    })
     const near = slamHalt()
     if (near) for (let j = 0; j < 7; j++) {
       const a = 6.283 * (j + h(j, 1, 383)) / 7, d = 120 + 90 * h(j, 2, 383)
@@ -351,7 +358,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     if (raft.wedges.length) {
       const g = keep(box.clone())
       const life = new Float32Array(raft.wedges.length * 4)
-      raft.wedges.forEach((w, i) => { const o = HOLES[w.hole]!; life.set([o.born, o.cool * 1.6, 1, o.kept], i * 4) })
+      raft.wedges.forEach((w, i) => { const o = HOLES[w.hole]!; life.set(w.cold ? [o.born, 1, 0, 0] : [o.born, o.cool * 1.6, 1, o.kept], i * 4) })
       g.setAttribute('aLife', new THREE.InstancedBufferAttribute(life, 4))
       const shape = new Float32Array(raft.wedges.length * 3)
       raft.wedges.forEach((w, i) => { const id = HOLES[w.hole]!.id; shape.set([h(id, i, 333) - 0.5, 1.4 * (h(id, i, 334) - 0.5), 0.9 * h(id, i, 335)], i * 3) })
