@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { look, room } from '../src/post/look'
-import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, setRoomStroke } from '../src/arena/roomlight'
+import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, roomTall, setRoomStroke } from '../src/arena/roomlight'
+import { shadowTall } from '../src/post/studio'
 import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 
 const C = { ...CUE, BREAKS_END: BREAKS[BREAKS.length - 1]!, END: SCENE.last }
@@ -110,5 +111,33 @@ describe('the room light of the film', () => {
     expect(roomRimNow()).toBe(0)
     expect(ROOM.rim.high).toBeLessThan(0.1)
     expect(ROOM.rim.colour[2]).toBeGreaterThan(ROOM.rim.colour[0])
+  })
+  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows grow in after it over about 30 frames and stay', () => {
+    const lit = (f: number): number[] => {
+      setFilmFrame(f)
+      roomLightApply()
+      return [shadowTall.value, room.light, room.env, ...look.key.colour, ...look.dome.colour]
+    }
+    const before = lit(C.DARK - 1), join = lit(C.DARK + 1)
+    expect(join[0]).toBe(0)
+    expect(before[0]).toBe(0)
+    join.forEach((v, i) => expect(Math.abs(v - before[i]!)).toBeLessThan(0.001))
+    for (let f = C.DARK - 2; f <= C.DARK + ROOM.tallIn[0]; f += 0.125) expect(roomTall(f)).toBe(0)
+    expect(ROOM.tallIn[0]).toBeGreaterThanOrEqual(2)
+    expect(ROOM.tallIn[1]).toBeGreaterThanOrEqual(20)
+    expect(ROOM.tallIn[1]).toBeLessThanOrEqual(40)
+    let was = 0
+    for (let f = C.DARK; f <= C.DARK + ROOM.tallIn[0] + ROOM.tallIn[1] + 5; f += 0.5) {
+      const v = roomTall(f)
+      expect(v).toBeGreaterThanOrEqual(was)
+      expect(v - was).toBeLessThan(ROOM.tall * 0.05)
+      was = v
+    }
+    for (const f of [C.DARK + ROOM.tallIn[0] + ROOM.tallIn[1], C.ARRIVAL, C.FIRE, C.END]) expect(roomTall(f)).toBe(ROOM.tall)
+    expect(roomTall(C.END + 1)).toBe(0)
+    expect(lit(C.FIRE)[0]).toBe(ROOM.tall)
+    setFilmFrame(null)
+    roomLightApply()
+    expect(shadowTall.value).toBe(0)
   })
 })

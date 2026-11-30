@@ -30,8 +30,9 @@ export const ROOM = {
   // dark: the share of the room's own light that storm dusk takes away. strike: the share of that dark a full stroke of lightning gives back for its instant; a stroke gives by its square, so its dying tail leaves the room dark.
   dark: 0.93,
   strike: 0.9,
-  // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, from DARK to its last frame, so the shadows are long. One value for the whole scene: the still things' shadows are kept from frame to frame and a value that moved would leave them behind.
+  // tall: how much more of its height a thing keeps for its shadow through the boss scene of the film, so the shadows are long. tallIn: the frames after DARK at which it starts to grow from nothing and the frames it takes: the site hands the live page over to the film one frame after DARK, and that frame and the one before it are drawn with the page's own shadows. From there it is one value to the scene's last frame.
   tall: 0.4,
+  tallIn: [2, 30],
   // rim: a cool light from low on the dusk horizon for the two stretches where the dark room loses the arrow and the boss's outline (from the roar at STAGE2 through the run after the change, the beams): [film frame, share] keys, eased like the curve; how strong it is at 1; its colour; how far round from the horizon the lens looks at it stands (radians; a quarter turn is the side) and how high (radians). It throws no shadow and lights what stands up, hardly the floor.
   rim: { keys: [[CUE.STAGE2 - 5, 0], [CUE.STAGE2, 1], [CUE.STAGE2 + 87, 1], [CUE.STAGE2 + 92, 0], [CUE.BEAMS3 - 5, 0], [CUE.BEAMS3, 1], [CUE.BEAMS3 + 100, 1], [CUE.VOLLEY, 0]], strength: 1.6, colour: [0.55, 0.72, 1.0], side: 1.75, high: 0.04 },
   // tint: the colour of the light that is left at storm dusk, for the key and for the fill: cold, steel blue.
@@ -63,6 +64,11 @@ export function roomShaft(frame: number): number {
   return ease((frame - ROOM.shaft.from) / ROOM.shaft.frames)
 }
 
+// How much more of its height a thing keeps for its shadow at a film frame: nothing until `tallIn[0]` frames after DARK, then eased up to `tall`, nothing after the scene.
+export function roomTall(frame: number): number {
+  return frame > SCENE.last ? 0 : ROOM.tall * ease((frame - CUE.DARK - ROOM.tallIn[0]) / ROOM.tallIn[1])
+}
+
 // The same two for the picture now being drawn: day and no shaft whenever it is not a frame of the real film, or not a frame of this scene.
 const frameIn = (): number | null => { const f = filmFrameNow(); return f !== null && f >= SCENE.first && f <= SCENE.last ? f : null }
 export const roomLightNow = (): number => { const f = frameIn(); return f === null ? 0 : roomLight(f) }
@@ -85,7 +91,7 @@ export const roomLightApply = (): void => {
   room.light = dim
   room.env = dim
   const frame = filmFrameNow()
-  shadowTall.value = frame !== null && frame >= CUE.DARK && frame <= SCENE.last ? ROOM.tall : 0
+  shadowTall.value = frame === null ? 0 : roomTall(frame)
   for (let i = 0; i < 3; i++) {
     look.key.colour[i] = DAY.key[i]! + (ROOM.tint.key[i]! - DAY.key[i]!) * k
     look.dome.colour[i] = DAY.dome[i]! + (ROOM.tint.dome[i]! - DAY.dome[i]!) * k
