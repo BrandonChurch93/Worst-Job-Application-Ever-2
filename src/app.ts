@@ -4,6 +4,7 @@ import register from '../parts/PARTS.json'
 import { beat as beatOf, config, configProblems, fail, formatById, stepHz, tierSamples, unitStart } from './config'
 import { contentProblems, copy, narration, type LayoutNode } from './copy'
 import { eventCues } from './audio/cues'
+import { setFilmFrame } from './boss/film/cues'
 import { assetSet, type AssetSet } from './core/assets'
 import { pageReady, showPage, stageLoading } from './core/load'
 import { Engine, LightRig, type Shot } from './core/renderer'
@@ -395,6 +396,7 @@ export class App {
     this.setLevel(null)
     this.engine.setSize(this.format.width, this.format.height)
     const pose = (s: number) => {
+      setFilmFrame(frameIndex + s * open * config.film.fps)
       const f = this.filmFrame(unit, time + s * open)
       this.put(f.frame, f.page, f.pose)
       this.setCamera(f.pose)
@@ -403,6 +405,7 @@ export class App {
     this.first = time
     pose(0)
     await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: frameIndex + 1, diagnostic: this.diagnostic })
+    setFilmFrame(null)
     this.note(unit)
   }
 

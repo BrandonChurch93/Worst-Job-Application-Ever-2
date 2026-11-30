@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { BREAKS, CUE, CUES, SAID, SCENE, cueAt, cueEnd, filmFrameNow, filmFrameOf, seatFilm, sinceCue } from '../src/boss/film/cues'
+import { BREAKS, CUE, CUES, SAID, SCENE, cueAt, cueEnd, filmFrameNow, filmFrameOf, setFilmFrame, sinceCue } from '../src/boss/film/cues'
 
 const index = JSON.parse(readFileSync('public/audio/index.json', 'utf8')) as { lines: { id: string; seconds: number; starts: number[] }[] }
 const line = (i: number) => index.lines.find((l) => l.id === `line.boss.unfold.${i}`)!
@@ -51,14 +51,23 @@ describe('the cue table of the film fight', () => {
     }
     BREAKS.forEach((b, i) => expect(Math.abs(b - ev(`finish-break-${i + 1}`))).toBeLessThanOrEqual(1))
   })
-  it('reads the clock from the step of the picture and is silent on the live site', () => {
+  it('reads the film clock only inside the drawing of a film frame', () => {
     expect(filmFrameNow()).toBeNull()
-    seatFilm([0, 240])
-    expect(filmFrameNow()).toBe(SCENE.first + 60)
-    seatFilm([0, 242])
+    setFilmFrame(SCENE.first + 60.5)
     expect(filmFrameNow()).toBe(SCENE.first + 60.5)
-    seatFilm([1, 240])
+    setFilmFrame(null)
     expect(filmFrameNow()).toBeNull()
+    const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}/${e.name}`) : e.name.endsWith('.ts') ? [`${dir}/${e.name}`] : []))
+    const sets = files('src').filter((f) => f !== 'src/boss/film/cues.ts' && /setFilmFrame\(/.test(readFileSync(f, 'utf8')))
+    expect(sets).toEqual(['src/app.ts'])
+    const app = readFileSync('src/app.ts', 'utf8')
+    const body = app.slice(app.indexOf('async renderFilmFrame('), app.indexOf('async filmMeets('))
+    expect(app.match(/setFilmFrame\(/g)!.length).toBe(2)
+    expect(body.match(/setFilmFrame\(/g)!.length).toBe(2)
+    expect(body.indexOf('setFilmFrame(frameIndex + s * open * config.film.fps)')).toBeGreaterThan(0)
+    expect(body.indexOf('setFilmFrame(null)')).toBeGreaterThan(body.indexOf('await this.engine.picture('))
+  })
+  it('counts seconds from its cues', () => {
     expect(filmFrameOf(1)).toBe(SCENE.first + 60)
     expect(sinceCue('FIRE', CUE.FIRE + 30)).toBe(0.5)
     expect(cueAt(CUE.SWEEP + 1)).toBe('SWEEP')
