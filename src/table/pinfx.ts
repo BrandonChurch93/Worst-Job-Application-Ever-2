@@ -110,6 +110,9 @@ export const RAIL = { frames: 60, over: 0.25, across: 36, up: 10, wide: 6, lift:
 // The town catches fire (a trial on `on`): a building burns on its roof from the first strike of a burning ball on it (a strike whose id is the building's or starts with it), or from an event of a kind named for it in `pass` when a burning ball makes it (the garage by `spiral`: the rail carries no strikes after the kick), until the event `out`. `rise` seconds to its size; `tongues` flames on the back `share` of the roof so the sign on its front stays clear, none taller than `tall` of the building's height (at most `most` balls), `wide` across, living `life`; `smoke` thin puffs, `smokeDark` thick, climbing `smokeClimb`; a warm light of `light` over the roof reaching `reach`, which lights its walls and windows. At `out` all go out in one beat: a gust runs from where the ball went at `gust` balls a second, each fire lasts `die` seconds once it reaches it. Seen from above the tongues lie flat, so there they lean `lean` toward the lens and a bed of glowing roof `bed` of the roof across, `bedPower` strong, lies under them.
 export const TOWN = { on: ['street.firehouse', 'street.garage', 'street.police'], pass: { 'street.garage': ['spiral'] } as Record<string, string[]>, out: 'drain', rise: 0.5, tongues: 34, share: 0.55, tall: 0.8, most: 1.5, wide: 0.3, life: 0.55, smoke: 7, smokeLife: 0.5, smokeDark: 0.3, smokeClimb: 1.6, light: 1.3, reach: 3.2, gust: 45, die: 0.3, lean: 1, bed: 0.42, bedPower: 1.1 }
 
+// The stand. Over `before` film frames, ending `full` frames ahead of the event `at`, the clear ball's fire is taken down to the fire of a ball at rest (under one ball high), so it never lies over what is behind the ball when it comes to a stand; `hold` frames after it that is let go (the ball stands by then). A ball slower than `still` balls a second stands; when it leaves, its fire grows back over `ease` film frames. While it stands a soft white-gold bloom of `bloom` ball radii lies behind it, gone at `bloomGone` balls a second.
+export const CALM = { at: 'flipper-save', before: 6, full: 3, hold: 3, still: 0.3, ease: 4, bloom: 2, bloomGone: 0.6 }
+
 // The comet: from the event `at` (the last shot) the clear ball's fire grows to this: its tongues live `life` times as long, are `wide` times as wide and burn `hot` hotter, `rise` seconds in. Its light on the table is `light` times the fire's and reaches `reach` times as far, its pool on the floor `pool` times as far.
 export const COMET = { at: 'last-shot', rise: 0.3, life: 1.6, wide: 2.3, hot: 1, light: 3.2, reach: 2.4, pool: 2.2 }
 
@@ -171,19 +174,21 @@ export const STORM = {
   light: 2.4
 }
 
-// The fireworks of the riot. Over the roofs: one at every `tenth` strike after the fire is lit, at a place over the tier the strike was on, `high` over its floor, after a rocket has climbed for `climb` seconds. And a burning steel ball bursts into one where it goes (`gone`). Each has `stars` stars thrown `out`, slowed by `drag`, falling at `fall`, living `seconds`, `wide` across and drawn `long` seconds of their speed long, in one of `colours`; its flash lights the table by `light`. At `gone` no stars are drawn (the pinball scene's own burst is the burst there): `embers` embers leave the place instead, thrown `emberOut` sideways and `emberUp` upward, falling at `emberFall`, living `emberLife` seconds, `emberWide` across and drawn `emberLong` seconds of their speed long, so they arc, fall and die; no two are a size (many small, a few large) and they are nearly round.
+// The fireworks of the riot. Over the roofs: one at every `tenth` strike after the event `from` (the riot), `most` of them at most and none before it, at a place over the tier the strike was on, `high` over its floor, after a rocket has climbed for `climb` seconds. And a burning steel ball bursts into one where it goes (`gone`). Each has `stars` stars thrown `out`, slowed by `drag`, falling at `fall`, living `seconds`, `wide` across and drawn `long` seconds of their speed long, in one of `colours`; its flash lights the table by `light`. At `gone` no stars are drawn (the pinball scene's own burst is the burst there): `embers` embers leave the place instead, thrown `emberOut` sideways and `emberUp` upward, falling at `emberFall`, living `emberLife` seconds, `emberWide` across and drawn `emberLong` seconds of their speed long, so they arc, fall and die; no two are a size (many small, a few large) and they are nearly round.
 export const WORKS = {
   tenth: 10,
+  from: 'riot-blackout',
+  most: 2,
   gone: 'ball-gone',
   high: [4.5, 7],
   climb: 0.3,
-  stars: 80,
+  stars: 34,
   out: [3, 11],
   drag: 3,
   fall: 5,
   seconds: 1.25,
-  wide: 0.07,
-  long: 0.035,
+  wide: 0.1,
+  long: 0.11,
   embers: 13,
   emberLife: 0.9,
   emberOut: [1.5, 6],
@@ -192,7 +197,7 @@ export const WORKS = {
   emberLong: 0.008,
   emberWide: 0.075,
   colours: [[1.5, 0.3, 0.08], [1.5, 1.0, 0.25], [0.25, 1.2, 1.5], [1.5, 0.25, 0.8], [0.45, 1.5, 0.4], [1.3, 1.3, 1.5]],
-  light: 0.6
+  light: 0.25
 }
 
 // One number from 0 to 1 for two whole numbers: the same in every run and on every machine.

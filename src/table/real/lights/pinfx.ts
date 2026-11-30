@@ -5,7 +5,7 @@ import type { RealContext } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 import { zoneAt } from '../../draw'
 import { BALL } from '../../layout'
-import { BLACKOUT, chance, COMET, FIRE, RAIL, TOWN, FLAME_CLEAR, FLAME_STEEL, LIGHT_CLEAR, LIGHT_STEEL, ROOT_CLEAR, SCORCH, STEAM, STORM, TRACK, TRAIL, WORKS } from '../../pinfx'
+import { BLACKOUT, CALM, chance, COMET, FIRE, RAIL, TOWN, FLAME_CLEAR, FLAME_STEEL, LIGHT_CLEAR, LIGHT_STEEL, ROOT_CLEAR, SCORCH, STEAM, STORM, TRACK, TRAIL, WORKS } from '../../pinfx'
 import { local, zones, type Zone } from '../zone'
 
 const BALLS = 8
@@ -222,6 +222,16 @@ void main() {
     float ends = smoothstep(0.0, 0.05, vUv.y) * (1.0 - smoothstep(0.95, 1.0, vUv.y));
     a = core * level;
     rgb = (vec3(1.6, 1.6, 1.7) * core + uBolt * glow * (1.0 - core) * mix(0.75, 1.0, ends)) * level;
+  } else if (kind > 11.5) {
+    // The bloom behind the standing ball: white-gold, brightest toward the top, with no outline and no closed shape; nothing of it is drawn over the ball itself.
+    vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0) * vQ.w;
+    float r = length(q);
+    vec2 way = q / max(r, 0.001);
+    float n = fbm(q * 1.3 + vec2(seed * 9.0, -uTime * 0.7));
+    float fall = 1.0 - smoothstep(1.0, vQ.w * (0.55 + 0.45 * n), r);
+    float body = fall * fall * (0.15 + 0.85 * smoothstep(-0.5, 0.8, way.y)) * (0.5 + n);
+    a = clamp(body, 0.0, 1.0) * smoothstep(0.92, 1.0, r) * level * 0.9;
+    rgb = vec3(1.6, 1.42, 0.95) * a;
   } else if (kind > 10.5) {
     // The corona of the ball with the arrow: its own fire hugging it, white-gold, torn by the noise of the flames, taller above the ball than under it, never an even ring. Solid where it is thick, so it shows on a bright table, and it is the brightest thing round any ball.
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0) * vQ.w;
@@ -423,7 +433,18 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     // How fast the ball goes now, in balls a second: a slow ball's fire is short and upright, a fast ball's a long tail.
     along(path, 0, P)
     along(path, 3 / TRACK.hz, B)
-    const pace = Math.hypot(B[0] - P[0], B[1] - P[1], B[2] - P[2]) * TRACK.hz / 3 / BALL
+    const went = Math.hypot(B[0] - P[0], B[1] - P[1], B[2] - P[2]) * TRACK.hz / 3 / BALL
+    // The clear ball's fire is taken down before it comes to a stand (the shape `pinfx.calm`), and when it leaves a stand its fire grows back over `CALM.ease` film frames: no jump.
+    let quiet = 1
+    if (ball === 0) {
+      let stood = TRACK.points
+      for (let j = 0; j < CALM.ease + 1; j++) {
+        if (Math.hypot(path[j * 3]! - path[j * 3 + 3]!, path[j * 3 + 1]! - path[j * 3 + 4]!, path[j * 3 + 2]! - path[j * 3 + 5]!) * TRACK.hz / BALL < CALM.still) { stood = j; break }
+      }
+      const eased = Math.min(1, (stood + 1) / (CALM.ease + 2))
+      quiet = (1 - (ctx.byId.get('pinfx.calm')?.v?.[0] ?? 0)) * eased * eased
+    }
+    const pace = went * quiet
     const fast = Math.min(1, pace / FIRE.fast)
     const lives = FIRE.slowLife + (1 - FIRE.slowLife) * fast
     // A ball at rest burns low: its fire stands about 1.2 balls high, behind and round it.
@@ -456,9 +477,9 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       if (steel && !crown && far[Math.min(TRACK.points - 1, Math.round(back * TRACK.hz))]! < FIRE.steelClear * BALL) continue
       along(path, back, P)
       along(path, back + 2 / TRACK.hz, B)
-      const bx = (B[0] - P[0]) * TRACK.hz / 2
-      const by = (B[1] - P[1]) * TRACK.hz / 2
-      const bz = (B[2] - P[2]) * TRACK.hz / 2
+      const bx = (B[0] - P[0]) * TRACK.hz / 2 * quiet
+      const by = (B[1] - P[1]) * TRACK.hz / 2 * quiet
+      const bz = (B[2] - P[2]) * TRACK.hz / 2 * quiet
       const speed = Math.hypot(bx, by, bz) / BALL
       const turn = chance(key, 3) * Math.PI * 2
       const up = crown ? 0.3 + 0.7 * chance(key, 4) : chance(key, 4) * 1.1 - 0.1
@@ -558,6 +579,9 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     const glow = Math.max(level, smoulder * 0.8)
     put(3, path[0]!, path[1]!, path[2]! + 0.3 * BALL, 0, 0, 0, 1.7 * BALL * (1 + 0.4 * burst), 0, ball * 0.37, 3, glow, steel, FIRE.heat * flick * (1 + 0.5 * burst))
     if (!steel && level > 0) {
+      // While it stands, a soft white-gold bloom behind it: gone by the frame it leaves.
+      const stand = Math.max(0, 1 - went / CALM.bloomGone)
+      if (stand > 0) put(0, path[0]!, path[1]!, path[2]!, 0, 0, 0, CALM.bloom * BALL / 2, 0, 0.23, 12, level * stand, 0, 0, CALM.bloom)
       // Which way it goes, and how much it moves at all (0 standing, 1 from three balls a second).
       along(path, 0.05, B)
       const gx = path[0]! - B[0]
@@ -806,7 +830,7 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       }
       const k = Math.max(0, 1 - age / 0.3)
       if (k > 0) {
-        flashes.push([cx, cy, cz, 4.5 * BALL, k * 0.7, colour])
+        flashes.push([cx, cy, cz, 2 * BALL, k * 0.3, colour])
         ctx.light({ x: s.x, y: s.y, z: s.z0 + high, colour: [Math.min(1, colour[0]!), Math.min(1, colour[1]!), Math.min(1, colour[2]!)], power: WORKS.light * k, reach: 9 * BALL })
       }
     }
