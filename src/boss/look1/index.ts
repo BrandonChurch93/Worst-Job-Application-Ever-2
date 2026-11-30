@@ -321,6 +321,7 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
   object.add(figure)
   const kit = lookKit()
   const twins: THREE.Mesh[] = []
+  const keeps: THREE.Mesh[] = []
   const twinned = new Set<THREE.Mesh>()
   for (const g of [model.body, ...model.legs.flatMap((l) => [l.upper, l.lower, l.foot])]) {
     const solid: THREE.Mesh[] = []
@@ -330,16 +331,18 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
       if (me.isMesh && !twinned.has(me) && !own.isMeshBasicMaterial && !own.transparent) { twinned.add(me); solid.push(me) }
     })
     for (const me of solid) {
-      const twin = new THREE.Mesh(me.geometry, kit.through)
+      const keep = me.material === kit.button
+      const twin = new THREE.Mesh(me.geometry, keep ? kit.kept : kit.through)
       twin.userData.twin = true
-      twin.renderOrder = THROUGH.order
-      twin.userData.order = THROUGH.order
+      twin.renderOrder = keep ? THROUGH.kept.order : THROUGH.order
+      twin.userData.order = twin.renderOrder
       twin.visible = false
       me.add(twin)
-      twins.push(twin)
+      ;(keep ? keeps : twins).push(twin)
     }
   }
   let through = false
+  let keeping = false
   const lit = [kit.hull, kit.wing, kit.hatch, kit.bezel, kit.steel, kit.gunBody, kit.gunBase, kit.plateLight, kit.limb, kit.under]
   const floor = new Map<THREE.Material, number>([[kit.plateLight, LEGLIT], [kit.limb, LEGLIT]])
   const fx: Fx = makeFx(o, ctx.level ?? null)
@@ -353,8 +356,10 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
     const fin = view.finish ?? view.scorch
     beamEdge(p.shown ? p.lit : 0, p.blow, fin ? [fin.x0 - 960, 540 - fin.y0] : undefined)
     const inside = p.shown && p.gone > 0 ? p.lit : 0
-    beamThrough(inside)
+    const kept = !p.shown || p.gone <= 0 ? 0 : p.gone < 1 ? smooth(lin(p.gone, 0, 0.06)) : 1 - smooth(lin(p.after, THROUGH.kept.off[0], THROUGH.kept.off[1]))
+    beamThrough(inside, kept)
     if (inside > 0 !== through) { through = inside > 0; for (const t of twins) t.visible = through }
+    if (kept > 0 !== keeping) { keeping = kept > 0; for (const t of keeps) t.visible = keeping }
     fx.pose(view, p, light)
   }
   const dispose = (): void => {
