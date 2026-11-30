@@ -374,4 +374,14 @@ describe('the film sky and far ground', () => {
     expect(out).toBeGreaterThan(0)
     expect(kept).toBeGreaterThan(0)
   })
+  it('the strike at ROUND2 is answered where its foot goes down: a cold burst behind the rim for 2 frames, hidden by what stands in front of it', () => {
+    const own = BEYOND.bolt.at.find((s) => s.cue === 'ROUND2')!
+    const back = 'answer' in own ? own.answer : null
+    expect(back).not.toBeNull()
+    expect(back![2]).toBe(2)
+    expect(back![0]).toBeGreaterThan(BEYOND.land.flare * BEYOND.bolt.foot[0] * 10)
+    expect(back![1]).toBeGreaterThan(0)
+    expect(back![1]).toBeLessThan(1)
+    expect(BEYOND.bolt.at.filter((s) => 'answer' in s)).toHaveLength(1)
+  })
 })

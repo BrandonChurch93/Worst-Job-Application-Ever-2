@@ -38,7 +38,7 @@ export const BEYOND = {
   ember: { count: 320, size: [5, 13], rise: 900, life: [2.2, 5], colour: [1.6, 0.55, 0.08], most: 0.0055 },
   ash: { count: 420, size: [4, 10], fall: 1100, life: [5, 9], colour: [0.34, 0.33, 0.33] },
   // bolt: the strikes of lightning, which fall on the film's beats. seed: what a bolt's jagged way is drawn from, its own so that the way can be told before it is drawn. Widths are px of a picture `ref` high. Under a low lens (low: how low the lens at the least) the bolt is far lightning: a trunk from the cloud (high: its top at the most) down to a foot behind the arena's rim, of `pieces` straight pieces of unequal length that all run downward, each `bend` radians (from and to) off straight down and most of them to the other side than the one before, so that no turn doubles back, the whole leaning by up to `slant` of the height, each joint with its own brightness in `uneven`, between the turns small kinks (kink: how long a step is and how far it stands aside, shares of the height; most: the pieces drawn at the most), with `forks` short branches of `forkSteps` steps, `forkLong` of the height long, leaving at `forkTurn` radians from straight down, swaying by up to `forkSway` radians a step, thinner than the trunk (forkThin: their width as a share of the trunk's where they leave and where they end) and ending in the air (forkEnd: how far above the foot at the least, as a share of the height), the first of them a long one that leaves in the upper part (forkFar: its length as a share of the height and its turn from straight down, from and to); wide: the half width drawn, core: the half width of the hard white core, sharp: how far past its edge the core marks the picture as standing where the lens is sharp, so that the lens leaves it hard, the order those marks are drawn in, after all else, and the bit of the picture's stencil they use and give back; glow: the share of the halo, halo: its colour, colour: the core's. From above there is no trunk: tendrils run over the floor from the struck thing's foot (floor: how many, their steps, how long, how far to the side at the most as a share of the length, their half width, their core, their glow and colour). The strike: full for `full` frames, dark until frame `again[0]`, then at `again[1]` of its strength on the same way until `lives`; dies: how fast its flash on the room dies (s); top: how strongly the top of a struck thing is lit. The guards from above: how near the arrow and how near the boss's middle nothing strikes, how high a corner gun stands, the half side of its top. bar: where the health bar lies in a picture `wide` by `high`.
-  // at: each strike as a cue, the frames after it, whether it is a big one, and the things it may strike from above, the first that passes the guards: a pillar's top, a corner gun (gun.0 to gun.3 as the corners are listed), or a seam junction as page px. New strikes go at the end, since a strike's place in the list seeds its way. taper: on one strike, its trunk's width at the cloud and at the tip as shares of `wide`; tail: on one strike, the share of its long fork that is drawn, from the trunk. blind: the cues that keep the flash only under a low lens. rings: the far feet tried under a low lens, as radii round the page's middle with `round` places on each, `under` their height (below the floor, so the foot is hidden); those nearest `aim` of the picture's width come first (one share for each strike in turn), those under the health bar's row last. topAt: where the trunk's top lies in the picture, as shares of its height from the top: under the health bar's row, and out of the top beside it. foot: the size and the strength of the glow at a far foot as shares of the flare from above. seen: what a far bolt must pass on the lens of the film's shot table: its foot inside x and y (shares of the picture), every piece of the trunk and of its forks (each read in `fine` places) inside `out` of the width, not nearer the health bar than `gap`, a trunk that starts within `room` of the bar's sides taking the lower top, the trunk climbing at least `rise` of the picture's height, nothing inside the box the boss fills in the picture (boss: the radius and height of the drum that holds it, read in so many places round), nothing over the arrow (arrow: half width and height of its box, shares), in a picture `wide` to 1 high; deep: what the lens draws (its nearest at the least, how much nearer than its aim it starts and how much farther it ends). near: a strike at a pulse of the power-up falls beside the arrow: the feet tried under a low lens, as radii round the arrow with `round` places on each, on the floor; him: the radius and height of the drum that holds the arrow with his fists, read in so many places round, which no piece may cross in the picture (the health bar is not guarded for it: the bar is not in the film's fight); aim: where in the picture's width the foot is wanted, one share for each pulse in turn; room: the share of its flash the room takes, more than a far bolt's since it falls beside him. lit: its flash is full for so many frames, then fades to nothing over so many, with no second flicker. rim, high: the cool light it throws from its foot toward the arrow: how strong and how high (radians). own: the half width of the shadow the arrow throws away from it. splash: the cold light on the floor round its foot, so that the strike lights one place more than the rest: [its radius, how strong, how high over the floor it lies]. pool: what is tried from above after a strike's own list, begun at a different place for each strike. Where no far foot passes, the first thing the other guards let through takes the flash and no bolt is drawn.
+  // at: each strike as a cue, the frames after it, whether it is a big one, and the things it may strike from above, the first that passes the guards: a pillar's top, a corner gun (gun.0 to gun.3 as the corners are listed), or a seam junction as page px. New strikes go at the end, since a strike's place in the list seeds its way. taper: on one strike, its trunk's width at the cloud and at the tip as shares of `wide`; answer: on one strike under a low lens, the cold burst of light where its foot goes down behind the rim: how wide (px of a picture `ref` high), how strong, for how many frames, and how high over the floor it stands, hidden by whatever stands in front of it; tail: on one strike, the share of its long fork that is drawn, from the trunk. blind: the cues that keep the flash only under a low lens. rings: the far feet tried under a low lens, as radii round the page's middle with `round` places on each, `under` their height (below the floor, so the foot is hidden); those nearest `aim` of the picture's width come first (one share for each strike in turn), those under the health bar's row last. topAt: where the trunk's top lies in the picture, as shares of its height from the top: under the health bar's row, and out of the top beside it. foot: the size and the strength of the glow at a far foot as shares of the flare from above. seen: what a far bolt must pass on the lens of the film's shot table: its foot inside x and y (shares of the picture), every piece of the trunk and of its forks (each read in `fine` places) inside `out` of the width, not nearer the health bar than `gap`, a trunk that starts within `room` of the bar's sides taking the lower top, the trunk climbing at least `rise` of the picture's height, nothing inside the box the boss fills in the picture (boss: the radius and height of the drum that holds it, read in so many places round), nothing over the arrow (arrow: half width and height of its box, shares), in a picture `wide` to 1 high; deep: what the lens draws (its nearest at the least, how much nearer than its aim it starts and how much farther it ends). near: a strike at a pulse of the power-up falls beside the arrow: the feet tried under a low lens, as radii round the arrow with `round` places on each, on the floor; him: the radius and height of the drum that holds the arrow with his fists, read in so many places round, which no piece may cross in the picture (the health bar is not guarded for it: the bar is not in the film's fight); aim: where in the picture's width the foot is wanted, one share for each pulse in turn; room: the share of its flash the room takes, more than a far bolt's since it falls beside him. lit: its flash is full for so many frames, then fades to nothing over so many, with no second flicker. rim, high: the cool light it throws from its foot toward the arrow: how strong and how high (radians). own: the half width of the shadow the arrow throws away from it. splash: the cold light on the floor round its foot, so that the strike lights one place more than the rest: [its radius, how strong, how high over the floor it lies]. pool: what is tried from above after a strike's own list, begun at a different place for each strike. Where no far foot passes, the first thing the other guards let through takes the flash and no bolt is drawn.
   bolt: {
     ref: 1080, seed: 41, high: 1500, low: 0.3, pieces: [8, 14], bend: [0.28, 0.44], slant: 0.1, uneven: [0.5, 1], kink: [0.035, 0.004], most: 96, forks: [2, 4], forkSteps: 3, forkLong: [0.1, 0.2], forkTurn: [0.45, 0.85], forkSway: 0.3, forkFar: [0.4, 0.45, 0.7], forkThin: [0.5, 0.15], forkEnd: 0.12, wide: 10, core: 2, sharp: [0.25, 990, 128], glow: 0.2, halo: [2.6, 2.2, 8], colour: [3, 3.1, 3.5],
     floor: { count: 6, steps: 7, long: [70, 130], sway: 0.25, wide: 9, core: 1.5, glow: 0.24, colour: [5, 6.5, 10] },
@@ -52,7 +52,7 @@ export const BEYOND = {
       { cue: 'FORMED', after: 0, big: false, to: [[1368, 440], 'gun.3', 'gun.2', [1368, 655]] },
       { cue: 'SWEEP', after: -24, big: false, to: ['pillar.3', 'pillar.6', 'pillar.1', [745, 805]] },
       { cue: 'SLAM', after: 0, big: true, to: ['pillar.6', 'pillar.4', [1368, 655], [745, 805]] },
-      { cue: 'ROUND2', after: 0, big: false, to: ['gun.2', 'pillar.2', 'gun.1', [590, 650]] },
+      { cue: 'ROUND2', after: 0, big: false, to: ['gun.2', 'pillar.2', 'gun.1', [590, 650]], answer: [820, 0.4, 2, -30] },
       { cue: 'SPEAR', after: 0, big: false, to: [[770, 285], [598, 438], [590, 650], 'pillar.2', [745, 805]] },
       { cue: 'STAGE2', after: 0, big: true, to: [[1140, 300], 'pillar.5', 'gun.3', [1368, 655]] },
       { cue: 'STAGE2', after: 40, big: false, to: [[1140, 300], 'gun.1', [745, 805]] },
@@ -832,6 +832,12 @@ export function makeBeyond(seed: number): Beyond {
   flare.frustumCulled = false
   flare.renderOrder = flare.userData.order = 33
   flare.visible = false
+  const answerMat = flareStuff()
+  answerMat.depthTest = true
+  const answer = new THREE.Points(flareGeo, answerMat)
+  answer.frustumCulled = false
+  answer.renderOrder = answer.userData.order = 33
+  answer.visible = false
   const splashMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
     uniforms: { uK: { value: 0 }, uColour: { value: v3(BEYOND.bolt.colour) } },
@@ -853,6 +859,7 @@ export function makeBeyond(seed: number): Beyond {
     return size.y / BEYOND.bolt.ref
   }
   flare.onBeforeRender = (renderer): void => { flareMat.uniforms.uPx!.value = px(renderer) }
+  answer.onBeforeRender = (renderer): void => { answerMat.uniforms.uPx!.value = px(renderer) }
   {
     const c = BEYOND.cone, bx = FALLEN.x - PAGE.w / 2, by = PAGE.h / 2 - FALLEN.y
     coneLine.put(0, [bx + c.from[0], by + c.from[1], c.from[2]], [bx - c.from[0] * c.past, by - c.from[1] * c.past, -c.from[2] * c.past], c.wide[0], c.wide[1], 0, 1)
@@ -930,7 +937,7 @@ export function makeBeyond(seed: number): Beyond {
   embers.onBeforeRender = sized(emberMat)
   ash.onBeforeRender = sized(ashMat)
 
-  object.add(sky, bed, plates, shadows, ash, embers, veil, cone, lit, splash, bolt, flare, boltMark, boltDeep)
+  object.add(sky, bed, plates, shadows, ash, embers, veil, cone, lit, splash, bolt, answer, flare, boltMark, boltDeep)
 
   const pose = (view: BossView, low: number): void => {
     const t = view.time
@@ -1043,6 +1050,13 @@ export function makeBeyond(seed: number): Beyond {
     else flare.position.set(tx, ty, tz + 6)
     flareMat.uniforms.uWide!.value = BEYOND.land.flare * (down ? bo.foot[0] : 1)
     flareMat.uniforms.uK!.value = BEYOND.land.gain * glows * (down ? bo.foot[1] : 1)
+    const struckAt = bo.at[called.n], back = struckAt && 'answer' in struckAt ? struckAt.answer : null
+    answer.visible = back !== null && bolt.visible && down && age < back[2]!
+    if (back !== null && answer.visible) {
+      answer.position.set(fx, fy, back[3]!)
+      answerMat.uniforms.uWide!.value = back[0]!
+      answerMat.uniforms.uK!.value = back[1]!
+    }
     splash.visible = beside && flash.k > 0
     if (splash.visible) {
       splash.position.set(fx, fy, bo.near.splash[2])
@@ -1145,7 +1159,7 @@ export function makeBeyond(seed: number): Beyond {
     object,
     pose,
     dispose(): void {
-      for (const m of [skyMat, bedMat, veilMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, litMat, splashMat]) m.dispose()
+      for (const m of [skyMat, bedMat, veilMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
       for (const g of [sky.geometry, bed.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
       tex.dispose()
     }
