@@ -174,18 +174,19 @@ function duskStuff(): THREE.ShaderMaterial {
   })
 }
 
+// Half the room between the two palms and inside the fingers, in the figure's own px: the white middle of the ball is no larger.
+const CAGE = 9
 // px behind the beam's root, away from a low lens, at which the fire's flare stands: the hands are in front of it and hide it.
 const FLARE_BACK = 34
 
 function ballStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...add,
-    depthTest: false,
-    uniforms: { uTime: { value: 0 }, uGlow: { value: 0 }, uCore: { value: 0.2 }, uAim: { value: new THREE.Vector2(1, 0) }, uRays: { value: 1 }, uSize: { value: 1 }, uWarm: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uGlow: { value: 0 }, uCore: { value: 0.2 }, uHalo: { value: 0.2 }, uAim: { value: new THREE.Vector2(1, 0) }, uRays: { value: 1 }, uSize: { value: 1 }, uWarm: { value: 0 } },
     // It faces whoever looks at it.
     vertexShader: /* glsl */ `uniform float uSize; varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0) + vec4(position.xy * uSize, 0.0, 0.0)); }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime; uniform float uGlow; uniform float uCore; uniform vec2 uAim; uniform float uRays; uniform float uWarm;
+      uniform float uTime; uniform float uGlow; uniform float uCore; uniform float uHalo; uniform vec2 uAim; uniform float uRays; uniform float uWarm;
       varying vec2 vUv;
       ${NOISE}
       void main() {
@@ -194,7 +195,7 @@ function ballStuff(): THREE.ShaderMaterial {
         vec2 d = p / max(r, 1e-4);
         float core = smoothstep(uCore, uCore * 0.6, r);
         float rim = smoothstep(uCore * 1.5, uCore * 0.9, r);
-        float halo = exp(-r * r / (uCore * uCore * 5.0));
+        float halo = exp(-r * r / (uHalo * uHalo * 5.0));
         // Thin streaks that leave the ball, more of them the way it will go.
         float thin = pow(vn(d * 7.0 + uTime * vec2(1.3, -0.9)), 9.0) * 1.6 + pow(vn(d * 19.0 - uTime * vec2(0.8, 1.7) + 4.0), 12.0) * 1.4;
         float fore = 0.45 + 0.55 * smoothstep(-0.4, 0.9, dot(d, uAim));
@@ -627,10 +628,12 @@ export function makeFinishFx(): FinishFx {
       u.uTime!.value = time
       const g = fx.lens?.glare ?? 0
       u.uGlow!.value = Math.max(Math.min(1.5, b.glow * 1.25), 1.5 * g)
-      u.uCore!.value = 0.07 + 0.55 * g
       // Few rays while it is held at the hip: they would cross the figure.
       u.uRays!.value = 0.1 + 0.25 * Math.min(1, b.glow)
       u.uSize!.value = b.size * 11 + (CAMERA.flash * big - b.size * 11) * g
+      // The white middle stays inside the cage of the fingers, whatever the glare of a cut does to the glow round it.
+      u.uHalo!.value = 0.07 + 0.55 * g
+      u.uCore!.value = Math.min(0.07 + 0.55 * g, (CAGE * big * 2) / (u.uSize!.value as number))
       ball.position.set(b.x - 960, 540 - b.y, b.z + b.size * 0.3)
       light?.({ x: b.x, y: b.y, z: b.z + 6, colour: COLD, power: 0.2 + 1.0 * b.glow, reach: 170 + 110 * b.glow, shadow: true })
     }
@@ -688,10 +691,11 @@ export function makeFinishFx(): FinishFx {
       const f = flareMat.uniforms
       f.uTime!.value = time * 1.7
       f.uGlow!.value = Math.min(1.4, b.open * 1.4)
-      f.uCore!.value = 0.1
       f.uRays!.value = 1
       ;(f.uAim!.value as THREE.Vector2).set(Math.cos(b.aim), -Math.sin(b.aim))
       f.uSize!.value = big * (120 + 70 * b.power) * (0.5 + 0.5 * b.open) * (1 + 1.6 * Math.exp(-b.age * 9))
+      f.uHalo!.value = 0.1
+      f.uCore!.value = Math.min(0.1, (CAGE * big * 2) / (f.uSize!.value as number))
       flare.position.set(b.x - 960, 540 - b.y, b.z + 2)
       const low = fx.lens && fx.lens.low > 0.5 ? fx.lens : null
       flareMat.depthTest = low !== null
