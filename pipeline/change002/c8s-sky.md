@@ -161,3 +161,11 @@ Decisions:
 - The blown ring: rim lit harder, the bank behind it darker; the beam's light reaches further round on the underside of the clouds (`dome2.under`).
 
 Tests: c8s-sky has one new test, "draws a thin bolt that is full for a frame or two with a short afterglow, a small hot point, and tendrils that stay clear of the arrow". None removed.
+
+## DARK to ARRIVAL deeper (ruling on r2-long)
+
+STATED by the Builder: at 7638 it is still a page, not a dark room; about a quarter of the page's light by 7620, held to 7644.
+
+Decision: two keys in `ROOM.keys`: 24 frames before ARRIVAL and ARRIVAL itself at 0.81, which leaves 0.25 of the room's lights. FORMED stays 0.62, because the dusk at 8000 is taken: so the room comes up a little while the boss forms (7644 to 7819). Said in the mail.
+
+Test changed: c8s-roomlight "never brightens from DARK to a second after STAGE2, and stays between 0 and 1" is now "never brightens from DARK to ARRIVAL nor from FORMED to a second after STAGE2, is a quarter of the light from 24 frames before ARRIVAL, and stays between 0 and 1".
