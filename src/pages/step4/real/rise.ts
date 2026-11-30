@@ -1,5 +1,6 @@
 // What the power-up's gold lights round the figure: the floor, the near pane, the shield and the boss's near side, and the ring that runs out at the burst.
 import * as THREE from 'three'
+import { CUE, filmFrameNow } from '../../../boss/film/cues'
 import { finishState, powerPlan, standTilt } from '../../../boss/finish/index'
 import { ringAt } from '../../../boss/rise'
 import { GUARD, RISE_LIGHT as L, SOLID } from '../../../boss/tune'
@@ -22,6 +23,8 @@ export interface RiseLight {
 
 const clamp01 = (u: number): number => Math.min(1, Math.max(0, u))
 
+export const FILM_RING = { frames: 12 } as const
+
 export function riseLight(): RiseLight | null {
   const i = finishNow()
   const pw = i?.power
@@ -32,7 +35,8 @@ export function riseLight(): RiseLight | null {
   const level = clamp01((s.fx.aura - L.none) / (1 - L.none)) * flick * (s.fx.spill ?? 1)
   const x = s.pose.x
   const y = s.pose.y
-  const since = i.time - pw.at - powerPlan(pw).end
+  const film = filmFrameNow()
+  const since = film === null ? i.time - pw.at - powerPlan(pw).end : ((film - CUE.POWERUP) / FILM_RING.frames) * L.ring.seconds
   const radius = ringAt(since)
   const ring = radius !== null ? { radius, strength: L.ring.most * (1 - since / L.ring.seconds) } : null
   const lamps: Emitter[] = []

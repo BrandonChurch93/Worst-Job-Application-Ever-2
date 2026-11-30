@@ -3,7 +3,7 @@ import { hash01 } from '../../core/random'
 import { STAND, type StandPose } from './rig'
 
 // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px round the flat arrow, `stand` round the standing figure. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest, and the widest is three times the narrowest. `shin`: how high a tongue between the lens and the figure stands. `line`: the ring's bright band. `glow`: the light behind the figure, its share of the figure's height and its strength.
-export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [150, 18] as const, wide: 30, shin: 26, line: 4.5, wash: 0.1, glow: [0.9, 0.6] as const, seed: 5209 } as const
+export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [112, 18] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [1, 0.95] as const, seed: 5209 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -116,8 +116,8 @@ function glowStuff(): THREE.ShaderMaterial {
       void main() {
         float x = (vUv.x - 0.5) * 2.0;
         float y = (vUv.y - 0.12) / 0.88;
-        float across = exp(-x * x * mix(5.0, 2.6, uFlash)) * smoothstep(1.0, 0.6, abs(x));
-        float up = y < 0.0 ? smoothstep(-0.136, 0.0, y) : pow(max(0.0, 1.0 - y), mix(1.5, 0.8, uFlash));
+        float across = exp(-x * x * mix(3.6, 2.6, uFlash)) * smoothstep(1.0, 0.6, abs(x));
+        float up = y < 0.0 ? smoothstep(-0.136, 0.0, y) : pow(max(0.0, 1.0 - y), mix(1.05, 0.8, uFlash));
         float a = across * up * min(1.0, uK + uFlash);
         if (a < 0.004) discard;
         vec3 col = mix(vec3(2.3, 1.55, 0.45), vec3(2.7, 2.5, 1.9), clamp(across * up * (0.75 + uFlash), 0.0, 1.0));
@@ -188,7 +188,7 @@ export function makeFlame(): Flame {
         fa[j * 3 + 1] = cy + Math.sin(ph) * r * off
         fa[j * 3 + 2] = z
         const tall = small ? 5 + 7 * pick : FLAME.tall[1] + (FLAME.tall[0] - FLAME.tall[1]) * Math.pow(pick, 1.25)
-        sa[j * 4] = (0.45 + 0.55 * Math.min(1, tall / 60)) * (0.6 + 1.2 * hash01(i, small ? 8 : 7, FLAME.seed)) * FLAME.wide
+        sa[j * 4] = (0.45 + 0.55 * Math.min(1, tall / 60)) * (0.55 + 1.1 * hash01(i, small ? 8 : 7, FLAME.seed)) * FLAME.wide
         sa[j * 4 + 1] = tall * high
         sa[j * 4 + 2] = seed + (small ? 0.37 : 0.61)
         sa[j * 4 + 3] = (hash01(i, 5, FLAME.seed) < 0.5 ? -1 : 1) * (0.5 + 0.5 * hash01(i, 6, FLAME.seed))
