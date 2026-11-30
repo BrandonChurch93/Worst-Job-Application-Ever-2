@@ -204,7 +204,7 @@ export function shoulderOf(p: StandPose, i: 0 | 1): V3 {
 }
 
 // The two hands as one jaw, in the figure's plane: what they hold (`at`, the point between the two palms), which way the palms face (`face`, a unit vector), the two wrists, and for each hand which way its fingers point and its back faces. Null when the hands are not joined at all.
-export function jawOf(p: StandPose): { at: V3; face: V3; wrists: [V3, V3]; along: [V3, V3]; back: [V3, V3]; share: number; claw: number } | null {
+export function jawOf(p: StandPose): { at: V3; face: V3; wrists: [V3, V3]; along: [V3, V3]; back: [V3, V3]; share: number; claw: number; hold: number } | null {
   const share = clamp01(p.jaw ?? 0)
   if (share <= 0) return null
   const gape = p.gape ?? 0
@@ -222,7 +222,7 @@ export function jawOf(p: StandPose): { at: V3; face: V3; wrists: [V3, V3]; along
   const at = mix3(p.hands[0], p.hands[1], 0.5)
   const hand = (up: number): V3 => [at[0] - dx * STAND.jaw[0], at[1] + up * half, at[2] - dz * STAND.jaw[0]]
   return {
-    at, face: [dx, 0, dz], share, claw: STAND.jaw[5] + (1 - STAND.jaw[5]) * clamp01((1.4 - gape) / 0.5),
+    at, face: [dx, 0, dz], share, hold: open, claw: STAND.jaw[5] + (1 - STAND.jaw[5]) * clamp01((1.4 - gape) / 0.5),
     wrists: [mix3(p.hands[0], hand(1), share), mix3(p.hands[1], hand(-1), share)],
     along: [[cg * ox, sg, cg * oz], [cl * ox, -sl, cl * oz]],
     back: [[-sg * ox, cg, -sg * oz], [-sl * ox, -cl, -sl * oz]]

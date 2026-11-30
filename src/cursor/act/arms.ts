@@ -91,9 +91,12 @@ function parts() {
   return shared
 }
 
-export interface Turned { along: [number, number, number]; back: [number, number, number]; share: number; claw: number }
+export interface Turned { along: [number, number, number]; back: [number, number, number]; share: number; claw: number; hold?: number }
 // A turned hand is an open glove: a flatter palm and four fingers about as long as the palm is wide, side by side in a small fan, the thumb out to the side. `claw` curls them, and the whole hand is `size` larger. The fourth finger is nothing on a hand that is not turned.
 const GLOVE = { size: 1.25, palm: [1.28, 1.12, 0.62], thin: 1, curl: 0.45, tip: 0.55, thumb: 0.4, thumbAt: [5.6, 2], thumbOut: -0.95, thumbLong: 1.1 }
+
+// The two-handed hold of the standing figure, as looked up: the fingers lie close together and bend as if round a ball. For each number, first the charge at the hip (`hold` 0), then the fire (`hold` 1): how much of the glove's fan the four fingers keep, how much of it the thumb keeps, and how much further the fingers bend at the root, at the tip, and the thumb, radians. A turned hand that is given no `hold` is the glove as it was.
+export const HOLD = { fan: [0, 0], thumb: [0.45, 0.6], root: [0.3, 0.12], tip: [0.45, 0.25], in: [0.35, 0.25] }
 
 interface Finger { base: THREE.Object3D; tip: THREE.Object3D; x: number; y: number; open: number; shut: number; long: number; thumb: boolean; gx: number; gy: number; fan: number; glong: number; extra: boolean }
 
@@ -321,6 +324,11 @@ class Limb {
     const g = turned ? Math.min(1, Math.max(0, turned.share)) : 0
     const size = (0.25 + 0.75 * Math.min(1.15, Math.max(0, grown))) * HAND_SCALE * (1 + FIST * grip) * glove
     this.hand.scale.setScalar(size * (1 + (GLOVE.size - 1) * g))
+    const held = turned && turned.hold !== undefined ? g : 0
+    const fired = Math.min(1, Math.max(0, turned?.hold ?? 0))
+    const of = (n: number[]): number => n[0]! + (n[1]! - n[0]!) * fired
+    const fan = 1 + (of(HOLD.fan) - 1) * held
+    const thumbFan = 1 + (of(HOLD.thumb) - 1) * held
     const w = this.wrap
     const v = 1 - w
     this.palm.scale.set(1 + (GLOVE.palm[0]! - 1) * g, 1 + (GLOVE.palm[1]! - 1) * g, 1 + (GLOVE.palm[2]! - 1) * g)
@@ -333,13 +341,13 @@ class Limb {
       if (f.thumb) {
         const out = splay * v + WRAP.turn * this.side * w
         f.base.position.set(x * v + WRAP.thumb[0]! * this.side * w, y * v + WRAP.thumb[1]! * w, -0.4 * grip * v + WRAP.thumb[2]! * w)
-        f.base.rotation.set(-0.9 * grip * v - WRAP.flat * w - GLOVE.thumb * claw, -0.5 * grip * this.side * v, out + (f.fan - out) * g)
-        f.tip.rotation.x = (-0.9 * grip - 0.1) * v - WRAP.flat * w - GLOVE.thumb * claw
+        f.base.rotation.set(-0.9 * grip * v - WRAP.flat * w - GLOVE.thumb * claw - of(HOLD.in) * held, -0.5 * grip * this.side * v, out + (f.fan * thumbFan - out) * g)
+        f.tip.rotation.x = (-0.9 * grip - 0.1) * v - WRAP.flat * w - GLOVE.thumb * claw - of(HOLD.in) * held
       } else {
         const out = splay * (1 - 0.6 * clench * grip)
         f.base.position.set(x, y, WRAP.under * w)
-        f.base.rotation.set((-(HAND.curl + 1.15 * clench) * grip - 0.14) * v - WRAP.dive * w - GLOVE.curl * claw, 0, out + (f.fan - out) * g)
-        f.tip.rotation.x = (-(HAND.knuckle + 1.1 * clench) * grip - 0.22) * v - WRAP.tip * w - GLOVE.tip * claw
+        f.base.rotation.set((-(HAND.curl + 1.15 * clench) * grip - 0.14) * v - WRAP.dive * w - GLOVE.curl * claw - of(HOLD.root) * held, 0, out + (f.fan * fan - out) * g)
+        f.tip.rotation.x = (-(HAND.knuckle + 1.1 * clench) * grip - 0.22) * v - WRAP.tip * w - GLOVE.tip * claw - of(HOLD.tip) * held
       }
     }
     this.hand.updateMatrixWorld(true)

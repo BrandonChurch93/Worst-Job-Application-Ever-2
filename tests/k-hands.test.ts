@@ -164,4 +164,34 @@ describe('the two hands of the standing arrow as one jaw', () => {
     for (const k of [0, 1, 2, 4]) expect(glove.fingers[k]! / plain.fingers[0]!).toBeGreaterThan(1.04)
     expect(glove.palm.z / glove.palm.x).toBeLessThan(0.5)
   })
+
+  it('holds the fingers close together and bent as if round a ball in the charge and at the fire, by numbers of the hold alone: a turned hand that is given no hold is the glove as it was', () => {
+    expect(jawOf(POSES.charge0)!.hold).toBe(0)
+    expect(jawOf(POSES.charge1)!.hold).toBe(0)
+    expect(jawOf(POSES.fire)!.hold).toBe(1)
+    expect(jawOf(POSES.fireOver)!.hold).toBe(1)
+    for (const pose of [POSES.ready, POSES.power, POSES.spent, POSES.knees, POSES.fistUp]) expect(jawOf(pose)).toBeNull()
+    const fingers = (hold: number | undefined): THREE.Vector3[] => {
+      const arms = makeArms!()
+      const one = { along: [0, 1, 0] as [number, number, number], back: [0, 0, 1] as [number, number, number], share: 1, claw: 1, ...(hold === undefined ? {} : { hold }) }
+      arms.turned = [one, one]
+      arms.apply([new THREE.Vector3(-10, 0, 0), new THREE.Vector3(10, 0, 0)], [new THREE.Vector3(-40, 20, 5), new THREE.Vector3(40, 20, 5)], { grip: [0, 0], strain: 0, time: 0 })
+      const joints = (arms.root.children.filter((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[]).find((m) => m.count === 20)!
+      const m = new THREE.Matrix4()
+      const out = [0, 2, 4, 8].map((k) => { joints.getMatrixAt(k, m); return new THREE.Vector3().setFromMatrixColumn(m, 1).normalize() })
+      arms.dispose()
+      return out
+    }
+    const widest = (v: THREE.Vector3[]): number => Math.max(...v.map((a) => Math.max(...v.map((b) => a.angleTo(b)))))
+    const glove = fingers(undefined)
+    expect(widest(glove)).toBeGreaterThan(0.3)
+    expect(glove[0]!.y).toBeGreaterThan(0.75)
+    for (const hold of [0, 1]) {
+      const held = fingers(hold)
+      expect(widest(held)).toBeLessThan(1e-6)
+      expect(held[0]!.y).toBeLessThan(glove[0]!.y - 0.05)
+      expect(held[0]!.y).toBeGreaterThan(0.5)
+    }
+    expect(fingers(0)[0]!.y).toBeLessThan(fingers(1)[0]!.y)
+  })
 })
