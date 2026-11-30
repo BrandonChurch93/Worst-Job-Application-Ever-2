@@ -102,8 +102,8 @@ export function thirdThrow(): Throw {
 // The first round, lost: seconds and px of what follows the first hit.
 export const LOST = {
   toss: 0.2, tossHigh: 90, tossFar: 28, stop: [256, 384] as const, flat: 1.35,
-  tryUp: 0.25, tryHold: 0.22, tryDown: 0.15, tryHigh: 0.16, still: 0.85, up: 0.2, bowed: 0.3, shakes: 0.09, askew: 0.3,
-  twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6, spent: 0.06, turn: [0, 0.2] as const, home: [0.4, 1] as const
+  tryUp: 0.25, tryHold: 0.22, tryDown: 0.15, tryHigh: 0.16, still: 0.85, up: 0.2, bowed: 0.3, shakes: 0.09, askew: -0.7,
+  twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6, spent: 0.06, turn: [0.4, 0.6] as const, home: [0.4, 1] as const, breath: [1.3, 0.2, 0.04, 0.3] as const, start: [0.1, 0.5, 0.45] as const
 } as const
 const HEAD = Math.atan2(-0.912, -0.409)
 const facing = (dx: number, dy: number): number => Math.atan2(dy, dx) - HEAD
@@ -135,7 +135,7 @@ function lostOf(t: number): Acted {
   }
   const lie1 = hurlOf(9, first).spin
   const boss = facing(PLACES.boss[0] - stop[0], PLACES.boss[1] - stop[1])
-  const lie2 = boss + TAU * Math.round((lie1 + Math.PI - boss) / TAU) + L.askew
+  const lie2 = TAU * Math.round((lie1 + Math.PI) / TAU) + L.askew
   if (t < at('HIT2')) {
     const k = (t - toss) / L.toss
     return { ...NONE, own: 1, cx: mix(first.to[0], stop[0], k), cy: mix(first.to[1], stop[1], k), z: L.tossHigh * arc(k), spin: mix(lie1, lie2, k), squash: 1 + 0.1 * arc(k) }
@@ -144,13 +144,13 @@ function lostOf(t: number): Acted {
   const try1 = try0 + L.tryUp
   const held = try1 + L.tryHold
   const try2 = held + L.tryDown
-  const up0 = turn
+  const up0 = turn + L.turn[0]
   const up1 = up0 + L.up
   const landed = ramp(t, at('HIT2'), at('HIT2') + 0.04)
   const first1 = t < try1 ? smooth(ramp(t, try0, try1)) : t < held ? 1 : 1 - ramp(t, held, try2) ** 2
   const rise = smooth(ramp(t, up0, up1))
   const lift = t < up0 ? first1 * L.tryHigh : rise
-  const round = lie2 - L.askew
+  const round = boss + TAU * Math.round((lie2 - boss) / TAU)
   const turned = smooth(ramp(t, turn + L.turn[0], turn + L.turn[1]))
   const wind = -0.22 * pulse(t, turn + L.turn[0], 0.14)
   const twitch = pulse(t, at('HIT2') + L.twitch, 0.14)
@@ -158,6 +158,9 @@ function lostOf(t: number): Acted {
   const bowed = L.bowed * smooth(ramp(t, try0, try1)) * (1 - turned)
   const shake = t >= try0 && t < up1 + 0.2 ? Math.sin(t * 61) * L.shakes * Math.max(first1 * (t < up0 ? 1 : 0), arc(ramp(t, up0, up1 + 0.2))) : 0
   const stretch = t > up1 ? -L.spent : 0
+  const lives = smooth(ramp(t, try2, try2 + L.breath[3])) * (1 - smooth(ramp(t, turn - L.breath[3], turn)))
+  const breath = lives * (0.5 - 0.5 * Math.cos((TAU * (t - try2)) / L.breath[0]) + 0.12 * Math.sin(t * 9.1))
+  const heard = ramp(t, at('MUSIC'), at('MUSIC') + L.start[0]) * (1 - smooth(ramp(t, at('MUSIC') + L.start[0], at('MUSIC') + L.start[1])))
   const flatness = landed * (1 - smooth(ramp(t, try0, try1)))
   const dust = t < at('HIT2') + 0.55 ? (t - at('HIT2')) / 0.55 : t >= try2 && t < try2 + 0.5 ? (t - try2) / 0.5 : -1
   return {
@@ -166,7 +169,7 @@ function lostOf(t: number): Acted {
     z: config.scale.heights.cursorHover * mix(mix(lift * 2, L.low, rise), 1, turned),
     spin: mix(way, round, turned) + wind + shake,
     squash: 1 - 0.3 * pulse(t, at('HIT2'), 0.08) + 0.06 * twitch + stretch * (1 - turned) - 0.12 * pulse(t, turn + L.turn[0] - 0.04, 0.12) - 0.1 * pulse(t, try2, 0.08),
-    scale: mix(1, L.flat, flatness), bend: Math.max(bowed, L.bend * rise * (1 - turned)), flat: flatness, peel: t < up0 ? 0 : arc(rise) * 0.8, rear: t < up0 ? first1 * (0.9 + 0.1 * Math.sin(t * 80) * ramp(t, try1 - 0.05, try1)) : 0, dust,
+    scale: mix(1, L.flat, flatness), bend: Math.max(bowed + L.breath[2] * breath, L.bend * rise * (1 - turned)), flat: flatness, peel: t < up0 ? 0 : arc(rise) * 0.8, rear: t < up0 ? Math.max(first1 * (0.9 + 0.1 * Math.sin(t * 80) * ramp(t, try1 - 0.05, try1)), L.breath[1] * breath + L.start[2] * heard) : 0, dust,
     still: ((t >= at('HIT2') + 0.06 && t < try0) || (t >= try2 + 0.04 && t < up0)) && twitch <= 0
   }
 }
@@ -185,6 +188,21 @@ function thirdOf(t: number): Acted {
   return { ...NONE, own: 1 - smooth(ramp(u, up1, up1 + T.home)), cx: o.cx, cy: o.cy, z: low, spin: mix(o.spin, ahead(o.spin, 0, 0) - TAU, rise) + shake, squash: o.squash - 0.06 * (1 - rise) * ramp(u, restAfter(w), restAfter(w) + 0.1), dust: o.dust, bend: 0.4 * arc(rise), still: u > restAfter(w) && u < up0 }
 }
 export const thirdEnds = (): number => at('HIT3') + THIRD.fly + SHARE.drop + 0.1 + THIRD.still + THIRD.up + THIRD.home
+
+// How the beaten arrow lies as the turn comes: its spin, between minus and plus half a turn. The film's figure gets up from it.
+export function lyingSpin(): number {
+  const a = lostOf(at('TURN') - 1 / SCENE.fps).spin
+  return Math.atan2(Math.sin(a), Math.cos(a))
+}
+
+// Where its tip is as it lies there, page px, and how high the floor carries it: for the figure that gets up from there.
+export function lyingTip(): V2 {
+  const o = lostOf(at('TURN') - 1 / SCENE.fps)
+  const c = Math.cos(o.spin)
+  const s = Math.sin(o.spin)
+  return [o.cx - (CENTRE[0] * c - CENTRE[1] * s) * o.scale, o.cy - (CENTRE[0] * s + CENTRE[1] * c) * o.scale]
+}
+export const lyingHigh = (): number => 2
 
 export function actOf(m: Marks): Acted {
   const t = m.t
