@@ -76,6 +76,8 @@ export interface StandPose {
   jaw?: number
   gape?: number
   bear?: number
+  // 0 to 1: both arms are pulled straight from shoulder to wrist. It comes on in the first half of a move toward it.
+  taut?: number
   // The soles of the feet in the figure's plane (the ankle is over it), which way each shoe points (1 right, -1 left), its pitch in radians (toe down positive) and which way each knee bows (1 right, -1 left).
   feet: [V2, V2]
   toes: V2
@@ -106,11 +108,11 @@ export const POSES = {
   coil: P([2, 20], 0.3, [[-42, 34, 13], [-24, 16, 14]], [0.3, 0.3], [[-29, 0], [33, 0]], { strain: 0.6, stretch: 0.93, jaw: 1, gape: 0.95, bear: 2.75 }),
   // The pose sheet's third figure: back leg stretched, both open hands pushed forward, wrists together.
   // The ball in front at both hands, toward the target, before the beam leaves: the thrust held.
-  aim: P([9, 24], -0.12, [[50, 32, 14], [53, 24, 15]], [0.25, 0.25], [[-37, 0], [25, 0]], { strain: 0.8, stretch: 1.0, knees: [-1, 1], pitch: [0.15, 0], rise: 0.8, puff: 0.15, jaw: 1, gape: 1.35, bear: 0 }),
+  aim: P([9, 24], -0.12, [[50, 32, 14], [53, 24, 15]], [0.25, 0.25], [[-37, 0], [25, 0]], { strain: 0.8, stretch: 1.0, knees: [-1, 1], pitch: [0.15, 0], rise: 0.8, puff: 0.15, jaw: 1, gape: 1.35, bear: 0, taut: 1 }),
   // It leans back from the blast (`rise` under 1): seen from straight above the white face shows more of its height, and the chest is puffed.
-  fire: P([10, 25], -0.2, [[58, 30, 14], [60, 22, 15]], [0, 0], [[-39, 0], [24, 0]], { strain: 1, stretch: 1.04, knees: [-1, 1], pitch: [0.25, 0], rise: 0.6, puff: 0.3, jaw: 1, gape: 1.45, bear: 0 }),
+  fire: P([10, 25], -0.2, [[58, 30, 14], [60, 22, 15]], [0, 0], [[-39, 0], [24, 0]], { strain: 1, stretch: 1.04, knees: [-1, 1], pitch: [0.25, 0], rise: 0.6, puff: 0.3, jaw: 1, gape: 1.45, bear: 0, taut: 1 }),
   // The thrust a hand's width too far, for the overshoot.
-  fireOver: P([15, 25], -0.3, [[66, 31, 14], [68, 23, 15]], [0, 0], [[-39, 0], [24, 0]], { strain: 1, stretch: 1.08, pitch: [0.3, 0], rise: 0.6, puff: 0.3, jaw: 1, gape: 1.45, bear: 0 }),
+  fireOver: P([15, 25], -0.3, [[66, 31, 14], [68, 23, 15]], [0, 0], [[-39, 0], [24, 0]], { strain: 1, stretch: 1.08, pitch: [0.3, 0], rise: 0.6, puff: 0.3, jaw: 1, gape: 1.45, bear: 0, taut: 1 }),
   // After the beam: arms hanging, body slumped.
   spent: P([2, 27], -0.2, [[-37, 24, 5], [47, 23, 5]], [0, 0], [[-13, 0], [15, 0]], { stretch: 0.97 }),
   // On its knees: the shins lie on the ground behind.
@@ -153,7 +155,8 @@ export function mixPose(a: StandPose, b: StandPose, t: number): StandPose {
     pitch: [lerp(a.pitch[0], b.pitch[0], s), lerp(a.pitch[1], b.pitch[1], s)],
     knees: [lerp(a.knees[0], b.knees[0], s), lerp(a.knees[1], b.knees[1], s)],
     tuck: lerp(a.tuck ?? 0, b.tuck ?? 0, s),
-    jaw: lerp(a.jaw ?? 0, b.jaw ?? 0, s), gape: lerp(a.gape ?? b.gape ?? 0, b.gape ?? a.gape ?? 0, s), bear: lerp(a.bear ?? b.bear ?? 0, b.bear ?? a.bear ?? 0, s)
+    jaw: lerp(a.jaw ?? 0, b.jaw ?? 0, s), gape: lerp(a.gape ?? b.gape ?? 0, b.gape ?? a.gape ?? 0, s), bear: lerp(a.bear ?? b.bear ?? 0, b.bear ?? a.bear ?? 0, s),
+    taut: (a.taut ?? 0) + ((b.taut ?? 0) - (a.taut ?? 0)) * ((b.taut ?? 0) > (a.taut ?? 0) ? clamp01(s * 2) : s)
   }
 }
 

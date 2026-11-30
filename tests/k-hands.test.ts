@@ -43,4 +43,21 @@ describe('the two hands of the standing arrow as one jaw', () => {
     expect(finishState(at(M.fire + 0.4)).pose.bear).toBeCloseTo(0, 6)
     expect(finishState(at(M.fire + 0.4)).pose.gape!).toBeGreaterThan(1.3)
   })
+
+  it('pulls both arms straight within three frames of the thrust and keeps them straight while the beam burns', () => {
+    const taut = (t: number): number => finishState(at(t)).pose.taut ?? 0
+    let first = -1
+    let full = -1
+    for (let f = 0; f < 40 && full < 0; f++) {
+      const k = taut(M.thrust + f / 60)
+      if (k > 0 && first < 0) first = f
+      if (k > 0.999) full = f
+    }
+    expect(first).toBeGreaterThanOrEqual(0)
+    expect(full - first).toBeLessThanOrEqual(3)
+    for (let t = M.thrust + full / 60; t <= M.end; t += 1 / 60) expect(taut(t)).toBeGreaterThan(0.999)
+    expect(taut(M.charge + 2)).toBe(0)
+    expect(taut(M.end + 0.6)).toBe(0)
+    for (const p of [POSES.lying, POSES.ready, POSES.power, POSES.charge1, POSES.coil, POSES.spent, POSES.knees]) expect((p as { taut?: number }).taut ?? 0).toBe(0)
+  })
 })
