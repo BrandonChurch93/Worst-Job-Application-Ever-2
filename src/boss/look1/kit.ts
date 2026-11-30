@@ -297,6 +297,22 @@ let look: LookKit | null = null
 
 export const UNDERLIT = { reach: 110, strength: 0.2 } as const
 
+export const bossMetals = (k: LookKit): THREE.MeshPhysicalMaterial[] => [k.hull, k.wing, k.hatch, k.plate, k.plateLight, k.steel, k.under, k.bezel, k.pin]
+export const bossRim = { value: 0 }
+export const RIM = { colour: [0.46, 0.44, 0.86], power: 3.4, strength: 2.4, side: 0.22 } as const
+export function rimlit<T extends THREE.MeshStandardMaterial>(material: T): T {
+  const before = material.onBeforeCompile
+  const key = material.customProgramCacheKey
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer)
+    shader.uniforms.bossRim = bossRim
+    const c = RIM.colour.map((v) => v.toFixed(4)).join(', ')
+    shader.fragmentShader = 'uniform float bossRim;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\tif ( bossRim > 0.0 ) {\n\t\tfloat rimK = pow( 1.0 - abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), ${RIM.power.toFixed(1)} ) * clamp( ${RIM.side.toFixed(2)} + ${(1 - RIM.side).toFixed(2)} * inverseTransformDirection( normalize( normal ), viewMatrix ).z, 0.0, 1.0 );\n\t\ttotalEmissiveRadiance += vec3( ${c} ) * bossRim * rimK;\n\t}`)
+  }
+  material.customProgramCacheKey = () => `${key.call(material)}-boss-rim`
+  return material
+}
+
 export function lookKit(): LookKit {
   if (look) return look
   const b = bossKit()
@@ -338,6 +354,7 @@ export function lookKit(): LookKit {
     under: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6a6d72), roughness: 0.6, metalness: 0.4, specularIntensity: 0.5 }))
   }
   for (const mat of new Set(Object.values(look))) if (mat instanceof THREE.MeshStandardMaterial && !mat.transparent) underlit(mat, UNDERLIT.reach, UNDERLIT.strength)
+  for (const mat of new Set(bossMetals(look))) rimlit(mat)
   return look
 }
 
