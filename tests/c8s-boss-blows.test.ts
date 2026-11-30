@@ -12,7 +12,7 @@ import { FELL, FILM_BREAKS } from '../src/boss/film/breaks'
 import { LEFT } from '../src/boss/look1/pose'
 import { FALLEN } from '../src/boss/plan'
 import { KEEP } from '../src/arena/clear'
-import { BODY, feetAt, hullPointAt, hullTopAt, leanAt } from '../src/boss/film/top'
+import { BODY, bladesAt, feetAt, hullPointAt, hullTopAt, leanAt, reachAt } from '../src/boss/film/top'
 import { TALL } from '../src/boss/look1/dread'
 
 const mean = (from: number, to: number, of: (f: number) => number): number => { let s = 0; for (let f = from; f < to; f++) s += of(f); return s / (to - from) }
@@ -74,7 +74,7 @@ describe('the boss answers the blows of the list and nothing else', () => {
 
 describe('the body shows how the fight stands', () => {
   it('is full and steady until the third hit', () => {
-    for (let f = CUE.FORMED; f < CUE.HIT3; f++) expect(stateAt(f)).toEqual({ lit: 1, sputter: 0 })
+    for (let f = CUE.FORMED; f < CUE.HIT3; f++) expect(stateAt(f)).toEqual({ lit: 1, sputter: 0, eye: 1, sag: 0 })
   })
 
   it('flickers after it: mostly lit, dropping out for a few frames at a time', () => {
@@ -106,10 +106,26 @@ describe('the body shows how the fight stands', () => {
       if (f + long < CUE.FALL - D.lead) expect(stateAt(f + long).sputter, `cough at ${f + long}`).toBeGreaterThan(0)
     }
     expect(runs).toBeGreaterThanOrEqual(5)
-    for (let f = CUE.FALL - D.lead; f < CUE.FALL; f += 2) { expect(stateAt(f).lit).toBeGreaterThan(D.low); expect(stateAt(f + 1).lit).toBe(D.low) }
+    for (let f = CUE.FALL - D.lead; f < CUE.FALL; f++) { const n = f - CUE.FALL + D.lead; if (n < D.stutter && n % 2 === 0) expect(stateAt(f).lit).toBeGreaterThan(D.low); else expect(stateAt(f).lit).toBe(D.low) }
     let lit = 0
     for (let f = CUE.FALL; f < CUE.DOWN; f++) { const s = stateAt(f).lit; expect(s).toBeLessThanOrEqual(0.5); if (s > D.low) lit++ }
     expect(lit).toBe(D.strikes.reduce((n, k) => n + k[1], 0))
+  })
+
+  it('shows it without colour: the eye outlives every lamp and dies before the fall, the body sags a hand and stays down', () => {
+    const G = STATE.gutter, D = STATE.dead
+    for (let f = CUE.HIT3; f < CUE.FALL - D.eye.length; f++) expect(stateAt(f).eye, `eye at ${f}`).toBeGreaterThanOrEqual(G.eye)
+    for (let f = CUE.VOLLEY; f < CUE.FALL; f++) if (stateAt(f).lit <= G.low[0]) { expect(stateAt(f).sag, `sag at ${f}`).toBeGreaterThan(0); if (f < CUE.FALL - 1) expect(stateAt(f).eye).toBeGreaterThan(stateAt(f).lit) }
+    let alone = 0
+    for (let f = CUE.FALL - D.lead; f < CUE.FALL; f++) if (stateAt(f).lit === D.low && stateAt(f).eye >= G.eye) alone++
+    expect(alone).toBeGreaterThanOrEqual(4)
+    expect(stateAt(CUE.FALL - 1).eye).toBe(0)
+    for (let f = CUE.FALL; f < CUE.ARMS; f++) expect(stateAt(f).eye).toBe(0)
+    expect(stateAt(CUE.FALL - 1).sag).toBe(D.sag)
+    expect(D.sag).toBeGreaterThanOrEqual(12)
+    expect(D.sag).toBeLessThanOrEqual(24)
+    for (let f = CUE.FALL - D.lead + 1; f < CUE.FALL; f++) expect(stateAt(f).sag).toBeGreaterThanOrEqual(stateAt(f - 1).sag)
+    for (let f = CUE.FORMED; f < CUE.VOLLEY; f++) expect(stateAt(f).sag).toBe(0)
   })
 })
 
@@ -129,9 +145,10 @@ describe('where the boss stands in round two', () => {
     expect(Math.hypot(crater.x - LEFT.x, crater.y - LEFT.y)).toBeGreaterThan(KEEP.clear)
   })
 
-  it('has a back to stand on, told as it is drawn: the deck beside the long barrel, the barrel along the middle, the helm ahead, standing and knocked', () => {
+  it('has a back to stand on and blades that reach, told as they are drawn: the deck beside the long barrel, the barrel along the middle, the helm ahead, standing and knocked', () => {
     expect(BODY.risen).toBe(TALL.rise - TALL.drop)
     expect(BODY.spread).toBe(TALL.spread)
+    expect(BODY.legs).toBe(TALL.legs)
     expect(BODY.pitch).toBe(TALL.pitch)
     const heel = BLOWS.findIndex((b) => b.down === 1 && b.frame > CUE.STAGE2)
     const want = [BLOWS[heel]!.frame, BLOWS[heel]!.frame + ANSWER.stagger.peak]
@@ -163,6 +180,24 @@ describe('where the boss stands in round two', () => {
         expect(told, `frame ${fr} forward ${fwd} left ${left}`).not.toBeNull()
         expect(Math.abs(told! - is), `frame ${fr} forward ${fwd} left ${left}: told ${told}, drawn ${is}`).toBeLessThanOrEqual(tol)
         expect(Math.abs(q[2] - is), `frame ${fr} forward ${fwd} left ${left}: point ${q[2]}, drawn ${is}`).toBeLessThanOrEqual(tol + 4)
+      }
+      if (seen === 0) {
+        const p = new THREE.Vector3(), at = bossPlaceAt(fr)
+        let far = 0, high = 0
+        for (const o of solid) {
+          const pos = (o as THREE.Mesh).geometry.getAttribute('position')
+          for (let i = 0; i < pos.count; i++) {
+            p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld)
+            high = Math.max(high, p.z)
+            if (p.z > 200) far = Math.max(far, Math.hypot(p.x + 960 - at.x, 540 - p.y - at.y))
+          }
+        }
+        const told = reachAt(fr)
+        const over = Math.max(...bladesAt(fr).filter((b) => b.tip[2] > 200).map((b) => Math.hypot(b.tip[0] - at.x, b.tip[1] - at.y)))
+        expect(Math.abs(over - far), `blades above 200 px reach ${over}, drawn ${far}`).toBeLessThanOrEqual(10)
+        expect(told.blades).toBeGreaterThanOrEqual(over)
+        expect(Math.abs(told.bladeHigh - high), `blades stand ${told.bladeHigh}, drawn ${high}`).toBeLessThanOrEqual(10)
+        expect(bladesAt(fr).length).toBe(17)
       }
       seen++
     }

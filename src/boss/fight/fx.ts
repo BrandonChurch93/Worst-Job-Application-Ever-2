@@ -11,6 +11,8 @@ const FX = {
   head: 3.2, tail: 0.55, burst: 2.4,
   // A flash: how many radii wide on the contact frame and how fast it dies (per frame); the ring: how far it has gone at each age, in radii, and how thin it is.
   // The flash is small, a star behind the fist; the ring is no drawn hoop but a soft swell of light that widens and fades (`thin` is the half width of its soft band, in card radii).
+  // `back`: the flash and the swell stand this many px behind the contact as the lens sees it, so that the limb that lands is drawn dark and whole against them.
+  back: 22,
   flash: 1.25, die: 0.45, ring: [0.3, 0.55, 0.75, 0.9, 1.02, 1.12, 1.2, 1.26], thin: 0.42, swell: 0.3,
   gold: [1.0, 0.78, 0.3] as [number, number, number],
   white: [1.0, 0.97, 0.9] as [number, number, number],
@@ -19,12 +21,16 @@ const FX = {
 
 const VERT = /* glsl */ `
 uniform float uSize;
+uniform float uBack;
 varying vec2 vUv;
 void main() {
   vUv = position.xy * 2.0;
   vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   mv.xy += position.xy * uSize;
   gl_Position = projectionMatrix * mv;
+  // Its depth is told as if it stood uBack px farther from the lens: the fist that lands is nearer than its flash and so hides it, from any lens.
+  vec4 deep = projectionMatrix * vec4(mv.xy, mv.z - uBack, 1.0);
+  gl_Position.z = deep.z / deep.w * gl_Position.w;
 }`
 // uKind 0: a soft ball, white in the middle, gold at the edge. 1: a flash, a small white heart with eight thin rays. 2: a soft swell of light, no edge anywhere.
 const FRAG = /* glsl */ `
@@ -63,13 +69,13 @@ function card(kind: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateria
     new THREE.PlaneGeometry(1, 1),
     new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
-      uniforms: { uSize: { value: 1 }, uKind: { value: kind }, uGain: { value: 1 }, uAt: { value: 0.5 }, uThin: { value: FX.thin }, uGold: { value: new THREE.Vector3(...FX.gold) }, uWhite: { value: new THREE.Vector3(...FX.white) } }
+      uniforms: { uSize: { value: 1 }, uBack: { value: kind === 0 ? 0 : FX.back }, uKind: { value: kind }, uGain: { value: 1 }, uAt: { value: 0.5 }, uThin: { value: FX.thin }, uGold: { value: new THREE.Vector3(...FX.gold) }, uWhite: { value: new THREE.Vector3(...FX.white) } }
     })
   )
   m.frustumCulled = false
   m.visible = false
-  // The balls are drawn over him (they are in the air between him and the lens or beside him). The flash and the ring of a blow are drawn UNDER him
-  // (the figure's own orders start at 6), so that the fist or the shoe that lands is a black shape on the white of its flash, not lost in it.
+  // The balls are drawn over him (they are in the air between him and the lens or beside him). The flash and the swell of a blow are behind the limb that lands:
+  // his limbs are solid and drawn first, so it is the depth (uBack) that keeps them dark; the order 5.5 keeps his rim lights (6 and up) over the flash.
   m.renderOrder = kind === 0 ? 30 : 5.5
   return m
 }
