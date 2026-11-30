@@ -5,7 +5,7 @@ import { HEAD } from '../look1/pose'
 
 // `radius`: half the tube's width in the figure's own px. `root`: over how many radii the tube opens out of the hands, how much wider it flares as the beam leaves and for how many seconds, and its width at the hands as a share of its own. `head`: the head's width in radii. `lead`: how far past the head that is seen the wall closes, in radii, so that the light ends as a soft round front where the head is.
 // `splash`: how much wider than the tube the splash stands, how deep it folds back along the beam, both in radii, the seconds it takes to open, how far before the button it stands and how far its lip curls back toward the hands, in radii. `glow`: how far out the halo's shell lies, in radii. `back`: how far behind itself, in radii, the near wall and the halo are taken to lie when they are hidden by what stands in the tube, so that a body in the light is a dark shape and not a pale one. `tongues`: how many tongues of energy leave the body at once, how many of them at the low level, and over how many px from the hands they start.
-// `lift`: how high the beam's line lies over the ground at least, in radii: above 1 the tube clears the ground and its lower rim is seen whole. `veil`: how strongly the light in front of what stands inside the tube is laid over it on the beam's line.
+// `lift`: how high the beam's line lies over the ground at least, in radii, past its first radii (at the hands it lies at their height): above 1 the tube clears the ground and its lower rim is seen whole. `veil`: how strongly the light in front of what stands inside the tube is laid over it on the beam's line.
 // `travel`: the head's way to the boss: the share of its time and the share of the way of its start out of the hands, and how it gathers speed after that; the seconds at which it strikes are `LAND`. `speed`: px a second past the boss. `reach`: px to strike at when there is no button.
 export const TUBE = { long: 2600, speed: 4200, travel: [0.123, 0.4, 1.7], reach: 400, glow: 1.22, back: 1.7, radius: 62, root: [1.3, 0.06, 0.05, 0.36], head: 1.04, lead: 1, splash: [0.045, 0.6, 0.22, 0.75, 0.05], floor: 1.2, rings: 220, round: 64, tongues: [5, 4, 760], lift: 1.14, veil: 0.4 } as const
 
@@ -18,7 +18,7 @@ float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 
 `
 
 const VERTEX = /* glsl */ `
-uniform float uTime; uniform float uR; uniform float uHead; uniform float uSwell; uniform float uWall; uniform float uFat; uniform float uFlare; uniform float uBack;
+uniform float uTime; uniform float uR; uniform float uHead; uniform float uSwell; uniform float uWall; uniform float uFat; uniform float uFlare; uniform float uBack; uniform float uRise;
 attribute vec2 aT;
 varying vec3 vN; varying vec3 vAx; varying vec3 vOr; varying float vRad; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick;
 const float TAU = 6.2831853;
@@ -55,7 +55,9 @@ float radius(float d, float th) {
   return d > uHead || d < 0.0 ? 0.0 : mix(body, min(fat, max(body, rh)), going);
 }
 // The lip of the splash curls back toward the hands.
-vec3 place(float d, float th) { float r = radius(d, th) * uFat; float f = folded(d); return vec3(d - uR * ${TUBE.splash[4].toFixed(2)} * f * f, r * cos(th), r * sin(th)); }
+// The beam leaves the hands at their own height and climbs clear of the ground within the first radii.
+float rise(float d) { return uRise * smoothstep(0.0, uR * 2.6, d); }
+vec3 place(float d, float th) { float r = radius(d, th) * uFat; float f = folded(d); return vec3(d - uR * ${TUBE.splash[4].toFixed(2)} * f * f, r * cos(th), r * sin(th) + rise(d)); }
 void main() {
   // The rings: most of them along the body, set closer toward the hands, and the last of them round the head, so that the head is round and not a few flat bands.
   float rh = uR * ${TUBE.head.toFixed(2)};
@@ -74,7 +76,7 @@ void main() {
   vec4 mv = viewMatrix * w;
   vN = normalize((viewMatrix * modelMatrix * vec4(-slope, cos(th), sin(th), 0.0)).xyz);
   vAx = normalize((viewMatrix * modelMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
-  vOr = (viewMatrix * modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  vOr = (viewMatrix * modelMatrix * vec4(0.0, 0.0, rise(d), 1.0)).xyz;
   vRad = length((viewMatrix * modelMatrix * vec4(0.0, radius(d, th) * uFat, 0.0, 0.0)).xyz);
   vV = -mv.xyz;
   gl_Position = projectionMatrix * mv;
@@ -94,7 +96,7 @@ void main() {
   float off = min(1.0, abs(dot(vOr, across)) / max(length(across), 0.0001) / max(vRad, 1.0));
   float ndv = sqrt(1.0 - off * off);
   // Where the wall itself turns away from the lens the light thins out, so the head and the opening at the hands end softly from every side.
-  float thin = smoothstep(0.0, mix(0.5, 0.4, smoothstep(uR * 1.3, uR * 3.0, vS.x)), min(ndv, abs(dot(normalize(vN), normalize(vV)))));
+  float thin = smoothstep(0.0, mix(0.5, 0.4, smoothstep(uR * 2.5, uR * 5.0, vS.x)), min(ndv, abs(dot(normalize(vN), normalize(vV)))));
   float d = vS.x;
   float th = vS.y;
   float a1 = cos(th), a2 = sin(th);
@@ -119,7 +121,7 @@ void main() {
   } else if (uNear > 1.5) {
     float g = smoothstep(0.0, 0.67, ndv) * thin;
     col = vec3(0.22, 0.48, 1.5);
-    alpha = g * g * (1.0 - smoothstep(0.67, 0.84, ndv)) * 0.5 * smoothstep(uR * 0.35, uR * 1.3, d) * (1.0 - smoothstep(uHead - uR * 2.4, uHead - uR * 1.2, d));
+    alpha = g * g * (1.0 - smoothstep(0.67, 0.84, ndv)) * 0.5 * smoothstep(uR * 1.0, uR * 3.2, d) * (1.0 - smoothstep(uHead - uR * 2.4, uHead - uR * 1.2, d));
   } else if (uNear > 0.5) {
     col = mix(deep * 1.15, pale, clamp(streak, 0.0, 1.0));
     col = mix(col, vec3(1.5, 1.8, 2.5), ribbon);
@@ -150,7 +152,7 @@ void main() {
 export const TONGUE = { life: [0.15, 0.35], long: [1, 3], lift: [0.35, 0.95], wide: [0.3, 0.5], head: 1.07, wisps: 3, breaks: 2 } as const
 
 const TONGUE_VERTEX = /* glsl */ `
-uniform float uTime; uniform float uR; uniform float uHead; uniform float uReach; uniform float uWall; uniform float uSwell;
+uniform float uTime; uniform float uR; uniform float uHead; uniform float uReach; uniform float uWall; uniform float uSwell; uniform float uRise;
 attribute vec2 aT; attribute float aSeed;
 varying vec2 vT; varying float vLife; varying float vSeed; varying float vKind;
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -176,7 +178,7 @@ void main() {
   if (kind > 2.5) {
     // The head: a round front, as wide as the tube, its far edge where the head is.
     float rh = uR * ${TONGUE.head.toFixed(2)} * smoothstep(0.0, uR * 1.5, uHead);
-    vec3 mid = (modelMatrix * vec4(uHead - rh, 0.0, 0.0, 1.0)).xyz;
+    vec3 mid = (modelMatrix * vec4(uHead - rh, 0.0, uRise * smoothstep(0.0, uR * 2.6, uHead - rh), 1.0)).xyz;
     vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
     vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
     vSeed = 0.0;
@@ -217,7 +219,7 @@ void main() {
   vec2 at = line(t);
   vec2 dir = normalize(line(t + 0.02) - line(t - 0.02) + vec2(0.0001, 0.0));
   float thick = 0.5 * uR * mix(${TONGUE.wide[0].toFixed(2)}, ${TONGUE.wide[1].toFixed(2)}, h1(k + 7.7)) * mix(1.0, 0.2, pow(t, 0.8)) * sqrt(grow);
-  vec3 on = (modelMatrix * vec4(d0, 0.0, 0.0, 1.0)).xyz;
+  vec3 on = (modelMatrix * vec4(d0, 0.0, uRise * smoothstep(0.0, uR * 2.6, d0), 1.0)).xyz;
   vec3 e = normalize(cross(axis, cameraPosition - on));
   float side = h1(k + 6.7) < 0.5 ? -1.0 : 1.0;
   if (e.z * side < -0.35) side = -side;
@@ -260,7 +262,7 @@ void main() {
 function tongueStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uOpen: { value: 0 }, uReach: { value: TUBE.tongues[2] }, uWall: { value: 0 }, uSwell: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uOpen: { value: 0 }, uReach: { value: TUBE.tongues[2] }, uWall: { value: 0 }, uSwell: { value: 0 }, uRise: { value: 0 } },
     vertexShader: TONGUE_VERTEX,
     fragmentShader: TONGUE_FRAGMENT
   })
@@ -269,7 +271,7 @@ function tongueStuff(): THREE.ShaderMaterial {
 function stuff(wall: 0 | 1 | 2 | 3): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: wall > 0 ? THREE.FrontSide : THREE.BackSide, blending: wall >= 2 ? THREE.AdditiveBlending : THREE.NormalBlending,
-    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uSwell: { value: 0 }, uWall: { value: 0 }, uOpen: { value: 0 }, uNear: { value: wall }, uFat: { value: wall === 2 ? TUBE.glow : 1 }, uFlare: { value: 0 }, uRich: { value: 1 }, uBack: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uSwell: { value: 0 }, uWall: { value: 0 }, uOpen: { value: 0 }, uNear: { value: wall }, uFat: { value: wall === 2 ? TUBE.glow : 1 }, uFlare: { value: 0 }, uRich: { value: 1 }, uBack: { value: 0 }, uRise: { value: 0 } },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT
   })
@@ -359,7 +361,8 @@ export function makeTube(): Tube {
       const c = Math.cos(beam.aim)
       const s = Math.sin(beam.aim)
       const r = TUBE.radius * big * (0.35 + 0.65 * beam.power) * (0.25 + 0.75 * beam.open)
-      const z = Math.max(beam.z, r * TUBE.lift)
+      const z = beam.z
+      const rise = Math.max(0, r * TUBE.lift - beam.z)
       X.set(c, -s, 0)
       Y.set(s, c, 0)
       m4.makeBasis(X, Y, Z).setPosition(beam.x - 960, 540 - beam.y, z)
@@ -378,6 +381,7 @@ export function makeTube(): Tube {
         u.uOpen!.value = open
         u.uRich!.value = rich
         u.uBack!.value = m === tubeFar || m === tubeVeil ? 0 : r * TUBE.back
+        u.uRise!.value = rise
       }
       tongues.matrix.copy(m4)
       blades.instanceCount = fixed.length + (rich > 0 ? TUBE.tongues[0] : TUBE.tongues[1])
@@ -388,6 +392,7 @@ export function makeTube(): Tube {
       t.uOpen!.value = open
       t.uWall!.value = hit === null ? 0 : Math.max(r, hit - r * TUBE.splash[3])
       t.uSwell!.value = swell
+      t.uRise!.value = rise
     },
     setRich(k: number): void { rich = k },
     dispose(): void {
