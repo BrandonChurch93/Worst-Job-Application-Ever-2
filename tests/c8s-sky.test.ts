@@ -276,6 +276,18 @@ describe('the film sky and far ground', () => {
     expect(fs.readFileSync('src/arena/beyond.ts', 'utf8')).not.toMatch(/floorGold/)
   })
 
+  it('answers the finishing blast: the blown ring is drawn out along the beam into a tear that stays open after GONE, the cloud banked along it is lit blue-white and no ember is drawn 6 px wide or wider', () => {
+    const bl = BEYOND.blow
+    expect(bl.tear[0]).toBeGreaterThanOrEqual(3)
+    expect(bl.tear[1]).toBeGreaterThan(0)
+    expect('closes' in bl).toBe(false)
+    expect(bl.rim[2]).toBeGreaterThan(bl.rim[0])
+    expect(BEYOND.ember.most * 1080).toBeLessThan(6)
+    const code = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(code).toMatch(/const blown = line && since >= 0 \? 1 : 0/)
+    expect(code).toMatch(/float tb = length\(vec2\(dot\(rel, uTearDir\) \/ uTear\.x/)
+  })
+
   it('draws the far ground as distance: dimmer far out, cooled in stretches, gone into the haze behind the health bar, and no brighter in round one than after it', () => {
     const f = BEYOND.field, s = BEYOND.skirt
     expect(f.glow[1]).toBeLessThan(f.glow[0] / 3)
