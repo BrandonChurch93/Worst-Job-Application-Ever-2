@@ -194,3 +194,28 @@ describe('found at 02:07Z: the ball with the arrow in it is no strike', () => {
     expect(FX.strikes).toBe(14)
   })
 })
+
+describe('ruling of 03:00Z: the samples the blur takes between two steps where the frenzy flag changes', () => {
+  it('give the ball a flag that is no whole number at 20.204 and 22.504 s, and no strike of any floor has a serial that is no whole number', () => {
+    const s = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
+    for (const edge of [filmOf(FRENZY.from), filmOf(FRENZY.to)]) {
+      const step = Math.round(edge * stepHz)
+      let between = 0
+      for (let n = step - 4; n <= step + 4; n++) {
+        for (const part of [0.25, 0.5, 0.75]) {
+          const frame = s.frameAt((n + part) / stepHz)
+          const hero = frame.list.find((shape) => shape.id === 'fx.hero')
+          expect(hero).toBeDefined()
+          const flag = hero!.v![3]!
+          if (flag > 0 && flag < 1) between++
+          for (const zone of ZONES) {
+            const got = strikesIn({ list: frame.list } as unknown as RealContext, { id: zone.id } as unknown as Zone)
+            expect(got.some((shape) => shape.id === 'fx.hero')).toBe(false)
+            for (const shape of got) expect(Number.isInteger(shape.v![3]!)).toBe(true)
+          }
+        }
+      }
+      expect(between).toBe(3)
+    }
+  })
+})
