@@ -3,7 +3,7 @@ import { hash01 } from '../../core/random'
 import { STAND, tilt, type StandPose } from './rig'
 
 // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px round the flat arrow, `stand` round the standing figure. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest, and the widest is three times the narrowest. `shin`: how high a tongue between the lens and the figure stands. `line`: the ring's bright band. `glow`: the light behind the figure, its share of the figure's height and its strength.
-export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [112, 18] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [1.05, 1] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0.8, 8, 2.5] as const, seed: 5209 } as const
+export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [86, 58, 32] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [1.05, 1] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0.62, 8, 2.5] as const, seed: 5209 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -60,10 +60,10 @@ function tongueStuff(): THREE.ShaderMaterial {
         body *= smoothstep(-0.12, 0.02, rip + 0.25 - 0.8 * smoothstep(0.55, 1.0, t));
         float edge = smoothstep(w * 0.3, w * 0.8, ax);
         float core = smoothstep(w * 0.45, 0.0, ax) * (1.0 - t);
-        vec3 col = mix(vec3(2.4, 1.9, 0.8), vec3(2.2, 1.45, 0.3), smoothstep(0.2, 0.95, t));
-        col = mix(col, vec3(1.9, 0.62, 0.05), smoothstep(0.55, 1.0, ax / max(w, 1e-3)) * (0.35 + 0.65 * t));
-        col = mix(col, vec3(2.6, 2.3, 1.6), clamp(core + (1.0 - smoothstep(0.0, 0.22, t)) * 0.8, 0.0, 1.0));
-        float a = body * uK * (0.6 + 0.4 * max(edge, core)) * (1.0 - 0.3 * t * t);
+        vec3 col = mix(vec3(1.5, 1.08, 0.3), vec3(1.3, 0.78, 0.1), smoothstep(0.2, 0.95, t));
+        col = mix(col, vec3(1.25, 0.46, 0.04), smoothstep(0.55, 1.0, ax / max(w, 1e-3)) * (0.35 + 0.65 * t));
+        col = mix(col, vec3(2.6, 2.3, 1.5), clamp(core * 0.6 + (1.0 - smoothstep(0.04, 0.3, t)), 0.0, 1.0));
+        float a = body * uK * (0.82 + 0.18 * max(edge, core)) * (1.0 - 0.3 * t * t);
         if (a < 0.004) discard;
         gl_FragColor = vec4(col * (1.0 + 0.3 * uHot) * mix(0.85, 1.2, vNear), min(1.0, a * (1.0 + 0.3 * uHot)));
       }`
@@ -181,7 +181,7 @@ export function makeFlame(): Flame {
         q = vec2(q.x * 0.82 + q.y * 0.57, (q.y * 0.82 - q.x * 0.57) * 2.6);
         float a = exp(-dot(q, q) * 5.0) * uK;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(1.0, 0.84, 0.52, a);
+        gl_FragColor = vec4(1.0, 0.7, 0.3, a);
       }`
   }))
   const gloss = glossMat.map((m) => new THREE.Mesh(ringGeo, m))
@@ -237,8 +237,8 @@ export function makeFlame(): Flame {
         fa[j * 3] = cx + Math.cos(ph) * r * off
         fa[j * 3 + 1] = cy + Math.sin(ph) * r * off
         fa[j * 3 + 2] = z
-        const tall = small ? 5 + 7 * pick : FLAME.tall[1] + (FLAME.tall[0] - FLAME.tall[1]) * Math.pow(pick, 1.25)
-        sa[j * 4] = (0.45 + 0.55 * Math.min(1, tall / 60)) * (0.55 + 1.1 * hash01(i, small ? 8 : 7, FLAME.seed)) * FLAME.wide * (1 + 0.9 * f.burst)
+        const tall = small ? 5 + 7 * pick : FLAME.tall[pick > 0.74 ? 0 : pick > 0.4 ? 1 : 2] * (0.88 + 0.24 * hash01(i, 9, FLAME.seed))
+        sa[j * 4] = (0.45 + 0.55 * Math.min(1, tall / 60)) * (0.75 + 0.9 * hash01(i, small ? 8 : 7, FLAME.seed)) * FLAME.wide * (1 + 0.9 * f.burst)
         sa[j * 4 + 1] = tall * high
         sa[j * 4 + 2] = seed + (small ? 0.37 : 0.61)
         sa[j * 4 + 3] = (hash01(i, 5, FLAME.seed) < 0.5 ? -1 : 1) * (0.5 + 0.5 * hash01(i, 6, FLAME.seed))
