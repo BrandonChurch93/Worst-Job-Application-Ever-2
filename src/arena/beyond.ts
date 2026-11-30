@@ -11,6 +11,7 @@ import { ARENA, EYE, PAGE, SEAMS } from './layout'
 import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
 import { roomDimNow, roomLightNow, roomShaftNow, setRoomStroke } from './roomlight'
 import { breaksBox, standing } from './solids'
+import { clearOfBar } from './lava/bar'
 
 // Every number of this file. Lengths in page px, times in s, colours in linear light.
 export const BEYOND = {
@@ -21,10 +22,12 @@ export const BEYOND = {
   deck: { size: 0.2, drift: [0.004, 0.0022], open: [0.36, 0.66], dark: [0.016, 0.021, 0.034], under: [0.5, 0.17, 0.05], gap: [0.045, 0.062, 0.105], bolt: [0.75, 0.85, 1.25], rim: [0.075, 0.1, 0.16], band: 0.007, toward: 2.2, charge: 0.8, chargeIn: 1.5 },
   // day: the same sky at room light 0: how much it is open, the cloud, the sky between and at the horizon, the far ground.
   day: { open: [0.52, 0.9], cloud: [0.86, 0.86, 0.87], gap: [0.5, 0.58, 0.7], rim: [0.84, 0.84, 0.82], field: [0.42, 0.41, 0.4] },
-  // field: the far ground under the horizon: its dark, the colour of its burning veins, how large they are. It reads as distance: the veins glow less the farther out (glow: near the arena, far out; between `from` and `to` px from the middle of the page), wide stretches of crust have cooled (crust: the share of the glow they keep), and the ground goes into a cold haze toward the horizon (haze: its colour, how much of it at the most). top, side: the box of the picture, as shares of its height from the bottom and of its width from the left edge and mirrored from the right, in which the far ground gives way to the even haze, so nothing of it lies behind the health bar and its word. sky: how much of the veins' glow is left under the horizon of the sky's own far ground, and how much of that at the horizon itself.
-  field: { dark: [0.022, 0.017, 0.016], vein: [1.25, 0.34, 0.04], size: 0.045, glow: [0.5, 0.1], from: 1100, to: 2600, crust: 0.3, haze: [0.05, 0.06, 0.09], hazed: 0.85, top: [0.8, 0.87], side: [0.22, 0.29], sky: [0.5, 0.1] },
-  // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, how much smaller the farthest are, how far each is turned at the most (radians), the colour of the ceramic, the light of the lava on their sides and undersides (lit), the share of it in round one (cold) and the frames after STAGE2 over which the rest comes (fire), the bed below.
-  skirt: { plates: 210, from: 58, out: 820, sunk: 250, heaved: 0.2, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, small: 0.45, turn: 1.3, colour: [0.74, 0.72, 0.68], lit: [0.13, 0.042, 0.012], cold: 0.25, fire: 60, bed: -270, bedOut: 2600 },
+  // field: the far ground under the horizon: its dark, the colour of its burning veins, how large they are. It reads as distance: the veins glow less the farther out (glow: near the arena, far out; between `from` and `to` px from the middle of the page), wide stretches of crust have cooled (crust: the share of the glow they keep), and the ground goes into a cold haze toward the horizon (haze: its colour, how much of it at the most). top, side: the box of the picture, as shares of its height from the bottom and of its width from the left edge and mirrored from the right, in which the far ground gives way to the even haze, so nothing of it lies behind the health bar and its word. sky: how much of the veins' glow is left under the horizon of the sky's own far ground, and how much of that at the horizon itself. line: the low line of glow far out on the plain: its strength, how far from the middle of the page it lies, its half width (px).
+  field: { dark: [0.022, 0.017, 0.016], vein: [1.25, 0.34, 0.04], size: 0.045, glow: [0.5, 0.1], from: 1100, to: 2600, crust: 0.3, haze: [0.05, 0.06, 0.09], hazed: 0.85, top: [0.77, 0.85], side: [0.17, 0.24], sky: [0.5, 0.1], line: [0.3, 2300, 170] },
+  // far: the horizon, the third depth behind the plates and the plain. line: a low line of glow along it: how thin (square of the sine of its half height) and how strong. erupt: dim far eruptions on the film's beats: how many stand round the horizon at once, their half width (radians), how high they reach (sine), their strength, the frames they take to rise and to die, and the cues.
+  far: { line: [0.0007, 0.55], erupt: { count: 6, wide: 0.045, high: 0.07, glow: 0.5, rise: 8, lasts: 110, at: ['SLAM', 'STAGE2', 'BEAMS3', 'FALL'] } },
+  // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, how much smaller the farthest are, how far each is turned at the most (radians), the colour of the ceramic, the light of the lava on their sides and undersides (lit), the share of it in round one (cold) and the frames after STAGE2 over which the rest comes (fire), the dusk's light on their top faces (sky) and the least light any face has, so none is pure black (least), the band at the foot of the picture, as shares of its height, in which the plates thin out and are gone, so none stands as a dark bar across the foot (foot), the bed below.
+  skirt: { plates: 210, from: 58, out: 820, sunk: 250, heaved: 0.2, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, small: 0.45, turn: 1.3, colour: [0.74, 0.72, 0.68], lit: [0.13, 0.042, 0.012], cold: 0.25, fire: 60, sky: [0.03, 0.038, 0.055], least: [0.012, 0.014, 0.019], foot: [0.1, 0.22], bed: -270, bedOut: 2600 },
   // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, how much less it reaches in from the top, where the health bar is, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
   veil: { dark: 0.78, reach: [1.6, 0.72], top: 0.62, colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, bar: [0.5, 0.68], shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
   // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark, how wide at the least; how near the hit nothing throws one; how far its light reaches over the page, in half pages; how strong the one stroke of a small hit is; deck: how much of a hit's stroke glows inside the cloud deck. The hits light the deck only: the room, the floor and the shadows answer the strikes of `bolt`.
@@ -32,26 +35,27 @@ export const BEYOND = {
   // ember, ash: how many, their sizes, how high they go, how long one lives. most: the widest one is drawn, as a share of the picture's height.
   ember: { count: 320, size: [5, 13], rise: 900, life: [2.2, 5], colour: [1.6, 0.55, 0.08], most: 0.022 },
   ash: { count: 420, size: [4, 10], fall: 1100, life: [5, 9], colour: [0.34, 0.33, 0.33] },
-  // bolt: the strikes of lightning, which fall on the film's beats and each on one thing. Widths are px of a picture `ref` high. For a low lens a thin jagged channel runs from the cloud down to the thing (low: how low the lens at the least): how far out and how high it starts, its steps and how far each wanders, its forks and their steps, its half width with the glow, the half width of its core, the share of the glow, its colour. From above there is no channel: tendrils run over the floor from the thing's foot (floor: how many, their steps, how long, how far to the side at the most as a share of the length, their half width, their core). The strike: the frames it is full, the frames it lives with its afterglow, how bright the afterglow starts, how fast its flash dies (s), the second weaker flash of a big one as [frames after, strength], how strongly the top of the struck thing is lit. The guards: how near the arrow and how near the boss's middle nothing strikes, how high a corner gun stands, the half side of its top, and how near it a break of the view takes it off the list. Every list ends on seam junctions, which are always there, so a strike has a thing whatever has been broken.
-  // at: each strike as a cue, the frames after it, whether it is a big one, and the things it may strike, the first that passes the guards: a pillar's top, a corner gun (gun.0 to gun.3 as the corners are listed), or a seam junction as page px. Few in round one, more in round two. None lies under the health bar.
+  // bolt: the strikes of lightning, which fall on the film's beats and each on one thing. Widths are px of a picture `ref` high. For a low lens a thin jagged channel runs from the cloud down to the thing (low: how low the lens at the least): how far out and how high it starts, its steps and how far each wanders, its forks and their steps, its half width with the glow, the half width of its core, the share of the glow, its colour. From above there is no channel: tendrils run over the floor from the thing's foot (floor: how many, their steps, how long, how far to the side at the most as a share of the length, their half width, their core). The strike: the frames it is full, the frames it lives with its afterglow, how bright the afterglow starts, how fast its flash dies (s), the second weaker flash of a big one as [frames after, strength], how strongly the top of the struck thing is lit. The guards: how near the arrow and how near the boss's middle nothing strikes, how high a corner gun stands, the half side of its top, and how near it a break of the view takes it off the list. Every list ends on seam junctions, which are always there, bar: where the health bar lies in a picture `wide` by `high`, how far the channel keeps clear of it on the screen (it is leaned aside from its foot when it would run behind the bar), and the least share of its length below the bar for which it is leaned at all. Every list ends on seam junctions, which are always there, so a strike has a thing whatever has been broken.
+  // at: each strike as a cue, the frames after it, whether it is a big one, and the things it may strike, the first that passes the guards: a pillar's top, a corner gun (gun.0 to gun.3 as the corners are listed), or a seam junction as page px. Few in round one, more in round two. None lies under the health bar. The order of each list follows what the film's lens holds in its frame at that cue (drawn through the camera's rows), so the first thing that passes the guards is one the picture shows.
   bolt: {
     ref: 1080, reach: 520, high: 1500, low: 0.3, steps: 44, wander: 44, forks: 4, forkSteps: 6, wide: 16, core: 2.2, glow: 0.1, colour: [5, 6.5, 10],
     floor: { count: 6, steps: 7, long: [70, 130], sway: 0.25, wide: 9, core: 1.5 },
     full: 2, lives: 7, after: 0.4, dies: 0.022, again: [3, 0.5], top: 0.1, clear: 200, body: 300, gunHigh: 60, gunTop: 22, gunWide: 40,
+    bar: { x: [590, 1333], y: 137, wide: 1920, high: 1080, clear: 70, least: 0.08 },
     at: [
-      { cue: 'FORMED', after: 0, big: false, to: ['gun.3', 'gun.2', [1368, 655]] },
-      { cue: 'SWEEP', after: -24, big: false, to: ['pillar.2', 'pillar.3', 'gun.2', [745, 805]] },
-      { cue: 'SLAM', after: 0, big: true, to: [[1215, 825], [745, 805]] },
-      { cue: 'ROUND2', after: 0, big: false, to: ['gun.1', 'pillar.5', [1368, 440]] },
-      { cue: 'SPEAR', after: 0, big: false, to: ['gun.3', 'pillar.2', [1368, 655]] },
-      { cue: 'STAGE2', after: 0, big: true, to: ['pillar.5', 'gun.3', 'pillar.2', [1368, 655]] },
-      { cue: 'STAGE2', after: 9, big: false, to: ['gun.0', 'gun.3', [745, 805]] },
-      { cue: 'GALLOP', after: 0, big: false, to: ['pillar.2', 'gun.0', [1368, 655]] },
-      { cue: 'BEAMS3', after: 20, big: false, to: ['gun.3', 'pillar.2', [1368, 440]] },
-      { cue: 'VOLLEY', after: 0, big: false, to: ['pillar.2', [1368, 655], [1215, 825]] },
-      { cue: 'FALL', after: 0, big: true, to: [[745, 805], [1368, 440], [1215, 825]] },
-      { cue: 'ARMS', after: 0, big: false, to: ['pillar.2', [1368, 655], [745, 805]] },
-      { cue: 'ARMS', after: 78, big: true, to: ['pillar.1', [598, 438], [590, 650]] }
+      { cue: 'FORMED', after: 0, big: false, to: [[1368, 440], 'gun.3', 'gun.2', [1368, 655]] },
+      { cue: 'SWEEP', after: -24, big: false, to: ['pillar.3', 'pillar.6', 'pillar.1', [745, 805]] },
+      { cue: 'SLAM', after: 0, big: true, to: ['pillar.6', 'pillar.4', [1368, 655], [745, 805]] },
+      { cue: 'ROUND2', after: 0, big: false, to: ['gun.2', 'pillar.2', 'gun.1', [590, 650]] },
+      { cue: 'SPEAR', after: 0, big: false, to: [[770, 285], [598, 438], [590, 650], 'pillar.2', [745, 805]] },
+      { cue: 'STAGE2', after: 0, big: true, to: [[1140, 300], 'pillar.5', 'gun.3', [1368, 655]] },
+      { cue: 'STAGE2', after: 9, big: false, to: [[1140, 300], 'gun.1', [745, 805]] },
+      { cue: 'GALLOP', after: 0, big: false, to: ['pillar.1', 'gun.0', [598, 438]] },
+      { cue: 'BEAMS3', after: 20, big: false, to: [[1140, 300], [1368, 440], 'pillar.2', [598, 438]] },
+      { cue: 'VOLLEY', after: 0, big: false, to: [[1368, 655], [1140, 300], [1368, 440], [1215, 825]] },
+      { cue: 'FALL', after: 0, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]] },
+      { cue: 'ARMS', after: 0, big: false, to: [[598, 438], 'pillar.1', [745, 805]] },
+      { cue: 'ARMS', after: 78, big: true, to: ['pillar.1', [598, 438], 'pillar.5', [590, 650]] }
     ]
   },
   // land: where a bolt lands: the hot point's width (px of a picture `bolt.ref` high), how much smaller it is for a low lens, and its strength, the ring of dust that races off from it: how fast, how long it lasts, how wide its band, how much lighter the floor is in it.
@@ -118,7 +122,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
       uEye: { value: new THREE.Vector2() }, uDeckHigh: { value: BEYOND.tear.high }, uTearDir: { value: new THREE.Vector2(1, 0) },
       uTearSky: { value: v3(BEYOND.tear.sky) }, uTearRim: { value: v3(BEYOND.tear.rim) }, uHole: { value: 0 }, uHoleAt: { value: new THREE.Vector2() }, uHoleWide: { value: BEYOND.tear.hole },
       uBlowAt: { value: new THREE.Vector2() }, uBlow: { value: new THREE.Vector4(0, BEYOND.blow.band, 0, BEYOND.blow.push) }, uBlowSky: { value: v3(BEYOND.blow.sky) }, uBlowRim: { value: v3(BEYOND.blow.rim) }, uBreak: { value: 0 },
-      uDome: { value: new THREE.Vector2(0, 0.1) }, uUnderLit: { value: new THREE.Vector2(BEYOND.dome2.under[0], BEYOND.dome2.under[1]) }, uDomeColour: { value: v3(BEYOND.dome2.colour) }, uTurn: { value: new THREE.Vector4(0, BEYOND.pool.reach, BEYOND.pool.open, 0) }, uGold: { value: v3(BEYOND.pool.gold) }, uHigh: { value: new THREE.Vector2(1, 1) }, uSide: { value: new THREE.Vector2(BEYOND.field.side[0], BEYOND.field.side[1]) }, uFar: { value: new THREE.Vector4(BEYOND.field.sky[0], BEYOND.field.sky[1], BEYOND.field.top[0], BEYOND.field.top[1]) },
+      uDome: { value: new THREE.Vector2(0, 0.1) }, uUnderLit: { value: new THREE.Vector2(BEYOND.dome2.under[0], BEYOND.dome2.under[1]) }, uDomeColour: { value: v3(BEYOND.dome2.colour) }, uTurn: { value: new THREE.Vector4(0, BEYOND.pool.reach, BEYOND.pool.open, 0) }, uGold: { value: v3(BEYOND.pool.gold) }, uLine: { value: new THREE.Vector2(BEYOND.far.line[0], BEYOND.far.line[1]) }, uErupt: { value: new THREE.Vector4(0, 0, BEYOND.far.erupt.wide, BEYOND.far.erupt.high) }, uHigh: { value: new THREE.Vector2(1, 1) }, uSide: { value: new THREE.Vector2(BEYOND.field.side[0], BEYOND.field.side[1]) }, uFar: { value: new THREE.Vector4(BEYOND.field.sky[0], BEYOND.field.sky[1], BEYOND.field.top[0], BEYOND.field.top[1]) },
       uCell: { value: new THREE.Vector3(0, 0, BEYOND.depth.cell.size) }, uCellGain: { value: BEYOND.depth.cell.gain }, uSmoke: { value: new THREE.Vector4(0, BEYOND.depth.smoke.round, BEYOND.depth.smoke.high, BEYOND.depth.smoke.dense) },
       uScud: { value: new THREE.Vector4(BEYOND.depth.scud.size, BEYOND.depth.scud.drift, BEYOND.depth.scud.open[0], BEYOND.depth.scud.open[1]) }, uScudDark: { value: BEYOND.depth.scud.dark }
     },
@@ -130,7 +134,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
       uniform vec3 uField; uniform vec3 uVein; uniform float uFieldSize; uniform vec3 uRim; uniform float uBand; uniform float uToward; uniform float uCharge;
       uniform vec2 uEye; uniform float uDeckHigh; uniform vec2 uTearDir; uniform vec3 uTearSky; uniform vec3 uTearRim; uniform float uHole; uniform vec2 uHoleAt; uniform float uHoleWide;
       uniform vec2 uBlowAt; uniform vec4 uBlow; uniform vec3 uBlowSky; uniform vec3 uBlowRim; uniform float uBreak; uniform vec2 uDome; uniform vec2 uUnderLit; uniform vec3 uDomeColour; uniform vec4 uTurn; uniform vec3 uGold;
-      uniform vec3 uCell; uniform float uCellGain; uniform vec4 uSmoke; uniform vec4 uScud; uniform float uScudDark; uniform vec2 uHigh; uniform vec4 uFar; uniform vec2 uSide;
+      uniform vec3 uCell; uniform float uCellGain; uniform vec4 uSmoke; uniform vec4 uScud; uniform float uScudDark; uniform vec2 uHigh; uniform vec4 uFar; uniform vec2 uSide; uniform vec2 uLine; uniform vec4 uErupt;
       varying vec3 vDir;
       void main() {
         vec3 d = normalize(vDir);
@@ -194,6 +198,21 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
           col = mix(uDayField, uField, uDusk) + uVein * (vein * 0.75 + pool) * mix(uFar.x, uFar.x * uFar.y, haze) * band * smoothstep(0.0, 0.012, down) * (0.2 + 0.8 * uDusk) * (0.35 + 0.65 * toward);
           col = mix(col, mix(uDayRim, uRim + uUnder * 0.7 * toward, uDusk), haze * 0.75);
         }
+        float bx = gl_FragCoord.x / uHigh.x;
+        float boxed = 1.0 - smoothstep(uFar.z, uFar.w, gl_FragCoord.y / uHigh.y) * smoothstep(uSide.x, uSide.y, min(bx, 1.0 - bx));
+        vec2 round = normalize(d.xy + vec2(0.00001));
+        float ridge = texture2D(uTex, round * 0.8 + 0.5).r * 0.6 + texture2D(uTex, round * 2.6 + 0.2).g * 0.4;
+        col += uVein * exp(-h * h / uLine.x) * (0.25 + 0.75 * smoothstep(0.38, 0.66, ridge)) * uLine.y * uDusk * boxed;
+        float az = atan(d.y, d.x), burst = 0.0;
+        for (int i = 0; i < ${BEYOND.far.erupt.count}; i++) {
+          float fi = float(i);
+          float at = uErupt.x + fi * ${(Math.PI * 2 / BEYOND.far.erupt.count).toFixed(4)} + 0.5 * sin(fi * 12.9898 + uErupt.x * 7.0);
+          float off = atan(sin(az - at), cos(az - at));
+          float w = uErupt.z * (0.6 + 0.8 * fract(sin(fi * 78.233 + uErupt.x) * 43758.5453));
+          float up = max(h, 0.0) / (uErupt.w * (0.5 + fract(sin(fi * 39.3 + uErupt.x) * 2531.7)));
+          burst += exp(-off * off / (w * w)) * exp(-up * up) * (h < 0.0 ? exp(h * 40.0) : 1.0) * (0.6 + 0.4 * ridge);
+        }
+        col += uVein * burst * uErupt.y * boxed;
         col *= 1.0 - uCharge * (1.0 - uFlash * uFlash);
         float da = acos(clamp(dot(d, vec3(uTearDir, 0.0)), -1.0, 1.0)) / uDome.y;
         col += uDomeColour * uDome.x * exp(-da * da) * (h < 0.0 ? exp(h * 30.0) : 1.0);
@@ -208,11 +227,11 @@ function bedStuff(tex: THREE.Texture): THREE.ShaderMaterial {
     toneMapped: false, fog: false,
     uniforms: {
       uTex: { value: tex }, uTime: { value: 0 }, uK: { value: 1 }, uField: { value: v3(f.dark) }, uVein: { value: v3(f.vein) }, uHaze: { value: v3(f.haze) }, uHigh: { value: new THREE.Vector2(1, 1) }, uSide: { value: new THREE.Vector2(f.side[0], f.side[1]) },
-      uGlow: { value: new THREE.Vector4(f.glow[0], f.glow[1], f.from, f.to) }, uFar: { value: new THREE.Vector4(f.crust, f.hazed, f.top[0], f.top[1]) }
+      uGlow: { value: new THREE.Vector4(f.glow[0], f.glow[1], f.from, f.to) }, uLine: { value: v3(f.line) }, uFar: { value: new THREE.Vector4(f.crust, f.hazed, f.top[0], f.top[1]) }
     },
     vertexShader: /* glsl */ `varying vec2 vAt; void main() { vAt = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uTex; uniform float uTime; uniform float uK; uniform vec3 uField; uniform vec3 uVein; uniform vec3 uHaze; uniform vec2 uHigh; uniform vec2 uSide; uniform vec4 uGlow; uniform vec4 uFar; varying vec2 vAt;
+      uniform sampler2D uTex; uniform float uTime; uniform float uK; uniform vec3 uField; uniform vec3 uVein; uniform vec3 uHaze; uniform vec2 uHigh; uniform vec2 uSide; uniform vec4 uGlow; uniform vec3 uLine; uniform vec4 uFar; varying vec2 vAt;
       void main() {
         vec2 uv = vAt / 900.0;
         float a = texture2D(uTex, uv).r, b = texture2D(uTex, uv * 2.3 + 0.21 + uTime * 0.003).g;
@@ -224,7 +243,9 @@ function bedStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         float band = smoothstep(uFar.z, uFar.w, gl_FragCoord.y / uHigh.y) * smoothstep(uSide.x, uSide.y, min(sx, 1.0 - sx));
         float glow = (vein * 0.75 + pool) * mix(uGlow.x, uGlow.y, far) * mix(uFar.x, 1.0, warm) * (1.0 - band);
         vec3 col = uField * (0.55 + 0.9 * a) + uVein * glow;
-        gl_FragColor = vec4(mix(col, uHaze, max(far * uFar.y, band)) * uK, 1.0);
+        float off = (length(vAt) - uLine.y) / uLine.z;
+        float line = uLine.x * exp(-off * off) * (0.3 + 0.7 * warm) * (0.6 + 0.4 * b) * (1.0 - band);
+        gl_FragColor = vec4((mix(col, uHaze, max(far * uFar.y, band)) + uVein * line) * uK, 1.0);
       }`
   })
 }
@@ -412,12 +433,14 @@ function flareStuff(): THREE.ShaderMaterial {
 function boltStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { uView: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1 }, uK: { value: 0 }, uCore: { value: 1 }, uGlow: { value: BEYOND.bolt.glow }, uColour: { value: v3(BEYOND.bolt.colour) } },
+    uniforms: { uView: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1 }, uK: { value: 0 }, uCore: { value: 1 }, uGlow: { value: BEYOND.bolt.glow }, uColour: { value: v3(BEYOND.bolt.colour) }, uLean: { value: 0 }, uSpan: { value: new THREE.Vector2(0, 1) } },
     vertexShader: /* glsl */ `
-      attribute vec3 aOther; attribute vec4 aSide; uniform vec2 uView; uniform float uPx; varying float vU; varying float vT;
+      attribute vec3 aOther; attribute vec4 aSide; uniform vec2 uView; uniform float uPx; uniform float uLean; uniform vec2 uSpan; varying float vU; varying float vT;
       void main() {
         vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         vec4 b = projectionMatrix * modelViewMatrix * vec4(aOther, 1.0);
+        a.x += uLean * clamp((position.z - uSpan.x) / (uSpan.y - uSpan.x), 0.0, 1.0) * a.w;
+        b.x += uLean * clamp((aOther.z - uSpan.x) / (uSpan.y - uSpan.x), 0.0, 1.0) * b.w;
         vec2 along = (b.xy / max(b.w, 0.001) - a.xy / max(a.w, 0.001)) * uView * aSide.z;
         vec2 across = normalize(vec2(-along.y, along.x) + vec2(0.00001));
         vU = aSide.x; vT = aSide.w;
@@ -476,14 +499,14 @@ export function makeBeyond(seed: number): Beyond {
 
   const s = BEYOND.skirt
   const plateMat = studio(new THREE.MeshStandardMaterial({ color: new THREE.Color(...s.colour), roughness: 0.82, metalness: 0 }))
-  const plateLit = { uLit: { value: v3(s.lit) }, uLitK: { value: 0 }, uHaze: { value: v3(BEYOND.field.haze) }, uHazeK: { value: 0 }, uHigh: { value: new THREE.Vector2(1, 1) }, uTop: { value: new THREE.Vector4(BEYOND.field.top[0], BEYOND.field.top[1], BEYOND.field.side[0], BEYOND.field.side[1]) } }
+  const plateLit = { uLit: { value: v3(s.lit) }, uLitK: { value: 0 }, uHaze: { value: v3(BEYOND.field.haze) }, uHazeK: { value: 0 }, uHigh: { value: new THREE.Vector2(1, 1) }, uTop: { value: new THREE.Vector4(BEYOND.field.top[0], BEYOND.field.top[1], BEYOND.field.side[0], BEYOND.field.side[1]) }, uSkyLit: { value: v3(s.sky) }, uLeast: { value: v3(s.least) }, uFoot: { value: new THREE.Vector3(s.foot[0], s.foot[1], 0) } }
   const studioCompile = plateMat.onBeforeCompile
   plateMat.onBeforeCompile = (shader, renderer): void => {
     studioCompile.call(plateMat, shader, renderer)
     Object.assign(shader.uniforms, plateLit)
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform vec3 uLit; uniform float uLitK; uniform vec3 uHaze; uniform float uHazeK; uniform vec2 uHigh; uniform vec4 uTop;\nvoid main() {')
-      .replace('#include <dithering_fragment>', 'gl_FragColor.rgb += uLit * uLitK * (0.5 - 0.5 * inverseTransformDirection(normal, viewMatrix).z);\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, uHazeK * smoothstep(uTop.x, uTop.y, gl_FragCoord.y / uHigh.y) * smoothstep(uTop.z, uTop.w, min(gl_FragCoord.x / uHigh.x, 1.0 - gl_FragCoord.x / uHigh.x)));\n  #include <dithering_fragment>')
+      .replace('void main() {', 'uniform vec3 uLit; uniform float uLitK; uniform vec3 uHaze; uniform float uHazeK; uniform vec2 uHigh; uniform vec4 uTop; uniform vec3 uSkyLit; uniform vec3 uLeast; uniform vec3 uFoot;\nvoid main() {\n  if (uFoot.z > 0.0 && smoothstep(uFoot.x, uFoot.y, gl_FragCoord.y / uHigh.y) < fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453)) discard;')
+      .replace('#include <dithering_fragment>', 'float upward = inverseTransformDirection(normal, viewMatrix).z;\n  gl_FragColor.rgb += uLit * uLitK * (0.5 - 0.5 * upward) + (uSkyLit * max(upward, 0.0) + uLeast) * uHazeK;\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, uHazeK * smoothstep(uTop.x, uTop.y, gl_FragCoord.y / uHigh.y) * smoothstep(uTop.z, uTop.w, min(gl_FragCoord.x / uHigh.x, 1.0 - gl_FragCoord.x / uHigh.x)));\n  #include <dithering_fragment>')
   }
   plateMat.customProgramCacheKey = (): string => 'beyond-plates'
   const plates = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), plateMat, s.plates)
@@ -539,10 +562,10 @@ export function makeBeyond(seed: number): Beyond {
   shadows.frustumCulled = false
   shadows.renderOrder = shadows.userData.order = BEYOND.veil.order - 1
 
-  const emberMat = moteStuff(true)
+  const emberMat = clearOfBar(moteStuff(true))
   emberMat.uniforms.uColour!.value.set(...BEYOND.ember.colour)
   emberMat.uniforms.uHigh!.value = BEYOND.ember.rise
-  const ashMat = moteStuff(false)
+  const ashMat = clearOfBar(moteStuff(false))
   ashMat.uniforms.uColour!.value.set(...BEYOND.ash.colour)
   ashMat.uniforms.uHigh!.value = BEYOND.ash.fall
   const embers = new THREE.Points(motes(seed, 830, BEYOND.ember.count, BEYOND.ember.size, BEYOND.ember.life, true), emberMat)
@@ -608,9 +631,31 @@ export function makeBeyond(seed: number): Beyond {
     object.worldToLocal(near.setFromMatrixPosition(camera.matrixWorld))
     mat.uniforms.uEye!.value.copy(near)
   }
-  bolt.onBeforeRender = (renderer): void => {
+  const chan = { on: false, foot: new THREE.Vector3(), top: new THREE.Vector3() }
+  const spot = new THREE.Vector3()
+  const seenAt = (t: number, camera: THREE.Camera): THREE.Vector3 => bolt.localToWorld(spot.lerpVectors(chan.foot, chan.top, t)).project(camera)
+  // The lean that keeps a channel from running behind the health bar: found where the channel climbs into the bar's band of the picture, and given to the shader as a shift that grows from the foot up.
+  const leanOf = (camera: THREE.Camera): number => {
+    const br = BEYOND.bolt.bar
+    if (!chan.on) return 0
+    const band = 1 - (2 * (br.y + br.clear)) / br.high, x0 = (2 * (br.x[0]! - br.clear)) / br.wide - 1, x1 = (2 * (br.x[1]! + br.clear)) / br.wide - 1
+    const inBand = (t: number): boolean => { const p = seenAt(t, camera); return p.z > 1 || p.z < -1 || p.y >= band }
+    const xf = seenAt(0, camera).x
+    if (inBand(0)) return 0
+    let lo = 0, hi = -1
+    for (let i = 1; i <= 32 && hi < 0; i++) { if (inBand(i / 32)) hi = i / 32; else lo = i / 32 }
+    if (hi < 0) return 0
+    for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (inBand(mid)) hi = mid; else lo = mid }
+    const xb = seenAt(lo, camera).x
+    if (lo < br.least || xb <= x0 || xb >= x1) return 0
+    const to = xf >= (x0 + x1) / 2 ? Math.max(xf, x1) : Math.min(xf, x0)
+    return (to - xb) / lo
+  }
+  bolt.onBeforeRender = (renderer, _scene, camera): void => {
     boltMat.uniforms.uPx!.value = px(renderer)
     boltMat.uniforms.uView!.value.copy(size)
+    boltMat.uniforms.uLean!.value = leanOf(camera)
+    boltMat.uniforms.uSpan!.value.set(chan.foot.z, chan.top.z)
   }
   cone.onBeforeRender = seenFrom(coneMat)
   // The bolt's path to a place on the page: the same for all strokes of one call, so a second stroke runs down the first one's channel.
@@ -618,6 +663,9 @@ export function makeBeyond(seed: number): Beyond {
     const b = BEYOND.bolt
     const turn = away + (rnd(seed, 910, key) - 0.5) * 0.9
     const top = [ex + Math.cos(turn) * b.reach, ey + Math.sin(turn) * b.reach, b.high]
+    chan.on = true
+    chan.foot.set(ex, ey, ez)
+    chan.top.set(top[0]!, top[1]!, top[2]!)
     const walk = (salt: number, steps: number): [number, number, number][] => {
       const w: [number, number, number][] = [[0, 0, 0]]
       for (let i = 1; i <= steps; i++) w.push([w[i - 1]![0] + rnd(seed, salt, key * 64 + i) * 2 - 1, w[i - 1]![1] + rnd(seed, salt + 1, key * 64 + i) * 2 - 1, w[i - 1]![2] + rnd(seed, salt + 2, key * 64 + i) * 2 - 1])
@@ -650,6 +698,7 @@ export function makeBeyond(seed: number): Beyond {
   const creep = (key: number, tx: number, ty: number, tz: number, fx: number, fy: number): void => {
     const fl = BEYOND.bolt.floor
     let n = 0
+    chan.on = false
     if (tz > 1) boltLine.put(n++, [tx, ty, tz], [fx, fy, 1], fl.wide, fl.wide, 1, 0.8)
     for (let i = 0; i < fl.count; i++) {
       const turn = ((i + rnd(seed, 960, key * 16 + i)) / fl.count) * Math.PI * 2
@@ -725,6 +774,15 @@ export function makeBeyond(seed: number): Beyond {
     skyMat.uniforms.uTurn!.value.w = power
     skyMat.uniforms.uCell!.value.set((called.n * 0.37) % 1, (called.n * 0.61) % 1, BEYOND.depth.cell.size)
     skyMat.uniforms.uSmoke!.value.x = smooth((f - CUE.STAGE2) / BEYOND.depth.smoke.frames)
+    const er = BEYOND.far.erupt
+    let burst = 0, turn = 0
+    if (frame !== null) er.at.forEach((cue, i) => {
+      const g = f - CUE[cue]
+      const k = g < 0 ? 0 : smooth(g / er.rise) * (1 - smooth((g - er.rise) / er.lasts))
+      if (k > burst) { burst = k; turn = rnd(seed, 960, i) * Math.PI * 2 }
+    })
+    skyMat.uniforms.uErupt!.value.x = turn
+    skyMat.uniforms.uErupt!.value.y = er.glow * burst * dusk * room.beam
     const shaft = roomShaftNow()
     skyMat.uniforms.uHole!.value = shaft
     skyMat.uniforms.uHoleAt!.value.set(FALLEN.x - PAGE.w / 2 + BEYOND.tear.holeAt[0], PAGE.h / 2 - FALLEN.y + BEYOND.tear.holeAt[1])
@@ -766,6 +824,7 @@ export function makeBeyond(seed: number): Beyond {
     const fire = frame === null ? 0 : smooth((f - CUE.STAGE2) / BEYOND.skirt.fire)
     plateLit.uLitK.value = room.beam * dusk * (BEYOND.skirt.cold + (1 - BEYOND.skirt.cold) * fire)
     plateLit.uHazeK.value = dusk
+    plateLit.uFoot.value.z = frame === null ? 0 : 1
     plateLit.uHaze.value.set(BEYOND.field.haze[0] * room.beam, BEYOND.field.haze[1] * room.beam, BEYOND.field.haze[2] * room.beam)
 
     const seen = 1 - smooth(lowK * 4)

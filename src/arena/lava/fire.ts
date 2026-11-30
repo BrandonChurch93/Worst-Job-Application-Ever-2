@@ -1,6 +1,7 @@
 // What burns and floats over the film's floor besides the lava in the seams: the ring of fire of the second stage, the lake that
 // stands under the slabs once the lava is at the brim, the embers that drift up through the second round, and the smoke and ash
 // that rise from the lake. Film only: made by the lava, which is made the first time a frame of the real film is drawn.
+import { clearOfBar } from './bar'
 import * as THREE from 'three'
 import { CUE, SCENE } from '../../boss/film/cues'
 import { ARENA, EYE, PAGE, SEAMS } from '../layout'
@@ -14,11 +15,13 @@ export const FIRE = {
   ring: {
     x: SLAB.dome.x, y: SLAB.dome.y,
     // Where the front starts and where it dies, px from the middle; how fast it runs, px a second.
-    from: 90, to: 640, speed: 430,
+    from: 90, to: 640, speed: 560,
     // How many tongues stand ready over the floor; the least and most of each one's width and height, px.
     tongues: 1100, wide: [34, 96] as readonly [number, number], high: [44, 190] as readonly [number, number],
-    // A tongue catches in `catches` seconds as the front reaches it and burns down in `burns`; one in `stays` burns on, this low.
-    catches: 0.06, burns: 0.17, stays: 0.03, low: 0.3,
+    // A tongue catches in `catches` seconds as the front reaches it and burns down in `burns`; of those beside a seam one in `stays` burns on, this low.
+    catches: 0.06, burns: 0.17, stays: 0.3, low: 0.3,
+    // How near a seam a tongue must stand to be one that burns on, px.
+    edge: 34,
     // A tongue burnt down below this share is out; behind the front the floor is dark but for the few that stay.
     out: 0.08,
     // How far a tongue leans the way the front runs, as a share of its height.
@@ -101,8 +104,10 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         vec2 warp = vec2( lavaFbm( vAt / 190.0 + 3.1 ), lavaFbm( vAt / 190.0 + 9.7 ) ) - 0.5;
         vec2 q = vAt + drift + warp * 120.0;
         // Vents: the few stretches where the crust has not closed. Everywhere else the lake is dark plates.
-        float open = lavaFbm( vAt / 300.0 - drift / 400.0 + 5.0 );
-        float vent = smoothstep( 0.58, 0.8, open );
+        float open = lavaFbm( vAt / 300.0 - drift / 400.0 + 5.0 + vec2( uTime * 0.11, - uTime * 0.07 ) );
+        // Under the boss, in the middle of the floor, the crust is thinner and the lava hotter.
+        float mid = 1.0 - smoothstep( 150.0, 470.0, length( vAt ) );
+        float vent = smoothstep( 0.58 - 0.16 * mid, 0.8 - 0.1 * mid, open );
         // Plates of three sizes: large and dark far from a vent, small and bright near one.
         float idL, idM, idS;
         float gL = lavaPlates( q / ( uPlate * 2.1 ), idL ) * 2.1;
@@ -116,6 +121,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         float crack = smoothstep( 0.012 + 0.07 * vent, 0.0, d );
         float bare = smoothstep( 0.78, 0.97, vent + 0.2 * ( id - 0.5 ) ) * ( 0.4 + 0.6 * lavaFbm( ( vAt + drift * 3.0 ) / vec2( 90.0, 26.0 ) ) );
         float heat = max( crack * ( 0.3 + 0.5 * vent ), bare * ( 0.5 + 0.3 * lavaFbm( vAt / 40.0 + drift / 30.0 ) ) ) + ( 0.02 + 0.09 * id ) * ( 1.0 - crack );
+        heat = max( heat, lavaBubbles( q, uTime ) * ( 0.25 + 0.75 * vent ) );
         heat *= 1.0 - 0.55 * uCool;
         vec3 c = lavaRamp( clamp( heat, 0.0, 0.93 ) ) * ( 0.62 + 0.38 * uRoom );
         gl_FragColor = vec4( c, 1.0 );
@@ -135,7 +141,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
   card.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 0, 1, -0.5, 0, 1, 0, -0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1], 3))
   card.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1], 2))
   card.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7])
-  const flameStuff = new THREE.ShaderMaterial({
+  const flameStuff = clearOfBar(new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uRoom: { value: 0 } },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -180,7 +186,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
     side: THREE.DoubleSide,
     toneMapped: false,
     fog: false
-  })
+  }))
   const tongues: { x: number; y: number; r: number; id: number; stays: boolean }[] = []
   const R = FIRE.ring
   for (let i = 0; i < R.tongues; i++) {
@@ -190,7 +196,10 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
     const x = R.x + Math.cos(a) * rr, y = R.y + Math.sin(a) * rr
     if (y < R.barLine || y > PAGE.h - 20 || x < 20 || x > PAGE.w - 20) continue
     if (Math.abs(x - ARENA.slot.x) < ARENA.slot.w / 2 + 30 && Math.abs(y - ARENA.slot.y) < ARENA.slot.h / 2 + 30) continue
-    tongues.push({ x, y, r: rr, id: tongues.length, stays: hash(seed, i, 51) < R.stays })
+    // The few that burn on stand at a slab's edge, beside a seam.
+    let edge = Infinity
+    for (const q of SEAMS) for (const p of q.points) edge = Math.min(edge, Math.hypot(p.x - x, p.y - y))
+    tongues.push({ x, y, r: rr, id: tongues.length, stays: edge < R.edge && hash(seed, i, 51) < R.stays })
   }
   const flames = new THREE.InstancedMesh(card, flameStuff, tongues.length)
   flames.frustumCulled = false
@@ -281,7 +290,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
 
   // Embers.
   const E = FIRE.embers
-  const emberStuff = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true, depthWrite: false })
+  const emberStuff = clearOfBar(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true, depthWrite: false }))
   const embers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), emberStuff, E.count)
   embers.frustumCulled = false
   embers.renderOrder = 10.5
