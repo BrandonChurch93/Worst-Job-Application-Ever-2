@@ -904,6 +904,27 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
           }
         }
       }
+      // Where a bolt stands on a lid, small arcs crawl out over the lid from it: `crawl` of them, each three bent pieces, as fine as the bolt.
+      const ends: number[][] = over ? [from] : [from, to]
+      ends.forEach((c, e) => {
+        const cz = c[2]! + STORM.high * BALL + 1
+        const farC = seen ? Math.hypot(c[0]! - eye[0], c[1]! - eye[1], cz - eye[2]) : 0
+        const thin = (seen ? Math.min(STORM.wide * BALL, farC * STORM.seenWide) : STORM.wide * BALL) * 0.6
+        for (let k = 0; k < STORM.crawl; k++) {
+          const turn = chance(shape * 7 + e, 150 + k) * Math.PI * 2
+          let qx = c[0]!
+          let qy = c[1]!
+          for (let j = 0; j < 3; j++) {
+            const t2 = turn + (chance(shape * 7 + e, 160 + k * 3 + j) - 0.5) * 1.5
+            const step = ((STORM.crawlLong * BALL) / 3) * (0.6 + 0.8 * chance(shape * 7 + e, 175 + k * 3 + j))
+            const nx = Math.cos(t2) * step
+            const ny = Math.sin(t2) * step
+            put(qx, qy, cz - j * 0.5, nx, ny, -0.5, thin, a01, chance(shape, 190 + k * 3 + j), 7, level * (0.95 - 0.2 * j), [])
+            qx += nx
+            qy += ny
+          }
+        }
+      })
       flashes.push([from[0], from[1], from[2] + STORM.high * BALL, STORM.flash * BALL, level, STORM.colour])
       if (!over) flashes.push([to[0], to[1], to[2] + STORM.high * BALL, STORM.flash * BALL, level, STORM.colour])
       ctx.light({ x: lightX, y: lightY, z: s.z0 + (STORM.high + 1) * BALL, colour: [STORM.colour[0]! / 1.7, STORM.colour[1]! / 1.7, 1], power: STORM.light * level, reach: 7 * BALL })
@@ -1082,7 +1103,7 @@ void main() {
 
 interface Floor { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; at: Float32Array; p: Float32Array; q: Float32Array; mat: THREE.ShaderMaterial }
 const floors = new WeakMap<THREE.Object3D, Floor>()
-const MOST_FLOOR = SCORCH.marks + TRAIL.points + BALLS + CUP.pools
+const MOST_FLOOR = SCORCH.marks + TRAIL.points + BALLS + CUP.pools + STORM.pools
 
 function buildFloor(group: THREE.Object3D): Floor {
   const geo = new THREE.InstancedBufferGeometry()
@@ -1250,7 +1271,10 @@ export function posePinfx(group: THREE.Object3D, z: Zone, ctx: RealContext): voi
   // The lamps of the cups that were hit, on this tier.
   const lamps: Shape[] = []
   for (const s of ctx.list) if (s.id.startsWith('pinfx.cup.') && s.v && s.v.length >= 6 && s.v[0]! < CUP.pool && zoneAt(s.y) === z.id) lamps.push(s)
-  if (marks.length === 0 && pools.length === 0 && !trail && lamps.length === 0) {
+  // The bolts that stand on a cup of this tier: each throws a cold light on the floor round the cup's foot.
+  const bolts: Shape[] = []
+  for (const s of ctx.list) if (s.id.startsWith('pinfx.bolt.') && s.v && s.v.length >= 6 && zoneAt(s.y) === z.id) bolts.push(s)
+  if (marks.length === 0 && pools.length === 0 && !trail && lamps.length === 0 && bolts.length === 0) {
     if (f) f.mesh.visible = false
     return
   }
@@ -1304,6 +1328,21 @@ export function posePinfx(group: THREE.Object3D, z: Zone, ctx: RealContext): voi
     f.p.set([CUP.poolWide * BALL, CUP_SIZE.ringOut / (CUP.poolWide * BALL), chance(Math.round(v[1]!), 141), 3], n * 4)
     f.q.set([CUP.poolLevel * Math.pow(k, 1.5) * strong, CUP.poolColour[0]!, CUP.poolColour[1]!, CUP.poolColour[2]!], n * 4)
     n++
+  }
+  // The cold light of a bolt on the floor, laid on it like the lamp's: under the cup it leaves and, when it goes to another cup, under that one too.
+  for (let j = bolts.length - 1, used = 0; j >= 0 && used < STORM.pools; j--) {
+    const v = bolts[j]!.v!
+    const k = (1 - v[0]! * v[0]!) * STORM.poolLevel
+    const feet: [number, number, number][] = [local(z, bolts[j]!.x, bolts[j]!.y, bolts[j]!.z0)]
+    if ((v[6] ?? 0) < 0.5) feet.push(local(z, v[3]!, v[4]!, v[5]!))
+    for (const at of feet) {
+      if (used >= STORM.pools) break
+      f.at.set([at[0], at[1], at[2] + SCORCH.lift + 1.5], n * 3)
+      f.p.set([STORM.poolWide * BALL, CUP_SIZE.ringOut / (STORM.poolWide * BALL), chance(Math.round(v[1]!) + used, 143), 3], n * 4)
+      f.q.set([k, STORM.poolColour[0]!, STORM.poolColour[1]!, STORM.poolColour[2]!], n * 4)
+      n++
+      used++
+    }
   }
   for (const name of ['aAt', 'aP', 'aQ']) (f.geo.getAttribute(name) as THREE.InstancedBufferAttribute).needsUpdate = true
   f.geo.instanceCount = n
