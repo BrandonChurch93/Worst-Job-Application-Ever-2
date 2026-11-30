@@ -3,6 +3,7 @@ import { hash01 } from '../../core/random'
 import { ANSWER, blowSparks, dentsAt } from '../film/blows-answer'
 import { BODY } from '../film/top'
 import { cracked, order, soft, spindle, star, streak } from './draw'
+import { ARMOUR } from './armour'
 import { K } from './pose'
 
 export const BLOWN = {
@@ -22,6 +23,16 @@ const enter = (box: readonly number[], o: readonly number[], d: readonly number[
     t1 = Math.min(t1, far)
   }
   return t0 <= t1 && t1 > 0 ? { t: t0, axis, sign } : null
+}
+
+export const onFace = (y: number, z: number): boolean => {
+  const F = ARMOUR.helm.outline, side = Math.abs(y)
+  let inside = false
+  for (let i = 0, j = F.length - 1; i < F.length; j = i++) {
+    const a = F[j]!, b = F[i]!
+    if (a[1] > z !== b[1] > z && side < a[0] + ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1])) inside = !inside
+  }
+  return inside
 }
 
 export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(frame: number | null, live: boolean, tall: number): void } {
@@ -56,8 +67,20 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
     g.add(soot, core)
     g.visible = false
     body.add(g)
-    return { g, coreMat }
+    return { g, coreMat, parts: [soot.geometry, core.geometry], whole: Array.from(soot.geometry.index!.array), cut: -1 }
   })
+  const corner = new THREE.Vector3()
+  const trim = (d: (typeof dents)[number], face: boolean): void => {
+    d.g.updateMatrix()
+    const xyz = d.parts[0]!.getAttribute('position')
+    const kept: number[] = []
+    for (let i = 0; i < d.whole.length; i += 3) {
+      let y = 0, z = 0
+      for (let n = 0; n < 3; n++) { corner.fromBufferAttribute(xyz, d.whole[i + n]!).applyMatrix4(d.g.matrix); y += corner.y / 3; z += corner.z / 3 }
+      if (!face || onFace(y, z)) kept.push(d.whole[i]!, d.whole[i + 1]!, d.whole[i + 2]!)
+    }
+    for (const g of d.parts) g.setIndex(kept)
+  }
   const at = new THREE.Matrix4()
   const turn = new THREE.Quaternion()
   const place = new THREE.Vector3()
@@ -75,13 +98,14 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
       const n = Math.hypot(w.dir[0], w.dir[1]) || 1
       const dir = [w.dir[0] / n, w.dir[1] / n, 0]
       let best: { t: number; axis: number; sign: number } | null = null
+      let helm = false
       let from: number[] = []
       for (const lift of [0, 1]) {
         for (const box of BLOWN.boxes) {
           const z = lift === 0 ? w.z / K - BLOWN.risen * tall : Math.max(box[4]! + 12, Math.min(box[5]! - 12, w.z / K - BLOWN.risen * tall))
           const o = [w.fwd / K - dir[0]! * BLOWN.far, w.left / K - dir[1]! * BLOWN.far, z]
           const hit = enter(box, o, dir)
-          if (hit && (!best || hit.t < best.t)) { best = hit; from = o }
+          if (hit && (!best || hit.t < best.t)) { best = hit; from = o; helm = box === BODY.helm }
         }
         if (best) break
       }
@@ -91,6 +115,7 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
       d.g.position.set(p[0]!, p[1]!, p[2]!)
       d.g.rotation.set(best.axis === 1 ? -best.sign * Math.PI / 2 : 0, best.axis === 0 ? best.sign * Math.PI / 2 : 0, hash01(w.index, 2, 141) * 6.283)
       d.g.scale.setScalar(w.r / K)
+      if (d.cut !== w.index) { d.cut = w.index; trim(d, helm && best.axis === 0 && best.sign > 0) }
       const flick = 0.85 + 0.15 * Math.sin(f * 0.9 + w.index * 2.3)
       d.coreMat.color.setRGB(BLOWN.hot[0] * w.heat * flick, BLOWN.hot[1] * w.heat * w.heat * flick, BLOWN.hot[2] * w.heat * w.heat * w.heat * flick)
       d.g.visible = true
