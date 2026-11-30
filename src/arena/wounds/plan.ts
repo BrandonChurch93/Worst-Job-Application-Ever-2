@@ -37,7 +37,7 @@ export const WOUND = {
   // (The Builder, 8:06 AM MT, on the approved picture: a pale ash margin outside the char, cream white and soft with black flecks on it, about as wide as the char band on each side; the molten blotches small, in two fine rows along the inner edges of the char.)
   // ash: how far the margin reaches beyond the char, px; how much of it shows; within how many px of a resting arrow it thins to nothing, so that the white arrow never lies on pale ash.
   // trench: the channel the swept beam cuts. Steps along it, half width and its play, depth, where its lips, scorch and glow end (px from the middle), cooling seconds, what stays lit.
-  trench: { steps: 230, half: 6.5, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 84], flecks: 0.7, glow: 20, ash: { wide: [56, 92], dark: 0.8, clear: 120 }, molten: { start: 0.66, blots: [3, 9], spread: 5, across: 0.16, blot: [4, 12], thick: [3, 7.5], skip: [1, 3], at: [0.6, 0.8], cool: 5, kept: 0.7 }, chip: [3, 10], thrown: [16, 120], run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.3, wobble: 7 },
+  trench: { steps: 230, half: 6.5, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 84], flecks: 0.7, glow: 20, ash: { wide: [56, 92], dark: 0.8, clear: 120 }, molten: { long: [20, 60], gap: [30, 120], pieces: [2, 4], across: 0.12, thick: [5.5, 10], strands: 2, apart: [7, 12], at: [0.56, 0.76], cool: 5, kept: 0.7 }, chip: [3, 10], thrown: [16, 120], run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.3, wobble: 7 },
   // slam: the ring cracks through the slabs: first radius, step, count, px a frame the ring runs, widths, cooling, what stays lit.
   // fissure: a wide crack is a cut through the floor. From what width it opens, px; how its width changes along it; how deep it is for its half width; its broken lip, px; the soot at its edge, px; its glow.
   fissure: { open: 6, vary: [0.6, 1.45], deep: 1.7, lip: [2.5, 7], gaps: 0.3, soot: 7, glow: 16 },
@@ -235,7 +235,7 @@ function beside(c: Crack): Crack {
     // The crack's nearest point to the halt, and the side of the halt it passes on.
     let near = Infinity, at = 0
     pts.forEach((p, i) => { const d = Math.hypot(p.x - a.x, p.y - a.y) - p.w / 2; if (d < near) { near = d; at = i } })
-    const need = ARROW.gap + 4
+    const need = a.gap + 4
     if (near >= need) continue
     const p = pts[at]!, m = Math.hypot(p.x - a.x, p.y - a.y)
     const q = pts[Math.min(pts.length - 1, at + 1)]!, r = pts[Math.max(0, at - 1)]!, t = Math.hypot(q.x - r.x, q.y - r.y) || 1
@@ -430,28 +430,40 @@ export function trenchRubble(line: readonly Station[]): Lump[] {
 export const charHalf = (n: number): number => WOUND.trench.char[0] + (WOUND.trench.char[1] - WOUND.trench.char[0]) * (0.5 + 0.5 * Math.sin(n * 0.13) * Math.sin(n * 0.041 + 2))
 // Molten patches left in the char: two broken rows, one toward each edge of the band. Each patch is a cluster of small blotches, none a streak; they stay lit.
 export function trenchMolten(line: readonly Station[]): Crack[] {
+  // (The Builder, 8:38 AM MT: broken cracks in clusters 20 to 60 px long with gaps of 30 to 120 px between; not beads at even spacing.)
   const M = WOUND.trench.molten
   const out: Crack[] = []
+  let run = 0
+  for (let i = 0; i + 1 < line.length; i++) run += Math.hypot(line[i + 1]!.x - line[i]!.x, line[i + 1]!.y - line[i]!.y)
+  const step = run / Math.max(1, line.length - 1) || 1
   for (const side of [-1, 1]) {
-    for (let i = 2; i < line.length - 2; i++) {
-      if (h(i, side, 390) >= M.start) continue
-      const at = span(M.at, h(i, side, 392))
-      const blots = Math.round(span(M.blots, h(i, side, 391)))
-      for (let d = 0; d < blots; d++) {
-        const key = side * (d + 2)
-        const where = Math.min(line.length - 2.001, Math.max(1, i + (h(i, key, 396) - 0.5) * M.spread))
-        const k = Math.floor(where), f = where - k
-        const s = line[k]!, t = line[k + 1]!
-        const run = Math.hypot(t.x - s.x, t.y - s.y) || 1
-        const off = side * charHalf(k) * Math.min(0.9, Math.max(0.3, at + M.across * (h(i, key, 397) - 0.5)))
-        // Lying roughly along the beam's path, each turned a little its own way.
-        const lean = 1.1 * (h(i, key, 393) - 0.5), ux = (t.x - s.x) / run, uy = (t.y - s.y) / run
-        const dx = ux * Math.cos(lean) - uy * Math.sin(lean), dy = uy * Math.cos(lean) + ux * Math.sin(lean)
-        const half = span(M.blot, h(i, key, 398) ** 1.6) / 2, w = span(M.thick, h(i, key, 399))
-        const x0 = s.x + (t.x - s.x) * f + s.nx * off, y0 = s.y + (t.y - s.y) * f + s.ny * off
-        out.push({ pts: [{ x: x0 - dx * half, y: y0 - dy * half, w: w * 0.35 }, { x: x0, y: y0, w }, { x: x0 + dx * half, y: y0 + dy * half, w: w * 0.35 }], born: s.born + 2, hot: 1, cool: M.cool, kept: M.kept, glow: 5 })
+    let i = 2 + Math.round((span(M.gap, h(0, side, 390)) * 0.5) / step), c = 0
+    while (i < line.length - 4) {
+      // One cluster: a crack along the inner edge of the char, wandering a little, broken into a few pieces.
+      const n = Math.min(Math.max(2, Math.round(span(M.long, h(c, side, 391)) / step)), line.length - 3 - i)
+      const at = span(M.at, h(c, side, 392))
+      // A few strands side by side, the first the longest.
+      for (let strand = 0; strand < M.strands; strand++) {
+        const from = strand === 0 ? 0 : Math.round(n * 2 * 0.5 * h(c, side * (strand + 1), 388)), to = strand === 0 ? n * 2 : Math.min(n * 2, from + Math.max(3, Math.round(n * 2 * (0.35 + 0.4 * h(c, side * (strand + 1), 389)))))
+        const shift = strand === 0 ? 0 : (h(c, side * (strand + 1), 387) < 0.5 ? -1 : 1) * span(M.apart, h(c, side * (strand + 1), 386))
+        const pts: { x: number; y: number; born: number }[] = []
+        for (let j = from; j <= to; j++) {
+          const where = i + j / 2, k = Math.floor(where), f = where - k
+          const s = line[k]!, t = line[k + 1]!
+          const off = side * (charHalf(k) * Math.min(0.9, Math.max(0.3, at + M.across * (h(c * 31 + j, side * (strand + 1), 397) - 0.5))) + shift)
+          pts.push({ x: s.x + (t.x - s.x) * f + s.nx * off, y: s.y + (t.y - s.y) * f + s.ny * off, born: s.born })
+        }
+        const pieces = Math.min(Math.floor(pts.length / 3), Math.round(span(M.pieces, h(c, side * (strand + 1), 393)))) || 1
+        const per = pts.length / pieces
+        for (let p = 0; p < pieces; p++) {
+          const seg = pts.slice(Math.round(p * per), Math.round((p + 1) * per) - (p < pieces - 1 ? 1 : 0))
+          if (seg.length < 2) continue
+          const w = span(M.thick, h(c * 7 + p, side * (strand + 1), 399)) * (strand === 0 ? 1 : 0.7)
+          out.push({ pts: seg.map((q, m) => ({ x: q.x, y: q.y, w: w * (0.55 + 0.45 * Math.sin((Math.PI * (m + 0.5)) / seg.length)) })), born: seg[0]!.born + 2, hot: 1, cool: M.cool, kept: M.kept, glow: 5 })
+        }
       }
-      i += Math.round(span(M.skip, h(i, side, 394)))
+      i += n + Math.max(1, Math.round(span(M.gap, h(c, side, 394) ** 1.5) / step))
+      c++
     }
   }
   return out

@@ -313,9 +313,9 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       return {
         cut: across.map((u, k) => raft.cut.add(s.x + s.nx * s.half * u, s.y + s.ny * s.half * u, -s.deep * fall[k]!, { aC: [s.x, s.y, s.half, s.born], aD: [s.nx, s.ny, T.cool, T.kept], aAmp: [0, 0, 0, 0], aPh: [0, 0, 0, 0], aS: [fall[k]!, (k < 2 ? lit(-1) : k > 2 ? lit(1) : 0.5) * (1 - 0.5 * fall[k]!)] })),
         // The char of the beam's path, as the approved picture has it: a dark band with a ragged edge, a paler halo of soot beyond it that ends in flecks.
-        scorch: [-T.halo * reach, -char * 1.12, -char * 0.82, -s.half * 0.9, s.half * 0.9, char * 0.82, char * 1.12, T.halo * reach].map((u, k) => raft.marks.add(s.x + s.nx * u, s.y + s.ny * u, 0.22, { aCol: [...SOOT, [0, 0.34, 0.9, 0.96, 0.96, 0.9, 0.34, 0][k]!], aLife: stain })),
-        wall: [0.96, 0.86, 0.7, 0.52].map((u, k) => raft.marks.add(s.x + s.nx * toLight * char * u, s.y + s.ny * toLight * char * u, 0.26, { aCol: [0.008, 0.007, 0.007, [0, 0.95, 0.8, 0][k]!], aLife: stain })),
-        far: [-0.62, -0.8, -0.92, -1.02].map((u, k) => raft.marks.add(s.x + s.nx * toLight * char * u, s.y + s.ny * toLight * char * u, 0.26, { aCol: [0.3, 0.27, 0.245, [0, 0.62, 0.7, 0][k]! * (0.6 + 0.4 * Math.sin(n * 0.37) * Math.sin(n * 0.11 + 1))], aLife: stain })),
+        scorch: [-T.halo * reach, -char * 1.16, -char * 0.72, -s.half * 0.9, s.half * 0.9, char * 0.72, char * 1.16, T.halo * reach].map((u, k) => raft.marks.add(s.x + s.nx * u, s.y + s.ny * u, 0.22, { aCol: [...SOOT, [0, 0.34, 0.9, 0.96, 0.96, 0.9, 0.34, 0][k]!], aLife: stain })),
+        wall: [0.96, 0.86, 0.7, 0.52].map((u, k) => raft.marks.add(s.x + s.nx * toLight * char * u, s.y + s.ny * toLight * char * u, 0.26, { aCol: [0.008, 0.007, 0.007, [0, 0.22, 0.18, 0][k]!], aLife: stain })),
+        far: [-0.62, -0.8, -0.92, -1.02].map((u, k) => raft.marks.add(s.x + s.nx * toLight * char * u, s.y + s.ny * toLight * char * u, 0.26, { aCol: [0.3, 0.27, 0.245, [0, 0.2, 0.22, 0][k]! * (0.6 + 0.4 * Math.sin(n * 0.37) * Math.sin(n * 0.11 + 1))], aLife: stain })),
         // The lips: the floor pushed up along both sides, in runs of unequal height with gaps; one slope takes the room's light, the other lies in shade.
         lips: [-1, 1].map((side) => {
           const run = n >> 2
@@ -331,12 +331,15 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     // No channel and no lip down the middle: the approved picture has the beam's path as char, soot and molten patches on a floor that is still there.
     for (let k = 0; k < 7; k++) raft.marks.quad(p.scorch[k]!, p.scorch[k + 1]!, q.scorch[k]!, q.scorch[k + 1]!)
     // The furrow's depth: a dark inner wall on the side the room's light comes from, a paler lit lip on the far side.
+    // (The Builder, 8:38 AM MT: no dark rim line; a soft, uneven edge. Both are only a faint shade now.)
     for (let k = 0; k < 3; k++) { raft.marks.quad(p.wall[k]!, p.wall[k + 1]!, q.wall[k]!, q.wall[k + 1]!); raft.marks.quad(p.far[k]!, p.far[k + 1]!, q.far[k]!, q.far[k + 1]!) }
     // Flecks of soot beyond the char, drawn out along the beam's path.
-    for (const side of [-1, 1]) {
-      if (h(i, side, 395) >= T.flecks) continue
-      const far = side * (charHalf(i) + T.fleck[0] + (T.fleck[1] - T.fleck[0]) * h(i, side, 396) ** 1.4)
-      const long = 5 + 10 * h(i, side, 397), wide = 1.4 + 1.8 * h(i, side, 398), lean = 0.5 * (h(i, side, 399) - 0.5)
+    // (The Builder, 8:38 AM MT: both sides carry them, as short streaks along the run.)
+    for (const key of [-1, 1, -2, 2]) {
+      const side = Math.sign(key)
+      if (h(i, key, 395) >= (Math.abs(key) === 1 ? T.flecks : T.flecks * 0.6)) continue
+      const far = side * (charHalf(i) + T.fleck[0] + (T.fleck[1] - T.fleck[0]) * h(i, key, 396) ** 1.4)
+      const long = 5 + 10 * h(i, key, 397), wide = 1.2 + 1.5 * h(i, key, 398), lean = 0.3 * (h(i, key, 399) - 0.5)
       const tx = -a.ny * Math.cos(lean) + a.nx * Math.sin(lean), ty = a.nx * Math.cos(lean) + a.ny * Math.sin(lean)
       const cx = a.x + a.nx * far, cy = a.y + a.ny * far
       const life = [a.born + 1, 1, 0, 0], colour = [...SOOT, 0.82]

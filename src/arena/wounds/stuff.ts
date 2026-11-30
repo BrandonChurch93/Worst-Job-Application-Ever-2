@@ -157,7 +157,14 @@ void main() {
   float age = ( uFrame - vLife.x ) / 60.0;
   if ( age < 0.0 ) discard;
   // Only the part that lies on this slab's own top: the same drawing hangs on every slab, and each carries its share.
-  if ( abs( texture2D( uMap, ( vP + vec2( 960.0, 540.0 ) ) / vec2( 1920.0, 1080.0 ) ).r * 255.0 - uSlab ) > 0.5 ) discard;
+  // Its edge at the slab's edge is soft over a few px, not a stair of whole px: how many of five places round this one lie on the slab.
+  float onSlab = 0.0;
+  for ( int tap = 0; tap < 5; tap++ ) {
+    vec2 off = tap == 0 ? vec2( 0.0 ) : tap == 1 ? vec2( 2.2, 0.7 ) : tap == 2 ? vec2( -2.2, -0.7 ) : tap == 3 ? vec2( -0.7, 2.2 ) : vec2( 0.7, -2.2 );
+    onSlab += step( abs( texture2D( uMap, ( vP + off + vec2( 960.0, 540.0 ) ) / vec2( 1920.0, 1080.0 ) ).r * 255.0 - uSlab ), 0.5 );
+  }
+  if ( onSlab < 0.5 ) discard;
+  onSlab *= 0.2;
   // A cooling time below nothing marks a stain: it has no heat and ends in flecks.
   float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -age / max( 1e-3, vLife.y ) );
   // Where the boss came down the ground is burnt out: what glowed there has cooled to a crust.
@@ -165,7 +172,7 @@ void main() {
 #ifdef GLOW
   // Added light: next to nothing by day, where the pale floor would hide it, the wound's own light in the dark room.
   // A mark whose third number is 2 is the flash of the blow itself: seen by day as well, gone in a few frames.
-  gl_FragColor = vec4( wLava( 0.3 + 0.5 * heat ) * heat * vCol.a * min( 1.0, vLife.z ) * ( vLife.z > 1.5 ? 0.55 + 0.45 * uNight : 0.03 + 0.97 * uNight * uNight ), 1.0 );
+  gl_FragColor = vec4( wLava( 0.3 + 0.5 * heat ) * heat * vCol.a * onSlab * min( 1.0, vLife.z ) * ( vLife.z > 1.5 ? 0.55 + 0.45 * uNight : 0.03 + 0.97 * uNight * uNight ), 1.0 );
 #else
   // What stays molten is not one flat colour: a dark crust in pieces with the bright melt between them.
   float crust = wNoise( vP * 0.17 ) * 0.7 + wNoise( vP * 0.47 ) * 0.3;
@@ -175,10 +182,10 @@ void main() {
   if ( vLife.z > 2.5 ) {
     // A molten patch: a ragged outline, red at its edge, yellow at its heart, by day as well.
     // It is a cluster of lumps, not one streak: fine noise breaks it up from within.
-    float k = vCol.a + 0.5 * ( crust - 0.5 ) + 0.95 * ( wNoise( vP * 0.31 + 3.0 ) - 0.5 ) + 0.4 * ( wNoise( vP * 0.9 ) - 0.5 );
-    a = smoothstep( 0.3, 0.42, k );
-    // More orange-red than yellow: only the heart of a blotch goes pale.
-    melt = heat * ( 0.5 + 0.45 * smoothstep( 0.9, 1.3, k ) );
+    float k = vCol.a + 0.5 * ( crust - 0.5 ) + 0.8 * ( wNoise( vP * 0.31 + 3.0 ) - 0.5 ) + 0.45 * ( wNoise( vP * 0.9 ) - 0.5 );
+    a = smoothstep( 0.32, 0.44, k );
+    // A dark red edge, an orange body, and only the heart of it white-yellow.
+    melt = heat * ( 0.42 + 0.3 * smoothstep( 0.6, 0.9, k ) + 0.42 * smoothstep( 1.0, 1.25, k ) );
     dayCap = 0.95;
   }
   vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
@@ -194,9 +201,11 @@ void main() {
     float isChar = step( 0.012, vCol.r ) * step( vCol.r, 0.2 );
     thick += vec3( 0.12, 0.11, 0.1 ) * grit * isChar * smoothstep( 0.6, 0.9, a );
     thick *= 1.0 - 0.6 * smoothstep( 0.7, 0.9, wNoise( vP * 0.5 + 31.0 ) );
+    // A grain of a few px all through it: no flat fill.
+    thick *= 0.62 + 0.76 * wNoise( vP * 0.34 + 41.0 );
     // Pale ash lies down the middle of the beam's path, in drifts.
     float ash = smoothstep( 0.928, 0.955, a ) * smoothstep( 0.28, 0.62, lump ) * isChar;
-    thick = mix( thick, vec3( 0.4, 0.35, 0.285 ) * ( 0.62 + 0.5 * fine + 0.3 * grit ), 0.86 * ash );
+    thick = mix( thick, vec3( 0.4, 0.35, 0.285 ) * ( 0.62 + 0.5 * fine + 0.3 * grit ), 0.4 * ash );
     c = mix( vec3( 0.3, 0.235, 0.18 ), thick, smoothstep( 0.3, 0.8, a ) ) * uDim;
     // No outline, and no soft fog either: the edge is powder, broken up finely where the soot thins.
     float powder = smoothstep( 0.25, 0.55, a + 0.5 * ( fine - 0.5 ) + 0.5 * ( wNoise( vP * 0.31 ) - 0.5 ) );
@@ -209,7 +218,7 @@ void main() {
     a = vCol.a * smoothstep( 0.12, 0.62, vCol.a + 0.7 * ( drift - 0.5 ) );
     a *= smoothstep( 0.0, 1.6, age );
   }
-  gl_FragColor = vec4( c, a * min( 1.0, 0.3 + age * 14.0 ) );
+  gl_FragColor = vec4( c, a * onSlab * min( 1.0, 0.3 + age * 14.0 ) );
 #endif
 }
 `
