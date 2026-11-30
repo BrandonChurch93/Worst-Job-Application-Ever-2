@@ -392,7 +392,7 @@ describe('the film sky and far ground', () => {
     const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
     expect(src).not.toMatch(/answerMat = flareStuff\(\)/)
   })
-  it('the beam\'s far end lights the deck from behind: thick cloud darker before it, the side of each cloud that faces it lit, on from FIRE within a few frames and out after GONE', () => {
+  it('the beam\'s far end lights the deck from behind: thick cloud darker before it, the side of each cloud that faces it lit, on from FIRE within a few frames and out after GONE; narrow round the far end\'s way, and the body of a thick cloud and the low scud keep none of the side light', () => {
     const bl = BEYOND.blow
     expect(bl.far[3]).toBeGreaterThan(0)
     expect(bl.far[3]).toBeLessThan(1)
@@ -403,6 +403,12 @@ describe('the film sky and far ground', () => {
     const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
     expect(src).toMatch(/uFarK!\.value = blown \* smooth\(since \/ bl\.lit\[0\]\) \* \(1 - smooth\(\(f - CUE\.GONE\) \/ bl\.lit\[1\]\)\)/)
     expect(src).toMatch(/float faces = uFarK \* smoothstep/)
+    expect(bl.far.length).toBe(10)
+    expect(bl.far[0]).toBeGreaterThanOrEqual(6)
+    expect(bl.far[8]).toBeGreaterThan(bl.far[7])
+    expect(bl.far[7]).toBeGreaterThanOrEqual(0)
+    expect(bl.far[9]).toBeLessThanOrEqual(0.2)
+    expect(src).toMatch(/\* c \* mix\(4\.0 \* \(1\.0 - c\), 1\.0, \$\{BEYOND\.blow\.far\[9\]\.toFixed\(2\)\}\) \* \(1\.0 - c2\) \* \(1\.0 - inside\)/)
   })
 
 })
