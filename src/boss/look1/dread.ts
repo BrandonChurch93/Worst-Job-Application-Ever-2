@@ -368,6 +368,16 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       for (const mesh of [lips, pits, cores]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
     }
 
+    const left = !film || f < CUE.HIT3 ? 1 : f >= CUE.DOWN ? STATE.dead.low : state.lit
+    if (left < 1) for (const lamp of [m.cannon.window, m.cannon.bore, m.cannon.slits, ...m.guns.map((g) => g.lamp)]) lamp.color.multiplyScalar(left)
+    const warm = STATE.dead.warm + (1 - STATE.dead.warm) * Math.min(1, left)
+    const skin = film && f >= CUE.HIT3 ? kit.warm : kit.orange
+    for (const c of warms) if (c.material !== skin && (c.material === kit.orange || c.material === kit.warm)) c.material = skin
+    kit.warm.color.copy(warmLit).multiplyScalar(warm)
+    kit.warm.clearcoat = warmCoat[0]! * warm
+    kit.warm.envMapIntensity = warmCoat[1]! * warm
+    kit.warm.specularIntensity = warmCoat[2]! * warm
+    kit.warm.emissive.copy(warmLit).multiplyScalar(film && f >= CUE.STAGE2 ? STATE.dead.glow * ease((f - CUE.STAGE2) / STATE.dead.wake) * Math.min(1, left) : 0)
     if (!live) return
     const legs = 1 + (TALL.legs - 1) * tall
     const thick = 1 + (TALL.thick - 1) * tall
@@ -437,16 +447,6 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const wake = ease((f - CUE.FORMED + EYE.open) / EYE.open)
     eye.scale.set(1, 1, 0.15 + 0.85 * wake)
     const alive = beat * tall * state.lit
-    const left = !film || f < CUE.HIT3 ? 1 : f >= CUE.DOWN ? STATE.dead.low : state.lit
-    if (left < 1) for (const lamp of [m.cannon.window, m.cannon.bore, m.cannon.slits, ...m.guns.map((g) => g.lamp)]) lamp.color.multiplyScalar(left)
-    const warm = STATE.dead.warm + (1 - STATE.dead.warm) * Math.min(1, left)
-    const skin = film && f >= CUE.HIT3 ? kit.warm : kit.orange
-    for (const c of warms) if (c.material !== skin && (c.material === kit.orange || c.material === kit.warm)) c.material = skin
-    kit.warm.color.copy(warmLit).multiplyScalar(warm)
-    kit.warm.clearcoat = warmCoat[0]! * warm
-    kit.warm.envMapIntensity = warmCoat[1]! * warm
-    kit.warm.specularIntensity = warmCoat[2]! * warm
-    kit.warm.emissive.copy(warmLit).multiplyScalar(film && f >= CUE.STAGE2 ? STATE.dead.glow * ease((f - CUE.STAGE2) / STATE.dead.wake) * Math.min(1, left) : 0)
     seamMat.color.setRGB(FURNACE.seam[0] * alive, FURNACE.seam[1] * alive, FURNACE.seam[2] * alive)
     glowMat.opacity = alive
     const flick = 0.78 + 0.14 * Math.sin(view.time * FURNACE.flick[0]) + 0.08 * Math.sin(view.time * FURNACE.flick[1])
