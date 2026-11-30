@@ -26,14 +26,18 @@ export const crowdRun = (i: number): readonly Stop[] => {
   const k = (i * CROWD.turn) % lap.length
   return [...lap.slice(k), ...lap.slice(0, k)]
 }
+// The second ride over the highway, in the riot, so that the rail camera looks down on the five other balls. `from`: from this second of the scene (the film's 31.6 s, before the clock's skip) the clear ball's next throw off a stop inside `RAMP_GATE` is to the foot of the wire ramp; `onto`: its speed on the straight line there, in balls a second; `highwayEnd`, `spiralEnd`: the seconds it leaves the highway and the garage; `key`: the name the page keeps once it is taken.
+export const AGAIN = { from: 31.1, onto: 38, highwayEnd: 32.4, spiralEnd: 33.0, key: 'again' }
+// It goes to the ramp only from a stop low on the table, `[from, to]` across it then down it, in balls.
+export const RAMP_GATE = [-6, 6, 5, 10]
 // The save: the right bat, reached only from a stop on the top wall, `[from, to]` across the table then down it, in balls.
 export const SAVE_STOP: Stop = [1.46, 8.9, 'street.flipper.right', 3]
 export const SAVE_GATE = [-6, 6, 0, 2]
-// The held instant: at the save the machine stands still for `seconds` while the five steel balls go. `off`: the most the ball's speed when it leaves the bat after the hold, in balls a second, so that the arrow keeps its place in the ball.
-export const SAVE_HOLD = { seconds: 0.25, off: 40.4 }
+// The held instant: at the save the machine stands still for `seconds` while the five steel balls go one after another, `every` seconds apart, the last of them inside the hold. `off`: the most the ball's speed from the save on, in balls a second, so that the arrow keeps its place in the ball.
+export const SAVE_HOLD = { seconds: 0.25, every: 0.05, off: 40.4 }
 // After the save: off the top wall, roof to roof, both slingshots, until the last shot is due.
 export const AFTER_RUN: readonly Stop[] = [
-  [3.2, 0.8, 'street.top', 0], [-5.34, 1.55, 'street.firehouse.roof', 0], [2.89, 6.22, 'street.sling.right', 1], [-2.89, 6.22, 'street.sling.left', 1], [5.34, 1.55, 'street.police.roof', 0]
+  [3.2, 0.8, 'street.top', 0], [-5.34, 1.55, 'street.firehouse.roof', 0], [2.89, 6.22, 'street.sling.right', 1], [0, 0.8, 'street.top', 0], [-2.89, 6.22, 'street.sling.left', 1], [5.34, 1.55, 'street.police.roof', 0]
 ]
 // Where the last shot starts: on the top wall, left of the middle, so that the straight line to the drain passes between the bats.
 export const LAST_STOP: Stop = [-3.0, 0.8, 'street.top', 0]
