@@ -14,8 +14,8 @@ export const PACE = {
   spiralEnd: 30.15
 }
 
-// The film's ball on the rails of the Street tier, in balls a second: drawn onto the highway from the firehouse's mouth, and the most and the least it rides a rail at.
-export const RAILS = { onto: 30, most: 41.5, least: 14 }
+// The film's ball on the rails of the Street tier, in balls a second: drawn onto the highway from the firehouse's mouth, and the most and the least it rides a rail at. `lag`: the seconds by which the rail camera trails the ball on the highway at that speed.
+export const RAILS = { onto: 30, most: 41.5, least: 14, lag: 0.1 }
 
 // The film's last fall, in seconds of the scene: the second the ball is through the street's gate, so that the drain and all after it stand on their old steps whatever was played before.
 export const SINK = { at: 37.608 }

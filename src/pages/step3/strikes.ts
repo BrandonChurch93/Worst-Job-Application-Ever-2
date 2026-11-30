@@ -2,6 +2,7 @@ import type { Shape } from '../../stage/types'
 import { BALL, floorZ, tierAt, APRON_Y, TIER_Y } from '../../table/layout'
 import type { TableEvent } from '../../table/physics'
 import { HEAT } from '../../table/show'
+import { BURST } from '../../table/burst'
 
 // A strike on the table: what was hit, how hard (1 soft, 2 hard, 3 in the frenzy) and what bursts out of it (0 sparks alone, 1 coins, 2 paper).
 export interface Strike { id: string; hard: number; loot: number }
@@ -25,6 +26,7 @@ const PAPER = ['office.cubicles', 'corporate.boardroom', 'corporate.note', 'offi
 
 // `dry`: the buildings have stopped paying coins; paper still flies.
 export function strikeOf(e: TableEvent, frenzy: boolean, dry = false): Strike | null {
+  if (e.name === BURST.name) return { id: e.id, hard: 3, loot: BURST.loot }
   const h = HARD[e.name]
   if (!h) return null
   const paper = PAPER.some((p) => e.id.startsWith(p))
