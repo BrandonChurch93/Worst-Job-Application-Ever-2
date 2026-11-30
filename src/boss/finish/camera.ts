@@ -114,14 +114,14 @@ export const whip = (u: number, round: number): { k: number; glare: number } => 
 }
 
 // The film's shots, cut one to the next: one table. A row begins `from` seconds after its mark and lasts until the next row; a row without keys is the one-take path. Each lasts 12 frames or more.
-export interface Row { name: string; after: 'arms' | 'fire'; from: number; view: ViewName; a?: Key; b?: Key; ease?: 'smooth' | 'square' | 'out' | 'lift'; dive?: boolean; sharp?: readonly [number, number, number]; open?: number; room?: number; glass?: number; fade?: readonly string[] }
+export interface Row { name: string; after: 'arms' | 'fire'; from: number; view: ViewName; a?: Key; b?: Key; ease?: 'smooth' | 'square' | 'out' | 'lift'; dive?: boolean; sharp?: readonly [number, number, number]; open?: number; room?: number; dusk?: readonly [number, number]; glass?: number; fade?: readonly string[] }
 const wider = (k: Key, by: number): Key => ({ ...k, tall: k.tall * by })
 const APART: Key = { at: [392, 92, 30], az: -245, el: 42, tall: 600, fov: 50 }
 const ROWS: Row[] = [
   { name: 'dive', after: 'arms', from: 0, view: 'charge', dive: true, fade: ['pane.0', 'pane.1'] },
   { name: 'face', after: 'arms', from: 0.5, view: 'charge', a: wider(CAMERA.charge, 1.12), b: wider(CAMERA.charge, 0.92), glass: 0.2, fade: ['pane.0', 'pane.1'] },
   { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 116], az: -318, el: -8.4, tall: 380, fov: 60 }, b: { at: [0, 0, 84], az: -314, el: -8.4, tall: 240, fov: 60 }, room: 0.2, fade: ['pane.0', 'pane.1'] },
-  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: { at: palms(150, 0, 62), az: -216, el: 16, tall: 620, fov: 58 }, b: { at: palms(150, 0, 66), az: -218, el: 17, tall: 740, fov: 58 }, ease: 'out', sharp: [150, 1, 52], open: 0.3, glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.1', 'shards'] },
+  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: { at: palms(150, 0, 62), az: -216, el: 16, tall: 620, fov: 58 }, b: { at: palms(150, 0, 66), az: -218, el: 17, tall: 740, fov: 58 }, ease: 'out', sharp: [150, 1, 52], open: 0.3, dusk: [0.2, 5 / 60], glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.1', 'shards'] },
   { name: 'room', after: 'fire', from: 26 / 60, view: 'fire', a: { at: palms(130, 35, 62), az: 97, el: 8, tall: 520, fov: 44 }, b: { at: palms(130, 35, 62), az: 97, el: 8, tall: 500, fov: 44 }, glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.1', 'shards'] },
   { name: 'hit', after: 'fire', from: 92 / 60, view: 'fire', a: { at: [392, 92, 40], az: 72, el: 21, tall: 500, fov: 50 }, b: { at: [392, 92, 40], az: 66, el: 23, tall: 540, fov: 50 }, sharp: [392, 92, 40], open: 0.3, glass: 0.25, fade: ['pane.1'] },
   { name: 'apart', after: 'fire', from: 141 / 60, view: 'fire', a: { at: [392, 92, 30], az: -240, el: 38, tall: 560, fov: 50 }, b: APART, sharp: [392, 92, 30], open: 0.3, glass: 0.25, fade: ['pane.1'] },
@@ -155,7 +155,7 @@ function cutAt(t: number, f: number, frames: number, fired: boolean, whole: numb
     return { rig: { ...mixRig(ABOVE, to, down, soon(down, CAMERA.dive[0]), late(down, CAMERA.dive[1])), az: lerp(ABOVE.az, to.az, soon(down, CAMERA.swing)), ...(row.fade ? { fade: row.fade, faded: smooth(u * 1.6) } : {}) }, view: row.view }
   }
   if (!row.a) return null
-  const lens = (r: Rig): Rig => ({ ...r, ...(row.sharp ? { sharp: [FEET[0] + row.sharp[0], FEET[1] + row.sharp[1], FEET[2] + row.sharp[2]] as V3, open: row.open ?? 1 } : {}), ...(row.room !== undefined ? { room: row.room } : {}), ...(row.glass !== undefined ? { glass: row.glass } : {}), ...(row.fade ? { fade: row.fade } : {}) })
+  const lens = (r: Rig): Rig => ({ ...r, ...(row.sharp ? { sharp: [FEET[0] + row.sharp[0], FEET[1] + row.sharp[1], FEET[2] + row.sharp[2]] as V3, open: row.open ?? 1 } : {}), ...(row.room !== undefined ? { room: row.room } : {}), ...(row.dusk ? { room: row.dusk[0] + (1 - row.dusk[0]) * clamp((now - row.from) / row.dusk[1]) ** 2 } : {}), ...(row.glass !== undefined ? { glass: row.glass } : {}), ...(row.fade ? { fade: row.fade } : {}) })
   const k = row.ease === 'smooth' ? smooth(u) : row.ease === 'square' ? u * u : row.ease === 'out' ? 1 - (1 - u) ** 2 : u
   const a = keyAt(row.a)
   const b = keyAt(row.b ?? row.a)
