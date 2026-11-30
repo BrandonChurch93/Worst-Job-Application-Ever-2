@@ -271,6 +271,7 @@ export const bumpers = whole('bumpers', {
       const lean = v?.[2] ?? 0
       const way = v?.[3] ?? 0
       const glare = v?.[4] ?? 0
+      const off = v?.[5] ?? 0
       const p = b.at[i]!
       if (moved && b.moved) {
         b.moved.bodies.setMatrixAt(i, b.m.makeRotationAxis(b.s.set(-Math.sin(way), Math.cos(way), 0), lean).setPosition(p[0], p[1], hop))
@@ -284,11 +285,11 @@ export const bumpers = whole('bumpers', {
       const seat = (CUP.lidZ + 8) * Math.sin(rock)
       const lx = p[0] - Math.sin(turn) * seat + Math.cos(way) * Math.sin(lean) * CUP.lidZ
       const ly = p[1] + Math.cos(turn) * seat + Math.sin(way) * Math.sin(lean) * CUP.lidZ
-      b.lids.setMatrixAt(i, b.m.makeRotationZ(turn).multiply(b.r.makeRotationX(rock)).scale(b.s.setScalar(1 + 0.06 * pop)).setPosition(lx, ly, jump + hop))
+      b.lids.setMatrixAt(i, b.m.makeRotationZ(turn).multiply(b.r.makeRotationX(rock)).scale(b.s.setScalar(1 + 0.06 * pop)).setPosition(lx, ly, jump + hop + off))
       const level = lidGlow((L.byName[`bumper.${i + 1}`] ?? 0) * 1.5)
       const glow = b.glows[i]!
       ;(glow.material as THREE.MeshBasicMaterial).color.setRGB(col[0] * level, col[1] * level, col[2] * level)
-      glow.position.set(lx, ly, jump + hop)
+      glow.position.set(lx, ly, jump + hop + off)
       glow.rotation.x = rock
       glow.scale.setScalar(1 + 0.06 * pop)
       glow.visible = level > 0.004
