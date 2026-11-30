@@ -333,6 +333,7 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
       const twin = new THREE.Mesh(me.geometry, kit.through)
       twin.userData.twin = true
       twin.renderOrder = THROUGH.order
+      twin.userData.order = THROUGH.order
       twin.visible = false
       me.add(twin)
       twins.push(twin)
