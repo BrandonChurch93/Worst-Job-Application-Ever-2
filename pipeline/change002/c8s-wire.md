@@ -1,0 +1,54 @@
+# Step 4 as a film on the live site (unit c8s-wire)
+
+Owner's order: step 4 (the boss) becomes a film the visitor watches, as step 3 (the pinball) is. The visitor ticks the box, watches, and presses Submit at the end.
+
+## The switch
+
+`LIVE.bossFilm` in `src/pages/step4/video/table.ts`. It is `false`: the site is the playable fight, as it was. With `true`, `makePage()` of `src/pages/step4/index.ts` returns the fight wrapped by `src/pages/step4/video/page.ts` and `prepare()` mounts the player. The fight's code is whole and unedited.
+
+## The table
+
+In the same file, `BOSS_VIDEO`. All frames are film frames (60 a second).
+
+- `joinFrame` 7507: the first frame after the film's own tick of the box (`checkbox` at 7506.00). The visitor's tick stands in for the film's.
+- `standFrame` 10069: the hand-back. The body is gone (`boss-gone` 10045.75) and the arrow has not set off (`finish-walk` 10069.75).
+- `turnFrame` 10407 and `lastFrame` 10436: the film's own page turn.
+- `handBack`: `stand` (the video stands on the frame of the hand-back until the visitor presses the button in it, then runs to its end) or `live` (the video is faded out over the page's own picture). `stand` is the default by the lead's ruling. `live` is kept as a word and built no further: the live page draws the pale day arena where the film shows the dusk ruin.
+- `button` and `pressMargin`: the Submit button's box on the frame of the hand-back in px of a 1920 by 1080 picture, and the margin within which a press counts.
+- `files`: file name, width, height, pictures a second, the film frame of the file's first picture, seconds, megabytes, mime.
+
+A new video is put in by editing `files` (and the frames, if the cut moved), then:
+
+    node tools/boss-video.mjs --given boss.mp4=<path> [--given boss.small.mp4=<path>]
+
+The tool runs the scene in node with the film frame named at every frame (the directed path of the arrow), writes `manifest.json` (the joins, their hashes, the events to relay, the gag list, the pieces) and `states.json` (page and arrow at the join in and at the hand-back), checks the file against the table and cuts it into pieces under 0.8 of `host.maxFileMb`. The pieces (`boss.*.part`) are ignored by git, as step 3's are.
+
+## The player
+
+One player for both steps: `src/video/player.ts` (`mountPlayer`). `src/pages/step3/video/player.ts` calls it with step 3's numbers. For step 4 it also starts part way into the file, stands on a picture, goes on when told, fades out by itself once the page is no longer stepped, shows the browser's pointer and a ring of light over the button while it stands.
+
+## What the visitor gets (way `stand`)
+
+1. The page as it is until the box is ticked (by the visitor, or by itself at `live.skipLinkAfterSeconds`).
+2. On the tick the page takes the arrow and brings it in 0.3 s onto the place the film's arrow has on frame 7507. Then the video is faded in over 0.2 s. If the video is not ready 1 s after the tick, or `?video=off`, the visitor plays the fight as before.
+3. The video plays to frame 10069. The page reports `control: 'film'`, so the skip link is offered throughout and the seconds are not counted as control taken. The film's events are relayed by the video's clock, so the sound is the fight's own. No sound was made for this unit.
+4. The video stands. The page reports `control: 'pointer'` and a button named by `copy:step4.submit`. A press within 40 px of the button's box, Enter or Space, or 6 s without a press (`LAST.alone`) lets the video run on.
+5. The video runs through the walk, the kneel and the blow. On frame 10407 the page is done: the stage turns to step 5 under the video's own page turn, and the video fades out over the arriving page.
+6. The skip link during the video puts it on the hand-back at once. Pressed there, it goes to the film's page turn.
+
+## Kit numbers, none changed
+
+- `live.boss.maxSeconds` 45: tick to hand-back 42.70 s. Tick to the last frame 48.82 s, 3.82 s over, plus the visitor's wait of at most 6 s. Reported to the lead.
+- `live.controlTakenMaxSeconds` 8: `tools/lib/pinball-video-control.mjs` leaves out every step of a page that reports `film`, so it covers step 4 as written.
+
+## Proofs
+
+- `node pipeline/change002/c8s-wire-join.mjs --way stand|live --part in|back|walk`: builds the site with the switch turned on by a plugin of that run (nothing in `src/` is changed) into `out/work/c8s-wire/`, and measures the joins in the browser.
+- `node pipeline/change002/c8s-wire-sheet.mjs`: one sheet of a join.
+- `node pipeline/change002/c8s-wire-events.mjs`: the film's events by frame.
+- `tests/c8s-wire.test.ts`: the switch is off and off is the fight; the record matches the scene; both ways reach step 5; the skip link lands on the hand-back; the arrow lies within 2 px of the film's at the fade's start.
+
+## Known
+
+- The stand-in (Preview 34) is 960 by 540 at 15 pictures a second with a frame label burnt in, and its colour is not tagged. The real file should be tagged BT.709 limited range, as step 3's is.
+- With the switch off the built site still carries the film path's code (about 45 KB in the main file). It is not run.

@@ -16,6 +16,9 @@ import { keepView, LEAD, setBar, setFinish, setLive, setView, viewOf } from '../
 import { CUE, filmFrameNow, filmFrameOf } from '../../boss/film/cues'
 import { keepLens } from '../../boss/film/screen'
 import { sceneFades, sceneRow, sceneShot } from '../../boss/film/shots'
+import { filmed } from './video/page'
+import { mountBossVideo } from './video/player'
+import { LIVE } from './video/table'
 import { words as wordsOf } from '../../shell/words'
 import { drawArena, drawRules, drawTurretOff, drawWeapons } from '../../boss/weapons'
 import { frame, toWorld } from '../../stage/camera'
@@ -128,7 +131,16 @@ const ofHeader = (id: string): boolean => id === 'header-title' || id === 'heade
 
 const fresh = (mode: Mode): State => ({ mode, time: 0, stage: 'verify', t: 0, ticked: -1, since: -1, selfTick: false, cracked: false, opened: false, fight: null, from: null, inSocket: false, pressed: -1, struck: -1, skipping: false, damaged: false, done: false, cue: 0, busy: 0, mad: -1, last: -9, cx: 700, cy: 820, away: 0, turned: -1, asked: false, alone: 0, drifted: 0, led: false, px: 0, py: 0, gold: -1, charge: -1, own: false, freed: false, swell: false, said: 0, due: -1, round: -1, fired: -1, lag: 0, shot: 0, blown: false, gainFrom: 0, gainT: -1, fig: null, fin: { power: -1, arms: -1, charge: -1, thrust: -1, fire: -1, walk: -1, kneel: -1, fist: -1, walked: 0, pace: 0, x: 0, y: 0, tx: 0, ty: 0, held: false }, dash: 0, close: 0, end: null, burn: null, left: -1, clock: -1, base: -1, fell: -1 })
 
+export const prepare = LIVE.bossFilm ? (): Promise<void> => {
+  mountBossVideo()
+  return Promise.resolve()
+} : undefined
+
 export function makePage(): PageLogic {
+  return LIVE.bossFilm ? filmed(fightPage()) : fightPage()
+}
+
+function fightPage(): PageLogic {
   const L = makeLayout()
   const film = makeScript(L)
   const beats = config.film.beats.filter((b) => b.unit === 'boss')
