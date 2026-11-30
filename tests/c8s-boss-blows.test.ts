@@ -3,6 +3,10 @@ import { BLOWS } from '../src/cursor/film/blows'
 import { PLACE2, bossPlaceAt, stateAt } from '../src/boss/film/act'
 import { ANSWER, blowSparks, dentsAt, staggerAt, staggerOf, tornAt } from '../src/boss/film/blows-answer'
 import { CUE } from '../src/boss/film/cues'
+import { FELL, FILM_BREAKS } from '../src/boss/film/breaks'
+import { LEFT } from '../src/boss/look1/pose'
+import { FALLEN } from '../src/boss/plan'
+import { KEEP } from '../src/arena/clear'
 
 const mean = (from: number, to: number, of: (f: number) => number): number => { let s = 0; for (let f = from; f < to; f++) s += of(f); return s / (to - from) }
 
@@ -16,17 +20,17 @@ describe('the boss answers the blows of the list and nothing else', () => {
   })
 
   it('stands still before the first blow and again once the last has rung out', () => {
-    for (const f of [first.frame - 1, last.frame + ANSWER.stagger.rest]) expect(staggerAt(f)).toEqual({ x: 0, y: 0, pitch: 0, roll: 0, helm: 0 })
+    for (const f of [first.frame - 1, last.frame + ANSWER.stagger.rest]) expect(staggerAt(f)).toEqual({ x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 })
   })
 
   it('is knocked the way each blow travels on the frame it lands, the forebody thrown up, and is at rest again after', () => {
     BLOWS.forEach((b, i) => {
       const at = staggerOf(b, i, 0)!
-      expect(at.x * b.from[0] + at.y * b.from[1]).toBeGreaterThan(0)
-      expect(at.pitch).toBeGreaterThan(0)
+      if ((b.down ?? 0) < 1) expect(at.x * b.from[0] + at.y * b.from[1]).toBeGreaterThan(0)
+      if ((b.down ?? 0) > 0) expect(at.dip).toBeGreaterThan(0); else expect(at.pitch).toBeGreaterThan(0)
       expect(staggerOf(b, i, ANSWER.stagger.rest)).toBeNull()
       expect(staggerOf(b, i, -1)).toBeNull()
-      for (let age = 0; age < ANSWER.stagger.rest; age++) expect(staggerOf(b, i, age)!.pitch).toBeGreaterThanOrEqual(0)
+      for (let age = 0; age < ANSWER.stagger.rest; age++) expect(staggerOf(b, i, age)!.dip).toBeGreaterThanOrEqual(0)
     })
   })
 
@@ -87,5 +91,14 @@ describe('where the boss stands in round two', () => {
     for (const [frame, x, y, heading] of PLACE2) expect(bossPlaceAt(frame)).toEqual({ x, y, heading })
     const a = bossPlaceAt(8899)
     expect(a.x).toBeCloseTo(921, 0)
+  })
+
+  it('is thrown in the fall to the place of the press, and the crater of the fall is left clear of the button', () => {
+    const fell = bossPlaceAt(CUE.FALL), down = bossPlaceAt(CUE.DOWN), late = bossPlaceAt(CUE.PRESS)
+    expect([fell.x, fell.y]).toEqual([FELL.x, FELL.y])
+    expect([down.x, down.y]).toEqual([LEFT.x, LEFT.y])
+    expect([late.x, late.y]).toEqual([FALLEN.x, FALLEN.y])
+    const crater = FILM_BREAKS.find((b) => b.arena === 'fall.0')!
+    expect(Math.hypot(crater.x - LEFT.x, crater.y - LEFT.y)).toBeGreaterThan(KEEP.clear)
   })
 })
