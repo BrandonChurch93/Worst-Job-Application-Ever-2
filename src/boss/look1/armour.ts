@@ -44,6 +44,7 @@ export const ARMOUR = {
   steel: 0x0c0d10,
   pitch: 0x020203,
   vents: { xs: [-185, -110, -35, 40, 115, 190], tall: [80, 170], wide: [11, 18], rows: 5, fade: 0.75, rags: 3, rag: [0.45, 0.85], curl: 0.5, heart: [0.45, 0.42], white: [3, 2.7, 2], one: [1, 1, 1], lean: [26, 0.012, 0.7], press: [0.02, 0.45] },
+  sparks: { count: 90, over: 30, life: [16, 30], up: [7, 16], out: [1, 5], pull: 0.42, size: [1.6, 4], glow: [2.4, 1.1, 0.25] },
   hot: [2.4, 0.6, 0.08],
   eye: [2.6, 0.2, 0.05],
   beat: 3.1
@@ -58,12 +59,12 @@ export const blade = (points: readonly (readonly [number, number])[], side: numb
 }
 const up = new THREE.Vector3(0, 1, 0)
 
-export interface Dressed { tall: number; time: number; glow: number; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; boost: number; sway: readonly number[] }
+export interface Dressed { tall: number; time: number; glow: number; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; boost: number; sway: readonly number[]; sparked: number }
 
 export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Group } {
   const steel = underRail(rimlit(underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength)))
   const hot = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false }))
-  const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.eye[0], ARMOUR.eye[1], ARMOUR.eye[2]), toneMapped: false })
+  const lamp = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.eye[0], ARMOUR.eye[1], ARMOUR.eye[2]), toneMapped: false }))
   const grown: THREE.Object3D[] = []
   const dark = new THREE.MeshBasicMaterial({ color: ARMOUR.pitch })
   const cast = <T extends THREE.Mesh>(mesh: T): T => { mesh.castShadow = true; return mesh }
@@ -148,7 +149,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     helm.add(half)
     return { half, side }
   })
-  const ventMat = new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false })
+  const ventMat = underRail(new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false }))
   const vent = new THREE.Mesh(new THREE.BoxGeometry(H.deep, H.vent.wide, H.vent.z[1] - H.vent.z[0]), ventMat)
   vent.position.set(H.x + H.deep / 2, 0, (H.vent.z[0] + H.vent.z[1]) / 2)
   helm.add(vent)
@@ -252,6 +253,16 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     return { mesh, mat, c: V.one, x, y: side * (HULL.hy - 14), speed: C0.flick[0] + (C0.flick[1] - C0.flick[0]) * hash01(n, 7, 94), phase: 6.283 * hash01(n, 8, 94) }
   }))
   m.body.add(ventFire)
+  const K0 = A.sparks
+  const sparks = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1), underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(K0.glow[0], K0.glow[1], K0.glow[2]), toneMapped: false })), K0.count)
+  sparks.frustumCulled = false
+  sparks.visible = false
+  m.body.add(sparks)
+  const sparkAt = new THREE.Matrix4()
+  const sparkTurn = new THREE.Quaternion()
+  const sparkSpin = new THREE.Euler()
+  const sparkPlace = new THREE.Vector3()
+  const sparkSize = new THREE.Vector3()
   grown.push(ventFire)
   core.add(new THREE.Mesh(new THREE.IcosahedronGeometry(C0.r, 1), coreMat), ...flames.map((f) => f.mesh), slag, ...spun)
   core.position.set(0, 0, HULL.belly - C0.deep)
@@ -356,6 +367,21 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
       f.mesh.scale.set(0.8 + 0.3 * lick, 0.8 + 0.3 * lick, (0.5 + 0.8 * lick) * (0.55 + 0.45 * d.core))
       const lit = (0.45 + 0.55 * d.core) * (0.7 + 0.3 * lick)
       f.mat.color.setRGB(f.c[0]! * lit, f.c[1]! * lit, f.c[2]! * lit)
+    }
+    sparks.visible = d.sparked >= 0 && d.sparked < K0.over + K0.life[1] && d.shed <= 0
+    if (sparks.visible) {
+      for (let i = 0; i < K0.count; i++) {
+        const age = d.sparked - K0.over * hash01(i, 1, 96) * hash01(i, 9, 96)
+        const life = K0.life[0] + (K0.life[1] - K0.life[0]) * hash01(i, 2, 96)
+        const lick = licks[i % licks.length]!
+        const a = 6.283 * hash01(i, 3, 96)
+        const out = (K0.out[0] + (K0.out[1] - K0.out[0]) * hash01(i, 4, 96)) * age
+        const size = age < 0 || age > life ? 0 : (K0.size[0] + (K0.size[1] - K0.size[0]) * hash01(i, 5, 96)) * (1 - age / life)
+        const z = (K0.up[0] + (K0.up[1] - K0.up[0]) * hash01(i, 6, 96)) * age - 0.5 * K0.pull * age * age
+        sparkAt.compose(sparkPlace.set(lick.x + Math.cos(a) * out, lick.y + Math.sin(a) * out, HULL.top + 2 + z), sparkTurn.setFromEuler(sparkSpin.set(age * 0.6 + i, age * 0.4 + 2 * i, 0)), sparkSize.set(size, size, size * 2.4))
+        sparks.setMatrixAt(i, sparkAt)
+      }
+      sparks.instanceMatrix.needsUpdate = true
     }
     const press = Math.max(-V.press[1], Math.min(V.press[1], V.press[0] * d.sway[1]!))
     for (const f of licks) {

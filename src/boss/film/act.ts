@@ -2,7 +2,7 @@ import { SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
 import type { BossView } from '../view'
 import { CUE, SAID, SCENE, cueEnd, filmFrameNow } from './cues'
 
-export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.72, wind: 11, snap: 4, up: 12, hold: 23, fold: 0.3, spread: 0.36, over: 0.22, sink: 50, rise: 26, fore: 44, dim: 0.33, part: 0.14, flare: 1.6, kick: [70, 5], wings: [1, 5], settle: [14, 6], rattle: [4.5, 13.5, 9], shock: 12 } as const
+export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.72, wind: 11, snap: 4, up: 12, hold: 23, fold: 0.5, spread: 0.36, over: 0.22, sink: 80, back: 130, rise: 70, fore: 120, dim: 0.33, part: 0.14, flare: 1.6, kick: [70, 5], jerk: 0.1, droop: 0.3, wings: [1, 5], settle: [14, 6], rattle: [8, 13.5, 9], shock: 12 } as const
 export const SHOWN = { roll: 0.62, bow: 0.3, slam: 0.5, leg: 0.5, wing: 0.5 } as const
 export const BRACE = { in: 16, out: 8, pitch: 0.17, dip: 46, back: 110, snarl: 0.5, kick: 5, rear: 0.24, away: 170, shut: 0.5, gold: [1, 0.78, 0.3] as [number, number, number], lamp: 2.6, reach: 900, near: 330, high: 260 } as const
 export const roarAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.STAGE2) / ROAR.in, (CUE.STAGE2 + ROAR.in + ROAR.held + ROAR.out - frame) / ROAR.out))
@@ -30,7 +30,7 @@ export function roarAct(frame: number): RoarAct | null {
     rattle: (i) => shake * Math.sin((2 * Math.PI * ROAR.rattle[1] * held) / SCENE.fps + i * 2.4)
   }
 }
-export const TUCK = { in: 14, out: 8, share: 0.7 } as const
+export const TUCK = { in: 14, out: 8, share: 0.42 } as const
 export const tuckAt = (frame: number): number => TUCK.share * ease((frame - CUE.VOLLEY + TUCK.in) / TUCK.in) * (1 - ease((frame - CUE.FALL + TUCK.out) / TUCK.out))
 export const recoilAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.POWERUP) / BRACE.kick, (CUE.ROUND2 - frame) / BRACE.out))
 export const braceAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.TURN) / BRACE.in, (CUE.ROUND2 - frame) / BRACE.out))
@@ -57,12 +57,12 @@ export function headingAt(frame: number): number | null {
 export const SLAMS = { rise: 10, held: 4, strike: 2, settle: 8, lift: 230, leg: 300, far: 1, reach: 150, dip: 34 } as const
 export const FALLS = { legs: [0, 8, 24, 32], buckle: 10, nose: 0.3, roll: 0.1, drop: 36, flat: 0.03, bounce: 46, spring: 6, slide: 0.45, flop: 0.6, loose: 10, swing: 0.9, droop: 0.55, slow: 0.42, die: 26 } as const
 
-export const SHOCK = { slam: { long: 30, far: 1000, high: [10, 5] }, stage2: { long: 20, far: 1300, high: [14, 7] }, hold: 0.4 } as const
+export const SHOCK = { slam: { long: 30, far: 1000, high: [10, 5], even: 0, hold: 0.4 }, stage2: { long: 15, far: 1300, high: [14, 7], even: 1, hold: 0.75 } } as const
 export function shockAt(frame: number, which: 'slam' | 'stage2' = 'slam'): { r: number; k: number; fade: number } | null {
   const s = SHOCK[which]
   const k = (frame - (which === 'slam' ? CUE.SLAM + SLAM.rear : CUE.STAGE2 + ROAR.shock)) / s.long
   if (k < 0 || k >= 1) return null
-  return { r: s.far * (1 - (1 - k) * (1 - k)), k, fade: k < SHOCK.hold ? 1 : ((1 - k) / (1 - SHOCK.hold)) ** 2 }
+  return { r: s.far * (s.even * k + (1 - s.even) * (1 - (1 - k) * (1 - k))), k, fade: k < s.hold ? 1 : ((1 - k) / (1 - s.hold)) ** 2 }
 }
 
 export function slamAt(frame: number): { lift: number; leg: number; dip: number } {

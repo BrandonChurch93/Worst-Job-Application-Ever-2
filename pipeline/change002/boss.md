@@ -1810,3 +1810,18 @@ Other findings.
 - Decision: ROAR.cannon 0.9 to 0.72. MEASURED on 9130 in the camera's high row: at 0.9 the barrel ran up behind the bar, at 0.45 it lay over the capsule, at 0.72 it leaves the frame at the top left clear of both.
 - The eye's flare is thinned under the bar's rail like the armour, and the eye's red streak fades out as the eye comes within 72 px of the rail (film only), for the helm behind the bar at 9340.
 - Acting helper 16:26Z: on 8872 to 8878 the arrow cannot be found under round two's beam. Decision: the beam is 9 wide in place of 20 and its tail runs in to the hit within 4 frames of landing, so that from 8877 only the two forks and the hit are left.
+
+## 16:36Z
+
+- Committed 95535abb (vent flames, rocket rings, bevel light, dark smoke, cannon 0.72, thinner round two beam with a tail that runs in, smaller chips). Check started 16:33:46Z.
+- The red shape behind the bar and the word at 9340, MEASURED by switching on that frame: not the cannon (hidden, shape stays), not the eye (hidden: only the two white spikes go, they are the eye's white pupil). STATED from the code: it is the helm's red slit lamp (armour.ts, material lamp), the only helm material that was not thinned under the rail. Now thinned under the rail with the pupil and the slit's white slab. Not in 95535abb; in the commit after it.
+- UNKNOWN still: the grey-white puff about 40 px under the bar at 9503. It is not a puff of fx.ts (those went dark in the same frame).
+
+## 16:46Z
+
+- 95535abb pushed 16:43Z (live frames 0 px, tsc EXIT 0, 28 test files EXIT 0).
+- Lead's ruling of 16:41Z on the sheet of e90c5df7: keep the helm, the stance of blades, the orange edge lines, the capsule. 1 roar as three pictures anyone can put in order (wind-up drops and pulls back at least 120 px on the frame, release lunges forward and up with the barrel jerking up and the core bright, hold shakes while the ring leaves). 2 blades with thickness, one lit and one shaded face, nicks, hot edge brightest at the tip. 3 cold blue-white rim along the upper outline, fill darker than the ground behind, capsule and core the two brightest warm things. 4 one clear roar ring that crosses the floor in 12 to 16 frames. 5 the arrow at the slam 2 to 1: say what I need from the acting and sky helpers. 6 a test: no blade pixel inside the bar's box in any film frame.
+- Roar, second pass: wind-up sinks 80 and pulls back 130, blades fold 0.5 rad, barrel droops 0.3 rad; release goes 120 forward and 70 up, barrel jerks up 0.32 rad and kicks back 70; hold rattles 8 px. TUCK.share lowered to 0.42 so the volley's tuck stays 0.21 rad as drawn.
+- Roar ring: runs at an even speed to 1300 px in 15 frames, keeps its full strength to three quarters of the way, front three times as wide as the slam's. shockAt('slam') is unchanged; shockAt('stage2') changed (the arena helper has the function's numbers from 15:54Z and must be told).
+- Sparks: 90 from the vents over the 30 frames after the release, rising and falling, film only.
+- Seen on 9130 before the push: the vent sparks draw as black specks over the capsule. Cause UNKNOWN. They are switched off (sparked -1) in this commit and mended after the join. The roar's chips started 156 px from the middle, inside the body; they now start 440 px out. At 9122 a barrel jerk of 0.32 rad put the barrel behind the bar's left end; the jerk is 0.1 rad.
