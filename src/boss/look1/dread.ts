@@ -2,21 +2,26 @@ import * as THREE from 'three'
 import { slabAt, slabCarry, slabMatrix, slabPose } from '../../arena/lava/slabs'
 import { roomDimNow, roomLightNow } from '../../arena/roomlight'
 import { hash01 } from '../../core/random'
-import { FALLS, SLAMS, fallAt, headingAt, slamAt, tellAt } from '../film/act'
+import { BRACE, FALLS, ROAR, SLAMS, braceAt, fallAt, headingAt, roarAt, slamAt, tellAt } from '../film/act'
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
 import type { BossView } from '../view'
 import type { Model } from './model'
 import { band, ease, lay, order, quad, ringed, rough, soft, star } from './draw'
 import { ARMOUR, blade, makeArmour } from './armour'
-import { lookKit } from './kit'
+import { RIM, UNDERLIT, bossMetals, bossRim, lookKit, rimlit } from './kit'
+import { underlit } from '../../arena/lava/under'
+import { studio } from '../../post/studio'
 import { makeMarks } from './marks'
-import { GUN, HIPS, HULL, LEG } from './numbers'
-import { K, legIk, type Pose } from './pose'
+import { BTN, GUN, HIPS, HULL, LEG } from './numbers'
+import { K, RISEN, WORD, legIk, wordOwn, type Pose } from './pose'
+import { block } from '../../shell/metrics'
+import { geometryOf, setRun, styleName, styles } from '../../shell/real/type'
+import { words } from '../../shell/words'
 import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
-export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: 70, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6 } as const
-export const EYE = { wide: 2 * ARMOUR.helm.slit.y[1], deep: 26, high: ARMOUR.helm.slit.high, pupil: 64, shut: 0.3, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, flare: [150, 410] } as const
+export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.55 } as const
+export const EYE = { wide: 2 * ARMOUR.helm.slit.y[1], deep: 26, high: ARMOUR.helm.slit.high, pupil: 64, shut: 0.3, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, streak: [900, 30], flare: [190, 460] } as const
 export const SCAR = { count: 16, r: [15, 27], core: 0.55, soot: [0.02, 0.016, 0.014], hot: [2.6, 1.3, 0.5], keep: 0.4, cool: 2.5 } as const
 export const FURNACE = { floor: 520, dark: [0.06, 0.03, 0.02, 0.5], glow: [1, 0.36, 0.04, 0.6], inner: 620, seam: [2.2, 0.62, 0.1], beat: 5, smoke: 10, rise: 420, back: 440, puff: [50, 190], grey: 0.09, thin: 0.38, embers: 30, spark: [7, 15] } as const
 export const BEAM = { half: 15, glow: 3.2, mouth: 105, high: 165, tell: 1.5, strike: 9, hot: 4.5, steps: 160, trench: [56, 20, 9], cool: 2.6, fan: 0.16, dark: [0.07, 0.04, 0.03], hot3: [[1, 0.93, 0.7], [1, 0.5, 0.06], [0.5, 0.07, 0.02]] } as const
@@ -24,6 +29,8 @@ export const TRACER = { half: 3, muzzle: 75, flash: 46, colour: [1, 0.9, 0.55] }
 export const CRATER = { sides: 26, lip: 1.9, core: 0.7, cool: 1.1, long: 1.5, soot: [0.16, 0.13, 0.12], pit: [0.03, 0.025, 0.025], hot: [1, 0.5, 0.08], ash: [0.2, 0.035, 0.015], night: 0.12, ember: 2.5 } as const
 
 const fps = SCENE.fps
+const SAYS = 'copy:step4.submit'
+export const TREADS = { film: false } as const
 let wounds = true
 export const setBossWounds = (on: boolean): void => { wounds = on }
 
@@ -41,7 +48,10 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const flareMat = flat([1, 0.25, 0.08], true)
   const flare = order(new THREE.Mesh(puffs, flareMat), 46)
   flare.position.set(20, 0, 0)
-  eye.add(pupil, flare)
+  const streak = order(new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: new THREE.Color(EYE.red[0], EYE.red[1], EYE.red[2]), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })), 46)
+  streak.position.set(24, 0, 0)
+  streak.scale.set(EYE.streak[0], EYE.streak[1], 1)
+  eye.add(pupil, flare, streak)
   eye.position.set(ARMOUR.helm.x + ARMOUR.helm.deep + ARMOUR.helm.bevel, 0, ARMOUR.helm.slit.z)
   const seams = [1, -1].map((side) => { const s = new THREE.Mesh(new THREE.BoxGeometry(2 * HULL.hx - 150, 10, 6), seamMat); s.position.set(-20, side * (HULL.hy - 14), HULL.top + 2); return s })
   m.body.add(...seams)
@@ -149,7 +159,24 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const armour = makeArmour(m)
   armour.helm.add(eye)
   const kit = lookKit()
-  const dimmed = [kit.hull, kit.wing, kit.hatch, kit.plate, kit.plateLight, kit.steel, kit.under, kit.bezel, kit.pin].map((mat) => ({ mat, base: mat.color.clone() }))
+  const dimmed = [...new Set(bossMetals(kit))].map((mat) => ({ mat, base: mat.color.clone(), metal: mat.metalness }))
+  const limbDark = rimlit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: TALL.limb, roughness: 0.42, metalness: TALL.metal })), UNDERLIT.reach, UNDERLIT.strength))
+  const limbs: THREE.Mesh[] = []
+  const buttonLit = kit.button.emissive.clone()
+  const buttonOwn = kit.button.color.clone().multiplyScalar(TALL.button)
+  let word: THREE.Mesh | null = null
+  const wordOn = (): THREE.Mesh => {
+    if (word) return word
+    const b = block(WORD.font, words(SAYS), WORD.px)
+    const data = setRun({ font: WORD.font, px: WORD.px, lines: b.lines, align: 'centre', x: 0, y: -b.cap / 2, lead: b.lead, style: styles()[styleName('gloss', 'inkLight')]! })
+    word = new THREE.Mesh(geometryOf(data), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }))
+    word.scale.setScalar(1 / K)
+    word.rotation.z = Math.PI
+    word.position.z = BTN.tall + 1.5
+    m.button.add(word)
+    return word
+  }
+  for (const leg of m.legs) for (const g of [leg.upper, leg.lower, leg.foot]) g.traverse((c) => { if (c instanceof THREE.Mesh && c.material === kit.limb) limbs.push(c) })
 
   const pose = (view: BossView, p: Pose): void => {
     const frame = filmFrameNow()
@@ -161,19 +188,27 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const live = tall > 0
     figure.rotation.set(0, 0, 0)
     const tell = film ? Math.max(tellAt(f), b.big && b.big.firedAt === null ? b.big.tell : 0) : 0
+    const stage2 = film ? roarAt(f) : 0
+    const roar = film ? Math.max(slamAt(f).lift, stage2) : 0
+    const brace = film ? braceAt(f) : 0
+    if (word || (film && wordOwn())) wordOn().visible = film && wordOwn() && p.shown
     const e = p.cannon.elev
-    const open = !live ? 0 : Math.max(p.cannon.show ? Math.min(1, Math.max(0, Math.min((e - 0.03) / 0.08, (1.1 - e) / 0.35))) : 0, ARMOUR.helm.snarl / ARMOUR.helm.flare * tell)
-    eye.visible = live && open < EYE.shut
+    const open = !live ? 0 : Math.max(p.cannon.show ? Math.min(1, Math.max(0, Math.min((e - 0.03) / 0.08, (1.1 - e) / 0.35))) : 0, ARMOUR.helm.snarl / ARMOUR.helm.flare * Math.max(tell, BRACE.snarl * brace), roar)
+    eye.visible = live && open < EYE.shut && f < CUE.DOWN
     const dim = 1 - TALL.dark * tall * (TALL.day + (1 - TALL.day) * roomLightNow())
-    for (const d of dimmed) d.mat.color.copy(d.base).multiplyScalar(dim)
+    const night = (1 - dim) / TALL.dark
+    for (const d of dimmed) { d.mat.color.copy(d.base).multiplyScalar(dim); d.mat.metalness = d.metal + Math.max(0, TALL.metal - d.metal) * night }
+    for (const c of limbs) { if (live && c.material === kit.limb) c.material = limbDark; else if (!live && c.material === limbDark) c.material = kit.limb }
+    bossRim.value = live ? RIM.strength * tall * roomLightNow() : 0
+    if (live) kit.button.emissive.copy(buttonOwn).multiplyScalar(tall); else kit.button.emissive.copy(buttonLit)
     for (const s of seams) s.visible = live
     if (!live) for (const s of scars) s.g.visible = false
     dress.visible = live
 
     marks.pose(frame, p.x, p.y, up)
-    treadMarks.pose(wounds ? frame : null)
+    treadMarks.pose(wounds && TREADS.film ? frame : null)
     const stage = film ? ease((f - CUE.STAGE2) / 20) * (1 - 0.8 * ease((f - CUE.DOWN) / 40)) : 0
-    armour.pose({ tall, time: view.time, glow: 0.45 + 0.55 * roomLightNow(), open, core: 0.3 + 0.7 * stage })
+    armour.pose({ tall, time: view.time, glow: 0.45 + 0.55 * roomLightNow(), open, roar, core: 0.3 + 0.7 * stage, shed: film ? (f - CUE.DOWN) / fps : -1 })
     const turned = film && up ? headingAt(f) : null
     if (turned !== null) figure.rotation.z = -turned - p.body.yaw
     if (film) {
@@ -284,22 +319,27 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const thick = 1 + (TALL.thick - 1) * tall
     const fa = fallAt(f)
     const sl = slamAt(f)
-    const pitch = (TALL.pitch * (fa ? 1 - fa.sink : 1) + (fa ? fa.pitch : 0) - SLAMS.back * sl.lift) * tall
+    const pitch = (TALL.pitch * (fa ? 1 - fa.sink : 1) + (fa ? fa.pitch : 0) + SLAMS.bow * roar - BRACE.pitch * brace) * tall
     const roll = fa ? fa.roll * tall : 0
-    const stand = (TALL.drop - TALL.rise) * tall - SLAMS.lift * sl.lift * tall + SLAMS.dip * sl.dip * tall
+    const stand = (TALL.drop - TALL.rise) * tall - SLAMS.lift * sl.lift * tall + SLAMS.dip * sl.dip * tall + BRACE.dip * brace * tall
     const lie = m.body.position.z + HULL.belly - HULL.hx * Math.sin(Math.abs(pitch)) - TALL.clear - TALL.crush
     const sink = fa ? stand + (lie - stand) * fa.sink - fa.hop : stand
     m.body.position.z -= sink
     m.body.rotation.y += pitch
     m.body.rotation.x += roll
     if (fa) { m.cannon.root.rotation.z += fa.swing; m.cannon.root.rotation.y += fa.droop }
+    m.cannon.root.rotation.y -= Math.max(0, Math.PI / 2 - p.cannon.elev) * ROAR.cannon * stage2 * tall
+    const yawNow = m.body.rotation.z
+    const backX = -Math.cos(yawNow) * BRACE.back * brace * tall, backY = -Math.sin(yawNow) * BRACE.back * brace * tall
+    m.body.position.x += backX
+    m.body.position.y += backY
     const first = [0, 1, 2, 3].sort((a, b) => HIPS[b]![0] - HIPS[a]![0] || HIPS[b]![1] - HIPS[a]![1])
     const rho = turned === null ? null : turnedAt(f)
     p.legs.forEach((l, i) => {
       if (l.show <= 0) return
       const g = m.legs[i]!
       const h = HIPS[i]!
-      const hip: [number, number, number] = [l.hip[0], l.hip[1], l.hip[2] - sink - h[0] * Math.sin(pitch) + h[1] * Math.sin(roll)]
+      const hip: [number, number, number] = [l.hip[0] + backX, l.hip[1] + backY, l.hip[2] - sink - h[0] * Math.sin(pitch) + h[1] * Math.sin(roll)]
       const nth = first.indexOf(i)
       const gone = fa ? fa.legs[nth]! * FALLS.slide : 0
       const raised = nth === 0 ? sl.leg : 0

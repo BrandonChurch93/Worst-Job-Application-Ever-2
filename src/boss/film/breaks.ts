@@ -31,7 +31,8 @@ export const SWEEP = { from: 343, turn: 245, reach: 590, near: 130, wide: 24, to
 export const SLAM = { rear: 12, ring: 6, crater: 52, reach: 190, apart: 80 } as const
 export const THROW = { pane: 0, y: 527, pillar: 18, near: 290 } as const
 export const STRUCK = { dent: 100 } as const
-export const SPLIT = { x: 256, y: 384, short: 130, gun: 0, land: 2, step: 62, pit: 26, edge: 24 } as const
+export const SPLIT = { x: 256, y: 384, short: 130, gun: 0, land: 2, step: 62, pit: 26, edge: 24, fire: 1, grow: 4 } as const
+export const SPLIT_AT = CUE.ROUND2 + SPLIT.fire + SPLIT.grow
 
 export function splitShot(): { at: { x: number; y: number }; up: { x: number; y: number }; down: { x: number; y: number }; reach: number } {
   const d = Math.hypot(SPLIT.x - HOME.x, SPLIT.y - HOME.y)
@@ -143,13 +144,13 @@ function rows(): Row[] {
   }
   const sp = splitShot()
   const corner = ARENA.corners[SPLIT.gun]!
-  out.push({ thing: 'gun', arena: `gun.${SPLIT.gun}`, index: SPLIT.gun, cue: 'POWERUP', frame: CUE.POWERUP + SPLIT.land, how: 'blown', x: corner.x, y: corner.y, fromX: sp.at.x, fromY: sp.at.y, r: ROCKETS.crater })
+  out.push({ thing: 'gun', arena: `gun.${SPLIT.gun}`, index: SPLIT.gun, cue: 'ROUND2', frame: SPLIT_AT + SPLIT.land, how: 'blown', x: corner.x, y: corner.y, fromX: sp.at.x, fromY: sp.at.y, r: ROCKETS.crater })
   const glass = pane(THROWN.pane)
   const first = (glass.x - sp.at.x) / sp.down.x
-  out.push({ thing: 'pane', arena: THROWN.pane, index: glass.index, cue: 'POWERUP', frame: CUE.POWERUP, how: 'blown', x: glass.x, y: sp.at.y + sp.down.y * first, fromX: sp.at.x, fromY: sp.at.y, r: 0 })
+  out.push({ thing: 'pane', arena: THROWN.pane, index: glass.index, cue: 'ROUND2', frame: SPLIT_AT, how: 'blown', x: glass.x, y: sp.at.y + sp.down.y * first, fromX: sp.at.x, fromY: sp.at.y, r: 0 })
   for (let n = 1; sp.at.x + sp.down.x * (first + n * SPLIT.step) > SPLIT.edge; n++) {
     const r = first + n * SPLIT.step
-    out.push({ thing: 'crater', arena: `split.${n - 1}`, index: out.length, cue: 'POWERUP', frame: CUE.POWERUP + Math.min(SPLIT.land, n), how: 'shot', x: sp.at.x + sp.down.x * r, y: sp.at.y + sp.down.y * r, fromX: sp.at.x, fromY: sp.at.y, r: SPLIT.pit * (0.8 + 0.5 * hash01(11, n, 3)) })
+    out.push({ thing: 'crater', arena: `split.${n - 1}`, index: out.length, cue: 'ROUND2', frame: SPLIT_AT + Math.min(SPLIT.land, n), how: 'shot', x: sp.at.x + sp.down.x * r, y: sp.at.y + sp.down.y * r, fromX: sp.at.x, fromY: sp.at.y, r: SPLIT.pit * (0.8 + 0.5 * hash01(11, n, 3)) })
   }
   const h = pillar(THROWN.pillar)
   const far = Math.hypot(h.x - HOME.x, h.y - HOME.y)
