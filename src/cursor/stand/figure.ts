@@ -361,8 +361,25 @@ export function makeStand(): Stand {
         const s = STAND.shoulders[i]!
         onBody(s[0], s[1] + STAND.tuck * Math.min(1, Math.max(0, p.tuck ?? 0)), from[i]!)
         const h = p.hands[i]!
-        to[i]!.set(h[0], h[1], h[2]).lerpVectors(from[i]!, to[i]!, Math.min(1.12, p.arms))
+        to[i]!.set(h[0], h[1], h[2])
       }
+      const jaw = Math.min(1, Math.max(0, p.jaw ?? 0))
+      if (jaw > 0) {
+        const gape = p.gape ?? 0
+        const dx = Math.cos(p.bear ?? 0)
+        const dz = Math.sin(p.bear ?? 0)
+        const cg = Math.cos(gape)
+        const sg = Math.sin(gape)
+        const half = STAND.jaw[1] + STAND.jaw[2] * Math.min(1, Math.max(0, 1 - gape / (Math.PI / 2)))
+        p3.addVectors(to[0]!, to[1]!).multiplyScalar(0.5)
+        for (let i = 0; i < 2; i++) {
+          const up = i === 0 ? 1 : -1
+          t3.set(p3.x - dx * STAND.jaw[0], p3.y + up * half, p3.z - dz * STAND.jaw[0])
+          to[i]!.lerp(t3, jaw)
+          arms.turned[i] = { along: [cg * dx, sg * up, cg * dz], back: [-sg * dx, cg * up, -sg * dz], share: jaw, claw: 1 }
+        }
+      } else arms.turned = [null, null]
+      for (let i = 0; i < 2; i++) to[i]!.lerpVectors(from[i]!, to[i]!, Math.min(1.12, p.arms))
       const ax = from[1]!.x - from[0]!.x
       const ay = from[1]!.y - from[0]!.y
       const al = Math.hypot(ax, ay) || 1
