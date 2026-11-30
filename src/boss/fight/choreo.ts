@@ -50,6 +50,8 @@ function seat(f: number, fwd: number, left: number, up: number, name = 'hit'): V
   return [b.x + ahead * Math.cos(h) + left * Math.sin(h), b.y + ahead * Math.sin(h) - left * Math.cos(h), z * Math.cos(BODY.pitch) - fwd * Math.sin(BODY.pitch) + BODY.risen]
 }
 const DECK = 121
+// His three steps on the leg that spears the floor: frame, page x, page y, height of the sole. A test holds them to the boss's legsAt.
+export const LEG_STEPS: readonly (readonly [number, number, number, number])[] = [[8946, 626, 609, 44], [8948, 697, 652, 98], [8950, 784, 607, 98]]
 const CROWN = 237
 const FACE = 154
 
@@ -241,10 +243,12 @@ function make(): Key[] {
   put(8927, 'guard', 520, 560, 0, 1, 'smooth', { lean: 0.22, hip: [-4, 24] })
   // ---- Beat 2, 8928 to 8988: the spear, the leap onto the hull's back, the first flurry on the back of the helm.
   put(8938, 'crouch', 520, 560)
-  put(8942, 'ball', 580, 558, 6, 1, 'line', {}, -0.5)
-  put(8946, 'ball', 640, 556, 0, 1, 'line', {}, -1); unwind(1)
-  // Three steps up the planted leg, then over the helm's shoulder, head down at the top.
-  run(8947, 8951, [655, 556], [722, 566], 1, 2, (t) => 16 + 120 * t)
+  // The point comes down on (600, 558) at 8944, where he was three frames before; he is 34 px clear of the shin as it lands.
+  put(8941, 'ball', 596, 558, 6, 1, 'line', {}, -0.5)
+  put(8944, 'ball', 636, 554, 0, 1, 'line', {}, -1); unwind(1)
+  // Three steps up the planted leg (the boss helper's legsAt: foot (600, 558, 0), knee (657, 671, 98), hip (789, 607, 98), planted 8944 to 8954):
+  // one on the shin, one on the thigh past the knee's spike, one on the hip; then over the helm's shoulder, head down at the top.
+  for (const [n, s] of LEG_STEPS.entries()) put(s[0], n % 2 ? 'runB' : 'runA', s[1], s[2], s[3], 1, 'line')
   put(8953, 'tuck', 812, 576, 268, 1, 'line', {}, -0.5)
   // He stands on the strip of the back south of the long barrel, behind the helm, and faces west.
   // His feet ride the deck and his fists the back plate of the helm, wherever the blows before have knocked them.
