@@ -264,7 +264,7 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
 }
 
 // The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back. px, seconds, beats a second. `lamp`: the share of the flame's lamp that falls on the dark room.
-export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 1.8, pump: 3.2, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.24 } as const
+export const FILM_POWER = { lift: 11, wide: 8, sink: 4, dies: 0.14, shake: 1.8, pump: 3.2, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.24 } as const
 function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
   const F = FILM_POWER
   const up = span(t, POWER.dip[0], POWER.up[0])

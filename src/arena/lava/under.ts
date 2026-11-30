@@ -1,0 +1,41 @@
+import * as THREE from 'three'
+
+// The light the lava throws from below on what stands in the room. Metal takes no light from a sky or a ground, only from
+// lamps and from what it mirrors, and the lamps are six for the whole scene; so what should glow from underneath says so
+// itself: `underlit(material)` adds the lava's orange to every face that looks sideways or down, strongest at the floor
+// and fading with the height. It is for the studio's materials (it reads the studio's own view of the world).
+//
+// `lavaUnder.value` is set by the lava at every film frame: 0 outside the film and before the seams glow, about 1 when
+// the lava stands to the brim in a dark room. At 0 nothing is added, so a picture outside the film is the same to the
+// pixel.
+export const lavaUnder = { value: 0 }
+
+export const UNDER = {
+  colour: [1, 0.34, 0.05] as const,
+  // Up to what height above the floor the glow falls to about a third, in page pixels.
+  reach: 170,
+  strength: 0.85
+} as const
+
+export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reach: number = UNDER.reach, strength: number = UNDER.strength): T {
+  const before = material.onBeforeCompile
+  const key = material.customProgramCacheKey
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer)
+    shader.uniforms.lavaUnder = lavaUnder
+    const c = UNDER.colour.map((v) => (v * strength).toFixed(4)).join(', ')
+    shader.fragmentShader =
+      'uniform float lavaUnder;\n' +
+      shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+	if ( lavaUnder > 0.0 ) {
+		vec3 lavaN = normalize( mat3( wjaViewInverse ) * normal );
+		float lavaZ = max( 0.0, ( wjaViewInverse * vec4( - vViewPosition, 1.0 ) ).z );
+		totalEmissiveRadiance += vec3( ${c} ) * lavaUnder * ( 1.0 - max( lavaN.z, 0.0 ) ) * exp( - lavaZ / ${reach.toFixed(1)} );
+	}`
+      )
+  }
+  material.customProgramCacheKey = () => `${key.call(material)}-lava-under-${reach}-${strength}`
+  return material
+}
