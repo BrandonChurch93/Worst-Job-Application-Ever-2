@@ -67,11 +67,11 @@ describe('the pose of a slab by film frame', () => {
     for (const i of all) if (i !== rider) expect([slabPose(i, SCENE.last).slideX, slabPose(i, SCENE.last).turn]).toEqual([0, 0])
     const mid = SLABS.findIndex((s) => s.id === 'middle')
     expect(slabPose(mid, CUE.FALL).lift).toBeGreaterThan(-5)
-    // The fall breaks it and tilts it, but it stays standing ground for the finish: it sags a little, it does not go under.
+    // The fall breaks it and tilts it, but it stays standing ground for the finish: it rides the lava, it does not go under.
     for (const f of [CUE.DOWN + 30, CUE.WALK, SCENE.last]) {
       expect(tilt(mid, f)).toBeGreaterThan(0.03)
-      expect(slabPose(mid, f).lift).toBeLessThan(0)
-      expect(slabPose(mid, f).lift).toBeGreaterThan(-8)
+      expect(slabPose(mid, f).lift).toBeGreaterThan(0)
+      expect(slabPose(mid, f).lift).toBeLessThan(12)
     }
     // The slab of the Submit button stays level and dry to the end.
     const slot = SLABS.findIndex((s) => s.id === 'bottom')

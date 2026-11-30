@@ -30,9 +30,10 @@ export const SLAB = {
   ] as readonly { slab: string; cue: 'STAGE2' | 'GALLOP' | 'BEAMS3'; after: number; takes: number; tilt: number; to: number; lift: number }[],
   // The one that rides the flow: carried this far over the page (px, y down) and turned (rad) in `over` seconds.
   rides: { slab: 'left', cue: 'BEAMS3' as const, after: 0.2, over: 5, x: -30, y: 24, turn: 0.06 },
-  // The fall: the middle slab breaks under the boss, sags and tilts; the rest jolt. It stays standing ground: its side
-  // toward `up` (a direction on the page, y down: toward the Submit button and the hero's way to it) is lifted, the far side dips into the lava.
-  fall: { sink: 3, tilt: 0.05, up: [0.35, 0.94] as readonly [number, number], takes: 0.45, jolt: 8, swing: 17, die: 4 },
+  // The fall: the middle slab breaks free under the boss and tilts like a floe; the rest jolt. It stays standing ground:
+  // it rides a little higher than it lay (`sink` below 0), and its side toward `up` (a direction on the page, y down:
+  // toward the Submit button and the hero's way to it) is the high one.
+  fall: { sink: -7, tilt: 0.046, up: [0.35, 0.94] as readonly [number, number], takes: 0.45, jolt: 8, swing: 17, die: 4 },
   // The strike: the boss's belly comes down flat on the middle slab at the cue DOWN. The slab is driven down and swings
   // back, and the blow runs out through the others.
   strike: { drive: 13, swing: 21, die: 5, jolt: 7, speed: 2400 },
