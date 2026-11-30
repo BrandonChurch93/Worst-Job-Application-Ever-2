@@ -519,7 +519,15 @@ export function makePage(): PageLogic {
     const y = Y2 + run[0]! + (run[1]! - run[0]!) * u * u * (3 - 2 * u)
     return look('table-save', [MID + VIEWS.side.eye[0]!, y + VIEWS.side.eye[1]!, VIEWS.side.eye[2]!], [MID + VIEWS.side.at[0]!, y + VIEWS.side.at[1]!, VIEWS.side.at[2]!])
   }
-  const named = (name: string): CameraPose | null => lens(name, name === 'follow' ? follow() : name === 'street-side' ? sidePose() : name === 'rail' ? backPose() : name === 'ride' ? ridePose() : name === 'tube' ? tubePose() : name === 'table-save' && s.mode === 'film' ? { ...NAMED[name]!, ...look('table-save', [MID + VIEWS.save.eye[0]!, Y2 + VIEWS.save.eye[1]!, VIEWS.save.eye[2]!], [MID + VIEWS.save.at[0]!, Y2 + VIEWS.save.at[1]!, VIEWS.save.at[2]!]) } : name in NEAR ? nearPose(name) : NAMED[name] ?? null)
+  const firedPose = (): CameraPose => {
+    const time = sceneOf(s.time)
+    const i = FILM.findIndex((c) => c[1] === 'table-fired')
+    const u = Math.max(0, Math.min(1, (time - FILM[i]![0]) / Math.max(1e-6, FILM[i + 1]![0] - FILM[i]![0])))
+    const k = VIEWS.fired.ease * smooth(u) + (1 - VIEWS.fired.ease) * u
+    const at = (a: number[], b: number[]): [number, number, number] => [a[0]! + (b[0]! - a[0]!) * k, Y2 + a[1]! + (b[1]! - a[1]!) * k, a[2]! + (b[2]! - a[2]!) * k]
+    return look('table-fired', at(VIEWS.fired.from.eye, VIEWS.fired.to.eye), at(VIEWS.fired.from.at, VIEWS.fired.to.at))
+  }
+  const named = (name: string): CameraPose | null => lens(name, name === 'follow' ? follow() : name === 'street-side' ? sidePose() : name === 'table-fired' && s.mode === 'film' ? firedPose() : name === 'rail' ? backPose() : name === 'ride' ? ridePose() : name === 'tube' ? tubePose() : name === 'table-save' && s.mode === 'film' ? { ...NAMED[name]!, ...look('table-save', [MID + VIEWS.save.eye[0]!, Y2 + VIEWS.save.eye[1]!, VIEWS.save.eye[2]!], [MID + VIEWS.save.at[0]!, Y2 + VIEWS.save.at[1]!, VIEWS.save.at[2]!]) } : name in NEAR ? nearPose(name) : NAMED[name] ?? null)
 
   const pushed = (p: CameraPose, name: string, u: number): CameraPose => {
     if (name !== 'table-storm') return p

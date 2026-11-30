@@ -385,3 +385,12 @@ A true fault among the 19: none found.
 - Ask B. The cut onto the rail comes two frames later, at 6534 (script 29.095 s, was 29.06). 29.09 was tried first and smeared 6533, because the cut fell inside that frame's open shutter; 29.095 lies after it closes.
 - Found and not mended here: the view of the firehouse before it stands still from 6495 to 6533, 39 frames (37 before), with a shake of at most 8 px, and the ball's middle is outside the picture on 6495 to 6513 and 6530 to 6533.
 - The same two state pins move again (tenth value of `tests/polish-ball.test.ts` to cceefd36, STATE of `tests/polish-lamps.test.ts` to 344aa89ef447b34f). MEASURED against both older trees: 68 frames differ, 6532 to 6599, in `cursor`, `face`, `was`, `lay` only; the eleventh value is unchanged.
+
+## R2-28 The firehouse view moves with the ball (19:35Z)
+
+- Found: the film's view of the firehouse stood still from 6495 to 6533 and the ball's middle was outside the picture on 6495 to 6513 and 6530 to 6533 (the ball passed behind the lens).
+- Decided, on the Builder's word of 19:16Z: one move over the whole shot, in the film only (`VIEWS.fired` in `src/pages/step3/views.ts`, `firedPose` in `index.ts`). The eye starts two balls further down the tier and to the right, looking at the place the ball turns back, and pushes in while the look turns with the ball to the firehouse. Half of the move is eased, half runs evenly (`ease`), so no frame stands.
+- The two ends were found by a search over the ball's 39 places: the ball's middle 160 px or more from the picture's edge on every frame, the firehouse's sign inside the picture from 6525 on, the eye travelling at least 1.2 balls.
+- MEASURED (`pinball-lens.mjs --from 6494 --to 6534`): lens travel 2 to 6 px a frame, look travel 6 to 24 px a frame, no frame at zero; ball's middle 164 px or more from the nearest edge on 6495 to 6533.
+- Seen on every third frame at the draft setting: the ball is in every picture, 249 to 383 px wide; the firehouse is smaller in the picture than it was (it filled it before) and its sign and beacon are whole on 6528 to 6533; the wire's rails cross the lower right.
+- The same two state pins move (tenth value to f6c64de4, STATE to e2affca6b8559791). MEASURED against 4a7c697d: 104 frames differ, 6496 to 6599, in `cursor`, `face`, `was`, `lay` only.
