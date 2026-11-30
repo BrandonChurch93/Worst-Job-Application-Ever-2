@@ -1,11 +1,12 @@
 import { config } from '../../config'
-import { feetFor, STAND } from '../../cursor/stand/rig'
+import { at as standAt, feetFor, longArms, palmsAt, POSES, STAND } from '../../cursor/stand/rig'
 
 export { feetFor }
 import { ARENA, EYE, PANES, PILLARS } from '../../arena/layout'
 import { project, toWorld } from '../../stage/camera'
 import type { CameraPose } from '../../stage/types'
 import { CAMERA, CLOSE, LAST, SHOUT } from '../tune'
+import { FIRE, SCALE } from './acting'
 
 type V3 = [number, number, number]
 export interface Rig { at: V3; az: number; el: number; tall: number; fov: number; sharp?: V3; open?: number; room?: number; glass?: number; fade?: readonly string[]; faded?: number }
@@ -24,6 +25,14 @@ const glide = (v: number, e: number): number => { const k = clamp(v); return k <
 
 export const ABOVE: Rig = { at: toWorld(CLOSE.x + CLOSE.w / 2, CLOSE.y + CLOSE.h / 2, 0), az: -90, el: 90, tall: CLOSE.h, fov: config.cameras.home.fovDeg }
 export const FEET = ((): V3 => { const f = feetFor({ x: LAST.stand[0], y: LAST.stand[1] }); return toWorld(f.x, f.y, 0) })()
+// The place between the two palms at the fire, from the feet, as the figure stands for a low lens: the acting helper's palmsAt on the fire's pose with the arms long. The fire's rows are framed from it.
+export const PALMS = ((): V3 => {
+  const f = feetFor({ x: LAST.stand[0], y: LAST.stand[1] })
+  const p = palmsAt({ ...standAt(longArms(POSES.fire, FIRE.arm[0], FIRE.arm[1], 1), f.x, f.y), scale: SCALE, tip: CAMERA.upright })!
+  const w = toWorld(p.x, p.y, p.z)
+  return [w[0] - FEET[0], w[1] - FEET[1], w[2] - FEET[2]]
+})()
+const palms = (dx: number, dy: number, dz: number): V3 => [PALMS[0] + dx, PALMS[1] + dy, PALMS[2] + dz]
 
 export const keyAt = (k: Key, feet: V3 = FEET): Rig => ({ at: [feet[0] + k.at[0], feet[1] + k.at[1], feet[2] + k.at[2]], az: k.az, el: k.el, tall: k.tall, fov: k.fov })
 
@@ -110,10 +119,10 @@ const ROWS: Row[] = [
   { name: 'dive', after: 'arms', from: 0, view: 'charge', dive: true, fade: ['pane.0', 'pane.1'] },
   { name: 'face', after: 'arms', from: 0.5, view: 'charge', a: wider(CAMERA.charge, 1.12), b: wider(CAMERA.charge, 0.92), glass: 0.2, fade: ['pane.0', 'pane.1'] },
   { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 116], az: -318, el: -8.4, tall: 380, fov: 60 }, b: { at: [0, 0, 84], az: -314, el: -8.4, tall: 240, fov: 60 }, room: 0.2, fade: ['pane.0', 'pane.1'] },
-  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: { at: [62, 4, 60], az: -240, el: 6, tall: 200, fov: 56 }, b: { at: [56, 4, 60], az: -243, el: 7, tall: 235, fov: 56 }, ease: 'smooth', sharp: [0, 0, 58], open: 0.3, glass: 0.25, fade: ['pane.0', 'pane.1'] },
-  { name: 'room', after: 'fire', from: 27 / 60, view: 'fire', a: { at: [196, 46, 48], az: 97, el: 7, tall: 345, fov: 50 }, b: { at: [196, 46, 48], az: 97, el: 7, tall: 320, fov: 50 }, glass: 0.25, fade: ['pane.0', 'pane.1'] },
-  { name: 'hit', after: 'fire', from: 93 / 60, view: 'fire', a: { at: [392, 92, 40], az: 72, el: 21, tall: 500, fov: 50 }, b: { at: [392, 92, 40], az: 66, el: 23, tall: 540, fov: 50 }, sharp: [392, 92, 40], open: 0.3, glass: 0.25, fade: ['pane.1'] },
-  { name: 'apart', after: 'fire', from: 142 / 60, view: 'fire', a: { at: [410, 92, 30], az: -222, el: 38, tall: 560, fov: 50 }, b: APART, sharp: [392, 92, 30], open: 0.3, glass: 0.25, fade: ['pane.1'] },
+  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: { at: palms(-34, 3, 8), az: -240, el: 6, tall: 200, fov: 56 }, b: { at: palms(-42, 3, 8), az: -243, el: 7, tall: 235, fov: 56 }, ease: 'smooth', sharp: [0, 0, 58], open: 0.3, glass: 0.25, fade: ['pane.0', 'pane.1'] },
+  { name: 'room', after: 'fire', from: 26 / 60, view: 'fire', a: { at: palms(100, 45, -3), az: 97, el: 7, tall: 345, fov: 50 }, b: { at: palms(100, 45, -3), az: 97, el: 7, tall: 320, fov: 50 }, glass: 0.25, fade: ['pane.0', 'pane.1'] },
+  { name: 'hit', after: 'fire', from: 92 / 60, view: 'fire', a: { at: [392, 92, 40], az: 72, el: 21, tall: 500, fov: 50 }, b: { at: [392, 92, 40], az: 66, el: 23, tall: 540, fov: 50 }, sharp: [392, 92, 40], open: 0.3, glass: 0.25, fade: ['pane.1'] },
+  { name: 'apart', after: 'fire', from: 141 / 60, view: 'fire', a: { at: [410, 92, 30], az: -222, el: 38, tall: 560, fov: 50 }, b: APART, sharp: [392, 92, 30], open: 0.3, glass: 0.25, fade: ['pane.1'] },
   { name: 'rise', after: 'fire', from: CAMERA.climb[0], view: 'end', a: APART, b: { at: CAMERA.top.at, az: CAMERA.top.az, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift', glass: 0.25, fade: ['pane.1'] },
   { name: 'top', after: 'fire', from: CAMERA.climb[1], view: 'above' }
 ]
@@ -157,8 +166,8 @@ export function finishRig(time: number, m: Marks): { rig: Rig; view: ViewName; s
   const base = pathRig(time, m)
   if (!m.film || !SHOTS.on) return base
   const t = time - m.arms
-  const fired = m.fire >= 0 && tick(time) >= tick(m.fire)
-  const cut = cutAt(t, time - m.fire, tick(time) - tick(fired ? m.fire : m.arms), fired, m.fire >= 0 ? m.fire - m.arms : (m.due ?? Infinity) - m.arms)
+  const fired = m.fire >= 0 && tick(time - m.fire) >= 0
+  const cut = cutAt(t, time - m.fire, tick(time - (fired ? m.fire : m.arms)), fired, m.fire >= 0 ? m.fire - m.arms : (m.due ?? Infinity) - m.arms)
   const rig = cut ? cut.rig : base.rig
   let shake = base.shake
   if (!fired && t > 0) {
