@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LANDED, MARK, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
+import { LANDED, MARK, fightLiftAt, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
 import { CUE } from '../src/boss/film/cues'
 import { bladesAt, hullPointAt, legsAt } from '../src/boss/film/top'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
@@ -9,9 +9,10 @@ import { LAST } from '../src/boss/tune'
 import { feetFor } from '../src/cursor/stand/rig'
 
 type P = readonly number[]
-// The middle of his feet on the page, and each foot: page x, page y, px up.
+// The middle of his feet on the page, and each foot: page x, page y, px over the floor as it lies under that foot (the film's slabs heave: tests/c8s-fight-floor).
+// The arena lays the slab of the finish's place flat from 9640 on; on this branch alone it may still be lifted, and he stands on it either way.
 const stood = (f: number): [number, number] => { const p = fightPoseAt(f)!; return [p.x, p.y] }
-const feet = (f: number): [number, number, number][] => { const p = fightPoseAt(f)!, k = p.scale ?? 1; return p.feet.map((t) => [p.x + t[0] * k, p.y, t[1] * k + p.ground]) }
+const feet = (f: number): [number, number, number][] => { const p = fightPoseAt(f)!, k = p.scale ?? 1; const up = fightLiftAt(f); return p.feet.map((t, i) => [p.x + t[0] * k, p.y, t[1] * k + p.ground - up[i]!]) }
 const toLine = (p: P, a: P, b: P): number => {
   const dx = b[0]! - a[0]!, dy = b[1]! - a[1]!, t = Math.max(0, Math.min(1, ((p[0]! - a[0]!) * dx + (p[1]! - a[1]!) * dy) / (dx * dx + dy * dy || 1)))
   return Math.hypot(p[0]! - a[0]! - t * dx, p[1]! - a[1]! - t * dy)
@@ -34,7 +35,7 @@ describe('round two ends where the finish is built from', () => {
     const [x, y] = stood(CUE.ARMS - 1)
     expect(Math.hypot(x - 567, y - 742)).toBeLessThan(2)
     expect(Math.hypot(x - END.x, y - END.y)).toBeLessThan(0.01)
-    for (const t of feet(CUE.ARMS - 1)) expect(t[2]).toBe(0)
+    for (const t of feet(CUE.ARMS - 1)) expect(Math.abs(t[2])).toBeLessThan(0.01)
   })
   it('he has landed by 9650 and is still to ARMS: no step over 2 px from one frame to the next, of his place, of his middle or of either foot', () => {
     expect(LANDED).toBeLessThanOrEqual(9650)
