@@ -1,0 +1,419 @@
+// The film's own: what lies past the page's edge and above it. The sky with its cloud deck and the far burning ground, the skirt of broken ground past the apron,
+// the storm's shade and the lightning's light on the floor, the ash and the embers. It is posed from a BossView and keeps nothing; the live site never makes it.
+// Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
+import * as THREE from 'three'
+import type { BossView } from '../boss/view'
+import { HEALTH } from '../boss/plan'
+import { look, room } from '../post/look'
+import { studio } from '../post/studio'
+import { CAMERA } from '../boss/tune'
+import { rnd } from './change'
+import { PAGE, SEAMS } from './layout'
+import { standing } from './solids'
+
+// Every number of this file. Lengths in page px, times in s, colours in linear light.
+export const BEYOND = {
+  // noise: px a side of the one picture of noise all layers read.
+  noise: 256,
+  // dome: its radius, inside the dusk's. deck: the cloud deck over it: how large the clouds are, how fast they drift, the share of the sky they leave open, their dark, the light of the burning ground on their undersides.
+  dome: 2740,
+  deck: { size: 0.2, drift: [0.004, 0.0022], open: [0.36, 0.66], dark: [0.02, 0.022, 0.03], under: [0.5, 0.17, 0.05], gap: [0.07, 0.075, 0.1], bolt: [0.75, 0.85, 1.25] },
+  // field: the far ground under the horizon: its dark, the colour of its burning veins, how large they are.
+  field: { dark: [0.022, 0.017, 0.016], vein: [1.25, 0.34, 0.04], size: 0.045 },
+  // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, the colour of the ceramic, the bed below.
+  skirt: { plates: 120, from: 58, out: 460, sunk: 250, heaved: 0.45, up: 150, wide: [90, 270], deep: [70, 210], thick: 26, colour: [0.74, 0.72, 0.68], bed: -270, bedOut: 2600 },
+  // veil: the storm's shade over the floor: how dark at the most, how far in from the edge it reaches when it is closed, its colour, the red of the second stage.
+  veil: { dark: 0.8, reach: [1.55, 0.42], colour: [0.008, 0.012, 0.03], red: [0.2, 0.028, 0.008], high: 300 },
+  // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark.
+  flash: { strokes: [[0, 0.05, 1], [0.12, 0.05, 0.7], [0.24, 0.045, 0.45]], light: [0.62, 0.72, 1], gain: 0.12, shadow: 620, dark: 0.7, wide: 34 },
+  // ember, ash: how many, their sizes, how high they go, how long one lives. most: the widest one is drawn, as a share of the picture's height.
+  ember: { count: 320, size: [5, 13], rise: 900, life: [2.2, 5], colour: [1.6, 0.55, 0.08], most: 0.022 },
+  ash: { count: 420, size: [4, 10], fall: 1100, life: [5, 9], colour: [0.34, 0.33, 0.33] }
+} as const
+
+export interface Beyond { object: THREE.Group; pose(view: BossView, low: number): void; dispose(): void }
+
+const clamp = (v: number): number => Math.min(1, Math.max(0, v))
+const smooth = (v: number): number => { const t = clamp(v); return t * t * (3 - 2 * t) }
+
+function noisePicture(seed: number): THREE.DataTexture {
+  const n = BEYOND.noise
+  const data = new Uint8Array(n * n * 4)
+  const lattice = (cells: number, ch: number, x: number, y: number): number => {
+    const fx = (x / n) * cells, fy = (y / n) * cells
+    const x0 = Math.floor(fx), y0 = Math.floor(fy)
+    const ux = smooth(fx - x0), uy = smooth(fy - y0)
+    const v = (i: number, j: number): number => rnd(seed + 7000 + ch * 97 + cells, ((x0 + i) % cells) * 131 + ((y0 + j) % cells), 5)
+    return (v(0, 0) * (1 - ux) + v(1, 0) * ux) * (1 - uy) + (v(0, 1) * (1 - ux) + v(1, 1) * ux) * uy
+  }
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      for (let ch = 0; ch < 2; ch++) {
+        let sum = 0, gain = 0.5, all = 0
+        for (let cells = ch === 0 ? 4 : 6; cells <= 64; cells *= 2) { sum += lattice(cells, ch, x, y) * gain; all += gain; gain *= 0.5 }
+        data[(y * n + x) * 4 + ch] = Math.round(255 * clamp(sum / all))
+      }
+      data[(y * n + x) * 4 + 3] = 255
+    }
+  }
+  const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.magFilter = THREE.LinearFilter
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  t.generateMipmaps = true
+  t.needsUpdate = true
+  return t
+}
+
+const v3 = (c: readonly number[]): THREE.Vector3 => new THREE.Vector3(c[0], c[1], c[2])
+
+function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
+  const d = BEYOND.deck, f = BEYOND.field, k = CAMERA.dusk
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.BackSide,
+    uniforms: {
+      uTex: { value: tex }, uK: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uClear: { value: v3(look.background) }, uTop: { value: v3(k.top) }, uLow: { value: v3(k.low) },
+      uSize: { value: d.size }, uDrift: { value: new THREE.Vector2(...d.drift) }, uOpen: { value: new THREE.Vector2(...d.open) }, uDark: { value: v3(d.dark) }, uUnder: { value: v3(d.under) }, uGap: { value: v3(d.gap) }, uBolt: { value: v3(d.bolt) },
+      uField: { value: v3(f.dark) }, uVein: { value: v3(f.vein) }, uFieldSize: { value: f.size }
+    },
+    vertexShader: /* glsl */ `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform float uFlash; uniform vec3 uClear; uniform vec3 uTop; uniform vec3 uLow;
+      uniform float uSize; uniform vec2 uDrift; uniform vec2 uOpen; uniform vec3 uDark; uniform vec3 uUnder; uniform vec3 uGap; uniform vec3 uBolt;
+      uniform vec3 uField; uniform vec3 uVein; uniform float uFieldSize;
+      varying vec3 vDir;
+      void main() {
+        vec3 d = normalize(vDir);
+        float h = d.z;
+        vec3 col;
+        if (h >= 0.0) {
+          vec2 uv = d.xy / (h + 0.14) * uSize + uTime * uDrift;
+          float n = texture2D(uTex, uv).r * 0.68 + texture2D(uTex, uv * 2.9 + 0.37).g * 0.32;
+          float c = smoothstep(uOpen.x, uOpen.y, n);
+          float edge = c * (1.0 - smoothstep(uOpen.y, uOpen.y + 0.16, n));
+          float near = exp(-h * h / 0.05);
+          vec3 sky = mix(uGap, uLow * 1.5, near);
+          vec3 cloud = mix(uDark, uUnder * 0.5, near * 0.8) + uUnder * 0.55 * edge * (0.25 + near);
+          col = mix(sky, cloud, c);
+          col += uBolt * uFlash * (0.25 + c * n * 1.6);
+        } else {
+          float down = -h;
+          vec2 uv = d.xy / (down + 0.035) * uFieldSize;
+          float a = texture2D(uTex, uv).r, b = texture2D(uTex, uv * 2.3 + 0.21 + uTime * 0.003).g;
+          float vein = smoothstep(0.075, 0.0, abs(a - 0.5)) * 0.8 + smoothstep(0.05, 0.0, abs(b - 0.52)) * 0.5;
+          float pool = smoothstep(0.62, 0.74, a * 0.6 + b * 0.4);
+          float haze = exp(-down * 9.0);
+          col = uField + uVein * (vein * 0.75 + pool) * (0.35 + 0.65 * haze) * smoothstep(0.0, 0.012, down);
+          col = mix(col, uLow * 1.6 + uVein * 0.12, haze * 0.75);
+        }
+        gl_FragColor = vec4(mix(uClear, col, uK), 1.0);
+      }`
+  })
+}
+
+function bedStuff(tex: THREE.Texture): THREE.ShaderMaterial {
+  const f = BEYOND.field
+  return new THREE.ShaderMaterial({
+    toneMapped: false, fog: false,
+    uniforms: { uTex: { value: tex }, uTime: { value: 0 }, uK: { value: 1 }, uField: { value: v3(f.dark) }, uVein: { value: v3(f.vein) } },
+    vertexShader: /* glsl */ `varying vec2 vAt; void main() { vAt = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uTex; uniform float uTime; uniform float uK; uniform vec3 uField; uniform vec3 uVein; varying vec2 vAt;
+      void main() {
+        vec2 uv = vAt / 900.0;
+        float a = texture2D(uTex, uv).r, b = texture2D(uTex, uv * 2.3 + 0.21 + uTime * 0.003).g;
+        float vein = smoothstep(0.075, 0.0, abs(a - 0.5)) * 0.8 + smoothstep(0.05, 0.0, abs(b - 0.52)) * 0.5;
+        float pool = smoothstep(0.62, 0.74, a * 0.6 + b * 0.4);
+        gl_FragColor = vec4((uField + uVein * (vein * 0.75 + pool)) * uK, 1.0);
+      }`
+  })
+}
+
+function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
+  const v = BEYOND.veil, f = BEYOND.flash
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    uniforms: {
+      uTex: { value: tex }, uTime: { value: 0 }, uClose: { value: 0 }, uRed: { value: 0 }, uFlash: { value: 0 }, uFrom: { value: new THREE.Vector2(1, 0) }, uSeen: { value: 1 },
+      uDark: { value: v.dark }, uReach: { value: new THREE.Vector2(...v.reach) }, uColour: { value: v3(v.colour) }, uRedColour: { value: v3(v.red) }, uLight: { value: v3(f.light) }, uGain: { value: f.gain }
+    },
+    vertexShader: /* glsl */ `varying vec2 vAt; void main() { vAt = position.xy / vec2(960.0, 540.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uTex; uniform float uTime; uniform float uClose; uniform float uRed; uniform float uFlash; uniform vec2 uFrom; uniform float uSeen;
+      uniform float uDark; uniform vec2 uReach; uniform vec3 uColour; uniform vec3 uRedColour; uniform vec3 uLight; uniform float uGain;
+      varying vec2 vAt;
+      void main() {
+        float out_ = length(vAt * vec2(0.82, 1.0));
+        float n = texture2D(uTex, vAt * 0.33 + uTime * vec2(0.011, 0.006)).r;
+        float m = texture2D(uTex, vAt * 0.95 - uTime * vec2(0.017, 0.009)).g;
+        float reach = mix(uReach.x, uReach.y, uClose);
+        float cloud = smoothstep(reach - 0.3, reach + 0.3, out_ + (n - 0.5) * 0.85 + (m - 0.5) * 0.3);
+        float lit = 0.35 + 0.65 * smoothstep(-1.1, 1.1, dot(vAt, uFrom));
+        float a = uDark * uClose * (0.3 + 0.7 * cloud) * (1.0 - 0.6 * uFlash * lit);
+        vec3 shade = mix(uColour, uRedColour, uRed * (0.35 + 0.65 * cloud) * (0.7 + 0.6 * m));
+        vec3 add = uLight * uGain * uFlash * lit;
+        gl_FragColor = vec4((shade * a + add) * uSeen, a * uSeen);
+      }`
+  })
+}
+
+function shadowStuff(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide,
+    uniforms: { uK: { value: 0 } },
+    vertexShader: /* glsl */ `attribute float aDark; varying float vDark; void main() { vDark = aDark; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `uniform float uK; varying float vDark; void main() { gl_FragColor = vec4(0.0, 0.0, 0.01, vDark * vDark * uK); }`
+  })
+}
+
+function moteStuff(additive: boolean): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    uniforms: { uTime: { value: 0 }, uAmount: { value: 0 }, uScale: { value: 500 }, uHigh: { value: 0 }, uColour: { value: new THREE.Vector3() }, uUp: { value: additive ? 1 : -1 }, uDim: { value: 1 }, uCap: { value: 12 } },
+    vertexShader: /* glsl */ `
+      attribute vec4 aMote; uniform float uTime; uniform float uAmount; uniform float uScale; uniform float uHigh; uniform float uUp; uniform float uCap;
+      varying float vA;
+      void main() {
+        float u = fract(uTime / aMote.y + aMote.x);
+        vec3 p = position;
+        float sway = aMote.x * 40.0;
+        p.x += (uUp > 0.0 ? 60.0 : 150.0) * u * sin(sway) + 14.0 * sin(u * 9.0 + sway);
+        p.y += (uUp > 0.0 ? 40.0 : 110.0) * u * cos(sway * 1.7) + 14.0 * cos(u * 7.0 + sway);
+        p.z = uUp > 0.0 ? 4.0 + uHigh * u * u : uHigh * (1.0 - u);
+        vA = step(aMote.w, uAmount) * smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.7, 1.0, u));
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float wide = aMote.z * uScale / max(1.0, -mv.z);
+        vA *= min(1.0, uCap / wide);
+        gl_PointSize = vA > 0.0 ? min(wide, uCap) : 0.0;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColour; uniform float uUp; uniform float uDim; varying float vA;
+      void main() {
+        float r = length(gl_PointCoord - 0.5) * 2.0;
+        float soft = 1.0 - smoothstep(uUp > 0.0 ? 0.15 : 0.55, 1.0, r);
+        if (soft * vA <= 0.003) discard;
+        gl_FragColor = vec4(uColour * (uUp > 0.0 ? soft * vA : uDim), uUp > 0.0 ? 1.0 : soft * vA * 0.8);
+      }`
+  })
+}
+
+function motes(seed: number, salt: number, count: number, size: readonly [number, number], life: readonly [number, number], onSeams: boolean): THREE.BufferGeometry {
+  const at = new Float32Array(count * 3), mote = new Float32Array(count * 4)
+  const long = SEAMS.reduce((s, m) => s + m.length, 0)
+  for (let i = 0; i < count; i++) {
+    let x = (rnd(seed, salt, i * 4) * 1.16 - 0.08) * PAGE.w, y = (rnd(seed, salt, i * 4 + 1) * 1.16 - 0.08) * PAGE.h
+    if (onSeams && rnd(seed, salt + 1, i) < 0.8) {
+      let run = rnd(seed, salt + 2, i) * long
+      for (const m of SEAMS) {
+        if (run > m.length) { run -= m.length; continue }
+        const j = Math.max(1, m.along.findIndex((a) => a >= run))
+        const p = m.points[j - 1]!, q = m.points[j]!, k = (run - m.along[j - 1]!) / Math.max(1e-6, m.along[j]! - m.along[j - 1]!)
+        x = p.x + (q.x - p.x) * k
+        y = p.y + (q.y - p.y) * k
+        break
+      }
+    }
+    at.set([x - PAGE.w / 2, PAGE.h / 2 - y, 0], i * 3)
+    mote.set([rnd(seed, salt + 3, i), life[0] + (life[1] - life[0]) * rnd(seed, salt + 4, i), size[0] + (size[1] - size[0]) * rnd(seed, salt + 5, i) ** 2, rnd(seed, salt + 6, i)], i * 4)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(at, 3))
+  g.setAttribute('aMote', new THREE.BufferAttribute(mote, 4))
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 4000)
+  return g
+}
+
+// The strokes of lightning that answer what the view remembers: each break, the big gun's shot, the arrow struck flat and the boss struck. Its strength now and the hit it answers.
+export function flashOf(view: BossView): { k: number; at: number } {
+  const marks: number[] = view.breaks.map((b) => b.at)
+  if (view.arrow.flatAt !== null) marks.push(view.arrow.flatAt)
+  if (view.boss.big?.firedAt != null) marks.push(view.boss.big.firedAt)
+  if (view.boss.hitAt !== null) marks.push(view.boss.hitAt)
+  let k = 0, at = 0
+  for (const m of marks) {
+    const d = view.time - m
+    if (d < 0) continue
+    for (const [after, dies, strong] of BEYOND.flash.strokes) {
+      const v = d < after ? 0 : strong * Math.exp(-(d - after) / dies)
+      if (v > k) { k = v; at = m }
+    }
+  }
+  return { k: k < 0.02 ? 0 : k, at }
+}
+
+// How far the storm has closed in, 0 to 1, and how red the light has turned.
+export function stormOf(view: BossView): { close: number; red: number; amount: number } {
+  const lost = clamp(1 - view.boss.health / HEALTH)
+  const formed = smooth(view.boss.form)
+  return { close: formed * (0.5 + 0.2 * Math.min(1, view.boss.stage) + 0.3 * lost), red: view.boss.stage >= 1 ? 0.45 + 0.55 * smooth((lost - 0.3) / 0.4) : 0, amount: formed * (0.2 + 0.8 * lost) }
+}
+
+export function makeBeyond(seed: number): Beyond {
+  const object = new THREE.Group()
+  object.name = 'beyond'
+  const tex = noisePicture(seed)
+
+  const skyMat = skyStuff(tex)
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(BEYOND.dome, 32, 20).rotateX(Math.PI / 2), skyMat)
+  sky.frustumCulled = false
+  sky.renderOrder = -49
+  sky.matrixAutoUpdate = false
+  const eye = new THREE.Vector3(), size = new THREE.Vector2()
+
+  const s = BEYOND.skirt
+  const plateMat = studio(new THREE.MeshStandardMaterial({ color: new THREE.Color(...s.colour), roughness: 0.82, metalness: 0 }))
+  const plates = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), plateMat, s.plates)
+  const round = 2 * (PAGE.w + PAGE.h)
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), tilt = new THREE.Quaternion(), e = new THREE.Euler(), tint = new THREE.Color()
+  for (let i = 0; i < s.plates; i++) {
+    const along = ((i + rnd(seed, 811, i)) / s.plates) * round
+    const far = rnd(seed, 812, i) ** 1.35
+    const o = s.from + s.out * far
+    let x: number, y: number, nx: number, ny: number
+    if (along < PAGE.w) { x = along - PAGE.w / 2; y = PAGE.h / 2; nx = 0; ny = 1 } else if (along < PAGE.w + PAGE.h) { x = PAGE.w / 2; y = PAGE.h / 2 - (along - PAGE.w); nx = 1; ny = 0 } else if (along < 2 * PAGE.w + PAGE.h) { x = PAGE.w / 2 - (along - PAGE.w - PAGE.h); y = -PAGE.h / 2; nx = 0; ny = -1 } else { x = -PAGE.w / 2; y = -PAGE.h / 2 + (along - 2 * PAGE.w - PAGE.h); nx = -1; ny = 0 }
+    const wide = s.wide[0]! + (s.wide[1]! - s.wide[0]!) * rnd(seed, 813, i), deep = s.deep[0]! + (s.deep[1]! - s.deep[0]!) * rnd(seed, 814, i)
+    const up = rnd(seed, 819, i) < s.heaved
+    const lean = up ? 0.55 + 0.8 * rnd(seed, 815, i) : 0.06 + 0.75 * far * (0.6 + 0.8 * rnd(seed, 815, i))
+    e.set(0, 0, Math.atan2(ny, nx) - Math.PI / 2 + (rnd(seed, 816, i) - 0.5) * 0.9)
+    q.setFromEuler(e)
+    tilt.setFromAxisAngle(new THREE.Vector3(-ny, nx, 0), -lean)
+    q.premultiply(tilt)
+    e.set((rnd(seed, 817, i) - 0.5) * 0.5 * far, 0, 0)
+    q.multiply(new THREE.Quaternion().setFromEuler(e))
+    m4.compose(new THREE.Vector3(x + nx * o, y + ny * o, up ? s.up * (0.15 + 0.85 * rnd(seed, 820, i)) * (1 - 0.5 * far) - 20 : -s.thick / 2 - s.sunk * far ** 1.4 - 3), q, new THREE.Vector3(wide, deep, s.thick))
+    plates.setMatrixAt(i, m4)
+    plates.setColorAt(i, tint.setScalar(0.72 + 0.28 * rnd(seed, 818, i) - 0.3 * far))
+  }
+  plates.instanceMatrix.needsUpdate = true
+  if (plates.instanceColor) plates.instanceColor.needsUpdate = true
+  plates.frustumCulled = false
+  plates.castShadow = false
+  plates.receiveShadow = true
+
+  const ring = new THREE.Shape([new THREE.Vector2(-s.bedOut, -s.bedOut), new THREE.Vector2(s.bedOut, -s.bedOut), new THREE.Vector2(s.bedOut, s.bedOut), new THREE.Vector2(-s.bedOut, s.bedOut)])
+  const inner = PAGE.w / 2 + 40, innerY = PAGE.h / 2 + 40
+  ring.holes.push(new THREE.Path([new THREE.Vector2(-inner, -innerY), new THREE.Vector2(-inner, innerY), new THREE.Vector2(inner, innerY), new THREE.Vector2(inner, -innerY)]))
+  const bedMat = bedStuff(tex)
+  const bed = new THREE.Mesh(new THREE.ShapeGeometry(ring), bedMat)
+  bed.position.z = s.bed
+  bed.frustumCulled = false
+
+  const veilMat = veilStuff(tex)
+  const veil = new THREE.Mesh(new THREE.PlaneGeometry(PAGE.w * 1.3, PAGE.h * 1.3), veilMat)
+  veil.position.z = BEYOND.veil.high
+  veil.renderOrder = 60
+  veil.frustumCulled = false
+
+  const most = 12
+  const shadowAt = new Float32Array(most * 6 * 3), shadowDark = new Float32Array(most * 6)
+  const shadowGeo = new THREE.BufferGeometry()
+  shadowGeo.setAttribute('position', new THREE.BufferAttribute(shadowAt, 3))
+  shadowGeo.setAttribute('aDark', new THREE.BufferAttribute(shadowDark, 1))
+  const shadowMat = shadowStuff()
+  const shadows = new THREE.Mesh(shadowGeo, shadowMat)
+  shadows.frustumCulled = false
+  shadows.renderOrder = 4
+
+  const emberMat = moteStuff(true)
+  emberMat.uniforms.uColour!.value.set(...BEYOND.ember.colour)
+  emberMat.uniforms.uHigh!.value = BEYOND.ember.rise
+  const ashMat = moteStuff(false)
+  ashMat.uniforms.uColour!.value.set(...BEYOND.ash.colour)
+  ashMat.uniforms.uHigh!.value = BEYOND.ash.fall
+  const embers = new THREE.Points(motes(seed, 830, BEYOND.ember.count, BEYOND.ember.size, BEYOND.ember.life, true), emberMat)
+  const ash = new THREE.Points(motes(seed, 850, BEYOND.ash.count, BEYOND.ash.size, BEYOND.ash.life, false), ashMat)
+  embers.frustumCulled = ash.frustumCulled = false
+  embers.renderOrder = 30
+  ash.renderOrder = 29
+
+  sky.onBeforeRender = (_renderer, _scene, camera): void => {
+    eye.setFromMatrixPosition(camera.matrixWorld)
+    sky.matrixWorld.makeTranslation(eye.x, eye.y, 0)
+  }
+  const sized = (mat: THREE.ShaderMaterial) => (renderer: THREE.WebGLRenderer, _scene: THREE.Scene, camera: THREE.Camera): void => {
+    const target = renderer.getRenderTarget()
+    const high = target ? target.height : renderer.getDrawingBufferSize(size).y
+    mat.uniforms.uScale!.value = 0.5 * high * camera.projectionMatrix.elements[5]!
+    mat.uniforms.uCap!.value = high * BEYOND.ember.most
+  }
+  embers.onBeforeRender = sized(emberMat)
+  ash.onBeforeRender = sized(ashMat)
+
+  object.add(sky, bed, plates, shadows, ash, embers, veil)
+
+  const pose = (view: BossView, low: number): void => {
+    const t = view.time
+    const storm = stormOf(view)
+    const flash = flashOf(view)
+    const lowK = clamp(low)
+    object.visible = storm.close > 0.001 || lowK > 0.004
+    if (!object.visible) return
+
+    sky.visible = lowK > 0.004
+    skyMat.uniforms.uK!.value = lowK * room.beam
+    skyMat.uniforms.uTime!.value = t
+    skyMat.uniforms.uFlash!.value = flash.k
+    plates.visible = bed.visible = lowK > 0.004
+    bedMat.uniforms.uTime!.value = t
+    bedMat.uniforms.uK!.value = room.beam
+
+    const seen = 1 - smooth(lowK * 4)
+    veil.visible = seen > 0.004 && (storm.close > 0.004 || flash.k > 0 || storm.red > 0)
+    veilMat.uniforms.uTime!.value = t
+    veilMat.uniforms.uClose!.value = storm.close
+    veilMat.uniforms.uRed!.value = storm.red
+    veilMat.uniforms.uFlash!.value = flash.k
+    veilMat.uniforms.uSeen!.value = seen
+    const turn = rnd(seed, 870, Math.round(flash.at * 240)) * Math.PI * 2
+    const fx = Math.cos(turn), fy = Math.sin(turn)
+    veilMat.uniforms.uFrom!.value.set(fx, fy)
+
+    shadows.visible = flash.k > 0 && seen > 0.004
+    if (shadows.visible) {
+      shadowMat.uniforms.uK!.value = BEYOND.flash.dark * Math.min(1, flash.k * 1.4) * seen
+      const f = BEYOND.flash
+      let n = 0
+      const lay = (cx: number, cy: number, half: number, long: number): void => {
+        if (n >= most) return
+        const px = -fy, py = fx
+        const ax = cx + px * half, ay = cy + py * half, bx = cx - px * half, by = cy - py * half
+        const ex = -fx * long, ey = -fy * long, wide = 1.5
+        const c: [number, number, number][] = [[ax, ay, 1], [bx, by, 1], [bx + ex - px * half * (wide - 1), by + ey - py * half * (wide - 1), 0], [ax + ex + px * half * (wide - 1), ay + ey + py * half * (wide - 1), 0]]
+        const order = [0, 1, 2, 0, 2, 3]
+        order.forEach((ci, j) => {
+          shadowAt.set([c[ci]![0], c[ci]![1], 0.9], (n * 6 + j) * 3)
+          shadowDark[n * 6 + j] = c[ci]![2]
+        })
+        n++
+      }
+      for (const st of standing(view)) {
+        const b = st.box
+        const w = b.x1 - b.x0, h = b.y1 - b.y0
+        lay((b.x0 + b.x1) / 2 - PAGE.w / 2, PAGE.h / 2 - (b.y0 + b.y1) / 2, Math.max(f.wide, Math.min(w, h) / 2 + Math.abs(w - h) / 4), f.shadow)
+      }
+      if (view.boss.form > 0.5) lay(view.boss.x - PAGE.w / 2, PAGE.h / 2 - view.boss.y, 95, f.shadow * 0.8)
+      shadowGeo.setDrawRange(0, n * 6)
+      shadowGeo.attributes.position!.needsUpdate = true
+      shadowGeo.attributes.aDark!.needsUpdate = true
+    }
+
+    embers.visible = ash.visible = storm.amount > 0.01
+    emberMat.uniforms.uTime!.value = t
+    emberMat.uniforms.uAmount!.value = storm.amount * (0.35 + 0.65 * storm.red)
+    ashMat.uniforms.uTime!.value = t
+    ashMat.uniforms.uAmount!.value = storm.amount
+    ashMat.uniforms.uDim!.value = 0.4 + 0.6 * room.beam
+  }
+
+  return {
+    object,
+    pose,
+    dispose(): void {
+      for (const m of [skyMat, bedMat, veilMat, shadowMat, emberMat, ashMat, plateMat]) m.dispose()
+      for (const g of [sky.geometry, bed.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry]) g.dispose()
+      tex.dispose()
+    }
+  }
+}
