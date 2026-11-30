@@ -327,6 +327,7 @@ export const painLook: LookMaker | null = (pose, look) => {
   b.warm = n.gold
   b.char = Math.max(b.char, n.char)
   b.ember = n.heat
+  b.soot = 1
   b.flat = Math.max(b.flat, n.flat)
   b.peel = Math.max(b.peel, n.peel)
   b.rear = n.rear
@@ -350,4 +351,5 @@ export function wornBody(b: BodyLook): void {
   b.deep = n.hits / 3
   b.char = n.char
   b.ember = n.heat
+  b.soot = 1
 }
