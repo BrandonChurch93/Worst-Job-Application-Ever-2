@@ -10,7 +10,7 @@ const FILM = marksOf(true, 0, SHOUT.fire - 0.45, Math.floor(SHOUT.fire * FPS) / 
 const LIVE = marksOf(false, 0, 2.3, 2.3 + CAMERA.roundLive)
 const LAST = Math.round((FILM.fire + LAST_CUT) * FPS)
 const FIRED = Math.round(FILM.fire * FPS)
-const BOSS = [FEET[0] + 392, FEET[1] + 92, 40] as const
+const BOSS: [number, number, number] = [FEET[0] + 392, FEET[1] + 92, 40]
 const eyeAt = (n: number): readonly number[] => poseOf(finishRig(n / FPS, FILM).rig).eye
 const cuts = (): number[] => {
   const at: number[] = []
