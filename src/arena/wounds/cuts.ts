@@ -99,8 +99,9 @@ export function pillarCuts(): PillarCut[] {
 export function stumpRubble(c: PillarCut): Lump[] {
   if (!c.low) return []
   const L = CUT.low, out: Lump[] = []
-  for (let j = 0; j < L.rubble * 3 && out.length < L.rubble; j++) {
-    const a = 6.283 * hash01(c.id, 10 + j, 402), far = span(L.far, hash01(c.id, 50 + j, 402)), size = span(L.size, hash01(c.id, 90 + j, 402) ** 1.5)
+  // (On the camera helper's b029f52a the arrow rests right beside this stump, on several sides in turn: the lumps are sought where it never rests, many tries, the same count as before.)
+  for (let j = 0; j < L.rubble * 40 && out.length < L.rubble; j++) {
+    const a = 6.283 * hash01(c.id, 10 + j, 402), far = span(L.far, hash01(c.id, 50 + j, 403)), size = span(L.size, hash01(c.id, 90 + j, 404) ** 1.5)
     const x = c.x + Math.cos(a) * far, y = c.y + Math.sin(a) * far
     const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
     if (nearArrow(px, py, c.born, size / 2 + 6) || nearKeep(px, py).d < KEEP.clear + size / 2) continue

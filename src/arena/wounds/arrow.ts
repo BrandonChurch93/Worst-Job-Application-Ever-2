@@ -12,7 +12,7 @@ export interface Halt { x: number; y: number; from: number; to: number; gap: num
 // gap: the clear ground kept round a resting arrow, px, before the size of the thing is added. slow: the most the arrow moves in a frame and still counts as resting; least: frames.
 // close: the wider clear ground where the film's lens lies low right beside the arrow (the camera helper, 8:00 AM MT: no wreck piece within about 80 px of the arrow in the change), and the camera rows that is.
 // hot: how much further off a glowing fissure stays, px (the Builder, 9:14 AM MT: the slam's glowing fissure read as lying under the arrow at 8252; through a low lens its glow reaches well past its edge).
-export const ARROW = { gap: 60, slow: 2.5, least: 10, close: 80, closeRows: ['change', 'change-run'] as readonly string[], hot: 60 } as const
+export const ARROW = { gap: 60, slow: 2.5, least: 10, close: 80, closeRows: ['hit3', 'change', 'landed', 'volley', 'blasts', 'rapid', 'both'] as readonly string[], hot: 60 } as const
 
 // The place the arrow stands for the finish, from the arms going up to the press: a resting place like the others (the Builder, 10:13 AM MT).
 // Read from where the finish itself puts the feet, not copied. reach, high: from ARMS to PRESS nothing of the wreck stands higher than `high` over the floor within `reach` px of it, and nothing of it stands between it and the low lens.
