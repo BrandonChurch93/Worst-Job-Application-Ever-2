@@ -14,7 +14,20 @@ const beats = config.film.beats.filter((b) => b.unit === 'pinball')
 // The tenth (30 s) was 420eefd8 until the film's rail camera followed the ball on the straight run into the coil (3dd83a62 on agent/c8s-pinball): the arrow turns its face to the lens, so its saved turn differs on film frames 6532 to 6599 and nowhere else.
 // The tenth was 373909b4 until the film's rail camera went over to the coil's camera in one ease and the cut onto the rail came two frames later (1ad5fb4b on agent/c8s-pinball): the same cause, the arrow's saved turn toward the lens, on the same film frames 6532 to 6599.
 // The tenth was cceefd36 until the film's view of the firehouse moved with the ball (b54881a7 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6496 to 6599 and nowhere else.
-const MAIN = ['0c82370c', '6474d7b7', 'fddf8dcb', '77214010', 'e0b7e202', 'ee08f02d', '85a3ce9d', 'a4551791', '44f414bd', 'f6c64de4', 'f924ac3f', '76098653', '2e84ac2e', 'ee4ef3d0']
+// All 14 were 0c82370c, 6474d7b7, fddf8dcb, 77214010, e0b7e202, ee08f02d, 85a3ce9d, a4551791, 44f414bd, f6c64de4, f924ac3f, 76098653, 2e84ac2e, ee4ef3d0 until the effects helper's saved state `pfx` was left out of what is folded (`told` below): it differed on 2519 of the film's 2520 frames between agent/c8s-pinball and the ninth join (6fbdb53f) and nothing else did, so the join was red. These 14 are the same on both trees.
+const MAIN = ['6f8a8e0d', 'de8e632d', 'ff8c7714', '6837ca64', 'e3fbcac3', '6dc5a3e6', 'bf7c68b9', '183c6ab3', 'e766502b', '536843c0', '74dd71d5', 'bbba1889', '7dfe76e8', '012a7baa']
+// What `Stage.hash` folds (page, cursor, step, index, phase), folded the same way, without `pfx`: that is the effects helper's own saved state, which his own tests pin, and it changes with his work.
+const told = (stage: Stage): string => {
+  const saved = stage['save']() as { page: { s: Record<string, unknown> }; cursor: unknown; step: number; index: number; phase: string }
+  const { pfx: _effects, ...rest } = saved.page.s
+  const text = JSON.stringify({ page: { ...saved.page, s: rest }, cursor: saved.cursor, step: saved.step, index: saved.index, phase: saved.phase })
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0).toString(16).padStart(8, '0')
+}
 const DEG = Math.PI / 180
 const bat = table.flippers.find((f) => f.tier === 1 && f.side === 'right')!
 const onBat = (along: number): [number, number] => {
@@ -43,7 +56,7 @@ describe('the ball off a visitor\'s flipper', () => {
     const seen: string[] = []
     for (let k = 0; k < 168 && !s.finished; k++) {
       s.advance(60)
-      if (k % 12 === 11) seen.push(s.hash())
+      if (k % 12 === 11) seen.push(told(s))
     }
     if (process.env.BALL_WAS) console.log('MAIN', JSON.stringify(seen))
     expect(seen).toEqual(MAIN)
