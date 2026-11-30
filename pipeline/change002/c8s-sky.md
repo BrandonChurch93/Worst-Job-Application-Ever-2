@@ -454,3 +454,12 @@ Tests changed in `tests/c8s-sky.test.ts` (mine):
 - The lead's ruling on sheet r20: the trial is kept and pushed, `ROOM_CLEARS` 120 stands for now. The button's own light goes to the boss helper, the dark bed and the lava's light after GONE to the wreck and arena helpers.
 - For them, one exported value in src/arena/roomlight.ts: `roomDay(frame)` and `roomDayNow()`, 0 to 1, how far the day is back: 0 up to GONE (10046), 0.75 at 10106, 1 from 10166 to the scene's end; `roomDayNow()` is 0 whenever no frame of the real film of this scene is being drawn, so the live page reads nothing of it.
 - Test added in tests/c8s-roomlight.test.ts: "says how far the day is back, 0 to 1, for the other parts: ...".
+
+## What holds the frame dark after GONE, one layer off at a time (23:21Z)
+
+- Drawn on the wreck head d4e440ec with the trial typed in and scratch switches (never committed) that hide one group of the scene for a draw. With no switch thrown the draw is 0 px different from the trial's still.
+- MEASURED at 10250, the room's own light as the engine holds it: room.light 1.000, env 1.000, beam 1.000. The room is at full day; what is dark is drawn dark.
+- MEASURED at 10250, mean luma, whole frame and thirds left / middle / right. Nothing off: 108.4; 132.0 / 100.9 / 92.3. The wreck's wounds group ('arena-wounds') off: 120.5; 146.5 / 118.4 / 96.8. The arena's lava group ('arena-lava') off: 116.6; 146.6 / 105.4 / 97.9. Both off: 162.4; 190.8 / 172.0 / 124.3. The pale slabs (the ground and its 'bodies') off: 97.9; 102.0 / 99.2 / 92.4. The quake's group off: 186 px differ. The arena's finish group off: 17,014 px differ, 108.2. My whole sky group off: 98.0; 119.5 / 85.2 / 89.4, and the cone alone off: 98.1; 119.7 / 85.2 / 89.5, so of my layers only the cone is seen there and it adds light. The approved picture: 156.1; 171.1 / 142.9 / 154.3.
+- With the wounds and the lava groups both off, 10250 is a pale floor with one dark furrow and the button in it.
+- The cone, MEASURED as on minus off, mean luma: 10166 whole 4.9 (thirds 6.0 / 7.5 / 1.3), 10250 whole 10.2 (12.2 / 15.7 / 2.8), most in the 120 px cell at x 960, y 480 (29.8 and 55.4). It is a band from the upper left corner down to the button that lays a pale warm haze over what is dark under it.
+- Whole frame means of the trial: 10106 87.0; 10166 104.3; 10200 106.0; 10250 108.4.
