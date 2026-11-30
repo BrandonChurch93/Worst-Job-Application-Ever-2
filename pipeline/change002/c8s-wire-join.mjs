@@ -54,6 +54,7 @@ async function open(size) {
 }
 const VIDEO = 'video:last-of-type'
 const HOLD = 400
+const TAG = a.skip ? 'skip' : a.press === 'mouse' ? 'walk' : 'alone'
 const BOX = (() => { const m = /button: \{ x: (\d+), y: (\d+), w: (\d+), h: (\d+) \}/.exec(fs.readFileSync('src/pages/step4/video/table.ts', 'utf8')); return { x: Number(m[1]), y: Number(m[2]), w: Number(m[3]), h: Number(m[4]) } })()
 const rect = (page) => page.evaluate((sel) => {
   const c = document.getElementById('stage')
@@ -121,7 +122,7 @@ async function walk(size) {
   await page.goto(`${server.url}/index.html?mode=live&step=4&video=trace${a.quality ? `&quality=${a.quality}` : ''}`)
   await page.evaluate(() => window.showcase.ready)
   const box = async () => page.evaluate(() => { const r = document.getElementById('stage').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height } })
-  const snap = async (name) => fs.writeFileSync(path.join(dir, name), await page.screenshot({ clip: await box(), type: 'png' }))
+  const snap = async (name) => fs.writeFileSync(path.join(dir, name.replace('walk-', `${TAG}-`)), await page.screenshot({ clip: await box(), type: 'png' }))
   const trace = async () => page.evaluate(() => { const t = window.bossTrace; return t ? { played: t.played, stood: t.stood ?? -1, went: t.went ?? -1, left: t.left, now: performance.now() } : null })
   const until = async (test, ms) => { const end = Date.now() + ms; for (;;) { const t = await trace(); if (t && test(t)) return t; if (Date.now() > end) throw new Error(`walk ${size.id}: waited ${ms} ms in vain, trace ${JSON.stringify(t)}`); await sleep(40) } }
   const b0 = await box()
@@ -189,7 +190,7 @@ if (part === 'walk') {
   }
   await browser.close()
   await server.close()
-  writeJson(path.join(out, `result-walk${a.skip ? '-skip' : ''}.json`), results)
+  writeJson(path.join(out, `result-${TAG}-${SIZES.map((x) => x.id).join('-')}.json`), results)
   process.exit(0)
 }
 for (const size of SIZES) {

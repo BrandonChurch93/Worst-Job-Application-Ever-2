@@ -4,7 +4,7 @@ Owner's order: step 4 (the boss) becomes a film the visitor watches, as step 3 (
 
 ## The switch
 
-`LIVE.bossFilm` in `src/pages/step4/video/table.ts`. It is `false`: the site is the playable fight, as it was. With `true`, `makePage()` of `src/pages/step4/index.ts` returns the fight wrapped by `src/pages/step4/video/page.ts` and `prepare()` mounts the player. The fight's code is whole and unedited.
+`LIVE.bossFilm` in `src/pages/step4/video/table.ts`. It is `false`: the site is the playable fight, as it was. With `true`, `prepare()` of `src/pages/step4/index.ts` fetches `video/page.ts` and `video/player.ts` (they are their own pieces of the build and are not fetched while the switch is off), mounts the player, and `makePage()` returns the fight wrapped by `filmed()`. The fight's code is whole and unedited.
 
 ## The table
 
@@ -32,7 +32,7 @@ One player for both steps: `src/video/player.ts` (`mountPlayer`). `src/pages/ste
 1. The page as it is until the box is ticked (by the visitor, or by itself at `live.skipLinkAfterSeconds`).
 2. On the tick the page takes the arrow and brings it in 0.3 s onto the place the film's arrow has on frame 7507. Then the video is faded in over 0.2 s. If the video is not ready 1 s after the tick, or `?video=off`, the visitor plays the fight as before.
 3. The video plays to frame 10069. The page reports `control: 'film'`, so the skip link is offered throughout and the seconds are not counted as control taken. The film's events are relayed by the video's clock, so the sound is the fight's own. No sound was made for this unit.
-4. The video stands. The page reports `control: 'pointer'` and a button named by `copy:step4.submit`. A press within 40 px of the button's box, Enter or Space, or 6 s without a press (`LAST.alone`) lets the video run on.
+4. The video stands. The page reports `control: 'pointer'`, `dark()` (so the row of controls keeps its dark backing over the picture: one condition in `src/main.ts`) and a button named by `copy:step4.submit`. The browser's own pointer is shown and a ring of light pulses over the button. A press within 40 px of the button's box, Enter or Space, or 6 s without a press (`LAST.alone`) lets the video run on.
 5. The video runs through the walk, the kneel and the blow. On frame 10407 the page is done: the stage turns to step 5 under the video's own page turn, and the video fades out over the arriving page.
 6. The skip link during the video puts it on the hand-back at once. Pressed there, it goes to the film's page turn.
 
@@ -43,7 +43,7 @@ One player for both steps: `src/video/player.ts` (`mountPlayer`). `src/pages/ste
 
 ## Proofs
 
-- `node pipeline/change002/c8s-wire-join.mjs --way stand|live --part in|back|walk`: builds the site with the switch turned on by a plugin of that run (nothing in `src/` is changed) into `out/work/c8s-wire/`, and measures the joins in the browser.
+- `node pipeline/change002/c8s-wire-join.mjs --way stand|live --part in|back|walk`: builds the site with the switch turned on by a plugin of that run (nothing in `src/` is changed) into `out/work/c8s-wire/`, and measures the joins in the browser. `--part walk` uses no bot and the real mouse: `--press mouse` presses outside the margin and then on the button, without it nobody presses, `--skip` presses the skip link 3 s into the video.
 - `node pipeline/change002/c8s-wire-sheet.mjs`: one sheet of a join.
 - `node pipeline/change002/c8s-wire-events.mjs`: the film's events by frame.
 - `tests/c8s-wire.test.ts`: the switch is off and off is the fight; the record matches the scene; both ways reach step 5; the skip link lands on the hand-back; the arrow lies within 2 px of the film's at the fade's start.
@@ -51,4 +51,6 @@ One player for both steps: `src/video/player.ts` (`mountPlayer`). `src/pages/ste
 ## Known
 
 - The stand-in (Preview 34) is 960 by 540 at 15 pictures a second with a frame label burnt in, and its colour is not tagged. The real file should be tagged BT.709 limited range, as step 3's is.
-- With the switch off the built site still carries the film path's code (about 45 KB in the main file). It is not run.
+- With the switch off the film path is not fetched. Its pieces of the build are still written, and so are the video's pieces when they lie in the folder: a build for the host with the switch off should be made without them.
+- The 6 s after which the video goes on by itself are seconds of the page's clock, as every wait of the site is. The page's clock gets at most 0.1 s a drawn picture, so on a machine that draws fewer than 10 pictures a second the wait is longer.
+- After a press of the skip link the stage does not offer it again on that page: at the hand-back the visitor presses the button, or waits the 6 s.
