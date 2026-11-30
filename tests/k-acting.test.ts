@@ -217,6 +217,14 @@ describe('the acting of the standing arrow in the finish', () => {
     expect(out.pose.hip[1]).toBeCloseTo(still.pose.hip[1], 1)
   })
 
+  it('lets no jolt into the root of the beam: from one frame to the next it steps under 9 px as it opens and under 4.6 px while it burns', () => {
+    for (const p of PATHS) {
+      const from = leaves(p)
+      const list = frames(p, from + 1 / FPS, Math.round((p.marks.end! - from) * FPS) - 2).map((s) => s.fx.beam!)
+      list.forEach((b, k) => { if (k > 0) expect(Math.hypot(b.x - list[k - 1]!.x, b.y - list[k - 1]!.y, b.z - list[k - 1]!.z)).toBeLessThan(k > 12 ? 4.6 : 9) })
+    }
+  })
+
   it('is one figure across the moment the beam leaves: nothing of the pose starts anew, the plane falls back from rest, and no half of a shutter holds two figures', () => {
     const flat = (q: ReturnType<typeof at>): number[] => [q.pose.x, q.pose.y, ...q.pose.hip, q.pose.lean * 100, q.pose.stretch * 100, q.pose.rise * 100, q.pose.puff * 10, q.pose.tremble * 10, q.pose.strain * 10, ...q.pose.hands.flat(), ...q.pose.feet.flat(), ...q.pose.grip]
     for (const p of PATHS) {
