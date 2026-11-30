@@ -55,29 +55,48 @@ describe('the film sky and far ground', () => {
     expect([g.x, g.y]).toEqual([960, 550])
   })
 
-  it('calls a stroke at the film cues of its list and none outside the film, and lands it beside the arrow, never on it and never off the floor', () => {
-    const arrow = { x: 960, y: 900 }
-    expect(boltOf(null, 7, arrow).k).toBe(0)
-    expect(boltOf(CUE.SLAM, 7, arrow).k).toBe(0)
-    BEYOND.bolt.at.forEach(([name, after], n) => {
-      for (const at of [arrow, { x: 30, y: 30 }, { x: 1900, y: 1060 }]) {
-        const b = boltOf(CUE[name] + after, 7, at)
-        expect(b.k).toBeCloseTo(BEYOND.flash.strokes[0][2])
-        expect(b.n).toBe(n)
-        expect(Math.hypot(b.x - at.x, b.y - at.y)).toBeGreaterThanOrEqual(BEYOND.bolt.clear - 1e-6)
-        expect(b.x).toBeGreaterThan(0)
-        expect(b.x).toBeLessThan(1920)
-        expect(b.y).toBeGreaterThan(0)
-        expect(b.y).toBeLessThan(1080)
+  it('strikes on the beats of the film only, each one thing that stands, clear of the arrow, of the body of the boss and of the health bar', () => {
+    const b = BEYOND.bolt
+    const far = view(100, {})
+    far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
+    expect(boltOf(null, far).k).toBe(0)
+    expect(boltOf(CUE.FORMED - 1, far).k).toBe(0)
+    expect(boltOf(CUE.SLAM + 40, far).k).toBe(0)
+    b.at.forEach((s, n) => {
+      const at = CUE[s.cue] + s.after
+      const first = boltOf(at, far)
+      expect([first.k, first.n, first.live, first.since]).toEqual([1, n, true, 0])
+      expect(boltOf(at + b.lives - 1, far).live).toBe(true)
+      expect(boltOf(at + b.lives, far).live).toBe(false)
+      if (s.big) expect(boltOf(at + b.again[0], far).k).toBeCloseTo(b.again[1])
+      else expect(boltOf(at + b.again[0], far).k).toBeLessThan(0.2)
+      for (const arrow of [{ x: first.x, y: first.y }, { x: 960, y: 900 }, { x: 248, y: 522 }, { x: 1400, y: 500 }]) {
+        const v = view(100, {})
+        v.arrow.x = arrow.x
+        v.arrow.y = arrow.y
+        const hit = boltOf(at, v)
+        if (hit.k === 0) continue
+        expect(Math.hypot(hit.x - arrow.x, hit.y - arrow.y)).toBeGreaterThanOrEqual(b.clear)
+        expect(Math.hypot(hit.x - v.boss.x, hit.y - v.boss.y)).toBeGreaterThanOrEqual(b.body)
+        expect(hit.y < 220 && hit.x > 480 && hit.x < 1440).toBe(false)
       }
+      const moved = view(100, {})
+      moved.arrow.x = first.x
+      moved.arrow.y = first.y
+      expect(boltOf(at, moved).x === first.x && boltOf(at, moved).y === first.y).toBe(false)
     })
-    expect(boltOf(CUE.SLAM + 13, 7, arrow)).toEqual(boltOf(CUE.SLAM + 13, 7, arrow))
-    for (const after of BEYOND.charge.at) {
-      expect(CUE.ARMS + after).toBeLessThan(CUE.FIRE)
-      expect(boltOf(CUE.ARMS + after, 7, arrow).k).toBeCloseTo(BEYOND.charge.strong)
-    }
-    expect(boltOf(CUE.FIRE, 7, arrow).k).toBe(0)
-    expect(boltOf(CUE.SLAM + 13 + 6, 7, arrow).since).toBeCloseTo(0.1)
+    expect(b.at.filter((s) => CUE[s.cue] < CUE.POWERUP).length).toBeLessThan(b.at.filter((s) => CUE[s.cue] >= CUE.POWERUP).length)
+    expect(boltOf(CUE.SLAM, far)).toEqual(boltOf(CUE.SLAM, far))
+  })
+
+  it('does not strike a pillar that has fallen', () => {
+    const v = view(100, { breaks: [] })
+    v.boss.x = v.boss.y = v.arrow.x = v.arrow.y = -5000
+    const whole = boltOf(CUE.STAGE2, v)
+    expect([whole.x, whole.y, whole.z]).toEqual([1802, 712, 210])
+    const fallen = { ...v, breaks: [{ id: 0, at: 50, x0: 1700, y0: 712, x1: 1900, y1: 712, width: 130 }] } as unknown as BossView
+    const next = boltOf(CUE.STAGE2, fallen)
+    expect([next.x, next.y]).not.toEqual([1802, 712])
   })
 
   it('is made by the ground only in a frame of the real film, beside the ground and not under it, and reads no clock and no chance of its own', () => {
