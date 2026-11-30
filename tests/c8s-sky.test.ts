@@ -131,6 +131,17 @@ describe('the film sky and far ground', () => {
     expect(b.clear - BEYOND.land.flare / 2).toBeGreaterThanOrEqual(60)
   })
 
+  it('winds the deck up from ARMS to FIRE: it turns by more than a third of a turn round the point above the arrow, opens there on a ring that grows, is lit blue-white from below, takes less of the sky away than before, and at FIRE the flare lights its under-side for 3 frames', () => {
+    const w = BEYOND.wind
+    expect(w.turn).toBeGreaterThan((Math.PI * 2) / 3)
+    expect(w.open[1]).toBeGreaterThan(w.open[0] * 2)
+    expect(w.lit[2]).toBeGreaterThan(w.lit[0])
+    expect(Math.min(...w.lit)).toBeGreaterThan(0.5)
+    expect(w.flare[2]).toBe(3)
+    expect(w.flare[1]).toBeGreaterThan(BEYOND.deck.patch[1])
+    expect(BEYOND.deck.charge).toBeLessThanOrEqual(0.3)
+  })
+
   it('strikes the first thing of its list the guards let through: not within reach of the arrow, not a pillar that has fallen nor a corner gun a break has passed through, and still a thing', () => {
     const b = BEYOND.bolt
     const v = view(100, { breaks: [] })
