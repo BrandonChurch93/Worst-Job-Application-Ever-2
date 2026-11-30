@@ -239,7 +239,8 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
   const t = clamp01(b.turret)
   const beaten = clamp01(b.beaten)
   // Beaten, he is thrown to where the button will lie and skids to rest there, turned level: the blast is aimed there.
-  const slide = outCubic(lin(beaten, LEFT.slide[0], LEFT.slide[1]))
+  const film = filmFrameNow()
+  const slide = film !== null ? outCubic(lin(film, CUE.FALL, CUE.DOWN)) : outCubic(lin(beaten, LEFT.slide[0], LEFT.slide[1]))
   const turn = Math.atan2(Math.sin(Math.PI - b.heading), Math.cos(Math.PI - b.heading))
   const yaw = -b.heading - turn * slide
   const wx = mix(b.x, LEFT.x, slide) - 960
