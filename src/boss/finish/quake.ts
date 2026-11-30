@@ -6,7 +6,10 @@ import { feetFor } from '../../cursor/stand/rig'
 import { room } from '../../post/look'
 import { studio } from '../../post/studio'
 import type { Emitter } from '../../real/types'
-import { LAST } from '../tune'
+import { ARENA, PAGE, PANES, PILLARS, SLABS, inset, paneBox, pillarBox, type Pt } from '../../arena/layout'
+import { SIZE } from '../look1/pose'
+import { drawnBoxes } from '../spot'
+import { LAST, SHAPE } from '../tune'
 import { beamLead, type FinishInput, type FinishState } from './acting'
 import { fissureLines, fissureMesh, type Seg } from './fissures'
 import type { Level } from './fx'
@@ -31,6 +34,8 @@ export const QUAKE = {
   echoAt: [[72, 150], [91, 178], [107, 150], [80, 215], [272, 98], [297, 118]] as const,
   echoDrift: 8,
   echoDrop: 1.25,
+  echoBand: 24,
+  echoSlot: 30,
   echoShade: { way: [0.3, -0.26] as const, dark: 0.75, thin: 0.5, wide: 0.5 },
   echoOut: [64, 0.3] as const,
   echoHigh: [34, 96] as const,
@@ -137,7 +142,7 @@ export function pieces(): Rock[] {
   })
 }
 
-export interface QuakeNow { k: number; t: number; beat: number; fired: number; aim: number; x: number; y: number; echo: boolean; dim: number; over: number; drop?: number }
+export interface QuakeNow { k: number; t: number; beat: number; fired: number; aim: number; x: number; y: number; echo: boolean; dim: number; over: number; drop?: number; boss?: { x: number; y: number } | null }
 
 export function quakeNow(i: FinishInput, s: FinishState): QuakeNow | null {
   if (!QUAKE.on || !s.up) return null
@@ -145,7 +150,7 @@ export function quakeNow(i: FinishInput, s: FinishState): QuakeNow | null {
   if (m.charge === undefined || i.time < m.charge) {
     if (!QUAKE.echo || !i.power || m.arms !== undefined) return null
     const k = clamp(s.fx.aura)
-    return k <= 0 ? null : { k, t: i.time - i.power.at, beat: -1, fired: -1, aim: 0, x: s.pose.x, y: s.pose.y, echo: true, dim: 0, over: -1, drop: s.fx.burst }
+    return k <= 0 ? null : { k, t: i.time - i.power.at, beat: -1, fired: -1, aim: 0, x: s.pose.x, y: s.pose.y, echo: true, dim: 0, over: -1, drop: s.fx.burst, boss: i.button ?? null }
   }
   const feet = feetFor({ x: LAST.stand[0], y: LAST.stand[1] })
   const lit = m.fire !== undefined && i.time >= m.fire
@@ -166,6 +171,41 @@ export function roomOf(q: QuakeNow | null): number {
 
 // The gold that comes up onto the figure from the broken ground while it charges.
 export const rimOf = (q: QuakeNow | null): number => (!q || q.echo || q.fired >= 0 ? 0 : 0.85 * q.k)
+
+const within = (o: Pt[], x: number, y: number): boolean => {
+  let odd = false
+  for (let i = 0, j = o.length - 1; i < o.length; j = i++) {
+    const [a, b] = [o[i]!, o[j]!]
+    if (a.y > y !== b.y > y && x < a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y)) odd = !odd
+  }
+  return odd
+}
+const INSETS = new Map<number, Pt[][]>()
+const inBox = (b: { x0: number; y0: number; x1: number; y1: number }, x: number, y: number, by: number): boolean => x > b.x0 - by && x < b.x1 + by && y > b.y0 - by && y < b.y1 + by
+
+// The health bar with its word above it, the socket, and the furthest the boss's feet stand from his middle whichever way he faces.
+const BAR = { x0: ARENA.bar.x0, y0: ARENA.label.y - ARENA.label.px, x1: ARENA.bar.x1, y1: ARENA.bar.y1 }
+const SLOT = { x0: ARENA.slot.x - ARENA.slot.w / 2, y0: ARENA.slot.y - ARENA.slot.h / 2, x1: ARENA.slot.x + ARENA.slot.w / 2, y1: ARENA.slot.y + ARENA.slot.h / 2 }
+const REACH = Math.hypot(SIZE.feet.long, SIZE.feet.wide) / 2
+let DRAWN: ReturnType<typeof drawnBoxes> | null = null
+
+// Whether a thing `half` px across its half may come up at a place on the page: whole on one slab and on the page, and not under the health bar or its word, a pillar, a pane or a gun as they stand and as they are drawn, the socket, or the boss as far as his feet reach.
+export function clearAt(x: number, y: number, half: number, boss?: { x: number; y: number } | null): boolean {
+  if (x < half || y < half || x > PAGE.w - half || y > PAGE.h - half) return false
+  const d = Math.round(half + ARENA.seamHalf + ARENA.chamfer)
+  if (!INSETS.has(d)) INSETS.set(d, SLABS.map((slab) => inset(slab, d)))
+  if (!INSETS.get(d)!.some((o) => within(o, x, y))) return false
+  if (inBox(BAR, x, y, half) || inBox(SLOT, x, y, half + QUAKE.echoSlot) || PILLARS.some((p) => inBox(pillarBox(p), x, y, half)) || PANES.some((p) => inBox(paneBox(p), x, y, half))) return false
+  DRAWN ??= drawnBoxes()
+  if (DRAWN.some((t) => inBox(t.box, x, y, half))) return false
+  return !boss || bossClear(x, y, half, boss) > 0
+}
+
+// 0 where the boss may stand over a place, whichever way he faces: all the ground his feet reach. 1 where he is `echoBand` px clear of it, between the two in that band, so that a piece he walks up to closes and does not blink out.
+export const bossClear = (x: number, y: number, half: number, boss: { x: number; y: number }): number => smooth((Math.hypot(x - boss.x, y - boss.y) - REACH - half) / QUAKE.echoBand)
+
+// A piece of the power-up comes up only where its hole may lie: elsewhere it is left out, never moved.
+export const pieceClear = (r: Rock, q: QuakeNow): boolean => clearAt(q.x + Math.cos(r.a) * r.r, q.y - Math.sin(r.a) * r.r, Math.max(r.size[0], r.size[1]) * 1.16, q.boss)
 
 export interface RockAt { x: number; y: number; z: number; turn: number; scale: number; lift: number }
 
@@ -533,7 +573,9 @@ export function makeQuake(): Quake {
       const sd = shadeData.array as Float32Array
       if (q.echo) for (const r of broke) {
         const at = rockAt(r, q)
-        if (at.scale <= 0) continue
+        if (at.scale <= 0 || !pieceClear(r, q)) continue
+        const open = q.boss ? bossClear(q.x + Math.cos(r.a) * r.r, q.y - Math.sin(r.a) * r.r, Math.max(r.size[0], r.size[1]) * 1.16, q.boss) : 1
+        at.scale *= open
         P.set(fx + at.x, fy + at.y, at.z)
         Y.setFromAxisAngle(UP, r.turn)
         Q.setFromAxisAngle(A.set(r.axis[0], r.axis[1], r.axis[2]), at.turn).multiply(Y)
@@ -541,11 +583,11 @@ export function makeQuake(): Quake {
         torn.setMatrixAt(c, m4.compose(P, Q, S))
         torn.setColorAt(c, C.setRGB(1, 1, 1))
         P.set(fx + Math.cos(r.a) * r.r, fy + Math.sin(r.a) * r.r, 0.3)
-        S.set(r.size[0], r.size[1], 1)
+        S.set(r.size[0] * open, r.size[1] * open, 1)
         pits.setMatrixAt(c, m4.compose(P, Y, S))
         const e = QUAKE.echoShade
         const lift = Math.max(0, at.z + r.size[2])
-        sd.set([fx + at.x + e.way[0] * lift, fy + at.y + e.way[1] * lift, (r.size[0] + r.size[1]) * (1.15 + e.wide * at.lift), e.dark * (1 - e.thin * at.lift)], c++ * 4)
+        sd.set([fx + at.x + e.way[0] * lift, fy + at.y + e.way[1] * lift, (r.size[0] + r.size[1]) * (1.15 + e.wide * at.lift) * open, e.dark * (1 - e.thin * at.lift)], c++ * 4)
       }
       for (const g of [pits, torn]) {
         g.count = c
@@ -559,7 +601,7 @@ export function makeQuake(): Quake {
       for (let k = q.echo ? QUAKE.slabs + QUAKE.fists : 0; k < most; k++) {
         const r = list[k]!
         const at = rockAt(r, q)
-        if (q.echo && broke.some((p) => Math.hypot(Math.cos(p.a) * p.r - at.x, Math.sin(p.a) * p.r - at.y) < 34)) continue
+        if (q.echo && (broke.some((p) => Math.hypot(Math.cos(p.a) * p.r - at.x, Math.sin(p.a) * p.r - at.y) < 34) || inBox(BAR, q.x + at.x, q.y - at.y, 8) || inBox(SLOT, q.x + at.x, q.y - at.y, 8) || (q.boss && Math.hypot(q.x + at.x - q.boss.x, q.y - at.y - q.boss.y) < SHAPE.guard + SHAPE.thick + 8))) continue
         const eye = at.lift > 0 ? s.fx.lens?.eye : undefined
         if (eye) at.scale *= smooth((Math.hypot(fx + at.x - eye[0], fy + at.y - eye[1], at.z - eye[2]) - QUAKE.near[0]) / (QUAKE.near[1] - QUAKE.near[0]))
         if (at.scale <= 0.01) continue

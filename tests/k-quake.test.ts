@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUAKE, cracks, pieces, quakeNow, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
+import { QUAKE, clearAt, cracks, pieceClear, pieces, quakeNow, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
 import { finishState, type FinishInput } from '../src/boss/finish/acting'
 
 const now = (o: Partial<QuakeNow>): QuakeNow => ({ k: 1, t: 2, beat: 9, fired: -1, aim: 0, x: 440, y: 650, echo: false, dim: 0, over: -1, ...o })
@@ -67,6 +67,24 @@ describe('the ground under the charge', () => {
       const [p, q] = [list[i]!, list[j]!]
       expect(Math.hypot(Math.cos(p.a) * p.r - Math.cos(q.a) * q.r, Math.sin(p.a) * p.r - Math.sin(q.a) * q.r)).toBeGreaterThan(50)
     }
+  })
+
+  it('a piece comes up only where its hole may lie: whole on a slab, and not under the bar or its word, a pillar, a pane, the socket or the boss as far as his feet reach', () => {
+    expect(clearAt(960, 620, 24)).toBe(true)
+    expect(clearAt(960, 100, 24)).toBe(false)
+    expect(clearAt(10, 620, 24)).toBe(false)
+    expect(clearAt(577, 352, 24)).toBe(false)
+    expect(clearAt(372, 540, 24)).toBe(false)
+    expect(clearAt(960, 40, 24)).toBe(false)
+    expect(clearAt(960, 940, 24)).toBe(false)
+    expect(clearAt(960, 620, 24, { x: 1000, y: 560 })).toBe(false)
+    expect(clearAt(790, 560, 24, { x: 1000, y: 560 })).toBe(false)
+    expect(clearAt(700, 620, 24, { x: 1000, y: 560 })).toBe(true)
+    const film = now({ echo: true, k: 1, beat: -1, x: 960, y: 640, boss: { x: 1500, y: 547 } })
+    expect(pieces().some((r) => pieceClear(r, film))).toBe(true)
+    const edge = now({ echo: true, k: 1, beat: -1, x: 60, y: 60, boss: { x: 982, y: 547 } })
+    expect(pieces().some((r) => !pieceClear(r, edge))).toBe(true)
+    for (const r of pieces()) expect(rockAt(r, edge).x).toBe(rockAt(r, film).x)
   })
 
   it('at the fire the rocks in the beam are gone, the rest land clear of the way to the button and stay', () => {
