@@ -2,9 +2,8 @@
 // Plain numbers: no three.js, no clock, no state. Every function here is a pure function of the film frame (fractions allowed).
 // The figure lives in one plane that shows its white face to the south of the page, so every blow is thrown along the page's x axis or up and down.
 // Places are page px; `lift` is px above the floor: carried by the hip, hands and feet over the floor, and by `ground` on a thing he stands on.
-import { POSES, mixPose, toPage, type StandPose, type V3 } from '../finish/acting'
+import { POSES, STAND, mixPose, toPage, type StandPose, type V3 } from '../finish/acting'
 import { BLOWS } from '../../cursor/film/blows'
-import { feetFor } from '../../cursor/stand/rig'
 import { LAST } from '../tune'
 import { PARRIES } from './parries'
 import { SEATS } from './seats'
@@ -27,14 +26,11 @@ export function bossAt(f: number): { x: number; y: number } {
 
 // Where he starts (the feet of the power-up at ROUND2) and where he must stand when the charge takes over at ARMS.
 export const START = { x: 310, y: 481 } as const
-// Where round two leaves him: the feet of the stand the finish is built from (`LAST.stand` is the tip of that stand).
-const END_FEET = feetFor({ x: LAST.stand[0], y: LAST.stand[1] })
-export const MARK = { x: END_FEET.x, y: END_FEET.y } as const
-// The way there after the boss falls (beat 10): where the first leap touches down, the top of the second leap's bow, where he lands, and the feet he stands on from then on.
-const END = MARK
+// Where round two leaves him: the feet of the stand the finish is built from (`LAST.stand` is the tip of that stand). Read when asked, not when this file loads: the acting file takes this one in.
+export const MARK = { get x(): number { return LAST.stand[0] - STAND.tip[0] }, get y(): number { return LAST.stand[1] + STAND.tip[1] } }
+// The way there after the boss falls (beat 10): where the first leap touches down, the top of the second leap's bow, and the feet he stands on from the landing on.
 const TOUCH = { x: 735, y: 338 } as const
 const BOW = { x: 634, y: 532 } as const
-const LAND = { x: END_FEET.x + 15, y: END_FEET.y - 34 } as const
 const STOOD: [V2, V2] = [[-15, 0], [17, 0]]
 export const LANDED = 9644
 // His stand before the volley: on the place the first shell lands on (1316, 369), and 40 px or more from the stump of pillar.4 at (1384, 352).
@@ -417,6 +413,8 @@ function make(): Key[] {
   // leap south round its legs to the place the finish is built from. He comes down on his feet, his knees give, he skids 37 px on one hand and both feet,
   // and from 9644 his feet do not move again: he pushes himself up and is ready.
   const REST = { x: 1252, y: 347 } as const
+  // He lands 37 px short of the place and skids onto it.
+  const END = { x: MARK.x, y: MARK.y }, LAND = { x: END.x + 15, y: END.y - 34 }
   put(9565, 'crouch', REST.x - 12, REST.y, 0, -1, 'in')
   put(9573, 'crouch', REST.x, REST.y, 0, -1, 'out', { hands: [[6, 24, 8], [30, 4, 6]] })
   put(9582, 'spent', REST.x, REST.y, 0, -1, 'smooth', { puff: 0.7, hip: [2, 28.5], hands: [[-33, 27, 5], [39, 26, 5]] })
@@ -514,7 +512,7 @@ export const BLASTS: readonly { leave: number; land: number; to: V3; r: number; 
   shot(9532, 9535, 140, 0, CROWN, 19),
   shot(9535, 9538, -19, 0, 186, 19),
   shot(9537, 9540, 110, 0, CROWN, 20),
-  shot(9539, 9542, -106, 0, 189, 20),
+  shot(9539, 9542, -60, 0, 189, 20),
   shot(9541, 9544, 128, 0, CROWN, 21),
   shot(9550, 9552, 146, 0, CROWN, 36, true)
 ]

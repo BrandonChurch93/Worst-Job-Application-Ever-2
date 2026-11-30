@@ -46,7 +46,7 @@ export const BLOWS: readonly Blow[] = [
   { frame: 9535, x: 934, y: 501, z: 226, from: [-0.723, 0.69], kind: 'blast', force: 0.5 },
   { frame: 9538, x: 789, y: 576, z: 159, from: [-0.812, 0.583], kind: 'blast', force: 0.55 },
   { frame: 9540, x: 887, y: 530, z: 216, from: [-0.748, 0.663], kind: 'blast', force: 0.6 },
-  { frame: 9542, x: 682, y: 635, z: 154, from: [-0.829, 0.559], kind: 'blast', force: 0.6 },
-  { frame: 9544, x: 881, y: 536, z: 219, from: [-0.738, 0.674], kind: 'blast', force: 0.65 },
+  { frame: 9542, x: 722, y: 615, z: 143, from: [-0.82, 0.573], kind: 'blast', force: 0.6 },
+  { frame: 9544, x: 881, y: 537, z: 219, from: [-0.736, 0.677], kind: 'blast', force: 0.65 },
   { frame: 9552, x: 973, y: 477, z: 210, from: [-0.657, 0.754], kind: 'blast', force: 1 }
 ]
