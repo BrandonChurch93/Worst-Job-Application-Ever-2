@@ -1,6 +1,7 @@
 import { hash01 } from '../../core/random'
 import { SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
 import type { BossView } from '../view'
+import { FALLEN } from '../plan'
 import { CUE, SAID, SCENE, cueEnd, filmFrameNow } from './cues'
 
 export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.72, wind: 11, snap: 4, up: 12, hold: 23, fold: 0.5, spread: 0.36, over: 0.22, sink: 80, back: 130, rise: 70, fore: 120, dim: 0.33, part: 0.14, flare: 1.6, kick: [70, 5], jerk: 0.1, droop: 0.3, wings: [1, 5], settle: [14, 6], rattle: [8, 13.5, 9], shock: 12 } as const
@@ -109,6 +110,10 @@ export function fallAt(frame: number): { legs: number[]; pitch: number; roll: nu
 export const PLACE2 = [[8868, 960, 548, -3.1], [8930, 882, 545, -3.11], [9000, 829, 544, -2.88], [9050, 829, 544, -2.04], [9078, 829, 544, -2.33], [9130, 829, 544, -3.05], [9180, 829, 544, -3.07], [9204, 829, 544, -3.46], [9250, 829, 544, -3.52], [9330, 829, 544, -3.57], [9364, 829, 544, -4.11], [9440, 829, 544, -5.14], [9558, 829, 544, -5.19]] as const
 export function bossPlaceAt(frame: number): { x: number; y: number; heading: number } {
   const last = PLACE2.length - 1
+  if (frame > CUE.FALL) {
+    const end = PLACE2[last]!, t = Math.min(1, (frame - CUE.FALL) / (CUE.DOWN - CUE.FALL)), k = 1 - Math.pow(1 - t, 3)
+    return { x: end[1] + (FALLEN.x - end[1]) * k, y: end[2] + (FALLEN.y - end[2]) * k, heading: end[3] }
+  }
   let i = 0
   while (i < last - 1 && frame >= PLACE2[i + 1]![0]) i++
   const a = PLACE2[i]!, b = PLACE2[i + 1]!
