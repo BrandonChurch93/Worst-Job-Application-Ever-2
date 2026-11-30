@@ -5,8 +5,9 @@ import * as THREE from 'three'
 import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
 import type { Emitter } from '../../real/types'
-import { ARENA, EYE, SEAMS, type Pt } from '../layout'
+import { ARENA, EYE, SEAMS, SLABS, type Pt } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
+import { slabAt } from './slabs'
 import { lavaUnder } from './under'
 
 export type Light = (e: Emitter) => void
@@ -178,8 +179,11 @@ vec3 lavaRamp( float t ) {
 type Uniforms = Record<string, THREE.IUniform>
 const lyingUniforms = (): Uniforms => ({
   uTime: { value: 0 }, uFill: { value: 0 }, uSpill: { value: 0 }, uCool: { value: 0 }, uRoom: { value: 0 },
-  uDeep: { value: ARENA.seamDepth }, uLean: { value: new THREE.Vector2(ARENA.leanX, ARENA.lean) }, uFlow: { value: LAVA.flow }, uBed: { value: LAVA.bed }, uJet: { value: 0 }, uGlow: { value: 1 }, uLava: { value: 1 }
+  uDeep: { value: ARENA.seamDepth }, uLean: { value: new THREE.Vector2(ARENA.leanX, ARENA.lean) }, uFlow: { value: LAVA.flow }, uBed: { value: LAVA.bed }, uJet: { value: 0 }, uGlow: { value: 1 }, uLava: { value: 1 }, uSlab: { value: SLAB_AT }
 })
+// Where every slab is now, for what lies on it: at rest outside the film.
+const SLAB_AT: THREE.Matrix4[] = SLABS.map(() => new THREE.Matrix4())
+
 function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...shared, uPass: { value: pass }, uRound: { value: round ? 1 : 0 } },
@@ -188,6 +192,9 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
       attribute vec4 aOut;
       attribute float aEnd;
       varying float vEnd;
+      attribute float aSlab;
+      uniform mat4 uSlab[9];
+      varying float vSunk;
       uniform float uFill, uDeep, uBed, uRound;
       uniform vec2 uLean;
       varying vec4 vLava;
@@ -204,6 +211,14 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
         // The channel is a trench that narrows to its bed: the lava is as wide as the trench is where it stands.
         float narrow = channel ? ( 1.0 - mix( uBed, 1.0, uFill ) ) * ( 1.0 - uRound ) : 0.0;
         vec3 p = vec3( position.xy - aOut.xy * abs( aLava.x ) * narrow + uLean * min( z, 0.0 ), z );
+        vSunk = 0.0;
+        // Past the lips it lies on a slab and goes where the slab goes; where the slab has sunk under the lava's level,
+        // the lava stands over it.
+        if ( aSlab > -0.5 ) {
+          vec3 on = ( uSlab[ int( aSlab + 0.5 ) ] * vec4( position.xy, 0.0, 1.0 ) ).xyz;
+          vSunk = clamp( -on.z / 10.0, 0.0, 1.0 );
+          p = vec3( on.xy, max( on.z, 0.0 ) + 1.1 );
+        }
         gl_Position = projectionMatrix * modelViewMatrix * vec4( p, 1.0 );
       }`,
     fragmentShader: /* glsl */ `
@@ -212,6 +227,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
       varying vec4 vOut;
       varying vec2 vAt;
       varying float vEnd;
+      varying float vSunk;
       ${NOISE}
       void main() {
         float d = abs( vLava.x );
@@ -221,7 +237,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
         lobe = smoothstep( 0.28, 0.78, lobe );
         float crinkle = ( lavaFbm( vAt * 0.07 ) - 0.5 ) * 9.0 * uSpill;
         float full = smoothstep( 0.82, 1.0, uFill );
-        float edge = half_ + full * ( 2.5 + vLava.w * uSpill * ( 0.16 + 0.84 * lobe ) + crinkle );
+        float edge = half_ + full * ( 2.5 + vLava.w * uSpill * ( 0.16 + 0.84 * lobe ) + crinkle ) + vSunk * ( vLava.w + 150.0 ) * ( 0.55 + 0.45 * lobe ) * step( 0.5, uLava );
         float inside = edge - d;
         // What the lava does to the floor beside it: it chars a rim and throws its light, more as the room darkens.
         if ( inside < 0.0 ) {
@@ -297,7 +313,12 @@ function ribbons(): THREE.BufferGeometry {
   const half = ARENA.seamHalf
   const reach = LAVA.reach
   const cols = [-(half + reach + 150), -(half + reach + 75), -(half + reach), -(half + reach * 0.5), -(half + 12), -half, -half * 0.5, 0, half * 0.5, half, half + 12, half + reach * 0.5, half + reach, half + reach + 75, half + reach + 150]
-  const pos: number[] = [], lava: number[] = [], out: number[] = [], end: number[] = [], index: number[] = []
+  const pos: number[] = [], lava: number[] = [], out: number[] = [], end: number[] = [], index: number[] = [], slab: number[] = []
+  // The lips twice: once as the edge of the lava in its channel, once as the edge of the slab.
+  const lipL = cols.indexOf(-half), lipR = cols.indexOf(half)
+  cols.splice(lipR, 0, half)
+  cols.splice(lipL, 0, -half)
+  const onSlab = cols.map((_, c) => c <= lipL || c >= lipR + 2)
   for (const seam of SEAMS) {
     const p = seam.points
     const base = pos.length / 3
@@ -308,7 +329,11 @@ function ribbons(): THREE.BufferGeometry {
       const tx = (b.x - a.x) / l, ty = -(b.y - a.y) / l
       const nx = -ty, ny = tx
       for (const d of cols) {
+        const c = pos.length / 3 - base - i * cols.length
         pos.push(wx(p[i]!.x) + nx * d, wy(p[i]!.y) + ny * d, 0)
+        // Which slab it lies on: asked a little past the lip, on its own side.
+        const off = Math.sign(d) * Math.max(Math.abs(d), half + 4)
+        slab.push(onSlab[c] ? slabAt(p[i]!.x + nx * off, p[i]!.y - ny * off) : -1)
         lava.push(d, seam.along[i]!, half, reach)
         const s = d < 0 ? -1 : 1
         out.push(nx * s, ny * s, tx, ty)
@@ -319,6 +344,8 @@ function ribbons(): THREE.BufferGeometry {
     const n = cols.length
     for (let i = 0; i < p.length - 1; i++) {
       for (let c = 0; c < n - 1; c++) {
+        // Nothing is drawn between the lava's edge and the slab's: there the slab's side shows.
+        if (c === lipL || c === lipR + 1) continue
         const a = base + i * n + c, b = a + 1, d = a + n, e = d + 1
         index.push(a, d, b, b, d, e)
       }
@@ -329,6 +356,7 @@ function ribbons(): THREE.BufferGeometry {
   g.setAttribute('aLava', new THREE.Float32BufferAttribute(lava, 4))
   g.setAttribute('aOut', new THREE.Float32BufferAttribute(out, 4))
   g.setAttribute('aEnd', new THREE.Float32BufferAttribute(end, 1))
+  g.setAttribute('aSlab', new THREE.Float32BufferAttribute(slab, 1))
   g.setIndex(index)
   return g
 }
@@ -378,22 +406,26 @@ function smokeMaterial(): THREE.ShaderMaterial {
 }
 
 function round(list: { x: number; y: number; r: number; reach: number }[]): THREE.BufferGeometry {
-  const pos: number[] = [], lava: number[] = [], out: number[] = [], end: number[] = [], index: number[] = []
+  const pos: number[] = [], lava: number[] = [], out: number[] = [], end: number[] = [], index: number[] = [], slab: number[] = []
   const spokes = 28
   for (const o of list) {
-    const rings = [0, o.r * 0.5, o.r, o.r + 12, o.r + o.reach * 0.5, o.r + o.reach, o.r + o.reach + 75, o.r + o.reach + 150]
+    // The rim twice: the lava's edge and the slab's.
+    const rings = [0, o.r * 0.5, o.r, o.r, o.r + 12, o.r + o.reach * 0.5, o.r + o.reach, o.r + o.reach + 75, o.r + o.reach + 150]
     const base = pos.length / 3
     for (let k = 0; k < rings.length; k++) {
       for (let s = 0; s < spokes; s++) {
         const a = (s / spokes) * Math.PI * 2
         const cx = Math.cos(a), cy = Math.sin(a)
         pos.push(wx(o.x) + cx * rings[k]!, wy(o.y) + cy * rings[k]!, 0)
+        const off = Math.max(rings[k]!, o.r + 4)
+        slab.push(k >= 3 ? slabAt(o.x + cx * off, o.y - cy * off) : -1)
         lava.push(rings[k]!, a * o.r, o.r, o.reach)
         out.push(cx, cy, -cy, cx)
         end.push(1)
       }
     }
     for (let k = 0; k < rings.length - 1; k++) {
+      if (k === 2) continue
       for (let s = 0; s < spokes; s++) {
         const a = base + k * spokes + s, b = base + k * spokes + ((s + 1) % spokes), d = a + spokes, e = b + spokes
         index.push(a, b, d, b, e, d)
@@ -405,6 +437,7 @@ function round(list: { x: number; y: number; r: number; reach: number }[]): THRE
   g.setAttribute('aLava', new THREE.Float32BufferAttribute(lava, 4))
   g.setAttribute('aOut', new THREE.Float32BufferAttribute(out, 4))
   g.setAttribute('aEnd', new THREE.Float32BufferAttribute(end, 1))
+  g.setAttribute('aSlab', new THREE.Float32BufferAttribute(slab, 1))
   g.setIndex(index)
   return g
 }
@@ -463,7 +496,8 @@ export interface Lava {
   object: THREE.Group
   // What stands (the jets and the blobs): the arena stands it upright with its pillars for a low lens.
   standing: THREE.Group
-  pose(light?: Light): void
+  // `slabs`: where each of the nine slabs is now (the bodies' matrices); left out, the floor lies at rest.
+  pose(light?: Light, slabs?: readonly THREE.Matrix4[]): void
   dispose(): void
 }
 
@@ -599,7 +633,8 @@ export function makeLava(seed: number): Lava {
     }
   }
 
-  const pose = (light?: Light): void => {
+  const pose = (light?: Light, slabs?: readonly THREE.Matrix4[]): void => {
+    SLAB_AT.forEach((m, i) => (slabs?.[i] ? m.copy(slabs[i]!) : m.identity()))
     const frame = filmFrameNow()
     const s = frame === null ? null : lavaAt(frame)
     root.visible = !!s && s.on
