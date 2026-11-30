@@ -268,7 +268,9 @@ void main() {
     float n = fbm(q * 2.1 + seed * 23.0);
     float d = 1.0 - length(vec2(q.x / mix(0.4, 1.0, smoothstep(0.0, 0.8, vUv.y)), q.y)) - 0.2 * n;
     a = smoothstep(0.0, 0.3, d) * level;
-    rgb = mix(vQ.yzw, uFoam, smoothstep(0.45, 0.8, d) * smoothstep(0.1, 0.7, q.y) * 0.55) * a;
+    // Wet: a thin pale glint down one side of the bead and a darker rim, so it reads as liquid and not as a dab of brown paint.
+    float glint = smoothstep(0.45, 0.8, d) * (1.0 - smoothstep(0.0, 0.2, abs(q.x + 0.3))) * smoothstep(-0.2, 0.5, q.y);
+    rgb = (mix(vQ.yzw, uFoam, smoothstep(0.45, 0.8, d) * smoothstep(0.1, 0.7, q.y) * 0.55) * (0.55 + 0.45 * smoothstep(0.0, 0.45, d)) + vec3(0.95, 0.85, 0.68) * glint * 0.7) * a;
   } else if (kind > 11.5) {
     // The bloom behind the standing ball: white-gold, brightest toward the top, with no outline and no closed shape; nothing of it is drawn over the ball itself.
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0) * vQ.w;
