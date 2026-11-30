@@ -170,19 +170,24 @@ void main() {
   float dayCap = 0.54;
   if ( vLife.z > 2.5 ) {
     // A molten patch: a ragged outline, red at its edge, yellow at its heart, by day as well.
-    float k = vCol.a + 0.7 * ( crust - 0.5 );
-    a = smoothstep( 0.2, 0.34, k );
-    melt = heat * ( 0.42 + 0.9 * smoothstep( 0.3, 0.95, k ) );
-    dayCap = 0.86;
+    // It is a cluster of lumps, not one streak: fine noise breaks it up from within.
+    float k = vCol.a + 0.6 * ( crust - 0.5 ) + 0.55 * ( wNoise( vP * 0.9 ) - 0.5 );
+    a = smoothstep( 0.22, 0.34, k );
+    melt = heat * ( 0.44 + 1.0 * smoothstep( 0.34, 0.9, k ) );
+    dayCap = 0.95;
   }
   vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
   // Soot does not end on a line: it breaks up into flecks where it thins.
   float ragged = smoothstep( 0.2, 0.5, a + 0.62 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.34 * ( wNoise( vP * 0.42 ) - 0.5 ) );
   if ( vLife.y < 0.0 ) {
     // Thin soot is a warm brown, thick soot a grainy char.
-    c = mix( vec3( 0.3, 0.235, 0.18 ), vCol.rgb * ( 0.7 + 0.9 * wNoise( vP * 0.9 ) ) + 0.05 * wNoise( vP * 0.21 ), smoothstep( 0.3, 0.8, a ) ) * uDim;
-    // No outline: the soot thins out softly and only its last breath breaks into flecks.
-    a = a * mix( 0.55 + 0.45 * ragged, 1.0, smoothstep( 0.45, 0.85, a ) );
+    // Thick char is rough: coarse lumps and fine grain, with paler ash lying in its heart.
+    float lump = 0.65 * wNoise( vP * 0.075 ) + 0.35 * wNoise( vP * 0.19 + 5.0 ), fine = wNoise( vP * 0.9 );
+    vec3 thick = vCol.rgb * ( 0.45 + 0.8 * fine + 0.7 * lump ) + vec3( 0.16, 0.15, 0.14 ) * smoothstep( 0.93, 0.97, a ) * smoothstep( 0.4, 0.8, lump );
+    c = mix( vec3( 0.3, 0.235, 0.18 ), thick, smoothstep( 0.3, 0.8, a ) ) * uDim;
+    // No outline, and no soft fog either: the edge is powder, broken up finely where the soot thins.
+    float powder = smoothstep( 0.25, 0.55, a + 0.5 * ( fine - 0.5 ) + 0.5 * ( wNoise( vP * 0.31 ) - 0.5 ) );
+    a = a * mix( ( 0.25 + 0.75 * ragged ) * ( 0.35 + 0.65 * powder ), 1.0, smoothstep( 0.6, 0.92, a ) );
   }
   gl_FragColor = vec4( c, a * min( 1.0, 0.3 + age * 14.0 ) );
 #endif
