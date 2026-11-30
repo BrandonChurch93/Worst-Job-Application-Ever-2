@@ -1790,3 +1790,23 @@ Other findings.
 - Roar in three beats (roarAct): wind-up frames 0 to 10 (body sinks 50, blades fold 0.3 rad, lights to a third), release from frame 11 (body up 26 past rest and 44 forward for about 6 frames, all blades to their widest plus 22 per cent within 4 frames, wings one frame later, slit and lights full, barrel kicks back 70 and returns), hold from frame 23 (plates rattle 4.5 px at 13.5 a second dying over about 20 frames, blades settle from the over-wide pose one after another over 14 frames by length).
 - Shock fronts (slam and roar) rebuilt as one kind: a thin white-yellow line on the floor with a short orange tail and a low glowing lip, dust behind it at most 35 per cent that ends between 560 and 700 px (slam) or 330 and 440 px (roar) from the boss, chips thrown ahead of the front, embers behind it. The roar's shock starts at frame 12, runs 20 frames and reaches 1300 px. shockAt('slam') is unchanged.
 - Blades: the rim (bevel) is polished steel so it takes the lava's and the sky's light, the two faces are two tones, three nicks toward the tip, the hot line ends at 0.8 of the length and the tip beyond is soot, the hot line's colour is kept inside the picture's range so that its edge is smoothed.
+
+## 16:15Z
+
+- MEASURED on the slam ring row at 1920 (arrow's brightest twentieth against the middle value of a 60 px band round it, /tmp/k2/arrow2.py): 8240 1.73, 8248 1.09 (the arrow is in the air in front of the burning boss there), 8252 1.75, 8254 1.54, 8256 1.70, 8258 1.52. Two to one is not reached on any of them. The floor by the lens is a pale grey (135 to 150 of 255) in the dark room, so a white arrow cannot reach 2 to 1 on it whatever the front does; the front itself costs about 0.2 at 8254.
+- Found on the sheet: in stage two the cannon stands 0.9 of the way to upright (ROAR.cannon), and from the camera's high roar row the barrel runs up behind the bar at 9130. Decision: lower that share until the barrel stays under the rail in the roar rows, and tell the Builder.
+- Found on the sheet: at 9020 one blade rises beside the bar's left end to the top of the frame, about 14 px clear of it. Not in front of it and not touching it. Left as it is and reported.
+- Blades: the rim now also carries a film-only line of light by where it faces (warm toward the floor, cool toward the sky, stronger at a grazing angle), since the room's own light is too low in the dark room to show a bevel.
+- Vent flames rebuilt: each is one tall tongue, three shorter ragged ones round it and a white heart, fading to red at the tips. They lean against the turn of the body (headingAt, frame against the frame before) and are pressed or stretched by the body's rise and fall (roar, slam). Both are read from the frame alone.
+- Rocket rings: three times as bright for their first 6 frames, back to their own strength over 5 more, then fading to half as they close; the dark ring under them stays.
+- Camera helper, 16:14Z: the flat dark plate at 9340 is the fight kit's stand-in beam box, which it will hide in the film from its own file. My beam does not lean on that box.
+
+## 16:28Z
+
+- Sheet of e90c5df7 mailed 16:20Z. e90c5df7 pushed 16:19Z (live frames 0 px, tsc EXIT 0, 28 test files EXIT 0).
+- Builder 16:19Z: the eighth join is at 17:00Z, push before it; the camera helper hides the fight kit's stand-in beam box in the film; after its head is mailed I draw the big-beam ranges and list other stand-in ids; the helm's glow stands behind the bar and the word at 9340.
+- MEASURED by switching (frame 9130): the two grey-white puffs right of the capsule are the two steam plumes of the turret bay (fx.ts, the two plume calls after the lock). The puff on the capsule's left end is not the guns' muzzle steam (switched off, still there).
+- Decision: in the dark room every puff of fx.ts (steam, dust) is toned down to a dark warm smoke by roomLightNow (film only), so that no pale puff lies over the capsule or under the bar.
+- Decision: ROAR.cannon 0.9 to 0.72. MEASURED on 9130 in the camera's high row: at 0.9 the barrel ran up behind the bar, at 0.45 it lay over the capsule, at 0.72 it leaves the frame at the top left clear of both.
+- The eye's flare is thinned under the bar's rail like the armour, and the eye's red streak fades out as the eye comes within 72 px of the rail (film only), for the helm behind the bar at 9340.
+- Acting helper 16:26Z: on 8872 to 8878 the arrow cannot be found under round two's beam. Decision: the beam is 9 wide in place of 20 and its tail runs in to the hit within 4 frames of landing, so that from 8877 only the two forks and the hit are left.

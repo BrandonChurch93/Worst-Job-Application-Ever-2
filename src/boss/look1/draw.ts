@@ -53,7 +53,22 @@ export const underBar = <T extends THREE.Mesh>(mesh: T, box: readonly number[], 
 }
 
 const railBox = { value: new THREE.Vector4(2, 2, -2, 0) }
+const bevelGain = { value: 0 }
+export const BEVEL = { warm: [1, 0.5, 0.16], cool: [0.42, 0.6, 1], gain: 0.5, turn: [-0.15, 0.45], graze: [0.3, 2] } as const
+export const ground = <T extends THREE.MeshStandardMaterial>(mat: T): T => {
+  const before = mat.onBeforeCompile
+  const key = mat.customProgramCacheKey
+  const v = (c: readonly number[]): string => c.map((n) => n.toFixed(3)).join(', ')
+  mat.onBeforeCompile = (shader, renderer) => {
+    before.call(mat, shader, renderer)
+    shader.uniforms.uBevel = bevelGain
+    shader.fragmentShader = 'uniform float uBevel;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\tif ( uBevel > 0.0 ) {\n\t\tvec3 bevelN = normalize( normal );\n\t\tfloat bevelUp = ( vec4( bevelN, 0.0 ) * viewMatrix ).z;\n\t\tfloat bevelGraze = ${BEVEL.graze[0].toFixed(2)} + ${(1 - BEVEL.graze[0]).toFixed(2)} * pow( 1.0 - abs( dot( bevelN, normalize( vViewPosition ) ) ), ${BEVEL.graze[1].toFixed(1)} );\n\t\ttotalEmissiveRadiance += uBevel * ${BEVEL.gain.toFixed(2)} * bevelGraze * mix( vec3( ${v(BEVEL.warm)} ), vec3( ${v(BEVEL.cool)} ), smoothstep( ${BEVEL.turn[0].toFixed(2)}, ${BEVEL.turn[1].toFixed(2)}, bevelUp ) );\n\t}`)
+  }
+  mat.customProgramCacheKey = () => `${key.call(mat)}-boss-bevel`
+  return mat
+}
 export const railNow = (box: readonly number[], gap: number, band: number): void => {
+  bevelGain.value = filmFrameNow() === null ? 0 : 1
   if (filmFrameNow() === null) railBox.value.set(2, 2, -2, 0)
   else railBox.value.set(box[0]! / 960 - 1, 1 - (box[3]! + gap + band) / 540, box[2]! / 960 - 1, band / 540)
 }

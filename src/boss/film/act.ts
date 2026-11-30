@@ -2,7 +2,7 @@ import { SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
 import type { BossView } from '../view'
 import { CUE, SAID, SCENE, cueEnd, filmFrameNow } from './cues'
 
-export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.9, wind: 11, snap: 4, up: 12, hold: 23, fold: 0.3, spread: 0.36, over: 0.22, sink: 50, rise: 26, fore: 44, dim: 0.33, part: 0.14, flare: 1.6, kick: [70, 5], wings: [1, 5], settle: [14, 6], rattle: [4.5, 13.5, 9], shock: 12 } as const
+export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.72, wind: 11, snap: 4, up: 12, hold: 23, fold: 0.3, spread: 0.36, over: 0.22, sink: 50, rise: 26, fore: 44, dim: 0.33, part: 0.14, flare: 1.6, kick: [70, 5], wings: [1, 5], settle: [14, 6], rattle: [4.5, 13.5, 9], shock: 12 } as const
 export const SHOWN = { roll: 0.62, bow: 0.3, slam: 0.5, leg: 0.5, wing: 0.5 } as const
 export const BRACE = { in: 16, out: 8, pitch: 0.17, dip: 46, back: 110, snarl: 0.5, kick: 5, rear: 0.24, away: 170, shut: 0.5, gold: [1, 0.78, 0.3] as [number, number, number], lamp: 2.6, reach: 900, near: 330, high: 260 } as const
 export const roarAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.STAGE2) / ROAR.in, (CUE.STAGE2 + ROAR.in + ROAR.held + ROAR.out - frame) / ROAR.out))

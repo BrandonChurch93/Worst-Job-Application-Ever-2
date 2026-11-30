@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { underlit } from '../../arena/lava/under'
 import { hash01 } from '../../core/random'
 import { studio } from '../../post/studio'
-import { railNow, underRail } from './draw'
+import { ground, railNow, underRail } from './draw'
 import { UNDERLIT, rimlit } from './kit'
 import type { Model } from './model'
 import { HULL, LEG } from './numbers'
@@ -43,7 +43,7 @@ export const ARMOUR = {
   blade: { wide: 1.25, thick: 0.34, bevel: 0.46, proud: 1.08, line: [2.4, 0.11], jag: 0.03, far: 400, lit: 0.8, glow: [1, 0.42, 0.06], rim: { colour: 0x4a4d55, rough: 0.2 }, back: { colour: 0x1c1612, rough: 0.78, metal: 0.3 }, soot: 0x040404, spine: [[-1, 0], [-0.92, 0.3], [-0.5, 0.345], [-0.8, 0.41], [-0.62, 0.62], [-0.28, 0.655], [-0.42, 0.73]], edge: [[1, 0], [0.86, 0.14], [0.42, 0.62], [0.3, 0.74], [0.21, 0.752], [0.27, 0.775], [0.15, 0.872], [0.08, 0.882], [0.11, 0.9]] },
   steel: 0x0c0d10,
   pitch: 0x020203,
-  vents: { xs: [-185, -110, -35, 40, 115, 190], tall: [60, 130], wide: [9, 15] },
+  vents: { xs: [-185, -110, -35, 40, 115, 190], tall: [80, 170], wide: [11, 18], rows: 5, fade: 0.75, rags: 3, rag: [0.45, 0.85], curl: 0.5, heart: [0.45, 0.42], white: [3, 2.7, 2], one: [1, 1, 1], lean: [26, 0.012, 0.7], press: [0.02, 0.45] },
   hot: [2.4, 0.6, 0.08],
   eye: [2.6, 0.2, 0.05],
   beat: 3.1
@@ -58,7 +58,7 @@ export const blade = (points: readonly (readonly [number, number])[], side: numb
 }
 const up = new THREE.Vector3(0, 1, 0)
 
-export interface Dressed { tall: number; time: number; glow: number; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; boost: number }
+export interface Dressed { tall: number; time: number; glow: number; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; boost: number; sway: readonly number[] }
 
 export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Group } {
   const steel = underRail(rimlit(underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength)))
@@ -71,7 +71,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
   let nth = 0
   const B = ARMOUR.blade
   const dress = (mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => underRail(rimlit(underlit(studio(mat), UNDERLIT.reach, UNDERLIT.strength)))
-  const rim = dress(new THREE.MeshStandardMaterial({ color: B.rim.colour, roughness: B.rim.rough, metalness: 1 }))
+  const rim = ground(dress(new THREE.MeshStandardMaterial({ color: B.rim.colour, roughness: B.rim.rough, metalness: 1 })))
   const backFace = dress(new THREE.MeshStandardMaterial({ color: B.back.colour, roughness: B.back.rough, metalness: B.back.metal }))
   const soot = underRail(new THREE.MeshStandardMaterial({ color: B.soot, roughness: 1, metalness: 0 }))
   const edgeHot = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(B.glow[0], B.glow[1], B.glow[2]), toneMapped: false }))
@@ -217,18 +217,39 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     return { mesh, mat, c, speed: C0.flick[0] + (C0.flick[1] - C0.flick[0]) * hash01(i, 3, 94), phase: 6.283 * hash01(i, 4, 94) }
   })
   const ventFire = new THREE.Group()
-  const licks = [1, -1].flatMap((side) => A.vents.xs.map((x, i) => {
-    const n = i + (side > 0 ? 0 : A.vents.xs.length)
-    const tall = A.vents.tall[0] + (A.vents.tall[1] - A.vents.tall[0]) * hash01(n, 5, 94)
-    const geo = new THREE.ConeGeometry(A.vents.wide[0] + (A.vents.wide[1] - A.vents.wide[0]) * hash01(n, 6, 94), tall, A.sides)
+  const V = A.vents
+  const tongue = (r: number, tall: number, c: readonly number[], off: readonly number[], curl: number): THREE.BufferGeometry => {
+    const geo = new THREE.ConeGeometry(r, tall, A.sides, V.rows)
     geo.translate(0, tall / 2, 0)
     geo.rotateX(Math.PI / 2)
+    const at = geo.getAttribute('position')
+    const col: number[] = []
+    for (let j = 0; j < at.count; j++) {
+      const u = at.getZ(j) / tall
+      at.setXYZ(j, at.getX(j) + off[0]! + curl * u * u * tall, at.getY(j) + off[1]!, at.getZ(j))
+      const k = Math.pow(1 - u, V.fade)
+      col.push(c[0]! * k, c[1]! * k * Math.sqrt(k), c[2]! * k * k)
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+    return geo
+  }
+  const licks = [1, -1].flatMap((side) => V.xs.map((x, i) => {
+    const n = i + (side > 0 ? 0 : V.xs.length)
+    const tall = V.tall[0] + (V.tall[1] - V.tall[0]) * hash01(n, 5, 94)
+    const wide = V.wide[0] + (V.wide[1] - V.wide[0]) * hash01(n, 6, 94)
     const c = C0.fire[n % 2]!
-    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
-    const mesh = new THREE.Mesh(geo, mat)
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+    const mesh = new THREE.Group()
+    mesh.add(new THREE.Mesh(tongue(wide, tall, c, [0, 0], 0), mat))
+    for (let j = 0; j < V.rags; j++) {
+      const a = 6.283 * hash01(n, 20 + j, 94)
+      const share = V.rag[0] + (V.rag[1] - V.rag[0]) * hash01(n, 30 + j, 94)
+      mesh.add(new THREE.Mesh(tongue(wide * 0.55, tall * share, c, [Math.cos(a) * wide * 0.6, Math.sin(a) * wide * 0.6], V.curl * (hash01(n, 40 + j, 94) - 0.5)), mat))
+    }
+    mesh.add(new THREE.Mesh(tongue(wide * V.heart[0], tall * V.heart[1], V.white, [0, 0], 0), mat))
     mesh.position.set(x, side * (HULL.hy - 14), HULL.top + 2)
     ventFire.add(mesh)
-    return { mesh, mat, c, speed: C0.flick[0] + (C0.flick[1] - C0.flick[0]) * hash01(n, 7, 94), phase: 6.283 * hash01(n, 8, 94) }
+    return { mesh, mat, c: V.one, x, y: side * (HULL.hy - 14), speed: C0.flick[0] + (C0.flick[1] - C0.flick[0]) * hash01(n, 7, 94), phase: 6.283 * hash01(n, 8, 94) }
   }))
   m.body.add(ventFire)
   grown.push(ventFire)
@@ -334,7 +355,14 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
       const lick = Math.abs(Math.sin(d.time * f.speed + f.phase))
       f.mesh.scale.set(0.8 + 0.3 * lick, 0.8 + 0.3 * lick, (0.5 + 0.8 * lick) * (0.55 + 0.45 * d.core))
       const lit = (0.45 + 0.55 * d.core) * (0.7 + 0.3 * lick)
-      f.mat.color.setRGB(f.c[0] * lit, f.c[1] * lit, f.c[2] * lit)
+      f.mat.color.setRGB(f.c[0]! * lit, f.c[1]! * lit, f.c[2]! * lit)
+    }
+    const press = Math.max(-V.press[1], Math.min(V.press[1], V.press[0] * d.sway[1]!))
+    for (const f of licks) {
+      const lx = Math.max(-V.lean[2], Math.min(V.lean[2], V.lean[0] * d.sway[0]! * f.y * V.lean[1]))
+      const ly = Math.max(-V.lean[2], Math.min(V.lean[2], -V.lean[0] * d.sway[0]! * f.x * V.lean[1]))
+      f.mesh.rotation.set(-ly, lx, 0)
+      f.mesh.scale.z *= 1 - press
     }
   }
   return { pose, helm }

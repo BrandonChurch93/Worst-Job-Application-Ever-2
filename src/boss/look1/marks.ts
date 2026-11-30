@@ -12,17 +12,17 @@ export const MARK = {
   clear: 0.012,
   rocket: {
     warn: 30, fall: 14, high: 1100, lean: 320, half: 6, ring: 1.6, segs: 48, dim: 0.2, flick: 0.3, add: 1, spin: 0.8,
-    close: 20, blink: [2, 3], char: [[0.66, 0.05, 0.035, 0.03, 0], [0.8, 0.05, 0.035, 0.03, 0.7], [1.01, 0.05, 0.035, 0.03, 0.75], [1.16, 0.05, 0.035, 0.03, 0]],
+    close: 20, blink: [2, 3], bright: [3, 6, 5], late: 0.5, char: [[0.66, 0.05, 0.035, 0.03, 0], [0.8, 0.05, 0.035, 0.03, 0.7], [1.01, 0.05, 0.035, 0.03, 0.75], [1.16, 0.05, 0.035, 0.03, 0]],
     pool: [[0.6, 1, 0.2, 0.04, 0], [0.795, 1, 0.24, 0.05, 0.22], [0.805, 1, 0.5, 0.16, 1], [0.835, 1, 0.5, 0.16, 1], [0.845, 1, 0.24, 0.05, 0.3], [0.955, 1, 0.24, 0.05, 0.3], [0.965, 1, 0.62, 0.24, 1], [1, 1, 0.62, 0.24, 1], [1.01, 1, 0.24, 0.05, 0.25], [1.3, 1, 0.2, 0.04, 0]],
     blast: { long: 12, far: 3.2, flash: 6 },
     burn: [[0.5, 0.6, 0.12, 0.02, 0], [0.88, 1, 0.32, 0.05, 0.7], [1.04, 1, 0.72, 0.28, 0.95], [1.28, 0.9, 0.2, 0.03, 0]],
     flame: { high: [70, 0], knee: 0.3, lean: 0.86, jag: [0.35, 1.3], cool: 260, ember: 0.32, every: 2, wall: [[1, 0.88, 0.55, 1], [1, 0.5, 0.1, 0.8], [0.8, 0.15, 0.02, 0]] }
   },
   split: {
-    reach: 1100, hold: 18, half: 20, high: 165, mouth: 105, floor: 6, fork: [14, 40], flash: [44, 3], wide: 3, cool: 90, keep: 0.2,
+    reach: 1100, hold: 18, half: 9, tail: 4, high: 165, mouth: 105, floor: 6, fork: [14, 40], flash: [44, 3], wide: 3, cool: 90, keep: 0.2,
     scorch: [[0, 0.03, 0.025, 0.02, 0.92], [0.5, 0.03, 0.025, 0.02, 0.86], [0.8, 0.04, 0.03, 0.025, 0.5], [1, 0.04, 0.03, 0.025, 0]],
     ember: [[0, 1, 0.62, 0.2, 1], [0.22, 1, 0.36, 0.05, 0.7], [0.5, 0.7, 0.1, 0.02, 0]],
-    chips: { count: 70, sparks: 40, size: [3, 12], spark: [1.5, 4], out: [1.2, 6.5], on: 2.5, up: [7, 18], pull: 0.9, life: 44, glow: [1, 0.55, 0.12] }
+    chips: { count: 70, sparks: 40, size: [1.5, 5], spark: [1, 2.5], out: [1.2, 6.5], on: 2.5, up: [7, 18], pull: 0.9, life: 44, glow: [1, 0.55, 0.12] }
   },
   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], mouth: 40, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   shock: {
@@ -32,7 +32,7 @@ export const MARK = {
     scorch: [[0.25, 0.05, 0.04, 0.035, 0], [0.6, 0.05, 0.04, 0.035, 0.5], [0.93, 0.04, 0.03, 0.025, 0.78], [0.99, 0.04, 0.03, 0.025, 0.85], [1, 0.04, 0.03, 0.025, 0]],
     front: [[0.975, 1, 0.4, 0.08, 0], [0.991, 1, 0.5, 0.14, 0.85], [0.995, 1, 0.93, 0.72, 1], [1, 1, 0.95, 0.8, 1], [1.003, 1, 0.95, 0.8, 0]],
     pale: [[0, 1, 0.92, 0.78, 0.35], [1, 1, 0.92, 0.78, 0.8], [1.06, 1, 0.92, 0.78, 0]],
-    chips: { count: 220, reach: [0.12, 0.8], ahead: 0.8, size: [4, 12], out: [12, 26], up: [8, 18], pull: 2.2, life: 16, colour: [0.1, 0.095, 0.09] },
+    chips: { count: 220, reach: [0.12, 0.8], ahead: 0.8, size: [2, 6], out: [12, 26], up: [8, 18], pull: 2.2, life: 16, colour: [0.1, 0.095, 0.09] },
     embers: { count: 110, reach: [0.1, 0.85], size: [2, 5], out: [1, 5], up: [2, 7], pull: 0.14, life: 22, colour: [1, 0.5, 0.1] }
   }
 } as const
@@ -189,6 +189,9 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       if (warned) {
         const u = Math.min(1, (R.warn - left) / R.close)
         onSlab(pools[i]!, b.x, b.y, 8, b.r * (R.ring + (1 - R.ring) * u * (2 - u)), f, 1, (1 - u) * R.spin)
+        const born = R.warn - left
+        const hot = 1 - Math.min(1, Math.max(0, (born - R.bright[1]) / R.bright[2]))
+        ;(pools[i]!.material as THREE.MeshBasicMaterial).color.setScalar(R.late + (1 - R.late) * (1 - u) + (R.bright[0] - 1) * hot)
         opaque(pools[i]!, light * R.add)
         lamps[i]!.matrixAutoUpdate = false
         lamps[i]!.matrix.copy(pools[i]!.matrix)
@@ -196,6 +199,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
         opaque(lamps[i]!, R.dim + (1 - R.dim) * u)
       } else if (flash) {
         onSlab(pools[i]!, b.x, b.y, 8, b.r * (1 + since / R.blast.flash), f)
+        ;(pools[i]!.material as THREE.MeshBasicMaterial).color.setScalar(1)
         opaque(pools[i]!, (1 - since / R.blast.flash) * light)
       }
       const blown = film && since >= 0 && since < R.blast.long
@@ -239,12 +243,14 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     const ux = (sx - x) / d, uy = (sy - y) / d
     const split = f >= SPLIT_AT
     const fade = split ? Math.max(0, 1 - (f - SPLIT_AT) / S.hold) : 1
-    shot.forEach((mesh, i) => { mesh.visible = firing && (i === 0 || split) })
+    const gone = split ? Math.min(1, (f - SPLIT_AT) / S.tail) : 0
+    shot.forEach((mesh, i) => { mesh.visible = firing && (i === 0 ? gone < 1 : split) })
     burst.visible = firing && split && f < SPLIT_AT + S.flash[1]
     if (firing) {
       const grown = Math.min(1, (f - SPLIT_AT + SPLIT.grow + 1) / SPLIT.grow)
       const w = S.half * (0.85 + 0.3 * hash01(Math.round(f), 4, 82)) * (0.4 + 0.6 * fade)
-      lay(shot[0]!.geometry, x + ux * S.mouth, y + uy * S.mouth, S.high, x + ux * d * grown, y + uy * d * grown, S.high + (S.floor - S.high) * grown, w)
+      const from = S.mouth + (d - S.mouth) * gone
+      lay(shot[0]!.geometry, x + ux * from, y + uy * from, S.high + (S.floor - S.high) * (from / d), x + ux * d * grown, y + uy * d * grown, S.high + (S.floor - S.high) * grown, w)
       if (split) {
         lay(shot[1]!.geometry, sx, sy, S.fork[0], sx + sp.up.x * sp.reach, sy - sp.up.y * sp.reach, S.fork[1], w * 0.7)
         lay(shot[2]!.geometry, sx, sy, S.fork[0], sx + sp.down.x * S.reach, sy - sp.down.y * S.reach, S.fork[1], w * 0.7)
