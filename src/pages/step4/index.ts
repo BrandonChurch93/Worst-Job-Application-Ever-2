@@ -223,9 +223,11 @@ export function makePage(): PageLogic {
     const cy = Math.min(1080 - h / 2, Math.max(h / 2, at.y + (RAISE.box.y0 + RAISE.box.y1) / 2))
     return { x: 960 + (cx - 960) * k, y: 540 + (cy - 540) * k, z }
   }
+  let firstAt = -1
+  const rowClock = (): number => (firstAt >= 0 && s.clock > firstAt && s.clock - firstAt < 0.75 / config.film.fps ? firstAt : s.clock) - LEAD
   const shotNow = (): Shot | null => {
     if (!LOOK1_ON || s.inSocket || s.clock < 0) return null
-    if (s.fin.arms >= 0) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film', s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))))
+    if (s.fin.arms >= 0) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film', s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock())
     const w = rising()
     return w ? riseShot(w.r, RISE, w.feet, w.from) : null
   }
@@ -266,13 +268,13 @@ export function makePage(): PageLogic {
     const m = s.fin
     const b = buttonAt(v)
     const w = rising()
-    const fade = w ? riseFades(w.r, RISE, w.feet, w.from) : m.arms < 0 ? null : fadesOf(s.clock - LEAD, marksOf(s.mode === 'film', m.arms, s.round >= 0 ? s.round : m.thrust, m.fire, beamLead(mark(m.thrust), mark(m.fire))))
+    const fade = w ? riseFades(w.r, RISE, w.feet, w.from) : m.arms < 0 ? null : fadesOf(s.clock - LEAD, marksOf(s.mode === 'film', m.arms, s.round >= 0 ? s.round : m.thrust, m.fire, beamLead(mark(m.thrust), mark(m.fire))), rowClock())
     let tear: { x: number; y: number; size: number; k: number } | null = null
     BREAKS.forEach((at, n) => {
       const age = s.fired - s.lag - at * (BLAST - s.lag)
       if (s.fired >= 0 && age >= 0 && age < CAMERA.tear.life) tear = { x: b.x, y: b.y, size: CAMERA.tear.size[n] ?? CAMERA.tear.size[0], k: age / CAMERA.tear.life }
     })
-    const under = m.arms < 0 ? 0 : underOf(s.clock - LEAD, marksOf(s.mode === 'film', m.arms, s.round >= 0 ? s.round : m.thrust, m.fire, beamLead(mark(m.thrust), mark(m.fire))))
+    const under = m.arms < 0 ? 0 : underOf(s.clock - LEAD, marksOf(s.mode === 'film', m.arms, s.round >= 0 ? s.round : m.thrust, m.fire, beamLead(mark(m.thrust), mark(m.fire))), rowClock())
     return {
       time: v.time,
       arrow: r < 0 ? { x: s.cx, y: s.cy } : spot(r),
@@ -984,6 +986,7 @@ export function makePage(): PageLogic {
       return frame({ x: n.x - 960 / n.z, y: n.y - 540 / n.z, w: 1920 / n.z, h: 1080 / n.z })
     },
     camera: () => null,
+    frameStart() { firstAt = s.clock },
     script: (time: number): Pointer => film.pointer(time),
     chrome: () => ({ header: 1 - gone() }),
     arms: () => !LOOK1_ON && armsOut(),

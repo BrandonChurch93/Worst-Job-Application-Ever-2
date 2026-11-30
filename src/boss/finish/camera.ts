@@ -167,13 +167,13 @@ function cutAt(t: number, f: number, frames: number, fired: boolean, whole: numb
   return { rig: lens({ at: [lerp(a.at[0], b.at[0], k), lerp(a.at[1], b.at[1], k), lerp(a.at[2], b.at[2], k)], az: lerp(a.az, b.az, k), el: lerp(a.el, b.el, k), tall: lerp(a.tall, b.tall, k), fov: lerp(a.fov, b.fov, k) }), view: row.view }
 }
 
-export function finishRig(time: number, m: Marks): { rig: Rig; view: ViewName; shake: [number, number]; glare: number } {
+export function finishRig(time: number, m: Marks, row = time): { rig: Rig; view: ViewName; shake: [number, number]; glare: number } {
   const base = pathRig(time, m)
   if (!cutting(m)) return base
   const t = time - m.arms
-  const fired = m.fire >= 0 && tick(time - m.fire, EDGE.fire) >= 0
+  const fired = m.fire >= 0 && tick(row - m.fire, EDGE.fire) >= 0
   if (!m.film && !fired) return base
-  const cut = cutAt(t, time - m.fire, fired ? tick(time - m.fire, EDGE.fire) : tick(time - m.arms, EDGE.arms), fired, m.fire >= 0 ? m.fire - m.arms : (m.due ?? Infinity) - m.arms, climbOf(m)[1])
+  const cut = cutAt(t, time - m.fire, fired ? tick(row - m.fire, EDGE.fire) : tick(row - m.arms, EDGE.arms), fired, m.fire >= 0 ? m.fire - m.arms : (m.due ?? Infinity) - m.arms, climbOf(m)[1])
   const rig = cut ? cut.rig : base.rig
   let shake = base.shake
   if (!fired && t > 0) {
@@ -234,13 +234,13 @@ function pathRig(time: number, m: Marks): { rig: Rig; view: ViewName; shake: [nu
   return { rig, view, shake, glare }
 }
 
-export function finishShot(time: number, m: Marks): Shot | null {
+export function finishShot(time: number, m: Marks, row = time): Shot | null {
   if (!CAMERA.on || over(time, m)) return null
-  const r = finishRig(time, m)
+  const r = finishRig(time, m, row)
   return shot(r.rig, r.view, r.shake, r.glare)
 }
 
-export const underOf = (time: number, m: Marks): number => (!CAMERA.on || m.fire < 0 || time <= m.fire + (cutting(m) ? climbOf(m) : CAMERA.rise)[0] ? 0 : 1 - (finishShot(time, m)?.low ?? 0))
+export const underOf = (time: number, m: Marks, row = time): number => (!CAMERA.on || m.fire < 0 || time <= m.fire + (cutting(m) ? climbOf(m) : CAMERA.rise)[0] ? 0 : 1 - (finishShot(time, m, row)?.low ?? 0))
 
 export function facing(from: Rig, feet: V3, k: number): Shot | null {
   if (!CAMERA.on || k <= 0) return null
@@ -346,17 +346,17 @@ export function riseFades(r: number, p: Rise, feet: V3, from: Rig): Record<strin
   return out
 }
 
-let kept: { time: number; m: Marks; out: Record<string, number> | null } | null = null
+let kept: { time: number; row: number; m: Marks; out: Record<string, number> | null } | null = null
 
-export function fadesOf(time: number, m: Marks): Record<string, number> | null {
+export function fadesOf(time: number, m: Marks, row = time): Record<string, number> | null {
   if (!CAMERA.on || m.arms < 0) return null
-  if (kept && kept.time === time && kept.m.arms === m.arms && kept.m.turn === m.turn && kept.m.fire === m.fire && kept.m.round === m.round && kept.m.kick === m.kick && kept.m.due === m.due) return kept.out
+  if (kept && kept.time === time && kept.row === row && kept.m.arms === m.arms && kept.m.turn === m.turn && kept.m.fire === m.fire && kept.m.round === m.round && kept.m.kick === m.kick && kept.m.due === m.due) return kept.out
   const n = Math.round(CAMERA.fade.over * 60)
   let out: Record<string, number> | null = null
   for (let i = -n; i <= n; i++) {
     const at = time + i / 60
     if (m.fire >= 0 && at > m.fire) continue
-    const s = finishShot(at, m)
+    const s = finishShot(at, m, row + i / 60)
     if (!s || s.low <= 0) continue
     const k = smooth(1 - Math.abs(i) / n)
     if (k <= 0) continue
@@ -366,11 +366,11 @@ export function fadesOf(time: number, m: Marks): Record<string, number> | null {
       out[b.id] = Math.max(out[b.id] ?? 0, k)
     }
   }
-  const now = finishShot(time, m)?.rig
+  const now = finishShot(time, m, row)?.rig
   for (const id of now?.fade ?? []) {
     out ??= {}
     out[id] = Math.max(out[id] ?? 0, now?.faded ?? 1)
   }
-  kept = { time, m, out }
+  kept = { time, row, m, out }
   return out
 }

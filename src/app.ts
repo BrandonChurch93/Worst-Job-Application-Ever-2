@@ -63,6 +63,7 @@ export class App {
   private shown: { frame: Frame; page: PageLogic | null; pose: CameraPose } | null = null
   private lens = { focus: 0, aperture: 0 }
   private marks: ViewEvent[] = []
+  private first = -1
   private level: QualityId | null = null
   private hidFine = false
   private small = new SmallThings()
@@ -376,6 +377,11 @@ export class App {
 
   filmFrame(unit: string, time: number): { frame: Frame; pose: CameraPose; page: PageLogic } {
     const stage = this.film(unit)
+    if (this.first >= 0) {
+      stage.seek(this.first)
+      stage.page.frameStart?.()
+      this.first = -1
+    }
     const frame = stage.frameAt(time)
     const page = stage.page
     const pose = this.poseFor('film', page, frame, stage.pageTimeAt(time))
@@ -394,6 +400,7 @@ export class App {
       this.setCamera(f.pose)
     }
     this.mark(this.film(unit), time)
+    this.first = time
     pose(0)
     await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: frameIndex + 1, diagnostic: this.diagnostic })
     this.note(unit)
@@ -418,6 +425,7 @@ export class App {
           this.setCamera(f.pose)
         }
         this.mark(this.film(unit), time)
+        this.first = time
         pose(0)
         this.hole.probed = false
         await this.engine.picture(this.shot(pose), { samples: HOLE.probe.samples, frame: frameIndex + 1, diagnostic: 'beauty' })
