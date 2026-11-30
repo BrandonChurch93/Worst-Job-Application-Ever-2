@@ -68,6 +68,12 @@ export function draw(el: HTMLElement, text: string, name: string, how: Drawn = {
   }
 }
 
+// How wide a text stands in one line, in ems of its type. Asked only once the face has loaded.
+export const lineEm = (name: string, text: string): number => {
+  const o = outline(name, text, false)
+  return o.width / o.unitsPerEm
+}
+
 const FACES = ['inter-400', 'inter-500', 'inter-600', 'inter-display-600']
 
 // Resolves when the outlines the interface draws its words from have loaded or have failed to. Never rejects.

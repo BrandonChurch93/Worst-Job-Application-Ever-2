@@ -3,7 +3,7 @@ import { quality as qualityOf } from '../core/quality'
 import type { InterfaceApi, Mounted } from './api'
 import { wallSeconds } from './clock'
 import { clockText } from './device'
-import { draw } from './glyphs'
+import { draw, lineEm } from './glyphs'
 import { icon, setIcon } from './icons'
 import { BAR_WORDS, DOCK_CAPSULE, SKIP_NARROW } from './kept'
 import css from './interface.module.css'
@@ -15,6 +15,8 @@ import { word } from './words'
 
 const PAGE_W = 1920
 const TYPE = 'inter-500'
+// The face of the sound bar's words.
+const BAR_FACE = 'inter-400'
 const HIDE_AFTER_MS = 2600
 const SEEK_KEY_SECONDS = 5
 // The height of the empty strip at the top of every page, in page units: the row of live controls has to end above it.
@@ -89,6 +91,9 @@ function soundButton(api: InterfaceApi, parent: HTMLElement): { button: HTMLButt
   return { button, update }
 }
 
+// True where the words of the sound bar, `lineWide` px in one line, do not stand beside the button in a bar `barWide` px wide inside its two paddings: they then wrap word by word.
+export const barWordsWrap = (lineWide: number, barWide: number, gap: number, buttonWide: number): boolean => lineWide > barWide - gap - buttonWide
+
 export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   const root = el('div', css.root, host)
   root.dataset.capsule = DOCK_CAPSULE
@@ -141,17 +146,30 @@ export function mountInterface(host: HTMLElement, api: InterfaceApi): Mounted {
   root.insertBefore(notice, live)
   notice.hidden = true
   const noticeWords = el('p', css.noticeWords, notice)
-  draw(noticeWords, word('soundBar'), 'inter-400')
+  draw(noticeWords, word('soundBar'), BAR_FACE)
   const accept = el('button', css.accept, notice)
   accept.type = 'button'
   draw(accept, word('soundAccept'), 'inter-600')
   // never: not shown yet. shown: on the page. leaving: on its short way out. gone: for the rest of the visit.
   let noticeState: 'never' | 'shown' | 'leaving' | 'gone' = 'never'
+  let wrapped = false
+  const fitNotice = () => {
+    if (notice.hidden || !noticeWords.dataset.drawn) return
+    const s = getComputedStyle(notice)
+    const inside = notice.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)
+    const wrap = barWordsWrap(lineEm(BAR_FACE, word('soundBar')) * parseFloat(getComputedStyle(noticeWords).fontSize), inside, parseFloat(s.columnGap) || 0, accept.offsetWidth)
+    if (wrap === wrapped) return
+    wrapped = wrap
+    delete noticeWords.dataset.drawn
+    draw(noticeWords, word('soundBar'), BAR_FACE, { wrap })
+  }
   const showNotice = () => {
+    fitNotice()
     const wanted = api.mode() === 'live' && api.step() === 0 && api.sound.blocked?.() === true
     if (noticeState === 'never' && wanted) {
       noticeState = 'shown'
       notice.hidden = false
+      fitNotice()
       if (BAR_WORDS === 'row') root.style.setProperty('--row', `${live.offsetLeft + live.offsetWidth}px`)
     } else if (noticeState === 'shown' && !wanted) {
       noticeState = 'leaving'

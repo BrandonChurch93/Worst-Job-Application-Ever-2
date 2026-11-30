@@ -126,6 +126,10 @@ export const captionLow = (page?: string): number => CAPTION.lowOn[page ?? ''] ?
 export const CAREERS_TOP = { low: 1017, topScroll: 19 }
 export const careersCaptionLow = (scroll: number): number => (scroll <= CAREERS_TOP.topScroll ? CAREERS_TOP.low : CAPTION.low)
 
+// The widest the ordinary panel gets, in px of the window, for type of `typePx` px that the page's scale alone would draw `scaledPx` px high. Where the type is held at its least size
+// the panel is wider by as much as the type is larger, so a phrase keeps the rows it has on the full page; it stays inside the window less its edge.
+export const captionWide = (u: number, typePx: number, scaledPx: number, windowWide: number): number => Math.min(windowWide - CAPTION.windowEdge, CAPTION.wide * u * (typePx / scaledPx))
+
 // The size of step k of n of a line that builds on marks, in page pixels. `most` is the size at which the whole line fits its band.
 export const shoutPx = (k: number, n: number, most: number = CAPTION.shout.lastPx): number => {
   const last = Math.min(CAPTION.shout.lastPx, most)
@@ -236,11 +240,13 @@ export function makeCaption(read: () => CaptionSource): Caption | null {
       }
       st.fontSize = `${shoutPx(step.k, step.n, fit.most) * u}px`
     } else {
-      st.fontSize = `${Math.max(CAPTION.minFontPx, (loud ? CAPTION.loudFontPx : CAPTION.fontPx) * u)}px`
+      const scaled = (loud ? CAPTION.loudFontPx : CAPTION.fontPx) * u
+      const type = Math.max(CAPTION.minFontPx, scaled)
+      st.fontSize = `${type}px`
       st.lineHeight = String(CAPTION.lineHigh)
       st.whiteSpace = 'normal'
-      st.width = 'auto'
-      st.maxWidth = `${Math.min(window.innerWidth - CAPTION.windowEdge, CAPTION.wide * u)}px`
+      st.width = 'max-content'
+      st.maxWidth = `${captionWide(u, type, scaled, window.innerWidth)}px`
       st.top = 'auto'
       st.transform = 'translateX(-50%)'
       st.bottom = `${Math.max(0, window.innerHeight - (top + y * u))}px`
