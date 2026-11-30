@@ -18,12 +18,16 @@ export const PLACES = { pane: THROWN.pane, pillar: THROWN.pillar, boss: [960, 54
 
 export interface Throw { from: V2; to: V2; fly: number; high: number; turns: number; hop: number; skid: number; lie: number; flown?: number; wall?: boolean }
 export interface Flown { cx: number; cy: number; z: number; spin: number; squash: number; dust: number }
-export interface Pain { crack: number; char: number; heat: number; chip: number; flat: number; peel: number; rear: number; tremble: number; melt: number; pale: number; smoke: number; dust: number; gold: number; streak: V2 | null; t: number }
+export interface Pain { crack: number; hits: number; char: number; heat: number; chip: number; flat: number; peel: number; rear: number; tremble: number; melt: number; pale: number; smoke: number; dust: number; gold: number; streak: V2 | null; t: number }
 export interface Marks { t: number }
 
 export const CENTRE: V2 = [18, 32]
 // The approved arrow keeps its outline: what the fight may ask of melt and pale at the most.
 export const CAP = { melt: 0.15, pale: 0.25 } as const
+// While it lies flat it follows the approved flattened arrow, soft and melted: how far it melts, and how much of its cracks is hidden.
+export const FLATTENED = { melt: 0.32, clean: 1 } as const
+// The film's one switch for the wear of the standing figure in the finish, from ARMS to PRESS.
+export const FILM_WEAR = { finish: true }
 const SHARE = { fly: 0.6, hop: 0.17, back: 14, drop: 0.14, held: 0.62 } as const
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v))
@@ -228,12 +232,13 @@ export function woundsOf(t: number, act: Acted): Pain {
   const ember = h2 < 0 ? 0 : t >= at('POWERUP') ? EMBER.full * (1 - ramp(t, at('POWERUP'), at('POWERUP') + EMBER.cools)) : t < at('MUSIC') ? EMBER.coal * ramp(h2, 0, 0.4) * (1 - smooth(ramp(t, at('HOLD'), at('MUSIC') - 0.2))) : mix(EMBER.caught, EMBER.full, lit * lit) * ramp(t, at('MUSIC'), at('MUSIC') + 0.25)
   return {
     crack: Math.max(0.45 * on(h1), on(h2)) * out,
+    hits: (on(h1) + on(h2) + on(h3)) * (1 - FLATTENED.clean * act.flat) * out,
     char: (h3 >= 0 ? mix(STAY.char[1], STAY.char[2], on(h3)) : h2 >= 0 ? mix(STAY.char[0], STAY.char[1], on(h2)) : STAY.char[0] * on(h1)) * out,
     heat: Math.max(h1 >= 0 ? 0.5 * (1 - ramp(h1, 0, 1.2)) : 0, h3 >= 0 ? 0.5 * (1 - ramp(h3, 0, 1)) : 0, ember) * out,
     chip: on(h3 - THIRD.fly) * out,
     flat: act.flat, peel: act.peel, rear: act.rear,
     tremble: (act.still ? 0 : h3 >= 0 ? Math.max(STAY.tremble, 0.7 * (1 - ramp(h3, 1.5, 2.8))) : h2 >= 0 && t < at('HOLD') ? 0.45 : 0) * out,
-    melt: CAP.melt * lying * out,
+    melt: Math.max(CAP.melt * lying, FLATTENED.melt * act.flat) * out,
     pale: (h1 >= 0 && t < at('POWERUP') ? CAP.pale * ramp(h1, 0, 0.5) : h3 >= 0 ? CAP.pale * 0.6 : 0) * out,
     smoke: (h1 < 0 ? 0 : Math.max(fresh, h3 >= 0 ? STAY.smoke[2] : h2 >= 0 ? STAY.smoke[1] : STAY.smoke[0])) * out,
     dust: act.dust, gold, streak: null, t
@@ -317,8 +322,9 @@ export const painLook: LookMaker | null = (pose, look) => {
   if (!n) return
   const b = look.body
   b.own = OWN * (1 - roomDimNow())
-  b.crack = Math.max(b.crack, n.crack)
-  b.deep = n.crack
+  b.crack = 0
+  b.deep = n.hits / 3
+  b.warm = n.gold
   b.char = Math.max(b.char, n.char)
   b.heat = Math.max(b.heat, n.heat)
   b.flat = Math.max(b.flat, n.flat)
@@ -337,11 +343,11 @@ export function wornBody(b: BodyLook): void {
   const f = filmFrameNow()
   if (f === null) return
   const t = (f - SCENE.first) / SCENE.fps
-  if (t < caught() || t >= at('ARMS')) return
-  const n = woundsOf(t, NONE)
+  if (t < caught() || t >= at(FILM_WEAR.finish ? 'PRESS' : 'ARMS')) return
+  const n = woundsOf(Math.min(t, at('ARMS') - 1 / SCENE.fps), NONE)
   b.own = OWN * (1 - roomDimNow())
-  b.crack = n.crack
-  b.deep = n.crack
+  b.crack = 0
+  b.deep = n.hits / 3
   b.char = n.char
   b.heat = n.heat
 }
