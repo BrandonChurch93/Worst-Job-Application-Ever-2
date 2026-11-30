@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
+import { arrowAt } from '../../boss/film/path'
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, SEAMS, SLABS, type Pt } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
@@ -34,7 +35,7 @@ export const LAVA = {
   flow: 34,
   // The bed of a seam is narrower than its mouth: the share of the width the lava has at the bed.
   bed: 0.5,
-  geyser: { rise: 0.22, gravity: 1700, blobs: 150, clots: 0.14, rounds: 3, smoke: 14, smokeLife: 2.8 },
+  geyser: { rise: 0.22, fall: 0.7, gravity: 1700, blobs: 110, clots: 0.34, rounds: 3, smoke: 18, smokeLife: 3.2, crown: 0.72 },
   // The health bar, with room round it: no jet may lean across it as the picture from above shows it.
   bar: { x0: ARENA.bar.x0 - 30, y0: ARENA.bar.y0 - 50, x1: ARENA.bar.x1 + 30, y1: ARENA.bar.y1 + 30 }
 } as const
@@ -50,7 +51,8 @@ const hash = (a: number, b = 0, c = 0): number => {
 const seconds = (frame: number, from: number): number => (frame - from) / SCENE.fps
 
 // A geyser: where (page px), when it breaks out, how long it jets at full height, how tall and how wide. After it the jet sinks to a low fountain that stays.
-export interface Geyser { x: number; y: number; frame: number; jet: number; height: number; width: number }
+// `why`: the event it answers; `event`: the film frame of that event.
+export interface Geyser { x: number; y: number; frame: number; jet: number; height: number; width: number; why: Why; event: number; stays: boolean }
 
 const onSeam = (id: string, share: number): Pt => {
   const s = SEAMS.find((q) => q.id === id) ?? SEAMS[0]!
@@ -62,31 +64,157 @@ const onSeam = (id: string, share: number): Pt => {
   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }
 }
 
-// The geysers of the scene: the one place where they are put. Each stands on a seam and is timed from a cue.
-// They burst where the arrow has just been, never on it: STATED by the camera helper, the pointer is at (440, 660) from HIT3 to GALLOP, at (1400, 500) from BEAMS3 to VOLLEY and at (1340, 240) at FALL. When its path by film frame is in, these rows are read against it.
-const ROWS: readonly (readonly [seam: string, share: number, cue: CueName, after: number, jet: number, height: number, width: number])[] = [
-  // The second stage: four that walk down the left of the floor toward the arrow; the last breaks out a slab's width from it.
-  ['tl', 0.3, 'STAGE2', 0.4, 0.8, 330, 18],
-  ['o.l1', 0.45, 'STAGE2', 0.95, 0.8, 390, 21],
-  ['l', 0.45, 'STAGE2', 1.5, 0.9, 430, 22],
-  ['o.l2', 0.02, 'STAGE2', 2.05, 1.5, 470, 25],
-  // The charge: one where the arrow lay a moment ago, one on the far side.
-  ['o.l2', 0.3, 'BEAMS3', 0.1, 1.6, 430, 22],
-  ['o.r1', 0.55, 'GALLOP', 0.5, 1.5, 370, 20],
-  // The three beams.
-  ['o.b1', 0.4, 'BEAMS3', 0.5, 1.6, 400, 21],
-  ['o.b2', 0.6, 'BEAMS3', 1.0, 1.8, 400, 23],
-  // The last volley is fired between two.
-  ['o.r1', 0.3, 'VOLLEY', 0.1, 2.0, 420, 24],
-  ['o.r2', 0.72, 'VOLLEY', 0.25, 2.0, 420, 24],
-  // The fall: lava wells up round the wreck.
-  ['bl', 0.5, 'FALL', 0.3, 1.4, 360, 22],
-  ['br', 0.8, 'FALL', 0.42, 1.4, 200, 23],
-  ['tr', 0.7, 'FALL', 0.55, 1.3, 310, 21]
-]
+// The geysers of the scene: the one place where they are put. None is fired by the clock alone: each answers an event of
+// the list of breaks, within `within` film frames of it, on the seam the event strikes or the one nearest to it.
+export type Why = 'slam' | 'rocket' | 'beam' | 'volley' | 'fall'
+export const GEYSERS = {
+  within: 6,
+  // The slam: the first lava of the scene bursts from the seams nearest the crater. Low: the seams are hardly filled.
+  slam: { count: 3, reach: 460, jet: 0.45, height: [200, 290], width: 19 },
+  // A rocket strike shakes lava out of the nearest seam, if one is this near.
+  rocket: { reach: 210, jet: 0.55, height: [270, 380], width: 23 },
+  // A beam that crosses a seam boils it over: the tall ones.
+  beam: { jet: 1.3, height: [430, 560], width: 30 },
+  // The strikes of the last volley.
+  volley: { reach: 240, jet: 0.9, height: [330, 440], width: 26 },
+  // The fall of the boss: lava wells up round the wreck, on these seams at these shares of their length.
+  fall: { seams: [['bl', 0.5], ['br', 0.8], ['tr', 0.7]] as readonly (readonly [string, number])[], jet: 1.4, height: [340, 480], width: 30 },
+  // What a jet keeps clear of, page px, as the picture from above shows it from its foot to its head: the arrow while
+  // the jet stands, the middle of the floor where the boss stands, the Submit button; and another jet of the same time.
+  clear: { arrow: 110, low: 60, middle: 240, slot: 200, apart: 150 },
+  // How far along its seam a jet may stand from the point of the event, and the shares of its height it may be cut to,
+  // to keep clear; and the seconds in which a fountain dies where the arrow comes by later.
+  slide: 130, cut: [1, 0.8, 0.64, 0.5], dies: 1
+} as const
 
+const BOSS_HOME = { x: 960, y: 540 } as const
+const toSegment = (p: Pt, a: Pt, b: Pt): number => {
+  const dx = b.x - a.x, dy = b.y - a.y
+  const k = clamp01(((p.x - a.x) * dx + (p.y - a.y) * dy) / Math.max(1e-9, dx * dx + dy * dy))
+  return Math.hypot(p.x - a.x - dx * k, p.y - a.y - dy * k)
+}
+// The point of the seams nearest a point of the page.
+const nearestOnSeams = (p: Pt, skip: readonly string[] = []): { at: Pt; far: number; seam: string } => {
+  let best = { at: SEAMS[0]!.points[0]!, far: Infinity, seam: SEAMS[0]!.id }
+  for (const s of SEAMS) {
+    if (skip.includes(s.id)) continue
+    for (let i = 0; i < s.points.length - 1; i++) {
+      const a = s.points[i]!, b = s.points[i + 1]!
+      const dx = b.x - a.x, dy = b.y - a.y
+      const k = clamp01(((p.x - a.x) * dx + (p.y - a.y) * dy) / Math.max(1e-9, dx * dx + dy * dy))
+      const at = { x: a.x + dx * k, y: a.y + dy * k }
+      const far = Math.hypot(p.x - at.x, p.y - at.y)
+      if (far < best.far) best = { at, far, seam: s.id }
+    }
+  }
+  return best
+}
+// Where a line over the floor crosses the seams.
+const crossings = (from: Pt, to: Pt): Pt[] => {
+  const out: Pt[] = []
+  const rx = to.x - from.x, ry = to.y - from.y
+  for (const s of SEAMS) {
+    for (let i = 0; i < s.points.length - 1; i++) {
+      const a = s.points[i]!, b = s.points[i + 1]!
+      const sx = b.x - a.x, sy = b.y - a.y
+      const den = rx * sy - ry * sx
+      if (Math.abs(den) < 1e-9) continue
+      const t = ((a.x - from.x) * sy - (a.y - from.y) * sx) / den
+      const u = ((a.x - from.x) * ry - (a.y - from.y) * rx) / den
+      if (t > 0 && t < 1 && u >= 0 && u < 1) out.push({ x: from.x + rx * t, y: from.y + ry * t })
+    }
+  }
+  return out
+}
+const inBar = (p: Pt): boolean => p.x > LAVA.bar.x0 && p.x < LAVA.bar.x1 && p.y > LAVA.bar.y0 && p.y < LAVA.bar.y1
+
+// Whether a jet may stand: clear of the bar, the middle, the Submit button and the arrow, from its foot to its head.
+export function jetIsClear(g: Geyser, arrow: (frame: number) => Pt | null = arrowAt): boolean {
+  const c = GEYSERS.clear
+  const head = headOf(g)
+  for (let k = 0; k <= 12; k++) if (inBar({ x: g.x + ((head.x - g.x) * k) / 12, y: g.y + ((head.y - g.y) * k) / 12 })) return false
+  if (g.x < 30 || g.x > 1890 || g.y < 30 || g.y > 1050) return false
+  if (toSegment(BOSS_HOME, g, head) < c.middle) return false
+  if (toSegment({ x: ARENA.slot.x, y: ARENA.slot.y }, g, head) < c.slot) return false
+  // The arrow, at every frame from the burst to the end of the scene: clear of the jet as tall as it stands then, and
+  // of the low fountain it leaves.
+  const until = g.stays ? SCENE.last : g.frame + (g.jet + LAVA.geyser.fall + GEYSERS.dies) * SCENE.fps
+  for (let f = Math.floor(g.frame) - 2; f <= until; f++) {
+    const a = arrow(f)
+    if (!a) continue
+    const up = f < g.frame ? 1 : geyserUp(g, f)
+    const top = { x: g.x + (head.x - g.x) * up, y: g.y + (head.y - g.y) * up }
+    if (toSegment(a, g, top) < (up > 0.5 ? c.arrow : c.low)) return false
+  }
+  return true
+}
+
+let GEYSER_LIST: Geyser[] | null = null
 export function geysers(): Geyser[] {
-  return ROWS.map(([seam, share, cue, after, jet, height, width]) => ({ ...onSeam(seam, share), frame: CUE[cue] + after * SCENE.fps, jet, height, width }))
+  if (GEYSER_LIST) return GEYSER_LIST
+  const out: Geyser[] = []
+  const add = (why: Why, n: number, at: Pt, event: number, o: { jet: number; height: readonly number[]; width: number }): boolean => {
+    // The point itself first, then the points of the seams round it, nearest first; at each the full height first; a
+    // fountain that stays to the end first, one that dies where the arrow comes by later second.
+    const spots: Pt[] = [at]
+    for (const s of SEAMS) for (const p of s.points) if (Math.hypot(p.x - at.x, p.y - at.y) <= GEYSERS.slide) spots.push(p)
+    spots.sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))
+    const apart = GEYSERS.clear.apart
+    for (const spot of spots) {
+      for (const cut of GEYSERS.cut) {
+        for (const stays of [true, false]) {
+          const g: Geyser = {
+            x: spot.x, y: spot.y, why, event, stays,
+            // Within the frames it has, never on the frame of the event itself.
+            frame: event + 1 + Math.floor(hash(n, event, 1) * (GEYSERS.within - 1)),
+            jet: o.jet * (0.85 + 0.3 * hash(n, event, 2)),
+            height: (o.height[0]! + (o.height[1]! - o.height[0]!) * hash(n, event, 3)) * cut,
+            width: o.width
+          }
+          if (!jetIsClear(g)) continue
+          // Not beside another that stands at the same time.
+          if (out.some((q) => Math.hypot(q.x - g.x, q.y - g.y) < apart && Math.abs(q.frame - g.frame) < (Math.max(q.jet, g.jet) + LAVA.geyser.fall) * SCENE.fps)) continue
+          out.push(g)
+          return true
+        }
+      }
+    }
+    return false
+  }
+  const craters = (cue: CueName): typeof FILM_BREAKS[number][] => FILM_BREAKS.filter((b) => b.thing === 'crater' && b.cue === cue)
+  // The slam.
+  for (const b of craters('SLAM')) {
+    const used: string[] = []
+    for (let k = 0; k < GEYSERS.slam.count * 3 && used.length < GEYSERS.slam.count * 3; k++) {
+      const near = nearestOnSeams(b, used)
+      if (near.far > GEYSERS.slam.reach) break
+      used.push(near.seam)
+      if (out.filter((g) => g.why === 'slam').length < GEYSERS.slam.count) add('slam', k, near.at, b.frame, GEYSERS.slam)
+    }
+  }
+  // The rocket strikes.
+  // The nearest seam that may carry a jet then, of those in reach.
+  const strike = (why: Why, k: number, b: Pt & { frame: number }, o: { reach: number; jet: number; height: readonly number[]; width: number }): void => {
+    const used: string[] = []
+    for (let n = 0; n < 3; n++) {
+      const near = nearestOnSeams(b, used)
+      if (near.far > o.reach) return
+      if (add(why, k, near.at, b.frame, o)) return
+      used.push(near.seam)
+    }
+  }
+  craters('ROCKETS').forEach((b, k) => strike('rocket', k, b, GEYSERS.rocket))
+  // The beams: every seam a beam crosses on its way from the boss to what it cuts.
+  FILM_BREAKS.filter((b) => b.cue === 'BEAMS3' && b.how === 'cut').forEach((b, k) => {
+    crossings({ x: b.fromX, y: b.fromY }, b).forEach((p, j) => add('beam', k * 10 + j, p, b.frame, GEYSERS.beam))
+  })
+  // The last volley.
+  craters('VOLLEY').forEach((b, k) => strike('volley', k, b, GEYSERS.volley))
+  // The fall.
+  for (const b of FILM_BREAKS.filter((q) => q.thing === 'slab' && q.how === 'blown')) {
+    GEYSERS.fall.seams.forEach(([seam, share], k) => add('fall', k, onSeam(seam, share), b.frame, GEYSERS.fall))
+  }
+  return (GEYSER_LIST = out)
 }
 
 // Where the head of a jet is drawn as the picture from above shows it: everything that stands leans up the screen and to the left.
@@ -97,8 +225,8 @@ export function geyserUp(g: Geyser, frame: number): number {
   const t = seconds(frame, g.frame)
   if (t <= 0) return 0
   const up = smooth(t / LAVA.geyser.rise)
-  const down = smooth((t - g.jet) / 0.7)
-  const low = 0.16 + 0.04 * Math.sin(t * 5.1 + g.x)
+  const down = smooth((t - g.jet) / LAVA.geyser.fall)
+  const low = (0.16 + 0.04 * Math.sin(t * 5.1 + g.x)) * (g.stays ? 1 : 1 - smooth((t - g.jet - LAVA.geyser.fall) / GEYSERS.dies))
   return up * (1 + (low - 1) * down) * (1 + 0.06 * Math.sin(t * 23 + g.y))
 }
 
@@ -196,6 +324,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
       attribute float aSlab;
       uniform mat4 uSlab[9];
       varying float vSunk;
+      varying float vRaised;
       uniform float uFill, uDeep, uBed, uRound;
       uniform vec2 uLean;
       varying vec4 vLava;
@@ -213,11 +342,14 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
         float narrow = channel ? ( 1.0 - mix( uBed, 1.0, uFill ) ) * ( 1.0 - uRound ) : 0.0;
         vec3 p = vec3( position.xy - aOut.xy * abs( aLava.x ) * narrow + uLean * min( z, 0.0 ), z );
         vSunk = 0.0;
+        vRaised = 0.0;
         // Past the lips it lies on a slab and goes where the slab goes; where the slab has sunk under the lava's level,
         // the lava stands over it.
         if ( aSlab > -0.5 ) {
           vec3 on = ( uSlab[ int( aSlab + 0.5 ) ] * vec4( position.xy, 0.0, 1.0 ) ).xyz;
           vSunk = clamp( -on.z / 10.0, 0.0, 1.0 );
+          // An edge that stands up out of the floor carries no lava: its broken side shows.
+          vRaised = clamp( ( on.z - 2.5 ) / 7.0, 0.0, 1.0 );
           p = vec3( on.xy, max( on.z, 0.0 ) + 1.1 );
         }
         gl_Position = projectionMatrix * modelViewMatrix * vec4( p, 1.0 );
@@ -229,6 +361,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
       varying vec2 vAt;
       varying float vEnd;
       varying float vSunk;
+      varying float vRaised;
       ${NOISE}
       void main() {
         float d = abs( vLava.x );
@@ -239,6 +372,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
         float crinkle = ( lavaFbm( vAt * 0.07 ) - 0.5 ) * 9.0 * uSpill;
         float full = smoothstep( 0.82, 1.0, uFill );
         float edge = half_ + full * ( 2.5 + vLava.w * uSpill * ( 0.16 + 0.84 * lobe ) + crinkle ) + vSunk * ( vLava.w + 150.0 ) * ( 0.55 + 0.45 * lobe ) * step( 0.5, uLava );
+        edge = mix( edge, half_, vRaised );
         float inside = edge - d;
         // What the lava does to the floor beside it: it chars a rim and throws its light, more as the room darkens.
         if ( inside < 0.0 ) {
@@ -246,9 +380,11 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
           float away = -inside;
           float lit = 0.25 + 0.75 * uRoom;
           float far = clamp( ( half_ + vLava.w + 150.0 - d ) / 110.0, 0.0, 1.0 );
-          float glow = ( 0.5 * exp( -away / 9.0 ) + ( 0.17 * exp( -away / 42.0 ) + uJet * 0.5 * exp( -away / 85.0 ) ) * far * far * vEnd ) * lit * ( 1.0 - 0.7 * uCool ) * max( uFill, 0.16 * uGlow * ( 1.0 - uLava ) );
+          float glow = ( 0.5 * exp( -away / 9.0 ) + ( 0.07 * exp( -away / 42.0 ) + uJet * 0.3 * exp( -away / 85.0 ) ) * far * far * vEnd ) * lit * ( 1.0 - 0.7 * uCool ) * max( uFill, 0.16 * uGlow * ( 1.0 - uLava ) );
           float low = dot( vOut.xy, vec2( 0.55, -0.83 ) ) * 0.5 + 0.5;
           float charred = full * ( 0.62 * exp( -away / 3.0 ) + 0.3 * low * exp( -away / 8.0 ) );
+          glow *= 1.0 - vRaised;
+          charred *= 1.0 - vRaised;
           gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred );
           if ( gl_FragColor.a + glow < 0.004 ) discard;
           return;
@@ -261,27 +397,37 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
         vec2 run = along * uTime * uFlow * ( 0.25 + 0.75 * core ) + vOut.xy * uTime * 5.0 * ( 1.0 - core );
         vec2 q = vAt - run;
         q += 7.0 * vec2( lavaNoise( q * 0.03 + uTime * 0.11 ), lavaNoise( q * 0.03 + 9.1 - uTime * 0.09 ) );
-        float id;
-        float gap = lavaPlates( q / 30.0, id ) * 30.0;
-        float id2;
-        float gap2 = lavaPlates( ( q + 40.0 ) / 7.5, id2 ) * 7.5;
-        // How much of it has crusted: more toward the edge and as it cools; the channel stays open.
-        float crust = clamp( 0.3 + 0.5 * ( 1.0 - core ) - 0.42 * core + uCool * 0.9 + ( id - 0.5 ) * 1.5, 0.0, 1.0 );
-        crust = smoothstep( 0.3, 0.75, crust );
-        float crack = 1.0 - smoothstep( 0.4, 1.9 + 2.2 * ( 1.0 - crust ), gap );
-        float fine = 1.0 - smoothstep( 0.3, 1.4, gap2 );
         float swirl = lavaFbm( q * 0.045 + vec2( uTime * 0.2, 0.0 ) );
         // The hot line: the fastest of the flow, wandering from lip to lip along the channel; in a round body it is the middle.
         float wander = half_ * 0.62 * ( 2.0 * lavaNoise( vec2( vLava.y * 0.014 - uTime * 0.16, vLava.z * 3.1 ) ) - 1.0 );
         float off = mix( abs( vLava.x - wander ), d * 0.45, uRound );
         float line = exp( -off * off / 9.0 ) * ( 1.0 - uCool );
         float lip = smoothstep( half_ * 0.4, half_, d ) * step( d, half_ + 1.0 );
-        // Plates of crust drift down the channel beside the hot line.
-        crust = mix( crust, smoothstep( 0.42, 0.6, id + 0.25 * lip - 0.5 * line + 0.5 * uCool ), core );
-        float heat = mix( 0.5 + 0.2 * swirl + 0.1 * core, 0.05 + 0.12 * swirl, crust );
-        heat = max( heat, crack * ( 0.66 + 0.1 * core - 0.4 * uCool ) );
-        heat = max( heat, fine * 0.42 * ( 1.0 - crust * 0.5 ) * ( 1.0 - uCool ) );
-        heat = mix( heat, max( heat, 0.55 + 0.45 * line ), smoothstep( 0.05, 0.4, line ) * ( 1.0 - 0.6 * crust ) );
+        // Vents: the few places where the lava lies open. The hot line of a channel, the foot of a jet while it stands,
+        // and here and there a stretch of what has spilt. Everywhere else it is dark crust.
+        float vent = smoothstep( 0.6, 0.8, lavaFbm( q * 0.0065 + 11.0 ) ) * ( 1.0 - 0.7 * core );
+        vent = max( vent, line * core );
+        vent = max( vent, uRound * uJet * ( 1.0 - smoothstep( half_ * 0.4, half_ * 1.5, d ) ) );
+        vent *= 1.0 - 0.8 * uCool;
+        // Plates of crust of three sizes: large far from a vent, broken smaller and smaller toward it.
+        float idL, idM, idS;
+        float gL = lavaPlates( q / 84.0, idL ) * 84.0;
+        float gM = lavaPlates( ( q + 40.0 ) / 37.0, idM ) * 37.0;
+        float gS = lavaPlates( ( q + 90.0 ) / 13.0, idS ) * 13.0;
+        float near = vent + ( idL - 0.5 ) * 0.5;
+        float gap = gL;
+        float id = idL;
+        if ( near > 0.22 ) { gap = min( gap, gM ); id = fract( idL + idM ); }
+        if ( near > 0.62 ) { gap = min( gap, gS ); id = fract( id + idS ); }
+        // Open lava only at the heart of a vent; the crust is whole elsewhere.
+        float crust = 1.0 - smoothstep( 0.72, 0.95, vent + 0.2 * ( id - 0.5 ) );
+        // The cracks: a thin dull red line between the large plates, wider and brighter toward a vent.
+        float crack = 1.0 - smoothstep( 0.3, 1.3 + 3.2 * vent, gap );
+        float fine = 0.0;
+        // Each plate has its own dark; the large ones are the darkest.
+        float heat = mix( 0.52 + 0.22 * swirl + 0.1 * core, 0.03 + 0.07 * id + 0.05 * swirl * vent, crust );
+        heat = max( heat, crack * ( 0.34 + 0.44 * vent + 0.08 * core ) * ( 1.0 - 0.5 * uCool ) );
+        heat = mix( heat, max( heat, 0.55 + 0.4 * line ), smoothstep( 0.05, 0.4, line ) * core );
         // A darker edge under the lips.
         heat *= 1.0 - 0.45 * lip * ( 1.0 - crack );
         // The rim: a dark rolled edge with the room's light on the side that faces it, so the lava has a height.
@@ -456,7 +602,7 @@ function jetStuff(): THREE.ShaderMaterial {
         // position: a unit column, xy on the unit circle, z from 0 to 1.
         float v = position.z;
         float a = atan( position.y, position.x );
-        float wide = uWidth * ( 0.5 + 0.9 * pow( 1.0 - v, 3.0 ) + 0.75 * v * v ) * ( 0.75 + 0.5 * lavaNoise( vec2( a * 1.3 + uSeed, v * 6.0 - uTime * 7.0 ) ) );
+        float wide = uWidth * ( 0.5 + 0.7 * pow( 1.0 - v, 3.0 ) + 0.15 * v + 1.1 * smoothstep( 0.55, 1.0, v ) ) * ( 0.75 + 0.5 * lavaNoise( vec2( a * 1.3 + uSeed, v * 6.0 - uTime * 7.0 ) ) );
         vec2 sway = uWidth * 0.9 * v * v * vec2( sin( uTime * 6.3 + uSeed + v * 4.0 ), cos( uTime * 5.1 + uSeed * 1.7 + v * 3.0 ) );
         vec3 p = vec3( position.xy * wide + sway, v * uHeight * uUp );
         vJet = vec2( a, v );
@@ -474,15 +620,15 @@ function jetStuff(): THREE.ShaderMaterial {
         float v = vJet.y;
         float run = v * uHeight * uUp / 26.0 - uTime * 9.0;
         float n = lavaFbm( vec2( vJet.x * 1.6 + uSeed, run ) );
-        float torn = smoothstep( 0.5, 1.0, v ) * 1.25;
+        float torn = smoothstep( 0.38, 1.0, v ) * 1.3;
         if ( n < torn - 0.12 ) discard;
         // Long streaks run up it; it is orange, yellow in the streaks, and only its root is near white.
         float streak = lavaFbm( vec2( vJet.x * 2.6 + uSeed, run * 0.3 ) );
-        float heat = 0.42 + 0.4 * streak + 0.12 * n + 0.1 * vFace - 0.26 * v;
+        float heat = 0.3 + 0.16 * streak + 0.1 * n + 0.5 * vFace * vFace - 0.42 * v;
         // Clots of cooler lava ride up in it.
         heat -= 0.3 * smoothstep( 0.7, 0.86, lavaNoise( vec2( vJet.x * 3.0 + uSeed * 2.0, run * 1.1 ) ) );
         vec3 c = lavaRamp( clamp( heat, 0.16, 0.92 ) );
-        c = c * ( 0.7 + 0.55 * vFace ) + vec3( 1.5, 1.2, 0.8 ) * exp( -v * 11.0 );
+        c = c * ( 0.55 + 0.7 * vFace ) + vec3( 1.3, 0.75, 0.2 ) * exp( -v * 7.0 ) * vFace;
         gl_FragColor = vec4( c, 1.0 );
       }`,
     // Drawn with the lava that lies, after whatever shades the room.
@@ -603,7 +749,7 @@ export function makeLava(seed: number): Lava {
   for (let i = 0; i < list.length * puffs; i++) smoke.setColorAt(i, tint.setRGB(0, 0, 0))
   standing.add(smoke)
   // The ring of fire, the lake under the slabs, the embers and the ash.
-  const fire = makeFire(seed, NOISE, smokeMaterial)
+  const fire = makeFire(seed, NOISE, smokeMaterial, SLAB_AT)
   root.add(fire.object)
   standing.add(fire.standing)
   root.add(standing)
@@ -619,22 +765,24 @@ export function makeLava(seed: number): Lava {
   // One throw of one blob of one geyser, read off the seed: when, how high, which way, where it lands.
   const slotOf = (g: Geyser, id: number): { every: number; first: number; last: number } => {
     // No blob is thrown again before it is down.
-    const every = ((2 * Math.sqrt(2 * G * g.height) * 1.05) / G) * (1 + 0.3 * hash(seed, id, 1))
+    const every = ((2.5 * Math.sqrt(2 * G * g.height) * 1.05) / G) * (1 + 0.3 * hash(seed, id, 1))
     const first = hash(seed, id, 2) * Math.min(every, g.jet)
     return { every, first, last: Math.floor((g.jet + 0.2 - first) / every) }
   }
-  const throwOf = (g: Geyser, id: number, round: number): { vz: number; air: number; a: number; ring: number; clot: boolean; r: number } => {
-    const vz = Math.sqrt(2 * G * g.height) * (0.55 + 0.5 * hash(seed, id, 5 + round))
+  const throwOf = (g: Geyser, id: number, round: number): { vz: number; z0: number; air: number; a: number; ring: number; clot: boolean; r: number } => {
+    // The crown: thrown off the head of the column, a little further up and then back down to the floor round its foot.
+    const z0 = g.height * LAVA.geyser.crown * (0.75 + 0.25 * hash(seed, id, 8 + round))
+    const vz = Math.sqrt(2 * G * g.height * 0.3) * (0.25 + 0.75 * hash(seed, id, 5 + round))
     const clot = hash(seed, id, 7) < LAVA.geyser.clots
     return {
-      vz,
-      air: (2 * vz) / G,
+      vz, z0,
+      air: (vz + Math.sqrt(vz * vz + 2 * G * z0)) / G,
       a: hash(seed, id, 3 + round) * Math.PI * 2,
       // It lands on a ring: near the foot the pool, far out the spatter.
-      ring: g.height * (0.22 + 0.34 * Math.sqrt(hash(seed, id, 4 + round))),
+      ring: g.height * (0.16 + 0.42 * Math.sqrt(hash(seed, id, 4 + round))),
       clot,
       // Most of it is fine spray, a few are clots.
-      r: clot ? 3 + 2.4 * hash(seed, id, 6 + round) : 1.1 + 1.4 * hash(seed, id, 6 + round)
+      r: clot ? 5 + 6 * hash(seed, id, 6 + round) : 1.8 + 2.2 * hash(seed, id, 6 + round)
     }
   }
 
@@ -694,15 +842,15 @@ export function makeLava(seed: number): Lava {
             flying = true
             const out = th.ring / th.air
             const cx = Math.cos(th.a) * out, cy = Math.sin(th.a) * out
-            where(g.x + cx * age, g.y + cy * age, th.vz * age - 0.5 * G * age * age, at)
+            where(g.x + cx * age, g.y + cy * age, th.z0 + th.vz * age - 0.5 * G * age * age, at)
             const dt = 0.012, later = age + dt
-            where(g.x + cx * later, g.y + cy * later, th.vz * later - 0.5 * G * later * later, ahead)
+            where(g.x + cx * later, g.y + cy * later, th.z0 + th.vz * later - 0.5 * G * later * later, ahead)
             ahead.sub(at)
             const speed = ahead.length() / dt
             turn.setFromUnitVectors(zAxis, ahead.normalize())
             const r = th.r * (1 - 0.35 * clamp01(age / th.air))
             // Drawn out along its flight.
-            size.set(r, r, r * (1.2 + speed / (th.clot ? 420 : 150)))
+            size.set(r, r, r * (1.2 + speed / (th.clot ? 380 : 110)))
             m4.compose(at, turn, size)
             blobs.setMatrixAt(n, m4)
             const hot = 1 - 0.7 * clamp01(age / th.air)
@@ -760,18 +908,18 @@ export function makeLava(seed: number): Lava {
         }
         const h1 = hash(seed, id, 12 + turnOf), h2 = hash(seed, id, 13 + turnOf)
         // It comes off the upper half of the jet and off its crown, and rolls on up.
-        const z = g.height * Math.max(0.2, Math.min(1, up)) * (0.45 + 0.6 * h2) + (60 + 70 * h1) * age
-        const px = g.x + (h1 - 0.5) * g.width * 2 + (26 + 20 * h2) * age + 14 * Math.sin(age * 2.1 + h2 * 6)
+        const z = g.height * Math.max(0.2, Math.min(1, up)) * (0.7 + 0.4 * h2) + (70 + 80 * h1) * age
+        const px = g.x + (h1 - 0.5) * g.width * 2 + (34 + 26 * h2) * age + 14 * Math.sin(age * 2.1 + h2 * 6)
         const py = g.y + (h2 - 0.5) * g.width * 2 + 10 * age
         where(px, py, z, at)
-        const r = (g.width * 1.3 + (34 + 20 * h1) * age) * (0.7 + 0.3 * strong)
+        const r = (g.width * 1.5 + (40 + 26 * h1) * age) * (0.7 + 0.3 * strong)
         size.set(r, r, r * 0.8)
         turn.setFromAxisAngle(zAxis, h1 * 6 + age * 0.4)
         m4.compose(at, turn, size)
         smoke.setMatrixAt(at0, m4)
-        const alpha = smooth(age / 0.35) * Math.pow(1 - age / life, 1.2) * strong * 0.9
+        const alpha = smooth(age / 0.3) * Math.pow(1 - age / life, 1.1) * strong * 1.5
         // r: how thick; g: how much of the lava's light reaches it from below; b: its own grain.
-        smoke.setColorAt(at0, tint.setRGB(alpha, Math.exp(-z / 420) * (0.55 + 0.45 * up) * (1 - 0.6 * s.cool), h2))
+        smoke.setColorAt(at0, tint.setRGB(alpha, 0.5 * Math.exp(-z / 170) * (0.4 + 0.6 * up) * (1 - 0.6 * s.cool), h2))
       }
     })
     blobs.instanceMatrix.needsUpdate = true
@@ -785,7 +933,7 @@ export function makeLava(seed: number): Lava {
     // The light of the lava in the seams on what stands near it.
     if (light && s.fill > 0.05) {
       const power = (0.16 + 0.4 * room) * s.fill * (1 - 0.6 * s.cool) * (1 + 0.08 * Math.sin(time * 7.3))
-      for (const p of inPage) light({ x: p.x, y: p.y, z: 14, colour: [1, 0.4, 0.07], power, reach: 430 })
+      for (const p of inPage) light({ x: p.x, y: p.y, z: 14, colour: [1, 0.4, 0.07], power: power * 0.7, reach: 250 })
     }
   }
 

@@ -5,22 +5,26 @@ import * as THREE from 'three'
 import { CUE, SCENE } from '../../boss/film/cues'
 import { ARENA, EYE, PAGE, SEAMS } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
-import { SLAB, slabCarry } from './slabs'
+import { SLAB, slabAt, slabCarry } from './slabs'
 
 // Every number of it. Places in page px, times in seconds.
 export const FIRE = {
-  // The ring of fire: two rings of flame about the boss, lit by the dome of heat as it runs out at the second stage.
+  // The ring of fire: a front of flame that runs out from under the boss at the second stage, over the floor, and is
+  // gone past the slabs' edge; behind it the floor is scorched and a few fires burn on low to the end.
   ring: {
     x: SLAB.dome.x, y: SLAB.dome.y,
-    radii: [236, 372] as readonly number[],
-    // How fast the front that lights them runs out, px a second.
-    speed: 2300,
-    // One tongue of flame every so many px of the ring, its width and height.
-    every: 9, wide: 30, high: 74,
-    // It flares up as it catches and settles; then it burns lower and lower, and stays low to the end.
-    flare: 1.5, settle: 4.5, low: 0.42, lowAt: 7,
+    // Where the front starts and where it dies, px from the middle; how fast it runs, px a second.
+    from: 90, to: 640, speed: 430,
+    // How many tongues stand ready over the floor; the least and most of each one's width and height, px.
+    tongues: 1100, wide: [22, 62] as readonly [number, number], high: [26, 118] as readonly [number, number],
+    // A tongue catches in `catches` seconds as the front reaches it and burns down in `burns`; one in `stays` burns on, this low.
+    catches: 0.06, burns: 0.21, stays: 0.05, low: 0.4,
+    // How far a tongue leans the way the front runs, as a share of its height.
+    lean: 0.2,
     // Nothing burns above this line of the page (the health bar), and lower near it.
-    barLine: 150, barSoft: 110
+    barLine: 150, barSoft: 110,
+    // The scorch behind the front: how dark, and the glow of what still smoulders just behind it, px.
+    scorch: 0.62, smoulder: 70
   },
   // The lake: how far under the floor its face stands when the lava is at the brim.
   lake: { under: 3, plate: 86, past: 30, slot: 14 },
@@ -46,16 +50,25 @@ export interface Fire {
   dispose(): void
 }
 
-// How high the ring burns at a film frame at `r` px from its middle: 0 before the front has reached it.
-export function ringAt(frame: number, r: number): number {
+// How far out the front of the fire is at a film frame, px from its middle: below `from` before the second stage.
+export function frontAt(frame: number): number {
   const f = FIRE.ring
-  const t = (frame - CUE.STAGE2) / SCENE.fps - r / f.speed
+  return f.from + (f.speed * (frame - CUE.STAGE2)) / SCENE.fps
+}
+// How high a tongue burns at a film frame at `r` px from the middle: 0 before the front has reached it, 1 as it
+// catches, then down; `stays` says whether it is one of the few that burn on low.
+export function ringAt(frame: number, r: number, stays = false): number {
+  const f = FIRE.ring
+  if (r > f.to) return 0
+  const t = (frame - CUE.STAGE2) / SCENE.fps - (r - f.from) / f.speed
   if (t <= 0) return 0
-  const up = smooth(t / 0.12)
-  return up * (f.low + (1 - f.low) * (1 - smooth(t / f.lowAt)) + f.flare * Math.exp(-t * f.settle))
+  // The front weakens as it runs out.
+  const far = 1 - 0.55 * clamp01((r - f.from) / (f.to - f.from))
+  const flare = smooth(t / f.catches) * Math.exp(-Math.max(0, t - f.catches) / f.burns) * far
+  return stays ? Math.max(flare, f.low * smooth(t / f.catches)) : flare
 }
 
-export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.ShaderMaterial): Fire {
+export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.ShaderMaterial, slabNow: THREE.Matrix4[]): Fire {
   const lying = new THREE.Group()
   lying.name = 'arena-fire-lying'
   const standing = new THREE.Group()
@@ -83,13 +96,23 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         if ( abs( vAt.x - uSlot.x ) < uSlot.z && abs( vAt.y - uSlot.y ) < uSlot.w ) discard;
         vec2 drift = vec2( uTime * 9.0, uTime * 4.0 );
         vec2 warp = vec2( lavaFbm( vAt / 190.0 + 3.1 ), lavaFbm( vAt / 190.0 + 9.7 ) ) - 0.5;
-        float id;
-        float d = lavaPlates( ( vAt + drift + warp * 120.0 ) / uPlate, id );
-        float open = lavaFbm( vAt / 260.0 - drift / 400.0 + 5.0 );
-        // Dark plates of crust that drift, bright cracks between them, and stretches where the crust has not closed.
-        float crack = smoothstep( 0.1 + 0.16 * open, 0.0, d );
-        float bare = smoothstep( 0.6, 0.8, open ) * ( 0.35 + 0.65 * lavaFbm( ( vAt + drift * 3.0 ) / vec2( 90.0, 26.0 ) ) );
-        float heat = max( crack * ( 0.62 + 0.3 * open ), bare * ( 0.5 + 0.3 * lavaFbm( vAt / 40.0 + drift / 30.0 ) ) ) + 0.16 * id * ( 1.0 - crack );
+        vec2 q = vAt + drift + warp * 120.0;
+        // Vents: the few stretches where the crust has not closed. Everywhere else the lake is dark plates.
+        float open = lavaFbm( vAt / 300.0 - drift / 400.0 + 5.0 );
+        float vent = smoothstep( 0.58, 0.8, open );
+        // Plates of three sizes: large and dark far from a vent, small and bright near one.
+        float idL, idM, idS;
+        float gL = lavaPlates( q / ( uPlate * 2.1 ), idL ) * 2.1;
+        float gM = lavaPlates( ( q + 70.0 ) / uPlate, idM );
+        float gS = lavaPlates( ( q + 130.0 ) / ( uPlate * 0.36 ), idS ) * 0.36;
+        float near = vent + ( idL - 0.5 ) * 0.45;
+        float d = gL;
+        float id = idL;
+        if ( near > 0.2 ) { d = min( d, gM ); id = fract( idL + idM ); }
+        if ( near > 0.6 ) { d = min( d, gS ); id = fract( id + idS ); }
+        float crack = smoothstep( 0.012 + 0.07 * vent, 0.0, d );
+        float bare = smoothstep( 0.78, 0.97, vent + 0.2 * ( id - 0.5 ) ) * ( 0.4 + 0.6 * lavaFbm( ( vAt + drift * 3.0 ) / vec2( 90.0, 26.0 ) ) );
+        float heat = max( crack * ( 0.3 + 0.5 * vent ), bare * ( 0.5 + 0.3 * lavaFbm( vAt / 40.0 + drift / 30.0 ) ) ) + ( 0.02 + 0.09 * id ) * ( 1.0 - crack );
         heat *= 1.0 - 0.55 * uCool;
         vec3 c = lavaRamp( clamp( heat, 0.0, 0.93 ) ) * ( 0.62 + 0.38 * uRoom );
         gl_FragColor = vec4( c, 1.0 );
@@ -127,19 +150,22 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
       void main() {
         float x = vUv.x - 0.5, y = vUv.y;
         float seed = vOwn.g * 37.0;
-        // A tongue: wide at the foot, licking to a point, torn by what rises through it.
-        float sway = ( lavaNoise( vec2( seed, uTime * 3.1 + y * 2.4 ) ) - 0.5 ) * 0.34 * y;
+        // A tongue: wide at the foot, licking to a point that wanders, torn by what rises through it, and breaking:
+        // gaps open across it toward the tip, so its head comes away.
+        float sway = ( lavaNoise( vec2( seed, uTime * 3.1 + y * 2.4 ) ) - 0.5 ) * 0.9 * y;
         float rise = lavaFbm( vec2( x * 5.0 + seed, y * 3.4 - uTime * 4.6 + seed ) );
-        float width = 0.46 * pow( 1.0 - y, 0.75 ) * ( 0.6 + 0.8 * rise );
-        float body = smoothstep( width, width * 0.35, abs( x - sway ) ) * smoothstep( 1.0, 0.72, y + 0.4 * ( 1.0 - rise ) );
+        float width = 0.4 * ( 0.5 + 0.5 * sin( min( 1.0, y * 3.4 ) * 1.5708 ) ) * pow( 1.0 - y, 0.7 + 0.9 * vOwn.g ) * ( 0.5 + 0.9 * rise );
+        float body = smoothstep( width, width * 0.12, abs( x - sway ) ) * smoothstep( 1.0, 0.8, y ) * smoothstep( 0.0, 0.05, y );
+        float torn = lavaNoise( vec2( seed * 3.0, y * 5.5 - uTime * 6.5 ) );
+        body *= 1.0 - smoothstep( 0.3, 0.85, y ) * smoothstep( 0.46, 0.6, torn );
         float a = body * vOwn.r;
         if ( a < 0.01 ) discard;
-        // Yellow at the root, orange, red at the tip. No white.
-        float heat = clamp( body * ( 1.1 - 0.95 * y ) * ( 0.7 + 0.5 * rise ), 0.0, 1.0 );
-        vec3 c = mix( vec3( 0.75, 0.06, 0.008 ), vec3( 2.3, 0.62, 0.05 ), smoothstep( 0.1, 0.55, heat ) );
-        c = mix( c, vec3( 2.7, 1.45, 0.24 ), smoothstep( 0.55, 0.95, heat ) );
+        // Yellow at the root, orange in the body, red at the tip and at the edge. No white, and not so bright that the lens clips it flat.
+        float heat = clamp( body * ( 1.08 - 1.05 * y ) * ( 0.6 + 0.55 * rise ), 0.0, 1.0 );
+        vec3 c = mix( vec3( 0.5, 0.03, 0.004 ), vec3( 1.5, 0.36, 0.028 ), smoothstep( 0.08, 0.5, heat ) );
+        c = mix( c, vec3( 1.85, 0.9, 0.13 ), smoothstep( 0.55, 0.95, heat ) );
         // By day a dark edge holds it against the light floor; in the dark it is added light.
-        float add = mix( 0.55, 0.12, uRoom );
+        float add = mix( 0.7, 0.5, uRoom );
         gl_FragColor = vec4( c * a, a * add );
       }`,
     transparent: true,
@@ -152,17 +178,17 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
     toneMapped: false,
     fog: false
   })
-  const tongues: { x: number; y: number; r: number; id: number }[] = []
-  FIRE.ring.radii.forEach((r, ring) => {
-    const n = Math.round((2 * Math.PI * r) / FIRE.ring.every)
-    for (let i = 0; i < n; i++) {
-      const a = ((i + 0.5 * hash(seed, i, 40 + ring)) / n) * Math.PI * 2
-      const rr = r + (hash(seed, i, 50 + ring) - 0.5) * 12
-      const x = FIRE.ring.x + Math.cos(a) * rr, y = FIRE.ring.y + Math.sin(a) * rr
-      if (y < FIRE.ring.barLine || y > PAGE.h - 20 || x < 20 || x > PAGE.w - 20) continue
-      tongues.push({ x, y, r: rr, id: tongues.length })
-    }
-  })
+  const tongues: { x: number; y: number; r: number; id: number; stays: boolean }[] = []
+  const R = FIRE.ring
+  for (let i = 0; i < R.tongues; i++) {
+    // Even over the floor between the two radii.
+    const rr = Math.sqrt(R.from * R.from + hash(seed, i, 40) * (R.to * R.to - R.from * R.from))
+    const a = hash(seed, i, 50) * Math.PI * 2
+    const x = R.x + Math.cos(a) * rr, y = R.y + Math.sin(a) * rr
+    if (y < R.barLine || y > PAGE.h - 20 || x < 20 || x > PAGE.w - 20) continue
+    if (Math.abs(x - ARENA.slot.x) < ARENA.slot.w / 2 + 30 && Math.abs(y - ARENA.slot.y) < ARENA.slot.h / 2 + 30) continue
+    tongues.push({ x, y, r: rr, id: tongues.length, stays: hash(seed, i, 51) < R.stays })
+  }
   const flames = new THREE.InstancedMesh(card, flameStuff, tongues.length)
   flames.frustumCulled = false
   flames.renderOrder = 9.5
@@ -171,6 +197,84 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
   const tint = new THREE.Color()
   tongues.forEach((_, i) => flames.setColorAt(i, tint.setRGB(0, 0, 0)))
   standing.add(flames)
+
+  // The scorch the front leaves on the floor: it lies on the slabs and goes where each goes.
+  const cell = 26
+  const sp: number[] = [], ss: number[] = [], si: number[] = []
+  const nx = Math.ceil((2 * R.to) / cell), ny = nx
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const x = R.x - R.to + i * cell, y = R.y - R.to + j * cell
+    sp.push(wx(x), wy(y), 0)
+    ss.push(slabAt(Math.min(PAGE.w - 1, Math.max(1, x)), Math.min(PAGE.h - 1, Math.max(1, y))))
+  }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1
+    si.push(a, c, b, b, c, d)
+  }
+  const scorchGeo = new THREE.BufferGeometry()
+  scorchGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3))
+  scorchGeo.setAttribute('aSlab', new THREE.Float32BufferAttribute(ss, 1))
+  scorchGeo.setIndex(si)
+  const scorchStuff = new THREE.ShaderMaterial({
+    uniforms: {
+      uSlab: { value: slabNow }, uFront: { value: 0 }, uMid: { value: new THREE.Vector2(wx(R.x), wy(R.y)) }, uTo: { value: R.to }, uDark: { value: R.scorch }, uGlow: { value: R.smoulder },
+      uRoom: { value: 0 }, uTime: { value: 0 }, uPage: { value: new THREE.Vector2(PAGE.w / 2, PAGE.h / 2) },
+      uSlot: { value: new THREE.Vector4(wx(ARENA.slot.x), wy(ARENA.slot.y), ARENA.slot.w / 2 + 6, ARENA.slot.h / 2 + 6) }
+    },
+    vertexShader: /* glsl */ `
+      attribute float aSlab;
+      uniform mat4 uSlab[9];
+      varying vec2 vAt;
+      varying float vSlab;
+      void main() {
+        vAt = position.xy;
+        vSlab = aSlab;
+        vec3 on = ( uSlab[ int( aSlab + 0.5 ) ] * vec4( position.xy, 0.0, 1.0 ) ).xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4( on.xy, on.z + 0.9, 1.0 );
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uFront, uTo, uDark, uGlow, uRoom, uTime;
+      uniform vec2 uMid, uPage;
+      uniform vec4 uSlot;
+      varying vec2 vAt;
+      varying float vSlab;
+      ${NOISE}
+      void main() {
+        // A piece that spans two slabs is no slab's: the seam between them is the lava's.
+        if ( abs( vSlab - floor( vSlab + 0.5 ) ) > 0.002 ) discard;
+        if ( abs( vAt.x ) > uPage.x || abs( vAt.y ) > uPage.y ) discard;
+        if ( abs( vAt.x - uSlot.x ) < uSlot.z && abs( vAt.y - uSlot.y ) < uSlot.w ) discard;
+        float r = length( vAt - uMid );
+        float ragged = ( lavaFbm( vAt / 46.0 + 2.0 ) - 0.5 ) * 70.0;
+        float behind = uFront - r + ragged;
+        if ( behind < 0.0 ) discard;
+        // Soot in licks that point outward, lighter toward where the front died.
+        float a = atan( vAt.y - uMid.y, vAt.x - uMid.x );
+        float licks = lavaFbm( vec2( a * 9.0, r / 150.0 ) + 4.0 );
+        float patch_ = lavaFbm( vAt / 70.0 + 8.0 );
+        float soot = smoothstep( 0.0, 40.0, behind ) * ( 0.35 + 0.65 * smoothstep( 0.25, 0.7, 0.5 * licks + 0.5 * patch_ ) ) * ( 1.0 - 0.75 * smoothstep( uTo * 0.55, uTo, r ) );
+        // What still smoulders just behind the front: small embers in the soot.
+        float hot = exp( -behind / uGlow ) * smoothstep( 0.62, 0.8, lavaNoise( vAt / 5.0 + uTime * 0.7 ) ) * smoothstep( 0.4, 0.7, patch_ );
+        gl_FragColor = vec4( vec3( 1.6, 0.4, 0.03 ) * hot * ( 0.4 + 0.6 * uRoom ), soot * uDark );
+      }`,
+    transparent: true,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    toneMapped: false,
+    fog: false
+  })
+  const scorch = new THREE.Mesh(scorchGeo, scorchStuff)
+  scorch.frustumCulled = false
+  scorch.renderOrder = 5.8
+  scorch.userData.order = 5.8
+  scorch.visible = false
+  lying.add(scorch)
 
   // Embers.
   const E = FIRE.embers
@@ -230,21 +334,34 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
       // The ring.
       const f = FIRE.ring
       flames.visible = t2 > 0
+      scorch.visible = t2 > 0
+      scorchStuff.uniforms.uFront!.value = frontAt(frame)
+      scorchStuff.uniforms.uRoom!.value = room
+      scorchStuff.uniforms.uTime!.value = t2
       if (t2 > 0) {
         flameStuff.uniforms.uTime!.value = t2
         flameStuff.uniforms.uRoom!.value = room
         for (const g of tongues) {
-          const burn = ringAt(frame, g.r) * (1 - 0.5 * s.cool)
+          const burn = ringAt(frame, g.r, g.stays) * (1 - 0.5 * s.cool)
+          if (burn < 0.01) {
+            m4.makeScale(0, 0, 0)
+            flames.setMatrixAt(g.id, m4)
+            continue
+          }
           const c = slabCarry(g.x, g.y, frame)
           const near = clamp01((g.y - f.barLine) / f.barSoft)
-          const own = 0.6 + 0.8 * hash(seed, g.id, 41)
-          const high = f.high * burn * own * (0.35 + 0.65 * near)
-          const wide = f.wide * (0.8 + 0.5 * hash(seed, g.id, 42)) * Math.min(1.3, 0.5 + 0.6 * burn)
+          // Each its own: most are small, a few stand tall.
+          const own = hash(seed, g.id, 41), big = own * own
+          const high = (f.high[0] + (f.high[1] - f.high[0]) * big) * (0.25 + 0.75 * burn) * (0.35 + 0.65 * near)
+          const wide = (f.wide[0] + (f.wide[1] - f.wide[0]) * hash(seed, g.id, 42)) * (0.55 + 0.45 * burn)
           const z = Math.max(c.z, 0)
-          const sx = ARENA.leanX - c.x / EYE, sy = ARENA.lean - c.y / EYE
-          m4.set(wide, 0, sx * high, c.x + sx * z, 0, wide, sy * high, c.y + sy * z, 0, 0, high, z, 0, 0, 0, 1)
+          // It leans the way the front runs, and with a wind of its own.
+          const out = f.lean * (0.3 + 0.7 * burn) * (g.stays && burn < 0.5 ? 0.2 : 1)
+          const ox = ((g.x - f.x) / g.r) * out + 0.12 * (hash(seed, g.id, 44) - 0.5), oy = (-(g.y - f.y) / g.r) * out
+          const sx = ARENA.leanX - c.x / EYE + ox, sy = ARENA.lean - c.y / EYE + oy
+          m4.set(wide, 0, sx * high, c.x + (sx - ox) * z, 0, wide, sy * high, c.y + (sy - oy) * z, 0, 0, high, z, 0, 0, 0, 1)
           flames.setMatrixAt(g.id, m4)
-          flames.setColorAt(g.id, tint.setRGB(Math.min(1, burn * 1.4), hash(seed, g.id, 43), 0))
+          flames.setColorAt(g.id, tint.setRGB(Math.min(1, 0.35 + burn), hash(seed, g.id, 43), 0))
         }
         flames.instanceMatrix.needsUpdate = true
         if (flames.instanceColor) flames.instanceColor.needsUpdate = true
@@ -317,6 +434,8 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
     },
     dispose(): void {
       lakeGeo.dispose()
+      scorchGeo.dispose()
+      scorchStuff.dispose()
       lakeStuff.dispose()
       card.dispose()
       flameStuff.dispose()

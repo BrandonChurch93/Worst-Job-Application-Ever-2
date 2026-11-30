@@ -23,15 +23,16 @@ export const SLAB = {
     { slab: 'top-right', cue: 'STAGE2', after: 0.5, takes: 1.0, tilt: 0.085, to: 30, lift: 7 },
     { slab: 'left', cue: 'STAGE2', after: 1.1, takes: 1.1, tilt: 0.075, to: -40, lift: 5 },
     { slab: 'top', cue: 'GALLOP', after: 0.2, takes: 1.0, tilt: 0.06, to: 160, lift: 4 },
-    { slab: 'right', cue: 'BEAMS3', after: 0.1, takes: 0.9, tilt: 0.15, to: 10, lift: 12 },
-    { slab: 'bottom-left', cue: 'BEAMS3', after: 0.5, takes: 0.9, tilt: 0.13, to: -25, lift: 10 },
+    { slab: 'right', cue: 'BEAMS3', after: 0.1, takes: 0.9, tilt: 0.2, to: 10, lift: 16 },
+    { slab: 'bottom-left', cue: 'BEAMS3', after: 0.5, takes: 0.9, tilt: 0.17, to: -25, lift: 14 },
     { slab: 'top-left', cue: 'BEAMS3', after: 0.3, takes: 1.4, tilt: 0.1, to: 150, lift: -20 },
     { slab: 'bottom-right', cue: 'BEAMS3', after: 0.7, takes: 1.1, tilt: 0.12, to: 200, lift: -24 }
   ] as readonly { slab: string; cue: 'STAGE2' | 'GALLOP' | 'BEAMS3'; after: number; takes: number; tilt: number; to: number; lift: number }[],
   // The one that rides the flow: carried this far over the page (px, y down) and turned (rad) in `over` seconds.
   rides: { slab: 'left', cue: 'BEAMS3' as const, after: 0.2, over: 5, x: -30, y: 24, turn: 0.06 },
-  // The fall: the middle slab breaks under the boss, sinks and tilts; the rest jolt.
-  fall: { sink: 14, tilt: 0.07, takes: 0.45, jolt: 8, swing: 17, die: 4 },
+  // The fall: the middle slab breaks under the boss, sags and tilts; the rest jolt. It stays standing ground: its side
+  // toward `up` (a direction on the page, y down: toward the Submit button and the hero's way to it) is lifted, the far side dips into the lava.
+  fall: { sink: 3, tilt: 0.05, up: [0.35, 0.94] as readonly [number, number], takes: 0.45, jolt: 8, swing: 17, die: 4 },
   // The finishing beam: one more jolt through the whole floor.
   fire: { jolt: 10, swing: 20, die: 4.5, speed: 2600 },
   // Once lava stands under them the slabs ride it.
@@ -192,7 +193,7 @@ export function slabPose(index: number, frame: number | null): SlabPose {
       if (index === blown.index) {
         const k = past(t / f.takes)
         lift -= f.sink * k
-        lean(f.tilt * k, Math.cos(own), Math.sin(own))
+        lean(f.tilt * k, f.up[0], f.up[1])
       } else {
         const a = away(SLAB.dome)
         lift += jolt(t - a.far / SLAB.dome.speed, f.jolt, f.swing, f.die)

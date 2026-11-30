@@ -49,7 +49,7 @@ describe('the pose of a slab by film frame', () => {
       expect(slabPose(b.index, b.frame + 3).lift).not.toBe(0)
     }
   })
-  it('breaks the floor up by the last volley and keeps it so: six slabs tilted, two of them sunk, one riding the flow, the middle one sunk at the fall', () => {
+  it('breaks the floor up by the last volley and keeps it so: six slabs tilted, two of them sunk, one riding the flow, the middle one broken and tilted at the fall but not under', () => {
     const tilt = (i: number, f: number): number => Math.hypot(slabPose(i, f).tiltX, slabPose(i, f).tiltY)
     const all = SLABS.map((_, i) => i)
     for (const f of [CUE.VOLLEY, CUE.FIRE, CUE.WALK, SCENE.last]) {
@@ -67,7 +67,18 @@ describe('the pose of a slab by film frame', () => {
     for (const i of all) if (i !== rider) expect([slabPose(i, SCENE.last).slideX, slabPose(i, SCENE.last).turn]).toEqual([0, 0])
     const mid = SLABS.findIndex((s) => s.id === 'middle')
     expect(slabPose(mid, CUE.FALL).lift).toBeGreaterThan(-5)
-    for (const f of [CUE.DOWN + 30, CUE.WALK, SCENE.last]) expect(slabPose(mid, f).lift).toBeLessThan(-9)
+    // The fall breaks it and tilts it, but it stays standing ground for the finish: it sags a little, it does not go under.
+    for (const f of [CUE.DOWN + 30, CUE.WALK, SCENE.last]) {
+      expect(tilt(mid, f)).toBeGreaterThan(0.03)
+      expect(slabPose(mid, f).lift).toBeLessThan(0)
+      expect(slabPose(mid, f).lift).toBeGreaterThan(-8)
+    }
+    // The slab of the Submit button stays level and dry to the end.
+    const slot = SLABS.findIndex((s) => s.id === 'bottom')
+    for (const f of [CUE.VOLLEY, CUE.FIRE, CUE.WALK, SCENE.last]) {
+      expect(slabPose(slot, f).lift).toBeGreaterThan(-4)
+      expect(tilt(slot, f)).toBeLessThan(0.05)
+    }
   })
   it('carries a point with its slab: the middle of a slab is lifted by the slab lift, and at rest nothing moves', () => {
     const m = SLAB_MIDDLES[3]!
