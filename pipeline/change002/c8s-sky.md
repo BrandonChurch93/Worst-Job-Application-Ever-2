@@ -432,3 +432,8 @@ Tests changed in `tests/c8s-sky.test.ts` (mine):
 - Scratch join d2a59653 (sky 8756b22e + acting a9a26db9, never pushed). 9850 on it: 0 px differ from the draw on acting 7d60b5fe.
 - 8847 on it: a thin pale line across the whole width at row 103 of 1080 (MEASURED: row 103 over the mean of rows 98 and 108, by eighths of the width, 9.0 to 51.9; on my branch alone -2.6 to 0.9). It comes with the acting head; told the acting helper the frame. Not at 8820 or 8868.
 - The pale upright slab seen at 8868 on 7d60b5fe is gone on a9a26db9.
+
+## The rays at the foot of 8868 made ragged (20:59Z)
+
+- My own judgment on sheet r18: the 13 even rays read as a drawn sign. `bolt.struck` gets two more numbers [0.35, 0.3]: the share of the rays left out, and how far a ray stands off its even place. On the still of 8868 (scratch join d2a59653 + this file): six rays of unequal length, more of them to the left. The core, the ring, the 2 frames and the depth test are as ruled (way A).
+- Test changed in tests/c8s-sky.test.ts (my own): "the strike at ROUND2 is answered where its foot goes down: ..." now says "a ragged fan of thin rays" and asks for the two new numbers.

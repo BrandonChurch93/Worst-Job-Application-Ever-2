@@ -374,7 +374,7 @@ describe('the film sky and far ground', () => {
     expect(out).toBeGreaterThan(0)
     expect(kept).toBeGreaterThan(0)
   })
-  it('the strike at ROUND2 is answered where its foot goes down: a hard flash for 2 frames, a flat white core with a ring and thin rays, hidden by what stands in front of it', () => {
+  it('the strike at ROUND2 is answered where its foot goes down: a hard flash for 2 frames, a flat white core with a ring and a ragged fan of thin rays, hidden by what stands in front of it', () => {
     const own = BEYOND.bolt.at.find((s) => s.cue === 'ROUND2')!
     const back = 'answer' in own ? own.answer : null
     expect(back).not.toBeNull()
@@ -383,7 +383,11 @@ describe('the film sky and far ground', () => {
     expect(back![1]).toBeGreaterThan(0)
     expect(back![1]).toBeLessThan(1)
     expect(BEYOND.bolt.at.filter((s) => 'answer' in s)).toHaveLength(1)
-    const [flat, core, ring, rays, thin] = BEYOND.bolt.struck
+    const [flat, core, ring, rays, thin, out, off] = BEYOND.bolt.struck
+    expect(out).toBeGreaterThan(0.2)
+    expect(out).toBeLessThan(0.6)
+    expect(off).toBeGreaterThan(0.1)
+    expect(off).toBeLessThan(0.5)
     expect(flat).toBeGreaterThanOrEqual(3)
     expect(core).toBeLessThan(ring)
     expect(ring).toBeLessThan(0.5)
