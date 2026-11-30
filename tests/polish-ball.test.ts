@@ -12,7 +12,8 @@ const beats = config.film.beats.filter((b) => b.unit === 'pinball')
 // The sixth, seventh and eighth (18, 21 and 24 s) were f235b7d4, f676307c, f011e14b until agent/polish-lamps: at those moments a ball is in reach of a window and the state holds that window's count. With the count left out the state of every frame is as it was (tests/polish-lamps.test.ts).
 // The sixth and the twelfth (18 and 36 s) were 4acc54a8 and e4c14da4 until the limiter on a window's rise (the commit after 80ef3d6c on agent/c8s-pinball): a window is lit at both moments and the state now holds the limiter's memory of it, `lit`.
 // The tenth (30 s) was 420eefd8 until the film's rail camera followed the ball on the straight run into the coil (3dd83a62 on agent/c8s-pinball): the arrow turns its face to the lens, so its saved turn differs on film frames 6532 to 6599 and nowhere else.
-const MAIN = ['0c82370c', '6474d7b7', 'fddf8dcb', '77214010', 'e0b7e202', 'ee08f02d', '85a3ce9d', 'a4551791', '44f414bd', '373909b4', 'f924ac3f', '76098653', '2e84ac2e', 'ee4ef3d0']
+// The tenth was 373909b4 until the film's rail camera went over to the coil's camera in one ease and the cut onto the rail came two frames later (1ad5fb4b on agent/c8s-pinball): the same cause, the arrow's saved turn toward the lens, on the same film frames 6532 to 6599.
+const MAIN = ['0c82370c', '6474d7b7', 'fddf8dcb', '77214010', 'e0b7e202', 'ee08f02d', '85a3ce9d', 'a4551791', '44f414bd', 'cceefd36', 'f924ac3f', '76098653', '2e84ac2e', 'ee4ef3d0']
 const DEG = Math.PI / 180
 const bat = table.flippers.find((f) => f.tier === 1 && f.side === 'right')!
 const onBat = (along: number): [number, number] => {
