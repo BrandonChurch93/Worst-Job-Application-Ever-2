@@ -1877,3 +1877,20 @@ Decisions and facts:
 - Fight helper's holds for the heading (19:22Z): H1 8944 to 8992 as at 8944; H2 9165 to 9306 exactly 0.00; H3 9458 to 9558 -0.45; else toward fightPlaceAt at 0.06 rad a frame at most. Its three attacks to be escaped: spear point 8944 at (600, 558); foreleg blade through (1095, 544) 9192 to 9195; long barrel fires east along y = 544 at 9240 to 9245. All three accepted by me.
 
 Slips: two mails (camera, wreck) carried "19:13Z" written without reading the clock, sent about 19:10Z. The flames test was committed before the type check and needed a second commit. The push due at 19:22Z is late: the check of 64207582 started 19:23Z.
+
+## 19:31Z to 20:00Z, November 30
+
+Pushed 19:31Z: 94763e3c (check: SAME 0 px, SAME EXIT 0, TSC EXIT 0, 33 test files EXIT 0). Pushed 19:51Z: d1ab6c0c (check: SAME 0 px, SAME EXIT 0, TSC EXIT 0, 37 test files EXIT 0).
+
+Lead's seven rulings, 19:03Z: barrel torn off in the fall and at rest north-east; join takes 44d670a6 or later; crater rim 65 at most; nothing on the button from DOWN to the press; shaft's numbers swapped for the import after the join; lamps dying must read at film size, coil and box lamp on the curve, eye and seams flicker; export the blades' reach.
+
+Decisions and facts:
+- Merged origin/agent/c8s-fight 8c7ec501 into my branch (8d175468) so the heading can read `fightPlaceAt`; it brought the join with it (`BEYOND.veil.shaft`, `ROOM.rim`).
+- Heading (d1ab6c0c): `turns()` in act.ts, a table by frame: toward `fightPlaceAt` at 0.06 rad a frame at most, kept while he is within 120 px, the three holds reached by a backward pass. Guns: `bossAimAt`, within 1.2 rad of the heading. Eye aims at him.
+- Beat 8, the three beams. MEASURED: marks.ts drew each from the body's middle with an aim of its own. Decided: the nose is on the target on the frame each beam cuts and for its pass (2 frames); the beam leaves the long barrel's muzzle along the heading; pillar.0's beam at the second cut leaves the breech end with its own aim (it lies within 0.1 rad of the bore's line). Angles from the rows of the list: -0.18 at 9342, +0.41 at 9364, +2.90 at 9386. The wheel between the second and third is 0.124 rad a frame at most; everywhere else 0.06. I mailed the fight helper -0.23 and 2.96 at 19:52Z from my own arithmetic on older positions: wrong, corrected in the next mail.
+- Stagger: the body was already a third of the way down on the contact frame. Changed: at rest on the contact frame, peak 2 frames after.
+- Tops were wrong, MEASURED by casting rays down on the built model: I had left out the stance's 0.13 rad nose-down lean, taken the helm from 150 units (the hinge's y, not its x) and put the deck 26 units too high. Now: `leanAt`, `hullPointAt`, `hullTopAt` in top.ts carry the lean, the stagger and the roar; the helm is 219 to 401 units along the body with its crown's own profile; the deck is at `HULL.top`. A test casts rays on the built boss on a standing frame and a knocked frame and holds the told heights to the drawn within 8 to 12 px.
+- Reach: `legsAt`, `bladesAt`, `reachAt` in top.ts (ruling 7).
+- Shaft and rim: dread.ts reads `BEYOND.veil.shaft`, kit.ts reads `ROOM.rim` (ruling 5), each its own commit.
+
+Slips: push due 19:46Z went 19:51Z (the check was still running). Wrong beam angles mailed to the fight helper at 19:52Z.

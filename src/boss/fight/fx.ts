@@ -70,7 +70,7 @@ function card(kind: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateria
   return m
 }
 
-export interface FightFxDraw {
+export interface FightFx {
   object: THREE.Object3D
   // Draws the film frame; null, or a frame outside round two, hides everything.
   pose(frame: number | null): void
@@ -79,7 +79,7 @@ export interface FightFxDraw {
   dispose(): void
 }
 
-export function buildFightFx(): FightFxDraw {
+export function makeFightFx(): FightFx {
   const object = new THREE.Group()
   object.name = 'fight-fx'
   const balls = Array.from({ length: FX.balls * 3 }, () => card(0))
