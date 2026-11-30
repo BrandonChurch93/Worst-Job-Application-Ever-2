@@ -422,6 +422,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const wake = ease((f - CUE.FORMED + EYE.open) / EYE.open)
     eye.scale.set(1, 1, 0.15 + 0.85 * wake)
     const alive = beat * tall * state.lit
+    if (film && f >= CUE.HIT3) { const left = state.lit * dyingAt(f); for (const lamp of [m.cannon.window, m.cannon.bore, m.cannon.slits, ...m.guns.map((g) => g.lamp)]) lamp.color.multiplyScalar(left) }
     seamMat.color.setRGB(FURNACE.seam[0] * alive, FURNACE.seam[1] * alive, FURNACE.seam[2] * alive)
     glowMat.opacity = alive
     const flick = 0.78 + 0.14 * Math.sin(view.time * FURNACE.flick[0]) + 0.08 * Math.sin(view.time * FURNACE.flick[1])

@@ -5,7 +5,7 @@ import { viewNow } from '../src/boss/viewof'
 import { pages } from '../src/pages'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import { BLOWS } from '../src/cursor/film/blows'
-import { PLACE2, bossPlaceAt, stateAt } from '../src/boss/film/act'
+import { PLACE2, STATE, bossPlaceAt, stateAt } from '../src/boss/film/act'
 import { ANSWER, blowSparks, dentsAt, staggerAt, staggerOf, tornAt } from '../src/boss/film/blows-answer'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { FELL, FILM_BREAKS } from '../src/boss/film/breaks'
@@ -90,7 +90,26 @@ describe('the body shows how the fight stands', () => {
     const late = mean(CUE.FALL - 40, CUE.FALL, (f) => stateAt(f).lit)
     expect(early).toBeLessThan(flicker)
     expect(late).toBeLessThan(early)
-    expect(mean(CUE.VOLLEY, CUE.FALL, (f) => (stateAt(f).sputter > 0 ? 1 : 0))).toBeGreaterThan(0.1)
+    expect(mean(CUE.VOLLEY, CUE.FALL, (f) => (stateAt(f).sputter > 0 ? 1 : 0))).toBeGreaterThan(0.08)
+  })
+
+  it('dies as a machine: every dark run before the fall lasts four frames or more and is led by a flicker, the last frames stutter, the fall is dark but for two weak strikes', () => {
+    const G = STATE.gutter, D = STATE.dead, dark = (f: number): boolean => stateAt(f).lit <= G.low[0]
+    let runs = 0
+    for (let f = CUE.VOLLEY; f < CUE.FALL - D.lead; f++) {
+      if (!dark(f) || dark(f - 1)) continue
+      runs++
+      let long = 0
+      while (dark(f + long)) long++
+      expect(long, `run at ${f}`).toBeGreaterThanOrEqual(G.out[0])
+      expect(stateAt(f - 1).lit, `led at ${f}`).toBeLessThan(stateAt(f - G.lead - 1).lit)
+      if (f + long < CUE.FALL - D.lead) expect(stateAt(f + long).sputter, `cough at ${f + long}`).toBeGreaterThan(0)
+    }
+    expect(runs).toBeGreaterThanOrEqual(5)
+    for (let f = CUE.FALL - D.lead; f < CUE.FALL; f += 2) { expect(stateAt(f).lit).toBeGreaterThan(D.low); expect(stateAt(f + 1).lit).toBe(D.low) }
+    let lit = 0
+    for (let f = CUE.FALL; f < CUE.DOWN; f++) { const s = stateAt(f).lit; expect(s).toBeLessThanOrEqual(0.5); if (s > D.low) lit++ }
+    expect(lit).toBe(D.strikes.reduce((n, k) => n + k[1], 0))
   })
 })
 
