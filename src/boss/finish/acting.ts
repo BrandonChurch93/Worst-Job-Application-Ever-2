@@ -143,7 +143,8 @@ export const FIRE = {
   drop: 0.42, // s the shoulders and the arms take to fall after that
   smoke: 3.6, // s the hands smoke
   strain: 0.5, // tremble added to the held thrust by the time the beam leaves
-  shiver: 1.8 // px the held hands shake by then
+  shiver: 1.8, // px the held hands shake by then
+  crackle: 0 // the share of the ground glow's crackle that is kept while the beam burns: none, its lines read as stray threads beside the beam
 } as const
 // The beam leaves `FIRE.lead` after the fire mark: the time the hands need to go forward. Where the thrust was held out before the mark, as in the film and on a blast the page knew was coming, the hands are there already and the beam leaves on the mark itself.
 export const beamLead = (thrust: number | undefined, fire: number | undefined): number => (thrust !== undefined && fire !== undefined && fire - thrust >= FIRE.coil + FIRE.reach - 1e-6 ? 0 : FIRE.lead)
@@ -440,7 +441,7 @@ export function finishState(i: FinishInput): FinishState {
       if (opening < 1) fx.ball = { x: b.x, y: b.y, z: b.z, size: sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * shot) * (1 - 0.4 * opening), glow: clamp01(0.35 + 0.65 * shot) * 1.5 * (1 - opening) }
       if (open > 0.002) fx.beam = { x: b.x, y: b.y, z: b.z, aim, open, power: shot, age: lit, keep: i.button ? { x: i.button.x, y: i.button.y, w: i.button.w ?? 110, h: i.button.h ?? (i.button.w ?? 110) * 0.36 } : null }
       fx.aura = CHARGE.aura * shot * push
-      fx.crackle = shot * push
+      fx.crackle = FIRE.crackle * shot * push
       pose.rise += SHUDDER.tip * rattle * Math.sin(beat)
       for (let k = 0; k < 2; k++) {
         const f = POSES.fire.feet[k]!
