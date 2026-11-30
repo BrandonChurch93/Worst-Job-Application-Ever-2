@@ -10,6 +10,7 @@ import { local, type Zone } from '../zone'
 import { buildShow, poseShow, raised, SHOW, type Show } from './show'
 import { wear } from './band'
 import { floorRing, SOFT, softened, youngest } from './soft'
+import { posePinfx } from './pinfx'
 
 // What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper), its serial and its heat (0 to 1, how many strikes fell just before it).
 // The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a thin band of light of radius `rim`, `rimBand` across, in a soft halo that is `haloLevel` of the band's light at the band's sides and falls to nothing at the two radii of `halo`, drawn in `haloSteps` steps each way, with `rimRound` sides. Band and halo stand upright at the ball's middle, facing the camera; a point of them that would lie lower than `SHOW.foot` balls over the ball's foot is moved toward the camera's eye until it lies that high (`raised`), so the floor under the ball does not cut them and a thing in front of the ball hides them; the middle `rimSharp` of the band's width tells the lens its distance, written after the band is drawn so it does not cut the band. The fifth number of the shape's `v` is the ball's speed in balls a second: the thin band loses its light evenly as the ball gains speed and is one with its halo from `rimFast` on, so a fast ball wears the halo alone and the thin line shows on a slow or a standing ball. A coin shrinks to nothing as its rim nears the ball's middle as the camera sees it, from whole at the second number of `coinOff`, in balls, to gone at the first; a coin behind that middle grows back, from gone at the first number of `coinBehind`, in balls, to whole at the second.
@@ -246,6 +247,7 @@ export function thrown(out: number, up: number, fall: number, bounce: number, st
 export const strikesIn = (ctx: RealContext, z: Zone): Shape[] => ctx.list.filter((s) => s.part === 'table-lights' && s.id.startsWith('fx.') && s.id !== HERO && s.v !== undefined && s.v.length >= 4 && zoneAt(s.y) === z.id).slice(-FX.strikes)
 
 export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
+  posePinfx(group, z, ctx)
   const f = made.get(group)
   if (!f) return
   let sparks = 0

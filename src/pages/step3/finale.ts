@@ -1,0 +1,39 @@
+import { mirrored, type Stop } from './routes'
+
+// The film's end on the Street tier, in seconds of the scene. `dark`: the riot's blackout begins. `save`: from here the ball's next throw off the top wall is down the length of the table onto the right bat, the save. `last`: from here its next throw is to the top wall where the last shot starts. `at`: the second the ball is at the place where the last shot starts; `early` and `late`: the last shot starts when the ball is there, no sooner and no later than these.
+export const FINALE = { dark: 34.0, save: 35.5, last: 36.95, early: 37.31, at: 37.335, late: 37.36 }
+
+// The riot's route for the clear ball after the garage: volleys the length of the table off both bats, the roofs crossed, both slingshots, the spinner.
+const LAP: readonly Stop[] = [
+  [1.46, 8.9, 'street.flipper.right', 3], [-3.4, 0.8, 'street.top', 0], [-1.46, 8.9, 'street.flipper.left', 2], [3.2, 0.8, 'street.top', 0], [1.46, 8.9, 'street.flipper.right', 3],
+  [0, 0.8, 'street.top', 0], [-1.46, 8.9, 'street.flipper.left', 2], [5.34, 1.55, 'street.police.roof', 0], [-2.89, 6.22, 'street.sling.left', 1], [2.89, 6.22, 'street.sling.right', 1],
+  [-5.34, 1.55, 'street.firehouse.roof', 0], [1.46, 8.9, 'street.flipper.right', 3], [-2.0, 0.8, 'street.top', 0], [2.89, 6.22, 'street.sling.right', 1], [3.75, 0.8, 'street.top', 0],
+  [-1.46, 8.9, 'street.flipper.left', 2], [2.4, 0.8, 'street.top', 0], [-2.89, 6.22, 'street.sling.left', 1], [-0.6, 0.8, 'street.top', 0]
+]
+// The ball leaves the garage down the lane beside the right slingshot: one place it only flies through, then the laps.
+export const RIOT_RUN: readonly Stop[] = [[4.6, 7.55, 'street.lane', 4], ...LAP, ...LAP.map(mirrored), ...LAP]
+// The riot's other balls come out under the firehouse one after another. `from`: the scene's second of the first; `every`: seconds from one to the next; `at`: where one comes out, in balls from the middle and down the tier; `out`: its speed there, across and down, in balls a second; `turn`: how many stops further into their lap each next ball begins; `keep`: a steel ball falling below this line, in balls down the tier, is thrown on, so that none reaches the bats; `floor`: the same line for the clear ball, under the bats' tips.
+export const CROWD = { from: 30.3, every: 0.2, at: [-4.2, 4.7], out: [8, 10], turn: 3, keep: 7.9, floor: 9.9 }
+// Their lap: the top wall, both roofs and both slingshots, never a bat.
+const CROWD_LAP: readonly Stop[] = [
+  [-3.4, 0.8, 'street.top', 0], [2.89, 6.22, 'street.sling.right', 1], [-5.34, 1.55, 'street.firehouse.roof', 0], [5.34, 1.55, 'street.police.roof', 0], [-2.89, 6.22, 'street.sling.left', 1],
+  [3.2, 0.8, 'street.top', 0], [-2.89, 6.22, 'street.sling.left', 1], [0, 0.8, 'street.top', 0], [2.89, 6.22, 'street.sling.right', 1], [-2.0, 0.8, 'street.top', 0],
+  [5.34, 1.55, 'street.police.roof', 0], [-2.89, 6.22, 'street.sling.left', 1], [2.4, 0.8, 'street.top', 0], [2.89, 6.22, 'street.sling.right', 1], [-5.34, 1.55, 'street.firehouse.roof', 0]
+]
+// Each of those balls has the lap as its own run, begun at another stop, every second one seen in a mirror.
+export const crowdRun = (i: number): readonly Stop[] => {
+  const lap = i % 2 === 1 ? CROWD_LAP.map(mirrored) : CROWD_LAP
+  const k = (i * CROWD.turn) % lap.length
+  return [...lap.slice(k), ...lap.slice(0, k)]
+}
+// The save: the right bat, reached only from a stop on the top wall, `[from, to]` across the table then down it, in balls.
+export const SAVE_STOP: Stop = [1.46, 8.9, 'street.flipper.right', 3]
+export const SAVE_GATE = [-6, 6, 0, 2]
+// After the save: off the top wall, roof to roof, both slingshots, until the last shot is due.
+export const AFTER_RUN: readonly Stop[] = [
+  [3.2, 0.8, 'street.top', 0], [-5.34, 1.55, 'street.firehouse.roof', 0], [5.34, 1.55, 'street.police.roof', 0], [-2.89, 6.22, 'street.sling.left', 1], [2.89, 6.22, 'street.sling.right', 1]
+]
+// Where the last shot starts: on the top wall, left of the middle, so that the straight line to the drain passes between the bats.
+export const LAST_STOP: Stop = [-3.0, 0.8, 'street.top', 0]
+// The event the film names when the riot's blackout begins and when the last shot starts.
+export const FINALE_EVENTS = { dark: 'riot-blackout', shot: 'last-shot' }

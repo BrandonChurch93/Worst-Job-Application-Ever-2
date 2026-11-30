@@ -1,6 +1,7 @@
 import type { RigidBody, World } from '@dimforge/rapier2d-deterministic-compat'
 import { config } from '../config'
 import { COLS, COS25, FLIP, FLIP_REACH, GRAVITY, MID, MOUTH, OUTLANE, R, SIN25, TH, TIERS, TIER_Y, floorZ, holdOf, railAt, railLength, railOf, solids, table, tierAt, type V } from './layout'
+import { CROWD_BALLS } from './crowd'
 
 let RAPIER!: typeof import('@dimforge/rapier2d-deterministic-compat').default
 let ready = false
@@ -20,11 +21,11 @@ export interface BallState {
 export interface TableEvent { name: string; ball: number; id: string; x: number; y: number }
 export interface MachineState {
   snap: string; balls: BallState[]; flip: [number, number]; held: [boolean, boolean]; down: boolean[]; bank: number[]; cool: number[]; gate: boolean[]; on: Record<string, boolean>
-  mom: boolean; carpet?: boolean; live?: boolean; taken?: number; bounce?: [number, number]; mark?: [number, number, number, number] | null; slid?: number; cut?: boolean; own?: [number, number]; saves: number; magnet: number[] | null; aim?: [number, number, number] | null; shot?: [number, number, number] | null; armed?: boolean[]; score: number; steps: number; last: Record<string, number>; frenzy?: number
+  mom: boolean; carpet?: boolean; live?: boolean; taken?: number; bounce?: [number, number]; mark?: [number, number, number, number] | null; slid?: number; cut?: boolean; own?: [number, number]; saves: number; magnet: number[] | null; aim?: [number, number, number] | null; shot?: [number, number, number] | null; armed?: boolean[]; score: number; steps: number; last: Record<string, number>; frenzy?: number; crowd?: number
 }
 
 const DEG = 0.017453292519943295
-const BALLS = 1 + config.live.pinball.extraBallsInReplyAll
+const BALLS = Math.max(1 + config.live.pinball.extraBallsInReplyAll, CROWD_BALLS)
 const HZ = config.sim.stepHz
 const DT = 1 / HZ
 const MAX_SPEED = 30
@@ -105,6 +106,8 @@ export class Machine {
   armed: [boolean, boolean] = [false, false]
   // The frenzy: while it is over 0 a bumper and a slingshot throw the clear ball at this speed, in balls a second, and the ball may be that fast.
   frenzy = 0
+  // The riot: while it is over 0 a steel ball may be this fast, in balls a second.
+  crowd = 0
   score = 0
   steps = 0
   last: Record<string, number> = {}
@@ -169,6 +172,7 @@ export class Machine {
     this.shot = null
     this.armed = [false, false]
     this.frenzy = 0
+    this.crowd = 0
     this.score = 0
     this.steps = 0
     this.last = {}
@@ -187,7 +191,7 @@ export class Machine {
   save(): MachineState {
     return {
       snap: toBase64(this.world.takeSnapshot()), balls: this.balls.map((b) => ({ ...b })), flip: [...this.flip], held: [...this.held], down: [...this.down], bank: [...this.bank], cool: [...this.cool], gate: [...this.gate],
-      on: { ...this.on }, mom: this.mom, carpet: this.carpet, ...(this.live ? { live: true, bounce: [...this.bounce] as [number, number], mark: this.mark ? [...this.mark] as [number, number, number, number] : null, slid: this.slid, cut: this.cut, own: [...this.own] as [number, number], taken: this.taken } : {}), saves: this.saves, magnet: this.magnet ? [...this.magnet] : null, aim: this.aim ? [...this.aim] : null, shot: this.shot ? [...this.shot] : null, armed: [...this.armed], score: this.score, steps: this.steps, last: { ...this.last }, ...(this.frenzy > 0 ? { frenzy: this.frenzy } : {})
+      on: { ...this.on }, mom: this.mom, carpet: this.carpet, ...(this.live ? { live: true, bounce: [...this.bounce] as [number, number], mark: this.mark ? [...this.mark] as [number, number, number, number] : null, slid: this.slid, cut: this.cut, own: [...this.own] as [number, number], taken: this.taken } : {}), saves: this.saves, magnet: this.magnet ? [...this.magnet] : null, aim: this.aim ? [...this.aim] : null, shot: this.shot ? [...this.shot] : null, armed: [...this.armed], score: this.score, steps: this.steps, last: { ...this.last }, ...(this.frenzy > 0 ? { frenzy: this.frenzy } : {}), ...(this.crowd > 0 ? { crowd: this.crowd } : {})
     }
   }
 
@@ -218,6 +222,7 @@ export class Machine {
     this.shot = s.shot ? [...s.shot] : null
     this.armed = [!!s.armed?.[0], !!s.armed?.[1]]
     this.frenzy = s.frenzy ?? 0
+    this.crowd = s.crowd ?? 0
     this.score = s.score
     this.steps = s.steps
     this.last = { ...(s.last ?? {}) }
@@ -737,7 +742,7 @@ export class Machine {
         const p = body.translation()
         const v = body.linvel()
         const sp = Math.hypot(v.x, v.y)
-        const most = i === 0 && this.frenzy > 0 ? Math.max(this.frenzy, MAX_SPEED) : this.live ? LIVE.max : MAX_SPEED
+        const most = i === 0 && this.frenzy > 0 ? Math.max(this.frenzy, MAX_SPEED) : i > 0 && this.crowd > 0 ? Math.max(this.crowd, MAX_SPEED) : this.live ? LIVE.max : MAX_SPEED
         if (sp > most) body.setLinvel({ x: (v.x / sp) * most, y: (v.y / sp) * most }, true)
         b.x = p.x
         b.y = p.y

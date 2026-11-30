@@ -4,17 +4,21 @@ export const PACE = {
   drops: [20.61, 20.71, 20.81],
   officeOpen: 21.4,
   officeBy: 22.0,
-  firedBy: 30.8,
-  firedOn: 31.0,
-  firedTow: 31.05,
-  scoopKick: 31.8,
-  flapOn: 31.85,
-  flapBy: 32.65,
-  highwayEnd: 33.6
+  firedBy: 28.7,
+  firedOn: 27.8,
+  firedTow: 28.85,
+  scoopKick: 28.93,
+  flapOn: 28.93,
+  flapBy: 28.99,
+  highwayEnd: 29.45,
+  spiralEnd: 30.15
 }
 
-// The film's last fall, in seconds of the scene: [from when the ball is drawn to the street's gate, the second it is through it], so that the drain and all after it stand on their old steps whatever was played before.
-export const SINK = { from: 37.5, at: 37.608 }
+// The film's ball on the rails of the Street tier, in balls a second: drawn onto the highway from the firehouse's mouth, and the most and the least it rides a rail at.
+export const RAILS = { onto: 30, most: 41.5, least: 14 }
+
+// The film's last fall, in seconds of the scene: the second the ball is through the street's gate, so that the drain and all after it stand on their old steps whatever was played before.
+export const SINK = { at: 37.608 }
 
 // The film names every strike of every ball once more for the list of the scene's events (`film-events.json`): this word, then the ball, the thing struck, how hard and the loot, with the place on the table in balls where other events carry a place on the screen.
 export const HIT_EVENT = 'hit'
