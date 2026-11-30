@@ -1710,3 +1710,13 @@ Other findings.
 - `src/boss/look1/armour.ts`: spikes with hot tips (two horns, eight dorsal spines, two tail spikes, four knee spikes) and two torn plates over the rear; children of the approved model's groups, the model itself is not changed.
 - The fall: from FALL the hull drops 62 units and noses down over 27 frames with a shake, a grey ring runs out, the white core goes out; the figure rides its slab (`slabCarry`, `slabPose`), so it sinks and leans with the middle slab. Nothing breaks off it yet.
 - Looking through the film's rows: a scratch worktree (`/tmp/wtLook`, branch tmp/look, never pushed) holds my branch merged with agent/c8s-camera 900117ab; the frames of the sheets from now on are drawn there.
+
+## Round 2, the fall, the slam and the glare, written 12:04Z
+
+- Ruling of 11:39Z (the camera helper's low views): the glare over the body at the three beams and the fall goes, the fall is acted in stages, the slam lifts before it strikes.
+- The glare had three sources. The white core marker in marks.ts (a 170 px added sprite over the hull from STAGE2) is removed. The old fight's own big cannon shot (look1/fx.ts, the bars and the muzzle flash) is not drawn in the film from STRAFE on: the film's weapons are the list's, and its bars ended at the lens behind the arrow. The mouth sprites of the three beams went from 6 to 2.4 beam widths. Decision: the hurt flash is 40 px times hurt plus 30 at strength 1 in the film (150 and 2.6 on the live site, untouched). The sparks and the shield's ring where the arrow's shot lands are left as they are.
+- `fallAt(frame)` and `FALLS` in act.ts: legs buckle from FALL at 0, 8, 24 and 32 frames (front pair first, 10 frames each, feet slide out, knees fold), the nose goes down 0.3 rad until it touches, the cannon swings loose from 10 frames in, the rear drops from 36 frames in and the belly strikes on DOWN, a bounce of 5 frames. `actView` holds `beaten` at 0 in the film so that the live site's own collapse does not play over it.
+- `slamAt(frame)` and `SLAMS`: rise 10 frames, held 4, strike 2, ending on CUE.SLAM + SLAM.rear; the body lifts 150 units, one front leg 250 and forward 150.
+- Decision on the halves of the split shot, with the aim at (256, 384): they pass pillar.0 on both sides by 55 and 64 px from its middle and nothing else; neither is in the list. Offered to the Builder: a spread of 0.12 rad takes pillar.0.
+- Seen on the sheet of 12:04Z: the bounce is about 5 px and does not show; 9602 and 9609 look alike; nothing marks the second stage on the body now; cables under the hull are not seen from the film's rows.
+- The camera's rows for looking are at agent/c8s-camera 993fe56b in the scratch tree.

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { slabAt, slabCarry, slabMatrix, slabPose } from '../../arena/lava/slabs'
 import { roomDimNow, roomLightNow } from '../../arena/roomlight'
 import { hash01 } from '../../core/random'
-import { headingAt, tellAt } from '../film/act'
+import { FALLS, SLAMS, fallAt, headingAt, slamAt, tellAt } from '../film/act'
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
 import type { BossView } from '../view'
@@ -14,7 +14,7 @@ import { GUN, HIPS, HULL, LEG } from './numbers'
 import { K, legIk, type Pose } from './pose'
 import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
-export const TALL = { legs: 1.75, thick: 1.3, drop: 24, pitch: 0.13, from: 70, to: 10, fall: 5, slump: 62, nose: 0.22, takes: 27, shake: 5 } as const
+export const TALL = { legs: 1.75, thick: 1.3, drop: 24, pitch: 0.13, from: 70, to: 10, fall: 5, clear: 6 } as const
 export const EYE = { wide: 2 * HULL.hy - 10, deep: 26, high: 24, pupil: 52, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, flare: [150, 410] } as const
 export const FURNACE = { floor: 520, dark: [0.06, 0.03, 0.02, 0.5], glow: [1, 0.36, 0.04, 0.6], inner: 620, seam: [2.2, 0.62, 0.1], beat: 5, smoke: 10, rise: 420, back: 440, puff: [50, 190], grey: 0.09, thin: 0.38, embers: 30, spark: [7, 15] } as const
 export const BEAM = { half: 15, glow: 3.2, mouth: 105, high: 100, tell: 1.5, strike: 9, hot: 4.5, steps: 160, trench: [56, 20, 9], cool: 2.6, fan: 0.16, dark: [0.07, 0.04, 0.03], hot3: [[1, 0.93, 0.7], [1, 0.5, 0.06], [0.5, 0.07, 0.02]] } as const
@@ -257,23 +257,33 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     if (!live) return
     const legs = 1 + (TALL.legs - 1) * tall
     const thick = 1 + (TALL.thick - 1) * tall
-    const slump = ease((f - CUE.FALL) / TALL.takes)
-    const shake = slump > 0 && slump < 1 ? TALL.shake * (hash01(Math.round(f), 1, 47) - 0.5) : 0
-    const pitch = (TALL.pitch + TALL.nose * slump) * tall
-    const sink = (TALL.drop + TALL.slump * slump) * tall + shake
+    const fa = fallAt(f)
+    const sl = slamAt(f)
+    const pitch = (TALL.pitch * (fa ? 1 - fa.sink : 1) + (fa ? fa.pitch : 0) - SLAMS.back * sl.lift) * tall
+    const roll = fa ? fa.roll * tall : 0
+    const stand = TALL.drop * tall - SLAMS.lift * sl.lift * tall + SLAMS.dip * sl.dip * tall
+    const lie = m.body.position.z + HULL.belly - HULL.hx * Math.sin(Math.abs(pitch)) - TALL.clear
+    const sink = fa ? stand + (lie - stand) * fa.sink - fa.hop : stand
     m.body.position.z -= sink
     m.body.rotation.y += pitch
+    m.body.rotation.x += roll
+    if (fa) { m.cannon.root.rotation.z += fa.swing; m.cannon.root.rotation.y += fa.droop }
+    const first = [0, 1, 2, 3].sort((a, b) => HIPS[b]![0] - HIPS[a]![0] || HIPS[b]![1] - HIPS[a]![1])
     const rho = turned === null ? null : turnedAt(f)
     p.legs.forEach((l, i) => {
       if (l.show <= 0) return
       const g = m.legs[i]!
       const h = HIPS[i]!
-      const hip: [number, number, number] = [l.hip[0], l.hip[1], l.hip[2] - sink - h[0] * Math.sin(pitch)]
+      const hip: [number, number, number] = [l.hip[0], l.hip[1], l.hip[2] - sink - h[0] * Math.sin(pitch) + h[1] * Math.sin(roll)]
+      const nth = first.indexOf(i)
+      const gone = fa ? fa.legs[nth]! * FALLS.slide : 0
+      const raised = nth === 0 ? sl.leg : 0
       const plant = rho === null ? null : plantOf(rho, pairOf(i))
       const ct = plant ? Math.cos(plant.turn) : 1, st = plant ? Math.sin(plant.turn) : 0
-      const foot: [number, number, number] = plant ? [l.foot[0] * ct - l.foot[1] * st, l.foot[0] * st + l.foot[1] * ct, l.foot[2] + plant.lift * STEP.lift] : l.foot
-      if (plant) { g.foot.position.set(...foot); g.foot.rotation.z = l.footYaw + plant.turn }
-      const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean, LEG.a * legs, LEG.b * legs)
+      const fx = l.foot[0] + (l.foot[0] - l.hip[0]) * gone + SLAMS.reach * raised, fy = l.foot[1] + (l.foot[1] - l.hip[1]) * gone
+      const foot: [number, number, number] = [fx * ct - fy * st, fx * st + fy * ct, l.foot[2] + (plant ? plant.lift * STEP.lift : 0) + SLAMS.leg * raised]
+      if (plant || fa) { g.foot.position.set(...foot); g.foot.rotation.z = l.footYaw + (plant ? plant.turn : 0) }
+      const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * (LEG.lean - (fa ? fa.legs[nth]! * FALLS.flop : 0)), LEG.a * legs, LEG.b * legs)
       g.upper.position.set(...hip)
       g.upper.rotation.set(0, -ik.up, ik.yaw)
       g.upper.scale.set(legs, thick, thick)

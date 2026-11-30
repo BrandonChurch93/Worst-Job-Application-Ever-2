@@ -2,7 +2,7 @@ import { SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
 import type { BossView } from '../view'
 import { CUE, SAID, cueEnd, filmFrameNow } from './cues'
 
-export const ACT = { back: 8, hold: 20, rest: 180, tell: 40, aim: 30, rise: 96, keep: 10, stow: 56 } as const
+export const ACT = { back: 8, hold: 20, rest: 180, tell: 40, aim: 30, rise: 96, keep: 10, stow: 28 } as const
 
 const RAD = Math.PI / 180
 const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
@@ -23,6 +23,42 @@ export function headingAt(frame: number): number | null {
   return deg * RAD
 }
 
+export const SLAMS = { rise: 10, held: 4, strike: 2, settle: 8, lift: 150, back: 0.14, leg: 250, reach: 150, dip: 34 } as const
+export const FALLS = { legs: [0, 8, 24, 32], buckle: 10, nose: 0.3, roll: 0.1, drop: 36, flat: 0.03, bounce: 13, spring: 5, slide: 0.45, flop: 1.25, loose: 10, swing: 0.9, droop: 0.55, slow: 0.42, die: 26 } as const
+
+export function slamAt(frame: number): { lift: number; leg: number; dip: number } {
+  const k = frame - (CUE.SLAM + SLAM.rear - SLAMS.strike - SLAMS.held - SLAMS.rise)
+  const up = SLAMS.rise + SLAMS.held
+  if (k < 0 || k > up + SLAMS.strike + SLAMS.settle) return { lift: 0, leg: 0, dip: 0 }
+  if (k <= SLAMS.rise) return { lift: ease(k / SLAMS.rise), leg: ease(k / SLAMS.rise), dip: 0 }
+  if (k <= up) return { lift: 1, leg: 1, dip: 0 }
+  if (k <= up + SLAMS.strike) { const t = (k - up) / SLAMS.strike; return { lift: 1 - t * t, leg: 1 - t * t, dip: 0 } }
+  const t = (k - up - SLAMS.strike) / SLAMS.settle
+  return { lift: 0, leg: 0, dip: Math.sin(Math.PI * Math.min(1, t)) * (1 - t) * 2 }
+}
+
+export function fallAt(frame: number): { legs: number[]; pitch: number; roll: number; sink: number; hop: number; swing: number; droop: number } | null {
+  const k = frame - CUE.FALL
+  if (k < 0) return null
+  const whole = CUE.DOWN - CUE.FALL
+  const legs = FALLS.legs.map((at) => ease((k - at) / FALLS.buckle))
+  const front = (legs[0]! + legs[1]!) / 2
+  const last = Math.min(1, Math.max(0, (k - FALLS.drop) / (whole - FALLS.drop)))
+  const drop = last * last
+  const since = k - whole
+  const hop = since > 0 && since < FALLS.spring ? FALLS.bounce * Math.sin((Math.PI * since) / FALLS.spring) : 0
+  const loose = k - FALLS.loose
+  return {
+    legs,
+    pitch: FALLS.nose * front * (1 - drop) + FALLS.flat * drop,
+    roll: FALLS.roll * (legs[0]! - legs[1]!) + FALLS.roll * 0.6 * (legs[3]! - legs[2]!),
+    sink: front * (1 - drop) + drop,
+    hop,
+    swing: loose < 0 ? 0 : FALLS.swing * Math.sin(loose * FALLS.slow) * Math.exp(-loose / FALLS.die),
+    droop: loose < 0 ? 0 : FALLS.droop * ease(loose / 14)
+  }
+}
+
 const ramp = (frame: number, from: number, to: number, off: number): number => (frame < from || frame > off ? 0 : Math.min(1, (frame - from) / (to - from)))
 
 export function tellAt(frame: number): number {
@@ -41,5 +77,5 @@ export function actView(view: BossView): BossView {
   const share = f < end ? (f - up + ACT.rise) / ACT.rise : 1 - (f - end) / ACT.stow
   const again = (f - CUE.HOLD) / Math.min(ACT.rise, CUE.TURN - ACT.back - CUE.HOLD)
   const turret = Math.max(view.boss.turret, Math.min(1, Math.max(0, share, again)))
-  return turret === view.boss.turret ? view : { ...view, boss: { ...view.boss, turret } }
+  return turret === view.boss.turret && view.boss.beaten === 0 ? view : { ...view, boss: { ...view.boss, turret, beaten: 0 } }
 }
