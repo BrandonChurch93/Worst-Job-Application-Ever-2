@@ -1763,3 +1763,13 @@ Other findings.
 - Shock: `SHOCK` and `shockAt(frame, which)` in src/boss/film/act.ts give the radius of the slam's and of the second stage's wall per frame. Drawn in marks.ts as a standing strip with a jagged top (hot at the foot, dust at the top) and a flat band of light on the floor, each once normal and once additive, the additive scaled by `roomLightNow()`. The slam's reaches 640 px at HIT2. It is not placed through the slab's carry: it is a passing wave, nothing that lies.
 - Roar: the two wings flare `SHOWN.wing` about their roots with the roar.
 - The wreck helper's branch edits my src/arena/wreck.ts (adds `setOldStands`). Left as it is for the join; I do not copy my wreck.ts over a join.
+
+## 15:10Z, after the Builder's ruling of 15:02Z
+
+- The health bar in the film is drawn at a fixed place on the picture. MEASURED on frames 9024, 9076 and 9503 at 1920 by 1080: its frame lies at x 589 to 1333, y 65 to 136 whatever the lens. So my lines of light (rocket streaks and heads, split shot, beams, sweep beam, tracers) are cut in the film inside that box and above it (`underBar` in `src/boss/look1/draw.ts`, the box is `SOLID.frame` of `src/boss/tune.ts`). Live nothing is cut. STATED: only checked in the hd format.
+- The thin upright line at 9503 across the bar was my rocket streak (drawn with the depth test off). MEASURED after: no line over or above the bar at 9076 and 9503.
+- Rocket marks: the plain red ring is gone. Before the hit a thin double ring closes in over 20 frames and blinks twice (30 frames in all). At the hit a ring flash, a band that runs out for 12 frames, then a ring of flames that cools over 260 frames and an ember ring that stays. All placed through the slab carry.
+- Roar at STAGE2 as ruled: gather 0 to 6 (blades fold 0.16 rad, body sinks 14), blades fan 6 to 15 with a lag of up to 2 frames by length and an overshoot, wings snap 10 to 16 with one shudder of 3 frames, helm parts by a slit of 0.2 rad from 14 to 22 with a white slab behind it and the core 1.6 times brighter. Held from 22 to 40, back by 54. The shock leaves the body at frame 14. The helm no longer opens wide at STAGE2. At the slam it still opens as on the tile the Builder took: asked.
+- Blades: a flat profile with a bevelled edge, two notches on the back, a hot strip along the edge only. The cone, the ember band, the hot tip and the tip sheath are gone.
+- Three long blades off the rear of the hull (640, 640 and 760 long) to break the outline from above. The body is not grown.
+- Slam shock: a ridge of dust with a jagged crest (120 falling to 70 high), 150 chips thrown as the front passes, a dark scorch band behind the front, a hot line at the front's foot, a pale flash for 3 frames only.
