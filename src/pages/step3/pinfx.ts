@@ -3,7 +3,7 @@
 import type { Shape } from '../../stage/types'
 import { stepHz } from '../../config'
 import { APRON_Y, BALL, floorZ, table, tierAt, TIER_Y, W } from '../../table/layout'
-import { BLACKOUT, CALM, chance, COMET, FIRE, SCORCH, SMOULDER, STEAM, STORM, TOWN, TRACK, TRAIL, WORKS } from '../../table/pinfx'
+import { BLACKOUT, CALM, chance, COMET, CUP, FIRE, SCORCH, SMOULDER, STEAM, STORM, TOWN, TRACK, TRAIL, WORKS } from '../../table/pinfx'
 import list from './film-events.json'
 
 export interface SceneEvent { frame: number; second: number; kind: string; event?: string; id?: string; ball: number; hard?: number; loot?: number; x?: number; y?: number; tier?: number }
@@ -207,15 +207,37 @@ export function boltsOf(events: SceneEvent[], storm: number[] | null, cups = CUP
     const a = Math.floor(chance(n, 41) * cups)
     out.push([t + (chance(n, 43) - 0.5) * STORM.every * 0.6, a, (a + 1 + Math.floor(chance(n, 42) * (cups - 1))) % cups, n++])
   }
+  let last = -Infinity
   for (const e of events) {
     if (e.kind !== 'strike' || !e.id || !e.id.startsWith(STORM.cups) || e.second < storm[0]! || e.second >= storm[1]!) continue
     const a = CUPS.findIndex((c) => c.id === e.id)
     if (a < 0) continue
+    // Not a bolt for every hit of a ball that rattles between two cups: the bolts would lie over one another and hide the cups.
+    if (e.second - last < STORM.apart) continue
+    last = e.second
     out.push([e.second, a, (a + 1 + Math.floor(chance(n, 42) * (cups - 1))) % cups, n++])
   }
   return out
 }
 export const BOLTS = boltsOf(EVENTS, STORMED)
+
+// The cups that answer a hit in the storm: `[second, cup, away from the ball x, y, how hard, serial]`, one for every strike on a cup from the storm's start until the first event `CUP.until` after it.
+export function cupsOf(events: SceneEvent[], storm: number[] | null): number[][] {
+  if (!storm) return []
+  const until = events.find((e) => e.kind === CUP.until && e.second > storm[0]!)?.second ?? storm[1]!
+  const out: number[][] = []
+  for (const e of events) {
+    if (e.kind !== 'strike' || !e.id || !e.id.startsWith(STORM.cups) || e.second < storm[0]! || e.second > until || e.x === undefined || e.y === undefined) continue
+    const a = CUPS.findIndex((c) => c.id === e.id)
+    if (a < 0) continue
+    const dx = CUPS[a]!.c[0] - e.x
+    const dy = CUPS[a]!.c[1] - e.y
+    const d = Math.hypot(dx, dy) || 1
+    out.push([e.second, a, dx / d, dy / d, e.hard ?? 1, out.length])
+  }
+  return out
+}
+export const CUPPED = cupsOf(EVENTS, STORMED)
 
 // The fireworks: `[second, x, y in balls, tier, serial, colour, of a ball (1) or over the roofs (0)]`. Over the roofs at every `WORKS.tenth` strike after the event `WORKS.from`, `WORKS.most` at most; and where a burning steel ball goes.
 export function worksOf(events: SceneEvent[], burns: [number, number, number][]): number[][] {
@@ -299,7 +321,13 @@ function beats(out: Shape[], time: number): void {
       if (since < 0 || since >= STORM.bolt) continue
       const p = CUPS[b[1]!]!
       const q = CUPS[b[2]!]!
-      out.push(mark(`pinfx.bolt.${b[3]!}`, p.c[0], p.c[1], floorZ(p.tier), [since / STORM.bolt, b[3]!, time, q.c[0] * BALL, q.c[1] * BALL, floorZ(q.tier) * BALL]))
+      out.push(mark(`pinfx.bolt.${b[3]!}`, p.c[0], p.c[1], floorZ(p.tier), [since / STORM.bolt, b[3]!, time, q.c[0] * BALL, q.c[1] * BALL, floorZ(q.tier) * BALL, b[3]! % STORM.over === 0 ? 1 : 0]))
+    }
+    for (const c of CUPPED) {
+      const age = time - c[0]!
+      if (age < 0 || age >= CUP.life) continue
+      const cup = CUPS[c[1]!]!
+      out.push(mark(`pinfx.cup.${c[5]!}`, cup.c[0], cup.c[1], floorZ(cup.tier), [age, c[5]!, c[2]!, c[3]!, c[4]!, cup.r]))
     }
   }
   for (const [from, to, m] of TOWNS) {

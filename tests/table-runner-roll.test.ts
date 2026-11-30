@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { stepHz } from '../src/config'
 import { CursorBody } from '../src/cursor/body'
 import { pages } from '../src/pages'
+import { RAILS } from '../src/pages/step3/pace'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 
+// Seconds after the last rail shot in which nothing holds the roll: the spiral takes the ball at film second 32.4 on this take.
+const FREE = 0.19
 const quiet = (): void => {}
 const sealed = (): CursorBody => {
   const b = new CursorBody()
@@ -65,19 +68,24 @@ describe('the cursor out of the ball', () => {
 })
 
 describe('the rail shot of the film', () => {
-  it('has the roll set on its first frame and gone on the first frame after it', () => {
+  it('turns the roll to the view on the first frame of the last rail shot and lets it go on the first frame after it, until the spiral takes the ball', () => {
     const stage = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
     const rolls: [number, number][] = []
     while (stage.time < 32.5 && !stage.finished) {
       stage.advance(1)
-      if (stage.time > 30.5) rolls.push([stage.time, stage.cursor.pose().spin])
+      if (stage.time > 29.4) rolls.push([stage.time, stage.cursor.pose().spin])
     }
-    const first = rolls.findIndex(([t, r], i) => i > 0 && Math.abs(t - 30.75) < 0.03 && Math.abs(r - rolls[i - 1]![1]) > 0.5)
-    expect(first).toBeGreaterThan(0)
-    const last = rolls.findIndex(([t]) => t >= 32.3 + 0.02)
+    const [from, till] = [31.8, RAILS.over.till]
+    const first = rolls.findIndex(([t]) => t > from + 0.002)
+    expect(first).toBeGreaterThan(1)
+    expect(Math.abs(rolls[first]![1] - rolls[first - 1]![1])).toBeGreaterThan(5 * Math.abs(rolls[first - 1]![1] - rolls[first - 2]![1]))
+    const last = rolls.findIndex(([t]) => t > till + 0.002)
     expect(rolls[last]![1]).toBe(0)
-    const inShot = rolls.filter(([t]) => t > 30.8 && t < 32.25)
+    const inShot = rolls.filter(([t]) => t > from + 0.002 && t <= till + 0.002)
+    expect(inShot.length).toBeGreaterThanOrEqual(24 * 4)
     expect(inShot.every(([, r]) => r !== 0)).toBe(true)
-    expect(rolls.filter(([t]) => t > 32.32).every(([, r]) => r === 0)).toBe(true)
+    const free = rolls.filter(([t]) => t > till + 0.002 && t <= till + FREE)
+    expect(free.length).toBeGreaterThan(40)
+    expect(free.every(([, r]) => r === 0)).toBe(true)
   })
 })

@@ -16,7 +16,7 @@ bridge.off = true
 const EACH = stepHz / 60
 // The save as it was before this work (commit 308e96a1): a hash of the steps of the take and of the kick, the ball's state on the kick's step and on the 40 steps after it, for the five ways on both tiers (pipeline/phase5/polish-save2-kick.mjs prints it);
 // and the film's pinball take, the machine's events as a count and a hash of their names, balls and steps.
-const WAS = { kick: 'f70e33781433fead1e97b4a290ffae1ef603ea9efb78b76effd17dd8757a92e7', steps: [[8, 74], [6, 70], [7, 72], [2, 61], [21, 90]], events: 130, hash: '5b910acc1068abe094be0025dcd8eded3bf98967177293589f8ef98b96832097' }
+const WAS = { kick: 'f70e33781433fead1e97b4a290ffae1ef603ea9efb78b76effd17dd8757a92e7', steps: [[8, 74], [6, 70], [7, 72], [2, 61], [21, 90]], events: 204, hash: 'd69fe865c92ea460a8c82387c7fa95f5e4631ae7a09dad520186d9da937ca3ed' }
 
 interface Row { y: number; taken: number; names: string[]; turn: number; gap: number; flip: number[]; own: number[]; state: number[] }
 

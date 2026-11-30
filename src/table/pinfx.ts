@@ -108,13 +108,13 @@ export const LIGHT_STEEL: [number, number, number] = [1, 0.46, 0.13]
 export const RAIL = { frames: 60, over: 0.25, across: 36, up: 10, wide: 6, lift: 9, colour: [0.95, 0.1, 0.012] }
 
 // The town catches fire (a trial on `on`): a building burns on its roof from the first strike of a burning ball on it (a strike whose id is the building's or starts with it), or from an event of a kind named for it in `pass` when a burning ball makes it (the garage by `spiral`: the rail carries no strikes after the kick), until the event `out`. `rise` seconds to its size; `tongues` flames on the back `share` of the roof so the sign on its front stays clear, none taller than `tall` of the building's height (at most `most` balls), `wide` across, living `life`; `smoke` thin puffs, `smokeDark` thick, climbing `smokeClimb`; a warm light of `light` over the roof reaching `reach`, which lights its walls and windows. At `out` all go out in one beat: a gust runs from where the ball went at `gust` balls a second, each fire lasts `die` seconds once it reaches it. Over each fire stands a column of dark smoke lit orange from below: `column` broad pieces living `columnLife` seconds, climbing `columnClimb` balls a second, `columnWide` across (half widths, at birth and at death), `columnDark` thick. `embers` embers rise from it at `emberRise` balls a second and drift `emberDrift` to the side, living `emberLife`, `emberWide` across; a few bright, most dim. Seen from above the tongues lie flat, so there they lean `lean` toward the lens and a bed of glowing roof `bed` of the roof across, `bedPower` strong, lies under them.
-export const TOWN = { on: ['street.firehouse', 'street.garage', 'street.police'], pass: { 'street.garage': ['spiral'] } as Record<string, string[]>, out: 'drain', rise: 0.5, tongues: 34, share: 0.55, tall: 0.8, most: 1.5, wide: 0.3, life: 0.55, smoke: 7, smokeLife: 0.5, smokeDark: 0.3, smokeClimb: 1.6, light: 1.3, reach: 3.2, gust: 45, die: 0.3, lean: 1, bed: 0.42, bedPower: 1.1, column: 9, columnLife: 2.2, columnClimb: 2.4, columnWide: [0.3, 0.85], columnDark: 0.6, embers: 14, emberLife: 2, emberRise: [1, 3], emberDrift: 1.2, emberWide: 0.05 }
+export const TOWN = { on: ['street.firehouse', 'street.garage', 'street.police'], pass: { 'street.garage': ['spiral'] } as Record<string, string[]>, out: 'drain', rise: 0.5, tongues: 34, share: 0.55, tall: 0.8, most: 1.5, wide: 0.3, life: 0.55, smoke: 7, smokeLife: 0.5, smokeDark: 0.3, smokeClimb: 1.6, light: 1.3, reach: 3.2, gust: 45, die: 0.3, lean: 1, bed: 0.42, bedPower: 1.1, column: 14, columnLife: 2.2, columnClimb: 2.4, columnWide: [0.7, 1.3], columnDark: 0.85, embers: 14, emberLife: 2, emberRise: [1, 3], emberDrift: 1.2, emberWide: 0.05 }
 
 // The stand. Over `before` film frames, ending `full` frames ahead of the event `at`, the clear ball's fire is taken down to the fire of a ball at rest (under one ball high), so it never lies over what is behind the ball when it comes to a stand; `hold` frames after it that is let go (the ball stands by then). A ball slower than `still` balls a second stands; when it leaves, its fire grows back over `ease` film frames. While it stands a soft white-gold bloom of `bloom` ball radii lies behind it, gone at `bloomGone` balls a second.
 export const CALM = { at: 'flipper-save', before: 6, full: 3, hold: 3, still: 0.3, ease: 4, bloom: 2, bloomGone: 0.6 }
 
-// The comet: from the event `at` (the last shot) the clear ball's fire grows to this: its tongues live `life` times as long, are `wide` times as wide and burn `hot` hotter, `rise` seconds in. Its light on the table is `light` times the fire's and reaches `reach` times as far, its pool on the floor `pool` times as far. Behind its fire lies a dark edge of smoke so that it reads on a pale ground: `fringe` broad pieces, one every `fringeEvery` seconds of the way it came, `fringeLong` balls long, `fringeWide` across (half widths, from the ball to the end), `fringeDark` thick.
-export const COMET = { at: 'last-shot', rise: 0.3, life: 1.6, wide: 2.3, hot: 1, light: 3.2, reach: 2.4, pool: 2.2, fringe: 12, fringeEvery: 0.035, fringeLong: 2.2, fringeWide: [2.4, 3.6], fringeDark: 0.8 }
+// The comet: from the event `at` (the last shot) the clear ball's fire grows to this: its tongues live `life` times as long, are `wide` times as wide and burn `hot` hotter, `rise` seconds in. Its light on the table is `light` times the fire's and reaches `reach` times as far, its pool on the floor `pool` times as far. Behind its fire lies a dark edge of smoke so that it reads on a pale ground: `fringe` broad pieces, one every `fringeEvery` seconds of the way it came, `fringeLong` balls long, `fringeWide` across (half widths, from the ball to the end), `fringeDark` thick. Where its fire lies under the ball's rim a thin dark line just inside the rim keeps the rim readable, `rimLine` strong at the most in each tongue.
+export const COMET = { at: 'last-shot', rise: 0.3, life: 1.6, wide: 2.3, hot: 1, light: 3.2, reach: 2.4, pool: 2.2, fringe: 6, fringeEvery: 0.03, fringeLong: 1.6, fringeWide: [2.4, 3.2], fringeDark: 0.55, coronaOut: 6, rimLine: 0.55 }
 
 // The burst of steam at the firehouse: at every event `at`, for `seconds`. `puffs` white puffs, born over the first `born` seconds, thrown `out` sideways (in the directions `turn`, away from the sign) and `up`, slowed by `drag` a second, `wide` across at birth and at the end, as thick as `level`.
 export const STEAM = { at: 'firehouse-take', seconds: 1.5, puffs: 90, born: 0.45, out: [0.6, 6.5], up: [2, 8], drag: 2.6, wide: [0.3, 1.5], level: 0.5, high: 0.6, turn: [3.3, 6.1] }
@@ -141,7 +141,7 @@ export const BLACKOUT = {
 
 // The reply-all storm at the inbox: from the first of the events `from` before the fire is lit until the last `to` before it, at least `least` seconds.
 // The paper blizzard: `sheets` sheets fly out of the inbox, `burst` of them in the first `burstSeconds` and the rest through the storm; thrown `out` sideways and `up`, slowed by `drag`, then fluttering down at `fall`, swaying `sway` to the side; a sheet is `size` across and long, tumbles `tumble` times a second and lies where it lands until `settle` seconds after the storm, when all fade in `fade` seconds.
-// The lightning: a bolt jumps between two of the cups (the things whose id starts with `cups`) every `every` seconds and at every strike on a cup; it lives `bolt` seconds, is drawn in `pieces` pieces bent by `jag` of its length, arched `arch` of its length upward, `wide` across, from `high` over the floor, with `forks` forks that reach `fork` of its length, and is drawn anew `redraw` times a second.
+// The lightning: a bolt jumps between two of the cups (the things whose id starts with `cups`) every `every` seconds and at every strike on a cup that comes at least `apart` seconds after the last such bolt; every `over`-th bolt, while the camera is within `overNear` balls of its cup, leaves the cups and arcs over the lens, `overClear` balls above it, to a place `overPast` times as far away; such a bolt is `overWide` times as wide, cut into `overPieces` pieces bent by `overJag` of its length, with `overForks` forks `overFork` of its length long; a glow of `flash` balls stands at each end; it lives `bolt` seconds, is drawn in `pieces` pieces bent by `jag` of its length, arched `arch` of its length upward, `wide` across, from `high` over the floor, with `forks` forks that reach `fork` of its length, and is drawn anew `redraw` times a second.
 export const STORM = {
   from: ['inbox-take', 'ball-launch'],
   to: 'ball-gone',
@@ -165,14 +165,28 @@ export const STORM = {
   pieces: 14,
   jag: 0.18,
   arch: 0.25,
-  wide: 0.2,
+  wide: 0.1,
   high: 1.15,
   forks: 4,
   fork: 1.1,
   redraw: 30,
   colour: [0.55, 0.85, 1.7],
-  light: 2.4
+  light: 3.2,
+  apart: 0.09,
+  flash: 1,
+  over: 3,
+  overNear: 9,
+  overPast: 2.2,
+  overClear: 1.2,
+  overWide: 0.55,
+  overPieces: 34,
+  overJag: 0.07,
+  overForks: 7,
+  overFork: 0.3
 }
+
+// The cups answer a hit in the storm: at every strike on a cup (an id that starts with `STORM.cups`) from the storm's start until the first event `until` after it, the lamp in the cup's steel ring flashes for `lamp` seconds and throws `light` on the floor within `reach` balls from `lampHigh` balls up, and coffee splashes over the rim on the side away from the ball: `drops` drops (a soft hit to a hard one), thrown `out` and `up` balls a second, `side` to the sides, falling at `fall`, each `wide` across and drawn out `long` seconds of its flight, from `rim` of the cup's radius out and `tall` pixels over the floor; gone after `life` seconds.
+export const CUP = { until: 'tier-fall', life: 0.5, lamp: 0.16, light: 3.4, reach: 2.6, lampHigh: 0.2, lampColour: [1, 0.84, 0.58], lampWide: 0.85, drops: [3, 7], out: [1, 4.4], side: 1.3, up: [2.5, 7.5], fall: 26, wide: [0.04, 0.12], long: 0.075, rim: 0.85, tall: 84, coffee: [0.1, 0.045, 0.018], foam: [0.42, 0.27, 0.14] }
 
 // The fireworks of the riot. Over the roofs: one at every `tenth` strike after the event `from` (the riot), `most` of them at most and none before it (none at all now: no coloured firework stands over the burning town), at a place over the tier the strike was on, `high` over its floor, after a rocket has climbed for `climb` seconds. And a burning steel ball bursts into one where it goes (`gone`). Each has `stars` stars thrown `out`, slowed by `drag`, falling at `fall`, living `seconds`, `wide` across and drawn `long` seconds of their speed long, in one of `colours`; its flash lights the table by `light`. At `gone` no stars are drawn (the pinball scene's own burst is the burst there): `embers` embers leave the place instead, thrown `emberOut` sideways and `emberUp` upward, falling at `emberFall`, living `emberLife` seconds, `emberWide` across and drawn `emberLong` seconds of their speed long, so they arc, fall and die; no two are a size (many small, a few large) and they are nearly round.
 export const WORKS = {
