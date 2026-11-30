@@ -16,6 +16,7 @@ import { roomDimNow, roomLightNow } from '../roomlight'
 import type { Kit } from '../props'
 import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands } from './stands'
+import { nearArrow } from './arrow'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamPlates, slamRubble, slabOf, trench, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
@@ -349,7 +350,9 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       raft.boxes = m
       raft.group.add(m)
     }
-    if (raft.puffs.length) raft.group.add(order(new THREE.Mesh(keep(puffGeometry(raft.puffs)), puff), 46.2))
+    // No smoke or dust of the wreck over a resting arrow: smoke keeps rising for good, dust is gone in a second and a half.
+    const puffs = raft.puffs.filter((p) => !nearArrow(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.born, p.size * 0.5, p.smoke ? Infinity : p.born + 90))
+    if (puffs.length) raft.group.add(order(new THREE.Mesh(keep(puffGeometry(puffs)), puff), 46.2))
     if (raft.lumps.length) {
       const m = new THREE.InstancedMesh(stone, lit, raft.lumps.length)
       raft.lumps.forEach((l, i) => { const k = 0.32 + 0.68 * l.pale; m.setColorAt(i, col.setRGB(CHAR[0] + (CERAMIC[0] - CHAR[0]) * k, CHAR[1] + (CERAMIC[1] - CHAR[1]) * k, CHAR[2] + (CERAMIC[2] - CHAR[2]) * k)) })

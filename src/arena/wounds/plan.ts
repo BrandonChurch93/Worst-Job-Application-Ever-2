@@ -7,6 +7,7 @@ import { slabAt } from '../lava/slabs'
 import { pushClear } from '../clear'
 import { PAGE } from '../layout'
 import { SOLID } from '../../boss/tune'
+import { nearArrow, offArrow } from './arrow'
 
 export const fps = SCENE.fps
 const HOME = { x: 960, y: 548 } as const
@@ -132,7 +133,10 @@ export function wedgesOf(o: Hole, n: number): Wedge[] {
     const tip = span(WOUND.wedge.tip, h(o.id, 60 + j, 302))
     const wide = Math.min(long * 1.5, ((6.283 * o.r) / count) * (0.62 + 0.4 * h(o.id, 80 + j, 302)))
     const thick = span(WOUND.wedge.thick, h(o.id, 100 + j, 302)) * (big ? 1 : 0.5)
-    out.push({ hole: n, x: p.x + Math.cos(outward) * long * Math.cos(tip), y: p.y + Math.sin(outward) * long * Math.cos(tip), out: outward, long, wide, thick, tip, turn: 0.5 * (h(o.id, 120 + j, 302) - 0.5), shade: 0.62 + 0.38 * h(o.id, 140 + j, 302), slab: o.slab })
+    const wx = p.x + Math.cos(outward) * long * Math.cos(tip), wy = p.y + Math.sin(outward) * long * Math.cos(tip)
+    // No lifted piece where the arrow rests afterwards.
+    if (nearArrow(wx + PAGE.w / 2, PAGE.h / 2 - wy, o.born, long * 0.5)) continue
+    out.push({ hole: n, x: wx, y: wy, out: outward, long, wide, thick, tip, turn: 0.5 * (h(o.id, 120 + j, 302) - 0.5), shade: 0.62 + 0.38 * h(o.id, 140 + j, 302), slab: o.slab })
   }
   return out
 }
@@ -140,10 +144,14 @@ export function wedgesOf(o: Hole, n: number): Wedge[] {
 // Where a thrown piece may rest, in page px: on the page, and never on the ground the arena keeps clear for the arrow's last stand.
 // The box round the health bar (the boss helper's, page px) and a margin: nothing thrown comes to rest in it and no plate lifts in it.
 export const overBar = (px: number, py: number, more = 24): boolean => px > SOLID.bar[0] - more && px < SOLID.bar[2] + more && py < SOLID.bar[3] + more
-function rest(px: number, py: number, salt: number): { x: number; y: number } {
+function rest(px: number, py: number, salt: number, born: number): { x: number; y: number } {
+  const inside = (q: { x: number; y: number }) => ({ x: Math.min(PAGE.w - 8, Math.max(8, q.x)), y: Math.min(PAGE.h - 8, Math.max(8, q.y)) })
   if (overBar(px, py)) py = SOLID.bar[3] + 24 + (salt % 7) * 9
-  const c = pushClear(Math.min(PAGE.w - 8, Math.max(8, px)), Math.min(PAGE.h - 8, Math.max(8, py)), 14, salt % 2 === 0)
-  return { x: Math.min(PAGE.w - 8, Math.max(8, c.x)), y: Math.min(PAGE.h - 8, Math.max(8, c.y)) }
+  // Nor where the arrow rests from then on.
+  const free = inside(offArrow(px, py, born, 14))
+  let at = inside(pushClear(free.x, free.y, 14, salt % 2 === 0))
+  for (let k = 0; k < 3 && nearArrow(at.x, at.y, born, 0); k++) at = inside(offArrow(at.x, at.y, born, 14 + 10 * k))
+  return at
 }
 // A thrown piece: where it starts, where it comes to rest and stays, its size, the seconds it is in the air and how high it goes.
 export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number }
@@ -158,7 +166,7 @@ export function rubbleOf(o: Hole, n: number): Lump[] {
     const a = o.dir + (big ? 6.283 * (h(o.id, 50 + j, 303) - 0.5) * (0.45 + 0.55 * h(o.id, 70 + j, 303)) : R.spread * 2 * (h(o.id, 50 + j, 303) - 0.5))
     const far = o.r * o.long * span(R.far, u * u) * (big ? 1 : 1.5)
     const x = o.x + Math.cos(a) * far, y = o.y + Math.sin(a) * far
-    const { x: px, y: py } = rest(x + PAGE.w / 2, PAGE.h / 2 - y, j)
+    const { x: px, y: py } = rest(x + PAGE.w / 2, PAGE.h / 2 - y, j, o.born)
     out.push({
       hole: n, born: o.born, x0: o.x, y0: o.y, x: lx(px), y: ly(py), size: span(big ? R.size : R.chip, h(o.id, 90 + j, 303) ** 1.6), flat: 0.45 + 0.5 * h(o.id, 110 + j, 303),
       air: span(R.air, u), high: span(R.high, h(o.id, 130 + j, 303)) * (big ? 1 : 0.3), spin: 4 + 14 * h(o.id, 150 + j, 303), turn: 6.283 * h(o.id, 170 + j, 303), pale: h(o.id, 190 + j, 303), slab: slabOf(px, py)
@@ -273,7 +281,7 @@ export function slamPlates(hole: number): Wedge[] {
       const k = p.w / S.wide
       const long = span(P.long, h(n, 4 + i, 362)) * (0.6 + 0.4 * k), tip = span(WOUND.wedge.tip, h(n, 5 + i, 363)) * (0.55 + 0.45 * k)
       const x = p.x + nx * (p.w / 2 + long * Math.cos(tip)), y = p.y + ny * (p.w / 2 + long * Math.cos(tip))
-      if (!inPage(x, y, 4) || overBar(x + PAGE.w / 2, PAGE.h / 2 - y, 40)) continue
+      if (!inPage(x, y, 4) || overBar(x + PAGE.w / 2, PAGE.h / 2 - y, 40) || nearArrow(x + PAGE.w / 2, PAGE.h / 2 - y, SLAM_AT.frame, long * 0.6)) continue
       out.push({ hole, x, y, out: Math.atan2(ny, nx), long, wide: span(P.wide, h(n, 6 + i, 364)) * (0.6 + 0.4 * k), thick: span(P.thick, h(n, 7 + i, 365)), tip, turn: 0.3 * (h(n, 8 + i, 366) - 0.5), shade: 0.5 + 0.5 * h(n, 9 + i, 367), slab: slabOf(p.x + PAGE.w / 2, PAGE.h / 2 - p.y) })
     }
   })
@@ -285,7 +293,7 @@ export function slamRubble(hole: number): Lump[] {
   return Array.from({ length: T.count }, (_, j) => {
     const u = h(j, 1, 370), a = 6.283 * h(j, 2, 370)
     const far = span(T.far, u ** 1.5)
-    const { x: px, y: py } = rest(SLAM_AT.x + Math.cos(a) * far + PAGE.w / 2, PAGE.h / 2 - (SLAM_AT.y + Math.sin(a) * far), j)
+    const { x: px, y: py } = rest(SLAM_AT.x + Math.cos(a) * far + PAGE.w / 2, PAGE.h / 2 - (SLAM_AT.y + Math.sin(a) * far), j, SLAM_AT.frame)
     return { hole, born: SLAM_AT.frame, x0: SLAM_AT.x + Math.cos(a) * 60, y0: SLAM_AT.y + Math.sin(a) * 60, x: lx(px), y: ly(py), size: span(T.size, h(j, 3, 370) ** 1.7), flat: 0.45 + 0.5 * h(j, 4, 370), air: span(R.air, u) * 1.3, high: span(R.high, h(j, 5, 370)), spin: 4 + 14 * h(j, 6, 370), turn: 6.283 * h(j, 7, 370), pale: h(j, 8, 370), slab: slabOf(px, py) }
   })
 }
@@ -328,7 +336,7 @@ export function trenchRubble(line: readonly Station[]): Lump[] {
     const u = h(i, 2, 350)
     const far = s.half + span(T.thrown, u * u)
     const along = 30 * (h(i, 3, 350) - 0.5)
-    const at = rest(s.x + side * s.nx * far - s.ny * along + PAGE.w / 2, PAGE.h / 2 - (s.y + side * s.ny * far + s.nx * along), i)
+    const at = rest(s.x + side * s.nx * far - s.ny * along + PAGE.w / 2, PAGE.h / 2 - (s.y + side * s.ny * far + s.nx * along), i, s.born)
     const x = lx(at.x), y = ly(at.y)
     return { hole: -1, born: s.born, x0: s.x, y0: s.y, x, y, size: span(T.chip, h(i, 4, 350) ** 1.8), flat: 0.45 + 0.5 * h(i, 5, 350), air: span(R.air, u), high: span(R.high, h(i, 6, 350)) * 0.4, spin: 4 + 14 * h(i, 7, 350), turn: 6.283 * h(i, 8, 350), pale: h(i, 9, 350), slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y) }
   })
