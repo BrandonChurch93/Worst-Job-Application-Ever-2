@@ -192,6 +192,8 @@ describe('the wounds of the boss arena in the film', () => {
       const long = Math.hypot(c.pts[2]!.x - c.pts[0]!.x, c.pts[2]!.y - c.pts[0]!.y)
       expect(long).toBeGreaterThan(5)
       expect(long).toBeLessThanOrEqual(WOUND.trench.molten.strand[1] + 0.01)
+      // None of it within 60 px of a place the arrow rests at after the beam.
+      for (const p of c.pts) expect(nearArrow(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, c.born)).toBe(false)
       for (const p of c.pts) { expect(p.w).toBeGreaterThan(0.6); expect(p.w).toBeLessThanOrEqual(WOUND.trench.molten.thick[1]) }
     }
     for (const c of m) {
@@ -446,5 +448,17 @@ describe('the wounds of the boss arena in the film', () => {
       else expect(end).toEqual({ x, y, z: 0 })
       expect(end.z).toBe(0)
     }
+  })
+  it('keeps every glowing fissure of the slam well off the places the arrow rests at afterwards', () => {
+    // (The Builder, 9:14 AM MT: the glowing fissure of the slam under the arrow at 8252. A dry crack keeps the arrow's gap; a glowing one keeps ARROW.hot more.)
+    let least = Infinity
+    for (const c of slamCracks()) {
+      if (c.hot <= 0) continue
+      for (const a of arrowHalts()) {
+        if (a.to < c.born) continue
+        for (const p of c.pts) least = Math.min(least, Math.hypot(p.x + PAGE.w / 2 - a.x, PAGE.h / 2 - p.y - a.y) - p.w / 2 - a.gap)
+      }
+    }
+    expect(least).toBeGreaterThanOrEqual(ARROW.hot - 6)
   })
 })

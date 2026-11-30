@@ -230,12 +230,14 @@ function arcs(out: Crack[], seed: number, at: (angle: number, i: number) => { x:
 // No crack runs under the arrow where it rests afterwards: there the crack bends round the clear ground and lies beside it.
 function beside(c: Crack): Crack {
   const pts = c.pts.map((p) => ({ ...p, x: p.x + PAGE.w / 2, y: PAGE.h / 2 - p.y }))
+  // A glowing one keeps further off than a dry one.
+  const more = c.hot > 0 ? ARROW.hot : 0
   for (const a of arrowHalts()) {
     if (a.to < c.born) continue
     // The crack's nearest point to the halt, and the side of the halt it passes on.
     let near = Infinity, at = 0
     pts.forEach((p, i) => { const d = Math.hypot(p.x - a.x, p.y - a.y) - p.w / 2; if (d < near) { near = d; at = i } })
-    const need = a.gap + 4
+    const need = a.gap + 4 + more
     if (near >= need) continue
     const p = pts[at]!, m = Math.hypot(p.x - a.x, p.y - a.y)
     const q = pts[Math.min(pts.length - 1, at + 1)]!, r = pts[Math.max(0, at - 1)]!, t = Math.hypot(q.x - r.x, q.y - r.y) || 1
@@ -251,7 +253,7 @@ function beside(c: Crack): Crack {
     }
   }
   // Whatever is still inside a gap is moved straight out of it.
-  return { ...c, pts: pts.map((p) => { const q = offArrow(p.x, p.y, c.born, p.w / 2); return { ...p, x: lx(q.x), y: ly(q.y) } }) }
+  return { ...c, pts: pts.map((p) => { const q = offArrow(p.x, p.y, c.born, p.w / 2 + more); return { ...p, x: lx(Math.min(PAGE.w - 4, Math.max(4, q.x))), y: ly(Math.min(PAGE.h - 4, Math.max(4, q.y))) } }) }
 }
 // The cracks round a hole: a broken ring outside its rim and rays that run out from it, forking as they go.
 export function cracksOf(o: Hole): Crack[] {
@@ -459,6 +461,8 @@ export function trenchMolten(line: readonly Station[]): Crack[] {
           const dx = ex / el, dy = ey / el
           const kink = (h(seed, side, 395) - 0.5) * 0.5 * long
           const mid = { x: x + dx * long * 0.5 - dy * kink, y: y + dy * long * 0.5 + dx * kink }
+          // Nothing molten under or beside a resting arrow (the Builder: no crack of mine within 60 px of it in any row).
+          if ([[x, y], [mid.x, mid.y], [x + dx * long, y + dy * long]].some(([qx, qy]) => nearArrow(qx! + PAGE.w / 2, PAGE.h / 2 - qy!, s.born, w))) return mid
           out.push({ pts: [{ x, y, w: w * 0.55 }, { x: mid.x, y: mid.y, w }, { x: x + dx * long, y: y + dy * long, w: w * 0.45 }], born: s.born + 2, hot: 1, cool: M.cool, kept: M.kept, glow: 3 })
           return mid
         }
