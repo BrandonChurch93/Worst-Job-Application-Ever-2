@@ -114,18 +114,19 @@ export const whip = (u: number, round: number): { k: number; glare: number } => 
 }
 
 // The film's shots, cut one to the next: one table. A row begins `from` seconds after its mark and lasts until the next row; a row without keys is the one-take path. Each lasts 12 frames or more.
-export interface Row { name: string; after: 'arms' | 'fire'; from: number; view: ViewName; a?: Key; b?: Key; ease?: 'smooth' | 'square' | 'out' | 'in' | 'lift'; tilt?: number; dive?: boolean; sharp?: readonly [number, number, number]; open?: number; room?: number; dusk?: readonly [number, number]; glass?: number; fade?: readonly string[] }
+export interface Row { name: string; after: 'arms' | 'fire'; from: number; view: ViewName; a?: Key; b?: Key; ease?: 'smooth' | 'square' | 'out' | 'in' | 'lift'; tilt?: number; swing?: number; near?: { by: number; over: number; at: V3 }; dive?: boolean; sharp?: readonly [number, number, number]; open?: number; room?: number; dusk?: readonly [number, number]; glass?: number; fade?: readonly string[] }
 const wider = (k: Key, by: number): Key => ({ ...k, tall: k.tall * by })
+const UPRIGHT = -95
 const APART: Key = { at: [392, 92, 30], az: -245, el: 42, tall: 600, fov: 50 }
 const ROWS: Row[] = [
   { name: 'dive', after: 'arms', from: 0, view: 'charge', dive: true, fade: ['pane.0', 'pane.1'] },
   { name: 'face', after: 'arms', from: 0.5, view: 'charge', a: wider(CAMERA.charge, 1.12), b: wider(CAMERA.charge, 0.92), glass: 0.2, fade: ['pane.0', 'pane.1'] },
   { name: 'wide', after: 'arms', from: 1.9, view: 'charge', a: { at: [0, 0, 116], az: -318, el: -8.4, tall: 380, fov: 60 }, b: { at: [0, 0, 84], az: -314, el: -8.4, tall: 240, fov: 60 }, room: 0.2, fade: ['pane.0', 'pane.1'] },
-  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: { at: palms(150, 0, 62), az: -216, el: 16, tall: 620, fov: 58 }, b: { at: palms(150, 0, 66), az: -218, el: 17, tall: 740, fov: 58 }, ease: 'out', sharp: [150, 1, 52], open: 0.3, dusk: [0.2, 5 / 60], glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.1', 'shards'] },
+  { name: 'behind', after: 'fire', from: 0, view: 'fire', a: { at: palms(150, 0, 62), az: -216, el: 16, tall: 620, fov: 58 }, b: { at: palms(150, 0, 66), az: -218, el: 17, tall: 740, fov: 58 }, ease: 'out', near: { by: 0.3, over: 8 / 60, at: palms(90, 0, 5) }, sharp: [150, 1, 52], open: 0.3, dusk: [0.2, 5 / 60], glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.1', 'shards'] },
   { name: 'room', after: 'fire', from: 26 / 60, view: 'fire', a: { at: palms(130, 35, 135), az: 97, el: 8, tall: 520, fov: 44 }, b: { at: palms(120, 35, 127), az: 97, el: 8, tall: 480, fov: 44 }, ease: 'in', glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.1', 'shards'] },
   { name: 'hit', after: 'fire', from: 92 / 60, view: 'fire', a: { at: [392, 92, 40], az: 72, el: 21, tall: 500, fov: 50 }, b: { at: [392, 92, 40], az: 66, el: 23, tall: 540, fov: 50 }, sharp: [392, 92, 40], open: 0.3, glass: 0.25, fade: ['pane.1'] },
   { name: 'apart', after: 'fire', from: 141 / 60, view: 'fire', a: { at: [392, 92, 30], az: -240, el: 38, tall: 560, fov: 50 }, b: APART, sharp: [392, 92, 30], open: 0.3, glass: 0.25, fade: ['pane.1'] },
-  { name: 'rise', after: 'fire', from: CAMERA.climb[0], view: 'end', a: APART, b: { at: CAMERA.top.at, az: CAMERA.top.az, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift', tilt: 4.5, glass: 0.25, fade: ['pane.1'] },
+  { name: 'rise', after: 'fire', from: CAMERA.climb[0], view: 'end', a: APART, b: { at: CAMERA.top.at, az: UPRIGHT, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'lift', tilt: 4.5, swing: 3, glass: 0.25, fade: ['pane.1'] },
   { name: 'top', after: 'fire', from: CAMERA.climb[1], view: 'above' }
 ]
 // `live`: the live site takes the rows after the fire as the film does, for a hold, a click and the blast that goes by itself; before the fire it keeps its one take, and its rise ends as the visitor gets the arrow back (`climbOf`).
@@ -161,10 +162,13 @@ function cutAt(t: number, f: number, frames: number, fired: boolean, whole: numb
   const b = keyAt(row.b ?? row.a)
   if (row.ease === 'lift') {
     const up = smooth(u)
-    const r = mixRig(a, b, up, soon(up, CAMERA.lift), row.tilt ? late(up, row.tilt) : soon(up, CAMERA.lift), up, soon(up, CAMERA.lift))
+    const r = mixRig(a, b, up, soon(up, CAMERA.lift), row.tilt ? late(up, row.tilt) : soon(up, CAMERA.lift), up, soon(up, row.swing ?? CAMERA.lift))
     return { rig: { ...lens({ ...r, tall: r.tall * (1 + CAMERA.wide * Math.sin(Math.PI * up)) }), ...(row.fade ? { faded: 1 - smooth(u * 1.6 - 0.6) } : {}) }, view: row.view }
   }
-  return { rig: lens({ at: [lerp(a.at[0], b.at[0], k), lerp(a.at[1], b.at[1], k), lerp(a.at[2], b.at[2], k)], az: lerp(a.az, b.az, k), el: lerp(a.el, b.el, k), tall: lerp(a.tall, b.tall, k), fov: lerp(a.fov, b.fov, k) }), view: row.view }
+  const near = row.near ? (1 - clamp((now - row.from) / row.near.over)) ** 2 : 0
+  const to = row.near ? keyAt({ ...row.a, at: row.near.at }).at : a.at
+  const mark = (i: 0 | 1 | 2): number => lerp(lerp(a.at[i], b.at[i], k), to[i], near)
+  return { rig: lens({ at: [mark(0), mark(1), mark(2)], az: lerp(a.az, b.az, k), el: lerp(a.el, b.el, k), tall: lerp(a.tall, b.tall, k) * (1 - (row.near?.by ?? 0) * near), fov: lerp(a.fov, b.fov, k) }), view: row.view }
 }
 
 export function finishRig(time: number, m: Marks, row = time): { rig: Rig; view: ViewName; shake: [number, number]; glare: number } {
@@ -216,13 +220,14 @@ function pathRig(time: number, m: Marks): { rig: Rig; view: ViewName; shake: [nu
     rig = mixRig(rig, keyAt(CAMERA.blast), kick > 0 ? ease(f, kick, kick + span) : 1 - (1 - clamp(f / span)) ** 3)
     const rise = cutting(m) ? climbOf(m) : CAMERA.rise
     const up = ease(f, rise[0], rise[1])
-    rig = mixRig(rig, TOP, up, soon(up, CAMERA.lift), soon(up, CAMERA.lift), up, soon(up, CAMERA.lift))
+    const top = cutting(m) ? { ...TOP, az: UPRIGHT } : TOP
+    rig = mixRig(rig, top, up, soon(up, CAMERA.lift), soon(up, CAMERA.lift), up, soon(up, CAMERA.lift))
     if (up > 0 && up < 1) rig = { ...rig, tall: rig.tall * (1 + CAMERA.wide * Math.sin(Math.PI * up)) }
     const turn = cutting(m) ? glide((f - rise[1]) / CAMERA.climbTurn, CAMERA.ramp) : glide((f - rise[1] - CAMERA.hold) / CAMERA.turn, CAMERA.ramp)
     if (turn > 0) {
       const to = soon(turn, CAMERA.lift)
       const tall = Math.exp(lerp(Math.log(TOP.tall), Math.log(ABOVE.tall), late(turn, CAMERA.lift)))
-      rig = { at: [lerp(TOP.at[0], ABOVE.at[0], to), lerp(TOP.at[1], ABOVE.at[1], to), 0], az: lerp(TOP.az, ABOVE.az, turn), el: 90, tall, fov: ABOVE.fov }
+      rig = { at: [lerp(TOP.at[0], ABOVE.at[0], to), lerp(TOP.at[1], ABOVE.at[1], to), 0], az: lerp(top.az, ABOVE.az, turn), el: 90, tall, fov: ABOVE.fov }
     }
     if (f > kick) {
       view = f < rise[0] ? 'blast' : up < 1 ? 'end' : 'above'
