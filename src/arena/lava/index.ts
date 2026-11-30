@@ -55,7 +55,7 @@ export const LAVA = {
     // the first of these px of his feet and whole from the second, so that it never lies over him. Each pulse also throws `sparks`
     // small sparks low along the floor with the ring (how high they are thrown, px a second; their sizes, px); a spark leaves no
     // blot. `him`: the height of his middle over the floor, px, for the line of sight the dust keeps thin.
-    wave: { out: 1.9, crest: 110, trail: 50, back: 0.42, puff: [46, 120] as readonly [number, number], squat: 0.78, skirt: 0.4, dust: 0.95, band: 130, thins: 0.62, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
+    wave: { out: 1.9, crest: 150, trail: 60, back: 0.42, puff: [44, 84] as readonly [number, number], squat: 0.5, wall: [38, 92] as readonly [number, number], skirt: 0.4, dust: 0.95, band: 130, thins: 0.62, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
     // tail: the most a thrown drop is drawn out along its flight, in radii: a round head with a short tail, never a streak.
     tail: 3.2
   },
@@ -193,13 +193,15 @@ const crossings = (from: Pt, to: Pt): Pt[] => {
   }
   return out
 }
-const inBar = (p: Pt): boolean => p.x > LAVA.bar.x0 && p.x < LAVA.bar.x1 && p.y > LAVA.bar.y0 && p.y < LAVA.bar.y1
+// `room`: px kept beside the bar as well, for the jet's own width.
+const inBar = (p: Pt, room = 0): boolean => p.x > LAVA.bar.x0 - room && p.x < LAVA.bar.x1 + room && p.y > LAVA.bar.y0 && p.y < LAVA.bar.y1
 
 // Whether a jet may stand: clear of the bar, the middle, the Submit button and the arrow, from its foot to its head.
 export function jetIsClear(g: Geyser, arrow: (frame: number) => Pt | null = arrowAt): boolean {
   const c = GEYSERS.clear
   const head = headOf(g)
-  for (let k = 0; k <= 12; k++) if (inBar({ x: g.x + ((head.x - g.x) * k) / 12, y: g.y + ((head.y - g.y) * k) / 12 })) return false
+  // The whole body of the jet, not its middle line only: twice its width kept beside the bar, wherever the arrow's path puts it.
+  for (let k = 0; k <= 20; k++) if (inBar({ x: g.x + ((head.x - g.x) * k) / 20, y: g.y + ((head.y - g.y) * k) / 20 }, g.width * 2)) return false
   if (g.x < 30 || g.x > 1890 || g.y < 30 || g.y > 1050) return false
   if (toSegment(BOSS_HOME, g, head) < c.middle) return false
   if (toSegment({ x: ARENA.slot.x, y: ARENA.slot.y }, g, head) < c.slot) return false
@@ -1121,12 +1123,13 @@ function waveStuff(seed: number): THREE.ShaderMaterial {
       void main() {
         float arc = vRim.x * max( uRing.z, 60.0 );
         float up = vRim.y;
-        float front = smoothstep( 0.8, 0.95, up ) * ( 1.0 - smoothstep( 0.965, 1.0, up ) );
-        float n = lavaFbm( vec2( arc / 70.0 + uSeed * 2.0, up * 5.0 - uTime * 0.8 ) );
+        float front = smoothstep( 0.72, 0.93, up ) * ( 1.0 - smoothstep( 0.965, 1.0, up ) );
+        // Streaks that run the way the ring runs: the floor behind the front reads as swept.
+        float n = lavaFbm( vec2( arc / 16.0 + uSeed * 2.0, up * 1.3 - uTime * 0.5 ) );
         // Dust on the floor: thickest right behind the front, thinning to nothing behind it.
-        float a = uRing.w * ${W.dust.toFixed(3)} * 0.8 * pow( up, 2.6 ) * ( 1.0 - smoothstep( 0.95, 1.0, up ) ) * ( 0.3 + 0.7 * n );
-        vec3 c = mix( vec3( 0.2, 0.16, 0.13 ), vec3( 0.42, 0.35, 0.29 ), n ) * ( 0.35 + 0.65 * uDim );
-        vec3 hot = vec3( 2.4, 1.0, 0.16 ) * front * ( 0.35 + 0.65 * lavaFbm( vec2( arc / 26.0, uTime * 3.0 ) ) ) * uRing.w;
+        float a = uRing.w * ${W.dust.toFixed(3)} * pow( up, 1.8 ) * ( 1.0 - smoothstep( 0.95, 1.0, up ) ) * ( 0.25 + 0.75 * smoothstep( 0.25, 0.7, n ) );
+        vec3 c = mix( vec3( 0.09, 0.07, 0.055 ), vec3( 0.34, 0.28, 0.22 ), n ) * ( 0.35 + 0.65 * uDim );
+        vec3 hot = vec3( 3.0, 1.35, 0.22 ) * front * ( 0.35 + 0.65 * lavaFbm( vec2( arc / 26.0, uTime * 3.0 ) ) ) * uRing.w;
         float shown = smoothstep( ${W.clear[0].toFixed(1)}, ${W.clear[1].toFixed(1)}, uRing.z );
         a *= shown;
         hot *= shown;
@@ -1148,6 +1151,73 @@ function waveStuff(seed: number): THREE.ShaderMaterial {
 const PUFF_NEAR = [0.3, 0.7] as const
 // Between the lens and him: the cosine of the angle off the line of sight to him at which a nearer puff begins to thin and at which it is thinnest, and how much of it goes.
 const PUFF_VEIL = [0.9, 0.975, 0.85] as const
+// The front of a ring of dust: one low wall that stands on its front line all the way round, with a billowed top, dark at its base and
+// pale where its top catches the light, hot at its foot. It is what gives the ring an edge that runs; the puffs are the dust it leaves behind.
+function wallStuff(seed: number): THREE.ShaderMaterial {
+  const W = LAVA.answer.wave
+  return new THREE.ShaderMaterial({
+    uniforms: { uRing: { value: new THREE.Vector4(0, 0, 1, 0) }, uTime: { value: 0 }, uSeed: { value: seed }, uDim: { value: 1 }, uHigh: { value: W.wall[0] }, uHim: { value: new THREE.Vector3() } },
+    vertexShader: /* glsl */ `
+      attribute vec3 aRim;
+      uniform vec4 uRing;
+      uniform float uSeed, uHigh;
+      uniform vec3 uHim;
+      varying vec3 vRim;
+      varying float vKeep;
+      void main() {
+        float ang = aRim.x, up = aRim.y;
+        vec2 dir = vec2( cos( ang ), sin( ang ) );
+        float wob = 1.0 + 0.05 * sin( ang * 5.0 + uSeed ) + 0.035 * sin( ang * 11.0 - uSeed * 2.3 ) + 0.02 * sin( ang * 23.0 + uSeed * 5.1 );
+        float tall = uHigh * ( 0.8 + 0.2 * sin( ang * 9.0 + uSeed * 1.7 ) );
+        // It curls over a little the way it runs.
+        vec3 p = vec3( uRing.xy + dir * uRing.z * wob * ( 1.0 + 0.05 * up * up ), 1.2 + up * tall );
+        // What stands leans as the pillars do.
+        p.xy += ( vec2( ${ARENA.leanX.toFixed(5)}, ${ARENA.lean.toFixed(5)} ) - p.xy / ${EYE.toFixed(1)} ) * p.z;
+        vRim = aRim;
+        vec4 c4 = modelViewMatrix * vec4( p, 1.0 );
+        vec3 c = c4.xyz / c4.w;
+        vec4 h4 = modelViewMatrix * vec4( uHim, 1.0 );
+        vec3 him = h4.xyz / h4.w;
+        // Never a sheet over the lens, and never across him: where it stands nearer the lens than he does and close to the line of sight to him it thins to a veil.
+        float between = smoothstep( ${PUFF_VEIL[0].toFixed(3)}, ${PUFF_VEIL[1].toFixed(3)}, dot( normalize( c ), normalize( him ) ) ) * step( length( c ), length( him ) );
+        float share = projectionMatrix[ 3 ][ 3 ] == 0.0 ? tall * projectionMatrix[ 1 ][ 1 ] / max( - c.z, 1e-3 ) : 0.0;
+        vKeep = ( 1.0 - ${PUFF_VEIL[2].toFixed(3)} * between ) * ( 1.0 - smoothstep( 0.22, 0.55, share ) );
+        gl_Position = projectionMatrix * vec4( c, 1.0 );
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec4 uRing;
+      uniform float uTime, uSeed, uDim;
+      varying vec3 vRim;
+      varying float vKeep;
+      ${NOISE}
+      void main() {
+        float arc = vRim.x * max( uRing.z, 60.0 );
+        float up = vRim.y;
+        float big = lavaFbm( vec2( arc / 60.0 + uSeed, uTime * 1.1 ) );
+        float fine = lavaFbm( vec2( arc / 22.0 - uSeed * 2.0, up * 2.2 - uTime * 1.6 ) );
+        // Its top is a line of billows.
+        float top = 0.42 + 0.55 * big;
+        float body = 1.0 - smoothstep( top - 0.16, top, up + 0.14 * ( fine - 0.5 ) );
+        float shown = smoothstep( ${W.clear[0].toFixed(1)}, ${W.clear[1].toFixed(1)}, uRing.z ) * uRing.w * vKeep;
+        float a = body * ( 0.74 + 0.26 * fine ) * ${W.dust.toFixed(3)} * shown;
+        float rise = clamp( up / max( top, 1e-3 ), 0.0, 1.0 );
+        vec3 c = mix( vec3( 0.075, 0.055, 0.04 ), vec3( 0.58, 0.48, 0.37 ), smoothstep( 0.25, 1.0, rise ) * ( 0.55 + 0.45 * fine ) ) * ( 0.45 + 0.55 * uDim );
+        // Sparks and heat at its foot, where it tears along the floor.
+        vec3 hot = vec3( 3.4, 1.5, 0.26 ) * pow( 1.0 - clamp( up / 0.55, 0.0, 1.0 ), 2.2 ) * ( 0.45 + 0.55 * lavaFbm( vec2( arc / 14.0, uTime * 4.0 ) ) ) * shown;
+        if ( a < 0.004 && hot.r < 0.01 ) discard;
+        gl_FragColor = vec4( c * a + hot, a );
+      }`,
+    transparent: true,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    depthWrite: false,
+    toneMapped: false,
+    fog: false,
+    side: THREE.DoubleSide
+  })
+}
 // A puff of dust: soft to its edge on every side, rolling, lit warm from below. Three cards crossed, so it is a body from any lens.
 function puffStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -1185,7 +1255,7 @@ function puffStuff(): THREE.ShaderMaterial {
         float r = length( p ) + ( n - 0.5 ) * 0.6;
         // The crest (vOwn.b near 1) is a body with a billowed outline; what trails it is thinner and softer.
         float crest = smoothstep( 0.4, 0.9, vOwn.b );
-        float dens = 1.0 - smoothstep( mix( 0.2, 0.5, crest ), 0.95, r );
+        float dens = 1.0 - smoothstep( mix( 0.2, 0.62, crest ), mix( 0.95, 0.86, crest ), r );
         float a = dens * mix( 0.45 + 0.55 * n, 0.72 + 0.28 * n, crest ) * vOwn.r * vNear;
         if ( a < 0.004 ) discard;
         // Dark at its base and in its folds, so that it stands against a pale floor and a grey sky; the tops of its billows pale where the
@@ -1378,6 +1448,17 @@ export function makeLava(seed: number): Lava {
     standing.add(m)
     return m
   })
+  // The wall of dust that stands on each ring's front.
+  const walls = waves.map((_, n) => {
+    const m = new THREE.Mesh(waveGeo, wallStuff(hash(seed, n, 231) * 40))
+    m.name = `arena-lava-wave-wall-${n}`
+    m.frustumCulled = false
+    m.renderOrder = 11.05
+    m.userData.order = 11.05
+    m.visible = false
+    standing.add(m)
+    return m
+  })
   // Their dust: soft puffs round each ring.
   const WAVE = LAVA.answer.wave
   const dustGeo = new THREE.BufferGeometry()
@@ -1519,12 +1600,18 @@ export function makeLava(seed: number): Lava {
     {
       const W = LAVA.answer.wave, now = wavesAt(frame)
       waves.forEach((m) => (m.visible = false))
+      walls.forEach((m) => (m.visible = false))
       for (const w of now) {
-        const m = waves[w.n]!, u = (m.material as THREE.ShaderMaterial).uniforms
-        m.visible = w.k > 0.01
-        u.uRing!.value.set(wx(w.x), wy(w.y), w.r, w.k)
-        u.uTime!.value = (frame - POWER_BURST) / SCENE.fps
-        u.uDim!.value = roomDimNow()
+        for (const m of [waves[w.n]!, walls[w.n]!]) {
+          const u = (m.material as THREE.ShaderMaterial).uniforms
+          m.visible = w.k > 0.01
+          u.uRing!.value.set(wx(w.x), wy(w.y), w.r, w.k)
+          u.uTime!.value = (frame - POWER_BURST) / SCENE.fps
+          u.uDim!.value = roomDimNow()
+        }
+        const u = (walls[w.n]!.material as THREE.ShaderMaterial).uniforms
+        u.uHigh!.value = W.wall[0] + (W.wall[1] - W.wall[0]) * smooth(w.run / 0.7)
+        where(w.x, w.y, W.him, u.uHim!.value as THREE.Vector3)
       }
       setWaves(now.map((w) => ({ x: wx(w.x), y: wy(w.y), r: w.r, k: w.k })), W.band)
       dust.visible = now.length > 0
@@ -1543,7 +1630,7 @@ export function makeLava(seed: number): Lava {
             const front = i < W.crest
             const fell = front ? 0 : hash(seed, id, 256) ** 0.8
             const way = ((front ? i : i - W.crest) + hash(seed, id, 251)) / (front ? W.crest : W.trail) * Math.PI * 2
-            const rr = w.r * (front ? 0.97 + 0.04 * hash(seed, id, 252) : 0.95 - W.back * fell)
+            const rr = w.r * (front ? 0.9 + 0.07 * hash(seed, id, 252) : 0.92 - W.back * fell)
             const px = w.x + Math.cos(way) * rr, py = w.y + Math.sin(way) * rr
             if (px < 0 || px > PAGE.w || py < 0 || py > PAGE.h) continue
             const c = slabCarry(px, py, frame)
@@ -1802,6 +1889,9 @@ export function makeLava(seed: number): Lava {
       floorStuff.dispose()
       floorLit.dispose()
       crownGeo.dispose()
+      waveGeo.dispose()
+      waves.forEach((m) => (m.material as THREE.Material).dispose())
+      walls.forEach((m) => (m.material as THREE.Material).dispose())
       dustGeo.dispose()
       dustStuff.dispose()
       dust.dispose()

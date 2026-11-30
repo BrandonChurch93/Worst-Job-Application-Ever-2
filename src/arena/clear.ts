@@ -37,8 +37,7 @@ export function nearStand(x: number, y: number): number {
 
 // The Builder, 1:28 PM MT: the kept ground is opened for the lips of the finishing cut. A fixed rim slab of the wreck may stand inside the band of the kept line,
 // where a loose piece may not, if it stands no higher than `high` px over the floor, is there no earlier than the frame the beam's head passes its place, comes no
-// nearer than `button` px to the button's outline, and leaves a flat gap `walk` px wide where the figure walks from WALK: round the way of its feet to where it kneels,
-// and round the straight line from its feet to the button. Loose pieces are not excepted: they keep out as before (nearKeep, pushClear).
+// nearer than `button` px to the button's outline, and leaves a flat gap `walk` px wide where the figure walks from WALK (`walkLine`). Loose pieces are not excepted: they keep out as before (nearKeep, pushClear).
 export const LIP = { high: 60, button: 70, walk: 120 } as const
 // The button's outline as it lies after the fall: a box of its own size about its middle, page px.
 const outline = (): { x0: number; y0: number; x1: number; y1: number } => ({ x0: KEEP.button.x - SIZE.button.w / 2, y0: KEEP.button.y - SIZE.button.h / 2, x1: KEEP.button.x + SIZE.button.w / 2, y1: KEEP.button.y + SIZE.button.h / 2 })
@@ -52,18 +51,18 @@ const offLine = (x: number, y: number, a: { x: number; y: number }, b: { x: numb
   const t = Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / Math.max(vx * vx + vy * vy, 1e-9)))
   return Math.hypot(x - a.x - vx * t, y - a.y - vy * t)
 }
-// The walk as the page walks it (the Builder's reading, 1:57 PM MT, until the acting helper's measured table comes): one straight line of the feet's middle that ends
-// where the page's own `kneelSpot` puts it for the fallen button, and is `LAST.far` px long from where the blast left the feet, at the height the feet stood.
+// The walk as the page walks it: one straight line of the feet's middle that ends where the page's own `kneelSpot` puts it for the fallen button, and is
+// `LAST.far` px long from where the blast left the feet, at the height the feet stood. The acting helper measured it on the film (2:10 PM MT): from (510.3, 741.8)
+// at WALK to (817.5, 659.0), where it kneels; this, by the names, gives (508.9, 741.8) to (817.5, 659.0).
 export function walkLine(): { from: { x: number; y: number }; to: { x: number; y: number } } {
   const to = kneelSpot({ x: FALLEN.x, y: FALLEN.y, w: SIZE.button.w })
   const rise = KEEP.feet.y - to.y
   return { from: { x: to.x - Math.sqrt(Math.max(LAST.far * LAST.far - rise * rise, 0)), y: KEEP.feet.y }, to }
 }
-// How far (x, y) lies from the figure's walk. Three lines are kept until the walk is measured: the level way of its feet to where it kneels, the straight line
-// from its feet to the button, and the line the page walks (`walkLine`).
+// How far (x, y) lies from the figure's walk: the measured line only (the Builder, 1:57 PM MT).
 export function offWalk(x: number, y: number): number {
   const w = walkLine()
-  return Math.min(offLine(x, y, KEEP.feet, feetFor(KEEP.kneel)), offLine(x, y, KEEP.feet, KEEP.button), offLine(x, y, w.from, w.to))
+  return offLine(x, y, w.from, w.to)
 }
 // May a fixed rim slab stand here? Its middle (page px), its half size on the floor, its height over the floor, the film frame it is first there, and
 // the film frame the beam's head passes its place.
