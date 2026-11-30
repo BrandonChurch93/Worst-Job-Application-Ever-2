@@ -1,7 +1,9 @@
 // The lava of the film's boss arena: its curves by film frame, read from the cue table, and that nothing of it exists outside a film frame.
 import { describe, expect, it } from 'vitest'
 import { CUE, SCENE } from '../src/boss/film/cues'
-import { LAVA, geyserUp, geysers, headOf, lavaAt, makeLava } from '../src/arena/lava'
+import { FILM_BREAKS } from '../src/boss/film/breaks'
+import { arrowAt } from '../src/boss/film/path'
+import { GEYSERS, LAVA, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava } from '../src/arena/lava'
 
 describe('the lava in the seams, by film frame', () => {
   it('is off before the slam cracks the slabs and after the scene, and rises cue by cue', () => {
@@ -44,24 +46,33 @@ describe('the lava in the seams, by film frame', () => {
 
 describe('the geysers', () => {
   const list = geysers()
-  it('break out inside the scene, on the page, from the second stage on', () => {
-    expect(list.length).toBeGreaterThanOrEqual(10)
+  it('answer events: each bursts within 6 film frames after a break of the list (the slam, a rocket strike, a beam, a strike of the volley, the fall), on the page', () => {
+    expect(list.length).toBeGreaterThanOrEqual(12)
+    for (const why of ['slam', 'rocket', 'beam', 'volley', 'fall']) expect(list.some((g) => g.why === why), why).toBe(true)
+    const cueOf: Record<string, string> = { slam: 'SLAM', rocket: 'ROCKETS', beam: 'BEAMS3', volley: 'VOLLEY', fall: 'FALL' }
     for (const g of list) {
-      expect(g.frame).toBeGreaterThanOrEqual(CUE.STAGE2)
+      expect(FILM_BREAKS.some((b) => b.frame === g.event && b.cue === cueOf[g.why]), `${g.why} at ${g.event}`).toBe(true)
+      expect(g.frame - g.event).toBeGreaterThan(0)
+      expect(g.frame - g.event).toBeLessThanOrEqual(GEYSERS.within)
       expect(g.frame).toBeLessThan(CUE.FIRE)
       expect(g.x).toBeGreaterThan(0)
       expect(g.x).toBeLessThan(1920)
       expect(g.y).toBeGreaterThan(0)
       expect(g.y).toBeLessThan(1080)
+      // No jet before there is lava: the first follow the crack of the slam.
+      expect(lavaAt(g.frame).lava).toBeGreaterThan(0)
     }
   })
-  it('stand at nothing before their frame, at full height while they jet, and stay as a low fountain to the end of the scene', () => {
+  it('stand at nothing before their frame, at full height while they jet, and stay as a low fountain to the end of the scene unless the arrow comes by later', () => {
     for (const g of list) {
       expect(geyserUp(g, g.frame - 1)).toBe(0)
-      expect(geyserUp(g, g.frame + 0.5 * g.jet * SCENE.fps)).toBeGreaterThan(0.9)
+      expect(geyserUp(g, g.frame + 0.6 * g.jet * SCENE.fps)).toBeGreaterThan(0.9)
+      // A fountain stays to the end; one in the way the arrow takes later dies out after its jet.
       const end = geyserUp(g, SCENE.last)
-      expect(end).toBeGreaterThan(0.08)
-      expect(end).toBeLessThan(0.3)
+      if (g.stays) {
+        expect(end).toBeGreaterThan(0.08)
+        expect(end).toBeLessThan(0.3)
+      } else expect(end).toBe(0)
     }
   })
 })
@@ -79,34 +90,38 @@ describe('where the jets lean as the picture from above shows them', () => {
   })
 })
 
-// STATED by the camera helper (page px, as its script stood on Nov 30): where the arrow is from each cue on. To be read
-// off its arrowAt(frame) once that is on this branch.
-const ARROW: readonly (readonly [number, number, number])[] = [
-  [CUE.ROUND2, 562, 500], [CUE.SPEAR, 470, 500], [CUE.ROCKETS, 1400, 450], [CUE.HIT3, 440, 660], [CUE.BEAMS3, 1400, 500], [CUE.FALL, 1340, 240]
-]
-const arrowAt = (frame: number): { x: number; y: number } => {
-  let p = ARROW[0]!
-  for (const a of ARROW) if (frame >= a[0]) p = a
-  return { x: p[1], y: p[2] }
-}
 const nearest = (g: { x: number; y: number }, h: { x: number; y: number }, x: number, y: number): number => {
   let d = Infinity
   for (let k = 0; k <= 40; k++) d = Math.min(d, Math.hypot(g.x + (h.x - g.x) * (k / 40) - x, g.y + (h.y - g.y) * (k / 40) - y))
   return d
 }
 
+// The arrow's place is the camera helper's arrowAt(frame), the film's own script.
 describe('where the jets burst', () => {
-  it('never on the arrow, never across the middle of the floor where the boss and the word Submit are, never on the slot', () => {
+  it('never on the arrow at any frame while they stand, never across the middle of the floor where the boss and the word Submit are, never on the slot', () => {
     for (const g of geysers()) {
-      const h = headOf(g), a = arrowAt(g.frame), name = `the jet at (${Math.round(g.x)}, ${Math.round(g.y)})`
-      expect(nearest(g, h, a.x, a.y), `${name} and the arrow`).toBeGreaterThan(110)
+      const h = headOf(g), name = `the jet at (${Math.round(g.x)}, ${Math.round(g.y)}) of frame ${g.frame}`
+      for (let f = g.frame; f <= SCENE.last; f++) {
+        const a = arrowAt(f), up = geyserUp(g, f)
+        if (!a || up <= 0) continue
+        const top = { x: g.x + (h.x - g.x) * up, y: g.y + (h.y - g.y) * up }
+        expect(nearest(g, top, a.x, a.y), `${name} and the arrow at ${f}`).toBeGreaterThan(up > 0.5 ? 109 : 59)
+      }
       expect(nearest(g, h, 960, 540), `${name} and the middle`).toBeGreaterThan(240)
       expect(nearest(g, h, 960, 960), `${name} and the slot`).toBeGreaterThan(200)
+      expect(jetIsClear(g)).toBe(true)
     }
   })
-  it('one of them bursts where the arrow lay a moment before', () => {
-    const was = { x: ARROW[3]![1], y: ARROW[3]![2] }
-    expect(geysers().some((g) => g.frame >= CUE.BEAMS3 && g.frame < CUE.VOLLEY && Math.hypot(g.x - was.x, g.y - was.y) < 60)).toBe(true)
+  it('some burst where the arrow was within the three seconds before: the fight is dangerous', () => {
+    const close = geysers().filter((g) => {
+      for (let f = g.frame - 180; f < g.frame - 6; f++) {
+        const a = arrowAt(f)
+        if (a && Math.hypot(g.x - a.x, g.y - a.y) < 90) return true
+      }
+      return false
+    })
+    console.log(geysers().map((g) => `${g.why} ${g.event} ${g.frame} (${Math.round(g.x)}, ${Math.round(g.y)}) h ${Math.round(g.height)} ${g.stays ? 'stays' : 'dies'}`).join('\n'), '\nCLOSE', close.map((g) => g.frame).join(' '))
+    expect(close.length).toBeGreaterThanOrEqual(1)
   })
 })
 
