@@ -21,7 +21,7 @@ export const ESCAPES: readonly { frame: number; x: number; y: number; what: 'spe
   { frame: 8944, x: 600, y: 558, what: 'spear' },
   { frame: 9023, x: 558, y: 477, what: 'rocket' },
   { frame: 9038, x: 521, y: 211, what: 'rocket' },
-  { frame: 9193, x: 1097, y: 522, what: 'blade' },
+  { frame: 9193, x: 1097, y: 501, what: 'blade' },
   { frame: 9240, x: 1069, y: 544, what: 'bolt' },
   { frame: 9342, x: 1323, y: 458, what: 'beam' },
   { frame: 9364, x: 1138, y: 699, what: 'beam' },

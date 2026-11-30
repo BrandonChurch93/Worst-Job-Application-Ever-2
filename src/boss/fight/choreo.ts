@@ -4,6 +4,8 @@
 // Places are page px; `lift` is px above the floor: carried by the hip, hands and feet over the floor, and by `ground` on a thing he stands on.
 import { POSES, mixPose, toPage, type StandPose, type V3 } from '../finish/acting'
 import { BLOWS } from '../../cursor/film/blows'
+import { feetFor } from '../../cursor/stand/rig'
+import { LAST } from '../tune'
 import { PARRIES } from './parries'
 import { SEATS } from './seats'
 
@@ -25,7 +27,18 @@ export function bossAt(f: number): { x: number; y: number } {
 
 // Where he starts (the feet of the power-up at ROUND2) and where he must stand when the charge takes over at ARMS.
 export const START = { x: 310, y: 481 } as const
-export const MARK = { x: 1357, y: 332 } as const
+// Where round two leaves him: the feet of the stand the finish is built from (`LAST.stand` is the tip of that stand).
+const END_FEET = feetFor({ x: LAST.stand[0], y: LAST.stand[1] })
+export const MARK = { x: END_FEET.x, y: END_FEET.y } as const
+// The way there after the boss falls (beat 10): where the first leap touches down, the top of the second leap's bow, where he lands, and the feet he stands on from then on.
+const END = MARK
+const TOUCH = { x: 735, y: 338 } as const
+const BOW = { x: 634, y: 532 } as const
+const LAND = { x: END_FEET.x + 15, y: END_FEET.y - 34 } as const
+const STOOD: [V2, V2] = [[-15, 0], [17, 0]]
+export const LANDED = 9644
+// His stand before the volley: on the place the first shell lands on (1316, 369), and 40 px or more from the stump of pillar.4 at (1384, 352).
+const STAND9 = { x: 1306, y: 374 } as const
 
 type Pick = 'far' | 'high' | 'low' | 'heel'
 interface Mark { f: number; kind: 'punch' | 'kick' | 'parry'; dir: 1 | -1; pick: Pick }
@@ -36,13 +49,14 @@ const marks: Mark[] = []
 // on the page at a frame (the stance leans 0.13 rad nose-down, and every blow before it has knocked the body about) is the boss helper's to say: a tool asks
 // hullPointAt for every seat in `fightAsks()` and writes the answers into seats.ts. This file must not call the boss (the boss turns to where he is).
 // The body: deck 121 up, 30 to 49 to a side; coil 186 up; breech 189 up, 50 to 165 behind; helm 84 to 154 ahead, its crown 237 up on the middle line, its face the plate 154 ahead.
-export interface Ask { key: string; frame: number; fwd: number; left: number; up: number }
+// `barrel`: the seat is on the barrel (coil or breech), which droops when the boss is all but dead: the boss's `barrelPointAt` says where it is, not `hullPointAt`.
+export interface Ask { key: string; frame: number; fwd: number; left: number; up: number; barrel: boolean }
 const asks: Ask[] = []
 const BODY = { risen: 55.93, pitch: 0.13 } as const
 const nose = (f: number): number => (f < 9000 ? -3.19 : f < 9330 ? 0 : f < 9438 ? 2.9 : -0.45)
 function seat(f: number, fwd: number, left: number, up: number, name = 'hit'): V3 {
   const key = `${f} ${name}`
-  if (!asks.some((a) => a.key === key)) asks.push({ key, frame: f, fwd, left, up })
+  if (!asks.some((a) => a.key === key)) asks.push({ key, frame: f, fwd, left, up, barrel: name === 'blast' && fwd >= -165 && fwd <= 42 && up >= 131 && up <= 189 })
   const told = SEATS[key]
   if (told) return [told[0], told[1], told[2]]
   // Not told yet (the tool has not run): the body at rest.
@@ -243,12 +257,12 @@ function make(): Key[] {
   put(8927, 'guard', 520, 560, 0, 1, 'smooth', { lean: 0.22, hip: [-4, 24] })
   // ---- Beat 2, 8928 to 8988: the spear, the leap onto the hull's back, the first flurry on the back of the helm.
   put(8938, 'crouch', 520, 560)
-  // The point comes down on (600, 558) at 8944, where he was three frames before; he is 34 px clear of the shin as it lands.
+  // The point comes down on (600, 558) at 8944, where he was three frames before; he is 70 px east of it as it lands, south of the shin (the knee is to the north) and so in front of the leg from a south lens.
   put(8941, 'ball', 596, 558, 6, 1, 'line', {}, -0.5)
-  put(8944, 'ball', 636, 554, 0, 1, 'line', {}, -1); unwind(1)
+  put(8944, 'ball', 670, 556, 0, 1, 'line', {}, -1); unwind(1)
   // He gathers beside the planted leg for two frames and springs: one foot on the leg's hip (the boss helper's legsAt: hip (784, 607, 98) at 8950; the hip
   // does not move while the point is dragged, the shin and the knee do, so he does not tread on them), then over the helm's shoulder, head down at the top.
-  put(8946, 'crouch', 648, 556, 0, 1, 'out')
+  put(8946, 'crouch', 676, 556, 0, 1, 'out')
   for (const [n, s] of LEG_STEPS.entries()) put(s[0], n % 2 ? 'runB' : 'runA', s[1], s[2], s[3], 1, 'line')
   put(8953, 'tuck', 812, 576, 268, 1, 'line', {}, -0.5)
   // He stands on the strip of the back south of the long barrel, behind the helm, and faces west.
@@ -280,8 +294,8 @@ function make(): Key[] {
   // ---- Beat 4, 9078 to 9108: the one hit he takes.
   put(9078, 'rag', 1168, 453, 4, -1, 'hold')
   put(9096, 'splat', 1352, 374, 62, 1, 'line', {}, 2); unwind(-2); held(2)
-  put(9106, 'spent', 1348, 392, 0, -1, 'in', { hip: [0, 12], feet: [[-16, 0], [22, 0]], hands: [[-30, 8, 5], [30, 6, 5]] })
-  put(9107, POSES.knees, 1345, 395, 0, 1)
+  put(9106, 'spent', 1340, 400, 0, -1, 'in', { hip: [0, 12], feet: [[-16, 0], [22, 0]], hands: [[-30, 8, 5], [30, 6, 5]] })
+  put(9107, POSES.knees, 1337, 403, 0, 1)
   // ---- Beat 5, 9108 to 9162: the roar.
   put(9118, 'guard', 1330, 425, 0, -1)
   put(9121, 'guard', 1330, 425, 0, -1)
@@ -370,10 +384,10 @@ function make(): Key[] {
   put(9414, 'kickWind', boot[0] - 13, boot[1], boot[2] + 12, 1)
   strike(9417, 'kick', ...boot, 1, 2); lands(9417, 'kick', 1)
   put(9427, 'tuck', 1000, 480, 330, -1, 'out', {}, -1); unwind(1)
-  put(9434, 'crouch', 1316, 369, 0, -1, 'in')
-  put(9437, 'guard', 1316, 369, 0, -1, 'smooth', { grip: [0, 0] })
+  put(9434, 'crouch', STAND9.x, STAND9.y, 0, -1, 'in')
+  put(9437, 'guard', STAND9.x, STAND9.y, 0, -1, 'smooth', { grip: [0, 0] })
   // ---- Beat 9, 9438 to 9558: the volley struck back, the hand blasts.
-  put(9454, 'guard', 1316, 369, 0, -1, 'smooth', { grip: [0, 0] })
+  put(9454, 'guard', STAND9.x, STAND9.y, 0, -1, 'smooth', { grip: [0, 0] })
   // He springs west-north-west out of the place the first shell lands on (9458), so that from the south its crater and the stump of pillar.4 are beside him, not in front of him.
   put(9457, 'guard', 1218, 342, 14, -1, 'out', { lean: 0.5, grip: [0, 0] })
   put(9459, 'batR', 1218, 342, 0, -1)
@@ -398,17 +412,33 @@ function make(): Key[] {
   put(9548, 'bothWind', 1148, 374, 172, -1, 'line')
   strike(9550, 'both', 1152, 374, 170, -1, 2, AIMED)
   put(9557, 'both', 1222, 352, 150, -1, 'out', AIMED)
-  // ---- Beat 10, 9558 to 9667: he lands WEST of the first shell's crater, in the clear from the south (his mark is on that crater's far rim, behind its fire),
-  // skids, stands, and watches it fall, breathing hard. At the end he hops the crater's corner onto his mark and is ready.
+  // ---- Beat 10, 9558 to 9667: he lands WEST of the first shell's crater, skids, and stands spent while it topples. As its barrel shears off and comes down
+  // 98 px from him (9604) and the body hits the floor (DOWN, 9607) he is already in the air: one flat leap west along the north side, a touch, and a second
+  // leap south round its legs to the place the finish is built from. He comes down on his feet, his knees give, he skids 37 px on one hand and both feet,
+  // and from 9644 his feet do not move again: he pushes himself up and is ready.
   const REST = { x: 1252, y: 347 } as const
   put(9565, 'crouch', REST.x - 12, REST.y, 0, -1, 'in')
   put(9573, 'crouch', REST.x, REST.y, 0, -1, 'out', { hands: [[6, 24, 8], [30, 4, 6]] })
-  for (let f = 9584, n = 0; f <= 9634; f += 10, n++) put(f, 'spent', REST.x, REST.y, 0, -1, 'smooth', n % 2 ? { puff: 0, hip: [2, 25.5] } : { puff: 0.7, hip: [2, 28.5], hands: [[-33, 27, 5], [39, 26, 5]] })
-  put(9640, 'crouch', REST.x, REST.y, 0, -1, 'smooth')
-  put(9645, 'tuck', (REST.x + MARK.x) / 2, (REST.y + MARK.y) / 2, 46, -1, 'out')
-  put(9650, 'crouch', MARK.x, MARK.y, 0, -1, 'in')
-  put(9656, POSES.ready, MARK.x, MARK.y)
-  put(9666, POSES.ready, MARK.x, MARK.y)
+  put(9582, 'spent', REST.x, REST.y, 0, -1, 'smooth', { puff: 0.7, hip: [2, 28.5], hands: [[-33, 27, 5], [39, 26, 5]] })
+  put(9590, 'spent', REST.x, REST.y, 0, -1, 'smooth', { puff: 0, hip: [2, 25.5] })
+  put(9595, 'spent', REST.x, REST.y, 0, -1, 'smooth', { puff: 0.5, hip: [2, 27.5] })
+  // The wind-up of the first leap (four frames), then off: flat and fast, the body laid out.
+  put(9599, 'crouch', REST.x + 4, REST.y, 0, -1, 'in', { stretch: 0.84 })
+  put(9601, 'fly', REST.x - 40, REST.y - 1, 40, -1, 'line', { stretch: 1.16 })
+  put(9613, 'fly', TOUCH.x + 70, TOUCH.y, 52, -1, 'line')
+  put(9616, 'crouch', TOUCH.x, TOUCH.y, 0, -1, 'out', { stretch: 0.86 }); held(2)
+  // The second leap: up and over on a bow to the west of its legs, one turn in the air, so that he comes down facing it.
+  put(9620, 'tuck', TOUCH.x - 22, TOUCH.y + 40, 70, -1, 'line', { stretch: 1.1 })
+  put(9627, 'tuck', BOW.x, BOW.y, 150, -1, 'line', {}, -1); unwind(1)
+  put(9633, 'crouch', LAND.x + 6, LAND.y - 40, 46, 1, 'line', { stretch: 1.12, hands: [[-30, 40, 6], [34, 42, 6]] })
+  put(9635, 'crouch', LAND.x, LAND.y, 0, 1, 'line', { stretch: 0.84, feet: STOOD })
+  // The knees give: down to a hand on the floor, still sliding.
+  put(9638, 'spent', (LAND.x + END.x) / 2 - 3, (LAND.y + END.y) / 2 + 6, 0, 1, 'line', { hip: [3, 11], feet: STOOD, hands: [[-30, 6, 5], [26, 1, 6]], lean: -0.34, stretch: 0.9 })
+  put(9644, 'spent', END.x, END.y, 0, 1, 'out', { hip: [2, 12], feet: STOOD, hands: [[-30, 8, 5], [24, 1, 6]], lean: -0.3, stretch: 0.92 })
+  put(9650, 'spent', END.x, END.y, 0, 1, 'smooth', { hip: [2, 16], feet: STOOD, hands: [[-32, 14, 5], [30, 8, 6]], lean: -0.24, puff: 0.6 })
+  put(9658, 'spent', END.x, END.y, 0, 1, 'smooth', { hip: [1, 27], feet: STOOD, puff: 0.3 })
+  put(9663, POSES.ready, END.x, END.y)
+  put(9666, POSES.ready, END.x, END.y)
 
   keys.sort((a, b) => a.f - b.f)
   return keys
@@ -537,8 +567,8 @@ function went(a: StandPose, b: StandPose): number {
 }
 const GHOST = { from: 26, full: 90, a: [0.44, 0.3, 0.18, 0.09], most: 4, gap: 0.8 } as const
 // A light blow of a flurry rings small and short (two rings at most in the air at once), a heavy one wide and long.
-// A punch or a kick flashes small (the fist is seen whole on it and the place it hits is not covered): 21 to 30 px for a light one, 40 to 56 for a heavy one. A blast bursts wide: it is far from him.
-const HIT = { long: 8, short: 4, heavy: 0.6, least: 16, light: 10, more: 40, lightMore: 36, blast: 24, blastMore: 70, parry: 24 } as const
+// A punch or a kick flashes small (the fist is seen whole on it and the place it hits is not covered): 21 to 30 px for a light one, 29 to 38 for a heavy one (the shoe of the kick at 9249 was lost in a wider one). A blast bursts wide: it is far from him.
+const HIT = { long: 8, short: 4, heavy: 0.6, least: 16, light: 10, more: 22, lightMore: 36, blast: 24, blastMore: 70, parry: 24 } as const
 const BALL = { tail: 0.42, stays: 2 } as const
 
 // After-images, hand blasts and flashes at the points of impact, as a pure function of the film frame.
