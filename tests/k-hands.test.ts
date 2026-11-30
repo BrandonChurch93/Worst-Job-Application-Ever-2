@@ -116,14 +116,15 @@ describe('the two hands of the standing arrow as one jaw', () => {
     expect(text).toContain('const on = (r.limb ? lit : warm + lit) > 0.004')
   })
 
-  it('holds the hands as on the approved sheet: curled round the ball in the charge; at the fire open as a jaw, the upper fingers up, the lower down, both still bent as claws, the backs to the one who looks from the side', () => {
+  it('holds the hands as looked up: curled round the ball in the charge; at the fire open as a jaw, the upper fingers up, the lower down, both bent as claws as much as in the charge, both palms square to the target', () => {
     for (const p of [POSES.charge0, POSES.charge1]) expect(jawOf(p)!.claw).toBeCloseTo(1, 9)
     const fire = jawOf(POSES.fire)!
-    expect(fire.claw).toBeCloseTo(0.6, 9)
+    expect(fire.claw).toBeCloseTo(1, 9)
     expect(fire.along[0][1]).toBeGreaterThan(0.95)
     expect(fire.along[1][0]).toBeLessThan(0.3)
     expect(fire.along[1][1]).toBeLessThan(-0.95)
-    expect(fire.back[0][2]).toBeGreaterThan(0.3)
+    for (const v of [...fire.back, ...fire.along]) expect(Math.abs(v[2])).toBeLessThan(1e-9)
+    expect(Math.hypot(fire.wrists[0][0] - fire.wrists[1][0], fire.wrists[0][1] - fire.wrists[1][1], fire.wrists[0][2] - fire.wrists[1][2])).toBeLessThanOrEqual(3)
     expect(fire.back[0][0]).toBeLessThan(-0.7)
     expect(fire.face).toEqual([1, 0, 0])
     const cage = jawOf(POSES.charge1)!

@@ -37,7 +37,7 @@ export const STAND = {
   tuck: 3.8,
   glove: 1.5,
   // The two hands as one jaw: how far the heels of the palms are behind the middle of what they hold, half the way between the wrists when the heels press together, how much further apart they are held when the jaw is nearly shut round a ball, and by how much less the lower hand opens than the upper when the jaw is wide open. Then how far the wide open hands turn their backs to the one who looks at the figure from its side, so they are not seen edge on, and how much of the claw's bend the fingers keep when the jaw is wide open.
-  jaw: [9, 1.3, 2.6, 0.15, 0.5, 0.6] as [number, number, number, number, number, number],
+  jaw: [9, 1.3, 2.6, 0.15, 0, 1] as [number, number, number, number, number, number],
   // The long shadow: how far it runs for each px of height, as a share of what the key's own direction gives, and how dark it is at the feet.
   shadow: 0.62,
   shade: 0.3,
