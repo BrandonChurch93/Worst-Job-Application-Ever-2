@@ -69,8 +69,10 @@ export interface Fx {
   burst: number
   // The ring of flame on the ground, 0 to 1.
   ring: number
-  // How much of the flame's lamp falls on the room: 1 when left out.
+  // How much of the flame's lamp falls on the room, and how much of its glow lies on the ground: 1 when left out. How much fuller the bodies of the licks are drawn: 0 when left out.
   lamp?: number
+  ground?: number
+  full?: number
   // The gold crackle round the figure while it charges and fires, 0 to 1.
   crackle: number
   // The ball between the hands: its place, its size in px and how bright, 0 to 1.
@@ -263,8 +265,8 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
   return { quick, end: whole - tail * quick, over: whole }
 }
 
-// The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back. px, seconds, beats a second. `lamp`: the share of the flame's lamp that falls on the dark room.
-export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 1.8, pump: 3.2, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.24 } as const
+// The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn.
+export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 1.8, pump: 3.2, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.18, ground: 0.25, full: 0.35 } as const
 function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
   const F = FILM_POWER
   const up = span(t, POWER.dip[0], POWER.up[0])
@@ -304,7 +306,11 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
   const fx = none()
   if (i.low && i.eye) fx.sky = { low: i.low, eye: i.eye }
   fx.ring = 1
-  if (filmFrameNow() !== null) fx.lamp = FILM_POWER.lamp
+  if (filmFrameNow() !== null) {
+    fx.lamp = FILM_POWER.lamp
+    fx.ground = FILM_POWER.ground
+    fx.full = FILM_POWER.full
+  }
   const u = (now - end) / plan.quick
   if (u < 0) fx.aura = 0.12 + 0.88 * build
   else {
