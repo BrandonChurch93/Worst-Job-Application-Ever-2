@@ -18,7 +18,9 @@ export const FIRE = {
     // How many tongues stand ready over the floor; the least and most of each one's width and height, px.
     tongues: 1100, wide: [34, 96] as readonly [number, number], high: [44, 190] as readonly [number, number],
     // A tongue catches in `catches` seconds as the front reaches it and burns down in `burns`; one in `stays` burns on, this low.
-    catches: 0.06, burns: 0.27, stays: 0.05, low: 0.26,
+    catches: 0.06, burns: 0.17, stays: 0.03, low: 0.3,
+    // A tongue burnt down below this share is out; behind the front the floor is dark but for the few that stay.
+    out: 0.08,
     // How far a tongue leans the way the front runs, as a share of its height.
     lean: 0.2,
     // Nothing burns above this line of the page (the health bar), and lower near it.
@@ -26,8 +28,8 @@ export const FIRE = {
     // The scorch behind the front: how dark, and the glow of what still smoulders just behind it, px.
     scorch: 0.62, smoulder: 70
   },
-  // The lake: how far under the floor its face stands when the lava is at the brim.
-  lake: { under: 3, plate: 86, past: 30, slot: 14 },
+  // The lake: how far under the floor its face stands when the lava is at the brim; how fast its crust drifts, px a second.
+  lake: { under: 3, plate: 86, past: 30, slot: 14, drift: [30, 13] as readonly [number, number] },
   // Embers: how many, how fast they rise (px a second), how long each lives.
   embers: { count: 260, rise: [50, 130] as readonly [number, number], life: [2.2, 4.6] as readonly [number, number], size: [1.1, 2.6] as readonly [number, number] },
   // Smoke and ash from the lake: how many puffs, how long each lives, how big it gets.
@@ -77,7 +79,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
   // The lake.
   const lakeStuff = new THREE.ShaderMaterial({
     uniforms: {
-      uTime: { value: 0 }, uRoom: { value: 0 }, uCool: { value: 0 }, uPlate: { value: FIRE.lake.plate },
+      uTime: { value: 0 }, uRoom: { value: 0 }, uCool: { value: 0 }, uPlate: { value: FIRE.lake.plate }, uDrift: { value: new THREE.Vector2(...FIRE.lake.drift) },
       // The pit of the Submit button stays as it is: no lake shows through it.
       uSlot: { value: new THREE.Vector4(wx(ARENA.slot.x), wy(ARENA.slot.y), ARENA.slot.w / 2 + FIRE.lake.slot, ARENA.slot.h / 2 + FIRE.lake.slot) }
     },
@@ -89,12 +91,13 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
       }`,
     fragmentShader: /* glsl */ `
       uniform float uTime, uRoom, uCool, uPlate;
+      uniform vec2 uDrift;
       uniform vec4 uSlot;
       varying vec2 vAt;
       ${NOISE}
       void main() {
         if ( abs( vAt.x - uSlot.x ) < uSlot.z && abs( vAt.y - uSlot.y ) < uSlot.w ) discard;
-        vec2 drift = vec2( uTime * 9.0, uTime * 4.0 );
+        vec2 drift = vec2( uTime * uDrift.x, uTime * uDrift.y );
         vec2 warp = vec2( lavaFbm( vAt / 190.0 + 3.1 ), lavaFbm( vAt / 190.0 + 9.7 ) ) - 0.5;
         vec2 q = vAt + drift + warp * 120.0;
         // Vents: the few stretches where the crust has not closed. Everywhere else the lake is dark plates.
@@ -343,7 +346,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         flameStuff.uniforms.uRoom!.value = room
         for (const g of tongues) {
           const burn = ringAt(frame, g.r, g.stays) * (1 - 0.5 * s.cool)
-          if (burn < 0.01) {
+          if (burn < f.out) {
             m4.makeScale(0, 0, 0)
             flames.setMatrixAt(g.id, m4)
             continue
@@ -352,7 +355,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
           const near = clamp01((g.y - f.barLine) / f.barSoft)
           // Each its own: most are small, a few stand tall.
           const own = hash(seed, g.id, 41), big = own * own
-          const high = (f.high[0] + (f.high[1] - f.high[0]) * big) * (0.25 + 0.75 * burn) * (0.35 + 0.65 * near)
+          const high = (f.high[0] + (f.high[1] - f.high[0]) * big) * (0.12 + 0.88 * burn) * (0.35 + 0.65 * near)
           const wide = (f.wide[0] + (f.wide[1] - f.wide[0]) * hash(seed, g.id, 42)) * (0.55 + 0.45 * burn)
           const z = Math.max(c.z, 0)
           // It leans the way the front runs, and with a wind of its own.

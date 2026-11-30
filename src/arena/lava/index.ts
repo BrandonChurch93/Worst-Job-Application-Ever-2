@@ -10,7 +10,7 @@ import { ARENA, EYE, SEAMS, SLABS, type Pt } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import { makeFire } from './fire'
 import { slabAt } from './slabs'
-import { lavaUnder } from './under'
+import { lavaDull, lavaUnder } from './under'
 
 export type Light = (e: Emitter) => void
 
@@ -32,7 +32,9 @@ export const LAVA = {
   // brim and the room is dark.
   under: 1,
   reach: 78,
-  flow: 34,
+  flow: 58,
+  // How fast what has spilt creeps out over the floor, px a second.
+  creep: 20,
   // The bed of a seam is narrower than its mouth: the share of the width the lava has at the bed.
   bed: 0.5,
   geyser: { rise: 0.22, fall: 0.7, gravity: 1700, blobs: 110, clots: 0.34, rounds: 3, smoke: 18, smokeLife: 3.2, crown: 0.72 },
@@ -308,7 +310,7 @@ vec3 lavaRamp( float t ) {
 type Uniforms = Record<string, THREE.IUniform>
 const lyingUniforms = (): Uniforms => ({
   uTime: { value: 0 }, uFill: { value: 0 }, uSpill: { value: 0 }, uCool: { value: 0 }, uRoom: { value: 0 },
-  uDeep: { value: ARENA.seamDepth }, uLean: { value: new THREE.Vector2(ARENA.leanX, ARENA.lean) }, uFlow: { value: LAVA.flow }, uBed: { value: LAVA.bed }, uJet: { value: 0 }, uGlow: { value: 1 }, uLava: { value: 1 }, uSlab: { value: SLAB_AT }
+  uDeep: { value: ARENA.seamDepth }, uLean: { value: new THREE.Vector2(ARENA.leanX, ARENA.lean) }, uFlow: { value: LAVA.flow }, uCreep: { value: LAVA.creep }, uBed: { value: LAVA.bed }, uJet: { value: 0 }, uGlow: { value: 1 }, uLava: { value: 1 }, uSlab: { value: SLAB_AT }
 })
 // Where every slab is now, for what lies on it: at rest outside the film.
 const SLAB_AT: THREE.Matrix4[] = SLABS.map(() => new THREE.Matrix4())
@@ -355,7 +357,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
         gl_Position = projectionMatrix * modelViewMatrix * vec4( p, 1.0 );
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime, uFill, uSpill, uCool, uRoom, uFlow, uPass, uRound, uJet, uGlow, uLava;
+      uniform float uTime, uFill, uSpill, uCool, uRoom, uFlow, uCreep, uPass, uRound, uJet, uGlow, uLava;
       varying vec4 vLava;
       varying vec4 vOut;
       varying vec2 vAt;
@@ -394,7 +396,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
         float span = clamp( inside / max( 1.0, edge - half_ ), 0.0, 1.0 );
         // The lava runs along its channel, fastest in the middle; what has spilt creeps outward.
         vec2 along = vOut.zw;
-        vec2 run = along * uTime * uFlow * ( 0.25 + 0.75 * core ) + vOut.xy * uTime * 5.0 * ( 1.0 - core );
+        vec2 run = along * uTime * uFlow * ( 0.25 + 0.75 * core ) + vOut.xy * uTime * uCreep * ( 1.0 - core );
         vec2 q = vAt - run;
         q += 7.0 * vec2( lavaNoise( q * 0.03 + uTime * 0.11 ), lavaNoise( q * 0.03 + 9.1 - uTime * 0.09 ) );
         float swirl = lavaFbm( q * 0.045 + vec2( uTime * 0.2, 0.0 ) );
@@ -426,7 +428,9 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false): THREE.ShaderM
         float fine = 0.0;
         // Each plate has its own dark; the large ones are the darkest.
         float heat = mix( 0.52 + 0.22 * swirl + 0.1 * core, 0.03 + 0.07 * id + 0.05 * swirl * vent, crust );
-        heat = max( heat, crack * ( 0.34 + 0.44 * vent + 0.08 * core ) * ( 1.0 - 0.5 * uCool ) );
+        // The cracks breathe: each plate's edge brightens and dulls in its own time.
+        float breath = 0.78 + 0.22 * sin( uTime * 2.6 + id * 37.0 );
+        heat = max( heat, crack * breath * ( 0.34 + 0.44 * vent + 0.08 * core ) * ( 1.0 - 0.5 * uCool ) );
         heat = mix( heat, max( heat, 0.55 + 0.4 * line ), smoothstep( 0.05, 0.4, line ) * core );
         // A darker edge under the lips.
         heat *= 1.0 - 0.45 * lip * ( 1.0 - crack );
@@ -792,6 +796,7 @@ export function makeLava(seed: number): Lava {
     const s = frame === null ? null : lavaAt(frame)
     root.visible = !!s && s.on
     lavaUnder.value = 0
+    lavaDull.value = 0
     if (frame === null || !s || !s.on) return
     const time = seconds(frame, CUE.STAGE2)
     const room = roomLightNow()
@@ -805,6 +810,8 @@ export function makeLava(seed: number): Lava {
     fire.pose(frame, s)
     // The light from below, for whatever says it is underlit.
     lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - 0.6 * s.cool) * (0.3 + 0.7 * room)
+    // The pillars' bright metal dulls as the room darkens and the lava glows; by day it stays as it is.
+    lavaDull.value = room * Math.min(1, lavaUnder.value * 14)
     u.uLava!.value = s.lava
     let n = 0
     list.forEach((g, i) => {
@@ -943,6 +950,7 @@ export function makeLava(seed: number): Lava {
     pose,
     dispose(): void {
       lavaUnder.value = 0
+      lavaDull.value = 0
       fire.dispose()
       seamsGeo.dispose()
       jointsGeo.dispose()

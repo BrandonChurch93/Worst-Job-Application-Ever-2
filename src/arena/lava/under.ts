@@ -9,6 +9,8 @@ import * as THREE from 'three'
 // the lava stands to the brim in a dark room. At 0 nothing is added, so a picture outside the film is the same to the
 // pixel.
 export const lavaUnder = { value: 0 }
+// How far a body that asks for it is dulled: 0 by day and outside the film, 1 once the room is dark and the lava glows.
+export const lavaDull = { value: 0 }
 
 export const UNDER = {
   colour: [1, 0.34, 0.05] as const,
@@ -16,7 +18,9 @@ export const UNDER = {
   reach: 80,
   strength: 0.85,
   // How dull the pillars' metal goes once the lava is up (1 would leave it as bright as by day).
-  pillarDark: 0.46
+  pillarDark: 0.46,
+  // How far the brushing of a dulled body is smoothed away (under the lava's orange the grain reads as wood).
+  smooth: 0.85
 } as const
 
 // `dark` below 1 also dulls the body as the lava rises (1 leaves it alone): bright brushed metal beside fire takes the
@@ -27,10 +31,11 @@ export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reac
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer)
     shader.uniforms.lavaUnder = lavaUnder
+    shader.uniforms.lavaDull = lavaDull
     const c = UNDER.colour.map((v) => (v * strength).toFixed(4)).join(', ')
     shader.fragmentShader =
-      'uniform float lavaUnder;\n' +
-      (dark < 1 ? shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n\tif ( lavaUnder > 0.0 ) diffuseColor.rgb *= mix( 1.0, ${dark.toFixed(3)}, min( 1.0, lavaUnder * 14.0 ) );`) : shader.fragmentShader).replace(
+      'uniform float lavaUnder;\nuniform float lavaDull;\n' +
+      (dark < 1 ? shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n\tif ( lavaDull > 0.0 ) diffuseColor.rgb *= mix( 1.0, ${dark.toFixed(3)}, lavaDull );`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n\tif ( lavaDull > 0.0 ) normal = normalize( mix( normal, nonPerturbedNormal, ${UNDER.smooth.toFixed(3)} * lavaDull ) );`) : shader.fragmentShader).replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 	if ( lavaUnder > 0.0 ) {
