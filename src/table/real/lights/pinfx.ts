@@ -814,11 +814,13 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       // A bolt that leaves the cups: while the camera is down among them it arcs over the lens to a place beyond it.
       const lens = ctx.byId.get('fx.hero')
       let over = false
+      const eye: [number, number, number] = [0, 0, 0]
       if ((v[6] ?? 0) > 0.5 && lens?.v && lens.v.length >= 3) {
         const e = local(z, lens.v[0]!, lens.v[1]!, lens.v[2]!)
         const flat = Math.hypot(e[0] - from[0], e[1] - from[1])
         if (flat > BALL && flat < STORM.overNear * BALL) {
           over = true
+          eye[0] = e[0]; eye[1] = e[1]; eye[2] = e[2]
           to = [from[0] + (e[0] - from[0]) * STORM.overPast, from[1] + (e[1] - from[1]) * STORM.overPast, from[2]]
           arch = Math.max(STORM.arch, (e[2] + STORM.overClear * BALL - from[2] - STORM.high * BALL) / (Math.sin(Math.PI / STORM.overPast) * flat * STORM.overPast))
           lightX = s.x + (lens.v[0]! - s.x) * 0.5
@@ -841,7 +843,9 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       for (let i = 0; i < pieces; i++) {
         at(i / pieces, shape * 53 + i, P)
         at((i + 1) / pieces, shape * 53 + i + 1, B)
-        put(P[0], P[1], P[2], B[0] - P[0], B[1] - P[1], B[2] - P[2], STORM.wide * BALL * (over ? STORM.overWide : 1), a01, chance(shape, 104 + i), 7, level, [])
+        // Close to the lens a piece is as thin in the picture as one among the cups: no broad white bar across the frame.
+        const nearLens = over ? Math.min(1, Math.max(STORM.overThin, Math.hypot(P[0] - eye[0], P[1] - eye[1], P[2] - eye[2]) / (STORM.overFar * BALL))) : 1
+        put(P[0], P[1], P[2], B[0] - P[0], B[1] - P[1], B[2] - P[2], STORM.wide * BALL * (over ? STORM.overWide : 1) * nearLens, a01, chance(shape, 104 + i), 7, level, [])
         if (i > 1 && i < pieces - 1 && chance(shape * 53 + i, 105) < (over ? STORM.overForks : STORM.forks) / pieces) {
           // A fork: three shorter pieces off to one side.
           A[0] = P[0]; A[1] = P[1]; A[2] = P[2]
@@ -1020,7 +1024,8 @@ void main() {
     // The light of a cup's lamp on the floor: a warm amber pool laid on the floor, not added to it, so it shows on a pale floor too; soft and uneven, with no edge, strongest near the ring.
     float n = fbm(vUv * 2.6 + seed * 7.0);
     float d = max(0.0, 1.0 - r * (0.9 + 0.3 * n));
-    a = smoothstep(0.0, 0.75, d) * (0.7 + 0.3 * d) * vQ.x;
+    // Thinner under the cup's own plate, softly, so the chrome keeps its lights and darks.
+    a = smoothstep(0.0, 0.75, d) * (0.7 + 0.3 * d) * vQ.x * mix(0.4, 1.0, smoothstep(vP.y * 0.7, vP.y * 1.5, r + (n - 0.5) * 0.12));
     rgb = vQ.yzw * a;
   } else {
     // The pool of light: soft and uneven, added to the floor.
@@ -1250,7 +1255,7 @@ export function posePinfx(group: THREE.Object3D, z: Zone, ctx: RealContext): voi
     const strong = 0.5 + 0.5 * Math.min(1, Math.max(0, (v[4]! - 1) / 2))
     const at = local(z, lamps[j]!.x - v[2]! * v[5]! * BALL * CUP.poolOff, lamps[j]!.y - v[3]! * v[5]! * BALL * CUP.poolOff, lamps[j]!.z0)
     f.at.set([at[0], at[1], at[2] + SCORCH.lift + 1], n * 3)
-    f.p.set([CUP.poolWide * BALL, 0, chance(Math.round(v[1]!), 141), 3], n * 4)
+    f.p.set([CUP.poolWide * BALL, CUP_SIZE.ringOut / (CUP.poolWide * BALL), chance(Math.round(v[1]!), 141), 3], n * 4)
     f.q.set([CUP.poolLevel * Math.pow(k, 1.5) * strong, CUP.poolColour[0]!, CUP.poolColour[1]!, CUP.poolColour[2]!], n * 4)
     n++
   }
