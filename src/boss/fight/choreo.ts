@@ -345,8 +345,9 @@ function make(): Key[] {
   const round = (a: number, r: number): [number, number] => [829 + r * Math.cos(a), 544 + r * Math.sin(a)]
   put(9338, 'guard', 1320, 455, 0, -1)
   put(9339, 'crouch', 1320, 458, 0, -1, 'line')
-  put(9342, 'slide', 1300, 526, 0, -1, 'out')
-  run(9345, 9357, [1294, 544], round(0.41, 350), -1, 3)
+  // The first beam is lit 9342 to 9348 and its nose starts after him at 9345: he is 75 px off its line at the cut and it comes after him to 9348, when it dies behind his back.
+  put(9342, 'slide', 1300, 536, 0, -1, 'out')
+  run(9344, 9353, [1292, 552], round(0.41, 350), -1, 3)
   put(9360, 'crouch', ...round(0.41, 350), 0, -1, 'line')
   // The dash round the south side, 38 px a frame, low over the floor, the nose 0.4 rad behind him all the way.
   for (let f = 9362; f <= 9382; f += 2) put(f, 'fly', ...round(0.41 + (2.49 * (f - 9361)) / 22, 340), 14, -1, 'line')
