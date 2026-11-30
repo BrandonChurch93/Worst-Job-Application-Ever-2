@@ -10,6 +10,9 @@ import type { Shape } from '../stage/types'
 import { rise, seamLight } from './change'
 import { makeFinish, type BeamDriver } from './finish'
 import { groundSteps } from './ground'
+import { makeLava, type Lava } from './lava'
+import { makeBodies, type Bodies } from './lava/bodies'
+import { slabAt } from './lava/slabs'
 import { studio } from '../post/studio'
 import { makeBeyond, type Beyond } from './beyond'
 import { filmFrameNow } from '../boss/film/cues'
@@ -17,6 +20,7 @@ import { roomDimNow, roomLightApply } from './roomlight'
 import { ARENA, EYE, PAGE, PANES, PILLARS } from './layout'
 import { gunsSteps, makeBar, makeKit, makePanes, makePillars, poseBar, poseGun } from './props'
 import { makeWreck } from './wreck'
+import { makeFilmWounds } from './wounds'
 
 export { ARENA, MIDDLE, PANES, PILLARS, SEAMS, SLABS } from './layout'
 export { solids, standing, brokenBy, breaksBox } from './solids'
@@ -56,6 +60,8 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
   const kit = makeKit()
   const metal = { colour: kit.standing.color.clone(), mirrored: kit.standing.envMapIntensity }
   const ghosts: THREE.MeshPhysicalMaterial[] = []
+  // How far a lens has faded each pillar out of its way, as last posed.
+  const fadedOut: number[] = []
   const glasses: [THREE.MeshPhysicalMaterial, THREE.MeshPhysicalMaterial][] = []
   const thin = <T extends THREE.MeshPhysicalMaterial>(m: T): T => {
     const g = studio(m.clone())
@@ -76,9 +82,35 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
   const wreck = makeWreck(seed, kit, ground.wounds, pillars.list, panes.list)
   yield
   const finish = makeFinish(seed, kit, ground.wounds)
+  const filmWounds = makeFilmWounds(seed, kit, root)
   root.add(ground.object, pillars.object, panes.object, guns.object, bar.bar.root, wreck.object, finish.object)
   let beyond: Beyond | null = null
   let dimmed = false
+  // The lava of the film: made the first time a frame of the real film is drawn, so the live site and every still never hold it.
+  let lava: Lava | null = null
+  // The film's floor: nine bodies, and what stands on a slab rides it.
+  let bodies: Bodies | null = null
+  const pillarSlab = PILLARS.map((p) => slabAt(p.x, p.y))
+  const paneSlab = PANES.map((p) => slabAt(p.x, (p.y0 + p.y1) / 2))
+  const gunSlab = ARENA.corners.map((c) => slabAt(c.x, c.y))
+  const rests = new Map<THREE.Object3D, THREE.Matrix4 | null>()
+  const carry = (o: THREE.Object3D, by: THREE.Matrix4): void => {
+    let rest = rests.get(o)
+    if (rest === undefined) rests.set(o, (rest = o.matrixAutoUpdate ? null : o.matrix.clone()))
+    if (rest) o.matrix.copy(rest)
+    else o.updateMatrix()
+    o.matrix.premultiply(by)
+    o.matrixAutoUpdate = false
+    o.matrixWorldNeedsUpdate = true
+  }
+  const settle = (): void => {
+    for (const [o, rest] of rests) {
+      if (rest) o.matrix.copy(rest)
+      else o.matrixAutoUpdate = true
+      o.matrixWorldNeedsUpdate = true
+    }
+    rests.clear()
+  }
 
   const pose = (view: BossView, _dt?: number, light?: Light): void => {
     const t = view.time
@@ -104,6 +136,7 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
     guns.list.forEach((g, i) => poseGun(g, view.corners[i]!, t, light))
     poseBar(bar.bar, view)
     const faded = o.fade?.() ?? null
+    filmWounds.pose(view, o.upright?.() ?? 0, light)
     wreck.pose(view, light, faded)
     finish.pose(view, light, o.beam)
     if (filmFrameNow() !== null && root.parent) {
@@ -123,11 +156,25 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
       if (dimmed) roomLightApply()
       dimmed = false
     }
+    const frame = filmFrameNow()
+    if (frame !== null) {
+      // The film's floor is nine bodies; the lava lies on them and between them.
+      if (!bodies) {
+        bodies = makeBodies(ground.slabs)
+        ground.slabs.top.parent!.add(bodies.object)
+      }
+      bodies.pose(frame, Math.min(1, Math.max(0, o.upright?.() ?? 0)))
+      if (!lava) root.add((lava = makeLava(seed)).object)
+      lava.pose(light, bodies.slabs.map((g) => g.matrix))
+    } else {
+      if (lava) lava.object.visible = false
+      if (bodies) bodies.pose(null, 0)
+    }
     const lit = 1 - 0.6 * Math.min(1, Math.max(0, o.shade?.() ?? 0))
     kit.standing.color.copy(metal.colour).multiplyScalar(lit)
     kit.standing.envMapIntensity = metal.mirrored * lit
     const k = Math.min(1, Math.max(0, o.upright?.() ?? 0))
-    for (const g of [pillars.object, panes.object, wreck.object]) {
+    for (const g of lava ? [pillars.object, panes.object, wreck.object, lava.standing] : [pillars.object, panes.object, wreck.object]) {
       if (k > 0) {
         g.matrixAutoUpdate = false
         g.matrix.set(1, 0, -k * ARENA.leanX, 0, 0, 1, -k * ARENA.lean, 0, 0, 0, 1, 0, 0, 0, -k / EYE, 1)
@@ -155,10 +202,13 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
     const settled = t >= ARENA.riseTo + 0.1
     pillars.one.bodies.visible = settled
     pillars.one.feet.visible = settled
+    let stood = 0
+    fadedOut.length = 0
     if (settled) {
       let standing = 0
       pillars.list.forEach((p, i) => {
         const gone = Math.min(1, Math.max(0, faded?.[PILLARS[i]!.id] ?? 0))
+        fadedOut[i] = gone
         const stands = p.root.visible
         if (stands && gone <= 0) standing |= 1 << i
         p.root.visible = stands && gone > 0 && gone < 1
@@ -177,7 +227,25 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
       })
       pillars.one.show(standing)
       pillars.one.bodies.visible = standing !== 0
+      stood = standing
     }
+    if (frame !== null && bodies) {
+      const by = (slab: number): THREE.Matrix4 => bodies!.slabs[slab]!.matrix
+      if (settled) {
+        // Every pillar is drawn on its own again, carried by its slab.
+        pillars.one.bodies.visible = false
+        pillars.one.feet.visible = false
+        pillars.list.forEach((p, i) => {
+          if (stood & (1 << i)) p.root.visible = true
+          // A pillar that a lens has faded out of its way takes its foot with it.
+          p.foot.visible = (fadedOut[i] ?? 0) < 0.5
+          carry(p.root.parent!, by(pillarSlab[i]!))
+          carry(p.foot, by(pillarSlab[i]!))
+        })
+      }
+      panes.list.forEach((p, i) => { for (const o of [p.root.parent!, p.foot, p.shade]) carry(o, by(paneSlab[i]!)) })
+      guns.list.forEach((g, i) => carry(g.root, by(gunSlab[i]!)))
+    } else if (rests.size) settle()
     // The surge of light as the page splits.
     if (light && t >= ARENA.splitAt && t < ARENA.splitAt + 1.1) {
       const surge = seamLight(t) - 1
@@ -195,9 +263,12 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
       guns.dispose()
       bar.dispose()
       wreck.dispose()
+      filmWounds.dispose()
       finish.dispose()
       beyond?.object.removeFromParent()
       beyond?.dispose()
+      lava?.dispose()
+      bodies?.dispose()
       kit.own.forEach((m) => m.dispose())
       ghosts.forEach((m) => m.dispose())
       glasses.forEach((g) => g.forEach((m) => m.dispose()))

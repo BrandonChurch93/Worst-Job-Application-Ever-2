@@ -14,13 +14,17 @@ describe('the room light of the film', () => {
     expect(roomLight(C.DARK + 30)).toBeGreaterThan(0)
   })
 
-  it('never brightens from DARK to a second after STAGE2, and stays between 0 and 1', () => {
-    let was = 0
-    for (let f = C.DARK; f <= C.STAGE2 + 60; f++) {
-      const v = roomLight(f)
-      expect(v).toBeGreaterThanOrEqual(was)
-      was = v
+  it('never brightens from DARK to ARRIVAL nor from FORMED to a second after STAGE2, is a quarter of the light from 24 frames before ARRIVAL, and stays between 0 and 1', () => {
+    for (const [from, to] of [[C.DARK, C.ARRIVAL], [C.FORMED, C.STAGE2 + 60]] as const) {
+      let was = 0
+      for (let f = from; f <= to; f++) {
+        const v = roomLight(f)
+        expect(v).toBeGreaterThanOrEqual(was)
+        was = v
+      }
     }
+    for (const f of [C.ARRIVAL - 24, C.ARRIVAL]) expect(1 - ROOM.dark * roomLight(f)).toBeCloseTo(0.25, 1)
+    expect(roomLight(C.FORMED)).toBeLessThan(roomLight(C.ARRIVAL))
     for (let f = C.TICK - 10; f <= C.END + 10; f += 0.5) {
       expect(roomLight(f)).toBeGreaterThanOrEqual(0)
       expect(roomLight(f)).toBeLessThanOrEqual(1)
