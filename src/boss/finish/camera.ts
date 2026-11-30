@@ -132,11 +132,12 @@ const ROWS: Row[] = [
 // The film goes up while the beam burns: from the low look at the boss as the shield breaks it rises through the second break and is above for the last three, wide enough for the arrow, the beam and the boss, then closes on the boss until the old rise would have ended. The live site keeps its rows.
 // `lit`: from above the room is given light back while the beam burns, this many times what the beam leaves it, so that the seams and what flies are seen (a `room` over 1; the ground's own module takes it off again as the beam thins).
 const OVER: Key = { at: [CAMERA.top.at[0] - 150, CAMERA.top.at[1] - 40, 0], az: -68, el: 90, tall: 620, fov: ABOVE.fov }
-const EARLY = { rise: 92 / 60, top: 137 / 60, lit: 24 }
+const EARLY = { rise: 92 / 60, top: 137 / 60, close: 205 / 60, lit: 24 }
 const FILM_ROWS: Row[] = [
   ...ROWS.filter((r) => r.after === 'arms' || ['behind', 'room'].includes(r.name)),
   { name: 'rise', after: 'fire', from: EARLY.rise, view: 'end', a: ROWS.find((r) => r.name === 'hit')!.a!, b: OVER, ease: 'lift', tilt: 2, swing: 0.2, glass: 0.25, fade: ['pane.1'], lit: EARLY.lit },
-  { name: 'over', after: 'fire', from: EARLY.top, view: 'end', a: OVER, b: { at: CAMERA.top.at, az: UPRIGHT, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'smooth', glass: 0.25, lit: EARLY.lit },
+  { name: 'over', after: 'fire', from: EARLY.top, view: 'end', a: OVER, b: { ...OVER, az: UPRIGHT }, ease: 'smooth', glass: 0.25, lit: EARLY.lit },
+  { name: 'close', after: 'fire', from: EARLY.close, view: 'end', a: { ...OVER, az: UPRIGHT }, b: { at: CAMERA.top.at, az: UPRIGHT, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'smooth', glass: 0.25, lit: EARLY.lit },
   { name: 'top', after: 'fire', from: CAMERA.climb[1], view: 'above' }
 ]
 // `live`: the live site takes the rows after the fire as the film does, for a hold, a click and the blast that goes by itself; before the fire it keeps its one take, and its rise ends as the visitor gets the arrow back (`climbOf`).

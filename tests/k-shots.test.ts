@@ -88,13 +88,19 @@ describe('the shots of the finish in the film', () => {
   it('look straight down on no frame before the rise, and straight down from before the third break until the old rise would have ended, wide enough there for the arrow and the boss while the beam burns', () => {
     for (let n = FIRED; n < Math.round((FILM.fire + rowOf('rise', true).from) * FPS); n++) expect(finishRig(n / FPS, FILM).rig.el, `frame ${n}`).toBeLessThanOrEqual(45)
     for (let n = FIRED + THIRD - 2; n <= FIRED + 246; n++) expect(finishRig(n / FPS, FILM).rig.el, `frame ${n}`).toBe(90)
+    let [least, where] = [Infinity, -1]
     for (let n = FIRED + THIRD - 2; n <= FIRED + BEAM_END; n++) {
       const shot = finishShot(n / FPS, FILM)!
       for (const at of [[FEET[0], FEET[1], 0], BOSS] as [number, number, number][]) {
         const p = project(shot.pose, at)
         expect(p.x >= 60 && p.x <= 1860 && p.y >= 60 && p.y <= 1020, `frame ${n}`).toBe(true)
       }
+      const feet = project(shot.pose, [FEET[0], FEET[1], 0])
+      const edge = Math.min(feet.x, 1920 - feet.x, feet.y, 1080 - feet.y)
+      if (edge < least) [least, where] = [edge, n - FIRED]
     }
+    console.log('from above while the beam burns the feet of the arrow are nearest an edge of the frame by', least.toFixed(0), 'px, at frame', where, 'after the fire')
+    expect(least).toBeGreaterThanOrEqual(200)
     const top = finishRig((FIRED + 246) / FPS, FILM).rig
     expect([top.at[0] - FEET[0], top.at[1] - FEET[1], top.tall]).toEqual([CAMERA.top.at[0], CAMERA.top.at[1], CAMERA.top.tall])
   })
