@@ -39,7 +39,7 @@ float radius(float d, float th) {
   // The splash: where the beam meets the boss the light is thrown outward and folds back, torn at its lip.
   float fold = folded(d);
   float torn = 1.0 + 0.16 * sin(th * 3.0 + uTime * 23.0) + 0.12 * sin(th * 5.0 - uTime * 37.0 + 1.5 * sin(th * 2.0 + uTime * 11.0));
-  body += uR * ${TUBE.splash[0].toFixed(2)} * fold * torn;
+  body += uR * ${TUBE.splash[0].toFixed(2)} * fold * torn * (uFat > 1.01 ? 0.5 : 1.0);
   float cap = uR * ${TUBE.root[0].toFixed(2)};
   float root = d < cap ? sqrt(max(0.0, 1.0 - (1.0 - d / cap) * (1.0 - d / cap))) : 1.0;
   body *= root * (0.92 + 0.08 * smoothstep(0.0, uR * 2.0, d)) * (1.0 + uFlare * exp(-d / (uR * 0.8)));
