@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import type { BossView } from '../boss/view'
 import { HEALTH } from '../boss/plan'
-import { look, room } from '../post/look'
+import { room } from '../post/look'
 import { studio } from '../post/studio'
 import { CAMERA } from '../boss/tune'
 import { rnd } from './change'
@@ -70,15 +70,15 @@ const v3 = (c: readonly number[]): THREE.Vector3 => new THREE.Vector3(c[0], c[1]
 function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
   const d = BEYOND.deck, f = BEYOND.field, k = CAMERA.dusk
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.BackSide,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.BackSide,
     uniforms: {
-      uTex: { value: tex }, uK: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uClear: { value: v3(look.background) }, uTop: { value: v3(k.top) }, uLow: { value: v3(k.low) },
+      uTex: { value: tex }, uK: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uTop: { value: v3(k.top) }, uLow: { value: v3(k.low) },
       uSize: { value: d.size }, uDrift: { value: new THREE.Vector2(...d.drift) }, uOpen: { value: new THREE.Vector2(...d.open) }, uDark: { value: v3(d.dark) }, uUnder: { value: v3(d.under) }, uGap: { value: v3(d.gap) }, uBolt: { value: v3(d.bolt) },
       uField: { value: v3(f.dark) }, uVein: { value: v3(f.vein) }, uFieldSize: { value: f.size }
     },
     vertexShader: /* glsl */ `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform float uFlash; uniform vec3 uClear; uniform vec3 uTop; uniform vec3 uLow;
+      uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform float uFlash; uniform vec3 uTop; uniform vec3 uLow;
       uniform float uSize; uniform vec2 uDrift; uniform vec2 uOpen; uniform vec3 uDark; uniform vec3 uUnder; uniform vec3 uGap; uniform vec3 uBolt;
       uniform vec3 uField; uniform vec3 uVein; uniform float uFieldSize;
       varying vec3 vDir;
@@ -106,7 +106,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
           col = uField + uVein * (vein * 0.75 + pool) * (0.35 + 0.65 * haze) * smoothstep(0.0, 0.012, down);
           col = mix(col, uLow * 1.6 + uVein * 0.12, haze * 0.75);
         }
-        gl_FragColor = vec4(mix(uClear, col, uK), 1.0);
+        gl_FragColor = vec4(col * uK, 1.0);
       }`
   })
 }

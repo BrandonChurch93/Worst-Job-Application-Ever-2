@@ -12,7 +12,7 @@ One new file, src/arena/beyond.ts, made by src/arena/index.ts only when the page
 ## Decisions
 
 - The shade multiplies what is under it (blend DstColor, Zero). The first try, a dark laid over with light added, washed the picture pale: the floor is brighter than white before the grade.
-- The sky is drawn with the see-through things (transparent, order -49). As a solid thing it was drawn before the dusk sphere of src/boss/finish/fx.ts and covered by it.
+- The sky is drawn with the see-through things and adds its light (transparent, additive, order -49). The dusk sphere and the finish's own effects of src/boss/finish/fx.ts are not under the same scene root as the arena (a walk of the scene from the arena's root finds no mesh of order -50). As a solid thing the sky was covered by the dusk; as a see-through thing that replaces what is under it, it covered the finish's burst at 9800 and the wisps over the beam at 9880. Adding keeps both. The cause of the order between the two is not found.
 - The skirt's plates below the floor are hidden by the floor's own edge in every low view, so 40 percent of them stand heaved above it.
 - The lightning's shadows are flat quads from the view's boxes, not the renderer's shadows: src/core/renderer.ts stays untouched.
 - Embers and ash are drawn no wider than 2.2 percent of the picture's height and fade by the same share: near the low lens they were wide flat discs.
@@ -24,13 +24,13 @@ Draft tier, preview 960 x 540, the least of three draws of the same frame after 
 
 | frame | before ee2da368 | after | more |
 | --- | --- | --- | --- |
-| 9189 | 2.41 | 2.54 | 5.4 percent |
-| 9327 | 2.49 | 2.52 | 1.2 percent |
-| 9480 | 2.41 | 2.41 | 0.0 percent |
+| 9189 | 2.41 | 2.43 | 0.8 percent |
+| 9327 | 2.49 | 2.49 | 0.0 percent |
+| 9480 | 2.41 | 2.42 | 0.4 percent |
 | 9800 | 1.89 | 2.06 | 9.0 percent |
-| 9880 | 2.58 | 2.66 | 3.1 percent |
+| 9880 | 2.58 | 2.75 | 6.6 percent |
 
-Aim: under 10 percent from above, under 25 percent low. The same frame's three draws spread by up to 0.65 s (9189: 3.19, 2.54, 2.55).
+Aim: under 10 percent from above, under 25 percent low. The same frame's three draws spread by up to 0.73 s (9189: 3.16, 2.45, 2.43). The live still and the stills by beat below were drawn one commit earlier (cfa03023), before the sky was made to add.
 
 Live: a still of the boss page at rest (stage mode live), head against the base's src/arena/index.ts: 0 of 518,400 px different. The stills by beat are drawn by a film stage and do change (boss.slabs at 0.46, boss.finish at 0.35 and at 1: 513,241, 301,466 and 518,385 px different), so the keys boss-fight and boss-down of config/showcase.json draw differently from references/approved/boss-fight.png and boss-down.png.
 
@@ -42,7 +42,8 @@ No test draws a film frame of the boss page and keeps its hash: `rg -l "renderFi
 
 - New: tests/c8s-sky.test.ts, 5 tests (the strokes after a hit and none before, what they answer, the same answer to the same view, the storm with the bar and the stage, made only when the page is not live and no clock or chance of its own).
 - Fails with this file and is not changed: tests/b-camera.test.ts, "the arena stood upright for a low lens (NEEDS) > at 0, and with nothing said, every body of the arena is where the code before the change had it". It keeps a count and a sum of every body under the arena's root (n 14721, sum 61176224.23649907); the new group under that root makes it n 15072, sum 57525247.5930984. It passes with the base's src/arena/index.ts (36 of 36). The kept number is not remade. Two ways out for the build: hang the group beside the arena's root, or remake the number on the Builder's word.
-- Run on the spike: 31 files (c8s-sky, arena-*, b-boss*, boss*, bosslook-pose, b-camera, harness-chunks, harness-parts, harness-local, pack-site, site-loading, fix-packs): 381 passed, 1 failed (the one above).
+- Run on the last source of the spike: tsc EXIT 0; 7 files (c8s-sky, arena-*, b-camera): 79 passed, 1 failed (the one above), EXIT 1.
+- Run one commit earlier (cfa03023): 31 files (c8s-sky, arena-*, b-boss*, boss*, bosslook-pose, b-camera, harness-chunks, harness-parts, harness-local, pack-site, site-loading, fix-packs): 381 passed, 1 failed (the one above).
 
 ## Not done
 
@@ -51,5 +52,6 @@ No test draws a film frame of the boss page and keeps its hash: `rg -l "renderFi
 - The flash's side is seeded for each hit, not tied to where the hit was.
 - At 9880 the sky is nearly dark: it is shown by the room's own beam share, as the dusk is.
 - The heaved plates read as dark blocks at the horizon; none is lit by the far ground.
+- The sky's light adds over things that write no depth: some flying pieces at 9800 look lit through.
 - The far ground on the dome has no parallax. No towers, no breaking horizon, no beam through the clouds, no fire falls, no rings.
 - The whole suite was not run.
