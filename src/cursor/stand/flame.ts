@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
+import { POWER_AURA } from '../act/aura'
 import { STAND, tilt, type StandPose } from './rig'
 
 // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px round the flat arrow, `stand` round the standing figure. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest, and the widest is three times the narrowest. `shin`: how high a tongue between the lens and the figure stands. `line`: the ring's bright band. `glow`: the light behind the figure, its share of the figure's height and its strength.
-export const FLAME = { r: 60, stand: 72, tongues: 64, small: 44, tall: [86, 58, 32] as const, wide: 24, shin: 26, line: 4.5, wash: 0.1, glow: [1.05, 1] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0.62, 8, 2.5] as const, seed: 5209 } as const
+export const FLAME = { r: 60, stand: 72, tongues: 64, small: 36, low: [22, 15, 9] as const, tall: [86, 58, 32] as const, wide: 24, shin: 17, line: 4.5, wash: 0.1, glow: [0.8, 0.55] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0, 8, 2.5] as const, wisps: 27, wisp: [20, 34, 11, 5] as const, column: [3.2, 0.22] as const, shock: POWER_AURA.reach, seed: 5209 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -16,10 +17,10 @@ const over = { transparent: true, depthWrite: false, toneMapped: false, fog: fal
 function tongueStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...over,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uHot: { value: 0 }, uMid: { value: new THREE.Vector3() }, uR: { value: 1 }, uShin: { value: FLAME.shin }, uFlat: { value: 0 }, uSmall: { value: 0 }, uTop: { value: FLAME.top } },
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uHot: { value: 0 }, uMid: { value: new THREE.Vector3() }, uR: { value: 1 }, uShin: { value: FLAME.shin }, uFlat: { value: 0 }, uSmall: { value: 0 }, uTop: { value: FLAME.top }, uWisp: { value: 0 } },
     vertexShader: /* glsl */ `
       attribute vec3 aFoot; attribute vec4 aShape;
-      uniform vec3 uMid; uniform float uR; uniform float uShin; uniform float uFlat; uniform float uSmall; uniform float uTop;
+      uniform vec3 uMid; uniform float uR; uniform float uShin; uniform float uFlat; uniform float uSmall; uniform float uTop; uniform float uWisp;
       varying vec2 vUv; varying vec4 vShape; varying float vLean; varying float vNear;
       void main() {
         vUv = uv; vShape = aShape;
@@ -33,39 +34,45 @@ function tongueStuff(): THREE.ShaderMaterial {
         float side = smoothstep(0.35, 0.95, abs(foot.x - mid.x) / max(uR * s, 1e-3));
         float sideH = aShape.y * mix(0.3, 1.0, side);
         float h = mix(mix(sideH, min(sideH, uShin * (0.7 + 0.6 * fract(aShape.z * 7.3))), near), aShape.y * 0.7, uFlat);
-        if (aShape.y < uSmall) h = aShape.y * mix(0.7, 2.4, vNear);
+        if (aShape.y < uSmall) h = aShape.y * mix(0.8, 1.25, vNear);
+        if (uWisp > 0.5) { h = aShape.y; vNear = 1.0; }
         vec4 footC = projectionMatrix * foot;
         vec4 tipC = projectionMatrix * (foot + vec4(up * h * s, 0.0, 0.0));
         float fy = footC.y / footC.w;
         float ty = tipC.y / tipC.w;
         if (ty > uTop && ty > fy) h *= clamp((uTop - fy) / (ty - fy), 0.0, 1.0);
         vLean = mix(clamp((mid.x - foot.x) / max(uR * s, 1e-3), -1.0, 1.0) * (0.45 + 0.55 * abs(aShape.w)), aShape.w * 0.6, uFlat);
+        if (uWisp > 0.5) vLean = aShape.w * 0.45;
         vec2 at = vec2(up.y, -up.x) * (position.x * aShape.x) + up * (position.y * h);
         gl_Position = projectionMatrix * (foot + vec4(at * s, 0.0, 0.0));
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime; uniform float uK; uniform float uHot;
+      uniform float uTime; uniform float uK; uniform float uHot; uniform float uWisp;
       varying vec2 vUv; varying vec4 vShape; varying float vLean; varying float vNear;
       ${NOISE}
       void main() {
         float seed = vShape.z;
         float tall = 0.74 + 0.26 * vn(vec2(seed * 31.0, uTime * 3.1 + seed * 7.0));
         float t = clamp(vUv.y / tall, 0.0, 1.0);
-        float sway = sin(t * 5.2 + seed * 40.0 - uTime * 5.5) * 0.14 * t + (fbm(vec2(seed * 9.0, t * 2.6 - uTime * 2.4)) - 0.5) * 0.3 * t;
+        float sway = (sin(t * 5.2 + seed * 40.0 - uTime * 5.5) * 0.14 * t + (fbm(vec2(seed * 9.0, t * 2.6 - uTime * 2.4)) - 0.5) * 0.3 * t) * (1.0 + 0.9 * uWisp);
         float x = (vUv.x - 0.5) * 2.0 - sway - vLean * 0.62 * pow(t, 2.0);
-        float w = 0.43 * pow(t + 0.02, 0.35) * pow(1.0 - t, 0.9) + 0.02 * (1.0 - t);
+        float w = 0.46 * pow(t + 0.02, 0.35) * pow(1.0 - t, 1.25) + 0.02 * (1.0 - t);
         float ax = abs(x);
-        float body = smoothstep(w, w * 0.7, ax) * step(vUv.y, tall);
+        w *= 0.72 + 0.56 * fbm(vec2(sign(x) * 3.7 + seed * 11.0, t * 7.0 - uTime * 6.0));
+        float body = smoothstep(w, w * 0.75, ax) * step(vUv.y, tall);
+        float u = ax / max(w, 1e-3);
         float rip = fbm(vec2(x * 7.0 + seed * 13.0, t * 6.0 - uTime * 3.4));
         body *= smoothstep(-0.12, 0.02, rip + 0.25 - 0.8 * smoothstep(0.55, 1.0, t));
         float edge = smoothstep(w * 0.3, w * 0.8, ax);
         float core = smoothstep(w * 0.45, 0.0, ax) * (1.0 - t);
-        vec3 col = mix(vec3(1.5, 1.08, 0.3), vec3(1.3, 0.78, 0.1), smoothstep(0.2, 0.95, t));
-        col = mix(col, vec3(1.25, 0.46, 0.04), smoothstep(0.55, 1.0, ax / max(w, 1e-3)) * (0.35 + 0.65 * t));
-        col = mix(col, vec3(2.6, 2.3, 1.5), clamp(core * 0.6 + (1.0 - smoothstep(0.04, 0.3, t)), 0.0, 1.0));
-        float a = body * uK * (0.82 + 0.18 * max(edge, core)) * (1.0 - 0.3 * t * t);
+        vec3 col = mix(vec3(1.0, 0.7, 0.09), vec3(1.0, 0.45, 0.02), smoothstep(0.3, 0.95, t));
+        col = mix(col, vec3(0.93, 0.3, 0.015), 0.4 * smoothstep(0.5, 0.72, fbm(vec2(x * 4.0 + seed * 17.0, t * 5.0 - uTime * 3.0))));
+        col = mix(col, vec3(0.95, 0.27, 0.01), smoothstep(0.6, 0.9, u));
+        col = mix(col, mix(vec3(1.0, 0.95, 0.66), vec3(1.0, 0.97, 0.8), uWisp), smoothstep(mix(0.52, 0.7, uWisp), 0.12, u) * smoothstep(mix(0.8, 0.97, uWisp), mix(0.2, 0.45, uWisp), t));
+        col = mix(col, vec3(1.0, 0.98, 0.84), (1.0 - smoothstep(0.06, 0.2, t)) * smoothstep(1.0, 0.35, u));
+        float a = body * uK * (0.86 + 0.14 * max(edge, core)) * mix(1.0, 0.7, smoothstep(0.5, 1.0, t));
         if (a < 0.004) discard;
-        gl_FragColor = vec4(col * (1.0 + 0.3 * uHot) * mix(0.85, 1.2, vNear), min(1.0, a * (1.0 + 0.3 * uHot)));
+        gl_FragColor = vec4(col * mix(0.86, 1.0, vNear), min(1.0, a * (1.0 + 0.3 * uHot)));
       }`
   })
 }
@@ -88,13 +95,13 @@ function ringStuff(): THREE.ShaderMaterial {
         float near = clamp(0.5 + 0.9 * vDeep, 0.0, 1.0);
         float wide = uLine * mix(0.75, 1.6, near);
         float band = exp(-pow(d / wide, 2.0)) * mix(0.55, 1.0, near);
-        float hot = exp(-pow((d + wide * 0.55) / (wide * 0.5), 2.0)) * near;
-        float spill = exp(-max(d, 0.0) / (uLine * 4.5)) * step(0.0, d) * 0.6 * smoothstep(1.8, 1.25, r);
+        float hot = exp(-pow(d / (wide * 0.3), 2.0)) * near;
+        float spill = exp(-max(d, 0.0) / (uLine * 2.6)) * step(0.0, d) * 0.6 * smoothstep(1.45, 1.05, r);
         float wash = exp(-pow(max(-d, 0.0) / 0.3, 2.0)) * step(d, 0.0) * uWash;
         float a = min(1.0, max(band, max(spill, wash))) * uK;
         if (a < 0.004) discard;
-        vec3 col = mix(vec3(1.9, 1.0, 0.14), vec3(2.3, 1.7, 0.5), band);
-        col = mix(col, vec3(2.7, 2.45, 1.7), clamp(hot * 1.2, 0.0, 1.0));
+        vec3 col = mix(vec3(1.0, 0.42, 0.03), vec3(1.0, 0.68, 0.1), band);
+        col = mix(col, vec3(1.0, 0.95, 0.72), clamp(hot, 0.0, 1.0));
         gl_FragColor = vec4(col, a);
       }`
   })
@@ -129,13 +136,106 @@ function glowStuff(): THREE.ShaderMaterial {
         float up = y < 0.0 ? smoothstep(-0.136, 0.0, y) : pow(max(0.0, 1.0 - y), 0.8);
         float a = across * up * min(1.0, uK + uFlash);
         if (a < 0.004) discard;
-        vec3 col = mix(vec3(2.3, 1.55, 0.45), vec3(2.7, 2.5, 1.9), clamp(across * up * (0.75 + uFlash), 0.0, 1.0));
+        vec3 col = mix(mix(vec3(1.0, 0.5, 0.06), vec3(1.0, 0.72, 0.2), clamp(across * up, 0.0, 1.0)), vec3(1.0, 0.97, 0.85), clamp(across * up * uFlash, 0.0, 1.0));
         gl_FragColor = vec4(col, min(1.0, a));
       }`
   })
 }
 
-export interface Flame { object: THREE.Object3D; apply(p: StandPose, time: number, mid: readonly [number, number, number]): void; dispose(): void }
+// The aura: one tall card of flame behind the figure. Its licks have hard edges and stream up its whole height in about seven frames; its heart is white gold and lies round the figure.
+function columnStuff(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    ...over,
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uMid: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2(1, 1) }, uBack: { value: 1 }, uHeart: { value: 0.33 } },
+    vertexShader: /* glsl */ `
+      uniform vec3 uMid; uniform vec2 uSize; uniform float uBack;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        float s = length(modelMatrix[0].xyz);
+        vec3 high = normalize(modelMatrix[2].xyz);
+        vec3 midW = (modelMatrix * vec4(uMid, 1.0)).xyz;
+        vec3 away = midW - cameraPosition;
+        away = normalize(away - high * dot(away, high) + vec3(1e-4));
+        vec4 c = viewMatrix * vec4(midW + away * uBack * s, 1.0);
+        vec2 up = normalize((viewMatrix * vec4(high, 0.0)).xy + vec2(0.0, 0.3));
+        vec2 at = vec2(up.y, -up.x) * (position.x * uSize.x) + up * ((position.y - 0.05) * uSize.y);
+        gl_Position = projectionMatrix * (c + vec4(at * s, 0.0, 0.0));
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime; uniform float uK; uniform float uHeart;
+      varying vec2 vUv;
+      ${NOISE}
+      void main() {
+        float x = (vUv.x - 0.5) * 2.0;
+        float y = (vUv.y - 0.05) / 0.95;
+        float yy = max(y, 0.0);
+        float s = uTime * 8.5;
+        float sway = (fbm(vec2(yy * 2.2 - s * 0.9, 3.0)) - 0.5) * 0.5 * yy;
+        float n = 0.62 * fbm(vec2(x * 3.4 + 11.0, yy * 3.2 - s * 3.2)) + 0.38 * fbm(vec2(x * 8.0 - 4.0, yy * 7.0 - s * 8.4 + 7.0));
+        float prof = (0.3 + 0.56 * exp(-pow((yy - 0.14) / 0.22, 2.0))) * pow(max(1.0 - yy, 0.0), 0.62);
+        float d = abs(x - sway) / max(prof, 1e-3);
+        float f = 1.0 - d + (n - 0.5) * (0.7 + 2.2 * yy);
+        f = min(f, smoothstep(-0.05, 0.0, y) * 4.0 - 0.001);
+        float body = smoothstep(0.0, 0.035, f);
+        float gold = smoothstep(0.2, 0.25, f);
+        float pale = smoothstep(0.5, 0.56, f - 0.25 * yy);
+        float near = 1.0 - smoothstep(uHeart * 0.75, uHeart * 1.5, yy);
+        float heart = smoothstep(0.42, 0.5, (1.0 - abs(x - sway) / (prof * 0.78)) + (n - 0.5) * 0.6) * near;
+        vec3 col = vec3(0.98, 0.34, 0.02);
+        col = mix(col, vec3(1.0, 0.62, 0.07), gold);
+        col = mix(col, vec3(1.0, 0.8, 0.26), pale);
+        col = mix(col, vec3(1.0, 0.95, 0.7), heart);
+        float a = body * uK * mix(0.94, 0.7, smoothstep(0.35, 1.0, yy));
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(col, min(1.0, a));
+      }`
+  })
+}
+
+// The rings a pulse throws along the floor: a torn band of fire with dust behind it, four at most at one time.
+function shockStuff(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    ...over,
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uRun: { value: new THREE.Vector4(-1, -1, -1, -1) }, uFrom: { value: 0.2 } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime; uniform float uK; uniform vec4 uRun; uniform float uFrom;
+      varying vec2 vUv;
+      ${NOISE}
+      void main() {
+        vec2 p = (vUv - 0.5) * 2.0;
+        float r = length(p);
+        float ang = atan(p.y, p.x);
+        vec2 round = vec2(cos(ang), sin(ang));
+        vec4 fire = vec4(0.0);
+        float dust = 0.0;
+        for (int i = 0; i < 4; i++) {
+          float run = uRun[i];
+          if (run < 0.0) continue;
+          float out1 = 1.0 - pow(1.0 - run, 2.4);
+          float at = mix(uFrom, 0.96, out1);
+          float tear = fbm(round * 5.0 + vec2(float(i) * 7.0, uTime * 3.0));
+          float d = r - at - 0.05 * (tear - 0.5);
+          float wide = mix(0.035, 0.07, run);
+          float band = smoothstep(wide, wide * 0.55, abs(d)) * step(0.3, tear + 0.25 * (1.0 - run));
+          float hot = smoothstep(wide * 0.5, 0.0, abs(d));
+          float fade = 1.0 - smoothstep(0.55, 1.0, run);
+          vec3 c = mix(mix(vec3(0.98, 0.36, 0.02), vec3(1.0, 0.68, 0.1), hot), vec3(1.0, 0.94, 0.66), hot * hot * (1.0 - run));
+          float a = band * fade;
+          fire = vec4(mix(fire.rgb, c, a), max(fire.a, a));
+          float cloud = fbm(round * 3.0 * (1.0 + r) + vec2(float(i) * 3.0 + 1.7, r * 6.0 - uTime * 1.5));
+          dust = max(dust, smoothstep(0.0, -0.22, d) * smoothstep(-0.34, -0.1, d) * (0.35 + 0.65 * cloud) * (1.0 - smoothstep(0.4, 1.0, run)) * 0.55);
+        }
+        vec3 col = mix(vec3(0.62, 0.5, 0.36), fire.rgb, fire.a);
+        float a = max(fire.a, dust) * uK;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(col, a);
+      }`
+  })
+}
+
+export interface Flame { object: THREE.Object3D; apply(p: StandPose, time: number, mid: readonly [number, number, number], edge?: readonly number[]): void; dispose(): void }
 
 export function makeFlame(): Flame {
   const object = new THREE.Group()
@@ -151,10 +251,25 @@ export function makeFlame(): Flame {
   geo.instanceCount = n
   const tongueMat = tongueStuff()
   const tongues = new THREE.Mesh(geo, tongueMat)
+  const wispGeo = new THREE.InstancedBufferGeometry()
+  wispGeo.setAttribute('position', geo.getAttribute('position'))
+  wispGeo.setAttribute('uv', geo.getAttribute('uv'))
+  wispGeo.setIndex(geo.getIndex())
+  const wispFoot = new THREE.InstancedBufferAttribute(new Float32Array(FLAME.wisps * 3), 3).setUsage(THREE.DynamicDrawUsage)
+  const wispShape = new THREE.InstancedBufferAttribute(new Float32Array(FLAME.wisps * 4), 4).setUsage(THREE.DynamicDrawUsage)
+  wispGeo.setAttribute('aFoot', wispFoot)
+  wispGeo.setAttribute('aShape', wispShape)
+  wispGeo.instanceCount = 0
+  const wispMat = tongueStuff()
+  wispMat.uniforms.uWisp!.value = 1
+  const wisps = new THREE.Mesh(wispGeo, wispMat)
   const ringGeo = new THREE.PlaneGeometry(1, 1)
   const ringMat = ringStuff()
   const ring = new THREE.Mesh(ringGeo, ringMat)
   const glowMat = glowStuff()
+  const columnMat = columnStuff()
+  const shockMat = shockStuff()
+  const shock = new THREE.Mesh(ringGeo, shockMat)
   const trailMat = new THREE.ShaderMaterial({
     ...over,
     uniforms: { uK: { value: 0 } },
@@ -181,7 +296,7 @@ export function makeFlame(): Flame {
         q = vec2(q.x * 0.82 + q.y * 0.57, (q.y * 0.82 - q.x * 0.57) * 2.6);
         float a = exp(-dot(q, q) * 5.0) * uK;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(1.0, 0.7, 0.3, a);
+        gl_FragColor = vec4(1.0, 0.62, 0.2, a);
       }`
   }))
   const gloss = glossMat.map((m) => new THREE.Mesh(ringGeo, m))
@@ -190,7 +305,8 @@ export function makeFlame(): Flame {
   cardGeo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2))
   cardGeo.setIndex([0, 1, 2, 0, 2, 3])
   const glow = new THREE.Mesh(cardGeo, glowMat)
-  for (const [m, order] of [[glow, 6.4], [ring, 8.2], [trail, 8.3], [tongues, 8.6], [gloss[0]!, 8.4], [gloss[1]!, 8.4]] as const) {
+  const column = new THREE.Mesh(cardGeo, columnMat)
+  for (const [m, order] of [[column, 6.3], [shock, 8.1], [glow, 6.4], [wisps, 6.6], [ring, 8.2], [trail, 8.3], [tongues, 8.6], [gloss[0]!, 8.4], [gloss[1]!, 8.4]] as const) {
     m.frustumCulled = false
     m.castShadow = false
     m.receiveShadow = false
@@ -201,7 +317,7 @@ export function makeFlame(): Flame {
   object.visible = false
   return {
     object,
-    apply(p, time, mid) {
+    apply(p, time, mid, edge) {
       const f = p.flame
       object.visible = f !== undefined && f.k > 0.01
       if (!f || !object.visible) return
@@ -237,8 +353,8 @@ export function makeFlame(): Flame {
         fa[j * 3] = cx + Math.cos(ph) * r * off
         fa[j * 3 + 1] = cy + Math.sin(ph) * r * off
         fa[j * 3 + 2] = z
-        const tall = small ? 5 + 7 * pick : FLAME.tall[pick > 0.74 ? 0 : pick > 0.4 ? 1 : 2] * (0.88 + 0.24 * hash01(i, 9, FLAME.seed))
-        sa[j * 4] = (0.45 + 0.55 * Math.min(1, tall / 60)) * (0.75 + 0.9 * hash01(i, small ? 8 : 7, FLAME.seed)) * FLAME.wide * (1 + 0.9 * f.burst)
+        const tall = small ? FLAME.low[pick > 0.66 ? 0 : pick > 0.33 ? 1 : 2] * (0.9 + 0.2 * hash01(i, 9, FLAME.seed)) : FLAME.tall[pick > 0.74 ? 0 : pick > 0.4 ? 1 : 2] * (0.88 + 0.24 * hash01(i, 9, FLAME.seed))
+        sa[j * 4] = small ? tall * 2.3 * (0.85 + 0.3 * hash01(i, 8, FLAME.seed)) : (0.45 + 0.55 * Math.min(1, tall / 60)) * (0.75 + 0.9 * hash01(i, 7, FLAME.seed)) * FLAME.wide * (1 + 0.9 * f.burst)
         sa[j * 4 + 1] = tall * high
         sa[j * 4 + 2] = seed + (small ? 0.37 : 0.61)
         sa[j * 4 + 3] = (hash01(i, 5, FLAME.seed) < 0.5 ? -1 : 1) * (0.5 + 0.5 * hash01(i, 6, FLAME.seed))
@@ -252,8 +368,32 @@ export function makeFlame(): Flame {
       ;(u.uMid!.value as THREE.Vector3).set(cx, cy, z)
       u.uR!.value = r
       u.uShin!.value = FLAME.shin * high
-      u.uSmall!.value = 13 * high
+      u.uSmall!.value = 26 * high
       u.uFlat!.value = flat
+      const lit = edge && flat < 0.5 ? Math.min(FLAME.wisps, Math.floor(edge.length / 3)) : 0
+      wisps.visible = lit > 0
+      wispGeo.instanceCount = lit
+      if (lit > 0) {
+        const wf = wispFoot.array as Float32Array
+        const ws = wispShape.array as Float32Array
+        for (let j = 0; j < lit; j++) {
+          wf[j * 3] = edge![j * 3]!
+          wf[j * 3 + 1] = edge![j * 3 + 1]!
+          wf[j * 3 + 2] = edge![j * 3 + 2]!
+          ws[j * 4] = FLAME.wisp[2] * (0.8 + 0.5 * hash01(j, 11, FLAME.seed))
+          ws[j * 4 + 1] = (FLAME.wisp[0] + (FLAME.wisp[1] - FLAME.wisp[0]) * hash01(j, 12, FLAME.seed)) * (0.4 + 0.6 * k) * (1 - flat)
+          ws[j * 4 + 2] = hash01(j, 13, FLAME.seed) + 0.83
+          ws[j * 4 + 3] = (hash01(j, 14, FLAME.seed) < 0.5 ? -1 : 1) * (0.4 + 0.6 * hash01(j, 15, FLAME.seed))
+        }
+        wispFoot.needsUpdate = true
+        wispShape.needsUpdate = true
+        const w = wispMat.uniforms
+        w.uTime!.value = time
+        w.uK!.value = k
+        w.uHot!.value = Math.min(1, f.burst)
+        ;(w.uMid!.value as THREE.Vector3).set(cx, cy, z)
+        w.uR!.value = r
+      }
       ring.position.set(cx, cy, z - 0.2 / big)
       ring.scale.set(3.6 * r, 3.6 * r, 1)
       ringMat.uniforms.uTime!.value = time
@@ -264,7 +404,7 @@ export function makeFlame(): Flame {
       for (let i = 0; i < 2; i++) {
         const h = p.hands[i]!
         const y = h[1] + FLAME.gloss[2]
-        gloss[i]!.visible = flat < 0.5 && p.arms > 0.6
+        gloss[i]!.visible = FLAME.gloss[1] > 0 && flat < 0.5 && p.arms > 0.6
         gloss[i]!.position.set(h[0] + Math.sign(h[0]) * FLAME.gloss[3], y * Math.cos(t) - h[2] * Math.sin(t), y * Math.sin(t) + h[2] * Math.cos(t))
         glossMat[i]!.uniforms.uK!.value = FLAME.gloss[1] * k * (1 - flat) * Math.min(1, p.arms)
       }
@@ -275,13 +415,39 @@ export function makeFlame(): Flame {
       ;(g.uMid!.value as THREE.Vector3).set(cx, cy, z)
       ;(g.uSize!.value as THREE.Vector2).set(r * (4.4 + 1.2 * flash), STAND.tip[1] * FLAME.glow[0] * (1 + 0.25 * flash))
       g.uBack!.value = r * 1.2
+      const tall = (f.column ?? 0) * (1 - flat)
+      column.visible = tall > 0.02
+      if (column.visible) {
+        const c = columnMat.uniforms
+        c.uTime!.value = time
+        c.uK!.value = Math.min(1, k * 1.2)
+        ;(c.uMid!.value as THREE.Vector3).set(cx, cy, z)
+        ;(c.uSize!.value as THREE.Vector2).set(r * FLAME.column[0] * (1 + FLAME.column[1] * tall), (STAND.tip[1] * tall) / 0.95)
+        c.uBack!.value = r * 1.5
+        c.uHeart!.value = 1 / Math.max(1, tall)
+      }
+      const runs = f.rings
+      shock.visible = runs !== undefined && runs.some((v) => v >= 0)
+      if (shock.visible) {
+        const reach = FLAME.shock / big
+        shock.position.set(cx, cy, z + 0.1 / big)
+        shock.scale.set(2 * (r + reach), 2 * (r + reach), 1)
+        shockMat.uniforms.uTime!.value = time
+        shockMat.uniforms.uK!.value = 1
+        shockMat.uniforms.uFrom!.value = r / (r + reach)
+        ;(shockMat.uniforms.uRun!.value as THREE.Vector4).set(runs![0] ?? -1, runs![1] ?? -1, runs![2] ?? -1, runs![3] ?? -1)
+      }
     },
     dispose() {
       geo.dispose()
       tongueMat.dispose()
+      wispGeo.dispose()
+      wispMat.dispose()
       ringGeo.dispose()
       ringMat.dispose()
       glowMat.dispose()
+      columnMat.dispose()
+      shockMat.dispose()
       trailMat.dispose()
       for (const m of glossMat) m.dispose()
       cardGeo.dispose()

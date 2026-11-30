@@ -70,8 +70,10 @@ export const ground = <T extends THREE.MeshStandardMaterial>(mat: T): T => {
 export const railNow = (box: readonly number[], gap: number, band: number): void => {
   bevelGain.value = filmFrameNow() === null ? 0 : 1
   if (filmFrameNow() === null) railBox.value.set(2, 2, -2, 0)
-  else railBox.value.set(box[0]! / 960 - 1, 1 - (box[3]! + gap + band) / 540, box[2]! / 960 - 1, band / 540)
+  else { const c = railCut(box, gap, band); railBox.value.set(c[0]! / 960 - 1, 1 - c[3]! / 540, c[2]! / 960 - 1, (c[3]! - c[1]!) / 540) }
 }
+export const railCut = (box: readonly number[], gap: number, band: number): number[] => [box[0]!, box[3]! + gap, box[2]!, box[3]! + gap + band]
+export const railKey = 'boss-under-rail'
 export const underRail = <T extends THREE.Material>(mat: T): T => {
   const before = mat.onBeforeCompile
   const key = mat.customProgramCacheKey
@@ -81,7 +83,7 @@ export const underRail = <T extends THREE.Material>(mat: T): T => {
     shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec4 vRail;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvRail = gl_Position;')
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform vec4 uRail;\nvarying vec4 vRail;\nvoid main() {\nvec2 railAt = vRail.xy / vRail.w;\nif (railAt.x > uRail.x && railAt.x < uRail.z && railAt.y > uRail.y && (railAt.y - uRail.y) / uRail.w >= fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard;')
   }
-  mat.customProgramCacheKey = () => `${key.call(mat)}-boss-under-rail`
+  mat.customProgramCacheKey = () => `${key.call(mat)}-${railKey}`
   return mat
 }
 
