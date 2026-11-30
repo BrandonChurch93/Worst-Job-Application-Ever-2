@@ -64,6 +64,12 @@ export function tornAt(frame: number): Landed[] {
   return out
 }
 
+export function handClear(frame: number, lead: number, trail: number): number {
+  let near = Infinity
+  for (const b of BLOWS) if (b.kind !== 'blast') { const d = frame - b.frame; near = Math.min(near, d < 0 ? -d - lead : d - trail) }
+  return near
+}
+
 export interface BlowSpark { index: number; x: number; y: number; z: number; from: [number, number]; age: number; force: number; kind: Blow['kind']; flash: number; count: number }
 export function blowSparks(frame: number): BlowSpark[] {
   const A = ANSWER
