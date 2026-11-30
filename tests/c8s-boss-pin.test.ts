@@ -1,0 +1,61 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { PLACE2, bossGaitAt, bossPlaceAt, bossStandAt } from '../src/boss/film/act'
+import { CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
+import { newFight } from '../src/boss/fight'
+import { viewNow, viewOf } from '../src/boss/viewof'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+
+const FRAMES = [CUE.ROUND2, 8897, CUE.SPEAR, 8966, CUE.ROCKETS, CUE.HIT3, CUE.STAGE2, 9165, 9200, 9249, CUE.GALLOP, CUE.BEAMS3, CUE.VOLLEY, 9550, CUE.FALL - 1] as const
+
+describe('in the film the boss of round two stands where one table of the frame says', () => {
+  afterEach(() => { setFilmFrame(null) })
+
+  it('the view of the page gives the place, the heading, the guns and the gait of the table at fifteen frames, whatever the played fight holds', () => {
+    const one = newFight()
+    const other = { ...newFight(), x: 1023, y: 493, face: 0.1, walked: 4321, speed: { x: 90, y: -40 }, look: { x: 300, y: 900 } }
+    for (const frame of FRAMES) {
+      const at = bossStandAt(frame), gait = bossGaitAt(frame)
+      for (const [fight, arrow] of [[one, { x: 500, y: 500 }], [other, { x: 1500, y: 200 }]] as const) {
+        const v = viewOf({ clock: 60, film: frame, unfold: 1, fight, base: 0, fell: -1, pressed: false, arrow })!
+        expect([v.boss.x, v.boss.y, v.boss.heading], `frame ${frame}`).toEqual([at.x, at.y, at.heading])
+        expect([v.boss.walked, v.boss.vx, v.boss.vy]).toEqual([gait.walked, gait.vx, gait.vy])
+        expect(v.boss.guns.map((g) => g.aim)).toEqual([at.heading, at.heading])
+        expect(bossPlaceAt(frame)).toEqual(at)
+      }
+    }
+  })
+
+  it('before round two and on the live site the view is the played fight as it was', () => {
+    const fight = { ...newFight(), x: 1023, y: 493, face: 0.1 }
+    for (const film of [CUE.ROUND2 - 1, null]) {
+      const v = viewOf({ clock: 60, film, unfold: 1, fight, base: 0, fell: -1, pressed: false, arrow: { x: 500, y: 500 } })!
+      expect([v.boss.x, v.boss.y, v.boss.heading]).toEqual([1023, 493, 0.1])
+    }
+  })
+
+  it('the gait is the length of the way of the table and stands still where the table stands', () => {
+    expect(bossGaitAt(CUE.ROUND2).walked).toBe(0)
+    const all = bossGaitAt(CUE.FALL)
+    expect(all.walked).toBeCloseTo(Math.hypot(960 - 882, 548 - 545) + Math.hypot(882 - 829, 545 - 544), 6)
+    expect([all.vx, all.vy]).toEqual([0, 0])
+    expect(PLACE2[PLACE2.length - 1]![0]).toBe(CUE.FALL)
+  })
+
+  it('the film as it is played gives the table at every frame it draws from round two to the fall, at least twelve of them', () => {
+    const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+    let seen = 0
+    for (let step = 0; stage.page.id === 'step4' && SCENE.first + stage.time * SCENE.fps < CUE.FALL + 4; step++) {
+      setFilmFrame(SCENE.first + Math.round(stage.time * SCENE.fps))
+      stage.advance(1 / SCENE.fps)
+      if (stage.page.id !== 'step4' || step % 149 !== 0) continue
+      stage.frameAt(stage.time)
+      const f = filmFrameNow(), v = viewNow()
+      if (f === null || v === null || f < CUE.ROUND2 || f >= CUE.FALL) continue
+      const at = bossStandAt(f)
+      expect([v.boss.x, v.boss.y, v.boss.heading], `frame ${f}`).toEqual([at.x, at.y, at.heading])
+      seen++
+    }
+    expect(seen).toBeGreaterThanOrEqual(12)
+  })
+})

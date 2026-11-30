@@ -109,17 +109,30 @@ export function fallAt(frame: number): { legs: number[]; pitch: number; roll: nu
 
 export const PLACE2 = [[8868, 960, 548, -3.1], [8930, 882, 545, -3.11], [9000, 829, 544, -2.88], [9050, 829, 544, -2.04], [9078, 829, 544, -2.33], [9130, 829, 544, -3.05], [9180, 829, 544, -3.07], [9204, 829, 544, -3.46], [9250, 829, 544, -3.52], [9330, 829, 544, -3.57], [9364, 829, 544, -4.11], [9440, 829, 544, -5.14], [9558, 829, 544, -5.19]] as const
 export function bossPlaceAt(frame: number): { x: number; y: number; heading: number } {
-  const last = PLACE2.length - 1
   if (frame > CUE.FALL) {
-    const end = PLACE2[last]!, t = Math.min(1, (frame - CUE.FALL) / (CUE.DOWN - CUE.FALL)), k = 1 - Math.pow(1 - t, 3)
-    return { x: end[1] + (FALLEN.x - end[1]) * k, y: end[2] + (FALLEN.y - end[2]) * k, heading: end[3] }
+    const end = bossStandAt(frame), t = Math.min(1, (frame - CUE.FALL) / (CUE.DOWN - CUE.FALL)), k = 1 - Math.pow(1 - t, 3)
+    return { x: end.x + (FALLEN.x - end.x) * k, y: end.y + (FALLEN.y - end.y) * k, heading: end.heading }
   }
+  return bossStandAt(frame)
+}
+export function bossStandAt(frame: number): { x: number; y: number; heading: number } {
+  const last = PLACE2.length - 1
   let i = 0
   while (i < last - 1 && frame >= PLACE2[i + 1]![0]) i++
   const a = PLACE2[i]!, b = PLACE2[i + 1]!
   const k = Math.max(0, Math.min(1, (frame - a[0]) / (b[0] - a[0])))
   return { x: a[1] + (b[1] - a[1]) * k, y: a[2] + (b[2] - a[2]) * k, heading: a[3] + (b[3] - a[3]) * k }
 }
+export function bossGaitAt(frame: number): { walked: number; vx: number; vy: number } {
+  let walked = 0
+  for (let i = 1; i < PLACE2.length; i++) {
+    const a = PLACE2[i - 1]!, b = PLACE2[i]!
+    walked += Math.hypot(b[1] - a[1], b[2] - a[2]) * Math.max(0, Math.min(1, (frame - a[0]) / (b[0] - a[0])))
+  }
+  const a = bossStandAt(frame - 1), b = bossStandAt(frame)
+  return { walked, vx: (b.x - a.x) * SCENE.fps, vy: (b.y - a.y) * SCENE.fps }
+}
+export const pinnedAt = (frame: number | null): frame is number => frame !== null && frame >= CUE.ROUND2
 
 export const STATE = { flicker: { every: 3, low: 0.5, share: 0.2, dip: 0.12 }, gutter: { every: 2, low: 0.1, share: [0.35, 0.8], sag: 0.5, puff: [0.3, 0.75], cough: 0.3 } } as const
 export function stateAt(frame: number): { lit: number; sputter: number } {

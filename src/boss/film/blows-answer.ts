@@ -1,8 +1,10 @@
 import { hash01 } from '../../core/random'
 import { BLOWS, type Blow } from '../../cursor/film/blows'
+import { barrelSparks } from './barrel'
 import { bossPlaceAt } from './act'
 
 export const ANSWER = {
+  own: 1000,
   flash: { frames: 3, px: [24, 40] },
   sparks: { count: [12, 30], life: 40, out: [4, 12], up: [4, 11], pull: 0.55, fan: 1.2, size: [1.3, 3] },
   dent: { r: [9, 22], cool: 80, keep: 0.35 },
@@ -70,6 +72,11 @@ export function blowSparks(frame: number): BlowSpark[] {
     const age = frame - b.frame
     if (age < 0 || age > A.sparks.life) return
     out.push({ index: i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: b.kind, flash: age < A.flash.frames ? mix(A.flash.px, b.force) : 0, count: Math.round(mix(A.sparks.count, b.force)) })
+  })
+  barrelSparks().forEach((b, i) => {
+    const age = frame - b.frame
+    if (age < 0 || age > A.sparks.life) return
+    out.push({ index: A.own + i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: 'kick', flash: age < A.flash.frames ? mix(A.flash.px, b.force) : 0, count: Math.round(mix(A.sparks.count, b.force)) })
   })
   return out
 }

@@ -6,7 +6,7 @@ import { LAST, SHOUT } from '../tune'
 import { CUE, SCENE, filmFrameNow } from '../film/cues'
 
 export { SUNK }
-const BUTTON = [226, 61] as const
+export const BUTTON = [226, 61] as const
 
 export interface FinishBeam { x: number; y: number; z: number; aim: number; radius: number; axis: number; under: number; half: number; root: number; head: number; hx: number; hy: number; hit: number; strength: number }
 
