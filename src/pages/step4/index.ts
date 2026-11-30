@@ -14,6 +14,7 @@ import { clearSpot as clearOf } from '../../boss/spot'
 import { BREAKS, buttonAt, SIZE, WORD, wordAt } from '../../boss/look1/pose'
 import { keepView, LEAD, setBar, setFinish, setLive, setView, viewOf } from '../../boss/viewof'
 import { CUE, filmFrameNow, filmFrameOf } from '../../boss/film/cues'
+import { fightEventsIn } from '../../boss/fight/events'
 import { keepLens } from '../../boss/film/screen'
 import { sceneFades, sceneRow, sceneShot } from '../../boss/film/shots'
 import type { filmed } from './video/page'
@@ -540,6 +541,7 @@ function fightPage(): PageLogic {
       if (s.mode === 'film') {
         while (s.cue < film.reactions.length && s.time >= film.reactions[s.cue]!.at) io.cursor.react(film.reactions[s.cue++]!.name)
         io.cursor.direct(s.time)
+        if (filmFrameNow() !== null) for (const e of fightEventsIn(Math.floor(filmFrameOf(s.time - dt) + 1e-6), Math.floor(filmFrameOf(s.time) + 1e-6))) io.emit(e.name, e.x, e.y, false)
       }
       if (s.clock >= 0) {
         const was = s.clock - UNFOLD.crack

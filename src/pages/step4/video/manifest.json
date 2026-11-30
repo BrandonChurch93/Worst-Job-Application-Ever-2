@@ -204,6 +204,13 @@
       "hits": false
     },
     {
+      "at": 5464,
+      "name": "fight-parry",
+      "x": 392,
+      "y": 451,
+      "hits": false
+    },
+    {
       "at": 5534,
       "name": "turret-lock",
       "x": 960,
@@ -215,6 +222,13 @@
       "name": "dart-fire",
       "x": 468.06,
       "y": 498.79,
+      "hits": false
+    },
+    {
+      "at": 5560,
+      "name": "fight-fist-heavy",
+      "x": 754,
+      "y": 566,
       "hits": false
     },
     {
@@ -449,6 +463,13 @@
       "hits": false
     },
     {
+      "at": 5748,
+      "name": "fight-escape",
+      "x": 600,
+      "y": 558,
+      "hits": false
+    },
+    {
       "at": 5753,
       "name": "step",
       "x": 602.31,
@@ -533,6 +554,13 @@
       "hits": false
     },
     {
+      "at": 5804,
+      "name": "fight-fist-light",
+      "x": 759,
+      "y": 587,
+      "hits": false
+    },
+    {
       "at": 5807,
       "name": "step",
       "x": 1325.94,
@@ -547,10 +575,24 @@
       "hits": false
     },
     {
+      "at": 5820,
+      "name": "fight-fist-light",
+      "x": 748,
+      "y": 587,
+      "hits": false
+    },
+    {
       "at": 5834,
       "name": "slab-fire",
       "x": 898.8,
       "y": 612.62,
+      "hits": false
+    },
+    {
+      "at": 5836,
+      "name": "fight-fist-light",
+      "x": 745,
+      "y": 587,
       "hits": false
     },
     {
@@ -561,10 +603,31 @@
       "hits": false
     },
     {
+      "at": 5848,
+      "name": "fight-fist-light",
+      "x": 738,
+      "y": 587,
+      "hits": false
+    },
+    {
+      "at": 5860,
+      "name": "fight-fist-light",
+      "x": 733,
+      "y": 587,
+      "hits": false
+    },
+    {
       "at": 5864,
       "name": "dart-fire",
       "x": 1401.38,
       "y": 450.08,
+      "hits": false
+    },
+    {
+      "at": 5872,
+      "name": "fight-fist-light",
+      "x": 730,
+      "y": 587,
       "hits": false
     },
     {
@@ -593,6 +656,13 @@
       "name": "shot-round",
       "x": 936.12,
       "y": 524.28,
+      "hits": false
+    },
+    {
+      "at": 5900,
+      "name": "fight-foot-heavy",
+      "x": 737,
+      "y": 587,
       "hits": false
     },
     {
@@ -918,6 +988,13 @@
       "hits": false
     },
     {
+      "at": 6064,
+      "name": "fight-escape",
+      "x": 558,
+      "y": 477,
+      "hits": false
+    },
+    {
       "at": 6068,
       "name": "dart-fire",
       "x": 1401.84,
@@ -1041,6 +1118,13 @@
       "name": "shot-round",
       "x": 938.26,
       "y": 525.29,
+      "hits": false
+    },
+    {
+      "at": 6124,
+      "name": "fight-escape",
+      "x": 521,
+      "y": 211,
       "hits": false
     },
     {
@@ -1219,6 +1303,13 @@
       "hits": false
     },
     {
+      "at": 6212,
+      "name": "fight-parry",
+      "x": 1171,
+      "y": 230,
+      "hits": false
+    },
+    {
       "at": 6218,
       "name": "dart-hit",
       "x": 934.43,
@@ -1251,6 +1342,13 @@
       "name": "dart-fire",
       "x": 1156.14,
       "y": 457.02,
+      "hits": false
+    },
+    {
+      "at": 6284,
+      "name": "fight-struck",
+      "x": 1121,
+      "y": 474,
       "hits": false
     },
     {
@@ -1877,10 +1975,80 @@
       "hits": false
     },
     {
+      "at": 6632,
+      "name": "fight-fist-heavy",
+      "x": 1001,
+      "y": 574,
+      "hits": false
+    },
+    {
+      "at": 6648,
+      "name": "fight-fist-light",
+      "x": 980,
+      "y": 574,
+      "hits": false
+    },
+    {
       "at": 6657,
       "name": "slab-fire",
       "x": 903.43,
       "y": 465.73,
+      "hits": false
+    },
+    {
+      "at": 6664,
+      "name": "fight-fist-light",
+      "x": 987,
+      "y": 574,
+      "hits": false
+    },
+    {
+      "at": 6680,
+      "name": "fight-fist-light",
+      "x": 985,
+      "y": 574,
+      "hits": false
+    },
+    {
+      "at": 6692,
+      "name": "fight-fist-light",
+      "x": 975,
+      "y": 574,
+      "hits": false
+    },
+    {
+      "at": 6704,
+      "name": "fight-fist-light",
+      "x": 972,
+      "y": 574,
+      "hits": false
+    },
+    {
+      "at": 6716,
+      "name": "fight-fist-light",
+      "x": 970,
+      "y": 574,
+      "hits": false
+    },
+    {
+      "at": 6724,
+      "name": "fight-fist-light",
+      "x": 956,
+      "y": 574,
+      "hits": false
+    },
+    {
+      "at": 6732,
+      "name": "fight-fist-light",
+      "x": 947,
+      "y": 574,
+      "hits": false
+    },
+    {
+      "at": 6744,
+      "name": "fight-escape",
+      "x": 1097,
+      "y": 522,
       "hits": false
     },
     {
@@ -1923,6 +2091,13 @@
       "name": "step",
       "x": 1036.77,
       "y": 733.63,
+      "hits": false
+    },
+    {
+      "at": 6772,
+      "name": "fight-fist-heavy",
+      "x": 991,
+      "y": 571,
       "hits": false
     },
     {
@@ -1982,6 +2157,34 @@
       "hits": false
     },
     {
+      "at": 6848,
+      "name": "fight-foot-heavy",
+      "x": 1000,
+      "y": 556,
+      "hits": false
+    },
+    {
+      "at": 6884,
+      "name": "fight-fist-light",
+      "x": 997,
+      "y": 577,
+      "hits": false
+    },
+    {
+      "at": 6896,
+      "name": "fight-fist-light",
+      "x": 973,
+      "y": 577,
+      "hits": false
+    },
+    {
+      "at": 6908,
+      "name": "fight-foot-heavy",
+      "x": 969,
+      "y": 556,
+      "hits": false
+    },
+    {
       "at": 6919,
       "name": "peel-up",
       "x": 458,
@@ -1993,6 +2196,27 @@
       "name": "big-tell",
       "x": 1023.84,
       "y": 492.39,
+      "hits": false
+    },
+    {
+      "at": 6924,
+      "name": "fight-fist-heavy",
+      "x": 970,
+      "y": 571,
+      "hits": false
+    },
+    {
+      "at": 6932,
+      "name": "fight-escape",
+      "x": 1069,
+      "y": 544,
+      "hits": false
+    },
+    {
+      "at": 6968,
+      "name": "fight-foot-heavy",
+      "x": 996,
+      "y": 556,
       "hits": false
     },
     {
@@ -2035,6 +2259,13 @@
       "name": "step",
       "x": 1048.9,
       "y": 807.48,
+      "hits": false
+    },
+    {
+      "at": 7140,
+      "name": "fight-foot-heavy",
+      "x": 972,
+      "y": 544,
       "hits": false
     },
     {
@@ -2290,6 +2521,13 @@
       "hits": false
     },
     {
+      "at": 7340,
+      "name": "fight-escape",
+      "x": 1323,
+      "y": 458,
+      "hits": false
+    },
+    {
       "at": 7345,
       "name": "shield-glance",
       "x": 1143.81,
@@ -2332,6 +2570,13 @@
       "hits": false
     },
     {
+      "at": 7428,
+      "name": "fight-escape",
+      "x": 1138,
+      "y": 699,
+      "hits": false
+    },
+    {
       "at": 7473,
       "name": "peel-up",
       "x": 1420.64,
@@ -2350,6 +2595,13 @@
       "name": "dart-fire",
       "x": 1400.5,
       "y": 500.01,
+      "hits": false
+    },
+    {
+      "at": 7516,
+      "name": "fight-escape",
+      "x": 496,
+      "y": 625,
       "hits": false
     },
     {
@@ -2388,6 +2640,13 @@
       "hits": false
     },
     {
+      "at": 7556,
+      "name": "fight-fist-heavy",
+      "x": 662,
+      "y": 586,
+      "hits": false
+    },
+    {
       "at": 7564,
       "name": "dart-fire",
       "x": 1402.98,
@@ -2416,6 +2675,13 @@
       "hits": false
     },
     {
+      "at": 7576,
+      "name": "fight-fist-light",
+      "x": 681,
+      "y": 585,
+      "hits": false
+    },
+    {
       "at": 7584,
       "name": "dart-fire",
       "x": 1400.8,
@@ -2427,6 +2693,13 @@
       "name": "dart-fire",
       "x": 1400.8,
       "y": 500.02,
+      "hits": false
+    },
+    {
+      "at": 7588,
+      "name": "fight-fist-light",
+      "x": 689,
+      "y": 584,
       "hits": false
     },
     {
@@ -2441,6 +2714,13 @@
       "name": "shield-glance",
       "x": 1143.81,
       "y": 494.81,
+      "hits": false
+    },
+    {
+      "at": 7600,
+      "name": "fight-fist-heavy",
+      "x": 698,
+      "y": 584,
       "hits": false
     },
     {
@@ -2479,6 +2759,13 @@
       "hits": false
     },
     {
+      "at": 7612,
+      "name": "fight-fist-heavy",
+      "x": 702,
+      "y": 584,
+      "hits": false
+    },
+    {
       "at": 7624,
       "name": "dart-fire",
       "x": 1400.8,
@@ -2504,6 +2791,13 @@
       "name": "shield-glance",
       "x": 1143.81,
       "y": 494.81,
+      "hits": false
+    },
+    {
+      "at": 7640,
+      "name": "fight-foot-heavy",
+      "x": 667,
+      "y": 586,
       "hits": false
     },
     {
@@ -2731,6 +3025,13 @@
       "hits": false
     },
     {
+      "at": 7804,
+      "name": "fight-escape",
+      "x": 1316,
+      "y": 369,
+      "hits": false
+    },
+    {
       "at": 7808,
       "name": "dart-fire",
       "x": 1401.87,
@@ -2759,10 +3060,24 @@
       "hits": false
     },
     {
+      "at": 7816,
+      "name": "fight-blast-fire",
+      "x": 1212,
+      "y": 342,
+      "hits": false
+    },
+    {
       "at": 7827,
       "name": "cannon-fire",
       "x": 1831,
       "y": 82,
+      "hits": false
+    },
+    {
+      "at": 7828,
+      "name": "fight-blast-hit",
+      "x": 851,
+      "y": 533,
       "hits": false
     },
     {
@@ -2784,6 +3099,13 @@
       "name": "session-expired",
       "x": 1023.84,
       "y": 492.39,
+      "hits": false
+    },
+    {
+      "at": 7832,
+      "name": "fight-parry",
+      "x": 1169,
+      "y": 360,
       "hits": false
     },
     {
@@ -2815,6 +3137,13 @@
       "hits": false
     },
     {
+      "at": 7852,
+      "name": "fight-blast-fire",
+      "x": 1210,
+      "y": 343,
+      "hits": false
+    },
+    {
       "at": 7854,
       "name": "shield-glance",
       "x": 1143.81,
@@ -2826,6 +3155,13 @@
       "name": "shield-glance",
       "x": 1143.81,
       "y": 494.81,
+      "hits": false
+    },
+    {
+      "at": 7864,
+      "name": "fight-blast-hit",
+      "x": 832,
+      "y": 543,
       "hits": false
     },
     {
@@ -2854,6 +3190,13 @@
       "name": "shield-glance",
       "x": 1143.81,
       "y": 494.81,
+      "hits": false
+    },
+    {
+      "at": 7876,
+      "name": "fight-parry",
+      "x": 1141,
+      "y": 365,
       "hits": false
     },
     {
@@ -2899,6 +3242,13 @@
       "hits": false
     },
     {
+      "at": 7896,
+      "name": "fight-blast-fire",
+      "x": 1206,
+      "y": 345,
+      "hits": false
+    },
+    {
       "at": 7897,
       "name": "dart-hit",
       "x": 1040.77,
@@ -2927,6 +3277,13 @@
       "hits": false
     },
     {
+      "at": 7908,
+      "name": "fight-blast-hit",
+      "x": 854,
+      "y": 528,
+      "hits": false
+    },
+    {
       "at": 7911,
       "name": "step",
       "x": 684.48,
@@ -2948,6 +3305,13 @@
       "hits": false
     },
     {
+      "at": 7928,
+      "name": "fight-parry",
+      "x": 1150,
+      "y": 346,
+      "hits": false
+    },
+    {
       "at": 7941,
       "name": "step",
       "x": 455.7,
@@ -2962,10 +3326,31 @@
       "hits": false
     },
     {
+      "at": 7948,
+      "name": "fight-blast-fire",
+      "x": 1202,
+      "y": 347,
+      "hits": false
+    },
+    {
+      "at": 7960,
+      "name": "fight-blast-hit",
+      "x": 832,
+      "y": 548,
+      "hits": false
+    },
+    {
       "at": 7964,
       "name": "dart-fire",
       "x": 462.53,
       "y": 504.07,
+      "hits": false
+    },
+    {
+      "at": 7980,
+      "name": "fight-parry",
+      "x": 1169,
+      "y": 369,
       "hits": false
     },
     {
@@ -2997,6 +3382,13 @@
       "hits": false
     },
     {
+      "at": 7996,
+      "name": "fight-blast-fire",
+      "x": 1198,
+      "y": 349,
+      "hits": false
+    },
+    {
       "at": 8000,
       "name": "dart-fire",
       "x": 468.6,
@@ -3008,6 +3400,13 @@
       "name": "dart-fire",
       "x": 469.02,
       "y": 499.74,
+      "hits": false
+    },
+    {
+      "at": 8008,
+      "name": "fight-blast-hit",
+      "x": 845,
+      "y": 537,
       "hits": false
     },
     {
@@ -3036,6 +3435,13 @@
       "name": "dart-fire",
       "x": 468.14,
       "y": 499.99,
+      "hits": false
+    },
+    {
+      "at": 8024,
+      "name": "fight-parry",
+      "x": 1111,
+      "y": 368,
       "hits": false
     },
     {
@@ -3081,6 +3487,13 @@
       "hits": false
     },
     {
+      "at": 8044,
+      "name": "fight-blast-fire",
+      "x": 1194,
+      "y": 351,
+      "hits": false
+    },
+    {
       "at": 8045,
       "name": "dart-hit",
       "x": 909.4,
@@ -3117,9 +3530,23 @@
     },
     {
       "at": 8056,
+      "name": "fight-blast-hit",
+      "x": 956,
+      "y": 483,
+      "hits": false
+    },
+    {
+      "at": 8056,
       "name": "dart-fire",
       "x": 468.11,
       "y": 500.03,
+      "hits": false
+    },
+    {
+      "at": 8060,
+      "name": "fight-blast-fire",
+      "x": 1189,
+      "y": 354,
       "hits": false
     },
     {
@@ -3152,9 +3579,23 @@
     },
     {
       "at": 8072,
+      "name": "fight-blast-hit",
+      "x": 825,
+      "y": 553,
+      "hits": false
+    },
+    {
+      "at": 8072,
       "name": "dart-fire",
       "x": 468.03,
       "y": 500.03,
+      "hits": false
+    },
+    {
+      "at": 8076,
+      "name": "fight-blast-fire",
+      "x": 1184,
+      "y": 356,
       "hits": false
     },
     {
@@ -3194,6 +3635,20 @@
     },
     {
       "at": 8088,
+      "name": "fight-blast-hit",
+      "x": 917,
+      "y": 506,
+      "hits": false
+    },
+    {
+      "at": 8088,
+      "name": "fight-blast-fire",
+      "x": 1179,
+      "y": 359,
+      "hits": false
+    },
+    {
+      "at": 8088,
       "name": "dart-fire",
       "x": 469.67,
       "y": 500,
@@ -3221,6 +3676,20 @@
       "hits": false
     },
     {
+      "at": 8100,
+      "name": "fight-blast-hit",
+      "x": 746,
+      "y": 593,
+      "hits": false
+    },
+    {
+      "at": 8100,
+      "name": "fight-blast-fire",
+      "x": 1174,
+      "y": 361,
+      "hits": false
+    },
+    {
       "at": 8101,
       "name": "dart-hit",
       "x": 908.9,
@@ -3239,6 +3708,20 @@
       "name": "dart-fire",
       "x": 468.03,
       "y": 500.03,
+      "hits": false
+    },
+    {
+      "at": 8112,
+      "name": "fight-blast-hit",
+      "x": 934,
+      "y": 501,
+      "hits": false
+    },
+    {
+      "at": 8112,
+      "name": "fight-blast-fire",
+      "x": 1169,
+      "y": 364,
       "hits": false
     },
     {
@@ -3263,6 +3746,13 @@
       "hits": false
     },
     {
+      "at": 8120,
+      "name": "fight-blast-fire",
+      "x": 1164,
+      "y": 367,
+      "hits": false
+    },
+    {
       "at": 8122,
       "name": "dart-hit",
       "x": 909.43,
@@ -3274,6 +3764,20 @@
       "name": "shot-round",
       "x": 909.43,
       "y": 493.96,
+      "hits": false
+    },
+    {
+      "at": 8124,
+      "name": "fight-blast-hit",
+      "x": 788,
+      "y": 576,
+      "hits": false
+    },
+    {
+      "at": 8128,
+      "name": "fight-blast-fire",
+      "x": 1159,
+      "y": 369,
       "hits": false
     },
     {
@@ -3284,6 +3788,13 @@
       "hits": false
     },
     {
+      "at": 8132,
+      "name": "fight-blast-hit",
+      "x": 887,
+      "y": 530,
+      "hits": false
+    },
+    {
       "at": 8133,
       "name": "dart-hit",
       "x": 910.46,
@@ -3298,6 +3809,13 @@
       "hits": false
     },
     {
+      "at": 8136,
+      "name": "fight-blast-fire",
+      "x": 1154,
+      "y": 372,
+      "hits": false
+    },
+    {
       "at": 8137,
       "name": "dart-hit",
       "x": 908.91,
@@ -3309,6 +3827,13 @@
       "name": "shot-round",
       "x": 908.91,
       "y": 493.97,
+      "hits": false
+    },
+    {
+      "at": 8140,
+      "name": "fight-blast-hit",
+      "x": 679,
+      "y": 637,
       "hits": false
     },
     {
@@ -3316,6 +3841,13 @@
       "name": "step",
       "x": 562.48,
       "y": 448.13,
+      "hits": false
+    },
+    {
+      "at": 8148,
+      "name": "fight-blast-hit",
+      "x": 881,
+      "y": 536,
       "hits": false
     },
     {
@@ -3389,6 +3921,13 @@
       "hits": false
     },
     {
+      "at": 8172,
+      "name": "fight-blast-fire",
+      "x": 1139,
+      "y": 374,
+      "hits": false
+    },
+    {
       "at": 8173,
       "name": "dart-hit",
       "x": 910.92,
@@ -3407,6 +3946,13 @@
       "name": "step",
       "x": 1093.89,
       "y": 236.58,
+      "hits": false
+    },
+    {
+      "at": 8180,
+      "name": "fight-blast-hit",
+      "x": 973,
+      "y": 477,
       "hits": false
     },
     {

@@ -3,6 +3,8 @@ import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { config, stepHz, unitStart } from '../src/config'
 import { setFilmFrame } from '../src/boss/film/cues'
+import { fightEventCounts, fightEvents } from '../src/boss/fight/events'
+import { cueOfEvent } from '../src/audio/cues'
 import { pages } from '../src/pages'
 import * as step4 from '../src/pages/step4'
 import { bridge } from '../src/pages/step4/video/bridge'
@@ -98,6 +100,13 @@ describe('the switch of the boss film', () => {
     expect(stage.events.some((e) => e.name === 'video-in')).toBe(false)
   })
 
+  it('sends none of the fight\'s events of the film on the live site', () => {
+    const stage = new Stage({ mode: 'live', flow: liveFlow().slice(STEP4), pages, driver: new BotDriver('keen', config.seed), seed: config.seed })
+    while (stage.entryIndex === 0 && stage.step < LIMIT) stage.advance(1)
+    expect(stage.entryIndex).toBe(1)
+    expect(stage.events.filter((e) => e.name.startsWith('fight-'))).toEqual([])
+  })
+
   it('is one plain value in the file of the import it guards, so that a build with it off carries none of the film path', () => {
     const text = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'step4', 'index.ts'), 'utf8')
     expect(text.match(/const BOSS_FILM: boolean = (true|false)\n/g)).toEqual(['const BOSS_FILM: boolean = false\n'])
@@ -135,6 +144,17 @@ describe('the record of the boss video is of the scene as it is built now', () =
   it('carries the events of the film from the join in to its page turn', () => {
     const between = stage.events.filter((e) => e.step >= manifest.from.step && e.name !== 'page-turn')
     expect(manifest.events.map((e) => [e.name, e.at + manifest.from.step])).toEqual(between.map((e) => [e.name, e.step]))
+  })
+
+  it('sends the fight\'s events of round two once each, 78 in all, each on the first step of its film frame, and none of them has a sound', () => {
+    const sent = stage.events.filter((e) => e.name.startsWith('fight-'))
+    expect(sent.map((e) => [e.name, e.step, e.x, e.y])).toEqual(fightEvents().map((e) => [e.name, (e.frame - first) * per, e.x, e.y]))
+    expect(sent.length).toBe(78)
+    const counts: Record<string, number> = {}
+    for (const e of sent) counts[e.name] = (counts[e.name] ?? 0) + 1
+    expect(counts).toEqual(Object.fromEntries(Object.entries(fightEventCounts()).filter(([, n]) => n > 0)))
+    expect(manifest.events.filter((e) => e.name.startsWith('fight-')).length).toBe(78)
+    for (const name of Object.keys(fightEventCounts())) expect(cueOfEvent(name)).toBeUndefined()
   })
 
   it('joins after the film ticks the box and hands back after the body is gone, before the arrow walks to the button', () => {
