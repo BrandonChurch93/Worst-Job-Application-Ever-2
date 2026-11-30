@@ -240,7 +240,11 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
           carry(p.foot, by(pillarSlab[i]!))
         })
       }
-      panes.list.forEach((p, i) => { for (const o of [p.root.parent!, p.foot, p.shade]) carry(o, by(paneSlab[i]!)) })
+      panes.list.forEach((p, i) => {
+        for (const o of [p.root.parent!, p.foot, p.shade]) carry(o, by(paneSlab[i]!))
+        // A pane that a lens has faded out of its way takes its rail and its shade with it (both are set anew at every pose).
+        if ((faded?.[PANES[i]!.id] ?? 0) >= 0.5) p.foot.visible = p.shade.visible = false
+      })
       guns.list.forEach((g, i) => carry(g.root, by(gunSlab[i]!)))
     } else if (rests.size) settle()
     // The surge of light as the page splits.
