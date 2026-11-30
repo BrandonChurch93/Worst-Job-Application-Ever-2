@@ -3,6 +3,8 @@ import { arrowAt } from '../../boss/film/path'
 import { CUE, SCENE } from '../../boss/film/cues'
 import { ROWS } from '../../boss/film/shots'
 import { PAGE } from '../layout'
+import { LAST } from '../../boss/tune'
+import { feetFor } from '../../cursor/stand/rig'
 
 // A place the arrow stays at (page px) and the film frames it is there.
 export interface Halt { x: number; y: number; from: number; to: number; gap: number }
@@ -10,6 +12,13 @@ export interface Halt { x: number; y: number; from: number; to: number; gap: num
 // close: the wider clear ground where the film's lens lies low right beside the arrow (the camera helper, 8:00 AM MT: no wreck piece within about 80 px of the arrow in the change), and the camera rows that is.
 // hot: how much further off a glowing fissure stays, px (the Builder, 9:14 AM MT: the slam's glowing fissure read as lying under the arrow at 8252; through a low lens its glow reaches well past its edge).
 export const ARROW = { gap: 60, slow: 2.5, least: 10, close: 80, closeRows: ['change', 'change-run'] as readonly string[], hot: 60 } as const
+
+// The place the arrow stands for the finish, from the arms going up to the press: a resting place like the others (the Builder, 10:13 AM MT).
+// Read from where the finish itself puts the feet, not copied. reach, high: from ARMS to PRESS nothing of the wreck stands higher than `high` over the floor within `reach` px of it, and nothing of it stands between it and the low lens.
+export const FINISH = { reach: 160, high: 20 } as const
+export const finishPlace = (): Halt => { const f = feetFor({ x: LAST.stand[0], y: LAST.stand[1] }); return { x: f.x, y: f.y, from: CUE.ARMS, to: CUE.PRESS, gap: ARROW.gap } }
+// Is a thing of this half size at (px, py) within the finish's reach?
+export const byFinish = (px: number, py: number, half = 0): boolean => { const f = finishPlace(); return Math.hypot(px - f.x, py - f.y) < FINISH.reach + half }
 
 let halts: Halt[] | null = null
 export function arrowHalts(): readonly Halt[] {
@@ -27,6 +36,7 @@ export function arrowHalts(): readonly Halt[] {
     } else if (open) { if (open.to - open.from >= ARROW.least) halts.push(open); open = null }
     last = p
   }
+  halts.push(finishPlace())
   const close = ROWS.filter((r) => ARROW.closeRows.includes(r.name))
   for (const a of halts) if (close.some((r) => a.to >= r.from && a.from < r.until)) a.gap = ARROW.close
   return halts
