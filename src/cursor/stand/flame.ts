@@ -3,7 +3,7 @@ import { hash01 } from '../../core/random'
 import type { StandPose } from './rig'
 
 // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest. `front`: the share of its height a tongue between the lens and the figure keeps.
-export const FLAME = { r: 60, tongues: 56, small: 44, tall: [92, 16] as const, wide: 34, front: 0.3, line: 1.7, wash: 0.1, seed: 5209 } as const
+export const FLAME = { r: 60, tongues: 56, small: 44, tall: [120, 16] as const, wide: 34, front: 0.3, line: 1.7, wash: 0.1, seed: 5209 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -16,7 +16,7 @@ const over = { transparent: true, depthWrite: false, toneMapped: false, fog: fal
 function tongueStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...over,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uMid: { value: new THREE.Vector3() }, uR: { value: 1 }, uFront: { value: FLAME.front } },
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uHot: { value: 0 }, uMid: { value: new THREE.Vector3() }, uR: { value: 1 }, uFront: { value: FLAME.front } },
     vertexShader: /* glsl */ `
       attribute vec3 aFoot; attribute vec4 aShape;
       uniform vec3 uMid; uniform float uR; uniform float uFront;
@@ -30,12 +30,12 @@ function tongueStuff(): THREE.ShaderMaterial {
         up = normalize(up);
         float near = smoothstep(-0.25, 0.45, (foot.z - mid.z) / max(uR * s, 1e-3));
         float side = smoothstep(0.35, 0.95, abs(foot.x - mid.x) / max(uR * s, 1e-3));
-        float h = aShape.y * mix(mix(0.62, 1.0, side), uFront, near);
+        float h = aShape.y * mix(mix(0.5, 1.0, side), uFront, near);
         vec2 at = vec2(up.y, -up.x) * (position.x * aShape.x) + up * (position.y * h);
         gl_Position = projectionMatrix * (foot + vec4(at * s, 0.0, 0.0));
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime; uniform float uK;
+      uniform float uTime; uniform float uK; uniform float uHot;
       varying vec2 vUv; varying vec4 vShape;
       ${NOISE}
       void main() {
@@ -56,7 +56,7 @@ function tongueStuff(): THREE.ShaderMaterial {
         col = mix(col, vec3(2.5, 2.2, 1.5), clamp(core + (1.0 - smoothstep(0.0, 0.22, t)) * 0.8, 0.0, 1.0));
         float a = body * uK * (0.6 + 0.4 * max(edge, core)) * (1.0 - 0.3 * t * t);
         if (a < 0.004) discard;
-        gl_FragColor = vec4(col, min(1.0, a));
+        gl_FragColor = vec4(col * (1.0 + 0.6 * uHot), min(1.0, a * (1.0 + 0.5 * uHot)));
       }`
   })
 }
@@ -87,7 +87,7 @@ function ringStuff(): THREE.ShaderMaterial {
   })
 }
 
-export interface Flame { object: THREE.Object3D; apply(p: StandPose, time: number, mid: readonly [number, number]): void; dispose(): void }
+export interface Flame { object: THREE.Object3D; apply(p: StandPose, time: number, mid: readonly [number, number, number]): void; dispose(): void }
 
 export function makeFlame(): Flame {
   const object = new THREE.Group()
@@ -123,9 +123,10 @@ export function makeFlame(): Flame {
       if (!f || !object.visible) return
       const big = p.scale ?? 1
       const r = FLAME.r * (0.55 + 0.45 * Math.min(1, f.grown)) * (1 + 0.22 * f.burst)
-      const z = 0.9 / big
-      const cx = mid[0] * (1 - p.rise)
-      const cy = mid[1] * (1 - p.rise)
+      const flat = 1 - Math.min(1, p.legs)
+      const z = 0.9 / big + mid[2] * flat
+      const cx = mid[0] * flat
+      const cy = mid[1] * flat
       const k = Math.min(1, f.k)
       const high = (0.35 + 0.65 * k) * (1 + 0.9 * f.burst) * (0.55 + 0.45 * p.rise)
       const fa = foot.array as Float32Array
@@ -152,10 +153,11 @@ export function makeFlame(): Flame {
       const u = tongueMat.uniforms
       u.uTime!.value = time
       u.uK!.value = k
+      u.uHot!.value = Math.min(1, f.burst)
       ;(u.uMid!.value as THREE.Vector3).set(cx, cy, z)
       u.uR!.value = r
       u.uFront!.value = FLAME.front + (1 - FLAME.front) * (1 - p.rise)
-      ring.position.set(cx, cy, 0.7 / big)
+      ring.position.set(cx, cy, z - 0.2 / big)
       ring.scale.set(2.6 * r, 2.6 * r, 1)
       ringMat.uniforms.uTime!.value = time
       ringMat.uniforms.uK!.value = Math.min(1, k * 1.15)

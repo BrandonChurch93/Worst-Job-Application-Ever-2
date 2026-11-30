@@ -353,7 +353,7 @@ export function makeStand(): Stand {
   const apply = (p: StandPose, time: number, shade = 1, fall: [number, number] | null = null): void => {
     pose(p, time)
     onBody(OUTLINE_BOX.w / 2, OUTLINE_BOX.h / 2, heart)
-    flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p))])
+    flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p)), heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))])
     layShadow(shade * Math.min(1, p.rise * 2.5), fall)
   }
 
