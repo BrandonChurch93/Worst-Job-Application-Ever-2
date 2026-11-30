@@ -33,7 +33,7 @@ export const WOUND = {
   // soot: the stain thrown downrange, in radii.
   soot: { near: 1.6, far: 3.4, sides: 22, dark: 0.8 },
   // trench: the channel the swept beam cuts. Steps along it, half width and its play, depth, where its lips, scorch and glow end (px from the middle), cooling seconds, what stays lit.
-  trench: { steps: 230, half: 6.5, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 56], flecks: 0.62, glow: 20, molten: { start: 0.85, run: [2, 4], at: [0.45, 0.85], wide: [8, 17], drops: 0.6, drop: [3, 6], cool: 5, kept: 0.7 }, chip: [3, 10], thrown: [16, 120], run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.3, wobble: 7 },
+  trench: { steps: 230, half: 6.5, deep: 20, lip: 20, char: [40, 52], halo: 84, fleck: [8, 56], flecks: 0.62, glow: 20, molten: { start: 0.9, run: [2, 5], at: [0.45, 0.85], wide: [9, 18], drops: 0.85, drop: [3, 7], cool: 5, kept: 0.7 }, chip: [3, 10], thrown: [16, 120], run: [3, 14], bite: 0.3, biteWide: [1.5, 2.2], runWide: [0.7, 1.2], lipWide: [3, 9], cool: 3.4, kept: 0.3, wobble: 7 },
   // slam: the ring cracks through the slabs: first radius, step, count, px a frame the ring runs, widths, cooling, what stays lit.
   // fissure: a wide crack is a cut through the floor. From what width it opens, px; how its width changes along it; how deep it is for its half width; its broken lip, px; the soot at its edge, px; its glow.
   fissure: { open: 6, vary: [0.6, 1.45], deep: 1.7, lip: [2.5, 7], gaps: 0.3, soot: 7, glow: 16 },
@@ -414,7 +414,7 @@ export function trenchMolten(line: readonly Station[]): Crack[] {
       }
       if (pts.length > 2) out.push({ pts, born: line[i]!.born + 2, hot: 1, cool: M.cool, kept: M.kept, glow: 10 })
       // Small drops beside the patch, so a row reads broken and not as one field.
-      for (let d = 0; d < 3; d++) {
+      for (let d = 0; d < 5; d++) {
         if (h(i, side * (d + 2), 395) >= M.drops) continue
         const k = Math.min(line.length - 2, i + Math.round(h(i, side * (d + 2), 396) * (long + 2)))
         const s = line[k]!, t = line[k + 1]!
