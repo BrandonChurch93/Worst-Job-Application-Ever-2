@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { finishBeamAt } from '../src/boss/film/beam'
 import { BREAKS, CUE } from '../src/boss/film/cues'
 import { PAGE } from '../src/arena/layout'
+import { KEEP } from '../src/arena/clear'
 import { FINISH, finishPlace, nearArrow } from '../src/arena/wounds/arrow'
-import { FURROW, beamEnd, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowFree, furrowGlass, furrowPlates, furrowPuffs, furrowScorch, furrowSlag, lipAt, sweptAt } from '../src/arena/wounds/furrow'
+import { FURROW, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowFree, furrowGlass, furrowPlates, furrowPuffs, furrowScorch, furrowFar, furrowSlag, furrowWake, joined, lipAt, sweptAt } from '../src/arena/wounds/furrow'
 
 const page = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x + PAGE.w / 2, y: PAGE.h / 2 - p.y })
 
@@ -15,6 +16,7 @@ describe('the furrow of the finishing blast', () => {
     const full = finishBeamAt(CUE.FIRE + 12)!
     for (const s of line) {
       const b = finishBeamAt(s.born)!
+      const p0 = page(s)
       expect(b).not.toBeNull()
       expect(s.born).toBeGreaterThanOrEqual(CUE.FIRE)
       // Cut on the frame the head reaches it, not before.
@@ -23,7 +25,7 @@ describe('the furrow of the finishing blast', () => {
       if (was) expect(was.head).toBeLessThan(s.d)
       // As wide as the beam's cut at the floor, and as deep as its lowest line.
       expect(s.half).toBeGreaterThanOrEqual(full.half - 1e-6)
-      expect(s.deep).toBeCloseTo(full.under, 6)
+      expect(s.deep).toBeCloseTo(full.under * FURROW.dig, 6)
       // Under the beam: its middle within a quarter of its width of the beam's line at any frame it burns.
       for (const f of [s.born, CUE.BREAKS, beamEnd()]) {
         const q = finishBeamAt(Math.max(s.born, f))!
@@ -31,20 +33,29 @@ describe('the furrow of the finishing blast', () => {
         const off = (p.x - q.x) * -Math.sin(q.aim) + (p.y - q.y) * Math.cos(q.aim)
         expect(Math.abs(off)).toBeLessThan(s.half - q.half * 0.5)
       }
-      // No cut before the beam's root; shallow where the arrow walks to the button, full depth well past it.
-      expect(s.d).toBeGreaterThanOrEqual(full.root - 1e-6)
-      // A ramp, not a step: near nothing at the root, three tenths at the button, full depth `ramp` px past it.
-      if (s.d <= full.hit) expect(s.k).toBeLessThanOrEqual(FURROW.shallow + 1e-6)
-      if (s.d >= full.hit + FURROW.ramp) expect(s.k).toBe(1)
+      // No cut before its start in front of the hands, and none in the arena's kept round of the button: there the approved scorch lies.
+      expect(s.d).toBeGreaterThanOrEqual(full.root * FURROW.start - 1e-6)
+      const off = Math.abs(s.d - full.hit) - KEEP.clear
+      expect(off).toBeGreaterThan(0)
+      expect(Math.hypot(p0.x - KEEP.button.x, p0.y - KEEP.button.y)).toBeGreaterThan(KEEP.clear - FURROW.step)
+      // Shallow where the arrow walks to the button; past the round full depth `ramp` px on. No step: next to nothing where it meets the round, and closed to a point.
+      if (s.d < full.hit) expect(s.k).toBeLessThanOrEqual(FURROW.shallow + 1e-6)
+      if (s.d >= full.hit + KEEP.clear + FURROW.ramp) { expect(s.k).toBe(1); expect(s.open).toBe(1) }
+      if (off < FURROW.end) { expect(s.k).toBeLessThan(0.3); expect(s.open).toBeLessThan(0.9) }
+      if (off < FURROW.step) { expect(s.k).toBeLessThan(0.03); expect(s.open).toBeLessThan(0.45) }
     }
     expect(line[0]!.k).toBeLessThan(0.1)
-    for (let i = 1; i < line.length; i++) { expect(line[i]!.k).toBeGreaterThanOrEqual(line[i - 1]!.k); expect(line[i]!.k - line[i - 1]!.k).toBeLessThan(0.1) }
+    for (let i = 1; i < line.length; i++) if (joined(line[i - 1]!, line[i]!)) expect(Math.abs(line[i]!.k - line[i - 1]!.k)).toBeLessThan(0.13)
+    // Two stretches: a short one before the button, a long one past it.
+    expect(line.filter((s, i) => i > 0 && !joined(line[i - 1]!, s)).length).toBe(1)
+    expect(furrowFar().length).toBeGreaterThan(30)
+    expect(furrowFar()[0]!.d).toBeGreaterThan(full.hit + KEEP.clear)
     // It runs on to the edge of the page.
     const last = page(line[line.length - 1]!)
     expect(Math.min(last.x, PAGE.w - last.x, last.y, PAGE.h - last.y)).toBeLessThan(FURROW.step * 2)
     // Before it, where the tube has not come down to the floor yet, the floor is scorched.
     expect(furrowScorch().length).toBeGreaterThanOrEqual(3)
-    for (const s of furrowScorch()) expect(s.d).toBeLessThan(full.root)
+    for (const s of furrowScorch()) expect(s.d).toBeLessThan(full.root * FURROW.start)
   })
 
   it('peels plates up along both lips, 40 to 120 px high, as the head passes', () => {
@@ -73,7 +84,9 @@ describe('the furrow of the finishing blast', () => {
   it('throws a bow wave of plates to both sides in the first 12 frames, and a chunk every 3 to 5 frames while the beam burns', () => {
     const bow = furrowBow()
     expect(bow.length).toBeGreaterThanOrEqual(16)
-    for (const l of bow) { expect(l.born).toBeGreaterThanOrEqual(CUE.FIRE); expect(l.born).toBeLessThanOrEqual(CUE.FIRE + FURROW.bow.frames); expect(l.flat).toBeLessThan(0.4) }
+    // (It breaks out where the cut opens past the button's round: nothing is thrown where the arrow stands.)
+    const open = furrowFar()[0]!.born
+    for (const l of bow) { expect(l.born).toBeGreaterThanOrEqual(open); expect(l.born).toBeLessThanOrEqual(open + FURROW.bow.frames); expect(l.flat).toBeLessThan(0.4) }
     // It travels with the head: the later a plate lifts, the farther from the hands it starts.
     const b0 = finishBeamAt(CUE.FIRE + 12)!
     const along = (l: { x0: number; y0: number }): number => { const p = page({ x: l.x0, y: l.y0 }); return (p.x - b0.x) * Math.cos(b0.aim) + (p.y - b0.y) * Math.sin(b0.aim) }
@@ -85,6 +98,29 @@ describe('the furrow of the finishing blast', () => {
     expect(frames[0]!).toBeLessThanOrEqual(CUE.FIRE + FURROW.bow.frames + 5)
     expect(frames[frames.length - 1]!).toBeGreaterThanOrEqual(beamEnd() - 10)
     for (let i = 1; i < frames.length; i++) expect(frames[i]! - frames[i - 1]!).toBeLessThanOrEqual(10)
+  })
+
+  it('throws a wake of slabs up and out from both lips as the head passes', () => {
+    const wake = furrowWake(), line = furrow()
+    expect(wake.length).toBeGreaterThanOrEqual(line.length)
+    let left = 0, right = 0
+    for (const l of wake) {
+      let near = line[0]!
+      const along = (s: (typeof line)[number]): number => Math.abs((l.x0 - s.x) * s.tx + (l.y0 - s.y) * s.ty)
+      for (const s of line) if (along(s) < along(near)) near = s
+      // Thrown the frame the head passes its place, or a few frames after; from the lip, to rest beyond the rim on its own side.
+      expect(l.born).toBeGreaterThanOrEqual(near.born)
+      expect(l.born).toBeLessThanOrEqual(near.born + FURROW.wake.late + 2)
+      const from = (l.x0 - near.x) * near.nx + (l.y0 - near.y) * near.ny, to = (l.x - near.x) * near.nx + (l.y - near.y) * near.ny
+      expect(Math.sign(to)).toBe(Math.sign(from))
+      expect(Math.abs(to)).toBeGreaterThan(Math.abs(from))
+      expect(l.high).toBeGreaterThanOrEqual(FURROW.wake.high[0])
+      if (from > 0) right++; else left++
+    }
+    expect(left).toBeGreaterThan(line.length * 0.3)
+    expect(right).toBeGreaterThan(line.length * 0.3)
+    // Dust from the lips while the beam burns.
+    expect(furrowPuffs().filter((p) => !p.puff.smoke && !BREAKS.includes(p.puff.born as never)).length).toBeGreaterThanOrEqual(20)
   })
 
   it('bursts along the furrow at each of the boss\'s five breaks', () => {
@@ -108,10 +144,19 @@ describe('the furrow of the finishing blast', () => {
     expect(sweptAt(b.x - Math.cos(b.aim) * 60 - PAGE.w / 2, PAGE.h / 2 - (b.y - Math.sin(b.aim) * 60))).toBe(Infinity)
     // A point at the root, the full shoulder within `nose` px, and from there never straight for long.
     expect(lipAt(0, 1)).toBeLessThan(0.5)
-    const full = Math.ceil(FURROW.nose / FURROW.step)
-    const shares = line.slice(full).map((_, i) => lipAt(full + i, 1))
+    const shares = line.map((s, i) => (s.open === 1 ? lipAt(i, 1) : -1)).filter((u) => u >= 0)
+    expect(shares.length).toBeGreaterThan(30)
     for (const u of shares) { expect(u).toBeGreaterThan(1 - FURROW.wob * 1.5); expect(u).toBeLessThan(1 + FURROW.wob * 1.5) }
     expect(Math.max(...shares) - Math.min(...shares)).toBeGreaterThan(FURROW.wob)
+  })
+
+  it('keeps the button\'s ground: what would rest on it is gone from the boss\'s fall', () => {
+    const b = { x: KEEP.button.x - PAGE.w / 2, y: PAGE.h / 2 - KEEP.button.y }
+    expect(clearedAt(b.x, b.y, 10)).toBe(CUE.FALL)
+    expect(clearedAt(b.x + KEEP.clear + 5, b.y, 10)).toBe(CUE.FALL)
+    expect(clearedAt(b.x, b.y + KEEP.clear + 60, 10)).toBe(Infinity)
+    // None of the furrow's own pieces rests there.
+    for (const l of [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowBurstLumps(), ...furrowSlag(), ...furrowGlass()]) expect(clearedAt(l.x, l.y, l.size / 2)).toBe(Infinity)
   })
 
   it('stays after the beam: smoke, slag and glass along it, and nothing at rest where the arrow stands, walks or rests', () => {
@@ -119,7 +164,7 @@ describe('the furrow of the finishing blast', () => {
     expect(furrowSlag().length).toBeGreaterThanOrEqual(6)
     expect(furrowGlass().length).toBeGreaterThanOrEqual(3)
     const f = finishPlace()
-    const rest = [...furrowBow(), ...furrowChunks(), ...furrowBurstLumps(), ...furrowSlag(), ...furrowGlass()]
+    const rest = [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowBurstLumps(), ...furrowSlag(), ...furrowGlass()]
     for (const l of rest) {
       const p = page(l)
       expect(Math.hypot(p.x - f.x, p.y - f.y)).toBeGreaterThan(FINISH.reach)

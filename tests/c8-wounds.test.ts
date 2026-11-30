@@ -4,7 +4,7 @@ import { KEEP, nearKeep } from '../src/arena/clear'
 import { ARENA, PAGE, PANES, SLABS } from '../src/arena/layout'
 import { slabAt } from '../src/arena/lava/slabs'
 import { CUT, GLASS, faceAt, halfAt, landed, paneCuts, pillarCuts, stumpRubble } from '../src/arena/wounds/cuts'
-import { ARROW, BURST, FINISH, arrowHalts, blownOut, finishPlace, nearArrow } from '../src/arena/wounds/arrow'
+import { ARROW, BURST, FINISH, SIGHT, arrowHalts, blownOut, finishPlace, inSight, nearArrow } from '../src/arena/wounds/arrow'
 import { finishShot, marksOf } from '../src/boss/finish/camera'
 import { ROWS, filmLens } from '../src/boss/film/shots'
 import { WOUND_LIGHT, woundLights } from '../src/arena/wounds/lights'
@@ -347,7 +347,9 @@ describe('the wounds of the boss arena in the film', () => {
       // (The Builder, 8:38 AM MT: a row of 5 to 8 upright jagged shards standing in the rail with gaps; none in the hole the shot left; under 14 pieces of glass in view with those in flight.)
       const [after, last] = g.rail as [typeof g.rail[number], typeof g.rail[number]]
       for (const rail of [after, last]) {
-        expect(rail.length).toBeGreaterThanOrEqual(5)
+        // (A rail that stands between the film's lens and the arrow from TURN to ROUND2 keeps none: the Builder, 12:16 PM MT.)
+        const sight = rail === after && g.shot <= SIGHT.to && g.blown >= SIGHT.from && inSight(PANES[g.index]!.x, (PANES[g.index]!.y0 + PANES[g.index]!.y1) / 2, 200)
+        if (!sight) expect(rail.length).toBeGreaterThanOrEqual(5)
         expect(rail.length).toBeLessThanOrEqual(8)
         for (const l of rail) {
           expect(Math.abs(l.s)).toBeLessThanOrEqual(g.long / 2)
@@ -607,5 +609,26 @@ describe('the wounds of the boss arena in the film', () => {
     }
     const near = plates.filter((w) => Math.hypot(w.x - SLAM_AT.x, w.y - SLAM_AT.y) < 200), far = plates.filter((w) => Math.hypot(w.x - SLAM_AT.x, w.y - SLAM_AT.y) > 600)
     if (near.length && far.length) expect(Math.max(...near.map((w) => w.from!))).toBeLessThan(Math.min(...far.map((w) => w.from!)))
+  })
+})
+
+describe('the standing glass and the lens (the Builder, 12:16 PM MT)', () => {
+  it('leaves no shard standing in a rail between the film\'s lens and the arrow from TURN to ROUND2', () => {
+    expect(SIGHT.from).toBe(CUE.TURN)
+    expect(SIGHT.to).toBe(CUE.ROUND2)
+    // The arrow's own place is in the sight; a place far behind the lens is not.
+    const a = arrowAt(CUE.TURN + 60)!
+    expect(inSight(a.x, a.y)).toBe(true)
+    expect(inSight(PAGE.w - 40, 40)).toBe(false)
+    let standing = 0
+    for (const c of paneCuts()) {
+      const p = PANES[c.index]!, mid = (p.y0 + p.y1) / 2
+      c.rail.forEach((rail, stage) => {
+        const from = stage === 0 ? c.shot : c.blown, to = stage === 0 ? c.blown : Infinity
+        for (const t of rail) { standing++; if (from <= SIGHT.to && to >= SIGHT.from) expect(inSight(p.x, mid - t.s, t.w / 2)).toBe(false) }
+      })
+    }
+    // Shards still stand in the rails elsewhere.
+    expect(standing).toBeGreaterThanOrEqual(5)
   })
 })

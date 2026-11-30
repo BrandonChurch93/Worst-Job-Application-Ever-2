@@ -6,7 +6,7 @@ import { KEEP, nearKeep, pushClear } from '../clear'
 import { ARENA, PAGE, PANES, PILLARS } from '../layout'
 import { filmLens } from '../../boss/film/shots'
 import { lx, ly, slabOf, type Lump } from './plan'
-import { ARROW, arrowHalts, nearArrow, offArrow } from './arrow'
+import { ARROW, SIGHT, arrowHalts, inSight, nearArrow, offArrow } from './arrow'
 
 export const CUT = {
   // The waist: the share of a pillar's height the cut goes through at its middle.
@@ -248,7 +248,7 @@ export function paneCuts(): PaneCut[] {
         })
       }
     }
-    out.push({ index, x: lx(p.x), y: ly(mid), slab: slabOf(p.x, mid), long, shot: first.frame, blown: blown ? blown.frame : Infinity, cross, rail: [railOf(first.id, long, shot ? 0 : 1, cross, !!shot), railOf(first.id + 1000, long, 1, cross, !!shot)], shards, burst })
+    out.push({ index, x: lx(p.x), y: ly(mid), slab: slabOf(p.x, mid), long, shot: first.frame, blown: blown ? blown.frame : Infinity, cross, rail: [railOf(first.id, long, shot ? 0 : 1, cross, !!shot), railOf(first.id + 1000, long, 1, cross, !!shot)].map((r, stage) => r.filter((t) => !((stage === 0 ? first.frame <= SIGHT.to && (blown ? blown.frame : Infinity) >= SIGHT.from : (blown ? blown.frame : Infinity) <= SIGHT.to) && inSight(p.x, mid - t.s, t.w / 2)))), shards, burst })
   })
   return out
 }
