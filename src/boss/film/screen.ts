@@ -51,6 +51,7 @@ const own = (m: THREE.Material): THREE.Material => {
   if (c) return c
   c = m.clone()
   c.depthFunc = THREE.AlwaysDepth
+  c.transparent = true
   const s = c as THREE.MeshStandardMaterial
   if (s.isMeshStandardMaterial) {
     s.emissive.add(s.color.clone().multiplyScalar(SCREEN.own))
