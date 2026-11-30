@@ -1175,6 +1175,8 @@ function waveStuff(seed: number): THREE.ShaderMaterial {
 const PUFF_NEAR = [0.3, 0.7] as const
 // Between the lens and him: the cosine of the angle off the line of sight to him at which a nearer puff begins to thin and at which it is thinnest, and how much of it goes.
 const PUFF_VEIL = [0.9, 0.975, 0.85] as const
+// A card of a puff is gone when the lens looks along it closer than the first of these (the sine of the angle between the card and the line of sight) and whole from the second.
+const PUFF_EDGE = [0.1, 0.4] as const
 // The front of a ring of dust: one low wall that stands on its front line all the way round, with a billowed top, dark at its base and
 // pale where its top catches the light, hot at its foot. It is what gives the ring an edge that runs; the puffs are the dust it leaves behind.
 function wallStuff(seed: number): THREE.ShaderMaterial {
@@ -1221,7 +1223,9 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
         float fine = lavaFbm( vec2( arc / 22.0 - uSeed * 2.0, up * 2.2 - uTime * 1.6 ) );
         // Its top is a line of billows.
         float top = 0.42 + 0.55 * big;
-        float body = 1.0 - smoothstep( top - 0.16, top, up + 0.14 * ( fine - 0.5 ) );
+        // (Soft over a third of its height: a top cut clean stands as a sheet with an edge when the lens is beside it.)
+        float body = 1.0 - smoothstep( top - 0.36, top, up + 0.2 * ( fine - 0.5 ) );
+        body *= body;
         float shown = smoothstep( ${W.clear[0].toFixed(1)}, ${W.clear[1].toFixed(1)}, uRing.z ) * uRing.w * vKeep;
         float a = body * ( 0.74 + 0.26 * fine ) * ${W.dust.toFixed(3)} * shown;
         float rise = clamp( up / max( top, 1e-3 ), 0.0, 1.0 );
@@ -1264,6 +1268,12 @@ function puffStuff(): THREE.ShaderMaterial {
         vec3 him = ( modelViewMatrix * vec4( aHim, 1.0 ) ).xyz;
         float between = smoothstep( ${PUFF_VEIL[0].toFixed(3)}, ${PUFF_VEIL[1].toFixed(3)}, dot( normalize( mid.xyz ), normalize( him ) ) ) * step( length( mid.xyz ), length( him ) );
         vNear *= 1.0 - ${PUFF_VEIL[2].toFixed(3)} * between;
+        // A card of it that the lens looks along would stand in the picture as a sliver with an edge: it goes out as it turns edge on.
+        vec3 along = ( modelViewMatrix * instanceMatrix * vec4( position.xy, 0.0, 0.0 ) ).xyz;
+        vec3 rise = ( modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 1.0, 0.0 ) ).xyz;
+        vec3 across = cross( along, rise );
+        vec3 sight = projectionMatrix[ 3 ][ 3 ] == 0.0 ? normalize( mid.xyz ) : vec3( 0.0, 0.0, 1.0 );
+        vNear *= smoothstep( ${PUFF_EDGE[0].toFixed(2)}, ${PUFF_EDGE[1].toFixed(2)}, abs( dot( across / max( length( across ), 1e-6 ), sight ) ) );
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
       }`,
     fragmentShader: /* glsl */ `

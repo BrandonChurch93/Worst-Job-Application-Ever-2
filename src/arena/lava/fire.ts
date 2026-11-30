@@ -31,6 +31,9 @@ export const FIRE = {
     swells: 0.9,
     // No needles: a tongue is never taller than this many times its width; a tall one is made wider.
     slim: 1.6,
+    // edgeOn: a card of a tongue is gone when the lens looks along it closer than the first of these (the sine of the angle between
+    // the card and the line of sight) and whole from the second.
+    edgeOn: [0.08, 0.32] as readonly [number, number],
     // How near a seam a tongue must stand to be one that burns on, px.
     edge: 34,
     // From the cue the boss is down at, no tongue burns on the ground the arena keeps clear (the arrow's last stand, its line to the
@@ -198,15 +201,26 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
     vertexShader: /* glsl */ `
       varying vec2 vUv;
       varying vec3 vOwn;
+      varying float vFace;
       void main() {
         vUv = uv;
         vOwn = instanceColor.rgb;
-        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
+        // A tongue is two cards crossed. A card the lens looks along would stand in the picture as a sliver, a spike of fire: it
+        // goes out as it turns edge on to the lens, and the card across it carries the flame.
+        mat4 own = modelViewMatrix * instanceMatrix;
+        vec3 along = ( own * vec4( abs( position.x ) > 0.25 ? vec3( 1.0, 0.0, 0.0 ) : vec3( 0.0, 1.0, 0.0 ), 0.0 ) ).xyz;
+        vec3 rise = ( own * vec4( 0.0, 0.0, 1.0, 0.0 ) ).xyz;
+        vec3 across = cross( along, rise );
+        vec4 mid = own * vec4( 0.0, 0.0, 0.5, 1.0 );
+        vec3 sight = projectionMatrix[ 3 ][ 3 ] == 0.0 ? normalize( mid.xyz ) : vec3( 0.0, 0.0, 1.0 );
+        vFace = smoothstep( ${FIRE.ring.edgeOn[0].toFixed(2)}, ${FIRE.ring.edgeOn[1].toFixed(2)}, abs( dot( across / max( length( across ), 1e-6 ), sight ) ) );
+        gl_Position = projectionMatrix * own * vec4( position, 1.0 );
       }`,
     fragmentShader: /* glsl */ `
       uniform float uTime, uRoom;
       varying vec2 vUv;
       varying vec3 vOwn;
+      varying float vFace;
       ${NOISE}
       void main() {
         float x = vUv.x - 0.5, y = vUv.y;
@@ -232,10 +246,12 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         dens *= mix( 1.0, 0.42 + 1.05 * smoothstep( 0.22, 0.78, lick ), smoothstep( 0.06, 0.4, y ) * ( 1.0 - smoothstep( 0.42, 0.78, y ) ) );
         dens = min( dens, 1.0 );
         dens *= smoothstep( 0.0, 0.04, y );
-        // The whole of it thins upward and is gone before its top: gas that goes out, not a shape that ends.
-        dens *= 1.0 - smoothstep( 0.42, 0.98, y );
+        // Its head is not a point drawn out: it ends at an uneven line across its width, two or three round licks that each go out over a
+        // fifth of its height, and that line climbs and falls. A flame that leaps is stretched; a taper would stand in it as a needle.
+        float top = 0.5 + 0.48 * lavaFbm( vec2( ( x - sway ) * 9.0 + seed * 2.3, uTime * 2.2 + seed ) );
+        dens *= 1.0 - smoothstep( top - 0.22, top, y );
         // No edge anywhere: from nothing at its rim to full only in its middle.
-        float a = dens * dens * ( 3.0 - 2.0 * dens ) * vOwn.r;
+        float a = dens * dens * ( 3.0 - 2.0 * dens ) * vOwn.r * vFace;
         if ( a < 0.01 ) discard;
         // Deep red where it is thin (its edge, its wisps), orange in the body, yellow low in the middle. No white, and never a flat
         // plate of one colour: the heat follows what rises through it.
