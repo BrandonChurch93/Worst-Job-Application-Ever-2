@@ -90,18 +90,20 @@ export function halfAt(c: PillarCut, age: number): { x: number; y: number; z: nu
 // The panes of glass. A shot goes through a pane and it bursts round the hole: it keeps tall jagged remains toward its two ends. The blast of the second stage knocks those down to low teeth with a few splinters left standing. The shards lie where they fall.
 export const GLASS = {
   // How thick the glass is drawn, px: the pane's low remains and the pieces on the floor. The approved picture has it thick and frosted.
-  thick: 8, deep: 9,
+  thick: 12, deep: 13,
   // How much of it shows (0 to 1): frosted and matte, not clear; and the share of the lying pieces that lean on an edge.
-  frost: 0.82, lean: 0.3,
+  frost: 0.94, lean: 0.3,
   // After the shot, in shares of the pane's height: what stands at the ends, what is left at the hole; the hole's half width and the run over which the remains climb back up, px.
   // (The Builder, 7:00 AM MT, on the approved picture: no saw-tooth row. What stands is a low uneven stub along the rail.)
-  shot: { ends: [0.05, 0.12], hole: [0.004, 0.03], gap: 58, climb: 150 },
+  // (The Builder, 8:06 AM MT: no flat pale stub. What stands is a row of separate thick lumps, each with a body and a bright broken top, with gaps between.)
+  shot: { ends: [0.06, 0.12], hole: [0.025, 0.05], gap: 58, climb: 150 },
   // After the blast: the ends, the low stub between, how many splinters stand and how tall.
-  blown: { ends: [0.03, 0.08], low: [0.004, 0.04], splinters: 0, splinter: [0.2, 0.4] },
-  // A piece of the stub: how wide, px, and how deep the notch between two is for the height there.
-  tooth: [46, 130], notch: [0.55, 0.9],
+  blown: { ends: [0.04, 0.08], low: [0.025, 0.055], splinters: 0, splinter: [0.2, 0.4] },
+  // A lump of the stub: how long, px; how much its top slopes from one end to the other; the least it stands, px; the share of lumps followed by a gap, how wide the gap is, px, and what is left in it, px.
+  tooth: [12, 38], notch: [0.6, 1], least: 6, gaps: 0.75, gap: [10, 54], floor: 0.5,
   // The pieces on the floor: how many each break throws (a few, large), their size, how far they go, the seconds they fly.
-  shards: 7, shard: [22, 68], thrown: [60, 260], fly: 0.5,
+  // spin: how far a piece tumbles in flight, radians: slowly, so that it reads as a body and not as a blur.
+  shards: 7, shard: [22, 68], thrown: [60, 260], fly: 0.5, spin: 1.5,
   // Round the arrow (the Builder, 7:33 AM MT): within `near` px of any place the film rests it lie at most `few` pieces, none longer than `small` (half the arrow, which is 74 px from corner to corner).
   near: 150, few: 2, small: 36,
   // Half the width of the lane the thrown arrow keeps clear of shards, px.
@@ -132,19 +134,25 @@ function skyline(id: number, long: number, stage: 0 | 1, cross: number): [number
     }
     return T.high * (span(GLASS.blown.low, hash01(id, Math.round(s / 20), 411)) + (span(GLASS.blown.ends, hash01(id, s > 0 ? 1 : 2, 412)) - GLASS.blown.low[0]) * end ** 5)
   }
-  let s = -long / 2, i = 0, left = stage === 1 ? GLASS.blown.splinters : 0
+  let s = -long / 2, i = 0
   out.push([s, env(s)])
   while (s < long / 2 - 2) {
-    const thin = left > 0 && Math.abs(s - cross) > long * 0.16 && Math.abs(s) < long * 0.4 && hash01(id, i, 413 + stage) < 0.2
-    const w = Math.min(long / 2 - s, thin ? 7 + 6 * hash01(id, i, 414) : span(GLASS.tooth, hash01(id, i, 415 + stage)))
-    const peak = s + w * (0.25 + 0.5 * hash01(id, i, 417 + stage))
-    if (thin) left--
-    const top = thin ? T.high * span(GLASS.blown.splinter, hash01(id, i, 419)) : env(peak) * (0.8 + 0.2 * hash01(id, i, 420 + stage))
-    if (w > 4) out.push([peak, top])
+    // A lump: a body with two upright ends and a top that slopes a little.
+    const w = Math.min(long / 2 - s, span(GLASS.tooth, hash01(id, i, 415 + stage)))
+    const top = Math.max(GLASS.least, env(s + w / 2) * (0.8 + 0.2 * hash01(id, i, 420 + stage)))
+    const slope = span(GLASS.notch, hash01(id, i, 422 + stage)), left = hash01(id, i, 417 + stage) < 0.5
+    out.push([s, Math.max(GLASS.least * 0.7, top * (left ? slope : 1))])
     s += w
-    out.push([s, s >= long / 2 - 2 ? env(long / 2) : Math.min(top, env(s)) * span(GLASS.notch, hash01(id, i, 422 + stage))])
+    out.push([s, Math.max(GLASS.least * 0.7, top * (left ? 1 : slope))])
+    if (s < long / 2 - 2 && hash01(id, i, 413 + stage) < GLASS.gaps) {
+      const gap = Math.min(long / 2 - s, span(GLASS.gap, hash01(id, i, 414 + stage)))
+      out.push([s, GLASS.floor])
+      s += gap
+      out.push([s, GLASS.floor])
+    }
     i++
   }
+  out.push([long / 2, env(long / 2)])
   return out
 }
 

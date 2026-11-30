@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { studio } from '../../post/studio'
 import { underlit } from '../lava/under'
+import { hash01 } from '../../core/random'
 import { ARENA } from '../layout'
 import type { Kit } from '../props'
 import { CUT, GLASS, faceAt, halfAt, landed, paneCuts, pillarCuts, type PillarCut } from './cuts'
@@ -70,50 +71,28 @@ function face(side: number, z: (u: number, v: number) => number, drop: number, t
   return g
 }
 
-// What stands of a pane: two faces under a skyline, and the broken edge along it as a ribbon of its own.
-function remains(sky: readonly [number, number][]): { faces: THREE.BufferGeometry; edge: THREE.BufferGeometry } {
-  const h = GLASS.thick / 2
-  const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = []
-  const epos: number[] = [], enor: number[] = [], euv: number[] = [], eidx: number[] = []
-  for (const side of [-1, 1]) {
-    const first = pos.length / 3
-    sky.forEach(([s, z]) => { pos.push(side * h, s, 0, side * h, s, z); nor.push(side, 0, 0, side, 0, 0); uv.push(s * 0.01, 0, s * 0.01, z * 0.01) })
-    for (let i = 0; i + 1 < sky.length; i++) { const k = first + i * 2; if (side > 0) idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); else idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) }
-  }
-  for (let i = 0; i + 1 < sky.length; i++) {
-    const [s0, z0] = sky[i]!, [s1, z1] = sky[i + 1]!
-    const l = Math.hypot(s1 - s0, z1 - z0) || 1
-    const ny = -(z1 - z0) / l, nz = (s1 - s0) / l
-    const k = epos.length / 3
-    epos.push(-h, s0, z0, h, s0, z0, -h, s1, z1, h, s1, z1)
-    for (let j = 0; j < 4; j++) { enor.push(0, ny, nz); euv.push(0, 0) }
-    eidx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
-  }
-  const geo = (p: number[], n: number[], u: number[], ix: number[]): THREE.BufferGeometry => {
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3))
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2))
-    g.setIndex(ix)
-    return g
-  }
-  return { faces: geo(pos, nor, uv, idx), edge: geo(epos, enor, euv, eidx) }
-}
-
 // A piece of broken glass, one unit across and one unit thick, lying on the floor: a thick slab with an outline of its own. Its top is the frosted face, its sides the brighter broken edge.
-const FROST = { face: [0.55, 0.72, 0.63], edge: [0.88, 0.98, 0.93] } as const
+// (The Builder, 8:06 AM MT: a piece of glass has thickness, a body with a bright bevel on its edge, and is frosted bottle green.)
+const FROST = { face: [0.36, 0.54, 0.45], side: [0.24, 0.4, 0.33], edge: [0.82, 0.95, 0.88] } as const
+// rim: where the bevel starts up the side (share of the thickness); inset: how far the top face is drawn in from the outline.
+const BEVEL = { rim: 0.6, inset: 0.84 } as const
 function shardThick(three: boolean): THREE.BufferGeometry {
   const pts: [number, number][] = three ? [[-0.58, -0.3], [0.1, -0.42], [0.62, -0.08], [0.2, 0.36], [-0.14, 0.5]] : [[-0.6, -0.12], [-0.08, -0.44], [0.56, -0.3], [0.5, 0.1], [0.14, 0.42], [-0.26, 0.5]]
+  const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length
+  const top: [number, number][] = pts.map(([x, y]) => [cx + (x - cx) * BEVEL.inset, cy + (y - cy) * BEVEL.inset])
   const pos: number[] = [], col: number[] = []
   const tri = (a: number[], b: number[], c: number[], k: readonly number[]): void => { pos.push(...a, ...b, ...c); col.push(...k, ...k, ...k) }
   for (let i = 1; i + 1 < pts.length; i++) {
-    tri([...pts[0]!, 1], [...pts[i]!, 1], [...pts[i + 1]!, 1], FROST.face)
-    tri([...pts[0]!, 0], [...pts[i + 1]!, 0], [...pts[i]!, 0], FROST.face)
+    tri([...top[0]!, 1], [...top[i]!, 1], [...top[i + 1]!, 1], FROST.face)
+    tri([...pts[0]!, 0], [...pts[i + 1]!, 0], [...pts[i]!, 0], FROST.side)
   }
   for (let i = 0; i < pts.length; i++) {
-    const a = pts[i]!, b = pts[(i + 1) % pts.length]!
-    tri([...a, 0], [...b, 0], [...b, 1], FROST.edge)
-    tri([...a, 0], [...b, 1], [...a, 1], FROST.edge)
+    const a = pts[i]!, b = pts[(i + 1) % pts.length]!, ta = top[i]!, tb = top[(i + 1) % pts.length]!
+    // The body's side, then the bevel up to the top face: the bright broken edge.
+    tri([...a, 0], [...b, 0], [...b, BEVEL.rim], FROST.side)
+    tri([...a, 0], [...b, BEVEL.rim], [...a, BEVEL.rim], FROST.side)
+    tri([...a, BEVEL.rim], [...b, BEVEL.rim], [...tb, 1], FROST.edge)
+    tri([...a, BEVEL.rim], [...tb, 1], [...ta, 1], FROST.edge)
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
@@ -135,22 +114,38 @@ export function makeStands(kit: Kit): Stands {
   // Panes.
   const glass = paneCuts()
   // Broken glass as the approved picture has it: thick, frosted, a pale green-grey, matte; its broken edge is brighter. No clear panes, no bright line, no saturated fill.
-  const clear = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(...FROST.face), transparent: true, opacity: GLASS.frost * 0.8, depthWrite: false, side: THREE.DoubleSide }))
-  const line = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(...FROST.edge), transparent: true, opacity: GLASS.frost, depthWrite: false, side: THREE.DoubleSide }))
   const lyingStuff = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), vertexColors: true, transparent: true, opacity: GLASS.frost, side: THREE.DoubleSide }))
-  const frosted = [clear, line, lyingStuff], tones = frosted.map((m) => m.color.clone())
+  const frosted = [lyingStuff], tones = frosted.map((m) => m.color.clone())
   const flats = [keep(shardThick(false)), keep(shardThick(true))]
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at3 = new THREE.Vector3(), sc = new THREE.Vector3()
   const none = new THREE.Matrix4().makeScale(0, 0, 0)
+  // A piece set on its edge: its length along the pane, its width up, its thickness across the pane.
+  const upright = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)))
   const sheets = glass.map((g, n) => {
-    const stages = g.sky.map((sky) => {
-      const r = remains(sky)
+    // What stands of the pane along its rail: separate thick lumps, each a broken piece on its edge, some leaning, none a flat sheet.
+    const stages = g.sky.map((sky, stage) => {
+      const lumps: { s: number; w: number; top: number }[] = []
+      for (let i = 0; i + 1 < sky.length; i++) {
+        const [s0, z0] = sky[i]!, [s1, z1] = sky[i + 1]!
+        if (s1 - s0 >= 4 && Math.max(z0, z1) >= GLASS.least * 0.6) lumps.push({ s: (s0 + s1) / 2, w: s1 - s0, top: (z0 + z1) / 2 })
+      }
       const group = new THREE.Group()
-      const faces = new THREE.Mesh(keep(r.faces), clear), edge = new THREE.Mesh(keep(r.edge), line)
-      faces.renderOrder = 4
-      edge.renderOrder = 5
-      group.add(faces, edge)
-      group.position.set(g.x, g.y, 0)
+      for (const k of [0, 1]) {
+        const mine = lumps.filter((_, i) => i % 2 === k)
+        const mesh = new THREE.InstancedMesh(flats[k]!, lyingStuff, Math.max(1, mine.length))
+        mesh.count = mine.length
+        mine.forEach((l, i) => {
+          const key = n * 100 + stage * 50 + k
+          const lean = (hash01(key, i, 441) - 0.5) * 1.1, yaw = (hash01(key, i, 442) - 0.5) * 0.7
+          const tall = l.top / 0.94
+          q.setFromEuler(e.set(0, lean, yaw, 'ZYX')).multiply(upright)
+          at3.set(g.x + (hash01(key, i, 443) - 0.5) * 5 + Math.sin(lean) * tall * 0.47, g.y + l.s, 0.47 * tall * Math.cos(lean) + (GLASS.thick / 2) * Math.abs(Math.sin(lean)))
+          mesh.setMatrixAt(i, m4.compose(at3, q, sc.set(l.w * 1.1, tall, GLASS.thick)))
+        })
+        mesh.instanceMatrix.needsUpdate = true
+        mesh.renderOrder = 4
+        group.add(mesh)
+      }
       group.visible = false
       group.traverse((o) => { o.frustumCulled = false })
       return group
@@ -212,7 +207,7 @@ export function makeStands(kit: Kit): Stands {
             if (age < 0) { l.mesh.setMatrixAt(i, none); return }
             const fly = Math.min(1, age / GLASS.fly), out = 1 - (1 - fly) * (1 - fly), spin = (1 - fly) * (1 - fly)
             // A leaning piece comes to rest tipped up on one edge.
-            e.set(spin * 5 * Math.sin(p.turn * 3) + p.lean * fly, spin * 4 * Math.cos(p.turn * 5), p.turn + spin * 3)
+            e.set(spin * GLASS.spin * Math.sin(p.turn * 3) + p.lean * fly, spin * GLASS.spin * 0.8 * Math.cos(p.turn * 5), p.turn + spin * GLASS.spin * 0.6)
             q.setFromEuler(e)
             at3.set(s.g.x + (p.x - s.g.x) * out, s.g.y + p.from + (p.y - s.g.y - p.from) * out, 0.9 + Math.sin(p.lean) * p.size * p.wide * 0.5 * fly + (1 - fly) * ARENA.pane.high * 0.3 + Math.sin(Math.PI * fly) * p.high)
             l.mesh.setMatrixAt(i, m4.compose(at3, q, sc.set(p.size, p.size * p.wide, GLASS.deep)))

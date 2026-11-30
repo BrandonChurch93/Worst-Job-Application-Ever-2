@@ -3,7 +3,8 @@ import * as THREE from 'three'
 import { ARENA, PAGE, SLABS, inset } from '../layout'
 
 // What every wound reads for the picture now drawn: the film frame, what is left of the room's light for things that give no light of their own, and how dark the room is (0 day to 1 storm dusk).
-export const now = { frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 } }
+// burnt: where the boss came down (arena x, y), how far the burnt ground reaches, px, and how far it has cooled what glowed there (0 to 1).
+export const now = { frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) } }
 
 // Molten ground by its heat, 0 to 1: a dark crust, dull red, orange, yellow. White is kept for the arrow's beam and the boss's core.
 const LAVA = /* glsl */ `
@@ -147,6 +148,7 @@ uniform float uDim;
 uniform float uNight;
 uniform sampler2D uMap;
 uniform float uSlab;
+uniform vec4 uBurnt;
 varying vec4 vCol;
 varying vec4 vLife;
 varying vec2 vP;
@@ -158,6 +160,8 @@ void main() {
   if ( abs( texture2D( uMap, ( vP + vec2( 960.0, 540.0 ) ) / vec2( 1920.0, 1080.0 ) ).r * 255.0 - uSlab ) > 0.5 ) discard;
   // A cooling time below nothing marks a stain: it has no heat and ends in flecks.
   float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -age / max( 1e-3, vLife.y ) );
+  // Where the boss came down the ground is burnt out: what glowed there has cooled to a crust.
+  heat *= 1.0 - 0.88 * uBurnt.w * smoothstep( uBurnt.z, uBurnt.z * 0.6, distance( vP, uBurnt.xy ) );
 #ifdef GLOW
   // Added light: next to nothing by day, where the pale floor would hide it, the wound's own light in the dark room.
   // A mark whose third number is 2 is the flash of the blow itself: seen by day as well, gone in a few frames.
@@ -174,7 +178,7 @@ void main() {
     float k = vCol.a + 0.5 * ( crust - 0.5 ) + 0.95 * ( wNoise( vP * 0.31 + 3.0 ) - 0.5 ) + 0.4 * ( wNoise( vP * 0.9 ) - 0.5 );
     a = smoothstep( 0.3, 0.42, k );
     // More orange-red than yellow: only the heart of a blotch goes pale.
-    melt = heat * ( 0.4 + 0.42 * smoothstep( 0.5, 1.1, k ) );
+    melt = heat * ( 0.5 + 0.45 * smoothstep( 0.9, 1.3, k ) );
     dayCap = 0.95;
   }
   vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
@@ -197,6 +201,13 @@ void main() {
     // No outline, and no soft fog either: the edge is powder, broken up finely where the soot thins.
     float powder = smoothstep( 0.25, 0.55, a + 0.5 * ( fine - 0.5 ) + 0.5 * ( wNoise( vP * 0.31 ) - 0.5 ) );
     a = a * mix( ( 0.25 + 0.75 * ragged ) * ( 0.35 + 0.65 * powder ), 1.0, smoothstep( 0.6, 0.92, a ) );
+  }
+  if ( vLife.y < -1.5 ) {
+    // Pale ash: a soft cream drift that thins in clouds, not on a line.
+    float drift = 0.6 * wNoise( vP * 0.03 + 17.0 ) + 0.4 * wNoise( vP * 0.11 + 3.0 );
+    c = vCol.rgb * ( 0.9 + 0.16 * wNoise( vP * 0.3 ) ) * ( 0.25 + 0.75 * uDim );
+    a = vCol.a * smoothstep( 0.12, 0.62, vCol.a + 0.7 * ( drift - 0.5 ) );
+    a *= smoothstep( 0.0, 1.6, age );
   }
   gl_FragColor = vec4( c, a * min( 1.0, 0.3 + age * 14.0 ) );
 #endif
@@ -229,7 +240,7 @@ export function needSlabMap(): void {
 }
 export function markStuff(glow: boolean, slab: number): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 } }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
+    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uBurnt: now.burnt }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending
   })
