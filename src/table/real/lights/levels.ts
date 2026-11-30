@@ -1,5 +1,6 @@
 import type { RealContext } from '../../../real/types'
-import { table } from '../../layout'
+import { BALL, table } from '../../layout'
+import { standShare } from '../../burst'
 import { anchorId } from '../../draw'
 import type { Zone } from '../zone'
 import { BUMPER } from './colours'
@@ -66,6 +67,14 @@ export function answer(ctx: RealContext, id: string): number {
   return k <= 0 ? 0 : risen(k) * near(ctx, id, ANSWER.reach, ANSWER.deep)
 }
 
+// The share of its light the window `id` keeps: less than all of it only in the film, while the machine stands at the save with the ball with the arrow beside it. The shape `fx.hero` carries the stand's lamp as its sixth number.
+export function stood(ctx: RealContext, id: string): number {
+  const h = ctx.byId.get('fx.hero')
+  const s = ctx.byId.get(id)
+  if (!h || !s) return 1
+  return standShare(h.v?.[5] ?? 0, Math.hypot(h.x - s.x - s.w / 2, h.y - s.y - s.h / 2) / BALL)
+}
+
 const first = (ctx: RealContext, id: string, i: number, otherwise: number): number => {
   const v = ctx.byId.get(id)?.v
   return v !== undefined && v.length > i ? v[i]! : otherwise
@@ -99,7 +108,7 @@ export function levels(ctx: RealContext, z: Zone): Levels {
     else if (g.name === 'blue') level = first(ctx, id, 4, 0)
     else if (g.name.startsWith('insert.')) {
       const n = inserts[Number(g.name.slice(7)) - 1]
-      level = n ? Math.max(first(ctx, `insert.${n.id}`, 0, 0) * INSERT_LIT, INSERT_REST * general, general * answer(ctx, `insert.${n.id}`)) : 0
+      level = n ? Math.max(first(ctx, `insert.${n.id}`, 0, 0) * INSERT_LIT, INSERT_REST * general, general * answer(ctx, `insert.${n.id}`)) * stood(ctx, `insert.${n.id}`) : 0
     } else if (g.name.startsWith('globe.')) {
       level = general * (ANSWER.globeRest + (1 - ANSWER.globeRest) * near(ctx, `post.corporate.${g.name}`, ANSWER.globeReach))
     } else if (g.name.startsWith('bumper.')) {
