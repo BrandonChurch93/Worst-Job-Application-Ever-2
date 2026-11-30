@@ -1,12 +1,12 @@
-// The beam as a body of light: one round tube from the hands with a rounded root, a fat round head while it travels and, where it meets the boss, a splash that folds back round it.
+// The beam as a body of light: one round tube that opens out of the hands, a fat round head while it travels and, where it meets the boss, a splash that folds back round it.
 // Frame: the ground's own, as in fx.ts. The tube is drawn three times: its far wall, which carries the light and against which what stands inside is a dark shape, its near wall, a thin skin of streaks, ribbons and licks, and a halo round it. The splash is the tube's own outline thrown wide.
 import * as THREE from 'three'
 import { HEAD } from '../look1/pose'
 
-// `radius`: half the tube's width in the figure's own px. `root`: the length of the rounded root in radii, how much wider it flares as the beam leaves and for how many seconds. `head`: the head's width in radii.
+// `radius`: half the tube's width in the figure's own px. `root`: over how many radii the tube opens out of the hands, how much wider it flares as the beam leaves and for how many seconds, and its width at the hands as a share of its own. `head`: the head's width in radii.
 // `splash`: how much wider than the tube the splash stands, how deep it folds back along the beam, both in radii, the seconds it takes to open, how far before the button it stands and how far its lip curls back toward the hands, in radii. `glow`: how far out the halo's shell lies, in radii. `back`: how far behind itself, in radii, the near wall and the halo are taken to lie when they are hidden by what stands in the tube, so that a body in the light is a dark shape and not a pale one. `tongues`: how many tongues of energy leave the body at once, how many of them at the low level, and over how many px from the hands they start.
 // `travel`: the head's way to the boss: the share of its time and the share of the way of its start out of the hands, and how it gathers speed after that; the seconds at which it strikes are `LAND`. `speed`: px a second past the boss. `reach`: px to strike at when there is no button.
-export const TUBE = { long: 2600, speed: 4200, travel: [0.123, 0.4, 1.7], reach: 400, glow: 1.22, back: 1.7, radius: 62, root: [0.55, 0.45, 0.05], head: 1.04, splash: [0.1, 0.6, 0.22, 0.75, 0.05], floor: 1.2, rings: 220, round: 64, tongues: [56, 24, 760] } as const
+export const TUBE = { long: 2600, speed: 4200, travel: [0.123, 0.4, 1.7], reach: 400, glow: 1.22, back: 1.7, radius: 62, root: [1.3, 0.45, 0.05, 0.36], head: 1.04, splash: [0.1, 0.6, 0.22, 0.75, 0.05], floor: 1.2, rings: 220, round: 64, tongues: [56, 24, 760] } as const
 
 // The seconds after the fire mark at which the head that is seen strikes.
 export const LAND = HEAD[HEAD.pace]
@@ -45,7 +45,7 @@ float radius(float d, float th) {
   float torn = 1.0 + 0.16 * sin(th * 3.0 + uTime * 23.0) + 0.12 * sin(th * 5.0 - uTime * 37.0 + 1.5 * sin(th * 2.0 + uTime * 11.0));
   body += uR * ${TUBE.splash[0].toFixed(2)} * fold * torn * (uFat > 1.01 ? 0.5 : 1.0);
   float cap = uR * ${TUBE.root[0].toFixed(2)};
-  float root = d < cap ? sqrt(max(0.0, 1.0 - (1.0 - d / cap) * (1.0 - d / cap))) : 1.0;
+  float root = mix(${TUBE.root[3].toFixed(2)}, 1.0, smoothstep(0.0, 1.0, d / cap));
   body *= root * (0.92 + 0.08 * smoothstep(0.0, uR * 2.0, d)) * (1.0 + uFlare * exp(-d / (uR * 0.8)));
   float rh = uR * ${TUBE.head.toFixed(2)};
   float hc = uHead - rh;
@@ -127,11 +127,11 @@ void main() {
   gl_FragColor = vec4(col, alpha);
 }`
 
-// The tongues: bands of energy that start on the body, lift off it as they go downstream and leave it. Each stands on the tube's outline as the lens sees it; its two edges are bright threads, the room shows between it and the body.
+// The tongues: bodies of light that start on the tube, lift off it as they go downstream and leave it. Each stands on the tube's outline as the lens sees it, wide and bright at its root, narrowing and fading to a torn tip; the room shows between it and the body.
 const TONGUE_VERTEX = /* glsl */ `
 uniform float uTime; uniform float uR; uniform float uHead; uniform float uReach;
 attribute vec2 aT; attribute float aSeed;
-varying vec2 vT; varying float vLife;
+varying vec2 vT; varying float vLife; varying float vSeed;
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 void main() {
   float run = uTime * (2.2 + 1.6 * h1(aSeed + 0.3)) + h1(aSeed) * 7.0;
@@ -139,16 +139,16 @@ void main() {
   float s = run - cell;
   float k = aSeed * 17.0 + cell;
   float far = min(uHead - uR * 1.3, uReach);
-  float d0 = uR * 0.5 + pow(h1(k + 2.9), 1.6) * max(0.0, far - uR * 1.4);
-  float len = uR * (0.8 + 0.8 * h1(k + 4.1));
+  float d0 = uR * 1.2 + pow(h1(k + 2.9), 1.6) * max(0.0, far - uR * 2.1);
+  float len = uR * (0.6 + 1.7 * h1(k + 4.1) * h1(k + 4.1));
   float u = aT.x;
   float v = aT.y * 2.0 - 1.0;
   float base = d0 + s * uR * 1.5;
   float d = base + u * len;
   float lift = uR * (0.6 + 0.6 * h1(k + 5.3));
-  float c = lift * pow(u, 1.25) * (0.3 + 0.7 * s) + uR * 0.5 * smoothstep(0.45, 1.0, s);
+  float c = lift * pow(u, 1.25) * (0.3 + 0.7 * s) + uR * 0.45 * smoothstep(0.55, 1.0, s) - uR * 0.22 * (1.0 - u);
   c += uR * 0.14 * u * sin(u * 5.0 + k * 3.1 + uTime * 11.0);
-  float thick = uR * 0.17 * smoothstep(0.0, 0.1, u) * pow(1.0 - u, 0.85) * (1.0 - 0.55 * smoothstep(0.6, 1.0, s));
+  float thick = uR * (0.1 + 0.14 * h1(k + 7.7)) * pow(1.0 - u, 0.8);
   vec3 axis = normalize((modelMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
   vec3 on = (modelMatrix * vec4(d, 0.0, 0.0, 1.0)).xyz;
   vec3 seen = cross(axis, cameraPosition - on);
@@ -169,20 +169,24 @@ void main() {
     w.z = max(w.z, ${TUBE.floor.toFixed(1)});
   }
   vT = vec2(u, v);
+  vSeed = k;
   vLife = step(uR * 1.6, far) * pow(sin(3.14159 * s), 0.5) * step(d, uHead - uR);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`
 
 const TONGUE_FRAGMENT = /* glsl */ `
-uniform float uOpen;
-varying vec2 vT; varying float vLife;
+uniform float uOpen; uniform float uTime;
+varying vec2 vT; varying float vLife; varying float vSeed;
+${NOISE}
 void main() {
   float a = abs(vT.y);
-  float thread = smoothstep(0.5, 0.86, a) * (1.0 - smoothstep(0.9, 1.0, a));
-  float band = 1.0 - smoothstep(0.75, 1.0, a);
-  float ends = smoothstep(0.0, 0.08, vT.x);
-  vec3 col = vec3(0.1, 0.34, 1.2) * band * 0.8 + vec3(1.3, 1.7, 2.6) * thread;
-  float alpha = vLife * ends * uOpen;
+  float u = vT.x;
+  float soft = 1.0 - smoothstep(0.2, 1.0, a);
+  float fade = pow(1.0 - u, 1.3);
+  float torn = mix(1.0, smoothstep(0.38, 0.62, vn(vec2(u * 7.0 - uTime * 5.0 + vSeed * 3.7, vT.y * 1.5 + vSeed))), smoothstep(0.3, 0.9, u));
+  float flick = 0.8 + 0.2 * sin(uTime * 43.0 + vSeed * 5.0);
+  vec3 col = mix(vec3(0.16, 0.42, 1.35), vec3(1.5, 1.8, 2.5), fade * fade * soft);
+  float alpha = vLife * soft * (0.12 + 0.88 * fade) * smoothstep(0.0, 0.1, u) * torn * flick * uOpen;
   if (alpha < 0.003) discard;
   gl_FragColor = vec4(col, alpha);
 }`
