@@ -7,6 +7,7 @@ import { BALL } from '../../layout'
 import { HEAT } from '../../show'
 import { lit } from '../light'
 import { local, type Zone } from '../zone'
+import { buildFire, poseFire, type Fire } from './fire'
 import { buildShow, poseShow, raised, SHOW, type Show } from './show'
 import { wear } from './band'
 import { floorRing, SOFT, softened, youngest } from './soft'
@@ -75,7 +76,7 @@ export const chance = (serial: number, n: number): number => {
 }
 const span = (r: number[], u: number): number => r[0]! + (r[1]! - r[0]!) * u
 
-export interface Fx { sparks: THREE.InstancedMesh; rings: THREE.InstancedMesh; cores: THREE.InstancedMesh; coins: THREE.InstancedMesh; papers: THREE.InstancedMesh; back: THREE.Mesh; rim: THREE.Mesh; show: Show }
+export interface Fx { sparks: THREE.InstancedMesh; rings: THREE.InstancedMesh; cores: THREE.InstancedMesh; coins: THREE.InstancedMesh; papers: THREE.InstancedMesh; back: THREE.Mesh; rim: THREE.Mesh; show: Show; fire: Fire }
 const made = new WeakMap<THREE.Object3D, Fx>()
 
 const glow = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
@@ -169,7 +170,7 @@ export function buildFx(group: THREE.Object3D, z: Zone): void {
     o.userData.order = order
     group.add(o)
   }
-  made.set(group, { sparks, rings, cores, coins, papers, back, rim, show: buildShow(group, z, glow) })
+  made.set(group, { sparks, rings, cores, coins, papers, back, rim, show: buildShow(group, z, glow), fire: buildFire(group, glow) })
 }
 
 const at = new THREE.Matrix4()
@@ -262,6 +263,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     eye.set(e[0], e[1], e[2])
   }
   poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
+  poseFire(f.fire, z, ctx, guarded ? eye : null)
   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
   f.back.visible = worn
   f.rim.visible = worn
