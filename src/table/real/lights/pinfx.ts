@@ -263,14 +263,13 @@ void main() {
     a = core * level;
     rgb = (vec3(1.6, 1.6, 1.7) * core + uBolt * glow * (1.0 - core) * mix(0.75, 1.0, ends)) * level;
   } else if (kind > 12.5) {
-    // A drop of coffee: a dark brown bead drawn out along its flight, with a paler crest, solid, so it reads on a bright floor and on a white lid.
+    // A drop of coffee: a thin dark thread of liquid drawn out along its flight, pointed at both ends, solid at its heart and amber at its edge where the coffee is thin, so it reads on a bright floor and on a white lid. No glint: a bright dot on a brown bead reads as an eye.
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0);
-    float n = fbm(q * 2.1 + seed * 23.0);
-    float d = 1.0 - length(vec2(q.x / mix(0.4, 1.0, smoothstep(0.0, 0.8, vUv.y)), q.y)) - 0.2 * n;
-    a = smoothstep(0.0, 0.3, d) * level;
-    // Wet: a thin pale glint down one side of the bead and a darker rim, so it reads as liquid and not as a dab of brown paint.
-    float glint = smoothstep(0.45, 0.8, d) * (1.0 - smoothstep(0.0, 0.2, abs(q.x + 0.3))) * smoothstep(-0.2, 0.5, q.y);
-    rgb = (mix(vQ.yzw, uFoam, smoothstep(0.45, 0.8, d) * smoothstep(0.1, 0.7, q.y) * 0.55) * (0.55 + 0.45 * smoothstep(0.0, 0.45, d)) + vec3(0.95, 0.85, 0.68) * glint * 0.7) * a;
+    float n = fbm(vec2(q.x * 1.3, q.y * 0.6) + seed * 23.0);
+    float d = 1.0 - abs(q.x) / max(0.05, pow(1.0 - q.y * q.y, 0.7)) - 0.25 * n;
+    a = smoothstep(0.0, 0.35, d) * level;
+    float heart = smoothstep(0.1, 0.5, d);
+    rgb = mix(vQ.yzw * vec3(2.4, 2.3, 1.8), vQ.yzw, heart) * a;
   } else if (kind > 11.5) {
     // The bloom behind the standing ball: white-gold, brightest toward the top, with no outline and no closed shape; nothing of it is drawn over the ball itself.
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0) * vQ.w;
@@ -986,7 +985,7 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         if (zz < at[2] + 2) continue
         const vz = up - CUP.fall * BALL * t
         const big = chance(i, id * 31 + 135)
-        put(at[0] + dx * CUP_SIZE.lidR * CUP.rim + vx * t, at[1] + dy * CUP_SIZE.lidR * CUP.rim + vy * t, zz, vx * CUP.long, vy * CUP.long, vz * CUP.long, span(CUP.wide, big * big) * BALL, t / CUP.life, chance(i, id * 31 + 136), 13, 1 - Math.pow(t / CUP.life, 3), CUP.coffee)
+        put(at[0] + dx * CUP_SIZE.lidR * CUP.rim + vx * t, at[1] + dy * CUP_SIZE.lidR * CUP.rim + vy * t, zz, vx * CUP.long, vy * CUP.long, vz * CUP.long, span(CUP.wide, big * big * big) * BALL, t / CUP.life, chance(i, id * 31 + 136), 13, 1 - Math.pow(t / CUP.life, 3), CUP.coffee)
       }
     } else if (s.id.startsWith('pinfx.works.')) {
       const id = Math.round(v[1]!)
