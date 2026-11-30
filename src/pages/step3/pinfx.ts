@@ -152,13 +152,14 @@ function snapped(darks: number[][], events: SceneEvent[]): number[][] {
   })
 }
 export const DARKS = snapped(darksOf(EVENTS), EVENTS)
-// The town on fire: `[from, to, model]` for each building of `TOWN.on` that a burning ball strikes; `to` is when the gust that puts all out reaches it.
+// The town on fire: `[from, to, model]` for each building of `TOWN.on` that a burning ball strikes, or passes through by an event kind of `TOWN.pass` (the rail carries no strikes after the kick); `to` is when the gust that puts all out reaches it.
 export function townOf(events: SceneEvent[], burns: [number, number, number][]): number[][] {
   const out: number[][] = []
   TOWN.on.forEach((id) => {
     const m = table.models.findIndex((x) => x.id === id)
     if (m < 0) return
-    const first = events.find((e) => e.kind === 'strike' && e.id !== undefined && (e.id === id || e.id.startsWith(`${id}.`)) && burns.some(([b, from, to]) => b === e.ball && e.second >= from && e.second < to))
+    const pass = TOWN.pass[id] ?? []
+    const first = events.find((e) => ((e.kind === 'strike' && e.id !== undefined && (e.id === id || e.id.startsWith(`${id}.`))) || pass.includes(e.kind)) && burns.some(([b, from, to]) => b === e.ball && e.second >= from && e.second < to))
     if (!first) return
     const end = events.find((e) => e.kind === TOWN.out && e.second > first.second)
     const box = table.models[m]!.box

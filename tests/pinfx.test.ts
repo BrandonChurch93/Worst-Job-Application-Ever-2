@@ -1,8 +1,8 @@
 // The effects of the pinball scene hang on the scene's events by kind and id, never on a frame number, and they are in the film alone.
 import { describe, expect, it } from 'vitest'
 import { BALL, floorZ, tierAt } from '../src/table/layout'
-import { BLACKOUT, FIRE, STORM, TRACK, TRAIL, WORKS } from '../src/table/pinfx'
-import { boltsOf, burning, burnsOf, BURNS, darkAt, darksOf, DARKS, EVENTS, lampsAt, marksOf, pinfxShapes, pinfxStep, stormOf, STORMED, wasAt, worksOf, type SceneEvent } from '../src/pages/step3/pinfx'
+import { TOWN, BLACKOUT, FIRE, STORM, TRACK, TRAIL, WORKS } from '../src/table/pinfx'
+import { boltsOf, burning, burnsOf, BURNS, darkAt, darksOf, DARKS, EVENTS, lampsAt, marksOf, pinfxShapes, pinfxStep, stormOf, STORMED, townOf, TOWNS, wasAt, worksOf, type SceneEvent } from '../src/pages/step3/pinfx'
 import type { Shape } from '../src/stage/types'
 
 const ev = (second: number, kind: string, ball = 0, more: Partial<SceneEvent> = {}): SceneEvent => ({ frame: 0, second, kind, ball, ...more })
@@ -114,6 +114,22 @@ describe('the beats of the plan', () => {
     const coal = out.find((s) => s.id === 'pinfx.fire.0')!
     expect(coal.v![0]).toBe(0)
     expect(coal.v![4]).toBeGreaterThan(0)
+  })
+
+  it('sets a building alight at the first strike of a burning ball on it, never before, and has every roof out before the scene leaves the table', () => {
+    const moved = [ev(1, 'strike', 0, { id: 'street.firehouse.roof', x: 5, y: 39 }), ev(3, 'firehouse-kick'), ev(4, 'ball-launch', 2), ev(5, 'strike', 2, { id: 'street.garage', x: 15, y: 43 }), ev(6, 'strike', 0, { id: 'street.firehouse.roof', x: 5, y: 39 }), ev(7, 'strike', 0, { id: 'street.garage', x: 15, y: 43 }), ev(9, 'drain', 0, { x: 10, y: 49 }), ev(9.2, 'strike', 0, { id: 'street.police.roof', x: 15, y: 39 })]
+    const town = townOf(moved, burnsOf(moved))
+    expect(town.map((t) => t[0])).toEqual([6, 5])
+    expect(town.every((t) => t[1]! > 9 && t[1]! < 9 + 0.5)).toBe(true)
+    expect(townOf([ev(1, 'strike', 0, { id: 'street.garage', x: 15, y: 43 })], [])).toEqual([])
+    // The rail carries no strikes after the kick: the burning ball passing through the garage's spiral sets it alight, a ball that does not burn does not.
+    const rode = [ev(1, 'spiral'), ev(3, 'firehouse-kick'), ev(4, 'spiral'), ev(9, 'drain', 0, { x: 10, y: 49 })]
+    expect(townOf(rode, burnsOf(rode)).map((t) => t[0])).toEqual([4])
+    const open = EVENTS.find((e) => e.kind === 'ball-open')!
+    for (const t of TOWNS) {
+      expect(t[0]!).toBeGreaterThanOrEqual(BURNS[0]![1])
+      expect(t[1]! + TOWN.die).toBeLessThan(open.second)
+    }
   })
 
   it('reads the storm, its bolts and the fireworks off the events', () => {
