@@ -5,7 +5,7 @@ import { makeArms, unseated, ARM, type Arms } from '../act/arms'
 import { OUTLINE, UNIT, restLook, type BodyModel } from '../contract'
 import { makeBody } from '../model/body'
 import { look as picture } from '../../post/look'
-import { STAND, tilt, type StandPose } from './rig'
+import { STAND, jawOf, tilt, type StandPose } from './rig'
 import { CAMERA } from '../../boss/tune'
 
 const ALONG = 22
@@ -220,27 +220,36 @@ export function makeStand(): Stand {
   })
   // The rim's pieces: children of the rubber pieces they follow, added after the shadows are gathered so they throw none.
   const rimMat = rimStuff()
-  const rims: { of: THREE.Mesh; twin: THREE.Mesh }[] = []
+  const limbMat = rimStuff()
+  const rims: { of: THREE.Mesh; twin: THREE.Mesh; limb: boolean }[] = []
   for (const of of [...(arms.root.children as THREE.Mesh[]), hose, shoes]) {
     if (!of.isMesh) continue
     const inst = of as unknown as THREE.InstancedMesh
-    const twin = inst.isInstancedMesh ? new THREE.InstancedMesh(of.geometry, rimMat, inst.count) : new THREE.Mesh(of.geometry, rimMat)
+    const limb = of !== shoes
+    const stuff = limb ? limbMat : rimMat
+    const twin = inst.isInstancedMesh ? new THREE.InstancedMesh(of.geometry, stuff, inst.count) : new THREE.Mesh(of.geometry, stuff)
     if (inst.isInstancedMesh) (twin as THREE.InstancedMesh).instanceMatrix = inst.instanceMatrix
     twin.frustumCulled = false
     twin.visible = false
     twin.renderOrder = 7
+    twin.userData.limb = limb
     of.add(twin)
-    rims.push({ of, twin })
+    rims.push({ of, twin, limb })
   }
   rimMat.uniforms.uAll!.value = EDGE.round
+  limbMat.uniforms.uAll!.value = EDGE.round
   const rim = (k: number, cold = 0, from?: THREE.Vector3): void => {
     const c = Math.min(1, Math.max(0, cold))
     const warm = Math.min(1, Math.max(0, k)) * STAND.ember * (1 - 0.7 * Math.min(1, c * 4))
-    const on = warm + c > 0.004
+    const lit = from ? c : 0
     rimMat.uniforms.uK!.value = warm
-    rimMat.uniforms.uCold!.value = from ? c : 0
-    if (from) (rimMat.uniforms.uFrom!.value as THREE.Vector3).copy(from)
+    limbMat.uniforms.uK!.value = 0
+    for (const m of [rimMat, limbMat]) {
+      m.uniforms.uCold!.value = lit
+      if (from) (m.uniforms.uFrom!.value as THREE.Vector3).copy(from)
+    }
     for (const r of rims) {
+      const on = (r.limb ? lit : warm + lit) > 0.004
       r.twin.visible = on
       const inst = r.of as unknown as THREE.InstancedMesh
       if (on && inst.isInstancedMesh) (r.twin as THREE.InstancedMesh).count = inst.count
@@ -363,20 +372,12 @@ export function makeStand(): Stand {
         const h = p.hands[i]!
         to[i]!.set(h[0], h[1], h[2])
       }
-      const jaw = Math.min(1, Math.max(0, p.jaw ?? 0))
-      if (jaw > 0) {
-        const gape = p.gape ?? 0
-        const dx = Math.cos(p.bear ?? 0)
-        const dz = Math.sin(p.bear ?? 0)
-        const cg = Math.cos(gape)
-        const sg = Math.sin(gape)
-        const half = STAND.jaw[1] + STAND.jaw[2] * Math.min(1, Math.max(0, 1 - gape / (Math.PI / 2)))
-        p3.addVectors(to[0]!, to[1]!).multiplyScalar(0.5)
+      const jaw = jawOf(p)
+      if (jaw) {
         for (let i = 0; i < 2; i++) {
-          const up = i === 0 ? 1 : -1
-          t3.set(p3.x - dx * STAND.jaw[0], p3.y + up * half, p3.z - dz * STAND.jaw[0])
-          to[i]!.lerp(t3, jaw)
-          arms.turned[i] = { along: [cg * dx, sg * up, cg * dz], back: [-sg * dx, cg * up, -sg * dz], share: jaw, claw: 1 }
+          const w = jaw.wrists[i]!
+          to[i]!.set(w[0], w[1], w[2])
+          arms.turned[i] = { along: jaw.along[i]!, back: jaw.back[i]!, share: jaw.share, claw: 1 }
         }
       } else arms.turned = [null, null]
       for (let i = 0; i < 2; i++) to[i]!.lerpVectors(from[i]!, to[i]!, Math.min(1.12, p.arms))
