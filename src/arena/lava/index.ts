@@ -193,13 +193,15 @@ const crossings = (from: Pt, to: Pt): Pt[] => {
   }
   return out
 }
-const inBar = (p: Pt): boolean => p.x > LAVA.bar.x0 && p.x < LAVA.bar.x1 && p.y > LAVA.bar.y0 && p.y < LAVA.bar.y1
+// `room`: px kept beside the bar as well, for the jet's own width.
+const inBar = (p: Pt, room = 0): boolean => p.x > LAVA.bar.x0 - room && p.x < LAVA.bar.x1 + room && p.y > LAVA.bar.y0 && p.y < LAVA.bar.y1
 
 // Whether a jet may stand: clear of the bar, the middle, the Submit button and the arrow, from its foot to its head.
 export function jetIsClear(g: Geyser, arrow: (frame: number) => Pt | null = arrowAt): boolean {
   const c = GEYSERS.clear
   const head = headOf(g)
-  for (let k = 0; k <= 12; k++) if (inBar({ x: g.x + ((head.x - g.x) * k) / 12, y: g.y + ((head.y - g.y) * k) / 12 })) return false
+  // The whole body of the jet, not its middle line only: twice its width kept beside the bar, wherever the arrow's path puts it.
+  for (let k = 0; k <= 20; k++) if (inBar({ x: g.x + ((head.x - g.x) * k) / 20, y: g.y + ((head.y - g.y) * k) / 20 }, g.width * 2)) return false
   if (g.x < 30 || g.x > 1890 || g.y < 30 || g.y > 1050) return false
   if (toSegment(BOSS_HOME, g, head) < c.middle) return false
   if (toSegment({ x: ARENA.slot.x, y: ARENA.slot.y }, g, head) < c.slot) return false
