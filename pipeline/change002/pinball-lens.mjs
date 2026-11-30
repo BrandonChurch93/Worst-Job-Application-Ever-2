@@ -18,7 +18,7 @@ const looks = []
 const edges = []
 for (let f = from - 1; f <= to; f++) {
   const frame = stage.frameAt((f - first) / fps)
-  const v = frame.view
+  const v = stage.page.camera('film', (f - first) / fps)
   const ball = frame.list.find((s) => s.id === 'ball.clear')
   if (was && v) {
     eyes.push(Math.round(Math.hypot(v.eye[0] - was.eye[0], v.eye[1] - was.eye[1], v.eye[2] - was.eye[2])))
