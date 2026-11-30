@@ -18,7 +18,12 @@ export const MARK = {
     burn: [[0.5, 0.6, 0.12, 0.02, 0], [0.88, 1, 0.32, 0.05, 0.7], [1.04, 1, 0.72, 0.28, 0.95], [1.28, 0.9, 0.2, 0.03, 0]],
     flame: { high: [70, 0], knee: 0.3, lean: 0.86, jag: [0.35, 1.3], cool: 260, ember: 0.32, every: 2, wall: [[1, 0.88, 0.55, 1], [1, 0.5, 0.1, 0.8], [0.8, 0.15, 0.02, 0]] }
   },
-  split: { reach: 1100, hold: 18, half: 20, high: 165, mouth: 105 },
+  split: {
+    reach: 1100, hold: 18, half: 20, high: 165, mouth: 105, floor: 6, fork: [14, 40], flash: [44, 3], wide: 3, cool: 90, keep: 0.2,
+    scorch: [[0, 0.03, 0.025, 0.02, 0.92], [0.5, 0.03, 0.025, 0.02, 0.86], [0.8, 0.04, 0.03, 0.025, 0.5], [1, 0.04, 0.03, 0.025, 0]],
+    ember: [[0, 1, 0.62, 0.2, 1], [0.22, 1, 0.36, 0.05, 0.7], [0.5, 0.7, 0.1, 0.02, 0]],
+    chips: { count: 70, sparks: 40, size: [3, 12], spark: [1.5, 4], out: [1.2, 6.5], on: 2.5, up: [7, 18], pull: 0.9, life: 44, glow: [1, 0.55, 0.12] }
+  },
   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], mouth: 40, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   shock: {
     segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.3,
@@ -51,7 +56,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
 
   const shotMat = line([1, 1, 1])
   const shot = [0, 1, 2].map(() => beamOf(shotMat, 47))
-  const burst = order(new THREE.Mesh(puffs, glow([1, 0.8, 0.3])), 49)
+  const burst = order(new THREE.Mesh(puffs, glow([1, 0.95, 0.8])), 49)
 
   const cuts = FILM_BREAKS.filter((b) => b.cue === 'BEAMS3')
   const sheathMat = line([1, 0.42, 0.06], 0.6)
@@ -106,9 +111,16 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const blasts = falls.map(() => flatOf(burnGeo, 46.31))
   const burns = falls.map(() => flatOf(burnGeo, 46.32))
   const flames = falls.map(() => { const mesh = order(new THREE.Mesh(flameGeo, paint(true, false)), 46.5); mesh.frustumCulled = false; return mesh })
+  const P = MARK.split
+  const struck = FILM_BREAKS.find((b) => b.arena === 'shot.0')!
+  const char = order(new THREE.Mesh(strip(() => P.scorch.map(([r, ...c]) => [r, 0, ...c]), R.segs), paint(false, true)), 46.27)
+  const ember = flatOf(strip(() => P.ember.map(([r, ...c]) => [r, 0, ...c]), R.segs), 46.28)
+  const thrown = order(new THREE.InstancedMesh(chipGeo, chipMat, P.chips.count), 46.6)
+  const sparks = order(new THREE.InstancedMesh(chipGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(P.chips.glow[0], P.chips.glow[1], P.chips.glow[2]), toneMapped: false }), P.chips.sparks), 46.61)
+  for (const mesh of [char, thrown, sparks]) mesh.frustumCulled = false
   const shockMeshes = [shocks.slam, shocks.stage2].flatMap((s) => [...s.wall, ...s.floor, s.pale, s.chips])
   for (const mesh of [...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits]) underBar(mesh, SOLID.frame, MARK.clear)
-  object.add(...lamps, ...pools, ...blasts, ...burns, ...flames, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, ...shockMeshes)
+  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, ...shockMeshes)
 
   const carry = new THREE.Matrix4()
   const flat = new THREE.Matrix4()
@@ -222,16 +234,42 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     const split = f >= SPLIT_AT
     const fade = split ? Math.max(0, 1 - (f - SPLIT_AT) / S.hold) : 1
     shot.forEach((mesh, i) => { mesh.visible = firing && (i === 0 || split) })
-    burst.visible = firing && split
+    burst.visible = firing && split && f < SPLIT_AT + S.flash[1]
     if (firing) {
       const grown = Math.min(1, (f - SPLIT_AT + SPLIT.grow + 1) / SPLIT.grow)
       const w = S.half * (0.85 + 0.3 * hash01(Math.round(f), 4, 82)) * (0.4 + 0.6 * fade)
-      lay(shot[0]!.geometry, x + ux * S.mouth, y + uy * S.mouth, S.high, x + ux * d * grown, y + uy * d * grown, 40, w)
+      lay(shot[0]!.geometry, x + ux * S.mouth, y + uy * S.mouth, S.high, x + ux * d * grown, y + uy * d * grown, S.high + (S.floor - S.high) * grown, w)
       if (split) {
-        lay(shot[1]!.geometry, sx, sy, 40, sx + sp.up.x * sp.reach, sy - sp.up.y * sp.reach, 40, w * 0.7)
-        lay(shot[2]!.geometry, sx, sy, 40, sx + sp.down.x * S.reach, sy - sp.down.y * S.reach, 40, w * 0.7)
-        burst.position.set(sx, sy, 44)
-        burst.scale.setScalar(w * 12)
+        lay(shot[1]!.geometry, sx, sy, S.fork[0], sx + sp.up.x * sp.reach, sy - sp.up.y * sp.reach, S.fork[1], w * 0.7)
+        lay(shot[2]!.geometry, sx, sy, S.fork[0], sx + sp.down.x * S.reach, sy - sp.down.y * S.reach, S.fork[1], w * 0.7)
+        burst.position.set(sx, sy, S.fork[0])
+        burst.scale.setScalar(S.flash[0])
+      }
+    }
+    const age = f - SPLIT_AT
+    const hit = film && age >= 0
+    char.visible = hit
+    ember.visible = hit
+    if (hit) {
+      onSlab(char, struck.x, struck.y, 8, struck.r * S.wide, f)
+      onSlab(ember, struck.x, struck.y, 8, struck.r * S.wide, f)
+      opaque(ember, (S.keep + (1 - S.keep) * Math.exp(-age / S.cool)) * roomLightNow())
+    }
+    const C = S.chips
+    const flying = hit && age <= C.life
+    thrown.visible = flying
+    sparks.visible = flying
+    if (flying) {
+      for (const [mesh, count, sizes, salt] of [[thrown, C.count, C.size, 3], [sparks, C.sparks, C.spark, 4]] as const) {
+        for (let i = 0; i < count; i++) {
+          const z = (C.up[0] + (C.up[1] - C.up[0]) * hash01(i, salt, 87)) * age - 0.5 * C.pull * age * age
+          const size = z < 0 ? 0 : sizes[0] + (sizes[1] - sizes[0]) * hash01(i, salt, 88)
+          const a = hash01(i, salt, 89) * 2 * Math.PI
+          const r = (C.out[0] + (C.out[1] - C.out[0]) * hash01(i, salt, 90)) * age
+          chipAt.compose(chipPlace.set(sx + Math.cos(a) * r + ux * C.on * age, sy + Math.sin(a) * r + uy * C.on * age, S.floor + z), chipTurn.setFromEuler(chipSpin.set(age * 0.5 + i, age * 0.37 + 2 * i, 0)), scaled.set(size, size, size))
+          mesh.setMatrixAt(i, chipAt)
+        }
+        mesh.instanceMatrix.needsUpdate = true
       }
     }
 

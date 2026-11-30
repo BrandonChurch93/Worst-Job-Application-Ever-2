@@ -1773,3 +1773,10 @@ Other findings.
 - Blades: a flat profile with a bevelled edge, two notches on the back, a hot strip along the edge only. The cone, the ember band, the hot tip and the tip sheath are gone.
 - Three long blades off the rear of the hull (640, 640 and 760 long) to break the outline from above. The body is not grown.
 - Slam shock: a ridge of dust with a jagged crest (120 falling to 70 high), 150 chips thrown as the front passes, a dark scorch band behind the front, a hot line at the front's foot, a pale flash for 3 frames only.
+
+## 15:40Z, after the mails of 15:20Z and 15:27Z
+
+- Pushed 5661d1a8 at 15:35:56Z. Checks on it: live frames 0 px, tsc EXIT 0, 28 test files EXIT 0. Sheet mailed 15:36Z.
+- The sweep's furrow (camera helper, yellow band on 8178 to 8258): its bed now cools to near black in under a second and only a thin broken ember core stays. Seen on 8190 through the camera's row: a dark furrow with a dashed ember line.
+- Round two's shot (Builder, 15:20Z): aimed at the spot the arrow stands on at the frame of firing, page (398, 455). MEASURED on the join: arrowAt(8869) is about (398.2, 455.1). The number is typed in SPLIT because src/boss/film/path.ts is not on my branch; to be an import once it is.
+- The shot now comes down to the floor there (it ended 40 over the floor and 60 short before). At the hit: a white flash 44 wide for 3 frames, 70 chips and 40 sparks thrown up for 44 frames, a scorch 125 across that stays, an ember centre that cools over 90 frames. A crater `shot.0` is added to the list of breaks (not named split.n, so the arena's geyser choice does not move). The two halves still fork from the hit to gun 0 and through pane 0.
