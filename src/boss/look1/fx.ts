@@ -6,6 +6,7 @@ import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
 import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
 import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
+import { CUE, filmFrameNow } from '../film/cues'
 
 // Everything round the body: the broken socket, the cracks where he lands, chunks, dust and smoke, bullets, flashes, the beam.
 // All of it is a pure function of the view and the seed: a puff's age is read from the view's own clocks, never kept.
@@ -21,6 +22,7 @@ export interface Fx {
 
 const ORANGE: [number, number, number] = [1, 0.42, 0.1]
 const HOT: [number, number, number] = [1, 0.82, 0.55]
+const FILM_HURT = 40
 const DUST: [number, number, number] = [0.42, 0.4, 0.37]
 const SMOKE: [number, number, number] = [0.018, 0.018, 0.02]
 const STEAM: [number, number, number] = [0.56, 0.57, 0.59]
@@ -472,7 +474,8 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
     }
 
     // The big cannon: the charge, the line, the beam, the heat after.
-    const big = b.big
+    const acted = filmFrameNow() !== null && (filmFrameNow() ?? 0) >= CUE.STRAFE
+    const big = acted ? null : b.big
     if (big && p.shown && beaten <= 0) {
       const m = bigMuzzleOf(view)
       const mx = m.x - 960
@@ -540,7 +543,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       if (p.hurt > 0 && b.hitAt !== null) {
         const age = now - b.hitAt
         const [x, y] = fromBody(p, HATCH.cx - 20, 0)
-        flash(x, y, 70, 150 * p.hurt + 30, HOT, 2.6 * p.hurt)
+        flash(x, y, 70, (acted ? FILM_HURT : 150) * p.hurt + 30, HOT, (acted ? 1 : 2.6) * p.hurt)
         sparks(x, y, 66, age, 16, 700 + Math.floor(b.hitAt * 60), 420, 0.35, HOT, 2.4)
         burst(x, y, 60, age, 6, 720, 80, 30, 0.35, SMOKE, 0.5)
         lamp(x, y, 70, [1, 0.6, 0.3], 0.9 * p.hurt, 220)
