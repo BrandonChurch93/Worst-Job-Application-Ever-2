@@ -44,18 +44,18 @@ export function arcTo(x: number, y: number, tx: number, ty: number, seconds: num
   return [(tx - x) / seconds, (ty - y) / seconds - 0.5 * GRAVITY * seconds]
 }
 
-// What a ball on a route does on this step. `x`, `y`: the ball, in balls from the middle and down the tier; `vx`, `vy` its speed; `struck`: the machine named a strike of this ball on the step before. `home`: when given, the ball's next throw is to this stop and its last; with `gate`, only from a stop between these two places across the table and, when it has four numbers, between the last two down the tier; with `by`, the throw home is slowed so that the ball is there at that second, never sped up. Gives the run after the step, the throw if the ball is thrown on, the thing the page should name a strike on if the ball reached a wall, and the bat to raise (1 left, 2 right, 0 none).
-export function routeStep(route: readonly Stop[], run: Run | undefined, x: number, y: number, vx: number, vy: number, t: number, struck: boolean, home: Stop | null = null, gate: readonly number[] | null = null, by = 0): Thrown {
+// What a ball on a route does on this step. `x`, `y`: the ball, in balls from the middle and down the tier; `vx`, `vy` its speed; `struck`: the machine named a strike of this ball on the step before. `home`: when given, the ball's next throw is to this stop and its last; with `gate`, only from a stop between these two places across the table and, when it has four numbers, between the last two down the tier; with `by`, the throw home is slowed so that the ball is there at that second, never sped up. `speed`: balls a second on a leg, and `gap`: the least seconds between two throws, when not the route's own. Gives the run after the step, the throw if the ball is thrown on, the thing the page should name a strike on if the ball reached a wall, and the bat to raise (1 left, 2 right, 0 none).
+export function routeStep(route: readonly Stop[], run: Run | undefined, x: number, y: number, vx: number, vy: number, t: number, struck: boolean, home: Stop | null = null, gate: readonly number[] | null = null, by = 0, speed = ROUTE.speed, gap = ROUTE.gap): Thrown {
   const leg = run ? run[0] : -1
   const stop = leg === HOME ? home : leg >= 0 ? route[leg % route.length]! : null
   const far = stop ? Math.hypot(stop[0] - x, stop[1] - y) : 0
-  const rested = !run || t - run[1] >= ROUTE.gap
+  const rested = !run || t - run[1] >= gap
   const bat = run && stop && (stop[3] === LEFT || stop[3] === RIGHT) && far < ROUTE.swing ? stop[3] - 1 : 0
   const kind = stop ? stop[3] : WALL
   const batted = kind === LEFT || kind === RIGHT
   const near = kind !== OWN && (far < (batted ? ROUTE.bat : ROUTE.same) || (batted && vy < 0 && far < ROUTE.reach))
   const own = struck && far < ROUTE.reach
-  const lost = run !== undefined && rested && !near && !own && (struck || t >= run[2] + ROUTE.late || Math.hypot(vx, vy) < ROUTE.speed * ROUTE.slow)
+  const lost = run !== undefined && rested && !near && !own && (struck || t >= run[2] + ROUTE.late || Math.hypot(vx, vy) < speed * ROUTE.slow)
   if (run && !(rested && (near || own || lost))) return { run, kick: null, name: null, bat }
   const again = lost && (leg === HOME || run![3] < ROUTE.tries)
   if (leg === HOME && !again) return { run: run!, kick: null, name: null, bat }
@@ -64,7 +64,7 @@ export function routeStep(route: readonly Stop[], run: Run | undefined, x: numbe
   const d = Math.max(1e-6, Math.hypot(to[0] - x, to[1] - y))
   const over = to[3] === THROUGH ? 0 : ROUTE.over
   const aim = [to[0] + ((to[0] - x) / d) * over, to[1] + ((to[1] - y) / d) * over]
-  let seconds = (d + over) / ROUTE.speed
+  let seconds = (d + over) / speed
   if (next === HOME && by > 0) seconds = Math.max(seconds, ((by - t) * (d + over)) / d)
   let v = arcTo(x, y, aim[0]!, aim[1]!, seconds)
   for (let i = 0; i < 4 && Math.hypot(v[0]!, v[1]!) > ROUTE.most; i++) {

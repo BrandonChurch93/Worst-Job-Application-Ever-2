@@ -108,6 +108,8 @@ export class Machine {
   frenzy = 0
   // The riot: while it is over 0 a steel ball may be this fast, in balls a second.
   crowd = 0
+  // The storm: while it is over 0 a cup or a slingshot may strike again after this many seconds, so that a ball can rattle between two cups and two balls can share one.
+  quick = 0
   score = 0
   steps = 0
   last: Record<string, number> = {}
@@ -623,7 +625,7 @@ export class Machine {
       const out = i === 0 && this.frenzy > 0 ? this.frenzy : Math.max(KICK.bumper, speed * 0.9)
       const to = this.aimed(i, dx / d, dy / d, out)
       this.kick(i, to ? to[0] : (dx / d) * out, to ? to[1] : (dy / d) * out)
-      this.cool[c] = 0.08
+      this.cool[c] = this.quick > 0 ? this.quick : 0.08
       this.score += 1000
       this.say('bumper', i, m.id)
     }
@@ -635,7 +637,7 @@ export class Machine {
       if (q.d > R + 0.06 || q.nx * inward <= 0 || b.vx * q.nx + b.vy * q.ny > 1) continue
       const to = this.aimed(i, q.nx, q.ny, i === 0 && this.frenzy > 0 ? this.frenzy : this.live ? Math.max(KICK.sling, speed * 0.9) : KICK.sling)
       this.kick(i, to ? to[0] : b.vx + q.nx * KICK.sling, to ? to[1] : b.vy + q.ny * KICK.sling)
-      this.cool[c] = 0.15
+      this.cool[c] = this.quick > 0 ? this.quick : 0.15
       this.score += 500
       this.say('sling', i, s.id)
     }

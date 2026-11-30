@@ -2,11 +2,11 @@ import * as THREE from 'three'
 import type { RealContext } from '../../../real/types'
 import { zoneAt } from '../../draw'
 import { BALL, table } from '../../layout'
-import { HELD, TRAIL, waveAt } from '../../show'
+import { HELD, TAILS, TRAIL, waveAt } from '../../show'
 import { local, localBalls, type Zone } from '../zone'
 
-// What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins; `round` is how many sides the ring of the held instant has. Across its width the ring's light rises from nothing at the inner side to its most at `ringPeak` of the way out, in `ringSteps` steps, and falls to nothing at the outer side in as many, level at both ends and at the top of each (`eased`), so it has no edge and no sharp crest; it is white where it is strongest and the pale blue elsewhere. Round its turn its strength is uneven: each pair of `ringWaves` is how many times a wave goes round and where it begins, in turns, and the weakest place has `ringLow` of the strongest. The ring does not tell the lens its distance: the lens spreads it by what lies behind it, which keeps it soft. `foot` and `pull`: a point of a ring of light round the ball that would lie lower than `foot` balls over the ball's foot is moved toward the camera's eye until it lies that high, at most `pull` of the way, so the floor does not cut it and a thing in front of the ball hides it.
-export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42, round: 96, ringPeak: 0.7, ringSteps: 6, ringWaves: [[2, 0.1], [5, 0.37], [9, 0.72]], ringLow: 0.12, foot: 0.12, pull: 0.5 }
+// What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins; `round` is how many sides the ring of the held instant has. Across its width the ring's light rises from nothing at the inner side to its most at `ringPeak` of the way out, in `ringSteps` steps, and falls to nothing at the outer side in as many, level at both ends and at the top of each (`eased`), so it has no edge and no sharp crest; it is white where it is strongest and the pale blue elsewhere. Round its turn its strength is uneven: each pair of `ringWaves` is how many times a wave goes round and where it begins, in turns, and the weakest place has `ringLow` of the strongest. The ring does not tell the lens its distance: the lens spreads it by what lies behind it, which keeps it soft. `foot` and `pull`: a point of a ring of light round the ball that would lie lower than `foot` balls over the ball's foot is moved toward the camera's eye until it lies that high, at most `pull` of the way, so the floor does not cut it and a thing in front of the ball hides it. `nowhere`: where the ball with the arrow is taken to stand when no shape tells its place, in page pixels on each axis.
+export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42, round: 96, ringPeak: 0.7, ringSteps: 6, ringWaves: [[2, 0.1], [5, 0.37], [9, 0.72]], ringLow: 0.12, foot: 0.12, pull: 0.5, nowhere: 1e7 }
 const LAMP: [number, number, number] = [2.6, 1.9, 1.0]
 const TAIL: [number, number, number] = [0.3, 1.3, 2.2]
 const WHITE: [number, number, number] = [2.2, 2.3, 2.4]
@@ -122,7 +122,7 @@ export function buildShow(group: THREE.Object3D, z: Zone, glow: () => THREE.Mesh
   const flares = mesh(soft(), lit, lamps.length, 'show-flares')
   const streak = glow()
   streak.vertexColors = true
-  const trail = mesh(band(), streak, SHOW.pieces, 'show-trail')
+  const trail = mesh(band(), streak, SHOW.pieces + TAILS.pieces * TAILS.most, 'show-trail')
   const halo = glow()
   halo.vertexColors = true
   const ring = new THREE.Mesh(hoop(), halo)
@@ -173,16 +173,24 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
     f.flares.computeBoundingSphere()
   }
   let k = 0
-  const t = ctx.byId.get('show.trail')
-  if (t && t.v && t.v.length >= 6 && eye && zoneAt(t.y) === z.id) {
+  const hero = ctx.byId.get('show.trail') ?? ctx.byId.get('fx.hero')
+  if (hero && eye) {
+    const at = hero.v && hero.id === 'show.trail' ? local(z, hero.v[0]!, hero.v[1]!, hero.v[2]!) : local(z, hero.x, hero.y, hero.z0)
+    ball.set(at[0], at[1], at[2])
+  } else ball.set(SHOW.nowhere, SHOW.nowhere, SHOW.nowhere)
+  for (let n = 0; n <= TAILS.most; n++) {
+    const t = ctx.byId.get(n === 0 ? 'show.trail' : `show.trail.${n}`)
+    if (!(t && t.v && t.v.length >= 6 && eye && zoneAt(t.y) === z.id)) continue
+    const most = n === 0 ? SHOW.pieces : Math.min(k + TAILS.pieces, SHOW.pieces + TAILS.pieces * TAILS.most)
+    const [from, to, broad] = n === 0 ? [TAIL, WHITE, TRAIL.wide] : [TAILS.tail as [number, number, number], TAILS.white as [number, number, number], TAILS.wide]
+    const pieces = n === 0 ? SHOW.pieces : TAILS.pieces
     const pts: [number, number, number][] = []
     for (let i = 0; i + 3 <= t.v.length; i += 3) pts.push(local(z, t.v[i]!, t.v[i + 1]!, t.v[i + 2]!))
     let whole = 0
     for (let i = 1; i < pts.length; i++) whole += Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1], pts[i]![2] - pts[i - 1]![2])
-    const full = TRAIL.long * BALL
-    ball.set(pts[0]![0], pts[0]![1], pts[0]![2])
+    const full = (n === 0 ? TRAIL.long : TAILS.long) * BALL
     let done = 0
-    for (let i = 1; i < pts.length && k < SHOW.pieces; i++) {
+    for (let i = 1; i < pts.length && k < most; i++) {
       a.set(pts[i - 1]![0], pts[i - 1]![1], pts[i - 1]![2])
       b.set(pts[i]![0], pts[i]![1], pts[i]![2])
       const far = a.distanceTo(b)
@@ -190,9 +198,9 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
       const long = far - skip
       if (long < 1e-3) continue
       a.lerp(b, skip / far)
-      const parts = Math.max(1, Math.round((SHOW.pieces * long) / Math.max(whole, 1)))
+      const parts = Math.max(1, Math.round((pieces * long) / Math.max(whole, 1)))
       dir.copy(b).sub(a).multiplyScalar(1 / long)
-      for (let j = 0; j < parts && k < SHOW.pieces; j++) {
+      for (let j = 0; j < parts && k < most; j++) {
         const u0 = (done + skip + (long * j) / parts) / full
         const u1 = (done + skip + (long * (j + 1)) / parts) / full
         const u = (u0 + u1) / 2
@@ -205,11 +213,11 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
         out.crossVectors(dir, side)
         basis.makeBasis(dir, side, out)
         turn.setFromRotationMatrix(basis)
-        const wide = TRAIL.wide * BALL * fade
+        const wide = broad * BALL * fade
         const lit = fade * fade
         const seen = fade * veil(mid, wide / 4 + long / parts / 2, eye, ball)
         f.trail.setMatrixAt(k, m4.compose(mid, turn, size.set(long / parts, wide, 1)))
-        f.trail.setColorAt(k++, tint.setRGB((TAIL[0] + (WHITE[0] - TAIL[0]) * lit) * seen, (TAIL[1] + (WHITE[1] - TAIL[1]) * lit) * seen, (TAIL[2] + (WHITE[2] - TAIL[2]) * lit) * seen))
+        f.trail.setColorAt(k++, tint.setRGB((from[0] + (to[0] - from[0]) * lit) * seen, (from[1] + (to[1] - from[1]) * lit) * seen, (from[2] + (to[2] - from[2]) * lit) * seen))
       }
       done += far
     }
