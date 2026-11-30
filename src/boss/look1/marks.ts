@@ -11,15 +11,24 @@ import { band, lay, order, quad, soft, star, underBar } from './draw'
 export const MARK = {
   clear: 0.012,
   rocket: {
-    warn: 44, fall: 14, high: 1100, lean: 320, half: 6, ring: 1.6, segs: 40, dim: 0.12, flick: 0.3, add: 0.5,
-    pool: [[0, 1, 0.5, 0.14, 0.5], [0.7, 1, 0.34, 0.06, 0.3], [0.93, 1, 0.42, 0.08, 0.9], [1, 1, 0.66, 0.24, 1], [1.1, 1, 0.3, 0.04, 0]],
+    warn: 30, fall: 14, high: 1100, lean: 320, half: 6, ring: 1.6, segs: 48, dim: 0.2, flick: 0.3, add: 1, spin: 0.8,
+    close: 20, blink: [2, 3], char: [[0.66, 0.05, 0.035, 0.03, 0], [0.8, 0.05, 0.035, 0.03, 0.7], [1.01, 0.05, 0.035, 0.03, 0.75], [1.16, 0.05, 0.035, 0.03, 0]],
+    pool: [[0.6, 1, 0.2, 0.04, 0], [0.795, 1, 0.24, 0.05, 0.22], [0.805, 1, 0.5, 0.16, 1], [0.835, 1, 0.5, 0.16, 1], [0.845, 1, 0.24, 0.05, 0.3], [0.955, 1, 0.24, 0.05, 0.3], [0.965, 1, 0.62, 0.24, 1], [1, 1, 0.62, 0.24, 1], [1.01, 1, 0.24, 0.05, 0.25], [1.3, 1, 0.2, 0.04, 0]],
     blast: { long: 12, far: 3.2, flash: 6 },
     burn: [[0.5, 0.6, 0.12, 0.02, 0], [0.88, 1, 0.32, 0.05, 0.7], [1.04, 1, 0.72, 0.28, 0.95], [1.28, 0.9, 0.2, 0.03, 0]],
     flame: { high: [70, 0], knee: 0.3, lean: 0.86, jag: [0.35, 1.3], cool: 260, ember: 0.32, every: 2, wall: [[1, 0.88, 0.55, 1], [1, 0.5, 0.1, 0.8], [0.8, 0.15, 0.02, 0]] }
   },
   split: { reach: 1100, hold: 18, half: 20, high: 165, mouth: 105 },
   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], mouth: 40, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
-  shock: { segs: 96, jag: [0.5, 1.5], knee: 0.2, wall: [[1, 0.9, 0.7, 1], [1, 0.5, 0.14, 0.85], [0.36, 0.31, 0.27, 0]], floor: [[0.5, 0.36, 0.3, 0, 0], [0.8, 0.36, 0.3, 0.27, 0.4], [0.95, 1, 0.5, 0.14, 0.9], [1, 1, 0.92, 0.75, 1], [1.07, 1, 0.5, 0.14, 0]], lift: 9 }
+  shock: {
+    segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.3,
+    night: 0.45, dust: [[0.88, 0, 0.2, 0.17, 0.15, 0], [0.935, 0.6, 0.3, 0.26, 0.22, 0.8], [0.97, 1, 0.44, 0.39, 0.34, 0], [0.99, 0.5, 0.4, 0.35, 0.3, 0.9], [1, 0, 0.3, 0.26, 0.22, 1]],
+    glow: [[0.955, 0, 1, 0.35, 0.06, 0], [0.985, 0.22, 1, 0.5, 0.14, 0.7], [1, 0, 1, 0.8, 0.5, 1]],
+    scorch: [[0.25, 0.05, 0.04, 0.035, 0], [0.6, 0.05, 0.04, 0.035, 0.5], [0.93, 0.04, 0.03, 0.025, 0.78], [1, 0.04, 0.03, 0.025, 0.85], [1.01, 0.04, 0.03, 0.025, 0]],
+    front: [[0.95, 1, 0.4, 0.08, 0], [0.99, 1, 0.5, 0.14, 0.9], [1, 1, 0.9, 0.7, 1], [1.03, 1, 0.5, 0.14, 0]],
+    pale: [[0, 1, 0.92, 0.78, 0.35], [1, 1, 0.92, 0.78, 0.8], [1.06, 1, 0.92, 0.78, 0]],
+    chips: { count: 220, reach: [0.12, 0.7], size: [8, 26], out: [4, 12], up: [9, 20], pull: 2.6, life: 14, colour: [0.1, 0.095, 0.09] }
+  }
 } as const
 
 const fps = SCENE.fps
@@ -67,12 +76,20 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     return g
   }
   const paint = (additive: boolean, flat: boolean): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: flat, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })
-  const shockOf = (salt: number): { wall: THREE.Mesh[]; floor: THREE.Mesh[] } => {
+  const chipGeo = new THREE.TetrahedronGeometry(1)
+  const chipMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(S.chips.colour[0], S.chips.colour[1], S.chips.colour[2]) })
+  const shockOf = (salt: number): { wall: THREE.Mesh[]; floor: THREE.Mesh[]; pale: THREE.Mesh; chips: THREE.InstancedMesh; salt: number } => {
     const tall = (i: number): number => S.jag[0] + (S.jag[1] - S.jag[0]) * (0.6 * hash01(Math.floor(i / 3), salt, 71) + 0.4 * hash01(i, salt, 72))
-    const wallGeo = strip((i) => [[1, 0, ...S.wall[0]], [1, S.knee * tall(i), ...S.wall[1]], [1, tall(i), ...S.wall[2]]])
-    const floorGeo = strip(() => S.floor.map(([r, ...c]) => [r, 0, ...c]))
+    const dustGeo = strip((i) => S.dust.map(([r, z, ...c]) => [r, z * tall(i), ...c]))
+    const glowGeo = strip((i) => S.glow.map(([r, z, ...c]) => [r, z * tall(i), ...c]))
     const make = (g: THREE.BufferGeometry, additive: boolean, n: number, flat: boolean): THREE.Mesh => { const mesh = order(new THREE.Mesh(g, paint(additive, flat)), n); mesh.frustumCulled = false; return mesh }
-    return { wall: [make(wallGeo, false, 46.4, false), make(wallGeo, true, 46.45, false)], floor: [make(floorGeo, false, 46.2, true), make(floorGeo, true, 46.25, true)] }
+    const chips = order(new THREE.InstancedMesh(chipGeo, chipMat, S.chips.count), 46.6)
+    chips.frustumCulled = false
+    return {
+      wall: [make(dustGeo, false, 46.4, false), make(glowGeo, true, 46.45, false)],
+      floor: [make(strip(() => S.scorch.map(([r, ...c]) => [r, 0, ...c])), false, 46.2, true), make(strip(() => S.front.map(([r, ...c]) => [r, 0, ...c])), true, 46.25, true)],
+      pale: make(strip(() => S.pale.map(([r, ...c]) => [r, 0, ...c])), true, 46.26, true), chips, salt
+    }
   }
   const shocks = { slam: shockOf(1), stage2: shockOf(2) }
   const R = MARK.rocket
@@ -84,11 +101,12 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     return [[1, 0, ...R.flame.wall[0]], [1 - (1 - R.flame.lean) * R.flame.knee, R.flame.knee * t, ...R.flame.wall[1]], [R.flame.lean, t, ...R.flame.wall[2]]]
   }, R.segs)
   const pools = falls.map(() => flatOf(poolGeo, 46.3))
-  const lamps = falls.map(() => { const mesh = order(new THREE.Mesh(poolGeo, paint(false, true)), 46.29); mesh.frustumCulled = false; return mesh })
+  const charGeo = strip(() => R.char.map(([r, ...c]) => [r, 0, ...c]), R.segs)
+  const lamps = falls.map(() => { const mesh = order(new THREE.Mesh(charGeo, paint(false, true)), 46.29); mesh.frustumCulled = false; return mesh })
   const blasts = falls.map(() => flatOf(burnGeo, 46.31))
   const burns = falls.map(() => flatOf(burnGeo, 46.32))
   const flames = falls.map(() => { const mesh = order(new THREE.Mesh(flameGeo, paint(true, false)), 46.5); mesh.frustumCulled = false; return mesh })
-  const shockMeshes = [shocks.slam, shocks.stage2].flatMap((s) => [...s.wall, ...s.floor])
+  const shockMeshes = [shocks.slam, shocks.stage2].flatMap((s) => [...s.wall, ...s.floor, s.pale, s.chips])
   for (const mesh of [...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits]) underBar(mesh, SOLID.frame, MARK.clear)
   object.add(...lamps, ...pools, ...blasts, ...burns, ...flames, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, ...shockMeshes)
 
@@ -102,16 +120,39 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     mesh.matrixWorldNeedsUpdate = true
   }
   const opaque = (mesh: THREE.Mesh, a: number): void => { (mesh.material as THREE.MeshBasicMaterial).opacity = a }
+  const chipAt = new THREE.Matrix4()
+  const chipTurn = new THREE.Quaternion()
+  const chipSpin = new THREE.Euler()
+  const chipPlace = new THREE.Vector3()
   const shock = (which: 'slam' | 'stage2', frame: number | null, x: number, y: number): void => {
     const at = frame === null ? null : shockAt(frame, which)
     const s = shocks[which]
-    for (const mesh of [...s.wall, ...s.floor]) mesh.visible = at !== null
+    for (const mesh of [...s.wall, ...s.floor, s.pale, s.chips]) mesh.visible = at !== null
     if (!at) return
     const high = SHOCK[which].high
     const light = roomLightNow()
-    for (const mesh of s.wall) { mesh.position.set(x, y, MARK.shock.lift); mesh.scale.set(at.r, at.r, high[0] + (high[1] - high[0]) * at.k) }
-    for (const mesh of s.floor) { mesh.position.set(x, y, MARK.shock.lift); mesh.scale.set(at.r, at.r, 1) }
-    ;[s.wall, s.floor].forEach((pair) => { (pair[0]!.material as THREE.MeshBasicMaterial).opacity = at.fade; (pair[1]!.material as THREE.MeshBasicMaterial).opacity = at.fade * light })
+    const age = at.k * SHOCK[which].long
+    for (const mesh of s.wall) { mesh.position.set(x, y, S.lift); mesh.scale.set(at.r, at.r, high[0] + (high[1] - high[0]) * at.k) }
+    for (const mesh of [...s.floor, s.pale]) { mesh.position.set(x, y, S.lift); mesh.scale.set(at.r, at.r, 1) }
+    opaque(s.wall[0]!, at.fade)
+    ;(s.wall[0]!.material as THREE.MeshBasicMaterial).color.setScalar(1 - S.night * light)
+    opaque(s.wall[1]!, at.fade * light * (age < S.flash ? 1 : S.after))
+    opaque(s.floor[0]!, at.fade)
+    opaque(s.floor[1]!, at.fade * light)
+    s.pale.visible = age < S.flash
+    opaque(s.pale, light * (1 - age / S.flash))
+    const C = S.chips
+    for (let i = 0; i < C.count; i++) {
+      const reach = C.reach[0] + (C.reach[1] - C.reach[0]) * hash01(i, s.salt, 74)
+      const t = age - (1 - Math.sqrt(1 - reach)) * SHOCK[which].long
+      const z = (C.up[0] + (C.up[1] - C.up[0]) * hash01(i, s.salt, 75)) * t - 0.5 * C.pull * t * t
+      const size = t < 0 || t > C.life || z < 0 ? 0 : C.size[0] + (C.size[1] - C.size[0]) * hash01(i, s.salt, 76)
+      const a = hash01(i, s.salt, 77) * 2 * Math.PI
+      const r = reach * SHOCK[which].far + (C.out[0] + (C.out[1] - C.out[0]) * hash01(i, s.salt, 78)) * t
+      chipAt.compose(chipPlace.set(x + Math.cos(a) * r, y + Math.sin(a) * r, S.lift + z), chipTurn.setFromEuler(chipSpin.set(t * 0.5 + i, t * 0.37 + 2 * i, 0)), scaled.set(size, size, size))
+      s.chips.setMatrixAt(i, chipAt)
+    }
+    s.chips.instanceMatrix.needsUpdate = true
   }
 
   const pose = (frame: number | null, x: number, y: number, up: boolean): void => {
@@ -122,18 +163,19 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       const since = -left
       const light = roomLightNow()
       const flick = 1 - R.flick * hash01(Math.round(f), i, 84)
-      const warned = film && left > 0 && left <= R.warn
+      const lastly = R.warn - R.close - left
+      const warned = film && left > 0 && left <= R.warn && (lastly < 0 || lastly % (R.blink[0] + R.blink[1]) >= R.blink[0])
       const flash = film && since >= 0 && since < R.blast.flash
       pools[i]!.visible = warned || flash
       lamps[i]!.visible = warned
       if (warned) {
-        const u = 1 - left / R.warn
-        onSlab(pools[i]!, b.x, b.y, 8, b.r * (R.ring + (1 - R.ring) * u), f)
-        opaque(pools[i]!, (R.dim + (1 - R.dim) * u * u) * flick * light * R.add)
+        const u = Math.min(1, (R.warn - left) / R.close)
+        onSlab(pools[i]!, b.x, b.y, 8, b.r * (R.ring + (1 - R.ring) * u * (2 - u)), f, 1, (1 - u) * R.spin)
+        opaque(pools[i]!, light * R.add)
         lamps[i]!.matrixAutoUpdate = false
         lamps[i]!.matrix.copy(pools[i]!.matrix)
         lamps[i]!.matrixWorldNeedsUpdate = true
-        opaque(lamps[i]!, (R.dim + (1 - R.dim) * u * u) * flick)
+        opaque(lamps[i]!, R.dim + (1 - R.dim) * u)
       } else if (flash) {
         onSlab(pools[i]!, b.x, b.y, 8, b.r * (1 + since / R.blast.flash), f)
         opaque(pools[i]!, (1 - since / R.blast.flash) * light)
