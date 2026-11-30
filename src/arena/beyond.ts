@@ -12,7 +12,7 @@ import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
 import { ROOM, roomDimNow, roomLightNow, roomRimNow, roomShaftNow, setRoomStroke } from './roomlight'
 import { breaksBox, standing } from './solids'
 import { clearOfBar } from './lava/bar'
-import { sceneShot } from '../boss/film/shots'
+import { sceneRow, sceneShot } from '../boss/film/shots'
 import { toWorld } from '../stage/camera'
 
 // Every number of this file. Lengths in page px, times in s, colours in linear light.
@@ -28,8 +28,8 @@ export const BEYOND = {
   field: { dark: [0.022, 0.017, 0.016], vein: [1.25, 0.34, 0.04], size: 0.045, glow: [0.5, 0.1], from: 1100, to: 2600, crust: 0.3, haze: [0.05, 0.06, 0.09], hazed: 0.85, top: [0.77, 0.85], side: [0.17, 0.24], sky: [0.5, 0.1], line: [0.3, 2300, 170] },
   // far: the horizon, the third depth behind the plates and the plain. line: a low line of glow along it: how thin (square of the sine of its half height) and how strong. erupt: dim far eruptions on the film's beats: how many stand round the horizon at once, their half width (radians), how high they reach (sine), their strength, the frames they take to rise and to die, and the cues.
   far: { line: [0.0007, 0.55], erupt: { count: 6, wide: 0.045, high: 0.07, glow: 0.5, rise: 8, lasts: 110, at: ['SLAM', 'STAGE2', 'BEAMS3', 'FALL'] } },
-  // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, how much smaller the farthest are, how far each is turned at the most (radians), the colour of the ceramic, the light of the lava on their sides and undersides (lit), the share of it in round one (cold) and the frames after STAGE2 over which the rest comes (fire), the dusk's light on their top faces (sky) and the least light any face has, so none is pure black (least), the band at the foot of the picture, as shares of its height, in which the plates thin out and are gone, so none stands as a dark bar across the foot (foot), the bed below. above: between these heights of the film's lens over what it looks at (radians) the plates sink out of sight by `sinks`, so no view from above shows their flat tops past the rim.
-  skirt: { plates: 210, from: 58, out: 820, sunk: 250, heaved: 0.2, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, small: 0.45, turn: 1.3, colour: [0.74, 0.72, 0.68], lit: [0.13, 0.042, 0.012], cold: 0.25, fire: 60, sky: [0.03, 0.038, 0.055], least: [0.012, 0.014, 0.019], foot: [0.1, 0.22], bed: -270, bedOut: 2600, above: [0.45, 0.6], sinks: 560 },
+  // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, how much smaller the farthest are, how far each is turned at the most (radians), the colour of the ceramic, the light of the lava on their sides and undersides (lit), the share of it in round one (cold) and the frames after STAGE2 over which the rest comes (fire), the dusk's light on their top faces (sky) and the least light any face has, so none is pure black (least), the band at the foot of the picture, as shares of its height, in which the plates thin out and are gone, so none stands as a dark bar across the foot (foot), the bed below. above: a row of the film's shot table whose lens never comes lower over what it looks at than this (degrees) is drawn without the plates, so no view from above shows their flat tops past the rim; it is decided for the whole row, so the plates come and go on a cut only.
+  skirt: { plates: 210, from: 58, out: 820, sunk: 250, heaved: 0.2, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, small: 0.45, turn: 1.3, colour: [0.74, 0.72, 0.68], lit: [0.13, 0.042, 0.012], cold: 0.25, fire: 60, sky: [0.03, 0.038, 0.055], least: [0.012, 0.014, 0.019], foot: [0.1, 0.22], bed: -270, bedOut: 2600, above: 29 },
   // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, how much less it reaches in from the top, where the health bar is, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
   veil: { dark: 0.78, reach: [1.6, 0.72], top: 0.62, colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, bar: [0.5, 0.68], shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
   // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark, how wide at the least; how near the hit nothing throws one; how far its light reaches over the page, in half pages; how strong the one stroke of a small hit is; deck: how much of a hit's stroke glows inside the cloud deck. The hits light the deck only: the room, the floor and the shadows answer the strikes of `bolt`.
@@ -404,6 +404,12 @@ function thingAt(to: string | readonly [number, number], view: BossView): { x: n
   return st ? { x: (st.box.x0 + st.box.x1) / 2, y: (st.box.y0 + st.box.y1) / 2, z: ARENA.pillar.high, half: ARENA.pillar.side / 2 } : null
 }
 
+// Whether the plates of the far ground are left out at a film frame: see `skirt.above`.
+export function platesOut(frame: number | null): boolean {
+  const row = frame === null ? null : sceneRow(Math.floor(frame))
+  return !!row?.a && Math.min(row.a.el, row.b?.el ?? row.a.el) >= BEYOND.skirt.above
+}
+
 // The film's low lens at a frame, as the camera's shot table has it for where the arrow and the boss are: a point of the page (px, and how high above it) to its place in the picture, as shares of its width and height from the top left; null behind the lens. Null where the table has no row: the page's own lens from above.
 export function lensOf(frame: number, view: BossView): Lens | null {
   const shot = sceneShot(Math.floor(frame), frame, toWorld(view.arrow.x, view.arrow.y, 0), toWorld(view.boss.x, view.boss.y, 0))
@@ -664,7 +670,6 @@ export function makeBeyond(seed: number): Beyond {
   rim.visible = false
   rim.castShadow = false
   object.add(rim, rim.target)
-  const lensAt = new THREE.Vector3(), lensTo = new THREE.Vector3()
 
   const ring = new THREE.Shape([new THREE.Vector2(-s.bedOut, -s.bedOut), new THREE.Vector2(s.bedOut, -s.bedOut), new THREE.Vector2(s.bedOut, s.bedOut), new THREE.Vector2(-s.bedOut, s.bedOut)])
   const inner = PAGE.w / 2 + 40, innerY = PAGE.h / 2 + 40
@@ -929,14 +934,11 @@ export function makeBeyond(seed: number): Beyond {
     const fire = frame === null ? 0 : smooth((f - CUE.STAGE2) / BEYOND.skirt.fire)
     plateLit.uLitK.value = room.beam * dusk * (BEYOND.skirt.cold + (1 - BEYOND.skirt.cold) * fire)
     plateLit.uHazeK.value = dusk
-    const shot = frame === null ? null : sceneShot(Math.floor(frame), frame, toWorld(view.arrow.x, view.arrow.y, 0), toWorld(view.boss.x, view.boss.y, 0))
-    const steep = shot ? Math.asin(clamp((shot.pose.eye[2] - shot.pose.target[2]) / (lensAt.set(...shot.pose.eye).distanceTo(lensTo.set(...shot.pose.target)) || 1))) : 0
-    const sunk = smooth((steep - s.above[0]) / (s.above[1] - s.above[0]))
-    plates.position.z = -s.sinks * sunk
-    plates.visible = sunk < 1
+    plates.visible = !platesOut(frame)
     const rimK = roomRimNow()
     rim.visible = rimK > 0
     if (rim.visible) {
+      const shot = frame === null ? null : sceneShot(Math.floor(frame), frame, toWorld(view.arrow.x, view.arrow.y, 0), toWorld(view.boss.x, view.boss.y, 0))
       const way = shot ? Math.atan2(shot.pose.target[1] - shot.pose.eye[1], shot.pose.target[0] - shot.pose.eye[0]) + ROOM.rim.side : BEYOND.deck.toward
       rim.intensity = rimK * ROOM.rim.strength
       object.worldToLocal(rim.target.position.set(0, 0, 0))

@@ -2,8 +2,9 @@ import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
-import { BEYOND, boltOf, channelOf, flashOf, framed, lensOf, stormOf } from '../src/arena/beyond'
+import { BEYOND, boltOf, channelOf, flashOf, framed, lensOf, platesOut, stormOf } from '../src/arena/beyond'
 import { CUE } from '../src/boss/film/cues'
+import { ROWS } from '../src/boss/film/shots'
 
 const view = (time: number, o: { form?: number; health?: number; stage?: 0 | 1 | 2; hitAt?: number | null; flatAt?: number | null; fired?: number | null; breaks?: number[] } = {}): BossView =>
   ({
@@ -232,12 +233,22 @@ describe('the film sky and far ground', () => {
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
   })
 
-  it('sinks the plates of the far ground out of sight before the film looks from 36 degrees above', () => {
-    const k = BEYOND.skirt
-    expect(k.above[0]).toBeLessThan(k.above[1])
-    expect(k.above[1]).toBeLessThan((36 * Math.PI) / 180)
-    expect(k.sinks).toBeGreaterThan(k.up + k.thick - k.bed)
-    const own = fs.readFileSync('src/arena/beyond.ts', 'utf8')
-    expect(own).toContain('plates.visible = sunk < 1')
+  it('leaves the plates of the far ground out of every row of the film that looks from 36 degrees above or more, keeps them in every row that comes down to 18 degrees or less, and changes them on a cut only', () => {
+    expect(BEYOND.skirt.above).toBeLessThan(36)
+    expect(BEYOND.skirt.above).toBeGreaterThan(18)
+    expect(platesOut(null)).toBe(false)
+    let out = 0, kept = 0
+    for (const row of ROWS) {
+      if (!row.a || row.until <= row.from) continue
+      const least = Math.min(row.a.el, row.b?.el ?? row.a.el)
+      const first = platesOut(row.from)
+      for (let f = row.from; f < row.until; f++) expect(platesOut(f)).toBe(first)
+      if (least >= 36) expect(first).toBe(true)
+      if (least <= 18) expect(first).toBe(false)
+      if (first) out++
+      else kept++
+    }
+    expect(out).toBeGreaterThan(0)
+    expect(kept).toBeGreaterThan(0)
   })
 })
