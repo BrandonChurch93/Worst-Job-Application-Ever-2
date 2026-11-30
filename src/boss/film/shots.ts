@@ -27,6 +27,7 @@ const TWO_SHOT: Lens = { on: 'arrow', at: [1100, 330], lift: 60, az: -36, el: 6,
 const row = (name: string, from: number, until: number, a: Lens | null, b?: Lens, todo?: string): Row => ({ name, from, until, a, ...(b ? { b } : {}), ...(todo ? { todo } : {}) })
 
 export const SHOTS_ON = true
+export const NORTH_TRY = true
 // How far the picture is set down, as a share of its height, so that nothing that matters stands under the health bar.
 export const UNDER_BAR = 0.08
 export const ROWS: readonly Row[] = [
@@ -58,10 +59,10 @@ export const ROWS: readonly Row[] = [
   row('shield', CUE.ROUND2 + 24, 8912, { on: 'arrow', at: [700, 560], lift: 120, az: -90, el: 6, tall: 380, fov: 46, drop: 0 }),
   row('spear', 8912, 8950, { on: 'mid', lift: 60, az: -75, el: 10, tall: 420, fov: 46, drop: 0 }, undefined, 'the spear: the boss helper'),
   row('back', 8950, 8990, { on: 'arrow', at: [800, 586], lift: 195, az: -90, el: 20, tall: 330, fov: 40, drop: 0 }, { on: 'arrow', at: [800, 586], lift: 195, az: -90, el: 20, tall: 290, fov: 40, drop: 0 }),
-  row('marks', 8990, 9036, { on: 'mid', lift: 30, az: -62, el: 40, tall: 420, span: 0.5, fov: 40 }, undefined, 'the rocket marks: the boss helper'),
-  row('rocket', 9036, 9052, { on: 'arrow', at: [820, 400], lift: 80, az: -75, el: 20, tall: 680, fov: 46, drop: 0 }, { on: 'arrow', at: [950, 350], lift: 80, az: -75, el: 20, tall: 550, fov: 46, drop: 0 }),
-  row('rocket-near', 9052, 9070, { on: 'arrow', at: [1180, 240], lift: 60, az: -80, el: 10, tall: 320, fov: 46, drop: 0 }),
-  row('hit3', 9070, CUE.STAGE2, { on: 'arrow', lift: 10, az: -60, el: 36, tall: 300, fov: 40, drop: 0.1 }, { on: 'arrow', lift: 10, az: -60, el: 36, tall: 240, fov: 40, drop: 0.1 }, 'the fifth pillar breaks: the boss helper'),
+  row('marks', 8990, NORTH_TRY ? 9028 : 9036, { on: 'mid', lift: 30, az: -62, el: 40, tall: 420, span: 0.5, fov: 40 }, undefined, 'the rocket marks: the boss helper'),
+  NORTH_TRY ? row('rocket-north', 9028, 9052, { on: 'arrow', lift: 10, az: 65, free: true, el: 3, tall: 440, fov: 84, drop: 0 }) : row('rocket', 9036, 9052, { on: 'arrow', at: [820, 400], lift: 80, az: -75, el: 20, tall: 680, fov: 46, drop: 0 }, { on: 'arrow', at: [950, 350], lift: 80, az: -75, el: 20, tall: 550, fov: 46, drop: 0 }),
+  row('rocket-near', 9052, 9072, { on: 'arrow', at: [1180, 240], lift: 60, az: -80, el: 10, tall: 320, fov: 46, drop: 0 }),
+  row('hit3', 9072, CUE.STAGE2, { on: 'arrow', lift: 10, az: -60, el: 36, tall: 300, fov: 40, drop: 0.1 }, { on: 'arrow', lift: 10, az: -60, el: 36, tall: 240, fov: 40, drop: 0.1 }, 'the fifth pillar breaks: the boss helper'),
   row('roar', CUE.STAGE2, 9146, { on: 'boss', lift: 120, az: 139, free: true, el: 28, tall: 460, fov: 38, drop: 0.16 }, { on: 'boss', lift: 120, az: 134, free: true, el: 26, tall: 420, fov: 38, drop: 0.16 }, 'the boss changes and roars: the boss helper'),
   row('change', 9146, 9158, { on: 'arrow', lift: 20, az: -70, el: 6, tall: 300, fov: 46, drop: 0 }, undefined, 'a low lens wants the sky'),
   row('flurry', 9158, 9194, { ...FACE, lift: 190, tall: 330 }, { ...FACE, lift: 190, tall: 290 }),
