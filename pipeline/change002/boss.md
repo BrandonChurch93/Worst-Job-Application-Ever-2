@@ -1631,7 +1631,7 @@ Measures on the ONE head 4c582461 (k-charge 57a5432d, k-acting 48323a97, k-rocks
 - Programs made from finish-arms on: low 4 (5 in one run), medium 10, high 9, all in the charge; pass line (c) is not met.
 - Tests: 20 files, 254 passed, each EXIT 0; TSC EXIT 0.
 
-Faults that stay (as of 05:43Z).
+Faults that stay (as of 05:38Z).
 - The scorch's inner rows cost 100 to 220 ms of script a frame during the charge at low on this machine (same on ba48305d). The halved map at low and medium is not done: the arena has no word of the level, and the way to it runs through files that are not mine.
 - At 9934 and 9962 the boss's body inside the tube reads paler than on 47401cb7, since the near wall now lies in front of it.
 - 9866 shows 2 to 3 tongues, 9892 shows 4.
