@@ -6,8 +6,9 @@ import { CursorBody } from '../src/cursor/body'
 import { actOf, at, caught, CAP, CENTRE, directed, filmed, firstThrow, FLATTENED, hurlOf, lostPlaces, lyingHigh, lyingSpin, lyingTip, moodAt, PLACES, restAfter, thirdEnds, thirdThrow, woundsOf, type Marks } from '../src/cursor/act/pain'
 import { sweepAngleAt } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { craterDeep, POWER_AURA, POWER_BURST, POWER_CRATER, POWER_PULSES } from '../src/cursor/act/aura'
-import { powerFoot, powerHigh, SCALE } from '../src/boss/finish/acting'
+import { craterDeep, craterOpen, craterSink, POWER_AURA, POWER_BURST, POWER_CRATER, POWER_PULSES } from '../src/cursor/act/aura'
+import { FILM_CHARGE, floorHigh, powerFoot, powerHigh, RIDE, SCALE } from '../src/boss/finish/acting'
+import { slabCarry } from '../src/arena/lava/slabs'
 import { setWalkBed, walkSink, WALK_BED } from '../src/boss/finish/bed'
 import { STAND, feetFor } from '../src/cursor/stand/rig'
 import { CUE as CUES, SAID, SCENE } from '../src/boss/film/cues'
@@ -229,6 +230,22 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(made).toContain('object.visible = deep > 0')
   })
 
+  it('leaves a cracked ring after the burst and the first pulse, feet at ankle depth, and breaks it open into the pit on the second pulse', () => {
+    expect(craterOpen(POWER_BURST + POWER_CRATER.sinks)).toBe(0)
+    expect(craterOpen(POWER_PULSES[0] + POWER_CRATER.sinks)).toBe(0)
+    expect(craterOpen(POWER_PULSES[1] - 1)).toBe(0)
+    expect(craterOpen(POWER_PULSES[1] + POWER_CRATER.sinks)).toBe(1)
+    expect(craterOpen(CUES.ROUND2)).toBe(1)
+    expect(craterSink(POWER_PULSES[1] - 1)).toBeGreaterThan(4)
+    expect(craterSink(POWER_PULSES[1] - 1)).toBeLessThan(10)
+    expect(craterSink(CUES.ROUND2)).toBeCloseTo(POWER_CRATER.sink, 6)
+    for (let f = POWER_BURST - 2; f < CUES.ROUND2 + 60; f++) expect(craterSink(f + 1)).toBeGreaterThanOrEqual(craterSink(f))
+    expect(fs.readFileSync('src/boss/finish/acting.ts', 'utf8')).toContain('shown.ground = -craterSink(film) * (1 - flown)')
+    const made = fs.readFileSync('src/boss/finish/crater.ts', 'utf8')
+    expect(made).toContain('const open = frame === null ? 0 : craterOpen(frame)')
+    expect(made).toContain('m.uniforms.uOpen!.value = open')
+  })
+
   it('walks down into the bed that is handed in and up out of it, in the film only, and stands on the floor when nothing is handed in', () => {
     const pit = (x: number, _y: number, f: number): { deep: number; from: number } => ({ deep: x > 696 && x < 806 ? 85 * Math.sin(((x - 696) / 110) * Math.PI) : 0, from: f >= CUES.GONE ? CUES.GONE : Infinity })
     expect(walkSink(750, 700, CUES.WALK + 60)).toBe(0)
@@ -259,6 +276,7 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     }
     const text = fs.readFileSync('src/boss/finish/acting.ts', 'utf8')
     expect(text).toContain('pose.ground = 0 - walkSink(w.x, w.y, filmFrameNow(), dir)')
+    expect(text).toContain('...at(pose, feet.x, feet.y, pose.ground)')
   })
 
   it('keeps the flame low in round two: tongues on the lens side at the ankle, a light on the floor and not a disc, gone while he is off the floor', () => {
@@ -270,5 +288,52 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(flame).toContain('u.uLow!.value = low')
     expect(flame).toContain('const low = f.low ?? 0')
     expect(flame).toMatch(/shin: \d+, air: \d+,/)
+  })
+
+  it('stands on the film floor: the figure and the crater ride the slab under them, a jump is free, and nothing is added with no film frame', () => {
+    for (const [x, y] of [[567.3, 741.8], [1374, 424], [powerFoot().x, powerFoot().y]] as [number, number][]) {
+      for (const f of [CUES.POWERUP + 33, CUES.ROUND2 + 600, CUES.ARMS + 33, CUES.WALK]) {
+        const high = floorHigh(x, y, f)
+        expect(Math.abs(high - slabCarry(x, y, f).z)).toBeLessThan(6)
+        let px = x, py = y
+        for (let n = 0; n < 6; n++) {
+          const a = slabCarry(px, py, f)
+          px += x - a.x - 960
+          py += y - 540 + a.y
+        }
+        const on = slabCarry(px, py, f)
+        expect(Math.hypot(on.x + 960 - x, 540 - on.y - y)).toBeLessThan(0.05)
+        expect(Math.abs(high - on.z)).toBeLessThan(0.2)
+      }
+      expect(floorHigh(x, y, 0)).toBe(0)
+    }
+    expect(RIDE.from).toBeGreaterThan(0)
+    expect(RIDE.free).toBeGreaterThan(RIDE.from)
+    const acting = fs.readFileSync('src/boss/finish/acting.ts', 'utf8')
+    expect(acting).toContain('export const finishState = (i: FinishInput): FinishState => ridden(stateOf(i))')
+    expect(acting).toContain('if (film === null || !s.up) return s')
+    expect(acting).toContain('if (film >= CUE.ROUND2 && film < CUE.ARMS && fightPoseAt(film)) return s')
+    expect(acting).toContain('const up = floor * (1 - smooth(span(sole, RIDE.from, RIDE.free)))')
+    expect(acting).toContain('pose: { ...s.pose, ground: s.pose.ground + up, floor }')
+    const crater = fs.readFileSync('src/boss/finish/crater.ts', 'utf8')
+    expect(crater).toContain('slabMatrix(slab, frame, object.matrix).multiply(seat)')
+    const flame = fs.readFileSync('src/cursor/stand/flame.ts', 'utf8')
+    expect(flame).toContain('(0.9 + (p.floor ?? 0) - p.ground) / big')
+    const figure = fs.readFileSync('src/cursor/stand/figure.ts', 'utf8')
+    expect(figure).toContain('const gild = (k: number, wash = 1, sides = 1, veil = 0): void => {')
+    expect(figure).toContain("p.flame?.wash ?? 1, p.flame?.sides ?? 1, p.flame?.veil ?? 0)")
+    expect(figure).toContain('v.twin.visible = veil > 0.004')
+  })
+
+  it('holds a taller charge pose for the film lens only, not in force until it is ruled on', () => {
+    expect(FILM_CHARGE.hip).toBeGreaterThan(STAND.hip)
+    expect(FILM_CHARGE.hip - FILM_CHARGE.gives - FILM_CHARGE.sinks).toBeGreaterThan(26)
+    expect(FILM_CHARGE.hands[1]).toBeLessThan(0)
+    const acting = fs.readFileSync('src/boss/finish/acting.ts', 'utf8')
+    expect(acting).toContain('const filmed = FILM_CHARGE.on > 0 && filmFrameNow() !== null')
+    expect(FILM_CHARGE.on).toBe(0)
+    expect(acting).toContain(': [cup.hip[0], cup.hip[1] - 8 * sunk]')
+    expect(acting).toContain(': [[cup.feet[0][0] - 7 * sunk, 0], [cup.feet[1][0] + 6 * sunk, 0]]')
+    expect(acting).toContain('if (filmed) cup = {')
   })
 })

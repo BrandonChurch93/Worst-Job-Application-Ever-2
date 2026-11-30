@@ -390,13 +390,13 @@ export function makeFlame(): Flame {
       const back = f.back
       const bx = mid[0] * flat
       const by = mid[1] * flat
-      const z = back ? (0.9 - p.ground) / big : 0.9 / big + mid[2] * flat
+      const z = back ? (0.9 + (p.floor ?? 0) - p.ground) / big : 0.9 / big + mid[2] * flat
       const cx = bx + (back ? back[0] / big : 0)
       const cy = by - (back ? back[1] / big : 0)
       const long = Math.hypot(bx - cx, by - cy)
       trail.visible = back !== undefined && long > 6
       if (trail.visible) {
-        trail.position.set((bx + cx) / 2, (by + cy) / 2, (0.5 - p.ground) / big)
+        trail.position.set((bx + cx) / 2, (by + cy) / 2, (0.5 + (p.floor ?? 0) - p.ground) / big)
         trail.rotation.set(0, 0, Math.atan2(by - cy, bx - cx))
         trail.scale.set(long, FLAME.trail, 1)
         trailMat.uniforms.uK!.value = Math.min(1, long / 30)
