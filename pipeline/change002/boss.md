@@ -1732,3 +1732,23 @@ Other findings.
 - The word on the button: step4's flat label cannot follow a body that rises, turns and bows. From FORMED - 70 in the film `wordAt` says show false and `dread.ts` sets the same word (copy key step4.submit, the shell's own type setter) as a child of the button, so it cannot move on the body. Live path untouched.
 - Black crack stars (`socketCracks`, `landCracks`, `footCracks` in `fx.ts`): not drawn in the film at any frame. The wreck helper's cracks do that work. Treads stay behind `setBossWounds`.
 - 5:52 AM MT ruling: nothing of the boss crosses the arrow from TURN 8683 to ROUND2 8868. The shot that was fired at TURN and split at POWERUP now fires at ROUND2 + 1 and is split at ROUND2 + 5 (`SPLIT_AT`), its rows in the list carry cue ROUND2. From TURN to ROUND2 the boss braces: body back 110, down 46, nose up 0.17, helm ajar, eye on the arrow. `cues.ts` still says "the boss fires" at TURN and "the gold burst splits the shot" at POWERUP; not my file.
+
+## 13:25Z
+
+- The three beams are tied to their rows in the list (cue BEAMS3): each row has its own beam. Thin line 8 frames, full beam 10 frames sweeping 0.56 rad to the target, on it at the row's frame, 0.04 rad past it in 2 frames, gone in 4 more. Sides: pillar.5 from above (toward the arrow's stand, ending short of it), pillar.0 and gun.3 together at 9364, pillar.2 last. They leave from under the hull (the core), 112 px up, and come down to 46 px.
+- Rim power 5, strength 1.6: at 3.4 and 2.4 the tops of the hull went lavender grey from any lens above 20 degrees.
+- The button has its own glow in the film (0.55 of its colour) so it stays orange in the body's shade.
+- Environment light on the dimmed metals scaled to 0.4 in the dark room.
+
+## 13:53Z (Builder's ruling of 6:28 AM MT and its three additions)
+
+- Order 0, "problems 1" (toNonIndexed on a geometry without an index): it was `armour.ts` line 125 of 61033209 (the core's crust, an icosahedron). Gone since 428cbb56. MEASURED on 59e0f407: problems [] after the site opens and after frames 7700, 7900 and 8234.
+- Where the word reads from: the word is not moved, so it reads the right way round from the body's +y flank only. MEASURED net yaw (console line in a scratch tree): pi at rest up to CRAWL (nose west, word reads from the south, as on the page), 132 deg at the slam (word reads from the south-west), 48.8 deg at 9130 and about -6 deg from 9300 (nose east, word reads from the north). After ROUND2 the fight moves the boss: page (827, 543) at 9130, (1024, 492) at 9300 and 9450. The list rows and the beams still start at home (960, 548): open.
+- Decision: in the slam's rise and in the roar the body rolls its top 0.62 rad toward the +y flank (`SHOWN` in `act.ts`) and bows 0.5 (slam) or 0.3 (roar). The camera takes a south-west lens for the slam and a north-west lens (free) for the roar; the hull does not spin. The raised leg at the slam is the front right one (`SLAMS.far`), behind the button from that lens.
+- Rim: the sky's colour only on faces that do not look up (`RIM.flat`), so the hull's top stays dark.
+- From above: feet set 0.36 further out from the hips (`TALL.spread`), ridge blades fanned outward and fore to aft (`ARMOUR.ridge.fan`), a hot line on top of every leg plate, fire licking up through the two vents beside the button (`ARMOUR.vents`), and a flickering pool of furnace light that drifts on the floor (`FURNACE.pool`, additive, scaled by `roomLightNow()`).
+- Helm: the faces where the halves meet are lined black with a hot line along each (`ARMOUR.helm.throat`), so the opening is a dark slot with a hot line inside.
+- Power-up: at POWERUP the boss rears 0.24 rad and steps 170 further back in 5 frames (`recoilAt`), and a gold lamp stands 330 px toward the arrow to light its near side.
+- Split shot: aims at the arrow's place at 8873 as the acting helper measured it (422, 470) and forks 60 px short of it (the aura's rim, radius ASSUMED until the acting helper says). Typed numbers until `arrowAt` (camera's path.ts) and the acting helper's aura export are in a join with this branch; I have neither file.
+- `cues.ts`: only the three `what` texts of TURN, POWERUP and ROUND2 changed, on the Builder's word; no number.
+- Health bar: its frame and fill are drawn in `src/arena/props.ts` (`makeBar`, `poseBar`), the arena helper's file. Not mine.
