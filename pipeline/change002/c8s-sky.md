@@ -463,3 +463,10 @@ Tests changed in `tests/c8s-sky.test.ts` (mine):
 - With the wounds and the lava groups both off, 10250 is a pale floor with one dark furrow and the button in it.
 - The cone, MEASURED as on minus off, mean luma: 10166 whole 4.9 (thirds 6.0 / 7.5 / 1.3), 10250 whole 10.2 (12.2 / 15.7 / 2.8), most in the 120 px cell at x 960, y 480 (29.8 and 55.4). It is a band from the upper left corner down to the button that lays a pale warm haze over what is dark under it.
 - Whole frame means of the trial: 10106 87.0; 10166 104.3; 10200 106.0; 10250 108.4.
+
+## The two groups hidden for the 162.4 measure, by name (23:51Z)
+
+- The lead asked for every layer switched off, with file and owner, since the wreck helper measured only 1.4 of mean with its own layers off on b2eaef4b.
+- Two groups of the scene, hidden whole (visible = false at the draw, after every part had posed), on d4e440ec at 1920 x 1080, frame 10250. (1) The group named 'arena-wounds', the root that `makeFilmWounds` returns in src/arena/wounds/index.ts; at 10250 it holds nine child groups 'wounds-slab-0' to 'wounds-slab-8' with 7 to 19 children each. (2) The group named 'arena-lava', the root that `makeLava` returns in src/arena/lava/index.ts; at 10250 it holds 26 children: 22 meshes without a name, two instanced meshes (19 and 6270 instances), the group 'arena-fire-lying' and the group 'arena-lava-standing' (33 children).
+- Owners, MEASURED by git log only: src/arena/wounds has 24 commits off main on the arena branch and 31 on the wreck branch, 8 of them on the wreck branch alone; src/arena/lava has the same 39 on both, none on the wreck branch alone. In r21 I called the first group "the wreck helper's": that was read off commit subjects and is not shown. UNKNOWN which helper owns which child of 'arena-wounds'.
+- The two do not add: wounds alone off +12.1, lava alone off +8.2, both off +54.0, since each still covers the floor where the other is hidden. The soot star round the button stays with both off, so it is in neither group.
