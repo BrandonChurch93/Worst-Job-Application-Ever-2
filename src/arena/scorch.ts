@@ -102,6 +102,19 @@ export function edgeAt(s: Scorch, x: number, y: number, seed: number): Edge {
   return { px, inner: pxB < pxL ? edgeB : Math.max(6, wide), along, across, r, pxB, pxL, off, wide, t, ba, bc }
 }
 
+// Whether a place lies clear of the scorch for certain: further outside the black than `reach` px whatever the noise gives, told from the place alone, so that no noise is asked there. It leans on the numbers of `edgeAt`: the middle wanders 15 and 7 px at the most, the trench's edge 43 px times its rag, the burn's edge reaches 0.86 + 0.25 of `burn` and 17 px, and the two run together within 13 px.
+export function clearOf(s: Scorch, x: number, y: number, reach: number): boolean {
+  const rx = x - s.sx, ry = y - s.sy
+  const along = rx * s.ux + ry * s.uy, across = Math.abs(-rx * s.uy + ry * s.ux)
+  const ba = along - s.at
+  if (Math.hypot(ba / SCORCH.long, across) - SCORCH.burn * 1.11 - 17 - 13 <= reach + 1) return false
+  const t = clamp01(along / Math.max(1, s.at))
+  const d = clamp01(ba / Math.max(1, s.long - s.at))
+  const wide = ba <= 0 ? SCORCH.thin + (SCORCH.half - SCORCH.thin) * t ** 0.7 : SCORCH.far + (SCORCH.half - SCORCH.far) * (1 - d) ** 1.3
+  const off = Math.max(0, across - 15 * Math.sqrt(t) - 7 * t)
+  return Math.hypot(Math.min(0, along), off) - wide - 43 * (0.3 + 0.7 * (wide / SCORCH.half)) - 13 > reach + 1
+}
+
 // The crust of the black is cracked into plates: how near a place is to the nearest crack between two plates, px, and a number from 0 to 1 that is the plate's own.
 export function crust(x: number, y: number, seed: number): { crack: number; plate: number } {
   const size = SCORCH.net
@@ -280,6 +293,7 @@ export function paintScorch(data: Uint8Array, W: number, H: number, s: Scorch, s
     data.fill(0, (j * W + i0) * 4, (j * W + i1 + 1) * 4)
     for (let i = i0; i <= i1; i++) {
       const x = (i + 0.5) * fx
+      if (clearOf(s, x, y, REACH)) continue
       const e = edgeAt(s, x, y, seed)
       if (e.px > REACH) continue
       const fine = fbm(x / 5, y / 5, seed + 45)
