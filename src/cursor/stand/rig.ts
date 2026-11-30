@@ -108,11 +108,11 @@ export const POSES = {
   coil: P([2, 20], 0.3, [[-42, 34, 13], [-24, 16, 14]], [0.3, 0.3], [[-29, 0], [33, 0]], { strain: 0.6, stretch: 0.93, jaw: 1, gape: 0.95, bear: 2.75 }),
   // The pose sheet's third figure: back leg stretched, both open hands pushed forward, wrists together.
   // The ball in front at both hands, toward the target, before the beam leaves: the thrust held.
-  aim: P([9, 24], -0.12, [[50, 32, 14], [53, 24, 15]], [0.25, 0.25], [[-37, 0], [25, 0]], { strain: 0.8, stretch: 1.0, knees: [-1, 1], pitch: [0.15, 0], rise: 0.8, puff: 0.15, jaw: 1, gape: 1.35, bear: 0, taut: 1 }),
+  aim: P([9, 24], -0.12, [[65, 35, 13], [68, 27, 14]], [0.25, 0.25], [[-37, 0], [25, 0]], { strain: 0.8, stretch: 1.0, knees: [-1, 1], pitch: [0.15, 0], rise: 0.8, puff: 0.15, jaw: 1, gape: 1.35, bear: 0, taut: 1 }),
   // It leans back from the blast (`rise` under 1): seen from straight above the white face shows more of its height, and the chest is puffed.
-  fire: P([10, 25], -0.2, [[58, 30, 14], [60, 22, 15]], [0, 0], [[-39, 0], [24, 0]], { strain: 1, stretch: 1.04, knees: [-1, 1], pitch: [0.25, 0], rise: 0.6, puff: 0.3, jaw: 1, gape: 1.45, bear: 0, taut: 1 }),
+  fire: P([10, 25], -0.2, [[71, 35, 13], [73, 27, 14]], [0, 0], [[-39, 0], [24, 0]], { strain: 1, stretch: 1.04, knees: [-1, 1], pitch: [0.25, 0], rise: 0.6, puff: 0.3, jaw: 1, gape: 1.45, bear: 0, taut: 1 }),
   // The thrust a hand's width too far, for the overshoot.
-  fireOver: P([15, 25], -0.3, [[66, 31, 14], [68, 23, 15]], [0, 0], [[-39, 0], [24, 0]], { strain: 1, stretch: 1.08, pitch: [0.3, 0], rise: 0.6, puff: 0.3, jaw: 1, gape: 1.45, bear: 0, taut: 1 }),
+  fireOver: P([15, 25], -0.3, [[79, 35, 13], [81, 27, 14]], [0, 0], [[-39, 0], [24, 0]], { strain: 1, stretch: 1.08, pitch: [0.3, 0], rise: 0.6, puff: 0.3, jaw: 1, gape: 1.45, bear: 0, taut: 1 }),
   // After the beam: arms hanging, body slumped.
   spent: P([2, 27], -0.2, [[-37, 24, 5], [47, 23, 5]], [0, 0], [[-13, 0], [15, 0]], { stretch: 0.97 }),
   // On its knees: the shins lie on the ground behind.
@@ -180,6 +180,69 @@ export function bodyAt(p: StandPose): { x: number; y: number; z: number } {
   const c = Math.cos(p.lean)
   const s = Math.sin(p.lean)
   return toPage(p, p.hip[0] + dx * c - dy * s, p.hip[1] + dx * s + dy * c, 0)
+}
+
+// Where an arm leaves the body, in the figure's plane.
+export function shoulderOf(p: StandPose, i: 0 | 1): V3 {
+  const s = STAND.shoulders[i]
+  const dx = (s[0] - STAND.pivot[0]) * UNIT
+  const dy = (STAND.pivot[1] - s[1] - STAND.tuck * clamp01(p.tuck ?? 0)) * UNIT * p.stretch
+  const c = Math.cos(p.lean)
+  const n = Math.sin(p.lean)
+  return [p.hip[0] + dx * c - dy * n, p.hip[1] + dx * n + dy * c, 0]
+}
+
+// The two hands as one jaw, in the figure's plane: what they hold (`at`, the point between the two palms), which way the palms face (`face`, a unit vector), the two wrists, and for each hand which way its fingers point and its back faces. Null when the hands are not joined at all.
+export function jawOf(p: StandPose): { at: V3; face: V3; wrists: [V3, V3]; along: [V3, V3]; back: [V3, V3]; share: number } | null {
+  const share = clamp01(p.jaw ?? 0)
+  if (share <= 0) return null
+  const gape = p.gape ?? 0
+  const dx = Math.cos(p.bear ?? 0)
+  const dz = Math.sin(p.bear ?? 0)
+  const cg = Math.cos(gape)
+  const sg = Math.sin(gape)
+  const half = STAND.jaw[1] + STAND.jaw[2] * clamp01(1 - gape / (Math.PI / 2))
+  const at = mix3(p.hands[0], p.hands[1], 0.5)
+  const hand = (up: number): V3 => [at[0] - dx * STAND.jaw[0], at[1] + up * half, at[2] - dz * STAND.jaw[0]]
+  return {
+    at, face: [dx, 0, dz], share,
+    wrists: [mix3(p.hands[0], hand(1), share), mix3(p.hands[1], hand(-1), share)],
+    along: [[cg * dx, sg, cg * dz], [cg * dx, -sg, cg * dz]],
+    back: [[-sg * dx, cg, -sg * dz], [-sg * dx, -cg, -sg * dz]]
+  }
+}
+
+// The one place the ball, the root of the beam and the lens read the hands from: the point between the two palms on the page (page px, and the height over the page) and the direction the palms face (a unit vector: x to the right of the page, y down the page, z up off it). Null when the hands are not joined.
+export function palmsAt(p: StandPose): { x: number; y: number; z: number; face: { x: number; y: number; z: number } } | null {
+  const j = jawOf(p)
+  if (!j) return null
+  const a = tilt(p)
+  const at = toPage(p, j.at[0], j.at[1], j.at[2])
+  return { ...at, face: { x: j.face[0], y: j.face[2] * Math.sin(a), z: j.face[2] * Math.cos(a) } }
+}
+
+// How long each arm is from its shoulder straight to its wrist while the hands are joined, px of the figure's own.
+export function reachOf(p: StandPose): V2 {
+  const j = jawOf(p)
+  const far = (i: 0 | 1): number => { const s = shoulderOf(p, i); const w = j ? j.wrists[i] : p.hands[i]; return Math.hypot(w[0] - s[0], w[1] - s[1], w[2] - s[2]) }
+  return [far(0), far(1)]
+}
+
+// The straight arms keep their length: both hands are moved along the near arm until it is between `least` and `most` px long, by `share`. The far arm goes with it.
+export function longArms(p: StandPose, least: number, most: number, share = 1): StandPose {
+  const j = jawOf(p)
+  const taut = clamp01(share)
+  if (!j || taut <= 0) return p
+  const s = shoulderOf(p, 1)
+  const w = j.wrists[1]
+  const d: V3 = [w[0] - s[0], w[1] - s[1], w[2] - s[2]]
+  const r = Math.hypot(d[0], d[1], d[2])
+  if (r < 1e-6) return p
+  const mid = (least + most) / 2
+  const half = (most - least) / 2
+  const k = ((mid + half * Math.tanh((r - mid) / half) - r) / r) * taut * j.share
+  const by = (h: V3): V3 => [h[0] + d[0] * k, h[1] + d[1] * k, h[2] + d[2] * k]
+  return { ...p, hands: [by(p.hands[0]), by(p.hands[1])] }
 }
 
 // Where the middle of the feet is for an arrow that lies with its tip at a place of the page.

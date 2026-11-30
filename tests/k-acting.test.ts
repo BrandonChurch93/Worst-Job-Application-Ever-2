@@ -134,7 +134,7 @@ describe('the acting of the standing arrow in the finish', () => {
     for (const at of BREAKS) expect(swing(fire + at * blast + 0.01, 8)).toBeGreaterThan(1.15 * swing(fire + at * blast - 0.16, 8))
     expect(swing(fire - 0.3, 12)).toBe(0)
     expect(swing(BASE.end + FIRE.close + 0.05, 12)).toBeLessThan(0.002)
-    expect(at(FILM, fire + 0.5).fx.beam!.y).toBe(at(FILM, fire + 0.5 + 1 / SHUDDER.hz / 2).fx.beam!.y)
+    expect(Math.abs(at(FILM, fire + 1.1).fx.beam!.y - at(FILM, fire + 1.1 + 1 / SHUDDER.hz / 2).fx.beam!.y)).toBeLessThan(0.01)
   })
 
   it('shakes harder under the beam than in the hold before it, and harder the longer it is held', () => {

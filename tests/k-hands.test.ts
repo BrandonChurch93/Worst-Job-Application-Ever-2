@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { finishState, type FinishInput } from '../src/boss/finish/acting'
-import { POSES, mixPose } from '../src/cursor/stand/rig'
+import fs from 'node:fs'
+import { ARM } from '../src/cursor/act/arms'
+import { POSES, mixPose, palmsAt, reachOf, toPage } from '../src/cursor/stand/rig'
 
 const M = { arms: 0, charge: 0.1, thrust: 3.68, fire: 4.13, end: 6.26 }
 const at = (time: number): FinishInput => ({ time, arrow: { x: 520, y: 500 }, marks: M, target: { x: 960, y: 650 }, charge: Math.min(1, Math.max(0, (time - M.charge) / (M.fire - M.charge - 0.3))), shot: 1 })
@@ -59,5 +61,47 @@ describe('the two hands of the standing arrow as one jaw', () => {
     expect(taut(M.charge + 2)).toBe(0)
     expect(taut(M.end + 0.6)).toBe(0)
     for (const p of [POSES.lying, POSES.ready, POSES.power, POSES.charge1, POSES.coil, POSES.spent, POSES.knees]) expect((p as { taut?: number }).taut ?? 0).toBe(0)
+  })
+
+  it('thrusts the arms out long: the near arm at its rest length from the thrust to the end of the beam, never over 1.1 of it', () => {
+    const near: number[] = []
+    const far: number[] = []
+    for (let t = M.thrust + 12 / 60; t <= M.end; t += 1 / 120) { const r = reachOf(finishState(at(t)).pose); far.push(r[0]); near.push(r[1]) }
+    expect(Math.min(...near)).toBeGreaterThanOrEqual(38)
+    expect(Math.max(...near)).toBeLessThanOrEqual(ARM.rest)
+    expect(Math.max(...near)).toBeLessThan(1.1 * ARM.rest)
+    expect(Math.min(...far)).toBeGreaterThan(Math.max(...near))
+    expect(Math.max(...far)).toBeLessThan(63)
+    expect(reachOf(POSES.charge1)[1]).toBeLessThan(ARM.rest)
+  })
+
+  it('says in one place where the hands are and which way the palms face: back at the hip in the charge, at the target at the fire', () => {
+    expect(palmsAt(POSES.ready)).toBeNull()
+    const charge = finishState(at(2.5))
+    const c = palmsAt(charge.pose)!
+    expect(c.face.x).toBeLessThan(-0.7)
+    expect(Math.hypot(c.face.x, c.face.y, c.face.z)).toBeCloseTo(1, 9)
+    expect(Math.hypot(charge.fx.ball!.x - c.x, charge.fx.ball!.y - c.y, charge.fx.ball!.z - c.z)).toBeLessThan(6)
+    for (const dt of [0.1, 0.5, 1.2, 2]) {
+      const fire = finishState(at(M.fire + dt))
+      const f = palmsAt(fire.pose)!
+      expect(f.face).toEqual({ x: 1, y: 0, z: 0 })
+      const h = fire.pose.hands
+      const mid = toPage(fire.pose, (h[0][0] + h[1][0]) / 2, (h[0][1] + h[1][1]) / 2, (h[0][2] + h[1][2]) / 2)
+      expect(f.x).toBeCloseTo(mid.x, 9)
+      expect(f.y).toBeCloseTo(mid.y, 9)
+      expect(f.z).toBeCloseTo(mid.z, 9)
+      const b = fire.fx.beam!
+      expect(b.x - f.x).toBeGreaterThan(0)
+      expect(Math.hypot(b.x - f.x, b.y - f.y, b.z - f.z)).toBeLessThan(26)
+    }
+  })
+
+  it('never draws the warm part of the outline on the arms, the hands and the legs: their shell has its own stuff, and its warm share is set to nothing', () => {
+    const text = fs.readFileSync('src/cursor/stand/figure.ts', 'utf8')
+    expect(text).toContain('const limb = of !== shoes')
+    expect(text).toContain('limbMat.uniforms.uK!.value = 0')
+    expect(text.match(/limbMat\.uniforms\.uK!\.value = /g)!.length).toBe(1)
+    expect(text).toContain('const on = (r.limb ? lit : warm + lit) > 0.004')
   })
 })

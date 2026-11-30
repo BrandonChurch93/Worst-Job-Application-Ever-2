@@ -1,7 +1,7 @@
 // The acting of the standing arrow in the power-up, the finishing blast and the last moment, as plain numbers.
 // Everything is a pure function of the marks (view times at which a thing began) and the view time. No clock, no random.
 import { BREAKS } from '../look1/pose'
-import { POSES, STAND, WALK, at, bodyAt, clamp01, feetFor, inCubic, mixPose, outBack, outCubic, smooth, span, stepsBy, toPage, walkPose, type StandPose, type V3 } from '../../cursor/stand/rig'
+import { POSES, STAND, WALK, at, bodyAt, clamp01, feetFor, inCubic, longArms, mixPose, outBack, outCubic, smooth, span, stepsBy, toPage, walkPose, type StandPose, type V3 } from '../../cursor/stand/rig'
 
 // Where the middle of the figure's body is: page px and the height over the page. The page of the fight tells the stage, which brings the next page's arrow from there.
 export const bodyOf = (pose: StandPose): { x: number; y: number; z: number } => bodyAt(pose)
@@ -121,6 +121,7 @@ export const FIRE = {
   ahead: 0.6, // s before the fire mark at which the film's thrust starts
   reach: 0.3 - 7 / 60, // s the thrust with the ball takes, after the coil: out past the hold in `punch`, back to it in the rest
   punch: 4.5 / 60, // s the hands take to go out: under five frames
+  arm: [38, 43] as [number, number], // px of the figure's own the near arm is long while the beam burns: its rest length is 43
   snap: 0.06, // s from the held thrust to the hands furthest out, as the beam leaves
   join: 0.05, // s after the beam leaves over which the harder shake takes the place of the held one: three frames, so no part of the pose starts anew at the mark
   back: 0.12, // s the held figure's plane takes to fall back from the blast: it starts from rest, so a frame's shutter never holds two figures
@@ -164,9 +165,9 @@ type Hands = StandPose['hands']
 const moved = (h: Hands, by: (n: number) => V3): Hands => [0, 1].map((n) => { const d = by(n); return [h[n]![0] + d[0], h[n]![1] + d[1], h[n]![2] + d[2]] }) as unknown as Hands
 
 const WIND: StandPose = { ...POSES.coil, hip: [0, 18], lean: 0.36, hands: [[-46, 33, 13], [-27, 15, 14]], stretch: 0.92, puff: 0.2 }
-const PAST: StandPose = { ...POSES.aim, hip: [13, 23], lean: -0.22, hands: [[57, 32, 14], [60, 24, 15]], stretch: 1.05 }
-const BRACE: StandPose = { ...POSES.fire, hip: [15, 22.5], lean: -0.32 }
-const TIPPED: StandPose = { ...POSES.fire, strain: 0.3, hip: [20, 21], lean: -0.47, hands: [[60, 23, 14], [62, 16, 15]], stretch: 1.02, puff: 0.1 }
+const PAST: StandPose = { ...POSES.aim, hip: [13, 23], lean: -0.22, hands: [[72, 35, 13], [75, 27, 14]], stretch: 1.05 }
+const BRACE: StandPose = { ...POSES.fire, hip: [15, 22.5], lean: -0.32, hands: [[76, 35, 13], [78, 27, 14]] }
+const TIPPED: StandPose = { ...POSES.fire, strain: 0.3, hip: [20, 21], lean: -0.47, hands: [[73, 28, 13], [75, 21, 14]], stretch: 1.02, puff: 0.1 }
 const CAUGHT: StandPose = { ...POSES.spent, hip: [15, 17.5], lean: -0.34, hands: [[30, 12, 9], [52, 11, 9]], feet: [[-37, 0], [35, 0]], stretch: 0.93, strain: 0.1 }
 const EASED: StandPose = { ...POSES.spent, feet: [[-22, 0], [22, 0]] }
 
@@ -344,6 +345,7 @@ export function finishState(i: FinishInput): FinishState {
       const hot = fired >= 0 ? 1 + 0.5 * (fired / lead) : 1
       const pulse = 1 + 0.05 * Math.sin(t * 31) * share
       const size = sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * share) * grown * pulse
+      let steady: Hands | null = null
       if (held >= 0) {
         // The ball goes forward with both hands and is held there: the beam leaves from in front of the figure.
         // With less room than the coil and the thrust take (the visitor's own release: the mark is the fire mark itself), there is no coil: the hands go forward at once, in the first frame, and are there before the beam leaves.
@@ -355,12 +357,16 @@ export function finishState(i: FinishInput): FinishState {
         // Held out, the arms shake harder the nearer the beam is: nothing until the hands are there, the most as it leaves.
         const near = span(held, coil + reach, FIRE.ahead) ** 2
         pose.tremble = 0.1 + (0.75 - 0.3 * smooth(span(held, 0, coil + reach))) * share + FIRE.strain * near
-        pose.hands = [[pose.hands[0][0] - FIRE.shiver * near * Math.sin(t * 47), pose.hands[0][1], pose.hands[0][2]], [pose.hands[1][0] - FIRE.shiver * near * Math.sin(t * 47 + 1.3), pose.hands[1][1], pose.hands[1][2]]]
+        const long = smooth(span(held, coil + punch, coil + reach))
+        const shiver = (hands: Hands): Hands => moved(hands, (n) => [-FIRE.shiver * near * Math.sin(t * 47 + n * 1.3), 0, 0])
+        steady = shiver(longArms(pose, FIRE.arm[0], FIRE.arm[1], long).hands)
+        pose = longArms({ ...pose, hands: shiver(pose.hands) }, FIRE.arm[0], FIRE.arm[1], long)
       } else if (fired >= 0) {
         pose = mixPose(pose, WIND, smooth(span(fired, 0, FIRE.coil)))
         pose = mixPose(pose, POSES.fireOver, span(fired, FIRE.coil, FIRE.thrust))
+        pose = longArms(pose, FIRE.arm[0], FIRE.arm[1], smooth(span(fired, (FIRE.coil + FIRE.thrust) / 2, FIRE.thrust)))
       }
-      const h = handsMid(pose)
+      const h = handsMid(steady ? { ...pose, hands: steady } : pose)
       const b = toPage({ x: feet.x, y: feet.y, ground: 0, rise: pose.rise, scale: sc, tip }, h[0], h[1], h[2])
       if (size > 1) fx.ball = { x: b.x, y: b.y, z: b.z, size, glow: clamp01((0.35 + 0.65 * share) * grown) * hot }
       fx.aura = CHARGE.aura * share * grown
@@ -390,7 +396,8 @@ export function finishState(i: FinishInput): FinishState {
       if (out) pose.rise = POSES.aim.rise + (pose.rise - POSES.aim.rise) * smooth(span(age, 0, FIRE.back))
       pose.hip = [pose.hip[0] - 13 * kick - 4 * gave.bent * shot, pose.hip[1] - 2.5 * kick + 1.2 * gave.lift * shot - GIVE.dip * gave.dip * shot]
       pose.lean += 0.46 * kick + 0.08 * gave.bent * shot - 0.04 * gave.dip * shot
-      pose.stretch += -0.06 * kick + 0.012 * push * shot * on * Math.sin(t * 29)
+      const flutter = 0.012 * push * shot * on * Math.sin(t * 29)
+      pose.stretch += -0.06 * kick + flutter
       pose.puff += 0.12 * push * shot * on * Math.sin(t * 38 + 0.7)
       pose.tremble = calm + ((0.85 + 0.1 * smooth(span(age, 0, FIRE.brace))) * shot * push - calm) * on
       const stood = (1 - FIRE.skid) * FIRE.shove * shot * gave.ahead
@@ -402,9 +409,12 @@ export function finishState(i: FinishInput): FinishState {
       const broke = m.end === undefined ? 0 : BREAKS.reduce((sum, at) => { const d = t - (m.fire! + at * (m.end! - m.fire!)); return sum + (d >= 0 ? Math.exp(-d / SHUDDER.dies) : 0) }, 0)
       const rattle = push * shot * smooth(span(age, 0, 0.03)) * Math.min(SHUDDER.most, SHUDDER.calm + (1 - SHUDDER.calm) * (1 - smooth(span(age, SEEN.hot - 0.1, SEEN.hot + 0.15))) + SHUDDER.hit * broke)
       const beat = t * 2 * Math.PI * SHUDDER.hz
-      pose.hands = moved(driven, (n) => [-(was + (hard - was) * on) * Math.sin(t * 47 + n * 1.3) - 0.45 * hard * on * Math.sin(t * 83 + n * 2.1), 0.45 * hard * on * Math.sin(t * 71 + n * 1.7), SHUDDER.arms * rattle * Math.sin(beat + 0.9 + n * 0.7)])
+      // The arms are straight and stay as long as they are: the body's kick and lean pull the hands with them.
+      const share = held >= 0 ? 1 : smooth(span(fired, (FIRE.coil + FIRE.thrust) / 2, FIRE.thrust))
+      const kept = (hands: Hands): Hands => longArms({ ...pose, hands }, FIRE.arm[0], FIRE.arm[1], share).hands
+      pose.hands = kept(moved(driven, (n) => [-(was + (hard - was) * on) * Math.sin(t * 47 + n * 1.3) - 0.45 * hard * on * Math.sin(t * 83 + n * 2.1), 0.6 * hard * on * Math.sin(t * 71 + n * 1.7), SHUDDER.arms * rattle * Math.sin(beat + 0.9 + n * 0.7)]))
       // The beam leaves from between the hands and is no less steady than it was: it does not take the harder shake.
-      const h = handsMid({ ...pose, hands: moved(driven, (n) => [-(was + (2.5 * push - was) * on) * Math.sin(t * 47 + n * 1.3), 0, 0]) })
+      const h = handsMid({ ...pose, hands: moved(longArms({ ...pose, stretch: pose.stretch - flutter, hands: driven }, FIRE.arm[0], FIRE.arm[1], share).hands, (n) => [-(was + (2.5 * push - was) * on) * Math.sin(t * 47 + n * 1.3), 0, 0]) })
       const b = toPage({ x: feet.x, y: feet.y, ground: 0, rise: pose.rise, scale: sc, tip }, h[0] + 9 * on, h[1], h[2])
       const to = i.target ?? i.button ?? { x: b.x + 800, y: b.y }
       const aim = Math.atan2(to.y - b.y, to.x - b.x)
