@@ -147,18 +147,23 @@ function patchFalloff(): void {
   THREE.ShaderChunk.lights_pars_begin = chunk.replace(line, `float distanceFalloff = 1.0 / ( pow( lightDistance, decayExponent ) + ${(EMITTER_BODY_PX * EMITTER_BODY_PX).toFixed(1)} ); // WJA_BODY`)
 }
 
+// Film only: how much more of its height above the knee a thing keeps for its shadow. 0, the default, is the look's own value; only the film's boss scene sets it, so its shadows grow long there.
+export const shadowTall = { value: 0 }
+const tallCaster = (shader: { uniforms: Record<string, THREE.IUniform> }): void => { shader.uniforms.wjaTall = shadowTall }
 function patchHeights(): void {
   const knee = look.shadowHeights.knee.toFixed(2)
   const keep = look.shadowHeights.keep.toFixed(4)
   const from = look.shadowHeights.from.toFixed(2)
   const span = (look.shadowHeights.knee - look.shadowHeights.from).toFixed(4)
   const lift = look.shadowHeights.lift.toFixed(4)
-  const low = (v: string) => `${v}.z = min( ${v}.z, ${knee} ) + clamp( ( ${v}.z - ${from} ) / ${span}, 0.0, 1.0 ) * ${lift} + max( ${v}.z - ${knee}, 0.0 ) * ${keep};`
+  const low = (v: string) => `${v}.z = min( ${v}.z, ${knee} ) + clamp( ( ${v}.z - ${from} ) / ${span}, 0.0, 1.0 ) * ${lift} + max( ${v}.z - ${knee}, 0.0 ) * ( ${keep} + wjaTall );`
   const depth = THREE.ShaderLib.depth.vertexShader
   if (depth.includes('WJA_LOW')) return
   const project = '#include <project_vertex>'
   if (!depth.includes(project)) throw fail()
-  THREE.ShaderLib.depth.vertexShader = depth.replace(
+  THREE.MeshDepthMaterial.prototype.onBeforeCompile = tallCaster
+  THREE.ShaderChunk.shadowmap_pars_vertex = 'uniform float wjaTall;\n' + THREE.ShaderChunk.shadowmap_pars_vertex
+  THREE.ShaderLib.depth.vertexShader = 'uniform float wjaTall;\n' + depth.replace(
     project,
     `// WJA_LOW\n\tvec4 mvPosition = vec4( transformed, 1.0 );\n\t#ifdef USE_BATCHING\n\tmvPosition = batchingMatrix * mvPosition;\n\t#endif\n\t#ifdef USE_INSTANCING\n\tmvPosition = instanceMatrix * mvPosition;\n\t#endif\n\tmvPosition = modelMatrix * mvPosition;\n\t${low('mvPosition')}\n\tmvPosition = viewMatrix * mvPosition;\n\tgl_Position = projectionMatrix * mvPosition;`
   )
@@ -240,6 +245,7 @@ export function studio<T extends THREE.MeshStandardMaterial>(material: T): T {
     shader.uniforms.wjaKeyAt = lightLaw.keyAt
     shader.uniforms.wjaCap = lightLaw.cap
     shader.uniforms.wjaShade = lightLaw.shade
+    shader.uniforms.wjaTall = shadowTall
     shader.uniforms.wjaEnvOwn = { get value() { return material.envMapIntensity } } as THREE.IUniform
     shader.fragmentShader =
       'uniform float wjaEnvDiffuse;\nuniform float wjaKeySpecular;\nuniform mat4 wjaViewInverse;\nuniform vec4 wjaKeyAt;\nuniform float wjaEnvOwn;\nuniform vec2 wjaCap;\nuniform vec3 wjaShade;\n' +

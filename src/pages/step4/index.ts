@@ -8,18 +8,22 @@ import { BAR_GONE, BIG, CAMERA, CHANGE, CLOSE, FINISH, FLAT, GUARD, LAST, LINE6,
 import { ARENA as GROUND } from '../../arena/layout'
 import { STANDS as GROUND_STANDS } from '../../arena/solids'
 import { beamLead, bodyOf, FIRE, finishState, kneelSpot, powerPlan, type FinishInput } from '../../boss/finish/acting'
-import { ABOVE, fadesOf, feetFor, finishShot, marksOf, riseFades, riseShot, underOf, type Rig as Rig3, type Shot } from '../../boss/finish/camera'
+import { ABOVE, fadesOf, feetFor, finishShot, marksOf, riseFades, riseShot, setFightFade, setFightLow, underOf, type Rig as Rig3, type Shot } from '../../boss/finish/camera'
 import { BEAM } from '../../boss/finish/fx'
 import { clearSpot as clearOf } from '../../boss/spot'
 import { BREAKS, buttonAt, SIZE, WORD, wordAt } from '../../boss/look1/pose'
 import { keepView, LEAD, setBar, setFinish, setLive, setView, viewOf } from '../../boss/viewof'
+import { CUE, filmFrameNow, filmFrameOf } from '../../boss/film/cues'
+import { keepLens } from '../../boss/film/screen'
+import { sceneFades, sceneRow, sceneShot } from '../../boss/film/shots'
+import { words as wordsOf } from '../../shell/words'
 import { drawArena, drawRules, drawTurretOff, drawWeapons } from '../../boss/weapons'
 import { frame, toWorld } from '../../stage/camera'
 import { drawLayout, type DrawOptions } from '../../shell/layout'
 import { SCREEN_H, TYPE } from '../../shell/parts'
 import type { CameraPose, DrawList, GagInfo, Hint, Mode, PageContext, PageLogic, Pointer, Shape, SheetFrame, StepIo } from '../../stage/types'
 import { makeLayout } from './layout'
-import { makeScript, STAND, TALK } from './script'
+import { LEFT, makeScript, STAND, TALK } from './script'
 import { TICK_Z } from './real/verify-card'
 
 const CAP_LANDS = 1.2
@@ -118,6 +122,8 @@ for (let y = 220; y <= 1000; y += 130) for (let x = 140; x <= 1780; x += 205) ST
 const FORM_OFF = UNFOLD.crack
 const BAR = { x: 604, right: 1320, label: 6 } as const
 const KEPT = ['health', 'submit', 'defeated', 'fight-type']
+// In the film the page's header (title, rule, step row) leaves the picture as a move up the page between these frames, this far (page px), and is left out from then until the press.
+const CHROME_OUT = { from: CUE.ARRIVAL + 56, to: CUE.FORMED - 6, far: 2200 } as const
 const ofHeader = (id: string): boolean => id === 'header-title' || id === 'header-rule' || id.startsWith('progress-')
 
 const fresh = (mode: Mode): State => ({ mode, time: 0, stage: 'verify', t: 0, ticked: -1, since: -1, selfTick: false, cracked: false, opened: false, fight: null, from: null, inSocket: false, pressed: -1, struck: -1, skipping: false, damaged: false, done: false, cue: 0, busy: 0, mad: -1, last: -9, cx: 700, cy: 820, away: 0, turned: -1, asked: false, alone: 0, drifted: 0, led: false, px: 0, py: 0, gold: -1, charge: -1, own: false, freed: false, swell: false, said: 0, due: -1, round: -1, fired: -1, lag: 0, shot: 0, blown: false, gainFrom: 0, gainT: -1, fig: null, fin: { power: -1, arms: -1, charge: -1, thrust: -1, fire: -1, walk: -1, kneel: -1, fist: -1, walked: 0, pace: 0, x: 0, y: 0, tx: 0, ty: 0, held: false }, dash: 0, close: 0, end: null, burn: null, left: -1, clock: -1, base: -1, fell: -1 })
@@ -227,9 +233,24 @@ export function makePage(): PageLogic {
   const rowClock = (): number => (firstAt >= 0 && s.clock > firstAt && s.clock - firstAt < 0.75 / config.film.fps ? firstAt : s.clock) - LEAD
   const shotNow = (): Shot | null => {
     if (!LOOK1_ON || s.inSocket || s.clock < 0) return null
-    if (s.fin.arms >= 0) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film', s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock())
+    if (s.fin.arms >= 0) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film', s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock()) ?? fighting()
     const w = rising()
-    return w ? riseShot(w.r, RISE, w.feet, w.from) : null
+    return w ? riseShot(w.r, RISE, w.feet, w.from) : fighting()
+  }
+  const fighting = (): Shot | null => {
+    const two = fighters()
+    return two ? sceneShot(two.frame, filmFrameOf(s.time), two.arrow, two.boss) : null
+  }
+  const fighters = (): { frame: number; arrow: [number, number, number]; boss: [number, number, number] } | null => {
+    const f = filmFrameNow()
+    if (f === null || s.mode !== 'film') return null
+    const b = view()?.boss ?? SOCKET
+    const a = s.end && s.fig ? s.fig : { x: s.cx, y: s.cy }
+    return { frame: Math.floor(f), arrow: toWorld(a.x, a.y, 0), boss: toWorld(b.x, b.y, 0) }
+  }
+  const fightFades = (): Record<string, number> | null => {
+    const two = raising() < 0 && shotNow() ? fighters() : null
+    return two ? sceneFades(two.frame, filmFrameOf(s.time), two.arrow, two.boss) : null
   }
   const RISE = { fists: FISTS, burst: BURST, end: RAISED }
   const rising = (): { r: number; feet: [number, number, number]; from: Rig3 } | null => {
@@ -246,6 +267,7 @@ export function makePage(): PageLogic {
     const r = raising()
     const down = (since: number): { x: number; y: number } => {
       const u = ease(since / LINE7.power)
+      if (filmFrameNow() !== null) return { x: LEFT.x, y: LEFT.y }
       return { x: TALK.top.x + (TALK.stand.x - TALK.top.x) * u, y: TALK.top.y + (TALK.stand.y - TALK.top.y) * u }
     }
     if (r >= 0) {
@@ -897,6 +919,9 @@ export function makePage(): PageLogic {
       const up = barLift()
       if (s.away > 0) {
         const far = gone() * SCREEN_H
+        const f = filmFrameNow()
+        const u = f !== null && s.mode === 'film' && !s.inSocket ? Math.min(1, Math.max(0, (f - CHROME_OUT.from) / (CHROME_OUT.to - CHROME_OUT.from))) : 0
+        const lift = u * u * (3 - 2 * u)
         for (let i = out.length - 1; i >= first; i--) {
           const shape = out[i]!
           if (shape.id.startsWith('health-')) {
@@ -907,6 +932,12 @@ export function makePage(): PageLogic {
               shape.w = t.w
             } else shape.x += barShift()
             shape.moved = true
+          } else if (lift > 0 && ofHeader(shape.id)) {
+            if (lift >= 1) out.splice(i, 1)
+            else {
+              shape.y -= lift * CHROME_OUT.far
+              shape.moved = true
+            }
           } else if (!kept.has(shape.id) && !shape.id.startsWith('submit') && !ofHeader(shape.id)) {
             if (s.away >= 1) out.splice(i, 1)
             else {
@@ -943,11 +974,15 @@ export function makePage(): PageLogic {
       if (rig && !look) drawRig(out, give === 0 ? rig : { ...rig, cap: { ...rig.cap, x: rig.cap.x + PRESS.shove[0] * give, y: rig.cap.y + PRESS.shove[1] * give, rot: rig.cap.rot + PRESS.rock * give } }, 'boss', s.inSocket ? (s.pressed >= 0 ? heights.keyTravel : 0) : PRESS.deep * give)
       setView(v)
       setFinish(figure())
+      setFightLow(s.fin.arms < 0 && raising() < 0 ? shotNow()?.low ?? 0 : 0)
+      setFightFade(s.fin.arms < 0 ? fightFades() : null)
       setBar(barLeft())
       setLive(s.mode === 'live')
       if (look && v) {
         const whole = { x: 0, y: 0, w: 1920, h: SCREEN_H, z1: 0, tone: 'dark' as const }
         const at = keepView(s.mode === 'film' ? 0 : 1, Math.round(s.time * stepHz))
+        const lens = filmFrameNow() !== null && s.mode === 'film' ? page.view() : null
+        keepLens(at[0]!, at[1]!, lens)
         if (v.time >= GROUND.clearAt) out.push({ ...whole, id: 'arena-well', part: 'boss-arena', kind: 'well', z0: -GROUND.wellDepth })
         out.push({ ...whole, id: 'arena', part: 'boss-arena', kind: 'anchor', z0: 0, v: at })
         out.push({ ...whole, id: 'boss-look', part: 'boss-look1', kind: 'anchor', z0: 0, v: at })
@@ -955,7 +990,10 @@ export function makePage(): PageLogic {
         for (let i = out.length - 1; i >= first; i--) if (out[i]!.id.startsWith('health-')) out.splice(i, 1)
         const said = out.findIndex((u, i) => i >= first && u.id === 'defeated')
         if (said >= 0) out.push(...out.splice(said, 1))
-        if (v.time >= GROUND.barLands && barLeft() <= 0) out.push(label('health-label', 'type', 'copy:step4.bossHealthLabel', GROUND.label.x, GROUND.label.y, { font: GROUND.label.font, px: GROUND.label.px }, 0, 'ink'))
+        if (v.time >= GROUND.barLands && barLeft() <= 0) {
+          const word = label('health-label', 'type', 'copy:step4.bossHealthLabel', GROUND.label.x, GROUND.label.y, { font: GROUND.label.font, px: GROUND.label.px }, 0, 'ink')
+          out.push(lens ? { ...word, id: 'bar-word', part: 'bar-word', words: 'runtime:bar-word', text: wordsOf('copy:step4.bossHealthLabel'), v: at } : word)
+        }
         const w = wordAt(v)
         if (w.show) out.push(label('boss-word', 'boss-body', 'copy:step4.submit', w.x, w.y, WORD as typeof TYPE.button, w.z, 'inkLight', w.rot))
       }
@@ -963,6 +1001,7 @@ export function makePage(): PageLogic {
       if ((s.stage === 'fight' || s.stage === 'hold') && s.fight) {
         drawRules(out, s.fight, look)
         drawWeapons(out, s.fight, L.weapons)
+        if (filmFrameNow() !== null && s.mode === 'film') for (let i = out.length - 1; i >= first; i--) if (out[i]!.id.startsWith('banner-up') || out[i]!.id.startsWith('popup-up')) out.splice(i, 1)
         const f = s.fight
         if (f.at.flat >= 0 && f.mark) drawPancake(out, f.mark.x, f.mark.y, f.clock - f.at.flat)
       }
@@ -980,7 +1019,8 @@ export function makePage(): PageLogic {
     view(): CameraPose | null {
       const low = shotNow()
       if (low) return low.pose
-      const c = s.close <= 0 ? talk() ?? closer() : null
+      const f = filmFrameNow()
+      const c = s.close <= 0 ? (f !== null && s.mode === 'film' && sceneRow(Math.floor(f)) ? null : talk()) ?? closer() : null
       if (c) return frame({ x: c.x - 960 / c.z, y: c.y - 540 / c.z, w: 1920 / c.z, h: 1080 / c.z })
       if (s.close <= 0) return null
       const n = near()
@@ -988,7 +1028,7 @@ export function makePage(): PageLogic {
     },
     camera: () => null,
     frameStart() { firstAt = s.clock },
-    script: (time: number): Pointer => film.pointer(time),
+    script: (time: number): Pointer => (filmFrameNow() !== null ? film.directed(time) : film.pointer(time)),
     chrome: () => ({ header: 1 - gone() }),
     arms: () => !LOOK1_ON && armsOut(),
     led: () => s.fig !== null && !page.ignoring(),

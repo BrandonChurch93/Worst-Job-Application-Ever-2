@@ -1,6 +1,7 @@
 // What burns round the standing arrow: the gold flame and its ring on the ground, the ball, the beam, the skid marks, the smoke and the dust.
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 // All of it is drawn from an `Fx` of the acting and the view time: nothing here keeps a clock or draws a random number.
+import { filmFrameNow } from '../film/cues'
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
 import type { Emitter } from '../../real/types'
@@ -638,7 +639,7 @@ export function makeFinishFx(): FinishFx {
     }
 
     const sky = fx.lens ?? fx.sky
-    dusk.visible = sky !== undefined && sky.low > 0.004
+    dusk.visible = sky !== undefined && sky.low > 0.004 && filmFrameNow() === null
     if (sky) {
       duskMat.uniforms.uK!.value = sky.low * (fx.lens ? CAMERA.dusk.finish.k : 1) * room.beam
       duskMat.uniforms.uReach!.value = fx.lens ? CAMERA.dusk.finish.reach : CAMERA.dusk.reach

@@ -16,10 +16,27 @@ export const SLAB = {
   power: { x: 960, y: 800, speed: 1500, heave: 17, swing: 9.5, die: 2.4, lean: 0.03, tilt: 0.008 },
   // The second stage: the dome of heat runs out from the boss and leaves the slabs leaning away from it.
   dome: { x: 960, y: 548, speed: 2200, heave: 12, swing: 13, die: 3.2, tilt: 0.02 },
-  // The three beams: two slabs tilt and stay tilted, floating on the lava.
-  tilted: { slabs: ['right', 'bottom-left'] as readonly string[], after: 0.9, every: 0.5, takes: 0.9, tilt: 0.105, lift: 9 },
-  // The fall: the middle slab breaks under the boss, sinks and tilts; the rest jolt.
-  fall: { sink: 14, tilt: 0.07, takes: 0.45, jolt: 8, swing: 17, die: 4 },
+  // The floor breaks up slab by slab, and stays so. Each row: the cue it answers and how long after (s), how long it takes (s), how far it
+  // tilts (rad), which side goes up (`to`: degrees off the line toward the boss) and how far it is lifted (page px; negative: it sinks
+  // into the lake). By the last volley six tilt and two of them have sunk.
+  wreck: [
+    { slab: 'top-right', cue: 'STAGE2', after: 0.5, takes: 1.0, tilt: 0.085, to: 30, lift: 7 },
+    { slab: 'left', cue: 'STAGE2', after: 1.1, takes: 1.1, tilt: 0.075, to: -40, lift: 5 },
+    { slab: 'top', cue: 'GALLOP', after: 0.2, takes: 1.0, tilt: 0.06, to: 160, lift: 4 },
+    { slab: 'right', cue: 'BEAMS3', after: 0.1, takes: 0.9, tilt: 0.2, to: 10, lift: 16 },
+    { slab: 'bottom-left', cue: 'BEAMS3', after: 0.5, takes: 0.9, tilt: 0.17, to: -25, lift: 14 },
+    { slab: 'top-left', cue: 'BEAMS3', after: 0.3, takes: 1.4, tilt: 0.1, to: 150, lift: -20 },
+    { slab: 'bottom-right', cue: 'BEAMS3', after: 0.7, takes: 1.1, tilt: 0.12, to: 200, lift: -24 }
+  ] as readonly { slab: string; cue: 'STAGE2' | 'GALLOP' | 'BEAMS3'; after: number; takes: number; tilt: number; to: number; lift: number }[],
+  // The one that rides the flow: carried this far over the page (px, y down) and turned (rad) in `over` seconds.
+  rides: { slab: 'left', cue: 'BEAMS3' as const, after: 0.2, over: 5, x: -30, y: 24, turn: 0.06 },
+  // The fall: the middle slab breaks free under the boss and tilts like a floe; the rest jolt. It stays standing ground:
+  // it rides a little higher than it lay (`sink` below 0), and its side toward `up` (a direction on the page, y down:
+  // toward the Submit button and the hero's way to it) is the high one.
+  fall: { sink: -7, tilt: 0.046, up: [0.35, 0.94] as readonly [number, number], takes: 0.45, jolt: 8, swing: 17, die: 4 },
+  // The strike: the boss's belly comes down flat on the middle slab at the cue DOWN. The slab is driven down and swings
+  // back, and the blow runs out through the others.
+  strike: { drive: 13, swing: 21, die: 5, jolt: 7, speed: 2400 },
   // The finishing beam: one more jolt through the whole floor.
   fire: { jolt: 10, swing: 20, die: 4.5, speed: 2600 },
   // Once lava stands under them the slabs ride it.
@@ -35,6 +52,11 @@ export interface SlabPose {
   tiltY: number
   // The point the slab turns about: its middle, page px.
   pivot: Pt
+  // Carried over the page by the flow (page px, y down) and turned about the upright through `pivot` (rad). 0 for all but the slab
+  // that rides.
+  slideX: number
+  slideY: number
+  turn: number
 }
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v))
@@ -84,7 +106,7 @@ export function slabAt(x: number, y: number): number {
 
 const cracked = SLABS.map((_, i) => FILM_BREAKS.find((b) => b.thing === 'slab' && b.index === i && b.how === 'cracked')?.frame ?? CUE.SLAM)
 const blown = FILM_BREAKS.find((b) => b.thing === 'slab' && b.how === 'blown')
-const REST: readonly SlabPose[] = SLABS.map((_, i) => ({ index: i, lift: 0, tiltX: 0, tiltY: 0, pivot: SLAB_MIDDLES[i]! }))
+const REST: readonly SlabPose[] = SLABS.map((_, i) => ({ index: i, lift: 0, tiltX: 0, tiltY: 0, pivot: SLAB_MIDDLES[i]!, slideX: 0, slideY: 0, turn: 0 }))
 
 // The pose of a slab at a film frame. Frames may be fractions (the shutter's samples). No film frame, or a frame outside the scene: at rest.
 export function slabPose(index: number, frame: number | null): SlabPose {
@@ -143,19 +165,28 @@ export function slabPose(index: number, frame: number | null): SlabPose {
       lean(on * r.tilt * Math.sin(t * r.slow * 0.8 + index * 2.9), Math.cos(own + 1), Math.sin(own + 1))
     }
   }
-  // 4. The two that tilt.
-  {
-    const s = SLAB.tilted
-    const n = s.slabs.indexOf(SLABS[index]!.id)
-    if (n >= 0) {
-      const t = since(frame, CUE.BEAMS3) - s.after - n * s.every
-      if (t > 0) {
-        const k = past(t / s.takes)
-        const a = away(SLAB.dome)
-        // Its outer edge goes under, its inner edge stands up out of the floor.
-        lean(s.tilt * k, -a.x * 0.8 + Math.cos(own) * 0.2, -a.y * 0.8 + Math.sin(own) * 0.2)
-        lift += s.lift * k
-      }
+  // 4. The floor breaks up.
+  let slideX = 0, slideY = 0, turn = 0
+  for (const w of SLAB.wreck) {
+    if (w.slab !== SLABS[index]!.id) continue
+    const t = since(frame, CUE[w.cue]) - w.after
+    if (t <= 0) continue
+    const k = past(t / w.takes)
+    const a = away(SLAB.dome)
+    const c = Math.cos(w.to * (Math.PI / 180)), q = Math.sin(w.to * (Math.PI / 180))
+    // At `to` 0 its inner edge stands up out of the floor and its outer edge goes under.
+    lean(w.tilt * k, -a.x * c + a.y * q, -a.y * c - a.x * q)
+    lift += w.lift * k
+  }
+  if (SLAB.rides.slab === SLABS[index]!.id) {
+    const r = SLAB.rides
+    const t = since(frame, CUE[r.cue]) - r.after
+    if (t > 0) {
+      // It sets off slowly and slows as it runs aground.
+      const k = smooth(t / r.over)
+      slideX = r.x * k
+      slideY = r.y * k
+      turn = r.turn * k
     }
   }
   // 5. The fall.
@@ -164,14 +195,22 @@ export function slabPose(index: number, frame: number | null): SlabPose {
     const t = since(frame, blown.frame)
     if (t > 0) {
       if (index === blown.index) {
-        const k = past(t / f.takes)
+        // It breaks as the legs buckle and gives way for good when the belly strikes.
+        const k = 0.3 * past(t / f.takes) + 0.7 * past(since(frame, CUE.DOWN) / f.takes)
         lift -= f.sink * k
-        lean(f.tilt * k, Math.cos(own), Math.sin(own))
+        lean(f.tilt * k, f.up[0], f.up[1])
       } else {
         const a = away(SLAB.dome)
         lift += jolt(t - a.far / SLAB.dome.speed, f.jolt, f.swing, f.die)
       }
     }
+  }
+  // 5b. The belly strikes the middle slab.
+  {
+    const k = SLAB.strike
+    const t = since(frame, CUE.DOWN)
+    if (blown && index === blown.index) lift -= jolt(t, k.drive, k.swing, k.die)
+    else lift += jolt(t - away(SLAB.dome).far / k.speed, k.jolt, k.swing, k.die)
   }
   // 6. The finishing beam.
   {
@@ -179,20 +218,20 @@ export function slabPose(index: number, frame: number | null): SlabPose {
     const a = away(SLAB.dome)
     lift += jolt(since(frame, CUE.FIRE) - a.far / f.speed, f.jolt, f.swing, f.die)
   }
-  return { index, lift, tiltX: tx, tiltY: ty, pivot: m }
+  return { index, lift, tiltX: tx, tiltY: ty, pivot: m, slideX, slideY, turn }
 }
 
 // The same for the picture now being drawn: rest whenever it is not a frame of the real film.
 export const slabPoseNow = (index: number): SlabPose => slabPose(index, filmFrameNow())
 
-const turnX = new THREE.Matrix4(), turnY = new THREE.Matrix4(), move = new THREE.Matrix4()
+const turnX = new THREE.Matrix4(), turnY = new THREE.Matrix4(), turnZ = new THREE.Matrix4(), move = new THREE.Matrix4()
 
 // The pose as a matrix in the arena's own frame (x = page x - 960, y = 540 - page y, z = 0 on the floor, page px): it takes a point of the slab at rest to where the slab has carried it.
 export function slabMatrix(index: number, frame: number | null, out = new THREE.Matrix4()): THREE.Matrix4 {
   const p = slabPose(index, frame)
   const cx = p.pivot.x - PAGE.w / 2, cy = PAGE.h / 2 - p.pivot.y
-  out.makeTranslation(cx, cy, p.lift)
-  out.multiply(turnX.makeRotationX(p.tiltX)).multiply(turnY.makeRotationY(p.tiltY)).multiply(move.makeTranslation(-cx, -cy, 0))
+  out.makeTranslation(cx + p.slideX, cy - p.slideY, p.lift)
+  out.multiply(turnZ.makeRotationZ(p.turn)).multiply(turnX.makeRotationX(p.tiltX)).multiply(turnY.makeRotationY(p.tiltY)).multiply(move.makeTranslation(-cx, -cy, 0))
   return out
 }
 

@@ -1,5 +1,6 @@
 import type { BossView, ViewPoint } from '../view'
 import { hash01 } from '../../core/random'
+import { CUE, filmFrameNow } from '../film/cues'
 import { BTN, CANNON, FEET, GUN, HATCH, HIPS, HULL, LEG, PAGE_BTN, SHIELD } from './numbers'
 
 // The pose of every part as plain numbers, a pure function of the view and a seed. No three.js here, so the tests read it in Node.
@@ -200,23 +201,23 @@ export function footAt(i: number, x: number, y: number, yaw: number, o: LookOpti
 }
 
 // Two links from the hip to the ankle. The knee is found in the upright plane through both and then leaned to one side about the line between them, so the leg reads bent from above.
-function legIk(hip: [number, number, number], foot: [number, number, number], lean: number): { knee: [number, number, number]; yaw: number; up: number; yaw2: number; down: number } {
+export function legIk(hip: [number, number, number], foot: [number, number, number], lean: number, A: number = LEG.a, B: number = LEG.b): { knee: [number, number, number]; yaw: number; up: number; yaw2: number; down: number } {
   const ankle: [number, number, number] = [foot[0], foot[1], foot[2] + LEG.ankle]
   const dx = ankle[0] - hip[0]
   const dy = ankle[1] - hip[1]
   const dz = ankle[2] - hip[2]
   const d = Math.max(1, Math.hypot(dx, dy))
   const full = Math.max(1, Math.hypot(d, dz))
-  const D = Math.min(LEG.a + LEG.b - 2, Math.max(Math.abs(LEG.a - LEG.b) + 2, full))
+  const D = Math.min(A + B - 2, Math.max(Math.abs(A - B) + 2, full))
   const ax: [number, number, number] = [dx / full, dy / full, dz / full]
-  const inner = Math.acos(Math.min(1, Math.max(-1, (LEG.a * LEG.a + D * D - LEG.b * LEG.b) / (2 * LEG.a * D))))
+  const inner = Math.acos(Math.min(1, Math.max(-1, (A * A + D * D - B * B) / (2 * A * D))))
   // The upright direction square to the line, and the level one square to both.
   const hx = dx / d
   const hy = dy / d
   const up0: [number, number, number] = [-hx * ax[2], -hy * ax[2], d / full]
   const side: [number, number, number] = [ax[1] * up0[2] - ax[2] * up0[1], ax[2] * up0[0] - ax[0] * up0[2], ax[0] * up0[1] - ax[1] * up0[0]]
-  const along = LEG.a * Math.cos(inner)
-  const off = LEG.a * Math.sin(inner)
+  const along = A * Math.cos(inner)
+  const off = A * Math.sin(inner)
   const c = Math.cos(lean)
   const sn = Math.sin(lean)
   const knee: [number, number, number] = [
@@ -397,7 +398,7 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
   }
 
   return {
-    x: wx, y: wy, shown: f > 0 || view.phase !== 'form', body, hull,
+    x: wx, y: wy, shown: f > 0 || view.phase !== 'form' || filmFrameNow() !== null, body, hull,
     button: { z: buttonZ, sx: sx * (1 - PRESS.squash * fist), sy: sy * (1 - PRESS.squash * fist), jx, jy, glow: bump(f, 0, FORM.launch + 0.02) },
     wings: [wingA, wingB],
     hatch: { x: HATCH.cx - HATCH.slide * hatchOpen, z: HATCH.top + 7 * bump(t, TURRET.hatch[0], TURRET.hatch[0] + 0.06) + (hatchOpen > 0 ? 3 * hatchOpen : 0), seam: 1.4 + 3 * bump(t, 0, 0.2) + 0.6 * Math.sin(now * 3) * 0.3, gone: off },
@@ -432,7 +433,9 @@ export function weakOf(view: BossView): { x: number; y: number } {
   return { x: b.x + Math.cos(b.heading) * back, y: b.y + Math.sin(b.heading) * back }
 }
 
-export const wordAt = (view: BossView, o: LookOptions = DEFAULTS): Pose['word'] => poseOf(view, o).word
+export const RISEN = { from: 70 } as const
+export const wordOwn = (): boolean => filmFrameNow() !== null
+export const wordAt = (view: BossView, o: LookOptions = DEFAULTS): Pose['word'] => { const w = poseOf(view, o).word; return wordOwn() ? { ...w, show: false } : w }
 
 // His size in the fight, page px, measured in the targets and scaled.
 export const SIZE = {
