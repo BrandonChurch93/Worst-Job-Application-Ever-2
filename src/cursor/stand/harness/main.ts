@@ -21,7 +21,7 @@ export interface Ask {
   // What the camera frames, page px: a box seen from straight above, or 'front' for the figure seen at a right angle to its own plane, as the pose sheet shows it.
   // Or `az`, `el`: the hands seen from round the page's own upright (radians from the page's lower side toward +x) and that far above the ground. `bare`: the light of the finish is not drawn, so the hands show.
   // Or `turn`: the hands seen from that far round the figure's upright (radians from the front, toward +x), `lift` radians above level, from `far` px.
-  cam?: { x: number; y: number; w: number; h: number } | { turn: number; lift?: number; far?: number } | { az: number; el: number; far?: number; fov?: number } | 'front' | null
+  cam?: { x: number; y: number; w: number; h: number } | { turn: number; lift?: number; far?: number; fov?: number } | { az: number; el: number; far?: number; fov?: number } | 'front' | null
   // The fallen boss: where, and how far gone (0 whole, 1 only the button). Left out: no boss.
   boss?: { x: number; y: number; heading?: number; gone?: number } | null
   arena?: boolean
@@ -97,7 +97,7 @@ function camera(a: Ask): CameraPose {
     const ct = Math.cos(a.cam.turn) * Math.cos(el)
     const st = Math.sin(a.cam.turn) * Math.cos(el)
     const far = a.cam.far ?? 1000
-    return { eye: [m.x - 960 + st * far, 540 - m.y + (-sn * ct + c * Math.sin(el)) * far, m.z + (c * ct + sn * Math.sin(el)) * far], target: [m.x - 960, 540 - m.y, m.z], fov: 20, up: [0, c, sn] }
+    return { eye: [m.x - 960 + st * far, 540 - m.y + (-sn * ct + c * Math.sin(el)) * far, m.z + (c * ct + sn * Math.sin(el)) * far], target: [m.x - 960, 540 - m.y, m.z], fov: a.cam.fov ?? 20, up: [0, c, sn] }
   }
   if (a.cam !== 'front') return frameBox(a.cam)
   const big = a.input.scale ?? SCALE
