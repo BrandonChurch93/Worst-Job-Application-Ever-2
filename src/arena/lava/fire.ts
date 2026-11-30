@@ -107,23 +107,25 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         float open = lavaFbm( vAt / 300.0 - drift / 400.0 + 5.0 + vec2( uTime * 0.11, - uTime * 0.07 ) );
         // Under the boss, in the middle of the floor, the crust is thinner and the lava hotter.
         float mid = 1.0 - smoothstep( 150.0, 470.0, length( vAt ) );
-        float vent = smoothstep( 0.58 - 0.16 * mid, 0.8 - 0.1 * mid, open );
-        // Plates of three sizes: large and dark far from a vent, small and bright near one.
-        float idL, idM, idS;
-        float gL = lavaPlates( q / ( uPlate * 2.1 ), idL ) * 2.1;
-        float gM = lavaPlates( ( q + 70.0 ) / uPlate, idM );
-        float gS = lavaPlates( ( q + 130.0 ) / ( uPlate * 0.36 ), idS ) * 0.36;
-        float near = vent + ( idL - 0.5 ) * 0.45;
+        float vent = smoothstep( 0.56 - 0.1 * mid, 0.82 - 0.06 * mid, open );
+        // Plates of crust: large, of uneven size, broken once more only at a vent. Bright seams only where a vent is near;
+        // far from one the seam is a dull red hairline and the plates are near black.
+        float idL, idM;
+        float gL = lavaPlates( q / ( uPlate * 2.1 ), idL ) * uPlate * 2.1;
+        float gM = lavaPlates( ( q + 70.0 ) / uPlate, idM ) * uPlate;
         float d = gL;
         float id = idL;
-        if ( near > 0.2 ) { d = min( d, gM ); id = fract( idL + idM ); }
-        if ( near > 0.6 ) { d = min( d, gS ); id = fract( id + idS ); }
-        float crack = smoothstep( 0.012 + 0.07 * vent, 0.0, d );
-        float bare = smoothstep( 0.78, 0.97, vent + 0.2 * ( id - 0.5 ) ) * ( 0.4 + 0.6 * lavaFbm( ( vAt + drift * 3.0 ) / vec2( 90.0, 26.0 ) ) );
-        float heat = max( crack * ( 0.3 + 0.5 * vent ), bare * ( 0.5 + 0.3 * lavaFbm( vAt / 40.0 + drift / 30.0 ) ) ) + ( 0.02 + 0.09 * id ) * ( 1.0 - crack );
+        if ( vent + ( idL - 0.5 ) * 0.45 > 0.55 ) { d = min( d, gM ); id = fract( idL + idM ); }
+        float wide = ( 0.9 + 13.0 * vent * vent ) * ( 0.55 + 0.9 * lavaNoise( q / 90.0 + 2.0 ) );
+        float crack = 1.0 - smoothstep( wide * 0.4, wide, d );
+        float edgeGlow = exp( - max( d - wide, 0.0 ) / ( 5.0 + 12.0 * vent ) );
+        float bare = smoothstep( 0.8, 0.97, vent + 0.2 * ( id - 0.5 ) ) * ( 0.4 + 0.6 * lavaFbm( ( vAt + drift * 3.0 ) / vec2( 90.0, 26.0 ) ) );
+        float plate = 0.015 + 0.05 * id + ( 0.08 + 0.3 * vent ) * edgeGlow * ( 0.25 + 0.75 * vent );
+        float heat = max( max( crack * ( 0.18 + 0.8 * vent ), bare * ( 0.6 + 0.3 * lavaFbm( vAt / 40.0 + drift / 30.0 ) ) ), plate );
         heat = max( heat, lavaBubbles( q, uTime ) * ( 0.25 + 0.75 * vent ) );
         heat *= 1.0 - 0.55 * uCool;
-        vec3 c = lavaRamp( clamp( heat, 0.0, 0.93 ) ) * ( 0.62 + 0.38 * uRoom );
+        vec3 c = lavaRamp( clamp( heat, 0.0, 1.0 ) ) * ( 0.62 + 0.38 * uRoom );
+        c += vec3( 0.0, 0.2, 0.55 ) * smoothstep( 0.88, 1.0, heat );
         gl_FragColor = vec4( c, 1.0 );
       }`,
     toneMapped: false,
