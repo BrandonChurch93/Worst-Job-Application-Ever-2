@@ -3,7 +3,7 @@ import type { BossView } from '../view'
 import type { Emitter } from '../../real/types'
 import { hash01 } from '../../core/random'
 import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
-import { FALL, FORM, GONE, K, LEFT, TIMES, bigMuzzleOf, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
+import { FALL, FORM, GONE, K, LEFT, TAIL, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
 import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate } from './kit'
 import { mayWait } from '../slices'
 
@@ -174,6 +174,10 @@ function chunkGeo(): THREE.BufferGeometry {
 // Scraps in the finishing blast: seconds each is seen, page px a second down the beam, page px to the side.
 const CRACKS = { least: 0.7, most: 1.3, gone: [0.12, 0.42] }
 const SCRAP = { life: 0.75 }
+// The white flash at the hull's break: held small, short and low so the hull's parts are seen as they go.
+const CORE = { seconds: 0.08, size: 170, z: 40, strong: 1.3 } as const
+// Plates the beam strips from the hull from the strike until it comes apart: how long one is carried, the px a second it leaves with and gathers each second, the px over the ground it rides at.
+const STRIP = { life: 0.7, speed: [260, 2400], high: [26, 120] } as const
 const COUNTS = { low: { chunks: 10, puffs: 40, lamps: 2 }, medium: { chunks: 18, puffs: 90, lamps: 5 }, high: { chunks: 26, puffs: 150, lamps: 8 }, film: { chunks: 26, puffs: 150, lamps: 10 } }
 
 export function makeFx(o: LookOptions, level0: Level): Fx {
@@ -205,10 +209,10 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   const bars = new Sprites(96, tex.bar, true, 52)
   const chunks = new Bits(64, chunkGeo(), kit.ceramic, true)
   chunks.mesh.userData.endsAtSlab = true
-  const shards = new Bits(24, new THREE.TetrahedronGeometry(1, 0), kit.glassEdge, true)
+  const shards = new Bits(40, new THREE.TetrahedronGeometry(1, 0), kit.glassEdge, true)
   const ballMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 0.36, 0.05) })
   const balls = new Bits(96, new THREE.IcosahedronGeometry(1, 2), ballMat, true)
-  const scraps = new Bits(128, new THREE.CylinderGeometry(1, 1, 0.3, 3).rotateX(Math.PI / 2), kit.scorched, true)
+  const scraps = new Bits(176, new THREE.CylinderGeometry(1, 1, 0.3, 3).rotateX(Math.PI / 2), kit.scorched, true)
   balls.mesh.receiveShadow = false
 
   // The ground he breaks: the socket and the cracks where he lands.
@@ -566,6 +570,10 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
 
     // What is thrown off at the body's middle lies over the Submit button, which must stay readable as the thing left behind: it is drawn at this share.
     const OVER_BUTTON = 0.25
+    // What is left: the glow at a piece's torn end holds for `hold` seconds after it left and is dark `cool` seconds later, `end` is how far from its middle that end lies, in px, `ember` the seconds between two embers of one piece.
+    const WRECK = { hold: 0.5, cool: 1.5, ember: 0.28, end: 30 }
+    // A blow: for how many seconds the place a piece is torn from flashes white, and how large by kind, px.
+    const BLOW = { seconds: 0.055, size: { shield: 420, wing: 300, gun: 240, bay: 240, leg: 200, plate: 170 } }
     // The finishing blast: the beam and its light are drawn by the finish; here only what his own parts throw off as they are torn away, and the smoke of what is left.
     if (p.shown && p.gone > 0 && p.gone < 1) {
       const age = p.gone * TIMES.gone
@@ -582,11 +590,102 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         sparks(x, y, 90, a, 9, 1300 + id * 17, 520, 0.4, HOT, 2.4 * thin, dir, 1.2)
         burst(x, y, 70, a, 4, 1400 + id * 13, 150, 26, 0.5, SOOT, 0.45, 8)
       }
-      pop(GONE.shield[0], 330, 0, 0, 90)
+      pop(GONE.shield[0], 330, 0, 0, 150)
       GONE.wings.forEach((r, i) => pop(r[0], 0, (i === 0 ? 1 : -1) * 200, 1 + i, 110))
+      GONE.peel.forEach((r, i) => pop(r[1], 120, i === 1 ? -90 : 90, 11 + i, 80))
       GONE.guns.forEach((r, i) => pop(r[0], GUN.x, (i === 0 ? 1 : -1) * GUN.y, 3 + i, 80))
+      pop(GONE.bay[0], HATCH.cx, 0, 10, 110)
       GONE.legs.forEach((r, i) => pop(r[0], HIPS[i]![0], HIPS[i]![1], 5 + i, 100))
-      pop(GONE.hull[0], 0, 0, 9, 150, OVER_BUTTON)
+      // The shield: its frame flares from the first moment of the blast, and at the first break it bursts into shards that go down the beam.
+      const [hx3, hy3] = fromBody(p, SHIELD.mid - 60, 0)
+      const flare = lin(p.gone, 0, GONE.shield[0])
+      if (flare < 1) {
+        const beat = 0.8 + 0.2 * Math.sin(now * 46)
+        flash(hx3, hy3, 96, 90 + 150 * flare, [1, 0.74, 0.36], (0.5 + 1.6 * flare * flare) * beat)
+        for (let i = -2; i <= 2; i++) { const [gx, gy] = fromBody(p, SHIELD.mid - 60 - 26 * Math.abs(i), i * 82); glow.add(gx, gy, 92, 56 + 40 * flare, 56 + 40 * flare, 0, [1, 0.86, 0.6], (0.4 + 1.5 * flare) * beat) }
+      }
+      const sa = age - GONE.shield[0] * TIMES.gone
+      if (sa >= 0 && sa < 1.2) {
+        if (sa < 0.12) flash(hx3, hy3, 110, 300 * (1.3 - sa / 0.12), [1, 0.92, 0.8], 3 * (1 - sa / 0.12))
+        for (let i = 0; i < 14; i++) {
+          const f = flight(sa, 1, 260 + 420 * rnd(i, 141), 150, 3)
+          if (f.down && f.rest >= 1) continue
+          const along = (700 + 900 * rnd(i, 142)) * f.run
+          const across = (rnd(i, 143) - 0.5) * 2 * (60 + 420 * f.run)
+          const size = 7 + 12 * rnd(i, 144)
+          const spin = f.run * (6 + 10 * rnd(i, 145))
+          shards.add(hx3 + p.blow[0] * along - p.blow[1] * across, hy3 + p.blow[1] * along + p.blow[0] * across, f.z * K, size, size * 0.6, f.down ? 1 : size * 0.22, spin, spin * 0.7, rnd(i, 146) * 6.28)
+        }
+      }
+    }
+    // The thrown pieces: each glows with its heat, the guns and the cannon's mount trail smoke as they tumble, and what comes to lie has a molten glow that dies, a thread of smoke and a few embers.
+    if (p.shown && p.gone > 0) {
+      // The core: a white flash, a ring of pressure along the ground and a column of sparks.
+      const [cx3, cy3] = fromBody(p, 0, 0)
+      const ca = (p.gone - GONE.hull[0]) * THROW.seconds + p.after
+      if (ca >= 0) {
+        if (ca < CORE.seconds) flash(cx3, cy3, CORE.z, CORE.size * (1.25 - ca / CORE.seconds), [1, 1, 1], CORE.strong * (1 - ca / CORE.seconds))
+        if (ca < 0.45) {
+          const r = 160 + 1100 * outCubic(ca / 0.45)
+          rings.add(cx3, cy3, 4, r, r, 0, [0.62, 0.8, 1], 0.3 * (1 - ca / 0.45))
+          rings.add(cx3, cy3, 60, r * 0.6, r * 0.6, 0, [1, 0.8, 0.5], 0.2 * (1 - ca / 0.45))
+        }
+        for (let i = 0; i < 26; i++) {
+          const life = 0.35 + 0.5 * rnd(i, 151)
+          if (ca >= life) continue
+          const u = ca / life
+          const a = rnd(i, 152) * 6.28
+          const d = (10 + 50 * rnd(i, 153)) * u
+          const z = 30 + (380 + 520 * rnd(i, 154)) * ca - 420 * ca * ca
+          glow.add(cx3 + Math.cos(a) * d, cy3 + Math.sin(a) * d, z, 9 + 10 * rnd(i, 155), 9 + 10 * rnd(i, 155), 0, i % 3 === 0 ? [1, 1, 1] : HOT, 2.6 * (1 - u))
+        }
+      }
+      p.pieces.forEach((q, i) => {
+        if (q.heat > 0.02 && q.t <= 0) {
+          const c: [number, number, number] = [1, 0.3 + 0.6 * q.heat, 0.08 + 0.7 * q.heat * q.heat]
+          const size = q.kind === 'plate' || q.kind === 'wing' ? 150 : 110
+          glow.add(q.x, q.y, q.z + 14, size * (0.6 + 0.4 * q.heat), size * (0.6 + 0.4 * q.heat), 0, c, (q.t <= 0 ? 0.9 : 0.6) * q.heat)
+        }
+        if (q.t <= 0) return
+        const cold = q.kind === 'gun' || q.kind === 'bay' || q.kind === 'leg'
+        if (q.t < BLOW.seconds) flash(q.x, q.y, q.z + 24, BLOW.size[q.kind] * (1.2 - 0.4 * (q.t / BLOW.seconds)), [1, 1, 1], 2.4 * (1 - 0.5 * (q.t / BLOW.seconds)))
+        if (q.rest < 1) {
+          if (cold) for (let n = 0; n < q.tail.length; n += 3) {
+            const u = (n / 3 + 1) / (TAIL.count + 1)
+            smoke.add(q.tail[n]!, q.tail[n + 1]!, q.tail[n + 2]! + 6, 34 + 60 * u, 30 + 50 * u, rnd(i, 160 + n) * 6.28, SOOT, 0.6 * (1 - u) * (1 - q.rest))
+          }
+          const last = q.tail.length - 3
+          if (last >= 0) bars.add((q.x + q.tail[last]!) / 2, (q.y + q.tail[last + 1]!) / 2, q.z + 4, Math.hypot(q.x - q.tail[last]!, q.y - q.tail[last + 1]!) + 12, cold ? 6 : 9, Math.atan2(q.y - q.tail[last + 1]!, q.x - q.tail[last]!), ORANGE, 1.4 * (1 - q.rest))
+          if (q.heat > 0.02) {
+            const far0 = Math.hypot(cx3 - q.x, cy3 - q.y) || 1
+            glow.add(q.x + ((cx3 - q.x) / far0) * WRECK.end, q.y + ((cy3 - q.y) / far0) * WRECK.end, q.z + 8, cold ? 44 : 64, cold ? 30 : 40, 1.1 + i, cold ? [1, 0.6, 0.22] : [1, 0.78, 0.5], 1.3 * q.heat * (1 - q.rest))
+          }
+        }
+        if (!q.out && q.rest > 0) {
+          const warm = clamp01(1 - (q.t - WRECK.hold) / WRECK.cool)
+          const cool = warm * warm
+          const dx = cx3 - q.x
+          const dy = cy3 - q.y
+          const far = Math.hypot(dx, dy) || 1
+          const [ux3, uy3] = p.blow
+          const dir3 = Math.atan2(uy3, ux3)
+          // It glows only where it was torn off, at the end that points back to the body, and that goes dark.
+          glow.add(q.x + (dx / far) * WRECK.end, q.y + (dy / far) * WRECK.end, q.z + 8, 40, 28, 1.1 + i, [1, 0.6, 0.22], 1.1 * cool * q.rest)
+          // A burn on the ground under it and a little soot over the end of it that faced the blast.
+          soft.add(q.x - ux3 * 14, q.y - uy3 * 14, 0.6, 200, 136, dir3 + i, SOOT, 0.5 * q.rest)
+          soft.add(q.x - ux3 * 34, q.y - uy3 * 34, q.z + 12, 70, 50, dir3 + 0.4 * i, SOOT, 0.24 * q.rest)
+          plume(q.x, q.y, q.z + 8, now + i * 0.37, 0.16, 2.6, 170 + i, 13, STEAM, 0.42 * q.rest, 5, 26)
+          const tick = Math.floor(now / WRECK.ember)
+          for (let k = tick; k > tick - 5; k--) {
+            const a = now - k * WRECK.ember
+            const life = 0.9 + 0.7 * rnd(k + i * 31, 171)
+            if (a >= life) continue
+            const u = a / life
+            const sway = Math.sin(a * 5 + k) * 6
+            glow.add(q.x + (rnd(k + i * 31, 172) - 0.5) * 50 + sway, q.y + (rnd(k + i * 31, 173) - 0.5) * 36, q.z + 6 + 70 * a, 5, 5, 0, [1, 0.6, 0.2], 1.6 * (1 - u) * (0.25 + 0.75 * cool) * q.rest)
+          }
+        }
+      })
     }
     // Small burnt shards torn off all through the blast: each is thrown down the beam, fans out as it goes, lands and stays, flat or half sunk. And soot on the ground and on the side of each large piece that faced the blast.
     if (p.shown && p.gone > 0) {
@@ -612,6 +711,18 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         const fly = (1 - e) * 9
         scraps.add(cx3 + ux * fx + uy * fy, cy3 + uy * fx - ux * fy, z, size * (1 + rnd(i, 89)), size * (0.45 + 0.5 * rnd(i, 90)), size * 0.5, (sunk ? (rnd(i, 91) - 0.5) * 1.1 : (rnd(i, 91) - 0.5) * 0.2) + fly * (rnd(i, 92) - 0.5), (sunk ? (rnd(i, 93) - 0.5) * 0.9 : 0) + fly * (rnd(i, 94) - 0.5), rnd(i, 95) * 6.28 + fly * 0.5)
       }
+      for (let i = 0; i < n.chunks * 2; i++) {
+        const a = age - (0.012 + (GONE.hull[0] - 0.012) * rnd(i, 140)) * TIMES.gone
+        if (a < 0 || a >= STRIP.life) continue
+        const u = a / STRIP.life
+        const [x0, y0] = fromBody(p, (rnd(i, 141) - 0.5) * 520, (rnd(i, 142) - 0.5) * 360)
+        const run = STRIP.speed[0] * a + STRIP.speed[1] * a * a
+        const drift = (rnd(i, 143) - 0.5) * 70 * u
+        const size = (7 + 17 * rnd(i, 144)) * (1 - smooth(lin(u, 0.7, 1)))
+        const z = STRIP.high[0] + (STRIP.high[1] - STRIP.high[0]) * rnd(i, 145) * Math.sqrt(u)
+        const turn = a * (5 + 9 * rnd(i, 146))
+        scraps.add(x0 + ux * run + uy * drift, y0 + uy * run - ux * drift, z, size, size * (0.5 + 0.4 * rnd(i, 147)), size * 0.35, turn * (rnd(i, 148) - 0.5) * 2, turn, rnd(i, 149) * 6.28 + turn * 0.4)
+      }
       const soot = (along: number, across: number, size: number, k: number): void => {
         if (k <= 0) return
         const ax = along - size * 0.34
@@ -627,6 +738,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       const sx3 = p.x + 22
       const sy3 = p.y + 14
       plume(sx3, sy3, 30, now, 0.06, 3.8, 41, 27, STEAM, 0.62 * rise, 9, 38)
+      glow.add(p.x, p.y, 1.5, 330, 170, 0, [1, 0.46, 0.16], (0.34 + 0.06 * Math.sin(now * 2.2)) * rise)
       plume(sx3 - 18, sy3 + 2, 30, now + 0.7, 0.09, 3.4, 42, 20, STEAM, 0.48 * rise, 4, 34)
       const lie = LEFT.lie[0]
       plume(p.x + lie[0], p.y - lie[1], 20, now + 0.3, 0.2, 2, 43, 10, STEAM, 0.3 * rise, 4, 22)

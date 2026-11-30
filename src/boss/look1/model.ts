@@ -440,6 +440,11 @@ export function buildModel(): Model {
     return g
   }
   const left = [claw, bent, bolt(), bolt()]
+  // The torn material is first worn in the blast: one hidden piece wears it from the start, so that its program is made in the warm-up with the rest and not at the first break.
+  const ahead = bolt()
+  ahead.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = kit.torn })
+  ahead.visible = false
+  body.add(ahead)
   for (const g of left) { g.rotation.order = 'ZYX'; g.visible = false }
 
   return { plates, rim, left, body, hull, wings, button, hatch, seam, bay, shield, shieldGlass, shieldEdge, shieldGlassB, shieldEdgeB, shieldStub, crackB, lids, slab, hatchSeam, damage: [d1, d2, d3], own: [seam, window, bore, slits, heat, weak, ember], guns, legs, cannon: { carriage, root, ribs, sleeve, barrel, window, bore, slits, heat }, weak }

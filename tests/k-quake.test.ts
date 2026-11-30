@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+import { QUAKE, cracks, quakeNow, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
+import { finishState, type FinishInput } from '../src/boss/finish/acting'
+
+const now = (o: Partial<QuakeNow>): QuakeNow => ({ k: 1, t: 2, beat: 9, fired: -1, aim: 0, x: 440, y: 650, echo: false, dim: 0, over: -1, ...o })
+const input = (time: number, o: Partial<FinishInput> = {}): FinishInput => ({ time, arrow: { x: 440, y: 650 }, marks: { arms: 10, charge: 10.15, thrust: 12.25, fire: 12.85, end: 16.3 }, charge: 0.6, shot: 1, target: { x: 900, y: 650 }, ...o })
+
+describe('the ground under the charge', () => {
+  it('is the same every time it is made', () => {
+    expect(cracks()).toEqual(cracks())
+    expect(rocks()).toEqual(rocks())
+  })
+
+  it('cracks run out from under the feet and branch', () => {
+    const all = cracks()
+    expect(all.filter((s) => s.kind === 0 && Math.hypot(s.x0, s.y0) < 41).length).toBeGreaterThanOrEqual(QUAKE.rays)
+    expect(all.length).toBeGreaterThan(QUAKE.rays * 8)
+    for (const s of all) expect(Math.hypot(s.x1, s.y1)).toBeLessThan(QUAKE.reach[1] * 1.6)
+  })
+
+  it('lifts nothing at an empty charge and every fist and slab at a full one', () => {
+    for (const r of rocks()) {
+      expect(rockAt(r, now({ k: 0 })).lift).toBe(0)
+      if (r.kind > 0) expect(rockAt(r, now({ k: 1 })).lift).toBe(1)
+    }
+  })
+
+  it('lifts each rock further as the charge builds', () => {
+    for (const r of rocks()) {
+      let last = 0
+      for (let k = 0; k <= 1.0001; k += 0.05) {
+        const lift = rockAt(r, now({ k })).lift
+        expect(lift).toBeGreaterThanOrEqual(last)
+        last = lift
+      }
+    }
+  })
+
+  it('at the fire the rocks in the beam are gone, the rest land clear of the way to the button and stay', () => {
+    let gone = 0
+    for (const r of rocks()) {
+      const a = rockAt(r, now({ fired: 4, t: 6 }))
+      const b = rockAt(r, now({ fired: 9, t: 11 }))
+      if (a.scale === 0) {
+        gone++
+        continue
+      }
+      expect(a.z).toBeCloseTo(r.size[2] * 0.8, 6)
+      expect([b.x, b.y, b.z]).toEqual([a.x, a.y, a.z])
+      expect(a.x > 24 && Math.abs(a.y) < QUAKE.way).toBe(false)
+    }
+    expect(gone).toBeGreaterThan(0)
+  })
+
+  it('is quiet before the charge, on while it builds, and dims after the beam', () => {
+    const at = (time: number, o: Partial<FinishInput> = {}): QuakeNow | null => { const i = input(time, o); return quakeNow(i, finishState(i)) }
+    expect(at(10.05)).toBeNull()
+    const building = at(11.5)!
+    expect(building.k).toBe(0.6)
+    expect(building.fired).toBe(-1)
+    expect(building.beat).toBeCloseTo(1.35, 6)
+    const after = at(18)!
+    expect(after.k).toBe(1)
+    expect(after.fired).toBeGreaterThan(5)
+    expect(after.dim).toBeGreaterThan(0.4)
+  })
+})

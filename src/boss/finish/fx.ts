@@ -7,7 +7,8 @@ import type { Emitter } from '../../real/types'
 import { STAND, tilt, type StandPose } from '../../cursor/stand/rig'
 import type { Fx } from './acting'
 import { CAMERA } from '../tune'
-import { look } from '../../post/look'
+import { look, room } from '../../post/look'
+import { beamHit, headOf, LAND, makeTube, TONGUE } from './tube'
 
 export type Level = 'low' | 'medium' | 'high' | null
 
@@ -21,6 +22,8 @@ export interface FinishFx {
 
 const GOLD: [number, number, number] = [1, 0.66, 0.2]
 const COLD: [number, number, number] = [0.72, 0.86, 1]
+// The pressure ring on the ground at the hands when the beam leaves them: how long it runs, how wide it gets in the figure's own px, how high it lies. `hit`: how many times wider the second ring is, where the head strikes.
+const PRESSURE = { seconds: 0.5, size: 560, z: 0.9, hit: 1.5 } as const
 const SEED = 4107
 
 // How many pieces each level draws: flame tongues round the figure, flames of the ring, puffs.
@@ -109,10 +112,10 @@ function flameStuff(): THREE.ShaderMaterial {
 function glowStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...add,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uBurst: { value: 0 }, uRing: { value: 1 }, uCrackle: { value: 0 }, uDark: { value: 0 }, uWide: { value: new THREE.Vector4(1, 1, 0, 0) } },
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uBurst: { value: 0 }, uRing: { value: 1 }, uCrackle: { value: 0 }, uDark: { value: 0 }, uCold: { value: 0 }, uWide: { value: new THREE.Vector4(1, 1, 0, 0) } },
     vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime; uniform float uK; uniform float uBurst; uniform float uRing; uniform float uCrackle; uniform float uDark; uniform vec4 uWide;
+      uniform float uTime; uniform float uK; uniform float uBurst; uniform float uRing; uniform float uCrackle; uniform float uDark; uniform float uCold; uniform vec4 uWide;
       varying vec2 vUv;
       ${NOISE}
       void main() {
@@ -128,7 +131,7 @@ function glowStuff(): THREE.ShaderMaterial {
         float jump = floor(uTime * 15.0);
         float field = fbm(p * 3.4 + jump * 7.31);
         // The crackle keeps off the figure: it jumps round it, thin.
-        float arcs = smoothstep(0.022, 0.0, abs(field - 0.5)) * 1.0 * smoothstep(0.4, 0.62, r) * smoothstep(0.98, 0.7, r) * (0.55 + 0.45 * h21(vec2(jump, 3.0))) * uCrackle;
+        float arcs = smoothstep(0.022, 0.0, abs(field - 0.5)) * 1.0 * smoothstep(0.4, 0.62, r) * smoothstep(0.98, 0.7, r) * (0.55 + 0.45 * h21(vec2(jump, 3.0))) * uCrackle * (1.0 - 0.67 * uCold);
         // While it charges and fires the ground behind the figure is darker, not brighter: a white face does not read on gold light laid over a white page.
         float shade = exp(-r * r * 3.6) * uDark;
         float bright = min(0.85, ((ring * (1.0 - uBurst) + pool * (1.0 - uDark)) * uK + arcs) * smoothstep(1.0, 0.75, r));
@@ -140,7 +143,8 @@ function glowStuff(): THREE.ShaderMaterial {
         float hot = exp(-r * r * 7.0) * 0.42 * min(1.0, uK) * uRing * (1.0 - uBurst);
         if (max(a, max(halo, hot)) < 0.002) discard;
         vec3 col = mix(mix(vec3(1.5, 0.72, 0.1), vec3(1.9, 1.3, 0.4), clamp(ring, 0.0, 1.0)), vec3(2.4, 1.25, 0.1), clamp(arcs * 1.6, 0.0, 1.0));
-        col = mix(vec3(0.3, 0.17, 0.06), col, clamp(bright / max(a, 1e-4), 0.0, 1.0));
+        col = mix(col, vec3(0.8, 1.25, 2.2), uCold);
+        col = mix(mix(vec3(0.3, 0.17, 0.06), vec3(0.08, 0.1, 0.14), uCold), col, clamp(bright / max(a, 1e-4), 0.0, 1.0));
         float lit = 1.0 - (1.0 - halo) * (1.0 - hot);
         vec3 light = (vec3(2.0, 1.6, 0.9) * halo + vec3(2.4, 2.0, 1.1) * hot) / max(halo + hot, 1e-4);
         float all = 1.0 - (1.0 - a) * (1.0 - lit);
@@ -170,15 +174,19 @@ function duskStuff(): THREE.ShaderMaterial {
   })
 }
 
+// Half the room between the two palms and inside the fingers, in the figure's own px: the white middle of the ball is no larger.
+const CAGE = 9
+// px behind the beam's root, away from a low lens, at which the fire's flare stands: the hands are in front of it and hide it.
+const FLARE_BACK = 34
+
 function ballStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...add,
-    depthTest: false,
-    uniforms: { uTime: { value: 0 }, uGlow: { value: 0 }, uCore: { value: 0.2 }, uAim: { value: new THREE.Vector2(1, 0) }, uRays: { value: 1 }, uSize: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uGlow: { value: 0 }, uCore: { value: 0.2 }, uHalo: { value: 0.2 }, uAim: { value: new THREE.Vector2(1, 0) }, uRays: { value: 1 }, uSize: { value: 1 }, uWarm: { value: 0 } },
     // It faces whoever looks at it.
     vertexShader: /* glsl */ `uniform float uSize; varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0) + vec4(position.xy * uSize, 0.0, 0.0)); }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime; uniform float uGlow; uniform float uCore; uniform vec2 uAim; uniform float uRays;
+      uniform float uTime; uniform float uGlow; uniform float uCore; uniform float uHalo; uniform vec2 uAim; uniform float uRays; uniform float uWarm;
       varying vec2 vUv;
       ${NOISE}
       void main() {
@@ -187,14 +195,14 @@ function ballStuff(): THREE.ShaderMaterial {
         vec2 d = p / max(r, 1e-4);
         float core = smoothstep(uCore, uCore * 0.6, r);
         float rim = smoothstep(uCore * 1.5, uCore * 0.9, r);
-        float halo = exp(-r * r / (uCore * uCore * 5.0));
+        float halo = exp(-r * r / (uHalo * uHalo * 5.0));
         // Thin streaks that leave the ball, more of them the way it will go.
         float thin = pow(vn(d * 7.0 + uTime * vec2(1.3, -0.9)), 9.0) * 1.6 + pow(vn(d * 19.0 - uTime * vec2(0.8, 1.7) + 4.0), 12.0) * 1.4;
         float fore = 0.45 + 0.55 * smoothstep(-0.4, 0.9, dot(d, uAim));
         float run = fract(r * 1.6 - uTime * 1.9 + vn(d * 5.0) * 2.0);
         float rays = thin * fore * smoothstep(1.0, 0.3, r) * smoothstep(uCore * 0.8, uCore * 1.6, r) * (0.5 + 0.5 * run) * uRays;
-        vec3 blue = vec3(0.34, 0.62, 1.0);
-        vec3 col = mix(mix(blue * 1.25, vec3(0.75, 0.9, 1.3), clamp(rim + rays * 2.0, 0.0, 1.0)), vec3(2.3), core);
+        vec3 blue = mix(vec3(0.34, 0.62, 1.0), vec3(1.0, 0.6, 0.14), uWarm);
+        vec3 col = mix(mix(blue * 1.25, mix(vec3(0.75, 0.9, 1.3), vec3(1.5, 1.2, 0.7), uWarm), clamp(rim + rays * 2.0, 0.0, 1.0)), vec3(2.3), core);
         float a = clamp(core + rim * 0.9 + halo * 0.4 + rays * 1.8, 0.0, 1.0) * min(1.0, uGlow) * smoothstep(1.0, 0.86, r);
         if (a < 0.002) discard;
         gl_FragColor = vec4(col, a);
@@ -203,8 +211,8 @@ function ballStuff(): THREE.ShaderMaterial {
 }
 
 // The beam's sheet: `long` px along, `wide` px to each side at the far end.
-// `core` and `glow`: half the width at the hands and what it gains for each px along, in the figure's own px.
-export const BEAM = { long: 2600, wide: 520, core: [13, 0.1], glow: [30, 0.26], speed: 4200 } as const
+// `core` and `glow`: half the width at the hands and what it gains for each px along, in the figure's own px. `lamp`: how far the light of each of its lamps reaches, px.
+export const BEAM = { long: 2600, wide: 520, core: [13, 0.1], glow: [30, 0.26], speed: 4200, lamp: 340 } as const
 
 function beamStuff(sunk = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -230,24 +238,40 @@ function beamStuff(sunk = false): THREE.ShaderMaterial {
         float head = uAge * ${BEAM.speed.toFixed(1)};
         float reach = smoothstep(head, head - 160.0, d);
         float wob = (fbm(vec2(d * 0.004 - uTime * 6.0, 1.7)) - 0.5) * 0.25;
-        float core = smoothstep(coreH * 0.7 * (1.0 + wob), coreH * 0.35, a);
-        float jump = floor(uTime * 18.0);
-        float z1 = (fbm(vec2(d * 0.012 - jump * 3.7, 9.0)) - 0.5) * 0.9 * glowH + (vn(vec2(d * 0.11, jump * 1.9)) - 0.5) * 14.0;
-        float z2 = (fbm(vec2(d * 0.015 + jump * 5.3, 4.0)) - 0.5) * 1.0 * glowH + (vn(vec2(d * 0.13, jump * 2.3 + 7.0)) - 0.5) * 16.0;
-        float lit = smoothstep(0.42, 0.6, vn(vec2(d * 0.005 + jump * 1.3, 2.0)));
-        float thinB = 2.2 + d * 0.003;
-        float bolt = max(smoothstep(thinB, 0.0, abs(y - z1)), smoothstep(thinB, 0.0, abs(y - z2)) * 0.8) * smoothstep(30.0, 90.0, d) * lit;
+        float core = smoothstep(coreH * 0.6 * (1.0 + wob), coreH * 0.26, a);
+        float edge = smoothstep(coreH * 1.5 * (1.0 + wob), coreH * 0.9, a);
+        // The body round the core is not one sheet: long ribs of light run down it and fan out with it, with darker blue between them.
+        float across = y / max(coreH, 1e-3);
+        float ribs = smoothstep(0.36, 0.7, vn(vec2(across * 7.0 + 3.0, d * 0.0035 - uTime * 12.0)) * 0.6 + vn(vec2(across * 17.0, d * 0.006 - uTime * 19.0)) * 0.4);
         float glow = exp(-yr * yr * 3.2);
+        // The sheath's bands: bright rungs that run down the beam, swept back at its edges.
+        float rung = sin(d * 0.021 - uTime * 30.0 - yn * yn * 3.4 + fbm(vec2(d * 0.006 - uTime * 5.0, 6.0)) * 2.4);
+        float bands = smoothstep(0.1, 0.9, rung) * smoothstep(1.1, 0.25, abs(yn));
+        // Two lines of sparks wind round it: bright where they pass in front, dim behind.
+        float turn = d * 0.017 - uTime * 15.0;
+        float wide = glowH * 0.82 + 5.0;
+        float thinS = 1.8 + d * 0.0025;
+        float lit1 = smoothstep(0.42, 0.7, vn(vec2(d * 0.045 - uTime * 38.0, 2.0)));
+        float lit2 = smoothstep(0.42, 0.7, vn(vec2(d * 0.045 - uTime * 38.0, 8.0)));
+        float wind = max(smoothstep(thinS, 0.0, abs(y - wide * sin(turn))) * (0.35 + 0.65 * step(0.0, cos(turn))) * lit1, smoothstep(thinS, 0.0, abs(y + wide * sin(turn + 0.6))) * (0.35 + 0.65 * step(0.0, -cos(turn + 0.6))) * lit2) * smoothstep(20.0, 80.0, d);
         // Streaks: thin lines that fan out with the beam and run along it.
         float lines = pow(vn(vec2(yn * 23.0, d * 0.003 - uTime * 9.0)), 6.0) * 2.6 + pow(vn(vec2(yn * 53.0 + 5.0, d * 0.005 - uTime * 13.0)), 8.0) * 2.8;
         float fan = pow(vn(vec2(yn * 6.0 + 11.0, d * 0.002 - uTime * 4.0)), 4.0);
         float streak = (lines * 2.2 + fan * 0.5) * smoothstep(1.25, 0.2, abs(yn));
-        vec3 blue = vec3(0.06, 0.36, 1.0);
-        vec3 col = mix(blue, vec3(0.22, 0.58, 1.35), clamp(glow * glow * 0.8, 0.0, 1.0));
+        // The bow front: while the head travels a bright arc rides before it, swept back to both sides, with a hot knot behind its tip.
+        float back = head - d;
+        float span = glowH * 1.7 + 46.0;
+        float going = smoothstep(${(BEAM.long * 1.02).toFixed(1)}, ${(BEAM.long * 0.8).toFixed(1)}, head) * step(0.0005, uAge);
+        float arc = smoothstep(20.0, 0.0, abs(back + 26.0 - y * y / span)) * smoothstep(span * 1.25, span * 0.3, a) * going;
+        float knot = exp(-(back * back * 0.35 + y * y) / (span * span * 0.2)) * step(0.0, back + 30.0) * going;
+        vec3 col = mix(vec3(0.06, 0.36, 1.0), vec3(0.22, 0.58, 1.35), clamp(glow * 1.6, 0.0, 1.0));
+        col = mix(col, vec3(0.5, 0.78, 1.6), clamp(bands * glow * 1.4, 0.0, 1.0));
         col = mix(col, vec3(0.7, 0.88, 1.5), clamp(streak, 0.0, 1.0));
-        col = mix(col, vec3(1.3, 1.6, 2.3), bolt);
-        col = mix(col, vec3(2.0), core);
-        float alpha = clamp(core + glow * 0.9 + streak * 0.85 + bolt, 0.0, 1.0) * reach * smoothstep(0.0, 14.0, d) * uOpen;
+        col = mix(col, vec3(1.3, 1.6, 2.3), wind);
+        col = mix(col, mix(vec3(0.14, 0.4, 1.45), vec3(1.05, 1.4, 2.3), ribs), edge);
+        col = mix(col, vec3(2.9, 2.9, 2.8), core);
+        col = mix(col, vec3(1.5, 1.8, 2.4), clamp(arc + knot, 0.0, 1.0));
+        float alpha = clamp(clamp(core + edge * (0.45 + 0.5 * ribs) + glow * (0.4 + 0.55 * bands) + streak * 0.85 + wind, 0.0, 1.0) * reach + arc + knot * 0.9, 0.0, 1.0) * smoothstep(0.0, 14.0, d) * uOpen;
         // The button is not the beam's to hide: the light parts round it and closes again behind.
         if (uKeep.z > 0.0) {
           vec2 q = abs(vec2(d, y * uWide) - uKeep.xy) - uKeep.zw + 12.0;
@@ -298,17 +322,46 @@ function puffStuff(): THREE.ShaderMaterial {
   })
 }
 
-function tearStuff(): THREE.ShaderMaterial {
+function tearStuff(depth = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, toneMapped: false,
-    uniforms: { uK: { value: 0 } },
+    transparent: true, depthWrite: false, depthTest: depth, toneMapped: false,
+    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uRag: { value: 0 }, uSeed: { value: 0 } },
     vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      varying vec2 vUv; uniform float uK;
+      varying vec2 vUv; uniform float uK; uniform float uCold; uniform float uRag; uniform float uSeed;
       ${NOISE}
       void main() {
         vec2 p = (vUv - 0.5) * 2.0;
         float r = length(p);
+        if (uRag < 0.0) {
+          float at = 0.2 + 0.74 * (1.0 - (1.0 - uK) * (1.0 - uK));
+          float wide = 0.2 + 0.1 * uK;
+          float wave = smoothstep(wide, 0.0, abs(r - at));
+          float grain = 0.55 + 0.45 * fbm(p * 5.0 + uK * 1.3);
+          float al = wave * wave * grain * 0.42 * (1.0 - uK * uK);
+          if (al < 0.004) discard;
+          gl_FragColor = vec4(mix(vec3(0.34, 0.4, 0.52), vec3(0.62, 0.76, 1.0), wave * (1.0 - uK)), al);
+          return;
+        }
+        if (uRag > 0.0) {
+          vec2 dir = p / max(r, 0.001);
+          float sway = vn(dir * 1.7 + uSeed);
+          float wide = vn(dir * 4.3 + uSeed * 1.7 + 9.0);
+          float grain = fbm(p * 6.0 + uSeed + uK * 1.5);
+          float mid = 0.2 + 0.66 * (1.0 - (1.0 - uK) * (1.0 - uK)) + (sway - 0.5) * 0.2;
+          float band = 0.05 + 0.16 * wide;
+          float arc = smoothstep(0.36, 0.6, vn(dir * 2.6 + uSeed * 2.3 + 4.0));
+          float heat = smoothstep(band * 0.5, 0.0, abs(r - mid)) * arc * (0.5 + 0.8 * grain);
+          float dust = smoothstep(band * 2.6, 0.0, abs(r - mid)) * (0.2 + 0.9 * grain) * (0.35 + 0.65 * arc);
+          float gone = 1.0 - uK * uK;
+          float near = smoothstep(0.5, 0.24, r);
+          vec3 hot = mix(vec3(0.8, 1.05, 1.6), vec3(1.5, 0.74, 0.22), near);
+          vec3 haze = mix(vec3(0.3, 0.36, 0.48), vec3(0.4, 0.3, 0.22), near);
+          float al = max(heat, dust * 0.6) * gone;
+          if (al < 0.004) discard;
+          gl_FragColor = vec4(mix(haze, hot, clamp(heat * 1.4, 0.0, 1.0)), al);
+          return;
+        }
         float at = 0.22 + 0.72 * (1.0 - (1.0 - uK) * (1.0 - uK));
         float thick = 0.11 * (1.0 - 0.55 * uK);
         float ring = smoothstep(thick, 0.0, abs(r - at));
@@ -319,7 +372,7 @@ function tearStuff(): THREE.ShaderMaterial {
         float lit = max(ring * rays, flash);
         float a = max(lit, soot * 0.4) * (1.0 - uK * uK);
         if (a < 0.004) discard;
-        vec3 col = mix(vec3(0.8, 0.22, 0.02), vec3(1.0, 0.86, 0.5), max(hot * rays, flash));
+        vec3 col = mix(mix(vec3(0.8, 0.22, 0.02), vec3(0.2, 0.5, 1.2), uCold), mix(vec3(1.0, 0.86, 0.5), vec3(0.9, 0.97, 1.0), uCold), max(hot * rays, flash));
         gl_FragColor = vec4(mix(vec3(0.13, 0.1, 0.07), col, smoothstep(0.0, 0.45, lit)), a);
       }`
   })
@@ -349,7 +402,12 @@ export function makeFinishFx(): FinishFx {
   const sunkMat = beamStuff(true)
   const sunk = new THREE.Mesh(along, sunkMat)
   const tearMat = tearStuff()
+  tearMat.uniforms.uRag!.value = 1
   const tear = new THREE.Mesh(quad, tearMat)
+  const pressMat = tearStuff(true)
+  const press = new THREE.Mesh(quad, pressMat)
+  const struckMat = tearStuff(true)
+  const struck = new THREE.Mesh(quad, struckMat)
   const markGeo = new THREE.InstancedBufferGeometry().copy(along as unknown as THREE.InstancedBufferGeometry)
   const markData = new THREE.InstancedBufferAttribute(new Float32Array(12 * 2), 2).setUsage(THREE.DynamicDrawUsage)
   markGeo.setAttribute('aMark', markData)
@@ -366,7 +424,8 @@ export function makeFinishFx(): FinishFx {
   dusk.renderOrder = -50
   dusk.visible = false
   object.add(dusk)
-  const all: THREE.Mesh[] = [marks, glow, flames, puffs, beam, ball, flare, sunk, tear]
+  const tube = makeTube()
+  const all: THREE.Mesh[] = [marks, glow, flames, puffs, beam, ...tube.meshes, ball, flare, sunk, tear, press, struck]
   all.forEach((m, i) => {
     m.frustumCulled = false
     m.castShadow = false
@@ -376,8 +435,20 @@ export function makeFinishFx(): FinishFx {
     m.visible = false
     object.add(m)
   })
+  tube.meshes.forEach((m, i) => {
+    m.renderOrder = TONGUE.over + i * 0.5
+    m.userData.order = m.renderOrder
+  })
   sunk.renderOrder = beam.renderOrder
   sunk.userData.order = beam.userData.order
+  press.renderOrder = marks.renderOrder
+  press.userData.order = marks.userData.order
+  pressMat.uniforms.uCold!.value = 1
+  pressMat.uniforms.uRag!.value = -1
+  struck.renderOrder = marks.renderOrder
+  struck.userData.order = marks.userData.order
+  struckMat.uniforms.uCold!.value = 1
+  struckMat.uniforms.uRag!.value = -1
 
   const m4 = new THREE.Matrix4()
   const X = new THREE.Vector3()
@@ -449,19 +520,22 @@ export function makeFinishFx(): FinishFx {
   }
 
   const pose = (fx: Fx, p: StandPose, time: number, light?: (e: Emitter) => void): void => {
-    const k = fx.aura
+    const out = fx.beam ? room.beam : 1
+    const k = fx.aura * (fx.beam ? 1 - Math.min(1, fx.beam.open) : 1) * out
     const big = p.scale ?? 1
-    flames.visible = glow.visible = k > 0.01 || fx.crackle > 0.01
+    glow.visible = k > 0.01 || fx.crackle > 0.01
+    flames.visible = glow.visible && out > 0.06 && !(fx.beam && fx.lens && backOf(p, fx.lens.eye))
     const side = fx.lens && backOf(p, fx.lens.eye) ? -1 : 1
-    if (flames.visible) {
+    if (glow.visible) {
       flameMat.uniforms.uTime!.value = time
       glowMat.uniforms.uTime!.value = time
       glowMat.uniforms.uK!.value = Math.min(1.2, Math.max(k, 0.55 * fx.crackle))
       glowMat.uniforms.uRing!.value = fx.ring
-      glowMat.uniforms.uCrackle!.value = fx.crackle
+      glowMat.uniforms.uCrackle!.value = fx.beam ? 0 : fx.crackle
+      glowMat.uniforms.uCold!.value = fx.beam ? 1 : 0
       glowMat.uniforms.uDark!.value = 0.75 * Math.min(1, fx.crackle) * (1 - fx.ring)
       glowMat.uniforms.uBurst!.value = fx.burst
-      const grow = 0.3 + 0.7 * Math.min(1, k) + 0.9 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))
+      const grow = (0.3 + 0.7 * Math.min(1, k) + 0.9 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * out
       const d = flameData.array as Float32Array
       let n = 0
       // In the power-up (`ring` 1) the fire is the pose sheet's: thin wisps that rise from the ring, as high as the fists at both sides, low between. Without the ring it stands behind the whole figure.
@@ -558,13 +632,13 @@ export function makeFinishFx(): FinishFx {
         shape.set(1, 1, 0, 0)
       }
       const flick = 0.85 + 0.15 * Math.sin(time * 23) * Math.sin(time * 7.3)
-      light?.({ x: p.x, y: p.y - 26 * big, z: p.ground + 44 * big, colour: GOLD, power: (1.3 * Math.min(1, k) + 2.5 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * flick, reach: 620 })
+      light?.({ x: p.x, y: p.y - 26 * big, z: p.ground + 44 * big, colour: GOLD, power: (1.3 * Math.min(1, k) + 2.5 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * flick * out, reach: 620 })
     }
 
     const sky = fx.lens ?? fx.sky
     dusk.visible = sky !== undefined && sky.low > 0.004
     if (sky) {
-      duskMat.uniforms.uK!.value = sky.low * (fx.lens ? CAMERA.dusk.finish.k : 1)
+      duskMat.uniforms.uK!.value = sky.low * (fx.lens ? CAMERA.dusk.finish.k : 1) * room.beam
       duskMat.uniforms.uReach!.value = fx.lens ? CAMERA.dusk.finish.reach : CAMERA.dusk.reach
       dusk.position.set(sky.eye[0], sky.eye[1], 0)
     }
@@ -575,24 +649,32 @@ export function makeFinishFx(): FinishFx {
       u.uTime!.value = time
       const g = fx.lens?.glare ?? 0
       u.uGlow!.value = Math.max(Math.min(1.5, b.glow * 1.25), 1.5 * g)
-      u.uCore!.value = 0.07 + 0.55 * g
       // Few rays while it is held at the hip: they would cross the figure.
       u.uRays!.value = 0.1 + 0.25 * Math.min(1, b.glow)
       u.uSize!.value = b.size * 11 + (CAMERA.flash * big - b.size * 11) * g
+      // The white middle stays inside the cage of the fingers, whatever the glare of a cut does to the glow round it.
+      u.uHalo!.value = 0.07 + 0.55 * g
+      u.uCore!.value = Math.min(0.07 + 0.55 * g, (CAGE * big * 2) / (u.uSize!.value as number))
       ball.position.set(b.x - 960, 540 - b.y, b.z + b.size * 0.3)
-      light?.({ x: b.x, y: b.y, z: b.z + 6, colour: COLD, power: 0.12 + 0.5 * b.glow, reach: 170 + 170 * b.glow, shadow: true })
+      light?.({ x: b.x, y: b.y, z: b.z + 6, colour: COLD, power: 0.2 + 1.0 * b.glow, reach: 170 + 110 * b.glow, shadow: true })
     }
 
     const under = fx.under ?? 0
     tear.visible = fx.tear !== undefined
     if (fx.tear) {
       tearMat.uniforms.uK!.value = fx.tear.k
+      tearMat.uniforms.uSeed!.value = fx.tear.size * 0.037
       tear.matrixAutoUpdate = false
       tear.matrix.copy(flat(fx.tear.x, fx.tear.y, CAMERA.tear.z, fx.tear.size * 2, fx.tear.size * 2, 0))
     }
     flare.visible = fx.beam !== null
-    beam.visible = fx.beam !== null && under < 1
-    sunk.visible = fx.beam !== null && under > 0
+    press.visible = fx.beam !== null && fx.beam.age < PRESSURE.seconds
+    const since = fx.beam ? fx.beam.age - LAND : -1
+    const far = fx.beam ? beamHit(fx.beam) : null
+    struck.visible = far !== null && since >= 0 && since < PRESSURE.seconds
+    beam.visible = false
+    sunk.visible = false
+    tube.pose(fx.beam, time, big, fx.beam ? beamHit(fx.beam) : null)
     if (fx.beam) {
       const b = fx.beam
       const u = beamMat.uniforms
@@ -619,20 +701,50 @@ export function makeFinishFx(): FinishFx {
         sunk.matrixAutoUpdate = false
         sunk.matrix.copy(flat(b.x, b.y, CAMERA.sunk, BEAM.long, BEAM.wide * 2 * big, b.aim))
       }
+      // The sheet that stands up to a low lens is not on the ground: the button's window is not cut into it.
+      if (fx.lens && keep.z > 0) {
+        const cut = 1 - Math.min(1, Math.max(0, (fx.lens.low - 0.2) / 0.3))
+        if (cut < 0.02) keep.set(0, 0, -1, -1)
+        else keep.set(keep.x, keep.y, keep.z * cut, keep.w * cut)
+      }
+      if (press.visible) {
+        pressMat.uniforms.uK!.value = b.age / PRESSURE.seconds
+        press.matrixAutoUpdate = false
+        press.matrix.copy(flat(b.x, b.y, PRESSURE.z, PRESSURE.size * big * (0.6 + 0.4 * b.power), PRESSURE.size * big * (0.6 + 0.4 * b.power), 0))
+      }
+      // The ring of pressure on the floor where the head strikes.
+      if (struck.visible && far !== null) {
+        const wide = PRESSURE.size * PRESSURE.hit * big * (0.6 + 0.4 * b.power)
+        struckMat.uniforms.uK!.value = since / PRESSURE.seconds
+        struck.matrixAutoUpdate = false
+        struck.matrix.copy(flat(b.x + Math.cos(b.aim) * far, b.y + Math.sin(b.aim) * far, PRESSURE.z, wide, wide, 0))
+      }
       const f = flareMat.uniforms
       f.uTime!.value = time * 1.7
       f.uGlow!.value = Math.min(1.4, b.open * 1.4)
-      f.uCore!.value = 0.1
       f.uRays!.value = 1
       ;(f.uAim!.value as THREE.Vector2).set(Math.cos(b.aim), -Math.sin(b.aim))
-      f.uSize!.value = big * (120 + 70 * b.power) * (0.5 + 0.5 * b.open) * (1 + 0.5 * Math.exp(-b.age * 9))
+      f.uSize!.value = big * (120 + 70 * b.power) * (0.5 + 0.5 * b.open) * (1 + 1.6 * Math.exp(-b.age * 9))
+      f.uHalo!.value = 0.1
+      f.uCore!.value = Math.min(0.1, (CAGE * big * 2) / (f.uSize!.value as number))
       flare.position.set(b.x - 960, 540 - b.y, b.z + 2)
+      const low = fx.lens && fx.lens.low > 0.5 ? fx.lens : null
+      flareMat.depthTest = low !== null
+      if (low) {
+        const dx = b.x - 960 - low.eye[0], dy = 540 - b.y - low.eye[1], dz = b.z + 2 - low.eye[2]
+        const back = (FLARE_BACK * big) / Math.max(1, Math.hypot(dx, dy, dz))
+        flare.position.set(b.x - 960 + dx * back, 540 - b.y + dy * back, b.z + 2 + dz * back)
+      }
       const s = (0.4 + 0.6 * b.power) * b.open * (0.92 + 0.08 * Math.sin(time * 61))
       const c = Math.cos(b.aim)
       const sn = Math.sin(b.aim)
-      light?.({ x: b.x + c * 80, y: b.y + sn * 80, z: b.z + 6, colour: COLD, power: 1.0 * s, reach: 900 })
-      light?.({ x: b.x + c * 330, y: b.y + sn * 330, z: b.z + 14, colour: COLD, power: 1.1 * s, reach: 900 })
-      light?.({ x: b.x + c * 800, y: b.y + sn * 800, z: b.z + 40, colour: COLD, power: 0.9 * s, reach: 900 })
+      const kick = 1 + 1.5 * Math.exp(-b.age * 9)
+      const head = headOf(b)
+      const met = b.keep ? Math.max(60, (b.keep.x - b.x) * c + (b.keep.y - b.y) * sn - 150 * big) : 330
+      const l1 = Math.min(80, head), l2 = Math.min(330, met, head), l3 = Math.min(800, head)
+      light?.({ x: b.x + c * l1, y: b.y + sn * l1, z: b.z + 6, colour: COLD, power: 1.0 * s * kick, reach: BEAM.lamp })
+      light?.({ x: b.x + c * l2, y: b.y + sn * l2, z: b.z + 14, colour: COLD, power: 1.1 * s * (head > met ? 0.4 : 1), reach: BEAM.lamp })
+      light?.({ x: b.x + c * l3, y: b.y + sn * l3, z: b.z + 40, colour: COLD, power: 0.9 * s, reach: BEAM.lamp })
     }
 
     let n = 0
@@ -710,14 +822,16 @@ export function makeFinishFx(): FinishFx {
     pose,
     setLevel(level: Level): void {
       pieces = level === null ? PIECES.film : PIECES[level]
+      tube.setRich(level === 'low' ? 0 : 1)
     },
     counts(): { draws: number } {
       return { draws: all.filter((m) => m.visible).length }
     },
     dispose(): void {
       for (const g of [quad, standing, along, flameGeo, markGeo, puffGeo]) g.dispose()
-      for (const m of [flameMat, glowMat, ballMat, flareMat, beamMat, sunkMat, tearMat, markMat, puffMat, duskMat]) m.dispose()
+      for (const m of [flameMat, glowMat, ballMat, flareMat, beamMat, sunkMat, tearMat, pressMat, struckMat, markMat, puffMat, duskMat]) m.dispose()
       dusk.geometry.dispose()
+      tube.dispose()
       flames.dispose()
       marks.dispose()
       puffs.dispose()
