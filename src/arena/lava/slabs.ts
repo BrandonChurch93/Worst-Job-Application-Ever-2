@@ -33,6 +33,9 @@ export const SLAB = {
   // The fall: the middle slab breaks under the boss, sags and tilts; the rest jolt. It stays standing ground: its side
   // toward `up` (a direction on the page, y down: toward the Submit button and the hero's way to it) is lifted, the far side dips into the lava.
   fall: { sink: 3, tilt: 0.05, up: [0.35, 0.94] as readonly [number, number], takes: 0.45, jolt: 8, swing: 17, die: 4 },
+  // The strike: the boss's belly comes down flat on the middle slab at the cue DOWN. The slab is driven down and swings
+  // back, and the blow runs out through the others.
+  strike: { drive: 13, swing: 21, die: 5, jolt: 7, speed: 2400 },
   // The finishing beam: one more jolt through the whole floor.
   fire: { jolt: 10, swing: 20, die: 4.5, speed: 2600 },
   // Once lava stands under them the slabs ride it.
@@ -191,7 +194,8 @@ export function slabPose(index: number, frame: number | null): SlabPose {
     const t = since(frame, blown.frame)
     if (t > 0) {
       if (index === blown.index) {
-        const k = past(t / f.takes)
+        // It breaks as the legs buckle and gives way for good when the belly strikes.
+        const k = 0.3 * past(t / f.takes) + 0.7 * past(since(frame, CUE.DOWN) / f.takes)
         lift -= f.sink * k
         lean(f.tilt * k, f.up[0], f.up[1])
       } else {
@@ -199,6 +203,13 @@ export function slabPose(index: number, frame: number | null): SlabPose {
         lift += jolt(t - a.far / SLAB.dome.speed, f.jolt, f.swing, f.die)
       }
     }
+  }
+  // 5b. The belly strikes the middle slab.
+  {
+    const k = SLAB.strike
+    const t = since(frame, CUE.DOWN)
+    if (blown && index === blown.index) lift -= jolt(t, k.drive, k.swing, k.die)
+    else lift += jolt(t - away(SLAB.dome).far / k.speed, k.jolt, k.swing, k.die)
   }
   // 6. The finishing beam.
   {
