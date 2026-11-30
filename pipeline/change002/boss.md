@@ -1894,3 +1894,32 @@ Decisions and facts:
 - Shaft and rim: dread.ts reads `BEYOND.veil.shaft`, kit.ts reads `ROOM.rim` (ruling 5), each its own commit.
 
 Slips: push due 19:46Z went 19:51Z (the check was still running). Wrong beam angles mailed to the fight helper at 19:52Z.
+
+## 20:00Z to 20:35Z
+
+Mails in: fight helper 20:08Z (re-seats on hullPointAt; fourth hold +2.90 from 9386 to 9420; split at the fist's height; beams' frames asked); lead 20:17Z (four things) and 20:28Z (five rulings); camera helper (arrowAt 8238 to 8689 changed on its 1f608f64; third beam's lens taken).
+
+Decisions and facts:
+- Lamps (ruling 6, b0fb88b9): `stateAt` gives dark runs of 4 to 10 frames between VOLLEY and FALL, each led by 3 frames of flicker and ended by a cough at the vents; a stutter before the fall; coil, bore, box lamp and gun lamps on the same curve.
+- Lamps, second sign (lead 20:28Z, c2c53167): `stateAt` also gives `eye` and `sag`. The eye keeps 0.8 or more while every lamp is out, stands alone for 6 frames, flickers 3 and is out one frame before FALL and stays out. The body drops 16 px in each dark run, jerks up on the cough, and from FALL - 10 sinks 16 px and stays. `leanAt` carries the sag so the tops stay true. One last spark from the coil at FALL - 1 (marks.ts).
+- Beams (7c8bc03c): nose on each line 3 frames before the cut; thin until the cut; fourth hold to 9420. The split shot forks at the z of its PARRIES row.
+- Reach (4a38dfb4): blades read from the drawn blades (`bodySpikes` in armour.ts). MEASURED: feet 255 px from the middle, knees 171 to 172, knee spikes at most 177 px up, blade tips at most 285 px out and 375 px up. The 334 to 367 px mailed at 20:16Z was wrong; corrected to the camera helper 20:29Z.
+- Ringed discs (lead's item 3). Two causes, both mine: the flat burn disc that never went out (ee344941: gone in 40 frames) and the wall of flame on a perfect circle that cooled over 260 frames (3eefc8df: 11 loose tongues a row, uneven, each dying at its own time, never a low wall). The lasting crater is the wreck helper's wound.
+- A3 (3eefc8df): `boltAt` in marks.ts; glow from GALLOP - 20 (9238) with a faint tell of 5 frames, bolt GALLOP - 18 to GALLOP - 13 along the bore, 135 px a frame, 300 px long. No lasting mark (no new row) unless the lead rules one.
+- 9386: the third beam is hidden by the hull in the fight's lens; numbers sent to the camera helper, who takes it into its round two rows.
+- FELL: nothing further built on it until the lead rules.
+
+Slips: a type check was started while a frame job ran (20:26Z). Push due 20:23Z went 20:24Z.
+
+## 20:35Z to 21:10Z
+
+Mails in: lead 20:35Z (flame ring mine; 9386 the camera's; bolt no lasting mark; A3 in a frame, then A2, then A1; 8872 to 8875 at real size, the flash gives way to the fist). Mail out: lead 20:58Z with the sheet.
+
+Decisions and facts:
+- Coil (40b0fbab, c9e7e157): the coil's ribs are orange paint, so they stayed orange with the lamps out. They have their own material now (`kit.coil`) on the lamp curve, floor 0.12, dead from DOWN. The lamps of the barrel stay dead from DOWN too (they used to light again and fade to ARMS).
+- Slip on the coil: the first copy went through `studio()` and lost the orange's own lift in its surface code. MEASURED by the frames check at 40b0fbab: 3969 px differ in one still, about 1200 px in five live frames, all at the coil. 40b0fbab was never pushed. c9e7e157 copies the orange's surface code as it is: SAME 0 px.
+- A2 (40b0fbab): `SWIPE` and `swipeAt` in act.ts, leg 0 (north fore at heading 0). Lifts from GALLOP - 80, wound back by GALLOP - 70, cuts GALLOP - 66 to GALLOP - 63 through (1095, 544) at 150 to 210 px up, down by GALLOP - 48. Knee thrown out by 1.1 rad so the leg stays clear of the helm.
+- 8873 (c9e7e157): the split's flash was sized in floor px and came out about 220 px wide on screen for 3 frames in the close lens. Now capped at 36 px on screen through any lens, 2 frames. On the redrawn frames no white ball is seen at all; the fork starts at a dark blurred lump (his fist, blurred by his own motion).
+- Knees were told wrong: `legsAt` solved the knee with the short legs of the live site (200 and 210 units), the film's legs are 1.9 times as long. `BODY.legs` 1.9 pinned to `TALL.legs`; test compares the told knee to the drawn one.
+- A1: `STAB` and `stabAt` in act.ts, leg 0 (south fore at heading -3.19). One function `legActAt(frame, leg)` serves dread.ts and `legsAt`, so the told leg carries both acts. No dragged gash: that would be a new row in the list of breaks and waits for the lead's word. Sparks and a 3 frame flash where the point lands.
+- The bolt (9239 to 9243) and the leg sweep (9194) are not in the film's present lens; asked of the camera helper.
