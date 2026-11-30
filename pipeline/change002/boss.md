@@ -1666,3 +1666,37 @@ Other findings.
 - Draw history: the same code gives 2,438 px off by one level at 10060 when 9846 is drawn earlier in the same run. Frames are compared only from runs with the same frame list, or each drawn alone.
 - The thin ring at 10006 is not the look's ring sprites (0 px change with them hidden). Its source is UNKNOWN.
 - Not done: the stone at 9846, the ring at 10006, the halved scorch map, the scorch growing along the beam's path, the wreck on the ground from above.
+
+## C8-S2 spike (branch agent/c8s-boss from ee2da368), written 08:39Z
+
+- One new file, `src/boss/look1/spike.ts`, holds all of it behind `SPIKE = { on, size, lens, sweep }`, each off as pushed. Decision: switches set by hand per drawing, because `makeBoss()` is made with no level and the film has no cue table yet.
+- Tall stance: `legIk` in `pose.ts` now takes the two leg lengths (defaults unchanged); the spike lays the legs again at 1.75 times the length, hull 24 lower and pitched 0.13.
+- Eye: a dark brow with a red slit and a white pupil on the hull's front edge, a red wedge on the floor toward the arrow. Furnace: two seams on the hull, a dark ring and an orange ring on the floor, 26 puffs, 46 embers, each a function of the view's time and `hash01`.
+- Sweep: 20 cut lines from the boss outward, one after another over 1.6 s, given to the view's `breaks` so the arena as it is cuts what they cross; the beam and the trench are drawn by the spike.
+- Outside my files, as one `NEEDS:` commit: `src/boss/viewof.ts` (one line adds the cut lines), `src/pages/step4/index.ts` (one line gives the low lens before the finish).
+- Found: `THREE.Sprite` is not drawn on this page (cause UNKNOWN), flat marks lower than about 3 px above the floor are not seen from above, additive light does not show on the pale floor.
+- Faults seen: from above the two floor rings do not show and the smoke sits as one blob on the hull; the slit is under the barrel; the boss is turned bodily to aim the sweep; nothing of the arena, the shade or the muzzle is scaled with 1.6.
+
+## Round 2 (branch agent/c8s-boss, continued), written 10:36Z
+
+- WITHDRAWN: both findings of the spike about sprites and low marks. `THREE.Sprite` is drawn on this page (probe at 9010: 17,689 px, the same as a plane), and flat marks low on the floor are drawn. The causes were blending (added light barely tints the day floor), size (the rings lay under the hull) and my smoke (26 crossed planes at 0.96).
+- The cue table and the clock are the camera helper's `src/boss/film/cues.ts` (cherry-picked 96e4942c and b9df55d9, unedited). No frame number is copied: `CUE`, `SAID` and named offsets only.
+- The one list of breaks: `src/boss/film/breaks.ts` (`FILM_BREAKS`, `tally`, `viewBreaks`, the sweep's and the strafe's geometry). Ruled by the Builder: 245 degree sweep clockwise from 343 degrees ending on pillar.1; strafe to the right at 5.7 degrees; pane 1 = pane.1, pane 2 = pane.0, pillar 5 = pillar.4; the four gun frames stand.
+- Gate (ruled): `viewOf` takes `film` from `filmFrameNow()` unless a test gives it; no frame is worked out from the view's time. Decision: each break's time is `(frame - zero) / fps` with `zero` snapped up to a quarter frame from `film - time * fps`, because the view is the later step's and the clock is the sample's, so the time of a break does not move from one blur sample to the next.
+- `src/boss/look1/spike.ts` is gone; the look is `src/boss/look1/dread.ts` (`makeDread`), drawn only when the film clock is not null. The switches, the size and the low lens are removed; `src/pages/step4/index.ts` is back as on ee2da368.
+- `src/boss/film/act.ts`: `headingAt(frame)` (the boss turns for the strafe, the sweep and the slam, back to the fight's heading by CRAWL), `tellAt(frame)`, `actView(view)` (the back cannon is up from FORMED plus 20 frames, 96 frames long, so that the sweep has a cannon). Decision: applied in `look1/index.ts` only; the fight's own state is not touched. The body is turned as a whole for now: feet do not replant during the turn.
+- `src/arena/wreck.ts`: lines of the list (id from 100) are not painted into the ground as blast wounds and their flash is 0.3 of a blast's (`FILM_FLASH`), since the blast's flash hid a third of the picture.
+- Smoke and embers are `THREE.Sprite`: the crossed planes drew as plus signs from above.
+- Low views for my own sheets: `/tmp/k2/low-on.sh` puts one line and one file in the tree for a drawing and `/tmp/k2/low-off.sh` takes them out. Never committed.
+- Check tool: `pipeline/change002/c8-boss-same.mjs` draws three stills by beat and eight live pictures and counts the pixels that differ from the same drawn on ee2da368 (`/tmp/wtBase`).
+- Acting numbers taken (the Builder's mail): `THROW.pane` 0, `THROW.y` 527, `THROW.pillar` 18, the slam's craters 12 frames before HIT2.
+- The dark room: `src/arena/roomlight.ts`, `src/arena/beyond.ts`, `src/arena/index.ts` and the two sky tests are the sky helper's at a5298a08, unedited. One line of mine in `src/boss/finish/fx.ts`: the old dusk plane is drawn only when the film clock is null.
+- Decision: the lips and pits of craters and the trench's lip are multiplied by `max(0.12, roomDimNow())` so that they stay darker than the floor at dusk, and the cooled cores are raised by `1 + 2.5 * roomLightNow()`. Before that the lips were paler than the dark floor at 9160.
+- Seen on the sheet of 10:44Z: all craters have one outline and read as black stickers; the trench in the dark room is one orange line; the boss is far from the guide R11 BOSS A (no eye slit that reads, no glowing barrel, no cracked floor under the feet, no hot cut faces on the pillars).
+
+## Round 2, markers for the whole scene, written 11:06Z
+
+- `src/boss/look1/draw.ts` holds the small drawing helpers moved out of dread.ts; `src/boss/look1/marks.ts` (`makeMarks`, table `MARK`) draws plain markers, film only: the slam's ring, the shot at TURN and its two halves from POWERUP, a target ring and a falling streak for every entry of ROCKETS and VOLLEY, the STAGE2 ring and a white core, three beams from BEAMS3 to VOLLEY. The markers' angles are not yet tied to the frames of the cuts in the list.
+- Ruling of 10:56Z: the drawing of wounds goes to a wreck helper under `src/arena/wounds/`. Mine stay: the list, the boss, its acts, its weapons in flight. `setBossWounds(false)` in dread.ts turns my craters and trench off. Craters and trench are placed through the arena helper's slab pose (`slabMatrix`, `slabCarry`, cherry-picked unedited).
+- Decision on the halves of the split shot: neither is entered in the list yet. With the figure at (250, 380) and a split of 0.3 rad either side, the lower half passes pillar.2 by more than 250 px; the upper half passes pillar.0 by about 40 to 55 px, a graze. To be settled when the arrow's place is drawn on my branch.
+- The pale pink on the Submit button: the cause is `actView`, which holds the back cannon up from FORMED plus 20 frames; the cannon lies over the button (as in references/approved-002/boss-turret-out.png) and its ribs and glass are what is seen there. On the frames as they were (8200) the cannon is stowed and the button shows.

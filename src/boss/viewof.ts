@@ -1,4 +1,6 @@
 import type { FinishInput } from './finish/acting'
+import { viewBreaks } from './film/breaks'
+import { filmFrameNow } from './film/cues'
 import { smooth } from './body'
 import { blastLine, cornerAt, cursorCentre, muzzle, newFight, SPARK_SECONDS, weakSide, type Fight } from './fight'
 import { COLLAPSE_SECONDS, DART, FALLEN, HOME, SOCKET, UNFOLD } from './plan'
@@ -7,7 +9,7 @@ import { BIG, CORNER, FLAT, GUARD, GUN } from './tune'
 import type { BossView, ViewCorner, ViewGun, ViewLast, ViewPhase } from './view'
 
 // What the page knows when it fills the view. `clock` runs from the page's first step of the break-out; `base` is that clock at the fight's first step and `fell` at the boss's fall, each -1 until then.
-export interface ViewInput { clock: number; unfold: number; fight: Fight | null; base: number; fell: number; pressed: boolean; arrow: { x: number; y: number }; fall?: number; gone?: number; after?: number; power?: number; arms?: number; charge?: number; blast?: { power: number; since: number } | null; last?: ViewLast | null; close?: number; pressedFor?: number; scorch?: { x: number; y: number } | null; burst?: { at: number; x: number; y: number } | null }
+export interface ViewInput { clock: number; film?: number | null; unfold: number; fight: Fight | null; base: number; fell: number; pressed: boolean; arrow: { x: number; y: number }; fall?: number; gone?: number; after?: number; power?: number; arms?: number; charge?: number; blast?: { power: number; since: number } | null; last?: ViewLast | null; close?: number; pressedFor?: number; scorch?: { x: number; y: number } | null; burst?: { at: number; x: number; y: number } | null }
 
 // The view's clock: 0 at `button-crack`. The body is whole at FORMED, and the fight's own clock starts there.
 export const LEAD = UNFOLD.crack
@@ -62,6 +64,7 @@ export function seatView(s: { v?: number[] }): void {
 export function viewOf(i: ViewInput): BossView | null {
   if (i.clock < 0) return null
   const time = i.clock - LEAD
+  const film = i.film !== undefined ? i.film : filmFrameNow()
   const f = i.fight
   const b = f ?? newFight()
   const at = (c: number): number | null => (f && c >= 0 ? i.base - LEAD + c : null)
@@ -104,7 +107,7 @@ export function viewOf(i: ViewInput): BossView | null {
     hits: b.sparks.filter((k) => k.t < SPARK_SECONDS).map((k) => ({ id: k.n, at: time - k.t, x: k.x, y: k.y, kind: k.k ?? 'round' })),
     corners: [corner(0), corner(1), corner(2), corner(3)],
     arrow: { x: c.x, y: c.y, flat: b.flat > 0 ? 1 : flatAt !== null ? Math.max(0, 1 - (time - flatAt - FLAT.down) / (FLAT.life - FLAT.down)) : 0, flatAt, power: i.power ?? 0, arms: i.arms ?? 0, charge: i.charge ?? 0 },
-    breaks: b.breaks.map((k) => ({ id: k.n, at: i.base - LEAD + k.at, x0: k.x0, y0: k.y0, x1: k.x1, y1: k.y1, width: k.width })),
+    breaks: [...b.breaks.map((k) => ({ id: k.n, at: i.base - LEAD + k.at, x0: k.x0, y0: k.y0, x1: k.x1, y1: k.y1, width: k.width })), ...(film != null ? viewBreaks(film, time) : [])],
     finish: i.blast ? { x0: c.x, y0: c.y, x1: FALLEN.x, y1: FALLEN.y, power: i.blast.power, firedAt: time - i.blast.since } : null,
     scorch: i.scorch ? { x0: cursorCentre(i.scorch).x, y0: cursorCentre(i.scorch).y, x1: FALLEN.x, y1: FALLEN.y } : null,
     last: i.last ?? null,
