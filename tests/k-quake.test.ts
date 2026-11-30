@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUAKE, clearAt, cracks, pieceClear, pieces, quakeNow, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
+import { QUAKE, clearAt, cracks, outline, pieceClear, pieces, quakeNow, rifts, rockAt, rocks, type QuakeNow } from '../src/boss/finish/quake'
 import { finishState, type FinishInput } from '../src/boss/finish/acting'
 
 const now = (o: Partial<QuakeNow>): QuakeNow => ({ k: 1, t: 2, beat: 9, fired: -1, aim: 0, x: 440, y: 650, echo: false, dim: 0, over: -1, ...o })
@@ -57,16 +57,75 @@ describe('the ground under the charge', () => {
     }
   })
 
-  it('a piece of the floor is 40 to 90 film px across and no two of them touch', () => {
+  it('the lumps of the floor are unlike each other: 4 to 7 corners, uneven sides, 35 to 95 film px across with two big ones, unlike heights with two over 100 px, a slow turn, the same every time, and no two of them touch', () => {
     const list = pieces()
-    for (const r of list) for (const half of [r.size[0], r.size[1]]) {
-      expect(half * 2 * 1.6 * 0.74).toBeGreaterThanOrEqual(25)
-      expect(half * 2 * 1.6 * 1.16).toBeLessThanOrEqual(100)
+    expect(pieces()).toEqual(list)
+    const span = (r: (typeof list)[number], i: number): number => {
+      const at = outline(i, r.corners!).map(([x, y]) => [x * r.size[0], y * r.size[1]] as const)
+      let most = 0
+      for (const a of at) for (const b of at) most = Math.max(most, Math.hypot(a[0] - b[0], a[1] - b[1]))
+      return most * 1.6
     }
+    const across = list.map(span)
+    console.log('the pieces of the power-up, film px across', across.map((v) => v.toFixed(0)).join(' '), 'corners', list.map((r) => r.corners).join(' '))
+    for (const [i, r] of list.entries()) {
+      expect(outline(i, r.corners!)).toEqual(outline(i, r.corners!))
+      expect(r.corners).toBeGreaterThanOrEqual(4)
+      expect(r.corners).toBeLessThanOrEqual(7)
+      expect(across[i]!).toBeGreaterThanOrEqual(35)
+      expect(across[i]!).toBeLessThanOrEqual(95)
+      const sides = outline(i, r.corners!).map(([x, y], k, all) => Math.hypot((all[(k + 1) % all.length]![0] - x) * r.size[0], (all[(k + 1) % all.length]![1] - y) * r.size[1]))
+      expect(Math.max(...sides) / Math.min(...sides), `piece ${i}`).toBeGreaterThan(1.25)
+    }
+    expect(across.filter((v) => v >= 72).length).toBe(2)
+    const high = list.map((r) => rockAt(r, now({ echo: true, k: 1, beat: -1 })).z)
+    expect(Math.max(...high) / Math.min(...high)).toBeGreaterThan(2)
+    expect(high.filter((z) => z >= 100).length).toBeGreaterThanOrEqual(2)
+    for (const r of list) expect(Math.abs(rockAt(r, now({ echo: true, k: 1, beat: -1, t: 2 })).turn - rockAt(r, now({ echo: true, k: 1, beat: -1, t: 1 })).turn)).toBeCloseTo(QUAKE.echoTurn, 6)
+    expect(new Set(list.map((r) => r.corners)).size).toBeGreaterThanOrEqual(4)
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
       const [p, q] = [list[i]!, list[j]!]
-      expect(Math.hypot(Math.cos(p.a) * p.r - Math.cos(q.a) * q.r, Math.sin(p.a) * p.r - Math.sin(q.a) * q.r)).toBeGreaterThan(50)
+      expect(new Set([across[i]!.toFixed(0), across[j]!.toFixed(0)]).size, `pieces ${i} and ${j} alike`).toBe(2)
+      expect(Math.hypot(Math.cos(p.a) * p.r - Math.cos(q.a) * q.r, Math.sin(p.a) * p.r - Math.sin(q.a) * q.r), `pieces ${i} and ${j}`).toBeGreaterThan((Math.max(p.size[0], p.size[1]) + Math.max(q.size[0], q.size[1])) * 1.16)
     }
+  })
+
+  it('a lump leaves and comes back with no jump: it and its hole grow from nothing as it starts up and close to nothing as it comes down', () => {
+    for (const r of pieces()) {
+      let last = 0
+      for (let k = 0; k <= 1.0001; k += 0.005) {
+        const at = rockAt(r, now({ echo: true, k, beat: -1 }))
+        expect(at.scale - last, `k ${k.toFixed(3)}`).toBeLessThan(0.12)
+        expect(at.scale).toBeGreaterThanOrEqual(last)
+        if (at.lift === 0) expect(at.scale).toBe(0)
+        last = at.scale
+      }
+      expect(rockAt(r, now({ echo: true, k: 1, beat: -1, drop: 1 })).scale).toBe(0)
+    }
+  })
+
+  it('each hole has one or two short cracks that run from inside it toward the figure and end 9 to 18 px past its edge, the same every time', () => {
+    for (const [i, r] of pieces().entries()) {
+      const lines = rifts(i, r)
+      expect(rifts(i, r)).toEqual(lines)
+      expect(lines.length).toBeGreaterThanOrEqual(1)
+      expect(lines.length).toBeLessThanOrEqual(2)
+      for (const line of lines) {
+        const [first, last] = [line.at[0]!, line.at[line.at.length - 1]!]
+        const far = (p: readonly [number, number]): number => Math.hypot(Math.cos(r.a) * r.r + p[0], Math.sin(r.a) * r.r + p[1])
+        expect(far(last)).toBeLessThan(far(first))
+        expect(far(last)).toBeLessThan(r.r - 6)
+        expect(Math.hypot(first[0], first[1])).toBeLessThan(Math.max(r.size[0], r.size[1]) * 1.16)
+        expect(Math.hypot(last[0], last[1]) - Math.hypot(first[0], first[1]) / 0.6).toBeGreaterThan(7)
+        expect(Math.hypot(last[0], last[1]) - Math.hypot(first[0], first[1]) / 0.6).toBeLessThan(19)
+        expect(line.wide[line.wide.length - 1]).toBe(0)
+      }
+    }
+  })
+
+  it('all six pieces come up where the film powers up: the arrow at 697, 592 of the page and the boss at 960, 548, as drawn on frame 8800', () => {
+    const film = now({ echo: true, k: 1, beat: -1, x: 697.3, y: 591.8, boss: { x: 960, y: 548 } })
+    expect(pieces().filter((r) => pieceClear(r, film)).length).toBe(6)
   })
 
   it('a piece comes up only where its hole may lie: whole on a slab, and not under the bar or its word, a pillar, a pane, the socket or the boss as far as his feet reach', () => {
