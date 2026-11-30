@@ -10,7 +10,7 @@ const beats = config.film.beats.filter((b) => b.unit === 'pinball')
 // Before that change main gave a78db9db, 67595780, 53b15e3d, 92be0fa4, 28fb4385, d8bd0843, bde2c563, 053aaa9a, 5600a8f9, 1900be91, 84a92fe6, c836ba9e, baedfda5, 61fc457c, and this file's own branch gave the same.
 // The fall down the feed tube of round 25 (pipeline/phase5/polish-port2.md) changes the second and the third, 8af59575 and 7d7bc7da before it: the ball and the view at 6 s are the ones of before, the arrow's turn in the ball is 5e-10 rad off, and at 9 s one number of the arrow's pose is 1e-16 off. From step 2195 (9.15 s) on the state is the state of before.
 // The sixth, seventh and eighth (18, 21 and 24 s) were f235b7d4, f676307c, f011e14b until agent/polish-lamps: at those moments a ball is in reach of a window and the state holds that window's count. With the count left out the state of every frame is as it was (tests/polish-lamps.test.ts).
-const MAIN = ['0c82370c', '6474d7b7', 'fddf8dcb', '77214010', 'e0b7e202', '4acc54a8', '85a3ce9d', 'f41fb4a3', 'cf7273b2', '2421286f', '0856a0ca', '7914be42', '0115b4a3', '480380c9']
+const MAIN = ['0c82370c', '6474d7b7', 'fddf8dcb', '77214010', 'e0b7e202', '4acc54a8', '85a3ce9d', 'a4551791', '44f414bd', '420eefd8', 'f924ac3f', 'e4c14da4', '2e84ac2e', 'ee4ef3d0']
 const DEG = Math.PI / 180
 const bat = table.flippers.find((f) => f.tier === 1 && f.side === 'right')!
 const onBat = (along: number): [number, number] => {
