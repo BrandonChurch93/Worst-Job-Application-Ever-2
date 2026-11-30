@@ -270,7 +270,7 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
 }
 
 // The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back; after the burst the arms stay open for `open`, then the let-go is hurried so the limbs are gone by ROUND2. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn. `stands`: seconds from POWERUP, as the fists go up, to the flame standing full.
-export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 0, spill: 0.35, low: 0, rim: 0.07, pool: 0.25, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22 } as const
+export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 0, spill: 0.35, low: 0, rim: 0.07, pool: 0.25, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22, twice: [5, 11] as const, flash: 3, gold: [0.55, 43, 62] as const } as const
 function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
   const F = FILM_POWER
   const up = span(t, POWER.dip[0], POWER.up[0])
@@ -332,7 +332,7 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
   else if (u < 0) {
     const s = (film! - CUE.POWERUP) / SCENE.fps
     const F = FILM_POWER
-    fx.aura = (1 + F.over * (1 - smooth(span(s, F.bursts, F.settles)))) * outCubic(span(s, -0.25 / SCENE.fps, F.bursts))
+    fx.aura = (1 + F.over * (1 - smooth(span(s, F.bursts, F.settles)))) * outCubic(span(s, -1 / SCENE.fps, F.bursts))
     fx.burst = F.kick * Math.sin(Math.PI * span(s, -0.25 / SCENE.fps, F.settles))
   }
   else {
@@ -348,12 +348,24 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
     if (ring && ring.k > fx.aura) {
       fx.aura = ring.k
       fx.burst = FILM_POWER.rim
+      fx.ring = 0
       fx.tall = FILM_POWER.low
       fx.ground = FILM_POWER.pool
     }
   }
   const shown: StandPose = { ...at(pose, feet.x, feet.y), scale: 1 + ((i.scale ?? SCALE) - 1) * clamp01(pose.legs), tip: i.tip ?? 0 }
-  if (film !== null && fx.aura > 0) shown.flame = { k: fx.aura, burst: fx.burst, grown: u < 0 ? outCubic(span((film - CUE.POWERUP) / SCENE.fps, 0, FILM_POWER.settles)) : 1 }
+  if (film !== null && fx.aura > 0) {
+    const n = film - CUE.POWERUP
+    const stands = fx.ring > 0.5
+    const F = FILM_POWER
+    shown.flame = {
+      k: fx.aura,
+      burst: stands && n >= 0 ? 1 - smooth(span(n, F.twice[0], F.twice[1])) : 0,
+      flash: stands && n >= 0 ? Math.max(0, 1 - n / F.flash) : 0,
+      rim: stands ? Math.min(1, fx.aura) * (F.gold[0] + (1 - F.gold[0]) * (1 - smooth(span(n, F.gold[1], F.gold[2])))) : 0,
+      grown: u < 0 ? outCubic(span(n / SCENE.fps, 0, F.settles)) : 1
+    }
+  }
   return { up: true, pose: shown, fx, feet, press: 0 }
 }
 

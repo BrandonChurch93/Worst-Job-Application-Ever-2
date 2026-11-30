@@ -80,6 +80,7 @@ function shadeStuff(): THREE.ShaderMaterial {
 }
 
 const EDGE = { soft: 0.36, wide: 0.9, round: 0, most: 2.4 / 1080 }
+const GILT = { wide: 1.6 }
 const SPANS = OUTLINE.map((a, i) => { const b = OUTLINE[(i + 1) % OUTLINE.length]!; return '          deep = min(deep, span(vIn, vec2(' + a[0].toFixed(2) + ', ' + a[1].toFixed(2) + '), vec2(' + b[0].toFixed(2) + ', ' + b[1].toFixed(2) + ')));' }).join('\n')
 
 function backStuff(): THREE.ShaderMaterial {
@@ -129,7 +130,7 @@ ${SPANS}
 function rimStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.BackSide,
-    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim }, uMost: { value: EDGE.most } },
+    uniforms: { uK: { value: 0 }, uCold: { value: 0 }, uAll: { value: 0 }, uGold: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWide: { value: STAND.rim }, uMost: { value: EDGE.most } },
     vertexShader: /* glsl */ `
       uniform float uWide; uniform float uMost;
       varying vec3 vN; varying vec3 vAt;
@@ -147,11 +148,17 @@ function rimStuff(): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * modelViewMatrix * at;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uK; uniform float uCold; uniform float uAll; uniform vec3 uFrom;
+      uniform float uK; uniform float uCold; uniform float uAll; uniform float uGold; uniform vec3 uFrom;
       varying vec3 vN; varying vec3 vAt;
       void main() {
         float cold = uCold > 0.0 ? uCold * mix(1.0, uAll, 1.0 - smoothstep(0.15, 0.7, dot(normalize(normalize(vN).xy + vec2(1e-5)), normalize((viewMatrix * vec4(uFrom, 1.0)).xy / max(1e-3, -(viewMatrix * vec4(uFrom, 1.0)).z) - vAt.xy / max(1e-3, -vAt.z))))) : 0.0;
         float a = min(1.0, uK + cold);
+        if (uGold > 0.0) {
+          float gold = uGold * (0.2 + 0.8 * smoothstep(0.3, -0.6, normalize(vN.xy + vec2(1e-5)).y));
+          if (gold < 0.004) discard;
+          gl_FragColor = vec4(2.4, 1.65, 0.5, min(1.0, gold));
+          return;
+        }
         if (a < 0.004) discard;
         gl_FragColor = vec4(mix(vec3(1.0, 0.46, 0.12), vec3(0.8, 0.92, 1.1), cold / max(uK + cold, 1e-4)), a);
       }`
@@ -243,6 +250,20 @@ export function makeStand(): Stand {
   }
   rimMat.uniforms.uAll!.value = EDGE.round
   limbMat.uniforms.uAll!.value = EDGE.round
+  let gilt = 0
+  const gild = (k: number): void => {
+    gilt = k
+    for (const m of [rimMat, limbMat]) {
+      m.uniforms.uGold!.value = k
+      m.uniforms.uWide!.value = STAND.rim * (1 + GILT.wide * k)
+      m.uniforms.uMost!.value = EDGE.most * (1 + GILT.wide * k)
+    }
+    if (k > 0.004) for (const r of rims) {
+      r.twin.visible = true
+      const inst = r.of as unknown as THREE.InstancedMesh
+      if (inst.isInstancedMesh) (r.twin as THREE.InstancedMesh).count = inst.count
+    }
+  }
   const rim = (k: number, cold = 0, from?: THREE.Vector3): void => {
     const c = Math.min(1, Math.max(0, cold))
     const warm = Math.min(1, Math.max(0, k)) * STAND.ember * (1 - 0.7 * Math.min(1, c * 4))
@@ -254,7 +275,7 @@ export function makeStand(): Stand {
       if (from) (m.uniforms.uFrom!.value as THREE.Vector3).copy(from)
     }
     for (const r of rims) {
-      const on = (r.limb ? lit : warm + lit) > 0.004
+      const on = (r.limb ? lit : warm + lit) > 0.004 || gilt > 0.004
       r.twin.visible = on
       const inst = r.of as unknown as THREE.InstancedMesh
       if (on && inst.isInstancedMesh) (r.twin as THREE.InstancedMesh).count = inst.count
@@ -353,7 +374,8 @@ export function makeStand(): Stand {
   const apply = (p: StandPose, time: number, shade = 1, fall: [number, number] | null = null): void => {
     pose(p, time)
     onBody(OUTLINE_BOX.w / 2, OUTLINE_BOX.h / 2, heart)
-    flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p))])
+    if (gilt > 0 || p.flame?.rim) gild(p.flame?.rim ?? 0)
+    flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p)), heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))])
     layShadow(shade * Math.min(1, p.rise * 2.5), fall)
   }
 
