@@ -1,6 +1,7 @@
 // The beam as a body of light: one round tube that opens out of the hands, a fat round head while it travels and, where it meets the boss, a splash that folds back round it.
 // Frame: the ground's own, as in fx.ts. The tube is drawn three times: its far wall, which carries the light and against which what stands inside is a dark shape, its near wall, a thin skin of streaks, ribbons and licks, and a halo round it. The splash is the tube's own outline thrown wide.
 import * as THREE from 'three'
+import { filmFrameNow } from '../film/cues'
 import { HEAD } from '../look1/pose'
 
 // `radius`: half the tube's width in the figure's own px. `root`: over how many radii the tube opens out of the hands, how much wider it flares as the beam leaves and for how many seconds, and its width at the hands as a share of its own. `head`: the head's width in radii. `lead`: how far past the head that is seen the wall closes, in radii, so that the light ends as a soft round front where the head is.
@@ -11,6 +12,7 @@ export const TUBE = { long: 2600, speed: 4200, travel: [0.123, 0.4, 1.7], reach:
 
 // The seconds after the fire mark at which the head that is seen strikes.
 export const LAND = HEAD[HEAD.pace]
+export const SUNK = { share: 1 / 3, root: 2.6, deep: -1e4 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -18,7 +20,7 @@ float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 
 `
 
 const VERTEX = /* glsl */ `
-uniform float uTime; uniform float uR; uniform float uHead; uniform float uSwell; uniform float uWall; uniform float uFat; uniform float uFlare; uniform float uBack; uniform float uRise;
+uniform float uTime; uniform float uR; uniform float uHead; uniform float uSwell; uniform float uWall; uniform float uFat; uniform float uFlare; uniform float uBack; uniform float uRise; uniform float uFloor;
 attribute vec2 aT;
 varying vec3 vN; varying vec3 vAx; varying vec3 vOr; varying float vRad; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick;
 const float TAU = 6.2831853;
@@ -72,7 +74,7 @@ void main() {
   vSide = 1.0 / sqrt(1.0 + slope * slope);
   vLick = 0.12 * licks(d, th) * smoothstep(uR * 0.6, uR * 2.2, d);
   vec4 w = modelMatrix * vec4(p, 1.0);
-  w.z = max(w.z, ${TUBE.floor.toFixed(1)});
+  w.z = max(w.z, uFloor);
   vec4 mv = viewMatrix * w;
   vN = normalize((viewMatrix * modelMatrix * vec4(-slope, cos(th), sin(th), 0.0)).xyz);
   vAx = normalize((viewMatrix * modelMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
@@ -152,7 +154,7 @@ void main() {
 export const TONGUE = { life: [0.15, 0.35], long: [1, 3], lift: [0.35, 0.95], wide: [0.3, 0.5], head: 1.07, fore: 4, over: 46, wisps: 3, breaks: 2 } as const
 
 const TONGUE_VERTEX = /* glsl */ `
-uniform float uTime; uniform float uR; uniform float uHead; uniform float uReach; uniform float uWall; uniform float uSwell; uniform float uRise;
+uniform float uTime; uniform float uR; uniform float uHead; uniform float uReach; uniform float uWall; uniform float uSwell; uniform float uRise; uniform float uFloor;
 attribute vec2 aT; attribute float aSeed;
 varying vec2 vT; varying float vLife; varying float vSeed; varying float vKind;
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -229,7 +231,7 @@ void main() {
   if (e.z * side < -0.35) side = -side;
   vec3 out3 = e * side;
   vec3 w = on + axis * (at.x - dir.y * v * thick) + out3 * (foot + at.y + dir.x * v * thick);
-  w.z = max(w.z, ${TUBE.floor.toFixed(1)});
+  w.z = max(w.z, uFloor);
   vSeed = k;
   vLife = live * smoothstep(0.0, 0.12, s) * (1.0 - smoothstep(0.72, 1.0, s));
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
@@ -266,7 +268,7 @@ void main() {
 function tongueStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uOpen: { value: 0 }, uReach: { value: TUBE.tongues[2] }, uWall: { value: 0 }, uSwell: { value: 0 }, uRise: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uOpen: { value: 0 }, uReach: { value: TUBE.tongues[2] }, uWall: { value: 0 }, uSwell: { value: 0 }, uRise: { value: 0 }, uFloor: { value: TUBE.floor } },
     vertexShader: TONGUE_VERTEX,
     fragmentShader: TONGUE_FRAGMENT
   })
@@ -275,7 +277,7 @@ function tongueStuff(): THREE.ShaderMaterial {
 function stuff(wall: 0 | 1 | 2 | 3): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: wall > 0 ? THREE.FrontSide : THREE.BackSide, blending: wall >= 2 ? THREE.AdditiveBlending : THREE.NormalBlending,
-    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uSwell: { value: 0 }, uWall: { value: 0 }, uOpen: { value: 0 }, uNear: { value: wall }, uFat: { value: wall === 2 ? TUBE.glow : 1 }, uFlare: { value: 0 }, uRich: { value: 1 }, uBack: { value: 0 }, uRise: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uSwell: { value: 0 }, uWall: { value: 0 }, uOpen: { value: 0 }, uNear: { value: wall }, uFat: { value: wall === 2 ? TUBE.glow : 1 }, uFlare: { value: 0 }, uRich: { value: 1 }, uBack: { value: 0 }, uRise: { value: 0 }, uFloor: { value: TUBE.floor } },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT
   })
@@ -366,7 +368,8 @@ export function makeTube(): Tube {
       const s = Math.sin(beam.aim)
       const r = TUBE.radius * big * (0.35 + 0.65 * beam.power) * (0.25 + 0.75 * beam.open)
       const z = beam.z
-      const rise = Math.max(0, r * TUBE.lift - beam.z)
+      const sunk = filmFrameNow() !== null
+      const rise = sunk ? r * (1 - 2 * SUNK.share) - beam.z : Math.max(0, r * TUBE.lift - beam.z)
       X.set(c, -s, 0)
       Y.set(s, c, 0)
       m4.makeBasis(X, Y, Z).setPosition(beam.x - 960, 540 - beam.y, z)
@@ -386,6 +389,7 @@ export function makeTube(): Tube {
         u.uRich!.value = rich
         u.uBack!.value = m === tubeGlow ? r * TUBE.back : 0
         u.uRise!.value = rise
+        u.uFloor!.value = sunk ? SUNK.deep : TUBE.floor
       }
       tongues.matrix.copy(m4)
       blades.instanceCount = fixed.length + (rich > 0 ? TUBE.tongues[0] : TUBE.tongues[1])
@@ -397,6 +401,7 @@ export function makeTube(): Tube {
       t.uWall!.value = hit === null ? 0 : Math.max(r, hit - r * TUBE.splash[3])
       t.uSwell!.value = swell
       t.uRise!.value = rise
+      t.uFloor!.value = sunk ? SUNK.deep : TUBE.floor
     },
     setRich(k: number): void { rich = k },
     dispose(): void {
