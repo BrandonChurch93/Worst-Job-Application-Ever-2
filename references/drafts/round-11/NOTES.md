@@ -42,7 +42,15 @@ The Builder's rulings of 3:39 AM Mountain Time, in the Builder's words. Working 
 - PINBALL A: burning balls with the lamps on; PINBALL B: the blackout with fire as the only light (the pinball effects helper and the pinball helper).
 - BOSS B, BLAST B: weaker; kept in the folder, not guides.
 
-ARENA B and STAGE2 B were retaken on the same rulings; the Builder has not yet said what the new takes guide. The Builder also ruled: the pinball machine's own signs stay, and the BLAST frames carry no health bar.
+The Builder's further rulings of 3:57 AM Mountain Time, after the second sheet, in the Builder's words. Drafts, nothing approved.
+
+- BLAST A stays as sent, the new take with the boss coming apart, as the guide for the blast (tube of light, the ground split into a trench with lava falls, the wall of dust, the torn sky).
+- ARENA B (new take) is a guide for the lake at the last volley: thick slabs with broken edges tilted as islands over lava, and the far ground; for form only, not for light (the room is dark by then). For the arena and sky helpers.
+- STAGE2 B (new take) guides only the shape and size of the ring of fire at the second stage seen from above; not the floor's colour (the pink wash is out). For the arena, boss and camera helpers.
+- ARENA A is also the guide for craters seen from above.
+- BOSS B and BLAST B stay no guides.
+
+The Builder also ruled: the pinball machine's own signs stay, and the BLAST frames carry no health bar.
 
 ## Choices made, each undone by one word
 
