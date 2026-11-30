@@ -279,7 +279,7 @@ export function ridden(x: number, y: number, z: number, t: number): [number, num
   return [mix(x, c.x + 960, k), mix(y, 540 - c.y, k), mix(z, c.z, k)]
 }
 
-export const STREAK = { from: 500, full: 1400, long: 0.11, look: 1 / 60, pale: 0.7 } as const
+export const STREAK = { from: 500, full: 1400, long: 0.11, look: 1 / 60, pale: 0.7, most: 1.5 } as const
 
 export function filmed(p: CursorPose, m: Marks, v: V2): CursorPose {
   const o = actOf(m)
@@ -300,7 +300,8 @@ export function filmed(p: CursorPose, m: Marks, v: V2): CursorPose {
   const fast = Math.hypot(vx, vy)
   if (fight && fast > STREAK.from) {
     const g = ramp(fast, STREAK.from, STREAK.full) * Math.max(pain.gold, STREAK.pale)
-    pain.streak = [-vx * STREAK.long * g, -vy * STREAK.long * g]
+    const long = Math.min(STREAK.most * config.cursor.heightPxAt1080 * p.scale, fast * STREAK.long * g)
+    pain.streak = [(-vx / fast) * long, (-vy / fast) * long]
   }
   if (o.own <= 0) {
     const [rx, ry, rz] = ridden(p.x, p.y, p.z, m.t)
@@ -316,12 +317,19 @@ export function filmed(p: CursorPose, m: Marks, v: V2): CursorPose {
 
 // What the white face gives of itself for each share of the room's light that is gone.
 export const OWN = 0.8
+// The first second of round two, in the film: the face is the lightest thing near it whatever the room does.
+export const WHITE = { own: 0.95, frames: 60, eases: 20 }
+function ownNow(): number {
+  const f = (filmFrameNow() ?? -1e9) - CUE.ROUND2
+  const k = f < 0 ? 0 : Math.min(1, Math.max(0, (WHITE.frames + WHITE.eases - f) / WHITE.eases))
+  return Math.max(OWN * (1 - roomDimNow()), WHITE.own * k)
+}
 
 export const painLook: LookMaker | null = (pose, look) => {
   const n = pose.pain
   if (!n) return
   const b = look.body
-  b.own = OWN * (1 - roomDimNow())
+  b.own = ownNow()
   b.crack = 0
   b.deep = n.hits / 3
   b.warm = n.gold
@@ -345,7 +353,7 @@ export function wornBody(b: BodyLook): void {
   if (f === null) return
   const t = (f - SCENE.first) / SCENE.fps
   if (t < caught() || t >= at('PRESS')) return
-  b.own = OWN * (1 - roomDimNow())
+  b.own = ownNow()
   if (!FILM_WEAR.finish && t >= at('ARMS')) return
   const n = woundsOf(Math.min(t, at('ARMS') - 1 / SCENE.fps), NONE)
   b.crack = 0

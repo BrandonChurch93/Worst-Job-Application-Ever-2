@@ -5,7 +5,7 @@ import { makeArms, unseated, ARM, type Arms } from '../act/arms'
 import { OUTLINE, OUTLINE_BOX, UNIT, restLook, type BodyModel } from '../contract'
 import { makeBody } from '../model/body'
 import { wornBody } from '../act/pain'
-import { makeFlame } from './flame'
+import { FLAME, makeFlame } from './flame'
 import { look as picture } from '../../post/look'
 import { STAND, jawOf, tilt, type StandPose } from './rig'
 import { CAMERA } from '../../boss/tune'
@@ -80,6 +80,7 @@ function shadeStuff(): THREE.ShaderMaterial {
 }
 
 const EDGE = { soft: 0.36, wide: 0.9, round: 0, most: 2.4 / 1080 }
+const LICKS: [number, number][] = OUTLINE.flatMap((a, i) => { const b = OUTLINE[(i + 1) % OUTLINE.length]!; return [0, 1 / 3, 2 / 3].map((u): [number, number] => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]) })
 const GILT = { wide: 1.6, under: 1.1, most: 0.9, sway: 0.22, warm: 0.9 }
 const SPANS = OUTLINE.map((a, i) => { const b = OUTLINE[(i + 1) % OUTLINE.length]!; return '          deep = min(deep, span(vIn, vec2(' + a[0].toFixed(2) + ', ' + a[1].toFixed(2) + '), vec2(' + b[0].toFixed(2) + ', ' + b[1].toFixed(2) + ')));' }).join('\n')
 
@@ -175,7 +176,7 @@ function warmStuff(): THREE.ShaderMaterial {
         vec3 n = normalize(vN);
         float edge = 1.0 - clamp(dot(n, normalize(-vAt)), 0.0, 1.0);
         float down = smoothstep(0.25, -0.6, n.y);
-        float a = uK * (down * (0.05 + 0.95 * pow(edge, 2.0)) + 0.45 * pow(edge, 3.0));
+        float a = uK * (down * (0.03 + 0.6 * pow(edge, 2.0)) + 0.4 * pow(edge, 4.0) + 0.8 * pow(max(dot(n, normalize(vec3(0.0, -0.62, 0.78))), 0.0), 26.0));
         if (a < 0.004) discard;
         gl_FragColor = vec4(mix(vec3(1.0, 0.46, 0.06), vec3(1.0, 0.78, 0.3), pow(edge, 3.0)), a);
       }`
@@ -463,11 +464,27 @@ export function makeStand(): Stand {
   const onBody = (ux: number, uy: number, out: THREE.Vector3): THREE.Vector3 => body.anchor(ux, uy, out).applyEuler(body.root.rotation).add(body.root.position)
 
   const heart = new THREE.Vector3()
+  const lick = new THREE.Vector3()
+  const licks: number[] = []
   const apply = (p: StandPose, time: number, shade = 1, fall: [number, number] | null = null): void => {
     pose(p, time)
     onBody(OUTLINE_BOX.w * 0.35, OUTLINE_BOX.h * 0.42, heart)
     if (gilt > 0 || p.flame?.rim) gild((p.flame?.rim ?? 0) * (1 - GILT.sway * (0.5 + 0.5 * Math.sin(time * 13.1) * Math.sin(time * 5.3 + 1.7))))
-    flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p)), heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))])
+    licks.length = 0
+    if (p.flame && p.legs > 0.5) {
+      const c = Math.cos(tilt(p)), n = Math.sin(tilt(p))
+      const put = (x: number, y: number, z: number): void => { licks.push(x, y * c - (z - FLAME.wisp[3]) * n, y * n + (z - FLAME.wisp[3]) * c) }
+      for (const [ux, uy] of LICKS) {
+        onBody(ux, uy, lick)
+        put(lick.x, lick.y, lick.z)
+      }
+      for (const h of p.hands) {
+        put(h[0] - 4, h[1] + 3, h[2])
+        put(h[0] + 5, h[1] + 1, h[2])
+        put(h[0] + (heart.x - h[0]) * 0.4, h[1] + (heart.y - h[1]) * 0.4, h[2] + (heart.z - h[2]) * 0.4)
+      }
+    }
+    flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p)), heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))], licks)
     layShadow(shade * Math.min(1, p.rise * 2.5), fall)
   }
 
