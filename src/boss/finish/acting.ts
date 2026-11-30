@@ -73,6 +73,8 @@ export interface Fx {
   lamp?: number
   ground?: number
   tall?: number
+  // How much of the gold the power-up spills on the floor, the pane and the boss: 1 when left out.
+  spill?: number
   full?: number
   // The gold crackle round the figure while it charges and fires, 0 to 1.
   crackle: number
@@ -267,7 +269,7 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
 }
 
 // The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back; after the burst the arms stay open for `open`, then the let-go is hurried so the limbs are gone by ROUND2. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn. `stands`: seconds from POWERUP, as the fists go up, to the flame standing full.
-export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 1.45, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22 } as const
+export const FILM_POWER = { lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 1.45, spill: 0.35, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22 } as const
 function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
   const F = FILM_POWER
   const up = span(t, POWER.dip[0], POWER.up[0])
@@ -322,6 +324,7 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
     fx.ground = FILM_POWER.ground
     fx.full = FILM_POWER.full
     fx.tall = FILM_POWER.tall
+    fx.spill = FILM_POWER.spill
   }
   const u = (now - end) / plan.quick
   if (u < 0 && film === null) fx.aura = 0.12 + 0.88 * build

@@ -96,6 +96,7 @@ export function makeGold(): Gold {
   const disc = new THREE.Mesh(discShape, discStuff)
   disc.frustumCulled = false
   disc.visible = false
+  disc.renderOrder = -1
   root.add(disc)
   const streak = new THREE.Mesh(tail, streakStuff)
   streak.frustumCulled = false
@@ -122,7 +123,7 @@ export function makeGold(): Gold {
       const held = auraAt(SCENE.first + n.t * SCENE.fps)
       disc.visible = held !== null
       if (held) {
-        disc.position.set(CENTRE[0] * Math.cos(a) - CENTRE[1] * Math.sin(a), -(CENTRE[0] * Math.sin(a) + CENTRE[1] * Math.cos(a)), -GOLD.under - 0.8)
+        disc.position.set(CENTRE[0] * Math.cos(a) - CENTRE[1] * Math.sin(a), -(CENTRE[0] * Math.sin(a) + CENTRE[1] * Math.cos(a)), -GOLD.under + 0.1)
         disc.scale.setScalar((held.r * RING.card) / Math.max(0.2, c.scale))
         discStuff.uniforms.uK!.value = held.k
       }
