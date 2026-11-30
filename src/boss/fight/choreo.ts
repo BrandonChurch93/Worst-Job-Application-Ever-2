@@ -194,14 +194,16 @@ function make(): Key[] {
 
   // ---- Beat 1, 8868 to 8928: the split, the launch, the first blow on the shield.
   put(8868, POSES.power, START.x, START.y, 0, 1, 'hold')
-  // The boss's first shot comes while the flame is still up: three frames of wind-up, the back of the fist meets it, the floor splits beside him.
-  put(8870, 'backWind', START.x, START.y)
-  strike(8873, 'backhand', START.x, START.y, 0, 1, 2); lands(8873, 'parry', 1)
+  // The boss's first shot comes while the flame is still up. He steps into its line (the wind-up, three frames) and the back of his fist meets it
+  // at the split (392, 451): one half goes on north-west to the gun in the corner, the other south-west down the floor, each about 65 px from his feet.
+  const SPLIT = { x: 291, y: 436 }
+  put(8870, 'backWind', 300, 456, 6)
+  strike(8873, 'backhand', SPLIT.x, SPLIT.y, 0, 1, 2); lands(8873, 'parry', 1)
   // Down for the launch (the wind-up of the whole beat), then off the floor in a line at the shield.
-  put(8880, 'crouch', START.x - 8, START.y, 0, 1, 'out')
-  put(8883, 'crouch', START.x - 10, START.y, 0, 1, 'hold', { hip: [-6, 20], lean: 0.3 })
-  put(8887, 'fly', 430, 512, 66, 1, 'in')
-  put(8891, 'flyCocked', 560, 541, 64, 1, 'line')
+  put(8880, 'crouch', SPLIT.x - 4, SPLIT.y + 4, 0, 1, 'out')
+  put(8883, 'crouch', SPLIT.x - 6, SPLIT.y + 4, 0, 1, 'hold', { hip: [-6, 20], lean: 0.3 })
+  put(8887, 'fly', 420, 488, 66, 1, 'in')
+  put(8891, 'flyCocked', 556, 532, 64, 1, 'line')
   put(8894, 'windR', 622, 548, 58, 1, 'line', { feet: [[-40, 10], [-20, 4]], pitch: [0.9, 0.5] })
   strike(8897, 'airR', 632, 548, 56, 1, 2); lands(8897, 'punch', 1)
   put(8906, 'tuck', 596, 554, 120, 1, 'out', {}, 1); unwind(-1)
@@ -230,7 +232,8 @@ function make(): Key[] {
   put(8995, 'tuck', 720, 480, 210, -1, 'out')
   put(9000, 'crouch', 640, 440, 0, -1, 'in')
   run(9001, 9021, [636, 442], [560, 470], -1)
-  run(9023, 9035, [548, 440], [521, 222], -1)
+  // The second rocket (558, 477) lands on 9023 where he ran two frames before: he is 70 px off it by then.
+  run(9023, 9035, [541, 409], [521, 222], -1)
   put(9037, 'crouch', 521, 214, 0, 1)
   put(9041, 'fly', 610, 214, 70, 1, 'out')
   put(9056, 'fly', 1040, 228, 62, 1, 'line')
