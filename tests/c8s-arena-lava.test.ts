@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { CUE, SCENE } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, blastLine, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
-import { POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
-import { FALLEN } from '../src/boss/plan'
+import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
+import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
+import { beamEnd, furrow } from '../src/arena/wounds/furrow'
 import { shockAt } from '../src/boss/film/act'
 import { FIRE } from '../src/arena/lava/fire'
 import { BAR_CLEAR, BAR_ROOM, BAR_SINK } from '../src/arena/lava/bar'
@@ -58,10 +58,11 @@ describe('the geysers', () => {
     // The fall's jets answer the strike of the body where the list names it (a crater at DOWN), else the slab's breaking; the split shot's jet is there once the list has its trench.
     const cueOf: Record<string, string> = { slam: 'SLAM', split: FILM_BREAKS.find((b) => b.arena.startsWith('split.'))?.cue ?? 'ROUND2', rocket: 'ROCKETS', beam: 'BEAMS3', volley: 'VOLLEY', fall: FILM_BREAKS.some((b) => b.thing === 'crater' && b.cue === 'DOWN') ? 'DOWN' : 'FALL' }
     for (const g of list) {
-      // The finishing blast is a cue, not a break of the list: its jets stand on its line from the cue FIRE and are down before the boss is gone.
+      // The finishing blast is a cue, not a break of the list: its jets burst as the beam's head passes a seam (the wreck helper's furrow says when) and are down before the beam is.
       if (g.why === 'blast') {
-        expect(g.event).toBe(CUE.FIRE)
-        expect(g.frame + g.jet * SCENE.fps).toBeLessThan(CUE.GONE)
+        expect(blastSeams().some((c) => c.rut.born === g.event)).toBe(true)
+        expect(g.event).toBeGreaterThanOrEqual(CUE.FIRE)
+        expect(g.frame + g.jet * SCENE.fps).toBeLessThan(beamEnd())
       } else {
         expect(FILM_BREAKS.some((b) => b.frame === g.event && b.cue === cueOf[g.why]), `${g.why} at ${g.event}`).toBe(true)
         expect(g.frame).toBeLessThan(CUE.FIRE)
@@ -243,32 +244,72 @@ describe('the room answers the arrow', () => {
     // Nothing is thrown before the burst.
     expect(thrown.every((d) => d.born >= POWER_BURST)).toBe(true)
   })
-  it('the finishing blast: its line runs from the arrow through where the boss lies to the edge of the page, and the lava is thrown out to both sides of it while the beam burns', () => {
+  it('a ring of dust and sparks runs out from his feet on the burst and on each pulse: outward only, at the speed of the acting ring, gone before the next round', () => {
+    const W = LAVA.answer.wave
+    expect(wavesAt(POWER_BURST - 1)).toEqual([])
+    for (const [n, p] of [POWER_BURST, ...POWER_PULSES].entries()) {
+      const a = arrowAt(p)!
+      let last = -1
+      const lasts = Math.floor(W.out * POWER_AURA.ring)
+      for (let f = p; f <= p + lasts; f++) {
+        const w = wavesAt(f).find((q) => q.n === n)!
+        expect(w, `ring ${n} at ${f}`).toBeTruthy()
+        // From where he stood on its frame, and only ever further out.
+        expect(w.x).toBe(a.x)
+        expect(w.y).toBe(a.y)
+        expect(w.r).toBeGreaterThan(last)
+        last = w.r
+        expect(w.k).toBeGreaterThanOrEqual(0)
+        expect(w.k).toBeLessThanOrEqual(1)
+      }
+      // As far as the acting ring in the acting ring's frames, then on.
+      expect(wavesAt(p + POWER_AURA.ring).find((q) => q.n === n)!.r).toBeCloseTo(POWER_AURA.reach, 6)
+      expect(last).toBeGreaterThan(2 * POWER_AURA.reach)
+      expect(wavesAt(p + lasts).find((q) => q.n === n)!.k).toBeLessThan(0.05)
+      expect(wavesAt(p + lasts + 1).some((q) => q.n === n)).toBe(false)
+    }
+    // It is not drawn over him: nothing of it within the first px of his feet.
+    expect(W.clear[0]).toBeGreaterThanOrEqual(60)
+  })
+  it('the finishing blast: its line is the furrow the wreck helper cuts, and the lava is thrown out to both sides of it from its lips once the beam has passed', () => {
     const line = blastLine()!
-    const a = arrowAt(CUE.FIRE)!
+    const ruts = furrow()
     expect(line).toBeTruthy()
-    const dx = line.to.x - line.from.x, dy = line.to.y - line.from.y, long = Math.hypot(dx, dy)
-    // The boss lies on it, and it starts by the arrow.
-    expect(Math.abs((FALLEN.x - line.from.x) * dy - (FALLEN.y - line.from.y) * dx) / long).toBeLessThan(1)
-    expect(Math.hypot(line.from.x - a.x, line.from.y - a.y)).toBeLessThan(200)
-    expect((a.x - line.from.x) * dx + (a.y - line.from.y) * dy).toBeLessThanOrEqual(0)
+    expect(line.from.x).toBeCloseTo(ruts[0]!.x + 960, 6)
+    expect(line.to.y).toBeCloseTo(540 - ruts[ruts.length - 1]!.y, 6)
+    // How far a place of the page lies off the middle of the nearest step, and that step.
+    const off = (x: number, y: number): { step: (typeof ruts)[number]; across: number } => {
+      let best = ruts[0]!, least = Infinity
+      for (const r of ruts) { const d = Math.hypot(x - 960 - r.x, 540 - y - r.y); if (d < least) { least = d; best = r } }
+      return { step: best, across: (x - 960 - best.x) * best.nx + (540 - y - best.y) * best.ny }
+    }
     const mine = thrown.filter((d) => d.born > CUE.FIRE)
     expect(mine.length).toBeGreaterThan(LAVA.answer.blast.line)
     let left = 0, right = 0
     for (const d of mine) {
-      expect(d.born).toBeLessThan(CUE.GONE)
-      // It leaves the floor by the line and flies off it, to its own side.
-      const off = ((d.x - line.from.x) * dy - (d.y - line.from.y) * dx) / long
-      expect(Math.abs(off)).toBeLessThan(1)
-      const side = (d.vx * dy - d.vy * dx) / long
-      expect(Math.abs(side)).toBeGreaterThan(0)
-      if (side < 0) left++; else right++
+      const o = off(d.x, d.y)
+      // Never before the beam's head has come by, never after the beam is gone.
+      expect(d.born).toBeGreaterThanOrEqual(o.step.born)
+      expect(d.born).toBeLessThan(beamEnd())
+      // It leaves the floor at a lip of the furrow, where the furrow is cut to its depth, and flies off to its own side.
+      expect(o.step.k).toBe(1)
+      expect(Math.abs(o.across)).toBeLessThan(o.step.half)
+      expect(Math.abs(o.across)).toBeGreaterThan(0.3 * o.step.half)
+      // Page px run down the page, the furrow's units are the arena's.
+      const flies = d.vx * o.step.nx - d.vy * o.step.ny
+      expect(flies * o.across).toBeGreaterThan(0)
+      if (o.across < 0) left++; else right++
     }
     expect(left).toBeGreaterThan(mine.length / 4)
     expect(right).toBeGreaterThan(mine.length / 4)
-    // Jets stand where the line crosses a seam (on the seam's own nearest point), and only there.
+    // Jets stand where the furrow crosses a seam, in its bed, and only there.
     const jets = geysers().filter((g) => g.why === 'blast')
+    expect(jets.length).toBe(blastSeams().length)
     expect(jets.length).toBeGreaterThan(0)
-    for (const g of jets) expect(Math.abs((g.x - line.from.x) * dy - (g.y - line.from.y) * dx) / long).toBeLessThan(40)
+    for (const g of jets) {
+      const o = off(g.x, g.y)
+      expect(Math.abs(o.across)).toBeLessThanOrEqual(0.7 * o.step.half)
+      expect(o.step.k).toBe(1)
+    }
   })
 })

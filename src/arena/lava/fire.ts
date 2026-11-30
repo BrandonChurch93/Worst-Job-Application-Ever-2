@@ -25,7 +25,9 @@ export const FIRE = {
     roar: 0.9,
     // The room answers the arrow: at a pulse of the power-up the tongues beside the seams round him leap this much higher, and at the
     // finishing blast every tongue near its line this much; both lean away from him or from the line by this share of their height.
-    pulse: 0.7, blast: 1.3, blown: 0.75,
+    pulse: 0.7, blast: 0.7, blown: 0.75,
+    // What leaps also swells: a fuller flame, not a needle. The share of its leap that widens it.
+    swells: 0.9,
     // How near a seam a tongue must stand to be one that burns on, px.
     edge: 34,
     // A tongue burnt down below this share is out; behind the front the floor is dark but for the few that stay.
@@ -57,6 +59,8 @@ export const FIRE = {
     roll: 150, rise: 700, dark: [1, 0.9] as readonly [number, number], top: 0.22, sway: 22,
     // Its billows: the smallest and the largest a lump may be along the column (px). The share of its height its foot is lit over.
     lump: [44, 210] as readonly [number, number], lit: 0.2,
+    // soft: the share of its half width over which its body fades out at its outline.
+    soft: 0.42,
     // How short a column may stand in the picture (leaning toward the lens) and its billows still be drawn round.
     squash: [0.22, 3] as readonly [number, number],
     // The far side: how far behind the boss (px of depth from the lens) a column's foot must stand to be drawn at all, and whole.
@@ -477,29 +481,20 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
       float colHash( float k, float n ) { return fract( sin( k * 127.1 + n * 311.7 + vRib.z * 74.7 ) * 43758.5453 ); }
       void main() {
         float up = vRib.y;
-        // The column is a pile of billows that roll upward: round lumps, left and right of its line by turns, each as
-        // large as the column is wide there. px along the column and across it.
+        // The column is a soft body of smoke whose billows roll upward: two sizes of rolling cloud, the larger as large as
+        // the column is wide there. Its outline wanders with the larger and fades out softly: no ruled edge, no teeth.
         float X = vRib.x * vReach;
         float Y = ( up * uLook.x - uTime * uLook.y ) * vSquash;
-        float cell = clamp( vReach * 1.05, ${C.lump[0].toFixed(1)}, ${C.lump[1].toFixed(1)} );
-        float k0 = floor( Y / cell );
-        float gap = 9.0, under = 0.0, across = 0.0;
-        for ( int i = -1; i <= 1; i ++ ) {
-          float k = k0 + float( i );
-          float sideOf = mod( k, 2.0 ) < 1.0 ? - 1.0 : 1.0;
-          // A billow swells out of the trunk to one side, and stays within the ribbon.
-          float r = max( cell * 0.5, vReach * ( 0.36 + 0.3 * colHash( k, 3.0 ) ) );
-          vec2 mid = vec2( sideOf * vReach * ( 0.16 + 0.22 * colHash( k, 1.0 ) ), ( k + 0.5 + 0.8 * ( colHash( k, 2.0 ) - 0.5 ) ) * cell );
-          vec2 off = vec2( X, Y ) - mid;
-          float dist = length( off ) / r;
-          if ( dist < gap ) { gap = dist; under = - off.y / r; across = off.x / r; }
-        }
-        // Its core is whole: the billows swell out of one trunk, they are not a string of balls. The edge is broken
-        // by noise as large as the billows, never finer: fine noise reads as teeth.
-        float fine = lavaFbm( vec2( X, Y ) / max( vReach * 0.9, 24.0 ) + vec2( vRib.z * 4.0, 0.0 ) );
-        gap = min( gap, 0.2 + abs( X ) / ( vReach * 0.76 ) * 0.8 );
-        float rim = gap + 0.42 * ( fine - 0.5 );
-        float body = 1.0 - smoothstep( 0.66, 1.0, rim );
+        float cell = clamp( vReach * 0.9, ${C.lump[0].toFixed(1)}, ${C.lump[1].toFixed(1)} );
+        vec2 q = vec2( X, Y ) / ( cell * 1.5 ) + vec2( vRib.z * 9.0, 0.0 );
+        float big = lavaFbm( q );
+        float fine = lavaFbm( vec2( X, Y ) / ( cell * 0.55 ) + vec2( 3.1 + vRib.z * 5.0, 1.7 ) );
+        // Where a billow is lit: its upper side lighter, its under side darker (and lit by the lava at the foot).
+        float under = clamp( 0.5 - ( big - lavaFbm( q + vec2( 0.0, 0.28 ) ) ) * 3.2, 0.0, 1.0 );
+        float edge = clamp( 0.6 + 0.72 * ( big - 0.5 ) + 0.2 * ( fine - 0.5 ), 0.2, 0.97 );
+        float across = abs( vRib.x );
+        float rim = across / edge;
+        float body = ( 1.0 - smoothstep( edge - ${C.soft.toFixed(2)}, edge, across ) ) * ( 0.62 + 0.38 * fine );
         float thick = mix( uLook.z, uLook.w, smoothstep( 0.0, 0.75, up ) );
         // It has risen as far as the fire has burnt, and thins out at its top.
         float a = clamp( body * thick, 0.0, 1.0 ) * smoothstep( 0.0, 0.012, up ) * ( 1.0 - smoothstep( 1.0 - ${C.top.toFixed(3)}, 1.0, up / max( uOn, 1e-3 ) ) ) * step( up, uOn ) * vNear * vFar;
@@ -512,7 +507,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         a *= smoothstep( ${C.bar[0].toFixed(1)}, ${C.bar[1].toFixed(1)}, max( barOut.x, barOut.y ) );
         if ( a < 0.004 ) discard;
         // A dark core and a lighter edge; each billow a little lighter on its upper side.
-        vec3 c = mix( vec3( 0.022, 0.02, 0.022 ), vec3( 0.105, 0.098, 0.1 ), smoothstep( 0.35, 1.0, rim ) ) * ( 0.8 + 0.4 * fine ) * ( 1.0 - 0.25 * clamp( under, 0.0, 1.0 ) );
+        vec3 c = mix( vec3( 0.024, 0.023, 0.026 ), vec3( 0.12, 0.118, 0.125 ), smoothstep( 0.3, 1.0, rim ) ) * ( 0.75 + 0.5 * fine ) * ( 1.0 - 0.4 * under );
         c *= 0.35 + 0.65 * uDim;
         // The lava lights its foot from below over the first fifth of its height: the underside of every billow.
         float foot = 1.0 - smoothstep( 0.0, ${C.lit.toFixed(3)}, up );
@@ -598,7 +593,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         // along the finishing blast, the tongues leap; the last two blow them away from him and from the line.
         for (const g of tongues) {
           const fl = flareAtPlace(wx(g.x), wy(g.y))
-          const blownBy = Math.max(g.seam ? fl.surge : 0, fl.beam)
+          const blownBy = Math.max(g.seam ? fl.surge : 0, fl.beam, fl.wave)
           const kick = Math.max(g.seam ? fl.ring : 0, blownBy)
           const more = Math.max(g.seam ? f.roar * fl.ring : 0, g.seam ? f.pulse * fl.surge : 0, f.blast * fl.beam)
           const burn = Math.max(t2 > 0 ? ringAt(frame, g.r, g.stays) : 0, kick) * (1 - 0.5 * s.cool)
@@ -612,7 +607,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
           // Each its own: most are small, a few stand tall.
           const own = hash(seed, g.id, 41), big = own * own
           const high = (f.high[0] + (f.high[1] - f.high[0]) * big) * (0.12 + 0.88 * burn) * (0.35 + 0.65 * near) * (1 + more)
-          const wide = (f.wide[0] + (f.wide[1] - f.wide[0]) * hash(seed, g.id, 42)) * (0.55 + 0.45 * burn)
+          const wide = (f.wide[0] + (f.wide[1] - f.wide[0]) * hash(seed, g.id, 42)) * (0.55 + 0.45 * burn) * (1 + f.swells * more)
           const z = Math.max(c.z, 0)
           // It leans the way the front runs, and with a wind of its own.
           const out = f.lean * (0.3 + 0.7 * burn) * (g.stays && burn < 0.5 ? 0.2 : 1)

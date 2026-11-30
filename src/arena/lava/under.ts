@@ -28,8 +28,12 @@ export const lavaBeamLine = { value: new THREE.Vector4(0, 0, 1, 0) }
 export const lavaBeamK = { value: new THREE.Vector2(1, 0) }
 // What a stuff of lava needs to flare by all three.
 export const flareUniforms = (): Record<string, THREE.IUniform> => ({ uShock: lavaShock, uShockBand: lavaShockBand, uSurge: lavaSurge, uBeamLine: lavaBeamLine, uBeamK: lavaBeamK })
+// The rings of dust that run out from the arrow's feet now (the room's own measure): what they pass bends away from him.
+let waveList: { x: number; y: number; r: number; k: number }[] = []
+let waveBand = 1
+export const setWaves = (list: { x: number; y: number; r: number; k: number }[], band: number): void => { waveList = list; waveBand = Math.max(1, band) }
 // How far the lava flares at a place of the floor now (the room's own measure), as the stuffs see it: for what is posed by hand.
-export function flareAtPlace(x: number, y: number): { ring: number; surge: number; beam: number; awayX: number; awayY: number } {
+export function flareAtPlace(x: number, y: number): { ring: number; surge: number; beam: number; wave: number; awayX: number; awayY: number } {
   const s = lavaShock.value, band = lavaShockBand.value, g = lavaSurge.value, l = lavaBeamLine.value, k = lavaBeamK.value
   const gone = s.z - Math.hypot(x - s.x, y - s.y)
   const ring = s.w > 0 && gone >= 0 ? s.w * (0.5 * Math.exp(-gone / band.x) + 0.5 * Math.exp(-gone / band.y)) : 0
@@ -46,7 +50,15 @@ export function flareAtPlace(x: number, y: number): { ring: number; surge: numbe
     beam = k.y * Math.exp(-d / k.x)
     if (beam > surge && d > 1) { awayX = dx / d; awayY = dy / d }
   }
-  return { ring, surge, beam, awayX, awayY }
+  // A ring of dust that passes: for the frames its front is here it blows what stands here away from him, over all else.
+  let wave = 0
+  for (const w of waveList) {
+    const dx = x - w.x, dy = y - w.y, d = Math.hypot(dx, dy)
+    const gone = w.r - d
+    const here = gone < 0 ? Math.max(0, 1 + gone / (0.35 * waveBand)) : Math.exp(-gone / waveBand)
+    if (w.k * here > wave && d > 1) { wave = w.k * here; if (wave > Math.max(surge, beam)) { awayX = dx / d; awayY = dy / d } }
+  }
+  return { ring, surge, beam, wave, awayX, awayY }
 }
 // For a stuff of lava: how far it flares at a place of the floor, 0 to 1. Nothing where the ring has not come yet.
 export const FLARE_GLSL = /* glsl */ `
