@@ -9,7 +9,8 @@ import { beamEdge, beamThrough, lookKit, setGlow, THROUGH } from './kit'
 import { makeFx, type Fx } from './fx'
 import { poseGun } from './gun'
 import { makeShade } from './shade'
-import { makeSpike } from './spike'
+import { actView } from '../film/act'
+import { makeDread } from './dread'
 
 export { poseOf, muzzleOf, bigMuzzleOf, weakOf, wordAt, buttonAt, SIZE, K, FALL, FORM, GONE, LEFT, PRESS, TURRET, TIMES, WORD, DEFAULTS } from './pose'
 export type { LookOptions, Pose } from './pose'
@@ -348,13 +349,14 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
   const floor = new Map<THREE.Material, number>([[kit.plateLight, LEGLIT], [kit.limb, LEGLIT]])
   const fx: Fx = makeFx(o, ctx.level ?? null)
   object.add(fx.object)
-  const spike = makeSpike(model, figure, object)
-  const pose = (view: BossView, _dt: number, light?: (e: Emitter) => void): void => {
+  const dread = makeDread(model, figure, object)
+  const pose = (seen: BossView, _dt: number, light?: (e: Emitter) => void): void => {
+    const view = actView(seen)
     const p = poseOf(view, o)
     figure.visible = p.shown
     figure.position.set(p.x, p.y, 0)
     if (p.shown) { apply(model, figure, p); shade.pose(p) }
-    spike.pose(view, p)
+    dread.pose(view, p)
     for (const mat of lit) mat.emissive.copy(mat.color).multiplyScalar(p.shown ? (floor.get(mat) ?? 0) + BEAMLIT * p.lit : 0)
     const fin = view.finish ?? view.scorch
     beamEdge(p.shown ? p.lit : 0, p.blow, fin ? [fin.x0 - 960, 540 - fin.y0] : undefined)
