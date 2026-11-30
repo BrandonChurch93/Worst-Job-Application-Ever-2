@@ -1,13 +1,13 @@
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
 import { ANSWER, blowSparks, dentsAt } from '../film/blows-answer'
+import { BODY } from '../film/top'
 import { order, rough, soft, star } from './draw'
-import { HULL } from './numbers'
 import { K } from './pose'
 
 export const BLOWN = {
-  max: 64, sparks: 240, risen: 146, proud: 3, far: 2000,
-  boxes: [[-HULL.hx, HULL.hx, -HULL.hy, HULL.hy, HULL.belly, HULL.top + HULL.tall], [150, 395, -122, 122, 205, 472]],
+  max: 64, sparks: 240, risen: BODY.risen, proud: 3, far: 2000,
+  boxes: [BODY.hull, BODY.helm],
   soot: [0.03, 0.028, 0.026], hot: [3.2, 1.5, 0.35], core: 0.55, flash: [1, 0.97, 0.9], spark: [3, 1.9, 0.6], cool: [1.6, 0.5, 0.08]
 } as const
 
