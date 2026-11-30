@@ -5,6 +5,7 @@ import { clearOfBar } from './bar'
 import * as THREE from 'three'
 import { CUE, SCENE } from '../../boss/film/cues'
 import { ARENA, EYE, PAGE, SEAMS } from '../layout'
+import { KEEP, nearStand } from '../clear'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import { SLAB, slabAt, slabCarry } from './slabs'
 import { FLARE_GLSL, flareAtPlace, flareUniforms, lavaBeamK, lavaBeamLine, lavaSurge } from './under'
@@ -30,6 +31,9 @@ export const FIRE = {
     swells: 0.9,
     // How near a seam a tongue must stand to be one that burns on, px.
     edge: 34,
+    // From the cue the boss is down at, no tongue burns on the ground the arena keeps clear (the arrow's last stand, its line to the
+    // button, the button and its word) nor within this many px more of it.
+    keepOff: 60,
     // A tongue burnt down below this share is out; behind the front the floor is dark but for the few that stay.
     out: 0.08,
     // How far a tongue leans the way the front runs, as a share of its height.
@@ -241,7 +245,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
     toneMapped: false,
     fog: false
   }))
-  const tongues: { x: number; y: number; r: number; id: number; stays: boolean; seam: boolean }[] = []
+  const tongues: { x: number; y: number; r: number; id: number; stays: boolean; seam: boolean; kept: boolean }[] = []
   const R = FIRE.ring
   for (let i = 0; i < R.tongues; i++) {
     // Even over the floor between the two radii.
@@ -253,7 +257,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
     // The few that burn on stand at a slab's edge, beside a seam.
     let edge = Infinity
     for (const q of SEAMS) for (const p of q.points) edge = Math.min(edge, Math.hypot(p.x - x, p.y - y))
-    tongues.push({ x, y, r: rr, id: tongues.length, stays: edge < R.edge && hash(seed, i, 51) < R.stays, seam: edge < R.edge })
+    tongues.push({ x, y, r: rr, id: tongues.length, stays: edge < R.edge && hash(seed, i, 51) < R.stays, seam: edge < R.edge, kept: nearStand(x, y) < KEEP.clear + R.keepOff })
   }
   const flames = new THREE.InstancedMesh(card, flameStuff, tongues.length)
   flames.frustumCulled = false
@@ -606,7 +610,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
           const kick = Math.max(g.seam ? fl.ring : 0, g.seam ? fl.surge : 0, fl.beam)
           const more = Math.max(g.seam ? f.roar * fl.ring : 0, g.seam ? f.pulse * fl.surge : 0, f.blast * fl.beam)
           const burn = Math.max(t2 > 0 ? ringAt(frame, g.r, g.stays) : 0, kick) * (1 - 0.5 * s.cool)
-          if (burn < f.out) {
+          if (burn < f.out || (g.kept && frame >= CUE.DOWN)) {
             m4.makeScale(0, 0, 0)
             flames.setMatrixAt(g.id, m4)
             continue

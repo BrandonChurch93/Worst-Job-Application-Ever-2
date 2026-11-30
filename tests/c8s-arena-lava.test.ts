@@ -5,10 +5,12 @@ import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
 import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
-import { beamEnd, furrow } from '../src/arena/wounds/furrow'
+import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
+import { KEEP, nearStand } from '../src/arena/clear'
 import { shockAt } from '../src/boss/film/act'
 import { FIRE } from '../src/arena/lava/fire'
-import { BAR_CLEAR, BAR_ROOM, BAR_SINK } from '../src/arena/lava/bar'
+import * as THREE from 'three'
+import { BAR_CLEAR, BAR_ROOM, BAR_SINK, BTN_KEEP, clearOfBar, keepButtonClear } from '../src/arena/lava/bar'
 import { ARENA } from '../src/arena/layout'
 
 describe('the lava in the seams, by film frame', () => {
@@ -271,6 +273,26 @@ describe('the room answers the arrow', () => {
     // It is not drawn over him: nothing of it within the first px of his feet.
     expect(W.clear[0]).toBeGreaterThanOrEqual(60)
   })
+  it('nothing of the lava is left on the ground the arena keeps clear: the button, its word, the last stand of the arrow and the line between', () => {
+    // A drop that comes down there is marked: its blot cools and is gone. A spark leaves none anywhere.
+    const G = LAVA.geyser.gravity
+    let marked = 0
+    for (const d of thrown) {
+      const air = (2 * d.vz) / G
+      const on = nearStand(d.x + d.vx * air, d.y + d.vy * air) < KEEP.clear
+      if (d.spark) expect(d.kept).toBeFalsy()
+      else expect(!!d.kept, `drop born ${d.born}`).toBe(on)
+      if (d.kept) marked++
+    }
+    expect(marked).toBeLessThan(thrown.length / 4)
+    // No jet and no pool of the blast inside the kept round of the button, and no crossing found across the gap the furrow leaves there.
+    const ruts = furrow()
+    for (const c of blastSeams()) {
+      expect(Math.hypot(c.at.x - KEEP.button.x, c.at.y - KEEP.button.y)).toBeGreaterThan(KEEP.clear)
+      expect(joined(ruts[c.step]!, ruts[c.step + 1]!)).toBe(true)
+    }
+    expect(FIRE.ring.keepOff).toBeGreaterThan(0)
+  })
   it('the finishing blast: its line is the furrow the wreck helper cuts, and the lava is thrown out to both sides of it from its lips once the beam has passed', () => {
     const line = blastLine()!
     const ruts = furrow()
@@ -311,5 +333,40 @@ describe('the room answers the arrow', () => {
       expect(Math.abs(o.across)).toBeLessThanOrEqual(0.7 * o.step.half)
       expect(o.step.k).toBe(1)
     }
+  })
+  it('the button and its word: while the arena keeps them, what flies and stands is cut away over them in the picture, with room round them, and not otherwise', () => {
+    const stuff = clearOfBar(new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4( 0.0 ); }', fragmentShader: 'void main() { gl_FragColor = vec4( 1.0 ); }' }))
+    const shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: stuff.vertexShader, fragmentShader: stuff.fragmentShader }
+    stuff.onBeforeCompile(shader as never, null as never)
+    expect(shader.fragmentShader).toContain('uKeepAt.z > 0.5')
+    const at = shader.uniforms.uKeepAt!.value as THREE.Vector3, axes = shader.uniforms.uKeepAxes!.value as THREE.Vector4
+    // A lens straight over the page, the whole page in the picture.
+    const lens = new THREE.OrthographicCamera(-960, 960, 540, -540, 1, 4000)
+    lens.position.set(0, 0, 2000)
+    lens.updateMatrixWorld(true)
+    const floor = new THREE.Object3D()
+    floor.updateMatrixWorld(true)
+    const draw = (): void => stuff.onBeforeRender(null as never, null as never, lens, null as never, null as never, null as never)
+    keepButtonClear(floor, null)
+    draw()
+    expect(at.z).toBe(0)
+    keepButtonClear(floor, { x: 960 + 480, y: 540 - 270, w: 288, h: 96, rot: 0, top: 10 })
+    draw()
+    expect(at.z).toBe(1)
+    expect(at.x).toBeCloseTo(0.5, 6)
+    expect(at.y).toBeCloseTo(0.5, 6)
+    // Its half axes in the picture: half its size and the room, along and across.
+    expect(axes.x * 960).toBeCloseTo(144 + BTN_KEEP.room, 4)
+    expect(axes.y).toBeCloseTo(0, 6)
+    expect(axes.z).toBeCloseTo(0, 6)
+    expect(Math.abs(axes.w) * 540).toBeCloseTo(48 + BTN_KEEP.room, 4)
+    expect(BTN_KEEP.room).toBeGreaterThanOrEqual(20)
+    // Turned a quarter, the long axis runs down the page.
+    keepButtonClear(floor, { x: 960, y: 540, w: 288, h: 96, rot: Math.PI / 2, top: 0 })
+    draw()
+    expect(axes.x).toBeCloseTo(0, 6)
+    expect(axes.y * 540).toBeCloseTo(-(144 + BTN_KEEP.room), 4)
+    keepButtonClear(floor, null)
+    expect(at.z).toBe(0)
   })
 })

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { ViewBreak } from '../src/boss/view'
 import { FALLEN } from '../src/boss/plan'
 import { ARENA, PAGE, PANES, PILLARS } from '../src/arena/layout'
-import { KEEP, LYING, RUBBLE_EACH, SHARDS_EACH, columnLie, nearKeep, rubbleRest, shardRest } from '../src/arena/clear'
+import { KEEP, LYING, RUBBLE_EACH, SHARDS_EACH, columnLie, nearKeep, nearStand, rubbleRest, shardRest } from '../src/arena/clear'
+import { LAST } from '../src/boss/tune'
+import { feetFor } from '../src/cursor/stand/rig'
 import { SCORCH, chipsOf, scorchFrom } from '../src/arena/scorch'
 
 // The Builder's ruling of 01:54Z: no piece of the arena lies on, in front of or within 140 px of the arrow's stand (440, 650), of the line from it to the button (960, 650) or of the kneel spot, from finish-arms to the page turn.
@@ -35,6 +37,18 @@ describe('arena kept ground', () => {
     expect(nearKeep(700, 500).d).toBeCloseTo(150)
     expect(nearKeep(300, 650).d).toBeCloseTo(140)
     expect(nearKeep(1100, 650).d).toBeCloseTo(140)
+  })
+
+  it('names where the finish stands the figure now and where its feet are: both read from the finish, both inside the kept ground', () => {
+    expect(KEEP.figure).toEqual({ x: LAST.stand[0], y: LAST.stand[1] })
+    expect(KEEP.feet).toEqual(feetFor({ x: LAST.stand[0], y: LAST.stand[1] }))
+    // The figure stands on the kept line; its feet stand off it, inside the band.
+    expect(nearKeep(KEEP.figure.x, KEEP.figure.y).d).toBe(0)
+    expect(nearKeep(KEEP.feet.x, KEEP.feet.y).d).toBeLessThan(KEEP.clear)
+    // The film's measure counts from the feet too, and is never further than the live site's.
+    expect(nearStand(KEEP.feet.x, KEEP.feet.y)).toBe(0)
+    for (const [x, y] of [[300, 300], [567, 900], [960, 650], [1500, 800]] as const) expect(nearStand(x, y)).toBeLessThanOrEqual(nearKeep(x, y).d)
+    expect(nearStand(KEEP.feet.x, KEEP.feet.y + 100)).toBeCloseTo(100)
   })
 
   for (const level of LEVELS) {

@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { BossView } from '../boss/view'
 import { alone, whole, type SlicedMaker, type Steps } from '../boss/slices'
 import { lookKit } from '../boss/look1/kit'
+import { buttonAt } from '../boss/look1/pose'
 import { config } from '../config'
 import type { Emitter, PartMaker, RealContext } from '../real/types'
 import type { Shape } from '../stage/types'
@@ -171,7 +172,7 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
       }
       bodies.pose(frame, Math.min(1, Math.max(0, o.upright?.() ?? 0)))
       if (!lava) root.add((lava = makeLava(seed)).object)
-      lava.pose(light, bodies.slabs.map((g) => g.matrix), view.boss, (o.beam ?? beamOf)(view))
+      lava.pose(light, bodies.slabs.map((g) => g.matrix), view.boss, (o.beam ?? beamOf)(view), buttonAt(view))
       // The health bar's fill, fixed to the screen, wears a copy of its orange that gives off its own light; that light is raised as the room darkens, so that the fill stays bright beside the lava.
       const worn = bar.bar.fill.material as THREE.MeshStandardMaterial
       if (worn !== kit.orange && worn.isMeshStandardMaterial) worn.emissiveIntensity = 1 + BAR_FILL_GLOW * roomLightNow()

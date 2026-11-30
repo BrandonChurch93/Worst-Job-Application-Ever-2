@@ -11,12 +11,13 @@ import { POWER_AURA, POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/
 import { beamEnd, furrow, joined, type Rut } from '../wounds/furrow'
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
+import { KEEP, nearStand } from '../clear'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
 import { slabAt, slabCarry } from './slabs'
 import { FLARE_GLSL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaDull, lavaFill, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
 import { woundLights } from '../wounds/lights'
-import { BAR_KEEP, clearOfBar } from './bar'
+import { BAR_KEEP, clearOfBar, keepButtonClear, type Kept } from './bar'
 
 export type Light = (e: Emitter) => void
 
@@ -332,7 +333,9 @@ export function wavesAt(frame: number): Wave[] {
 }
 // What the room throws in answer to the arrow: every drop's film frame, where it leaves the floor (page px), how fast it flies
 // over the page and up (px a second) and how big it is. Read off the seed, the cues and the names of the power-up; fixed for the scene.
-export interface Spit { born: number; x: number; y: number; vx: number; vy: number; vz: number; r: number; spark?: boolean }
+// `spark`: it leaves no blot. `kept`: it comes down on the ground the arena keeps clear (the arrow's last stand, its line to the button, the
+// button and its word): its blot cools and is gone.
+export interface Spit { born: number; x: number; y: number; vx: number; vy: number; vz: number; r: number; spark?: boolean; kept?: boolean }
 export function spits(seed: number): Spit[] {
   const out: Spit[] = []
   const P = LAVA.answer.power, B = LAVA.answer.blast
@@ -389,6 +392,10 @@ export function spits(seed: number): Spit[] {
     }
     blastSeams().forEach((c, j) => { for (let i = 0; i < B.spits; i++) { const id = 5000 + j * 1000 + i; one(id, c.rut, (hash(seed, id, 228) - 0.5) * 70, 1) } })
     for (let i = 0; i < B.line; i++) { const id = 9000 + i; one(id, ruts[Math.floor(hash(seed, id, 229) * ruts.length)]!, 0, 0.7) }
+  }
+  for (const d of out) {
+    const air = (2 * d.vz) / LAVA.geyser.gravity
+    if (!d.spark && nearStand(d.x + d.vx * air, d.y + d.vy * air) < KEEP.clear) d.kept = true
   }
   return out
 }
@@ -1199,7 +1206,8 @@ export interface Lava {
   // `slabs`: where each of the nine slabs is now (the bodies' matrices); left out, the floor lies at rest.
   // `boss`: where the boss stands on the page.
   // `beam`: the finishing blast as the arena sees it now (how strong, 0 to 1), or null.
-  pose(light?: Light, slabs?: readonly THREE.Matrix4[], boss?: { x: number; y: number }, beam?: { strength: number } | null): void
+  // `button`: the boss's button as the boss draws it now (page px; its turn; how high its face stands over the floor).
+  pose(light?: Light, slabs?: readonly THREE.Matrix4[], boss?: { x: number; y: number }, beam?: { strength: number } | null, button?: Kept | null): void
   dispose(): void
 }
 
@@ -1329,7 +1337,7 @@ export function makeLava(seed: number): Lava {
 
   // What the room throws in answer to the arrow: the same drops, each on its own thrown path, and the blot each leaves.
   const spitList = spits(seed)
-  const spat = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), dropStuff(), Math.max(1, spitList.length))
+  const spat = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), clearOfBar(dropStuff()), Math.max(1, spitList.length))
   spat.name = 'arena-lava-answer'
   spat.frustumCulled = false
   spat.renderOrder = 10
@@ -1452,11 +1460,13 @@ export function makeLava(seed: number): Lava {
     }
   }
 
-  const pose = (light?: Light, slabs?: readonly THREE.Matrix4[], boss?: { x: number; y: number }, beam?: { strength: number } | null): void => {
+  const pose = (light?: Light, slabs?: readonly THREE.Matrix4[], boss?: { x: number; y: number }, beam?: { strength: number } | null, button?: Kept | null): void => {
     SLAB_AT.forEach((m, i) => (slabs?.[i] ? m.copy(slabs[i]!) : m.identity()))
     const frame = filmFrameNow()
     const s = frame === null ? null : lavaAt(frame)
     root.visible = !!s && s.on
+    // From the fall to the press the button and its word stay clear of all that flies and stands.
+    keepButtonClear(root, frame !== null && frame >= CUE.DOWN && button ? button : null)
     lavaFill.value = frame === null ? 0 : 1 + (UNDER.fillAtDusk - 1) * roomLightNow()
     lavaUnder.value = 0
     lavaDull.value = 0
@@ -1565,7 +1575,8 @@ export function makeLava(seed: number): Lava {
           at.set(c.x, c.y, Math.max(c.z, 0) + 0.8)
           turn.setFromAxisAngle(zAxis, Math.atan2(-d.vy, d.vx))
           const k = smooth((age - air) / LAVA.answer.after)
-          size.set(d.r * 2.1, d.r * 1.3, 0.35)
+          if (d.kept && k >= 1) { m4.makeScale(0, 0, 0); spat.setMatrixAt(i, m4); return }
+          size.set(d.r * 2.1, d.r * 1.3, 0.35).multiplyScalar(d.kept ? 1 - k : 1)
           spat.setColorAt(i, tint.setRGB(0.9 - 0.72 * k, 0.24 - 0.215 * k, 0.03 - 0.022 * k))
         }
         m4.compose(at, turn, size)

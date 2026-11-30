@@ -2,12 +2,15 @@
 // Here is where every loose piece comes to rest: the toppled column of a pillar, its rubble, the shards of a pane. Pure, no three.js; wreck.ts draws from these.
 import type { ViewBreak } from '../boss/view'
 import { FALLEN } from '../boss/plan'
+import { LAST } from '../boss/tune'
+import { feetFor } from '../cursor/stand/rig'
 import { lineOf } from './breaks'
 import { rnd } from './change'
 import { ARENA, PAGE, PANES, PILLARS } from './layout'
 
-// stand: where the arrow stands for the charge and the blast (the fight's LAST.stand). kneel: where it kneels after. button: where the button is left. clear: px kept free round them and round the line from the stand to the button.
-export const KEEP = { stand: { x: 440, y: 650 }, kneel: { x: 816, y: 650 }, button: { x: FALLEN.x, y: FALLEN.y }, clear: 140 }
+// stand: the far end of the kept line (the fight's LAST.stand as it was without the look; the Builder's ruling names it and a test holds it, and no rest place on the live site moves). kneel: where it kneels after. button: where the button is left. clear: px kept free round them and round the line from the stand to the button.
+// figure: where the finish puts the standing figure for the charge and the blast now, read by name; it lies on the kept line. feet: where its feet are then.
+export const KEEP = { stand: { x: 440, y: 650 }, kneel: { x: 816, y: 650 }, button: { x: FALLEN.x, y: FALLEN.y }, clear: 140, figure: { x: LAST.stand[0], y: LAST.stand[1] }, feet: feetFor({ x: LAST.stand[0], y: LAST.stand[1] }) }
 export const RUBBLE_EACH = 11
 export const SHARDS_EACH = 22
 // How long the toppled part of a pillar is, and how far from its foot it lies when nothing is in the way.
@@ -23,6 +26,11 @@ export function nearKeep(x: number, y: number): { d: number; qx: number; qy: num
   const dk = Math.hypot(x - KEEP.kneel.x, y - KEEP.kneel.y)
   if (dk < d) { d = dk; qx = KEEP.kneel.x; qy = KEEP.kneel.y }
   return { d, qx, qy }
+}
+
+// The film's measure: as nearKeep, and from the feet of the standing figure as well, which stand off the kept line.
+export function nearStand(x: number, y: number): number {
+  return Math.min(nearKeep(x, y).d, Math.hypot(x - KEEP.feet.x, y - KEEP.feet.y))
 }
 
 // A piece of radius r that would rest at (x, y), moved straight out of the kept ground if it lies in it. `flip` says which way one that lies right on the line goes.
