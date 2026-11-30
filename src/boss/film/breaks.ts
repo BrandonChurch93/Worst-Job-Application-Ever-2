@@ -1,7 +1,6 @@
 import { ARENA, PAGE, PANES, PILLARS, SLABS } from '../../arena/layout'
 import { hash01 } from '../../core/random'
 import type { ViewBreak } from '../view'
-import { LEFT } from '../look1/pose'
 import { CUE, SAID, SCENE, cueEnd, type CueName } from './cues'
 
 export type Thing = 'pillar' | 'pane' | 'gun' | 'slab' | 'crater'
@@ -32,6 +31,7 @@ export const SWEEP = { from: 343, turn: 245, reach: 590, near: 130, wide: 24, to
 export const SLAM = { rear: 12, ring: 6, crater: 52, reach: 190, apart: 80 } as const
 export const THROW = { pane: 0, y: 527, pillar: 18, near: 290 } as const
 export const STRUCK = { dent: 100 } as const
+export const FELL = { x: 829, y: 544 } as const
 export const SPLIT = { x: 392, y: 451, gun: 0, land: 2, step: 62, pit: 26, hit: 1.6, edge: 24, fire: 1, grow: 4 } as const
 export const SPLIT_AT = CUE.ROUND2 + SPLIT.fire + SPLIT.grow
 
@@ -175,7 +175,7 @@ function rows(): Row[] {
   }
   const mid = SLABS.findIndex((s) => s.id === 'middle')
   out.push({ thing: 'slab', arena: 'slab.middle', index: mid, cue: 'FALL', frame: CUE.FALL, how: 'blown', x: HOME.x, y: HOME.y, fromX: HOME.x, fromY: HOME.y, r: 0 })
-  out.push({ thing: 'crater', arena: 'fall.0', index: out.length, cue: 'DOWN', frame: CUE.DOWN, how: 'blown', x: LEFT.x, y: LEFT.y, fromX: HOME.x, fromY: HOME.y, r: STRUCK.dent })
+  out.push({ thing: 'crater', arena: 'fall.0', index: out.length, cue: 'DOWN', frame: CUE.DOWN, how: 'blown', x: FELL.x, y: FELL.y, fromX: HOME.x, fromY: HOME.y, r: STRUCK.dent })
   return out
 }
 

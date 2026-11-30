@@ -3,6 +3,10 @@ import { BLOWS } from '../src/cursor/film/blows'
 import { PLACE2, bossPlaceAt, stateAt } from '../src/boss/film/act'
 import { ANSWER, blowSparks, dentsAt, staggerAt, staggerOf, tornAt } from '../src/boss/film/blows-answer'
 import { CUE } from '../src/boss/film/cues'
+import { FELL, FILM_BREAKS } from '../src/boss/film/breaks'
+import { LEFT } from '../src/boss/look1/pose'
+import { FALLEN } from '../src/boss/plan'
+import { KEEP } from '../src/arena/clear'
 
 const mean = (from: number, to: number, of: (f: number) => number): number => { let s = 0; for (let f = from; f < to; f++) s += of(f); return s / (to - from) }
 
@@ -87,5 +91,14 @@ describe('where the boss stands in round two', () => {
     for (const [frame, x, y, heading] of PLACE2) expect(bossPlaceAt(frame)).toEqual({ x, y, heading })
     const a = bossPlaceAt(8899)
     expect(a.x).toBeCloseTo(921, 0)
+  })
+
+  it('is thrown in the fall to the place of the press, and the crater of the fall is left clear of the button', () => {
+    const fell = bossPlaceAt(CUE.FALL), down = bossPlaceAt(CUE.DOWN), late = bossPlaceAt(CUE.PRESS)
+    expect([fell.x, fell.y]).toEqual([FELL.x, FELL.y])
+    expect([down.x, down.y]).toEqual([LEFT.x, LEFT.y])
+    expect([late.x, late.y]).toEqual([FALLEN.x, FALLEN.y])
+    const crater = FILM_BREAKS.find((b) => b.arena === 'fall.0')!
+    expect(Math.hypot(crater.x - LEFT.x, crater.y - LEFT.y)).toBeGreaterThan(KEEP.clear)
   })
 })
