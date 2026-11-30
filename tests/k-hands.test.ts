@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FIRE, beamLead, finishState, type FinishInput } from '../src/boss/finish/acting'
 import fs from 'node:fs'
 import * as THREE from 'three'
-import { ARM, makeArms } from '../src/cursor/act/arms'
+import { ARM, HOLD, makeArms } from '../src/cursor/act/arms'
 import { POSES, jawOf, mixPose, palmsAt, reachOf, toPage } from '../src/cursor/stand/rig'
 
 const M = { arms: 0, charge: 0.1, thrust: 3.68, fire: 4.13, end: 6.26 }
@@ -165,7 +165,7 @@ describe('the two hands of the standing arrow as one jaw', () => {
     expect(glove.palm.z / glove.palm.x).toBeLessThan(0.5)
   })
 
-  it('holds the fingers close together and bent as if round a ball in the charge, and makes each hand a hooked claw at the fire, by numbers of the hold alone: a turned hand that is given no hold is the glove as it was', () => {
+  it('holds the fingers close together and bent as if round a ball in the charge, keeps each hand an open claw up to the aim, and makes it a cupped claw once the jaw opens past the aim, its fingers hooked and the tips of the outer two bent toward the middle, by numbers of the hold alone: a turned hand that is given no hold is the glove as it was', () => {
     expect(jawOf(POSES.charge0)!.hold).toBe(0)
     expect(jawOf(POSES.charge1)!.hold).toBe(0)
     expect(jawOf(POSES.fire)!.hold).toBe(1)
@@ -196,6 +196,7 @@ describe('the two hands of the standing arrow as one jaw', () => {
     const glove = hand(undefined)
     const cage = hand(0)
     const claw = hand(1)
+    const front = hand(0.8)
     expect(widest(glove.roots)).toBeGreaterThan(0.3)
     expect(glove.roots[0]!.y).toBeGreaterThan(0.75)
     expect(widest(cage.roots)).toBeLessThan(1e-6)
@@ -203,11 +204,22 @@ describe('the two hands of the standing arrow as one jaw', () => {
     expect(cage.roots[0]!.y).toBeGreaterThan(0.5)
     expect(cage.long).toBeCloseTo(glove.long, 5)
     expect(cage.palm).toBeCloseTo(glove.palm, 5)
-    expect(widest(claw.roots)).toBeGreaterThan(0.03)
+    expect(jawOf(POSES.aim)!.hold).toBeLessThan(HOLD.from[0]!)
+    expect(HOLD.from[1]!).toBeLessThan(1)
+    for (const [k, r] of front.roots.entries()) expect(r.x * glove.roots[k]!.x).toBeGreaterThan(0)
+    for (const t of front.tips) expect(Math.abs(t.x)).toBeLessThan(0.1)
+    for (const [k, t] of front.tips.entries()) expect(t.angleTo(front.roots[k]!)).toBeLessThan(1.2)
     expect(widest(claw.roots)).toBeLessThan(widest(glove.roots) * 0.5)
-    for (const r of claw.roots) expect(Math.acos(r.y)).toBeGreaterThan(0.9)
-    for (const [k, t] of claw.tips.entries()) expect(t.angleTo(claw.roots[k]!)).toBeGreaterThan(0.7)
+    for (const [k, r] of claw.roots.entries()) expect(r.x * glove.roots[k]!.x).toBeLessThan(0)
+    for (const r of claw.roots) expect(Math.acos(r.y)).toBeGreaterThan(1.2)
+    for (const [k, t] of claw.tips.entries()) expect(t.angleTo(claw.roots[k]!)).toBeGreaterThan(1.5)
     for (const t of claw.tips) expect(t.y).toBeLessThan(0)
+    for (const t of cage.tips) expect(Math.abs(t.x)).toBeLessThan(1e-6)
+    for (const [k, t] of claw.tips.entries()) expect(t.x * glove.roots[k]!.x).toBeLessThan(0)
+    expect(Math.abs(claw.tips[0]!.x)).toBeGreaterThan(0.4)
+    expect(Math.abs(claw.tips[2]!.x)).toBeGreaterThan(0.4)
+    expect(Math.abs(claw.tips[1]!.x)).toBeLessThan(Math.abs(claw.tips[0]!.x))
+    expect(Math.abs(claw.tips[3]!.x)).toBeLessThan(Math.abs(claw.tips[2]!.x))
     expect(claw.palm / glove.palm).toBeGreaterThan(1.2)
     expect(claw.long / claw.palm).toBeGreaterThan((glove.long / glove.palm) * 1.25)
     expect(claw.thick / claw.palm).toBeLessThan(glove.thick / glove.palm)
