@@ -128,7 +128,7 @@ export function makeFlame(): Flame {
       const cx = mid[0] * flat
       const cy = mid[1] * flat
       const k = Math.min(1, f.k)
-      const high = (0.35 + 0.65 * k) * (1 + 0.9 * f.burst) * (0.55 + 0.45 * p.rise)
+      const high = (0.35 + 0.65 * k) * (1 + 0.35 * f.burst) * (0.55 + 0.45 * p.rise)
       const fa = foot.array as Float32Array
       const sa = shape.array as Float32Array
       for (let j = 0; j < n; j++) {
@@ -143,7 +143,7 @@ export function makeFlame(): Flame {
         fa[j * 3 + 1] = cy + Math.sin(ph) * r * off
         fa[j * 3 + 2] = z
         const tall = small ? 5 + 7 * pick : FLAME.tall[1] + (FLAME.tall[0] - FLAME.tall[1]) * Math.pow(pick, 1.8)
-        sa[j * 4] = (0.4 + 0.6 * Math.min(1, tall / 60)) * FLAME.wide
+        sa[j * 4] = (0.4 + 0.6 * Math.min(1, tall / 60) + 0.4 * Math.max(0, tall / 60 - 1)) * FLAME.wide
         sa[j * 4 + 1] = tall * high
         sa[j * 4 + 2] = seed + (small ? 0.37 : 0.61)
         sa[j * 4 + 3] = (hash01(i, 5, FLAME.seed) < 0.5 ? -1 : 1) * (0.5 + 0.5 * hash01(i, 6, FLAME.seed))
