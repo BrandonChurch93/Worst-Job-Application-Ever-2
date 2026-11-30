@@ -229,8 +229,9 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
           float in1 = 1.0 - step(1.0, t2);
           float brk = smoothstep(0.32, 0.5, fbm(vec2(sign(x) * 3.0 + 1.0, yh * 3.5 - s * run * 3.5)));
           float dl = abs(t2 - 0.9) / max(fwidth(t2), 1e-4);
-          float line = (1.0 - smoothstep(4.0, 8.0, dl)) * brk;
-          float hard = (1.0 - smoothstep(1.5, 3.0, dl)) * brk;
+          float sane = step(fwidth(t2), 0.15) * (1.0 - step(1.3, t2));
+          float line = (1.0 - smoothstep(4.0, 8.0, dl)) * brk * sane;
+          float hard = (1.0 - smoothstep(1.5, 3.0, dl)) * brk * sane;
           float veil = in1 * 0.035;
           vec3 shell = mix(vec3(1.0, 0.5, 0.05), vec3(1.0, 0.74, 0.2), line);
           shell = mix(shell, vec3(1.0, 0.95, 0.7), hard);
