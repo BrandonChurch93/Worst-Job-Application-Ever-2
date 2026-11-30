@@ -2,8 +2,9 @@ import * as THREE from 'three'
 import { homePose } from '../../stage/camera'
 import type { CameraPose } from '../../stage/types'
 import { roomDimNow } from '../../arena/roomlight'
+import { filmFrameNow } from './cues'
 
-export const SCREEN = { on: true, kept: 64, near: 1.1, clear: 8, order: 9000, own: 0.8, lit: 0.3, dusk: [0.3, 0.12], pale: 0.92 } as const
+export const SCREEN = { on: true, bar: false, kept: 64, near: 1.1, clear: 8, order: 9000, own: 0.8, lit: 0.3, dusk: [0.3, 0.12], pale: 0.92 } as const
 
 const kept = new Map<string, CameraPose | null>()
 export function keepLens(run: number, step: number, pose: CameraPose | null): void {
@@ -73,6 +74,10 @@ const heightOf = (m: THREE.Mesh): number => {
 
 export function fixToScreen(o: THREE.Object3D | undefined, lens: CameraPose | null, still?: THREE.Object3D): void {
   if (!o) return
+  const off = !SCREEN.bar && filmFrameNow() !== null
+  if (off) o.visible = false
+  else if (o.userData.off === true) o.visible = true
+  o.userData.off = off
   const fixed = lens !== null
   if (fixed !== (o.userData.fixed === true)) {
     o.userData.fixed = fixed
