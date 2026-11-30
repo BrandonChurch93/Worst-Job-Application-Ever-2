@@ -23,7 +23,7 @@ export const MARK = {
     flame: { high: 70, knee: 0.35, waist: 0.6, tip: 0.15, jag: [0.35, 1.3], cool: 260, flat: 40, every: 2, tongues: 11, within: [0.15, 0.92], wide: [0.14, 0.3], last: [0.1, 1], end: 0.1, sway: 0.6, wall: [[1, 0.88, 0.55, 1], [1, 0.5, 0.1, 0.8], [0.8, 0.15, 0.02, 0]] }
   },
   split: {
-    reach: 1100, hold: 18, half: 9, tail: 4, high: 165, mouth: 105, floor: 6, fork: [14, 40], flash: [44, 3], wide: 3,
+    reach: 1100, hold: 18, half: 9, tail: 4, high: 165, mouth: 105, floor: 6, fork: [14, 40], flash: [44, 2], seen: 36, wide: 3,
     scorch: [[0, 0.03, 0.025, 0.02, 0.92], [0.5, 0.03, 0.025, 0.02, 0.86], [0.8, 0.04, 0.03, 0.025, 0.5], [1, 0.04, 0.03, 0.025, 0]],
     ember: [[0, 1, 0.62, 0.2, 1], [0.22, 1, 0.36, 0.05, 0.7], [0.5, 0.7, 0.1, 0.02, 0]],
     chips: { count: 70, sparks: 40, size: [1.5, 5], spark: [1, 2.5], out: [1.2, 6.5], on: 2.5, up: [7, 18], pull: 0.9, life: 44, glow: [1, 0.55, 0.12] }
@@ -162,6 +162,16 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   for (const mesh of [char, thrown, sparks]) mesh.frustumCulled = false
   const shockMeshes = [shocks.slam, shocks.stage2].flatMap((s) => [...s.wall, ...s.floor, s.pale, s.chips, s.embers])
   for (const mesh of [...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits]) underBar(mesh, SOLID.frame, MARK.clear)
+  const burstAt = new THREE.Vector3(), eyeAt = new THREE.Vector3(), barred = burst.onBeforeRender
+  burst.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
+    barred.call(burst, renderer, scene, camera, geometry, material, group)
+    const cam = camera as THREE.PerspectiveCamera
+    if (!cam.isPerspectiveCamera) return
+    const far = burstAt.setFromMatrixPosition(burst.matrixWorld).distanceTo(eyeAt.setFromMatrixPosition(cam.matrixWorld))
+    const unit = eyeAt.setFromMatrixColumn(burst.parent!.matrixWorld, 0).length()
+    burst.scale.setScalar(Math.min(burst.scale.x, (MARK.split.seen * 2 * far * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect) / 1920 / unit))
+    burst.updateMatrixWorld()
+  }
   object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, boltSheath, bolt, boltGlow, lastSparks, lastFlash, ...shockMeshes)
 
   const carry = new THREE.Matrix4()
