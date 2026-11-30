@@ -3,6 +3,7 @@ import { hash01 } from '../core/random'
 import type { Emit } from '../stage/types'
 import { FEEL, FEEL_EASE, FEEL_KEYS, freshFeel, reactionPose, type Feel } from './act/feel'
 import { directed, filmed, type Marks, type Pain } from './act/pain'
+import { filmFrameNow } from '../boss/film/cues'
 import { OUTLINE, STRIP_AXIS, UNIT } from './contract'
 
 export const ACTING = ['plain', 'confident', 'nervous', 'shocked', 'angry', 'scared', 'proud', 'exhausted'] as const
@@ -803,7 +804,7 @@ export class CursorBody {
       strips: s.strips ? s.strips.map(emerged) : null,
       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
     }
-    return s.film ? filmed(p, s.film, [s.vx, s.vy]) : p
+    return s.film && filmFrameNow() !== null ? filmed(p, s.film, [s.vx, s.vy]) : p
   }
 
   save(): unknown {
