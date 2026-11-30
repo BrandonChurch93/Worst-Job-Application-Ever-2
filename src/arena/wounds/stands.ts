@@ -101,7 +101,7 @@ function remains(sky: readonly [number, number][]): { faces: THREE.BufferGeometr
 }
 
 // A piece of broken glass, one unit across and one unit thick, lying on the floor: a thick slab with an outline of its own. Its top is the frosted face, its sides the brighter broken edge.
-const FROST = { face: [0.66, 0.76, 0.71], edge: [0.9, 0.96, 0.93] } as const
+const FROST = { face: [0.55, 0.72, 0.63], edge: [0.88, 0.98, 0.93] } as const
 function shardThick(three: boolean): THREE.BufferGeometry {
   const pts: [number, number][] = three ? [[-0.58, -0.3], [0.1, -0.42], [0.62, -0.08], [0.2, 0.36], [-0.14, 0.5]] : [[-0.6, -0.12], [-0.08, -0.44], [0.56, -0.3], [0.5, 0.1], [0.14, 0.42], [-0.26, 0.5]]
   const pos: number[] = [], col: number[] = []

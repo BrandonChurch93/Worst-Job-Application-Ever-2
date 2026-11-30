@@ -323,7 +323,6 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   // Molten patches in the char, drawn after it so they lie on it: each a lumpy streak with a dark rim that stays lit.
   for (const c of trenchMolten(line)) for (const f of filed(c)) {
     const raft = rafts[f.slab]!
-    band(raft.marks, f.crack.pts.map((q) => ({ x: q.x, y: q.y, w: q.w + 8 })), 0.3, 1, [0.03, 0.02, 0.018, 0.85], [c.born, 1, 0, 0], true)
     // The third number 3 marks a molten patch: its edge is ragged and its heart the hottest.
     band(raft.marks, f.crack.pts, 0.34, 1, [0.05, 0.03, 0.025, 1], [c.born, c.cool, 3, c.kept], true)
     band(raft.glow, f.crack.pts.map((q) => ({ x: q.x, y: q.y, w: c.glow + q.w })), 0.5, 1.5, [1, 1, 1, 0.16], [c.born, c.cool, 1, c.kept], true)

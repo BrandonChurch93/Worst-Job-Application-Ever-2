@@ -173,7 +173,8 @@ void main() {
     // It is a cluster of lumps, not one streak: fine noise breaks it up from within.
     float k = vCol.a + 0.5 * ( crust - 0.5 ) + 0.95 * ( wNoise( vP * 0.31 + 3.0 ) - 0.5 ) + 0.4 * ( wNoise( vP * 0.9 ) - 0.5 );
     a = smoothstep( 0.3, 0.42, k );
-    melt = heat * ( 0.38 + 0.8 * smoothstep( 0.44, 1.05, k ) );
+    // More orange-red than yellow: only the heart of a blotch goes pale.
+    melt = heat * ( 0.4 + 0.42 * smoothstep( 0.5, 1.1, k ) );
     dayCap = 0.95;
   }
   vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
@@ -183,7 +184,15 @@ void main() {
     // Thin soot is a warm brown, thick soot a grainy char.
     // Thick char is rough: coarse lumps and fine grain, with paler ash lying in its heart.
     float lump = 0.65 * wNoise( vP * 0.075 ) + 0.35 * wNoise( vP * 0.19 + 5.0 ), fine = wNoise( vP * 0.9 );
-    vec3 thick = vCol.rgb * ( 0.45 + 0.8 * fine + 0.7 * lump ) + vec3( 0.16, 0.15, 0.14 ) * smoothstep( 0.93, 0.97, a ) * smoothstep( 0.4, 0.8, lump );
+    vec3 thick = vCol.rgb * ( 0.45 + 0.8 * fine + 0.7 * lump );
+    // Gravel: pale grit and dark pits in the char, at two sizes.
+    float grit = smoothstep( 0.6, 0.82, wNoise( vP * 0.55 + 7.0 ) ) + 0.6 * smoothstep( 0.66, 0.85, wNoise( vP * 0.24 + 13.0 ) );
+    float isChar = step( 0.012, vCol.r ) * step( vCol.r, 0.2 );
+    thick += vec3( 0.12, 0.11, 0.1 ) * grit * isChar * smoothstep( 0.6, 0.9, a );
+    thick *= 1.0 - 0.6 * smoothstep( 0.7, 0.9, wNoise( vP * 0.5 + 31.0 ) );
+    // Pale ash lies down the middle of the beam's path, in drifts.
+    float ash = smoothstep( 0.928, 0.955, a ) * smoothstep( 0.28, 0.62, lump ) * isChar;
+    thick = mix( thick, vec3( 0.4, 0.35, 0.285 ) * ( 0.62 + 0.5 * fine + 0.3 * grit ), 0.86 * ash );
     c = mix( vec3( 0.3, 0.235, 0.18 ), thick, smoothstep( 0.3, 0.8, a ) ) * uDim;
     // No outline, and no soft fog either: the edge is powder, broken up finely where the soot thins.
     float powder = smoothstep( 0.25, 0.55, a + 0.5 * ( fine - 0.5 ) + 0.5 * ( wNoise( vP * 0.31 ) - 0.5 ) );

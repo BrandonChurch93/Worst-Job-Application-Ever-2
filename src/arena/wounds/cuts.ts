@@ -5,7 +5,7 @@ import { hash01 } from '../../core/random'
 import { KEEP, nearKeep, pushClear } from '../clear'
 import { ARENA, PAGE, PANES, PILLARS } from '../layout'
 import { lx, ly, slabOf } from './plan'
-import { nearArrow, offArrow } from './arrow'
+import { ARROW, nearArrow, offArrow } from './arrow'
 
 export const CUT = {
   // The waist: the share of a pillar's height the cut goes through at its middle.
@@ -92,7 +92,7 @@ export const GLASS = {
   // How thick the glass is drawn, px: the pane's low remains and the pieces on the floor. The approved picture has it thick and frosted.
   thick: 8, deep: 9,
   // How much of it shows (0 to 1): frosted and matte, not clear; and the share of the lying pieces that lean on an edge.
-  frost: 0.66, lean: 0.3,
+  frost: 0.82, lean: 0.3,
   // After the shot, in shares of the pane's height: what stands at the ends, what is left at the hole; the hole's half width and the run over which the remains climb back up, px.
   // (The Builder, 7:00 AM MT, on the approved picture: no saw-tooth row. What stands is a low uneven stub along the rail.)
   shot: { ends: [0.05, 0.12], hole: [0.004, 0.03], gap: 58, climb: 150 },
@@ -101,7 +101,9 @@ export const GLASS = {
   // A piece of the stub: how wide, px, and how deep the notch between two is for the height there.
   tooth: [46, 130], notch: [0.55, 0.9],
   // The pieces on the floor: how many each break throws (a few, large), their size, how far they go, the seconds they fly.
-  shards: 7, shard: [38, 105], thrown: [50, 230], fly: 0.5,
+  shards: 7, shard: [22, 68], thrown: [60, 260], fly: 0.5,
+  // Round the arrow (the Builder, 7:33 AM MT): within `near` px of any place the film rests it lie at most `few` pieces, none longer than `small` (half the arrow, which is 74 px from corner to corner).
+  near: 150, few: 2, small: 36,
   // Half the width of the lane the thrown arrow keeps clear of shards, px.
   lane: 46
 } as const
@@ -157,10 +159,12 @@ export function paneCuts(): PaneCut[] {
     const cross = shot ? Math.max(-long / 2 + 40, Math.min(long / 2 - 40, mid - shot.y)) : 0
     const side = p.x >= CUT.home.x ? 1 : -1
     const shards: Shard[] = []
+    let close = 0
     for (const [stage, b] of [[0, shot], [1, blown]] as const) {
       if (!b) continue
       for (let j = 0; j < GLASS.shards; j++) {
-        const u = hash01(b.id, j, 430), size = span(GLASS.shard, hash01(b.id, j, 431) ** 1.3)
+        const u = hash01(b.id, j, 430)
+        let size = span(GLASS.shard, hash01(b.id, j, 431) ** 1.3)
         // Out of the pane where it broke: the shot's from its hole, the blast's from all along it; most go on the way the blow went, away from the boss.
         const from = stage === 0 ? cross + (hash01(b.id, j, 432) - 0.5) * 2 * (GLASS.shot.gap + 50) : (hash01(b.id, j, 432) - 0.5) * (long - 30)
         const way = hash01(b.id, j, 433) < 0.82 ? side : -side
@@ -171,7 +175,13 @@ export function paneCuts(): PaneCut[] {
         const free = offArrow(p.x + way * far, down, b.frame, size / 2)
         let at = pushClear(free.x, free.y, size / 2, j % 2 === 0)
         for (let k = 0; k < 5 && (nearArrow(at.x, at.y, b.frame, size / 2) || nearKeep(at.x, at.y).d < KEEP.clear); k++) { const o = offArrow(at.x, at.y, b.frame, size / 2 + 4 + 16 * k); at = pushClear(o.x, o.y, size / 2 + 8 * k, j % 2 === 0) }
-        shards.push({ x: lx(Math.min(PAGE.w - 12, Math.max(12, at.x))), y: ly(Math.min(PAGE.h - 12, Math.max(12, at.y))), size, wide: 0.45 + 0.8 * hash01(b.id, j, 435), turn: hash01(b.id, j, 436) * 6.283, born: b.frame, from, high: 30 + 90 * hash01(b.id, j, 437), three: j % 2 === 1 , lean: hash01(b.id, j, 438) < GLASS.lean ? 0.2 + 0.45 * hash01(b.id, j, 439) : 0 })
+        // Few and small round the arrow: the first two that land near it are small, the rest go further out.
+        const reach = GLASS.near - ARROW.gap
+        if (nearArrow(at.x, at.y, b.frame, reach + size / 2)) {
+          if (close < GLASS.few) { close++; size = Math.min(size, GLASS.small) }
+          else for (let k = 0; k < 6 && (nearArrow(at.x, at.y, b.frame, reach + size / 2) || nearKeep(at.x, at.y).d < KEEP.clear); k++) { const o = offArrow(at.x, at.y, b.frame, reach + size / 2 + 4 + 20 * k); at = pushClear(o.x, o.y, size / 2 + 8 * k, j % 2 === 0) }
+        }
+        shards.push({ x: lx(Math.min(PAGE.w - 12, Math.max(12, at.x))), y: ly(Math.min(PAGE.h - 12, Math.max(12, at.y))), size, wide: 0.45 + 0.8 * hash01(b.id, j, 435), turn: hash01(b.id, j, 436) * 6.283, born: b.frame, from, high: 15 + 45 * hash01(b.id, j, 437), three: j % 2 === 1 , lean: hash01(b.id, j, 438) < GLASS.lean ? 0.2 + 0.45 * hash01(b.id, j, 439) : 0 })
       }
     }
     out.push({ index, x: lx(p.x), y: ly(mid), slab: slabOf(p.x, mid), long, shot: first.frame, blown: blown ? blown.frame : Infinity, cross, sky: [skyline(first.id, long, shot ? 0 : 1, cross), skyline(first.id + 1000, long, 1, cross)], shards })
