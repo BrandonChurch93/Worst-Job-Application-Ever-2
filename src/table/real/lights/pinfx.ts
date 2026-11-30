@@ -830,21 +830,23 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       const level = (1 - a01 * a01) * (0.7 + 0.3 * chance(shape, 101))
       const at = (u: number, key: number, to3: [number, number, number]): void => {
         const bend = Math.sin(Math.PI * u)
-        const side = (chance(key, 102) - 0.5) * 2 * STORM.jag * len * Math.min(1, bend * 2.5)
+        const side = (chance(key, 102) - 0.5) * 2 * (over ? STORM.overJag : STORM.jag) * len * Math.min(1, bend * 2.5)
         to3[0] = from[0] + (to[0] - from[0]) * u + sx * side
         to3[1] = from[1] + (to[1] - from[1]) * u + sy * side
-        to3[2] = from[2] + (to[2] - from[2]) * u + STORM.high * BALL + bend * arch * len + (chance(key, 103) - 0.5) * STORM.jag * len * bend * (over ? 0.4 : 1)
+        to3[2] = from[2] + (to[2] - from[2]) * u + STORM.high * BALL + bend * arch * len + (chance(key, 103) - 0.5) * (over ? STORM.overJag * 0.6 : STORM.jag) * len * bend
       }
-      for (let i = 0; i < STORM.pieces; i++) {
-        at(i / STORM.pieces, shape * 53 + i, P)
-        at((i + 1) / STORM.pieces, shape * 53 + i + 1, B)
+      // A bolt over the lens is cut into more pieces: near the lens one piece would cross the whole picture as a straight bar.
+      const pieces = over ? STORM.overPieces : STORM.pieces
+      for (let i = 0; i < pieces; i++) {
+        at(i / pieces, shape * 53 + i, P)
+        at((i + 1) / pieces, shape * 53 + i + 1, B)
         put(P[0], P[1], P[2], B[0] - P[0], B[1] - P[1], B[2] - P[2], STORM.wide * BALL * (over ? STORM.overWide : 1), a01, chance(shape, 104 + i), 7, level, [])
-        if (i > 1 && i < STORM.pieces - 1 && chance(shape * 53 + i, 105) < STORM.forks / STORM.pieces) {
+        if (i > 1 && i < pieces - 1 && chance(shape * 53 + i, 105) < (over ? STORM.overForks : STORM.forks) / pieces) {
           // A fork: three shorter pieces off to one side.
           A[0] = P[0]; A[1] = P[1]; A[2] = P[2]
-          const fx = (chance(shape * 53 + i, 106) - 0.5) * len * STORM.fork
-          const fy = (chance(shape * 53 + i, 107) - 0.5) * len * STORM.fork
-          const fz = (chance(shape * 53 + i, 108) - 0.3) * len * STORM.fork * 0.6
+          const fx = (chance(shape * 53 + i, 106) - 0.5) * len * (over ? STORM.overFork : STORM.fork)
+          const fy = (chance(shape * 53 + i, 107) - 0.5) * len * (over ? STORM.overFork : STORM.fork)
+          const fz = (chance(shape * 53 + i, 108) - 0.3) * len * (over ? STORM.overFork : STORM.fork) * 0.6
           for (let k = 0; k < 3; k++) {
             const jx = fx / 3 + (chance(shape * 53 + i, 109 + k) - 0.5) * len * 0.08
             const jy = fy / 3 + (chance(shape * 53 + i, 113 + k) - 0.5) * len * 0.08
