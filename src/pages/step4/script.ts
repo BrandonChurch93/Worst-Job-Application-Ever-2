@@ -1,7 +1,7 @@
 import type { Reaction } from '../../cursor/body'
 import { FALLEN } from '../../boss/plan'
 import { BIG, FINISH, LAST as LAST_MOMENT, LINE6, LINE7, LOOK1_ON, RAISE, SHOUT } from '../../boss/tune'
-import { SCENE } from '../../boss/film/cues'
+import { CUE, SCENE } from '../../boss/film/cues'
 import type { Pointer } from '../../stage/types'
 import type { Step4Layout } from './layout'
 
@@ -123,8 +123,9 @@ export function makeScript(L: Step4Layout): FilmScript {
   ]
   const lost: Key[] = [...path.slice(0, formed + 1), ...ROUND, [TWO + LINE7.part2 + LINE7.full, LEFT.x, LEFT.y], ...path.slice(fights, flank + 1).map((k): Key => (k[1] === NORTH.x && k[2] === NORTH.y ? [k[0], SOUTH.x, SOUTH.y] : k)), ...third, ...path.slice(other)]
   const pointer = (time: number): Pointer => follow(path, time)
-  const directed = (time: number): Pointer => follow(lost, time)
-  const follow = (path: Key[], time: number): Pointer => {
+  const shown = clicks.filter((c) => c < at(CUE.ROUND2))
+  const directed = (time: number): Pointer => follow(lost, time, shown)
+  const follow = (path: Key[], time: number, taps: number[] = clicks): Pointer => {
     let x = path[0]![1]
     let y = path[0]![2]
     for (let i = 1; i < path.length; i++) {
@@ -142,7 +143,7 @@ export function makeScript(L: Step4Layout): FilmScript {
       break
     }
     let down = false
-    for (const c of clicks) if (time >= c && time < c + 0.07) down = true
+    for (const c of taps) if (time >= c && time < c + 0.07) down = true
     for (const h of holds) if (time >= h[0] && time < h[1]) down = true
     return { x, y, down }
   }
