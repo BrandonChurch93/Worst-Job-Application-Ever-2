@@ -5,10 +5,11 @@ import * as THREE from 'three'
 import { studio } from '../../post/studio'
 import { UNDER, lavaUnder, underlit } from '../lava/under'
 import { hash01 } from '../../core/random'
-import { ARENA } from '../layout'
+import { ARENA, PAGE } from '../layout'
 import type { Kit } from '../props'
+import { blownOut } from './arrow'
 import { CUT, GLASS, faceAt, halfAt, landed, paneCuts, pillarCuts, type PillarCut } from './cuts'
-import { fps } from './plan'
+import { fps, lx, ly } from './plan'
 import { faceStuff, now, type Puff } from './stuff'
 
 // How finely a column's section is cut: a torn top has two teeth to a side at 4, four at 8.
@@ -82,37 +83,52 @@ function face(side: number, z: (u: number, v: number) => number, drop: number, t
 
 // A shard of broken glass, one unit long and one unit thick: a flat piece with three or five sharp corners and straight edges. Its face is frosted and pale; the edges that look toward the light are bright, the others in shade; one glint at a corner.
 // (The Builder, 8:38 AM MT. Its first outline stands on a flat foot with a point up, for the shards left in the rail.)
-const FROST = { face: [0.62, 0.8, 0.72], shade: [0.3, 0.46, 0.42], edge: [0.96, 1, 0.98], glint: [1, 1, 1], light: [-0.5, 0.86] } as const
-function shardFlat(three: boolean): THREE.BufferGeometry {
-  const pts: [number, number][] = three ? [[-0.42, -0.5], [0.5, -0.5], [0.12, 0.5]] : [[-0.5, -0.5], [0.4, -0.5], [0.5, -0.02], [0.08, 0.5], [-0.3, 0.06]]
+// (The Builder, 9:14 AM MT: sea-green like the glass in his picture, not grey; a body: the shade side dark enough to read against a pale sky, a bright rim, a little of what is behind seen through.)
+const FROST = { face: [0.42, 0.78, 0.66], deep: 0.5, shade: [0.07, 0.25, 0.22], edge: [0.82, 1, 0.94], glint: [1, 1, 1], light: [-0.5, 0.86] } as const
+// What stands in the rail is a splinter: a flat foot, its point well off to one side, one of the two with a second lower tooth.
+const OUTLINE: Record<'three' | 'five' | 'blade' | 'fang', [number, number][]> = {
+  three: [[-0.42, -0.5], [0.5, -0.5], [0.12, 0.5]],
+  five: [[-0.5, -0.5], [0.4, -0.5], [0.5, -0.02], [0.08, 0.5], [-0.3, 0.06]],
+  blade: [[-0.5, -0.5], [0.5, -0.5], [0.42, 0.5], [0.1, -0.08]],
+  fang: [[-0.5, -0.5], [0.5, -0.5], [0.3, 0.02], [0.02, -0.2], [-0.36, 0.5]],
+}
+function shardFlat(outline: keyof typeof OUTLINE): THREE.BufferGeometry {
+  const pts = OUTLINE[outline]
   const pos: number[] = [], col: number[] = []
-  const tri = (a: number[], b: number[], c: number[], k: readonly number[]): void => { pos.push(...a, ...b, ...c); col.push(...k, ...k, ...k) }
-  for (let i = 1; i + 1 < pts.length; i++) tri([...pts[0]!, 1], [...pts[i]!, 1], [...pts[i + 1]!, 1], FROST.face)
+  // Each corner carries how much of it shows: the frosted face lets the floor through, the broken edge and the glint do not.
+  const tri = (a: number[], b: number[], c: number[], k: readonly number[], shows: number): void => { pos.push(...a, ...b, ...c); col.push(...k, shows, ...k, shows, ...k, shows) }
+  // The face is deeper in tone and shows less through toward its foot, paler and clearer toward its point: a body, not a flat card.
+  const face = (...abc: [number, number][]): void => { for (const p of abc) { const t = p[1] + 0.5, k = FROST.deep + (1 - FROST.deep) * t; pos.push(p[0], p[1], 1); col.push(FROST.face[0] * k, FROST.face[1] * k, FROST.face[2] * k, GLASS.frost + (0.92 - GLASS.frost) * (1 - t) * 0.7) } }
+  // The face, as a fan from the corner every other corner can be seen from.
+  const hub = outline === 'blade' ? 3 : outline === 'fang' ? 3 : 0
+  for (let i = 1; i + 1 < pts.length; i++) face(pts[hub]!, pts[(hub + i) % pts.length]!, pts[(hub + i + 1) % pts.length]!)
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i]!, b = pts[(i + 1) % pts.length]!
     const m = Math.hypot(b[0] - a[0], b[1] - a[1])
     const lit = ((b[1] - a[1]) / m) * FROST.light[0] - ((b[0] - a[0]) / m) * FROST.light[1] > 0.2
-    tri([...a, 0], [...b, 0], [...b, 1], lit ? FROST.edge : FROST.shade)
-    tri([...a, 0], [...b, 1], [...a, 1], lit ? FROST.edge : FROST.shade)
+    tri([...a, 0], [...b, 0], [...b, 1], lit ? FROST.edge : FROST.shade, 0.95)
+    tri([...a, 0], [...b, 1], [...a, 1], lit ? FROST.edge : FROST.shade, 0.95)
   }
   // The glint: a sliver along one edge at the sharpest corner, a hair over the face.
   const g0 = pts[pts.length - 2]!, g1 = pts[pts.length - 1]!, g2 = pts[0]!
-  tri([g0[0], g0[1], 1.02], [g0[0] + (g1[0] - g0[0]) * 0.7, g0[1] + (g1[1] - g0[1]) * 0.7, 1.02], [g0[0] + (g2[0] - g0[0]) * 0.3 + (g1[0] - g0[0]) * 0.25, g0[1] + (g2[1] - g0[1]) * 0.3 + (g1[1] - g0[1]) * 0.25, 1.02], FROST.glint)
+  tri([g0[0], g0[1], 1.02], [g0[0] + (g1[0] - g0[0]) * 0.7, g0[1] + (g1[1] - g0[1]) * 0.7, 1.02], [g0[0] + (g2[0] - g0[0]) * 0.3 + (g1[0] - g0[0]) * 0.25, g0[1] + (g2[1] - g0[1]) * 0.3 + (g1[1] - g0[1]) * 0.25, 1.02], FROST.glint, 1)
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4))
   return g
 }
 
 // The faces of a broken pillar (the Builder, 8:22 and 8:38 AM MT: no flat face; the column's grain running up it, panel seams, cracks running down from the break, soot rising from the foot, an orange rim low down toward the lava, a cool pale rim at the break toward the sky).
 // All of it is laid in the body's own frame, so it rides with the body; the soot and the orange rim go by the height over the floor.
-const SCAR = { panel: 30, seam: 2.2, dark: 0.8, crack: [10, 30], soot: 22, sooty: 0.8, rim: 8, rimPower: 1.6, up: 70, upPower: 0.16, cool: [0.78, 0.85, 0.94], edge: 2.6 } as const
+// lit: the share of the lava's glow a broken column's skin takes (the Builder, 9:14 AM MT: less orange). chip: how far in from a corner the skin is chipped pale, px.
+const SCAR = { panel: 30, seam: 3, dark: 0.88, crack: [14, 34], soot: 50, sooty: 0.93, rim: 4, rimPower: 0.7, up: 60, upPower: 0.03, burnt: 0.6, lit: 0.4, chip: 3.2, cool: [0.78, 0.85, 0.94], edge: 2.6 } as const
 function scarred<T extends THREE.MeshStandardMaterial>(material: T): T {
   const before = material.onBeforeCompile
   const key = material.customProgramCacheKey
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer)
     shader.uniforms.lavaUnder = lavaUnder
+    shader.uniforms.scarDim = now.dim
     shader.vertexShader = 'attribute float aBreak;\nattribute float aFoot;\nvarying vec3 vScarP;\nvarying float vScarB;\nvarying float vScarF;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvScarP = position;\n\tvScarB = aBreak;\n\tvScarF = aFoot;')
     const c = UNDER.colour.map((v) => v.toFixed(4)).join(', ')
     shader.fragmentShader = `varying vec3 vScarP;
@@ -125,6 +141,10 @@ float scarNoise( vec3 p ) {
   return mix( mix( mix( scarHash( i ), scarHash( i + vec3( 1.0, 0.0, 0.0 ) ), f.x ), mix( scarHash( i + vec3( 0.0, 1.0, 0.0 ) ), scarHash( i + vec3( 1.0, 1.0, 0.0 ) ), f.x ), f.y ),
     mix( mix( scarHash( i + vec3( 0.0, 0.0, 1.0 ) ), scarHash( i + vec3( 1.0, 0.0, 1.0 ) ), f.x ), mix( scarHash( i + vec3( 0.0, 1.0, 1.0 ) ), scarHash( i + vec3( 1.0, 1.0, 1.0 ) ), f.x ), f.y ), f.z );
 }
+// What the scars leave of the light a face sends out, and the lava's rim on top of it.
+uniform float scarDim;
+float scarShade = 1.0;
+vec3 scarRim = vec3( 0.0 );
 ` + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
 	{
@@ -135,18 +155,27 @@ float scarNoise( vec3 p ) {
 		// Cracks run from the break along the column, each its own length, wandering a little.
 		float scarAcross = scarNoise( vec3( vScarP.xy * 0.16 + 1.4 * scarNoise( vec3( vScarP.z * 0.1, vScarP.xy * 0.04 ) ), 7.0 ) );
 		float scarLong = mix( ${SCAR.crack[0].toFixed(1)}, ${SCAR.crack[1].toFixed(1)}, scarNoise( vec3( vScarP.xy * 0.09, 3.0 ) ) );
-		float scarCrack = ( 1.0 - smoothstep( 0.05, 0.2, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
+		float scarCrack = ( 1.0 - smoothstep( 0.08, 0.3, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
 		// Soot rises from the foot, uneven.
-		float scarSoot = exp( - scarZ / ${SCAR.soot.toFixed(1)} ) * ( 0.75 + 0.5 * scarNoise( vec3( vScarP.xy * 0.12, scarZ * 0.06 ) ) ) + 0.3 * smoothstep( 0.55, 0.8, scarNoise( vScarP * 0.03 + 3.0 ) );
-		diffuseColor.rgb *= ( 1.0 - ${SCAR.dark.toFixed(2)} * max( scarSeam, scarCrack ) ) * ( 1.0 - ${SCAR.sooty.toFixed(2)} * min( 1.0, scarSoot ) ) * ( 0.84 + 0.3 * scarGrain );
+		// It climbs in tongues: higher on some faces than on others, with a ragged top.
+		float scarSoot = 1.0 - smoothstep( 0.35, 1.0, scarZ / ( ${SCAR.soot.toFixed(1)} * ( 0.35 + 1.1 * scarNoise( vec3( vScarP.xy * 0.07, scarZ * 0.02 ) ) ) ) ) + 0.3 * smoothstep( 0.55, 0.8, scarNoise( vScarP * 0.03 + 3.0 ) );
+		// The seams, cracks and soot take the lava's glow on the face with them, not its colour alone: a lit face would hide them.
+		scarShade = ( 1.0 - ${SCAR.dark.toFixed(2)} * max( scarSeam, scarCrack ) ) * ( 1.0 - ${SCAR.sooty.toFixed(2)} * min( 1.0, scarSoot ) ) * ( 0.7 + 0.6 * scarGrain );
+		// The corners of the column are chipped: pale and cool in broken runs, and they catch the sky, so that a column in shade keeps an outline.
+		float scarCorner = smoothstep( ${(ARENA.pillar.side / 2).toFixed(1)} - ${SCAR.chip.toFixed(1)} * ( 0.4 + 1.2 * scarNoise( vec3( vScarP.z * 0.11, 5.0, 2.0 ) ) ), ${(ARENA.pillar.side / 2).toFixed(1)} - 0.3, min( abs( vScarP.x ), abs( vScarP.y ) ) );
+		scarShade = mix( scarShade, 1.0, scarCorner );
+		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${SCAR.cool.map((v) => v.toFixed(2)).join(', ')} ), 0.75 * scarCorner );
+		scarRim += vec3( ${SCAR.cool.map((v) => (v * 0.16).toFixed(3)).join(', ')} ) * scarCorner * scarDim;
 		// The chipped edge of the break: pale and cool, toward the sky.
 		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${SCAR.cool.map((v) => v.toFixed(2)).join(', ')} ), 0.6 * ( 1.0 - smoothstep( 0.6, ${SCAR.edge.toFixed(1)}, vScarB + 1.5 * scarNoise( vScarP * 0.4 ) ) ) );
 	}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 	if ( lavaUnder > 0.0 ) {
 		float scarH = max( 0.0, vScarF );
-		totalEmissiveRadiance += vec3( ${c} ) * min( 1.0, lavaUnder * 3.0 ) * ( ${SCAR.rimPower.toFixed(2)} * exp( - scarH / ${SCAR.rim.toFixed(1)} ) + ${SCAR.upPower.toFixed(2)} * exp( - scarH / ${SCAR.up.toFixed(1)} ) ) * ( 0.6 + 0.6 * scarNoise( vScarP * 0.07 + 2.0 ) );
+		scarRim += vec3( ${c} ) * min( 1.0, lavaUnder * 3.0 ) * ( ${SCAR.rimPower.toFixed(2)} * exp( - scarH / ${SCAR.rim.toFixed(1)} ) + ${SCAR.upPower.toFixed(2)} * exp( - scarH / ${SCAR.up.toFixed(1)} ) ) * ( 0.6 + 0.6 * scarNoise( vScarP * 0.07 + 2.0 ) );
 	}`)
+      .replace('#include <opaque_fragment>', `outgoingLight = outgoingLight * scarShade + scarRim;
+	#include <opaque_fragment>`)
   }
   material.customProgramCacheKey = () => `${key.call(material)}-scarred`
   return material
@@ -160,9 +189,9 @@ export function makeStands(kit: Kit): Stands {
   const keep = <T extends THREE.BufferGeometry | THREE.Material>(x: T): T => { made.push(x); return x }
   const cuts = pillarCuts()
   // The fallen half: the old wreck's grey, and the lava's light on the sides that look toward it.
-  const fallen = keep(scarred(underlit(studio(new THREE.MeshPhysicalMaterial({ color: kit.fallen ? kit.fallen.color.clone() : new THREE.Color(0.47, 0.47, 0.49), roughness: 0.74, metalness: 0.35, specularIntensity: 0.5 })), 120)))
+  const fallen = keep(scarred(underlit(studio(new THREE.MeshPhysicalMaterial({ color: kit.fallen ? kit.fallen.color.clone() : new THREE.Color(0.47, 0.47, 0.49), roughness: 0.74, metalness: 0.35, specularIntensity: 0.5 })), 120, UNDER.strength * SCAR.lit)))
   // The stump that stays: the standing pillar's own stuff, with the same scars. (A copy: the standing pillars' material is the arena's and is on the live site.)
-  const stumpStuff = keep(scarred(underlit(studio(new THREE.MeshPhysicalMaterial().copy(kit.standing)), UNDER.reach, UNDER.strength, UNDER.pillarDark)))
+  const stumpStuff = keep(scarred(underlit(studio(new THREE.MeshPhysicalMaterial().copy(kit.standing)), UNDER.reach, UNDER.strength * SCAR.lit, UNDER.pillarDark)))
   // Where a shot tore a column through: the break itself, lighter than the skin, rough and faceted.
   const torn = keep(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.66, 0.67, 0.7), emissive: new THREE.Color(0.6, 0.61, 0.66), emissiveIntensity: 0.3, roughness: 0.92, metalness: 0.1, specularIntensity: 0.3, flatShading: true })))
   const puffs: { slab: number; puff: Puff }[] = []
@@ -170,9 +199,10 @@ export function makeStands(kit: Kit): Stands {
   // Panes.
   const glass = paneCuts()
   // Broken glass: frosted, a pale grey-green, the floor showing through it; its edges toward the light bright. No clear panes, no bright line, no saturated fill.
-  const lyingStuff = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), vertexColors: true, transparent: true, opacity: GLASS.frost, side: THREE.DoubleSide }))
+  const lyingStuff = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), vertexColors: true, transparent: true, side: THREE.DoubleSide }))
   const frosted = [lyingStuff], tones = frosted.map((m) => m.color.clone())
-  const flats = [keep(shardFlat(false)), keep(shardFlat(true))]
+  const flats = [keep(shardFlat('five')), keep(shardFlat('three'))]
+  const splinters = [keep(shardFlat('fang')), keep(shardFlat('blade'))]
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at3 = new THREE.Vector3(), sc = new THREE.Vector3()
   const none = new THREE.Matrix4().makeScale(0, 0, 0)
   // A piece set on its edge: its length along the pane, its width up, its thickness across the pane.
@@ -183,12 +213,12 @@ export function makeStands(kit: Kit): Stands {
       const group = new THREE.Group()
       for (const k of [0, 1]) {
         const mine = rail.filter((l) => l.three === (k === 1))
-        const mesh = new THREE.InstancedMesh(flats[k]!, lyingStuff, Math.max(1, mine.length))
+        const mesh = new THREE.InstancedMesh(splinters[k]!, lyingStuff, Math.max(1, mine.length))
         mesh.count = mine.length
         mine.forEach((l, i) => {
           q.setFromEuler(e.set(0, l.lean, l.yaw, 'ZYX')).multiply(upright)
           at3.set(g.x + Math.sin(l.lean) * l.high * 0.5, g.y + l.s, 0.5 * l.high * Math.cos(l.lean))
-          mesh.setMatrixAt(i, m4.compose(at3, q, sc.set(l.w, l.high, GLASS.thick)))
+          mesh.setMatrixAt(i, m4.compose(at3, q, sc.set(l.yaw > 0 ? l.w : -l.w, l.high, GLASS.thick * 1.8)))
         })
         mesh.instanceMatrix.needsUpdate = true
         mesh.renderOrder = 4
@@ -206,12 +236,20 @@ export function makeStands(kit: Kit): Stands {
       mesh.visible = false
       return { mesh, mine }
     })
+    const flying = [false, true].map((three, k) => {
+      const mine = g.burst.filter((s) => s.three === three)
+      const mesh = new THREE.InstancedMesh(flats[k]!, lyingStuff, Math.max(1, mine.length))
+      mesh.frustumCulled = false
+      mesh.renderOrder = 4
+      mesh.visible = false
+      return { mesh, mine }
+    })
     // The burst of glass dust where it breaks.
     for (const [born, along] of [[g.shot, g.cross], [g.blown, 0]] as const) {
       if (!Number.isFinite(born)) continue
       for (let j = 0; j < 4; j++) puffs.push({ slab: g.slab, puff: { x: g.x, y: g.y + along + (j - 1.5) * 34, z: ARENA.pane.high * (0.25 + 0.12 * j), size: 44 + 9 * j, born, smoke: false, seed: (n * 13 + j) / 47, far: 50 + 18 * j, wx: g.x > 0 ? 1 : -1, wy: (j - 1.5) * 0.4 } })
     }
-    return { g, stages, lying }
+    return { g, stages, lying, flying }
   })
   const bodies = cuts.map((c, n) => {
     const top = (u: number, v: number): number => faceAt(c, u, v)
@@ -241,13 +279,16 @@ export function makeStands(kit: Kit): Stands {
     cuts, puffs,
     place: (groups) => {
       for (const b of bodies) groups[b.c.slab]!.add(b.stump, b.half)
-      for (const s of sheets) { groups[s.g.slab]!.add(...s.stages, ...s.lying.map((l) => l.mesh)) }
+      for (const s of sheets) { groups[s.g.slab]!.add(...s.stages, ...s.lying.map((l) => l.mesh), ...s.flying.map((l) => l.mesh)) }
     },
     pose: (frame) => {
       // Matte glass takes the room's light: it does not shine in the dark room.
       frosted.forEach((m, k) => m.color.copy(tones[k]!).multiplyScalar(0.3 + 0.7 * now.dim.value))
       // The torn break is pale stone: it keeps a share of its own tone in the dark room, so that it stays lighter than the skin.
       torn.emissiveIntensity = 0.08 + 0.22 * now.dim.value
+      // The stump's skin is the standing pillars' metal as the room has it now, burnt darker.
+      stumpStuff.color.copy(kit.standing.color).multiplyScalar(SCAR.burnt)
+      stumpStuff.envMapIntensity = kit.standing.envMapIntensity * SCAR.burnt
       for (const s of sheets) {
         s.stages[0]!.visible = frame >= s.g.shot && frame < s.g.blown
         s.stages[1]!.visible = frame >= s.g.blown
@@ -262,8 +303,24 @@ export function makeStands(kit: Kit): Stands {
             e.set(spin * GLASS.spin * Math.sin(p.turn * 3) + p.lean * fly, spin * GLASS.spin * 0.8 * Math.cos(p.turn * 5), p.turn + spin * GLASS.spin * 0.6)
             q.setFromEuler(e)
             // It leaves the pane at its own height and falls; it does not rise.
-            at3.set(s.g.x + (p.x - s.g.x) * out, s.g.y + p.from + (p.y - s.g.y - p.from) * out, 0.6 + Math.sin(p.lean) * p.size * p.wide * 0.5 * fly + (1 - fly * fly) * p.high)
+            // The power-up's burst blows it outward if it lies near the arrow.
+            const blown = blownOut(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, frame, p.turn / 6.283)
+            const rx = lx(blown.x), ry = ly(blown.y)
+            at3.set(s.g.x + (rx - s.g.x) * out, s.g.y + p.from + (ry - s.g.y - p.from) * out, 0.6 + blown.z + Math.sin(p.lean) * p.size * p.wide * 0.5 * fly + (1 - fly * fly) * p.high)
             l.mesh.setMatrixAt(i, m4.compose(at3, q, sc.set(p.size, p.size * p.wide, GLASS.thick)))
+          })
+          l.mesh.instanceMatrix.needsUpdate = true
+        }
+        // The burst: out from the two sides of the hole, spinning, falling; each breaks to dust where it lands.
+        const fly = (frame - s.g.shot) / fps / GLASS.burst.fly
+        for (const l of s.flying) {
+          l.mesh.visible = fly >= 0 && fly < 1 && l.mine.length > 0
+          if (!l.mesh.visible) continue
+          const out = 1 - (1 - fly) * (1 - fly) * 0.8 - 0.2 * (1 - fly), small = Math.min(1, (1 - fly) / 0.12)
+          l.mine.forEach((p, i) => {
+            q.setFromEuler(e.set(GLASS.burst.spin * fly * Math.sin(p.turn * 3), GLASS.burst.spin * fly * Math.cos(p.turn * 5), p.turn + GLASS.burst.spin * 0.5 * fly))
+            at3.set(s.g.x + p.dx * out, s.g.y + p.from + p.dy * out, 0.6 + (1 - fly * fly) * p.high)
+            l.mesh.setMatrixAt(i, m4.compose(at3, q, sc.set(p.size * small, p.size * p.wide * small, GLASS.thick)))
           })
           l.mesh.instanceMatrix.needsUpdate = true
         }

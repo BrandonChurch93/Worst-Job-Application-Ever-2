@@ -98,13 +98,16 @@ export const GLASS = {
   // The hole a shot leaves: its half width along the rail, px.
   shot: { gap: 58 },
   // What stands in the rail after the shot and after the blast: how many shards, how high and how wide (in heights), px; how far one leans and turns, radians.
-  rail: { count: [[6, 8], [5, 7]], high: [[11, 20], [8, 15]], wide: [0.4, 0.8], lean: 0.3, yaw: 0.5 },
+  rail: { count: [[5, 5.4], [5, 7]], high: [[24, 37], [16, 26]], wide: [0.4, 0.7], lean: 0.3, yaw: 0.5 },
   // The pieces on the floor: how many each break throws, their length, how many of them are big and how long those are, how far they go, the seconds they fly.
   // spin: how far a piece tumbles in flight, radians: slowly, so that it reads as a body and not as a blur.
-  shards: 6, shard: [6.5, 9.5], big: 2, bigger: [13, 15.5], thrown: [40, 170], fly: 0.5, spin: 1.5,
+  shards: 8, shard: [8, 10.5], big: 2, bigger: [13, 15.5], thrown: [40, 170], fly: 0.5, spin: 1.5,
   // A shot's shards leave the rim of the hole, at its two sides: how far from the hole's middle, px, how high that middle is, and the most of a turn up or down from level, radians.
   // (The lens of that moment looks through the hole at the boss: what leaves the sides and goes on outward crosses neither the boss's helm and core nor the bar.)
   ring: { r: [90, 115], high: 100, tilt: 0.5 },
+  // The burst itself (the Builder, 9:14 AM MT: 20 to 30 pieces in the first 12 frames, the nearest six 60 to 120 px long on the film's frame, the rest 20 to 50; they fan outward from the two sides of the hole and spin).
+  // These fly and do not stay: each breaks to dust where it lands. count: how many a shot throws beside the shards that stay; big: how many of them are large; sizes, px; out: how far along the rail, away from the hole; off: how far from the pane, away from the boss; fly: seconds; spin: radians; up, down: the most of a turn up and down from level they leave at.
+  burst: { count: 16, big: 6, bigger: [14, 22], size: [5, 10], out: [50, 190], off: [20, 150], fly: 0.6, spin: 5, up: 0.08, down: 0.5 },
   // The clear ground round a resting arrow for glass, px (the Builder, 8:38 AM MT: 80, in every row).
   clear: 80,
   // Round the arrow (the Builder, 7:33 AM MT): within `near` px of any place the film rests it lie at most `few` pieces, none longer than `small` (half the arrow, which is 74 px from corner to corner).
@@ -116,6 +119,8 @@ export const GLASS = {
 // lean: how far a piece is tipped up on one edge, radians (0: it lies flat). from, high: where it leaves the pane, along the rail from its middle and over the floor.
 export interface Shard { x: number; y: number; size: number; wide: number; turn: number; born: number; from: number; high: number; three: boolean; lean: number }
 // A shard standing in the rail: where along it (from its middle), how wide, how high, its lean and turn, and which outline.
+// A piece of the burst: where it leaves the pane (along the rail from its middle, and over the floor), how far it goes along the rail and off the pane, its size and outline.
+export interface Flyer { from: number; high: number; dy: number; dx: number; size: number; wide: number; turn: number; three: boolean }
 export interface RailShard { s: number; w: number; high: number; lean: number; yaw: number; three: boolean }
 export interface PaneCut {
   index: number; x: number; y: number; slab: number; long: number
@@ -124,6 +129,8 @@ export interface PaneCut {
   // what stands in the rail after each
   rail: RailShard[][]
   shards: Shard[]
+  // what the shot throws that does not stay
+  burst: Flyer[]
 }
 
 function railOf(id: number, long: number, stage: 0 | 1, cross: number, holed: boolean): RailShard[] {
@@ -179,7 +186,21 @@ export function paneCuts(): PaneCut[] {
         shards.push({ x: lx(Math.min(PAGE.w - 12, Math.max(12, at.x))), y: ly(Math.min(PAGE.h - 12, Math.max(12, at.y))), size, wide: 0.35 + 0.5 * hash01(b.id, j, 435), turn: hash01(b.id, j, 436) * 6.283, born: b.frame, from, high, three: j % 2 === 1 , lean: hash01(b.id, j, 438) < GLASS.lean ? 0.2 + 0.45 * hash01(b.id, j, 439) : 0 })
       }
     }
-    out.push({ index, x: lx(p.x), y: ly(mid), slab: slabOf(p.x, mid), long, shot: first.frame, blown: blown ? blown.frame : Infinity, cross, rail: [railOf(first.id, long, shot ? 0 : 1, cross, !!shot), railOf(first.id + 1000, long, 1, cross, !!shot)], shards })
+    const burst: Flyer[] = []
+    if (shot) {
+      const B = GLASS.burst
+      for (let j = 0; j < B.count; j++) {
+        // Half from each side of the hole; the big ones nearest the lens, which stands outside the pane.
+        const edge = j % 2 === 0 ? 1 : -1, r = span(GLASS.ring.r, hash01(shot.id, j, 451)), tilt = B.up - (B.up + B.down) * hash01(shot.id, j, 452)
+        const big = j < B.big
+        burst.push({
+          from: cross + edge * r * Math.cos(tilt), high: GLASS.ring.high + r * Math.sin(tilt),
+          dy: edge * span(B.out, hash01(shot.id, j, 453)), dx: side * span(B.off, big ? 0.55 + 0.45 * hash01(shot.id, j, 454) : hash01(shot.id, j, 454) * 0.7),
+          size: big ? span(B.bigger, hash01(shot.id, j, 455)) : span(B.size, hash01(shot.id, j, 455)), wide: 0.4 + 0.45 * hash01(shot.id, j, 456), turn: hash01(shot.id, j, 457) * 6.283, three: j % 4 < 2
+        })
+      }
+    }
+    out.push({ index, x: lx(p.x), y: ly(mid), slab: slabOf(p.x, mid), long, shot: first.frame, blown: blown ? blown.frame : Infinity, cross, rail: [railOf(first.id, long, shot ? 0 : 1, cross, !!shot), railOf(first.id + 1000, long, 1, cross, !!shot)], shards, burst })
   })
   return out
 }
