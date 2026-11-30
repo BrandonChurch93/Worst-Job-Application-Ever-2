@@ -12,6 +12,8 @@ import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
 import { roomDimNow, roomLightNow, roomShaftNow, setRoomStroke } from './roomlight'
 import { breaksBox, standing } from './solids'
 import { clearOfBar } from './lava/bar'
+import { sceneShot } from '../boss/film/shots'
+import { toWorld } from '../stage/camera'
 
 // Every number of this file. Lengths in page px, times in s, colours in linear light.
 export const BEYOND = {
@@ -36,12 +38,14 @@ export const BEYOND = {
   ember: { count: 320, size: [5, 13], rise: 900, life: [2.2, 5], colour: [1.6, 0.55, 0.08], most: 0.022 },
   ash: { count: 420, size: [4, 10], fall: 1100, life: [5, 9], colour: [0.34, 0.33, 0.33] },
   // bolt: the strikes of lightning, which fall on the film's beats and each on one thing. Widths are px of a picture `ref` high. For a low lens a thin jagged channel runs from the cloud down to the thing (low: how low the lens at the least): how far out and how high it starts, its steps and how far each wanders, its forks and their steps, its half width with the glow, the half width of its core, the share of the glow, its colour. From above there is no channel: tendrils run over the floor from the thing's foot (floor: how many, their steps, how long, how far to the side at the most as a share of the length, their half width, their core). The strike: the frames it is full, the frames it lives with its afterglow, how bright the afterglow starts, how fast its flash dies (s), the second weaker flash of a big one as [frames after, strength], how strongly the top of the struck thing is lit. The guards: how near the arrow and how near the boss's middle nothing strikes, how high a corner gun stands, the half side of its top, and how near it a break of the view takes it off the list. Every list ends on seam junctions, which are always there, bar: where the health bar lies in a picture `wide` by `high`, how far the channel keeps clear of it on the screen (it is leaned aside from its foot when it would run behind the bar), and the least share of its length below the bar for which it is leaned at all. Every list ends on seam junctions, which are always there, so a strike has a thing whatever has been broken.
-  // at: each strike as a cue, the frames after it, whether it is a big one, and the things it may strike, the first that passes the guards: a pillar's top, a corner gun (gun.0 to gun.3 as the corners are listed), or a seam junction as page px. Few in round one, more in round two. None lies under the health bar. The order of each list follows what the film's lens holds in its frame at that cue (drawn through the camera's rows), so the first thing that passes the guards is one the picture shows.
+  // at: each strike as a cue, the frames after it, whether it is a big one, and the things it may strike, the first that passes the guards: a pillar's top, a corner gun (gun.0 to gun.3 as the corners are listed), or a seam junction as page px. Few in round one, more in round two. None lies under the health bar. seen: under a low lens of the film's shot table the thing must also stand in the picture: its top inside the middle of the width and under the health bar (x, y, as shares of the picture), the channel above it (its way in the picture read `up` px above the thing), once it has leant clear of the health bar, leaving by the top edge inside `out` and not by a side or a corner, not on, before or behind the boss (boss: its half width, the height that measures it in the picture and how far its top stands over its middle, page px; lift: the height of its middle) nor over the arrow (a share of the width), in a picture `wide` to 1 high. pool: what is tried after a strike's own list, begun at a different place for each strike. Where nothing is seen, the first thing the other guards let through takes the flash and no bolt is drawn.
   bolt: {
     ref: 1080, reach: 520, high: 1500, low: 0.3, steps: 44, wander: 44, forks: 4, forkSteps: 6, wide: 16, core: 2.2, glow: 0.1, colour: [5, 6.5, 10],
     floor: { count: 6, steps: 7, long: [70, 130], sway: 0.25, wide: 9, core: 1.5 },
     full: 2, lives: 7, after: 0.4, dies: 0.022, again: [3, 0.5], top: 0.1, clear: 200, body: 300, gunHigh: 60, gunTop: 22, gunWide: 40,
     bar: { x: [590, 1333], y: 137, wide: 1920, high: 1080, clear: 70, least: 0.08 },
+    seen: { x: [0.18, 0.82], y: [0.2, 0.92], out: [1 / 6, 5 / 6], steps: 48, turns: [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.14], boss: [200, 260, 150], lift: 90, arrow: 0.045, wide: 16 / 9 },
+    pool: ['pillar.0', 'pillar.4', 'pillar.2', 'pillar.6', 'pillar.1', 'pillar.5', 'pillar.3', 'pillar.7', 'gun.0', 'gun.3', 'gun.1', 'gun.2', [1368, 440], [745, 805], [1140, 300], [590, 650], [1368, 655], [770, 285], [1215, 825], [598, 438]],
     at: [
       { cue: 'FORMED', after: 0, big: false, to: [[1368, 440], 'gun.3', 'gun.2', [1368, 655]] },
       { cue: 'SWEEP', after: -24, big: false, to: ['pillar.3', 'pillar.6', 'pillar.1', [745, 805]] },
@@ -376,8 +380,8 @@ export function flashOf(view: BossView): { k: number; at: number; x: number; y: 
   return { k: k < 0.02 ? 0 : k, at, x, y, big: seen }
 }
 
-export interface Strike { k: number; n: number; x: number; y: number; z: number; half: number; since: number; live: boolean }
-const NO_STRIKE: Strike = { k: 0, n: -1, x: PAGE.w / 2, y: PAGE.h / 2, z: 0, half: 0, since: -1, live: false }
+export interface Strike { k: number; n: number; x: number; y: number; z: number; half: number; since: number; live: boolean; turn: number }
+const NO_STRIKE: Strike = { k: 0, n: -1, x: PAGE.w / 2, y: PAGE.h / 2, z: 0, half: 0, since: -1, live: false, turn: 0 }
 
 // Where a thing of the strikes' list is: its foot on the page and how high its top stands; null for a pillar that no longer stands or a gun a break has passed through.
 function thingAt(to: string | readonly [number, number], view: BossView): { x: number; y: number; z: number; half: number } | null {
@@ -389,6 +393,59 @@ function thingAt(to: string | readonly [number, number], view: BossView): { x: n
   }
   const st = standing(view).find((s) => s.id === to)
   return st ? { x: (st.box.x0 + st.box.x1) / 2, y: (st.box.y0 + st.box.y1) / 2, z: ARENA.pillar.high, half: ARENA.pillar.side / 2 } : null
+}
+
+// The film's low lens at a frame, as the camera's shot table has it for where the arrow and the boss are: a point of the page (px, and how high above it) to its place in the picture, as shares of its width and height from the top left; null behind the lens. Null where the table has no row: the page's own lens from above.
+export function lensOf(frame: number, view: BossView): ((x: number, y: number, z: number) => [number, number] | null) | null {
+  const shot = sceneShot(Math.floor(frame), frame, toWorld(view.arrow.x, view.arrow.y, 0), toWorld(view.boss.x, view.boss.y, 0))
+  if (!shot) return null
+  const p = shot.pose
+  const eye = new THREE.Vector3(...p.eye), fwd = new THREE.Vector3(...p.target).sub(eye).normalize()
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(...(p.up ?? [0, 0, 1]))).normalize(), up = new THREE.Vector3().crossVectors(right, fwd)
+  const t = Math.tan((p.fov * Math.PI) / 360), v = new THREE.Vector3()
+  return (x, y, z) => {
+    const w = toWorld(x, y, z)
+    const d = v.set(w[0], w[1], w[2]).sub(eye).dot(fwd)
+    return d > 0 ? [0.5 + v.dot(right) / (2 * d * t * BEYOND.bolt.seen.wide), 0.5 - v.dot(up) / (2 * d * t)] : null
+  }
+}
+
+// Whether a thing stands in the picture for a strike: see `bolt.seen`.
+export function framed(lens: (x: number, y: number, z: number) => [number, number] | null, at: { x: number; y: number; z: number }, view: BossView, body: boolean): number | null {
+  const s = BEYOND.bolt.seen, bar = BEYOND.bolt.bar
+  const p = lens(at.x, at.y, at.z)
+  if (!p || p[0] < s.x[0] || p[0] > s.x[1] || p[1] < s.y[0] || p[1] > s.y[1]) return null
+  const under = (bar.y + bar.clear) / bar.high, x0 = (bar.x[0] - bar.clear) / bar.wide, x1 = (bar.x[1] + bar.clear) / bar.wide
+  const away = Math.atan2(PAGE.h / 2 - at.y, at.x - PAGE.w / 2), reach = BEYOND.bolt.reach, high = BEYOND.bolt.high
+  const cross = (a: [number, number, number], c: [number, number, number], y: number): [number, number] => { const k = (a[1] - y) / (a[1] - c[1]); return [a[0] + (c[0] - a[0]) * k, a[2] + (c[2] - a[2]) * k] }
+  const runs = (turn: number): boolean => {
+    let was: [number, number, number] = [p[0], p[1], 0], now = was, band: [number, number] | null = null, edge: [number, number] | null = null
+    for (let i = 1; i <= s.steps && !edge; i++) {
+      const t = i / s.steps, q = lens(at.x + Math.cos(turn) * reach * t, at.y - Math.sin(turn) * reach * t, at.z + (high - at.z) * t)
+      if (!q || q[1] >= now[1]) break
+      was = now
+      now = [q[0], q[1], t]
+      if (!band && now[1] < under) band = cross(was, now, under)
+      if (now[1] < 0) edge = cross(was, now, 0)
+    }
+    if (now === was) return false
+    band ??= cross(was, now, under)
+    edge ??= cross(was, now, 0)
+    const to = band[0] > x0 && band[0] < x1 ? (p[0] >= (x0 + x1) / 2 ? Math.max(p[0], x1) : Math.min(p[0], x0)) : band[0]
+    const out = edge[0] + ((to - band[0]) / band[1]) * edge[1]
+    return out >= s.out[0] && out <= s.out[1]
+  }
+  if (body) {
+    const c = lens(view.boss.x, view.boss.y, s.lift), e = lens(view.boss.x, view.boss.y, s.lift + s.boss[1])
+    if (c && e) {
+      const k = Math.hypot((e[0] - c[0]) * s.wide, e[1] - c[1]) / s.boss[1]
+      if (Math.abs(p[0] - c[0]) * s.wide < k * s.boss[0] && p[1] > c[1] - k * s.boss[2]) return null
+    }
+  }
+  const a = lens(view.arrow.x, view.arrow.y, 0)
+  if (a && Math.abs(p[0] - a[0]) < s.arrow && p[1] > a[1] - s.arrow * s.wide) return null
+  for (const d of s.turns) if (runs(away + d)) return away + d
+  return null
 }
 
 // The strike of lightning at a film frame: its flash now (1 on its first frame, dying fast; a big one flashes again, weaker), which of the list it is, the thing it strikes (the first of its list that stands, is clear of the arrow and of the boss's body), the seconds since it fell, and whether the bolt itself still lives. None outside the film, and none when nothing of its list passes.
@@ -405,14 +462,20 @@ export function boltOf(frame: number | null, view: BossView): Strike {
   })
   if (n < 0 || (k < 0.02 && d >= b.lives)) return NO_STRIKE
   const body = view.boss.form > 0.5 && !((view.boss.gone ?? 0) >= 1)
-  for (const to of b.at[n]!.to) {
+  const lens = lensOf(frame - d, view)
+  const turn = (n * 7) % b.pool.length
+  const all = [...b.at[n]!.to, ...b.pool.slice(turn), ...b.pool.slice(0, turn)]
+  let first: ReturnType<typeof thingAt> = null
+  for (const to of all) {
     const at = thingAt(to, view)
     if (!at) continue
     if (Math.min(Math.hypot(at.x - view.arrow.x, at.y - view.arrow.y), Math.hypot(at.x + ARENA.leanX * at.z - view.arrow.x, at.y - ARENA.lean * at.z - view.arrow.y)) < b.clear) continue
     if (body && Math.hypot(at.x - view.boss.x, at.y - view.boss.y) < b.body) continue
-    return { k, n, ...at, since: d / SCENE.fps, live: d < b.lives }
+    const run = lens ? framed(lens, at, view, body) : Math.atan2(PAGE.h / 2 - at.y, at.x - PAGE.w / 2)
+    if (run !== null) return { k, n, ...at, since: d / SCENE.fps, live: d < b.lives, turn: run }
+    first ??= at
   }
-  return NO_STRIKE
+  return first ? { k, n, ...first, since: d / SCENE.fps, live: false, turn: 0 } : NO_STRIKE
 }
 
 function flareStuff(): THREE.ShaderMaterial {
@@ -661,7 +724,7 @@ export function makeBeyond(seed: number): Beyond {
   // The bolt's path to a place on the page: the same for all strokes of one call, so a second stroke runs down the first one's channel.
   const strike = (key: number, ex: number, ey: number, ez: number, away: number): void => {
     const b = BEYOND.bolt
-    const turn = away + (rnd(seed, 910, key) - 0.5) * 0.9
+    const turn = away
     const top = [ex + Math.cos(turn) * b.reach, ey + Math.sin(turn) * b.reach, b.high]
     chan.on = true
     chan.foot.set(ex, ey, ez)
@@ -798,7 +861,7 @@ export function makeBeyond(seed: number): Beyond {
     const tx = (fx + ((1 - lowK) * ARENA.leanX - fx / EYE) * called.z) / tw, ty = (fy + ((1 - lowK) * ARENA.lean - fy / EYE) * called.z) / tw, tz = called.z / tw
     bolt.visible = called.live && dusk > 0.02
     if (bolt.visible) {
-      if (down) strike(called.n, tx, ty, tz, Math.atan2(ty, tx))
+      if (down) strike(called.n, tx, ty, tz, called.turn)
       else creep(called.n, tx, ty, tz, fx, fy)
       boltMat.depthTest = down
       boltMat.uniforms.uCore!.value = down ? (bo.wide / bo.core) ** 2 : (bo.floor.wide / bo.floor.core) ** 2
