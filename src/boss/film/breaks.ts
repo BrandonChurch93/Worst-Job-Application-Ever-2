@@ -26,10 +26,10 @@ const RAD = Math.PI / 180
 const HOME = { x: 960, y: 548 } as const
 const fps = SCENE.fps
 
-export const STRAFE = { heading: 5.7, side: 79, near: 230, far: 900, step: 74, pit: 26, lead: 30, tail: 6, edge: 30 } as const
+export const STRAFE = { heading: 5.7, side: 79, near: 230, far: 900, step: 62, pit: 24, stray: 30, lead: 30, tail: 6, edge: 30 } as const
 export const SWEEP = { from: 343, turn: 245, reach: 590, near: 130, wide: 24, top: 150, edge: 40 } as const
-export const SLAM = { rear: 14, ring: 6, crater: 120 } as const
-export const THROW = { pane: 5, y: 440, pillar: 4 } as const
+export const SLAM = { rear: 12, ring: 6, crater: 52, reach: 190, apart: 80 } as const
+export const THROW = { pane: 0, y: 527, pillar: 18 } as const
 export const ROCKETS = { count: 12, lead: 30, every: 5, crater: 44, clear: 260, top: 170, edge: 70, guns: [1, 2] as readonly number[] } as const
 export const STAGE2 = { glass: 10, tilt: 14, tilted: ['pillar.5', 'pillar.0'] as readonly string[] } as const
 export const BEAMS3 = { cut: ['pillar.5', 'pillar.0', 'pillar.2'] as readonly string[], every: 22, lead: 12, guns: [0, 3] as readonly number[] } as const
@@ -82,10 +82,11 @@ function rows(): Row[] {
   const P = ARENA.pillar.side / 2
   for (const side of [-1, 1]) {
     const o = strafeFrom(side)
-    for (let r: number = STRAFE.near; ; r += STRAFE.step) {
-      const x = o.x + strafeDir.x * r, y = o.y + strafeDir.y * r
+    for (let n = 0, r: number = STRAFE.near; ; n++, r += STRAFE.step * (0.6 + 0.8 * hash01(7, n, side))) {
+      const off = STRAFE.stray * (hash01(7, n, side + 3) - 0.5)
+      const x = o.x + strafeDir.x * r - strafeDir.y * off, y = o.y + strafeDir.y * r + strafeDir.x * off
       if (x > PAGE.w - STRAFE.edge || y > PAGE.h - STRAFE.edge || y < STRAFE.edge) break
-      out.push({ thing: 'crater', arena: `pit.${side < 0 ? 'a' : 'b'}.${out.length}`, index: out.length, cue: 'STRAFE', frame: Math.round(strafeFrameOf(r)), how: 'shot', x, y, fromX: o.x, fromY: o.y, r: STRAFE.pit })
+      out.push({ thing: 'crater', arena: `pit.${side < 0 ? 'a' : 'b'}.${n}`, index: out.length, cue: 'STRAFE', frame: Math.round(strafeFrameOf(r)), how: 'shot', x, y, fromX: o.x, fromY: o.y, r: STRAFE.pit * (0.65 + 0.7 * hash01(7, n, side + 6)) })
     }
   }
   const g = pane(STRAFED.pane)
@@ -105,7 +106,11 @@ function rows(): Row[] {
   const t = pane(THROWN.pane)
   out.push({ thing: 'pane', arena: THROWN.pane, index: t.index, cue: 'HIT1', frame: CUE.HIT1 + THROW.pane, how: 'shot', x: t.x, y: THROW.y, fromX: HOME.x, fromY: THROW.y, r: 0 })
 
-  out.push({ thing: 'crater', arena: 'slam', index: out.length, cue: 'SLAM', frame: CUE.SLAM + SLAM.rear, how: 'blown', x: HOME.x + Math.cos(sweepAngleAt(cueEnd('SWEEP'))) * SLAM.crater * 2, y: HOME.y + Math.sin(sweepAngleAt(cueEnd('SWEEP'))) * SLAM.crater * 2, fromX: HOME.x, fromY: HOME.y, r: SLAM.crater })
+  const fore = sweepAngleAt(cueEnd('SWEEP'))
+  for (const side of [-1, 1]) {
+    const x = HOME.x + Math.cos(fore) * SLAM.reach - side * Math.sin(fore) * SLAM.apart, y = HOME.y + Math.sin(fore) * SLAM.reach + side * Math.cos(fore) * SLAM.apart
+    out.push({ thing: 'crater', arena: `slam.${side < 0 ? 'a' : 'b'}`, index: out.length, cue: 'SLAM', frame: CUE.SLAM + SLAM.rear, how: 'blown', x, y, fromX: HOME.x, fromY: HOME.y, r: SLAM.crater })
+  }
   SLABS.forEach((s, i) => {
     const m = middleOf(i)
     out.push({ thing: 'slab', arena: `slab.${s.id}`, index: i, cue: 'SLAM', frame: CUE.SLAM + SLAM.rear + (s.id === 'middle' ? 0 : SLAM.ring), how: 'cracked', x: m.x, y: m.y, fromX: HOME.x, fromY: HOME.y, r: 0 })
@@ -187,9 +192,10 @@ export function tally(frame: number): Record<Thing, Tally> {
   return out
 }
 
-const LINE = { past: 60, wide: 18 } as const
+const LINE = { past: 60, wide: 18, grid: 4 } as const
 export function viewBreaks(frame: number, time: number): ViewBreak[] {
   const out: ViewBreak[] = []
+  const zero = Math.ceil((frame - time * fps) * LINE.grid - 1e-6) / LINE.grid
   const done = new Set<string>()
   for (const b of FILM_BREAKS) {
     if (b.frame > frame) break
@@ -197,7 +203,7 @@ export function viewBreaks(frame: number, time: number): ViewBreak[] {
     done.add(b.arena)
     const d = Math.hypot(b.x - b.fromX, b.y - b.fromY) || 1
     const ux = (b.x - b.fromX) / d, uy = (b.y - b.fromY) / d
-    out.push({ id: b.id, at: time + (b.frame - frame) / fps, x0: b.x - ux * LINE.past, y0: b.y - uy * LINE.past, x1: b.x + ux * LINE.past, y1: b.y + uy * LINE.past, width: LINE.wide })
+    out.push({ id: b.id, at: (b.frame - zero) / fps, x0: b.x - ux * LINE.past, y0: b.y - uy * LINE.past, x1: b.x + ux * LINE.past, y1: b.y + uy * LINE.past, width: LINE.wide })
   }
   return out
 }
