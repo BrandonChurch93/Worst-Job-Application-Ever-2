@@ -5,6 +5,8 @@ import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
 import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava } from '../src/arena/lava'
 import { FIRE } from '../src/arena/lava/fire'
+import { BAR_CLEAR, BAR_ROOM, BAR_SINK } from '../src/arena/lava/bar'
+import { ARENA } from '../src/arena/layout'
 
 describe('the lava in the seams, by film frame', () => {
   it('is off before the slam cracks the slabs and after the scene, and rises cue by cue', () => {
@@ -167,5 +169,18 @@ describe('the smoke and the jets keep the picture clear', () => {
     expect(DROP_NEAR[1]).toBeLessThanOrEqual(0.05)
     expect(DROP_NEAR[0]).toBeLessThan(DROP_NEAR[1])
     expect(DROP_NEAR[0]).toBeGreaterThan(0)
+  })
+
+  it('keeps 40 px of the picture clear round the frame of the health bar, and a jet sinks before it gets there', () => {
+    expect(BAR_ROOM).toBeGreaterThanOrEqual(40)
+    expect(ARENA.bar.x0 - BAR_CLEAR.x0).toBeGreaterThanOrEqual(40)
+    expect(BAR_CLEAR.x1 - ARENA.bar.x1).toBeGreaterThanOrEqual(40)
+    expect(BAR_CLEAR.y1 - ARENA.bar.y1).toBeGreaterThanOrEqual(40)
+    // The word stands over the bar: clear up to the top of the picture.
+    expect(BAR_CLEAR.y0).toBe(0)
+    expect(BAR_SINK).toBeGreaterThan(BAR_CLEAR.soft)
+    // A column of smoke keeps the same room, and its room round the arrow.
+    expect(FIRE.columns.bar[0]).toBeGreaterThanOrEqual(40)
+    expect(FIRE.columns.arrow).toBeGreaterThan(0)
   })
 })

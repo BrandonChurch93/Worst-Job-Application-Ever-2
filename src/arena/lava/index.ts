@@ -6,13 +6,13 @@ import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
 import { arrowAt } from '../../boss/film/path'
 import type { Emitter } from '../../real/types'
-import { ARENA, EYE, SEAMS, SLABS, type Pt } from '../layout'
+import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
 import { slabAt } from './slabs'
 import { UNDER, WOUND_LAMPS, lavaDull, lavaFill, lavaSoot, lavaUnder, woundLamps } from './under'
 import { woundLights } from '../wounds/lights'
-import { clearOfBar } from './bar'
+import { BAR_KEEP, clearOfBar } from './bar'
 
 export type Light = (e: Emitter) => void
 
@@ -582,7 +582,8 @@ function ribbons(): THREE.BufferGeometry {
 // height thins, and at the second it is gone. Under every lens, read off the lens itself and not off frame numbers.
 const SMOKE_NEAR = [0.1, 0.3] as const
 
-function smokeMaterial(): THREE.ShaderMaterial {
+// `ofJets`: the puffs carry their jet's foot and go down with it.
+function smokeMaterial(ofJets = false): THREE.ShaderMaterial {
   return clearOfBar(new THREE.ShaderMaterial({
     uniforms: { uDim: { value: 1 }, uTime: { value: 0 }, uNear: { value: new THREE.Vector2(SMOKE_NEAR[0], SMOKE_NEAR[1]) } },
     vertexShader: /* glsl */ `
@@ -591,6 +592,7 @@ function smokeMaterial(): THREE.ShaderMaterial {
       varying vec3 vPuff;
       varying vec3 vAt;
       varying float vNear;
+      ${ofJets ? JET_FOOT : ''}
       void main() {
         vec4 mv = modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
         vec3 n = normalize( normalMatrix * mat3( instanceMatrix ) * normal );
@@ -602,7 +604,7 @@ function smokeMaterial(): THREE.ShaderMaterial {
         vec4 mid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );
         float wide = length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz );
         float share = projectionMatrix[ 3 ][ 3 ] == 0.0 ? wide * projectionMatrix[ 1 ][ 1 ] / max( - mid.z, 1e-3 ) : 0.0;
-        vNear = 1.0 - smoothstep( uNear.x, uNear.y, share );
+        vNear = ( 1.0 - smoothstep( uNear.x, uNear.y, share ) )${ofJets ? ' * footKeep()' : ''};
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -675,11 +677,24 @@ function round(list: { x: number; y: number; r: number; reach: number }[]): THRE
 // How near the lens a jet may stand: the share of the picture's width at which it begins to sink and at which it is
 // down, and how wide a jet stands with its glow, as a multiple of its own width.
 export const JET_NEAR = { from: 0.065, gone: 0.1, wide: 2.2 } as const
+// The same rule for what a jet throws (its drops, its crown, its smoke): each carries its jet's foot (in the room of what
+// stands) and its width, and goes down with it on the same frames.
+const JET_FOOT = /* glsl */ `
+  attribute vec4 aFoot;
+  ${BAR_KEEP}
+  float footKeep() {
+    if ( projectionMatrix[ 3 ][ 3 ] != 0.0 || aFoot.w <= 0.0 ) return 1.0;
+    vec4 foot = modelViewMatrix * vec4( aFoot.xy, 0.0, 1.0 );
+    float share = ${JET_NEAR.wide.toFixed(3)} * aFoot.w * projectionMatrix[ 0 ][ 0 ] / ( 2.0 * max( - foot.z / foot.w, 1.0 ) );
+    return ( 1.0 - smoothstep( ${JET_NEAR.from.toFixed(4)}, ${JET_NEAR.gone.toFixed(4)}, share ) ) * barKeep( aFoot.xy, aFoot.z, share * ${(PAGE.w / 2).toFixed(1)} );
+  }
+`
 const JET_SHAPE = /* glsl */ `
   #define JET_NEAR_FROM ${JET_NEAR.from.toFixed(4)}
   #define JET_NEAR_GONE ${JET_NEAR.gone.toFixed(4)}
   #define JET_NEAR_WIDE ${JET_NEAR.wide.toFixed(3)}
   uniform float uTime, uHeight, uWidth, uUp, uSeed;
+  ${BAR_KEEP}
   // The half width of the jet at a height (0 to 1) and an angle, and how far its head has bent over, both in px.
   // Noise round the jet that closes on itself, so the column has no seam down one side.
   float jetRound( float a, float k, float along ) {
@@ -691,14 +706,15 @@ const JET_SHAPE = /* glsl */ `
     if ( projectionMatrix[ 3 ][ 3 ] != 0.0 ) return 1.0;
     vec4 foot = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );
     float share = JET_NEAR_WIDE * uWidth * projectionMatrix[ 0 ][ 0 ] / ( 2.0 * max( - foot.z / foot.w, 1.0 ) );
-    return 1.0 - smoothstep( JET_NEAR_FROM, JET_NEAR_GONE, share );
+    // Nor does it stand near the health bar: it sinks before its line reaches the room kept clear round the bar.
+    return ( 1.0 - smoothstep( JET_NEAR_FROM, JET_NEAR_GONE, share ) ) * barKeep( vec2( 0.0 ), uHeight, share * ${(PAGE.w / 2).toFixed(1)} );
   }
   float jetWide( float a, float v ) {
     float lump = 0.5 + 0.75 * lavaNoise( vec2( uSeed * 3.1, v * 5.0 - uTime * 6.5 ) ) + 0.25 * lavaNoise( vec2( uSeed * 5.7, v * 13.0 - uTime * 11.0 ) );
     // A ragged edge: the column is thrown liquid, not a pipe.
     float ragged = 0.45 + 1.1 * jetRound( a, 1.7, v * 9.0 - uTime * 8.0 );
     float head = smoothstep( 0.58, 1.0, v );
-    return uWidth * ( 0.3 - 0.1 * v + 0.7 * pow( 1.0 - v, 5.0 ) + 1.5 * head * head ) * lump * ragged;
+    return uWidth * smoothstep( 0.0, 0.5, jetKeep() ) * ( 0.3 - 0.1 * v + 0.7 * pow( 1.0 - v, 5.0 ) + 1.5 * head * head ) * lump * ragged;
   }
   float jetHigh( float a, float v ) {
     float head = smoothstep( 0.58, 1.0, v );
@@ -773,6 +789,7 @@ function jetGlowStuff(): THREE.ShaderMaterial {
     vertexShader: /* glsl */ `
       varying float vFace;
       varying float vHigh;
+      varying float vKeep;
       ${NOISE}
       ${JET_SHAPE}
       void main() {
@@ -780,6 +797,8 @@ function jetGlowStuff(): THREE.ShaderMaterial {
         float a = atan( position.y, position.x );
         vec3 p = vec3( position.xy * ( jetWide( 0.0, v ) * 0.6 + uWidth * 2.6 ) + jetSway( v ), jetHigh( 0.0, v ) * 1.04 );
         vHigh = v;
+        vKeep = jetKeep();
+        p.xy *= smoothstep( 0.0, 0.5, vKeep );
         vec4 mv = modelViewMatrix * vec4( p, 1.0 );
         vec3 n = normalize( normalMatrix * vec3( position.xy, 0.0 ) );
         vFace = abs( n.z );
@@ -789,8 +808,10 @@ function jetGlowStuff(): THREE.ShaderMaterial {
       uniform float uGlow;
       varying float vFace;
       varying float vHigh;
+      varying float vKeep;
       void main() {
-        float k = pow( vFace, 3.0 ) * ( 1.0 - 0.75 * vHigh ) * smoothstep( 1.0, 0.8, vHigh ) * uGlow;
+        float k = pow( vFace, 3.0 ) * ( 1.0 - 0.75 * vHigh ) * smoothstep( 1.0, 0.8, vHigh ) * uGlow * vKeep;
+        if ( k < 0.002 ) discard;
         gl_FragColor = vec4( vec3( 1.0, 0.36, 0.05 ) * 0.5 * k, 1.0 );
       }`,
     transparent: true,
@@ -839,10 +860,10 @@ function dropStuff(): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true })
   m.onBeforeCompile = (shader) => {
     // A drop of liquid: a round head, and behind it a tail that thins to a thread and fades.
-    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\t{\n\t\tvec4 dropMid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n\t\tfloat dropShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz ) * projectionMatrix[ 1 ][ 1 ] / max( - dropMid.z / dropMid.w, 1e-3 ) : 0.0;\n\t\tvDropNear = 1.0 - smoothstep( ${DROP_NEAR[0].toFixed(4)}, ${DROP_NEAR[1].toFixed(4)}, dropShare );\n\t}\n` + '\ttransformed.xy *= mix( 0.1, 1.0, smoothstep( -0.35, 0.55, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 1.8;\n\tvDropTail = smoothstep( -1.0, -0.1, position.z );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
+    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + JET_FOOT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\t{\n\t\tvec4 dropMid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n\t\tfloat dropShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz ) * projectionMatrix[ 1 ][ 1 ] / max( - dropMid.z / dropMid.w, 1e-3 ) : 0.0;\n\t\tvDropNear = ( 1.0 - smoothstep( ${DROP_NEAR[0].toFixed(4)}, ${DROP_NEAR[1].toFixed(4)}, dropShare ) ) * footKeep();\n\t}\n` + '\ttransformed.xy *= mix( 0.1, 1.0, smoothstep( -0.35, 0.55, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 1.8;\n\tvDropTail = smoothstep( -1.0, -0.1, position.z );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
     shader.fragmentShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vDropTail * vDropNear;\n\tif ( diffuseColor.a < 0.004 ) discard;\n\tdiffuseColor.rgb *= vec3( 0.6, 0.42, 0.3 ) + vec3( 0.62, 0.9, 1.7 ) * pow( vDropFace, 2.0 );')
   }
-  m.customProgramCacheKey = () => 'lava-drop-3'
+  m.customProgramCacheKey = () => 'lava-drop-4'
   return m
 }
 
@@ -980,6 +1001,14 @@ export function makeLava(seed: number): Lava {
   for (let i = 0; i < list.length * per; i++) blobs.setColorAt(i, tint.setRGB(1, 1, 1))
   standing.add(blobs)
 
+  // Every drop, crown and puff knows the foot of its jet: a jet that sinks before the lens takes them with it.
+  const feet = (each: number, count = list.length * each): THREE.InstancedBufferAttribute => {
+    const a = new Float32Array(Math.max(1, count) * 4)
+    list.forEach((g, i) => { for (let k = 0; k < each; k++) a.set([wx(g.x), wy(g.y), g.height, g.width], (i * each + k) * 4) })
+    return new THREE.InstancedBufferAttribute(a, 4)
+  }
+  blobs.geometry.setAttribute('aFoot', feet(per))
+  crownGeo.setAttribute('aFoot', feet(per))
   // Where a blob has come down it leaves a mark that glows, cools and stays.
   const rounds = LAVA.geyser.rounds
   const markGeo = new THREE.CircleGeometry(1, 9)
@@ -996,7 +1025,8 @@ export function makeLava(seed: number): Lava {
   // The smoke that rolls up from every jet: dark, and lit from below by the lava.
   const puffs = LAVA.geyser.smoke
   const smokeGeo = new THREE.IcosahedronGeometry(1, 2)
-  const smokeStuff = smokeMaterial()
+  const smokeStuff = smokeMaterial(true)
+  smokeGeo.setAttribute('aFoot', feet(puffs))
   const smoke = new THREE.InstancedMesh(smokeGeo, smokeStuff, list.length * puffs)
   smoke.frustumCulled = false
   smoke.renderOrder = 11
@@ -1069,7 +1099,7 @@ export function makeLava(seed: number): Lava {
     u.uCool!.value = s.cool
     u.uRoom!.value = room
     u.uGlow!.value = s.glow
-    fire.pose(frame, s, boss)
+    fire.pose(frame, s, boss, arrowAt(frame))
     // The light from below, for whatever says it is underlit.
     lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - 0.6 * s.cool) * (0.3 + 0.7 * room)
     // The pillars' bright metal dulls as the room darkens and the lava glows; by day it stays as it is.
