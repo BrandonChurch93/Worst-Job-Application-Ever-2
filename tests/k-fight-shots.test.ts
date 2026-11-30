@@ -34,14 +34,21 @@ describe('the shot table of the boss scene', () => {
     expect(sceneShot(down[0]!.from, down[0]!.from, arrow, boss)).toBeNull()
   })
 
-  it('before the second round no lens that has the arrow as its subject stands under 35 degrees', () => {
-    for (const { r, l } of lenses) if (r.from < CUE.ROUND2 && l.on !== 'boss') expect(l.el).toBeGreaterThanOrEqual(35)
-    for (const { l } of lenses) if (l.on !== 'boss') expect(l.el).toBeGreaterThanOrEqual(35)
+  it('no lens that has the arrow as its subject stands under 35 degrees while the arrow is on the floor: only the power-up, in which it stands on its legs, and the slam, by the director\'s order, are seen from lower', () => {
+    const stands = CUE.TURN + 24
+    for (const { r, l } of lenses) {
+      if (l.on === 'boss' || r.name === 'slam') continue
+      if (r.until <= stands || r.from >= CUE.ROUND2) expect(l.el).toBeGreaterThanOrEqual(35)
+      else if (r.from === stands) expect(r.a!.el).toBeGreaterThanOrEqual(35)
+    }
+    expect(sceneRow(stands)!.name).toBe('rise')
+    expect(sceneRow(CUE.POWERUP)!.name).toBe('power')
   })
 
-  it('the eye stays on the south half of the arena wherever the two fighters stand', () => {
+  it('the eye stays on the south half of the arena wherever the two fighters stand, but for the one view from behind the arrow at the three beams', () => {
     for (const a of [-170, -90, -10, 10, 90, 170, 185, 350, -350]) expect(Math.sin((south(a) * Math.PI) / 180)).toBeLessThanOrEqual(1e-9)
-    for (const { l } of lenses) for (const at of [arrow, [400, 300, 0], [300, -400, 0], [-200, 380, 0]] as [number, number, number][]) {
+    expect(ROWS.filter((r) => r.a?.free || r.b?.free).map((r) => r.name)).toEqual(['beams'])
+    for (const { l } of lenses) if (!l.free) for (const at of [arrow, [400, 300, 0], [300, -400, 0], [-200, 380, 0]] as [number, number, number][]) {
       const rig = rigOf(l, at, boss)
       expect(poseOf(rig).eye[1]).toBeLessThanOrEqual(rig.at[1] + 1e-6)
     }

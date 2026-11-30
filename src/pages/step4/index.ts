@@ -23,7 +23,7 @@ import { drawLayout, type DrawOptions } from '../../shell/layout'
 import { SCREEN_H, TYPE } from '../../shell/parts'
 import type { CameraPose, DrawList, GagInfo, Hint, Mode, PageContext, PageLogic, Pointer, Shape, SheetFrame, StepIo } from '../../stage/types'
 import { makeLayout } from './layout'
-import { makeScript, STAND, TALK } from './script'
+import { LEFT, makeScript, STAND, TALK } from './script'
 import { TICK_Z } from './real/verify-card'
 
 const CAP_LANDS = 1.2
@@ -265,6 +265,7 @@ export function makePage(): PageLogic {
     const r = raising()
     const down = (since: number): { x: number; y: number } => {
       const u = ease(since / LINE7.power)
+      if (filmFrameNow() !== null) return { x: LEFT.x, y: LEFT.y }
       return { x: TALK.top.x + (TALK.stand.x - TALK.top.x) * u, y: TALK.top.y + (TALK.stand.y - TALK.top.y) * u }
     }
     if (r >= 0) {
@@ -989,7 +990,7 @@ export function makePage(): PageLogic {
       if ((s.stage === 'fight' || s.stage === 'hold') && s.fight) {
         drawRules(out, s.fight, look)
         drawWeapons(out, s.fight, L.weapons)
-        if (filmFrameNow() !== null && s.mode === 'film') for (let i = out.length - 1; i >= first; i--) if (out[i]!.id.startsWith('banner-up')) out.splice(i, 1)
+        if (filmFrameNow() !== null && s.mode === 'film') for (let i = out.length - 1; i >= first; i--) if (out[i]!.id.startsWith('banner-up') || out[i]!.id.startsWith('popup-up')) out.splice(i, 1)
         const f = s.fight
         if (f.at.flat >= 0 && f.mark) drawPancake(out, f.mark.x, f.mark.y, f.clock - f.at.flat)
       }
@@ -1016,7 +1017,7 @@ export function makePage(): PageLogic {
     },
     camera: () => null,
     frameStart() { firstAt = s.clock },
-    script: (time: number): Pointer => film.pointer(time),
+    script: (time: number): Pointer => (filmFrameNow() !== null ? film.directed(time) : film.pointer(time)),
     chrome: () => ({ header: 1 - gone() }),
     arms: () => !LOOK1_ON && armsOut(),
     led: () => s.fig !== null && !page.ignoring(),
