@@ -36,14 +36,15 @@ export const inBarClear = (x: number, y: number): boolean => x > BAR_CLEAR.x0 &&
 
 // The button the beaten boss leaves on the floor: while it is kept, nothing of the lava that flies or stands (drops, embers,
 // flames, smoke, ash) is drawn over it or over its word in the picture, whatever the lens. `room`: page px kept clear round
-// it; `soft`: the share of its half sizes over which what is drawn thins
-// out to nothing outside it.
-export const BTN_KEEP = { room: 24, soft: 0.2 } as const
+// it; `soft`: the page px outside that room over which what is drawn thins out to nothing toward it, so that no hole with a clean edge reads in what drifts round it.
+export const BTN_KEEP = { room: 24, soft: 40 } as const
 // The button as its owner draws it: its middle on the page, its size, its turn, and how high its face stands over the floor.
 export interface Kept { x: number; y: number; w: number; h: number; rot: number; top: number }
 // Where it stands in the picture now (x, y from -1 to 1; z: 1 while it is kept) and its two half axes there.
 const keepAt = { value: new THREE.Vector3() }
 const keepAxes = { value: new THREE.Vector4(1, 0, 0, 1) }
+// Its half sizes with the room, page px: what one of those half axes measures on the floor.
+const keepHalf = { value: new THREE.Vector2(1, 1) }
 let keepFloor: THREE.Object3D | null = null
 let keepIs: Kept | null = null
 // The arena says each frame what is kept: the floor's own frame (page px about the page's middle, y up) and the button's
@@ -70,6 +71,7 @@ function aimKeep(camera: THREE.Camera): void {
   if (!c.ok || !a.ok || !d.ok) { keepAt.value.z = 0; return }
   keepAt.value.set(c.x, c.y, 1)
   keepAxes.value.set(a.x - c.x, a.y - c.y, d.x - c.x, d.y - c.y)
+  keepHalf.value.set(u, v)
 }
 
 // Makes a material keep clear of the bar, and of the button while it is kept. Only for what the film alone draws.
@@ -83,10 +85,11 @@ export function clearOfBar<T extends THREE.Material>(material: T): T {
     before.call(material, shader, renderer)
     shader.uniforms.uKeepAt = keepAt
     shader.uniforms.uKeepAxes = keepAxes
+    shader.uniforms.uKeepHalf = keepHalf
     const end = shader.vertexShader.lastIndexOf('}')
     shader.vertexShader = 'varying vec4 vBarClip;\n' + shader.vertexShader.slice(0, end) + '\tvBarClip = gl_Position;\n}' + shader.vertexShader.slice(end + 1)
     shader.fragmentShader =
-      'varying vec4 vBarClip;\nuniform vec3 uKeepAt;\nuniform vec4 uKeepAxes;\n' +
+      'varying vec4 vBarClip;\nuniform vec3 uKeepAt;\nuniform vec4 uKeepAxes;\nuniform vec2 uKeepHalf;\n' +
       shader.fragmentShader.replace(
         /void\s+main\s*\(\s*\)\s*\{/,
         `void main() {
@@ -98,8 +101,10 @@ export function clearOfBar<T extends THREE.Material>(material: T): T {
 		if ( uKeepAt.z > 0.5 ) {
 			vec2 keepOff = barAt - uKeepAt.xy;
 			float keepDet = uKeepAxes.x * uKeepAxes.w - uKeepAxes.y * uKeepAxes.z;
-			float keepOut = max( abs( keepOff.x * uKeepAxes.w - keepOff.y * uKeepAxes.z ), abs( uKeepAxes.x * keepOff.y - uKeepAxes.y * keepOff.x ) ) / max( abs( keepDet ), 1e-9 ) - 1.0;
-			if ( keepOut < ${n(BTN_KEEP.soft)} && fract( sin( dot( gl_FragCoord.xy, vec2( 39.3461, 11.135 ) ) ) * 24634.6345 ) >= keepOut / ${n(BTN_KEEP.soft)} ) discard;
+			vec2 keepUv = abs( vec2( keepOff.x * uKeepAxes.w - keepOff.y * uKeepAxes.z, uKeepAxes.x * keepOff.y - uKeepAxes.y * keepOff.x ) ) / max( abs( keepDet ), 1e-9 );
+			vec2 keepPx = ( keepUv - 1.0 ) * uKeepHalf;
+			float keepOut = max( keepPx.x, keepPx.y );
+			if ( keepOut < ${n(BTN_KEEP.soft)} && fract( sin( dot( gl_FragCoord.xy, vec2( 39.3461, 11.135 ) ) ) * 24634.6345 ) >= smoothstep( 0.0, 1.0, keepOut / ${n(BTN_KEEP.soft)} ) ) discard;
 		}
 	}`
       )

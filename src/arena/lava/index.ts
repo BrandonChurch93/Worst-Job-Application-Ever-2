@@ -46,14 +46,16 @@ export const LAVA = {
     power: { reach: 600, lift: 0.6, held: 0.3, spits: 64, out: [90, 420], up: [340, 720], size: [3.5, 8], ring: 180, ringFrom: 70, ringOut: [520, 1150], ringUp: [220, 500], ringSize: [7, 14], fades: 20 },
     blast: { reach: 150, glow: 0.4, spits: 70, line: 100, lip: 0.7, out: [200, 760], up: [450, 1050], size: [6, 13], first: 8 },
     after: 2.5,
-    // wave: on the burst and on each pulse a low ring of dust and sparks runs out along the floor from his feet. It leaves with the
-    // acting helper's ring and at its speed, and runs on to `out` times as far. Its dust is `puffs` soft puffs round the ring, each
-    // this wide as it leaves and at its end (px) and `squat` of that high; how far behind its front its skirt of dust trails on the
-    // floor, as a share of its radius; how dense its dust is, of 1; the width of the front that bends the flames it passes (px); the
-    // share of its run after which it thins away; `clear`: it is not drawn within the first of these px of his feet and whole from
-    // the second, so that it never lies over him. Each pulse also throws `sparks` small sparks low along the floor with the ring
-    // (how high they are thrown, px a second; their sizes, px); a spark leaves no blot. `him`: the height of his middle over the floor, px, for the line of sight the dust keeps thin.
-    wave: { out: 2.7, puffs: 64, puff: [60, 170] as readonly [number, number], squat: 0.6, skirt: 0.4, dust: 0.92, band: 130, thins: 0.45, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
+    // wave: on the burst and on each pulse one ring of dust and sparks leaves his feet and runs out along the floor: a shock front,
+    // thick at its front and thinning behind. It leaves with the acting helper's ring and at its speed, and runs on to `out` times
+    // as far (about half a second). Its front is a crest of `crest` soft puffs side by side, each this wide as it leaves and at its
+    // end (px) and `squat` of that high; behind the front `trail` lower, thinner puffs fall back over `back` of its radius. `skirt`:
+    // how far behind its front its dust trails on the floor, as a share of its radius; how dense its dust is, of 1; the width of the
+    // front that bends the flames it passes (px); the share of its run after which it thins away; `clear`: it is not drawn within
+    // the first of these px of his feet and whole from the second, so that it never lies over him. Each pulse also throws `sparks`
+    // small sparks low along the floor with the ring (how high they are thrown, px a second; their sizes, px); a spark leaves no
+    // blot. `him`: the height of his middle over the floor, px, for the line of sight the dust keeps thin.
+    wave: { out: 1.9, crest: 110, trail: 50, back: 0.42, puff: [46, 120] as readonly [number, number], squat: 0.78, skirt: 0.4, dust: 0.95, band: 130, thins: 0.62, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
     // tail: the most a thrown drop is drawn out along its flight, in radii: a round head with a short tail, never a streak.
     tail: 3.2
   },
@@ -320,10 +322,13 @@ export function blastSeams(): { at: Pt; rut: Rut; step: number }[] {
 export interface Wave { n: number; x: number; y: number; r: number; k: number; run: number }
 export function wavesAt(frame: number): Wave[] {
   const W = LAVA.answer.wave, out: Wave[] = []
-  const speed = POWER_AURA.reach / POWER_AURA.ring, lasts = W.out * POWER_AURA.ring
-  ;[POWER_BURST, ...POWER_PULSES].forEach((p, n) => {
+  const speed = POWER_AURA.reach / POWER_AURA.ring
+  const marks = [POWER_BURST, ...POWER_PULSES]
+  marks.forEach((p, n) => {
+    // One ring at a time: a ring is gone by the frame the next one leaves.
+    const lasts = Math.min(W.out * POWER_AURA.ring, (marks[n + 1] ?? Infinity) - p)
     const age = frame - p
-    if (age < 0 || age > lasts) return
+    if (age < 0 || age >= lasts) return
     const a = arrowAt(p)
     if (!a) return
     const run = age / lasts
@@ -1116,10 +1121,10 @@ function waveStuff(seed: number): THREE.ShaderMaterial {
       void main() {
         float arc = vRim.x * max( uRing.z, 60.0 );
         float up = vRim.y;
-        float front = smoothstep( 0.55, 0.9, up ) * ( 1.0 - smoothstep( 0.96, 1.0, up ) );
+        float front = smoothstep( 0.8, 0.95, up ) * ( 1.0 - smoothstep( 0.965, 1.0, up ) );
         float n = lavaFbm( vec2( arc / 70.0 + uSeed * 2.0, up * 5.0 - uTime * 0.8 ) );
-        // Thin dust with no edge of its own: it fades in from behind and out at the front.
-        float a = uRing.w * ${W.dust.toFixed(3)} * 0.5 * smoothstep( 0.0, 0.6, up ) * ( 1.0 - smoothstep( 0.9, 1.0, up ) ) * ( 0.2 + 0.8 * n );
+        // Dust on the floor: thickest right behind the front, thinning to nothing behind it.
+        float a = uRing.w * ${W.dust.toFixed(3)} * 0.8 * pow( up, 2.6 ) * ( 1.0 - smoothstep( 0.95, 1.0, up ) ) * ( 0.3 + 0.7 * n );
         vec3 c = mix( vec3( 0.2, 0.16, 0.13 ), vec3( 0.42, 0.35, 0.29 ), n ) * ( 0.35 + 0.65 * uDim );
         vec3 hot = vec3( 2.4, 1.0, 0.16 ) * front * ( 0.35 + 0.65 * lavaFbm( vec2( arc / 26.0, uTime * 3.0 ) ) ) * uRing.w;
         float shown = smoothstep( ${W.clear[0].toFixed(1)}, ${W.clear[1].toFixed(1)}, uRing.z );
@@ -1142,7 +1147,7 @@ function waveStuff(seed: number): THREE.ShaderMaterial {
 // How near the lens a puff of the ring's dust may stand: its half width as a share of half the picture's height at which it begins to thin and at which it is gone.
 const PUFF_NEAR = [0.3, 0.7] as const
 // Between the lens and him: the cosine of the angle off the line of sight to him at which a nearer puff begins to thin and at which it is thinnest, and how much of it goes.
-const PUFF_VEIL = [0.8, 0.95, 0.85] as const
+const PUFF_VEIL = [0.9, 0.975, 0.85] as const
 // A puff of dust: soft to its edge on every side, rolling, lit warm from below. Three cards crossed, so it is a body from any lens.
 function puffStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -1177,14 +1182,18 @@ function puffStuff(): THREE.ShaderMaterial {
         vec2 p = ( vUv - vec2( 0.5, 0.46 ) ) * 2.0;
         float seed = vOwn.g * 53.0;
         float n = lavaFbm( vUv * 2.6 + vec2( seed, seed * 0.7 - uTime * 0.9 ) );
-        float r = length( p ) + ( n - 0.5 ) * 0.55;
-        float dens = 1.0 - smoothstep( 0.2, 0.95, r );
-        float a = dens * ( 0.45 + 0.55 * n ) * vOwn.r * vNear;
+        float r = length( p ) + ( n - 0.5 ) * 0.6;
+        // The crest (vOwn.b near 1) is a body with a billowed outline; what trails it is thinner and softer.
+        float crest = smoothstep( 0.4, 0.9, vOwn.b );
+        float dens = 1.0 - smoothstep( mix( 0.2, 0.5, crest ), 0.95, r );
+        float a = dens * mix( 0.45 + 0.55 * n, 0.72 + 0.28 * n, crest ) * vOwn.r * vNear;
         if ( a < 0.004 ) discard;
-        // Dark at its heart, so that it stands against a pale floor and a grey sky; lit warm at its foot and along its thin rim.
-        vec3 c = mix( vec3( 0.085, 0.062, 0.046 ), vec3( 0.3, 0.23, 0.17 ), smoothstep( 0.25, 0.8, n ) * ( 0.4 + 0.6 * vUv.y ) ) * ( 0.45 + 0.55 * uDim );
-        float foot = 1.0 - smoothstep( 0.0, 0.55, vUv.y );
-        c += vec3( 1.15, 0.5, 0.1 ) * ( foot * foot + 0.55 * ( 1.0 - dens ) ) * vOwn.b;
+        // Dark at its base and in its folds, so that it stands against a pale floor and a grey sky; the tops of its billows pale where the
+        // light catches them; lit hot at its foot, where the front runs along the floor.
+        float fold = smoothstep( 0.3, 0.75, n );
+        vec3 c = mix( vec3( 0.07, 0.05, 0.038 ), vec3( 0.5, 0.41, 0.31 ), fold * ( 0.25 + 0.75 * smoothstep( 0.15, 0.85, vUv.y ) ) ) * ( 0.45 + 0.55 * uDim );
+        float foot = 1.0 - smoothstep( 0.0, 0.5, vUv.y );
+        c += vec3( 1.7, 0.72, 0.13 ) * ( foot * foot * ( 0.6 + 0.4 * n ) + 0.3 * ( 1.0 - dens ) ) * vOwn.b;
         gl_FragColor = vec4( c * a, a );
       }`,
     transparent: true,
@@ -1376,15 +1385,16 @@ export function makeLava(seed: number): Lava {
   dustGeo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1], 2))
   dustGeo.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11])
   const dustStuff = puffStuff()
-  const dust = new THREE.InstancedMesh(dustGeo, dustStuff, waves.length * WAVE.puffs)
+  const PUFFS = WAVE.crest + WAVE.trail
+  const dust = new THREE.InstancedMesh(dustGeo, dustStuff, waves.length * PUFFS)
   dust.name = 'arena-lava-wave-dust'
   dust.frustumCulled = false
   dust.renderOrder = 11
   dust.userData.order = 11
   dust.visible = false
   dust.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
-  for (let i = 0; i < waves.length * WAVE.puffs; i++) dust.setColorAt(i, tint.setRGB(0, 0, 0))
-  const dustHim = new THREE.InstancedBufferAttribute(new Float32Array(waves.length * WAVE.puffs * 3), 3)
+  for (let i = 0; i < waves.length * PUFFS; i++) dust.setColorAt(i, tint.setRGB(0, 0, 0))
+  const dustHim = new THREE.InstancedBufferAttribute(new Float32Array(waves.length * PUFFS * 3), 3)
   dustHim.setUsage(THREE.DynamicDrawUsage)
   dustGeo.setAttribute('aHim', dustHim)
   standing.add(dust)
@@ -1522,23 +1532,27 @@ export function makeLava(seed: number): Lava {
         dustStuff.uniforms.uTime!.value = (frame - POWER_BURST) / SCENE.fps
         dustStuff.uniforms.uDim!.value = roomDimNow()
         m4.makeScale(0, 0, 0)
-        for (let i = 0; i < waves.length * W.puffs; i++) dust.setMatrixAt(i, m4)
+        for (let i = 0; i < waves.length * PUFFS; i++) dust.setMatrixAt(i, m4)
         for (const w of now) {
           const shown = smooth((w.r - W.clear[0]) / (W.clear[1] - W.clear[0])) * w.k
           if (shown < 0.01) continue
-          const grown = smooth(w.run / 0.6)
-          for (let i = 0; i < W.puffs; i++) {
-            const id = w.n * W.puffs + i
-            const way = ((i + hash(seed, id, 251)) / W.puffs) * Math.PI * 2
-            const rr = w.r * (0.84 + 0.18 * hash(seed, id, 252))
+          const grown = smooth(w.run / 0.7)
+          for (let i = 0; i < PUFFS; i++) {
+            const id = w.n * PUFFS + i
+            // The crest stands side by side along the front; what trails it falls back behind, lower and thinner the further back.
+            const front = i < W.crest
+            const fell = front ? 0 : hash(seed, id, 256) ** 0.8
+            const way = ((front ? i : i - W.crest) + hash(seed, id, 251)) / (front ? W.crest : W.trail) * Math.PI * 2
+            const rr = w.r * (front ? 0.97 + 0.04 * hash(seed, id, 252) : 0.95 - W.back * fell)
             const px = w.x + Math.cos(way) * rr, py = w.y + Math.sin(way) * rr
             if (px < 0 || px > PAGE.w || py < 0 || py > PAGE.h) continue
             const c = slabCarry(px, py, frame)
-            const wide = (W.puff[0] + (W.puff[1] - W.puff[0]) * grown) * (0.6 + 0.8 * hash(seed, id, 253)), high = wide * W.squat
+            const size = (W.puff[0] + (W.puff[1] - W.puff[0]) * grown) * (0.7 + 0.6 * hash(seed, id, 253))
+            const wide = front ? size : size * 1.35, high = size * W.squat * (front ? 1 : 0.55 - 0.3 * fell)
             const z = Math.max(c.z, 0), sx = ARENA.leanX - c.x / EYE, sy = ARENA.lean - c.y / EYE
             m4.set(wide, 0, sx * high, c.x + sx * z, 0, wide, sy * high, c.y + sy * z, 0, 0, high, z, 0, 0, 0, 1)
             dust.setMatrixAt(id, m4)
-            dust.setColorAt(id, tint.setRGB(W.dust * shown * (0.6 + 0.4 * hash(seed, id, 254)), hash(seed, id, 255), 0.7 * w.k))
+            dust.setColorAt(id, tint.setRGB(W.dust * shown * (front ? 0.75 + 0.25 * hash(seed, id, 254) : 0.6 * (1 - fell) ** 1.5), hash(seed, id, 255), (front ? 1 : 0.35 * (1 - fell)) * w.k))
             // Where he stands, at about his middle, as everything that stands is drawn.
             where(w.x, w.y, W.him, at)
             dustHim.setXYZ(id, at.x, at.y, at.z)

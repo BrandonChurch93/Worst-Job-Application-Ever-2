@@ -249,10 +249,16 @@ describe('the room answers the arrow', () => {
   it('a ring of dust and sparks runs out from his feet on the burst and on each pulse: outward only, at the speed of the acting ring, gone before the next round', () => {
     const W = LAVA.answer.wave
     expect(wavesAt(POWER_BURST - 1)).toEqual([])
+    // One ring at a time: the last is gone before the next leaves. Thick at its front: more of its dust stands in the crest than trails it.
+    for (let f = POWER_BURST; f <= CUE.ROUND2 + 60; f++) expect(wavesAt(f).length, `rings at ${f}`).toBeLessThanOrEqual(1)
+    expect(W.crest).toBeGreaterThan(W.trail)
+    expect(W.back).toBeLessThan(0.5)
     for (const [n, p] of [POWER_BURST, ...POWER_PULSES].entries()) {
       const a = arrowAt(p)!
       let last = -1
-      const lasts = Math.floor(W.out * POWER_AURA.ring)
+      // It is gone by the frame the next one leaves.
+      const marks = [POWER_BURST, ...POWER_PULSES]
+      const whole = Math.min(W.out * POWER_AURA.ring, (marks[n + 1] ?? Infinity) - p), lasts = Math.ceil(whole) - 1
       for (let f = p; f <= p + lasts; f++) {
         const w = wavesAt(f).find((q) => q.n === n)!
         expect(w, `ring ${n} at ${f}`).toBeTruthy()
@@ -266,7 +272,10 @@ describe('the room answers the arrow', () => {
       }
       // As far as the acting ring in the acting ring's frames, then on.
       expect(wavesAt(p + POWER_AURA.ring).find((q) => q.n === n)!.r).toBeCloseTo(POWER_AURA.reach, 6)
-      expect(last).toBeGreaterThan(2 * POWER_AURA.reach)
+      expect(last).toBeGreaterThan(1.5 * POWER_AURA.reach)
+      // It runs out over about half a second.
+      expect(whole / SCENE.fps).toBeGreaterThan(0.4)
+      expect(whole / SCENE.fps).toBeLessThan(0.6)
       expect(wavesAt(p + lasts).find((q) => q.n === n)!.k).toBeLessThan(0.05)
       expect(wavesAt(p + lasts + 1).some((q) => q.n === n)).toBe(false)
     }

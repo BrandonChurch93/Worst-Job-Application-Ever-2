@@ -3,6 +3,7 @@
 import type { ViewBreak } from '../boss/view'
 import { FALLEN } from '../boss/plan'
 import { SIZE } from '../boss/look1/pose'
+import { kneelSpot } from '../boss/finish/acting'
 import { LAST } from '../boss/tune'
 import { feetFor } from '../cursor/stand/rig'
 import { lineOf } from './breaks'
@@ -51,9 +52,18 @@ const offLine = (x: number, y: number, a: { x: number; y: number }, b: { x: numb
   const t = Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / Math.max(vx * vx + vy * vy, 1e-9)))
   return Math.hypot(x - a.x - vx * t, y - a.y - vy * t)
 }
-// How far (x, y) lies from the figure's walk: the way of its feet to where it kneels, and the straight line from its feet to the button.
+// The walk as the page walks it (the Builder's reading, 1:57 PM MT, until the acting helper's measured table comes): one straight line of the feet's middle that ends
+// where the page's own `kneelSpot` puts it for the fallen button, and is `LAST.far` px long from where the blast left the feet, at the height the feet stood.
+export function walkLine(): { from: { x: number; y: number }; to: { x: number; y: number } } {
+  const to = kneelSpot({ x: FALLEN.x, y: FALLEN.y, w: SIZE.button.w })
+  const rise = KEEP.feet.y - to.y
+  return { from: { x: to.x - Math.sqrt(Math.max(LAST.far * LAST.far - rise * rise, 0)), y: KEEP.feet.y }, to }
+}
+// How far (x, y) lies from the figure's walk. Three lines are kept until the walk is measured: the level way of its feet to where it kneels, the straight line
+// from its feet to the button, and the line the page walks (`walkLine`).
 export function offWalk(x: number, y: number): number {
-  return Math.min(offLine(x, y, KEEP.feet, feetFor(KEEP.kneel)), offLine(x, y, KEEP.feet, KEEP.button))
+  const w = walkLine()
+  return Math.min(offLine(x, y, KEEP.feet, feetFor(KEEP.kneel)), offLine(x, y, KEEP.feet, KEEP.button), offLine(x, y, w.from, w.to))
 }
 // May a fixed rim slab stand here? Its middle (page px), its half size on the floor, its height over the floor, the film frame it is first there, and
 // the film frame the beam's head passes its place.

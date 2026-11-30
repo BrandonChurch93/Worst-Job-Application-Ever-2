@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { ViewBreak } from '../src/boss/view'
 import { FALLEN } from '../src/boss/plan'
 import { ARENA, PAGE, PANES, PILLARS } from '../src/arena/layout'
-import { KEEP, LIP, LYING, RUBBLE_EACH, SHARDS_EACH, columnLie, lipMayStand, nearKeep, nearStand, offButton, offWalk, rubbleRest, shardRest } from '../src/arena/clear'
+import { KEEP, LIP, LYING, RUBBLE_EACH, SHARDS_EACH, columnLie, lipMayStand, nearKeep, nearStand, offButton, offWalk, rubbleRest, shardRest, walkLine } from '../src/arena/clear'
+import { kneelSpot } from '../src/boss/finish/acting'
 import { CUE } from '../src/boss/film/cues'
 import { SIZE } from '../src/boss/look1/pose'
 import { LAST } from '../src/boss/tune'
@@ -81,6 +82,16 @@ describe('arena kept ground', () => {
     const mid = (KEEP.feet.x + knees.x) / 2
     expect(lipMayStand({ ...slab, x: mid, y: KEEP.feet.y + 60 + 20 - 1, half: 20 }, passes)).toBe(false)
     expect(lipMayStand({ ...slab, x: mid, y: KEEP.feet.y + 60 + 20 + 1, half: 20 }, passes)).toBe(true)
+    // The line the page walks, by its own names: it ends where `kneelSpot` puts the feet for the fallen button and is LAST.far long, from the height the feet stood.
+    const line = walkLine()
+    expect(line.to).toEqual(kneelSpot({ x: FALLEN.x, y: FALLEN.y, w: SIZE.button.w }))
+    expect(line.from.y).toBe(KEEP.feet.y)
+    expect(Math.hypot(line.to.x - line.from.x, line.to.y - line.from.y)).toBeCloseTo(LAST.far)
+    expect(line.from.x).toBeLessThan(line.to.x)
+    const half = { x: (line.from.x + line.to.x) / 2, y: (line.from.y + line.to.y) / 2 }
+    expect(offWalk(half.x, half.y)).toBeCloseTo(0)
+    expect(offWalk(line.from.x, line.from.y)).toBeCloseTo(0)
+    expect(lipMayStand({ ...slab, x: line.from.x - 20, y: line.from.y + 30, half: 20 }, passes)).toBe(false)
     // Loose pieces are not excepted: the measure they keep to has not moved.
     expect(nearKeep(700, 500).d).toBeCloseTo(150)
   })

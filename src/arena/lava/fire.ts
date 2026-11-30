@@ -52,17 +52,17 @@ export const FIRE = {
 ,
   // The smoke of the biggest fires: a few thin dark columns that stand to the end. Where each stands (page px, movable
   // here: places on the outer seams round the middle, so that from any side some stand behind and beside the boss), how tall it stands and how wide it is at its
-  // foot and at its top (px), how far the wind has carried its top (page px, the same way for all) and how it bends
+  // foot and at its top (px) and how soon it widens (`widens`: under 1, most of it low down), how far the wind has carried its top (page px, the same way for all) and how it bends
   // (1: a straight lean; more: upright at the foot; `straight`: the share of it that is a straight lean), how fast it rolls upward and how fast it first rises (px a second), how dark it is at its foot
   // and at its top, the share of its height over which it thins out at the top, how far it sways (px), the room it
   // leaves round the boss (px round a point `bossHigh` over the floor where the boss stands; only where the smoke stands before the boss, and from `bossBehind` px behind it on none) and the largest it may stand in the picture (as the jets'
   // smoke: thins from the first share of half the picture's height, gone at the second).
   columns: {
     at: [{ x: 716, y: 142 }, { x: 1214, y: 150 }, { x: 1700, y: 376 }, { x: 1700, y: 718 }, { x: 900, y: 1050 }, { x: 642, y: 942 }, { x: 236, y: 710 }, { x: 240, y: 371 }] as readonly { x: number; y: number }[],
-    tall: 2300, wide: [80, 455] as readonly [number, number], wind: [1000, -260] as readonly [number, number], bend: 2.3, straight: 0.14,
+    tall: 2300, wide: [150, 455] as readonly [number, number], widens: 0.6, wind: [1000, -260] as readonly [number, number], bend: 2.3, straight: 0.14,
     roll: 150, rise: 700, dark: [1, 0.9] as readonly [number, number], top: 0.22, sway: 22,
     // Its billows: the smallest and the largest a lump may be along the column (px). The share of its height its foot is lit over.
-    lump: [44, 210] as readonly [number, number], lit: 0.2,
+    lump: [44, 210] as readonly [number, number], lit: 0.26,
     // soft: the share of its half width over which its body fades out at its outline.
     soft: 0.42,
     // How short a column may stand in the picture (leaning toward the lens) and its billows still be drawn round.
@@ -74,7 +74,7 @@ export const FIRE = {
     bar: [40, 130] as readonly [number, number], arrow: 120, arrowBehind: 80,
     // The finishing blast blows them out to both sides of its line: how far the top of one beside the line is carried (px) and the distance from the line at which that has fallen to about a third.
     blownBy: 1100, blownReach: 900,
-    boss: 300, bossHigh: 230, bossBehind: 220, near: [0.12, 0.34] as readonly [number, number]
+    boss: 300, bossHigh: 230, bossBehind: 220, near: [0.18, 0.42] as readonly [number, number]
   }
 } as const
 
@@ -440,7 +440,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         float l = length( side );
         side = l > 1e-4 ? side / l : vec3( 1.0, 0.0, 0.0 );
         float up = aRib.y;
-        float reachOut = 0.5 * mix( uWide.x, uWide.y, pow( up, 0.85 ) );
+        float reachOut = 0.5 * mix( uWide.x, uWide.y, pow( up, ${C.widens.toFixed(2)} ) );
         float sway = uSway * up * sin( uTime * 0.5 + up * 5.0 + aRib.z * 6.3 );
         c += side * ( aRib.x * reachOut + sway );
         float share = deep ? reachOut * projectionMatrix[ 1 ][ 1 ] / max( - c.z, 1e-3 ) : 0.0;
@@ -523,7 +523,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         c *= 0.35 + 0.65 * uDim;
         // The lava lights its foot from below over the first fifth of its height: the underside of every billow.
         float foot = 1.0 - smoothstep( 0.0, ${C.lit.toFixed(3)}, up );
-        c += vec3( 1.5, 0.42, 0.05 ) * uGlow * foot * foot * ( 0.07 + 0.5 * smoothstep( 0.1, 0.9, under ) * smoothstep( 0.3, 1.0, rim ) );
+        c += vec3( 1.5, 0.42, 0.05 ) * uGlow * foot * foot * ( 0.2 + 0.55 * smoothstep( 0.1, 0.9, under ) * smoothstep( 0.2, 1.0, rim ) );
         gl_FragColor = vec4( c * a, a );
       }`,
     transparent: true,
