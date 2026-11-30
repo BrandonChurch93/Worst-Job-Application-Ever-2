@@ -5,6 +5,7 @@ import { makeArms, unseated, ARM, type Arms } from '../act/arms'
 import { OUTLINE, UNIT, restLook, type BodyModel } from '../contract'
 import { makeBody } from '../model/body'
 import { wornBody } from '../act/pain'
+import { makeFlame } from '../act/flame'
 import { look as picture } from '../../post/look'
 import { STAND, jawOf, tilt, type StandPose } from './rig'
 import { CAMERA } from '../../boss/tune'
@@ -203,6 +204,8 @@ export function makeStand(): Stand {
     plane.add(m)
   }
 
+  const flame = makeFlame()
+  object.add(flame.object)
   const shades: { of: THREE.Mesh; twin: THREE.Mesh; stuff: THREE.ShaderMaterial; small: boolean }[] = []
   const shadeBase = shadeStuff()
   const shadow = new THREE.Group()
@@ -347,6 +350,7 @@ export function makeStand(): Stand {
   const onBody = (ux: number, uy: number, out: THREE.Vector3): THREE.Vector3 => body.anchor(ux, uy, out).applyEuler(body.root.rotation).add(body.root.position)
 
   const apply = (p: StandPose, time: number, shade = 1, fall: [number, number] | null = null): void => {
+    flame.apply(p, time)
     pose(p, time)
     layShadow(shade * Math.min(1, p.rise * 2.5), fall)
   }
@@ -523,6 +527,7 @@ export function makeStand(): Stand {
       rimMat.dispose()
       backMat.dispose()
       for (const s of shades) s.stuff.dispose()
+      flame.dispose()
     }
   }
 }
