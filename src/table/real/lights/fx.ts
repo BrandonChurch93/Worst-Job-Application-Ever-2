@@ -4,6 +4,7 @@ import { studio } from '../../../post/studio'
 import type { Shape } from '../../../stage/types'
 import { zoneAt } from '../../draw'
 import { BALL } from '../../layout'
+import { BURST } from '../../burst'
 import { HEAT } from '../../show'
 import { lit } from '../light'
 import { local, type Zone } from '../zone'
@@ -288,6 +289,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     const age = s.v![0]!
     const hard = Math.max(1, Math.min(3, Math.round(s.v![1]!)))
     const loot = Math.round(s.v![2]!)
+    const burst = loot === BURST.loot
     const serial = s.v![3]!
     const p = local(z, s.x, s.y, s.z0)
     const heat = Math.max(0, Math.min(1, s.v![4] ?? 0))
@@ -295,7 +297,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
     if (age < FX.lightSeconds) {
       const k = 1 - age / FX.lightSeconds
-      ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k, reach: FX.lightReach * BALL })
+      ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : 1), reach: FX.lightReach * BALL })
     }
     if (age < FX.sparkSeconds) {
       const k = 1 - age / FX.sparkSeconds
@@ -318,14 +320,14 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     }
     if (age < FX.ringSeconds && ringed.has(serial)) {
       const u = age / FX.ringSeconds
-      const r = (0.4 + (FX.ringTo[hard]! * (1 + (HEAT.ring - 1) * heat) - 0.4) * (1 - (1 - u) * (1 - u))) * BALL
+      const r = (0.4 + (FX.ringTo[hard]! * (1 + (HEAT.ring - 1) * heat) - 0.4) * (1 - (1 - u) * (1 - u))) * BALL * (burst ? BURST.ring : 1)
       turn.setFromAxisAngle(UP, serial * SOFT.turn)
       f.rings.setMatrixAt(rings, at.compose(place.set(p[0], p[1], p[2] + 3), turn, size.set(r, r, 1)))
       f.rings.setColorAt(rings++, tint.setRGB(hot[0]! * (1 - u) * 0.3 * SOFT.level, hot[1]! * (1 - u) * 0.3 * SOFT.level, hot[2]! * (1 - u) * 0.3 * SOFT.level))
     }
     if (age < FX.coreSeconds) {
       const u = age / FX.coreSeconds
-      const r = FX.core[hard]! * (1 + (HEAT.core - 1) * heat) * (0.5 + 0.5 * u) * BALL
+      const r = FX.core[hard]! * (1 + (HEAT.core - 1) * heat) * (0.5 + 0.5 * u) * BALL * (burst ? BURST.core : 1)
       turn.identity()
       place.set(p[0], p[1], p[2] + BALL * 0.5)
       clear(place, r, guarded)
@@ -345,6 +347,23 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         const k = guarded ? fade * overBall(place, FX.coinR * BALL * fade, eye, hero) : fade
         if (k <= 0) continue
         f.coins.setMatrixAt(coins++, at.compose(place, turn, size.set(k, k, k)))
+      }
+    }
+    if (burst && age < BURST.seconds) {
+      const fade = Math.min(1, (BURST.seconds - age) / BURST.fade)
+      const u = age / BURST.seconds
+      for (let i = 0; i < BURST.shards && sparks < f.sparks.instanceMatrix.count; i++) {
+        const way = 6.283185307179586 * chance(serial, i + 520)
+        const out = span(BURST.out, chance(serial, i + 560))
+        const up = span(BURST.up, chance(serial, i + 600))
+        const q = thrown(out, up, BURST.fall, BURST.bounce, BURST.from, age)
+        const next = thrown(out, up, BURST.fall, BURST.bounce, BURST.from, age + BURST.tick)
+        place.set(p[0] + Math.cos(way) * q[0] * BALL, p[1] + Math.sin(way) * q[0] * BALL, p[2] + (q[1] + BURST.wide) * BALL)
+        axis.set(Math.cos(way) * (next[0] - q[0]), Math.sin(way) * (next[0] - q[0]), next[1] - q[1])
+        if (axis.lengthSq() > 0) turn.setFromUnitVectors(along, axis.normalize())
+        size.set(BURST.long * BALL * (0.5 + 0.5 * chance(serial, i + 640)), BURST.wide * BALL, BURST.wide * BALL)
+        f.sparks.setMatrixAt(sparks, at.compose(place, turn, size))
+        f.sparks.setColorAt(sparks++, tint.setRGB((BURST.hot[0]! + (BURST.cold[0]! - BURST.hot[0]!) * u) * fade, (BURST.hot[1]! + (BURST.cold[1]! - BURST.hot[1]!) * u) * fade, (BURST.hot[2]! + (BURST.cold[2]! - BURST.hot[2]!) * u) * fade))
       }
     }
     if (loot === 2 && age < FX.paperSeconds) {

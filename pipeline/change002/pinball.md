@@ -218,3 +218,17 @@ DECIDED. No straight-down view between the garage and the last shot. The side vi
 ## R2-16 Six balls in the riot (12:20Z Nov 30)
 
 DECIDED. The machine has bodies for six balls (`src/table/crowd.ts`); the live site's value is the same with them (MEASURED: `2cee7d32163faae2`, diff 0 lines). In the film five steel balls come out under the firehouse from scene second 30.3, one every 0.2 s (`CROWD` in `finale.ts`), each on its own run of the top wall, the roofs and the slingshots, never a bat. A steel ball falling below `CROWD.keep` is thrown on, the clear ball below `CROWD.floor`, so none drains. While the riot runs a steel ball may be as fast as the clear one (`mc.crowd`). At the save the five steel balls are taken off on the same step. The save moved to 36.075 (film) because the clear ball is knocked about by the others; `FINALE.save` 35.5 and a wider gate keep it inside its beat. MEASURED from `film-events.json` (230 events): ball-launch 30.8, 31.0, 31.2, 31.4, 31.6; ball-gone five times at 36.067; 87 strikes from the garage to the save, 28 in the one-ball take. NOT BUILT: the held instant at the save; the storm with four in the office is as it was.
+
+## R2-17 The held instant at the save, the last shot from a low stop (12:39Z Nov 30)
+
+DECIDED. At the save the machine and the page's direction stand still for `SAVE_HOLD.seconds` (0.25 s, 15 frames) by the hold that frenzy 1 already has (`s.still`). In the same step each of the five steel balls is taken off the table and leaves a `burst` table event where it was (`src/table/burst.ts`): a strike of loot 3, drawn in `src/table/real/lights/fx.ts` as the hard strike's sparks with a wider ring, core and lamp, and 18 amber pieces that are thrown, fall and bounce once. Loot 3 arises only in the film; every other strike is multiplied by 1 where the burst is multiplied by its numbers.
+
+DECIDED. The film's view cuts from `table-save` to `street-low` at 35.61 s, so the save and the bursts are seen low from behind the bats with the length of the table behind them. The key `last-save` at 35.59 s is still shown through `table-save`.
+
+DECIDED. The rail no longer pays coins in the film after the firehouse's kick (`t < H().scoopKick`). The film's rail camera trails the ball on the highway by `RAILS.lag` (0.1). The last throw to the top wall is made only from a stop low on the table (`LAST_GATE`); the last shot starts at 37.329 s (MEASURED, events list) and the view from the side takes it from 37.2 s to 37.76 s.
+
+MEASURED (events list at this state, 230 events): flipper-save 36.075, five `steel.N.burst` strikes 36.075, ball-gone x5 36.067, last-shot 37.329, drain 37.608, ball-open 38.796, peel-up 39.300. Strikes from the garage to the save 93, of which the clear ball's 30. Every cut of the film from 22.5 s on lies at least 0.100 s from the clear ball's nearest strike on either side.
+
+UNKNOWN. How the wire ramp reads through the rail camera with the shorter lag, and the view under the sign from 28.95 s: not seen on a picture at this state.
+
+DECIDED (12:50Z). The ball leaves the bat after the hold no faster than `SAVE_HOLD.off` (40.4 balls a second): at 41.4 the arrow stood 1.517 px from the ball's middle (MEASURED, `pinball-arrow.mjs`), over the 1.5 px the arrow's test allows; now the largest from 30 s to 38 s is 1.486 px (MEASURED). After it: top wall 36.525, firehouse roof 36.733, right slingshot 37.046, top wall and last-shot 37.325 (MEASURED, events list).
