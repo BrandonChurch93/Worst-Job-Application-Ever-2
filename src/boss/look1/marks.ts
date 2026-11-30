@@ -10,7 +10,7 @@ import { BODY, hullPointAt } from '../film/top'
 import { CANNON } from './numbers'
 import { K } from './pose'
 import { SOLID } from '../tune'
-import { band, lay, order, quad, soft, star, underBar } from './draw'
+import { band, lay, order, quad, soft, spindle, star, streak, underBar } from './draw'
 
 export const MARK = {
   clear: 0.012,
@@ -87,7 +87,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   const ends = cuts.map(() => order(new THREE.Mesh(puffs, glow([1, 0.55, 0.12])), 48))
   const hits = cuts.map(() => order(new THREE.Mesh(puffs, glow([1, 0.9, 0.6])), 48.1))
   const burstOf = (L: { count: number; life: number; size: readonly number[]; out: readonly number[]; rise: readonly number[]; pull: number; flash: readonly number[] }, seed: number) => {
-    const sparks = order(new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.62, 0.2), toneMapped: false }), L.count), 48.2)
+    const sparks = order(new THREE.InstancedMesh(spindle(), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.62, 0.2), toneMapped: false }), L.count), 48.2)
     sparks.frustumCulled = false
     const flash = order(new THREE.Mesh(puffs, glow([1, 0.95, 0.85])), 48.3)
     const show = (on: boolean, spent: number, from: () => readonly number[]): void => {
@@ -100,8 +100,9 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       for (let i = 0; i < L.count; i++) {
         const z = at[2]! + (L.rise[0]! + (L.rise[1]! - L.rise[0]!) * hash01(i, seed, 87)) * spent - 0.5 * L.pull * spent * spent
         const size = z < 0 ? 0 : (L.size[0]! + (L.size[1]! - L.size[0]!) * hash01(i, seed, 88)) * (1 - 0.6 * spent / L.life)
-        const a = hash01(i, seed, 89) * 2 * Math.PI, r = (L.out[0]! + (L.out[1]! - L.out[0]!) * hash01(i, seed, 90)) * spent
-        chipAt.compose(chipPlace.set(at[0]! - 960 + Math.cos(a) * r, 540 - at[1]! + Math.sin(a) * r, z), chipTurn.setFromEuler(chipSpin.set(spent * 0.5 + i, spent * 0.37 + 2 * i, 0)), scaled.set(size, size, size))
+        const a = hash01(i, seed, 89) * 2 * Math.PI, rate = L.out[0]! + (L.out[1]! - L.out[0]!) * hash01(i, seed, 90), r = rate * spent
+        streak(chipTurn, sparkSize, size, Math.cos(a) * rate, Math.sin(a) * rate, L.rise[0]! + (L.rise[1]! - L.rise[0]!) * hash01(i, seed, 87) - L.pull * spent)
+        chipAt.compose(chipPlace.set(at[0]! - 960 + Math.cos(a) * r, 540 - at[1]! + Math.sin(a) * r, z), chipTurn, sparkSize)
         sparks.setMatrixAt(i, chipAt)
       }
       sparks.instanceMatrix.needsUpdate = true
@@ -206,6 +207,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
   }
   const opaque = (mesh: THREE.Mesh, a: number): void => { (mesh.material as THREE.MeshBasicMaterial).opacity = a }
   const chipAt = new THREE.Matrix4()
+  const sparkSize = new THREE.Vector3()
   const chipTurn = new THREE.Quaternion()
   const chipSpin = new THREE.Euler()
   const chipPlace = new THREE.Vector3()

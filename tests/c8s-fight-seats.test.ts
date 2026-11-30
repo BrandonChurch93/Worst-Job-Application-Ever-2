@@ -3,7 +3,7 @@ import { BLASTS, bossAt, fightAsks, fightContacts, fightFxAt, fightPoseAt } from
 import { SEATS } from '../src/boss/fight/seats'
 import { PARRIES } from '../src/boss/fight/parries'
 import { bossPlaceAt } from '../src/boss/film/act'
-import { hullPointAt } from '../src/boss/film/top'
+import { barrelPointAt, hullPointAt } from '../src/boss/film/top'
 import { CUE } from '../src/boss/film/cues'
 import { BLOWS } from '../src/cursor/film/blows'
 
@@ -37,8 +37,10 @@ describe('the fight is seated on the boss', () => {
     const asks = fightAsks()
     expect(asks.length).toBeGreaterThanOrEqual(58)
     expect(Object.keys(SEATS).length).toBe(asks.length)
+    // The blasts into the coil and the breech are asked of the barrel, which droops from 9540 on.
+    expect(asks.filter((a) => a.barrel).length).toBeGreaterThanOrEqual(5)
     for (const a of asks) {
-      const row = SEATS[a.key], p = hullPointAt(a.frame, a.fwd, a.left, a.up)
+      const row = SEATS[a.key], p = (a.barrel ? barrelPointAt : hullPointAt)(a.frame, a.fwd, a.left, a.up)
       expect(row, a.key).toBeDefined()
       expect(Math.hypot(row![0] - p[0], row![1] - p[1], row![2] - p[2]), a.key).toBeLessThan(0.6)
     }
