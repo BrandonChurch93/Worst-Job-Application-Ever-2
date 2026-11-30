@@ -181,9 +181,9 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
         float shape = pow(max(1.0 - qq, 0.0), 0.7) * smoothstep(0.0, 0.1, qq) * mix(1.0, 0.55, yy) * smoothstep(0.0, 0.3, 1.0 - abs(u) + (rr - 0.5) * 0.3);
         float off = (h21(vec2(id, lane + 2.0)) - 0.5) * 0.1;
         float wig = (vn(vec2(yy * 9.0 - s * 20.0, lane * 3.1)) - 0.5) * 0.2;
-        float d = abs(lx - off - wig * qq) / max(shape * mix(0.6, 0.85, rr) * (1.0 - 0.5 * uFront), 1e-3);
+        float d = abs(lx - off - wig * qq) / max(shape * mix(0.6, 0.85, rr) * (1.0 - 0.62 * uFront), 1e-3);
         float f = (1.0 - d) * step(qq, 1.0) * step(abs(u), 1.0);
-        return f * mix(1.0, step(0.5, h21(vec2(id + 4.0, lane))) * (1.0 - smoothstep(uHeart * 0.25, uHeart * 0.5, yy)), uFront);
+        return f * mix(1.0, step(0.4, h21(vec2(id + 4.0, lane))) * (1.0 - smoothstep(uHeart * 0.45, uHeart * 0.95, yy)), uFront);
       }
       void main() {
         float x = (vUv.x - 0.5) * 2.0;
@@ -194,8 +194,19 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
         float w = (0.5 + 0.42 * exp(-pow(yy / (one * 0.45), 2.0))) * pow(max(1.0 - yy, 0.0), 0.4) * (1.0 + 0.22 * uBeat * (1.0 - yy));
         float sway = (fbm(vec2(yy * 1.3 - s * 5.0, 3.0)) - 0.5) * 0.3 * yy;
         float u = (x - sway) / max(w, 1e-3);
-        float f = max(lick(x - sway, yy, u, s, uLanes, 0.0), lick(x - sway + 0.13, yy, u, s * 0.9, uLanes * 0.62, 17.0) * (1.0 - uFront));
-        float body = smoothstep(0.0, 0.05, f);
+        float yh = yy / one;
+        float run = uRuns * 0.33 / max(one, 1e-3);
+        float torn = fbm(vec2(x * 3.0 + 2.0, yh * 1.5 - s * run * 1.5));
+        float fine = fbm(vec2(x * 10.0, yh * 5.0 - s * run * 5.0));
+        float t = abs(u) + (torn - 0.5) * (0.55 + 0.9 * yy) + (fine - 0.5) * 0.2;
+        float mass = (1.0 - smoothstep(0.96, 1.0, t)) * (1.0 - uFront);
+        float band = smoothstep(0.7, 0.75, t);
+        float ws = uWide * 0.8 * (1.0 + 0.45 * exp(-pow(yh / 0.3, 2.0))) * pow(max(1.0 - yh / 1.45, 0.0), 0.45) * (1.0 + 0.25 * uBeat);
+        float rip = fbm(vec2(sign(x) * 5.0 + 2.0 + x * 2.0, yh * 2.2 - s * run * 2.2));
+        float t2 = abs(x - sway) / max(ws, 1e-3) + (rip - 0.5) * (0.35 + 0.4 * yh) + (fine - 0.5) * 0.15;
+        float f = max(lick(x - sway, yy, u, s, uLanes, 0.0), lick(x - sway + 0.13, yy, u, s * 0.9, uLanes * 0.62, 17.0) * (1.0 - uFront)) * mix(1.0 - smoothstep(1.0, 1.3, t), 1.0 - smoothstep(0.7, 0.95, t2), uFront);
+        float fall = smoothstep(0.1, 0.95, t);
+        float body = max(smoothstep(0.0, 0.05, f) * mix(0.95, 0.5, smoothstep(0.3, 1.0, t)), mass * mix(0.8, 0.16, fall) * mix(1.0, 0.6, yy));
         float c1 = smoothstep(0.3, 0.34, f - 0.2 * yy);
         float c2 = smoothstep(0.58, 0.62, f - 0.3 * yy);
         float n = fbm(vec2(x * 6.0 + 11.0, yy * 2.2 - s * 27.0));
@@ -205,24 +216,22 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
         float hot = (1.0 - smoothstep(0.5, 0.55, ce)) * (1.0 - uFront);
         float e = pow((x - sway) / (uWide * 1.1), 2.0) + pow((yy - one * 0.5) / (one * 0.62), 2.0);
         float heart = max(hot, (1.0 - smoothstep(0.8, 0.9, e + (spike - 0.5) * 1.5)) * (1.0 - uFront));
-        vec3 col = vec3(0.93, 0.22, 0.02);
-        col = mix(col, vec3(1.0, 0.5, 0.04), c1);
-        col = mix(col, vec3(1.0, 0.82, 0.3), c2);
+        vec3 col = mix(vec3(1.0, 0.88, 0.5), vec3(1.0, 0.56, 0.06), smoothstep(0.05, 0.55, t));
+        col = mix(col, vec3(0.93, 0.24, 0.02), smoothstep(0.55, 0.98, t));
+        col = mix(col, vec3(1.0, 0.72, 0.18), c1 * (0.5 + 0.5 * uFront));
+        col = mix(col, vec3(1.0, 0.9, 0.5), c2);
         col = mix(col, vec3(1.0, 0.74, 0.16), core);
         col = mix(col, vec3(1.0, 0.86, 0.42), heart);
         col = mix(col, vec3(1.0, 0.95, 0.72), hot);
         float a = max(max(body * mix(1.0, 0.82, smoothstep(0.4, 1.0, yy)), core), heart) * uK * step(0.0, y);
         if (uFront > 0.5) {
-          float torn = fbm(vec2(sign(x) * 7.0 + 2.0, (yy / one) * 2.4 - s * uRuns * 2.4 / max(one, 1e-3) * 0.33));
-          float fine = fbm(vec2(x * 9.0, (yy / one) * 7.0 - s * uRuns * 7.0 / max(one, 1e-3) * 0.33));
-          float t = abs(u) + (torn - 0.5) * (0.3 + 0.5 * yy) + (fine - 0.5) * 0.12;
-          float in1 = 1.0 - step(1.0, t);
-          float line = smoothstep(0.84, 0.93, t) * in1;
-          float hard = smoothstep(0.93, 0.95, t) * in1;
-          float veil = in1 * (0.05 + 0.1 * smoothstep(0.35, 0.84, t)) * (1.0 - 0.6 * yy);
-          vec3 shell = mix(vec3(1.0, 0.5, 0.05), vec3(1.0, 0.86, 0.4), line);
+          float in1 = 1.0 - step(1.0, t2);
+          float line = smoothstep(0.84, 0.92, t2) * in1;
+          float hard = smoothstep(0.92, 0.95, t2) * in1;
+          float veil = in1 * (0.05 + 0.24 * exp(-yh / 0.3) * (1.0 + 0.6 * uBeat));
+          vec3 shell = mix(vec3(1.0, 0.6, 0.08), vec3(1.0, 0.86, 0.4), line);
           shell = mix(shell, vec3(1.0, 0.97, 0.8), hard);
-          float sa = max(veil, max(0.55 * line, 0.95 * hard)) * uK * step(0.0, y) * (1.0 - smoothstep(0.75, 1.0, yy));
+          float sa = max(veil, max(0.75 * line, hard)) * uK * step(0.0, y);
           col = mix(shell, col, step(sa, a));
           a = max(a, sa);
         }

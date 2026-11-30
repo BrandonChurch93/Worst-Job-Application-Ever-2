@@ -101,6 +101,8 @@ export interface Fx {
   under?: number
   // A strike of the film's power-up, 1 on its frame and gone `FILM_POWER.struck` frames on: hard white light from above, the shadow long behind.
   strike?: number
+  // The gold light under the film's power-up, on the body from below and on the floor round the feet.
+  below?: number
   tear?: { x: number; y: number; size: number; k: number }
   // The scuff each landed step left: page px, and how long.
   scuffs: { x: number; y: number; long: number }[]
@@ -320,7 +322,7 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
 }
 
 // The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back; after the burst the arms stay open for `open`, then the let-go is hurried so the limbs are gone by ROUND2. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn. `stands`: seconds from POWERUP, as the fists go up, to the flame standing full.
-export const FILM_POWER = { beat2: 0.7, lit: 0.5, struck: 3, lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 0, spill: 0.35, low: 0, rim: 0.07, pool: 0.25, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22, twice: [5, 11] as const, flash: 2, gold: [0.55, 43, 62] as const, flies: [3, 14, 0.14, -0.45] as const } as const
+export const FILM_POWER = { beat2: 0.7, lit: 0.5, struck: 3, rising: [0.5, 0.75, 1] as const, below: [0.35, 0.8] as const, lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 0, spill: 0.35, low: 0, rim: 0.07, pool: 0.25, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22, twice: [5, 11] as const, flash: 2, gold: [0.55, 43, 62] as const, flies: [3, 14, 0.14, -0.45] as const } as const
 function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
   const F = FILM_POWER
   const up = span(t, POWER.dip[0], POWER.up[0])
@@ -374,7 +376,8 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
   fx.ring = 1
   if (film !== null) {
     fx.lamp = FILM_POWER.lamp + FILM_POWER.lit * powerPulse(film)
-    fx.strike = POWER_PULSES.reduce((m, p) => Math.max(m, film >= p && film < p + FILM_POWER.struck ? 1 - (film - p) / FILM_POWER.struck / 2 : 0), 0)
+    fx.strike = POWER_PULSES.reduce((m, p, i) => Math.max(m, film >= p && film < p + FILM_POWER.struck ? FILM_POWER.rising[i]! * (1 - (film - p) / FILM_POWER.struck / 2) : 0), 0)
+    fx.below = FILM_POWER.below[0] + FILM_POWER.below[1] * powerPulse(film)
     fx.ground = FILM_POWER.ground
     fx.full = FILM_POWER.full
     fx.tall = FILM_POWER.tall
