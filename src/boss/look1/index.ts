@@ -179,7 +179,7 @@ function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
         return [p.x + (X * cy - Y * sy) * K, p.y + (X * sy + Y * cy) * K, z * K]
       }
       if (q.t <= 0) {
-        if (kind !== 'shield' && kind !== 'leg' && !th.keep && !(hot && q.heat > 0)) { shade(o); b.userData.torn = true }
+        if (kind !== 'shield' && !th.keep && !(hot && q.heat > 0)) { shade(o); b.userData.torn = true }
         if (!hot || q.heat <= 0) return
         if (!th.keep) { dress(o, heatOf(0.2 + 0.3 * q.heat)); b.userData.torn = true }
         if (note) { const [x, y, z] = place(cx, cy0, z0); p.pieces.push({ kind, x, y, z, t: q.t, heat: q.heat, rest: 0, out: th.out, tail: [] }) }

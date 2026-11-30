@@ -8,7 +8,7 @@ import { STAND, tilt, type StandPose } from '../../cursor/stand/rig'
 import type { Fx } from './acting'
 import { CAMERA } from '../tune'
 import { look, room } from '../../post/look'
-import { beamHit, headOf, makeTube } from './tube'
+import { beamHit, headOf, LAND, makeTube } from './tube'
 
 export type Level = 'low' | 'medium' | 'high' | null
 
@@ -22,8 +22,8 @@ export interface FinishFx {
 
 const GOLD: [number, number, number] = [1, 0.66, 0.2]
 const COLD: [number, number, number] = [0.72, 0.86, 1]
-// The pressure ring on the ground at the hands when the beam leaves them: how long it runs, how wide it gets in the figure's own px, how high it lies.
-const PRESSURE = { seconds: 0.5, size: 560, z: 0.9 } as const
+// The pressure ring on the ground at the hands when the beam leaves them: how long it runs, how wide it gets in the figure's own px, how high it lies. `hit`: how many times wider the second ring is, where the head strikes.
+const PRESSURE = { seconds: 0.5, size: 560, z: 0.9, hit: 1.5 } as const
 const SEED = 4107
 
 // How many pieces each level draws: flame tongues round the figure, flames of the ring, puffs.
@@ -396,6 +396,8 @@ export function makeFinishFx(): FinishFx {
   const tear = new THREE.Mesh(quad, tearMat)
   const pressMat = tearStuff(true)
   const press = new THREE.Mesh(quad, pressMat)
+  const struckMat = tearStuff(true)
+  const struck = new THREE.Mesh(quad, struckMat)
   const markGeo = new THREE.InstancedBufferGeometry().copy(along as unknown as THREE.InstancedBufferGeometry)
   const markData = new THREE.InstancedBufferAttribute(new Float32Array(12 * 2), 2).setUsage(THREE.DynamicDrawUsage)
   markGeo.setAttribute('aMark', markData)
@@ -413,7 +415,7 @@ export function makeFinishFx(): FinishFx {
   dusk.visible = false
   object.add(dusk)
   const tube = makeTube()
-  const all: THREE.Mesh[] = [marks, glow, flames, puffs, beam, ...tube.meshes, ball, flare, sunk, tear, press]
+  const all: THREE.Mesh[] = [marks, glow, flames, puffs, beam, ...tube.meshes, ball, flare, sunk, tear, press, struck]
   all.forEach((m, i) => {
     m.frustumCulled = false
     m.castShadow = false
@@ -428,6 +430,9 @@ export function makeFinishFx(): FinishFx {
   press.renderOrder = marks.renderOrder
   press.userData.order = marks.userData.order
   pressMat.uniforms.uCold!.value = 1
+  struck.renderOrder = marks.renderOrder
+  struck.userData.order = marks.userData.order
+  struckMat.uniforms.uCold!.value = 1
 
   const m4 = new THREE.Matrix4()
   const X = new THREE.Vector3()
@@ -648,6 +653,9 @@ export function makeFinishFx(): FinishFx {
     }
     flare.visible = fx.beam !== null
     press.visible = fx.beam !== null && fx.beam.age < PRESSURE.seconds
+    const since = fx.beam ? fx.beam.age - LAND : -1
+    const far = fx.beam ? beamHit(fx.beam) : null
+    struck.visible = far !== null && since >= 0 && since < PRESSURE.seconds
     beam.visible = false
     sunk.visible = false
     tube.pose(fx.beam, time, big, fx.beam ? beamHit(fx.beam) : null)
@@ -687,6 +695,13 @@ export function makeFinishFx(): FinishFx {
         pressMat.uniforms.uK!.value = b.age / PRESSURE.seconds
         press.matrixAutoUpdate = false
         press.matrix.copy(flat(b.x, b.y, PRESSURE.z, PRESSURE.size * big * (0.6 + 0.4 * b.power), PRESSURE.size * big * (0.6 + 0.4 * b.power), 0))
+      }
+      // The ring of pressure on the floor where the head strikes.
+      if (struck.visible && far !== null) {
+        const wide = PRESSURE.size * PRESSURE.hit * big * (0.6 + 0.4 * b.power)
+        struckMat.uniforms.uK!.value = since / PRESSURE.seconds
+        struck.matrixAutoUpdate = false
+        struck.matrix.copy(flat(b.x + Math.cos(b.aim) * far, b.y + Math.sin(b.aim) * far, PRESSURE.z, wide, wide, 0))
       }
       const f = flareMat.uniforms
       f.uTime!.value = time * 1.7
@@ -798,7 +813,7 @@ export function makeFinishFx(): FinishFx {
     },
     dispose(): void {
       for (const g of [quad, standing, along, flameGeo, markGeo, puffGeo]) g.dispose()
-      for (const m of [flameMat, glowMat, ballMat, flareMat, beamMat, sunkMat, tearMat, pressMat, markMat, puffMat, duskMat]) m.dispose()
+      for (const m of [flameMat, glowMat, ballMat, flareMat, beamMat, sunkMat, tearMat, pressMat, struckMat, markMat, puffMat, duskMat]) m.dispose()
       dusk.geometry.dispose()
       tube.dispose()
       flames.dispose()
