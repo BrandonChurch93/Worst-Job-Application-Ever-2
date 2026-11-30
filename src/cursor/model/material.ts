@@ -10,8 +10,12 @@ export const MAX_HOLES = 4
 export interface BodyUniforms {
   // The face's own light, as a share of its colour: 0 everywhere but in the film's dark room.
   uOwn: { value: number }
-  // How wide and dark the cracks are cut: 0 everywhere but in the film's fight.
+  // The film's hairline cracks: thirds of it are the hits taken, 0 everywhere but in the film's fight.
   uDeep: { value: number }
+  // How much of the gold's warmth the edge takes: 0 everywhere but in the film's fight.
+  uWarm: { value: number }
+  // A small red glow in the middle of the soot: 0 everywhere but in the film's fight.
+  uEmber: { value: number }
   // pale, heat, char, melt
   uState: { value: THREE.Vector4 }
   // crack, seam, the number of strips the seams are drawn for, time
@@ -63,6 +67,8 @@ export function bodyUniforms(): BodyUniforms {
   return {
     uOwn: { value: 0 },
     uDeep: { value: 0 },
+    uWarm: { value: 0 },
+    uEmber: { value: 0 },
     uState: { value: new THREE.Vector4() },
     uMarks: { value: new THREE.Vector4() },
     uCut: { value: new THREE.Vector2(-6.1, 1.4) },
@@ -172,7 +178,7 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
   float reach = clamp( 3.4 * fwidth( vInset ), 0.545, 0.92 );
   float ink = max( smoothstep( 0.3, 0.7, vInk ), 1.0 - smoothstep( reach - 0.03, reach + 0.03, vInset ) ) * ( 1.0 - bare ) * ( 1.0 - smoothstep( 0.0, 0.55, melt ) );
   float face = 1.0 - ink;
-  vec3 col = mix( enamel, mix( edge * 0.62, vec3( 0.47, 0.475, 0.49 ), clamp( uOwn * 1.25, 0.0, 1.0 ) * 0.85 ), ink );
+  vec3 col = mix( enamel, mix( mix( edge * 0.62, vec3( 0.47, 0.475, 0.49 ), clamp( uOwn * 1.25, 0.0, 1.0 ) * 0.85 ), vec3( 0.93, 0.66, 0.3 ), 0.8 * uWarm ), ink );
   wjaRough = mix( 0.3, 0.46, ink );
   wjaCoatRough = mix( 0.09, 0.26, ink );
   wjaCoat = mix( 1.0, 0.32, ink );
@@ -195,7 +201,7 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
     vec2 cq = q + ( mid.gb - 0.5 ) * 0.8 + ( wide.gb - 0.5 ) * 2.4;
     vec3 cell = wjaCells( cq / 4.2 + vec2( 0.37, 0.61 ) );
     vec3 twig = wjaCells( cq / 1.9 + vec2( 0.11, 0.83 ) );
-    float thin = 0.002 + 0.002 * fine.g + 0.05 * uDeep;
+    float thin = 0.002 + 0.002 * fine.g;
     float line = 1.0 - smoothstep( thin, thin + max( fwidth( cell.x ) * 1.2, 0.005 ), cell.x );
     float branch = ( 1.0 - smoothstep( thin * 2.0, thin * 2.0 + max( fwidth( twig.x ) * 1.2, 0.01 ), twig.x ) ) * step( 0.45, cell.z ) * ( 1.0 - smoothstep( 0.1, 0.34, cell.x ) );
     float plate = cell.y * 6.2832;
@@ -207,9 +213,35 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
     float lip = ( 1.0 - smoothstep( thin, thin + 0.016, cell.x ) ) * ( 1.0 - line );
     wjaTilt += crack * lip * toGap * 0.5;
     col = mix( col, vec3( 0.80, 0.75, 0.65 ), crack * lip * 0.1 * smoothstep( 0.0, 0.8, dot( toGap, vec2( 0.6, 0.8 ) ) ) );
-    col *= 1.0 - crack * ( ( 0.3 + 0.55 * uDeep ) * line + 0.12 * branch + 0.02 * near );
+    col *= 1.0 - crack * ( 0.3 * line + 0.12 * branch + 0.02 * near );
     col *= 1.0 - crack * 0.012 * ( cell.z - 0.5 );
     wjaCoat *= 1.0 - 0.8 * crack * line;
+  }
+
+  // The film's cracks: up to four hairlines from the place of each hit, a pixel or two wide, each thinning to nothing.
+  if ( uDeep > 0.0 ) {
+    float px = max( length( fwidth( q ) ) * 0.7071, 0.0005 );
+    float cut = 0.0;
+    for ( int i = 0; i < 3; i ++ ) {
+      float k = clamp( uDeep * 3.0 - float( i ), 0.0, 1.0 );
+      vec2 from = i == 0 ? vec2( 1.7, 4.4 ) : i == 1 ? vec2( 4.3, 10.8 ) : vec2( 7.3, 14.6 );
+      vec2 d = q - from;
+      for ( int j = 0; j < 4; j ++ ) {
+        vec2 h = wjaHash2( vec2( float( i ) * 7.3 + 1.7, float( j ) * 3.1 + 0.9 ) );
+        float a = ( float( j ) + 0.2 + 0.6 * h.x ) * 1.5708 + float( i ) * 0.9;
+        vec2 u = vec2( cos( a ), sin( a ) );
+        float len = ( 2.6 + 3.4 * h.y ) * k;
+        float along = dot( d, u );
+        float bend = ( 0.2 * sin( along * 1.7 + h.x * 6.0 ) + 0.09 * sin( along * 4.3 + h.y * 9.0 ) ) * smoothstep( 0.0, 1.2, along );
+        float off = abs( dot( d, vec2( -u.y, u.x ) ) + bend );
+        float t = clamp( along / max( len, 0.001 ), 0.0, 1.0 );
+        float w = 0.5 * px * ( 1.0 - 0.7 * t );
+        cut = max( cut, ( 1.0 - smoothstep( w, w + px, off ) ) * step( 0.0, along ) * ( 1.0 - smoothstep( 0.75, 1.0, t ) ) * step( 0.001, k ) );
+      }
+    }
+    cut *= face;
+    col *= 1.0 - 0.7 * cut;
+    wjaCoat *= 1.0 - 0.8 * cut;
   }
 
   // The seams of a body put back together.
@@ -255,7 +287,9 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
     wjaTilt += grain * 12.0 * crust;
     wjaGlow += vec3( 0.2, 0.195, 0.185 ) * glint * crust;
     float coal = crust * smoothstep( front - 1.3, front - 0.2, ragged ) * smoothstep( 0.66, 0.8, fine.b * 0.55 + mid.g * 0.6 );
-    wjaGlow += vec3( 1.3, 0.42, 0.05 ) * coal * 1.2;
+    wjaGlow += vec3( 1.3, 0.42, 0.05 ) * coal * 1.2 * ( 1.0 - step( 0.0001, uOwn ) );
+    float heart = exp( -pow( ( ragged - front * 0.45 ) / max( front * 0.14, 0.05 ), 2.0 ) ) * crust * ( 0.55 + 0.45 * smoothstep( 0.3, 0.7, fine.b * 0.6 + mid.g * 0.5 ) );
+    wjaGlow += vec3( 1.0, 0.09, 0.012 ) * heart * uEmber * 1.1;
   }
 
   // Heat: the enamel glows from inside, deep red at the tip, through orange to a pale warm white where it dies out.
@@ -371,7 +405,7 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       '#include <begin_vertex>',
       '#include <begin_vertex>\nvRest = aRest;\nvInk = aInk;\nvInset = aInset;\nvAcross = normalize( normalMatrix * vec3( 1.0, 0.0, 0.0 ) );\nvDown = normalize( normalMatrix * vec3( 0.0, -1.0, 0.0 ) );'
     )
-    shader.fragmentShader = ('uniform float uOwn;\nuniform float uDeep;\nuniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
+    shader.fragmentShader = ('uniform float uOwn;\nuniform float uDeep;\nuniform float uWarm;\nuniform float uEmber;\nuniform mat3 uLit;\nuniform vec3 uEnamel;\nuniform vec3 uEdge;\nuniform vec3 uSealedLight;\nuniform vec4 uSealedFrom;\nuniform vec3 uSealedFill;\n' + FRAGMENT_HEAD + shader.fragmentShader)
       .replace(ROOM_LIGHT, LIT)
       .replace('#include <lights_fragment_end>', SEALED + '#include <lights_fragment_end>')
       .replace('#include <opaque_fragment>', SEALED_TOP + '#include <opaque_fragment>')

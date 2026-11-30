@@ -105,6 +105,8 @@ export class Body implements BodyModel {
     const u = this.uniforms
     u.uOwn.value = Math.max(0, look.own ?? 0)
     u.uDeep.value = clamp01(look.deep ?? 0)
+    u.uWarm.value = clamp01(look.warm ?? 0)
+    u.uEmber.value = clamp01(look.ember ?? 0)
     u.uState.value.set(clamp01(look.pale), clamp01(look.heat), clamp01(look.char), clamp01(look.melt))
     u.uShape.value.set(clamp01(look.flat), clamp01(look.sealed ?? 0), 0, 0)
     const crack = Math.max(clamp01(look.crack ?? 0), 0)
