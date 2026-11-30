@@ -2,7 +2,7 @@
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 import * as THREE from 'three'
 import { makeStand } from '../../cursor/stand/figure'
-import { STAND } from '../../cursor/stand/rig'
+import { STAND, palmsAt } from '../../cursor/stand/rig'
 import { look, room } from '../../post/look'
 import type { Emitter, PartMaker, RealContext } from '../../real/types'
 import type { Shape } from '../../stage/types'
@@ -43,18 +43,19 @@ export function makeFinish(): Finish {
       const s = finishState(input)
       object.visible = s.up
       if (s.up) {
+        const seen = atPalms(s)
         // A flame beside the figure outshines the key: its long shadow thins. The beam throws one of its own, long, away from the hands.
-        const beam = s.fx.beam
+        const beam = seen.beam
         const key = look.key.direction
         const open = beam ? beam.open : 0
         const kx = (-key[0] / key[2]) * STAND.shadow
         const ky = (-key[1] / key[2]) * STAND.shadow
         const fall: [number, number] = beam ? [kx + (-Math.cos(beam.aim) * BLAST.fall - kx) * open, ky + (Math.sin(beam.aim) * BLAST.fall + BLAST.down - ky) * open] : [kx, ky]
-        const lit = Math.max(0.75 * Math.min(1, s.fx.aura) * (1 - open), s.fx.ball ? 0.5 * Math.min(1, s.fx.ball.glow) : 0)
+        const lit = Math.max(0.75 * Math.min(1, s.fx.aura) * (1 - open), seen.ball ? 0.5 * Math.min(1, seen.ball.glow) : 0)
         stand.apply(s.pose, input.time, (1 - lit) * (1 + BLAST.dark * open), fall)
         const dim = input.room ?? 1
         const lamp = light && dim < 1 ? (e: Parameters<typeof light>[0]): void => light({ ...e, power: e.power * dim }) : light
-        fx.pose(s.fx, s.pose, input.time, lamp)
+        fx.pose(seen, s.pose, input.time, lamp)
         quake.pose(input, s, lamp)
         // The white face is tipped away from the key when it stands: a little of the page's own light comes back up onto it.
         const up = Math.min(1, s.pose.rise * 1.5)
@@ -62,12 +63,12 @@ export function makeFinish(): Finish {
         const lens = s.fx.lens
         const dark = Math.min(1, (1 - (input.room ?? 1)) / 0.7)
         const behind = lens ? Math.min(1, Math.max(0, (lens.eye[1] - (540 - s.pose.y)) / 60)) * Math.min(1, lens.low * 2) : 0
-        const root = s.fx.ball ?? beam
+        const root = seen.ball ?? beam
         if (root) object.updateWorldMatrix(true, false)
         const from = root ? object.localToWorld(FROM.set(root.x - 960, 540 - root.y, root.z)) : undefined
         const flick = 1 - BLAST.flick * (0.5 + 0.5 * Math.sin(input.time * 31) * Math.sin(input.time * 7.3))
-        stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))), BLAST.rim * Math.max(Math.max(open, dark) * behind, BLAST.cage * Math.max(open, s.fx.ball ? Math.min(1, s.fx.ball.glow) : 0)) * flick, from)
-        stand.back(behind, Math.min(1, (s.fx.ball ? s.fx.ball.glow : 0) + open) * (1 - open * (1 - flick)), Math.max(open, dark), from)
+        stand.rim(Math.max(emberOf(input) * Math.min(1, s.pose.legs), rimOf(quakeNow(input, s))), BLAST.rim * Math.max(Math.max(open, dark) * behind, BLAST.cage * Math.max(open, seen.ball ? Math.min(1, seen.ball.glow) : 0)) * flick, from)
+        stand.back(behind, Math.min(1, (seen.ball ? seen.ball.glow : 0) + open) * (1 - open * (1 - flick)), Math.max(open, dark), from)
         stand.cap(s.fx.sky ? s.fx.sky.low : 0)
         if (lamp && up > 0.02) lamp({ x: s.pose.x, y: s.pose.y + FACE.y * big, z: s.pose.ground + FACE.z * big, colour: FACE.colour, power: FACE.power * up * room.beam * (1 - 0.8 * open) * (1 - 0.6 * Math.min(1, s.fx.aura)), reach: FACE.reach })
       }
@@ -116,9 +117,17 @@ export function finishPart(inputOf: () => FinishInput | null, level: () => Level
   }
 }
 
+// The ball and the root of the beam stand between the two palms: their place is read from the hands as they are drawn.
+export function atPalms(s: FinishState): FinishState['fx'] {
+  const p = s.fx.ball || s.fx.beam ? palmsAt(s.pose) : null
+  if (!p) return s.fx
+  const at = { x: p.x, y: p.y, z: p.z }
+  return { ...s.fx, ball: s.fx.ball && { ...s.fx.ball, ...at }, beam: s.fx.beam && { ...s.fx.beam, ...at } }
+}
+
 // The beam as the arena wants it for its cold wash and its drawn shadows: the line it burns along, page px, and how strong.
 export function beamLight(s: FinishState | null): { x0: number; y0: number; x1: number; y1: number; strength: number } | null {
-  const b = s?.fx.beam
+  const b = s ? atPalms(s).beam : null
   if (!b) return null
   const far = Math.min(2400, 60 + headOf(b))
   return { x0: b.x, y0: b.y, x1: b.x + Math.cos(b.aim) * far, y1: b.y + Math.sin(b.aim) * far, strength: (0.4 + 0.6 * b.power) * b.open }

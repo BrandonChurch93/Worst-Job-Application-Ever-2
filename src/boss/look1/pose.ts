@@ -49,7 +49,7 @@ export const FALL = { off: [0, 0.4], glass: [0.05, 0.3], drop: [0.3, 0.7] } as c
 // The finishing blast, as shares of boss.gone: when each part leaves, when the hull comes apart, when the bare button comes down on the ground, when the last pieces land.
 export const GONE = { shield: [0.46, 0.6], wings: [[0.66, 0.8], [0.662, 0.802]], guns: [[0.66, 0.8], [0.664, 0.804]], legs: [[0.76, 0.9], [0.765, 0.905], [0.77, 0.91], [0.775, 0.915]], bay: [0.668, 0.808], hull: [0.86, 0.985], plate: [0.008, 0.09], peel: [[1, 0.56], [5, 0.566], [6, 0.572]], bare: [0.8, 0.86], heat: 0.07, button: [0.88, 0.975], left: [0.7, 0.97], land: [[0.86, 0.97], [0.865, 0.975], [0.875, 0.985], [0.87, 0.98]] } as const
 // The look of the burn waits for the strike: the stage counts boss.gone from the moment the beam could be there, the head that is seen strikes at the share `STRIKE[0]` of it; nothing shows before, and by `STRIKE[1]`, well before the first blow, the look is level with the stage again.
-export const STRIKE = [0.19, 0.32] as const
+export const STRIKE = [0.21, 0.32] as const
 export const struck = (gone: number): number => (gone <= STRIKE[0] ? 0 : gone >= STRIKE[1] ? gone : (STRIKE[1] * (gone - STRIKE[0])) / (STRIKE[1] - STRIKE[0]))
 // The five blows: the shield, three plates of the hull, the wings with both guns and the cannon's mount, the four legs, the rest of the hull.
 export const BREAKS = [GONE.shield[0], GONE.peel[0][1], GONE.guns[0][0], GONE.legs[0][0], GONE.hull[0]] as const
