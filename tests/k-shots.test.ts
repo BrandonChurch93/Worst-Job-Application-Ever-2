@@ -126,6 +126,20 @@ describe('the shots of the finish in the film', () => {
     console.log('the rise', [dead - 16, dead - 8, dead - 2, dead, dead + 6].map((n) => `${n - FIRED} frames after the fire: ${finishRig(n / FPS, FILM).rig.el.toFixed(1)} degrees`).join('; '))
   })
 
+  it('start the shot from behind close on the arrow and are back on its own path 8 frames later; the word on the button stands upright within 15 degrees once the beam is gone', () => {
+    const [near, base] = [finishRig(FILM.fire, FILM).rig, finishRig(FILM.fire + 8 / FPS, FILM).rig]
+    expect(near.tall / base.tall).toBeLessThan(0.7)
+    const row = rowOf('behind')
+    expect(base.tall).toBeCloseTo(row.a!.tall + (row.b!.tall - row.a!.tall) * (1 - (1 - 8 / 26) ** 2), 6)
+    const steps = Array.from({ length: 12 }, (_, n) => finishRig(FILM.fire + (n + 1) / FPS, FILM).rig.tall - finishRig(FILM.fire + n / FPS, FILM).rig.tall)
+    for (const [n, d] of steps.entries()) expect(d, `frame ${n + 1} after the fire`).toBeGreaterThan(0)
+    const dead = Math.floor((SHOUT.gone + FIRE.close) * FPS)
+    for (let n = dead; n <= LAST; n++) expect(Math.abs(finishRig(n / FPS, FILM).rig.az + 90), `frame ${n}`).toBeLessThanOrEqual(15)
+    const turns = Array.from({ length: LAST - FIRED - 198 }, (_, n) => Math.abs(finishRig((FIRED + 199 + n) / FPS, FILM).rig.az - finishRig((FIRED + 198 + n) / FPS, FILM).rig.az))
+    console.log('the swing of the rise, most degrees in one frame', Math.max(...turns).toFixed(1))
+    expect(Math.max(...turns)).toBeLessThan(9)
+  })
+
   it('pass no pillar close', () => {
     let least = Infinity
     let where = ''
