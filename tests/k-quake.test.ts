@@ -13,7 +13,7 @@ describe('the ground under the charge', () => {
 
   it('cracks run out from under the feet and branch', () => {
     const all = cracks()
-    expect(all.filter((s) => s.w > 3.5 && Math.hypot(s.x0, s.y0) < 41).length).toBeGreaterThanOrEqual(QUAKE.rays)
+    expect(all.filter((s) => s.kind === 0 && Math.hypot(s.x0, s.y0) < 41).length).toBeGreaterThanOrEqual(QUAKE.rays)
     expect(all.length).toBeGreaterThan(QUAKE.rays * 8)
     for (const s of all) expect(Math.hypot(s.x1, s.y1)).toBeLessThan(QUAKE.reach[1] * 1.6)
   })
