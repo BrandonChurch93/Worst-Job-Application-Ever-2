@@ -40,10 +40,10 @@ export const ARMOUR = {
   snapped: [3, 8, 11],
   snap: [0.42, 0.5],
   ember: [0.5, 0.05, 0.015],
-  blade: { wide: 1.25, thick: 0.34, bevel: 0.46, proud: 1.08, line: [2.4, 0.11], jag: 0.03, far: 400, lit: 0.8, ridge: { high: 0.95, taper: 0.7, strip: 2.2 }, heat: { cool: 0.22, bend: 2.2, white: [1.25, 2.1, 6], last: 0.12 }, glow: [1, 0.42, 0.06], rim: { colour: 0x4a4d55, rough: 0.2 }, back: { colour: 0x1c1612, rough: 0.78, metal: 0.3 }, soot: 0x040404, spine: [[-1, 0], [-0.92, 0.3], [-0.5, 0.345], [-0.8, 0.41], [-0.62, 0.62], [-0.28, 0.655], [-0.42, 0.73]], edge: [[1, 0], [0.86, 0.14], [0.42, 0.62], [0.3, 0.74], [0.21, 0.752], [0.27, 0.775], [0.15, 0.872], [0.08, 0.882], [0.11, 0.9]] },
+  blade: { wide: 1.25, thick: 0.34, bevel: 0.46, proud: 1.08, line: [2.4, 0.11], jag: 0.03, far: 400, lit: 0.8, ridge: { high: 0.95, taper: 0.7, strip: 2.2, rim: [1.6, 0.9] }, heat: { cool: 0.16, bend: 3, white: [1.3, 2.2, 7], last: 0.25 }, tip: { r: [0.42, 4, 9], glow: [0.9, 0.42, 0.1] }, glow: [1, 0.42, 0.06], rim: { colour: 0x4a4d55, rough: 0.2 }, back: { colour: 0x1c1612, rough: 0.78, metal: 0.3 }, soot: 0x040404, spine: [[-1, 0], [-0.92, 0.3], [-0.5, 0.345], [-0.8, 0.41], [-0.62, 0.62], [-0.28, 0.655], [-0.42, 0.73]], edge: [[1, 0], [0.86, 0.14], [0.42, 0.62], [0.3, 0.74], [0.21, 0.752], [0.27, 0.775], [0.15, 0.872], [0.08, 0.882], [0.11, 0.9]] },
   steel: 0x0c0d10,
   pitch: 0x020203,
-  vents: { xs: [-185, -110, -35, 40, 115, 190], tall: [80, 170], wide: [11, 18], rows: 5, fade: 0.75, rags: 3, rag: [0.45, 0.85], curl: 0.5, heart: [0.45, 0.42], white: [3, 2.7, 2], one: [1, 1, 1], lean: [26, 0.012, 0.7], press: [0.02, 0.45] },
+  vents: { xs: [-185, -110, -35, 40, 115, 190], tall: [80, 170], wide: [11, 18], rows: 5, fade: 0.75, rags: 3, rag: [0.45, 0.85], curl: 0.5, heart: [0.45, 0.42], white: [3, 2.7, 2], one: [1, 1, 1], lean: [26, 0.012, 0.7], press: [0.02, 0.45], mid: [0.55, 0.75], jit: [30, 0.3, 0.5] },
   hot: [2.4, 0.6, 0.08],
   eye: [2.6, 0.2, 0.05],
   beat: 3.1
@@ -72,6 +72,9 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
   const B = ARMOUR.blade
   const dress = (mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => underRail(rimlit(underlit(studio(mat), UNDERLIT.reach, UNDERLIT.strength)))
   const rim = ground(dress(new THREE.MeshStandardMaterial({ color: B.rim.colour, roughness: B.rim.rough, metalness: 1 })))
+  const spineFace = underRail(rimlit(underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength), B.ridge.rim))
+  const tipGlow = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(B.tip.glow[0], B.tip.glow[1], B.tip.glow[2]), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }))
+  const tipGeo = new THREE.IcosahedronGeometry(1, 1)
   const backFace = dress(new THREE.MeshStandardMaterial({ color: B.back.colour, roughness: B.back.rough, metalness: B.back.metal }))
   const soot = underRail(new THREE.MeshStandardMaterial({ color: B.soot, roughness: 1, metalness: 0 }))
   const edgeHot = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(B.glow[0], B.glow[1], B.glow[2]), toneMapped: false, vertexColors: true }))
@@ -108,7 +111,8 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     const mark = (index: number, make: () => void): void => { const from = pos.length / 3; make(); groups.push([from, index]) }
     mark(0, () => run(spine, -1, 1))
     mark(1, () => run(edge, 1, 1))
-    mark(2, () => { run(spine, -1, -1); run(edge, 1, -1); const s0 = [spine[0]![0]!, 0, 0], e0 = [edge[0]![0]!, 0, 0], f = [0, 0, up(0)], k = [0, 0, -up(0)]; tri(s0, e0, f); tri(s0, k, e0) })
+    mark(0, () => run(spine, -1, -1))
+    mark(2, () => { run(edge, 1, -1); const s0 = [spine[0]![0]!, 0, 0], e0 = [edge[0]![0]!, 0, 0], f = [0, 0, up(0)], k = [0, 0, -up(0)]; tri(s0, e0, f); tri(s0, k, e0) })
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
     groups.forEach(([from, index], i) => geo.addGroup(from, (i + 1 < groups.length ? groups[i + 1]![0] : pos.length / 3) - from, index))
@@ -138,7 +142,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     const edge = B.edge.filter((q) => q[1] < cut).map((q) => [q[0] * w, q[1] * tall])
     const at1 = (line: readonly (readonly number[])[], v: number): number => { for (let i = 1; i < line.length; i++) if (line[i]![1]! >= v) { const a = line[i - 1]!, b = line[i]!; return a[0]! + ((b[0]! - a[0]!) * (v - a[1]!)) / (b[1]! - a[1]!) } return 0 }
     const top = snapped ? [[at1(B.spine, cut) * w, cut * tall], [0.2 * (at1(B.spine, cut) + at1(B.edge, cut)) * w, (cut - B.jag) * tall], [at1(B.edge, cut) * w, (cut + B.jag) * tall]] : [[0, tall]]
-    const body = new THREE.Mesh(snapped ? faced(flatOf([...spine, ...top, ...edge.slice().reverse()], thick, thick * B.bevel)) : ridged(spine, edge, tall, thick * B.ridge.high), [steel, rim, backFace])
+    const body = new THREE.Mesh(snapped ? faced(flatOf([...spine, ...top, ...edge.slice().reverse()], thick, thick * B.bevel)) : ridged(spine, edge, tall, thick * B.ridge.high), snapped ? [steel, rim, backFace] : [spineFace, rim, backFace])
     body.castShadow = true
     blade.add(body)
     const lineW = Math.max(B.line[0], w * B.line[1])
@@ -147,6 +151,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     const run = snapped ? whole.filter((q) => q[1]! <= B.lit * tall) : whole
     const lit = new THREE.Mesh(snapped ? flatOf(inner(run, lineW), thick * B.proud, 0) : heated(flatOf(inner(run, lineW), thick * B.ridge.high * B.ridge.strip * (lineW / w), 0), tall), snapped ? ember : edgeHot)
     blade.add(lit)
+    if (!snapped) { const glow = new THREE.Mesh(tipGeo, tipGlow); glow.position.set(0, tall, 0); glow.scale.setScalar(Math.min(B.tip.r[2], Math.max(B.tip.r[1], w * B.tip.r[0]))); blade.add(glow) }
     const tip = whole.filter((q) => q[1]! >= B.lit * tall)
     if (snapped && tip.length > 1) blade.add(new THREE.Mesh(flatOf(inner(tip, 3 * lineW), thick * B.proud, 0), soot))
     blade.traverse((c) => { if (c instanceof THREE.Mesh) blades.push(c) })
@@ -287,9 +292,10 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     mesh.add(new THREE.Mesh(tongue(wide * V.heart[0], tall * V.heart[1], V.white, [0, 0], 0), mat))
     mesh.position.set(x, side * (HULL.hy - 14), HULL.top + 2)
     ventFire.add(mesh)
-    return { mesh, mat, c: V.one, x, y: side * (HULL.hy - 14), speed: C0.flick[0] + (C0.flick[1] - C0.flick[0]) * hash01(n, 7, 94), phase: 6.283 * hash01(n, 8, 94) }
+    return { mesh, mat, c: V.one, n, x, y: side * (HULL.hy - 14), speed: C0.flick[0] + (C0.flick[1] - C0.flick[0]) * hash01(n, 7, 94), phase: 6.283 * hash01(n, 8, 94) }
   }))
   m.body.add(ventFire)
+  const spanX = Math.max(...V.xs.map((x) => Math.abs(x)))
   grown.push(ventFire)
   core.add(new THREE.Mesh(new THREE.IcosahedronGeometry(C0.r, 1), coreMat), ...flames.map((f) => f.mesh), slag, ...spun)
   core.position.set(0, 0, HULL.belly - C0.deep)
@@ -374,6 +380,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     const beat = 0.7 + 0.3 * Math.sin(d.time * A.beat)
     hot.color.setRGB(A.hot[0] * beat * d.glow, A.hot[1] * beat * d.glow, A.hot[2] * beat * d.glow)
     edgeHot.color.setRGB(B.glow[0] * beat * d.glow, B.glow[1] * beat * d.glow, B.glow[2] * beat * d.glow)
+    tipGlow.color.setRGB(B.tip.glow[0] * beat * d.glow, B.tip.glow[1] * beat * d.glow, B.tip.glow[2] * beat * d.glow)
     ember.color.setRGB(ARMOUR.ember[0] * d.dying, ARMOUR.ember[1] * d.dying, ARMOUR.ember[2] * d.dying)
     lamp.color.setRGB(ARMOUR.eye[0] * d.dying, ARMOUR.eye[1] * d.dying, ARMOUR.eye[2] * d.dying)
     const S = A.shed
@@ -401,8 +408,9 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     for (const f of licks) {
       const lx = Math.max(-V.lean[2], Math.min(V.lean[2], V.lean[0] * d.sway[0]! * f.y * V.lean[1]))
       const ly = Math.max(-V.lean[2], Math.min(V.lean[2], -V.lean[0] * d.sway[0]! * f.x * V.lean[1]))
-      f.mesh.rotation.set(-ly, lx, 0)
-      f.mesh.scale.z *= 1 - press
+      const beat = Math.floor(d.time * V.jit[0])
+      f.mesh.rotation.set(-ly + V.jit[2] * (hash01(beat, f.n, 92) - 0.5), lx + V.jit[2] * (hash01(beat, f.n, 91) - 0.5), 0)
+      f.mesh.scale.z *= (1 - press) * (V.mid[0] + V.mid[1] * (1 - Math.abs(f.x) / spanX)) * (1 - V.jit[1] + 2 * V.jit[1] * hash01(beat, f.n, 93))
     }
   }
   return { pose, helm, blades }

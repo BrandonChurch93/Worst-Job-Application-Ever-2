@@ -106,6 +106,33 @@ export function fallAt(frame: number): { legs: number[]; pitch: number; roll: nu
   }
 }
 
+export const PLACE2 = [[8868, 960, 548, -3.1], [8930, 882, 545, -3.11], [9000, 829, 544, -2.88], [9050, 829, 544, -2.04], [9078, 829, 544, -2.33], [9130, 829, 544, -3.05], [9180, 829, 544, -3.07], [9204, 829, 544, -3.46], [9250, 829, 544, -3.52], [9330, 829, 544, -3.57], [9364, 829, 544, -4.11], [9440, 829, 544, -5.14], [9558, 829, 544, -5.19]] as const
+export function bossPlaceAt(frame: number): { x: number; y: number; heading: number } {
+  const last = PLACE2.length - 1
+  let i = 0
+  while (i < last - 1 && frame >= PLACE2[i + 1]![0]) i++
+  const a = PLACE2[i]!, b = PLACE2[i + 1]!
+  const k = Math.max(0, Math.min(1, (frame - a[0]) / (b[0] - a[0])))
+  return { x: a[1] + (b[1] - a[1]) * k, y: a[2] + (b[2] - a[2]) * k, heading: a[3] + (b[3] - a[3]) * k }
+}
+
+export const STATE = { flicker: { every: 3, low: 0.5, share: 0.2, dip: 0.12 }, gutter: { every: 2, low: 0.1, share: [0.35, 0.8], sag: 0.5, puff: [0.3, 0.75], cough: 0.3 } } as const
+export function stateAt(frame: number): { lit: number; sputter: number } {
+  if (frame < CUE.HIT3 || frame >= CUE.DOWN) return { lit: 1, sputter: 0 }
+  if (frame < CUE.VOLLEY) {
+    const F = STATE.flicker
+    const worse = (frame - CUE.HIT3) / (CUE.VOLLEY - CUE.HIT3)
+    const out = hash01(Math.floor(frame / F.every), 2, 99) < F.share * (0.5 + worse)
+    return { lit: (1 - F.dip * worse) * (out ? F.low : 1), sputter: 0 }
+  }
+  const G = STATE.gutter
+  const k = Math.min(1, (frame - CUE.VOLLEY) / (CUE.FALL - CUE.VOLLEY))
+  const beat = Math.floor(frame / G.every)
+  const out = hash01(beat, 3, 99) < G.share[0] + (G.share[1] - G.share[0]) * k
+  const cough = hash01(Math.floor(frame / 5), 4, 99) < G.cough
+  return { lit: (1 - G.sag * k) * (out ? G.low : 1), sputter: cough ? G.puff[0] + (G.puff[1] - G.puff[0]) * hash01(beat, 5, 99) : 0 }
+}
+
 const ramp = (frame: number, from: number, to: number, off: number): number => (frame < from || frame > off ? 0 : Math.min(1, (frame - from) / (to - from)))
 
 export function tellAt(frame: number): number {
