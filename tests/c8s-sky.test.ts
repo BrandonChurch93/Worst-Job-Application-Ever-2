@@ -276,6 +276,21 @@ describe('the film sky and far ground', () => {
     expect(fs.readFileSync('src/arena/beyond.ts', 'utf8')).not.toMatch(/floorGold/)
   })
 
+  it('a strike beside the arrow lights the room in full for 2 frames, then fades to nothing over 4, with no second flicker while its bolt still stands', () => {
+    const b = BEYOND.bolt
+    expect(b.near.lit).toEqual([2, 4])
+    for (const frame of pulses()) {
+      const v = view(100, { breaks: [] })
+      Object.assign(v.arrow, STOOD.arrow)
+      Object.assign(v.boss, STOOD.boss)
+      const ks = Array.from({ length: b.lives }, (_, i) => boltOf(frame + i, v))
+      expect(ks.every((h) => strikes()[h.n]!.near && h.live)).toBe(true)
+      expect(ks.slice(0, 2).map((h) => h.k)).toEqual([1, 1])
+      for (let i = 2; i <= 5; i++) expect(ks[i]!.k).toBeLessThan(ks[i - 1]!.k)
+      expect(ks.slice(5).every((h) => h.k === 0)).toBe(true)
+    }
+  })
+
   it('answers the finishing blast: the blown ring is drawn out along the beam into a tear that stays open after GONE, the cloud banked along it is lit blue-white and no ember is drawn 6 px wide or wider', () => {
     const bl = BEYOND.blow
     expect(bl.tear[0]).toBeGreaterThanOrEqual(3)

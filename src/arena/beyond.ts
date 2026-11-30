@@ -21,7 +21,7 @@ export const BEYOND = {
   noise: 256,
   // dome: its radius, inside the dusk's. deck: the cloud deck over it: how large the clouds are, how fast they drift, the share of the sky they leave open, their dark, the light of the burning ground on their undersides, the sky between them, the stroke's light in them, the cold horizon; how thin the warm band at the horizon is, toward which side of the page it lies (an angle), how much of the sky the charge takes away and over how many seconds after ARMS. hush: through the power-up the pale band at the horizon is darkened, as [the share taken away at the horizon itself, how far above and below it the darkening reaches, as the square of the sight line's rise]. patch: the cloud lit from inside round the top of a living bolt, as [radius on the deck, strength, the share of it that the flash keeps while the bolt is dark, how far down the trunk its middle lies as a share of the height]. lit: that light is broken up, so it lies on puffs of cloud with dark between, as [how much finer the puffs are than the clouds, the two levels of the cloud's own noise between which a puff goes from dark to lit, the share of the light left between the puffs, the light on a cloud's thin edge, how strong a lit puff is, the two shares of the patch's fall-off between which the light comes up to full, so the puffs near the top are as bright as those at its middle]; the flare at FIRE keeps the unbroken light. most: that light never lifts the sky over this level (219 of 255), so no cloud beside a bolt clips to white. wide: the share of the whole sky's flash, and of the room's, that is kept under a low lens, so the far side and the room stay dusk when the bolt is far off.
   dome: 2740,
-  deck: { size: 0.2, drift: [0.004, 0.0022], open: [0.36, 0.66], dark: [0.016, 0.021, 0.034], under: [0.5, 0.17, 0.05], gap: [0.045, 0.062, 0.105], bolt: [0.75, 0.85, 1.25], patch: [460, 0.85, 0.5, 0.25], lit: [3.3, 0.48, 0.7, 0.06, 0.9, 1.6, 0.15, 0.6], most: 0.86, wide: 0.2, rim: [0.075, 0.1, 0.16], band: 0.007, toward: 2.2, charge: 0.3, chargeIn: 1.5, hush: [0.75, 0.02] },
+  deck: { size: 0.2, drift: [0.004, 0.0022], open: [0.36, 0.66], dark: [0.016, 0.021, 0.034], under: [0.5, 0.17, 0.05], gap: [0.045, 0.062, 0.105], bolt: [0.75, 0.85, 1.25], patch: [460, 0.85, 0.5, 0.25], lit: [3.3, 0.48, 0.7, 0.06, 0.9, 1.6, 0.15, 0.6], most: 0.7, wide: 0.2, rim: [0.075, 0.1, 0.16], band: 0.007, toward: 2.2, charge: 0.3, chargeIn: 1.5, hush: [0.75, 0.02] },
   // day: the same sky at room light 0: how much it is open, the cloud, the sky between and at the horizon, the far ground.
   day: { open: [0.52, 0.9], cloud: [0.86, 0.86, 0.87], gap: [0.5, 0.58, 0.7], rim: [0.84, 0.84, 0.82], field: [0.42, 0.41, 0.4] },
   // field: the far ground under the horizon: its dark, the colour of its burning veins, how large they are. It reads as distance: the veins glow less the farther out (glow: near the arena, far out; between `from` and `to` px from the middle of the page), wide stretches of crust have cooled (crust: the share of the glow they keep), and the ground goes into a cold haze toward the horizon (haze: its colour, how much of it at the most). top, side: the box of the picture, as shares of its height from the bottom and of its width from the left edge and mirrored from the right, in which the far ground gives way to the even haze, so nothing of it lies behind the health bar and its word. sky: how much of the veins' glow is left under the horizon of the sky's own far ground, and how much of that at the horizon itself. line: the low line of glow far out on the plain: its strength, how far from the middle of the page it lies, its half width (px).
@@ -45,7 +45,7 @@ export const BEYOND = {
     full: 3, lives: 9, dies: 0.022, again: [7, 0.5], top: 0.26, clear: 200, body: 300, gunHigh: 60, gunTop: 22, gunWide: 40,
     bar: { x: [590, 1333], y: 137, wide: 1920, high: 1080, clear: 70, least: 0.08 },
     blind: ['SLAM', 'HIT2'], rings: [1350, 1700, 2100], round: 96, under: -80, aim: [0.76, 0.24, 0.76, 0.76, 0.24], topAt: [0.16, -0.03], foot: [0.3, 0.4],
-    near: { ring: [230, 280], round: 24, him: [120, 300, 12], aim: [0.45, 0.3, 0.55], room: 0.7 },
+    near: { ring: [230, 280], round: 24, him: [120, 300, 12], aim: [0.45, 0.3, 0.55], room: 0.9, lit: [2, 4], rim: 9, high: 0.12, own: 40 },
     seen: { x: [0.12, 0.88], y: [0.2, 0.92], out: [0.08, 0.92], fine: 4, gap: 0.02, room: 0.06, rise: 0.15, boss: [300, 420, 24], deep: [4, 1500, 2900], arrow: [0.05, 0.2], wide: 16 / 9 },
     pool: ['pillar.0', 'pillar.4', 'pillar.2', 'pillar.6', 'pillar.1', 'pillar.5', 'pillar.3', 'pillar.7', 'gun.0', 'gun.3', 'gun.1', 'gun.2', [1368, 440], [745, 805], [1140, 300], [590, 650], [1368, 655], [770, 285], [1215, 825], [598, 438]],
     at: [
@@ -71,7 +71,7 @@ export const BEYOND = {
   // land: where a bolt lands: the hot point's width (px of a picture `bolt.ref` high) and its strength, the ring of dust that races off from it: how fast, how long it lasts, how wide its band, how much lighter the floor is in it.
   land: { flare: 56, gain: 1.6, speed: 2600, lasts: 0.45, band: 70, lift: 2.6 },
   // pool: the power-up, from POWERUP to ROUND2. The room dims evenly (dim: by how much at full power) and the gold is the light of the scene: a pool of warm light on the floor round the arrow: how far it reaches, its colour at full power; the shadows of what stands, thrown outward from the arrow: how long and how dark at full power; the frames in which all of it goes at ROUND2. For a low lens: the deck is darker by `deep` so that gold and white stand against it, and it tears open in a hole whose rim is lit warm from below, the clouds round it dragged into a slow turn (turn: radians at the most; reach: how far out, px of the deck). open: the hole's radius at POWERUP and at the last pulse; come: the frames in which it comes; seen: a low lens does not see the deck right over the arrow, so the hole stands this far (px of the deck) beyond him on the lens's own line, where it is seen over him in the picture; rag: its edge is torn by a finer noise, as [the size of that noise, px of the deck, and how far it moves the edge as a share of the radius], and what is seen through it is the dark clear sky of the blown ring. pulses: where the three pulses of the power-up stand as shares of the stretch, a stand-in until the acting's own times are read; pulse: how much more gold the bellies take at a pulse and how fast that dies (s). lip: the opening's edge, as [the share of the radius inside which it is fully open, how far the cloud's shape moves the edge as a share of the radius, how wide the lit lip is as a share of the radius, how strong]; sky: how much of the light is in the open sky. Under a low lens the shade over the floor is not drawn, and the horizon's band is darkened as the opening comes (`deck.hush`).
-  pool: { wide: 760, dim: 0.35, colour: [0.9, 0.5, 0.1], shadow: 420, dark: 0.6, go: 30, turn: 1.3, reach: 1500, open: [150, 430], come: 24, seen: 2080, rag: [900, 0.45], deep: 0.33, gold: [1.2, 0.66, 0.15], lip: [0.6, 0.5, 0.35, 2.2], sky: 0.1, pulses: [0.22, 0.52, 0.82], pulse: [1.2, 0.12] },
+  pool: { wide: 760, dim: 0.35, colour: [0.9, 0.5, 0.1], shadow: 420, dark: 0.6, go: 30, turn: 4.2, reach: 1500, open: [150, 340], come: 24, seen: 2080, rag: [900, 0.45], deep: 0.33, gold: [1.2, 0.66, 0.15], lip: [0.84, 0.5, 0.22, 2.2], sky: 0.015, most: 1.6, pulses: [0.22, 0.52, 0.82], pulse: [1.2, 0.12] },
   // wind: the charge, from ARMS to FIRE. The deck turns round the point above the arrow (turn: radians reached at FIRE and held) and opens there on lighter sky (open: the radius at ARMS and at FIRE, px of the deck), its under-side lit blue-white as the charge grows (lit); go: the frames in which the opening gives way to the blown ring at FIRE. flare: at FIRE the under-side is lit hard, as [radius on the deck, strength, frames]. lip and sky: as the pool's, here a hard edge with a thin bright lip. clear: how far from the health bar's box the lip stays, px of a picture 1920 wide; it fades to nothing over as much again.
   wind: { turn: 2.4, open: [900, 2600], lit: [0.75, 1.0, 1.7], go: 12, flare: [3200, 2.6, 3], lip: [0.86, 0.3, 0.1, 3.2], sky: 0.5, clear: 40 },
   // tear: how high the deck stands for what is cut in it. hole: the hole of clear sky over the Submit button from the WALK: its radius, where it stands from the button, the sky seen through it, the light on its rim.
@@ -178,7 +178,8 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
           vec3 cloud = mix(uDayCloud * (0.82 + 0.18 * n), storm, uDusk);
           col = mix(sky, cloud, c) * (1.0 - uDeep);
           float cell = smoothstep(0.45, 0.7, texture2D(uTex, uv * uCell.z + uCell.xy).r);
-          col += uBolt * uFlash * uDusk * (0.1 + c * n * uCellGain * cell);
+          vec3 cells = uBolt * uFlash * uDusk * (0.1 + c * n * uCellGain * cell);
+          col += cells * mix(min(1.0, max(0.0, ${BEYOND.deck.most.toFixed(2)} - max(col.r, max(col.g, col.b))) / max(cells.b, 0.001)), 1.0, uFlared);
           vec2 ring = normalize(d.xy + vec2(0.00001)) * (uSmoke.y + h * 0.12);
           float stem = texture2D(uTex, ring + 0.5).r * 0.7 + texture2D(uTex, ring * 2.7 + 0.5).g * 0.3;
           float puff = texture2D(uTex, ring * 3.0 + vec2(0.0, h * 2.0 - uTime * 0.02)).g;
@@ -196,9 +197,10 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
           float open2 = uTurn.w * (1.0 - smoothstep(uTurn.z * uLip.x, uTurn.z, shaped));
           float lip = (mix(br, shaped, step(1.5, uLip.w)) - uTurn.z) / (uTurn.z * uLip.z);
           vec2 on = vec2(gl_FragCoord.x, uHigh.y - gl_FragCoord.y) / uHigh.x;
-          float offBar = 1.0 - smoothstep(uBarBox.x - uBarBox.w, uBarBox.x, on.x) * (1.0 - smoothstep(uBarBox.y, uBarBox.y + uBarBox.w, on.x)) * (1.0 - smoothstep(uBarBox.z, uBarBox.z + uBarBox.w, on.y));
-          col = mix(col, (uSeenAt > 0.0 ? uBlowSky * 2.0 : uGap * 2.0) + uGold * uOpenSky, open2);
-          col += uGold * uTurn.w * (exp(-lip * lip) * uLip.w * offBar * (0.3 + 0.7 * edge) + 0.5 * exp(-br / (uTurn.y * 0.8)) * c * (0.4 + 0.6 * n)) * (1.0 - open2);
+          float offBar = uSeenAt > 0.0 ? 1.0 : 1.0 - smoothstep(uBarBox.x - uBarBox.w, uBarBox.x, on.x) * (1.0 - smoothstep(uBarBox.y, uBarBox.y + uBarBox.w, on.x)) * (1.0 - smoothstep(uBarBox.z, uBarBox.z + uBarBox.w, on.y));
+          col = mix(col, (uSeenAt > 0.0 ? uBlowSky * 1.2 : uGap * 2.0) + uGold * uOpenSky, open2);
+          vec3 warmed = uGold * uTurn.w * ((uSeenAt > 0.0 ? smoothstep(-0.6, 0.0, lip) * exp(-max(lip, 0.0)) * (0.15 + 0.85 * smoothstep(0.3, 0.62, n)) : exp(-lip * lip) * (0.3 + 0.7 * edge)) * uLip.w * offBar + 0.5 * exp(-br / (uTurn.y * 0.8)) * c * (0.4 + 0.6 * n)) * (1.0 - open2);
+          col += warmed * (uSeenAt > 0.0 ? min(1.0, max(0.0, ${BEYOND.pool.most.toFixed(2)} - max(col.r, max(col.g, col.b))) / max(warmed.r, 0.001)) : 1.0);
           col = mix(col, uBlowSky * (1.0 + 2.0 * near), inside);
           col = mix(col, col * 0.45, bank * (1.0 - exp(-max(band, 0.0) / 0.7)));
           col += uBlowRim * rimK * (0.2 + 0.8 * smoothstep(0.32, 0.62, n)) + uBolt * uBreak * exp(-band * band / 9.0) * c * n * uCellGain * cell;
@@ -557,7 +559,9 @@ export function boltOf(frame: number | null, view: BossView): Strike {
     if (f < 0) return
     let v = Math.exp(-f / SCENE.fps / b.dies)
     if (f >= b.again[0]) v = Math.max(v, b.again[1] * Math.exp(-(f - b.again[0]) / SCENE.fps / b.dies))
-    if (v > k) { k = v; n = i; d = f }
+    const held = s.near === true && f < b.lives
+    if (held) v = clamp(1 - (f - b.near.lit[0] + 1) / b.near.lit[1])
+    if (v > k || held) { k = v; n = i; d = f }
   })
   if (n < 0 || (k < 0.02 && d >= b.lives)) return NO_STRIKE
   const body = view.boss.form > 0.5 && !((view.boss.gone ?? 0) >= 1)
@@ -918,7 +922,8 @@ export function makeBeyond(seed: number): Beyond {
     const lean = ARENA.pillar.high > 0 ? called.z * (1 - lowK) : 0
     const flash = { k: called.k, x: called.x + ARENA.leanX * lean, y: called.y - ARENA.lean * lean }
     const dusk = roomLightNow()
-    setRoomStroke(flash.k * (low > BEYOND.bolt.low ? (called.n >= BEYOND.bolt.at.length && called.live ? BEYOND.bolt.near.room : BEYOND.deck.wide) : 1))
+    const beside = called.n >= BEYOND.bolt.at.length && called.live && low > BEYOND.bolt.low
+    setRoomStroke(flash.k * (low > BEYOND.bolt.low ? (beside ? BEYOND.bolt.near.room : BEYOND.deck.wide) : 1))
     object.visible = true
 
     skyMat.uniforms.uK!.value = 0.2 + 0.8 * room.beam
@@ -1031,9 +1036,15 @@ export function makeBeyond(seed: number): Beyond {
     plateLit.uLitK.value = room.beam * dusk * (BEYOND.skirt.cold + (1 - BEYOND.skirt.cold) * fire)
     plateLit.uHazeK.value = dusk
     plates.visible = !platesOut(frame)
-    const rimK = roomRimNow()
-    rim.visible = rimK > 0
-    if (rim.visible) {
+    const rimK = roomRimNow(), lash = beside ? flash.k : 0
+    rim.visible = rimK > 0 || lash > 0
+    if (rim.visible && lash > 0) {
+      const far = Math.hypot(flash.x - view.arrow.x, flash.y - view.arrow.y) || 1
+      const from = { x: ((flash.x - view.arrow.x) / far) * Math.cos(BEYOND.bolt.near.high), y: ((view.arrow.y - flash.y) / far) * Math.cos(BEYOND.bolt.near.high) }
+      rim.intensity = lash * BEYOND.bolt.near.rim
+      object.worldToLocal(rim.target.position.set(0, 0, 0))
+      object.worldToLocal(rim.position.set(from.x, from.y, Math.sin(BEYOND.bolt.near.high)).multiplyScalar(1000))
+    } else if (rim.visible) {
       const shot = frame === null ? null : sceneShot(Math.floor(frame), frame, toWorld(view.arrow.x, view.arrow.y, 0), toWorld(view.boss.x, view.boss.y, 0))
       const way = shot ? Math.atan2(shot.pose.target[1] - shot.pose.eye[1], shot.pose.target[0] - shot.pose.eye[0]) + ROOM.rim.side : BEYOND.deck.toward
       rim.intensity = rimK * ROOM.rim.strength
@@ -1056,9 +1067,10 @@ export function makeBeyond(seed: number): Beyond {
     const hx = (struck ? flash.x : view.arrow.x) - PAGE.w / 2, hy = PAGE.h / 2 - (struck ? flash.y : view.arrow.y)
     veilMat.uniforms.uFrom!.value.set((flash.x - PAGE.w / 2) / (PAGE.w / 2), (PAGE.h / 2 - flash.y) / (PAGE.h / 2))
 
-    shadows.visible = dusk > 0.02 && seen > 0.004 && (struck || gold)
+    const thrown = beside && struck ? 1 : seen
+    shadows.visible = dusk > 0.02 && thrown > 0.004 && (struck || gold)
     if (shadows.visible) {
-      shadowMat.uniforms.uK!.value = (struck ? BEYOND.flash.dark * Math.min(1, flash.k * 1.4) * Math.min(1, dusk * 2) : po.dark * power) * seen
+      shadowMat.uniforms.uK!.value = (struck ? BEYOND.flash.dark * Math.min(1, flash.k * 1.4) * Math.min(1, dusk * 2) : po.dark * power) * thrown
       const long = struck ? BEYOND.flash.shadow : po.shadow * power
       const fl = BEYOND.flash
       let n = 0
@@ -1083,6 +1095,7 @@ export function makeBeyond(seed: number): Beyond {
         lay((b.x0 + b.x1) / 2 - PAGE.w / 2, PAGE.h / 2 - (b.y0 + b.y1) / 2, Math.max(fl.wide, Math.min(w, h) / 2 + Math.abs(w - h) / 4), long)
       }
       if (view.boss.form > 0.5 && view.boss.health > 0) lay(view.boss.x - PAGE.w / 2, PAGE.h / 2 - view.boss.y, 95, long * 0.8)
+      if (beside && struck) lay(view.arrow.x - PAGE.w / 2, PAGE.h / 2 - view.arrow.y, BEYOND.bolt.near.own, long)
       shadowGeo.setDrawRange(0, n * 6)
       shadowGeo.attributes.position!.needsUpdate = true
       shadowGeo.attributes.aDark!.needsUpdate = true
