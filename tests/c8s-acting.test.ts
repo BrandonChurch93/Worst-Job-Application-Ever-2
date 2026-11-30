@@ -107,12 +107,30 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
       expect(n.pale).toBeLessThanOrEqual(CAP.pale)
     }
   })
-  it('carries gold from the power-up to the fall and none before', () => {
+  it('carries gold from the power-up to the fall; before it only the ember that catches on MUSIC and grows into it', () => {
     const w = (f: number) => woundsOf(frame(f), actOf(marks(f)))
-    expect(w(CUES.POWERUP - 1).gold).toBe(0)
+    expect(w(CUES.MUSIC).gold).toBe(0)
+    expect(w(CUES.POWERUP - 1).gold).toBeLessThan(0.41)
+    expect(w(CUES.POWERUP - 1).gold).toBeGreaterThan(0.3)
+    expect(w(CUES.HOLD).heat).toBeGreaterThan(0.2)
+    expect(w(CUES.MUSIC - 6).heat).toBe(0)
+    expect(w(CUES.MUSIC + 20).heat).toBeGreaterThan(0.1)
+    expect(w(CUES.POWERUP - 1).heat).toBeGreaterThan(0.6)
     expect(w(CUES.ROUND2).gold).toBe(1)
     expect(w(CUES.VOLLEY).gold).toBeGreaterThan(0.7)
     expect(w(CUES.DOWN).gold).toBe(0)
+  })
+  it('crawls in five pulls that reach and bunch, slips back on the third, and sags where it stops', () => {
+    const up = at('CRAWL') + 0.33 + 0.14 + 0.9 + 0.4
+    const end = at('HOLD') + 0.2
+    const o = (share: number) => actOf({ t: up + (end - up) * share })
+    const { flat, stop } = lostPlaces()
+    const gone = (share: number): number => Math.hypot(o(share).cx - flat[0], o(share).cy - flat[1]) / Math.hypot(stop[0] - flat[0], stop[1] - flat[1])
+    expect(o(0.08).squash).toBeGreaterThan(1.1)
+    expect(o(0.15).squash).toBeLessThan(0.87)
+    expect(gone(0.55)).toBeGreaterThan(gone(0.6) + 0.05)
+    expect(gone(1)).toBeCloseTo(1, 6)
+    expect(actOf({ t: end + 0.4 }).squash).toBeLessThan(0.85)
   })
   it('has a mood for every second of the fight and none outside it', () => {
     expect(moodAt(at('ROUND1') - 0.1)).toBe(null)

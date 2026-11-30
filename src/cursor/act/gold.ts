@@ -96,7 +96,9 @@ export function makeGold(): Gold {
       streak.position.y = -(CENTRE[0] * Math.sin(a) + CENTRE[1] * Math.cos(a))
       streak.rotation.set(0, 0, Math.atan2(-s[1], s[0]))
       streak.scale.set(long, GOLD.streak, 1)
-      streakStuff.uniforms.uK!.value = Math.min(1, long / 60) * gold
+      streakStuff.uniforms.uK!.value = Math.min(1, long / 60) * k
+      streakStuff.uniforms.uA!.value.copy(rimMade.uniforms.uA!.value)
+      streakStuff.uniforms.uB!.value.copy(rimMade.uniforms.uB!.value)
     },
     dispose() {
       sheet.dispose()
