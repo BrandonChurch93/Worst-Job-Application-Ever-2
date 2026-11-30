@@ -33,9 +33,12 @@ describe('the furrow of the finishing blast', () => {
       }
       // No cut before the beam's root; shallow where the arrow walks to the button, full depth well past it.
       expect(s.d).toBeGreaterThanOrEqual(full.root - 1e-6)
-      if (s.d < full.hit + FURROW.past) expect(s.k).toBeLessThanOrEqual(FURROW.shallow + 1e-6)
-      if (s.d > full.hit + FURROW.past + FURROW.ramp) expect(s.k).toBe(1)
+      // A ramp, not a step: near nothing at the root, three tenths at the button, full depth `ramp` px past it.
+      if (s.d <= full.hit) expect(s.k).toBeLessThanOrEqual(FURROW.shallow + 1e-6)
+      if (s.d >= full.hit + FURROW.ramp) expect(s.k).toBe(1)
     }
+    expect(line[0]!.k).toBeLessThan(0.1)
+    for (let i = 1; i < line.length; i++) { expect(line[i]!.k).toBeGreaterThanOrEqual(line[i - 1]!.k); expect(line[i]!.k - line[i - 1]!.k).toBeLessThan(0.1) }
     // It runs on to the edge of the page.
     const last = page(line[line.length - 1]!)
     expect(Math.min(last.x, PAGE.w - last.x, last.y, PAGE.h - last.y)).toBeLessThan(FURROW.step * 2)

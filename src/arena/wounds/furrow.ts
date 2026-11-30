@@ -14,16 +14,15 @@ export const FURROW = {
   // px from one step of the furrow to the next.
   step: 16,
   // The cut begins at the beam's root, where the tube first lies in the floor (the Builder, 10:40 AM MT: after GONE the trench stays, the Submit button at its end).
-  // Up to this far past the middle of the button it is shallow, this share of the beam's depth: there the arrow walks to the button afterwards. Past it the furrow comes down to its full depth.
-  past: 96, shallow: 0.3,
-  // Over this many px from its start the furrow comes down to its full depth, and its plates come up to their full height.
-  ramp: 150,
+  // A ramp, not a step (the Builder, 11:26 AM MT): near nothing at the root, this share of the beam's depth at the button (there the arrow walks afterwards), then full depth over `ramp` px past the button, and full to the far wall.
+  shallow: 0.3,
+  ramp: 200,
   // The bed: seconds it cools in once the beam is gone, and the share of its heat it keeps (orange at GONE, dark red by PRESS).
-  cool: 2.4, kept: 0.1,
+  cool: 0.8, kept: 0.08,
   // The char beyond the cut on each side, as a share of its half width; the molten patches on the lips cool in `lipCool` seconds from the cut.
-  char: 1.34, soot: 1.9, lipCool: 9, lipKept: 0.16,
+  char: 1.34, soot: 1.9, lipCool: 2.2, lipKept: 0.08,
   // The plates peeled up along both lips, like a ploughed furrow: one every `every` px on each side; how high the raised edge stands, px; how far tipped, radians; how wide and thick; the frames after the head passes at which one comes up; the px from the furrow's start over which they come up to their height.
-  plate: { every: 46, high: [40, 120], tip: [0.55, 1.05], wide: [44, 96], thick: [9, 15], late: [0, 5], gap: 6, grow: 64 },
+  plate: { every: 32, high: [40, 120], tip: [0.55, 1.05], wide: [50, 110], thick: [9, 15], late: [0, 5], gap: 6, grow: 64 },
   // The bow wave: plates in front of the hands that lift and fly out to both sides with the beam's head over its first `frames` frames: how many, their size, how far out, how high, the seconds in the air.
   bow: { frames: 12, count: 34, size: [46, 104], out: [150, 420], high: [120, 300], air: [0.5, 0.9] },
   // A chunk thrown off every `every` frames while the beam burns: size, how far out from the lip, how high, seconds in the air. near: the share of them thrown from the first `nearBy` px past the beam's root, where the film's low lens looks.
@@ -36,7 +35,7 @@ export const FURROW = {
   // Nothing thrown comes to rest within this many px of the line the arrow walks from its stand to the button.
   lane: 84,
   // The molten shoulder: the cut's lip lies at this share of the beam's half width, so its glowing slope shows on both sides of the beam. wob: how far the lip wanders, as a share. nose: px over which the cut widens from a point at the beam's root.
-  shoulder: 1.42, wob: 0.13, nose: 90,
+  shoulder: 1.7, wob: 0.13, nose: 90,
   sweep: 1.6
 } as const
 
@@ -57,7 +56,7 @@ function lay(): void {
   const first = finishBeamAt(CUE.FIRE + 12) ?? finishBeamAt(CUE.FIRE)
   if (!first) return
   const end = beamEnd()
-  const from = first.root, deepFrom = first.hit + FURROW.past
+  const from = first.root, hit = first.hit
   // (The scorch begins half way down the root: there the tube is not in the floor yet, but its heat is.)
   for (let d = Math.min(first.root * 0.5, from); d < 2600; d += FURROW.step) {
     // The frame the head's front passes this step.
@@ -81,7 +80,7 @@ function lay(): void {
     // Arena frame: y up. Along the beam (tx, ty), across it (nx, ny).
     const r: Rut = { d, x: lx(px), y: ly(py), tx: ux, ty: -uy, nx: uy, ny: ux, half: half + (hi - lo) / 2, deep, born, k: 1 }
     if (d < from) { scorched.push(r); continue }
-    r.k = Math.min(1, (d - from + FURROW.step) / FURROW.ramp) * (FURROW.shallow + (1 - FURROW.shallow) * Math.min(1, Math.max(0, (d - deepFrom) / FURROW.ramp)))
+    r.k = d < hit ? Math.min(FURROW.shallow, (FURROW.shallow * (d - from + FURROW.step * 0.25)) / Math.max(1, hit - from)) : FURROW.shallow + (1 - FURROW.shallow) * Math.min(1, (d - hit) / FURROW.ramp)
     ruts.push(r)
   }
 }
@@ -123,7 +122,7 @@ export function furrowPlates(): Wedge[] {
     for (const side of [-1, 1]) {
       if ((i + (side > 0 ? each >> 1 : 0)) % each !== 0) continue
       const id = i * 2 + (side > 0 ? 1 : 0)
-      if (h(id, 1) < 0.14) continue
+      if (h(id, 1) < 0.06) continue
       const tip = span(P.tip, h(id, 2)), high = span(P.high, h(id, 3)) * Math.min(1, (s.d - line[0]!.d + FURROW.step) / P.grow)
       const long = Math.max(24, high / Math.sin(tip)), wide = span(P.wide, h(id, 4)), thick = span(P.thick, h(id, 5))
       const ox = side * s.nx, oy = side * s.ny

@@ -81,11 +81,13 @@ void main() {
   // The finishing blast's furrow. vAmp.x: the film frame the beam goes out; vAmp.y: the seconds the bed cools in after it.
   // While the beam burns the bed is white-hot; then orange, cooling to a dull red under a broken black crust.
   float since = ( uFrame - vAmp.x ) / 60.0;
-  float left = since < 0.0 ? 1.0 : vD.w + ( 1.0 - vD.w ) * exp( -since / vAmp.y );
+  // (The Builder, 11:26 AM MT: depth before glow. Brightest in the 30 frames after the beam, a dull red crust with thin glowing veins by two and a half seconds; never a flat orange fill.)
+  float left = since < 0.0 ? 1.0 : vD.w + ( 1.0 - vD.w ) * exp( -max( 0.0, since - 0.5 ) / vAmp.y );
   float plates = 0.6 * wNoise( vP * 0.045 ) + 0.4 * wNoise( vP * 0.13 + 7.0 );
-  float joint = 1.0 - smoothstep( 0.0, 0.1 + 0.25 * left, abs( plates - 0.5 ) );
-  tBed = since < 0.0 ? 1.0 : left * ( 0.3 + 0.5 * smoothstep( 0.35, 0.8, crust ) ) + ( 0.25 + 0.6 * left ) * joint;
-  tWall = since < 0.0 ? 0.95 : 0.12 + 0.62 * left;
+  float joint = 1.0 - smoothstep( 0.0, 0.03 + 0.3 * left * left, abs( plates - 0.5 ) );
+  tBed = since < 0.0 ? 1.0 : left * left * ( 0.25 + 0.5 * smoothstep( 0.35, 0.8, crust ) ) + ( 0.34 + 0.56 * left ) * joint;
+  tWall = since < 0.0 ? 0.95 : 0.8 * left * left;
+  wallLight = since < 0.0 ? 1.0 : smoothstep( 0.1, 0.6, left );
 #endif
 #else
   float c = cos( vD.x ), s = sin( vD.x );
@@ -107,14 +109,27 @@ void main() {
   float wallLight = 0.3 + 0.7 * heat;
 #endif
   // The wall: a thin pale lip where the page's ceramic broke, then the dark under it, lit by the room on one side and, low down, by its own bed.
-#ifdef TRENCH
+#ifdef FURROW
+  vec3 lipCol = vec3( 0.8, 0.77, 0.72 );
+#elif defined( TRENCH )
   vec3 lipCol = vec3( 0.2, 0.175, 0.155 );
 #else
   vec3 lipCol = vec3( 0.56, 0.55, 0.53 );
 #endif
+#ifdef FURROW
+  // Two walls of broken ceramic: the one that faces the room's light pale, the other in shade, both darker toward the bed, with the layers of the floor showing.
+  float layer = 0.8 + 0.2 * step( 0.5, fract( vS.x * 7.0 + 0.6 * wNoise( vP * 0.09 ) ) );
+  vec3 wall = mix( lipCol, vec3( 0.6, 0.56, 0.5 ) * layer * ( 1.0 - 0.6 * smoothstep( 0.1, 0.9, vS.x ) ), smoothstep( 0.0, 0.1, vS.x ) ) * vS.y * vS.y * grain * ( 0.35 + 0.65 * uDim );
+#else
   vec3 wall = mix( lipCol, vec3( 0.15, 0.13, 0.12 ) * 0.6, smoothstep( 0.0, 0.16, vS.x ) ) * vS.y * grain * uDim;
+#endif
   wall += wLava( tWall ) * wallLight * smoothstep( 0.12, 0.9, vS.x ) * ( 0.5 + 0.5 * uNight );
-  vec3 col = mix( wall, wLava( tBed ) * ( 1.0 + 0.5 * uNight ), bed );
+  vec3 floorCol = wLava( tBed ) * ( 1.0 + 0.5 * uNight );
+#ifdef FURROW
+  // The crust itself: dark broken plates, in the shade of the near wall on that side.
+  floorCol += vec3( 0.1, 0.085, 0.075 ) * ( 0.3 + 1.2 * plates ) * clamp( 1.5 * vS.y - 0.25, 0.2, 1.2 ) * ( 0.35 + 0.65 * uDim ) * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
+#endif
+  vec3 col = mix( wall, floorCol, bed );
 #ifdef FURROW
   // White-hot, but not one flat white: the melt shows its grain (no white-outs).
   col = mix( col, vec3( 2.3, 2.0, 1.45 ) * ( 0.62 + 0.38 * smoothstep( 0.25, 0.75, crust ) ), bed * ( 1.0 - smoothstep( -0.05, 0.3, since ) ) );

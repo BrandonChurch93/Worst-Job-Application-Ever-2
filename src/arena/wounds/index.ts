@@ -371,7 +371,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   // The finishing blast's furrow (furrow.ts): cut as the beam's head passes, as wide as the beam.
   {
     const F = FURROW, line = furrow(), before = furrowScorch(), end = beamEnd()
-    const S = F.shoulder, cross = [-S, -1.02, -0.6, 0, 0.6, 1.02, S], drop = [0, 0.45, 0.85, 1, 0.85, 0.45, 0], light = [0.42, 0.42, 0.42, 0.5, 0.85, 0.85, 0.85]
+    const S = F.shoulder, cross = [-S, -1.02, -0.6, 0, 0.6, 1.02, S], drop = [0, 0.6, 0.9, 1, 0.9, 0.6, 0], light = [0.3, 0.34, 0.4, 0.7, 1.1, 1.3, 1.3]
     // Across the cut at step n: the lips wander, the inner corners follow them by the same share.
     const at = (n: number, j: number): number => cross[j]! * lipAt(n, Math.sign(cross[j]!))
     // The floor before the cut, from the beam's root to the button: scorched black, not cut.
@@ -415,7 +415,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
         const far = (S + 0.02 + 0.2 * h(i, side, 522))
         band(marks, run.map((s, n) => ({ x: s.x + side * s.nx * s.half * far * lipAt(i + n, side), y: s.y + side * s.ny * s.half * far * lipAt(i + n, side), w: (26 + 30 * h(i + n, side, 523)) * Math.sin((Math.PI * (n + 0.5)) / run.length), a: 1 })), 0.34, 1, [0.05, 0.03, 0.025, 1], [born, F.lipCool, 3, F.lipKept], true)
       }
-      band(glow, run.map((s) => ({ x: s.x, y: s.y, w: s.half * 4.4 })), 0.5, 1, [1, 1, 1, 0.5], [born, F.lipCool, 2, 0.06], true)
+      band(glow, run.map((s) => ({ x: s.x, y: s.y, w: s.half * 4.4 })), 0.5, 1, [1, 1, 1, 0.4], [born, (end - born) / fps + 0.6, 2, 0], true)
     }
     // The flash of each burst on the floor round it.
     for (const b of furrowBursts()) band(glow, [-1, 0, 1].map((t) => ({ x: b.at.x + b.at.tx * t * 130, y: b.at.y + b.at.ty * t * 130, w: 300 * (1 - 0.5 * Math.abs(t)) })), 0.5, 1, [1, 1, 1, 0.4], [b.frame, 0.3, 2, 0], true)
