@@ -483,6 +483,7 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
       }
     }
 
+    if ((faded?.shards ?? 0) >= 1) nShards = nSplinters = 0
     for (const [mesh, n] of [[rubble, nRubble], [shards, nShards], [splinters, nSplinters], [sparks, nSparks], [flashes, nFlash], [smoke, nSmoke]] as [THREE.InstancedMesh, number][]) {
       mesh.visible = n > 0
       mesh.count = n
