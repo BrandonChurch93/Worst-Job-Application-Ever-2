@@ -1,9 +1,14 @@
+import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { stepHz } from '../src/config'
 import { PANES, PILLARS } from '../src/arena/layout'
 import { CursorBody } from '../src/cursor/body'
-import { actOf, at, caught, CAP, CENTRE, directed, filmed, firstThrow, FLATTENED, hurlOf, lostPlaces, moodAt, PLACES, restAfter, thirdEnds, thirdThrow, woundsOf, type Marks } from '../src/cursor/act/pain'
+import { actOf, at, caught, CAP, CENTRE, directed, filmed, firstThrow, FLATTENED, hurlOf, lostPlaces, lyingHigh, lyingSpin, lyingTip, moodAt, PLACES, restAfter, thirdEnds, thirdThrow, woundsOf, type Marks } from '../src/cursor/act/pain'
 import { sweepAngleAt } from '../src/boss/film/breaks'
+import { arrowAt } from '../src/boss/film/path'
+import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
+import { powerFoot, powerHigh, SCALE } from '../src/boss/finish/acting'
+import { STAND, feetFor } from '../src/cursor/stand/rig'
 import { CUE as CUES, SAID, SCENE } from '../src/boss/film/cues'
 import { lookOf } from '../src/cursor/look'
 
@@ -174,5 +179,29 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     c.step({ x: A[0], y: A[1] }, emit, false)
     expect(c.pose().pain).toBeUndefined()
     expect(Math.hypot(c.pose().x - A[0], c.pose().y - A[1])).toBeLessThan(1)
+  })
+  it('lies where the figure gets up from: the lying tip and the lying spin give back the place it stopped', () => {
+    const tip = lyingTip()
+    const a = lyingSpin()
+    const stop = lostPlaces().stop
+    expect(tip[0] + CENTRE[0] * Math.cos(a) - CENTRE[1] * Math.sin(a)).toBeCloseTo(stop[0], 3)
+    expect(tip[1] + CENTRE[0] * Math.sin(a) + CENTRE[1] * Math.cos(a)).toBeCloseTo(stop[1], 3)
+    expect(lyingHigh()).toBeGreaterThan(0)
+  })
+  it('names the foot and the height of the power-up\'s column: the feet of the standing figure, three figure heights at the last pulse', () => {
+    const feet = feetFor(arrowAt(CUES.POWERUP + 10)!)
+    expect(Math.hypot(powerFoot().x - feet.x, powerFoot().y - feet.y)).toBeLessThan(0.1)
+    const one = STAND.tip[1] * SCALE * POWER_AURA.card
+    expect(powerHigh(CUES.POWERUP - 5)).toBe(0)
+    expect(powerHigh(POWER_PULSES[2] + 12)).toBeGreaterThan(2.9 * one)
+    expect(powerHigh(POWER_BURST + 2)).toBeCloseTo(2 * POWER_AURA.tall[0] * one, 3)
+    expect(powerHigh(CUES.ROUND2 + POWER_AURA.ends)).toBe(0)
+  })
+
+  it('hangs the fight\'s drawing in the finish group and feeds it the film frame, null when the figure is not up', () => {
+    const text = fs.readFileSync('src/boss/finish/index.ts', 'utf8')
+    expect(text).toContain('object.add(stand.object, fx.object, quake.object, fight.object)')
+    expect(text).toContain('fight.pose(s.up ? filmFrameNow() : null)')
+    expect(text).toContain('fight.dispose()')
   })
 })

@@ -31,6 +31,8 @@ export const SWEEP = { from: 343, turn: 245, reach: 590, near: 130, wide: 24, to
 export const SLAM = { rear: 12, ring: 6, crater: 52, reach: 190, apart: 80 } as const
 export const THROW = { pane: 0, y: 527, pillar: 18, near: 290 } as const
 export const STRUCK = { dent: 100 } as const
+export const FELL = { x: 829, y: 544, r: 65 } as const
+export const BARREL = { shearAt: CUE.FALL + 4, landAt: CUE.DOWN - 3, blend: 8, ahead: 40, mount: 159, land: [1196, 427], rest: [1260, 400], yaw: -0.35, swing: 0.25, low: 30, high: 190, hop: 40, hops: 14, skid: 30, turns: 1, rock: 0.18, nose: 0.034, roll: 0.6, half: 220, wide: 30, mark: 26, sparks: [0.9, 0.7, 0.35] } as const
 export const SPLIT = { x: 392, y: 451, gun: 0, land: 2, step: 62, pit: 26, hit: 1.6, edge: 24, fire: 1, grow: 4 } as const
 export const SPLIT_AT = CUE.ROUND2 + SPLIT.fire + SPLIT.grow
 
@@ -174,7 +176,8 @@ function rows(): Row[] {
   }
   const mid = SLABS.findIndex((s) => s.id === 'middle')
   out.push({ thing: 'slab', arena: 'slab.middle', index: mid, cue: 'FALL', frame: CUE.FALL, how: 'blown', x: HOME.x, y: HOME.y, fromX: HOME.x, fromY: HOME.y, r: 0 })
-  out.push({ thing: 'crater', arena: 'fall.0', index: out.length, cue: 'DOWN', frame: CUE.DOWN, how: 'blown', x: HOME.x, y: HOME.y, fromX: HOME.x, fromY: HOME.y, r: STRUCK.dent })
+  out.push({ thing: 'crater', arena: 'fall.0', index: out.length, cue: 'DOWN', frame: CUE.DOWN, how: 'blown', x: FELL.x, y: FELL.y, fromX: HOME.x, fromY: HOME.y, r: FELL.r })
+  out.push({ thing: 'crater', arena: 'barrel.0', index: out.length, cue: 'DOWN', frame: BARREL.landAt, how: 'blown', x: BARREL.land[0], y: BARREL.land[1], fromX: FELL.x, fromY: FELL.y, r: BARREL.mark })
   return out
 }
 

@@ -2,9 +2,12 @@ import * as THREE from 'three'
 import { slabAt, slabMatrix } from '../../arena/lava/slabs'
 import { hash01 } from '../../core/random'
 import { roomLightNow } from '../../arena/roomlight'
-import { SHOCK, shockAt } from '../film/act'
+import { SHOCK, bossTurnAt, shockAt } from '../film/act'
 import { FILM_BREAKS, SLAM, SPLIT, SPLIT_AT, splitShot } from '../film/breaks'
 import { CUE, SCENE } from '../film/cues'
+import { BODY, hullPointAt } from '../film/top'
+import { CANNON } from './numbers'
+import { K } from './pose'
 import { SOLID } from '../tune'
 import { band, lay, order, quad, soft, star, underBar } from './draw'
 
@@ -24,7 +27,7 @@ export const MARK = {
     ember: [[0, 1, 0.62, 0.2, 1], [0.22, 1, 0.36, 0.05, 0.7], [0.5, 0.7, 0.1, 0.02, 0]],
     chips: { count: 70, sparks: 40, size: [1.5, 5], spark: [1, 2.5], out: [1.2, 6.5], on: 2.5, up: [7, 18], pull: 0.9, life: 44, glow: [1, 0.55, 0.12] }
   },
-  beams: { span: 0.56, lead: 10, tell: 8, thin: 2, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], mouth: 40, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
+  beams: { span: 0.56, lead: 10, tell: 8, thin: 2, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], muzzle: (CANNON.pivotX + CANNON.brake[1]) * K, breech: (CANNON.pivotX + CANNON.breech[0]) * K, bore: (CANNON.z + BODY.risen) * K, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
   shock: {
     segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.9, night: 0.45, ring: [1, 3], haze: { slam: [560, 700], stage2: [330, 440] },
     dust: [[0.9, 0, 0.3, 0.27, 0.24, 0], [0.93, 0.7, 0.34, 0.3, 0.26, 0.35], [0.955, 1, 0.38, 0.33, 0.28, 0.3], [0.975, 0.5, 0.36, 0.3, 0.24, 0.2], [0.99, 0, 0.36, 0.3, 0.24, 0]],
@@ -304,13 +307,15 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       const side = B.sides[i % B.sides.length]!
       const u = Math.min(1, Math.max(0, (since + B.lead) / B.lead))
       const past = Math.min(1, Math.max(0, since / B.pass))
-      const a = Math.atan2(ty - y, tx - x) + side * (B.span * (1 - u) - B.over * past)
+      const fore = Math.cos(Math.atan2(cut.y - 540 + y, cut.x - 960 - x) - bossTurnAt(cut.frame)) > 0
+      const a = fore ? -bossTurnAt(f) : Math.atan2(ty - y, tx - x) + side * (B.span * (1 - u) - B.over * past)
       const dx = Math.cos(a), dy = Math.sin(a)
       const full = since < -B.lead ? B.thin / B.half : Math.max(0, 1 - Math.max(0, since - B.pass) / B.fade)
       const w = B.half * full * (0.85 + 0.3 * hash01(Math.round(f), i, 83))
-      lay(beams[i]!.geometry, x + dx * B.mouth, y + dy * B.mouth, B.high[0], x + dx * B.reach, y + dy * B.reach, B.high[1], w)
-      lay(sheaths[i]!.geometry, x + dx * B.mouth, y + dy * B.mouth, B.high[0], x + dx * B.reach, y + dy * B.reach, B.high[1], w * B.sheath)
-      ends[i]!.position.set(x + dx * B.mouth, y + dy * B.mouth, B.high[0])
+      const from = hullPointAt(f, fore ? B.muzzle : B.breech, 0, B.bore), sx = from[0] - 960, sy = 540 - from[1]
+      lay(beams[i]!.geometry, sx, sy, from[2], sx + dx * B.reach, sy + dy * B.reach, B.high[1], w)
+      lay(sheaths[i]!.geometry, sx, sy, from[2], sx + dx * B.reach, sy + dy * B.reach, B.high[1], w * B.sheath)
+      ends[i]!.position.set(sx, sy, from[2])
       ends[i]!.scale.setScalar(w * B.end * 2)
     })
 

@@ -3,6 +3,7 @@ import { materials } from '../../shell/materials'
 import { studio } from '../../post/studio'
 import { hash01 } from '../../core/random'
 import { underlit } from '../../arena/lava/under'
+import { ROOM } from '../../arena/roomlight'
 
 const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
 
@@ -299,20 +300,20 @@ export const UNDERLIT = { reach: 110, strength: 0.2 } as const
 
 export const bossMetals = (k: LookKit): THREE.MeshPhysicalMaterial[] => [k.hull, k.wing, k.hatch, k.plate, k.plateLight, k.steel, k.under, k.bezel, k.pin]
 export const bossRim = { value: 0 }
-export const RIM = { colour: [0.55, 0.72, 1.0], power: 5, strength: 1.6, flat: [0.3, 0.7], sky: { power: 4, from: [0.1, 0.7], up: 0.55, lean: 0.65, gain: 1, side: 1.75, high: 0.04 } } as const
-export function rimlit<T extends THREE.MeshStandardMaterial>(material: T): T {
+export const RIM = { colour: ROOM.rim.colour, power: 5, strength: 1.6, flat: [0.3, 0.7], sky: { power: 4, from: [0.1, 0.7], up: 0.55, lean: 0.65, gain: 1, side: ROOM.rim.side, high: ROOM.rim.high } } as const
+export function rimlit<T extends THREE.MeshStandardMaterial>(material: T, wide: readonly number[] | null = null): T {
   const before = material.onBeforeCompile
   const key = material.customProgramCacheKey
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer)
     shader.uniforms.bossRim = bossRim
     const c = RIM.colour.map((v) => v.toFixed(4)).join(', ')
-    const S = RIM.sky
+    const S = wide ? { ...RIM.sky, power: wide[0]!, gain: wide[1]! } : RIM.sky
     const way = [Math.cos(S.side) * Math.cos(S.high), Math.sin(S.side) * Math.cos(S.high), Math.sin(S.high)].map((v) => v.toFixed(4))
     const sky = `\t\tvec3 rimFw = -vec3( viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2] );\n\t\tvec2 rimH = normalize( rimFw.xy + vec2( 0.00001, 0.0 ) );\n\t\tvec3 rimL = vec3( ${way[0]} * rimH + ${way[1]} * vec2( -rimH.y, rimH.x ), ${way[2]} );\n\t\tfloat rimSky = pow( rimF, ${S.power.toFixed(1)} ) * smoothstep( ${S.from[0].toFixed(2)}, ${S.from[1].toFixed(2)}, ${S.up.toFixed(2)} * rimW.z + ${S.lean.toFixed(2)} * dot( rimW, rimL ) );\n`
     shader.fragmentShader = 'uniform float bossRim;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\tif ( bossRim > 0.0 ) {\n\t\tvec3 rimN = normalize( normal );\n\t\tfloat rimF = 1.0 - abs( dot( rimN, normalize( vViewPosition ) ) );\n\t\tvec3 rimW = inverseTransformDirection( rimN, viewMatrix );\n\t\tfloat rimK = pow( rimF, ${RIM.power.toFixed(1)} ) * ( 1.0 - smoothstep( ${RIM.flat[0].toFixed(2)}, ${RIM.flat[1].toFixed(2)}, abs( rimW.z ) ) );\n${sky}\t\ttotalEmissiveRadiance += vec3( ${c} ) * bossRim * ( rimK + ${S.gain.toFixed(2)} * rimSky );\n\t}`)
   }
-  material.customProgramCacheKey = () => `${key.call(material)}-boss-rim`
+  material.customProgramCacheKey = () => `${key.call(material)}-boss-rim${wide ? wide.join('-') : ''}`
   return material
 }
 
