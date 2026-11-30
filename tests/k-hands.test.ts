@@ -3,7 +3,7 @@ import { FIRE, beamLead, finishState, type FinishInput } from '../src/boss/finis
 import fs from 'node:fs'
 import * as THREE from 'three'
 import { ARM, makeArms } from '../src/cursor/act/arms'
-import { POSES, jawOf, mixPose, palmsAt, reachOf, toPage } from '../src/cursor/stand/rig'
+import { POSES, STAND, jawOf, mixPose, palmsAt, reachOf, toPage } from '../src/cursor/stand/rig'
 
 const M = { arms: 0, charge: 0.1, thrust: 3.68, fire: 4.13, end: 6.26 }
 const at = (time: number): FinishInput => ({ time, arrow: { x: 520, y: 500 }, marks: M, target: { x: 960, y: 650 }, charge: Math.min(1, Math.max(0, (time - M.charge) / (M.fire - M.charge - 0.3))), shot: 1 })
@@ -123,14 +123,30 @@ describe('the two hands of the standing arrow as one jaw', () => {
     expect(fs.readFileSync('src/boss/finish/fx.ts', 'utf8')).toContain('flames.visible = glow.visible && out > 0.06 && !(fx.beam && fx.lens && backOf(p, fx.lens.eye))')
   })
 
-  it('holds the hands as looked up: curled round the ball in the charge; at the fire open as a jaw, the upper fingers up, the lower down, both bent as claws as much as in the charge, both palms square to the target', () => {
+  it('holds the hands as looked up: curled round the ball in the charge; at the fire open as a jaw, the upper fingers up, the lower down, both bent as claws as much as in the charge, both palms square to the target, and the whole jaw rolled about the line of the beam only once the beam is out', () => {
     for (const p of [POSES.charge0, POSES.charge1]) expect(jawOf(p)!.claw).toBeCloseTo(1, 9)
     const fire = jawOf(POSES.fire)!
     expect(fire.claw).toBeCloseTo(1, 9)
-    expect(fire.along[0][1]).toBeGreaterThan(0.95)
+    const aim = jawOf(POSES.aim)!
+    expect(aim.hold).toBeLessThan(STAND.roll[0])
+    expect(aim.along[0][1]).toBeGreaterThan(0.95)
+    expect(aim.along[1][0]).toBeLessThan(0.4)
+    expect(aim.along[1][1]).toBeLessThan(-0.9)
+    for (const v of [...aim.back, ...aim.along]) expect(Math.abs(v[2])).toBeLessThan(1e-9)
+    expect(STAND.roll[1]).toBeLessThan(1)
+    expect(STAND.roll[2]).toBeGreaterThan(0.25)
+    expect(STAND.roll[2]).toBeLessThan(0.7)
+    expect(fire.along[0][1]).toBeGreaterThan(0.95 * Math.cos(STAND.roll[2]))
     expect(fire.along[1][0]).toBeLessThan(0.3)
-    expect(fire.along[1][1]).toBeLessThan(-0.95)
-    for (const v of [...fire.back, ...fire.along]) expect(Math.abs(v[2])).toBeLessThan(1e-9)
+    expect(fire.along[1][1]).toBeLessThan(-0.95 * Math.cos(STAND.roll[2]))
+    expect(Math.atan2(fire.along[0][2], fire.along[0][1])).toBeCloseTo(STAND.roll[2], 9)
+    expect(fire.along[0][2]).toBeGreaterThan(0.3)
+    expect(fire.along[1][2]).toBeLessThan(-0.3)
+    for (const i of [0, 1] as const) {
+      expect(Math.hypot(...fire.along[i])).toBeCloseTo(1, 9)
+      expect(Math.hypot(...fire.back[i])).toBeCloseTo(1, 9)
+      expect(fire.along[i][0] * fire.back[i][0] + fire.along[i][1] * fire.back[i][1] + fire.along[i][2] * fire.back[i][2]).toBeCloseTo(0, 9)
+    }
     expect(Math.hypot(fire.wrists[0][0] - fire.wrists[1][0], fire.wrists[0][1] - fire.wrists[1][1], fire.wrists[0][2] - fire.wrists[1][2])).toBeLessThanOrEqual(3)
     expect(fire.back[0][0]).toBeLessThan(-0.7)
     expect(fire.face).toEqual([1, 0, 0])
