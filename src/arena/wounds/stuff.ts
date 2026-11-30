@@ -171,9 +171,9 @@ void main() {
   if ( vLife.z > 2.5 ) {
     // A molten patch: a ragged outline, red at its edge, yellow at its heart, by day as well.
     // It is a cluster of lumps, not one streak: fine noise breaks it up from within.
-    float k = vCol.a + 0.6 * ( crust - 0.5 ) + 0.55 * ( wNoise( vP * 0.9 ) - 0.5 );
-    a = smoothstep( 0.22, 0.34, k );
-    melt = heat * ( 0.44 + 1.0 * smoothstep( 0.34, 0.9, k ) );
+    float k = vCol.a + 0.5 * ( crust - 0.5 ) + 0.95 * ( wNoise( vP * 0.31 + 3.0 ) - 0.5 ) + 0.4 * ( wNoise( vP * 0.9 ) - 0.5 );
+    a = smoothstep( 0.3, 0.42, k );
+    melt = heat * ( 0.38 + 0.8 * smoothstep( 0.44, 1.05, k ) );
     dayCap = 0.95;
   }
   vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
