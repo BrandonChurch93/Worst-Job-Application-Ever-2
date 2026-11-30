@@ -200,23 +200,23 @@ export function footAt(i: number, x: number, y: number, yaw: number, o: LookOpti
 }
 
 // Two links from the hip to the ankle. The knee is found in the upright plane through both and then leaned to one side about the line between them, so the leg reads bent from above.
-function legIk(hip: [number, number, number], foot: [number, number, number], lean: number): { knee: [number, number, number]; yaw: number; up: number; yaw2: number; down: number } {
+export function legIk(hip: [number, number, number], foot: [number, number, number], lean: number, A: number = LEG.a, B: number = LEG.b): { knee: [number, number, number]; yaw: number; up: number; yaw2: number; down: number } {
   const ankle: [number, number, number] = [foot[0], foot[1], foot[2] + LEG.ankle]
   const dx = ankle[0] - hip[0]
   const dy = ankle[1] - hip[1]
   const dz = ankle[2] - hip[2]
   const d = Math.max(1, Math.hypot(dx, dy))
   const full = Math.max(1, Math.hypot(d, dz))
-  const D = Math.min(LEG.a + LEG.b - 2, Math.max(Math.abs(LEG.a - LEG.b) + 2, full))
+  const D = Math.min(A + B - 2, Math.max(Math.abs(A - B) + 2, full))
   const ax: [number, number, number] = [dx / full, dy / full, dz / full]
-  const inner = Math.acos(Math.min(1, Math.max(-1, (LEG.a * LEG.a + D * D - LEG.b * LEG.b) / (2 * LEG.a * D))))
+  const inner = Math.acos(Math.min(1, Math.max(-1, (A * A + D * D - B * B) / (2 * A * D))))
   // The upright direction square to the line, and the level one square to both.
   const hx = dx / d
   const hy = dy / d
   const up0: [number, number, number] = [-hx * ax[2], -hy * ax[2], d / full]
   const side: [number, number, number] = [ax[1] * up0[2] - ax[2] * up0[1], ax[2] * up0[0] - ax[0] * up0[2], ax[0] * up0[1] - ax[1] * up0[0]]
-  const along = LEG.a * Math.cos(inner)
-  const off = LEG.a * Math.sin(inner)
+  const along = A * Math.cos(inner)
+  const off = A * Math.sin(inner)
   const c = Math.cos(lean)
   const sn = Math.sin(lean)
   const knee: [number, number, number] = [

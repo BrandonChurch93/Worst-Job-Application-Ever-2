@@ -1,6 +1,7 @@
 // What burns round the standing arrow: the gold flame and its ring on the ground, the ball, the beam, the skid marks, the smoke and the dust.
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 // All of it is drawn from an `Fx` of the acting and the view time: nothing here keeps a clock or draws a random number.
+import { filmFrameNow } from '../film/cues'
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
 import type { Emitter } from '../../real/types'
@@ -632,11 +633,11 @@ export function makeFinishFx(): FinishFx {
         shape.set(1, 1, 0, 0)
       }
       const flick = 0.85 + 0.15 * Math.sin(time * 23) * Math.sin(time * 7.3)
-      light?.({ x: p.x, y: p.y - 26 * big, z: p.ground + 44 * big, colour: GOLD, power: (1.3 * Math.min(1, k) + 2.5 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * flick * out, reach: 620 })
+      light?.({ x: p.x, y: p.y - 26 * big, z: p.ground + 44 * big, colour: GOLD, power: (1.3 * Math.min(1, k) + 2.5 * Math.sin(Math.PI * Math.min(1, fx.burst * 1.6))) * flick * out * (fx.lamp ?? 1), reach: 620 })
     }
 
     const sky = fx.lens ?? fx.sky
-    dusk.visible = sky !== undefined && sky.low > 0.004
+    dusk.visible = sky !== undefined && sky.low > 0.004 && filmFrameNow() === null
     if (sky) {
       duskMat.uniforms.uK!.value = sky.low * (fx.lens ? CAMERA.dusk.finish.k : 1) * room.beam
       duskMat.uniforms.uReach!.value = fx.lens ? CAMERA.dusk.finish.reach : CAMERA.dusk.reach

@@ -1,0 +1,437 @@
+// What the wounds are drawn with: the hole (a body below the floor, seen through its mouth), the flat marks on the floor (soot, cracks, molten edges) and their added light.
+import * as THREE from 'three'
+import { ARENA, PAGE, SLABS, inset } from '../layout'
+
+// What every wound reads for the picture now drawn: the film frame, what is left of the room's light for things that give no light of their own, and how dark the room is (0 day to 1 storm dusk).
+export const now = { frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 } }
+
+// Molten ground by its heat, 0 to 1: a dark crust, dull red, orange, yellow. White is kept for the arrow's beam and the boss's core.
+const LAVA = /* glsl */ `
+vec3 wLava( float t ) {
+  vec3 c = mix( vec3( 0.03, 0.016, 0.012 ), vec3( 0.62, 0.07, 0.012 ), smoothstep( 0.06, 0.3, t ) );
+  c = mix( c, vec3( 1.9, 0.56, 0.05 ), smoothstep( 0.28, 0.62, t ) );
+  return mix( c, vec3( 2.3, 1.05, 0.16 ), smoothstep( 0.62, 1.0, t ) );
+}
+float wHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+float wNoise( vec2 p ) {
+  vec2 i = floor( p ), f = fract( p );
+  f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( wHash( i ), wHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( wHash( i + vec2( 0.0, 1.0 ) ), wHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+}
+`
+
+// The hole. Its body lies below the floor; each corner is drawn where the eye's ray through it crosses the floor (the same place in the picture, the floor's own depth),
+// so the floor does not hide it and whatever stands in front still does. A pixel whose ray does not pass through the mouth is thrown away: only what the mouth lets be seen is seen.
+// aC: the mouth's middle (x, y), its radius or half width, the film frame it is made. aD: for a hole its heading, its stretch, cooling seconds, what stays lit; for the trench the unit across it, cooling seconds, what stays lit.
+// aAmp, aPh: a hole's own outline. aS: how deep the corner lies (0 rim to 1 bed) and how the room's light falls on it.
+const HOLE_VERTEX = /* glsl */ `
+uniform vec3 uEye;
+uniform float uLift;
+attribute vec4 aC;
+attribute vec4 aD;
+attribute vec4 aAmp;
+attribute vec4 aPh;
+attribute vec2 aS;
+varying vec2 vX;
+varying vec2 vP;
+varying vec4 vC;
+varying vec4 vD;
+varying vec4 vAmp;
+varying vec4 vPh;
+varying vec2 vS;
+void main() {
+  float t = ( uEye.z - uLift ) / max( 1e-3, uEye.z - position.z );
+  vec3 x = uEye + ( position - uEye ) * t;
+  vX = x.xy;
+  vP = position.xy;
+  vC = aC; vD = aD; vAmp = aAmp; vPh = aPh; vS = aS;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4( x, 1.0 );
+}
+`
+const HOLE_FRAGMENT = /* glsl */ `
+uniform float uFrame;
+uniform float uDim;
+uniform float uNight;
+varying vec2 vX;
+varying vec2 vP;
+varying vec4 vC;
+varying vec4 vD;
+varying vec4 vAmp;
+varying vec4 vPh;
+varying vec2 vS;
+${LAVA}
+void main() {
+  float age = ( uFrame - vC.w ) / 60.0;
+  if ( age < 0.0 ) discard;
+  vec2 d = vX - vC.xy;
+  float grain = 0.75 + 0.5 * wNoise( vP * 0.7 );
+#ifdef TRENCH
+  if ( abs( dot( d, normalize( vD.xy ) ) ) > vC.z ) discard;
+  float bed = smoothstep( 0.5, 0.95, vS.x );
+  float crust = wNoise( vP * 0.13 );
+  // White and yellow only at the head, a third of a second behind the beam; then orange; then a dull red under a black crust, for good.
+  float head = exp( -age / 0.2 );
+  float warm = exp( -age / 1.3 );
+  float tBed = max( head, max( 0.6 * warm * ( 0.5 + 0.5 * crust ), vD.w * 0.42 * smoothstep( 0.35, 0.8, crust ) ) );
+  float tWall = max( 0.9 * head, 0.52 * warm + 0.2 * vD.w );
+  float wallLight = 1.0;
+#else
+  float c = cos( vD.x ), s = sin( vD.x );
+  vec2 q = vec2( ( d.x * c + d.y * s ) / vD.y, d.y * c - d.x * s );
+  float th = atan( q.y, q.x );
+  float edge = vC.z * ( 1.0 + vAmp.x * cos( th - vPh.x ) + vAmp.y * cos( 2.0 * th - vPh.y ) + vAmp.z * cos( 3.0 * th - vPh.z ) + vAmp.w * cos( 5.0 * th - vPh.w ) );
+  if ( length( q ) > edge * min( 1.0, 0.4 + age * 10.0 ) ) discard;
+  float bed = smoothstep( 0.6, 0.82, vS.x );
+  vec2 rp = vP + vec2( 0.0, fract( vC.w * 0.013 ) * 400.0 );
+  // Broken rock: lumps of two sizes, darker where a lump stands up; the glow lies between them and falls off toward the rim.
+  float rock = 0.6 * wNoise( rp * 0.21 ) + 0.4 * wNoise( rp * 0.57 );
+  float fall = 1.0 - smoothstep( 0.15, 0.95, length( q ) / max( 1.0, edge ) );
+  float core = smoothstep( 0.86, 1.0, vS.x );
+  float heat = vD.w + ( 1.0 - vD.w ) * exp( -age / vD.z );
+  float flash = exp( -age / ( 0.3 * vD.z ) );
+  // A dark crust with veins that stay lit and a core that is the last to cool; by day nothing of it burns brighter than orange.
+  float tBed = min( 0.75 + 0.25 * uNight, ( 0.2 + 0.8 * heat ) * fall * ( 0.25 + 0.75 * smoothstep( 0.3, 0.75, rock ) ) + 0.5 * heat * core * fall + flash * ( 0.35 + 0.65 * core ) );
+  float tWall = 0.34 + 0.3 * heat;
+  float wallLight = 0.3 + 0.7 * heat;
+#endif
+  // The wall: a thin pale lip where the page's ceramic broke, then the dark under it, lit by the room on one side and, low down, by its own bed.
+#ifdef TRENCH
+  vec3 lipCol = vec3( 0.2, 0.175, 0.155 );
+#else
+  vec3 lipCol = vec3( 0.56, 0.55, 0.53 );
+#endif
+  vec3 wall = mix( lipCol, vec3( 0.15, 0.13, 0.12 ) * 0.6, smoothstep( 0.0, 0.16, vS.x ) ) * vS.y * grain * uDim;
+  wall += wLava( tWall ) * wallLight * smoothstep( 0.12, 0.9, vS.x ) * ( 0.5 + 0.5 * uNight );
+  vec3 col = mix( wall, wLava( tBed ) * ( 1.0 + 0.5 * uNight ), bed );
+  gl_FragColor = vec4( col, 1.0 );
+}
+`
+
+export function holeStuff(trench: boolean): THREE.ShaderMaterial {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uEye: { value: new THREE.Vector3(0, 0, 3000) }, uLift: { value: 1 }, uFrame: now.frame, uDim: now.dim, uNight: now.night },
+    vertexShader: HOLE_VERTEX, fragmentShader: HOLE_FRAGMENT, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12
+  })
+  if (trench) m.defines = { TRENCH: 1 }
+  return m
+}
+
+// A hole's mesh reads where the eye is in its own frame before each drawing of it: every lens, every sample, every slab's tilt.
+const inv = new THREE.Matrix4(), eye = new THREE.Vector3()
+export function holeMesh(g: THREE.BufferGeometry, m: THREE.ShaderMaterial): THREE.Mesh {
+  const mesh = new THREE.Mesh(g, m)
+  mesh.frustumCulled = false
+  mesh.onBeforeRender = (_r, _s, camera): void => {
+    eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv.copy(mesh.matrixWorld).invert())
+    ;(m.uniforms.uEye!.value as THREE.Vector3).copy(eye)
+    m.uniformsNeedUpdate = true
+  }
+  return mesh
+}
+
+// A flat mark on the floor. aCol: its colour without heat and how thick it lies. aLife: the film frame it is made, cooling seconds, how much of it glows (0 to 1), what stays lit for good.
+const MARK_VERTEX = /* glsl */ `
+attribute vec4 aCol;
+attribute vec4 aLife;
+varying vec4 vCol;
+varying vec4 vLife;
+varying vec2 vP;
+void main() {
+  vCol = aCol; vLife = aLife; vP = position.xy;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+}
+`
+const MARK_FRAGMENT = /* glsl */ `
+uniform float uFrame;
+uniform float uDim;
+uniform float uNight;
+uniform sampler2D uMap;
+uniform float uSlab;
+varying vec4 vCol;
+varying vec4 vLife;
+varying vec2 vP;
+${LAVA}
+void main() {
+  float age = ( uFrame - vLife.x ) / 60.0;
+  if ( age < 0.0 ) discard;
+  // Only the part that lies on this slab's own top: the same drawing hangs on every slab, and each carries its share.
+  if ( abs( texture2D( uMap, ( vP + vec2( 960.0, 540.0 ) ) / vec2( 1920.0, 1080.0 ) ).r * 255.0 - uSlab ) > 0.5 ) discard;
+  // A cooling time below nothing marks a stain: it has no heat and ends in flecks.
+  float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -age / max( 1e-3, vLife.y ) );
+#ifdef GLOW
+  // Added light: next to nothing by day, where the pale floor would hide it, the wound's own light in the dark room.
+  // A mark whose third number is 2 is the flash of the blow itself: seen by day as well, gone in a few frames.
+  gl_FragColor = vec4( wLava( 0.3 + 0.5 * heat ) * heat * vCol.a * min( 1.0, vLife.z ) * ( vLife.z > 1.5 ? 0.55 + 0.45 * uNight : 0.03 + 0.97 * uNight * uNight ), 1.0 );
+#else
+  // What stays molten is not one flat colour: a dark crust in pieces with the bright melt between them.
+  float crust = wNoise( vP * 0.17 ) * 0.7 + wNoise( vP * 0.47 ) * 0.3;
+  float melt = heat * smoothstep( 0.32, 0.5, crust ) * ( 0.75 + 0.9 * crust );
+  vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, 0.54 + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
+  // Soot does not end on a line: it breaks up into flecks where it thins.
+  float a = vCol.a;
+  float ragged = smoothstep( 0.2, 0.5, a + 0.62 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.34 * ( wNoise( vP * 0.42 ) - 0.5 ) );
+  if ( vLife.y < 0.0 ) {
+    // Thin soot is a warm brown, thick soot a grainy char.
+    c = mix( vec3( 0.3, 0.235, 0.18 ), vCol.rgb * ( 0.7 + 0.9 * wNoise( vP * 0.9 ) ) + 0.05 * wNoise( vP * 0.21 ), smoothstep( 0.3, 0.8, a ) ) * uDim;
+    // No outline: the soot thins out softly and only its last breath breaks into flecks.
+    a = a * mix( 0.55 + 0.45 * ragged, 1.0, smoothstep( 0.45, 0.85, a ) );
+  }
+  gl_FragColor = vec4( c, a * min( 1.0, 0.3 + age * 14.0 ) );
+#endif
+}
+`
+// Which slab's top lies under each px of the page (0: none, a seam), for what is drawn across the seams. Made at the first film frame, never on the live site.
+const slabMap: { value: THREE.DataTexture | null } = { value: null }
+export function needSlabMap(): void {
+  if (slabMap.value) return
+  const w = PAGE.w, tall = PAGE.h
+  const data = new Uint8Array(w * tall)
+  SLABS.forEach((slab, n) => {
+    const o = inset(slab, ARENA.seamHalf + 1)
+    for (let j = 0; j < tall; j++) {
+      const y = j + 0.5
+      const xs: number[] = []
+      for (let i = 0; i < o.length; i++) { const a = o[i]!, b = o[(i + 1) % o.length]!; if ((a.y > y) !== (b.y > y)) xs.push(a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x)) }
+      xs.sort((p, q) => p - q)
+      // The arena's y runs up: the texture's first row is the page's last.
+      const row = (tall - 1 - j) * w
+      for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.max(0, Math.ceil(xs[k]! - 0.5)); x <= Math.min(w - 1, Math.floor(xs[k + 1]! - 0.5)); x++) data[row + x] = n + 1
+    }
+  })
+  const t = new THREE.DataTexture(data, w, tall, THREE.RedFormat, THREE.UnsignedByteType)
+  t.magFilter = THREE.NearestFilter
+  t.minFilter = THREE.NearestFilter
+  t.generateMipmaps = false
+  t.needsUpdate = true
+  slabMap.value = t
+}
+export function markStuff(glow: boolean, slab: number): THREE.ShaderMaterial {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 } }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+    blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending
+  })
+  if (glow) m.defines = { GLOW: 1 }
+  return m
+}
+
+// A lifted piece of floor: lit by the room's one soft light on its faces and by the hole it stands at on the faces that look into it. aLife as for a mark. Its own colour comes with each piece.
+const PIECE_VERTEX = /* glsl */ `
+attribute vec4 aLife;
+attribute vec3 aShape;
+varying vec3 vN;
+varying vec3 vAt;
+varying vec3 vTint;
+varying vec4 vLife;
+void main() {
+  vN = normalize( mat3( instanceMatrix ) * normal );
+  // Each piece has an outline of its own: narrowed toward one end, sheared, its broken end drawn to a point.
+  vec3 at = position;
+  at.y *= 1.0 + 1.1 * aShape.x * at.x;
+  at.x += 0.6 * aShape.y * at.y;
+  at.x *= 1.0 - aShape.z * step( at.x, 0.0 ) * abs( at.y );
+  vAt = at;
+  vLife = aLife;
+#ifdef USE_INSTANCING_COLOR
+  vTint = instanceColor;
+#else
+  vTint = vec3( 1.0 );
+#endif
+  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( at, 1.0 );
+}
+`
+const PIECE_FRAGMENT = /* glsl */ `
+uniform float uFrame;
+uniform float uDim;
+uniform float uNight;
+uniform vec3 uKey;
+uniform float uLava;
+varying vec3 vN;
+varying vec3 vAt;
+varying vec3 vTint;
+varying vec4 vLife;
+${LAVA}
+void main() {
+  float age = ( uFrame - vLife.x ) / 60.0;
+  float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -max( 0.0, age ) / vLife.y );
+  vec3 n = normalize( vN );
+  float top = step( 0.5, n.z );
+  // The broken faces are the page's pale ceramic; the top keeps the floor's glaze, charred toward the hole.
+  float grain = 0.82 + 0.36 * wNoise( vAt.xy * 9.0 + vAt.z * 5.0 );
+  float char = smoothstep( 0.1, -0.5, vAt.x );
+  vec3 base = vTint * mix( 1.0, mix( 1.0, 0.42, char ), top ) * grain;
+  vec3 col = base * ( 0.3 + 0.85 * max( 0.0, dot( n, uKey ) ) ) * uDim;
+  // The hole's light: on the end that hangs over it and on the underside; a thin hot line on the top's broken edge.
+  float inward = mix( max( 0.0, -n.z ) + 0.8 * smoothstep( -0.2, -0.5, vAt.x ) * ( 1.0 - top ), smoothstep( -0.38, -0.5, vAt.x ) * 0.8, top );
+  col += wLava( 0.3 + 0.45 * heat ) * heat * inward * vLife.z * ( 0.3 + 0.7 * uNight );
+  // The lava's light from below: on the underside and the broken faces, a little on the top's edge; the room's dark does not take it away.
+  col += vec3( 1.0, 0.4, 0.09 ) * uLava * base * ( 0.9 * max( 0.0, -n.z ) + 0.55 * ( 1.0 - abs( n.z ) ) + 0.16 * top );
+  gl_FragColor = vec4( col, 1.0 );
+}
+`
+// The face a beam leaves on what it cuts, and the collar under it: white-hot only for a moment, orange, then a dull red that fades into scorched metal.
+// aK: 1 on the face, falling to 0 down the collar. uLife: the film frame of the cut, the seconds it cools in, the heat it keeps.
+export function faceStuff(born: number, cool: number, kept: number, half = 20): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uLife: { value: new THREE.Vector3(born, cool, kept) }, uHalf: { value: half } },
+    vertexShader: /* glsl */ `
+attribute float aK;
+varying float vK;
+varying vec3 vAt;
+void main() {
+  vK = aK;
+  vAt = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+}
+`,
+    fragmentShader: /* glsl */ `
+uniform float uFrame;
+uniform float uDim;
+uniform float uNight;
+uniform vec3 uLife;
+uniform float uHalf;
+varying float vK;
+varying vec3 vAt;
+${LAVA}
+void main() {
+  float age = max( 0.0, ( uFrame - uLife.x ) / 60.0 );
+  float grain = 0.5 * wNoise( vAt.xy * 0.9 + vAt.z * 0.4 ) + 0.5 * wNoise( vAt.xy * 2.3 + 7.0 );
+  // Hottest in the middle of the cut, where the beam stayed longest; the rim has cooled to dark metal.
+  float mid = 1.0 - smoothstep( 0.15, 1.0, max( abs( vAt.x ), abs( vAt.y ) ) / uHalf );
+  float heat = ( uLife.z + ( 1.0 - uLife.z ) * exp( -age / uLife.y ) ) * smoothstep( 0.0, 0.75, vK ) * ( 0.25 + 0.95 * mid ) * ( 0.8 + 0.4 * grain );
+  // By day nothing of it burns brighter than orange.
+  vec3 hot = wLava( min( heat, 0.4 + 0.5 * uNight ) ) * ( 0.8 + 0.6 * uNight );
+  vec3 metal = mix( vec3( 0.06, 0.05, 0.05 ), vec3( 0.27, 0.26, 0.26 ), grain * vK ) * uDim;
+  gl_FragColor = vec4( mix( metal, hot, smoothstep( 0.08, 0.34, heat ) ), 1.0 );
+}
+`,
+    side: THREE.DoubleSide
+  })
+}
+
+export function pieceStuff(key: THREE.Vector3): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uLava: now.lava, uKey: { value: key } }, vertexShader: PIECE_VERTEX, fragmentShader: PIECE_FRAGMENT, side: THREE.DoubleSide })
+}
+
+// A piece of floor as it breaks off: a slab with five uneven corners, one unit long (x, the low hinge at +0.5, the broken end at -0.5), wide and thick.
+export function pieceGeometry(): THREE.BufferGeometry {
+  const rim: [number, number][] = [[0.5, -0.5], [0.5, 0.5], [-0.22, 0.4], [-0.5, 0.04], [-0.3, -0.42]]
+  const at: number[] = [], nor: number[] = []
+  const tri = (a: number[], b: number[], c: number[], n: number[]): void => { at.push(...a, ...b, ...c); nor.push(...n, ...n, ...n) }
+  for (let i = 1; i + 1 < rim.length; i++) {
+    tri([...rim[0]!, 0.5], [...rim[i]!, 0.5], [...rim[i + 1]!, 0.5], [0, 0, 1])
+    tri([...rim[0]!, -0.5], [...rim[i + 1]!, -0.5], [...rim[i]!, -0.5], [0, 0, -1])
+  }
+  for (let i = 0; i < rim.length; i++) {
+    const a = rim[i]!, b = rim[(i + 1) % rim.length]!
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0]
+    tri([...a, -0.5], [...b, -0.5], [...b, 0.5], n)
+    tri([...a, -0.5], [...b, 0.5], [...a, 0.5], n)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  return g
+}
+
+// Dust and smoke: soft puffs that face the eye. aAt: where a puff starts and its size. aLife: the film frame it starts, what it is (0 dust thrown out once, 1 smoke that keeps rising), its own number, how far it goes (dust: out; smoke: up). aWay: the way it drifts on the floor.
+const PUFF_VERTEX = /* glsl */ `
+uniform float uFrame;
+uniform float uDim;
+uniform float uNight;
+attribute vec4 aAt;
+attribute vec4 aLife;
+attribute vec2 aWay;
+varying vec2 vUv;
+varying vec4 vCol;
+varying float vSeed;
+void main() {
+  float age = ( uFrame - aLife.x ) / 60.0;
+  vec3 c = aAt.xyz;
+  float size = aAt.w;
+  float a = 0.0;
+  vec3 col = vec3( 0.0 );
+  if ( age >= 0.0 && aLife.y < 0.5 ) {
+    float k = 1.0 - exp( -3.2 * age );
+    c.xy += aWay * aLife.w * k;
+    c.z += 8.0 + 30.0 * k;
+    size *= 0.4 + 1.2 * k;
+    a = 0.55 * pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );
+    col = vec3( 0.6, 0.585, 0.56 ) * max( uDim, 0.2 );
+  } else if ( age >= 0.0 ) {
+    float period = 2.6 + 1.8 * aLife.z;
+    float ph = fract( age / period + aLife.z * 7.31 );
+    float live = step( ph * period, age );
+    c.xy += aWay * ph * aLife.w * 0.3 + vec2( sin( aLife.z * 40.0 + ph * 5.0 ), cos( aLife.z * 23.0 + ph * 4.0 ) ) * 7.0 * ph;
+    c.z += 6.0 + aLife.w * ph;
+    size *= 0.45 + 1.35 * ph;
+    // Thick while the wound is new, a thin thread for the rest of the film.
+    a = live * ( 0.16 + 0.6 * exp( -age / 2.5 ) ) * smoothstep( 0.1, 0.4, ph ) * pow( 1.0 - ph, 0.9 ) * ( 1.0 - 0.45 * uNight );
+    col = mix( vec3( 0.07, 0.065, 0.065 ), vec3( 0.2, 0.195, 0.19 ), ph ) * max( uDim, 0.28 ) + vec3( 0.55, 0.13, 0.02 ) * pow( 1.0 - ph, 4.0 ) * ( 0.3 + 0.7 * uNight );
+  }
+  vUv = position.xy;
+  vCol = vec4( col, a );
+  vSeed = aLife.z;
+  vec4 mv = modelViewMatrix * vec4( c, 1.0 );
+  mv.xy += position.xy * size * mv.w;
+  gl_Position = projectionMatrix * mv;
+}
+`
+const PUFF_FRAGMENT = /* glsl */ `
+varying vec2 vUv;
+varying vec4 vCol;
+varying float vSeed;
+${LAVA}
+void main() {
+  if ( vCol.a <= 0.002 ) discard;
+  float d = length( vUv );
+  float soft = smoothstep( 1.0, 0.3, d ) * ( 0.68 + 0.32 * wNoise( vUv * 2.4 + vSeed * 31.0 ) );
+  gl_FragColor = vec4( vCol.rgb, vCol.a * soft );
+}
+`
+export function puffStuff(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night }, vertexShader: PUFF_VERTEX, fragmentShader: PUFF_FRAGMENT, transparent: true, depthWrite: false })
+}
+export interface Puff { x: number; y: number; z: number; size: number; born: number; smoke: boolean; seed: number; far: number; wx: number; wy: number }
+export function puffGeometry(list: readonly Puff[]): THREE.InstancedBufferGeometry {
+  const g = new THREE.InstancedBufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3))
+  g.setIndex([0, 1, 2, 0, 2, 3])
+  const at = new Float32Array(list.length * 4), life = new Float32Array(list.length * 4), way = new Float32Array(list.length * 2)
+  list.forEach((p, i) => { at.set([p.x, p.y, p.z, p.size], i * 4); life.set([p.born, p.smoke ? 1 : 0, p.seed, p.far], i * 4); way.set([p.wx, p.wy], i * 2) })
+  g.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4))
+  g.setAttribute('aLife', new THREE.InstancedBufferAttribute(life, 4))
+  g.setAttribute('aWay', new THREE.InstancedBufferAttribute(way, 2))
+  g.instanceCount = list.length
+  return g
+}
+
+// A growing list of corners for one mesh, each with its own numbers.
+export class Corners {
+  private at: number[] = []
+  private more = new Map<string, { size: number; v: number[] }>()
+  private ix: number[] = []
+  count = 0
+  add(x: number, y: number, z: number, more: Record<string, readonly number[]>): number {
+    this.at.push(x, y, z)
+    for (const k of Object.keys(more)) {
+      let a = this.more.get(k)
+      if (!a) this.more.set(k, (a = { size: more[k]!.length, v: [] }))
+      a.v.push(...more[k]!)
+    }
+    return this.count++
+  }
+  tri(a: number, b: number, c: number): void { this.ix.push(a, b, c) }
+  quad(a: number, b: number, c: number, d: number): void { this.ix.push(a, b, c, c, b, d) }
+  place(i: number): [number, number, number] { return [this.at[i * 3]!, this.at[i * 3 + 1]!, this.at[i * 3 + 2]!] }
+  set(name: string, i: number, at: number, v: number): void { this.more.get(name)!.v[i * this.more.get(name)!.size + at] = v }
+  get empty(): boolean { return this.ix.length === 0 }
+  geometry(): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.at, 3))
+    this.more.forEach((a, k) => g.setAttribute(k, new THREE.Float32BufferAttribute(a.v, a.size)))
+    g.setIndex(this.ix)
+    return g
+  }
+}
