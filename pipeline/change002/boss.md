@@ -1923,3 +1923,18 @@ Decisions and facts:
 - Knees were told wrong: `legsAt` solved the knee with the short legs of the live site (200 and 210 units), the film's legs are 1.9 times as long. `BODY.legs` 1.9 pinned to `TALL.legs`; test compares the told knee to the drawn one.
 - A1: `STAB` and `stabAt` in act.ts, leg 0 (south fore at heading -3.19). One function `legActAt(frame, leg)` serves dread.ts and `legsAt`, so the told leg carries both acts. No dragged gash: that would be a new row in the list of breaks and waits for the lead's word. Sparks and a 3 frame flash where the point lands.
 - The bolt (9239 to 9243) and the leg sweep (9194) are not in the film's present lens; asked of the camera helper.
+
+## 21:10Z to 21:45Z
+
+Mails in: lead 21:09Z (six items), lead 21:17Z (the fallen button has ONE size, 177 by 57.5 at (960, 650), top 17 px; BUTTON = [226, 61] stays and is only the beam's margin box; one comment line there, no number changed), camera helper (b029f52a: arrowAt follows the fighting figure 8868 to 9666; row 'beams-west' for the third beam), fight helper 21:28Z (takes the stab leg as drawn and re-seats his steps on `legsAt`; likes the nose starting after him at 9345; sparks are to be short streaks, lead's ruling to him of 21:26Z). Mails out: lead 21:13Z (button size MEASURED 177 by 57.5), arena and wreck 21:13Z, camera 21:18Z (frames and page places of the bolt, the leg blade and the spear), fight 21:27Z, lead 21:38Z with the sheet.
+
+Decisions and facts:
+- A1 (cc21461d): knee -1 so the arrow's middle is 34 px or more from the leg; test `tests/c8s-boss-stab.test.ts`.
+- Lamps as a death (5a980d2c, 7ccfca11, e1c35ab2): every orange line of the body but the capsule dies with the lamps. First try, floor 0.12 on the colour alone: still read orange (MEASURED rib about (164, 79, 23) at 9546), because gloss and the lava's light kept it. Now floor `STATE.dead.warm` 0.02 and clearcoat, environment and specular dimmed with it. The barrel droops `STATE.dead.droop` 0.22 rad in each dark run. On the stills the orange goes to a dull brown, not black; it still reads as a dimming.
+- Slip on the orange, second time: 5a980d2c and 7ccfca11 put the copy (`kit.warm`) on the legs and hoses at build. The frames check at 7ccfca11 said 8 px differ in live-14 (one pixel at (731, 8) changed colour, its neighbours by 1), a change of drawing order between two materials at the same depth. Never pushed. e1c35ab2: the model is built with `kit.orange` as before the change; dread.ts swaps to `kit.warm` only in the film from HIT3. Test `tests/c8s-boss-lamps.test.ts`.
+- Sparks (e1c35ab2): `streak` and `spindle` in draw.ts. The sparks of every blow (blows.ts) and of the last spark and the stab (marks.ts) are spindles laid along their flight, as long as 1.6 frames of travel, 0.45 of their old width. Film only.
+- Reach, true numbers: knees 229 to 249 px out, knee spikes to 263 px up, feet 255 standing and up to 272 in the leg acts, body blades to 305 px out and 380 px up on 8900, 8944, 9193, 9300. The "285 and 375" above was too small.
+- Red balls with orange caps on the floor and the dark red disc under the arrow: not drawn by any file under src/boss. Whose: UNKNOWN, asked of the lead.
+- FELL restated to the lead in one line; nothing built on it.
+
+Slips: 7ccfca11's red frames check (above). Push due 21:40Z is late.
