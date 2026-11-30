@@ -3,6 +3,7 @@ import { fitPicture } from '../core/levelFit'
 import { startLevelOf } from '../core/levelStart'
 import { quality } from '../core/quality'
 import { lessMotion, touchOnly } from '../ui/device'
+import { standClock } from './stand'
 
 export interface VideoPlayer {
   ready(): boolean
@@ -14,7 +15,7 @@ export interface VideoPlayer {
   // A video that stands on a picture part way and goes on when told (the boss film). The pinball video has none of these.
   standing?(): boolean
   stand?(): void
-  // The seconds it has stood, by the wall's clock and not the page's: a machine that draws slowly waits as long as a fast one. 0 while it does not stand.
+  // The seconds it has stood, by the wall's clock and not the page's: a machine that draws slowly waits as long as a fast one. Only the seconds the page was seen are counted. 0 while it does not stand.
   stood?(): number
   go?(at?: number): void
   beat?(): void
@@ -97,6 +98,7 @@ export function mountPlayer(plan: PlayerPlan): boolean {
   let since = 0
   let stood = false
   let stoodAt = 0
+  const seen = standClock()
   let finished = false
   let quiet = 0
   let last = 0
@@ -133,6 +135,7 @@ export function mountPlayer(plan: PlayerPlan): boolean {
       stood = true
       state = 'standing'
       stoodAt = performance.now()
+      seen.start(stoodAt, document.visibilityState === 'hidden')
       if (trace) trace.stood = stoodAt
       video.pause()
       seek(span.stand)
@@ -233,13 +236,14 @@ export function mountPlayer(plan: PlayerPlan): boolean {
   }
   if (span) {
     player.standing = () => state === 'standing'
-    player.stood = () => (state === 'standing' ? (performance.now() - stoodAt) / 1000 : 0)
+    player.stood = () => (state === 'standing' ? seen.seconds(performance.now()) : 0)
     // The skip link: the video is put on the picture of its stand at once, whatever it shows.
     player.stand = () => {
       if (span.stand === null || state === 'idle' || state === 'standing' || state === 'falling' || state === 'gone' || state === 'done') return
       const was = state
       stood = true
       stoodAt = performance.now()
+      seen.start(stoodAt, document.visibilityState === 'hidden')
       if (trace) trace.stood = stoodAt
       video.pause()
       seek(span.stand)
@@ -263,6 +267,8 @@ export function mountPlayer(plan: PlayerPlan): boolean {
     player.beat = () => { quiet = 0 }
   }
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') seen.hide(performance.now())
+    else seen.show(performance.now())
     if (state !== 'playing' || video.ended || finished) return
     if (document.visibilityState === 'hidden') video.pause()
     else void video.play().catch(() => undefined)

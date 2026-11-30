@@ -1,6 +1,3 @@
-// The one switch of the boss film on the live site. Off: step 4 is the playable fight, as it was. On: the visitor ticks the box and watches the fight as a video, then presses Submit.
-export const LIVE = { bossFilm: false }
-
 // The video of step 4, in film frames (60 a second, counted as the film counts them). A new video is put in by its file names here and these frames.
 export const BOSS_VIDEO = {
   unit: 'boss',

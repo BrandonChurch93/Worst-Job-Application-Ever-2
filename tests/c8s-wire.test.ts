@@ -10,10 +10,11 @@ import manifest from '../src/pages/step4/video/manifest.json'
 import { filmed } from '../src/pages/step4/video/page'
 import states from '../src/pages/step4/video/states.json'
 import { makeLayout } from '../src/pages/step4/layout'
-import { BOSS_PLAY, BOSS_VIDEO, LIVE } from '../src/pages/step4/video/table'
+import { BOSS_PLAY, BOSS_VIDEO } from '../src/pages/step4/video/table'
 import { LAST } from '../src/boss/tune'
 import { words } from '../src/shell/words'
 import type { VideoPlayer } from '../src/video/player'
+import { standClock } from '../src/video/stand'
 import { BotDriver, type BotName } from '../src/stage/bots'
 import { filmFlow, filmOptions, liveFlow, ScriptDriver, Stage, type Driver, type DriverView, type Pointer } from '../src/stage/stage'
 
@@ -84,7 +85,7 @@ afterEach(() => {
 
 describe('the switch of the boss film', () => {
   it('is off, and off is the fight as it was: no video is prepared and no step is reported as film', () => {
-    expect(LIVE.bossFilm).toBe(false)
+    expect(step4.LIVE.bossFilm).toBe(false)
     expect(step4.prepare).toBeUndefined()
     const stage = new Stage({ mode: 'live', flow: liveFlow().slice(STEP4), pages, driver: new BotDriver('keen', config.seed), seed: config.seed })
     let film = 0
@@ -95,6 +96,14 @@ describe('the switch of the boss film', () => {
     expect(stage.entryIndex).toBe(1)
     expect(film).toBe(0)
     expect(stage.events.some((e) => e.name === 'video-in')).toBe(false)
+  })
+
+  it('is one plain value in the file of the import it guards, so that a build with it off carries none of the film path', () => {
+    const text = fs.readFileSync(path.join(process.cwd(), 'src', 'pages', 'step4', 'index.ts'), 'utf8')
+    expect(text.match(/const BOSS_FILM: boolean = (true|false)\n/g)).toEqual(['const BOSS_FILM: boolean = false\n'])
+    expect(text).toMatch(/export const prepare = BOSS_FILM \? async/)
+    expect(text.match(/import\('\.\/video\//g)?.length).toBe(2)
+    expect(text).not.toMatch(/^import (?!type )[^\n]*'\.\/video\//m)
   })
 
   it('keeps the pieces of the video out of the repo, as step 3 does', () => {
@@ -225,6 +234,31 @@ describe('the wait at the hand-back', () => {
     expect(p.state).toBe('standing')
     expect(bridge.went).toBe(null)
     expect(stage.page.button?.()?.name).toBe(words('copy:step4.submit'))
+  })
+})
+
+describe('the count of the seconds a video has stood', () => {
+  it('counts the wall while the page is seen, stands still while it is hidden and goes on from where it stood', () => {
+    const c = standClock()
+    c.start(10000, false)
+    expect(c.seconds(14000)).toBeCloseTo(4, 9)
+    c.hide(14000)
+    expect(c.seconds(60000)).toBeCloseTo(4, 9)
+    c.show(60000)
+    expect(c.seconds(60000)).toBeCloseTo(4, 9)
+    expect(c.seconds(61900)).toBeLessThan(LAST.alone)
+    expect(c.seconds(62000)).toBeCloseTo(LAST.alone, 9)
+  })
+
+  it('counts nothing for a video that comes to its stand while the page is hidden, until the page is seen', () => {
+    const c = standClock()
+    c.hide(500)
+    c.start(1000, true)
+    expect(c.seconds(90000)).toBe(0)
+    c.show(90000)
+    expect(c.seconds(93000)).toBeCloseTo(3, 9)
+    c.start(100000, false)
+    expect(c.seconds(101000)).toBeCloseTo(1, 9)
   })
 })
 

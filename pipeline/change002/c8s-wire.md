@@ -4,7 +4,7 @@ Owner's order: step 4 (the boss) becomes a film the visitor watches, as step 3 (
 
 ## The switch
 
-`LIVE.bossFilm` in `src/pages/step4/video/table.ts`. It is `false`: the site is the playable fight, as it was. With `true`, `prepare()` of `src/pages/step4/index.ts` fetches `video/page.ts` and `video/player.ts` (they are their own pieces of the build and are not fetched while the switch is off), mounts the player, and `makePage()` returns the fight wrapped by `filmed()`. The fight's code is whole and unedited.
+`BOSS_FILM` in `src/pages/step4/index.ts`, one line; `LIVE.bossFilm` of the same file says it to whoever asks. It is `false`: the site is the playable fight, as it was. With `true`, `prepare()` of that file fetches `video/page.ts` and `video/player.ts`, mounts the player, and `makePage()` returns the fight wrapped by `filmed()`. The fight's code is whole and unedited. The switch stands in that file, beside the import it guards, because the bundler drops an import only behind a value it reads in the same file: with it off the build carries no piece of the film path and no piece of the video (measured: the pieces of the build have the names and count of a build without the film path).
 
 ## The table
 
@@ -51,7 +51,6 @@ One player for both steps: `src/video/player.ts` (`mountPlayer`). `src/pages/ste
 ## Known
 
 - The stand-in (Preview 34) is 960 by 540 at 15 pictures a second with a frame label burnt in, and its colour is not tagged. The real file should be tagged BT.709 limited range, as step 3's is.
-- With the switch off the film path is not fetched. Its pieces of the build are still written, and so are the video's pieces when they lie in the folder: a build for the host with the switch off should be made without them.
-- The 6 s after which the video goes on by itself are seconds of the wall's clock, counted by the player from the moment the video stands (`stood()` in `src/video/player.ts`), by the lead's ruling: a machine that draws slowly waits 6 s as a fast one does. Where there is no player (the tests of the page alone) the page's clock counts them. The wall's clock also runs while the tab is hidden.
+- The 6 s after which the video goes on by itself are seconds of the wall's clock, counted by the player from the moment the video stands (`stood()` in `src/video/player.ts`), by the lead's ruling: a machine that draws slowly waits 6 s as a fast one does. Where there is no player (the tests of the page alone) the page's clock counts them. Only the seconds the page is seen are counted (`src/video/stand.ts`): while the tab is hidden the count stands still and goes on from where it stood.
 - The film's picture at the join in is lighter than the live page's on the step row's bulbs (9 to 11 %) and their shadows are longer. The cause is the film's long shadows, `ROOM.tall` 0.4 in `src/arena/roomlight.ts`, on from the cue DARK (film frame 7506) to the scene's last frame and never on the live site. Measured: the film's frame 7507 drawn with that value at 0 gives the bulbs of the live page within 1.
 - After a press of the skip link the stage does not offer it again on that page: at the hand-back the visitor presses the button, or waits the 6 s.

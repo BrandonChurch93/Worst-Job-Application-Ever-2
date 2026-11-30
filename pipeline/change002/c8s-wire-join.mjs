@@ -1,7 +1,7 @@
 // The joins of the boss video on the site built with the switch ON (the source stays OFF): the join in after the visitor's tick, and the hand-back.
 //   node pipeline/change002/c8s-wire-join.mjs [--way stand|live] [--only 1920x1080,390x844] [--part in|back|both|walk] [--skip] [--keep]
 // --part walk: the site at the real clock with no bot and the real mouse, from the tick through the video to step 5 (--press mouse: a press outside the margin, then one on the button; without it nobody presses; --skip: the skip link is pressed 3 s into the video).
-// The site is built into out/work/c8s-wire/dist-<way> with LIVE.bossFilm turned on by a plugin of this run; nothing in src/ is changed. --keep uses the build already there.
+// The site is built into out/work/c8s-wire/dist-<way> with the switch (BOSS_FILM in src/pages/step4/index.ts) turned on by a plugin of this run; nothing in src/ is changed. --keep uses the build already there.
 // Pictures are screenshots of the page as the browser composites it. Differences are per channel out of 255; the picture of a difference is times 8.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -25,11 +25,14 @@ if (!a.keep || !fs.existsSync(path.join(dist, 'index.html'))) {
     name: 'c8s-wire-switch-on',
     enforce: 'pre',
     transform(code, id) {
-      if (!id.replace(/\\/g, '/').endsWith('src/pages/step4/video/table.ts')) return null
-      const next = code.replace('bossFilm: false', 'bossFilm: true').replace(/handBack: '(live|stand)'/, `handBack: '${way}'`)
-      if (next === code && way === 'stand' && !code.includes("handBack: 'stand'")) throw new Error('The switch was not found in the table')
-      if (!next.includes('bossFilm: true')) throw new Error('The switch was not found in the table')
-      return next
+      const file = id.replace(/\\/g, '/').split('?')[0]
+      if (file.endsWith('src/pages/step4/index.ts')) {
+        if (!code.includes('const BOSS_FILM: boolean = false')) throw new Error('The switch was not found in step 4')
+        return code.replace('const BOSS_FILM: boolean = false', 'const BOSS_FILM: boolean = true')
+      }
+      if (!file.endsWith('src/pages/step4/video/table.ts')) return null
+      if (!/handBack: '(live|stand)'/.test(code)) throw new Error('The way of the hand-back was not found in the table')
+      return code.replace(/handBack: '(live|stand)'/, `handBack: '${way}'`)
     }
   }
   await build({ configFile: at('vite.config.ts'), logLevel: 'warn', plugins: [flip], build: { outDir: dist, emptyOutDir: true } })
@@ -112,6 +115,7 @@ async function differ(one, two, file) {
 
 const results = { way, chromium: version, sizes: [] }
 // The walk: the built site at the real clock with the keen bot, from the tick to step 5. Times in ms of the page's clock.
+const downs1 = (press, s) => press.pressedAt !== null && press.outsideAfterMs !== null && s.went - s.stood < press.pressedAfterMs
 async function walk(size) {
   const dir = path.join(out, size.id)
   fs.mkdirSync(dir, { recursive: true })
@@ -142,24 +146,30 @@ async function walk(size) {
     await sleep(1500)
     skip = await page.evaluate(() => { const all = [...document.querySelectorAll('button, a, [role=button]')]; const b = all.find((x) => /Accept Defeat/i.test(x.textContent || '')); if (b) b.click(); return { found: !!b, words: b ? b.textContent : null, at: performance.now() } })
   }
+  // The video goes on by itself 6 s of the wall after it stands, and on a machine without a graphics card every word with the page takes about one drawn picture (half a second): so the presses are made first, with as few words as there can be, their moments are written down by the page itself, and the page is looked at after them.
+  if (a.press === 'mouse') await page.evaluate(() => { window.__downs = []; window.addEventListener('pointerdown', (e) => window.__downs.push({ at: performance.now(), x: e.clientX, y: e.clientY }), true) })
   const s0 = await until((t) => t.stood >= 0, 90000)
-  await sleep(900)
-  await snap('walk-stand.png')
-  const stand = await page.evaluate((sel) => { const v = document.querySelector(sel); const ring = [...document.querySelectorAll('div')].find((d) => d.style.borderRadius && d.style.pointerEvents === 'none' && d.style.boxShadow); return { media: v.currentTime, cursor: document.getElementById('stage').style.cursor, ring: ring ? { opacity: ring.style.opacity, left: ring.style.left, top: ring.style.top, width: ring.style.width, height: ring.style.height } : null, named: [...document.querySelectorAll('#controls button')].map((b) => b.textContent || b.getAttribute('aria-label')).filter(Boolean) } }, VIDEO)
   let press = null
+  let stand = null
   if (a.press === 'mouse') {
     const B = BOX
-    await page.mouse.move(...at(B.x + B.w + 140, B.y - 140), { steps: 8 })
+    await page.mouse.move(...at(B.x + B.w + 140, B.y - 140))
+    await page.mouse.down(); await page.mouse.up()
+    // A press shorter than one step of the stage is held for one step and read where the pointer is at that step (src/ui/pointer.ts): two drawn pictures pass before the pointer moves on, as they would under any hand.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(0)))))
+    const mid = await trace()
+    await page.mouse.move(...at(B.x + B.w / 2, B.y + B.h / 2))
     await page.mouse.down(); await sleep(HOLD); await page.mouse.up()
-    await sleep(700)
-    const out = await trace()
-    await page.mouse.move(...at(B.x + B.w / 2, B.y + B.h / 2), { steps: 8 })
-    const pressedAt = await page.evaluate(() => performance.now())
-    await page.mouse.down(); await sleep(HOLD); await page.mouse.up()
-    press = { outsideWent: out.went >= 0, pressedAt }
+    const downs = await page.evaluate(() => window.__downs)
+    press = { downs: downs.length, wentAfterOutside: mid.went >= 0, outsideSeenForMs: Number((mid.now - (downs[0] ? downs[0].at : mid.now)).toFixed(1)), outsideAfterMs: downs[0] ? Number((downs[0].at - s0.stood).toFixed(1)) : null, pressedAfterMs: downs[1] ? Number((downs[1].at - s0.stood).toFixed(1)) : null, pressedAt: downs[1] ? downs[1].at : null }
+    await snap('walk-stand.png')
+  } else {
+    stand = await page.evaluate((sel) => { const v = document.querySelector(sel); const ring = [...document.querySelectorAll('div')].find((d) => d.style.borderRadius && d.style.pointerEvents === 'none' && d.style.boxShadow); return { media: v.currentTime, cursor: document.getElementById('stage').style.cursor, ring: ring ? { opacity: ring.style.opacity, left: ring.style.left, top: ring.style.top, width: ring.style.width, height: ring.style.height } : null, named: [...document.querySelectorAll('#controls button')].map((b) => b.textContent || b.getAttribute('aria-label')).filter(Boolean) } }, VIDEO)
+    await snap('walk-stand.png')
+    stand.pictureInTime = (await trace()).went < 0
   }
   const s1 = await until((t) => t.went >= 0, 120000)
-  if (press) press.pressToGoMs = Number((s1.went - press.pressedAt).toFixed(1))
+  if (press) { press.pressToGoMs = press.pressedAt === null ? null : Number((s1.went - press.pressedAt).toFixed(1)); press.wentBeforeButton = downs1(press, s1) }
   const stoodAt = s1.stood, wentAt = s1.went
   await sleep(1500)
   await snap('walk-run.png')
