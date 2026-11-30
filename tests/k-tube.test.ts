@@ -6,7 +6,8 @@ import { palmsAt } from '../src/cursor/stand/rig'
 import { beamHit, headAt, LAND, TONGUE, TUBE } from '../src/boss/finish/tube'
 import { THROUGH } from '../src/boss/look1/kit'
 import { CARRIED } from '../src/boss/look1/fx'
-import { BREAKS, HEAD, STRIKE, struck } from '../src/boss/look1/pose'
+import { BTN } from '../src/boss/look1/numbers'
+import { BREAKS, HEAD, K, STRIKE, struck } from '../src/boss/look1/pose'
 import { SHOUT } from '../src/boss/tune'
 
 describe('the beam as a tube of light (order of 4:44 PM MT)', () => {
@@ -89,6 +90,19 @@ describe('what stands inside the tube is laid dark over its near wall', () => {
     expect(THROUGH.strong).toBeGreaterThan(0.5)
     expect(THROUGH.strong).toBeLessThan(1)
   })
+  it('from above the reach is wider, and the Submit button is laid over in orange at full, over the thrown pieces and under the tongues, until the beam thins', () => {
+    expect(THROUGH.above[0]).toBeGreaterThan(0.7)
+    expect(THROUGH.above[1]).toBeGreaterThan(THROUGH.above[0])
+    expect(THROUGH.above[1]).toBeLessThanOrEqual(1)
+    expect(THROUGH.above[2]).toBeGreaterThan(1)
+    expect(THROUGH.kept.strong).toBe(1)
+    expect(THROUGH.kept.colour[0]).toBeGreaterThan(2 * THROUGH.kept.colour[1])
+    expect(THROUGH.kept.colour[1]).toBeGreaterThan(2 * THROUGH.kept.colour[2])
+    expect(THROUGH.kept.order).toBeGreaterThan(THROUGH.order + 0.1)
+    expect(THROUGH.kept.order).toBeLessThan(TONGUE.over + 2)
+    expect(THROUGH.kept.off[0]).toBeGreaterThan(0)
+    expect(THROUGH.kept.off[1]).toBeLessThanOrEqual(16 / 60 + 0.005)
+  })
 })
 
 describe('what each blow throws down the beam', () => {
@@ -107,5 +121,18 @@ describe('what each blow throws down the beam', () => {
     expect(CARRIED.sides).toBeLessThan(0.5)
     expect(CARRIED.from[2][0]).toBeGreaterThan(THROUGH.high - TUBE.radius * SCALE)
     expect(CARRIED.from[2][1]).toBeLessThan(THROUGH.high + TUBE.radius * SCALE)
+  })
+  it('they are thin plates, the ones that leave by the wall go slower down the beam and still only downstream, and no level throws fewer than before', () => {
+    expect(CARRIED.thin[1]).toBeLessThan(0.2)
+    expect(CARRIED.from[0][0]).toBeGreaterThanOrEqual((BTN.w * K / 2) * SCALE)
+    expect(CARRIED.thin[0]).toBeGreaterThan(0)
+    expect(CARRIED.slow).toBeGreaterThan(0)
+    expect(CARRIED.slow).toBeLessThan(1)
+    expect(CARRIED.share).toBeGreaterThanOrEqual(0.4)
+    expect(CARRIED.share).toBeLessThanOrEqual(1)
+    expect(CARRIED.cut[0]).toBeGreaterThan(0)
+    expect(CARRIED.cut[1]).toBeLessThan(0.5)
+    expect(CARRIED.steel[0]).toBeGreaterThan(CARRIED.dark[0])
+    expect(CARRIED.steel[0]).toBeLessThan(0.5)
   })
 })

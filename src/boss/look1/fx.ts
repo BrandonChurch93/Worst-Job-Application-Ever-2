@@ -177,25 +177,35 @@ const SCRAP = { life: 0.75 }
 // The white flash at the hull's break: held small, short and low so the hull's parts are seen as they go.
 const CORE = { seconds: 0.08, size: 170, z: 40, strong: 1.3 } as const
 // Plates the beam strips from the hull from the strike until it comes apart: how long one is carried, the px a second it leaves with and gathers each second, the px over the ground it rides at.
-// What each of the five blows throws down the beam: dark pieces with hot edges, carried downstream inside the tube and out of its far end, a `sides` share of them out through its wall. `share`: how many a blow throws for each chunk of the level. `life` in seconds, `speed` and `more` px a second along the beam and how it gathers, `from`: where they start, px along the beam from the body's middle, px across and the height over the ground, `out`: px a second across and up for those that leave through the wall, `size` px, `spin` radians a second.
-export const CARRIED = { share: 0.4, life: 0.72, speed: [1100, 1900], more: 1.2, from: [[10, 150], 70, [44, 168]], sides: 0.25, out: [[240, 460], [160, 420]], size: [12, 50], spin: [5, 13], dark: [0.02, 0.02, 0.024], hot: [[1.8, 0.5, 0.07], [2.7, 2.2, 1.5]], power: 3.5 } as const
+// What each of the five blows throws down the beam: flat plates of unlike outline, dark steel with a hot rim, carried downstream inside the tube and out of its far end, a `sides` share of them out through its wall. `share`: how many a blow throws for each chunk of the level. `life` in seconds, `speed` and `more` px a second along the beam and how it gathers, `from`: where they start, px along the beam from the body's middle (past the Submit button's far end, so none lies over its word), px across and the height over the ground, `out`: px a second across and up for those that leave through the wall, `slow`: their share of the speed along the beam, `size` px, `long`: how much longer a strip is than a plate, `thin`: a plate's thickness as a share of its size, `spin` radians a second, `edge`: the hot rim as a share of the plate, `heat`: the least and the most a plate's rim glows, `cut`: how far from its middle a plate's two slanted cuts lie.
+export const CARRIED = { share: 1, life: 0.72, speed: [1100, 1900], more: 1.2, from: [[220, 380], 90, [44, 168]], sides: 0.46, slow: 0.4, out: [[240, 460], [160, 420]], size: [34, 100], long: 1.6, thin: [0.06, 0.14], spin: [5, 13], dark: [0.03, 0.03, 0.036], steel: [0.17, 0.18, 0.21], hot: [[1.5, 0.42, 0.06], [2, 1, 0.35]], heat: [0.15, 0.9], edge: 0.05, cut: [0.1, 0.34] } as const
 function carriedMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, toneMapped: false, fog: false, side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
-      varying vec3 vView; varying vec3 vNormal;
+      varying vec3 vView; varying vec3 vNormal; varying vec3 vAt; varying vec2 vKind;
       void main() {
         vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
         vView = -mvPosition.xyz;
         vNormal = normalMatrix * mat3(instanceMatrix) * normal;
+        vAt = position;
+        float shape = length(instanceMatrix[1].xyz) / max(length(instanceMatrix[0].xyz), 0.0001);
+        vKind = vec2(fract(shape * 91.7), fract(shape * 37.3));
         gl_Position = projectionMatrix * mvPosition;
       }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vView; varying vec3 vNormal;
+      varying vec3 vView; varying vec3 vNormal; varying vec3 vAt; varying vec2 vKind;
       void main() {
-        float hot = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), ${CARRIED.power.toFixed(1)});
+        float turn = vKind.x * 6.2832;
+        float one = ${CARRIED.cut[0].toFixed(2)} + ${(CARRIED.cut[1] - CARRIED.cut[0]).toFixed(2)} * vKind.y - dot(vAt.xy, vec2(cos(turn), sin(turn)));
+        float two = ${CARRIED.cut[1].toFixed(2)} - ${(CARRIED.cut[1] - CARRIED.cut[0]).toFixed(2)} * vKind.x - dot(vAt.xy, vec2(cos(turn + 2.2 + vKind.y), sin(turn + 2.2 + vKind.y)));
+        float rim = min(min(one, two), min(0.5 - abs(vAt.x), 0.5 - abs(vAt.y)));
+        if (rim < 0.0) discard;
+        float hot = (1.0 - smoothstep(0.0, ${CARRIED.edge.toFixed(2)}, rim)) * (${CARRIED.heat[0].toFixed(2)} + ${(CARRIED.heat[1] - CARRIED.heat[0]).toFixed(2)} * vKind.y);
+        float face = pow(abs(dot(normalize(vNormal), normalize(vView))), 2.0);
+        vec3 body = mix(vec3(${CARRIED.dark.map((v) => v.toFixed(3)).join(', ')}), vec3(${CARRIED.steel.map((v) => v.toFixed(3)).join(', ')}), face);
         vec3 glow = mix(vec3(${CARRIED.hot[0].map((v) => v.toFixed(2)).join(', ')}), vec3(${CARRIED.hot[1].map((v) => v.toFixed(2)).join(', ')}), hot * hot);
-        gl_FragColor = vec4(mix(vec3(${CARRIED.dark.map((v) => v.toFixed(3)).join(', ')}), glow, hot), 1.0);
+        gl_FragColor = vec4(mix(body, glow, hot), 1.0);
       }`
   })
 }
@@ -237,7 +247,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   const scraps = new Bits(176, new THREE.CylinderGeometry(1, 1, 0.3, 3).rotateX(Math.PI / 2), kit.scorched, true)
   balls.mesh.receiveShadow = false
   const carriedMat = carriedMaterial()
-  const carried = new Bits(Math.ceil(COUNTS.film.chunks * CARRIED.share) * BREAKS.length, chunkGeo(), carriedMat, false)
+  const carried = new Bits(Math.ceil(COUNTS.film.chunks * CARRIED.share) * BREAKS.length, new THREE.BoxGeometry(1, 1, 1), carriedMat, false)
   carried.mesh.renderOrder = THROUGH.order + 0.1
   carried.mesh.userData.order = carried.mesh.renderOrder
 
@@ -759,13 +769,13 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
           const side = rnd(id, 180) < 0.5 ? -1 : 1
           const leaves = rnd(id, 181) < C.sides
           const v = C.speed[0] + (C.speed[1] - C.speed[0]) * rnd(id, 182)
-          const run = C.from[0][0] + (C.from[0][1] - C.from[0][0]) * rnd(id, 183) + v * (t + C.more * t * t)
+          const run = C.from[0][0] + (C.from[0][1] - C.from[0][0]) * rnd(id, 183) + v * (leaves ? C.slow : 1) * (t + C.more * t * t)
           const across = side * (C.from[1] * rnd(id, 184) + (leaves ? (C.out[0][0] + (C.out[0][1] - C.out[0][0]) * rnd(id, 185)) * t : 30 * rnd(id, 185) * t))
           const z = C.from[2][0] + (C.from[2][1] - C.from[2][0]) * rnd(id, 186) + (leaves ? (C.out[1][0] + (C.out[1][1] - C.out[1][0]) * rnd(id, 187)) * t : 60 * (rnd(id, 187) - 0.5) * t)
           const size = (C.size[0] + (C.size[1] - C.size[0]) * rnd(id, 188) * rnd(id, 189)) * (1 - smooth(lin(t / C.life, 0.85, 1)))
           const kind = rnd(id, 190)
           const turn = t * (C.spin[0] + (C.spin[1] - C.spin[0]) * rnd(id, 191))
-          carried.add(cx3 + ux * run + uy * across, cy3 + uy * run - ux * across, z, size * (kind < 0.35 ? 1.9 : 1), size * (kind < 0.35 ? 0.28 : 0.5 + 0.5 * rnd(id, 192)), size * (kind > 0.7 ? 0.7 : 0.22), rnd(id, 193) * 6.28 + turn * (rnd(id, 194) - 0.5) * 2, rnd(id, 195) * 6.28 + turn, rnd(id, 196) * 6.28 + turn * 0.4)
+          carried.add(cx3 + ux * run + uy * across, cy3 + uy * run - ux * across, z, size * (kind < 0.35 ? C.long : 1), size * (kind < 0.35 ? 0.3 + 0.25 * rnd(id, 192) : 0.55 + 0.45 * rnd(id, 192)), size * (C.thin[0] + (C.thin[1] - C.thin[0]) * rnd(id, 197)), rnd(id, 193) * 6.28 + turn * (rnd(id, 194) - 0.5) * 2, rnd(id, 195) * 6.28 + turn, rnd(id, 196) * 6.28 + turn * 0.4)
         }
       })
       const soot = (along: number, across: number, size: number, k: number): void => {
