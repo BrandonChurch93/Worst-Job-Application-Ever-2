@@ -19,7 +19,7 @@ float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 
 const VERTEX = /* glsl */ `
 uniform float uTime; uniform float uR; uniform float uHead; uniform float uSwell; uniform float uWall; uniform float uFat; uniform float uFlare; uniform float uBack;
 attribute vec2 aT;
-varying vec3 vN; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick;
+varying vec3 vAx; varying vec3 vOr; varying float vRad; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick;
 const float TAU = 6.2831853;
 // A lick: a tongue of the outline that grows downstream and tears off, each at its own place round the tube.
 float lick(float run, float th) {
@@ -60,7 +60,6 @@ void main() {
   float th = aT.y * TAU;
   vec3 p = place(d, th);
   float slope = clamp((radius(d + 2.0, th) - radius(d - 2.0, th)) / 4.0, -30.0, 30.0);
-  vec3 n = normalize(vec3(-slope, cos(th), sin(th)));
   vS = vec2(d, th);
   vFold = folded(d);
   vSide = 1.0 / sqrt(1.0 + slope * slope);
@@ -68,7 +67,9 @@ void main() {
   vec4 w = modelMatrix * vec4(p, 1.0);
   w.z = max(w.z, ${TUBE.floor.toFixed(1)});
   vec4 mv = viewMatrix * w;
-  vN = normalize((viewMatrix * modelMatrix * vec4(n, 0.0)).xyz);
+  vAx = normalize((viewMatrix * modelMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
+  vOr = (viewMatrix * modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  vRad = length((viewMatrix * modelMatrix * vec4(0.0, radius(d, th) * uFat, 0.0, 0.0)).xyz);
   vV = -mv.xyz;
   gl_Position = projectionMatrix * mv;
   if (uBack > 0.0) {
@@ -79,10 +80,13 @@ void main() {
 
 const FRAGMENT = /* glsl */ `
 uniform float uTime; uniform float uOpen; uniform float uNear; uniform float uRich; uniform float uR;
-varying vec3 vN; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick;
+varying vec3 vAx; varying vec3 vOr; varying float vRad; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick;
 ${NOISE}
 void main() {
-  float ndv = abs(dot(normalize(vN), normalize(vV)));
+  // How deep in the light the lens looks: how near the line of sight passes to the beam's axis, in the tube's own width there. The body is lit by that alone, so no bulge, nozzle or head carries a rim of its own.
+  vec3 across = cross(normalize(vV), normalize(vAx));
+  float off = min(1.0, abs(dot(vOr, across)) / max(length(across), 0.0001) / max(vRad, 1.0));
+  float ndv = sqrt(1.0 - off * off);
   float d = vS.x;
   float th = vS.y;
   float a1 = cos(th), a2 = sin(th);

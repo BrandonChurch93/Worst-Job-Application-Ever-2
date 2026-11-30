@@ -1573,3 +1573,10 @@ JOIN-2 measured 23:38Z on 7d3a4569 (the BEHIND camera moved): face at 9845 69.6 
 - Rings on the floor (mine, both): a wide soft wave, no hot line (`uRag` -1 in tearStuff).
 - The white flash at the hull's break (look1/fx.ts `CORE`): 0.08 s, 170 px, 40 px up, strength 1.3 (was 0.16 s, 400 px, 120 px up, 3.2).
 - NEEDS (figure.ts, the acting helper's file; patch boss-rim-NEEDS.patch): the rim's shell is at most 2.4 / 1080 of the frame's height wide on screen under a lens with depth, and `EDGE.round` is 0, so the cold rim stands only on the side turned to the light. MEASURED on film 9850: 9 px runs before (median of 34 column runs), none seen after on 9850 (the lit side is turned away from that lens); on ROOM 9896 the lit side shows runs of 3 px (median of 39 row runs across a slanted line).
+
+## 02:14Z, the body lit by depth in the light
+
+- Seen on the redraw of 206725ac: at 9950 (HIT, looking down the tube toward the hands) the root still read as a round end with a crisp rim. Cause: the body's white, pale and blue were taken from the wall's own slope, so every change of width (the opening out of the hands, the head, the splash, the licks) drew a rim of its own.
+- Decision: the body is lit by how near the line of sight passes to the beam's axis, in the tube's own width at that place (`off` in the fragment of tube.ts). One measure for the far wall, the near wall and the halo. No number in TUBE changed.
+- MEASURED: k-tube, k-blast, b-finish, b-boss-warm EXIT 0 (39 passed); TSC EXIT 0. Seen on 9846, 9850, 9896, 9950, 10005: one body in all four views, no ring at the root on 9950.
+- Finger rim on the view from behind at 9850: `python3 /tmp/k2/rimw.py` finds 0 runs; the lit side is turned away from that lens.
