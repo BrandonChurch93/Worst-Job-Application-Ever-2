@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SCORCH } from '../src/arena/scorch'
 import { ARENA, SEAMS } from '../src/arena/layout'
-import { FISSURE, fissureLines, fissureMesh, floorOf, type Seg } from '../src/boss/finish/fissures'
+import { FISSURE, fissureLines, fissureMesh, floorOf, homeOf, keptFrom, type Seg } from '../src/boss/finish/fissures'
 import { QUAKE, cracks } from '../src/boss/finish/quake'
 import { FALLEN } from '../src/boss/plan'
 import { LAST } from '../src/boss/tune'
@@ -133,6 +133,44 @@ describe('the look of the cracks of the charge', () => {
       }
     }
     expect(near).toBeGreaterThan(120)
+  })
+
+  it('ends at the foot of a rim round any other middle too, as the echo before the charge has: nothing is cut where the charge stands, and round another middle no drawn px lies on a rim, in a trench or beyond one', () => {
+    const { crack, crackGeo } = fissureMesh(all, QUAKE.wide)
+    const keep = crackGeo.getAttribute('aKeep')
+    const draw = (x: number, y: number): Float32Array => {
+      crack.position.set(x - 960, 540 - y, 0)
+      crack.updateMatrixWorld()
+      return Float32Array.from(keep.array as Float32Array)
+    }
+    const long = (g: Seg): number => Math.hypot(g.x1 - g.x0, g.y1 - g.y0) + 0.35 * g.w + 0.35 * g.w1
+    const home = homeOf()
+    const whole = draw(home.x, home.y)
+    all.forEach((g, k) => {
+      expect(whole[k * 2]).toBeLessThan(0)
+      expect(whole[k * 2 + 1]!).toBeGreaterThan(long(g))
+    })
+    expect(Array.from(whole)).toEqual(Array.from(keptFrom(all, null)))
+    let cut = 0
+    let full = 0
+    for (const [dx, dy] of [[-150, -60], [90, -140], [-40, 120], [200, 30], [-260, -200]] as const) {
+      const at = { x: home.x + dx, y: home.y + dy }
+      const there = floorOf(at)
+      if (there.rim(0, 0) < 20) continue
+      const kept = draw(at.x, at.y)
+      all.forEach((g, k) => {
+        const len = Math.hypot(g.x1 - g.x0, g.y1 - g.y0)
+        const end = Math.min(len, kept[k * 2 + 1]! - 0.35 * g.w)
+        if (kept[k * 2 + 1]! <= kept[k * 2]!) { cut++; return }
+        if (kept[k * 2 + 1]! > long(g)) full++
+        else cut++
+        for (let d = 0; d <= end; d += 1) expect(there.rim(g.x0 + ((g.x1 - g.x0) * d) / len, g.y0 + ((g.y1 - g.y0) * d) / len)).toBeGreaterThan(FISSURE.rim - 0.5)
+      })
+    }
+    expect(cut).toBeGreaterThan(5)
+    expect(full).toBeGreaterThan(all.length)
+    expect(Array.from(draw(home.x, home.y))).toEqual(Array.from(whole))
+    crackGeo.dispose()
   })
 
   it('is one piece of ground for each line, with the uniforms the ground drives', () => {

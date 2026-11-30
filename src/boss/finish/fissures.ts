@@ -1,7 +1,7 @@
 // The look of the cracks of the charge: fissures. A dark core of uneven width that tapers to nothing at its tip, a low grey lip in broken pieces on the side that faces the light, a few strong main cracks with short side cracks.
 // Lines are in the ground's own frame, px from the point under the feet, y up. Where the plates of the crater lie is the caller's: it hands over its rays.
 import * as THREE from 'three'
-import { ARENA, SEAMS } from '../../arena/layout'
+import { ARENA, PAGE, SEAMS } from '../../arena/layout'
 import { hash01 } from '../../core/random'
 import { feetFor } from '../../cursor/stand/rig'
 import { LAST } from '../tune'
@@ -34,9 +34,12 @@ export const FISSURE = {
   lift: 0.4 // px over the ground
 } as const
 
-// The floor of the film: the trenches between the arena's slabs, seen from where the arrow stands.
-export function floorOf(): Floor {
-  const feet = feetFor({ x: LAST.stand[0], y: LAST.stand[1] })
+// Where the arrow stands when it charges, on the page: the middle the lines are laid out for.
+export const homeOf = (): { x: number; y: number } => feetFor({ x: LAST.stand[0], y: LAST.stand[1] })
+
+// The floor of the film: the trenches between the arena's slabs, seen from where the arrow stands, or from another middle on the page.
+export function floorOf(at?: { x: number; y: number }): Floor {
+  const feet = at ?? homeOf()
   const foot = ARENA.seamHalf + ARENA.chamfer
   const lines: number[][] = []
   for (const s of SEAMS) for (let k = 0; k + 1 < s.points.length; k++) lines.push([s.points[k]!.x, s.points[k]!.y, s.points[k + 1]!.x, s.points[k + 1]!.y])
@@ -170,9 +173,9 @@ export function fissureLines(web: Web): Seg[] {
 // uReach: px of path from the middle that have opened. uGlow: the light inside. uRoom: the room's own light, 1 in daylight. uOld: 0 to 1, the plates have settled. uCold: the light is the beam's, not the ball's. uThin is read by nobody now and stays for the caller.
 // Two draws of the same lines: the core, laid over the floor, and the lip of daylight, which only makes the floor under it a little brighter. So that lip is the floor's own colour wherever it lies, and is gone where the floor is burnt black. In the dark room the lip is the room's blue-grey, laid on with the core.
 const VERTEX = /* glsl */ `
-  attribute vec4 aSeg; attribute vec4 aMore; varying vec2 vUv; varying vec4 vSeg; varying vec4 vMore; varying float vLean;
+  attribute vec4 aSeg; attribute vec4 aMore; attribute vec2 aKeep; varying vec2 vUv; varying vec4 vSeg; varying vec4 vMore; varying vec2 vKeep; varying float vLean;
   void main() {
-    vUv = uv; vSeg = aSeg; vMore = aMore;
+    vUv = uv; vSeg = aSeg; vMore = aMore; vKeep = aKeep;
     mat4 mm = modelMatrix * instanceMatrix;
     vec4 w = mm * vec4(position, 1.0);
     vec3 side = normalize((mm * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
@@ -184,7 +187,7 @@ const VERTEX = /* glsl */ `
 
 const FRAGMENT = /* glsl */ `
   uniform float uReach; uniform float uGlow; uniform float uTime; uniform float uWide; uniform float uRoom; uniform float uOld; uniform float uCold; uniform float uTip; uniform float uUneven; uniform float uJog; uniform vec2 uRag; uniform vec3 uLip; uniform vec3 uDusk;
-  varying vec2 vUv; varying vec4 vSeg; varying vec4 vMore; varying float vLean;
+  varying vec2 vUv; varying vec4 vSeg; varying vec4 vMore; varying vec2 vKeep; varying float vLean;
   float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
   void over(inout vec3 c, inout float a, vec3 top, float ta) { float na = ta + a * (1.0 - ta); c = (top * ta + c * a * (1.0 - ta)) / max(na, 0.0001); a = na; }
@@ -192,8 +195,8 @@ const FRAGMENT = /* glsl */ `
     float d = mix(vSeg.x, vSeg.y, vUv.x);
     float open = clamp((uReach - d) / (uTip * uReach + 1.0), 0.0, 1.0);
     float keep = 1.0 - step(1.5, vMore.y) * uOld;
-    if (open * keep < 0.004) discard;
     float along = vUv.x * vMore.w;
+    if (open * keep < 0.004 || along < vKeep.x || along > vKeep.y) discard;
     float ends = smoothstep(0.0, 3.0, along) * smoothstep(0.0, 3.0, vMore.w - along);
     float px = max(fwidth(vUv.y) * uWide, 0.02);
     float s = vMore.x * 57.0;
@@ -291,5 +294,54 @@ export function fissureMesh(segs: Seg[], wide: number): { crack: THREE.Instanced
   })
   crackGeo.setAttribute('aSeg', new THREE.InstancedBufferAttribute(seg, 4))
   crackGeo.setAttribute('aMore', new THREE.InstancedBufferAttribute(more, 4))
+  const keep = new THREE.InstancedBufferAttribute(keptFrom(segs, null), 2)
+  crackGeo.setAttribute('aKeep', keep)
+  const home = homeOf()
+  let at = home
+  const place = (): void => {
+    const x = PAGE.w / 2 + crack.position.x
+    const y = PAGE.h / 2 - crack.position.y
+    if (Math.hypot(x - at.x, y - at.y) < 0.5) return
+    at = { x, y }
+    const far = Math.hypot(x - home.x, y - home.y) >= 0.5
+    ;(keep.array as Float32Array).set(far ? keptFrom(segs, floorOf(at)) : keptFrom(segs, null))
+    keep.needsUpdate = true
+  }
+  const lay = crack.updateMatrixWorld.bind(crack)
+  crack.updateMatrixWorld = (force?: boolean): void => {
+    place()
+    lay(force)
+  }
   return { crack, crackMat, crackGeo }
+}
+
+// For every line, the px along its piece of ground that are drawn when the middle stands on another floor than the one the lines were laid out for: from its start up to the foot of the first rim it meets, and nothing of a line that starts on a rim, in a trench or beyond one as seen from the middle. On no floor: all of it.
+export function keptFrom(segs: Seg[], floor: Floor | null): Float32Array {
+  const out = new Float32Array(segs.length * 2)
+  const clear = (x: number, y: number): boolean => floor!.rim(x, y) - FISSURE.rim >= 0
+  segs.forEach((g, k) => {
+    const back = 0.35 * g.w
+    const len = Math.hypot(g.x1 - g.x0, g.y1 - g.y0)
+    const long = len + back + 0.35 * g.w1
+    if (!floor) { out[k * 2] = -1; out[k * 2 + 1] = long + 1; return }
+    out[k * 2] = 1
+    out[k * 2 + 1] = 0
+    const far = Math.hypot(g.x0, g.y0)
+    for (let i = 0, n = Math.ceil(far / 3); i <= n; i++) if (!clear((g.x0 * i) / Math.max(1, n), (g.y0 * i) / Math.max(1, n))) return
+    const n = Math.max(1, Math.ceil(len / 2))
+    let good = 0
+    let bad = -1
+    for (let i = 1; i <= n && bad < 0; i++) {
+      if (clear(g.x0 + ((g.x1 - g.x0) * i) / n, g.y0 + ((g.y1 - g.y0) * i) / n)) good = i / n
+      else bad = i / n
+    }
+    for (let i = 0; bad >= 0 && i < 6; i++) {
+      const mid = (good + bad) / 2
+      if (clear(g.x0 + (g.x1 - g.x0) * mid, g.y0 + (g.y1 - g.y0) * mid)) good = mid
+      else bad = mid
+    }
+    out[k * 2] = -1
+    out[k * 2 + 1] = bad < 0 ? long + 1 : back + len * good
+  })
+  return out
 }
