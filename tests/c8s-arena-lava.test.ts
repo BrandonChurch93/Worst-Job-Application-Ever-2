@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { CUE, SCENE } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava } from '../src/arena/lava'
+import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava } from '../src/arena/lava'
+import { shockAt } from '../src/boss/film/act'
 import { FIRE } from '../src/arena/lava/fire'
 import { BAR_CLEAR, BAR_ROOM, BAR_SINK } from '../src/arena/lava/bar'
 import { ARENA } from '../src/arena/layout'
@@ -182,5 +183,28 @@ describe('the smoke and the jets keep the picture clear', () => {
     // A column of smoke keeps the same room, and its room round the arrow.
     expect(FIRE.columns.bar[0]).toBeGreaterThanOrEqual(40)
     expect(FIRE.columns.arrow).toBeGreaterThan(0)
+    // Only smoke before the arrow gives way to it; billows are drawn round however the column leans to the lens.
+    expect(FIRE.columns.arrowBehind).toBeGreaterThan(0)
+    expect(FIRE.columns.squash[0]).toBeLessThan(1)
+    expect(FIRE.columns.squash[1]).toBeGreaterThan(1)
+  })
+
+  it('flares at the roar: with the ring the boss throws, never before it, and dies down after it', () => {
+    let first = -1, last = -1
+    for (let f = CUE.STAGE2; f < CUE.GALLOP; f++) if (shockAt(f, 'stage2')) { if (first < 0) first = f; last = f }
+    expect(first).toBeGreaterThanOrEqual(CUE.STAGE2)
+    expect(flareAt(first - 1)).toBeNull()
+    expect(flareAt(CUE.STAGE2 - 1)).toBeNull()
+    // While the ring runs, the flare's front is the ring's own.
+    for (let f = first; f <= last; f++) expect(flareAt(f)!.r).toBe(shockAt(f, 'stage2')!.r)
+    // After it the front runs on and the whole floor's lift dies down, to nothing by its last frame.
+    const after = flareAt(last + 1)!
+    expect(after.r).toBeGreaterThan(flareAt(last)!.r)
+    let lift = 2
+    for (let f = last; f <= last + LAVA.flare.life * SCENE.fps; f++) { const l = flareAt(f)!.lift; expect(l).toBeLessThanOrEqual(lift); lift = l }
+    expect(lift).toBeLessThan(0.02)
+    expect(flareAt(last + LAVA.flare.life * SCENE.fps + 1)).toBeNull()
+    // It is over before the gallop.
+    expect(last + LAVA.flare.life * SCENE.fps).toBeLessThan(CUE.GALLOP)
   })
 })
