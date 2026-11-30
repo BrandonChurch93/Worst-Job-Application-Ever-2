@@ -40,6 +40,7 @@ uniform vec3 uHero;
 uniform float uOver;
 uniform float uLean;
 uniform float uTall;
+uniform float uBall;
 uniform vec3 uWay;
 varying vec2 vUv;
 varying vec4 vP;
@@ -50,6 +51,7 @@ varying float vFore;
 varying float vDown;
 varying vec2 vGo;
 varying vec3 vWay;
+varying float vBig;
 void main() {
   // How much the camera looks down on the table: 1 from straight above.
   vDown = abs(normalize((modelViewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz).z);
@@ -87,6 +89,8 @@ void main() {
   vView = p;
   vHero = (modelViewMatrix * vec4(uHero, 1.0)).xyz;
   vWay = (modelViewMatrix * vec4(uWay, 0.0)).xyz;
+  // How large a ball stands in the picture at this piece's depth, as a share of half the frame's height.
+  vBig = uBall * projectionMatrix[1][1] / max(-c.z, 1.0);
   gl_Position = projectionMatrix * vec4(p, 1.0);
 }`
 
@@ -106,6 +110,7 @@ uniform vec3 uBolt;
 uniform float uDark;
 uniform float uComet;
 uniform float uBall;
+uniform vec3 uColumn;
 uniform vec3 uFoam;
 uniform float uRim;
 uniform float uEdge;
@@ -121,6 +126,7 @@ varying float vFore;
 varying float vDown;
 varying vec2 vGo;
 varying vec3 vWay;
+varying float vBig;
 ${NOISE}
 vec3 ramp(vec3 c[4], float h) {
   h = clamp(h, 0.0, 1.0) * 3.0;
@@ -149,6 +155,8 @@ void main() {
     float thread = 1.0 - abs(q.x + (fbm(vec2(vUv.y * 2.6 + seed * 11.0, uTime * 0.5 + seed * 5.0)) - 0.5) * mix(1.3, 0.5, fat)) * mix(mix(1.9, 1.05, fat), 0.8, soot);
     float d = thread * smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y)) - n * 0.6;
     a = smoothstep(0.0, 0.5, d) * vQ.z * smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(mix(0.35, 0.6, fat * (1.0 - soot)), 1.0, age));
+    // A column the lens stands close to is thinned, so it stays thin smoke in the air and is no grey wall across the picture.
+    a *= mix(1.0, mix(1.0, uColumn.z, smoothstep(uColumn.x, uColumn.y, vBig)), fat * (1.0 - soot));
     // A column stands against a black sky: its body is a lighter grey than a wisp's, and only its foot, the first half ball over the roof, is lit orange by the fire under it.
     rgb = mix(mix(mix(uSmokeLit, vec3(0.5, 0.17, 0.035), fat), mix(uSmokeGrey, vec3(0.115, 0.1, 0.1), fat), smoothstep(mix(0.0, 0.04, fat), mix(0.3, 0.26, fat), age + 0.12 * fat * vUv.y)), vec3(0.035, 0.025, 0.022), soot) * mix(0.6 + 0.8 * n, (0.3 + 1.4 * n) * (0.6 + 0.8 * vUv.x), fat * (1.0 - soot)) * a;
   } else if (kind < 1.5) {
@@ -401,7 +409,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
+    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
