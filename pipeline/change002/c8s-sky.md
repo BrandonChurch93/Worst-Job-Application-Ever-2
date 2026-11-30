@@ -426,3 +426,9 @@ Tests changed in `tests/c8s-sky.test.ts` (mine):
 - They did fight. MEASURED on the scratch join (my working tree + acting 7d60b5fe), mean luma, before the far light (4923634d) / at 661cd062 / far[0] 2 / far[0] 4 / far[0] 6: wedge at 9850 (x 1100-1900, y 130-330) 71.8 / 100.1 / 96.8 / 77.3 / 72.2. Sky at 9850, rows 0-300: left third 112.7 / 157.5 / 154.9 / 151.6 / 148.4; right half 75.2 / - / 102.8 / 82.4 / 75.6. 9900 (y 150-420): left third 82.8 / 123.3 / 120.8 / 90.7 / 80.7; middle 64.7 / 71.9 / 68.1 / 65.2 / 65.1; right 54.2 / 64.0 / 54.2 / 54.2 / 54.2.
 - Decision: far[0] 6, by (b). What it costs: at 9900 (row "room", the far end out of the frame to the left) the sky is as it was before the far light; the light is seen in row "behind" only.
 - Test changed in tests/c8s-sky.test.ts (my own): "the beam's far end lights the deck from behind: ..." has a longer name (ends "; narrow round the far end's way, and the body of a thick cloud and the low scud keep none of the side light") and asks for the ten numbers, far[0] at least 6, far[9] at most 0.2 and the rim term in the shader.
+
+## Scratch join on acting a9a26db9 (20:58Z)
+
+- Scratch join d2a59653 (sky 8756b22e + acting a9a26db9, never pushed). 9850 on it: 0 px differ from the draw on acting 7d60b5fe.
+- 8847 on it: a thin pale line across the whole width at row 103 of 1080 (MEASURED: row 103 over the mean of rows 98 and 108, by eighths of the width, 9.0 to 51.9; on my branch alone -2.6 to 0.9). It comes with the acting head; told the acting helper the frame. Not at 8820 or 8868.
+- The pale upright slab seen at 8868 on 7d60b5fe is gone on a9a26db9.
