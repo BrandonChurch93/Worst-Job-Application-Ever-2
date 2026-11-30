@@ -1,6 +1,7 @@
 import type { FinishInput } from './finish/acting'
 import { viewBreaks } from './film/breaks'
 import { filmFrameNow } from './film/cues'
+import { bossGaitAt, bossStandAt, pinnedAt } from './film/act'
 import { smooth } from './body'
 import { blastLine, cornerAt, cursorCentre, muzzle, newFight, SPARK_SECONDS, weakSide, type Fight } from './fight'
 import { COLLAPSE_SECONDS, DART, FALLEN, HOME, SOCKET, UNFOLD } from './plan'
@@ -72,12 +73,13 @@ export function viewOf(i: ViewInput): BossView | null {
   const phase: ViewPhase = i.pressed ? 'submitted' : i.fell >= 0 ? 'beaten' : !formed ? 'form' : b.turret < 1 ? 'turret' : 'fight'
   const form = formed ? 1 : Math.min(1, Math.max(0, time / FORMED))
   const go = smooth(Math.min(1, Math.max(0, (form - TRAVEL[0]) / (TRAVEL[1] - TRAVEL[0]))))
-  const place = formed ? { x: b.x, y: b.y } : { x: SOCKET.x + (HOME.x - SOCKET.x) * go, y: SOCKET.y + (HOME.y - SOCKET.y) * go }
+  const pin = pinnedAt(film) ? { ...bossStandAt(film), ...bossGaitAt(film) } : null
+  const place = pin ? { x: pin.x, y: pin.y } : formed ? { x: b.x, y: b.y } : { x: SOCKET.x + (HOME.x - SOCKET.x) * go, y: SOCKET.y + (HOME.y - SOCKET.y) * go }
   const c = cursorCentre(i.arrow)
   // The ring of the power-up's burst passes the shield's glass: the glass flashes as it does when a dart glances off it.
   const pass = i.burst ? ringReaches(Math.hypot(place.x - i.burst.x, place.y - i.burst.y) - GUARD.radius) : null
   const passed = i.burst && pass !== null && time >= i.burst.at + pass ? i.burst.at + pass : null
-  const gun = (n: 0 | 1): ViewGun => ({ aim: muzzle({ ...b, x: place.x, y: place.y }, n).rot, tell: b.windup >= 0 && b.cannon === n ? Math.min(1, b.windup / GUN.tell) : 0, firedAt: at(b.at.gun[n]) })
+  const gun = (n: 0 | 1): ViewGun => ({ aim: pin ? pin.heading : muzzle({ ...b, x: place.x, y: place.y }, n).rot, tell: b.windup >= 0 && b.cannon === n ? Math.min(1, b.windup / GUN.tell) : 0, firedAt: at(b.at.gun[n]) })
   const line = blastLine(b, b.big.a)
   const corner = (n: 0 | 1 | 2 | 3): ViewCorner => {
     const p = cornerAt(n)
@@ -88,7 +90,7 @@ export function viewOf(i: ViewInput): BossView | null {
     time,
     phase,
     boss: {
-      x: place.x, y: place.y, vx: b.speed.x, vy: b.speed.y, heading: b.face, walked: b.walked,
+      x: place.x, y: place.y, vx: pin ? pin.vx : b.speed.x, vy: pin ? pin.vy : b.speed.y, heading: pin ? pin.heading : b.face, walked: pin ? pin.walked : b.walked,
       form,
       turret: i.fell >= 0 ? 0 : b.turret, locked: i.fell < 0 && b.turret >= 1, lockedAt: b.turret >= 1 ? at(BIG.lock) : null,
       health: Math.max(0, b.shown) / 100, stage: b.phase,

@@ -23,7 +23,7 @@ export function bossAt(f: number): { x: number; y: number } {
 }
 
 // Where he starts (the feet of the power-up at ROUND2) and where he must stand when the charge takes over at ARMS.
-export const START = { x: 409, y: 554 } as const
+export const START = { x: 310, y: 481 } as const
 export const MARK = { x: 1357, y: 332 } as const
 
 type Pick = 'far' | 'high' | 'low' | 'heel'
@@ -194,13 +194,16 @@ function make(): Key[] {
 
   // ---- Beat 1, 8868 to 8928: the split, the launch, the first blow on the shield.
   put(8868, POSES.power, START.x, START.y, 0, 1, 'hold')
-  put(8871, 'backWind', START.x, START.y)
-  put(8873, 'backhand', START.x, START.y, 0, 1, 'in'); held(2); lands(8873, 'parry', 1)
-  put(8879, 'crouch', START.x - 6, START.y)
-  put(8886, 'fly', 500, 552, 70, 1, 'in')
-  put(8891, 'flyCocked', 600, 549, 62, 1, 'line')
-  put(8894, 'windR', 628, 548, 58, 1, 'line', { feet: [[-40, 10], [-20, 4]], pitch: [0.9, 0.5] })
-  put(8897, 'airR', 632, 548, 56, 1, 'in'); held(2); lands(8897, 'punch', 1)
+  // The boss's first shot comes while the flame is still up: three frames of wind-up, the back of the fist meets it, the floor splits beside him.
+  put(8870, 'backWind', START.x, START.y)
+  strike(8873, 'backhand', START.x, START.y, 0, 1, 2); lands(8873, 'parry', 1)
+  // Down for the launch (the wind-up of the whole beat), then off the floor in a line at the shield.
+  put(8880, 'crouch', START.x - 8, START.y, 0, 1, 'out')
+  put(8883, 'crouch', START.x - 10, START.y, 0, 1, 'hold', { hip: [-6, 20], lean: 0.3 })
+  put(8887, 'fly', 430, 512, 66, 1, 'in')
+  put(8891, 'flyCocked', 560, 541, 64, 1, 'line')
+  put(8894, 'windR', 622, 548, 58, 1, 'line', { feet: [[-40, 10], [-20, 4]], pitch: [0.9, 0.5] })
+  strike(8897, 'airR', 632, 548, 56, 1, 2); lands(8897, 'punch', 1)
   put(8906, 'tuck', 596, 554, 120, 1, 'out', {}, 1); unwind(-1)
   put(8912, 'crouch', 560, 560, 0, 1, 'in')
   put(8920, 'crouch', 520, 560, 0, 1, 'out', { hands: [[-30, 4, 6], [-6, 24, 8]] })
@@ -262,12 +265,13 @@ function make(): Key[] {
   put(9194, 'upWind', 1052, LINE, 0, -1, 'in')
   put(9197, 'upWind', 1040, LINE, 0, -1, 'smooth', { hip: [-4, 12], hands: [[14, 34, 8], [6, 2, 8]] })
   strike(9200, 'upper', 1016, LINE, 12, -1, 2); lands(9200, 'punch', -1, 'high')
-  // The blow carries him up and over the helm, turning; the leg goes straight up at the top.
-  put(9206, 'upper', 1012, LINE, 150, -1, 'out')
-  put(9212, 'tuck', 1000, LINE, 318, -1, 'out', {}, 1); unwind(-1)
-  put(9216, 'heelUp', 994, LINE, 300, -1)
-  strike(9219, 'heelDown', 991, LINE, 210, -1, 2); lands(9219, 'kick', -1, 'heel')
-  // Off the crown, down before the face.
+  // The blow carries him straight up before the face, turning; the leg goes straight up at the top, and the heel comes down on the brow,
+  // the front edge of the helm's top, clear of the tall blades behind it.
+  put(9206, 'upper', 1024, LINE, 150, -1, 'out')
+  put(9212, 'tuck', 1040, LINE, 312, -1, 'out', {}, 1); unwind(-1)
+  put(9216, 'heelUp', 1040, LINE, 292, -1)
+  strike(9219, 'heelDown', 1036, LINE, 199, -1, 2); lands(9219, 'kick', -1, 'heel')
+  // Off the brow, down before the face.
   put(9225, 'windL', 1085, LINE, 70, -1, 'smooth')
   flurry([9228, 9231], (n) => [1073 + n * 3, LINE, 63 + n * 5], -1, ['hookL', 'hookR'])
   put(9233, 'kickWind', 1062, LINE, 112, -1, 'line')
