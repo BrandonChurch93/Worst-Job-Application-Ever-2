@@ -35,7 +35,7 @@ describe('the shot table of the boss scene', () => {
   })
 
   it('a lens that does not have the boss as its subject stands under 35 degrees only in the rows the director ordered low, and never under 6', () => {
-    const low = ['hit1', 'slam-ring', 'crawl', 'hold', 'remember', 'rise', 'power', 'change']
+    const low = ['hit1', 'slam-ring', 'crawl', 'hold', 'remember', 'turn', 'rise', 'power-round', 'power', 'power-wide', 'change', 'change-after', 'beams', 'beams-side']
     for (const { r, l } of lenses) {
       if (l.on === 'boss') continue
       expect(l.el).toBeGreaterThanOrEqual(6)
@@ -43,12 +43,28 @@ describe('the shot table of the boss scene', () => {
     }
     for (const name of low) expect(ROWS.some((r) => r.name === name)).toBe(true)
     expect(sceneRow(CUE.TURN + 24)!.name).toBe('rise')
-    expect(sceneRow(CUE.POWERUP)!.name).toBe('power')
+    expect(sceneRow(CUE.POWERUP)!.name).toBe('fork')
   })
 
-  it('the eye stays on the south half of the arena wherever the two fighters stand, but for the one view from behind the arrow at the three beams', () => {
+  it('from the turn to the second round the view is one move: each row starts with the lens the row before it ended with, and stands in front of its face', () => {
+    const run = ROWS.filter((r) => r.from >= CUE.TURN && r.until <= CUE.ROUND2)
+    expect(run.map((r) => r.name)).toEqual(['turn', 'rise', 'fork', 'power-round', 'power', 'power-wide'])
+    expect(run[0]!.from).toBe(CUE.TURN)
+    expect(run[run.length - 1]!.until).toBe(CUE.ROUND2)
+    run.forEach((r, i) => {
+      expect(r.b).toBeDefined()
+      if (i) expect(r.a).toEqual(run[i - 1]!.b)
+      for (const l of [r.a!, r.b!]) {
+        expect(l.rel).toBeUndefined()
+        expect(Math.abs(l.az + 90)).toBeLessThanOrEqual(35)
+      }
+    })
+    expect(ROWS[ROWS.indexOf(run[0]!) - 1]!.b).toEqual(run[0]!.a)
+  })
+
+  it('the eye stays on the south half of the arena wherever the two fighters stand, but for the two views from behind the arrow at the three beams', () => {
     for (const a of [-170, -90, -10, 10, 90, 170, 185, 350, -350]) expect(Math.sin((south(a) * Math.PI) / 180)).toBeLessThanOrEqual(1e-9)
-    expect(ROWS.filter((r) => r.a?.free || r.b?.free).map((r) => r.name)).toEqual(['beams'])
+    expect(ROWS.filter((r) => r.a?.free || r.b?.free).map((r) => r.name)).toEqual(['beams', 'beams-side'])
     for (const { l } of lenses) if (!l.free) for (const at of [arrow, [400, 300, 0], [300, -400, 0], [-200, 380, 0]] as [number, number, number][]) {
       const rig = rigOf(l, at, boss)
       expect(poseOf(rig).eye[1]).toBeLessThanOrEqual(rig.at[1] + 1e-6)
