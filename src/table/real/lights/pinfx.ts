@@ -321,16 +321,17 @@ void main() {
     rgb = (uSteel[2] * edge * 2.3 + vec3(1.2, 0.95, 0.6) * glint) * level * disc;
     a = 0.0;
   } else if (kind > 8.5) {
-    // A stretch of wire the fire has passed: it glows dull red, brightest along its middle, and cools.
+    // A stretch of wire the fire has passed: hot metal, brightest along its middle and soft at its sides and ends, uneven along its length, so the pieces run into one glowing wire and no piece is a painted bar.
     float x = abs(vUv.x);
-    float core = 1.0 - smoothstep(0.25, 0.6, x);
-    float glow = pow(max(0.0, 1.0 - x), 2.0);
-    // Fresh behind the ball it is yellow-hot and shows through the flames; then orange, then dull red, then gone.
+    float n = fbm(vec2(vUv.y * 2.3 + seed * 31.0, seed * 7.0 + uTime * 1.3));
+    float core = pow(max(0.0, 1.0 - x), 1.6) * smoothstep(0.0, 0.3, vUv.y) * (1.0 - smoothstep(0.7, 1.0, vUv.y)) * (0.55 + 0.75 * n);
+    // Fresh behind the ball it is yellow-hot for a moment and shows through the flames; then orange, then dull red, then gone.
     float cool = vQ.z;
-    vec3 hot = mix(uRail, steel > 0.5 ? uSteel[2] : uClear[2], pow(cool, 4.0));
+    vec3 warm = steel > 0.5 ? uSteel[2] : uClear[2];
+    vec3 hot = mix(mix(uRail, warm * vec3(1.0, 0.55, 0.3), pow(cool, 3.0)), warm, pow(cool, 14.0));
     float show = smoothstep(0.0, 0.04, 1.0 - cool) * smoothstep(0.0, 0.35, cool);
-    a = core * show * level * 0.9;
-    rgb = hot * (core * 0.9 + glow * 0.5) * show * level * (0.85 + 0.15 * sin(uTime * 23.0 + seed * 40.0));
+    a = clamp(core * 1.5, 0.0, 1.0) * show * level * 0.75;
+    rgb = hot * core * 1.5 * show * level * (0.85 + 0.15 * sin(uTime * 23.0 + seed * 40.0));
   } else if (kind > 7.5) {
     // A flash: soft uneven light in its own colour, added to the picture.
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0);
@@ -600,7 +601,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       for (const side of [-1, 1]) {
         const ox = (-dy / flatLen) * side * RAIL.across
         const oy = (dx / flatLen) * side * RAIL.across
-        put(2, P[0] + ox, P[1] + oy, P[2] - BALL / 2 + RAIL.up, dx * 1.15, dy * 1.15, (B[2] - P[2]) * 1.15, RAIL.wide, 0, chance(j, side + 3), 9, level, steel, cool, RAIL.lift)
+        put(2, P[0] + ox - dx * 0.45, P[1] + oy - dy * 0.45, P[2] - BALL / 2 + RAIL.up - (B[2] - P[2]) * 0.45, dx * 1.9, dy * 1.9, (B[2] - P[2]) * 1.9, RAIL.wide, 0, chance(j, side + 3), 9, level, steel, cool, RAIL.lift)
       }
     }
     // The smoke: a dark thread behind and above the fire.
