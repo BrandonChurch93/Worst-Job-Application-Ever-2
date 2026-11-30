@@ -1894,3 +1894,19 @@ Decisions and facts:
 - Shaft and rim: dread.ts reads `BEYOND.veil.shaft`, kit.ts reads `ROOM.rim` (ruling 5), each its own commit.
 
 Slips: push due 19:46Z went 19:51Z (the check was still running). Wrong beam angles mailed to the fight helper at 19:52Z.
+
+## 20:00Z to 20:35Z
+
+Mails in: fight helper 20:08Z (re-seats on hullPointAt; fourth hold +2.90 from 9386 to 9420; split at the fist's height; beams' frames asked); lead 20:17Z (four things) and 20:28Z (five rulings); camera helper (arrowAt 8238 to 8689 changed on its 1f608f64; third beam's lens taken).
+
+Decisions and facts:
+- Lamps (ruling 6, b0fb88b9): `stateAt` gives dark runs of 4 to 10 frames between VOLLEY and FALL, each led by 3 frames of flicker and ended by a cough at the vents; a stutter before the fall; coil, bore, box lamp and gun lamps on the same curve.
+- Lamps, second sign (lead 20:28Z, c2c53167): `stateAt` also gives `eye` and `sag`. The eye keeps 0.8 or more while every lamp is out, stands alone for 6 frames, flickers 3 and is out one frame before FALL and stays out. The body drops 16 px in each dark run, jerks up on the cough, and from FALL - 10 sinks 16 px and stays. `leanAt` carries the sag so the tops stay true. One last spark from the coil at FALL - 1 (marks.ts).
+- Beams (7c8bc03c): nose on each line 3 frames before the cut; thin until the cut; fourth hold to 9420. The split shot forks at the z of its PARRIES row.
+- Reach (4a38dfb4): blades read from the drawn blades (`bodySpikes` in armour.ts). MEASURED: feet 255 px from the middle, knees 171 to 172, knee spikes at most 177 px up, blade tips at most 285 px out and 375 px up. The 334 to 367 px mailed at 20:16Z was wrong; corrected to the camera helper 20:29Z.
+- Ringed discs (lead's item 3). Two causes, both mine: the flat burn disc that never went out (ee344941: gone in 40 frames) and the wall of flame on a perfect circle that cooled over 260 frames (3eefc8df: 11 loose tongues a row, uneven, each dying at its own time, never a low wall). The lasting crater is the wreck helper's wound.
+- A3 (3eefc8df): `boltAt` in marks.ts; glow from GALLOP - 20 (9238) with a faint tell of 5 frames, bolt GALLOP - 18 to GALLOP - 13 along the bore, 135 px a frame, 300 px long. No lasting mark (no new row) unless the lead rules one.
+- 9386: the third beam is hidden by the hull in the fight's lens; numbers sent to the camera helper, who takes it into its round two rows.
+- FELL: nothing further built on it until the lead rules.
+
+Slips: a type check was started while a frame job ran (20:26Z). Push due 20:23Z went 20:24Z.
