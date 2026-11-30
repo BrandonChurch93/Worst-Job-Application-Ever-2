@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
-import { BEYOND, boltOf, flashOf, stormOf } from '../src/arena/beyond'
+import { BEYOND, boltOf, flashOf, framed, lensOf, stormOf } from '../src/arena/beyond'
 import { CUE } from '../src/boss/film/cues'
 
 const view = (time: number, o: { form?: number; health?: number; stage?: 0 | 1 | 2; hitAt?: number | null; flatAt?: number | null; fired?: number | null; breaks?: number[] } = {}): BossView =>
@@ -65,8 +65,9 @@ describe('the film sky and far ground', () => {
     b.at.forEach((s, n) => {
       const at = CUE[s.cue] + s.after
       const first = boltOf(at, far)
-      expect([first.k, first.n, first.live, first.since]).toEqual([1, n, true, 0])
-      expect(boltOf(at + b.lives - 1, far).live).toBe(true)
+      const drawn = lensOf(at, far) === null
+      expect([first.k, first.n, first.live, first.since]).toEqual([1, n, drawn, 0])
+      expect(boltOf(at + b.lives - 1, far).live).toBe(drawn)
       expect(boltOf(at + b.lives, far).live).toBe(false)
       if (s.big) expect(boltOf(at + b.again[0], far).k).toBeCloseTo(b.again[1])
       else expect(boltOf(at + b.again[0], far).k).toBeLessThan(0.2)
@@ -119,6 +120,40 @@ describe('the film sky and far ground', () => {
     const last = boltOf(CUE.STAGE2, both)
     expect([last.k, last.x, last.y, last.z]).toEqual([1, 1368, 655, 0])
     for (const s of b.at) expect(typeof s.to[s.to.length - 1]).toBe('object')
+  })
+
+  it('under a low lens of the film draws a bolt only on a thing that stands in the middle two thirds of the picture, under the health bar, and draws none where no thing does', () => {
+    const b = BEYOND.bolt, s = b.seen
+    expect(s.x[0]).toBeGreaterThanOrEqual(320 / 1920)
+    expect(s.x[1]).toBeLessThanOrEqual(1600 / 1920)
+    expect(s.y[0] * b.bar.high).toBeGreaterThan(b.bar.y)
+    let low = 0, drawn = 0
+    for (const strike of b.at) {
+      const frame = CUE[strike.cue] + strike.after
+      const v = view(100, { breaks: [] })
+      const lens = lensOf(frame, v)
+      const hit = boltOf(frame, v)
+      expect(hit.n).toBeGreaterThanOrEqual(0)
+      if (!lens) {
+        expect(hit.live).toBe(true)
+        continue
+      }
+      low++
+      expect(hit.live).toBe(framed(lens, hit, v, true) !== null)
+      if (!hit.live) continue
+      drawn++
+      const p = lens(hit.x, hit.y, hit.z)!
+      expect(p[0] * 1920).toBeGreaterThanOrEqual(320)
+      expect(p[0] * 1920).toBeLessThanOrEqual(1600)
+      expect(p[1] * 1080).toBeGreaterThan(b.bar.y)
+      expect(boltOf(frame + b.lives - 1, v).x).toBe(hit.x)
+    }
+    expect(low).toBeGreaterThan(0)
+    expect(drawn).toBeGreaterThan(0)
+    const far = view(100, { breaks: [] })
+    far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
+    const none = boltOf(CUE.STAGE2, far)
+    expect([none.k, none.live]).toEqual([1, lensOf(CUE.STAGE2, far) === null])
   })
 
   it('draws the far ground as distance: dimmer far out, cooled in stretches, gone into the haze behind the health bar, and no brighter in round one than after it', () => {

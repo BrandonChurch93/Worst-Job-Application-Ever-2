@@ -200,3 +200,15 @@ Decisions:
 Test changed: c8s-sky "does not strike a pillar that has fallen or a corner gun a break has passed through, and still strikes a thing" is now "strikes the first thing of its list the guards let through: not within reach of the arrow, not a pillar that has fallen nor a corner gun a break has passed through, and still a thing". None removed.
 
 Not done: the step row's orange highlights (they are the shell's accent material, which the room's light does not reach); sparks and a scorch where a strike lands; standing smoke columns on the far plain; strikes on stumps and plates; the page's chrome out of the picture by FORMED; the low lens cloud in rows 'power' and 'power-wide'.
+
+## The word on the page's chrome and ruling on sheet r2-ruling618
+
+Chrome (commit d5508053, `src/pages/step4/index.ts`, the camera helper's file, edited on the Builder's word as one commit that touches nothing else; the camera helper cherry-picks the same commit): in the film the header's shapes ride up the page by a smooth step from frame 7700 (`CUE.ARRIVAL + 56`) to 7813 (`CUE.FORMED - 6`) and are left out of the list until the press. `CHROME_OUT` is the named number. Twelve lines, not the two first mailed, because the ruling asks for a move between about 7700 and 7819. The two round discs at the right end of the bar at 9190 were the step row's buttons and are gone with it.
+
+Strikes under a low lens: `lensOf(frame, view)` rebuilds the film's lens of the row that is on at a strike's first frame from the camera helper's `sceneShot`. `framed()` lets a bolt be drawn only where the thing stands inside `bolt.seen.x` and `bolt.seen.y` of the picture, clear of the boss's body and of the arrow, and where its channel, leant off the bar, leaves the picture by the top inside `bolt.seen.out` (one sixth to five sixths of the width, the Builder's x 320 to 1600 of 1920). It tries the directions in `bolt.seen.turns` for the channel and gives the first that passes; the channel no longer takes a direction by chance. After a strike's own list the things of `bolt.pool` are tried. Where a row is on and nothing passes, the first thing the guards let through takes the flash and no bolt is drawn. From above nothing changes.
+
+Known wrong on this commit: at 9117 the drawn channel leaves by the top right corner though `framed()` passed it. Where the channel comes over the lens the place it leaves the picture is found by a straight line between two steps, which is too coarse there. To be mended by finding the crossing on the lens itself.
+
+Tests: added c8s-sky "under a low lens of the film draws a bolt only on a thing that stands in the middle two thirds of the picture, under the health bar, and draws none where no thing does". Changed c8s-sky "strikes on the beats of the film only, each one thing that stands, clear of the arrow, of the body of the boss and of the health bar": a strike is expected to live only where no row is on (`lensOf` gives null). None removed.
+
+Correction: the grey shards behind the bar's word at 7819 are not the plates of the far ground. With the plates switched off the same pale ground lies behind the bar.
