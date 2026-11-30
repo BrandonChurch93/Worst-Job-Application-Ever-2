@@ -228,3 +228,11 @@ Tests changed in c8s-sky: "draws a thin bolt..." is now "draws a bolt whose trun
 Not done on this commit: sparks at the foot; strikes moved to frames whose row shows sky; the far eruptions aimed into the rows slam-rear, change, beams and fall; the arena's newer head is not merged here.
 
 `bolt.seen.boss` is now the body's zone [220, 260, 220] and `bolt.seen.legs` [340, 85] the wider, lower zone of the legs: on the join a bolt at FALL 9558 had its foot on the near leg (page 392, 495 of 1920 by 1080) with the body's zone alone.
+
+## The cool rim and the plates from above
+
+Rim (the Builder's order on the camera's sheet X): `ROOM.rim` in the one curve's file. A light without shadow, made in beyond.ts and switched on only while `roomRimNow()` is over 0 (frames 9165 to 9200 and 9325 to 9438, full from 9170 to 9195 and from 9330 to 9430). It stands low (`high`) and `side` radians round from the horizon the film's lens looks at, so it lights what stands up and hardly the floor. Outside those frames it is not in the scene at all. Decision: the side is counted from the lens of the row, not from one side of the page, so that every row has it as a rim.
+
+Plates from above (the Builder's order on the arena's probe of 9063): `skirt.above` and `skirt.sinks`. Between 0.45 and 0.6 radians of the lens over its aim the plates sink and are then not drawn; the rows from 36 degrees up show the far ground only. With no row (the page's own lens) nothing changes.
+
+Tests added: c8s-roomlight "gives a cool rim only in the run after the change and through the beams, none at 9150 and 9160, and none outside the film"; c8s-sky "sinks the plates of the far ground out of sight before the film looks from 36 degrees above". None changed, none removed.

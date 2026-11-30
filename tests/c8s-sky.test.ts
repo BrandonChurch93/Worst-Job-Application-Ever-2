@@ -191,4 +191,13 @@ describe('the film sky and far ground', () => {
     const own = fs.readFileSync('src/arena/beyond.ts', 'utf8')
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
   })
+
+  it('sinks the plates of the far ground out of sight before the film looks from 36 degrees above', () => {
+    const k = BEYOND.skirt
+    expect(k.above[0]).toBeLessThan(k.above[1])
+    expect(k.above[1]).toBeLessThan((36 * Math.PI) / 180)
+    expect(k.sinks).toBeGreaterThan(k.up + k.thick - k.bed)
+    const own = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(own).toContain('plates.visible = sunk < 1')
+  })
 })

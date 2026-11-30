@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { look, room } from '../src/post/look'
-import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomShaft, roomShaftNow, setRoomStroke } from '../src/arena/roomlight'
+import { ROOM, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, setRoomStroke } from '../src/arena/roomlight'
 import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
 
 const C = { ...CUE, BREAKS_END: BREAKS[BREAKS.length - 1]!, END: SCENE.last }
@@ -100,5 +100,13 @@ describe('the room light of the film', () => {
     expect(own.match(/^import .*$/gm)).toEqual(["import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'", "import { look, room } from '../post/look'", "import { shadowTall } from '../post/studio'"])
     expect(own).not.toMatch(/setFilmFrame|ROOM_CUES/)
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
+  })
+
+  it('gives a cool rim only in the run after the change and through the beams, none at 9150 and 9160, and none outside the film', () => {
+    for (const f of [SCENE.first, CUE.FORMED, 9150, 9160, 9205, 9320, CUE.VOLLEY, SCENE.last]) expect(roomRim(f)).toBe(0)
+    for (const f of [9170, 9180, 9195, 9330, 9354, 9430]) expect(roomRim(f)).toBe(1)
+    expect(roomRimNow()).toBe(0)
+    expect(ROOM.rim.high).toBeLessThan(0.1)
+    expect(ROOM.rim.colour[2]).toBeGreaterThan(ROOM.rim.colour[0])
   })
 })
