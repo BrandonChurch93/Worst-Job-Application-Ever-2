@@ -14,7 +14,7 @@ import { STANDS, boxToSegment, brokenBy } from './solids'
 const wx = (x: number): number => x - PAGE.w / 2
 const wy = (y: number): number => PAGE.h / 2 - y
 
-export interface Wreck { object: THREE.Group; pose(view: BossView, light?: (e: Emitter) => void): void; dispose(): void }
+export interface Wreck { object: THREE.Group; pose(view: BossView, light?: (e: Emitter) => void, faded?: Readonly<Record<string, number>> | null): void; dispose(): void }
 
 // How long each part of a break lasts, in seconds.
 export const BREAK = { flash: 0.24, sparks: 0.7, fly: 0.55, smoke: 1.7, glint: 0.18, light: 0.5 }
@@ -270,7 +270,7 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
     mesh.setColorAt(i, col.setRGB(r, g, b))
   }
 
-  const pose = (view: BossView, light?: (e: Emitter) => void): void => {
+  const pose = (view: BossView, light?: (e: Emitter) => void, faded?: Readonly<Record<string, number>> | null): void => {
     const t = view.time
     const active = view.breaks.filter((k) => k.at <= t).sort((a, b) => a.at - b.at || a.id - b.id)
     const keys = active.map((k) => `${k.id}:${lineKey(k)}`)
@@ -350,7 +350,7 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
     panes.forEach((p, i) => {
       const k = brokenBy(view.breaks, t, STANDS[PILLARS.length + i]!)
       const tt = teeth[i]!
-      tt.lean.visible = !!k
+      tt.lean.visible = !!k && (faded?.[PANES[i]!.id] ?? 0) < 1
       if (!k) return
       p.whole.visible = false
       p.shade.visible = false
