@@ -520,13 +520,14 @@ export function makeStand(): Stand {
           arms.turned[i] = { along: jaw.along[i]!, back: jaw.back[i]!, share: jaw.share, claw: jaw.claw, hold: jaw.hold }
         }
       } else arms.turned = [null, null]
-      for (let i = 0; i < 2; i++) to[i]!.lerpVectors(from[i]!, to[i]!, Math.min(1.12, p.arms))
+      for (let i = 0; i < 2; i++) to[i]!.lerpVectors(from[i]!, to[i]!, Math.min(1.12, p.arms * Math.max(0.03, p.each?.[i] ?? 1)))
       const ax = from[1]!.x - from[0]!.x
       const ay = from[1]!.y - from[0]!.y
       const al = Math.hypot(ax, ay) || 1
       arms.axis = [ax / al, ay / al]
       arms.inward = [null, null]
       arms.grown = p.arms
+      arms.each = p.each ? [Math.max(0.03, p.each[0]), Math.max(0.03, p.each[1])] : null
       arms.bulk = 1 + (STAND.bulk - 1) * Math.min(1, p.legs)
       arms.glove = 1 + (STAND.glove - 1) * Math.min(1, p.legs)
       arms.clench = Math.min(1, p.legs)

@@ -2,7 +2,7 @@ import { PANES, PILLARS } from '../../arena/layout'
 import { slabCarry } from '../../arena/lava/slabs'
 import { roomDimNow } from '../../arena/roomlight'
 import { sweepAngleAt, THROWN } from '../../boss/film/breaks'
-import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
+import { CUE, SAID, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { config } from '../../config'
 import type { Acting, CursorPose } from '../body'
 import type { BodyLook, LookMaker } from '../contract'
@@ -101,13 +101,9 @@ export function thirdThrow(): Throw {
 
 // The first round, lost: seconds and px of what follows the first hit.
 export const LOST = {
-  toss: 0.2, tossHigh: 90, tossFar: 28, stop: [256, 384] as const, flat: 1.35, lieFlat: 0.5,
-  tryUp: 0.22, tryHold: 0.17, tryDown: 0.13, tryHigh: 0.1, tryFull: 0.45, still: 0.85, up: 0.4,
-  twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6,
-  // The crawl: pulls of about 20 frames. In each the tip reaches forward and thins, the tail is hauled after and bunches; on the third it slips back. `gross` and `slip` are shares of the whole way; `crook` is how far it lies off its line, to one side.
-  gross: [0.2, 0.22, 0.2, 0.24, 0.24] as const, slip: [0, 0, 0.1, 0, 0] as const, reach: [0.05, 0.4] as const, haul: [0.4, 0.75] as const, slide: [0.76, 0.92] as const,
-  thin: 0.34, bunch: 0.3, spent: 0.06, crook: 0.36, sag: 0.3, sunk: 0.14,
-  breath: [0.9, 1.5] as const, swell: 0.07, turn: [0.1, 0.4] as const, home: [0.4, 1] as const
+  toss: 0.2, tossHigh: 90, tossFar: 28, stop: [256, 384] as const, flat: 1.35,
+  tryUp: 0.25, tryHold: 0.22, tryDown: 0.15, tryHigh: 0.16, still: 0.85, up: 0.2, bowed: 0.3, shakes: 0.09, askew: 0.3,
+  twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6, spent: 0.06, turn: [0, 0.2] as const, home: [0.4, 1] as const
 } as const
 const HEAD = Math.atan2(-0.912, -0.409)
 const facing = (dx: number, dy: number): number => Math.atan2(dy, dx) - HEAD
@@ -128,68 +124,50 @@ const NONE: Acted = { own: 0, cx: 0, cy: 0, z: 0, spin: 0, squash: 1, scale: 1, 
 
 function lostOf(t: number): Acted {
   const L = LOST
-  const { first, flat, stop } = lostPlaces()
+  const { first, stop } = lostPlaces()
   const hit = caught()
   if (t < hit) return { ...NONE, own: smooth(ramp(t, hit - FIRST.run, hit - 0.1)), cx: first.from[0], cy: first.from[1], z: config.scale.heights.cursorHover }
   const toss = at('HIT2') - L.toss
-  const crawl = at('CRAWL')
-  const hold = at('HOLD')
   const turn = at('TURN')
   if (t < toss) {
     const o = hurlOf(t - hit, first)
     return { ...NONE, own: 1, cx: o.cx, cy: o.cy, z: o.z, spin: o.spin, squash: o.squash, dust: o.dust, still: t - hit > restAfter(first) }
   }
   const lie1 = hurlOf(9, first).spin
-  const lie2 = lie1 + Math.PI + (L.lieFlat - 0.3)
+  const boss = facing(PLACES.boss[0] - stop[0], PLACES.boss[1] - stop[1])
+  const lie2 = boss + TAU * Math.round((lie1 + Math.PI - boss) / TAU) + L.askew
   if (t < at('HIT2')) {
     const k = (t - toss) / L.toss
-    return { ...NONE, own: 1, cx: mix(first.to[0], flat[0], k), cy: mix(first.to[1], flat[1], k), z: L.tossHigh * arc(k), spin: mix(lie1, lie2, k), squash: 1 + 0.1 * arc(k) }
+    return { ...NONE, own: 1, cx: mix(first.to[0], stop[0], k), cy: mix(first.to[1], stop[1], k), z: L.tossHigh * arc(k), spin: mix(lie1, lie2, k), squash: 1 + 0.1 * arc(k) }
   }
-  const try0 = crawl
+  const try0 = (SAID.remember - SCENE.first) / SCENE.fps
   const try1 = try0 + L.tryUp
   const held = try1 + L.tryHold
   const try2 = held + L.tryDown
-  const up0 = try2 + L.still
+  const up0 = turn
   const up1 = up0 + L.up
   const landed = ramp(t, at('HIT2'), at('HIT2') + 0.04)
   const first1 = t < try1 ? smooth(ramp(t, try0, try1)) : t < held ? 1 : 1 - ramp(t, held, try2) ** 2
   const rise = smooth(ramp(t, up0, up1))
   const lift = t < up0 ? first1 * L.tryHigh : rise
-  const gone = ramp(t, up1, hold + L.late)
-  const pulls = L.gross.length
-  const step = gone * pulls
-  const pull = Math.min(pulls - 1, Math.floor(step))
-  const part = gone >= 1 ? 1 : step - pull
-  let before = 0
-  for (let i = 0; i < pull; i++) before += L.gross[i]! - L.slip[i]!
-  const reached = smooth(ramp(part, L.reach[0], L.reach[1]))
-  const hauled = smooth(ramp(part, L.haul[0], L.haul[1]))
-  const slid = smooth(ramp(part, L.slide[0], L.slide[1]))
-  const moved = before + L.gross[pull]! * (0.3 * reached + 0.7 * hauled) - L.slip[pull]! * slid
-  const crawling = t > up1 && gone < 1
-  const sag = smooth(ramp(t, hold + L.late, hold + L.late + L.sag))
-  const dir = facing(stop[0] - flat[0], stop[1] - flat[1])
-  const boss = facing(PLACES.boss[0] - stop[0], PLACES.boss[1] - stop[1])
-  const round = boss + TAU * Math.round((dir - boss) / TAU)
+  const round = lie2 - L.askew
   const turned = smooth(ramp(t, turn + L.turn[0], turn + L.turn[1]))
   const wind = -0.22 * pulse(t, turn + L.turn[0], 0.14)
   const twitch = pulse(t, at('HIT2') + L.twitch, 0.14)
-  const crook = L.crook * rise * (1 - 0.65 * reached * (1 - hauled)) + 0.12 * sag + (L.slip[pull]! > 0 ? 0.3 * arc(ramp(part, L.slide[0], 1)) : 0)
-  const way = mix(lie2 - 0.12 * first1 * (t < up0 ? 1 : 0) + 0.1 * twitch * Math.sin(t * 70), dir + crook, rise)
-  const breath = smooth(ramp(t, hold + L.breath[0], hold + L.breath[1])) * (1 - turned)
-  const shake = t >= try0 && t < hold + L.late ? Math.sin(t * 61) * 0.05 * Math.max(first1 * (t < up0 ? 1 : 0), arc(ramp(t, up0, up1 + 0.2)), crawling ? 0.35 + 0.9 * hauled * (1 - ramp(part, L.haul[1], 1)) : 0) : 0
-  const stretch = crawling ? mix(mix(-L.spent, L.thin, reached), -L.bunch, hauled) + (L.bunch - L.spent) * smooth(ramp(part, L.haul[1], 1)) : t > up1 ? -L.spent - L.sunk * sag : 0
-  const flatness = t < up0 ? landed * (1 - L.tryFull * first1) : 1 - rise
-  const slipAt = up1 + ((L.slip.findIndex((v) => v > 0) + L.slide[0]) / pulls) * (hold + L.late - up1)
-  const dust = t < at('HIT2') + 0.55 ? (t - at('HIT2')) / 0.55 : t >= try2 && t < try2 + 0.5 ? (t - try2) / 0.5 : t >= slipAt && t < slipAt + 0.45 ? (t - slipAt) / 0.45 : -1
+  const way = mix(lie2 - 0.12 * first1 * (t < up0 ? 1 : 0) + 0.1 * twitch * Math.sin(t * 70), lie2, rise)
+  const bowed = L.bowed * smooth(ramp(t, try0, try1)) * (1 - turned)
+  const shake = t >= try0 && t < up1 + 0.2 ? Math.sin(t * 61) * L.shakes * Math.max(first1 * (t < up0 ? 1 : 0), arc(ramp(t, up0, up1 + 0.2))) : 0
+  const stretch = t > up1 ? -L.spent : 0
+  const flatness = landed * (1 - smooth(ramp(t, try0, try1)))
+  const dust = t < at('HIT2') + 0.55 ? (t - at('HIT2')) / 0.55 : t >= try2 && t < try2 + 0.5 ? (t - try2) / 0.5 : -1
   return {
     own: 1 - smooth(ramp(t, turn + L.home[0], turn + L.home[1])),
-    cx: mix(flat[0], stop[0], moved), cy: mix(flat[1], stop[1], moved),
-    z: config.scale.heights.cursorHover * mix(mix(lift * 2, (L.low + 0.3 * arc(reached) * (1 - hauled)) * (1 - 0.7 * sag), rise), 1, Math.max(turned, breath * 0.5)),
+    cx: stop[0], cy: stop[1],
+    z: config.scale.heights.cursorHover * mix(mix(lift * 2, L.low, rise), 1, turned),
     spin: mix(way, round, turned) + wind + shake,
-    squash: 1 - 0.3 * pulse(t, at('HIT2'), 0.08) + 0.06 * twitch + stretch * (1 - turned) + L.swell * breath - 0.12 * pulse(t, turn + L.turn[0] - 0.04, 0.12) - 0.1 * pulse(t, try2, 0.08),
-    scale: mix(1, L.flat, flatness), bend: L.bend * rise * (1 - turned) * (1 - 0.5 * breath), flat: flatness, peel: t < up0 ? 0 : arc(rise) * 0.8, rear: t < up0 ? first1 * (0.9 + 0.1 * Math.sin(t * 80) * ramp(t, try1 - 0.05, try1)) : 0, dust,
-    still: ((t >= at('HIT2') + 0.06 && t < try0) || (t >= try2 + 0.04 && t < up0) || (t >= hold + L.breath[1] && t < turn)) && twitch <= 0
+    squash: 1 - 0.3 * pulse(t, at('HIT2'), 0.08) + 0.06 * twitch + stretch * (1 - turned) - 0.12 * pulse(t, turn + L.turn[0] - 0.04, 0.12) - 0.1 * pulse(t, try2, 0.08),
+    scale: mix(1, L.flat, flatness), bend: Math.max(bowed, L.bend * rise * (1 - turned)), flat: flatness, peel: t < up0 ? 0 : arc(rise) * 0.8, rear: t < up0 ? first1 * (0.9 + 0.1 * Math.sin(t * 80) * ramp(t, try1 - 0.05, try1)) : 0, dust,
+    still: ((t >= at('HIT2') + 0.06 && t < try0) || (t >= try2 + 0.04 && t < up0)) && twitch <= 0
   }
 }
 

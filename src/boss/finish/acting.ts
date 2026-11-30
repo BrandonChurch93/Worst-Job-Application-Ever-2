@@ -1,11 +1,13 @@
 // The acting of the standing arrow in the power-up, the finishing blast and the last moment, as plain numbers.
 // Everything is a pure function of the marks (view times at which a thing began) and the view time. No clock, no random.
 import { CUE, SCENE, filmFrameNow } from '../film/cues'
-import { AURA, auraAt } from '../../cursor/act/aura'
+import { AURA, POWER_AURA, auraAt, powerColumn, powerRings } from '../../cursor/act/aura'
+import { fightPoseAt } from '../fight/choreo'
 import { BREAKS } from '../look1/pose'
 import { POSES, STAND, WALK, at, bodyAt, clamp01, feetFor, fromPage, inCubic, longArms, mixPose, outBack, outCubic, smooth, span, stepsBy, toPage, walkPose, type StandPose, type V3 } from '../../cursor/stand/rig'
 
 // Where the middle of the figure's body is: page px and the height over the page. The page of the fight tells the stage, which brings the next page's arrow from there.
+export { POSES, STAND, at, fromPage, longArms, mixPose, outBack, outCubic, smooth, span, toPage, type StandPose, type V3 } from '../../cursor/stand/rig'
 export const bodyOf = (pose: StandPose): { x: number; y: number; z: number } => bodyAt(pose)
 
 export interface FinishMarks {
@@ -216,6 +218,26 @@ function thrustOf(m: FinishMarks): { coil: number; reach: number } {
 }
 const none = (): Fx => ({ aura: 0, burst: 0, ring: 0, crackle: 0, ball: null, beam: null, skid: [], smoke: [], dust: [], scuffs: [] })
 
+// The film's get-up: one arm comes out first. Its open hand is set on the floor beside the body, the arm shakes under the weight, the hand closes to a fist as it pushes the arrow up, and the other arm comes out as the figure stands. Shares of the get-up's own time; `hand`: where the hand is set, in the lying figure's plane; `px`: the shake.
+export const PUSH = { hand: [38, 30, 2] as const, set: 0.19, fist: [0.24, 0.47], off: [0.56, 0.8], other: [0.6, 0.95], px: 1.5, hz: 21 } as const
+function pushUp(t: number, now: number): StandPose {
+  const base = getUp(t)
+  const set = outCubic(span(t, 0, PUSH.set))
+  const off = smooth(span(t, PUSH.off[0], PUSH.off[1]))
+  const fist = smooth(span(t, PUSH.fist[0], PUSH.fist[1]))
+  const a = STAND.rise * base.rise
+  const load = set * (1 - off)
+  const shake = PUSH.px * load * Math.sin(now * Math.PI * 2 * PUSH.hz) * (0.6 + 0.4 * Math.sin(now * 53))
+  const down: [number, number, number] = [PUSH.hand[0] + shake, PUSH.hand[1] * Math.cos(a) + PUSH.hand[2] * Math.sin(a), PUSH.hand[2] * Math.cos(a) - PUSH.hand[1] * Math.sin(a)]
+  const up = base.hands[1]
+  return {
+    ...base, arms: Math.max(base.arms, set), each: [base.arms, 1],
+    hands: [base.hands[0], [down[0] + (up[0] - down[0]) * off, down[1] + (up[1] - down[1]) * off, down[2] + (up[2] - down[2]) * off]],
+    grip: [base.grip[0], fist + (base.grip[1] - fist) * off], strain: Math.max(base.strain, load),
+    lean: base.lean + 0.05 * load * Math.sin(now * Math.PI * 2 * PUSH.hz * 0.5)
+  }
+}
+
 function getUp(t: number): StandPose {
   const a = mixPose(POSES.lying, POSES.set, outBack(span(t, 0, 0.22)))
   const b = mixPose(a, { ...POSES.set, hip: [0, 25], stretch: 0.92, rise: 0.06 }, smooth(span(t, 0.2, 0.4)))
@@ -313,7 +335,7 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
   const late = film === null || pw.fists === undefined ? 0 : Math.max(0, (CUE.POWERUP - 1 - film) / SCENE.fps + now - (pw.fists - pw.at))
   const acted = now - late
   const t = acted / plan.quick
-  let pose = getUp(t)
+  let pose = film === null ? getUp(t) : pushUp(t, acted)
   pose = mixPose(pose, POSES.powerDip, smooth(span(t, film === null ? POWER.dip[0] : Math.min(POWER.dip[0], POWER.dip[1] - FILM_POWER.crouch / plan.quick), POWER.dip[1])))
   pose = mixPose(pose, POSES.power, outBack(span(t, POWER.up[0], POWER.up[1]), 2.2))
   const build = pw.full === undefined ? smooth(span(now, POWER.lead * plan.quick, end)) : smooth(span(now, (pw.fists ?? pw.at + POWER.lead * plan.quick) - pw.at, Math.min(end, pw.full - pw.at)))
@@ -344,7 +366,7 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
     const v = film === null ? u : hurried(u, film - (now - end) * SCENE.fps, plan.quick)
     pose = mixPose(pose, open, outCubic(span(u, 0, 0.12)))
     pose = mixPose(pose, POSES.ready, smooth(span(v, 0.2, POWER.burst)))
-    pose = lieDown(pose, v - POWER.burst)
+    if (film === null || fightPoseAt(CUE.ROUND2) === null) pose = lieDown(pose, v - POWER.burst)
     fx.aura = (1 - smooth(span(u, 0.1, 0.75))) * 1.0
     fx.burst = u < 0.6 ? u / 0.6 : 0
     const ring = film === null ? null : auraAt(film)
@@ -374,7 +396,9 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
       flash: stands && n >= 0 ? Math.max(0, 1 - n / F.flash) : 0,
       rim: stands ? Math.min(1, fx.aura) * (F.gold[0] + (1 - F.gold[0]) * (1 - smooth(span(n, F.gold[1], F.gold[2])))) : 0,
       grown: u < 0 ? outCubic(span(n / SCENE.fps, 0, F.settles)) : 1,
-      back: launched && film > CUE.ROUND2 ? [launched.x - feet.x, launched.y - feet.y] : undefined
+      back: launched && film > CUE.ROUND2 ? [launched.x - feet.x, launched.y - feet.y] : undefined,
+      column: stands || film < CUE.ROUND2 + POWER_AURA.ends ? powerColumn(film) : 0,
+      rings: powerRings(film)
     }
   }
   return { up: true, pose: shown, fx, feet, press: 0 }
@@ -389,6 +413,9 @@ export function finishState(i: FinishInput): FinishState {
   const tip = i.tip ?? 0
   const rise0 = m.arms === undefined ? undefined : m.stand ?? m.arms - LEAD
   if (rise0 === undefined || t < rise0) {
+    const film = filmFrameNow()
+    const fought = film !== null && film >= CUE.ROUND2 && film < CUE.ARMS ? fightPoseAt(film) : null
+    if (fought) return { up: true, pose: fought, fx: none(), feet: { x: fought.x, y: fought.y }, press: 0 }
     const p = powerUp(i, home)
     if (p) return p
     return { up: false, pose: at(POSES.lying, home.x, home.y), fx: none(), feet: home, press: 0 }
