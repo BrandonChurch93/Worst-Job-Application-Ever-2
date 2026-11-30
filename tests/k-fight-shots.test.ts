@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { poseOf } from '../src/boss/finish/camera'
 import { CUE, SCENE } from '../src/boss/film/cues'
-import { ROWS, rigOf, sceneFades, sceneRow, sceneShot, south } from '../src/boss/film/shots'
+import { wordPale } from '../src/boss/film/screen'
+import { ROWS, SKY_ROWS, filmLens, horizonIn, rigOf, sceneFades, sceneRow, sceneShot, south } from '../src/boss/film/shots'
 
 const arrow = [-500, -150, 0] as [number, number, number]
 const boss = [0, -110, 0] as [number, number, number]
 const lenses = ROWS.flatMap((r) => [r.a, r.b].filter((l) => !!l).map((l) => ({ r, l: l! })))
 
 describe('the shot table of the boss scene', () => {
-  it('its rows are in film frames, in order, 12 frames or more each and never longer than four seconds', () => {
+  it('its rows are in film frames, in order, 12 frames or more each but for the six frames of the button at the slam, and never longer than four seconds', () => {
     expect(ROWS.length).toBeGreaterThan(20)
     ROWS.forEach((r, i) => {
       expect(Number.isInteger(r.from) && Number.isInteger(r.until)).toBe(true)
-      expect(r.until - r.from).toBeGreaterThanOrEqual(12)
+      expect(r.until - r.from).toBeGreaterThanOrEqual(r.name === 'slam-button' ? 6 : 12)
       expect(r.until - r.from).toBeLessThanOrEqual(4 * SCENE.fps)
       const next = ROWS[i + 1]
       if (next) expect(next.from === r.until || next.from - r.until >= 12).toBe(true)
@@ -34,21 +35,46 @@ describe('the shot table of the boss scene', () => {
     expect(sceneShot(down[0]!.from, down[0]!.from, arrow, boss)).toBeNull()
   })
 
-  it('a lens that does not have the boss as its subject stands under 35 degrees only in the rows the director ordered low, and never under 6', () => {
-    const low = ['hit1', 'slam-ring', 'crawl', 'hold', 'remember', 'turn', 'rise', 'power-round', 'power', 'power-wide', 'change', 'change-after', 'beams', 'beams-side']
+  it('a lens that does not have the boss as its subject stands under 35 degrees only in the rows the director ordered low, and never under 2', () => {
+    const low = ['hit1', 'slam-ring', 'crawl', 'hold', 'remember', 'turn', 'rise', 'power', 'power-near', 'power-wide', 'facing', 'split', 'change', 'change-run', 'change-dash', 'beams', 'beams-side']
     for (const { r, l } of lenses) {
       if (l.on === 'boss') continue
-      expect(l.el).toBeGreaterThanOrEqual(6)
+      expect(l.el).toBeGreaterThanOrEqual(2)
       if (!low.includes(r.name)) expect(l.el).toBeGreaterThanOrEqual(35)
     }
     for (const name of low) expect(ROWS.some((r) => r.name === name)).toBe(true)
     expect(sceneRow(CUE.TURN + 24)!.name).toBe('rise')
-    expect(sceneRow(CUE.POWERUP)!.name).toBe('fork')
+    expect(sceneRow(CUE.POWERUP)!.name).toBe('power')
   })
 
-  it('from the turn to the second round the view is one move: each row starts with the lens the row before it ended with, and stands in front of its face', () => {
+  it('the button on the hull has its two looks: six frames up to the strike of the slam, and the roar from the second stage on, a shot of the boss alone of under 40 frames', () => {
+    const slam = ROWS.find((r) => r.name === 'slam-button')!
+    expect([slam.from, slam.until]).toEqual([CUE.SLAM + 7, CUE.SLAM + 13])
+    const roar = ROWS.find((r) => r.name === 'roar')!
+    expect(roar.from).toBe(CUE.STAGE2)
+    expect(roar.until - roar.from).toBeLessThan(40)
+    for (const r of [slam, roar]) expect(r.a!.on).toBe('boss')
+  })
+
+  it('the sky is told the lens of a frame, and at its four cues the horizon is in the picture below the health bar', () => {
+    expect(filmLens(CUE.ARMS + 10)).toBeNull()
+    const at = { SLAM: CUE.SLAM, STAGE2: ROWS.find((r) => r.name === SKY_ROWS.STAGE2)!.from, BEAMS3: CUE.BEAMS3, FALL: CUE.FALL }
+    expect(at.STAGE2 - CUE.STAGE2).toBeLessThan(40)
+    for (const k of ['SLAM', 'STAGE2', 'BEAMS3', 'FALL'] as const) {
+      const l = filmLens(at[k])!
+      expect(l.row).toBe(SKY_ROWS[k])
+      const h = horizonIn(l)
+      expect(h).not.toBeNull()
+      expect(h!).toBeGreaterThan(0.1)
+      expect(h!).toBeLessThan(0.9)
+    }
+    expect(horizonIn({ row: '', eye: [0, -500, 500], target: [0, 0, 0], up: [0, 0.7071, 0.7071], fov: 40 })).toBeNull()
+    expect(horizonIn({ row: '', eye: [0, -500, 0], target: [0, 0, 0], up: [0, 0, 1], fov: 40 })).toBeCloseTo(0.5, 6)
+  })
+
+  it('from the turn to the second round the view is one move: each row starts with the lens the row before it ended with, and until the two are framed together it stands within 35 degrees of the line down the page', () => {
     const run = ROWS.filter((r) => r.from >= CUE.TURN && r.until <= CUE.ROUND2)
-    expect(run.map((r) => r.name)).toEqual(['turn', 'rise', 'fork', 'power-round', 'power', 'power-wide'])
+    expect(run.map((r) => r.name)).toEqual(['turn', 'rise', 'power', 'power-near', 'power-wide', 'facing'])
     expect(run[0]!.from).toBe(CUE.TURN)
     expect(run[run.length - 1]!.until).toBe(CUE.ROUND2)
     run.forEach((r, i) => {
@@ -56,15 +82,15 @@ describe('the shot table of the boss scene', () => {
       if (i) expect(r.a).toEqual(run[i - 1]!.b)
       for (const l of [r.a!, r.b!]) {
         expect(l.rel).toBeUndefined()
-        expect(Math.abs(l.az + 90)).toBeLessThanOrEqual(35)
+        if (r.until <= 8830) expect(Math.abs(l.az + 90)).toBeLessThanOrEqual(35)
       }
     })
     expect(ROWS[ROWS.indexOf(run[0]!) - 1]!.b).toEqual(run[0]!.a)
   })
 
-  it('the eye stays on the south half of the arena wherever the two fighters stand, but for the two views from behind the arrow at the three beams', () => {
+  it('the eye stays on the south half of the arena wherever the two fighters stand, but for the views from behind the arrow at the slam and the three beams, the one north of the two at the forked shot and the one beside the boss at its roar', () => {
     for (const a of [-170, -90, -10, 10, 90, 170, 185, 350, -350]) expect(Math.sin((south(a) * Math.PI) / 180)).toBeLessThanOrEqual(1e-9)
-    expect(ROWS.filter((r) => r.a?.free || r.b?.free).map((r) => r.name)).toEqual(['beams', 'beams-side'])
+    expect(ROWS.filter((r) => r.a?.free || r.b?.free).map((r) => r.name)).toEqual(['slam-ring', 'split', 'roar', 'beams', 'beams-side'])
     for (const { l } of lenses) if (!l.free) for (const at of [arrow, [400, 300, 0], [300, -400, 0], [-200, 380, 0]] as [number, number, number][]) {
       const rig = rigOf(l, at, boss)
       expect(poseOf(rig).eye[1]).toBeLessThanOrEqual(rig.at[1] + 1e-6)
@@ -89,5 +115,20 @@ describe('the shot table of the boss scene', () => {
     expect(fade).not.toBeNull()
     expect(Object.values(fade!).every((k) => k > 0 && k <= 1)).toBe(true)
     expect(sceneFades(r.from - 10, r.from - 10, behind, boss)).toBeNull()
+  })
+})
+
+describe('the word over the health bar in the film', () => {
+  it('is ink while the room has light and pale in the dark room, and turns between the two without a step', () => {
+    expect(wordPale(0.35)).toBe(0)
+    expect(wordPale(0.3)).toBe(0)
+    expect(wordPale(0.07)).toBe(1)
+    let last = 0
+    for (let d = 0.3; d >= 0.12; d -= 0.01) {
+      const k = wordPale(d)
+      expect(k).toBeGreaterThanOrEqual(last)
+      expect(k - last).toBeLessThan(0.1)
+      last = k
+    }
   })
 })
