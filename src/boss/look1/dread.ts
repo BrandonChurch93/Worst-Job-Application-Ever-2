@@ -184,6 +184,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const limbs: THREE.Mesh[] = []
   const buttonLit = kit.button.emissive.clone()
   const warmLit = kit.warm.color.clone()
+  const warmCoat = [kit.warm.clearcoat, kit.warm.envMapIntensity, kit.warm.specularIntensity]
   const buttonOwn = kit.button.color.clone().multiplyScalar(TALL.button)
   const buttonEnv = kit.button.envMapIntensity
   let word: THREE.Mesh | null = null
@@ -433,7 +434,11 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const alive = beat * tall * state.lit
     const left = !film || f < CUE.HIT3 ? 1 : f >= CUE.DOWN ? STATE.dead.low : state.lit
     if (left < 1) for (const lamp of [m.cannon.window, m.cannon.bore, m.cannon.slits, ...m.guns.map((g) => g.lamp)]) lamp.color.multiplyScalar(left)
-    kit.warm.color.copy(warmLit).multiplyScalar(STATE.dead.warm + (1 - STATE.dead.warm) * Math.min(1, left))
+    const warm = STATE.dead.warm + (1 - STATE.dead.warm) * Math.min(1, left)
+    kit.warm.color.copy(warmLit).multiplyScalar(warm)
+    kit.warm.clearcoat = warmCoat[0]! * warm
+    kit.warm.envMapIntensity = warmCoat[1]! * warm
+    kit.warm.specularIntensity = warmCoat[2]! * warm
     seamMat.color.setRGB(FURNACE.seam[0] * alive, FURNACE.seam[1] * alive, FURNACE.seam[2] * alive)
     glowMat.opacity = alive
     const flick = 0.78 + 0.14 * Math.sin(view.time * FURNACE.flick[0]) + 0.08 * Math.sin(view.time * FURNACE.flick[1])
