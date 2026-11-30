@@ -53,7 +53,7 @@ export const FIRE = {
   // smoke: thins from the first share of half the picture's height, gone at the second).
   columns: {
     at: [{ x: 716, y: 142 }, { x: 1214, y: 150 }, { x: 1700, y: 376 }, { x: 1700, y: 718 }, { x: 900, y: 1050 }, { x: 642, y: 942 }, { x: 236, y: 710 }, { x: 240, y: 371 }] as readonly { x: number; y: number }[],
-    tall: 2300, wide: [80, 470] as readonly [number, number], wind: [1000, -260] as readonly [number, number], bend: 2.3, straight: 0.14,
+    tall: 2300, wide: [80, 455] as readonly [number, number], wind: [1000, -260] as readonly [number, number], bend: 2.3, straight: 0.14,
     roll: 150, rise: 700, dark: [1, 0.9] as readonly [number, number], top: 0.22, sway: 22,
     // Its billows: the smallest and the largest a lump may be along the column (px). The share of its height its foot is lit over.
     lump: [44, 210] as readonly [number, number], lit: 0.2,
