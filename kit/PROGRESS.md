@@ -26,20 +26,21 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 413, 2026-12-01T19:42Z, Phase 5.
+Status 414, 2026-12-01T19:58Z, Phase 5.
 
-1. `out/stills/status/01-still-405-1.jpg`: Sheet BC of the acting helper, viewed by me at about 12:33 PM MT on December 1, before the reading of the notes and held against them after it: the press of Submit at the final setting on the helper head 1a2cc6f3, which is older than the join. Four columns, film frames 10330, 10350, 10370 and 10378; above at film size, in the middle at twice film size, below the whole frames. At 10330 and 10350 the arrow stands left of the orange button with a glove raised, the two frames almost alike. At 10370 a small black fist lies on the left end of the button and the word Submit is whole. At 10378, the next lens, the word is smeared with a double edge. Ruled: a step, not the press; no wind-up that moves, the arm a thin hose; below the bar.
-2. `out/stills/status/02-still-405-2.jpg`: Sheet P of the camera helper, viewed by me at about 12:38 PM MT on December 1: the six hard cuts of the boss scene at the final setting on its local join, each as the frame before, the cut frame and the frame after, shown small; below them film frames 9305, 9306 and 9307 at real size. Each of the eighteen small frames holds one view. At 9305 the falling arrow is a broad white streak with a gun barrel over its lower end. At 9306, the first frame of the landed shot, the edges of the arrow, its hands and its shoes are stacks of fine stepped lines. At 9307 the arrow is sharp. At 9838 and 9839, the cut to the fire, the picture is smeared along a slant. Ruled: no frame holds two shots, taken; 9306 and the cut to the fire not taken; below the bar.
+1. `out/stills/status/01-still-406-1.jpg`: Sheet C36 of the fight helper, viewed by me at about 12:47 PM MT on December 1, before the late reading of the notes and held against them after it: three draft frames of round two cut at film size from the local join of the helper, uncommitted. Left, film frame 9186, the flying kick: the foot at a white star on the orange lamp of the boss, the star a little up and left of the toe. Middle, 9188, the wind-up: both fists clasped over the tip, the near foot on the brow of the helm; the top edge of the frame cuts through both fists, not taken as framed. Right, 9200, the blow with a bent arm: one bend that reads as an elbow, the fist dark before the lit plate, a small star at the knuckles, taken as a step. The arms and legs are thin hoses on all three. Below the bar.
+2. `out/stills/status/02-still-406-2.jpg`: Sheet BB of the acting helper, viewed by me at about 12:51 PM MT on December 1, after the reading: the rim of the white card on the trial join 032673fa at the draft setting, every tile at film size. Upper row the first way, lower row the third way: a black line on every edge and the dark wall kept under the lower edges only. Columns: film frames 9183, 9755, 10106 and 10250, the last one twice in the lower row (the line drawn with the body and the line drawn after the haze). At the right your approved Powering up figure scaled to the card at 9755. At the foot the whole frames at about a quarter of film size. At 9755 the upper edges carry a black line now, as on your figure: the third way is taken as the way to go on, a step. Not met: the wall under the lower edges is thin and navy where yours is a broad charcoal wall (one ninth of the card width by the measure of the helper), and the face is paper white (79 in 100 of it burnt out by the count of the helper, against 4 on your figure). Below the bar.
+3. `out/stills/status/03-still-406-3.jpg`: The sheet of six pinball film frames at the final setting from the trial join 032673fa, viewed by me at about 12:46 PM MT on December 1: frames 6181 and 6182 across the mended cut, 6585, and 6586 to 6588 after the next cut, each a cut at real size. Each frame holds one whole shot: taken as proof that the mend at 6181 holds at the final setting and that the cut from 6585 to 6586 is clean. Seen and open: the light jumps in one frame from 6586 to 6587; the clear ball is a faint ghost at 6587 and 6588 and I cannot find it at 6586; fine level lines lie on the cup and saucer behind the ball at 6182. Below the bar.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-clock: phase 5, tick 643 at 2026-12-01T19:42:09Z, allowance: continuation 8
-time used in this phase: 36.90 h of its box of 12.00 h, of which 2.00 h is the reserve
-time used under the allowance in force: 36.90 h of 12.00 h allowed
-time used: 157.77 of 132.00 hours before the review
+clock: phase 5, tick 644 at 2026-12-01T19:58:06Z, allowance: continuation 8
+time used in this phase: 37.17 h of its box of 12.00 h, of which 2.00 h is the reserve
+time used under the allowance in force: 37.17 h of 12.00 h allowed
+time used: 158.04 of 132.00 hours before the review
 extra rounds: no
 half point: reached
 box end: reached
@@ -4098,6 +4099,16 @@ MAIL from the fight helper at 02:45Z (logged 2026-12-01T02:47:26Z, STATED by it)
 2026-12-01T19:38:46Z MAIL READ: camera helper 19:29Z with sheet P and its slip of two chains side by side for 21 minutes; sound helper tick 12:30 PM MT; preview helper 19:32Z, Preview 41 at 489 of 527; critic digest 87 on sheet P; boss helper 19:34Z, push of f063fe05 with FETCH, ANCESTOR and PUSH EXIT 0 stated; fight helper 19:35Z, sheet C36 at draft, nothing committed; acting helper 19:36Z, sheet BB on the join, the words Click to submit whole at 10250 on the join by its measure.
 2026-12-01T19:38:46Z NEXT: view of sheet P and its note, the forms of s405, spec, cut from line 263, post of record 413 with the word of this reading before 19:51:53Z, shares, final text of Status 405 by 12:55 PM MT.
 2026-12-01T19:42:04Z COUNTS: STATED, one case added by hand to the carried figures, not worked out from the files, which stays owed: certain 174 late readings (244 strict) in 79 cases with 152 steps, or 154; at most 190 (260) in 95 cases with 216 steps, or 221; widest at most 294 in 199 cases; UNKNOWN eleven older shortenings, up to eleven more late readings and 45 more steps. The three steps of this case are one delivered text and two calls.
+
+2026-12-01T19:51:06Z THE READING: 212th shortening. Notes 002 to 011 read whole in one block of three calls, date line 2026-12-01T19:48:04Z (12:48:04 PM MT). LATE.
+2026-12-01T19:51:06Z CHECK: after the 211th reading stood: a block (log, BC note, two still copies, view of P, boss word), a block (forms, spec, post of record 413, three shares, three words), a block (s406 setup), the final text of Status 405, the tick of 12:45 PM MT, then one block of two calls (sizes plus due.txt; view of sheet-ball). Then the 212th shortening. BEFORE this reading one block of three calls went out: the note of the sheet-ball view written at 19:46:57Z, a view of the fight sheet C36, a word to the sky helper in answer to its interim mail. The word of the 211th reading was used once.
+2026-12-01T19:51:06Z ON TIME OR LATE: LATE. Three calls before the reading (a note, a view, an answer to a mail). No status text, no share, no post and no push before it.
+2026-12-01T19:51:06Z COUNTS: by hand, STATED: certain 175 late readings (245 strict) in 80 cases with 155 steps, or 157; at most 191 (261) in 96 cases with 219 steps, or 224; widest at most 295 in 200 cases; eleven older shortenings UNKNOWN.
+2026-12-01T19:51:06Z MAIL READ: sky helper interim (face table 10060 to 10160 on 6dc2ae1f at draft, r44 face strip, bolt r42 plan, its question on a rim at 9558 answered: zero px on the arrow stands); acting helper sheet BE (whose light burns the card white at 9250 and 10250), not yet viewed by me.
+2026-12-01T19:51:06Z NEXT: C36 note, sizes of BE and r44, view of BB, then Status 406 (record 414) on this reading, post before 20:03:04Z.
+2026-12-01T19:58:01Z CHECK: after the reading: one block of four calls (the log of the reading with the C36 note, two size checks and the forms of Status 405 as a pattern; my view of sheet BB; a word to the fight helper with my rulings on C36; a word to the acting helper on sheet BE without a ruling).
+2026-12-01T19:58:01Z MAIL READ: critic digest 89 on the fight sheet C37; effects helper mail 57 with the stand sheets 141; wiring helper mail 49 with the checks on the join b1c790b8 and a sheet of six draft frames; wreck helper progress on the ground print; preview helper: Preview 41 is made. None of these sheets viewed by me yet.
+2026-12-01T19:58:01Z NEXT: BB note, three still copies, the file of Preview 41 measured, forms, spec, post of record 414 on the reading of 19:48:04Z; then shares and the final text; then my views of the Preview 41 sheet and the wiring sheet.
 
 ## Notes from Brandon
 
