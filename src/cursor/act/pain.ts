@@ -25,7 +25,7 @@ export const CENTRE: V2 = [18, 32]
 // The approved arrow keeps its outline: what the fight may ask of melt and pale at the most. Any melt at all runs the enamel over the dark edge and rounds the body to a lump, so the fight asks for none.
 export const CAP = { melt: 0, pale: 0.25 } as const
 // While it lies flat it is the approved Flattened figure: `melt` of the melted shape, none of its cracks hidden (`clean`), `rim` how much of the black edge is kept as a thin line, `low` how much thickness is taken away, and it breathes: `sigh` how far the face swells, from `after` s after the slam, easing in over `eases` s.
-export const FLATTENED = { melt: 0.32, clean: 0, rim: 1, low: 0, sigh: 1, after: 0.9, eases: 0.5 } as const
+export const FLATTENED = { melt: 0, clean: 0, rim: 1, low: 0.45, sigh: 1, after: 0.9, eases: 0.5 } as const
 // The film's one switch for the wear of the standing figure in the finish, from ARMS to PRESS.
 export const FILM_WEAR = { finish: true }
 const SHARE = { fly: 0.6, hop: 0.17, back: 14, drop: 0.14, held: 0.62 } as const
