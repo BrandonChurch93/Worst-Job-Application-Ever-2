@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { look as picture } from '../../post/look'
 import { studio } from '../../post/studio'
 import { materials } from '../../shell/materials'
+import { bounced } from '../../arena/lava/under'
 import { UNIT } from '../contract'
 import { detailTexture } from './texture'
 
@@ -422,7 +423,7 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nvec3 wjaTone = max( diffuseColor.rgb, vec3( 1e-4 ) );\nreflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, wjaTone * vec3( 1.0, 0.975, 0.945 ) * dot( reflectedLight.directDiffuse / wjaTone, vec3( 0.25, 0.6, 0.15 ) ), 0.85 * wjaPlain );\nreflectedLight.directDiffuse *= 1.0 + ' + (FACE_LIFT - 1).toFixed(3) + ' * wjaPlain;')
   }
   m.customProgramCacheKey = () => 'wja-studio-cursor-body'
-  return m
+  return bounced(m, 1.35, 0, 0)
 }
 
 // The shadow's own material: it lets light through the holes. The light that comes down a bore is let fall on the page under the bore,
