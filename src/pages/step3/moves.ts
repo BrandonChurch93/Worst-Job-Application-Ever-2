@@ -1,3 +1,5 @@
+import { config } from '../../config'
+
 // The film's shots that move where the shot list names a standing view: one eased move over the whole shot, from the view's own place to the place given here. `shot` is the view's name in the shot list and `nth` which of its shots in turn, from 0. `tier` is the floor the place is measured on, and `eye` and `at` are where the lens is and where it looks when the shot ends, as `[across from the middle, down the tier, up]` in balls. `from`, where a move has it, is where the shot starts in the film in place of the view's own place, given the same way.
 export interface Move { shot: string; nth: number; tier: number; eye: [number, number, number]; at: [number, number, number]; from?: { eye: [number, number, number]; at: [number, number, number] } }
 export const MOVES: Move[] = [
@@ -15,10 +17,11 @@ export const moveAt = (film: readonly (readonly [number, string, number])[], i: 
   return { move, k: u * u * (3 - 2 * u) }
 }
 
-// The film's standing views that drift: one eased move over the whole shot, from the view's own place to a place this far from it. `shot` and `nth` are as in `MOVES`. `eye` and `at` are how far the lens and the place it looks at have gone when the shot ends, as `[across, down the page, up]` in balls. The views from over the apron (the low views of the Street tier and the view of the save) keep the lens where it is and turn the look only: tests/pinball-stage-out.test.ts and tests/pinball-stage.test.ts hold their lens to the named camera's place. The near view of the tray turns the look only as well: the frenzy's scouted strike is saved with its place as seen from the lens, and that saved place stays as it was. The move runs over the film's own seconds, so it does not jump where the scene's clock skips. `DRIFT.ease` is the share of the move that is eased; the rest goes at an even speed, so the lens is under way on the first frame after the cut.
+// The film's standing views that drift: one eased move over the whole shot, from the view's own place to a place this far from it. `shot` and `nth` are as in `MOVES`. `eye` and `at` are how far the lens and the place it looks at have gone when the shot ends, as `[across, down the page, up]` in balls. A drift with a `key` is at the view's own place at that key's instant and `eye` and `at` are how far it goes over the whole shot: the view of the whole table pushes toward the plunger's lane as the ball is loaded. The views from over the apron (the low views of the Street tier and the view of the save) keep the lens where it is and turn the look only: tests/pinball-stage-out.test.ts and tests/pinball-stage.test.ts hold their lens to the named camera's place. The near view of the tray turns the look only as well: the frenzy's scouted strike is saved with its place as seen from the lens, and that saved place stays as it was. The move runs over the film's own seconds, so it does not jump where the scene's clock skips. `DRIFT.ease` is the share of the move that is eased; the rest goes at an even speed, so the lens is under way on the first frame after the cut.
 export const DRIFT = { ease: 0.3 }
-export interface Drift { shot: string; nth: number; eye: [number, number, number]; at: [number, number, number] }
+export interface Drift { shot: string; nth: number; eye: [number, number, number]; at: [number, number, number]; key?: string }
 export const DRIFTS: Drift[] = [
+  { shot: 'table-wide', nth: 0, eye: [9, -13, -3.5], at: [9, 6, 0], key: 'table-wide' },
   { shot: 'tier-3', nth: 0, eye: [2, 11.5, -24], at: [0.3, -2, 0] },
   { shot: 'corporate-low', nth: 0, eye: [0.5, -0.4, 0], at: [0.15, 0, 0] },
   { shot: 'office-low', nth: 0, eye: [-0.9, -0.5, 0.1], at: [-0.2, 0, 0] },
@@ -32,6 +35,17 @@ export const DRIFTS: Drift[] = [
   { shot: 'street-low', nth: 5, eye: [0, 0, 0], at: [0.5, 0, 0] }
 ]
 
+const eased = (u: number): number => DRIFT.ease * u * u * (3 - 2 * u) + (1 - DRIFT.ease) * u
+// The film's second at which a key of the film lies: a drift that names a key is at the view's own place at that instant, short of it before and past it after, so that the key is shown from the named camera's place.
+export const keyTime = (id: string): number => {
+  const key = (config.keys as { id: string; beat: string; at: number }[]).find((k) => k.id === id)!
+  const beat = config.film.beats.find((b) => b.id === key.beat)!
+  return beat.from + (beat.to - beat.from) * key.at
+}
+
+// Whether a view's drift names a key: in the film such a view's named camera is the drifting one while its shot lasts.
+export const keyed = (name: string): boolean => DRIFTS.some((d) => d.shot === name && d.key !== undefined)
+
 export const driftAt = (film: readonly (readonly [number, string, number])[], i: number, time: number, clock: (scene: number) => number): { drift: Drift; k: number } | null => {
   const name = film[i]![1]
   let nth = 0
@@ -40,7 +54,8 @@ export const driftAt = (film: readonly (readonly [number, string, number])[], i:
   if (!drift) return null
   const from = clock(film[i]![0])
   const u = Math.max(0, Math.min(1, (clock(time) - from) / Math.max(1e-6, clock(film[Math.min(i + 1, film.length - 1)]![0]) - from)))
-  return { drift, k: DRIFT.ease * u * u * (3 - 2 * u) + (1 - DRIFT.ease) * u }
+  const home = drift.key ? Math.max(0, Math.min(1, (keyTime(drift.key) - from) / Math.max(1e-6, clock(film[Math.min(i + 1, film.length - 1)]![0]) - from))) : 0
+  return { drift, k: eased(u) - eased(home) }
 }
 
 // The film's views that start away from their own place and come to it before a hit. `shot` and `nth` are as in `MOVES`. `eye` and `at` are how far the lens and the place it looks at are from the view's own place on the shot's first frame, as `[across, down the page, up]` in balls, and `seconds` is the film's seconds from the cut in which they come home, eased by the same share as a drift. After that the view is its own again.

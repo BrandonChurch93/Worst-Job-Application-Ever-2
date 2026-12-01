@@ -23,7 +23,7 @@ import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
-import { driftAt, leadAt, moveAt, partWay } from './moves'
+import { driftAt, keyed, leadAt, moveAt, partWay } from './moves'
 import { chaseShape, launchKick, turned } from './launch'
 import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
 import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
@@ -1619,7 +1619,7 @@ export function makePage(): PageLogic {
       return s.floor === 0 ? null : follow()
     },
     camera(name: string, time: number): CameraPose | null {
-      return name === 'film' ? between(lenses, s.time + STEP, shot(sceneOf(s.time + STEP)), filmPose(sceneOf(s.time + STEP)), time) ?? filmPose(sceneOf(time)) : named(name)
+      return name === 'film' ? between(lenses, s.time + STEP, shot(sceneOf(s.time + STEP)), filmPose(sceneOf(s.time + STEP)), time) ?? filmPose(sceneOf(time)) : s.mode === 'film' && keyed(name) && shot(sceneOf(time)) === name ? cut(sceneOf(time)) : named(name)
     },
     script(film: number): Pointer {
       const time = sceneOf(film)

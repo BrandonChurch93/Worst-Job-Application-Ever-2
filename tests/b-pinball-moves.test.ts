@@ -79,7 +79,7 @@ describe('the shots that move', () => {
   })
 
   it('lets a standing view drift over the film\'s own seconds: nothing at the cut, under way on the next frame, the whole of it at the next cut, and no jump where the scene\'s clock skips', () => {
-    const film: [number, string, number][] = [[0, 'a', 0], [1, DRIFTS[0]!.shot, 0], [4, 'a', 0]]
+    const film: [number, string, number][] = [[0, 'a', 0], [1, DRIFTS.find((d) => !d.key)!.shot, 0], [4, 'a', 0]]
     const clock = (scene: number): number => scene - Math.max(0, Math.min(SKIP[1]!, scene - SKIP[0]!))
     expect(driftAt(film, 0, 0.5, clock)).toBeNull()
     expect(driftAt(film, 1, 1, clock)!.k).toBe(0)
