@@ -1,10 +1,19 @@
 // What the wounds are drawn with: the hole (a body below the floor, seen through its mouth), the flat marks on the floor (soot, cracks, molten edges) and their added light.
 import * as THREE from 'three'
 import { ARENA, PAGE, SLABS, inset } from '../layout'
+import { walkLine } from '../clear'
+import { WORDS } from './arrow'
+
+// How far from the arrow's last walk and from the words over the button a crack's dark hairline stays by day, px.
+export const HAIR_OFF = { walk: 190, words: 60 } as const
+const glf = (v: number): string => v.toFixed(1)
 
 // What every wound reads for the picture now drawn: the film frame, what is left of the room's light for things that give no light of their own, and how dark the room is (0 day to 1 storm dusk).
+// burntAt: the film frame the boss came down at: what is made hot after it (the finishing blast's furrow) is not burnt out.
+// blast: the finishing beam's line on the floor (arena frame: where it begins, where it ends). blastK: how far it has put out what glowed near it before (0 to 1), how far that reaches, px, and the film frame it fires at.
 // burnt: where the boss came down (arena x, y), how far the burnt ground reaches, px, and how far it has cooled what glowed there (0 to 1).
-export const now = { frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) } }
+// cool: the arena helper's cooling number (lavaAt(frame).cool, 0 to 1): what glows of the wounds dies with the lava field, by the factor the two of us agreed, 1 - 0.9 * cool (the Builder, 3:21 PM MT).
+export const now = { front: { value: 1e9 }, day: { value: new THREE.Vector3(0, 62, 0.97) }, cool: { value: 0 }, fill: { value: new THREE.Vector2(0, 0) }, lipFrom: { value: 1e9 }, lipLong: { value: 200 }, flat: { value: new THREE.Vector4(0, 0, 0, 1e9) }, frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) }, burntAt: { value: 1e9 }, beam: { value: 0 }, beamAt: { value: new THREE.Vector4(0, 0, 0, 0) }, beamWay: { value: new THREE.Vector4(1, 0, 100, 0) }, blast: { value: new THREE.Vector4(0, 0, 1, 0) }, blastK: { value: new THREE.Vector3(0, 1, 1e9) } }
 
 // Molten ground by its heat, 0 to 1: a dark crust, dull red, orange, yellow. White is kept for the arrow's beam and the boss's core.
 const LAVA = /* glsl */ `
@@ -28,6 +37,7 @@ float wNoise( vec2 p ) {
 const HOLE_VERTEX = /* glsl */ `
 uniform vec3 uEye;
 uniform float uLift;
+uniform float uFrame;
 attribute vec4 aC;
 attribute vec4 aD;
 attribute vec4 aAmp;
@@ -40,9 +50,29 @@ varying vec4 vD;
 varying vec4 vAmp;
 varying vec4 vPh;
 varying vec2 vS;
+varying float vFlat;
+uniform vec4 uFlat;
+uniform vec4 uBlast;
+uniform vec2 uFill;
 void main() {
-  float t = ( uEye.z - uLift ) / max( 1e-3, uEye.z - position.z );
-  vec3 x = uEye + ( position - uEye ) * t;
+  vec3 at = position;
+  vFlat = 0.0;
+#ifndef TRENCH
+  // (The Builder and the boss helper, 2:56 PM MT: from the fire the ground he walks and kneels on is flat. uFlat: the kneel spot, the radius round it, the film frame of the fire.)
+  // A crater that reaches into that round is laid flat by the blast: no hollow, its cracks and scorch stay.
+  vFlat = step( distance( aC.xy, uFlat.xy ), uFlat.z + aC.z ) * smoothstep( 0.0, 14.0, uFrame - uFlat.w );
+  // (The Builder, 3:21 and 3:46 PM MT: the round disc with a ring above the button goes.) A crater within uFill.x px of the blast's line is laid flat by it too, uFill.y frames after the fire.
+  vec2 way = uBlast.zw - uBlast.xy;
+  float on = clamp( dot( aC.xy - uBlast.xy, way ) / max( 1.0, dot( way, way ) ), 0.0, 1.0 );
+  vFlat = max( vFlat, step( distance( aC.xy, uBlast.xy + way * on ), uFill.x ) * smoothstep( 0.0, 14.0, uFrame - uFlat.w - uFill.y ) );
+  at.z *= 1.0 - vFlat;
+#endif
+#ifdef FURROW
+  // (The Builder, 1:17 PM MT: the bed deepening for as long as the beam burns.) aD.z, aD.w are the bed's cooling numbers; aAmp.z: the share of its depth the cut has when the head passes.
+  at.z *= mix( aAmp.z, 1.0, smoothstep( 0.0, 1.0, ( uFrame - aC.w ) / max( 1.0, aAmp.x - aC.w ) ) );
+#endif
+  float t = ( uEye.z - uLift ) / max( 1e-3, uEye.z - at.z );
+  vec3 x = uEye + ( at - uEye ) * t;
   vX = x.xy;
   vP = position.xy;
   vC = aC; vD = aD; vAmp = aAmp; vPh = aPh; vS = aS;
@@ -53,6 +83,7 @@ const HOLE_FRAGMENT = /* glsl */ `
 uniform float uFrame;
 uniform float uDim;
 uniform float uNight;
+uniform vec3 uDay;
 varying vec2 vX;
 varying vec2 vP;
 varying vec4 vC;
@@ -60,15 +91,42 @@ varying vec4 vD;
 varying vec4 vAmp;
 varying vec4 vPh;
 varying vec2 vS;
+varying float vFlat;
+uniform float uCool;
 ${LAVA}
+// (The Builder, 1:28 and 2:09 PM MT: ONE channel from the arrow's place through the button's place, the craters second to it, fewer glowing patches elsewhere.)
+// How far the finishing blast has put out what glowed at a place before it fired: all of it near the beam's line, none beyond its reach.
+uniform float uBeam;
+uniform vec4 uBlast;
+uniform vec3 uBlastK;
+uniform vec4 uBeamAt;
+uniform vec4 uBeamWay;
+uniform float uLipFrom;
+uniform float uLipLong;
+uniform float uFront;
+float wQuench( vec2 p, float born ) {
+  vec2 v = uBlast.zw - uBlast.xy;
+  float t = clamp( dot( p - uBlast.xy, v ) / max( 1.0, dot( v, v ) ), 0.0, 1.0 );
+  return uBlastK.x * step( born, uBlastK.z - 0.5 ) * smoothstep( uBlastK.y, uBlastK.y * 0.45, distance( p, uBlast.xy + v * t ) );
+}
 void main() {
   float age = ( uFrame - vC.w ) / 60.0;
   if ( age < 0.0 ) discard;
   vec2 d = vX - vC.xy;
   float grain = 0.75 + 0.5 * wNoise( vP * 0.7 );
 #ifdef TRENCH
+#ifdef FURROW
+  // The furrow's mouth: its two wandering lips (vPh.x, vPh.y: px from its middle on either side).
+  float across = dot( d, normalize( vD.xy ) );
+  if ( across > vPh.y || across < -vPh.x ) discard;
+#else
   if ( abs( dot( d, normalize( vD.xy ) ) ) > vC.z ) discard;
+#endif
+#ifdef FURROW
+  float bed = smoothstep( 0.86, 0.94, vS.x );
+#else
   float bed = smoothstep( 0.5, 0.95, vS.x );
+#endif
   float crust = wNoise( vP * 0.13 );
   // White and yellow only at the head, a third of a second behind the beam; then orange; then a dull red under a black crust, for good.
   float head = exp( -age / 0.2 );
@@ -76,6 +134,29 @@ void main() {
   float tBed = max( head, max( 0.6 * warm * ( 0.5 + 0.5 * crust ), vD.w * 0.42 * smoothstep( 0.35, 0.8, crust ) ) );
   float tWall = max( 0.9 * head, 0.52 * warm + 0.2 * vD.w );
   float wallLight = 1.0;
+#ifndef FURROW
+  // The swept beam's old trench near the finishing beam's line is blown out by it as the craters are.
+  { float quench = wQuench( vX, vC.w ); tBed *= 1.0 - 0.86 * quench; tWall *= 1.0 - 0.8 * quench; }
+#endif
+#ifdef FURROW
+  // The finishing blast's furrow. vAmp.x: the film frame the beam goes out; vAmp.y: the seconds the bed cools in after it.
+  // While the beam burns the bed is white-hot; then orange, cooling to a dull red under a broken black crust.
+  float since = ( uFrame - vAmp.x ) / 60.0;
+  // (The Builder, 11:26 AM MT: depth before glow. Brightest in the 30 frames after the beam, a dull red crust with thin glowing veins by two and a half seconds; never a flat orange fill.)
+  float left = since < 0.0 ? 1.0 : vD.w + ( 1.0 - vD.w ) * exp( -max( 0.0, since - 0.2 ) / vAmp.y );
+  float plates = 0.6 * wNoise( vP * 0.045 ) + 0.4 * wNoise( vP * 0.13 + 7.0 );
+  // Rubble on the bed: broken pieces of the floor that fell in, in heaps; no vein runs over a piece.
+  float rub = smoothstep( 0.6, 0.66, wNoise( vP * 0.05 + 9.0 ) ) * smoothstep( 0.3, 0.5, wNoise( vP * 0.017 + 2.0 ) );
+  // The veins: thin, in patches, orange while the bed is hot, a dull red by two and a half seconds.
+  float joint = ( 1.0 - smoothstep( 0.0, 0.025 + 0.3 * left * left, abs( plates - 0.5 ) ) ) * ( 0.2 + 0.8 * smoothstep( 0.3, 0.62, wNoise( vP * 0.011 + 5.0 ) ) ) * ( 1.0 - rub );
+  tBed = since < 0.0 ? 1.0 : left * left * ( 0.1 + 0.6 * smoothstep( 0.35, 0.8, crust ) ) * ( 1.0 - 0.7 * rub ) + ( 0.2 + 0.7 * left ) * joint;
+  tWall = since < 0.0 ? 0.95 : 0.8 * left * left;
+  // (The Builder, 3:08 PM MT: where he walks and kneels a scorched, cracked trough with low torn lips, not a pit. vAmp.w: the share of the full depth the cut has here.)
+  // The shallow trough has no molten bed and no lit walls once the beam is gone: a black scorched bed, its cracks glowing and then dull red, the rubble on it.
+  float trough = 1.0 - smoothstep( 0.1, 0.45, vAmp.w );
+  if ( since >= 0.0 ) { tBed = mix( tBed, ( 0.16 + 0.6 * left ) * joint, trough ); tWall *= 1.0 - trough; }
+  wallLight = since < 0.0 ? 1.0 : smoothstep( 0.1, 0.6, left );
+#endif
 #else
   float c = cos( vD.x ), s = sin( vD.x );
   vec2 q = vec2( ( d.x * c + d.y * s ) / vD.y, d.y * c - d.x * s );
@@ -94,26 +175,130 @@ void main() {
   float tBed = min( 0.75 + 0.25 * uNight, ( 0.2 + 0.8 * heat ) * fall * ( 0.25 + 0.75 * smoothstep( 0.3, 0.75, rock ) ) + 0.5 * heat * core * fall + flash * ( 0.35 + 0.65 * core ) );
   float tWall = 0.34 + 0.3 * heat;
   float wallLight = 0.3 + 0.7 * heat;
+  // An older crater near the finishing beam's line is blown out by it: a dark bowl with a few dull veins.
+  float quench = wQuench( vC.xy, vC.w );
+  grain *= 1.0 - 0.8 * quench;
+  tBed *= 1.0 - 0.86 * quench;
+  tWall *= 1.0 - 0.8 * quench;
+  wallLight *= 1.0 - 0.8 * quench;
 #endif
+  // (The Builder, 3:21 PM MT: after the cooling these places are dark crust with a few embers, not fields of light; from 10069 the Submit button is the brightest warm thing.)
+  float alive = 1.0 - uCool;
+  tBed *= alive; tWall *= alive; wallLight *= alive;
   // The wall: a thin pale lip where the page's ceramic broke, then the dark under it, lit by the room on one side and, low down, by its own bed.
-#ifdef TRENCH
+#ifdef FURROW
+  // (From above the cut is drawn by its two lips: the pale broken edge of the floor on both sides of a dark channel.)
+  // (The Builder, 2:09 PM MT: a bright torn edge on the lips.) While the beam burns the broken edge of the floor takes its light: blue-white, on both lips.
+  vec3 lipCol = vec3( 0.52, 0.5, 0.47 ) + vec3( 0.5, 0.68, 1.05 ) * uBeam;
+#elif defined( TRENCH )
   vec3 lipCol = vec3( 0.2, 0.175, 0.155 );
 #else
   vec3 lipCol = vec3( 0.56, 0.55, 0.53 );
 #endif
+#ifdef FURROW
+  // Two walls of broken ceramic: the one that faces the room's light pale, the other in shade, both darker toward the bed, with the layers of the floor showing.
+  // (The Builder, 11:50 AM MT: a dark, deep channel; its walls in shade on one side and lit from the glow at the bottom on the other.)
+  float layer = 0.84 + 0.16 * step( 0.5, fract( vS.x * 3.0 + 1.1 * wNoise( vP * 0.05 ) ) );
+  float block = 0.65 + 0.7 * wNoise( vP * 0.045 + 3.0 );
+  // (The Builder, 2:56 PM MT: a dark bed, torn pale lips. From above the walls stood paler than the scorched ground round them and the cut read as a grey lump: MEASURED 93, 77, 68 of 255 against 17, 13, 12. The walls are dark now, darker toward the bed.)
+  // (The trough's low lips are torn and pale over half their slope, in pieces: the broken edge of the page's ceramic, seen from above.)
+  float tear = wNoise( vP * 0.21 + 4.0 );
+  float lipTo = mix( 0.09 + 0.16 * tear, 0.3 + 0.5 * tear, trough );
+  vec3 wall = mix( lipCol * mix( 1.0, 0.75 + 0.5 * wNoise( vP * 0.5 ), trough ), vec3( 0.034, 0.03, 0.027 ) * layer * block * ( 1.0 - 0.85 * smoothstep( 0.05, 0.7, vS.x ) ), smoothstep( lipTo * 0.6, lipTo, vS.x ) ) * mix( vS.y, 0.6 + 0.4 * vS.y, trough ) * ( 0.35 + 0.65 * uDim );
+  // (The Builder, 12:38 PM MT: two walls lit from below by the furrow's glow.) Both walls take the bed's light, strongest at their foot; the wall in shade has nothing else.
+  // (Not a flat orange face: the light climbs the wall from its foot and dies within the lower half, broken by the wall's own blocks and layers.)
+  wall += vec3( 0.95, 0.27, 0.04 ) * alive * ( 1.0 - trough ) * ( since < 0.0 ? 0.0 : 0.05 + 0.95 * left ) * pow( smoothstep( 0.22, 0.98, vS.x ), 1.7 ) * ( 0.7 + 0.3 * smoothstep( 0.1, 0.8, vS.y ) ) * layer * clamp( block * block, 0.25, 1.4 );
+#else
   vec3 wall = mix( lipCol, vec3( 0.15, 0.13, 0.12 ) * 0.6, smoothstep( 0.0, 0.16, vS.x ) ) * vS.y * grain * uDim;
+#endif
   wall += wLava( tWall ) * wallLight * smoothstep( 0.12, 0.9, vS.x ) * ( 0.5 + 0.5 * uNight );
-  vec3 col = mix( wall, wLava( tBed ) * ( 1.0 + 0.5 * uNight ), bed );
+  vec3 floorCol = wLava( tBed ) * ( 1.0 + 0.5 * uNight );
+#ifdef FURROW
+  // (The Builder, 2:56 and 3:21 PM MT: a dark bed; ONE dark channel. MEASURED from above at 10106: the cold bed stood brown, 75, 58, 51 of 255, on scorched ground of 17, 13, 12. A cold bed has no warm base colour now: black crust, its veins, the rubble.)
+  floorCol *= smoothstep( 0.02, 0.12, tBed );
+  // The crust itself: dark broken plates, in the shade of the near wall on that side.
+  floorCol += ( vec3( 0.0045, 0.004, 0.0036 ) * ( 0.3 + 1.4 * plates ) + vec3( 0.075, 0.068, 0.062 ) * rub * ( 0.45 + 0.55 * wNoise( vP * 0.4 ) ) ) * clamp( vS.y * 1.3, 0.1, 1.0 ) * ( 0.35 + 0.65 * uDim ) * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
+#endif
+#ifdef FURROW
+  // (The Builder, 5:16 PM MT: ONE channel through the button by day too, with embers in it.) A few small embers in the cold bed, dull and slowly breathing, in drifts with dark between:
+  // far below the Submit button's own light, which stays the brightest warm thing.
+  vec3 embers;
+  {
+    float drift = smoothstep( 0.36, 0.62, wNoise( vX * 0.035 + 9.0 ) );
+    float ember = smoothstep( 0.8, 0.9, wNoise( vX * 0.42 + 41.0 ) ) * drift;
+    embers = vec3( 0.78, 0.24, 0.04 ) * ember * ( 0.6 + 0.4 * sin( uFrame * 0.06 + vX.x * 0.21 + vX.y * 0.13 ) ) * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
+  }
+#endif
+#ifndef FURROW
+  // (The Builder, 4:05 PM MT: the ground follows the day.) By day the cold bed of a crater or a pit is grey rubble in shade, not a black blot on the pale floor.
+  floorCol += vec3( 0.2, 0.19, 0.18 ) * ( 0.35 + 0.9 * wNoise( vP * 0.4 ) ) * ( 0.5 + 0.5 * wNoise( vP * 1.3 + 7.0 ) ) * uDay.x * clamp( vS.y * 1.3, 0.35, 1.0 ) * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
+#endif
+  vec3 col = mix( wall, floorCol, bed );
+#ifdef FURROW
+  // (on the bed and low on the walls, wherever the eye looks down into the cut)
+  col += embers * max( bed, smoothstep( 0.4, 0.75, vS.x ) );
+#endif
+#ifdef FURROW
+  // (The Builder, 2:56 and 3:46 PM MT: the lip glows white-blue at the head of the beam as it travels, and runs ahead of it.) From the tear in front of the head back to uLipLong px behind it, on the torn lip only,
+  // in pieces as the lip is torn; never one flat white (no white-outs).
+  // (uFront: how far along the beam the ground has torn open: the head itself at first, then the slower tearing front behind it.)
+  float behind = uFront - dot( vX - uBeamAt.xy, uBeamWay.xy );
+  float headK = uBeam * step( uLipFrom, uFrame ) * ( 1.0 - smoothstep( 0.0, uLipLong, behind ) );
+  col += vec3( 0.5, 0.78, 1.3 ) * headK * ( 1.0 - smoothstep( lipTo, lipTo * 2.2 + 0.12, vS.x ) ) * ( 0.45 + 0.9 * tear );
+#endif
+#ifdef FURROW
+  // White-hot, but not one flat white: the melt shows its grain (no white-outs).
+  // (The Builder, 3:46 PM MT: white-blue at the beam, not orange.)
+  col = mix( col, vec3( 1.5, 1.95, 2.5 ) * ( 0.62 + 0.38 * smoothstep( 0.25, 0.75, crust ) ), bed * ( 1.0 - smoothstep( -0.05, 0.3, since ) ) );
+#endif
+#ifndef FURROW
+  // (The Builder, 4:05 and 4:44 PM MT: a pale floor all over with ONE dark channel.) As the day comes back every hole but the channel reads as a shallow dent in the pale floor: its walls and its bed
+  // the floor's own grey, a little darker toward the bed and on the side away from the light, with its grain. The channel alone stays black.
+  col = mix( col, vec3( 0.66, 0.645, 0.62 ) * max( uDim, 0.3 ) * ( 0.5 + 0.45 * vS.y ) * ( 1.0 - 0.3 * smoothstep( 0.15, 0.9, vS.x ) ) * ( 0.85 + 0.3 * wNoise( vP * 0.4 ) ), uDay.x * 0.82
+#ifdef TRENCH
+    // (A crack or the swept beam's trench keeps a thin dark line down its middle: a crack in a pale floor, not a pale ribbon.)
+    * ( 1.0 - 0.9 * smoothstep( 0.45, 0.8, vS.x ) )
+#endif
+  );
+#ifdef TRENCH
+  // (The Builder, 5:16 PM MT: no pale forked lines, nothing drawn across the pale slab; a few thin dark hairlines that leave the cut.)
+  // As the day returns a crack or the swept beam's old trench gives the floor back, in grains. What stays is a hairline down its middle, broken, and only near the finishing beam's cut.
+  {
+    vec2 bv = uBlast.zw - uBlast.xy;
+    float bt = clamp( dot( vX - uBlast.xy, bv ) / max( 1.0, dot( bv, bv ) ), 0.0, 1.0 );
+    float nearCut = 1.0 - smoothstep( 80.0, 210.0, distance( vX, uBlast.xy + bv * bt ) );
+    float hair = step( abs( dot( d, normalize( vD.xy ) ) ), 1.3 ) * step( 0.5, nearCut * ( 0.55 + 0.9 * wNoise( vP * 0.04 + 3.0 ) ) );
+    // (The Builder, 5:51 PM MT: nothing lies across the arrow or the words, dark or pale.) No hairline within HAIR_OFF.walk px of the line the arrow walks to the button, none within HAIR_OFF.words px of the words.
+    {
+      vec2 wa = vec2( ${glf(walkLine().from.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - walkLine().from.y)} ), wb = vec2( ${glf(walkLine().to.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - walkLine().to.y)} );
+      float wt = clamp( dot( vX - wa, wb - wa ) / dot( wb - wa, wb - wa ), 0.0, 1.0 );
+      hair *= step( ${glf(HAIR_OFF.walk)}, distance( vX, wa + ( wb - wa ) * wt ) );
+      hair *= step( ${glf(HAIR_OFF.words)}, length( max( abs( vX - vec2( ${glf(WORDS.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - WORDS.y)} ) ) - vec2( ${glf(WORDS.half[0])}, ${glf(WORDS.half[1])} ), 0.0 ) ) );
+    }
+    if ( hair < 0.5 && wNoise( vP * 0.7 + 5.0 ) < uDay.x * 1.3 - 0.15 ) discard;
+    col = mix( col, vec3( 0.035, 0.03, 0.028 ), hair * uDay.x );
+  }
+#endif
+#endif
+  // Laid flat by the finishing blast: scorched ground with its cracks, nothing pale, nothing lit.
+  col = mix( col, ( vec3( 0.012, 0.01, 0.009 ) + 0.05 * wall ) * ( 0.6 + 0.8 * grain ), vFlat );
+  // (The Builder, 4:05 PM MT: the ground outside the channel goes pale as the day comes back.) A crater the blast laid flat is then broken pale floor with dark joints, not a black disc.
+  // Mottled and grainy, a few dark pits in it: no rings, no flat fill.
+  float mendPit = smoothstep( 0.7, 0.86, wNoise( vP * 0.5 + 31.0 ) );
+  vec3 mend = vec3( 0.6, 0.585, 0.56 ) * max( uDim, 0.3 ) * ( 0.62 + 0.3 * wNoise( vP * 0.045 + 11.0 ) + 0.22 * wNoise( vP * 0.9 ) ) * ( 1.0 - 0.55 * mendPit );
+  col = mix( col, mend, vFlat * uDay.x * 0.9 );
+  // And the mend gives way to the floor itself, in patches, so that by full day the floor there (and any word on it) is the room's own: a pale floor with one dark channel.
+  if ( vFlat > 0.5 && wNoise( vP * 0.09 + 19.0 ) * 0.8 + wNoise( vP * 0.6 + 3.0 ) * 0.2 < uDay.x * 1.25 - 0.2 ) discard;
   gl_FragColor = vec4( col, 1.0 );
 }
 `
 
-export function holeStuff(trench: boolean): THREE.ShaderMaterial {
+export function holeStuff(trench: boolean, furrow = false): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uEye: { value: new THREE.Vector3(0, 0, 3000) }, uLift: { value: 1 }, uFrame: now.frame, uDim: now.dim, uNight: now.night },
+    uniforms: { uEye: { value: new THREE.Vector3(0, 0, 3000) }, uLift: { value: furrow ? 2.5 : 1 }, uFront: now.front, uDay: now.day, uFrame: now.frame, uDim: now.dim, uNight: now.night, uBlast: now.blast, uBlastK: now.blastK, uBeam: now.beam, uFlat: now.flat, uCool: now.cool, uFill: now.fill, uLipFrom: now.lipFrom, uBeamAt: now.beamAt, uBeamWay: now.beamWay, uLipLong: now.lipLong },
     vertexShader: HOLE_VERTEX, fragmentShader: HOLE_FRAGMENT, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12
   })
-  if (trench) m.defines = { TRENCH: 1 }
+  if (trench) m.defines = furrow ? { TRENCH: 1, FURROW: 1 } : { TRENCH: 1 }
   return m
 }
 
@@ -146,13 +331,27 @@ const MARK_FRAGMENT = /* glsl */ `
 uniform float uFrame;
 uniform float uDim;
 uniform float uNight;
+uniform vec3 uDay;
 uniform sampler2D uMap;
 uniform float uSlab;
 uniform vec4 uBurnt;
+uniform float uBurntAt;
+uniform float uCool;
+uniform float uBeam;
+uniform float uLipFrom;
 varying vec4 vCol;
 varying vec4 vLife;
 varying vec2 vP;
 ${LAVA}
+// (The Builder, 1:28 and 2:09 PM MT: ONE channel from the arrow's place through the button's place, the craters second to it, fewer glowing patches elsewhere.)
+// How far the finishing blast has put out what glowed at a place before it fired: all of it near the beam's line, none beyond its reach.
+uniform vec4 uBlast;
+uniform vec3 uBlastK;
+float wQuench( vec2 p, float born ) {
+  vec2 v = uBlast.zw - uBlast.xy;
+  float t = clamp( dot( p - uBlast.xy, v ) / max( 1.0, dot( v, v ) ), 0.0, 1.0 );
+  return uBlastK.x * step( born, uBlastK.z - 0.5 ) * smoothstep( uBlastK.y, uBlastK.y * 0.45, distance( p, uBlast.xy + v * t ) );
+}
 void main() {
   float age = ( uFrame - vLife.x ) / 60.0;
   if ( age < 0.0 ) discard;
@@ -168,11 +367,17 @@ void main() {
   // A cooling time below nothing marks a stain: it has no heat and ends in flecks.
   float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -age / max( 1e-3, vLife.y ) );
   // Where the boss came down the ground is burnt out: what glowed there has cooled to a crust.
-  heat *= 1.0 - 0.88 * uBurnt.w * smoothstep( uBurnt.z, uBurnt.z * 0.6, distance( vP, uBurnt.xy ) );
+  heat *= 1.0 - 0.88 * uBurnt.w * smoothstep( uBurnt.z, uBurnt.z * 0.6, distance( vP, uBurnt.xy ) ) * step( vLife.x, uBurntAt + 0.5 );
+  // And where the finishing beam passed, what glowed before it is put out.
+  heat *= 1.0 - 0.9 * wQuench( vP, vLife.x );
+  // And all of it dies with the lava field (the arena helper's cooling number).
+  heat *= 1.0 - uCool;
 #ifdef GLOW
   // Added light: next to nothing by day, where the pale floor would hide it, the wound's own light in the dark room.
   // A mark whose third number is 2 is the flash of the blow itself: seen by day as well, gone in a few frames.
-  gl_FragColor = vec4( wLava( 0.3 + 0.5 * heat ) * heat * vCol.a * onSlab * min( 1.0, vLife.z ) * ( vLife.z > 1.5 ? 0.55 + 0.45 * uNight : 0.03 + 0.97 * uNight * uNight ), 1.0 );
+  // (A glow whose blue is over 1.5 is the finishing beam's own light on the torn lip: white-blue, while the beam burns, not before uLipFrom.)
+  vec3 light = vCol.b > 1.5 ? vec3( 0.5, 0.78, 1.3 ) * uBeam * step( uLipFrom, uFrame ) : wLava( 0.3 + 0.5 * heat );
+  gl_FragColor = vec4( light * heat * vCol.a * onSlab * min( 1.0, vLife.z ) * ( vLife.z > 1.5 ? 0.55 + 0.45 * uNight : 0.03 + 0.97 * uNight * uNight ), 1.0 );
 #else
   // What stays molten is not one flat colour: a dark crust in pieces with the bright melt between them.
   float crust = wNoise( vP * 0.17 ) * 0.7 + wNoise( vP * 0.47 ) * 0.3;
@@ -183,14 +388,18 @@ void main() {
     // A molten patch: a ragged outline, red at its edge, yellow at its heart, by day as well.
     // It is a cluster of lumps, not one streak: fine noise breaks it up from within.
     float k = vCol.a + 0.5 * ( crust - 0.5 ) + 0.8 * ( wNoise( vP * 0.31 + 3.0 ) - 0.5 ) + 0.45 * ( wNoise( vP * 0.9 ) - 0.5 );
-    a = smoothstep( 0.32, 0.44, k );
-    // A dark red edge, an orange body, and only the heart of it white-yellow.
-    melt = heat * ( 0.42 + 0.3 * smoothstep( 0.6, 0.9, k ) + 0.42 * smoothstep( 1.0, 1.25, k ) );
+    a = smoothstep( 0.2, 0.36, k );
+    // (The Builder, 9:56 AM MT: the glow deep orange to red inside the cracks, yellow only at a few hot spots, a dark red edge to every glowing line.)
+    // Hot spots lie in a few places along the run, not all through it.
+    float spot = smoothstep( 0.6, 0.78, wNoise( vP * 0.045 + 9.0 ) );
+    // A fork (its first colour number is over a half) is a knot that stays yellow-white.
+    float fork = step( 0.5, vCol.r );
+    melt = heat * ( 0.2 + 0.2 * smoothstep( 0.42, 0.75, k ) + 0.12 * smoothstep( 0.85, 1.15, k ) + 0.15 * spot * smoothstep( 0.9, 1.2, k ) ) + fork * smoothstep( 0.5, 0.85, vCol.a ) * ( 0.3 + 0.35 * heat );
     dayCap = 0.95;
   }
-  vec3 c = mix( vCol.rgb * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
+  vec3 c = mix( ( vLife.z > 2.5 ? vec3( 0.05, 0.03, 0.025 ) : vCol.rgb ) * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
   // Soot does not end on a line: it breaks up into flecks where it thins.
-  float ragged = smoothstep( 0.2, 0.5, a + 0.62 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.34 * ( wNoise( vP * 0.42 ) - 0.5 ) );
+  float ragged = smoothstep( 0.2, 0.5, a + 0.8 * ( wNoise( vP * 0.07 ) - 0.5 ) + 0.5 * ( wNoise( vP * 0.42 ) - 0.5 ) );
   if ( vLife.y < 0.0 ) {
     // Thin soot is a warm brown, thick soot a grainy char.
     // Thick char is rough: coarse lumps and fine grain, with paler ash lying in its heart.
@@ -203,9 +412,12 @@ void main() {
     thick *= 1.0 - 0.6 * smoothstep( 0.7, 0.9, wNoise( vP * 0.5 + 31.0 ) );
     // A grain of a few px all through it: no flat fill.
     thick *= 0.62 + 0.76 * wNoise( vP * 0.34 + 41.0 );
+    // A broken crust: the char lies in plates, darker than ash, with black joints between them.
+    float joint = abs( fract( ( wNoise( vP * 0.06 + 23.0 ) + 0.35 * wNoise( vP * 0.17 + 5.0 ) ) * 5.0 ) - 0.5 );
+    thick *= mix( 1.0, 0.9 - 0.6 * ( 1.0 - smoothstep( 0.03, 0.1, joint ) ), isChar * smoothstep( 0.55, 0.85, a ) );
     // Pale ash lies down the middle of the beam's path, in drifts.
     float ash = smoothstep( 0.928, 0.955, a ) * smoothstep( 0.28, 0.62, lump ) * isChar;
-    thick = mix( thick, vec3( 0.4, 0.35, 0.285 ) * ( 0.62 + 0.5 * fine + 0.3 * grit ), 0.4 * ash );
+    thick = mix( thick, vec3( 0.4, 0.35, 0.285 ) * ( 0.62 + 0.5 * fine + 0.3 * grit ), 0.42 * ash );
     c = mix( vec3( 0.3, 0.235, 0.18 ), thick, smoothstep( 0.3, 0.8, a ) ) * uDim;
     // No outline, and no soft fog either: the edge is powder, broken up finely where the soot thins.
     float powder = smoothstep( 0.25, 0.55, a + 0.5 * ( fine - 0.5 ) + 0.5 * ( wNoise( vP * 0.31 ) - 0.5 ) );
@@ -217,6 +429,13 @@ void main() {
     c = vCol.rgb * ( 0.9 + 0.16 * wNoise( vP * 0.3 ) ) * ( 0.25 + 0.75 * uDim );
     a = vCol.a * smoothstep( 0.12, 0.62, vCol.a + 0.7 * ( drift - 0.5 ) );
     a *= smoothstep( 0.0, 1.6, age );
+  }
+  // (The Builder, 4:05 PM MT: the bed follows the day.) As the day comes back after the blast (uDay.x, the sky helper's roomDay, 0 to 1) the soot, the char and the cold crust
+  // outside the channel thin away and the floor reads pale; the dark stays in the channel and on its soot lips (within uDay.y px of the blast's line).
+  if ( uDay.x > 0.0 ) {
+    vec2 dv = uBlast.zw - uBlast.xy;
+    float dt = clamp( dot( vP - uBlast.xy, dv ) / max( 1.0, dot( dv, dv ) ), 0.0, 1.0 );
+    a *= 1.0 - uDay.z * uDay.x * smoothstep( uDay.y * 0.55, uDay.y, distance( vP, uBlast.xy + dv * dt ) );
   }
   gl_FragColor = vec4( c, a * onSlab * min( 1.0, 0.3 + age * 14.0 ) );
 #endif
@@ -249,7 +468,7 @@ export function needSlabMap(): void {
 }
 export function markStuff(glow: boolean, slab: number): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uBurnt: now.burnt }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
+    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uBurnt: now.burnt, uBurntAt: now.burntAt, uBlast: now.blast, uBlastK: now.blastK, uCool: now.cool, uBeam: now.beam, uLipFrom: now.lipFrom, uDay: now.day }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending
   })
@@ -266,6 +485,7 @@ varying vec3 vOwn;
 varying vec3 vAt;
 varying vec3 vTint;
 varying vec4 vLife;
+varying vec3 vW;
 void main() {
   vN = normalize( mat3( instanceMatrix ) * normal );
   vOwn = normal;
@@ -281,6 +501,7 @@ void main() {
 #else
   vTint = vec3( 1.0 );
 #endif
+  vW = ( instanceMatrix * vec4( at, 1.0 ) ).xyz;
   gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( at, 1.0 );
 }
 `
@@ -288,8 +509,14 @@ const PIECE_FRAGMENT = /* glsl */ `
 uniform float uFrame;
 uniform float uDim;
 uniform float uNight;
+uniform vec3 uDay;
 uniform vec3 uKey;
 uniform float uLava;
+uniform float uCool;
+uniform float uBeam;
+uniform vec4 uBeamAt;
+uniform vec4 uBeamWay;
+varying vec3 vW;
 varying vec3 vN;
 varying vec3 vOwn;
 varying vec3 vAt;
@@ -314,15 +541,57 @@ void main() {
   vec3 glaze = mix( vTint * mix( 1.0, 0.6, char ) * grain, clay * 1.4, rim * step( 0.35, rough + 0.5 * rim ) );
   vec3 base = top * glaze + ( 1.0 - top ) * clay;
   vec3 col = base * ( 0.3 + 0.85 * max( 0.0, dot( n, uKey ) ) ) * uDim;
+  // (The Builder, 5:16 PM MT: broken pieces pale out with the day.) By day a piece's top is the floor's own pale, its broken sides a light grey.
+  col = mix( col, ( top * vec3( 0.86, 0.85, 0.83 ) * grain + ( 1.0 - top ) * ( clay * 2.2 + 0.2 ) ) * ( 0.62 + 0.4 * max( 0.0, dot( n, uKey ) ) ) * uDim, uDay.x * ( 1.0 - 0.6 * under ) );
   // The hole's light: on the underside and low on the broken faces that look into it; none on the top.
   float inward = ( under + side * smoothstep( -0.1, -0.5, vAt.x ) * deep ) * 0.8;
-  col += wLava( 0.3 + 0.45 * heat ) * heat * inward * vLife.z * ( 0.3 + 0.7 * uNight );
+  col += wLava( 0.3 + 0.45 * heat ) * heat * inward * vLife.z * ( 0.3 + 0.7 * uNight ) * ( 1.0 - uCool );
   // The lava's light from below, as on the arena helper's slabs: it rises with the depth of a side and is strongest on the underside. The room's dark does not take it away.
   // (a piece that stands at no hot hole, its third number 0, lies on cold floor: next to no lava light under it)
   col += vec3( 1.5, 0.42, 0.05 ) * uLava * ( 0.5 * under + side * pow( deep, 3.2 ) ) * ( 0.3 + 0.7 * max( 0.0, -n.z + 0.4 ) ) * mix( 0.12, 1.0, step( 0.5, vLife.z ) );
+  // The finishing beam's light while it burns: blue-white on every broken piece, so that what it throws up is seen as slabs and not as black shapes in the dark room.
+  // (The Builder, 1:17 PM MT: lit from below by the beam, not by one flat light.) The light comes from the nearest place on the beam's axis (uBeamAt: where it leaves the hands, arena frame, and its length; uBeamWay: its heading and its radius):
+  // strong on the faces that look at the beam, next to none on the faces that look away, falling off with the distance from the beam's skin.
+  vec3 toAxis = vec3( uBeamAt.xy + uBeamWay.xy * clamp( dot( vW.xy - uBeamAt.xy, uBeamWay.xy ), 0.0, uBeamAt.w ), uBeamAt.z ) - vW;
+  float off = length( toAxis );
+  float facing = max( 0.0, dot( n, toAxis / max( 1.0, off ) ) );
+  float reach = 1.0 / ( 1.0 + pow( max( 0.0, off - uBeamWay.z ) / 400.0, 2.0 ) );
+  col += ( base * vec3( 0.75, 0.95, 1.4 ) * ( 0.55 + 2.4 * facing ) + vec3( 0.42, 0.58, 0.95 ) * facing ) * uBeam * reach;
+  // (The Builder, 2:09 PM MT: a bright torn edge.) The beam's light runs along every broken edge of a piece, on the faces that look away from it too: a thin bright line where two faces meet.
+  vec3 a3 = abs( vAt );
+  float torn = smoothstep( 0.41, 0.49, a3.x + a3.y + a3.z - max( a3.x, max( a3.y, a3.z ) ) - min( a3.x, min( a3.y, a3.z ) ) );
+  col += vec3( 0.6, 0.78, 1.2 ) * torn * ( 0.4 + 0.6 * facing ) * uBeam * reach;
   gl_FragColor = vec4( col, 1.0 );
 }
 `
+// The finishing beam's light on a thrown lump of the floor (a standard material of the room, lit by the room's lights and the lava): while the beam burns, blue-white
+// on the faces that look at it and a little on the rest, falling off with the distance from the beam's skin, so that what it throws up is seen as pale plates
+// and not as dark shapes in the dark room. Nothing of it when no film frame is drawn (now.beam is 0 then).
+export function beamLit<T extends THREE.MeshStandardMaterial>(material: T): T {
+  const before = material.onBeforeCompile
+  const key = material.customProgramCacheKey
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer)
+    shader.uniforms.woundBeam = now.beam
+    shader.uniforms.woundBeamAt = now.beamAt
+    shader.uniforms.woundBeamWay = now.beamWay
+    shader.fragmentShader = 'uniform float woundBeam;\nuniform vec4 woundBeamAt;\nuniform vec4 woundBeamWay;\n' + shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+	if ( woundBeam > 0.0 ) {
+		vec3 wbN = normalize( mat3( wjaViewInverse ) * normal );
+		vec3 wbP = ( wjaViewInverse * vec4( - vViewPosition, 1.0 ) ).xyz;
+		vec3 wbTo = vec3( woundBeamAt.xy + woundBeamWay.xy * clamp( dot( wbP.xy - woundBeamAt.xy, woundBeamWay.xy ), 0.0, woundBeamAt.w ), woundBeamAt.z ) - wbP;
+		float wbOff = length( wbTo );
+		float wbFace = max( 0.0, 0.35 + 0.65 * dot( wbN, wbTo / max( 1.0, wbOff ) ) );
+		float wbReach = 1.0 / ( 1.0 + pow( max( 0.0, wbOff - woundBeamWay.z ) / 420.0, 2.0 ) );
+		totalEmissiveRadiance += ( diffuseColor.rgb * vec3( 0.8, 0.98, 1.35 ) * ( 0.35 + 1.5 * wbFace ) + vec3( 0.1, 0.15, 0.26 ) * wbFace ) * woundBeam * wbReach;
+	}`
+    )
+  }
+  material.customProgramCacheKey = () => `${key.call(material)}-wound-beam`
+  return material
+}
 // The face a beam leaves on what it cuts, and the collar under it: white-hot only for a moment, orange, then a dull red that fades into scorched metal.
 // aK: 1 on the face, falling to 0 down the collar. uLife: the film frame of the cut, the seconds it cools in, the heat it keeps.
 export function faceStuff(born: number, cool: number, kept: number, half = 20): THREE.ShaderMaterial {
@@ -342,6 +611,7 @@ void main() {
 uniform float uFrame;
 uniform float uDim;
 uniform float uNight;
+uniform vec3 uDay;
 uniform vec3 uLife;
 uniform float uHalf;
 varying float vK;
@@ -371,7 +641,7 @@ void main() {
 }
 
 export function pieceStuff(key: THREE.Vector3): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uLava: now.lava, uKey: { value: key } }, vertexShader: PIECE_VERTEX, fragmentShader: PIECE_FRAGMENT, side: THREE.DoubleSide })
+  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uLava: now.lava, uCool: now.cool, uBeam: now.beam, uBeamAt: now.beamAt, uBeamWay: now.beamWay, uDay: now.day, uKey: { value: key } }, vertexShader: PIECE_VERTEX, fragmentShader: PIECE_FRAGMENT, side: THREE.DoubleSide })
 }
 
 // A piece of floor as it breaks off: a slab with five uneven corners, one unit long (x, the low hinge at +0.5, the broken end at -0.5), wide and thick.
@@ -401,6 +671,8 @@ const PUFF_VERTEX = /* glsl */ `
 uniform float uFrame;
 uniform float uDim;
 uniform float uNight;
+uniform vec3 uDay;
+uniform float uBeam;
 attribute vec4 aAt;
 attribute vec4 aLife;
 attribute vec2 aWay;
@@ -419,7 +691,8 @@ void main() {
     c.z += 8.0 + 30.0 * k;
     size *= 0.4 + 1.2 * k;
     a = 0.55 * pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );
-    col = vec3( 0.6, 0.585, 0.56 ) * max( uDim, 0.2 );
+    // (The Builder, 1:28 PM MT: dust thrown up pale against the dark.) While the finishing beam burns its light lies on the dust.
+    col = vec3( 0.6, 0.585, 0.56 ) * max( uDim, 0.2 ) + vec3( 0.4, 0.5, 0.74 ) * uBeam;
   } else if ( age >= 0.0 ) {
     float period = 2.6 + 1.8 * aLife.z;
     float ph = fract( age / period + aLife.z * 7.31 );
@@ -452,7 +725,7 @@ void main() {
 }
 `
 export function puffStuff(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night }, vertexShader: PUFF_VERTEX, fragmentShader: PUFF_FRAGMENT, transparent: true, depthWrite: false })
+  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uBeam: now.beam }, vertexShader: PUFF_VERTEX, fragmentShader: PUFF_FRAGMENT, transparent: true, depthWrite: false })
 }
 export interface Puff { x: number; y: number; z: number; size: number; born: number; smoke: boolean; seed: number; far: number; wx: number; wy: number }
 export function puffGeometry(list: readonly Puff[]): THREE.InstancedBufferGeometry {

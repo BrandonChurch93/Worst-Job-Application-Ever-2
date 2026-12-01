@@ -12,6 +12,9 @@ import { SCORCH, aimOf, beamOf, beamShadow, chipsOf, lineKeyOf, paintScorch, sco
 import { HEAD, struck } from '../boss/look1/pose'
 import { STANDS, brokenBy } from './solids'
 import { lumpGeometry } from './wreck'
+import { offButton } from './clear'
+import { filmFrameNow } from '../boss/film/cues'
+import { roomDayNow } from './roomlight'
 
 const wx = (x: number): number => x - PAGE.w / 2
 const wy = (y: number): number => PAGE.h / 2 - y
@@ -46,6 +49,20 @@ export function wispShare(w: { x: number; y: number; size: number }, fig: { x: n
   return k * k * (3 - 2 * k)
 }
 
+// (The Builder, 5:51 PM MT: the soot star round the fallen button is the ground's own scorch; its look by day in the film goes toward the approved picture, a burn round the button
+// along the beam's line, not a black star.) Film only: as the film's day comes back after the blast (the sky helper's roomDayNow, 0 whenever no film frame is drawn) the soot
+// farther than `line` px from the trench's line and `button` px from the button's box thins to `left` of itself; inside those it stays. On the live site the scorch is as it was.
+export const DAY_SCORCH = { line: [50, 170], button: [30, 130], left: 0.22, steps: 16 } as const
+// (The Builder, 2:28 PM MT: grey wisps stood over the fallen Submit button on film frame 10100.) In the film no wisp is drawn over the button either:
+// none where its picture reaches the button's box (the one box, SIZE.button, read through the arena's offButton) or the `top` px the button stands over the floor, all of it `soft` px further off.
+// Film only: on the live site every wisp is as it was.
+export const WISP_BUTTON = { top: 17, soft: 50 } as const
+export function wispOffButton(w: { x: number; y: number; size: number }): number {
+  if (filmFrameNow() === null) return 1
+  const k = clamp01((offButton(w.x, w.y) - w.size * 0.95 - WISP_BUTTON.top) / WISP_BUTTON.soft)
+  return k * k * (3 - 2 * k)
+}
+
 // The wisps over a scorch at a time: thin columns that stand over the burn and on the middle line of the trench. `strong` is 0 to 1; `fig` is where the figure of the last moment stands, or null.
 export function wispsOf(s: Scorch, seed: number, t: number, strong: number, fig: { x: number; y: number } | null, each: (w: Wisp) => void): void {
   const n = Math.floor(SCORCH.smoke / COLUMNS)
@@ -64,7 +81,7 @@ export function wispsOf(s: Scorch, seed: number, t: number, strong: number, fig:
       w.x = x + 16 * g * Math.sin(t * 1.3 + c * 2.1 + g * 5) + ARENA.leanX * w.z
       w.y = y - ARENA.lean * w.z
       w.turn = UP + 0.5 * (rnd(seed, 465, c * 8 + j) - 0.5)
-      w.thick = (0.3 + 0.05 * big) * strong * Math.sin(Math.PI * Math.sqrt(g)) * (1 - g) ** 1.2 * wispShare(w, fig)
+      w.thick = (0.3 + 0.05 * big) * strong * Math.sin(Math.PI * Math.sqrt(g)) * (1 - g) ** 1.2 * wispShare(w, fig) * wispOffButton(w)
       each(w)
     }
   }
@@ -168,6 +185,36 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     }
   }
 
+  // The soot by day (see DAY_SCORCH): the scorch's soot as it was painted, kept aside, and the picture's soot written anew from it at each step of the day.
+  let sootOf: Uint8Array | null = null, sootKey = '', sootDay = 0
+  const dayScorch = (day: number): void => {
+    if (!job || !job.done) return
+    if (sootKey !== job.key) { sootOf = null; sootDay = 0; sootKey = job.key }
+    const q = Math.round(clamp01(day) * DAY_SCORCH.steps)
+    if (q === sootDay) return
+    const r = scorchReach(job.s, W, H), s = job.s, data = wounds.scorchData
+    const wide = r.i1 - r.i0 + 1
+    if (!sootOf) {
+      sootOf = new Uint8Array(wide * (r.j1 - r.j0 + 1))
+      for (let j = r.j0, n = 0; j <= r.j1; j++) for (let i = r.i0; i <= r.i1; i++) sootOf[n++] = data[(j * W + i) * 4]!
+    }
+    const k = q / DAY_SCORCH.steps, L = DAY_SCORCH.line, B = DAY_SCORCH.button
+    const soft = (a: number, b: number, x: number): number => { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u) }
+    for (let j = r.j0, n = 0; j <= r.j1; j++) {
+      const y = PAGE.h - (j + 0.5) * (PAGE.h / H)
+      for (let i = r.i0; i <= r.i1; i++, n++) {
+        const was = sootOf[n]!
+        if (!was) continue
+        const x = (i + 0.5) * (PAGE.w / W)
+        const along = Math.max(0, Math.min(s.end, (x - s.sx) * s.ux + (y - s.sy) * s.uy))
+        const keep = Math.max(1 - soft(L[0], L[1], Math.hypot(x - s.sx - s.ux * along, y - s.sy - s.uy * along)), 1 - soft(B[0], B[1], offButton(x, y)))
+        data[(j * W + i) * 4] = Math.round(was * (1 - (1 - DAY_SCORCH.left) * (1 - keep) * k))
+      }
+    }
+    wounds.scorch.needsUpdate = true
+    sootDay = q
+  }
+
   const pose = (view: BossView, light?: (e: Emitter) => void, beam?: BeamDriver): void => {
     const t = view.time
     if (view.finish) last = { x0: view.finish.x0, y0: view.finish.y0, x1: view.finish.x1, y1: view.finish.y1 }
@@ -186,6 +233,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     const waits = !!view.finish && !((view.boss.gone ?? 0) > 0) && t - view.finish.firedAt < HEAD[HEAD.pace]
     const share = burnt && job?.done && !waits ? (view.finish ? struck(burnt.share) : burnt.share) : 0
     wounds.burn.value.set(share, (1 + 1.4 * Math.sqrt(Math.max(0, Math.sin(Math.PI * share)))) * (SCORCH.dim + (1 - SCORCH.dim) * Math.exp(-(view.boss.goneFor ?? 0) / SCORCH.cool)))
+    dayScorch(filmFrameNow() === null ? 0 : roomDayNow())
 
     // The chips: thrown out as the front passes, then they lie.
     let nChips = 0
