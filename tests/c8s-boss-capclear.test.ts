@@ -7,8 +7,8 @@ import { pages } from '../src/pages'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { CAP, capNow } from '../src/boss/film/cap'
-import { SOOTED } from '../src/boss/look1/fx'
-import { WORDS_FILM } from '../src/boss/look1/pose'
+import { outOf, SOOTED } from '../src/boss/look1/fx'
+import { SIZE, WORDS_FILM } from '../src/boss/look1/pose'
 
 type Hook = (shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }, renderer: unknown) => void
 const built = (m: THREE.Material): { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string } => {
@@ -155,6 +155,7 @@ describe('nothing of the boss is drawn over the cap while the beam burns, in the
           m4.premultiply(im.matrixWorld).decompose(v, q, sc)
           const px = v.x + 960, py = 540 - v.y
           expect(px > x0 - WORDS_FILM.off && px < x1 + WORDS_FILM.off && py > y0 - WORDS_FILM.off && py < y1 + WORDS_FILM.off, `frame ${fr} chip at ${px.toFixed(0)}, ${py.toFixed(0)}`).toBe(false)
+          expect(Math.abs(px - 960) < SIZE.button.w / 2 + CAP.clear && Math.abs(py - 650) < SIZE.button.h / 2 + CAP.clear, `frame ${fr} chip in the body of the button at ${px.toFixed(0)}, ${py.toFixed(0)}`).toBe(false)
         }
       })
     }
@@ -162,5 +163,57 @@ describe('nothing of the boss is drawn over the cap while the beam burns, in the
     expect(twins).toBeGreaterThan(0)
     expect(chips).toBeGreaterThan(0)
     expect(SOOTED.chunks).toBeLessThanOrEqual(0.15)
+    expect(outOf(300, 0, 1, 0, 4, 0, -110)).toBe(0)
+    expect(outOf(80, -110, 1, 0, 4, 0, -110)).toBeCloseTo(SIZE.button.w / 2 + 4 - 80, 6)
+    expect(outOf(0, -100, 0, -1, 4, 0, -110)).toBeCloseTo(SIZE.button.h / 2 + 4 + 10, 6)
+  })
+
+  it('lets no solid piece of him lie in or on the outline of the fallen button on any frame from one after GONE to the end of the scene', () => {
+    const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+    const boss = makeBoss()
+    const kit = lookKit()
+    const own = new Set<THREE.Material>([kit.button, kit.rimChar, kit.pin])
+    const hw = SIZE.button.w / 2, hh = SIZE.button.h / 2, by = 540 - 650
+    const seen = new Set<number>()
+    const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), box = new THREE.Box3()
+    let looked = 0, word = 0
+    for (let step = 0; stage.page.id === 'step4'; step++) {
+      const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+      if (fr > SCENE.last) break
+      setFilmFrame(fr)
+      stage.advance(1 / SCENE.fps)
+      if (fr <= CUE.GONE || seen.has(fr)) continue
+      stage.frameAt(stage.time)
+      boss.pose(viewNow()!, 0)
+      seen.add(fr)
+      boss.object.updateMatrixWorld(true)
+      boss.object.traverse((o) => {
+        for (let up: THREE.Object3D | null = o; up; up = up.parent) if (!up.visible) return
+        const im = o as THREE.InstancedMesh, me = o as THREE.Mesh
+        if (!me.isMesh || me.renderOrder >= 39) return
+        if (im.isInstancedMesh) {
+          for (let i = 0; i < im.count; i++) {
+            im.getMatrixAt(i, m4)
+            m4.premultiply(im.matrixWorld).decompose(v, q, sc)
+            const r = 0.5 * Math.max(sc.x, sc.y)
+            if (r < 1e-4) continue
+            looked++
+            expect(Math.abs(v.x) < hw + r && Math.abs(v.y - by) < hh + r, `frame ${fr} a bit of the pool of order ${im.renderOrder} at page ${(v.x + 960).toFixed(0)}, ${(540 - v.y).toFixed(0)}`).toBe(false)
+          }
+          return
+        }
+        if (!me.geometry.boundingBox) me.geometry.computeBoundingBox()
+        box.copy(me.geometry.boundingBox!).applyMatrix4(me.matrixWorld)
+        const on = box.min.x < hw && box.max.x > -hw && box.min.y < by + hh && box.max.y > by - hh
+        if (own.has(me.material as THREE.Material)) return
+        box.getCenter(v)
+        if (on && Math.hypot(v.x, v.y - by) < 3 && box.max.x - box.min.x < SIZE.button.w) { word++; return }
+        looked++
+        expect(on, `frame ${fr} a part at page ${(v.x + 960).toFixed(0)}, ${(540 - v.y).toFixed(0)}`).toBe(false)
+      })
+    }
+    expect(seen.size).toBe(SCENE.last - CUE.GONE)
+    expect(word).toBe(seen.size)
+    expect(looked).toBeGreaterThan(seen.size * 20)
   })
 })
