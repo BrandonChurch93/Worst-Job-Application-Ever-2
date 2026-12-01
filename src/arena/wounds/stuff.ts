@@ -22,7 +22,9 @@ export const bandAt = (along: number): number => Math.max(0, 1 - Math.abs(along)
 // blast: the finishing beam's line on the floor (arena frame: where it begins, where it ends). blastK: how far it has put out what glowed near it before (0 to 1), how far that reaches, px, and the film frame it fires at.
 // burnt: where the boss came down (arena x, y), how far the burnt ground reaches, px, and how far it has cooled what glowed there (0 to 1).
 // cool: the arena helper's cooling number (lavaAt(frame).cool, 0 to 1): what glows of the wounds dies with the lava field, by the factor the two of us agreed, 1 - 0.9 * cool (the Builder, 3:21 PM MT).
-export const now = { front: { value: 1e9 }, day: { value: new THREE.Vector3(0, BAND.lip, 0.97) }, cool: { value: 0 }, fill: { value: new THREE.Vector2(0, 0) }, lipFrom: { value: 1e9 }, lipLong: { value: 200 }, flat: { value: new THREE.Vector4(0, 0, 0, 1e9) }, frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) }, burntAt: { value: 1e9 }, beam: { value: 0 }, beamAt: { value: new THREE.Vector4(0, 0, 0, 0) }, beamWay: { value: new THREE.Vector4(1, 0, 100, 0) }, blast: { value: new THREE.Vector4(0, 0, 1, 0) }, blastK: { value: new THREE.Vector3(0, 1, 1e9) } }
+// Frames over which the finishing beam's own dust thins out at the beam's end.
+export const DUST_OUT = 12
+export const now = { dust: { value: new THREE.Vector2(1e9, 1e9) }, hot: { value: 0 }, front: { value: 1e9 }, day: { value: new THREE.Vector3(0, BAND.lip, 0.97) }, cool: { value: 0 }, fill: { value: new THREE.Vector2(0, 0) }, lipFrom: { value: 1e9 }, lipLong: { value: 200 }, flat: { value: new THREE.Vector4(0, 0, 0, 1e9) }, frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) }, burntAt: { value: 1e9 }, beam: { value: 0 }, beamAt: { value: new THREE.Vector4(0, 0, 0, 0) }, beamWay: { value: new THREE.Vector4(1, 0, 100, 0) }, blast: { value: new THREE.Vector4(0, 0, 1, 0) }, blastK: { value: new THREE.Vector3(0, 1, 1e9) } }
 
 // Molten ground by its heat, 0 to 1: a dark crust, dull red, orange, yellow. White is kept for the arrow's beam and the boss's core.
 const LAVA = /* glsl */ `
@@ -373,6 +375,7 @@ uniform vec4 uBurnt;
 uniform float uBurntAt;
 uniform float uCool;
 uniform float uBeam;
+uniform float uHot;
 uniform float uLipFrom;
 varying vec4 vCol;
 varying vec4 vLife;
@@ -431,6 +434,25 @@ void main() {
     float fork = step( 0.5, vCol.r );
     melt = heat * ( 0.2 + 0.2 * smoothstep( 0.42, 0.75, k ) + 0.12 * smoothstep( 0.85, 1.15, k ) + 0.15 * spot * smoothstep( 0.9, 1.2, k ) ) + fork * smoothstep( 0.5, 0.85, vCol.a ) * ( 0.3 + 0.35 * heat );
     dayCap = 0.95;
+    if ( vLife.z > 3.5 ) {
+      // (The Builder, 12:47 AM MT: ONE channel under the beam that opens behind the head of the beam, near end first, hot inside.)
+      // The molten shoulder: the floor on both sides of the beam, from under its light out past it, melts open behind the tearing front: yellow next to the beam, orange and then red toward its ragged outer edge,
+      // plates of dark crust riding on it there. It is as hot as the beam is strong (uHot) and goes out with it in a few frames; under it lies the soot of the band, which stays.
+      float opened = smoothstep( 0.0, 0.2, age );
+      // (It opens twice: the narrow bank behind the tearing front, the wide one behind the second front. See FURROW.hot.)
+      float widened = smoothstep( 0.0, max( 1.0, vLife.w ), uFrame - vLife.y );
+      float kk = mix( vCol.a, vCol.r, widened ) * ( 0.35 + 0.65 * opened ) + 0.4 * ( crust - 0.5 ) + 0.5 * ( wNoise( vP * 0.21 + 3.0 ) - 0.5 ) + 0.25 * ( wNoise( vP * 0.9 ) - 0.5 );
+      a = smoothstep( 0.2, 0.3, kk ) * smoothstep( 0.0, 0.12, uHot );
+      // (The Builder, 1:49 AM MT: crust plates larger and fewer.) Plates of 50 px and more, in patches, with bare melt between the patches.
+      float jd = wCrack( vP / 50.0 + 5.0 + 0.3 * vec2( wNoise( vP * 0.05 + 3.0 ), wNoise( vP * 0.05 + 19.0 ) ) );
+      float plate = smoothstep( 0.04, 0.12, jd ) * ( 1.0 - smoothstep( 0.6, 1.0, kk ) ) * smoothstep( 0.4, 0.55, wNoise( vP / 85.0 + 11.0 ) );
+      // (The same ruling: deep orange to red, a thin bright thread only at the edge that touches the beam. Yellow and white are the beam's.)
+      // Red at its outer edge, a deep orange toward the beam; the thread lies where the bank meets the beam's light, a few px wide, and wanders.
+      float edge = mix( vCol.a, vCol.r, widened ) + 0.05 * ( wNoise( vP * 0.11 + 9.0 ) - 0.5 );
+      float thread = smoothstep( 1.075, 1.09, edge ) * ( 1.0 - smoothstep( 1.1, 1.115, edge ) );
+      melt = uHot * max( ( 0.23 + 0.13 * smoothstep( 0.3, 1.0, kk ) ) * ( 1.0 - 0.78 * plate ), 0.66 * thread * opened );
+      dayCap = 1.0;
+    }
   }
   vec3 c = mix( ( vLife.z > 2.5 ? vec3( 0.05, 0.03, 0.025 ) : vCol.rgb ) * uDim, wLava( min( melt, dayCap + 0.4 * uNight ) ) * ( 1.0 + 0.6 * uNight ), min( 1.0, vLife.z ) * smoothstep( 0.05, 0.22, melt ) );
   // Soot does not end on a line: it breaks up into flecks where it thins.
@@ -586,7 +608,7 @@ export function needSlabMap(): void {
 }
 export function markStuff(glow: boolean, slab: number): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uBurnt: now.burnt, uBurntAt: now.burntAt, uBlast: now.blast, uBlastK: now.blastK, uCool: now.cool, uBeam: now.beam, uLipFrom: now.lipFrom, uDay: now.day }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
+    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uBurnt: now.burnt, uBurntAt: now.burntAt, uBlast: now.blast, uBlastK: now.blastK, uCool: now.cool, uBeam: now.beam, uHot: now.hot, uLipFrom: now.lipFrom, uDay: now.day }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending
   })
@@ -620,7 +642,9 @@ void main() {
   vTint = vec3( 1.0 );
 #endif
   vW = ( instanceMatrix * vec4( at, 1.0 ) ).xyz;
-  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( at, 1.0 );
+  // (The room's own two lines for the place on the screen, so that the boss helper's cut over the Submit button finds them: see capped in src/boss/film/cap.ts.)
+  vec3 transformed = at;
+  #include <project_vertex>
 }
 `
 const PIECE_FRAGMENT = /* glsl */ `
@@ -643,6 +667,7 @@ varying vec3 vTint;
 varying vec4 vLife;
 ${LAVA}
 void main() {
+  #include <clipping_planes_fragment>
   float age = ( uFrame - vLife.x ) / 60.0;
   float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -max( 0.0, age ) / vLife.y );
   vec3 n = normalize( vN );
@@ -807,6 +832,7 @@ uniform float uDim;
 uniform float uNight;
 uniform vec3 uDay;
 uniform float uBeam;
+uniform vec2 uDust;
 attribute vec4 aAt;
 attribute vec4 aLife;
 attribute vec2 aWay;
@@ -825,6 +851,9 @@ void main() {
     c.z += 8.0 + 30.0 * k;
     size *= 0.4 + 1.2 * k;
     a = 0.55 * pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );
+    // (The Builder, 2:41 and 3:30 AM MT: never a pale haze. The dust the finishing beam throws, born from uDust.x on, thins out over the beam's last frames and is gone on the frame after it, uDust.y,
+    // so none of it hangs on into the returning day.)
+    if ( aLife.x >= uDust.x ) a *= clamp( ( uDust.y + 1.0 - uFrame ) / ${glf(DUST_OUT)}, 0.0, 1.0 );
     // (The Builder, 1:28 PM MT: dust thrown up pale against the dark.) While the finishing beam burns its light lies on the dust.
     col = vec3( 0.6, 0.585, 0.56 ) * max( uDim, 0.2 ) + vec3( 0.4, 0.5, 0.74 ) * uBeam;
   } else if ( age >= 0.0 ) {
@@ -859,7 +888,7 @@ void main() {
 }
 `
 export function puffStuff(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uBeam: now.beam }, vertexShader: PUFF_VERTEX, fragmentShader: PUFF_FRAGMENT, transparent: true, depthWrite: false })
+  return new THREE.ShaderMaterial({ uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uBeam: now.beam, uDust: now.dust }, vertexShader: PUFF_VERTEX, fragmentShader: PUFF_FRAGMENT, transparent: true, depthWrite: false })
 }
 export interface Puff { x: number; y: number; z: number; size: number; born: number; smoke: boolean; seed: number; far: number; wx: number; wy: number }
 export function puffGeometry(list: readonly Puff[]): THREE.InstancedBufferGeometry {

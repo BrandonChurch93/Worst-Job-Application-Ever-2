@@ -148,7 +148,8 @@ describe('the furrow of the finishing blast', () => {
 
   it('throws a wake of slabs up and out from both lips as the head passes', () => {
     const wake = furrowWake(), line = furrow()
-    expect(wake.length).toBeGreaterThanOrEqual(line.length)
+    // (The Builder, 12:47 AM MT: far fewer loose pieces elsewhere in the frame. Before it one for every step of the cut and more; now one for every second step.)
+    expect(wake.length).toBeGreaterThanOrEqual(line.length / 2)
     let left = 0, right = 0
     for (const l of wake) {
       let near = line[0]!
@@ -275,7 +276,8 @@ describe('the furrow of the finishing blast', () => {
     }
     // Nothing thrown that stays comes to rest on it: the pieces of every crater and of the slam, and all the cut throws.
     const thrown = [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowStream(), ...furrowGrit(), ...furrowBurstLumps(), ...furrowSlag(), ...furrowCrumbs(), ...furrowGlass(), ...HOLES.flatMap((o, n) => rubbleOf(o, n)), ...(foot >= 0 ? slamRubble(foot) : [])]
-    expect(thrown.length).toBeGreaterThan(1500)
+    // (How many there are to try: over 1500 before the Builder's ruling of 12:47 AM MT, far fewer loose pieces; over 1200 since.)
+    expect(thrown.length).toBeGreaterThan(1200)
     for (const l of thrown) {
       if ((l.gone ?? Infinity) <= CUE.DOWN) continue
       const q = page(l)
@@ -409,7 +411,8 @@ describe('the furrow of the finishing blast', () => {
     expect(at(end)).toBeCloseTo(top.deep * top.k, 3)
     for (let f = top.born; f < end; f++) expect(at(f + 1)).toBeGreaterThanOrEqual(at(f))
     // The stream: slabs in the air at every frame of the beam, from both stretches; each is taken inside the beam while it burns and none comes to rest.
-    expect(stream.length).toBeGreaterThan(150)
+    // (Over 150 before the Builder's ruling of 12:47 AM MT, far fewer loose pieces: two every three frames since, and still some in the air at every frame, as the lines below hold.)
+    expect(stream.length).toBeGreaterThan(80)
     for (const l of stream) {
       expect(l.gone).toBe(l.born + Math.ceil(l.air * 60))
       expect(l.gone!).toBeLessThanOrEqual(end)
@@ -656,8 +659,9 @@ describe('the furrow of the finishing blast', () => {
       const px = p.x + PAGE.w / 2, py = PAGE.h / 2 - p.y
       expect(offBarrel(px, py), `${name}: piece of ${p.size.toFixed(0)} px at ${px.toFixed(0)},${py.toFixed(0)}`).toBeGreaterThanOrEqual(p.size / 2)
     }
-    expect(rest).toBeGreaterThan(300)
-    expect(plates).toBeGreaterThan(150)
+    // (How many there are to try: over 300 at rest and over 150 plates before the Builder's ruling of 12:47 AM MT, far fewer loose pieces; over 250 and over 90 since.)
+    expect(rest).toBeGreaterThan(250)
+    expect(plates).toBeGreaterThan(90)
     // The plates of the lips and the torn-up slabs: nine places of each footprint, as turned, outside the box.
     let slabs = 0
     for (const w of [...furrowPlates(), ...furrowLifts()]) {

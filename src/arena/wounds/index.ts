@@ -6,6 +6,7 @@ import { SHOCK } from '../../boss/film/act'
 import { CUE, SCENE, filmFrameNow } from '../../boss/film/cues'
 import { setBossWounds } from '../../boss/look1/dread'
 import type { BossView } from '../../boss/view'
+import { capped } from '../../boss/film/cap'
 import { hash01 } from '../../core/random'
 import { studio } from '../../post/studio'
 import type { Emitter } from '../../real/types'
@@ -22,8 +23,9 @@ import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands, paneFlat } from './stands'
 import { pillarCuts, stumpRubble } from './cuts'
 import { finishBeamAt } from '../../boss/film/beam'
-import { FURROW, frontAt, tornAt, beamEnd, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
+import { FURROW, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut, slabCoversFrom } from './furrow'
 import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
+import { heaveRocks, heaveSlabs } from './heave'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
@@ -246,6 +248,14 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     for (const l of slamRubble(foot)) rafts[l.slab]!.lumps.push(l)
     // Round the arrow, the nearest ground to the lens after the slam: chips, and low dust that drifts on from the feet.
     for (const l of slamNear(foot)) rafts[l.slab]!.lumps.push(l)
+    // Behind him where he hides: a few large slabs heaved up, each over its own dark gap, with the blocks broken off them and the dust of the lift (heave.ts).
+    heaveSlabs(foot).forEach((w, j) => {
+      const raft = rafts[w.slab]!
+      crack(raft, { ...gapUnder(w), born: Math.ceil(w.from ?? SLAM_AT.frame) })
+      raft.wedges.push(w)
+      raft.puffs.push({ x: w.x, y: w.y, z: 0, size: 60 + 30 * h(j, 1, 392), born: Math.ceil(w.from ?? SLAM_AT.frame) + 1 + Math.round(4 * h(j, 2, 392)), smoke: false, seed: h(j, 3, 392), far: 50 + 50 * h(j, 4, 392), wx: Math.cos(w.out), wy: Math.sin(w.out) })
+    })
+    for (const l of heaveRocks(foot)) rafts[l.slab]!.lumps.push(l)
     // And on the lens's side of it a few larger plates, lifted, each over its own dark gap, with dust.
     slamFront(foot).forEach((w, j) => {
       const raft = rafts[w.slab]!
@@ -405,6 +415,17 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
         last = row
       })
     }
+    // (The Builder, 12:47 AM MT: ONE channel under the beam that opens behind the head of the beam, near end first, hot inside.) The molten shoulder (FURROW.hot, furrowHot): on both sides of the beam a bank of
+    // melting floor from under the beam's light out past it: the channel as the lenses see it while the beam burns. Drawn over the soot, which stays when it has gone out.
+    // Its first colour number: how thick the wide bank lies there; its fourth: the narrow one. Its life: the frame it opens, the frame it begins to widen, 4 (its kind), the frames it widens over.
+    {
+      let last: number[] | null = null, before: Hot | null = null
+      for (const o of furrowHot(bandAt)) {
+        const row = [o.inner, o.inner + (o.narrow - o.inner) * 0.55, o.narrow, o.narrow + (o.wide - o.narrow) * 0.6, o.wide].map((u, k) => marks.add(o.s.x + o.side * o.s.nx * u, o.s.y + o.side * o.s.ny * u, 0.34, { aCol: [[1.15, 1.1, 1, 0.8, 0][k]!, 0.03, 0.025, [1.15, 0.8, 0, 0, 0][k]!], aLife: [o.from, o.widens, 4, F.hot.second.grow] }))
+        if (last && before && before.side === o.side && joined(before.s, o.s)) for (let k = 0; k < 4; k++) marks.quad(last[k]!, last[k + 1]!, row[k]!, row[k + 1]!)
+        last = row; before = o
+      }
+    }
     // The cut itself, piece by piece on the slab under each piece.
     for (let i = 0; i + 1 < all.length; i++) {
       const A = all[i]!, B = all[i + 1]!, a = A.s, b = B.s
@@ -461,6 +482,13 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   for (const raft of rafts) {
     // (and what would lie on the button's ground is gone from the boss's fall)
     raft.sweptW = raft.wedges.map((w, n) => w.lip ? w.gone ?? Infinity : Math.min(w.gone ?? Infinity, (w.from ?? HOLES[w.hole]?.born ?? Infinity) < CUE.FIRE ? Math.min(sweptAt(w.x, w.y), thinnedAt(w.x, w.y, hash01(n, w.hole + 7, 530))) : Infinity, clearedAt(w.x - Math.cos(w.out) * Math.cos(w.tip) * w.long / 2, w.y - Math.sin(w.out) * Math.cos(w.tip) * w.long / 2, Math.max(w.long, w.wide) / 2), kneltAt(w.x, w.y, Math.max(w.long, w.wide) / 2, w.from ?? HOLES[w.hole]?.born ?? Infinity), w.hole >= 0 && HOLES[w.hole] ? kneltAt(HOLES[w.hole]!.x, HOLES[w.hole]!.y, HOLES[w.hole]!.r, HOLES[w.hole]!.born) : Infinity))
+    // (The sheet critic, sheet 53: nothing on or by the words Click to submit or the Submit button through any lens of the finish.) A raised plate of the older wreck that a lens of the
+    // finish would see standing on or by them is taken by the blast as the beam fires, or just before the first frame it would be seen so.
+    raft.wedges.forEach((w, n) => {
+      if (w.lip || (w.from ?? HOLES[w.hole]?.born ?? Infinity) >= CUE.FIRE || raft.sweptW![n]! <= CUE.ARMS) return
+      const seen = slabCoversFrom(w.x, w.y, w.out, w.turn, w.long * Math.cos(w.tip), w.wide, w.long * Math.sin(w.tip), CUE.ARMS)
+      if (seen < Infinity) raft.sweptW![n] = Math.min(raft.sweptW![n]!, seen - 3, CUE.FIRE + Math.round(6 * hash01(n, w.hole + 7, 532)))
+    })
     // (Round two under his feet: what he treads on lies flat from the frame his foot comes.)
     raft.trodW = raft.wedges.map((w) => plateTrod(w, w.from ?? HOLES[w.hole]?.born ?? Infinity))
     raft.trodL = raft.lumps.map((l) => pieceTrod(l))
@@ -491,9 +519,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   // The meshes, slab by slab.
   // What is thrown takes the lava's light from below, as the arena helper's standing things do.
   // (a weak share of it: at full strength pale stone turns tan)
-  const lit = keep(beamLit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.8, metalness: 0, specularIntensity: 0.25, flatShading: true })), undefined, UNDER.strength * 0.3)))
+  // (The boss helper's cut, the Builder's word of 1:50 AM MT: while the Submit button stands in the finishing beam nothing of the wreck is drawn over its face. Film only: the cut is off unless the boss's film sets it.)
+  const lit = keep(capped(beamLit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.8, metalness: 0, specularIntensity: 0.25, flatShading: true })), undefined, UNDER.strength * 0.3)), false, false))
   const box = keep(pieceGeometry())
-  const piece = keep(pieceStuff(KEY))
+  const piece = keep(capped(pieceStuff(KEY), false, false))
   const puff = keep(puffStuff())
   const stone = keep(lumpGeometry(seed))
   const paneGeo = keep(paneFlat())
@@ -537,7 +566,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       raft.group.add(m)
       // (The Builder, 3:46 PM MT: plates of the floor, pale on top, dark underneath, the floor's own material.) What the finishing beam throws up along its lips is drawn as
       // broken plates of the floor (the same piece and stuff as the rim's plates), not as stones. One place in each of the two meshes for every piece; the other stays empty.
-      if (raft.lumps.some((l) => l.plate)) {
+      if (raft.lumps.some((l) => l.plate || l.chunk)) {
         const g = keep(box.clone())
         const life = new Float32Array(raft.lumps.length * 4), shape = new Float32Array(raft.lumps.length * 3)
         raft.lumps.forEach((l, i) => { life.set([l.born, 1, 0, 0], i * 4); shape.set([h(l.hole + 3, i, 336) - 0.5, 1.4 * (h(l.hole + 3, i, 337) - 0.5), 0.9 * h(l.hole + 3, i, 338)], i * 3) })
@@ -596,9 +625,11 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     now.fill.value.set(FURROW.fill, FURROW.fillAfter)
     now.lipLong.value = FURROW.lipGlow.long
     now.lipFrom.value = CUE.FIRE + FURROW.lipGlow.from
+    // (The finishing beam's dust is gone with the beam: none of it hangs on as a pale haze when the day returns.)
+    now.dust.value.set(CUE.FIRE, beamEnd())
     now.flat.value.set(KEEP.kneel.x - PAGE.w / 2, PAGE.h / 2 - KEEP.kneel.y, KEEP.clear, CUE.FIRE)
     { const line = furrow(), Q = FURROW.quench; if (line.length) { const a = line[0]!, b = line[line.length - 1]!; now.blast.value.set(a.x, a.y, b.x, b.y); now.blastK.value.set(Math.min(1, Math.max(0, (f - CUE.FIRE) / Q.frames)), Q.reach, CUE.FIRE) } }
-    { const b = finishBeamAt(Math.floor(f)); now.beam.value = b?.strength ?? 0; if (b) { now.beamAt.value.set(b.x - PAGE.w / 2, PAGE.h / 2 - b.y, b.axis, b.head); now.front.value = Math.min(b.head, frontAt(f)); now.beamWay.value.set(Math.cos(b.aim), -Math.sin(b.aim), b.radius, 0) } }
+    { const b = finishBeamAt(Math.floor(f)); now.beam.value = b?.strength ?? 0; now.hot.value = hotAt(f); if (b) { now.beamAt.value.set(b.x - PAGE.w / 2, PAGE.h / 2 - b.y, b.axis, b.head); now.front.value = Math.min(b.head, frontAt(f)); now.beamWay.value.set(Math.cos(b.aim), -Math.sin(b.aim), b.radius, 0) } }
     // The picture's own lean, as every standing thing has it, taken out as far as a low lens stands things upright.
     const k = 1 - Math.min(1, Math.max(0, upright))
     root.matrix.set(1, 0, k * ARENA.leanX, 0, 0, 1, k * ARENA.lean, 0, 0, 0, 1, 0, 0, 0, k / EYE, 1)
@@ -638,11 +669,13 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       if (raft.stones) {
         raft.lumps.forEach((l, n) => {
           const at = lumpAt(l, (f - l.born) / fps)
-          const into = l.plate && raft.slabs ? raft.slabs : raft.stones!
-          if (l.plate && raft.slabs) raft.stones!.setMatrixAt(n, none)
+          const flat = (l.plate || l.chunk) && !!raft.slabs
+          const into = flat ? raft.slabs! : raft.stones!
+          if (flat) raft.stones!.setMatrixAt(n, none)
           if (!at.shown || f >= raft.sweptL![n]!) { into.setMatrixAt(n, none); return }
           // The power-up's burst blows a chip that lies near the arrow outward.
-          if (l.born < CUE.POWERUP && f > CUE.POWERUP) { const b = blownOut(l.x + PAGE.w / 2, PAGE.h / 2 - l.y, f, hash01(n, i, 77)); at.x += b.x - PAGE.w / 2 - l.x; at.y += PAGE.h / 2 - b.y - l.y; at.z += b.z }
+          let lift = 0
+          if (l.born < CUE.POWERUP && f > CUE.POWERUP) { const b = blownOut(l.x + PAGE.w / 2, PAGE.h / 2 - l.y, f, hash01(n, i, 77)); at.x += b.x - PAGE.w / 2 - l.x; at.y += PAGE.h / 2 - b.y - l.y; at.z += b.z; lift = b.z }
           // (What the finishing beam throws breaks where it lands: only a small piece of it stays.)
           const keeps = pieceKeeps(l, standsAt(raft.trodL![n]!, f)) * (l.hole < 0 && l.born >= CUE.FIRE && (f - l.born) / fps >= l.air ? Math.min(1, FURROW.rest / l.size) : 1)
           m4.compose(v.set(at.x, at.y, at.z * keeps), q.setFromEuler(e.set(at.turn * 0.7, at.turn * 1.3, at.turn)), sc.set(l.size, l.size * (0.65 + 0.35 * l.pale), l.size * l.flat).multiplyScalar((l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1) * keeps))
@@ -654,14 +687,15 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
             if (then.shown && go > 0.5) m4.compose(v.set(at.x - way.x * l.streak * 0.5, at.y - way.y * l.streak * 0.5, at.z - way.z * l.streak * 0.5), q.setFromUnitVectors(ALONG, way.divideScalar(go)).multiply(roll.setFromAxisAngle(ALONG, at.turn)), sc.set(l.size + go * l.streak, l.size * 0.8, l.size * Math.max(l.flat, 0.16)).multiplyScalar(l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1))
           }
           // A plate: as wide as long, thin; in the air it tumbles about its way, so its pale top and its dark underside show by turns; at rest it lies nearly flat.
-          if (l.plate && raft.slabs) {
+          // A chunk: the same piece, thick for its size; at rest it lies on its flat side, a little askew.
+          if (flat) {
             const fade = (l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1) * keeps
-            const thin = l.size * Math.max(0.12, Math.min(0.3, l.flat))
+            const thin = l.size * (l.chunk ? Math.max(0.42, Math.min(0.75, l.flat)) : Math.max(0.12, Math.min(0.3, l.flat)))
             const then = lumpAt(l, (f - 1 - l.born) / fps)
             way.set(at.x - then.x, at.y - then.y, at.z - then.z)
             const go = way.length()
             if (then.shown && go > 0.5) m4.compose(v.set(at.x, at.y, at.z), q.setFromUnitVectors(ALONG, way.divideScalar(go)).multiply(roll.setFromAxisAngle(ALONG, at.turn * 1.7)), sc.set(l.size * 1.1 + go * 0.35, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))
-            else m4.compose(v.set(at.x, at.y, thin * 0.5 * keeps + 0.5), q.setFromEuler(e.set(0.08 * Math.sin(l.turn * 3), 0.08 * Math.cos(l.turn * 5), l.turn)), sc.set(l.size * 1.1, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))
+            else m4.compose(v.set(at.x, at.y, thin * 0.5 * keeps + 0.5 + lift), q.setFromEuler(e.set(0.08 * Math.sin(l.turn * 3), 0.08 * Math.cos(l.turn * 5), l.turn)), sc.set(l.size * 1.1, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))
           }
           into.setMatrixAt(n, m4)
         })
