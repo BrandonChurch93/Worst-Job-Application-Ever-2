@@ -38,7 +38,9 @@ export const LANDED = 9644
 // His stand before the volley: on the place the first shell lands on (1316, 369), and 40 px or more from the stump of pillar.4 at (1384, 352).
 const STAND9 = { x: 1268, y: 410 } as const
 
-type Pick = 'far' | 'high' | 'low' | 'heel'
+// 'sole': a kick with the toe turned up: the shoe is seen `SOLE` px above its ankle point, and it is the middle of the sole that lands.
+type Pick = 'far' | 'high' | 'low' | 'heel' | 'sole'
+const SOLE = 16
 interface Mark { f: number; kind: 'punch' | 'kick' | 'parry'; dir: 1 | -1; pick: Pick }
 export interface Contact { frame: number; kind: 'punch' | 'kick' | 'parry' | 'blast'; x: number; y: number; z: number; from: [number, number] }
 const marks: Mark[] = []
@@ -121,10 +123,11 @@ function make(): Key[] {
     // The uppercut at contact: the fist over the head, the body stretched after it, the feet off the floor.
     upper: S([5, 34], -0.22, [[-24, 24, 4], [30, 78, 10]], [1, 1], [[-16, 2], [8, 12]], { pitch: [0.8, 0.5], stretch: 1.12, strain: 1, taut: 1 }),
     // A side kick: the wind-up (knee up) and the contact (the leg straight, the body leant away).
+    // The shoe of the leg that lands is 40 px or more from its hip (the leg's own length), so that the leg is drawn straight and not as a bow.
     kickWind: S([-4, 30], 0.3, [[-26, 44, 6], [10, 50, 8]], [1, 1], [[-10, 0], [12, 30]], { pitch: [0, 0.4], knees: [1, 1] }),
-    kick: S([-6, 31], 0.72, [[-36, 36, 6], [-14, 56, 8]], [1, 1], [[-12, 0], [31, 45]], { pitch: [0, -0.5], strain: 0.8, stretch: 1.04 }),
+    kick: S([-6, 31], 0.72, [[-36, 36, 6], [-14, 56, 8]], [1, 1], [[-12, 0], [43, 50]], { pitch: [0, -0.5], strain: 0.8, stretch: 1.04 }),
     // The same in the air, for a spin kick: the other leg tucked.
-    spinKick: S([-6, 32], 0.9, [[-40, 30, 6], [-22, 60, 8]], [1, 1], [[-16, 18], [31, 48]], { pitch: [0.6, -0.5], strain: 1, stretch: 1.05 }),
+    spinKick: S([-6, 32], 0.9, [[-40, 30, 6], [-22, 60, 8]], [1, 1], [[-16, 18], [38, 50]], { pitch: [0.6, -0.5], strain: 1, stretch: 1.05 }),
     // The heel raised over the head, and brought down.
     heelUp: S([0, 30], 0.42, [[-30, 40, 6], [26, 30, 6]], [1, 1], [[-10, 0], [12, 67]], { pitch: [0.8, -1.2], strain: 0.6 }),
     heelDown: S([4, 32], -0.3, [[-28, 54, 6], [22, 60, 6]], [1, 1], [[-18, 14], [43, 21]], { pitch: [0.8, -0.7], strain: 1, stretch: 1.05 }),
@@ -266,7 +269,7 @@ function make(): Key[] {
   // `hammers`: which of the blows (by their place in the list) come DOWN on the crown instead: the fist is over his head for the frame before (two where there
   // is room), he hangs `HAMMER.high` px higher on those, and the contact is the underside of the fist.
   const HAMMER = { high: 0 } as const
-  const flurry = (contacts: readonly number[], at: (n: number, f: number, r: V3, down: boolean) => [number, number, number], dir: 1 | -1, moves: readonly Move[], flat = false, first: Thrown | null = null, heavy = false, hammers: readonly number[] = []): void => {
+  const flurry = (contacts: readonly number[], at: (n: number, f: number, r: V3, down: boolean) => [number, number, number], dir: 1 | -1, moves: readonly Move[], flat = false, first: Thrown | null = null, heavy = false, hammers: readonly number[] = [], open = false): Thrown | null => {
     let was: Thrown | null = first
     contacts.forEach((c, n) => {
       if (hammers.includes(n)) {
@@ -275,7 +278,7 @@ function make(): Key[] {
         put(Math.max(was ? was.c + 1 + (c - was.c >= 4 ? 1 : 0) : c - 1, c - 2), 'hamUp', x, y, lift + HAMMER.high, dir, 'hold')
         put(c, 'hamDown', x, y, lift, dir, 'hold')
         lands(c, 'punch', dir, 'low')
-        if (contacts[n + 1] === undefined) held(1)
+        if (contacts[n + 1] === undefined && !open) held(1)
         was = { c, m: MOVES.hamDown, x, y, lift }
         return
       }
@@ -294,9 +297,10 @@ function make(): Key[] {
       put(c, m, x, y, lift, dir, was ? 'hold' : 'in')
       lands(c, 'punch', dir)
       const next = contacts[n + 1]
-      if (next === undefined || (heavy && next - c >= 3)) held(1)
+      if ((next === undefined && !open) || (heavy && next !== undefined && next - c >= 3)) held(1)
       was = { c, m, x, y, lift }
     })
+    return was
   }
 
   // ---- Beat 1, 8868 to 8928: the split, the launch, the first blow on the shield.
@@ -378,14 +382,150 @@ function make(): Key[] {
   put(9164, 'flyCocked', 1180, 520, 118, -1, 'line')
   // Every blow is seated on the face plate where it is on that frame: the flurry drives the boss back about 40 px, and he goes with it.
   const face = (f: number, up: number, left = -30): V3 => seat(f, FACE, left, up)
-  const lead = feetOn(face(9165, 207), reach('airR', -1, 'punch'))
-  strike(9165, 'airR', ...lead, -1, 2); lands(9165, 'punch', -1)
-  // Two of the eight come down on the crown at its front, 8 px south of the helm's middle line: clear of the blade that stands on the ridge, and not hanging over the face plate: the third, and the
-  // last and biggest. The raised fist of the frame before stands whole against the sky; on the hit frame the film lens looks down on the top of the helm, so the
-  // fist lies over the top plate there, not over sky. Their rows in blows.ts say `down: 0.95`, not 1: the boss dips under them all the same, and the boss
-  // helper's test takes the first row after STAGE2 with `down` of exactly 1 for the heel of 9219, where the boss stands unknocked.
-  flurry([9169, 9173, 9177, 9180, 9183, 9186, 9188, 9190], (n, f, r, down) => feetOn(down ? seat(f, 140, -8, CROWN) : face(f, 207 + [0, 10, -6][n % 3]!), r), -1, ['airL', 'airR'], false, { c: 9167, m: MOVES.airR, x: lead[0], y: lead[1], lift: lead[2] }, false, [2, 7])
-  held(1)
+  // The first two blows land on the lamp's own glass, `GLASS.out` px before the face plate, at the lamp's middle height: with the knuckles AT the plate the
+  // glove was inside the lamp from the film lens (the glass stands about 12 px proud of the plate), the arm ended in the orange and the star stood alone on
+  // the helm's flank (seen at real size, 9165).
+  const GLASS = { out: 12, left: -36, up: 212 } as const
+  const glass = (f: number): V3 => seat(f, FACE + GLASS.out, GLASS.left, GLASS.up)
+  const lead = feetOn(glass(9165), reach('airR', -1, 'punch'))
+  // The sheet critic's ruling on sheet C30b: the feet hung as black drops close under the card. The rear fist hung among the shoes; it is thrown straight
+  // back at the height of its shoulder (`FIRST.hands`), and the legs are parted: the rear one trails level behind him, the front one hangs back and down.
+  const FIRST: Partial<StandPose> = { hands: [[-33, 59, 4], MOVES.airR.hands[1]], feet: [[-46, 22], [-14, -4]] }
+  strike(9165, 'airR', ...lead, -1, 2, FIRST); lands(9165, 'punch', -1)
+  // The seven blows after it are unlike each other: a left and a right straight on the lamp (9169, 9173); a drop of two frames (the wind-up of what comes:
+  // down before up, and under whatever the boss throws at where his chest was) and a hammer of one fist from above onto the lamp's top (9177); a kick on the
+  // lamp, the body thrown flat back from it (9180); a hook round onto the lamp's outer end (9183); a kick from above, the card thrown back (9186); three
+  // frames of wind-up with both fists raised over and behind his tip (9187 to 9189, no blow: the sheet critic's ruling on sheet C24d); and the last and
+  // biggest, both fists driven down together onto the lamp (9190). On every struck frame the body is thrown its own way, and on the frame after it is thrown
+  // back. Every key is cut to (see `flurry`). The rows of the two hammers in blows.ts say `down: 0.95`, not 1: the boss dips under them all the same, and the
+  // boss helper's test takes the first row after STAGE2 with `down` of exactly 1 for the heel of 9219, where the boss stands unknocked.
+  const AIR = { feet: [[-40, 12], [-18, 4]] as [V2, V2], pitch: [0.9, 0.5] as V2 }
+  // The legs are thrown with the blow: under a straight the back leg is stretched out behind and the front knee is driven up.
+  const DRIVE = { feet: [[-48, 16], [2, 8]] as [V2, V2], pitch: [1.1, -0.2] as V2, knees: [1, 1] as V2 }
+  const on = (f: number, m: Move | StandPose, kind: 'punch' | 'kick', up: number, pick: Pick = 'far', o: Partial<StandPose> = {}, left = -30, out = 0): [number, number, number] => feetOn(seat(f, FACE + out, left, up), reach(m, -1, kind, pick, o))
+  const swap = (m: StandPose): StandPose => ({ ...m, hands: [m.hands[1], m.hands[0]], grip: [m.grip[1], m.grip[0]], ...(m.bend ? { bend: [m.bend[1], m.bend[0]] as [V2, V2] } : {}) })
+  const cut1 = (f: number, m: Move | StandPose, at: readonly [number, number, number], o: Partial<StandPose> = {}, dx = 0, dz = 0): void => put(f, m, at[0] + dx, at[1], at[2] + dz, -1, 'hold', o)
+  // 9169 the left straight, 9173 the right: thrown harder than the left before it, the legs driven.
+  // The card stands nearly upright behind the arm (lean -0.3): leant further its tip was the nearest thing to the lamp and the blow read as a ram with his nose.
+  // The fist is put at an outline point straight out from the boss-side shoulder (43 px of arm), so the arm is whole and level whatever the lean. The right fist hangs on the boss-side
+  // shoulder (1.6, 10.6), the left on the far one (7.0, 10.6): the left arm crosses before the card.
+  const fistAt = (m: Move | StandPose, o: Partial<StandPose>, i: 0 | 1, ox: number, oy: number, z = 12): Partial<StandPose> => {
+    const base = typeof m === 'string' ? MOVES[m] : m
+    const hands = [base.hands[0], base.hands[1]] as [V3, V3]
+    hands[i] = bodyPt({ ...base, ...o } as StandPose, 2 * STAND.pivot[0] - ox, oy, z)
+    return { ...o, hands }
+  }
+  // A fist `fwd` px toward the boss and `up` px above a shoulder, whatever the lean (figure px; the arm is 43 long). Hand 1 hangs on the boss-side shoulder
+  // (outline (1.6, 10.6)), hand 0 on the far one (7.0, 10.6). An arm from the far shoulder to a fist before the card passes BEHIND the card's rim and came out
+  // of it with a pale sawn end (the sheet critic's ruling on sheet C24c), so every blow of the flurry is thrown from the boss-side shoulder.
+  const off = (m: Move | StandPose, o: Partial<StandPose>, i: 0 | 1, fwd: number, up: number, z = 12): V3 => {
+    const base = typeof m === 'string' ? MOVES[m] : m
+    const s = bodyPt({ ...base, ...o } as StandPose, 2 * STAND.pivot[0] - (i === 1 ? 1.6 : 7.0), 10.6, z)
+    return [s[0] + fwd, s[1] + up, z]
+  }
+  const armed = (m: Move | StandPose, o: Partial<StandPose>, fwd: number, up: number, z = 12): Partial<StandPose> => {
+    const base = typeof m === 'string' ? MOVES[m] : m
+    return { ...o, hands: [base.hands[0], off(m, o, 1, fwd, up, z)] }
+  }
+  // Both hands at outline points: `far` hangs on the far shoulder (7.0, 10.6), `near` on the boss-side one (1.6, 10.6). Between blows the card's point is
+  // toward the boss's head and no fist sits on the card (the sheet critic's ruling on sheets C24a2 and C24b: upright and facing the lens he did not look at
+  // the boss, and two fists on the card's edges made it a sliver).
+  const handsAt = (m: Move, o: Partial<StandPose>, far: V2, near: V2): Partial<StandPose> => {
+    const p = { ...MOVES[m], ...o } as StandPose
+    return { ...o, hands: [bodyPt(p, 2 * STAND.pivot[0] - far[0], far[1], 6), bodyPt(p, 2 * STAND.pivot[0] - near[0], near[1], 10)] }
+  }
+  const HARD: Partial<StandPose> = fistAt('airR', { ...DRIVE, lean: -0.3, stretch: 1.16 }, 1, -9.6, 9.9)
+  const k0 = feetOn(glass(9169), reach('airL', -1, 'punch', 'far')), two = on(9173, 'airR', 'punch', 217, 'far', HARD)
+  cut1(9168, between(MOVES.airL, 1, 1, false, -1), k0)
+  cut1(9169, 'airL', k0); lands(9169, 'punch', -1)
+  cut1(9170, between(MOVES.airL, 0, 0, false, -1), k0)
+  cut1(9172, { ...between({ ...MOVES.airR, ...DRIVE }, 0, 1, false, -1), stretch: 0.9 }, two)
+  cut1(9173, 'airR', two, HARD); lands(9173, 'punch', -1)
+  // 9174, 9175: he drops out of the place he hung in, knees up, bowed under it; 9176: up over the crown, the left fist as high as it goes.
+  // Squashed, the arms flung up and apart behind him and the legs apart, so that each limb can be counted (they were a black knot before the card).
+  const DUCK: Partial<StandPose> = { hip: [-2, 22], lean: -0.95, hands: [[-34, 46, 6], [40, 38, 10]], feet: [[-30, 12], [24, 2]], pitch: [0.7, 0.1], stretch: 0.8 }
+  // He goes back as well as down (52 and 60 px east of where he hung): straight down he was inside the muzzle brake and behind the long barrel from the film lens.
+  cut1(9174, 'tuck', two, { ...DUCK, lean: -0.7 }, 52, -44)
+  cut1(9175, 'tuck', two, DUCK, 60, -78)
+  // The first hammer comes down on the lamp's own top edge, before the helm's face (the sheet critic's ruling on sheet C24c: on the crown the helm's blade hid
+  // the fist from the film lens and the flash stood on a block with the lamp elsewhere). "The lamp" of these notes is the south half of the boss's eye: on the
+  // face plate, 3 to 46 px south of its middle line, thickest (207 to 223 px up) 24 px south.
+  // He is ABOVE it (the sheet critic's ruling on sheet C24d: level with the lamp the arm came up from the lower right and the blow read as the straight of
+  // 9173 again): the card dives at it, tip first and legs up behind, the fist 28 px under its own shoulder and 22 before it, the arm bowed up and back so
+  // that the elbow is over the fist; the other fist is thrown back over the wing's corner. The underside of the glove lands on the lamp's top.
+  const BROW = { out: 10, left: -26, up: 224 } as const
+  const brow = (f: number, m: StandPose, out = 0, up = 0): [number, number, number] => feetOn(seat(f, FACE + BROW.out + out, BROW.left, BROW.up + up), reach(m, -1, 'punch', 'low'))
+  const HAM0: Partial<StandPose> = { lean: -0.42, stretch: 1.12, hip: [4, 30], feet: [[-36, 34], [-14, 42]] as [V2, V2], pitch: [1.2, 1.0] as V2, bend: [[0, -1], [-0.5, 0.85]] }
+  const ham1: StandPose = { ...MOVES.hamDown, ...HAM0, hands: [bodyPt({ ...MOVES.hamDown, ...HAM0 } as StandPose, 2 * STAND.pivot[0] - 13, 8.8, 6), off('hamDown', HAM0, 1, 22, -28, 12)] }
+  const h1 = brow(9177, ham1, 6)
+  // The wind-up is a twist: the card thrown far back (the tip away from the boss), stretched, the legs trailing toward the boss, the fist behind and over it.
+  cut1(9176, 'hamUp', h1, handsAt('hamUp', { lean: 0.95, stretch: 1.14, feet: [[-34, 10], [-12, 22]], pitch: [0.9, 0.5] }, [15, 9], [3.5, -1]), 10, 0)
+  cut1(9177, ham1, h1); lands(9177, 'punch', -1, 'low')
+  // The kick: 9178 he falls back off the crown with the knee coming up, 9179 the knee is at his chest, 9180 the leg is straight on the lamp and the body flat behind it.
+  // Both fists are flung clear of the card (outline points 4 units off its straight edge and under its wing): at the shoulder the near fist was a black ball on the white face.
+  const KICK0: Partial<StandPose> = { lean: 1.0, feet: [[-49, 22], [38, 51]] as [V2, V2], pitch: [0.8, -0.5] as V2, stretch: 1.14 }
+  const kickHand = (ox: number, oy: number, z: number): [number, number, number] => bodyPt({ ...MOVES.spinKick, ...KICK0 } as StandPose, 2 * STAND.pivot[0] - ox, oy, z)
+  const KICKED: Partial<StandPose> = { ...KICK0, hands: [kickHand(-4.2, 8.8, 6), kickHand(9.2, 3.2, 8)] }
+  const k1 = on(9180, 'spinKick', 'kick', 205, 'sole', KICKED, -12)
+  cut1(9178, 'kickWind', [(h1[0] + k1[0]) / 2 + 8, k1[1], (h1[2] + k1[2]) / 2], handsAt('kickWind', { lean: -0.3, feet: [[-34, 8], [30, 18]], pitch: [0.6, 0.4], stretch: 0.94 }, [16.6, 12.0], [-3.5, 9.0]))
+  // 9179 coiled LOW: squashed (the card a fifth shorter), 6 px under the line of the kick (lower his shoes were in the gun's muzzle), the kicking knee at the chest, the other leg hanging under him and one arm flung back behind (with both knees and both fists at the chest the four were one black lump).
+  cut1(9179, 'kickWind', k1, { lean: 0.62, stretch: 0.82, feet: [[-30, 31], [18, 38]], pitch: [0.6, 0.3], hands: [[-40, 40, 6], [10, 52, 8]] }, 14, 6)
+  cut1(9180, 'spinKick', k1, KICKED); lands(9180, 'kick', -1, 'sole')
+  // The left hook: 9181 the leg is folded again and he swings round, 9182 the fist is drawn back at the shoulder, 9183 it comes round onto the lamp with the arm bent.
+  // The elbow is bent near a right angle and held high (the fist 30 px from its shoulder, the arm bowed up over it), the card turned with the swing: its tip
+  // thrown back from the boss, one knee coming through.
+  const HOOKED = swap(MOVES.hookL)
+  const HOOK0: Partial<StandPose> = { lean: 0.6, stretch: 1.1, hip: [10, 27], feet: [[-31, 30], [-15, 22]] as [V2, V2], pitch: [0.9, -0.2] as V2, bend: [[0, -1], [0.3, 0.95]] }
+  // The other fist is thrown back over the wing's corner (outline (13, 8.8)): low behind the stem its arm left the card at the notch with a pale sawn end.
+  const HOOK: Partial<StandPose> = { ...HOOK0, hands: [bodyPt({ ...HOOKED, ...HOOK0 } as StandPose, 2 * STAND.pivot[0] - 16.4, 5.4, -12), off(HOOKED, HOOK0, 1, 35, -8, 14)] }
+  // It lands on the lamp's outer end (36 px south of the boss's middle line, 213 up), so that from the film lens the glove stands black before the orange.
+  const k2 = on(9183, HOOKED, 'punch', 213, 'far', HOOK, -36, GLASS.out)
+  // 9181 STRETCHED: he swings round off the kick long and upright, the left fist already going back over the shoulder. Both legs trail straight out BEHIND
+  // him at the stem's height (and on 9182 bent there, on 9180 the trailing leg too): hanging under him they lay across the boss's black cannon barrel.
+  cut1(9181, 'windL', [(k1[0] + k2[0]) / 2 + 6, k2[1], (k1[2] + k2[2]) / 2 + 12], handsAt('windL', { lean: -0.22, stretch: 1.18, feet: [[-52, 37], [-30, 31]], pitch: [0.3, 0.3] }, [11.5, 8.2], [-4, 9.5]))
+  cut1(9182, 'windL', k2, handsAt('windL', { lean: -0.34, feet: [[-42, 24], [-22, 20]], pitch: [0.6, 0.4], stretch: 0.9 }, [17.0, 9.4], [-3, 11]), 10)
+  cut1(9183, HOOKED, k2, HOOK); lands(9183, 'punch', -1)
+  // A second kick, from above (the sheet critic's ruling on sheet C24c and the Builder's word on it: hook, backhand and straight were one picture, an arm to
+  // the lamp; four unlike blows are wanted): 9184 he rises off the hook with the knee coming up, 9185 he is over the lamp with the knee at his chest, 9186
+  // the leg is driven straight down and forward onto the lamp's top, the card thrown back from it and both arms flung up behind.
+  const STOMP: Partial<StandPose> = handsAt('heelDown', { lean: 0.8, stretch: 1.12, hip: [0, 52], feet: [[-46, 17], [32, 25]] as [V2, V2], pitch: [0.9, 0] as V2 }, [13.2, 8.6], [-4.8, 10.4])
+  const k3 = on(9186, 'heelDown', 'kick', 213, 'far', STOMP, -14)
+  cut1(9184, 'kickWind', [(k2[0] + k3[0]) / 2 + 10, k3[1], (k2[2] + k3[2]) / 2], handsAt('kickWind', { lean: -0.25, feet: [[-22, 4], [28, 16]], pitch: [0.8, 0.3] }, [16.6, 12.0], [-3.5, 9.0]))
+  cut1(9185, 'kickWind', k3, handsAt('kickWind', { lean: 0.2, stretch: 0.86, hip: [-2, 44], feet: [[-34, 21], [28, 33]], pitch: [0.9, 0.2] }, [16.4, 9.0], [-3.2, 7.4]), 10, 8)
+  cut1(9186, 'heelDown', k3, STOMP); lands(9186, 'kick', -1)
+  // 9187 to 9189 are the wind-up of the last blow and no blow of their own (the sheet critic's ruling on sheet C24d and the Builder's word on it: the left
+  // straight that stood here was the picture of 9173 again; the flurry reads straight, hammer, kick, hook, kick from above, wind-up, two-fist hammer):
+  // 9187 he comes up off the kick with both fists rising before and behind the card, 9188 both fists are over and behind his tip, a fist's width apart, whole
+  // and black against the sky, the card arched back, 9189 he is at the top of it, bent like a bow, the legs thrown forward under him.
+  // The sheet critic's ruling on sheet C33c: on 9188 he hung in open sky 480 film px from the lamp and the legs were a knot. 9188 and 9189 stand over the
+  // lamp now (the tip about 100 px from it), the legs apart and drawn up, each bent once, above the cannon's barrel.
+  // The last blow: he hangs high, the body stretched and leant far back, and comes down with all of it, both fists together on the lamp's top.
+  // Unlike the first hammer (the card diving, one fist): the card is over the lamp, leant a little into it, and both arms come down and forward out of it side
+  // by side. Upright with the arms level it read as a shove (seen on the whole frame at half size), and with the fists 24 px apart they were one lump on the
+  // helm's upper corner. Now the fists are a hand's width apart (41 px), each with its own outline: the boss-side one lands on the lamp (30 px before its
+  // shoulder, 36 under it), the far one beside it to the east (22 before its own shoulder, 38 under it). `BIG`: 8 px further out from the face and 10 lower
+  // than the first hammer, so that the leading fist is on the lamp and not on the helm's corner over it. The legs trail up behind, above the cannon's muzzle.
+  const BIG = { out: 8, up: -10 } as const
+  const BIG0: Partial<StandPose> = { lean: -0.2, stretch: 1.1, hip: [4, 40], feet: [[-36, 36], [-14, 22]], pitch: [1.2, 0.3], bend: [[0, -1], [0, -1]] }
+  // The sheet critic's ruling on sheet C32: with the far fist 41 px east of the leading one it was "one punch and a fist that waits". The two fists touch:
+  // the far one sits on the leading one, 9 px over it and 10 px behind (against the sky, not the helm), a third of a glove overlapped, so that each keeps its own outline.
+  const BIG1 = off('hamDown', BIG0, 1, 30, -36, 10)
+  const big: StandPose = { ...MOVES.hamDown, ...BIG0, hands: [[BIG1[0] - 10, BIG1[1] + 9, 4], BIG1] }
+  const h2 = brow(9190, big, BIG.out, BIG.up)
+  const RAISED = { dx: 8, dz: 30 } as const
+  cut1(9187, 'hamUp', [(k3[0] + h2[0] + RAISED.dx) / 2, h2[1], (k3[2] + h2[2] + RAISED.dz) / 2], handsAt('hamUp', { lean: 0.1, stretch: 0.94, feet: [[-34, -6], [20, 6]], pitch: [0.6, 0.3] }, [11.4, 3.6], [4.6, 0.4]))
+  // The sheet critic's ruling on sheet C35 and the Builder's on C36: an upright wind-up, the near leg bent once with its foot flat on the helm's brow, the
+  // fists clasped over the tip (not on the side away from the boss) and WHOLE inside the film frame (higher, the frame's top edge cut through both).
+  cut1(9188, 'hamUp', h2, handsAt('hamUp', { lean: 0.2, stretch: 0.9, feet: [[-44, 8.7], [21, 6.2]], pitch: [0.6, 0] }, [0.6, -1.4], [-2.4, -0.6]), RAISED.dx - 74, RAISED.dz + 3)
+  cut1(9189, 'hamUp', h2, handsAt('hamUp', { lean: 0.32, stretch: 0.96, feet: [[-46, 18], [21, 7]], pitch: [0.8, 0] }, [-0.4, -0.4], [-3.0, 0.6]), RAISED.dx - 74, RAISED.dz + 2)
+  cut1(9190, big, h2); lands(9190, 'punch', -1, 'low')
+  // The biggest blow of the flurry is held two frames, and on the second he goes down WITH the head he has struck: the boss's crown sinks 26 px on 9191 under
+  // a blow of this force (its `staggerOf`), and a fist left hanging where the crown had been was a blow that let go. On 9192 the blow throws him back off the
+  // crown: the helm nods forward under it and its tall blades came over him from the film lens (seen at real size), so he is 94 px east of it (in the path of the blade that cuts on the next frame) and turning
+  // over, the fists flung up, as the foreleg's blade starts its cut; 9193 and 9194 he drops under that cut. Every frame from here to the floor is cut to.
+  const DRIVEN = 26
+  cut1(9191, big, h2, { lean: big.lean - 0.14, stretch: 1.04 }, 0, -DRIVEN)
+  cut1(9192, 'tuck', h2, { lean: 0.1, stretch: 1.08, hands: [[-30, 58, 6], [24, 66, 8]], feet: [[-22, 12], [10, 4]], pitch: [0.6, 0.2] }, 94, -30)
   // The blade sweeps where he hung: he has dropped under it, and the drop is the wind-up of the uppercut.
   // The uppercut lands at the lamp's height (205 up on the hull, where the flurry lands), 27 px to the lens's side of it: the fist is black before the lamp's light.
   // 45 px lower it was a black fist on the black cheek and could not be seen.
@@ -396,15 +536,95 @@ function make(): Key[] {
   // against the tip's dark cap. Now his body arches BACK from the blow (the tip away from the boss) and the arm goes up and forward out of it, stretched, so
   // that arm and fist stand clear of his outline and the fist is black before the lamp's light: on the lamp, 8 px south of its middle, the knuckles 7 px
   // under it. He still stands on page y 574, before the barrel; the arm reaches 24 px north of his plane to the face.
-  const NEAR = { lean: 0.2, hands: [[-24, 24, 4], [40, 98, -16]] as [V3, V3], taut: 1 }
-  const cut = feetOn(seat(9200, FACE, -8, 198), reach('upper', -1, 'punch', 'high', NEAR))
+  // That arm was a straight wire over his head and the body hardly rose under it. Now the arm is BENT: the elbow down and before him, the forearm upright, the
+  // fist `UPPER.fist` (outline units, on the boss's side of his straight edge) before his own tip, so that the whole body comes up with the blow: from the
+  // wind-up (two frames, dropped on his heels and tilted back, the fist at the knee) his middle rises `UPPER` px and more and the body turns into it.
+  // Seen at real size (9200) the bent arm put the fist 24 px before his straight edge, under the lamp and black on the boss's black cheek, and his own tip
+  // leant onto the lamp: it read as a stab with the tip. On the struck frame the arm is now STRAIGHT (bent on the two frames before, as ruled), up and forward
+  // at the lamp, the fist `UPPER.fist` (5.5 units before his straight edge and 3 under his tip: the arm goes up at 60 degrees, the fist 27 px before the tip
+  // and 24 px under it), and the body leans less into it: arm and fist stand in the gap between his body and the boss's face, black before the fire and the
+  // sky behind, and the tip is clear of the lamp. The contact is `UPPER.out` px BEFORE the face (at the face itself the helm's own south corner hid the fist
+  // from the film lens, which looks 5 degrees from behind the face): the fist is under and before the lamp, on its glass.
+  // The sheet critic's ruling on sheet C25 (December 1): the blow could not be found (a black ball on a black part UNDER the lamp), 9200 to 9202 were one pose,
+  // and from 9203 the fist sat on his own tip. So: the fist lands ON the lamp's lower edge, 9 px before the face and 10 px to the lens's side of the lamp
+  // (`UPPER.out`, `left`, `up`: black before the lamp's light); on 9201 and 9202 it drives on up and back through where the lamp was, 34 and 68 px higher, over the
+  // brow and against the sky, the arm whole from shoulder to fist and the card turning back under it (three unlike frames: leant in, upright, arched back);
+  // the card is stretched a fifth along the rise and settles on 9203, where the arm comes down before him, out to the boss's side, and is seen.
+  const UPPER = { fist: [-5.3, 3.2], z: 2, rear: [10.6, 15.5], lean: -0.18, back: 0.46, out: 12, left: -36, up: 203, long: 1.2, thru: [[-0.2, 1.22, -3, 32], [-0.06, 1.12, -6, 64]] } as const
+  const upperAt = (lean: number, stretch: number): Partial<StandPose> => {
+    const base: Partial<StandPose> = { lean, hip: [7, 36], stretch, taut: 1, feet: [[-25, -2], [6, 0]], pitch: [1.2, 1.0], bend: [[0, -1], [0.5, -0.86]] }
+    const fist = bodyPt({ ...MOVES.upper, ...base } as StandPose, 2 * STAND.pivot[0] - UPPER.fist[0], UPPER.fist[1], UPPER.z)
+    return { ...base, hands: [bodyPt({ ...MOVES.upper, ...base } as StandPose, 2 * STAND.pivot[0] - UPPER.rear[0], UPPER.rear[1], 4), fist] }
+  }
+  // On the frame of the blow the arm is bent (the sheet critic's ruling on sheet C25a2: with the arm straight on 9200 it was a man touching a lamp with a
+  // stick). The arm is a hose that comes to the fist along the line from its shoulder, so for a forearm that stands UPRIGHT under the lamp the fist is straight
+  // above the boss-side shoulder (`BENT.fist`: 30 px from it; the arm is 43 long and its slack bows out toward the boss, `BENT.elbow`), and the card is arched
+  // far back (`BENT.lean`) so that its straight edge and its tip lie behind the fist, clear of the lamp. The fist is driven up INTO the lamp's lower face
+  // (`BENT.up`: at 197 a gap was seen between fist and lamp from the film lens). The arm is straight only on 9201 and 9202, as the card comes upright under it.
+  // The sheet critic's ruling on sheet C25c: arched back with the fist over its own shoulder it was "a paw resting on a lamp", the arm black on the helm. Now
+  // the card is driven up and leans INTO the lamp, its tip toward it (`BENT.lean`), and the arm goes up and forward out of it at 40 degrees, BENT
+  // (`BENT.fist`: 27 px before the boss-side shoulder and 23 over it, 35 px of chord for 43 of arm: the slack bows down and forward, the elbow under the
+  // fist, so that the fist comes from below; the sheet critic's ruling on sheet C30: all but straight it was one rod from card to lamp). The tip is 20 px
+  // before the shoulder and 41 over it: the fist stands 7 px before the tip and 18 under it, 12 px clear of the straight edge, in the gap between him and
+  // the face.
+  const BENT = { lean: -0.02, fist: [23, 9], up: 205, elbow: [0.3, -1], long: 1.15 } as const
+  const bentAt = (): Partial<StandPose> => {
+    const o = upperAt(BENT.lean, BENT.long)
+    const base: Partial<StandPose> = { ...o, taut: 0, bend: [[0, -1], [BENT.elbow[0], BENT.elbow[1]]] }
+    return { ...base, hands: [o.hands![0], off('upper', base, 1, BENT.fist[0], BENT.fist[1], UPPER.z)] }
+  }
+  const NEAR = bentAt()
+  const fistOf = (o: Partial<StandPose>): V3 => reach('upper', -1, 'punch', 'high', o)
+  const cut = feetOn(seat(9200, FACE + UPPER.out, UPPER.left, BENT.up), fistOf(NEAR))
+  // The wind-up, two unlike frames: on 9198 he has dropped on his heels and the card twists away from the boss, the fist drawn back behind him at knee height
+  // (past the card's wing, clear of the rear shoe, which stands close under him) and the other hand low before him; on 9199 he is squashed a fifth, twisted
+  // further, the fist lower and further back.
+  const wound = (lean: number, stretch: number, hip: V2, fist: V2, other: V2 | V3, feet: [V2, V2], elbow: V2 = [0.9, 0.4]): Partial<StandPose> => {
+    const base: Partial<StandPose> = { hip, lean, stretch, feet, bend: [[0, -1], elbow] }
+    const at = (o: V2): V3 => bodyPt({ ...MOVES.upWind, ...base } as StandPose, 2 * STAND.pivot[0] - o[0], o[1], 8)
+    // The other hand: an outline point, or px before him and above the floor (the low guard of 9199, down by the front knee).
+    return { ...base, hands: [other.length === 3 ? other : at(other), at(fist)] }
+  }
+  // Outline units: on 9198 the fist beyond the wing's corner (11.8, 11.6), the other hand before the straight edge; on 9199 the arm is already COCKED with
+  // the elbow of the blow (the sheet critic's ruling on sheet C25a2): the fist under the wing behind the stem, 32 px from its shoulder, the elbow down.
+  // The sheet critic's ruling on sheets C30 and C30b: the legs are two tubes that push off the floor, no loop. Crouched with the feet close under him the
+  // rear hip was 7 px over the floor and its 40 px of leg lay in a closed loop. So the stance is wide (`STANCE`: the rear foot 46 px behind his middle, the
+  // front one 26 before it), the hips 20 px up, and the feet stay planted from 9197 to 9199. 9197 and 9198: the fist is low BEFORE him, under the lamp's
+  // height, 30 px from its shoulder so that the elbow is bent to about a right angle, back over the card; 9199: it swings back behind the wing.
+  // The sheet critic's ruling on sheet C34 ("a man with two buckets": both fists level; the striking arm not cocked back and under; the tip one dark shape
+  // with the boss's barrel): from 9197 the STRIKING fist is low behind the wing, behind the hip line, and the other hand is up before the straight edge as a
+  // guard, so the two arms are one slant; on 9199 the striking fist is already coming up before him and the other swings back. The hips are low on all three
+  // frames and the card leans away, so that its tip stays under the barrel's band and off the muzzle. This supersedes the hand places named above.
+  const STANCE: [V2, V2] = [[-42, 0], [24, 0]]
+  const WIND: [Partial<StandPose>, Partial<StandPose>] = [
+    wound(0.36, 0.82, [-6, 12], [12.6, 12.8], [-3.4, 9.0], STANCE, [-0.6, 0.8]),
+    wound(0.18, 0.94, [-2, 13], [-4.6, 9.8], [13.0, 12.4], [[-40, 0], [20, 0]], [-0.3, -0.95])
+  ]
   put(9194, 'upWind', cut[0] + 36, (LINE + cut[1]) / 2, 0, -1, 'in')
-  put(9197, 'upWind', cut[0] + 24, cut[1], 0, -1, 'smooth', { hip: [-4, 12], hands: [[14, 34, 8], [6, 2, 8]] })
-  strike(9200, 'upper', cut[0], cut[1], Math.max(0, cut[2]), -1, 2, NEAR); lands(9200, 'punch', -1, 'high')
+  put(9197, 'upWind', cut[0] + 26, cut[1], 0, -1, 'smooth', wound(0.32, 0.88, [-5, 13], [11.6, 13.4], [-3.0, 9.6], STANCE, [-0.6, 0.8]))
+  put(9198, 'upWind', cut[0] + 26, cut[1], 0, -1, 'hold', WIND[0])
+  put(9199, 'upWind', cut[0] + 16, cut[1], 0, -1, 'hold', WIND[1])
+  put(9200, 'upper', cut[0], cut[1], Math.max(0, cut[2]), -1, 'hold', NEAR); lands(9200, 'punch', -1, 'high')
+  // The follow-through: the place is found from the fist, so that the fist goes up one line and the body turns under it.
+  let thru = cut
+  for (const [n, [lean, stretch, dx, dz]] of UPPER.thru.entries()) {
+    const o = upperAt(lean, stretch), a = fistOf(NEAR), b = fistOf(o)
+    thru = [cut[0] + a[0] - b[0] + dx, cut[1], Math.max(0, cut[2]) + a[2] - b[2] + dz]
+    put(9201 + n, 'upper', thru[0], thru[1], thru[2], -1, 'hold', o)
+  }
+  // Three unlike frames after the blow (the sheet critic's ruling on sheet C25a2: 9203 to 9205 were a float, two of them one pose with the arms like vase
+  // handles), and one turn all the way: the card comes forward from arched back (9200) through upright (9202) and on over toward the boss. 9203: the fist is
+  // still high over him, the arm straight, the legs trailing behind. 9204: both fists are up before the straight edge, a guard. 9205: he does not fall (the
+  // blow carries him on up to the heel of 9219): the first frame of the turn-over, bowed toward the boss, squashed, the knees coming up under him, the fists still up before the
+  // straight edge (at the chest, fists and knees were one black lump).
+  const HIGH: Partial<StandPose> = { lean: -0.16, stretch: 1.04, taut: 0, feet: [[-26, 4], [-6, 0]], pitch: [1.0, 0.7], bend: [[0, -1], [0.5, -0.86]] }
+  put(9203, 'upper', thru[0] + 3, thru[1], thru[2] + 26, -1, 'hold', armed('upper', { ...HIGH, taut: 1 }, 34, 28, UPPER.z))
+  put(9204, 'upper', thru[0] + 5, thru[1], thru[2] + 42, -1, 'hold', handsAt('upper', { lean: -0.3, stretch: 1.0, taut: 0, feet: [[-20, 2], [2, 6]], pitch: [1.0, 0.8] }, [-3.0, 12.4], [-3.2, 6.2]))
+  put(9205, 'upper', thru[0] + 6, thru[1], thru[2] + 56, -1, 'hold', handsAt('upper', { lean: -0.5, stretch: 0.9, taut: 0, hip: [3, 30], feet: [[-22, 8], [6, 14]], pitch: [0.8, 0.3] }, [-3.0, 13.0], [-3.0, 7.0]))
   // The blow carries him straight up before the face, turning; the leg goes straight up at the top, and the heel comes down on the brow,
   // the front edge of the helm's top, clear of the tall blades behind it.
   const heel = feetOn(seat(9219, 150, -12, 234), reach('heelDown', -1, 'kick', 'heel'))
-  put(9206, 'upper', cut[0] + 8, cut[1], 150, -1, 'out')
+  put(9206, 'upper', cut[0] + 8, cut[1], Math.max(150, thru[2] + 70), -1, 'out', handsAt('upper', { lean: -0.62, stretch: 0.9, taut: 0, hip: [2, 28], feet: [[-16, 10], [8, 16]], pitch: [0.7, 0.2] }, [-2.8, 13.6], [-2.8, 7.8]))
   put(9212, 'tuck', heel[0] + 4, LINE, heel[2] + 113, -1, 'out', {}, 1); unwind(-1)
   put(9216, 'heelUp', heel[0] + 4, LINE, heel[2] + 93, -1)
   strike(9219, 'heelDown', heel[0], LINE, heel[2], -1, 2); lands(9219, 'kick', -1, 'heel')
@@ -493,18 +713,28 @@ function make(): Key[] {
   put(9457, 'guard', 1204, 366, 14, -1, 'out', { lean: 0.5, grip: [0, 0] })
   put(9459, 'batR', 1204, 366, 0, -1)
   put(9461, 'palmR', 1204, 366, 0, -1, 'in'); held(2)
-  put(9465, 'batL', 1204, 366, 0, -1, 'in'); held(1); lands(9465, 'parry', -1, 'high')
+  // The five shells are struck away with five unlike swings (the sheet critic's ruling on sheet C23): a backhand UP over the head, the card thrown back and
+  // stretched; a slap DOWN with the card bowed over it and squashed; a side kick, the card flat back and the leg straight; a forearm thrown up out of a hop,
+  // the knees up; and both fists driven forward in a long lunge, the back leg stretched out behind.
+  const SWINGS = {
+    up: { lean: 0.38, stretch: 1.12, hip: [-2, 27], hands: [[24, 88, 12], [-24, 36, 6]], feet: [[-32, 0], [16, 0]] },
+    down: { lean: -0.72, stretch: 0.9, hip: [8, 23], hands: [[-34, 52, 6], [52, 12, 14]], feet: [[-36, 0], [24, 0]] },
+    kick: { lean: 0.95, stretch: 1.1, hands: [[-44, 40, 6], [-26, 66, 8]] },
+    hop: { lean: -0.5, stretch: 1.04, hip: [4, 30], hands: [[-26, 28, 6], [30, 72, 14]], feet: [[-22, 12], [10, 24]], pitch: [0.8, 0.3] },
+    lunge: { lean: -0.62, stretch: 1.14, hip: [14, 22], hands: [[58, 60, 12], [60, 30, 13]], feet: [[-54, 0], [26, 0]], pitch: [0.9, 0] }
+  } as const satisfies Record<string, Partial<StandPose>>
+  put(9465, 'batL', 1204, 366, 0, -1, 'in', SWINGS.up); held(1); lands(9465, 'parry', -1, 'high')
   put(9470, 'palmR', 1202, 367, 0, -1, 'in'); held(2)
-  put(9476, 'batR', 1200, 368, 0, -1, 'in'); held(1); lands(9476, 'parry', -1, 'low')
+  put(9476, 'batR', 1200, 368, 0, -1, 'in', SWINGS.down); held(1); lands(9476, 'parry', -1, 'low')
   put(9481, 'palmL', 1198, 369, 0, -1, 'in'); held(2)
   put(9487, 'kickWind', 1196, 370, 0, -1)
-  put(9489, 'kick', 1196, 370, 0, -1, 'in'); held(1); lands(9489, 'parry', -1, 'far')
+  put(9489, 'kick', 1196, 370, 0, -1, 'in', SWINGS.kick); held(1); lands(9489, 'parry', -1, 'far')
   put(9494, 'palmR', 1194, 371, 0, -1, 'in'); held(2)
   put(9500, 'windR', 1192, 372, 0, -1)
-  put(9502, 'elbow', 1192, 372, 0, -1, 'in'); held(1); lands(9502, 'parry', -1, 'high')
+  put(9502, 'elbow', 1192, 372, 0, -1, 'in', SWINGS.hop); held(1); lands(9502, 'parry', -1, 'high')
   put(9506, 'palmL', 1190, 373, 0, -1, 'in'); held(2)
   put(9511, 'bothWind', 1188, 374, 0, -1)
-  put(9513, 'both', 1188, 374, 0, -1, 'in', { hands: [[58, 60, 12], [60, 30, 13]] }); held(1); lands(9513, 'parry', -1, 'high')
+  put(9513, 'both', 1188, 374, 0, -1, 'in', SWINGS.lunge); held(1); lands(9513, 'parry', -1, 'high')
   // Rapid fire, the hands in turn, walking at it.
   RAPID.forEach((f, n) => put(f, n % 2 ? 'palmL' : 'palmR', 1186 - n * 3.5, 374, 0, -1, 'in'))
   // The last one is thrown from the air with both hands, down at the helm; it throws him back to his mark.
@@ -544,7 +774,28 @@ function make(): Key[] {
   put(9666, POSES.ready, END.x, END.y)
 
   keys.sort((a, b) => a.f - b.f)
+  // The spans that are cut to frame by frame, not moved through: every whole frame holds one pose, the one the keys give at its start. (The film's shutter is
+  // open half a frame: a body that rises 35 px a frame was itself and a pale second self.) Each span ends on a key.
+  for (const [from, to] of STEPPED) {
+    const cuts: Key[] = []
+    for (let f = from; f <= to; f++) cuts.push({ f, e: 'hold', p: sample(keys, f) })
+    const rest = keys.filter((k) => k.f < from || k.f >= to)
+    const at = rest.findIndex((k) => k.f >= to)
+    rest.splice(at < 0 ? rest.length : at, 0, ...cuts)
+    keys.length = 0
+    keys.push(...rest)
+  }
   return keys
+}
+const STEPPED: readonly [number, number][] = [[9192, 9194], [9203, 9212]]
+function sample(keys: readonly Key[], film: number): StandPose {
+  let i = 0
+  while (i + 1 < keys.length && keys[i + 1]!.f <= film) i++
+  const a = keys[i]!
+  const b = keys[i + 1]
+  if (!b || b.f <= a.f) return a.p
+  const t = eased((film - a.f) / (b.f - a.f), b.e)
+  return t <= 0 ? a.p : { ...mixPose(a.p, b.p, t), scale: FIGHT.scale }
 }
 const all = (): Key[] => (made ??= make())
 
@@ -566,14 +817,7 @@ var LAID = false
 function drawnAt(film: number): StandPose | null {
   if (!LAID) return null
   if (!(film >= FIGHT.from) || film >= FIGHT.until) return null
-  const keys = all()
-  let i = 0
-  while (i + 1 < keys.length && keys[i + 1]!.f <= film) i++
-  const a = keys[i]!
-  const b = keys[i + 1]
-  if (!b || b.f <= a.f) return a.p
-  const t = eased((film - a.f) / (b.f - a.f), b.e)
-  return t <= 0 ? a.p : { ...mixPose(a.p, b.p, t), scale: FIGHT.scale }
+  return sample(all(), film)
 }
 
 // The film's floor is slabs that heave, lift and tilt, and the poses are drawn on a flat one. A sole that is on the floor as drawn stands on the floor as it is under
@@ -645,10 +889,11 @@ const page = (p: StandPose, fx: number, fy: number, fz = 0): V3 => { const c = t
 function limbAt(p: StandPose, kind: Mark['kind'], dir: 1 | -1, pick: Pick): V3 {
   const feet = kind === 'kick' || (kind === 'parry' && pick === 'far' && p.feet[0][1] + p.feet[1][1] > 20)
   const pts: V3[] = feet ? p.feet.map((f) => [f[0], f[1], 0] as V3) : p.hands.map((h) => [h[0], h[1], h[2]] as V3)
-  const score = (v: V3): number => (pick === 'far' || pick === 'heel' ? dir * v[0] : pick === 'high' ? v[1] : -v[1])
+  const score = (v: V3): number => (pick === 'far' || pick === 'heel' || pick === 'sole' ? dir * v[0] : pick === 'high' ? v[1] : -v[1])
   const best = score(pts[0]!) >= score(pts[1]!) ? pts[0]! : pts[1]!
   const at = page(p, best[0], best[1], best[2])
   const reach = feet ? 14 : 8
+  if (pick === 'sole') return [at[0] + dir * reach, at[1], at[2] + SOLE]
   return pick === 'far' ? [at[0] + dir * reach, at[1], at[2]] : [at[0] + dir * 4, at[1], at[2] + (pick === 'high' ? 8 : -6)]
 }
 
@@ -715,46 +960,42 @@ export interface FightFx {
   ghosts: { pose: StandPose; a: number }[]
   blasts: { from: V3; to: V3; r: number; age: number; hit?: boolean }[]
   // `limb`: a fist or a shoe landed: a flash `r` px in radius on the contact frame only, behind the limb, and no ring. Without it (a blast): a flash and a swell that live `life` frames.
-  hits: { x: number; y: number; z: number; r: number; age: number; life: number; limb?: true }[]
+  // `big`: a hammer blow: the flash is wide, the glove is dark on it, and it lives two frames, the second smaller and half as bright.
+  // `out`: the flash is drawn this far (page px) from the contact, on his side of a plate that would hide it; the contact itself stays on the row.
+  hits: { x: number; y: number; z: number; r: number; age: number; life: number; limb?: true; big?: true; out?: [number, number]; at?: [number, number, number]; front?: true }[]
 }
 
-// How far the fastest point of him went between two frames, page px.
-function went(a: StandPose, b: StandPose): number {
-  let most = 0
-  const pair = (u: V3, v: V3): void => { most = Math.max(most, Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2])) }
-  pair(page(a, a.hip[0], a.hip[1]), page(b, b.hip[0], b.hip[1]))
-  for (const i of [0, 1] as const) {
-    pair(page(a, a.hands[i][0], a.hands[i][1], a.hands[i][2]), page(b, b.hands[i][0], b.hands[i][1], b.hands[i][2]))
-    pair(page(a, a.feet[i][0], a.feet[i][1]), page(b, b.feet[i][0], b.feet[i][1]))
-  }
-  return most
-}
-const GHOST = { from: 26, full: 90, a: [0.44, 0.3, 0.18, 0.09], most: 4, gap: 0.8 } as const
-// No after-image while he comes up from the slide: the body turns a quarter in four frames, and a second tip beside the first read as a doubled frame.
-// None in a flurry either: a pale second fist beside the black one hides which frame is the hit.
-const PLAIN: readonly [number, number][] = [[8956, 8980], [9166, 9194], [9225, 9240], [9274, 9280]]
 // A punch, a kick or a parry flashes for ONE frame, behind the fist or the shoe, and no wider than one and a half of it: the fist (about 12 px) and the shoe
 // (34 px long, 15 tall) stay dark and whole on it, and the frames after it hold the boss's sparks only. A blast bursts wide and lives `long` frames: it is far from him.
-const HIT = { long: 8, fist: 9, shoe: 13, blast: 24, blastMore: 70 } as const
+// A hammer blow (a fist that comes down on the crown: `down` of a half or more, and less than 1) is the one blow whose flash is large and lives two frames:
+// the lens looks down on the helm's top there, the glove has no sky behind it, and the light under it is what it is seen against.
+const HIT = { long: 8, fist: 9, shoe: 11, blast: 24, blastMore: 70, wide: 40, wideMore: 26, lead: 9, hammer: 6, toe: 5, heel: 8 } as const
+// Two blows of the flurry are told with a wide flash, ONE frame each: the hard right straight of 9173 and the kick of 9180 (the Builder's rule of December 1,
+// after the sheet critic's rulings on sheets C24a, C24d and C28: a wide flash nowhere else, the hammers too; on every other blow a small star at the
+// knuckles, the glove whole and black on or beside the lamp, never inside a white core).
+const TOLD: readonly number[] = [9173, 9180]
+// A shoe that lands LEVEL (the kick from above of 9186: its sole flat on the lamp's top, the toe toward the boss): the row is the sole's middle, and the
+// star 5 px past it along the blow stood under the shoe, 60 film px from the toe (the sheet critic on sheet C35). There the star is moved to the toe as it
+// is drawn: page px toward him and px up, measured on the frame. Nothing else moves: the row stays.
+export const TOE_STAR: Readonly<Record<number, readonly [number, number]>> = { 9186: [13, 10] }
+// The limb that lands, as it is drawn on the frame of the blow: the fist (or the shoe) nearest the contact, page px and px above the floor.
+const landed = (b: { frame: number; kind: string; x: number; y: number; z: number }): V3 | null => {
+  const p = poseOnly(b.frame)
+  if (!p) return null
+  const pts: V3[] = b.kind === 'kick' ? p.feet.map((f) => page(p, f[0], f[1], 0)) : p.hands.map((h) => page(p, h[0], h[1], h[2]))
+  const far = (v: V3): number => Math.hypot(v[0] - b.x, v[1] - b.y, v[2] - b.z)
+  return far(pts[0]!) <= far(pts[1]!) ? pts[0]! : pts[1]!
+}
 const BALL = { tail: 0.42, stays: 2 } as const
 
-// After-images, hand blasts and flashes at the points of impact, as a pure function of the film frame.
-// ghosts: where he was a moment ago, newest first, drawn under him; only while a fist, a shoe or the whole of him moves fast.
+// Hand blasts and flashes at the points of impact, as a pure function of the film frame.
+// ghosts: none, anywhere (the Builder's ruling of December 1: speed is carried by the open shutter, the pose and the boss's answer); the list stays for whoever reads it.
 // blasts: a short fat ball from `from` (its tail) to `to` (its head); `hit` on the frames its head is on the boss.
-// hits: a flash and a ring at each contact, `age` frames old.
+// hits: a flash at each contact, `age` frames old.
 export function fightFxAt(film: number): FightFx {
   const now = poseOnly(film)
   if (!now) return { ghosts: [], blasts: [], hits: [] }
   const ghosts: FightFx['ghosts'] = []
-  const before = poseOnly(film - 1)
-  const speed = before ? went(before, now) : 0
-  if (speed > GHOST.from && !PLAIN.some(([a, b]) => film >= a && film < b)) {
-    const many = Math.min(GHOST.most, 2 + Math.floor((2 * (speed - GHOST.from)) / (GHOST.full - GHOST.from)))
-    for (let k = 1; k <= many; k++) {
-      const pose = poseOnly(film - k * GHOST.gap)
-      if (pose) ghosts.push({ pose, a: GHOST.a[k - 1]! })
-    }
-  }
   const blasts: FightFx['blasts'] = []
   for (const b of BLASTS) {
     if (film < b.leave || film >= b.land + BALL.stays) continue
@@ -767,7 +1008,22 @@ export function fightFxAt(film: number): FightFx {
   const hits: FightFx['hits'] = []
   for (const b of BLOWS) {
     if (b.kind === 'blast') { if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.blast + HIT.blastMore * b.force, age: film - b.frame, life: HIT.long }) }
-    else if (film >= b.frame && film < b.frame + 1) hits.push({ x: b.x, y: b.y, z: b.z + fightCarryAt(b.frame), r: b.kind === 'kick' ? HIT.shoe : HIT.fist, age: film - b.frame, life: 1, limb: true })
+    else if (film >= b.frame && film < b.frame + 1) {
+      // The row is the knuckles of the glove that lands (its middle is `landed`, 8 px back), or the sole of the shoe. The small star stands `HIT.lead` px
+      // past the knuckles along the blow (a shoe's on the sole) and is drawn in FRONT of glove and lamp (`front`, see fx.ts): its heart is past the glove's
+      // edge, on the thing struck, and the glove stays whole and black beside it. The wide flash stands at the knuckles (8 px behind a sole) and is told
+      // just behind them (`at`), so that the limb is black before it.
+      const carry = fightCarryAt(b.frame), wrist = landed(b), wide = TOLD.includes(b.frame), kick = b.kind === 'kick'
+      const row: V3 = [b.x, b.y, b.z]
+      const d: V3 = wrist ? [row[0] - wrist[0], row[1] - wrist[1], row[2] - wrist[2]] : [0, 0, 0], far = Math.hypot(d[0], d[1], d[2]) || 1
+      const on = (k: number): V3 => [row[0] + (d[0] / far) * k, row[1] + (d[1] / far) * k, row[2] + (d[2] / far) * k + carry]
+      // A hammer's leading edge is the heel of the fist, nearer the row than a straight blow's knuckles: 6 px (the sheet critic on sheet C32: at 9 the star
+      // stood clear of the hand on 9177; at 3 it stood on the glove). A kick's star stands `HIT.toe` px past the sole, at its edge and not over the shoe.
+      const at = on(kick ? -HIT.heel : 0), lead = on(kick ? HIT.toe : (b.down ?? 0) > 0.5 ? HIT.hammer : HIT.lead), toe = TOE_STAR[b.frame] ?? [0, 0]
+      const star: V3 = [lead[0] + toe[0], lead[1], lead[2] + toe[1]]
+      if (wide) hits.push({ x: at[0], y: at[1], z: at[2], r: HIT.wide + HIT.wideMore * b.force, age: 0, life: 1, limb: true, big: true, at })
+      else hits.push({ x: star[0], y: star[1], z: star[2], r: kick ? HIT.shoe : HIT.fist, age: 0, life: 1, limb: true, front: true })
+    }
   }
   for (const b of PARRIES) if (film >= b.frame && film < b.frame + 1) hits.push({ x: b.x, y: b.y, z: b.z + fightCarryAt(b.frame), r: HIT.fist, age: film - b.frame, life: 1, limb: true })
   return { ghosts, blasts, hits }

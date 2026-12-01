@@ -13,6 +13,16 @@ const FX = {
   // The flash is small, a star behind the fist; the ring is no drawn hoop but a soft swell of light that widens and fades (`thin` is the half width of its soft band, in card radii).
   // `back`: the flash and the swell stand this many px behind the contact as the lens sees it, so that the limb that lands is drawn dark and whole against them.
   back: 22,
+  // A hammer blow's flash stands only `near` px behind the contact (the helm's top is under it and would hide it), and its second frame is `fade` smaller and dimmer.
+  near: 12, fade: 0.9,
+  // A small star that stands before a plate, at the wrist, has only the thin arm before it: `near` px behind is enough.
+  // A wide flash that stands before a plate (`out`, see choreo.ts) has nothing to hide it, and the arm that lands may be the far one: it stands `far` px behind.
+  far: 40,
+  // A wide flash is told `fore` px behind the MIDDLE of the glove (the shoe) that lands, as the lens sees it: the limb hides what it covers and is the black
+  // heart of the flash. A small star at the knuckles (or the sole) is told `front` px NEARER the lens than it stands: before the glove, the lamp and the
+  // plate (the sheet critic's ruling on sheet C28 and the Builder's word on it: at the wrist it marked the arm, not the blow, and told behind the contact it
+  // was not seen at all on the uppercut; seen from the side the helm's own flank is nearer the lens than the fist that lands on its face).
+  fore: 3, front: 90,
   flash: 1.25, die: 0.45, ring: [0.3, 0.55, 0.75, 0.9, 1.02, 1.12, 1.2, 1.26], thin: 0.42, swell: 0.3,
   gold: [1.0, 0.78, 0.3] as [number, number, number],
   white: [1.0, 0.97, 0.9] as [number, number, number],
@@ -22,6 +32,7 @@ const FX = {
 const VERT = /* glsl */ `
 uniform float uSize;
 uniform float uBack;
+uniform vec3 uOff;
 varying vec2 vUv;
 void main() {
   vUv = position.xy * 2.0;
@@ -29,7 +40,9 @@ void main() {
   mv.xy += position.xy * uSize;
   gl_Position = projectionMatrix * mv;
   // Its depth is told as if it stood uBack px farther from the lens: the fist that lands is nearer than its flash and so hides it, from any lens.
-  vec4 deep = projectionMatrix * vec4(mv.xy, mv.z - uBack, 1.0);
+  // uOff: where the thing that hides it stands, from the card's own middle (none: the card's middle).
+  vec4 mid = modelViewMatrix * vec4(uOff, 1.0);
+  vec4 deep = projectionMatrix * vec4(mv.xy, mid.z - uBack, 1.0);
   gl_Position.z = deep.z / deep.w * gl_Position.w;
 }`
 // uKind 0: a soft ball, white in the middle, gold at the edge. 1: a flash, a small white heart with eight thin rays. 2: a soft swell of light, no edge anywhere.
@@ -69,7 +82,7 @@ function card(kind: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateria
     new THREE.PlaneGeometry(1, 1),
     new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
-      uniforms: { uSize: { value: 1 }, uBack: { value: kind === 0 ? 0 : FX.back }, uKind: { value: kind }, uGain: { value: 1 }, uAt: { value: 0.5 }, uThin: { value: FX.thin }, uGold: { value: new THREE.Vector3(...FX.gold) }, uWhite: { value: new THREE.Vector3(...FX.white) } }
+      uniforms: { uSize: { value: 1 }, uBack: { value: kind === 0 ? 0 : FX.back }, uOff: { value: new THREE.Vector3() }, uKind: { value: kind }, uGain: { value: 1 }, uAt: { value: 0.5 }, uThin: { value: FX.thin }, uGold: { value: new THREE.Vector3(...FX.gold) }, uWhite: { value: new THREE.Vector3(...FX.white) } }
     })
   )
   m.frustumCulled = false
@@ -122,7 +135,10 @@ export function makeFightFx(): FightFx {
       })
       fx.hits.slice(-FX.hits).forEach((h, n) => {
         // A fist or a shoe: the star behind it on the contact frame, its own width, and nothing after.
-        if (h.limb) { set(flashes[n]!, h.x, h.y, h.z, h.r * 2, FX.power); return }
+        flashes[n]!.material.uniforms.uBack!.value = h.front ? -FX.front : h.at ? FX.fore : h.out && h.big ? FX.far : h.big || h.out ? FX.near : FX.back
+        const off = flashes[n]!.material.uniforms.uOff!.value as THREE.Vector3
+        if (h.at) off.set(h.at[0] - h.x - (h.out?.[0] ?? 0), -(h.at[1] - h.y - (h.out?.[1] ?? 0)), h.at[2] - h.z); else off.set(0, 0, 0)
+        if (h.limb) { const k = h.big ? 1 - (FX.fade * h.age) / h.life : 1; set(flashes[n]!, h.x + (h.out?.[0] ?? 0), h.y + (h.out?.[1] ?? 0), h.z, h.r * 2 * k, FX.power * k); return }
         const flash = Math.max(0, 1 - h.age * FX.die)
         if (flash > 0) set(flashes[n]!, h.x, h.y, h.z, h.r * FX.flash * (0.7 + 0.3 * flash), FX.power * flash)
         const ring = rings[n]!

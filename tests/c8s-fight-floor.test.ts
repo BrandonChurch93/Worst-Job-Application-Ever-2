@@ -1,6 +1,6 @@
 // Order C8-S9, the floor ruling: the film's floor is slabs that heave and lift, and the fight's poses are drawn on a flat one. The fight lifts what it plants.
 import { describe, expect, it } from 'vitest'
-import { FIGHT, RIDE, fightCarryAt, fightContacts, fightFxAt, fightLiftAt, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
+import { FIGHT, RIDE, TOE_STAR, fightCarryAt, fightContacts, fightFxAt, fightLiftAt, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
 import { floorHigh, toPage } from '../src/boss/finish/acting'
 
 const UP = Math.PI / 2 - 0.698
@@ -54,11 +54,13 @@ describe('C8-S9 the fight stands on the floor as it is', () => {
     for (const c of fightContacts()) {
       if (c.kind === 'blast') continue
       limbs++
-      const hit = fightFxAt(c.frame).hits.find((h) => h.limb && Math.hypot(h.x - c.x, h.y - c.y) < 1.5)
-      expect(hit, `frame ${c.frame}`).toBeDefined()
       const up = fightCarryAt(c.frame), [a, b] = fightLiftAt(c.frame)
-      // The lists are whole px.
-      expect(Math.abs(hit!.z - c.z - up), `frame ${c.frame}`).toBeLessThanOrEqual(0.51)
+      // The lists are whole px (half a px of rounding). A fist's star stands at most 9 px past the row (the knuckles); a wide flash round a shoe 8 px behind its sole.
+      // A shoe that lands level has its star moved to the toe as drawn (`TOE_STAR`): that move is taken off before the measure.
+      const toe = TOE_STAR[c.frame] ?? [0, 0]
+      const far = (h: { x: number; y: number; z: number }): number => Math.hypot(h.x - toe[0] - c.x, h.y - c.y, h.z - toe[1] - c.z - up)
+      const hit = fightFxAt(c.frame).hits.find((h) => h.limb && far(h) <= 9.51)
+      expect(hit, `frame ${c.frame}`).toBeDefined()
       expect(Math.abs(up), `frame ${c.frame}`).toBeLessThanOrEqual(Math.max(Math.abs(a), Math.abs(b)) + 0.01)
     }
     expect(limbs).toBeGreaterThan(30)
