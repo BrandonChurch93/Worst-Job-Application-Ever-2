@@ -326,6 +326,41 @@ describe('the room answers the arrow', () => {
     // It is not drawn over him: nothing of it within the first px of his feet.
     expect(W.clear[0]).toBeGreaterThanOrEqual(60)
   })
+  it('the ring has a front and rides the broken floor: a low lip of fire on its leading line, drawn after its dust, and every point of it carried by the slab under it', () => {
+    const W = LAVA.answer.wave
+    // The lip is low (well under the wall of dust behind it) and grows as it runs; its dust trails only a short way behind the front.
+    expect(W.lip[0]).toBeGreaterThan(8)
+    expect(W.lip[1]).toBeGreaterThan(W.lip[0])
+    expect(W.lip[1]).toBeLessThan(W.wall[0])
+    expect(W.back).toBeLessThanOrEqual(0.3)
+    expect(W.tear).toBeGreaterThan(0)
+    const lava = makeLava(7)
+    const rings = [POWER_BURST, ...POWER_PULSES].length
+    const named = (start: string): THREE.Mesh[] => { const out: THREE.Mesh[] = []; lava.object.traverse((o) => { if (o.name.startsWith(start)) out.push(o as THREE.Mesh) }); return out }
+    const fronts = named('arena-lava-wave-front-'), walls = named('arena-lava-wave-wall-'), dust = named('arena-lava-wave-dust')
+    expect(fronts.length).toBe(rings)
+    expect(walls.length).toBe(rings)
+    for (const m of fronts) {
+      const stuff = m.material as THREE.ShaderMaterial
+      // Added to the picture after the dust, so it shows through its own dust; never white (its blue stays low); never across him.
+      expect(stuff.blending).toBe(THREE.AdditiveBlending)
+      expect(m.renderOrder).toBeGreaterThan(walls[0]!.renderOrder)
+      expect(m.renderOrder).toBeGreaterThan(dust[0]!.renderOrder)
+      expect(stuff.fragmentShader).toContain('vec3( 1.7, 1.05, 0.2 )')
+      expect(stuff.vertexShader).toContain('vKeep = ( 1.0 - between )')
+      expect(stuff.vertexShader).toContain('+ aCarry.xyz')
+      // Outside the film it is not drawn.
+      expect(m.visible).toBe(false)
+    }
+    // The band on the floor and the wall of dust ride the slabs too, and are torn where the slabs have come apart.
+    for (const m of [...walls, ...named('arena-lava-wave-').filter((q) => /wave-\d+$/.test(q.name))]) {
+      const stuff = m.material as THREE.ShaderMaterial
+      expect(stuff.vertexShader).toContain('+ aCarry.xyz')
+      expect(stuff.vertexShader).toContain('aCarry.w')
+      expect((m.geometry.getAttribute('aCarry') as THREE.BufferAttribute).itemSize).toBe(4)
+    }
+    lava.dispose()
+  })
   it('nothing of the lava is left on the ground the arena keeps clear: the button, its word, the last stand of the arrow and the line between', () => {
     // A drop that comes down there is marked: its blot cools and is gone. A spark leaves none anywhere.
     const G = LAVA.geyser.gravity
