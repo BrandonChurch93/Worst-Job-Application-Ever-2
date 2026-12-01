@@ -3,13 +3,15 @@ import type { BossView } from '../view'
 import type { Emitter } from '../../real/types'
 import { hash01 } from '../../core/random'
 import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
-import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
+import { BREAKS, FALL, FORM, GONE, K, LEFT, SIZE, TAIL, WORDS_FILM, leftLie, leftPlates, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
+import { CAP, capped } from '../film/cap'
 import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
 import { BRACE, recoilAt } from '../film/act'
 import { SLAM } from '../film/breaks'
 import { CUE, filmFrameNow } from '../film/cues'
 import { roomLightNow } from '../../arena/roomlight'
+import { dayBack } from '../film/day'
 
 // Everything round the body: the broken socket, the cracks where he lands, chunks, dust and smoke, bullets, flashes, the beam.
 // All of it is a pure function of the view and the seed: a puff's age is read from the view's own clocks, never kept.
@@ -34,6 +36,53 @@ const STEAM: [number, number, number] = [0.56, 0.57, 0.59]
 const DUSK = [0.38, 0.2, 0.1] as const
 const SHADE: [number, number, number] = [0.05, 0.048, 0.045]
 const SOOT: [number, number, number] = [0.006, 0.006, 0.006]
+export const SOOTED = { chunks: 0.1, scraps: 0.3, by: 0.1 } as const
+export const OFF_CAP = { fade: 0.5, lift: 0.5, near: 240, pace: 26, reach: 0.45, small: 0.6 } as const
+export const offCap = (x: number, y: number, r: number, bx: number, by: number): boolean => {
+  const [w0, w1, w2, w3] = WORDS_FILM.box
+  const hit = (cx: number, cy: number, hw: number, hh: number): boolean => Math.abs(x - cx) < hw + r && Math.abs(y - cy) < hh + r
+  return hit(bx, by, SIZE.button.w / 2, SIZE.button.h / 2) || hit((w0 + w1) / 2 - 960, 540 - (w2 + w3) / 2, (w1 - w0) / 2 + WORDS_FILM.off, (w3 - w2) / 2 + WORDS_FILM.off)
+}
+export const outOf = (x: number, y: number, dx: number, dy: number, r: number, bx: number, by: number): number => {
+  const hw = SIZE.button.w / 2 + r, hh = SIZE.button.h / 2 + r
+  if (Math.abs(x - bx) >= hw || Math.abs(y - by) >= hh) return 0
+  const tx = dx === 0 ? Infinity : ((dx > 0 ? hw : -hw) - (x - bx)) / dx
+  const ty = dy === 0 ? Infinity : ((dy > 0 ? hh : -hh) - (y - by)) / dy
+  return Math.min(tx, ty)
+}
+export const hatchSteam = (gone: number, film: boolean): number => (film ? 1 - smooth(lin(gone, GONE.hull[0], GONE.hull[1])) : 1)
+export const pushOff = (x: number, y: number, w: number, h: number, bx: number, by: number): [number, number, number] => {
+  const [w0, w1, w2, w3] = WORDS_FILM.box
+  let k = 1
+  for (const [cx, cy, hw, hh] of [[bx, by, SIZE.button.w / 2, SIZE.button.h / 2], [(w0 + w1) / 2 - 960, 540 - (w2 + w3) / 2, (w1 - w0) / 2 + WORDS_FILM.off, (w3 - w2) / 2 + WORDS_FILM.off]] as const) {
+    const ox = Math.abs(x - cx) - hw, oy = Math.abs(y - cy) - hh
+    const out = ox > 0 || oy > 0
+    const d = out ? Math.hypot(Math.max(ox, 0), Math.max(oy, 0)) : Math.max(ox, oy)
+    const r = Math.max(w, h) * OFF_CAP.reach * k
+    if (d >= r) continue
+    const s = Math.min(1, Math.max(OFF_CAP.small, d / r))
+    k *= s
+    const sx = x < cx ? -1 : 1, sy = y < cy ? -1 : 1
+    const wide = Math.abs(x - cx) > Math.abs(y - cy)
+    const nx = out ? (sx * Math.max(ox, 0)) / d : wide ? sx : 0
+    const ny = out ? (sy * Math.max(oy, 0)) / d : wide ? 0 : sy
+    const far = out ? d : wide ? ox : oy
+    x += nx * (r * s - far)
+    y += ny * (r * s - far)
+  }
+  return [x, y, k]
+}
+export const driftOff = (x: number, y: number, bx: number, by: number): [number, number] => {
+  const [w0, w1, w2, w3] = WORDS_FILM.box
+  let dx = 5, dy = OFF_CAP.pace
+  for (const [cx, cy] of [[bx, by], [(w0 + w1) / 2 - 960, 540 - (w2 + w3) / 2]] as const) {
+    const far = Math.hypot(x - cx, y - cy) || 1
+    const k = smooth(clamp01(1 - (far - OFF_CAP.near / 2) / (OFF_CAP.near / 2)))
+    dx += (((x - cx) / far) * OFF_CAP.pace - dx) * k
+    dy += (((y - cy) / far) * OFF_CAP.pace - dy) * k
+  }
+  return [dx, dy]
+}
 
 // The cells of a picture, painted once and kept: every boss made after has the same.
 const painted = new Map<string, Uint8Array>()
@@ -151,6 +200,7 @@ class Bits {
   private e = new THREE.Euler()
   private v = new THREE.Vector3()
   private s = new THREE.Vector3()
+  private c = new THREE.Color()
   constructor(private max: number, geo: THREE.BufferGeometry, mat: THREE.Material, shadow: boolean) {
     this.mesh = new THREE.InstancedMesh(geo, mat, max)
     this.mesh.frustumCulled = false
@@ -165,6 +215,10 @@ class Bits {
     this.mesh.setMatrixAt(this.n++, this.m)
   }
   end(): void { this.mesh.count = this.n; this.mesh.visible = this.n > 0; this.mesh.instanceMatrix.needsUpdate = true }
+  tint(k: number): void {
+    for (let i = 0; i < this.n; i++) this.mesh.setColorAt(i, this.c.setScalar(k))
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true
+  }
   dispose(): void { this.mesh.geometry.dispose() }
 }
 
@@ -218,6 +272,7 @@ function carriedMaterial(): THREE.ShaderMaterial {
   })
 }
 const STRIP = { life: 0.7, speed: [260, 2400], high: [26, 120] } as const
+export const POPS = { wide: 0.5, strong: 0.2 } as const
 const COUNTS = { low: { chunks: 10, puffs: 40, lamps: 2 }, medium: { chunks: 18, puffs: 90, lamps: 5 }, high: { chunks: 26, puffs: 150, lamps: 8 }, film: { chunks: 26, puffs: 150, lamps: 10 } }
 
 export function makeFx(o: LookOptions, level0: Level): Fx {
@@ -236,11 +291,13 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   const lit = (c: [number, number, number], k: number): [number, number, number] => [Math.min(1, c[0] * k + 0.003), Math.min(1, c[1] * k + 0.003), Math.min(1, c[2] * k + 0.003)]
   // Each puff is laid twice, a darker underside and a lighter top pushed toward the light, and throws a faint shade on the ground: that is all its volume.
   let dusk = 0
+  const cap = { film: false, off: 0, x: 0, y: 0 }
   const dusky = (c: [number, number, number]): [number, number, number] => [c[0] * (1 - (1 - DUSK[0]) * dusk), c[1] * (1 - (1 - DUSK[1]) * dusk), c[2] * (1 - (1 - DUSK[2]) * dusk)]
   const smoke = {
     add(x: number, y: number, z: number, w: number, h: number, turn: number, colour: [number, number, number], a: number): void {
+      if (cap.off > 0 && offCap(x, y, Math.max(w, h) / 2 + z * OFF_CAP.lift, cap.x, cap.y)) a *= 1 - cap.off
       if (a <= 0.003) return
-      if (z > 6) shade.add(x + z * 0.32, y - z * 0.42, 1.2, w * 1.15, h * 1.15, turn, SHADE, a * 0.3)
+      if (z > 6 && !(cap.off > 0 && offCap(x + z * 0.32, y - z * 0.42, Math.max(w, h) * 0.575, cap.x, cap.y))) shade.add(x + z * 0.32, y - z * 0.42, 1.2, w * 1.15, h * 1.15, turn, SHADE, a * 0.3)
       const tone = dusk > 0 ? dusky(colour) : colour
       soft.add(x + w * 0.05, y - h * 0.05, z, w, h, turn, lit(tone, 0.55), a)
       soft.add(x - w * 0.07, y + h * 0.07, z + 0.4, w * 0.8, h * 0.8, turn + 1.7, lit(tone, 1.5), a * 0.85)
@@ -250,9 +307,11 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   const glow = new Sprites(160, tex.blob, true, 50)
   const rings = new Sprites(24, tex.ring, true, 51)
   const bars = new Sprites(96, tex.bar, true, 52)
+  capped(soft.mesh.material as THREE.Material, true, true)
+  for (const q of [glow, rings, bars]) capped(q.mesh.material as THREE.Material, true)
   const chunks = new Bits(64, chunkGeo(), kit.ceramic, true)
   chunks.mesh.userData.endsAtSlab = true
-  const shards = new Bits(40, new THREE.TetrahedronGeometry(1, 0), kit.glassEdge, true)
+  const shards = new Bits(40, new THREE.TetrahedronGeometry(1, 0), kit.glassShard, true)
   const ballMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 0.36, 0.05) })
   const balls = new Bits(96, new THREE.IcosahedronGeometry(1, 2), ballMat, true)
   const scraps = new Bits(176, new THREE.CylinderGeometry(1, 1, 0.3, 3).rotateX(Math.PI / 2), kit.scorched, true)
@@ -294,6 +353,11 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
 
   const rnd = (i: number, j: number): number => hash01(i, j, o.seed)
 
+  const burn = (x: number, y: number, z: number, w: number, h: number, turn: number, a: number): void => {
+    if (!cap.film) { soft.add(x, y, z, w, h, turn, SOOT, a); return }
+    const [px, py, k] = pushOff(x, y, w, h, cap.x, cap.y)
+    soft.add(px, py, z, w * k, h * k, turn, SOOT, a)
+  }
   // A burst of puffs thrown out from a place at one moment; `age` is the time since.
   const burst = (x: number, y: number, z: number, age: number, n: number, id: number, speed: number, size: number, life: number, colour: [number, number, number], strength: number, ring0 = 0, squash = 1): void => {
     if (age < 0 || age >= life * 1.3) return
@@ -385,6 +449,10 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
     }
     const filmed = filmFrameNow()
     const penned = filmed === null
+    cap.off = filmed !== null && p.shown && p.gone >= 1 ? smooth(clamp01(p.after / OFF_CAP.fade)) : 0
+    cap.film = filmed !== null
+    cap.x = p.x
+    cap.y = p.y
     socketCracks.visible = penned
     if (!penned) { landCracks.visible = false; for (const m of footCracks) m.visible = false }
     if (p.shown && f > 0) {
@@ -411,10 +479,11 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
           const g = 900
           const air = (2 * vz) / g
           const tt = Math.min(age, air)
-          const slide = age > air ? 14 * (1 - Math.exp(-(age - air) * 6)) : 0
           const cx0 = first ? sx + Math.cos(a) * hw * 0.8 : hx + Math.cos(a) * 80
           const cy0 = first ? sy + Math.sin(a) * hh * 0.8 : hy + Math.sin(a) * 44
           const size = (first ? 8.5 : 5) * (0.5 + rnd(i, 64))
+          const more = filmed === null ? 0 : outOf(cx0 + Math.cos(a) * (v * air + 14), cy0 + Math.sin(a) * (v * air + 14), Math.cos(a), Math.sin(a), size + CAP.clear, p.x, p.y)
+          const slide = age > air ? (14 + more) * (1 - Math.exp(-(age - air) * 6)) : 0
           const spin = tt * (4 + 8 * rnd(i, 65))
           chunks.add(cx0 + Math.cos(a) * (v * tt + slide), cy0 + Math.sin(a) * (v * tt + slide), Math.max(size * 0.45, vz * tt - 0.5 * g * tt * tt + size * 0.45), size, size * (0.6 + 0.6 * rnd(i, 66)), size * 0.7, spin, spin * 0.7, rnd(i, 67) * 6.28)
         }
@@ -451,8 +520,9 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       if (b.locked || t >= 1) {
         const [s1x, s1y] = fromBody(p, HATCH.cx + 86, 132)
         const [s2x, s2y] = fromBody(p, HATCH.cx + 60, -138)
-        plume(s1x, s1y, 44, now, 0.16, 1.4, 5, 24, STEAM, 0.5, 14, 6)
-        plume(s2x, s2y, 44, now, 0.19, 1.3, 6, 21, STEAM, 0.42, 16, -12)
+        const hull = hatchSteam(p.gone, filmed !== null)
+        plume(s1x, s1y, 44, now, 0.16, 1.4, 5, 24, STEAM, 0.5 * hull, 14, 6)
+        plume(s2x, s2y, 44, now, 0.19, 1.3, 6, 21, STEAM, 0.42 * hull, 16, -12)
       }
       const lockAge = p.lockAge
       if (lockAge >= 0 && lockAge < 0.5) {
@@ -591,7 +661,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         }
         lamp(p.x, p.y, 110, [0.35, 1, 0.75], 0.5 * p.heal, 240)
       }
-      if (b.weak && b.weak.shownAt !== null && beaten <= 0) {
+      if (b.weak && b.weak.shownAt !== null && beaten <= 0 && (filmed === null || filmed < CUE.FALL)) {
         const wx2 = b.weak.x - 960
         const wy2 = 540 - b.weak.y
         const age = now - b.weak.shownAt
@@ -656,7 +726,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         const a = age - share * TIMES.gone
         if (a < 0) return
         const [x, y] = fromBody(p, bx, by)
-        if (a < 0.1) flash(x, y, 100, size * 0.5 * (1.4 - a / 0.1), [0.85, 0.92, 1], 1.6 * (1 - a / 0.1) * thin)
+        if (a < 0.1) flash(x, y, 100, size * 0.5 * (1.4 - a / 0.1) * (filmed === null ? 1 : POPS.wide), [0.85, 0.92, 1], 1.6 * (1 - a / 0.1) * thin * (filmed === null ? 1 : POPS.strong))
         sparks(x, y, 90, a, 9, 1300 + id * 17, 520, 0.4, HOT, 2.4 * thin, dir, 1.2)
         burst(x, y, 70, a, 4, 1400 + id * 13, 150, 26, 0.5, SOOT, 0.45, 8)
       }
@@ -700,7 +770,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
           rings.add(cx3, cy3, 4, r, r, 0, [0.62, 0.8, 1], 0.3 * (1 - ca / 0.45))
           rings.add(cx3, cy3, 60, r * 0.6, r * 0.6, 0, [1, 0.8, 0.5], 0.2 * (1 - ca / 0.45))
         }
-        for (let i = 0; i < 26; i++) {
+        for (let i = 0; filmed === null && i < 26; i++) {
           const life = 0.35 + 0.5 * rnd(i, 151)
           if (ca >= life) continue
           const u = ca / life
@@ -718,7 +788,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         }
         if (q.t <= 0) return
         const cold = q.kind === 'gun' || q.kind === 'bay' || q.kind === 'leg'
-        if (q.t < BLOW.seconds) flash(q.x, q.y, q.z + 24, BLOW.size[q.kind] * (1.2 - 0.4 * (q.t / BLOW.seconds)), [1, 1, 1], 2.4 * (1 - 0.5 * (q.t / BLOW.seconds)))
+        if (q.t < BLOW.seconds) flash(q.x, q.y, q.z + 24, BLOW.size[q.kind] * (1.2 - 0.4 * (q.t / BLOW.seconds)) * (filmed === null ? 1 : POPS.wide), [1, 1, 1], 2.4 * (1 - 0.5 * (q.t / BLOW.seconds)) * (filmed === null ? 1 : POPS.strong))
         if (q.rest < 1) {
           if (cold) for (let n = 0; n < q.tail.length; n += 3) {
             const u = (n / 3 + 1) / (TAIL.count + 1)
@@ -742,9 +812,10 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
           // It glows only where it was torn off, at the end that points back to the body, and that goes dark.
           glow.add(q.x + (dx / far) * WRECK.end, q.y + (dy / far) * WRECK.end, q.z + 8, 40, 28, 1.1 + i, [1, 0.6, 0.22], 1.1 * cool * q.rest)
           // A burn on the ground under it and a little soot over the end of it that faced the blast.
-          soft.add(q.x - ux3 * 14, q.y - uy3 * 14, 0.6, 200, 136, dir3 + i, SOOT, 0.5 * q.rest)
-          soft.add(q.x - ux3 * 34, q.y - uy3 * 34, q.z + 12, 70, 50, dir3 + 0.4 * i, SOOT, 0.24 * q.rest)
-          plume(q.x, q.y, q.z + 8, now + i * 0.37, 0.16, 2.6, 170 + i, 13, STEAM, 0.42 * q.rest, 5, 26)
+          burn(q.x - ux3 * 14, q.y - uy3 * 14, 0.6, 200, 136, dir3 + i, 0.5 * q.rest)
+          burn(q.x - ux3 * 34, q.y - uy3 * 34, q.z + 12, 70, 50, dir3 + 0.4 * i, 0.24 * q.rest)
+          const [px3, py3] = filmed === null ? [5, 26] : driftOff(q.x, q.y, p.x, p.y)
+          plume(q.x, q.y, q.z + 8, now + i * 0.37, 0.16, 2.6, 170 + i, 13, STEAM, 0.42 * q.rest, px3, py3)
           const tick = Math.floor(now / WRECK.ember)
           for (let k = tick; k > tick - 5; k--) {
             const a = now - k * WRECK.ember
@@ -815,22 +886,23 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       const soot = (along: number, across: number, size: number, k: number): void => {
         if (k <= 0) return
         const ax = along - size * 0.34
-        soft.add(cx3 + ux * ax + uy * across, cy3 + uy * ax - ux * across, 9, size * 1.5, size * 0.95, dir, SOOT, 0.5 * k)
-        soft.add(cx3 + ux * (ax - size * 0.3) + uy * across, cy3 + uy * (ax - size * 0.3) - ux * across, 0.6, size * 1.9, size * 0.8, dir, SOOT, 0.34 * k)
+        burn(cx3 + ux * ax + uy * across, cy3 + uy * ax - ux * across, 9, size * 1.5, size * 0.95, dir, 0.5 * k)
+        burn(cx3 + ux * (ax - size * 0.3) + uy * across, cy3 + uy * (ax - size * 0.3) - ux * across, 0.6, size * 1.9, size * 0.8, dir, 0.34 * k)
       }
-      LEFT.plates.forEach((l, i) => soot(l[1], l[2], 120 * l[4], smooth(lin(p.landed[i]!, 0.7, 1))))
-      soot(LEFT.lie[0][0], LEFT.lie[0][1], 46, smooth(lin(p.left, 0.7, 1)))
-      soot(LEFT.lie[1][0], LEFT.lie[1][1], 74, smooth(lin(p.left, 0.7, 1)))
+      leftPlates(filmed !== null).forEach((l, i) => soot(l[1], l[2], 120 * l[4], smooth(lin(p.landed[i]!, 0.7, 1))))
+      soot(leftLie(filmed !== null)[0]![0], leftLie(filmed !== null)[0]![1], 46, smooth(lin(p.left, 0.7, 1)))
+      soot(leftLie(filmed !== null)[1]![0], leftLie(filmed !== null)[1]![1], 74, smooth(lin(p.left, 0.7, 1)))
     }
     if (p.shown && p.gone >= GONE.button[1]) {
       const rise = smooth(lin(p.gone, GONE.button[1], 1))
       const sx3 = p.x + 22
       const sy3 = p.y + 14
-      plume(sx3, sy3, 30, now, 0.06, 3.8, 41, 27, STEAM, 0.62 * rise, 9, 38)
-      glow.add(p.x, p.y, 1.5, 330, 170, 0, [1, 0.46, 0.16], (0.34 + 0.06 * Math.sin(now * 2.2)) * rise)
-      plume(sx3 - 18, sy3 + 2, 30, now + 0.7, 0.09, 3.4, 42, 20, STEAM, 0.48 * rise, 4, 34)
-      const lie = LEFT.lie[0]
-      plume(p.x + lie[0], p.y - lie[1], 20, now + 0.3, 0.2, 2, 43, 10, STEAM, 0.3 * rise, 4, 22)
+      if (filmed === null) plume(sx3, sy3, 30, now, 0.06, 3.8, 41, 27, STEAM, 0.62 * rise, 9, 38)
+      glow.add(p.x, p.y, 1.5, 330, 170, 0, [1, 0.46, 0.16], (0.34 + 0.06 * Math.sin(now * 2.2)) * rise * (filmed === null ? 1 : 1 - dayBack(filmed, roomLightNow())))
+      if (filmed === null) plume(sx3 - 18, sy3 + 2, 30, now + 0.7, 0.09, 3.4, 42, 20, STEAM, 0.48 * rise, 4, 34)
+      const lie = leftLie(filmed !== null)[0]!
+      const [lx3, ly3] = filmed === null ? [4, 22] : driftOff(p.x + lie[0], p.y - lie[1], p.x, p.y)
+      plume(p.x + lie[0], p.y - lie[1], 20, now + 0.3, 0.2, 2, 43, 10, STEAM, 0.3 * rise, lx3, ly3)
     }
 
     // Beaten: the cannon is blown off, the glass bursts, he smokes.
@@ -929,6 +1001,8 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       }
     }
     smoke.end(); marks.end(); glow.end(); rings.end(); bars.end(); chunks.end(); shards.end(); balls.end(); scraps.end(); carried.end()
+    if (filmed !== null) chunks.tint(1 - (1 - SOOTED.chunks) * smooth(lin(p.gone, 0, SOOTED.by)))
+    if (filmed !== null) scraps.tint(1 - (1 - SOOTED.scraps) * smooth(lin(p.gone, 0, SOOTED.by)))
   }
 
   const dispose = (): void => {

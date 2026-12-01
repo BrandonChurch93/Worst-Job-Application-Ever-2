@@ -421,7 +421,7 @@ export function buildModel(): Model {
   const rim = new THREE.Group()
   const rimOut = pillOutline(BTN.w + 38, BTN.h + 38, BTN.r + 17)
   rim.add(
-    mesh(geo('rim', () => ringPlate(rimOut, pillOutline(BTN.w + 4, BTN.h + 4, BTN.r + 2), 12, 4)), kit.scorched),
+    mesh(geo('rim', () => ringPlate(rimOut, pillOutline(BTN.w + 4, BTN.h + 4, BTN.r + 2), 12, 4)), kit.rimChar),
     mesh(geo('rim.pins', () => joined([-0.36, -0.12, 0.12, 0.36].flatMap((k) => [1, -1].map((s2) => discAt(4.2, k * BTN.w, s2 * (BTN.h / 2 + 11), 11, 14, 1, 10))))), kit.pin)
   )
   rim.visible = false
