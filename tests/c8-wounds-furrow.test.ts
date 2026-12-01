@@ -9,7 +9,7 @@ import { HOLES, rubbleOf, slamPlates, slamRubble, wedgesOf } from '../src/arena/
 import { furrowCrumbs } from '../src/arena/wounds/furrow'
 import { makeLayout } from '../src/pages/step4/layout'
 import { LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../src/arena/clear'
-import { FURROW, behindWalk, frontAt, tornAt, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowLifts, furrowNear, furrowPlates, furrowPuffs, furrowScorch, furrowUnder, furrowFar, furrowGrit, furrowSlag, furrowStream, furrowWake, joined, lensBehind, lipAt, sweptAt } from '../src/arena/wounds/furrow'
+import { FURROW, behindWalk, frontAt, tornAt, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowLiftRubble, furrowLifts, furrowNear, offBarrel, onCut, furrowPlates, furrowPuffs, furrowScorch, furrowUnder, furrowFar, furrowGrit, furrowSlag, furrowStream, furrowWake, joined, lensBehind, lipAt, sweptAt } from '../src/arena/wounds/furrow'
 
 const page = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x + PAGE.w / 2, y: PAGE.h / 2 - p.y })
 
@@ -473,7 +473,7 @@ describe('the furrow of the finishing blast', () => {
     const lastThree = BREAKS.slice(-3)
     const atBreak = [0, 0, 0]
     let north = 0, south = 0, withHead = 0
-    const wides: number[] = [], tips: number[] = []
+    const wides: number[] = [], tips: number[] = [], turns: number[] = []
     for (const w of lifts) {
       expect(w.lip).toBe(true)
       wides.push(w.wide); tips.push(w.tip)
@@ -481,21 +481,29 @@ describe('the furrow of the finishing blast', () => {
       expect(w.wide).toBeLessThanOrEqual(L.wide[1])
       const c = Math.cos(w.out), sn = Math.sin(w.out), flat = w.long * Math.cos(w.tip), high = w.long * Math.sin(w.tip)
       // The step of the channel next to its raised edge, and how far from the beam's line that edge lies: outside the light.
+      // (Each is turned a little about its own middle: the raised edge is measured at its middle and at both its corners, as turned.)
+      const c2 = Math.cos(w.out + w.turn), s2 = Math.sin(w.out + w.turn), cx = w.x - c * flat / 2, cy = w.y - sn * flat / 2
       const ex = w.x - c * flat, ey = w.y - sn * flat
       let near = all[0]!
       for (const s of all) if (Math.hypot(s.x - ex, s.y - ey) < Math.hypot(near.x - ex, near.y - ey)) near = s
       const off = (ex - near.x) * near.nx + (ey - near.y) * near.ny
-      expect(Math.abs(off), `slab ${w.seed}: its raised edge from the beam's line`).toBeGreaterThanOrEqual(Math.max(beam.radius, beam.half) + 12)
+      for (const v of [-0.5, 0, 0.5]) {
+        const qx = cx - c2 * flat / 2 - s2 * w.wide * v, qy = cy - s2 * flat / 2 + c2 * w.wide * v
+        let by = all[0]!
+        for (const s of all) if (Math.hypot(s.x - qx, s.y - qy) < Math.hypot(by.x - qx, by.y - qy)) by = s
+        expect(Math.abs((qx - by.x) * by.nx + (qy - by.y) * by.ny), `slab ${w.seed}: its raised edge at ${v} from the beam's line`).toBeGreaterThanOrEqual(Math.max(beam.radius, beam.half) + 12)
+      }
+      turns.push(w.turn)
       if (off * near.ny > 0) { north++; expect(high, `slab ${w.seed} on the lip toward the low lens`).toBeLessThanOrEqual(L.nearHigh + 1e-6) } else south++
       // When it tips: with the head, or at one of the last three breaks.
       expect(w.from!).toBeGreaterThanOrEqual(CUE.FIRE)
       const k = lastThree.findIndex((b) => w.from! >= b && w.from! <= b + L.outer.late)
       if (k >= 0) atBreak[k]!++
       else { withHead++; expect(Math.abs(w.from! - near.born), `slab ${w.seed} tips as the head passes`).toBeLessThanOrEqual(L.late + 2); expect(near.d).toBeGreaterThanOrEqual(buttonD - L.hands - L.wide[1] / 2) }
-      // Its footprint on the page: nine places from the hinge to the raised edge.
+      // Its footprint on the page, as turned: nine places from the raised edge to the hinge.
       const mx = w.x - c * flat / 2 + PAGE.w / 2, my = PAGE.h / 2 - (w.y - sn * flat / 2), half = Math.hypot(flat, w.wide) / 2
-      for (const u of [0, 0.5, 1]) for (const v of [-0.5, 0, 0.5]) {
-        const px = w.x - c * flat * u - sn * w.wide * v + PAGE.w / 2, py = PAGE.h / 2 - (w.y - sn * flat * u + c * w.wide * v)
+      for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) {
+        const px = cx + c2 * flat * u - s2 * w.wide * v + PAGE.w / 2, py = PAGE.h / 2 - (cy + s2 * flat * u + c2 * w.wide * v)
         const where = `slab ${w.seed} at ${px.toFixed(0)},${py.toFixed(0)}`
         expect(px, where).toBeGreaterThan(0); expect(px, where).toBeLessThan(PAGE.w)
         expect(py, where).toBeGreaterThan(0); expect(py, where).toBeLessThan(PAGE.h)
@@ -522,6 +530,50 @@ describe('the furrow of the finishing blast', () => {
     // Mixed, not an even row: the sizes and the tilts spread.
     expect(Math.max(...wides) - Math.min(...wides)).toBeGreaterThanOrEqual(50)
     expect(Math.max(...tips) - Math.min(...tips)).toBeGreaterThanOrEqual(0.2)
+    // and they do not stand square to the cut: turned either way, by a quarter of a radian between the most turned.
+    expect(Math.max(...turns) - Math.min(...turns)).toBeGreaterThanOrEqual(0.25)
+    expect(Math.min(...turns)).toBeLessThan(0)
+    expect(Math.max(...turns)).toBeGreaterThan(0)
     expect(far.length).toBeGreaterThan(0)
+  })
+
+  it('lays rubble at the feet of the torn-up slabs: three sizes, the large few, under the raised edge and at the ends, off the cut, the button, the walk, the words, the barrel and the arrow', () => {
+    // (The Builder, 8:09 PM MT: large tilted lip slabs with rubble at their feet.)
+    const lifts = furrowLifts(), rubble = furrowLiftRubble(), R = FURROW.lift.rubble, L = FURROW.lift
+    expect(rubble.length).toBeGreaterThanOrEqual(lifts.length * 3)
+    expect(rubble.length).toBeLessThanOrEqual(lifts.length * R.each[1])
+    const sizes = rubble.map((l) => l.size)
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(R.size[0])
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(R.size[1])
+    // Three sizes, not a cloud of splinters: small, middle and large all there, the large the fewest.
+    const third = (R.size[1] - R.size[0]) / 3
+    const small = sizes.filter((v) => v < R.size[0] + third).length, large = sizes.filter((v) => v >= R.size[1] - third).length, middle = sizes.length - small - large
+    expect(large).toBeGreaterThanOrEqual(3)
+    expect(middle).toBeGreaterThanOrEqual(large)
+    expect(small).toBeGreaterThanOrEqual(middle)
+    let fed = 0
+    for (const w of lifts) {
+      const flat = w.long * Math.cos(w.tip), near = rubble.filter((l) => Math.hypot(l.x - (w.x - Math.cos(w.out) * flat / 2), l.y - (w.y - Math.sin(w.out) * flat / 2)) < Math.hypot(flat, w.wide) / 2 + R.out[1] + R.beside[1] + R.size[1])
+      if (near.length >= 2) fed++
+    }
+    // Nearly every slab has its own (a few stand where nothing else may lie).
+    expect(fed).toBeGreaterThanOrEqual(Math.ceil(lifts.length * 0.75))
+    for (const l of rubble) {
+      const px = l.x + PAGE.w / 2, py = PAGE.h / 2 - l.y, half = l.size / 2, tag = `rubble at ${Math.round(px)}, ${Math.round(py)}`
+      // Each belongs to a slab: it falls after that slab starts to tip and lies beside it.
+      const own = lifts.filter((w) => Math.hypot(l.x0 - w.x, l.y0 - w.y) < w.long && l.born > (w.from ?? 0))
+      expect(own.length, tag).toBeGreaterThan(0)
+      expect(onCut(l.x, l.y, half), tag).toBe(false)
+      expect(offButton(px, py), tag).toBeGreaterThanOrEqual(L.button + half)
+      expect(offWalk(px, py), tag).toBeGreaterThanOrEqual(LIP.walk / 2 + half)
+      expect(offWords(px, py), tag).toBeGreaterThanOrEqual(L.words + half)
+      expect(offBarrel(px, py), tag).toBeGreaterThanOrEqual(half)
+      expect(nearArrow(px, py, l.born, half), tag).toBe(false)
+      expect(byFinish(px, py, half), tag).toBe(false)
+      // (The Builder, 5:41 PM MT: nothing lies across the walking arrow.)
+      if (behindWalk(px, py, half)) expect(l.gone ?? Infinity, tag).toBeLessThanOrEqual(BREAKS[BREAKS.length - 1]! + 6)
+      // It goes when its slab goes.
+      for (const w of own) if (w.gone !== undefined && own.length === 1) expect(l.gone, tag).toBe(w.gone)
+    }
   })
 })
