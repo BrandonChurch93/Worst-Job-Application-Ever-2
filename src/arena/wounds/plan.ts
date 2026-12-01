@@ -164,7 +164,7 @@ function rest(px: number, py: number, salt: number, born: number): { x: number; 
   return at
 }
 // A thrown piece: where it starts, where it comes to rest and stays, its size, the seconds it is in the air and how high it goes.
-export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number; glass?: boolean }
+export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number; glass?: boolean; gone?: number; streak?: number; plate?: boolean }
 export function rubbleOf(o: Hole, n: number): Lump[] {
   const big = o.kind !== 'pit'
   const R = WOUND.rubble
@@ -188,7 +188,8 @@ export function rubbleOf(o: Hole, n: number): Lump[] {
 export function lumpAt(l: Lump, age: number): { x: number; y: number; z: number; turn: number; shown: boolean } {
   if (age < 0) return { x: l.x0, y: l.y0, z: 0, turn: l.turn, shown: false }
   const k = Math.min(1, age / l.air)
-  const z = l.size * l.flat * 0.5 + l.high * 4 * k * (1 - k)
+  // (A piece that is gone at the end of its flight does not come down: it rises to its height and is taken there.)
+  const z = l.size * l.flat * 0.5 + l.high * (l.gone !== undefined ? 1 - (1 - k) ** 2 : 4 * k * (1 - k))
   return { x: l.x0 + (l.x - l.x0) * k, y: l.y0 + (l.y - l.y0) * k, z, turn: l.turn + l.spin * Math.min(age, l.air), shown: true }
 }
 
@@ -334,10 +335,13 @@ export function slamPlates(hole: number): Wedge[] {
       const side = h(n, 3 + i, 361) < 0.5 ? -1 : 1
       const nx = (-(b.y - a.y) / d) * side, ny = ((b.x - a.x) / d) * side
       const k = p.w / S.wide
-      const long = span(P.long, h(n, 4 + i, 362)) * (0.6 + 0.4 * k), tip = span(WOUND.wedge.tip, h(n, 5 + i, 363)) * (0.55 + 0.45 * k)
+      const long = span(P.long, h(n, 4 + i, 362)) * (0.6 + 0.4 * k), thick = span(P.thick, h(n, 7 + i, 365)), free = span(WOUND.wedge.tip, h(n, 5 + i, 363)) * (0.55 + 0.45 * k)
+      // Round the place the arrow stands for the finish a plate lies nearly flat, as a hole's plates do there: its top no higher than the finish allows.
+      const flat = byFinish(p.x + nx * (p.w / 2 + long * 0.5) + PAGE.w / 2, PAGE.h / 2 - (p.y + ny * (p.w / 2 + long * 0.5)), long * 0.5 + WOUND.wedge.finish)
+      const tip = flat ? Math.min(free, Math.asin(Math.max(0, FINISH.high - 2 - thick) / long)) : free
       const x = p.x + nx * (p.w / 2 + long * Math.cos(tip)), y = p.y + ny * (p.w / 2 + long * Math.cos(tip))
       if (!inPage(x, y, 4) || overBar(x + PAGE.w / 2, PAGE.h / 2 - y, 40) || nearArrow(x + PAGE.w / 2, PAGE.h / 2 - y, SLAM_AT.frame, long + 30)) continue
-      out.push({ hole, x, y, out: Math.atan2(ny, nx), long, wide: span(P.wide, h(n, 6 + i, 364)) * (0.6 + 0.4 * k), thick: span(P.thick, h(n, 7 + i, 365)), tip, turn: 0.3 * (h(n, 8 + i, 366) - 0.5), shade: 0.5 + 0.5 * h(n, 9 + i, 367), slab: slabOf(p.x + PAGE.w / 2, PAGE.h / 2 - p.y), from: Math.max(c.born, wallAt(Math.hypot(x - SLAM_AT.x, y - SLAM_AT.y))) })
+      out.push({ hole, x, y, out: Math.atan2(ny, nx), long, wide: span(P.wide, h(n, 6 + i, 364)) * (0.6 + 0.4 * k), thick, tip, turn: 0.3 * (h(n, 8 + i, 366) - 0.5), shade: 0.5 + 0.5 * h(n, 9 + i, 367), slab: slabOf(p.x + PAGE.w / 2, PAGE.h / 2 - p.y), from: Math.max(c.born, wallAt(Math.hypot(x - SLAM_AT.x, y - SLAM_AT.y))) })
     }
   })
   return out

@@ -228,7 +228,9 @@ describe('the wounds of the boss arena in the film', () => {
     expect(woundLights(null)).toEqual([])
     expect(woundLights(CUE.STRAFE - 1)).toEqual([])
     const lum = (l: { r: number; g: number; b: number }): number => 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
-    for (const f of [CUE.STRAFE + 40, CUE.SWEEP + 50, SLAM_AT.frame + 2, CUE.HIT3 + 4, CUE.STAGE2 + 60, CUE.BEAMS3 + 80, SCENE.last]) {
+    // (The Builder, 3:46 PM MT: the wounds add no orange from the frame the video stands on, the one before the walk: no light of theirs from there to the end.)
+    for (const f of [CUE.WALK - 1, CUE.WALK + 36, CUE.PRESS, SCENE.last]) expect(woundLights(f)).toEqual([])
+    for (const f of [CUE.STRAFE + 40, CUE.SWEEP + 50, SLAM_AT.frame + 2, CUE.HIT3 + 4, CUE.STAGE2 + 60, CUE.BEAMS3 + 80, CUE.FIRE + 30]) {
       const l = woundLights(f)
       expect(l.length).toBeGreaterThan(0)
       expect(l.length).toBeLessThanOrEqual(WOUND_LIGHT.most)
@@ -444,10 +446,14 @@ describe('the wounds of the boss arena in the film', () => {
     expect(wide.length).toBeGreaterThan(0)
     for (const a of halts) expect(a.gap).toBe(wide.includes(a) ? ARROW.close : ARROW.gap)
     expect(ARROW.close).toBeGreaterThanOrEqual(80)
-    // From the slam's hit to the fall the arrow rests for most of the time, so the gap is a real promise.
-    let rests = 0
-    for (let f = CUE.HIT2; f <= CUE.FALL; f++) if (halts.some((a) => f >= a.from && f <= a.to)) rests++
-    expect(rests / (CUE.FALL - CUE.HIT2)).toBeGreaterThan(0.7)
+    // From the slam's hit to round two the arrow rests for most of the time, so the gap is a real promise there.
+    // (Seated again on the camera helper's b029f52a: from ROUND2 to FALL the arrow now fights and rests only about a quarter of the frames, MEASURED 0.24; before it was at rest over 0.7 of HIT2 to FALL.
+    //  The same bound is kept where it still rests, and every rest of round two is still counted and still has its gap, the wider one under the lenses the camera helper named.)
+    const share = (from: number, to: number): number => { let rests = 0; for (let f = from; f <= to; f++) if (halts.some((a) => f >= a.from && f <= a.to)) rests++; return rests / (to - from) }
+    expect(share(CUE.HIT2, CUE.ROUND2)).toBeGreaterThan(0.7)
+    const fight = halts.filter((a) => a.from >= CUE.ROUND2 && a.to <= CUE.ARMS)
+    expect(fight.length).toBeGreaterThanOrEqual(8)
+    expect(fight.filter((a) => a.gap === ARROW.close).length).toBeGreaterThanOrEqual(4)
     const page = (x: number, y: number) => ({ x: x + PAGE.w / 2, y: PAGE.h / 2 - y })
     const line = trench()
     const lumps = [...HOLES.flatMap((o, n) => rubbleOf(o, n)), ...slamRubble(0), ...trenchRubble(line)]

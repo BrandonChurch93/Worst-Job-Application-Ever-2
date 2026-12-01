@@ -12,7 +12,7 @@ export function auraAt(frame: number): { r: number; k: number } | null {
 // The film's power-up aura: a column of flame round the standing figure. `burst`: the film frame it lights on, where it stands doubled for `doubles` frames. `pulses`: the three film frames on which it grows; each throws a ring of dust and fire along the floor, `reach` page px out from the feet in `ring` frames. `tall`: the column's height in figure heights after the burst and after each pulse. `kick`: how much taller it jumps on a pulse before it settles. `ends`: frames after ROUND2 in which it is gone.
 export const POWER_BURST = CUE.POWERUP
 export const POWER_PULSES = [CUE.POWERUP + 27, CUE.POWERUP + 63, CUE.POWERUP + 99] as const
-export const POWER_AURA = { doubles: 6, settles: 4, tall: [1.5, 2, 2.5, 3] as const, kick: 0.18, dies: 5, ring: 16, reach: 330, ends: 4 } as const
+export const POWER_AURA = { doubles: 6, settles: 4, tall: [1.5, 2, 2.5, 3] as const, kick: 0.18, dies: 5, ring: 16, reach: 330, ends: 4, card: 1.15 } as const
 
 const within = (v: number): number => Math.min(1, Math.max(0, v))
 

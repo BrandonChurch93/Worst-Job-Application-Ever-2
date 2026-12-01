@@ -5,14 +5,14 @@ import { ROWS, sceneShot } from '../../boss/film/shots'
 import { bossPlaceAt } from '../../boss/film/act'
 import { PAGE } from '../layout'
 import { LAST } from '../../boss/tune'
-import { feetFor } from '../../cursor/stand/rig'
+import { feetFor, finishShot, marksOf } from '../../boss/finish/camera'
 
 // A place the arrow stays at (page px) and the film frames it is there.
 export interface Halt { x: number; y: number; from: number; to: number; gap: number }
 // gap: the clear ground kept round a resting arrow, px, before the size of the thing is added. slow: the most the arrow moves in a frame and still counts as resting; least: frames.
 // close: the wider clear ground where the film's lens lies low right beside the arrow (the camera helper, 8:00 AM MT: no wreck piece within about 80 px of the arrow in the change), and the camera rows that is.
 // hot: how much further off a glowing fissure stays, px (the Builder, 9:14 AM MT: the slam's glowing fissure read as lying under the arrow at 8252; through a low lens its glow reaches well past its edge).
-export const ARROW = { gap: 60, slow: 2.5, least: 10, close: 80, closeRows: ['change', 'change-run'] as readonly string[], hot: 60 } as const
+export const ARROW = { gap: 60, slow: 2.5, least: 10, close: 80, closeRows: ['hit3', 'change', 'landed', 'volley', 'blasts', 'rapid', 'both'] as readonly string[], hot: 60 } as const
 
 // The place the arrow stands for the finish, from the arms going up to the press: a resting place like the others (the Builder, 10:13 AM MT).
 // Read from where the finish itself puts the feet, not copied. reach, high: from ARMS to PRESS nothing of the wreck stands higher than `high` over the floor within `reach` px of it, and nothing of it stands between it and the low lens.
@@ -46,6 +46,51 @@ export function inSight(px: number, py: number, half = 0): boolean {
     if (Math.hypot(px - l.ex - vx * t, py - l.ey - vy * t) < SIGHT.wide + half) return true
   }
   return false
+}
+
+// (The Builder, 12:38 PM MT: the same rule for the finish: nothing of the wreck standing or flying within 70 px of the ground line from the low lens to the arrow, held by a test.)
+// The low lens of the finish, as the finish's own camera gives it for the film, every `every` frames from ARMS to PRESS; a lens higher than `high` over the floor looks down on the arrow and is not counted.
+export const LOW_LENS = { every: 3, wide: 70, high: 320 } as const
+let lows: { f: number; ex: number; ey: number; ez: number }[] | null = null
+export function finishSights(): readonly { f: number; ex: number; ey: number; ez: number }[] {
+  if (lows) return lows
+  lows = []
+  const marks = marksOf(true, 0, -1, (CUE.FIRE - CUE.ARMS) / SCENE.fps)
+  for (let f = CUE.ARMS; f <= CUE.PRESS; f += LOW_LENS.every) {
+    const shot = finishShot((f - CUE.ARMS) / SCENE.fps, marks)
+    if (!shot || shot.low < 1 || shot.pose.eye[2] > LOW_LENS.high) continue
+    lows.push({ f, ex: shot.pose.eye[0] + PAGE.w / 2, ey: PAGE.h / 2 - shot.pose.eye[1], ez: shot.pose.eye[2] })
+  }
+  return lows
+}
+// Where that lens stands over the floor at a film frame (page px), or null when no low lens looks at the finish then.
+export function lowLensAt(frame: number): { x: number; y: number } | null {
+  for (const l of finishSights()) if (Math.abs(l.f - frame) <= LOW_LENS.every) return { x: l.ex, y: l.ey }
+  return null
+}
+// Is a thing of this half size at (px, py), there over the film frames `from` to `to`, between that lens and the arrow where it stands for the finish?
+export function inFinishSight(px: number, py: number, half = 0, from = -Infinity, to = Infinity): boolean {
+  const a = finishPlace()
+  for (const l of finishSights()) {
+    if (l.f < from - LOW_LENS.every || l.f > to + LOW_LENS.every) continue
+    const vx = a.x - l.ex, vy = a.y - l.ey
+    const t = Math.max(0, Math.min(1, ((px - l.ex) * vx + (py - l.ey) * vy) / Math.max(1e-6, vx * vx + vy * vy)))
+    if (Math.hypot(px - l.ex - vx * t, py - l.ey - vy * t) < LOW_LENS.wide + half) return true
+  }
+  return false
+}
+// (The Builder, 1:28 PM MT: a fixed rim slab on the cut's lip may hide the lower part of the beam and nothing of the arrow.)
+// How high over the floor the lowest line of sight from that lens to the arrow's feet passes a place of this half size from the film frame `from` on; Infinity where no such line passes within `wide` px. What stands lower hides nothing of the arrow.
+export function finishSightOver(px: number, py: number, half = 0, from = -Infinity): number {
+  const a = finishPlace()
+  let least = Infinity
+  for (const l of finishSights()) {
+    if (l.f < from - LOW_LENS.every) continue
+    const vx = a.x - l.ex, vy = a.y - l.ey
+    const t = Math.max(0, Math.min(1, ((px - l.ex) * vx + (py - l.ey) * vy) / Math.max(1e-6, vx * vx + vy * vy)))
+    if (Math.hypot(px - l.ex - vx * t, py - l.ey - vy * t) < LOW_LENS.wide + half) least = Math.min(least, l.ez * (1 - t))
+  }
+  return least
 }
 
 let halts: Halt[] | null = null

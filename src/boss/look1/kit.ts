@@ -3,6 +3,7 @@ import { materials } from '../../shell/materials'
 import { studio } from '../../post/studio'
 import { hash01 } from '../../core/random'
 import { underlit } from '../../arena/lava/under'
+import { ROOM } from '../../arena/roomlight'
 
 const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
 
@@ -277,6 +278,7 @@ export interface LookKit {
   bore: THREE.MeshPhysicalMaterial
   button: THREE.MeshPhysicalMaterial
   orange: THREE.MeshPhysicalMaterial
+  warm: THREE.MeshPhysicalMaterial
   glass: THREE.MeshPhysicalMaterial
   glassEdge: THREE.MeshPhysicalMaterial
   crack: THREE.MeshPhysicalMaterial
@@ -299,7 +301,7 @@ export const UNDERLIT = { reach: 110, strength: 0.2 } as const
 
 export const bossMetals = (k: LookKit): THREE.MeshPhysicalMaterial[] => [k.hull, k.wing, k.hatch, k.plate, k.plateLight, k.steel, k.under, k.bezel, k.pin]
 export const bossRim = { value: 0 }
-export const RIM = { colour: [0.55, 0.72, 1.0], power: 5, strength: 1.6, flat: [0.3, 0.7], sky: { power: 4, from: [0.1, 0.7], up: 0.55, lean: 0.65, gain: 1, side: 1.75, high: 0.04 } } as const
+export const RIM = { colour: ROOM.rim.colour, power: 5, strength: 1.6, flat: [0.3, 0.7], sky: { power: 4, from: [0.1, 0.7], up: 0.55, lean: 0.65, gain: 1, side: ROOM.rim.side, high: ROOM.rim.high } } as const
 export function rimlit<T extends THREE.MeshStandardMaterial>(material: T, wide: readonly number[] | null = null): T {
   const before = material.onBeforeCompile
   const key = material.customProgramCacheKey
@@ -341,6 +343,7 @@ export function lookKit(): LookKit {
     bore: b.bore,
     button: b.lacquer,
     orange: m.orange,
+    warm: Object.assign(m.orange.clone(), { onBeforeCompile: m.orange.onBeforeCompile, customProgramCacheKey: m.orange.customProgramCacheKey }),
     glass: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6fae92), roughness: 0.3, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2, specularIntensity: 0.6, envMapIntensity: 0.5, transparent: true, opacity: 0.62, depthWrite: false })),
     glassEdge: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x9fcdb6), roughness: 0.22, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, specularIntensity: 1 })),
     crack: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x1c1a19), roughness: 0.9, metalness: 0, specularIntensity: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })),
