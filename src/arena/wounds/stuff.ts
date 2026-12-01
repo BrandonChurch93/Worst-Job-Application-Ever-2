@@ -10,8 +10,9 @@ export const HAIR_OFF = { walk: 190, words: 60 } as const
 const glf = (v: number): string => v.toFixed(1)
 // (The Builder, 6:45 PM MT.) The scorched band round the channel by day: `more` px wider than the soot lip at the button, running out to nothing `reach` px before the button and after it.
 // (The Builder, 7:38 PM MT: about twice as wide at the button.) `lip`: the soot lip's own half width by day; `ragged`: px the edge wanders either way; `edge`: the share of the width from which it thins out.
+// `spray`: px past the broken edge over which crumbs of soot lie; `grit`: the size of the ground's cell that holds one crumb, px.
 // (The band stays off the words over the button: lip + more + ragged is less than their distance from the beam's line; held by a test.)
-export const BAND = { lip: 62, more: 150, ragged: 13, edge: 0.86, reach: [340, 640], power: 1.3, block: [64, 46], step: 56, joints: 0.5, vein: { wander: 34, jag: 7, long: 210 }, spray: 34 } as const
+export const BAND = { lip: 62, more: 150, ragged: 13, edge: 0.86, reach: [340, 640], power: 1.3, block: [64, 46], step: 56, joints: 0.5, vein: { wander: 34, jag: 7, long: 210 }, spray: 34, grit: 6 } as const
 // How the day's scorch takes the wreck by the cut: full within `near` px of the blast's line, none from `far`; `dark`: the share of its light a piece loses at the lip.
 export const SCORCHED = { near: 45, far: 150, dark: 0.72, lip: 170 } as const
 export const bandAt = (along: number): number => Math.max(0, 1 - Math.abs(along) / (along < 0 ? BAND.reach[0] : BAND.reach[1])) ** BAND.power
@@ -501,8 +502,25 @@ void main() {
     // (The approved picture: past the broken edge a spray of soot and crumbs of crust, thick at the edge and thinning out.) Grains of soot over BAND.spray px past the edge, by day, on the band only.
     if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
       float past = clamp( ( broken - wide * ${BAND.edge.toFixed(2)} ) / ${glf(BAND.spray)}, 0.0, 1.0 );
-      float grain = smoothstep( 0.0, 0.07, wNoise( vP * 0.42 + 7.0 ) * ( 0.6 + 0.4 * wNoise( vP * 0.045 + 3.0 ) ) - mix( 0.3, 0.62, sqrt( past ) ) );
-      a = max( a, 0.9 * uDay.x * grain * ( 1.0 - inside ) * ( 1.0 - past ) * smoothstep( 0.02, 0.12, a0 ) );
+      // (Grit, not a mosaic: single crumbs of crust with straight broken sides, two to six px across, many at the edge and few farther out, in patches.)
+      float patchy = 0.3 * ( wNoise( vP * 0.045 + 3.0 ) - 0.5 );
+      float grain = 0.0;
+      // (Two sizes: fine grit thick right at the edge over the first part of the spray, and larger chips that thin out over all of it.)
+      for ( int layer = 0; layer < 2; layer++ ) {
+        float fine = float( layer );
+        vec2 gq = vP / ( ${glf(BAND.grit)} * ( 1.0 - 0.45 * fine ) ) + 37.0 * fine, gi = floor( gq );
+        float thin = mix( 0.0, 0.9 + 0.2 * fine, pow( clamp( past * ( 1.0 + 1.2 * fine ), 0.0, 1.0 ), 0.8 ) ) + patchy;
+        for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) {
+          vec2 g = gi + vec2( float( i ), float( j ) );
+          vec2 dq = gq - ( g + vec2( wHash( g * 1.3 + 5.1 ), wHash( g * 2.9 + 23.7 ) ) );
+          // (each crumb a chip with straight sides: a turned box, longer one way, one corner cut off)
+          float ga = 6.283 * wHash( g * 7.7 + 1.0 ), rr = 0.22 + 0.3 * wHash( g * 5.3 + 2.0 );
+          vec2 dr = vec2( dq.x * cos( ga ) + dq.y * sin( ga ), dq.y * cos( ga ) - dq.x * sin( ga ) );
+          float chip = max( max( abs( dr.x ), abs( dr.y ) * ( 1.2 + 0.9 * wHash( g * 6.1 + 9.0 ) ) ), ( dr.x + dr.y ) * 0.95 );
+          grain = max( grain, step( thin, wHash( g * 4.1 + 41.0 ) ) * ( 1.0 - smoothstep( rr - 0.07, rr + 0.07, chip ) ) );
+        }
+      }
+      a = max( a, 0.92 * uDay.x * grain * ( 1.0 - inside ) * ( 1.0 - past * past ) * smoothstep( 0.02, 0.12, a0 ) );
     }
     if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
       float fleck = smoothstep( 0.84, 0.92, wNoise( vP * 0.47 + 53.0 ) ) * smoothstep( 0.38, 0.66, wNoise( vP * 0.03 + 11.0 ) );
