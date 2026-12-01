@@ -26,20 +26,20 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 421, 2026-12-01T22:15Z, Phase 5.
+Status 422, 2026-12-01T22:28Z, Phase 5.
 
-1. `out/stills/status/01-still-413-1.jpg`: The camera sheet C from the camera helper, viewed by me at about 3:03 PM MT on December 1: the press of Submit through a nearer still lens, a trial at the draft setting that is not committed, eighteen whole frames from 10237 to 10390 and the word at render size on ten frames. For the first time the press reads on a whole frame. Below the bar: the cap is a pale peach orange on this lens, the raised fist is a blob on a pole about twice the card in length, limbs and fist are grey brown where your glove is black, and the hand creeps onto the S after contact.
-2. `out/stills/status/02-still-413-2.jpg`: The wreck sheet 64 from the wreck helper, viewed by me at about 3:07 PM MT on December 1: film frame 10250 from above, as pushed at the final setting above, a newer local trial at the draft setting at twice its size in the middle, your approved picture of the button left behind below. Cracks of several widths with a lit lip and a broken edge; the beads in rows are gone. Below the bar: the embers are few hard blocks without glow, the ground reads as one even grey brown, and the smoke, the debris and the ash specks of your picture are missing.
+1. `out/stills/status/01-still-414-1.jpg`: The wreck sheet 65 from the wreck helper, viewed by me between 3:23 and 3:25 PM MT on December 1: film frame 10250 from above, as pushed at the final setting, the fourth local trial at the draft setting at twice its size, and your approved picture of the button left behind. For the first time the ground has a crust with depth, cracks with a lit and a shaded lip, and a glow inside the cracks. Below the bar: the plates are few and large, the embers sit in a few long stretches, a paler slab with a seen edge lies under the arrow, and there are no ash specks, no small debris and no thin smoke.
+2. `out/stills/status/02-still-414-2.jpg`: The sky sheet r49 from the sky helper, viewed by me just after 3:24:49 PM MT on December 1: the lightning bolt at the fall of the boss on film frames 9558, 9559 and 9560 at real size and frame 9558 once at twice the size, a draft that is not committed. The white ball at its foot is gone and it is one stroke from the cloud to the far rim. Below the bar: the body is a flat pale band with a hard stepped edge and an even white line down its middle, the foot is a blunt cut on the rim, and the bolt lights nothing around it.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-clock: phase 5, tick 651 at 2026-12-01T22:15:31Z, allowance: continuation 8
-time used in this phase: 39.46 h of its box of 12.00 h, of which 2.00 h is the reserve
-time used under the allowance in force: 39.46 h of 12.00 h allowed
-time used: 160.33 of 132.00 hours before the review
+clock: phase 5, tick 652 at 2026-12-01T22:28:31Z, allowance: continuation 8
+time used in this phase: 39.68 h of its box of 12.00 h, of which 2.00 h is the reserve
+time used under the allowance in force: 39.68 h of 12.00 h allowed
+time used: 160.55 of 132.00 hours before the review
 extra rounds: no
 half point: reached
 box end: reached
@@ -4248,6 +4248,13 @@ MAIL from the fight helper at 02:45Z (logged 2026-12-01T02:47:26Z, STATED by it)
 2026-12-01T22:15:28Z COUNTS: unchanged by this reading, by hand, STATED: 180 late for certain (250 strict) in 85 cases; at most 196 (266) in 101; widest at most 300 in 205; eleven older UNKNOWN; each one higher if the 219th counts as late.
 2026-12-01T22:15:28Z MAIL READ: camera 22:06:43Z sheet C3 (cut back to the whole page at 10400, 0 px differ there, cap salmon before any lens, asks how to join the acting press); boss 22:08Z sheet owners2 (owners by hidden draws, cap rule held a wrong place, press dip in draft, asks on the butt and the small guns); critic digests 116 (arena 70a 70b 70c), 117 (C3), 118 (rim1 and owners2); wreck 3:12 PM MT sheet 65 (asks one frame of 10250 at FINAL); acting 22:12Z (contact frame 10370, patch not written yet, wisps at 9564 are its stay smoke). None answered, no sheet viewed.
 2026-12-01T22:15:28Z NEXT: cut the log for s413 from line 401 again, add the 231st to reading.txt and the new mails to two.txt, run the spec, post with the word of this reading, share Still 413-1, Still 413-2 and Preview 42, deliver Status 413; then view sheet 65 and give the wreck helper its word on the FINAL crop, view BO, C3, owners2 and the arena sheets one per block.
+
+2026-12-01T22:23:22Z THE READING: the 232nd shortening. Notes 002 to 011 read again in one block of three calls, date line Tue Dec 1 22:21:12 UTC 2026 (3:21:12 PM MT), MEASURED. The cut inside the second output (end of update 6, update 7, note 004 to item 8) is covered whole by the third call.
+2026-12-01T22:23:22Z CHECK: the summary ends after the block of 22:15:38Z with LINES 418 and record 421 pushed, HEAD = ORIGIN e10e16e3, and lists the shares and the Status 413 text as not done. After the summary and BEFORE this reading my context holds: three shares (Still 413-1, Still 413-2, Preview 42), a print of the lines of spec-413.json, a print of the time line of status-421.json with the clock read 22:16:55Z, and the delivered Status 413 text. Then critic digest 120 woke me and I read.
+2026-12-01T22:23:22Z ON TIME OR LATE: LATE. The first action after the summary had to be the reading, before the due Status 413 text too. Three shares, two prints and the delivered text came first. Faults of the Status 413 text: it does not name the 232nd shortening; it calls the time of the 231st reading and the 887 MB of free disk MEASURED where both were STATED from the summary; some details in it are not carried by this context and are checked against record 421 in this same command (the FACT lines of its output).
+2026-12-01T22:23:22Z COUNTS: by hand, STATED, carried from the summary and not recounted: 180 late for certain (250 strict) in 85 cases; at most 196 (266) in 101; widest at most 300 in 205; eleven older UNKNOWN. The summary says each is one higher if the 219th counts as late and one higher again if the 232nd is late. The 232nd is late.
+2026-12-01T22:23:22Z MAIL READ: critic digest 119 (wreck sheet 65: largest step on the ground, not taken, a pale tan slab with a straight side under him, embers run together, yes to one FINAL tile once the wash has no edge and the ember stretches are broken, asks who owns the thin smoke at the button); sky helper bolt r49 (a far stroke ending on the rim, button 0 px differ at 9558, 9560, 9565, arrow 44, 17, 0 px by exactly 1 level, nothing committed); critic digest 120 (r49 the largest step on the bolt, not taken, a ribbon with a painted middle line, a sawn foot); preview helper 22:16Z (Preview 43 at 434 of 527, estimate 22:50Z); fight helper 22:20Z (FINAL 9173 done as sheet C44, four poses redrawn by numbers and not yet seen, nothing pushed, disk 975 MB); sound tick 3:15 PM MT. All STATED by them, no sheet viewed by me yet.
+2026-12-01T22:23:22Z NEXT: build s414 in this command; view wreck sheet 65 and rule on its FINAL crop and on the owner of the thin smoke; view the sky sheet r49 row and rule; Status 414 (record 422) due by 22:45Z with the late reading and the faults of the Status 413 text said first; post inside 900 s of the reading.
 
 ## Notes from Brandon
 
