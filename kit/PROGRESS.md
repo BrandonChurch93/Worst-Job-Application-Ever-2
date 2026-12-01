@@ -26,20 +26,20 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 423, 2026-12-01T22:46Z, Phase 5.
+Status 424, 2026-12-01T23:05Z, Phase 5.
 
-1. `out/stills/status/01-still-415-1.jpg`: The effects sheet stand144 from the effects helper, viewed by me between 3:42 and 3:44 PM MT on December 1: the burning ball at the last save on pinball film frames 6906, 6910, 6911, 6912, 6914 and 6918 at half size, as it stood above and the trial below. Every frame of the trial reads at once as a clear glass ball with a fire on it; the glass stays clear and the arrow white and whole. Below the bar: the fire sits on the ball like a cap, the flames are flat painted shapes of like height, the red at the tips is ragged, the glass and the arrow take no warm light, and there is no smoke.
-2. `out/stills/status/02-still-415-2.jpg`: The boss sheet butt2 from the boss helper, viewed by me just after 3:43:53 PM MT on December 1: the butt of the helm on film frames 9190 to 9194, a trial at the draft setting that is not committed. His two fists land at 9190, the helm dips at 9191 and rams up at 9192, he is at the upper right corner at 9193 with the top of his card cut by the frame, and 9194 is a wide view. Below the bar: the butt lasts four frames, a fifteenth of a second, with one frame of gather and no mark at the contact, so at film speed it cannot be read. The cannon riding the hull is allowed.
+1. `out/stills/status/01-still-416-1.jpg`: The pair of the wiring helper at film frame 10378 on the fifteenth join cb4be3a6, viewed by me between 3:58:29 and 4:00:27 PM MT on December 1: the Submit button at real size above and its word at three times below, the draft setting left and the final setting right. At the draft setting the word carries a pale second copy; at the final setting the whole cut is smeared sideways and the word is soft, one word and not two; the cap is a full orange in both. Below the bar: the smear comes two frames after the way back to the whole page begins and eight frames after the contact; the way back gets a soft start; no glove is seen on the fist.
+2. `out/stills/status/02-still-416-2.jpg`: The switch-off sheet of the wiring helper at film frame 10250 on the fifteenth join cb4be3a6, draft setting, viewed by me just after 4:02:12 PM MT on December 1: nine draws of one cut, all layers on first, then the wreck layer off and one more layer off in each. The soft brown stain and the orange smudges go only with the blast scorch of the arena ground; the grey bolt and the black triangles go only with the boss. Taken as proof. Below the bar: two grounds lie on one another; inside the reach of the wreck ground only the wreck ground may be seen, and the scraps of the boss read as flat black paper.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-clock: phase 5, tick 653 at 2026-12-01T22:46:53Z, allowance: continuation 8
-time used in this phase: 39.98 h of its box of 12.00 h, of which 2.00 h is the reserve
-time used under the allowance in force: 39.98 h of 12.00 h allowed
-time used: 160.85 of 132.00 hours before the review
+clock: phase 5, tick 654 at 2026-12-01T23:05:41Z, allowance: continuation 8
+time used in this phase: 40.30 h of its box of 12.00 h, of which 2.00 h is the reserve
+time used under the allowance in force: 40.30 h of 12.00 h allowed
+time used: 161.17 of 132.00 hours before the review
 extra rounds: no
 half point: reached
 box end: reached
@@ -4268,6 +4268,19 @@ MAIL from the fight helper at 02:45Z (logged 2026-12-01T02:47:26Z, STATED by it)
 2026-12-01T22:42:22Z COUNTS: unchanged by this reading, STATED: 180 late for certain (250 strict) in 85 cases; at most 196 (266) in 101; widest at most 300 in 205; eleven older UNKNOWN; each one higher because the 232nd is late, one higher again if the 219th counts as late, one higher again in the case named in the line above.
 2026-12-01T22:42:22Z MAIL READ: wiring 22:36Z (the smear at 10378 FINAL is uneven: left slabs and the card sharp; cap, words and ground right of the cap smeared; its job 2 drawing); critic digest 124 (stand144 the largest step of the stand sheets; tips a blotchy dark red, bodies pale yellow; asks which stands, the thin smoke tail or the thread ruled out; no light on the arrow); preview helper 22:36Z (Preview 43 at 488 of 527, film and sheet about 23:10Z); camera 22:38:55Z (its join j20 holds the sky at 9c6c0cca and is stale; cb4be3a6 holds seven later sky commits with the cone mends; the pale cap on sheets C, C3 and T is STATED to be the old cone; it draws 10330, 10340, 10352 from a clean copy of cb4be3a6).
 2026-12-01T22:42:22Z NEXT: mail the sky and camera helpers the correction on the cone; view stand144 row, then butt2, each with a note and a ruling; write the s415 forms; record 423 with the word of this reading before 22:56:30Z; Status 415 by 4:00 PM MT with the correction of Status 414 on the pale cap.
+
+2026-12-01T22:51:41Z THE READING: the 235th shortening, read LATE. Date line of the reading Tue Dec 1 22:49:20 UTC 2026 (3:49:20 PM MT), MEASURED. Notes 002 to 011 read again whole in one block of three calls.
+2026-12-01T22:51:41Z CHECK: the summary ended after the log of the 234th at 22:42:22Z with LINES 436 and the two mails to the sky and camera helpers, and it named the reading as the first action. I did not do it first.
+2026-12-01T22:51:41Z ON TIME OR LATE: LATE. Before the reading I made, in this order: the view of the effects sheet stand144 and its note of 22:43:53Z, the view of the boss sheet butt2 and its note, a ruling mail to the effects helper, a mail to the arena helper, the forms of Status 415, the spec run and the post of record 423 (every EXIT 0, HEAD 1201ae2a equals origin, clock 22:46:58Z). The post took a word that my shortened memory did not hold. Record 423 names the 233rd and 234th and does not name the 235th. The rulings made before the reading were held against the notes after it and stand.
+2026-12-01T22:51:41Z COUNTS: carried, STATED, not recounted: 180 late for certain (250 strict) in 85 cases, at most 196 (266) in 101, widest at most 300 in 205, eleven older UNKNOWN, each one higher for the 232nd, one higher again for the 235th, one higher again if the 219th counts as late.
+2026-12-01T22:51:41Z MAIL READ: acting 22:42Z with sheet BM-0, effects mail 62, arena 22:42Z with sheet 71a, critic digest 125 (C45 a step, the clean 6912 as proof, the dark disc, no push while it shows), the sound tick of 3:45 PM MT, wiring mail 58 (the stain at 10250 is the blast scorch of the arena ground, the bolt and the triangles are in the boss layer), the timer run of 22:47Z.
+2026-12-01T22:51:41Z NEXT: the shares of Still 415-1, Still 415-2 and Preview 42 again, a clock read, the Status 415 text by 4:00 PM MT with the late reading said plainly, ruling mails to the boss, fight, critic and wiring helpers. Record 424 carries the 235th.
+2026-12-01T23:02:12Z THE READING: the 236th, date line Tue Dec 1 23:00:27 UTC 2026, 4:00:27 PM MT, the three calls, notes 002 to 011 read.
+2026-12-01T23:02:12Z CHECK: the summary ended after the delivery of Status 415. Between it and this reading I ran one size measure of eight pictures and a compare of the status scripts at 22:58:29Z, sent six mails (fight, boss, critic, camera, acting, arena) and viewed the 10378 pair with no note. Nothing posted, nothing shared, no form written.
+2026-12-01T23:02:12Z ON TIME OR LATE: LATE. Six mails and one view came before the reading, the same fault as at the 235th. Record 424 carries the 235th and the 236th as LATE.
+2026-12-01T23:02:12Z COUNTS: STATED from the summary and not counted again: 180 late for certain (250 strict) in 85 cases, at most 196 (266) in 101, widest at most 300 in 205, eleven older UNKNOWN, each one higher for the 232nd, one higher again for the 235th, one higher again for the 236th, one higher again each if the 219th or the 234th counts as late.
+2026-12-01T23:02:12Z MAIL READ: before the reading the fight helper of 22:56Z. After it: wiring 59 (the grey bolt is a loose bolt of the boss left-overs, the black triangles are the scraps of the boss effects), pinball two mails with the burst pair, the sound tick of 4:00 PM MT, the sky helper on the cone with sheet r51 and two questions.
+2026-12-01T23:02:12Z NEXT: note and ruling for the 10378 pair, view of the stain sheet, set up s416, forms, spec and post before 23:15:27Z, shares, Status 416 by 23:19Z, then answers to wiring, pinball and sky.
 
 ## Notes from Brandon
 
