@@ -64,8 +64,9 @@ export const LAVA = {
     // how bright; it is drawn after the dust and added to the picture, so that it shows through its own dust from any lens: a ring
     // with a front, not a bank of dust (the Builder, 5:51 PM MT). `tear`: see where the ring rides the slabs.
     wave: { out: 1.9, crest: 150, trail: 60, back: 0.24, puff: [44, 84] as readonly [number, number], squat: 0.5, wall: [38, 92] as readonly [number, number], skirt: 0.4, dust: 0.95, lip: [16, 30] as readonly [number, number], lipGlow: 0.9, tear: 6, band: 130, thins: 0.62, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
-    // tail: the most a thrown drop is drawn out along its flight, in radii: a round head with a short tail, never a streak.
-    tail: 3.2
+    // tail: the most the head of a thrown drop is drawn out along its flight, in radii: a round head (its soft tail is drawn behind
+    // it in the drop's stuff), never a streak and never a leaf.
+    tail: 1.4
   },
   // The widest a spill reaches past the lip of a seam.
   // Round one: the seams come to glow over so many seconds from the cue the boss has formed at; after the crack the first
@@ -87,8 +88,8 @@ export const LAVA = {
     rise: 0.22, fall: 0.7, gravity: 1700, blobs: 110, clots: 0.34, rounds: 3, smoke: 18, smokeLife: 3.2, crown: 0.72,
     // drop: the radius of the fine spray and of a clot in a jet 400 px tall, px [least, more]; a taller jet throws bigger ones.
     spray: [1.3, 3.2], clot: [3.6, 6.0], dropsAt: 400,
-    // strand: what is thrown is drawn as a strand along its flight: its width as a share of its radius, its length in radii at rest, and the speed (px a second) that adds one radius of length to spray and to a clot.
-    strand: [0.8, 1.3, 150, 210] as readonly number[],
+    // strand: what is thrown is a round drop drawn out a little along its flight: its width as a share of its radius, its length in radii at rest, and the speed (px a second) that adds one radius of length to spray and to a clot; never longer than `answer.tail`.
+    strand: [0.9, 0.95, 1100, 1500] as readonly number[],
     // smokeEarly: above 1 the puffs of a jet crowd toward its start. pool: the round at the foot of a slam's or a split's jet, its radius in jet widths, its spill as a share of the jet's height and at most in px.
     smokeEarly: 1.8, pool: [2.2, 0.24, 90] as readonly number[],
     // A pool sits in a hole of the floor this deep, px: its far wall shows, lit from below.
@@ -1162,10 +1163,10 @@ function dropStuff(): THREE.MeshBasicMaterial {
   m.onBeforeCompile = (shader) => {
     // A drop of liquid: a round head, and behind it a short tail that narrows a little and fades out. Its head is whole and round (it
     // is not drawn to a point from its front), its outline is soft, and its middle is yellow, never white.
-    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + JET_FOOT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\t{\n\t\tvec4 dropMid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n\t\tfloat dropShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz ) * projectionMatrix[ 1 ][ 1 ] / max( - dropMid.z / dropMid.w, 1e-3 ) : 0.0;\n\t\tvDropNear = ( 1.0 - smoothstep( ${DROP_NEAR[0].toFixed(4)}, ${DROP_NEAR[1].toFixed(4)}, dropShare ) ) * footKeep();\n\t}\n` + '\ttransformed.xy *= mix( 0.3, 1.0, smoothstep( -0.8, 0.1, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 1.8;\n\tvDropTail = smoothstep( -1.0, 0.05, position.z );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
+    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + JET_FOOT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\t{\n\t\tvec4 dropMid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n\t\tfloat dropShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz ) * projectionMatrix[ 1 ][ 1 ] / max( - dropMid.z / dropMid.w, 1e-3 ) : 0.0;\n\t\tvDropNear = ( 1.0 - smoothstep( ${DROP_NEAR[0].toFixed(4)}, ${DROP_NEAR[1].toFixed(4)}, dropShare ) ) * footKeep();\n\t}\n` + '\ttransformed.xy *= mix( 0.22, 1.0, smoothstep( -0.9, 0.0, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 2.3;\n\tvDropTail = smoothstep( -0.95, 0.0, position.z );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
     shader.fragmentShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vDropTail * vDropNear * smoothstep( 0.04, 0.5, vDropFace );\n\tif ( diffuseColor.a < 0.004 ) discard;\n\tdiffuseColor.rgb *= vec3( 0.6, 0.42, 0.3 ) + vec3( 0.5 ) * pow( vDropFace, 2.0 );')
   }
-  m.customProgramCacheKey = () => 'lava-drop-5'
+  m.customProgramCacheKey = () => 'lava-drop-6'
   return m
 }
 
@@ -1964,8 +1965,8 @@ export function makeLava(seed: number): Lava {
             const speed = ahead.length() / dt
             turn.setFromUnitVectors(zAxis, ahead.normalize())
             const r = th.r * (1 - 0.35 * clamp01(age / th.air))
-            // Liquid in flight: a thin strand drawn out along its arc while it is fast, a small bead at the top of the arc.
-            size.set(r * LAVA.geyser.strand[0], r * LAVA.geyser.strand[0], r * (LAVA.geyser.strand[1] + speed / (th.clot ? LAVA.geyser.strand[3] : LAVA.geyser.strand[2])))
+            // Liquid in flight: a round drop, drawn out a little along its arc while it is fast, a bead at the top of the arc.
+            size.set(r * LAVA.geyser.strand[0], r * LAVA.geyser.strand[0], r * Math.min(LAVA.answer.tail, LAVA.geyser.strand[1] + speed / (th.clot ? LAVA.geyser.strand[3] : LAVA.geyser.strand[2])))
             m4.compose(at, turn, size)
             blobs.setMatrixAt(n, m4)
             // White-yellow as it leaves, orange in flight, dark red before it lands.
