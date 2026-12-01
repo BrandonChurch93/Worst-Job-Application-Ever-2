@@ -32,7 +32,7 @@ export const SLAM = { rear: 12, ring: 6, crater: 52, reach: 190, apart: 80 } as 
 export const THROW = { pane: 0, y: 527, pillar: 18, near: 290 } as const
 export const STRUCK = { dent: 100 } as const
 export const FELL = { x: 829, y: 544, r: 65 } as const
-export const BARREL = { shearAt: CUE.FALL + 4, landAt: CUE.DOWN - 3, blend: 8, ahead: 40, mount: 159, land: [1196, 427], rest: [1260, 400], yaw: -0.35, swing: 0.25, low: 30, high: 190, hop: 40, hops: 14, skid: 30, turns: 1, rock: 0.18, nose: 0.034, roll: 0.6, half: 220, wide: 30, mark: 26, sparks: [0.9, 0.7, 0.35] } as const
+export const BARREL = { shearAt: CUE.FALL + 4, landAt: CUE.DOWN - 3, blend: 8, ahead: 40, mount: 159, land: [1196, 427], rest: [1260, 400], yaw: -0.35, swing: 0.25, low: 30, high: 190, hop: 40, hops: 14, skid: 30, turns: 1, rock: 0.18, nose: 0.034, roll: 0.6, half: 220, wide: 30, mark: 26, sparks: [0.9, 0.7, 0.35], blown: { at: CUE.FIRE + 16, frames: 54, by: [814, -741], high: 520, low: -320, turns: 2.25, yaw: 1.2, roll: 8 } } as const
 export const SPLIT = { x: 392, y: 451, gun: 0, land: 2, step: 62, pit: 26, hit: 1.6, edge: 24, fire: 1, grow: 4 } as const
 export const SPLIT_AT = CUE.ROUND2 + SPLIT.fire + SPLIT.grow
 
