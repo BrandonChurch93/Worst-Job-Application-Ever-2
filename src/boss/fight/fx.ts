@@ -9,7 +9,7 @@ const FX = {
   hits: 8,
   // A ball: three cards from head to tail; the head's size in ball radii, the tail's share of it; the burst when it lands.
   head: 3.2, tail: 0.55, burst: 2.4,
-  // A flash: how many radii wide on the contact frame and how fast it dies (per frame); the ring: how far it has gone at each age, in radii, and how thin it is.
+  // A blast's flash: how many radii wide on the contact frame and how fast it dies (per frame); the ring: how far it has gone at each age, in radii, and how thin it is.
   // The flash is small, a star behind the fist; the ring is no drawn hoop but a soft swell of light that widens and fades (`thin` is the half width of its soft band, in card radii).
   // `back`: the flash and the swell stand this many px behind the contact as the lens sees it, so that the limb that lands is drawn dark and whole against them.
   back: 22,
@@ -121,10 +121,12 @@ export function makeFightFx(): FightFx {
         }
       })
       fx.hits.slice(-FX.hits).forEach((h, n) => {
+        // A fist or a shoe: the star behind it on the contact frame, its own width, and nothing after.
+        if (h.limb) { set(flashes[n]!, h.x, h.y, h.z, h.r * 2, FX.power); return }
         const flash = Math.max(0, 1 - h.age * FX.die)
         if (flash > 0) set(flashes[n]!, h.x, h.y, h.z, h.r * FX.flash * (0.7 + 0.3 * flash), FX.power * flash)
         const ring = rings[n]!
-        // The ring runs its whole way out in the hit's own life, short or long.
+        // The ring runs its whole way out in the hit's own life.
         const at = FX.ring[Math.min(FX.ring.length - 1, Math.max(0, Math.floor((h.age * FX.ring.length) / h.life)))]!
         set(ring, h.x, h.y, h.z, h.r * 2 * 2, FX.power * FX.swell * Math.max(0, 1 - h.age / h.life))
         ring.material.uniforms.uAt!.value = at / 2
