@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { RealContext } from '../../../real/types'
 import { zoneAt } from '../../draw'
 import { BALL, table } from '../../layout'
-import { HELD, TAILS, TRAIL, waveAt } from '../../show'
+import { HELD, TAILS, TRAIL, TRAIL_FILM, waveAt } from '../../show'
 import { local, localBalls, type Zone } from '../zone'
 
 // What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins; `round` is how many sides the ring of the held instant has. Across its width the ring's light rises from nothing at the inner side to its most at `ringPeak` of the way out, in `ringSteps` steps, and falls to nothing at the outer side in as many, level at both ends and at the top of each (`eased`), so it has no edge and no sharp crest; it is white where it is strongest and the pale blue elsewhere. Round its turn its strength is uneven: each pair of `ringWaves` is how many times a wave goes round and where it begins, in turns, and the weakest place has `ringLow` of the strongest. The ring does not tell the lens its distance: the lens spreads it by what lies behind it, which keeps it soft. `foot` and `pull`: a point of a ring of light round the ball that would lie lower than `foot` balls over the ball's foot is moved toward the camera's eye until it lies that high, at most `pull` of the way, so the floor does not cut it and a thing in front of the ball hides it. `nowhere`: where the ball with the arrow is taken to stand when no shape tells its place, in page pixels on each axis.
@@ -182,7 +182,8 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
     const t = ctx.byId.get(n === 0 ? 'show.trail' : `show.trail.${n}`)
     if (!(t && t.v && t.v.length >= 6 && eye && zoneAt(t.y) === z.id)) continue
     const most = n === 0 ? SHOW.pieces : Math.min(k + TAILS.pieces, SHOW.pieces + TAILS.pieces * TAILS.most)
-    const [from, to, broad] = n === 0 ? [TAIL, WHITE, TRAIL.wide] : [TAILS.tail as [number, number, number], TAILS.white as [number, number, number], TAILS.wide]
+    const thin = n === 0 && ctx.byId.get('fx.hero')?.v?.[6] === 1
+    const [from, to, broad] = thin ? [TAIL.map((v) => v * TRAIL_FILM.light), TAIL.map((v, i) => (v + (WHITE[i]! - v) * TRAIL_FILM.white) * TRAIL_FILM.light), TRAIL.wide * TRAIL_FILM.wide] : n === 0 ? [TAIL, WHITE, TRAIL.wide] : [TAILS.tail as [number, number, number], TAILS.white as [number, number, number], TAILS.wide]
     const pieces = n === 0 ? SHOW.pieces : TAILS.pieces
     const pts: [number, number, number][] = []
     for (let i = 0; i + 3 <= t.v.length; i += 3) pts.push(local(z, t.v[i]!, t.v[i + 1]!, t.v[i + 2]!))

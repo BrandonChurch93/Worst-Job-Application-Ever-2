@@ -3,8 +3,9 @@
 import type { Shape } from '../../stage/types'
 import { stepHz } from '../../config'
 import { APRON_Y, BALL, floorZ, table, tierAt, TIER_Y, W } from '../../table/layout'
-import { BLACKOUT, CALM, chance, COMET, CUP, FIRE, SCORCH, SMOULDER, STEAM, STORM, TOWN, TRACK, TRAIL, WORKS } from '../../table/pinfx'
+import { BLACKOUT, CALM, chance, CHAR, COMET, CUP, FIRE, RIDE, SCORCH, SMOULDER, STEAM, STORM, TOWN, TRACK, TRAIL, WORKS } from '../../table/pinfx'
 import list from './film-events.json'
+import { CUPS as CUPS_HOP } from './storm'
 
 export interface SceneEvent { frame: number; second: number; kind: string; event?: string; id?: string; ball: number; hard?: number; loot?: number; x?: number; y?: number; tier?: number }
 export const EVENTS: SceneEvent[] = (list as { events: SceneEvent[] }).events
@@ -271,6 +272,9 @@ const STEAMS = EVENTS.filter((e) => e.kind === STEAM.at)
 // How much the clear ball's fire is taken down as it comes to a stand: 0 to 1 over `CALM.before` film frames, ending `CALM.full` frames ahead of each event `CALM.at`, held `CALM.hold` frames after it.
 const CALMS = EVENTS.filter((e) => e.kind === CALM.at).map((e) => e.second)
 export const calmAt = (time: number): number => CALMS.reduce((most, c) => Math.max(most, time > c + CALM.hold / 60 ? 0 : Math.max(0, Math.min(1, 1 - (c - CALM.full / 60 - time) / (CALM.before / 60)))), 0)
+// How much the clear ball's fire is one body of flame on the wire: 1 from each event `RIDE.from` of the clear ball to the next event `RIDE.to` after it, eased in and out over `RIDE.ease` seconds.
+const RIDES = EVENTS.filter((e) => e.kind === RIDE.from && e.ball === 0).map((e) => [e.second, EVENTS.find((x) => x.kind === RIDE.to && x.ball === 0 && x.second > e.second)?.second ?? e.second])
+export const rideAt = (time: number): number => RIDES.reduce((most, r) => Math.max(most, Math.max(0, Math.min(1, (time - r[0]!) / RIDE.ease, (r[1]! - time) / RIDE.ease))), 0)
 
 const mark = (id: string, x: number, y: number, z: number, v: number[]): Shape => ({ id, part: 'table-lights', kind: 'box', x: x * BALL, y: y * BALL, w: 0, h: 0, z0: z * BALL, z1: z * BALL, tone: 'light', v })
 const floorAt = (y: number): number => floorZ(tierAt(clampY(y)))
@@ -303,13 +307,19 @@ function beats(out: Shape[], time: number): void {
   }
   const calm = calmAt(time)
   if (calm > 0) out.push(mark('pinfx.calm', 0, TIER_Y[0]!, 0, [calm]))
+  const ride = rideAt(time)
+  if (ride > 0) out.push(mark('pinfx.ride', 0, TIER_Y[0]!, 0, [ride]))
   for (const d of DARKS) {
     const age = time - d[0]!
     if (age >= 0 && age < BLACKOUT.sparkLife * 1.5) out.push(mark(`pinfx.sparks.${d[4]!}`, d[2]!, clampY(d[3]!), floorAt(d[3]!), [age, d[4]!]))
   }
   STEAMS.forEach((e, i) => {
     const age = time - e.second
-    if (age >= 0 && age < STEAM.seconds && e.x !== undefined && e.y !== undefined) out.push(mark(`pinfx.steam.${i}`, e.x, clampY(e.y), floorAt(e.y), [age, i]))
+    if (age < 0 || age >= STEAM.seconds || e.x === undefined || e.y === undefined) return
+    // The fire blows it away: from the first event `clear` after it the steam thins to `left` of itself within `clearSeconds`.
+    const blown = EVENTS.find((x) => x.kind === STEAM.clear && x.second >= e.second)
+    const thin = blown && time > blown.second ? Math.max(STEAM.left, 1 - (time - blown.second) / STEAM.clearSeconds) : 1
+    out.push(mark(`pinfx.steam.${i}`, e.x, clampY(e.y), floorAt(e.y), [age, i, thin]))
   })
   if (STORMED) {
     const [from, to, x, y] = STORMED as [number, number, number, number]
@@ -327,7 +337,7 @@ function beats(out: Shape[], time: number): void {
       const age = time - c[0]!
       if (age < 0 || age >= CUP.life) continue
       const cup = CUPS[c[1]!]!
-      out.push(mark(`pinfx.cup.${c[5]!}`, cup.c[0], cup.c[1], floorZ(cup.tier), [age, c[5]!, c[2]!, c[3]!, c[4]!, cup.r]))
+      out.push(mark(`pinfx.cup.${c[5]!}`, cup.c[0], cup.c[1], floorZ(cup.tier), [age, c[5]!, c[2]!, c[3]!, c[4]!, cup.r, CUPS_HOP.hop, CUPS_HOP.up]))
     }
   }
   for (const [from, to, m] of TOWNS) {
@@ -335,7 +345,7 @@ function beats(out: Shape[], time: number): void {
     const level = Math.min(1, (time - from!) / TOWN.rise) * (time <= to! ? 1 : Math.max(0, 1 - (time - to!) / TOWN.die))
     const model = table.models[m!]!
     const [x, y, w, h] = model.box
-    out.push({ id: `pinfx.roof.${m!}`, part: 'table-lights', kind: 'box', x: (x + w / 2) * BALL, y: (y + h / 2) * BALL, w: 0, h: 0, z0: (floorZ(model.tier) + (model.base ?? 0) + model.h) * BALL, z1: 0, tone: 'light', v: [level, m!, time, time - from!, w * BALL, h * BALL, Math.min(TOWN.most, model.h * TOWN.tall) * BALL, model.round ? 1 : 0, time > to! ? 1 : 0] })
+    out.push({ id: `pinfx.roof.${m!}`, part: 'table-lights', kind: 'box', x: (x + w / 2) * BALL, y: (y + h / 2) * BALL, w: 0, h: 0, z0: (floorZ(model.tier) + (model.base ?? 0) + model.h) * BALL, z1: 0, tone: 'light', v: [level, m!, time, time - from!, w * BALL, h * BALL, Math.min(TOWN.most, model.h * TOWN.tall) * BALL, model.round ? 1 : 0, time > to! ? 1 : 0, 1 + CHAR.on.indexOf(model.id)] })
   }
   for (const w of WORKED) {
     const age = time - w[0]! + (w[6] ? 0 : 0)

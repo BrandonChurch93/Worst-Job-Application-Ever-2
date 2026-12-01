@@ -10,7 +10,24 @@ const beats = config.film.beats.filter((b) => b.unit === 'pinball')
 // Before that change main gave a78db9db, 67595780, 53b15e3d, 92be0fa4, 28fb4385, d8bd0843, bde2c563, 053aaa9a, 5600a8f9, 1900be91, 84a92fe6, c836ba9e, baedfda5, 61fc457c, and this file's own branch gave the same.
 // The fall down the feed tube of round 25 (pipeline/phase5/polish-port2.md) changes the second and the third, 8af59575 and 7d7bc7da before it: the ball and the view at 6 s are the ones of before, the arrow's turn in the ball is 5e-10 rad off, and at 9 s one number of the arrow's pose is 1e-16 off. From step 2195 (9.15 s) on the state is the state of before.
 // The sixth, seventh and eighth (18, 21 and 24 s) were f235b7d4, f676307c, f011e14b until agent/polish-lamps: at those moments a ball is in reach of a window and the state holds that window's count. With the count left out the state of every frame is as it was (tests/polish-lamps.test.ts).
-const MAIN = ['0c82370c', '6474d7b7', 'fddf8dcb', '77214010', 'e0b7e202', '4acc54a8', '85a3ce9d', 'f41fb4a3', 'cf7273b2', '2421286f', '0856a0ca', '7914be42', '0115b4a3', '480380c9']
+// The sixth and the twelfth (18 and 36 s) were 4acc54a8 and e4c14da4 until the limiter on a window's rise (the commit after 80ef3d6c on agent/c8s-pinball): a window is lit at both moments and the state now holds the limiter's memory of it, `lit`.
+// The tenth (30 s) was 420eefd8 until the film's rail camera followed the ball on the straight run into the coil (3dd83a62 on agent/c8s-pinball): the arrow turns its face to the lens, so its saved turn differs on film frames 6532 to 6599 and nowhere else.
+// The tenth was 373909b4 until the film's rail camera went over to the coil's camera in one ease and the cut onto the rail came two frames later (1ad5fb4b on agent/c8s-pinball): the same cause, the arrow's saved turn toward the lens, on the same film frames 6532 to 6599.
+// The tenth was cceefd36 until the film's view of the firehouse moved with the ball (b54881a7 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6496 to 6599 and nowhere else.
+// All 14 were 0c82370c, 6474d7b7, fddf8dcb, 77214010, e0b7e202, ee08f02d, 85a3ce9d, a4551791, 44f414bd, f6c64de4, f924ac3f, 76098653, 2e84ac2e, ee4ef3d0 until the effects helper's saved state `pfx` was left out of what is folded (`told` below): it differed on 2519 of the film's 2520 frames between agent/c8s-pinball and the ninth join (6fbdb53f) and nothing else did, so the join was red. These 14 are the same on both trees. `pfx` is pinned over the same 2520 film frames by tests/pinfx.test.ts, 'the saved state of the effects', 'is the same at every film frame of the pinball scene when the take is replayed'.
+const MAIN = ['6f8a8e0d', 'de8e632d', 'ff8c7714', '6837ca64', 'e3fbcac3', '6dc5a3e6', 'bf7c68b9', '183c6ab3', 'e766502b', '536843c0', '74dd71d5', 'bbba1889', '7dfe76e8', '012a7baa']
+// What `Stage.hash` folds (page, cursor, step, index, phase), folded the same way, without `pfx`: that is the effects helper's own saved state, which his own tests pin, and it changes with his work.
+const told = (stage: Stage): string => {
+  const saved = stage['save']() as { page: { s: Record<string, unknown> }; cursor: unknown; step: number; index: number; phase: string }
+  const { pfx: _effects, ...rest } = saved.page.s
+  const text = JSON.stringify({ page: { ...saved.page, s: rest }, cursor: saved.cursor, step: saved.step, index: saved.index, phase: saved.phase })
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0).toString(16).padStart(8, '0')
+}
 const DEG = Math.PI / 180
 const bat = table.flippers.find((f) => f.tier === 1 && f.side === 'right')!
 const onBat = (along: number): [number, number] => {
@@ -39,7 +56,7 @@ describe('the ball off a visitor\'s flipper', () => {
     const seen: string[] = []
     for (let k = 0; k < 168 && !s.finished; k++) {
       s.advance(60)
-      if (k % 12 === 11) seen.push(s.hash())
+      if (k % 12 === 11) seen.push(told(s))
     }
     if (process.env.BALL_WAS) console.log('MAIN', JSON.stringify(seen))
     expect(seen).toEqual(MAIN)

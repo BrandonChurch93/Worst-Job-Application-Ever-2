@@ -42,14 +42,20 @@ const SHADOW_PLANE = 3.4
 // It was 48172ab9aec72201 until the trial joined agent/b-shred-fall (b97a3d5b): the rule that keeps the nervous arrow's swallow off its face now also acts on the arrow inside the ball, on 110 film frames of the pinball page between 4837 and 6893; the lamps do not move. Written at the join by the Builder from the whole suite's received value (20:53Z, November 29).
 // It was 4cca4cff87f9f411 until order P1 gave the ball another path in the Office frenzy (film 20.2 to 22.5 s of the pinball unit, and the state that follows until 32 s); the lamps' rule is as it was. Written by the pinball helper from `LAMPS_WAS=1` on the merged tree.
 // It was 1b8b0df60921384c until change 002 gave the film its new take (the storm of four on routes, the riot of six and the save, rulings S1 and of 15:54:43Z); the lamps' rule is as it was. Written by the pinball helper from `LAMPS_WAS=1`.
-const STATE = '010d3ca306d0513d'
+// Was b2b2bca89d4aed85 until the film's rail camera followed the ball on the straight run into the coil (3dd83a62 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6532 to 6599, nothing else in the state does.
+// Was 42cba46d4994151d until the film's rail camera went over to the coil's camera in one ease and the cut onto the rail came two frames later (1ad5fb4b on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6532 to 6599, nothing else in the state does.
+// Was 344aa89ef447b34f until the film's view of the firehouse moved with the ball (b54881a7 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6496 to 6599, nothing else in the state does.
+// Was e2affca6b8559791 until the film's view of the storm went with the ball where it is (8468b114 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6121 to 6181, nothing else in the state does.
+// Was f0427d11601783a2 until the effects helper's saved state `pfx` was left out of the pin: it differed on 2519 of the film's 2520 frames between agent/c8s-pinball and the ninth join (6fbdb53f) and nothing else did, so the join was red. This value is the same on both trees. `pfx` is pinned over the same 2520 film frames by tests/pinfx.test.ts, 'the saved state of the effects', 'is the same at every film frame of the pinball scene when the take is replayed'.
+// Was 39d1b718901c8081 until, in the storm only, the arrow's face turned no further than 30 degrees from the lens after a strike (the Builder's 22:08Z and 23:00Z word): the arrow's saved turn (cursor and s.face) differs on the 61 film frames 6121 to 6181, the machine on no frame, nothing else in the state does. The storm's lens is as before in this value.
+const STATE = 'fcd192968057b8ff'
 const FIRST = 4020
 const FRAMES = 2520
 const STEP = 1 / 240
 // The film frames on which some window has a ball in reach: the only frames of the film whose pictures differ from 308e96a1.
-const CHANGED = 613
+const CHANGED = 614
 // The same frames as runs, first and last of each.
-const RANGES: number[][] = [[4921, 4953], [4983, 4992], [5061, 5191], [5219, 5232], [5260, 5316], [5321, 5345], [5347, 5359], [5361, 5367], [5386, 5392], [5406, 5417], [5429, 5447], [5486, 5488], [5508, 5510], [5529, 5536], [5591, 5598], [5621, 5629], [5640, 5641], [5660, 5668], [5684, 5691], [5713, 5717], [5736, 5739], [5763, 5766], [5864, 5869], [5888, 5899], [5917, 5935], [5941, 5948], [5952, 5972], [5977, 5978], [5999, 6002], [6006, 6011], [6021, 6025], [6030, 6037], [6039, 6052], [6055, 6080], [6083, 6094], [6111, 6117], [6120, 6131], [6138, 6145], [6152, 6182], [6200, 6201], [6219, 6220], [6237, 6241], [6243, 6247], [6268, 6274]]
+const RANGES: number[][] = [[4921, 4953], [4983, 4992], [5061, 5191], [5219, 5232], [5260, 5316], [5321, 5345], [5347, 5359], [5361, 5367], [5387, 5391], [5403, 5416], [5428, 5447], [5486, 5488], [5508, 5510], [5529, 5536], [5591, 5598], [5621, 5629], [5640, 5641], [5660, 5668], [5684, 5691], [5713, 5717], [5736, 5739], [5763, 5766], [5864, 5869], [5888, 5899], [5917, 5935], [5941, 5948], [5952, 5972], [5977, 5978], [5999, 6002], [6006, 6011], [6021, 6025], [6030, 6037], [6039, 6052], [6055, 6080], [6083, 6094], [6111, 6117], [6120, 6131], [6138, 6145], [6152, 6182], [6200, 6201], [6219, 6220], [6237, 6241], [6243, 6247], [6268, 6274]]
 const context = (list: Shape[]): RealContext => ({ page: 'step3', list, byId: new Map(list.map((s) => [s.id, s])), time: 0, scroll: 0, turning: false, width: 1920, top: 0, tall: 1080, light: () => {} })
 const r6 = (n: number): number => Math.round(n * 1e6) / 1e6
 
@@ -102,7 +108,9 @@ describe('a ball over a window in the floor', () => {
     for (let f = 0; f < FRAMES; f++) {
       fresh.seek(f / 60)
       const saved = fresh['save']() as { page: { s: Record<string, unknown> } }
-      const { over: _count, ...rest } = saved.page.s
+      // `lit` is the memory of the film's limiter on a window's rise (the level each lit window showed on the last four steps). It belongs to the count and is left out with it, so the pin still says the rest of the state is as it was.
+      // `pfx` is the effects helper's own saved state (smoke, steam, fire); his own tests pin it. It is left out so that this pin holds through his changes.
+      const { over: _count, lit: _lit, pfx: _effects, ...rest } = saved.page.s
       h.update(JSON.stringify({ ...saved, page: { ...saved.page, s: rest } }))
     }
     const state = h.digest('hex').slice(0, 16)

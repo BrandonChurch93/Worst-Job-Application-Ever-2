@@ -11,8 +11,6 @@ const CLOSE = ['table-wide', 'table-lobby', 'table-replyall', 'table-fired', 'ta
 // Change 002: with four and six balls on the table a cup or a slingshot is struck every few frames, so the rule is the ruled one: no cut fewer than 6 frames before a hit of the clear ball (a strike of hardness 2 or 3) or one of the named hits.
 const HITS = ['plunger', 'doors-slam', 'scoop-kick', 'flipper-save', 'drain']
 const HARD = /^strike:[^:]+:[23]$/
-// Ruling of 16:33Z, change 002: the storm's view opens on a strike inside its first 4 frames, so the one cut into it, between these film seconds, is left out of the rule.
-const OPENS = [22.7, 22.85]
 const film = (): Stage => new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
 const far = (a: number[], b: number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)
 const beats = config.film.beats.filter((b) => b.unit === 'pinball')
@@ -76,7 +74,7 @@ describe('the cameras of the pinball machine', () => {
     expect(cuts.length).toBeLessThanOrEqual(25)
     const hits = taken.events.filter((e) => HITS.includes(e.name) || HARD.test(e.name))
     expect(hits.length).toBeGreaterThan(8)
-    for (const c of cuts) for (const h of hits) if (h.time >= c && (c < OPENS[0]! || c > OPENS[1]!)) expect(h.time - c, `cut at ${c}, ${h.name} at ${h.time}`).toBeGreaterThanOrEqual(0.1)
+    for (const c of cuts) for (const h of hits) if (h.time >= c) expect(h.time - c, `cut at ${c}, ${h.name} at ${h.time}`).toBeGreaterThanOrEqual(0.1)
   })
 
   it('shakes a little on a hard hit and is under a quarter of that a tenth of a second later, while the lobby view lasts', () => {
