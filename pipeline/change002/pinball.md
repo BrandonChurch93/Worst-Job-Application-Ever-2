@@ -645,3 +645,13 @@ A true fault among the 19: none found.
 - Before the first frenzy at 5916 nothing marks the ball under a tenth: stretches 1, 2, 3 whole, eleven blows.
 - Mailed to the Builder at 10:57Z. The trial of his order 3 is built with the true lamp unless he says the halo.
 - Housekeeping 10:52Z to 10:55Z: df -m / free 8519 MB to 13399 MB, 4880 MB freed (244 directories of draft frames, the two extra working copies /tmp/base-wt and /tmp/wt-burst with the burst trial's edit kept as /tmp/wt-burst.patch on 711a21e6, three clips, 297 old pictures).
+
+## R2-54 The ball's marks as they are, and the trial with the true lamp (11:14Z, nothing committed of the trial)
+
+- Order of the Builder after 10:58Z: one sheet of the ball as it is on 5412, 5500, 5658, 5762, 5786, 5828, 6351, 7045, 7060, and beside 5412, 5500, 5762 a trial with the lamp of the save lit on 5412 to 5531 and 5755 to 5762, film only.
+- Decision: a carrier of its own, the shape `show.lamp`, read by the lights and by the ball beside the sixth number of `fx.hero`, so the stand's shade of the neighbouring lamps (levels.ts reads `fx.hero`) is not switched on. Numbers in a new file `src/pages/step3/lamp.ts` (`FOUND`). Kept as /tmp/lamp-trial-full.patch on bbf1c322, not in any commit.
+- The ball is on the feed rail and moving for most of 5412 to 5529 (about 2.6 px a frame of 1920), so the trial pushes the mark whatever the ball's mode.
+- MEASURED: marks differ from the head on 5412 to 5531 and 5755 to 5762 only; state compare 0 of 2520 frames; tsc prints nothing.
+- MEASURED on the draft picture, share of the ball's inner disc (0.8 of its radius) with every channel over 235, as it is to trial: 5420 0.0 to 2.1; 5440 0.5 to 0.5; 5460 0.7 to 1.5; 5480 1.1 to 17.3; 5500 1.4 to 25.5; 5510 1.3 to 16.1; 5520 0.0 to 31.8; 5530 0.0 to 0.7; 5756 1.4 to 3.3; 5759 1.7 to 4.1 percent. At half strength 5500 still gives 811 of 4445 px against 1078 at full and 38 as it is. So the lamp at full strength breaks the rule on the arrow's face (none over 235) from about 5480 to 5520.
+- Halo band alone on 5762 (dark disc off, lamp off): built as a throwaway edit, rendered, reverted; the tree equals the lamp trial again (cmp).
+- Sheet /tmp/marks-sheet.png, 1500 by 766. Chain and live check not run on the trial.
