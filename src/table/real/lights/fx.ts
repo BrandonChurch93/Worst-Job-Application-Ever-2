@@ -84,22 +84,22 @@ const made = new WeakMap<THREE.Object3D, Fx>()
 const glow = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
 
 // The band of light round the ball and its halo, as one flat ring whose light is in its corners' colours.
-const shell = (halo: number[] = FX.halo): THREE.BufferGeometry => {
+const shell = (halo: number[] = FX.halo, round: number = FX.rimRound, steps: number = FX.haloSteps): THREE.BufferGeometry => {
   const radii: number[] = []
   const levels: number[] = []
-  for (let i = 0; i <= FX.haloSteps; i++) {
-    const u = i / FX.haloSteps
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps
     radii.push(halo[0]! + (FX.rim - FX.rimBand / 2 - halo[0]!) * u)
     levels.push(FX.haloLevel * u * u)
   }
   radii.push(FX.rim)
   levels.push(1)
-  for (let i = FX.haloSteps; i >= 0; i--) {
-    const u = i / FX.haloSteps
+  for (let i = steps; i >= 0; i--) {
+    const u = i / steps
     radii.push(halo[1]! - (halo[1]! - FX.rim - FX.rimBand / 2) * u)
     levels.push(FX.haloLevel * u * u)
   }
-  const g = new THREE.RingGeometry(1, 2, FX.rimRound, radii.length - 1)
+  const g = new THREE.RingGeometry(1, 2, round, radii.length - 1)
   const p = g.getAttribute('position')
   const c = new Float32Array(p.count * 3)
   for (let i = 0; i < p.count; i++) {
@@ -109,7 +109,7 @@ const shell = (halo: number[] = FX.halo): THREE.BufferGeometry => {
     c.set([RIM[0] * levels[n]!, RIM[1] * levels[n]!, RIM[2] * levels[n]!], i * 3)
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3))
-  g.userData.band = [(FX.haloSteps + 1) * (FX.rimRound + 1), FX.rimRound + 1]
+  g.userData.band = [(steps + 1) * (round + 1), round + 1]
   g.userData.levels = levels
   return g
 }
@@ -283,7 +283,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     f.rim.quaternion.copy(turn)
     const thin = thinAt(h.v![4] ?? 0)
     const film = h.v![6] === 1
-    f.rim.geometry = film ? (f.rims[1] ??= shell(FILM_HALO.halo)) : f.rims[0]!
+    f.rim.geometry = film ? (f.rims[1] ??= shell(FILM_HALO.halo, FILM_HALO.round, FILM_HALO.steps)) : f.rims[0]!
     wear(f.rim.geometry, f.rim.geometry.userData.band as number[], FX.rim * BALL, FX.rimBand * BALL, RIM, FX.haloLevel, thin, ctx.time)
     if (film) fade(f.rim.geometry, f.rim.geometry.userData.band as number[], f.rim.geometry.userData.levels as number[], RIM, FX.haloLevel, thin, ctx.time)
     f.rim.children[0]!.visible = thin > 0
