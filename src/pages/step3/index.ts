@@ -177,7 +177,7 @@ const NAMED: Record<string, CameraPose> = {
   'street-low': { ...look('table-save', [MID + VIEWS.low.eye[0]!, Y2 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y2 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]), omit: LAST_OUT }
 }
 const FILM: [number, string, number][] = [
-  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.9, 'table-storm', 0], [21.92, 'street-gate', 0], [22.37, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.095, 'rail', 0],
+  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.9, 'table-storm', 0], [21.92, 'street-gate', 0], [22.5, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.095, 'rail', 0],
   [29.97, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0]
 ]
 const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
@@ -550,8 +550,10 @@ export function makePage(): PageLogic {
     while (i + 1 < FILM.length && time >= FILM[i + 1]![0]) i++
     const own = named(FILM[i]![1])!
     const mv = moveAt(FILM, i, time)
-    const far = mv ? [toWorld(px(MID + mv.move.eye[0]), px(TIER_Y[mv.move.tier]! + mv.move.eye[1]), px(mv.move.eye[2])), toWorld(px(MID + mv.move.at[0]), px(TIER_Y[mv.move.tier]! + mv.move.at[1]), px(mv.move.at[2]))] : null
-    const now = pushed(mv && far ? lens(FILM[i]![1], { ...own, eye: partWay(own.eye, far[0]!, mv.k), target: partWay(own.target, far[1]!, mv.k) })! : own, FILM[i]![1], (time - FILM[i]![0]) / Math.max(1e-6, FILM[Math.min(i + 1, FILM.length - 1)]![0] - FILM[i]![0]))
+    const spot = (p: readonly number[]): [number, number, number] => toWorld(px(MID + p[0]!), px(TIER_Y[mv!.move.tier]! + p[1]!), px(p[2]!))
+    const far = mv ? [spot(mv.move.eye), spot(mv.move.at)] : null
+    const near = mv && mv.move.from ? [spot(mv.move.from.eye), spot(mv.move.from.at)] : [own.eye, own.target]
+    const now = pushed(mv && far ? lens(FILM[i]![1], { ...own, eye: partWay(near[0]!, far[0]!, mv.k), target: partWay(near[1]!, far[1]!, mv.k) })! : own, FILM[i]![1], (time - FILM[i]![0]) / Math.max(1e-6, FILM[Math.min(i + 1, FILM.length - 1)]![0] - FILM[i]![0]))
     const u = i > 0 && FILM[i]![2] > 0 ? (time - FILM[i]![0]) / FILM[i]![2] : 1
     if (u >= 1) return now
     const before = named(FILM[i - 1]![1])!

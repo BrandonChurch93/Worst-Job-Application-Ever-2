@@ -8,7 +8,8 @@ import type { CameraPose } from '../src/stage/types'
 
 const FIRST = 4758
 const TOP = [6090, 6119]
-const GATE = [6181, 6207]
+const GATE = [6181, 6215]
+const LARGE = 200
 const seen = (() => {
   const s = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
   const out = new Map<number, { view: CameraPose; x: number; y: number; wide: number }>()
@@ -37,9 +38,17 @@ describe('the shots that move', () => {
     expect(moveAt(film, 1, 2.5)!.k).toBeGreaterThan(0.75)
   })
 
-  it('pushes the view from over the Office tier in on the tray for the whole of its half second, and never stands', () => {
+  it('starts the view from over the Office tier at a place of its own in the film, near the ball, and goes along the tray with it for the whole of its half second: never still, the ball large and whole in the picture on every frame', () => {
+    expect(MOVES.find((m) => m.shot === 'table-replyall')!.from).toBeDefined()
     for (let f = TOP[0]! + 2; f <= TOP[1]!; f++) expect(gap(seen.get(f)!.view, seen.get(f - 1)!.view), `frame ${f}`).toBeGreaterThan(0.5)
-    expect(seen.get(TOP[1]!)!.wide).toBeGreaterThan(1.3 * seen.get(TOP[0]!)!.wide)
+    for (let f = TOP[0]!; f <= TOP[1]!; f++) {
+      const at = seen.get(f)!
+      expect(at.wide, `frame ${f}`).toBeGreaterThan(LARGE)
+      expect(at.x - at.wide / 2, `frame ${f}`).toBeGreaterThan(0)
+      expect(at.x + at.wide / 2, `frame ${f}`).toBeLessThan(1920)
+      expect(at.y - at.wide / 2, `frame ${f}`).toBeGreaterThan(0)
+      expect(at.y + at.wide / 2, `frame ${f}`).toBeLessThan(1080)
+    }
     expect(seen.get(TOP[1]!)!.x - seen.get(TOP[0]!)!.x).toBeGreaterThan(1920 / 3)
   })
 
@@ -56,12 +65,12 @@ describe('the shots that move', () => {
     expect(seen.get(GATE[1]!)!.y - seen.get(GATE[0]!)!.y).toBeGreaterThan(1080 / 3)
   })
 
-  it('cuts to the low view of the street when the ball is down, a fifth of a second or more after the cut before and six frames or more before the frenzy opens', () => {
+  it('cuts to the low view of the street on the frame the frenzy opens, a fifth of a second or more after the cut before and six frames or more before the first strike', () => {
     const cut = GATE[1]! + 1
     expect(gap(seen.get(cut)!.view, seen.get(cut - 1)!.view)).toBeGreaterThan(500)
     expect(gap(seen.get(cut + 1)!.view, seen.get(cut)!.view)).toBeLessThan(1)
     expect(cut - GATE[0]!).toBeGreaterThanOrEqual(12)
-    const next = events.events.find((e) => e.frame >= cut && (e.kind === 'frenzy-start' || (e.kind === 'strike' && e.ball === 0)))!
-    expect(next.frame - cut).toBeGreaterThanOrEqual(6)
+    expect(events.events.find((e) => e.frame >= cut - 1 && e.kind === 'frenzy-start')!.frame).toBe(cut)
+    expect(events.events.find((e) => e.frame >= cut && e.kind === 'strike' && e.ball === 0)!.frame - cut).toBeGreaterThanOrEqual(6)
   })
 })
