@@ -329,7 +329,8 @@ describe('the legs rule: the arrow has legs in the power-up and in the finish on
       }
     }
     walk(src)
-    expect(takers).toEqual([])
+    // Notes 010 and 011 put the figure with arms and legs into the fight from film frame 8717 on: the sky's lightning guard takes his outline in, so that no bolt falls on him.
+    expect(takers).toEqual(['arena/beyond.ts'])
   })
 })
 

@@ -548,3 +548,11 @@ Ruling of the lead: off the face (0). The button stays orange with its word on e
 How: in the shaft's shader the sight line through each px is cut with the plane of the button's top face (place, size, turn and height from `buttonAt`, laid into the drawn space as the bolt's top is); inside the capsule of the face the shaft is drawn at `BEYOND.cone.face[0]` of its strength (0), and it is whole again from `face[1]` (8) page px inside the edge outward. MEASURED on my own head at 10250: 37,274 px differ, all inside x 1139..1495, y 692..809, the button.
 
 Test added to tests/c8s-sky.test.ts, none changed or removed: "the shaft of light after the blast leaves the top face of the Submit button alone: ...".
+
+## The one list in tests/b-finish.test.ts widened to the sky's file (2026-12-01T12:42Z)
+
+Order of the lead: on the twelfth join (2f503453) tests/b-finish.test.ts line 332 was red, "is reached from nowhere but the finish: no other file of the site takes the standing figure in": expected [ 'arena/beyond.ts' ] to deeply equal []. The lightning guard (7d2d589b) takes the figure's rig in.
+
+Decision: his second way, the import stays and the list is widened. His first way (the arrow's place from the shared stage state, the import dropped) is not possible with the same frames: the state of a frame holds the arrow's middle and three shares (`ViewArrow` in src/boss/view.ts: x, y, flat, power, arms, charge), and the guard needs each fist, shoulder, hip and shoe at every frame a bolt is drawn in, told at the bolt's first frame, so at frames the state does not hold yet. A third way stays open for the join: src/boss/finish/acting.ts hands on `STAND`, `toPage` and `StandPose` there (not on this branch) and not `shoulderOf`; with `shoulderOf` added to that line of the boss helper's file the guard could take the rig in through the finish and the list could go back to empty.
+
+Test changed, named here: tests/b-finish.test.ts, "is reached from nowhere but the finish: no other file of the site takes the standing figure in", the last line `expect(takers).toEqual([])` is now `expect(takers).toEqual(['arena/beyond.ts'])` under one line of comment. No other assert touched, no file under src/ changed.
