@@ -44,7 +44,7 @@ export const BEYOND = {
     floor: { count: 6, steps: 7, long: [70, 130], sway: 0.25, wide: 9, core: 1.5, glow: 0.24, colour: [5, 6.5, 10] },
     full: 3, lives: 9, dies: 0.022, again: [7, 0.5], top: 0.26, clear: 200, body: 300, gunHigh: 60, gunTop: 22, gunWide: 40,
     bar: { x: [590, 1333], y: 137, wide: 1920, high: 1080, clear: 70, least: 0.08 },
-    blind: ['SLAM', 'HIT2'], rings: [1350, 1700, 2100], round: 96, under: -80, aim: [0.76, 0.24, 0.76, 0.76, 0.24], topAt: [0.16, -0.03], foot: [0.3, 0.4],
+    blind: ['SLAM', 'HIT2', 'ROUND2'], rings: [1350, 1700, 2100], round: 96, under: -80, aim: [0.76, 0.24, 0.76, 0.76, 0.24], topAt: [0.16, -0.03], foot: [0.3, 0.4],
     struck: [4, 0.22, 0.4, 13, 0.11, 0.35, 0.3],
     near: { ring: [230, 280], round: 24, him: [120, 300, 12], aim: [0.45, 0.3, 0.55], room: 0.55, lit: [2, 4], rim: 9, high: 0.12, own: 40, splash: [640, 0.1, 2] },
     seen: { x: [0.12, 0.88], y: [0.2, 0.92], out: [0.08, 0.92], fine: 4, gap: 0.02, room: 0.06, rise: 0.15, boss: [300, 420, 24], deep: [4, 1500, 2900], arrow: [0.05, 0.2], wide: 16 / 9 },
