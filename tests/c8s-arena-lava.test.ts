@@ -889,3 +889,22 @@ describe('the wisps over the last burn, in the film', () => {
     for (let l = 0; l < 1; l += 0.05) expect(wispDay(l + 0.05)).toBeGreaterThan(wispDay(l))
   })
 })
+
+describe('the banks of the river', () => {
+  it('are broken in a few places, not all along, and never deeper than the lip is wide', () => {
+    // The Builder, 1:27 AM MT Dec 1: "A few bites out of the lip, crust that hangs over it in places and a width that changes a little".
+    const b = LAVA.banks
+    // A few: well under half of the lip's chunks are out.
+    expect(b.share * b.stretch).toBeGreaterThan(0.1)
+    expect(b.share * b.stretch).toBeLessThan(0.45)
+    // A bite stays on the lip: no deeper than the chamfer and half a seam, and longer than it is deep.
+    expect(b.chunk[0]).toBeLessThanOrEqual(ARENA.chamfer + ARENA.seamHalf / 2)
+    expect(b.chunk[1]).toBeGreaterThan(b.chunk[0])
+    // The width changes a little: less than a third of the channel's half width.
+    expect(b.wide).toBeGreaterThan(0)
+    expect(b.wide).toBeLessThan(ARENA.seamHalf / 3 + 0.01)
+    // The crust lies out over the lip by less than the lip's own chamfer.
+    expect(b.hang.reach).toBeLessThanOrEqual(ARENA.chamfer)
+    expect(b.hang.at[1]).toBeGreaterThan(b.hang.at[0])
+  })
+})

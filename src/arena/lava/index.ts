@@ -93,6 +93,13 @@ export const LAVA = {
   // the bank, strongest beside the bright thread and dimmer beside the rafts, moving with them; not one soft round patch): how strong
   // and over how many px it falls to about a third, close under the lip (where single rafts tell: `raft` is how much of it a raft that
   // rides along that bank takes away), a little way out, and far out.
+  // The banks (the Builder, 1:27 AM MT Dec 1: "A few bites out of the lip, crust that hangs over it in places and a width that changes a
+  // little would do it"). The lip is broken into chunks `chunk` px deep and long; along a stretch of `run` chunks that is broken at all
+  // (`stretch` of the stretches are) `share` of them are out, so that the bites stand in a few places and not all along. `wide`: by how
+  // many px at most the channel is wider here than there. `hang`: the crust that lies out over the lip where the lava has stood high:
+  // how often along the lip (a share of a px: the smaller, the further apart), between which levels of that chance it lies, and how far
+  // out over the slab, px. Lava's own marks, drawn with the lava: film only, as all of it is.
+  banks: { chunk: [6, 13] as readonly [number, number], share: 0.5, run: 3, stretch: 0.7, wide: 3, hang: { every: 0.05, at: [0.55, 0.7] as readonly [number, number], reach: 4.5 } },
   river: { from: [0.5, 0.76] as readonly [number, number], speed: LAVA_RIVER.speed, threads: 1.7, band: { lip: [0.42, 11], mid: [0.15, 22], out: [0.012, 70], raft: 0.62 }, raft: [10, 23] as readonly [number, number], rafts: 0.42, bits: [3.2, 7.5, 0.2] as readonly [number, number, number], shelf: [0.14, 0.42] as readonly [number, number], thread: LAVA_RIVER.thread, melt: [0.5, 0.3] as readonly [number, number], most: 0.86 },
   // The light from below: how strong the lava lights from underneath whatever stands in the room, when it is to the
   // brim and the room is dark.
@@ -590,6 +597,38 @@ vec3 lavaRamp( float t ) {
 `
 
 // The lava that lies: one stuff for the seams, the joints and the pools at the feet of the geysers.
+// The chunks a lip is broken into: p.x is the way into the slab from the lip and p.y the way along it, both in chunks. A chunk's middle
+// lies well inside its own column, so that the row on the lip (column 0) begins at the lip and nothing of the channel's side reaches
+// past it. `lavaBite` is 1 inside a chunk that is out, with a soft edge only toward what still stands, so that two chunks out side by
+// side leave no line between them.
+const BANK_GLSL = /* glsl */ `
+vec2 lavaChunkAt( vec2 c ) { vec2 h = lavaHash2( c + 3.3 ); return vec2( 0.3 + 0.4 * ( h.x - 0.5 ), h.y ); }
+bool lavaChunkOut( vec2 c, float sideB ) {
+  if ( c.x < -0.5 ) return true;
+  if ( c.x > 0.5 ) return false;
+  return lavaHash( c + 9.5 + 23.0 * sideB ) > ${(1 - LAVA.banks.share).toFixed(2)} && lavaHash( vec2( floor( c.y / ${LAVA.banks.run.toFixed(1)} ), 3.7 + sideB ) ) > ${(1 - LAVA.banks.stretch).toFixed(2)};
+}
+float lavaBite( vec2 p, float sideB, out float id ) {
+  vec2 n = floor( p ), f = fract( p );
+  vec2 mg = vec2( 0.0 ), mr = vec2( 0.0 );
+  float md = 64.0;
+  for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) {
+    vec2 g = vec2( float( i ), float( j ) );
+    vec2 r = g + lavaChunkAt( n + g ) - f;
+    float dd = dot( r, r );
+    if ( dd < md ) { md = dd; mr = r; mg = g; }
+  }
+  id = lavaHash( n + mg + 5.5 );
+  if ( n.x + mg.x < -0.5 || ! lavaChunkOut( n + mg, sideB ) ) return 0.0;
+  md = 8.0;
+  for ( int j = -2; j <= 2; j++ ) for ( int i = -2; i <= 2; i++ ) {
+    vec2 g = mg + vec2( float( i ), float( j ) );
+    vec2 r = g + lavaChunkAt( n + g ) - f;
+    if ( dot( mr - r, mr - r ) > 0.00001 && ! lavaChunkOut( n + g, sideB ) ) md = min( md, dot( 0.5 * ( mr + r ), normalize( r - mr ) ) );
+  }
+  return smoothstep( 0.0, 0.16, md );
+}
+`
 // aLava: x the distance from the middle line (signed, px), y the way along (px), z the half width of the channel (px), w the most it may reach past the channel (px).
 // aOut: the direction away from the middle line on the floor, for the light on the rim.
 // It is drawn twice. The first pass draws each body whole, with its dark rim and what it does to the floor beside it; the second draws only the inside of each over that, so where two bodies meet (a joint, a pool on a seam) no rim crosses the lava.
@@ -686,6 +725,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
       ${NOISE}
       ${LAVA_RIVER_GLSL}
       ${FLARE_GLSL}
+      ${BANK_GLSL}
       void main() {
         float d = abs( vLava.x );
         float half_ = vLava.z;
@@ -715,10 +755,48 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float inside = edge - d;
         // The rim under a pool's lip is embers, not a drawn outline: it glows in short stretches only, each of them grains of different heat.
         float rimDay = smoothstep( ${LAVA_DAY.rim[0].toFixed(2)}, ${LAVA_DAY.rim[1].toFixed(2)}, lavaNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * 0.07 + 5.0 ) ) * ( 0.35 + 0.65 * smoothstep( 0.3, 0.7, lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.42 + 2.0 ) ) );
+        // The banks of a channel are not ruled lines: here and there a piece is broken out of the lip, the channel is a little wider or
+        // narrower, and where the lava has stood high its crust lies out over the lip. Not near a joint, not on an edge that stands up.
+        float sideB = step( 0.0, vLava.x );
+        float banksB = uLava * ( 1.0 - uRound ) * ( 1.0 - step( 0.5, uSunk ) ) * ( 1.0 - vRaised ) * ( 1.0 - vSunk ) * smoothstep( 0.35, 0.9, vEnd );
+        float pastB = d - half_;
+        float idC = 0.0;
+        float chunkB = 0.0;
+        if ( banksB > 0.0 && pastB > 0.0 && pastB < ${(2.5 * LAVA.banks.chunk[0]).toFixed(1)} ) chunkB = banksB * lavaBite( vec2( pastB / ${LAVA.banks.chunk[0].toFixed(1)}, vLava.y / ${LAVA.banks.chunk[1].toFixed(1)} ), sideB, idC );
+        float wideB = banksB * ${LAVA.banks.wide.toFixed(1)} * smoothstep( 0.35, 0.75, lavaNoise( vec2( vLava.y * 0.011, 5.0 + 9.0 * sideB ) ) );
+        float biteB = max( chunkB, smoothstep( 0.0, 0.9, wideB - pastB ) );
+        float hangAt = smoothstep( ${LAVA.banks.hang.at[0].toFixed(2)}, ${LAVA.banks.hang.at[1].toFixed(2)}, lavaNoise( vec2( vLava.y * ${LAVA.banks.hang.every.toFixed(3)}, 71.0 + 13.0 * sideB ) ) );
+        float hangB = banksB * smoothstep( ${LAVA.river.from[0].toFixed(2)}, ${LAVA.river.from[1].toFixed(2)}, vFill ) * hangAt * ( ${LAVA.banks.hang.reach.toFixed(1)} * ( 0.6 + 0.6 * lavaNoise( vAt * 0.13 + 8.0 ) ) + 0.8 * ( lavaNoise( vAt * 0.6 + 4.0 ) - 0.5 ) );
         // What the lava does to the floor beside it: it chars a rim and throws its light, more as the room darkens.
         if ( inside < 0.0 ) {
           if ( uPass > 0.5 ) discard;
           float away = -inside;
+          // Premultiplied: what of the bank lies over the floor here.
+          vec4 bankC = vec4( 0.0 );
+          if ( biteB > 0.0 ) {
+            // A bite: the slab's top is gone here. On the bank between the lens and the channel more of the bank's still crust shows,
+            // embers in its cracks and the melt's glow on it toward the channel. On the far bank the lens looks at the bite's back: the
+            // channel's own wall, set back, with the lava's light on it toward its foot.
+            float upB = smoothstep( 0.3, ${LAVA.river.from[1].toFixed(2)}, vFill );
+            float seenB = smoothstep( 0.2, 0.8, dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) ) * 0.5 + 0.5 );
+            float idN;
+            float gN = lavaPlates( vAt / 5.0 + 17.0, idN );
+            float heatN = upB * ( 0.03 + 0.05 * idN + 0.3 * ( 1.0 - smoothstep( 0.03, 0.13, gN ) ) + 0.3 * exp( - pastB / 1.6 ) );
+            vec3 cN = lavaRamp( clamp( heatN * ( 1.0 - 0.88 * uCool ), 0.0, 1.0 ) );
+            vec3 wallN = vec3( 0.19, 0.095, 0.055 ) * ( 0.7 + 0.6 * idC ) * ( 0.75 + 0.5 * lavaNoise( vAt * 0.4 ) ) + vec3( 1.5, 0.42, 0.04 ) * 0.22 * upB * exp( - pastB / 2.2 ) * ( 1.0 - 0.9 * uCool ) * ( 1.0 - uDay );
+            cN = mix( cN, wallN, seenB );
+            // By day: the bed's own orange in the shade of the lip, as the channel has it.
+            cN = mix( cN, vec3( ${LAVA_DAY.bed.map((v: number) => v.toFixed(3)).join(', ')} ) * ( 0.7 + 0.9 * seenB ), uDay );
+            bankC = vec4( cN * biteB, biteB );
+          }
+          if ( pastB < hangB ) {
+            // Crust that lies out over the lip: one rough dark body, embers at its channel side; grey by day.
+            vec3 cH = vec3( 0.1, 0.07, 0.058 ) * ( 0.6 + 0.8 * lavaFbm( vAt * 0.21 + 2.0 ) ) * ( 1.0 - 0.4 * uRoom );
+            cH += vec3( 1.5, 0.4, 0.04 ) * 0.3 * smoothstep( 0.55, 0.8, lavaNoise( vAt * 0.5 + 6.0 ) ) * exp( - pastB / 2.5 ) * ( 1.0 - 0.9 * uCool ) * ( 1.0 - uDay );
+            cH = mix( cH, vec3( ${LAVA_DAY.grey.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.45 + 0.4 * lavaFbm( vAt * 0.21 + 2.0 ) ), uDay );
+            float aH = ( 1.0 - bankC.a ) * smoothstep( 0.0, 1.3, hangB - pastB ) * keep;
+            bankC += vec4( cH * aH, aH );
+          }
           float lit = 0.25 + 0.75 * uRoom;
           float far = clamp( ( half_ + vLava.w + 150.0 - d ) / 110.0, 0.0, 1.0 );
           float glow = ( 0.5 * exp( -away / 9.0 ) + ( 0.07 * exp( -away / 42.0 ) + uJet * 0.3 * exp( -away / 85.0 ) ) * far * far * vEnd ) * lit * ( 1.0 - 0.7 * uCool ) * max( uFill, 0.16 * uGlow * ( 1.0 - uLava ) );
@@ -762,7 +840,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           vec2 offW = max( vec2( ${wx(wordsBox().x0).toFixed(1)}, ${wy(wordsBox().y1).toFixed(1)} ) - vAt, vAt - vec2( ${wx(wordsBox().x1).toFixed(1)}, ${wy(wordsBox().y0).toFixed(1)} ) );
           float clearW = smoothstep( ${WORDS.off.toFixed(1)}, ${(WORDS.off + WORDS.soft).toFixed(1)}, length( max( offW, 0.0 ) ) );
           charred = max( charred, ${LAVA_DAY.stain.toFixed(2)} * uDay * smoothstep( 0.0, 10.0, wet - d ) * ( 0.4 + 0.6 * lobe ) * keep * clearW * exp( - max( away, 0.0 ) / ${LAVA_DAY.stainReach.toFixed(1)} ) );
-          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow + vec3( 1.0, 0.34, 0.035 ) * glowDay, charred );
+          gl_FragColor = bankC + ( 1.0 - bankC.a ) * vec4( vec3( 1.9, 0.52, 0.05 ) * glow + vec3( 1.0, 0.34, 0.035 ) * glowDay, charred );
           if ( gl_FragColor.a + glow + glowDay < 0.004 ) discard;
           return;
         }
