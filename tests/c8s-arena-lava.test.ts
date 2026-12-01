@@ -216,6 +216,30 @@ describe('the smoke and the jets keep the picture clear', () => {
     expect(c.wide[0]).toBeLessThan(c.wide[1])
     expect(Math.hypot(c.wind[0], c.wind[1])).toBeGreaterThan(0)
   })
+  it('a column near the lens stays a body and is held to a width in the picture: even at the full height of the picture under a tenth of it', () => {
+    const c = FIRE.columns
+    // `fit` is half the width of the strip it is drawn on as a share of half the picture's height. Its outline fills `outline[0]` of
+    // the strip plus `outline[1]` where a lobe swells (a lobe is the noise folded at its middle: a half on average at the most, and the
+    // finer lobes add under 0.1). That width times the full height of the picture, as a share of the frame.
+    const fills = c.outline[0] + c.outline[1] * 0.5 + 0.1
+    expect(fills).toBeLessThan(1)
+    expect((c.fit * fills * 1080 * 1080) / (1920 * 1080)).toBeLessThanOrEqual(0.1)
+    // It is thinned away only when it would stand far wider than that, the lens all but inside it.
+    expect(c.near[0]).toBeGreaterThanOrEqual(2 * c.fit)
+    expect(c.near[1]).toBeGreaterThan(c.near[0])
+    let cols: THREE.Mesh | undefined
+    makeLava(7).object.traverse((o) => { if (o.name === 'arena-fire-smoke-columns') cols = o as THREE.Mesh })
+    expect(cols).toBeDefined()
+    const stuff = cols!.material as THREE.ShaderMaterial
+    expect(stuff.vertexShader).toContain('reachOut *= min( 1.0, ' + c.fit.toFixed(3) + ' / max( share, 1e-4 ) )')
+    // Billows: round lobes with shaded creases, measured as the picture shows them; the roll is added after that measure, so a
+    // measure that changes up the column cannot crowd them into flat plates.
+    expect(stuff.fragmentShader).toContain('float colLobes( vec2 p )')
+    expect(stuff.fragmentShader).toContain('float Y = up * uLook.x * vSquash - uTime * uLook.y;')
+    expect(stuff.fragmentShader).toContain('float crease =')
+    // Smoke, gone with the day.
+    expect(stuff.fragmentShader).toContain('a *= 1.0 - uDay;')
+  })
   it('no jet stands wider in the picture than a tenth of it: it is down by then', () => {
     expect(JET_NEAR.gone).toBeLessThanOrEqual(0.1)
     expect(JET_NEAR.from).toBeLessThan(JET_NEAR.gone)
