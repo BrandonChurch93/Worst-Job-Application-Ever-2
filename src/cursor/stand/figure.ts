@@ -6,6 +6,8 @@ import { OUTLINE, OUTLINE_BOX, UNIT, restLook, type BodyModel } from '../contrac
 import { makeBody } from '../model/body'
 import { wornBody } from '../act/pain'
 import { FLAME, makeFlame } from './flame'
+import { makeOrb } from './orb'
+import { makeEdge } from './edge'
 import { look as picture } from '../../post/look'
 import { STAND, jawOf, tilt, type StandPose } from './rig'
 import { CAMERA } from '../../boss/tune'
@@ -310,6 +312,9 @@ export function makeStand(): Stand {
 
   const flame = makeFlame()
   object.add(flame.object)
+  const orb = makeOrb()
+  plane.add(orb.object)
+  const edge = makeEdge()
   const shades: { of: THREE.Mesh; twin: THREE.Mesh; stuff: THREE.ShaderMaterial; small: boolean }[] = []
   const shadeBase = shadeStuff()
   const shadow = new THREE.Group()
@@ -543,6 +548,8 @@ export function makeStand(): Stand {
         put(h[0] + (heart.x - h[0]) * 0.4, h[1] + (heart.y - h[1]) * 0.4, h[2] + (heart.z - h[2]) * 0.4)
       }
     }
+    orb.apply(p.orb, time)
+    edge.apply(p.arms)
     flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p)), heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))], licks)
     layShadow(shade * Math.min(1, p.rise * 2.5), fall)
   }
@@ -592,6 +599,7 @@ export function makeStand(): Stand {
       arms.bulk = 1 + (STAND.bulk - 1) * Math.min(1, p.legs)
       arms.glove = (1 + (STAND.glove - 1) * Math.min(1, p.legs)) * (p.glove ?? 1)
       arms.behind = p.behind ?? 0
+      arms.bend = p.bend ?? null
       arms.clench = Math.min(1, p.legs)
       arms.taut = p.taut ?? 0
       arms.over = 2 * Math.max(from[0]!.z, from[1]!.z)
@@ -675,6 +683,8 @@ export function makeStand(): Stand {
     shoes.instanceMatrix.needsUpdate = true
   }
 
+  edge.shine(arms.root.children as THREE.Mesh[])
+  orb.shine(arms.root.children as THREE.Mesh[])
   const bent = new Set<THREE.BufferGeometry>([geometry])
   arms.root.traverse((o) => {
     const m = o as THREE.Mesh
@@ -727,6 +737,8 @@ export function makeStand(): Stand {
       veilMat.dispose()
       for (const s of shades) s.stuff.dispose()
       flame.dispose()
+      orb.dispose()
+      edge.dispose()
     }
   }
 }

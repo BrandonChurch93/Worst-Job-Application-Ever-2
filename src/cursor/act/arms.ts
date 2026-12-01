@@ -29,6 +29,8 @@ export interface Arms extends ArmsModel {
   turned: [Turned | null, Turned | null]
   // 0 to 1: both hoses start behind the body and come out at its edge, and one whose hand is on the far side of the body runs behind it. 0 everywhere but on the film's charge.
   behind?: number
+  // For each arm, which way its elbow goes, in the same space as the shoulders. The length of each, 0 to 1, is how far it takes the place of the bow away from the other arm. Left out or null: the bow as it always was.
+  bend?: readonly [readonly [number, number], readonly [number, number]] | null
   // 0 to 1: the slack is pulled out of both hoses, so each runs straight from its shoulder to its wrist, over the body if the wrist is on its far side. 0 everywhere but on the standing figure's thrust.
   taut: number
   // The height of the body's top face, in the same space as the shoulders.
@@ -200,7 +202,7 @@ class Limb {
     return length
   }
 
-  pose(d3: Draw, from: THREE.Vector3, to: THREE.Vector3, grip: number, strain: number, grown: number, axis: [number, number], inward: [number, number] | null, over: number, bulk = 1, glove = 1, clench = 0, turned: Turned | null = null, taut = 0, behind = 0): void {
+  pose(d3: Draw, from: THREE.Vector3, to: THREE.Vector3, grip: number, strain: number, grown: number, axis: [number, number], inward: [number, number] | null, over: number, bulk = 1, glove = 1, clench = 0, turned: Turned | null = null, taut = 0, behind = 0, bend: readonly [number, number] | null = null): void {
     const dx = to.x - from.x
     const dy = to.y - from.y
     const across = Math.min(1, Math.max(0, (-this.side * (dx * axis[0] + dy * axis[1]) - 6) / 10)) * (1 - taut)
@@ -217,7 +219,8 @@ class Limb {
     const length = slack + (d * 1.002 - slack) * taut
     let px = -ey
     let py = ex
-    const want = (px * axis[0] + py * axis[1]) * this.side * 0.857 + py * 0.514
+    const own = bend ? Math.min(1, Math.hypot(bend[0], bend[1])) : 0
+    const want = ((px * axis[0] + py * axis[1]) * this.side * 0.857 + py * 0.514) * (1 - own) + (bend ? px * bend[0] + py * bend[1] : 0)
     if (want < 0) {
       px = -px
       py = -py
@@ -432,7 +435,7 @@ export const makeArms: (() => Arms) | null = () => {
     turned: [null, null],
     taut: 0,
     apply(from: [THREE.Vector3, THREE.Vector3], to: [THREE.Vector3, THREE.Vector3], look: ArmsLook): void {
-      for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown * (arms.each?.[i] ?? 1), arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!, Math.min(1, Math.max(0, arms.taut)), Math.min(1, Math.max(0, arms.behind ?? 0)))
+      for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown * (arms.each?.[i] ?? 1), arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!, Math.min(1, Math.max(0, arms.taut)), Math.min(1, Math.max(0, arms.behind ?? 0)), arms.bend?.[i] ?? null)
       position.needsUpdate = true
       normal.needsUpdate = true
       sunk.needsUpdate = true
