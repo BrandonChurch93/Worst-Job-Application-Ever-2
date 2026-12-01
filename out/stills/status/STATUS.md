@@ -1,6 +1,6 @@
 # Status pictures
 
-Time: 2026-12-01T13:15Z. Phase 5, status 394.
+Time: 2026-12-01T13:29Z. Phase 5, status 395.
 
-1. `01-still-386-1.jpg`: The acting helper sheet AL as sent, 1440 by 794, a local mend in its working tree, nothing committed (STATED by the helper): the beaten arrow lying by the lava on film frames 8400, 8450 and 8500, before above and after below, with your approved Flattened figure at the right. A step, below the bar.
-2. `02-still-386-2.jpg`: The boss helper sheet comb3 as sent, 1500 by 760, a local mend, not pushed (STATED by the helper): six cuts at real size of film frames 10000, 10020 and 10030 while the beam burns, the pushed head c3668edf above and the mend below. The comb of four hooks is gone, a step; the beam and the button colour are below the bar.
+1. `01-still-387-1.jpg`: The pinball helper tube sheet as sent, 1500 by 708, a trial, nothing committed (STATED by the helper): the clear ball in the white drain tube on film frames 7045 and 7060, three ways at the draft setting and the third at the final setting. A clean arrow where there was a melted lump, a step; all smeared at the final setting, below the bar.
+2. `02-still-387-2.jpg`: The wreck helper sheet 53 as sent, 1500 by 740, a draw with its whole layer switched off (STATED by the helper): the Submit button from above while the beam burns on film frames 10010, 10020 and 10030. What lies on the button and its word stays with the wreck off; the finding is taken, the scene is below the bar.
