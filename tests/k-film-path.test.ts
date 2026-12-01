@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CUE, SCENE } from '../src/boss/film/cues'
-import { arrowAt } from '../src/boss/film/path'
+import { arrowAt, lensOnFight } from '../src/boss/film/path'
+import { feetFor } from '../src/cursor/stand/rig'
 import { CATCH, LEFT, THROW3, makeScript } from '../src/pages/step4/script'
 import type { Step4Layout } from '../src/pages/step4/layout'
 
@@ -34,8 +35,25 @@ describe('the director\'s path of the arrow in the film', () => {
     expect(arrowAt(CUE.HIT1 - 12)).toEqual({ x: CATCH.x, y: CATCH.y })
   })
 
-  it('stands at the place of the power-up from the frame the acting track lets go to the end of the power-up, with no jump', () => {
-    for (let f = CUE.TURN + 24; f <= CUE.POWERUP + 60; f++) expect(arrowAt(f)).toEqual({ x: LEFT.x, y: LEFT.y })
+  it('is the standing figure from the frame it is up to the frame before round two: the pointer stays at the place of the power-up and the arrow is the figure\'s feet with the height of its middle, with no jump', () => {
+    const feet = feetFor(LEFT)
+    for (let f = CUE.TURN + 24; f < CUE.ROUND2; f++) expect(told(f), `frame ${f}`).toEqual({ x: LEFT.x, y: LEFT.y })
+    expect(arrowAt(CUE.TURN + 24)).toEqual({ x: LEFT.x, y: LEFT.y })
+    for (let f = CUE.TURN + 34; f < CUE.ROUND2; f++) {
+      const a = arrowAt(f)!
+      expect(Math.hypot(a.x - feet.x, a.y - feet.y), `frame ${f}`).toBeLessThan(1e-6)
+      expect(a.z).toBe(58)
+    }
+    for (let f = CUE.TURN; f < CUE.ROUND2; f++) {
+      const a = arrowAt(f - 1)!
+      const b = arrowAt(f)!
+      expect(Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)), `frame ${f}`).toBeLessThan(20)
+    }
+    if (lensOnFight()) {
+      const a = arrowAt(CUE.ROUND2 - 1)!
+      const b = arrowAt(CUE.ROUND2)!
+      expect(Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0))).toBeLessThan(2)
+    }
     for (let f = CUE.FORMED + 1; f < CUE.ROUND2; f++) {
       const a = arrowAt(f - 1)!
       const b = arrowAt(f)!

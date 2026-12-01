@@ -121,7 +121,7 @@ export function makeScript(L: Step4Layout): FilmScript {
     [at(9048), FLANK.x, FLANK.y], [at(9072), THROW3.from.x, THROW3.from.y, 'out'], [at(9078), THROW3.from.x, THROW3.from.y],
     [at(9096), THROW3.foot.x, THROW3.foot.y, 'line'], [at(9188), THROW3.foot.x, THROW3.foot.y], [at(9200), SOUTH.x, SOUTH.y], [at(9212), OTHER.x, OTHER.y, 'out']
   ]
-  const lost: Key[] = [...path.slice(0, formed + 1), ...ROUND, [TWO + LINE7.part2 + LINE7.full, LEFT.x, LEFT.y], ...path.slice(fights, flank + 1).map((k): Key => (k[1] === NORTH.x && k[2] === NORTH.y ? [k[0], SOUTH.x, SOUTH.y] : k)), ...third, ...path.slice(other)]
+  const lost: Key[] = [...path.slice(0, formed + 1), ...ROUND, [TWO + LINE7.part2 + LINE7.full, LEFT.x, LEFT.y], [at(CUE.ROUND2), LEFT.x, LEFT.y], ...path.slice(fights, flank + 1).map((k): Key => (k[1] === NORTH.x && k[2] === NORTH.y ? [k[0], SOUTH.x, SOUTH.y] : k)), ...third, ...path.slice(other)]
   const pointer = (time: number): Pointer => follow(path, time)
   const shown = clicks.filter((c) => c < at(CUE.ROUND2))
   const directed = (time: number): Pointer => follow(lost, time, shown)
