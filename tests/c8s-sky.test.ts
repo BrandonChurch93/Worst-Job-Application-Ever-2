@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
-import { BEYOND, boltOf, channelOf, flashOf, framed, lensOf, platesOut, stormOf } from '../src/arena/beyond'
+import { BEYOND, boltOf, channelOf, flashOf, framed, lensOf, platesOut, pulses, stormOf, strikes } from '../src/arena/beyond'
 import { CUE } from '../src/boss/film/cues'
 import { ROWS } from '../src/boss/film/shots'
 
@@ -14,6 +14,9 @@ const view = (time: number, o: { form?: number; health?: number; stage?: 0 | 1 |
     breaks: (o.breaks ?? []).map((at, id) => ({ id, at, x0: 0, y0: 0, x1: 100, y1: 0, width: 130 })),
     hits: []
   }) as unknown as BossView
+
+// Where the arrow and the boss stand on the page through the film's power-up, read from the film at frame 8811.
+const STOOD = { arrow: { x: 310, y: 421 }, boss: { x: 960, y: 548 } }
 
 describe('the film sky and far ground', () => {
   it('has no lightning before a hit, the first stroke at the hit, and none long after', () => {
@@ -232,6 +235,100 @@ describe('the film sky and far ground', () => {
     expect([none.k, none.live]).toEqual([1, lensOf(CUE.STAGE2, far) === null])
   })
 
+  it('answers the power-up: three strikes beside the arrow at its pulses, each foot on the floor 150 to 300 px from him and off the boss, the opening over him growing and its gold stronger at a pulse; no disc of light on the floor', () => {
+    const b = BEYOND.bolt, po = BEYOND.pool, at = pulses()
+    expect(at).toHaveLength(3)
+    expect(po.pulses).toHaveLength(3)
+    for (const [i, frame] of at.entries()) {
+      expect(frame).toBeGreaterThan(CUE.POWERUP + po.come)
+      expect(frame).toBeLessThan(CUE.ROUND2 - b.lives)
+      if (i > 0) expect(frame - at[i - 1]!).toBeGreaterThan(b.lives)
+    }
+    expect(strikes().filter((s) => s.near).map((s) => s.frame)).toEqual(at)
+    expect(strikes().filter((s) => !s.near)).toHaveLength(b.at.length)
+    expect(b.near.him[0]).toBeGreaterThanOrEqual(100)
+    expect(Math.max(...b.near.ring)).toBeLessThanOrEqual(300)
+    expect(Math.min(...b.near.ring)).toBeGreaterThanOrEqual(150)
+    let drawn = 0
+    for (const frame of at) {
+      const v = view(100, { breaks: [] })
+      Object.assign(v.arrow, STOOD.arrow)
+      Object.assign(v.boss, STOOD.boss)
+      const lens = lensOf(frame, v)
+      expect(lens).not.toBeNull()
+      const hit = boltOf(frame, v)
+      expect(strikes()[hit.n]!.near).toBe(true)
+      expect(hit.live).toBe(true)
+      expect(hit.z).toBe(0)
+      drawn++
+      const far = Math.hypot(hit.x - v.arrow.x, hit.y - v.arrow.y)
+      expect(far).toBeGreaterThanOrEqual(150)
+      expect(far).toBeLessThanOrEqual(300)
+      expect(Math.hypot(hit.x - v.boss.x, hit.y - v.boss.y)).toBeGreaterThanOrEqual(b.body)
+      expect(framed(lens!, hit, v, true, hit.n, true)).toEqual({ turn: hit.turn, high: hit.high })
+      expect(boltOf(frame + b.lives - 1, v).x).toBe(hit.x)
+    }
+    expect(drawn).toBe(3)
+    expect(po.open[1]).toBeGreaterThan(po.open[0])
+    expect(po.pulse[0]).toBeGreaterThan(0)
+    expect(b.near.room).toBeGreaterThan(BEYOND.deck.wide)
+    expect('low' in po).toBe(false)
+    expect(fs.readFileSync('src/arena/beyond.ts', 'utf8')).not.toMatch(/floorGold/)
+  })
+
+  it('a strike beside the arrow lights the room in full for 2 frames, then fades to nothing over 4, with no second flicker while its bolt still stands, and lights the floor round its foot more than the rest of the room', () => {
+    const b = BEYOND.bolt
+    expect(b.near.lit).toEqual([2, 4])
+    expect(b.near.room).toBeLessThan(0.7)
+    expect(b.near.splash[0]).toBeGreaterThan(Math.max(...b.near.ring))
+    expect(b.near.splash[1]).toBeGreaterThan(0)
+    for (const frame of pulses()) {
+      const v = view(100, { breaks: [] })
+      Object.assign(v.arrow, STOOD.arrow)
+      Object.assign(v.boss, STOOD.boss)
+      const ks = Array.from({ length: b.lives }, (_, i) => boltOf(frame + i, v))
+      expect(ks.every((h) => strikes()[h.n]!.near && h.live)).toBe(true)
+      expect(ks.slice(0, 2).map((h) => h.k)).toEqual([1, 1])
+      for (let i = 2; i <= 5; i++) expect(ks[i]!.k).toBeLessThan(ks[i - 1]!.k)
+      expect(ks.slice(5).every((h) => h.k === 0)).toBe(true)
+    }
+  })
+
+  it('the tear along the beam is a long narrow rent laid where a lens beside the beam sees it, with a ragged lip and a light from the beam\'s far end', () => {
+    const bl = BEYOND.blow
+    expect(bl.wide).toBeLessThanOrEqual(600)
+    expect(bl.wide * bl.tear[0]).toBeGreaterThanOrEqual(10000)
+    expect(bl.seen).toBeGreaterThan(bl.wide * 3)
+    expect(bl.rag[0]).toBeLessThan(1700)
+    expect(bl.far[2]).toBeGreaterThan(0)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/max\(\$\{BEYOND\.blow\.seen\.toFixed\(1\)\} - abs\(beside\), 0\.0\) \* uBlow\.z/)
+  })
+
+  it('the pulses throw a warm light on the room from the arrow\'s side, stronger at a pulse than between; the bolt at POWERUP is thinner toward its tip and its long fork drawn half as long', () => {
+    const po = BEYOND.pool
+    expect(po.lamp.strong[0]).toBeGreaterThan(0)
+    expect(po.lamp.strong[1]).toBeGreaterThanOrEqual(1)
+    const n = BEYOND.bolt.at.findIndex((s) => s.cue === 'POWERUP')
+    const own = BEYOND.bolt.at[n]!
+    expect('taper' in own && own.taper).toEqual([1.5, 0.5])
+    expect('tail' in own && own.tail).toBe(0.5)
+    expect(BEYOND.bolt.at.filter((s) => 'taper' in s || 'tail' in s)).toHaveLength(1)
+    expect(fs.readFileSync('src/arena/beyond.ts', 'utf8')).toMatch(/fork === path\.forks\[0\] \? Math\.ceil\(\(fork\.length - 1\) \* tail\)/)
+  })
+
+  it('answers the finishing blast: the blown ring is drawn out along the beam into a tear that stays open after GONE, the cloud banked along it is lit blue-white and no ember is drawn 6 px wide or wider', () => {
+    const bl = BEYOND.blow
+    expect(bl.tear[0]).toBeGreaterThanOrEqual(3)
+    expect(bl.tear[1]).toBeGreaterThan(0)
+    expect('closes' in bl).toBe(false)
+    expect(bl.rim[2]).toBeGreaterThan(bl.rim[0])
+    expect(BEYOND.ember.most * 1080).toBeLessThan(6)
+    const code = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(code).toMatch(/const blown = line && since >= 0 \? 1 : 0/)
+    expect(code).toMatch(/float tb = length\(vec2\(dot\(rel, uTearDir\) \/ uTear\.x/)
+  })
+
   it('draws the far ground as distance: dimmer far out, cooled in stretches, gone into the haze behind the health bar, and no brighter in round one than after it', () => {
     const f = BEYOND.field, s = BEYOND.skirt
     expect(f.glow[1]).toBeLessThan(f.glow[0] / 3)
@@ -277,4 +374,64 @@ describe('the film sky and far ground', () => {
     expect(out).toBeGreaterThan(0)
     expect(kept).toBeGreaterThan(0)
   })
+  it('the strike at ROUND2 is answered where its foot goes down: a hard flash for 2 frames, a flat white core with a ring and a ragged fan of thin rays, hidden by what stands in front of it', () => {
+    const own = BEYOND.bolt.at.find((s) => s.cue === 'ROUND2')!
+    const back = 'answer' in own ? own.answer : null
+    expect(back).not.toBeNull()
+    expect(back![2]).toBe(2)
+    expect(back![0]).toBeGreaterThan(BEYOND.land.flare * BEYOND.bolt.foot[0] * 10)
+    expect(back![1]).toBeGreaterThan(0)
+    expect(back![1]).toBeLessThan(1)
+    expect(BEYOND.bolt.at.filter((s) => 'answer' in s)).toHaveLength(1)
+    const [flat, core, ring, rays, thin, out, off] = BEYOND.bolt.struck
+    expect(out).toBeGreaterThan(0.2)
+    expect(out).toBeLessThan(0.6)
+    expect(off).toBeGreaterThan(0.1)
+    expect(off).toBeLessThan(0.5)
+    expect(flat).toBeGreaterThanOrEqual(3)
+    expect(core).toBeLessThan(ring)
+    expect(ring).toBeLessThan(0.5)
+    expect(rays).toBeGreaterThanOrEqual(7)
+    expect(thin).toBeLessThan(0.2)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).not.toMatch(/answerMat = flareStuff\(\)/)
+  })
+  it('the beam\'s far end lights the deck from behind: thick cloud darker before it, the side of each cloud that faces it lit, on from FIRE within a few frames and out after GONE; narrow round the far end\'s way, and the body of a thick cloud and the low scud keep none of the side light', () => {
+    const bl = BEYOND.blow
+    expect(bl.far[3]).toBeGreaterThan(0)
+    expect(bl.far[3]).toBeLessThan(1)
+    expect(bl.far[4]).toBeGreaterThan(0)
+    expect(bl.far[6]).toBeGreaterThan(0)
+    expect(bl.lit[0]).toBeLessThanOrEqual(6)
+    expect(bl.lit[1]).toBeGreaterThan(0)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/uFarK!\.value = blown \* smooth\(since \/ bl\.lit\[0\]\) \* \(1 - smooth\(\(f - CUE\.GONE\) \/ bl\.lit\[1\]\)\)/)
+    expect(src).toMatch(/float faces = uFarK \* smoothstep/)
+    expect(bl.far.length).toBe(10)
+    expect(bl.far[0]).toBeGreaterThanOrEqual(6)
+    expect(bl.far[8]).toBeGreaterThan(bl.far[7])
+    expect(bl.far[7]).toBeGreaterThanOrEqual(0)
+    expect(bl.far[9]).toBeLessThanOrEqual(0.2)
+    expect(src).toMatch(/\* c \* mix\(4\.0 \* \(1\.0 - c\), 1\.0, \$\{BEYOND\.blow\.far\[9\]\.toFixed\(2\)\}\) \* \(1\.0 - c2\) \* \(1\.0 - inside\)/)
+  })
+
+  it('the power-up opening under a low lens is a break in the cloud and no ring: torn at two sizes, a soft edge over more than half the radius, cloud left across it, the gold in patches and at less than half the lip\'s strength', () => {
+    const po = BEYOND.pool, src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(po.rag).toHaveLength(4)
+    expect(po.rag[0]).toBeGreaterThan(po.rag[2] * 2)
+    expect(po.rag[1] + po.rag[3]).toBeGreaterThanOrEqual(1)
+    expect(po.soft).toBeLessThanOrEqual(0.5)
+    expect(po.soft).toBeLessThan(po.lip[0])
+    expect(po.veil[1]).toBeGreaterThan(po.veil[0])
+    expect(po.veil[2]).toBeGreaterThanOrEqual(0.5)
+    expect(po.veil[2]).toBeLessThan(1)
+    expect(po.glow[2]).toBeGreaterThan(po.glow[1])
+    expect(po.glow[3]).toBeLessThan(1)
+    expect(po.glow).toHaveLength(5)
+    expect(po.glow[4]).toBeLessThanOrEqual(0.5)
+    expect(src).toMatch(/smoothstep\(uTurn\.z \* \(uSeenAt > 0\.0 \? \$\{BEYOND\.pool\.soft\.toFixed\(2\)\} : uLip\.x\), uTurn\.z, shaped\)\) \* veil/)
+    expect(src).toMatch(/float veil = uSeenAt > 0\.0 \? 1\.0 - /)
+    expect(src).toMatch(/texture2D\(uTex, rq \/ \$\{BEYOND\.pool\.glow\[0\]\.toFixed\(1\)\} \+ 0\.57\)\.r\) \* \$\{BEYOND\.pool\.glow\[4\]\.toFixed\(2\)\} : exp\(-lip \* lip\)/)
+  })
+
 })

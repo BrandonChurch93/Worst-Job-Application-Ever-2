@@ -11,11 +11,11 @@ import { POWER_AURA, POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/
 import { beamEnd, furrow, furrowScorch, joined, type Rut } from '../wounds/furrow'
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
-import { KEEP, nearStand } from '../clear'
-import { roomDimNow, roomLightNow } from '../roomlight'
+import { KEEP, WORDS, nearStand, wordsBox } from '../clear'
+import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
 import { slabAt, slabCarry } from './slabs'
-import { FLARE_GLSL, LAVA_DULL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDull, lavaFill, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
+import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, LAVA_BOUNCE, fillNear, lavaBounceK, lavaBounceLine, lavaNear, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
 import { woundLights } from '../wounds/lights'
 import { BAR_KEEP, clearOfBar, keepButtonClear, type Kept } from './bar'
 
@@ -59,16 +59,38 @@ export const LAVA = {
     // front that bends the flames it passes (px); the share of its run after which it thins away; `clear`: it is not drawn within
     // the first of these px of his feet and whole from the second, so that it never lies over him. Each pulse also throws `sparks`
     // small sparks low along the floor with the ring (how high they are thrown, px a second; their sizes, px); a spark leaves no
-    // blot. `him`: the height of his middle over the floor, px, for the line of sight the dust keeps thin.
-    wave: { out: 1.9, crest: 150, trail: 60, back: 0.42, puff: [44, 84] as readonly [number, number], squat: 0.5, wall: [38, 92] as readonly [number, number], skirt: 0.4, dust: 0.95, band: 130, thins: 0.62, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
-    // tail: the most a thrown drop is drawn out along its flight, in radii: a round head with a short tail, never a streak.
-    tail: 3.2
+    // blot. `him`: the height of his middle over the floor, px, for the line of sight the dust keeps thin. `lip`: the front itself, a low
+    // lip of fire and sparks that runs on the ring's leading line all the way round, this high as it leaves and at its end (px), and
+    // how bright; it is drawn after the dust and added to the picture, so that it shows through its own dust from any lens: a ring
+    // with a front, not a bank of dust (the Builder, 5:51 PM MT). `tear`: see where the ring rides the slabs.
+    wave: { out: 1.9, crest: 150, trail: 60, back: 0.24, puff: [44, 84] as readonly [number, number], squat: 0.5, wall: [38, 92] as readonly [number, number], skirt: 0.4, dust: 0.95, lip: [16, 30] as readonly [number, number], lipGlow: 0.9, tear: 6, band: 130, thins: 0.62, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
+    // tail: the most the head of a thrown drop is drawn out along its flight, in radii: a round head (its soft tail is drawn behind
+    // it in the drop's stuff), never a streak and never a leaf.
+    tail: 1.4
   },
   // The widest a spill reaches past the lip of a seam.
   // Round one: the seams come to glow over so many seconds from the cue the boss has formed at; after the crack the first
   // lava is there within so many frames.
   glowIn: 1.2,
   wellUp: 14,
+  // The channel lights what stands beside it: one weak lamp beside the channel nearest the arrow, on his side of it and a little over the
+  // floor (`toward`, `z`, px), for the floor and the lips; and a line of light along that stretch of channel for what is underlit and for
+  // the arrow (`glow`). `within`: only while a channel is this near the arrow, page px; `drift`, `period`: it wanders this far along the
+  // channel in so many seconds, with the melt.
+  bounce: { power: 0.21, reach: 300, within: 320, z: 9, toward: 38, drift: 34, period: 6.5, glow: 1.6 },
+  // The lava beside the arrow (the Builder, 12:19 AM MT Dec 1): close to him the channels stand `fill` full from `seconds` after the
+  // slabs crack, wherever the cue table gives less; under 0.82, so that nothing spills before the table's own brim. It is whole within
+  // LAVA_NEAR_WHOLE of `reach` px of him and eases from there to the table's level at `reach`: over two slab lengths and more (a slab
+  // is about 640 px long), so that the full stretch has no end that shows (the Builder, 1:02 AM MT Dec 1).
+  near: { fill: 0.8, reach: 1500, seconds: 0.9 },
+  // The river (the Builder, 1:02 AM MT Dec 1: not one even bright stripe with smooth banks): where a channel stands nearly full before
+  // the table's own brim, its surface is open melt that runs. `from`: between these levels it comes in. `speed`: how fast its rafts of
+  // crust drift down the channel, px a second; the bright threads of the melt run `threads` times as fast. `raft`: a raft's width and
+  // length, px; `rafts`: how many of the cells carry one, more in a crowd and fewer in a gap; `bits`: the small pieces between them (width, length, share). `shelf`: how wide the still crust at each
+  // bank is, least and most, as shares of the half width. `thread`: how far the fastest of the flow wanders from the middle, the same
+  // share. `melt`: the heat of the melt at the banks and how much hotter it is where it runs fastest; `most`: never hotter than this,
+  // so that none of it goes toward white.
+  river: { from: [0.5, 0.76] as readonly [number, number], speed: 64, threads: 1.7, raft: [8, 19] as readonly [number, number], rafts: 0.42, bits: [3.2, 7.5, 0.2] as readonly [number, number, number], shelf: [0.14, 0.42] as readonly [number, number], thread: 0.42, melt: [0.5, 0.3] as readonly [number, number], most: 0.86 },
   // The light from below: how strong the lava lights from underneath whatever stands in the room, when it is to the
   // brim and the room is dark.
   under: 1,
@@ -84,8 +106,8 @@ export const LAVA = {
     rise: 0.22, fall: 0.7, gravity: 1700, blobs: 110, clots: 0.34, rounds: 3, smoke: 18, smokeLife: 3.2, crown: 0.72,
     // drop: the radius of the fine spray and of a clot in a jet 400 px tall, px [least, more]; a taller jet throws bigger ones.
     spray: [1.3, 3.2], clot: [3.6, 6.0], dropsAt: 400,
-    // strand: what is thrown is drawn as a strand along its flight: its width as a share of its radius, its length in radii at rest, and the speed (px a second) that adds one radius of length to spray and to a clot.
-    strand: [0.8, 1.3, 150, 210] as readonly number[],
+    // strand: what is thrown is a round drop drawn out a little along its flight: its width as a share of its radius, its length in radii at rest, and the speed (px a second) that adds one radius of length to spray and to a clot; never longer than `answer.tail`.
+    strand: [0.9, 0.95, 1100, 1500] as readonly number[],
     // smokeEarly: above 1 the puffs of a jet crowd toward its start. pool: the round at the foot of a slam's or a split's jet, its radius in jet widths, its spill as a share of the jet's height and at most in px.
     smokeEarly: 1.8, pool: [2.2, 0.24, 90] as readonly number[],
     // A pool sits in a hole of the floor this deep, px: its far wall shows, lit from below.
@@ -489,6 +511,27 @@ export function lavaAt(frame: number): { fill: number; spill: number; cool: numb
   return { fill, spill, cool, on: true, glow, lava }
 }
 
+// The point of a channel's middle line nearest a place on the page: which seam, how far along it, and how far away.
+export function nearestSeam(x: number, y: number): { seam: number; at: number; d: number } {
+  let best = { seam: 0, at: 0, d: Infinity }
+  SEAMS.forEach((q, k) => {
+    q.points.forEach((p, i) => {
+      const d = Math.hypot(p.x - x, p.y - y)
+      if (d < best.d) best = { seam: k, at: q.along[i]!, d }
+    })
+  })
+  return best
+}
+// The point so far along a seam's middle line (held to its two ends).
+export function seamPoint(seam: number, at: number): Pt {
+  const q = SEAMS[seam]!
+  const a = Math.min(q.length, Math.max(0, at))
+  let i = 1
+  while (i < q.points.length - 1 && q.along[i]! < a) i++
+  const u = (a - q.along[i - 1]!) / Math.max(1e-6, q.along[i]! - q.along[i - 1]!)
+  return { x: q.points[i - 1]!.x + (q.points[i]!.x - q.points[i - 1]!.x) * u, y: q.points[i - 1]!.y + (q.points[i]!.y - q.points[i - 1]!.y) * u }
+}
+
 const NOISE = /* glsl */ `
 float lavaHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 vec2 lavaHash2( vec2 p ) { float n = lavaHash( p ); return vec2( n, lavaHash( p + n * 91.7 ) ); }
@@ -508,7 +551,7 @@ float lavaBubbles( vec2 p, float t ) {
   vec2 at = ( c + 0.25 + 0.5 * lavaHash2( c + floor( t / span + h * 7.0 ) ) ) * 58.0;
   float r = 3.0 + 9.0 * smoothstep( 0.0, 0.8, age );
   float d = length( p - at );
-  float ring = smoothstep( 2.2, 0.0, abs( d - r ) ) * smoothstep( 0.0, 0.15, age ) * ( 1.0 - smoothstep( 0.8, 0.86, age ) );
+  float ring = ( 1.0 - smoothstep( 0.0, 2.2, abs( d - r ) ) ) * smoothstep( 0.0, 0.15, age ) * ( 1.0 - smoothstep( 0.8, 0.86, age ) );
   float burst = smoothstep( r * 1.9, 0.0, d ) * smoothstep( 0.8, 0.84, age ) * ( 1.0 - smoothstep( 0.86, 1.0, age ) );
   return clamp( 0.55 * ring + 0.95 * burst, 0.0, 1.0 );
 }
@@ -570,6 +613,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
       uniform mat4 uSlab[9];
       varying float vSunk;
       varying float vRaised;
+      varying float vFill;
       uniform float uFill, uDeep, uBed, uRound, uSunk;
       uniform vec2 uLean;
       varying vec2 vWall;
@@ -585,7 +629,8 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         // In its channel the lava stands as deep as it has filled; past the lips it lies on the floor.
         bool channel = abs( aLava.x ) <= aLava.z + 0.01;
         // Where the room answers the arrow the lava stands higher in its channel for the while.
-        float fill = clamp( uFill + ${LAVA.answer.power.lift.toFixed(2)} * lavaFlare( position.xy ), 0.0, 1.0 );
+        float fill = clamp( lavaFillNear( uNear, position.xy, uFill ) + ${LAVA.answer.power.lift.toFixed(2)} * lavaFlare( position.xy ), 0.0, 1.0 );
+        vFill = lavaFillNear( uNear, position.xy, uFill );
         float z = channel ? mix( -uDeep + 3.0, 1.1, fill ) : 1.1;
         // The channel is a trench that narrows to its bed: the lava is as wide as the trench is where it stands.
         float narrow = channel ? ( 1.0 - mix( uBed, 1.0, fill ) ) * ( 1.0 - uRound ) : 0.0;
@@ -626,6 +671,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
     fragmentShader: /* glsl */ `
       uniform float uTime, uFill, uSpill, uCool, uRoom, uFlow, uCreep, uPass, uRound, uJet, uGlow, uLava, uSunk;
       varying vec2 vWall;
+      varying float vFill;
       uniform vec3 uPlates;
       const vec2 uMid = vec2( 0.0, 0.0 );
       varying vec4 vLava;
@@ -648,9 +694,23 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float full = smoothstep( 0.82, 1.0, uFill );
         float edge = half_ + full * ( 2.5 + vLava.w * uSpill * ( 0.16 + 0.84 * lobe ) + crinkle ) + vSunk * ( vLava.w + 150.0 ) * ( 0.55 + 0.45 * lobe ) * step( 0.5, uLava );
         edge = mix( edge, half_, vRaised );
+        // The day back (the Builder, 4:50 PM MT: the floor outside the cut pale as on the approved picture): what has spilt over the lips and
+        // what stands over a sunk slab draws back into its channel as the room clears, and leaves a faint stain where it lay.
+        float wet = edge;
+        edge = mix( edge, half_ + 2.5 * full * ( 1.0 - vRaised ), uDay * ( 1.0 - step( 0.5, uSunk ) ) );
+        // A joint by day is no wider than the channels that meet in it: a disc wider than they are reads as a coin laid on the seams.
+        edge = mix( edge, min( edge, ${(ARENA.seamHalf + LAVA_DAY.joint).toFixed(1)} ), uDay * uRound * ( 1.0 - step( 0.5, uSunk ) ) );
         // A sunk pool has a broken lip and spills nothing.
         if ( uSunk > 0.0 ) edge = half_ * ( 1.0 + 0.44 * ( lavaFbm( vAt * 0.03 + 1.3 ) - 0.5 ) + 0.1 * ( lavaNoise( vAt * 0.16 ) - 0.5 ) );
+        // The day back (the Builder, 5:41 PM MT: "not flat black discs. Rough grey crust, broken at the edge, with a thin ember rim"):
+        // a pool in its hole stays to the end and only its glow cools. By day its crust is grey and its edge is broken off in pieces.
+        float poolDay = ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk );
+        float idE;
+        float gE = lavaPlates( vAt / ${LAVA_DAY.piece.toFixed(1)}, idE );
+        edge -= poolDay * half_ * ${LAVA_DAY.broken.toFixed(2)} * idE * idE;
         float inside = edge - d;
+        // The rim under a pool's lip is embers, not a drawn outline: it glows in short stretches only, each of them grains of different heat.
+        float rimDay = smoothstep( ${LAVA_DAY.rim[0].toFixed(2)}, ${LAVA_DAY.rim[1].toFixed(2)}, lavaNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * 0.07 + 5.0 ) ) * ( 0.35 + 0.65 * smoothstep( 0.3, 0.7, lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.42 + 2.0 ) ) );
         // What the lava does to the floor beside it: it chars a rim and throws its light, more as the room darkens.
         if ( inside < 0.0 ) {
           if ( uPass > 0.5 ) discard;
@@ -663,12 +723,25 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           if ( uSunk > 0.0 ) {
             // The lava lies below the floor: it lights the hole's wall, and the floor round it only softly and widely, with no bright ring.
             glow = ( 0.1 * exp( -away / 12.0 ) + ( 0.1 * exp( -away / 60.0 ) + uJet * 0.3 * exp( -away / 85.0 ) ) * far * far ) * lit * ( 1.0 - 0.7 * uCool );
-            charred = 0.7 * exp( -away / 4.0 ) + 0.4 * exp( -away / 16.0 ) * ( 0.4 + 0.6 * lobe );
+            // By day the wide soot round the hole is gone and a narrow dark lip is left: the floor round a pool is pale.
+            charred = 0.7 * exp( -away / 4.0 ) * ( 1.0 - 0.45 * poolDay ) + 0.4 * exp( -away / 16.0 ) * ( 0.4 + 0.6 * lobe ) * ( 1.0 - poolDay );
           }
-          glow *= ( 1.0 - vRaised ) * keep;
+          // The day back: the lava throws no light on the floor beside it.
+          glow *= ( 1.0 - vRaised ) * keep * ( 1.0 - uDay );
           charred *= ( 1.0 - vRaised ) * keep;
-          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred );
-          if ( gl_FragColor.a + glow < 0.004 ) discard;
+          // By day the soot lip beside a channel is all but gone (a dark line outside the bright lip made a pipe of the channel), and the
+          // lip that glows throws a little of its orange on the slab's edge beside it, as on the approved picture.
+          float open_ = 1.0 - step( 0.5, uSunk );
+          charred *= 1.0 - ${LAVA_DAY.lipSoot.toFixed(2)} * uDay * open_;
+          float glowDay = ${LAVA_DAY.edgeGlow.toFixed(2)} * exp( -away / ${LAVA_DAY.edgeReach.toFixed(1)} ) * smoothstep( 0.2, 0.8, dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) ) * 0.5 + 0.5 ) * uDay * uLava * open_ * ( 1.0 - uRound ) * ( 1.0 - vRaised ) * keep;
+          // The stain is a rim beside the channel or the pool that fades out over the floor, not a grey laid over the whole slab the flood stood on:
+          // the floor outside the cut is pale as on the approved picture (the Builder, 4:50 PM MT).
+          // No stain round the words over the button (the Builder, 5:41 PM MT: nothing lies across them, dark or pale).
+          vec2 offW = max( vec2( ${wx(wordsBox().x0).toFixed(1)}, ${wy(wordsBox().y1).toFixed(1)} ) - vAt, vAt - vec2( ${wx(wordsBox().x1).toFixed(1)}, ${wy(wordsBox().y0).toFixed(1)} ) );
+          float clearW = smoothstep( ${WORDS.off.toFixed(1)}, ${(WORDS.off + WORDS.soft).toFixed(1)}, length( max( offW, 0.0 ) ) );
+          charred = max( charred, ${LAVA_DAY.stain.toFixed(2)} * uDay * smoothstep( 0.0, 10.0, wet - d ) * ( 0.4 + 0.6 * lobe ) * keep * clearW * exp( - max( away, 0.0 ) / ${LAVA_DAY.stainReach.toFixed(1)} ) );
+          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow + vec3( 1.0, 0.34, 0.035 ) * glowDay, charred );
+          if ( gl_FragColor.a + glow + glowDay < 0.004 ) discard;
           return;
         }
         if ( uSunk > 0.0 && inside < vWall.x ) {
@@ -676,7 +749,10 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           float down = inside / max( vWall.x, 1.0 );
           float course = lavaFbm( vec2( vLava.y * 0.05, down * 3.0 + 2.0 ) );
           vec3 wall = mix( vec3( 0.04, 0.03, 0.027 ), vec3( 0.17, 0.085, 0.05 ), course ) * ( 1.0 - 0.5 * uRoom );
-          wall += vec3( 1.5, 0.42, 0.04 ) * pow( down, 1.7 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - 0.9 * uCool ) * keep;
+          wall += vec3( 1.5, 0.42, 0.04 ) * pow( down, 1.7 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - 0.9 * uCool ) * keep * ( 1.0 - uDay );
+          // By day the wall is clay in daylight, and at its foot, where the crust meets it, embers still glow here and there.
+          wall += vec3( 0.2, 0.15, 0.12 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - down ) * poolDay;
+          wall += vec3( 1.0, 0.34, 0.035 ) * ${LAVA_DAY.ember.toFixed(2)} * poolDay * pow( down, 3.0 ) * rimDay * keep;
           gl_FragColor = vec4( wall * smoothstep( 0.0, 2.0, inside ), 1.0 );
           return;
         }
@@ -741,7 +817,49 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         // The rim: a dark rolled edge with the room's light on the side that faces it, so the lava has a height.
         float rim = 1.0 - smoothstep( 0.0, 5.0, inside );
         heat *= 1.0 - 0.94 * rim * full;
-        heat *= 0.62 + 0.38 * uFill;
+        heat *= 0.62 + 0.38 * vFill;
+        // The river: where the channel stands nearly full before the table's own brim its surface is seen, and it runs. Still shelves of
+        // crust at both banks with a ragged edge, the melt between them brightest in its fastest thread, which wanders from bank to bank,
+        // darker and cooler toward the banks, and rafts of dark crust that drift down it, crowded here and few there.
+        float river = smoothstep( ${LAVA.river.from[0].toFixed(2)}, ${LAVA.river.from[1].toFixed(2)}, vFill ) * ( 1.0 - smoothstep( 0.84, 0.96, uFill ) ) * ( 1.0 - uRound ) * ( 1.0 - step( 0.5, uSunk ) ) * ( 1.0 - vSunk ) * step( d, half_ + 1.0 ) * uLava * ( 1.0 - uDay );
+        if ( river > 0.0 ) {
+          float across = vLava.x / half_;
+          float way = vLava.y;
+          float thread = ${LAVA.river.thread.toFixed(2)} * ( 2.0 * lavaNoise( vec2( way * 0.007, vLava.z * 3.1 + 2.0 ) ) - 1.0 );
+          float offT = across - thread;
+          float fast = clamp( 1.0 - 1.15 * offT * offT, 0.0, 1.0 );
+          // The banks: each has its own shelf, wider here and narrower there, its edge broken.
+          float bankSide = step( 0.0, across );
+          float shelf = ${LAVA.river.shelf[0].toFixed(2)} + ${(LAVA.river.shelf[1] - LAVA.river.shelf[0]).toFixed(2)} * lavaFbm( vec2( way * 0.028, 3.0 + 9.0 * bankSide ) );
+          float bankIn = abs( across ) - ( 1.0 - shelf ) + 0.1 * ( lavaNoise( vec2( way * 0.33, 4.0 + 9.0 * bankSide ) ) - 0.5 );
+          float bank = smoothstep( -0.03, 0.05, bankIn );
+          float idB;
+          float gB = lavaPlates( vec2( vLava.x / 5.0, way / 9.0 ) + 17.0, idB );
+          float crackB = 1.0 - smoothstep( 0.03, 0.13, gB );
+          float heatB = 0.03 + 0.05 * idB + 0.3 * crackB * ( 0.35 + 0.65 * breath ) + 0.4 * exp( - max( bankIn, 0.0 ) * half_ / 0.9 );
+          // The rafts ride the stream.
+          float go = way - ${LAVA.river.speed.toFixed(1)} * uTime;
+          float idR;
+          // No two alike: their outlines are pushed about, and a raft is rounded off inside its cell, so that open melt lies between them.
+          vec2 push = vec2( lavaNoise( vec2( go * 0.05, vLava.x * 0.2 ) ), lavaNoise( vec2( go * 0.05 + 7.0, vLava.x * 0.2 + 3.0 ) ) ) - 0.5;
+          float gR = lavaPlates( vec2( vLava.x / ${LAVA.river.raft[0].toFixed(1)}, go / ${LAVA.river.raft[1].toFixed(1)} ) + 0.8 * push, idR ) * ${LAVA.river.raft[0].toFixed(1)};
+          float crowd = lavaNoise( vec2( go * 0.0065, 4.0 ) );
+          float raft = step( 1.0 - ${LAVA.river.rafts.toFixed(2)} - 0.6 * ( crowd - 0.5 ), idR ) * smoothstep( 0.9, 2.1, gR - 1.2 * lavaNoise( vec2( go * 0.21, vLava.x * 0.5 ) ) );
+          float heatR = 0.015 + 0.035 * idR + 0.24 * exp( - max( gR - 2.1, 0.0 ) / 0.55 );
+          // Between them small pieces of crust, duller than black: they have just broken off.
+          float idS;
+          float gS = lavaPlates( vec2( vLava.x / ${LAVA.river.bits[0].toFixed(1)}, ( go + 40.0 ) / ${LAVA.river.bits[1].toFixed(1)} ) - 0.6 * push, idS ) * ${LAVA.river.bits[0].toFixed(1)};
+          float bit = step( 1.0 - ${LAVA.river.bits[2].toFixed(2)} * ( 0.4 + 1.2 * crowd ), idS ) * smoothstep( 0.35, 1.0, gS ) * ( 1.0 - raft );
+          // The melt: threads of brighter and duller melt run along it, faster than the rafts; it swells and sinks slowly along its way.
+          float fil = lavaFbm( vec2( vLava.x * 0.55, ( way - ${(LAVA.river.speed * LAVA.river.threads).toFixed(1)} * uTime ) * 0.034 ) );
+          float swell = lavaNoise( vec2( way * 0.009 - uTime * 0.27, 7.0 ) );
+          float melt = ${LAVA.river.melt[0].toFixed(2)} + ${LAVA.river.melt[1].toFixed(2)} * fast + 0.2 * ( fil - 0.5 ) + 0.12 * ( swell - 0.5 );
+          // It wells up bright along the edge of a raft that it carries.
+          melt += 0.07 * exp( - gR / 1.4 ) * ( 1.0 - raft );
+          melt = mix( melt, 0.1 + 0.12 * idS, bit );
+          float heatV = mix( mix( melt, heatR, raft ), heatB, bank );
+          heat = mix( heat, min( heatV, ${LAVA.river.most.toFixed(2)} ), river );
+        }
         // Before the slabs crack there is no lava: a dull glow from below, deep in the seam.
         heat = mix( ( 0.2 + 0.16 * swirl ) * uGlow * ( 1.0 - 0.8 * smoothstep( 0.0, half_, d ) ), heat, uLava );
         // The roar's shock blows the crust off: what its ring has just passed burns orange to yellow, the cracks brightest, and dies down.
@@ -758,9 +876,58 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         c += vec3( 0.17, 0.15, 0.14 ) * rim * full * facing * ( 1.0 - 0.6 * uRoom ) * smoothstep( 0.0, 1.5, inside );
         // The crust is rough: a grain on the dark plates.
         c *= 1.0 + ( lavaHash( floor( q * 1.3 ) ) - 0.5 ) * 0.5 * step( heat, 0.3 );
-        float cover = uPass > 0.5 ? smoothstep( 2.0, 8.0, inside ) : 1.0;
+        // The day back: the crust is seen by daylight, dry and dark grey, each plate its own; and down the middle of its channel one
+        // thin seam still glows orange (the approved picture's seams). Not in the band beside the cut, and not in a round body.
+        c += vec3( 0.03, 0.029, 0.03 ) * ( 0.5 + 1.0 * id ) * ( 1.0 - 0.6 * crack ) * uDay * uLava;
+        // In its channel the cold lava takes the floor's own seam orange back, plate by plate, dark only in its cracks: by day a seam
+        // is an orange band as on the approved picture, not a black one. Beside the cut too: it is the floor's seam, not lava.
+        // As on the approved picture a seam by day is a channel, not a painted stripe: a deep orange bed in the shade of its lips, and
+        // along each lip a thin bright orange line, the brighter on the lip that faces the lens. No planks: the bed's plates hardly show.
+        float bandDay = ( 1.0 - smoothstep( half_ + 2.5, half_ + 4.0, d ) ) * ( 1.0 - step( 0.5, uSunk ) ) * uDay * uLava * ( 1.0 - vSunk );
+        // The line lies on the lip itself, right to the edge of the slab: a line set in from the edge with a dark margin outside it reads as the highlight on a pipe.
+        float lipDay = smoothstep( half_ * ${LAVA_DAY.lip[0].toFixed(2)}, half_ * ${LAVA_DAY.lip[1].toFixed(2)}, d ) * ( 1.0 - 0.8 * uRound );
+        float lowDay = dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) ) * 0.5 + 0.5;
+        vec3 bedDay = vec3( ${LAVA_DAY.bed.map((v: number) => v.toFixed(3)).join(', ')} ) * ( 0.88 + 0.2 * id ) * ( 1.0 - 0.3 * crack ) * ( 0.62 + 0.38 * smoothstep( 0.0, half_ * 0.6, d ) );
+        // As on the approved picture the far lip glows (its wall faces the lens); the bed darkens toward the near lip, whose wall hides it, as a recess does.
+        lowDay = smoothstep( 0.2, 0.8, lowDay );
+        vec3 lipCol = vec3( 1.0, 0.34, 0.035 ) * ( 0.1 + 1.0 * lowDay );
+        lipDay *= 0.35 + 0.65 * lowDay;
+        // Depth: the bed falls into shade toward the near lip, which stands between it and the lens, and takes the glow of the far lip on its other side.
+        bedDay *= 1.0 + ( lowDay * 2.0 - 1.0 ) * ${LAVA_DAY.deep.toFixed(2)} * smoothstep( 0.0, half_ * 0.9, d ) * ( 1.0 - 0.7 * uRound );
+        c = mix( c, mix( bedDay, lipCol, lipDay ), ${LAVA_DAY.band.toFixed(2)} * bandDay );
+        float thin = ${LAVA_DAY.seam.toFixed(2)} * half_ + 0.6;
+        float seamDay = exp( - ( vLava.x - 0.35 * wander ) * ( vLava.x - 0.35 * wander ) / ( thin * thin ) ) * ( 1.0 - uRound ) * keep * uDay * uLava * ( 1.0 - vSunk );
+        // Down the middle of the bed only stretches of embers are left, not a drawn line.
+        seamDay *= smoothstep( 0.48, 0.72, lavaNoise( vec2( vLava.y * 0.013, 7.7 + vLava.z ) ) );
+        c = mix( c, vec3( 1.0, 0.4, 0.05 ) * ( 0.82 + 0.18 * swirl ) + vec3( 0.0, 0.16, 0.05 ) * seamDay * seamDay, ${LAVA_DAY.bright.toFixed(2)} * seamDay );
+        // A pool by day: plates of rough grey crust, each its own grey, with a pale worn edge to each plate and dark cracks between
+        // them. Toward the pool's edge the cracks open wide, so the crust lies there in broken pieces, and a thin rim of embers still
+        // glows in them and under the lip, here and there, not as an unbroken ring. Never a flat black disc.
+        float shore = 1.0 - smoothstep( 0.0, ${LAVA_DAY.shore.toFixed(2)} * half_, inside );
+        float open = 1.0 + 4.5 * shore;
+        float gapD = min( gap, gE * ${LAVA_DAY.piece.toFixed(1)} + 60.0 * ( 1.0 - shore ) );
+        float crackD = 1.0 - smoothstep( 0.5 * open, 1.4 * open, gapD );
+        float worn = smoothstep( 1.4 * open, 1.4 * open + 2.5, gapD ) * ( 1.0 - smoothstep( 1.4 * open + 2.5, 1.4 * open + 9.0, gapD ) );
+        float rough = 0.6 * lavaFbm( vAt * 0.11 + 7.0 ) + 0.4 * lavaFbm( vAt * 0.035 + 2.0 );
+        // Pits and blisters: small dark hollows in the crust, more of them on some plates than on others.
+        float pits = smoothstep( 0.52, 0.8, 0.5 * lavaNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * 0.21 + 3.0 ) + 0.5 * lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.37 + 9.0 ) ) * ( 0.3 + 0.7 * fract( id * 7.3 ) );
+        vec3 grey = vec3( ${LAVA_DAY.grey.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.62 + 0.5 * fract( id + 0.6 * idE ) ) * ( 0.5 + 1.0 * rough );
+        grey *= ( 1.0 + 0.34 * worn - 0.3 * exp( - inside / 5.0 ) ) * ( 1.0 - ${LAVA_DAY.pits.toFixed(2)} * pits );
+        // Ridges: the crust froze in ropes, a light and a dark side to each.
+        float ropes = lavaFbm( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * vec2( 0.05, 0.22 ) + 30.0 * id );
+        grey *= 0.82 + 0.36 * smoothstep( 0.3, 0.7, ropes );
+        grey = mix( grey, vec3( 0.022, 0.018, 0.016 ), crackD );
+        float patchy = smoothstep( 0.12, 0.4, lavaNoise( vAt * 0.045 + 5.0 ) );
+        float ember = ${LAVA_DAY.ember.toFixed(2)} * keep * ( patchy * crackD * shore * ( 0.15 + 0.85 * smoothstep( 0.45, 0.75, lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.42 + 2.0 ) ) ) + rimDay * exp( - ( inside - 2.2 ) * ( inside - 2.2 ) / 2.2 ) );
+        c = mix( c, grey, poolDay );
+        c += vec3( 1.0, 0.34, 0.035 ) * ember * poolDay * ( 0.85 + 0.15 * sin( uTime * 2.1 + idE * 31.0 ) );
+        // Over the joints and the pools the inside of a seam is drawn once more. By night it fades in from its lips, a river through a pool; by day it is
+        // whole from lip to lip, a channel cut through the pool's crust (faded in from its lips it lay over the crust as a see-through ribbon).
+        float cover = uPass > 0.5 ? smoothstep( mix( 2.0, 0.0, uDay ), mix( 8.0, 1.5, uDay ), inside ) : 1.0;
         // What has spilt over the lips is gone from the band beside the cut: the floor shows. In its channel it stays, cold.
         cover *= mix( 1.0, keep, smoothstep( half_, half_ + 8.0, d ) * ( 1.0 - uRound ) );
+        // The joint's edge by day is soft: it is where channels meet, not a body of its own.
+        cover *= 1.0 - uDay * uRound * ( 1.0 - step( 0.5, uSunk ) ) * smoothstep( ${(ARENA.seamHalf + LAVA_DAY.joint - 6).toFixed(1)}, ${(ARENA.seamHalf + LAVA_DAY.joint).toFixed(1)}, d );
         gl_FragColor = vec4( c * cover, cover );
       }`,
     transparent: true,
@@ -847,7 +1014,9 @@ function smokeMaterial(ofJets = false): THREE.ShaderMaterial {
       void main() {
         vec4 mv = modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
         vec3 n = normalize( normalMatrix * mat3( instanceMatrix ) * normal );
-        vFace = abs( n.z );
+        // How squarely the lens looks at this part of the puff, along its own line of sight: a puff off to one side of a wide lens goes out
+        // toward its whole outline, not toward a line across it.
+        vFace = projectionMatrix[ 3 ][ 3 ] == 0.0 ? abs( dot( n, normalize( mv.xyz ) ) ) : abs( n.z );
         vPuff = instanceColor.rgb;
         vAt = position;
         // How large the puff stands in the picture: its radius as a share of half the picture's height. A puff the lens
@@ -872,7 +1041,7 @@ function smokeMaterial(ofJets = false): THREE.ShaderMaterial {
         if ( a < 0.004 ) discard;
         vec3 c = vec3( 0.09, 0.082, 0.082 ) * ( 0.3 + 0.7 * uDim ) * ( 0.7 + 0.6 * grain );
         // The light of the lava from below: on the whole puff a little, on its rim and its folds more.
-        c += vec3( 1.5, 0.42, 0.05 ) * vPuff.g * ( 0.05 + 0.5 * pow( 1.0 - vFace, 2.0 ) + 0.22 * smoothstep( 0.5, 0.25, grain ) );
+        c += vec3( 1.5, 0.42, 0.05 ) * vPuff.g * ( 0.05 + 0.5 * pow( 1.0 - vFace, 2.0 ) + 0.22 * ( 1.0 - smoothstep( 0.25, 0.5, grain ) ) );
         gl_FragColor = vec4( c * a, a );
       }`,
     transparent: true,
@@ -991,7 +1160,7 @@ function jetStuff(): THREE.ShaderMaterial {
         vJet = vec2( a, v );
         vec4 mv = modelViewMatrix * vec4( p, 1.0 );
         vec3 n = normalize( normalMatrix * vec3( position.xy, 0.0 ) );
-        vFace = abs( n.z );
+        vFace = projectionMatrix[ 3 ][ 3 ] == 0.0 ? abs( dot( n, normalize( mv.xyz ) ) ) : abs( n.z );
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -1052,7 +1221,9 @@ function jetGlowStuff(): THREE.ShaderMaterial {
         p.xy *= smoothstep( 0.0, 0.5, vKeep );
         vec4 mv = modelViewMatrix * vec4( p, 1.0 );
         vec3 n = normalize( normalMatrix * vec3( position.xy, 0.0 ) );
-        vFace = abs( n.z );
+        // How squarely the lens looks at this side of it: along its own line of sight, not along the middle of the picture, so that the
+        // glow of a jet that stands off to one side still goes out toward both of its edges.
+        vFace = projectionMatrix[ 3 ][ 3 ] == 0.0 ? abs( dot( n, normalize( mv.xyz ) ) ) : abs( n.z );
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -1061,7 +1232,7 @@ function jetGlowStuff(): THREE.ShaderMaterial {
       varying float vHigh;
       varying float vKeep;
       void main() {
-        float k = pow( vFace, 3.0 ) * ( 1.0 - 0.75 * vHigh ) * smoothstep( 1.0, 0.8, vHigh ) * uGlow * vKeep;
+        float k = pow( vFace, 5.0 ) * ( 1.0 - 0.75 * vHigh ) * ( 1.0 - smoothstep( 0.6, 1.0, vHigh ) ) * uGlow * vKeep;
         if ( k < 0.002 ) discard;
         gl_FragColor = vec4( vec3( 1.0, 0.36, 0.05 ) * 0.5 * k, 1.0 );
       }`,
@@ -1104,17 +1275,23 @@ function jetFloorStuff(): THREE.ShaderMaterial {
 }
 
 // A drop of lava: a ball with a hot middle and a darker, redder rim, so that it reads as liquid and not as a cut-out.
-// A thrown drop beside the lens would stand in the picture as a soft orange shape larger than the boss's head: a drop thins from the
-// first share (its radius as a share of half the picture's height) and is gone at the second.
+// A thrown drop beside the lens would stand in the picture as a soft orange shape larger than the boss's head. It is not thinned to a
+// pale ghost for that: it stays a drop and is drawn no larger in the picture than the first share (its radius as a share of half the
+// picture's height), so it never reaches the second. Only a drop that would stand `DROP_GONE` large, the lens all but in its way, goes.
+// The mark a drop leaves where it lands. rim: the least and most of its outline as a share of its round (lobed between them); soft: the
+// share over which it goes out at that outline; core: how much of its heat shows through the crust away from a seam in it.
+export const MARK = { rim: [0.55, 1], soft: 0.22, core: 0.55 } as const
 export const DROP_NEAR = [0.022, 0.05] as const
+export const DROP_GONE = [0.09, 0.2] as const
 function dropStuff(): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true })
   m.onBeforeCompile = (shader) => {
-    // A drop of liquid: a round head, and behind it a tail that thins to a thread and fades.
-    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + JET_FOOT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\t{\n\t\tvec4 dropMid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n\t\tfloat dropShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz ) * projectionMatrix[ 1 ][ 1 ] / max( - dropMid.z / dropMid.w, 1e-3 ) : 0.0;\n\t\tvDropNear = ( 1.0 - smoothstep( ${DROP_NEAR[0].toFixed(4)}, ${DROP_NEAR[1].toFixed(4)}, dropShare ) ) * footKeep();\n\t}\n` + '\ttransformed.xy *= mix( 0.1, 1.0, smoothstep( -0.35, 0.55, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 1.8;\n\tvDropTail = smoothstep( -1.0, -0.1, position.z );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
-    shader.fragmentShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vDropTail * vDropNear;\n\tif ( diffuseColor.a < 0.004 ) discard;\n\tdiffuseColor.rgb *= vec3( 0.6, 0.42, 0.3 ) + vec3( 0.62, 0.9, 1.7 ) * pow( vDropFace, 2.0 );')
+    // A drop of liquid: a round head, and behind it a short tail that narrows a little and fades out. Its head is whole and round (it
+    // is not drawn to a point from its front), its outline is soft, and its middle is yellow, never white.
+    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + JET_FOOT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\t{\n\t\tvec4 dropMid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n\t\tfloat dropShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz ) * projectionMatrix[ 1 ][ 1 ] / max( - dropMid.z / dropMid.w, 1e-3 ) : 0.0;\n\t\tvDropNear = ( 1.0 - smoothstep( ${DROP_GONE[0].toFixed(4)}, ${DROP_GONE[1].toFixed(4)}, dropShare ) ) * footKeep();\n\t\ttransformed *= min( 1.0, ${DROP_NEAR[0].toFixed(4)} / max( dropShare, 1e-5 ) );\n\t}\n` + '\ttransformed.xy *= mix( 0.22, 1.0, smoothstep( -0.9, 0.0, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 2.3;\n\tvDropTail = smoothstep( -0.95, 0.0, position.z );\n\t{ vec3 dropN = normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ); vDropFace = projectionMatrix[ 3 ][ 3 ] == 0.0 ? abs( dot( dropN, normalize( ( modelViewMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz ) ) ) : abs( dropN.z ); }')
+    shader.fragmentShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vDropTail * vDropNear * smoothstep( 0.03, 0.34, vDropFace );\n\tif ( diffuseColor.a < 0.004 ) discard;\n\tdiffuseColor.rgb *= mix( vec3( 0.4, 0.1, 0.04 ), vec3( 1.0, 0.95, 0.8 ), pow( vDropFace, 1.6 ) );')
   }
-  m.customProgramCacheKey = () => 'lava-drop-4'
+  m.customProgramCacheKey = () => 'lava-drop-9'
   return m
 }
 
@@ -1126,14 +1303,17 @@ function waveStuff(seed: number): THREE.ShaderMaterial {
     uniforms: { uRing: { value: new THREE.Vector4(0, 0, 1, 0) }, uTime: { value: 0 }, uSeed: { value: seed }, uDim: { value: 1 } },
     vertexShader: /* glsl */ `
       attribute vec3 aRim;
+      attribute vec4 aCarry;
       uniform vec4 uRing;
       uniform float uSeed;
       varying vec3 vRim;
+      varying float vWhole;
       void main() {
+        vWhole = aCarry.w;
         float ang = aRim.x, up = aRim.y;
         vec2 dir = vec2( cos( ang ), sin( ang ) );
         float wob = 1.0 + 0.05 * sin( ang * 5.0 + uSeed ) + 0.035 * sin( ang * 11.0 - uSeed * 2.3 ) + 0.02 * sin( ang * 23.0 + uSeed * 5.1 );
-        vec3 p = vec3( uRing.xy + dir * uRing.z * wob * mix( 1.0 - ${W.skirt.toFixed(3)}, 1.02, up ), 1.2 );
+        vec3 p = vec3( uRing.xy + dir * uRing.z * wob * mix( 1.0 - ${W.skirt.toFixed(3)}, 1.02, up ), 1.2 ) + aCarry.xyz;
         // What stands leans as the pillars do.
         p.xy += ( vec2( ${ARENA.leanX.toFixed(5)}, ${ARENA.lean.toFixed(5)} ) - p.xy / ${EYE.toFixed(1)} ) * p.z;
         vRim = aRim;
@@ -1143,18 +1323,20 @@ function waveStuff(seed: number): THREE.ShaderMaterial {
       uniform vec4 uRing;
       uniform float uTime, uSeed, uDim;
       varying vec3 vRim;
+      varying float vWhole;
       ${NOISE}
       void main() {
         float arc = vRim.x * max( uRing.z, 60.0 );
         float up = vRim.y;
-        float front = smoothstep( 0.72, 0.93, up ) * ( 1.0 - smoothstep( 0.965, 1.0, up ) );
+        float front = smoothstep( 0.8, 0.95, up ) * ( 1.0 - smoothstep( 0.965, 1.0, up ) );
         // Streaks that run the way the ring runs: the floor behind the front reads as swept.
         float n = lavaFbm( vec2( arc / 16.0 + uSeed * 2.0, up * 1.3 - uTime * 0.5 ) );
         // Dust on the floor: thickest right behind the front, thinning to nothing behind it.
         float a = uRing.w * ${W.dust.toFixed(3)} * pow( up, 1.8 ) * ( 1.0 - smoothstep( 0.95, 1.0, up ) ) * ( 0.25 + 0.75 * smoothstep( 0.25, 0.7, n ) );
         vec3 c = mix( vec3( 0.09, 0.07, 0.055 ), vec3( 0.34, 0.28, 0.22 ), n ) * ( 0.35 + 0.65 * uDim );
-        vec3 hot = vec3( 3.0, 1.35, 0.22 ) * front * ( 0.35 + 0.65 * lavaFbm( vec2( arc / 26.0, uTime * 3.0 ) ) ) * uRing.w;
-        float shown = smoothstep( ${W.clear[0].toFixed(1)}, ${W.clear[1].toFixed(1)}, uRing.z );
+        // Its fire is torn into licks that stream back from the front, not one flat band.
+        vec3 hot = vec3( 1.9, 0.62, 0.07 ) * front * ( 0.35 + 0.65 * lavaFbm( vec2( arc / 26.0, uTime * 3.0 ) ) ) * ( 0.3 + 0.7 * smoothstep( 0.3, 0.7, lavaFbm( vec2( arc / 8.0 + uSeed, up * 9.0 - uTime * 6.0 ) ) ) ) * uRing.w;
+        float shown = smoothstep( ${W.clear[0].toFixed(1)}, ${W.clear[1].toFixed(1)}, uRing.z ) * smoothstep( 0.0, 1.0, vWhole );
         a *= shown;
         hot *= shown;
         if ( a < 0.003 && hot.r < 0.01 ) discard;
@@ -1175,6 +1357,8 @@ function waveStuff(seed: number): THREE.ShaderMaterial {
 const PUFF_NEAR = [0.3, 0.7] as const
 // Between the lens and him: the cosine of the angle off the line of sight to him at which a nearer puff begins to thin and at which it is thinnest, and how much of it goes.
 const PUFF_VEIL = [0.9, 0.975, 0.85] as const
+// A card of a puff is gone when the lens looks along it closer than the first of these (the sine of the angle between the card and the line of sight) and whole from the second.
+const PUFF_EDGE = [0.1, 0.4] as const
 // The front of a ring of dust: one low wall that stands on its front line all the way round, with a billowed top, dark at its base and
 // pale where its top catches the light, hot at its foot. It is what gives the ring an edge that runs; the puffs are the dust it leaves behind.
 function wallStuff(seed: number): THREE.ShaderMaterial {
@@ -1183,6 +1367,7 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
     uniforms: { uRing: { value: new THREE.Vector4(0, 0, 1, 0) }, uTime: { value: 0 }, uSeed: { value: seed }, uDim: { value: 1 }, uHigh: { value: W.wall[0] }, uHim: { value: new THREE.Vector3() } },
     vertexShader: /* glsl */ `
       attribute vec3 aRim;
+      attribute vec4 aCarry;
       uniform vec4 uRing;
       uniform float uSeed, uHigh;
       uniform vec3 uHim;
@@ -1194,7 +1379,7 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
         float wob = 1.0 + 0.05 * sin( ang * 5.0 + uSeed ) + 0.035 * sin( ang * 11.0 - uSeed * 2.3 ) + 0.02 * sin( ang * 23.0 + uSeed * 5.1 );
         float tall = uHigh * ( 0.8 + 0.2 * sin( ang * 9.0 + uSeed * 1.7 ) );
         // It curls over a little the way it runs.
-        vec3 p = vec3( uRing.xy + dir * uRing.z * wob * ( 1.0 + 0.05 * up * up ), 1.2 + up * tall );
+        vec3 p = vec3( uRing.xy + dir * uRing.z * wob * ( 1.0 + 0.05 * up * up ), 1.2 + up * tall ) + aCarry.xyz;
         // What stands leans as the pillars do.
         p.xy += ( vec2( ${ARENA.leanX.toFixed(5)}, ${ARENA.lean.toFixed(5)} ) - p.xy / ${EYE.toFixed(1)} ) * p.z;
         vRim = aRim;
@@ -1205,7 +1390,7 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
         // Never a sheet over the lens, and never across him: where it stands nearer the lens than he does and close to the line of sight to him it thins to a veil.
         float between = smoothstep( ${PUFF_VEIL[0].toFixed(3)}, ${PUFF_VEIL[1].toFixed(3)}, dot( normalize( c ), normalize( him ) ) ) * step( length( c ), length( him ) );
         float share = projectionMatrix[ 3 ][ 3 ] == 0.0 ? tall * projectionMatrix[ 1 ][ 1 ] / max( - c.z, 1e-3 ) : 0.0;
-        vKeep = ( 1.0 - ${PUFF_VEIL[2].toFixed(3)} * between ) * ( 1.0 - smoothstep( 0.22, 0.55, share ) );
+        vKeep = ( 1.0 - ${PUFF_VEIL[2].toFixed(3)} * between ) * ( 1.0 - smoothstep( 0.22, 0.55, share ) ) * aCarry.w;
         gl_Position = projectionMatrix * vec4( c, 1.0 );
       }`,
     fragmentShader: /* glsl */ `
@@ -1221,7 +1406,9 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
         float fine = lavaFbm( vec2( arc / 22.0 - uSeed * 2.0, up * 2.2 - uTime * 1.6 ) );
         // Its top is a line of billows.
         float top = 0.42 + 0.55 * big;
-        float body = 1.0 - smoothstep( top - 0.16, top, up + 0.14 * ( fine - 0.5 ) );
+        // (Soft over a third of its height: a top cut clean stands as a sheet with an edge when the lens is beside it.)
+        float body = 1.0 - smoothstep( top - 0.36, top, up + 0.2 * ( fine - 0.5 ) );
+        body *= body;
         float shown = smoothstep( ${W.clear[0].toFixed(1)}, ${W.clear[1].toFixed(1)}, uRing.z ) * uRing.w * vKeep;
         float a = body * ( 0.74 + 0.26 * fine ) * ${W.dust.toFixed(3)} * shown;
         float rise = clamp( up / max( top, 1e-3 ), 0.0, 1.0 );
@@ -1236,6 +1423,68 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
     blendEquation: THREE.AddEquation,
     blendSrc: THREE.OneFactor,
     blendDst: THREE.OneMinusSrcAlphaFactor,
+    depthWrite: false,
+    toneMapped: false,
+    fog: false,
+    side: THREE.DoubleSide
+  })
+}
+// The front of a ring itself: a low lip of fire and sparks on its leading line, all the way round. Hard on the side it runs toward,
+// soft behind; torn into tongues at its top; orange to yellow, never white. Added to the picture after the dust.
+function frontStuff(seed: number): THREE.ShaderMaterial {
+  const W = LAVA.answer.wave
+  return new THREE.ShaderMaterial({
+    uniforms: { uRing: { value: new THREE.Vector4(0, 0, 1, 0) }, uTime: { value: 0 }, uSeed: { value: seed }, uHigh: { value: W.lip[0] }, uHim: { value: new THREE.Vector3() } },
+    vertexShader: /* glsl */ `
+      attribute vec3 aRim;
+      attribute vec4 aCarry;
+      uniform vec4 uRing;
+      uniform float uSeed, uHigh;
+      uniform vec3 uHim;
+      varying vec3 vRim;
+      varying float vKeep;
+      void main() {
+        float ang = aRim.x, up = aRim.y;
+        vec2 dir = vec2( cos( ang ), sin( ang ) );
+        float wob = 1.0 + 0.05 * sin( ang * 5.0 + uSeed ) + 0.035 * sin( ang * 11.0 - uSeed * 2.3 ) + 0.02 * sin( ang * 23.0 + uSeed * 5.1 );
+        float tall = uHigh * ( 0.75 + 0.25 * sin( ang * 13.0 + uSeed * 2.9 ) );
+        // It stands on the ring's leading line, a little ahead of the wall of dust, and leans the way it runs.
+        vec3 p = vec3( uRing.xy + dir * ( uRing.z * wob * 1.03 + 0.5 * up * tall ), 1.4 + up * tall ) + aCarry.xyz;
+        p.xy += ( vec2( ${ARENA.leanX.toFixed(5)}, ${ARENA.lean.toFixed(5)} ) - p.xy / ${EYE.toFixed(1)} ) * p.z;
+        vRim = aRim;
+        vec4 c4 = modelViewMatrix * vec4( p, 1.0 );
+        vec3 c = c4.xyz / c4.w;
+        vec4 h4 = modelViewMatrix * vec4( uHim, 1.0 );
+        vec3 him = h4.xyz / h4.w;
+        // Never across him: nearer the lens than he is and close to the line of sight to him it thins away. And never a sheet over the lens.
+        float between = smoothstep( ${PUFF_VEIL[0].toFixed(3)}, ${PUFF_VEIL[1].toFixed(3)}, dot( normalize( c ), normalize( him ) ) ) * step( length( c ), length( him ) );
+        float share = projectionMatrix[ 3 ][ 3 ] == 0.0 ? tall * projectionMatrix[ 1 ][ 1 ] / max( - c.z, 1e-3 ) : 0.0;
+        vKeep = ( 1.0 - between ) * ( 1.0 - smoothstep( 0.3, 0.7, share ) ) * aCarry.w;
+        gl_Position = projectionMatrix * vec4( c, 1.0 );
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec4 uRing;
+      uniform float uTime, uSeed;
+      varying vec3 vRim;
+      varying float vKeep;
+      ${NOISE}
+      void main() {
+        float arc = vRim.x * max( uRing.z, 60.0 );
+        float up = vRim.y;
+        // Tongues: the lip is torn along its top, each tongue in its own time.
+        float lick = lavaFbm( vec2( arc / 13.0 + uSeed * 3.0, uTime * 5.5 ) );
+        float top = 0.3 + 0.7 * lick;
+        float body = 1.0 - smoothstep( top * 0.35, top, up );
+        float foot = exp( - up * 5.0 );
+        float shown = smoothstep( ${W.clear[0].toFixed(1)}, ${W.clear[1].toFixed(1)}, uRing.z ) * uRing.w * vKeep;
+        float k = ( 0.55 * body + 0.9 * foot ) * ( 0.6 + 0.4 * lavaFbm( vec2( arc / 40.0 - uSeed, uTime * 2.0 ) ) ) * shown * ${W.lipGlow.toFixed(2)};
+        if ( k < 0.004 ) discard;
+        // Orange at its top, yellow at its foot. Never white: its blue stays low.
+        vec3 c = mix( vec3( 1.5, 0.4, 0.04 ), vec3( 1.7, 1.05, 0.2 ), foot ) * k;
+        gl_FragColor = vec4( c, 1.0 );
+      }`,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
     depthWrite: false,
     toneMapped: false,
     fog: false,
@@ -1264,6 +1513,12 @@ function puffStuff(): THREE.ShaderMaterial {
         vec3 him = ( modelViewMatrix * vec4( aHim, 1.0 ) ).xyz;
         float between = smoothstep( ${PUFF_VEIL[0].toFixed(3)}, ${PUFF_VEIL[1].toFixed(3)}, dot( normalize( mid.xyz ), normalize( him ) ) ) * step( length( mid.xyz ), length( him ) );
         vNear *= 1.0 - ${PUFF_VEIL[2].toFixed(3)} * between;
+        // A card of it that the lens looks along would stand in the picture as a sliver with an edge: it goes out as it turns edge on.
+        vec3 along = ( modelViewMatrix * instanceMatrix * vec4( position.xy, 0.0, 0.0 ) ).xyz;
+        vec3 rise = ( modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 1.0, 0.0 ) ).xyz;
+        vec3 across = cross( along, rise );
+        vec3 sight = projectionMatrix[ 3 ][ 3 ] == 0.0 ? normalize( mid.xyz ) : vec3( 0.0, 0.0, 1.0 );
+        vNear *= smoothstep( ${PUFF_EDGE[0].toFixed(2)}, ${PUFF_EDGE[1].toFixed(2)}, abs( dot( across / max( length( across ), 1e-6 ), sight ) ) );
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
       }`,
     fragmentShader: /* glsl */ `
@@ -1429,7 +1684,7 @@ export function makeLava(seed: number): Lava {
   // The blobs every jet throws: balls of lava on thrown paths, read off the frame.
   const per = LAVA.geyser.blobs
   const blobStuff = clearOfBar(dropStuff())
-  const blobs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), blobStuff, list.length * per)
+  const blobs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), blobStuff, list.length * per)
   blobs.frustumCulled = false
   blobs.renderOrder = 10
   blobs.userData.order = 10
@@ -1440,7 +1695,7 @@ export function makeLava(seed: number): Lava {
 
   // What the room throws in answer to the arrow: the same drops, each on its own thrown path, and the blot each leaves.
   const spitList = spits(seed)
-  const spat = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), clearOfBar(dropStuff()), Math.max(1, spitList.length))
+  const spat = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), clearOfBar(dropStuff()), Math.max(1, spitList.length))
   spat.name = 'arena-lava-answer'
   spat.frustumCulled = false
   spat.renderOrder = 10
@@ -1454,8 +1709,9 @@ export function makeLava(seed: number): Lava {
   const cutBand = blastBand()
   // The rings of dust and sparks from his feet: the burst's and one a pulse.
   const waveGeo = new THREE.BufferGeometry()
+  const WAVE_SEG = 200
   {
-    const SEG = 200
+    const SEG = WAVE_SEG
     const rim: number[] = [], index: number[] = []
     for (let i = 0; i <= SEG; i++) for (let r = 0; r <= 3; r++) rim.push((i / SEG) * Math.PI * 2, r / 3, 1)
     for (let i = 0; i < SEG; i++) for (let r = 0; r < 3; r++) { const a = i * 4 + r, b = a + 4; index.push(a, b, b + 1, a, b + 1, a + 1) }
@@ -1463,8 +1719,21 @@ export function makeLava(seed: number): Lava {
     waveGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(rim.length), 3))
     waveGeo.setIndex(index)
   }
+  // The floor it runs over is broken: slabs stand heaved and tilted. Each point of a ring rides the slab under it (`aCarry`: how far that
+  // slab has carried the point from where it lay flat), as its dust does. Without it the ring ran flat under the heaved slabs, unseen.
+  // Where two neighbouring points ride slabs that have come apart by more than `tear` px the ring is torn there (the fourth number, 0):
+  // it is never stretched as a flat sheet from one slab's top to the next.
+  const carryOf = (g: THREE.BufferGeometry): THREE.BufferAttribute => {
+    const a = new THREE.Float32BufferAttribute(new Float32Array((WAVE_SEG + 1) * 4 * 4), 4)
+    a.setUsage(THREE.DynamicDrawUsage)
+    g.setAttribute('aCarry', a)
+    return a
+  }
+  const bandGeo = waveGeo.clone()
+  const frontCarry = carryOf(waveGeo), bandCarry = carryOf(bandGeo)
+  const frontSlab = new Int16Array((WAVE_SEG + 1) * 4), bandSlab = new Int16Array((WAVE_SEG + 1) * 4)
   const waves = [POWER_BURST, ...POWER_PULSES].map((_, n) => {
-    const m = new THREE.Mesh(waveGeo, waveStuff(hash(seed, n, 231) * 40))
+    const m = new THREE.Mesh(bandGeo, waveStuff(hash(seed, n, 231) * 40))
     m.name = `arena-lava-wave-${n}`
     m.frustumCulled = false
     m.renderOrder = 11
@@ -1480,6 +1749,17 @@ export function makeLava(seed: number): Lava {
     m.frustumCulled = false
     m.renderOrder = 11.05
     m.userData.order = 11.05
+    m.visible = false
+    standing.add(m)
+    return m
+  })
+  // The front itself: a low lip of fire on each ring's leading line, drawn after its dust.
+  const fronts = waves.map((_, n) => {
+    const m = new THREE.Mesh(waveGeo, frontStuff(hash(seed, n, 233) * 40))
+    m.name = `arena-lava-wave-front-${n}`
+    m.frustumCulled = false
+    m.renderOrder = 11.1
+    m.userData.order = 11.1
     m.visible = false
     standing.add(m)
     return m
@@ -1515,9 +1795,48 @@ export function makeLava(seed: number): Lava {
   crownGeo.setAttribute('aFoot', feet(per))
   // Where a blob has come down it leaves a mark that glows, cools and stays.
   const rounds = LAVA.geyser.rounds
-  const markGeo = new THREE.CircleGeometry(1, 9)
+  const markGeo = new THREE.CircleGeometry(1, 20)
   markGeo.translate(0, 0, 0.7)
-  const markStuff = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true, depthWrite: false })
+  // Not a sticker: a splash with a lobed outline that goes out softly, a crust that is dark toward its edge, and its heat (the colour
+  // it is given) held in its middle, with a thin hot seam where the crust has split.
+  const markStuff = new THREE.ShaderMaterial({
+    uniforms: { uShown: { value: 1 } },
+    vertexShader: /* glsl */ `
+      varying vec2 vMark;
+      varying vec3 vOwn;
+      varying vec2 vSeed;
+      void main() {
+        vMark = uv * 2.0 - 1.0;
+        vOwn = instanceColor.rgb;
+        vSeed = ( instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xy * 0.37;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uShown;
+      varying vec2 vMark;
+      varying vec3 vOwn;
+      varying vec2 vSeed;
+      ${NOISE}
+      void main() {
+        float r = length( vMark );
+        vec2 dir = vMark / max( r, 1e-4 );
+        // Its outline: lobes round it, each its own length.
+        float rim = ${MARK.rim[0].toFixed(2)} + ${(MARK.rim[1] - MARK.rim[0]).toFixed(2)} * lavaNoise( dir * 1.7 + vSeed ) - 0.1 * lavaNoise( dir * 5.0 - vSeed );
+        float a = 1.0 - smoothstep( rim - ${MARK.soft.toFixed(2)}, rim, r );
+        if ( a < 0.01 ) discard;
+        float inner = clamp( 1.0 - r / max( rim, 1e-3 ), 0.0, 1.0 );
+        // The crust: darker than the heat it covers, broken by a seam or two.
+        float seam = 1.0 - smoothstep( 0.0, 0.09, abs( lavaNoise( vMark * 2.3 + vSeed * 1.9 ) - 0.5 ) );
+        float core = smoothstep( 0.0, 0.75, inner );
+        vec3 crust = vec3( 0.05, 0.036, 0.03 ) + vOwn * 0.16;
+        vec3 c = mix( crust, vOwn, core * ( ${MARK.core.toFixed(2)} + ${(1 - MARK.core).toFixed(2)} * seam ) );
+        gl_FragColor = vec4( c, a * uShown );
+      }`,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    fog: false
+  })
   const marks = new THREE.InstancedMesh(markGeo, markStuff, list.length * per * rounds)
   marks.frustumCulled = false
   marks.renderOrder = 6.1
@@ -1584,8 +1903,13 @@ export function makeLava(seed: number): Lava {
     // From the fall to the press the button and its word stay clear of all that flies and stands.
     keepButtonClear(root, frame !== null && frame >= CUE.DOWN && button ? button : null)
     lavaFill.value = frame === null ? 0 : 1 + (UNDER.fillAtDusk - 1) * roomLightNow()
+    // The day that comes back once the beam is gone: the lava's light, fire and smoke die down with it.
+    lavaDay.value = frame === null ? 0 : roomDayNow()
     lavaUnder.value = 0
     lavaDull.value = 0
+    lavaWall.value.set(0, 0)
+    lavaNear.value.w = 0
+    lavaBounceK.value.set(0, 0)
     lavaSoot.value.z = 0
     // The wounds' own lights (the wreck helper's list), for the bodies that take them.
     const lamps = woundLights(frame)
@@ -1598,6 +1922,9 @@ export function makeLava(seed: number): Lava {
     if (frame === null || !s || !s.on) return
     const time = seconds(frame, CUE.STAGE2)
     const room = roomLightNow()
+    // Beside the arrow the lava stands higher than the table gives, so that its surface is seen from the low lens.
+    const besideNow = arrowAt(frame)
+    if (besideNow) lavaNear.value.set(wx(besideNow.x), wy(besideNow.y), LAVA.near.reach, LAVA.near.fill * smooth((frame - CRACKED) / (LAVA.near.seconds * SCENE.fps)))
     const u = shared
     u.uTime!.value = time
     u.uFill!.value = s.fill
@@ -1629,17 +1956,48 @@ export function makeLava(seed: number): Lava {
       const W = LAVA.answer.wave, now = wavesAt(frame)
       waves.forEach((m) => (m.visible = false))
       walls.forEach((m) => (m.visible = false))
+      fronts.forEach((m) => (m.visible = false))
       for (const w of now) {
-        for (const m of [waves[w.n]!, walls[w.n]!]) {
+        for (const m of [waves[w.n]!, walls[w.n]!, fronts[w.n]!]) {
           const u = (m.material as THREE.ShaderMaterial).uniforms
           m.visible = w.k > 0.01
           u.uRing!.value.set(wx(w.x), wy(w.y), w.r, w.k)
           u.uTime!.value = (frame - POWER_BURST) / SCENE.fps
-          u.uDim!.value = roomDimNow()
+          if (u.uDim) u.uDim.value = roomDimNow()
         }
         const u = (walls[w.n]!.material as THREE.ShaderMaterial).uniforms
         u.uHigh!.value = W.wall[0] + (W.wall[1] - W.wall[0]) * smooth(w.run / 0.7)
         where(w.x, w.y, W.him, u.uHim!.value as THREE.Vector3)
+        // Each point of the ring rides the slab under it.
+        for (let i = 0; i <= WAVE_SEG; i++) {
+          const ang = (i / WAVE_SEG) * Math.PI * 2, cx = Math.cos(ang), cy = Math.sin(ang)
+          for (let row = 0; row < 4; row++) {
+            for (const [attr, rr] of [[frontCarry, w.r], [bandCarry, w.r * (1 - W.skirt + (0.02 + W.skirt) * (row / 3))]] as const) {
+              // (The ring is laid in the arena's own frame: x to the right, y up.)
+              const fx = wx(w.x) + cx * rr, fy = wy(w.y) + cy * rr
+              const c = slabCarry(fx + PAGE.w / 2, PAGE.h / 2 - fy, frame)
+              attr.setXYZW(i * 4 + row, c.x - fx, c.y - fy, Math.max(c.z, 0), 1)
+              ;(attr === frontCarry ? frontSlab : bandSlab)[i * 4 + row] = c.slab
+            }
+          }
+        }
+        // Torn where the slabs under two neighbouring points have come apart.
+        for (const attr of [frontCarry, bandCarry]) {
+          const on = attr === frontCarry ? frontSlab : bandSlab
+          const apart = (a: number, b: number): boolean => on[a] !== on[b] && Math.hypot(attr.getX(a) - attr.getX(b), attr.getY(a) - attr.getY(b), attr.getZ(a) - attr.getZ(b)) > W.tear
+          for (let i = 0; i < WAVE_SEG; i++) for (let row = 0; row < 4; row++) {
+            const a = i * 4 + row, b = a + 4
+            if (apart(a, b)) { attr.setW(a, 0); attr.setW(b, 0) }
+            if (row < 3 && apart(a, a + 1)) { attr.setW(a, 0); attr.setW(a + 1, 0) }
+          }
+          // The ring closes on itself: its last point is its first.
+          for (let row = 0; row < 4; row++) { const w0 = Math.min(attr.getW(row), attr.getW(WAVE_SEG * 4 + row)); attr.setW(row, w0); attr.setW(WAVE_SEG * 4 + row, w0) }
+        }
+        frontCarry.needsUpdate = true
+        bandCarry.needsUpdate = true
+        const uf = (fronts[w.n]!.material as THREE.ShaderMaterial).uniforms
+        uf.uHigh!.value = W.lip[0] + (W.lip[1] - W.lip[0]) * smooth(w.run / 0.7)
+        ;(uf.uHim!.value as THREE.Vector3).copy(u.uHim!.value as THREE.Vector3)
       }
       setWaves(now.map((w) => ({ x: wx(w.x), y: wy(w.y), r: w.r, k: w.k })), W.band)
       dust.visible = now.length > 0
@@ -1696,7 +2054,7 @@ export function makeLava(seed: number): Lava {
           const r = d.r * (1 - 0.3 * age / air)
           size.set(r * LAVA.geyser.strand[0]!, r * LAVA.geyser.strand[0]!, r * Math.min(LAVA.answer.tail, LAVA.geyser.strand[1]! + speed / LAVA.geyser.strand[2]!))
           const life = age / air, first = 1 - smooth(life / 0.3), last = smooth((life - 0.6) / 0.4)
-          spat.setColorAt(i, tint.setRGB(2.4 + 1.2 * first - 1.5 * last, 0.75 + 2.0 * first - 0.6 * last, 0.07 + 0.9 * first - 0.06 * last))
+          spat.setColorAt(i, tint.setRGB(2.0 + 0.4 * first - 1.15 * last, 0.62 + 0.5 * first - 0.46 * last, 0.05 + 0.06 * first - 0.04 * last))
         } else if (d.spark) {
           m4.makeScale(0, 0, 0); spat.setMatrixAt(i, m4); return
         } else {
@@ -1706,7 +2064,8 @@ export function makeLava(seed: number): Lava {
           turn.setFromAxisAngle(zAxis, Math.atan2(-d.vy, d.vx))
           const k = smooth((age - air) / LAVA.answer.after)
           if (d.kept && k >= 1) { m4.makeScale(0, 0, 0); spat.setMatrixAt(i, m4); return }
-          size.set(d.r * 2.1, d.r * 1.3, 0.35).multiplyScalar(d.kept ? 1 - k : 1)
+          // The day back: the blot dries away with the room.
+          size.set(d.r * 2.1, d.r * 1.3, 0.35).multiplyScalar((d.kept ? 1 - k : 1) * (1 - lavaDay.value))
           spat.setColorAt(i, tint.setRGB(0.9 - 0.72 * k, 0.24 - 0.215 * k, 0.03 - 0.022 * k))
         }
         m4.compose(at, turn, size)
@@ -1717,9 +2076,11 @@ export function makeLava(seed: number): Lava {
     }
     fire.pose(frame, s, boss, arrowAt(frame))
     // The light from below, for whatever says it is underlit.
-    lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - LAVA.dull * s.cool) * (0.3 + 0.7 * room) * (1 + LAVA.flare.under * lift)
+    lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - LAVA.dull * s.cool) * (0.3 + 0.7 * room) * (1 + LAVA.flare.under * lift) * (1 - lavaDay.value)
     // The pillars' bright metal dulls as the room darkens and the lava glows; by day it stays as it is.
     lavaDull.value = room * Math.min(1, lavaUnder.value * 14)
+    // The walls of a channel take the light of the lava that stands in it.
+    lavaWall.value.set(-ARENA.seamDepth + 3 + (1.1 + ARENA.seamDepth - 3) * s.fill, LAVA_WALL.lit * s.lava * (1 - 0.9 * s.cool) * (1 - lavaDay.value))
     lavaSoot.value.set(wx(FIRE.ring.x), wy(FIRE.ring.y), frame >= CUE.STAGE2 ? Math.min(FIRE.ring.to, frontAt(frame)) : 0)
     u.uLava!.value = s.lava
     let n = 0
@@ -1730,7 +2091,7 @@ export function makeLava(seed: number): Lava {
       jet.mesh.visible = jet.glow.visible = up > 0.01
       // The light on the floor round its foot: with the jet, flickering, and a little of it stays while the pool is hot.
       const F = LAVA.geyser.floor
-      const lit = t > 0 ? (F.day + (F.dusk - F.day) * room) * Math.min(1, up * 1.15 + 0.12) * (1 - LAVA.dull * s.cool) * lavaCutAt(wx(g.x), wy(g.y)) * (0.88 + 0.12 * Math.sin(time * 31 + g.x) * Math.sin(time * 17.3 + g.y)) : 0
+      const lit = t > 0 ? (1 - lavaDay.value) * (F.day + (F.dusk - F.day) * room) * Math.min(1, up * 1.15 + 0.12) * (1 - LAVA.dull * s.cool) * lavaCutAt(wx(g.x), wy(g.y)) * (0.88 + 0.12 * Math.sin(time * 31 + g.x) * Math.sin(time * 17.3 + g.y)) : 0
       const far = Math.max(F.least, g.height * F.reach) * (0.7 + 0.3 * Math.min(1, up))
       at.set(wx(g.x), wy(g.y), 0)
       size.set(far, far, 1)
@@ -1753,7 +2114,7 @@ export function makeLava(seed: number): Lava {
         jet.stuff.uniforms.uTime!.value = jet.glowStuff.uniforms.uTime!.value = time
         jet.stuff.uniforms.uUp!.value = jet.glowStuff.uniforms.uUp!.value = up
         jet.glowStuff.uniforms.uGlow!.value = (LAVA.geyser.glow[0] + (LAVA.geyser.glow[1] - LAVA.geyser.glow[0]) * room) * Math.min(1, up * 1.2)
-        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool), reach: 260 + g.height * 1.4 })
+        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value), reach: 260 + g.height * 1.4 })
       }
       // The crown: blobs thrown up and outward from the foot again and again while the geyser jets, falling back in
       // arcs to a ring round it. Each is read off the frame.
@@ -1776,13 +2137,13 @@ export function makeLava(seed: number): Lava {
             const speed = ahead.length() / dt
             turn.setFromUnitVectors(zAxis, ahead.normalize())
             const r = th.r * (1 - 0.35 * clamp01(age / th.air))
-            // Liquid in flight: a thin strand drawn out along its arc while it is fast, a small bead at the top of the arc.
-            size.set(r * LAVA.geyser.strand[0], r * LAVA.geyser.strand[0], r * (LAVA.geyser.strand[1] + speed / (th.clot ? LAVA.geyser.strand[3] : LAVA.geyser.strand[2])))
+            // Liquid in flight: a round drop, drawn out a little along its arc while it is fast, a bead at the top of the arc.
+            size.set(r * LAVA.geyser.strand[0], r * LAVA.geyser.strand[0], r * Math.min(LAVA.answer.tail, LAVA.geyser.strand[1] + speed / (th.clot ? LAVA.geyser.strand[3] : LAVA.geyser.strand[2])))
             m4.compose(at, turn, size)
             blobs.setMatrixAt(n, m4)
-            // White-yellow as it leaves, orange in flight, dark red before it lands.
+            // Yellow as it leaves (never white), orange in flight, dark red before it lands.
             const life = clamp01(age / th.air), first = 1 - smooth(life / 0.3), last = smooth((life - 0.55) / 0.45)
-            blobs.setColorAt(n, tint.setRGB(2.4 + 1.2 * first - 1.7 * last, 0.75 + 2.0 * first - 0.66 * last, 0.07 + 0.9 * first - 0.06 * last))
+            blobs.setColorAt(n, tint.setRGB(2.0 + 0.4 * first - 1.3 * last, 0.62 + 0.5 * first - 0.5 * last, 0.05 + 0.06 * first - 0.04 * last))
           }
         }
         if (!flying) {
@@ -1872,7 +2233,7 @@ export function makeLava(seed: number): Lava {
         turn.setFromAxisAngle(zAxis, h1 * 6 + age * 0.4)
         m4.compose(at, turn, size)
         smoke.setMatrixAt(at0, m4)
-        const alpha = smooth(age / 0.3) * Math.pow(1 - age / life, 1.1) * strong * 1.5
+        const alpha = smooth(age / 0.3) * Math.pow(1 - age / life, 1.1) * strong * 1.5 * (1 - lavaDay.value)
         // r: how thick; g: how much of the lava's light reaches it from below; b: its own grain.
         smoke.setColorAt(at0, tint.setRGB(alpha, 0.5 * Math.exp(-z / 170) * (0.4 + 0.6 * up) * (1 - LAVA.dull * s.cool), h2))
       }
@@ -1883,15 +2244,37 @@ export function makeLava(seed: number): Lava {
     floorLit.instanceMatrix.needsUpdate = true
     if (floorLit.instanceColor) floorLit.instanceColor.needsUpdate = true
     if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true
+    // The day back: the blots the drops left pale with the room until a faint stain is left of each.
+    markStuff.uniforms.uShown!.value = 1 - LAVA_DAY.marks * lavaDay.value
     marks.instanceMatrix.needsUpdate = true
     if (marks.instanceColor) marks.instanceColor.needsUpdate = true
     smoke.instanceMatrix.needsUpdate = true
     if (smoke.instanceColor) smoke.instanceColor.needsUpdate = true
     smokeStuff.uniforms.uDim!.value = roomDimNow()
     smokeStuff.uniforms.uTime!.value = time
+    // The melt beside the arrow lights him and what stands round him from low down.
+    const beside = arrowAt(frame)
+    if (light && beside && s.lava > 0) {
+      const B = LAVA.bounce
+      const near = nearestSeam(beside.x, beside.y)
+      if (near.d < B.within) {
+        const q = seamPoint(near.seam, near.at + B.drift * Math.sin((seconds(frame, CUE.FORMED) / B.period) * Math.PI * 2))
+        // It stands on his side of the channel, a little over the floor: the far lip is not the nearest thing to it.
+        const away = Math.hypot(beside.x - q.x, beside.y - q.y) || 1
+        q.x += ((beside.x - q.x) / away) * Math.min(B.toward, away * 0.5)
+        q.y += ((beside.y - q.y) / away) * Math.min(B.toward, away * 0.5)
+        const k = s.lava * (0.45 + 0.55 * fillNear(wx(beside.x), wy(beside.y), s.fill)) * (0.35 + 0.65 * room) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value) * (1 - smooth((near.d - B.within * 0.6) / (B.within * 0.4)))
+        light({ x: q.x, y: q.y, z: B.z, colour: [1, 0.42, 0.08], power: B.power * k * (1 + 0.1 * Math.sin(seconds(frame, CUE.FORMED) * 2.3)), reach: B.reach })
+        // The same stretch of channel on what is underlit and on the arrow: a line of light, not a point.
+        const mid = near.at + B.drift * Math.sin((seconds(frame, CUE.FORMED) / B.period) * Math.PI * 2)
+        const from = seamPoint(near.seam, mid - LAVA_BOUNCE.stretch / 2), to = seamPoint(near.seam, mid + LAVA_BOUNCE.stretch / 2)
+        lavaBounceLine.value.set(wx(from.x), wy(from.y), wx(to.x), wy(to.y))
+        lavaBounceK.value.set(B.glow * k * (1 + 0.12 * Math.sin(seconds(frame, CUE.FORMED) * 1.7) + 0.06 * Math.sin(seconds(frame, CUE.FORMED) * 4.1)), -ARENA.seamDepth + 3 + (1.1 + ARENA.seamDepth - 3) * fillNear(wx(beside.x), wy(beside.y), s.fill))
+      }
+    }
     // The light of the lava in the seams on what stands near it.
     if (light && s.fill > 0.05) {
-      const power = (0.16 + 0.4 * room) * s.fill * (1 - LAVA.dull * s.cool) * (1 + 0.08 * Math.sin(time * 7.3))
+      const power = (0.16 + 0.4 * room) * s.fill * (1 - LAVA.dull * s.cool) * (1 + 0.08 * Math.sin(time * 7.3)) * (1 - lavaDay.value)
       for (const p of inPage) light({ x: p.x, y: p.y, z: 14, colour: [1, 0.4, 0.07], power: power * 0.7 * (1 + LAVA.flare.lamp * lift), reach: 250 * (1 + 0.5 * lift) })
     }
   }
@@ -1904,6 +2287,7 @@ export function makeLava(seed: number): Lava {
       lavaUnder.value = 0
       woundLamps.n.value = 0
       lavaFill.value = 0
+      lavaWall.value.set(0, 0)
       lavaSoot.value.z = 0
       lavaDull.value = 0
       fire.dispose()
@@ -1919,8 +2303,10 @@ export function makeLava(seed: number): Lava {
       floorLit.dispose()
       crownGeo.dispose()
       waveGeo.dispose()
+      bandGeo.dispose()
       waves.forEach((m) => (m.material as THREE.Material).dispose())
       walls.forEach((m) => (m.material as THREE.Material).dispose())
+      fronts.forEach((m) => (m.material as THREE.Material).dispose())
       dustGeo.dispose()
       dustStuff.dispose()
       dust.dispose()

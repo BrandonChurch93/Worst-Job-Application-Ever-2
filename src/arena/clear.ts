@@ -40,6 +40,19 @@ export function nearStand(x: number, y: number): number {
 // where a loose piece may not, if it stands no higher than `high` px over the floor, is there no earlier than the frame the beam's head passes its place, comes no
 // nearer than `button` px to the button's outline, and leaves a flat gap `walk` px wide where the figure walks from WALK (`walkLine`). Loose pieces are not excepted: they keep out as before (nearKeep, pushClear).
 export const LIP = { high: 60, button: 70, walk: 120 } as const
+// The words over the fallen button ("Click to submit"): a box about their middle, which the page sets `LAST.words` px from the button's middle; page px.
+// The Builder, 5:41 PM MT: nothing lies across the words, dark or pale. `off`: how far round the box nothing of the arena's stains may lie; `soft`: over how many px
+// further a stain comes back whole.
+export const WORDS = { w: 240, h: 80, off: 20, soft: 60 } as const
+export function wordsBox(): { x0: number; y0: number; x1: number; y1: number } {
+  const cx = KEEP.button.x, cy = KEEP.button.y + LAST.words
+  return { x0: cx - WORDS.w / 2, y0: cy - WORDS.h / 2, x1: cx + WORDS.w / 2, y1: cy + WORDS.h / 2 }
+}
+// How far (x, y) lies from the words' box; 0 on it and inside it.
+export function offWords(x: number, y: number): number {
+  const b = wordsBox()
+  return Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1))
+}
 // The button's outline as it lies after the fall: a box of its own size about its middle, page px.
 const outline = (): { x0: number; y0: number; x1: number; y1: number } => ({ x0: KEEP.button.x - SIZE.button.w / 2, y0: KEEP.button.y - SIZE.button.h / 2, x1: KEEP.button.x + SIZE.button.w / 2, y1: KEEP.button.y + SIZE.button.h / 2 })
 // How far (x, y) lies from the button's outline; 0 on it and inside it.

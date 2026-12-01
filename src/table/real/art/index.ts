@@ -8,7 +8,7 @@ import { whole, type Zone } from '../zone'
 import { Floor } from './floor'
 import { INSERT_GLOW } from './inserts'
 import { BALLS } from '../lights/key'
-import { answer, levels } from '../lights/levels'
+import { answer, levels, stood } from '../lights/levels'
 import { OVER } from '../lights/over'
 import { setGlow, windowGeometry } from './windows'
 
@@ -108,10 +108,10 @@ function windowsOf(z: Zone): THREE.Mesh {
   const room = material.onBeforeCompile
   material.onBeforeCompile = (shader, renderer) => {
     room.call(material, shader, renderer)
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float wjaGlow;\nvarying float vWjaGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWjaGlow = wjaGlow;')
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWjaGlow;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vWjaGlow;\n${UNDER}`)
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float wjaGlow;\nattribute float wjaShade;\nvarying float vWjaGlow;\nvarying float vWjaShade;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWjaGlow = wjaGlow;\nvWjaShade = wjaShade;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWjaGlow;\nvarying float vWjaShade;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vWjaShade;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vWjaGlow;\n${UNDER}`)
   }
-  material.customProgramCacheKey = () => 'wja-studio-art-window-3'
+  material.customProgramCacheKey = () => 'wja-studio-art-window-4'
   material.userData.lit = true
   lit(material, z)
   material.name = `tier-art.windows.${z.id}`
@@ -141,7 +141,9 @@ function pose(o: THREE.Object3D, z: Zone, ctx: RealContext): void {
     const spans = c.userData.spans as [number, number][]
     ids.forEach((id, k) => {
       const lit = rest + (INSERT_GLOW.on - rest) * (ctx.byId.get(`insert.${id}`)?.v?.[0] ?? 0)
-      setGlow((c as THREE.Mesh).geometry, spans[k]!, lit + (INSERT_GLOW.hit - lit) * levels(ctx, z).general * answer(ctx, `insert.${id}`))
+      const share = stood(ctx, `insert.${id}`)
+      setGlow((c as THREE.Mesh).geometry, spans[k]!, (lit + (INSERT_GLOW.hit - lit) * levels(ctx, z).general * answer(ctx, `insert.${id}`)) * share)
+      setGlow((c as THREE.Mesh).geometry, spans[k]!, share, 'wjaShade')
     })
   }
 }

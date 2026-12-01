@@ -2,6 +2,8 @@ import * as THREE from 'three'
 
 // The thin band of light the ball wears in the frenzy, uneven round its turn. `wide`: its width at its thinnest and its widest place, as shares of the even width; `turns`: how many thin and wide places lie round it; `arcs`: how many brighter arcs lie round it; `sway`: how unequal those arcs are in length; `low`: its light between two arcs, as a share of an arc's; `turn`: how far the whole pattern turns in a second, in turns; `lag`: where the widths start against the arcs, in turns.
 export const BAND = { wide: [0.6, 1.6], turns: 2, arcs: 3, sway: 0.9, low: 0.3, turn: 0.08, lag: 0.19 }
+// The film's halo round the ball. `halo`: its inner and outer radius in balls, half as thick as the live site's; `low`: its light between two arcs as a share of an arc's, so that it is arcs that fade out along their length and no closed ring.
+export const FILM_HALO = { halo: [0.59, 0.84], low: 0.12 }
 
 const TURN = Math.PI * 2
 
@@ -32,6 +34,23 @@ export function wear(g: THREE.BufferGeometry, row: number[], rim: number, across
       const n = (first + side * count + i) * 3
       flat[n] = Math.cos(way) * (rim + side * half)
       flat[n + 1] = Math.sin(way) * (rim + side * half)
+    }
+  }
+  c.needsUpdate = true
+}
+
+// The film's halo: every corner of the ring takes the light of its place round the turn, so the halo is brightest in the arcs and falls to `low` of that between them. `levels` is the halo's light at each of the ring's radii, `band` the band's radius among them. Called after `wear`.
+export function fade(g: THREE.BufferGeometry, row: number[], levels: number[], colour: number[], level: number, thin: number, seconds: number): void {
+  const c = g.getAttribute('color') as THREE.BufferAttribute
+  const [first, count] = row as [number, number]
+  const band = first / count
+  for (let i = 0; i < count; i++) {
+    const at = (i / (count - 1)) * TURN - seconds * BAND.turn * TURN
+    const arc = (litAt(at) - BAND.low) / (1 - BAND.low)
+    const k = FILM_HALO.low + (1 - FILM_HALO.low) * arc
+    for (let j = 0; j < levels.length; j++) {
+      const lit = j === band ? level * k + (1 - level) * thin * litAt(at) : levels[j]! * k
+      c.setXYZ(j * count + i, colour[0]! * lit, colour[1]! * lit, colour[2]! * lit)
     }
   }
   c.needsUpdate = true

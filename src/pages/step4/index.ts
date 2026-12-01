@@ -14,8 +14,11 @@ import { clearSpot as clearOf } from '../../boss/spot'
 import { BREAKS, buttonAt, SIZE, WORD, wordAt } from '../../boss/look1/pose'
 import { keepView, LEAD, setBar, setFinish, setLive, setView, viewOf } from '../../boss/viewof'
 import { CUE, filmFrameNow, filmFrameOf } from '../../boss/film/cues'
+import { fightEventsIn } from '../../boss/fight/events'
+import { liveMarksNow } from './marks'
 import { keepLens } from '../../boss/film/screen'
 import { sceneFades, sceneRow, sceneShot } from '../../boss/film/shots'
+import type { filmed } from './video/page'
 import { words as wordsOf } from '../../shell/words'
 import { drawArena, drawRules, drawTurretOff, drawWeapons } from '../../boss/weapons'
 import { frame, toWorld } from '../../stage/camera'
@@ -128,7 +131,23 @@ const ofHeader = (id: string): boolean => id === 'header-title' || id === 'heade
 
 const fresh = (mode: Mode): State => ({ mode, time: 0, stage: 'verify', t: 0, ticked: -1, since: -1, selfTick: false, cracked: false, opened: false, fight: null, from: null, inSocket: false, pressed: -1, struck: -1, skipping: false, damaged: false, done: false, cue: 0, busy: 0, mad: -1, last: -9, cx: 700, cy: 820, away: 0, turned: -1, asked: false, alone: 0, drifted: 0, led: false, px: 0, py: 0, gold: -1, charge: -1, own: false, freed: false, swell: false, said: 0, due: -1, round: -1, fired: -1, lag: 0, shot: 0, blown: false, gainFrom: 0, gainT: -1, fig: null, fin: { power: -1, arms: -1, charge: -1, thrust: -1, fire: -1, walk: -1, kneel: -1, fist: -1, walked: 0, pace: 0, x: 0, y: 0, tx: 0, ty: 0, held: false }, dash: 0, close: 0, end: null, burn: null, left: -1, clock: -1, base: -1, fell: -1 })
 
+// The one switch of the boss film on the live site. Off: step 4 is the playable fight, as it was. On: the visitor ticks the box and watches the fight as a video, then presses Submit.
+// It stands in this file, beside the import it guards: a build with it off then carries none of the film's pieces.
+const BOSS_FILM: boolean = false
+export const LIVE = { bossFilm: BOSS_FILM }
+
+let film: typeof filmed | null = null
+export const prepare = BOSS_FILM ? async (): Promise<void> => {
+  const [page, player] = await Promise.all([import('./video/page'), import('./video/player')])
+  film = page.filmed
+  player.mountBossVideo()
+} : undefined
+
 export function makePage(): PageLogic {
+  return film ? film(fightPage()) : fightPage()
+}
+
+function fightPage(): PageLogic {
   const L = makeLayout()
   const film = makeScript(L)
   const beats = config.film.beats.filter((b) => b.unit === 'boss')
@@ -233,7 +252,7 @@ export function makePage(): PageLogic {
   const rowClock = (): number => (firstAt >= 0 && s.clock > firstAt && s.clock - firstAt < 0.75 / config.film.fps ? firstAt : s.clock) - LEAD
   const shotNow = (): Shot | null => {
     if (!LOOK1_ON || s.inSocket || s.clock < 0) return null
-    if (s.fin.arms >= 0) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film', s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock()) ?? fighting()
+    if (s.fin.arms >= 0) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film' && !liveMarksNow(), s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock()) ?? fighting()
     const w = rising()
     return w ? riseShot(w.r, RISE, w.feet, w.from) : fighting()
   }
@@ -292,13 +311,13 @@ export function makePage(): PageLogic {
     const m = s.fin
     const b = buttonAt(v)
     const w = rising()
-    const fade = w ? riseFades(w.r, RISE, w.feet, w.from) : m.arms < 0 ? null : fadesOf(s.clock - LEAD, marksOf(s.mode === 'film', m.arms, s.round >= 0 ? s.round : m.thrust, m.fire, beamLead(mark(m.thrust), mark(m.fire))), rowClock())
+    const fade = w ? riseFades(w.r, RISE, w.feet, w.from) : m.arms < 0 ? null : fadesOf(s.clock - LEAD, marksOf(s.mode === 'film' && !liveMarksNow(), m.arms, s.round >= 0 ? s.round : m.thrust, m.fire, beamLead(mark(m.thrust), mark(m.fire))), rowClock())
     let tear: { x: number; y: number; size: number; k: number } | null = null
     BREAKS.forEach((at, n) => {
       const age = s.fired - s.lag - at * (BLAST - s.lag)
       if (s.fired >= 0 && age >= 0 && age < CAMERA.tear.life) tear = { x: b.x, y: b.y, size: CAMERA.tear.size[n] ?? CAMERA.tear.size[0], k: age / CAMERA.tear.life }
     })
-    const under = m.arms < 0 ? 0 : underOf(s.clock - LEAD, marksOf(s.mode === 'film', m.arms, s.round >= 0 ? s.round : m.thrust, m.fire, beamLead(mark(m.thrust), mark(m.fire))), rowClock())
+    const under = m.arms < 0 ? 0 : underOf(s.clock - LEAD, marksOf(s.mode === 'film' && !liveMarksNow(), m.arms, s.round >= 0 ? s.round : m.thrust, m.fire, beamLead(mark(m.thrust), mark(m.fire))), rowClock())
     return {
       time: v.time,
       arrow: r < 0 ? { x: s.cx, y: s.cy } : spot(r),
@@ -523,6 +542,7 @@ export function makePage(): PageLogic {
       if (s.mode === 'film') {
         while (s.cue < film.reactions.length && s.time >= film.reactions[s.cue]!.at) io.cursor.react(film.reactions[s.cue++]!.name)
         io.cursor.direct(s.time)
+        if (filmFrameNow() !== null) for (const e of fightEventsIn(Math.floor(filmFrameOf(s.time - dt) + 1e-6), Math.floor(filmFrameOf(s.time) + 1e-6))) io.emit(e.name, e.x, e.y, false)
       }
       if (s.clock >= 0) {
         const was = s.clock - UNFOLD.crack

@@ -1,14 +1,17 @@
 // The lava of the film's boss arena: its curves by film frame, read from the cue table, and that nothing of it exists outside a film frame.
 import { describe, expect, it } from 'vitest'
-import { CUE, SCENE } from '../src/boss/film/cues'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
+import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamPoint, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
 import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
 import { finishBeamAt } from '../src/boss/film/beam'
-import { lavaCutAt, lavaCutK, lavaCutLine } from '../src/arena/lava/under'
-import { KEEP, nearStand } from '../src/arena/clear'
+import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_NEAR_WHOLE, LAVA_WALL, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
+import { ROOM_CLEARS, roomDay } from '../src/arena/roomlight'
+import { KEEP, WORDS, nearStand, offWords, wordsBox } from '../src/arena/clear'
+import { SCORCH } from '../src/arena/scorch'
+import { LAST } from '../src/boss/tune'
 import { shockAt } from '../src/boss/film/act'
 import { FIRE } from '../src/arena/lava/fire'
 import * as THREE from 'three'
@@ -198,6 +201,11 @@ describe('the smoke and the jets keep the picture clear', () => {
   it('a few columns of smoke, each on the page and away from the middle where the boss stands, all leaning one way and taller than they are wide', () => {
     const c = FIRE.columns
     expect(c.at.length).toBeGreaterThanOrEqual(3)
+    // Smoke, not lit cloth: only the first fifth of a column is lit orange by the lava at its foot, its edge is lighter than its core,
+    // and in the dark room it keeps most of its grey so that it stands against the sky.
+    expect(c.lit).toBeLessThanOrEqual(0.2)
+    expect(c.body[1]).toBeGreaterThan(c.body[0] * 3)
+    expect(c.night).toBeGreaterThanOrEqual(0.5)
     expect(c.at.length).toBeLessThanOrEqual(8)
     for (const p of c.at) {
       expect(p.x).toBeGreaterThan(0)
@@ -210,6 +218,30 @@ describe('the smoke and the jets keep the picture clear', () => {
     expect(c.wide[0]).toBeLessThan(c.wide[1])
     expect(Math.hypot(c.wind[0], c.wind[1])).toBeGreaterThan(0)
   })
+  it('a column near the lens stays a body and is held to a width in the picture: even at the full height of the picture under a tenth of it', () => {
+    const c = FIRE.columns
+    // `fit` is half the width of the strip it is drawn on as a share of half the picture's height. Its outline fills `outline[0]` of
+    // the strip plus `outline[1]` where a lobe swells (a lobe is the noise folded at its middle: a half on average at the most, and the
+    // finer lobes add under 0.1). That width times the full height of the picture, as a share of the frame.
+    const fills = c.outline[0] + c.outline[1] * 0.5 + 0.1
+    expect(fills).toBeLessThan(1)
+    expect((c.fit * fills * 1080 * 1080) / (1920 * 1080)).toBeLessThanOrEqual(0.1)
+    // It is thinned away only when it would stand far wider than that, the lens all but inside it.
+    expect(c.near[0]).toBeGreaterThanOrEqual(2 * c.fit)
+    expect(c.near[1]).toBeGreaterThan(c.near[0])
+    let cols: THREE.Mesh | undefined
+    makeLava(7).object.traverse((o) => { if (o.name === 'arena-fire-smoke-columns') cols = o as THREE.Mesh })
+    expect(cols).toBeDefined()
+    const stuff = cols!.material as THREE.ShaderMaterial
+    expect(stuff.vertexShader).toContain('reachOut *= min( 1.0, ' + c.fit.toFixed(3) + ' / max( share, 1e-4 ) )')
+    // Billows: round lobes with shaded creases, measured as the picture shows them; the roll is added after that measure, so a
+    // measure that changes up the column cannot crowd them into flat plates.
+    expect(stuff.fragmentShader).toContain('float colLobes( vec2 p )')
+    expect(stuff.fragmentShader).toContain('float Y = up * uLook.x * vSquash - uTime * uLook.y;')
+    expect(stuff.fragmentShader).toContain('float crease =')
+    // Smoke, gone with the day.
+    expect(stuff.fragmentShader).toContain('a *= 1.0 - uDay;')
+  })
   it('no jet stands wider in the picture than a tenth of it: it is down by then', () => {
     expect(JET_NEAR.gone).toBeLessThanOrEqual(0.1)
     expect(JET_NEAR.from).toBeLessThan(JET_NEAR.gone)
@@ -219,6 +251,12 @@ describe('the smoke and the jets keep the picture clear', () => {
     expect(DROP_NEAR[1]).toBeLessThanOrEqual(0.05)
     expect(DROP_NEAR[0]).toBeLessThan(DROP_NEAR[1])
     expect(DROP_NEAR[0]).toBeGreaterThan(0)
+    // It is held to the first of these in the picture (a drop, not a pale ghost) and goes only when the lens is all but in its way.
+    expect(DROP_GONE[0]).toBeGreaterThan(DROP_NEAR[1])
+    expect(DROP_GONE[1]).toBeGreaterThan(DROP_GONE[0])
+    // Round: its head is never drawn out longer than one and a half radii, at rest about as long as it is wide.
+    expect(LAVA.answer.tail).toBeLessThanOrEqual(1.5)
+    expect(LAVA.geyser.strand[1]! / LAVA.geyser.strand[0]!).toBeLessThan(1.2)
   })
 
   it('keeps 40 px of the picture clear round the frame of the health bar, and a jet sinks before it gets there', () => {
@@ -320,6 +358,41 @@ describe('the room answers the arrow', () => {
     // It is not drawn over him: nothing of it within the first px of his feet.
     expect(W.clear[0]).toBeGreaterThanOrEqual(60)
   })
+  it('the ring has a front and rides the broken floor: a low lip of fire on its leading line, drawn after its dust, and every point of it carried by the slab under it', () => {
+    const W = LAVA.answer.wave
+    // The lip is low (well under the wall of dust behind it) and grows as it runs; its dust trails only a short way behind the front.
+    expect(W.lip[0]).toBeGreaterThan(8)
+    expect(W.lip[1]).toBeGreaterThan(W.lip[0])
+    expect(W.lip[1]).toBeLessThan(W.wall[0])
+    expect(W.back).toBeLessThanOrEqual(0.3)
+    expect(W.tear).toBeGreaterThan(0)
+    const lava = makeLava(7)
+    const rings = [POWER_BURST, ...POWER_PULSES].length
+    const named = (start: string): THREE.Mesh[] => { const out: THREE.Mesh[] = []; lava.object.traverse((o) => { if (o.name.startsWith(start)) out.push(o as THREE.Mesh) }); return out }
+    const fronts = named('arena-lava-wave-front-'), walls = named('arena-lava-wave-wall-'), dust = named('arena-lava-wave-dust')
+    expect(fronts.length).toBe(rings)
+    expect(walls.length).toBe(rings)
+    for (const m of fronts) {
+      const stuff = m.material as THREE.ShaderMaterial
+      // Added to the picture after the dust, so it shows through its own dust; never white (its blue stays low); never across him.
+      expect(stuff.blending).toBe(THREE.AdditiveBlending)
+      expect(m.renderOrder).toBeGreaterThan(walls[0]!.renderOrder)
+      expect(m.renderOrder).toBeGreaterThan(dust[0]!.renderOrder)
+      expect(stuff.fragmentShader).toContain('vec3( 1.7, 1.05, 0.2 )')
+      expect(stuff.vertexShader).toContain('vKeep = ( 1.0 - between )')
+      expect(stuff.vertexShader).toContain('+ aCarry.xyz')
+      // Outside the film it is not drawn.
+      expect(m.visible).toBe(false)
+    }
+    // The band on the floor and the wall of dust ride the slabs too, and are torn where the slabs have come apart.
+    for (const m of [...walls, ...named('arena-lava-wave-').filter((q) => /wave-\d+$/.test(q.name))]) {
+      const stuff = m.material as THREE.ShaderMaterial
+      expect(stuff.vertexShader).toContain('+ aCarry.xyz')
+      expect(stuff.vertexShader).toContain('aCarry.w')
+      expect((m.geometry.getAttribute('aCarry') as THREE.BufferAttribute).itemSize).toBe(4)
+    }
+    lava.dispose()
+  })
   it('nothing of the lava is left on the ground the arena keeps clear: the button, its word, the last stand of the arrow and the line between', () => {
     // A drop that comes down there is marked: its blot cools and is gone. A spark leaves none anywhere.
     const G = LAVA.geyser.gravity
@@ -415,5 +488,391 @@ describe('the room answers the arrow', () => {
     expect(axes.y * 540).toBeCloseTo(-(144 + BTN_KEEP.room), 4)
     keepButtonClear(floor, null)
     expect(at.z).toBe(0)
+  })
+})
+
+describe('the health bar\'s room', () => {
+  it('is cut out of what flies and stands unless it says that no bar is drawn where it is; the button is kept clear either way', () => {
+    const cut = (bar?: boolean): string => {
+      const stuff = clearOfBar(new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4( 0.0 ); }', fragmentShader: 'void main() { gl_FragColor = vec4( 1.0 ); }' }), bar)
+      const shader = { uniforms: {} as Record<string, unknown>, vertexShader: stuff.vertexShader, fragmentShader: stuff.fragmentShader }
+      stuff.onBeforeCompile(shader as never, null as never)
+      expect(shader.fragmentShader).toContain('uKeepAt.z > 0.5')
+      return shader.fragmentShader + stuff.customProgramCacheKey()
+    }
+    // As it was for every caller that says nothing (the sky helper's motes, the boss helper's things, all of the lava that flies).
+    expect(cut()).toContain('if ( true && barFar')
+    expect(cut(true)).toBe(cut())
+    expect(cut(false)).toContain('if ( false && barFar')
+    expect(cut(false)).toContain('-no-bar')
+    expect(cut()).not.toContain('-no-bar')
+  })
+})
+
+describe('what glows or smokes goes out toward its own outline', () => {
+  it('the glow round a jet, the jet and a puff of smoke are faced along the lens\'s own line of sight to them, so that none stands as a block off to one side of a wide lens', () => {
+    const lava = makeLava(7)
+    const texts: string[] = []
+    lava.object.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m && typeof m.vertexShader === 'string' && m.vertexShader.includes('vFace = ') && m.vertexShader.includes('normalMatrix')) texts.push(m.vertexShader) })
+    // The jets with their glows, and the smoke.
+    expect(texts.length).toBeGreaterThanOrEqual(3)
+    for (const t of texts) {
+      expect(t).toContain('abs( dot( n, normalize( mv.xyz ) ) )')
+      expect(t).not.toMatch(/vFace = abs\( n\.z \);/)
+    }
+    // The glow goes out toward its top by a rule with its edges in order (a reversed smoothstep is not defined).
+    const glows: string[] = []
+    lava.object.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m && typeof m.fragmentShader === 'string' && m.fragmentShader.includes('uniform float uGlow;') && m.fragmentShader.includes('vHigh')) glows.push(m.fragmentShader) })
+    expect(glows.length).toBeGreaterThan(0)
+    for (const t of glows) {
+      expect(t).toContain('( 1.0 - smoothstep( 0.6, 1.0, vHigh ) )')
+      expect(t).not.toContain('smoothstep( 1.0, 0.8, vHigh )')
+    }
+    lava.dispose()
+  })
+})
+
+describe('the walls of a channel take the light of the lava in it', () => {
+  it('outside the film nothing is added to a wall, and the light stays near the lava', () => {
+    // The walls' stuff is the live site's too: its added light is gated by this one number, 0 outside a film frame.
+    const lava = makeLava(7)
+    lavaWall.value.set(-3, 1)
+    lava.pose()
+    expect(lavaWall.value.x).toBe(0)
+    expect(lavaWall.value.y).toBe(0)
+    lavaWall.value.set(-3, 1)
+    lava.dispose()
+    expect(lavaWall.value.y).toBe(0)
+    // The light falls off within the wall's own height, so the lip of the floor is not washed orange by it.
+    expect(LAVA_WALL.reach).toBeGreaterThan(2)
+    expect(LAVA_WALL.reach).toBeLessThan(ARENA.seamDepth / 2)
+    expect(LAVA_WALL.lit).toBeGreaterThan(0)
+    expect(LAVA_WALL.lit).toBeLessThanOrEqual(1.2)
+    // The cracks in the clay glow, and no brighter than the lava's own light on the wall.
+    expect(LAVA_WALL.vein).toBeGreaterThan(0)
+    expect(LAVA_WALL.vein).toBeLessThanOrEqual(LAVA_WALL.lit)
+    // The pieces of clay between the cracks are pieces, not a grain: several px each, and several of them down the wall.
+    expect(LAVA_WALL.plate[0]).toBeGreaterThanOrEqual(4)
+    expect(LAVA_WALL.plate[1]).toBeLessThanOrEqual(ARENA.seamDepth / 2)
+    // Of two sizes, so that the wall does not read as a honeycomb.
+    expect(LAVA_WALL.plate[1]).toBeGreaterThanOrEqual(1.6 * LAVA_WALL.plate[0])
+    // A crack is a dark line in the clay; it glows only low down, near the lava, so that the wall is not a bright net of lines.
+    expect(LAVA_WALL.crack).toBeGreaterThanOrEqual(0.4)
+    expect(LAVA_WALL.crack).toBeLessThan(1)
+    expect(LAVA_WALL.veinUp).toBeLessThanOrEqual(1.5)
+    expect(LAVA_WALL.veinUp).toBeGreaterThan(0.5)
+    // The wall is burnt dark under its top edge, within its own height, and the clay's relief breaks the light on it.
+    expect(LAVA_WALL.lip).toBeGreaterThanOrEqual(3)
+    expect(LAVA_WALL.lip).toBeLessThanOrEqual(ARENA.seamDepth / 2)
+    expect(LAVA_WALL.soot).toBeGreaterThanOrEqual(0.5)
+    expect(LAVA_WALL.soot).toBeLessThanOrEqual(1)
+    expect(LAVA_WALL.rough).toBeGreaterThanOrEqual(0.4)
+    expect(LAVA_WALL.rough).toBeLessThanOrEqual(1.2)
+  })
+})
+
+describe('the day comes back after the blast', () => {
+  it('all of the lava reads one day value, the sky helper\'s by its name: 0 up to GONE and outside the film, 1 once the room has cleared, and held to the press', () => {
+    // One number in one place, shared by every stuff that flares: the lying lava, the lake, the scorch, the columns.
+    expect(flareUniforms().uDay).toBe(lavaDay)
+    expect(flareUniforms().uDay).toBe(flareUniforms().uDay)
+    // Outside a film frame there is no day to come back: nothing of this may touch the live site.
+    const lava = makeLava(7)
+    lava.pose()
+    expect(lavaDay.value).toBe(0)
+    lava.dispose()
+    // The sky helper's curve, by the cue's name: night until the boss is gone, full day once the room has cleared.
+    expect(roomDay(CUE.FIRE)).toBe(0)
+    expect(roomDay(CUE.GONE)).toBe(0)
+    expect(roomDay(CUE.WALK + 36)).toBeGreaterThan(0.5)
+    expect(roomDay(CUE.GONE + ROOM_CLEARS)).toBe(1)
+    expect(roomDay(CUE.PRESS)).toBe(1)
+    expect(roomDay(SCENE.last)).toBe(1)
+  })
+
+  it('by full day the floor outside the cut is pale: the blots and the soot give way to it, the lake is gone before it, one thin bright seam is left in each channel, and a pool stays as rough grey crust with a broken edge and a thin rim of embers', () => {
+    // The Builder, 5:41 PM MT: the breaks stay to the end and only the glow cools. A pool by day is no flat black disc and does not fade
+    // away: its crust goes most of the way to a daylight grey that is neither black nor as pale as the floor.
+    expect(LAVA_DAY.pool).toBeGreaterThanOrEqual(0.8)
+    expect(LAVA_DAY.pool).toBeLessThanOrEqual(1)
+    for (const v of LAVA_DAY.grey) { expect(v).toBeGreaterThan(0.1); expect(v).toBeLessThan(0.45) }
+    // Its edge is broken off in pieces of a few tens of px, and the rim of embers is bright.
+    expect(LAVA_DAY.piece).toBeGreaterThan(12)
+    expect(LAVA_DAY.piece).toBeLessThan(60)
+    expect(LAVA_DAY.broken).toBeGreaterThan(0.15)
+    expect(LAVA_DAY.broken).toBeLessThan(0.5)
+    expect(LAVA_DAY.ember).toBeGreaterThan(0.5)
+    // How much of a drop's blot and of the soot the full day takes away.
+    expect(LAVA_DAY.marks).toBeGreaterThanOrEqual(0.8)
+    expect(LAVA_DAY.marks).toBeLessThan(1)
+    expect(LAVA_DAY.soot).toBeLessThanOrEqual(0.2)
+    // The lake under the floor has sunk away before the day is whole.
+    expect(LAVA_DAY.lake).toBeGreaterThan(0)
+    expect(LAVA_DAY.lake).toBeLessThan(1)
+    // The seam the day leaves is thinner than its channel and bright.
+    expect(LAVA_DAY.seam).toBeLessThan(0.5)
+    expect(LAVA_DAY.bright).toBeGreaterThan(0.8)
+    // In its channel the cold lava takes most of the floor's seam orange back: a seam by day is orange, not a black band. As on the
+    // approved picture it is a channel and not a painted stripe: a deep orange-brown bed (red well over green, never black) and a thin
+    // bright line along its lip, which begins past the middle of the channel's half width.
+    expect(LAVA_DAY.band).toBeGreaterThanOrEqual(0.6)
+    expect(LAVA_DAY.band).toBeLessThan(1)
+    expect(LAVA_DAY.bed[0]!).toBeGreaterThan(2.5 * LAVA_DAY.bed[1]!)
+    expect(LAVA_DAY.bed[0]!).toBeGreaterThanOrEqual(0.15)
+    expect(LAVA_DAY.bed[0]!).toBeLessThan(0.5)
+    expect(LAVA_DAY.lip[0]).toBeGreaterThanOrEqual(0.5)
+    expect(LAVA_DAY.lip[1]).toBeGreaterThan(LAVA_DAY.lip[0])
+    expect(LAVA_DAY.lip[1]).toBeLessThan(1)
+    // The bed has depth: it falls into shade toward the lip between it and the lens. And the rim of embers under a pool's lip glows in
+    // stretches only (less than half of it), so it reads as embers and not as a drawn outline.
+    expect(LAVA_DAY.deep).toBeGreaterThanOrEqual(0.3)
+    expect(LAVA_DAY.deep).toBeLessThan(0.8)
+    expect(LAVA_DAY.rim[0]).toBeGreaterThanOrEqual(0.45)
+    expect(LAVA_DAY.rim[1]).toBeGreaterThan(LAVA_DAY.rim[0])
+    // By day no soot line lies outside a channel's lip (a dark margin there reads as the outline of a pipe), and the lit lip throws a
+    // faint glow on the slab's edge beside it, a few px and no more. The lip that glows is the far one: its wall faces the lens.
+    expect(LAVA_DAY.lipSoot).toBeGreaterThanOrEqual(0.5)
+    expect(LAVA_DAY.edgeGlow).toBeGreaterThan(0)
+    expect(LAVA_DAY.edgeGlow).toBeLessThanOrEqual(0.5)
+    expect(LAVA_DAY.edgeReach).toBeLessThanOrEqual(8)
+    expect(LAVA_DAY.lit[1]).toBeGreaterThan(0.8)
+    // A joint by day is hardly wider than the channels that meet in it (by night it is 12 px wider than half a seam): no coin on the seams.
+    expect(LAVA_DAY.joint).toBeLessThan(12)
+    // The hollows in a pool's crust are soft: dark blots read as a pattern at 1 to 1, not as pits.
+    expect(LAVA_DAY.pits).toBeLessThanOrEqual(0.4)
+    // What drawn-back lava leaves where it lay is a faint stain, not a dark field.
+    expect(LAVA_DAY.stain).toBeLessThanOrEqual(0.15)
+    // And it is a rim beside the channel or the pool that fades out over the floor, not a grey over the whole slab the flood stood on.
+    expect(LAVA_DAY.stainReach).toBeLessThanOrEqual(60)
+    // Nothing of it lies across the words over the button (the Builder, 5:41 PM MT): my box of the words holds the box the fight keeps
+    // clear for them, it sits where the page sets the words, and the stain is off for 20 px or more round it.
+    const wb = wordsBox()
+    expect((wb.x0 + wb.x1) / 2).toBe(KEEP.button.x)
+    expect((wb.y0 + wb.y1) / 2).toBe(KEEP.button.y + LAST.words)
+    expect(wb.x0).toBeLessThanOrEqual(KEEP.button.x + SCORCH.words.x0)
+    expect(wb.x1).toBeGreaterThanOrEqual(KEEP.button.x + SCORCH.words.x1)
+    expect(wb.y0).toBeLessThanOrEqual(KEEP.button.y + SCORCH.words.y0)
+    expect(wb.y1).toBeGreaterThanOrEqual(KEEP.button.y + SCORCH.words.y1)
+    expect(offWords(KEEP.button.x, KEEP.button.y + LAST.words)).toBe(0)
+    expect(offWords(wb.x1 + 30, wb.y0)).toBeCloseTo(30, 6)
+    expect(WORDS.off).toBeGreaterThanOrEqual(20)
+    // The lying lava's own stuff takes the day: its light on the floor dies with it and its spill draws back to its channel.
+    const lava = makeLava(7)
+    const texts: string[] = []
+    lava.object.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m && typeof m.fragmentShader === 'string') texts.push(m.fragmentShader) })
+    const lying = texts.filter((t) => t.includes('float poolDay'))
+    expect(lying.length).toBeGreaterThan(0)
+    for (const t of lying) {
+      expect(t).toContain('glow *= ( 1.0 - vRaised ) * keep * ( 1.0 - uDay )')
+      expect(t).toContain('uDay * ( 1.0 - step( 0.5, uSunk ) )')
+      expect(t).toContain(`${LAVA_DAY.band.toFixed(2)} * bandDay`)
+      expect(t).toContain('mix( bedDay, lipCol, lipDay )')
+      expect(t).toContain('lipDay *= 0.35 + 0.65 * lowDay')
+      expect(t).toContain(`bedDay *= 1.0 + ( lowDay * 2.0 - 1.0 ) * ${LAVA_DAY.deep.toFixed(2)}`)
+      expect(t).toContain('rimDay * exp(')
+      expect(t).toContain(`charred *= 1.0 - ${LAVA_DAY.lipSoot.toFixed(2)} * uDay * open_`)
+      expect(t).toContain('* glowDay, charred )')
+      expect(t).toContain(`float clearW = smoothstep( ${WORDS.off.toFixed(1)}, ${(WORDS.off + WORDS.soft).toFixed(1)}, length( max( offW, 0.0 ) ) )`)
+      expect(t).toContain(`* keep * clearW * exp( - max( away, 0.0 ) / ${LAVA_DAY.stainReach.toFixed(1)} ) )`)
+      expect(t).toContain(`vec2( ${(wb.x0 - 960).toFixed(1)}, ${(540 - wb.y1).toFixed(1)} ) - vAt, vAt - vec2( ${(wb.x1 - 960).toFixed(1)}, ${(540 - wb.y0).toFixed(1)} )`)
+      expect(t).toContain(`float lowDay = dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) )`)
+      // Through a pool the channel is whole from lip to lip by day, not a see-through ribbon over the crust; and the joint's edge is soft.
+      expect(t).toContain('smoothstep( mix( 2.0, 0.0, uDay ), mix( 8.0, 1.5, uDay ), inside )')
+      expect(t).toContain('cover *= 1.0 - uDay * uRound * ( 1.0 - step( 0.5, uSunk ) )')
+      // The day's band reaches the channel's own edge, so that no dark margin is left outside the bright lip (which read as a pipe).
+      expect(t).toContain('float bandDay = ( 1.0 - smoothstep( half_ + 2.5, half_ + 4.0, d ) )')
+      expect(t).toContain(`float poolDay = ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk )`)
+      expect(t).toContain('c = mix( c, grey, poolDay )')
+      expect(t).toContain('* ember * poolDay')
+      // Nothing of a pool is faded out of the picture any more: no output is scaled down by the day.
+      expect(t).not.toContain('heals')
+    }
+    lava.dispose()
+  })
+})
+
+describe('what has fallen or drifts is not a flat chip', () => {
+  type Made = THREE.Material & { onBeforeCompile: (shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, unknown> }, renderer: never) => void }
+  const compiled = (m: THREE.Material): { vertexShader: string; fragmentShader: string } => {
+    const shader = { vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader, uniforms: {} as Record<string, unknown> }
+    ;(m as Made).onBeforeCompile(shader, undefined as never)
+    return shader
+  }
+
+  it('a mark where a drop fell is a splash: a lobed outline that goes out softly, a crust darker than its heat, and it goes with the day', () => {
+    expect(MARK.rim[0]).toBeGreaterThan(0.3)
+    expect(MARK.rim[1]).toBeLessThanOrEqual(1)
+    expect(MARK.rim[1] - MARK.rim[0]).toBeGreaterThanOrEqual(0.3)
+    expect(MARK.soft).toBeGreaterThanOrEqual(0.15)
+    expect(MARK.core).toBeGreaterThan(0.3)
+    expect(MARK.core).toBeLessThan(0.8)
+    const lava = makeLava(7)
+    const marks: THREE.ShaderMaterial[] = []
+    lava.object.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m && m.uniforms && m.uniforms.uShown) marks.push(m) })
+    expect(marks.length).toBe(1)
+    const t = marks[0]!.fragmentShader
+    expect(t).toContain(`float a = 1.0 - smoothstep( rim - ${MARK.soft.toFixed(2)}, rim, r )`)
+    expect(t).toContain(`float rim = ${MARK.rim[0].toFixed(2)} + ${(MARK.rim[1] - MARK.rim[0]).toFixed(2)} * lavaNoise( dir * 1.7 + vSeed )`)
+    expect(t).toContain('mix( crust, vOwn, core * (')
+    expect(t).toContain('gl_FragColor = vec4( c, a * uShown )')
+    expect(marks[0]!.transparent).toBe(true)
+    lava.dispose()
+  })
+
+  it('a drop and an ember are faced along the lens\'s own line of sight, and an ember is never a large chip near the lens', () => {
+    expect(FIRE.embers.near).toBeGreaterThan(0.004)
+    expect(FIRE.embers.near).toBeLessThanOrEqual(0.02)
+    const lava = makeLava(7)
+    const drops: string[] = [], embers: string[] = []
+    lava.object.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined
+      if (!m || Array.isArray(m) || !(m as THREE.MeshBasicMaterial).isMeshBasicMaterial) return
+      const key = m.customProgramCacheKey()
+      if (key.startsWith('lava-drop-')) drops.push(compiled(m).vertexShader)
+      if (key.startsWith('lava-ember-')) {
+        const c = compiled(m)
+        embers.push(c.vertexShader)
+        expect(c.fragmentShader).toContain('diffuseColor.a *= smoothstep( 0.0, 0.7, vEmberFace )')
+        // Rounder than a chip of eight faces.
+        expect(((o as THREE.Mesh).geometry.getAttribute('position') as THREE.BufferAttribute).count).toBeGreaterThan(60)
+      }
+    })
+    expect(drops.length).toBeGreaterThan(0)
+    expect(embers.length).toBe(1)
+    for (const t of drops) {
+      expect(t).toContain('projectionMatrix[ 3 ][ 3 ] == 0.0')
+      expect(t).not.toMatch(/vDropFace = abs\( dropN\.z \);/)
+    }
+    for (const t of embers) {
+      expect(t).toContain('vEmberFace = projectionMatrix[ 3 ][ 3 ] == 0.0 ? abs( dot( emberN, normalize(')
+      expect(t).toContain(`transformed *= min( 1.0, ${FIRE.embers.near.toFixed(4)} / max( emberShare, 1e-5 ) )`)
+    }
+    lava.dispose()
+  })
+})
+
+describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
+  // A frame between the slam and the power-up at which a channel lies close beside the arrow.
+  const besideAt = (): number => {
+    for (let f = CUE.HIT2 + 90; f < CUE.POWERUP; f += 10) {
+      const a = arrowAt(f)
+      if (a && nearestSeam(a.x, a.y).d < LAVA.bounce.within * 0.5) return f
+    }
+    return -1
+  }
+  it('stands higher than the cue table gives, near him only and under the brim; the table and every cue stay as they are; nothing of it outside the film', () => {
+    // Under the level at which the lava begins to run over its lips (0.82 in the lying stuff), so the spill waits for the table's own brim.
+    expect(LAVA.near.fill).toBeLessThan(0.82)
+    expect(LAVA.near.fill).toBeGreaterThanOrEqual(0.7)
+    // (The Builder, 1:02 AM MT Dec 1: it eases over at least two slab lengths; a slab is about 640 px long.)
+    expect(LAVA.near.reach * (1 - LAVA_NEAR_WHOLE)).toBeGreaterThanOrEqual(1280)
+    expect(LAVA.near.reach * LAVA_NEAR_WHOLE).toBeGreaterThanOrEqual(120)
+    // The table itself is untouched: the level at its cues.
+    expect(lavaAt(CUE.HIT2).fill).toBeCloseTo(0.2, 6)
+    expect(lavaAt(CUE.POWERUP).fill).toBeCloseTo(0.34, 6)
+    expect(lavaAt(CUE.STAGE2).fill).toBe(1)
+    // The rule for a place: the higher level at him, the table's level away from him, and the table's wherever that is the higher.
+    lavaNear.value.set(100, -50, 400, 0.8)
+    expect(fillNear(100, -50, 0.2)).toBeCloseTo(0.8, 6)
+    expect(fillNear(100 + (LAVA_NEAR_WHOLE - 0.01) * 400, -50, 0.2)).toBeCloseTo(0.8, 6)
+    expect(fillNear(100 + 400, -50, 0.2)).toBeCloseTo(0.2, 6)
+    expect(fillNear(100, -50 - 900, 0.2)).toBeCloseTo(0.2, 6)
+    expect(fillNear(100, -50, 0.9)).toBe(0.9)
+    let last = 1
+    for (let d = 0; d <= 500; d += 20) { const v = fillNear(100 + d, -50, 0.2); expect(v).toBeLessThanOrEqual(last + 1e-9); last = v }
+    expect(LAVA_NEAR_GLSL).toContain('if ( nearBy.w <= fill ) return fill;')
+    expect(flareUniforms().uNear).toBe(lavaNear)
+    // By film frame: nothing outside the film, nothing before the slabs crack, the whole of it well before the power-up.
+    const lava = makeLava(7)
+    try {
+      setFilmFrame(null)
+      lava.pose()
+      expect(lavaNear.value.w).toBe(0)
+      expect(lavaBounceK.value.x).toBe(0)
+      const f = besideAt()
+      expect(f).toBeGreaterThan(0)
+      setFilmFrame(f)
+      lava.pose()
+      const a = arrowAt(f)!
+      expect(lavaNear.value.w).toBeCloseTo(LAVA.near.fill, 6)
+      expect(lavaNear.value.x).toBeCloseTo(a.x - 960, 6)
+      expect(lavaNear.value.y).toBeCloseTo(540 - a.y, 6)
+      expect(lavaNear.value.w).toBeGreaterThan(lavaAt(f).fill)
+      // From STAGE2 the table is at the brim and the rule changes nothing anywhere.
+      expect(fillNear(lavaNear.value.x, lavaNear.value.y, lavaAt(CUE.STAGE2).fill)).toBe(1)
+      setFilmFrame(null)
+      lava.pose()
+      expect(lavaNear.value.w).toBe(0)
+    } finally {
+      setFilmFrame(null)
+      lava.dispose()
+    }
+  })
+
+  it('the channel lights what stands beside it: a weak lamp on his side of the channel, and a line of light along the channel for what is underlit and for the arrow, falling off quickly', () => {
+    const B = LAVA.bounce
+    // The lamp is weak (a strong one turned the far lip into a flat yellow band) and stands on the arrow's side, over the floor.
+    expect(B.power).toBeLessThanOrEqual(0.4)
+    expect(B.power).toBeGreaterThan(0)
+    expect(B.z).toBeGreaterThan(0)
+    expect(B.toward).toBeGreaterThan(ARENA.seamHalf)
+    // Falling off quickly: to a third within a hundred px.
+    expect(LAVA_BOUNCE.reach).toBeLessThanOrEqual(100)
+    expect(LAVA_BOUNCE.reach).toBeGreaterThanOrEqual(30)
+    // No white: the light is orange, and what it leaves of a white body is warm.
+    expect(LAVA_BOUNCE.colour[0]).toBeGreaterThan(2 * LAVA_BOUNCE.colour[1]!)
+    expect(LAVA_BOUNCE.tint[0]).toBeGreaterThan(LAVA_BOUNCE.tint[1]!)
+    expect(LAVA_BOUNCE.tint[1]).toBeGreaterThan(LAVA_BOUNCE.tint[2]!)
+    expect(LAVA_BOUNCE_GLSL).toContain('if ( lavaBounceK.x <= 0.0 ) return 0.0;')
+    // A point of a seam by its length: its two ends are held.
+    const far = seamPoint(0, 1e9), start = seamPoint(0, -5)
+    expect(nearestSeam(far.x, far.y).d).toBeLessThan(1e-6)
+    expect(nearestSeam(start.x, start.y).d).toBeLessThan(1e-6)
+    // A body that asks for it: guarded by the strength, which is 0 outside the film, so that it is drawn as it was.
+    type Shader = { vertexShader: string; fragmentShader: string; uniforms: Record<string, unknown> }
+    const made = (m: THREE.Material): Shader => {
+      const shader: Shader = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} }
+      ;(m as unknown as { onBeforeCompile: (s: Shader, r: never) => void }).onBeforeCompile(shader, undefined as never)
+      return shader
+    }
+    const plain = new THREE.MeshStandardMaterial()
+    const keyBefore = plain.customProgramCacheKey()
+    const warm = made(bounced(plain))
+    expect(warm.uniforms.lavaBounceK).toBe(lavaBounceK)
+    expect(warm.uniforms.lavaBounceLine).toBe(lavaBounceLine)
+    expect(warm.fragmentShader).toMatch(/if \( lavaBounceK\.x > 0\.0 \) \{[^}]*outgoingLight = outgoingLight \* mix\( vec3\( 1\.0 \)/)
+    expect(plain.customProgramCacheKey()).not.toBe(keyBefore)
+    const under = made(underlit(new THREE.MeshStandardMaterial()))
+    expect(under.uniforms.lavaBounceK).toBe(lavaBounceK)
+    expect(under.fragmentShader).toContain('if ( lavaBounceK.x > 0.0 ) {')
+    // By film frame: one more lamp than the joints give while a channel lies beside him, and the line of light along that channel.
+    const lava = makeLava(7)
+    try {
+      const f = besideAt()
+      expect(f).toBeGreaterThan(0)
+      setFilmFrame(f)
+      const lit: { x: number; y: number; z: number; power: number }[] = []
+      lava.pose((e) => lit.push(e))
+      const a = arrowAt(f)!
+      const near = nearestSeam(a.x, a.y)
+      const lamp = lit.filter((e) => e.z === B.z)
+      expect(lamp.length).toBe(1)
+      expect(lamp[0]!.power).toBeLessThanOrEqual(B.power * 1.1)
+      // On his side of the channel: nearer to him than the channel's middle line is.
+      expect(Math.hypot(lamp[0]!.x - a.x, lamp[0]!.y - a.y)).toBeLessThan(near.d + B.drift)
+      expect(lavaBounceK.value.x).toBeGreaterThan(0)
+      // The light comes from the lava's own level there, under the floor's face.
+      expect(lavaBounceK.value.y).toBeLessThan(0)
+      expect(lavaBounceK.value.y).toBeGreaterThan(-ARENA.seamDepth)
+      const l = lavaBounceLine.value
+      expect(Math.hypot(l.z - l.x, l.w - l.y)).toBeGreaterThan(LAVA_BOUNCE.stretch * 0.4)
+      expect(Math.hypot(l.z - l.x, l.w - l.y)).toBeLessThanOrEqual(LAVA_BOUNCE.stretch + 1)
+      setFilmFrame(null)
+      lava.pose()
+      expect(lavaBounceK.value.x).toBe(0)
+    } finally {
+      setFilmFrame(null)
+      lava.dispose()
+    }
   })
 })
