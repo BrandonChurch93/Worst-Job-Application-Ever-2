@@ -520,3 +520,31 @@ MEASURED on the join 8dfa47da with the mend of 5bb031ee typed in, 1920 by 1080, 
 Decision: a fifth number in `BEYOND.pool.glow`, 0.45, the share of the lip's strength that the patches of gold take under the low lens. MEASURED with it: 8862 cloud 168.4 against flame column 187.3 (brightest window 213.4) and body 241.6; 8869 cloud 167.2 against body 245.2 (no flame column in that frame; the fire at the lower right 202.0).
 
 The added test of the opening now also holds `glow` to five numbers and the fifth to 0.5 or less, and its name says so. No other test changed.
+
+## The guard on the fighting figure committed, and no bolt ends in the air (2026-12-01T02:52Z)
+
+Ruling of the lead on sheet r23: the guard is right in purpose and is committed, read above floor height; and no bolt ends in the air: it tapers out over its last 40 px or lands on the floor beside or behind him with a flash.
+
+The guard. `figureAt(frame)` gives the fighting figure as he is drawn: five parts (the body by its outline, each arm from the body to its glove, each leg from the body to its shoe), from `fightPoseAt` of `src/boss/fight/choreo.ts`, found with `import.meta.glob` so that a tree without the fight builds and draws as before (the list is empty there). `framed` refuses a bolt when any place on it above floor height (z of 0 or more) is on a part or nearer than 60 px in a picture 1080 high, at any frame the bolt is drawn in (frames 0, 1, 2, 7, 8 of its life), each with that frame's lens and figure. What is under the floor's height is hidden behind the ground and is not read, save the foot itself, which keeps 60 and 30 px more, because the flash it lands with stands round it. Seen from above, a struck thing is refused when it is within `bolt.clear` (200 page px) of any place of the figure. Numbers: `BEYOND.bolt.seen.figure: [60, 12, 30]`.
+
+MEASURED on the tenth join 8dfa47da (a scratch test that reads all 17 strikes and 3 pulses through 9 frames each, with and without the guard): two strikes change. 8928: foot (5,-415,-80) to (-55,-350,-80). 9108 (STAGE2, seen from above, flash only): from the seam junction (1140,300) to the pillar top (1775,373,210). All others are the same to the last digit.
+
+The landing. Decision: every far bolt under a low lens lands, none tapers. The flare that stood 17 px wide at the foot, 6 px over the floor and drawn over everything (it showed as a stray dot beside the bolt) is, for a far foot, a soft flash on the bolt 0.3 of the way from the foot up to the floor's height, 200 px wide in a picture 1080 high, depth tested, so the ground in front of it cuts it and it shows as a dome on the ground line. `BEYOND.bolt.landed: [200, 0.5, 6, 1, 0.3]`. Why 0.3: MEASURED with the film's lens, the ground hides the bolt from about 19 px of height under the floor at 8929 and from about 70 at 9259; at the foot itself the flash was all but hidden at 8929, at 0.5 it stood as a ball over the line at 9259. The flare of a strike seen from above and of a strike beside the arrow is as it was.
+
+MEASURED: "JOIN 8dfa47da, FRAMES WITH NO BOLT (8862 8868 8869 9000 9300), beyond.ts as pushed vs with guard and flash: 0 px differ in 5 pictures".
+
+Not covered: a bolt that goes down behind a tall heap shows no flash. 9148, 9350 and 9438 are not drawn with the flash. At 8929 the flash reads weak.
+
+Tests added to tests/c8s-sky.test.ts, none changed or removed: "keeps the bolt off the fighting figure of round two: ..." (the parts and not one outline, the 60 px on a made-up figure laid on a real bolt, the foot, a figure far away changes nothing) and "no far bolt ends in the air: ...".
+
+## The shaft of light is off the top face of the Submit button (2026-12-01T03:13Z)
+
+Finding of the boss helper, passed on by the lead: the wash on the face of the Submit button after the blast is the shaft (`cone`), drawn additive over it. MEASURED on my own head at 10250 (the face px without word, smoke and soot): as is (186.6, 117.5, 88.3), with the shaft off the face (167.0, 89.1, 59.0). It holds.
+
+Trial on the tenth join 8dfa47da, sheet r27, mean of the plain face (the px of the top face within 20 of its median colour, about 26,000 px), approved (232.7, 100.9, 24.4): 10166 as is (234.8, 112.7, 51.6), a quarter (232.2, 105.2, 37.3), off (231.2, 102.5, 30.9); 10250 as is (237.7, 124.2, 69.6), a quarter (231.8, 107.8, 44.0), off (229.3, 101.5, 30.2); 10310 as is (239.7, 128.1, 74.1), a quarter (233.7, 109.7, 46.2), off (231.1, 102.5, 30.8).
+
+Ruling of the lead: off the face (0). The button stays orange with its word on every frame; its life comes from its own material; the shaft goes on lighting the ground round it.
+
+How: in the shaft's shader the sight line through each px is cut with the plane of the button's top face (place, size, turn and height from `buttonAt`, laid into the drawn space as the bolt's top is); inside the capsule of the face the shaft is drawn at `BEYOND.cone.face[0]` of its strength (0), and it is whole again from `face[1]` (8) page px inside the edge outward. MEASURED on my own head at 10250: 37,274 px differ, all inside x 1139..1495, y 692..809, the button.
+
+Test added to tests/c8s-sky.test.ts, none changed or removed: "the shaft of light after the blast leaves the top face of the Submit button alone: ...".

@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
-import { BEYOND, boltOf, channelOf, flashOf, framed, lensOf, platesOut, pulses, stormOf, strikes } from '../src/arena/beyond'
+import { BEYOND, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
 import { CUE } from '../src/boss/film/cues'
 import { ROWS } from '../src/boss/film/shots'
 
@@ -434,4 +434,68 @@ describe('the film sky and far ground', () => {
     expect(src).toMatch(/texture2D\(uTex, rq \/ \$\{BEYOND\.pool\.glow\[0\]\.toFixed\(1\)\} \+ 0\.57\)\.r\) \* \$\{BEYOND\.pool\.glow\[4\]\.toFixed\(2\)\} : exp\(-lip \* lip\)/)
   })
 
+  it('keeps the bolt off the fighting figure of round two: his parts and not one outline round them, 60 px kept on the bolt above the floor at every frame it is drawn in, and a struck thing no nearer him than the arrow', () => {
+    const b = BEYOND.bolt
+    expect(b.seen.figure).toEqual([60, 12, 30])
+    const flat = Object.assign((x: number, _y: number, z: number): [number, number] | null => [x / (b.seen.wide * b.ref), 1 - z / b.ref], { eye: [0, 0, 0] as const, focus: 1 }) as Lens
+    const box = (x: number, y: number, z: number, r: number): Spot[] => [[x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r]]
+    const off = offFigure(flat, [box(150, 0, 150, 50), box(150, 0, 450, 50)])
+    const share = (x: number, z: number): [number, number] => [x / (b.seen.wide * b.ref), 1 - z / b.ref]
+    expect(off(...share(150, 150))).toBe(0)
+    expect(off(...share(260, 150))).toBeCloseTo(60)
+    expect(off(...share(150, 300))).toBeCloseTo(100)
+    expect(offFigure(flat, [])(0.5, 0.5)).toBe(Infinity)
+
+    const far = view(100, {})
+    far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
+    const at = strikes().map((k) => k.frame).find((f) => lensOf(f, far) !== null && boltOf(f, far).live && boltOf(f, far).z === b.under)!
+    expect(at).toBeGreaterThan(CUE.FORMED)
+    const lens = lensOf(at, far)!, first = boltOf(at, far)
+    expect(framed(lens, first, far, true, first.n)).toEqual({ turn: first.turn, high: first.high })
+    const path = channelOf(first.n, first.x - 960, 540 - first.y, first.z, first.turn, first.high)
+    const up = path.main.find((q) => q[2]! > 200)!
+    const on: Seen[] = [{ lens, parts: [box(up[0]! + 960, 540 - up[1]!, up[2]!, 30)] }]
+    expect(framed(lens, first, far, true, first.n, false, on)).toBeNull()
+    const beside: Seen[] = [{ lens, parts: [box(first.x, first.y, first.z, 10)] }]
+    expect(framed(lens, first, far, true, first.n, false, beside)).toBeNull()
+    const away: Seen[] = [{ lens, parts: [box(up[0]! + 960 + 400, 540 - up[1]!, up[2]!, 30)] }]
+    const gap = offFigure(lens, away[0]!.parts)
+    const least = Math.min(...path.main.filter((q) => q[2]! >= 0).map((q) => { const p = lens(q[0]! + 960, 540 - q[1]!, q[2]!); return p ? gap(p[0], p[1]) : Infinity }))
+    expect(least).toBeGreaterThan(b.seen.figure[0])
+    expect(framed(lens, first, far, true, first.n, false, away)).toEqual({ turn: first.turn, high: first.high })
+
+    const parts = figureAt(CUE.SPEAR + 1)
+    expect([0, 5]).toContain(parts.length)
+    for (const part of parts) expect(part.length).toBeGreaterThanOrEqual(5)
+    expect(figureAt(CUE.FORMED)).toEqual([])
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/const clear = \(x: number, y: number, z: number\): boolean => z < 0 \|\|/)
+    expect(src).toMatch(/figure\.some\(\(f\) => Math\.hypot\(at\.x - f\[0\], at\.y - f\[1\]\) < b\.clear\)/)
+  })
+
+  it('no far bolt ends in the air: under a low lens it goes down in a soft flash that stands on the bolt between its foot and the floor\'s height, hidden by what stands in front of it, and the foot of a bolt seen from above is as it was', () => {
+    const b = BEYOND.bolt
+    expect(b.landed).toHaveLength(5)
+    expect(b.landed[4]).toBeGreaterThan(0)
+    expect(b.landed[4]).toBeLessThan(1)
+    expect(b.landed[0]).toBeGreaterThan(BEYOND.land.flare * b.foot[0] * 4)
+    expect(b.landed[1]).toBeGreaterThan(0)
+    expect(b.landed[1]).toBeLessThanOrEqual(1)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/const lands = down && called\.z === bo\.under/)
+    expect(src).toMatch(/if \(lands\) flare\.position\.set\(fx, fy, called\.z \* \(1 - bo\.landed\[4\]\)\)/)
+    expect(src).toMatch(/flareMat\.depthTest = lands/)
+    expect(src).toMatch(/uSoft!\.value = lands \? bo\.landed\[2\] : 0/)
+    expect(src).toMatch(/uWide!\.value = lands \? bo\.landed\[0\] : BEYOND\.land\.flare \* \(down \? bo\.foot\[0\] : 1\)/)
+  })
+
+  it('the shaft of light after the blast leaves the top face of the Submit button alone: none of it is drawn over the face, the whole of it from 8 page px inside the face\'s edge outward, the face found by the sight line through each px and the button\'s own place, size, turn and height', () => {
+    expect(BEYOND.cone.face).toEqual([0, 8])
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/float reach = \(uCapTop - uEye\.z\) \//)
+    expect(src).toMatch(/float face = reach > 0\.0 \? 1\.0 - smoothstep\(-uFace\.y, 0\.0, off\) : 0\.0;/)
+    expect(src).toMatch(/gl_FragColor = vec4\(uColour \* uK \* a \* mix\(1\.0, uFace\.x, face\), 1\.0\)/)
+    expect(src).toMatch(/const cap = buttonAt\(view\)/)
+    expect(src).toMatch(/uFace!\.value\.set\(BEYOND\.cone\.face\[0\], BEYOND\.cone\.face\[1\]\)/)
+  })
 })
