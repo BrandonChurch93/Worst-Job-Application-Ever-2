@@ -22,10 +22,10 @@ export interface Pain { crack: number; hits: number; char: number; heat: number;
 export interface Marks { t: number }
 
 export const CENTRE: V2 = [18, 32]
-// The approved arrow keeps its outline: what the fight may ask of melt and pale at the most.
-export const CAP = { melt: 0.15, pale: 0.25 } as const
-// While it lies flat it follows the approved flattened arrow, soft and melted: how far it melts, and how much of its cracks is hidden.
-export const FLATTENED = { melt: 0.32, clean: 1 } as const
+// The approved arrow keeps its outline: what the fight may ask of melt and pale at the most. Any melt at all runs the enamel over the dark edge and rounds the body to a lump, so the fight asks for none.
+export const CAP = { melt: 0, pale: 0.25 } as const
+// While it lies flat it is still the arrow: it does not melt, and none of its cracks is hidden.
+export const FLATTENED = { melt: 0, clean: 0 } as const
 // The film's one switch for the wear of the standing figure in the finish, from ARMS to PRESS.
 export const FILM_WEAR = { finish: true }
 const SHARE = { fly: 0.6, hop: 0.17, back: 14, drop: 0.14, held: 0.62 } as const

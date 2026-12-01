@@ -134,7 +134,7 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(w(CUES.DOWN).crack).toBe(1)
     expect(w(CUES.ARMS).crack).toBe(0)
     expect(one.hits).toBeCloseTo(1, 6)
-    expect(two.hits).toBe(0)
+    expect(two.hits).toBeCloseTo(2, 6)
     expect(w(CUES.MUSIC + 30).hits).toBeCloseTo(2, 6)
     expect(three.hits).toBeCloseTo(3, 6)
     for (let f = CUES.ROUND1; f < CUES.ARMS; f += 3) {
