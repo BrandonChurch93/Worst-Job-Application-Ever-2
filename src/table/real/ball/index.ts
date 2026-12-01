@@ -480,13 +480,13 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const level = 0.2126 * inside[0] + 0.7152 * inside[1] + 0.0722 * inside[2]
   const lack = Math.max(0, INSIDE.least - level)
   for (let c = 0; c < 3; c++) inside[c]! += lack
+  const hero = ctx.byId.get('fx.hero')
   const most = within * Math.min(1, INSIDE.most / Math.max(1e-4, level + lack))
   u.uFast!.value = fast * (1 - FAST.rim)
-  const lamp = most * (1 - (1 - FAST.arrow) * fast)
+  const beam = hero?.v?.[5] ?? 0
+  const lamp = most * (1 - (1 - FAST.arrow) * fast * (1 - beam * LAMP.whole))
   const lit = INSIDE.key * lamp
   sealed.light.value.set(inside[0] * lit, inside[1] * lit, inside[2] * lit)
-  const hero = ctx.byId.get('fx.hero')
-  const beam = hero?.v?.[5] ?? 0
   const even = (INSIDE.fill + LAMP.fill * beam) * lamp
   sealed.fill.value.set(inside[0] * even, inside[1] * even, inside[2] * even)
   if (beam > 0 && hero && hero.v) {

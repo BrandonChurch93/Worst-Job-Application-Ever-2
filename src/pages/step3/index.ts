@@ -24,7 +24,7 @@ import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './va
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
 import { driftAt, leadAt, moveAt, partWay } from './moves'
-import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun } from './finale'
+import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
 import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
 import { BURST, burstId } from '../../table/burst'
 import { CROWD_WEIGHT } from '../../table/crowd'
@@ -1368,7 +1368,7 @@ export function makePage(): PageLogic {
               const turn = ROLL.rest + way + (along >= 0 ? TURN : -TURN)
               s.lay = [turn - 6.283185307179586 * Math.round(turn / 6.283185307179586), s.t + HIT.hold]
               io.cursor.strike(s.lay[0]!, HIT.hold)
-              io.cursor.press(HIT.short, HIT.hold)
+              io.cursor.press(saveLong(s.mode === 'film', s.t, HIT.short), HIT.hold)
               s.snap = s.t
               s.sway = s.blow[0]! >= HIT.big ? s.t + HIT.hold : -9
             }

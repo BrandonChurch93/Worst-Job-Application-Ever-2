@@ -4,8 +4,10 @@ import { BURST, LAMP, shardLife } from '../src/table/burst'
 import { chance, thrown } from '../src/table/real/lights/fx'
 import { buildShell, poseShell } from '../src/table/real/lights/shell'
 import type { Zone } from '../src/table/real/zone'
+import { FINALE, SAVE_BLOW, saveLong } from '../src/pages/step3/finale'
 
 const FRAME = 1 / 60
+const SHORT = 0.66
 const glow = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending })
 const made = (): ReturnType<typeof buildShell> => buildShell(new THREE.Group(), { tier: 2 } as unknown as Zone, 14, glow)
 const all = { chance, thrown, keep: (): number => 1 }
@@ -94,5 +96,21 @@ describe('ruling on the arrow: no pixel of it clips while the machine stands at 
   it('adds no more even light to the arrow than a tenth of the lamp, the most at which no side of it was white on 6904 to 6916', () => {
     expect(LAMP.fill).toBeGreaterThanOrEqual(0)
     expect(LAMP.fill).toBeLessThanOrEqual(0.1)
+  })
+})
+
+describe('ruling on the save: the arrow stays white while the machine stands', () => {
+  it('presses the arrow no shorter than its own length at the bat\'s blow just before the catch, in the film only', () => {
+    const at = FINALE.caught - SAVE_BLOW.within / 2
+    expect(saveLong(true, at, SHORT)).toBe(Math.max(SHORT, SAVE_BLOW.long))
+    expect(saveLong(false, at, SHORT)).toBe(SHORT)
+    expect(saveLong(true, FINALE.caught - SAVE_BLOW.within - 0.01, SHORT)).toBe(SHORT)
+    expect(saveLong(true, FINALE.caught, SHORT)).toBe(SHORT)
+    expect(SAVE_BLOW.long).toBeGreaterThanOrEqual(0)
+    expect(SAVE_BLOW.long).toBeLessThanOrEqual(1)
+  })
+  it('lifts the fast ball\'s dimming of the arrow\'s lamp by a share between none and all', () => {
+    expect(LAMP.whole).toBeGreaterThanOrEqual(0)
+    expect(LAMP.whole).toBeLessThanOrEqual(1)
   })
 })
