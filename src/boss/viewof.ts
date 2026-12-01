@@ -1,4 +1,7 @@
 import type { FinishInput } from './finish/acting'
+import { viewBreaks } from './film/breaks'
+import { filmFrameNow } from './film/cues'
+import { bossAimAt, bossGaitAt, bossStandAt, pinnedAt } from './film/act'
 import { smooth } from './body'
 import { blastLine, cornerAt, cursorCentre, muzzle, newFight, SPARK_SECONDS, weakSide, type Fight } from './fight'
 import { COLLAPSE_SECONDS, DART, FALLEN, HOME, SOCKET, UNFOLD } from './plan'
@@ -7,7 +10,7 @@ import { BIG, CORNER, FLAT, GUARD, GUN } from './tune'
 import type { BossView, ViewCorner, ViewGun, ViewLast, ViewPhase } from './view'
 
 // What the page knows when it fills the view. `clock` runs from the page's first step of the break-out; `base` is that clock at the fight's first step and `fell` at the boss's fall, each -1 until then.
-export interface ViewInput { clock: number; unfold: number; fight: Fight | null; base: number; fell: number; pressed: boolean; arrow: { x: number; y: number }; fall?: number; gone?: number; after?: number; power?: number; arms?: number; charge?: number; blast?: { power: number; since: number } | null; last?: ViewLast | null; close?: number; pressedFor?: number; scorch?: { x: number; y: number } | null; burst?: { at: number; x: number; y: number } | null }
+export interface ViewInput { clock: number; film?: number | null; unfold: number; fight: Fight | null; base: number; fell: number; pressed: boolean; arrow: { x: number; y: number }; fall?: number; gone?: number; after?: number; power?: number; arms?: number; charge?: number; blast?: { power: number; since: number } | null; last?: ViewLast | null; close?: number; pressedFor?: number; scorch?: { x: number; y: number } | null; burst?: { at: number; x: number; y: number } | null }
 
 // The view's clock: 0 at `button-crack`. The body is whole at FORMED, and the fight's own clock starts there.
 export const LEAD = UNFOLD.crack
@@ -62,6 +65,7 @@ export function seatView(s: { v?: number[] }): void {
 export function viewOf(i: ViewInput): BossView | null {
   if (i.clock < 0) return null
   const time = i.clock - LEAD
+  const film = i.film !== undefined ? i.film : filmFrameNow()
   const f = i.fight
   const b = f ?? newFight()
   const at = (c: number): number | null => (f && c >= 0 ? i.base - LEAD + c : null)
@@ -69,12 +73,13 @@ export function viewOf(i: ViewInput): BossView | null {
   const phase: ViewPhase = i.pressed ? 'submitted' : i.fell >= 0 ? 'beaten' : !formed ? 'form' : b.turret < 1 ? 'turret' : 'fight'
   const form = formed ? 1 : Math.min(1, Math.max(0, time / FORMED))
   const go = smooth(Math.min(1, Math.max(0, (form - TRAVEL[0]) / (TRAVEL[1] - TRAVEL[0]))))
-  const place = formed ? { x: b.x, y: b.y } : { x: SOCKET.x + (HOME.x - SOCKET.x) * go, y: SOCKET.y + (HOME.y - SOCKET.y) * go }
+  const pin = pinnedAt(film) ? { ...bossStandAt(film), ...bossGaitAt(film), aim: bossAimAt(film) } : null
+  const place = pin ? { x: pin.x, y: pin.y } : formed ? { x: b.x, y: b.y } : { x: SOCKET.x + (HOME.x - SOCKET.x) * go, y: SOCKET.y + (HOME.y - SOCKET.y) * go }
   const c = cursorCentre(i.arrow)
   // The ring of the power-up's burst passes the shield's glass: the glass flashes as it does when a dart glances off it.
   const pass = i.burst ? ringReaches(Math.hypot(place.x - i.burst.x, place.y - i.burst.y) - GUARD.radius) : null
   const passed = i.burst && pass !== null && time >= i.burst.at + pass ? i.burst.at + pass : null
-  const gun = (n: 0 | 1): ViewGun => ({ aim: muzzle({ ...b, x: place.x, y: place.y }, n).rot, tell: b.windup >= 0 && b.cannon === n ? Math.min(1, b.windup / GUN.tell) : 0, firedAt: at(b.at.gun[n]) })
+  const gun = (n: 0 | 1): ViewGun => ({ aim: pin ? pin.aim : muzzle({ ...b, x: place.x, y: place.y }, n).rot, tell: b.windup >= 0 && b.cannon === n ? Math.min(1, b.windup / GUN.tell) : 0, firedAt: at(b.at.gun[n]) })
   const line = blastLine(b, b.big.a)
   const corner = (n: 0 | 1 | 2 | 3): ViewCorner => {
     const p = cornerAt(n)
@@ -85,7 +90,7 @@ export function viewOf(i: ViewInput): BossView | null {
     time,
     phase,
     boss: {
-      x: place.x, y: place.y, vx: b.speed.x, vy: b.speed.y, heading: b.face, walked: b.walked,
+      x: place.x, y: place.y, vx: pin ? pin.vx : b.speed.x, vy: pin ? pin.vy : b.speed.y, heading: pin ? pin.heading : b.face, walked: pin ? pin.walked : b.walked,
       form,
       turret: i.fell >= 0 ? 0 : b.turret, locked: i.fell < 0 && b.turret >= 1, lockedAt: b.turret >= 1 ? at(BIG.lock) : null,
       health: Math.max(0, b.shown) / 100, stage: b.phase,
@@ -104,7 +109,7 @@ export function viewOf(i: ViewInput): BossView | null {
     hits: b.sparks.filter((k) => k.t < SPARK_SECONDS).map((k) => ({ id: k.n, at: time - k.t, x: k.x, y: k.y, kind: k.k ?? 'round' })),
     corners: [corner(0), corner(1), corner(2), corner(3)],
     arrow: { x: c.x, y: c.y, flat: b.flat > 0 ? 1 : flatAt !== null ? Math.max(0, 1 - (time - flatAt - FLAT.down) / (FLAT.life - FLAT.down)) : 0, flatAt, power: i.power ?? 0, arms: i.arms ?? 0, charge: i.charge ?? 0 },
-    breaks: b.breaks.map((k) => ({ id: k.n, at: i.base - LEAD + k.at, x0: k.x0, y0: k.y0, x1: k.x1, y1: k.y1, width: k.width })),
+    breaks: [...b.breaks.map((k) => ({ id: k.n, at: i.base - LEAD + k.at, x0: k.x0, y0: k.y0, x1: k.x1, y1: k.y1, width: k.width })), ...(film != null ? viewBreaks(film, time) : [])],
     finish: i.blast ? { x0: c.x, y0: c.y, x1: FALLEN.x, y1: FALLEN.y, power: i.blast.power, firedAt: time - i.blast.since } : null,
     scorch: i.scorch ? { x0: cursorCentre(i.scorch).x, y0: cursorCentre(i.scorch).y, x1: FALLEN.x, y1: FALLEN.y } : null,
     last: i.last ?? null,

@@ -52,6 +52,8 @@ export interface StandPose {
   x: number
   y: number
   ground: number
+  // How high the film's floor is under the feet, px: the flame's ring lies on it. 0 when left out.
+  floor?: number
   // 0 lying on the page, 1 standing.
   rise: number
   // The figure's size about its feet: 1 is the cursor's own size.
@@ -59,9 +61,10 @@ export interface StandPose {
   // 0 to 1: the arms leave the body low (see STAND.tuck). Only the power-up uses it.
   tuck?: number
   tip?: number
-  // 0 the legs are in the body, 1 out. The same for the arms.
+  // 0 the legs are in the body, 1 out. The same for the arms. `each`: each arm's own share of `arms` (both whole when left out).
   legs: number
   arms: number
+  each?: V2
   // The pivot's place in the figure's plane.
   hip: V2
   // The turn of the body about the pivot, radians, counter-clockwise as seen from the front.
@@ -85,6 +88,8 @@ export interface StandPose {
   toes: V2
   pitch: V2
   knees: V2
+  // The film's power-up flame round the feet: how strong, how far flung open, how far the ring has grown. `low`, 1 in round two: every tongue between the lens and the figure is cut to the ankle, the ring is a light on the floor and not a disc, and both go while he is off the floor. Only the film sets it.
+  flame?: { k: number; burst: number; grown: number; flash?: number; rim?: number; wash?: number; sides?: number; veil?: number; low?: number; back?: readonly [number, number]; column?: number; rings?: readonly number[] }
 }
 
 const P = (hip: V2, lean: number, hands: [V3, V3], grip: V2, feet: [V2, V2], o: Partial<StandPose> = {}): StandPose => ({
@@ -157,6 +162,7 @@ export function mixPose(a: StandPose, b: StandPose, t: number): StandPose {
     pitch: [lerp(a.pitch[0], b.pitch[0], s), lerp(a.pitch[1], b.pitch[1], s)],
     knees: [lerp(a.knees[0], b.knees[0], s), lerp(a.knees[1], b.knees[1], s)],
     tuck: lerp(a.tuck ?? 0, b.tuck ?? 0, s),
+    each: a.each || b.each ? [lerp(a.each?.[0] ?? 1, b.each?.[0] ?? 1, s), lerp(a.each?.[1] ?? 1, b.each?.[1] ?? 1, s)] : undefined,
     jaw: lerp(a.jaw ?? 0, b.jaw ?? 0, s), gape: lerp(a.gape ?? b.gape ?? 0, b.gape ?? a.gape ?? 0, s), bear: lerp(a.bear ?? b.bear ?? 0, b.bear ?? a.bear ?? 0, s),
     taut: (a.taut ?? 0) + ((b.taut ?? 0) - (a.taut ?? 0)) * ((b.taut ?? 0) > (a.taut ?? 0) ? clamp01(s * 2) : s)
   }
