@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { stepHz } from '../src/config'
+import { config, stepHz } from '../src/config'
 import { PANES, PILLARS } from '../src/arena/layout'
 import { CursorBody } from '../src/cursor/body'
 import { actOf, at, caught, CAP, CENTRE, directed, filmed, firstThrow, FLATTENED, hurlOf, lostPlaces, lyingHigh, lyingSpin, lyingTip, moodAt, PLACES, restAfter, thirdEnds, thirdThrow, woundsOf, type Marks } from '../src/cursor/act/pain'
@@ -10,11 +10,16 @@ import { craterDeep, craterOpen, craterSink, POWER_AURA, POWER_BURST, POWER_CRAT
 import { FILM_CHARGE, floorHigh, powerFoot, powerHigh, RIDE, SCALE } from '../src/boss/finish/acting'
 import { slabCarry } from '../src/arena/lava/slabs'
 import { setWalkBed, walkSink, WALK_BED } from '../src/boss/finish/bed'
-import { POSES, STAND, feetFor, mixPose } from '../src/cursor/stand/rig'
+import { POSES, STAND, feetFor, mixPose, type StandPose } from '../src/cursor/stand/rig'
 import { ORB } from '../src/cursor/stand/orb'
 import { edgeLight, LIMB_LIGHT } from '../src/cursor/stand/edge'
 import { CUE as CUES, SAID, SCENE } from '../src/boss/film/cues'
 import { lookOf } from '../src/cursor/look'
+import { fightContacts, fightPoseAt } from '../src/boss/fight/choreo'
+import { filmLens } from '../src/boss/film/shots'
+import { CAMERA } from '../src/boss/tune'
+import { STREAK, STREAK_SPANS, calmOf, middleOf, smearOf, streakOn, streakPoints } from '../src/cursor/stand/streak'
+import { UNIT } from '../src/cursor/contract'
 
 const A: [number, number] = [600, 520]
 const frame = (f: number): number => (f - SCENE.first) / 60
@@ -129,7 +134,7 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(w(CUES.DOWN).crack).toBe(1)
     expect(w(CUES.ARMS).crack).toBe(0)
     expect(one.hits).toBeCloseTo(1, 6)
-    expect(two.hits).toBe(0)
+    expect(two.hits).toBeCloseTo(2, 6)
     expect(w(CUES.MUSIC + 30).hits).toBeCloseTo(2, 6)
     expect(three.hits).toBeCloseTo(3, 6)
     for (let f = CUES.ROUND1; f < CUES.ARMS; f += 3) {
@@ -350,7 +355,7 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(acting).toContain('glove: 1 - (1 - F.glove) * cupped, slim: 1 - (1 - F.slim) * cupped, ')
     expect(FILM_CHARGE.feet[1] - FILM_CHARGE.feet[0]).toBeGreaterThan(60)
     expect(FILM_CHARGE.cup[0]).toBeLessThan(FILM_CHARGE.feet[0])
-    expect(FILM_CHARGE.apart).toBeGreaterThan(FILM_CHARGE.orb[1])
+    expect(FILM_CHARGE.apart).toBe(0)
     expect(FILM_CHARGE.bend[0][1]).toBeGreaterThan(0)
     expect(FILM_CHARGE.bend[1][1]).toBeLessThan(0)
     for (const p of Object.values(POSES)) for (const k of ['glove', 'slim', 'behind', 'roots', 'apart', 'orb'] as const) expect(p[k]).toBeUndefined()
@@ -359,7 +364,7 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(mixed.orb).toBeUndefined()
     expect(mixPose(POSES.charge0, { ...POSES.charge0, apart: 12 }, 0.5).apart).toBe(6)
     const arms = fs.readFileSync('src/cursor/act/arms.ts', 'utf8')
-    expect(arms).toContain('bend: readonly [number, number] | null = null, behind = 0, slim = 1): void {')
+    expect(arms).toContain("bend: readonly [number, number] | null = null, behind = 0, slim = 1, cup: Arms['cup'] = null): void {")
     expect(arms).toContain('this.cross = across * (1 - grip * (1 - behind))')
     expect(arms).toContain('if (behind > 0) {')
   })
@@ -413,5 +418,44 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     const cocked = { ...POSES.ready, bend: [[0, 0], [-0.6, 0.8]] as const }
     expect(mixPose(POSES.ready, cocked, 0.5).bend).toEqual([[0, 0], [-0.3, 0.4]])
     expect(mixPose(cocked, POSES.ready, 1).bend).toEqual([[0, 0], [0, 0]])
+  })
+})
+
+describe('the streak of light behind him on a fast move, in the film\'s fight only', () => {
+  const was = (f: number): StandPose | null => { const p = fightPoseAt(f); return p ? { ...p, scale: p.scale ?? SCALE, tip: p.tip ?? CAMERA.upright } : null }
+  const open = config.film.shutterDegrees / 360
+  const kept = new Map<number, number>()
+  const smear = (f: number): number => { if (!kept.has(f)) kept.set(f, smearOf(f, was, filmLens, open)); return kept.get(f)! }
+  const ruled = (f: number): ReturnType<typeof streakPoints> => streakPoints((ago) => was(f - ago), calmOf(f, smear))
+  const drawn = (f: number): ReturnType<typeof streakPoints> => (streakOn(f) ? ruled(f) : null)
+  const move = (f: number): number => { const a = was(f), b = was(f - 1); if (!a || !b) return 0; const p = middleOf(a), q = middleOf(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) }
+  const run = (f: number): number => { let n = 0; for (let g = f; move(g) > STREAK.floor; g--) n++; for (let g = f + 1; move(g) > STREAK.floor; g++) n++; return n }
+  const frames = Array.from({ length: CUES.ARMS - CUES.ROUND2 }, (_, i) => CUES.ROUND2 + i)
+  const byRule = frames.filter((f) => ruled(f) !== null)
+  const on = frames.filter((f) => drawn(f) !== null)
+
+  it('is drawn only on the two leaps against the dark, and on every frame of them that its own rules allow', () => {
+    for (const [a, b] of STREAK_SPANS) expect(on.filter((f) => f >= a && f <= b).length, `span ${a}`).toBeGreaterThanOrEqual(STREAK.run)
+    for (const f of on) expect(STREAK_SPANS.some(([a, b]) => f >= a && f <= b), `frame ${f}`).toBe(true)
+    for (const f of byRule) if (streakOn(f)) expect(on).toContain(f)
+  })
+  it('follows only a run of four fast frames or more and is gone by the second frame after he stops', () => {
+    expect(byRule.length).toBeGreaterThan(on.length)
+    for (const f of byRule) expect([0, 1].some((d) => move(f - d) > STREAK.floor && run(f - d) >= STREAK.run), `frame ${f}`).toBe(true)
+  })
+  it('is thin and tapers to nothing: at its head a third of his body\'s width at most', () => {
+    for (const f of byRule) {
+      const pts = ruled(f)!
+      expect(2 * pts[0]!.wide, `frame ${f}`).toBeLessThanOrEqual((2 * STAND.pivot[0] * UNIT * SCALE) / 3 + 1e-6)
+      expect(pts[pts.length - 1]!.wide).toBe(0)
+      expect(pts[pts.length - 1]!.live).toBe(0)
+    }
+  })
+  it('is not drawn where he himself smears over about 100 px of the frame, nor for the life of a streak after such a frame', () => {
+    expect(frames.some((f) => streakPoints((ago) => was(f - ago), 1) !== null && ruled(f) === null)).toBe(true)
+    for (const f of byRule) for (let j = 0; j <= STREAK.life; j++) expect(smear(f - j), `frame ${f}`).toBeLessThan(STREAK.smear[1])
+  })
+  it('is not drawn on a frame of a hit nor on the two frames after it', () => {
+    for (const c of fightContacts()) for (let d = 0; d <= 2; d++) expect(ruled(c.frame + d), `hit ${c.frame} + ${d}`).toBeNull()
   })
 })

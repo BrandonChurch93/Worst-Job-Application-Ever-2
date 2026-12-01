@@ -2,6 +2,10 @@
 // Frame of `object`: the ground's own. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page px.
 import * as THREE from 'three'
 import { makeStand } from '../../cursor/stand/figure'
+import { calmOf, makeStreak, smearOf, streakOn } from '../../cursor/stand/streak'
+import { filmLens } from '../film/shots'
+import { config } from '../../config'
+import type { StandPose } from '../../cursor/stand/rig'
 import { STAND, palmsAt, smooth, span } from '../../cursor/stand/rig'
 import { look, room } from '../../post/look'
 import type { Emitter, PartMaker, RealContext } from '../../real/types'
@@ -9,8 +13,9 @@ import type { Shape } from '../../stage/types'
 import { emberOf, finishState, type FinishInput, type FinishState } from './acting'
 import { makeFinishFx, type Level } from './fx'
 import { headOf } from './tube'
-import { filmFrameNow } from '../film/cues'
+import { CUE, filmFrameNow } from '../film/cues'
 import { makeFightFx } from '../fight/fx'
+import { fightPoseAt } from '../fight/choreo'
 import { makeCrater } from './crater'
 import { makeQuake, quakeNow, rimOf } from './quake'
 
@@ -42,6 +47,9 @@ export function makeFinish(): Finish {
   const fx = makeFinishFx()
   const quake = makeQuake()
   const fight = makeFightFx()
+  const streak = makeStreak()
+  const smears = new Map<number, number>()
+  object.add(streak.object)
   object.add(stand.object, fx.object, quake.object, fight.object)
   const crater = makeCrater()
   object.add(crater.object)
@@ -53,6 +61,14 @@ export function makeFinish(): Finish {
       object.visible = s.up
       fight.pose(s.up ? filmFrameNow() : null)
       crater.pose(s.up ? filmFrameNow() : null, s.fx.lens?.eye)
+      const film = filmFrameNow()
+      const inFight = s.up && film !== null && film >= CUE.ROUND2 && film < CUE.ARMS
+      const was = (f: number): StandPose | null => { const p = fightPoseAt(f); return p ? { ...p, scale: p.scale ?? s.pose.scale ?? 1, tip: p.tip ?? s.pose.tip ?? 0 } : null }
+      const smear = (f: number): number => {
+        if (!smears.has(f)) smears.set(f, smearOf(f, was, filmLens, config.film.shutterDegrees / 360))
+        return smears.get(f)!
+      }
+      streak.pose(inFight && streakOn(film) ? (ago) => was(film - ago) : null, inFight ? calmOf(film, smear) : 1)
       if (s.up) {
         const seen = atPalms(s)
         // A flame beside the figure outshines the key: its long shadow thins. The beam throws one of its own, long, away from the hands.
@@ -106,6 +122,7 @@ export function makeFinish(): Finish {
       quake.dispose()
       fight.dispose()
       crater.dispose()
+      streak.dispose()
     }
   }
 }

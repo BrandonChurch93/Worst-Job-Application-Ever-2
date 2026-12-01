@@ -109,7 +109,7 @@ export class Body implements BodyModel {
     u.uEmber.value = clamp01(look.ember ?? 0)
     u.uSoot.value = clamp01(look.soot ?? 0)
     u.uState.value.set(clamp01(look.pale), clamp01(look.heat), clamp01(look.char), clamp01(look.melt))
-    u.uShape.value.set(clamp01(look.flat), clamp01(look.sealed ?? 0), 0, 0)
+    u.uShape.value.set(clamp01(look.flat), clamp01(look.sealed ?? 0), clamp01(look.rim ?? 0), 0)
     const crack = Math.max(clamp01(look.crack ?? 0), 0)
     const seamCount = look.strips ? look.strips.length : Math.max(1, Math.round(look.seamCount ?? 9))
     u.uMarks.value.set(crack, look.strips ? 0 : clamp01(look.seam ?? 0), seamCount, look.time)

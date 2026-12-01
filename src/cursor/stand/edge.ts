@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import { CUE, filmFrameNow } from '../../boss/film/cues'
 
-// The film's light on the gloves and arms, in the rubber's own shading so that the rubber stays near black. `sky`, from the fight to the fire: the light of the sky lies on the upper side of each limb, strongest at its edge, so that a limb reads as round and an elbow can be seen. `k`: how strong; `band`: how near its own edge a limb has to be seen for it to begin and to be full (0 faces the lens, 1 is the edge); `soft`: the share of it the whole upper side keeps; `round`: the cosines to the sky between which it comes in; `eases`: the frames it takes to come and go. `ball`, while the film's ball is held: its light on the sides that face it. `k`: how strong at the ball; `round`: the cosine to the ball at which it ends; `falls`: in how many radii it falls to a half; `soft`: the share of it a face turned to the lens keeps. `most`: the most it adds, so that a lit palm stays under the white of the arrow's face. The light of the sky gives way as the ball comes: the ball is then the brightest light in the frame.
+// The film's light on the gloves and arms, in the rubber's own shading so that the rubber stays near black. `sky`, from the fight to the fire: the light of the sky lies on the upper side of each limb, strongest at its edge, so that a limb reads as round and an elbow can be seen. `k`: how strong; `band`: how near its own edge a limb has to be seen for it to begin and to be full (0 faces the lens, 1 is the edge); `soft`: the share of it the whole upper side keeps; `round`: the cosines to the sky between which it comes in; `eases`: the frames it takes to come and go. `ball`, while the film's ball is held and while its beam burns: its light on the palms and the inner sides of the fingers, strongest nearest the ball. `k`: how strong at the ball; `round`: the cosine to the ball at which it ends; `falls`: in how many radii it falls to a half; `soft`: the share of it a face turned to the lens keeps; `most`: the most it adds, so that a lit palm stays under the white of the arrow's face; `arm`: the share of it the hoses take, so that no wrist or forearm goes pale; `rim`: a thin cool line round each piece of a glove where it turns away from the lens, so that each finger and the back of the hand have an outline against the dark behind them: how strong, and the power of its fall from the edge inward. The light of the sky gives way as the ball comes: the ball is then the brightest light in the frame.
 export const LIMB_LIGHT = {
   sky: { k: 2.4, band: [0.72, 1] as const, soft: 0.03, round: [0, 0.7] as const, tint: [1, 0.93, 0.82] as const, eases: 12 },
-  ball: { k: 3.2, most: 0.9, round: -0.1, falls: 2, soft: 0.4, tint: [[0.45, 0.72, 1], [0.92, 0.97, 1]] as const }
+  ball: { k: 2, most: 0.5, round: 0.2, falls: 1.6, soft: 0.85, arm: 0, rim: 0.8, edge: 2.5, flat: [0.3, 7] as const, cool: [0.5, 0.72, 1] as const, tint: [[0.1, 0.32, 1], [0.5, 0.75, 1]] as const }
 } as const
 
 export function edgeLight(frame: number | null): number {
@@ -16,7 +16,7 @@ export function edgeLight(frame: number | null): number {
 const n = (v: number): string => v.toFixed(3)
 const v3 = (v: readonly [number, number, number]): string => `vec3(${n(v[0])}, ${n(v[1])}, ${n(v[2])})`
 
-export interface LimbLight { lit(material: THREE.Material): void; on(shape: THREE.BufferGeometry, k: 0 | 1): void; apply(seen: number, ball: { at: THREE.Vector3; r: number; k: number } | null): void }
+export interface LimbLight { lit(material: THREE.Material): void; on(shape: THREE.BufferGeometry, k: 0 | 1 | 2 | 3): void; apply(seen: number, ball: { at: THREE.Vector3; r: number; k: number } | null): void }
 
 export function makeLimbLight(): LimbLight {
   const sky = { value: 0 }
@@ -35,14 +35,17 @@ export function makeLimbLight(): LimbLight {
         shader.uniforms.uLitBallK = ballK
         shader.vertexShader = 'attribute float aLit;\nvarying float vLit;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvLit = aLit;')
         shader.fragmentShader = 'uniform float uLitSky;\nuniform vec4 uLitBall;\nuniform float uLitBallK;\nvarying float vLit;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `if ( vLit * ( uLitSky + uLitBallK ) > 0.0 ) {
+\tfloat litAny = min( vLit, 1.0 );
 \tvec3 litN = normalize( vNormal );
 \tfloat litGraze = 1.0 - clamp( dot( litN, normalize( vViewPosition ) ), 0.0, 1.0 );
 \tfloat litUp = smoothstep( ${n(S.round[0])}, ${n(S.round[1])}, dot( litN, normalize( mat3( viewMatrix ) * vec3( 0.0, 0.0, 1.0 ) ) ) );
-\toutgoingLight += vLit * uLitSky * ${v3(S.tint)} * litUp * ( ${n(S.soft)} + smoothstep( ${n(S.band[0])}, ${n(S.band[1])}, litGraze ) );
+\toutgoingLight += litAny * uLitSky * ${v3(S.tint)} * litUp * ( ${n(S.soft)} + smoothstep( ${n(S.band[0])}, ${n(S.band[1])}, litGraze ) );
+\tfloat litHand = step( 1.5, vLit );
 \tvec3 litTo = ( viewMatrix * vec4( uLitBall.xyz, 1.0 ) ).xyz + vViewPosition;
 \tfloat litFar = length( litTo ) / max( uLitBall.w, 1e-3 );
-\tfloat litOn = min( ${n(B.most)}, uLitBallK * ${n(B.k)} * smoothstep( ${n(B.round)}, 1.0, dot( litN, litTo / max( length( litTo ), 1e-4 ) ) ) * ( ${n(B.soft)} + litGraze * litGraze ) / ( 1.0 + pow( max( 0.0, litFar - 1.0 ) / ${n(B.falls)}, 2.0 ) ) );
-\toutgoingLight += vLit * litOn * mix( ${v3(B.tint[0])}, ${v3(B.tint[1])}, min( 1.0, litOn ) );
+\tfloat litOn = min( ${n(B.most)}, uLitBallK * ${n(B.k)} * smoothstep( ${n(B.round)}, 1.0, dot( litN, litTo / max( length( litTo ), 1e-4 ) ) ) * ( ${n(B.soft)} + litGraze * litGraze ) / ( 1.0 + pow( max( 0.0, litFar - 1.0 ) / ${n(B.falls)}, 2.0 ) ) ) * mix( ${n(B.arm)}, 1.0, litHand );
+\toutgoingLight += litOn * mix( ${v3(B.tint[0])}, ${v3(B.tint[1])}, min( 1.0, litOn ) );
+\tfloat litPalm = step( 2.5, vLit );\n\toutgoingLight += litHand * uLitBallK * ${n(B.rim)} * mix( 1.0, ${n(B.flat[0])}, litPalm ) * pow( litGraze, mix( ${n(B.edge)}, ${n(B.flat[1])}, litPalm ) ) * ${v3(B.cool)};
 }
 #include <opaque_fragment>`)
       }
