@@ -287,7 +287,9 @@ function make(): Key[] {
       // `heavy`: every hit is held a frame more where there is room (three frames to the next), and the arm is bent again after that.
       // Every key of a flurry is cut to, not moved to (`hold`): the film's shutter is open half a frame, and a pose that changes whole from frame to frame
       // was two pale figures in each. Each frame is one figure, black and white.
-      if (was && c - was.c >= 3 && !heavy) put(was.c + 1, between(was.m, fore(was.m), 0, flat, dir), was.x, was.y, was.lift, dir, 'hold')
+      // After a hammer blow he is above the crown and the next punch is before the lamp, some 90 px lower: the frame between is half-way down, not up there.
+      const half = was && was.m === MOVES.hamDown ? 0.5 : 0
+      if (was && c - was.c >= 3 && !heavy) put(was.c + 1, between(was.m, fore(was.m), 0, flat, dir), was.x + (x - was.x) * half, was.y + (y - was.y) * half, was.lift + (lift - was.lift) * half, dir, 'hold')
       if (was && c - was.c >= 2) put(c - 1, between(m, (1 - arm) as 0 | 1, 1, flat, dir), x, y, lift, dir, 'hold')
       put(c, m, x, y, lift, dir, was ? 'hold' : 'in')
       lands(c, 'punch', dir)
