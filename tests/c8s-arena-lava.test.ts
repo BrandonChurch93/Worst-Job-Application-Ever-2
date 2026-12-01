@@ -811,10 +811,12 @@ describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
 
   it('the channel lights what stands beside it: a weak lamp on his side of the channel, and a line of light along the channel for what is underlit and for the arrow, falling off quickly', () => {
     const B = LAVA.bounce
-    // The lamp is weak (a strong one turned the far lip into a flat yellow band) and stands on the arrow's side, over the floor.
+    // The lamp is weak (a strong one turned the far lip into a flat yellow band) and stands on the arrow's side, over the floor, close by
+    // the lip: farther out it lay on the floor as one soft round patch (the Builder, 1:27 AM MT Dec 1).
     expect(B.power).toBeLessThanOrEqual(0.4)
     expect(B.power).toBeGreaterThan(0)
     expect(B.z).toBeGreaterThan(0)
+    expect(B.toward).toBeLessThanOrEqual(ARENA.seamHalf + 2 * LAVA.river.band.lip[1])
     expect(B.toward).toBeGreaterThan(ARENA.seamHalf)
     // Falling off quickly: to a third within a hundred px.
     expect(LAVA_BOUNCE.reach).toBeLessThanOrEqual(100)

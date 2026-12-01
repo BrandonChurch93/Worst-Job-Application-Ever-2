@@ -1,5 +1,5 @@
 // What stands in the arena: eight pillars, two panes, a rotary gun in each corner, and the health bar in its bolted frame.
-import { UNDER, underlit } from './lava/under'
+import { LAVA_BOUNCE, UNDER, bounced, underlit } from './lava/under'
 import { makeGun as makeLookGun, poseGun as poseLookGun, type Gun as LookGun } from '../boss/look1/gun'
 import * as THREE from 'three'
 import { again, whole, type Steps } from '../boss/slices'
@@ -23,6 +23,9 @@ const lit = (g: THREE.BufferGeometry, m: THREE.Material, cast = true): THREE.Mes
 
 // How many times rougher than its sides the top face of a column is. As smooth as the sides, a top that faces the studio's one soft light mirrors it whole: it goes white and its brushing is lost.
 export const TOP_ROUGHER = 2.2
+// The plates at the pillars' feet in the film: how strongly they take the light of the channel beside the arrow, and how far it wraps
+// round to a face that does not look at the channel.
+export const FOOT_LIT = { strength: 0.55, wrap: 0.2 } as const
 
 // A square column: four sides whose brushing runs up the column, and a top. Its second set of places says which is which: the left half a side, the right half the top.
 export function columnGeometry(side: number, high: number, bevel = 1.6): THREE.BufferGeometry {
@@ -51,6 +54,7 @@ export interface Kit {
   // What stands and can be put in shade for a low lens: the pillars' bodies and the sides of their stumps. The same metal as `aluminium`.
   standing: THREE.MeshPhysicalMaterial
   satin: THREE.Material
+  foot: THREE.Material
   steel: THREE.Material
   dark: THREE.Material
   chrome: THREE.Material
@@ -81,12 +85,15 @@ export function makeKit(): Kit {
   const hot = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.1, 0.16), toneMapped: false })
   // The pillars take the lava's light from below in the film (nothing is added outside it).
   const standing = underlit(studio(m.aluminium.clone()), UNDER.reach, UNDER.strength, UNDER.pillarDark, UNDER.wounds)
+  // The plate at a pillar's foot takes the light of the channel beside the arrow in the film (the Builder, 1:27 AM MT Dec 1: the river's
+  // light must land on the foot of the pillar). Outside the film that light is 0 and the plate is the kit's satin as it was.
+  const foot = bounced(studio(m.aluminiumSatin.clone()), FOOT_LIT.strength, LAVA_BOUNCE.high, FOOT_LIT.wrap)
   const finish = new THREE.DataTexture(new Float32Array([0, 1, 0, 1, 0, TOP_ROUGHER, 0, 1]), 2, 1, THREE.RGBAFormat, THREE.FloatType)
   finish.channel = 1
   finish.needsUpdate = true
   standing.roughnessMap = finish
   standing.addEventListener('dispose', () => finish.dispose())
-  return { aluminium: m.aluminium, standing, satin: m.aluminiumSatin, steel: m.steel, dark: m.gap, chrome: m.chrome, glass, glassEdge, shard, tooth, orange: m.orange, broken, fallen, hot, chip, own: [glass, glassEdge, shard, tooth, broken, fallen, hot, chip, standing] }
+  return { aluminium: m.aluminium, standing, satin: m.aluminiumSatin, foot, steel: m.steel, dark: m.gap, chrome: m.chrome, glass, glassEdge, shard, tooth, orange: m.orange, broken, fallen, hot, chip, own: [glass, glassEdge, shard, tooth, broken, fallen, hot, chip, standing, foot] }
 }
 
 export interface Pillar { root: THREE.Group; foot: THREE.Mesh; body: THREE.Mesh; x: number; y: number; order: number }
@@ -115,7 +122,7 @@ export function makePillars(kit: Kit): { object: THREE.Group; list: Pillar[]; on
   const list: Pillar[] = PILLARS.map((p, i) => {
     const { lean, root } = stand(p.x, p.y)
     const b = lit(body, kit.standing)
-    const foot = lit(plate, kit.satin)
+    const foot = lit(plate, kit.foot)
     foot.position.set(wx(p.x), wy(p.y), 0)
     root.add(b)
     object.add(foot, lean)
@@ -137,7 +144,7 @@ export function makePillars(kit: Kit): { object: THREE.Group; list: Pillar[]; on
   const whole = Uint32Array.from(index.array as ArrayLike<number>)
   index.setUsage(THREE.DynamicDrawUsage)
   const bodies = lit(allBodies, kit.standing)
-  const feet = lit(allFeet, kit.satin)
+  const feet = lit(allFeet, kit.foot)
   bodies.name = 'arena-pillars'
   feet.name = 'arena-feet'
   for (const x of [bodies, feet]) {
