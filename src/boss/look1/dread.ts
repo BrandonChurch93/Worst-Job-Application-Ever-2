@@ -30,7 +30,7 @@ import { geometryOf, setRun, styleName, styles } from '../../shell/real/type'
 import { words } from '../../shell/words'
 import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
-export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3, dusk: 1, deep: [0.62, 0.1], face: [1, 0.6, 0.1], matt: 0.95 } as const
+export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3, dusk: 1, deep: [0.95, 0.52], face: [1, 0.88, 0.52], matt: 0.95 } as const
 export const buttonDay = dayBack
 export function buttonGlow(frame: number, light: number): number {
   if (frame <= CUE.GONE) return TALL.ember * light

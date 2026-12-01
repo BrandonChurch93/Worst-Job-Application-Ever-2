@@ -5,17 +5,20 @@ import { roomLightNow } from '../../arena/roomlight'
 import { LAST_SPARK, SHOCK, STAB, bossTurnAt, shockAt } from '../film/act'
 import { FILM_BREAKS, SLAM, SPLIT, SPLIT_AT, splitShot } from '../film/breaks'
 import { CUE, SCENE } from '../film/cues'
-import { PARRIES } from '../fight/parries'
+import { arrowAt } from '../film/path'
+import { PARRIES, type Parry, type ParryWhat } from '../fight/parries'
 import { BODY, hullPointAt } from '../film/top'
 import { CANNON } from './numbers'
 import { K } from './pose'
 import { SOLID } from '../tune'
 import { band, lay, order, quad, soft, spindle, star, streak, underBar } from './draw'
 
+const SHOT: ParryWhat = 'shot'
+
 export const MARK = {
   clear: 0.012,
   rocket: {
-    warn: 30, fall: 14, high: 1100, lean: 320, half: 6, ring: 1.6, segs: 48, dim: 0.2, flick: 0.3, add: 1, spin: 0.8,
+    warn: 30, fall: 14, high: 1100, lean: 320, trail: 0.35, off: 0.3, same: 2, half: 6, ring: 1.6, segs: 48, dim: 0.2, flick: 0.3, add: 1, spin: 0.8,
     close: 20, blink: [2, 3], bright: [3, 6, 5], late: 0.5, char: [[0.66, 0.05, 0.035, 0.03, 0], [0.8, 0.05, 0.035, 0.03, 0.7], [1.01, 0.05, 0.035, 0.03, 0.75], [1.16, 0.05, 0.035, 0.03, 0]],
     pool: [[0.6, 1, 0.2, 0.04, 0], [0.795, 1, 0.24, 0.05, 0.22], [0.805, 1, 0.5, 0.16, 1], [0.835, 1, 0.5, 0.16, 1], [0.845, 1, 0.24, 0.05, 0.3], [0.955, 1, 0.24, 0.05, 0.3], [0.965, 1, 0.62, 0.24, 1], [1, 1, 0.62, 0.24, 1], [1.01, 1, 0.24, 0.05, 0.25], [1.3, 1, 0.2, 0.04, 0]],
     blast: { long: 12, far: 3.2, flash: 6 },
@@ -43,6 +46,25 @@ export const MARK = {
     embers: { count: 110, reach: [0.1, 0.85], size: [2, 5], out: [1, 5], up: [2, 7], pull: 0.14, life: 22, colour: [1, 0.5, 0.1] }
   }
 } as const
+
+export const struckBy = (b: { x: number; y: number; frame: number }): Parry | undefined => PARRIES.find((p) => p.what !== SHOT && p.lands === b.frame && Math.hypot(p.to[0] - b.x, p.to[1] - b.y) < MARK.rocket.same)
+export function fallWay(b: { x: number; y: number; frame: number }, left: number, sway: number): { head: [number, number, number]; tail: [number, number, number] } | null {
+  const R = MARK.rocket, hit = struckBy(b)
+  const sent = hit ? hit.lands - hit.frame : 0
+  if (!(left > 0 && left <= R.fall + sent)) return null
+  const gx = b.x - 960, gy = 540 - b.y
+  if (!hit) {
+    const k = left / R.fall, t = Math.min(1, k + R.trail)
+    return { head: [gx + sway * k, gy + 0.4 * sway * k, 10 + R.high * k], tail: [gx + sway * t, gy + 0.4 * sway * t, 10 + R.high * t] }
+  }
+  const him = arrowAt(hit.frame)
+  const dx = him ? hit.x - him.x : 1, dy = him ? him.y - hit.y : 0, d = Math.hypot(dx, dy) || 1
+  const lean = Math.max(Math.abs(sway), R.off * R.lean)
+  const ox = hit.x - 960, oy = 540 - hit.y
+  const at = (v: number): [number, number, number] => (v >= 0 ? [ox + (dx / d) * lean * v, oy + (dy / d) * lean * v, hit.z + R.high * v] : [ox + (gx - ox) * -v, oy + (gy - oy) * -v, hit.z + (10 - hit.z) * -v])
+  const k = left > sent ? (left - sent) / R.fall : left / sent - 1
+  return { head: at(k), tail: at(k >= 0 ? Math.min(1, k + R.trail) : Math.min(0, k + R.trail)) }
+}
 
 export const flameTall = (i: number, j: number, since: number, beat: number): { tall: number; alive: number } => {
   const F = MARK.rocket.flame, h = hash01(i, j, 85)
@@ -326,15 +348,12 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
           opaque(flames[i]!, light)
         }
       }
-      const falling = film && left > 0 && left <= R.fall
-      streaks[i]!.visible = falling
-      heads[i]!.visible = falling
-      if (!falling) return
-      const k = left / R.fall
-      const lean = (hash01(i, 3, 81) - 0.5) * 2 * R.lean
-      const hx = b.x - 960 + lean * k, hy = 540 - b.y + 0.4 * lean * k, hz = 10 + R.high * k
-      const tail = Math.min(1, k + 0.35)
-      lay(streaks[i]!.geometry, b.x - 960 + lean * tail, 540 - b.y + 0.4 * lean * tail, 10 + R.high * tail, hx, hy, hz, R.half)
+      const way = film ? fallWay(b, left, (hash01(i, 3, 81) - 0.5) * 2 * R.lean) : null
+      streaks[i]!.visible = !!way
+      heads[i]!.visible = !!way
+      if (!way) return
+      const [hx, hy, hz] = way.head
+      lay(streaks[i]!.geometry, way.tail[0], way.tail[1], way.tail[2], hx, hy, hz, R.half)
       heads[i]!.position.set(hx, hy, hz)
       heads[i]!.scale.setScalar(R.half * 8)
     })
