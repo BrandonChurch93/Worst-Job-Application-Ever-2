@@ -4,6 +4,7 @@ import { studio } from '../../post/studio'
 import { hash01 } from '../../core/random'
 import { underlit } from '../../arena/lava/under'
 import { ROOM } from '../../arena/roomlight'
+import { CAP_GLSL, capped, capUniforms, walled } from '../film/cap'
 
 const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
 
@@ -174,7 +175,7 @@ function lacquer(): THREE.MeshPhysicalMaterial {
   m.clearcoat = 1
   m.clearcoatRoughness = 0.1
   m.envMapIntensity = 2.4
-  return studio(m)
+  return walled(studio(m))
 }
 
 export function bossKit(): BossKit {
@@ -281,14 +282,17 @@ export interface LookKit {
   warm: THREE.MeshPhysicalMaterial
   glass: THREE.MeshPhysicalMaterial
   glassEdge: THREE.MeshPhysicalMaterial
+  glassShard: THREE.MeshPhysicalMaterial
   crack: THREE.MeshPhysicalMaterial
   glassCrack: THREE.MeshBasicMaterial
   soot: THREE.MeshBasicMaterial
   ceramic: THREE.MeshPhysicalMaterial
   scorched: THREE.MeshPhysicalMaterial
+  rimChar: THREE.MeshPhysicalMaterial
   torn: THREE.MeshPhysicalMaterial
   inBeam: THREE.MeshPhysicalMaterial
   through: THREE.ShaderMaterial
+  throughRim: THREE.ShaderMaterial
   kept: THREE.ShaderMaterial
   heated: THREE.MeshPhysicalMaterial[]
   cold: THREE.MeshPhysicalMaterial
@@ -346,20 +350,24 @@ export function lookKit(): LookKit {
     warm: Object.assign(m.orange.clone(), { onBeforeCompile: m.orange.onBeforeCompile, customProgramCacheKey: m.orange.customProgramCacheKey }),
     glass: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6fae92), roughness: 0.3, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2, specularIntensity: 0.6, envMapIntensity: 0.5, transparent: true, opacity: 0.62, depthWrite: false })),
     glassEdge: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x9fcdb6), roughness: 0.22, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, specularIntensity: 1 })),
+    glassShard: capped(studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x9fcdb6), roughness: 0.22, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, specularIntensity: 1 })), true),
     crack: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x1c1a19), roughness: 0.9, metalness: 0, specularIntensity: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })),
     glassCrack: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.86, 0.95, 0.9), transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
     soot: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.011, 0.01), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
     ceramic: m.ceramic,
     scorched: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x4a4744), roughness: 0.62, metalness: 0.7, specularIntensity: 0.5 })),
+    rimChar: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x4a4744), roughness: 0.62, metalness: 0.7, specularIntensity: 0.5 })),
     torn: torn(),
     inBeam: torn(IN_BEAM.rim, TORN.rim, TORN.colour, false, true),
-    through: through(),
+    through: through(THROUGH.dark, THROUGH.strong, 1, THROUGH_K, 1, { value: 1 }, true),
+    throughRim: through(),
     kept: through(THROUGH.kept.colour, THROUGH.kept.strong, THROUGH.kept.heat, KEPT_K, THROUGH.above[2], KEPT_OVER),
     heated: TORN.heat.map((c, i) => { const h = torn(i / (TORN.heat.length - 1)); h.emissive.setRGB(c[0], c[1], c[2]); return h }),
     cold: torn(1, TORN.edge, TORN.grey, true),
     under: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6a6d72), roughness: 0.6, metalness: 0.4, specularIntensity: 0.5 }))
   }
   for (const mat of new Set(Object.values(look))) if (mat instanceof THREE.MeshStandardMaterial && !mat.transparent) underlit(mat, UNDERLIT.reach, UNDERLIT.strength)
+  for (const mat of [look.scorched, look.torn, look.inBeam, look.cold, ...look.heated]) capped(mat)
   for (const mat of new Set(bossMetals(look))) rimlit(mat)
   return look
 }
@@ -388,22 +396,23 @@ const THROUGH_FROM = { value: new THREE.Vector3(0, 0, THROUGH.high) }
 const KEPT_K = { value: 0 }
 const KEPT_OVER = { value: 1 }
 export const beamThrough = (k: number, kept = k, over = 1): void => { THROUGH_K.value = k; KEPT_K.value = kept; KEPT_OVER.value = over }
-function through(colour: readonly number[] = THROUGH.dark, strong: number = THROUGH.strong, heat = 1, k: { value: number } = THROUGH_K, reach = 1, over: { value: number } = { value: 1 }): THREE.ShaderMaterial {
+function through(colour: readonly number[] = THROUGH.dark, strong: number = THROUGH.strong, heat = 1, k: { value: number } = THROUGH_K, reach = 1, over: { value: number } = { value: 1 }, hide = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
-    uniforms: { uFrom: THROUGH_FROM, uWay: BEAM_WAY, uK: k, uDark: { value: new THREE.Vector3(colour[0], colour[1], colour[2]) }, uStrong: { value: strong }, uHeat: { value: heat }, uReach: { value: reach }, uOver: over },
+    uniforms: { uFrom: THROUGH_FROM, uWay: BEAM_WAY, uK: k, uDark: { value: new THREE.Vector3(colour[0], colour[1], colour[2]) }, uStrong: { value: strong }, uHeat: { value: heat }, uReach: { value: reach }, uOver: over, ...(hide ? capUniforms() : {}) },
     vertexShader: /* glsl */ `
-      varying vec3 vView; varying vec3 vNormal;
+      varying vec3 vView; varying vec3 vNormal; varying vec3 vW;
       void main() {
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vW = (modelMatrix * vec4(position, 1.0)).xyz;
         vView = -mvPosition.xyz;
         vNormal = normalMatrix * normal;
         gl_Position = projectionMatrix * mvPosition;
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uFrom; uniform vec3 uWay; uniform float uK; uniform vec3 uDark; uniform float uStrong; uniform float uHeat; uniform float uReach; uniform float uOver;
-      varying vec3 vView; varying vec3 vNormal;
-      void main() {
+      varying vec3 vView; varying vec3 vNormal;${hide ? ` ${CAP_GLSL.pars}` : ''}
+      void main() {${hide ? CAP_GLSL.hide('vW') : ''}
         vec3 eye = normalize(vView);
         vec3 n = normalize(vNormal);
         if (dot(n, eye) < 0.0) n = -n;

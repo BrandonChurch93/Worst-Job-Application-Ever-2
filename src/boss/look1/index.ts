@@ -335,7 +335,9 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
     })
     for (const me of solid) {
       const keep = me.material === kit.button
-      const twin = new THREE.Mesh(me.geometry, keep ? kit.kept : kit.through)
+      let rim = false
+      for (let q: THREE.Object3D | null = me; q && !rim; q = q.parent) rim = q === model.rim
+      const twin = new THREE.Mesh(me.geometry, keep ? kit.kept : rim ? kit.throughRim : kit.through)
       twin.userData.twin = true
       twin.renderOrder = keep ? THROUGH.kept.order : THROUGH.order
       twin.userData.order = twin.renderOrder
@@ -362,7 +364,7 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
     const fin = view.finish ?? view.scorch
     beamEdge(p.shown ? p.lit : 0, p.blow, fin ? [fin.x0 - 960, 540 - fin.y0] : undefined)
     const inside = p.shown && p.gone > 0 ? p.lit : 0
-    const kept = !p.shown || p.gone <= 0 ? 0 : p.gone < 1 ? smooth(lin(p.gone, 0, 0.06)) : 1 - smooth(lin(p.after, THROUGH.kept.off[0], THROUGH.kept.off[1]))
+    const kept = filmFrameNow() !== null || !p.shown || p.gone <= 0 ? 0 : p.gone < 1 ? smooth(lin(p.gone, 0, 0.06)) : 1 - smooth(lin(p.after, THROUGH.kept.off[0], THROUGH.kept.off[1]))
     beamThrough(inside, kept, filmFrameNow() !== null ? THROUGH.kept.over : 1)
     if (inside > 0 !== through) { through = inside > 0; for (const t of twins) t.visible = through }
     if (kept > 0 !== keeping) { keeping = kept > 0; for (const t of keeps) t.visible = keeping }

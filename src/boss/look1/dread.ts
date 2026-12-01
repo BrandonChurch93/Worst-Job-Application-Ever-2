@@ -9,7 +9,7 @@ import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, WAVE, linesAt, recoilAt,
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { fightPlaceAt } from '../fight/choreo'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
-import { capLit, capSet } from '../film/cap'
+import { CAP, capLit, capSet } from '../film/cap'
 import { sceneShot } from '../film/shots'
 import { dayBack } from '../film/day'
 import type { BossView } from '../view'
@@ -30,7 +30,7 @@ import { geometryOf, setRun, styleName, styles } from '../../shell/real/type'
 import { words } from '../../shell/words'
 import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
-export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3, dusk: 1, deep: [0.62, 0.1], face: [1, 0.6, 0.1], matt: 0.95 } as const
+export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3, dusk: 1, deep: [0.95, 0.52], face: [1, 0.88, 0.52], matt: 0.95 } as const
 export const buttonDay = dayBack
 export function buttonGlow(frame: number, light: number): number {
   if (frame <= CUE.GONE) return TALL.ember * light
@@ -274,7 +274,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     bossRim.value = live ? RIM.strength * tall * roomLightNow() : 0
     const day = film ? buttonDay(f, roomLightNow()) : 0
     if (film && p.shown) {
-      const own = Math.max(tall, buttonGlow(f, roomLightNow())) * capLit(p.gone, p.after, GONE.shield[0], GONE.shield[1]), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
+      const own = Math.max(tall, buttonGlow(f, roomLightNow())) * capLit(p.gone, p.after, CAP.from[0], CAP.from[1]), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
       kit.button.emissive.setRGB(buttonOwn.r * own / (1 + shaft.colour[0] * lift), buttonOwn.g * own * (1 - (1 - TALL.deep[0]) * day) / (1 + shaft.colour[1] * lift), buttonOwn.b * own * (1 - (1 - TALL.deep[1]) * day) / (1 + shaft.colour[2] * lift))
     } else kit.button.emissive.copy(buttonLit)
     kit.button.color.setRGB(buttonFace.r * (1 - (1 - TALL.face[0]) * day), buttonFace.g * (1 - (1 - TALL.face[1]) * day), buttonFace.b * (1 - (1 - TALL.face[2]) * day))
@@ -287,7 +287,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     dress.visible = live
 
     m.button.rotation.z = film && Math.cos(p.word.rot) < 0 ? Math.PI * ease((p.gone - GONE.button[0]) / (GONE.button[1] - GONE.button[0])) : 0
-    capSet(film && p.shown ? m.button : null, BTN.w, BTN.h, BTN.r, BTN.tall)
+    capSet(film && p.shown ? m.button : null, BTN.w, BTN.h, BTN.r, BTN.tall, p.gone > 0, p.gone < 1 ? 0 : p.after)
     marks.pose(frame, p.x, p.y, up)
     blows.pose(frame, live, tall, film ? lensOf(f, view) : null)
     treadMarks.pose(wounds && TREADS.film ? frame : null)
