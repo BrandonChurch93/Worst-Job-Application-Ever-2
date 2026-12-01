@@ -10272,7 +10272,7 @@
       "unit": "pinball",
       "beat": "pinball.replyAll",
       "page": "step3",
-      "x": 1078,
+      "x": 1077.9,
       "y": 3261.8,
       "hitsCursor": false,
       "cue": null
@@ -10285,7 +10285,7 @@
       "unit": "pinball",
       "beat": "pinball.replyAll",
       "page": "step3",
-      "x": 1078,
+      "x": 1077.9,
       "y": 3261.8,
       "hitsCursor": true,
       "cue": "flasher"
@@ -10624,7 +10624,7 @@
       "beat": "pinball.replyAll",
       "page": "step3",
       "x": 989.1,
-      "y": 3193.7,
+      "y": 3193.8,
       "hitsCursor": false,
       "cue": "flasher"
     },
@@ -10701,8 +10701,8 @@
       "unit": "pinball",
       "beat": "pinball.replyAll",
       "page": "step3",
-      "x": 1029.8,
-      "y": 3266,
+      "x": 1029.7,
+      "y": 3266.1,
       "hitsCursor": false,
       "cue": "flasher"
     },
@@ -10727,7 +10727,7 @@
       "unit": "pinball",
       "beat": "pinball.replyAll",
       "page": "step3",
-      "x": 985.5,
+      "x": 985.4,
       "y": 3291.3,
       "hitsCursor": false,
       "cue": "flasher"
@@ -10896,7 +10896,7 @@
       "unit": "pinball",
       "beat": "pinball.replyAll",
       "page": "step3",
-      "x": 1016.1,
+      "x": 1016,
       "y": 3261.5,
       "hitsCursor": false,
       "cue": "flasher"
@@ -11026,7 +11026,7 @@
       "unit": "pinball",
       "beat": "pinball.replyAll",
       "page": "step3",
-      "x": 932.8,
+      "x": 932.7,
       "y": 3188.1,
       "hitsCursor": false,
       "cue": "flasher"
@@ -11170,7 +11170,7 @@
       "beat": "pinball.replyAll",
       "page": "step3",
       "x": 962.9,
-      "y": 3198.6,
+      "y": 3198.7,
       "hitsCursor": false,
       "cue": "flasher"
     },
@@ -11235,7 +11235,7 @@
       "beat": "pinball.replyAll",
       "page": "step3",
       "x": 1084.7,
-      "y": 3201.3,
+      "y": 3201.4,
       "hitsCursor": false,
       "cue": "flasher"
     },
@@ -11300,7 +11300,7 @@
       "beat": "pinball.replyAll",
       "page": "step3",
       "x": 1023.7,
-      "y": 3195.1,
+      "y": 3195.2,
       "hitsCursor": false,
       "cue": "flasher"
     },
@@ -11364,7 +11364,7 @@
       "unit": "pinball",
       "beat": "pinball.replyAll",
       "page": "step3",
-      "x": 1051.1,
+      "x": 1051,
       "y": 3206.9,
       "hitsCursor": false,
       "cue": "flasher"
@@ -11391,7 +11391,7 @@
       "beat": "pinball.replyAll",
       "page": "step3",
       "x": 941.3,
-      "y": 3372.4,
+      "y": 3372.5,
       "hitsCursor": false,
       "cue": "flasher"
     },
@@ -11417,7 +11417,7 @@
       "beat": "pinball.replyAll",
       "page": "step3",
       "x": 1003.2,
-      "y": 3383.9,
+      "y": 3384.2,
       "hitsCursor": false,
       "cue": "flasher"
     },
@@ -11430,7 +11430,7 @@
       "beat": "pinball.replyAll",
       "page": "step3",
       "x": 912.9,
-      "y": 3814.3,
+      "y": 3814.5,
       "hitsCursor": false,
       "cue": "tier-fall"
     },
