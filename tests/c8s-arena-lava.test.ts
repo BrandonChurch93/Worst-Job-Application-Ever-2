@@ -530,9 +530,17 @@ describe('the day comes back after the blast', () => {
     // The seam the day leaves is thinner than its channel and bright.
     expect(LAVA_DAY.seam).toBeLessThan(0.5)
     expect(LAVA_DAY.bright).toBeGreaterThan(0.8)
-    // In its channel the cold lava takes most of the floor's seam orange back: a seam by day is an orange band, not a black one.
+    // In its channel the cold lava takes most of the floor's seam orange back: a seam by day is orange, not a black band. As on the
+    // approved picture it is a channel and not a painted stripe: a deep orange-brown bed (red well over green, never black) and a thin
+    // bright line along its lip, which begins past the middle of the channel's half width.
     expect(LAVA_DAY.band).toBeGreaterThanOrEqual(0.6)
     expect(LAVA_DAY.band).toBeLessThan(1)
+    expect(LAVA_DAY.bed[0]!).toBeGreaterThan(2.5 * LAVA_DAY.bed[1]!)
+    expect(LAVA_DAY.bed[0]!).toBeGreaterThanOrEqual(0.15)
+    expect(LAVA_DAY.bed[0]!).toBeLessThan(0.5)
+    expect(LAVA_DAY.lip[0]).toBeGreaterThanOrEqual(0.5)
+    expect(LAVA_DAY.lip[1]).toBeGreaterThan(LAVA_DAY.lip[0])
+    expect(LAVA_DAY.lip[1]).toBeLessThan(1)
     // What drawn-back lava leaves where it lay is a faint stain, not a dark field.
     expect(LAVA_DAY.stain).toBeLessThanOrEqual(0.15)
     // The lying lava's own stuff takes the day: its light on the floor dies with it and its spill draws back to its channel.
@@ -545,6 +553,8 @@ describe('the day comes back after the blast', () => {
       expect(t).toContain('glow *= ( 1.0 - vRaised ) * keep * ( 1.0 - uDay )')
       expect(t).toContain('uDay * ( 1.0 - step( 0.5, uSunk ) )')
       expect(t).toContain(`${LAVA_DAY.band.toFixed(2)} * bandDay`)
+      expect(t).toContain('mix( bedDay, lipCol, lipDay )')
+      expect(t).toContain('lipDay *= 0.35 + 0.65 * lowDay')
       expect(t).toContain(`float poolDay = ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk )`)
       expect(t).toContain('c = mix( c, grey, poolDay )')
       expect(t).toContain('* ember * poolDay')

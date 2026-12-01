@@ -783,10 +783,21 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         c += vec3( 0.03, 0.029, 0.03 ) * ( 0.5 + 1.0 * id ) * ( 1.0 - 0.6 * crack ) * uDay * uLava;
         // In its channel the cold lava takes the floor's own seam orange back, plate by plate, dark only in its cracks: by day a seam
         // is an orange band as on the approved picture, not a black one. Beside the cut too: it is the floor's seam, not lava.
-        float bandDay = ( 1.0 - smoothstep( half_ * 0.6, half_ + 1.5, d ) ) * ( 1.0 - step( 0.5, uSunk ) ) * uDay * uLava * ( 1.0 - vSunk );
-        c = mix( c, vec3( 0.86, 0.3, 0.04 ) * ( 0.6 + 0.4 * id ) * ( 1.0 - 0.5 * crack ), ${LAVA_DAY.band.toFixed(2)} * bandDay );
+        // As on the approved picture a seam by day is a channel, not a painted stripe: a deep orange bed in the shade of its lips, and
+        // along each lip a thin bright orange line, the brighter on the lip that faces the lens. No planks: the bed's plates hardly show.
+        float bandDay = ( 1.0 - smoothstep( half_ + 0.5, half_ + 2.0, d ) ) * ( 1.0 - step( 0.5, uSunk ) ) * uDay * uLava * ( 1.0 - vSunk );
+        float lipDay = smoothstep( half_ * ${LAVA_DAY.lip[0].toFixed(2)}, half_ * ${LAVA_DAY.lip[1].toFixed(2)}, d ) * ( 1.0 - smoothstep( half_ * 0.94, half_ + 1.6, d ) );
+        float lowDay = dot( vOut.xy, vec2( 0.55, - 0.83 ) ) * 0.5 + 0.5;
+        vec3 bedDay = vec3( ${LAVA_DAY.bed.map((v: number) => v.toFixed(3)).join(', ')} ) * ( 0.88 + 0.2 * id ) * ( 1.0 - 0.3 * crack ) * ( 0.62 + 0.38 * smoothstep( 0.0, half_ * 0.6, d ) );
+        // The lip that faces the lens glows; the other stands in the shade of its own wall, as a recess does.
+        lowDay = smoothstep( 0.2, 0.8, lowDay );
+        vec3 lipCol = vec3( 1.0, 0.34, 0.035 ) * ( 0.1 + 1.0 * lowDay );
+        lipDay *= 0.35 + 0.65 * lowDay;
+        c = mix( c, mix( bedDay, lipCol, lipDay ), ${LAVA_DAY.band.toFixed(2)} * bandDay );
         float thin = ${LAVA_DAY.seam.toFixed(2)} * half_ + 0.6;
         float seamDay = exp( - ( vLava.x - 0.35 * wander ) * ( vLava.x - 0.35 * wander ) / ( thin * thin ) ) * ( 1.0 - uRound ) * keep * uDay * uLava * ( 1.0 - vSunk );
+        // Down the middle of the bed only stretches of embers are left, not a drawn line.
+        seamDay *= smoothstep( 0.48, 0.72, lavaNoise( vec2( vLava.y * 0.013, 7.7 + vLava.z ) ) );
         c = mix( c, vec3( 1.0, 0.4, 0.05 ) * ( 0.82 + 0.18 * swirl ) + vec3( 0.0, 0.16, 0.05 ) * seamDay * seamDay, ${LAVA_DAY.bright.toFixed(2)} * seamDay );
         // A pool by day: plates of rough grey crust, each its own grey, with a pale worn edge to each plate and dark cracks between
         // them. Toward the pool's edge the cracks open wide, so the crust lies there in broken pieces, and a thin rim of embers still
