@@ -4,6 +4,7 @@
 import { clearOfBar } from './bar'
 import * as THREE from 'three'
 import { CUE, SCENE } from '../../boss/film/cues'
+import { SCREEN } from '../../boss/film/screen'
 import { ARENA, EYE, PAGE, SEAMS } from '../layout'
 import { KEEP, nearStand } from '../clear'
 import { roomDimNow, roomLightNow } from '../roomlight'
@@ -51,7 +52,7 @@ export const FIRE = {
   // The lake: how far under the floor its face stands when the lava is at the brim; how fast its crust drifts, px a second.
   lake: { under: 3, plate: 86, past: 30, slot: 14, drift: [30, 13] as readonly [number, number] },
   // Embers: how many, how fast they rise (px a second), how long each lives.
-  embers: { count: 260, rise: [50, 130] as readonly [number, number], life: [2.2, 4.6] as readonly [number, number], size: [1.1, 2.6] as readonly [number, number] },
+  embers: { count: 260, rise: [50, 130] as readonly [number, number], life: [2.2, 4.6] as readonly [number, number], size: [1.1, 2.6] as readonly [number, number], near: 0.012 },
   // Smoke and ash from the lake: how many puffs, how long each lives, how big it gets.
   ash: { count: 46, life: 5.2, size: [30, 74] as readonly [number, number], rise: 62 }
 ,
@@ -64,14 +65,16 @@ export const FIRE = {
   // smoke: thins from the first share of half the picture's height, gone at the second).
   columns: {
     at: [{ x: 716, y: 142 }, { x: 1214, y: 150 }, { x: 1700, y: 376 }, { x: 1700, y: 718 }, { x: 900, y: 1050 }, { x: 642, y: 942 }, { x: 236, y: 710 }, { x: 240, y: 371 }] as readonly { x: number; y: number }[],
-    tall: 2300, wide: [150, 455] as readonly [number, number], widens: 0.6, wind: [1000, -260] as readonly [number, number], bend: 2.3, straight: 0.14,
-    roll: 150, rise: 700, dark: [1, 0.9] as readonly [number, number], top: 0.22, sway: 22,
+    tall: 2300, wide: [210, 455] as readonly [number, number], widens: 0.5, wind: [1000, -260] as readonly [number, number], bend: 2.3, straight: 0.14,
+    roll: 150, rise: 700, dark: [1, 0.9] as readonly [number, number], top: 0.3, sway: 22,
+    // Its top is not cut off level: a billow stands this share of the column's height higher than the crease beside it, so the top breaks up into lumps.
+    ragged: 0.3,
     // Its billows: the smallest and the largest a lump may be along the column (px). The share of its height its foot is lit over.
-    lump: [44, 210] as readonly [number, number], lit: 0.2,
+    lump: [60, 240] as readonly [number, number], lit: 0.14,
     // Its smoke: how grey its core and its edge are, and how much of that it keeps in the dark room.
     body: [0.05, 0.3] as readonly [number, number], night: 0.6,
     // soft: the share of its half width over which its body fades out at its outline.
-    soft: 0.27,
+    soft: 0.13,
     // How short a column may stand in the picture (leaning toward the lens) and its billows still be drawn round.
     squash: [0.22, 3] as readonly [number, number],
     // The far side: how far behind the boss (px of depth from the lens) a column's foot must stand to be drawn at all, and whole.
@@ -81,7 +84,12 @@ export const FIRE = {
     bar: [40, 130] as readonly [number, number], arrow: 120, arrowBehind: 80,
     // The finishing blast blows them out to both sides of its line: how far the top of one beside the line is carried (px) and the distance from the line at which that has fallen to about a third.
     blownBy: 1100, blownReach: 900,
-    boss: 300, bossHigh: 230, bossBehind: 220, near: [0.18, 0.42] as readonly [number, number]
+    boss: 300, bossHigh: 230, bossBehind: 220,
+    // A column near the lens is not thinned to a ghost: it stays a body, and is drawn no wider in the picture than `fit` (half its
+    // width as a share of half the picture's height, so the strip it is drawn on about 0.22 of 1080 px wide; its billowed outline fills `outline[0]` of
+    // that strip plus `outline[1]` of it where a lobe swells, on average under three quarters, so under a tenth of the frame even at full height).
+    // Only one that would stand `near` times that share wide, the lens all but inside it, goes.
+    fit: 0.22, outline: [0.44, 0.5] as readonly [number, number], near: [0.45, 1.0] as readonly [number, number]
   }
 } as const
 
@@ -379,8 +387,26 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
 
   // Embers.
   const E = FIRE.embers
-  const emberStuff = clearOfBar(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true, depthWrite: false }))
-  const embers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), emberStuff, E.count)
+  // A mote of fire, not a flat chip: bright in its middle, going out toward its outline (faced along the lens's own line of sight to it),
+  // and never larger in the picture than `near` (its longest half axis as a share of half the picture's height), however near the lens.
+  const emberMade = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true, depthWrite: false })
+  emberMade.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying float vEmberFace;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+\t{
+\t\tmat4 emberOwn = modelViewMatrix * instanceMatrix;
+\t\tvec4 emberMid = emberOwn * vec4( 0.0, 0.0, 0.0, 1.0 );
+\t\tfloat emberLong = max( length( emberOwn[ 0 ].xyz ), max( length( emberOwn[ 1 ].xyz ), length( emberOwn[ 2 ].xyz ) ) );
+\t\tfloat emberShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? emberLong * projectionMatrix[ 1 ][ 1 ] / max( - emberMid.z / emberMid.w, 1e-3 ) : 0.0;
+\t\ttransformed *= min( 1.0, ${E.near.toFixed(4)} / max( emberShare, 1e-5 ) );
+\t\tvec3 emberN = normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) );
+\t\tvEmberFace = projectionMatrix[ 3 ][ 3 ] == 0.0 ? abs( dot( emberN, normalize( ( emberOwn * vec4( transformed, 1.0 ) ).xyz ) ) ) : abs( emberN.z );
+\t}
+`)
+    shader.fragmentShader = 'varying float vEmberFace;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= smoothstep( 0.0, 0.7, vEmberFace );\n\tif ( diffuseColor.a < 0.004 ) discard;\n\tdiffuseColor.rgb *= 0.7 + 1.1 * vEmberFace * vEmberFace;')
+  }
+  emberMade.customProgramCacheKey = () => 'lava-ember-2'
+  const emberStuff = clearOfBar(emberMade)
+  const embers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), emberStuff, E.count)
   embers.frustumCulled = false
   embers.renderOrder = 10.5
   embers.userData.order = 10.5
@@ -473,9 +499,11 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         float up = aRib.y;
         float reachOut = 0.5 * mix( uWide.x, uWide.y, pow( up, ${C.widens.toFixed(2)} ) );
         float sway = uSway * up * sin( uTime * 0.5 + up * 5.0 + aRib.z * 6.3 );
-        c += side * ( aRib.x * reachOut + sway );
         float share = deep ? reachOut * projectionMatrix[ 1 ][ 1 ] / max( - c.z, 1e-3 ) : 0.0;
         vNear = 1.0 - smoothstep( uNear.x, uNear.y, share );
+        // Near the lens it keeps its body and is held to a width in the picture instead of being thinned to a ghost.
+        reachOut *= min( 1.0, ${C.fit.toFixed(3)} / max( share, 1e-4 ) );
+        c += side * ( aRib.x * reachOut + sway );
         vRib = aRib;
         vReach = reachOut;
         vWide = projectionMatrix[ 1 ][ 1 ] / projectionMatrix[ 0 ][ 0 ];
@@ -521,45 +549,54 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
       varying float vSquash;
       varying float vArrowBefore;
       ${NOISE}
+      float colLobes( vec2 p ) { return 0.66 * abs( 2.0 * lavaNoise( p ) - 1.0 ) + 0.34 * abs( 2.0 * lavaNoise( mat2( 0.6, 0.8, - 0.8, 0.6 ) * p * 2.3 + 7.3 ) - 1.0 ); }
       float colHash( float k, float n ) { return fract( sin( k * 127.1 + n * 311.7 + vRib.z * 74.7 ) * 43758.5453 ); }
       void main() {
         float up = vRib.y;
         // The column is a soft body of smoke whose billows roll upward: two sizes of rolling cloud, the larger as large as
         // the column is wide there. Its outline wanders with the larger and fades out softly: no ruled edge, no teeth.
         float X = vRib.x * vReach;
-        float Y = ( up * uLook.x - uTime * uLook.y ) * vSquash;
+        // (The roll is added after the measure, not multiplied by it: a measure that changes up the column would otherwise crowd
+        // the billows into flat plates, the more so the longer the film has run.)
+        float Y = up * uLook.x * vSquash - uTime * uLook.y;
         float cell = clamp( vReach * 0.9, ${C.lump[0].toFixed(1)}, ${C.lump[1].toFixed(1)} );
         vec2 q = vec2( X, Y ) / ( cell * 1.5 ) + vec2( vRib.z * 9.0, 0.0 );
-        float big = lavaFbm( q );
-        float fine = lavaFbm( vec2( X, Y ) / ( cell * 0.55 ) + vec2( 3.1 + vRib.z * 5.0, 1.7 ) );
+        // Billows, not a twisted rope: round lobes with creases between them (the noise folded at its middle), in two sizes, the
+        // second turned so that no grid shows. The outline bulges with each lobe and is notched at each crease.
+        float big = colLobes( q );
+        float fine = colLobes( mat2( 0.8, - 0.6, 0.6, 0.8 ) * vec2( X, Y ) / ( cell * 0.62 ) + vec2( 3.1 + vRib.z * 5.0, 1.7 ) );
         // Where a billow is lit: its upper side lighter, its under side darker (and lit by the lava at the foot).
-        float under = clamp( 0.5 - ( big - lavaFbm( q + vec2( 0.0, 0.28 ) ) ) * 3.2, 0.0, 1.0 );
-        float edge = clamp( 0.6 + 0.95 * ( big - 0.5 ) + 0.26 * ( fine - 0.5 ), 0.2, 0.97 );
+        float under = clamp( 0.5 - ( big - colLobes( q + vec2( 0.0, 0.24 ) ) ) * 2.6, 0.0, 1.0 );
+        float edge = clamp( ${C.outline[0].toFixed(2)} + ${C.outline[1].toFixed(2)} * big + 0.16 * ( fine - 0.4 ), 0.24, 0.97 );
         float across = abs( vRib.x );
         float rim = across / edge;
-        float body = ( 1.0 - smoothstep( edge - ${C.soft.toFixed(2)}, edge, across ) ) * ( 0.62 + 0.38 * fine );
+        float body = ( 1.0 - smoothstep( edge - ${C.soft.toFixed(2)}, edge, across ) ) * ( 0.84 + 0.16 * fine );
         float thick = mix( uLook.z, uLook.w, smoothstep( 0.0, 0.75, up ) );
         // It has risen as far as the fire has burnt, and thins out at its top.
-        float a = clamp( body * thick, 0.0, 1.0 ) * smoothstep( 0.0, 0.012, up ) * ( 1.0 - smoothstep( 1.0 - ${C.top.toFixed(3)}, 1.0, up / max( uOn, 1e-3 ) ) ) * step( up, uOn ) * vNear * vFar;
+        float a = clamp( body * thick, 0.0, 1.0 ) * smoothstep( 0.0, 0.012, up ) * ( 1.0 - smoothstep( 1.0 - ${C.top.toFixed(3)}, 1.0, up / max( uOn, 1e-3 ) + ${C.ragged.toFixed(3)} * ( 0.55 - big ) ) ) * step( up, uOn ) * vNear * vFar;
         // Nothing of it across the boss (its helm, its core) nor over the arrow.
         vec2 at = vAt.xy / vAt.w;
         a *= vBoss.z > 0.0 ? mix( 1.0, smoothstep( vBoss.z, vBoss.z * 1.4, length( ( at - vBoss.xy ) * vec2( vWide, 1.0 ) ) ), vBefore ) : 1.0;
         a *= vArrow.z > 0.0 ? mix( 1.0, smoothstep( vArrow.z, vArrow.z * 1.6, length( ( at - vArrow.xy ) * vec2( vWide, 1.0 ) ) ), vArrowBefore ) : 1.0;
         // Nor gap the health bar and its word: ${C.bar[0]} px of the picture clear on every side, gone softly.
         vec2 barOut = max( vec2( ${((ARENA.bar.x0 / PAGE.w) * 2 - 1).toFixed(5)}, ${(1 - (ARENA.bar.y1 / PAGE.h) * 2).toFixed(5)} ) - at, at - vec2( ${((ARENA.bar.x1 / PAGE.w) * 2 - 1).toFixed(5)}, 1.0 ) ) * vec2( ${(PAGE.w / 2).toFixed(1)}, ${(PAGE.h / 2).toFixed(1)} );
-        a *= smoothstep( ${C.bar[0].toFixed(1)}, ${C.bar[1].toFixed(1)}, max( barOut.x, barOut.y ) );
+        // (Only where a health bar is drawn: the film's boss scene has none while the camera's switch SCREEN.bar is off, and a column that is
+        // cut off level under a bar that is not there reads as a stump.)
+        a *= ${SCREEN.bar ? `smoothstep( ${C.bar[0].toFixed(1)}, ${C.bar[1].toFixed(1)}, max( barOut.x, barOut.y ) )` : '1.0'};
         if ( a < 0.004 ) discard;
-        // A dark core and a lighter edge; each billow a little lighter on its upper side.
-        vec3 c = mix( vec3( ${C.body[0].toFixed(3)} ), vec3( ${C.body[1].toFixed(3)} ), smoothstep( 0.3, 1.0, rim ) ) * vec3( 1.0, 0.96, 0.98 ) * ( 0.75 + 0.5 * fine ) * ( 1.0 - 0.5 * under );
+        // A dark core and a lighter edge; each billow a little lighter on its upper side by day. In the room lit by its fires the light
+        // comes from below: the under side of every billow is the lighter one, all the way up, in the smoke's own grey.
+        // The crease between two billows is in shade, which is what gives the column its lumps.
+        float crease = 0.5 + 0.5 * smoothstep( 0.0, 0.32, fine ) * smoothstep( 0.0, 0.2, big );
+        vec3 c = mix( vec3( ${C.body[0].toFixed(3)} ), vec3( ${C.body[1].toFixed(3)} ), smoothstep( 0.42, 1.0, rim ) ) * vec3( 1.0, 0.97, 0.98 ) * crease * mix( 1.0 - 0.5 * under, 0.7 + 0.55 * under, uGlow );
         // In the dark room it is still a body of smoke that stands against the sky, not a hole in it: it keeps most of its grey, and
         // the fires of the room warm it a little all the way up.
         c *= ${C.night.toFixed(2)} + ${(1 - C.night).toFixed(2)} * uDim;
-        c *= mix( vec3( 1.0 ), vec3( 1.28, 0.98, 0.8 ), uGlow );
+        c *= mix( vec3( 1.0 ), vec3( 1.12, 0.99, 0.9 ), uGlow );
         // The lava lights its foot from below over the first fifth of its height: the underside of every billow.
         float foot = 1.0 - smoothstep( 0.0, ${C.lit.toFixed(3)}, up );
         // Only its foot: higher up no orange is left in it, so the column is smoke and not a strip of lit cloth.
-        float belly = smoothstep( 0.2, 0.8, 0.5 - ( big - lavaFbm( q * 0.5 + vec2( 0.0, 0.3 ) ) ) * 1.6 );
-        c += vec3( 1.5, 0.42, 0.05 ) * uGlow * foot * foot * ( 0.3 + 0.8 * belly * smoothstep( 0.2, 1.0, rim ) );
+        c += vec3( 1.5, 0.42, 0.05 ) * uGlow * foot * foot * ( 0.16 + 0.9 * under * smoothstep( 0.2, 1.0, rim ) );
         // The day back: the columns thin out and are gone when the room has cleared.
         a *= 1.0 - uDay;
         gl_FragColor = vec4( c * a, a );
@@ -573,7 +610,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
     toneMapped: false,
     fog: false,
     side: THREE.DoubleSide
-  }))
+  }), SCREEN.bar)
   colStuff.uniforms.uLook = { value: new THREE.Vector4(C.tall, C.roll, C.dark[0], C.dark[1]) }
   const colGeo = new THREE.BufferGeometry()
   {

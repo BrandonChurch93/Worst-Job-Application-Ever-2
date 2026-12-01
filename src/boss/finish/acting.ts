@@ -138,8 +138,8 @@ export const POWER = {
   quickest: 0.55 // the moves are never played in less than this share of their own time, unless the window is shorter than they are
 } as const
 export const CHARGE = { sweep: 0.45, ball: 21, least: 0.25, aura: 0.3 } as const
-// The film's charge is seen from a low lens in front: he stands taller, the legs nearly straight, and the cupped hands are held off the body at the hip side so that both forearms show. `hip`: how high the pivot is, less `gives` at a full charge and `sinks` as the ball grows; `hands`: how far the cup is moved, px in the figure's plane; `gape`: how much of its opening the cup keeps. `on`: 0 until the Builder has ruled on the pose through the film lens; 1 puts it in force.
-export const FILM_CHARGE = { on: 0, hip: 34, gives: 2, sinks: 3, feet: [1, 1] as const, hands: [-4, -8] as const, gape: 1 } as const
+// The film's charge is seen side-on to the line of fire, as the approved charging figure is: a wide lunge with the weight on the bent leg under the cup, a lean back, the cup held off the back edge at hip height, both arms out from behind the back edge and bent, smaller gloves with thinner fingers (`glove`, `slim`: shares of the standing figure's, eased in as the hands close and out as the beam opens) and a small ball with a body, drawn with the figure. `hip`: the pivot, less `sinks` as the ball grows; `lean`: at no charge and what a full ball adds; `feet`: the two soles; `cup`: the middle of what the hands hold; `roots`: where the arms leave the body, outline units; `apart`: how far each wrist is held off the middle line, one hand over the ball and one under it; `bend`: which way each elbow goes; `orb`: the ball's radius at no charge and at a full one, the figure's own px; `out`: how far its middle stands off the point between the palms, the way the palms face, so that the fingers curl round it and do not cross it; `least`: the size the ball of the site keeps while the film's own is drawn, so that all that reads it still finds it; `glow`: how bright the ball lights the hands and arms at no charge and at a full one.
+export const FILM_CHARGE = { on: 1, glove: 0.6, slim: 0.8, hip: [-4, 22] as const, sinks: 3, lean: [0.16, 0.06] as const, feet: [-26, 50] as const, cup: [-62, 46, 6] as const, gape: 0.5, bear: 3.14, apart: 12, roots: [[0.3, 5.5], [0.3, 16.5]] as const, bend: [[-0.5, 0.85], [-0.5, -0.85]] as const, orb: [8.5, 10.5] as const, out: 1, least: 0.1, glow: [0.8, 1] as const } as const
 export const FIRE = {
   coil: 7 / 60, // s the figure winds up before the thrust: seven frames
   lead: 0.2, // s after the mark at which the beam leaves the hands
@@ -503,6 +503,7 @@ function stateOf(i: FinishInput): FinishState {
   let pose = breathe(rising, t, smooth(span(risen, GETUP, GETUP + 0.5)))
   let feet = last ? { x: last.x + (home.x - last.x) * taken, y: last.y + (home.y - last.y) * taken } : { ...home }
   let press = 0
+  let orbed = 0
 
   if (m.charge !== undefined && t >= m.charge) {
     const c = t - m.charge
@@ -513,11 +514,15 @@ function stateOf(i: FinishInput): FinishState {
     let cup = mixPose(POSES.charge0, POSES.charge1, share)
     cup.tremble = 0.1 + 0.75 * share
     const filmed = FILM_CHARGE.on > 0 && filmFrameNow() !== null
-    cup.hip = filmed ? [cup.hip[0], FILM_CHARGE.hip - FILM_CHARGE.gives * share - FILM_CHARGE.sinks * sunk] : [cup.hip[0], cup.hip[1] - 8 * sunk]
+    cup.hip = [cup.hip[0], cup.hip[1] - 8 * sunk]
     cup.lean += 0.08 * sunk
     cup.stretch -= 0.04 * sunk
-    cup.feet = filmed ? [[POSES.charge0.feet[0][0] - FILM_CHARGE.feet[0] * sunk, 0], [POSES.charge0.feet[1][0] + FILM_CHARGE.feet[1] * sunk, 0]] : [[cup.feet[0][0] - 7 * sunk, 0], [cup.feet[1][0] + 6 * sunk, 0]]
-    if (filmed) cup = { ...cup, hands: moved(cup.hands, () => [FILM_CHARGE.hands[0], FILM_CHARGE.hands[1], 0]), gape: (cup.gape ?? 0) * FILM_CHARGE.gape }
+    cup.feet = [[cup.feet[0][0] - 7 * sunk, 0], [cup.feet[1][0] + 6 * sunk, 0]]
+    if (filmed) {
+      const F = FILM_CHARGE
+      const held: V3 = [F.cup[0], F.cup[1] - F.sinks * sunk, F.cup[2]]
+      cup = { ...cup, hip: [F.hip[0], F.hip[1] - F.sinks * sunk], lean: F.lean[0] + F.lean[1] * sunk, feet: [[F.feet[0], 0], [F.feet[1], 0]], hands: [held, held], gape: F.gape, bear: F.bear }
+    }
     cup.strain = clamp01(cup.strain + 0.4 * sunk)
     pose = mixPose(pose, reach, smooth(span(c, 0, 0.1)))
     pose = mixPose(pose, cup, outBack(span(c, 0.08, CHARGE.sweep), 1.3))
@@ -534,7 +539,9 @@ function stateOf(i: FinishInput): FinishState {
     if (fired < lead) {
       const hot = fired >= 0 ? 1 + 0.5 * (fired / lead) : 1
       const pulse = 1 + 0.05 * Math.sin(t * 31) * share
-      const size = sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * share) * grown * pulse
+      const site = sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * share) * grown * pulse
+      const size = filmed ? FILM_CHARGE.least + (site - FILM_CHARGE.least) * (fired >= 0 ? smooth(fired / lead) : 0) : site
+      orbed = grown
       let steady: Hands | null = null
       if (held >= 0) {
         // The ball goes forward with both hands and is held there: the beam leaves from in front of the figure.
@@ -558,7 +565,7 @@ function stateOf(i: FinishInput): FinishState {
       }
       const h = handsMid(steady ? { ...pose, hands: steady } : pose)
       const b = toPage({ x: feet.x, y: feet.y, ground: 0, rise: pose.rise, scale: sc, tip }, h[0], h[1], h[2])
-      if (size > 1) fx.ball = { x: b.x, y: b.y, z: b.z, size, glow: clamp01((0.35 + 0.65 * share) * grown) * hot }
+      if (site > 1) fx.ball = { x: b.x, y: b.y, z: b.z, size, glow: clamp01(((filmed ? FILM_CHARGE.glow[0] : 0.35) + (filmed ? FILM_CHARGE.glow[1] - FILM_CHARGE.glow[0] : 0.65) * share) * grown) * hot }
       fx.aura = CHARGE.aura * share * grown
       fx.crackle = share * grown
     }
@@ -624,6 +631,7 @@ function stateOf(i: FinishInput): FinishState {
       const open = grow(span(lit, 0, FIRE.open)) * push
       // The ball does not go out before the beam is there: it is spent into the beam as it opens.
       const opening = grow(span(lit, 0, FIRE.open))
+      orbed = 1 - opening
       if (opening < 1) fx.ball = { x: b.x, y: b.y, z: b.z, size: sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * shot) * (1 - 0.4 * opening), glow: clamp01(0.35 + 0.65 * shot) * 1.5 * (1 - opening) }
       if (open > 0.002) fx.beam = { x: b.x, y: b.y, z: b.z, aim, open, power: shot, age: lit, keep: i.button ? { x: i.button.x, y: i.button.y, w: i.button.w ?? 110, h: i.button.h ?? (i.button.w ?? 110) * 0.36 } : null }
       fx.aura = CHARGE.aura * shot * push
@@ -651,6 +659,13 @@ function stateOf(i: FinishInput): FinishState {
     }
   }
 
+  if (m.charge !== undefined && t >= m.charge && FILM_CHARGE.on > 0 && filmFrameNow() !== null) {
+    const F = FILM_CHARGE
+    const cupped = smooth(span(t - m.charge, 0.08, CHARGE.sweep)) * (m.fire === undefined ? 1 : 1 - smooth(span(t - m.fire, 0, Math.max(lead, 0.05))))
+    const full = m.fire !== undefined && t >= m.fire ? shot : clamp01(i.charge ?? 0)
+    const mid: V3 = [(pose.hands[0][0] + pose.hands[1][0]) / 2 + F.out * cupped * Math.cos(pose.bear ?? 0), (pose.hands[0][1] + pose.hands[1][1]) / 2, (pose.hands[0][2] + pose.hands[1][2]) / 2 + F.out * cupped * Math.sin(pose.bear ?? 0)]
+    pose = { ...pose, glove: 1 - (1 - F.glove) * cupped, slim: 1 - (1 - F.slim) * cupped, behind: cupped, roots: F.roots, apart: F.apart * cupped, bend: [[F.bend[0][0] * cupped, F.bend[0][1] * cupped], [F.bend[1][0] * cupped, F.bend[1][1] * cupped]], ...(orbed > 0.01 ? { orb: { at: mid, r: (F.orb[0] + (F.orb[1] - F.orb[0]) * full) * (0.6 + 0.4 * orbed), k: clamp01(orbed * 2.5), charge: full } } : {}) }
+  }
   if (risen < GETUP) pose = { ...pose, rise: rising.rise, legs: rising.legs, arms: rising.arms, stretch: pose.stretch * rising.stretch }
 
   let dir = 1
