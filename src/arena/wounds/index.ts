@@ -201,7 +201,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     for (let i = 0; i < S.sides; i++) {
       const a = (i / S.sides) * 6.283
       const down = 0.5 + 0.5 * Math.cos(a)
-      const far = (big ? 1 : 0.62) * (S.near + (S.far - S.near) * down * down) * (0.75 + 0.5 * h(o.id, i, 313))
+      const far = (big ? 1 : 0.85) * (S.near + (S.far - S.near) * down * down) * (0.75 + 0.5 * h(o.id, i, 313))
       const p = onEdge(o, a, 1.12), q = onEdge(o, a, far)
       const row: [number, number] = [raft.marks.add(p.x, p.y, 0.2, { aCol: [...SOOT, S.dark * 1.2], aLife: stain }), raft.marks.add(q.x, q.y, 0.2, { aCol: [...SOOT, 0], aLife: stain })]
       raft.marks.tri(mid, row[0], (was ?? row)[0])
