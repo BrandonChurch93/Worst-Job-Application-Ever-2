@@ -5,12 +5,15 @@ import * as THREE from 'three'
 import { studio } from '../../post/studio'
 import { UNDER, lavaUnder, underlit } from '../lava/under'
 import { hash01 } from '../../core/random'
-import { ARENA, PAGE } from '../layout'
+import { ARENA, PAGE, PILLARS } from '../layout'
 import type { Kit } from '../props'
 import { blownOut } from './arrow'
 import { CUT, GLASS, faceAt, halfAt, landed, paneCuts, pillarCuts, type PillarCut } from './cuts'
 import { fps, lx, ly } from './plan'
 import { faceStuff, now, type Puff } from './stuff'
+
+// How far the camera has faded a pillar out of a low lens's way (0 to 1) from which its stump and fallen half are not drawn.
+export const STUMP_FADE = 0.5
 
 // How finely a column's section is cut: a torn top has two teeth to a side at 4, four at 8.
 const N = 8
@@ -196,7 +199,7 @@ vec3 scarRim = vec3( 0.0 );
   return material
 }
 
-export interface Stands { cuts: PillarCut[]; puffs: { slab: number; puff: Puff }[]; place(groups: readonly THREE.Group[]): void; pose(frame: number): void; dispose(): void }
+export interface Stands { cuts: PillarCut[]; puffs: { slab: number; puff: Puff }[]; place(groups: readonly THREE.Group[]): void; pose(frame: number, faded?: Readonly<Record<string, number>> | null): void; dispose(): void }
 
 export function makeStands(kit: Kit): Stands {
   const P = ARENA.pillar
@@ -297,7 +300,7 @@ export function makeStands(kit: Kit): Stands {
       for (const b of bodies) groups[b.c.slab]!.add(b.stump, b.half)
       for (const s of sheets) { groups[s.g.slab]!.add(...s.stages, ...s.lying.map((l) => l.mesh), ...s.flying.map((l) => l.mesh)) }
     },
-    pose: (frame) => {
+    pose: (frame, faded) => {
       // Matte glass takes the room's light: it does not shine in the dark room.
       frosted.forEach((m, k) => m.color.copy(tones[k]!).multiplyScalar(0.3 + 0.7 * now.dim.value))
       // The torn break is pale stone: it keeps a share of its own tone in the dark room, so that it stays lighter than the skin.
@@ -342,7 +345,9 @@ export function makeStands(kit: Kit): Stands {
         }
       }
       for (const b of bodies) {
-        const on = frame >= b.c.born
+        // (The camera helper, 6:47 PM MT: a grey slab stood close behind him at 9842 to 9858.) A cut pillar's stump and its fallen half follow the lens: where the camera has faded that pillar
+        // out of a low lens's way (the arena's `fade`, by the pillar's id) they are not drawn either, from STUMP_FADE of the fade on.
+        const on = frame >= b.c.born && (faded?.[PILLARS[b.c.index]!.id] ?? 0) < STUMP_FADE
         b.stump.visible = on
         b.half.visible = on
         if (!on) continue

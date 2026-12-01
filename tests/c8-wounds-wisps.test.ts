@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { DAY_SCORCH, WISP_BUTTON, wispOffButton, wispsOf } from '../src/arena/finish'
 import { BAND, bandAt } from '../src/arena/wounds/stuff'
+import { WORDS } from '../src/arena/wounds/arrow'
+import { furrow } from '../src/arena/wounds/furrow'
+import { PAGE } from '../src/arena/layout'
 import { offButton } from '../src/arena/clear'
 import { scorchFrom } from '../src/arena/scorch'
 import { blastLine } from '../src/arena/lava'
@@ -45,6 +48,16 @@ describe('the smoke over the finishing blast keeps off the fallen button, in the
     expect([...DAY_SCORCH.reach]).toEqual([...BAND.reach])
     expect(DAY_SCORCH.line[1]).toBeGreaterThan(DAY_SCORCH.line[0])
     expect(BAND.more).toBeGreaterThan(0)
+  })
+
+  it('keeps the band off the words over the button: its widest edge, with its wander, ends short of every corner of their box', () => {
+    // (The Builder, 5:41 PM MT: nothing lies across the words Click to submit, dark or pale.) The band's line is the blast's own, as the drawing reads it: from the cut's first step to its last.
+    const cut = furrow(), a = cut[0]!, b = cut[cut.length - 1]!
+    const ax = a.x + PAGE.w / 2, ay = PAGE.h / 2 - a.y, bx = b.x + PAGE.w / 2, by = PAGE.h / 2 - b.y
+    const off = (x: number, y: number): number => { const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); return Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t) }
+    const widest = BAND.lip + BAND.more + BAND.ragged
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) expect(off(WORDS.x + sx * WORDS.half[0], WORDS.y + sy * WORDS.half[1]), `corner ${sx} ${sy}`).toBeGreaterThanOrEqual(widest)
+    expect(DAY_SCORCH.line[1]).toBeLessThanOrEqual(BAND.lip + BAND.more)
   })
 
   it('leaves every wisp of the live site as it was', () => {

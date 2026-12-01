@@ -27,7 +27,7 @@ import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
-export interface FilmWounds { object: THREE.Group; pose(view: BossView, upright?: number, light?: (e: Emitter) => void): void; dispose(): void }
+export interface FilmWounds { object: THREE.Group; pose(view: BossView, upright?: number, light?: (e: Emitter) => void, faded?: Readonly<Record<string, number>> | null): void; dispose(): void }
 
 // Where the room's one soft light comes from, in the arena's frame: the upper left.
 const KEY = new THREE.Vector3(-0.65, 0.6, 0.55).normalize()
@@ -561,7 +561,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
 
   stands?.place(rafts.map((r) => r.group))
 
-  const pose = (_view: BossView, upright = 0): void => {
+  const pose = (_view: BossView, upright = 0, _light?: (e: Emitter) => void, faded?: Readonly<Record<string, number>> | null): void => {
     const f = filmFrameNow()
     // In the film the list's broken pillars are these; on the live site every old break stays as it is.
     setOldStands(f === null || !stands)
@@ -596,7 +596,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     const k = 1 - Math.min(1, Math.max(0, upright))
     root.matrix.set(1, 0, k * ARENA.leanX, 0, 0, 1, k * ARENA.lean, 0, 0, 0, 1, 0, 0, 0, k / EYE, 1)
     root.matrixWorldNeedsUpdate = true
-    stands?.pose(f)
+    stands?.pose(f, faded)
     rafts.forEach((raft, i) => {
       if (WOUND.ride > 0) slabMatrix(i, f, raft.group.matrix)
       else raft.group.matrix.identity()

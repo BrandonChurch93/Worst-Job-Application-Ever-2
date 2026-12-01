@@ -192,6 +192,40 @@ describe('the furrow of the finishing blast', () => {
     }
   })
 
+  it('lifts two or three large slabs ahead of the beam\'s head and rolls a low wake of dust out from both lips behind the tearing front', () => {
+    // (The Builder, 7:49 PM MT.) No size or place is written here: read from FURROW.herald and FURROW.wakeDust.
+    const H = FURROW.herald, far = furrowFar()
+    const heralds = furrowBow().filter((l) => l.size >= H.size[0])
+    expect(heralds.length).toBeGreaterThanOrEqual(2)
+    expect(heralds.length).toBeLessThanOrEqual(H.ahead.length)
+    for (const l of heralds) {
+      let near = far[0]!
+      for (const r of far) if (Math.hypot(l.x0 - r.x, l.y0 - r.y) < Math.hypot(l.x0 - near.x, l.y0 - near.y)) near = r
+      // Up before the head's light is there, never before the fire; larger than any slab of the wake; a plate with a dark underside, not a chip; at rest off the cut.
+      expect(l.born).toBeLessThan(near.born)
+      expect(l.born).toBeGreaterThanOrEqual(CUE.FIRE)
+      expect(l.size).toBeGreaterThan(Math.max(...FURROW.wake.sizes.map((z) => z[1])))
+      expect(l.plate).toBe(true)
+      expect(l.flat).toBeLessThan(0.25)
+      expect(l.air * 60).toBeGreaterThanOrEqual(30)
+    }
+    const W = FURROW.wakeDust
+    const low = furrowPuffs().map((p) => p.puff).filter((p) => !p.smoke && p.z === W.low && far.some((r) => tornAt(r) + 1 === p.born))
+    expect(low.length).toBeGreaterThanOrEqual(Math.floor(far.length / W.every))
+    let left = 0, right = 0
+    for (const p of low) {
+      let near = far[0]!
+      for (const r of far) if (Math.hypot(p.x - r.x, p.y - r.y) < Math.hypot(p.x - near.x, p.y - near.y)) near = r
+      // Behind the front, not ahead of it; rolling outward from its own lip.
+      expect(p.born).toBeGreaterThan(tornAt(near) - 1)
+      const side = (p.x - near.x) * near.nx + (p.y - near.y) * near.ny
+      expect(Math.sign(p.wx * near.nx + p.wy * near.ny)).toBe(Math.sign(side))
+      if (side < 0) left++; else right++
+    }
+    expect(left).toBeGreaterThan(0)
+    expect(right).toBeGreaterThan(0)
+  })
+
   it('has no slab of the lips behind the walking arrow and lays nothing on the words: north of his walk within rim.head px of it each is gone with the beam\'s last burst, standing or lying, and no plate or piece lies on "Click to submit"', () => {
     // (The Builder, 5:41 PM MT: nothing lies across the arrow, dark or pale.)
     const w = walkLine()
