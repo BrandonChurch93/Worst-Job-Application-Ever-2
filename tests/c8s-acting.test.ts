@@ -6,7 +6,7 @@ import { CursorBody } from '../src/cursor/body'
 import { actOf, at, caught, CAP, CENTRE, directed, filmed, firstThrow, FLATTENED, hurlOf, lostPlaces, lyingHigh, lyingSpin, lyingTip, moodAt, PLACES, restAfter, thirdEnds, thirdThrow, woundsOf, type Marks } from '../src/cursor/act/pain'
 import { sweepAngleAt } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { craterDeep, POWER_AURA, POWER_BURST, POWER_CRATER, POWER_PULSES } from '../src/cursor/act/aura'
+import { craterDeep, craterOpen, craterSink, POWER_AURA, POWER_BURST, POWER_CRATER, POWER_PULSES } from '../src/cursor/act/aura'
 import { FILM_CHARGE, floorHigh, powerFoot, powerHigh, RIDE, SCALE } from '../src/boss/finish/acting'
 import { slabCarry } from '../src/arena/lava/slabs'
 import { setWalkBed, walkSink, WALK_BED } from '../src/boss/finish/bed'
@@ -71,6 +71,14 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(down.bend).toBeGreaterThan(0.25)
     expect(down.cx).toBe(up.cx)
     expect(actOf(marks(CUES.CRAWL + 13)).rear).toBe(0)
+  })
+  it('breathes as it lies: its whole body swells on each breath and is its own size again before the turn', () => {
+    const sizes = Array.from({ length: CUES.TURN - CUES.MUSIC }, (_, k) => actOf(marks(CUES.MUSIC + k)).scale)
+    expect(Math.max(...sizes)).toBeGreaterThan(1.06)
+    expect(Math.max(...sizes)).toBeLessThan(1.1)
+    expect(Math.min(...sizes)).toBeLessThan(1.012)
+    expect(actOf(marks(CUES.TURN - 1)).scale).toBeCloseTo(1, 6)
+    expect(actOf(marks(CUES.TURN + 20)).scale).toBe(1)
   })
   it('never travels up the page: the last hit leaves it where the power-up stands, and it lies there to the turn', () => {
     const { stop } = lostPlaces()
@@ -228,6 +236,25 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     const made = fs.readFileSync('src/boss/finish/crater.ts', 'utf8')
     expect(made).toContain('const deep = frame === null ? 0 : craterDeep(frame)')
     expect(made).toContain('object.visible = deep > 0')
+  })
+
+  it('leaves a cracked ring after the burst and the first pulse, feet at ankle depth, and breaks it open into the pit on the second pulse', () => {
+    expect(craterOpen(POWER_BURST + POWER_CRATER.sinks)).toBe(0)
+    expect(craterOpen(POWER_PULSES[0] + POWER_CRATER.sinks)).toBe(0)
+    expect(craterOpen(POWER_PULSES[1] - 1)).toBe(0)
+    expect(craterOpen(POWER_PULSES[1] + POWER_CRATER.sinks)).toBe(1)
+    expect(craterOpen(CUES.ROUND2)).toBe(1)
+    expect(craterSink(POWER_PULSES[1] - 1)).toBeGreaterThan(4)
+    expect(craterSink(POWER_PULSES[1] - 1)).toBeLessThan(10)
+    expect(craterSink(CUES.ROUND2)).toBeCloseTo(POWER_CRATER.sink, 6)
+    for (let f = POWER_BURST - 2; f < CUES.ROUND2 + 60; f++) expect(craterSink(f + 1)).toBeGreaterThanOrEqual(craterSink(f))
+    expect(fs.readFileSync('src/boss/finish/acting.ts', 'utf8')).toContain('shown.ground = -craterSink(film) * (1 - flown)')
+    const made = fs.readFileSync('src/boss/finish/crater.ts', 'utf8')
+    expect(made).toContain('const open = frame === null ? 0 : craterOpen(frame)')
+    expect(made).toContain('m.uniforms.uOpen!.value = open')
+    expect(made).toContain('const shape = toned(chunk(C.seed + 13 * n, 6, 0.85))')
+    expect(POWER_CRATER.lit[0][0]).toBeGreaterThan(POWER_CRATER.edge[0][0] * 2)
+    expect(Math.max(...POWER_CRATER.under)).toBeLessThan(0.05)
   })
 
   it('walks down into the bed that is handed in and up out of it, in the film only, and stands on the floor when nothing is handed in', () => {
