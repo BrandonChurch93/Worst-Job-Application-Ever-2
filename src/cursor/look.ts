@@ -1,5 +1,6 @@
 import { actingLook } from './act/acting'
 import { damageLook } from './act/damage'
+import { painLook } from './act/pain'
 import type { CursorPose } from './body'
 import { restLook, type CursorLook } from './contract'
 
@@ -9,6 +10,7 @@ export function lookOf(c: CursorPose, time: number): CursorLook {
   look.body.stretch = c.squash
   actingLook?.(c, look)
   damageLook?.(c, look)
+  painLook?.(c, look)
   if (c.inBall) {
     look.effects.smoke = []
     look.effects.steam = 0

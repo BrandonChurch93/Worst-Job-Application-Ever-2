@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { BossView, ViewBreak } from '../boss/view'
 import type { Emitter } from '../real/types'
 import { layOver, lineOf, paintLayer, paintWounds, reachOf } from './breaks'
+import { FIRST_ID } from '../boss/film/breaks'
 import { clamp01, rnd } from './change'
 import { RUBBLE_EACH, SHARDS_EACH, columnLie, rubbleRest, shardRest } from './clear'
 import { DAMAGE, fresh, geometryOf, tri, type V3, type Wounds } from './ground'
@@ -17,6 +18,9 @@ const wy = (y: number): number => PAGE.h / 2 - y
 export interface Wreck { object: THREE.Group; pose(view: BossView, light?: (e: Emitter) => void, faded?: Readonly<Record<string, number>> | null): void; dispose(): void }
 
 // How long each part of a break lasts, in seconds.
+export const FILM_FLASH = 0.3
+let oldStands = true
+export function setOldStands(on: boolean): void { oldStands = on }
 export const BREAK = { flash: 0.24, sparks: 0.7, fly: 0.55, smoke: 1.7, glint: 0.18, light: 0.5 }
 const SPARKS_EACH = 64
 const SMOKE_EACH = 20
@@ -273,12 +277,13 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
   const pose = (view: BossView, light?: (e: Emitter) => void, faded?: Readonly<Record<string, number>> | null): void => {
     const t = view.time
     const active = view.breaks.filter((k) => k.at <= t).sort((a, b) => a.at - b.at || a.id - b.id)
-    const keys = active.map((k) => `${k.id}:${lineKey(k)}`)
+    const blasts = active.filter((k) => k.id < FIRST_ID)
+    const keys = blasts.map((k) => `${k.id}:${lineKey(k)}`)
     const key = keys.join('|')
     if (key !== painted) {
       // A blast more is laid over what is there; anything else is painted afresh. Both give the same picture.
-      if (active.length > 0 && keys.slice(0, -1).join('|') === painted) {
-        const k = active[active.length - 1]!
+      if (blasts.length > 0 && keys.slice(0, -1).join('|') === painted) {
+        const k = blasts[blasts.length - 1]!
         const r = reachOf(k, DAMAGE.w, DAMAGE.h)
         if (ahead && ahead.key === lineKey(k)) paintLayer(ahead.layer, DAMAGE.w, DAMAGE.h, k, seed, ahead.next, r.j1 + 1)
         else {
@@ -287,7 +292,7 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
         }
         layOver(wounds.data, ahead.layer, DAMAGE.w, DAMAGE.h, k)
         ahead.key = ''
-      } else paintWounds(wounds.data, DAMAGE.w, DAMAGE.h, active, seed)
+      } else paintWounds(wounds.data, DAMAGE.w, DAMAGE.h, blasts, seed)
       wounds.texture.needsUpdate = true
       painted = key
     }
@@ -307,7 +312,7 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
       }
     }
     // The newest blast keeps its embers hot for a moment.
-    const newest = active.reduce((a, k) => Math.max(a, k.at), -99)
+    const newest = blasts.reduce((a, k) => Math.max(a, k.at), -99)
     wounds.ember.value = 1 + 2.2 * Math.exp(-Math.max(0, t - newest) / 0.5)
 
     let nRubble = 0, nShards = 0, nSplinters = 0, nSparks = 0, nFlash = 0, nSmoke = 0
@@ -316,10 +321,12 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
     pillars.forEach((p, i) => {
       const k = brokenBy(view.breaks, t, STANDS[i]!)
       const s = stumps[i]!
-      s.lean.visible = !!k
-      if (s.lying) s.lying.visible = !!k
+      const old = !!k && (oldStands || k.id < FIRST_ID)
+      s.lean.visible = old
+      if (s.lying) s.lying.visible = old
       if (!k) return
       p.root.visible = false
+      if (!old) return
       const age = t - k.at
       const l = lineOf(k, seed)
       const fly = clamp01(age / BREAK.fly)
@@ -350,10 +357,11 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
     panes.forEach((p, i) => {
       const k = brokenBy(view.breaks, t, STANDS[PILLARS.length + i]!)
       const tt = teeth[i]!
-      tt.lean.visible = !!k && (faded?.[PANES[i]!.id] ?? 0) < 1
+      tt.lean.visible = !!k && (faded?.[PANES[i]!.id] ?? 0) < 1 && (oldStands || k.id < FIRST_ID)
       if (!k) return
       p.whole.visible = false
       p.shade.visible = false
+      if (!oldStands && k.id >= FIRST_ID) return
       const l = lineOf(k, seed)
       // Where along the pane the line went through.
       const cross = Math.abs(l.ux) > 1e-6 ? k.y0 + ((p.x - k.x0) / l.ux) * l.uy : (p.y0 + p.y1) / 2
@@ -386,11 +394,12 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
       if (age > BREAK.smoke) continue
       const l = lineOf(k, seed)
       const turn = Math.atan2(-l.uy, l.ux)
+      const big = k.id >= FIRST_ID ? FILM_FLASH : 1
       if (age < BREAK.flash && nFlash < 20) {
         const f = (1 - age / BREAK.flash) ** 2
         put(flashes, nFlash++, wx((k.x0 + k.x1) / 2), wy((k.y0 + k.y1) / 2), 6, turn, l.long * 1.25, k.width * 2.3, 2.2 * f, 1.0 * f, 0.3 * f)
         put(flashes, nFlash++, wx((k.x0 + k.x1) / 2), wy((k.y0 + k.y1) / 2), 6, turn, l.long * 1.15, k.width * 0.9, 3 * f, 2.4 * f, 1.6 * f)
-        put(flashes, nFlash++, wx(k.x1), wy(k.y1), 8, 0, 520 + 300 * (1 - f), 520 + 300 * (1 - f), 3 * f, 1.8 * f, 0.7 * f)
+        put(flashes, nFlash++, wx(k.x1), wy(k.y1), 8, 0, (520 + 300 * (1 - f)) * big, (520 + 300 * (1 - f)) * big, 3 * f, 1.8 * f, 0.7 * f)
       }
       if (age < BREAK.sparks && nSparks + SPARKS_EACH <= sparks.instanceMatrix.count) {
         const f = age / BREAK.sparks
@@ -421,13 +430,13 @@ export function makeWreck(seed: number, kit: Kit, wounds: Wounds, pillars: Pilla
       }
       if (light && age < BREAK.light) {
         const f = (1 - age / BREAK.light) ** 2
-        light({ x: (k.x0 + k.x1) / 2, y: (k.y0 + k.y1) / 2, z: 40, colour: [1, 0.62, 0.3], power: 3.2 * f, reach: 900 })
-        light({ x: k.x1 - l.ux * 60, y: k.y1 - l.uy * 60, z: 30, colour: [1, 0.5, 0.18], power: 2.4 * f, reach: 600 })
+        light({ x: (k.x0 + k.x1) / 2, y: (k.y0 + k.y1) / 2, z: 40, colour: [1, 0.62, 0.3], power: 3.2 * f * big, reach: 900 })
+        light({ x: k.x1 - l.ux * 60, y: k.y1 - l.uy * 60, z: 30, colour: [1, 0.5, 0.18], power: 2.4 * f * big, reach: 600 })
       }
     }
     // The light that comes up through the newest hole.
-    if (light && active.length) {
-      const k = active.reduce((a, b) => (b.at > a.at ? b : a))
+    if (light && blasts.length) {
+      const k = blasts.reduce((a, b) => (b.at > a.at ? b : a))
       const l = lineOf(k, seed)
       light({ x: k.x1 - l.ux * l.hole * 0.5, y: k.y1 - l.uy * l.hole * 0.5, z: 12, colour: [1, 0.5, 0.14], power: 0.55, reach: 300 })
     }
