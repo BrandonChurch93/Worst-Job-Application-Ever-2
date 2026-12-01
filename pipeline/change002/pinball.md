@@ -638,3 +638,10 @@ A true fault among the 19: none found.
 - 11. 6951 to 7085: 6957, 6984 right sling, 6966 top, 6975 left sling: fire, band, lamp. 6997 the last shot (the throw): fire and lamp, the band ends on 6996. 7014 drain: fire and lamp. 7085 ball-open: nothing. Fire, band, lamp on 46 frames; fire and lamp on 18; fire alone on 15 (7015 to 7029); nothing on 56 (7030 to 7085).
 - Outside the eleven, ball at a tenth or more: the launch 5547, the firehouse kick 6524 (fire from 6525), the save 6907.
 - Correction of times (read with date -u at 10:41Z): R2-52 was written at 10:41Z, not 10:50Z; R2-51 at 10:37Z; my mail on steel ball 2 was sent at about 10:40Z, not 10:44Z as its first line says.
+
+## R2-53 correction of R2-52 (10:57Z): the mark `fx.hero` is not a lamp
+- Read against src/table/real/lights/fx.ts and src/table/real/ball/index.ts: `fx.hero` by itself draws nothing; it keeps sparks and flashes off the arrow. With its fourth number 1 (a frenzy) the ball stands on a dark disc and wears the thin band of light (the halo); while `pinfx.fire.0` burns the band is not drawn and the disc stays. Its sixth number is the true lamp (a light on the arrow's face from the lens side): above 0 on 6902 to 6915 only. `show.trail` is the trail behind the ball, not the band round it.
+- So in R2-52 read "lamp" as nothing to be seen, and "band" as trail. Halo 5916 to 6053, 6103 to 6115, 6117 to 6185, 6216 to 6513; disc alone 6598 to 6997.
+- Before the first frenzy at 5916 nothing marks the ball under a tenth: stretches 1, 2, 3 whole, eleven blows.
+- Mailed to the Builder at 10:57Z. The trial of his order 3 is built with the true lamp unless he says the halo.
+- Housekeeping 10:52Z to 10:55Z: df -m / free 8519 MB to 13399 MB, 4880 MB freed (244 directories of draft frames, the two extra working copies /tmp/base-wt and /tmp/wt-burst with the burst trial's edit kept as /tmp/wt-burst.patch on 711a21e6, three clips, 297 old pictures).
