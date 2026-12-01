@@ -9,7 +9,7 @@ import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, WAVE, linesAt, recoilAt,
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { fightPlaceAt } from '../fight/choreo'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
-import { capLit, capSet } from '../film/cap'
+import { CAP, capLit, capSet } from '../film/cap'
 import { sceneShot } from '../film/shots'
 import { dayBack } from '../film/day'
 import type { BossView } from '../view'
@@ -274,7 +274,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     bossRim.value = live ? RIM.strength * tall * roomLightNow() : 0
     const day = film ? buttonDay(f, roomLightNow()) : 0
     if (film && p.shown) {
-      const own = Math.max(tall, buttonGlow(f, roomLightNow())) * capLit(p.gone, p.after, GONE.shield[0], GONE.shield[1]), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
+      const own = Math.max(tall, buttonGlow(f, roomLightNow())) * capLit(p.gone, p.after, CAP.from[0], CAP.from[1]), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
       kit.button.emissive.setRGB(buttonOwn.r * own / (1 + shaft.colour[0] * lift), buttonOwn.g * own * (1 - (1 - TALL.deep[0]) * day) / (1 + shaft.colour[1] * lift), buttonOwn.b * own * (1 - (1 - TALL.deep[1]) * day) / (1 + shaft.colour[2] * lift))
     } else kit.button.emissive.copy(buttonLit)
     kit.button.color.setRGB(buttonFace.r * (1 - (1 - TALL.face[0]) * day), buttonFace.g * (1 - (1 - TALL.face[1]) * day), buttonFace.b * (1 - (1 - TALL.face[2]) * day))
@@ -287,7 +287,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     dress.visible = live
 
     m.button.rotation.z = film && Math.cos(p.word.rot) < 0 ? Math.PI * ease((p.gone - GONE.button[0]) / (GONE.button[1] - GONE.button[0])) : 0
-    capSet(film && p.shown ? m.button : null, BTN.w, BTN.h, BTN.r, BTN.tall, p.gone > 0)
+    capSet(film && p.shown ? m.button : null, BTN.w, BTN.h, BTN.r, BTN.tall, p.gone > 0, p.gone < 1 ? 0 : p.after)
     marks.pose(frame, p.x, p.y, up)
     blows.pose(frame, live, tall, film ? lensOf(f, view) : null)
     treadMarks.pose(wounds && TREADS.film ? frame : null)

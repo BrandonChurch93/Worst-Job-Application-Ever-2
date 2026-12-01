@@ -8,7 +8,6 @@ import { ARMOUR, EYE_FILM } from '../src/boss/look1/armour'
 import { eyeHotAt, eyeStruckAt, hullPointAt, BODY } from '../src/boss/film/top'
 import { K } from '../src/boss/look1/pose'
 import { CAP, capLit, capNow, capSet } from '../src/boss/film/cap'
-import { GONE } from '../src/boss/look1/pose'
 
 const S = ANSWER.sparks
 const cone = (b: { from: readonly number[]; down?: number; kind: string }): boolean => (b.down ?? 0) < S.cone.down && b.kind !== 'blast'
@@ -98,12 +97,13 @@ describe('the tube round the cap', () => {
     expect(capNow.on.value).toBe(1)
     expect(capNow.at.toArray()).toEqual([10, 20, 54])
     expect(capNow.half.toArray()).toEqual([200, 50, 50])
+    expect(capNow.deep.value).toBe(24)
     capSet(null, 1, 1, 1, 1)
     expect(capNow.on.value).toBe(0)
   })
 
-  it('lifts the light of the cap only while the tube stands over it: from the shield going to half a second after he is gone, and never dims it', () => {
-    const [from, to] = GONE.shield
+  it('lifts the light of the cap only while the tube stands over it: from the first frames of the beam on him to half a second after he is gone, and never dims it', () => {
+    const [from, to] = CAP.from
     expect(capLit(0, 0, from, to)).toBe(1)
     expect(capLit(from, 0, from, to)).toBe(1)
     expect(capLit(to, 0, from, to)).toBe(1 + CAP.lit)

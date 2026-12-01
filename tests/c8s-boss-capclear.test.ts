@@ -7,15 +7,17 @@ import { pages } from '../src/pages'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { CAP, capNow } from '../src/boss/film/cap'
+import { SOOTED } from '../src/boss/look1/fx'
+import { WORDS_FILM } from '../src/boss/look1/pose'
 
 type Hook = (shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }, renderer: unknown) => void
 const built = (m: THREE.Material): { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string } => {
-  const shader = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <clipping_planes_fragment>\n#include <color_fragment>\n#include <emissivemap_fragment>' }
+  const shader = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <clipping_planes_fragment>\n#include <color_fragment>\n#include <emissivemap_fragment>\n#include <opaque_fragment>' }
   ;(m.onBeforeCompile as unknown as Hook).call(m, shader, null)
   return shader
 }
-const ON = 'if (uCapOn > 0.0)'
-const FX = 'if (uCapFx > 0.0)'
+const ON = 'if (uCapOn > 0.0 &&'
+const FX = 'if (uCapFx > 0.0 &&'
 
 describe('nothing of the boss is drawn over the cap while the beam burns, in the film only', () => {
   afterEach(() => { setFilmFrame(null) })
@@ -52,7 +54,7 @@ describe('nothing of the boss is drawn over the cap while the beam burns, in the
     })
     expect(rims).toBe(1)
     expect([...pools.keys()].sort()).toEqual([40, 50, 51, 52])
-    expect(built(pools.get(40)!).fragmentShader).toContain(`${FX} {`)
+    expect(built(pools.get(40)!).fragmentShader).toContain(FX)
     expect(built(pools.get(40)!).fragmentShader).toContain('(true ||')
     for (const n of [50, 51, 52]) {
       const s = built(pools.get(n)!).fragmentShader
@@ -86,5 +88,79 @@ describe('nothing of the boss is drawn over the cap while the beam burns, in the
       }
     }
     expect(seen.size).toBe(want.length)
+  })
+
+  it('cuts the shards of the shield over the cap and leaves the standing glass alone, and cuts sparks and tube over the side wall too', () => {
+    const boss = makeBoss()
+    const kit = lookKit()
+    const s = built(kit.glassShard)
+    expect(s.fragmentShader).toContain(FX)
+    expect(s.fragmentShader).toContain('uCapDeep) <')
+    expect(s.uniforms.uCapFx).toBe(capNow.fx)
+    expect(s.uniforms.uCapDeep).toBe(capNow.deep)
+    expect(built(kit.glassEdge).fragmentShader).not.toContain('uCapFx')
+    expect(built(kit.scorched).fragmentShader).toContain('0.0) <')
+    let shards = 0
+    boss.object.traverse((c) => {
+      const im = c as THREE.InstancedMesh
+      if (!im.isInstancedMesh) return
+      expect(im.material).not.toBe(kit.glassEdge)
+      if (im.material === kit.glassShard) shards++
+    })
+    expect(shards).toBe(1)
+  })
+
+  it('shades the side wall of the button from its own light while the beam burns, and nowhere else', () => {
+    const kit = lookKit()
+    const s = built(kit.button)
+    expect(s.uniforms.uCapWall).toBe(capNow.wall)
+    expect(s.fragmentShader).toContain('uCapWall * (1.0 - smoothstep(')
+    expect(s.fragmentShader).toContain(`* ${CAP.wall.toFixed(2)}`)
+    expect(s.vertexShader).toContain('vCapTop = normal.z')
+    expect(CAP.wall).toBeLessThan(1)
+    expect(built(kit.rimChar).fragmentShader).not.toContain('uCapWall')
+  })
+
+  it('keeps the flat twin of the button out of the film, darkens the chips from the blast on, and keeps them off the words', () => {
+    const want = [CUE.FIRE - 1, CUE.FIRE + 30, CUE.FIRE + 97, CUE.GONE, CUE.GONE + 60, 10166, 10250, 10310]
+    const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+    const boss = makeBoss()
+    const kit = lookKit()
+    const seen = new Set<number>()
+    const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), c = new THREE.Color()
+    const [x0, x1, y0, y1] = WORDS_FILM.box
+    let twins = 0, chips = 0
+    for (let step = 0; stage.page.id === 'step4' && seen.size < want.length; step++) {
+      const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+      setFilmFrame(fr)
+      stage.advance(1 / SCENE.fps)
+      if (!want.includes(fr) || seen.has(fr)) continue
+      stage.frameAt(stage.time)
+      boss.pose(viewNow()!, 0)
+      seen.add(fr)
+      expect(capNow.wall.value, `frame ${fr}`).toBe(fr >= CUE.FIRE + 30 && fr <= CUE.GONE ? 1 : 0)
+      boss.object.updateMatrixWorld(true)
+      boss.object.traverse((o) => {
+        const me = o as THREE.Mesh
+        if (me.isMesh && me.material === kit.kept) { twins++; expect(me.visible, `frame ${fr}`).toBe(false) }
+        const im = o as THREE.InstancedMesh
+        if (!im.isInstancedMesh) return
+        if (im.material === kit.ceramic) for (let i = 0; i < im.count; i++) {
+          im.getColorAt(i, c)
+          if (fr < CUE.FIRE) expect(c.r, `frame ${fr}`).toBe(1)
+          if (fr >= CUE.FIRE + 97) expect(c.r, `frame ${fr}`).toBeCloseTo(SOOTED.chunks, 5)
+          if (fr < 10166) continue
+          chips++
+          im.getMatrixAt(i, m4)
+          m4.premultiply(im.matrixWorld).decompose(v, q, sc)
+          const px = v.x + 960, py = 540 - v.y
+          expect(px > x0 - WORDS_FILM.off && px < x1 + WORDS_FILM.off && py > y0 - WORDS_FILM.off && py < y1 + WORDS_FILM.off, `frame ${fr} chip at ${px.toFixed(0)}, ${py.toFixed(0)}`).toBe(false)
+        }
+      })
+    }
+    expect(seen.size).toBe(want.length)
+    expect(twins).toBeGreaterThan(0)
+    expect(chips).toBeGreaterThan(0)
+    expect(SOOTED.chunks).toBeLessThanOrEqual(0.15)
   })
 })
