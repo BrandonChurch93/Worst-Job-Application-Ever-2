@@ -5,7 +5,7 @@ import { POWER_AURA } from '../act/aura'
 import { STAND, tilt, type StandPose } from './rig'
 
 // The film's power-up flame: many narrow tongues with torn tips that rise from a ring of small flames on the ground round the feet. `r`: the ring's radius in the figure's own px round the flat arrow, `stand` round the standing figure. `tall`: the tallest tongue and the lowest. `wide`: a tongue's card; the tongue itself is a fifth of it at its widest, and the widest is three times the narrowest. `shin`: how high a tongue between the lens and the figure stands. `air`: with `low`, how far off the floor his lower sole is when the ring and the tongues on the floor are gone. `line`: the ring's bright band. `glow`: the light behind the figure, its share of the figure's height and its strength.
-export const FLAME = { arc: 3, r: 60, stand: 72, tongues: 64, small: 36, low: [22, 15, 9] as const, tall: [86, 58, 32] as const, wide: 24, shin: 17, air: 26, line: 4.5, wash: 0.1, glow: [0.8, 0.55] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0, 8, 2.5] as const, wisps: 27, wisp: [20, 34, 11, 5] as const, column: [3.8, 0.12, POWER_AURA.card, 0.5] as const, streaks: [10, 7] as const, shock: POWER_AURA.reach, seed: 5209 } as const
+export const FLAME = { arc: 3, r: 60, stand: 72, tongues: 64, small: 36, low: [22, 15, 9] as const, tall: [86, 58, 32] as const, wide: 24, shin: 17, air: 26, line: 4.5, wash: 0.1, glow: [0.8, 0.55] as const, trail: 22, burst: 0.4, top: 0.66, gloss: [14, 0, 8, 2.5] as const, wisps: 27, wisp: [20, 34, 11, 5] as const, column: [4.4, 0.12, POWER_AURA.card, 0.5] as const, streaks: [10, 7] as const, body: [4, 0.3, 0.14] as const, shell: 0, shock: POWER_AURA.reach, seed: 5209 } as const
 
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -146,11 +146,11 @@ function glowStuff(): THREE.ShaderMaterial {
   })
 }
 
-// The aura: one tall card of flame behind the figure. Its licks have hard edges and stream up its whole height in about seven frames; its heart is white gold and lies round the figure.
+// The aura: one tall card of flame behind the figure, a closed flame in flat tones: red orange at its toothed edge, gold inside, pale gold nearest the figure. `body`: how many figure heights a second its teeth climb, and how far the large and the small teeth stand out. `shell`: how strong the bright line of the card in front is. Its streaks stream up its whole height in about seven frames.
 function columnStuff(front: boolean): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     ...over,
-    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uMid: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2(1, 1) }, uBack: { value: 1 }, uHeart: { value: 0.33 }, uWide: { value: 0.3 }, uLanes: { value: FLAME.streaks[0] + (front ? 2 : 0) }, uRuns: { value: SCENE.fps / FLAME.streaks[1] }, uFront: { value: front ? 1 : 0 }, uBeat: { value: 0 }, uArc: { value: SCENE.fps / FLAME.arc } },
+    uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uMid: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2(1, 1) }, uBack: { value: 1 }, uHeart: { value: 0.33 }, uWide: { value: 0.3 }, uLanes: { value: FLAME.streaks[0] + (front ? 2 : 0) }, uRuns: { value: SCENE.fps / FLAME.streaks[1] }, uFront: { value: front ? 1 : 0 }, uBeat: { value: 0 }, uBody: { value: new THREE.Vector3(...FLAME.body) }, uShell: { value: FLAME.shell }, uArc: { value: SCENE.fps / FLAME.arc } },
     vertexShader: /* glsl */ `
       uniform vec3 uMid; uniform vec2 uSize; uniform float uBack;
       varying vec2 vUv;
@@ -167,9 +167,13 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * (c + vec4(at * s, 0.0, 0.0));
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime; uniform float uK; uniform float uHeart; uniform float uWide; uniform float uLanes; uniform float uRuns; uniform float uFront; uniform float uBeat; uniform float uArc;
+      uniform float uTime; uniform float uK; uniform float uHeart; uniform float uWide; uniform float uLanes; uniform float uRuns; uniform float uFront; uniform float uBeat; uniform float uArc; uniform vec3 uBody; uniform float uShell;
       varying vec2 vUv;
       ${NOISE}
+      float tooth(float au, float yh, float s, float n, float seed) {
+        float v = yh * n - au * 1.1 - s * n * uBody.x + seed * 3.7;
+        return pow(fract(v), 1.5) * mix(0.3, 1.0, h21(vec2(floor(v), seed + 2.0)));
+      }
       float lick(float xs, float yy, float u, float s, float lanes, float seed) {
         float lu = (xs * (1.0 - 0.1 * uBeat) * 0.5 + 0.5) * lanes;
         float lane = floor(lu) + seed + 31.0 * uFront;
@@ -202,32 +206,37 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
         float torn = fbm(vec2(x * 3.0 + 2.0, yh * 1.5 - s * run * 1.5));
         float fine = fbm(vec2(x * 10.0, yh * 5.0 - s * run * 5.0));
         float t = abs(u) + (torn - 0.5) * (0.55 + 0.9 * yy) + (fine - 0.5) * 0.2;
-        float mass = (1.0 - smoothstep(0.78, 1.0, t)) * (1.0 - uFront);
-        float band = smoothstep(0.7, 0.75, t);
         float ws = uWide * 0.8 * (1.0 + 0.45 * exp(-pow(yh / 0.3, 2.0))) * pow(max(1.0 - yh / 1.45, 0.0), 0.45) * (1.0 + 0.25 * uBeat);
         float rip = fbm(vec2(sign(x) * 5.0 + 2.0 + x * 2.0, yh * 2.2 - s * run * 2.2));
         float t2 = abs(x - sway) / max(ws, 1e-3) + (rip - 0.5) * (0.5 + 0.5 * yh) + (fine - 0.5) * 0.3;
         float f = max(lick(x - sway, yy, u, s, uLanes, 0.0), lick(x - sway + 0.13, yy, u, s * 0.9, uLanes * 0.62, 17.0) * (1.0 - uFront)) * mix(1.0 - smoothstep(1.0, 1.3, t), 1.0 - smoothstep(0.7, 0.95, t2), uFront);
-        float fall = smoothstep(0.1, 0.95, t);
-        float gap = smoothstep(0.38, 0.56, fbm(vec2(x * 16.0 + 5.0, yh * 0.9 - s * run * 0.9))) * smoothstep(0.3, 0.5, fbm(vec2(x * 7.0 + 9.0, yh * 2.0 - s * run * 2.0)) + 0.25 * (1.0 - fall));
-        float body = max(smoothstep(0.0, mix(0.3, 0.05, uFront), f) * mix(0.95, 0.6, smoothstep(0.3, 1.0, t)), mass * mix(0.85, 0.2, fall) * mix(1.0, 0.6, yy) * mix(0.12, 1.0, gap));
         float c1 = smoothstep(0.3, 0.34, f - 0.2 * yy);
         float c2 = smoothstep(0.58, 0.62, f - 0.3 * yy);
-        float n = fbm(vec2(x * 6.0 + 11.0, yy * 2.2 - s * 27.0));
-        float spike = fbm(vec2(x * 5.0 + 3.0, yy * 2.0 - s * 12.0));
-        float ce = pow(x / 0.62, 2.0) + pow(yy / (one * (0.2 + 0.5 * spike)), 2.0);
-        float core = (1.0 - smoothstep(0.55, 1.0, ce)) * (1.0 - uFront) * mix(0.45, 1.0, gap);
-        float hot = (1.0 - smoothstep(0.15, 0.7, ce)) * (1.0 - uFront);
-        float e = pow((x - sway) / (uWide * 1.1), 2.0) + pow((yy - one * 0.5) / (one * 0.62), 2.0);
-        float heart = max(hot, (1.0 - smoothstep(0.2, 1.05, e + (spike - 0.5) * 1.5)) * (1.0 - uFront) * mix(0.4, 1.0, gap));
         vec3 col = mix(vec3(1.0, 0.84, 0.4), vec3(1.0, 0.52, 0.05), smoothstep(0.0, 0.4, t));
         col = mix(col, vec3(0.93, 0.24, 0.02), smoothstep(0.55, 0.98, t));
-        col = mix(col, vec3(1.0, 0.72, 0.18), c1 * (0.5 + 0.5 * uFront));
+        col = mix(col, vec3(1.0, 0.72, 0.18), c1);
         col = mix(col, vec3(1.0, 0.9, 0.5), c2);
-        col = mix(col, vec3(1.0, 0.74, 0.16), core);
-        col = mix(col, vec3(1.0, 0.86, 0.42), heart);
-        col = mix(col, vec3(1.0, 0.95, 0.72), hot);
-        float a = max(max(body * mix(1.0, 0.82, smoothstep(0.4, 1.0, yy)), core), heart) * uK * step(0.0, y);
+        float a = smoothstep(0.0, 0.05, f) * mix(0.95, 0.6, smoothstep(0.3, 1.0, t)) * mix(1.0, 0.82, smoothstep(0.4, 1.0, yy)) * uK * step(0.0, y);
+        if (uFront < 0.5) {
+          float n = fbm(vec2(x * 6.0 + 11.0, yy * 2.2 - s * 27.0));
+          float spike = fbm(vec2(x * 5.0 + 3.0, yy * 2.0 - s * 12.0));
+          float side = sign(x - sway);
+          float lk = uBody.y * tooth(abs(u), yh, s, 1.6, side + 2.0) + uBody.z * tooth(abs(u), yh, s * 1.3, 4.1, side + 8.0);
+          float d = abs(u) * 1.3 + (torn - 0.5) * (0.3 + 0.5 * yy) + (fine - 0.5) * 0.1 - lk * (0.5 + yy);
+          float whole = 1.0 - smoothstep(0.97, 1.0, d);
+          float rim = 1.0 - smoothstep(0.8, 0.83, d + (fine - 0.5) * 0.1);
+          float gold = 1.0 - smoothstep(0.58, 0.61, d + (n - 0.5) * 0.22);
+          float pale = 1.0 - smoothstep(0.3, 0.33, d + (spike - 0.5) * 0.3);
+          float white = 1.0 - smoothstep(0.94, 1.0, pow(d / 0.3, 2.0) + pow((yh - 0.45) / 0.95, 2.0) - lk * 0.9 + (spike - 0.5) * 0.4);
+          float fleck = step(0.66, fbm(vec2(x * 7.0 + 3.0, yh * 2.4 - s * uBody.x * 2.4))) * step(1.0, d) * (1.0 - smoothstep(1.0, 1.5, d));
+          col = vec3(0.9, 0.22, 0.02);
+          col = mix(col, vec3(1.0, 0.48, 0.05), rim);
+          col = mix(col, vec3(1.0, 0.68, 0.14), gold);
+          col = mix(col, vec3(1.0, 0.76, 0.24), c2 * gold * 0.7);
+          col = mix(col, vec3(1.0, 0.79, 0.3), pale);
+          col = mix(col, vec3(1.0, 0.89, 0.55), white);
+          a = max(whole * mix(0.8, 0.94, gold), fleck * 0.85) * uK * step(0.0, y);
+        }
         if (uFront > 0.5) {
           float in1 = 1.0 - step(1.0, t2);
           float brk = smoothstep(0.32, 0.5, fbm(vec2(sign(x) * 3.0 + 1.0, yh * 3.5 - s * run * 3.5)));
@@ -238,7 +247,7 @@ function columnStuff(front: boolean): THREE.ShaderMaterial {
           float veil = in1 * 0.035;
           vec3 shell = mix(vec3(1.0, 0.5, 0.05), vec3(1.0, 0.74, 0.2), line);
           shell = mix(shell, vec3(1.0, 0.95, 0.7), hard);
-          float sa = max(veil, max(0.75 * line, hard)) * uK * step(0.0, y);
+          float sa = max(veil, max(0.75 * line, hard) * uShell) * uK * step(0.0, y);
           col = mix(shell, col, step(sa, a));
           a = max(a, sa);
           float jump = floor(s * uArc);

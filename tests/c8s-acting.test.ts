@@ -292,6 +292,20 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(text).toContain('...at(pose, feet.x, feet.y, pose.ground)')
   })
 
+  it('draws the film\'s aura as one closed flame behind the figure: a toothed edge that climbs, flat tones, the palest nearest him, and no bright line across him', () => {
+    const flame = fs.readFileSync('src/cursor/stand/flame.ts', 'utf8')
+    expect(flame).toContain('body: [4, 0.3, 0.14] as const, shell: 0,')
+    expect(flame).toContain('float lk = uBody.y * tooth(abs(u), yh, s, 1.6, side + 2.0) + uBody.z * tooth(abs(u), yh, s * 1.3, 4.1, side + 8.0);')
+    expect(flame).toContain('col = mix(col, vec3(1.0, 0.89, 0.55), white);')
+    expect(flame).toContain('a = max(whole * mix(0.8, 0.94, gold), fleck * 0.85) * uK * step(0.0, y);')
+    expect(flame).toContain('float sa = max(veil, max(0.75 * line, hard) * uShell) * uK * step(0.0, y);')
+    expect(flame).toContain('const tall = (f.column ?? 0) * (1 - flat)')
+    expect(flame).toContain('column.visible = tall > 0.02')
+    const acting = fs.readFileSync('src/boss/finish/acting.ts', 'utf8')
+    expect(acting).toContain('column: stands || film < CUE.ROUND2 + POWER_AURA.ends ? powerColumn(film) : 0,')
+    expect(acting).toContain('if (film !== null && fx.aura > 0) {')
+  })
+
   it('keeps the flame low in round two: tongues on the lens side at the ankle, a light on the floor and not a disc, gone while he is off the floor', () => {
     const acting = fs.readFileSync('src/boss/finish/acting.ts', 'utf8')
     expect(acting).toContain('...(fought.flame ? { flame: { ...fought.flame, low: 1 } } : {})')
