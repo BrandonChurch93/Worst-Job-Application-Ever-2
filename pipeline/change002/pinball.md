@@ -593,3 +593,24 @@ A true fault among the 19: none found.
 - State compare against f5f2c48a (node /tmp/state-keys.mjs, python3 /tmp/kdiff.py): 55 of 2520 frames differ, 6897 to 6951, parts cursor and s.face only; machine 0.
 - Pins moved in a commit of their own: polish-ball value 12 (36 s) '9cdcb359' to '24d81bfd'; polish-lamps STATE '3ffd157c3816c589' to '4b0c8533d425f3e8'.
 - Chain: Tests 849 passed, 40 skipped (889) UNIT EXIT 0; TSC EXIT 0; 265 events EVENTS EXIT 0; FRAMES RENDER EXIT 0 12 of 12; live 2cee7d32163faae2 diff 0 LIVE EXIT 0; largest 1.481 px at 36.3125 s ARROW EXIT 0.
+
+## R2-49 the pale slab at the launch, trial by light, NOT pushed (10:18Z)
+- Builder's word 2:57 and 3:00 AM MT: the cream-white area at the left of 5541 to 5548 no brighter than the lane beside it, or under about a tenth of the frame; by light or by framing in the film only; model and materials stay as they are; sheet first, push after his view.
+- Decision: by light. `APRON = { light: 0 }` in src/pages/step3/launch.ts; in the film, while the shot is the ride view (5532 to 5612), the page gives the shape `show.apron`; the frame's pose in src/table/real/frame/index.ts multiplies the apron's own share of the room's light (the number `wjfLift` already posed there each frame) by it. Without the shape the factor is 1, so the live site computes the same number. No colour, shape or material value is edited. Patch kept at /tmp/apron-light.patch.
+- MEASURED on preview draft frames (960 by 540), 5541, 5544, 5548: share of px paler than 200 in all channels 14.4, 17.4, 9.4 percent before; 0.8, 1.1, 0.9 after. Median level of the slab (box x 40 to 200, y 330 to 500) 245, 247, 245 before; 51, 50, 50 after. Lane beside it, three boxes: 33 to 53.
+- Light 0.05 gives the slab 100, 91, 97: brighter than the lane. At 0 what is left is the room mirrored in the paint's gloss; light cannot go lower.
+- In plain words: at 0 the slab reads dark grey, not cream, in this shot only. The wide view before the cut on 5532 shows it cream.
+- State compare against d693db6e: 0 of 2520 frames differ.
+
+## R2-50 list: the clear ball under a tenth of the frame width for more than 20 frames in a row (10:18Z, head d693db6e)
+- node /tmp/discs.mjs over 4758 to 7277, width = 2 r of 1920 on the first step of each frame. The clear ball is in the list of shapes on 5172 to 7085 only.
+- 5292 to 5531, 240 frames, 1.7 to 5.8 percent: table-wide.
+- 5613 to 5666, 54 frames, 5.1 to 9.9: tier-3.
+- 5734 to 5858, 125 frames, 5.1 to 9.7: office-low.
+- 6216 to 6269, 54 frames, 5.3 to 9.9; 6271 to 6331, 61 frames, 5.1 to 9.8: street-low, first.
+- 6334 to 6494, 161 frames, 5.0 to 9.7: street-low first 6334 to 6341, street-side 6342 to 6431, street-low second 6432 to 6494.
+- 6605 to 6629, 25 frames, 5.3 to 9.6; 6631 to 6658, 28 frames, 5.1 to 10.0: street-low, third.
+- 6690 to 6824, 135 frames, 4.7 to 9.8: street-low fourth 6690 to 6749, street-side 6750 to 6815, street-low fifth 6816 to 6824.
+- 6826 to 6900, 75 frames, 4.6 to 10.0: street-low fifth 6826 to 6871, table-save 6872 to 6895, street-low sixth 6896 to 6900.
+- 6951 to 7085, 135 frames, 5.0 to 7.3: street-side 6951 to 7023, follow 7024 to 7085; the ball's middle is out of the frame on 18 of them.
+- Sum 1093 of the 1914 frames with the clear ball. The single frames between neighbours (6270, 6332, 6333, 6630, 6825) are at or just over a tenth.
