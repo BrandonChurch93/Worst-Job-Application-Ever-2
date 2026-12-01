@@ -431,3 +431,15 @@ A true fault among the 19: none found.
 - MEASURED at the review setting, pixels within 420 px of the ball's middle that are blue (blue over 150 and more than 45 over red): 6124 18600 on head, 10559 now; 6126 32430, 24329; 6148 36574, 23432. The trail behind the ball is part of each count.
 - What the picture shows: the long blue arcs are gone and short soft patches with a thin streak or two are left. The fine threads are not seen at the review setting where the ball's travel crosses them, because the blur of the moving ball takes them; they are seen where the travel lies along them.
 - Tried and NOT in the tree (`/tmp/halo-full.patch`): the arcs tied to the ball's way, one on each flank with the tails meeting behind the ball. The way was read from the shape `show.trail`, which is there only after a strike of the clear ball, so 6124 and 6126 (before the storm's first strike) fall back to the pattern above. On 6148 the count is 15749 and all of the blue lies behind the ball with the trail. To have it from the storm's first frame the ball's way has to be written on the shape `fx.hero`, which changes what the scene writes: the Builder's word first.
+
+## R2-34 Trial: no halo in the storm, the trail alone marks the ball (LOCAL until the sheet is seen)
+
+Decided 01:50Z, on the Builder's 01:05Z ruling (3). Film only.
+
+- The halo is not drawn in the storm: the hero's shape carries an eighth number, 1 while the machine is in the storm, and the stage hides the band of light then. The dark disc behind the ball stays.
+- The trail has a bright middle there: `TRAIL_FILM.core` of its width, near white at the ball (`hot`), falling to the tail's blue by the power `fall`.
+- Found: the trail of a frenzy bends only at the clear ball's own strikes of the last 0.3 s, so before the storm's first strike (6126) and in the frame after each strike it was a stub of 0.2 to 0.8 balls. With the halo off that leaves the ball with no mark. So in the storm the trail follows the ball's written route (`routeTrail` in `src/pages/step3/show.ts`): from the ball to the place it was last thrown on, then back through the route's stops.
+- Found: on the step between a strike and the throw that answers it the ball already has the cup's own kick as its speed, and a trail drawn back along that speed points where the ball never was. On those steps the first bend is the strike's place. The first bend is always written, so that the stage blends two steps bend by bend.
+- MEASURED (every machine step, 6117 to 6186, `/tmp/trailcheck4.mjs`): the trail lies within 0.55 balls of where the ball was on 6117 to 6127 and within 0.2 balls from 6128 on. It is shorter than 2 balls on 6117 to 6119 (before the cut to the storm at 6120) and for half a frame at 6127.
+- Not right yet: on 6119 to 6127 the far end of the trail is a straight line where the ball's way had a bend that no state keeps (0.55 balls off, at the dim end).
+- The local commit `local/c8s-front` (R2-33, written on that branch) and the take `local/c8s-front-small` (the storm's steel balls drawn at 0.68, thrown as whole balls) are not in this branch.
