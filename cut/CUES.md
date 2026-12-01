@@ -48,7 +48,7 @@ Film B: 11331 frames at 60 a second, 188.85 s. Times are in seconds from the fir
 
 ## Events with a cue
 
-1370 of the film's 1771 events have a cue in the table of events to cues. A cue starts on the frame of its event.
+1379 of the film's 1782 events have a cue in the table of events to cues. A cue starts on the frame of its event.
 
 | Time s | Frame | Beat | Event | Cue | Hits the cursor |
 | --- | --- | --- | --- | --- | --- |
@@ -642,42 +642,51 @@ Film B: 11331 frames at 60 a second, 188.85 s. Times are in seconds from the fir
 | 101.912 | 6114 | `pinball.replyAll` | `ball-drop` | `ball-drop` | no |
 | 101.938 | 6116 | `pinball.replyAll` | `inbox-take` | `inbox-take` | yes |
 | 101.942 | 6116 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.008 | 6120 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 102.021 | 6121 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 102.033 | 6122 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 102.129 | 6127 | `pinball.replyAll` | `sling` | `sling` | no |
-| 102.179 | 6130 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.204 | 6132 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.229 | 6133 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.254 | 6135 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.279 | 6136 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.304 | 6138 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.329 | 6139 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.054 | 6123 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.112 | 6126 | `pinball.replyAll` | `sling` | `sling` | no |
+| 102.117 | 6127 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.162 | 6129 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.188 | 6131 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.192 | 6131 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.213 | 6132 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.213 | 6132 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.237 | 6134 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.263 | 6135 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.267 | 6136 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.287 | 6137 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.313 | 6138 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.313 | 6138 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.338 | 6140 | `pinball.replyAll` | `flasher` | `flasher` | yes |
 | 102.350 | 6141 | `pinball.replyAll` | `flipper` | `flipper` | no |
-| 102.354 | 6141 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.358 | 6141 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 102.371 | 6142 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 102.425 | 6145 | `pinball.replyAll` | `sling` | `sling` | no |
-| 102.458 | 6147 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 102.558 | 6153 | `pinball.replyAll` | `sling` | `sling` | no |
-| 102.583 | 6155 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 102.596 | 6155 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 102.608 | 6156 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.608 | 6156 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 102.621 | 6157 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 102.633 | 6158 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.646 | 6158 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 102.658 | 6159 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.683 | 6161 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.708 | 6162 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.733 | 6164 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.737 | 6164 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 102.804 | 6168 | `pinball.replyAll` | `sling` | `sling` | no |
-| 102.867 | 6172 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 102.938 | 6176 | `pinball.replyAll` | `sling` | `sling` | no |
-| 102.996 | 6179 | `pinball.replyAll` | `flasher` | `flasher` | yes |
-| 103.008 | 6180 | `pinball.replyAll` | `flasher` | `flasher` | no |
-| 103.112 | 6186 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.388 | 6143 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.408 | 6144 | `pinball.replyAll` | `sling` | `sling` | no |
+| 102.429 | 6145 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.442 | 6146 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.446 | 6146 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.467 | 6148 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.483 | 6149 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.521 | 6151 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.542 | 6152 | `pinball.replyAll` | `sling` | `sling` | no |
+| 102.558 | 6153 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.592 | 6155 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.617 | 6157 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.629 | 6157 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.642 | 6158 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.667 | 6160 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.675 | 6160 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.679 | 6160 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.692 | 6161 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.717 | 6163 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.787 | 6167 | `pinball.replyAll` | `sling` | `sling` | no |
+| 102.800 | 6168 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.850 | 6171 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.900 | 6174 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.921 | 6175 | `pinball.replyAll` | `sling` | `sling` | no |
+| 102.921 | 6175 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 102.979 | 6178 | `pinball.replyAll` | `flasher` | `flasher` | yes |
+| 102.992 | 6179 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 103.042 | 6182 | `pinball.replyAll` | `flasher` | `flasher` | no |
+| 103.083 | 6185 | `pinball.replyAll` | `flasher` | `flasher` | no |
 | 103.175 | 6190 | `pinball.replyAll` | `tier-fall` | `tier-fall` | no |
 | 103.517 | 6211 | `pinball.replyAll` | `flipper` | `flipper` | no |
 | 103.604 | 6216 | `pinball.replyAll` | `frenzy-on` | `flasher` | no |
