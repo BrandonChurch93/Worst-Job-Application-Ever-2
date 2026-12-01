@@ -33,6 +33,8 @@ export interface Arms extends ArmsModel {
   behind?: number
   // How thick the fingers are, as a share of their own. 1 everywhere but on the film's charge.
   slim?: number
+  // The film's own numbers for a held hand, in place of HOLD's. Left out or null everywhere but in the film.
+  cup?: { fan: number; thumb: number; root: number; tip: number; in: number; size: number; long: number; thin: number } | null
   // For each arm, which way its elbow goes, in the shoulders' space. The length of each, 0 to 1, is how far it takes the place of the bow away from the other arm. Left out or null: the bow as it always was.
   bend?: readonly [readonly [number, number], readonly [number, number]] | null
   // The height of the body's top face, in the same space as the shoulders.
@@ -204,7 +206,7 @@ class Limb {
     return length
   }
 
-  pose(d3: Draw, from: THREE.Vector3, to: THREE.Vector3, grip: number, strain: number, grown: number, axis: [number, number], inward: [number, number] | null, over: number, bulk = 1, glove = 1, clench = 0, turned: Turned | null = null, taut = 0, bend: readonly [number, number] | null = null, behind = 0, slim = 1): void {
+  pose(d3: Draw, from: THREE.Vector3, to: THREE.Vector3, grip: number, strain: number, grown: number, axis: [number, number], inward: [number, number] | null, over: number, bulk = 1, glove = 1, clench = 0, turned: Turned | null = null, taut = 0, bend: readonly [number, number] | null = null, behind = 0, slim = 1, cup: Arms['cup'] = null): void {
     const dx = to.x - from.x
     const dy = to.y - from.y
     const across = Math.min(1, Math.max(0, (-this.side * (dx * axis[0] + dy * axis[1]) - 6) / 10)) * (1 - taut)
@@ -339,29 +341,29 @@ class Limb {
     const size = (0.25 + 0.75 * Math.min(1.15, Math.max(0, grown))) * HAND_SCALE * (1 + FIST * grip) * glove
     const held = turned && turned.hold !== undefined ? g : 0
     const fired = Math.min(1, Math.max(0, turned?.hold ?? 0))
-    const of = (n: number[]): number => n[0]! + (n[1]! - n[0]!) * fired
-    this.hand.scale.setScalar(size * (1 + (GLOVE.size - 1) * g) * (1 + (of(HOLD.size) - 1) * held))
-    const fan = 1 + (of(HOLD.fan) - 1) * held
-    const thumbFan = 1 + (of(HOLD.thumb) - 1) * held
+    const of = (key: keyof typeof HOLD): number => (cup ? cup[key] : HOLD[key][0]! + (HOLD[key][1]! - HOLD[key][0]!) * fired)
+    this.hand.scale.setScalar(size * (1 + (GLOVE.size - 1) * g) * (1 + (of('size') - 1) * held))
+    const fan = 1 + (of('fan') - 1) * held
+    const thumbFan = 1 + (of('thumb') - 1) * held
     const w = this.wrap
     const v = 1 - w
     this.palm.scale.set(1 + (GLOVE.palm[0]! - 1) * g, 1 + (GLOVE.palm[1]! - 1) * g, 1 + (GLOVE.palm[2]! - 1) * g)
     for (const f of this.fingers) {
       const splay = f.open + (f.shut - f.open) * grip
-      const wide = (1 + (GLOVE.thin - 1) * g) * (f.extra ? g : 1) * (1 + (of(HOLD.thin) - 1) * held) * slim
-      f.base.scale.set(wide, (f.long + (f.glong - f.long) * g) * (f.extra ? g : 1) * (1 + (of(HOLD.long) - 1) * held), wide)
+      const wide = (1 + (GLOVE.thin - 1) * g) * (f.extra ? g : 1) * (1 + (of('thin') - 1) * held) * slim
+      f.base.scale.set(wide, (f.long + (f.glong - f.long) * g) * (f.extra ? g : 1) * (1 + (of('long') - 1) * held), wide)
       const x = f.x + (f.gx - f.x) * g
       const y = f.y + (f.gy - f.y) * g
       if (f.thumb) {
         const out = splay * v + WRAP.turn * this.side * w
         f.base.position.set(x * v + WRAP.thumb[0]! * this.side * w, y * v + WRAP.thumb[1]! * w, -0.4 * grip * v + WRAP.thumb[2]! * w)
-        f.base.rotation.set(-0.9 * grip * v - WRAP.flat * w - GLOVE.thumb * claw - of(HOLD.in) * held, -0.5 * grip * this.side * v, out + (f.fan * thumbFan - out) * g)
-        f.tip.rotation.x = (-0.9 * grip - 0.1) * v - WRAP.flat * w - GLOVE.thumb * claw - of(HOLD.in) * held
+        f.base.rotation.set(-0.9 * grip * v - WRAP.flat * w - GLOVE.thumb * claw - of('in') * held, -0.5 * grip * this.side * v, out + (f.fan * thumbFan - out) * g)
+        f.tip.rotation.x = (-0.9 * grip - 0.1) * v - WRAP.flat * w - GLOVE.thumb * claw - of('in') * held
       } else {
         const out = splay * (1 - 0.6 * clench * grip)
         f.base.position.set(x, y, WRAP.under * w)
-        f.base.rotation.set((-(HAND.curl + 1.15 * clench) * grip - 0.14) * v - WRAP.dive * w - GLOVE.curl * claw - of(HOLD.root) * held, 0, out + (f.fan * fan - out) * g)
-        f.tip.rotation.x = (-(HAND.knuckle + 1.1 * clench) * grip - 0.22) * v - WRAP.tip * w - GLOVE.tip * claw - of(HOLD.tip) * held
+        f.base.rotation.set((-(HAND.curl + 1.15 * clench) * grip - 0.14) * v - WRAP.dive * w - GLOVE.curl * claw - of('root') * held, 0, out + (f.fan * fan - out) * g)
+        f.tip.rotation.x = (-(HAND.knuckle + 1.1 * clench) * grip - 0.22) * v - WRAP.tip * w - GLOVE.tip * claw - of('tip') * held
       }
     }
     this.hand.updateMatrixWorld(true)
@@ -436,7 +438,7 @@ export const makeArms: (() => Arms) | null = () => {
     turned: [null, null],
     taut: 0,
     apply(from: [THREE.Vector3, THREE.Vector3], to: [THREE.Vector3, THREE.Vector3], look: ArmsLook): void {
-      for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown * (arms.each?.[i] ?? 1), arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!, Math.min(1, Math.max(0, arms.taut)), arms.bend?.[i] ?? null, Math.min(1, Math.max(0, arms.behind ?? 0)), arms.slim ?? 1)
+      for (let i = 0; i < 2; i++) limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown * (arms.each?.[i] ?? 1), arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!, Math.min(1, Math.max(0, arms.taut)), arms.bend?.[i] ?? null, Math.min(1, Math.max(0, arms.behind ?? 0)), arms.slim ?? 1, arms.cup ?? null)
       position.needsUpdate = true
       normal.needsUpdate = true
       sunk.needsUpdate = true

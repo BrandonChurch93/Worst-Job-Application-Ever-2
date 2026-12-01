@@ -47,6 +47,9 @@ export const STAND = {
   tip: [-4.7 * UNIT, 31 + 16.5 * UNIT] as V2
 }
 
+// The film's own numbers for a held hand, in place of the standing figure's (see HOLD in the arms): how much of the glove's fan the four fingers keep and the thumb keeps, how much further the fingers bend at the root and at the tip and the thumb bends in, radians, how much larger the hand is, how much longer its fingers and how much thinner.
+export interface Cup { fan: number; thumb: number; root: number; tip: number; in: number; size: number; long: number; thin: number }
+
 export interface StandPose {
   // The feet's middle on the page, page px, and the height of the ground there.
   x: number
@@ -90,6 +93,10 @@ export interface StandPose {
   roots?: readonly [readonly [number, number], readonly [number, number]]
   // How much further from each other the two wrists of the jaw are held, px each: one hand over and one under what they hold.
   apart?: number
+  // The film's jaw: how far it is rolled about the line the palms face, radians, on top of the roll of the fire, so that the lens sees the back of one hand and the palm of the other and not two hands edge on. `cup`: the film's own fingers. `lamp`: a light held between the palms once the ball has left as the beam, for the gloves alone: its place in the figure's plane, its radius and how bright.
+  roll?: number
+  cup?: Cup
+  lamp?: { at: V3; r: number; k: number }
   // The film's held ball, drawn with the figure: its middle in the figure's plane, its radius in the figure's own px, how bright (0 to 1) and how charged (0 to 1).
   orb?: { at: V3; r: number; k: number; charge: number }
   // For each arm, which way its elbow goes, in the figure's plane (x right, y up). The length of each, 0 to 1, is how far it takes the place of the bow away from the other arm; a mix of two poses mixes it. Left out: the bow as it always was.
@@ -241,7 +248,7 @@ export function jawOf(p: StandPose): { at: V3; face: V3; wrists: [V3, V3]; along
   const sl = Math.sin(low)
   const half = STAND.jaw[1] + STAND.jaw[2] * clamp01(1 - gape / (Math.PI / 2)) + (p.apart ?? 0)
   const at = mix3(p.hands[0], p.hands[1], 0.5)
-  const rolled = STAND.roll[2] * clamp01((open - STAND.roll[0]) / (STAND.roll[1] - STAND.roll[0]))
+  const rolled = STAND.roll[2] * clamp01((open - STAND.roll[0]) / (STAND.roll[1] - STAND.roll[0])) + (p.roll ?? 0)
   const rc = Math.cos(rolled)
   const rn = Math.sin(rolled)
   const roll = (v: V3): V3 => {
