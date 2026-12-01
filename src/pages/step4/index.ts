@@ -15,6 +15,7 @@ import { BREAKS, buttonAt, SIZE, WORD, wordAt } from '../../boss/look1/pose'
 import { keepView, LEAD, setBar, setFinish, setLive, setView, viewOf } from '../../boss/viewof'
 import { CUE, filmFrameNow, filmFrameOf } from '../../boss/film/cues'
 import { fightEventsIn } from '../../boss/fight/events'
+import { liveMarksNow } from './marks'
 import { keepLens } from '../../boss/film/screen'
 import { sceneFades, sceneRow, sceneShot } from '../../boss/film/shots'
 import type { filmed } from './video/page'
@@ -251,7 +252,7 @@ function fightPage(): PageLogic {
   const rowClock = (): number => (firstAt >= 0 && s.clock > firstAt && s.clock - firstAt < 0.75 / config.film.fps ? firstAt : s.clock) - LEAD
   const shotNow = (): Shot | null => {
     if (!LOOK1_ON || s.inSocket || s.clock < 0) return null
-    if (s.fin.arms >= 0) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film', s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock()) ?? fighting()
+    if (s.fin.arms >= 0) return finishShot(s.clock - LEAD, marksOf(s.mode === 'film' && !liveMarksNow(), s.fin.arms, s.round >= 0 ? s.round : s.fin.thrust, s.fin.fire, beamLead(mark(s.fin.thrust), mark(s.fin.fire))), rowClock()) ?? fighting()
     const w = rising()
     return w ? riseShot(w.r, RISE, w.feet, w.from) : fighting()
   }
@@ -310,13 +311,13 @@ function fightPage(): PageLogic {
     const m = s.fin
     const b = buttonAt(v)
     const w = rising()
-    const fade = w ? riseFades(w.r, RISE, w.feet, w.from) : m.arms < 0 ? null : fadesOf(s.clock - LEAD, marksOf(s.mode === 'film', m.arms, s.round >= 0 ? s.round : m.thrust, m.fire, beamLead(mark(m.thrust), mark(m.fire))), rowClock())
+    const fade = w ? riseFades(w.r, RISE, w.feet, w.from) : m.arms < 0 ? null : fadesOf(s.clock - LEAD, marksOf(s.mode === 'film' && !liveMarksNow(), m.arms, s.round >= 0 ? s.round : m.thrust, m.fire, beamLead(mark(m.thrust), mark(m.fire))), rowClock())
     let tear: { x: number; y: number; size: number; k: number } | null = null
     BREAKS.forEach((at, n) => {
       const age = s.fired - s.lag - at * (BLAST - s.lag)
       if (s.fired >= 0 && age >= 0 && age < CAMERA.tear.life) tear = { x: b.x, y: b.y, size: CAMERA.tear.size[n] ?? CAMERA.tear.size[0], k: age / CAMERA.tear.life }
     })
-    const under = m.arms < 0 ? 0 : underOf(s.clock - LEAD, marksOf(s.mode === 'film', m.arms, s.round >= 0 ? s.round : m.thrust, m.fire, beamLead(mark(m.thrust), mark(m.fire))), rowClock())
+    const under = m.arms < 0 ? 0 : underOf(s.clock - LEAD, marksOf(s.mode === 'film' && !liveMarksNow(), m.arms, s.round >= 0 ? s.round : m.thrust, m.fire, beamLead(mark(m.thrust), mark(m.fire))), rowClock())
     return {
       time: v.time,
       arrow: r < 0 ? { x: s.cx, y: s.cy } : spot(r),

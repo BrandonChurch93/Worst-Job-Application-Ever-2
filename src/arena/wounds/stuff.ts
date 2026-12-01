@@ -1,6 +1,12 @@
 // What the wounds are drawn with: the hole (a body below the floor, seen through its mouth), the flat marks on the floor (soot, cracks, molten edges) and their added light.
 import * as THREE from 'three'
 import { ARENA, PAGE, SLABS, inset } from '../layout'
+import { walkLine } from '../clear'
+import { WORDS } from './arrow'
+
+// How far from the arrow's last walk and from the words over the button a crack's dark hairline stays by day, px.
+export const HAIR_OFF = { walk: 190, words: 60 } as const
+const glf = (v: number): string => v.toFixed(1)
 
 // What every wound reads for the picture now drawn: the film frame, what is left of the room's light for things that give no light of their own, and how dark the room is (0 day to 1 storm dusk).
 // burntAt: the film frame the boss came down at: what is made hot after it (the finishing blast's furrow) is not burnt out.
@@ -262,6 +268,13 @@ void main() {
     float bt = clamp( dot( vX - uBlast.xy, bv ) / max( 1.0, dot( bv, bv ) ), 0.0, 1.0 );
     float nearCut = 1.0 - smoothstep( 80.0, 210.0, distance( vX, uBlast.xy + bv * bt ) );
     float hair = step( abs( dot( d, normalize( vD.xy ) ) ), 1.3 ) * step( 0.5, nearCut * ( 0.55 + 0.9 * wNoise( vP * 0.04 + 3.0 ) ) );
+    // (The Builder, 5:51 PM MT: nothing lies across the arrow or the words, dark or pale.) No hairline within HAIR_OFF.walk px of the line the arrow walks to the button, none within HAIR_OFF.words px of the words.
+    {
+      vec2 wa = vec2( ${glf(walkLine().from.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - walkLine().from.y)} ), wb = vec2( ${glf(walkLine().to.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - walkLine().to.y)} );
+      float wt = clamp( dot( vX - wa, wb - wa ) / dot( wb - wa, wb - wa ), 0.0, 1.0 );
+      hair *= step( ${glf(HAIR_OFF.walk)}, distance( vX, wa + ( wb - wa ) * wt ) );
+      hair *= step( ${glf(HAIR_OFF.words)}, length( max( abs( vX - vec2( ${glf(WORDS.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - WORDS.y)} ) ) - vec2( ${glf(WORDS.half[0])}, ${glf(WORDS.half[1])} ), 0.0 ) ) );
+    }
     if ( hair < 0.5 && wNoise( vP * 0.7 + 5.0 ) < uDay.x * 1.3 - 0.15 ) discard;
     col = mix( col, vec3( 0.035, 0.03, 0.028 ), hair * uDay.x );
   }

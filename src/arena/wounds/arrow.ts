@@ -5,6 +5,7 @@ import { ROWS, sceneShot } from '../../boss/film/shots'
 import { bossPlaceAt } from '../../boss/film/act'
 import { PAGE } from '../layout'
 import { LAST } from '../../boss/tune'
+import { FALLEN } from '../../boss/plan'
 import { feetFor, finishShot, marksOf } from '../../boss/finish/camera'
 
 // A place the arrow stays at (page px) and the film frames it is there.
@@ -17,6 +18,13 @@ export const ARROW = { gap: 60, slow: 2.5, least: 10, close: 80, closeRows: ['hi
 // The place the arrow stands for the finish, from the arms going up to the press: a resting place like the others (the Builder, 10:13 AM MT).
 // Read from where the finish itself puts the feet, not copied. reach, high: from ARMS to PRESS nothing of the wreck stands higher than `high` over the floor within `reach` px of it, and nothing of it stands between it and the low lens.
 export const FINISH = { reach: 160, high: 20 } as const
+// (The Builder, 5:51 PM MT: nothing of the wreck lies on the words "Click to submit", dark or pale.)
+// The words over the fallen button: their box on the page (the layout's `defeated` text, 184 px by its cap of 19 and the tails of its letters under it; a test holds the layout's box inside this one),
+// and the row of round places that covers it with `gap` px to spare. They are kept as the arrow's own resting places are: no plate lifts there, nothing thrown comes to rest there, no smoke stands there.
+export const WORDS = { x: FALLEN.x, y: FALLEN.y + LAST.words + 12, half: [96, 16] as readonly [number, number], gap: 34, every: 40 } as const
+export const wordPlaces = (): Halt[] => { const out: Halt[] = []; for (let x = WORDS.x - 2 * WORDS.every; x <= WORDS.x + 2 * WORDS.every; x += WORDS.every) out.push({ x, y: WORDS.y, from: CUE.ARMS, to: CUE.PRESS, gap: WORDS.gap }); return out }
+// How far (px, py) lies from the words' box; 0 on it.
+export const offWords = (px: number, py: number): number => Math.hypot(Math.max(0, Math.abs(px - WORDS.x) - WORDS.half[0]), Math.max(0, Math.abs(py - WORDS.y) - WORDS.half[1]))
 export const finishPlace = (): Halt => { const f = feetFor({ x: LAST.stand[0], y: LAST.stand[1] }); return { x: f.x, y: f.y, from: CUE.ARMS, to: CUE.PRESS, gap: ARROW.gap } }
 // Is a thing of this half size at (px, py) within the finish's reach?
 export const byFinish = (px: number, py: number, half = 0): boolean => { const f = finishPlace(); return Math.hypot(px - f.x, py - f.y) < FINISH.reach + half }
@@ -109,7 +117,7 @@ export function arrowHalts(): readonly Halt[] {
     } else if (open) { if (open.to - open.from >= ARROW.least) halts.push(open); open = null }
     last = p
   }
-  halts.push(finishPlace())
+  halts.push(finishPlace(), ...wordPlaces())
   const close = ROWS.filter((r) => ARROW.closeRows.includes(r.name))
   for (const a of halts) if (close.some((r) => a.to >= r.from && a.from < r.until)) a.gap = ARROW.close
   return halts

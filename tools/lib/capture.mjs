@@ -188,8 +188,9 @@ export async function drawStill(session, spec, diagnostic = 'beauty', { wholePag
 }
 
 // Renders one still and writes it with its record. Reuses a still whose record matches.
-export async function still(session, a, { force = false, dir = 'stills' } = {}) {
+export async function still(session, a, { force = false, dir = 'stills', marks = null } = {}) {
   const { spec, name, units } = stillFrom(a)
+  if (marks) spec.marks = marks
   const diagnostic = a.diag || 'beauty'
   const file = at('out', 'work', dir, `${a.out || name}-${session.format.id}-${spec.live ? `live-${spec.live}` : spec.tier}${diagnostic === 'beauty' ? '' : `-${diagnostic}`}.png`)
   const record = recordFor(session, { units, tier: spec.live ? `live:${spec.live}` : spec.tier, diagnostic, what: { still: spec } })
