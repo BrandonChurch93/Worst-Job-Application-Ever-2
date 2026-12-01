@@ -618,6 +618,8 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     now.fill.value.set(FURROW.fill, FURROW.fillAfter)
     now.lipLong.value = FURROW.lipGlow.long
     now.lipFrom.value = CUE.FIRE + FURROW.lipGlow.from
+    // (The finishing beam's dust is gone with the beam: none of it hangs on as a pale haze when the day returns.)
+    now.dust.value.set(CUE.FIRE, beamEnd())
     now.flat.value.set(KEEP.kneel.x - PAGE.w / 2, PAGE.h / 2 - KEEP.kneel.y, KEEP.clear, CUE.FIRE)
     { const line = furrow(), Q = FURROW.quench; if (line.length) { const a = line[0]!, b = line[line.length - 1]!; now.blast.value.set(a.x, a.y, b.x, b.y); now.blastK.value.set(Math.min(1, Math.max(0, (f - CUE.FIRE) / Q.frames)), Q.reach, CUE.FIRE) } }
     { const b = finishBeamAt(Math.floor(f)); now.beam.value = b?.strength ?? 0; now.hot.value = hotAt(f); if (b) { now.beamAt.value.set(b.x - PAGE.w / 2, PAGE.h / 2 - b.y, b.axis, b.head); now.front.value = Math.min(b.head, frontAt(f)); now.beamWay.value.set(Math.cos(b.aim), -Math.sin(b.aim), b.radius, 0) } }
