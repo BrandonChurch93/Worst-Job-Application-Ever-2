@@ -1,8 +1,8 @@
 import type { Shape } from '../../../stage/types'
 
 // The light the ball's own fire throws on it, in the film. The effects write one shape, `id`; its `v` is the strength (0 to 1), the way from the ball's middle to the fire on the page (x right, y down the page, z up from the floor) and the light's colour. Without the shape, or at strength 0, the ball is drawn as it always is.
-// `most`: the strength is never taken higher than this, whatever is written. `edge`: the strength of the warm edge on the glass. `cover`: how much the edge hides of what lies behind the glass, as a share of its own brightness. `band`: where on the ball's disc the edge lies, in shares of its radius (it starts, is full, thins from, to the outline). `side`: how far round toward the fire the edge starts and is full (cosine). `flat`: the edge is gone when the fire stands in line with the view (sine of the angle between them, gone and full), so it is never a ring. `torn`: the least of the edge where it is thin, and how many times round the ball it swells.
-export const WARM = { id: 'pinfx.warm', most: 1, edge: 0.9, cover: 1.2, band: [0.9, 0.96, 0.985, 1], side: [0.2, 0.8], flat: [0.2, 0.6], torn: [0.35, 5] }
+// `most`: the strength is never taken higher than this, whatever is written. `edge`: how much of the rim's own picture the light takes at the point nearest the fire, at full strength. `wide`: how wide the lit edge is at that point, in shares of the ball's radius; it thins with the angle to nothing. `soft`: the share of that width over which it rises on the inside. `side`: the cosine of the angle from the nearest point at which the edge is nothing and at which it is full, so that it is a crescent and gone by a quarter turn either side. `flat`: the edge is gone when the fire stands in line with the view (sine of the angle between them, gone and full), so it is never a ring. `lip`: where it thins to the outline, in shares of the radius.
+export const WARM = { id: 'pinfx.warm', most: 1, edge: 1, wide: 0.085, soft: 0.7, side: [0, 1], flat: [0.2, 0.6], lip: [0.985, 1] }
 
 // The shape as the ball's shaders take it: the strength, the way to the fire with y up the page, the colour. Null when there is nothing to draw.
 export const warmOf = (s: Shape | undefined): number[] | null => {
@@ -20,10 +20,10 @@ export const warmEdge = /* glsl */ `
 		vec3 wFlat = uWarm.xyz - V * dot( uWarm.xyz, V );
 		float wAcross = length( wFlat );
 		float wSide = smoothstep( ${n(WARM.side[0]!)}, ${n(WARM.side[1]!)}, dot( Np, wFlat / max( wAcross, 1e-4 ) ) ) * smoothstep( ${n(WARM.flat[0]!)}, ${n(WARM.flat[1]!)}, wAcross );
-		float wBand = smoothstep( ${n(WARM.band[0]!)}, ${n(WARM.band[1]!)}, rho ) * ( 1.0 - 0.5 * smoothstep( ${n(WARM.band[2]!)}, ${n(WARM.band[3]!)}, rho ) );
-		float wTorn = mix( ${n(WARM.torn[0]!)}, 1.0, pow( 0.5 + 0.5 * sin( th * ${n(WARM.torn[1]!)} + ph ), 2.0 ) );
-		vec3 wGlow = uWarmCol * ( uWarm.w * ${n(WARM.edge)} * wSide * wBand * wTorn );
-		col += wGlow;
-		alpha = max( alpha, min( 1.0, dot( wGlow, vec3( 0.2126, 0.7152, 0.0722 ) ) * ${n(WARM.cover)} ) );
+		float wDeep = max( ${n(WARM.wide)} * wSide, 1e-3 );
+		float wBand = smoothstep( 1.0 - wDeep, 1.0 - wDeep * ${n(1 - WARM.soft)}, rho );
+		float wLit = min( 1.0, uWarm.w * ${n(WARM.edge)} * wSide * wBand * ( 1.0 - 0.5 * smoothstep( ${n(WARM.lip[0]!)}, ${n(WARM.lip[1]!)}, rho ) ) );
+		col = mix( col, uWarmCol, wLit );
+		alpha = mix( alpha, 1.0, wLit );
 	}
 `
