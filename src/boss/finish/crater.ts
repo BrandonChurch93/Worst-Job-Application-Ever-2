@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
-import { POWER_CRATER, craterDeep } from '../../cursor/act/aura'
+import { POWER_CRATER, craterDeep, craterOpen } from '../../cursor/act/aura'
 import { powerFoot } from './acting'
 import { chunk } from './quake'
 import { studio } from '../../post/studio'
@@ -18,10 +18,10 @@ const C = POWER_CRATER
 function bowlStuff(only = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    uniforms: { uDeep: { value: 0 }, uHot: { value: 0 }, uOnly: { value: only ? 1 : 0 }, uLens: { value: new THREE.Vector2(0, -1) } },
+    uniforms: { uDeep: { value: 0 }, uHot: { value: 0 }, uOnly: { value: only ? 1 : 0 }, uOpen: { value: 0 }, uLens: { value: new THREE.Vector2(0, -1) } },
     vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform float uDeep; uniform float uHot; uniform float uOnly; uniform vec2 uLens;
+      uniform float uDeep; uniform float uHot; uniform float uOnly; uniform float uOpen; uniform vec2 uLens;
       varying vec2 vUv;
       float h11(float n) { return fract(sin(n * 127.1) * 43758.5453); }
       float vn(float x) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h11(i), h11(i + 1.0), f); }
@@ -43,11 +43,12 @@ function bowlStuff(only = false): THREE.ShaderMaterial {
           float da = ang - a0 - bendy;
           float d = abs(sin(da)) * r;
           float along = clamp(r / far, 0.0, 1.0);
-          float w = mix(0.022, 0.003, along);
+          float w = mix(0.022, 0.003, along) * (1.8 - 0.8 * uOpen);
           crack = max(crack, smoothstep(w, w * 0.35, d) * step(0.0, cos(da)) * step(r, far) * smoothstep(0.25 * rim, 0.6 * rim, r));
         }
         float under = smoothstep(${(C.rim / C.card).toFixed(3)} * 0.9, ${(C.rim / C.card).toFixed(3)}, r) * (1.0 - smoothstep(${((C.rim + C.plate[0] * 0.75) / C.card).toFixed(3)}, ${((C.rim + C.plate[0]) / C.card).toFixed(3)}, r + 0.05 * (vn(ang * 5.0 + 3.0) - 0.5))) * ${C.bed.toFixed(2)};
-        float dark = max(max(bowl * 0.97, under), crack * 0.92) * smoothstep(0.0, 0.08, uDeep);
+        float ringed = smoothstep(0.085, 0.03, abs(rr - 0.76)) * (0.7 + 0.3 * vn(ang * 9.0 + 2.0));
+        float dark = max(max(max(bowl * mix(0.2 + 0.55 * bed, 0.97, uOpen), under * uOpen), crack * 0.92), ringed * 0.94) * smoothstep(0.0, 0.08, uDeep);
         float heat = uHot * crack * (1.0 - smoothstep(0.8, 1.6, rr)) * (1.0 - bowl);
         vec3 col = mix(vec3(0.07, 0.05, 0.05), vec3(1.0, 0.5, 0.06), clamp(heat, 0.0, 1.0));
         col = mix(col, vec3(1.0, 0.9, 0.6), clamp(heat - 0.7, 0.0, 1.0) * 2.0);
@@ -57,11 +58,11 @@ function bowlStuff(only = false): THREE.ShaderMaterial {
         float lit = smoothstep(0.15, 0.9, far) * (1.0 - 0.8 * side * side) * (0.55 + 0.45 * uHot);
         float strata = 0.74 + 0.26 * vn(ang * 4.0 + 5.0) - 0.2 * smoothstep(0.45, 0.6, fract(far * 3.4 + 0.5 * vn(ang * 3.0)));
         vec3 pit = mix(vec3(0.012, 0.01, 0.01), vec3(0.95, 0.56, 0.13) * strata, clamp(lit, 0.0, 1.0));
-        col = mix(col, pit, bowl);
+        col = mix(col, pit, bowl * uOpen);
         float light = lip * (1.0 - bowl) * 0.5 * smoothstep(0.0, 0.2, uDeep);
         col = mix(col, vec3(1.0, 0.96, 0.86), step(dark, light));
         float a = max(dark, light) * smoothstep(1.0, 0.92, r);
-        if (uOnly > 0.5) { col = pit; a = bowl * 0.97 * smoothstep(0.0, 0.08, uDeep); }
+        if (uOnly > 0.5) { col = mix(vec3(0.05, 0.035, 0.03), pit, uOpen); a = max(bowl * mix(0.15 + 0.5 * bed, 0.97, uOpen), max(ringed, crack * step(rr, 0.84)) * 0.9 * (1.0 - uOpen)) * smoothstep(0.0, 0.08, uDeep); }
         if (a < 0.004) discard;
         gl_FragColor = vec4(col, a);
       }`
@@ -119,6 +120,26 @@ function wallShape(): THREE.BufferGeometry {
   return g
 }
 
+// A plate's own tones: the floor's surface stays on top, the broken edge is pale at the top and dark at its foot, the underside is dark, and the end that faces him takes the flame's light.
+function toned(shape: THREE.BufferGeometry): THREE.BufferGeometry {
+  const at = shape.getAttribute('position')
+  const tone = shape.getAttribute('color')
+  for (let t = 0; t < at.count; t += 3) {
+    const z = [at.getZ(t), at.getZ(t + 1), at.getZ(t + 2)]
+    if (z.every((v) => v > 0.999)) continue
+    const below = z.some((v) => v < -1.2)
+    const cx = at.getX(t) + at.getX(t + 1) + at.getX(t + 2)
+    const cy = at.getY(t) + at.getY(t + 1) + at.getY(t + 2)
+    const faces = cx / Math.max(1e-6, Math.hypot(cx, cy)) < -0.5
+    for (let v = 0; v < 3; v++) {
+      const c = below ? C.under : (faces ? C.lit : C.edge)[z[v]! > 0.999 ? 0 : 1]!
+      tone.setXYZ(t + v, c[0], c[1], c[2])
+    }
+  }
+  tone.needsUpdate = true
+  return shape
+}
+
 export function makeCrater(): Crater {
   const object = new THREE.Group()
   object.name = 'power-crater'
@@ -148,7 +169,7 @@ export function makeCrater(): Crater {
     const hinge = new THREE.Group()
     hinge.position.set(Math.cos(ang) * out, Math.sin(ang) * out, 0)
     hinge.rotation.z = ang + (hash01(n, 4, C.seed) - 0.5) * 0.3
-    const shape = chunk(C.seed + 13 * n, 6, 0.85)
+    const shape = toned(chunk(C.seed + 13 * n, 6, 0.85))
     shapes.push(shape)
     const slab = new THREE.Mesh(shape, plateMat)
     slab.scale.set(long / 2, wide / 2, C.plate[1])
@@ -170,23 +191,25 @@ export function makeCrater(): Crater {
       const deep = frame === null ? 0 : craterDeep(frame)
       object.visible = deep > 0
       if (!object.visible) return
+      const open = frame === null ? 0 : craterOpen(frame)
       slabMatrix(slab, frame, object.matrix).multiply(seat)
       const hot = frame === null ? 0 : C.hot[0] + (C.hot[1] - C.hot[0]) * craterDeep(frame, true)
       for (const m of [bowlMat, mouthMat]) {
         m.uniforms.uDeep!.value = deep
         m.uniforms.uHot!.value = hot
+        m.uniforms.uOpen!.value = open
       }
       wallMat.uniforms.uHot!.value = hot
       const wide = C.card * (C.bowl[0] + (C.bowl[1] - C.bowl[0]) * deep)
       const high = C.wall[0] + (C.wall[1] - C.wall[0]) * deep
       wall.scale.set(wide, wide, high)
-      wallMat.uniforms.uDown!.value = (C.sink * deep + 4) / high
+      wallMat.uniforms.uDown!.value = (C.sink * deep * open + 4) / high
       const lens = eye ? Math.atan2(eye[1] - (540 - foot.y), eye[0] - (foot.x - 960)) : null
       for (const u of [bowlMat.uniforms.uLens!, mouthMat.uniforms.uLens!, wallMat.uniforms.uLens!]) (u.value as THREE.Vector2).set(Math.cos(lens ?? -Math.PI / 2), Math.sin(lens ?? -Math.PI / 2))
       for (const h of hinges) {
         const off = lens === null ? Math.PI : Math.abs(Math.atan2(Math.sin(h.ang - lens), Math.cos(h.ang - lens)))
         const clear = Math.min(1, Math.max(0, (off - C.lens[0]) / (C.lens[1] - C.lens[0])))
-        const k = Math.min(1, Math.max(0, (deep - h.late) / (1 - h.late))) * clear
+        const k = Math.min(1, Math.max(0, (deep - h.late) / (1 - h.late))) * clear * open
         h.hinge.rotation.y = h.most * k
         h.hinge.visible = k > 0
       }
