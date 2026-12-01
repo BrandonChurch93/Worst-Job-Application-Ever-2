@@ -454,3 +454,33 @@ Tests changed in `tests/c8s-sky.test.ts` (mine):
 - The lead's ruling on sheet r20: the trial is kept and pushed, `ROOM_CLEARS` 120 stands for now. The button's own light goes to the boss helper, the dark bed and the lava's light after GONE to the wreck and arena helpers.
 - For them, one exported value in src/arena/roomlight.ts: `roomDay(frame)` and `roomDayNow()`, 0 to 1, how far the day is back: 0 up to GONE (10046), 0.75 at 10106, 1 from 10166 to the scene's end; `roomDayNow()` is 0 whenever no frame of the real film of this scene is being drawn, so the live page reads nothing of it.
 - Test added in tests/c8s-roomlight.test.ts: "says how far the day is back, 0 to 1, for the other parts: ...".
+
+## What holds the frame dark after GONE, one layer off at a time (23:21Z)
+
+- Drawn on the wreck head d4e440ec with the trial typed in and scratch switches (never committed) that hide one group of the scene for a draw. With no switch thrown the draw is 0 px different from the trial's still.
+- MEASURED at 10250, the room's own light as the engine holds it: room.light 1.000, env 1.000, beam 1.000. The room is at full day; what is dark is drawn dark.
+- MEASURED at 10250, mean luma, whole frame and thirds left / middle / right. Nothing off: 108.4; 132.0 / 100.9 / 92.3. The wreck's wounds group ('arena-wounds') off: 120.5; 146.5 / 118.4 / 96.8. The arena's lava group ('arena-lava') off: 116.6; 146.6 / 105.4 / 97.9. Both off: 162.4; 190.8 / 172.0 / 124.3. The pale slabs (the ground and its 'bodies') off: 97.9; 102.0 / 99.2 / 92.4. The quake's group off: 186 px differ. The arena's finish group off: 17,014 px differ, 108.2. My whole sky group off: 98.0; 119.5 / 85.2 / 89.4, and the cone alone off: 98.1; 119.7 / 85.2 / 89.5, so of my layers only the cone is seen there and it adds light. The approved picture: 156.1; 171.1 / 142.9 / 154.3.
+- With the wounds and the lava groups both off, 10250 is a pale floor with one dark furrow and the button in it.
+- The cone, MEASURED as on minus off, mean luma: 10166 whole 4.9 (thirds 6.0 / 7.5 / 1.3), 10250 whole 10.2 (12.2 / 15.7 / 2.8), most in the 120 px cell at x 960, y 480 (29.8 and 55.4). It is a band from the upper left corner down to the button that lays a pale warm haze over what is dark under it.
+- Whole frame means of the trial: 10106 87.0; 10166 104.3; 10200 106.0; 10250 108.4.
+
+## The two groups hidden for the 162.4 measure, by name (23:51Z)
+
+- The lead asked for every layer switched off, with file and owner, since the wreck helper measured only 1.4 of mean with its own layers off on b2eaef4b.
+- Two groups of the scene, hidden whole (visible = false at the draw, after every part had posed), on d4e440ec at 1920 x 1080, frame 10250. (1) The group named 'arena-wounds', the root that `makeFilmWounds` returns in src/arena/wounds/index.ts; at 10250 it holds nine child groups 'wounds-slab-0' to 'wounds-slab-8' with 7 to 19 children each. (2) The group named 'arena-lava', the root that `makeLava` returns in src/arena/lava/index.ts; at 10250 it holds 26 children: 22 meshes without a name, two instanced meshes (19 and 6270 instances), the group 'arena-fire-lying' and the group 'arena-lava-standing' (33 children).
+- Owners, MEASURED by git log only: src/arena/wounds has 24 commits off main on the arena branch and 31 on the wreck branch, 8 of them on the wreck branch alone; src/arena/lava has the same 39 on both, none on the wreck branch alone. In r21 I called the first group "the wreck helper's": that was read off commit subjects and is not shown. UNKNOWN which helper owns which child of 'arena-wounds'.
+- The two do not add: wounds alone off +12.1, lava alone off +8.2, both off +54.0, since each still covers the floor where the other is hidden. The soot star round the button stays with both off, so it is in neither group.
+
+## Tenth join: the strike at ROUND2 keeps its flash and draws no bolt (2026-12-01T01:18Z)
+
+Order from the lead: on the tenth join (origin agent/c8-block-3 8dfa47da) the test "strikes on the beats of the film only, ..." fails at line 73 with [1, 3, true, 0] against [1, 3, false, 0]; mend the bolt, not the test.
+
+MEASURED on the join (`npx vitest run tests/c8s-sky.test.ts`: 1 failed, 19 passed): bolt 3 of `bolt.at`, the strike at ROUND2, film frame 8868, row 'split'. That line reads the strike under a view whose boss and arrow stand at (-5000, -5000). On my head the 'split' row was at [653, 412], az -152, el 2, fov 72: the boss of that view lies behind the lens, `framed` gives up where it cannot place the boss, no far foot passes, the bolt is not live. On the join the camera's row is at [500, 480], az -120, el 8, fov 56: that boss lies before the lens, off to the side, a far foot passes, the bolt is live. A lens stands at 8868 on both heads.
+
+Decision: 'ROUND2' is added to `bolt.blind`, the cues that keep the flash only under a low lens. The strike still falls on the beat, lights the room and the top of the thing it strikes (on the join, with the film's places, the corner gun at 82, 987); no bolt is drawn in the sky at 8868 and so no hard flash at its foot (`answer`, `struck`: the numbers and the drawing stay in the file, unused under a low lens). No test is changed. One word undoes it: take 'ROUND2' out of `blind`.
+
+What it costs: the bolt at 8868 and its foot (sheets r15 to r19) are no longer in the film.
+
+MEASURED on drawn pictures of the join as it stood (1920 by 1080, with the film's places: boss from bossAt, figure from fightAt): the bolt's seen end to the nearest drawn part of the fighting figure is about 207 px at 8869, 80 px at 8929 and about 100 px at 9259. So the rule's 60 px held at those three as drawn. My first mail to the lead said the 8868 bolt ran through the figure's box and that 8928 and 9258 passed 28 and 10 px from it: that was a box I reckoned (a drum of 45 px round his middle), wider than the figure as drawn at its corners; the drawn measures above replace it.
+
+Not done, said to the lead: in round two the guard "clear of the arrow" reads the pointer of the view (392, 451 at 8868) and not the fighting figure (310, 481) that the join's lens follows, so the clearances above are measured, not kept by a guard. A guard on the figure was written and tried on the join (a drum of 60 px, 75 px over his middle, 60 px round its box): it takes the bolt at 9258 away and moves the one at 8928, though both are clear as drawn, so it is not committed; it lies in /tmp/sess/fig.patch.
