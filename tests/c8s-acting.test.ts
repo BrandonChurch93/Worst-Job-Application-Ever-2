@@ -72,6 +72,14 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(down.cx).toBe(up.cx)
     expect(actOf(marks(CUES.CRAWL + 13)).rear).toBe(0)
   })
+  it('breathes as it lies: its whole body swells on each breath and is its own size again before the turn', () => {
+    const sizes = Array.from({ length: CUES.TURN - CUES.MUSIC }, (_, k) => actOf(marks(CUES.MUSIC + k)).scale)
+    expect(Math.max(...sizes)).toBeGreaterThan(1.06)
+    expect(Math.max(...sizes)).toBeLessThan(1.1)
+    expect(Math.min(...sizes)).toBeLessThan(1.012)
+    expect(actOf(marks(CUES.TURN - 1)).scale).toBeCloseTo(1, 6)
+    expect(actOf(marks(CUES.TURN + 20)).scale).toBe(1)
+  })
   it('never travels up the page: the last hit leaves it where the power-up stands, and it lies there to the turn', () => {
     const { stop } = lostPlaces()
     for (const f of [CUES.HIT2, CUES.CRAWL, SAID.chromeTab, SAID.part0Ends, CUES.HOLD, CUES.MUSIC, CUES.TURN, CUES.TURN + 20]) {
@@ -244,6 +252,9 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     const made = fs.readFileSync('src/boss/finish/crater.ts', 'utf8')
     expect(made).toContain('const open = frame === null ? 0 : craterOpen(frame)')
     expect(made).toContain('m.uniforms.uOpen!.value = open')
+    expect(made).toContain('const shape = toned(chunk(C.seed + 13 * n, 6, 0.85))')
+    expect(POWER_CRATER.lit[0][0]).toBeGreaterThan(POWER_CRATER.edge[0][0] * 2)
+    expect(Math.max(...POWER_CRATER.under)).toBeLessThan(0.05)
   })
 
   it('walks down into the bed that is handed in and up out of it, in the film only, and stands on the floor when nothing is handed in', () => {

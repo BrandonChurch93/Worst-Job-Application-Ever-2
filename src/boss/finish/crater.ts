@@ -120,6 +120,26 @@ function wallShape(): THREE.BufferGeometry {
   return g
 }
 
+// A plate's own tones: the floor's surface stays on top, the broken edge is pale at the top and dark at its foot, the underside is dark, and the end that faces him takes the flame's light.
+function toned(shape: THREE.BufferGeometry): THREE.BufferGeometry {
+  const at = shape.getAttribute('position')
+  const tone = shape.getAttribute('color')
+  for (let t = 0; t < at.count; t += 3) {
+    const z = [at.getZ(t), at.getZ(t + 1), at.getZ(t + 2)]
+    if (z.every((v) => v > 0.999)) continue
+    const below = z.some((v) => v < -1.2)
+    const cx = at.getX(t) + at.getX(t + 1) + at.getX(t + 2)
+    const cy = at.getY(t) + at.getY(t + 1) + at.getY(t + 2)
+    const faces = cx / Math.max(1e-6, Math.hypot(cx, cy)) < -0.5
+    for (let v = 0; v < 3; v++) {
+      const c = below ? C.under : (faces ? C.lit : C.edge)[z[v]! > 0.999 ? 0 : 1]!
+      tone.setXYZ(t + v, c[0], c[1], c[2])
+    }
+  }
+  tone.needsUpdate = true
+  return shape
+}
+
 export function makeCrater(): Crater {
   const object = new THREE.Group()
   object.name = 'power-crater'
@@ -149,7 +169,7 @@ export function makeCrater(): Crater {
     const hinge = new THREE.Group()
     hinge.position.set(Math.cos(ang) * out, Math.sin(ang) * out, 0)
     hinge.rotation.z = ang + (hash01(n, 4, C.seed) - 0.5) * 0.3
-    const shape = chunk(C.seed + 13 * n, 6, 0.85)
+    const shape = toned(chunk(C.seed + 13 * n, 6, 0.85))
     shapes.push(shape)
     const slab = new THREE.Mesh(shape, plateMat)
     slab.scale.set(long / 2, wide / 2, C.plate[1])
