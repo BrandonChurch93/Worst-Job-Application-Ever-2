@@ -76,6 +76,10 @@ const ease = (u: number): number => {
 }
 // How far in the view is at a second of the unit: 0 the whole page, 1 the closer view.
 export const pushAt = (time: number): number => (time <= VIEW.in[0] || time >= VIEW.out[1] ? 0 : time < VIEW.in[1] ? ease((time - VIEW.in[0]) / (VIEW.in[1] - VIEW.in[0])) : time <= VIEW.out[0] ? 1 : 1 - ease((time - VIEW.out[0]) / (VIEW.out[1] - VIEW.out[0])))
+// The film only: the wait panel is held `film` s longer before the letter, with nothing said. 0 is the film as it was.
+export const SOAK = { film: 0 } as const
+// A second of the film's unit as the second of the script it plays: the script stands still for the hold.
+export const scriptTime = (time: number): number => (time <= AT.decide ? time : Math.max(AT.decide, time - SOAK.film))
 // The part of the page the view shows at that second, in page px: null when it is the whole page.
 export function windowAt(time: number): { x: number; y: number; w: number; h: number } | null {
   const u = pushAt(time)

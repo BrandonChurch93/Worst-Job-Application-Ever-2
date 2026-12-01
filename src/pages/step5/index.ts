@@ -8,7 +8,7 @@ import type { CameraPose, DrawList, GagInfo, Hint, Mode, PageContext, PageLogic,
 import { HANDOFF } from '../../cursor/body'
 import { COUNTER_TOP, KEYS, makeLayout, MARK_ROT, markOf, SHEET_ROT, STAMP, placesOf, spotOf, turned, waitSpotOf } from './layout'
 import { CUES, grown, HIT, hopAt, LIE, pointerAt, reboundAt, STUCK, type Marks } from './script'
-import { AT, FILM, holdAfterPress, windowAt } from './timeline'
+import { AT, FILM, holdAfterPress, scriptTime, SOAK, windowAt } from './timeline'
 
 type Phase = 'wait' | 'letter' | 'metrics' | 'reset'
 
@@ -288,13 +288,14 @@ export function makePage(): PageLogic {
     },
     step(io: StepIo) {
       const cursor = io.cursor
-      const t = s.n / stepHz
+      const film = s.mode === 'film'
+      const t = film ? scriptTime(s.n / stepHz) : s.n / stepHz
       if (s.skip) {
         s.skip = false
         settle(io)
         if (s.phase === 'metrics') press(io, true)
       }
-      if (s.mode === 'film') {
+      if (film) {
         while (s.cue < CUES.length && t >= CUES[s.cue]!.at) {
           const cue = CUES[s.cue++]!
           if (cursor.damaged) continue
@@ -309,7 +310,7 @@ export function makePage(): PageLogic {
           s.music = true
           io.emit('hold-music', places.wait.cx, places.wait.cy, false)
         }
-        if (t >= AT.decide) {
+        if (s.n / stepHz >= AT.decide + (film ? SOAK.film : 0)) {
           s.phase = 'letter'
           s.at = s.n
           s.lt = s.n
@@ -464,11 +465,11 @@ export function makePage(): PageLogic {
         return homePose(-HIT.shake * fade * fade * Math.cos(j * 52))
       }
       // The film only: the slow push-in under the narrator's line (`VIEW` in timeline.ts). A visitor's view stays whole.
-      const part = s.mode === 'film' ? windowAt(s.n / stepHz) : null
+      const part = s.mode === 'film' ? windowAt(scriptTime(s.n / stepHz)) : null
       return part ? frame(part) : null
     },
     camera: () => null,
-    script: (time: number): Pointer => pointerAt(marks, time),
+    script: (time: number): Pointer => pointerAt(marks, s.mode === 'film' ? scriptTime(time) : time),
     hint(): Hint | null {
       if (s.phase === 'wait') return { x: safe.x, y: safe.y, down: false }
       if (s.phase === 'letter' && !s.stamped) return { x: spot.x, y: spot.y, down: false }
