@@ -152,6 +152,11 @@ function make(): Key[] {
     // Tucked, turning over in the air.
     tuck: S([0, 22], -0.8, [[10, 22, 6], [16, 28, 6]], [1, 1], [[-10, 10], [6, 8]], { stretch: 0.9 }),
     // Both fists locked over the head, and brought down.
+    // A hammer blow of one fist, thrown inside a flurry: he leans back with the fist up before his head against the sky, the elbow out before him and the
+    // forearm upright; then it comes down on the crown,
+    // the forearm upright over it (the elbow up) and the other fist drawn back.
+    hamUp: S([-4, 28], 0.42, [[-20, 42, 6], [12, 82, 2]], [1, 1], [[-26, 8], [-6, 14]], { pitch: [0.8, 0.6], strain: 0.7, bend: [[0, -1], [0.9, -0.4]] }),
+    hamDown: S([8, 28], -0.62, [[-12, 46, 4], [54, 30, 0]], [1, 1], [[-34, 14], [-14, 6]], { pitch: [0.9, 0.5], strain: 1, stretch: 1.04, bend: [[0, -1], [-0.2, 0.95]] }),
     hammerUp: S([0, 30], 0.3, [[2, 96, 8], [8, 98, 10]], [1, 1], [[-22, 10], [-6, 18]], { pitch: [0.8, 0.6], stretch: 1.1, strain: 0.7 }),
     hammer: S([8, 28], -0.62, [[44, 32, 10], [48, 28, 12]], [1, 1], [[-34, 14], [-14, 6]], { pitch: [0.9, 0.5], strain: 1, stretch: 1.04 }),
     // A blast from one open hand: the other is cocked at the hip.
@@ -258,13 +263,26 @@ function make(): Key[] {
     return { ...base, hands, bend }
   }
   type Thrown = { c: number; m: StandPose; x: number; y: number; lift: number }
-  const flurry = (contacts: readonly number[], at: (n: number, f: number, r: V3) => [number, number, number], dir: 1 | -1, moves: readonly Move[], flat = false, first: Thrown | null = null, heavy = false): void => {
+  // `hammers`: which of the blows (by their place in the list) come DOWN on the crown instead: the fist is over his head for the frame before (two where there
+  // is room), he hangs `HAMMER.high` px higher on those, and the contact is the underside of the fist.
+  const HAMMER = { high: 0 } as const
+  const flurry = (contacts: readonly number[], at: (n: number, f: number, r: V3, down: boolean) => [number, number, number], dir: 1 | -1, moves: readonly Move[], flat = false, first: Thrown | null = null, heavy = false, hammers: readonly number[] = []): void => {
     let was: Thrown | null = first
     contacts.forEach((c, n) => {
+      if (hammers.includes(n)) {
+        const [x, y, lift] = at(n, c, reach('hamDown', dir, 'punch', 'low'), true)
+        if (was && c - was.c >= 4) put(was.c + 1, between(was.m, fore(was.m), 0, flat, dir), was.x, was.y, was.lift, dir, 'hold')
+        put(Math.max(was ? was.c + 1 + (c - was.c >= 4 ? 1 : 0) : c - 1, c - 2), 'hamUp', x, y, lift + HAMMER.high, dir, 'hold')
+        put(c, 'hamDown', x, y, lift, dir, 'hold')
+        lands(c, 'punch', dir, 'low')
+        if (contacts[n + 1] === undefined) held(1)
+        was = { c, m: MOVES.hamDown, x, y, lift }
+        return
+      }
       const m0 = MOVES[moves[n % moves.length]!]
       // `flat`: the fists stay in his own plane (on the back's narrow strip the helm is straight ahead, not nearer the lens).
       const m: StandPose = flat ? { ...m0, hands: [[m0.hands[0][0], m0.hands[0][1], 1], [m0.hands[1][0], m0.hands[1][1], 1]] } : m0
-      const [x, y, lift] = at(n, c, reach(m, dir, 'punch'))
+      const [x, y, lift] = at(n, c, reach(m, dir, 'punch'), false)
       const arm = fore(m)
       // `heavy`: every hit is held a frame more where there is room (three frames to the next), and the arm is bent again after that.
       // Every key of a flurry is cut to, not moved to (`hold`): the film's shutter is open half a frame, and a pose that changes whole from frame to frame
@@ -357,7 +375,11 @@ function make(): Key[] {
   const face = (f: number, up: number, left = -30): V3 => seat(f, FACE, left, up)
   const lead = feetOn(face(9165, 207), reach('airR', -1, 'punch'))
   strike(9165, 'airR', ...lead, -1, 2); lands(9165, 'punch', -1)
-  flurry([9169, 9173, 9177, 9180, 9183, 9186, 9188, 9190], (n, f, r) => feetOn(face(f, 207 + [0, 10, -6][n % 3]!), r), -1, ['airL', 'airR'], false, { c: 9167, m: MOVES.airR, x: lead[0], y: lead[1], lift: lead[2] })
+  // Two of the eight come down on the crown at its front, 8 px south of the helm's middle line: clear of the blade that stands on the ridge, and not hanging over the face plate: the third, and the
+  // last and biggest. The raised fist of the frame before stands whole against the sky; on the hit frame the film lens looks down on the top of the helm, so the
+  // fist lies over the top plate there, not over sky. Their rows in blows.ts say `down: 0.95`, not 1: the boss dips under them all the same, and the boss
+  // helper's test takes the first row after STAGE2 with `down` of exactly 1 for the heel of 9219, where the boss stands unknocked.
+  flurry([9169, 9173, 9177, 9180, 9183, 9186, 9188, 9190], (n, f, r, down) => feetOn(down ? seat(f, 140, -8, CROWN) : face(f, 207 + [0, 10, -6][n % 3]!), r), -1, ['airL', 'airR'], false, { c: 9167, m: MOVES.airR, x: lead[0], y: lead[1], lift: lead[2] }, false, [2, 7])
   held(1)
   // The blade sweeps where he hung: he has dropped under it, and the drop is the wind-up of the uppercut.
   // The uppercut lands at the lamp's height (205 up on the hull, where the flurry lands), 27 px to the lens's side of it: the fist is black before the lamp's light.
