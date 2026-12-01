@@ -313,7 +313,9 @@ function make(): Key[] {
   flurry([9169, 9173, 9177, 9180, 9183, 9186, 9188, 9190], (n, f, r) => feetOn(face(f, 207 + [0, 10, -6][n % 3]!), r), -1, ['airL', 'airR'])
   held(1)
   // The blade sweeps where he hung: he has dropped under it, and the drop is the wind-up of the uppercut.
-  const cut = feetOn(seat(9200, FACE, -27, 160), reach('upper', -1, 'punch', 'high'))
+  // The uppercut lands at the lamp's height (205 up on the hull, where the flurry lands), 27 px to the lens's side of it: the fist is black before the lamp's light.
+  // 45 px lower it was a black fist on the black cheek and could not be seen.
+  const cut = feetOn(seat(9200, FACE, -27, 205), reach('upper', -1, 'punch', 'high'))
   put(9194, 'upWind', cut[0] + 36, LINE, 0, -1, 'in')
   put(9197, 'upWind', cut[0] + 24, LINE, 0, -1, 'smooth', { hip: [-4, 12], hands: [[14, 34, 8], [6, 2, 8]] })
   strike(9200, 'upper', cut[0], LINE, Math.max(0, cut[2]), -1, 2); lands(9200, 'punch', -1, 'high')
