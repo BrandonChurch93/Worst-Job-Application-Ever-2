@@ -253,12 +253,13 @@ function make(): Key[] {
   put(8927, 'guard', 520, 560, 0, 1, 'smooth', { lean: 0.22, hip: [-4, 24] })
   // ---- Beat 2, 8928 to 8988: the spear, the leap onto the hull's back, the first flurry on the back of the helm.
   put(8938, 'crouch', 520, 560)
-  // The point comes down on (600, 558) at 8944, where he was three frames before; he is 70 px east of it as it lands, south of the shin (the knee is to the north) and so in front of the leg from a south lens.
+  // The point comes down on (600, 558) at 8944, where he was three frames before; he is 70 px east and 38 px south of it as it lands, 65 px south of the shin's line
+  // (the knee is to the north; the shin is thick, and 25 px from its line its south face stood before his upper half), and so whole in front of the leg from a south lens.
   put(8941, 'ball', 596, 558, 6, 1, 'line', {}, -0.5)
-  put(8944, 'ball', 670, 556, 0, 1, 'line', {}, -1); unwind(1)
+  put(8944, 'ball', 670, 596, 0, 1, 'line', {}, -1); unwind(1)
   // He gathers beside the planted leg for two frames and springs: one foot on the leg's hip (the boss helper's legsAt: hip (784, 607, 98) at 8950; the hip
   // does not move while the point is dragged, the shin and the knee do, so he does not tread on them), then over the helm's shoulder, head down at the top.
-  put(8946, 'crouch', 676, 556, 0, 1, 'out')
+  put(8946, 'crouch', 676, 596, 0, 1, 'out')
   for (const [n, s] of LEG_STEPS.entries()) put(s[0], n % 2 ? 'runB' : 'runA', s[1], s[2], s[3], 1, 'line')
   put(8953, 'tuck', 812, 576, 268, 1, 'line', {}, -0.5)
   // He stands on the strip of the back south of the long barrel, behind the helm, and faces west.
@@ -312,7 +313,9 @@ function make(): Key[] {
   flurry([9169, 9173, 9177, 9180, 9183, 9186, 9188, 9190], (n, f, r) => feetOn(face(f, 207 + [0, 10, -6][n % 3]!), r), -1, ['airL', 'airR'])
   held(1)
   // The blade sweeps where he hung: he has dropped under it, and the drop is the wind-up of the uppercut.
-  const cut = feetOn(seat(9200, FACE, -27, 160), reach('upper', -1, 'punch', 'high'))
+  // The uppercut lands at the lamp's height (205 up on the hull, where the flurry lands), 27 px to the lens's side of it: the fist is black before the lamp's light.
+  // 45 px lower it was a black fist on the black cheek and could not be seen.
+  const cut = feetOn(seat(9200, FACE, -27, 205), reach('upper', -1, 'punch', 'high'))
   put(9194, 'upWind', cut[0] + 36, LINE, 0, -1, 'in')
   put(9197, 'upWind', cut[0] + 24, LINE, 0, -1, 'smooth', { hip: [-4, 12], hands: [[14, 34, 8], [6, 2, 8]] })
   strike(9200, 'upper', cut[0], LINE, Math.max(0, cut[2]), -1, 2); lands(9200, 'punch', -1, 'high')
