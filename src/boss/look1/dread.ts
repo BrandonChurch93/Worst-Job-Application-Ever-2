@@ -37,7 +37,8 @@ export function buttonGlow(frame: number, light: number): number {
   const day = buttonDay(frame, light)
   return TALL.ember * (Math.max(light, roomLight(CUE.GONE)) + TALL.daylit * day + TALL.dusk * 4 * day * (1 - day))
 }
-export const EYE = { wide: 2 * ARMOUR.helm.slit.y[1], deep: 26, high: ARMOUR.helm.slit.high, pupil: 64, shut: 0.3, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, streak: [900, 30], flare: [190, 460], clear: [12, 60], blow: [6, 3, 8], fist: 0.4 } as const
+export const EYE = { wide: 2 * ARMOUR.helm.slit.y[1], deep: 26, high: ARMOUR.helm.slit.high, pupil: 64, shut: 0.3, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, streak: [900, 30], flare: [190, 460], clear: [12, 60], blow: [6, 3, 8], fist: 0.4, film: false } as const
+export const eyeCone = (film: boolean): number => (film && !EYE.film ? 0 : 1)
 export const SCAR = { count: 16, r: [15, 27], core: 0.55, soot: [0.02, 0.016, 0.014], hot: [2.6, 1.3, 0.5], keep: 0.4, cool: 2.5 } as const
 export const FURNACE = { floor: 520, dark: [0.06, 0.03, 0.02, 0.5], glow: [1, 0.36, 0.04, 0.6], inner: 620, seam: [2.2, 0.62, 0.1], beat: 5, smoke: 10, rise: 420, back: 440, puff: [50, 190], grey: 0.09, thin: 0.38, embers: 30, spark: [7, 15], pool: 880, cast: [1, 0.4, 0.06, 0.55], drift: [46, 34], flick: [9.1, 23.7], vent: 20 } as const
 const still = (): number => 0
@@ -495,7 +496,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const off = Math.max(-1, Math.min(1, Math.sin(to - p.body.yaw) * 1.6)) * (EYE.wide - EYE.pupil) / 2
     cone.position.set(HULL.hx * c - off * sn, HULL.hx * sn + off * c, 24)
     cone.rotation.z = to
-    coneMat.opacity = Math.min(1, 0.6 + 0.4 * tell) * wake
+    coneMat.opacity = Math.min(1, 0.6 + 0.4 * tell) * wake * eyeCone(film)
     pupil.position.y = off
     flare.position.y = off
     const lit = (1 + Math.max(tell, vent)) * (act?.lit ?? 1) * state.eye
