@@ -8,7 +8,7 @@ import { slabAt } from '../lava/slabs'
 import { KEEP, nearKeep, pushClear } from '../clear'
 import { PAGE } from '../layout'
 import { SOLID } from '../../boss/tune'
-import { ARROW, FINISH, arrowHalts, byFinish, nearArrow, offArrow } from './arrow'
+import { ARROW, FINISH, arrowHalts, arrowPasses, byFinish, nearArrow, offArrow } from './arrow'
 
 export const fps = SCENE.fps
 const HOME = { x: 960, y: 548 } as const
@@ -21,8 +21,10 @@ export const WOUND = {
   ride: 1,
   // crater: how deep a blown hole is for its radius, the seconds its floor takes to cool, what stays lit for good, the sides of its bowl and its rings.
   crater: { deep: 0.62, cool: 3, kept: 0.36, sides: 30, rings: [1, 0.86, 0.66, 0.42, 0.2, 0], fall: [0, 0.34, 0.66, 0.88, 1, 1], lobes: [0.12, 0.13, 0.1, 0.07], long: [1.05, 1.3] },
-  // pit: the same for one shot of a strafing gun: long in the gun's line, shallow, soon cold.
-  pit: { deep: 0.5, cool: 0.9, kept: 0.1, sides: 16, lobes: [0.2, 0.12, 0.12, 0.06], long: [1.25, 1.6], grow: 0.62 },
+  // pit: the same for one shot of a strafing gun: long in the gun's line, shallow, soon cold. grow: its radius for the list's; soot: how far its soot reaches for a crater's.
+  // Beside a place the arrow rests at (`off` px past his clear ground), or where he passes within `pass` px of its middle at any later frame, a pit keeps the smaller size and soot it had (near):
+  // the hole does not come nearer to him than it was.
+  pit: { deep: 0.5, cool: 0.9, kept: 0.1, sides: 16, lobes: [0.2, 0.12, 0.12, 0.06], long: [1.25, 1.6], grow: 0.95, soot: 0.85, off: 40, pass: 80, near: 0.62 },
   // wedge: the pieces of floor a blast lifts round its rim: how many, how long for the radius, how thick, how far tipped (radians), the seconds they take to come up.
   // hop: how high a plate jumps as the shock wall lifts it, in heights of that wall; hopLong: seconds.
   wedge: { count: [5, 8], long: [0.7, 1.15], thick: [8, 14], tip: [0.22, 0.75], rise: 0.09, pit: [3, 5], hop: 0.9, hopLong: 0.2, finish: 0 },
@@ -70,6 +72,8 @@ export interface Hole {
   cool: number
   kept: number
   slab: number
+  // a strafing gun's pit beside a place the arrow rests at or passes: it stays small
+  close?: boolean
 }
 
 const N = [1, 2, 3, 5] as const
@@ -103,10 +107,11 @@ function holeOf(b: FilmBreak): Hole {
   const dir = Math.atan2(-(b.y - b.fromY), b.x - b.fromX) + (kind === 'pit' ? 0 : 0.5 * (h(s, 1, 301) - 0.5))
   const amp: Hole['amp'] = [law.lobes[0] * (0.4 + 0.6 * h(s, 2, 301)), law.lobes[1] * (0.3 + 0.7 * h(s, 3, 301)), law.lobes[2] * (0.2 + 0.8 * h(s, 4, 301)), law.lobes[3] * (0.3 + 0.7 * h(s, 5, 301))]
   const phase: Hole['phase'] = [0.6 * (h(s, 6, 301) - 0.5), 6.283 * h(s, 7, 301), 6.283 * h(s, 8, 301), 6.283 * h(s, 9, 301)]
-  const r = b.r > 0 ? b.r * (shot ? WOUND.pit.grow : 0.85 + 0.3 * h(s, 10, 301)) : 40
+  const close = shot && (nearArrow(b.x, b.y, b.frame, WOUND.pit.off) || arrowPasses(b.x, b.y, b.frame, WOUND.pit.pass))
+  const r = b.r > 0 ? b.r * (shot ? (close ? WOUND.pit.near : WOUND.pit.grow) : 0.85 + 0.3 * h(s, 10, 301)) : 40
   return {
     id: b.id, kind, born: b.frame, x: lx(b.x), y: ly(b.y), r, deep: r * law.deep * (0.8 + 0.4 * h(s, 11, 301)), dir,
-    long: kind === 'slam' ? 1 : span(law.long, h(s, 12, 301)), amp, phase, cool: law.cool * (0.7 + 0.6 * h(s, 13, 301)), kept: law.kept * (0.6 + 0.8 * h(s, 14, 301)), slab: slabOf(b.x, b.y)
+    long: kind === 'slam' ? 1 : span(law.long, h(s, 12, 301)), amp, phase, cool: law.cool * (0.7 + 0.6 * h(s, 13, 301)), kept: law.kept * (0.6 + 0.8 * h(s, 14, 301)), slab: slabOf(b.x, b.y), ...(close ? { close } : {})
   }
 }
 
@@ -124,7 +129,8 @@ export const HOLES: readonly Hole[] = (() => {
 // A piece of floor lifted at a hole's rim: where its low outer end lies, the way it points (outward), its three sizes and how far it is tipped up.
 // from: the film frame it lifts at, where that is not the frame its hole opens (the slam's plates lift as the shock wall reaches them).
 // gone: the film frame from which the plate is no longer there (the cut's lip slabs behind the arrow's last walk).
-export interface Wedge { gone?: number; hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number; cold?: boolean; from?: number; life?: readonly number[]; seed?: number }
+// lip: a large slab of the cut's lips (furrow.ts, FURROW.lift), which the Builder allowed inside the button's kept ground (8:09 PM MT): the button's sweep does not take it; its own test holds its limits.
+export interface Wedge { lip?: boolean; gone?: number; hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number; cold?: boolean; from?: number; life?: readonly number[]; seed?: number }
 export function wedgesOf(o: Hole, n: number): Wedge[] {
   const big = o.kind !== 'pit'
   const count = Math.round(span(big ? WOUND.wedge.count : WOUND.wedge.pit, h(o.id, 20, 302)))
