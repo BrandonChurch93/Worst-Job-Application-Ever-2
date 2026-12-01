@@ -1,6 +1,6 @@
 # Status pictures
 
-Time: 2026-12-01T13:29Z. Phase 5, status 395.
+Time: 2026-12-01T13:53Z. Phase 5, status 396.
 
-1. `01-still-387-1.jpg`: The pinball helper tube sheet as sent, 1500 by 708, a trial, nothing committed (STATED by the helper): the clear ball in the white drain tube on film frames 7045 and 7060, three ways at the draft setting and the third at the final setting. A clean arrow where there was a melted lump, a step; all smeared at the final setting, below the bar.
-2. `02-still-387-2.jpg`: The wreck helper sheet 53 as sent, 1500 by 740, a draw with its whole layer switched off (STATED by the helper): the Submit button from above while the beam burns on film frames 10010, 10020 and 10030. What lies on the button and its word stays with the wreck off; the finding is taken, the scene is below the bar.
+1. `01-still-388-1.jpg`: The arena helper sheet 60 as sent, 1320 by 860, draft setting, a trial join, drawn before its local commit, nothing pushed (STATED by the helper): the lava and the flames beside the heaved slab at film frame 9135. Rafts of crust on the melt and flame tongues where there were stars, two steps; the frame is one orange and the boss a clean toy, below the bar.
+2. `02-still-388-2.jpg`: The fight helper sheet C24a as sent, 1428 by 804, a local join never pushed, nothing committed (STATED by the helper): nine whole frames in a row of the flurry, film frames 9173 to 9181. The hammer blow at 9177 is the first that reads as a hit; one blow of six lands, below the bar.
