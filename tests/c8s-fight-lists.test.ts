@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { POSES, powerFoot } from '../src/boss/finish/acting'
-import { FIGHT, MARK, START, fightFxAt, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
+import { FIGHT, MARK, START, fightFxAt, fightLiftAt, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
 import { PARRIES } from '../src/boss/fight/parries'
 import { CUE } from '../src/boss/film/cues'
 import { BLOWS } from '../src/cursor/film/blows'
@@ -51,9 +51,12 @@ describe('the lists of the hand-to-hand fight of round two', () => {
   })
   it('he ends round two standing at his mark in the ready pose', () => {
     const p = fightPoseAt(CUE.ARMS - 1)!
-    expect([p.x, p.y, p.ground]).toEqual([MARK.x, MARK.y, 0])
+    // He stands on the floor as it lies there (tests/c8s-fight-floor): the pose is the ready pose but for what the floor lifts each foot.
+    const up = fightLiftAt(CUE.ARMS - 1), mean = (up[0] + up[1]) / 2, k = p.scale ?? 1
+    expect([p.x, p.y]).toEqual([MARK.x, MARK.y])
+    expect(p.ground).toBeCloseTo(mean, 6)
     expect(p.hip).toEqual(POSES.ready.hip)
-    expect(p.feet).toEqual(POSES.ready.feet)
+    p.feet.forEach((t, i) => { expect(t[0]).toBe(POSES.ready.feet[i]![0]); expect(t[1] - (up[i]! - mean) / k).toBeCloseTo(POSES.ready.feet[i]![1], 6) })
     expect(p.lean).toBeCloseTo(POSES.ready.lean, 9)
   })
 })

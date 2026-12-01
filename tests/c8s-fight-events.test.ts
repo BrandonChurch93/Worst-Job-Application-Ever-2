@@ -83,12 +83,13 @@ describe('the events of round two', () => {
     expect(Math.hypot(fly!.a[0] - bolt.x, fly!.a[1] - bolt.y)).toBeLessThan(2)
     expect(at('beam').map((e) => e.frame)).toEqual([CUE.BEAMS3 + 12, CUE.BEAMS3 + 34, CUE.BEAMS3 + 56])
     for (const e of at('beam')) { const p = fightPlaceAt(e.frame - 3)!; expect(Math.hypot(p[0] - e.x, p[1] - e.y)).toBeLessThan(1.5) }
-    // He was at the attack's place a few frames before, and is not there when it comes.
+    // He was at the attack's place a few frames before, and is not there when it comes. The shell: he stood with both feet on the one flat slab beside the lifted one
+    // (the floor ruling), his near foot 42 px from where it lands and inside its crater (58 px).
     for (const e of ESCAPES) {
       const now = fightPlaceAt(e.frame)!
       let near = 1e9
       for (let f = e.frame - 10; f < e.frame; f++) { const p = fightPlaceAt(f)!; near = Math.min(near, Math.hypot(p[0] - e.x, p[1] - e.y)) }
-      expect(near, `${e.what} at ${e.frame}: where he was`).toBeLessThan(e.what === 'blade' ? 60 : 30)
+      expect(near, `${e.what} at ${e.frame}: where he was`).toBeLessThan(e.what === 'blade' ? 60 : e.what === 'shell' ? 66 : 30)
       expect(Math.hypot(now[0] - e.x, now[1] - e.y), `${e.what} at ${e.frame}: where he is`).toBeGreaterThan(e.what === 'blade' || e.what === 'spear' ? 30 : 48)
     }
     expect(STRUCK[0]!.frame).toBe(CUE.HIT3)

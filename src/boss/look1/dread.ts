@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { slabAt, slabCarry, slabMatrix, slabPose } from '../../arena/lava/slabs'
 import { BEYOND } from '../../arena/beyond'
-import { roomDimNow, roomLightNow, roomShaftNow } from '../../arena/roomlight'
+import { roomDimNow, roomLight, roomLightNow, roomShaftNow } from '../../arena/roomlight'
 import { hash01 } from '../../core/random'
 import { barrelAt } from '../film/barrel'
 import { barrelDroopAt } from '../film/top'
@@ -18,7 +18,7 @@ import { RIM, UNDERLIT, bossMetals, bossRim, lookKit, rimlit } from './kit'
 import { underlit } from '../../arena/lava/under'
 import { studio } from '../../post/studio'
 import { makeBlows } from './blows'
-import { staggerAt } from '../film/blows-answer'
+import { handClear, staggerAt } from '../film/blows-answer'
 import { MARK, makeMarks } from './marks'
 import { BTN, CANNON, GUN, HIPS, HULL, LEG } from './numbers'
 import { GONE, K, RISEN, WORD, legIk, spearEnd, wordOwn, type Pose } from './pose'
@@ -27,8 +27,13 @@ import { geometryOf, setRun, styleName, styles } from '../../shell/real/type'
 import { words } from '../../shell/words'
 import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
-export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36 } as const
-export const EYE = { wide: 2 * ARMOUR.helm.slit.y[1], deep: 26, high: ARMOUR.helm.slit.high, pupil: 64, shut: 0.3, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, streak: [900, 30], flare: [190, 460], clear: [12, 60] } as const
+export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3 } as const
+export function buttonGlow(frame: number, light: number): number {
+  if (frame <= CUE.GONE) return TALL.ember * light
+  const held = roomLight(CUE.GONE)
+  return TALL.ember * (Math.max(light, held) + TALL.daylit * Math.max(0, 1 - light / held))
+}
+export const EYE = { wide: 2 * ARMOUR.helm.slit.y[1], deep: 26, high: ARMOUR.helm.slit.high, pupil: 64, shut: 0.3, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, streak: [900, 30], flare: [190, 460], clear: [12, 60], blow: [6, 3, 8], fist: 0.4 } as const
 export const SCAR = { count: 16, r: [15, 27], core: 0.55, soot: [0.02, 0.016, 0.014], hot: [2.6, 1.3, 0.5], keep: 0.4, cool: 2.5 } as const
 export const FURNACE = { floor: 520, dark: [0.06, 0.03, 0.02, 0.5], glow: [1, 0.36, 0.04, 0.6], inner: 620, seam: [2.2, 0.62, 0.1], beat: 5, smoke: 10, rise: 420, back: 440, puff: [50, 190], grey: 0.09, thin: 0.38, embers: 30, spark: [7, 15], pool: 880, cast: [1, 0.4, 0.06, 0.55], drift: [46, 34], flick: [9.1, 23.7], vent: 20 } as const
 const still = (): number => 0
@@ -62,10 +67,11 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   streak.position.set(24, 0, 0)
   streak.scale.set(EYE.streak[0], EYE.streak[1], 1)
   const seen = new THREE.Vector3()
+  let fistFree = 1
   streak.onBeforeRender = (_renderer, _scene, camera) => {
     if (filmFrameNow() === null) { streak.material.opacity = 1; return }
     seen.setFromMatrixPosition(streak.matrixWorld).project(camera)
-    streak.material.opacity = Math.max(0, Math.min(1, ((1 - seen.y) * 540 - SOLID.frame[3]! - EYE.clear[0]) / EYE.clear[1]))
+    streak.material.opacity = fistFree * Math.max(0, Math.min(1, ((1 - seen.y) * 540 - SOLID.frame[3]! - EYE.clear[0]) / EYE.clear[1]))
   }
   eye.add(pupil, flare, streak)
   eye.position.set(ARMOUR.helm.x + ARMOUR.helm.deep + ARMOUR.helm.bevel, 0, ARMOUR.helm.slit.z)
@@ -246,7 +252,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     for (const c of limbs) { if (live && c.material === kit.limb) c.material = limbDark; else if (!live && c.material === limbDark) c.material = kit.limb }
     bossRim.value = live ? RIM.strength * tall * roomLightNow() : 0
     if (film && p.shown) {
-      const own = Math.max(tall, TALL.ember * roomLightNow()), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
+      const own = Math.max(tall, buttonGlow(f, roomLightNow())), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
       kit.button.emissive.setRGB(buttonOwn.r * own / (1 + shaft.colour[0] * lift), buttonOwn.g * own / (1 + shaft.colour[1] * lift), buttonOwn.b * own / (1 + shaft.colour[2] * lift))
     } else kit.button.emissive.copy(buttonLit)
     kit.button.envMapIntensity = film && p.shown ? buttonEnv * TALL.gloss : buttonEnv
@@ -368,6 +374,16 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       for (const mesh of [lips, pits, cores]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
     }
 
+    const left = !film || f < CUE.HIT3 ? 1 : f >= CUE.DOWN ? STATE.dead.low : state.lit
+    if (left < 1) for (const lamp of [m.cannon.window, m.cannon.bore, m.cannon.slits, ...m.guns.map((g) => g.lamp)]) lamp.color.multiplyScalar(left)
+    const warm = STATE.dead.warm + (1 - STATE.dead.warm) * Math.min(1, left)
+    const skin = film && f >= CUE.HIT3 ? kit.warm : kit.orange
+    for (const c of warms) if (c.material !== skin && (c.material === kit.orange || c.material === kit.warm)) c.material = skin
+    kit.warm.color.copy(warmLit).multiplyScalar(warm)
+    kit.warm.clearcoat = warmCoat[0]! * warm
+    kit.warm.envMapIntensity = warmCoat[1]! * warm
+    kit.warm.specularIntensity = warmCoat[2]! * warm
+    kit.warm.emissive.copy(warmLit).multiplyScalar(film && f >= CUE.STAGE2 ? STATE.dead.glow * ease((f - CUE.STAGE2) / STATE.dead.wake) * Math.min(1, left) : 0)
     if (!live) return
     const legs = 1 + (TALL.legs - 1) * tall
     const thick = 1 + (TALL.thick - 1) * tall
@@ -437,16 +453,6 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const wake = ease((f - CUE.FORMED + EYE.open) / EYE.open)
     eye.scale.set(1, 1, 0.15 + 0.85 * wake)
     const alive = beat * tall * state.lit
-    const left = !film || f < CUE.HIT3 ? 1 : f >= CUE.DOWN ? STATE.dead.low : state.lit
-    if (left < 1) for (const lamp of [m.cannon.window, m.cannon.bore, m.cannon.slits, ...m.guns.map((g) => g.lamp)]) lamp.color.multiplyScalar(left)
-    const warm = STATE.dead.warm + (1 - STATE.dead.warm) * Math.min(1, left)
-    const skin = film && f >= CUE.HIT3 ? kit.warm : kit.orange
-    for (const c of warms) if (c.material !== skin && (c.material === kit.orange || c.material === kit.warm)) c.material = skin
-    kit.warm.color.copy(warmLit).multiplyScalar(warm)
-    kit.warm.clearcoat = warmCoat[0]! * warm
-    kit.warm.envMapIntensity = warmCoat[1]! * warm
-    kit.warm.specularIntensity = warmCoat[2]! * warm
-    kit.warm.emissive.copy(warmLit).multiplyScalar(film && f >= CUE.STAGE2 ? STATE.dead.glow * ease((f - CUE.STAGE2) / STATE.dead.wake) * Math.min(1, left) : 0)
     seamMat.color.setRGB(FURNACE.seam[0] * alive, FURNACE.seam[1] * alive, FURNACE.seam[2] * alive)
     glowMat.opacity = alive
     const flick = 0.78 + 0.14 * Math.sin(view.time * FURNACE.flick[0]) + 0.08 * Math.sin(view.time * FURNACE.flick[1])
@@ -465,7 +471,8 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     pupil.position.y = off
     flare.position.y = off
     const lit = (1 + Math.max(tell, vent)) * (act?.lit ?? 1) * state.eye
-    flare.scale.setScalar((EYE.flare[0] + (EYE.flare[1] - EYE.flare[0]) * Math.max(tell, vent)) * state.eye)
+    fistFree = film ? Math.max(0, Math.min(1, handClear(f, EYE.blow[0], EYE.blow[1]) / EYE.blow[2])) : 1
+    flare.scale.setScalar((EYE.flare[0] + (EYE.flare[1] - EYE.flare[0]) * Math.max(tell, vent)) * state.eye * (EYE.fist + (1 - EYE.fist) * fistFree))
     streak.visible = state.eye > 0
     pupilMat.color.setRGB(EYE.white[0] * lit, EYE.white[1] * lit, EYE.white[2] * lit)
     smoke.forEach((s, i) => {

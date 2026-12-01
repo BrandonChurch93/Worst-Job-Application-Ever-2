@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { LANDED, MARK, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
+import { LANDED, MARK, fightLiftAt, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
 import { CUE } from '../src/boss/film/cues'
 import { bladesAt, hullPointAt, legsAt } from '../src/boss/film/top'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
-import { SOCKET } from '../src/boss/plan'
+import { bossPlaceAt } from '../src/boss/film/act'
+import { BUTTON } from '../src/boss/finish/line'
 import { LAST } from '../src/boss/tune'
 import { feetFor } from '../src/cursor/stand/rig'
 
 type P = readonly number[]
-// The middle of his feet on the page, and each foot: page x, page y, px up.
+// The middle of his feet on the page, and each foot: page x, page y, px over the floor as it lies under that foot (the film's slabs heave: tests/c8s-fight-floor).
+// The arena lays the slab of the finish's place flat from 9640 on; on this branch alone it may still be lifted, and he stands on it either way.
 const stood = (f: number): [number, number] => { const p = fightPoseAt(f)!; return [p.x, p.y] }
-const feet = (f: number): [number, number, number][] => { const p = fightPoseAt(f)!, k = p.scale ?? 1; return p.feet.map((t) => [p.x + t[0] * k, p.y, t[1] * k + p.ground]) }
+const feet = (f: number): [number, number, number][] => { const p = fightPoseAt(f)!, k = p.scale ?? 1; const up = fightLiftAt(f); return p.feet.map((t, i) => [p.x + t[0] * k, p.y, t[1] * k + p.ground - up[i]!]) }
 const toLine = (p: P, a: P, b: P): number => {
   const dx = b[0]! - a[0]!, dy = b[1]! - a[1]!, t = Math.max(0, Math.min(1, ((p[0]! - a[0]!) * dx + (p[1]! - a[1]!) * dy) / (dx * dx + dy * dy || 1)))
   return Math.hypot(p[0]! - a[0]! - t * dx, p[1]! - a[1]! - t * dy)
@@ -33,7 +35,7 @@ describe('round two ends where the finish is built from', () => {
     const [x, y] = stood(CUE.ARMS - 1)
     expect(Math.hypot(x - 567, y - 742)).toBeLessThan(2)
     expect(Math.hypot(x - END.x, y - END.y)).toBeLessThan(0.01)
-    for (const t of feet(CUE.ARMS - 1)) expect(t[2]).toBe(0)
+    for (const t of feet(CUE.ARMS - 1)) expect(Math.abs(t[2])).toBeLessThan(0.01)
   })
   it('he has landed by 9650 and is still to ARMS: no step over 2 px from one frame to the next, of his place, of his middle or of either foot', () => {
     expect(LANDED).toBeLessThanOrEqual(9650)
@@ -67,14 +69,14 @@ describe('round two ends where the finish is built from', () => {
     expect(air).toBeGreaterThanOrEqual(24)
     expect(up(9618)).toBe(false)
   })
-  it('his way clears the boss as it falls and lies by 40 px or more in plan, the Submit button\'s box by far more than 17 px, and he comes down on no crater', () => {
+  it('his way clears the boss as it falls and lies by 40 px or more in plan, the Submit button\'s box on it by far more than 17 px, and he comes down on no crater', () => {
     let least = Infinity
     for (let f = CUE.FALL; f < CUE.ARMS; f++) {
       const p = stood(f)
       for (const [a, b] of bossLines(f)) least = Math.min(least, toLine(p, a, b))
-      // The button: 288 px wide about the socket; its height is taken as 120 px, more than it is.
-      const dx = Math.max(0, Math.abs(p[0] - SOCKET.x) - 144), dy = Math.max(0, Math.abs(p[1] - SOCKET.y) - 60)
-      expect(Math.hypot(dx, dy), `button ${f}`).toBeGreaterThan(17 + 100)
+      // The Submit button lies on the fallen boss, about its middle: the finish's margin box of it is BUTTON (226 by 61 px), turned any way. He stays outside it by 17 px and far more.
+      const at = bossPlaceAt(f)
+      expect(Math.hypot(p[0] - at.x, p[1] - at.y), `button ${f}`).toBeGreaterThan(Math.hypot(BUTTON[0], BUTTON[1]) / 2 + 17 + 100)
       if (feet(f).every((t) => t[2] < 3)) for (const k of FILM_BREAKS) if (k.thing === 'crater' && k.frame <= f) expect(Math.hypot(k.x - p[0], k.y - p[1]), `crater ${k.arena} at ${f}`).toBeGreaterThan(k.r + 5)
     }
     expect(least).toBeGreaterThan(40)
