@@ -14,6 +14,12 @@ export const lavaDull = { value: 0 }
 // The film's fill on a body of bright metal: 0 outside the film; in it, the room's own light on the sides of the
 // pillars (a low lens sees their sides, which mirror only the studio's dim surroundings and go black).
 export const lavaFill = { value: 0 }
+// The lava's light on the walls of its channel, for the film: x, how high the lava stands in the channel (px, 0 the floor, below 0 in the
+// trench); y, how bright it lights the wall above it (0 outside the film and before there is lava, so nothing is added there).
+export const lavaWall = { value: new THREE.Vector2(0, 0) }
+// `reach`: over how many px up the wall the lava's light falls to about a third; `line`: how bright the line is where the lava meets the wall;
+// `clay`: how far the wall's fine grain gives way to dark clay in rough courses while lava stands in the channel.
+export const LAVA_WALL = { lit: 1, reach: 6, line: 0.8, clay: 0.75 } as const
 // Where the fire's front has passed: the middle it ran from (x, y in the room's own measure) and how far out it has come, 0 before it.
 export const lavaSoot = { value: new THREE.Vector3(0, 0, 0) }
 // The flare of the lava as the roar's shock runs over it: the middle it runs from (x, y in the room's own measure), how far its

@@ -15,7 +15,7 @@ import { KEEP, WORDS, nearStand, wordsBox } from '../clear'
 import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
 import { slabAt, slabCarry } from './slabs'
-import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
+import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
 import { woundLights } from '../wounds/lights'
 import { BAR_KEEP, clearOfBar, keepButtonClear, type Kept } from './bar'
 
@@ -1777,6 +1777,7 @@ export function makeLava(seed: number): Lava {
     lavaDay.value = frame === null ? 0 : roomDayNow()
     lavaUnder.value = 0
     lavaDull.value = 0
+    lavaWall.value.set(0, 0)
     lavaSoot.value.z = 0
     // The wounds' own lights (the wreck helper's list), for the bodies that take them.
     const lamps = woundLights(frame)
@@ -1943,6 +1944,8 @@ export function makeLava(seed: number): Lava {
     lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - LAVA.dull * s.cool) * (0.3 + 0.7 * room) * (1 + LAVA.flare.under * lift) * (1 - lavaDay.value)
     // The pillars' bright metal dulls as the room darkens and the lava glows; by day it stays as it is.
     lavaDull.value = room * Math.min(1, lavaUnder.value * 14)
+    // The walls of a channel take the light of the lava that stands in it.
+    lavaWall.value.set(-ARENA.seamDepth + 3 + (1.1 + ARENA.seamDepth - 3) * s.fill, LAVA_WALL.lit * s.lava * (1 - 0.9 * s.cool) * (1 - lavaDay.value))
     lavaSoot.value.set(wx(FIRE.ring.x), wy(FIRE.ring.y), frame >= CUE.STAGE2 ? Math.min(FIRE.ring.to, frontAt(frame)) : 0)
     u.uLava!.value = s.lava
     let n = 0
@@ -2129,6 +2132,7 @@ export function makeLava(seed: number): Lava {
       lavaUnder.value = 0
       woundLamps.n.value = 0
       lavaFill.value = 0
+      lavaWall.value.set(0, 0)
       lavaSoot.value.z = 0
       lavaDull.value = 0
       fire.dispose()

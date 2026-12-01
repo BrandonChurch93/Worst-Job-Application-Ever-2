@@ -4,6 +4,7 @@ import { materials } from '../shell/materials'
 import { merge, outlineOf, profile, sweep, translate, type ProfilePoint } from '../shell/solids'
 import { crackHalf, crackTime, rnd, seamLight, seamOpen } from './change'
 import type { SlabParts } from './lava/bodies'
+import { LAVA_WALL, lavaWall } from './lava/under'
 import { ARENA, PAGE, SEAMS, SLABS, inset, type Pt, type Slab } from './layout'
 import { SCORCH } from './scorch'
 import { PART, whole, type Steps } from '../boss/slices'
@@ -399,10 +400,13 @@ export function* groundSteps(seed: number): Steps<Ground> {
   const wallStuff = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
   // The copper of the walls is rough: a grain that lies on the ground, not on the screen.
   wallStuff.onBeforeCompile = (shader) => {
-    shader.vertexShader = 'varying vec2 vArenaAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvArenaAt = position.xy + position.z * vec2( 0.37, 0.61 );')
-    shader.fragmentShader = 'varying vec2 vArenaAt;\n' + NOISE + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{\n\t\tvec2 arenaC = floor( vArenaAt * 1.6 );\n\t\tfloat arenaG = arenaHash( arenaC );\n\t\tfloat arenaLit = clamp( ( diffuseColor.r - 0.5 ) * 2.0, 0.0, 1.0 );\n\t\tdiffuseColor.rgb *= ( 1.0 + ( arenaG - 0.5 ) * 0.5 * ( 1.0 - arenaLit ) ) * mix( 0.5, 1.12, arenaUneven( vArenaAt ) );\n\t}')
+    // The film: where lava stands in the channel the wall above it takes its light, brightest at the line where the two meet. `arenaLavaWall.y` is 0
+    // outside the film, and nothing is added then.
+    shader.uniforms.arenaLavaWall = lavaWall
+    shader.vertexShader = 'varying vec2 vArenaAt;\nvarying float vArenaZ;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvArenaAt = position.xy + position.z * vec2( 0.37, 0.61 );\n\tvArenaZ = position.z;')
+    shader.fragmentShader = 'varying vec2 vArenaAt;\nvarying float vArenaZ;\nuniform vec2 arenaLavaWall;\n' + NOISE + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{\n\t\tvec2 arenaC = floor( vArenaAt * 1.6 );\n\t\tfloat arenaG = arenaHash( arenaC );\n\t\tfloat arenaLit = clamp( ( diffuseColor.r - 0.5 ) * 2.0, 0.0, 1.0 );\n\t\tdiffuseColor.rgb *= ( 1.0 + ( arenaG - 0.5 ) * 0.5 * ( 1.0 - arenaLit ) ) * mix( 0.5, 1.12, arenaUneven( vArenaAt ) );\n\t\tif ( arenaLavaWall.y > 0.0 ) {\n\t\t\tfloat arenaUp = vArenaZ - arenaLavaWall.x;\n\t\t\tfloat arenaCourse = arenaVal( vec2( dot( vArenaAt, vec2( 0.6, 0.8 ) ) * 0.09, vArenaZ * 0.5 + 3.0 ) );\n\t\t\tvec3 arenaClay = mix( vec3( 0.05, 0.036, 0.03 ), vec3( 0.21, 0.105, 0.06 ), arenaCourse );\n\t\t\tdiffuseColor.rgb = mix( diffuseColor.rgb, arenaClay, ' + LAVA_WALL.clay.toFixed(2) + ' * min( arenaLavaWall.y, 1.0 ) ) + arenaLavaWall.y * ( vec3( 1.5, 0.43, 0.05 ) * exp( - max( arenaUp, 0.0 ) / ' + LAVA_WALL.reach.toFixed(1) + ' ) * ( 0.5 + 0.5 * arenaCourse ) + vec3( 0.9, 0.55, 0.16 ) * ' + LAVA_WALL.line.toFixed(2) + ' * exp( - arenaUp * arenaUp / 2.5 ) );\n\t\t}\n\t}')
   }
-  wallStuff.customProgramCacheKey = () => 'arena-seam-walls-2'
+  wallStuff.customProgramCacheKey = () => 'arena-seam-walls-3'
   const walls = new THREE.Mesh(s.walls, wallStuff)
   const bed = new THREE.Mesh(s.bed, wallStuff)
   walls.frustumCulled = false

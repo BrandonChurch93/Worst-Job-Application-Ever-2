@@ -7,7 +7,7 @@ import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, blastBand, blastLine, bl
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
 import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
 import { finishBeamAt } from '../src/boss/film/beam'
-import { LAVA_DAY, flareUniforms, lavaCutAt, lavaCutK, lavaCutLine, lavaDay } from '../src/arena/lava/under'
+import { LAVA_DAY, LAVA_WALL, flareUniforms, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaWall } from '../src/arena/lava/under'
 import { ROOM_CLEARS, roomDay } from '../src/arena/roomlight'
 import { KEEP, WORDS, nearStand, offWords, wordsBox } from '../src/arena/clear'
 import { SCORCH } from '../src/arena/scorch'
@@ -488,6 +488,25 @@ describe('the room answers the arrow', () => {
     expect(axes.y * 540).toBeCloseTo(-(144 + BTN_KEEP.room), 4)
     keepButtonClear(floor, null)
     expect(at.z).toBe(0)
+  })
+})
+
+describe('the walls of a channel take the light of the lava in it', () => {
+  it('outside the film nothing is added to a wall, and the light stays near the lava', () => {
+    // The walls' stuff is the live site's too: its added light is gated by this one number, 0 outside a film frame.
+    const lava = makeLava(7)
+    lavaWall.value.set(-3, 1)
+    lava.pose()
+    expect(lavaWall.value.x).toBe(0)
+    expect(lavaWall.value.y).toBe(0)
+    lavaWall.value.set(-3, 1)
+    lava.dispose()
+    expect(lavaWall.value.y).toBe(0)
+    // The light falls off within the wall's own height, so the lip of the floor is not washed orange by it.
+    expect(LAVA_WALL.reach).toBeGreaterThan(2)
+    expect(LAVA_WALL.reach).toBeLessThan(ARENA.seamDepth / 2)
+    expect(LAVA_WALL.lit).toBeGreaterThan(0)
+    expect(LAVA_WALL.lit).toBeLessThanOrEqual(1.2)
   })
 })
 
