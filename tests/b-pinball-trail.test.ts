@@ -35,7 +35,11 @@ describe("the clear ball's trail in the storm, where it alone marks the ball", (
     expect(p[2]![0]).toBeCloseTo(13, 9)
     expect(p[2]![1]).toBeCloseTo(26, 9)
     expect(long(p)).toBeLessThanOrEqual(TRAIL.long + 1e-9)
-    expect(long(p)).toBeGreaterThan(TRAIL.long - 1e-6)
+    expect(p.length).toBe(4)
+    expect(p[3]![0]).toBeCloseTo(12, 9)
+    expect(p[3]![1]).toBeCloseTo(26, 9)
+    const far = points(routeTrail([], [3, 10, 10.2, 0], route, 10, 20, 10.1, 11.5, 24.6, 30, -20, 7)!.v!)
+    expect(long(far)).toBeCloseTo(TRAIL.long, 9)
     expect(p.length).toBeLessThanOrEqual(TRAIL.points)
   })
 
