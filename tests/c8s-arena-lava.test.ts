@@ -547,6 +547,8 @@ describe('the day comes back after the blast', () => {
     expect(LAVA_DAY.deep).toBeLessThan(0.8)
     expect(LAVA_DAY.rim[0]).toBeGreaterThanOrEqual(0.45)
     expect(LAVA_DAY.rim[1]).toBeGreaterThan(LAVA_DAY.rim[0])
+    // The hollows in a pool's crust are soft: dark blots read as a pattern at 1 to 1, not as pits.
+    expect(LAVA_DAY.pits).toBeLessThanOrEqual(0.4)
     // What drawn-back lava leaves where it lay is a faint stain, not a dark field.
     expect(LAVA_DAY.stain).toBeLessThanOrEqual(0.15)
     // The lying lava's own stuff takes the day: its light on the floor dies with it and its spill draws back to its channel.
@@ -563,6 +565,8 @@ describe('the day comes back after the blast', () => {
       expect(t).toContain('lipDay *= 0.35 + 0.65 * lowDay')
       expect(t).toContain(`bedDay *= 1.0 + ( lowDay * 2.0 - 1.0 ) * ${LAVA_DAY.deep.toFixed(2)}`)
       expect(t).toContain('rimDay * exp(')
+      // The day's band reaches the channel's own edge, so that no dark margin is left outside the bright lip (which read as a pipe).
+      expect(t).toContain('float bandDay = ( 1.0 - smoothstep( half_ + 2.5, half_ + 4.0, d ) )')
       expect(t).toContain(`float poolDay = ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk )`)
       expect(t).toContain('c = mix( c, grey, poolDay )')
       expect(t).toContain('* ember * poolDay')

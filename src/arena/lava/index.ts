@@ -785,8 +785,9 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         // is an orange band as on the approved picture, not a black one. Beside the cut too: it is the floor's seam, not lava.
         // As on the approved picture a seam by day is a channel, not a painted stripe: a deep orange bed in the shade of its lips, and
         // along each lip a thin bright orange line, the brighter on the lip that faces the lens. No planks: the bed's plates hardly show.
-        float bandDay = ( 1.0 - smoothstep( half_ + 0.5, half_ + 2.0, d ) ) * ( 1.0 - step( 0.5, uSunk ) ) * uDay * uLava * ( 1.0 - vSunk );
-        float lipDay = smoothstep( half_ * ${LAVA_DAY.lip[0].toFixed(2)}, half_ * ${LAVA_DAY.lip[1].toFixed(2)}, d ) * ( 1.0 - smoothstep( half_ * 0.94, half_ + 1.6, d ) );
+        float bandDay = ( 1.0 - smoothstep( half_ + 2.5, half_ + 4.0, d ) ) * ( 1.0 - step( 0.5, uSunk ) ) * uDay * uLava * ( 1.0 - vSunk );
+        // The line lies on the lip itself, right to the edge of the slab: a line set in from the edge with a dark margin outside it reads as the highlight on a pipe.
+        float lipDay = smoothstep( half_ * ${LAVA_DAY.lip[0].toFixed(2)}, half_ * ${LAVA_DAY.lip[1].toFixed(2)}, d ) * ( 1.0 - 0.8 * uRound );
         float lowDay = dot( vOut.xy, vec2( 0.55, - 0.83 ) ) * 0.5 + 0.5;
         vec3 bedDay = vec3( ${LAVA_DAY.bed.map((v: number) => v.toFixed(3)).join(', ')} ) * ( 0.88 + 0.2 * id ) * ( 1.0 - 0.3 * crack ) * ( 0.62 + 0.38 * smoothstep( 0.0, half_ * 0.6, d ) );
         // The lip that faces the lens glows; the other stands in the shade of its own wall, as a recess does.
@@ -794,7 +795,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         vec3 lipCol = vec3( 1.0, 0.34, 0.035 ) * ( 0.1 + 1.0 * lowDay );
         lipDay *= 0.35 + 0.65 * lowDay;
         // Depth: the bed falls into shade toward the lip that stands between it and the lens, and takes the glow of the lit lip on its other side.
-        bedDay *= 1.0 + ( lowDay * 2.0 - 1.0 ) * ${LAVA_DAY.deep.toFixed(2)} * smoothstep( 0.0, half_ * 0.9, d );
+        bedDay *= 1.0 + ( lowDay * 2.0 - 1.0 ) * ${LAVA_DAY.deep.toFixed(2)} * smoothstep( 0.0, half_ * 0.9, d ) * ( 1.0 - 0.7 * uRound );
         c = mix( c, mix( bedDay, lipCol, lipDay ), ${LAVA_DAY.band.toFixed(2)} * bandDay );
         float thin = ${LAVA_DAY.seam.toFixed(2)} * half_ + 0.6;
         float seamDay = exp( - ( vLava.x - 0.35 * wander ) * ( vLava.x - 0.35 * wander ) / ( thin * thin ) ) * ( 1.0 - uRound ) * keep * uDay * uLava * ( 1.0 - vSunk );
@@ -811,9 +812,9 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float worn = smoothstep( 1.4 * open, 1.4 * open + 2.5, gapD ) * ( 1.0 - smoothstep( 1.4 * open + 2.5, 1.4 * open + 9.0, gapD ) );
         float rough = 0.6 * lavaFbm( vAt * 0.11 + 7.0 ) + 0.4 * lavaFbm( vAt * 0.035 + 2.0 );
         // Pits and blisters: small dark hollows in the crust, more of them on some plates than on others.
-        float pits = smoothstep( 0.56, 0.72, 0.55 * lavaNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * 0.15 + 3.0 ) + 0.45 * lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.26 + 9.0 ) ) * ( 0.3 + 0.7 * fract( id * 7.3 ) );
+        float pits = smoothstep( 0.52, 0.8, 0.5 * lavaNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * 0.21 + 3.0 ) + 0.5 * lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.37 + 9.0 ) ) * ( 0.3 + 0.7 * fract( id * 7.3 ) );
         vec3 grey = vec3( ${LAVA_DAY.grey.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.62 + 0.5 * fract( id + 0.6 * idE ) ) * ( 0.5 + 1.0 * rough );
-        grey *= ( 1.0 + 0.34 * worn - 0.3 * exp( - inside / 5.0 ) ) * ( 1.0 - 0.62 * pits );
+        grey *= ( 1.0 + 0.34 * worn - 0.3 * exp( - inside / 5.0 ) ) * ( 1.0 - ${LAVA_DAY.pits.toFixed(2)} * pits );
         // Ridges: the crust froze in ropes, a light and a dark side to each.
         float ropes = lavaFbm( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * vec2( 0.05, 0.22 ) + 30.0 * id );
         grey *= 0.82 + 0.36 * smoothstep( 0.3, 0.7, ropes );
