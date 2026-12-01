@@ -6,6 +6,7 @@ import { HEALTH } from '../src/boss/plan'
 import { BEYOND, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { ROWS } from '../src/boss/film/shots'
+import { ROOM_CLEARS, roomDay, roomLight } from '../src/arena/roomlight'
 import { CAP, capNow, capSet } from '../src/boss/film/cap'
 import { makeBoss } from '../src/boss/look1/index'
 import { BTN } from '../src/boss/look1/numbers'
@@ -612,6 +613,21 @@ describe('the storm\'s veil and the Submit button in the film', () => {
       expect(first * second).toBeCloseTo(mix(1, by, seen), 9)
       if (face === 1) expect(first).toBe(1)
     }
+  })
+
+  it('keeps the cap free of the veil until 0.4 of the day is back after GONE, then brings 0.55 of its shade back over the cap by 0.75 of the day, which is film frame 10106; from 120 frames after GONE the room has no dusk and the veil is not drawn', () => {
+    expect(BEYOND.veil.back).toEqual([0.55, 0.4, 0.75])
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/veilMat\.uniforms\.uFace!\.value\.x = BEYOND\.veil\.face\[0\] \+ \(BEYOND\.veil\.back\[0\] - BEYOND\.veil\.face\[0\]\) \* smooth\(\(roomDayNow\(\) - BEYOND\.veil\.back\[1\]\) \/ \(BEYOND\.veil\.back\[2\] - BEYOND\.veil\.back\[1\]\)\)/)
+    expect(src).toMatch(/veil\.visible = seen > 0\.004 && \(dusk > 0\.004 \|\| flash\.k > 0\)/)
+    const share = (f: number): number => {
+      const t = Math.min(1, Math.max(0, (roomDay(f) - BEYOND.veil.back[1]) / (BEYOND.veil.back[2] - BEYOND.veil.back[1])))
+      return BEYOND.veil.face[0] + (BEYOND.veil.back[0] - BEYOND.veil.face[0]) * t * t * (3 - 2 * t)
+    }
+    for (const f of [CUE.FIRE, CUE.GONE, 10076, 10080]) expect(share(f)).toBe(0)
+    expect(share(10106)).toBeCloseTo(0.55, 6)
+    for (let f = CUE.GONE; f < CUE.GONE + ROOM_CLEARS; f++) expect(share(f + 1)).toBeGreaterThanOrEqual(share(f))
+    for (const f of [CUE.GONE + ROOM_CLEARS, 10250, CUE.PRESS]) expect(roomLight(f)).toBe(0)
   })
 
   it('at 10000, 10020, 10040 and 10076 of the film the boss says where the cap is and none of the veil is drawn inside its outline; out of the film the cap is not said and the veil is whole', () => {
