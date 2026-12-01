@@ -450,7 +450,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   // What of the older wreck lies in the beam's way is gone when its head passes.
   for (const raft of rafts) {
     // (and what would lie on the button's ground is gone from the boss's fall)
-    raft.sweptW = raft.wedges.map((w, n) => Math.min((w.from ?? HOLES[w.hole]?.born ?? Infinity) < CUE.FIRE ? Math.min(sweptAt(w.x, w.y), thinnedAt(w.x, w.y, hash01(n, w.hole + 7, 530))) : Infinity, clearedAt(w.x - Math.cos(w.out) * Math.cos(w.tip) * w.long / 2, w.y - Math.sin(w.out) * Math.cos(w.tip) * w.long / 2, Math.max(w.long, w.wide) / 2), kneltAt(w.x, w.y, Math.max(w.long, w.wide) / 2, w.from ?? HOLES[w.hole]?.born ?? Infinity), w.hole >= 0 && HOLES[w.hole] ? kneltAt(HOLES[w.hole]!.x, HOLES[w.hole]!.y, HOLES[w.hole]!.r, HOLES[w.hole]!.born) : Infinity))
+    raft.sweptW = raft.wedges.map((w, n) => Math.min(w.gone ?? Infinity, (w.from ?? HOLES[w.hole]?.born ?? Infinity) < CUE.FIRE ? Math.min(sweptAt(w.x, w.y), thinnedAt(w.x, w.y, hash01(n, w.hole + 7, 530))) : Infinity, clearedAt(w.x - Math.cos(w.out) * Math.cos(w.tip) * w.long / 2, w.y - Math.sin(w.out) * Math.cos(w.tip) * w.long / 2, Math.max(w.long, w.wide) / 2), kneltAt(w.x, w.y, Math.max(w.long, w.wide) / 2, w.from ?? HOLES[w.hole]?.born ?? Infinity), w.hole >= 0 && HOLES[w.hole] ? kneltAt(HOLES[w.hole]!.x, HOLES[w.hole]!.y, HOLES[w.hole]!.r, HOLES[w.hole]!.born) : Infinity))
     // (Round two under his feet: what he treads on lies flat from the frame his foot comes.)
     raft.trodW = raft.wedges.map((w) => plateTrod(w, w.from ?? HOLES[w.hole]?.born ?? Infinity))
     raft.trodL = raft.lumps.map((l) => pieceTrod(l))

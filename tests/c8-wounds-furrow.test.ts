@@ -4,9 +4,12 @@ import { finishBeamAt } from '../src/boss/film/beam'
 import { BREAKS, CUE } from '../src/boss/film/cues'
 import { PAGE } from '../src/arena/layout'
 import { KEEP } from '../src/arena/clear'
-import { FINISH, LOW_LENS, finishPlace, finishSights, nearArrow } from '../src/arena/wounds/arrow'
+import { FINISH, LOW_LENS, WORDS, arrowHalts, finishPlace, finishSights, nearArrow, offWords, wordPlaces } from '../src/arena/wounds/arrow'
+import { HOLES, rubbleOf, slamPlates, slamRubble, wedgesOf } from '../src/arena/wounds/plan'
+import { furrowCrumbs } from '../src/arena/wounds/furrow'
+import { makeLayout } from '../src/pages/step4/layout'
 import { lipMayStand, offButton, walkLine } from '../src/arena/clear'
-import { FURROW, frontAt, tornAt, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowNear, furrowPlates, furrowPuffs, furrowScorch, furrowUnder, furrowFar, furrowGrit, furrowSlag, furrowStream, furrowWake, joined, lensBehind, lipAt, sweptAt } from '../src/arena/wounds/furrow'
+import { FURROW, behindWalk, frontAt, tornAt, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowNear, furrowPlates, furrowPuffs, furrowScorch, furrowUnder, furrowFar, furrowGrit, furrowSlag, furrowStream, furrowWake, joined, lensBehind, lipAt, sweptAt } from '../src/arena/wounds/furrow'
 
 const page = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x + PAGE.w / 2, y: PAGE.h / 2 - p.y })
 
@@ -168,13 +171,14 @@ describe('the furrow of the finishing blast', () => {
   })
 
   it('tears open behind the beam\'s head at a front that runs along the far cut, and the wave of plates rises at that front and falls behind it', () => {
-    // (The Builder, 4:44 PM MT. MEASURED: the head is off the page from 9864; the front reaches the far wall between 9880 and 9900, so the low lens sees the ground being torn in its frames.)
+    // (The Builder, 4:44 PM MT. MEASURED: the head is off the page from 9864; the front reaches the far wall between 9880 and 9928, so the low lens sees the ground being torn in its frames.)
     const far = furrowFar(), last = far[far.length - 1]!
     for (let i = 1; i < far.length; i++) expect(tornAt(far[i]!)).toBeGreaterThanOrEqual(tornAt(far[i - 1]!))
     for (const s of furrow()) expect(tornAt(s)).toBeGreaterThanOrEqual(s.born)
     expect(tornAt(far[0]!)).toBe(far[0]!.born)
     expect(tornAt(last)).toBeGreaterThanOrEqual(CUE.FIRE + 42)
-    expect(tornAt(last)).toBeLessThanOrEqual(CUE.FIRE + 62)
+    // (Re-seated 5:40 PM MT, the Builder: the speed is mine to tune. MEASURED: the low lens looks until 9928, FIRE + 90.)
+    expect(tornAt(last)).toBeLessThanOrEqual(CUE.FIRE + 90)
     // The plates in the air at a frame started in one stretch behind the front, not all along the cut: a wave.
     const b0 = finishBeamAt(CUE.FIRE + 12)!
     const along = (l: { x0: number; y0: number }): number => { const p = page({ x: l.x0, y: l.y0 }); return (p.x - b0.x) * Math.cos(b0.aim) + (p.y - b0.y) * Math.sin(b0.aim) }
@@ -185,6 +189,63 @@ describe('the furrow of the finishing blast', () => {
       const up = wake.filter((l) => l.born <= f && f < l.born + l.air * 60)
       expect(up.length, `plates in the air at ${f}`).toBeGreaterThanOrEqual(6)
       for (const l of up) { expect(along(l)).toBeLessThanOrEqual(frontAt(f) + 60); expect(along(l)).toBeGreaterThanOrEqual(frontAt(f) - reach) }
+    }
+  })
+
+  it('has no slab of the lips behind the walking arrow and lays nothing on the words: north of his walk within rim.head px of it each is gone with the beam\'s last burst, standing or lying, and no plate or piece lies on "Click to submit"', () => {
+    // (The Builder, 5:41 PM MT: nothing lies across the arrow, dark or pale.)
+    const w = walkLine()
+    expect(FURROW.rim.head).toBeGreaterThanOrEqual(150)
+    let seen = 0, taken = 0
+    for (const p of furrowPlates()) {
+      // Its middle on the floor, page px.
+      const mx = p.x - Math.cos(p.out) * p.long * Math.cos(p.tip) / 2 + PAGE.w / 2, my = PAGE.h / 2 - (p.y - Math.sin(p.out) * p.long * Math.cos(p.tip) / 2)
+      seen++
+      // Behind his walk a slab of the lips is taken by the beam's last burst, well before he sets off; elsewhere it stays.
+      if (behindWalk(mx, my, Math.max(p.long * Math.cos(p.tip), p.wide) / 2)) { taken++; expect(p.gone, `plate at ${mx.toFixed(0)},${my.toFixed(0)}`).toBeLessThanOrEqual(CUE.GONE) }
+      else if (p.gone !== undefined) expect(behindWalk(mx, my, 80)).toBe(true)
+    }
+    expect(seen).toBeGreaterThanOrEqual(60)
+    expect(taken).toBeGreaterThanOrEqual(3)
+    expect(BREAKS[BREAKS.length - 1]!).toBeLessThan(CUE.GONE)
+    // The rule looks north of the line only: a place as far south of it is free.
+    const mid = { x: (w.from.x + w.to.x) / 2, y: (w.from.y + w.to.y) / 2 }
+    expect(behindWalk(mid.x, mid.y - 100, 0)).toBe(true)
+    expect(behindWalk(mid.x, mid.y + 100, 0)).toBe(false)
+
+    // (The Builder, 5:51 PM MT: nothing lies on the words "Click to submit" either.) The words' box as the page's layout has it lies inside the box the wreck keeps.
+    const said = makeLayout().defeated
+    expect(said.x).toBeGreaterThanOrEqual(WORDS.x - WORDS.half[0])
+    expect(said.x + said.w).toBeLessThanOrEqual(WORDS.x + WORDS.half[0])
+    expect(said.y).toBeGreaterThanOrEqual(WORDS.y - WORDS.half[1])
+    // The tails of the p and the b's foot: a third of the cap under the line.
+    expect(said.y + said.h * 1.33).toBeLessThanOrEqual(WORDS.y + WORDS.half[1])
+    // The five kept places of the words, held here on their own (tests/c8-wounds.test.ts leaves them out of the arrow's rests): five, each in the list every rule of the arrow's rests reads,
+    // each with the words' own gap, from before the fire to the press, and together they cover the whole box of the words with 10 px to spare.
+    expect(wordPlaces().length).toBe(5)
+    expect(WORDS.gap).toBeGreaterThanOrEqual(34)
+    for (const q of wordPlaces()) {
+      expect(q.gap).toBe(WORDS.gap)
+      expect(arrowHalts().some((a) => a.x === q.x && a.y === q.y && a.gap === q.gap && a.from <= CUE.ARMS && a.to >= CUE.PRESS)).toBe(true)
+      expect(nearArrow(q.x, q.y, CUE.FORMED), 'kept for a thing born at any frame of the film').toBe(true)
+    }
+    for (let x = said.x; x <= said.x + said.w; x += 4) for (const y of [said.y, said.y + said.h * 1.33]) expect(wordPlaces().some((q) => Math.hypot(x - q.x, y - q.y) <= q.gap - 10), `the words at ${x.toFixed(0)},${y.toFixed(0)}`).toBe(true)
+    // No lifted plate of a crater, of the slam or of the cut's lips reaches onto that box.
+    const foot = HOLES.findIndex((o) => o.kind === 'slam')
+    const lifted = [...furrowPlates(), ...HOLES.flatMap((o, n) => wedgesOf(o, n)), ...(foot >= 0 ? slamPlates(foot) : [])]
+    expect(lifted.length).toBeGreaterThan(200)
+    for (const p of lifted) {
+      const lies = p.long * Math.cos(p.tip)
+      const mx = p.x - Math.cos(p.out) * lies / 2 + PAGE.w / 2, my = PAGE.h / 2 - (p.y - Math.sin(p.out) * lies / 2)
+      expect(offWords(mx, my) - Math.max(lies, p.wide) / 2, `plate at ${mx.toFixed(0)},${my.toFixed(0)}`).toBeGreaterThan(0)
+    }
+    // Nothing thrown that stays comes to rest on it: the pieces of every crater and of the slam, and all the cut throws.
+    const thrown = [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowStream(), ...furrowGrit(), ...furrowBurstLumps(), ...furrowSlag(), ...furrowCrumbs(), ...furrowGlass(), ...HOLES.flatMap((o, n) => rubbleOf(o, n)), ...(foot >= 0 ? slamRubble(foot) : [])]
+    expect(thrown.length).toBeGreaterThan(1500)
+    for (const l of thrown) {
+      if ((l.gone ?? Infinity) <= CUE.DOWN) continue
+      const q = page(l)
+      expect(offWords(q.x, q.y) - l.size / 2, `piece at ${q.x.toFixed(0)},${q.y.toFixed(0)} size ${l.size.toFixed(0)}`).toBeGreaterThan(0)
     }
   })
 

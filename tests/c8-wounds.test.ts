@@ -4,7 +4,7 @@ import { KEEP, nearKeep } from '../src/arena/clear'
 import { ARENA, PAGE, PANES, SLABS } from '../src/arena/layout'
 import { slabAt } from '../src/arena/lava/slabs'
 import { CUT, GLASS, faceAt, halfAt, landed, paneCuts, pillarCuts, stumpRubble } from '../src/arena/wounds/cuts'
-import { ARROW, BURST, FINISH, SIGHT, arrowHalts, blownOut, finishPlace, inSight, nearArrow } from '../src/arena/wounds/arrow'
+import { ARROW, BURST, FINISH, SIGHT, arrowHalts, blownOut, finishPlace, wordPlaces, inSight, nearArrow } from '../src/arena/wounds/arrow'
 import { finishShot, marksOf } from '../src/boss/finish/camera'
 import { ROWS, filmLens } from '../src/boss/film/shots'
 import { WOUND_LIGHT, woundLights } from '../src/arena/wounds/lights'
@@ -430,7 +430,9 @@ describe('the wounds of the boss arena in the film', () => {
 
   it('keeps clear ground round the arrow wherever the film\'s script rests it', () => {
     // The halts are read from the camera helper's arrowAt, no place of them is written here.
-    const halts = arrowHalts()
+    // (Not the places kept for the words over the fallen button, the Builder at 5:51 PM MT: they are no rest of the arrow's, the script's path does not carry them and their gap is their own;
+    //  tests/c8-wounds-furrow.test.ts holds them. Every rest of the arrow is held here as before.)
+    const halts = arrowHalts().filter((a) => !wordPlaces().some((q) => q.x === a.x && q.y === a.y && q.from === a.from && q.gap === a.gap))
     expect(halts.length).toBeGreaterThan(5)
     // (All but the last: the place it stands for the finish comes from the finish itself, which the script's path does not carry.)
     const fin = finishPlace()
