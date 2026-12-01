@@ -350,7 +350,12 @@ export function furrowPlates(): Wedge[] {
         // The raised edge must find free ground under the whole plate.
         if (!furrowFree(px, py, s.born, 8) || !furrowFree(s.x + ox * lip + PAGE.w / 2, PAGE.h / 2 - (s.y + oy * lip), s.born, 8)) break
         const slab = slabOf(px, py)
-        out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide, thick, tip, turn: 0.5 * (h(id, 7) - 0.5), shade: 0.7 + 0.3 * h(id, 8), slab, from: tornAt(s) + Math.round(span(P.late, h(id, 9))), life: [s.born, (beamEnd() - s.born) / 60 + FURROW.lipCool, 1, FURROW.lipKept], seed: 900 + id })
+        // (The Builder: no slab in the box the boss's barrel lies in at the end. Nine places of its footprint, as turned.)
+        const turn = 0.5 * (h(id, 7) - 0.5), flat = long * Math.cos(tip), c2 = Math.cos(Math.atan2(oy, ox) + turn), s2 = Math.sin(Math.atan2(oy, ox) + turn)
+        let clear = true
+        for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) if (offBarrel(x - ox * flat / 2 + c2 * flat * u - s2 * wide * v + PAGE.w / 2, PAGE.h / 2 - (y - oy * flat / 2 + s2 * flat * u + c2 * wide * v)) < 0) clear = false
+        if (!clear) break
+        out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide, thick, tip, turn, shade: 0.7 + 0.3 * h(id, 8), slab, from: tornAt(s) + Math.round(span(P.late, h(id, 9))), life: [s.born, (beamEnd() - s.born) / 60 + FURROW.lipCool, 1, FURROW.lipKept], seed: 900 + id })
         break
       }
     }
@@ -468,7 +473,8 @@ function thrown(seed: number, from: { x: number; y: number }, s: Rut, side: numb
     const along = (h(seed, 20 + k) - 0.3) * 120 + forward * (0.4 + 0.6 * h(seed, 26 + k))
     const x = s.x + side * s.nx * (s.half + far * (1 + 0.3 * k)) + s.tx * along, y = s.y + side * s.ny * (s.half + far * (1 + 0.3 * k)) + s.ty * along
     const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
-    if (!furrowFree(px, py, born, size / 2) || onCut(x, y, Math.min(size, FURROW.rest) / 2) || sighted(from.x, from.y, x, y, born, air, size, flat)) { if (swap) side = -side; continue }
+    // (The Builder: thrown slabs keep off the box the boss's barrel lies in at the end.)
+    if (!furrowFree(px, py, born, size / 2) || onCut(x, y, Math.min(size, FURROW.rest) / 2) || offBarrel(px, py) < size / 2 || sighted(from.x, from.y, x, y, born, air, size, flat)) { if (swap) side = -side; continue }
     return { hole: -1, born, x0: from.x, y0: from.y, x, y, size, flat, air, high, spin: 3 + 9 * h(seed, 31), turn: 6.283 * h(seed, 32), pale, slab: slabOf(px, py) }
   }
   return null
