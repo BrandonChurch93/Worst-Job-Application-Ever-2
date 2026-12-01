@@ -567,3 +567,18 @@ A true fault among the 19: none found.
 - The state compare against e6be42f4 and against eb2d4c2a: 240 frames differ, 5293 to 5532, parts `cursor` and `s.face` only; no part of the machine. Pins in a commit of their own: polish-ball values 3 and 4 dceb105d and dc982f6b, polish-lamps STATE 3ffd157c3816c589.
 - My tests in `tests/b-pinball-wide.test.ts` (5), the last of them the one the Builder asked for: on every frame 5293 to 5531 the film's lens leaves the last screen out, is the named camera `table-wide`'s lens within 1e-6, is the live page's table-wide place moved by the drift's own way and no further (down the page and up by one share between the start's and 1, across by a share between 0 and 1), lies on the apron's side of the apron and over the floor, and the page draws the last screen as ever.
 - The nearer view at the save: a trial only, local commit 73286d3a on `local/c8s-savenear`, not pushed, sheet mailed 09:18Z. `SAVE_NEAR` and `nearAt` in `moves.ts`: from the cut at 6896 the lens goes in 0.25 s to a place 2.9 balls left of the ball, 1.2 down the table and 1.1 above its middle, the look to the ball and then held on it. MEASURED: the ball 21.2 to 23.0 percent of the frame's width on 6906 to 6917 (10.2 before); 55 frames of state differ, 6897 to 6951, `cursor` and `s.face` only. From straight in front the bat (0.46 ball tall) hides the ball's lower part: two such places tried and dropped. Open in it: the ball stays in the middle of the frame from 6917 on, so it does not cross the frame; a steel ball large in the lower left corner on 6908 and 6912.
+
+## R2-47 The flat white face at 6545 to 6553: the probe (09:50Z, nothing built)
+
+- R2-46 pushed 09:34Z as df609de0 with the pins in f5f2c48a; the Builder took the mend of the start at 2:40 AM MT.
+- Read from `src/cursor/model/material.ts` (not mine): the body sealed in the ball takes its level from the ball's own lamp alone. Where the scene lights it more it is held down to the lamp's level, where less it is topped up to it, once the lamp's light is 1.3 or more; ours is 2.2 or more. So no lamp of the scene can shade the face, which is why `FIRE.arrowLamp` at 6, 3 and 1.5 gave the same picture. The lamp's level is a key (a light from one direction, `INSIDE.key` 2.6) plus a fill that is the same on every px (`INSIDE.fill` 0.6).
+- MEASURED on the draft preview, rail view, 6545, 6549, 6553, a local probe on the two numbers, not kept (median of the arrow's px of 255; px with all channels over 235 inside 0.6 of the ball's width; 5th to 95th percentile of the arrow's px):
+  - as pushed: 227.6, 227.5, 221.8; white 189, 324, 132; 155 to 243, 126 to 246, 126 to 242.
+  - fill 0.24: 200.6, 200.3, 192.8; white 1, 37, 6; 138 to 229, 126 to 235, 125 to 225.
+  - fill 0.12: 190.6, 189.8, 183.6; white 1, 7, 0; 142 to 221, 126 to 229, 125 to 216.
+  - fill 0: 179.7, 178.7, 174.8; white 0, 0, 0; 137 to 212, 126 to 222, 125 to 207.
+  - key and fill both at 0.4 of their value: 222.5, 220.0, 214.8; white 1, 0, 0; the face still one flat tone to the eye.
+  - key and fill both at 0.2: 246.1, 245.2, 243.2; white 1596, 1654, 1436: under 1.3 the scene's fire takes the face over and clips it.
+- So the one lamp does give tone on the flat face (its gloss falls off across the face); it is the even fill that lifts every px to the clip. The smallest second term is none: one number, the fill, lower in the film.
+- The mark of the film on the ball's lamp: the seventh number of `fx.hero` is there on every frame 6525 to 6902 (node /tmp/hero.mjs), and absent 6514 to 6524.
+- Rim median on the three frames 144.1, 152.1, 135.5 in every row: the face stays brighter than the rim with the fill at 0.
