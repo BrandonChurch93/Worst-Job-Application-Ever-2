@@ -19,7 +19,7 @@ export const moveAt = (film: readonly (readonly [number, string, number])[], i: 
 export const DRIFT = { ease: 0.3 }
 export interface Drift { shot: string; nth: number; eye: [number, number, number]; at: [number, number, number] }
 export const DRIFTS: Drift[] = [
-  { shot: 'tier-3', nth: 0, eye: [0, 1.5, -5], at: [0, 0, 0] },
+  { shot: 'tier-3', nth: 0, eye: [2, 11.5, -24], at: [0.3, -2, 0] },
   { shot: 'corporate-low', nth: 0, eye: [0.5, -0.4, 0], at: [0.15, 0, 0] },
   { shot: 'office-low', nth: 0, eye: [-0.9, -0.5, 0.1], at: [-0.2, 0, 0] },
   { shot: 'table-nest', nth: 0, eye: [0, 0, 0], at: [-0.4, 0.5, 0] },
