@@ -27,11 +27,12 @@ import { geometryOf, setRun, styleName, styles } from '../../shell/real/type'
 import { words } from '../../shell/words'
 import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
-export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3 } as const
+export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3, dusk: 0.7, deep: [0.9, 0.5], matt: 0.7 } as const
+export const buttonDay = (frame: number, light: number): number => (frame > CUE.GONE ? Math.max(0, 1 - light / roomLight(CUE.GONE)) : 0)
 export function buttonGlow(frame: number, light: number): number {
   if (frame <= CUE.GONE) return TALL.ember * light
-  const held = roomLight(CUE.GONE)
-  return TALL.ember * (Math.max(light, held) + TALL.daylit * Math.max(0, 1 - light / held))
+  const day = buttonDay(frame, light)
+  return TALL.ember * (Math.max(light, roomLight(CUE.GONE)) + TALL.daylit * day + TALL.dusk * 4 * day * (1 - day))
 }
 export const EYE = { wide: 2 * ARMOUR.helm.slit.y[1], deep: 26, high: ARMOUR.helm.slit.high, pupil: 64, shut: 0.3, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, streak: [900, 30], flare: [190, 460], clear: [12, 60], blow: [6, 3, 8], fist: 0.4 } as const
 export const SCAR = { count: 16, r: [15, 27], core: 0.55, soot: [0.02, 0.016, 0.014], hot: [2.6, 1.3, 0.5], keep: 0.4, cool: 2.5 } as const
@@ -221,6 +222,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     c.quaternion.identity()
     c.scale.set(1, 1, 1)
     if (!t) return
+    if (t.gone) { c.visible = false; return }
     c.updateMatrix()
     m.body.updateWorldMatrix(true, false)
     rel.multiplyMatrices(inv.copy(object.matrixWorld).invert(), m.body.matrixWorld)
@@ -251,11 +253,12 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     for (const d of dimmed) { d.mat.color.copy(d.base).multiplyScalar(dim); d.mat.metalness = d.metal + Math.max(0, TALL.metal - d.metal) * night; d.mat.envMapIntensity = d.env * (1 - (1 - TALL.env) * night) }
     for (const c of limbs) { if (live && c.material === kit.limb) c.material = limbDark; else if (!live && c.material === limbDark) c.material = kit.limb }
     bossRim.value = live ? RIM.strength * tall * roomLightNow() : 0
+    const day = film ? buttonDay(f, roomLightNow()) : 0
     if (film && p.shown) {
       const own = Math.max(tall, buttonGlow(f, roomLightNow())), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
-      kit.button.emissive.setRGB(buttonOwn.r * own / (1 + shaft.colour[0] * lift), buttonOwn.g * own / (1 + shaft.colour[1] * lift), buttonOwn.b * own / (1 + shaft.colour[2] * lift))
+      kit.button.emissive.setRGB(buttonOwn.r * own / (1 + shaft.colour[0] * lift), buttonOwn.g * own * (1 - (1 - TALL.deep[0]) * day) / (1 + shaft.colour[1] * lift), buttonOwn.b * own * (1 - (1 - TALL.deep[1]) * day) / (1 + shaft.colour[2] * lift))
     } else kit.button.emissive.copy(buttonLit)
-    kit.button.envMapIntensity = film && p.shown ? buttonEnv * TALL.gloss : buttonEnv
+    kit.button.envMapIntensity = film && p.shown ? buttonEnv * TALL.gloss * (1 - TALL.matt * day) : buttonEnv
     for (const s of seams) s.visible = live
     if (!live) for (const s of scars) s.g.visible = false
     dress.visible = live

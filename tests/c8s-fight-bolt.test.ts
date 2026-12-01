@@ -46,9 +46,11 @@ describe('C8-S9 beat 7: he slides under the second bolt of the long barrel', () 
     }
     expect(over).toBeGreaterThanOrEqual(2)
   })
-  it('he is down before it leaves and up again when it is past: the slide is five frames and no more', () => {
+  it('he is down before it leaves and comes up as its tail passes him: flat on 9270 to 9274, rising over four frames, not two', () => {
     expect(topAt(AGAIN.leave - 2)).toBeLessThanOrEqual(70)
-    expect(topAt(AGAIN.leave + 3)).toBeLessThanOrEqual(70)
+    expect(topAt(AGAIN.leave + 2)).toBeLessThanOrEqual(70)
+    // No frame of the rise turns the body's top by more than 25 px: a quarter turn in two frames was a double image in the film.
+    for (let f = AGAIN.leave + 2; f < AGAIN.leave + 8; f++) expect(Math.abs(topAt(f + 1) - topAt(f)), `frame ${f}`).toBeLessThanOrEqual(25)
     expect(topAt(AGAIN.leave + 5)).toBeGreaterThan(85)
     expect(topAt(AGAIN.leave + 8)).toBeGreaterThan(100)
   })
