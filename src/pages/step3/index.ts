@@ -30,7 +30,7 @@ import { CROWD_WEIGHT } from '../../table/crowd'
 import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
 import { frameLag, RATTLE, ringShape, showOn, steelTrail, trailShape } from './show'
 import { between, keep, type Seen } from './lens'
-import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+import { cupsOn, faceIn, lesser, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
 import { pinfxShapes, pinfxStep } from './pinfx'
 import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
 import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
@@ -1566,7 +1566,7 @@ export function makePage(): PageLogic {
       for (const shape of fixedShapes()) out.push(shape.id in rings ? { ...shape, v: shape.id === 'loader.ring' && knock ? [rings[shape.id]!, gone >= 0 && gone < LET.over ? gone : 9, ...struck] : shape.id === 'loader.ring' && gone >= 0 && gone < LET.over ? [rings[shape.id]!, gone] : [rings[shape.id]!] } : shape)
       const shell = s.phase === 'sealed' && s.home >= 0 ? [Math.max(0, 1 - s.opened / SHELL.open), 9, 0, 0, 0, 9] : [shutOf(ago(s.took) / SHELL.shut), Math.max(0, ago(s.took) - SHELL.shut), 0, s.blow[0]!, s.blow[1]!, Math.min(9, s.t - s.blow[2]!), ...(ago(s.took) < SHELL.shut ? [1] : [])]
       const lies = seen3()
-      for (const shape of movingShapes(mc, lit(), false, general(), drawn(), s.shut, website())) out.push(shape.id === 'ball.clear' ? { ...shape, x: px(lies.x - 0.5), y: px(lies.y - 0.5), z0: px(lies.z), z1: px(lies.z) + BALL, v: shell } : shape)
+      for (const shape of movingShapes(mc, lit(), false, general(), drawn(), s.shut, website())) out.push(shape.id === 'ball.clear' ? { ...shape, x: px(lies.x - 0.5), y: px(lies.y - 0.5), z0: px(lies.z), z1: px(lies.z) + BALL, v: shell } : s.mode === 'film' && shape.id.startsWith('ball.steel.') && s.t >= STORM.from && s.t < X().officeBy + STORM.gone ? lesser(shape, STORM.small) : shape)
       const hits = strikeShapes(s.fx, s.t)
       if (s.mode === 'film') for (const h of hits) h.v!.push(1)
       for (const shape of hits) out.push(shape)
