@@ -215,6 +215,7 @@ export function buildModel(): Model {
   }) as [THREE.Group, THREE.Group]
 
   const button = new THREE.Group()
+  button.name = 'boss-button'
   button.add(mesh(geo('button', () => sweep(roundedRect(BTN.w, BTN.h, BTN.r, 14), plateProfile(BTN.tall, 13, 0, 8))), kit.button))
   button.position.set(0, 0, BTN.z)
   body.add(button)
