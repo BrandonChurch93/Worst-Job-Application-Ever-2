@@ -1,6 +1,6 @@
 # Status pictures
 
-Time: 2026-12-01T13:53Z. Phase 5, status 396.
+Time: 2026-12-01T14:05Z. Phase 5, status 397.
 
-1. `01-still-388-1.jpg`: The arena helper sheet 60 as sent, 1320 by 860, draft setting, a trial join, drawn before its local commit, nothing pushed (STATED by the helper): the lava and the flames beside the heaved slab at film frame 9135. Rafts of crust on the melt and flame tongues where there were stars, two steps; the frame is one orange and the boss a clean toy, below the bar.
-2. `02-still-388-2.jpg`: The fight helper sheet C24a as sent, 1428 by 804, a local join never pushed, nothing committed (STATED by the helper): nine whole frames in a row of the flurry, film frames 9173 to 9181. The hammer blow at 9177 is the first that reads as a hit; one blow of six lands, below the bar.
+1. `01-still-389-1.jpg`: The boss helper sheet puff as sent, 1400 by 800, real size, the boss helper local join: the Submit button on film frames 10076, 10106, 10136 and 10166, dark under the beam at 10076, the word doubled at 10106, a full orange from 10136; medians on the labels STATED by the helper; below the bar.
+2. `02-still-389-2.jpg`: The acting helper sheet AN as sent, 1440 by 795, draft setting, dark room, a scratch tree with the camera helper near side rows, nothing committed: the hands at the fire on film frames 9790, 9838, 9845 and 9858, before above and after below; two open hands at 9845 and 9858, no hand seen at 9838, no thumb; below the bar.
