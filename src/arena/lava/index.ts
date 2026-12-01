@@ -1128,11 +1128,12 @@ export const DROP_NEAR = [0.022, 0.05] as const
 function dropStuff(): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true })
   m.onBeforeCompile = (shader) => {
-    // A drop of liquid: a round head, and behind it a tail that thins to a thread and fades.
-    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + JET_FOOT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\t{\n\t\tvec4 dropMid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n\t\tfloat dropShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz ) * projectionMatrix[ 1 ][ 1 ] / max( - dropMid.z / dropMid.w, 1e-3 ) : 0.0;\n\t\tvDropNear = ( 1.0 - smoothstep( ${DROP_NEAR[0].toFixed(4)}, ${DROP_NEAR[1].toFixed(4)}, dropShare ) ) * footKeep();\n\t}\n` + '\ttransformed.xy *= mix( 0.1, 1.0, smoothstep( -0.35, 0.55, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 1.8;\n\tvDropTail = smoothstep( -1.0, -0.1, position.z );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
-    shader.fragmentShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vDropTail * vDropNear;\n\tif ( diffuseColor.a < 0.004 ) discard;\n\tdiffuseColor.rgb *= vec3( 0.6, 0.42, 0.3 ) + vec3( 0.62, 0.9, 1.7 ) * pow( vDropFace, 2.0 );')
+    // A drop of liquid: a round head, and behind it a short tail that narrows a little and fades out. Its head is whole and round (it
+    // is not drawn to a point from its front), its outline is soft, and its middle is yellow, never white.
+    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + JET_FOOT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\t{\n\t\tvec4 dropMid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n\t\tfloat dropShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz ) * projectionMatrix[ 1 ][ 1 ] / max( - dropMid.z / dropMid.w, 1e-3 ) : 0.0;\n\t\tvDropNear = ( 1.0 - smoothstep( ${DROP_NEAR[0].toFixed(4)}, ${DROP_NEAR[1].toFixed(4)}, dropShare ) ) * footKeep();\n\t}\n` + '\ttransformed.xy *= mix( 0.3, 1.0, smoothstep( -0.8, 0.1, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 1.8;\n\tvDropTail = smoothstep( -1.0, 0.05, position.z );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
+    shader.fragmentShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vDropTail * vDropNear * smoothstep( 0.04, 0.5, vDropFace );\n\tif ( diffuseColor.a < 0.004 ) discard;\n\tdiffuseColor.rgb *= vec3( 0.6, 0.42, 0.3 ) + vec3( 0.5 ) * pow( vDropFace, 2.0 );')
   }
-  m.customProgramCacheKey = () => 'lava-drop-4'
+  m.customProgramCacheKey = () => 'lava-drop-5'
   return m
 }
 
@@ -1726,7 +1727,7 @@ export function makeLava(seed: number): Lava {
           const r = d.r * (1 - 0.3 * age / air)
           size.set(r * LAVA.geyser.strand[0]!, r * LAVA.geyser.strand[0]!, r * Math.min(LAVA.answer.tail, LAVA.geyser.strand[1]! + speed / LAVA.geyser.strand[2]!))
           const life = age / air, first = 1 - smooth(life / 0.3), last = smooth((life - 0.6) / 0.4)
-          spat.setColorAt(i, tint.setRGB(2.4 + 1.2 * first - 1.5 * last, 0.75 + 2.0 * first - 0.6 * last, 0.07 + 0.9 * first - 0.06 * last))
+          spat.setColorAt(i, tint.setRGB(2.4 + 0.7 * first - 1.5 * last, 0.75 + 0.85 * first - 0.6 * last, 0.07 + 0.12 * first - 0.06 * last))
         } else if (d.spark) {
           m4.makeScale(0, 0, 0); spat.setMatrixAt(i, m4); return
         } else {
@@ -1813,7 +1814,7 @@ export function makeLava(seed: number): Lava {
             blobs.setMatrixAt(n, m4)
             // White-yellow as it leaves, orange in flight, dark red before it lands.
             const life = clamp01(age / th.air), first = 1 - smooth(life / 0.3), last = smooth((life - 0.55) / 0.45)
-            blobs.setColorAt(n, tint.setRGB(2.4 + 1.2 * first - 1.7 * last, 0.75 + 2.0 * first - 0.66 * last, 0.07 + 0.9 * first - 0.06 * last))
+            blobs.setColorAt(n, tint.setRGB(2.4 + 0.7 * first - 1.7 * last, 0.75 + 0.85 * first - 0.66 * last, 0.07 + 0.12 * first - 0.06 * last))
           }
         }
         if (!flying) {
