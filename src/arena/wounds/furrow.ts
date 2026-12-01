@@ -44,6 +44,9 @@ export const FURROW = {
   // face: px kept free round the Submit button's box and the words' box as every lens of the finish sees them, by every thrown piece on every frame of its flight and at rest while the beam burns.
   // (20: the slab a piece rides on is itself heaved some px, and that is not in the piece's own height.)
   face: 20,
+  // blown: an older stone or plate that a lens of the finish would see on or by the words or the button leaves with the boss's fall (stoneFlight). far: px it is thrown, least and most;
+  // more: px farther for each ring of places tried; air: seconds in the air; high: px at the top of its way; words, button: px its resting place keeps from the words' box and the button's box.
+  blown: { far: [90, 170], more: 60, air: [0.3, 0.42], high: [22, 54], words: 40, button: 91, seam: 12, grit: 10 },
   // (The Builder, 2:56 and 3:46 PM MT: a bright torn lip that runs ahead of the beam's head; the lip glows white-blue at the head as it travels.) The floor tears open `lead` frames before the head's front is there;
   // the lips glow from the tear back to `long` px behind the head.
   // The lip the lenses see is the one at the beam's skin, where the tube meets the floor (the trough's own lips lie under the beam's body): short torn pieces of white-blue light on the floor on both sides,
@@ -428,6 +431,11 @@ export function slabCoversFrom(x: number, y: number, out: number, turn: number, 
   }
   return Infinity
 }
+// The same for a stone of the older wreck that lies at rest at (x, y) in the arena's frame, `size` px across: the first film frame at which a lens of the finish sees it on or by them.
+export function stoneCoversFrom(x: number, y: number, size: number, from: number): number {
+  for (let f = Math.max(from, CUE.ARMS); f <= CUE.GONE + 24; f += 3) if (coversFace(x + PAGE.w / 2, PAGE.h / 2 - y, size * 0.3, size / 2, f, FURROW.face)) return f
+  return Infinity
+}
 const slabCovers = (x: number, y: number, out: number, turn: number, flat: number, wide: number, high: number, from: number): boolean => slabCoversFrom(x, y, out, turn, flat, wide, high, from) < Infinity
 export function furrowLifts(): readonly Wedge[] {
   if (lifts) return lifts
@@ -531,6 +539,24 @@ export function crossesFinish(l: Lump): boolean {
   const r = lumpAt(l, l.air)
   for (let f = land + 1; f <= CUE.GONE + 24; f += 2) if (coversFace(r.x + PAGE.w / 2, PAGE.h / 2 - r.y, r.z, wide, f, FURROW.face)) return true
   return false
+}
+// (The sheet critic on sheet 55: the stones seen leaving with the blast, none switched off in place.) The way an older stone or plate goes from where it lay when a blast at (cx, cy) (arena
+// frame) takes it at film frame `at`: outward from the blast, tumbling, to a place where what is left of it may lie for good (it breaks where it lands: FURROW.rest): free ground, off the cut, the barrel, the words and the button, and where no
+// lens of the finish sees it on or by the words or the button; not across a seam of the floor (what is left of it lies whole on one slab), and not on another piece (`taken`, the caller's:
+// whether something lies within r px of a place). The first such place of those tried; null when there is none.
+export function stoneFlight(l: Lump, at: number, seed: number, cx: number, cy: number, taken?: (x: number, y: number, r: number) => boolean): Lump | null {
+  const d = Math.hypot(l.x - cx, l.y - cy), a0 = d > 0.5 ? Math.atan2(l.y - cy, l.x - cx) : 6.283 * h(seed, 39)
+  for (let k = 0; k < 28; k++) {
+    const ring = Math.floor(k / 7), turn = (k % 7 === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil((k % 7) / 2) * 0.3) + 0.2 * (h(seed, 40 + k) - 0.5)
+    const far = FURROW.blown.far[0] + (FURROW.blown.far[1] - FURROW.blown.far[0]) * h(seed, 50) + FURROW.blown.more * ring
+    const x = l.x + Math.cos(a0 + turn) * far, y = l.y + Math.sin(a0 + turn) * far, px = x + PAGE.w / 2, py = PAGE.h / 2 - y, half = l.size / 2
+    if (!furrowFree(px, py, at, half) || onCut(x, y, half) || offBarrel(px, py) < half || offWords(px, py) < FURROW.blown.words + half || offButton(px, py) < FURROW.blown.button + half) continue
+    if (stoneCoversFrom(x, y, l.size * SKEW, CUE.ARMS) < Infinity) continue
+    const rest = Math.min(l.size, FURROW.rest) / 2 + FURROW.blown.seam, on = slabOf(px, py)
+    if ([0, 1, 2, 3, 4, 5, 6, 7].some((q) => slabOf(px + Math.cos(q * 0.7854) * rest, py + Math.sin(q * 0.7854) * rest) !== on) || taken?.(x, y, rest - FURROW.blown.seam)) continue
+    return { ...l, hole: -1, born: at, x0: l.x, y0: l.y, x, y, air: FURROW.blown.air[0] + (FURROW.blown.air[1] - FURROW.blown.air[0]) * h(seed, 51) + 0.0008 * far, high: FURROW.blown.high[0] + (FURROW.blown.high[1] - FURROW.blown.high[0]) * h(seed, 52), spin: 5 + 9 * h(seed, 31), slab: slabOf(px, py), gone: undefined, breaks: true }
+  }
+  return null
 }
 function thrown(seed: number, from: { x: number; y: number }, s: Rut, side: number, born: number, size: number, far: number, high: number, air: number, flat: number, pale: number, swap = true, forward = 0): Lump | null {
   // While the low lens looks, everything is thrown to the side away from it: nothing flies between the lens and the beam.

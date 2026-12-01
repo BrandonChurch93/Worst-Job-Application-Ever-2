@@ -23,7 +23,7 @@ import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands, paneFlat } from './stands'
 import { pillarCuts, stumpRubble } from './cuts'
 import { finishBeamAt } from '../../boss/film/beam'
-import { FURROW, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut, slabCoversFrom } from './furrow'
+import { FURROW, stoneFlight, stoneCoversFrom, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut, slabCoversFrom } from './furrow'
 import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
 import { heaveRocks, heaveSlabs } from './heave'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
@@ -172,6 +172,7 @@ function filed(c: Crack): { slab: number; crack: Crack }[] {
   return out
 }
 
+const FALL_SPREAD = 5
 // `into`: the arena's root. The wounds hang in it only while a film frame is drawn, so the live arena's tree of bodies is the one it was.
 export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): FilmWounds {
   // The boss helper's stand-in craters, trench and foot cracks are film-only drawings; they give way to these from the start, so that the boss's pose never draws them in a frame before this pose has run.
@@ -479,6 +480,11 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     for (const p of furrowPuffs()) rafts[p.slab]!.puffs.push(p.puff)
   }
   // What of the older wreck lies in the beam's way is gone when its head passes.
+  // (blown: the older stones and plates the boss's fall throws off, each on its way from where it lay; FALL_SPREAD: over so many frames from the blow.)
+  const blown: Lump[] = []
+  // (Where such a piece comes down: not on another piece that lies there, old, thrown before it or thrown later by the beam; grit under FURROW.blown.grit px does not count.)
+  const taken = (x: number, y: number, r: number): boolean => blown.some((b) => Math.hypot(b.x - x, b.y - y) < r + Math.min(b.size, FURROW.rest) / 2) || rafts.some((raft) => raft.lumps.some((o) => o.size >= FURROW.blown.grit && Math.hypot(o.x - x, o.y - y) < r + o.size / 2) || raft.wedges.some((o) => !o.lip && Math.hypot(o.x - x, o.y - y) < r + Math.max(o.long, o.wide) / 2))
+  const blast = HOLES.length && HOLES[HOLES.length - 1]!.born >= CUE.FALL ? HOLES[HOLES.length - 1]! : null
   for (const raft of rafts) {
     // (and what would lie on the button's ground is gone from the boss's fall)
     raft.sweptW = raft.wedges.map((w, n) => w.lip ? w.gone ?? Infinity : Math.min(w.gone ?? Infinity, (w.from ?? HOLES[w.hole]?.born ?? Infinity) < CUE.FIRE ? Math.min(sweptAt(w.x, w.y), thinnedAt(w.x, w.y, hash01(n, w.hole + 7, 530))) : Infinity, clearedAt(w.x - Math.cos(w.out) * Math.cos(w.tip) * w.long / 2, w.y - Math.sin(w.out) * Math.cos(w.tip) * w.long / 2, Math.max(w.long, w.wide) / 2), kneltAt(w.x, w.y, Math.max(w.long, w.wide) / 2, w.from ?? HOLES[w.hole]?.born ?? Infinity), w.hole >= 0 && HOLES[w.hole] ? kneltAt(HOLES[w.hole]!.x, HOLES[w.hole]!.y, HOLES[w.hole]!.r, HOLES[w.hole]!.born) : Infinity))
@@ -487,14 +493,32 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     raft.wedges.forEach((w, n) => {
       if (w.lip || (w.from ?? HOLES[w.hole]?.born ?? Infinity) >= CUE.FIRE || raft.sweptW![n]! <= CUE.ARMS) return
       const seen = slabCoversFrom(w.x, w.y, w.out, w.turn, w.long * Math.cos(w.tip), w.wide, w.long * Math.sin(w.tip), CUE.ARMS)
-      if (seen < Infinity) raft.sweptW![n] = Math.min(raft.sweptW![n]!, seen - 3, CUE.FIRE + Math.round(6 * hash01(n, w.hole + 7, 532)))
+      if (seen >= Infinity) return
+      const born = w.from ?? HOLES[w.hole]!.born
+      // (None switched off in place, the sheet critic on sheet 55: it leaves with the boss's fall, thrown outward from it, as a broken plate; one that the fall itself would raise there is not raised.)
+      const at = blast ? blast.born + Math.round(FALL_SPREAD * hash01(n, w.hole + 7, 532)) : -Infinity
+      const size = Math.max(w.long, w.wide)
+      const to = blast && born < blast.born - 2 ? stoneFlight({ hole: -1, born: at, x0: w.x, y0: w.y, x: w.x, y: w.y, size, flat: w.thick / size, air: 0, high: 0, spin: 0, turn: w.out + w.turn, pale: 0.5 + 0.5 * w.shade, slab: w.slab, plate: true }, at, n + 137 * (w.hole + 7), blast.x, blast.y, taken) : null
+      if (to) blown.push(to)
+      raft.sweptW![n] = to ? Math.min(raft.sweptW![n]!, at) : -Infinity
     })
     // (Round two under his feet: what he treads on lies flat from the frame his foot comes.)
     raft.trodW = raft.wedges.map((w) => plateTrod(w, w.from ?? HOLES[w.hole]?.born ?? Infinity))
     raft.trodL = raft.lumps.map((l) => pieceTrod(l))
     raft.sweptL = raft.lumps.map((l, n) => Math.min(l.gone ?? Infinity, l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 531))) : Infinity, clearedAt(l.x, l.y, l.size / 2), kneltAt(l.x, l.y, l.size / 2, l.born)))
+    // (The same for a stone of the older wreck that a lens of the finish would see on or by the words or the button.)
+    raft.lumps.forEach((l, n) => {
+      if (l.born >= CUE.FIRE || raft.sweptL![n]! <= CUE.ARMS) return
+      const seen = stoneCoversFrom(l.x, l.y, l.size, CUE.ARMS)
+      if (seen >= Infinity) return
+      const at = blast ? blast.born + Math.round(FALL_SPREAD * hash01(n, l.hole + 7, 533)) : -Infinity
+      const to = blast && l.born < blast.born - 2 ? stoneFlight(l, at, n + 131 * (l.hole + 7), blast.x, blast.y, taken) : null
+      if (to) blown.push(to)
+      raft.sweptL![n] = to ? Math.min(raft.sweptL![n]!, at) : -Infinity
+    })
     raft.sweptG = raft.glass.map((l, n) => Math.min(l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 532))) : Infinity, clearedAt(l.x, l.y, l.size / 2)))
   }
+  for (const l of blown) { const raft = rafts[l.slab]!; raft.lumps.push(l); raft.trodL!.push(pieceTrod(l)); raft.sweptL!.push(Math.min(sweptAt(l.x, l.y), clearedAt(l.x, l.y, l.size / 2), kneltAt(l.x, l.y, l.size / 2, l.born))) }
 
   // The burnt middle: where the boss comes down the floor round it is soot and cooled crust, laid over what glowed there; its edge runs out from the blow.
   const fallen = HOLES[HOLES.length - 1]
@@ -676,8 +700,8 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
           // The power-up's burst blows a chip that lies near the arrow outward.
           let lift = 0
           if (l.born < CUE.POWERUP && f > CUE.POWERUP) { const b = blownOut(l.x + PAGE.w / 2, PAGE.h / 2 - l.y, f, hash01(n, i, 77)); at.x += b.x - PAGE.w / 2 - l.x; at.y += PAGE.h / 2 - b.y - l.y; at.z += b.z; lift = b.z }
-          // (What the finishing beam throws breaks where it lands: only a small piece of it stays.)
-          const keeps = pieceKeeps(l, standsAt(raft.trodL![n]!, f)) * (l.hole < 0 && l.born >= CUE.FIRE && (f - l.born) / fps >= l.air ? Math.min(1, FURROW.rest / l.size) : 1)
+          // (What the finishing beam throws breaks where it lands: only a small piece of it stays. The same for an older piece the boss's fall throws off (breaks).)
+          const keeps = pieceKeeps(l, standsAt(raft.trodL![n]!, f)) * (l.hole < 0 && (l.born >= CUE.FIRE || l.breaks) && (f - l.born) / fps >= l.air ? Math.min(1, FURROW.rest / l.size) : 1)
           m4.compose(v.set(at.x, at.y, at.z * keeps), q.setFromEuler(e.set(at.turn * 0.7, at.turn * 1.3, at.turn)), sc.set(l.size, l.size * (0.65 + 0.35 * l.pale), l.size * l.flat).multiplyScalar((l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1) * keeps))
           // A piece of the spray is drawn out along its way: a streak as long as it goes in `streak` frames.
           if (l.streak) {
