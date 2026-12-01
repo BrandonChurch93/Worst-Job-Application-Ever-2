@@ -26,20 +26,20 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 402, 2026-12-01T15:55Z, Phase 5.
+Status 403, 2026-12-01T16:03Z, Phase 5.
 
-1. `out/stills/status/01-still-394-1.jpg`: The fight helper sheet C26b, three panels at real size in the dark room, film frames 9465, 9476 and 9489. On the first two the cracked white arrow reaches out a long black arm with an open hand and fingers; a small white star marks the hit beside the hand. On the third a limb with a glove reaches the star and two round fists stand before the card. No shell or other thing that he strikes is in the picture. A step, below the bar.
-2. `out/stills/status/02-still-394-2.jpg`: The camera helper sheet L, film frame 8450 in the dark room at the final setting. Left, as it stood: the lying arrow soft all over. Right, with the opening of the lens made smaller in its own row: a firm outline from the end of the stem to both barbs, the folds along his body readable. Below, the two whole frames small. The figure is still the older cream one without the melted look, and his tip touches the dark foot of the pillar. The mend is taken; the frame is below the bar.
+1. `out/stills/status/01-still-395-1.jpg`: The draft frame 10250 of the trial join b00a4721 from the wiring helper, from above by day. The Submit button is a full orange pill with a dark riveted rim and its white word whole; the words Click to submit stand whole above it. A scorched band of black cracked crust with orange veins runs round the button. The arrow stands at the left end of the button as a small white cracked head with two knots of black loops; no pose can be read. A black hole with a rope ring stands at the left edge and grey slabs crowd the corners. The button meets the bar; the frame is a step and below the bar.
+2. `out/stills/status/02-still-395-2.jpg`: Above, the critic cut of the same frame at real size: the orange button with its word whole and, left of it, the white cracked arrow with thick black rope limbs tied in knots. Below, your approved picture of the button left behind: the arrow stands small at the left end of a soft band of ash with ember dots and fine cracks, on thin even legs with shoes and with thin arms hanging down; thin smoke rises behind the small orange button. The button matches; the figure and the scorch do not. Below the bar.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-clock: phase 5, tick 632 at 2026-12-01T15:55:05Z, allowance: continuation 8
-time used in this phase: 33.12 h of its box of 12.00 h, of which 2.00 h is the reserve
-time used under the allowance in force: 33.12 h of 12.00 h allowed
-time used: 153.99 of 132.00 hours before the review
+clock: phase 5, tick 633 at 2026-12-01T16:03:47Z, allowance: continuation 8
+time used in this phase: 33.27 h of its box of 12.00 h, of which 2.00 h is the reserve
+time used under the allowance in force: 33.27 h of 12.00 h allowed
+time used: 154.14 of 132.00 hours before the review
 extra rounds: no
 half point: reached
 box end: reached
@@ -3896,6 +3896,19 @@ MAIL from the fight helper at 02:45Z (logged 2026-12-01T02:47:26Z, STATED by it)
 2026-12-01T15:53:10Z NEXT the view of C26b again in this block; then the note of it, the spec, the post of record 402 with the word of this reading, the shares and Status 394 by 9:05 AM MT.
 2026-12-01T15:55:01Z VIEW AGAIN fight sheet C26b (1440x760) in the block of 15:53:10Z: the details of the note of 15:44:47Z hold. On 9465 the star lies about 60 px left of the raised hand inside a grey puff; the hand on 9465 and 9476 is open with four fingers and a thumb; a large out-of-focus dark shape lit orange lies in the foreground at the foot of each panel and hides a part of his legs on 9476 and 9489. Note written in r9/NOTES-views.md; one.txt gets the sentence about the foreground shape back.
 2026-12-01T15:55:01Z MAIL READ critic digest 42: the bar is met on the trial join frame 10250 (face median (232,100,21), no smoke, limbs (14,14,14)); the left end of the face 12 under in red; not called good; its asks for a thicker forearm and three fingers are withdrawn after its view of the approved pose sheets (thin even tubes, four fingers and a thumb); no approved picture holds a fist on the button. two.txt, three.txt and next.txt of s394 are brought up to date in this command, then the spec and the post.
+
+2026-12-01T15:59:37Z THE READING, the 189th, at 15:57:08Z (8:57:08 AM MT): notes 002 to 011 read whole in one block of three calls, one plain sentence before it.
+2026-12-01T15:59:37Z CHECK: as seen from the shortened text, between the 189th shortening and this reading stood one block of six calls (a command that wrote two log lines and a view note, patched four record files, built the spec and posted record 402 with a reading word, then three shares and two words to helpers) and the text of Status 394, then a context block and a mail of the acting helper. The shortened text carries no reading before that block and does not carry the word that the post took. The post ended with every EXIT 0, so the word was live, which fits the word of the 188th reading inside its 15 minutes. Other view: the block was written from the full text before the cut reached me. Both views are reported.
+2026-12-01T15:59:37Z ON TIME OR LATE: LATE by one block of six steps and a status text as seen from the shortened text. Status 394 named the 187th and 188th shortenings and not the 189th; that is put right in Status 395.
+2026-12-01T15:59:37Z COUNTS, carried and STATED: certain 170 late readings (240 strict) in 75 cases with 134 steps or 136; at most 186 (256) in 91 cases with 198 or 203 steps; widest 290 in 195 cases; the 175th to 189th shortenings add one reading each to the strict count and one case each to the wider count with 6, 4 (5), 4, 3, 5, 7, 3 (4), 4, 3, 1, 8, 2, 8, 4 and 6 steps; nothing to the certain count; UNKNOWN eleven older shortenings with up to eleven more late readings and 45 more steps.
+2026-12-01T15:59:37Z DELIVERY: Status 394 went out between 15:55:11Z and 15:57:08Z (8:55:11 and 8:57:08 AM MT) against planned 15:59:31Z and promised by 16:05Z, on time. Record 402 is commit 4e583951 on agent/merge55 with HEAD equal to ORIGIN in the post output.
+2026-12-01T15:59:37Z MAIL READ: acting mail of 15:56Z, a correction of its own mail, all STATED: the streak the critic did not take is in src/cursor/stand/streak.ts from commit 5b3f3259 on film frames 9429 to 9435 and 9619 to 9636; line 96 of src/cursor/act/gold.ts is an older gold tail in the tree since 36444af3; it will switch the not taken streak off by one commit kept local and send id and lines; its disk met 141 MB free during a FINAL render, it deleted 1.6 GB of its own old frames and has 1817 MB free; the fist render runs about 21 minutes. Effects mail 50 and critic digest 43 came after record 402 was pushed and stood in the text of Status 394 only; they go into record 403.
+2026-12-01T15:59:37Z NEXT: word to acting (plan confirmed, push word after its id and lines); view of the trial join frame 10250; view of the critic cut beside the approved finish; s395 made from s394; Status 395 by 16:25Z (9:25 AM MT).
+2026-12-01T16:00:56Z VIEW the trial join frame 10250 (1400x788) at 15:59Z, note written in r9/NOTES-views.md: the button a full orange with its word whole and Click to submit whole, he a knot of loops with no pose; ruled a step, below the bar; the wreck merge may go into the thirteenth join once the suite is in and the streak-off commit is on top. Still 395-1 copied. s395 scripts and status/spec395.py made from s394 by replacement.
+2026-12-01T16:03:43Z VIEW the critic cut of the trial join frame 10250 above the approved button left behind (my composite, 960x874) at 16:01Z, note written in r9/NOTES-views.md: the button matches; on the build thick black rope limbs in knots, on the approved picture thin even limbs with hands and shoes, soft ash, embers and thin smoke. Still 395-2 copied.
+2026-12-01T16:03:43Z MAIL READ: camera mail of 15:59Z, all STATED: the focus mend is local commit a9dae8a9, one line in src/boss/film/shots.ts, not pushed; clean copy 292 passed and 1 failed, its join 350 passed and 1 failed, 8 of 8 pictures the same; the one red is its own pillar test that waits on my ruling; frame 8450 from the clean copy at FINAL; a new local join j20 with the acting, boss and wreck heads. Sound tick 9:00 AM MT.
+2026-12-01T16:03:43Z WORDS: to camera (a9dae8a9 stays local, no redraw for the count, two lines on the red test with the item 4 sheet, the follow-up of sheet L on its join j20); to acting (the standing figure of the approved button left behind is the measure after the blast).
+2026-12-01T16:03:43Z RECORD: the s395 texts are written from my two views, the mails and the shortened text in front of me; then the spec and the post of record 403. NEXT: shares and Status 395, due by 16:25Z (9:25 AM MT).
 
 ## Notes from Brandon
 
