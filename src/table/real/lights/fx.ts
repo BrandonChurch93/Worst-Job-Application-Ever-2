@@ -250,10 +250,11 @@ export function thrown(out: number, up: number, fall: number, bounce: number, st
 
 export const strikesIn = (ctx: RealContext, z: Zone): Shape[] => ctx.list.filter((s) => s.part === 'table-lights' && s.id.startsWith('fx.') && s.id !== HERO && s.v !== undefined && s.v.length >= 4 && zoneAt(s.y) === z.id).slice(-FX.strikes)
 
-export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
+export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number {
   posePinfx(group, z, ctx)
   const f = made.get(group)
-  if (!f) return
+  if (!f) return 0
+  let given = 0
   let sparks = 0
   let rings = 0
   let cores = 0
@@ -269,7 +270,10 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     eye.set(e[0], e[1], e[2])
     const lamp = h.v![5] ?? 0
     const far = Math.hypot(h.v![0]! - h.x, h.v![1]! - h.y, h.v![2]! - h.z0)
-    if (lamp > 0 && far > 0) ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
+    if (lamp > 0 && far > 0) {
+      given++
+      ctx.light({ x: h.x + ((h.v![0]! - h.x) / far) * LAMP.off * BALL, y: h.y + ((h.v![1]! - h.y) / far) * LAMP.off * BALL, z: h.z0 + ((h.v![2]! - h.z0) / far) * LAMP.off * BALL, colour: LAMP.colour as [number, number, number], power: LAMP.power * lamp, reach: LAMP.reach * BALL })
+    }
   }
   poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
@@ -309,6 +313,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
     if (age < FX.lightSeconds) {
       const k = 1 - age / FX.lightSeconds
+      given++
       ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : s.v![5] === 1 ? SPARK.glow : 1), reach: FX.lightReach * BALL })
     }
     const film = s.v![5] === 1
@@ -436,4 +441,5 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
   set(f.coins, coins, false)
   set(f.papers, papers, false)
   poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) })
+  return given
 }
