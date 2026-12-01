@@ -7,7 +7,7 @@ import { hash01 } from '../../core/random'
 import { KEEP, LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../clear'
 import { PAGE } from '../layout'
 import type { Puff } from './stuff'
-import { FINISH, arrowPasses, byFinish, finishPlace, finishSightOver, hidesFinish, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
+import { FINISH, arrowPasses, byFinish, coversFace, finishPlace, finishSightOver, hidesFinish, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
 import { lumpAt, lx, ly, slabOf, type Lump, type Wedge } from './plan'
 
 export const FURROW = {
@@ -41,6 +41,9 @@ export const FURROW = {
   front: { speed: 22, deep: 14 },
   // rest: what the finishing beam throws breaks where it lands (the Builder, 4:44 PM MT: the ground round the cut a pale floor, not a grey heap): the largest piece left of it, px.
   rest: 20,
+  // face: px kept free round the Submit button's box and the words' box as every lens of the finish sees them, by every thrown piece on every frame of its flight and at rest while the beam burns.
+  // (20: the slab a piece rides on is itself heaved some px, and that is not in the piece's own height.)
+  face: 20,
   // (The Builder, 2:56 and 3:46 PM MT: a bright torn lip that runs ahead of the beam's head; the lip glows white-blue at the head as it travels.) The floor tears open `lead` frames before the head's front is there;
   // the lips glow from the tear back to `long` px behind the head.
   // The lip the lenses see is the one at the beam's skin, where the tube meets the floor (the trough's own lips lie under the beam's body): short torn pieces of white-blue light on the floor on both sides,
@@ -139,7 +142,7 @@ export const FURROW = {
   // near: px along the channel the low side lens sees; every: px between two births on one edge, there and farther on; small, mid, big: px; share: of small among the others; bigEvery: one large one in so many on the lens's lip (farBig: on the other lip);
   // over: px those of the lip away from the lens rise: over the top of the beam's light, where that lens sees them against the dark room (MEASURED at 9910: the floor beyond the beam lies behind its light); out: px they land beyond the edge;
   // on: px along the beam; high: px; air: seconds (40 frames at most; lensAir: on the lip toward the finish's low lens, shorter, so that each is down before the lens that follows looks across that lip at the arrow); thin: thickness as a share of the size; hot: seconds the cut rim glows; ends: frames after it lands in which it breaks up and is gone; pad: px kept free round every line of sight.
-  rip: { from: 176, to: 1290, near: 640, every: [7, 19], far: [40, 110], small: [9, 19], mid: [22, 38], big: [50, 84], bigEvery: 3, farBig: 6, over: [120, 250], ends: 4, bigOut: [20, 190, 45, 230, 150, 270, 70, 310], share: [0.68], out: [36, 170], on: [-20, 90], high: [30, 125], air: [0.36, 0.64], lensAir: [0.24, 0.46], thin: [0.12, 0.28], hot: 0.16, late: 2, pad: 16, button: 20 },
+  rip: { from: 176, to: 1290, near: 640, every: [7, 19], far: [40, 110], small: [9, 19], mid: [22, 38], big: [50, 84], bigEvery: 3, farBig: 6, over: [120, 250], ends: 4, bigOut: [20, 190, 45, 230, 150, 270, 70, 310], share: [0.68], out: [36, 170], on: [-20, 90], high: [30, 125], air: [0.36, 0.64], lensAir: [0.24, 0.46], thin: [0.12, 0.28], bigThin: [0.2, 0.3], notch: { wide: 1.05, deep: 0.8, cool: 1.6, button: 70 }, hot: 0.16, late: 2, pad: 16, button: 20 },
 } as const
 
 // The share of what the near stretch throws that goes to the side away from the finish's low lens (it stands north of the beam; side -1 is south).
@@ -427,6 +430,21 @@ export function offBarrel(px: number, py: number): number {
   return Math.hypot(px - B.x - vx * t, py - B.y - vy * t) - B.half
 }
 let lifts: Wedge[] | null = null
+// The first film frame at which a raised slab (hinged at (x, y) in the arena's frame, its raised edge `high` px over the floor on the side opposite `out`), from the frame it tips to the end of
+// the beam's light, stands on the button's box or the words' box as the finish's lens sees them, or within FURROW.face px of either. Infinity: never. (Looked at every third frame.)
+const SKEW = 1.56
+// (and a piece of the spray is drawn out along its way: about this many px for each frame of its `streak`)
+const STREAK = 8
+export function slabCoversFrom(x: number, y: number, out: number, turn: number, flat: number, wide: number, high: number, from: number): number {
+  const ox = Math.cos(out), oy = Math.sin(out), c2 = Math.cos(out + turn), s2 = Math.sin(out + turn)
+  for (let f = Math.max(from, CUE.ARMS); f <= CUE.GONE + 24; f += 3) for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) {
+    // (SKEW: a plate's own ragged outline in its shader reaches at most this many times its half size from its middle.)
+    const px = x - ox * flat / 2 + (c2 * flat * u - s2 * wide * v) * SKEW + PAGE.w / 2, py = PAGE.h / 2 - (y - oy * flat / 2 + (s2 * flat * u + c2 * wide * v) * SKEW)
+    if (coversFace(px, py, high * (0.5 - u), 0, f, FURROW.face)) return f
+  }
+  return Infinity
+}
+const slabCovers = (x: number, y: number, out: number, turn: number, flat: number, wide: number, high: number, from: number): boolean => slabCoversFrom(x, y, out, turn, flat, wide, high, from) < Infinity
 export function furrowLifts(): readonly Wedge[] {
   if (lifts) return lifts
   const L = FURROW.lift, out: Wedge[] = []
@@ -483,6 +501,8 @@ export function furrowLifts(): readonly Wedge[] {
           sight = Math.min(sight, finishSightOver(px, py, L.spare, from))
         }
         if (!free) continue place
+        // (The sheet critic, sheet 53: no lip slab on or by the words or the button as any lens of the finish sees them. Tried lower, then farther back.)
+        if (slabCovers(x, y, Math.atan2(oy, ox), turn, flat, wide, high, from)) continue place
         // (The Builder, 1:28 PM MT: inside the kept ground of the button a slab of the lips stands no higher than the arena helper's LIP.high.)
         if (high > sight - FURROW.rim.under || (nearKeep(mx, my).d < KEEP.clear + half && high > LIP.high)) continue
         // (The Builder, 5:41 PM MT: nothing lies across the walking arrow.) North of his walk a slab is taken by the beam's last burst, as the rim's slabs are.
@@ -562,10 +582,16 @@ export function furrowEdge(): readonly Wedge[] {
 // The pieces the slow front tears from the two edges of the light (FURROW.rip): thin plates of the floor, each born on the edge the frame the front passes it, thrown outward and a little on along the beam, down within 40 frames.
 // It breaks up where it lands and is gone `ends` frames after: nothing of it stays on the floor (the Builder, 1:49 AM MT: keep cutting loose pieces; none lies in the kept ground, by the words or under the barrel).
 let rips: Lump[] | null = null
+// The place a large thrown plate leaves (the Builder and the sheet critic, 5:30 AM MT: "the place they leave seen torn open on a later frame"): a ragged bite out of the lip, dark, its bed hot for a while.
+// (x, y): the middle of the bite's mouth on the lip, arena frame; (ox, oy): outward from the beam's line; (tx, ty): along it.
+export interface Notch { x: number; y: number; ox: number; oy: number; tx: number; ty: number; size: number; born: number; slab: number; seed: number }
+let notches: Notch[] = []
+export function furrowNotches(): readonly Notch[] { furrowRip(); return notches }
 export function furrowRip(): readonly Lump[] {
   if (rips) return rips
   const R = FURROW.rip, out: Lump[] = []
   rips = out
+  notches = []
   const all = [...furrow(), ...furrowUnder()].sort((p, q) => p.d - q.d)
   if (!all.length || !furrowFar().length) return out
   const at = (d: number): Rut => all.reduce((best, s) => (Math.abs(s.d - d) < Math.abs(best.d - d) ? s : best), all[0]!)
@@ -581,16 +607,18 @@ export function furrowRip(): readonly Lump[] {
       // (A few large ones near the lens and many small: the large only where the finish's low lens sees, most on the lip toward it.)
       const u = h(id, 613), lens = side * s.ny > 0 && here < R.near
       const size = here < R.near && n % (lens ? R.bigEvery : R.farBig) === 2 ? span(R.big, h(id, 614)) : u < R.share[0] ? span(R.small, h(id, 614)) : span(R.mid, h(id, 614))
-      const air = Math.min((40 - R.ends) / 60, span(side * s.ny > 0 ? R.lensAir : R.air, h(id, 615))), thin = span(R.thin, h(id, 616)), high = side * s.ny > 0 ? span(R.high, h(id, 617)) * (size > R.mid[1] ? 0.6 : 1) : span(R.over, h(id, 617))
+      const air = Math.min((40 - R.ends) / 60, span(side * s.ny > 0 ? R.lensAir : R.air, h(id, 615))), thin = size > R.mid[1] ? span(R.bigThin, h(id, 616)) : span(R.thin, h(id, 616)), high = side * s.ny > 0 ? span(R.high, h(id, 617)) * (size > R.mid[1] ? 0.6 : 1) : span(R.over, h(id, 617))
       // (A large one leaves the floor just outside the light, whole.)
       const big = size > R.mid[1], start = s.beam + 2 + 8 * h(id, 618) + (big ? size * 0.35 : 0)
       const x0 = s.x + s.tx * (here - s.d) + side * s.nx * start, y0 = s.y + s.ty * (here - s.d) + side * s.ny * start
       if (offButton(x0 + PAGE.w / 2, PAGE.h / 2 - y0) < R.button + size / 2) continue
-      place: for (let k = 0; k < 8; k++) {
-        // (A large one: short, or far, over the place the boss's barrel comes to lie.)
-        const far = big ? R.bigOut[k]! + 20 * h(id, 620 + k) : span(R.out, h(id, 620 + k)) * [1, 0.6, 1.3, 0.4, 0.8, 1.6, 0.5, 1.1][k]! + size / 2, on = span(R.on, h(id, 630 + k))
+      place: for (let k = 0; k < (big ? 32 : 8); k++) {
+        // (A large one: short, or far, over the place the boss's barrel comes to lie; it is given more tries, the later ones farther along the beam's way.)
+        const far = big ? R.bigOut[k % 8]! + 20 * h(id, 620 + k) : span(R.out, h(id, 620 + k)) * [1, 0.6, 1.3, 0.4, 0.8, 1.6, 0.5, 1.1][k]! + size / 2, on = span(R.on, h(id, 630 + k)) + (k >= 24 ? -70 : k >= 16 ? 130 : k >= 8 ? 60 : 0)
         const x = x0 + side * s.nx * far + s.tx * on, y = y0 + side * s.ny * far + s.ty * on, px = x + PAGE.w / 2, py = PAGE.h / 2 - y
         if (px < size / 2 + 6 || px > PAGE.w - size / 2 - 6 || py < size / 2 + 6 || py > PAGE.h - size / 2 - 6 || slabOf(px, py) < 0) continue
+        // (What comes down inside the button's kept round is taken away with the boss's fall, clearedAt: such a plate was never seen. It lands outside that round.)
+        if (clearedAt(x, y, size / 2) < Infinity) continue
         const l: Lump = { hole: -1, born, x0, y0, x, y, size, flat: thin, air, high, spin: 2.5 + 6 * h(id, 640), turn: 6.283 * h(id, 641), pale: 0.2 + 0.8 * h(id, 642), slab: slabOf(px, py), plate: true, torn: true, ends: born + Math.ceil(air * 60) + R.ends }
         // (Every frame of its flight: clear of the button's box on the page, and not in front of the button, the words, his hands or the arrow from the film's lens.)
         for (let f = born; f <= born + Math.ceil(air * 60) + 1; f++) {
@@ -599,7 +627,18 @@ export function furrowRip(): readonly Lump[] {
           // (Nothing flying within 70 px of the ground line from the low lens to the arrow. At rest it is a broken bit no larger than FURROW.rest, lower than the finish's limit.)
           if (inFinishSight(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, size / 2, f, f)) continue place
         }
+        if (crossesFinish(l)) continue place
         out.push(l)
+        // The bite it leaves in the lip: only where a mark may lie (70 px off the button's outline, the Builder 1:28 PM MT; off the walk, the words, the place of the finish and the arrow).
+        if (big) {
+          const N = R.notch, mx = x0 - side * s.nx * (start - s.beam), my = y0 - side * s.ny * (start - s.beam)
+          let free = slabOf(x0 + PAGE.w / 2, PAGE.h / 2 - y0) >= 0
+          for (const u of [-0.5, 0, 0.5]) for (const v of [0, 0.5, 1]) {
+            const qx = mx + s.tx * size * N.wide * u + side * s.nx * size * N.deep * v + PAGE.w / 2, qy = PAGE.h / 2 - (my + s.ty * size * N.wide * u + side * s.ny * size * N.deep * v)
+            if (offButton(qx, qy) < N.button || offWalk(qx, qy) < LIP.walk / 2 + 1 || offWords(qx, qy) < FURROW.lift.words + 1 || byFinish(qx, qy, 4) || nearArrow(qx, qy, born, 8)) free = false
+          }
+          if (free) notches.push({ x: mx, y: my, ox: side * s.nx, oy: side * s.ny, tx: s.tx, ty: s.ty, size, born, slab: slabOf(x0 + PAGE.w / 2, PAGE.h / 2 - y0), seed: id })
+        }
         break
       }
     }
@@ -626,6 +665,20 @@ export function onCut(x: number, y: number, half: number): boolean {
   for (const s of [...furrow(), ...furrowUnder()]) if (Math.hypot(x - s.x, y - s.y) < s.half + half) return true
   return false
 }
+// (The sheet critic on sheets 52 and 53.) Does a thrown piece, on any frame of its flight, come between the finish's lens and the button, the words, his hands, the ball of light or the arrow,
+// or within FURROW.face px of the button's box or the words' box as that lens sees them? And at rest, while the beam burns and the lens climbs: on or by those two boxes?
+export function crossesFinish(l: Lump): boolean {
+  // (wide: a plate's ragged outline reaches farther than its half size, SKEW; every piece is measured as a plate.)
+  const land = l.born + Math.ceil(l.air * 60) + 1, half = l.size / 2, wide = half * SKEW + (l.streak ? STREAK * l.streak : 0)
+  for (let f = l.born; f <= land; f++) {
+    const p = lumpAt(l, (f - l.born) / 60), px = p.x + PAGE.w / 2, py = PAGE.h / 2 - p.y
+    if (hidesFinish(px, py, p.z, half, f) || coversFace(px, py, p.z, wide, f, FURROW.face)) return true
+  }
+  if (l.gone !== undefined) return false
+  const r = lumpAt(l, l.air)
+  for (let f = land + 1; f <= CUE.GONE + 24; f += 2) if (coversFace(r.x + PAGE.w / 2, PAGE.h / 2 - r.y, r.z, wide, f, FURROW.face)) return true
+  return false
+}
 function thrown(seed: number, from: { x: number; y: number }, s: Rut, side: number, born: number, size: number, far: number, high: number, air: number, flat: number, pale: number, swap = true, forward = 0): Lump | null {
   // While the low lens looks, everything is thrown to the side away from it: nothing flies between the lens and the beam.
   const away = awayAt(s, born) || awayAt(s, born + Math.ceil(air * 60))
@@ -642,7 +695,9 @@ function thrown(seed: number, from: { x: number; y: number }, s: Rut, side: numb
     const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
     // (The Builder: thrown slabs keep off the box the boss's barrel lies in at the end.)
     if (!furrowFree(px, py, born, size / 2) || onCut(x, y, Math.min(size, FURROW.rest) / 2) || offBarrel(px, py) < size / 2 || sighted(from.x, from.y, x, y, born, air, size, flat)) { if (swap) side = -side; continue }
-    return { hole: -1, born, x0: from.x, y0: from.y, x, y, size, flat, air, high, spin: 3 + 9 * h(seed, 31), turn: 6.283 * h(seed, 32), pale, slab: slabOf(px, py) }
+    const l: Lump = { hole: -1, born, x0: from.x, y0: from.y, x, y, size, flat, air, high, spin: 3 + 9 * h(seed, 31), turn: 6.283 * h(seed, 32), pale, slab: slabOf(px, py) }
+    if (crossesFinish(l)) { if (swap) side = -side; continue }
+    return l
   }
   return null
 }
@@ -765,7 +820,9 @@ export function furrowStream(): Lump[] {
         seen = inFinishSight(px, py, size / 2, f, gone) || Math.hypot(px - KEEP.button.x, py - KEEP.button.y) < KEEP.clear + size / 2
       }
       if (seen) continue
-      out.push({ hole: -1, born: f, x0, y0, x, y, size, flat: 0.2 + 0.2 * h(id, 8), air, high: span(T.high, h(id, 9)), spin: 2 + 6 * h(id, 10), turn: 6.283 * h(id, 11), pale: 0.5 + 0.5 * h(id, 12), slab, gone, ...(close.length ? { streak: 1.4 } : {}) })
+      const l: Lump = { hole: -1, born: f, x0, y0, x, y, size, flat: 0.2 + 0.2 * h(id, 8), air, high: span(T.high, h(id, 9)), spin: 2 + 6 * h(id, 10), turn: 6.283 * h(id, 11), pale: 0.5 + 0.5 * h(id, 12), slab, gone, ...(close.length ? { streak: 1.4 } : {}) }
+      if (crossesFinish(l)) continue
+      out.push(l)
       break
       }
     }
@@ -811,7 +868,9 @@ export function furrowGrit(): Lump[] {
         seen = inFinishSight(px, py, size / 2, f, gone) || byFinish(px, py, size / 2) || Math.hypot(px - KEEP.button.x, py - KEEP.button.y) < KEEP.clear + size / 2
       }
       if (seen) continue
-      out.push({ hole: -1, born: f, x0, y0, x, y, size, flat: 0.45 + 0.45 * h(id, 8), air, high: span(G.high, h(id, 9)), spin: 6 + 14 * h(id, 10), turn: 6.283 * h(id, 11), pale: 0.6 + 0.4 * h(id, 12), slab, gone, streak: G.streak })
+      const l: Lump = { hole: -1, born: f, x0, y0, x, y, size, flat: 0.45 + 0.45 * h(id, 8), air, high: span(G.high, h(id, 9)), spin: 6 + 14 * h(id, 10), turn: 6.283 * h(id, 11), pale: 0.6 + 0.4 * h(id, 12), slab, gone, streak: G.streak }
+      if (crossesFinish(l)) continue
+      out.push(l)
     }
   }
   return out
@@ -828,8 +887,13 @@ export function furrowBurstLumps(): Lump[] {
   furrowBursts().forEach((b, i) => {
     for (let j = 0; j < B.pieces; j++) {
       const id = 3000 + i * 40 + j, side = j % 2 ? 1 : -1
-      const l = thrown(id, { x: b.at.x, y: b.at.y }, b.at, side, b.frame, span(B.size, h(id, 61) ** 1.3), span(B.out, h(id, 62)), span(B.high, h(id, 63)), span(B.air, h(id, 64)), 0.4 + 0.5 * h(id, 65), 0.2 + 0.8 * h(id, 66))
-      if (l) out.push(l)
+      // (The sheet critic, sheets 52 and 53: no chunk of a burst between the finish's lens and the button, its word or the words above. One that would fly there is thrown again:
+      // another way, then lower and shorter, so that the burst keeps its pieces.)
+      for (let t = 0; t < 8; t++) {
+        const s = id + t * 400, low = [1, 1, 0.7, 0.7, 0.45, 0.45, 0.25, 0.25][t]!
+        const l = thrown(s, { x: b.at.x, y: b.at.y }, b.at, t % 2 ? -side : side, b.frame, span(B.size, h(s, 61) ** 1.3), span(B.out, h(s, 62)), span(B.high, h(s, 63)) * low, span(B.air, h(s, 64)) * (0.5 + 0.5 * low), 0.4 + 0.5 * h(s, 65), 0.2 + 0.8 * h(s, 66))
+        if (l) { out.push(l); break }
+      }
     }
   })
   return out
@@ -893,7 +957,8 @@ export function furrowSlag(): Lump[] {
     const far = s.half * (FURROW.shoulder * lipAt(i, side) + 0.04 + 0.34 * h(i, 83))
     const x = s.x + side * s.nx * far, y = s.y + side * s.ny * far
     if (!furrowFree(x + PAGE.w / 2, PAGE.h / 2 - y, s.born, size / 2)) return
-    out.push({ hole: -1, born: s.born + 2, x0: s.x, y0: s.y, x, y, size, flat: 0.45 + 0.5 * h(i, 84), air: 0.2, high: 20, spin: 3, turn: 6.283 * h(i, 85), pale: h(i, 186) < 0.45 ? 0 : 0.3 + 0.7 * h(i, 187), slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y) })
+    const l: Lump = { hole: -1, born: s.born + 2, x0: s.x, y0: s.y, x, y, size, flat: 0.45 + 0.5 * h(i, 84), air: 0.2, high: 20, spin: 3, turn: 6.283 * h(i, 85), pale: h(i, 186) < 0.45 ? 0 : 0.3 + 0.7 * h(i, 187), slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y) }
+    if (!crossesFinish(l)) out.push(l)
   })
   return out
 }
@@ -921,7 +986,9 @@ export function furrowLiftRubble(): Lump[] {
       if (sighted(x0, y0, x, y, born, air, size, lie)) continue
       const gone = w.gone ?? (behindWalk(px, py, half) ? BREAKS[BREAKS.length - 1]! + Math.round(6 * h(id, 99)) : undefined)
       if (gone !== undefined && born > gone - 8) continue
-      out.push({ hole: -1, born, x0, y0, x, y, size, flat: lie, air, high: 8 + 20 * h(id, 100), spin: 3, turn: 6.283 * h(id, 101), pale: 0.3 + 0.6 * h(id, 102), slab: slabOf(px, py), ...(gone !== undefined ? { gone } : {}) })
+      const l: Lump = { hole: -1, born, x0, y0, x, y, size, flat: lie, air, high: 8 + 20 * h(id, 100), spin: 3, turn: 6.283 * h(id, 101), pale: 0.3 + 0.6 * h(id, 102), slab: slabOf(px, py) }
+      if (crossesFinish(l)) continue
+      out.push({ ...l, ...(gone !== undefined ? { gone } : {}) })
     }
   }
   return out
@@ -938,7 +1005,8 @@ export function furrowCrumbs(): Lump[] {
       const x = s.x + s.nx * across + s.tx * along, y = s.y + s.ny * across + s.ty * along
       const px = x + PAGE.w / 2, py = PAGE.h / 2 - y, size = span(C.size, h(id, 3) ** 1.7)
       if (slabOf(px, py) < 0 || offButton(px, py) < C.button + size / 2 || nearArrow(px, py, s.born, size / 2) || byFinish(px, py, size / 2)) continue
-      out.push({ hole: -1, born: s.born + 2 + Math.round(6 * h(id, 4)), x0: s.x, y0: s.y, x, y, size, flat: 0.4 + 0.4 * h(id, 5), air: 0.25 + 0.3 * h(id, 6), high: 14 + 30 * h(id, 7), spin: 4, turn: 6.283 * h(id, 8), pale: 0.35 + 0.65 * h(id, 9), slab: slabOf(px, py) })
+      const l: Lump = { hole: -1, born: s.born + 2 + Math.round(6 * h(id, 4)), x0: s.x, y0: s.y, x, y, size, flat: 0.4 + 0.4 * h(id, 5), air: 0.25 + 0.3 * h(id, 6), high: 14 + 30 * h(id, 7), spin: 4, turn: 6.283 * h(id, 8), pale: 0.35 + 0.65 * h(id, 9), slab: slabOf(px, py) }
+      if (!crossesFinish(l)) out.push(l)
     }
   })
   return out

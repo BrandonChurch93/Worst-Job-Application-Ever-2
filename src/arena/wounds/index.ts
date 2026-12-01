@@ -23,8 +23,8 @@ import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands, paneFlat } from './stands'
 import { pillarCuts, stumpRubble } from './cuts'
 import { finishBeamAt } from '../../boss/film/beam'
-import { FURROW, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowEdge, furrowRip, TORN_MARK, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
-import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
+import { FURROW, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowEdge, furrowRip, slabCoversFrom, furrowNotches, TORN_MARK, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
+import { ARROW, arrowHalts, blownOut, byFinish, finishEyeAt, nearArrow } from './arrow'
 import { HEAVE, heaveRocks, heaveSlabs } from './heave'
 import { seamLight, seamWay } from './seam'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
@@ -44,7 +44,11 @@ const ASH = [0.95, 0.9, 0.8] as const
 // Things that give no light keep at least this much of their colour in the dark room, so a hole stays darker than the dark floor and is still a hole.
 const NIGHT = 0.12
 
-interface Raft { group: THREE.Group; holes: Corners; cut: Corners; plough: Corners; marks: Corners; glow: Corners; wedges: Wedge[]; lumps: Lump[]; sweptW?: number[]; sweptL?: number[]; trodW?: number[]; trodL?: number[]; sweptG?: number[]; puffs: Puff[]; boxes?: THREE.InstancedMesh; stones?: THREE.InstancedMesh; slabs?: THREE.InstancedMesh; glass: Lump[]; panes?: THREE.InstancedMesh }
+// The twin meshes of what the finishing beam tears up (see pieceOver): their place in the drawing order, after the beam's sheet (the boss helper's fx.ts gives it 12) and before its tongues (46);
+// the height of the lens from which every piece counts as in front of the light, px; how far from the beam's line a low lens must stand for its side to count, px;
+// the height over the floor from which a piece of the far lip is seen over the beam's light through a low lens, px.
+export const OVER_BEAM = 12.5, OVER_HIGH = 600, OVER_CLEAR = 93, OVER_TOP = 85
+interface Raft { group: THREE.Group; holes: Corners; cut: Corners; plough: Corners; marks: Corners; glow: Corners; wedges: Wedge[]; lumps: Lump[]; sweptW?: number[]; sweptL?: number[]; trodW?: number[]; trodL?: number[]; sweptG?: number[]; puffs: Puff[]; boxes?: THREE.InstancedMesh; stones?: THREE.InstancedMesh; slabs?: THREE.InstancedMesh; boxesOver?: THREE.InstancedMesh; slabsOver?: THREE.InstancedMesh; glass: Lump[]; panes?: THREE.InstancedMesh }
 
 const h = (a: number, b: number, c: number): number => hash01(a, b, c)
 
@@ -500,6 +504,17 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       const rows = [-6, flat * 0.5, flat + 22].map((u, k) => [at(u, -hw * 1.04, 0), at(u, -hw * 0.7, [0.9, 0.96, 0.9][k]!), at(u, hw * 0.7, [0.9, 0.96, 0.9][k]!), at(u, hw * 1.04, 0)])
       for (let k = 0; k < 2; k++) for (let j = 0; j < 3; j++) marks.quad(rows[k]![j]!, rows[k]![j + 1]!, rows[k + 1]![j]!, rows[k + 1]![j + 1]!)
     }
+    // Where a large plate was thrown from, the lip is bitten out (FURROW.rip.notch): a ragged dark hollow from the frame the plate leaves, its far edge a broken line that is hot at first and cools.
+    for (const n of furrowNotches()) {
+      const N = F.rip.notch, w = n.size * N.wide, deep = n.size * N.deep, life = [n.born, -1, 0, 0]
+      const at = (u: number, v: number, a: number): number => marks.add(n.x + n.tx * w * u + n.ox * deep * v, n.y + n.ty * w * u + n.oy * deep * v, 0.33, { aCol: [...SOOT, a], aLife: life })
+      // (Its outline: five places along the lip, each reaching its own depth, deepest off the middle; no two bites alike.)
+      const us = [-0.5, -0.28, -0.04, 0.24, 0.5], reach = us.map((_, k) => [0.18, 0.62, 1, 0.74, 0.14][k]! * (0.7 + 0.3 * h(n.seed, 10 + k, 545)))
+      const skew = h(n.seed, 1, 545) < 0.5 ? 1 : -1, rows = [-0.12, 0.45, 1, 1.18].map((v, r) => us.map((u, k) => at(u * skew + 0.06 * (h(n.seed, 20 + k + 8 * r, 545) - 0.5), v * reach[k]!, [0.9, 0.97, 0.94, 0][r]!)))
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) marks.quad(rows[r]![k]!, rows[r]![k + 1]!, rows[r + 1]![k]!, rows[r + 1]![k + 1]!)
+      const raft = rafts[n.slab]
+      if (raft) crack(raft, { pts: us.map((u, k) => ({ x: n.x + n.tx * w * u * skew + n.ox * deep * reach[k]!, y: n.y + n.ty * w * u * skew + n.oy * deep * reach[k]!, w: [1.2, 3, 4.2, 3.2, 1.2][k]! })), born: n.born, hot: 1, cool: N.cool, kept: 0, glow: 0 })
+    }
     for (const l of [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowStream(), ...furrowGrit(), ...furrowBurstLumps(), ...furrowSlag(), ...furrowCrumbs(), ...furrowLiftRubble(), ...furrowRip()]) rafts[l.slab]!.lumps.push(l)
     for (const l of furrowGlass()) rafts[l.slab]!.glass.push(l)
     for (const p of furrowPuffs()) rafts[p.slab]!.puffs.push(p.puff)
@@ -508,6 +523,13 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   for (const raft of rafts) {
     // (and what would lie on the button's ground is gone from the boss's fall)
     raft.sweptW = raft.wedges.map((w, n) => w.lip ? w.gone ?? Infinity : Math.min(w.gone ?? Infinity, (w.from ?? HOLES[w.hole]?.born ?? Infinity) < CUE.FIRE ? Math.min(sweptAt(w.x, w.y), thinnedAt(w.x, w.y, hash01(n, w.hole + 7, 530))) : Infinity, clearedAt(w.x - Math.cos(w.out) * Math.cos(w.tip) * w.long / 2, w.y - Math.sin(w.out) * Math.cos(w.tip) * w.long / 2, Math.max(w.long, w.wide) / 2), kneltAt(w.x, w.y, Math.max(w.long, w.wide) / 2, w.from ?? HOLES[w.hole]?.born ?? Infinity), w.hole >= 0 && HOLES[w.hole] ? kneltAt(HOLES[w.hole]!.x, HOLES[w.hole]!.y, HOLES[w.hole]!.r, HOLES[w.hole]!.born) : Infinity))
+    // (The sheet critic, sheet 53: nothing on or by the words Click to submit or the Submit button through any lens of the finish.) A raised plate of the older wreck that a lens of the
+    // finish would see standing on or by them is taken by the blast as the beam fires, or just before the first frame it would be seen so.
+    raft.wedges.forEach((w, n) => {
+      if (w.lip || (w.from ?? HOLES[w.hole]?.born ?? Infinity) >= CUE.FIRE || raft.sweptW![n]! <= CUE.ARMS) return
+      const seen = slabCoversFrom(w.x, w.y, w.out, w.turn, w.long * Math.cos(w.tip), w.wide, w.long * Math.sin(w.tip), CUE.ARMS)
+      if (seen < Infinity) raft.sweptW![n] = Math.min(raft.sweptW![n]!, seen - 3, CUE.FIRE + Math.round(6 * hash01(n, w.hole + 7, 532)))
+    })
     // (Round two under his feet: what he treads on lies flat from the frame his foot comes.)
     raft.trodW = raft.wedges.map((w) => plateTrod(w, w.from ?? HOLES[w.hole]?.born ?? Infinity))
     raft.trodL = raft.lumps.map((l) => pieceTrod(l))
@@ -542,6 +564,20 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   const lit = keep(capped(beamLit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.8, metalness: 0, specularIntensity: 0.25, flatShading: true })), undefined, UNDER.strength * 0.3)), false, false))
   const box = keep(pieceGeometry())
   const piece = keep(capped(pieceStuff(KEY), false, false))
+  // (The sheet critic on sheet 49, the Builder's word of 5:30 AM MT, December 1: the thrown plates were see-through, the beam showed through their faces. Measured in the boss helper's fx.ts: the beam's sheet
+  // is drawn without a depth test, after everything solid, so it lay over every piece in front of it.) The same stuff once more, drawn after the beam's sheet (OVER_BEAM) and before its tongues, with the
+  // depth kept and written as before: what the finishing beam tears up on the lens's side of it is moved into meshes of this stuff while the beam burns, and so stands dark and whole in front of the light.
+  const pieceOver = keep(capped(pieceStuff(KEY), false, false))
+  pieceOver.transparent = true
+  pieceOver.depthWrite = true
+  const overTwin = (m: THREE.InstancedMesh): THREE.InstancedMesh => {
+    const t = new THREE.InstancedMesh(m.geometry, pieceOver, m.count), gone = new THREE.Matrix4().makeScale(0, 0, 0)
+    for (let i = 0; i < m.count; i++) t.setMatrixAt(i, gone)
+    t.instanceColor = m.instanceColor
+    t.castShadow = true
+    t.receiveShadow = true
+    return order(t, OVER_BEAM)
+  }
   const puff = keep(puffStuff())
   const stone = keep(lumpGeometry(seed))
   const paneGeo = keep(paneFlat())
@@ -574,6 +610,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       m.frustumCulled = false
       raft.boxes = m
       raft.group.add(m)
+      if (raft.wedges.some((w) => (w.from ?? HOLES[w.hole]?.born ?? 0) >= CUE.FIRE)) { raft.boxesOver = overTwin(m); raft.group.add(raft.boxesOver) }
     }
     // No smoke or dust of the wreck over a resting arrow: smoke keeps rising for good, dust is gone in a second and a half.
     // And no smoke of it within the reach of the place the arrow stands for the finish: smoke stands high.
@@ -606,6 +643,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
         s.frustumCulled = false
         raft.slabs = s
         raft.group.add(s)
+        if (raft.lumps.some((l) => (l.plate || l.chunk) && l.born >= CUE.FIRE)) { raft.slabsOver = overTwin(s); raft.group.add(raft.slabsOver) }
       }
     }
     if (raft.glass.length) {
@@ -621,6 +659,31 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   const m4 = new THREE.Matrix4(), ux = new THREE.Vector3(), uy = new THREE.Vector3(), uz = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3()
   const none = new THREE.Matrix4().makeScale(0, 0, 0)
   const way = new THREE.Vector3(), ALONG = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 0, 1), roll = new THREE.Quaternion()
+
+  // Which pieces stand in front of the finishing beam's light at this frame, as the film's lens sees it (finishEyeAt): from above, all of them; through a low lens, those on the lens's side of the beam's
+  // line, when the lens itself stands clear of the beam (OVER_CLEAR px from its line). Only while the beam burns. Such a piece is moved from its solid mesh into the twin drawn after the beam's sheet.
+  const overAt = { frame: -1, on: false, all: false, side: 0 }
+  const overBeam = (from: THREE.InstancedMesh, twin: THREE.InstancedMesh, n: number, ofBeam: boolean, f: number): void => {
+    if (overAt.frame !== f) {
+      const eye = f >= CUE.FIRE && f <= beamEnd() ? finishEyeAt(f) : null, b = now.blast.value
+      overAt.frame = f
+      overAt.on = !!eye
+      if (eye) {
+        const dx = b.z - b.x, dy = b.w - b.y, long = Math.hypot(dx, dy) || 1
+        const off = (dx * (PAGE.h / 2 - eye.y - b.y) - dy * (eye.x - PAGE.w / 2 - b.x)) / long
+        overAt.all = eye.z >= OVER_HIGH
+        overAt.side = Math.abs(off) >= OVER_CLEAR ? Math.sign(off) : 0
+      }
+    }
+    if (!ofBeam || !overAt.on) { twin.setMatrixAt(n, none); return }
+    from.getMatrixAt(n, m4)
+    const b = now.blast.value, el = m4.elements
+    // (A piece of the lip away from the lens that has risen over the top of the beam's light, OVER_TOP px, is seen against the dark room: the light's wide glow lay over it as a veil.)
+    const near = overAt.all || (overAt.side !== 0 && (Math.sign((b.z - b.x) * (el[13]! - b.y) - (b.w - b.y) * (el[12]! - b.x)) === overAt.side || el[14]! >= OVER_TOP))
+    if (!near) { twin.setMatrixAt(n, none); return }
+    twin.setMatrixAt(n, m4)
+    from.setMatrixAt(n, none)
+  }
 
   stands?.place(rafts.map((r) => r.group))
 
@@ -684,6 +747,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
           raft.boxes!.setMatrixAt(n, m4)
         })
         raft.boxes.instanceMatrix.needsUpdate = true
+        if (raft.boxesOver) { raft.wedges.forEach((w, n) => overBeam(raft.boxes!, raft.boxesOver!, n, (w.from ?? HOLES[w.hole]?.born ?? 0) >= CUE.FIRE, f)); raft.boxesOver.instanceMatrix.needsUpdate = true }
       }
       if (raft.panes) {
         raft.glass.forEach((l, n) => {
@@ -737,6 +801,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
         })
         raft.stones.instanceMatrix.needsUpdate = true
         if (raft.slabs) raft.slabs.instanceMatrix.needsUpdate = true
+        if (raft.slabsOver) { raft.lumps.forEach((l, n) => overBeam(raft.slabs!, raft.slabsOver!, n, !!(l.plate || l.chunk) && l.born >= CUE.FIRE, f)); raft.slabsOver.instanceMatrix.needsUpdate = true }
       }
     })
   }

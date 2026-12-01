@@ -748,8 +748,12 @@ void main() {
   float deep = clamp( 0.5 - vAt.z, 0.0, 1.0 );
   // A block or slab of cold floor (vSeam.w, see the vertex stage). Its broken sides are rough, not banded: seen close through a low lens the layers read as the grain of wood.
   float floorPiece = step( 0.5, vSeam.w );
+  // A piece the finishing beam tears from the floor's edge (its life's third number below 0: -1 thrown, -2 standing as the low rim).
+  float tornPiece = step( vLife.z, -0.5 ), rimPiece = step( vLife.z, -1.5 );
+  // (The sheet critic on sheets 49 and 50: a brown face with fine upright streaks reads as sawn timber. A thrown plate's broken faces are rough grey stone, not layered, and take no orange from below.)
+  float flung = tornPiece * ( 1.0 - rimPiece );
   // The body: the arena helper's clay (pale at the top edge, dark within the first third), in layers, with dark splits.
-  vec3 clay = mix( vec3( 0.2, 0.185, 0.17 ), vec3( 0.075, 0.066, 0.06 ), smoothstep( 0.0, 0.33, deep ) ) * ( 0.8 + mix( 0.3, 0.08, floorPiece ) * step( 0.5, fract( deep * 4.0 + 0.3 * rough ) ) ) * ( 0.55 + 0.9 * rough );
+  vec3 clay = mix( vec3( 0.2, 0.185, 0.17 ), vec3( 0.075, 0.066, 0.06 ), smoothstep( 0.0, 0.33, deep ) ) * ( 0.8 + mix( 0.3, 0.08, max( floorPiece, flung ) ) * step( 0.5, fract( deep * 4.0 + 0.3 * rough ) ) ) * ( 0.55 + 0.9 * rough );
   // The top: glaze, a little charred toward the broken end, chipped dark along its broken edges.
   float char = smoothstep( 0.1, -0.5, vAt.x );
   float rim = max( smoothstep( 0.36, 0.5, abs( vAt.y ) + 0.1 * rough ), smoothstep( -0.3, -0.5, vAt.x - 0.12 * rough ) );
@@ -758,7 +762,6 @@ void main() {
   vec3 base = top * glaze + ( 1.0 - top ) * clay;
   // (The Builder, 2:41 and 2:55 AM MT: pieces of THIS floor, dark; the side toward the beam lit blue-white, the far side dark.) A piece the finishing beam tears from the floor's edge
   // (its life's third number below 0: -1 thrown, -2 standing as the low rim): by night its body is the dark floor's.
-  float tornPiece = step( vLife.z, -0.5 ), rimPiece = step( vLife.z, -1.5 );
   // (the top of a block of cold floor takes the room's light as the floor does: it is never much darker than the floor beside it, however it is tipped)
   vec3 col = base * mix( 0.3 + 0.85 * max( 0.0, dot( n, uKey ) ), 0.62 + 0.55 * max( 0.0, dot( n, uKey ) ), floorPiece * top ) * uDim;
   // (The Builder, 5:16 PM MT: broken pieces pale out with the day.) By day a piece's top is the floor's own pale, its broken sides a light grey.
@@ -782,7 +785,7 @@ void main() {
   // (The Builder, 1:02 AM MT, December 1: the orange at a block's foot is light from the trench, strongest on faces that look at it, falling off with distance, none on faces turned away.)
   // On a block or slab of cold floor it comes from the nearest seam between two slabs, where the lava lies open: on the broken faces that look at the seam, more toward their foot; none on its top.
   float fromSeam = max( 0.0, dot( n.xy, vSeam.xy ) ) * vSeam.z * ( side * ( 0.25 + 0.75 * deep ) * ( 0.45 + 1.1 * rough ) + 0.4 * under );
-  col += vec3( 1.5, 0.42, 0.05 ) * uLava * mix( ( 0.5 * under + side * pow( deep, 3.2 ) ) * ( 0.3 + 0.7 * max( 0.0, -n.z + 0.4 ) ) * mix( 0.12, 1.0, step( 0.5, vLife.z ) ), 0.07 * fromSeam, floorPiece );
+  col += vec3( 1.5, 0.42, 0.05 ) * uLava * ( 1.0 - flung ) * mix( ( 0.5 * under + side * pow( deep, 3.2 ) ) * ( 0.3 + 0.7 * max( 0.0, -n.z + 0.4 ) ) * mix( 0.12, 1.0, step( 0.5, vLife.z ) ), 0.07 * fromSeam, floorPiece );
   // The finishing beam's light while it burns: blue-white on every broken piece, so that what it throws up is seen as slabs and not as black shapes in the dark room.
   // (The Builder, 1:17 PM MT: lit from below by the beam, not by one flat light.) The light comes from the nearest place on the beam's axis (uBeamAt: where it leaves the hands, arena frame, and its length; uBeamWay: its heading and its radius):
   // strong on the faces that look at the beam, next to none on the faces that look away, falling off with the distance from the beam's skin.
@@ -819,7 +822,11 @@ void main() {
     float e = hotRim;
     // (the rim is the plate's broken sides, its thickness; it glows in its cracks and splits, not as one flat pale face)
     // (in long unequal stretches along the edge: at the fine grain of the stone it read as a row of orange dots)
-    float cut = side * ( 0.4 + 0.6 * smoothstep( 0.3, 0.7, wNoise( vAt.xy * 3.1 + vAt.z * 2.3 + vLife.x * 0.37 ) ) );
+    // (The sheet critic on sheet 49: the rim was a band of short even orange strokes, like stitched tape; wanted: an uneven glow, bright at one or two corners, dark elsewhere.)
+    // Slow swells round the piece, its own for each piece: about a third of the rim glows, strongest in the middle of each stretch, the rest of the rim is dark.
+    // (Seen at 9908: with one swell to a piece a whole side glowed from end to end, a straight orange bar. Two or three to a side: a stretch of it is bright, most toward a corner, the rest dark.)
+    float where = wNoise( vAt.xy * 2.4 + vAt.z * 0.9 + vec2( vLife.x * 0.37, vLife.x * 0.11 ) ) * ( 0.8 + 0.4 * smoothstep( 0.2, 0.5, min( abs( vAt.x ), abs( vAt.y ) ) ) );
+    float cut = side * smoothstep( 0.52, 0.8, where ) * ( 0.75 + 0.25 * wNoise( vAt.xy * 3.1 + vAt.z * 2.3 + vLife.x * 0.37 ) );
     col += mix( vec3( 1.6, 0.4, 0.04 ), vec3( 2.3, 1.8, 1.2 ), smoothstep( 0.6, 0.98, e ) ) * cut * e * 1.5 * ( 1.0 - uDay.x );
     // The low rim: a hot thread at its foot on the faces that look at the beam, for as long as the beam burns.
     float foot = rimPiece * ( 1.0 - top ) * ( 1.0 - smoothstep( 2.0, 5.5, vW.z ) ) * step( 0.0, dot( n.xy, toAxis.xy ) );

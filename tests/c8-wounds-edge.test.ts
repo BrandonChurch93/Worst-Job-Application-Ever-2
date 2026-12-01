@@ -5,14 +5,18 @@
 // The Builder, 2:41 AM MT, order (2): "the pieces again, as pieces of THIS floor: broken plates and wedges in the dark material of the floor, no cubes; the rim that the beam cut hot orange to white for their
 // first frames; a few large ones near the lens and many small; each one born at a lip of the channel on the frame the head of the beam passes it, thrown outward and down within about 40 frames, none hanging."
 import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
 import { finishBeamAt } from '../src/boss/film/beam'
-import { BREAKS, CUE } from '../src/boss/film/cues'
+import { BREAKS, CUE, SCENE } from '../src/boss/film/cues'
+import { finishShot, marksOf } from '../src/boss/finish/camera'
+import { TONGUE } from '../src/boss/finish/tube'
 import { PAGE } from '../src/arena/layout'
 import { LIP, offButton, offWalk } from '../src/arena/clear'
 import { arrowPasses, byFinish, finishSightOver, hidesFinish, inFinishSight, offWords } from '../src/arena/wounds/arrow'
 import { lumpAt } from '../src/arena/wounds/plan'
-import { bandAt } from '../src/arena/wounds/stuff'
-import { EDGE_MARK, FURROW, beamEnd, behindWalk, furrow, furrowEdge, furrowHot, furrowLifts, furrowPlates, furrowRip, furrowUnder, offBarrel, widensAt, type Rut } from '../src/arena/wounds/furrow'
+import { bandAt, pieceStuff } from '../src/arena/wounds/stuff'
+import { OVER_BEAM, OVER_TOP } from '../src/arena/wounds'
+import { EDGE_MARK, FURROW, beamEnd, behindWalk, clearedAt, furrowNotches, furrow, furrowEdge, furrowHot, furrowLifts, furrowPlates, furrowRip, furrowUnder, offBarrel, widensAt, type Rut } from '../src/arena/wounds/furrow'
 
 describe('the edges of the finishing beam\'s light, torn by the slow front', () => {
   const all = [...furrow(), ...furrowUnder()].sort((p, q) => p.d - q.d)
@@ -133,5 +137,78 @@ describe('the edges of the finishing beam\'s light, torn by the slow front', () 
     // While the low side lens looks (9864 to 9928) pieces fly on every frame from 9892 on (the front leaves his hands at about 9884).
     for (let f = 9892; f <= 9926; f++) expect(rips.filter((l) => l.born <= f && l.ends! > f).length, `frame ${f}`).toBeGreaterThanOrEqual(6)
     expect(BREAKS.length).toBe(5)
+  })
+})
+
+// The Builder, 5:30 AM MT: "Most wanted of all ...: the ground seen blasted away under the beam at 9884 to 9926. ... Three large opaque plates thrown with a side face, the torn place seen after."
+// The sheet critic on sheet 49: "plates opaque, each with a side face of at least a tenth of its width, ... at least three plates over about 80 px on the 1920 frame so they are found in the small frame,
+// and the place they leave seen torn open on a later frame."
+describe('the large plates the finishing beam throws, and the places they leave', () => {
+  const all = [...furrow(), ...furrowUnder()].sort((p, q) => p.d - q.d)
+  const by = (x: number, y: number): Rut => all.reduce((best, s) => (Math.hypot(s.x - x, s.y - y) < Math.hypot(best.x - x, best.y - y) ? s : best), all[0]!)
+  const R = FURROW.rip, large = furrowRip().filter((l) => l.size > R.mid[1])
+  // Where a place stands on the 1920 by 1080 frame through the finish's own lens at a film frame, and how many px of that frame one px of the floor covers there.
+  const cam = new THREE.PerspectiveCamera(40, 16 / 9, 1, 20000)
+  const shown = (f: number, x: number, y: number, z: number): { sx: number; sy: number; per: number } => {
+    const p = finishShot((f - CUE.ARMS) / SCENE.fps, marksOf(true, 0, -1, (CUE.FIRE - CUE.ARMS) / SCENE.fps))!.pose
+    cam.fov = p.fov; cam.up.set(...(p.up ?? [0, 0, 1])); cam.position.set(...p.eye); cam.lookAt(...p.target); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true)
+    const v = new THREE.Vector3(x, y, z).project(cam)
+    return { sx: (v.x + 1) * 960, sy: (1 - v.y) * 540, per: 540 / Math.tan((p.fov * Math.PI) / 360) / Math.hypot(x - p.eye[0], y - p.eye[1], z - p.eye[2]) }
+  }
+
+  it('is drawn: no thrown plate comes down inside the round that is cleared with the boss\'s fall (such a plate was never seen)', () => {
+    for (const l of furrowRip()) expect(clearedAt(l.x, l.y, l.size / 2), `plate born ${l.born}`).toBe(Infinity)
+  })
+
+  it('has a side face of a fifth of its width or more, and is drawn after the beam\'s sheet and before its tongues, so the light does not show through it', () => {
+    expect(large.length).toBeGreaterThanOrEqual(6)
+    for (const l of large) { expect(l.flat).toBeGreaterThanOrEqual(0.2); expect(l.flat).toBeLessThanOrEqual(0.3) }
+    expect(OVER_BEAM).toBeGreaterThan(12)
+    expect(OVER_BEAM).toBeLessThan(TONGUE.over)
+  })
+
+  it('is rough grey stone on its broken faces: no layers that read as the grain of wood, no orange from below', () => {
+    const stuff = pieceStuff(new THREE.Vector3(0.3, 0.4, 0.86))
+    try {
+      expect(stuff.fragmentShader).toContain('float flung = tornPiece * ( 1.0 - rimPiece );')
+      expect(stuff.fragmentShader).toContain('mix( 0.3, 0.08, max( floorPiece, flung ) )')
+      expect(stuff.fragmentShader).toContain('* uLava * ( 1.0 - flung ) * mix(')
+    } finally { stuff.dispose() }
+  })
+
+  it('shows three or more of them in the frame, each over 80 px wide on the 1920 frame, two or more of them risen over the beam\'s light, on every second frame from 9900 to 9926 of the low side lens', () => {
+    for (let f = 9900; f <= 9926; f += 2) {
+      let seen = 0, over = 0
+      for (const l of large) {
+        if (f < l.born || f >= l.ends!) continue
+        const p = lumpAt(l, (f - l.born) / 60), at = shown(f, p.x, p.y, p.z)
+        if (l.size * at.per < 80 || at.sx < 0 || at.sx > 1920 || at.sy < 0 || at.sy > 1080) continue
+        seen++
+        if (p.z >= OVER_TOP) over++
+      }
+      expect(seen, `frame ${f}`).toBeGreaterThanOrEqual(3)
+      expect(over, `frame ${f}`).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('leaves a bite in the lip where a large plate was thrown from: on the edge of the light, from the plate\'s own frame, 70 px or more off the button, off the words and the walk', () => {
+    const N = R.notch, bites = furrowNotches()
+    expect(bites.length).toBeGreaterThanOrEqual(6)
+    let north = 0, south = 0
+    for (const n of bites) {
+      const s = by(n.x, n.y), off = (n.x - s.x) * s.nx + (n.y - s.y) * s.ny, where = `bite of ${n.born}`
+      expect(large.some((l) => l.born === n.born && Math.hypot(l.x0 - n.x, l.y0 - n.y) < l.size), where).toBe(true)
+      expect(Math.abs(Math.abs(off) - s.beam), where).toBeLessThanOrEqual(4)
+      if (n.oy > 0) north++; else south++
+      for (const u of [-0.5, 0, 0.5]) for (const v of [0, 0.5, 1]) {
+        const px = n.x + n.tx * n.size * N.wide * u + n.ox * n.size * N.deep * v + PAGE.w / 2, py = PAGE.h / 2 - (n.y + n.ty * n.size * N.wide * u + n.oy * n.size * N.deep * v)
+        expect(offButton(px, py), where).toBeGreaterThanOrEqual(70)
+        expect(offWords(px, py), where).toBeGreaterThanOrEqual(FURROW.lift.words)
+        expect(offWalk(px, py), where).toBeGreaterThanOrEqual(LIP.walk / 2)
+        expect(byFinish(px, py), where).toBe(false)
+      }
+    }
+    expect(north).toBeGreaterThanOrEqual(2)
+    expect(south).toBeGreaterThanOrEqual(2)
   })
 })
