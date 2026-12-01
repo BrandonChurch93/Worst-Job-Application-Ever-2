@@ -793,6 +793,8 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         lowDay = smoothstep( 0.2, 0.8, lowDay );
         vec3 lipCol = vec3( 1.0, 0.34, 0.035 ) * ( 0.1 + 1.0 * lowDay );
         lipDay *= 0.35 + 0.65 * lowDay;
+        // Depth: the bed falls into shade toward the lip that stands between it and the lens, and takes the glow of the lit lip on its other side.
+        bedDay *= 1.0 + ( lowDay * 2.0 - 1.0 ) * ${LAVA_DAY.deep.toFixed(2)} * smoothstep( 0.0, half_ * 0.9, d );
         c = mix( c, mix( bedDay, lipCol, lipDay ), ${LAVA_DAY.band.toFixed(2)} * bandDay );
         float thin = ${LAVA_DAY.seam.toFixed(2)} * half_ + 0.6;
         float seamDay = exp( - ( vLava.x - 0.35 * wander ) * ( vLava.x - 0.35 * wander ) / ( thin * thin ) ) * ( 1.0 - uRound ) * keep * uDay * uLava * ( 1.0 - vSunk );
@@ -817,7 +819,9 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         grey *= 0.82 + 0.36 * smoothstep( 0.3, 0.7, ropes );
         grey = mix( grey, vec3( 0.022, 0.018, 0.016 ), crackD );
         float patchy = smoothstep( 0.12, 0.4, lavaNoise( vAt * 0.045 + 5.0 ) );
-        float ember = ${LAVA_DAY.ember.toFixed(2)} * patchy * keep * ( crackD * shore + 0.8 * exp( - ( inside - 2.5 ) * ( inside - 2.5 ) / 3.0 ) );
+        // The rim under the lip is embers, not a drawn outline: it glows in short stretches only, each of them grains of different heat.
+        float rimDay = smoothstep( ${LAVA_DAY.rim[0].toFixed(2)}, ${LAVA_DAY.rim[1].toFixed(2)}, lavaNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * 0.07 + 5.0 ) ) * ( 0.35 + 0.65 * smoothstep( 0.3, 0.7, lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.42 + 2.0 ) ) );
+        float ember = ${LAVA_DAY.ember.toFixed(2)} * keep * ( patchy * crackD * shore + rimDay * exp( - ( inside - 2.2 ) * ( inside - 2.2 ) / 2.2 ) );
         c = mix( c, grey, poolDay );
         c += vec3( 1.0, 0.34, 0.035 ) * ember * poolDay * ( 0.85 + 0.15 * sin( uTime * 2.1 + idE * 31.0 ) );
         float cover = uPass > 0.5 ? smoothstep( 2.0, 8.0, inside ) : 1.0;

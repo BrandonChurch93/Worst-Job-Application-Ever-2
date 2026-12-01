@@ -541,6 +541,12 @@ describe('the day comes back after the blast', () => {
     expect(LAVA_DAY.lip[0]).toBeGreaterThanOrEqual(0.5)
     expect(LAVA_DAY.lip[1]).toBeGreaterThan(LAVA_DAY.lip[0])
     expect(LAVA_DAY.lip[1]).toBeLessThan(1)
+    // The bed has depth: it falls into shade toward the lip between it and the lens. And the rim of embers under a pool's lip glows in
+    // stretches only (less than half of it), so it reads as embers and not as a drawn outline.
+    expect(LAVA_DAY.deep).toBeGreaterThanOrEqual(0.3)
+    expect(LAVA_DAY.deep).toBeLessThan(0.8)
+    expect(LAVA_DAY.rim[0]).toBeGreaterThanOrEqual(0.45)
+    expect(LAVA_DAY.rim[1]).toBeGreaterThan(LAVA_DAY.rim[0])
     // What drawn-back lava leaves where it lay is a faint stain, not a dark field.
     expect(LAVA_DAY.stain).toBeLessThanOrEqual(0.15)
     // The lying lava's own stuff takes the day: its light on the floor dies with it and its spill draws back to its channel.
@@ -555,6 +561,8 @@ describe('the day comes back after the blast', () => {
       expect(t).toContain(`${LAVA_DAY.band.toFixed(2)} * bandDay`)
       expect(t).toContain('mix( bedDay, lipCol, lipDay )')
       expect(t).toContain('lipDay *= 0.35 + 0.65 * lowDay')
+      expect(t).toContain(`bedDay *= 1.0 + ( lowDay * 2.0 - 1.0 ) * ${LAVA_DAY.deep.toFixed(2)}`)
+      expect(t).toContain('rimDay * exp(')
       expect(t).toContain(`float poolDay = ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk )`)
       expect(t).toContain('c = mix( c, grey, poolDay )')
       expect(t).toContain('* ember * poolDay')
