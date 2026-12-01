@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamPoint, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetInSight, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
+import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamPoint, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetInSight, jetIsClear, lensOfFrame, lavaAt, makeLava, spits } from '../src/arena/lava'
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
 import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
 import { finishBeamAt } from '../src/boss/film/beam'
@@ -12,7 +12,8 @@ import { ROOM_CLEARS, roomDay } from '../src/arena/roomlight'
 import { KEEP, WORDS, nearStand, offWords, wordsBox } from '../src/arena/clear'
 import { SCORCH } from '../src/arena/scorch'
 import { LAST } from '../src/boss/tune'
-import { shockAt } from '../src/boss/film/act'
+import { bossPlaceAt, shockAt } from '../src/boss/film/act'
+import { filmLens, sceneShot } from '../src/boss/film/shots'
 import { FIRE } from '../src/arena/lava/fire'
 import * as THREE from 'three'
 import { BAR_CLEAR, BAR_ROOM, BAR_SINK, BTN_KEEP, clearOfBar, keepButtonClear } from '../src/arena/lava/bar'
@@ -190,6 +191,26 @@ describe('where the jets burst', () => {
     }
     // A jet that is down is in nobody's way.
     expect(jetInSight(jets[0]!, jets[0]!.frame - 30)).toBe(Infinity)
+  })
+  // The Builder, Dec 1: the lens that measure reads is the film's true one, aimed by the arrow and by the boss where he stands at
+  // that frame (bossPlaceAt), as the film's own page aims it; with the boss taken at his home the picture is another one.
+  it('reads the film\'s true lens: the boss at his place of that frame, not at his home', () => {
+    let apart = 0
+    for (let f = CUE.FALL - 2; f <= CUE.FALL + 8; f += 2) {
+      const b = bossPlaceAt(f), a = arrowAt(f)!
+      const real = sceneShot(f, f, [a.x - 960, 540 - a.y, 0], [b.x - 960, 540 - b.y, 0])!
+      const l = lensOfFrame(f)!
+      for (let k = 0; k < 3; k++) {
+        expect(l.eye[k]).toBeCloseTo(real.pose.eye[k]!, 6)
+        expect(l.target[k]).toBeCloseTo(real.pose.target[k]!, 6)
+        expect(l.up[k]).toBeCloseTo((real.pose.up ?? [0, 0, 1])[k]!, 6)
+      }
+      expect(l.fov).toBeCloseTo(real.pose.fov, 6)
+      const home = filmLens(f)!
+      apart = Math.max(apart, Math.hypot(l.target[0] - home.target[0], l.target[1] - home.target[1], l.target[2] - home.target[2]))
+    }
+    // He is not at home while he falls: the lens with him at home aims somewhere else by many px.
+    expect(apart).toBeGreaterThan(40)
   })
   it('some burst where the arrow was within the three seconds before: the fight is dangerous', () => {
     const close = geysers().filter((g) => {

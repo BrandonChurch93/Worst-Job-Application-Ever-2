@@ -6,7 +6,7 @@ import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
 import { arrowAt } from '../../boss/film/path'
 import { filmLens, type FilmLens } from '../../boss/film/shots'
-import { shockAt } from '../../boss/film/act'
+import { bossPlaceAt, shockAt } from '../../boss/film/act'
 import { finishBeamAt } from '../../boss/film/beam'
 import { POWER_AURA, POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/act/aura'
 import { beamEnd, furrow, furrowScorch, joined, type Rut } from '../wounds/furrow'
@@ -246,10 +246,12 @@ const crossings = (from: Pt, to: Pt): Pt[] => {
 // `room`: px kept beside the bar as well, for the jet's own width.
 const inBar = (p: Pt, room = 0): boolean => p.x > LAVA.bar.x0 - room && p.x < LAVA.bar.x1 + room && p.y > LAVA.bar.y0 && p.y < LAVA.bar.y1
 
-// The film's lens at a frame, kept: asked for every frame a jet stands.
+// The film's lens at a frame, kept: asked for every frame a jet stands. The true one: the film aims its lens by the arrow and by the
+// boss where he stands at that frame (src/pages/step4/index.ts, `fighting`), not at his home. (MEASURED Dec 1 at film frame 9560: with
+// the boss taken at home the arrow stood at (1317, 469) of the picture, in the film at (1402, 512); on the join 032673fa.)
 const LENSES = new Map<number, FilmLens | null>()
-const lensOfFrame = (frame: number): FilmLens | null => {
-  if (!LENSES.has(frame)) LENSES.set(frame, filmLens(frame))
+export const lensOfFrame = (frame: number): FilmLens | null => {
+  if (!LENSES.has(frame)) { const b = bossPlaceAt(Math.floor(frame)); LENSES.set(frame, filmLens(frame, [wx(b.x), wy(b.y), 0])) }
   return LENSES.get(frame) ?? null
 }
 // Where a point of the room stands in the film's picture (px of a picture 1080 high, from its middle) and how many picture px one
