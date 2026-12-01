@@ -43,4 +43,19 @@ export const driftAt = (film: readonly (readonly [number, string, number])[], i:
   return { drift, k: DRIFT.ease * u * u * (3 - 2 * u) + (1 - DRIFT.ease) * u }
 }
 
+// The film's views that start away from their own place and come to it before a hit. `shot` and `nth` are as in `MOVES`. `eye` and `at` are how far the lens and the place it looks at are from the view's own place on the shot's first frame, as `[across, down the page, up]` in balls, and `seconds` is the film's seconds from the cut in which they come home, eased by the same share as a drift. After that the view is its own again.
+export interface Lead { shot: string; nth: number; seconds: number; eye: [number, number, number]; at: [number, number, number] }
+export const LEADS: Lead[] = [{ shot: 'ride', nth: 0, seconds: 0.25, eye: [0, 0, -0.5], at: [0, 0, 0] }]
+
+export const leadAt = (film: readonly (readonly [number, string, number])[], i: number, time: number, clock: (scene: number) => number): { lead: Lead; k: number } | null => {
+  const name = film[i]![1]
+  let nth = 0
+  for (let j = 0; j < i; j++) if (film[j]![1] === name) nth++
+  const lead = LEADS.find((m) => m.shot === name && m.nth === nth)
+  if (!lead) return null
+  const u = (clock(time) - clock(film[i]![0])) / lead.seconds
+  if (u < 0 || u >= 1) return null
+  return { lead, k: 1 - DRIFT.ease * u * u * (3 - 2 * u) - (1 - DRIFT.ease) * u }
+}
+
 export const partWay = (a: readonly number[], b: readonly number[], k: number): [number, number, number] => [a[0]! + (b[0]! - a[0]!) * k, a[1]! + (b[1]! - a[1]!) * k, a[2]! + (b[2]! - a[2]!) * k]

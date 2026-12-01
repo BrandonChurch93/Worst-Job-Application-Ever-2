@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pages } from '../src/pages'
 import events from '../src/pages/step3/film-events.json'
-import { DRIFTS, driftAt, MOVES, moveAt } from '../src/pages/step3/moves'
+import { DRIFTS, driftAt, LEADS, leadAt, MOVES, moveAt } from '../src/pages/step3/moves'
 import { projectPage } from '../src/stage/camera'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import type { CameraPose } from '../src/stage/types'
@@ -12,6 +12,8 @@ const GATE = [6181, 6215]
 const LARGE = 200
 const STANDS = 20
 const SKIP = [1.5, 1]
+const WAIT = 14
+const CREEP = 1
 const seen = (() => {
   const s = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
   const out = new Map<number, { view: CameraPose; x: number; y: number; wide: number }>()
@@ -102,5 +104,25 @@ describe('the shots that move', () => {
       was = view
     }
     expect(most).toBeLessThanOrEqual(STANDS)
+  })
+
+  it('brings the lens in on the ball while it waits on the plunger: off its place at the cut, home when the seconds are over, and the view moving on every frame up to the launch', () => {
+    const lead = LEADS[0]!
+    const film: [number, string, number][] = [[0, 'a', 0], [1, lead.shot, 0], [4, 'a', 0]]
+    const clock = (scene: number): number => scene
+    expect(leadAt(film, 0, 0.5, clock)).toBeNull()
+    expect(leadAt(film, 1, 1, clock)!.k).toBe(1)
+    expect(leadAt(film, 1, 1 + lead.seconds / 2, clock)!.k).toBeLessThan(1)
+    expect(leadAt(film, 1, 1 + lead.seconds, clock)).toBeNull()
+    const s = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
+    const to = events.events.find((e) => e.kind === 'launch')!.frame
+    let was: CameraPose | null = null
+    for (let f = FIRST; f <= to; f++) {
+      s.frameAt((f - FIRST + 0.25) / 60)
+      if (f < to - WAIT - 1) continue
+      const view = s.page.camera('film', (f - FIRST + 0.25) / 60)!
+      if (f >= to - WAIT) expect(gap(view, was!), `frame ${f}`).toBeGreaterThan(CREEP)
+      was = view
+    }
   })
 })
