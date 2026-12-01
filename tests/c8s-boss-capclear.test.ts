@@ -167,4 +167,53 @@ describe('nothing of the boss is drawn over the cap while the beam burns, in the
     expect(outOf(80, -110, 1, 0, 4, 0, -110)).toBeCloseTo(SIZE.button.w / 2 + 4 - 80, 6)
     expect(outOf(0, -100, 0, -1, 4, 0, -110)).toBeCloseTo(SIZE.button.h / 2 + 4 + 10, 6)
   })
+
+  it('lets no solid piece of him lie in or on the outline of the fallen button on any frame from one after GONE to the end of the scene', () => {
+    const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+    const boss = makeBoss()
+    const kit = lookKit()
+    const own = new Set<THREE.Material>([kit.button, kit.rimChar, kit.pin])
+    const hw = SIZE.button.w / 2, hh = SIZE.button.h / 2, by = 540 - 650
+    const seen = new Set<number>()
+    const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), box = new THREE.Box3()
+    let looked = 0, word = 0
+    for (let step = 0; stage.page.id === 'step4'; step++) {
+      const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+      if (fr > SCENE.last) break
+      setFilmFrame(fr)
+      stage.advance(1 / SCENE.fps)
+      if (fr <= CUE.GONE || seen.has(fr)) continue
+      stage.frameAt(stage.time)
+      boss.pose(viewNow()!, 0)
+      seen.add(fr)
+      boss.object.updateMatrixWorld(true)
+      boss.object.traverse((o) => {
+        for (let up: THREE.Object3D | null = o; up; up = up.parent) if (!up.visible) return
+        const im = o as THREE.InstancedMesh, me = o as THREE.Mesh
+        if (!me.isMesh || me.renderOrder >= 39) return
+        if (im.isInstancedMesh) {
+          for (let i = 0; i < im.count; i++) {
+            im.getMatrixAt(i, m4)
+            m4.premultiply(im.matrixWorld).decompose(v, q, sc)
+            const r = 0.5 * Math.max(sc.x, sc.y)
+            if (r < 1e-4) continue
+            looked++
+            expect(Math.abs(v.x) < hw + r && Math.abs(v.y - by) < hh + r, `frame ${fr} a bit of the pool of order ${im.renderOrder} at page ${(v.x + 960).toFixed(0)}, ${(540 - v.y).toFixed(0)}`).toBe(false)
+          }
+          return
+        }
+        if (!me.geometry.boundingBox) me.geometry.computeBoundingBox()
+        box.copy(me.geometry.boundingBox!).applyMatrix4(me.matrixWorld)
+        const on = box.min.x < hw && box.max.x > -hw && box.min.y < by + hh && box.max.y > by - hh
+        if (own.has(me.material as THREE.Material)) return
+        box.getCenter(v)
+        if (on && Math.hypot(v.x, v.y - by) < 3 && box.max.x - box.min.x < SIZE.button.w) { word++; return }
+        looked++
+        expect(on, `frame ${fr} a part at page ${(v.x + 960).toFixed(0)}, ${(540 - v.y).toFixed(0)}`).toBe(false)
+      })
+    }
+    expect(seen.size).toBe(SCENE.last - CUE.GONE)
+    expect(word).toBe(seen.size)
+    expect(looked).toBeGreaterThan(seen.size * 20)
+  })
 })
