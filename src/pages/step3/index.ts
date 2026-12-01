@@ -25,7 +25,7 @@ import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
 import { driftAt, keyed, leadAt, moveAt, nearAt, partWay, SAVE_NEAR } from './moves'
 import { apronShade, chaseShape, launchKick, turned } from './launch'
-import { SPREAD, shutWait, spreadFrom } from './shutter'
+import { SPREAD, aimStep, shutWait, spreadFrom } from './shutter'
 import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
 import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
 import { BURST, burstId } from '../../table/burst'
@@ -121,7 +121,7 @@ function buildLayout(trial: Rest = 'was'): LayoutNode {
 interface State {
   pfx?: number[]
   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
-  scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; due?: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
+  scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; due?: number[]; aim?: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
   join?: Join
   still?: number[]
   runs?: Run[]; hits?: number[]; bats?: number[]; ride?: number[]
@@ -401,6 +401,33 @@ export function makePage(): PageLogic {
       d[5] = -1
     }
     if (k >= 1 && d[5]! < 0 && (hid || d[3] === d[6])) delete s.due
+  }
+  const aim = (io: StepIo, want: number | null, pre: boolean): void => {
+    if (s.mode !== 'film' || SPREAD.most <= 0) {
+      io.cursor.aim(want)
+      return
+    }
+    const lean = io.cursor.pose().feel.lean
+    if (pre) {
+      io.cursor.aim(null)
+      if (want !== null) io.cursor.aim(want)
+      if (want === null) delete s.aim
+      else s.aim = [want]
+      return
+    }
+    if (want === null && !s.aim) {
+      io.cursor.aim(null)
+      return
+    }
+    const p = io.cursor.pose()
+    const to = aimStep(s.aim ? s.aim[0]! : lean + p.spin, want ?? lean)
+    if (want === null && to === aimStep(to, lean) && shutWait(s.time) === 0) {
+      delete s.aim
+      io.cursor.aim(null)
+      return
+    }
+    s.aim = [to]
+    io.cursor.aim(to)
   }
   const target = (): { scroll: number; floor: number } => {
     const b = ball()
@@ -1151,15 +1178,21 @@ export function makePage(): PageLogic {
     }
     const rate = s.mode === 'film' && shot(sceneOf(s.time)) !== shot(sceneOf(s.time - dt)) ? 1 : Math.min(1, dt / (age >= 0 && age < FACE.hold ? FACE.snap : FACE.lag))
     for (let i = 0; i < 4; i++) s.face[i] = s.face[i]! + (want[i]! - s.face[i]!) * rate
-    const flat = Math.hypot(e[0]!, e[1]!)
-    const tip = s.mode === 'film' ? ROLL.tip[shot(sceneOf(s.time))] : undefined
+    const view = s.mode === 'film' ? shot(sceneOf(s.time)) : ''
+    const next = s.mode === 'film' && SPREAD.most > 0 ? shot(sceneOf(s.time + dt)) : view
+    const pre = next !== view
+    const far = pre ? cut(sceneOf(s.time + dt)).eye : eye
+    const reach = Math.hypot(far[0] - c[0], far[1] - c[1], far[2] - c[2]) || 1
+    const ea = pre ? [(far[0] - c[0]) / reach, (far[1] - c[1]) / reach] : e
+    const flat = Math.hypot(ea[0]!, ea[1]!)
+    const tip = s.mode === 'film' ? ROLL.tip[next] : undefined
     const round = b.mode === 'rail' && b.rail === 'spiral'
-    const held = round || (tip !== undefined && flat > 0.05 && (b.mode === 'rail' || shot(sceneOf(s.time)) !== 'rail'))
+    const held = round || (tip !== undefined && flat > 0.05 && (b.mode === 'rail' || next !== 'rail'))
     if (round) {
       const at = railAt(railOf('spiral'), b.s)
       const turn = ROLL.rest + Math.atan2(at.dy, at.dx)
       const p = io.cursor.pose()
-      io.cursor.aim(turn - Math.PI * 2 * Math.round((turn - p.lean - p.spin) / (Math.PI * 2)))
+      aim(io, turn - Math.PI * 2 * Math.round((turn - p.lean - p.spin) / (Math.PI * 2)), pre)
     } else if (held) {
       let load = 0
       if (b.mode === 'rail' && b.rail === 'highway') {
@@ -1168,15 +1201,16 @@ export function makePage(): PageLogic {
         const a1 = railAt(r, Math.min(railLength(r), b.s + LOAD.reach))
         load = Math.max(-LOAD.most, Math.min(LOAD.most, (a0.dx * a1.dy - a0.dy * a1.dx) * LOAD.gain)) + LOAD.rock[0]! * Math.sin(2 * Math.PI * LOAD.rock[1]! * s.t)
       }
-      const turn = ROLL.rest - (tip ?? 0) - Math.atan2(e[0]!, -e[1]!) + load
+      const turn = ROLL.rest - (tip ?? 0) - Math.atan2(ea[0]!, -ea[1]!) + load
       const p = io.cursor.pose()
-      io.cursor.aim(s.was[4] === 1 ? turn - Math.PI * 2 * Math.round((turn - p.lean - p.spin) / (Math.PI * 2)) : turn - Math.PI * 2 * Math.floor((turn + Math.PI / 2) / (Math.PI * 2)))
+      aim(io, s.was[4] === 1 ? turn - Math.PI * 2 * Math.round((turn - p.lean - p.spin) / (Math.PI * 2)) : turn - Math.PI * 2 * Math.floor((turn + Math.PI / 2) / (Math.PI * 2)), pre)
     } else if (b.mode === 'rail' && (b.rail === 'feed' || b.rail === 'drain')) {
       const whole = railLength(railOf(b.rail))
       const far = b.rail === 'feed' && s.mode === 'film' ? Math.min(whole, TUMBLE.film) : whole
       const p = io.cursor.pose()
       const id = b.rail === 'feed' ? 1 : 2
       if (s.roll[0] !== id) s.roll = [id, p.spin]
+      delete s.aim
       const f = Math.max(0, Math.min(1, b.s / far))
       const u = (f - (1 - TUMBLE.ease)) / TUMBLE.ease
       const g = u <= 0 ? f : 1 - TUMBLE.ease + TUMBLE.ease * (1.5 * u - 0.5 * u * u * u)
@@ -1189,7 +1223,7 @@ export function makePage(): PageLogic {
       io.cursor.aim(p.feel.lean + p.spin)
     } else {
       s.roll = [0, 0]
-      io.cursor.aim(null)
+      aim(io, null, pre)
     }
     if (s.mode === 'live' && machine().taken >= 0) io.cursor.strike(s.lay[0]!, dt)
     if (s.t < s.lay[1]! && (s.was[4] === 1) !== held) {

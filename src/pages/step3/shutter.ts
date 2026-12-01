@@ -21,3 +21,10 @@ export const spreadFrom = (from: number, turn: number, time: number, press: numb
   const steps = Math.max(1, Math.ceil((Math.abs(to - from) / SPREAD.most) * per() - 1e-9))
   return [0, steps, from, to, time + shutWait(time) / stepHz, press, turn]
 }
+
+// The arrow's aim taken up and let go, in the film: the angle of the next step on the way from `from` to `want` on its nearest whole turn, no faster than `SPREAD.most` a film frame, so that an aim that starts or ends inside a shot turns the arrow over frames and not at once. At a cut the aim is set at once on the step before it, which the shutter does not see.
+export const aimStep = (from: number, want: number): number => {
+  const to = want - 6.283185307179586 * Math.round((want - from) / 6.283185307179586)
+  const most = SPREAD.most / per()
+  return from + Math.max(-most, Math.min(most, to - from))
+}
