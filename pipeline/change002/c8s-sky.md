@@ -454,3 +454,121 @@ Tests changed in `tests/c8s-sky.test.ts` (mine):
 - The lead's ruling on sheet r20: the trial is kept and pushed, `ROOM_CLEARS` 120 stands for now. The button's own light goes to the boss helper, the dark bed and the lava's light after GONE to the wreck and arena helpers.
 - For them, one exported value in src/arena/roomlight.ts: `roomDay(frame)` and `roomDayNow()`, 0 to 1, how far the day is back: 0 up to GONE (10046), 0.75 at 10106, 1 from 10166 to the scene's end; `roomDayNow()` is 0 whenever no frame of the real film of this scene is being drawn, so the live page reads nothing of it.
 - Test added in tests/c8s-roomlight.test.ts: "says how far the day is back, 0 to 1, for the other parts: ...".
+
+## What holds the frame dark after GONE, one layer off at a time (23:21Z)
+
+- Drawn on the wreck head d4e440ec with the trial typed in and scratch switches (never committed) that hide one group of the scene for a draw. With no switch thrown the draw is 0 px different from the trial's still.
+- MEASURED at 10250, the room's own light as the engine holds it: room.light 1.000, env 1.000, beam 1.000. The room is at full day; what is dark is drawn dark.
+- MEASURED at 10250, mean luma, whole frame and thirds left / middle / right. Nothing off: 108.4; 132.0 / 100.9 / 92.3. The wreck's wounds group ('arena-wounds') off: 120.5; 146.5 / 118.4 / 96.8. The arena's lava group ('arena-lava') off: 116.6; 146.6 / 105.4 / 97.9. Both off: 162.4; 190.8 / 172.0 / 124.3. The pale slabs (the ground and its 'bodies') off: 97.9; 102.0 / 99.2 / 92.4. The quake's group off: 186 px differ. The arena's finish group off: 17,014 px differ, 108.2. My whole sky group off: 98.0; 119.5 / 85.2 / 89.4, and the cone alone off: 98.1; 119.7 / 85.2 / 89.5, so of my layers only the cone is seen there and it adds light. The approved picture: 156.1; 171.1 / 142.9 / 154.3.
+- With the wounds and the lava groups both off, 10250 is a pale floor with one dark furrow and the button in it.
+- The cone, MEASURED as on minus off, mean luma: 10166 whole 4.9 (thirds 6.0 / 7.5 / 1.3), 10250 whole 10.2 (12.2 / 15.7 / 2.8), most in the 120 px cell at x 960, y 480 (29.8 and 55.4). It is a band from the upper left corner down to the button that lays a pale warm haze over what is dark under it.
+- Whole frame means of the trial: 10106 87.0; 10166 104.3; 10200 106.0; 10250 108.4.
+
+## The two groups hidden for the 162.4 measure, by name (23:51Z)
+
+- The lead asked for every layer switched off, with file and owner, since the wreck helper measured only 1.4 of mean with its own layers off on b2eaef4b.
+- Two groups of the scene, hidden whole (visible = false at the draw, after every part had posed), on d4e440ec at 1920 x 1080, frame 10250. (1) The group named 'arena-wounds', the root that `makeFilmWounds` returns in src/arena/wounds/index.ts; at 10250 it holds nine child groups 'wounds-slab-0' to 'wounds-slab-8' with 7 to 19 children each. (2) The group named 'arena-lava', the root that `makeLava` returns in src/arena/lava/index.ts; at 10250 it holds 26 children: 22 meshes without a name, two instanced meshes (19 and 6270 instances), the group 'arena-fire-lying' and the group 'arena-lava-standing' (33 children).
+- Owners, MEASURED by git log only: src/arena/wounds has 24 commits off main on the arena branch and 31 on the wreck branch, 8 of them on the wreck branch alone; src/arena/lava has the same 39 on both, none on the wreck branch alone. In r21 I called the first group "the wreck helper's": that was read off commit subjects and is not shown. UNKNOWN which helper owns which child of 'arena-wounds'.
+- The two do not add: wounds alone off +12.1, lava alone off +8.2, both off +54.0, since each still covers the floor where the other is hidden. The soot star round the button stays with both off, so it is in neither group.
+
+## Tenth join: the strike at ROUND2 keeps its flash and draws no bolt (2026-12-01T01:18Z)
+
+Order from the lead: on the tenth join (origin agent/c8-block-3 8dfa47da) the test "strikes on the beats of the film only, ..." fails at line 73 with [1, 3, true, 0] against [1, 3, false, 0]; mend the bolt, not the test.
+
+MEASURED on the join (`npx vitest run tests/c8s-sky.test.ts`: 1 failed, 19 passed): bolt 3 of `bolt.at`, the strike at ROUND2, film frame 8868, row 'split'. That line reads the strike under a view whose boss and arrow stand at (-5000, -5000). On my head the 'split' row was at [653, 412], az -152, el 2, fov 72: the boss of that view lies behind the lens, `framed` gives up where it cannot place the boss, no far foot passes, the bolt is not live. On the join the camera's row is at [500, 480], az -120, el 8, fov 56: that boss lies before the lens, off to the side, a far foot passes, the bolt is live. A lens stands at 8868 on both heads.
+
+Decision: 'ROUND2' is added to `bolt.blind`, the cues that keep the flash only under a low lens. The strike still falls on the beat, lights the room and the top of the thing it strikes (on the join, with the film's places, the corner gun at 82, 987); no bolt is drawn in the sky at 8868 and so no hard flash at its foot (`answer`, `struck`: the numbers and the drawing stay in the file, unused under a low lens). No test is changed. One word undoes it: take 'ROUND2' out of `blind`.
+
+What it costs: the bolt at 8868 and its foot (sheets r15 to r19) are no longer in the film.
+
+MEASURED on drawn pictures of the join as it stood (1920 by 1080, with the film's places: boss from bossAt, figure from fightAt): the bolt's seen end to the nearest drawn part of the fighting figure is about 207 px at 8869, 80 px at 8929 and about 100 px at 9259. So the rule's 60 px held at those three as drawn. My first mail to the lead said the 8868 bolt ran through the figure's box and that 8928 and 9258 passed 28 and 10 px from it: that was a box I reckoned (a drum of 45 px round his middle), wider than the figure as drawn at its corners; the drawn measures above replace it.
+
+Not done, said to the lead: in round two the guard "clear of the arrow" reads the pointer of the view (392, 451 at 8868) and not the fighting figure (310, 481) that the join's lens follows, so the clearances above are measured, not kept by a guard. A guard on the figure was written and tried on the join (a drum of 60 px, 75 px over his middle, 60 px round its box): it takes the bolt at 9258 away and moves the one at 8928, though both are clear as drawn, so it is not committed; it lies in /tmp/sess/fig.patch.
+
+## The hoop at 8862: the power-up opening is a break in the cloud and no ring (2026-12-01T01:57Z)
+
+Order from the lead: on the preview helper's probe sheet of the tenth join, at film frame 8862, a dark oval hoop floats in the sky at the top left and reads as a fault; if it is mine, mend it so that it reads as a break in the cloud and not as a ring, or keep it out of the frame; a sheet before the push.
+
+It is mine: the hole opened in the cloud deck at the power-up, under the low lens. It had one even edge, flat dark inside and one closed gold line round it.
+
+Decision: mended, not kept out of frame, since the lens of the join shows that part of the sky from 8780 to 8869. In `BEYOND.pool`, behind the low-lens switch only: `rag` is now two noises (1300 px by 0.8 of the radius and 380 px by 0.35) where it was one (900 by 0.45); `soft` 0.4 is the share of the radius inside which it is fully open (it was the lip's 0.84); `veil` leaves cloud across the opening; `glow` breaks the gold into patches and lets it fall off slower. Views from above and the live site do not read these lines.
+
+MEASURED on the join 8dfa47da, before against after, 1920 by 1080, px that differ by more than 2 in any channel, box, mean before to after: 8780: 167,707 px, x 0..872, y 0..278, 115.0 to 115.8. 8820: 232,773 px, x 0..1055, y 0..346, 105.5 to 107.2. 8862: 280,902 px, x 0..1089, y 0..411, 99.8 to 102.0. 8869: 297,601 px, x 0..1366, y 0..588, 90.7 to 93.2. Sheet r24.
+
+What it costs, said to the lead: the gold hoop over the flame at 8780 and 8820 is gone too and the opening there is hard to make out; the gold patch beside the rent at 8862 and 8869 is the brightest thing in the sky.
+
+Test added to tests/c8s-sky.test.ts: "the power-up opening under a low lens is a break in the cloud and no ring: ...". No test changed or removed.
+
+## The guard on the fighting figure: tried, not committed (2026-12-01T01:57Z)
+
+Order from the lead: set the guard on the fighting figure of round two and not on the pointer, with a tight shape taken from the figure as drawn, 60 px kept; show 8868, 8928 and 9258 measured both ways before committing; where they disagree the drawn picture decides and the shape is still too wide.
+
+Tried on the join only (kept as /tmp/sess/fig5.py and fig5.patch, not in the tree): the figure part by part from the fight's pose at that frame (body by the corners of its outline, each arm from the body to its glove, each leg from the body to its shoe), read at every frame the bolt is drawn in with that frame's lens.
+
+MEASURED, guard against drawn picture: 8868: 1 px against 69 px. 8929: 58 px (52 at 8928) against 80 px. 9259: 99 px (91 at 9260) against 102 px. Sheet r23.
+
+Why they differ: the guard reads the bolt down to its foot, 80 px under the floor's height; the picture hides that end behind a heap (8868) or the far ground's line (8929). The guard does not know what stands between the lens and the bolt. Smaller differences: a film frame is the mean of the shutter's open half frame and the guard reads whole frames (the drawn fist at 8868 stands about 35 px above the guard's glove); the guard's tip is 12 px outside the drawn tip at 8929; bowed elbows and knees stand up to about 25 px outside the straight shapes.
+
+Decision: not committed. By the lead's rule it does not pass at 8868 and 8928. With 'ROUND2' blind it would change one bolt (8928, moved 119 px) that the picture did not ask for. The lead's word on strict or true to the picture is awaited.
+
+## The gold on the cloud held under the flame and the white body (2026-12-01T02:05Z)
+
+Ruling of the lead on sheet r24: the mend is right, the veil stays; the gold-lit cloud at 8862 and 8869 must stay darker than the flame column and than his white body, and if it is not, the glow is lowered, not the veil.
+
+MEASURED on the join 8dfa47da with the mend of 5bb031ee typed in, 1920 by 1080, mean luma (python3 /tmp/sess/meas.py): at 8862 the brightest 160 by 100 window of the cloud was 211.7 (as the join stood 175.0) against the flame column's mean of 189.3 (x 620..780, y 20..440; its own brightest window 215.8) and the body's 241.6. Brighter than the flame column's mean, so it did not pass. At 8869 198.0 against the body's 245.2.
+
+Decision: a fifth number in `BEYOND.pool.glow`, 0.45, the share of the lip's strength that the patches of gold take under the low lens. MEASURED with it: 8862 cloud 168.4 against flame column 187.3 (brightest window 213.4) and body 241.6; 8869 cloud 167.2 against body 245.2 (no flame column in that frame; the fire at the lower right 202.0).
+
+The added test of the opening now also holds `glow` to five numbers and the fifth to 0.5 or less, and its name says so. No other test changed.
+
+## The guard on the fighting figure committed, and no bolt ends in the air (2026-12-01T02:52Z)
+
+Ruling of the lead on sheet r23: the guard is right in purpose and is committed, read above floor height; and no bolt ends in the air: it tapers out over its last 40 px or lands on the floor beside or behind him with a flash.
+
+The guard. `figureAt(frame)` gives the fighting figure as he is drawn: five parts (the body by its outline, each arm from the body to its glove, each leg from the body to its shoe), from `fightPoseAt` of `src/boss/fight/choreo.ts`, found with `import.meta.glob` so that a tree without the fight builds and draws as before (the list is empty there). `framed` refuses a bolt when any place on it above floor height (z of 0 or more) is on a part or nearer than 60 px in a picture 1080 high, at any frame the bolt is drawn in (frames 0, 1, 2, 7, 8 of its life), each with that frame's lens and figure. What is under the floor's height is hidden behind the ground and is not read, save the foot itself, which keeps 60 and 30 px more, because the flash it lands with stands round it. Seen from above, a struck thing is refused when it is within `bolt.clear` (200 page px) of any place of the figure. Numbers: `BEYOND.bolt.seen.figure: [60, 12, 30]`.
+
+MEASURED on the tenth join 8dfa47da (a scratch test that reads all 17 strikes and 3 pulses through 9 frames each, with and without the guard): two strikes change. 8928: foot (5,-415,-80) to (-55,-350,-80). 9108 (STAGE2, seen from above, flash only): from the seam junction (1140,300) to the pillar top (1775,373,210). All others are the same to the last digit.
+
+The landing. Decision: every far bolt under a low lens lands, none tapers. The flare that stood 17 px wide at the foot, 6 px over the floor and drawn over everything (it showed as a stray dot beside the bolt) is, for a far foot, a soft flash on the bolt 0.3 of the way from the foot up to the floor's height, 200 px wide in a picture 1080 high, depth tested, so the ground in front of it cuts it and it shows as a dome on the ground line. `BEYOND.bolt.landed: [200, 0.5, 6, 1, 0.3]`. Why 0.3: MEASURED with the film's lens, the ground hides the bolt from about 19 px of height under the floor at 8929 and from about 70 at 9259; at the foot itself the flash was all but hidden at 8929, at 0.5 it stood as a ball over the line at 9259. The flare of a strike seen from above and of a strike beside the arrow is as it was.
+
+MEASURED: "JOIN 8dfa47da, FRAMES WITH NO BOLT (8862 8868 8869 9000 9300), beyond.ts as pushed vs with guard and flash: 0 px differ in 5 pictures".
+
+Not covered: a bolt that goes down behind a tall heap shows no flash. 9148, 9350 and 9438 are not drawn with the flash. At 8929 the flash reads weak.
+
+Tests added to tests/c8s-sky.test.ts, none changed or removed: "keeps the bolt off the fighting figure of round two: ..." (the parts and not one outline, the 60 px on a made-up figure laid on a real bolt, the foot, a figure far away changes nothing) and "no far bolt ends in the air: ...".
+
+## The shaft of light is off the top face of the Submit button (2026-12-01T03:13Z)
+
+Finding of the boss helper, passed on by the lead: the wash on the face of the Submit button after the blast is the shaft (`cone`), drawn additive over it. MEASURED on my own head at 10250 (the face px without word, smoke and soot): as is (186.6, 117.5, 88.3), with the shaft off the face (167.0, 89.1, 59.0). It holds.
+
+Trial on the tenth join 8dfa47da, sheet r27, mean of the plain face (the px of the top face within 20 of its median colour, about 26,000 px), approved (232.7, 100.9, 24.4): 10166 as is (234.8, 112.7, 51.6), a quarter (232.2, 105.2, 37.3), off (231.2, 102.5, 30.9); 10250 as is (237.7, 124.2, 69.6), a quarter (231.8, 107.8, 44.0), off (229.3, 101.5, 30.2); 10310 as is (239.7, 128.1, 74.1), a quarter (233.7, 109.7, 46.2), off (231.1, 102.5, 30.8).
+
+Ruling of the lead: off the face (0). The button stays orange with its word on every frame; its life comes from its own material; the shaft goes on lighting the ground round it.
+
+How: in the shaft's shader the sight line through each px is cut with the plane of the button's top face (place, size, turn and height from `buttonAt`, laid into the drawn space as the bolt's top is); inside the capsule of the face the shaft is drawn at `BEYOND.cone.face[0]` of its strength (0), and it is whole again from `face[1]` (8) page px inside the edge outward. MEASURED on my own head at 10250: 37,274 px differ, all inside x 1139..1495, y 692..809, the button.
+
+Test added to tests/c8s-sky.test.ts, none changed or removed: "the shaft of light after the blast leaves the top face of the Submit button alone: ...".
+
+## The one list in tests/b-finish.test.ts widened to the sky's file (2026-12-01T12:42Z)
+
+Order of the lead: on the twelfth join (2f503453) tests/b-finish.test.ts line 332 was red, "is reached from nowhere but the finish: no other file of the site takes the standing figure in": expected [ 'arena/beyond.ts' ] to deeply equal []. The lightning guard (7d2d589b) takes the figure's rig in.
+
+Decision: his second way, the import stays and the list is widened. His first way (the arrow's place from the shared stage state, the import dropped) is not possible with the same frames: the state of a frame holds the arrow's middle and three shares (`ViewArrow` in src/boss/view.ts: x, y, flat, power, arms, charge), and the guard needs each fist, shoulder, hip and shoe at every frame a bolt is drawn in, told at the bolt's first frame, so at frames the state does not hold yet. A third way stays open for the join: src/boss/finish/acting.ts hands on `STAND`, `toPage` and `StandPose` there (not on this branch) and not `shoulderOf`; with `shoulderOf` added to that line of the boss helper's file the guard could take the rig in through the finish and the list could go back to empty.
+
+Test changed, named here: tests/b-finish.test.ts, "is reached from nowhere but the finish: no other file of the site takes the standing figure in", the last line `expect(takers).toEqual([])` is now `expect(takers).toEqual(['arena/beyond.ts'])` under one line of comment. No other assert touched, no file under src/ changed.
+
+## The shaft of light is off the rim of the Submit button and off the arrow (2026-12-01T13:19Z)
+
+Order of the lead, after the wreck helper's sheet 42 and the sheet critic's view: at film frame 10250 the light cone turns the Submit button salmon and the black arms and legs of the arrow beige. Checked on a scratch join of 3255999c with the wreck head 42b48765 (local, never pushed), frames 10106 to 10370 drawn with the cone, without it, and with the mend.
+
+Cause. One: the wreck head carries a sky file older than 3255999c, without the cut for the face; on the join the face is the same with the cone on or off. Two: the shaft was drawn over everything with no depth test and had a cut for the top face only, nothing for the rim or the arrow. Three: it is added light in linear space, so it lifts dark things most: the black limbs went from (34.1, 33.3, 32.2) to (93.7, 82.6, 71.0) at 10250, the rim from (68.6, 55.3, 46.9) to (107.3, 89.6, 75.4).
+
+Decision. The shaft is tested against the depth of the picture. Within `BEYOND.cone.clear[1]` page px outward of the face's edge and within `clear[2]` of the arrow's place (`view.last`, before it `view.arrow`) each px of the shaft takes the depth of the point where its sight line meets the plane `clear[0]` px above the floor, so it is drawn only where the picture is farther than that: the ground keeps it, the rim, the arrow's body, arms and legs do not. Elsewhere its depth is 0 and it is drawn over everything as before. The band of floor the button stands in, `foot[0]` page px outward of the face's edge, gets none of it and it is back whole `foot[1]` px further out. Numbers: clear [3, 24, 150], foot [16, 3]. 1 px instead of 3 took the light off a patch of ground beside the button (49,557 px changed outside the two things against 15,245); a round of 260 and a band of 60 took it off more loose stones than 150 and 24 do.
+
+Ways not taken: a cut by the outline of the arrow in the shader (it would follow his limbs only as well as a handful of places do, and leave a rim of light or of dark); marking his meshes or the button's for a stencil (their files are not mine).
+
+MEASURED on the join at 10250 (/tmp/sess/conemeas2.py): face mend (170.1, 78.3, 34.2) = cone off, 0 px more than 3 away (as pushed 7,186 of 27,985: the 8 px the face cut took to come back); rim mend (68.6, 55.3, 46.9) = cone off, 0 px; limbs mend (34.5, 33.6, 32.5) against cone off (34.1, 33.3, 32.2), 435 of 17,399 px more than 3 away, thin edge lines. Ground lit more than 6 above cone off outside the two: 491,247 px as pushed, 489,276 with the mend. Cost: about 1,943 px outside the two change by more than 6: small stones in the two rounds lose the lift.
+
+Not the shaft's: on that join the face without any cone is (170.1, 78.3, 34.2) against the approved (232.7, 100.9, 24.4); on the tenth join it measured (229.3, 101.5, 30.2). Cause unknown here.
+
+Test added to tests/c8s-sky.test.ts, none changed or removed: "the shaft of light after the blast lifts neither the rim of the Submit button nor the arrow: ...".
