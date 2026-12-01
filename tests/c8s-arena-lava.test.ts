@@ -529,8 +529,10 @@ describe('the walls of a channel take the light of the lava in it', () => {
     expect(LAVA_WALL.vein).toBeGreaterThan(0)
     expect(LAVA_WALL.vein).toBeLessThanOrEqual(LAVA_WALL.lit)
     // The pieces of clay between the cracks are pieces, not a grain: several px each, and several of them down the wall.
-    expect(LAVA_WALL.plate).toBeGreaterThanOrEqual(4)
-    expect(LAVA_WALL.plate).toBeLessThanOrEqual(ARENA.seamDepth / 2)
+    expect(LAVA_WALL.plate[0]).toBeGreaterThanOrEqual(4)
+    expect(LAVA_WALL.plate[1]).toBeLessThanOrEqual(ARENA.seamDepth / 2)
+    // Of two sizes, so that the wall does not read as a honeycomb.
+    expect(LAVA_WALL.plate[1]).toBeGreaterThanOrEqual(1.6 * LAVA_WALL.plate[0])
   })
 })
 
