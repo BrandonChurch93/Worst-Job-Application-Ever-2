@@ -69,6 +69,27 @@ describe('the wounds of the boss arena in the film', () => {
     }
   })
 
+  it('keeps a strafing gun\'s pit beside a place the arrow rests at as small as it was, and lets no grown pit open nearer to him than WOUND.pit.off px past his clear ground', () => {
+    const pits = HOLES.filter((o) => o.kind === 'pit')
+    let close = 0, grown = 0
+    for (const o of pits) {
+      const px = o.x + PAGE.w / 2, py = PAGE.h / 2 - o.y
+      const b = FILM_BREAKS.find((q) => q.id === o.id)!
+      if (nearArrow(px, py, o.born, WOUND.pit.off)) {
+        close++
+        expect(o.close, `pit ${o.id}`).toBe(true)
+        expect(o.r, `pit ${o.id}`).toBeCloseTo(b.r * WOUND.pit.near, 6)
+      } else {
+        grown++
+        expect(o.close, `pit ${o.id}`).toBeUndefined()
+        expect(o.r, `pit ${o.id}`).toBeCloseTo(b.r * WOUND.pit.grow, 6)
+      }
+    }
+    expect(close).toBeGreaterThan(0)
+    expect(grown).toBeGreaterThan(close)
+    expect(WOUND.pit.near).toBeLessThan(WOUND.pit.grow)
+  })
+
   it('lifts pieces of floor at the rim of every blown hole, outside its mouth', () => {
     HOLES.forEach((o, n) => {
       const w = wedgesOf(o, n)
