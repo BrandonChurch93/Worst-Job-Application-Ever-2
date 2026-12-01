@@ -24,6 +24,7 @@ import { pillarCuts, stumpRubble } from './cuts'
 import { finishBeamAt } from '../../boss/film/beam'
 import { FURROW, frontAt, tornAt, beamEnd, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
 import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
+import { heaveRocks, heaveSlabs } from './heave'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
@@ -246,6 +247,14 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     for (const l of slamRubble(foot)) rafts[l.slab]!.lumps.push(l)
     // Round the arrow, the nearest ground to the lens after the slam: chips, and low dust that drifts on from the feet.
     for (const l of slamNear(foot)) rafts[l.slab]!.lumps.push(l)
+    // Behind him where he hides: a few large slabs heaved up, each over its own dark gap, with the blocks broken off them and the dust of the lift (heave.ts).
+    heaveSlabs(foot).forEach((w, j) => {
+      const raft = rafts[w.slab]!
+      crack(raft, { ...gapUnder(w), born: Math.ceil(w.from ?? SLAM_AT.frame) })
+      raft.wedges.push(w)
+      raft.puffs.push({ x: w.x, y: w.y, z: 0, size: 60 + 30 * h(j, 1, 392), born: Math.ceil(w.from ?? SLAM_AT.frame) + 1 + Math.round(4 * h(j, 2, 392)), smoke: false, seed: h(j, 3, 392), far: 50 + 50 * h(j, 4, 392), wx: Math.cos(w.out), wy: Math.sin(w.out) })
+    })
+    for (const l of heaveRocks(foot)) rafts[l.slab]!.lumps.push(l)
     // And on the lens's side of it a few larger plates, lifted, each over its own dark gap, with dust.
     slamFront(foot).forEach((w, j) => {
       const raft = rafts[w.slab]!
@@ -537,7 +546,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       raft.group.add(m)
       // (The Builder, 3:46 PM MT: plates of the floor, pale on top, dark underneath, the floor's own material.) What the finishing beam throws up along its lips is drawn as
       // broken plates of the floor (the same piece and stuff as the rim's plates), not as stones. One place in each of the two meshes for every piece; the other stays empty.
-      if (raft.lumps.some((l) => l.plate)) {
+      if (raft.lumps.some((l) => l.plate || l.chunk)) {
         const g = keep(box.clone())
         const life = new Float32Array(raft.lumps.length * 4), shape = new Float32Array(raft.lumps.length * 3)
         raft.lumps.forEach((l, i) => { life.set([l.born, 1, 0, 0], i * 4); shape.set([h(l.hole + 3, i, 336) - 0.5, 1.4 * (h(l.hole + 3, i, 337) - 0.5), 0.9 * h(l.hole + 3, i, 338)], i * 3) })
@@ -638,11 +647,13 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       if (raft.stones) {
         raft.lumps.forEach((l, n) => {
           const at = lumpAt(l, (f - l.born) / fps)
-          const into = l.plate && raft.slabs ? raft.slabs : raft.stones!
-          if (l.plate && raft.slabs) raft.stones!.setMatrixAt(n, none)
+          const flat = (l.plate || l.chunk) && !!raft.slabs
+          const into = flat ? raft.slabs! : raft.stones!
+          if (flat) raft.stones!.setMatrixAt(n, none)
           if (!at.shown || f >= raft.sweptL![n]!) { into.setMatrixAt(n, none); return }
           // The power-up's burst blows a chip that lies near the arrow outward.
-          if (l.born < CUE.POWERUP && f > CUE.POWERUP) { const b = blownOut(l.x + PAGE.w / 2, PAGE.h / 2 - l.y, f, hash01(n, i, 77)); at.x += b.x - PAGE.w / 2 - l.x; at.y += PAGE.h / 2 - b.y - l.y; at.z += b.z }
+          let lift = 0
+          if (l.born < CUE.POWERUP && f > CUE.POWERUP) { const b = blownOut(l.x + PAGE.w / 2, PAGE.h / 2 - l.y, f, hash01(n, i, 77)); at.x += b.x - PAGE.w / 2 - l.x; at.y += PAGE.h / 2 - b.y - l.y; at.z += b.z; lift = b.z }
           // (What the finishing beam throws breaks where it lands: only a small piece of it stays.)
           const keeps = pieceKeeps(l, standsAt(raft.trodL![n]!, f)) * (l.hole < 0 && l.born >= CUE.FIRE && (f - l.born) / fps >= l.air ? Math.min(1, FURROW.rest / l.size) : 1)
           m4.compose(v.set(at.x, at.y, at.z * keeps), q.setFromEuler(e.set(at.turn * 0.7, at.turn * 1.3, at.turn)), sc.set(l.size, l.size * (0.65 + 0.35 * l.pale), l.size * l.flat).multiplyScalar((l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1) * keeps))
@@ -654,14 +665,15 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
             if (then.shown && go > 0.5) m4.compose(v.set(at.x - way.x * l.streak * 0.5, at.y - way.y * l.streak * 0.5, at.z - way.z * l.streak * 0.5), q.setFromUnitVectors(ALONG, way.divideScalar(go)).multiply(roll.setFromAxisAngle(ALONG, at.turn)), sc.set(l.size + go * l.streak, l.size * 0.8, l.size * Math.max(l.flat, 0.16)).multiplyScalar(l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1))
           }
           // A plate: as wide as long, thin; in the air it tumbles about its way, so its pale top and its dark underside show by turns; at rest it lies nearly flat.
-          if (l.plate && raft.slabs) {
+          // A chunk: the same piece, thick for its size; at rest it lies on its flat side, a little askew.
+          if (flat) {
             const fade = (l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1) * keeps
-            const thin = l.size * Math.max(0.12, Math.min(0.3, l.flat))
+            const thin = l.size * (l.chunk ? Math.max(0.42, Math.min(0.75, l.flat)) : Math.max(0.12, Math.min(0.3, l.flat)))
             const then = lumpAt(l, (f - 1 - l.born) / fps)
             way.set(at.x - then.x, at.y - then.y, at.z - then.z)
             const go = way.length()
             if (then.shown && go > 0.5) m4.compose(v.set(at.x, at.y, at.z), q.setFromUnitVectors(ALONG, way.divideScalar(go)).multiply(roll.setFromAxisAngle(ALONG, at.turn * 1.7)), sc.set(l.size * 1.1 + go * 0.35, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))
-            else m4.compose(v.set(at.x, at.y, thin * 0.5 * keeps + 0.5), q.setFromEuler(e.set(0.08 * Math.sin(l.turn * 3), 0.08 * Math.cos(l.turn * 5), l.turn)), sc.set(l.size * 1.1, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))
+            else m4.compose(v.set(at.x, at.y, thin * 0.5 * keeps + 0.5 + lift), q.setFromEuler(e.set(0.08 * Math.sin(l.turn * 3), 0.08 * Math.cos(l.turn * 5), l.turn)), sc.set(l.size * 1.1, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))
           }
           into.setMatrixAt(n, m4)
         })
