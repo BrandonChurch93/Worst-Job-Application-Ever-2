@@ -6,9 +6,12 @@ import { offButton } from '../src/arena/clear'
 import { PAGE } from '../src/arena/layout'
 import { makeFilmWounds } from '../src/arena/wounds'
 import { offWords } from '../src/arena/wounds/arrow'
-import { FURROW, onCut, stoneCoversFrom, stoneFlight } from '../src/arena/wounds/furrow'
-import { HOLES, lumpAt, type Lump } from '../src/arena/wounds/plan'
+import { slabMatrix } from '../src/arena/lava/slabs'
+import { carriedAt } from '../src/arena/wounds/carry'
+import { FURROW, onCut, stoneCoversFrom, stoneFlight, wayClear } from '../src/arena/wounds/furrow'
+import { HOLES, lumpAt, slabOf, type Lump } from '../src/arena/wounds/plan'
 import { CUE, setFilmFrame } from '../src/boss/film/cues'
+import { arrowAt } from '../src/boss/film/path'
 
 vi.mock('../src/arena/wreck', async (real) => ({ ...(await real<typeof import('../src/arena/wreck')>()), setOldStands: vi.fn() }))
 
@@ -46,6 +49,45 @@ describe('the older wreck by the words and the button, before the finish', () =>
     expect(thrown).toBeGreaterThan(100)
     expect(B.words).toBeGreaterThanOrEqual(40)
     expect(B.button).toBeGreaterThanOrEqual(91)
+  })
+
+  it('leaves the slab it lay on where the floor has carried it, lands on its new slab where that one has been carried, and keeps clear of the arrow in space on its way', () => {
+    const B = FURROW.blown
+    const m = new THREE.Matrix4(), v = new THREE.Vector3()
+    let thrown = 0, crossed = 0, nearest = Infinity, sunk = 0
+    for (let px = 700; px <= 1100; px += 50) for (let py = 380; py <= 520; py += 35) for (const size of [6, 20, 60]) {
+      const x = px - PAGE.w / 2, y = PAGE.h / 2 - py
+      const l: Lump = { hole: 3, born: 8238, x0: x, y0: y, x, y, size, flat: 0.5, air: 0.3, high: 10, spin: 4, turn: 1, pale: 0.6, slab: slabOf(px, py) }
+      const to = stoneFlight(l, fall.born + 2, px + 7 * py + size, fall.x, fall.y, undefined, carriedAt)
+      if (!to) continue
+      thrown++
+      expect(to.slab0).toBe(slabOf(px, py))
+      if (to.slab0 !== to.slab) crossed++
+      // On the frame it leaves it is where its own slab has carried the place it lay, to the hundredth of a px.
+      const p0 = lumpAt(to, 0), first = carriedAt(to, to.born)!
+      v.set(p0.x, p0.y, p0.z).applyMatrix4(slabMatrix(to.slab0!, to.born, m))
+      expect(Math.hypot(first.x - v.x, first.y - v.y, first.z - v.z)).toBeLessThan(0.01)
+      sunk = Math.max(sunk, Math.abs(v.z - p0.z))
+      // Once it is down it rides the slab it landed on.
+      const down = Math.ceil(to.born + to.air * 60) + 1, p1 = lumpAt(to, (down - to.born) / 60), last = carriedAt(to, down)!
+      v.set(p1.x, p1.y, p1.z).applyMatrix4(slabMatrix(to.slab, down, m))
+      expect(Math.hypot(last.x - v.x, last.y - v.y, last.z - v.z)).toBeLessThan(0.01)
+      // On every frame between, FURROW.blown.arrow px and its own half or more from the arrow, in space.
+      expect(wayClear(to, carriedAt)).toBe(true)
+      for (let f = to.born; f <= to.born + to.air * 60 + 1; f++) {
+        const him = arrowAt(f), p = carriedAt(to, f)!
+        if (!him) continue
+        const d = Math.hypot(p.x - (him.x - PAGE.w / 2), p.y - (PAGE.h / 2 - him.y), p.z - (him.z ?? 0)) - size / 2
+        nearest = Math.min(nearest, d)
+        expect(d).toBeGreaterThanOrEqual(B.arrow - 1e-6)
+      }
+    }
+    expect(thrown).toBeGreaterThan(100)
+    // (The check means something: pieces do change slabs, and the floor under the fall has moved.)
+    expect(crossed).toBeGreaterThan(10)
+    expect(sunk).toBeGreaterThan(5)
+    expect(B.arrow).toBeGreaterThanOrEqual(60)
+    console.log(`BLOWN WAY thrown ${thrown}; changing slab ${crossed}; the floor has carried a place of leaving up to ${sunk.toFixed(1)} px in height; nearest edge to the arrow in space ${nearest.toFixed(1)} px`)
   })
 
   it('switches no stone and no plate off where it lies, on any frame from the dust of the fall to the firing', () => {

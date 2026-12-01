@@ -13,6 +13,7 @@ import type { Emitter } from '../../real/types'
 import { lavaAt } from '../lava'
 import { woundHeat } from './lights'
 import { slabMatrix } from '../lava/slabs'
+import { carriedAt } from './carry'
 import { UNDER, underlit } from '../lava/under'
 import { ARENA, EYE, PAGE, SLABS } from '../layout'
 import { KEEP } from '../clear'
@@ -485,6 +486,18 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   // (Where such a piece comes down: not on another piece that lies there, old, thrown before it or thrown later by the beam; grit under FURROW.blown.grit px does not count.)
   const taken = (x: number, y: number, r: number): boolean => blown.some((b) => Math.hypot(b.x - x, b.y - y) < r + Math.min(b.size, FURROW.rest) / 2) || rafts.some((raft) => raft.lumps.some((o) => o.size >= FURROW.blown.grit && Math.hypot(o.x - x, o.y - y) < r + o.size / 2) || raft.wedges.some((o) => !o.lip && Math.hypot(o.x - x, o.y - y) < r + Math.max(o.long, o.wide) / 2))
   const blast = HOLES.length && HOLES[HOLES.length - 1]!.born >= CUE.FALL ? HOLES[HOLES.length - 1]! : null
+  // (Its way must keep clear of the arrow, who flies low over this ground as the boss comes down: where the frame it would leave on gives no clear way, it leaves on the nearest frame
+  // of the blow's FALL_SPREAD that does.)
+  const flightFrom = (l: Lump, at: number, seed: number): Lump | null => {
+    if (!blast) return null
+    for (let j = 0; j <= FALL_SPREAD; j++) for (const sign of j ? [-1, 1] : [1]) {
+      const f = at + sign * j
+      if (f < blast.born || f > blast.born + FALL_SPREAD) continue
+      const to = stoneFlight({ ...l, born: f }, f, seed, blast.x, blast.y, taken, carriedAt)
+      if (to) return to
+    }
+    return null
+  }
   for (const raft of rafts) {
     // (and what would lie on the button's ground is gone from the boss's fall)
     raft.sweptW = raft.wedges.map((w, n) => w.lip ? w.gone ?? Infinity : Math.min(w.gone ?? Infinity, (w.from ?? HOLES[w.hole]?.born ?? Infinity) < CUE.FIRE ? Math.min(sweptAt(w.x, w.y), thinnedAt(w.x, w.y, hash01(n, w.hole + 7, 530))) : Infinity, clearedAt(w.x - Math.cos(w.out) * Math.cos(w.tip) * w.long / 2, w.y - Math.sin(w.out) * Math.cos(w.tip) * w.long / 2, Math.max(w.long, w.wide) / 2), kneltAt(w.x, w.y, Math.max(w.long, w.wide) / 2, w.from ?? HOLES[w.hole]?.born ?? Infinity), w.hole >= 0 && HOLES[w.hole] ? kneltAt(HOLES[w.hole]!.x, HOLES[w.hole]!.y, HOLES[w.hole]!.r, HOLES[w.hole]!.born) : Infinity))
@@ -498,9 +511,9 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       // (None switched off in place, the sheet critic on sheet 55: it leaves with the boss's fall, thrown outward from it, as a broken plate; one that the fall itself would raise there is not raised.)
       const at = blast ? blast.born + Math.round(FALL_SPREAD * hash01(n, w.hole + 7, 532)) : -Infinity
       const size = Math.max(w.long, w.wide)
-      const to = blast && born < blast.born - 2 ? stoneFlight({ hole: -1, born: at, x0: w.x, y0: w.y, x: w.x, y: w.y, size, flat: w.thick / size, air: 0, high: 0, spin: 0, turn: w.out + w.turn, pale: 0.5 + 0.5 * w.shade, slab: w.slab, plate: true }, at, n + 137 * (w.hole + 7), blast.x, blast.y, taken) : null
+      const to = blast && born < blast.born - 2 ? flightFrom({ hole: -1, born: at, x0: w.x, y0: w.y, x: w.x, y: w.y, size, flat: w.thick / size, air: 0, high: 0, spin: 0, turn: w.out + w.turn, pale: 0.5 + 0.5 * w.shade, slab: w.slab, plate: true }, at, n + 137 * (w.hole + 7)) : null
       if (to) blown.push(to)
-      raft.sweptW![n] = to ? Math.min(raft.sweptW![n]!, at) : -Infinity
+      raft.sweptW![n] = to ? Math.min(raft.sweptW![n]!, to.born) : -Infinity
     })
     // (Round two under his feet: what he treads on lies flat from the frame his foot comes.)
     raft.trodW = raft.wedges.map((w) => plateTrod(w, w.from ?? HOLES[w.hole]?.born ?? Infinity))
@@ -512,9 +525,9 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       const seen = stoneCoversFrom(l.x, l.y, l.size, CUE.ARMS)
       if (seen >= Infinity) return
       const at = blast ? blast.born + Math.round(FALL_SPREAD * hash01(n, l.hole + 7, 533)) : -Infinity
-      const to = blast && l.born < blast.born - 2 ? stoneFlight(l, at, n + 131 * (l.hole + 7), blast.x, blast.y, taken) : null
+      const to = blast && l.born < blast.born - 2 ? flightFrom(l, at, n + 131 * (l.hole + 7)) : null
       if (to) blown.push(to)
-      raft.sweptL![n] = to ? Math.min(raft.sweptL![n]!, at) : -Infinity
+      raft.sweptL![n] = to ? Math.min(raft.sweptL![n]!, to.born) : -Infinity
     })
     raft.sweptG = raft.glass.map((l, n) => Math.min(l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 532))) : Infinity, clearedAt(l.x, l.y, l.size / 2)))
   }
@@ -618,6 +631,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   const m4 = new THREE.Matrix4(), ux = new THREE.Vector3(), uy = new THREE.Vector3(), uz = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3()
   const none = new THREE.Matrix4().makeScale(0, 0, 0)
   const way = new THREE.Vector3(), ALONG = new THREE.Vector3(1, 0, 0), roll = new THREE.Quaternion()
+  const car = new THREE.Vector3(), back = new THREE.Matrix4()
 
   stands?.place(rafts.map((r) => r.group))
 
@@ -700,13 +714,17 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
           // The power-up's burst blows a chip that lies near the arrow outward.
           let lift = 0
           if (l.born < CUE.POWERUP && f > CUE.POWERUP) { const b = blownOut(l.x + PAGE.w / 2, PAGE.h / 2 - l.y, f, hash01(n, i, 77)); at.x += b.x - PAGE.w / 2 - l.x; at.y += PAGE.h / 2 - b.y - l.y; at.z += b.z; lift = b.z }
+          // (A piece thrown from one slab to another leaves the one where the floor has carried it and lands on the other where that one has been carried: its place in this
+          // slab's own frame. The way it is drawn out along is still read from the plan.)
+          const nx = at.x, ny = at.y, nz = at.z
+          if (l.slab0 !== undefined && l.slab0 !== l.slab && (f - l.born) / fps < l.air) { const c = carriedAt(l, f); if (c) { car.set(c.x, c.y, c.z).applyMatrix4(back.copy(raft.group.matrix).invert()); at.x = car.x; at.y = car.y; at.z = car.z } }
           // (What the finishing beam throws breaks where it lands: only a small piece of it stays. The same for an older piece the boss's fall throws off (breaks).)
           const keeps = pieceKeeps(l, standsAt(raft.trodL![n]!, f)) * (l.hole < 0 && (l.born >= CUE.FIRE || l.breaks) && (f - l.born) / fps >= l.air ? Math.min(1, FURROW.rest / l.size) : 1)
           m4.compose(v.set(at.x, at.y, at.z * keeps), q.setFromEuler(e.set(at.turn * 0.7, at.turn * 1.3, at.turn)), sc.set(l.size, l.size * (0.65 + 0.35 * l.pale), l.size * l.flat).multiplyScalar((l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1) * keeps))
           // A piece of the spray is drawn out along its way: a streak as long as it goes in `streak` frames.
           if (l.streak) {
             const then = lumpAt(l, (f - 1 - l.born) / fps)
-            way.set(at.x - then.x, at.y - then.y, at.z - then.z)
+            way.set(nx - then.x, ny - then.y, nz - then.z)
             const go = way.length()
             if (then.shown && go > 0.5) m4.compose(v.set(at.x - way.x * l.streak * 0.5, at.y - way.y * l.streak * 0.5, at.z - way.z * l.streak * 0.5), q.setFromUnitVectors(ALONG, way.divideScalar(go)).multiply(roll.setFromAxisAngle(ALONG, at.turn)), sc.set(l.size + go * l.streak, l.size * 0.8, l.size * Math.max(l.flat, 0.16)).multiplyScalar(l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1))
           }
@@ -716,7 +734,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
             const fade = (l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1) * keeps
             const thin = l.size * (l.chunk ? Math.max(0.42, Math.min(0.75, l.flat)) : Math.max(0.12, Math.min(0.3, l.flat)))
             const then = lumpAt(l, (f - 1 - l.born) / fps)
-            way.set(at.x - then.x, at.y - then.y, at.z - then.z)
+            way.set(nx - then.x, ny - then.y, nz - then.z)
             const go = way.length()
             if (then.shown && go > 0.5) m4.compose(v.set(at.x, at.y, at.z), q.setFromUnitVectors(ALONG, way.divideScalar(go)).multiply(roll.setFromAxisAngle(ALONG, at.turn * 1.7)), sc.set(l.size * 1.1 + go * 0.35, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))
             else m4.compose(v.set(at.x, at.y, thin * 0.5 * keeps + 0.5 + lift), q.setFromEuler(e.set(0.08 * Math.sin(l.turn * 3), 0.08 * Math.cos(l.turn * 5), l.turn)), sc.set(l.size * 1.1, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))

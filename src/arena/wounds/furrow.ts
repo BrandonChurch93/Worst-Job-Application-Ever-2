@@ -3,6 +3,7 @@
 // Pure, no three.js. The beam's line, its head and its radius for each frame are the boss helper's (src/boss/film/beam.ts): none of its numbers are copied here.
 import { finishBeamAt } from '../../boss/film/beam'
 import { BREAKS, CUE } from '../../boss/film/cues'
+import { arrowAt } from '../../boss/film/path'
 import { hash01 } from '../../core/random'
 import { KEEP, LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../clear'
 import { PAGE } from '../layout'
@@ -46,7 +47,8 @@ export const FURROW = {
   face: 20,
   // blown: an older stone or plate that a lens of the finish would see on or by the words or the button leaves with the boss's fall (stoneFlight). far: px it is thrown, least and most;
   // more: px farther for each ring of places tried; air: seconds in the air; high: px at the top of its way; words, button: px its resting place keeps from the words' box and the button's box.
-  blown: { far: [90, 170], more: 60, air: [0.3, 0.42], high: [22, 54], words: 40, button: 91, seam: 12, grit: 10 },
+  // arrow: px (and its own half) it keeps from the arrow, in space, on every frame it is in the air (wayClear); quick: its time in the air and its height times each of these, tried in turn, till its way is clear.
+  blown: { far: [90, 170], more: 60, air: [0.3, 0.42], high: [22, 54], words: 40, button: 91, seam: 12, grit: 10, arrow: 60, quick: [1, 0.7, 0.5, 1.25] },
   // (The Builder, 2:56 and 3:46 PM MT: a bright torn lip that runs ahead of the beam's head; the lip glows white-blue at the head as it travels.) The floor tears open `lead` frames before the head's front is there;
   // the lips glow from the tear back to `long` px behind the head.
   // The lip the lenses see is the one at the beam's skin, where the tube meets the floor (the trough's own lips lie under the beam's body): short torn pieces of white-blue light on the floor on both sides,
@@ -544,7 +546,7 @@ export function crossesFinish(l: Lump): boolean {
 // frame) takes it at film frame `at`: outward from the blast, tumbling, to a place where what is left of it may lie for good (it breaks where it lands: FURROW.rest): free ground, off the cut, the barrel, the words and the button, and where no
 // lens of the finish sees it on or by the words or the button; not across a seam of the floor (what is left of it lies whole on one slab), and not on another piece (`taken`, the caller's:
 // whether something lies within r px of a place). The first such place of those tried; null when there is none.
-export function stoneFlight(l: Lump, at: number, seed: number, cx: number, cy: number, taken?: (x: number, y: number, r: number) => boolean): Lump | null {
+export function stoneFlight(l: Lump, at: number, seed: number, cx: number, cy: number, taken?: (x: number, y: number, r: number) => boolean, carry?: Carry): Lump | null {
   const d = Math.hypot(l.x - cx, l.y - cy), a0 = d > 0.5 ? Math.atan2(l.y - cy, l.x - cx) : 6.283 * h(seed, 39)
   for (let k = 0; k < 28; k++) {
     const ring = Math.floor(k / 7), turn = (k % 7 === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil((k % 7) / 2) * 0.3) + 0.2 * (h(seed, 40 + k) - 0.5)
@@ -554,9 +556,24 @@ export function stoneFlight(l: Lump, at: number, seed: number, cx: number, cy: n
     if (stoneCoversFrom(x, y, l.size * SKEW, CUE.ARMS) < Infinity) continue
     const rest = Math.min(l.size, FURROW.rest) / 2 + FURROW.blown.seam, on = slabOf(px, py)
     if ([0, 1, 2, 3, 4, 5, 6, 7].some((q) => slabOf(px + Math.cos(q * 0.7854) * rest, py + Math.sin(q * 0.7854) * rest) !== on) || taken?.(x, y, rest - FURROW.blown.seam)) continue
-    return { ...l, hole: -1, born: at, x0: l.x, y0: l.y, x, y, air: FURROW.blown.air[0] + (FURROW.blown.air[1] - FURROW.blown.air[0]) * h(seed, 51) + 0.0008 * far, high: FURROW.blown.high[0] + (FURROW.blown.high[1] - FURROW.blown.high[0]) * h(seed, 52), spin: 5 + 9 * h(seed, 31), slab: slabOf(px, py), gone: undefined, breaks: true }
+    // (slab0: the slab it lay on. It leaves that slab where the floor has carried it, see carry.ts.)
+    // (quick: where the arrow is in its way at its own pace, it goes there faster and lower, or slower and higher over him; never lower than the least height, never longer than three quarters of a second.)
+    for (const quick of FURROW.blown.quick) {
+      const to: Lump = { ...l, hole: -1, born: at, x0: l.x, y0: l.y, x, y, air: Math.min(0.75, (FURROW.blown.air[0] + (FURROW.blown.air[1] - FURROW.blown.air[0]) * h(seed, 51) + 0.0008 * far) * quick), high: Math.max(FURROW.blown.high[0], (FURROW.blown.high[0] + (FURROW.blown.high[1] - FURROW.blown.high[0]) * h(seed, 52)) * quick), spin: 5 + 9 * h(seed, 31), slab: slabOf(px, py), slab0: slabOf(l.x + PAGE.w / 2, PAGE.h / 2 - l.y), gone: undefined, breaks: true }
+      if (wayClear(to, carry)) return to
+    }
   }
   return null
+}
+// Where the slabs have carried a thrown piece on its way at a film frame (carry.ts); without it the floor is taken as at rest.
+export type Carry = (l: Lump, f: number) => { x: number; y: number; z: number } | null
+// Does a thrown piece stay FURROW.blown.arrow px or more (and its own half) from the arrow, in space where he flies, on every frame it is in the air?
+export function wayClear(to: Lump, carry?: Carry): boolean {
+  for (let f = Math.ceil(to.born); f <= to.born + to.air * 60 + 1; f++) {
+    const him = arrowAt(f), p = carry?.(to, f) ?? lumpAt(to, (f - to.born) / 60)
+    if (him && Math.hypot(p.x - lx(him.x), p.y - ly(him.y), p.z - (him.z ?? 0)) < FURROW.blown.arrow + to.size / 2) return false
+  }
+  return true
 }
 function thrown(seed: number, from: { x: number; y: number }, s: Rut, side: number, born: number, size: number, far: number, high: number, air: number, flat: number, pale: number, swap = true, forward = 0): Lump | null {
   // While the low lens looks, everything is thrown to the side away from it: nothing flies between the lens and the beam.
