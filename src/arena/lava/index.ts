@@ -769,6 +769,10 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         // The day back: the crust is seen by daylight, dry and dark grey, each plate its own; and down the middle of its channel one
         // thin seam still glows orange (the approved picture's seams). Not in the band beside the cut, and not in a round body.
         c += vec3( 0.03, 0.029, 0.03 ) * ( 0.5 + 1.0 * id ) * ( 1.0 - 0.6 * crack ) * uDay * uLava;
+        // In its channel the cold lava takes the floor's own seam orange back, plate by plate, dark only in its cracks: by day a seam
+        // is an orange band as on the approved picture, not a black one. Beside the cut too: it is the floor's seam, not lava.
+        float bandDay = ( 1.0 - smoothstep( half_ * 0.6, half_ + 1.5, d ) ) * ( 1.0 - step( 0.5, uSunk ) ) * uDay * uLava * ( 1.0 - vSunk );
+        c = mix( c, vec3( 0.86, 0.3, 0.04 ) * ( 0.6 + 0.4 * id ) * ( 1.0 - 0.5 * crack ), ${LAVA_DAY.band.toFixed(2)} * bandDay );
         float thin = ${LAVA_DAY.seam.toFixed(2)} * half_ + 0.6;
         float seamDay = exp( - ( vLava.x - 0.35 * wander ) * ( vLava.x - 0.35 * wander ) / ( thin * thin ) ) * ( 1.0 - uRound ) * keep * uDay * uLava * ( 1.0 - vSunk );
         c = mix( c, vec3( 1.0, 0.4, 0.05 ) * ( 0.82 + 0.18 * swirl ) + vec3( 0.0, 0.16, 0.05 ) * seamDay * seamDay, ${LAVA_DAY.bright.toFixed(2)} * seamDay );
@@ -1732,7 +1736,8 @@ export function makeLava(seed: number): Lava {
           turn.setFromAxisAngle(zAxis, Math.atan2(-d.vy, d.vx))
           const k = smooth((age - air) / LAVA.answer.after)
           if (d.kept && k >= 1) { m4.makeScale(0, 0, 0); spat.setMatrixAt(i, m4); return }
-          size.set(d.r * 2.1, d.r * 1.3, 0.35).multiplyScalar(d.kept ? 1 - k : 1)
+          // The day back: the blot dries away with the room.
+          size.set(d.r * 2.1, d.r * 1.3, 0.35).multiplyScalar((d.kept ? 1 - k : 1) * (1 - lavaDay.value))
           spat.setColorAt(i, tint.setRGB(0.9 - 0.72 * k, 0.24 - 0.215 * k, 0.03 - 0.022 * k))
         }
         m4.compose(at, turn, size)

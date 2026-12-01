@@ -451,6 +451,9 @@ describe('the day comes back after the blast', () => {
     // The seam the day leaves is thinner than its channel and bright.
     expect(LAVA_DAY.seam).toBeLessThan(0.5)
     expect(LAVA_DAY.bright).toBeGreaterThan(0.8)
+    // In its channel the cold lava takes most of the floor's seam orange back: a seam by day is an orange band, not a black one.
+    expect(LAVA_DAY.band).toBeGreaterThanOrEqual(0.6)
+    expect(LAVA_DAY.band).toBeLessThan(1)
     // What drawn-back lava leaves where it lay is a faint stain, not a dark field.
     expect(LAVA_DAY.stain).toBeLessThanOrEqual(0.15)
     // The lying lava's own stuff takes the day: its light on the floor dies with it and its spill draws back to its channel.
@@ -462,6 +465,7 @@ describe('the day comes back after the blast', () => {
     for (const t of lying) {
       expect(t).toContain('glow *= ( 1.0 - vRaised ) * keep * ( 1.0 - uDay )')
       expect(t).toContain('uDay * ( 1.0 - step( 0.5, uSunk ) )')
+      expect(t).toContain(`${LAVA_DAY.band.toFixed(2)} * bandDay`)
       expect(t).toContain(`float heals = 1.0 - ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk )`)
     }
     lava.dispose()
