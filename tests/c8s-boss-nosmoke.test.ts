@@ -4,6 +4,7 @@ import { makeBoss } from '../src/boss/look1/index'
 import { driftOff, hatchSteam, offCap, OFF_CAP, pushOff } from '../src/boss/look1/fx'
 import { GONE, SIZE, WORDS_FILM } from '../src/boss/look1/pose'
 import { viewNow } from '../src/boss/viewof'
+import { bossTransform, wispShare } from '../src/boss/real/transform'
 import { pages } from '../src/pages'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
@@ -53,6 +54,34 @@ describe('no smoke of the boss on the Submit button or on the words, from the en
     expect(hatchSteam(GONE.hull[1], true)).toBe(0)
     expect(hatchSteam(1, true)).toBe(0)
     expect(hatchSteam(1, false)).toBe(1)
+  })
+
+  it('ends the two ribbons of smoke over the lying hull with the hull in the film, and leaves the live site its ribbons', () => {
+    expect(wispShare(0, true)).toBe(1)
+    expect(wispShare(GONE.hull[0], true)).toBe(1)
+    expect(wispShare(GONE.hull[1], true)).toBe(0)
+    expect(wispShare(1, true)).toBe(0)
+    expect(wispShare(1, false)).toBe(1)
+    const shape = { id: 'smoke-0', part: 'boss-transform', kind: 'box', role: 'bossSmoke', x: 0, y: 0, w: 8, h: 8, z0: 20, z1: 28, tone: 'light', v: [1, 0] } as never
+    const wisp = bossTransform.make(shape, {} as never)
+    const shown = (): number => { let k = -1; wisp.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) k = m.opacity }); return k }
+    const want = [CUE.FIRE, CUE.GONE, 10106, 10166, 10250, CUE.PRESS - 1]
+    const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+    const seen = new Set<number>()
+    for (let step = 0; stage.page.id === 'step4' && seen.size < want.length; step++) {
+      const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+      setFilmFrame(fr)
+      stage.advance(1 / SCENE.fps)
+      if (!want.includes(fr) || seen.has(fr)) continue
+      stage.frameAt(stage.time)
+      seen.add(fr)
+      bossTransform.pose?.(wisp, shape, {} as never)
+      expect(shown(), `frame ${fr}`).toBe(fr < CUE.GONE ? 1 : 0)
+    }
+    expect(seen.size).toBe(want.length)
+    setFilmFrame(null)
+    bossTransform.pose?.(wisp, shape, {} as never)
+    expect(shown()).toBe(1)
   })
 
   it('draws no puff, no shade of a puff and no burn in either box from half a second after he is gone', () => {
