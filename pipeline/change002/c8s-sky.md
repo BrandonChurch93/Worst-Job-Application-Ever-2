@@ -510,3 +510,13 @@ MEASURED, guard against drawn picture: 8868: 1 px against 69 px. 8929: 58 px (52
 Why they differ: the guard reads the bolt down to its foot, 80 px under the floor's height; the picture hides that end behind a heap (8868) or the far ground's line (8929). The guard does not know what stands between the lens and the bolt. Smaller differences: a film frame is the mean of the shutter's open half frame and the guard reads whole frames (the drawn fist at 8868 stands about 35 px above the guard's glove); the guard's tip is 12 px outside the drawn tip at 8929; bowed elbows and knees stand up to about 25 px outside the straight shapes.
 
 Decision: not committed. By the lead's rule it does not pass at 8868 and 8928. With 'ROUND2' blind it would change one bolt (8928, moved 119 px) that the picture did not ask for. The lead's word on strict or true to the picture is awaited.
+
+## The gold on the cloud held under the flame and the white body (2026-12-01T02:05Z)
+
+Ruling of the lead on sheet r24: the mend is right, the veil stays; the gold-lit cloud at 8862 and 8869 must stay darker than the flame column and than his white body, and if it is not, the glow is lowered, not the veil.
+
+MEASURED on the join 8dfa47da with the mend of 5bb031ee typed in, 1920 by 1080, mean luma (python3 /tmp/sess/meas.py): at 8862 the brightest 160 by 100 window of the cloud was 211.7 (as the join stood 175.0) against the flame column's mean of 189.3 (x 620..780, y 20..440; its own brightest window 215.8) and the body's 241.6. Brighter than the flame column's mean, so it did not pass. At 8869 198.0 against the body's 245.2.
+
+Decision: a fifth number in `BEYOND.pool.glow`, 0.45, the share of the lip's strength that the patches of gold take under the low lens. MEASURED with it: 8862 cloud 168.4 against flame column 187.3 (brightest window 213.4) and body 241.6; 8869 cloud 167.2 against body 245.2 (no flame column in that frame; the fire at the lower right 202.0).
+
+The added test of the opening now also holds `glow` to five numbers and the fifth to 0.5 or less, and its name says so. No other test changed.
