@@ -84,7 +84,7 @@ export const ROWS: readonly Row[] = [
   row('blasts', 9455, 9518, TWO_SHOT),
   row('rapid', 9518, 9546, TWO_SHOT, { ...TWO_SHOT, tall: 430 }),
   row('both', 9546, CUE.FALL, { ...TWO_SHOT, lift: 130 }),
-  row('fall', CUE.FALL, 9596, { on: 'boss', lift: 100, az: -68, el: 6, tall: 440, fov: 45, drop: 0.06 }),
+  row('fall', CUE.FALL, 9596, { on: 'mid', lift: 70, az: -55, el: 18, tall: 420, span: 0.2, fov: 46, drop: 0 }),
   row('leap-west', 9596, CUE.DOWN + 12, { on: 'arrow', lift: 30, az: 104, free: true, el: 8, tall: 400, fov: 70, drop: 0 }, { on: 'arrow', lift: 30, az: 78, free: true, el: 8, tall: 400, fov: 70, drop: 0 }),
   row('leap-south', CUE.DOWN + 12, CUE.ARMS, { on: 'arrow', at: [620, 600], lift: 100, az: -78, el: 12, tall: 520, fov: 60, drop: 0 })
 ]
