@@ -55,7 +55,7 @@ export const ROWS: readonly Row[] = [
   row('power-near', 8748, 8830, PAN, LOW),
   row('power-wide', 8830, 8852, LOW, TWO),
   row('facing', 8852, CUE.ROUND2, TWO, PUSH),
-  row('split', CUE.ROUND2, CUE.ROUND2 + 24, { on: 'arrow', at: [500, 480], lift: 70, az: -120, el: 8, tall: 340, fov: 56, drop: 0 }),
+  row('split', CUE.ROUND2, CUE.ROUND2 + 24, { on: 'arrow', at: [560, 520], lift: 80, az: -110, el: 8, tall: 520, fov: 56, drop: 0 }),
   row('shield', CUE.ROUND2 + 24, 8912, { on: 'arrow', at: [700, 560], lift: 120, az: -90, el: 6, tall: 380, fov: 46, drop: 0 }),
   row('spear', 8912, 8950, { on: 'arrow', at: [680, 560], lift: 150, az: -90, el: 5, tall: 420, fov: 46, drop: 0 }, undefined, 'the spear: the boss helper'),
   row('back', 8950, 8990, { on: 'arrow', at: [800, 586], lift: 195, az: -90, el: 20, tall: 330, fov: 40, drop: 0 }, { on: 'arrow', at: [800, 586], lift: 195, az: -90, el: 20, tall: 290, fov: 40, drop: 0 }),
