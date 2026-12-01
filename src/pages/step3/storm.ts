@@ -23,12 +23,14 @@ const UP: readonly Stop[] = [[3.0, 4.2, 'office.lane', THROUGH], [3.0, 1.9, 'off
 const BESIDE: Stop = [2.75, 4.4, 'office.lane', THROUGH]
 const BACK: readonly Stop[] = [[3.0, 1.45, 'office.lane', THROUGH], [1.876, 2.22, 'office.bumper.2', 1]]
 const ASIDE: Stop = [2.2, 2.4, 'office.lane', THROUGH]
+// The first steel ball's way to the front: off the right cup's side, the right slingshot, then (mirrored) the left slingshot and up the lane, wide of the low cup so that the two balls never strike it on one step.
+const FRONT: readonly Stop[] = [[2.06, 4.0, 'office.bumper.2', 1], [2.6, 6.62, 'office.sling.right', 1], [2.85, 3.8, 'office.lane', THROUGH]]
 const RUNS: readonly (readonly Stop[])[] = [
-  round([UP[0]!, BACK[0]!, left(BACK[0]!), left(BESIDE), ...[...POCKET, ...POCKET].reverse().map(left), left(BESIDE)], [left(BACK[0]!), left(ASIDE)]),
+  round([FRONT[0]!, FRONT[1]!, left(FRONT[1]!), left(FRONT[2]!), ...[...POCKET, ...POCKET].reverse().map(left), left(BESIDE)], [left(BACK[0]!), left(ASIDE)]),
   round(UP, [[1.6, 1.4, 'office.lane', THROUGH], [0.475, 2.12, 'office.bumper.2', 1], [-1.6, 1.4, 'office.lane', THROUGH], [-0.475, 2.12, 'office.bumper.1', 1]]),
   round([...UP, ...BACK, ...BACK, BACK[0]!, UP[1]!, BESIDE, ...[...POCKET, ...POCKET, POCKET[0]!].reverse(), BESIDE, UP[1]!], BACK)
 ]
-// The steel balls, where the lens sees them. The first runs across the back of the tier and down the left side into the left pocket while the clear ball is in the right one, rattles there and leaves for the back of the left cup before the clear ball comes across. The second stays behind the two upper cups. The third waits behind the right cup, comes down the right side into the right pocket when the clear ball has left it, rattles and goes back. None of them is thrown at the top wall: behind the cups they turn in the open, so that the clear ball keeps the most strikes.
+// The steel balls, where the lens sees them. The first comes off the right cup's side down to the right slingshot, crosses the tier in front of the low cup, nearest the lens, in the storm's first frames, goes off the left slingshot up the left side into the left pocket while the clear ball is in the right one, rattles there and leaves for the back of the left cup before the clear ball comes across. The second stays behind the two upper cups. The third waits behind the right cup, comes down the right side into the right pocket when the clear ball has left it, rattles and goes back. None of them is thrown at the top wall: behind the cups they turn in the open, so that the clear ball keeps the most strikes.
 export const stormRun = (i: number): readonly Stop[] => RUNS[(i - 1) % RUNS.length]!
 
 // A cup's answer to a strike in the storm, so that a hit has weight through the thing and not through light. `hop`: how high the paper cup jumps off its plate, in page pixels, in `up` seconds, and it is down again `down` seconds later, 12 frames of the film in all. `rock`: the size of its lean away from the ball, in radians; it leans out by three quarters of it, swings back past upright by a quarter and stands. `lid`: how far the lid is thrown off the cup at the top, in page pixels, over the same seconds. `flash`: the seconds the chrome plate flashes. `reach`: a strike this near a cup's middle, in balls, is that cup's.

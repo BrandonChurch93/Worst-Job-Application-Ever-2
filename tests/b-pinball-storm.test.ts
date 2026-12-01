@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CUPS, cupHop, cupLid, cupRock, cupsOn, faceIn, STORM } from '../src/pages/step3/storm'
+import { CUPS, cupHop, cupLid, cupRock, cupsOn, faceIn, STORM, stormRun } from '../src/pages/step3/storm'
 import { STRIKE } from '../src/pages/step3/strikes'
 import { STAND, standShare } from '../src/table/burst'
 import type { Shape } from '../src/stage/types'
@@ -89,5 +89,24 @@ describe('the windows beside the clear ball at the save', () => {
     expect(standShare(2, 1)).toBeCloseTo(STAND.glass, 9)
     expect(STAND.glass).toBeLessThan(1)
     expect(STAND.reach).toBe(3)
+  })
+})
+
+describe('the first steel ball in the storm', () => {
+  it('goes off the right slingshot and the left one, across the front of the low cup, before it rattles in the left pocket', () => {
+    const run = stormRun(1)
+    const names = run.map((p) => p[2])
+    const right = names.indexOf('office.sling.right')
+    const leftAt = names.indexOf('office.sling.left')
+    const pocket = names.indexOf('office.bumper.3')
+    expect(right).toBeGreaterThan(0)
+    expect(leftAt).toBe(right + 1)
+    expect(pocket).toBeGreaterThan(leftAt)
+    expect(run[right]![0]).toBeCloseTo(-run[leftAt]![0], 9)
+    expect(run[right]![1]).toBe(run[leftAt]![1])
+    expect(run[right]![1]).toBeGreaterThan(STORM.front)
+    expect(run[right]![1]).toBeLessThan(STORM.keep)
+    expect(stormRun(4)).toBe(run)
+    expect(stormRun(2)).not.toBe(run)
   })
 })
