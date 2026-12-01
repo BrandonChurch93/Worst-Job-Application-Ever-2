@@ -41,7 +41,7 @@ export const ROWS: readonly Row[] = [
   row('helm', 8046, 8076, { on: 'boss', lift: 150, az: 180, rel: true, el: 16, tall: 470, fov: 38, drop: 0.2 }, { on: 'boss', lift: 150, az: 172, rel: true, el: 18, tall: 440, fov: 38, drop: 0.2 }, 'the helm opens for the cannon: the boss helper'),
   row('warning', 8076, CUE.SWEEP, null),
   row('sweep', CUE.SWEEP, CUE.HIT1, { on: 'boss', lift: 60, az: -100, el: 13, tall: 540, fov: 52 }, undefined, 'three pillars cut by the sweep: the boss helper'),
-  row('hit1', CUE.HIT1, CUE.SLAM - 8, { on: 'arrow', at: [350, 535], lift: 40, az: -178, el: 6, tall: 246, fov: 46, drop: 0.1, open: 0.08, out: ['pillar.0'] }, undefined, 'the arrow thrown through the left pane: the acting helper'),
+  row('hit1', CUE.HIT1, CUE.SLAM - 8, { on: 'arrow', at: [350, 535], lift: 40, az: -178, el: 6, tall: 246, fov: 46, drop: 0.1, open: 0.08, out: ['pillar.0', 'pillar.3'] }, undefined, 'the arrow thrown through the left pane: the acting helper'),
   row('slam-rear', CUE.SLAM - 8, SLAMMED - 5, { on: 'boss', lift: 80, az: -168, el: -10, tall: 330, fov: 50, drop: 0.04 }),
   row('slam-button', SLAMMED - 5, SLAMMED + 1, { on: 'boss', lift: 130, az: 180, rel: true, el: 30, tall: 400, fov: 36, drop: 0.08 }, undefined, 'the button on the hull is seen: the boss helper'),
   row('slam-ring', SLAMMED + 1, SLAMMED + 23, { on: 'arrow', at: [175, 501], lift: 38, az: 160, free: true, el: 2, tall: 110, fov: 46, drop: 0, open: 0.12 }, { on: 'arrow', at: [175, 501], lift: 38, az: 160, free: true, el: 2, tall: 107, fov: 46, drop: 0, open: 0.12 }),
