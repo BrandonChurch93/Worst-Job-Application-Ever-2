@@ -6,6 +6,7 @@ import { SHOCK } from '../../boss/film/act'
 import { CUE, SCENE, filmFrameNow } from '../../boss/film/cues'
 import { setBossWounds } from '../../boss/look1/dread'
 import type { BossView } from '../../boss/view'
+import { capped } from '../../boss/film/cap'
 import { hash01 } from '../../core/random'
 import { studio } from '../../post/studio'
 import type { Emitter } from '../../real/types'
@@ -511,9 +512,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   // The meshes, slab by slab.
   // What is thrown takes the lava's light from below, as the arena helper's standing things do.
   // (a weak share of it: at full strength pale stone turns tan)
-  const lit = keep(beamLit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.8, metalness: 0, specularIntensity: 0.25, flatShading: true })), undefined, UNDER.strength * 0.3)))
+  // (The boss helper's cut, the Builder's word of 1:50 AM MT: while the Submit button stands in the finishing beam nothing of the wreck is drawn over its face. Film only: the cut is off unless the boss's film sets it.)
+  const lit = keep(capped(beamLit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.8, metalness: 0, specularIntensity: 0.25, flatShading: true })), undefined, UNDER.strength * 0.3)), false, false))
   const box = keep(pieceGeometry())
-  const piece = keep(pieceStuff(KEY))
+  const piece = keep(capped(pieceStuff(KEY), false, false))
   const puff = keep(puffStuff())
   const stone = keep(lumpGeometry(seed))
   const paneGeo = keep(paneFlat())

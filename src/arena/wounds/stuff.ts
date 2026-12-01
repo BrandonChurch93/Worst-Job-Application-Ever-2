@@ -636,7 +636,9 @@ void main() {
   vTint = vec3( 1.0 );
 #endif
   vW = ( instanceMatrix * vec4( at, 1.0 ) ).xyz;
-  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( at, 1.0 );
+  // (The room's own two lines for the place on the screen, so that the boss helper's cut over the Submit button finds them: see capped in src/boss/film/cap.ts.)
+  vec3 transformed = at;
+  #include <project_vertex>
 }
 `
 const PIECE_FRAGMENT = /* glsl */ `
@@ -659,6 +661,7 @@ varying vec3 vTint;
 varying vec4 vLife;
 ${LAVA}
 void main() {
+  #include <clipping_planes_fragment>
   float age = ( uFrame - vLife.x ) / 60.0;
   float heat = vLife.w + ( 1.0 - vLife.w ) * exp( -max( 0.0, age ) / vLife.y );
   vec3 n = normalize( vN );
