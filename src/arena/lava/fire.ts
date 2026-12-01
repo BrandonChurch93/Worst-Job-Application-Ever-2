@@ -52,7 +52,7 @@ export const FIRE = {
   // The lake: how far under the floor its face stands when the lava is at the brim; how fast its crust drifts, px a second.
   lake: { under: 3, plate: 86, past: 30, slot: 14, drift: [30, 13] as readonly [number, number] },
   // Embers: how many, how fast they rise (px a second), how long each lives.
-  embers: { count: 260, rise: [50, 130] as readonly [number, number], life: [2.2, 4.6] as readonly [number, number], size: [1.1, 2.6] as readonly [number, number] },
+  embers: { count: 260, rise: [50, 130] as readonly [number, number], life: [2.2, 4.6] as readonly [number, number], size: [1.1, 2.6] as readonly [number, number], near: 0.012 },
   // Smoke and ash from the lake: how many puffs, how long each lives, how big it gets.
   ash: { count: 46, life: 5.2, size: [30, 74] as readonly [number, number], rise: 62 }
 ,
@@ -387,8 +387,26 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
 
   // Embers.
   const E = FIRE.embers
-  const emberStuff = clearOfBar(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true, depthWrite: false }))
-  const embers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), emberStuff, E.count)
+  // A mote of fire, not a flat chip: bright in its middle, going out toward its outline (faced along the lens's own line of sight to it),
+  // and never larger in the picture than `near` (its longest half axis as a share of half the picture's height), however near the lens.
+  const emberMade = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true, depthWrite: false })
+  emberMade.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying float vEmberFace;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+\t{
+\t\tmat4 emberOwn = modelViewMatrix * instanceMatrix;
+\t\tvec4 emberMid = emberOwn * vec4( 0.0, 0.0, 0.0, 1.0 );
+\t\tfloat emberLong = max( length( emberOwn[ 0 ].xyz ), max( length( emberOwn[ 1 ].xyz ), length( emberOwn[ 2 ].xyz ) ) );
+\t\tfloat emberShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? emberLong * projectionMatrix[ 1 ][ 1 ] / max( - emberMid.z / emberMid.w, 1e-3 ) : 0.0;
+\t\ttransformed *= min( 1.0, ${E.near.toFixed(4)} / max( emberShare, 1e-5 ) );
+\t\tvec3 emberN = normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) );
+\t\tvEmberFace = projectionMatrix[ 3 ][ 3 ] == 0.0 ? abs( dot( emberN, normalize( ( emberOwn * vec4( transformed, 1.0 ) ).xyz ) ) ) : abs( emberN.z );
+\t}
+`)
+    shader.fragmentShader = 'varying float vEmberFace;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= smoothstep( 0.0, 0.7, vEmberFace );\n\tif ( diffuseColor.a < 0.004 ) discard;\n\tdiffuseColor.rgb *= 0.7 + 1.1 * vEmberFace * vEmberFace;')
+  }
+  emberMade.customProgramCacheKey = () => 'lava-ember-2'
+  const emberStuff = clearOfBar(emberMade)
+  const embers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), emberStuff, E.count)
   embers.frustumCulled = false
   embers.renderOrder = 10.5
   embers.userData.order = 10.5

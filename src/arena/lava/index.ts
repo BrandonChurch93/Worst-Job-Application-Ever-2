@@ -1194,6 +1194,9 @@ function jetFloorStuff(): THREE.ShaderMaterial {
 // A thrown drop beside the lens would stand in the picture as a soft orange shape larger than the boss's head. It is not thinned to a
 // pale ghost for that: it stays a drop and is drawn no larger in the picture than the first share (its radius as a share of half the
 // picture's height), so it never reaches the second. Only a drop that would stand `DROP_GONE` large, the lens all but in its way, goes.
+// The mark a drop leaves where it lands. rim: the least and most of its outline as a share of its round (lobed between them); soft: the
+// share over which it goes out at that outline; core: how much of its heat shows through the crust away from a seam in it.
+export const MARK = { rim: [0.55, 1], soft: 0.22, core: 0.55 } as const
 export const DROP_NEAR = [0.022, 0.05] as const
 export const DROP_GONE = [0.09, 0.2] as const
 function dropStuff(): THREE.MeshBasicMaterial {
@@ -1201,10 +1204,10 @@ function dropStuff(): THREE.MeshBasicMaterial {
   m.onBeforeCompile = (shader) => {
     // A drop of liquid: a round head, and behind it a short tail that narrows a little and fades out. Its head is whole and round (it
     // is not drawn to a point from its front), its outline is soft, and its middle is yellow, never white.
-    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + JET_FOOT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\t{\n\t\tvec4 dropMid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n\t\tfloat dropShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz ) * projectionMatrix[ 1 ][ 1 ] / max( - dropMid.z / dropMid.w, 1e-3 ) : 0.0;\n\t\tvDropNear = ( 1.0 - smoothstep( ${DROP_GONE[0].toFixed(4)}, ${DROP_GONE[1].toFixed(4)}, dropShare ) ) * footKeep();\n\t\ttransformed *= min( 1.0, ${DROP_NEAR[0].toFixed(4)} / max( dropShare, 1e-5 ) );\n\t}\n` + '\ttransformed.xy *= mix( 0.22, 1.0, smoothstep( -0.9, 0.0, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 2.3;\n\tvDropTail = smoothstep( -0.95, 0.0, position.z );\n\tvDropFace = abs( normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ).z );')
-    shader.fragmentShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vDropTail * vDropNear * smoothstep( 0.03, 0.34, vDropFace );\n\tif ( diffuseColor.a < 0.004 ) discard;\n\tdiffuseColor.rgb *= mix( vec3( 0.62, 0.2, 0.07 ), vec3( 1.0, 0.95, 0.8 ), pow( vDropFace, 1.6 ) );')
+    shader.vertexShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + JET_FOOT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\t{\n\t\tvec4 dropMid = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n\t\tfloat dropShare = projectionMatrix[ 3 ][ 3 ] == 0.0 ? length( ( modelViewMatrix * instanceMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz ) * projectionMatrix[ 1 ][ 1 ] / max( - dropMid.z / dropMid.w, 1e-3 ) : 0.0;\n\t\tvDropNear = ( 1.0 - smoothstep( ${DROP_GONE[0].toFixed(4)}, ${DROP_GONE[1].toFixed(4)}, dropShare ) ) * footKeep();\n\t\ttransformed *= min( 1.0, ${DROP_NEAR[0].toFixed(4)} / max( dropShare, 1e-5 ) );\n\t}\n` + '\ttransformed.xy *= mix( 0.22, 1.0, smoothstep( -0.9, 0.0, position.z ) );\n\tif ( position.z < 0.0 ) transformed.z *= 2.3;\n\tvDropTail = smoothstep( -0.95, 0.0, position.z );\n\t{ vec3 dropN = normalize( normalMatrix * mat3( instanceMatrix ) * normalize( position ) ); vDropFace = projectionMatrix[ 3 ][ 3 ] == 0.0 ? abs( dot( dropN, normalize( ( modelViewMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz ) ) ) : abs( dropN.z ); }')
+    shader.fragmentShader = 'varying float vDropFace;\nvarying float vDropTail;\nvarying float vDropNear;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= vDropTail * vDropNear * smoothstep( 0.03, 0.34, vDropFace );\n\tif ( diffuseColor.a < 0.004 ) discard;\n\tdiffuseColor.rgb *= mix( vec3( 0.4, 0.1, 0.04 ), vec3( 1.0, 0.95, 0.8 ), pow( vDropFace, 1.6 ) );')
   }
-  m.customProgramCacheKey = () => 'lava-drop-8'
+  m.customProgramCacheKey = () => 'lava-drop-9'
   return m
 }
 
@@ -1597,7 +1600,7 @@ export function makeLava(seed: number): Lava {
   // The blobs every jet throws: balls of lava on thrown paths, read off the frame.
   const per = LAVA.geyser.blobs
   const blobStuff = clearOfBar(dropStuff())
-  const blobs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), blobStuff, list.length * per)
+  const blobs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), blobStuff, list.length * per)
   blobs.frustumCulled = false
   blobs.renderOrder = 10
   blobs.userData.order = 10
@@ -1608,7 +1611,7 @@ export function makeLava(seed: number): Lava {
 
   // What the room throws in answer to the arrow: the same drops, each on its own thrown path, and the blot each leaves.
   const spitList = spits(seed)
-  const spat = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), clearOfBar(dropStuff()), Math.max(1, spitList.length))
+  const spat = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), clearOfBar(dropStuff()), Math.max(1, spitList.length))
   spat.name = 'arena-lava-answer'
   spat.frustumCulled = false
   spat.renderOrder = 10
@@ -1708,9 +1711,48 @@ export function makeLava(seed: number): Lava {
   crownGeo.setAttribute('aFoot', feet(per))
   // Where a blob has come down it leaves a mark that glows, cools and stays.
   const rounds = LAVA.geyser.rounds
-  const markGeo = new THREE.CircleGeometry(1, 9)
+  const markGeo = new THREE.CircleGeometry(1, 20)
   markGeo.translate(0, 0, 0.7)
-  const markStuff = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true, depthWrite: false })
+  // Not a sticker: a splash with a lobed outline that goes out softly, a crust that is dark toward its edge, and its heat (the colour
+  // it is given) held in its middle, with a thin hot seam where the crust has split.
+  const markStuff = new THREE.ShaderMaterial({
+    uniforms: { uShown: { value: 1 } },
+    vertexShader: /* glsl */ `
+      varying vec2 vMark;
+      varying vec3 vOwn;
+      varying vec2 vSeed;
+      void main() {
+        vMark = uv * 2.0 - 1.0;
+        vOwn = instanceColor.rgb;
+        vSeed = ( instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xy * 0.37;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uShown;
+      varying vec2 vMark;
+      varying vec3 vOwn;
+      varying vec2 vSeed;
+      ${NOISE}
+      void main() {
+        float r = length( vMark );
+        vec2 dir = vMark / max( r, 1e-4 );
+        // Its outline: lobes round it, each its own length.
+        float rim = ${MARK.rim[0].toFixed(2)} + ${(MARK.rim[1] - MARK.rim[0]).toFixed(2)} * lavaNoise( dir * 1.7 + vSeed ) - 0.1 * lavaNoise( dir * 5.0 - vSeed );
+        float a = 1.0 - smoothstep( rim - ${MARK.soft.toFixed(2)}, rim, r );
+        if ( a < 0.01 ) discard;
+        float inner = clamp( 1.0 - r / max( rim, 1e-3 ), 0.0, 1.0 );
+        // The crust: darker than the heat it covers, broken by a seam or two.
+        float seam = 1.0 - smoothstep( 0.0, 0.09, abs( lavaNoise( vMark * 2.3 + vSeed * 1.9 ) - 0.5 ) );
+        float core = smoothstep( 0.0, 0.75, inner );
+        vec3 crust = vec3( 0.05, 0.036, 0.03 ) + vOwn * 0.16;
+        vec3 c = mix( crust, vOwn, core * ( ${MARK.core.toFixed(2)} + ${(1 - MARK.core).toFixed(2)} * seam ) );
+        gl_FragColor = vec4( c, a * uShown );
+      }`,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    fog: false
+  })
   const marks = new THREE.InstancedMesh(markGeo, markStuff, list.length * per * rounds)
   marks.frustumCulled = false
   marks.renderOrder = 6.1
@@ -2114,7 +2156,7 @@ export function makeLava(seed: number): Lava {
     if (floorLit.instanceColor) floorLit.instanceColor.needsUpdate = true
     if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true
     // The day back: the blots the drops left pale with the room until a faint stain is left of each.
-    markStuff.opacity = 1 - LAVA_DAY.marks * lavaDay.value
+    markStuff.uniforms.uShown!.value = 1 - LAVA_DAY.marks * lavaDay.value
     marks.instanceMatrix.needsUpdate = true
     if (marks.instanceColor) marks.instanceColor.needsUpdate = true
     smoke.instanceMatrix.needsUpdate = true

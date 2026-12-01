@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CUE, SCENE } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
+import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
 import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
 import { finishBeamAt } from '../src/boss/film/beam'
@@ -674,6 +674,66 @@ describe('the day comes back after the blast', () => {
       expect(t).toContain('* ember * poolDay')
       // Nothing of a pool is faded out of the picture any more: no output is scaled down by the day.
       expect(t).not.toContain('heals')
+    }
+    lava.dispose()
+  })
+})
+
+describe('what has fallen or drifts is not a flat chip', () => {
+  type Made = THREE.Material & { onBeforeCompile: (shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, unknown> }, renderer: never) => void }
+  const compiled = (m: THREE.Material): { vertexShader: string; fragmentShader: string } => {
+    const shader = { vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader, uniforms: {} as Record<string, unknown> }
+    ;(m as Made).onBeforeCompile(shader, undefined as never)
+    return shader
+  }
+
+  it('a mark where a drop fell is a splash: a lobed outline that goes out softly, a crust darker than its heat, and it goes with the day', () => {
+    expect(MARK.rim[0]).toBeGreaterThan(0.3)
+    expect(MARK.rim[1]).toBeLessThanOrEqual(1)
+    expect(MARK.rim[1] - MARK.rim[0]).toBeGreaterThanOrEqual(0.3)
+    expect(MARK.soft).toBeGreaterThanOrEqual(0.15)
+    expect(MARK.core).toBeGreaterThan(0.3)
+    expect(MARK.core).toBeLessThan(0.8)
+    const lava = makeLava(7)
+    const marks: THREE.ShaderMaterial[] = []
+    lava.object.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m && m.uniforms && m.uniforms.uShown) marks.push(m) })
+    expect(marks.length).toBe(1)
+    const t = marks[0]!.fragmentShader
+    expect(t).toContain(`float a = 1.0 - smoothstep( rim - ${MARK.soft.toFixed(2)}, rim, r )`)
+    expect(t).toContain(`float rim = ${MARK.rim[0].toFixed(2)} + ${(MARK.rim[1] - MARK.rim[0]).toFixed(2)} * lavaNoise( dir * 1.7 + vSeed )`)
+    expect(t).toContain('mix( crust, vOwn, core * (')
+    expect(t).toContain('gl_FragColor = vec4( c, a * uShown )')
+    expect(marks[0]!.transparent).toBe(true)
+    lava.dispose()
+  })
+
+  it('a drop and an ember are faced along the lens\'s own line of sight, and an ember is never a large chip near the lens', () => {
+    expect(FIRE.embers.near).toBeGreaterThan(0.004)
+    expect(FIRE.embers.near).toBeLessThanOrEqual(0.02)
+    const lava = makeLava(7)
+    const drops: string[] = [], embers: string[] = []
+    lava.object.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined
+      if (!m || Array.isArray(m) || !(m as THREE.MeshBasicMaterial).isMeshBasicMaterial) return
+      const key = m.customProgramCacheKey()
+      if (key.startsWith('lava-drop-')) drops.push(compiled(m).vertexShader)
+      if (key.startsWith('lava-ember-')) {
+        const c = compiled(m)
+        embers.push(c.vertexShader)
+        expect(c.fragmentShader).toContain('diffuseColor.a *= smoothstep( 0.0, 0.7, vEmberFace )')
+        // Rounder than a chip of eight faces.
+        expect(((o as THREE.Mesh).geometry.getAttribute('position') as THREE.BufferAttribute).count).toBeGreaterThan(60)
+      }
+    })
+    expect(drops.length).toBeGreaterThan(0)
+    expect(embers.length).toBe(1)
+    for (const t of drops) {
+      expect(t).toContain('projectionMatrix[ 3 ][ 3 ] == 0.0')
+      expect(t).not.toMatch(/vDropFace = abs\( dropN\.z \);/)
+    }
+    for (const t of embers) {
+      expect(t).toContain('vEmberFace = projectionMatrix[ 3 ][ 3 ] == 0.0 ? abs( dot( emberN, normalize(')
+      expect(t).toContain(`transformed *= min( 1.0, ${FIRE.embers.near.toFixed(4)} / max( emberShare, 1e-5 ) )`)
     }
     lava.dispose()
   })
