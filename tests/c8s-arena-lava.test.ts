@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CUE, SCENE } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
+import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
 import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
 import { finishBeamAt } from '../src/boss/film/beam'
@@ -249,6 +249,12 @@ describe('the smoke and the jets keep the picture clear', () => {
     expect(DROP_NEAR[1]).toBeLessThanOrEqual(0.05)
     expect(DROP_NEAR[0]).toBeLessThan(DROP_NEAR[1])
     expect(DROP_NEAR[0]).toBeGreaterThan(0)
+    // It is held to the first of these in the picture (a drop, not a pale ghost) and goes only when the lens is all but in its way.
+    expect(DROP_GONE[0]).toBeGreaterThan(DROP_NEAR[1])
+    expect(DROP_GONE[1]).toBeGreaterThan(DROP_GONE[0])
+    // Round: its head is never drawn out longer than one and a half radii, at rest about as long as it is wide.
+    expect(LAVA.answer.tail).toBeLessThanOrEqual(1.5)
+    expect(LAVA.geyser.strand[1]! / LAVA.geyser.strand[0]!).toBeLessThan(1.2)
   })
 
   it('keeps 40 px of the picture clear round the frame of the health bar, and a jet sinks before it gets there', () => {
