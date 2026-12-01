@@ -583,3 +583,13 @@ A true fault among the 19: none found.
 - The mark of the film on the ball's lamp: the seventh number of `fx.hero` is there on every frame 6525 to 6902 (node /tmp/hero.mjs), and absent 6514 to 6524.
 - Rim median on the three frames 144.1, 152.1, 135.5 in every row: the face stays brighter than the rim with the fill at 0.
 - Two open places measured, nothing changed (09:47Z). The grey arrow in the storm (6132): node /tmp/blowdump.mjs 6105 6180 gives a blow on the clear ball every 1 to 8 frames from 6117 to 6179 (24 blows, 19 of them at full strength) and the arrow's pressed length at 0.66 on every one of those frames; it is the pressed pose, held by the storm's strikes, not the lamp. The pose is not touched without the Builder's word. The small ball in the first low view of the Street tier: node /tmp/discs.mjs gives 106 px of 1920 (5.5 percent of the frame's width) on 6216, 153 px (8.0 percent) on 6224, 129 to 147 px (6.7 to 7.6 percent) on 6225 to 6239, against 304 px (15.9 percent) on the last frame of the gate shot, 6215: the smallness is the low view's own size for the whole shot, not four frames at the cut.
+
+## R2-48 the nearer view at the last save, pushed (10:08Z)
+- Builder's word 2:57 AM MT: the near sheet is taken, push after the tests pass. Open and judged by him in motion: the way in at 6900 to 6904, the swing out at 6924.
+- `SAVE_NEAR` and `nearAt` in src/pages/step3/moves.ts; in the film, during the sixth low Street shot, the named camera `street-low` is the moving one, so the apron test of the other helper stays unedited and green.
+- tests/b-pinball-near.test.ts, 2 tests. Line 76 holds the fifth: `expect((2 * clear.r) / WIDE, ...).toBeGreaterThanOrEqual(FIFTH)` on 6908 to 6916.
+- MEASURED (node /tmp/discs.mjs): clear ball 432.0, 442.0, 442.5 px of 1920 wide on 6908, 6912, 6916: 22.5, 23.0, 23.0 percent.
+- MEASURED: on 6908 the disc of steel ball 2 overlaps the clear ball's disc in the picture, but that ball lies farther from the lens than the clear ball. The test holds the rule as given (no steel ball between him and the lens): it skips steel balls farther from the lens.
+- State compare against f5f2c48a (node /tmp/state-keys.mjs, python3 /tmp/kdiff.py): 55 of 2520 frames differ, 6897 to 6951, parts cursor and s.face only; machine 0.
+- Pins moved in a commit of their own: polish-ball value 12 (36 s) '9cdcb359' to '24d81bfd'; polish-lamps STATE '3ffd157c3816c589' to '4b0c8533d425f3e8'.
+- Chain: Tests 849 passed, 40 skipped (889) UNIT EXIT 0; TSC EXIT 0; 265 events EVENTS EXIT 0; FRAMES RENDER EXIT 0 12 of 12; live 2cee7d32163faae2 diff 0 LIVE EXIT 0; largest 1.481 px at 36.3125 s ARROW EXIT 0.
