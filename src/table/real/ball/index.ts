@@ -13,6 +13,7 @@ import { keyOf } from '../lights/key'
 import { backFragment, decalFragment, decalVertex, dropFragment, dropVertex, frontFragment, shellVertex, SQUASH, WALL } from './glsl'
 import { BOXES, LAMPS, lightAt, washAt, type Light, type RGB } from './lamps'
 import { FAST, fastAt } from './fast'
+import { WARM, warmOf } from './warm'
 import { LAMP } from '../../burst'
 import { line, TUBE } from '../frame/loader'
 
@@ -225,6 +226,8 @@ const lightUniforms = (): Record<string, THREE.IUniform> => ({
   uFast: { value: 0 },
   uBend: { value: 1 },
   uPress: { value: new THREE.Vector4(1, 0, 0, 0) },
+  uWarm: { value: new THREE.Vector4(0, 0, 1, 0) },
+  uWarmCol: { value: new THREE.Vector3(0, 0, 0) },
   uSweat: { value: 0 }
 })
 
@@ -493,6 +496,11 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     toward.set(hero.v[0]! - hero.x, hero.y - hero.v[1]!, hero.v[2]! - hero.z0 - r).normalize().multiplyScalar(LAMP.lens * beam)
     sealed.from.value.set(SOFT_DIR.x * (1 - beam) + toward.x, SOFT_DIR.y * (1 - beam) + toward.y, SOFT_DIR.z * (1 - beam) + toward.z, INSIDE.face * (1 - beam))
   } else sealed.from.value.set(SOFT_DIR.x, SOFT_DIR.y, SOFT_DIR.z, INSIDE.face)
+  const fire = warmOf(ctx.byId.get(WARM.id))
+  if (fire) {
+    ;(u.uWarm!.value as THREE.Vector4).set(fire[1]!, fire[2]!, fire[3]!, fire[0]!)
+    ;(u.uWarmCol!.value as THREE.Vector3).set(fire[4]!, fire[5]!, fire[6]!)
+  } else (u.uWarm!.value as THREE.Vector4).set(0, 0, 1, 0)
   u.uDrop!.value = L.drop
   u.uTrue!.value = debug.grade === 'true' ? 1 : 0
   u.uOpen!.value = jaws ? open : smooth(open / PARTING.swung)

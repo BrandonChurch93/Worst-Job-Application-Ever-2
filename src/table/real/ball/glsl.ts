@@ -1,4 +1,5 @@
 import { BOXES, LAMPS } from './lamps'
+import { warmEdge } from './warm'
 
 // The inner wall as it is drawn. The bore the arrow is fitted to is `RIN` in index.ts and lies outside it, so the wall reads thick and the arrow is never in it.
 export const WALL = 0.84
@@ -165,6 +166,8 @@ uniform float uOpen;
 uniform float uGone;
 uniform float uFast;
 uniform float uBend;
+uniform vec4 uWarm;
+uniform vec3 uWarmCol;
 varying vec3 vO;
 varying vec3 vP;
 varying vec3 vN;
@@ -456,6 +459,7 @@ void paint() {
 	col = mix( col, brim, lip * 0.85 );
 	alpha = mix( alpha, max( 0.5, min( 1.0, dot( brim, vec3( 0.2126, 0.7152, 0.0722 ) ) * 2.0 ) ), lip * 0.85 );
 
+${warmEdge}
 	float glint;
 	float line = seamLine( glint );
 	vec3 Nb = normalize( N + vAxisY * 0.5 * sign( vO.y ) );
