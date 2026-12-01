@@ -95,7 +95,7 @@ describe('the furrow of the finishing blast', () => {
     for (const s of furrowScorch()) expect(s.d).toBeLessThan(full.root * FURROW.start)
   })
 
-  it('peels plates up along both lips, 40 to 120 px high, as the head passes', () => {
+  it('peels plates up along both lips, 40 to 120 px high, as the tearing front passes', () => {
     const plates = furrowPlates()
     const line = furrow()
     expect(plates.length).toBeGreaterThanOrEqual(20)
@@ -114,7 +114,8 @@ describe('the furrow of the finishing blast', () => {
       if (side > 0) right++; else left++
       expect(Math.abs(side)).toBeGreaterThan(near.half)
       expect(w.from!).toBeGreaterThanOrEqual(CUE.FIRE)
-      expect(w.from!).toBeLessThanOrEqual(near.born + FURROW.plate.late[1] + 3)
+      // (The Builder, 5:16 PM MT: the lip of the floor itself is seen lifting at the tearing front. Before the button and where the cut opens that is the frame the head passes.)
+      expect(w.from!).toBeLessThanOrEqual(tornAt(near) + FURROW.plate.late[1] + 3)
     }
     expect(left).toBeGreaterThanOrEqual(8)
     expect(right).toBeGreaterThanOrEqual(8)

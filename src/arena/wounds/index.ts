@@ -575,6 +575,8 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     paneStuff.color.setRGB(1.25, 1.02, 1.06).multiplyScalar(0.3 + 0.7 * now.dim.value)
     now.night.value = roomLightNow()
     now.day.value.x = roomDayNow()
+    // (Thrown stones pale with the day as the pieces do.)
+    lit.color.setScalar(1 + 0.55 * now.day.value.x)
     { const o = HOLES[HOLES.length - 1]; if (o && o.born >= CUE.FALL) { now.burnt.value.set(o.x, o.y, WOUND.burnt.reach, Math.min(1, Math.max(0, (f - o.born) / WOUND.burnt.cool))); now.burntAt.value = o.born } }
     // The lava's light on what lies broken: next to nothing while the seams only glow, full when the lava stands.
     const lake = lavaAt(f)

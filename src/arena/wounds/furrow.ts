@@ -324,7 +324,7 @@ export function furrowPlates(): Wedge[] {
         // The raised edge must find free ground under the whole plate.
         if (!furrowFree(px, py, s.born, 8) || !furrowFree(s.x + ox * lip + PAGE.w / 2, PAGE.h / 2 - (s.y + oy * lip), s.born, 8)) break
         const slab = slabOf(px, py)
-        out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide, thick, tip, turn: 0.5 * (h(id, 7) - 0.5), shade: 0.7 + 0.3 * h(id, 8), slab, from: s.born + Math.round(span(P.late, h(id, 9))), life: [s.born, (beamEnd() - s.born) / 60 + FURROW.lipCool, 1, FURROW.lipKept], seed: 900 + id })
+        out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide, thick, tip, turn: 0.5 * (h(id, 7) - 0.5), shade: 0.7 + 0.3 * h(id, 8), slab, from: tornAt(s) + Math.round(span(P.late, h(id, 9))), life: [s.born, (beamEnd() - s.born) / 60 + FURROW.lipCool, 1, FURROW.lipKept], seed: 900 + id })
         break
       }
     }
@@ -404,7 +404,9 @@ export function furrowWake(): Lump[] {
         const id = 5000 + i * 2 + (side > 0 ? 1 : 0) + e * 4000
         if (h(id, 90) < W.skip || s.open < 0.6) continue
         const lip = s.half * FURROW.shoulder * lipAt(i, side)
-        const l = thrown(id, { x: s.x + side * s.nx * lip, y: s.y + side * s.ny * lip }, s, side, tornAt(s) + Math.round(W.late * h(id, 91)), span(W.sizes[h(id, 92) < W.share[0] ? 0 : h(id, 92) < W.share[1] ? 1 : 2]!, h(id, 98)), s.half * (FURROW.shoulder - 1) + span(W.out, h(id, 93) ** 1.5), span(W.high, h(id, 94)), span(W.air, h(id, 95)), 0.2 + 0.12 * h(id, 96), 0.45 + 0.55 * h(id, 97), false)
+        // (The Builder, 5:16 PM MT: the largest nearest the cut.) Its size, 0 small to 2 large: the large come to rest by the lip, the small are thrown farthest.
+        const cls = h(id, 92) < W.share[0] ? 0 : h(id, 92) < W.share[1] ? 1 : 2
+        const l = thrown(id, { x: s.x + side * s.nx * lip, y: s.y + side * s.ny * lip }, s, side, tornAt(s) + Math.round(W.late * h(id, 91)), span(W.sizes[cls]!, h(id, 98)), s.half * (FURROW.shoulder - 1) + span(W.out, cls === 2 ? 0.28 * h(id, 93) : cls === 1 ? 0.22 + 0.4 * h(id, 93) : 0.5 + 0.5 * h(id, 93)), span(W.high, h(id, 94)), span(W.air, h(id, 95)), 0.2 + 0.12 * h(id, 96), 0.45 + 0.55 * h(id, 97), false)
         if (l) out.push({ ...l, streak: 1.6, plate: true })
       }
     }
