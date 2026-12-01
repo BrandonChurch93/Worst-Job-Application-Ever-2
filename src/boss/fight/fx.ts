@@ -1,0 +1,127 @@
+// What is seen of the fight besides the figure: the hand blasts in the air and the flash and ring at every contact.
+// Frame of `object`: the ground's own, as the finish's. x = page x - 960, y = 540 - page y, z = px above the page.
+// Every piece is a flat card turned to the lens, so that it reads from any lens. Film only: hidden when no film frame is drawn or the frame is outside round two.
+import * as THREE from 'three'
+import { FIGHT, fightFxAt } from './choreo'
+
+const FX = {
+  balls: 4,
+  hits: 8,
+  // A ball: three cards from head to tail; the head's size in ball radii, the tail's share of it; the burst when it lands.
+  head: 3.2, tail: 0.55, burst: 2.4,
+  // A flash: how many radii wide on the contact frame and how fast it dies (per frame); the ring: how far it has gone at each age, in radii, and how thin it is.
+  flash: 2.2, die: 0.45, ring: [0.35, 0.75, 1.05, 1.3, 1.5, 1.65, 1.78, 1.88], thin: 0.11,
+  gold: [1.0, 0.78, 0.3] as [number, number, number],
+  white: [1.0, 0.97, 0.9] as [number, number, number],
+  power: 2.6
+} as const
+
+const VERT = /* glsl */ `
+uniform float uSize;
+varying vec2 vUv;
+void main() {
+  vUv = position.xy * 2.0;
+  vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  mv.xy += position.xy * uSize;
+  gl_Position = projectionMatrix * mv;
+}`
+// uKind 0: a soft ball, white in the middle, gold at the edge. 1: a flash, a white heart with eight short rays. 2: a thin ring.
+const FRAG = /* glsl */ `
+uniform float uKind;
+uniform float uGain;
+uniform float uAt;
+uniform float uThin;
+uniform vec3 uGold;
+uniform vec3 uWhite;
+varying vec2 vUv;
+void main() {
+  float r = length(vUv);
+  if (r > 1.0) discard;
+  float a;
+  vec3 c;
+  if (uKind < 0.5) {
+    float core = smoothstep(0.55, 0.0, r);
+    a = smoothstep(1.0, 0.25, r);
+    c = mix(uGold, uWhite, core);
+  } else if (uKind < 1.5) {
+    float ang = atan(vUv.y, vUv.x);
+    float rays = pow(abs(cos(ang * 4.0)), 6.0);
+    float heart = smoothstep(0.5, 0.0, r);
+    a = max(heart, rays * smoothstep(1.0, 0.1, r)) ;
+    c = mix(uGold, uWhite, max(heart, rays * 0.6));
+  } else {
+    a = smoothstep(uThin, 0.0, abs(r - uAt)) * step(r, 0.999);
+    c = mix(uGold, uWhite, 0.5);
+  }
+  gl_FragColor = vec4(c * uGain, a * min(1.0, uGain));
+}`
+
+function card(kind: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.ShaderMaterial({
+      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
+      uniforms: { uSize: { value: 1 }, uKind: { value: kind }, uGain: { value: 1 }, uAt: { value: 0.5 }, uThin: { value: FX.thin }, uGold: { value: new THREE.Vector3(...FX.gold) }, uWhite: { value: new THREE.Vector3(...FX.white) } }
+    })
+  )
+  m.frustumCulled = false
+  m.visible = false
+  m.renderOrder = 30
+  return m
+}
+
+export interface FightFxDraw {
+  object: THREE.Object3D
+  // Draws the film frame; null, or a frame outside round two, hides everything.
+  pose(frame: number | null): void
+  // How many cards are up: for tests and for the count of draws.
+  shown(): number
+  dispose(): void
+}
+
+export function buildFightFx(): FightFxDraw {
+  const object = new THREE.Group()
+  object.name = 'fight-fx'
+  const balls = Array.from({ length: FX.balls * 3 }, () => card(0))
+  const flashes = Array.from({ length: FX.hits }, () => card(1))
+  const rings = Array.from({ length: FX.hits }, () => card(2))
+  const all = [...balls, ...flashes, ...rings]
+  object.add(...all)
+  object.visible = false
+  const set = (m: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>, x: number, y: number, z: number, size: number, gain: number): void => {
+    m.visible = true
+    m.position.set(x - 960, 540 - y, z)
+    m.material.uniforms.uSize!.value = size
+    m.material.uniforms.uGain!.value = gain
+  }
+  return {
+    object,
+    pose(frame: number | null): void {
+      for (const m of all) m.visible = false
+      if (frame === null || !(frame >= FIGHT.from) || frame >= FIGHT.until) { object.visible = false; return }
+      const fx = fightFxAt(frame)
+      object.visible = fx.blasts.length + fx.hits.length > 0
+      fx.blasts.slice(-FX.balls).forEach((b, n) => {
+        const size = b.r * FX.head * (b.hit ? FX.burst : 1)
+        for (let k = 0; k < 3; k++) {
+          const t = 1 - k / 2
+          const part = b.hit ? (k === 0 ? 1 : 0) : 1 - (1 - FX.tail) * (k / 2)
+          if (part <= 0) continue
+          set(balls[n * 3 + k]!, b.from[0] + (b.to[0] - b.from[0]) * t, b.from[1] + (b.to[1] - b.from[1]) * t, b.from[2] + (b.to[2] - b.from[2]) * t, size * part, FX.power * (k === 0 ? 1 : 0.6))
+        }
+      })
+      fx.hits.slice(-FX.hits).forEach((h, n) => {
+        const flash = Math.max(0, 1 - h.age * FX.die)
+        if (flash > 0) set(flashes[n]!, h.x, h.y, h.z, h.r * FX.flash * (0.7 + 0.3 * flash), FX.power * flash)
+        const ring = rings[n]!
+        const at = FX.ring[Math.min(FX.ring.length - 1, Math.max(0, Math.floor(h.age)))]!
+        set(ring, h.x, h.y, h.z, h.r * 2 * 2, FX.power * 0.7 * Math.max(0, 1 - h.age / FX.ring.length))
+        ring.material.uniforms.uAt!.value = at / 2
+      })
+    },
+    shown: (): number => (object.visible ? all.filter((m) => m.visible).length : 0),
+    dispose(): void {
+      for (const m of all) { m.geometry.dispose(); m.material.dispose() }
+    }
+  }
+}

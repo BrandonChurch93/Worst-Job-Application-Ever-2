@@ -36,7 +36,28 @@ export const FIRE = {
   // Embers: how many, how fast they rise (px a second), how long each lives.
   embers: { count: 260, rise: [50, 130] as readonly [number, number], life: [2.2, 4.6] as readonly [number, number], size: [1.1, 2.6] as readonly [number, number] },
   // Smoke and ash from the lake: how many puffs, how long each lives, how big it gets.
-  ash: { count: 46, life: 5.2, size: [44, 120] as readonly [number, number], rise: 62 }
+  ash: { count: 46, life: 5.2, size: [30, 74] as readonly [number, number], rise: 62 }
+,
+  // The smoke of the biggest fires: a few thin dark columns that stand to the end. Where each stands (page px, movable
+  // here: places on the outer seams round the middle, so that from any side some stand behind and beside the boss), how tall it stands and how wide it is at its
+  // foot and at its top (px), how far the wind has carried its top (page px, the same way for all) and how it bends
+  // (1: a straight lean; more: upright at the foot; `straight`: the share of it that is a straight lean), how fast it rolls upward and how fast it first rises (px a second), how dark it is at its foot
+  // and at its top, the share of its height over which it thins out at the top, how far it sways (px), the room it
+  // leaves round the boss (px round a point `bossHigh` over the floor where the boss stands; only where the smoke stands before the boss, and from `bossBehind` px behind it on none) and the largest it may stand in the picture (as the jets'
+  // smoke: thins from the first share of half the picture's height, gone at the second).
+  columns: {
+    at: [{ x: 716, y: 142 }, { x: 1214, y: 150 }, { x: 1700, y: 376 }, { x: 1700, y: 718 }, { x: 1280, y: 952 }, { x: 642, y: 942 }, { x: 236, y: 710 }, { x: 240, y: 371 }] as readonly { x: number; y: number }[],
+    tall: 2300, wide: [60, 380] as readonly [number, number], wind: [1000, -260] as readonly [number, number], bend: 2.3, straight: 0.14,
+    roll: 150, rise: 700, dark: [1, 0.9] as readonly [number, number], top: 0.22, sway: 22,
+    // Its billows: the smallest and the largest a lump may be along the column (px). The share of its height its foot is lit over.
+    lump: [44, 210] as readonly [number, number], lit: 0.2,
+    // The far side: how far behind the boss (px of depth from the lens) a column's foot must stand to be drawn at all, and whole.
+    farSide: [-320, -120] as readonly [number, number],
+    // The room it leaves round the health bar and its word (px of the 1920 by 1080 picture: none within the first, whole from the
+    // second) and round the arrow (page px).
+    bar: [40, 130] as readonly [number, number], arrow: 120,
+    boss: 300, bossHigh: 230, bossBehind: 220, near: [0.12, 0.34] as readonly [number, number]
+  }
 } as const
 
 const wx = (x: number): number => x - PAGE.w / 2
@@ -51,7 +72,9 @@ export interface Fire {
   object: THREE.Group
   // Stands: goes into the group that is stood upright for a low lens.
   standing: THREE.Group
-  pose(frame: number, s: FireState): void
+  // `boss`: where the boss stands on the page, for the room the smoke leaves round it.
+  // `arrow`: where the arrow stands on the page, for the room the smoke leaves round it.
+  pose(frame: number, s: FireState, boss?: { x: number; y: number }, arrow?: { x: number; y: number } | null): void
   dispose(): void
 }
 
@@ -107,23 +130,25 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         float open = lavaFbm( vAt / 300.0 - drift / 400.0 + 5.0 + vec2( uTime * 0.11, - uTime * 0.07 ) );
         // Under the boss, in the middle of the floor, the crust is thinner and the lava hotter.
         float mid = 1.0 - smoothstep( 150.0, 470.0, length( vAt ) );
-        float vent = smoothstep( 0.58 - 0.16 * mid, 0.8 - 0.1 * mid, open );
-        // Plates of three sizes: large and dark far from a vent, small and bright near one.
-        float idL, idM, idS;
-        float gL = lavaPlates( q / ( uPlate * 2.1 ), idL ) * 2.1;
-        float gM = lavaPlates( ( q + 70.0 ) / uPlate, idM );
-        float gS = lavaPlates( ( q + 130.0 ) / ( uPlate * 0.36 ), idS ) * 0.36;
-        float near = vent + ( idL - 0.5 ) * 0.45;
+        float vent = smoothstep( 0.56 - 0.1 * mid, 0.82 - 0.06 * mid, open );
+        // Plates of crust: large, of uneven size, broken once more only at a vent. Bright seams only where a vent is near;
+        // far from one the seam is a dull red hairline and the plates are near black.
+        float idL, idM;
+        float gL = lavaPlates( q / ( uPlate * 2.1 ), idL ) * uPlate * 2.1;
+        float gM = lavaPlates( ( q + 70.0 ) / uPlate, idM ) * uPlate;
         float d = gL;
         float id = idL;
-        if ( near > 0.2 ) { d = min( d, gM ); id = fract( idL + idM ); }
-        if ( near > 0.6 ) { d = min( d, gS ); id = fract( id + idS ); }
-        float crack = smoothstep( 0.012 + 0.07 * vent, 0.0, d );
-        float bare = smoothstep( 0.78, 0.97, vent + 0.2 * ( id - 0.5 ) ) * ( 0.4 + 0.6 * lavaFbm( ( vAt + drift * 3.0 ) / vec2( 90.0, 26.0 ) ) );
-        float heat = max( crack * ( 0.3 + 0.5 * vent ), bare * ( 0.5 + 0.3 * lavaFbm( vAt / 40.0 + drift / 30.0 ) ) ) + ( 0.02 + 0.09 * id ) * ( 1.0 - crack );
+        if ( vent + ( idL - 0.5 ) * 0.45 > 0.55 ) { d = min( d, gM ); id = fract( idL + idM ); }
+        float wide = ( 0.9 + 13.0 * vent * vent ) * ( 0.55 + 0.9 * lavaNoise( q / 90.0 + 2.0 ) );
+        float crack = 1.0 - smoothstep( wide * 0.4, wide, d );
+        float edgeGlow = exp( - max( d - wide, 0.0 ) / ( 5.0 + 12.0 * vent ) );
+        float bare = smoothstep( 0.8, 0.97, vent + 0.2 * ( id - 0.5 ) ) * ( 0.4 + 0.6 * lavaFbm( ( vAt + drift * 3.0 ) / vec2( 90.0, 26.0 ) ) );
+        float plate = 0.015 + 0.05 * id + ( 0.08 + 0.3 * vent ) * edgeGlow * ( 0.25 + 0.75 * vent );
+        float heat = max( max( crack * ( 0.18 + 0.8 * vent ), bare * ( 0.6 + 0.3 * lavaFbm( vAt / 40.0 + drift / 30.0 ) ) ), plate );
         heat = max( heat, lavaBubbles( q, uTime ) * ( 0.25 + 0.75 * vent ) );
         heat *= 1.0 - 0.55 * uCool;
-        vec3 c = lavaRamp( clamp( heat, 0.0, 0.93 ) ) * ( 0.62 + 0.38 * uRoom );
+        vec3 c = lavaRamp( clamp( heat, 0.0, 1.0 ) ) * ( 0.62 + 0.38 * uRoom );
+        c += vec3( 0.0, 0.2, 0.55 ) * smoothstep( 0.88, 1.0, heat );
         gl_FragColor = vec4( c, 1.0 );
       }`,
     toneMapped: false,
@@ -330,10 +355,180 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
   // What stands leans as the pillars do; a point `z` over the arena's (x, y).
   const where = (x: number, y: number, z: number, v: THREE.Vector3): THREE.Vector3 => v.set(x + (ARENA.leanX - x / EYE) * z, y + (ARENA.lean - y / EYE) * z, z)
 
+  // The columns of smoke: one ribbon each, turned to the lens about its own line, so that it is thin from every side.
+  const C = FIRE.columns
+  const colStuff = clearOfBar(new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 }, uOn: { value: 0 }, uDim: { value: 1 }, uGlow: { value: 0 },
+      uWide: { value: new THREE.Vector2(C.wide[0], C.wide[1]) }, uNear: { value: new THREE.Vector2(C.near[0], C.near[1]) },
+      uBoss: { value: new THREE.Vector3() }, uBossR: { value: C.boss }, uSway: { value: C.sway },
+      uArrow: { value: new THREE.Vector3() }, uArrowR: { value: 0 }
+    },
+    vertexShader: /* glsl */ `
+      attribute vec3 aNext;
+      attribute vec3 aRib;
+      attribute vec3 aFoot;
+      uniform float uTime, uBossR, uArrowR, uSway;
+      uniform vec2 uWide, uNear;
+      uniform vec3 uBoss, uArrow;
+      varying vec3 vRib;
+      varying float vNear;
+      varying vec3 vBoss;
+      varying vec3 vArrow;
+      varying vec4 vAt;
+      varying float vWide;
+      varying float vBefore;
+      varying float vReach;
+      varying float vFar;
+      void main() {
+        // What stands is stood upright by a matrix that is not affine: divide.
+        vec4 c4 = modelViewMatrix * vec4( position, 1.0 );
+        vec3 c = c4.xyz / c4.w;
+        vec4 d4 = modelViewMatrix * vec4( aNext, 1.0 );
+        vec3 d = d4.xyz / d4.w;
+        bool deep = projectionMatrix[ 3 ][ 3 ] == 0.0;
+        vec3 eye = deep ? normalize( c ) : vec3( 0.0, 0.0, - 1.0 );
+        vec3 side = cross( normalize( d - c ), eye );
+        float l = length( side );
+        side = l > 1e-4 ? side / l : vec3( 1.0, 0.0, 0.0 );
+        float up = aRib.y;
+        float reachOut = 0.5 * mix( uWide.x, uWide.y, pow( up, 0.85 ) );
+        float sway = uSway * up * sin( uTime * 0.5 + up * 5.0 + aRib.z * 6.3 );
+        c += side * ( aRib.x * reachOut + sway );
+        float share = deep ? reachOut * projectionMatrix[ 1 ][ 1 ] / max( - c.z, 1e-3 ) : 0.0;
+        vNear = 1.0 - smoothstep( uNear.x, uNear.y, share );
+        vRib = aRib;
+        vReach = reachOut;
+        vWide = projectionMatrix[ 1 ][ 1 ] / projectionMatrix[ 0 ][ 0 ];
+        gl_Position = projectionMatrix * vec4( c, 1.0 );
+        vAt = gl_Position;
+        // The boss in the picture, and how large the room round it stands there.
+        vec4 b4 = modelViewMatrix * vec4( uBoss, 1.0 );
+        vec3 b = b4.xyz / b4.w;
+        vec4 bc = projectionMatrix * vec4( b, 1.0 );
+        vBoss = vec3( bc.xy / max( bc.w, 1e-3 ), bc.w > 0.0 ? uBossR * projectionMatrix[ 1 ][ 1 ] / ( deep ? max( - b.z, 1.0 ) : 1.0 ) : 0.0 );
+        // Smoke that stands behind the boss is hidden by the boss itself: the room is kept only before it.
+        vBefore = 1.0 - smoothstep( 0.0, ${C.bossBehind.toFixed(1)}, ( - c.z ) - ( - b.z ) );
+        // A column stands on the far side of the boss: one whose foot is nearer the lens than the boss is not drawn.
+        vec4 f4 = modelViewMatrix * vec4( aFoot, 1.0 );
+        vFar = uBossR > 0.0 ? smoothstep( ${C.farSide[0].toFixed(1)}, ${C.farSide[1].toFixed(1)}, ( - f4.z / f4.w ) - ( - b.z ) ) : 1.0;
+        // The arrow in the picture: nothing of the smoke over it.
+        vec4 a4 = modelViewMatrix * vec4( uArrow, 1.0 );
+        vec3 ar = a4.xyz / a4.w;
+        vec4 ac = projectionMatrix * vec4( ar, 1.0 );
+        vArrow = vec3( ac.xy / max( ac.w, 1e-3 ), ac.w > 0.0 ? uArrowR * projectionMatrix[ 1 ][ 1 ] / ( deep ? max( - ar.z, 1.0 ) : 1.0 ) : 0.0 );
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime, uOn, uDim, uGlow;
+      uniform vec4 uLook;
+      varying vec3 vRib;
+      varying float vNear;
+      varying vec3 vBoss;
+      varying vec3 vArrow;
+      varying vec4 vAt;
+      varying float vWide;
+      varying float vBefore;
+      varying float vReach;
+      varying float vFar;
+      ${NOISE}
+      float colHash( float k, float n ) { return fract( sin( k * 127.1 + n * 311.7 + vRib.z * 74.7 ) * 43758.5453 ); }
+      void main() {
+        float up = vRib.y;
+        // The column is a pile of billows that roll upward: round lumps, left and right of its line by turns, each as
+        // large as the column is wide there. px along the column and across it.
+        float X = vRib.x * vReach;
+        float Y = up * uLook.x - uTime * uLook.y;
+        float cell = clamp( vReach * 1.05, ${C.lump[0].toFixed(1)}, ${C.lump[1].toFixed(1)} );
+        float k0 = floor( Y / cell );
+        float gap = 9.0, under = 0.0, across = 0.0;
+        for ( int i = -1; i <= 1; i ++ ) {
+          float k = k0 + float( i );
+          float sideOf = mod( k, 2.0 ) < 1.0 ? - 1.0 : 1.0;
+          vec2 mid = vec2( sideOf * vReach * ( 0.18 + 0.3 * colHash( k, 1.0 ) ), ( k + 0.5 + 0.3 * ( colHash( k, 2.0 ) - 0.5 ) ) * cell );
+          float r = max( cell * 0.62, vReach * ( 0.52 + 0.2 * colHash( k, 3.0 ) ) );
+          vec2 off = vec2( X, Y ) - mid;
+          float dist = length( off ) / r;
+          if ( dist < gap ) { gap = dist; under = - off.y / r; across = off.x / r; }
+        }
+        float fine = lavaFbm( vec2( X * 0.02 + vRib.z * 4.0, Y * 0.02 ) );
+        // Its core is whole: the billows swell out of one trunk, they are not a string of balls.
+        gap = min( gap, 0.25 + abs( X ) / ( vReach * 0.6 ) * 0.75 );
+        float rim = gap + 0.3 * ( fine - 0.5 );
+        float body = 1.0 - smoothstep( 0.72, 1.02, rim );
+        float thick = mix( uLook.z, uLook.w, smoothstep( 0.0, 0.75, up ) );
+        // It has risen as far as the fire has burnt, and thins out at its top.
+        float a = clamp( body * thick, 0.0, 1.0 ) * smoothstep( 0.0, 0.012, up ) * ( 1.0 - smoothstep( 1.0 - ${C.top.toFixed(3)}, 1.0, up / max( uOn, 1e-3 ) ) ) * step( up, uOn ) * vNear * vFar;
+        // Nothing of it across the boss (its helm, its core) nor over the arrow.
+        vec2 at = vAt.xy / vAt.w;
+        a *= vBoss.z > 0.0 ? mix( 1.0, smoothstep( vBoss.z, vBoss.z * 1.4, length( ( at - vBoss.xy ) * vec2( vWide, 1.0 ) ) ), vBefore ) : 1.0;
+        a *= vArrow.z > 0.0 ? smoothstep( vArrow.z, vArrow.z * 1.6, length( ( at - vArrow.xy ) * vec2( vWide, 1.0 ) ) ) : 1.0;
+        // Nor gap the health bar and its word: ${C.bar[0]} px of the picture clear on every side, gone softly.
+        vec2 barOut = max( vec2( ${((ARENA.bar.x0 / PAGE.w) * 2 - 1).toFixed(5)}, ${(1 - (ARENA.bar.y1 / PAGE.h) * 2).toFixed(5)} ) - at, at - vec2( ${((ARENA.bar.x1 / PAGE.w) * 2 - 1).toFixed(5)}, 1.0 ) ) * vec2( ${(PAGE.w / 2).toFixed(1)}, ${(PAGE.h / 2).toFixed(1)} );
+        a *= smoothstep( ${C.bar[0].toFixed(1)}, ${C.bar[1].toFixed(1)}, max( barOut.x, barOut.y ) );
+        if ( a < 0.004 ) discard;
+        // A dark core and a lighter edge; each billow a little lighter on its upper side.
+        vec3 c = mix( vec3( 0.022, 0.02, 0.022 ), vec3( 0.105, 0.098, 0.1 ), smoothstep( 0.35, 1.0, rim ) ) * ( 0.8 + 0.4 * fine ) * ( 1.0 - 0.25 * clamp( under, 0.0, 1.0 ) );
+        c *= 0.35 + 0.65 * uDim;
+        // The lava lights its foot from below over the first fifth of its height: the underside of every billow.
+        float foot = 1.0 - smoothstep( 0.0, ${C.lit.toFixed(3)}, up );
+        c += vec3( 1.5, 0.42, 0.05 ) * uGlow * foot * foot * ( 0.07 + 0.5 * smoothstep( 0.1, 0.9, under ) * smoothstep( 0.3, 1.0, rim ) );
+        gl_FragColor = vec4( c * a, a );
+      }`,
+    transparent: true,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    depthWrite: false,
+    toneMapped: false,
+    fog: false,
+    side: THREE.DoubleSide
+  }))
+  colStuff.uniforms.uLook = { value: new THREE.Vector4(C.tall, C.roll, C.dark[0], C.dark[1]) }
+  const colGeo = new THREE.BufferGeometry()
+  {
+    const rungs = 48
+    const pos: number[] = [], next: number[] = [], rib: number[] = [], foot: number[] = [], index: number[] = []
+    const a = new THREE.Vector3(), b = new THREE.Vector3()
+    // A height in the upright room, as the height that the arena's leaning picture stands upright to it.
+    const low = (h: number): number => h / (1 + h / EYE)
+    const line = (p: { x: number; y: number }, up: number, v: THREE.Vector3): THREE.Vector3 => {
+      const k = C.straight * up + (1 - C.straight) * Math.pow(up, C.bend)
+      return where(wx(p.x + C.wind[0] * k), wy(p.y + C.wind[1] * k), low(4 + C.tall * up), v)
+    }
+    C.at.forEach((p, c) => {
+      const from = pos.length / 3
+      for (let r = 0; r <= rungs; r++) {
+        const up = r / rungs
+        line(p, up, a)
+        line(p, up + 0.5 / rungs, b)
+        for (const sgn of [-1, 1]) {
+          pos.push(a.x, a.y, a.z)
+          next.push(b.x, b.y, b.z)
+          rib.push(sgn, up, hash(seed, c, 76))
+          foot.push(wx(p.x), wy(p.y), 0)
+        }
+        if (r < rungs) index.push(from + r * 2, from + r * 2 + 1, from + r * 2 + 3, from + r * 2, from + r * 2 + 3, from + r * 2 + 2)
+      }
+    })
+    colGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    colGeo.setAttribute('aNext', new THREE.Float32BufferAttribute(next, 3))
+    colGeo.setAttribute('aRib', new THREE.Float32BufferAttribute(rib, 3))
+    colGeo.setAttribute('aFoot', new THREE.Float32BufferAttribute(foot, 3))
+    colGeo.setIndex(index)
+  }
+  const columns = new THREE.Mesh(colGeo, colStuff)
+  columns.name = 'arena-fire-smoke-columns'
+  columns.frustumCulled = false
+  columns.renderOrder = 11.4
+  columns.userData.order = 11.4
+  columns.visible = false
+  standing.add(columns)
+
   return {
     object: lying,
     standing,
-    pose(frame, s): void {
+    pose(frame, s, boss, arrow): void {
       const room = roomLightNow()
       const t2 = (frame - CUE.STAGE2) / SCENE.fps
       // The lake stands under the floor once the lava is up, and rises with it.
@@ -443,6 +638,20 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         ash.instanceMatrix.needsUpdate = true
         if (ash.instanceColor) ash.instanceColor.needsUpdate = true
       }
+
+      // The columns of smoke stand from the first of the fire and rise with it; once up they stay to the end.
+      const risen = clamp01((t2 * C.rise) / C.tall) * clamp01(s.spill * 2.2 + t2 * 0.5)
+      columns.visible = t2 > 0 && risen > 0.01
+      if (columns.visible) {
+        colStuff.uniforms.uTime!.value = t2
+        colStuff.uniforms.uOn!.value = risen
+        colStuff.uniforms.uDim!.value = roomDimNow()
+        colStuff.uniforms.uGlow!.value = (1 - 0.6 * s.cool) * (0.4 + 0.6 * room)
+        if (boss) where(wx(boss.x), wy(boss.y), C.bossHigh, colStuff.uniforms.uBoss!.value as THREE.Vector3)
+        colStuff.uniforms.uBossR!.value = boss ? C.boss : 0
+        if (arrow) where(wx(arrow.x), wy(arrow.y), 20, colStuff.uniforms.uArrow!.value as THREE.Vector3)
+        colStuff.uniforms.uArrowR!.value = arrow ? C.arrow : 0
+      }
     },
     dispose(): void {
       lakeGeo.dispose()
@@ -454,6 +663,8 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
       embers.geometry.dispose()
       emberStuff.dispose()
       ash.geometry.dispose()
+      colGeo.dispose()
+      colStuff.dispose()
       ashStuff.dispose()
     }
   }

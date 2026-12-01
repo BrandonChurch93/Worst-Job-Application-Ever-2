@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { CUE, SCENE } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { GEYSERS, LAVA, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava } from '../src/arena/lava'
+import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava } from '../src/arena/lava'
+import { FIRE } from '../src/arena/lava/fire'
+import { BAR_CLEAR, BAR_ROOM, BAR_SINK } from '../src/arena/lava/bar'
+import { ARENA } from '../src/arena/layout'
 
 describe('the lava in the seams, by film frame', () => {
   it('is off before the slam cracks the slabs and after the scene, and rises cue by cue', () => {
@@ -64,16 +67,19 @@ describe('the geysers', () => {
       expect(lavaAt(g.frame).lava).toBeGreaterThan(0)
     }
   })
-  it('stand at nothing before their frame, at full height while they jet, and stay as a low fountain to the end of the scene unless the arrow comes by later', () => {
+  it('stand at nothing before their frame, at full height while they jet, and fall back into their pools: a burst, not a fountain that stands to the end', () => {
     for (const g of list) {
       expect(geyserUp(g, g.frame - 1)).toBe(0)
       expect(geyserUp(g, g.frame + 0.6 * g.jet * SCENE.fps)).toBeGreaterThan(0.9)
-      // A fountain stays to the end; one in the way the arrow takes later dies out after its jet.
-      const end = geyserUp(g, SCENE.last)
-      if (g.stays) {
-        expect(end).toBeGreaterThan(0.08)
-        expect(end).toBeLessThan(0.3)
-      } else expect(end).toBe(0)
+      // Down within its jet, its fall and what it takes to die; nothing of the column is left at the end. Its pool stays.
+      expect(geyserUp(g, g.frame + (g.jet + LAVA.geyser.fall + GEYSERS.dies) * SCENE.fps + 1)).toBe(0)
+      expect(geyserUp(g, SCENE.last)).toBe(0)
+    }
+  })
+
+  it('never has more than a few standing tall at one frame', () => {
+    for (let frame = SCENE.first; frame <= SCENE.last; frame++) {
+      expect(list.filter((g) => geyserUp(g, frame) > 0.5).length, `frame ${frame}`).toBeLessThanOrEqual(GEYSERS.most)
     }
   })
 })
@@ -135,5 +141,46 @@ describe('outside a frame of the real film', () => {
     expect(lava.object.visible).toBe(false)
     expect(lit.length).toBe(0)
     lava.dispose()
+  })
+})
+
+describe('the smoke and the jets keep the picture clear', () => {
+  it('a few columns of smoke, each on the page and away from the middle where the boss stands, all leaning one way and taller than they are wide', () => {
+    const c = FIRE.columns
+    expect(c.at.length).toBeGreaterThanOrEqual(3)
+    expect(c.at.length).toBeLessThanOrEqual(8)
+    for (const p of c.at) {
+      expect(p.x).toBeGreaterThan(0)
+      expect(p.x).toBeLessThan(1920)
+      expect(p.y).toBeGreaterThan(0)
+      expect(p.y).toBeLessThan(1080)
+      expect(Math.hypot(p.x - 960, p.y - 548)).toBeGreaterThan(c.boss)
+    }
+    expect(c.tall).toBeGreaterThan(5 * c.wide[1])
+    expect(c.wide[0]).toBeLessThan(c.wide[1])
+    expect(Math.hypot(c.wind[0], c.wind[1])).toBeGreaterThan(0)
+  })
+  it('no jet stands wider in the picture than a tenth of it: it is down by then', () => {
+    expect(JET_NEAR.gone).toBeLessThanOrEqual(0.1)
+    expect(JET_NEAR.from).toBeLessThan(JET_NEAR.gone)
+    expect(JET_NEAR.wide).toBeGreaterThanOrEqual(1)
+  })
+  it('no thrown drop stands larger in the picture than a twentieth of half its height: it is gone by then', () => {
+    expect(DROP_NEAR[1]).toBeLessThanOrEqual(0.05)
+    expect(DROP_NEAR[0]).toBeLessThan(DROP_NEAR[1])
+    expect(DROP_NEAR[0]).toBeGreaterThan(0)
+  })
+
+  it('keeps 40 px of the picture clear round the frame of the health bar, and a jet sinks before it gets there', () => {
+    expect(BAR_ROOM).toBeGreaterThanOrEqual(40)
+    expect(ARENA.bar.x0 - BAR_CLEAR.x0).toBeGreaterThanOrEqual(40)
+    expect(BAR_CLEAR.x1 - ARENA.bar.x1).toBeGreaterThanOrEqual(40)
+    expect(BAR_CLEAR.y1 - ARENA.bar.y1).toBeGreaterThanOrEqual(40)
+    // The word stands over the bar: clear up to the top of the picture.
+    expect(BAR_CLEAR.y0).toBe(0)
+    expect(BAR_SINK).toBeGreaterThan(BAR_CLEAR.soft)
+    // A column of smoke keeps the same room, and its room round the arrow.
+    expect(FIRE.columns.bar[0]).toBeGreaterThanOrEqual(40)
+    expect(FIRE.columns.arrow).toBeGreaterThan(0)
   })
 })

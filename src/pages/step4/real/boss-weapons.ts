@@ -8,6 +8,7 @@ import { controls } from '../../../shell/real/controls'
 import type { Shape } from '../../../stage/types'
 import { makeSlab } from '../../step1/real/slabs'
 import { fx, fxSteps, overlay } from '../../step1/real/turret-fx'
+import { filmDart, filmSpark } from '../../../boss/film/darts'
 import type { Steps } from '../../../boss/slices'
 
 const heights = config.scale.heights
@@ -315,7 +316,7 @@ function makeDart(): THREE.Object3D {
   const body = plain(new THREE.Mesh(k.dart, k.dartMaterial))
   body.castShadow = false
   root.add(pool, tail, body, glint)
-  return root
+  return filmDart(root, { pool, tail, body, glint })
 }
 
 function makeSpark(): THREE.Object3D {
@@ -333,7 +334,7 @@ function makeSpark(): THREE.Object3D {
   flecks.userData.small = FLECKS
   flecks.position.z = 3
   root.add(flecks)
-  return root
+  return filmSpark(root, { star, rest: [halo, flecks] })
 }
 
 function makeMuzzle(): THREE.Object3D {
