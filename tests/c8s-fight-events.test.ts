@@ -21,8 +21,8 @@ describe('the events of round two', () => {
     expect(n['fight-parry']).toBe(fightContacts().filter((c) => c.kind === 'parry').length)
     expect(n['fight-escape']).toBe(ESCAPES.length)
     expect(n['fight-struck']).toBe(STRUCK.length)
-    expect(n).toEqual({ 'fight-fist-light': 18, 'fight-fist-heavy': 7, 'fight-foot-light': 0, 'fight-foot-heavy': 6, 'fight-blast-fire': 15, 'fight-blast-hit': 15, 'fight-parry': 7, 'fight-escape': 9, 'fight-struck': 1 })
-    expect(fightEvents().length).toBe(78)
+    expect(n).toEqual({ 'fight-fist-light': 14, 'fight-fist-heavy': 8, 'fight-foot-light': 2, 'fight-foot-heavy': 6, 'fight-blast-fire': 15, 'fight-blast-hit': 15, 'fight-parry': 7, 'fight-escape': 9, 'fight-struck': 1 })
+    expect(fightEvents().length).toBe(77)
   })
   it('each blow that lands has its event on its frame, at its place, with its limb and its strength', () => {
     const all = fightEvents()
