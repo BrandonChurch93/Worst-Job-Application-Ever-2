@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { BURST, shardLife } from '../src/table/burst'
+import { BURST, LAMP, shardLife } from '../src/table/burst'
 import { chance, thrown } from '../src/table/real/lights/fx'
 import { buildShell, poseShell } from '../src/table/real/lights/shell'
 import type { Zone } from '../src/table/real/zone'
@@ -87,5 +87,12 @@ describe('ruling on the bursts: a white core for 2 frames, pieces that die at un
     poseShell(s, [[0, 9, 100, 200, 0]], { chance, thrown, keep: () => 0 })
     expect(s.pieces.count).toBe(0)
     expect(s.edges.count).toBe(0)
+  })
+})
+
+describe('ruling on the arrow: no pixel of it clips while the machine stands at the save', () => {
+  it('adds no more even light to the arrow than a tenth of the lamp, the most at which no side of it was white on 6904 to 6916', () => {
+    expect(LAMP.fill).toBeGreaterThanOrEqual(0)
+    expect(LAMP.fill).toBeLessThanOrEqual(0.1)
   })
 })
