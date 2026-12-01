@@ -514,21 +514,21 @@
     {
       "at": 6680,
       "name": "fight-fist-light",
-      "x": 985,
-      "y": 574,
+      "x": 974,
+      "y": 552,
       "hits": false
     },
     {
       "at": 6692,
       "name": "fight-fist-light",
-      "x": 975,
+      "x": 1002,
       "y": 574,
       "hits": false
     },
     {
       "at": 6704,
       "name": "fight-fist-light",
-      "x": 972,
+      "x": 980,
       "y": 574,
       "hits": false
     },
@@ -542,15 +542,15 @@
     {
       "at": 6724,
       "name": "fight-fist-light",
-      "x": 956,
+      "x": 957,
       "y": 574,
       "hits": false
     },
     {
       "at": 6732,
       "name": "fight-fist-light",
-      "x": 947,
-      "y": 574,
+      "x": 936,
+      "y": 552,
       "hits": false
     },
     {
@@ -606,7 +606,7 @@
       "at": 6772,
       "name": "fight-fist-heavy",
       "x": 996,
-      "y": 571,
+      "y": 552,
       "hits": false
     },
     {
