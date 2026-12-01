@@ -62,6 +62,7 @@ describe('the boss answers the blows of the list and nothing else', () => {
         expect(s).toBeDefined()
         expect(s!.flash).toBeLessThanOrEqual(40)
         if (age >= 3) expect(s!.flash).toBe(0)
+        if (b.kind !== 'blast') { expect(s!.flash).toBe(0); if (age < ANSWER.sparks.late) expect(s!.count).toBe(0) }
       }
     }
   })

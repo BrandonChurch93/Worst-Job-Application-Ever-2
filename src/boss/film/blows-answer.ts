@@ -5,8 +5,8 @@ import { bossPlaceAt } from './act'
 
 export const ANSWER = {
   own: 1000,
-  flash: { frames: 3, px: [24, 40] },
-  sparks: { count: [12, 30], life: 40, out: [4, 12], up: [4, 11], pull: 0.55, fan: 1.2, size: [1.3, 3] },
+  flash: { frames: 3, px: [24, 40], hand: 0 },
+  sparks: { count: [12, 30], life: 40, out: [4, 12], up: [4, 11], pull: 0.55, aside: [0.6, 1.5], late: 2, size: [1.3, 3] },
   dent: { r: [9, 22], cool: 80, keep: 0.35 },
   stagger: { back: [10, 46], blast: 1.5, pitch: [0.02, 0.1], kick: 2.2, roll: 0.05, helm: [0.12, 0.4], dip: [16, 60], nod: 1.6, peak: 2, rest: 26, ring: 0.42, fade: 7 },
   torn: { force: 0.9, life: 70, out: [6, 10], up: [9, 14], pull: 0.5, spin: [0.2, 0.5] }
@@ -77,7 +77,7 @@ export function blowSparks(frame: number): BlowSpark[] {
   BLOWS.forEach((b, i) => {
     const age = frame - b.frame
     if (age < 0 || age > A.sparks.life) return
-    out.push({ index: i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: b.kind, flash: age < A.flash.frames ? mix(A.flash.px, b.force) : 0, count: Math.round(mix(A.sparks.count, b.force)) })
+    out.push({ index: i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: b.kind, flash: age < A.flash.frames ? mix(A.flash.px, b.force) * (b.kind === 'blast' ? 1 : A.flash.hand) : 0, count: b.kind !== 'blast' && age < A.sparks.late ? 0 : Math.round(mix(A.sparks.count, b.force)) })
   })
   barrelSparks().forEach((b, i) => {
     const age = frame - b.frame
