@@ -81,6 +81,10 @@ export interface StandPose {
   jaw?: number
   gape?: number
   bear?: number
+  // The film's charge: how large the gloves are, as a share of the standing figure's (1 when left out), and 0 to 1 how far the arms run behind the body (0 when left out) and leave it at `roots`, outline units, in place of the shoulders.
+  glove?: number
+  behind?: number
+  roots?: readonly [readonly [number, number], readonly [number, number]]
   // 0 to 1: both arms are pulled straight from shoulder to wrist. It comes on in the first half of a move toward it.
   taut?: number
   // The soles of the feet in the figure's plane (the ankle is over it), which way each shoe points (1 right, -1 left), its pitch in radians (toe down positive) and which way each knee bows (1 right, -1 left).

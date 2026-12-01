@@ -657,7 +657,7 @@ export function makeFinishFx(): FinishFx {
       u.uSize!.value = b.size * 11 + (CAMERA.flash * big - b.size * 11) * g
       // The white middle stays inside the cage of the fingers, whatever the glare of a cut does to the glow round it.
       u.uHalo!.value = 0.07 + 0.55 * g
-      u.uCore!.value = Math.min(0.07 + 0.55 * g, (CAGE * big * 2) / (u.uSize!.value as number))
+      u.uCore!.value = Math.min(b.cage ? 1 : 0.07 + 0.55 * g, ((b.cage ?? CAGE) * big * 2) / (u.uSize!.value as number))
       ball.position.set(b.x - 960, 540 - b.y, b.z + b.size * 0.3)
       light?.({ x: b.x, y: b.y, z: b.z + 6, colour: COLD, power: 0.2 + 1.0 * b.glow, reach: 170 + 110 * b.glow, shadow: true })
     }

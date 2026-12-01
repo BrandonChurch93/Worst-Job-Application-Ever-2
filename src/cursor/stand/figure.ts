@@ -567,7 +567,9 @@ export function makeStand(): Stand {
     if (arms.root.visible) {
       for (let i = 0; i < 2; i++) {
         const s = STAND.shoulders[i]!
-        onBody(s[0], s[1] + STAND.tuck * Math.min(1, Math.max(0, p.tuck ?? 0)), from[i]!)
+        const r = p.roots?.[i] ?? s
+        const k = p.roots ? Math.min(1, Math.max(0, p.behind ?? 0)) : 0
+        onBody(s[0] + (r[0] - s[0]) * k, s[1] + (r[1] - s[1]) * k + STAND.tuck * Math.min(1, Math.max(0, p.tuck ?? 0)), from[i]!)
         const h = p.hands[i]!
         to[i]!.set(h[0], h[1], h[2])
       }
@@ -588,7 +590,8 @@ export function makeStand(): Stand {
       arms.grown = p.arms
       arms.each = p.each ? [Math.max(0.03, p.each[0]), Math.max(0.03, p.each[1])] : null
       arms.bulk = 1 + (STAND.bulk - 1) * Math.min(1, p.legs)
-      arms.glove = 1 + (STAND.glove - 1) * Math.min(1, p.legs)
+      arms.glove = (1 + (STAND.glove - 1) * Math.min(1, p.legs)) * (p.glove ?? 1)
+      arms.behind = p.behind ?? 0
       arms.clench = Math.min(1, p.legs)
       arms.taut = p.taut ?? 0
       arms.over = 2 * Math.max(from[0]!.z, from[1]!.z)

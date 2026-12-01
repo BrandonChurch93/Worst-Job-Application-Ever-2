@@ -336,15 +336,52 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(figure).toContain('v.twin.visible = veil > 0.004')
   })
 
-  it('holds a taller charge pose for the film lens only, not in force until it is ruled on', () => {
-    expect(FILM_CHARGE.hip).toBeGreaterThan(STAND.hip)
-    expect(FILM_CHARGE.hip - FILM_CHARGE.gives - FILM_CHARGE.sinks).toBeGreaterThan(26)
-    expect(FILM_CHARGE.hands[1]).toBeLessThan(0)
+  it('holds the approved side-on charge for the film only: a wide lunge with the bent leg under the cup, both arms out from the back edge, smaller gloves and a ball one glove wide', () => {
+    const F = FILM_CHARGE
+    expect(F.on).toBe(1)
+    expect(F.glove).toBe(0.7)
+    expect(F.feet[1] - F.feet[0]).toBeGreaterThan(70)
+    expect(F.feet[0]).toBeGreaterThan(F.cup[0])
+    expect(F.cup[0]).toBeLessThan(F.hip[0] - 30)
+    expect(F.hip[0]).toBeLessThan(0)
+    expect(F.lean[0]).toBeGreaterThan(0.1)
+    for (const r of F.roots) expect(r[0]).toBeLessThan(STAND.shoulders[0][0])
+    expect(F.roots[1][1] - F.roots[0][1]).toBeGreaterThan(8)
+    expect(F.ball[1]).toBeGreaterThan(F.ball[0])
+    expect(F.cage).toBeGreaterThan(9)
     const acting = fs.readFileSync('src/boss/finish/acting.ts', 'utf8')
     expect(acting).toContain('const filmed = FILM_CHARGE.on > 0 && filmFrameNow() !== null')
-    expect(FILM_CHARGE.on).toBe(0)
-    expect(acting).toContain(': [cup.hip[0], cup.hip[1] - 8 * sunk]')
-    expect(acting).toContain(': [[cup.feet[0][0] - 7 * sunk, 0], [cup.feet[1][0] + 6 * sunk, 0]]')
-    expect(acting).toContain('if (filmed) cup = {')
+    expect(acting).toContain('cup.hip = [cup.hip[0], cup.hip[1] - 8 * sunk]')
+    expect(acting).toContain('cup.feet = [[cup.feet[0][0] - 7 * sunk, 0], [cup.feet[1][0] + 6 * sunk, 0]]')
+    expect(acting).toContain('if (filmed) {')
+    expect(acting).toContain('hands: [held, held], gape: F.gape, bear: F.bear }')
+    expect(acting).toContain('if (m.charge !== undefined && t >= m.charge && FILM_CHARGE.on > 0 && filmFrameNow() !== null) {')
+    expect(acting).toContain('pose = { ...pose, glove: 1 - (1 - FILM_CHARGE.glove) * cupped, behind: cupped, roots: FILM_CHARGE.roots }')
+    expect(acting.split('...(filmed ? { cage: FILM_CHARGE.cage } : {})').length).toBe(3)
+    const figure = fs.readFileSync('src/cursor/stand/figure.ts', 'utf8')
+    expect(figure).toContain('const k = p.roots ? Math.min(1, Math.max(0, p.behind ?? 0)) : 0')
+    expect(figure).toContain('arms.glove = (1 + (STAND.glove - 1) * Math.min(1, p.legs)) * (p.glove ?? 1)')
+    expect(figure).toContain('arms.behind = p.behind ?? 0')
+    const arms = fs.readFileSync('src/cursor/act/arms.ts', 'utf8')
+    expect(arms).toContain('if (hid > 0) {')
+    expect(arms).toContain('this.cross = across * (1 - grip * (1 - behind))')
+    expect(arms).toContain('Math.min(1, Math.max(0, arms.behind ?? 0))')
+  })
+
+  it('leaves the white middle of the ball as it was wherever no cage is handed over: one line of the ball, and the site never sets it', () => {
+    const fx = fs.readFileSync('src/boss/finish/fx.ts', 'utf8')
+    const line = fx.split('\n').find((l) => l.includes('u.uCore!.value ='))!
+    expect(line.trim()).toBe('u.uCore!.value = Math.min(b.cage ? 1 : 0.07 + 0.55 * g, ((b.cage ?? CAGE) * big * 2) / (u.uSize!.value as number))')
+    expect(fx).toContain('const CAGE = 9\n')
+    expect(fx.split('b.cage').length - 1).toBe(2)
+    const now = new Function('b', 'g', 'big', 'size', 'CAGE', `return ${line.trim().slice('u.uCore!.value = '.length).replace('(u.uSize!.value as number)', 'size')}`) as (b: { cage?: number }, g: number, big: number, size: number, CAGE: number) => number
+    for (const g of [0, 0.3, 1]) {
+      for (const big of [1, 1.5]) {
+        for (const size of [20, 120, 260, 900]) {
+          expect(now({}, g, big, size, 9)).toBe(Math.min(0.07 + 0.55 * g, (9 * big * 2) / size))
+          expect(now({ cage: 14 }, g, big, size, 9)).toBe(Math.min(1, (14 * big * 2) / size))
+        }
+      }
+    }
   })
 })
