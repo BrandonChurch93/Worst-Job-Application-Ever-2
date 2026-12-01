@@ -23,7 +23,7 @@ import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands, paneFlat } from './stands'
 import { pillarCuts, stumpRubble } from './cuts'
 import { finishBeamAt } from '../../boss/film/beam'
-import { FURROW, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowEdge, furrowRip, slabCoversFrom, furrowNotches, TORN_MARK, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
+import { FURROW, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowEdge, furrowRip, slabCoversFrom, stoneCoversFrom, furrowNotches, TORN_MARK, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
 import { ARROW, arrowHalts, blownOut, byFinish, finishEyeAt, nearArrow } from './arrow'
 import { HEAVE, heaveRocks, heaveSlabs } from './heave'
 import { seamLight, seamWay } from './seam'
@@ -534,6 +534,12 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     raft.trodW = raft.wedges.map((w) => plateTrod(w, w.from ?? HOLES[w.hole]?.born ?? Infinity))
     raft.trodL = raft.lumps.map((l) => pieceTrod(l))
     raft.sweptL = raft.lumps.map((l, n) => Math.min(l.gone ?? Infinity, l.ends ?? Infinity, l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 531))) : Infinity, clearedAt(l.x, l.y, l.size / 2), kneltAt(l.x, l.y, l.size / 2, l.born)))
+    // (The same for a stone of the older wreck: seen by a lens of the finish on or by the words or the button, it goes with the blast.)
+    raft.lumps.forEach((l, n) => {
+      if (l.born >= CUE.FIRE || raft.sweptL![n]! <= CUE.ARMS) return
+      const seen = stoneCoversFrom(l.x, l.y, l.size, CUE.ARMS)
+      if (seen < Infinity) raft.sweptL![n] = Math.min(raft.sweptL![n]!, seen - 3, CUE.FIRE + Math.round(6 * hash01(n, l.hole + 7, 533)))
+    })
     raft.sweptG = raft.glass.map((l, n) => Math.min(l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 532))) : Infinity, clearedAt(l.x, l.y, l.size / 2)))
   }
 
@@ -719,7 +725,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     now.dust.value.set(CUE.FIRE, beamEnd())
     now.flat.value.set(KEEP.kneel.x - PAGE.w / 2, PAGE.h / 2 - KEEP.kneel.y, KEEP.clear, CUE.FIRE)
     { const line = furrow(), Q = FURROW.quench; if (line.length) { const a = line[0]!, b = line[line.length - 1]!; now.blast.value.set(a.x, a.y, b.x, b.y); now.blastK.value.set(Math.min(1, Math.max(0, (f - CUE.FIRE) / Q.frames)), Q.reach, CUE.FIRE) } }
-    { const b = finishBeamAt(Math.floor(f)); now.beam.value = b?.strength ?? 0; now.hot.value = hotAt(f); if (b) { now.beamAt.value.set(b.x - PAGE.w / 2, PAGE.h / 2 - b.y, b.axis, b.head); now.front.value = Math.min(b.head, frontAt(f)); now.beamWay.value.set(Math.cos(b.aim), -Math.sin(b.aim), b.radius, 0) } }
+    { const b = finishBeamAt(Math.floor(f)); now.beam.value = b?.strength ?? 0; now.hot.value = hotAt(f); if (b) { now.beamAt.value.set(b.x - PAGE.w / 2, PAGE.h / 2 - b.y, b.axis, b.head); now.front.value = Math.min(b.head, frontAt(f)); now.beamWay.value.set(Math.cos(b.aim), -Math.sin(b.aim), b.radius, 0) } else now.front.value = 1e9 }
     // The picture's own lean, as every standing thing has it, taken out as far as a low lens stands things upright.
     const k = 1 - Math.min(1, Math.max(0, upright))
     root.matrix.set(1, 0, k * ARENA.leanX, 0, 0, 1, k * ARENA.lean, 0, 0, 0, 1, 0, 0, 0, k / EYE, 1)

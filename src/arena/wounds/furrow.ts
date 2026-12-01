@@ -444,6 +444,11 @@ export function slabCoversFrom(x: number, y: number, out: number, turn: number, 
   }
   return Infinity
 }
+// The same for a stone of the older wreck that lies at rest at (x, y) in the arena's frame, `size` px across: the first film frame at which a lens of the finish sees it on or by them.
+export function stoneCoversFrom(x: number, y: number, size: number, from: number): number {
+  for (let f = Math.max(from, CUE.ARMS); f <= CUE.GONE + 24; f += 3) if (coversFace(x + PAGE.w / 2, PAGE.h / 2 - y, size * 0.3, size / 2, f, FURROW.face)) return f
+  return Infinity
+}
 const slabCovers = (x: number, y: number, out: number, turn: number, flat: number, wide: number, high: number, from: number): boolean => slabCoversFrom(x, y, out, turn, flat, wide, high, from) < Infinity
 export function furrowLifts(): readonly Wedge[] {
   if (lifts) return lifts

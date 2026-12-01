@@ -12,7 +12,7 @@ const glf = (v: number): string => v.toFixed(1)
 // (The Builder, 7:38 PM MT: about twice as wide at the button.) `lip`: the soot lip's own half width by day; `ragged`: px the edge wanders either way; `edge`: the share of the width from which it thins out.
 // `spray`: px past the broken edge over which crumbs of soot lie; `grit`: the size of the ground's cell that holds one crumb, px.
 // (The band stays off the words over the button: lip + more + ragged is less than their distance from the beam's line; held by a test.)
-export const BAND = { lip: 62, more: 150, ragged: 13, edge: 0.86, reach: [340, 640], power: 1.3, block: [64, 46], step: 56, joints: 0.5, vein: { wander: 34, jag: 7, long: 210 }, spray: 60, grit: 6,
+export const BAND = { taken: 30, lip: 62, more: 150, ragged: 13, edge: 0.86, reach: [340, 640], power: 1.3, block: [64, 46], step: 56, joints: 0.5, vein: { wander: 34, jag: 7, long: 210 }, spray: 60, grit: 6,
   // (The Builder, 12:32 AM MT, December 1, on the soot at 10250.) chip: the larger chips past the band's edge: px to a cell, the least and most of a chip's half size in cells, the share of the spray they reach
   // (the fine grit goes on to its end, the smallest specks outermost), how far their shadow falls, px. clear: px the grit and the chips keep from the box of the words Click to submit.
   // ember: by day the band's embers are a few single dots and three short veins on its own joints near its rim: each vein's place along the beam from the button (px), its side of the cut, and its half length and half width, px.
@@ -382,6 +382,9 @@ uniform float uCool;
 uniform float uBeam;
 uniform float uHot;
 uniform float uLipFrom;
+uniform float uFront;
+uniform vec4 uBeamAt;
+uniform vec4 uBeamWay;
 varying vec4 vCol;
 varying vec4 vLife;
 varying vec2 vP;
@@ -639,6 +642,16 @@ ${BAND.ember.veins.map(([at, sd]) => `      shortVein = max( shortVein, 1.0 - sm
       c += vec3( 0.52, 0.15, 0.025 ) * veins * smoothstep( 92.0, 114.0, off ) * hotK * ( 1.0 - uDay.x ) * breathe;
     }
   }
+  // (The sheet critic and the Builder on sheet 54: the thin end of one of the slam's long cracks lay across the scorched band, its pale lip a white wire on the dark ground.) What was marked
+  // into this ground before the beam fired goes with the ground: inside the scorched band an older mark is gone once the head of the beam has passed it, not a frame before.
+  if ( vLife.x < uBlastK.z - 0.5 && uFrame >= uBlastK.z ) {
+    vec2 tv = uBlast.zw - uBlast.xy;
+    float tt = clamp( dot( vP - uBlast.xy, tv ) / max( 1.0, dot( tv, tv ) ), 0.0, 1.0 );
+    float tAlong = dot( vP - vec2( ${glf(KEEP.button.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - KEEP.button.y)} ), normalize( tv ) );
+    float tWide = ( ${glf(BAND.lip)} + ${glf(BAND.more)} * pow( max( 0.0, 1.0 - abs( tAlong ) / ( tAlong < 0.0 ? ${glf(BAND.reach[0])} : ${glf(BAND.reach[1])} ) ), ${glf(BAND.power)} ) ) * ${BAND.edge.toFixed(2)};
+    float tPast = uFront - dot( vP - uBeamAt.xy, uBeamWay.xy );
+    a *= 1.0 - smoothstep( 0.0, ${glf(BAND.taken)}, tPast ) * ( 1.0 - smoothstep( tWide - 6.0, tWide + ${glf(BAND.step / 2 + 4)}, distance( vP, uBlast.xy + tv * tt ) ) );
+  }
   gl_FragColor = vec4( c, a * onSlab * min( 1.0, 0.3 + age * 14.0 ) );
 #endif
 }
@@ -670,7 +683,7 @@ export function needSlabMap(): void {
 }
 export function markStuff(glow: boolean, slab: number): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uBurnt: now.burnt, uBurntAt: now.burntAt, uBlast: now.blast, uBlastK: now.blastK, uCool: now.cool, uBeam: now.beam, uHot: now.hot, uLipFrom: now.lipFrom, uDay: now.day }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
+    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uBurnt: now.burnt, uBurntAt: now.burntAt, uBlast: now.blast, uBlastK: now.blastK, uCool: now.cool, uBeam: now.beam, uHot: now.hot, uLipFrom: now.lipFrom, uDay: now.day, uFront: now.front, uBeamAt: now.beamAt, uBeamWay: now.beamWay }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending
   })
