@@ -1998,7 +1998,7 @@ Decisions:
 - Test `tests/c8s-boss-buttonlight.test.ts`.
 - From the camera helper about 23:42Z (MEASURED by him on a join): at 8944 to 8946 the spear leg's shin stands in front of the arrow's upper half from any south lens; knee (716, 514, 183), foot (640, 543, 41), he at (670, 556, 41). His cure: foot and knee about 40 px farther north, or he 40 px farther south. On my list after the lamps.
 
-## 23:43Z to 00:35Z (written 00:35Z)
+## 23:43Z to 00:31Z (written 00:31Z; I first wrote 00:35Z here without reading the clock, a slip)
 
 - Lead's ruling of about 23:45Z: push the 10046 draft; after the beam nothing of mine lies on the cut; the cap the brightest and most orange thing at 10106 and 10250; lamps on one sheet at real size before any push of them; each fire cut beside its whole frame.
 - 10046 draft pushed as ce12f762 at 00:11Z. SEEN on a join with camera and sky: the beam covers the button from 10046 to 10054, a dim red shape at 10058, orange with its word at 10062, clean at 10066. Frames between were not drawn.
@@ -2011,3 +2011,15 @@ Decisions:
 - Button second pass (`TALL.daylit`, `dusk`, `deep`, `matt`). MEASURED on r104, mean of the cap's orange pixels: 10106 (214.3, 96.8, 35.3), 10166 (235.9, 113.6, 52.8), 10250 (241.1, 126.9, 70.8). Approved cap (234.5, 100.3, 21.1). Other orange in the frame outside the button's box: 0.16 percent of the frame at 10106 with mean (167.9, 98.1, 49.5), 0.73 percent at 10250 with mean (184.2, 107.3, 64.5). So the cap is the most orange thing by this count; by luma 17.1 percent of the frame is brighter at 10106 and 25.8 percent at 10250 (the pale floor). At 10250 the cap is paler than the approved one (blue 70.8 against 21.1).
 - From the fight helper 00:31Z, no action asked: at 9189 my sparks at the contact cover the striking arm. On my list.
 - Slips: the push after 00:11Z is late (rule 15 minutes); "23:4xZ" above was written without reading the clock and is corrected to "about 23:42Z".
+
+## 00:31Z to 00:55Z (written 00:55Z)
+
+- Pushed d8335fba at 00:40Z (check: SAME EXIT 0 with 0 px, TSC EXIT 0, 45 test files EXIT 0).
+- Lead about 00:41Z: nothing of the boss on the cut, the gun included; the right third at 10250 toward the approved picture; the flurry's fist lost in a red flash and sparks at 9183 and 9189.
+- DECISION: in the film the blast takes the second wing too (the large dark plate with the round socket), since the approved picture has only small pieces. The small gun and one leg stay, outside the beam (`STAYS_FILM` gun [176, 130], leg [330, 236]). The live site keeps its wing.
+- MEASURED on a join (this tree, camera 7f9390d0, sky e6ee844e, arena 7fc39fc9, wreck 992f4a48, fight 6bf6f5bf), frame 10250, right third by luma: 112.7 with the wing, 118.5 without; approved 154.3. Share of that third darker than 60: 19.2 then 15.7 percent; approved 11.0. What is left of the gap is the cut's black band and the soot, not mine.
+- The gun's flight, SEEN at 9854 and 9860: it lies left of the white ball at 9854 and stands on end at the frame's left edge at 9860; the lens cuts by 9868. It reads as kicked up by the blast in those two frames only.
+- The flurry. READ: each blow's sparks flew back along the arm's own line for 40 frames, so the sparks of the blows before lay on the next arm. My white flash had no depth test and so lay over the glove. DECISION: on a punch or a kick my flash gives way wholly (`ANSWER.flash.hand` 0; the fight helper's own star stands behind the glove there); my sparks start `ANSWER.sparks.late` 2 frames after such a blow and leave to both sides of the arm's line (`ANSWER.sparks.aside` 0.6 to 1.5 radians off it). Blasts and the gun's own sparks keep the flash.
+- SEEN at real size, 9183 before and now: now the glove is a black fist against the red patch with no white dot over it. The red patch is READ as my hot wounds: nine blows land within 54 px of one point from 9165 to 9190, so their glowing cores stack. It lies on the hull behind the glove. Not proven by switching it off.
+- FAULT SEEN at real size: my sparks are fat pointed spindles about 40 px long and 8 px wide in that close lens: leaves again. Next: thinner.
+- The lamps' death, SEEN on a strip 9558 to 9666: in the fall's lens the helm is not in the frame at all (the lens is among the legs), so the death can be seen only from 9530 to 9558 where the helm is small at the left edge, and after 9630. Nothing of mine can make it large there. To be said to the lead.

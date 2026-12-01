@@ -133,7 +133,8 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
     for (const b of live2) {
       const back = Math.atan2(b.from[1], -b.from[0])
       for (let i = 0; i < b.count && n < BLOWN.sparks; i++) {
-        const a = back + (hash01(i, b.index, 151) - 0.5) * 2 * S.fan
+        const h = hash01(i, b.index, 151) * 2
+        const a = back + (h < 1 ? -1 : 1) * (S.aside[0] + (S.aside[1] - S.aside[0]) * (h < 1 ? h : h - 1))
         const out = (S.out[0] + (S.out[1] - S.out[0]) * hash01(i, b.index, 152)) * (0.6 + 0.4 * b.force)
         const up = S.up[0] + (S.up[1] - S.up[0]) * hash01(i, b.index, 153)
         const z = b.z + up * b.age - 0.5 * S.pull * b.age * b.age
