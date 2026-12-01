@@ -15,7 +15,7 @@ import { KEEP, WORDS, nearStand, wordsBox } from '../clear'
 import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
 import { slabAt, slabCarry } from './slabs'
-import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
+import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, LAVA_WALL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, LAVA_BOUNCE, fillNear, lavaBounceK, lavaBounceLine, lavaNear, lavaWall, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
 import { woundLights } from '../wounds/lights'
 import { BAR_KEEP, clearOfBar, keepButtonClear, type Kept } from './bar'
 
@@ -73,6 +73,14 @@ export const LAVA = {
   // lava is there within so many frames.
   glowIn: 1.2,
   wellUp: 14,
+  // The channel lights what stands beside it: one weak lamp beside the channel nearest the arrow, on his side of it and a little over the
+  // floor (`toward`, `z`, px), for the floor and the lips; and a line of light along that stretch of channel for what is underlit and for
+  // the arrow (`glow`). `within`: only while a channel is this near the arrow, page px; `drift`, `period`: it wanders this far along the
+  // channel in so many seconds, with the melt.
+  bounce: { power: 0.21, reach: 300, within: 320, z: 9, toward: 38, drift: 34, period: 6.5, glow: 1.6 },
+  // The lava beside the arrow (the Builder, 12:19 AM MT Dec 1): within `reach` px of him the channels stand `fill` full from `seconds`
+  // after the slabs crack, wherever the cue table gives less; under 0.82, so that nothing spills before the table's own brim.
+  near: { fill: 0.8, reach: 420, seconds: 0.9 },
   // The light from below: how strong the lava lights from underneath whatever stands in the room, when it is to the
   // brim and the room is dark.
   under: 1,
@@ -493,6 +501,27 @@ export function lavaAt(frame: number): { fill: number; spill: number; cool: numb
   return { fill, spill, cool, on: true, glow, lava }
 }
 
+// The point of a channel's middle line nearest a place on the page: which seam, how far along it, and how far away.
+export function nearestSeam(x: number, y: number): { seam: number; at: number; d: number } {
+  let best = { seam: 0, at: 0, d: Infinity }
+  SEAMS.forEach((q, k) => {
+    q.points.forEach((p, i) => {
+      const d = Math.hypot(p.x - x, p.y - y)
+      if (d < best.d) best = { seam: k, at: q.along[i]!, d }
+    })
+  })
+  return best
+}
+// The point so far along a seam's middle line (held to its two ends).
+export function seamPoint(seam: number, at: number): Pt {
+  const q = SEAMS[seam]!
+  const a = Math.min(q.length, Math.max(0, at))
+  let i = 1
+  while (i < q.points.length - 1 && q.along[i]! < a) i++
+  const u = (a - q.along[i - 1]!) / Math.max(1e-6, q.along[i]! - q.along[i - 1]!)
+  return { x: q.points[i - 1]!.x + (q.points[i]!.x - q.points[i - 1]!.x) * u, y: q.points[i - 1]!.y + (q.points[i]!.y - q.points[i - 1]!.y) * u }
+}
+
 const NOISE = /* glsl */ `
 float lavaHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 vec2 lavaHash2( vec2 p ) { float n = lavaHash( p ); return vec2( n, lavaHash( p + n * 91.7 ) ); }
@@ -574,6 +603,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
       uniform mat4 uSlab[9];
       varying float vSunk;
       varying float vRaised;
+      varying float vFill;
       uniform float uFill, uDeep, uBed, uRound, uSunk;
       uniform vec2 uLean;
       varying vec2 vWall;
@@ -589,7 +619,8 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         // In its channel the lava stands as deep as it has filled; past the lips it lies on the floor.
         bool channel = abs( aLava.x ) <= aLava.z + 0.01;
         // Where the room answers the arrow the lava stands higher in its channel for the while.
-        float fill = clamp( uFill + ${LAVA.answer.power.lift.toFixed(2)} * lavaFlare( position.xy ), 0.0, 1.0 );
+        float fill = clamp( lavaFillNear( uNear, position.xy, uFill ) + ${LAVA.answer.power.lift.toFixed(2)} * lavaFlare( position.xy ), 0.0, 1.0 );
+        vFill = lavaFillNear( uNear, position.xy, uFill );
         float z = channel ? mix( -uDeep + 3.0, 1.1, fill ) : 1.1;
         // The channel is a trench that narrows to its bed: the lava is as wide as the trench is where it stands.
         float narrow = channel ? ( 1.0 - mix( uBed, 1.0, fill ) ) * ( 1.0 - uRound ) : 0.0;
@@ -630,6 +661,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
     fragmentShader: /* glsl */ `
       uniform float uTime, uFill, uSpill, uCool, uRoom, uFlow, uCreep, uPass, uRound, uJet, uGlow, uLava, uSunk;
       varying vec2 vWall;
+      varying float vFill;
       uniform vec3 uPlates;
       const vec2 uMid = vec2( 0.0, 0.0 );
       varying vec4 vLava;
@@ -775,7 +807,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         // The rim: a dark rolled edge with the room's light on the side that faces it, so the lava has a height.
         float rim = 1.0 - smoothstep( 0.0, 5.0, inside );
         heat *= 1.0 - 0.94 * rim * full;
-        heat *= 0.62 + 0.38 * uFill;
+        heat *= 0.62 + 0.38 * vFill;
         // Before the slabs crack there is no lava: a dull glow from below, deep in the seam.
         heat = mix( ( 0.2 + 0.16 * swirl ) * uGlow * ( 1.0 - 0.8 * smoothstep( 0.0, half_, d ) ), heat, uLava );
         // The roar's shock blows the crust off: what its ring has just passed burns orange to yellow, the cracks brightest, and dies down.
@@ -1824,6 +1856,8 @@ export function makeLava(seed: number): Lava {
     lavaUnder.value = 0
     lavaDull.value = 0
     lavaWall.value.set(0, 0)
+    lavaNear.value.w = 0
+    lavaBounceK.value.set(0, 0)
     lavaSoot.value.z = 0
     // The wounds' own lights (the wreck helper's list), for the bodies that take them.
     const lamps = woundLights(frame)
@@ -1836,6 +1870,9 @@ export function makeLava(seed: number): Lava {
     if (frame === null || !s || !s.on) return
     const time = seconds(frame, CUE.STAGE2)
     const room = roomLightNow()
+    // Beside the arrow the lava stands higher than the table gives, so that its surface is seen from the low lens.
+    const besideNow = arrowAt(frame)
+    if (besideNow) lavaNear.value.set(wx(besideNow.x), wy(besideNow.y), LAVA.near.reach, LAVA.near.fill * smooth((frame - CRACKED) / (LAVA.near.seconds * SCENE.fps)))
     const u = shared
     u.uTime!.value = time
     u.uFill!.value = s.fill
@@ -2163,6 +2200,26 @@ export function makeLava(seed: number): Lava {
     if (smoke.instanceColor) smoke.instanceColor.needsUpdate = true
     smokeStuff.uniforms.uDim!.value = roomDimNow()
     smokeStuff.uniforms.uTime!.value = time
+    // The melt beside the arrow lights him and what stands round him from low down.
+    const beside = arrowAt(frame)
+    if (light && beside && s.lava > 0) {
+      const B = LAVA.bounce
+      const near = nearestSeam(beside.x, beside.y)
+      if (near.d < B.within) {
+        const q = seamPoint(near.seam, near.at + B.drift * Math.sin((seconds(frame, CUE.FORMED) / B.period) * Math.PI * 2))
+        // It stands on his side of the channel, a little over the floor: the far lip is not the nearest thing to it.
+        const away = Math.hypot(beside.x - q.x, beside.y - q.y) || 1
+        q.x += ((beside.x - q.x) / away) * Math.min(B.toward, away * 0.5)
+        q.y += ((beside.y - q.y) / away) * Math.min(B.toward, away * 0.5)
+        const k = s.lava * (0.45 + 0.55 * fillNear(wx(beside.x), wy(beside.y), s.fill)) * (0.35 + 0.65 * room) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value) * (1 - smooth((near.d - B.within * 0.6) / (B.within * 0.4)))
+        light({ x: q.x, y: q.y, z: B.z, colour: [1, 0.42, 0.08], power: B.power * k * (1 + 0.1 * Math.sin(seconds(frame, CUE.FORMED) * 2.3)), reach: B.reach })
+        // The same stretch of channel on what is underlit and on the arrow: a line of light, not a point.
+        const mid = near.at + B.drift * Math.sin((seconds(frame, CUE.FORMED) / B.period) * Math.PI * 2)
+        const from = seamPoint(near.seam, mid - LAVA_BOUNCE.stretch / 2), to = seamPoint(near.seam, mid + LAVA_BOUNCE.stretch / 2)
+        lavaBounceLine.value.set(wx(from.x), wy(from.y), wx(to.x), wy(to.y))
+        lavaBounceK.value.set(B.glow * k * (1 + 0.12 * Math.sin(seconds(frame, CUE.FORMED) * 1.7) + 0.06 * Math.sin(seconds(frame, CUE.FORMED) * 4.1)), -ARENA.seamDepth + 3 + (1.1 + ARENA.seamDepth - 3) * fillNear(wx(beside.x), wy(beside.y), s.fill))
+      }
+    }
     // The light of the lava in the seams on what stands near it.
     if (light && s.fill > 0.05) {
       const power = (0.16 + 0.4 * room) * s.fill * (1 - LAVA.dull * s.cool) * (1 + 0.08 * Math.sin(time * 7.3)) * (1 - lavaDay.value)

@@ -1,13 +1,13 @@
 // The lava of the film's boss arena: its curves by film frame, read from the cue table, and that nothing of it exists outside a film frame.
 import { describe, expect, it } from 'vitest'
-import { CUE, SCENE } from '../src/boss/film/cues'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
+import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamPoint, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
 import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
 import { finishBeamAt } from '../src/boss/film/beam'
-import { LAVA_DAY, LAVA_WALL, flareUniforms, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaWall } from '../src/arena/lava/under'
+import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_WALL, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
 import { ROOM_CLEARS, roomDay } from '../src/arena/roomlight'
 import { KEEP, WORDS, nearStand, offWords, wordsBox } from '../src/arena/clear'
 import { SCORCH } from '../src/arena/scorch'
@@ -748,5 +748,130 @@ describe('what has fallen or drifts is not a flat chip', () => {
       expect(t).toContain(`transformed *= min( 1.0, ${FIRE.embers.near.toFixed(4)} / max( emberShare, 1e-5 ) )`)
     }
     lava.dispose()
+  })
+})
+
+describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
+  // A frame between the slam and the power-up at which a channel lies close beside the arrow.
+  const besideAt = (): number => {
+    for (let f = CUE.HIT2 + 90; f < CUE.POWERUP; f += 10) {
+      const a = arrowAt(f)
+      if (a && nearestSeam(a.x, a.y).d < LAVA.bounce.within * 0.5) return f
+    }
+    return -1
+  }
+  it('stands higher than the cue table gives, near him only and under the brim; the table and every cue stay as they are; nothing of it outside the film', () => {
+    // Under the level at which the lava begins to run over its lips (0.82 in the lying stuff), so the spill waits for the table's own brim.
+    expect(LAVA.near.fill).toBeLessThan(0.82)
+    expect(LAVA.near.fill).toBeGreaterThanOrEqual(0.7)
+    expect(LAVA.near.reach).toBeGreaterThanOrEqual(200)
+    expect(LAVA.near.reach).toBeLessThanOrEqual(600)
+    // The table itself is untouched: the level at its cues.
+    expect(lavaAt(CUE.HIT2).fill).toBeCloseTo(0.2, 6)
+    expect(lavaAt(CUE.POWERUP).fill).toBeCloseTo(0.34, 6)
+    expect(lavaAt(CUE.STAGE2).fill).toBe(1)
+    // The rule for a place: the higher level at him, the table's level away from him, and the table's wherever that is the higher.
+    lavaNear.value.set(100, -50, 400, 0.8)
+    expect(fillNear(100, -50, 0.2)).toBeCloseTo(0.8, 6)
+    expect(fillNear(100 + 0.39 * 400, -50, 0.2)).toBeCloseTo(0.8, 6)
+    expect(fillNear(100 + 400, -50, 0.2)).toBeCloseTo(0.2, 6)
+    expect(fillNear(100, -50 - 900, 0.2)).toBeCloseTo(0.2, 6)
+    expect(fillNear(100, -50, 0.9)).toBe(0.9)
+    let last = 1
+    for (let d = 0; d <= 500; d += 20) { const v = fillNear(100 + d, -50, 0.2); expect(v).toBeLessThanOrEqual(last + 1e-9); last = v }
+    expect(LAVA_NEAR_GLSL).toContain('if ( nearBy.w <= fill ) return fill;')
+    expect(flareUniforms().uNear).toBe(lavaNear)
+    // By film frame: nothing outside the film, nothing before the slabs crack, the whole of it well before the power-up.
+    const lava = makeLava(7)
+    try {
+      setFilmFrame(null)
+      lava.pose()
+      expect(lavaNear.value.w).toBe(0)
+      expect(lavaBounceK.value.x).toBe(0)
+      const f = besideAt()
+      expect(f).toBeGreaterThan(0)
+      setFilmFrame(f)
+      lava.pose()
+      const a = arrowAt(f)!
+      expect(lavaNear.value.w).toBeCloseTo(LAVA.near.fill, 6)
+      expect(lavaNear.value.x).toBeCloseTo(a.x - 960, 6)
+      expect(lavaNear.value.y).toBeCloseTo(540 - a.y, 6)
+      expect(lavaNear.value.w).toBeGreaterThan(lavaAt(f).fill)
+      // From STAGE2 the table is at the brim and the rule changes nothing anywhere.
+      expect(fillNear(lavaNear.value.x, lavaNear.value.y, lavaAt(CUE.STAGE2).fill)).toBe(1)
+      setFilmFrame(null)
+      lava.pose()
+      expect(lavaNear.value.w).toBe(0)
+    } finally {
+      setFilmFrame(null)
+      lava.dispose()
+    }
+  })
+
+  it('the channel lights what stands beside it: a weak lamp on his side of the channel, and a line of light along the channel for what is underlit and for the arrow, falling off quickly', () => {
+    const B = LAVA.bounce
+    // The lamp is weak (a strong one turned the far lip into a flat yellow band) and stands on the arrow's side, over the floor.
+    expect(B.power).toBeLessThanOrEqual(0.4)
+    expect(B.power).toBeGreaterThan(0)
+    expect(B.z).toBeGreaterThan(0)
+    expect(B.toward).toBeGreaterThan(ARENA.seamHalf)
+    // Falling off quickly: to a third within a hundred px.
+    expect(LAVA_BOUNCE.reach).toBeLessThanOrEqual(100)
+    expect(LAVA_BOUNCE.reach).toBeGreaterThanOrEqual(30)
+    // No white: the light is orange, and what it leaves of a white body is warm.
+    expect(LAVA_BOUNCE.colour[0]).toBeGreaterThan(2 * LAVA_BOUNCE.colour[1]!)
+    expect(LAVA_BOUNCE.tint[0]).toBeGreaterThan(LAVA_BOUNCE.tint[1]!)
+    expect(LAVA_BOUNCE.tint[1]).toBeGreaterThan(LAVA_BOUNCE.tint[2]!)
+    expect(LAVA_BOUNCE_GLSL).toContain('if ( lavaBounceK.x <= 0.0 ) return 0.0;')
+    // A point of a seam by its length: its two ends are held.
+    const far = seamPoint(0, 1e9), start = seamPoint(0, -5)
+    expect(nearestSeam(far.x, far.y).d).toBeLessThan(1e-6)
+    expect(nearestSeam(start.x, start.y).d).toBeLessThan(1e-6)
+    // A body that asks for it: guarded by the strength, which is 0 outside the film, so that it is drawn as it was.
+    type Shader = { vertexShader: string; fragmentShader: string; uniforms: Record<string, unknown> }
+    const made = (m: THREE.Material): Shader => {
+      const shader: Shader = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} }
+      ;(m as unknown as { onBeforeCompile: (s: Shader, r: never) => void }).onBeforeCompile(shader, undefined as never)
+      return shader
+    }
+    const plain = new THREE.MeshStandardMaterial()
+    const keyBefore = plain.customProgramCacheKey()
+    const warm = made(bounced(plain))
+    expect(warm.uniforms.lavaBounceK).toBe(lavaBounceK)
+    expect(warm.uniforms.lavaBounceLine).toBe(lavaBounceLine)
+    expect(warm.fragmentShader).toMatch(/if \( lavaBounceK\.x > 0\.0 \) \{[^}]*outgoingLight = outgoingLight \* mix\( vec3\( 1\.0 \)/)
+    expect(plain.customProgramCacheKey()).not.toBe(keyBefore)
+    const under = made(underlit(new THREE.MeshStandardMaterial()))
+    expect(under.uniforms.lavaBounceK).toBe(lavaBounceK)
+    expect(under.fragmentShader).toContain('if ( lavaBounceK.x > 0.0 ) {')
+    // By film frame: one more lamp than the joints give while a channel lies beside him, and the line of light along that channel.
+    const lava = makeLava(7)
+    try {
+      const f = besideAt()
+      expect(f).toBeGreaterThan(0)
+      setFilmFrame(f)
+      const lit: { x: number; y: number; z: number; power: number }[] = []
+      lava.pose((e) => lit.push(e))
+      const a = arrowAt(f)!
+      const near = nearestSeam(a.x, a.y)
+      const lamp = lit.filter((e) => e.z === B.z)
+      expect(lamp.length).toBe(1)
+      expect(lamp[0]!.power).toBeLessThanOrEqual(B.power * 1.1)
+      // On his side of the channel: nearer to him than the channel's middle line is.
+      expect(Math.hypot(lamp[0]!.x - a.x, lamp[0]!.y - a.y)).toBeLessThan(near.d + B.drift)
+      expect(lavaBounceK.value.x).toBeGreaterThan(0)
+      // The light comes from the lava's own level there, under the floor's face.
+      expect(lavaBounceK.value.y).toBeLessThan(0)
+      expect(lavaBounceK.value.y).toBeGreaterThan(-ARENA.seamDepth)
+      const l = lavaBounceLine.value
+      expect(Math.hypot(l.z - l.x, l.w - l.y)).toBeGreaterThan(LAVA_BOUNCE.stretch * 0.4)
+      expect(Math.hypot(l.z - l.x, l.w - l.y)).toBeLessThanOrEqual(LAVA_BOUNCE.stretch + 1)
+      setFilmFrame(null)
+      lava.pose()
+      expect(lavaBounceK.value.x).toBe(0)
+    } finally {
+      setFilmFrame(null)
+      lava.dispose()
+    }
   })
 })
