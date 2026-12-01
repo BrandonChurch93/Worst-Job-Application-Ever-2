@@ -507,6 +507,9 @@ describe('the walls of a channel take the light of the lava in it', () => {
     expect(LAVA_WALL.reach).toBeLessThan(ARENA.seamDepth / 2)
     expect(LAVA_WALL.lit).toBeGreaterThan(0)
     expect(LAVA_WALL.lit).toBeLessThanOrEqual(1.2)
+    // The cracks in the clay glow, and no brighter than the lava's own light on the wall.
+    expect(LAVA_WALL.vein).toBeGreaterThan(0)
+    expect(LAVA_WALL.vein).toBeLessThanOrEqual(LAVA_WALL.lit)
   })
 })
 

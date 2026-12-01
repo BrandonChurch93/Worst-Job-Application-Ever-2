@@ -18,8 +18,9 @@ export const lavaFill = { value: 0 }
 // trench); y, how bright it lights the wall above it (0 outside the film and before there is lava, so nothing is added there).
 export const lavaWall = { value: new THREE.Vector2(0, 0) }
 // `reach`: over how many px up the wall the lava's light falls to about a third; `line`: how bright the line is where the lava meets the wall;
-// `clay`: how far the wall's fine grain gives way to dark clay in rough courses while lava stands in the channel.
-export const LAVA_WALL = { lit: 1, reach: 6, line: 0.8, clay: 0.75 } as const
+// `clay`: how far the wall's fine grain gives way to dark clay in rough courses while lava stands in the channel;
+// `vein`: how bright the cracks in that clay glow, in stretches, higher up the wall than the lava's own light reaches.
+export const LAVA_WALL = { lit: 1, reach: 6, line: 0.8, clay: 0.75, vein: 0.75 } as const
 // Where the fire's front has passed: the middle it ran from (x, y in the room's own measure) and how far out it has come, 0 before it.
 export const lavaSoot = { value: new THREE.Vector3(0, 0, 0) }
 // The flare of the lava as the roar's shock runs over it: the middle it runs from (x, y in the room's own measure), how far its
