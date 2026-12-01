@@ -387,8 +387,12 @@ function make(): Key[] {
   // He stands 18 px farther south for it (page y 574): on the flurry's line his flat body stood inside the muzzle brake (south face y 559, 109 to 139 px up) and
   // the long barrel lay over him from the waist down from every south lens. The contact stays 27 px south of the lamp (a blow 45 px off the boss's middle line
   // knocks its hull so that the boss helper's own count of its back and the drawn back part, its test at 9221): the fist is 2 px behind his own plane instead of 10 before it.
-  const NEAR = { hands: [[-24, 24, 4], [30, 78, -2]] as [V3, V3] }
-  const cut = feetOn(seat(9200, FACE, -27, 205), reach('upper', -1, 'punch', 'high', NEAR))
+  // The fist lay on the edge of his own body then, 2 px behind his plane, and his own tip hid it from the film lens; thrown up beside the tip it was lost
+  // against the tip's dark cap. Now his body arches BACK from the blow (the tip away from the boss) and the arm goes up and forward out of it, stretched, so
+  // that arm and fist stand clear of his outline and the fist is black before the lamp's light: on the lamp, 8 px south of its middle, the knuckles 7 px
+  // under it. He still stands on page y 574, before the barrel; the arm reaches 24 px north of his plane to the face.
+  const NEAR = { lean: 0.2, hands: [[-24, 24, 4], [40, 98, -16]] as [V3, V3], taut: 1 }
+  const cut = feetOn(seat(9200, FACE, -8, 198), reach('upper', -1, 'punch', 'high', NEAR))
   put(9194, 'upWind', cut[0] + 36, (LINE + cut[1]) / 2, 0, -1, 'in')
   put(9197, 'upWind', cut[0] + 24, cut[1], 0, -1, 'smooth', { hip: [-4, 12], hands: [[14, 34, 8], [6, 2, 8]] })
   strike(9200, 'upper', cut[0], cut[1], Math.max(0, cut[2]), -1, 2, NEAR); lands(9200, 'punch', -1, 'high')
