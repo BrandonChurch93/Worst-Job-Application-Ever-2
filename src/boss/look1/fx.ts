@@ -3,7 +3,7 @@ import type { BossView } from '../view'
 import type { Emitter } from '../../real/types'
 import { hash01 } from '../../core/random'
 import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
-import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
+import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, leftLie, leftPlates, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
 import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
 import { BRACE, recoilAt } from '../film/act'
@@ -591,7 +591,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         }
         lamp(p.x, p.y, 110, [0.35, 1, 0.75], 0.5 * p.heal, 240)
       }
-      if (b.weak && b.weak.shownAt !== null && beaten <= 0) {
+      if (b.weak && b.weak.shownAt !== null && beaten <= 0 && (filmed === null || filmed < CUE.FALL)) {
         const wx2 = b.weak.x - 960
         const wy2 = 540 - b.weak.y
         const age = now - b.weak.shownAt
@@ -818,9 +818,9 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         soft.add(cx3 + ux * ax + uy * across, cy3 + uy * ax - ux * across, 9, size * 1.5, size * 0.95, dir, SOOT, 0.5 * k)
         soft.add(cx3 + ux * (ax - size * 0.3) + uy * across, cy3 + uy * (ax - size * 0.3) - ux * across, 0.6, size * 1.9, size * 0.8, dir, SOOT, 0.34 * k)
       }
-      LEFT.plates.forEach((l, i) => soot(l[1], l[2], 120 * l[4], smooth(lin(p.landed[i]!, 0.7, 1))))
-      soot(LEFT.lie[0][0], LEFT.lie[0][1], 46, smooth(lin(p.left, 0.7, 1)))
-      soot(LEFT.lie[1][0], LEFT.lie[1][1], 74, smooth(lin(p.left, 0.7, 1)))
+      leftPlates(filmed !== null).forEach((l, i) => soot(l[1], l[2], 120 * l[4], smooth(lin(p.landed[i]!, 0.7, 1))))
+      soot(leftLie(filmed !== null)[0]![0], leftLie(filmed !== null)[0]![1], 46, smooth(lin(p.left, 0.7, 1)))
+      soot(leftLie(filmed !== null)[1]![0], leftLie(filmed !== null)[1]![1], 74, smooth(lin(p.left, 0.7, 1)))
     }
     if (p.shown && p.gone >= GONE.button[1]) {
       const rise = smooth(lin(p.gone, GONE.button[1], 1))
@@ -829,7 +829,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       plume(sx3, sy3, 30, now, 0.06, 3.8, 41, 27, STEAM, 0.62 * rise, 9, 38)
       glow.add(p.x, p.y, 1.5, 330, 170, 0, [1, 0.46, 0.16], (0.34 + 0.06 * Math.sin(now * 2.2)) * rise)
       plume(sx3 - 18, sy3 + 2, 30, now + 0.7, 0.09, 3.4, 42, 20, STEAM, 0.48 * rise, 4, 34)
-      const lie = LEFT.lie[0]
+      const lie = leftLie(filmed !== null)[0]!
       plume(p.x + lie[0], p.y - lie[1], 20, now + 0.3, 0.2, 2, 43, 10, STEAM, 0.3 * rise, 4, 22)
     }
 
