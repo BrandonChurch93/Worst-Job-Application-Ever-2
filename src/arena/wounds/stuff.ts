@@ -11,9 +11,9 @@ const glf = (v: number): string => v.toFixed(1)
 // (The Builder, 6:45 PM MT.) The scorched band round the channel by day: `more` px wider than the soot lip at the button, running out to nothing `reach` px before the button and after it.
 // (The Builder, 7:38 PM MT: about twice as wide at the button.) `lip`: the soot lip's own half width by day; `ragged`: px the edge wanders either way; `edge`: the share of the width from which it thins out.
 // (The band stays off the words over the button: lip + more + ragged is less than their distance from the beam's line; held by a test.)
-export const BAND = { lip: 62, more: 150, ragged: 13, edge: 0.86, reach: [340, 640], power: 1.3, block: [64, 46], step: 56, joints: 0.5, vein: { wander: 34, jag: 7, long: 210 } } as const
+export const BAND = { lip: 62, more: 150, ragged: 13, edge: 0.86, reach: [340, 640], power: 1.3, block: [64, 46], step: 56, joints: 0.5, vein: { wander: 34, jag: 7, long: 210 }, spray: 34 } as const
 // How the day's scorch takes the wreck by the cut: full within `near` px of the blast's line, none from `far`; `dark`: the share of its light a piece loses at the lip.
-export const SCORCHED = { near: 45, far: 150, dark: 0.72 } as const
+export const SCORCHED = { near: 45, far: 150, dark: 0.72, lip: 170 } as const
 export const bandAt = (along: number): number => Math.max(0, 1 - Math.abs(along) / (along < 0 ? BAND.reach[0] : BAND.reach[1])) ** BAND.power
 
 // What every wound reads for the picture now drawn: the film frame, what is left of the room's light for things that give no light of their own, and how dark the room is (0 day to 1 storm dusk).
@@ -495,8 +495,15 @@ void main() {
     }
     float broken = off + ${glf(BAND.step)} * ( wHash( cell * 3.7 + 13.0 ) - 0.5 ) + 8.0 * ( wNoise( vP * 0.09 + 61.0 ) - 0.5 );
     float inside = 1.0 - smoothstep( wide * ${BAND.edge.toFixed(2)} - 3.0, wide * ${BAND.edge.toFixed(2)} + 3.0, broken );
+    float a0 = a;
     if ( vLife.y < 0.0 && vLife.y > -1.5 ) a = mix( a, max( a, 0.92 ), uDay.x * inside * smoothstep( 0.02, 0.12, a ) );
     a *= 1.0 - uDay.z * uDay.x * ( 1.0 - inside );
+    // (The approved picture: past the broken edge a spray of soot and crumbs of crust, thick at the edge and thinning out.) Grains of soot over BAND.spray px past the edge, by day, on the band only.
+    if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
+      float past = clamp( ( broken - wide * ${BAND.edge.toFixed(2)} ) / ${glf(BAND.spray)}, 0.0, 1.0 );
+      float grain = smoothstep( 0.0, 0.07, wNoise( vP * 0.42 + 7.0 ) * ( 0.6 + 0.4 * wNoise( vP * 0.045 + 3.0 ) ) - mix( 0.3, 0.62, sqrt( past ) ) );
+      a = max( a, 0.9 * uDay.x * grain * ( 1.0 - inside ) * ( 1.0 - past ) * smoothstep( 0.02, 0.12, a0 ) );
+    }
     if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
       float fleck = smoothstep( 0.84, 0.92, wNoise( vP * 0.47 + 53.0 ) ) * smoothstep( 0.38, 0.66, wNoise( vP * 0.03 + 11.0 ) );
       c += vec3( 0.5, 0.15, 0.025 ) * fleck * uDay.x * ( 0.55 + 0.35 * sin( uFrame * 0.05 + vP.x * 0.19 + vP.y * 0.11 ) ) * ( 1.0 - smoothstep( wide * 0.5, wide * 0.95, off ) );
@@ -642,7 +649,9 @@ void main() {
   {
     vec2 bv = uBlast.zw - uBlast.xy;
     float bt = clamp( dot( vW.xy - uBlast.xy, bv ) / max( 1.0, dot( bv, bv ) ), 0.0, 1.0 );
-    float nearCut = 1.0 - smoothstep( ${glf(SCORCHED.near)}, ${glf(SCORCHED.far)}, distance( vW.xy, uBlast.xy + bv * bt ) + 18.0 * ( rough - 0.5 ) );
+    // (The torn-up slabs of the lips stood in the blast: they are scorched SCORCHED.lip px farther out than loose pieces, in patches, darkest at their raised edges.)
+    float lipPiece = step( 0.25, vLife.w ) * ( 1.0 - step( 0.5, vLife.z ) );
+    float nearCut = 1.0 - smoothstep( ${glf(SCORCHED.near)}, ${glf(SCORCHED.far)} + ${glf(SCORCHED.lip)} * lipPiece, distance( vW.xy, uBlast.xy + bv * bt ) + ( 18.0 + 50.0 * lipPiece ) * ( rough - 0.5 ) );
     col *= 1.0 - ${SCORCHED.dark.toFixed(2)} * nearCut * uDay.x;
   }
   // The hole's light: on the underside and low on the broken faces that look into it; none on the top.

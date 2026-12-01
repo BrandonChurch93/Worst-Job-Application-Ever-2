@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { DAY_SCORCH, WISP_BUTTON, wispOffButton, wispsOf } from '../src/arena/finish'
-import { BAND, bandAt } from '../src/arena/wounds/stuff'
+import { BAND, SCORCHED, bandAt } from '../src/arena/wounds/stuff'
 import { WORDS } from '../src/arena/wounds/arrow'
-import { furrow } from '../src/arena/wounds/furrow'
+import { FURROW, furrow } from '../src/arena/wounds/furrow'
 import { PAGE } from '../src/arena/layout'
 import { offButton } from '../src/arena/clear'
 import { scorchFrom } from '../src/arena/scorch'
@@ -75,8 +75,20 @@ describe('the smoke over the finishing blast keeps off the fallen button, in the
     expect(BAND.vein.long).toBeGreaterThanOrEqual(150)
     expect(BAND.vein.long).toBeLessThanOrEqual(400)
     expect(BAND.vein.wander).toBeGreaterThan(BAND.vein.jag)
+    // Past the edge a spray of soot grains, a few tens of px and no more (it is drawn on the band's own ground only, so it ends where the band's widest edge ends).
+    expect(BAND.spray).toBeGreaterThanOrEqual(20)
+    expect(BAND.spray).toBeLessThanOrEqual(60)
     // The short streaks in the joints are the lesser mark now.
     expect(BAND.joints).toBeLessThanOrEqual(0.5)
+  })
+
+  it('scorches the torn-up slabs of the lips by day farther out than loose pieces, so none lies white beside the cut', () => {
+    // (The Builder, 6:45 PM MT: the lips are broken slab edges scorched dark, some tilted, with rubble.) A torn-up slab's raised edge stands FURROW.lift.edge px from the line and its hinge up to
+    // its length farther: the scorch of the lips reaches past the middle of the farthest of the first row.
+    expect(SCORCHED.lip).toBeGreaterThan(0)
+    expect(SCORCHED.far + SCORCHED.lip).toBeGreaterThanOrEqual(FURROW.lift.edge[1] + FURROW.lift.long[1] / 2)
+    expect(SCORCHED.dark).toBeGreaterThanOrEqual(0.5)
+    expect(SCORCHED.dark).toBeLessThan(1)
   })
 
   it('leaves every wisp of the live site as it was', () => {
