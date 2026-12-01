@@ -1,11 +1,13 @@
 // The acting of the standing arrow in the power-up, the finishing blast and the last moment, as plain numbers.
 // Everything is a pure function of the marks (view times at which a thing began) and the view time. No clock, no random.
 import { CUE, SCENE, filmFrameNow } from '../film/cues'
-import { AURA, POWER_AURA, POWER_PULSES, auraAt, powerColumn, powerPulse, powerRings } from '../../cursor/act/aura'
+import { walkSink } from './bed'
+import { AURA, POWER_AURA, POWER_CRATER, POWER_PULSES, auraAt, craterSink, powerColumn, powerPulse, powerRings } from '../../cursor/act/aura'
 import { lostPlaces, lyingHigh, lyingSpin, lyingTip } from '../../cursor/act/pain'
 import { fightPoseAt } from '../fight/choreo'
+import { slabCarry } from '../../arena/lava/slabs'
 import { BREAKS } from '../look1/pose'
-import { POSES, STAND, WALK, at, bodyAt, clamp01, feetFor, fromPage, inCubic, longArms, mixPose, outBack, outCubic, smooth, span, stepsBy, toPage, walkPose, type StandPose, type V3 } from '../../cursor/stand/rig'
+import { POSES, STAND, WALK, at, bodyAt, clamp01, feetFor, fromPage, inCubic, longArms, mixPose, outBack, outCubic, smooth, span, stepsBy, tilt, toPage, walkPose, type StandPose, type V3 } from '../../cursor/stand/rig'
 
 // Where the middle of the figure's body is: page px and the height over the page. The page of the fight tells the stage, which brings the next page's arrow from there.
 export { POSES, STAND, at, fromPage, longArms, mixPose, outBack, outCubic, smooth, span, toPage, type StandPose, type V3 } from '../../cursor/stand/rig'
@@ -101,6 +103,8 @@ export interface Fx {
   under?: number
   // A strike of the film's power-up, 1 on its frame and gone `FILM_POWER.struck` frames on: hard white light from above, the shadow long behind.
   strike?: number
+  // The gold light under the film's power-up, on the body from below and on the floor round the feet.
+  below?: number
   tear?: { x: number; y: number; size: number; k: number }
   // The scuff each landed step left: page px, and how long.
   scuffs: { x: number; y: number; long: number }[]
@@ -134,6 +138,8 @@ export const POWER = {
   quickest: 0.55 // the moves are never played in less than this share of their own time, unless the window is shorter than they are
 } as const
 export const CHARGE = { sweep: 0.45, ball: 21, least: 0.25, aura: 0.3 } as const
+// The film's charge is seen side-on to the line of fire, as the approved charging figure is: a wide lunge with the weight on the bent leg under the cup, a lean back, the cup held off the back edge at hip height, both arms out from behind the back edge and bent, smaller gloves with thinner fingers (`glove`, `slim`: shares of the standing figure's, eased in as the hands close and out as the beam opens) and a small ball with a body, drawn with the figure. `hip`: the pivot, less `sinks` as the ball grows; `lean`: at no charge and what a full ball adds; `feet`: the two soles; `cup`: the middle of what the hands hold; `roots`: where the arms leave the body, outline units; `apart`: how far each wrist is held off the middle line, one hand over the ball and one under it; `bend`: which way each elbow goes; `orb`: the ball's radius at no charge and at a full one, the figure's own px; `out`: how far its middle stands off the point between the palms, the way the palms face, so that the fingers curl round it and do not cross it; `least`: the size the ball of the site keeps while the film's own is drawn, so that all that reads it still finds it; `glow`: how bright the ball lights the hands and arms at no charge and at a full one.
+export const FILM_CHARGE = { on: 1, glove: 0.6, slim: 0.8, hip: [-4, 22] as const, sinks: 3, lean: [0.16, 0.06] as const, feet: [-26, 50] as const, cup: [-62, 46, 6] as const, gape: 0.5, bear: 3.14, apart: 12, roots: [[0.3, 5.5], [0.3, 16.5]] as const, bend: [[-0.5, 0.85], [-0.5, -0.85]] as const, orb: [8.5, 10.5] as const, out: 1, least: 0.1, glow: [0.8, 1] as const } as const
 export const FIRE = {
   coil: 7 / 60, // s the figure winds up before the thrust: seven frames
   lead: 0.2, // s after the mark at which the beam leaves the hands
@@ -320,7 +326,7 @@ export function powerPlan(pw: { at: number; end?: number; until?: number; fists?
 }
 
 // The film's power-up, on top of the pose: one foot is lifted in the dip and driven in as the fists go up, the stance widens, the fists shake and pump as the flame builds, the body swells and leans back; after the burst the arms stay open for `open`, then the let-go is hurried so the limbs are gone by ROUND2. px, seconds, beats a second. `lamp`, `ground`: the shares of the flame's lamp and of its glow on the ground that are left in the dark room. `full`: how much fuller its licks are drawn. `stands`: seconds from POWERUP, as the fists go up, to the flame standing full.
-export const FILM_POWER = { beat2: 0.7, lit: 0.5, struck: 3, lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 0, spill: 0.35, low: 0, rim: 0.07, pool: 0.25, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22, twice: [5, 11] as const, flash: 2, gold: [0.55, 43, 62] as const, flies: [3, 14, 0.14, -0.45] as const } as const
+export const FILM_POWER = { wash: 0.1, sides: 0, veil: 0.9, beat2: 0.7, lit: 0.5, struck: 3, rising: [0.5, 0.75, 1] as const, below: [0.5, 0.5] as const, lift: 20, wide: 8, sink: 4, dies: 0.14, shake: 3.6, pump: 6, beat: 3.1, swell: 0.05, back: 0.08, lamp: 0.09, ground: 0.1, full: 0.8, tall: 0, spill: 0.35, low: 0, rim: 0.07, pool: 0.25, open: 0.2, crouch: 0.125, bursts: 0.035, settles: 0.2, over: 0.2, kick: 0.22, twice: [5, 11] as const, flash: 2, gold: [0.55, 43, 62] as const, flies: [3, 14, 0.14, -0.45] as const } as const
 function driven(pose: StandPose, t: number, now: number, held: number): StandPose {
   const F = FILM_POWER
   const up = span(t, POWER.dip[0], POWER.up[0])
@@ -374,7 +380,8 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
   fx.ring = 1
   if (film !== null) {
     fx.lamp = FILM_POWER.lamp + FILM_POWER.lit * powerPulse(film)
-    fx.strike = POWER_PULSES.reduce((m, p) => Math.max(m, film >= p && film < p + FILM_POWER.struck ? 1 - (film - p) / FILM_POWER.struck / 2 : 0), 0)
+    fx.strike = POWER_PULSES.reduce((m, p, i) => Math.max(m, film >= p && film < p + FILM_POWER.struck ? FILM_POWER.rising[i]! * (1 - (film - p) / FILM_POWER.struck / 2) : 0), 0)
+    fx.below = FILM_POWER.below[0] + FILM_POWER.below[1] * powerPulse(film)
     fx.ground = FILM_POWER.ground
     fx.full = FILM_POWER.full
     fx.tall = FILM_POWER.tall
@@ -411,8 +418,9 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
   const shown: StandPose = { ...at(pose, feet.x + (lain.x - feet.x) * laid + lay.by[0] * big, feet.y + (lain.y - feet.y) * laid - lay.by[1] * big, laid > 0 ? lyingHigh() * laid : 0), scale: big, tip: (i.tip ?? 0) * (film === null ? 1 : clamp01(pose.rise)) }
   if (film !== null && film >= CUE.POWERUP && film <= CUE.ROUND2) launched = { x: feet.x, y: feet.y }
   const flown = film === null ? 0 : smooth(span(film - CUE.ROUND2, 0, FILM_POWER.flies[0])) * (1 - smooth(span(film - CUE.ROUND2, FILM_POWER.flies[0], AURA.lasts)))
+  if (film !== null && film >= CUE.POWERUP && film < CUE.ROUND2 + FILM_POWER.flies[0] && laid <= 0) shown.ground = -craterSink(film) * (1 - flown)
   if (flown > 0) {
-    shown.ground = FILM_POWER.flies[1] * flown
+    shown.ground += FILM_POWER.flies[1] * flown
     shown.rise = pose.rise + FILM_POWER.flies[2] * flown
     shown.lean = pose.lean + FILM_POWER.flies[3] * flown
   }
@@ -425,6 +433,9 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
       burst: stands && n >= 0 ? 1 - smooth(span(n, F.twice[0], F.twice[1])) : 0,
       flash: stands && n >= 0 ? Math.max(0, 1 - n / F.flash) : 0,
       rim: stands ? Math.min(1, fx.aura) * (F.gold[0] + (1 - F.gold[0]) * (1 - smooth(span(n, F.gold[1], F.gold[2])))) : 0,
+      wash: F.wash,
+      sides: F.sides,
+      veil: F.veil,
       grown: u < 0 ? outCubic(span(n / SCENE.fps, 0, F.settles)) : 1,
       back: launched && film > CUE.ROUND2 ? [launched.x - feet.x, launched.y - feet.y] : undefined,
       column: stands || film < CUE.ROUND2 + POWER_AURA.ends ? powerColumn(film) : 0,
@@ -434,8 +445,34 @@ function powerUp(i: FinishInput, feet: { x: number; y: number }): FinishState | 
   return { up: true, pose: shown, fx, feet, press: 0 }
 }
 
+// The film's floor is nine slabs that heave, lift and tilt: how high it stands over a place of the page at a film frame, px.
+export function floorHigh(x: number, y: number, frame: number): number {
+  let px = x, py = y
+  for (let n = 0; n < 2; n++) {
+    const a = slabCarry(px, py, frame)
+    px += x - a.x - 960
+    py += y - 540 + a.y
+  }
+  return slabCarry(px, py, frame).z
+}
+
+// On the floor the figure rides its slab; in the air it is free. The fight's own poses are left as they come: the fight lifts what it plants. `from`, `free`: px of the lower sole over the floor between which it lets go.
+export const RIDE = { from: 2, free: 40 } as const
+function ridden(s: FinishState): FinishState {
+  const film = filmFrameNow()
+  if (film === null || !s.up) return s
+  if (film >= CUE.ROUND2 && film < CUE.ARMS && fightPoseAt(film)) return s
+  const floor = floorHigh(s.pose.x, s.pose.y, film)
+  const sole = s.pose.ground + (s.pose.scale ?? 1) * Math.min(s.pose.feet[0][1], s.pose.feet[1][1]) * clamp01(s.pose.legs) * Math.sin(tilt(s.pose))
+  const up = floor * (1 - smooth(span(sole, RIDE.from, RIDE.free)))
+  const raised = <T extends { z: number }>(o: T): T => ({ ...o, z: o.z + up })
+  return { ...s, pose: { ...s.pose, ground: s.pose.ground + up, floor }, fx: { ...s.fx, ball: s.fx.ball && raised(s.fx.ball), beam: s.fx.beam && raised(s.fx.beam), smoke: s.fx.smoke.map(raised) } }
+}
+
 // What the figure looks like and what burns round it at one moment.
-export function finishState(i: FinishInput): FinishState {
+export const finishState = (i: FinishInput): FinishState => ridden(stateOf(i))
+
+function stateOf(i: FinishInput): FinishState {
   const home = feetFor(i.arrow)
   const m = i.marks ?? {}
   const t = i.time
@@ -445,7 +482,7 @@ export function finishState(i: FinishInput): FinishState {
   if (rise0 === undefined || t < rise0) {
     const film = filmFrameNow()
     const fought = film !== null && film >= CUE.ROUND2 && film < CUE.ARMS ? fightPoseAt(film) : null
-    if (fought) return { up: true, pose: { ...fought, scale: fought.scale ?? sc, tip: fought.tip ?? tip }, fx: none(), feet: { x: fought.x, y: fought.y }, press: 0 }
+    if (fought) return { up: true, pose: { ...fought, scale: fought.scale ?? sc, tip: fought.tip ?? tip, ...(fought.flame ? { flame: { ...fought.flame, low: 1 } } : {}) }, fx: none(), feet: { x: fought.x, y: fought.y }, press: 0 }
     const p = powerUp(i, home)
     if (p) return p
     return { up: false, pose: at(POSES.lying, home.x, home.y), fx: none(), feet: home, press: 0 }
@@ -466,6 +503,7 @@ export function finishState(i: FinishInput): FinishState {
   let pose = breathe(rising, t, smooth(span(risen, GETUP, GETUP + 0.5)))
   let feet = last ? { x: last.x + (home.x - last.x) * taken, y: last.y + (home.y - last.y) * taken } : { ...home }
   let press = 0
+  let orbed = 0
 
   if (m.charge !== undefined && t >= m.charge) {
     const c = t - m.charge
@@ -473,12 +511,18 @@ export function finishState(i: FinishInput): FinishState {
     const reach: StandPose = { ...POSES.ready, hands: [[-30, 40, 8], [44, 42, 8]], hip: [0, 32], lean: -0.14 }
     const grown = smooth(span(c, 0.22, CHARGE.sweep + 0.25))
     const sunk = share * grown
-    const cup = mixPose(POSES.charge0, POSES.charge1, share)
+    let cup = mixPose(POSES.charge0, POSES.charge1, share)
     cup.tremble = 0.1 + 0.75 * share
+    const filmed = FILM_CHARGE.on > 0 && filmFrameNow() !== null
     cup.hip = [cup.hip[0], cup.hip[1] - 8 * sunk]
     cup.lean += 0.08 * sunk
     cup.stretch -= 0.04 * sunk
     cup.feet = [[cup.feet[0][0] - 7 * sunk, 0], [cup.feet[1][0] + 6 * sunk, 0]]
+    if (filmed) {
+      const F = FILM_CHARGE
+      const held: V3 = [F.cup[0], F.cup[1] - F.sinks * sunk, F.cup[2]]
+      cup = { ...cup, hip: [F.hip[0], F.hip[1] - F.sinks * sunk], lean: F.lean[0] + F.lean[1] * sunk, feet: [[F.feet[0], 0], [F.feet[1], 0]], hands: [held, held], gape: F.gape, bear: F.bear }
+    }
     cup.strain = clamp01(cup.strain + 0.4 * sunk)
     pose = mixPose(pose, reach, smooth(span(c, 0, 0.1)))
     pose = mixPose(pose, cup, outBack(span(c, 0.08, CHARGE.sweep), 1.3))
@@ -495,7 +539,9 @@ export function finishState(i: FinishInput): FinishState {
     if (fired < lead) {
       const hot = fired >= 0 ? 1 + 0.5 * (fired / lead) : 1
       const pulse = 1 + 0.05 * Math.sin(t * 31) * share
-      const size = sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * share) * grown * pulse
+      const site = sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * share) * grown * pulse
+      const size = filmed ? FILM_CHARGE.least + (site - FILM_CHARGE.least) * (fired >= 0 ? smooth(fired / lead) : 0) : site
+      orbed = grown
       let steady: Hands | null = null
       if (held >= 0) {
         // The ball goes forward with both hands and is held there: the beam leaves from in front of the figure.
@@ -519,7 +565,7 @@ export function finishState(i: FinishInput): FinishState {
       }
       const h = handsMid(steady ? { ...pose, hands: steady } : pose)
       const b = toPage({ x: feet.x, y: feet.y, ground: 0, rise: pose.rise, scale: sc, tip }, h[0], h[1], h[2])
-      if (size > 1) fx.ball = { x: b.x, y: b.y, z: b.z, size, glow: clamp01((0.35 + 0.65 * share) * grown) * hot }
+      if (site > 1) fx.ball = { x: b.x, y: b.y, z: b.z, size, glow: clamp01(((filmed ? FILM_CHARGE.glow[0] : 0.35) + (filmed ? FILM_CHARGE.glow[1] - FILM_CHARGE.glow[0] : 0.65) * share) * grown) * hot }
       fx.aura = CHARGE.aura * share * grown
       fx.crackle = share * grown
     }
@@ -567,7 +613,7 @@ export function finishState(i: FinishInput): FinishState {
       const plane = { x: feet.x, y: feet.y, ground: 0, rise: pose.rise, scale: sc, tip }
       const calmed = longArms({ ...pose, stretch: pose.stretch - flutter, hands: driven }, FIRE.arm[0], FIRE.arm[1], share).hands
       const left = m.fire + lead
-      const ball = age > 1e-9 && age < FIRE.hold[1] ? finishState({ ...i, time: left }).fx.ball : null
+      const ball = age > 1e-9 && age < FIRE.hold[1] ? stateOf({ ...i, time: left }).fx.ball : null
       const pin = ball ? 1 - smooth(span(age, FIRE.hold[0], FIRE.hold[1])) : 0
       const mid = handsMid({ ...pose, hands: calmed })
       const goal = ball ? fromPage(plane, ball.x, ball.y, ball.z) : mid
@@ -585,6 +631,7 @@ export function finishState(i: FinishInput): FinishState {
       const open = grow(span(lit, 0, FIRE.open)) * push
       // The ball does not go out before the beam is there: it is spent into the beam as it opens.
       const opening = grow(span(lit, 0, FIRE.open))
+      orbed = 1 - opening
       if (opening < 1) fx.ball = { x: b.x, y: b.y, z: b.z, size: sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * shot) * (1 - 0.4 * opening), glow: clamp01(0.35 + 0.65 * shot) * 1.5 * (1 - opening) }
       if (open > 0.002) fx.beam = { x: b.x, y: b.y, z: b.z, aim, open, power: shot, age: lit, keep: i.button ? { x: i.button.x, y: i.button.y, w: i.button.w ?? 110, h: i.button.h ?? (i.button.w ?? 110) * 0.36 } : null }
       fx.aura = CHARGE.aura * shot * push
@@ -612,6 +659,13 @@ export function finishState(i: FinishInput): FinishState {
     }
   }
 
+  if (m.charge !== undefined && t >= m.charge && FILM_CHARGE.on > 0 && filmFrameNow() !== null) {
+    const F = FILM_CHARGE
+    const cupped = smooth(span(t - m.charge, 0.08, CHARGE.sweep)) * (m.fire === undefined ? 1 : 1 - smooth(span(t - m.fire, 0, Math.max(lead, 0.05))))
+    const full = m.fire !== undefined && t >= m.fire ? shot : clamp01(i.charge ?? 0)
+    const mid: V3 = [(pose.hands[0][0] + pose.hands[1][0]) / 2 + F.out * cupped * Math.cos(pose.bear ?? 0), (pose.hands[0][1] + pose.hands[1][1]) / 2, (pose.hands[0][2] + pose.hands[1][2]) / 2 + F.out * cupped * Math.sin(pose.bear ?? 0)]
+    pose = { ...pose, glove: 1 - (1 - F.glove) * cupped, slim: 1 - (1 - F.slim) * cupped, behind: cupped, roots: F.roots, apart: F.apart * cupped, bend: [[F.bend[0][0] * cupped, F.bend[0][1] * cupped], [F.bend[1][0] * cupped, F.bend[1][1] * cupped]], ...(orbed > 0.01 ? { orb: { at: mid, r: (F.orb[0] + (F.orb[1] - F.orb[0]) * full) * (0.6 + 0.4 * orbed), k: clamp01(orbed * 2.5), charge: full } } : {}) }
+  }
   if (risen < GETUP) pose = { ...pose, rise: rising.rise, legs: rising.legs, arms: rising.arms, stretch: pose.stretch * rising.stretch }
 
   let dir = 1
@@ -626,6 +680,7 @@ export function finishState(i: FinishInput): FinishState {
     const own = smooth(span(t - m.walk, 0.25, 0.85))
     pose.hands = [0, 1].map((n) => falling[n]!.map((v, a) => v + (stride.hands[n]![a]! - v) * own)) as unknown as StandPose['hands']
     feet = { x: w.x, y: w.y }
+    pose.ground = 0 - walkSink(w.x, w.y, filmFrameNow(), dir)
     // The button is not walked into: a hand that hangs ahead of the body is held back from its near end.
     if (i.button) {
       const room = (dir * (i.button.x - feet.x) - (i.button.w ?? 110) / 2) / sc - KNEEL.hand
@@ -700,7 +755,7 @@ export function finishState(i: FinishInput): FinishState {
       }
     }
   }
-  return { up: true, pose: { ...at(pose, feet.x, feet.y), scale: 1 + ((i.scale ?? SCALE) - 1) * clamp01(pose.legs), tip }, fx, feet, press }
+  return { up: true, pose: { ...at(pose, feet.x, feet.y, pose.ground), scale: 1 + ((i.scale ?? SCALE) - 1) * clamp01(pose.legs), tip }, fx, feet, press }
 }
 
 export interface FinishEvent { name: string; x: number; y: number }

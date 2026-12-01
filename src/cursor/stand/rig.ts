@@ -52,6 +52,8 @@ export interface StandPose {
   x: number
   y: number
   ground: number
+  // How high the film's floor is under the feet, px: the flame's ring lies on it. 0 when left out.
+  floor?: number
   // 0 lying on the page, 1 standing.
   rise: number
   // The figure's size about its feet: 1 is the cursor's own size.
@@ -81,13 +83,24 @@ export interface StandPose {
   bear?: number
   // 0 to 1: both arms are pulled straight from shoulder to wrist. It comes on in the first half of a move toward it.
   taut?: number
+  // The film's charge: how large the gloves are and how thick their fingers, as shares of the standing figure's (1 when left out), and 0 to 1 how far the arms run behind the body (0 when left out) and leave it at `roots`, outline units, in place of the shoulders.
+  glove?: number
+  slim?: number
+  behind?: number
+  roots?: readonly [readonly [number, number], readonly [number, number]]
+  // How much further from each other the two wrists of the jaw are held, px each: one hand over and one under what they hold.
+  apart?: number
+  // The film's held ball, drawn with the figure: its middle in the figure's plane, its radius in the figure's own px, how bright (0 to 1) and how charged (0 to 1).
+  orb?: { at: V3; r: number; k: number; charge: number }
+  // For each arm, which way its elbow goes, in the figure's plane (x right, y up). The length of each, 0 to 1, is how far it takes the place of the bow away from the other arm; a mix of two poses mixes it. Left out: the bow as it always was.
+  bend?: readonly [readonly [number, number], readonly [number, number]]
   // The soles of the feet in the figure's plane (the ankle is over it), which way each shoe points (1 right, -1 left), its pitch in radians (toe down positive) and which way each knee bows (1 right, -1 left).
   feet: [V2, V2]
   toes: V2
   pitch: V2
   knees: V2
-  // The film's power-up flame round the feet: how strong, how far flung open, how far the ring has grown. Only the film sets it.
-  flame?: { k: number; burst: number; grown: number; flash?: number; rim?: number; back?: readonly [number, number]; column?: number; rings?: readonly number[] }
+  // The film's power-up flame round the feet: how strong, how far flung open, how far the ring has grown. `low`, 1 in round two: every tongue between the lens and the figure is cut to the ankle, the ring is a light on the floor and not a disc, and both go while he is off the floor. Only the film sets it.
+  flame?: { k: number; burst: number; grown: number; flash?: number; rim?: number; wash?: number; sides?: number; veil?: number; low?: number; back?: readonly [number, number]; column?: number; rings?: readonly number[] }
 }
 
 const P = (hip: V2, lean: number, hands: [V3, V3], grip: V2, feet: [V2, V2], o: Partial<StandPose> = {}): StandPose => ({
@@ -162,7 +175,9 @@ export function mixPose(a: StandPose, b: StandPose, t: number): StandPose {
     tuck: lerp(a.tuck ?? 0, b.tuck ?? 0, s),
     each: a.each || b.each ? [lerp(a.each?.[0] ?? 1, b.each?.[0] ?? 1, s), lerp(a.each?.[1] ?? 1, b.each?.[1] ?? 1, s)] : undefined,
     jaw: lerp(a.jaw ?? 0, b.jaw ?? 0, s), gape: lerp(a.gape ?? b.gape ?? 0, b.gape ?? a.gape ?? 0, s), bear: lerp(a.bear ?? b.bear ?? 0, b.bear ?? a.bear ?? 0, s),
-    taut: (a.taut ?? 0) + ((b.taut ?? 0) - (a.taut ?? 0)) * ((b.taut ?? 0) > (a.taut ?? 0) ? clamp01(s * 2) : s)
+    taut: (a.taut ?? 0) + ((b.taut ?? 0) - (a.taut ?? 0)) * ((b.taut ?? 0) > (a.taut ?? 0) ? clamp01(s * 2) : s),
+    ...(a.apart || b.apart ? { apart: lerp(a.apart ?? 0, b.apart ?? 0, s) } : {}),
+    ...(a.bend || b.bend ? { bend: [0, 1].map((n) => [lerp(a.bend?.[n]?.[0] ?? 0, b.bend?.[n]?.[0] ?? 0, s), lerp(a.bend?.[n]?.[1] ?? 0, b.bend?.[n]?.[1] ?? 0, s)]) as unknown as [V2, V2] } : {})
   }
 }
 
@@ -224,7 +239,7 @@ export function jawOf(p: StandPose): { at: V3; face: V3; wrists: [V3, V3]; along
   const oz = Math.sin((p.bear ?? 0) - STAND.jaw[4] * open)
   const cl = Math.cos(low)
   const sl = Math.sin(low)
-  const half = STAND.jaw[1] + STAND.jaw[2] * clamp01(1 - gape / (Math.PI / 2))
+  const half = STAND.jaw[1] + STAND.jaw[2] * clamp01(1 - gape / (Math.PI / 2)) + (p.apart ?? 0)
   const at = mix3(p.hands[0], p.hands[1], 0.5)
   const rolled = STAND.roll[2] * clamp01((open - STAND.roll[0]) / (STAND.roll[1] - STAND.roll[0]))
   const rc = Math.cos(rolled)
