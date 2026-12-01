@@ -30,3 +30,26 @@ export function waveAt(strikes: number[], x: number, y: number): number {
   for (let i = 0; i + 4 <= strikes.length; i += 4) best = Math.max(best, waveLevel(Math.hypot(x - strikes[i]!, y - strikes[i + 1]!), strikes[i + 2]!, strikes[i + 3]!))
   return best
 }
+
+// The chase up the launch lane in the film: `lead` seconds before the plunger strikes, a front of light leaves the plunger and runs up the lane at `speed` balls a second, and another follows every `gap` seconds until `till` seconds after the strike. A lamp of the lane within `band` balls of a front is lit, the most `level` under the front itself; a front goes out at `reach` balls. `lane`: a lamp is one of the lane's if it stands within this many balls of the plunger's line. Each front carries a lamp of its own that lights the lane's walls as it passes: `light` its power, `lightReach` its reach in balls, `high` how far over the floor it hangs, in balls, `glow` its colour.
+export const CHASE = { lead: 0.1, speed: 72, gap: 0.1, band: 1.4, level: 1, till: 0.3, reach: 40, lane: 0.5, light: 1.2, lightReach: 5, high: 0.9, glow: [1, 0.78, 0.45] }
+
+// How far up the lane from the plunger each front of the chase is, in balls, `since` seconds after the plunger's strike (before it, under nothing).
+export function chaseFronts(since: number): number[] {
+  const out: number[] = []
+  for (let i = 0; -CHASE.lead + i * CHASE.gap <= CHASE.till + 1e-9 && -CHASE.lead + i * CHASE.gap <= since; i++) {
+    const far = CHASE.speed * (since + CHASE.lead - i * CHASE.gap)
+    if (far <= CHASE.reach) out.push(far)
+  }
+  return out
+}
+
+// How bright the chase makes a lamp `far` balls up the lane from the plunger at that time, 0 to `level`.
+export function chaseLevel(far: number, since: number): number {
+  let best = 0
+  for (const front of chaseFronts(since)) {
+    const u = (far - front) / CHASE.band
+    if (far >= 0 && u > -1 && u < 1) best = Math.max(best, CHASE.level * (0.5 + 0.5 * Math.cos(Math.PI * u)))
+  }
+  return best
+}

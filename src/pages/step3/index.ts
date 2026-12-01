@@ -24,6 +24,7 @@ import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './va
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
 import { driftAt, leadAt, moveAt, partWay } from './moves'
+import { chaseShape, launchKick, turned } from './launch'
 import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
 import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
 import { BURST, burstId } from '../../table/burst'
@@ -453,7 +454,8 @@ export function makePage(): PageLogic {
   const ridePose = (): CameraPose => {
     const b = ball()
     const u = b.mode === 'rail' && b.rail === 'launch' ? smooth(Math.min(1, b.s / 7)) : b.mode === 'hold' ? 0 : 1
-    return railPose(0.7 + 2.7 * u, 2.6 + 0.8 * u, 0.95 + 1.55 * u, 0.5, 36 * (1 - u))
+    const p = railPose(0.7 + 2.7 * u, 2.6 + 0.8 * u, 0.95 + 1.55 * u, 0.5, 36 * (1 - u))
+    return s.mode === 'film' ? { ...p, target: turned(p.eye, p.target, 1 - u) } : p
   }
   const again = (): boolean => s.mode === 'film' && s.t >= AGAIN.from && s.t < RAILS.over.till
   const backPose = (): CameraPose => {
@@ -588,7 +590,7 @@ export function makePage(): PageLogic {
     const a = jolt()
     const k = strikeJolt(s.fx, s.t)
     const less = shot(time) === 'table-storm' ? STORM.kick : 1
-    const j = { x: a.x + k.x * less, y: a.y + k.y * less }
+    const j = { x: a.x + k.x * less, y: a.y + k.y * less + launchKick(filmOf(time) - filmOf(T.plunger)) / SHAKE.size }
     if (j.x === 0 && j.y === 0) return p
     const b = basis(p)
     const d = Math.hypot(p.target[0] - p.eye[0], p.target[1] - p.eye[1], p.target[2] - p.eye[2])
@@ -1584,6 +1586,8 @@ export function makePage(): PageLogic {
       const paid = !!b0 && b0.mode === 'rail' && !!RUN.ids[b0.rail]
       if (s.mode === 'film') {
         showOn(out, s.fx, s.t)
+        const chase = chaseShape(filmOf(s.t) - filmOf(T.plunger))
+        if (chase) out.push(chase)
         if (s.t >= STORM.from && s.t < X().officeBy + STORM.gone) cupsOn(out, s.fx, s.t, table.bumpers.filter((m) => m.tier === 1))
         const tail = b0 && b0.mode === 'plane' && machine().frenzy > 0 ? trailShape(s.fx, s.t, b0.x, b0.y, px(b0.z) + BALL / 2) : null
         if (tail) out.push(tail)
@@ -1594,10 +1598,11 @@ export function makePage(): PageLogic {
         const halo = b0 && s.still ? ringShape(s.still, s.t, px(b0.z) + BALL / 2, cut(sceneOf(s.time)), frameLag(s.time)) : null
         if (halo) out.push(halo)
       }
-      if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid || (s.mode === 'film' && b0.mode === 'tow'))) {
+      const off = !!b0 && s.mode === 'film' && ((b0.mode === 'hold' && b0.hold === 'plunger') || (b0.mode === 'rail' && b0.rail === 'launch'))
+      if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid || off || (s.mode === 'film' && b0.mode === 'tow'))) {
         const from = (s.mode === 'film' ? cut(sceneOf(s.time)) : follow()).eye
-        const mid = px(paid ? lies.z : b0.z) + BALL / 2
-        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid ? lies.x : b0.x), y: px(paid ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
+        const mid = px(paid || off ? lies.z : b0.z) + BALL / 2
+        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid || off ? lies.x : b0.x), y: px(paid || off ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || off || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
       }
       if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
       const counts = (s as Rolled).over
