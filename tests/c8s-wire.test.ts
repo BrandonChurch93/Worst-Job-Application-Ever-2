@@ -9,6 +9,7 @@ import { pages } from '../src/pages'
 import * as step4 from '../src/pages/step4'
 import { bridge } from '../src/pages/step4/video/bridge'
 import manifest from '../src/pages/step4/video/manifest.json'
+import { liveMarksNow, setLiveMarks } from '../src/pages/step4/marks'
 import { filmed } from '../src/pages/step4/video/page'
 import states from '../src/pages/step4/video/states.json'
 import { makeLayout } from '../src/pages/step4/layout'
@@ -346,5 +347,37 @@ describe('step 4 with the fight as a video, handed back to the page', () => {
     const out = keen.names.indexOf('video-out')
     expect(keen.names.slice(out)).toContain('button-press')
     expect(Math.abs(keen.filmSteps - (manifest.stand.step - manifest.from.step))).toBeLessThanOrEqual(4)
+  })
+})
+
+describe('the lens of the finish where no film frame is set', () => {
+  afterEach(() => setLiveMarks(false))
+
+  it('is the film\'s, as the film played in the browser has it, and the live site\'s only for a still that asks by its own word', () => {
+    expect(liveMarksNow()).toBe(false)
+    const eye = (word: boolean): number[] => {
+      const stage = new Stage({ mode: 'film', flow: filmFlow(BOSS_VIDEO.unit), pages, driver: new ScriptDriver(), film: filmOptions(BOSS_VIDEO.unit) })
+      while (!stage.events.some((e) => e.name === 'finish-arms') && stage.time < 200) stage.advance(per)
+      for (let n = 0; n < 10; n++) stage.advance(per)
+      setLiveMarks(word)
+      const at = [...(stage.frameAt(stage.time).view?.eye ?? [])]
+      setLiveMarks(false)
+      return at
+    }
+    const film = eye(false)
+    const live = eye(true)
+    expect(film.length).toBe(3)
+    expect(Math.hypot(live[0]! - film[0]!, live[1]! - film[1]!, live[2]! - film[2]!)).toBeGreaterThan(100)
+    expect(eye(false)).toEqual(film)
+  })
+
+  it('has its word from the still tool alone, off unless asked', () => {
+    const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(path.join(dir, d.name)) : [path.join(dir, d.name)]))
+    const sets = files('src').filter((f) => /\.ts$/.test(f) && fs.readFileSync(f, 'utf8').includes('setLiveMarks(')).sort()
+    expect(sets).toEqual(['src/app.ts'])
+    const gives = files('tools').filter((f) => /\.mjs$/.test(f) && /marks: (a\.marks|'live')/.test(fs.readFileSync(f, 'utf8'))).sort()
+    expect(gives).toEqual(['tools/still.mjs'])
+    expect(fs.readFileSync('tools/still.mjs', 'utf8')).toContain("marks: a.marks === 'live' ? 'live' : null")
+    expect(fs.readFileSync('src/app.ts', 'utf8')).toContain("setLiveMarks(spec.marks === 'live')")
   })
 })
