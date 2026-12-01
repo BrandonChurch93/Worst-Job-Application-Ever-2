@@ -16,7 +16,7 @@ import { keepView, LEAD, setBar, setFinish, setLive, setView, viewOf } from '../
 import { CUE, filmFrameNow, filmFrameOf } from '../../boss/film/cues'
 import { fightEventsIn } from '../../boss/fight/events'
 import { liveMarksNow } from './marks'
-import { keepLens } from '../../boss/film/screen'
+import { keepLens, SCREEN } from '../../boss/film/screen'
 import { sceneFades, sceneRow, sceneShot } from '../../boss/film/shots'
 import type { filmed } from './video/page'
 import { words as wordsOf } from '../../shell/words'
@@ -1012,7 +1012,7 @@ function fightPage(): PageLogic {
         for (let i = out.length - 1; i >= first; i--) if (out[i]!.id.startsWith('health-')) out.splice(i, 1)
         const said = out.findIndex((u, i) => i >= first && u.id === 'defeated')
         if (said >= 0) out.push(...out.splice(said, 1))
-        if (v.time >= GROUND.barLands && barLeft() <= 0) {
+        if (v.time >= GROUND.barLands && barLeft() <= 0 && (SCREEN.bar || filmFrameNow() === null)) {
           const word = label('health-label', 'type', 'copy:step4.bossHealthLabel', GROUND.label.x, GROUND.label.y, { font: GROUND.label.font, px: GROUND.label.px }, 0, 'ink')
           out.push(lens ? { ...word, id: 'bar-word', part: 'bar-word', words: 'runtime:bar-word', text: wordsOf('copy:step4.bossHealthLabel'), v: at } : word)
         }
