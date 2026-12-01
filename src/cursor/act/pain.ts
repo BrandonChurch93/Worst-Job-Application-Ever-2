@@ -99,11 +99,11 @@ export function thirdThrow(): Throw {
   return { from: [foot.x + ux * (THIRD.off + THIRD.far), foot.y + uy * (THIRD.off + THIRD.far)], to: [foot.x + ux * THIRD.off, foot.y + uy * THIRD.off], fly: THIRD.fly, high: THIRD.high, turns: THIRD.turns, hop: 0, skid: 0, lie: THIRD.lie, wall: true }
 }
 
-// The first round, lost: seconds and px of what follows the first hit.
+// The first round, lost: seconds and px of what follows the first hit. `chest`: how much of its size the whole body swells on a breath as it lies.
 export const LOST = {
   toss: 0.2, tossHigh: 90, tossFar: 28, stop: [256, 384] as const, flat: 1.35,
   tryUp: 0.25, tryHold: 0.22, tryDown: 0.15, tryHigh: 0.16, still: 0.85, up: 0.2, bowed: 0.3, shakes: 0.09, askew: -0.7,
-  twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6, spent: 0.06, turn: [0.4, 0.6] as const, home: [0.4, 1] as const, breath: [1.3, 0.2, 0.04, 0.3] as const, start: [0.1, 0.5, 0.45] as const
+  twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6, spent: 0.06, turn: [0.4, 0.6] as const, home: [0.4, 1] as const, breath: [1.3, 0.6, 0.14, 0.3] as const, chest: 0.08, start: [0.1, 0.5, 0.72] as const
 } as const
 const HEAD = Math.atan2(-0.912, -0.409)
 const facing = (dx: number, dy: number): number => Math.atan2(dy, dx) - HEAD
@@ -169,7 +169,7 @@ function lostOf(t: number): Acted {
     z: config.scale.heights.cursorHover * mix(mix(lift * 2, L.low, rise), 1, turned),
     spin: mix(way, round, turned) + wind + shake,
     squash: 1 - 0.3 * pulse(t, at('HIT2'), 0.08) + 0.06 * twitch + stretch * (1 - turned) - 0.12 * pulse(t, turn + L.turn[0] - 0.04, 0.12) - 0.1 * pulse(t, try2, 0.08),
-    scale: mix(1, L.flat, flatness), bend: Math.max(bowed + L.breath[2] * breath, L.bend * rise * (1 - turned)), flat: flatness, peel: t < up0 ? 0 : arc(rise) * 0.8, rear: t < up0 ? Math.max(first1 * (0.9 + 0.1 * Math.sin(t * 80) * ramp(t, try1 - 0.05, try1)), L.breath[1] * breath + L.start[2] * heard) : 0, dust,
+    scale: mix(1, L.flat, flatness) * (1 + L.chest * Math.max(0, breath) * (1 - ramp(t, turn - L.breath[3], turn - 0.05))), bend: Math.max(bowed + L.breath[2] * breath, L.bend * rise * (1 - turned)), flat: flatness, peel: t < up0 ? 0 : arc(rise) * 0.8, rear: t < up0 ? Math.max(first1 * (0.9 + 0.1 * Math.sin(t * 80) * ramp(t, try1 - 0.05, try1)), L.breath[1] * breath + L.start[2] * heard) : 0, dust,
     still: ((t >= at('HIT2') + 0.06 && t < try0) || (t >= try2 + 0.04 && t < up0)) && twitch <= 0
   }
 }
