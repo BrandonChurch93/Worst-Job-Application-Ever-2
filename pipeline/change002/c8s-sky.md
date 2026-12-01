@@ -620,3 +620,33 @@ On the scratch join at 8082 the boss's core and arms in front of the cap are all
 Decision: `BEYOND.veil.face[3]` is 12, between the 8 that the face needs on the sky's own tree and the 20 that the boss's body allows at 8082. It is also the depth the boss's own cut takes under the cap (`CAP.under`). The test pins the number and that it stays over 8 and under 20.
 
 Test changed in tests/c8s-sky.test.ts (added in 075aa1c8, a local commit): "whatever stands 12 px or more in front of the cap keeps the whole veil: ..." (was 4), with the two bounds added. None removed.
+
+## After the veil cut: the push, the trials that followed, and the face at 10106 (written 2026-12-01T19:18Z)
+
+Pushed on the lead's word by id: 9fca6dd3 (origin agent/c8s-sky = 9fca6dd3). Checks on it, MEASURED: "EXIT tsc 0"; live frames check "LIVE STILLS hd49 vs base8: 0 px differ in 8 pictures"; unit set 32 files, 393 tests passed; whole suite 48 failed, 3242 passed, 40 skipped (27 known, 21 that are red on the boss head c3668edf alone).
+
+The 240 px at 10020 between a frame drawn alone and the same frame drawn fourth in a run: cause not found. Parked by the lead as a known, low item; no more draws spent on it.
+
+Trials, none committed:
+- The cone kept off the arrow and the button by a stencil mark (r39): unseen twins of the solid meshes of the arrow's group and of the button's group write a bit of the stencil before the cone and clear it after; the cone draws where the bit is not set. MEASURED on the scratch join 7ca19a93, px more than 3 from the cone off, pushed / new: 10250 face 0/0, rim 0/0, limbs 11/2; 10370 face 0/0, rim 0/0, limbs 276/0; 10166 limbs 5/0; 10310 limbs 246/0; 10400 limbs 129/0. A first version without the foot band lit a 1 px slit between face and rim (506 px); the band is kept. The critic took the way as a step and did not take the cone's look (cannot be seen on the join; a milky wedge on the sky's own tree). The groups are to be found by name first (`boss-button`, `stand-plane`, named by their owners in c26a1b5a and 1a2cc6f3), by place as the fallback.
+- A bolt at FALL (r40, r41). Found: as pushed no bolt is drawn in the shot from 9558; the boss's guard ring fills the picture's width and every far foot is refused. Trial: a narrower guard for this one strike, its own jaggedness, a second stroke on its own path, taper 2.4 to 0.2, no ring at the foot. MEASURED on the join, 9558 to 9566: Submit button 0 px differ at any level; arrow 0 px by more than 1 level (56 px by one level on two frames); nearest core px to the arrow 136 px. The critic: taper, kinks and second stroke met; the foot and the light on the world not met. Decision of the lead: the sky says one uniform a frame (`skyStrike` in roomlight.ts: foot x, y in page px, its height, strength 0 to 1) and the boss and arena helpers light their own materials from it.
+
+Decision: no frame of the sky's own tree is shown as the film (stones stand before the button's word there); sheets are drawn on a join.
+
+### The face at 10106
+
+Found by the wiring helper and the critic: with the veil cut the orange face at film frame 10106 read mean (240.8, 110.0, 28.6) against the approved (233, 101, 24); green 9.0 over, outside the bar of 8. With the whole veil it had read (224.2, 98.4, 24.8), red 8.8 short.
+
+Mend: `BEYOND.veil.back: [0.55, 0.4, 0.75]`. The veil's cut over the cap stays whole to GONE and past it; while the storm breaks, 0.55 of the veil's shade comes back over the cap, eased in between 0.4 and 0.75 of the day being back (`roomDayNow`). From 120 frames after GONE the room has no dusk and the veil is not drawn. A first try in step with the day (share 0.8 of the day) put 10080 at red 215.9, 17 short, and was dropped.
+
+MEASURED on the thirteenth join 6dc2ae1f, pushed to new, largest orange blob (r over 170, r minus b over 110, g 60 to 170): 10106 mean (240.8, 110.0, 28.6) to (233.3, 103.8, 26.6), 26 to 83 in 100 within 8, the word 0 px by more than 3, 0 px outside the button's box; 10080, 10250, 10370: 0 px differ at all; 10130: 0 px by more than 3.
+
+Test added in tests/c8s-sky.test.ts: "keeps the cap free of the veil until 0.4 of the day is back after GONE, then brings 0.55 of its shade back over the cap by 0.75 of the day, which is film frame 10106; ...". None changed, none removed.
+
+Seen and not mended here: blue on the face is 8.8 over at 10080 and 15.9 over at 10060, as pushed; the veil is not on the face there.
+
+MEASURED on the same join every ten frames from 10060 to 10230, median of the face, pushed to new: 10090 (240, 110, 31) to (236, 107, 30); 10100 (242, 111, 29) to (233, 104, 27); 10110 (240, 109, 27) to (234, 104, 25); 10120 (238, 106, 24) to (235, 103, 23); 10130 (235, 103, 22) to (234, 102, 22); 10140 and 10150 the same median, 0 px by more than 3; 10080 and 10150 0 px differ at all. From 10160 the veil is not drawn (room light under 0.004) and the median stands at (232, 100, 21) to 10230. The largest step of the new median between frames ten apart from 10080 on is 3 levels a channel.
+
+Not the sky's, MEASURED with the whole sky object switched off for one draw each: the face at 10060 (mean (229.5, 106.9, 39.9), blue 15.9 over) and at 10070 (mean (219.4, 98.6, 31.4), red 13.6 under) reads the same to the tenth with and without the sky.
+
+The doubled word at 10106 is the draft setting's two samples a frame: at the final setting (24 samples) the word is one smear along the move.
