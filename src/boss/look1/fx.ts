@@ -4,7 +4,8 @@ import type { Emitter } from '../../real/types'
 import { hash01 } from '../../core/random'
 import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
 import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, leftLie, leftPlates, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
-import { boxAt, capped, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
+import { capped } from '../film/cap'
+import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
 import { BRACE, recoilAt } from '../film/act'
 import { SLAM } from '../film/breaks'
@@ -35,6 +36,7 @@ const STEAM: [number, number, number] = [0.56, 0.57, 0.59]
 const DUSK = [0.38, 0.2, 0.1] as const
 const SHADE: [number, number, number] = [0.05, 0.048, 0.045]
 const SOOT: [number, number, number] = [0.006, 0.006, 0.006]
+export const SOOTED = { chunks: 0.1, by: 0.1 } as const
 
 // The cells of a picture, painted once and kept: every boss made after has the same.
 const painted = new Map<string, Uint8Array>()
@@ -152,6 +154,7 @@ class Bits {
   private e = new THREE.Euler()
   private v = new THREE.Vector3()
   private s = new THREE.Vector3()
+  private c = new THREE.Color()
   constructor(private max: number, geo: THREE.BufferGeometry, mat: THREE.Material, shadow: boolean) {
     this.mesh = new THREE.InstancedMesh(geo, mat, max)
     this.mesh.frustumCulled = false
@@ -166,6 +169,10 @@ class Bits {
     this.mesh.setMatrixAt(this.n++, this.m)
   }
   end(): void { this.mesh.count = this.n; this.mesh.visible = this.n > 0; this.mesh.instanceMatrix.needsUpdate = true }
+  tint(k: number): void {
+    for (let i = 0; i < this.n; i++) this.mesh.setColorAt(i, this.c.setScalar(k))
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true
+  }
   dispose(): void { this.mesh.geometry.dispose() }
 }
 
@@ -256,7 +263,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   for (const q of [glow, rings, bars]) capped(q.mesh.material as THREE.Material, true)
   const chunks = new Bits(64, chunkGeo(), kit.ceramic, true)
   chunks.mesh.userData.endsAtSlab = true
-  const shards = new Bits(40, new THREE.TetrahedronGeometry(1, 0), kit.glassEdge, true)
+  const shards = new Bits(40, new THREE.TetrahedronGeometry(1, 0), kit.glassShard, true)
   const ballMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 0.36, 0.05) })
   const balls = new Bits(96, new THREE.IcosahedronGeometry(1, 2), ballMat, true)
   const scraps = new Bits(176, new THREE.CylinderGeometry(1, 1, 0.3, 3).rotateX(Math.PI / 2), kit.scorched, true)
@@ -933,6 +940,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       }
     }
     smoke.end(); marks.end(); glow.end(); rings.end(); bars.end(); chunks.end(); shards.end(); balls.end(); scraps.end(); carried.end()
+    if (filmed !== null) chunks.tint(1 - (1 - SOOTED.chunks) * smooth(lin(p.gone, 0, SOOTED.by)))
   }
 
   const dispose = (): void => {

@@ -4,7 +4,7 @@ import { studio } from '../../post/studio'
 import { hash01 } from '../../core/random'
 import { underlit } from '../../arena/lava/under'
 import { ROOM } from '../../arena/roomlight'
-import { CAP_GLSL, capUniforms } from '../film/cap'
+import { CAP_GLSL, capped, capUniforms, walled } from '../film/cap'
 
 const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
 
@@ -175,7 +175,7 @@ function lacquer(): THREE.MeshPhysicalMaterial {
   m.clearcoat = 1
   m.clearcoatRoughness = 0.1
   m.envMapIntensity = 2.4
-  return studio(m)
+  return walled(studio(m))
 }
 
 export function bossKit(): BossKit {
@@ -282,6 +282,7 @@ export interface LookKit {
   warm: THREE.MeshPhysicalMaterial
   glass: THREE.MeshPhysicalMaterial
   glassEdge: THREE.MeshPhysicalMaterial
+  glassShard: THREE.MeshPhysicalMaterial
   crack: THREE.MeshPhysicalMaterial
   glassCrack: THREE.MeshBasicMaterial
   soot: THREE.MeshBasicMaterial
@@ -349,6 +350,7 @@ export function lookKit(): LookKit {
     warm: Object.assign(m.orange.clone(), { onBeforeCompile: m.orange.onBeforeCompile, customProgramCacheKey: m.orange.customProgramCacheKey }),
     glass: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6fae92), roughness: 0.3, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2, specularIntensity: 0.6, envMapIntensity: 0.5, transparent: true, opacity: 0.62, depthWrite: false })),
     glassEdge: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x9fcdb6), roughness: 0.22, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, specularIntensity: 1 })),
+    glassShard: capped(studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x9fcdb6), roughness: 0.22, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, specularIntensity: 1 })), true),
     crack: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x1c1a19), roughness: 0.9, metalness: 0, specularIntensity: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })),
     glassCrack: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.86, 0.95, 0.9), transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
     soot: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.011, 0.01), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
@@ -389,19 +391,6 @@ export const beamEdge = (k: number, way?: readonly [number, number], from?: read
 
 // What stands inside the tube is laid once more over the tube's near wall: a dark shape at `strong` of full, within `inside` px of the beam's line, which lies `high` px over the ground (the tube's own radius and height at the figure's size in the finish), hot on the faces turned to the arrow. `order`: drawn after the tube's walls and before its tongues. `above`: seen from over it the beam lies wider on the ground than the tube, so from the first to the second share of straight down the reach grows to the third times as wide. `kept`: the Submit button is laid over in its own orange at full, with little heat, so it is read whole in the beam and over the pieces thrown past it, until the beam thins: gone over `off`, the seconds since the boss was gone. It has the wide reach under every lens, since the button that is left lies on the ground under the tube.
 export const THROUGH = { strong: 0.88, high: 106, inside: [100, 84], dark: [0.012, 0.014, 0.022], hot: [[1.7, 0.5, 0.08], [2.7, 2.3, 1.7]], power: 1.6, order: 47.75, above: [0.8, 0.95, 2.2], kept: { colour: [0.92, 0.3, 0.06], strong: 1, heat: 0.35, off: [0.2, 0.27], order: 47.95, over: 0 } } as const
-export function capped<T extends THREE.Material>(m: T, fx = false, any = false): T {
-  const before = m.onBeforeCompile
-  const key = m.customProgramCacheKey
-  m.onBeforeCompile = (shader, renderer) => {
-    before.call(m, shader, renderer)
-    Object.assign(shader.uniforms, capUniforms())
-    shader.vertexShader = 'varying vec3 vCapW;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvec4 capW = vec4( transformed, 1.0 );\n\t#ifdef USE_INSTANCING\n\t\tcapW = instanceMatrix * capW;\n\t#endif\n\tvCapW = ( modelMatrix * capW ).xyz;')
-    shader.fragmentShader = `${CAP_GLSL.uni}\nvarying vec3 vCapW;\n` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${CAP_GLSL.hide('vCapW', fx, any)}`)
-  }
-  m.customProgramCacheKey = () => `${key.call(m)}-cap${fx ? 1 : 0}${any ? 1 : 0}`
-  return m
-}
-
 const THROUGH_K = { value: 0 }
 const THROUGH_FROM = { value: new THREE.Vector3(0, 0, THROUGH.high) }
 const KEPT_K = { value: 0 }
