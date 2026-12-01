@@ -8,7 +8,7 @@ import { ARENA, EYE, PAGE, SEAMS } from '../layout'
 import { KEEP, nearStand } from '../clear'
 import { roomDimNow, roomLightNow } from '../roomlight'
 import { SLAB, slabAt, slabCarry } from './slabs'
-import { FLARE_GLSL, LAVA_DULL, flareAtPlace, lavaCutAt, flareUniforms, lavaBeamK, lavaBeamLine, lavaSurge } from './under'
+import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, flareAtPlace, lavaCutAt, flareUniforms, lavaBeamK, lavaBeamLine, lavaDay, lavaSurge } from './under'
 
 // Every number of it. Places in page px, times in seconds.
 export const FIRE = {
@@ -31,6 +31,9 @@ export const FIRE = {
     swells: 0.9,
     // No needles: a tongue is never taller than this many times its width; a tall one is made wider.
     slim: 1.6,
+    // edgeOn: a card of a tongue is gone when the lens looks along it closer than the first of these (the sine of the angle between
+    // the card and the line of sight) and whole from the second.
+    edgeOn: [0.08, 0.32] as readonly [number, number],
     // How near a seam a tongue must stand to be one that burns on, px.
     edge: 34,
     // From the cue the boss is down at, no tongue burns on the ground the arena keeps clear (the arrow's last stand, its line to the
@@ -198,15 +201,26 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
     vertexShader: /* glsl */ `
       varying vec2 vUv;
       varying vec3 vOwn;
+      varying float vFace;
       void main() {
         vUv = uv;
         vOwn = instanceColor.rgb;
-        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
+        // A tongue is two cards crossed. A card the lens looks along would stand in the picture as a sliver, a spike of fire: it
+        // goes out as it turns edge on to the lens, and the card across it carries the flame.
+        mat4 own = modelViewMatrix * instanceMatrix;
+        vec3 along = ( own * vec4( abs( position.x ) > 0.25 ? vec3( 1.0, 0.0, 0.0 ) : vec3( 0.0, 1.0, 0.0 ), 0.0 ) ).xyz;
+        vec3 rise = ( own * vec4( 0.0, 0.0, 1.0, 0.0 ) ).xyz;
+        vec3 across = cross( along, rise );
+        vec4 mid = own * vec4( 0.0, 0.0, 0.5, 1.0 );
+        vec3 sight = projectionMatrix[ 3 ][ 3 ] == 0.0 ? normalize( mid.xyz ) : vec3( 0.0, 0.0, 1.0 );
+        vFace = smoothstep( ${FIRE.ring.edgeOn[0].toFixed(2)}, ${FIRE.ring.edgeOn[1].toFixed(2)}, abs( dot( across / max( length( across ), 1e-6 ), sight ) ) );
+        gl_Position = projectionMatrix * own * vec4( position, 1.0 );
       }`,
     fragmentShader: /* glsl */ `
       uniform float uTime, uRoom;
       varying vec2 vUv;
       varying vec3 vOwn;
+      varying float vFace;
       ${NOISE}
       void main() {
         float x = vUv.x - 0.5, y = vUv.y;
@@ -232,10 +246,12 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         dens *= mix( 1.0, 0.42 + 1.05 * smoothstep( 0.22, 0.78, lick ), smoothstep( 0.06, 0.4, y ) * ( 1.0 - smoothstep( 0.42, 0.78, y ) ) );
         dens = min( dens, 1.0 );
         dens *= smoothstep( 0.0, 0.04, y );
-        // The whole of it thins upward and is gone before its top: gas that goes out, not a shape that ends.
-        dens *= 1.0 - smoothstep( 0.42, 0.98, y );
+        // Its head is not a point drawn out: it ends at an uneven line across its width, two or three round licks that each go out over a
+        // fifth of its height, and that line climbs and falls. A flame that leaps is stretched; a taper would stand in it as a needle.
+        float top = 0.5 + 0.48 * lavaFbm( vec2( ( x - sway ) * 9.0 + seed * 2.3, uTime * 2.2 + seed ) );
+        dens *= 1.0 - smoothstep( top - 0.22, top, y );
         // No edge anywhere: from nothing at its rim to full only in its middle.
-        float a = dens * dens * ( 3.0 - 2.0 * dens ) * vOwn.r;
+        float a = dens * dens * ( 3.0 - 2.0 * dens ) * vOwn.r * vFace;
         if ( a < 0.01 ) discard;
         // Deep red where it is thin (its edge, its wisps), orange in the body, yellow low in the middle. No white, and never a flat
         // plate of one colour: the heat follows what rises through it.
@@ -300,7 +316,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
   const scorchStuff = new THREE.ShaderMaterial({
     uniforms: {
       uSlab: { value: slabNow }, uFront: { value: 0 }, uMid: { value: new THREE.Vector2(wx(R.x), wy(R.y)) }, uTo: { value: R.to }, uDark: { value: R.scorch }, uGlow: { value: R.smoulder },
-      uRoom: { value: 0 }, uTime: { value: 0 }, uPage: { value: new THREE.Vector2(PAGE.w / 2, PAGE.h / 2) },
+      uRoom: { value: 0 }, uTime: { value: 0 }, uPage: { value: new THREE.Vector2(PAGE.w / 2, PAGE.h / 2) }, uDay: lavaDay,
       uSlot: { value: new THREE.Vector4(wx(ARENA.slot.x), wy(ARENA.slot.y), ARENA.slot.w / 2 + 6, ARENA.slot.h / 2 + 6) }
     },
     vertexShader: /* glsl */ `
@@ -315,7 +331,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         gl_Position = projectionMatrix * modelViewMatrix * vec4( on.xy, on.z + 0.9, 1.0 );
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uFront, uTo, uDark, uGlow, uRoom, uTime;
+      uniform float uFront, uTo, uDark, uGlow, uRoom, uTime, uDay;
       uniform vec2 uMid, uPage;
       uniform vec4 uSlot;
       varying vec2 vAt;
@@ -337,7 +353,8 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         float soot = smoothstep( 0.0, 40.0, behind ) * ( 0.35 + 0.65 * smoothstep( 0.25, 0.7, 0.5 * licks + 0.5 * patch_ ) ) * ( 1.0 - 0.75 * smoothstep( uTo * 0.55, uTo, r ) );
         // What still smoulders just behind the front: small embers in the soot.
         float hot = exp( -behind / uGlow ) * smoothstep( 0.62, 0.8, lavaNoise( vAt / 5.0 + uTime * 0.7 ) ) * smoothstep( 0.4, 0.7, patch_ );
-        gl_FragColor = vec4( vec3( 1.6, 0.4, 0.03 ) * hot * ( 0.4 + 0.6 * uRoom ), soot * uDark );
+        // The day back: the floor is pale again; of the soot only a breath is left, and nothing of it smoulders.
+        gl_FragColor = vec4( vec3( 1.6, 0.4, 0.03 ) * hot * ( 0.4 + 0.6 * uRoom ) * ( 1.0 - uDay ), soot * uDark * mix( 1.0, ${LAVA_DAY.soot.toFixed(2)}, uDay ) );
       }`,
     transparent: true,
     blending: THREE.CustomBlending,
@@ -405,7 +422,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
   const RUNGS = 48
   const colStuff = clearOfBar(new THREE.ShaderMaterial({
     uniforms: {
-      uTime: { value: 0 }, uOn: { value: 0 }, uDim: { value: 1 }, uGlow: { value: 0 },
+      uTime: { value: 0 }, uOn: { value: 0 }, uDim: { value: 1 }, uGlow: { value: 0 }, uDay: lavaDay,
       uWide: { value: new THREE.Vector2(C.wide[0], C.wide[1]) }, uNear: { value: new THREE.Vector2(C.near[0], C.near[1]) },
       uBoss: { value: new THREE.Vector3() }, uBossR: { value: C.boss }, uSway: { value: C.sway },
       uArrow: { value: new THREE.Vector3() }, uArrowR: { value: 0 },
@@ -488,7 +505,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         vArrowBefore = 1.0 - smoothstep( 0.0, ${C.arrowBehind.toFixed(1)}, ( - c.z ) - ( - ar.z ) );
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime, uOn, uDim, uGlow;
+      uniform float uTime, uOn, uDim, uGlow, uDay;
       uniform vec4 uLook;
       varying vec3 vRib;
       varying float vNear;
@@ -536,6 +553,8 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         // The lava lights its foot from below over the first fifth of its height: the underside of every billow.
         float foot = 1.0 - smoothstep( 0.0, ${C.lit.toFixed(3)}, up );
         c += vec3( 1.5, 0.42, 0.05 ) * uGlow * ( foot * foot * ( 0.3 + 0.8 * smoothstep( 0.1, 0.9, under ) * smoothstep( 0.2, 1.0, rim ) ) + 0.24 * exp( - up * 3.0 ) * smoothstep( 0.35, 0.9, under ) );
+        // The day back: the columns thin out and are gone when the room has cleared.
+        a *= 1.0 - uDay;
         gl_FragColor = vec4( c * a, a );
       }`,
     transparent: true,
@@ -596,8 +615,10 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
       const room = roomLightNow()
       const t2 = (frame - CUE.STAGE2) / SCENE.fps
       // The lake stands under the floor once the lava is up, and rises with it.
-      lake.visible = s.fill > 0.55
-      lake.position.z = -ARENA.seamDepth + (ARENA.seamDepth - FIRE.lake.under) * smooth((s.fill - 0.55) / 0.45)
+      // The day back: the lake sinks under the floor again and is gone by a share of the day; the floor's own bed shows in every gap.
+      const sinks = smooth(lavaDay.value / LAVA_DAY.lake)
+      lake.visible = s.fill > 0.55 && sinks < 1
+      lake.position.z = -ARENA.seamDepth + (ARENA.seamDepth - FIRE.lake.under) * smooth((s.fill - 0.55) / 0.45) * (1 - sinks)
       lakeStuff.uniforms.uTime!.value = t2
       lakeStuff.uniforms.uRoom!.value = room
       lakeStuff.uniforms.uCool!.value = s.cool
@@ -621,7 +642,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
           // The ring of dust bends what burns; it lights nothing.
           const kick = Math.max(g.seam ? fl.ring : 0, g.seam ? fl.surge : 0, fl.beam)
           const more = Math.max(g.seam ? f.roar * fl.ring : 0, g.seam ? f.pulse * fl.surge : 0, f.blast * fl.beam)
-          const burn = Math.max(t2 > 0 ? ringAt(frame, g.r, g.stays) : 0, kick) * (1 - LAVA_DULL * s.cool) * lavaCutAt(wx(g.x), wy(g.y))
+          const burn = Math.max(t2 > 0 ? ringAt(frame, g.r, g.stays) : 0, kick) * (1 - LAVA_DULL * s.cool) * (1 - lavaDay.value) * lavaCutAt(wx(g.x), wy(g.y))
           if (burn < f.out || (g.kept && frame >= CUE.DOWN)) {
             m4.makeScale(0, 0, 0)
             flames.setMatrixAt(g.id, m4)
@@ -650,7 +671,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
       const tr = (frame - CUE.ROUND2) / SCENE.fps
       embers.visible = tr > 0
       if (tr > 0) {
-        const many = clamp01(0.25 + 0.75 * s.fill) * (1 - LAVA_DULL * s.cool)
+        const many = clamp01(0.25 + 0.75 * s.fill) * (1 - LAVA_DULL * s.cool) * (1 - lavaDay.value)
         for (let i = 0; i < E.count; i++) {
           const life = E.life[0] + (E.life[1] - E.life[0]) * hash(seed, i, 61)
           const phase = hash(seed, i, 62) * life
@@ -704,7 +725,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
           turn.setFromAxisAngle(zAxis, h1 * 6 + age * 0.25)
           m4.compose(at, turn, size)
           ash.setMatrixAt(i, m4)
-          const thick = smooth(age / 0.6) * Math.pow(1 - age / life, 1.1) * clamp01(s.spill * 2.2) * 0.85
+          const thick = smooth(age / 0.6) * Math.pow(1 - age / life, 1.1) * clamp01(s.spill * 2.2) * 0.85 * (1 - lavaDay.value)
           ash.setColorAt(i, tint.setRGB(thick, Math.exp(-z / 260) * (1 - LAVA_DULL * s.cool), h2))
         }
         ash.instanceMatrix.needsUpdate = true
@@ -719,7 +740,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         colStuff.uniforms.uBlowK!.value = C.blownBy * lavaBeamK.value.y
         colStuff.uniforms.uOn!.value = risen
         colStuff.uniforms.uDim!.value = roomDimNow()
-        colStuff.uniforms.uGlow!.value = (1 - LAVA_DULL * s.cool) * (0.4 + 0.6 * room)
+        colStuff.uniforms.uGlow!.value = (1 - LAVA_DULL * s.cool) * (0.4 + 0.6 * room) * (1 - lavaDay.value)
         if (boss) where(wx(boss.x), wy(boss.y), C.bossHigh, colStuff.uniforms.uBoss!.value as THREE.Vector3)
         colStuff.uniforms.uBossR!.value = boss ? C.boss : 0
         if (arrow) where(wx(arrow.x), wy(arrow.y), 20, colStuff.uniforms.uArrow!.value as THREE.Vector3)
