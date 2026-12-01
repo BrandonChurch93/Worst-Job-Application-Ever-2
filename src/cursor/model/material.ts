@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { look as picture } from '../../post/look'
 import { studio } from '../../post/studio'
 import { materials } from '../../shell/materials'
+import { bounced } from '../../arena/lava/under'
 import { UNIT } from '../contract'
 import { detailTexture } from './texture'
 
@@ -132,6 +133,7 @@ vec3 wjaGlow = vec3( 0.0 );
 float wjaRough = 0.3;
 float wjaFill = 0.0;
 float wjaPlain = 0.0;
+float wjaJet = 0.0;
 float wjaCoat = 1.0;
 float wjaSpec = 1.0;
 float wjaCoatRough = 0.05;
@@ -179,9 +181,10 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
     texture2D( uDetail, q / 1.9 + vec2( 0.0, e ) ).g - texture2D( uDetail, q / 1.9 - vec2( 0.0, e ) ).g );
   float bare = step( 1.5, vInk );
   float reach = clamp( 3.4 * fwidth( vInset ), 0.545, 0.92 );
-  float ink = max( smoothstep( 0.3, 0.7, vInk ), 1.0 - smoothstep( reach - 0.03, reach + 0.03, vInset ) ) * ( 1.0 - bare ) * ( 1.0 - smoothstep( 0.0, 0.55, melt ) );
+  float ink = max( smoothstep( 0.3, 0.7, vInk ), 1.0 - smoothstep( reach - 0.03, reach + 0.03, vInset ) ) * ( 1.0 - bare ) * ( 1.0 - smoothstep( 0.0, 0.55, melt ) * ( 1.0 - uShape.z ) );
+  ink = max( ink * ( 1.0 - uShape.z * smoothstep( 1.45, 1.6, vRest.z ) ), uShape.z * ( 1.0 - smoothstep( 0.62, 0.72, vRest.z ) ) * ( 1.0 - bare ) );
   float face = 1.0 - ink;
-  vec3 col = mix( enamel, mix( mix( edge * 0.62, vec3( 0.47, 0.475, 0.49 ), clamp( uOwn * 1.25, 0.0, 1.0 ) * 0.85 ), vec3( 0.93, 0.66, 0.3 ), 0.8 * uWarm ), ink );
+  vec3 col = mix( enamel, mix( mix( edge * 0.62, vec3( 0.47, 0.475, 0.49 ), clamp( uOwn * 1.25, 0.0, 1.0 ) * 0.85 * ( 1.0 - uShape.x ) ), vec3( 0.93, 0.66, 0.3 ), 0.8 * uWarm ), ink );
   wjaRough = mix( 0.3, 0.46, ink );
   wjaCoatRough = mix( 0.09, 0.26, ink );
   wjaCoat = mix( 1.0, 0.32, ink );
@@ -318,12 +321,13 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
 
   // Melt: the enamel runs over its own edge, wet and a little warmer.
   if ( melt > 0.0 ) {
-    col = mix( col, col * vec3( 1.0, 0.95, 0.83 ), melt );
+    float run = melt * ( 1.0 - uShape.z );
+    col = mix( col, col * vec3( 1.0, 0.95, 0.83 ), run );
     float side = q.x * 0.912 - q.y * 0.409;
     float vein = sin( side * 1.05 + 1.5 * sin( along * 0.42 + 1.0 ) + 0.7 * sin( along * 1.05 + side * 0.7 ) + 0.9 );
     float blot = 0.5 + 0.5 * sin( along * 0.55 + side * 0.3 + 2.2 );
     float streak = smoothstep( 0.05, 0.85, vein ) * smoothstep( 0.25, 1.0, vInset ) * ( 0.55 + 0.45 * blot );
-    col = mix( col, col * vec3( 0.36, 0.31, 0.25 ), streak * melt * 0.8 );
+    col = mix( col, col * vec3( 0.36, 0.31, 0.25 ), streak * run * 0.8 );
     wjaRough = mix( wjaRough, 0.14, melt );
     wjaCoatRough = mix( wjaCoatRough, 0.04, melt );
   }
@@ -372,6 +376,13 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
   }
   wjaFill = 0.9 * mix( face, 0.3, pale );
   wjaPlain = face;
+  wjaJet = ink * uShape.z;
+  col = mix( col, vec3( 0.012 ), wjaJet );
+  wjaGlow *= 1.0 - wjaJet;
+  wjaRough = mix( wjaRough, 0.5, wjaJet );
+  wjaSpec = mix( wjaSpec, 0.04, wjaJet );
+  wjaCoat = mix( wjaCoat, 0.4 * smoothstep( 1.1, 1.5, vRest.z ), wjaJet );
+  wjaCoatRough = mix( wjaCoatRough, 0.1, wjaJet );
   return col;
 }
 `
@@ -420,9 +431,16 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = saturate( wjaCoat );\nmaterial.specularColor *= wjaSpec;\nmaterial.specularF90 *= wjaSpec;\nmaterial.clearcoatRoughness = max( wjaCoatRough, 0.0525 );\ntotalEmissiveRadiance += diffuseColor.rgb * wjaFill * ( 1.0 - dot( normal, normalize( ( viewMatrix * vec4( 0.0, 0.0, 1.0, 0.0 ) ).xyz ) ) );')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += wjaGlow + diffuseColor.rgb * uOwn;')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nvec3 wjaTone = max( diffuseColor.rgb, vec3( 1e-4 ) );\nreflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, wjaTone * vec3( 1.0, 0.975, 0.945 ) * dot( reflectedLight.directDiffuse / wjaTone, vec3( 0.25, 0.6, 0.15 ) ), 0.85 * wjaPlain );\nreflectedLight.directDiffuse *= 1.0 + ' + (FACE_LIFT - 1).toFixed(3) + ' * wjaPlain;')
+      .replace('#include <opaque_fragment>', 'vec3 wjaUnwarmed = outgoingLight;\n#include <opaque_fragment>')
   }
   m.customProgramCacheKey = () => 'wja-studio-cursor-body'
-  return m
+  const lit = bounced(m, 1.35, 0, 0)
+  const warmed = lit.onBeforeCompile
+  lit.onBeforeCompile = (shader, renderer) => {
+    warmed.call(lit, shader, renderer)
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix( outgoingLight, wjaUnwarmed, 0.8 * wjaJet );\n#include <opaque_fragment>')
+  }
+  return lit
 }
 
 // The shadow's own material: it lets light through the holes. The light that comes down a bore is let fall on the page under the bore,

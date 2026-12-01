@@ -14,25 +14,26 @@ import { ANSWER, answer, near } from '../src/table/real/lights/levels'
 import { OVER, risen, stepOver } from '../src/table/real/lights/over'
 import { zone } from '../src/table/real/zone'
 
+// Change 002: the rows below are the new take's (the ball crosses the street's floor on another line); the rise is now read on this file's frames 6057 to 6065 and the kept state on 6060 to 6062.
 // The clear ball of the film on film frames 6213 to 6229, over the white window and on to the amber one, as the tree stood before this work (308e96a1): frame, place x and y in balls, speed x and y, and the two values of its roll.
 const PATH: number[][] = [
-  [6213, 12.465924, 44.573402, -8.648677, 11.827829, 0, 0],
-  [6214, 12.273206, 44.646908, -13.064461, 0.687002, 0, 0],
-  [6215, 12.055463, 44.662693, -13.064461, 1.177002, 0, 0],
-  [6216, 11.83772, 44.686646, -13.064461, 1.667002, 0, 0],
-  [6217, 11.619977, 44.718769, -13.064461, 2.157002, 0, 0],
-  [6218, 11.402234, 44.759056, -13.064461, 2.647004, 0, 0],
-  [6219, 11.184491, 44.807514, -13.064461, 3.137006, 0, 0],
-  [6220, 10.966748, 44.864136, -13.064461, 3.627007, 0, 0],
-  [6221, 10.749005, 44.928925, -13.064461, 4.117008, 0, 0],
-  [6222, 10.531262, 45.001881, -13.064461, 4.607006, 0, 0],
-  [6223, 10.313519, 45.083, -13.064461, 5.097004, 0, 0],
-  [6224, 10.095777, 45.172291, -13.064461, 5.587002, 0, 0],
-  [6225, 9.878034, 45.269745, -13.064461, 6.077, 0, 0],
-  [6226, 9.660291, 45.37537, -13.064461, 6.566998, 0, 0],
-  [6227, 9.442548, 45.489159, -13.064461, 7.056995, 0, 0],
-  [6228, 9.224805, 45.611111, -13.064461, 7.546993, 0, 0],
-  [6229, 9.007062, 45.741234, -13.064461, 8.036992, 0, 0]
+  [6213, 10.335951, 40.504219, 24.176569, 31.005978, 0, 0],
+  [6214, 10.73889, 41.025322, 24.176569, 31.495968, 0, 0],
+  [6215, 11.141829, 41.554592, 24.176569, 31.985958, 0, 0],
+  [6216, 11.544767, 42.09203, 24.124643, 32.406197, 0, 0],
+  [6217, 11.945387, 42.634491, 23.890742, 32.579019, 0, 0],
+  [6218, 12.342108, 43.179813, 23.657897, 32.748495, 0, 0],
+  [6219, 12.734957, 43.72794, 23.426144, 32.914674, 0, 0],
+  [6220, 12.7768, 43.698715, -18.153643, -35.969124, 0, 0],
+  [6221, 12.474234, 43.103565, -18.153643, -35.479134, 0, 0],
+  [6222, 12.171667, 42.516586, -18.153643, -34.989143, 0, 0],
+  [6223, 11.869101, 41.937771, -18.153643, -34.499153, 0, 0],
+  [6224, 11.566534, 41.367126, -18.153643, -34.009163, 0, 0],
+  [6225, 11.263968, 40.804646, -18.153643, -33.519173, 0, 0],
+  [6226, 10.961401, 40.250328, -18.153643, -33.029182, 0, 0],
+  [6227, 10.658834, 39.704182, -18.153643, -32.539192, 0, 0],
+  [6228, 10.356268, 39.166199, -18.153643, -32.049202, 0, 0],
+  [6229, 10.045679, 38.902637, -20.0798, 32.341545, 0, 0]
 ]
 // The plane the ball's own shadow is drawn on, in px over the floor (src/table/real/ball/index.ts, the decal's place).
 const SHADOW_PLANE = 3.4
@@ -40,14 +41,21 @@ const SHADOW_PLANE = 3.4
 // It was 4e4de23c7807426f until merge 52 joined agent/polish-port2: the port's slower fall down the feed tube moves the saved state (film frames 4219 to 4568), the lamps do not. Written at the join by the Builder for this file's owner (r25_fix_lamps): the same script gives f02499fec9df137c on the port's tree alone at 13639b48 (no frame with a count) and on the joined tree (575 frames with a count).
 // It was 48172ab9aec72201 until the trial joined agent/b-shred-fall (b97a3d5b): the rule that keeps the nervous arrow's swallow off its face now also acts on the arrow inside the ball, on 110 film frames of the pinball page between 4837 and 6893; the lamps do not move. Written at the join by the Builder from the whole suite's received value (20:53Z, November 29).
 // It was 4cca4cff87f9f411 until order P1 gave the ball another path in the Office frenzy (film 20.2 to 22.5 s of the pinball unit, and the state that follows until 32 s); the lamps' rule is as it was. Written by the pinball helper from `LAMPS_WAS=1` on the merged tree.
-const STATE = '1b8b0df60921384c'
+// It was 1b8b0df60921384c until change 002 gave the film its new take (the storm of four on routes, the riot of six and the save, rulings S1 and of 15:54:43Z); the lamps' rule is as it was. Written by the pinball helper from `LAMPS_WAS=1`.
+// Was b2b2bca89d4aed85 until the film's rail camera followed the ball on the straight run into the coil (3dd83a62 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6532 to 6599, nothing else in the state does.
+// Was 42cba46d4994151d until the film's rail camera went over to the coil's camera in one ease and the cut onto the rail came two frames later (1ad5fb4b on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6532 to 6599, nothing else in the state does.
+// Was 344aa89ef447b34f until the film's view of the firehouse moved with the ball (b54881a7 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6496 to 6599, nothing else in the state does.
+// Was e2affca6b8559791 until the film's view of the storm went with the ball where it is (8468b114 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6121 to 6181, nothing else in the state does.
+// Was f0427d11601783a2 until the effects helper's saved state `pfx` was left out of the pin: it differed on 2519 of the film's 2520 frames between agent/c8s-pinball and the ninth join (6fbdb53f) and nothing else did, so the join was red. This value is the same on both trees. `pfx` is pinned over the same 2520 film frames by tests/pinfx.test.ts, 'the saved state of the effects', 'is the same at every film frame of the pinball scene when the take is replayed'.
+// Was 39d1b718901c8081 until, in the storm only, the arrow's face turned no further than 30 degrees from the lens after a strike (the Builder's 22:08Z and 23:00Z word): the arrow's saved turn (cursor and s.face) differs on the 61 film frames 6121 to 6181, the machine on no frame, nothing else in the state does. The storm's lens is as before in this value.
+const STATE = 'fcd192968057b8ff'
 const FIRST = 4020
 const FRAMES = 2520
 const STEP = 1 / 240
 // The film frames on which some window has a ball in reach: the only frames of the film whose pictures differ from 308e96a1.
-const CHANGED = 584
+const CHANGED = 614
 // The same frames as runs, first and last of each.
-const RANGES: number[][] = [[4921, 4962], [5037, 5046], [5115, 5245], [5273, 5286], [5314, 5370], [5375, 5399], [5401, 5413], [5415, 5421], [5444, 5508], [5521, 5594], [5597, 5610], [5634, 5638], [5640, 5645], [5667, 5670], [5673, 5678], [5700, 5713], [5734, 5736], [5829, 5838], [5845, 5855], [6140, 6152], [6158, 6165], [6209, 6254], [6259, 6264]]
+const RANGES: number[][] = [[4921, 4953], [4983, 4992], [5061, 5191], [5219, 5232], [5260, 5316], [5321, 5345], [5347, 5359], [5361, 5367], [5387, 5391], [5403, 5416], [5428, 5447], [5486, 5488], [5508, 5510], [5529, 5536], [5591, 5598], [5621, 5629], [5640, 5641], [5660, 5668], [5684, 5691], [5713, 5717], [5736, 5739], [5763, 5766], [5864, 5869], [5888, 5899], [5917, 5935], [5941, 5948], [5952, 5972], [5977, 5978], [5999, 6002], [6006, 6011], [6021, 6025], [6030, 6037], [6039, 6052], [6055, 6080], [6083, 6094], [6111, 6117], [6120, 6131], [6138, 6145], [6152, 6182], [6200, 6201], [6219, 6220], [6237, 6241], [6243, 6247], [6268, 6274]]
 const context = (list: Shape[]): RealContext => ({ page: 'step3', list, byId: new Map(list.map((s) => [s.id, s])), time: 0, scroll: 0, turning: false, width: 1920, top: 0, tall: 1080, light: () => {} })
 const r6 = (n: number): number => Math.round(n * 1e6) / 1e6
 
@@ -100,7 +108,9 @@ describe('a ball over a window in the floor', () => {
     for (let f = 0; f < FRAMES; f++) {
       fresh.seek(f / 60)
       const saved = fresh['save']() as { page: { s: Record<string, unknown> } }
-      const { over: _count, ...rest } = saved.page.s
+      // `lit` is the memory of the film's limiter on a window's rise (the level each lit window showed on the last four steps). It belongs to the count and is left out with it, so the pin still says the rest of the state is as it was.
+      // `pfx` is the effects helper's own saved state (smoke, steam, fire); his own tests pin it. It is left out so that this pin holds through his changes.
+      const { over: _count, lit: _lit, pfx: _effects, ...rest } = saved.page.s
       h.update(JSON.stringify({ ...saved, page: { ...saved.page, s: rest } }))
     }
     const state = h.digest('hex').slice(0, 16)
@@ -110,26 +120,26 @@ describe('a ball over a window in the floor', () => {
 
   it('draws a frame from a kept state as it draws it stepped from the start, in the middle of a rise', () => {
     const fresh = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
-    const straight = [6216, 6217, 6218].map((f) => JSON.stringify(fresh.frameAt((f - FIRST) / 60).list))
-    const hashes = [6216, 6217, 6218].map((f) => {
+    const straight = [6060, 6061, 6062].map((f) => JSON.stringify(fresh.frameAt((f - FIRST) / 60).list))
+    const hashes = [6060, 6061, 6062].map((f) => {
       fresh.seek((f - FIRST) / 60)
       return fresh.hash()
     })
     const back = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
-    back.seek((6217 - FIRST) / 60)
+    back.seek((6061 - FIRST) / 60)
     const kept = back['save']()
     back.seek((6400 - FIRST) / 60)
     const other = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
     other.restore(kept)
-    other.seek((6218 - FIRST) / 60)
-    expect(JSON.stringify(other.frameAt((6218 - FIRST) / 60).list)).toBe(straight[2])
+    other.seek((6062 - FIRST) / 60)
+    expect(JSON.stringify(other.frameAt((6062 - FIRST) / 60).list)).toBe(straight[2])
     expect(other.hash()).toBe(hashes[2])
-    for (const [i, f] of [6218, 6216, 6217].entries()) {
+    for (const [i, f] of [6062, 6060, 6061].entries()) {
       expect(JSON.stringify(back.frameAt((f - FIRST) / 60).list)).toBe(straight[[2, 0, 1][i]!])
       back.seek((f - FIRST) / 60)
       expect(back.hash()).toBe(hashes[[2, 0, 1][i]!])
     }
-    expect((kept as { page: { s: { over?: Record<string, number> } } }).page.s.over).toEqual({ 'insert.street.insert.3': 0.8125 })
+    expect((kept as { page: { s: { over?: Record<string, number> } } }).page.s.over).toEqual({ 'insert.street.insert.3': 0.5 })
   }, 240000)
 
   it('leaves the ball its place, its speed and its roll across the white window and the amber one', () => {
@@ -144,9 +154,9 @@ describe('a ball over a window in the floor', () => {
   })
 
   it('brings the brighter light up over four frames from the frame the middle of the ball is over the glass', () => {
-    const white = seen.filter((x) => x.id === 'street.insert.3' && x.film >= 6212 && x.film <= 6221)
-    expect(white.map((x) => x.v[1])).toEqual([0, 0, 0.0625, 0.3125, 0.5625, 0.8125, 1, 1, 1, 1])
-    expect(white.find((x) => x.gap <= -0.5)!.film).toBe(6214)
+    const white = seen.filter((x) => x.id === 'street.insert.3' && x.film >= 6057 && x.film <= 6065)
+    expect(white.map((x) => x.v[1])).toEqual([0, 0, 0, 0.25, 0.5, 0.75, 1, 1, 1])
+    expect(white.find((x) => x.gap <= -0.5)!.film).toBe(6060)
     const up = white.map((x) => x.now)
     for (let i = 3; i <= 6; i++) expect(up[i]!).toBeGreaterThan(up[i - 1]!)
     expect(up[2]!).toBeLessThan(0.06)
@@ -201,6 +211,7 @@ describe('a ball over a window in the floor', () => {
       else runs.push([f, f])
     }
     if (process.env.LAMPS_WAS) console.log('RANGES', changed.size, JSON.stringify(runs))
+    if (process.env.LAMPS_WAS) console.log('SEEN', JSON.stringify(seen.filter((x) => x.gap < ANSWER.reach).map((x) => [x.film, x.id, r6(x.gap), x.v[1], r6(x.now)])))
     expect(changed.size).toBe(CHANGED)
     expect(runs).toEqual(RANGES)
     expect(quiet.length).toBe(FRAMES - changed.size)

@@ -35,6 +35,9 @@ export interface BodyLook {
   ember?: number
   // The soot's edge crumbles and its scorch runs down the arrow's edges, in the film's fight. None when absent.
   soot?: number
+  // The film's flattened arrow: how much of its dark edge is kept under a melt and drawn jet black and glossy with the enamel still white, and what share of its thickness is taken away. None when absent.
+  rim?: number
+  low?: number
   // Length along the arrow, 1 at rest. The body keeps its volume.
   stretch: number
   // Curl of the tail to one side, -1 to 1.

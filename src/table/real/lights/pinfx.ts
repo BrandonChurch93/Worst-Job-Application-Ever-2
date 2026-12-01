@@ -5,11 +5,13 @@ import type { RealContext } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 import { zoneAt } from '../../draw'
 import { BALL } from '../../layout'
-import { BLACKOUT, CALM, chance, COMET, FIRE, RAIL, TOWN, FLAME_CLEAR, FLAME_STEEL, LIGHT_CLEAR, LIGHT_STEEL, ROOT_CLEAR, SCORCH, STEAM, STORM, TRACK, TRAIL, WORKS } from '../../pinfx'
+import { BLACKOUT, CALM, chance, CHAR, COMET, CUP, FIRE, RAIL, RIDE, TOWN, FLAME_CLEAR, FLAME_STEEL, LIGHT_CLEAR, LIGHT_STEEL, ROOT_CLEAR, SCORCH, STEAM, STORM, TRACK, TRAIL, WORKS } from '../../pinfx'
 import { local, zones, type Zone } from '../zone'
+import { CUP as CUP_SIZE } from '../play/bumpers'
+import { FIREHOUSE_DECK } from '../models/street/firehouse'
 
 const BALLS = 8
-const EACH = FIRE.flames + FIRE.smoke + FIRE.embers + 4 + 2 * RAIL.frames
+const EACH = FIRE.flames + FIRE.smoke + FIRE.embers + 4 + 2 * RAIL.frames + RIDE.pieces
 const MOST = BALLS * EACH
 
 const NOISE = /* glsl */ `
@@ -38,6 +40,8 @@ attribute vec4 aQ;
 uniform vec3 uHero;
 uniform float uOver;
 uniform float uLean;
+uniform float uTall;
+uniform float uBall;
 uniform vec3 uWay;
 varying vec2 vUv;
 varying vec4 vP;
@@ -48,6 +52,7 @@ varying float vFore;
 varying float vDown;
 varying vec2 vGo;
 varying vec3 vWay;
+varying float vBig;
 void main() {
   // How much the camera looks down on the table: 1 from straight above.
   vDown = abs(normalize((modelViewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz).z);
@@ -59,7 +64,7 @@ void main() {
   c.xyz += toEye * uOver * step(0.5, aP.w) * step(aP.w, 1.5) * (1.0 - smoothstep(0.0, 0.3, aQ.z));
   vec3 ax = (modelViewMatrix * vec4(aAxis, 0.0)).xyz;
   // The corona is a round piece whose axis is the way the ball goes, as the camera sees it.
-  float round = max(step(dot(aAxis, aAxis), 0.000001), step(10.5, aP.w));
+  float round = max(step(dot(aAxis, aAxis), 0.000001), step(10.5, aP.w) * step(aP.w, 12.5));
   float full = length(ax);
   vGo = full > 0.0001 ? ax.xy / full : vec2(0.0);
   // A flame that stands on a roof is seen end-on from above: there it is leaned toward the top of the picture by uLean of its length, so the camera still sees a flame and not a dot.
@@ -71,7 +76,13 @@ void main() {
   vFore = mix(full > 0.0001 ? min(1.0, len / full) : 1.0, 1.0, round);
   vec3 dir = len > 0.0001 ? ax / len : vec3(0.0, 1.0, 0.0);
   len = max(len, aP.x * 1.7);
-  vec3 side = normalize(cross(dir, toEye)) * aP.x;
+  // Seen from close, no tongue of a ball's fire is taller in the picture than uTall of its height: the fire does not fill the frame and hide the scene. The comet's tail is left as it is.
+  float tongue = step(0.5, aP.w) * step(aP.w, 1.5) * (1.0 - clamp(aQ.w, 0.0, 1.0));
+  float capped = min(len, 2.0 * uTall * max(-c.z, 1.0) / projectionMatrix[1][1]);
+  // A tongue cut short is made slimmer with it, so it stays a tongue and is no patch.
+  float slim = mix(1.0, sqrt(capped / max(len, 0.0001)), tongue);
+  len = mix(len, capped, tongue);
+  vec3 side = normalize(cross(dir, toEye)) * aP.x * slim;
   vec3 p = mix(c.xyz + dir * len * position.y + side * position.x, c.xyz + vec3(position.x, position.y * 2.0 - 1.0, 0.0) * aP.x, round);
   vUv = position.xy;
   vP = aP;
@@ -79,6 +90,8 @@ void main() {
   vView = p;
   vHero = (modelViewMatrix * vec4(uHero, 1.0)).xyz;
   vWay = (modelViewMatrix * vec4(uWay, 0.0)).xyz;
+  // How large a ball stands in the picture at this piece's depth, as a share of half the frame's height.
+  vBig = uBall * projectionMatrix[1][1] / max(-c.z, 1.0);
   gl_Position = projectionMatrix * vec4(p, 1.0);
 }`
 
@@ -98,6 +111,10 @@ uniform vec3 uBolt;
 uniform float uDark;
 uniform float uComet;
 uniform float uBall;
+uniform vec3 uColumn;
+uniform vec3 uFoam;
+uniform float uRim;
+uniform float uEdge;
 uniform vec3 uRail;
 uniform float uSteelDim;
 uniform float uCrowd;
@@ -110,6 +127,7 @@ varying float vFore;
 varying float vDown;
 varying vec2 vGo;
 varying vec3 vWay;
+varying float vBig;
 ${NOISE}
 vec3 ramp(vec3 c[4], float h) {
   h = clamp(h, 0.0, 1.0) * 3.0;
@@ -119,6 +137,9 @@ void main() {
   vec3 ray = normalize(vView);
   float off = length(cross(ray, vHero));
   float kind = vP.w;
+  // A tongue whose last number is 2 or more is a twin of soot (see below); what is over 2 is its share of the comet.
+  float twin = kind > 0.5 && kind < 1.5 && vQ.w > 1.5 ? 1.0 : 0.0;
+  float cw = vQ.w - 2.0 * twin;
   float age = vP.y;
   float seed = vP.z;
   float level = vQ.x;
@@ -132,10 +153,13 @@ void main() {
     // The comet's fringe (vQ.w 2) is soot: dark from the start, so the fire has an edge on a pale ground.
     float soot = step(1.5, vQ.w);
     float n = fbm(vec2(q.x * 1.4 + seed * 37.0, q.y * 2.2 - uTime * 0.6));
-    float thread = 1.0 - abs(q.x + (fbm(vec2(vUv.y * 2.6 + seed * 11.0, uTime * 0.5 + seed * 5.0)) - 0.5) * mix(1.3, 0.5, fat)) * mix(1.9, 1.05, fat);
+    float thread = 1.0 - abs(q.x + (fbm(vec2(vUv.y * 2.6 + seed * 11.0, uTime * 0.5 + seed * 5.0)) - 0.5) * mix(1.3, 0.5, fat)) * mix(mix(1.9, 1.05, fat), 0.8, soot);
     float d = thread * smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y)) - n * 0.6;
-    a = smoothstep(0.0, 0.5, d) * vQ.z * smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(0.35, 1.0, age));
-    rgb = mix(mix(mix(uSmokeLit, vec3(0.5, 0.17, 0.035), fat), uSmokeGrey, smoothstep(0.0, mix(0.3, 0.55, fat), age)), vec3(0.07, 0.05, 0.045), soot) * (0.6 + 0.8 * n) * a;
+    a = smoothstep(0.0, 0.5, d) * vQ.z * smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(mix(0.35, 0.6, fat * (1.0 - soot)), 1.0, age));
+    // A column the lens stands close to is thinned, so it stays thin smoke in the air and is no grey wall across the picture.
+    a *= mix(1.0, mix(1.0, uColumn.z, smoothstep(uColumn.x, uColumn.y, vBig)), fat * (1.0 - soot));
+    // A column stands against a black sky: its body is a lighter grey than a wisp's, and only its foot, the first half ball over the roof, is lit orange by the fire under it.
+    rgb = mix(mix(mix(uSmokeLit, vec3(0.5, 0.17, 0.035), fat), mix(uSmokeGrey, vec3(0.115, 0.1, 0.1), fat), smoothstep(mix(0.0, 0.04, fat), mix(0.3, 0.26, fat), age + 0.12 * fat * vUv.y)), vec3(0.035, 0.025, 0.022), soot) * mix(0.6 + 0.8 * n, (0.3 + 1.4 * n) * (0.6 + 0.8 * vUv.x), fat * (1.0 - soot)) * a;
   } else if (kind < 1.5) {
     // A tongue of flame: wide at the root, drawn to a point, torn by noise that climbs it; more of it is torn away as it ages and toward its tip.
     float y = vUv.y;
@@ -171,21 +195,25 @@ void main() {
     // Yellow at the ball, orange behind it, red and dark at the tips and at the far end of the tail.
     // The fire is hottest right at the ball, as the camera sees it: the ball keeps the roots of the tongues clear, so what shows round its edge must carry the yellow.
     float near = (1.0 - smoothstep(uBerth.x, uBerth.x * 2.4, off)) * (1.0 - smoothstep(0.0, 0.45, tail)) * uGuard * (1.0 - steel);
-    float bare = clamp(dens * (0.55 + 1.1 * lick) * (1.0 - 0.75 * age) * (1.0 - 0.85 * y) * (1.0 - 0.8 * tail) * (1.0 + uComet * vQ.w * (1.0 - smoothstep(0.04, 0.3, tail))), 0.0, 1.0);
+    float bare = clamp(dens * (0.55 + 1.1 * lick) * (1.0 - 0.75 * age) * (1.0 - 0.85 * y) * (1.0 - 0.8 * tail) * (1.0 + uComet * cw * (1.0 - smoothstep(0.04, 0.3, tail))), 0.0, 1.0);
     // Every flame has its own heart: white-yellow in the middle of its root, orange in its body, dark red where it thins and at its torn tip.
     float root = (1.0 - smoothstep(0.33, 0.8, y)) * smoothstep(0.08, 0.7, dens) * (1.0 - 0.55 * age) * (1.0 - 0.7 * smoothstep(0.1, 0.6, tail));
     float heat = clamp(max(bare, root * mix(1.0, 0.9, steel)) * (1.0 + 0.8 * near), 0.0, 1.0) * (1.0 - 0.5 * smoothstep(0.78, 1.0, y));
     // The comet of the last shot: white only in one tongue straight behind the ball, at most a ball long and half a ball high; behind that yellow, then orange, and dark red at the edges and tips.
-    float cm = clamp(vQ.w, 0.0, 1.0) * (1.0 - steel);
-    vec3 rel = ray * dot(ray, vHero) - vHero;
+    float cm = clamp(cw, 0.0, 1.0) * (1.0 - steel);
+    // Measured where the flame truly is, not where it lies in the picture: a tail that comes at the camera is as long as one seen from the side.
+    vec3 rel = vView - vHero;
     vec3 wy = normalize(vWay + vec3(0.0, 0.0, 0.00001));
     float backBy = -dot(rel, wy) / uBall;
     float aside = length(rel - wy * dot(rel, wy)) / uBall;
     float zone = smoothstep(0.0, 0.35, backBy) * (1.0 - smoothstep(1.1, 1.5, backBy)) * (1.0 - smoothstep(0.14, 0.3, aside));
-    float cap = mix(0.74, 0.42, smoothstep(0.8, 5.0, backBy)) * mix(1.0, 0.72, smoothstep(0.25, 1.1, aside));
-    heat = mix(heat, min(heat, max(cap, zone)), cm);
+    // Orange-yellow for a ball behind it, orange from two and a half balls on; and orange at once out at the sides. Pale yellow is left to the one tongue.
+    float cap = mix(0.65, 0.47, smoothstep(0.8, 2.6, backBy)) * mix(1.0, 0.72, smoothstep(0.3, 0.9, aside));
+    // The whole flame is taken down by it and keeps its own fall from root to tip, so the tips stay dark red.
+    heat = mix(heat, heat * max(cap, zone), cm);
     // The edge is soft, and softer on a tongue that comes at the camera, which is large in the picture.
-    a = smoothstep(0.0, mix(0.5, 0.36, smoothstep(0.2, 0.8, vFore)) + 0.45 * far, dens);
+    // The comet's tongues end in a harder edge, so their dark red tips are solid and stand on a pale ground.
+    a = smoothstep(0.0, mix(mix(0.5, 0.36, smoothstep(0.2, 0.8, vFore)) + 0.45 * far, 0.2, cm * uEdge), dens);
     rgb = steel > 0.5 ? ramp(uSteel, heat) : ramp(uClear, heat);
     // White only in the small heart at the ball.
     float heart = smoothstep(0.66, 0.98, bare) * (1.0 - smoothstep(0.05, 0.3, age)) * (1.0 - smoothstep(0.1, 0.45, y));
@@ -193,11 +221,15 @@ void main() {
     // It is torn by the flames' own noise and reaches out unevenly, so it is no ring.
     float head = (1.0 - smoothstep(uBerth.x, uBerth.x * (1.15 + 0.75 * lick), off)) * (1.0 - smoothstep(0.0, 0.3, tail)) * smoothstep(0.1, 0.4, dens) * smoothstep(0.25, 0.7, lick) * uGuard * (1.0 - steel);
     // The comet of the last shot: all the fire near its head is white-hot.
-    head = max(head, uComet * vQ.w * smoothstep(0.25, 0.7, bare) * (1.0 - smoothstep(0.0, 0.14, tail)) * (1.0 - steel));
-    rgb = mix(rgb, vec3(1.5, 1.5, 1.4), max(heart, head * 0.9) * (1.0 - steel) * mix(1.0, zone, cm));
+    head = max(head, uComet * cw * smoothstep(0.25, 0.7, bare) * (1.0 - smoothstep(0.0, 0.14, tail)) * (1.0 - steel));
+    // The comet's one white tongue hangs on the ball: whitest at the rim, gone a ball behind it, so no white patch stands loose in the tail.
+    float hung = cm * zone * smoothstep(0.15, 0.55, dens) * (1.0 - smoothstep(0.45, 1.1, backBy)) * 0.85;
+    rgb = mix(rgb, vec3(1.5, 1.5, 1.4), max(max(heart, head * 0.9) * (1.0 - steel) * mix(1.0, zone * (1.0 - smoothstep(0.6, 1.1, backBy)), cm), hung));
     rgb *= mix(1.0, uSteelDim, steel);
     // Only the first third of the tail is solid; the rest thins to nothing.
     a *= mix(0.85, 1.0, smoothstep(0.1, 0.5, heat)) * level * (1.0 - mix(0.55 * tail * tail, 0.95 * smoothstep(0.33, 1.0, tail), uCrowd));
+    // A comet tongue's twin of soot: the same flame a little larger, drawn dark before all the flames, so each tongue has a thin sooty edge where it stands on a pale ground.
+    rgb = mix(rgb, vec3(0.05, 0.032, 0.026), twin);
     rgb *= a;
   } else if (kind < 2.5) {
     // An ember: a bright streak with a solid heart, dying red.
@@ -239,14 +271,22 @@ void main() {
     float ends = smoothstep(0.0, 0.05, vUv.y) * (1.0 - smoothstep(0.95, 1.0, vUv.y));
     a = core * level;
     rgb = (vec3(1.6, 1.6, 1.7) * core + uBolt * glow * (1.0 - core) * mix(0.75, 1.0, ends)) * level;
+  } else if (kind > 12.5) {
+    // A drop of coffee: a thin dark thread of liquid drawn out along its flight, pointed at both ends, solid at its heart and amber at its edge where the coffee is thin, so it reads on a bright floor and on a white lid. No glint: a bright dot on a brown bead reads as an eye.
+    vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0);
+    float n = fbm(vec2(q.x * 1.3, q.y * 0.6) + seed * 23.0);
+    float d = 1.0 - abs(q.x) / max(0.05, pow(1.0 - q.y * q.y, 0.7)) - 0.25 * n;
+    a = smoothstep(0.0, 0.35, d) * level;
+    float heart = smoothstep(0.1, 0.5, d);
+    rgb = mix(vQ.yzw * vec3(2.4, 2.3, 1.8), vQ.yzw, heart) * a;
   } else if (kind > 11.5) {
-    // The bloom behind the standing ball: white-gold, brightest toward the top, with no outline and no closed shape; nothing of it is drawn over the ball itself.
+    // The bloom behind the standing ball: white-gold, a soft uneven light that sits above and behind the ball (its middle vQ.z ball radii over the ball's), with no outline and no closed shape. It does not follow the ball's outline: there is none of it beside or under the ball, and nothing of it is drawn over the ball itself.
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0) * vQ.w;
     float r = length(q);
-    vec2 way = q / max(r, 0.001);
+    vec2 c = q - vec2(0.0, vQ.z);
     float n = fbm(q * 1.3 + vec2(seed * 9.0, -uTime * 0.7));
-    float fall = 1.0 - smoothstep(1.0, vQ.w * (0.55 + 0.45 * n), r);
-    float body = fall * fall * (0.15 + 0.85 * smoothstep(-0.5, 0.8, way.y)) * (0.5 + n);
+    float fall = 1.0 - smoothstep(0.0, (vQ.w - vQ.z - 0.05) * (0.55 + 0.45 * n), length(c * vec2(0.85, 1.0)));
+    float body = fall * fall * (0.5 + n) * smoothstep(-0.2, 0.7, q.y);
     a = clamp(body, 0.0, 1.0) * smoothstep(0.92, 1.0, r) * level * 0.9;
     rgb = mix(vec3(1.5, 0.95, 0.35), vec3(1.6, 1.4, 0.9), fall * fall) * a;
   } else if (kind > 10.5) {
@@ -289,16 +329,17 @@ void main() {
     rgb = (uSteel[2] * edge * 2.3 + vec3(1.2, 0.95, 0.6) * glint) * level * disc;
     a = 0.0;
   } else if (kind > 8.5) {
-    // A stretch of wire the fire has passed: it glows dull red, brightest along its middle, and cools.
+    // A stretch of wire the fire has passed: hot metal, brightest along its middle and soft at its sides and ends, uneven along its length, so the pieces run into one glowing wire and no piece is a painted bar.
     float x = abs(vUv.x);
-    float core = 1.0 - smoothstep(0.25, 0.6, x);
-    float glow = pow(max(0.0, 1.0 - x), 2.0);
-    // Fresh behind the ball it is yellow-hot and shows through the flames; then orange, then dull red, then gone.
+    float n = fbm(vec2(vUv.y * 2.3 + seed * 31.0, seed * 7.0 + uTime * 1.3));
+    float core = pow(max(0.0, 1.0 - x), 1.6) * smoothstep(0.0, 0.3, vUv.y) * (1.0 - smoothstep(0.7, 1.0, vUv.y)) * (0.55 + 0.75 * n);
+    // Fresh behind the ball it is yellow-hot for a moment and shows through the flames; then orange, then dull red, then gone.
     float cool = vQ.z;
-    vec3 hot = mix(uRail, steel > 0.5 ? uSteel[2] : uClear[2], pow(cool, 4.0));
+    vec3 warm = steel > 0.5 ? uSteel[2] : uClear[2];
+    vec3 hot = mix(mix(uRail, warm * vec3(1.0, 0.55, 0.3), pow(cool, 3.0)), warm, pow(cool, 14.0));
     float show = smoothstep(0.0, 0.04, 1.0 - cool) * smoothstep(0.0, 0.35, cool);
-    a = core * show * level * 0.9;
-    rgb = hot * (core * 0.9 + glow * 0.5) * show * level * (0.85 + 0.15 * sin(uTime * 23.0 + seed * 40.0));
+    a = clamp(core * 1.5, 0.0, 1.0) * show * level * 0.75;
+    rgb = hot * core * 1.5 * show * level * (0.85 + 0.15 * sin(uTime * 23.0 + seed * 40.0));
   } else if (kind > 7.5) {
     // A flash: soft uneven light in its own colour, added to the picture.
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0);
@@ -312,6 +353,8 @@ void main() {
     float n = fbm(q * 1.3 + seed * 9.0 + vec2(0.0, -uTime * 1.4));
     float d = max(0.0, 1.0 - length(q) * (0.85 + 0.4 * n));
     rgb = (steel > 0.5 ? uSteel[2] : uClear[2]) * d * d * vQ.z * level;
+    // Over a roof that burns black the bed's light is taken down where the lens looks down onto the deck (vP.y, how much, is 0 on every other piece of heat), or it would wash the black out; a low lens sees no deck and keeps the whole glow.
+    rgb *= 1.0 - vP.y * vQ.w * smoothstep(${CHAR.down[0]!.toFixed(3)}, ${CHAR.down[1]!.toFixed(3)}, vDown);
     a = 0.0;
     // The bed of a roof fire, seen from above: a solid ragged patch, yellow in its heart and dark red at its edge, since light that is only added does not show on a bright roof.
     float solid = vQ.w * smoothstep(0.45, 0.8, vDown);
@@ -322,15 +365,31 @@ void main() {
   // The ball with the arrow stays clear of it all.
   float front = smoothstep(uBerth.x, uBerth.y, off);
   float behind = smoothstep(0.0, uBerth.x, vHero.z - vView.z) * uBehind;
-  float keep = kind > 10.5 ? 1.0 : mix(1.0, max(front, behind), uGuard);
+  float keep = kind > 10.5 && kind < 12.5 ? 1.0 : mix(1.0, max(front, behind), uGuard);
   // In the comet the ball's rim is seen all the way round: its fire is thin where it crosses the rim.
-  float cmk = kind > 0.5 && kind < 1.5 ? clamp(vQ.w, 0.0, 1.0) : 0.0;
-  keep = min(keep, mix(1.0, mix(0.22, 1.0, smoothstep(uBerth.x * 1.12, uBerth.x * 1.6, off)), cmk * uGuard));
+  float cmk = kind > 0.5 && kind < 1.5 ? clamp(cw, 0.0, 1.0) : 0.0;
+  // Less thin in the white tongue straight behind the ball, which must hang on the rim; the dark line below keeps the rim there.
+  vec3 relH = vView - vHero;
+  vec3 wyH = normalize(vWay + vec3(0.0, 0.0, 0.00001));
+  float backH = -dot(relH, wyH) / uBall;
+  float tongueH = smoothstep(0.0, 0.35, backH) * (1.0 - smoothstep(0.14, 0.3, length(relH - wyH * dot(relH, wyH)) / uBall));
+  keep = min(keep, mix(1.0, mix(mix(0.22, 0.6, tongueH), 1.0, smoothstep(uBerth.x * 1.12, uBerth.x * 1.6, off)), cmk * uGuard));
   // And nothing of it stands ahead of the ball in the way it goes, save a thin hot rim: no fin on the leading side.
   vec3 fore = ray * dot(ray, vHero) - vHero;
-  float lead = dot(fore, normalize(vWay + vec3(0.0, 0.0, 0.00001))) / uBall;
-  keep = min(keep, mix(1.0, 1.0 - smoothstep(0.5, 0.6, lead), cmk * uGuard));
-  gl_FragColor = vec4(rgb * keep, a * keep);
+  // The way it goes as the picture shows it: what of it points at the camera does not count.
+  vec3 wayS = vWay - ray * dot(vWay, ray);
+  float seen = length(wayS);
+  float lead = dot(fore, wayS / max(seen, 0.0001)) / uBall;
+  // From the first frames of the comet on, in full: the cut does not wait for the comet to grow.
+  // The soot under the comet's tongues is cut the same way.
+  float sootk = kind < 0.5 && vQ.w > 1.5 ? 1.0 : 0.0;
+  keep = min(keep, mix(1.0, 1.0 - smoothstep(0.4, 0.5, lead), max(min(1.0, cmk * 8.0), sootk) * uGuard * smoothstep(0.15, 0.4, seen)));
+  // A tongue's twin of soot ends at the ball's middle: no dark arc lies round the leading side of the ball.
+  keep *= 1.0 - twin * smoothstep(-0.05, 0.3, lead) * uGuard * smoothstep(0.15, 0.4, seen);
+  // Where the comet's fire lies under the ball's rim, a thin dark line just inside the rim keeps the rim readable: only as strong as the fire there, so it is no ring.
+  float cut = 1.0 - smoothstep(0.4, 0.5, lead) * smoothstep(0.15, 0.4, seen);
+  float line = smoothstep(uBall * 0.41, uBall * 0.445, off) * (1.0 - smoothstep(uBall * 0.485, uBall * 0.52, off)) * cmk * (1.0 - twin) * uGuard * smoothstep(0.08, 0.45, a) * uRim * cut;
+  gl_FragColor = vec4(rgb * keep * (1.0 - line) + vec3(0.07, 0.04, 0.025) * line, a * keep + line * (1.0 - a * keep));
 }`
 
 interface Built { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; at: Float32Array; axis: Float32Array; p: Float32Array; q: Float32Array; mat: THREE.ShaderMaterial }
@@ -353,7 +412,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uWay: { value: new THREE.Vector3() } },
+    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -536,6 +595,35 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       // A tongue stretched by speed grows wider with it: a flame, not a spike.
       const fat = Math.max(wide, long / FIRE.slim)
       put(1, x - ax * 0.18, y - ay * 0.18, zz - az * 0.18, ax, ay, az, fat, a01, chance(key, 11), 1, level, steel, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet)
+      // Each of the comet's tongues has a twin of soot, the same flame a little wider and longer: drawn before all the flames, it shows only where no flame covers it, so the fire has a thin dark ragged edge on a pale ground.
+      if (comet > 0 && !steel && i % COMET.edgeEvery === 0) put(0, x - ax * 0.18 - ax * COMET.edgeOut, y - ay * 0.18 - ay * COMET.edgeOut, zz - az * 0.18 - az * COMET.edgeOut, ax * COMET.edgeLong, ay * COMET.edgeLong, az * COMET.edgeLong, fat * COMET.edgeWide, a01, chance(key, 11), 1, level * COMET.edgeDark, 0, crown ? 0 : Math.max(crowd * behind, lick ? Math.min(1, a01 * FIRE.lickLife) : a01), comet + 2)
+    }
+    // On the wire the clear ball's fire is one body of flame: broad tongues that overlap, laid along the way it came and sliding back from the ball to the tail, hottest at the ball and thinning to the tail's end.
+    const ride = ball === 0 && level > 0 && comet === 0 ? (ctx.byId.get('pinfx.ride')?.v?.[0] ?? 0) : 0
+    if (ride > 0) {
+      const flow = time * RIDE.flow
+      const first = Math.floor(flow)
+      for (let k = 0; k < RIDE.pieces; k++) {
+        const u = (k + flow - first) / RIDE.pieces
+        const key = first - k
+        const want = (RIDE.clear + u * RIDE.long) * BALL
+        let j = 1
+        while (j < TRACK.points - 1 && far[j]! < want) j++
+        if (far[j]! < want) continue
+        const back = (j - (far[j]! - want) / Math.max(far[j]! - far[j - 1]!, 0.000001)) / TRACK.hz
+        if (back > since) continue
+        along(path, back, P)
+        along(path, back + 2 / TRACK.hz, B)
+        const dx = B[0] - P[0]
+        const dy = B[1] - P[1]
+        const dz = B[2] - P[2]
+        const dl = Math.hypot(dx, dy, dz) || 1
+        const fl = Math.hypot(dx, dy) || 1
+        const long = RIDE.tall * BALL * (0.8 + 0.4 * chance(key, 201))
+        const side = (chance(key, 202) - 0.5) * 2 * RIDE.spread * BALL * (0.35 + 0.65 * u)
+        const wide = span(RIDE.wide, u) * BALL * (0.85 + 0.3 * chance(key, 203))
+        put(1, P[0] - (dy / fl) * side, P[1] + (dx / fl) * side, P[2] + (chance(key, 204) - 0.4) * 0.3 * BALL, (dx / dl) * long, (dy / dl) * long, (dz / dl) * long + RIDE.rise * long, wide, 0.1 + 0.6 * u, chance(key, 205), 1, level * ride, 0, u * 0.9, 0)
+      }
     }
     // Where the ball rode a wire ramp the two wires under it glow dull red and cool: a piece for each film frame of the way it came.
     for (let j = 0; j < RAIL.frames && j / TRACK.hz < since && level > 0; j++) {
@@ -550,7 +638,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       for (const side of [-1, 1]) {
         const ox = (-dy / flatLen) * side * RAIL.across
         const oy = (dx / flatLen) * side * RAIL.across
-        put(2, P[0] + ox, P[1] + oy, P[2] - BALL / 2 + RAIL.up, dx * 1.15, dy * 1.15, (B[2] - P[2]) * 1.15, RAIL.wide, 0, chance(j, side + 3), 9, level, steel, cool, RAIL.lift)
+        put(2, P[0] + ox - dx * 0.45, P[1] + oy - dy * 0.45, P[2] - BALL / 2 + RAIL.up - (B[2] - P[2]) * 0.45, dx * 1.9, dy * 1.9, (B[2] - P[2]) * 1.9, RAIL.wide, 0, chance(j, side + 3), 9, level, steel, cool, RAIL.lift)
       }
     }
     // The smoke: a dark thread behind and above the fire.
@@ -606,7 +694,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     if (!steel && level > 0) {
       // While it stands, a soft white-gold bloom behind it: gone by the frame it leaves.
       const stand = Math.max(0, 1 - went / CALM.bloomGone)
-      if (stand > 0) put(0, path[0]!, path[1]!, path[2]!, 0, 0, 0, CALM.bloom * BALL / 2, 0, 0.23, 12, level * stand, 0, 0, CALM.bloom)
+      if (stand > 0) put(0, path[0]!, path[1]!, path[2]!, 0, 0, 0, CALM.bloom * BALL / 2, 0, 0.23, 12, level * stand, 0, CALM.bloomUp, CALM.bloom)
       // Which way it goes, and how much it moves at all (0 standing, 1 from three balls a second).
       along(path, 0.05, B)
       const gx = path[0]! - B[0]
@@ -624,7 +712,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
         const long = COMET.fringeLong * BALL / fl
         put(0, P[0], P[1], P[2] + 0.15 * BALL, (B[0] - P[0]) * long, (B[1] - P[1]) * long, (B[2] - P[2]) * long, span(COMET.fringeWide, k / COMET.fringe) * BALL, 0.15 + 0.55 * k / COMET.fringe, chance(k, 71), 0, 1, 0, COMET.fringeDark * comet, 2)
       }
-      put(3, path[0]!, path[1]!, path[2]!, gl > 0.01 ? gx / gl : 0, gl > 0.01 ? gy / gl : 0, gl > 0.01 ? gz / gl : 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level * (1 - comet), 0, moving, FIRE.corona)
+      put(3, path[0]!, path[1]!, path[2]!, gl > 0.01 ? gx / gl : 0, gl > 0.01 ? gy / gl : 0, gl > 0.01 ? gz / gl : 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level * Math.max(0, 1 - comet * COMET.coronaOut), 0, moving, FIRE.corona)
       // A white light on the arrow from the camera's side, so the arrow in the burning ball is never a dark mark.
       // Not while the ball stands: there the table's own lamp is on the arrow, and the two together burn its face out.
       const h = ctx.byId.get('fx.hero')
@@ -670,7 +758,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
 }
 
 // What flies in the air at the plan's beats: the steam of the firehouse, the sparks of a blackout, the paper blizzard and the lightning of the reply-all storm, the fireworks of the riot. One more mesh of the same pieces, built only when the page hands over one of their shapes.
-const MOST_AIR = 1500
+const MOST_AIR = 2400
 const aired = new WeakMap<THREE.Object3D, Built>()
 const A: [number, number, number] = [0, 0, 0]
 
@@ -709,7 +797,7 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       const far = (1 - Math.exp(-STEAM.drag * t)) / STEAM.drag
       const out = span(STEAM.out, chance(i, id * 31 + 65)) * BALL * far
       const up = span(STEAM.up, chance(i, id * 31 + 66)) * BALL * far + 0.5 * BALL * t
-      put(at[0] + Math.cos(turn) * out, at[1] + Math.sin(turn) * out, at[2] + STEAM.high * BALL + up, 0, 0, 0, span(STEAM.wide, Math.sqrt(t / life)) * BALL * (0.7 + 0.6 * chance(i, id * 31 + 67)), t / life, chance(i, id * 31 + 68), 4, STEAM.level, [])
+      put(at[0] + Math.cos(turn) * out, at[1] + Math.sin(turn) * out, at[2] + STEAM.high * BALL + up, 0, 0, 0, span(STEAM.wide, Math.sqrt(t / life)) * BALL * (0.7 + 0.6 * chance(i, id * 31 + 67)), t / life, chance(i, id * 31 + 68), 4, STEAM.level * (s.v![2] ?? 1), [])
     }
   }
   const paper = mine.find((s) => s.id === 'pinfx.paper')
@@ -779,39 +867,137 @@ function air(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       const id = Math.round(v[1]!)
       const shape = id * 37 + Math.floor(v[2]! * STORM.redraw)
       const from = local(z, s.x, s.y, s.z0)
-      const to = local(z, v[3]!, v[4]!, v[5]!)
+      let to = local(z, v[3]!, v[4]!, v[5]!)
+      let arch = STORM.arch
+      let lightX = (s.x + v[3]!) / 2
+      let lightY = (s.y + v[4]!) / 2
+      // A bolt that leaves the cups: while the camera is down among them it arcs over the lens to a place beyond it.
+      const lens = ctx.byId.get('fx.hero')
+      let over = false
+      const eye: [number, number, number] = [0, 0, 0]
+      // Where the film's lens is, so a bolt can be drawn as fine as the lens sees it.
+      let seen = false
+      if (lens?.v && lens.v.length >= 3) {
+        const e = local(z, lens.v[0]!, lens.v[1]!, lens.v[2]!)
+        eye[0] = e[0]; eye[1] = e[1]; eye[2] = e[2]
+        seen = true
+      }
+      if ((v[6] ?? 0) > 0.5 && seen && lens?.v) {
+        const e = eye
+        const flat = Math.hypot(e[0] - from[0], e[1] - from[1])
+        if (flat > BALL && flat < STORM.overNear * BALL) {
+          over = true
+          to = [from[0] + (e[0] - from[0]) * STORM.overPast, from[1] + (e[1] - from[1]) * STORM.overPast, from[2]]
+          arch = Math.max(STORM.arch, (e[2] + STORM.overClear * BALL - from[2] - STORM.high * BALL) / (Math.sin(Math.PI / STORM.overPast) * flat * STORM.overPast))
+          lightX = s.x + (lens.v[0]! - s.x) * 0.5
+          lightY = s.y + (lens.v[1]! - s.y) * 0.5
+        }
+      }
       const len = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) || 1
       const sx = -(to[1] - from[1]) / len
       const sy = (to[0] - from[0]) / len
       const level = (1 - a01 * a01) * (0.7 + 0.3 * chance(shape, 101))
       const at = (u: number, key: number, to3: [number, number, number]): void => {
         const bend = Math.sin(Math.PI * u)
-        const side = (chance(key, 102) - 0.5) * 2 * STORM.jag * len * Math.min(1, bend * 2.5)
+        const side = (chance(key, 102) - 0.5) * 2 * (over ? STORM.overJag : STORM.jag) * len * Math.min(1, bend * 2.5)
         to3[0] = from[0] + (to[0] - from[0]) * u + sx * side
         to3[1] = from[1] + (to[1] - from[1]) * u + sy * side
-        to3[2] = from[2] + (to[2] - from[2]) * u + STORM.high * BALL + bend * STORM.arch * len + (chance(key, 103) - 0.5) * STORM.jag * len * bend
+        to3[2] = from[2] + (to[2] - from[2]) * u + STORM.high * BALL + bend * arch * len + (chance(key, 103) - 0.5) * (over ? STORM.overJag * 0.6 : STORM.jag) * len * bend
       }
-      for (let i = 0; i < STORM.pieces; i++) {
-        at(i / STORM.pieces, shape * 53 + i, P)
-        at((i + 1) / STORM.pieces, shape * 53 + i + 1, B)
-        put(P[0], P[1], P[2], B[0] - P[0], B[1] - P[1], B[2] - P[2], STORM.wide * BALL, a01, chance(shape, 104 + i), 7, level, [])
-        if (i > 1 && i < STORM.pieces - 1 && chance(shape * 53 + i, 105) < STORM.forks / STORM.pieces) {
+      // A bolt over the lens is cut into more pieces: near the lens one piece would cross the whole picture as a straight bar.
+      const pieces = over ? STORM.overPieces : STORM.pieces
+      for (let i = 0; i < pieces; i++) {
+        at(i / pieces, shape * 53 + i, P)
+        at((i + 1) / pieces, shape * 53 + i + 1, B)
+        // Close to the lens a piece is as thin in the picture as one among the cups: no broad white bar across the frame.
+        const nearLens = over ? Math.min(1, Math.max(STORM.overThin, Math.hypot(P[0] - eye[0], P[1] - eye[1], P[2] - eye[2]) / (STORM.overFar * BALL))) : 1
+        // And a lens that is down among the cups sees every piece large: no piece is wider than `seenWide` of its distance from the lens, and one longer than `overPiece` of that distance is cut again into short kinked pieces, so the bolt is a fine jagged thread at any distance and never a straight bar.
+        const far = seen ? Math.hypot((P[0] + B[0]) / 2 - eye[0], (P[1] + B[1]) / 2 - eye[1], (P[2] + B[2]) / 2 - eye[2]) : 0
+        const thick = seen ? Math.min(STORM.wide * BALL * (over ? STORM.overWide : 1) * nearLens, far * STORM.seenWide) : STORM.wide * BALL
+        const pl = Math.hypot(B[0] - P[0], B[1] - P[1], B[2] - P[2])
+        const cuts = seen ? Math.min(STORM.overCuts, Math.max(1, Math.ceil(pl / (STORM.overPiece * far)))) : 1
+        if (cuts === 1) put(P[0], P[1], P[2], B[0] - P[0], B[1] - P[1], B[2] - P[2], thick, a01, chance(shape, 104 + i), 7, level, [])
+        else {
+          let qx = P[0], qy = P[1], qz = P[2]
+          for (let c = 1; c <= cuts; c++) {
+            const kink = c < cuts ? (pl / cuts) * STORM.overKink : 0
+            const nx = P[0] + (B[0] - P[0]) * c / cuts + sx * (chance(shape * 53 + i, 130 + c) - 0.5) * 2 * kink
+            const ny = P[1] + (B[1] - P[1]) * c / cuts + sy * (chance(shape * 53 + i, 130 + c) - 0.5) * 2 * kink
+            const nz = P[2] + (B[2] - P[2]) * c / cuts + (chance(shape * 53 + i, 140 + c) - 0.5) * 2 * kink
+            put(qx, qy, qz, nx - qx, ny - qy, nz - qz, thick, a01, chance(shape, 104 + i + c * 7), 7, level, [])
+            qx = nx; qy = ny; qz = nz
+          }
+        }
+        if (i > 1 && i < pieces - 1 && nearLens >= 1 && chance(shape * 53 + i, 105) < (over ? STORM.overForks : STORM.forks) / pieces) {
           // A fork: three shorter pieces off to one side.
           A[0] = P[0]; A[1] = P[1]; A[2] = P[2]
-          const fx = (chance(shape * 53 + i, 106) - 0.5) * len * STORM.fork
-          const fy = (chance(shape * 53 + i, 107) - 0.5) * len * STORM.fork
-          const fz = (chance(shape * 53 + i, 108) - 0.3) * len * STORM.fork * 0.6
+          const fx = (chance(shape * 53 + i, 106) - 0.5) * len * (over ? STORM.overFork : STORM.fork)
+          const fy = (chance(shape * 53 + i, 107) - 0.5) * len * (over ? STORM.overFork : STORM.fork)
+          const fz = (chance(shape * 53 + i, 108) - 0.3) * len * (over ? STORM.overFork : STORM.fork) * 0.6
           for (let k = 0; k < 3; k++) {
             const jx = fx / 3 + (chance(shape * 53 + i, 109 + k) - 0.5) * len * 0.08
             const jy = fy / 3 + (chance(shape * 53 + i, 113 + k) - 0.5) * len * 0.08
-            put(A[0], A[1], A[2], jx, jy, fz / 3, STORM.wide * BALL * 0.6, a01, chance(shape, 117 + k), 7, level * (0.8 - 0.2 * k), [])
+            put(A[0], A[1], A[2], jx, jy, fz / 3, Math.min(STORM.wide * BALL, thick) * 0.6, a01, chance(shape, 117 + k), 7, level * (0.8 - 0.2 * k), [])
             A[0] += jx; A[1] += jy; A[2] += fz / 3
           }
         }
       }
-      flashes.push([from[0], from[1], from[2] + STORM.high * BALL, 2 * BALL, level, STORM.colour], [to[0], to[1], to[2] + STORM.high * BALL, 2 * BALL, level, STORM.colour])
-      at(0.5, shape * 53 + 7, P)
-      ctx.light({ x: (s.x + v[3]!) / 2, y: (s.y + v[4]!) / 2, z: s.z0 + (STORM.high + 1) * BALL, colour: [STORM.colour[0]! / 1.7, STORM.colour[1]! / 1.7, 1], power: STORM.light * level, reach: 7 * BALL })
+      // Where a bolt stands on a lid, small arcs crawl out over the lid from it: `crawl` of them, each three bent pieces, as fine as the bolt.
+      const ends: number[][] = over ? [from] : [from, to]
+      ends.forEach((c, e) => {
+        const cz = c[2]! + STORM.high * BALL + 1
+        const farC = seen ? Math.hypot(c[0]! - eye[0], c[1]! - eye[1], cz - eye[2]) : 0
+        const thin = (seen ? Math.min(STORM.wide * BALL, farC * STORM.seenWide) : STORM.wide * BALL) * 0.6
+        for (let k = 0; k < STORM.crawl; k++) {
+          const turn = chance(shape * 7 + e, 150 + k) * Math.PI * 2
+          let qx = c[0]!
+          let qy = c[1]!
+          for (let j = 0; j < 3; j++) {
+            const t2 = turn + (chance(shape * 7 + e, 160 + k * 3 + j) - 0.5) * 1.5
+            const step = ((STORM.crawlLong * BALL) / 3) * (0.6 + 0.8 * chance(shape * 7 + e, 175 + k * 3 + j))
+            const nx = Math.cos(t2) * step
+            const ny = Math.sin(t2) * step
+            put(qx, qy, cz - j * 0.5, nx, ny, -0.5, thin, a01, chance(shape, 190 + k * 3 + j), 7, level * (0.95 - 0.2 * j), [])
+            qx += nx
+            qy += ny
+          }
+        }
+      })
+      flashes.push([from[0], from[1], from[2] + STORM.high * BALL, STORM.flash * BALL, level, STORM.colour])
+      if (!over) flashes.push([to[0], to[1], to[2] + STORM.high * BALL, STORM.flash * BALL, level, STORM.colour])
+      ctx.light({ x: lightX, y: lightY, z: s.z0 + (STORM.high + 1) * BALL, colour: [STORM.colour[0]! / 1.7, STORM.colour[1]! / 1.7, 1], power: STORM.light * level, reach: 7 * BALL })
+    } else if (s.id.startsWith('pinfx.cup.')) {
+      // A cup answers a hit: the lamp in its steel ring flashes and lights the floor, and coffee goes over the rim on the side away from the ball.
+      const age = v[0]!
+      const id = Math.round(v[1]!)
+      const dx = v[2]!
+      const dy = -v[3]!
+      const strong = 0.5 + 0.5 * Math.min(1, Math.max(0, (v[4]! - 1) / 2))
+      const r = v[5]! * BALL
+      const at = local(z, s.x, s.y, s.z0)
+      const k = Math.max(0, 1 - age / CUP.lamp)
+      if (k > 0) {
+        ctx.light({ x: s.x - v[2]! * r * 0.5, y: s.y - v[3]! * r * 0.5, z: s.z0 + CUP.lampHigh * BALL, colour: CUP.lampColour as [number, number, number], power: CUP.light * k * k * strong, reach: CUP.reach * BALL })
+        flashes.push([at[0] - dx * r, at[1] - dy * r, at[2] + 0.12 * BALL, CUP.lampWide * BALL, k * strong * 0.4, CUP.lampColour])
+      }
+      const drops = Math.round(span(CUP.drops, strong * 2 - 1))
+      for (let i = 0; i < drops; i++) {
+        const t = age - 0.03 * chance(i, id * 31 + 134)
+        if (t < 0) continue
+        const out = span(CUP.out, chance(i, id * 31 + 131)) * BALL * strong
+        const side = (chance(i, id * 31 + 132) - 0.5) * 2 * CUP.side * BALL
+        const up = span(CUP.up, chance(i, id * 31 + 133)) * BALL * strong
+        const vx = dx * out - dy * side
+        const vy = dy * out + dx * side
+        // It leaves the rim where the rim is at that moment: the cup hops when it is hit (the pinball scene's hop, handed over with the shape).
+        const late = age - t
+        const hop = (v[6] ?? 0) * (1 - (1 - Math.min(1, late / Math.max(v[7] ?? 1, 0.001))) ** 2)
+        const zz = at[2] + CUP_SIZE.rimZ + hop + up * t - 0.5 * CUP.fall * BALL * t * t
+        if (zz < at[2] + 2) continue
+        const vz = up - CUP.fall * BALL * t
+        const big = chance(i, id * 31 + 135)
+        put(at[0] + dx * CUP_SIZE.lidR * CUP.rim + vx * t, at[1] + dy * CUP_SIZE.lidR * CUP.rim + vy * t, zz, vx * CUP.long, vy * CUP.long, vz * CUP.long, span(CUP.wide, big * big * big) * BALL, t / CUP.life, chance(i, id * 31 + 136), 13, 1 - Math.pow(t / CUP.life, 3), CUP.coffee)
+      }
     } else if (s.id.startsWith('pinfx.works.')) {
       const id = Math.round(v[1]!)
       const colour = WORKS.colours[Math.round(v[2]!) % WORKS.colours.length]!
@@ -894,8 +1080,11 @@ varying vec2 vUv;
 varying vec4 vP;
 varying vec4 vQ;
 void main() {
-  float c = cos(aQ.w); float s = sin(aQ.w);
-  vec2 q = vec2(position.x * c - position.y * s, position.x * s + position.y * c) * aP.x;
+  // A burnt roof (kind 4) lies square on its deck and keeps aQ.w for itself.
+  float turn = aP.w > 3.5 ? 0.0 : aQ.w;
+  float c = cos(turn); float s = sin(turn);
+  // A burnt roof (kind 4) is a rectangle, aP.y its depth over its width; every other piece is square.
+  vec2 q = vec2(position.x * c - position.y * s, position.x * s + position.y * c) * (aP.w > 3.5 ? vec2(aP.x, aP.x * aP.y) : vec2(aP.x));
   vUv = position.xy;
   vP = aP;
   vQ = aQ;
@@ -928,7 +1117,7 @@ void main() {
     float cool = vQ.z;
     vec3 hot = vQ.y > 0.5 ? mix(uSteel[1], uSteel[3], cool * cool) : mix(uClear[1], uClear[3], cool * cool);
     rgb = hot * crack * cool * soot * (0.6 + 0.4 * sin(uTime * 9.0 + seed * 40.0 + grain * 12.0)) * 1.4;
-  } else if (vP.w > 1.5) {
+  } else if (vP.w > 1.5 && vP.w < 2.5) {
     // A piece of the scorched trail: a solid ragged burn, black in the middle, with cinders that glow as points and cool to red, then to nothing.
     float grain = fbm(vUv * 3.2 + seed * 17.0);
     float soot = 1.0 - smoothstep(0.3, 0.86, r + (grain - 0.5) * 0.7);
@@ -937,6 +1126,31 @@ void main() {
     float dots = smoothstep(0.6, 0.74, fbm(vUv * 6.0 + seed * 59.0)) * soot;
     vec3 hot = vQ.y > 0.5 ? mix(uSteel[0], uSteel[2], cool * cool) : mix(uClear[0], uClear[2], cool * cool);
     rgb = hot * dots * cool * (0.55 + 0.45 * sin(uTime * 8.0 + seed * 40.0 + grain * 14.0)) * 1.3 + hot * soot * cool * cool * 0.12;
+  } else if (vP.w > 3.5) {
+    // The burnt deck of a roof that burns: one rectangle, the deck's own. The burn spreads from under the flames with a ragged front, black and uneven behind it; the front and the cracks glow while the fire burns. vQ: its darkness, its glow, how far it has spread, where the fire's middle lies across the depth.
+    vec2 p = vUv * vec2(1.0, vP.y);
+    vec2 from = p - vec2(0.0, vQ.w * vP.y);
+    float d = length(from * vec2(0.8, 1.25));
+    float n1 = fbm(p * 2.6 + seed * 17.0);
+    float n2 = fbm(p * 8.0 + seed * 5.0);
+    float n3 = fbm(p * 19.0 + seed * 3.0);
+    float reach = vQ.z * (0.6 + 0.9 * n1);
+    float soot = (1.0 - smoothstep(reach * 0.7, reach, d + (n2 - 0.5) * 0.16)) * (0.88 + 0.12 * n3);
+    // Never past the deck's edge: the last of it fades into the foot of the parapet.
+    float rim = (1.0 - smoothstep(0.93, 1.0, abs(vUv.x))) * (1.0 - smoothstep(0.9, 1.0, abs(vUv.y)));
+    a = soot * vQ.x * rim;
+    float front = smoothstep(reach * 0.74, reach * 0.94, d + (n2 - 0.5) * 0.16) * soot * smoothstep(0.45, 0.65, n3);
+    // Thin cracks, hot near the front and nearly cold behind it, where the roof has burnt out.
+    float crack = pow(1.0 - abs(fbm(p * 7.5 + seed * 59.0) - 0.5) * 2.0, 30.0) * soot * (0.15 + 0.85 * smoothstep(reach * 0.4, reach * 0.9, d));
+    float flick = 0.6 + 0.4 * sin(uTime * 9.0 + seed * 40.0 + n2 * 14.0);
+    rgb = (mix(uSteel[1], uSteel[3], 0.35) * crack * 0.9 + uSteel[1] * front * 1.2) * vQ.y * flick * rim;
+  } else if (vP.w > 2.5) {
+    // The light of a cup's lamp on the floor: a warm amber pool laid on the floor, not added to it, so it shows on a pale floor too; soft and uneven, with no edge, strongest near the ring.
+    float n = fbm(vUv * 2.6 + seed * 7.0);
+    float d = max(0.0, 1.0 - r * (0.9 + 0.3 * n));
+    // Thinner under the cup's own plate, softly, so the chrome keeps its lights and darks.
+    a = smoothstep(0.0, 0.75, d) * (0.7 + 0.3 * d) * vQ.x * mix(0.4, 1.0, smoothstep(vP.y * 0.7, vP.y * 1.5, r + (n - 0.5) * 0.12));
+    rgb = vQ.yzw * a;
   } else {
     // The pool of light: soft and uneven, added to the floor.
     float n = fbm(vUv * 2.2 + seed * 7.0 + vec2(uTime * 0.9, -uTime * 0.6));
@@ -948,7 +1162,9 @@ void main() {
 
 interface Floor { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; at: Float32Array; p: Float32Array; q: Float32Array; mat: THREE.ShaderMaterial }
 const floors = new WeakMap<THREE.Object3D, Floor>()
-const MOST_FLOOR = SCORCH.marks + TRAIL.points + BALLS
+// The sunken deck of each roof that burns black, as the roof's own file gives it (px of the model): the deck lies `under` below the building's top, the walls stand `wall` in from the site (the right wall `right`), the felt lies `felt` in from the walls.
+const DECKS: Record<string, { under: number; wall: number; right: number; felt: number }> = { 'street.firehouse': FIREHOUSE_DECK }
+const MOST_FLOOR = SCORCH.marks + TRAIL.points + BALLS + CUP.pools + STORM.pools + CHAR.on.length
 
 function buildFloor(group: THREE.Object3D): Floor {
   const geo = new THREE.InstancedBufferGeometry()
@@ -1056,7 +1272,9 @@ function roofs(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
           const key = i + Math.floor(u) * 131
           const [px, py] = place(key)
           const up = TOWN.columnClimb * BALL * a01 * life
-          put(at[0] + px * 0.3 + (chance(key, 17) - 0.3) * 0.5 * up, at[1] + py * 0.3, at[2] + tall * 0.4 + up, (chance(key, 18) - 0.3) * 0.6 * BALL, 0, (1.4 + 1.4 * a01) * BALL, span(TOWN.columnWide, a01) * BALL, a01, chance(key, 19), 0, 1, TOWN.columnDark * Math.max(level, gust * 0.8), 1)
+          // The fire on the floor draws the air in: every column leans toward the middle of the table, so those of the buildings at the sides stand over the sky and not over one another.
+          const draw = (at[0] < 0 ? 1 : -1) * (TOWN.columnDraw + (chance(key, 17) - 0.5) * 0.12)
+          put(at[0] + px * 0.2 + draw * up, at[1] + py * 0.2, at[2] + tall * 0.4 + up, draw * (1.4 + 1.4 * a01) * BALL, 0, (1.4 + 1.4 * a01) * BALL, span(TOWN.columnWide, a01) * BALL, a01, chance(key, 19), 0, 1, TOWN.columnDark * Math.max(level, gust * 0.8), 1)
         }
         continue
       }
@@ -1087,7 +1305,7 @@ function roofs(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       }
       const flick = 0.75 + 0.25 * Math.sin(time * 19 + m * 2.1 + Math.sin(time * 7.7 + m) * 2)
       // The bed of the fire: a soft uneven glow on the roof, which is what the camera sees of it from above.
-      put(at[0], at[1] + (round ? 0 : (TOWN.share / 2 - 0.5) * h), at[2] + 0.1 * BALL, 0, 0, 0, TOWN.bed * Math.max(w, h), 0, m * 0.37, 3, level, TOWN.bedPower * flick, 1)
+      put(at[0], at[1] + (round ? 0 : (TOWN.share / 2 - 0.5) * h), at[2] + 0.1 * BALL, 0, 0, 0, TOWN.bed * Math.max(w, h), (1 - CHAR.bed) * ((v[9] ?? 0) > 0 ? Math.min(1, since / CHAR.grow) : 0), m * 0.37, 3, level, TOWN.bedPower * flick, 1)
       ctx.light({ x: s.x, y: s.y, z: s.z0 + 0.6 * BALL, colour: LIGHT_STEEL, power: TOWN.light * level * flick, reach: TOWN.reach * BALL })
     }
   }
@@ -1111,7 +1329,16 @@ export function posePinfx(group: THREE.Object3D, z: Zone, ctx: RealContext): voi
   const marks: Shape[] = []
   for (const s of ctx.list) if (s.id.startsWith('pinfx.mark.') && s.v && s.v.length >= 4 && zoneAt(s.y) === z.id) marks.push(s)
   const trail = ctx.byId.get('pinfx.trail')
-  if (marks.length === 0 && pools.length === 0 && !trail) {
+  // The lamps of the cups that were hit, on this tier.
+  const lamps: Shape[] = []
+  for (const s of ctx.list) if (s.id.startsWith('pinfx.cup.') && s.v && s.v.length >= 6 && s.v[0]! < CUP.pool && zoneAt(s.y) === z.id) lamps.push(s)
+  // The bolts that stand on a cup of this tier: each throws a cold light on the floor round the cup's foot.
+  const bolts: Shape[] = []
+  for (const s of ctx.list) if (s.id.startsWith('pinfx.bolt.') && s.v && s.v.length >= 6 && zoneAt(s.y) === z.id) bolts.push(s)
+  // The roofs that burn black in this zone.
+  const chars: Shape[] = []
+  for (const s of ctx.list) if (s.id.startsWith('pinfx.roof.') && s.v && s.v.length >= 10 && s.v[0]! > 0 && s.v[9]! > 0 && home(s.y) === z.id) chars.push(s)
+  if (marks.length === 0 && pools.length === 0 && !trail && lamps.length === 0 && bolts.length === 0 && chars.length === 0) {
     if (f) f.mesh.visible = false
     return
   }
@@ -1153,6 +1380,55 @@ export function posePinfx(group: THREE.Object3D, z: Zone, ctx: RealContext): voi
     f.at.set([pool[0]!, pool[1]!, SCORCH.lift + 1], n * 3)
     f.p.set([size, 0, pool[5]! * 0.31, 1], n * 4)
     f.q.set([(FIRE.poolLevel * pool[3]!) / (1 + high * high * 0.5), pool[4]!, 0, 0], n * 4)
+    n++
+  }
+  // The newest first, so a cup hit again and again keeps its light.
+  for (let j = lamps.length - 1, used = 0; j >= 0 && used < CUP.pools; j--, used++) {
+    const v = lamps[j]!.v!
+    const k = 1 - v[0]! / CUP.pool
+    const strong = 0.5 + 0.5 * Math.min(1, Math.max(0, (v[4]! - 1) / 2))
+    const at = local(z, lamps[j]!.x - v[2]! * v[5]! * BALL * CUP.poolOff, lamps[j]!.y - v[3]! * v[5]! * BALL * CUP.poolOff, lamps[j]!.z0)
+    f.at.set([at[0], at[1], at[2] + SCORCH.lift + 1], n * 3)
+    f.p.set([CUP.poolWide * BALL, CUP_SIZE.ringOut / (CUP.poolWide * BALL), chance(Math.round(v[1]!), 141), 3], n * 4)
+    f.q.set([CUP.poolLevel * Math.pow(k, 1.5) * strong, CUP.poolColour[0]!, CUP.poolColour[1]!, CUP.poolColour[2]!], n * 4)
+    n++
+  }
+  // The cold light of a bolt on the floor, laid on it like the lamp's: under the cup it leaves and, when it goes to another cup, under that one too.
+  for (let j = bolts.length - 1, used = 0; j >= 0 && used < STORM.pools; j--) {
+    const v = bolts[j]!.v!
+    const k = (1 - v[0]! * v[0]!) * STORM.poolLevel
+    const feet: [number, number, number][] = [local(z, bolts[j]!.x, bolts[j]!.y, bolts[j]!.z0)]
+    if ((v[6] ?? 0) < 0.5) feet.push(local(z, v[3]!, v[4]!, v[5]!))
+    for (const at of feet) {
+      if (used >= STORM.pools) break
+      f.at.set([at[0], at[1], at[2] + SCORCH.lift + 1.5], n * 3)
+      f.p.set([STORM.poolWide * BALL, CUP_SIZE.ringOut / (STORM.poolWide * BALL), chance(Math.round(v[1]!) + used, 143), 3], n * 4)
+      f.q.set([k, STORM.poolColour[0]!, STORM.poolColour[1]!, STORM.poolColour[2]!], n * 4)
+      n++
+      used++
+    }
+  }
+  // The burnt deck of a roof that burns: one rectangle laid on the sunken deck and no larger than it. The burn spreads from under the flames from the first flame on and goes out with the fire.
+  for (const s of chars) {
+    if (n >= MOST_FLOOR) break
+    const v = s.v!
+    const level = v[0]!
+    const since = v[3]!
+    const deck = DECKS[CHAR.on[Math.round(v[9]!) - 1] ?? '']
+    if (!deck) continue
+    // The felt's rectangle inside the building's outline: not the same distance in on the left and on the right.
+    const left = deck.wall + deck.felt
+    const right = deck.right + deck.felt
+    const hw = (v[4]! - left - right) / 2
+    const hh = v[5]! / 2 - deck.wall - deck.felt
+    if (hw <= 0 || hh <= 0) continue
+    const at = local(z, s.x, s.y, s.z0)
+    const k = Math.min(1, since / CHAR.grow)
+    // The flames stand on the part of the roof `place` in the roofs gives them: the burn starts under its middle.
+    const middle = ((TOWN.share / 2 - 0.44) * v[5]!) / hh
+    f.at.set([at[0] + (left - right) / 2, at[1], at[2] - deck.under + CHAR.lift], n * 3)
+    f.p.set([hw, hh / hw, chance(Math.round(v[1]!), 44), 4], n * 4)
+    f.q.set([CHAR.dark * Math.min(1, since / 0.4) * (v[8]! > 0.5 ? level : 1), CHAR.glow * level, CHAR.small + (CHAR.reach - CHAR.small) * k * (2 - k), middle], n * 4)
     n++
   }
   for (const name of ['aAt', 'aP', 'aQ']) (f.geo.getAttribute(name) as THREE.InstancedBufferAttribute).needsUpdate = true

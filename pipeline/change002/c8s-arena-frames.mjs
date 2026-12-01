@@ -18,10 +18,10 @@ const SHOTS = [
   ['live-slabs-046', ['--page', 'boss', '--beat', 'boss.slabs', '--at', '0.46', '--live', 'high']],
   ['live-slabs-09', ['--page', 'boss', '--beat', 'boss.slabs', '--at', '0.9', '--live', 'high']],
   ['live-laststand-05', ['--page', 'boss', '--beat', 'boss.lastStand', '--at', '0.5', '--live', 'high']],
-  ['live-finish-035', ['--page', 'boss', '--beat', 'boss.finish', '--at', '0.35', '--live', 'high']],
-  ['live-finish-1', ['--page', 'boss', '--beat', 'boss.finish', '--at', '1', '--live', 'high']],
+  ['live-finish-035', ['--page', 'boss', '--beat', 'boss.finish', '--at', '0.35', '--live', 'high', '--marks', 'live']],
+  ['live-finish-1', ['--page', 'boss', '--beat', 'boss.finish', '--at', '1', '--live', 'high', '--marks', 'live']],
   ['still-slabs-046', ['--page', 'boss', '--beat', 'boss.slabs', '--at', '0.46', '--tier', 'draft']],
-  ['still-finish-035', ['--page', 'boss', '--beat', 'boss.finish', '--at', '0.35', '--tier', 'draft']]
+  ['still-finish-035', ['--page', 'boss', '--beat', 'boss.finish', '--at', '0.35', '--tier', 'draft', '--marks', 'live']]
 ]
 const draw = (tree, name, rest) => {
   execFileSync('node', ['tools/still.mjs', ...rest, '--format', 'preview', '--out', `c8s-arena-${name}`, '--force'], { cwd: tree, stdio: ['ignore', 'ignore', 'inherit'] })

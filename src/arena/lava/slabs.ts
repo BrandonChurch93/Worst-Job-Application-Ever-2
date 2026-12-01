@@ -40,7 +40,9 @@ export const SLAB = {
   // The fall: the middle slab breaks free under the boss and tilts like a floe; the rest jolt. It stays standing ground:
   // it rides a little higher than it lay (`sink` below 0), and its side toward `up` (a direction on the page, y down:
   // toward the Submit button and the hero's way to it) is the high one.
-  fall: { sink: -7, tilt: 0.046, up: [0.35, 0.94] as readonly [number, number], takes: 0.45, jolt: 8, swing: 17, die: 4 },
+  // `tilt` outweighs the lean the power-up left in the slab, wherever the film's path puts the arrow at the burst: with the camera helper's
+  // arrowAt mend (the arrow's feet, not its tip) the two all but cancelled at DOWN and the slab lay flat under the falling boss.
+  fall: { sink: -7, tilt: 0.06, up: [0.35, 0.94] as readonly [number, number], takes: 0.45, jolt: 8, swing: 17, die: 4 },
   // The strike: the boss's belly comes down flat on the middle slab at the cue DOWN. The slab is driven down and swings
   // back, and the blow runs out through the others.
   strike: { drive: 13, swing: 21, die: 5, jolt: 7, speed: 2400 },
@@ -139,8 +141,11 @@ function flatAt(index: number, frame: number): { k: number; landed: number } {
   return { k: Math.pow(clamp01(t / SLAB.flat.takes), 1.5), landed: t - SLAB.flat.takes }
 }
 
-// Where the power-up's rings run out from: the arrow's place at the burst.
-const POWER_AT: Pt = arrowAt(POWER_BURST) ?? { x: SLAB.power.x, y: SLAB.power.y }
+// Where the power-up's rings run out from: the arrow's place at the burst. Asked at first use and kept, never as this module loads:
+// the arrow's path (src/boss/film/path) reaches this module through its own imports, and a call made while the modules load would
+// meet the path half loaded (the Builder, 7:23 PM MT, as MEASURED by the camera helper).
+let powerAt: Pt | null = null
+const powerPlace = (): Pt => (powerAt ??= arrowAt(POWER_BURST) ?? { x: SLAB.power.x, y: SLAB.power.y })
 
 // The pose of a slab at a film frame. Frames may be fractions (the shutter's samples). No film frame, or a frame outside the scene: at rest.
 export function slabPose(index: number, frame: number | null): SlabPose {
@@ -175,7 +180,7 @@ export function slabPose(index: number, frame: number | null): SlabPose {
   {
     const p = SLAB.power
     // From where the arrow stands at the burst (the film's path); the point written above only if the path has none.
-    const a = away(POWER_AT)
+    const a = away(powerPlace())
     const t = since(frame, POWER_BURST) - a.far / p.speed
     // The pulses: pushed outward from him, each a little less far out, and a little of each stays.
     const share = smooth((a.far - p.near[0]) / (p.near[1] - p.near[0])) * clamp01(1 - (a.far - p.near[1]) / (p.reach - p.near[1]))
