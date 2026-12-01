@@ -53,7 +53,7 @@ export function wispShare(w: { x: number; y: number; size: number }, fig: { x: n
 // along the beam's line, not a black star.) Film only: as the film's day comes back after the blast (the sky helper's roomDayNow, 0 whenever no film frame is drawn) the soot
 // farther than `line` px from the trench's line and `button` px from the button's box thins to `left` of itself; inside those it stays. On the live site the scorch is as it was.
 // (The Builder, 6:45 PM MT: the band widest at the button, running out to a point at each end along the beam's line.) `line`: the band's half width at its ends and at the button; `reach`: px before the button and after it over which it runs out.
-export const DAY_SCORCH = { line: [60, 180], reach: [340, 640], button: [30, 130], left: 0.22, steps: 16 } as const
+export const DAY_SCORCH = { line: [60, 212], reach: [340, 640], button: [30, 130], left: 0.22, steps: 16 } as const
 // (The Builder, 2:28 PM MT: grey wisps stood over the fallen Submit button on film frame 10100.) In the film no wisp is drawn over the button either:
 // none where its picture reaches the button's box (the one box, SIZE.button, read through the arena's offButton) or the `top` px the button stands over the floor, all of it `soft` px further off.
 // Film only: on the live site every wisp is as it was.

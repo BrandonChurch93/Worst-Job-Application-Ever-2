@@ -8,7 +8,7 @@ import { slabAt } from '../lava/slabs'
 import { KEEP, nearKeep, pushClear } from '../clear'
 import { PAGE } from '../layout'
 import { SOLID } from '../../boss/tune'
-import { ARROW, FINISH, arrowHalts, byFinish, nearArrow, offArrow } from './arrow'
+import { ARROW, FINISH, arrowHalts, arrowPasses, byFinish, nearArrow, offArrow } from './arrow'
 
 export const fps = SCENE.fps
 const HOME = { x: 960, y: 548 } as const
@@ -21,8 +21,10 @@ export const WOUND = {
   ride: 1,
   // crater: how deep a blown hole is for its radius, the seconds its floor takes to cool, what stays lit for good, the sides of its bowl and its rings.
   crater: { deep: 0.62, cool: 3, kept: 0.36, sides: 30, rings: [1, 0.86, 0.66, 0.42, 0.2, 0], fall: [0, 0.34, 0.66, 0.88, 1, 1], lobes: [0.12, 0.13, 0.1, 0.07], long: [1.05, 1.3] },
-  // pit: the same for one shot of a strafing gun: long in the gun's line, shallow, soon cold.
-  pit: { deep: 0.5, cool: 0.9, kept: 0.1, sides: 16, lobes: [0.2, 0.12, 0.12, 0.06], long: [1.25, 1.6], grow: 0.62 },
+  // pit: the same for one shot of a strafing gun: long in the gun's line, shallow, soon cold. grow: its radius for the list's; soot: how far its soot reaches for a crater's.
+  // Beside a place the arrow rests at (`off` px past his clear ground), or where he passes within `pass` px of its middle at any later frame, a pit keeps the smaller size and soot it had (near):
+  // the hole does not come nearer to him than it was.
+  pit: { deep: 0.5, cool: 0.9, kept: 0.1, sides: 16, lobes: [0.2, 0.12, 0.12, 0.06], long: [1.25, 1.6], grow: 0.95, soot: 0.85, off: 40, pass: 80, near: 0.62 },
   // wedge: the pieces of floor a blast lifts round its rim: how many, how long for the radius, how thick, how far tipped (radians), the seconds they take to come up.
   // hop: how high a plate jumps as the shock wall lifts it, in heights of that wall; hopLong: seconds.
   wedge: { count: [5, 8], long: [0.7, 1.15], thick: [8, 14], tip: [0.22, 0.75], rise: 0.09, pit: [3, 5], hop: 0.9, hopLong: 0.2, finish: 0 },
@@ -43,7 +45,7 @@ export const WOUND = {
   // slam: the ring cracks through the slabs: first radius, step, count, px a frame the ring runs, widths, cooling, what stays lit.
   // fissure: a wide crack is a cut through the floor. From what width it opens, px; how its width changes along it; how deep it is for its half width; its broken lip, px; the soot at its edge, px; its glow.
   fissure: { open: 6, vary: [0.6, 1.45], deep: 1.7, lip: [2.5, 7], gaps: 0.3, soot: 7, glow: 16 },
-  slam: { first: 140, step: 150, rings: 3, speed: 46, wide: 24, ringWide: 10, glow: 8, cool: 0.6, kept: 0.34, gap: 0.3, edge: 10, rays: 9, root: [55, 95], ray: [420, 900], forks: 2, taper: 0.55, hot: 0.2, plate: { every: [70, 150], least: 9, long: [30, 62], wide: [44, 96], thick: [10, 17] }, thrown: { count: 40, far: [110, 640], size: [8, 26] }, stains: 16, stain: [70, 170], stainFar: [60, 470], stainDark: 0.5, dust: 12, dustSize: [110, 190], dustFar: [140, 420], near: { chips: 40, far: [68, 260], size: [3, 12], hair: 7, hairFrom: [70, 110], hairLong: [110, 280], hairWide: 3.2 }, front: { plates: 5, tries: 40, far: [100, 175], long: [42, 64], wide: [60, 98], thick: [12, 17], tip: [0.16, 0.36], apart: 82, fan: 3.1416 } }
+  slam: { first: 140, step: 150, rings: 3, speed: 46, wide: 24, ringWide: 10, glow: 8, cool: 0.6, kept: 0.34, gap: 0.3, edge: 10, rays: 9, root: [55, 95], ray: [420, 900], forks: 2, taper: 0.55, hot: 0.2, plate: { every: [70, 150], least: 9, long: [30, 62], wide: [44, 96], thick: [10, 17] }, thrown: { count: 40, far: [110, 640], size: [8, 26] }, stains: 16, stain: [70, 170], stainFar: [60, 470], stainDark: 0.5, dust: 12, dustSize: [110, 190], dustFar: [140, 420], near: { chips: 26, far: [68, 260], size: [6, 19], hair: 7, hairFrom: [70, 110], hairLong: [110, 280], hairWide: 3.2 }, front: { plates: 5, tries: 40, far: [100, 175], long: [42, 64], wide: [60, 98], thick: [12, 17], tip: [0.16, 0.36], apart: 82, fan: 3.1416 } }
 } as const
 
 const h = (a: number, b: number, c: number): number => hash01(a, b, c)
@@ -70,6 +72,8 @@ export interface Hole {
   cool: number
   kept: number
   slab: number
+  // a strafing gun's pit beside a place the arrow rests at or passes: it stays small
+  close?: boolean
 }
 
 const N = [1, 2, 3, 5] as const
@@ -103,10 +107,11 @@ function holeOf(b: FilmBreak): Hole {
   const dir = Math.atan2(-(b.y - b.fromY), b.x - b.fromX) + (kind === 'pit' ? 0 : 0.5 * (h(s, 1, 301) - 0.5))
   const amp: Hole['amp'] = [law.lobes[0] * (0.4 + 0.6 * h(s, 2, 301)), law.lobes[1] * (0.3 + 0.7 * h(s, 3, 301)), law.lobes[2] * (0.2 + 0.8 * h(s, 4, 301)), law.lobes[3] * (0.3 + 0.7 * h(s, 5, 301))]
   const phase: Hole['phase'] = [0.6 * (h(s, 6, 301) - 0.5), 6.283 * h(s, 7, 301), 6.283 * h(s, 8, 301), 6.283 * h(s, 9, 301)]
-  const r = b.r > 0 ? b.r * (shot ? WOUND.pit.grow : 0.85 + 0.3 * h(s, 10, 301)) : 40
+  const close = shot && (nearArrow(b.x, b.y, b.frame, WOUND.pit.off) || arrowPasses(b.x, b.y, b.frame, WOUND.pit.pass))
+  const r = b.r > 0 ? b.r * (shot ? (close ? WOUND.pit.near : WOUND.pit.grow) : 0.85 + 0.3 * h(s, 10, 301)) : 40
   return {
     id: b.id, kind, born: b.frame, x: lx(b.x), y: ly(b.y), r, deep: r * law.deep * (0.8 + 0.4 * h(s, 11, 301)), dir,
-    long: kind === 'slam' ? 1 : span(law.long, h(s, 12, 301)), amp, phase, cool: law.cool * (0.7 + 0.6 * h(s, 13, 301)), kept: law.kept * (0.6 + 0.8 * h(s, 14, 301)), slab: slabOf(b.x, b.y)
+    long: kind === 'slam' ? 1 : span(law.long, h(s, 12, 301)), amp, phase, cool: law.cool * (0.7 + 0.6 * h(s, 13, 301)), kept: law.kept * (0.6 + 0.8 * h(s, 14, 301)), slab: slabOf(b.x, b.y), ...(close ? { close } : {})
   }
 }
 
@@ -124,7 +129,8 @@ export const HOLES: readonly Hole[] = (() => {
 // A piece of floor lifted at a hole's rim: where its low outer end lies, the way it points (outward), its three sizes and how far it is tipped up.
 // from: the film frame it lifts at, where that is not the frame its hole opens (the slam's plates lift as the shock wall reaches them).
 // gone: the film frame from which the plate is no longer there (the cut's lip slabs behind the arrow's last walk).
-export interface Wedge { gone?: number; hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number; cold?: boolean; from?: number; life?: readonly number[]; seed?: number }
+// lip: a large slab of the cut's lips (furrow.ts, FURROW.lift), which the Builder allowed inside the button's kept ground (8:09 PM MT): the button's sweep does not take it; its own test holds its limits.
+export interface Wedge { lip?: boolean; gone?: number; hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number; cold?: boolean; from?: number; life?: readonly number[]; seed?: number }
 export function wedgesOf(o: Hole, n: number): Wedge[] {
   const big = o.kind !== 'pit'
   const count = Math.round(span(big ? WOUND.wedge.count : WOUND.wedge.pit, h(o.id, 20, 302)))
@@ -165,7 +171,8 @@ function rest(px: number, py: number, salt: number, born: number): { x: number; 
   return at
 }
 // A thrown piece: where it starts, where it comes to rest and stays, its size, the seconds it is in the air and how high it goes.
-export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number; glass?: boolean; gone?: number; streak?: number; plate?: boolean }
+// chunk: a small block broken out of the floor, drawn in the floor's own stuff with a pale top and dark broken sides, lying on its flat side (not a tumbled stone).
+export interface Lump { hole: number; born: number; x0: number; y0: number; x: number; y: number; size: number; flat: number; air: number; high: number; spin: number; turn: number; pale: number; slab: number; glass?: boolean; gone?: number; streak?: number; plate?: boolean; chunk?: boolean }
 export function rubbleOf(o: Hole, n: number): Lump[] {
   const big = o.kind !== 'pit'
   const R = WOUND.rubble
@@ -381,7 +388,8 @@ export function gapUnder(w: Wedge): Crack {
   const pts = [-0.6, -0.34, 0.34, 0.6].map((k, i) => ({ x: cx - uy * w.wide * k, y: cy + ux * w.wide * k, w: i === 0 || i === 3 ? 3 : w.long * 0.8 }))
   return { pts, born: HOLES[w.hole]!.born, hot: 0, cool: 1, kept: 0, glow: 0 }
 }
-// Chips of floor the slam throws down round the arrow: small, many, close; they stay.
+// Chips of floor the slam throws down round the arrow: small, close; they stay.
+// (The Builder, 12:32 AM MT, December 1: as tumbled dark stones they read as paper cutouts through the low lens at 8400 to 8500. Fewer, larger, each a small thick block of the floor with a lit top and dark sides.)
 export function slamNear(hole: number): Lump[] {
   const at = slamHalt()
   if (!at) return []
@@ -390,7 +398,7 @@ export function slamNear(hole: number): Lump[] {
     const a = 6.283 * h(j, 1, 372), far = span(N.far, h(j, 2, 372) ** 1.6)
     const { x: px, y: py } = rest(at.x + Math.cos(a) * far + PAGE.w / 2, PAGE.h / 2 - (at.y + Math.sin(a) * far), j, SLAM_AT.frame)
     const toward = Math.atan2(at.y - SLAM_AT.y, at.x - SLAM_AT.x)
-    return { hole, born: SLAM_AT.frame + Math.round(6 * h(j, 8, 372)), x0: SLAM_AT.x + Math.cos(toward) * 90, y0: SLAM_AT.y + Math.sin(toward) * 90, x: lx(px), y: ly(py), size: span(N.size, h(j, 3, 372) ** 1.8), flat: 0.4 + 0.5 * h(j, 4, 372), air: span(R.air, h(j, 5, 372)) * 1.2, high: span(R.high, h(j, 6, 372)) * 0.8, spin: 5 + 14 * h(j, 7, 372), turn: 6.283 * h(j, 9, 372), pale: h(j, 10, 372), slab: slabOf(px, py) }
+    return { hole, born: SLAM_AT.frame + Math.round(6 * h(j, 8, 372)), x0: SLAM_AT.x + Math.cos(toward) * 90, y0: SLAM_AT.y + Math.sin(toward) * 90, x: lx(px), y: ly(py), size: span(N.size, h(j, 3, 372) ** 1.8), flat: 0.4 + 0.5 * h(j, 4, 372), air: span(R.air, h(j, 5, 372)) * 1.2, high: span(R.high, h(j, 6, 372)) * 0.8, spin: 5 + 14 * h(j, 7, 372), turn: 6.283 * h(j, 9, 372), pale: h(j, 10, 372), slab: slabOf(px, py), chunk: true }
   })
 }
 // What the slam throws: pieces all round the feet that stay where they fall.
@@ -435,6 +443,7 @@ export function trench(): Station[] {
   })
 }
 // What the beam throws out of its cut: one piece a step, to one side or the other, that stays where it falls.
+// (The chips are small blocks of the floor, as the slam's are; the slag stays a dark lump.)
 export function trenchRubble(line: readonly Station[]): Lump[] {
   const T = WOUND.trench, R = WOUND.rubble
   return line.map((s, i) => {
@@ -446,7 +455,7 @@ export function trenchRubble(line: readonly Station[]): Lump[] {
     const along = 30 * (h(i, 3, 350) - 0.5)
     const at = rest(s.x + side * s.nx * far - s.ny * along + PAGE.w / 2, PAGE.h / 2 - (s.y + side * s.ny * far + s.nx * along), i, s.born)
     const x = lx(at.x), y = ly(at.y)
-    return { hole: -1, born: s.born, x0: s.x, y0: s.y, x, y, size: slag ? span(T.slag.size, h(i, 4, 350)) : span(T.chip, h(i, 4, 350) ** 1.8), flat: slag ? 0.6 + 0.35 * h(i, 5, 350) : 0.45 + 0.5 * h(i, 5, 350), air: span(R.air, u), high: span(R.high, h(i, 6, 350)) * 0.4, spin: 4 + 14 * h(i, 7, 350), turn: 6.283 * h(i, 8, 350), pale: slag ? 0.12 * h(i, 9, 350) : h(i, 9, 350), slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y)}
+    return { hole: -1, born: s.born, x0: s.x, y0: s.y, x, y, size: slag ? span(T.slag.size, h(i, 4, 350)) : span(T.chip, h(i, 4, 350) ** 1.8), flat: slag ? 0.6 + 0.35 * h(i, 5, 350) : 0.45 + 0.5 * h(i, 5, 350), air: span(R.air, u), high: span(R.high, h(i, 6, 350)) * 0.4, spin: 4 + 14 * h(i, 7, 350), turn: 6.283 * h(i, 8, 350), pale: slag ? 0.12 * h(i, 9, 350) : h(i, 9, 350), slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y), ...(slag ? {} : { chunk: true }) }
   })
 }
 // The glass on the furrow's lips (the Builder, 10:30 AM MT, on the approved picture: LARGE there, pieces a fifth of the trench's width and more, pale green, with a bright edge). Flat pieces of pane, lying; `size` is the length.

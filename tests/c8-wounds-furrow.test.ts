@@ -4,12 +4,12 @@ import { finishBeamAt } from '../src/boss/film/beam'
 import { BREAKS, CUE } from '../src/boss/film/cues'
 import { PAGE } from '../src/arena/layout'
 import { KEEP } from '../src/arena/clear'
-import { FINISH, LOW_LENS, WORDS, arrowHalts, finishPlace, finishSights, nearArrow, offWords, wordPlaces } from '../src/arena/wounds/arrow'
+import { FINISH, LOW_LENS, WORDS, arrowHalts, byFinish, finishPlace, finishSightOver, finishSights, nearArrow, offWords, wordPlaces } from '../src/arena/wounds/arrow'
 import { HOLES, rubbleOf, slamPlates, slamRubble, wedgesOf } from '../src/arena/wounds/plan'
 import { furrowCrumbs } from '../src/arena/wounds/furrow'
 import { makeLayout } from '../src/pages/step4/layout'
-import { lipMayStand, offButton, walkLine } from '../src/arena/clear'
-import { FURROW, behindWalk, frontAt, tornAt, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowNear, furrowPlates, furrowPuffs, furrowScorch, furrowUnder, furrowFar, furrowGrit, furrowSlag, furrowStream, furrowWake, joined, lensBehind, lipAt, sweptAt } from '../src/arena/wounds/furrow'
+import { LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../src/arena/clear'
+import { FURROW, behindWalk, frontAt, tornAt, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowLiftRubble, furrowLifts, furrowNear, offBarrel, onCut, furrowPlates, furrowPuffs, furrowScorch, furrowUnder, furrowFar, furrowGrit, furrowSlag, furrowStream, furrowWake, joined, lensBehind, lipAt, sweptAt } from '../src/arena/wounds/furrow'
 
 const page = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x + PAGE.w / 2, y: PAGE.h / 2 - p.y })
 
@@ -148,7 +148,8 @@ describe('the furrow of the finishing blast', () => {
 
   it('throws a wake of slabs up and out from both lips as the head passes', () => {
     const wake = furrowWake(), line = furrow()
-    expect(wake.length).toBeGreaterThanOrEqual(line.length)
+    // (The Builder, 12:47 AM MT: far fewer loose pieces elsewhere in the frame. Before it one for every step of the cut and more; now one for every second step.)
+    expect(wake.length).toBeGreaterThanOrEqual(line.length / 2)
     let left = 0, right = 0
     for (const l of wake) {
       let near = line[0]!
@@ -190,6 +191,40 @@ describe('the furrow of the finishing blast', () => {
       expect(up.length, `plates in the air at ${f}`).toBeGreaterThanOrEqual(6)
       for (const l of up) { expect(along(l)).toBeLessThanOrEqual(frontAt(f) + 60); expect(along(l)).toBeGreaterThanOrEqual(frontAt(f) - reach) }
     }
+  })
+
+  it('lifts two or three large slabs ahead of the beam\'s head and rolls a low wake of dust out from both lips behind the tearing front', () => {
+    // (The Builder, 7:49 PM MT.) No size or place is written here: read from FURROW.herald and FURROW.wakeDust.
+    const H = FURROW.herald, far = furrowFar()
+    const heralds = furrowBow().filter((l) => l.size >= H.size[0])
+    expect(heralds.length).toBeGreaterThanOrEqual(2)
+    expect(heralds.length).toBeLessThanOrEqual(H.ahead.length)
+    for (const l of heralds) {
+      let near = far[0]!
+      for (const r of far) if (Math.hypot(l.x0 - r.x, l.y0 - r.y) < Math.hypot(l.x0 - near.x, l.y0 - near.y)) near = r
+      // Up before the head's light is there, never before the fire; larger than any slab of the wake; a plate with a dark underside, not a chip; at rest off the cut.
+      expect(l.born).toBeLessThan(near.born)
+      expect(l.born).toBeGreaterThanOrEqual(CUE.FIRE)
+      expect(l.size).toBeGreaterThan(Math.max(...FURROW.wake.sizes.map((z) => z[1])))
+      expect(l.plate).toBe(true)
+      expect(l.flat).toBeLessThan(0.25)
+      expect(l.air * 60).toBeGreaterThanOrEqual(30)
+    }
+    const W = FURROW.wakeDust
+    const low = furrowPuffs().map((p) => p.puff).filter((p) => !p.smoke && p.z === W.low && far.some((r) => tornAt(r) + 1 === p.born))
+    expect(low.length).toBeGreaterThanOrEqual(Math.floor(far.length / W.every))
+    let left = 0, right = 0
+    for (const p of low) {
+      let near = far[0]!
+      for (const r of far) if (Math.hypot(p.x - r.x, p.y - r.y) < Math.hypot(p.x - near.x, p.y - near.y)) near = r
+      // Behind the front, not ahead of it; rolling outward from its own lip.
+      expect(p.born).toBeGreaterThan(tornAt(near) - 1)
+      const side = (p.x - near.x) * near.nx + (p.y - near.y) * near.ny
+      expect(Math.sign(p.wx * near.nx + p.wy * near.ny)).toBe(Math.sign(side))
+      if (side < 0) left++; else right++
+    }
+    expect(left).toBeGreaterThan(0)
+    expect(right).toBeGreaterThan(0)
   })
 
   it('has no slab of the lips behind the walking arrow and lays nothing on the words: north of his walk within rim.head px of it each is gone with the beam\'s last burst, standing or lying, and no plate or piece lies on "Click to submit"', () => {
@@ -241,7 +276,8 @@ describe('the furrow of the finishing blast', () => {
     }
     // Nothing thrown that stays comes to rest on it: the pieces of every crater and of the slam, and all the cut throws.
     const thrown = [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowStream(), ...furrowGrit(), ...furrowBurstLumps(), ...furrowSlag(), ...furrowCrumbs(), ...furrowGlass(), ...HOLES.flatMap((o, n) => rubbleOf(o, n)), ...(foot >= 0 ? slamRubble(foot) : [])]
-    expect(thrown.length).toBeGreaterThan(1500)
+    // (How many there are to try: over 1500 before the Builder's ruling of 12:47 AM MT, far fewer loose pieces; over 1200 since.)
+    expect(thrown.length).toBeGreaterThan(1200)
     for (const l of thrown) {
       if ((l.gone ?? Infinity) <= CUE.DOWN) continue
       const q = page(l)
@@ -375,7 +411,8 @@ describe('the furrow of the finishing blast', () => {
     expect(at(end)).toBeCloseTo(top.deep * top.k, 3)
     for (let f = top.born; f < end; f++) expect(at(f + 1)).toBeGreaterThanOrEqual(at(f))
     // The stream: slabs in the air at every frame of the beam, from both stretches; each is taken inside the beam while it burns and none comes to rest.
-    expect(stream.length).toBeGreaterThan(150)
+    // (Over 150 before the Builder's ruling of 12:47 AM MT, far fewer loose pieces: two every three frames since, and still some in the air at every frame, as the lines below hold.)
+    expect(stream.length).toBeGreaterThan(80)
     for (const l of stream) {
       expect(l.gone).toBe(l.born + Math.ceil(l.air * 60))
       expect(l.gone!).toBeLessThanOrEqual(end)
@@ -420,4 +457,223 @@ describe('the furrow of the finishing blast', () => {
     }
   })
 
+  it('tears large slabs of the floor up along both lips outside the beam\'s light: mixed sizes and tilts, tipping with the head and at the last three breaks, staying, and inside every limit of the button, the walk, the words, the barrel and the arrow\'s sight', () => {
+    // (The Builder, 8:09 PM MT: yes to lip slabs hinged outside the light of the beam; sizes mixed 90 to 180 px, uneven gaps and tilts, no even row; the tipping travels with the head; a further stretch is torn up
+    // at each of the last three breaks; 91 px or more from the outline of the button, nothing on the walk or the words, the near lip no higher than the lower third of the beam from the low side lens.)
+    const L = FURROW.lift, lifts = furrowLifts()
+    expect(lifts.length).toBeGreaterThanOrEqual(12)
+    expect(L.wide[0]).toBeGreaterThanOrEqual(90)
+    expect(L.wide[1]).toBeLessThanOrEqual(180)
+    expect(L.button).toBeGreaterThanOrEqual(91)
+    expect(L.words).toBeGreaterThanOrEqual(20)
+    // The lower third of the beam: its light stands twice its half width over the floor at most.
+    const beam = finishBeamAt(CUE.FIRE + 12)!
+    expect(L.nearHigh).toBeLessThanOrEqual((2 * beam.radius) / 3)
+    // The barrel's lying box, as the Builder gave it.
+    expect(L.barrel).toEqual({ x: 1260, y: 400, yaw: -0.35, long: 220, half: 30 })
+    const all = [...furrow(), ...furrowUnder()], far = furrowFar()
+    const buttonD = (furrowUnder()[0]!.d + furrowUnder()[furrowUnder().length - 1]!.d) / 2
+    const lastThree = BREAKS.slice(-3)
+    const atBreak = [0, 0, 0]
+    let north = 0, south = 0, withHead = 0
+    const wides: number[] = [], tips: number[] = [], turns: number[] = []
+    for (const w of lifts) {
+      expect(w.lip).toBe(true)
+      wides.push(w.wide); tips.push(w.tip)
+      expect(w.wide).toBeGreaterThanOrEqual(L.wide[0])
+      expect(w.wide).toBeLessThanOrEqual(L.wide[1])
+      const c = Math.cos(w.out), sn = Math.sin(w.out), flat = w.long * Math.cos(w.tip), high = w.long * Math.sin(w.tip)
+      // The step of the channel next to its raised edge, and how far from the beam's line that edge lies: outside the light.
+      // (Each is turned a little about its own middle: the raised edge is measured at its middle and at both its corners, as turned.)
+      const c2 = Math.cos(w.out + w.turn), s2 = Math.sin(w.out + w.turn), cx = w.x - c * flat / 2, cy = w.y - sn * flat / 2
+      const ex = w.x - c * flat, ey = w.y - sn * flat
+      let near = all[0]!
+      for (const s of all) if (Math.hypot(s.x - ex, s.y - ey) < Math.hypot(near.x - ex, near.y - ey)) near = s
+      const off = (ex - near.x) * near.nx + (ey - near.y) * near.ny
+      for (const v of [-0.5, 0, 0.5]) {
+        const qx = cx - c2 * flat / 2 - s2 * w.wide * v, qy = cy - s2 * flat / 2 + c2 * w.wide * v
+        let by = all[0]!
+        for (const s of all) if (Math.hypot(s.x - qx, s.y - qy) < Math.hypot(by.x - qx, by.y - qy)) by = s
+        expect(Math.abs((qx - by.x) * by.nx + (qy - by.y) * by.ny), `slab ${w.seed}: its raised edge at ${v} from the beam's line`).toBeGreaterThanOrEqual(Math.max(beam.radius, beam.half) + 12)
+      }
+      turns.push(w.turn)
+      if (off * near.ny > 0) { north++; expect(high, `slab ${w.seed} on the lip toward the low lens`).toBeLessThanOrEqual(L.nearHigh + 1e-6) } else south++
+      // When it tips: with the head, or at one of the last three breaks.
+      expect(w.from!).toBeGreaterThanOrEqual(CUE.FIRE)
+      const k = lastThree.findIndex((b) => w.from! >= b && w.from! <= b + L.outer.late)
+      if (k >= 0) atBreak[k]!++
+      else { withHead++; expect(Math.abs(w.from! - near.born), `slab ${w.seed} tips as the head passes`).toBeLessThanOrEqual(L.late + 2); expect(near.d).toBeGreaterThanOrEqual(buttonD - L.hands - L.wide[1] / 2) }
+      // Its footprint on the page, as turned: nine places from the raised edge to the hinge.
+      const mx = w.x - c * flat / 2 + PAGE.w / 2, my = PAGE.h / 2 - (w.y - sn * flat / 2), half = Math.hypot(flat, w.wide) / 2
+      for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) {
+        const px = cx + c2 * flat * u - s2 * w.wide * v + PAGE.w / 2, py = PAGE.h / 2 - (cy + s2 * flat * u + c2 * w.wide * v)
+        const where = `slab ${w.seed} at ${px.toFixed(0)},${py.toFixed(0)}`
+        expect(px, where).toBeGreaterThan(0); expect(px, where).toBeLessThan(PAGE.w)
+        expect(py, where).toBeGreaterThan(0); expect(py, where).toBeLessThan(PAGE.h)
+        expect(offButton(px, py), where).toBeGreaterThanOrEqual(91)
+        expect(offWalk(px, py), where).toBeGreaterThanOrEqual(LIP.walk / 2)
+        expect(offWords(px, py), where).toBeGreaterThanOrEqual(20)
+        expect(byFinish(px, py), where).toBe(false)
+        // Under every line of sight from the finish's low lens to the arrow's feet.
+        expect(high, where).toBeLessThanOrEqual(finishSightOver(px, py, 0, w.from!))
+        // Not under the barrel.
+        const t = Math.max(-220, Math.min(220, (px - 1260) * Math.cos(-0.35) + (py - 400) * Math.sin(-0.35)))
+        expect(Math.hypot(px - 1260 - Math.cos(-0.35) * t, py - 400 - Math.sin(-0.35) * t), where).toBeGreaterThanOrEqual(30)
+      }
+      // Inside the button's kept ground no higher than the arena helper's lip.
+      if (nearKeep(mx, my).d < KEEP.clear + half) expect(high, `slab ${w.seed} in the kept ground`).toBeLessThanOrEqual(LIP.high)
+      // It stays; only north of the arrow's walk it is taken by the beam's last burst, having stood a while.
+      if (behindWalk(mx, my, half)) { expect(w.gone, `slab ${w.seed} behind the walk`).toBeLessThanOrEqual(CUE.GONE); expect(w.gone! - w.from!).toBeGreaterThanOrEqual(L.shown) }
+      else expect(w.gone).toBeUndefined()
+    }
+    expect(north).toBeGreaterThanOrEqual(3)
+    expect(south).toBeGreaterThanOrEqual(6)
+    expect(withHead).toBeGreaterThanOrEqual(3)
+    for (const n of atBreak) expect(n).toBeGreaterThanOrEqual(2)
+    // Mixed, not an even row: the sizes and the tilts spread.
+    expect(Math.max(...wides) - Math.min(...wides)).toBeGreaterThanOrEqual(50)
+    expect(Math.max(...tips) - Math.min(...tips)).toBeGreaterThanOrEqual(0.2)
+    // and they do not stand square to the cut: turned either way, by a quarter of a radian between the most turned.
+    expect(Math.max(...turns) - Math.min(...turns)).toBeGreaterThanOrEqual(0.25)
+    expect(Math.min(...turns)).toBeLessThan(0)
+    expect(Math.max(...turns)).toBeGreaterThan(0)
+    expect(far.length).toBeGreaterThan(0)
+  })
+
+  it('lays rubble at the feet of the torn-up slabs: three sizes, the large few, under the raised edge and at the ends, off the cut, the button, the walk, the words, the barrel and the arrow', () => {
+    // (The Builder, 8:09 PM MT: large tilted lip slabs with rubble at their feet.)
+    const lifts = furrowLifts(), rubble = furrowLiftRubble(), R = FURROW.lift.rubble, L = FURROW.lift
+    expect(rubble.length).toBeGreaterThanOrEqual(lifts.length * 3)
+    expect(rubble.length).toBeLessThanOrEqual(lifts.length * R.each[1])
+    const sizes = rubble.map((l) => l.size)
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(R.size[0])
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(R.size[1])
+    // Three sizes, not a cloud of splinters: small, middle and large all there, the large the fewest.
+    const third = (R.size[1] - R.size[0]) / 3
+    const small = sizes.filter((v) => v < R.size[0] + third).length, large = sizes.filter((v) => v >= R.size[1] - third).length, middle = sizes.length - small - large
+    expect(large).toBeGreaterThanOrEqual(3)
+    expect(middle).toBeGreaterThanOrEqual(large)
+    expect(small).toBeGreaterThanOrEqual(middle)
+    let fed = 0
+    for (const w of lifts) {
+      const flat = w.long * Math.cos(w.tip), near = rubble.filter((l) => Math.hypot(l.x - (w.x - Math.cos(w.out) * flat / 2), l.y - (w.y - Math.sin(w.out) * flat / 2)) < Math.hypot(flat, w.wide) / 2 + R.out[1] + R.beside[1] + R.size[1])
+      if (near.length >= 2) fed++
+    }
+    // Nearly every slab has its own (a few stand where nothing else may lie).
+    expect(fed).toBeGreaterThanOrEqual(Math.ceil(lifts.length * 0.75))
+    for (const l of rubble) {
+      const px = l.x + PAGE.w / 2, py = PAGE.h / 2 - l.y, half = l.size / 2, tag = `rubble at ${Math.round(px)}, ${Math.round(py)}`
+      // Each belongs to a slab: it falls after that slab starts to tip and lies beside it.
+      const own = lifts.filter((w) => Math.hypot(l.x0 - w.x, l.y0 - w.y) < w.long && l.born > (w.from ?? 0))
+      expect(own.length, tag).toBeGreaterThan(0)
+      expect(onCut(l.x, l.y, half), tag).toBe(false)
+      expect(offButton(px, py), tag).toBeGreaterThanOrEqual(L.button + half)
+      expect(offWalk(px, py), tag).toBeGreaterThanOrEqual(LIP.walk / 2 + half)
+      expect(offWords(px, py), tag).toBeGreaterThanOrEqual(L.words + half)
+      expect(offBarrel(px, py), tag).toBeGreaterThanOrEqual(half)
+      expect(nearArrow(px, py, l.born, half), tag).toBe(false)
+      expect(byFinish(px, py, half), tag).toBe(false)
+      // (The Builder, 5:41 PM MT: nothing lies across the walking arrow.)
+      if (behindWalk(px, py, half)) expect(l.gone ?? Infinity, tag).toBeLessThanOrEqual(BREAKS[BREAKS.length - 1]! + 6)
+      // It goes when its slab goes.
+      for (const w of own) if (w.gone !== undefined && own.length === 1) expect(l.gone, tag).toBe(w.gone)
+    }
+  })
+
+  it('covers neither the arrow nor the ball of light in his hands while a lens stands behind him (9838 to 9870): no piece, plate, slab or smoke of the cut flies or stands between that lens and them', () => {
+    // (The Builder, 1:28 PM MT, limit c: in the view from behind at 9838 to 9870 nothing of yours covers the hands, the ball of light or the arrow.)
+    // The film's low lenses over the Builder's frames, 9838 to 9870. In this film the lens stands behind him until 9862 (on the hands' side of the beam's root); from 9865 it stands north of the cut and looks across it.
+    const place = finishPlace(), beam = finishBeamAt(CUE.FIRE + 12)!
+    const behind = (l: { ex: number; ey: number }): boolean => (l.ex - beam.x) * Math.cos(beam.aim) + (l.ey - beam.y) * Math.sin(beam.aim) < 0
+    const sights = finishSights().filter((l) => l.f >= CUE.FIRE && l.f <= 9870)
+    expect(sights.length).toBeGreaterThanOrEqual(10)
+    expect(sights[0]!.f).toBeLessThanOrEqual(CUE.FIRE + LOW_LENS.every)
+    expect(sights.filter(behind).length).toBeGreaterThanOrEqual(8)
+    expect(sights.filter((l) => !behind(l)).length).toBeGreaterThanOrEqual(1)
+    // Is a thing of this half size at this place of the page between the lens of that frame and the arrow, or between it and the ball of light at the beam's root?
+    // The arrow: anywhere along the sight to where he stands, and round that place. The ball of light: nearer to the lens than its middle and outside the light itself
+    // (the beam's light is `beam.half` wide each side of its root; a piece inside it is in the light, not over it, and one beyond it lies behind it).
+    const between = (l: { ex: number; ey: number }, px: number, py: number, half: number): boolean => {
+      const side = (to: { x: number; y: number }, past: boolean): boolean => {
+        const vx = to.x - l.ex, vy = to.y - l.ey
+        const along = ((px - l.ex) * vx + (py - l.ey) * vy) / Math.max(1e-6, vx * vx + vy * vy)
+        if (!past && along >= 1) return false
+        const t = Math.max(0, Math.min(1, along))
+        return Math.hypot(px - l.ex - vx * t, py - l.ey - vy * t) < LOW_LENS.wide + half
+      }
+      return side(place, true) || (side(beam, false) && Math.hypot(px - beam.x, py - beam.y) > beam.half)
+    }
+    const lumps = [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowStream(), ...furrowGrit(), ...furrowBurstLumps(), ...furrowSlag(), ...furrowCrumbs(), ...furrowLiftRubble()]
+    expect(lumps.length).toBeGreaterThan(500)
+    let seen = 0, low = 0
+    for (const l of sights) {
+      for (const p of lumps) {
+        if (p.born > l.f || (p.gone ?? Infinity) <= l.f) continue
+        seen++
+        const land = p.born + Math.ceil(p.air * 60), k = Math.min(1, (l.f - p.born) / Math.max(1, land - p.born))
+        const px = p.x0 + (p.x - p.x0) * k + PAGE.w / 2, py = PAGE.h / 2 - (p.y0 + (p.y - p.y0) * k)
+        // (In the air it counts whatever its size; at rest only if it stands higher than the finish's low things may.)
+        if (k >= 1 && p.size * Math.max(p.flat, 0.5) <= FINISH.high) continue
+        expect(between(l, px, py, p.size / 2), `piece born ${p.born} at frame ${l.f}, page ${Math.round(px)}, ${Math.round(py)}`).toBe(false)
+      }
+      for (const w of [...furrowPlates(), ...furrowLifts()]) {
+        const from = w.from ?? Infinity
+        if (from > l.f || (w.gone ?? Infinity) <= l.f) continue
+        seen++
+        const flat = w.long * Math.cos(w.tip), high = w.long * Math.sin(w.tip) + w.thick
+        if (high <= FINISH.high) continue
+        const mx = w.x - Math.cos(w.out) * flat / 2 + PAGE.w / 2, my = PAGE.h / 2 - (w.y - Math.sin(w.out) * flat / 2)
+        const tag = `slab ${w.seed} at frame ${l.f}, page ${Math.round(mx)}, ${Math.round(my)}`
+        if (behind(l)) { expect(between(l, mx, my, Math.hypot(flat, w.wide) / 2), tag).toBe(false); continue }
+        // From the lens north of the cut the slabs of the near lip stand in front of the light: each wholly under the line of sight from that lens to the floor under the ball's middle (and, by the test of the rim, under every sight to the arrow's feet).
+        if (!between(l, mx, my, Math.hypot(flat, w.wide) / 2)) continue
+        const vx = beam.x - l.ex, vy = beam.y - l.ey, len = Math.hypot(vx, vy)
+        const before = len - ((mx - l.ex) * vx + (my - l.ey) * vy) / len - flat / 2
+        low++
+        expect(high, tag).toBeLessThanOrEqual(l.ez * before / len)
+      }
+      for (const { puff } of furrowPuffs()) {
+        if (puff.born > l.f) continue
+        seen++
+        expect(between(l, puff.x + PAGE.w / 2, PAGE.h / 2 - puff.y, puff.size / 2), `smoke born ${puff.born} at frame ${l.f}`).toBe(false)
+      }
+    }
+    // (The test looks at something: things of the cut are there in those frames.)
+    expect(seen).toBeGreaterThan(50)
+    expect(low).toBeGreaterThan(0)
+  })
+
+  it('keeps every thrown piece, plate and slab of the cut off the box the boss\'s barrel lies in at the end (the Builder: about 220 px each way along yaw -0.35 from (1260, 400), 30 px each side)', () => {
+    expect(FURROW.lift.barrel).toEqual({ x: 1260, y: 400, yaw: -0.35, long: 220, half: 30 })
+    // (The barrel as the film shows it at 10250, page px: its two ends lie in the box, a place 100 px to its side does not.)
+    expect(offBarrel(1053, 475)).toBeLessThan(0)
+    expect(offBarrel(1467, 325)).toBeLessThan(0)
+    expect(offBarrel(1260, 500)).toBeGreaterThan(60)
+    // Thrown pieces where they come to rest: the whole of each outside the box.
+    const lists = { bow: furrowBow(), wake: furrowWake(), chunks: furrowChunks(), bursts: furrowBurstLumps(), slag: furrowSlag(), rubble: furrowLiftRubble() }
+    let rest = 0, plates = 0
+    for (const [name, lumps] of Object.entries(lists)) for (const p of lumps) {
+      if (p.gone !== undefined) continue
+      rest++
+      if (p.plate) plates++
+      const px = p.x + PAGE.w / 2, py = PAGE.h / 2 - p.y
+      expect(offBarrel(px, py), `${name}: piece of ${p.size.toFixed(0)} px at ${px.toFixed(0)},${py.toFixed(0)}`).toBeGreaterThanOrEqual(p.size / 2)
+    }
+    // (How many there are to try: over 300 at rest and over 150 plates before the Builder's ruling of 12:47 AM MT, far fewer loose pieces; over 250 and over 90 since.)
+    expect(rest).toBeGreaterThan(250)
+    expect(plates).toBeGreaterThan(90)
+    // The plates of the lips and the torn-up slabs: nine places of each footprint, as turned, outside the box.
+    let slabs = 0
+    for (const w of [...furrowPlates(), ...furrowLifts()]) {
+      if (w.gone !== undefined) continue
+      slabs++
+      const c = Math.cos(w.out), sn = Math.sin(w.out), flat = w.long * Math.cos(w.tip)
+      const c2 = Math.cos(w.out + w.turn), s2 = Math.sin(w.out + w.turn), cx = w.x - c * flat / 2, cy = w.y - sn * flat / 2
+      for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) {
+        const px = cx + c2 * flat * u - s2 * w.wide * v + PAGE.w / 2, py = PAGE.h / 2 - (cy + s2 * flat * u + c2 * w.wide * v)
+        expect(offBarrel(px, py), `slab ${w.seed} at ${px.toFixed(0)},${py.toFixed(0)}`).toBeGreaterThanOrEqual(0)
+      }
+    }
+    expect(slabs).toBeGreaterThan(80)
+  })
 })
