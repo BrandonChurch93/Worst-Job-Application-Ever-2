@@ -72,17 +72,20 @@ export const LAVA_DAY = { soot: 0.15, seam: 0.34, bright: 0.92, stain: 0.12, lak
 // seen from the film's low lens): where he is (the room's own measure), within how many px, and how full the channels stand there. The
 // level is the table's wherever that is higher, and everywhere else. Set by the lava at every film frame; w is 0 outside the film.
 export const lavaNear = { value: new THREE.Vector4(0, 0, 1, 0) }
+// The share of the reach within which the higher level is whole; from there it eases to the table's level at the reach (the Builder,
+// 1:02 AM MT Dec 1: the full stretch must not end in a step; the level and the brightness ease over at least two slab lengths).
+export const LAVA_NEAR_WHOLE = 0.12
 // The same rule for a place, as the stuffs have it in LAVA_NEAR_GLSL.
 export function fillNear(x: number, y: number, fill: number): number {
   const n = lavaNear.value
   if (n.w <= fill) return fill
-  const k = Math.min(1, Math.max(0, (n.z - Math.hypot(x - n.x, y - n.y)) / (0.6 * n.z)))
+  const k = Math.min(1, Math.max(0, (n.z - Math.hypot(x - n.x, y - n.y)) / ((1 - LAVA_NEAR_WHOLE) * n.z)))
   return fill + (n.w - fill) * k * k * (3 - 2 * k)
 }
 export const LAVA_NEAR_GLSL = /* glsl */ `
 float lavaFillNear( vec4 nearBy, vec2 at, float fill ) {
   if ( nearBy.w <= fill ) return fill;
-  return mix( fill, nearBy.w, 1.0 - smoothstep( 0.4 * nearBy.z, nearBy.z, length( at - nearBy.xy ) ) );
+  return mix( fill, nearBy.w, 1.0 - smoothstep( ${LAVA_NEAR_WHOLE.toFixed(2)} * nearBy.z, nearBy.z, length( at - nearBy.xy ) ) );
 }
 `
 // The channel beside the arrow lights what stands beside it (the Builder, 12:19 AM MT Dec 1: a warm bounce on the near side of the
@@ -95,7 +98,9 @@ export const lavaBounceK = { value: new THREE.Vector2(0, 0) }
 // still takes; `colour`: the light; `tint`: what it leaves of a bright body's own colour where it falls at full strength (a white body
 // cannot be lit brighter, so it is warmed); `stretch`: how long the stretch of channel is, px; `over`, `wrapOver`: for such a bright body
 // the light is taken from so many px over the lava and wraps this far, so that the top of a body lying flat takes it on its near side.
-export const LAVA_BOUNCE = { reach: 70, wrap: 0.15, over: 30, wrapOver: 0.3, colour: [1, 0.36, 0.06] as readonly number[], tint: [1, 0.56, 0.25] as readonly number[], stretch: 360 } as const
+// `cut`: from the first of these px off the stretch the light thins, and at the second it is none at all: a body that far from the lava is
+// drawn as it was, to the pixel.
+export const LAVA_BOUNCE = { reach: 70, wrap: 0.15, over: 30, wrapOver: 0.3, colour: [1, 0.36, 0.06] as readonly number[], tint: [1, 0.56, 0.25] as readonly number[], stretch: 360, cut: [140, 245] as readonly [number, number] } as const
 // How much of it falls on a point `at` of a face that looks along `nrm` (both in the room's own measure): 0 to about 1.
 // `up`: how far over the lava the light is taken to come from (the hot air over a channel glows too: a body that lies flat beside it
 // takes that on its top); `wrap`: how much of it a face turned sideways to it still takes.
@@ -110,12 +115,12 @@ float lavaBounce( vec3 at, vec3 nrm, float up, float wrap ) {
   float away = length( to );
   // Toward its two ends the stretch gives less, so that it has no end that shows.
   float ends = 1.0 - ( 2.0 * u - 1.0 ) * ( 2.0 * u - 1.0 );
-  return lavaBounceK.x * ends * max( 0.0, wrap + ( 1.0 - wrap ) * dot( nrm, to / max( away, 1e-3 ) ) ) * exp( - max( away - 12.0, 0.0 ) / ${LAVA_BOUNCE.reach.toFixed(1)} );
+  return lavaBounceK.x * ends * max( 0.0, wrap + ( 1.0 - wrap ) * dot( nrm, to / max( away, 1e-3 ) ) ) * exp( - max( away - 12.0, 0.0 ) / ${LAVA_BOUNCE.reach.toFixed(1)} ) * ( 1.0 - smoothstep( ${LAVA_BOUNCE.cut[0].toFixed(1)}, ${LAVA_BOUNCE.cut[1].toFixed(1)}, away ) );
 }
 `
 // For a bright body that is not underlit (the arrow's white enamel): it is warmed where the channel's light falls on it, and takes a
 // little of the light itself. With no film frame `lavaBounceK.x` is 0 and the body is drawn as it was, to the pixel.
-export function bounced<T extends THREE.MeshStandardMaterial>(material: T, strength = 1.35): T {
+export function bounced<T extends THREE.MeshStandardMaterial>(material: T, strength = 1.35, over: number = LAVA_BOUNCE.over, wrap: number = LAVA_BOUNCE.wrapOver): T {
   const before = material.onBeforeCompile
   const key = material.customProgramCacheKey
   const t = LAVA_BOUNCE.tint.map((v) => v.toFixed(3)).join(', '), c = LAVA_BOUNCE.colour.map((v) => (v * 0.35).toFixed(3)).join(', ')
@@ -126,13 +131,13 @@ export function bounced<T extends THREE.MeshStandardMaterial>(material: T, stren
     shader.fragmentShader = LAVA_BOUNCE_GLSL + shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `\tif ( lavaBounceK.x > 0.0 ) {
-\t\tfloat lavaB = min( 1.0, ${strength.toFixed(3)} * lavaBounce( ( wjaViewInverse * vec4( - vViewPosition, 1.0 ) ).xyz, normalize( mat3( wjaViewInverse ) * normal ), ${LAVA_BOUNCE.over.toFixed(1)}, ${LAVA_BOUNCE.wrapOver.toFixed(2)} ) );
+\t\tfloat lavaB = min( 1.0, ${strength.toFixed(3)} * lavaBounce( ( wjaViewInverse * vec4( - vViewPosition, 1.0 ) ).xyz, normalize( mat3( wjaViewInverse ) * normal ), ${over.toFixed(1)}, ${wrap.toFixed(2)} ) );
 \t\toutgoingLight = outgoingLight * mix( vec3( 1.0 ), vec3( ${t} ), lavaB ) + vec3( ${c} ) * lavaB;
 \t}
 #include <opaque_fragment>`
     )
   }
-  material.customProgramCacheKey = () => `${key.call(material)}-lava-bounced-${strength}`
+  material.customProgramCacheKey = () => `${key.call(material)}-lava-bounced-${strength}-${over}-${wrap}`
   return material
 }
 

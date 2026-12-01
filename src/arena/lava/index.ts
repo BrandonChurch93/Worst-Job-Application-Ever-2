@@ -78,9 +78,19 @@ export const LAVA = {
   // the arrow (`glow`). `within`: only while a channel is this near the arrow, page px; `drift`, `period`: it wanders this far along the
   // channel in so many seconds, with the melt.
   bounce: { power: 0.21, reach: 300, within: 320, z: 9, toward: 38, drift: 34, period: 6.5, glow: 1.6 },
-  // The lava beside the arrow (the Builder, 12:19 AM MT Dec 1): within `reach` px of him the channels stand `fill` full from `seconds`
-  // after the slabs crack, wherever the cue table gives less; under 0.82, so that nothing spills before the table's own brim.
-  near: { fill: 0.8, reach: 420, seconds: 0.9 },
+  // The lava beside the arrow (the Builder, 12:19 AM MT Dec 1): close to him the channels stand `fill` full from `seconds` after the
+  // slabs crack, wherever the cue table gives less; under 0.82, so that nothing spills before the table's own brim. It is whole within
+  // LAVA_NEAR_WHOLE of `reach` px of him and eases from there to the table's level at `reach`: over two slab lengths and more (a slab
+  // is about 640 px long), so that the full stretch has no end that shows (the Builder, 1:02 AM MT Dec 1).
+  near: { fill: 0.8, reach: 1500, seconds: 0.9 },
+  // The river (the Builder, 1:02 AM MT Dec 1: not one even bright stripe with smooth banks): where a channel stands nearly full before
+  // the table's own brim, its surface is open melt that runs. `from`: between these levels it comes in. `speed`: how fast its rafts of
+  // crust drift down the channel, px a second; the bright threads of the melt run `threads` times as fast. `raft`: a raft's width and
+  // length, px; `rafts`: how many of the cells carry one, more in a crowd and fewer in a gap; `bits`: the small pieces between them (width, length, share). `shelf`: how wide the still crust at each
+  // bank is, least and most, as shares of the half width. `thread`: how far the fastest of the flow wanders from the middle, the same
+  // share. `melt`: the heat of the melt at the banks and how much hotter it is where it runs fastest; `most`: never hotter than this,
+  // so that none of it goes toward white.
+  river: { from: [0.5, 0.76] as readonly [number, number], speed: 64, threads: 1.7, raft: [8, 19] as readonly [number, number], rafts: 0.42, bits: [3.2, 7.5, 0.2] as readonly [number, number, number], shelf: [0.14, 0.42] as readonly [number, number], thread: 0.42, melt: [0.5, 0.3] as readonly [number, number], most: 0.86 },
   // The light from below: how strong the lava lights from underneath whatever stands in the room, when it is to the
   // brim and the room is dark.
   under: 1,
@@ -808,6 +818,48 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float rim = 1.0 - smoothstep( 0.0, 5.0, inside );
         heat *= 1.0 - 0.94 * rim * full;
         heat *= 0.62 + 0.38 * vFill;
+        // The river: where the channel stands nearly full before the table's own brim its surface is seen, and it runs. Still shelves of
+        // crust at both banks with a ragged edge, the melt between them brightest in its fastest thread, which wanders from bank to bank,
+        // darker and cooler toward the banks, and rafts of dark crust that drift down it, crowded here and few there.
+        float river = smoothstep( ${LAVA.river.from[0].toFixed(2)}, ${LAVA.river.from[1].toFixed(2)}, vFill ) * ( 1.0 - smoothstep( 0.84, 0.96, uFill ) ) * ( 1.0 - uRound ) * ( 1.0 - step( 0.5, uSunk ) ) * ( 1.0 - vSunk ) * step( d, half_ + 1.0 ) * uLava * ( 1.0 - uDay );
+        if ( river > 0.0 ) {
+          float across = vLava.x / half_;
+          float way = vLava.y;
+          float thread = ${LAVA.river.thread.toFixed(2)} * ( 2.0 * lavaNoise( vec2( way * 0.007, vLava.z * 3.1 + 2.0 ) ) - 1.0 );
+          float offT = across - thread;
+          float fast = clamp( 1.0 - 1.15 * offT * offT, 0.0, 1.0 );
+          // The banks: each has its own shelf, wider here and narrower there, its edge broken.
+          float bankSide = step( 0.0, across );
+          float shelf = ${LAVA.river.shelf[0].toFixed(2)} + ${(LAVA.river.shelf[1] - LAVA.river.shelf[0]).toFixed(2)} * lavaFbm( vec2( way * 0.028, 3.0 + 9.0 * bankSide ) );
+          float bankIn = abs( across ) - ( 1.0 - shelf ) + 0.1 * ( lavaNoise( vec2( way * 0.33, 4.0 + 9.0 * bankSide ) ) - 0.5 );
+          float bank = smoothstep( -0.03, 0.05, bankIn );
+          float idB;
+          float gB = lavaPlates( vec2( vLava.x / 5.0, way / 9.0 ) + 17.0, idB );
+          float crackB = 1.0 - smoothstep( 0.03, 0.13, gB );
+          float heatB = 0.03 + 0.05 * idB + 0.3 * crackB * ( 0.35 + 0.65 * breath ) + 0.4 * exp( - max( bankIn, 0.0 ) * half_ / 0.9 );
+          // The rafts ride the stream.
+          float go = way - ${LAVA.river.speed.toFixed(1)} * uTime;
+          float idR;
+          // No two alike: their outlines are pushed about, and a raft is rounded off inside its cell, so that open melt lies between them.
+          vec2 push = vec2( lavaNoise( vec2( go * 0.05, vLava.x * 0.2 ) ), lavaNoise( vec2( go * 0.05 + 7.0, vLava.x * 0.2 + 3.0 ) ) ) - 0.5;
+          float gR = lavaPlates( vec2( vLava.x / ${LAVA.river.raft[0].toFixed(1)}, go / ${LAVA.river.raft[1].toFixed(1)} ) + 0.8 * push, idR ) * ${LAVA.river.raft[0].toFixed(1)};
+          float crowd = lavaNoise( vec2( go * 0.0065, 4.0 ) );
+          float raft = step( 1.0 - ${LAVA.river.rafts.toFixed(2)} - 0.6 * ( crowd - 0.5 ), idR ) * smoothstep( 0.9, 2.1, gR - 1.2 * lavaNoise( vec2( go * 0.21, vLava.x * 0.5 ) ) );
+          float heatR = 0.015 + 0.035 * idR + 0.24 * exp( - max( gR - 2.1, 0.0 ) / 0.55 );
+          // Between them small pieces of crust, duller than black: they have just broken off.
+          float idS;
+          float gS = lavaPlates( vec2( vLava.x / ${LAVA.river.bits[0].toFixed(1)}, ( go + 40.0 ) / ${LAVA.river.bits[1].toFixed(1)} ) - 0.6 * push, idS ) * ${LAVA.river.bits[0].toFixed(1)};
+          float bit = step( 1.0 - ${LAVA.river.bits[2].toFixed(2)} * ( 0.4 + 1.2 * crowd ), idS ) * smoothstep( 0.35, 1.0, gS ) * ( 1.0 - raft );
+          // The melt: threads of brighter and duller melt run along it, faster than the rafts; it swells and sinks slowly along its way.
+          float fil = lavaFbm( vec2( vLava.x * 0.55, ( way - ${(LAVA.river.speed * LAVA.river.threads).toFixed(1)} * uTime ) * 0.034 ) );
+          float swell = lavaNoise( vec2( way * 0.009 - uTime * 0.27, 7.0 ) );
+          float melt = ${LAVA.river.melt[0].toFixed(2)} + ${LAVA.river.melt[1].toFixed(2)} * fast + 0.2 * ( fil - 0.5 ) + 0.12 * ( swell - 0.5 );
+          // It wells up bright along the edge of a raft that it carries.
+          melt += 0.07 * exp( - gR / 1.4 ) * ( 1.0 - raft );
+          melt = mix( melt, 0.1 + 0.12 * idS, bit );
+          float heatV = mix( mix( melt, heatR, raft ), heatB, bank );
+          heat = mix( heat, min( heatV, ${LAVA.river.most.toFixed(2)} ), river );
+        }
         // Before the slabs crack there is no lava: a dull glow from below, deep in the seam.
         heat = mix( ( 0.2 + 0.16 * swirl ) * uGlow * ( 1.0 - 0.8 * smoothstep( 0.0, half_, d ) ), heat, uLava );
         // The roar's shock blows the crust off: what its ring has just passed burns orange to yellow, the cracks brightest, and dies down.

@@ -7,7 +7,7 @@ import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamP
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
 import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
 import { finishBeamAt } from '../src/boss/film/beam'
-import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_WALL, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
+import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_NEAR_WHOLE, LAVA_WALL, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
 import { ROOM_CLEARS, roomDay } from '../src/arena/roomlight'
 import { KEEP, WORDS, nearStand, offWords, wordsBox } from '../src/arena/clear'
 import { SCORCH } from '../src/arena/scorch'
@@ -764,8 +764,9 @@ describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
     // Under the level at which the lava begins to run over its lips (0.82 in the lying stuff), so the spill waits for the table's own brim.
     expect(LAVA.near.fill).toBeLessThan(0.82)
     expect(LAVA.near.fill).toBeGreaterThanOrEqual(0.7)
-    expect(LAVA.near.reach).toBeGreaterThanOrEqual(200)
-    expect(LAVA.near.reach).toBeLessThanOrEqual(600)
+    // (The Builder, 1:02 AM MT Dec 1: it eases over at least two slab lengths; a slab is about 640 px long.)
+    expect(LAVA.near.reach * (1 - LAVA_NEAR_WHOLE)).toBeGreaterThanOrEqual(1280)
+    expect(LAVA.near.reach * LAVA_NEAR_WHOLE).toBeGreaterThanOrEqual(120)
     // The table itself is untouched: the level at its cues.
     expect(lavaAt(CUE.HIT2).fill).toBeCloseTo(0.2, 6)
     expect(lavaAt(CUE.POWERUP).fill).toBeCloseTo(0.34, 6)
@@ -773,7 +774,7 @@ describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
     // The rule for a place: the higher level at him, the table's level away from him, and the table's wherever that is the higher.
     lavaNear.value.set(100, -50, 400, 0.8)
     expect(fillNear(100, -50, 0.2)).toBeCloseTo(0.8, 6)
-    expect(fillNear(100 + 0.39 * 400, -50, 0.2)).toBeCloseTo(0.8, 6)
+    expect(fillNear(100 + (LAVA_NEAR_WHOLE - 0.01) * 400, -50, 0.2)).toBeCloseTo(0.8, 6)
     expect(fillNear(100 + 400, -50, 0.2)).toBeCloseTo(0.2, 6)
     expect(fillNear(100, -50 - 900, 0.2)).toBeCloseTo(0.2, 6)
     expect(fillNear(100, -50, 0.9)).toBe(0.9)
