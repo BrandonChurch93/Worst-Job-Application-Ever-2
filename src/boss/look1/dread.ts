@@ -5,10 +5,11 @@ import { roomDimNow, roomLight, roomLightNow, roomShaftNow } from '../../arena/r
 import { hash01 } from '../../core/random'
 import { barrelAt } from '../film/barrel'
 import { barrelDroopAt } from '../film/top'
-import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, recoilAt, braceAt, dyingAt, fallAt, headingAt, legActAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
+import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, WAVE, linesAt, recoilAt, braceAt, dyingAt, fallAt, headingAt, legActAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { fightPlaceAt } from '../fight/choreo'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
+import { dayBack } from '../film/day'
 import type { BossView } from '../view'
 import type { Model } from './model'
 import { SOLID } from '../tune'
@@ -27,8 +28,8 @@ import { geometryOf, setRun, styleName, styles } from '../../shell/real/type'
 import { words } from '../../shell/words'
 import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
-export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3, dusk: 0.7, deep: [0.9, 0.5], matt: 0.7 } as const
-export const buttonDay = (frame: number, light: number): number => (frame > CUE.GONE ? Math.max(0, 1 - light / roomLight(CUE.GONE)) : 0)
+export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3, dusk: 1, deep: [0.62, 0.1], face: [1, 0.6, 0.1], matt: 0.95 } as const
+export const buttonDay = dayBack
 export function buttonGlow(frame: number, light: number): number {
   if (frame <= CUE.GONE) return TALL.ember * light
   const day = buttonDay(frame, light)
@@ -195,6 +196,10 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const warmCoat = [kit.warm.clearcoat, kit.warm.envMapIntensity, kit.warm.specularIntensity]
   const buttonOwn = kit.button.color.clone().multiplyScalar(TALL.button)
   const buttonEnv = kit.button.envMapIntensity
+  const buttonFace = kit.button.color.clone()
+  const buttonCoat = kit.button.clearcoat
+  const buttonRough = kit.button.roughness
+  const buttonShine = kit.button.specularIntensity
   let word: THREE.Mesh | null = null
   const wordOn = (): THREE.Mesh => {
     if (word) return word
@@ -258,6 +263,10 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       const own = Math.max(tall, buttonGlow(f, roomLightNow())), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
       kit.button.emissive.setRGB(buttonOwn.r * own / (1 + shaft.colour[0] * lift), buttonOwn.g * own * (1 - (1 - TALL.deep[0]) * day) / (1 + shaft.colour[1] * lift), buttonOwn.b * own * (1 - (1 - TALL.deep[1]) * day) / (1 + shaft.colour[2] * lift))
     } else kit.button.emissive.copy(buttonLit)
+    kit.button.color.setRGB(buttonFace.r * (1 - (1 - TALL.face[0]) * day), buttonFace.g * (1 - (1 - TALL.face[1]) * day), buttonFace.b * (1 - (1 - TALL.face[2]) * day))
+    kit.button.clearcoat = buttonCoat * (1 - TALL.matt * day)
+    kit.button.roughness = buttonRough + (1 - buttonRough) * TALL.matt * day
+    kit.button.specularIntensity = buttonShine * (1 - TALL.matt * day)
     kit.button.envMapIntensity = film && p.shown ? buttonEnv * TALL.gloss * (1 - TALL.matt * day) : buttonEnv
     for (const s of seams) s.visible = live
     if (!live) for (const s of scars) s.g.visible = false
@@ -271,7 +280,8 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const act = film ? roarAct(f) : null
     const state = film ? stateAt(Math.floor(f)) : { lit: 1, sputter: 0, eye: 1, sag: 0 }
     const vent = film ? Math.max(act?.slit ?? 0, slamAt(f).lift, state.sputter) : 0
-    armour.pose({ tall, time: view.time, dying: film ? dyingAt(f) : 1, eye: state.eye, glow: (0.45 + 0.55 * roomLightNow()) * (act?.lit ?? 1) * (film ? dyingAt(f) : 1) * state.lit, core: (0.3 + 0.7 * stage) * (act?.lit ?? 1) * state.lit, shed: film ? (f - CUE.DOWN) / fps : -1, part: ROAR.part * vent, gather: Math.max(act?.gather ?? 0, film ? tuckAt(f) : 0), fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, rattle: act ? act.rattle : still, flare: vent, boost: ROAR.flare, sway: film ? [((headingAt(f) ?? 0) - (headingAt(f - 1) ?? 0)) * fps, risen(f) - risen(f - 1)] : rest })
+    const wave = film && WAVE.on ? linesAt(Math.floor(f)) : null
+    armour.pose({ tall, time: view.time, dying: film ? dyingAt(f) : 1, eye: state.eye, glow: (0.45 + 0.55 * roomLightNow()) * (act?.lit ?? 1) * (film ? dyingAt(f) : 1) * (wave ? wave.body : state.lit), lines: wave?.lines, core: (0.3 + 0.7 * stage) * (act?.lit ?? 1) * state.lit, shed: film ? (f - CUE.DOWN) / fps : -1, part: ROAR.part * vent, gather: Math.max(act?.gather ?? 0, film ? tuckAt(f) : 0), fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, rattle: act ? act.rattle : still, flare: vent, boost: ROAR.flare, sway: film ? [((headingAt(f) ?? 0) - (headingAt(f - 1) ?? 0)) * fps, risen(f) - risen(f - 1)] : rest })
     const turned = film && up ? headingAt(f) : null
     if (turned !== null) figure.rotation.z = -turned - p.body.yaw
     if (film) {

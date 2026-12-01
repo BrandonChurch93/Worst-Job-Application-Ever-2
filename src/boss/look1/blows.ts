@@ -35,6 +35,7 @@ export const onFace = (y: number, z: number): boolean => {
   return inside
 }
 
+export const SPARKS = 'blow-sparks'
 export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(frame: number | null, live: boolean, tall: number): void } {
   const dot = soft()
   const puffs = star()
@@ -55,6 +56,7 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
     return mesh
   })
   const sparks = order(new THREE.InstancedMesh(spindle(), new THREE.MeshBasicMaterial({ toneMapped: false }), BLOWN.sparks), 49.1)
+  sparks.name = SPARKS
   sparks.frustumCulled = false
   sparks.visible = false
   object.add(...flashes, sparks)
@@ -140,7 +142,7 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
         const z = b.z + up * b.age - 0.5 * S.pull * b.age * b.age
         const k = 1 - b.age / S.life
         const s = z < 0 ? 0 : (S.size[0] + (S.size[1] - S.size[0]) * hash01(i, b.index, 154)) * (0.4 + 0.6 * k)
-        streak(turn, size, s, -Math.cos(a) * out, -Math.sin(a) * out, up - S.pull * b.age)
+        streak(turn, size, s, -Math.cos(a) * out * S.short, -Math.sin(a) * out * S.short, (up - S.pull * b.age) * S.short)
         at.compose(place.set(b.x - 960 - Math.cos(a) * out * b.age, 540 - b.y - Math.sin(a) * out * b.age, z), turn, size)
         sparks.setMatrixAt(n, at)
         sparks.setColorAt(n, tint.setRGB(BLOWN.cool[0] + (BLOWN.spark[0] - BLOWN.cool[0]) * k, BLOWN.cool[1] + (BLOWN.spark[1] - BLOWN.cool[1]) * k, BLOWN.cool[2] + (BLOWN.spark[2] - BLOWN.cool[2]) * k))
