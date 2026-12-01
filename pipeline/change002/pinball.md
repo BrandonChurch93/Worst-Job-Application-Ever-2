@@ -614,3 +614,9 @@ A true fault among the 19: none found.
 - 6826 to 6900, 75 frames, 4.6 to 10.0: street-low fifth 6826 to 6871, table-save 6872 to 6895, street-low sixth 6896 to 6900.
 - 6951 to 7085, 135 frames, 5.0 to 7.3: street-side 6951 to 7023, follow 7024 to 7085; the ball's middle is out of the frame on 18 of them.
 - Sum 1093 of the 1914 frames with the clear ball. The single frames between neighbours (6270, 6332, 6333, 6630, 6825) are at or just over a tenth.
+
+## R2-51 the slab at the launch by light, pushed (10:38Z)
+- Builder's word after his view of 10:21Z: yes at APRON.light = 0 for the ride view, 5532 to 5612, film only. Owed with the push: one strip of the whole frames 5528 to 5535. No ramp before his word.
+- tests/b-pinball-apron.test.ts, 3 tests: the number is a share between 0 and 1; the film gets `show.apron` on every frame 5532 to 5612 and on none of the 12 before or after; the live site never gets it.
+- Chain: Tests 852 passed, 40 skipped (892) UNIT EXIT 0; TSC EXIT 0; 265 events EVENTS EXIT 0; FRAMES RENDER EXIT 0 12 of 12; live 2cee7d32163faae2 diff 0 LIVE EXIT 0; largest 1.481 px at 36.3125 s ARROW EXIT 0. State compare against d693db6e: 0 of 2520 frames differ, no pin moves.
+- Correction to R2-50, line of 6951 to 7085: on 18 of those frames the ball's disc is wholly out of the frame.

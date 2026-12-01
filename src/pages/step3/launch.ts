@@ -21,3 +21,9 @@ export function chaseShape(since: number): Shape | null {
   if (since < -CHASE.lead || since > CHASE.till + CHASE.reach / CHASE.speed) return null
   return { id: 'show.chase', part: 'table-lights', kind: 'box', x: PLUNGER[0] * BALL, y: PLUNGER[1] * BALL, w: 0, h: 0, z0: 0, z1: 0, tone: 'light', v: [since] }
 }
+
+// The apron at the launch in the film. `light`: the share of the room's light the apron's own paint keeps while the lens rides behind the ball, so that the pale slab in front of the lens stands no brighter than the lane beside it; 1 leaves it as the room lights it.
+export const APRON = { light: 0 }
+
+// The apron's share of light for the table's frame, for as long as the film is in the ride view.
+export const apronShade = (): Shape => ({ id: 'show.apron', part: 'table-lights', kind: 'box', x: PLUNGER[0] * BALL, y: PLUNGER[1] * BALL, w: 0, h: 0, z0: 0, z1: 0, tone: 'light', v: [APRON.light] })

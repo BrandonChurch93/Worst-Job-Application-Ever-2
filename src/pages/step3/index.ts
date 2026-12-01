@@ -24,7 +24,7 @@ import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './va
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
 import { driftAt, keyed, leadAt, moveAt, nearAt, partWay, SAVE_NEAR } from './moves'
-import { chaseShape, launchKick, turned } from './launch'
+import { apronShade, chaseShape, launchKick, turned } from './launch'
 import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
 import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
 import { BURST, burstId } from '../../table/burst'
@@ -1599,6 +1599,7 @@ export function makePage(): PageLogic {
         showOn(out, s.fx, s.t)
         const chase = chaseShape(filmOf(s.t) - filmOf(T.plunger))
         if (chase) out.push(chase)
+        if (shot(sceneOf(s.time)) === 'ride') out.push(apronShade())
         if (s.t >= STORM.from && s.t < X().officeBy + STORM.gone) cupsOn(out, s.fx, s.t, table.bumpers.filter((m) => m.tier === 1))
         const tail = b0 && b0.mode === 'plane' && machine().frenzy > 0 ? trailShape(s.fx, s.t, b0.x, b0.y, px(b0.z) + BALL / 2) : null
         if (tail) out.push(tail)
