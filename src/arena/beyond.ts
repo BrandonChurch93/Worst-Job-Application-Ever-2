@@ -10,6 +10,7 @@ import { studio } from '../post/studio'
 import { rnd } from './change'
 import { ARENA, EYE, PAGE, SEAMS } from './layout'
 import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
+import { CAP_GLSL, capNow, capUniforms } from '../boss/film/cap'
 import { ROOM, roomDimNow, roomLightNow, roomRimNow, roomShaftNow, setRoomStroke } from './roomlight'
 import { breaksBox, standing } from './solids'
 import { clearOfBar } from './lava/bar'
@@ -33,8 +34,8 @@ export const BEYOND = {
   far: { line: [0.0007, 0.55], erupt: { count: 6, wide: 0.045, high: 0.07, glow: 0.5, rise: 8, lasts: 110, at: ['SLAM', 'STAGE2', 'BEAMS3', 'FALL'] } },
   // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, how much smaller the farthest are, how far each is turned at the most (radians), the colour of the ceramic, the light of the lava on their sides and undersides (lit), the share of it in round one (cold) and the frames after STAGE2 over which the rest comes (fire), the dusk's light on their top faces (sky) and the least light any face has, so none is pure black (least), the band at the foot of the picture, as shares of its height, in which the plates thin out and are gone, so none stands as a dark bar across the foot (foot), the bed below. above: a row of the film's shot table whose lens stands at its first frame this high over what it looks at or higher (degrees) is drawn without the plates, so no view from above shows their flat tops past the rim; it is decided for the whole row, so the plates come and go on a cut only.
   skirt: { plates: 210, from: 58, out: 820, sunk: 250, heaved: 0.2, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, small: 0.45, turn: 1.3, colour: [0.74, 0.72, 0.68], lit: [0.13, 0.042, 0.012], cold: 0.25, fire: 60, sky: [0.03, 0.038, 0.055], least: [0.012, 0.014, 0.019], foot: [0.1, 0.22], bed: -270, bedOut: 2600, above: 29 },
-  // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, how much less it reaches in from the top, where the health bar is, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
-  veil: { dark: 0.78, reach: [1.6, 0.72], top: 0.62, colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, bar: [0.5, 0.68], shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
+  // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, how much less it reaches in from the top, where the health bar is, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; face: in the film the Submit button keeps its own colour under the storm, so over its orange cap, read from the boss's own place of it in the picture, this share of the veil (its shade, its flash and its lights alike) is drawn; it comes back to the whole over this many px outward from the cap's edge, the cap is taken with this share of the depth of its side walls, and whatever stands this many px or more in front of the cap's top keeps the whole veil, by the depth of the picture, so nothing in front of the cap goes bright in a shaded scene; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
+  veil: { dark: 0.78, reach: [1.6, 0.72], top: 0.62, colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, bar: [0.5, 0.68], face: [0, 2, 1, 12], shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
   // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark, how wide at the least; how near the hit nothing throws one; how far its light reaches over the page, in half pages; how strong the one stroke of a small hit is; deck: how much of a hit's stroke glows inside the cloud deck. The hits light the deck only: the room, the floor and the shadows answer the strikes of `bolt`.
   flash: { strokes: [[0, 0.05, 1], [0.12, 0.05, 0.7], [0.24, 0.045, 0.45]], light: [0.62, 0.72, 1], gain: 0.3, shadow: 620, dark: 0.86, wide: 34, near: 60, reach: 1.9, small: 0.5, deck: 0.5 },
   // ember, ash: how many, their sizes, how high they go, how long one lives. most: the widest one is drawn, as a share of the picture's height: under 6 px in a picture 1080 high, since a wider ember reads as a flat disc; an ember held to it keeps the square root of its light.
@@ -86,8 +87,8 @@ export const BEYOND = {
   dome2: { colour: [0.55, 0.75, 1.3], wide: [0.05, 0.3], strong: [0.7, 1.8], come: 12, go: 40, under: [1.1, 0.9] },
   // depth: what stands between the lens and the deck. scud: a lower, nearer, darker layer: its size, how fast it drifts against the deck, how open, how dark. cell: how large the cells are that a stroke lights from inside, and how strongly. smoke: the columns that rise from the lava from STAGE2 on, lit from below: how many stand round the horizon, how high, how dense, the frames they take to rise.
   depth: { scud: { size: 0.55, drift: 3.5, open: [0.5, 0.72], dark: 0.85 }, cell: { size: 0.3, gain: 3.4 }, smoke: { round: 0.37, high: 0.42, dense: 0.9, frames: 90 } },
-  // cone: the shaft of light you can see, from the hole down onto the button: where its top stands from the button, its half widths at the top and at the floor, its colour, how strong, how far past the button it runs on while it fades (a share of its length). face: the shaft is light in the air and on the floor, and laid over the top face of the button it washes the button's own colour out, so over that face only this share of it is drawn, and it comes back to the whole over this many page px inward from the face's edge.
-  cone: { from: [-1470, 1356, 900], wide: [400, 210], colour: [1.5, 1.1, 0.75], gain: 0.2, past: 0.14, face: [0, 8] }
+  // cone: the shaft of light you can see, from the hole down onto the button: where its top stands from the button, its half widths at the top and at the floor, its colour, how strong, how far past the button it runs on while it fades (a share of its length). face: the shaft is light in the air and on the floor, and laid over the top face of the button it washes the button's own colour out, so over that face only this share of it is drawn, and it comes back to the whole over this many page px inward from the face's edge. clear: the same holds for the button's rim and for the arrow, whose black arms and legs it turns pale: within this many page px outward of the face's edge, and within this many of the arrow's place, the shaft is drawn only on what lies lower than this many px above the floor, so the ground there keeps it and what stands on the ground does not. foot: the dark band the button stands in on the ground is part of how the button reads, so within this many page px outward of the face's edge on the floor the shaft is not drawn, and it comes back to the whole over this many more.
+  cone: { from: [-1470, 1356, 900], wide: [400, 210], colour: [1.5, 1.1, 0.75], gain: 0.2, past: 0.14, face: [0, 8], clear: [3, 24, 150], foot: [16, 3] }
 } as const
 
 export interface Beyond { object: THREE.Group; pose(view: BossView, low: number): void; dispose(): void }
@@ -287,23 +288,26 @@ function bedStuff(tex: THREE.Texture): THREE.ShaderMaterial {
   })
 }
 
-function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
+function veilStuff(tex: THREE.Texture, under: THREE.ShaderMaterial | null = null): THREE.ShaderMaterial {
   const v = BEYOND.veil, f = BEYOND.flash
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false,
+    transparent: true, depthWrite: false, depthTest: under !== null, depthFunc: under ? THREE.GreaterDepth : THREE.LessEqualDepth, toneMapped: false, fog: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor,
-    uniforms: {
+    uniforms: under ? under.uniforms : {
       uTex: { value: tex }, uTime: { value: 0 }, uClose: { value: 0 }, uFlash: { value: 0 }, uFrom: { value: new THREE.Vector2(1, 0) }, uSeen: { value: 1 },
       uDark: { value: v.dark }, uReach: { value: new THREE.Vector2(...v.reach) }, uColour: { value: v3(v.colour) }, uLight: { value: v3(f.light) }, uGain: { value: f.gain }, uFar: { value: f.reach },
       uDrift: { value: v.drift }, uShaft: { value: 0 }, uShaftAt: { value: new THREE.Vector2() }, uShaftWide: { value: new THREE.Vector2(v.shaft.wide, v.shaft.soft) }, uShaftColour: { value: v3(v.shaft.colour) }, uTop: { value: v.top },
-      uRingAt: { value: new THREE.Vector2() }, uRing: { value: new THREE.Vector3(0, BEYOND.land.band, 0) }, uWheelAt: { value: new THREE.Vector2() }, uWheel: { value: new THREE.Vector4(BEYOND.pool.wide, 0, 0, 0) }, uEyeColour: { value: v3(BEYOND.pool.colour) }, uBar: { value: new THREE.Vector2(...v.bar) }
+      uRingAt: { value: new THREE.Vector2() }, uRing: { value: new THREE.Vector3(0, BEYOND.land.band, 0) }, uWheelAt: { value: new THREE.Vector2() }, uWheel: { value: new THREE.Vector4(BEYOND.pool.wide, 0, 0, 0) }, uEyeColour: { value: v3(BEYOND.pool.colour) }, uBar: { value: new THREE.Vector2(...v.bar) },
+      uFace: { value: new THREE.Vector4(v.face[0], v.face[1], v.face[2], v.face[3]) }, uToClip: { value: new THREE.Matrix4() }, ...capUniforms()
     },
-    vertexShader: /* glsl */ `varying vec2 vAt; varying vec2 vPx; void main() { vAt = position.xy / vec2(960.0, 540.0); vPx = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    vertexShader: /* glsl */ `varying vec2 vAt; varying vec2 vPx; varying vec3 vW; void main() { vAt = position.xy / vec2(960.0, 540.0); vPx = position.xy; vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
       uniform sampler2D uTex; uniform float uTime; uniform float uClose; uniform float uFlash; uniform vec2 uFrom; uniform float uSeen;
       uniform float uDark; uniform vec2 uReach; uniform vec3 uColour; uniform vec3 uLight; uniform float uGain; uniform float uFar;
       uniform float uDrift; uniform float uShaft; uniform vec2 uShaftAt; uniform vec2 uShaftWide; uniform vec3 uShaftColour; uniform float uTop;
       uniform vec2 uRingAt; uniform vec3 uRing; uniform vec2 uWheelAt; uniform vec4 uWheel; uniform vec3 uEyeColour; uniform vec2 uBar;
+      uniform vec4 uFace; uniform mat4 uToClip; varying vec3 vW;
+      ${CAP_GLSL.uni}
       varying vec2 vAt; varying vec2 vPx;
       void main() {
         float out_ = length(vAt * vec2(0.82, vAt.y > 0.0 ? uTop : 1.0));
@@ -323,7 +327,17 @@ function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         vec2 wp = (vPx - uWheelAt) / uWheel.x;
         float wr = length(wp);
         by *= (1.0 - uWheel.y * uWheel.w) * (vec3(1.0) + uEyeColour * uWheel.w * exp(-wr * wr * 2.5));
-        gl_FragColor = vec4(mix(vec3(1.0), by, uSeen), 1.0);
+        float face = uCapOn > 0.0 ? 1.0 - smoothstep(0.0, uFace.y, capSd(vW, 0.0, uCapDeep * uFace.z)) : 0.0;
+        ${under ? /* glsl */ `
+        vec3 ray = vW - cameraPosition;
+        vec3 capUp = cross(uCapLong, uCapWide);
+        float den = dot(ray, capUp);
+        float along = abs(den) > 1e-4 ? dot(uCapAt - cameraPosition, capUp) / den : 0.0;
+        if (face <= 0.0 || along <= 0.0) discard;
+        vec4 clip = uToClip * vec4(cameraPosition + ray * along - normalize(ray) * uFace.w, 1.0);
+        gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+        gl_FragColor = vec4(mix(vec3(1.0), by, uSeen) / max(mix(vec3(1.0), by, uSeen * mix(1.0, uFace.x, face)), vec3(1e-4)), 1.0);` : /* glsl */ `
+        gl_FragColor = vec4(mix(vec3(1.0), by, uSeen * mix(1.0, uFace.x, face)), 1.0);`}
       }`
   })
 }
@@ -743,8 +757,8 @@ function boltStuff(): BoltStuff {
 
 function shaftStuff(tex: THREE.Texture): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { uTex: { value: tex }, uEye: { value: new THREE.Vector3() }, uK: { value: 0 }, uTime: { value: 0 }, uColour: { value: new THREE.Vector3() }, uCap: { value: new THREE.Vector4() }, uCapTurn: { value: new THREE.Vector2(1, 0) }, uCapTop: { value: 0 }, uFace: { value: new THREE.Vector2(1, 1) } },
+    transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    uniforms: { uTex: { value: tex }, uToClip: { value: new THREE.Matrix4() }, uClear: { value: new THREE.Vector3() }, uBase: { value: new THREE.Vector2() }, uFoot: { value: new THREE.Vector2() }, uArrow: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector3() }, uK: { value: 0 }, uTime: { value: 0 }, uColour: { value: new THREE.Vector3() }, uCap: { value: new THREE.Vector4() }, uCapTurn: { value: new THREE.Vector2(1, 0) }, uCapTop: { value: 0 }, uFace: { value: new THREE.Vector2(1, 1) } },
     vertexShader: /* glsl */ `
       attribute vec3 aOther; attribute vec4 aSide; uniform vec3 uEye; varying float vU; varying float vT; varying vec3 vAt;
       void main() {
@@ -754,9 +768,18 @@ function shaftStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(vAt, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform vec3 uColour; uniform vec3 uEye; uniform vec4 uCap; uniform vec2 uCapTurn; uniform float uCapTop; uniform vec2 uFace; varying float vU; varying float vT; varying vec3 vAt;
+      uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform vec3 uColour; uniform vec3 uEye; uniform vec4 uCap; uniform vec2 uCapTurn; uniform float uCapTop; uniform vec2 uFace; uniform mat4 uToClip; uniform vec3 uClear; uniform vec2 uBase; uniform vec2 uFoot; uniform vec2 uArrow; varying float vU; varying float vT; varying vec3 vAt;
       void main() {
         vec3 sight = vAt - uEye;
+        float down = (uClear.x - uEye.z) / (abs(sight.z) > 0.0001 ? sight.z : -0.0001);
+        vec3 floorAt = uEye + sight * down;
+        vec2 rb = floorAt.xy - uBase;
+        vec2 rt = vec2(rb.x * uCapTurn.x + rb.y * uCapTurn.y, rb.y * uCapTurn.x - rb.x * uCapTurn.y);
+        float edge = length(vec2(max(abs(rt.x) - (uCap.z - uCap.w), 0.0), rt.y)) - uCap.w;
+        float away = min(edge - uClear.y, length(floorAt.xy - uArrow) - uClear.z);
+        float foot = down > 0.0 ? 1.0 - smoothstep(uFoot.x, uFoot.x + uFoot.y, edge) : 0.0;
+        vec4 clip = uToClip * vec4(floorAt, 1.0);
+        gl_FragDepth = down > 0.0 && away < 0.0 && clip.w > 0.0 ? clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0) : 0.0;
         float reach = (uCapTop - uEye.z) / (abs(sight.z) > 0.0001 ? sight.z : -0.0001);
         vec2 hit = uEye.xy + sight.xy * reach - uCap.xy;
         vec2 on = vec2(hit.x * uCapTurn.x + hit.y * uCapTurn.y, hit.y * uCapTurn.x - hit.x * uCapTurn.y);
@@ -765,7 +788,7 @@ function shaftStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         float across = 1.0 - smoothstep(0.0, 1.0, abs(vU));
         float ray = texture2D(uTex, vec2(vU * 0.22 + 0.5, 0.31 + uTime * 0.003)).g;
         float dust = texture2D(uTex, vec2(vU * 0.6 + uTime * 0.004, vT * 2.2 - uTime * 0.012)).r;
-        float a = across * across * (0.35 + 1.1 * ray * ray) * (0.6 + 0.8 * dust) * smoothstep(0.0, 0.3, vT) * (1.0 - smoothstep(0.8, 1.0, vT));
+        float a = across * across * (0.35 + 1.1 * ray * ray) * (0.6 + 0.8 * dust) * smoothstep(0.0, 0.3, vT) * (1.0 - smoothstep(0.8, 1.0, vT)) * (1.0 - foot);
         gl_FragColor = vec4(uColour * uK * a * mix(1.0, uFace.x, face), 1.0);
       }`
   })
@@ -852,6 +875,12 @@ export function makeBeyond(seed: number): Beyond {
   veil.position.z = BEYOND.veil.high
   veil.renderOrder = veil.userData.order = BEYOND.veil.order
   veil.frustumCulled = false
+  const veilOverMat = veilStuff(tex, veilMat)
+  const veilOver = new THREE.Mesh(veil.geometry, veilOverMat)
+  veilOver.position.z = BEYOND.veil.high
+  veilOver.renderOrder = veilOver.userData.order = BEYOND.veil.order
+  veilOver.frustumCulled = false
+  veilOver.onBeforeRender = (_renderer, _scene, camera): void => { veilMat.uniforms.uToClip!.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse) }
 
   const most = 12
   const shadowAt = new Float32Array(most * 6 * 3), shadowDark = new Float32Array(most * 6)
@@ -975,7 +1004,10 @@ export function makeBeyond(seed: number): Beyond {
     boltMat.uniforms.uView!.value.copy(size)
     boltMat.uniforms.uSpan!.value.set(chan.foot.z, chan.top.z)
   }
-  cone.onBeforeRender = seenFrom(coneMat)
+  cone.onBeforeRender = (renderer, scene, camera): void => {
+    seenFrom(coneMat)(renderer, scene, camera)
+    coneMat.uniforms.uToClip!.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(cone.matrixWorld)
+  }
   // The bolt's path to a place on the page: the same for all strokes of one call, so a second stroke runs down the first one's channel.
   const strike = (key: number, ex: number, ey: number, ez: number, turn: number, high: number): void => {
     const b = BEYOND.bolt, path = channelOf(key, ex, ey, ez, turn, high)
@@ -1037,7 +1069,7 @@ export function makeBeyond(seed: number): Beyond {
   embers.onBeforeRender = sized(emberMat)
   ash.onBeforeRender = sized(ashMat)
 
-  object.add(sky, bed, plates, shadows, ash, embers, veil, cone, lit, splash, bolt, answer, flare, boltMark, boltDeep)
+  object.add(sky, bed, plates, shadows, ash, embers, veil, veilOver, cone, lit, splash, bolt, answer, flare, boltMark, boltDeep)
 
   const pose = (view: BossView, low: number): void => {
     const t = view.time
@@ -1119,6 +1151,11 @@ export function makeBeyond(seed: number): Beyond {
     coneMat.uniforms.uCapTurn!.value.set(Math.cos(cap.rot), -Math.sin(cap.rot))
     coneMat.uniforms.uCapTop!.value = cap.top / cw
     coneMat.uniforms.uFace!.value.set(BEYOND.cone.face[0], BEYOND.cone.face[1])
+    coneMat.uniforms.uClear!.value.set(BEYOND.cone.clear[0], BEYOND.cone.clear[1], BEYOND.cone.clear[2])
+    coneMat.uniforms.uBase!.value.set(cx, cy)
+    coneMat.uniforms.uFoot!.value.set(BEYOND.cone.foot[0], BEYOND.cone.foot[1])
+    const stands = view.last ?? view.arrow
+    coneMat.uniforms.uArrow!.value.set(stands.x - PAGE.w / 2, PAGE.h / 2 - stands.y)
     const bo = BEYOND.bolt
     const age = Math.round(called.since * SCENE.fps)
     const glows = age < bo.full ? 1 : age >= bo.again[0] && age < bo.lives ? bo.again[1] : 0
@@ -1212,6 +1249,7 @@ export function makeBeyond(seed: number): Beyond {
 
     const seen = 1 - smooth(lowK * 4)
     veil.visible = seen > 0.004 && (dusk > 0.004 || flash.k > 0)
+    veilOver.visible = veil.visible && capNow.on.value > 0
     veilMat.uniforms.uShaft!.value = shaft * BEYOND.veil.shaft.lift * (1 / roomDimNow() - 1)
     veilMat.uniforms.uShaftAt!.value.set(FALLEN.x - PAGE.w / 2, PAGE.h / 2 - FALLEN.y)
     veilMat.uniforms.uTime!.value = t
@@ -1269,7 +1307,7 @@ export function makeBeyond(seed: number): Beyond {
     object,
     pose,
     dispose(): void {
-      for (const m of [skyMat, bedMat, veilMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
+      for (const m of [skyMat, bedMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
       for (const g of [sky.geometry, bed.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
       tex.dispose()
     }

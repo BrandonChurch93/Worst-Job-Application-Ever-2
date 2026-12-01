@@ -548,3 +548,75 @@ Ruling of the lead: off the face (0). The button stays orange with its word on e
 How: in the shaft's shader the sight line through each px is cut with the plane of the button's top face (place, size, turn and height from `buttonAt`, laid into the drawn space as the bolt's top is); inside the capsule of the face the shaft is drawn at `BEYOND.cone.face[0]` of its strength (0), and it is whole again from `face[1]` (8) page px inside the edge outward. MEASURED on my own head at 10250: 37,274 px differ, all inside x 1139..1495, y 692..809, the button.
 
 Test added to tests/c8s-sky.test.ts, none changed or removed: "the shaft of light after the blast leaves the top face of the Submit button alone: ...".
+
+## The one list in tests/b-finish.test.ts widened to the sky's file (2026-12-01T12:42Z)
+
+Order of the lead: on the twelfth join (2f503453) tests/b-finish.test.ts line 332 was red, "is reached from nowhere but the finish: no other file of the site takes the standing figure in": expected [ 'arena/beyond.ts' ] to deeply equal []. The lightning guard (7d2d589b) takes the figure's rig in.
+
+Decision: his second way, the import stays and the list is widened. His first way (the arrow's place from the shared stage state, the import dropped) is not possible with the same frames: the state of a frame holds the arrow's middle and three shares (`ViewArrow` in src/boss/view.ts: x, y, flat, power, arms, charge), and the guard needs each fist, shoulder, hip and shoe at every frame a bolt is drawn in, told at the bolt's first frame, so at frames the state does not hold yet. A third way stays open for the join: src/boss/finish/acting.ts hands on `STAND`, `toPage` and `StandPose` there (not on this branch) and not `shoulderOf`; with `shoulderOf` added to that line of the boss helper's file the guard could take the rig in through the finish and the list could go back to empty.
+
+Test changed, named here: tests/b-finish.test.ts, "is reached from nowhere but the finish: no other file of the site takes the standing figure in", the last line `expect(takers).toEqual([])` is now `expect(takers).toEqual(['arena/beyond.ts'])` under one line of comment. No other assert touched, no file under src/ changed.
+
+## The shaft of light is off the rim of the Submit button and off the arrow (2026-12-01T13:19Z)
+
+Order of the lead, after the wreck helper's sheet 42 and the sheet critic's view: at film frame 10250 the light cone turns the Submit button salmon and the black arms and legs of the arrow beige. Checked on a scratch join of 3255999c with the wreck head 42b48765 (local, never pushed), frames 10106 to 10370 drawn with the cone, without it, and with the mend.
+
+Cause. One: the wreck head carries a sky file older than 3255999c, without the cut for the face; on the join the face is the same with the cone on or off. Two: the shaft was drawn over everything with no depth test and had a cut for the top face only, nothing for the rim or the arrow. Three: it is added light in linear space, so it lifts dark things most: the black limbs went from (34.1, 33.3, 32.2) to (93.7, 82.6, 71.0) at 10250, the rim from (68.6, 55.3, 46.9) to (107.3, 89.6, 75.4).
+
+Decision. The shaft is tested against the depth of the picture. Within `BEYOND.cone.clear[1]` page px outward of the face's edge and within `clear[2]` of the arrow's place (`view.last`, before it `view.arrow`) each px of the shaft takes the depth of the point where its sight line meets the plane `clear[0]` px above the floor, so it is drawn only where the picture is farther than that: the ground keeps it, the rim, the arrow's body, arms and legs do not. Elsewhere its depth is 0 and it is drawn over everything as before. The band of floor the button stands in, `foot[0]` page px outward of the face's edge, gets none of it and it is back whole `foot[1]` px further out. Numbers: clear [3, 24, 150], foot [16, 3]. 1 px instead of 3 took the light off a patch of ground beside the button (49,557 px changed outside the two things against 15,245); a round of 260 and a band of 60 took it off more loose stones than 150 and 24 do.
+
+Ways not taken: a cut by the outline of the arrow in the shader (it would follow his limbs only as well as a handful of places do, and leave a rim of light or of dark); marking his meshes or the button's for a stencil (their files are not mine).
+
+MEASURED on the join at 10250 (/tmp/sess/conemeas2.py): face mend (170.1, 78.3, 34.2) = cone off, 0 px more than 3 away (as pushed 7,186 of 27,985: the 8 px the face cut took to come back); rim mend (68.6, 55.3, 46.9) = cone off, 0 px; limbs mend (34.5, 33.6, 32.5) against cone off (34.1, 33.3, 32.2), 435 of 17,399 px more than 3 away, thin edge lines. Ground lit more than 6 above cone off outside the two: 491,247 px as pushed, 489,276 with the mend. Cost: about 1,943 px outside the two change by more than 6: small stones in the two rounds lose the lift.
+
+Not the shaft's: on that join the face without any cone is (170.1, 78.3, 34.2) against the approved (232.7, 100.9, 24.4); on the tenth join it measured (229.3, 101.5, 30.2). Cause unknown here.
+
+Test added to tests/c8s-sky.test.ts, none changed or removed: "the shaft of light after the blast lifts neither the rim of the Submit button nor the arrow: ...".
+
+## The pushed shaft mend on the sky's own tree, and the whole suite on ea7e0346 (2026-12-01T14:44Z)
+
+MEASURED on the sky's own tree (no wreck head in it), sky file of 3255999c against ea7e0346, px darker by more than 6: 10166 70,325; 10250 175,735; 10310 147,830. The depth plane 3 px over the floor cuts the shaft off the ground there: a dark cut with a straight edge round the arrow and a dark band round the button. On that tree the ground stands up to about 12 px over the floor's zero (the cut is there at a height of 6 and of 10 and gone at 16); a height of 16 on the wreck join turns the lower loop of the limbs pale again (4,008 px at 10250, 8,303 at 10310, 5,584 at 10370 against a height of 3). So the mend as pushed holds on a join with the wreck head only. Owed: a way that does not hang on the height of the ground.
+
+Whole suite on ea7e0346: Test Files 2 failed, 268 passed, 9 skipped (279); Tests 27 failed, 3121 passed, 40 skipped (3188); exit 1. 26 are in tests/config.test.ts on film.maxSeconds (his number, not touched), 1 is tests/b-video.test.ts line 84 (passed to the wire helper by the lead). The same 27 are red with the sky file of 3255999c.
+
+Decision: trials that need another helper's head are drawn on a scratch join of local commits that is never pushed; what is kept is applied to the branch after it.
+
+## The boss head joined, and the storm's veil kept off the orange cap (2026-12-01T14:44Z)
+
+On the lead's word the boss head c3668edf is merged into this branch locally (a582238b), for its record of where the cap is (src/boss/film/cap.ts). Not pushed.
+
+Found by the critic: the veil (the storm's shade, a plane that multiplies the picture) lay on the orange cap of the Submit button. MEASURED on the join, face median as is against the whole sky hidden: 10020 (172, 82, 37) against (209, 98, 41); 10076 (149, 66, 19) against (227, 102, 31).
+
+Decision. In the veil's own shader the share of the veil drawn is `BEYOND.veil.face[0]` (0) where the sight line through the px meets the cap, by the boss's own `capSd` and `capUniforms`, the cap taken with `face[2]` (1) of the depth of its side walls, and it is back whole `face[1]` (2) px outside the outline. The shade, the flash and the veil's lights are cut alike. The boss sets the cap in the film only (src/boss/look1/dread.ts, `capSet`), so outside the film the veil is whole. The boss draws nothing a second time and no file of the boss helper is edited.
+
+Way not taken: finding the cap from the button's pose and lean in this file (it sat about 35 px too high at 10000 and 10020).
+
+MEASURED on the join (as is against mended, face median): 10000 (172, 87, 47) to (207, 101, 50); 10020 (172, 83, 39) to (209, 98, 42); 10040 (172, 77, 25) to (211, 95, 31); 10076 (149, 66, 19) to (227, 102, 31); px that change by more than 3 outside the face's outline 3,815, 11, 9 and 384. At 10250 and 10370 the veil changes 0 px and the face is (232, 100, 21); the approved face is (232.7, 100.9, 24.4). What is left under the beam at 10000 to 10040 is the boss helper's beam wash, by the lead's word, and the lit-sign look at 10076 is mended by the boss helper's light on the rim and the ground, not by shade put back on the face.
+
+Tests added to tests/c8s-sky.test.ts, none changed or removed: "draws none of the veil where the sight line meets the orange cap or its side walls, ... on a tilted and turned button too ..." and "at 10000, 10020, 10040 and 10076 of the film the boss says where the cap is and none of the veil is drawn inside its outline; ...". They work out the share with the boss's own record of the cap; they draw no picture.
+
+Checks on a582238b with the veil cut: live frames 0 px differ in 8 pictures against the base; film frames outside the scene against the stills from before the join: 600, 2400, 4000, 5600 and 7400 differ by 0 px, 7000 by 518,258 of 518,400. Frame 7000 drawn on a582238b without the veil cut differs from it with the cut by 0 px, so that change came in with the boss head and not with the cut.
+
+## The veil cut holds only where the cap is what the picture shows (2026-12-01T15:24Z)
+
+Fault found in 0dc6d089 while drawing the frames before 10000. MEASURED on the scratch join, as is against 0dc6d089's cut: at 8082 (the warning shot, lens from above, the boss standing open) 10,783 px change by more than 3, largest 85, in the box x 862..1052, y 507..599: the boss's dark core and arms stand in front of the place the boss names as the cap, and the cut took the storm's shade off them in the shape of a rounded bar. At 7600, 7680, 9700, 9850 and 9950 the cut changes 0 px (the veil is not drawn under a low lens, and the shot table has every row from 7700 to 9667 low; the finish lens is low after it); at 9985 and 9995 it changes the face only, (173, 77, 23) to (210, 94, 29), 8 and 25 px outside it.
+
+Decision. The share of the veil left off the cap is drawn as a second piece of the veil (`veilOver`, the same shader and the same uniforms), tested against the depth of the picture: each px of it takes the depth of the point `BEYOND.veil.face[3]` (4) px in front of the cap's top on its sight line and passes only where the picture is nearer the lens than that. So what stands in front of the cap keeps the whole veil and the cap itself has none. The second piece gives exactly what the first left out (the whole veil divided by the first piece), so the two together are the veil as it was, on the soft 2 px of the edge too. A first try that gave the left-out share by a plain mix left a thin line of light round the bar (249 px, largest 20).
+
+MEASURED on the scratch join with the mend: 8082 as is against mended 0 px differ by more than 3 (454 px differ at all); 10000, 10020, 10040 and 10076 against 0dc6d089's cut 0 px differ.
+
+Tests in tests/c8s-sky.test.ts. Changed (both added in 0dc6d089, a local commit): in "draws none of the veil where the sight line meets the orange cap ..." the number list is now [0, 2, 1, 4] and the pinned uniform line names the fourth number and the matrix. Added: "whatever stands 4 px or more in front of the cap keeps the whole veil: ...". None removed.
+
+Not looked for: a thing that is see-through (smoke, sparks, the beam) in front of the cap has no depth, so over the cap it is drawn without the veil's shade as before.
+
+Found on the way: frame 10020 drawn fourth in one run after 9700, 9850 and 9950 differs from the same frame drawn alone by 240 px, 20 of them by more than 3. The code is the same in both. Cause not found yet.
+
+## The veil cut: 12 px in front of the cap, not 4 (2026-12-01T15:49Z)
+
+Fault found in 075aa1c8 on the first frame drawn from its clean tree. MEASURED on the sky's own tree (boss head in, no wreck head) at 10020: against 0dc6d089 24,971 px differ by more than 3 and the face median went back from (209, 98, 42) to (173, 83, 40): the second piece of the veil passed its depth test on most of the cap. Cause, MEASURED by drawing the second piece in plain red with the number changed: on that tree the orange face itself lies between 4 and 8 px in front of the plane the boss names as the cap's top (5,714 px of the cap red at 4, 0 at 8, 12, 20 and 40; a sight line through the middle meets the face 6 px before the plane). On the scratch join the face does not lie in front of it (0 px of the cap red at 1 and 4 at 10000). Why the two trees differ is not known; the place of the cap is the boss's.
+
+On the scratch join at 8082 the boss's core and arms in front of the cap are all 20 px or more in front of it: 9,770 px red at 4, 12 and 20, 9,633 at 40, 7,773 at 80, 1,195 at 160.
+
+Decision: `BEYOND.veil.face[3]` is 12, between the 8 that the face needs on the sky's own tree and the 20 that the boss's body allows at 8082. It is also the depth the boss's own cut takes under the cap (`CAP.under`). The test pins the number and that it stays over 8 and under 20.
+
+Test changed in tests/c8s-sky.test.ts (added in 075aa1c8, a local commit): "whatever stands 12 px or more in front of the cap keeps the whole veil: ..." (was 4), with the two bounds added. None removed.
