@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { config, stepHz } from '../src/config'
 import { ARENA, PILLARS } from '../src/arena/layout'
-import { FEET, LAST_CUT, SHOTS, finishRig, finishShot, climbOf, lowOf, marksOf, poseOf, rowOf, sideOf } from '../src/boss/finish/camera'
+import { FEET, LAST_CUT, PALMS, SHOTS, finishRig, finishShot, climbOf, lowOf, marksOf, poseOf, rowOf, sideOf, type Marks } from '../src/boss/finish/camera'
 import { CAMERA, LAST as WALK, LOOK1_ON, SHOUT } from '../src/boss/tune'
 import { pages } from '../src/pages'
 import { BotDriver } from '../src/stage/bots'
 import { project } from '../src/stage/camera'
+import type { CameraPose } from '../src/stage/types'
+import { CUE, setFilmFrame } from '../src/boss/film/cues'
 import { Stage, type DriverView, type Pointer } from '../src/stage/stage'
 
 const FPS = config.film.fps
@@ -26,8 +28,39 @@ const cuts = (): number[] => {
   return at
 }
 
+type V3 = [number, number, number]
+type Cut = { index: number; born: number; slab: number }
+const WRECK = Object.values(import.meta.glob<{ pillarCuts?: () => Cut[]; faceAt?: (c: Cut, u: number, v: number) => number }>('../src/arena/wounds/cuts.ts', { eager: true }))[0]
+const SLABS = Object.values(import.meta.glob<{ slabMatrix?: (index: number, frame: number | null) => { elements: ArrayLike<number> } }>('../src/arena/lava/slabs.ts', { eager: true }))[0]
+// Pillar 3 as the wreck helper cuts it: a stump from film frame 8148, its top 129.4 px at the highest. These hold where its code is not in the tree and are checked against it where it is.
+const STUMP = { id: 'pillar.3', born: 8148, top: 130 } as const
+const span = (frames: number[]): string => (frames.length ? frames.reduce<number[][]>((runs, f) => { const last = runs[runs.length - 1]; if (last && f === last[1]! + 1) last[1] = f; else runs.push([f, f]); return runs }, []).map(([a, b]) => (a === b ? `${a}` : `${a} to ${b}`)).join(', ') : 'none')
+const clipped = (poly: V3[], n: V3, d: number): V3[] => {
+  const out: V3[] = []
+  const on = (p: V3): number => p[0] * n[0] + p[1] * n[1] + p[2] * n[2] - d
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length]!
+    const [da, db] = [on(a), on(b)]
+    if (da >= 0) out.push(a)
+    if (da >= 0 !== db >= 0) { const t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]) }
+  })
+  return out
+}
+// Whether any part of a box of 8 corners (the 4 of the foot, then the 4 of the top) lies inside the frame of a lens grown by `margin` of the frame on every side.
+const inFrame = (pose: CameraPose, box: V3[], margin: number): boolean => {
+  const t = Math.tan((pose.fov * Math.PI) / 360)
+  const cam = box.map((p): V3 => { const q = project(pose, p); return [(q.x / 960 - 1) * t * (16 / 9) * q.depth, (1 - q.y / 540) * t * q.depth, q.depth] })
+  const [tx, ty] = [t * (16 / 9) * (1 + 2 * margin), t * (1 + 2 * margin)]
+  const planes: [V3, number][] = [[[0, 0, 1], 0.5], [[1, 0, tx], 0], [[-1, 0, tx], 0], [[0, 1, ty], 0], [[0, -1, ty], 0]]
+  return [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]].some((face) => {
+    let poly = face.map((i) => cam[i]!)
+    for (const [n, d] of planes) { poly = clipped(poly, n, d); if (poly.length < 3) return false }
+    return true
+  })
+}
+
 describe('the shots of the finish in the film', () => {
-  it('are on as committed; the live site keeps its one take until the fire and takes the film\'s shots from the fire until the film goes up, frame for frame, then its own', () => {
+  it('are on as committed; the live site keeps its one take until the fire, then looks from the far side behind him and across the room at the values pinned here, then its own; the film looks from the near side on every one of those frames', () => {
     expect(SHOTS.on).toBe(true)
     expect(SHOTS.live).toBe(true)
     const before = Math.floor(LIVE.fire * FPS)
@@ -36,12 +69,13 @@ describe('the shots of the finish in the film', () => {
     const without = Array.from({ length: before }, (_, n) => finishRig(n / FPS, LIVE))
     SHOTS.on = true
     expect(with_).toEqual(without)
+    const key = (k: { at: readonly number[]; az: number; el: number; tall: number; fov: number }): number[] => [...k.at.map((v, i) => Math.round(v - PALMS[i]!)), k.az, k.el, k.tall, k.fov]
+    expect([rowOf('behind').a!, rowOf('behind').b!, rowOf('room').a!, rowOf('room').b!].map(key)).toEqual([[150, 0, 62, -216, 16, 620, 58], [150, 0, 66, -218, 17, 740, 58], [130, 35, 135, 97, 8, 520, 44], [120, 35, 127, 97, 8, 480, 44]])
+    expect(rowOf('behind').near).toEqual({ by: 0.3, over: 8 / 60, at: [PALMS[0] + 90, PALMS[1], PALMS[2] + 5] })
     for (let n = 0; n < Math.round(rowOf('rise', true).from * FPS); n++) {
-      const [a, b] = [poseOf(finishRig(LIVE.fire + n / FPS, LIVE).rig), poseOf(finishRig(FILM.fire + n / FPS, FILM).rig)]
-      for (let i = 0; i < 3; i++) {
-        expect(a.eye[i]!, `frame ${n} after the fire, eye ${i}`).toBeCloseTo(b.eye[i]!, 6)
-        expect(a.target[i]!, `frame ${n} after the fire, target ${i}`).toBeCloseTo(b.target[i]!, 6)
-      }
+      const [live, film] = [poseOf(finishRig(LIVE.fire + n / FPS, LIVE).rig), poseOf(finishRig(FILM.fire + n / FPS, FILM).rig)]
+      expect(live.eye[1]! - live.target[1]!, `frame ${n} after the fire, the live site looks from the far side`).toBeGreaterThan(100)
+      expect(film.eye[1]! - film.target[1]!, `frame ${n} after the fire, the film looks from the near side`).toBeLessThan(-100)
     }
     expect(climbOf(FILM)).toEqual(CAMERA.climb)
     expect(climbOf(LIVE)[0]).toBe(CAMERA.climb[0])
@@ -149,11 +183,37 @@ describe('the shots of the finish in the film', () => {
     console.log('the rise', [92, FIRST, 119, 130, 137].map((n) => `${n} frames after the fire: ${finishRig((FIRED + n) / FPS, FILM).rig.el.toFixed(1)} degrees`).join('; '))
   })
 
+  it('look from the far side on the live site and from the near side in the film, and that difference is meant: the word on the button reads upright in the film, and the live site does not move', () => {
+    for (const name of ['behind', 'room']) {
+      for (const k of [rowOf(name).a!, rowOf(name).b!]) expect(Math.sin((k.az * Math.PI) / 180), `${name} on the live site`).toBeGreaterThan(0.5)
+      for (const k of [rowOf(name, true).a!, rowOf(name, true).b!]) expect(Math.sin((k.az * Math.PI) / 180), `${name} in the film`).toBeLessThan(-0.5)
+      expect(rowOf(name, true).a, name).not.toEqual(rowOf(name).a)
+    }
+    for (const k of [rowOf('wide', true).a!, rowOf('wide', true).b!, rowOf('rise', true).a!]) expect(Math.sin((k.az * Math.PI) / 180)).toBeLessThan(-0.5)
+    const beat = (): Marks => marksOf(true, 0, SHOUT.fire - 0.45, Math.floor(SHOUT.fire * FPS) / FPS, 0)
+    expect(FILM.real).toBe(true)
+    expect(beat().real).toBe(false)
+    setFilmFrame(CUE.FIRE)
+    expect(beat().real).toBe(true)
+    setFilmFrame(null)
+    for (const name of ['wide', 'behind', 'room']) expect(rowOf(name, true, false), `${name} in a still by beat`).toEqual(rowOf(name))
+    for (let n = FIRED; n < FIRED + Math.round(rowOf('rise', true).from * FPS); n++) {
+      const still = poseOf(finishRig(n / FPS, beat()).rig)
+      expect(still.eye[1]! - still.target[1]!, `frame ${n}, a still by beat looks from the far side as before`).toBeGreaterThan(100)
+    }
+    for (let n = Math.round((FILM.fire + rowOf('room', true).from) * FPS); n <= LAST; n++) {
+      const r = finishRig(n / FPS, FILM).rig
+      if (r.el < 89) expect(Math.sin((r.az * Math.PI) / 180), `frame ${n}`).toBeLessThan(-0.5)
+    }
+  })
+
   it('start the shot from behind close on the arrow and are back on its own path 8 frames later; the rise swings round by no more than 4 degrees a frame, eased at both ends, and the word on the button stands upright within 15 degrees from its 90th frame on', () => {
     const [near, base] = [finishRig(FILM.fire, FILM).rig, finishRig(FILM.fire + 8 / FPS, FILM).rig]
     expect(near.tall / base.tall).toBeLessThan(0.7)
-    const row = rowOf('behind')
+    const row = rowOf('behind', true)
     expect(base.tall).toBeCloseTo(row.a!.tall + (row.b!.tall - row.a!.tall) * (1 - (1 - 8 / 26) ** 2), 6)
+    const far = rowOf('behind')
+    expect(finishRig(LIVE.fire + 8 / FPS, LIVE).rig.tall).toBeCloseTo(far.a!.tall + (far.b!.tall - far.a!.tall) * (1 - (1 - 8 / 26) ** 2), 6)
     const steps = Array.from({ length: 12 }, (_, n) => finishRig(FILM.fire + (n + 1) / FPS, FILM).rig.tall - finishRig(FILM.fire + n / FPS, FILM).rig.tall)
     for (const [n, d] of steps.entries()) expect(d, `frame ${n + 1} after the fire`).toBeGreaterThan(0)
     const rise = FIRED + Math.round(rowOf('rise', true).from * FPS)
@@ -165,21 +225,57 @@ describe('the shots of the finish in the film', () => {
     expect(turns[0]!).toBeLessThan(1)
   })
 
-  it('pass no pillar close', () => {
+  it('pass no pillar closer than 85 px; pillar 3 alone, the stump it is, may stand nearer from the fire to the rise: the lens is then 20 px or more above its real top, 15 px or more clear of its side where it is not over it, and no part of the stump is inside the frame or within 2 percent of it', () => {
+    const half = ARENA.pillar.side / 2
+    const p3 = PILLARS.find((p) => p.id === STUMP.id)!
+    const cut = WRECK?.pillarCuts?.().find((c) => PILLARS[c.index]!.id === STUMP.id)
+    let top: number = STUMP.top
+    if (cut && WRECK?.faceAt) {
+      top = 0
+      for (let u = -half; u <= half; u++) for (let v = -half; v <= half; v++) top = Math.max(top, WRECK.faceAt(cut, u, v))
+      console.log('pillar 3 as the wreck cuts it: a stump from film frame', cut.born, 'its top at the highest, px', top.toFixed(1))
+      expect(top).toBeLessThanOrEqual(STUMP.top)
+      expect(cut.born).toBeLessThanOrEqual(STUMP.born)
+    }
+    const stumpAt = (film: number): V3[] => {
+      const e = cut && SLABS?.slabMatrix ? SLABS.slabMatrix(cut.slab, film).elements : null
+      return [0, top].flatMap((z) => [[-half, -half], [half, -half], [half, half], [-half, half]].map(([u, v]): V3 => {
+        const [x, y] = [p3.x - 960 + u!, 540 - p3.y + v!]
+        return e ? [e[0]! * x + e[4]! * y + e[8]! * z + e[12]!, e[1]! * x + e[5]! * y + e[9]! * z + e[13]!, e[2]! * x + e[6]! * y + e[10]! * z + e[14]!] : [x, y, z]
+      }))
+    }
+    const RISE = FIRED + Math.round(rowOf('rise', true).from * FPS)
     let least = Infinity
     let where = ''
+    const [low, seen, tight]: number[][] = [[], [], []]
+    let [over, clear] = [Infinity, Infinity]
     for (let n = 0; n <= LAST; n++) {
       const shot = finishShot(n / FPS, FILM)
       if (!shot) continue
       const [x, y, z] = [shot.pose.eye[0] + 960, 540 - shot.pose.eye[1], shot.pose.eye[2]]
       for (const p of PILLARS) {
-        const half = ARENA.pillar.side / 2
+        if (p === p3 && n >= FIRED && n < RISE) continue
         const d = Math.hypot(Math.max(0, Math.abs(x - p.x) - half), Math.max(0, Math.abs(y - p.y) - half), Math.max(0, z - ARENA.pillar.high))
         if (d < least) [least, where] = [d, `frame ${n}, ${p.id}`]
       }
+      if (n < FIRED || n >= RISE) continue
+      const film = CUE.ARMS + n
+      expect(film).toBeGreaterThanOrEqual(STUMP.born)
+      const box = stumpAt(film)
+      const up = shot.pose.eye[2] - Math.max(...box.map((c) => c[2]))
+      const [xs, ys] = [box.map((c) => c[0]), box.map((c) => c[1])]
+      const side = Math.hypot(Math.max(0, Math.min(...xs) - shot.pose.eye[0], shot.pose.eye[0] - Math.max(...xs)), Math.max(0, Math.min(...ys) - shot.pose.eye[1], shot.pose.eye[1] - Math.max(...ys)))
+      over = Math.min(over, up)
+      if (side > 0) clear = Math.min(clear, side)
+      if (up < 20) low.push(film)
+      if (side > 0 && side < 15) tight.push(film)
+      if (inFrame(shot.pose, box, 0.02)) seen.push(film)
     }
-    console.log('nearest body of a pillar to the lens, px', least.toFixed(1), where)
+    console.log('nearest body of a pillar to the lens, px', least.toFixed(1), where, '| over the top of the stump of pillar 3 by, px, at the least', over.toFixed(1), '| clear of its side by', clear.toFixed(1), '| film frames with a part of it in the frame', span(seen))
     expect(least, where).toBeGreaterThanOrEqual(85)
+    expect(span(low), 'film frames on which the lens is less than 20 px above the top of the stump').toBe('none')
+    expect(span(tight), 'film frames on which the lens is less than 15 px from the side of the stump').toBe('none')
+    expect(span(seen), 'film frames on which a part of the stump of pillar 3 is inside the frame or within 2 percent of it').toBe('none')
   })
 })
 

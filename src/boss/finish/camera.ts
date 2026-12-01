@@ -6,13 +6,14 @@ import { ARENA, EYE, PANES, PILLARS } from '../../arena/layout'
 import { project, toWorld } from '../../stage/camera'
 import type { CameraPose } from '../../stage/types'
 import { CAMERA, CLOSE, LAST, SHOUT } from '../tune'
+import { filmFrameNow } from '../film/cues'
 import { FIRE, SCALE } from './acting'
 
 type V3 = [number, number, number]
 export interface Rig { at: V3; az: number; el: number; tall: number; fov: number; sharp?: V3; open?: number; room?: number; glass?: number; fade?: readonly string[]; faded?: number }
 export interface Key { at: readonly [number, number, number]; az: number; el: number; tall: number; fov: number }
 // kick: s after the fire mark at which the view is thrown back: 0 where the beam leaves on the mark. due: the time the view from behind closes in toward: the fire mark, or where it is expected while it is not there yet.
-export interface Marks { arms: number; turn: number; fire: number; round: number; kick?: number; due?: number; film?: boolean }
+export interface Marks { arms: number; turn: number; fire: number; round: number; kick?: number; due?: number; film?: boolean; real?: boolean }
 export type ViewName = 'above' | 'charge' | 'fire' | 'blast' | 'end'
 export interface Shot { pose: CameraPose; rig: Rig; low: number; tip: number; view: ViewName; glare: number }
 
@@ -74,9 +75,10 @@ let fightFade: Record<string, number> | null = null
 export const fightFadeNow = (): Record<string, number> | null => fightFade
 export const setFightFade = (f: Record<string, number> | null): void => { fightFade = f }
 
-export const marksOf = (film: boolean, arms: number, thrust: number, fire: number, lead?: number): Marks => {
+// `real`: these marks are of the real film, a frame of it drawn now (filmFrameNow) or a plan of it (no `lead` given). A still by beat is in the film's mode and is not the real film: it keeps the rows it had.
+export const marksOf = (film: boolean, arms: number, thrust: number, fire: number, lead?: number, real = lead === undefined || filmFrameNow() !== null): Marks => {
   const kick = lead === undefined ? (film ? 0 : CAMERA.back[0]) : lead > 0 ? CAMERA.back[0] : 0
-  if (film) return { arms, turn: arms + SHOUT.fire - SHOUT.arms - CAMERA.ahead, fire, round: CAMERA.round, kick, due: arms + SHOUT.fire - SHOUT.arms, film: true }
+  if (film) return { arms, turn: arms + SHOUT.fire - SHOUT.arms - CAMERA.ahead, fire, round: CAMERA.round, kick, due: arms + SHOUT.fire - SHOUT.arms, film: true, real }
   const turn = thrust >= 0 ? thrust : fire
   return { arms, turn, fire, round: CAMERA.roundLive, kick, due: fire >= 0 ? fire : thrust >= 0 ? thrust + CAMERA.roundLive : -1 }
 }
@@ -142,16 +144,23 @@ const ROWS: Row[] = [
 // `lit`: from above the room is given light back while the beam burns, this many times what the beam leaves it, so that the seams and what flies are seen (a `room` over 1; the ground's own module takes it off again as the beam thins).
 const OVER: Key = { at: [CAMERA.top.at[0] - 150, CAMERA.top.at[1] - 40, 0], az: -68, el: 90, tall: 620, fov: ABOVE.fov }
 const EARLY = { rise: 92 / 60, top: 137 / 60, close: 205 / 60, lit: 24 }
-const FILM_ROWS: Row[] = [
+// The real film looks from the near (south) side from the wide row to the rise, so that the beam runs from left to right on every frame of it. A still by beat keeps the far side (STILL_ROWS).
+const NEAR: Record<string, Partial<Row>> = {
+  wide: { a: { at: [10, 0, 98], az: -42, el: -8.4, tall: 262, fov: 60 }, b: { at: [0, 0, 84], az: -46, el: -8.4, tall: 240, fov: 60 } },
+  behind: { a: { at: [165, 40, 40], az: -105, el: 36, tall: 360, fov: 58 }, b: { at: [169, 42, 42], az: -105, el: 36, tall: 372, fov: 58 }, near: { by: 0.3, over: 8 / 60, at: [95, 20, 50] }, fade: ['pane.0', 'pane.1', 'shards'] },
+  room: { a: { at: palms(108, -35, 75), az: -97, el: 8, tall: 345, fov: 44 }, b: { at: palms(104, -35, 70), az: -97, el: 8, tall: 322, fov: 44 }, fade: ['pane.0', 'pane.1', 'pillar.3', 'shards'] }
+}
+const STILL_ROWS: Row[] = [
   ...ROWS.filter((r) => r.after === 'arms' || ['behind', 'room'].includes(r.name)),
   { name: 'rise', after: 'fire', from: EARLY.rise, view: 'end', a: ROWS.find((r) => r.name === 'hit')!.a!, b: OVER, ease: 'lift', tilt: 2, swing: 0.2, glass: 0.25, fade: ['pane.1'], lit: EARLY.lit },
   { name: 'over', after: 'fire', from: EARLY.top, view: 'end', a: OVER, b: { ...OVER, az: UPRIGHT }, ease: 'smooth', glass: 0.25, lit: EARLY.lit },
   { name: 'close', after: 'fire', from: EARLY.close, view: 'end', a: { ...OVER, az: UPRIGHT }, b: { at: CAMERA.top.at, az: UPRIGHT, el: 90, tall: CAMERA.top.tall, fov: ABOVE.fov }, ease: 'smooth', glass: 0.25, lit: EARLY.lit },
   { name: 'top', after: 'fire', from: CAMERA.climb[1], view: 'above' }
 ]
+const FILM_ROWS: Row[] = STILL_ROWS.map((r): Row => (r.name === 'rise' ? { ...r, a: { at: [262, 70, 56], az: -75, el: 27, tall: 385, fov: 50 } } : { ...r, ...(NEAR[r.name] ?? {}) }))
 // `live`: the live site takes the rows after the fire as the film does, for a hold, a click and the blast that goes by itself; before the fire it keeps its one take, and its rise ends as the visitor gets the arrow back (`climbOf`).
-export const SHOTS = { on: true, live: true, rows: ROWS, film: FILM_ROWS, shake: 1.6, beat: 2.4, beatDies: 0.12 }
-export const rowOf = (name: string, film = false): Row => (film ? SHOTS.film : SHOTS.rows).find((r) => r.name === name)!
+export const SHOTS = { on: true, live: true, rows: ROWS, film: FILM_ROWS, still: STILL_ROWS, shake: 1.6, beat: 2.4, beatDies: 0.12 }
+export const rowOf = (name: string, film = false, real = true): Row => (film ? (real ? SHOTS.film : SHOTS.still) : SHOTS.rows).find((r) => r.name === name)!
 // The second after the fire mark at which the view begins to go up.
 export const riseFrom = (m: Marks): number => (!cutting(m) ? CAMERA.rise[0] : m.film ? EARLY.rise : climbOf(m)[0])
 
@@ -162,8 +171,8 @@ const FPS = config.film.fps
 const EDGE = { arms: 0.5, fire: 1e-4 }
 const tick = (v: number, edge: number): number => Math.floor(v * FPS + edge)
 
-function cutAt(t: number, f: number, frames: number, fired: boolean, whole: number, top: number, film = false): { rig: Rig; view: ViewName } | null {
-  const rows = (film ? SHOTS.film : SHOTS.rows).filter((r) => r.after === (fired ? 'fire' : 'arms')).map((r) => (r.name === 'top' ? { ...r, from: top } : r))
+function cutAt(t: number, f: number, frames: number, fired: boolean, whole: number, top: number, film = false, real = false): { rig: Rig; view: ViewName } | null {
+  const rows = (film ? (real ? SHOTS.film : SHOTS.still) : SHOTS.rows).filter((r) => r.after === (fired ? 'fire' : 'arms')).map((r) => (r.name === 'top' ? { ...r, from: top } : r))
   const now = Math.max(0, fired ? f : t)
   let at = -1
   for (let i = 0; i < rows.length; i++) if (frames >= Math.round(rows[i]!.from * FPS)) at = i
@@ -199,7 +208,7 @@ export function finishRig(time: number, m: Marks, row = time): { rig: Rig; view:
   const t = time - m.arms
   const fired = m.fire >= 0 && tick(row - m.fire, EDGE.fire) >= 0
   if (!m.film && !fired) return base
-  const cut = cutAt(t, time - m.fire, fired ? tick(row - m.fire, EDGE.fire) : tick(row - m.arms, EDGE.arms), fired, m.fire >= 0 ? m.fire - m.arms : (m.due ?? Infinity) - m.arms, climbOf(m)[1], !!m.film)
+  const cut = cutAt(t, time - m.fire, fired ? tick(row - m.fire, EDGE.fire) : tick(row - m.arms, EDGE.arms), fired, m.fire >= 0 ? m.fire - m.arms : (m.due ?? Infinity) - m.arms, climbOf(m)[1], !!m.film, !!m.real)
   const rig = cut ? cut.rig : base.rig
   let shake = base.shake
   if (!fired && t > 0) {
