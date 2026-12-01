@@ -14,6 +14,7 @@ import { FALLEN } from '../src/boss/plan'
 import { KEEP } from '../src/arena/clear'
 import { BODY, bladesAt, feetAt, hullPointAt, hullTopAt, leanAt, reachAt } from '../src/boss/film/top'
 import { TALL } from '../src/boss/look1/dread'
+import { SPARKS } from '../src/boss/look1/blows'
 
 const mean = (from: number, to: number, of: (f: number) => number): number => { let s = 0; for (let f = from; f < to; f++) s += of(f); return s / (to - from) }
 
@@ -62,6 +63,7 @@ describe('the boss answers the blows of the list and nothing else', () => {
         expect(s).toBeDefined()
         expect(s!.flash).toBeLessThanOrEqual(40)
         if (age >= 3) expect(s!.flash).toBe(0)
+        if (b.kind !== 'blast') { expect(s!.flash).toBe(0); if (age < ANSWER.sparks.late) expect(s!.count).toBe(0) }
       }
     }
   })
@@ -155,20 +157,21 @@ describe('where the boss stands in round two', () => {
     expect(leanAt(want[0]!).pitch).toBeCloseTo(TALL.pitch, 2)
     expect(leanAt(want[1]!).pitch).toBeGreaterThan(TALL.pitch + 0.2)
     const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
-    const boss = makeBoss(), ray = new THREE.Raycaster()
+    const boss = makeBoss(), ray = new THREE.Raycaster(), read = new Set<number>()
     let seen = 0
     for (let step = 0; stage.page.id === 'step4' && seen < want.length; step++) {
       const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
       setFilmFrame(fr)
       stage.advance(1 / SCENE.fps)
-      if (!want.includes(fr) || step % 4 !== 0) continue
+      if (!want.includes(fr) || read.has(fr)) continue
+      read.add(fr)
       stage.frameAt(stage.time)
       boss.pose(viewNow()!, 0)
       boss.object.updateMatrixWorld(true)
       const solid: THREE.Object3D[] = []
       boss.object.traverseVisible((o) => {
         const m = o as THREE.Mesh
-        if (!m.isMesh) return
+        if (!m.isMesh || m.name === SPARKS) return
         const mat = m.material as THREE.Material
         if (mat.blending === THREE.AdditiveBlending || (mat.transparent && mat.opacity < 0.9)) return
         mat.side = THREE.DoubleSide
@@ -203,6 +206,7 @@ describe('where the boss stands in round two', () => {
     }
     setFilmFrame(null)
     expect(seen).toBe(want.length)
+    expect([...read]).toEqual(want)
     const f = 9200, at = bossPlaceAt(f), c = Math.cos(at.heading), s = Math.sin(at.heading)
     const to = (fwd: number, left: number): [number, number] => [at.x + fwd * c + left * s, at.y + fwd * s - left * c]
     expect(hullTopAt(f, ...to(0, 80))).toBeNull()

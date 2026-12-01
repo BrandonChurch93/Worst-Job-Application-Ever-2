@@ -10,6 +10,9 @@ import { controls } from '../../shell/real/controls'
 import type { RealContext } from '../../real/types'
 import { mesh } from './body-kit'
 import { holeAt, pillGeometry, LIP, PILL } from './pill'
+import { filmFrameNow } from '../film/cues'
+import { GONE, struck } from '../look1/pose'
+import { viewNow } from '../viewof'
 
 const clamp = (t: number): number => Math.min(1, Math.max(0, t))
 const smooth = (t: number): number => { const u = clamp(t); return u * u * (3 - 2 * u) }
@@ -319,6 +322,8 @@ export function wispPoint(u: number, t: number, w: number): [number, number, num
   return [sway + u * 22, Math.pow(u, 1.3) * 190, u * 110, 6 + 22 * Math.pow(u, 0.9)]
 }
 
+export const wispShare = (gone: number, film: boolean): number => (film ? 1 - smooth((gone - GONE.hull[0]) / (GONE.hull[1] - GONE.hull[0])) : 1)
+
 function smoke(): THREE.Object3D {
   if (!puffMade) {
     puffMade = texture(puffPixels(), PUFF_PX, PUFF_PX, false)
@@ -380,6 +385,7 @@ function poseSmoke(o: THREE.Object3D, s: Shape): void {
   }
   p.needsUpdate = true
   uv.needsUpdate = true
+  if (wispMaterial) wispMaterial.opacity = wispShare(struck(clamp(viewNow()?.boss.gone ?? 0)), filmFrameNow() !== null)
 }
 
 export const bossTransform: PartMaker = {
