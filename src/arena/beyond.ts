@@ -86,8 +86,8 @@ export const BEYOND = {
   dome2: { colour: [0.55, 0.75, 1.3], wide: [0.05, 0.3], strong: [0.7, 1.8], come: 12, go: 40, under: [1.1, 0.9] },
   // depth: what stands between the lens and the deck. scud: a lower, nearer, darker layer: its size, how fast it drifts against the deck, how open, how dark. cell: how large the cells are that a stroke lights from inside, and how strongly. smoke: the columns that rise from the lava from STAGE2 on, lit from below: how many stand round the horizon, how high, how dense, the frames they take to rise.
   depth: { scud: { size: 0.55, drift: 3.5, open: [0.5, 0.72], dark: 0.85 }, cell: { size: 0.3, gain: 3.4 }, smoke: { round: 0.37, high: 0.42, dense: 0.9, frames: 90 } },
-  // cone: the shaft of light you can see, from the hole down onto the button: where its top stands from the button, its half widths at the top and at the floor, its colour, how strong, how far past the button it runs on while it fades (a share of its length). face: the shaft is light in the air and on the floor, and laid over the top face of the button it washes the button's own colour out, so over that face only this share of it is drawn, and it comes back to the whole over this many page px inward from the face's edge.
-  cone: { from: [-1470, 1356, 900], wide: [400, 210], colour: [1.5, 1.1, 0.75], gain: 0.2, past: 0.14, face: [0, 8] }
+  // cone: the shaft of light you can see, from the hole down onto the button: where its top stands from the button, its half widths at the top and at the floor, its colour, how strong, how far past the button it runs on while it fades (a share of its length). face: the shaft is light in the air and on the floor, and laid over the top face of the button it washes the button's own colour out, so over that face only this share of it is drawn, and it comes back to the whole over this many page px inward from the face's edge. clear: the same holds for the button's rim and for the arrow, whose black arms and legs it turns pale: within this many page px outward of the face's edge, and within this many of the arrow's place, the shaft is drawn only on what lies lower than this many px above the floor, so the ground there keeps it and what stands on the ground does not. foot: the dark band the button stands in on the ground is part of how the button reads, so within this many page px outward of the face's edge on the floor the shaft is not drawn, and it comes back to the whole over this many more.
+  cone: { from: [-1470, 1356, 900], wide: [400, 210], colour: [1.5, 1.1, 0.75], gain: 0.2, past: 0.14, face: [0, 8], clear: [3, 24, 150], foot: [16, 3] }
 } as const
 
 export interface Beyond { object: THREE.Group; pose(view: BossView, low: number): void; dispose(): void }
@@ -743,8 +743,8 @@ function boltStuff(): BoltStuff {
 
 function shaftStuff(tex: THREE.Texture): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { uTex: { value: tex }, uEye: { value: new THREE.Vector3() }, uK: { value: 0 }, uTime: { value: 0 }, uColour: { value: new THREE.Vector3() }, uCap: { value: new THREE.Vector4() }, uCapTurn: { value: new THREE.Vector2(1, 0) }, uCapTop: { value: 0 }, uFace: { value: new THREE.Vector2(1, 1) } },
+    transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    uniforms: { uTex: { value: tex }, uToClip: { value: new THREE.Matrix4() }, uClear: { value: new THREE.Vector3() }, uBase: { value: new THREE.Vector2() }, uFoot: { value: new THREE.Vector2() }, uArrow: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector3() }, uK: { value: 0 }, uTime: { value: 0 }, uColour: { value: new THREE.Vector3() }, uCap: { value: new THREE.Vector4() }, uCapTurn: { value: new THREE.Vector2(1, 0) }, uCapTop: { value: 0 }, uFace: { value: new THREE.Vector2(1, 1) } },
     vertexShader: /* glsl */ `
       attribute vec3 aOther; attribute vec4 aSide; uniform vec3 uEye; varying float vU; varying float vT; varying vec3 vAt;
       void main() {
@@ -754,9 +754,18 @@ function shaftStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(vAt, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform vec3 uColour; uniform vec3 uEye; uniform vec4 uCap; uniform vec2 uCapTurn; uniform float uCapTop; uniform vec2 uFace; varying float vU; varying float vT; varying vec3 vAt;
+      uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform vec3 uColour; uniform vec3 uEye; uniform vec4 uCap; uniform vec2 uCapTurn; uniform float uCapTop; uniform vec2 uFace; uniform mat4 uToClip; uniform vec3 uClear; uniform vec2 uBase; uniform vec2 uFoot; uniform vec2 uArrow; varying float vU; varying float vT; varying vec3 vAt;
       void main() {
         vec3 sight = vAt - uEye;
+        float down = (uClear.x - uEye.z) / (abs(sight.z) > 0.0001 ? sight.z : -0.0001);
+        vec3 floorAt = uEye + sight * down;
+        vec2 rb = floorAt.xy - uBase;
+        vec2 rt = vec2(rb.x * uCapTurn.x + rb.y * uCapTurn.y, rb.y * uCapTurn.x - rb.x * uCapTurn.y);
+        float edge = length(vec2(max(abs(rt.x) - (uCap.z - uCap.w), 0.0), rt.y)) - uCap.w;
+        float away = min(edge - uClear.y, length(floorAt.xy - uArrow) - uClear.z);
+        float foot = down > 0.0 ? 1.0 - smoothstep(uFoot.x, uFoot.x + uFoot.y, edge) : 0.0;
+        vec4 clip = uToClip * vec4(floorAt, 1.0);
+        gl_FragDepth = down > 0.0 && away < 0.0 && clip.w > 0.0 ? clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0) : 0.0;
         float reach = (uCapTop - uEye.z) / (abs(sight.z) > 0.0001 ? sight.z : -0.0001);
         vec2 hit = uEye.xy + sight.xy * reach - uCap.xy;
         vec2 on = vec2(hit.x * uCapTurn.x + hit.y * uCapTurn.y, hit.y * uCapTurn.x - hit.x * uCapTurn.y);
@@ -765,7 +774,7 @@ function shaftStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         float across = 1.0 - smoothstep(0.0, 1.0, abs(vU));
         float ray = texture2D(uTex, vec2(vU * 0.22 + 0.5, 0.31 + uTime * 0.003)).g;
         float dust = texture2D(uTex, vec2(vU * 0.6 + uTime * 0.004, vT * 2.2 - uTime * 0.012)).r;
-        float a = across * across * (0.35 + 1.1 * ray * ray) * (0.6 + 0.8 * dust) * smoothstep(0.0, 0.3, vT) * (1.0 - smoothstep(0.8, 1.0, vT));
+        float a = across * across * (0.35 + 1.1 * ray * ray) * (0.6 + 0.8 * dust) * smoothstep(0.0, 0.3, vT) * (1.0 - smoothstep(0.8, 1.0, vT)) * (1.0 - foot);
         gl_FragColor = vec4(uColour * uK * a * mix(1.0, uFace.x, face), 1.0);
       }`
   })
@@ -975,7 +984,10 @@ export function makeBeyond(seed: number): Beyond {
     boltMat.uniforms.uView!.value.copy(size)
     boltMat.uniforms.uSpan!.value.set(chan.foot.z, chan.top.z)
   }
-  cone.onBeforeRender = seenFrom(coneMat)
+  cone.onBeforeRender = (renderer, scene, camera): void => {
+    seenFrom(coneMat)(renderer, scene, camera)
+    coneMat.uniforms.uToClip!.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(cone.matrixWorld)
+  }
   // The bolt's path to a place on the page: the same for all strokes of one call, so a second stroke runs down the first one's channel.
   const strike = (key: number, ex: number, ey: number, ez: number, turn: number, high: number): void => {
     const b = BEYOND.bolt, path = channelOf(key, ex, ey, ez, turn, high)
@@ -1119,6 +1131,11 @@ export function makeBeyond(seed: number): Beyond {
     coneMat.uniforms.uCapTurn!.value.set(Math.cos(cap.rot), -Math.sin(cap.rot))
     coneMat.uniforms.uCapTop!.value = cap.top / cw
     coneMat.uniforms.uFace!.value.set(BEYOND.cone.face[0], BEYOND.cone.face[1])
+    coneMat.uniforms.uClear!.value.set(BEYOND.cone.clear[0], BEYOND.cone.clear[1], BEYOND.cone.clear[2])
+    coneMat.uniforms.uBase!.value.set(cx, cy)
+    coneMat.uniforms.uFoot!.value.set(BEYOND.cone.foot[0], BEYOND.cone.foot[1])
+    const stands = view.last ?? view.arrow
+    coneMat.uniforms.uArrow!.value.set(stands.x - PAGE.w / 2, PAGE.h / 2 - stands.y)
     const bo = BEYOND.bolt
     const age = Math.round(called.since * SCENE.fps)
     const glows = age < bo.full ? 1 : age >= bo.again[0] && age < bo.lives ? bo.again[1] : 0
