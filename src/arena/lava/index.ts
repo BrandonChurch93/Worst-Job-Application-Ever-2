@@ -654,9 +654,13 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         edge = mix( edge, half_ + 2.5 * full * ( 1.0 - vRaised ), uDay * ( 1.0 - step( 0.5, uSunk ) ) );
         // A sunk pool has a broken lip and spills nothing.
         if ( uSunk > 0.0 ) edge = half_ * ( 1.0 + 0.44 * ( lavaFbm( vAt * 0.03 + 1.3 ) - 0.5 ) + 0.1 * ( lavaNoise( vAt * 0.16 ) - 0.5 ) );
+        // The day back (the Builder, 5:41 PM MT: "not flat black discs. Rough grey crust, broken at the edge, with a thin ember rim"):
+        // a pool in its hole stays to the end and only its glow cools. By day its crust is grey and its edge is broken off in pieces.
+        float poolDay = ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk );
+        float idE;
+        float gE = lavaPlates( vAt / ${LAVA_DAY.piece.toFixed(1)}, idE );
+        edge -= poolDay * half_ * ${LAVA_DAY.broken.toFixed(2)} * idE * idE;
         float inside = edge - d;
-        // The day back: a pool in its hole closes over and pales until only a faint stain of it is left on the pale floor.
-        float heals = 1.0 - ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk );
         // What the lava does to the floor beside it: it chars a rim and throws its light, more as the room darkens.
         if ( inside < 0.0 ) {
           if ( uPass > 0.5 ) discard;
@@ -669,13 +673,14 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           if ( uSunk > 0.0 ) {
             // The lava lies below the floor: it lights the hole's wall, and the floor round it only softly and widely, with no bright ring.
             glow = ( 0.1 * exp( -away / 12.0 ) + ( 0.1 * exp( -away / 60.0 ) + uJet * 0.3 * exp( -away / 85.0 ) ) * far * far ) * lit * ( 1.0 - 0.7 * uCool );
-            charred = 0.7 * exp( -away / 4.0 ) + 0.4 * exp( -away / 16.0 ) * ( 0.4 + 0.6 * lobe );
+            // By day the wide soot round the hole is gone and a narrow dark lip is left: the floor round a pool is pale.
+            charred = 0.7 * exp( -away / 4.0 ) * ( 1.0 - 0.45 * poolDay ) + 0.4 * exp( -away / 16.0 ) * ( 0.4 + 0.6 * lobe ) * ( 1.0 - poolDay );
           }
           // The day back: the lava throws no light on the floor beside it.
           glow *= ( 1.0 - vRaised ) * keep * ( 1.0 - uDay );
           charred *= ( 1.0 - vRaised ) * keep;
           charred = max( charred, ${LAVA_DAY.stain.toFixed(2)} * uDay * smoothstep( 0.0, 10.0, wet - d ) * ( 0.4 + 0.6 * lobe ) * keep );
-          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred * heals );
+          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred );
           if ( gl_FragColor.a + glow < 0.004 ) discard;
           return;
         }
@@ -685,7 +690,10 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           float course = lavaFbm( vec2( vLava.y * 0.05, down * 3.0 + 2.0 ) );
           vec3 wall = mix( vec3( 0.04, 0.03, 0.027 ), vec3( 0.17, 0.085, 0.05 ), course ) * ( 1.0 - 0.5 * uRoom );
           wall += vec3( 1.5, 0.42, 0.04 ) * pow( down, 1.7 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - 0.9 * uCool ) * keep * ( 1.0 - uDay );
-          gl_FragColor = vec4( wall * smoothstep( 0.0, 2.0, inside ), 1.0 ) * heals;
+          // By day the wall is clay in daylight, and at its foot, where the crust meets it, embers still glow here and there.
+          wall += vec3( 0.2, 0.15, 0.12 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - down ) * poolDay;
+          wall += vec3( 1.0, 0.34, 0.035 ) * ${LAVA_DAY.ember.toFixed(2)} * poolDay * pow( down, 3.0 ) * smoothstep( 0.2, 0.5, lavaNoise( vAt * 0.045 + 5.0 ) ) * keep;
+          gl_FragColor = vec4( wall * smoothstep( 0.0, 2.0, inside ), 1.0 );
           return;
         }
         // 0 at the edge, 1 over the channel.
@@ -776,9 +784,27 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float thin = ${LAVA_DAY.seam.toFixed(2)} * half_ + 0.6;
         float seamDay = exp( - ( vLava.x - 0.35 * wander ) * ( vLava.x - 0.35 * wander ) / ( thin * thin ) ) * ( 1.0 - uRound ) * keep * uDay * uLava * ( 1.0 - vSunk );
         c = mix( c, vec3( 1.0, 0.4, 0.05 ) * ( 0.82 + 0.18 * swirl ) + vec3( 0.0, 0.16, 0.05 ) * seamDay * seamDay, ${LAVA_DAY.bright.toFixed(2)} * seamDay );
+        // A pool by day: plates of rough grey crust, each its own grey, with a pale worn edge to each plate and dark cracks between
+        // them. Toward the pool's edge the cracks open wide, so the crust lies there in broken pieces, and a thin rim of embers still
+        // glows in them and under the lip, here and there, not as an unbroken ring. Never a flat black disc.
+        float shore = 1.0 - smoothstep( 0.0, ${LAVA_DAY.shore.toFixed(2)} * half_, inside );
+        float open = 1.0 + 4.5 * shore;
+        float gapD = min( gap, gE * ${LAVA_DAY.piece.toFixed(1)} + 60.0 * ( 1.0 - shore ) );
+        float crackD = 1.0 - smoothstep( 0.5 * open, 1.4 * open, gapD );
+        float worn = smoothstep( 1.4 * open, 1.4 * open + 2.5, gapD ) * ( 1.0 - smoothstep( 1.4 * open + 2.5, 1.4 * open + 9.0, gapD ) );
+        float rough = 0.6 * lavaFbm( vAt * 0.11 + 7.0 ) + 0.4 * lavaFbm( vAt * 0.035 + 2.0 );
+        // Pits and blisters: small dark hollows in the crust, more of them on some plates than on others.
+        float pits = smoothstep( 0.56, 0.72, 0.55 * lavaNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * 0.15 + 3.0 ) + 0.45 * lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.26 + 9.0 ) ) * ( 0.3 + 0.7 * fract( id * 7.3 ) );
+        vec3 grey = vec3( ${LAVA_DAY.grey.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.62 + 0.5 * fract( id + 0.6 * idE ) ) * ( 0.6 + 0.8 * rough );
+        grey *= ( 1.0 + 0.3 * worn - 0.3 * exp( - inside / 5.0 ) ) * ( 1.0 - 0.42 * pits );
+        grey = mix( grey, vec3( 0.022, 0.018, 0.016 ), crackD );
+        float patchy = smoothstep( 0.2, 0.5, lavaNoise( vAt * 0.045 + 5.0 ) );
+        float ember = ${LAVA_DAY.ember.toFixed(2)} * patchy * keep * ( crackD * shore + 0.8 * exp( - ( inside - 2.5 ) * ( inside - 2.5 ) / 3.0 ) );
+        c = mix( c, grey, poolDay );
+        c += vec3( 1.0, 0.34, 0.035 ) * ember * poolDay * ( 0.85 + 0.15 * sin( uTime * 2.1 + idE * 31.0 ) );
         float cover = uPass > 0.5 ? smoothstep( 2.0, 8.0, inside ) : 1.0;
         // What has spilt over the lips is gone from the band beside the cut: the floor shows. In its channel it stays, cold.
-        cover *= mix( 1.0, keep, smoothstep( half_, half_ + 8.0, d ) * ( 1.0 - uRound ) ) * heals;
+        cover *= mix( 1.0, keep, smoothstep( half_, half_ + 8.0, d ) * ( 1.0 - uRound ) );
         gl_FragColor = vec4( c * cover, cover );
       }`,
     transparent: true,
