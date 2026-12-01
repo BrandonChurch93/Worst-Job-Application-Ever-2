@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
-import { ANSWER, blowSparks, dentsAt } from '../film/blows-answer'
+import { ANSWER, CHIPS, blowSparks, dentsAt } from '../film/blows-answer'
 import { BLOWS } from '../../cursor/film/blows'
 import { BODY, eyeStruckAt } from '../film/top'
 import { cracked, order, soft, spindle, star, streak } from './draw'
@@ -37,6 +37,7 @@ export const onFace = (y: number, z: number): boolean => {
 }
 
 export const SPARKS = 'blow-sparks'
+export const CHIPPED = 'blow-chips'
 export interface Lens { eye: readonly number[]; right: readonly number[]; up: readonly number[] }
 export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(frame: number | null, live: boolean, tall: number, lens?: Lens | null): void } {
   const dot = soft()
@@ -61,7 +62,12 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
   sparks.name = SPARKS
   sparks.frustumCulled = false
   sparks.visible = false
-  object.add(...flashes, sparks)
+  const chips = order(new THREE.InstancedMesh(spindle(), new THREE.MeshBasicMaterial({ toneMapped: false }), CHIPS.pool), 49.1)
+  chips.name = CHIPPED
+  chips.frustumCulled = false
+  chips.visible = false
+  const tumble = new THREE.Euler()
+  object.add(...flashes, sparks, chips)
   const dents = Array.from({ length: BLOWN.max }, (_, i) => {
     const soot = new THREE.Mesh(cracked(i + 140, BLOWN.gouge, false), new THREE.MeshBasicMaterial({ color: new THREE.Color(BLOWN.soot[0], BLOWN.soot[1], BLOWN.soot[2]), side: THREE.DoubleSide, toneMapped: false }))
     const coreMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false, vertexColors: true })
@@ -133,7 +139,7 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
       mesh.visible = !!b
       if (b) { mesh.position.set(b.x - 960, 540 - b.y, b.z); mesh.scale.setScalar(b.flash) }
     })
-    let n = 0
+    let n = 0, c = 0
     for (const b of live2) {
       const back = Math.atan2(b.from[1], -b.from[0])
       const tx = b.from[0], ty = -b.from[1]
@@ -173,12 +179,39 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
         const k = 1 - b.age / S.life
         const s = z < 0 ? 0 : (S.size[0] + (S.size[1] - S.size[0]) * hash01(i, b.index, 154)) * (0.4 + 0.6 * k) * (away ? S.cone.thin : 1)
         streak(turn, size, s, vx * S.short, vy * S.short, (vz - S.pull * flown) * S.short)
+        if (away) { const root = 1 + CHIPS.root[0] * Math.exp(-flown / CHIPS.root[1]); size.x *= root; size.y *= root }
         at.compose(place.set(ox - 960 + nx + vx * t, 540 - oy + ny + vy * t, z), turn, size)
         sparks.setMatrixAt(n, at)
         sparks.setColorAt(n, tint.setRGB(BLOWN.cool[0] + (BLOWN.spark[0] - BLOWN.cool[0]) * k, BLOWN.cool[1] + (BLOWN.spark[1] - BLOWN.cool[1]) * k, BLOWN.cool[2] + (BLOWN.spark[2] - BLOWN.cool[2]) * k))
         n++
       }
+      if (!away || !lens || b.count === 0) continue
+      const C = CHIPS
+      const many = Math.round(C.count[0] + (C.count[1] - C.count[0]) * b.force)
+      const ex = lens.eye[0]! - (ox - 960), ey = lens.eye[1]! - (540 - oy), ez = lens.eye[2]! - oz
+      const far = S.cone.near / (Math.hypot(ex, ey, ez) || 1)
+      const flown = Math.max(0, b.age - S.late)
+      for (let i = 0; i < many && c < C.pool; i++) {
+        const out = (C.out[0] + (C.out[1] - C.out[0]) * hash01(i, b.index, 182)) * (0.6 + 0.4 * b.force)
+        const th = Math.atan2(ay, ax) + (hash01(i, b.index, 181) * 2 - 1) * S.cone.wide
+        const co = Math.cos(th), sn = Math.sin(th)
+        const vx = (co * lens.right[0]! + sn * lens.up[0]!) * out, vy = (co * lens.right[1]! + sn * lens.up[1]!) * out
+        const vz = (co * lens.right[2]! + sn * lens.up[2]!) * out + (C.up[0] + (C.up[1] - C.up[0]) * hash01(i, b.index, 183)) * S.cone.lift
+        const t = flown + S.cone.start / out
+        const z = oz + ez * far + vz * t - 0.5 * C.pull * flown * flown
+        const k = 1 - b.age / S.life
+        const s = z < 0 ? 0 : (C.size[0] + (C.size[1] - C.size[0]) * hash01(i, b.index, 184)) * (0.5 + 0.5 * k)
+        const spin = C.spin[0] + (C.spin[1] - C.spin[0]) * hash01(i, b.index, 185)
+        turn.setFromEuler(tumble.set(flown * spin + 6.283 * hash01(i, b.index, 186), flown * spin * 0.7, 0))
+        at.compose(place.set(ox - 960 + ex * far + vx * t, 540 - oy + ey * far + vy * t, z), turn, size.set(s, s * 0.7, s * 1.1))
+        chips.setMatrixAt(c, at)
+        chips.setColorAt(c, tint.setRGB(C.cool[0] + (C.white[0] - C.cool[0]) * k, C.cool[1] + (C.white[1] - C.cool[1]) * k, C.cool[2] + (C.white[2] - C.cool[2]) * k))
+        c++
+      }
     }
+    chips.count = c
+    chips.visible = c > 0
+    if (c > 0) { chips.instanceMatrix.needsUpdate = true; if (chips.instanceColor) chips.instanceColor.needsUpdate = true }
     sparks.count = n
     sparks.visible = n > 0
     if (n > 0) { sparks.instanceMatrix.needsUpdate = true; if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true }

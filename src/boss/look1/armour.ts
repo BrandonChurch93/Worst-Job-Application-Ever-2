@@ -71,7 +71,7 @@ export function bodySpikes(): { at: number[]; aim: number[]; tall: number }[] {
   for (const side of [1, -1]) A.ridge.xs.forEach((x, i) => out.push({ at: [x, side * (HULL.hy - A.ridge.in), HULL.top - 6], aim: [A.ridge.fan[i]!, side * A.ridge.out, A.ridge.up], long: A.ridge.long[i]! }))
   return out.map((b, n) => { const l = Math.hypot(b.aim[0]!, b.aim[1]!, b.aim[2]!); return { at: b.at, aim: b.aim.map((v) => v / l), tall: spikeTall(n, b.long) } })
 }
-export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Group; blades: THREE.Mesh[]; stake: THREE.Group } {
+export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Group; halves: { half: THREE.Group; side: number }[]; blades: THREE.Mesh[]; stake: THREE.Group } {
   const steel = underRail(rimlit(underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength)))
   const hot = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false }))
   const hotGreave = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false }))
@@ -456,5 +456,5 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
       f.mesh.scale.z *= (1 - press) * (V.mid[0] + V.mid[1] * (1 - Math.abs(f.x) / spanX)) * (1 - V.jit[1] + 2 * V.jit[1] * hash01(beat, f.n, 93))
     }
   }
-  return { pose, helm, blades, stake }
+  return { pose, helm, halves, blades, stake }
 }

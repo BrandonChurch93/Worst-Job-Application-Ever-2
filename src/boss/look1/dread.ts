@@ -21,6 +21,7 @@ import { RIM, UNDERLIT, bossMetals, bossRim, lookKit, rimlit } from './kit'
 import { underlit } from '../../arena/lava/under'
 import { studio } from '../../post/studio'
 import { makeBlows, type Lens } from './blows'
+import { makePlating } from './plating'
 import { handClear, staggerAt } from '../film/blows-answer'
 import { MARK, makeMarks } from './marks'
 import { BTN, CANNON, GUN, HIPS, HULL, LEG } from './numbers'
@@ -201,6 +202,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const treadMarks = makeTreads(object)
   const armour = makeArmour(m)
   armour.helm.add(eye)
+  const plating = makePlating(armour.halves)
   const kit = lookKit()
   const dimmed = [...new Set(bossMetals(kit))].map((mat) => ({ mat, base: mat.color.clone(), metal: mat.metalness, env: mat.envMapIntensity }))
   const limbDark = rimlit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: TALL.limb, roughness: 0.42, metalness: TALL.metal })), UNDERLIT.reach, UNDERLIT.strength))
@@ -297,6 +299,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const vent = film ? Math.max(act?.slit ?? 0, slamAt(f).lift, state.sputter) : 0
     const wave = film && WAVE.on ? linesAt(Math.floor(f)) : null
     armour.pose({ hit: film ? eyeHotAt(Math.floor(f)) : null, tall, time: view.time, dying: film ? dyingAt(f) : 1, eye: state.eye, glow: (0.45 + 0.55 * roomLightNow()) * (act?.lit ?? 1) * (film ? dyingAt(f) : 1) * (wave ? wave.body : state.lit), lines: wave?.lines, core: (0.3 + 0.7 * stage) * (act?.lit ?? 1) * state.lit, shed: film ? (f - CUE.DOWN) / fps : -1, part: ROAR.part * vent, gather: Math.max(act?.gather ?? 0, film ? tuckAt(f) : 0), fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, rattle: act ? act.rattle : still, flare: vent, slit: film ? Math.max(act?.slit ?? 0, slamAt(f).lift) : 0, boost: ROAR.flare, sway: film ? [((headingAt(f) ?? 0) - (headingAt(f - 1) ?? 0)) * fps, risen(f) - risen(f - 1)] : rest })
+    plating.pose(film ? Math.floor(f) : null, film ? dyingAt(f) : 1)
     const turned = film && up ? headingAt(f) : null
     if (turned !== null) figure.rotation.z = -turned - p.body.yaw
     if (film) {
