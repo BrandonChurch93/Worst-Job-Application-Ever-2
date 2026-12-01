@@ -23,7 +23,9 @@ import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
 import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
-import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun } from './finale'
+import { driftAt, keyed, leadAt, moveAt, nearAt, partWay, SAVE_NEAR } from './moves'
+import { apronShade, chaseShape, launchKick, turned } from './launch'
+import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
 import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
 import { BURST, burstId } from '../../table/burst'
 import { CROWD_WEIGHT } from '../../table/crowd'
@@ -172,10 +174,11 @@ const NAMED: Record<string, CameraPose> = {
   'table-fired': look('table-fired', [8.1, Y2 + 6.45, 0.25], [4.45, Y2 + 3.75, -1.95]),
   'table-save': { ...look('table-save', [MID - 0.15, Y2 + 19.5, 3.5], [MID, Y2 + 8.5, -2.2]), omit: LAST_OUT },
   'table-gap': { ...look('table-save', [11.9, Y2 + 14.3, 1.5], [12.2, Y2 + 8.3, -2.5]), omit: LAST_OUT },
+  'street-gate': look('table-save', [MID + VIEWS.gate.eye[0]!, Y2 + VIEWS.gate.eye[1]!, VIEWS.gate.eye[2]!], [MID + VIEWS.gate.at[0]!, Y2 + VIEWS.gate.at[1]!, VIEWS.gate.at[2]!]),
   'street-low': { ...look('table-save', [MID + VIEWS.low.eye[0]!, Y2 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y2 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]), omit: LAST_OUT }
 }
 const FILM: [number, string, number][] = [
-  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.9, 'table-storm', 0], [21.92, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.095, 'rail', 0],
+  [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.9, 'table-storm', 0], [21.92, 'street-gate', 0], [22.5, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.095, 'rail', 0],
   [29.97, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0]
 ]
 const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
@@ -451,7 +454,8 @@ export function makePage(): PageLogic {
   const ridePose = (): CameraPose => {
     const b = ball()
     const u = b.mode === 'rail' && b.rail === 'launch' ? smooth(Math.min(1, b.s / 7)) : b.mode === 'hold' ? 0 : 1
-    return railPose(0.7 + 2.7 * u, 2.6 + 0.8 * u, 0.95 + 1.55 * u, 0.5, 36 * (1 - u))
+    const p = railPose(0.7 + 2.7 * u, 2.6 + 0.8 * u, 0.95 + 1.55 * u, 0.5, 36 * (1 - u))
+    return s.mode === 'film' ? { ...p, target: turned(p.eye, p.target, 1 - u) } : p
   }
   const again = (): boolean => s.mode === 'film' && s.t >= AGAIN.from && s.t < RAILS.over.till
   const backPose = (): CameraPose => {
@@ -543,10 +547,29 @@ export function makePage(): PageLogic {
     while (i + 1 < FILM.length && time >= FILM[i + 1]![0]) i++
     return FILM[i]![1]
   }
+  const nearer = (time: number): boolean => {
+    let i = 0
+    while (i + 1 < FILM.length && time >= FILM[i + 1]![0]) i++
+    return nearAt(FILM, i, time, filmOf) !== null
+  }
   const cut = (time: number): CameraPose => {
     let i = 0
     while (i + 1 < FILM.length && time >= FILM[i + 1]![0]) i++
-    const now = pushed(named(FILM[i]![1])!, FILM[i]![1], (time - FILM[i]![0]) / Math.max(1e-6, FILM[Math.min(i + 1, FILM.length - 1)]![0] - FILM[i]![0]))
+    const own = named(FILM[i]![1])!
+    const mv = moveAt(FILM, i, time)
+    const spot = (p: readonly number[]): [number, number, number] => toWorld(px(MID + p[0]!), px(TIER_Y[mv!.move.tier]! + p[1]!), px(p[2]!))
+    const far = mv ? [spot(mv.move.eye), spot(mv.move.at)] : null
+    const near = mv && mv.move.from ? [spot(mv.move.from.eye), spot(mv.move.from.at)] : [own.eye, own.target]
+    const nr = mv ? null : nearAt(FILM, i, time, filmOf)
+    if (nr !== null) {
+      const b = ball()
+      const on = toWorld(px(b.x), px(b.y), px(b.z) + BALL / 2 - px(SAVE_NEAR.under))
+      return lens(FILM[i]![1], { ...own, eye: partWay(own.eye, toWorld(px(MID + SAVE_NEAR.eye[0]!), px(TIER_Y[SAVE_NEAR.tier]! + SAVE_NEAR.eye[1]!), px(SAVE_NEAR.eye[2]!)), nr), target: partWay(own.target, on, nr * SAVE_NEAR.look) })!
+    }
+    const dr = mv ? null : driftAt(FILM, i, time, filmOf)
+    const ld = mv || dr ? null : leadAt(FILM, i, time, filmOf)
+    const gone = (p: readonly number[], d: readonly number[], k: number): [number, number, number] => [p[0]! + px(d[0]!) * (dr?.across ?? k), p[1]! - px(d[1]!) * k, p[2]! + px(d[2]!) * k]
+    const now = pushed(mv && far ? lens(FILM[i]![1], { ...own, eye: partWay(near[0]!, far[0]!, mv.k), target: partWay(near[1]!, far[1]!, mv.k) })! : dr ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, dr.drift.eye, dr.k), target: gone(own.target, dr.drift.at, dr.k) })! : ld ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, ld.lead.eye, ld.k), target: gone(own.target, ld.lead.at, ld.k) })! : own, FILM[i]![1], (time - FILM[i]![0]) / Math.max(1e-6, FILM[Math.min(i + 1, FILM.length - 1)]![0] - FILM[i]![0]))
     const u = i > 0 && FILM[i]![2] > 0 ? (time - FILM[i]![0]) / FILM[i]![2] : 1
     if (u >= 1) return now
     const before = named(FILM[i - 1]![1])!
@@ -578,7 +601,7 @@ export function makePage(): PageLogic {
     const a = jolt()
     const k = strikeJolt(s.fx, s.t)
     const less = shot(time) === 'table-storm' ? STORM.kick : 1
-    const j = { x: a.x + k.x * less, y: a.y + k.y * less }
+    const j = { x: a.x + k.x * less, y: a.y + k.y * less + launchKick(filmOf(time) - filmOf(T.plunger)) / SHAKE.size }
     if (j.x === 0 && j.y === 0) return p
     const b = basis(p)
     const d = Math.hypot(p.target[0] - p.eye[0], p.target[1] - p.eye[1], p.target[2] - p.eye[2])
@@ -1358,7 +1381,7 @@ export function makePage(): PageLogic {
               const turn = ROLL.rest + way + (along >= 0 ? TURN : -TURN)
               s.lay = [turn - 6.283185307179586 * Math.round(turn / 6.283185307179586), s.t + HIT.hold]
               io.cursor.strike(s.lay[0]!, HIT.hold)
-              io.cursor.press(HIT.short, HIT.hold)
+              io.cursor.press(saveLong(s.mode === 'film', s.t, HIT.short), HIT.hold)
               s.snap = s.t
               s.sway = s.blow[0]! >= HIT.big ? s.t + HIT.hold : -9
             }
@@ -1574,6 +1597,9 @@ export function makePage(): PageLogic {
       const paid = !!b0 && b0.mode === 'rail' && !!RUN.ids[b0.rail]
       if (s.mode === 'film') {
         showOn(out, s.fx, s.t)
+        const chase = chaseShape(filmOf(s.t) - filmOf(T.plunger))
+        if (chase) out.push(chase)
+        if (shot(sceneOf(s.time)) === 'ride') out.push(apronShade())
         if (s.t >= STORM.from && s.t < X().officeBy + STORM.gone) cupsOn(out, s.fx, s.t, table.bumpers.filter((m) => m.tier === 1))
         const tail = b0 && b0.mode === 'plane' && machine().frenzy > 0 ? trailShape(s.fx, s.t, b0.x, b0.y, px(b0.z) + BALL / 2) : null
         if (tail) out.push(tail)
@@ -1584,10 +1610,11 @@ export function makePage(): PageLogic {
         const halo = b0 && s.still ? ringShape(s.still, s.t, px(b0.z) + BALL / 2, cut(sceneOf(s.time)), frameLag(s.time)) : null
         if (halo) out.push(halo)
       }
-      if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid)) {
+      const off = !!b0 && s.mode === 'film' && ((b0.mode === 'hold' && b0.hold === 'plunger') || (b0.mode === 'rail' && b0.rail === 'launch'))
+      if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid || off || (s.mode === 'film' && b0.mode === 'tow'))) {
         const from = (s.mode === 'film' ? cut(sceneOf(s.time)) : follow()).eye
-        const mid = px(paid ? lies.z : b0.z) + BALL / 2
-        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid ? lies.x : b0.x), y: px(paid ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || (s.still && s.still[3] === 0) ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
+        const mid = px(paid || off ? lies.z : b0.z) + BALL / 2
+        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid || off ? lies.x : b0.x), y: px(paid || off ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || off || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
       }
       if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
       const counts = (s as Rolled).over
@@ -1604,7 +1631,7 @@ export function makePage(): PageLogic {
       return s.floor === 0 ? null : follow()
     },
     camera(name: string, time: number): CameraPose | null {
-      return name === 'film' ? between(lenses, s.time + STEP, shot(sceneOf(s.time + STEP)), filmPose(sceneOf(s.time + STEP)), time) ?? filmPose(sceneOf(time)) : named(name)
+      return name === 'film' ? between(lenses, s.time + STEP, shot(sceneOf(s.time + STEP)), filmPose(sceneOf(s.time + STEP)), time) ?? filmPose(sceneOf(time)) : s.mode === 'film' && (keyed(name) || nearer(sceneOf(time))) && shot(sceneOf(time)) === name ? cut(sceneOf(time)) : named(name)
     },
     script(film: number): Pointer {
       const time = sceneOf(film)
