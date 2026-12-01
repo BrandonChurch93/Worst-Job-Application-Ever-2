@@ -26,20 +26,20 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 417, 2026-12-01T20:58Z, Phase 5.
+Status 418, 2026-12-01T21:14Z, Phase 5.
 
-1. `out/stills/status/01-still-409-1.jpg`: The sheet of Preview 42 from the preview helper, viewed by me at about 1:50 PM MT on December 1: the whole pinball scene from the trial join 032673fa in 24 small tiles, film frames 4806 to 7224, at the draft setting. What reads: the machine in the dark at 5436, the ball large with the arrow clear at 5544, the lobby from above at 5646, and the near view of the last save at 6906 with the ball on fire against the orange bat. What does not: 5334 almost black, 5964 a flat yellow wash, 6174 a grey smear, 6804 a dark blur. Below the bar.
-2. `out/stills/status/02-still-409-2.jpg`: Sheet 62 of the wreck helper, viewed by me at about 1:50 PM MT on December 1: film frame 10250 from above at the final setting, real size. Top: as it stands on the pushed head 86e743e9. Middle: a local trial by day, not committed. Bottom: your approved picture of the button left behind. The net of cells and the long glowing wires are gone in the trial, but the scorch reads as brushed paint beside the rough cracked char with small embers on your picture. A step, not taken as the ground. Below the bar.
+1. `out/stills/status/01-still-410-1.jpg`: The pinball cyan sheet from the pinball helper, viewed by me at about 2:08 PM MT on December 1: film frames 6912 and 6914 at the final setting with the effects helper shapes off, as it stands left and the trial right. As it stands a thin cyan arc at 6912 and a larger cyan hoop at 6914 stand round the clear ball. In the trial there is no cyan and the ball with the white arrow whole inside reads cleanly before the orange bat. The amber pieces above the ball are flat like cut paper. Cyan off is taken; the scene is below the bar.
+2. `out/stills/status/02-still-410-2.jpg`: The pinball light sheet from the pinball helper, viewed by me at about 2:12 PM MT on December 1: film frames 6586, 6587 and 6588 at the draft setting, whole frames, as it stands left and a trial mend right. As it stands the building on the right snaps to white at 6587; in the trial it rises over the frames (box means 112.9, 141.9, 145.8 against 112.8, 119.2, 127.8, STATED by the helper). A step at the draft setting; the final setting is not drawn yet. Below the bar.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-clock: phase 5, tick 647 at 2026-12-01T20:58:30Z, allowance: continuation 8
-time used in this phase: 38.18 h of its box of 12.00 h, of which 2.00 h is the reserve
-time used under the allowance in force: 38.18 h of 12.00 h allowed
-time used: 159.05 of 132.00 hours before the review
+clock: phase 5, tick 648 at 2026-12-01T21:14:23Z, allowance: continuation 8
+time used in this phase: 38.44 h of its box of 12.00 h, of which 2.00 h is the reserve
+time used under the allowance in force: 38.44 h of 12.00 h allowed
+time used: 159.31 of 132.00 hours before the review
 extra rounds: no
 half point: reached
 box end: reached
@@ -4176,6 +4176,21 @@ MAIL from the fight helper at 02:45Z (logged 2026-12-01T02:47:26Z, STATED by it)
 2026-12-01T20:58:14Z COUNTS: by hand, STATED, unchanged: certain 178 late readings (248 strict) in 83 cases with 176 steps, or 178; at most 194 (264) in 99 cases with 240 steps, or 245; widest at most 298 in 203 cases; eleven older shortenings UNKNOWN. If the 219th is counted late as the shortened text has it, each figure is one higher.
 2026-12-01T20:58:14Z MAIL READ: in the tail before the shortening: fight sheet C39, critic digest 101. After the reading: sky helper (the strike at 9667 proved its own, sheet r45, its pick to drop that strike).
 2026-12-01T20:58:14Z NEXT: Status 409 (record 417) with Preview 42 and the two stills, due 2:05 PM MT; then words to the preview and wreck helpers, then the views owed.
+
+2026-12-01T21:05:42Z THE READING: the 221st shortening. The reading was the first action after it, one plain sentence, then one block of three calls, date line 2026-12-01T21:03:53Z (2:03:53 PM MT). Notes 002 to 011 read again.
+2026-12-01T21:05:42Z CHECK: the shortened text ends at the forms and spec block of 20:58:19Z and lists the post, the shares and the words to helpers as not done. The kept tail shows them whole, made before the shortening on the 220th reading: the post of record 417 at 20:58:36Z (PROGRESS, STATUS:POST, ADD, COMMIT, FETCH, ANCESTOR and PUSH EXIT 0, HEAD b400e8ce equal to ORIGIN b400e8ce, the word of the 220th used once inside 900 s); three shares (Still 409-1, Still 409-2, Preview 42); a word to the preview helper (low) and to the wreck helper (high, ruling on sheet 62 and on embers by day); the folder s410 made (scripts copied from s409, LEFT 0, PY PARSE OK, SH PARSE OK, due 21:30:00Z). I keep the EXIT lines of the tail over the list in the summary.
+2026-12-01T21:05:42Z CHECK: phase line of record 417 as the post printed it: Phase 5 at 38.18 h of its box of 12.00 h, 159.05 of 132.00 hours before the review. The final text of Status 409 was not delivered before the shortening. It follows this log and says plainly that it is late if it goes out after 21:05:00Z.
+2026-12-01T21:05:42Z ON TIME OR LATE: ON TIME. Nothing of mine between the shortening and the reading.
+2026-12-01T21:05:42Z COUNTS: unchanged, all STATED. Certain 178 late readings (248 strict) in 83 cases with 176 steps, or 178; at most 194 (264) in 99 cases with 240 steps, or 245; widest at most 298 in 203 cases; eleven older shortenings UNKNOWN. Each figure one higher if the 219th counts as late.
+2026-12-01T21:05:42Z MAIL READ: critic digest 102 (in the tail, before the shortening): pinball cyan off taken, shorter burst a step, the amber pieces at every bat strike flat kites and mine to order; fight 9165, 9173 and 9190 taken at draft, 9177, 9180, 9183 and 9186 not taken, travel C40 a step, worst open fault three of five blows one plan and the boss a statue through seventeen frames; C39 and C41 proposed for Brandon after my view; critic disk 800 MB. After the shortening: sound tick 2:00 PM MT; pinball mail of 21:00Z (sheet-cyan, asks my word for a local commit of cyan off alone, asks about a dim of the blue lamp globe at 6546, disk 3169 MB); boss mail of 21:02Z (vcap3: the dots on the cap face at 9667 and 9668 are its furnace embers, cap light trial reads (229,101,22) with the stroke and (235,104,22) without, the rim round the cap gone at 10370 with the lead of the dip, flurry answer built and not drawn, sheet about 21:40Z, disk 2097 MB).
+2026-12-01T21:05:42Z NEXT: deliver the final text of Status 409 (record 417 is pushed, no second post, the word of the 221st stays unused). In the same block as this log a word goes to the pinball helper: cyan stays uncommitted until my view of sheet-cyan; the shorter burst goes on; a draft of sparks in place of the amber kites on one strike first; a draft of the lamp dim at 6546, film only, the machine and the live site untouched; drafts only, no commit. For Status 410 (record 418, due 21:30:00Z): the cut of this log starts at line 351. Views owed, one per block, size check first: sheet-cyan, critic C39 and C41, vcap3, r45, over1, sheetBG, sheet Q. Words owed: pinball (cyan commit after my view), sky, boss, acting, camera, fight, arena.
+2026-12-01T21:12:11Z THE READING: the 222nd shortening, found at the start of this context; the reading was my first action with one plain sentence before it, one block of three calls, date line 2026-12-01T21:11:18Z (2:11:18 PM MT); notes 002 to 011 read again.
+2026-12-01T21:12:11Z CHECK: the shortened text ends at the block with the log of 21:05Z, the stand-in 21:05:42Z and the word to the pinball helper, and lists the final text of Status 409 as not delivered.
+2026-12-01T21:12:11Z CHECK: the kept tail shows that text delivered whole before this shortening (it names the 217th to the 221st), then the pinball mail of 21:07Z, then my view of sheet-cyan with a size block whose clock read is 21:08:10Z, then mail 53 of the wiring helper. So Status 409 went out between 21:05:42Z and 21:08:10Z and is not sent again; the stand-in 21:05:42Z stays.
+2026-12-01T21:12:11Z ON TIME OR LATE: on time; the view of sheet-cyan and the size block were made before this shortening and stand whole in the tail.
+2026-12-01T21:12:11Z COUNTS: unchanged. Certain 178 late readings (248 strict) in 83 cases with 176 steps, or 178; at most 194 (264) in 99 cases with 240 steps, or 245; widest at most 298 in 203 cases; eleven older shortenings UNKNOWN; each figure one higher if the 219th counts as late.
+2026-12-01T21:12:11Z MAIL READ: pinball helper 21:07Z (sheet-light, the jump of light 6586 to 6588 mended in its own lane, trial, uncommitted); wiring helper mail 53 of 21:07Z (FINAL pair 9667 and 9668 equal on both trees, 0 pixels differ in the word box and in the cap box, b1c790b8 pushed to origin agent/c8-block-5, the next join with sky 08095736 local only); acting helper 21:09Z (sheet BJ, the white face with a shaded side, its pick SHADE A, trial, uncommitted).
+2026-12-01T21:12:11Z NEXT: note of the cyan view and the cyan word to the pinball helper, the word to the preview helper for Preview 43 from b1c790b8, views of sheet-light and r45, then Status 410 record 418 with the cut from line 351, due 21:30Z.
 
 ## Notes from Brandon
 
