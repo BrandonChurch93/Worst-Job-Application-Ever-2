@@ -637,3 +637,4 @@ A true fault among the 19: none found.
 - 10. 6826 to 6900: 5 blows. 6831 and 6868 steel ball 3, 6835 spinner, 6889 top: fire, band, lamp. 6867 right sling: fire and lamp. Fire and lamp on all 75 frames, band on 47.
 - 11. 6951 to 7085: 6957, 6984 right sling, 6966 top, 6975 left sling: fire, band, lamp. 6997 the last shot (the throw): fire and lamp, the band ends on 6996. 7014 drain: fire and lamp. 7085 ball-open: nothing. Fire, band, lamp on 46 frames; fire and lamp on 18; fire alone on 15 (7015 to 7029); nothing on 56 (7030 to 7085).
 - Outside the eleven, ball at a tenth or more: the launch 5547, the firehouse kick 6524 (fire from 6525), the save 6907.
+- Correction of times (read with date -u at 10:41Z): R2-52 was written at 10:41Z, not 10:50Z; R2-51 at 10:37Z; my mail on steel ball 2 was sent at about 10:40Z, not 10:44Z as its first line says.
