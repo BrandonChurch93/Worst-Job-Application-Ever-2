@@ -60,6 +60,25 @@ describe('the smoke over the finishing blast keeps off the fallen button, in the
     expect(DAY_SCORCH.line[1]).toBeLessThanOrEqual(BAND.lip + BAND.more)
   })
 
+  it('breaks the edge of the band in slabs by day, inside its widest edge, and runs long veins along it', () => {
+    // (The Builder, 8:09 PM MT: the edge soft and smooth like an airbrushed stain; wanted ragged, broken by slabs; veins long, 150 to 400 px, running along the band.)
+    const wide = BAND.lip + BAND.more
+    // The edge steps by whole blocks of the floor, each block tens of px, and no step is softer than a block is deep.
+    expect(BAND.step).toBeGreaterThanOrEqual(40)
+    expect(Math.min(...BAND.block)).toBeGreaterThanOrEqual(40)
+    expect(Math.max(...BAND.block)).toBeLessThanOrEqual(120)
+    // The farthest a charred block reaches (its step, the fine wander of 4 px and the 3 px the edge takes to end) stays inside the widest edge the words are measured against.
+    expect(BAND.edge * wide + BAND.step / 2 + 4 + 3).toBeLessThanOrEqual(wide + BAND.ragged)
+    // The nearest an uncharred block bites in still leaves the band wider than the cut's own soot lip.
+    expect(BAND.edge * wide - BAND.step / 2 - 4 - 3).toBeGreaterThan(BAND.lip)
+    // The veins: lit in stretches of 150 px or more (the noise that lights them turns once in `long` px and is lit over about half of it, so a stretch and its gap together take two turns).
+    expect(BAND.vein.long).toBeGreaterThanOrEqual(150)
+    expect(BAND.vein.long).toBeLessThanOrEqual(400)
+    expect(BAND.vein.wander).toBeGreaterThan(BAND.vein.jag)
+    // The short streaks in the joints are the lesser mark now.
+    expect(BAND.joints).toBeLessThanOrEqual(0.5)
+  })
+
   it('leaves every wisp of the live site as it was', () => {
     setFilmFrame(null)
     expect(wispOffButton({ x: 960, y: 650, size: 40 })).toBe(1)

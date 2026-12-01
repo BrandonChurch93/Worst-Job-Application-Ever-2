@@ -11,7 +11,7 @@ const glf = (v: number): string => v.toFixed(1)
 // (The Builder, 6:45 PM MT.) The scorched band round the channel by day: `more` px wider than the soot lip at the button, running out to nothing `reach` px before the button and after it.
 // (The Builder, 7:38 PM MT: about twice as wide at the button.) `lip`: the soot lip's own half width by day; `ragged`: px the edge wanders either way; `edge`: the share of the width from which it thins out.
 // (The band stays off the words over the button: lip + more + ragged is less than their distance from the beam's line; held by a test.)
-export const BAND = { lip: 62, more: 150, ragged: 13, edge: 0.74, reach: [340, 640], power: 1.3 } as const
+export const BAND = { lip: 62, more: 150, ragged: 13, edge: 0.86, reach: [340, 640], power: 1.3, block: [64, 46], step: 56, joints: 0.5, vein: { wander: 34, jag: 7, long: 210 } } as const
 // How the day's scorch takes the wreck by the cut: full within `near` px of the blast's line, none from `far`; `dark`: the share of its light a piece loses at the lip.
 export const SCORCHED = { near: 45, far: 150, dark: 0.72 } as const
 export const bandAt = (along: number): number => Math.max(0, 1 - Math.abs(along) / (along < 0 ? BAND.reach[0] : BAND.reach[1])) ** BAND.power
@@ -480,9 +480,23 @@ void main() {
     float taper = pow( max( 0.0, 1.0 - abs( along ) / ( along < 0.0 ? ${glf(BAND.reach[0])} : ${glf(BAND.reach[1])} ) ), ${glf(BAND.power)} );
     float wide = uDay.y + ${glf(BAND.more)} * taper;
     // (Inside the band the soot lies thick by day: one charcoal, not a thin grey.)
-    if ( vLife.y < 0.0 && vLife.y > -1.5 ) a = mix( a, max( a, 0.9 ), uDay.x * ( 1.0 - smoothstep( wide * 0.5, wide * ${BAND.edge.toFixed(2)}, distance( vP, uBlast.xy + dv * dt ) ) ) * smoothstep( 0.15, 0.5, a ) );
     float off = distance( vP, uBlast.xy + dv * dt );
-    a *= 1.0 - uDay.z * uDay.x * smoothstep( wide * ${BAND.edge.toFixed(2)}, wide, off + ${glf(BAND.ragged * 2)} * ( wNoise( vP * 0.02 + 61.0 ) - 0.5 ) );
+    // (The Builder, 8:09 PM MT: the band's edge soft and smooth like an airbrushed stain; wanted: broken by slabs, ragged.) By day the band ends where the floor's blocks end: a stepped, broken edge,
+    // each block of the floor either charred or not, the soot thick right up to it. Its farthest reach stays inside BAND.lip + BAND.more + BAND.ragged (a test holds that off the words).
+    vec2 bn0 = normalize( dv );
+    float acr0 = dot( vP - vec2( ${glf(KEEP.button.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - KEEP.button.y)} ), vec2( -bn0.y, bn0.x ) );
+    // (The blocks are broken slabs, not a grid: each point belongs to the nearest of the floor's scattered break points, so the edge runs in uneven straight pieces at many angles.)
+    vec2 bq = vec2( along / ${glf(BAND.block[0])}, acr0 / ${glf(BAND.block[1])} ), bqi = floor( bq ), cell = bqi;
+    float bestD = 9.0;
+    for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) {
+      vec2 g = bqi + vec2( float( i ), float( j ) );
+      float dd = distance( bq, g + vec2( wHash( g * 1.7 + 3.1 ), wHash( g * 2.3 + 17.3 ) ) );
+      if ( dd < bestD ) { bestD = dd; cell = g; }
+    }
+    float broken = off + ${glf(BAND.step)} * ( wHash( cell * 3.7 + 13.0 ) - 0.5 ) + 8.0 * ( wNoise( vP * 0.09 + 61.0 ) - 0.5 );
+    float inside = 1.0 - smoothstep( wide * ${BAND.edge.toFixed(2)} - 3.0, wide * ${BAND.edge.toFixed(2)} + 3.0, broken );
+    if ( vLife.y < 0.0 && vLife.y > -1.5 ) a = mix( a, max( a, 0.92 ), uDay.x * inside * smoothstep( 0.02, 0.12, a ) );
+    a *= 1.0 - uDay.z * uDay.x * ( 1.0 - inside );
     if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
       float fleck = smoothstep( 0.84, 0.92, wNoise( vP * 0.47 + 53.0 ) ) * smoothstep( 0.38, 0.66, wNoise( vP * 0.03 + 11.0 ) );
       c += vec3( 0.5, 0.15, 0.025 ) * fleck * uDay.x * ( 0.55 + 0.35 * sin( uFrame * 0.05 + vP.x * 0.19 + vP.y * 0.11 ) ) * ( 1.0 - smoothstep( wide * 0.5, wide * 0.95, off ) );
@@ -501,7 +515,19 @@ void main() {
       streak = piece * max( streak, 0.3 * smoothstep( 0.66, 0.82, wNoise( vec2( along * 0.014, acr * 0.03 ) + 37.0 ) ) ) * smoothstep( 14.0, 36.0, off ) * ( 1.0 - smoothstep( wide * 0.62, wide * 0.8, off ) );
       float breathe = 0.7 + 0.3 * sin( uFrame * 0.04 + along * 0.05 + acr * 0.03 );
       c *= 1.0 - 0.4 * uDay.x * ( 1.0 - smoothstep( 0.02, 0.08, jointD ) ) * ( 1.0 - streak ) * smoothstep( 0.35, 0.6, wNoise( vP * 0.02 + 77.0 ) );
-      c += ( vec3( 0.44, 0.125, 0.02 ) * ( 1.0 - smoothstep( 0.03, 0.075, jointD ) ) + vec3( 0.12, 0.018, 0.004 ) * ( 1.0 - smoothstep( 0.05, 0.2, jointD ) ) ) * max( streak * uDay.x, hotStreak * hotK * ( 1.0 - uDay.x ) ) * breathe;
+      c += ( vec3( 0.44, 0.125, 0.02 ) * ( 1.0 - smoothstep( 0.03, 0.075, jointD ) ) + vec3( 0.12, 0.018, 0.004 ) * ( 1.0 - smoothstep( 0.05, 0.2, jointD ) ) ) * max( ${BAND.joints.toFixed(2)} * streak * uDay.x, hotStreak * hotK * ( 1.0 - uDay.x ) ) * breathe;
+      // (The Builder, 8:09 PM MT: veins long, 150 to 400 px, running along the band and forking.) Three veins on each side of the cut, each a ragged line that wanders along the band and lies lit in long
+      // stretches with dark between; where two wander together they fork. A thin bright core with a little glow round it; never brighter than the button.
+      float veins = 0.0;
+      for ( int i = 0; i < 3; i++ ) {
+        float fi = float( i ), sd = sign( acr );
+        float lineAt = wide * ( 0.2 + 0.17 * fi ) + ${glf(BAND.vein.wander)} * ( wNoise( vec2( along * 0.011 + fi * 5.3, sd * 3.0 + fi ) ) - 0.5 ) + ${glf(BAND.vein.jag)} * ( wNoise( vec2( along * 0.07, sd * 5.0 + fi * 2.0 ) ) - 0.5 );
+        float lit = smoothstep( 0.44, 0.52, wNoise( vec2( along / ${glf(BAND.vein.long)} + fi * 3.1, sd * 2.0 + fi * 7.0 ) ) );
+        float far = abs( abs( acr ) - lineAt );
+        veins = max( veins, lit * ( ( 1.0 - smoothstep( 1.0, 2.8, far ) ) + 0.22 * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );
+      }
+      veins *= smoothstep( 26.0, 44.0, off ) * inside * ( 1.0 - smoothstep( wide * 0.66, wide * 0.8, off ) );
+      c += vec3( 0.52, 0.15, 0.025 ) * veins * max( uDay.x, smoothstep( 92.0, 114.0, off ) * hotK * ( 1.0 - uDay.x ) ) * breathe;
     }
   }
   gl_FragColor = vec4( c, a * onSlab * min( 1.0, 0.3 + age * 14.0 ) );
