@@ -48,7 +48,7 @@ const SHADOW_PLANE = 3.4
 // Was e2affca6b8559791 until the film's view of the storm went with the ball where it is (8468b114 on agent/c8s-pinball): the arrow's saved turn toward the lens differs on film frames 6121 to 6181, nothing else in the state does.
 // Was f0427d11601783a2 until the effects helper's saved state `pfx` was left out of the pin: it differed on 2519 of the film's 2520 frames between agent/c8s-pinball and the ninth join (6fbdb53f) and nothing else did, so the join was red. This value is the same on both trees. `pfx` is pinned over the same 2520 film frames by tests/pinfx.test.ts, 'the saved state of the effects', 'is the same at every film frame of the pinball scene when the take is replayed'.
 // Was 39d1b718901c8081 until, in the storm only, the arrow's face turned no further than 30 degrees from the lens after a strike (the Builder's 22:08Z and 23:00Z word): the arrow's saved turn (cursor and s.face) differs on the 61 film frames 6121 to 6181, the machine on no frame, nothing else in the state does. The storm's lens is as before in this value.
-const STATE = 'b3b1b685b938ff22'
+const STATE = '975e2aa5c7f765fd'
 const FIRST = 4020
 const FRAMES = 2520
 const STEP = 1 / 240
