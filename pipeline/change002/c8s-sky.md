@@ -596,3 +596,17 @@ MEASURED on the join (as is against mended, face median): 10000 (172, 87, 47) to
 Tests added to tests/c8s-sky.test.ts, none changed or removed: "draws none of the veil where the sight line meets the orange cap or its side walls, ... on a tilted and turned button too ..." and "at 10000, 10020, 10040 and 10076 of the film the boss says where the cap is and none of the veil is drawn inside its outline; ...". They work out the share with the boss's own record of the cap; they draw no picture.
 
 Checks on a582238b with the veil cut: live frames 0 px differ in 8 pictures against the base; film frames outside the scene against the stills from before the join: 600, 2400, 4000, 5600 and 7400 differ by 0 px, 7000 by 518,258 of 518,400. Frame 7000 drawn on a582238b without the veil cut differs from it with the cut by 0 px, so that change came in with the boss head and not with the cut.
+
+## The veil cut holds only where the cap is what the picture shows (2026-12-01T15:24Z)
+
+Fault found in 0dc6d089 while drawing the frames before 10000. MEASURED on the scratch join, as is against 0dc6d089's cut: at 8082 (the warning shot, lens from above, the boss standing open) 10,783 px change by more than 3, largest 85, in the box x 862..1052, y 507..599: the boss's dark core and arms stand in front of the place the boss names as the cap, and the cut took the storm's shade off them in the shape of a rounded bar. At 7600, 7680, 9700, 9850 and 9950 the cut changes 0 px (the veil is not drawn under a low lens, and the shot table has every row from 7700 to 9667 low; the finish lens is low after it); at 9985 and 9995 it changes the face only, (173, 77, 23) to (210, 94, 29), 8 and 25 px outside it.
+
+Decision. The share of the veil left off the cap is drawn as a second piece of the veil (`veilOver`, the same shader and the same uniforms), tested against the depth of the picture: each px of it takes the depth of the point `BEYOND.veil.face[3]` (4) px in front of the cap's top on its sight line and passes only where the picture is nearer the lens than that. So what stands in front of the cap keeps the whole veil and the cap itself has none. The second piece gives exactly what the first left out (the whole veil divided by the first piece), so the two together are the veil as it was, on the soft 2 px of the edge too. A first try that gave the left-out share by a plain mix left a thin line of light round the bar (249 px, largest 20).
+
+MEASURED on the scratch join with the mend: 8082 as is against mended 0 px differ by more than 3 (454 px differ at all); 10000, 10020, 10040 and 10076 against 0dc6d089's cut 0 px differ.
+
+Tests in tests/c8s-sky.test.ts. Changed (both added in 0dc6d089, a local commit): in "draws none of the veil where the sight line meets the orange cap ..." the number list is now [0, 2, 1, 4] and the pinned uniform line names the fourth number and the matrix. Added: "whatever stands 4 px or more in front of the cap keeps the whole veil: ...". None removed.
+
+Not looked for: a thing that is see-through (smoke, sparks, the beam) in front of the cap has no depth, so over the cap it is drawn without the veil's shade as before.
+
+Found on the way: frame 10020 drawn fourth in one run after 9700, 9850 and 9950 differs from the same frame drawn alone by 240 px, 20 of them by more than 3. The code is the same in both. Cause not found yet.

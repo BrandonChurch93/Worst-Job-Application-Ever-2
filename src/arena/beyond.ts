@@ -10,7 +10,7 @@ import { studio } from '../post/studio'
 import { rnd } from './change'
 import { ARENA, EYE, PAGE, SEAMS } from './layout'
 import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
-import { CAP_GLSL, capUniforms } from '../boss/film/cap'
+import { CAP_GLSL, capNow, capUniforms } from '../boss/film/cap'
 import { ROOM, roomDimNow, roomLightNow, roomRimNow, roomShaftNow, setRoomStroke } from './roomlight'
 import { breaksBox, standing } from './solids'
 import { clearOfBar } from './lava/bar'
@@ -34,8 +34,8 @@ export const BEYOND = {
   far: { line: [0.0007, 0.55], erupt: { count: 6, wide: 0.045, high: 0.07, glow: 0.5, rise: 8, lasts: 110, at: ['SLAM', 'STAGE2', 'BEAMS3', 'FALL'] } },
   // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, how much smaller the farthest are, how far each is turned at the most (radians), the colour of the ceramic, the light of the lava on their sides and undersides (lit), the share of it in round one (cold) and the frames after STAGE2 over which the rest comes (fire), the dusk's light on their top faces (sky) and the least light any face has, so none is pure black (least), the band at the foot of the picture, as shares of its height, in which the plates thin out and are gone, so none stands as a dark bar across the foot (foot), the bed below. above: a row of the film's shot table whose lens stands at its first frame this high over what it looks at or higher (degrees) is drawn without the plates, so no view from above shows their flat tops past the rim; it is decided for the whole row, so the plates come and go on a cut only.
   skirt: { plates: 210, from: 58, out: 820, sunk: 250, heaved: 0.2, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, small: 0.45, turn: 1.3, colour: [0.74, 0.72, 0.68], lit: [0.13, 0.042, 0.012], cold: 0.25, fire: 60, sky: [0.03, 0.038, 0.055], least: [0.012, 0.014, 0.019], foot: [0.1, 0.22], bed: -270, bedOut: 2600, above: 29 },
-  // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, how much less it reaches in from the top, where the health bar is, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; face: in the film the Submit button keeps its own colour under the storm, so over its orange cap, read from the boss's own place of it in the picture, this share of the veil (its shade, its flash and its lights alike) is drawn; it comes back to the whole over this many px outward from the cap's edge, and the cap is taken with this share of the depth of its side walls; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
-  veil: { dark: 0.78, reach: [1.6, 0.72], top: 0.62, colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, bar: [0.5, 0.68], face: [0, 2, 1], shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
+  // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, how much less it reaches in from the top, where the health bar is, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; face: in the film the Submit button keeps its own colour under the storm, so over its orange cap, read from the boss's own place of it in the picture, this share of the veil (its shade, its flash and its lights alike) is drawn; it comes back to the whole over this many px outward from the cap's edge, the cap is taken with this share of the depth of its side walls, and whatever stands this many px or more in front of the cap's top keeps the whole veil, by the depth of the picture, so nothing in front of the cap goes bright in a shaded scene; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
+  veil: { dark: 0.78, reach: [1.6, 0.72], top: 0.62, colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, bar: [0.5, 0.68], face: [0, 2, 1, 4], shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
   // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark, how wide at the least; how near the hit nothing throws one; how far its light reaches over the page, in half pages; how strong the one stroke of a small hit is; deck: how much of a hit's stroke glows inside the cloud deck. The hits light the deck only: the room, the floor and the shadows answer the strikes of `bolt`.
   flash: { strokes: [[0, 0.05, 1], [0.12, 0.05, 0.7], [0.24, 0.045, 0.45]], light: [0.62, 0.72, 1], gain: 0.3, shadow: 620, dark: 0.86, wide: 34, near: 60, reach: 1.9, small: 0.5, deck: 0.5 },
   // ember, ash: how many, their sizes, how high they go, how long one lives. most: the widest one is drawn, as a share of the picture's height: under 6 px in a picture 1080 high, since a wider ember reads as a flat disc; an ember held to it keeps the square root of its light.
@@ -288,17 +288,17 @@ function bedStuff(tex: THREE.Texture): THREE.ShaderMaterial {
   })
 }
 
-function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
+function veilStuff(tex: THREE.Texture, under: THREE.ShaderMaterial | null = null): THREE.ShaderMaterial {
   const v = BEYOND.veil, f = BEYOND.flash
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false,
+    transparent: true, depthWrite: false, depthTest: under !== null, depthFunc: under ? THREE.GreaterDepth : THREE.LessEqualDepth, toneMapped: false, fog: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor,
-    uniforms: {
+    uniforms: under ? under.uniforms : {
       uTex: { value: tex }, uTime: { value: 0 }, uClose: { value: 0 }, uFlash: { value: 0 }, uFrom: { value: new THREE.Vector2(1, 0) }, uSeen: { value: 1 },
       uDark: { value: v.dark }, uReach: { value: new THREE.Vector2(...v.reach) }, uColour: { value: v3(v.colour) }, uLight: { value: v3(f.light) }, uGain: { value: f.gain }, uFar: { value: f.reach },
       uDrift: { value: v.drift }, uShaft: { value: 0 }, uShaftAt: { value: new THREE.Vector2() }, uShaftWide: { value: new THREE.Vector2(v.shaft.wide, v.shaft.soft) }, uShaftColour: { value: v3(v.shaft.colour) }, uTop: { value: v.top },
       uRingAt: { value: new THREE.Vector2() }, uRing: { value: new THREE.Vector3(0, BEYOND.land.band, 0) }, uWheelAt: { value: new THREE.Vector2() }, uWheel: { value: new THREE.Vector4(BEYOND.pool.wide, 0, 0, 0) }, uEyeColour: { value: v3(BEYOND.pool.colour) }, uBar: { value: new THREE.Vector2(...v.bar) },
-      uFace: { value: new THREE.Vector3(v.face[0], v.face[1], v.face[2]) }, ...capUniforms()
+      uFace: { value: new THREE.Vector4(v.face[0], v.face[1], v.face[2], v.face[3]) }, uToClip: { value: new THREE.Matrix4() }, ...capUniforms()
     },
     vertexShader: /* glsl */ `varying vec2 vAt; varying vec2 vPx; varying vec3 vW; void main() { vAt = position.xy / vec2(960.0, 540.0); vPx = position.xy; vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
@@ -306,7 +306,7 @@ function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
       uniform float uDark; uniform vec2 uReach; uniform vec3 uColour; uniform vec3 uLight; uniform float uGain; uniform float uFar;
       uniform float uDrift; uniform float uShaft; uniform vec2 uShaftAt; uniform vec2 uShaftWide; uniform vec3 uShaftColour; uniform float uTop;
       uniform vec2 uRingAt; uniform vec3 uRing; uniform vec2 uWheelAt; uniform vec4 uWheel; uniform vec3 uEyeColour; uniform vec2 uBar;
-      uniform vec3 uFace; varying vec3 vW;
+      uniform vec4 uFace; uniform mat4 uToClip; varying vec3 vW;
       ${CAP_GLSL.uni}
       varying vec2 vAt; varying vec2 vPx;
       void main() {
@@ -328,7 +328,16 @@ function veilStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         float wr = length(wp);
         by *= (1.0 - uWheel.y * uWheel.w) * (vec3(1.0) + uEyeColour * uWheel.w * exp(-wr * wr * 2.5));
         float face = uCapOn > 0.0 ? 1.0 - smoothstep(0.0, uFace.y, capSd(vW, 0.0, uCapDeep * uFace.z)) : 0.0;
-        gl_FragColor = vec4(mix(vec3(1.0), by, uSeen * mix(1.0, uFace.x, face)), 1.0);
+        ${under ? /* glsl */ `
+        vec3 ray = vW - cameraPosition;
+        vec3 capUp = cross(uCapLong, uCapWide);
+        float den = dot(ray, capUp);
+        float along = abs(den) > 1e-4 ? dot(uCapAt - cameraPosition, capUp) / den : 0.0;
+        if (face <= 0.0 || along <= 0.0) discard;
+        vec4 clip = uToClip * vec4(cameraPosition + ray * along - normalize(ray) * uFace.w, 1.0);
+        gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+        gl_FragColor = vec4(mix(vec3(1.0), by, uSeen) / max(mix(vec3(1.0), by, uSeen * mix(1.0, uFace.x, face)), vec3(1e-4)), 1.0);` : /* glsl */ `
+        gl_FragColor = vec4(mix(vec3(1.0), by, uSeen * mix(1.0, uFace.x, face)), 1.0);`}
       }`
   })
 }
@@ -866,6 +875,12 @@ export function makeBeyond(seed: number): Beyond {
   veil.position.z = BEYOND.veil.high
   veil.renderOrder = veil.userData.order = BEYOND.veil.order
   veil.frustumCulled = false
+  const veilOverMat = veilStuff(tex, veilMat)
+  const veilOver = new THREE.Mesh(veil.geometry, veilOverMat)
+  veilOver.position.z = BEYOND.veil.high
+  veilOver.renderOrder = veilOver.userData.order = BEYOND.veil.order
+  veilOver.frustumCulled = false
+  veilOver.onBeforeRender = (_renderer, _scene, camera): void => { veilMat.uniforms.uToClip!.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse) }
 
   const most = 12
   const shadowAt = new Float32Array(most * 6 * 3), shadowDark = new Float32Array(most * 6)
@@ -1054,7 +1069,7 @@ export function makeBeyond(seed: number): Beyond {
   embers.onBeforeRender = sized(emberMat)
   ash.onBeforeRender = sized(ashMat)
 
-  object.add(sky, bed, plates, shadows, ash, embers, veil, cone, lit, splash, bolt, answer, flare, boltMark, boltDeep)
+  object.add(sky, bed, plates, shadows, ash, embers, veil, veilOver, cone, lit, splash, bolt, answer, flare, boltMark, boltDeep)
 
   const pose = (view: BossView, low: number): void => {
     const t = view.time
@@ -1234,6 +1249,7 @@ export function makeBeyond(seed: number): Beyond {
 
     const seen = 1 - smooth(lowK * 4)
     veil.visible = seen > 0.004 && (dusk > 0.004 || flash.k > 0)
+    veilOver.visible = veil.visible && capNow.on.value > 0
     veilMat.uniforms.uShaft!.value = shaft * BEYOND.veil.shaft.lift * (1 / roomDimNow() - 1)
     veilMat.uniforms.uShaftAt!.value.set(FALLEN.x - PAGE.w / 2, PAGE.h / 2 - FALLEN.y)
     veilMat.uniforms.uTime!.value = t
@@ -1291,7 +1307,7 @@ export function makeBeyond(seed: number): Beyond {
     object,
     pose,
     dispose(): void {
-      for (const m of [skyMat, bedMat, veilMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
+      for (const m of [skyMat, bedMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
       for (const g of [sky.geometry, bed.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
       tex.dispose()
     }
