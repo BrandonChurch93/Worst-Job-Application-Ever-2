@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
+import { filmFrameNow } from '../film/cues'
 
 export const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
 
@@ -32,6 +33,58 @@ export const band = (): THREE.DataTexture => {
   t.minFilter = THREE.LinearFilter
   t.needsUpdate = true
   return t
+}
+
+const barBox = { value: new THREE.Vector4(2, 2, -2, -2) }
+
+export const underBar = <T extends THREE.Mesh>(mesh: T, box: readonly number[], edge: number): T => {
+  const mat = mesh.material as THREE.Material
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uBar = barBox
+    shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec4 vClip;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvClip = gl_Position;')
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform vec4 uBar;\nvarying vec4 vClip;\nvoid main() {\nvec2 at = vClip.xy / vClip.w;\nif (at.x > uBar.x && at.y > uBar.y && at.x < uBar.z && at.y < uBar.w) discard;')
+  }
+  mat.customProgramCacheKey = () => 'boss-under-bar'
+  mesh.onBeforeRender = () => {
+    if (filmFrameNow() === null) barBox.value.set(2, 2, -2, -2)
+    else barBox.value.set(box[0]! / 960 - 1 - edge, 1 - box[3]! / 540 - edge, box[2]! / 960 - 1 + edge, 2)
+  }
+  return mesh
+}
+
+const railBox = { value: new THREE.Vector4(2, 2, -2, 0) }
+const bevelGain = { value: 0 }
+export const BEVEL = { warm: [1, 0.5, 0.16], cool: [0.42, 0.6, 1], gain: 0.5, turn: [-0.15, 0.45], graze: [0.3, 2] } as const
+export const ground = <T extends THREE.MeshStandardMaterial>(mat: T): T => {
+  const before = mat.onBeforeCompile
+  const key = mat.customProgramCacheKey
+  const v = (c: readonly number[]): string => c.map((n) => n.toFixed(3)).join(', ')
+  mat.onBeforeCompile = (shader, renderer) => {
+    before.call(mat, shader, renderer)
+    shader.uniforms.uBevel = bevelGain
+    shader.fragmentShader = 'uniform float uBevel;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\tif ( uBevel > 0.0 ) {\n\t\tvec3 bevelN = normalize( normal );\n\t\tfloat bevelUp = ( vec4( bevelN, 0.0 ) * viewMatrix ).z;\n\t\tfloat bevelGraze = ${BEVEL.graze[0].toFixed(2)} + ${(1 - BEVEL.graze[0]).toFixed(2)} * pow( 1.0 - abs( dot( bevelN, normalize( vViewPosition ) ) ), ${BEVEL.graze[1].toFixed(1)} );\n\t\ttotalEmissiveRadiance += uBevel * ${BEVEL.gain.toFixed(2)} * bevelGraze * mix( vec3( ${v(BEVEL.warm)} ), vec3( ${v(BEVEL.cool)} ), smoothstep( ${BEVEL.turn[0].toFixed(2)}, ${BEVEL.turn[1].toFixed(2)}, bevelUp ) );\n\t}`)
+  }
+  mat.customProgramCacheKey = () => `${key.call(mat)}-boss-bevel`
+  return mat
+}
+export const railNow = (box: readonly number[], gap: number, band: number): void => {
+  bevelGain.value = filmFrameNow() === null ? 0 : 1
+  if (filmFrameNow() === null) railBox.value.set(2, 2, -2, 0)
+  else { const c = railCut(box, gap, band); railBox.value.set(c[0]! / 960 - 1, 1 - c[3]! / 540, c[2]! / 960 - 1, (c[3]! - c[1]!) / 540) }
+}
+export const railCut = (box: readonly number[], gap: number, band: number): number[] => [box[0]!, box[3]! + gap, box[2]!, box[3]! + gap + band]
+export const railKey = 'boss-under-rail'
+export const underRail = <T extends THREE.Material>(mat: T): T => {
+  const before = mat.onBeforeCompile
+  const key = mat.customProgramCacheKey
+  mat.onBeforeCompile = (shader, renderer) => {
+    before.call(mat, shader, renderer)
+    shader.uniforms.uRail = railBox
+    shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec4 vRail;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvRail = gl_Position;')
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform vec4 uRail;\nvarying vec4 vRail;\nvoid main() {\nvec2 railAt = vRail.xy / vRail.w;\nif (railAt.x > uRail.x && railAt.x < uRail.z && railAt.y > uRail.y && (railAt.y - uRail.y) / uRail.w >= fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard;')
+  }
+  mat.customProgramCacheKey = () => `${key.call(mat)}-${railKey}`
+  return mat
 }
 
 export const order = <T extends THREE.Object3D>(o: T, n: number): T => { o.renderOrder = n; o.userData.order = n; return o }

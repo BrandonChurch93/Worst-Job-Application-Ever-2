@@ -36,7 +36,7 @@ describe('the shot table of the boss scene', () => {
   })
 
   it('a lens that does not have the boss as its subject stands under 35 degrees only in the rows the director ordered low, and never under 2', () => {
-    const low = ['hit1', 'slam-ring', 'crawl', 'hold', 'remember', 'turn', 'rise', 'power', 'power-near', 'power-wide', 'facing', 'split', 'change', 'change-run', 'change-dash', 'beams', 'beams-side']
+    const low = ['behind-arrow', 'hit1', 'slam-ring', 'hit2', 'crawl', 'hold', 'face', 'remember', 'turn', 'rise', 'power', 'power-near', 'power-wide', 'facing', 'split', 'shoulder', 'change', 'change-run', 'change-dash', 'beams', 'beams-side']
     for (const { r, l } of lenses) {
       if (l.on === 'boss') continue
       expect(l.el).toBeGreaterThanOrEqual(2)
@@ -88,9 +88,9 @@ describe('the shot table of the boss scene', () => {
     expect(ROWS[ROWS.indexOf(run[0]!) - 1]!.b).toEqual(run[0]!.a)
   })
 
-  it('the eye stays on the south half of the arena wherever the two fighters stand, but for the views from behind the arrow at the slam and the three beams, the one north of the two at the forked shot and the one beside the boss at its roar', () => {
+  it('the eye stays on the south half of the arena wherever the two fighters stand, but for the views from behind the arrow at the slam and the three beams, and the one beside the boss at its roar', () => {
     for (const a of [-170, -90, -10, 10, 90, 170, 185, 350, -350]) expect(Math.sin((south(a) * Math.PI) / 180)).toBeLessThanOrEqual(1e-9)
-    expect(ROWS.filter((r) => r.a?.free || r.b?.free).map((r) => r.name)).toEqual(['slam-ring', 'split', 'roar', 'beams', 'beams-side'])
+    expect(ROWS.filter((r) => r.a?.free || r.b?.free).map((r) => r.name)).toEqual(['slam-ring', 'roar', 'beams', 'beams-side'])
     for (const { l } of lenses) if (!l.free) for (const at of [arrow, [400, 300, 0], [300, -400, 0], [-200, 380, 0]] as [number, number, number][]) {
       const rig = rigOf(l, at, boss)
       expect(poseOf(rig).eye[1]).toBeLessThanOrEqual(rig.at[1] + 1e-6)

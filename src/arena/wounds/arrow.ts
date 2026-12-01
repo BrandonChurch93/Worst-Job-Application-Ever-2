@@ -1,14 +1,52 @@
 // Where the arrow rests in the film, read from the film's own script (the camera helper's arrowAt), so that nothing of the wreck lies on it.
 import { arrowAt } from '../../boss/film/path'
 import { CUE, SCENE } from '../../boss/film/cues'
-import { ROWS } from '../../boss/film/shots'
+import { ROWS, sceneShot } from '../../boss/film/shots'
+import { bossPlaceAt } from '../../boss/film/act'
 import { PAGE } from '../layout'
+import { LAST } from '../../boss/tune'
+import { feetFor } from '../../cursor/stand/rig'
 
 // A place the arrow stays at (page px) and the film frames it is there.
 export interface Halt { x: number; y: number; from: number; to: number; gap: number }
 // gap: the clear ground kept round a resting arrow, px, before the size of the thing is added. slow: the most the arrow moves in a frame and still counts as resting; least: frames.
 // close: the wider clear ground where the film's lens lies low right beside the arrow (the camera helper, 8:00 AM MT: no wreck piece within about 80 px of the arrow in the change), and the camera rows that is.
-export const ARROW = { gap: 60, slow: 2.5, least: 10, close: 80, closeRows: ['change', 'change-run'] as readonly string[] } as const
+// hot: how much further off a glowing fissure stays, px (the Builder, 9:14 AM MT: the slam's glowing fissure read as lying under the arrow at 8252; through a low lens its glow reaches well past its edge).
+export const ARROW = { gap: 60, slow: 2.5, least: 10, close: 80, closeRows: ['change', 'change-run'] as readonly string[], hot: 60 } as const
+
+// The place the arrow stands for the finish, from the arms going up to the press: a resting place like the others (the Builder, 10:13 AM MT).
+// Read from where the finish itself puts the feet, not copied. reach, high: from ARMS to PRESS nothing of the wreck stands higher than `high` over the floor within `reach` px of it, and nothing of it stands between it and the low lens.
+export const FINISH = { reach: 160, high: 20 } as const
+export const finishPlace = (): Halt => { const f = feetFor({ x: LAST.stand[0], y: LAST.stand[1] }); return { x: f.x, y: f.y, from: CUE.ARMS, to: CUE.PRESS, gap: ARROW.gap } }
+// Is a thing of this half size at (px, py) within the finish's reach?
+export const byFinish = (px: number, py: number, half = 0): boolean => { const f = finishPlace(); return Math.hypot(px - f.x, py - f.y) < FINISH.reach + half }
+
+// (The Builder, 12:16 PM MT: none of the standing glass may stand between the lens and the arrow from TURN to ROUND2.)
+// The ground lines from the film's lens to the arrow over those frames, read from the camera helper's rows; a thing within `wide` px of one stands in the sight.
+export const SIGHT = { from: CUE.TURN, to: CUE.ROUND2, every: 3, wide: 70 } as const
+let sights: { ex: number; ey: number; ax: number; ay: number }[] | null = null
+function sightLines(): readonly { ex: number; ey: number; ax: number; ay: number }[] {
+  if (sights) return sights
+  sights = []
+  for (let f = SIGHT.from; f <= SIGHT.to; f += SIGHT.every) {
+    const a = arrowAt(f)
+    if (!a) continue
+    const b = bossPlaceAt(f)
+    const shot = sceneShot(f, f, [a.x - PAGE.w / 2, PAGE.h / 2 - a.y, 0], [b.x - PAGE.w / 2, PAGE.h / 2 - b.y, 0])
+    if (!shot) continue
+    sights.push({ ex: shot.pose.eye[0] + PAGE.w / 2, ey: PAGE.h / 2 - shot.pose.eye[1], ax: a.x, ay: a.y })
+  }
+  return sights
+}
+// Does a thing of this half size at (px, py) stand between the lens and the arrow in one of those frames?
+export function inSight(px: number, py: number, half = 0): boolean {
+  for (const l of sightLines()) {
+    const vx = l.ax - l.ex, vy = l.ay - l.ey
+    const t = Math.max(0, Math.min(1, ((px - l.ex) * vx + (py - l.ey) * vy) / Math.max(1e-6, vx * vx + vy * vy)))
+    if (Math.hypot(px - l.ex - vx * t, py - l.ey - vy * t) < SIGHT.wide + half) return true
+  }
+  return false
+}
 
 let halts: Halt[] | null = null
 export function arrowHalts(): readonly Halt[] {
@@ -26,6 +64,7 @@ export function arrowHalts(): readonly Halt[] {
     } else if (open) { if (open.to - open.from >= ARROW.least) halts.push(open); open = null }
     last = p
   }
+  halts.push(finishPlace())
   const close = ROWS.filter((r) => ARROW.closeRows.includes(r.name))
   for (const a of halts) if (close.some((r) => a.to >= r.from && a.from < r.until)) a.gap = ARROW.close
   return halts
@@ -69,4 +108,32 @@ export function offArrow(px: number, py: number, born: number, half = 0): { x: n
     }
   }
   return { x, y }
+}
+
+// The gold burst of the power-up blows what lies loose round the arrow outward (the Builder, 9:14 AM MT: every shard and chip within about 160 px of it, over 8747 to 8760).
+// reach: how far from the arrow it takes things, px; far: how much further than that they come to rest; long: frames; lift: how high they hop, px.
+export const BURST = { reach: 160, far: [14, 70], long: 13, lift: 16 } as const
+// Where a loose thing resting at (px, py) is at this frame, page px, and how high it hops. `seed`: 0 to 1, its own.
+export function blownOut(px: number, py: number, frame: number, seed: number): { x: number; y: number; z: number } {
+  const a = arrowAt(CUE.POWERUP)
+  if (!a || frame <= CUE.POWERUP) return { x: px, y: py, z: 0 }
+  const d = Math.hypot(px - a.x, py - a.y)
+  if (d >= BURST.reach) return { x: px, y: py, z: 0 }
+  const ux = d > 0.5 ? (px - a.x) / d : Math.cos(seed * 6.283), uy = d > 0.5 ? (py - a.y) / d : Math.sin(seed * 6.283)
+  const out = BURST.reach + BURST.far[0] + (BURST.far[1] - BURST.far[0]) * seed
+  // Not onto a place the arrow rests at later, and not off the page.
+  // The way straight out may be shut (the page's edge, a later resting place): then the nearest way round that is open.
+  let to = { x: px, y: py }
+  const base = Math.atan2(uy, ux)
+  search: for (let more = 0; more <= 120; more += 30) {
+    for (let k = 0; k < 25; k++) {
+      const t = base + (k % 2 === 0 ? 1 : -1) * Math.ceil(k / 2) * 0.26
+      const x = a.x + Math.cos(t) * (out + more), y = a.y + Math.sin(t) * (out + more)
+      if (x < 12 || x > PAGE.w - 12 || y < 12 || y > PAGE.h - 12 || nearArrow(x, y, CUE.POWERUP, 12)) continue
+      to = { x, y }
+      break search
+    }
+  }
+  const k = Math.min(1, (frame - CUE.POWERUP) / BURST.long), e = 1 - (1 - k) * (1 - k)
+  return { x: px + (to.x - px) * e, y: py + (to.y - py) * e, z: BURST.lift * 4 * k * (1 - k) }
 }

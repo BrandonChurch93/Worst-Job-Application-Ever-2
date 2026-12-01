@@ -1,6 +1,7 @@
 import type { BossView, ViewPoint } from '../view'
 import { hash01 } from '../../core/random'
 import { CUE, filmFrameNow } from '../film/cues'
+import { BARREL } from '../film/breaks'
 import { BTN, CANNON, FEET, GUN, HATCH, HIPS, HULL, LEG, PAGE_BTN, SHIELD } from './numbers'
 
 // The pose of every part as plain numbers, a pure function of the view and a seed. No three.js here, so the tests read it in Node.
@@ -239,7 +240,8 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
   const t = clamp01(b.turret)
   const beaten = clamp01(b.beaten)
   // Beaten, he is thrown to where the button will lie and skids to rest there, turned level: the blast is aimed there.
-  const slide = outCubic(lin(beaten, LEFT.slide[0], LEFT.slide[1]))
+  const film = filmFrameNow()
+  const slide = film !== null ? outCubic(lin(film, CUE.FALL, CUE.DOWN)) : outCubic(lin(beaten, LEFT.slide[0], LEFT.slide[1]))
   const turn = Math.atan2(Math.sin(Math.PI - b.heading), Math.cos(Math.PI - b.heading))
   const yaw = -b.heading - turn * slide
   const wx = mix(b.x, LEFT.x, slide) - 960
@@ -380,12 +382,12 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
     }
   }) as [GunPose, GunPose]
 
-  const off = lin(beaten, FALL.off[0], FALL.off[1])
+  const off = film !== null ? lin(film, BARREL.shearAt, BARREL.shearAt + BARREL.blend) : lin(beaten, FALL.off[0], FALL.off[1])
   const cannon = {
-    show: t > TURRET.rise[0] && off < 1, x: mix(CANNON.bayX, CANNON.pivotX, smooth(sw)), z: cannonZ, elev, yaw: 0,
+    show: t > TURRET.rise[0] && (film !== null || off < 1), x: mix(CANNON.bayX, CANNON.pivotX, smooth(sw)), z: cannonZ, elev, yaw: 0,
     ribs: -225 * (1 - prog(t, 0.44, 0.6)), sleeve: -295 * (1 - prog(t, 0.5, 0.68)), barrel: -640 * (1 - (t >= 1 ? 1 : outBack(lin(t, 0.6, 0.92), 1.2))) - 46 * blast - 20 * charge,
     window: 0.2 + 1.15 * glowUp + 2.2 * charge + (beamOn ? 5 : 0) + 1.5 * kick(blastAge, TIMES.after), bore: 0.05 + 1.2 * kick(lockAge, 0.4) + 0.5 * glowUp + 7 * charge * charge + (beamOn ? 14 : 0),
-    slits: 0.2 + 1.3 * prog(t, 0.92, 1) + 2 * charge, heat: clamp01(kick(blastAge, TIMES.after) * 1.4), off
+    slits: 0.2 + 1.3 * prog(t, 0.92, 1) + 2 * charge, heat: clamp01(kick(blastAge, TIMES.after) * 1.4), off: film !== null ? 0 : off
   }
 
   const cw = Math.cos(yaw)

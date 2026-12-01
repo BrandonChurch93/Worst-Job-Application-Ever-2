@@ -286,7 +286,9 @@ export function makePage(): PageLogic {
     const v = view()
     const low = shotNow()
     const r = raising()
-    if (!LOOK1_ON || !v || (r < 0 && s.fin.arms < 0)) return null
+    const ff = filmFrameNow()
+    const fighting = s.mode === 'film' && ff !== null && ff >= CUE.ROUND2 && ff < CUE.ARMS
+    if (!LOOK1_ON || !v || (r < 0 && s.fin.arms < 0 && !fighting)) return null
     const m = s.fin
     const b = buttonAt(v)
     const w = rising()
@@ -1001,7 +1003,7 @@ export function makePage(): PageLogic {
       if ((s.stage === 'fight' || s.stage === 'hold') && s.fight) {
         drawRules(out, s.fight, look)
         drawWeapons(out, s.fight, L.weapons)
-        if (filmFrameNow() !== null && s.mode === 'film') for (let i = out.length - 1; i >= first; i--) if (out[i]!.id.startsWith('banner-up') || out[i]!.id.startsWith('popup-up')) out.splice(i, 1)
+        if (filmFrameNow() !== null && s.mode === 'film') for (let i = out.length - 1; i >= first; i--) if (out[i]!.id.startsWith('banner-up') || out[i]!.id.startsWith('popup-up') || out[i]!.id === 'big-beam') out.splice(i, 1)
         const f = s.fight
         if (f.at.flat >= 0 && f.mark) drawPancake(out, f.mark.x, f.mark.y, f.clock - f.at.flat)
       }

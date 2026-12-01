@@ -2,12 +2,18 @@
 // Here is where every loose piece comes to rest: the toppled column of a pillar, its rubble, the shards of a pane. Pure, no three.js; wreck.ts draws from these.
 import type { ViewBreak } from '../boss/view'
 import { FALLEN } from '../boss/plan'
+import { SIZE } from '../boss/look1/pose'
+import { kneelSpot } from '../boss/finish/acting'
+import { LAST } from '../boss/tune'
 import { lineOf } from './breaks'
 import { rnd } from './change'
 import { ARENA, PAGE, PANES, PILLARS } from './layout'
 
-// stand: where the arrow stands for the charge and the blast (the fight's LAST.stand). kneel: where it kneels after. button: where the button is left. clear: px kept free round them and round the line from the stand to the button.
-export const KEEP = { stand: { x: 440, y: 650 }, kneel: { x: 816, y: 650 }, button: { x: FALLEN.x, y: FALLEN.y }, clear: 140 }
+// stand: the far end of the kept line (the fight's LAST.stand as it was without the look; the Builder's ruling names it and a test holds it, and no rest place on the live site moves). kneel: where it kneels after. button: where the button is left. clear: px kept free round them and round the line from the stand to the button.
+// figure: where the finish puts the standing figure for the charge and the blast now, read by name; it lies on the kept line. feet: where its feet are then,
+// as plain numbers: the standing figure itself is reached from nowhere but the finish (tests/b-finish.test.ts), so its `feetFor` is not taken in here; my test holds
+// these numbers to feetFor(LAST.stand).
+export const KEEP = { stand: { x: 440, y: 650 }, kneel: { x: 816, y: 650 }, button: { x: FALLEN.x, y: FALLEN.y }, clear: 140, figure: { x: LAST.stand[0], y: LAST.stand[1] }, feet: { x: 567.316, y: 741.789 } }
 export const RUBBLE_EACH = 11
 export const SHARDS_EACH = 22
 // How long the toppled part of a pillar is, and how far from its foot it lies when nothing is in the way.
@@ -23,6 +29,63 @@ export function nearKeep(x: number, y: number): { d: number; qx: number; qy: num
   const dk = Math.hypot(x - KEEP.kneel.x, y - KEEP.kneel.y)
   if (dk < d) { d = dk; qx = KEEP.kneel.x; qy = KEEP.kneel.y }
   return { d, qx, qy }
+}
+
+// The film's measure: as nearKeep, and from the feet of the standing figure as well, which stand off the kept line.
+export function nearStand(x: number, y: number): number {
+  return Math.min(nearKeep(x, y).d, Math.hypot(x - KEEP.feet.x, y - KEEP.feet.y))
+}
+
+// The Builder, 1:28 PM MT: the kept ground is opened for the lips of the finishing cut. A fixed rim slab of the wreck may stand inside the band of the kept line,
+// where a loose piece may not, if it stands no higher than `high` px over the floor, is there no earlier than the frame the beam's head passes its place, comes no
+// nearer than `button` px to the button's outline, and leaves a flat gap `walk` px wide where the figure walks from WALK (`walkLine`). Loose pieces are not excepted: they keep out as before (nearKeep, pushClear).
+export const LIP = { high: 60, button: 70, walk: 120 } as const
+// The words over the fallen button ("Click to submit"): a box about their middle, which the page sets `LAST.words` px from the button's middle; page px.
+// The Builder, 5:41 PM MT: nothing lies across the words, dark or pale. `off`: how far round the box nothing of the arena's stains may lie; `soft`: over how many px
+// further a stain comes back whole.
+export const WORDS = { w: 240, h: 80, off: 20, soft: 60 } as const
+export function wordsBox(): { x0: number; y0: number; x1: number; y1: number } {
+  const cx = KEEP.button.x, cy = KEEP.button.y + LAST.words
+  return { x0: cx - WORDS.w / 2, y0: cy - WORDS.h / 2, x1: cx + WORDS.w / 2, y1: cy + WORDS.h / 2 }
+}
+// How far (x, y) lies from the words' box; 0 on it and inside it.
+export function offWords(x: number, y: number): number {
+  const b = wordsBox()
+  return Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1))
+}
+// The button's outline as it lies after the fall: a box of its own size about its middle, page px.
+const outline = (): { x0: number; y0: number; x1: number; y1: number } => ({ x0: KEEP.button.x - SIZE.button.w / 2, y0: KEEP.button.y - SIZE.button.h / 2, x1: KEEP.button.x + SIZE.button.w / 2, y1: KEEP.button.y + SIZE.button.h / 2 })
+// How far (x, y) lies from the button's outline; 0 on it and inside it.
+export function offButton(x: number, y: number): number {
+  const b = outline()
+  return Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1))
+}
+const offLine = (x: number, y: number, a: { x: number; y: number }, b: { x: number; y: number }): number => {
+  const vx = b.x - a.x, vy = b.y - a.y
+  const t = Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / Math.max(vx * vx + vy * vy, 1e-9)))
+  return Math.hypot(x - a.x - vx * t, y - a.y - vy * t)
+}
+// The walk as the page walks it: one straight line of the feet's middle that ends where the page's own `kneelSpot` puts it for the fallen button, and is
+// `LAST.far` px long from where the blast left the feet, at the height the feet stood. The acting helper measured it on the film (2:10 PM MT): from (510.3, 741.8)
+// at WALK to (817.5, 659.0), where it kneels; this, by the names, gives (508.9, 741.8) to (817.5, 659.0).
+export function walkLine(): { from: { x: number; y: number }; to: { x: number; y: number } } {
+  const to = kneelSpot({ x: FALLEN.x, y: FALLEN.y, w: SIZE.button.w })
+  const rise = KEEP.feet.y - to.y
+  return { from: { x: to.x - Math.sqrt(Math.max(LAST.far * LAST.far - rise * rise, 0)), y: KEEP.feet.y }, to }
+}
+// How far (x, y) lies from the figure's walk: the measured line only (the Builder, 1:57 PM MT).
+export function offWalk(x: number, y: number): number {
+  const w = walkLine()
+  return offLine(x, y, w.from, w.to)
+}
+// May a fixed rim slab stand here? Its middle (page px), its half size on the floor, its height over the floor, the film frame it is first there, and
+// the film frame the beam's head passes its place.
+export function lipMayStand(slab: { x: number; y: number; half: number; high: number; born: number }, passes: number): boolean {
+  if (slab.high > LIP.high) return false
+  if (slab.born < passes) return false
+  if (offButton(slab.x, slab.y) - slab.half < LIP.button) return false
+  if (offWalk(slab.x, slab.y) - slab.half < LIP.walk / 2) return false
+  return true
 }
 
 // A piece of radius r that would rest at (x, y), moved straight out of the kept ground if it lies in it. `flip` says which way one that lies right on the line goes.

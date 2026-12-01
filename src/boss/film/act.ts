@@ -1,17 +1,52 @@
+import { hash01 } from '../../core/random'
 import { SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
 import type { BossView } from '../view'
-import { CUE, SAID, cueEnd, filmFrameNow } from './cues'
+import { FALLEN } from '../plan'
+import { CUE, SAID, SCENE, cueEnd, filmFrameNow } from './cues'
+import { fightPlaceAt } from '../fight/choreo'
 
-export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.9 } as const
+export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.72, wind: 11, snap: 4, up: 12, hold: 23, fold: 0.5, spread: 0.36, over: 0.22, sink: 80, back: 130, rise: 70, fore: 120, dim: 0.33, part: 0.14, flare: 1.6, kick: [70, 5], jerk: 0.1, droop: 0.3, wings: [1, 5], settle: [14, 6], rattle: [8, 13.5, 9], shock: 12 } as const
 export const SHOWN = { roll: 0.62, bow: 0.3, slam: 0.5, leg: 0.5, wing: 0.5 } as const
 export const BRACE = { in: 16, out: 8, pitch: 0.17, dip: 46, back: 110, snarl: 0.5, kick: 5, rear: 0.24, away: 170, shut: 0.5, gold: [1, 0.78, 0.3] as [number, number, number], lamp: 2.6, reach: 900, near: 330, high: 260 } as const
 export const roarAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.STAGE2) / ROAR.in, (CUE.STAGE2 + ROAR.in + ROAR.held + ROAR.out - frame) / ROAR.out))
+const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
+const back = (t: number, c: number): number => { const k = Math.min(1, Math.max(0, t)) - 1; return 1 + (c + 1) * k * k * k + c * k * k }
+export interface RoarAct { gather: number; lift: number; lit: number; fan(lag: number): number; wings: number; slit: number; kick: number; rattle(i: number): number }
+export function roarAct(frame: number): RoarAct | null {
+  const n = frame - CUE.STAGE2
+  const end = ROAR.in + ROAR.held + ROAR.out
+  if (n < 0 || n >= end) return null
+  const kept = Math.min(1, (end - n) / ROAR.out)
+  const wound = ease(n / (ROAR.wind - 1))
+  const free = n - ROAR.wind
+  const loose = Math.min(1, Math.max(0, (free + 1) / ROAR.snap))
+  const held = n - ROAR.hold
+  const shake = held < 0 ? 0 : ROAR.rattle[0] * Math.exp(-held / ROAR.rattle[2])
+  return {
+    gather: free < 0 ? wound : 1 - loose,
+    lift: free < 0 ? 0 : Math.min(1, (free + 1) / (ROAR.snap - 1)) * (1 - ease((free - ROAR.up / 2) / (ROAR.up / 2))),
+    lit: free < 0 ? 1 - (1 - ROAR.dim) * wound : 1,
+    fan: (lag) => (free < 0 ? 0 : loose * (1 + ROAR.over * (1 - ease((held - ROAR.settle[0] * lag) / ROAR.settle[1])))) * kept,
+    wings: (free < ROAR.wings[0] ? 0 : back((free - ROAR.wings[0]) / ROAR.wings[1], ROAR.over * 8)) * kept,
+    slit: loose * kept,
+    kick: free < 0 ? 0 : Math.exp(-free / ROAR.kick[1]),
+    rattle: (i) => shake * Math.sin((2 * Math.PI * ROAR.rattle[1] * held) / SCENE.fps + i * 2.4)
+  }
+}
+export const TUCK = { in: 14, out: 8, share: 0.42 } as const
+export const DIE = { low: 0.1, every: 2, more: 0.85 } as const
+export function dyingAt(frame: number): number {
+  if (frame < CUE.DOWN) return 1
+  if (frame >= CUE.ARMS) return 0
+  const k = (frame - CUE.DOWN) / (CUE.ARMS - CUE.DOWN)
+  return (1 - k) * (hash01(Math.floor(frame / DIE.every), 1, 99) < 0.15 + DIE.more * k ? DIE.low : 1)
+}
+export const tuckAt = (frame: number): number => TUCK.share * ease((frame - CUE.VOLLEY + TUCK.in) / TUCK.in) * (1 - ease((frame - CUE.FALL + TUCK.out) / TUCK.out))
 export const recoilAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.POWERUP) / BRACE.kick, (CUE.ROUND2 - frame) / BRACE.out))
 export const braceAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.TURN) / BRACE.in, (CUE.ROUND2 - frame) / BRACE.out))
 export const ACT = { back: 8, hold: 20, rest: 180, tell: 40, aim: 30, rise: 96, keep: 10, stow: 28 } as const
 
 const RAD = Math.PI / 180
-const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
 
 export function headingAt(frame: number): number | null {
   if (frame < CUE.STRAFE || frame >= CUE.CRAWL) return null
@@ -32,12 +67,12 @@ export function headingAt(frame: number): number | null {
 export const SLAMS = { rise: 10, held: 4, strike: 2, settle: 8, lift: 230, leg: 300, far: 1, reach: 150, dip: 34 } as const
 export const FALLS = { legs: [0, 8, 24, 32], buckle: 10, nose: 0.3, roll: 0.1, drop: 36, flat: 0.03, bounce: 46, spring: 6, slide: 0.45, flop: 0.6, loose: 10, swing: 0.9, droop: 0.55, slow: 0.42, die: 26 } as const
 
-export const SHOCK = { slam: { long: 30, far: 1000, high: [200, 90] }, stage2: { long: 40, far: 1000, high: [300, 130] }, hold: 0.4 } as const
+export const SHOCK = { slam: { long: 30, far: 1000, high: [10, 5], even: 0, hold: 0.4 }, stage2: { long: 15, far: 1300, high: [14, 7], even: 1, hold: 0.75 } } as const
 export function shockAt(frame: number, which: 'slam' | 'stage2' = 'slam'): { r: number; k: number; fade: number } | null {
   const s = SHOCK[which]
-  const k = (frame - (which === 'slam' ? CUE.SLAM + SLAM.rear : CUE.STAGE2)) / s.long
+  const k = (frame - (which === 'slam' ? CUE.SLAM + SLAM.rear : CUE.STAGE2 + ROAR.shock)) / s.long
   if (k < 0 || k >= 1) return null
-  return { r: s.far * (1 - (1 - k) * (1 - k)), k, fade: k < SHOCK.hold ? 1 : ((1 - k) / (1 - SHOCK.hold)) ** 2 }
+  return { r: s.far * (s.even * k + (1 - s.even) * (1 - (1 - k) * (1 - k))), k, fade: k < s.hold ? 1 : ((1 - k) / (1 - s.hold)) ** 2 }
 }
 
 export function slamAt(frame: number): { lift: number; leg: number; dip: number } {
@@ -71,6 +106,92 @@ export function fallAt(frame: number): { legs: number[]; pitch: number; roll: nu
     swing: loose < 0 ? 0 : FALLS.swing * Math.sin(loose * FALLS.slow) * Math.exp(-loose / FALLS.die),
     droop: loose < 0 ? 0 : FALLS.droop * ease(loose / 14)
   }
+}
+
+export const PLACE2 = [[8868, 960, 548], [8930, 882, 545], [9000, 829, 544], [CUE.FALL, 829, 544]] as const
+export const TURNS = { from: -3.1, rate: 0.06, ease: 0.25, near: 120, soft: 80, guns: 1.2, holds: [[8944, 8992, null], [9165, 9306, 0], [9458, CUE.FALL, -0.45]] as readonly (readonly [number, number, number | null])[] } as const
+const spotAt = (frame: number): { x: number; y: number } => {
+  let i = 0
+  while (i < PLACE2.length - 2 && frame >= PLACE2[i + 1]![0]) i++
+  const a = PLACE2[i]!, b = PLACE2[i + 1]!
+  const k = Math.max(0, Math.min(1, (frame - a[0]) / (b[0] - a[0])))
+  return { x: a[1] + (b[1] - a[1]) * k, y: a[2] + (b[2] - a[2]) * k }
+}
+const nearest = (angle: number, to: number): number => angle + 2 * Math.PI * Math.round((to - angle) / (2 * Math.PI))
+const himFrom = (frame: number): { angle: number; far: number } | null => {
+  const him = fightPlaceAt(frame)
+  if (!him) return null
+  const at = spotAt(frame)
+  return { angle: Math.atan2(him[1] - at.y, him[0] - at.x), far: Math.hypot(him[0] - at.x, him[1] - at.y) }
+}
+let turned: number[] | null = null
+function turns(): number[] {
+  if (turned) return turned
+  const T = TURNS, n = CUE.FALL - CUE.ROUND2
+  const h: number[] = [T.from]
+  for (let i = 1; i <= n; i++) {
+    const f = CUE.ROUND2 + i, was = h[i - 1]!
+    const hold = T.holds.find((k) => f >= k[0] && f <= k[1])
+    if (hold) { h.push(hold[2] === null ? was : nearest(hold[2], was)); continue }
+    const him = himFrom(f)
+    if (!him || him.far < T.near) { h.push(was); continue }
+    h.push(was + Math.max(-T.rate, Math.min(T.rate, (nearest(him.angle, was) - was) * T.ease)))
+  }
+  for (const hold of T.holds) {
+    if (hold[2] === null) continue
+    for (let i = hold[0] - CUE.ROUND2 - 1; i > 0; i--) {
+      const next = h[i + 1]!, now = Math.max(next - T.rate, Math.min(next + T.rate, h[i]!))
+      if (now === h[i]) break
+      h[i] = now
+    }
+  }
+  turned = h
+  return h
+}
+export function bossTurnAt(frame: number): number {
+  const h = turns(), u = Math.max(0, Math.min(h.length - 1, frame - CUE.ROUND2)), i = Math.min(h.length - 2, Math.floor(u))
+  return h[i]! + (h[i + 1]! - h[i]!) * (u - i)
+}
+export function bossAimAt(frame: number): number {
+  const heading = bossTurnAt(frame), him = frame > CUE.FALL ? null : himFrom(frame)
+  if (!him) return heading
+  const k = Math.max(0, Math.min(1, (him.far - TURNS.near) / TURNS.soft))
+  return heading + Math.max(-TURNS.guns, Math.min(TURNS.guns, nearest(him.angle, heading) - heading)) * k * k * (3 - 2 * k)
+}
+export function bossPlaceAt(frame: number): { x: number; y: number; heading: number } {
+  if (frame > CUE.FALL) {
+    const end = bossStandAt(frame), t = Math.min(1, (frame - CUE.FALL) / (CUE.DOWN - CUE.FALL)), k = 1 - Math.pow(1 - t, 3)
+    return { x: end.x + (FALLEN.x - end.x) * k, y: end.y + (FALLEN.y - end.y) * k, heading: end.heading }
+  }
+  return bossStandAt(frame)
+}
+export const bossStandAt = (frame: number): { x: number; y: number; heading: number } => ({ ...spotAt(frame), heading: bossTurnAt(frame) })
+export function bossGaitAt(frame: number): { walked: number; vx: number; vy: number } {
+  let walked = 0
+  for (let i = 1; i < PLACE2.length; i++) {
+    const a = PLACE2[i - 1]!, b = PLACE2[i]!
+    walked += Math.hypot(b[1] - a[1], b[2] - a[2]) * Math.max(0, Math.min(1, (frame - a[0]) / (b[0] - a[0])))
+  }
+  const a = spotAt(frame - 1), b = spotAt(frame)
+  return { walked, vx: (b.x - a.x) * SCENE.fps, vy: (b.y - a.y) * SCENE.fps }
+}
+export const pinnedAt = (frame: number | null): frame is number => frame !== null && frame >= CUE.ROUND2
+
+export const STATE = { flicker: { every: 3, low: 0.5, share: 0.2, dip: 0.12 }, gutter: { every: 2, low: 0.1, share: [0.35, 0.8], sag: 0.5, puff: [0.3, 0.75], cough: 0.3 } } as const
+export function stateAt(frame: number): { lit: number; sputter: number } {
+  if (frame < CUE.HIT3 || frame >= CUE.DOWN) return { lit: 1, sputter: 0 }
+  if (frame < CUE.VOLLEY) {
+    const F = STATE.flicker
+    const worse = (frame - CUE.HIT3) / (CUE.VOLLEY - CUE.HIT3)
+    const out = hash01(Math.floor(frame / F.every), 2, 99) < F.share * (0.5 + worse)
+    return { lit: (1 - F.dip * worse) * (out ? F.low : 1), sputter: 0 }
+  }
+  const G = STATE.gutter
+  const k = Math.min(1, (frame - CUE.VOLLEY) / (CUE.FALL - CUE.VOLLEY))
+  const beat = Math.floor(frame / G.every)
+  const out = hash01(beat, 3, 99) < G.share[0] + (G.share[1] - G.share[0]) * k
+  const cough = hash01(Math.floor(frame / 5), 4, 99) < G.cough
+  return { lit: (1 - G.sag * k) * (out ? G.low : 1), sputter: cough ? G.puff[0] + (G.puff[1] - G.puff[0]) * hash01(beat, 5, 99) : 0 }
 }
 
 const ramp = (frame: number, from: number, to: number, off: number): number => (frame < from || frame > off ? 0 : Math.min(1, (frame - from) / (to - from)))
