@@ -67,7 +67,9 @@ export const FIRE = {
     tall: 2300, wide: [150, 455] as readonly [number, number], widens: 0.6, wind: [1000, -260] as readonly [number, number], bend: 2.3, straight: 0.14,
     roll: 150, rise: 700, dark: [1, 0.9] as readonly [number, number], top: 0.22, sway: 22,
     // Its billows: the smallest and the largest a lump may be along the column (px). The share of its height its foot is lit over.
-    lump: [44, 210] as readonly [number, number], lit: 0.36,
+    lump: [44, 210] as readonly [number, number], lit: 0.2,
+    // Its smoke: how grey its core and its edge are, and how much of that it keeps in the dark room.
+    body: [0.05, 0.3] as readonly [number, number], night: 0.6,
     // soft: the share of its half width over which its body fades out at its outline.
     soft: 0.27,
     // How short a column may stand in the picture (leaning toward the lens) and its billows still be drawn round.
@@ -548,11 +550,16 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         a *= smoothstep( ${C.bar[0].toFixed(1)}, ${C.bar[1].toFixed(1)}, max( barOut.x, barOut.y ) );
         if ( a < 0.004 ) discard;
         // A dark core and a lighter edge; each billow a little lighter on its upper side.
-        vec3 c = mix( vec3( 0.024, 0.023, 0.026 ), vec3( 0.2, 0.195, 0.21 ), smoothstep( 0.3, 1.0, rim ) ) * ( 0.75 + 0.5 * fine ) * ( 1.0 - 0.5 * under );
-        c *= 0.35 + 0.65 * uDim;
+        vec3 c = mix( vec3( ${C.body[0].toFixed(3)} ), vec3( ${C.body[1].toFixed(3)} ), smoothstep( 0.3, 1.0, rim ) ) * vec3( 1.0, 0.96, 0.98 ) * ( 0.75 + 0.5 * fine ) * ( 1.0 - 0.5 * under );
+        // In the dark room it is still a body of smoke that stands against the sky, not a hole in it: it keeps most of its grey, and
+        // the fires of the room warm it a little all the way up.
+        c *= ${C.night.toFixed(2)} + ${(1 - C.night).toFixed(2)} * uDim;
+        c *= mix( vec3( 1.0 ), vec3( 1.28, 0.98, 0.8 ), uGlow );
         // The lava lights its foot from below over the first fifth of its height: the underside of every billow.
         float foot = 1.0 - smoothstep( 0.0, ${C.lit.toFixed(3)}, up );
-        c += vec3( 1.5, 0.42, 0.05 ) * uGlow * ( foot * foot * ( 0.3 + 0.8 * smoothstep( 0.1, 0.9, under ) * smoothstep( 0.2, 1.0, rim ) ) + 0.24 * exp( - up * 3.0 ) * smoothstep( 0.35, 0.9, under ) );
+        // Only its foot: higher up no orange is left in it, so the column is smoke and not a strip of lit cloth.
+        float belly = smoothstep( 0.2, 0.8, 0.5 - ( big - lavaFbm( q * 0.5 + vec2( 0.0, 0.3 ) ) ) * 1.6 );
+        c += vec3( 1.5, 0.42, 0.05 ) * uGlow * foot * foot * ( 0.3 + 0.8 * belly * smoothstep( 0.2, 1.0, rim ) );
         // The day back: the columns thin out and are gone when the room has cleared.
         a *= 1.0 - uDay;
         gl_FragColor = vec4( c * a, a );
