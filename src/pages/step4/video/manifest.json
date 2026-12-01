@@ -668,15 +668,15 @@
     {
       "at": 6884,
       "name": "fight-fist-light",
-      "x": 997,
-      "y": 577,
+      "x": 1001,
+      "y": 595,
       "hits": false
     },
     {
       "at": 6896,
       "name": "fight-fist-light",
-      "x": 973,
-      "y": 577,
+      "x": 976,
+      "y": 595,
       "hits": false
     },
     {
@@ -703,8 +703,8 @@
     {
       "at": 6924,
       "name": "fight-fist-heavy",
-      "x": 970,
-      "y": 571,
+      "x": 971,
+      "y": 589,
       "hits": false
     },
     {
