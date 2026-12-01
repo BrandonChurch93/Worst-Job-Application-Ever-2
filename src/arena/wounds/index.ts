@@ -23,9 +23,10 @@ import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands, paneFlat } from './stands'
 import { pillarCuts, stumpRubble } from './cuts'
 import { finishBeamAt } from '../../boss/film/beam'
-import { FURROW, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
+import { FURROW, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowEdge, furrowRip, TORN_MARK, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
 import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
-import { heaveRocks, heaveSlabs } from './heave'
+import { HEAVE, heaveRocks, heaveSlabs } from './heave'
+import { seamLight, seamWay } from './seam'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
@@ -255,7 +256,27 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       raft.wedges.push(w)
       raft.puffs.push({ x: w.x, y: w.y, z: 0, size: 60 + 30 * h(j, 1, 392), born: Math.ceil(w.from ?? SLAM_AT.frame) + 1 + Math.round(4 * h(j, 2, 392)), smoke: false, seed: h(j, 3, 392), far: 50 + 50 * h(j, 4, 392), wx: Math.cos(w.out), wy: Math.sin(w.out) })
     })
-    for (const l of heaveRocks(foot)) rafts[l.slab]!.lumps.push(l)
+    heaveRocks(foot).forEach((l, j) => {
+      const raft = rafts[l.slab]!
+      raft.lumps.push(l)
+      // (The Builder, 1:02 AM MT: "Give the heaviest a dark line of contact and a few cracks in the floor where they landed.")
+      if (l.size < HEAVE.heavy || !l.rest || l.rest.on) return
+      const lands = l.born + Math.ceil(l.air * fps), life = [lands, 1, 0, 0]
+      // The line of contact: a dark soft-edged stain a little wider than the block's own outline, darkest under its edge.
+      const ca = Math.cos(l.turn), sa = Math.sin(l.turn), a = l.size * 0.55, b = l.size * (0.3 + 0.175 * l.pale)
+      const ring = (k: number, alpha: number): number[] => [[a, -b], [a, b], [-0.44 * a, 0.8 * b], [-a, 0.08 * b], [-0.6 * a, -0.84 * b]].map(([u, w]) => raft.marks.add(l.x + (ca * u! - sa * w!) * k, l.y + (sa * u! + ca * w!) * k, 0.26, { aCol: [...SOOT, alpha], aLife: life }))
+      const inner = ring(0.86, 0.9), outer = ring(1.0 + 5 / l.size, 0.9), soft = ring(1.0 + 12 / l.size, 0)
+      for (let k = 0; k < 5; k++) { raft.marks.quad(inner[k]!, inner[(k + 1) % 5]!, outer[k]!, outer[(k + 1) % 5]!); raft.marks.quad(outer[k]!, outer[(k + 1) % 5]!, soft[k]!, soft[(k + 1) % 5]!) }
+      // The cracks: two or three short dark ones from under its edge, each bent once, none forked, none hot.
+      const count = 2 + (h(j, 1, 393) < 0.5 ? 1 : 0)
+      for (let c = 0; c < count; c++) {
+        const way = 6.283 * (c + 0.2 + 0.6 * h(j, 10 + c, 393)) / count, long = l.size * (0.7 + 0.8 * h(j, 20 + c, 393)), bend = way + 0.7 * (h(j, 30 + c, 393) - 0.5)
+        const x0 = l.x + Math.cos(way) * l.size * 0.42, y0 = l.y + Math.sin(way) * l.size * 0.42, x1 = x0 + Math.cos(way) * long * 0.5, y1 = y0 + Math.sin(way) * long * 0.5
+        const pts = [{ x: x0, y: y0, w: 2.2 }, { x: x1, y: y1, w: 1.5 }, { x: x1 + Math.cos(bend) * long * 0.5, y: y1 + Math.sin(bend) * long * 0.5, w: 0.4 }]
+        if (pts.some((q) => slabOf(q.x + PAGE.w / 2, PAGE.h / 2 - q.y) !== l.slab || nearArrow(q.x + PAGE.w / 2, PAGE.h / 2 - q.y, lands, 8))) continue
+        crack(raft, { pts, born: lands, hot: 0, cool: 1, kept: 0, glow: 0 })
+      }
+    })
     // And on the lens's side of it a few larger plates, lifted, each over its own dark gap, with dust.
     slamFront(foot).forEach((w, j) => {
       const raft = rafts[w.slab]!
@@ -363,6 +384,9 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       const long = 7 + 15 * h(i, key, 397) ** 1.5, wide = 1.8 + 2.4 * h(i, key, 398), lean = 0.5 * (h(i, key, 399) - 0.5)
       const tx = -a.ny * Math.cos(lean) + a.nx * Math.sin(lean), ty = a.nx * Math.cos(lean) + a.ny * Math.sin(lean)
       const cx = a.x + a.nx * far, cy = a.y + a.ny * far
+      // (The Builder, 1:02 AM MT, December 1: "The flat dark diamonds near the arrow". Traced by a switch draw at 8500: these flecks, seen flat through the low lens beside him.)
+      // None within the ash's clear ground of a place the film rests the arrow, as for the ash itself.
+      if (nearArrow(cx + PAGE.w / 2, PAGE.h / 2 - cy, a.born + 1, T.ash.clear - ARROW.gap + long)) continue
       const life = [a.born + 1, 1, 0, 0], colour = [...SOOT, 0.95]
       const c0 = raft.marks.add(cx - tx * long, cy - ty * long, 0.24, { aCol: [...SOOT, 0], aLife: life }), c1 = raft.marks.add(cx - ty * wide, cy + tx * wide, 0.24, { aCol: colour, aLife: life }), c2 = raft.marks.add(cx + ty * wide, cy - tx * wide, 0.24, { aCol: colour, aLife: life }), c3 = raft.marks.add(cx + tx * long, cy + ty * long, 0.24, { aCol: [...SOOT, 0], aLife: life })
       raft.marks.tri(c0, c1, c2)
@@ -410,8 +434,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
         const wob = 1 + 0.14 * Math.sin(n * 0.7 + side) * Math.sin(n * 0.23 + 1)
         // (The Builder, 6:45 PM MT: the scorched band round the channel, widest at the button, to a point at each end.) Two more rows where the band is wider than the soot lip: the band's dark body and its edge.
         const tp = bandAt(s.d - buttonD), ragged = 1 + 0.22 * Math.sin(n * 0.47 + side * 2.1) * Math.sin(n * 0.19 + 0.6)
-        const row = [S * 0.98 * lipOf(s, n, side), (S + 0.34) * lipOf(s, n, side) * wob, (S + 0.9) * wob, (S + 0.9) * wob + (0.68 * BAND.more * tp * ragged) / s.half, (S + 0.9) * wob + (BAND.more * tp * ragged) / s.half].map((u, k) => marks.add(s.x + side * s.nx * s.half * u, s.y + side * s.ny * s.half * u, 0.3, { aCol: [...SOOT, [0.97, 0.86, 0.8 * Math.min(1, tp * 2.5), 0.7 * Math.min(1, tp * 2.5), 0][k]!], aLife: [s.born, -1, 0, 0] }))
-        if (last && joined(all[m - 1]!.s, s)) for (let k = 0; k < 4; k++) marks.quad(last[k]!, last[k + 1]!, row[k]!, row[k + 1]!)
+        const row = [S * 0.98 * lipOf(s, n, side), (S + 0.34) * lipOf(s, n, side) * wob, (S + 0.9) * wob, (S + 0.9) * wob + (0.68 * BAND.more * tp * ragged) / s.half, (S + 0.9) * wob + (BAND.more * tp * ragged) / s.half,
+          // (The Builder, 12:32 AM MT, December 1: the grit along the whole of both edges.) One more row with no soot of its own: the ground the day's grit lies on past the band's edge, however the edge wanders.
+          (S + 0.9) * wob + (BAND.more * tp * ragged + BAND.spray + BAND.step / 2 + 8) / s.half].map((u, k) => marks.add(s.x + side * s.nx * s.half * u, s.y + side * s.ny * s.half * u, 0.3, { aCol: [...SOOT, [0.97, 0.86, 0.8 * Math.min(1, tp * 2.5), 0.7 * Math.min(1, tp * 2.5), 0, 0][k]!], aLife: [s.born, -1, 0, k === 5 ? 2 : 1] }))
+        if (last && joined(all[m - 1]!.s, s)) for (let k = 0; k < 5; k++) marks.quad(last[k]!, last[k + 1]!, row[k]!, row[k + 1]!)
         last = row
       })
     }
@@ -466,7 +492,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
         }
       })
     }
-    for (const w of [...furrowPlates(), ...furrowLifts()]) rafts[w.slab]!.wedges.push(w)
+    for (const w of [...furrowPlates(), ...furrowLifts(), ...furrowEdge()]) rafts[w.slab]!.wedges.push(w)
     // Under each large lip slab and on toward the beam the ground it left is dark: charred rock from the frame it tips.
     for (const w of furrowLifts()) {
       const c = Math.cos(w.out), s = Math.sin(w.out), flat = w.long * Math.cos(w.tip), hw = w.wide / 2
@@ -474,7 +500,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       const rows = [-6, flat * 0.5, flat + 22].map((u, k) => [at(u, -hw * 1.04, 0), at(u, -hw * 0.7, [0.9, 0.96, 0.9][k]!), at(u, hw * 0.7, [0.9, 0.96, 0.9][k]!), at(u, hw * 1.04, 0)])
       for (let k = 0; k < 2; k++) for (let j = 0; j < 3; j++) marks.quad(rows[k]![j]!, rows[k]![j + 1]!, rows[k + 1]![j]!, rows[k + 1]![j + 1]!)
     }
-    for (const l of [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowStream(), ...furrowGrit(), ...furrowBurstLumps(), ...furrowSlag(), ...furrowCrumbs(), ...furrowLiftRubble()]) rafts[l.slab]!.lumps.push(l)
+    for (const l of [...furrowBow(), ...furrowWake(), ...furrowChunks(), ...furrowStream(), ...furrowGrit(), ...furrowBurstLumps(), ...furrowSlag(), ...furrowCrumbs(), ...furrowLiftRubble(), ...furrowRip()]) rafts[l.slab]!.lumps.push(l)
     for (const l of furrowGlass()) rafts[l.slab]!.glass.push(l)
     for (const p of furrowPuffs()) rafts[p.slab]!.puffs.push(p.puff)
   }
@@ -485,7 +511,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     // (Round two under his feet: what he treads on lies flat from the frame his foot comes.)
     raft.trodW = raft.wedges.map((w) => plateTrod(w, w.from ?? HOLES[w.hole]?.born ?? Infinity))
     raft.trodL = raft.lumps.map((l) => pieceTrod(l))
-    raft.sweptL = raft.lumps.map((l, n) => Math.min(l.gone ?? Infinity, l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 531))) : Infinity, clearedAt(l.x, l.y, l.size / 2), kneltAt(l.x, l.y, l.size / 2, l.born)))
+    raft.sweptL = raft.lumps.map((l, n) => Math.min(l.gone ?? Infinity, l.ends ?? Infinity, l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 531))) : Infinity, clearedAt(l.x, l.y, l.size / 2), kneltAt(l.x, l.y, l.size / 2, l.born)))
     raft.sweptG = raft.glass.map((l, n) => Math.min(l.born < CUE.FIRE ? Math.min(sweptAt(l.x, l.y), thinnedAt(l.x, l.y, hash01(n, l.hole + 7, 532))) : Infinity, clearedAt(l.x, l.y, l.size / 2)))
   }
 
@@ -537,6 +563,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       const shape = new Float32Array(raft.wedges.length * 3)
       raft.wedges.forEach((w, i) => { const id = w.seed ?? HOLES[w.hole]!.id; shape.set([h(id, i, 333) - 0.5, 1.4 * (h(id, i, 334) - 0.5), 0.9 * h(id, i, 335)], i * 3) })
       g.setAttribute('aShape', new THREE.InstancedBufferAttribute(shape, 3))
+      // A slab the slam lifted lies on cold floor: the lava's light on it comes from the nearest seam (seam.ts), and its top is the floor's own.
+      const seam = new Float32Array(raft.wedges.length * 4)
+      raft.wedges.forEach((w, i) => { if (!w.cold || w.lip || w.life || (w.from ?? HOLES[w.hole]?.born ?? Infinity) >= CUE.FIRE) return; const way = seamWay(w.x, w.y, w.slab); seam.set([way.x, way.y, seamLight(way.far), 1], i * 4) })
+      g.setAttribute('aSeam', new THREE.InstancedBufferAttribute(seam, 4))
       const m = new THREE.InstancedMesh(g, piece, raft.wedges.length)
       raft.wedges.forEach((w, i) => m.setColorAt(i, col.setRGB(CERAMIC[0] * w.shade, CERAMIC[1] * w.shade, CERAMIC[2] * w.shade)))
       m.castShadow = true
@@ -562,9 +592,13 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       if (raft.lumps.some((l) => l.plate || l.chunk)) {
         const g = keep(box.clone())
         const life = new Float32Array(raft.lumps.length * 4), shape = new Float32Array(raft.lumps.length * 3)
-        raft.lumps.forEach((l, i) => { life.set([l.born, 1, 0, 0], i * 4); shape.set([h(l.hole + 3, i, 336) - 0.5, 1.4 * (h(l.hole + 3, i, 337) - 0.5), 0.9 * h(l.hole + 3, i, 338)], i * 3) })
+        raft.lumps.forEach((l, i) => { life.set(l.torn ? [l.born, FURROW.rip.hot, TORN_MARK, 0] : [l.born, 1, 0, 0], i * 4); shape.set([h(l.hole + 3, i, 336) - 0.5, 1.4 * (h(l.hole + 3, i, 337) - 0.5), 0.9 * h(l.hole + 3, i, 338)], i * 3) })
         g.setAttribute('aLife', new THREE.InstancedBufferAttribute(life, 4))
         g.setAttribute('aShape', new THREE.InstancedBufferAttribute(shape, 3))
+        // A block of the floor from before the finishing beam: the seam's light, the floor's own top, and where it has a way of lying (rest) a wedge's taper.
+        const seam = new Float32Array(raft.lumps.length * 4)
+        raft.lumps.forEach((l, i) => { if (!l.chunk || l.torn || l.born >= CUE.FIRE) return; const way = seamWay(l.x, l.y, l.slab); seam.set([way.x, way.y, seamLight(way.far), 1 + (l.rest?.taper ?? 0)], i * 4) })
+        g.setAttribute('aSeam', new THREE.InstancedBufferAttribute(seam, 4))
         const s = new THREE.InstancedMesh(g, piece, raft.lumps.length), empty = new THREE.Matrix4().makeScale(0, 0, 0)
         raft.lumps.forEach((l, i) => { const k = 0.8 + 0.2 * l.pale; s.setColorAt(i, col.setRGB(CERAMIC[0] * k, CERAMIC[1] * k, CERAMIC[2] * k)); s.setMatrixAt(i, empty) })
         s.castShadow = true
@@ -586,7 +620,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
 
   const m4 = new THREE.Matrix4(), ux = new THREE.Vector3(), uy = new THREE.Vector3(), uz = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3()
   const none = new THREE.Matrix4().makeScale(0, 0, 0)
-  const way = new THREE.Vector3(), ALONG = new THREE.Vector3(1, 0, 0), roll = new THREE.Quaternion()
+  const way = new THREE.Vector3(), ALONG = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 0, 1), roll = new THREE.Quaternion()
 
   stands?.place(rafts.map((r) => r.group))
 
@@ -682,12 +716,21 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
           // A plate: as wide as long, thin; in the air it tumbles about its way, so its pale top and its dark underside show by turns; at rest it lies nearly flat.
           // A chunk: the same piece, thick for its size; at rest it lies on its flat side, a little askew.
           if (flat) {
-            const fade = (l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1) * keeps
+            // (A piece torn from the edge of the light breaks up where it lands: it is gone over its last frames.)
+            const fade = (l.gone !== undefined ? Math.min(1, (l.gone - f) / FURROW.stream.fade) : 1) * (l.ends !== undefined ? Math.min(1, (l.ends - f) / FURROW.rip.ends) : 1) * keeps
             const thin = l.size * (l.chunk ? Math.max(0.42, Math.min(0.75, l.flat)) : Math.max(0.12, Math.min(0.3, l.flat)))
             const then = lumpAt(l, (f - 1 - l.born) / fps)
             way.set(at.x - then.x, at.y - then.y, at.z - then.z)
             const go = way.length()
             if (then.shown && go > 0.5) m4.compose(v.set(at.x, at.y, at.z), q.setFromUnitVectors(ALONG, way.divideScalar(go)).multiply(roll.setFromAxisAngle(ALONG, at.turn * 1.7)), sc.set(l.size * 1.1 + go * 0.35, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))
+            else if (l.rest) {
+              // A block of the floor where it landed: tipped its own way with one side raised, on the floor or part sunk in it, as thick as the floor's plate breaks.
+              const r = l.rest, sx = l.size * 1.1 * fade, sy = l.size * (0.6 + 0.35 * l.pale) * fade, sz = r.thick * fade
+              q.setFromAxisAngle(way.set(r.ay, -r.ax, 0), r.tip).multiply(roll.setFromAxisAngle(UP, l.turn))
+              m4.makeRotationFromQuaternion(q)
+              const el = m4.elements, high = 0.5 * (Math.abs(el[2]!) * sx + Math.abs(el[6]!) * sy + Math.abs(el[10]!) * sz)
+              m4.compose(v.set(at.x, at.y, high * (1 - 2 * r.sink) * keeps + lift), q, sc.set(sx, sy, sz))
+            }
             else m4.compose(v.set(at.x, at.y, thin * 0.5 * keeps + 0.5 + lift), q.setFromEuler(e.set(0.08 * Math.sin(l.turn * 3), 0.08 * Math.cos(l.turn * 5), l.turn)), sc.set(l.size * 1.1, l.size * (0.6 + 0.35 * l.pale), thin).multiplyScalar(fade))
           }
           into.setMatrixAt(n, m4)

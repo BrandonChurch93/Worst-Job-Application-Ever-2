@@ -7,6 +7,8 @@ import { PAGE } from '../layout'
 import { LAST } from '../../boss/tune'
 import { FALLEN } from '../../boss/plan'
 import { feetFor, finishShot, marksOf } from '../../boss/finish/camera'
+import { finishBeamAt } from '../../boss/film/beam'
+import { SIZE } from '../../boss/look1/pose'
 
 // A place the arrow stays at (page px) and the film frames it is there.
 export interface Halt { x: number; y: number; from: number; to: number; gap: number }
@@ -99,6 +101,44 @@ export function finishSightOver(px: number, py: number, half = 0, from = -Infini
     if (Math.hypot(px - l.ex - vx * t, py - l.ey - vy * t) < LOW_LENS.wide + half) least = Math.min(least, l.ez * (1 - t))
   }
   return least
+}
+
+// (The Builder, 2:41 and 2:55 AM MT: nothing of the wreck in front of the arrow, his hands, the Submit button or the words Click to submit.)
+// Where the finish's lens stands at a film frame (page px, and px over the floor), as the finish's own camera gives it for the film; null outside ARMS to PRESS.
+const eyes = new Map<number, { x: number; y: number; z: number } | null>()
+export function finishEyeAt(frame: number): { x: number; y: number; z: number } | null {
+  const f = Math.round(frame)
+  if (f < CUE.ARMS || f > CUE.PRESS) return null
+  if (eyes.has(f)) return eyes.get(f)!
+  const shot = finishShot((f - CUE.ARMS) / SCENE.fps, marksOf(true, 0, -1, (CUE.FIRE - CUE.ARMS) / SCENE.fps))
+  const eye = shot ? { x: shot.pose.eye[0] + PAGE.w / 2, y: PAGE.h / 2 - shot.pose.eye[1], z: shot.pose.eye[2] } : null
+  eyes.set(f, eye)
+  return eye
+}
+// What that lens must see whole: the button's box, the words, the ball of light in his hands, the arrow where he stands for the finish (page px, px over the floor).
+let shown: { x: number; y: number; z: number }[] | null = null
+export function finishShown(): readonly { x: number; y: number; z: number }[] {
+  if (shown) return shown
+  shown = []
+  for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) for (const z of [0, 14]) shown.push({ x: FALLEN.x + u * SIZE.button.w / 2, y: FALLEN.y + v * SIZE.button.h / 2, z })
+  for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, 1]) shown.push({ x: WORDS.x + u * WORDS.half[0], y: WORDS.y + v * WORDS.half[1], z: 0 })
+  const a = finishPlace()
+  for (const z of [0, 40, 80, 120, 160]) shown.push({ x: a.x, y: a.y, z })
+  // (his hands and the ball of light: where the beam leaves them, and half way back to him)
+  const b = finishBeamAt(CUE.FIRE + 12)
+  if (b) for (const z of [30, 70, 110, 150]) { shown.push({ x: b.x, y: b.y, z }); shown.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z }) }
+  return shown
+}
+// Does a thing of this half size at (px, py), `z` px over the floor, stand or fly between that lens and one of those at a film frame? `pad`: px kept free round each line of sight.
+export function hidesFinish(px: number, py: number, z: number, half: number, frame: number, pad = 0): boolean {
+  const e = finishEyeAt(frame)
+  if (!e) return false
+  for (const t of finishShown()) {
+    const vx = t.x - e.x, vy = t.y - e.y, vz = t.z - e.z
+    const k = Math.max(0, Math.min(1, ((px - e.x) * vx + (py - e.y) * vy + (z - e.z) * vz) / Math.max(1e-6, vx * vx + vy * vy + vz * vz)))
+    if (Math.hypot(px - e.x - vx * k, py - e.y - vy * k, z - e.z - vz * k) < half + pad) return true
+  }
+  return false
 }
 
 let halts: Halt[] | null = null

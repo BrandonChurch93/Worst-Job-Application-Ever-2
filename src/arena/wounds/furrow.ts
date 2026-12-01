@@ -7,8 +7,8 @@ import { hash01 } from '../../core/random'
 import { KEEP, LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../clear'
 import { PAGE } from '../layout'
 import type { Puff } from './stuff'
-import { FINISH, byFinish, finishPlace, finishSightOver, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
-import { lx, ly, slabOf, type Lump, type Wedge } from './plan'
+import { FINISH, arrowPasses, byFinish, finishPlace, finishSightOver, hidesFinish, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
+import { lumpAt, lx, ly, slabOf, type Lump, type Wedge } from './plan'
 
 export const FURROW = {
   // px from one step of the furrow to the next.
@@ -123,7 +123,23 @@ export const FURROW = {
   crumb: { each: 5, size: [3, 11], out: 1.9, button: 30 },
   sweep: 2.1,
   // (The Builder, 12:38 PM MT: thin the old slabs near the button so the scorch reads against a cleaner floor, toward his picture.) Of the older loose wreck within `reach` px of the beam's way from the hands to the far side of the button's round, this share is blown off by the blast: all of it close by, less toward `reach`.
-  thin: { reach: 420, share: 0.85, past: 420 }
+  thin: { reach: 420, share: 0.85, past: 420 },
+  // (The Builder, 2:55 AM MT, point 4: on the lower bank the lip slabs cut by about half, none larger than about 60 px across, so that the lower bank reads as one line from his hands to the far edge by 10020.)
+  // The lip away from the finish's low lens (south of the beam, the lower bank from above): small slabs, far apart, tipped steeply so that each still stands.  outer: how much wider the gaps of the second row are.
+  south: { long: [36, 60], wide: [32, 60], gap: [150, 420], outer: 1.2, tip: [0.5, 0.95] },
+  // (The Builder, 2:55 AM MT, way (a): dark broken floor edges 12 to 20 px high on both edges of the beam's light, the lens side too; rising in order behind the 10 px front from 9866, never all at once;
+  // ragged and unequal, no row of like squares; the face toward the beam lit blue-white with a hot thread at its foot, the far face dark; never higher than a quarter of the beam's height; nothing in front of
+  // the arrow, the Submit button or the words; 91 px kept from the button's outline.) The low rim: narrow pieces of the floor's edge tipped up steeply, their raised edges toward the beam.
+  // from, to: px along the channel; off: px outside the beam's light; back: px farther out where the button, the walk or a slab is in the way; high: px; tip: radians; wide: px along the beam; gap: px between two;
+  // miss: the share of places left flat; late: frames after the slow front; quarter: the share of the beam's height none exceeds; pad: px kept free round every line of sight to the button, the words, the hands, the arrow.
+  edge: { from: 192, to: 1300, off: [3, 13], back: [0, 12, 26, 44, 66, 92], high: [12, 20], tip: [0.6, 1.35], wide: [14, 58], gap: [0, 30], miss: 0.14, thick: [5, 9], late: 2, turn: 0.7, button: 91, quarter: 0.25, pad: 8, arrow: 60 },
+  // (The Builder, 2:41 AM MT, order 2: the pieces as pieces of THIS floor: broken plates and wedges in the dark material of the floor, no cubes; the rim the beam cut hot orange to white for their first frames;
+  // the side toward the beam lit blue-white and the far side dark; a few large ones near the lens and many small; each born at a lip of the channel on the frame the head of the beam passes it,
+  // thrown outward and down within about 40 frames, none hanging.) What the slow front tears from the two edges of the light: thin plates.
+  // near: px along the channel the low side lens sees; every: px between two births on one edge, there and farther on; small, mid, big: px; share: of small among the others; bigEvery: one large one in so many on the lens's lip (farBig: on the other lip);
+  // over: px those of the lip away from the lens rise: over the top of the beam's light, where that lens sees them against the dark room (MEASURED at 9910: the floor beyond the beam lies behind its light); out: px they land beyond the edge;
+  // on: px along the beam; high: px; air: seconds (40 frames at most; lensAir: on the lip toward the finish's low lens, shorter, so that each is down before the lens that follows looks across that lip at the arrow); thin: thickness as a share of the size; hot: seconds the cut rim glows; ends: frames after it lands in which it breaks up and is gone; pad: px kept free round every line of sight.
+  rip: { from: 176, to: 1290, near: 640, every: [7, 19], far: [40, 110], small: [9, 19], mid: [22, 38], big: [50, 84], bigEvery: 3, farBig: 6, over: [120, 250], ends: 4, bigOut: [20, 190, 45, 230, 150, 270, 70, 310], share: [0.68], out: [36, 170], on: [-20, 90], high: [30, 125], air: [0.36, 0.64], lensAir: [0.24, 0.46], thin: [0.12, 0.28], hot: 0.16, late: 2, pad: 16, button: 20 },
 } as const
 
 // The share of what the near stretch throws that goes to the side away from the finish's low lens (it stands north of the beam; side -1 is south).
@@ -429,9 +445,11 @@ export function furrowLifts(): readonly Wedge[] {
     const end = row ? buttonD + L.outer.reach : d1
     while (d < end) {
       const id = 5000 + row * 2000 + (side > 0 ? 1000 : 0) + n++
-      const wide = span(L.wide, h(id, 71)), long0 = span(L.long, h(id, 72))
+      // (side * ny > 0: the lip north of the beam, where the finish's low lens stands. The other lip, the lower bank from above: FURROW.south.)
+      const south = side * all[0]!.ny < 0, S = FURROW.south
+      const wide = span(south ? S.wide : L.wide, h(id, 71)), long0 = span(south ? S.long : L.long, h(id, 72))
       const s = at(d + wide / 2), mid = d + wide / 2
-      d += wide * 0.92 + span(L.gap, h(id, 73) ** 2)
+      d += wide * 0.92 + span(south ? S.gap : L.gap, h(id, 73) ** 2) * (south && row ? S.outer : 1)
       if (h(id, 74) < L.miss) continue
       // (The second row stands clear behind the first.)
       const edge0 = Math.max(span(row ? L.outer.edge : L.edge, h(id, 76)), ...(row ? first.filter((p) => p.side === side && Math.abs(p.d - mid) < (p.wide + wide) / 2 + 8).map((p) => p.reach + L.outer.behind) : []))
@@ -447,7 +465,7 @@ export function furrowLifts(): readonly Wedge[] {
       fit: for (const cut of [1, 0.72]) place: for (const back of L.back) for (const part of [1, 0.7, 0.45]) {
         const long = long0 * cut
         // (On the lip away from the lens, outside the button's kept ground, they stand steeper: there the low side lens sees their dark undersides against the beam.)
-        let tip = span(side * s.ny > 0 || s.d < buttonD + L.steepFrom ? L.tip : L.farTip, h(id, 75)) * part
+        let tip = span(south ? S.tip : side * s.ny > 0 || s.d < buttonD + L.steepFrom ? L.tip : L.farTip, h(id, 75)) * part
         // (side * ny > 0: the lip north of the beam, where the finish's low lens stands.)
         if (side * s.ny > 0) tip = Math.min(tip, Math.asin(Math.min(1, L.nearHigh / long)))
         const flat = long * Math.cos(tip), high = long * Math.sin(tip)
@@ -473,6 +491,116 @@ export function furrowLifts(): readonly Wedge[] {
         if (!row) first.push({ side, d: mid, wide, reach: edge + flat + (wide / 2) * Math.abs(Math.sin(turn)) })
         out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide, thick: span(L.thick, h(id, 79)), tip, turn, shade: 0.72 + 0.28 * h(id, 81), slab: slabOf(mx, my), from, life: [from, 2, 0, LIP_MARK], seed: id, lip: true, ...(gone !== undefined ? { gone } : {}) })
         break fit
+      }
+    }
+  }
+  return out
+}
+
+// The film frame the slow second front (FURROW.hot.second) passes a step of the channel: the frame its bank begins to widen, and the frame the low rim rises and the edge's pieces are torn off there.
+export function widensAt(s: Rut): number {
+  const all = [...furrow(), ...furrowUnder()]
+  const d0 = all.reduce((least, q) => Math.min(least, q.d), Infinity)
+  return Math.max(tornAt(s), FURROW.hot.second.at + Math.round((s.d - d0) / FURROW.hot.second.speed))
+}
+// The marks of a piece the finishing beam tears from the floor's edge (the third number of its life): by them the piece's shader knows it. A dark piece of the floor, lit blue-white on the faces
+// that look at the beam and dark on the others: thrown (its cut rim hot for its first frames), or standing as the low rim (a hot thread at its foot on the beam's side).
+export const TORN_MARK = -1, EDGE_MARK = -2
+// The footprints of the slabs that stand on the lips (plates and large slabs), as turned: the low rim leaves them room.
+function stood(): { cx: number; cy: number; c2: number; s2: number; hu: number; hv: number }[] {
+  return [...furrowPlates(), ...furrowLifts()].map((w) => {
+    const flat = w.long * Math.cos(w.tip)
+    return { cx: w.x - Math.cos(w.out) * flat / 2, cy: w.y - Math.sin(w.out) * flat / 2, c2: Math.cos(w.out + w.turn), s2: Math.sin(w.out + w.turn), hu: flat / 2, hv: w.wide / 2 }
+  })
+}
+// The low rim (FURROW.edge).
+let edges: Wedge[] | null = null
+export function furrowEdge(): readonly Wedge[] {
+  if (edges) return edges
+  const E = FURROW.edge, out: Wedge[] = []
+  edges = out
+  const all = [...furrow(), ...furrowUnder()].sort((p, q) => p.d - q.d)
+  if (!all.length || !furrowFar().length) return out
+  const at = (d: number): Rut => all.reduce((best, s) => (Math.abs(s.d - d) < Math.abs(best.d - d) ? s : best), all[0]!)
+  const others = stood(), end = beamEnd()
+  for (const side of [-1, 1]) {
+    let d = E.from + 24 * h(side + 3, 590), n = 0
+    while (d < Math.min(E.to, all[all.length - 1]!.d)) {
+      const id = 9000 + (side > 0 ? 1000 : 0) + n++
+      const wide = span(E.wide, h(id, 591) ** 1.7), mid = d + wide / 2, s = at(mid)
+      // (Ragged: each overlaps the place of the last by a little or leaves a gap.)
+      d += wide * 0.72 + span(E.gap, h(id, 592) ** 2)
+      if (h(id, 593) < E.miss) continue
+      const high = span(E.high, h(id, 594)), tip = span(E.tip, h(id, 595)), long = high / Math.sin(tip), flat = long * Math.cos(tip)
+      const turn = E.turn * (h(id, 596) - 0.5), from = widensAt(s) + Math.round(E.late * h(id, 597))
+      if (from > end - 6 || high > E.quarter * 2 * s.beam) continue
+      const ox = side * s.nx, oy = side * s.ny, c2 = Math.cos(Math.atan2(oy, ox) + turn), s2 = Math.sin(Math.atan2(oy, ox) + turn)
+      place: for (const back of E.back) {
+        // (Turned about its own middle, it stands that much farther out: no corner of it comes into the light.)
+        const edge = s.beam + span(E.off, h(id, 598)) + back + (wide / 2) * Math.abs(Math.sin(turn))
+        const x = s.x + s.tx * (mid - s.d) + ox * (edge + flat), y = s.y + s.ty * (mid - s.d) + oy * (edge + flat)
+        const cx = x - ox * flat / 2, cy = y - oy * flat / 2, mx = cx + PAGE.w / 2, my = PAGE.h / 2 - cy, half = Math.hypot(flat, wide) / 2
+        if (slabOf(mx, my) < 0) continue
+        for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) {
+          const qx = cx + c2 * flat * u - s2 * wide * v, qy = cy + s2 * flat * u + c2 * wide * v, px = qx + PAGE.w / 2, py = PAGE.h / 2 - qy
+          if (px < 8 || px > PAGE.w - 8 || py < 8 || py > PAGE.h - 8) continue place
+          if (offButton(px, py) < E.button + 1 || offWalk(px, py) < LIP.walk / 2 + 1 || offWords(px, py) < FURROW.lift.words + 1 || offBarrel(px, py) < 1 || byFinish(px, py, 4) || onCut(qx, qy, 2)) continue place
+          if (arrowPasses(px, py, from, E.arrow) || high > finishSightOver(px, py, 4, from) - FURROW.rim.under) continue place
+          for (const o of others) if (Math.abs((qx - o.cx) * o.c2 + (qy - o.cy) * o.s2) < o.hu + 2 && Math.abs(-(qx - o.cx) * o.s2 + (qy - o.cy) * o.c2) < o.hv + 2) continue place
+          // (Nothing in front of the button, the words, his hands or the arrow, from any lens of the finish, for as long as it stands.)
+          for (let f = from; f <= CUE.PRESS; f += 5) if (hidesFinish(px, py, high * (0.5 - u), 3, f, E.pad)) continue place
+        }
+        const gone = behindWalk(mx, my, half) ? BREAKS[BREAKS.length - 1]! + Math.round(6 * h(id, 599)) : undefined
+        if (gone !== undefined && from > gone - 12) continue place
+        out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide, thick: span(E.thick, h(id, 600)), tip, turn, shade: 0.7 + 0.3 * h(id, 601), slab: slabOf(mx, my), from, life: [from, 1, EDGE_MARK, 0], seed: id, lip: true, ...(gone !== undefined ? { gone } : {}) })
+        break
+      }
+    }
+  }
+  return out
+}
+// The pieces the slow front tears from the two edges of the light (FURROW.rip): thin plates of the floor, each born on the edge the frame the front passes it, thrown outward and a little on along the beam, down within 40 frames.
+// It breaks up where it lands and is gone `ends` frames after: nothing of it stays on the floor (the Builder, 1:49 AM MT: keep cutting loose pieces; none lies in the kept ground, by the words or under the barrel).
+let rips: Lump[] | null = null
+export function furrowRip(): readonly Lump[] {
+  if (rips) return rips
+  const R = FURROW.rip, out: Lump[] = []
+  rips = out
+  const all = [...furrow(), ...furrowUnder()].sort((p, q) => p.d - q.d)
+  if (!all.length || !furrowFar().length) return out
+  const at = (d: number): Rut => all.reduce((best, s) => (Math.abs(s.d - d) < Math.abs(best.d - d) ? s : best), all[0]!)
+  const end = beamEnd()
+  for (const side of [-1, 1]) {
+    let d = R.from + 10 * h(side + 3, 610), n = 0
+    while (d < Math.min(R.to, all[all.length - 1]!.d)) {
+      const id = 12000 + (side > 0 ? 3000 : 0) + n++
+      const s = at(d), here = d
+      d += span(d < R.near ? R.every : R.far, h(id, 611))
+      const born = widensAt(s) + Math.round(R.late * h(id, 612))
+      if (born > end - 10) continue
+      // (A few large ones near the lens and many small: the large only where the finish's low lens sees, most on the lip toward it.)
+      const u = h(id, 613), lens = side * s.ny > 0 && here < R.near
+      const size = here < R.near && n % (lens ? R.bigEvery : R.farBig) === 2 ? span(R.big, h(id, 614)) : u < R.share[0] ? span(R.small, h(id, 614)) : span(R.mid, h(id, 614))
+      const air = Math.min((40 - R.ends) / 60, span(side * s.ny > 0 ? R.lensAir : R.air, h(id, 615))), thin = span(R.thin, h(id, 616)), high = side * s.ny > 0 ? span(R.high, h(id, 617)) * (size > R.mid[1] ? 0.6 : 1) : span(R.over, h(id, 617))
+      // (A large one leaves the floor just outside the light, whole.)
+      const big = size > R.mid[1], start = s.beam + 2 + 8 * h(id, 618) + (big ? size * 0.35 : 0)
+      const x0 = s.x + s.tx * (here - s.d) + side * s.nx * start, y0 = s.y + s.ty * (here - s.d) + side * s.ny * start
+      if (offButton(x0 + PAGE.w / 2, PAGE.h / 2 - y0) < R.button + size / 2) continue
+      place: for (let k = 0; k < 8; k++) {
+        // (A large one: short, or far, over the place the boss's barrel comes to lie.)
+        const far = big ? R.bigOut[k]! + 20 * h(id, 620 + k) : span(R.out, h(id, 620 + k)) * [1, 0.6, 1.3, 0.4, 0.8, 1.6, 0.5, 1.1][k]! + size / 2, on = span(R.on, h(id, 630 + k))
+        const x = x0 + side * s.nx * far + s.tx * on, y = y0 + side * s.ny * far + s.ty * on, px = x + PAGE.w / 2, py = PAGE.h / 2 - y
+        if (px < size / 2 + 6 || px > PAGE.w - size / 2 - 6 || py < size / 2 + 6 || py > PAGE.h - size / 2 - 6 || slabOf(px, py) < 0) continue
+        const l: Lump = { hole: -1, born, x0, y0, x, y, size, flat: thin, air, high, spin: 2.5 + 6 * h(id, 640), turn: 6.283 * h(id, 641), pale: 0.2 + 0.8 * h(id, 642), slab: slabOf(px, py), plate: true, torn: true, ends: born + Math.ceil(air * 60) + R.ends }
+        // (Every frame of its flight: clear of the button's box on the page, and not in front of the button, the words, his hands or the arrow from the film's lens.)
+        for (let f = born; f <= born + Math.ceil(air * 60) + 1; f++) {
+          const p = lumpAt(l, (f - born) / 60)
+          if (offButton(p.x + PAGE.w / 2, PAGE.h / 2 - p.y) < R.button + size / 2 || hidesFinish(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.z, size / 2, f, R.pad)) continue place
+          // (Nothing flying within 70 px of the ground line from the low lens to the arrow. At rest it is a broken bit no larger than FURROW.rest, lower than the finish's limit.)
+          if (inFinishSight(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, size / 2, f, f)) continue place
+        }
+        out.push(l)
+        break
       }
     }
   }

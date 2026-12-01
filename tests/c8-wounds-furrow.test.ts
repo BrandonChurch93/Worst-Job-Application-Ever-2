@@ -460,6 +460,7 @@ describe('the furrow of the finishing blast', () => {
   it('tears large slabs of the floor up along both lips outside the beam\'s light: mixed sizes and tilts, tipping with the head and at the last three breaks, staying, and inside every limit of the button, the walk, the words, the barrel and the arrow\'s sight', () => {
     // (The Builder, 8:09 PM MT: yes to lip slabs hinged outside the light of the beam; sizes mixed 90 to 180 px, uneven gaps and tilts, no even row; the tipping travels with the head; a further stretch is torn up
     // at each of the last three breaks; 91 px or more from the outline of the button, nothing on the walk or the words, the near lip no higher than the lower third of the beam from the low side lens.)
+    // (The Builder, 2:55 AM MT, point 4: the lower bank's slabs cut by about half, none larger than about 60 px across; the sizes 90 to 180 px hold for the upper bank.)
     const L = FURROW.lift, lifts = furrowLifts()
     expect(lifts.length).toBeGreaterThanOrEqual(12)
     expect(L.wide[0]).toBeGreaterThanOrEqual(90)
@@ -480,8 +481,6 @@ describe('the furrow of the finishing blast', () => {
     for (const w of lifts) {
       expect(w.lip).toBe(true)
       wides.push(w.wide); tips.push(w.tip)
-      expect(w.wide).toBeGreaterThanOrEqual(L.wide[0])
-      expect(w.wide).toBeLessThanOrEqual(L.wide[1])
       const c = Math.cos(w.out), sn = Math.sin(w.out), flat = w.long * Math.cos(w.tip), high = w.long * Math.sin(w.tip)
       // The step of the channel next to its raised edge, and how far from the beam's line that edge lies: outside the light.
       // (Each is turned a little about its own middle: the raised edge is measured at its middle and at both its corners, as turned.)
@@ -497,7 +496,17 @@ describe('the furrow of the finishing blast', () => {
         expect(Math.abs((qx - by.x) * by.nx + (qy - by.y) * by.ny), `slab ${w.seed}: its raised edge at ${v} from the beam's line`).toBeGreaterThanOrEqual(Math.max(beam.radius, beam.half) + 12)
       }
       turns.push(w.turn)
-      if (off * near.ny > 0) { north++; expect(high, `slab ${w.seed} on the lip toward the low lens`).toBeLessThanOrEqual(L.nearHigh + 1e-6) } else south++
+      if (off * near.ny > 0) {
+        north++
+        expect(high, `slab ${w.seed} on the lip toward the low lens`).toBeLessThanOrEqual(L.nearHigh + 1e-6)
+        expect(w.wide).toBeGreaterThanOrEqual(L.wide[0])
+        expect(w.wide).toBeLessThanOrEqual(L.wide[1])
+      } else {
+        // (The Builder, 2:55 AM MT, point 4: on the lower bank the lip slabs cut by about half and none larger than about 60 px across.)
+        south++
+        expect(w.wide, `slab ${w.seed} on the lower bank`).toBeLessThanOrEqual(60)
+        expect(w.long, `slab ${w.seed} on the lower bank`).toBeLessThanOrEqual(60)
+      }
       // When it tips: with the head, or at one of the last three breaks.
       expect(w.from!).toBeGreaterThanOrEqual(CUE.FIRE)
       const k = lastThree.findIndex((b) => w.from! >= b && w.from! <= b + L.outer.late)
@@ -527,7 +536,9 @@ describe('the furrow of the finishing blast', () => {
       else expect(w.gone).toBeUndefined()
     }
     expect(north).toBeGreaterThanOrEqual(3)
-    expect(south).toBeGreaterThanOrEqual(6)
+    // (The lower bank had twelve before that ruling.)
+    expect(south).toBeGreaterThanOrEqual(4)
+    expect(south).toBeLessThanOrEqual(7)
     expect(withHead).toBeGreaterThanOrEqual(3)
     for (const n of atBreak) expect(n).toBeGreaterThanOrEqual(2)
     // Mixed, not an even row: the sizes and the tilts spread.

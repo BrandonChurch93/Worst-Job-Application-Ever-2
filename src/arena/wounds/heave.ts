@@ -16,11 +16,15 @@ import { HOLES, SLAM_AT, lx, ly, overBar, slabOf, slamFront, slamHalt, slamPlate
 // sight: nothing within this of the ground line from a lens to the arrow, from the slam to round two; lens: nor within this of where a lens stands; every: frames between two lenses read.
 // hole: clear of a hole that is open by then, in its radii (a hole that opens there later takes the slab: `blown`, the share of the slab's half size its mouth must reach); pillar, lying, cut: px clear of a pillar's foot, of a cut pillar's fallen part, of the first beam's trench; walk: of the arrow's later way.
 // rocks: lumps broken off each slab, their size and how far from its raised edge they lie.
+// (The Builder, 1:02 AM MT, December 1, on the blocks at 8500: "a piece of that floor: the pale floor surface on top, rough dark broken sides, sizes spread at least three to one, each turned and
+// tipped its own way, some half sunk, some leaning on each other".) plate: px, how thick the floor's plate breaks (no block is thicker: wedges and plates, not cubes);
+// sunk: the share of the largest blocks that stand tipped and half sunk in the floor; lean: the share of the smaller ones that lean on their slab's largest; heavy: px, from this size a block
+// leaves a dark line of contact and cracks where it landed.
 export const HEAVE = {
   slabs: 7, tries: 900, far: [100, 380], long: [64, 150], wide: [70, 165], thick: [14, 26], tip: [0.14, 0.4], high: 62, apart: 96, touch: 0.8, gun: 12,
   hide: [8416, CUE.TURN], side: 30, view: 0.66, sight: 70, lens: 150, every: 3,
   hole: 1.5, blown: 0.7, pillar: 14, lying: 44, cut: 12, walk: 24,
-  rocks: [2, 4], rock: [16, 38], rockFar: [8, 64]
+  rocks: [2, 4], rock: [11, 46], rockFar: [8, 64], plate: [10, 17], sunk: 0.5, lean: 0.5, heavy: 30
 } as const
 
 const h = (a: number, b: number): number => hash01(a, b, 391)
@@ -128,25 +132,42 @@ export function heaveSlabs(hole: number): readonly Wedge[] {
   return made
 }
 
-// The lumps broken off each slab: larger than what the slam throws elsewhere, lying by its raised edge from the frame it lifts.
+// The lumps broken off each slab: larger than what the slam throws elsewhere, lying by its raised edge from the frame it lifts. The first of each slab is its largest;
+// some of the rest lean on it.
 export function heaveRocks(hole: number): Lump[] {
   const out: Lump[] = []
   heaveSlabs(hole).forEach((w, n) => {
     const run = w.long * Math.cos(w.tip)
     const ex = w.x - Math.cos(w.out) * run, ey = w.y - Math.sin(w.out) * run
     const count = Math.round(span(HEAVE.rocks, h(n, 20)))
+    let first: Lump | null = null
     for (let k = 0; k < count; k++) {
-      const size = span(HEAVE.rock, h(n, 30 + k) ** 1.5)
+      const size = span(HEAVE.rock, k === 0 ? 0.6 + 0.4 * h(n, 30) : 0.55 * h(n, 30 + k) ** 1.6)
       // Along the raised edge and a little before it, on the side the edge faces.
       const along = (h(n, 40 + k) - 0.5) * w.wide * 1.2, off = span(HEAVE.rockFar, h(n, 50 + k)) + size / 2
-      const x = ex - Math.cos(w.out) * off - Math.sin(w.out) * along, y = ey - Math.sin(w.out) * off + Math.cos(w.out) * along
+      let x = ex - Math.cos(w.out) * off - Math.sin(w.out) * along, y = ey - Math.sin(w.out) * off + Math.cos(w.out) * along
+      const flat = 0.55 + 0.4 * h(n, 60 + k), turn = 6.283 * h(n, 100 + k)
+      const thick = Math.min(size * Math.max(0.42, Math.min(0.75, flat)), span(HEAVE.plate, h(n, 120 + k)))
+      // How it lies: on the floor a little askew; or, a large one, tipped and half sunk in it; or, a smaller one, leaning on its slab's largest.
+      const way = 6.283 * h(n, 130 + k)
+      let rest = { ax: Math.cos(way), ay: Math.sin(way), tip: 0.04 + 0.2 * h(n, 140 + k), sink: 0.08 + 0.2 * h(n, 150 + k), thick, taper: 0.15 + 0.6 * h(n, 160 + k) } as NonNullable<Lump['rest']>
+      if (k === 0 && h(n, 170) < HEAVE.sunk) rest = { ...rest, tip: 0.28 + 0.3 * h(n, 140), sink: 0.36 + 0.14 * h(n, 150) }
+      else if (k > 0 && first && h(n, 170 + k) < HEAVE.lean) {
+        const a = 6.283 * h(n, 180 + k), tip = 0.5 + 0.35 * h(n, 140 + k)
+        const far = first.size * 0.5 + size * 0.5 * Math.cos(tip) * 0.7
+        x = first.x + Math.cos(a) * far
+        y = first.y + Math.sin(a) * far
+        rest = { ...rest, ax: -Math.cos(a), ay: -Math.sin(a), tip, sink: 0.04, on: true }
+      }
       const born = Math.ceil(w.from ?? SLAM_AT.frame)
       const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
       if (px < 12 || px > PAGE.w - 12 || py < 12 || py > PAGE.h - 12 || overBar(px, py, size) || nearKeep(px, py).d < KEEP.clear + size || byFinish(px, py, size)) continue
       if (nearArrow(px, py, born, size / 2 + 10) || arrowPasses(px, py, born, size / 2 + HEAVE.walk) || !behindHim(x, y) || inHeaveSight(x, y, size / 2)) continue
       if (PILLARS.some((p) => Math.max(Math.abs(px - p.x), Math.abs(py - p.y)) < ARENA.pillar.foot / 2 + size / 2 + 4)) continue
       if (HOLES.some((o) => Math.hypot(x - o.x, y - o.y) < o.r * 1.25 + size / 2) || underTop(x, y, size / 2)) continue
-      out.push({ hole, born, x0: ex - Math.sin(w.out) * along * 0.6, y0: ey + Math.cos(w.out) * along * 0.6, x, y, size, flat: 0.55 + 0.4 * h(n, 60 + k), air: 0.22 + 0.2 * h(n, 70 + k), high: 14 + 30 * h(n, 80 + k), spin: 3 + 6 * h(n, 90 + k), turn: 6.283 * h(n, 100 + k), pale: h(n, 110 + k), slab: slabOf(px, py), chunk: true })
+      const l: Lump = { hole, born, x0: ex - Math.sin(w.out) * along * 0.6, y0: ey + Math.cos(w.out) * along * 0.6, x, y, size, flat, air: 0.22 + 0.2 * h(n, 70 + k), high: 14 + 30 * h(n, 80 + k), spin: 3 + 6 * h(n, 90 + k), turn, pale: h(n, 110 + k), slab: slabOf(px, py), chunk: true, rest }
+      if (k === 0) first = l
+      out.push(l)
     }
   })
   return out
