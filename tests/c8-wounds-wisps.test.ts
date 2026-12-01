@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { WISP_BUTTON, wispOffButton, wispsOf } from '../src/arena/finish'
+import { DAY_SCORCH, WISP_BUTTON, wispOffButton, wispsOf } from '../src/arena/finish'
+import { BAND, bandAt } from '../src/arena/wounds/stuff'
 import { offButton } from '../src/arena/clear'
 import { scorchFrom } from '../src/arena/scorch'
 import { blastLine } from '../src/arena/lava'
@@ -28,6 +29,22 @@ describe('the smoke over the finishing blast keeps off the fallen button, in the
     // (The rule bites: wisps would stand there; and the smoke is not simply gone.)
     expect(over).toBeGreaterThan(0)
     expect(beside).toBeGreaterThan(over)
+  })
+
+  it('lays the scorched band of the day widest at the button and to a point at each end along the beam, the soot star by the same reach', () => {
+    // (The Builder, 6:45 PM MT.) No width is written here: the band is read from BAND and the ground's own scorch from DAY_SCORCH.
+    expect(bandAt(0)).toBe(1)
+    expect(bandAt(-BAND.reach[0])).toBe(0)
+    expect(bandAt(BAND.reach[1])).toBe(0)
+    expect(bandAt(-BAND.reach[0] - 50)).toBe(0)
+    expect(bandAt(BAND.reach[1] + 50)).toBe(0)
+    for (let a = -BAND.reach[0]; a < 0; a += 20) expect(bandAt(a + 20)).toBeGreaterThan(bandAt(a))
+    for (let a = 0; a < BAND.reach[1]; a += 20) expect(bandAt(a + 20)).toBeLessThan(bandAt(a))
+    // Longer after the button than before it (the beam goes on), and the star tapers over the same lengths, widest at the button.
+    expect(BAND.reach[1]).toBeGreaterThan(BAND.reach[0])
+    expect([...DAY_SCORCH.reach]).toEqual([...BAND.reach])
+    expect(DAY_SCORCH.line[1]).toBeGreaterThan(DAY_SCORCH.line[0])
+    expect(BAND.more).toBeGreaterThan(0)
   })
 
   it('leaves every wisp of the live site as it was', () => {
