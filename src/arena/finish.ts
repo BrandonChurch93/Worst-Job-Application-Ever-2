@@ -52,7 +52,8 @@ export function wispShare(w: { x: number; y: number; size: number }, fig: { x: n
 // (The Builder, 5:51 PM MT: the soot star round the fallen button is the ground's own scorch; its look by day in the film goes toward the approved picture, a burn round the button
 // along the beam's line, not a black star.) Film only: as the film's day comes back after the blast (the sky helper's roomDayNow, 0 whenever no film frame is drawn) the soot
 // farther than `line` px from the trench's line and `button` px from the button's box thins to `left` of itself; inside those it stays. On the live site the scorch is as it was.
-export const DAY_SCORCH = { line: [50, 170], button: [30, 130], left: 0.22, steps: 16 } as const
+// (The Builder, 6:45 PM MT: the band widest at the button, running out to a point at each end along the beam's line.) `line`: the band's half width at its ends and at the button; `reach`: px before the button and after it over which it runs out.
+export const DAY_SCORCH = { line: [60, 180], reach: [340, 640], button: [30, 130], left: 0.22, steps: 16 } as const
 // (The Builder, 2:28 PM MT: grey wisps stood over the fallen Submit button on film frame 10100.) In the film no wisp is drawn over the button either:
 // none where its picture reaches the button's box (the one box, SIZE.button, read through the arena's offButton) or the `top` px the button stands over the floor, all of it `soft` px further off.
 // Film only: on the live site every wisp is as it was.
@@ -207,7 +208,9 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
         if (!was) continue
         const x = (i + 0.5) * (PAGE.w / W)
         const along = Math.max(0, Math.min(s.end, (x - s.sx) * s.ux + (y - s.sy) * s.uy))
-        const keep = Math.max(1 - soft(L[0], L[1], Math.hypot(x - s.sx - s.ux * along, y - s.sy - s.uy * along)), 1 - soft(B[0], B[1], offButton(x, y)))
+        const from = (x - s.sx) * s.ux + (y - s.sy) * s.uy - s.at
+        const half = L[0] + (L[1] - L[0]) * Math.max(0, 1 - Math.abs(from) / (from < 0 ? DAY_SCORCH.reach[0] : DAY_SCORCH.reach[1])) ** 1.3
+        const keep = Math.max(1 - soft(half * 0.45, half, Math.hypot(x - s.sx - s.ux * along, y - s.sy - s.uy * along)), 1 - soft(B[0], B[1], offButton(x, y)))
         data[(j * W + i) * 4] = Math.round(was * (1 - (1 - DAY_SCORCH.left) * (1 - keep) * k))
       }
     }
