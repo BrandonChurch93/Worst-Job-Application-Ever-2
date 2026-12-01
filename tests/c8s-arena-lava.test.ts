@@ -199,6 +199,11 @@ describe('the smoke and the jets keep the picture clear', () => {
   it('a few columns of smoke, each on the page and away from the middle where the boss stands, all leaning one way and taller than they are wide', () => {
     const c = FIRE.columns
     expect(c.at.length).toBeGreaterThanOrEqual(3)
+    // Smoke, not lit cloth: only the first fifth of a column is lit orange by the lava at its foot, its edge is lighter than its core,
+    // and in the dark room it keeps most of its grey so that it stands against the sky.
+    expect(c.lit).toBeLessThanOrEqual(0.2)
+    expect(c.body[1]).toBeGreaterThan(c.body[0] * 3)
+    expect(c.night).toBeGreaterThanOrEqual(0.5)
     expect(c.at.length).toBeLessThanOrEqual(8)
     for (const p of c.at) {
       expect(p.x).toBeGreaterThan(0)
