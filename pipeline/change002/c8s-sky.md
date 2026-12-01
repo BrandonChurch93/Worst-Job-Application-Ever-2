@@ -610,3 +610,13 @@ Tests in tests/c8s-sky.test.ts. Changed (both added in 0dc6d089, a local commit)
 Not looked for: a thing that is see-through (smoke, sparks, the beam) in front of the cap has no depth, so over the cap it is drawn without the veil's shade as before.
 
 Found on the way: frame 10020 drawn fourth in one run after 9700, 9850 and 9950 differs from the same frame drawn alone by 240 px, 20 of them by more than 3. The code is the same in both. Cause not found yet.
+
+## The veil cut: 12 px in front of the cap, not 4 (2026-12-01T15:49Z)
+
+Fault found in 075aa1c8 on the first frame drawn from its clean tree. MEASURED on the sky's own tree (boss head in, no wreck head) at 10020: against 0dc6d089 24,971 px differ by more than 3 and the face median went back from (209, 98, 42) to (173, 83, 40): the second piece of the veil passed its depth test on most of the cap. Cause, MEASURED by drawing the second piece in plain red with the number changed: on that tree the orange face itself lies between 4 and 8 px in front of the plane the boss names as the cap's top (5,714 px of the cap red at 4, 0 at 8, 12, 20 and 40; a sight line through the middle meets the face 6 px before the plane). On the scratch join the face does not lie in front of it (0 px of the cap red at 1 and 4 at 10000). Why the two trees differ is not known; the place of the cap is the boss's.
+
+On the scratch join at 8082 the boss's core and arms in front of the cap are all 20 px or more in front of it: 9,770 px red at 4, 12 and 20, 9,633 at 40, 7,773 at 80, 1,195 at 160.
+
+Decision: `BEYOND.veil.face[3]` is 12, between the 8 that the face needs on the sky's own tree and the 20 that the boss's body allows at 8082. It is also the depth the boss's own cut takes under the cap (`CAP.under`). The test pins the number and that it stays over 8 and under 20.
+
+Test changed in tests/c8s-sky.test.ts (added in 075aa1c8, a local commit): "whatever stands 12 px or more in front of the cap keeps the whole veil: ..." (was 4), with the two bounds added. None removed.
