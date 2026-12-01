@@ -316,7 +316,7 @@ export function makeStand(): Stand {
   plane.add(orb.object)
   const limbLight = makeLimbLight()
   limbLight.lit(rubber)
-  for (const m of arms.root.children as THREE.Mesh[]) if (m.isMesh) limbLight.on(m.geometry, 1)
+  for (const m of arms.root.children as THREE.Mesh[]) if (m.isMesh) limbLight.on(m.geometry, (m as unknown as THREE.InstancedMesh).isInstancedMesh ? ((m as unknown as THREE.InstancedMesh).count === 2 ? 3 : 2) : 1)
   for (const m of [hose, shoes]) limbLight.on(m.geometry, 0)
   const shades: { of: THREE.Mesh; twin: THREE.Mesh; stuff: THREE.ShaderMaterial; small: boolean }[] = []
   const shadeBase = shadeStuff()
@@ -532,6 +532,15 @@ export function makeStand(): Stand {
 
   const heart = new THREE.Vector3()
   const lick = new THREE.Vector3()
+  const lamp = { at: new THREE.Vector3(), r: 0, k: 0 }
+  const lampOf = (l: StandPose['lamp']): typeof lamp | null => {
+    if (!l || l.k <= 0.01) return null
+    plane.updateWorldMatrix(true, false)
+    lamp.at.set(l.at[0], l.at[1], l.at[2]).applyMatrix4(plane.matrixWorld)
+    lamp.r = l.r * p3.setFromMatrixColumn(plane.matrixWorld, 0).length()
+    lamp.k = l.k
+    return lamp
+  }
   const licks: number[] = []
   const apply = (p: StandPose, time: number, shade = 1, fall: [number, number] | null = null): void => {
     pose(p, time)
@@ -553,6 +562,8 @@ export function makeStand(): Stand {
     }
     orb.apply(p.orb, time)
     limbLight.apply(p.arms, orb.held())
+    const lit = orb.held() ? null : lampOf(p.lamp)
+    if (lit) limbLight.apply(p.arms, lit)
     flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p)), heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))], licks)
     layShadow(shade * Math.min(1, p.rise * 2.5), fall)
   }
@@ -603,6 +614,7 @@ export function makeStand(): Stand {
       arms.glove = (1 + (STAND.glove - 1) * Math.min(1, p.legs)) * (p.glove ?? 1)
       arms.behind = p.behind ?? 0
       arms.slim = p.slim ?? 1
+      arms.cup = p.cup ?? null
       arms.bend = p.bend ?? null
       arms.clench = Math.min(1, p.legs)
       arms.taut = p.taut ?? 0
