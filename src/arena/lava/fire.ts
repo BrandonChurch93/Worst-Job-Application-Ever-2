@@ -35,6 +35,9 @@ export const FIRE = {
     // edgeOn: a card of a tongue is gone when the lens looks along it closer than the first of these (the sine of the angle between
     // the card and the line of sight) and whole from the second.
     edgeOn: [0.08, 0.32] as readonly [number, number],
+    // steep: between these two (the cosine of the angle between the lens's sight and the way a tongue rises) a tongue goes from two
+    // cards to the one that faces the lens: seen from steeply above, two crossed cards stand as a four-point star.
+    steep: [0.55, 0.8] as readonly [number, number],
     // How near a seam a tongue must stand to be one that burns on, px.
     edge: 34,
     // From the cue the boss is down at, no tongue burns on the ground the arena keeps clear (the arrow's last stand, its line to the
@@ -223,7 +226,15 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         vec3 across = cross( along, rise );
         vec4 mid = own * vec4( 0.0, 0.0, 0.5, 1.0 );
         vec3 sight = projectionMatrix[ 3 ][ 3 ] == 0.0 ? normalize( mid.xyz ) : vec3( 0.0, 0.0, 1.0 );
-        vFace = smoothstep( ${FIRE.ring.edgeOn[0].toFixed(2)}, ${FIRE.ring.edgeOn[1].toFixed(2)}, abs( dot( across / max( length( across ), 1e-6 ), sight ) ) );
+        float faces = abs( dot( across / max( length( across ), 1e-6 ), sight ) );
+        vFace = smoothstep( ${FIRE.ring.edgeOn[0].toFixed(2)}, ${FIRE.ring.edgeOn[1].toFixed(2)}, faces );
+        // A lens that looks steeply down on a tongue sees both its cards short and wide, and the two stand as a four-point star.
+        // There only the card that faces the lens more is drawn (FIRE.ring.steep).
+        vec3 alongB = ( own * vec4( abs( position.x ) > 0.25 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 ), 0.0 ) ).xyz;
+        vec3 acrossB = cross( alongB, rise );
+        float facesB = abs( dot( acrossB / max( length( acrossB ), 1e-6 ), sight ) );
+        float steep = projectionMatrix[ 3 ][ 3 ] == 0.0 ? smoothstep( ${FIRE.ring.steep[0].toFixed(2)}, ${FIRE.ring.steep[1].toFixed(2)}, abs( dot( rise / max( length( rise ), 1e-6 ), sight ) ) ) : 0.0;
+        vFace *= mix( 1.0, smoothstep( -0.12, 0.12, faces - facesB ), steep );
         gl_Position = projectionMatrix * own * vec4( position, 1.0 );
       }`,
     fragmentShader: /* glsl */ `

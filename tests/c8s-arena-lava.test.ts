@@ -934,3 +934,30 @@ describe('the lava\'s light on a faceted stone', () => {
     expect(UNDER.facet.top).toBeLessThan(0.3)
   })
 })
+
+describe('open melt and the roar\'s flare, seen near', () => {
+  it('carry rafts of crust with tears between them, not one plate of one colour', () => {
+    // The Builder: the flat faces beside the heaved slab at 9135. A crust plate is LAVA.plates[0] wide; a raft is far smaller.
+    const m = LAVA.melt
+    expect(m.raft).toBeGreaterThan(8)
+    expect(m.raft).toBeLessThan(LAVA.plates[0] / 3)
+    // A tear is thin beside its raft and wider at a vent.
+    expect(m.tear[0]).toBeGreaterThan(0)
+    expect(m.tear[0] + m.tear[1]).toBeLessThan(m.raft / 4)
+    // Some rafts have gone under, most have not.
+    expect(m.bare).toBeGreaterThan(0.5)
+    expect(m.bare).toBeLessThan(0.95)
+    // Too far from the lens to be told apart they are left out: the scales are in order.
+    expect(m.from[1]).toBeGreaterThan(m.from[0])
+    // Under the flare a raft stays darker than the melt beside it.
+    expect(m.blown).toBeLessThan(0.3)
+    expect(m.dim).toBeLessThan(0.5)
+  })
+  it('a tongue of the ring is one card where the lens looks down on it', () => {
+    // Two crossed cards seen from steeply above stand as a four-point star.
+    const s = FIRE.ring.steep
+    expect(s[0]).toBeGreaterThan(0.3)
+    expect(s[1]).toBeGreaterThan(s[0])
+    expect(s[1]).toBeLessThan(1)
+  })
+})

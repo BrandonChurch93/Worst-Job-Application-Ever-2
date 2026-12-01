@@ -99,6 +99,12 @@ export const LAVA = {
   // many px at most the channel is wider here than there. `hang`: the crust that lies out over the lip where the lava has stood high:
   // how often along the lip (a share of a px: the smaller, the further apart), between which levels of that chance it lies, and how far
   // out over the slab, px. Lava's own marks, drawn with the lava: film only, as all of it is.
+  // The melt (the Builder: the flat faces beside the heaved slab at 9135; the sheet critic, sheet 60: taken as a step).
+  // Open melt: rafts of skin this wide (arena units), the tears between them this wide [at a cold place, more at a vent],
+  // a raft whose number is over `bare` has gone under, a raft's edge glows over `edge` units, and the whole fades in between these
+  // two scales of the lens (screen px to an arena unit).
+  // Under the roar's flare a raft glows at `blown` and takes this share (`dim`) of the flare's own light.
+  melt: { raft: 22, tear: [1, 2] as readonly [number, number], bare: 0.7, edge: 3, from: [0.35, 0.7] as readonly [number, number], blown: 0.14, dim: 0.2 },
   banks: { chunk: [6, 13] as readonly [number, number], share: 0.5, run: 3, stretch: 0.7, wide: 3, hang: { every: 0.05, at: [0.55, 0.7] as readonly [number, number], reach: 4.5 } },
   river: { from: [0.5, 0.76] as readonly [number, number], speed: LAVA_RIVER.speed, threads: 1.7, band: { lip: [0.42, 11], mid: [0.15, 22], out: [0.012, 70], raft: 0.62 }, raft: [10, 23] as readonly [number, number], rafts: 0.42, bits: [3.2, 7.5, 0.2] as readonly [number, number, number], shelf: [0.14, 0.42] as readonly [number, number], thread: LAVA_RIVER.thread, melt: [0.5, 0.3] as readonly [number, number], most: 0.86 },
   // The light from below: how strong the lava lights from underneath whatever stands in the room, when it is to the
@@ -726,6 +732,18 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
       ${LAVA_RIVER_GLSL}
       ${FLARE_GLSL}
       ${BANK_GLSL}
+      // The skin on open melt (LAVA.melt): 1 in a tear between two rafts and where a raft has gone under, 0 on a raft; raftHeat is
+      // how hot a raft is there, a dark middle and an edge that glows.
+      float lavaRafts( vec2 qp, vec2 q, float vent, float swirl, out float raftHeat ) {
+        float idO;
+        float gO = lavaPlates( qp / ${LAVA.melt.raft.toFixed(1)} + 51.0, idO ) * ${LAVA.melt.raft.toFixed(1)};
+        float skinO = lavaFbm( q * 0.22 + 5.0 );
+        float tearO = ( ${LAVA.melt.tear[0].toFixed(2)} + ${LAVA.melt.tear[1].toFixed(2)} * vent ) * ( 0.5 + skinO );
+        float crackO = 1.0 - smoothstep( tearO * 0.45, tearO, gO );
+        float bareO = smoothstep( ${LAVA.melt.bare.toFixed(2)}, ${(LAVA.melt.bare + 0.1).toFixed(2)}, idO + 0.5 * ( swirl - 0.5 ) );
+        raftHeat = ( 0.05 + 0.13 * idO ) * ( 0.6 + 0.8 * skinO ) + 0.42 * exp( - max( gO - tearO, 0.0 ) / ${LAVA.melt.edge.toFixed(1)} );
+        return max( crackO, bareO );
+      }
       void main() {
         float d = abs( vLava.x );
         float half_ = vLava.z;
@@ -918,6 +936,16 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float rim = 1.0 - smoothstep( 0.0, 5.0, inside );
         heat *= 1.0 - 0.94 * rim * full;
         heat *= 0.62 + 0.38 * vFill;
+        // Open melt is no plate of one colour: a thin skin lies on it, torn into rafts with a glowing
+        // edge, the melt bright in the tears between them, and here and there a raft has gone under and the melt lies bare (LAVA.melt).
+        // Only on the open melt: the crust, the hot line and the river stay as they are. Too far from the lens to be told apart it is left out.
+        float meltK = ( 1.0 - crust ) * ( 1.0 - smoothstep( 0.05, 0.4, line ) * core ) * uLava * ( 1.0 - uDay )
+          * smoothstep( ${LAVA.melt.from[0].toFixed(2)}, ${LAVA.melt.from[1].toFixed(2)}, 1.0 / max( 0.7071 * length( fwidth( vAt ) ), 1e-4 ) );
+        if ( meltK > 0.0 ) {
+          float raftO;
+          float openO = lavaRafts( qp, q, vent, swirl, raftO );
+          heat = mix( heat, mix( raftO, heat, openO ), meltK );
+        }
         // The river: where the channel stands nearly full before the table's own brim its surface is seen, and it runs. Still shelves of
         // crust at both banks with a ragged edge, the melt between them brightest in its fastest thread, which wanders from bank to bank,
         // darker and cooler toward the banks, and rafts of dark crust that drift down it, crowded here and few there.
@@ -965,13 +993,17 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         // The roar's shock blows the crust off: what its ring has just passed burns orange to yellow, the cracks brightest, and dies down.
         float flare = lavaFlare( vAt ) * uLava * ( 1.0 - 0.9 * rim * full );
         float calm = heat;
-        heat = mix( heat, max( heat, 0.5 + 0.32 * swirl + 0.14 * crack ), 0.9 * flare );
+        // Blown off, the crust is not gone to a plate of one orange: what is left of it rides the melt as rafts that glow dull, and
+        // the flare burns in the tears between them.
+        float raftF = 0.0;
+        float openF = flare > 0.0 ? lavaRafts( qp, q, max( vent, 0.6 ), swirl, raftF ) : 1.0;
+        heat = mix( heat, max( heat, mix( ${LAVA.melt.blown.toFixed(2)} + raftF, 0.5 + 0.32 * swirl + 0.14 * crack, openF ) ), 0.9 * flare );
         // Died down: nothing of it brighter than a dull ember. In the band beside the cut: cold crust.
         heat *= ( 1.0 - 0.88 * uCool ) * mix( 0.06, 1.0, keep );
         vec3 c = lavaRamp( clamp( heat, 0.0, 1.0 ) );
         // The hottest of it goes from yellow toward white. Not the flare: that stays orange.
         c += vec3( 0.0, 0.2, 0.55 ) * smoothstep( 0.88, 1.0, calm ) * ( 1.0 - uCool ) * keep;
-        c += vec3( 1.3, 0.36, 0.03 ) * flare * ( 0.45 + 0.55 * uRoom ) * keep;
+        c += vec3( 1.3, 0.36, 0.03 ) * flare * ( 0.45 + 0.55 * uRoom ) * keep * mix( ${LAVA.melt.dim.toFixed(2)}, 1.0, openF );
         float facing = max( 0.0, dot( vOut.xy, vec2( -0.55, 0.83 ) ) );
         c += vec3( 0.17, 0.15, 0.14 ) * rim * full * facing * ( 1.0 - 0.6 * uRoom ) * smoothstep( 0.0, 1.5, inside );
         // The crust is rough: a grain on the dark plates.
