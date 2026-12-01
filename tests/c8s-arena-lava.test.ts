@@ -7,7 +7,7 @@ import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamP
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
 import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
 import { finishBeamAt } from '../src/boss/film/beam'
-import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_NEAR_WHOLE, LAVA_WALL, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
+import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_NEAR_WHOLE, LAVA_WALL, UNDER, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
 import { ROOM_CLEARS, roomDay } from '../src/arena/roomlight'
 import { KEEP, WORDS, nearStand, offWords, wordsBox } from '../src/arena/clear'
 import { SCORCH } from '../src/arena/scorch'
@@ -906,5 +906,31 @@ describe('the banks of the river', () => {
     // The crust lies out over the lip by less than the lip's own chamfer.
     expect(b.hang.reach).toBeLessThanOrEqual(ARENA.chamfer)
     expect(b.hang.at[1]).toBeGreaterThan(b.hang.at[0])
+  })
+})
+
+describe('the lava\'s light on a faceted stone', () => {
+  it('falls off up each face and leaves grey at the top, and only on a body with one normal to a face', () => {
+    // The Builder, 1:27 AM MT Dec 1: "Let the warmth fall off across each face and leave grey in it."
+    type Shader = { vertexShader: string; fragmentShader: string; uniforms: Record<string, unknown> }
+    const stone = underlit(new THREE.MeshStandardMaterial({ flatShading: true }))
+    const shader: Shader = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} }
+    ;(stone as unknown as { onBeforeCompile: (s: Shader, r: never) => void }).onBeforeCompile(shader, undefined as never)
+    // One rule for all the warm light on a face, behind the renderer's own switch for a faceted body and behind the lava's own strengths, which
+    // are 0 outside the film: a smooth body, and any body while no lava lights it, is drawn as it was.
+    expect(shader.fragmentShader).toMatch(/#ifdef FLAT_SHADED\n\tif \( lavaUnder > 0\.0 \|\| lavaBounceK\.x > 0\.0 \) \{[^}]*facetKeep[^}]*\}\n#endif\n#include <opaque_fragment>/)
+    expect(shader.fragmentShader.split('#ifdef FLAT_SHADED')).toHaveLength(2)
+    expect(shader.fragmentShader.split('#include <opaque_fragment>')).toHaveLength(2)
+    // The grey that is left is dimmer than the warmth it stands for.
+    expect(UNDER.facet.grey).toBeGreaterThan(0.3)
+    expect(UNDER.facet.grey).toBeLessThan(1)
+    // How high on the stone: measured on the stone itself, so that a small one has the same fall as a large one; the fall lies within the stone.
+    expect(shader.vertexShader).toContain('vFacetUp = ( ( facetM * vec4( transformed, 1.0 ) ).z - facetM[ 3 ].z ) / max( length( facetM[ 0 ].xyz ), 1e-3 );')
+    // (a stone's corners stand up to 0.5 * 1.28 of its size over and under its middle: lumpGeometry in src/arena/wreck.ts)
+    expect(UNDER.facet.span[0]).toBeGreaterThanOrEqual(-0.64)
+    expect(UNDER.facet.span[1]).toBeLessThanOrEqual(0.64)
+    expect(UNDER.facet.span[1] - UNDER.facet.span[0]).toBeGreaterThan(0.5)
+    expect(UNDER.facet.top).toBeGreaterThan(0.05)
+    expect(UNDER.facet.top).toBeLessThan(0.3)
   })
 })

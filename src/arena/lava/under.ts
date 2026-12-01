@@ -279,7 +279,13 @@ export const UNDER = {
   // What is left of the room's light on a dulled body once the room is dark: on its top, and on its sides. The lava and the boss's core stay brighter than any pillar.
   topAtDusk: 0.3, sideAtDusk: 0.62,
   // How much of the film's wound lights the standing pillars take.
-  wounds: 0.9
+  wounds: 0.9,
+  // A faceted stone (a body with one normal to a face): warm light lies on each of its faces as one flat colour, the lava's own and that
+  // of the lamps beside it alike (the Builder, 1:27 AM MT Dec 1: "Let the warmth fall off across each face and leave grey in it"). What
+  // of a face's light is warmer than grey is whole low on the stone and falls to `top` of itself toward its top, between the two heights
+  // of `span` (from the stone's middle, in its own size: a stone's corners stand up to 0.64 of that over and under its middle); what goes
+  // stays as grey light, `grey` of its brightness. From above the lens sees the upper half of a stone, so the fall lies mostly there.
+  facet: { span: [-0.2, 0.62] as readonly [number, number], top: 0.12, grey: 0.6 }
 } as const
 
 // `dark` below 1 also dulls the body as the lava rises (1 leaves it alone): bright brushed metal beside fire takes the
@@ -360,9 +366,37 @@ export function underlit<T extends THREE.MeshStandardMaterial>(material: T, reac
 #include <opaque_fragment>`
         )
     }
+    // A faceted body: the warmth falls off up each face and leaves grey. Only while the lava lights it: at any other time it is drawn as it
+    // was. How high on the body a place is, is measured on the body itself (from its middle, in its own size), so that a small stone has
+    // the same fall across its faces as a large one.
+    if (shader.vertexShader.includes('#include <project_vertex>')) {
+      shader.vertexShader = 'varying float vFacetUp;\n' + shader.vertexShader.replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+#ifdef FLAT_SHADED
+\tmat4 facetM = modelMatrix;
+#ifdef USE_INSTANCING
+\tfacetM = modelMatrix * instanceMatrix;
+#endif
+\tvFacetUp = ( ( facetM * vec4( transformed, 1.0 ) ).z - facetM[ 3 ].z ) / max( length( facetM[ 0 ].xyz ), 1e-3 );
+#endif`
+      )
+      frag = 'varying float vFacetUp;\n' + frag.replace(
+        '#include <opaque_fragment>',
+        `#ifdef FLAT_SHADED
+\tif ( lavaUnder > 0.0 || lavaBounceK.x > 0.0 ) {
+\t\tfloat facetCool = min( outgoingLight.r, min( outgoingLight.g, outgoingLight.b ) );
+\t\tvec3 facetWarm = outgoingLight - vec3( facetCool );
+\t\tfloat facetKeep = mix( 1.0, ${UNDER.facet.top.toFixed(2)}, smoothstep( ${UNDER.facet.span[0].toFixed(2)}, ${UNDER.facet.span[1].toFixed(2)}, vFacetUp ) );
+\t\toutgoingLight = vec3( facetCool ) + facetWarm * facetKeep + vec3( ${UNDER.facet.grey.toFixed(2)} * dot( facetWarm, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * ( 1.0 - facetKeep );
+	}
+#endif
+#include <opaque_fragment>`
+      )
+    }
     if (wounds > 0) frag = `uniform int woundN;\nuniform vec4 woundAt[ ${WOUND_LAMPS} ];\nuniform vec3 woundRgb[ ${WOUND_LAMPS} ];\n` + frag
     shader.fragmentShader = 'uniform float lavaUnder;\nuniform float lavaDull;\nuniform vec3 lavaSoot;\nuniform float lavaFill;\nvec3 lavaGlowV = vec3( 0.0 );\nfloat lavaSootV = 0.0;\n' + LAVA_BOUNCE_GLSL + frag
   }
-  material.customProgramCacheKey = () => `${key.call(material)}-lava-under-2-${reach}-${strength}-${dark}-${wounds}`
+  material.customProgramCacheKey = () => `${key.call(material)}-lava-under-5-${reach}-${strength}-${dark}-${wounds}`
   return material
 }
