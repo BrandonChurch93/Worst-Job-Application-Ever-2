@@ -484,3 +484,39 @@ What it costs: the bolt at 8868 and its foot (sheets r15 to r19) are no longer i
 MEASURED on drawn pictures of the join as it stood (1920 by 1080, with the film's places: boss from bossAt, figure from fightAt): the bolt's seen end to the nearest drawn part of the fighting figure is about 207 px at 8869, 80 px at 8929 and about 100 px at 9259. So the rule's 60 px held at those three as drawn. My first mail to the lead said the 8868 bolt ran through the figure's box and that 8928 and 9258 passed 28 and 10 px from it: that was a box I reckoned (a drum of 45 px round his middle), wider than the figure as drawn at its corners; the drawn measures above replace it.
 
 Not done, said to the lead: in round two the guard "clear of the arrow" reads the pointer of the view (392, 451 at 8868) and not the fighting figure (310, 481) that the join's lens follows, so the clearances above are measured, not kept by a guard. A guard on the figure was written and tried on the join (a drum of 60 px, 75 px over his middle, 60 px round its box): it takes the bolt at 9258 away and moves the one at 8928, though both are clear as drawn, so it is not committed; it lies in /tmp/sess/fig.patch.
+
+## The hoop at 8862: the power-up opening is a break in the cloud and no ring (2026-12-01T01:57Z)
+
+Order from the lead: on the preview helper's probe sheet of the tenth join, at film frame 8862, a dark oval hoop floats in the sky at the top left and reads as a fault; if it is mine, mend it so that it reads as a break in the cloud and not as a ring, or keep it out of the frame; a sheet before the push.
+
+It is mine: the hole opened in the cloud deck at the power-up, under the low lens. It had one even edge, flat dark inside and one closed gold line round it.
+
+Decision: mended, not kept out of frame, since the lens of the join shows that part of the sky from 8780 to 8869. In `BEYOND.pool`, behind the low-lens switch only: `rag` is now two noises (1300 px by 0.8 of the radius and 380 px by 0.35) where it was one (900 by 0.45); `soft` 0.4 is the share of the radius inside which it is fully open (it was the lip's 0.84); `veil` leaves cloud across the opening; `glow` breaks the gold into patches and lets it fall off slower. Views from above and the live site do not read these lines.
+
+MEASURED on the join 8dfa47da, before against after, 1920 by 1080, px that differ by more than 2 in any channel, box, mean before to after: 8780: 167,707 px, x 0..872, y 0..278, 115.0 to 115.8. 8820: 232,773 px, x 0..1055, y 0..346, 105.5 to 107.2. 8862: 280,902 px, x 0..1089, y 0..411, 99.8 to 102.0. 8869: 297,601 px, x 0..1366, y 0..588, 90.7 to 93.2. Sheet r24.
+
+What it costs, said to the lead: the gold hoop over the flame at 8780 and 8820 is gone too and the opening there is hard to make out; the gold patch beside the rent at 8862 and 8869 is the brightest thing in the sky.
+
+Test added to tests/c8s-sky.test.ts: "the power-up opening under a low lens is a break in the cloud and no ring: ...". No test changed or removed.
+
+## The guard on the fighting figure: tried, not committed (2026-12-01T01:57Z)
+
+Order from the lead: set the guard on the fighting figure of round two and not on the pointer, with a tight shape taken from the figure as drawn, 60 px kept; show 8868, 8928 and 9258 measured both ways before committing; where they disagree the drawn picture decides and the shape is still too wide.
+
+Tried on the join only (kept as /tmp/sess/fig5.py and fig5.patch, not in the tree): the figure part by part from the fight's pose at that frame (body by the corners of its outline, each arm from the body to its glove, each leg from the body to its shoe), read at every frame the bolt is drawn in with that frame's lens.
+
+MEASURED, guard against drawn picture: 8868: 1 px against 69 px. 8929: 58 px (52 at 8928) against 80 px. 9259: 99 px (91 at 9260) against 102 px. Sheet r23.
+
+Why they differ: the guard reads the bolt down to its foot, 80 px under the floor's height; the picture hides that end behind a heap (8868) or the far ground's line (8929). The guard does not know what stands between the lens and the bolt. Smaller differences: a film frame is the mean of the shutter's open half frame and the guard reads whole frames (the drawn fist at 8868 stands about 35 px above the guard's glove); the guard's tip is 12 px outside the drawn tip at 8929; bowed elbows and knees stand up to about 25 px outside the straight shapes.
+
+Decision: not committed. By the lead's rule it does not pass at 8868 and 8928. With 'ROUND2' blind it would change one bolt (8928, moved 119 px) that the picture did not ask for. The lead's word on strict or true to the picture is awaited.
+
+## The gold on the cloud held under the flame and the white body (2026-12-01T02:05Z)
+
+Ruling of the lead on sheet r24: the mend is right, the veil stays; the gold-lit cloud at 8862 and 8869 must stay darker than the flame column and than his white body, and if it is not, the glow is lowered, not the veil.
+
+MEASURED on the join 8dfa47da with the mend of 5bb031ee typed in, 1920 by 1080, mean luma (python3 /tmp/sess/meas.py): at 8862 the brightest 160 by 100 window of the cloud was 211.7 (as the join stood 175.0) against the flame column's mean of 189.3 (x 620..780, y 20..440; its own brightest window 215.8) and the body's 241.6. Brighter than the flame column's mean, so it did not pass. At 8869 198.0 against the body's 245.2.
+
+Decision: a fifth number in `BEYOND.pool.glow`, 0.45, the share of the lip's strength that the patches of gold take under the low lens. MEASURED with it: 8862 cloud 168.4 against flame column 187.3 (brightest window 213.4) and body 241.6; 8869 cloud 167.2 against body 245.2 (no flame column in that frame; the fire at the lower right 202.0).
+
+The added test of the opening now also holds `glow` to five numbers and the fifth to 0.5 or less, and its name says so. No other test changed.
