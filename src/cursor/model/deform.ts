@@ -63,6 +63,7 @@ export class Deform {
   melt = 0
   pale = 0
   flat = 0
+  low = 0
   peel = 0
   rear = 0
   gulp = -1
@@ -107,6 +108,7 @@ export class Deform {
     this.melt = clamp01(look.melt)
     this.pale = clamp01(look.pale)
     this.flat = clamp01(look.flat)
+    this.low = clamp01(look.low ?? 0)
     this.peel = clamp01(look.peel)
     this.rear = clamp01(look.rear ?? 0)
     this.gulp = look.gulp < 0 ? -1 : clamp01(look.gulp)
@@ -278,7 +280,7 @@ export class Deform {
     }
     x *= this.wide
     y *= this.stretch
-    z *= Math.min(1.45, Math.max(0.7, this.wide))
+    z *= Math.min(1.45, Math.max(0.7, this.wide)) * (1 - this.low)
     if (this.bend !== 0) {
       const u = x * AXIS[0] + y * AXIS[1]
       const v = x * AXIS[1] - y * AXIS[0]
