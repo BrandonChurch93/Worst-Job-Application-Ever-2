@@ -512,7 +512,7 @@ float lavaBubbles( vec2 p, float t ) {
   vec2 at = ( c + 0.25 + 0.5 * lavaHash2( c + floor( t / span + h * 7.0 ) ) ) * 58.0;
   float r = 3.0 + 9.0 * smoothstep( 0.0, 0.8, age );
   float d = length( p - at );
-  float ring = smoothstep( 2.2, 0.0, abs( d - r ) ) * smoothstep( 0.0, 0.15, age ) * ( 1.0 - smoothstep( 0.8, 0.86, age ) );
+  float ring = ( 1.0 - smoothstep( 0.0, 2.2, abs( d - r ) ) ) * smoothstep( 0.0, 0.15, age ) * ( 1.0 - smoothstep( 0.8, 0.86, age ) );
   float burst = smoothstep( r * 1.9, 0.0, d ) * smoothstep( 0.8, 0.84, age ) * ( 1.0 - smoothstep( 0.86, 1.0, age ) );
   return clamp( 0.55 * ring + 0.95 * burst, 0.0, 1.0 );
 }
@@ -930,7 +930,9 @@ function smokeMaterial(ofJets = false): THREE.ShaderMaterial {
       void main() {
         vec4 mv = modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
         vec3 n = normalize( normalMatrix * mat3( instanceMatrix ) * normal );
-        vFace = abs( n.z );
+        // How squarely the lens looks at this part of the puff, along its own line of sight: a puff off to one side of a wide lens goes out
+        // toward its whole outline, not toward a line across it.
+        vFace = projectionMatrix[ 3 ][ 3 ] == 0.0 ? abs( dot( n, normalize( mv.xyz ) ) ) : abs( n.z );
         vPuff = instanceColor.rgb;
         vAt = position;
         // How large the puff stands in the picture: its radius as a share of half the picture's height. A puff the lens
@@ -955,7 +957,7 @@ function smokeMaterial(ofJets = false): THREE.ShaderMaterial {
         if ( a < 0.004 ) discard;
         vec3 c = vec3( 0.09, 0.082, 0.082 ) * ( 0.3 + 0.7 * uDim ) * ( 0.7 + 0.6 * grain );
         // The light of the lava from below: on the whole puff a little, on its rim and its folds more.
-        c += vec3( 1.5, 0.42, 0.05 ) * vPuff.g * ( 0.05 + 0.5 * pow( 1.0 - vFace, 2.0 ) + 0.22 * smoothstep( 0.5, 0.25, grain ) );
+        c += vec3( 1.5, 0.42, 0.05 ) * vPuff.g * ( 0.05 + 0.5 * pow( 1.0 - vFace, 2.0 ) + 0.22 * ( 1.0 - smoothstep( 0.25, 0.5, grain ) ) );
         gl_FragColor = vec4( c * a, a );
       }`,
     transparent: true,
@@ -1074,7 +1076,7 @@ function jetStuff(): THREE.ShaderMaterial {
         vJet = vec2( a, v );
         vec4 mv = modelViewMatrix * vec4( p, 1.0 );
         vec3 n = normalize( normalMatrix * vec3( position.xy, 0.0 ) );
-        vFace = abs( n.z );
+        vFace = projectionMatrix[ 3 ][ 3 ] == 0.0 ? abs( dot( n, normalize( mv.xyz ) ) ) : abs( n.z );
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -1135,7 +1137,9 @@ function jetGlowStuff(): THREE.ShaderMaterial {
         p.xy *= smoothstep( 0.0, 0.5, vKeep );
         vec4 mv = modelViewMatrix * vec4( p, 1.0 );
         vec3 n = normalize( normalMatrix * vec3( position.xy, 0.0 ) );
-        vFace = abs( n.z );
+        // How squarely the lens looks at this side of it: along its own line of sight, not along the middle of the picture, so that the
+        // glow of a jet that stands off to one side still goes out toward both of its edges.
+        vFace = projectionMatrix[ 3 ][ 3 ] == 0.0 ? abs( dot( n, normalize( mv.xyz ) ) ) : abs( n.z );
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -1144,7 +1148,7 @@ function jetGlowStuff(): THREE.ShaderMaterial {
       varying float vHigh;
       varying float vKeep;
       void main() {
-        float k = pow( vFace, 3.0 ) * ( 1.0 - 0.75 * vHigh ) * smoothstep( 1.0, 0.8, vHigh ) * uGlow * vKeep;
+        float k = pow( vFace, 5.0 ) * ( 1.0 - 0.75 * vHigh ) * ( 1.0 - smoothstep( 0.6, 1.0, vHigh ) ) * uGlow * vKeep;
         if ( k < 0.002 ) discard;
         gl_FragColor = vec4( vec3( 1.0, 0.36, 0.05 ) * 0.5 * k, 1.0 );
       }`,

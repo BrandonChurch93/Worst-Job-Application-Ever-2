@@ -509,6 +509,29 @@ describe('the health bar\'s room', () => {
   })
 })
 
+describe('what glows or smokes goes out toward its own outline', () => {
+  it('the glow round a jet, the jet and a puff of smoke are faced along the lens\'s own line of sight to them, so that none stands as a block off to one side of a wide lens', () => {
+    const lava = makeLava(7)
+    const texts: string[] = []
+    lava.object.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m && typeof m.vertexShader === 'string' && m.vertexShader.includes('vFace = ') && m.vertexShader.includes('normalMatrix')) texts.push(m.vertexShader) })
+    // The jets with their glows, and the smoke.
+    expect(texts.length).toBeGreaterThanOrEqual(3)
+    for (const t of texts) {
+      expect(t).toContain('abs( dot( n, normalize( mv.xyz ) ) )')
+      expect(t).not.toMatch(/vFace = abs\( n\.z \);/)
+    }
+    // The glow goes out toward its top by a rule with its edges in order (a reversed smoothstep is not defined).
+    const glows: string[] = []
+    lava.object.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m && typeof m.fragmentShader === 'string' && m.fragmentShader.includes('uniform float uGlow;') && m.fragmentShader.includes('vHigh')) glows.push(m.fragmentShader) })
+    expect(glows.length).toBeGreaterThan(0)
+    for (const t of glows) {
+      expect(t).toContain('( 1.0 - smoothstep( 0.6, 1.0, vHigh ) )')
+      expect(t).not.toContain('smoothstep( 1.0, 0.8, vHigh )')
+    }
+    lava.dispose()
+  })
+})
+
 describe('the walls of a channel take the light of the lava in it', () => {
   it('outside the film nothing is added to a wall, and the light stays near the lava', () => {
     // The walls' stuff is the live site's too: its added light is gated by this one number, 0 outside a film frame.
