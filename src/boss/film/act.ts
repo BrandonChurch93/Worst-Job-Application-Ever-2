@@ -197,6 +197,14 @@ export const STATE = {
   dead: { lead: 10, stutter: 4, keep: 0.3, low: 0.04, warm: 0.02, glow: 0.7, wake: 40, droop: 0.22, sag: 16, eye: [0.25, 0.9, 0.15, 0] as readonly number[], strikes: [[14, 4, 0.5], [31, 3, 0.28]] as readonly (readonly [number, number, number])[] }
 } as const
 export interface Lamps { lit: number; sputter: number; eye: number; sag: number }
+export const WAVE = { on: false as boolean, from: CUE.FALL - 32, step: 5, groups: 5, beats: [0.2, 1.3, 0.1, 0.8, 0.05, 0.45, 0.05] as readonly number[], dead: 0.03, eye: [0.6, 1.3, 0.3, 1, 0.2, 0.8, 0.1, 0] as readonly number[] } as const
+export interface Lines { body: number; lines: number[] }
+export function linesAt(frame: number): Lines {
+  const W = WAVE
+  const whole = Array.from({ length: W.groups }, () => 1)
+  if (frame < W.from || frame >= CUE.FALL) return { body: stateAt(frame).lit, lines: whole }
+  return { body: 1 - STATE.gutter.sag, lines: whole.map((_, i) => { const n = frame - W.from - i * W.step; return n < 0 ? 1 : n < W.beats.length ? W.beats[n]! : W.dead }) }
+}
 export function stateAt(frame: number): Lamps {
   const G = STATE.gutter, D = STATE.dead
   if (frame < CUE.HIT3) return { lit: 1, sputter: 0, eye: 1, sag: 0 }
@@ -214,8 +222,9 @@ export function stateAt(frame: number): Lamps {
   const last = CUE.FALL - D.lead
   if (frame >= last) {
     const n = frame - last, u = n / D.lead, left = CUE.FALL - frame
+    const eyes = WAVE.on ? WAVE.eye : D.eye
     const lit = n < D.stutter && n % 2 === 0 ? (1 - G.sag) * (1 - (1 - D.keep) * u) : D.low
-    return { lit, sputter: 0, eye: left <= D.eye.length ? D.eye[D.eye.length - left]! : G.eye, sag: D.sag * ease((n + 1) / D.lead) }
+    return { lit, sputter: 0, eye: left <= eyes.length ? eyes[eyes.length - left]! : G.eye, sag: D.sag * ease((n + 1) / D.lead) }
   }
   const k = (frame - CUE.VOLLEY) / (last - CUE.VOLLEY), sag = 1 - G.sag * k
   const w = Math.floor((frame - CUE.VOLLEY) / G.window), at = frame - CUE.VOLLEY - w * G.window

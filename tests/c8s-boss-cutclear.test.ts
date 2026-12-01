@@ -8,7 +8,7 @@ import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { finishBeamAt } from '../src/boss/film/beam'
 import { barrelAt } from '../src/boss/film/barrel'
 import { BARREL } from '../src/boss/film/breaks'
-import { LEFT, LEFT_FILM, PIECES, STAYS_FILM, leftLie, leftPlates, staysAt } from '../src/boss/look1/pose'
+import { LEFT, LEFT_FILM, PIECES, STAYS_FILM, WORDS_FILM, leftLie, leftPlates, staysAt } from '../src/boss/look1/pose'
 
 const beam = finishBeamAt(CUE.GONE - 60)!
 const off = (x: number, y: number): { along: number; across: number } => {
@@ -62,11 +62,13 @@ describe('nothing of the boss lies on the cut the beam leaves', () => {
     expect(staysAt(PIECES.bay, true, STAYS_FILM.gun)).toBe(PIECES.bay)
   })
 
-  it('as drawn at 10106: no point of the boss but the button and its rim lies inside the beam', () => {
+  it('as drawn at 10106: no point of the boss but the button and its rim lies inside the beam, none within 34 px of the box of the words over the button, and nothing lies on the button', () => {
     const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
     const boss = makeBoss()
     const v = new THREE.Vector3()
-    let done = false, seen = 0
+    let done = false, seen = 0, onButton = 0
+    const [wx0, wx1, wy0, wy1] = WORDS_FILM.box, W = WORDS_FILM.off
+    expect(W).toBeGreaterThanOrEqual(34)
     for (let step = 0; stage.page.id === 'step4' && !done; step++) {
       const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
       setFilmFrame(fr)
@@ -82,18 +84,23 @@ describe('nothing of the boss lies on the cut the beam leaves', () => {
         const pos = me.isMesh && !(me as unknown as { isInstancedMesh?: boolean }).isInstancedMesh ? me.geometry.getAttribute('position') : null
         if (!pos) return
         let lo = Infinity, hi = -Infinity, a0 = Infinity, a1 = -Infinity
+        let top = -Infinity, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
         for (let i = 0; i < pos.count; i++) {
           v.fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(me.matrixWorld)
           const at = off(v.x + 960, 540 - v.y)
           lo = Math.min(lo, at.across); hi = Math.max(hi, at.across); a0 = Math.min(a0, at.along); a1 = Math.max(a1, at.along)
+          top = Math.max(top, v.z)
+          x0 = Math.min(x0, v.x + 960); x1 = Math.max(x1, v.x + 960); y0 = Math.min(y0, 540 - v.y); y1 = Math.max(y1, 540 - v.y)
         }
         if (!isFinite(lo) || hi - lo > 700 || a1 - a0 > 900) return
         seen++
-        if (a0 > button.along - 110 && a1 < button.along + 110 && lo > -70 && hi < 70) return
+        expect(x1 <= wx0 - W || x0 >= wx1 + W || y1 <= wy0 - W || y0 >= wy1 + W, `a piece on the page from x ${x0.toFixed(0)} to ${x1.toFixed(0)}, y ${y0.toFixed(0)} to ${y1.toFixed(0)} is nearer the words than ${W} px`).toBe(true)
+        if (a0 > button.along - 110 && a1 < button.along + 110 && lo > -70 && hi < 70) { onButton++; expect(top, 'no higher than the button itself').toBeLessThanOrEqual(LEFT_FILM.top); return }
         expect(hi < -LEFT_FILM.clear || lo > LEFT_FILM.clear, `a piece from ${a0.toFixed(0)} to ${a1.toFixed(0)} along the beam reaches from ${lo.toFixed(0)} to ${hi.toFixed(0)} across it`).toBe(true)
       })
     }
     expect(done).toBe(true)
     expect(seen).toBeGreaterThan(8)
+    expect(onButton).toBeGreaterThan(0)
   })
 })
