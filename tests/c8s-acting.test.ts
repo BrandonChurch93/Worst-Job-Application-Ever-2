@@ -10,7 +10,7 @@ import { craterDeep, craterOpen, craterSink, POWER_AURA, POWER_BURST, POWER_CRAT
 import { FILM_CHARGE, floorHigh, powerFoot, powerHigh, RIDE, SCALE } from '../src/boss/finish/acting'
 import { slabCarry } from '../src/arena/lava/slabs'
 import { setWalkBed, walkSink, WALK_BED } from '../src/boss/finish/bed'
-import { STAND, feetFor } from '../src/cursor/stand/rig'
+import { POSES, STAND, feetFor, mixPose } from '../src/cursor/stand/rig'
 import { CUE as CUES, SAID, SCENE } from '../src/boss/film/cues'
 import { lookOf } from '../src/cursor/look'
 
@@ -346,5 +346,18 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(acting).toContain(': [cup.hip[0], cup.hip[1] - 8 * sunk]')
     expect(acting).toContain(': [[cup.feet[0][0] - 7 * sunk, 0], [cup.feet[1][0] + 6 * sunk, 0]]')
     expect(acting).toContain('if (filmed) cup = {')
+  })
+
+  it('lets a pose set the way an elbow goes and bows as it always did where none does', () => {
+    const arms = fs.readFileSync('src/cursor/act/arms.ts', 'utf8')
+    expect(arms).toContain(': (px * axis[0] + py * axis[1]) * this.side * 0.857 + py * 0.514\n')
+    expect(arms).toContain('const want = bend ? (')
+    expect(arms).toContain('arms.bend?.[i] ?? null)')
+    expect(fs.readFileSync('src/cursor/stand/figure.ts', 'utf8')).toContain('arms.bend = p.bend ?? null')
+    for (const p of Object.values(POSES)) expect(p.bend).toBeUndefined()
+    expect(mixPose(POSES.ready, POSES.aim, 0.5).bend).toBeUndefined()
+    const cocked = { ...POSES.ready, bend: [[0, 0], [-0.6, 0.8]] as const }
+    expect(mixPose(POSES.ready, cocked, 0.5).bend).toEqual([[0, 0], [-0.3, 0.4]])
+    expect(mixPose(cocked, POSES.ready, 1).bend).toEqual([[0, 0], [0, 0]])
   })
 })
