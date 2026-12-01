@@ -6,7 +6,7 @@ import { PAGE } from '../src/arena/layout'
 import { KEEP } from '../src/arena/clear'
 import { FINISH, LOW_LENS, finishPlace, finishSights, nearArrow } from '../src/arena/wounds/arrow'
 import { lipMayStand, offButton, walkLine } from '../src/arena/clear'
-import { FURROW, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowNear, furrowPlates, furrowPuffs, furrowScorch, furrowUnder, furrowFar, furrowGrit, furrowSlag, furrowStream, furrowWake, joined, lensBehind, lipAt, sweptAt } from '../src/arena/wounds/furrow'
+import { FURROW, frontAt, tornAt, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowNear, furrowPlates, furrowPuffs, furrowScorch, furrowUnder, furrowFar, furrowGrit, furrowSlag, furrowStream, furrowWake, joined, lensBehind, lipAt, sweptAt } from '../src/arena/wounds/furrow'
 
 const page = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x + PAGE.w / 2, y: PAGE.h / 2 - p.y })
 
@@ -150,9 +150,10 @@ describe('the furrow of the finishing blast', () => {
       let near = line[0]!
       const along = (s: (typeof line)[number]): number => Math.abs((l.x0 - s.x) * s.tx + (l.y0 - s.y) * s.ty)
       for (const s of line) if (along(s) < along(near)) near = s
-      // Thrown the frame the head passes its place, or a few frames after; from the lip, to rest beyond the rim on its own side.
-      expect(l.born).toBeGreaterThanOrEqual(near.born)
-      expect(l.born).toBeLessThanOrEqual(near.born + FURROW.wake.late + 2)
+      // Thrown the frame the tearing front passes its place (the head itself before the button and where the cut opens; the slower front behind the head along the far stretch), or a few frames after;
+      // from the lip, to rest beyond the rim on its own side.
+      expect(l.born).toBeGreaterThanOrEqual(tornAt(near))
+      expect(l.born).toBeLessThanOrEqual(tornAt(near) + FURROW.wake.late + 2)
       const from = (l.x0 - near.x) * near.nx + (l.y0 - near.y) * near.ny, to = (l.x - near.x) * near.nx + (l.y - near.y) * near.ny
       expect(Math.sign(to)).toBe(Math.sign(from))
       expect(Math.abs(to)).toBeGreaterThan(Math.abs(from))
@@ -163,6 +164,27 @@ describe('the furrow of the finishing blast', () => {
     expect(right).toBeGreaterThan(line.length * 0.3)
     // Dust from the lips while the beam burns.
     expect(furrowPuffs().filter((p) => !p.puff.smoke && !BREAKS.includes(p.puff.born as never)).length).toBeGreaterThanOrEqual(20)
+  })
+
+  it('tears open behind the beam\'s head at a front that runs along the far cut, and the wave of plates rises at that front and falls behind it', () => {
+    // (The Builder, 4:44 PM MT. MEASURED: the head is off the page from 9864; the front reaches the far wall between 9880 and 9900, so the low lens sees the ground being torn in its frames.)
+    const far = furrowFar(), last = far[far.length - 1]!
+    for (let i = 1; i < far.length; i++) expect(tornAt(far[i]!)).toBeGreaterThanOrEqual(tornAt(far[i - 1]!))
+    for (const s of furrow()) expect(tornAt(s)).toBeGreaterThanOrEqual(s.born)
+    expect(tornAt(far[0]!)).toBe(far[0]!.born)
+    expect(tornAt(last)).toBeGreaterThanOrEqual(CUE.FIRE + 42)
+    expect(tornAt(last)).toBeLessThanOrEqual(CUE.FIRE + 62)
+    // The plates in the air at a frame started in one stretch behind the front, not all along the cut: a wave.
+    const b0 = finishBeamAt(CUE.FIRE + 12)!
+    const along = (l: { x0: number; y0: number }): number => { const p = page({ x: l.x0, y: l.y0 }); return (p.x - b0.x) * Math.cos(b0.aim) + (p.y - b0.y) * Math.sin(b0.aim) }
+    const wake = furrowWake().filter((l) => along(l) > far[0]!.d)
+    expect(wake.length).toBeGreaterThanOrEqual(30)
+    const reach = (FURROW.wake.air[1] * 60 + FURROW.wake.late + 2) * FURROW.front.speed + 60
+    for (const f of [CUE.FIRE + 26, CUE.FIRE + 34, CUE.FIRE + 42]) {
+      const up = wake.filter((l) => l.born <= f && f < l.born + l.air * 60)
+      expect(up.length, `plates in the air at ${f}`).toBeGreaterThanOrEqual(6)
+      for (const l of up) { expect(along(l)).toBeLessThanOrEqual(frontAt(f) + 60); expect(along(l)).toBeGreaterThanOrEqual(frontAt(f) - reach) }
+    }
   })
 
   it('bursts along the furrow at each of the boss\'s five breaks', () => {
