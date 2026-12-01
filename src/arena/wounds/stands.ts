@@ -5,12 +5,15 @@ import * as THREE from 'three'
 import { studio } from '../../post/studio'
 import { UNDER, lavaUnder, underlit } from '../lava/under'
 import { hash01 } from '../../core/random'
-import { ARENA, PAGE } from '../layout'
+import { ARENA, PAGE, PILLARS } from '../layout'
 import type { Kit } from '../props'
 import { blownOut } from './arrow'
 import { CUT, GLASS, faceAt, halfAt, landed, paneCuts, pillarCuts, type PillarCut } from './cuts'
 import { fps, lx, ly } from './plan'
 import { faceStuff, now, type Puff } from './stuff'
+
+// How far the camera has faded a pillar out of a low lens's way (0 to 1) from which its stump and fallen half are not drawn.
+export const STUMP_FADE = 0.5
 
 // How finely a column's section is cut: a torn top has two teeth to a side at 4, four at 8.
 const N = 8
@@ -84,14 +87,18 @@ function face(side: number, z: (u: number, v: number) => number, drop: number, t
 // A shard of broken glass, one unit long and one unit thick: a flat piece with three or five sharp corners and straight edges. Its face is frosted and pale; the edges that look toward the light are bright, the others in shade; one glint at a corner.
 // (The Builder, 8:38 AM MT. Its first outline stands on a flat foot with a point up, for the shards left in the rail.)
 // (The Builder, 9:14 AM MT: sea-green like the glass in his picture, not grey; a body: the shade side dark enough to read against a pale sky, a bright rim, a little of what is behind seen through.)
-const FROST = { face: [0.42, 0.78, 0.66], deep: 0.5, shade: [0.07, 0.25, 0.22], edge: [0.82, 1, 0.94], glint: [1, 1, 1], light: [-0.5, 0.86] } as const
+export const FROST = { face: [0.42, 0.78, 0.66], deep: 0.5, shade: [0.07, 0.25, 0.22], edge: [0.82, 1, 0.94], glint: [1, 1, 1], light: [-0.5, 0.86], rim: 0.085 } as const
 // What stands in the rail is a splinter: a flat foot, its point well off to one side, one of the two with a second lower tooth.
-const OUTLINE: Record<'three' | 'five' | 'blade' | 'fang', [number, number][]> = {
+const OUTLINE: Record<'three' | 'five' | 'blade' | 'fang' | 'pane', [number, number][]> = {
+  // A piece of pane: broad, five straight edges, its longest the one that catches the light.
+  pane: [[-0.5, -0.36], [0.34, -0.5], [0.5, 0.08], [0.12, 0.5], [-0.4, 0.3]],
   three: [[-0.42, -0.5], [0.5, -0.5], [0.12, 0.5]],
   five: [[-0.5, -0.5], [0.4, -0.5], [0.5, -0.02], [0.08, 0.5], [-0.3, 0.06]],
   blade: [[-0.5, -0.5], [0.5, -0.5], [0.42, 0.5], [0.1, -0.08]],
   fang: [[-0.5, -0.5], [0.5, -0.5], [0.3, 0.02], [0.02, -0.2], [-0.36, 0.5]],
 }
+// A whole piece of pane, for the glass that lies on the lips of the beam's furrow.
+export const paneFlat = (): THREE.BufferGeometry => shardFlat('pane')
 function shardFlat(outline: keyof typeof OUTLINE): THREE.BufferGeometry {
   const pts = OUTLINE[outline]
   const pos: number[] = [], col: number[] = []
@@ -112,6 +119,12 @@ function shardFlat(outline: keyof typeof OUTLINE): THREE.BufferGeometry {
   // The glint: a sliver along one edge at the sharpest corner, a hair over the face.
   const g0 = pts[pts.length - 2]!, g1 = pts[pts.length - 1]!, g2 = pts[0]!
   tri([g0[0], g0[1], 1.02], [g0[0] + (g1[0] - g0[0]) * 0.7, g0[1] + (g1[1] - g0[1]) * 0.7, 1.02], [g0[0] + (g2[0] - g0[0]) * 0.3 + (g1[0] - g0[0]) * 0.25, g0[1] + (g2[1] - g0[1]) * 0.3 + (g1[1] - g0[1]) * 0.25, 1.02], FROST.glint, 1)
+  if (outline === 'pane') {
+    // One bright rim along its longest edge, on both faces: the edge of the glass catching the room's light.
+    const a = pts[0]!, b = pts[1]!, n = [-(b[1] - a[1]), b[0] - a[0]], w = FROST.rim / Math.hypot(n[0]!, n[1]!)
+    const a2 = [a[0] + n[0]! * w + (b[0] - a[0]) * 0.06, a[1] + n[1]! * w + (b[1] - a[1]) * 0.06], b2 = [b[0] + n[0]! * w - (b[0] - a[0]) * 0.1, b[1] + n[1]! * w - (b[1] - a[1]) * 0.1]
+    for (const z of [1.03, -0.03]) { tri([...a, z], [...b, z], [...b2, z], FROST.edge, 1); tri([...a, z], [...b2, z], [...a2, z], FROST.edge, 1) }
+  }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4))
@@ -121,7 +134,8 @@ function shardFlat(outline: keyof typeof OUTLINE): THREE.BufferGeometry {
 // The faces of a broken pillar (the Builder, 8:22 and 8:38 AM MT: no flat face; the column's grain running up it, panel seams, cracks running down from the break, soot rising from the foot, an orange rim low down toward the lava, a cool pale rim at the break toward the sky).
 // All of it is laid in the body's own frame, so it rides with the body; the soot and the orange rim go by the height over the floor.
 // lit: the share of the lava's glow a broken column's skin takes (the Builder, 9:14 AM MT: less orange). chip: how far in from a corner the skin is chipped pale, px.
-const SCAR = { panel: 30, seam: 3, dark: 0.88, crack: [14, 34], soot: 50, sooty: 0.93, rim: 4, rimPower: 0.7, up: 60, upPower: 0.03, burnt: 0.6, lit: 0.4, chip: 3.2, cool: [0.78, 0.85, 0.94], edge: 2.6 } as const
+// (The Builder, 9:56 AM MT: seams and cracks on its faces, the glow only on the cut edge. So: no orange rim at the foot, next to none of the lava's glow on the skin, soot only low down, and each seam a dark groove with a pale lip under it that reads on a face in shade.)
+const SCAR = { lip: 0.2, dark: 0.9, crack: [20, 46], soot: 22, sooty: 0.85, rim: 4, rimPower: 0, up: 60, upPower: 0, burnt: 0.6, lit: 0.12, corner: 0.4, chip: 3.2, cool: [0.78, 0.85, 0.94], edge: 2.6 } as const
 function scarred<T extends THREE.MeshStandardMaterial>(material: T): T {
   const before = material.onBeforeCompile
   const key = material.customProgramCacheKey
@@ -149,13 +163,14 @@ vec3 scarRim = vec3( 0.0 );
       .replace('#include <color_fragment>', `#include <color_fragment>
 	{
 		float scarZ = max( 0.0, vScarF );
-		// The grain runs along the column; the seams cross it, a little off the level.
-		float scarGrain = scarNoise( vec3( vScarP.xy * 1.1, vScarP.z * 0.015 ) );
-		float scarSeam = 1.0 - smoothstep( 0.5, ${SCAR.seam.toFixed(1)}, abs( mod( vScarP.z + 4.0 * scarNoise( vScarP * 0.02 ) + ${(SCAR.panel * 0.3).toFixed(1)}, ${SCAR.panel.toFixed(1)} ) - ${(SCAR.panel / 2).toFixed(1)} ) );
-		// Cracks run from the break along the column, each its own length, wandering a little.
-		float scarAcross = scarNoise( vec3( vScarP.xy * 0.16 + 1.4 * scarNoise( vec3( vScarP.z * 0.1, vScarP.xy * 0.04 ) ), 7.0 ) );
+		// (The Builder, 10:30 AM MT: no level seams and no upright grain, they read as a crate.) The skin is mottled, the same every way.
+		float scarGrain = scarNoise( vScarP * 0.42 );
+		float scarSeam = 0.0;
+		// Cracks run from the break down the column on a slant, each its own length, wandering a little.
+		vec2 scarD = vScarP.xy + vec2( 0.8, -0.8 ) * vScarP.z;
+		float scarAcross = scarNoise( vec3( scarD * 0.11 + 1.4 * scarNoise( vec3( vScarP.z * 0.1, vScarP.xy * 0.04 ) ), 7.0 ) );
 		float scarLong = mix( ${SCAR.crack[0].toFixed(1)}, ${SCAR.crack[1].toFixed(1)}, scarNoise( vec3( vScarP.xy * 0.09, 3.0 ) ) );
-		float scarCrack = ( 1.0 - smoothstep( 0.08, 0.3, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
+		float scarCrack = ( 1.0 - smoothstep( 0.05, 0.16, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
 		// Soot rises from the foot, uneven.
 		// It climbs in tongues: higher on some faces than on others, with a ragged top.
 		float scarSoot = 1.0 - smoothstep( 0.35, 1.0, scarZ / ( ${SCAR.soot.toFixed(1)} * ( 0.35 + 1.1 * scarNoise( vec3( vScarP.xy * 0.07, scarZ * 0.02 ) ) ) ) ) + 0.3 * smoothstep( 0.55, 0.8, scarNoise( vScarP * 0.03 + 3.0 ) );
@@ -163,9 +178,12 @@ vec3 scarRim = vec3( 0.0 );
 		scarShade = ( 1.0 - ${SCAR.dark.toFixed(2)} * max( scarSeam, scarCrack ) ) * ( 1.0 - ${SCAR.sooty.toFixed(2)} * min( 1.0, scarSoot ) ) * ( 0.7 + 0.6 * scarGrain );
 		// The corners of the column are chipped: pale and cool in broken runs, and they catch the sky, so that a column in shade keeps an outline.
 		float scarCorner = smoothstep( ${(ARENA.pillar.side / 2).toFixed(1)} - ${SCAR.chip.toFixed(1)} * ( 0.4 + 1.2 * scarNoise( vec3( vScarP.z * 0.11, 5.0, 2.0 ) ) ), ${(ARENA.pillar.side / 2).toFixed(1)} - 0.3, min( abs( vScarP.x ), abs( vScarP.y ) ) );
-		scarShade = mix( scarShade, 1.0, scarCorner );
+		scarShade = mix( scarShade, ${SCAR.corner.toFixed(2)}, scarCorner );
+		// Beside each crack a pale lip catches the sky.
+		float scarLip = 0.8 * ( smoothstep( 0.16, 0.2, abs( scarAcross - 0.5 ) ) - smoothstep( 0.2, 0.3, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
+		scarRim += vec3( ${SCAR.cool.map((v) => (v * SCAR.lip).toFixed(3)).join(', ')} ) * scarLip * ( 1.0 - min( 1.0, scarSoot ) ) * scarDim;
 		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${SCAR.cool.map((v) => v.toFixed(2)).join(', ')} ), 0.75 * scarCorner );
-		scarRim += vec3( ${SCAR.cool.map((v) => (v * 0.16).toFixed(3)).join(', ')} ) * scarCorner * scarDim;
+		scarRim += vec3( ${SCAR.cool.map((v) => (v * 0.26).toFixed(3)).join(', ')} ) * scarCorner * scarDim;
 		// The chipped edge of the break: pale and cool, toward the sky.
 		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${SCAR.cool.map((v) => v.toFixed(2)).join(', ')} ), 0.6 * ( 1.0 - smoothstep( 0.6, ${SCAR.edge.toFixed(1)}, vScarB + 1.5 * scarNoise( vScarP * 0.4 ) ) ) );
 	}`)
@@ -181,7 +199,7 @@ vec3 scarRim = vec3( 0.0 );
   return material
 }
 
-export interface Stands { cuts: PillarCut[]; puffs: { slab: number; puff: Puff }[]; place(groups: readonly THREE.Group[]): void; pose(frame: number): void; dispose(): void }
+export interface Stands { cuts: PillarCut[]; puffs: { slab: number; puff: Puff }[]; place(groups: readonly THREE.Group[]): void; pose(frame: number, faded?: Readonly<Record<string, number>> | null): void; dispose(): void }
 
 export function makeStands(kit: Kit): Stands {
   const P = ARENA.pillar
@@ -203,6 +221,7 @@ export function makeStands(kit: Kit): Stands {
   const frosted = [lyingStuff], tones = frosted.map((m) => m.color.clone())
   const flats = [keep(shardFlat('five')), keep(shardFlat('three'))]
   const splinters = [keep(shardFlat('fang')), keep(shardFlat('blade'))]
+  const wholePane = keep(shardFlat('pane'))
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at3 = new THREE.Vector3(), sc = new THREE.Vector3()
   const none = new THREE.Matrix4().makeScale(0, 0, 0)
   // A piece set on its edge: its length along the pane, its width up, its thickness across the pane.
@@ -236,9 +255,9 @@ export function makeStands(kit: Kit): Stands {
       mesh.visible = false
       return { mesh, mine }
     })
-    const flying = [false, true].map((three, k) => {
-      const mine = g.burst.filter((s) => s.three === three)
-      const mesh = new THREE.InstancedMesh(flats[k]!, lyingStuff, Math.max(1, mine.length))
+    const flying = [0, 1, 2].map((k) => {
+      const mine = g.burst.filter((s) => (k === 2 ? s.pane : !s.pane && s.three === (k === 1)))
+      const mesh = new THREE.InstancedMesh(k === 2 ? wholePane : flats[k]!, lyingStuff, Math.max(1, mine.length))
       mesh.frustumCulled = false
       mesh.renderOrder = 4
       mesh.visible = false
@@ -281,7 +300,7 @@ export function makeStands(kit: Kit): Stands {
       for (const b of bodies) groups[b.c.slab]!.add(b.stump, b.half)
       for (const s of sheets) { groups[s.g.slab]!.add(...s.stages, ...s.lying.map((l) => l.mesh), ...s.flying.map((l) => l.mesh)) }
     },
-    pose: (frame) => {
+    pose: (frame, faded) => {
       // Matte glass takes the room's light: it does not shine in the dark room.
       frosted.forEach((m, k) => m.color.copy(tones[k]!).multiplyScalar(0.3 + 0.7 * now.dim.value))
       // The torn break is pale stone: it keeps a share of its own tone in the dark room, so that it stays lighter than the skin.
@@ -326,7 +345,9 @@ export function makeStands(kit: Kit): Stands {
         }
       }
       for (const b of bodies) {
-        const on = frame >= b.c.born
+        // (The camera helper, 6:47 PM MT: a grey slab stood close behind him at 9842 to 9858.) A cut pillar's stump and its fallen half follow the lens: where the camera has faded that pillar
+        // out of a low lens's way (the arena's `fade`, by the pillar's id) they are not drawn either, from STUMP_FADE of the fade on.
+        const on = frame >= b.c.born && (faded?.[PILLARS[b.c.index]!.id] ?? 0) < STUMP_FADE
         b.stump.visible = on
         b.half.visible = on
         if (!on) continue
