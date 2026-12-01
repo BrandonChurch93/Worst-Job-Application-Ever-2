@@ -620,3 +620,20 @@ A true fault among the 19: none found.
 - tests/b-pinball-apron.test.ts, 3 tests: the number is a share between 0 and 1; the film gets `show.apron` on every frame 5532 to 5612 and on none of the 12 before or after; the live site never gets it.
 - Chain: Tests 852 passed, 40 skipped (892) UNIT EXIT 0; TSC EXIT 0; 265 events EVENTS EXIT 0; FRAMES RENDER EXIT 0 12 of 12; live 2cee7d32163faae2 diff 0 LIVE EXIT 0; largest 1.481 px at 36.3125 s ARROW EXIT 0. State compare against d693db6e: 0 of 2520 frames differ, no pin moves.
 - Correction to R2-50, line of 6951 to 7085: on 18 of those frames the ball's disc is wholly out of the frame.
+
+## R2-52 the eleven small-ball stretches: blows, saves, fire, throws and what marks the ball (10:50Z, head bbf1c322)
+- Builder's word after 10:21Z: words and numbers only, nothing built. Read from src/pages/step3/film-events.json (events of ball 0) and node /tmp/marks.mjs (which marks are in the frame's list at the frame's middle). A mark in the list is MEASURED; how strongly it reads on the picture is UNKNOWN here.
+- Marks: lamp = `fx.hero`, the ball's own lamp; band = `show.trail`; smoulder and fire = `pinfx.fire.0` with its fifth or first number above 0; ring = `show.ring`.
+- Over the scene: lamp on 5547 to 5649, 5658 to 5671, 5688 to 5696, 5713 to 5733, 5750 to 5754, 5763 to 6115, 6117 to 6190, 6207 to 6513, 6525 to 7014. Smoulder 5917 to 6083 and 6217 to 6524. Fire 6525 to 7029. Band 5917 to 6053, 6127 to 6185, then in runs from 6224 to 6996. Ring 6000 to 6006 and 6907 to 6912.
+- 1. 5292 to 5531 table-wide: no blow, save, fire or throw; 5412 power-on. Nothing marks the ball on any of the 240 frames.
+- 2. 5613 to 5666 tier-3: one blow, 5658 left sling, lamp. Lamp on 46 frames, nothing on 8 (5650 to 5657).
+- 3. 5734 to 5858 office-low: 10 blows. 5762 bumper 2, nothing. 5784 to 5786 four drop targets, 5797 and 5834 left sling, 5808, 5828, 5844 bumper 3: lamp. Lamp on 101 frames, nothing on 24.
+- 4. 6216 to 6269 street-low first: 6216 frenzy-start, lamp only. 6223 and 6248 right sling: smoulder and lamp. 6236 three drop targets, 6252 spinner, 6256 top: smoulder, band, lamp.
+- 5. 6271 to 6331: 6282 top, 6293 police roof, 6308 firehouse roof, 6319 top: smoulder, band, lamp on all 61 frames.
+- 6. 6334 to 6494: 12 blows. Saves by the bats 6363 right, 6402 left, 6425 right. 6351 top: smoulder and lamp. The other eleven: smoulder, band, lamp. 154 frames with all three, 7 without the band.
+- 7. 6605 to 6629: 6618 top, 6622 steel ball 1: fire, band, lamp on all 25 frames.
+- 8. 6631 to 6658: 6641 steel ball 1, 6647 top: fire, band, lamp on all 28 frames.
+- 9. 6690 to 6824: 9 blows. Saves by the bats 6745 right (fire and lamp, no band), 6772 left, 6803 right. 6756, 6813 steel ball 1, 6776 steel ball 5, 6796 steel ball 3, 6759 and 6790 top: fire, band, lamp. 6702 spiral, 6798 riot-blackout. Fire and lamp on all 135 frames, band on 75.
+- 10. 6826 to 6900: 5 blows. 6831 and 6868 steel ball 3, 6835 spinner, 6889 top: fire, band, lamp. 6867 right sling: fire and lamp. Fire and lamp on all 75 frames, band on 47.
+- 11. 6951 to 7085: 6957, 6984 right sling, 6966 top, 6975 left sling: fire, band, lamp. 6997 the last shot (the throw): fire and lamp, the band ends on 6996. 7014 drain: fire and lamp. 7085 ball-open: nothing. Fire, band, lamp on 46 frames; fire and lamp on 18; fire alone on 15 (7015 to 7029); nothing on 56 (7030 to 7085).
+- Outside the eleven, ball at a tenth or more: the launch 5547, the firehouse kick 6524 (fire from 6525), the save 6907.
