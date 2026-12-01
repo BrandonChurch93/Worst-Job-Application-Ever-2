@@ -557,7 +557,7 @@ export function makePage(): PageLogic {
     const near = mv && mv.move.from ? [spot(mv.move.from.eye), spot(mv.move.from.at)] : [own.eye, own.target]
     const dr = mv ? null : driftAt(FILM, i, time, filmOf)
     const ld = mv || dr ? null : leadAt(FILM, i, time, filmOf)
-    const gone = (p: readonly number[], d: readonly number[], k: number): [number, number, number] => [p[0]! + px(d[0]!) * k, p[1]! - px(d[1]!) * k, p[2]! + px(d[2]!) * k]
+    const gone = (p: readonly number[], d: readonly number[], k: number): [number, number, number] => [p[0]! + px(d[0]!) * (dr?.across ?? k), p[1]! - px(d[1]!) * k, p[2]! + px(d[2]!) * k]
     const now = pushed(mv && far ? lens(FILM[i]![1], { ...own, eye: partWay(near[0]!, far[0]!, mv.k), target: partWay(near[1]!, far[1]!, mv.k) })! : dr ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, dr.drift.eye, dr.k), target: gone(own.target, dr.drift.at, dr.k) })! : ld ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, ld.lead.eye, ld.k), target: gone(own.target, ld.lead.at, ld.k) })! : own, FILM[i]![1], (time - FILM[i]![0]) / Math.max(1e-6, FILM[Math.min(i + 1, FILM.length - 1)]![0] - FILM[i]![0]))
     const u = i > 0 && FILM[i]![2] > 0 ? (time - FILM[i]![0]) / FILM[i]![2] : 1
     if (u >= 1) return now
