@@ -8,6 +8,8 @@ import { local, localBalls, type Zone } from '../zone'
 // What the light show draws over the machine, in balls: `flare` is the radius of the light over a lamp a wave passes and `flareLift` how far over the floor it lies, in page pixels; `pieces` is how many pieces the ball's trail is drawn in and `clear` how far behind the ball's middle it begins; `round` is how many sides the ring of the held instant has. Across its width the ring's light rises from nothing at the inner side to its most at `ringPeak` of the way out, in `ringSteps` steps, and falls to nothing at the outer side in as many, level at both ends and at the top of each (`eased`), so it has no edge and no sharp crest; it is white where it is strongest and the pale blue elsewhere. Round its turn its strength is uneven: each pair of `ringWaves` is how many times a wave goes round and where it begins, in turns, and the weakest place has `ringLow` of the strongest. The ring does not tell the lens its distance: the lens spreads it by what lies behind it, which keeps it soft. `foot` and `pull`: a point of a ring of light round the ball that would lie lower than `foot` balls over the ball's foot is moved toward the camera's eye until it lies that high, at most `pull` of the way, so the floor does not cut it and a thing in front of the ball hides it. `nowhere`: where the ball with the arrow is taken to stand when no shape tells its place, in page pixels on each axis.
 export const SHOW = { flare: 0.62, flareLift: 9, pieces: 28, clear: 0.42, round: 96, ringPeak: 0.7, ringSteps: 6, ringWaves: [[2, 0.1], [5, 0.37], [9, 0.72]], ringLow: 0.12, foot: 0.12, pull: 0.5, nowhere: 1e7 }
 const LAMP: [number, number, number] = [2.6, 1.9, 1.0]
+// How many pieces the trails are drawn in at most: the clear ball's, its bright middle in the film's storm, and the steel balls'.
+const ROOM = 2 * SHOW.pieces + TAILS.pieces * TAILS.most
 const TAIL: [number, number, number] = [0.3, 1.3, 2.2]
 const WHITE: [number, number, number] = [2.2, 2.3, 2.4]
 const PALE: [number, number, number] = [0.45, 0.72, 1]
@@ -122,7 +124,7 @@ export function buildShow(group: THREE.Object3D, z: Zone, glow: () => THREE.Mesh
   const flares = mesh(soft(), lit, lamps.length, 'show-flares')
   const streak = glow()
   streak.vertexColors = true
-  const trail = mesh(band(), streak, SHOW.pieces + TAILS.pieces * TAILS.most, 'show-trail')
+  const trail = mesh(band(), streak, ROOM, 'show-trail')
   const halo = glow()
   halo.vertexColors = true
   const ring = new THREE.Mesh(hoop(), halo)
@@ -181,8 +183,9 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
   for (let n = 0; n <= TAILS.most; n++) {
     const t = ctx.byId.get(n === 0 ? 'show.trail' : `show.trail.${n}`)
     if (!(t && t.v && t.v.length >= 6 && eye && zoneAt(t.y) === z.id)) continue
-    const most = n === 0 ? SHOW.pieces : Math.min(k + TAILS.pieces, SHOW.pieces + TAILS.pieces * TAILS.most)
     const thin = n === 0 && ctx.byId.get('fx.hero')?.v?.[6] === 1
+    const cored = thin && ctx.byId.get('fx.hero')?.v?.[7] === 1
+    const most = n === 0 ? SHOW.pieces * (cored ? 2 : 1) : Math.min(k + TAILS.pieces, ROOM)
     const [from, to, broad] = thin ? [TAIL.map((v) => v * TRAIL_FILM.light), TAIL.map((v, i) => (v + (WHITE[i]! - v) * TRAIL_FILM.white) * TRAIL_FILM.light), TRAIL.wide * TRAIL_FILM.wide] : n === 0 ? [TAIL, WHITE, TRAIL.wide] : [TAILS.tail as [number, number, number], TAILS.white as [number, number, number], TAILS.wide]
     const pieces = n === 0 ? SHOW.pieces : TAILS.pieces
     const pts: [number, number, number][] = []
@@ -219,6 +222,11 @@ export function poseShow(f: Show, z: Zone, ctx: RealContext, eye: THREE.Vector3 
         const seen = fade * veil(mid, wide / 4 + long / parts / 2, eye, ball)
         f.trail.setMatrixAt(k, m4.compose(mid, turn, size.set(long / parts, wide, 1)))
         f.trail.setColorAt(k++, tint.setRGB((from[0] + (to[0] - from[0]) * lit) * seen, (from[1] + (to[1] - from[1]) * lit) * seen, (from[2] + (to[2] - from[2]) * lit) * seen))
+        if (cored && k < most) {
+          const hot = TRAIL_FILM.hot * fade ** TRAIL_FILM.fall
+          f.trail.setMatrixAt(k, m4.compose(mid, turn, size.set(long / parts, wide * TRAIL_FILM.core, 1)))
+          f.trail.setColorAt(k++, tint.setRGB((TAIL[0] + (WHITE[0] - TAIL[0]) * hot) * seen, (TAIL[1] + (WHITE[1] - TAIL[1]) * hot) * seen, (TAIL[2] + (WHITE[2] - TAIL[2]) * hot) * seen))
+        }
       }
       done += far
     }

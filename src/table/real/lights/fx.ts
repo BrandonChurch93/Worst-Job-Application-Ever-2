@@ -272,8 +272,8 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
   poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
   f.back.visible = worn
-  // Film only: while the ball burns its fire is its rim, and the band of light is not drawn (the shape `pinfx.fire.0` is on no draw list of the live site).
-  f.rim.visible = worn && !((ctx.byId.get('pinfx.fire.0')?.v?.[0] ?? 0) > 0)
+  // Film only: while the ball burns its fire is its rim, and the band of light is not drawn (the shape `pinfx.fire.0` is on no draw list of the live site). Nor is it drawn while the eighth number of the hero's `v` is 1, in the storm, where the trail alone marks the ball.
+  f.rim.visible = worn && !((ctx.byId.get('pinfx.fire.0')?.v?.[0] ?? 0) > 0) && h.v![7] !== 1
   if (worn) {
     const far = off.copy(eye).sub(hero).length()
     turn.setFromUnitVectors(UP, off.normalize())

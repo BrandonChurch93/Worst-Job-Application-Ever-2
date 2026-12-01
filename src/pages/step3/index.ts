@@ -28,7 +28,7 @@ import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, S
 import { BURST, burstId } from '../../table/burst'
 import { CROWD_WEIGHT } from '../../table/crowd'
 import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
-import { frameLag, RATTLE, ringShape, showOn, steelTrail, trailShape } from './show'
+import { frameLag, RATTLE, ringShape, routeTrail, showOn, steelTrail, trailShape } from './show'
 import { between, keep, type Seen } from './lens'
 import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
 import { pinfxShapes, pinfxStep } from './pinfx'
@@ -1575,7 +1575,7 @@ export function makePage(): PageLogic {
       if (s.mode === 'film') {
         showOn(out, s.fx, s.t)
         if (s.t >= STORM.from && s.t < X().officeBy + STORM.gone) cupsOn(out, s.fx, s.t, table.bumpers.filter((m) => m.tier === 1))
-        const tail = b0 && b0.mode === 'plane' && machine().frenzy > 0 ? trailShape(s.fx, s.t, b0.x, b0.y, px(b0.z) + BALL / 2) : null
+        const tail = b0 && b0.mode === 'plane' && machine().frenzy > 0 ? (machine().quick > 0 ? routeTrail(s.fx, s.runs?.[0] ?? undefined, STORM_RUN, MID, Y1, s.t, b0.x, b0.y, b0.vx, b0.vy, px(b0.z) + BALL / 2) : trailShape(s.fx, s.t, b0.x, b0.y, px(b0.z) + BALL / 2)) : null
         if (tail) out.push(tail)
         machine().balls.forEach((b, i) => {
           const streak = i > 0 && b.mode === 'plane' ? steelTrail(i, s.fx, s.t, b.x, b.y, b.vx, b.vy, px(b.z) + BALL / 2) : null
@@ -1587,7 +1587,7 @@ export function makePage(): PageLogic {
       if (hits.length > 0 && b0 && (b0.mode === 'plane' || paid)) {
         const from = (s.mode === 'film' ? cut(sceneOf(s.time)) : follow()).eye
         const mid = px(paid ? lies.z : b0.z) + BALL / 2
-        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid ? lies.x : b0.x), y: px(paid ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || (s.still && s.still[3] === 0) ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
+        out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid ? lies.x : b0.x), y: px(paid ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 ? 1 : 0, paid || (s.still && s.still[3] === 0) ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1, machine().quick > 0 ? 1 : 0] : [])] })
       }
       if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
       const counts = (s as Rolled).over

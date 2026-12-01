@@ -4,8 +4,8 @@
 export const WAVE = { speed: 30, band: 1.6, seconds: [0, 0.3, 0.4, 0.75], reach: [0, 6, 9, 80], level: [0, 0.6, 0.85, 1] }
 // The trail behind the clear ball in a frenzy: `long` is its length, `seconds` the oldest strike it still bends at, `wide` its width at the ball, `points` the most bends it keeps.
 export const TRAIL = { long: 4.2, seconds: 0.3, wide: 0.8, points: 6 }
-// The same trail in the film, where the lens is low and close: `wide`, its width as a share of the live site's; `white`, how far its light at the ball goes from the tail's blue toward white; `light`, its light as a share of the live site's.
-export const TRAIL_FILM = { wide: 0.5, white: 0.3, light: 0.6 }
+// The same trail in the film, where the lens is low and close: `wide`, its width as a share of the live site's; `white`, how far its light at the ball goes from the tail's blue toward white; `light`, its light as a share of the live site's. In the storm the trail alone marks the ball: `core`, the width of a bright middle as a share of the trail's; `hot`, how far the middle's light at the ball goes toward white; `fall`, the power by which that white falls off toward the tail; `struck`, the least hardness of the strike the trail ends at where the ball's route has no earlier stop.
+export const TRAIL_FILM = { wide: 0.5, white: 0.3, light: 0.6, core: 0.3, hot: 0.95, fall: 2, struck: 2 }
 // The trail behind a steel ball in the film: straight back against its way, `seconds` of its speed long and at most `long`, cut short at the place the ball was last struck if that lies within `near` of the line. No trail under `least` balls a second or shorter than `short`. `wide`: its width at the ball. `pieces`: how many pieces one is drawn in, `most`: how many steel balls have one. `tail`, `white`: its light at its end and at the ball.
 export const TAILS = { long: 1.5, seconds: 0.0375, near: 0.8, least: 6, short: 0.4, wide: 0.6, pieces: 8, most: 5, tail: [0.5, 0.75, 1.3], white: [1.5, 1.6, 1.7] }
 // In a frenzy every `every`-th strike sets the tier's other cups off one after another, `gap` seconds apart, while the strike is younger than `seconds`.

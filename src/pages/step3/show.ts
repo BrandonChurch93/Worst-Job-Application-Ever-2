@@ -1,7 +1,8 @@
 import { config, stepHz } from '../../config'
 import type { CameraPose, Shape } from '../../stage/types'
-import { APRON_Y, BALL, table, tierAt, TIER_Y } from '../../table/layout'
-import { CHAIN, HELD, TAILS, TRAIL, waveAt } from '../../table/show'
+import { APRON_Y, BALL, GRAVITY, table, tierAt, TIER_Y } from '../../table/layout'
+import { CHAIN, HELD, TAILS, TRAIL, TRAIL_FILM, waveAt } from '../../table/show'
+import { HOME, type Run, type Stop } from './routes'
 import { STRIKE } from './strikes'
 
 // The arrow inside the ball is shaken by every strike of a frenzy: how far, how many times a second, and for how long.
@@ -37,6 +38,39 @@ export function trailShape(ring: number[] | undefined, t: number, x: number, y: 
     py += (qy - py) * k
     left -= d
     pts.push(px * BALL, py * BALL, z)
+  }
+  if (pts.length < 6) return null
+  return { id: 'show.trail', part: 'table-lights', kind: 'box', x: x * BALL, y: y * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: pts }
+}
+
+// The trail of the clear ball on a written route, in the film's storm, where it alone marks the ball: from the ball back to the place it was last thrown on (or, on the steps between a strike and the throw that answers it, the place of that strike), then back through the route's stops before that, `long` at most. The first bend is always written, however near the ball, so that two steps blend bend by bend. `run`: the ball on its route; `route` with `ox`, `oy`, where the route's own middle lies in page balls; `vx`, `vy`: the ball's speed. Where the route has no earlier stop the trail ends at the place of the last strike of `TRAIL_FILM.struck` or harder, if that is young enough.
+export function routeTrail(ring: number[] | undefined, run: Run | undefined, route: readonly Stop[], ox: number, oy: number, t: number, x: number, y: number, vx: number, vy: number, z: number): Shape | null {
+  if (!run || run[0] === HOME) return trailShape(ring, t, x, y, z)
+  const pts = [x * BALL, y * BALL, z]
+  let left = TRAIL.long
+  let px = x
+  let py = y
+  const to = (qx: number, qy: number): void => {
+    const d = Math.hypot(qx - px, qy - py)
+    if (left <= 0 || pts.length >= TRAIL.points * 3) return
+    const k = d > 0 ? Math.min(1, left / d) : 1
+    px += (qx - px) * k
+    py += (qy - py) * k
+    left -= d
+    pts.push(px * BALL, py * BALL, z)
+  }
+  let hit = -1
+  if (ring) for (let i = ring.length - STRIKE.each; i >= 0 && ring[i + 1]! > run[1] && hit < 0; i -= STRIKE.each) if (ring[i + 4]! >= 3) hit = i
+  const since = Math.max(0, t - run[1])
+  if (hit >= 0) to(ring![hit + 2]!, ring![hit + 3]!)
+  else to(x - vx * since, y - vy * since + 0.5 * GRAVITY * since * since)
+  for (let j = run[0] - (hit >= 0 || run[3] > 0 ? 1 : 2); j >= 0; j--) to(ox + route[j % route.length]![0], oy + route[j % route.length]![1])
+  if (ring) {
+    for (let i = ring.length - STRIKE.each; i >= 0 && t - ring[i + 1]! <= TRAIL.seconds; i -= STRIKE.each) {
+      if (ring[i + 4]! < TRAIL_FILM.struck || ring[i + 1]! > run[1]) continue
+      to(ring[i + 2]!, ring[i + 3]!)
+      break
+    }
   }
   if (pts.length < 6) return null
   return { id: 'show.trail', part: 'table-lights', kind: 'box', x: x * BALL, y: y * BALL, w: 0, h: 0, z0: z, z1: z, tone: 'light', v: pts }
