@@ -169,7 +169,7 @@ describe('where the boss stands in round two', () => {
       const solid: THREE.Object3D[] = []
       boss.object.traverseVisible((o) => {
         const m = o as THREE.Mesh
-        if (!m.isMesh) return
+        if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh) return
         const mat = m.material as THREE.Material
         if (mat.blending === THREE.AdditiveBlending || (mat.transparent && mat.opacity < 0.9)) return
         mat.side = THREE.DoubleSide
