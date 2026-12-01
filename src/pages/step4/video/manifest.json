@@ -556,8 +556,8 @@
     {
       "at": 5804,
       "name": "fight-fist-light",
-      "x": 759,
-      "y": 587,
+      "x": 761,
+      "y": 591,
       "hits": false
     },
     {
@@ -577,8 +577,8 @@
     {
       "at": 5820,
       "name": "fight-fist-light",
-      "x": 749,
-      "y": 587,
+      "x": 750,
+      "y": 591,
       "hits": false
     },
     {
@@ -591,8 +591,8 @@
     {
       "at": 5836,
       "name": "fight-fist-light",
-      "x": 745,
-      "y": 587,
+      "x": 747,
+      "y": 591,
       "hits": false
     },
     {
@@ -605,15 +605,15 @@
     {
       "at": 5848,
       "name": "fight-fist-light",
-      "x": 738,
-      "y": 587,
+      "x": 740,
+      "y": 591,
       "hits": false
     },
     {
       "at": 5860,
       "name": "fight-fist-light",
-      "x": 733,
-      "y": 587,
+      "x": 735,
+      "y": 591,
       "hits": false
     },
     {
@@ -626,8 +626,8 @@
     {
       "at": 5872,
       "name": "fight-fist-light",
-      "x": 730,
-      "y": 587,
+      "x": 731,
+      "y": 591,
       "hits": false
     },
     {
@@ -661,8 +661,8 @@
     {
       "at": 5900,
       "name": "fight-foot-heavy",
-      "x": 737,
-      "y": 587,
+      "x": 739,
+      "y": 591,
       "hits": false
     },
     {
@@ -2096,7 +2096,7 @@
     {
       "at": 6772,
       "name": "fight-fist-heavy",
-      "x": 991,
+      "x": 996,
       "y": 571,
       "hits": false
     },
