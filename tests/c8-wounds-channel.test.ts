@@ -61,26 +61,35 @@ describe('the channel opening under the finishing beam', () => {
     }
   })
 
-  it('opens a second time while the film looks from above: from the second break a front runs from the near end, behind it the bank widens, and it reaches each third of the outer lip slabs as the break that tears it up comes', () => {
-    const L = FURROW.lift, third = (L.outer.reach + L.before) / 3
+  // (The Builder, 1:49 and 2:41 AM MT: one channel behind the head of the beam, seen opening, from just in front of his hands to the boss, both banks, by 10020 at the latest.
+  // Until then the second front began at the second break, ran 14.5 px a frame and reached the far end at 10045: it was seen from above only, and only its far end.)
+  it('opens a second time where the film watches the beam: once the low lens at his side has cut in, a slow front runs from the near end, behind it the bank widens; it passes the button while that lens looks, and the whole of it is wide by 10020', () => {
+    // The low lens at his side: film frames 9864 to 9928.
+    const lens = [9864, 9928] as const
+    expect(H.second.at).toBeGreaterThanOrEqual(lens[0])
+    expect(H.second.at).toBeLessThanOrEqual(lens[0] + 6)
+    // Slow enough to be watched: 12 px a frame or less (the tearing front runs 22).
+    expect(H.second.speed).toBeLessThanOrEqual(12)
     for (const side of [-1, 1]) {
       const rows = hot.filter((o) => o.side === side)
       for (let i = 0; i < rows.length; i++) {
-        expect(rows[i]!.widens).toBeGreaterThanOrEqual(BREAKS[1])
+        expect(rows[i]!.widens).toBeGreaterThanOrEqual(H.second.at)
         expect(rows[i]!.widens).toBeGreaterThanOrEqual(rows[i]!.from)
         if (i) expect(rows[i]!.widens).toBeGreaterThanOrEqual(rows[i - 1]!.widens)
       }
-      // The far end of each third, measured from where the lip slabs begin (L.before px before the button's middle): the second front is there within three frames of that break.
-      for (let k = 0; k < 3; k++) {
-        const d = buttonD - L.before + third * (k + 1)
-        const at = rows.reduce((best, o) => (Math.abs(o.s.d - d) < Math.abs(best.s.d - d) ? o : best), rows[0]!)
-        expect(Math.abs(at.widens - BREAKS[2 + k]!), `third ${k}: the front at ${at.widens}`).toBeLessThanOrEqual(3)
-      }
-      // Wide at the button, where the scorched band that stays is widest: 80 px or more past the light. Everything the film's view from above sees of it has widened before the beam goes out.
+      // Wide at the button, where the scorched band that stays is widest: 80 px or more past the light; the front is there while the low lens looks, with 20 frames of that lens left.
       const atButton = rows.reduce((best, o) => (Math.abs(o.s.d - buttonD) < Math.abs(best.s.d - buttonD) ? o : best), rows[0]!)
       expect(atButton.wide).toBeGreaterThanOrEqual(atButton.s.beam + 80)
-      for (const o of rows) if (o.s.d <= buttonD + L.outer.reach) expect(o.widens + H.second.grow).toBeLessThanOrEqual(beamEnd())
+      expect(atButton.widens).toBeGreaterThan(lens[0] + 10)
+      expect(atButton.widens + H.second.grow).toBeLessThanOrEqual(lens[1] - 20)
+      // Past its nose the wide bank reaches 70 px or more past the light everywhere, the beam's haze being about that wide.
+      for (const o of rows) if (o.s.d >= d0 + H.from + H.nose && offWords(o.s.x + o.side * o.s.nx * (o.wide + 8) + PAGE.w / 2, PAGE.h / 2 - (o.s.y + o.side * o.s.ny * (o.wide + 8))) > H.words + 8) expect(o.wide, `step at ${o.s.d}`).toBeGreaterThanOrEqual(o.s.beam + 70)
+      // The whole of it, to the far end of the cut, has widened by 10020, well before the beam goes out.
+      for (const o of rows) expect(o.widens + H.second.grow, `step at ${o.s.d}`).toBeLessThanOrEqual(10020)
+      expect(beamEnd()).toBeGreaterThan(10020)
     }
+    // From just in front of his hands: it is at its full width within 70 px of where the cut begins.
+    expect(H.from + H.nose).toBeLessThanOrEqual(70)
   })
 
   it('keeps off the words Click to submit: its widest reach stays 12 px or more from their box', () => {

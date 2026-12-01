@@ -49,10 +49,12 @@ export const FURROW = {
   // (The Builder, 12:47 AM MT: ONE channel under the beam that opens behind the head of the beam, near end first, hot inside.) The molten shoulder: a strip of melting floor on each side of the beam,
   // from `under` of the beam's half width (under its light) out to `out` px past it, wandering, `jag` px ragged; it begins `from` px along the channel and widens over `nose` px; each step of it opens the frame
   // the tearing front passes; it goes out over `out2` frames once the beam is gone.
-  // (The same order: the ground is seen opening.) It opens twice. Behind the tearing front it is a narrow bank just outside the beam's light. Then, from the second of the boss's breaks, a second front runs
-  // along it from the near end at `second.speed` px a frame, and behind that the bank melts out to `wide` px past the light (the more the nearer the button, as the scorched band that stays is shaped),
-  // over `second.grow` frames: the front reaches each third of the outer row of lip slabs as the break that tears it up comes.
-  hot: { under: 0.78, out: [22, 50], wide: [84, 128], far: 0.4, jag: 10, from: 40, nose: 80, out2: 14, second: { speed: 14.5, grow: 16 } },
+  // (The Builder, 1:49 AM MT: one line from just in front of his hands to the boss, both banks.) The wide bank reaches past the beam's haze, which lies about a beam's width to each side of the light near the hands.
+  // (The same order: the ground is seen opening.) It opens twice. Behind the tearing front it is a narrow bank just outside the beam's light. Then, from film frame `second.at` (the low lens at his side has just
+  // cut in), a second, slow front runs along it from the near end at `second.speed` px a frame, and behind that the bank melts out to `wide` px past the light (the more the nearer the button, as the scorched
+  // band that stays is shaped), over `second.grow` frames: slow enough to be watched from the low lens, past the button while that lens still looks, and at the far end well before 10020.
+  // (The Builder, 1:49 and 2:41 AM MT: one channel behind the head of the beam, seen opening, from just in front of his hands to the boss, both banks, by 10020 at the latest.)
+  hot: { under: 0.78, out: [22, 50], wide: [110, 160], far: 0.7, words: 14, jag: 10, from: 26, nose: 40, out2: 14, second: { at: 9866, speed: 10, grow: 12 } },
   // (The Builder, 2:09 PM MT: pieces thrown up and back along the beam.) Grit: `each` small bits a frame from the stretch in front of the hands, off the lip away from the lens, up over the beam and on along it;
   // each drawn out along its way (`streak` frames of it), taken in the air, none comes to rest, none flies while a lens stands behind the arrow. size, px; on: px along the beam; out: px beyond the lip; high: px; air: seconds.
   grit: { each: 3, size: [4, 13], streak: 1.1, on: [20, 150], out: [6, 110], high: [70, 270], air: [0.3, 0.75] },
@@ -85,16 +87,16 @@ export const FURROW = {
   herald: { ahead: [150, 400, 660], lead: 6, size: [112, 150], out: [150, 250], high: [170, 260], air: [0.6, 0.8] },
   // (The Builder, 12:47 AM MT: far fewer loose pieces elsewhere in the frame; the pieces thrown outward from that line only. Before it: bow 28 and 14 thrown 260 px on along the beam, chunks in threes, four of five places of the wake,
   // the stream three every two frames, grit seven a frame, eight to a burst.)
-  bow: { frames: 12, reach: 280, near: 9, forward: 120, count: 12, streak: 2, size: [10, 84], out: [120, 340], high: [70, 220], air: [0.5, 0.9], airFar: [0.32, 0.45] },
+  bow: { frames: 12, reach: 280, near: 9, forward: 120, count: 12, streak: 2, size: [10, 84], out: [90, 230], high: [70, 220], air: [0.5, 0.9], airFar: [0.32, 0.45] },
   // A chunk thrown off every `every` frames while the beam burns: size, how far out from the lip, how high, seconds in the air. near: the share of them thrown from the first `nearBy` px past the beam's root, where the film's low lens looks.
   // sweep: what of the older wreck lies within this share of the furrow's half width is gone when the head passes.
-  chunk: { every: [3, 5], group: 2, size: [10, 56], out: [50, 300], high: [60, 220], air: [0.45, 0.95], near: 0.5, nearBy: 260, small: 0.4 },
+  chunk: { every: [3, 5], group: 2, size: [10, 56], out: [40, 180], high: [60, 220], air: [0.45, 0.95], near: 0.5, nearBy: 260, small: 0.4 },
   // The wake (the Builder, 11:26 AM MT: along both sides slabs lift, tip and are thrown up and outward as the head passes): a slab from each lip at each step, the frame the head passes it or up to `late` frames after; the share of places that throw none.
   // (The Builder, 3:46 PM MT: plates of the floor thrown up and outward along BOTH lips in a wave that follows the head of the beam: many pieces of many sizes, not one slab.) `each` from each lip at each step,
   // most of them small and a few large; they stay low enough to be lit by the beam.
   // (The Builder, 4:44 PM MT: fewer and larger, with thickness and a dark underside, three sizes, rising as one wave just behind the head of the beam and falling behind it. Not a cloud of splinters.)
   // sizes: the three sizes of plate, px; share: how many of ten are small, and small or middle.
-  wake: { each: 1, size: [8, 92], sizes: [[18, 26], [36, 50], [68, 96]], share: [0.25, 0.65], out: [50, 250], high: [130, 270], air: [0.3, 0.4], late: 2, skip: 0.45 },
+  wake: { each: 1, size: [8, 92], sizes: [[18, 26], [36, 50], [68, 96]], share: [0.25, 0.65], out: [50, 180], high: [130, 270], air: [0.3, 0.4], late: 2, skip: 0.45 },
   // Dust thrown out from the lips while the beam burns: one puff every `dustEvery` frames.
   // (The Builder, 2:09 PM MT: pale dust thrown up.) In front of the hands every other puff rises over the lip away from the lens, `plume` px over the floor, so that it stands pale over the beam.
   dustEvery: 3, dustSize: [60, 120], plume: [30, 230],
@@ -111,7 +113,7 @@ export const FURROW = {
     // `out`: px a piece lies inward of the raised edge's foot; `beside`: px beyond an end.
     rubble: { each: [5, 9], size: [9, 34], ends: 0.35, out: [-10, 26], beside: [4, 22] } },
   // A burst along the furrow at each of the boss's breaks: how many pieces, their size, how far, how high; the dust.
-  burst: { pieces: 5, size: [16, 56], out: [70, 340], high: [90, 300], air: [0.5, 0.95], dust: 5, dustSize: [70, 120] },
+  burst: { pieces: 5, size: [16, 56], out: [60, 210], high: [90, 300], air: [0.5, 0.95], dust: 5, dustSize: [70, 120] },
   // What stays: smoke along it after the beam is gone (one every `smoke` px), glass on the lips (one every `glass` px, its length), slag on the lips (one every `slag` px, its size).
   smoke: 130, smokeSize: [22, 40], smokeHigh: [170, 300], glass: 170, pane: [38, 66], slag: 26, lump: [12, 38],
   // Nothing thrown comes to rest within this many px of the line the arrow walks from its stand to the button.
@@ -334,8 +336,10 @@ export function furrowHot(shape: (along: number) => number): Hot[] {
     const nose = Math.min(1, (s.d - d0 - H.from) / H.nose), wander = 0.5 + 0.5 * Math.sin(n * 0.61 + side * 1.3) * Math.sin(n * 0.23 + side * 0.7), jag = H.jag * (h(n * 2 + (side > 0 ? 1 : 0), 560) - 0.5)
     const inner = Math.max(s.beam * H.under, s.half * FURROW.shoulder * lipOf(s, n, side) + 2)
     const narrow = Math.max(inner + 6, s.beam + (span(H.out, wander) + jag) * nose * nose)
-    const wide = Math.max(narrow, s.beam + (span(H.wide, 1 - wander) + 2 * jag) * nose * nose * (H.far + (1 - H.far) * shape(s.d - buttonD)))
-    out.push({ s, side, inner, narrow, wide, from: tornAt(s), widens: Math.max(tornAt(s), BREAKS[1]! + Math.round((s.d - d0) / H.second.speed)) })
+    let wide = Math.max(narrow, s.beam + (span(H.wide, 1 - wander) + 2 * jag) * nose * nose * (H.far + (1 - H.far) * shape(s.d - buttonD)))
+    // (Never onto the words Click to submit: it stops `words` px short of their box.)
+    while (wide > narrow && offWords(s.x + side * s.nx * wide + PAGE.w / 2, PAGE.h / 2 - (s.y + side * s.ny * wide)) < H.words) wide = Math.max(narrow, wide - 4)
+    out.push({ s, side, inner, narrow, wide, from: tornAt(s), widens: Math.max(tornAt(s), H.second.at + Math.round((s.d - d0) / H.second.speed)) })
   }
   return out
 }
