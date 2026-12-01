@@ -22,7 +22,7 @@ import { lumpGeometry, setOldStands } from '../wreck'
 import { makeStands, paneFlat } from './stands'
 import { pillarCuts, stumpRubble } from './cuts'
 import { finishBeamAt } from '../../boss/film/beam'
-import { FURROW, frontAt, tornAt, beamEnd, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
+import { FURROW, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
 import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
 import { heaveRocks, heaveSlabs } from './heave'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
@@ -414,6 +414,17 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
         last = row
       })
     }
+    // (The Builder, 12:47 AM MT: ONE channel under the beam that opens behind the head of the beam, near end first, hot inside.) The molten shoulder (FURROW.hot, furrowHot): on both sides of the beam a bank of
+    // melting floor from under the beam's light out past it: the channel as the lenses see it while the beam burns. Drawn over the soot, which stays when it has gone out.
+    // Its first colour number: how thick the wide bank lies there; its fourth: the narrow one. Its life: the frame it opens, the frame it begins to widen, 4 (its kind), the frames it widens over.
+    {
+      let last: number[] | null = null, before: Hot | null = null
+      for (const o of furrowHot(bandAt)) {
+        const row = [o.inner, o.inner + (o.narrow - o.inner) * 0.55, o.narrow, o.narrow + (o.wide - o.narrow) * 0.6, o.wide].map((u, k) => marks.add(o.s.x + o.side * o.s.nx * u, o.s.y + o.side * o.s.ny * u, 0.34, { aCol: [[1.15, 1.1, 1, 0.8, 0][k]!, 0.03, 0.025, [1.15, 0.8, 0, 0, 0][k]!], aLife: [o.from, o.widens, 4, F.hot.second.grow] }))
+        if (last && before && before.side === o.side && joined(before.s, o.s)) for (let k = 0; k < 4; k++) marks.quad(last[k]!, last[k + 1]!, row[k]!, row[k + 1]!)
+        last = row; before = o
+      }
+    }
     // The cut itself, piece by piece on the slab under each piece.
     for (let i = 0; i + 1 < all.length; i++) {
       const A = all[i]!, B = all[i + 1]!, a = A.s, b = B.s
@@ -607,7 +618,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     now.lipFrom.value = CUE.FIRE + FURROW.lipGlow.from
     now.flat.value.set(KEEP.kneel.x - PAGE.w / 2, PAGE.h / 2 - KEEP.kneel.y, KEEP.clear, CUE.FIRE)
     { const line = furrow(), Q = FURROW.quench; if (line.length) { const a = line[0]!, b = line[line.length - 1]!; now.blast.value.set(a.x, a.y, b.x, b.y); now.blastK.value.set(Math.min(1, Math.max(0, (f - CUE.FIRE) / Q.frames)), Q.reach, CUE.FIRE) } }
-    { const b = finishBeamAt(Math.floor(f)); now.beam.value = b?.strength ?? 0; if (b) { now.beamAt.value.set(b.x - PAGE.w / 2, PAGE.h / 2 - b.y, b.axis, b.head); now.front.value = Math.min(b.head, frontAt(f)); now.beamWay.value.set(Math.cos(b.aim), -Math.sin(b.aim), b.radius, 0) } }
+    { const b = finishBeamAt(Math.floor(f)); now.beam.value = b?.strength ?? 0; now.hot.value = hotAt(f); if (b) { now.beamAt.value.set(b.x - PAGE.w / 2, PAGE.h / 2 - b.y, b.axis, b.head); now.front.value = Math.min(b.head, frontAt(f)); now.beamWay.value.set(Math.cos(b.aim), -Math.sin(b.aim), b.radius, 0) } }
     // The picture's own lean, as every standing thing has it, taken out as far as a low lens stands things upright.
     const k = 1 - Math.min(1, Math.max(0, upright))
     root.matrix.set(1, 0, k * ARENA.leanX, 0, 0, 1, k * ARENA.lean, 0, 0, 0, 1, 0, 0, 0, k / EYE, 1)
