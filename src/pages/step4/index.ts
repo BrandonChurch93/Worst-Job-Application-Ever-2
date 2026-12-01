@@ -286,7 +286,9 @@ export function makePage(): PageLogic {
     const v = view()
     const low = shotNow()
     const r = raising()
-    if (!LOOK1_ON || !v || (r < 0 && s.fin.arms < 0)) return null
+    const ff = filmFrameNow()
+    const fighting = s.mode === 'film' && ff !== null && ff >= CUE.ROUND2 && ff < CUE.ARMS
+    if (!LOOK1_ON || !v || (r < 0 && s.fin.arms < 0 && !fighting)) return null
     const m = s.fin
     const b = buttonAt(v)
     const w = rising()
@@ -520,6 +522,7 @@ export function makePage(): PageLogic {
       s.cy = io.cursor.y
       if (s.mode === 'film') {
         while (s.cue < film.reactions.length && s.time >= film.reactions[s.cue]!.at) io.cursor.react(film.reactions[s.cue++]!.name)
+        io.cursor.direct(s.time)
       }
       if (s.clock >= 0) {
         const was = s.clock - UNFOLD.crack

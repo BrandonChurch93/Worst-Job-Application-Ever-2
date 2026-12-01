@@ -1,0 +1,186 @@
+// The lava of the film's boss arena: its curves by film frame, read from the cue table, and that nothing of it exists outside a film frame.
+import { describe, expect, it } from 'vitest'
+import { CUE, SCENE } from '../src/boss/film/cues'
+import { FILM_BREAKS } from '../src/boss/film/breaks'
+import { arrowAt } from '../src/boss/film/path'
+import { DROP_NEAR, GEYSERS, JET_NEAR, LAVA, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava } from '../src/arena/lava'
+import { FIRE } from '../src/arena/lava/fire'
+import { BAR_CLEAR, BAR_ROOM, BAR_SINK } from '../src/arena/lava/bar'
+import { ARENA } from '../src/arena/layout'
+
+describe('the lava in the seams, by film frame', () => {
+  it('is off before the slam cracks the slabs and after the scene, and rises cue by cue', () => {
+    expect(lavaAt(SCENE.first).on).toBe(false)
+    // Round one: the seams only glow, there is no lava before the slam has cracked the slabs.
+    expect(lavaAt(CUE.FORMED).on).toBe(false)
+    expect(lavaAt(CUE.SLAM).glow).toBe(1)
+    expect(lavaAt(CUE.SLAM).lava).toBe(0)
+    expect(lavaAt(CUE.SLAM).fill).toBe(0)
+    expect(lavaAt(CUE.HIT2).fill).toBeCloseTo(0.2, 6)
+    expect(lavaAt(CUE.ROUND2).fill).toBeCloseTo(0.5, 6)
+    expect(lavaAt(CUE.STAGE2).fill).toBe(1)
+    expect(lavaAt(CUE.STAGE2).spill).toBe(0)
+    expect(lavaAt(CUE.VOLLEY).spill).toBeGreaterThan(0.6)
+    expect(lavaAt(SCENE.last + 1).on).toBe(false)
+  })
+  it('never sinks and never draws back: the fill and the spill only grow to the end of the scene', () => {
+    let fill = 0, spill = 0, cool = 0
+    for (let f = SCENE.first; f <= SCENE.last; f++) {
+      const s = lavaAt(f)
+      if (!s.on) continue
+      expect(s.fill).toBeGreaterThanOrEqual(fill)
+      expect(s.spill).toBeGreaterThanOrEqual(spill - 1e-9)
+      expect(s.cool).toBeGreaterThanOrEqual(cool)
+      fill = s.fill; spill = s.spill; cool = s.cool
+    }
+    expect(fill).toBe(1)
+    expect(spill).toBeCloseTo(1, 6)
+    expect(cool).toBeCloseTo(LAVA.coolAtEnd, 6)
+  })
+  it('stands at the brim under the finishing beam and cools only in the walk', () => {
+    expect(lavaAt(CUE.FIRE).fill).toBe(1)
+    expect(lavaAt(CUE.FIRE).cool).toBe(0)
+    expect(lavaAt(CUE.WALK).cool).toBe(0)
+    expect(lavaAt(CUE.PRESS).cool).toBeGreaterThan(0.4)
+    expect(lavaAt(SCENE.last).cool).toBeLessThan(0.7)
+    expect(lavaAt(CUE.PRESS).spill).toBeCloseTo(1, 6)
+  })
+})
+
+describe('the geysers', () => {
+  const list = geysers()
+  it('answer events: each bursts within 6 film frames after a break of the list (the slam, a rocket strike, a beam, a strike of the volley, the fall), on the page', () => {
+    expect(list.length).toBeGreaterThanOrEqual(12)
+    for (const why of ['slam', 'rocket', 'beam', 'volley', 'fall']) expect(list.some((g) => g.why === why), why).toBe(true)
+    // The fall's jets answer the strike of the body where the list names it (a crater at DOWN), else the slab's breaking; the split shot's jet is there once the list has its trench.
+    const cueOf: Record<string, string> = { slam: 'SLAM', split: FILM_BREAKS.find((b) => b.arena.startsWith('split.'))?.cue ?? 'ROUND2', rocket: 'ROCKETS', beam: 'BEAMS3', volley: 'VOLLEY', fall: FILM_BREAKS.some((b) => b.thing === 'crater' && b.cue === 'DOWN') ? 'DOWN' : 'FALL' }
+    for (const g of list) {
+      expect(FILM_BREAKS.some((b) => b.frame === g.event && b.cue === cueOf[g.why]), `${g.why} at ${g.event}`).toBe(true)
+      expect(g.frame - g.event).toBeGreaterThan(0)
+      expect(g.frame - g.event).toBeLessThanOrEqual(GEYSERS.within)
+      expect(g.frame).toBeLessThan(CUE.FIRE)
+      expect(g.x).toBeGreaterThan(0)
+      expect(g.x).toBeLessThan(1920)
+      expect(g.y).toBeGreaterThan(0)
+      expect(g.y).toBeLessThan(1080)
+      // No jet before there is lava: the first follow the crack of the slam.
+      expect(lavaAt(g.frame).lava).toBeGreaterThan(0)
+    }
+  })
+  it('stand at nothing before their frame, at full height while they jet, and fall back into their pools: a burst, not a fountain that stands to the end', () => {
+    for (const g of list) {
+      expect(geyserUp(g, g.frame - 1)).toBe(0)
+      expect(geyserUp(g, g.frame + 0.6 * g.jet * SCENE.fps)).toBeGreaterThan(0.9)
+      // Down within its jet, its fall and what it takes to die; nothing of the column is left at the end. Its pool stays.
+      expect(geyserUp(g, g.frame + (g.jet + LAVA.geyser.fall + GEYSERS.dies) * SCENE.fps + 1)).toBe(0)
+      expect(geyserUp(g, SCENE.last)).toBe(0)
+    }
+  })
+
+  it('never has more than a few standing tall at one frame', () => {
+    for (let frame = SCENE.first; frame <= SCENE.last; frame++) {
+      expect(list.filter((g) => geyserUp(g, frame) > 0.5).length, `frame ${frame}`).toBeLessThanOrEqual(GEYSERS.most)
+    }
+  })
+})
+
+describe('where the jets lean as the picture from above shows them', () => {
+  it('never across the health bar', () => {
+    const b = LAVA.bar
+    for (const g of geysers()) {
+      const h = headOf(g)
+      for (let k = 0; k <= 20; k++) {
+        const x = g.x + (h.x - g.x) * (k / 20), y = g.y + (h.y - g.y) * (k / 20)
+        expect(x > b.x0 - g.width * 2 && x < b.x1 + g.width * 2 && y > b.y0 && y < b.y1, `the jet at (${Math.round(g.x)}, ${Math.round(g.y)})`).toBe(false)
+      }
+    }
+  })
+})
+
+const nearest = (g: { x: number; y: number }, h: { x: number; y: number }, x: number, y: number): number => {
+  let d = Infinity
+  for (let k = 0; k <= 40; k++) d = Math.min(d, Math.hypot(g.x + (h.x - g.x) * (k / 40) - x, g.y + (h.y - g.y) * (k / 40) - y))
+  return d
+}
+
+// The arrow's place is the camera helper's arrowAt(frame), the film's own script.
+describe('where the jets burst', () => {
+  it('never on the arrow at any frame while they stand, never across the middle of the floor where the boss and the word Submit are, never on the slot', () => {
+    for (const g of geysers()) {
+      const h = headOf(g), name = `the jet at (${Math.round(g.x)}, ${Math.round(g.y)}) of frame ${g.frame}`
+      for (let f = g.frame; f <= SCENE.last; f++) {
+        const a = arrowAt(f), up = geyserUp(g, f)
+        if (!a || up <= 0) continue
+        const top = { x: g.x + (h.x - g.x) * up, y: g.y + (h.y - g.y) * up }
+        expect(nearest(g, top, a.x, a.y), `${name} and the arrow at ${f}`).toBeGreaterThan(up > 0.5 ? 109 : 59)
+      }
+      expect(nearest(g, h, 960, 540), `${name} and the middle`).toBeGreaterThan(240)
+      expect(nearest(g, h, 960, 960), `${name} and the slot`).toBeGreaterThan(200)
+      expect(jetIsClear(g)).toBe(true)
+    }
+  })
+  it('some burst where the arrow was within the three seconds before: the fight is dangerous', () => {
+    const close = geysers().filter((g) => {
+      for (let f = g.frame - 180; f < g.frame - 6; f++) {
+        const a = arrowAt(f)
+        if (a && Math.hypot(g.x - a.x, g.y - a.y) < 90) return true
+      }
+      return false
+    })
+    console.log(geysers().map((g) => `${g.why} ${g.event} ${g.frame} (${Math.round(g.x)}, ${Math.round(g.y)}) h ${Math.round(g.height)} ${g.stays ? 'stays' : 'dies'}`).join('\n'), '\nCLOSE', close.map((g) => g.frame).join(' '))
+    expect(close.length).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('outside a frame of the real film', () => {
+  it('shows nothing: posed with no film frame the lava stays out of the picture', () => {
+    const lava = makeLava(7)
+    expect(lava.object.visible).toBe(false)
+    const lit: unknown[] = []
+    lava.pose((e) => lit.push(e))
+    expect(lava.object.visible).toBe(false)
+    expect(lit.length).toBe(0)
+    lava.dispose()
+  })
+})
+
+describe('the smoke and the jets keep the picture clear', () => {
+  it('a few columns of smoke, each on the page and away from the middle where the boss stands, all leaning one way and taller than they are wide', () => {
+    const c = FIRE.columns
+    expect(c.at.length).toBeGreaterThanOrEqual(3)
+    expect(c.at.length).toBeLessThanOrEqual(8)
+    for (const p of c.at) {
+      expect(p.x).toBeGreaterThan(0)
+      expect(p.x).toBeLessThan(1920)
+      expect(p.y).toBeGreaterThan(0)
+      expect(p.y).toBeLessThan(1080)
+      expect(Math.hypot(p.x - 960, p.y - 548)).toBeGreaterThan(c.boss)
+    }
+    expect(c.tall).toBeGreaterThan(5 * c.wide[1])
+    expect(c.wide[0]).toBeLessThan(c.wide[1])
+    expect(Math.hypot(c.wind[0], c.wind[1])).toBeGreaterThan(0)
+  })
+  it('no jet stands wider in the picture than a tenth of it: it is down by then', () => {
+    expect(JET_NEAR.gone).toBeLessThanOrEqual(0.1)
+    expect(JET_NEAR.from).toBeLessThan(JET_NEAR.gone)
+    expect(JET_NEAR.wide).toBeGreaterThanOrEqual(1)
+  })
+  it('no thrown drop stands larger in the picture than a twentieth of half its height: it is gone by then', () => {
+    expect(DROP_NEAR[1]).toBeLessThanOrEqual(0.05)
+    expect(DROP_NEAR[0]).toBeLessThan(DROP_NEAR[1])
+    expect(DROP_NEAR[0]).toBeGreaterThan(0)
+  })
+
+  it('keeps 40 px of the picture clear round the frame of the health bar, and a jet sinks before it gets there', () => {
+    expect(BAR_ROOM).toBeGreaterThanOrEqual(40)
+    expect(ARENA.bar.x0 - BAR_CLEAR.x0).toBeGreaterThanOrEqual(40)
+    expect(BAR_CLEAR.x1 - ARENA.bar.x1).toBeGreaterThanOrEqual(40)
+    expect(BAR_CLEAR.y1 - ARENA.bar.y1).toBeGreaterThanOrEqual(40)
+    // The word stands over the bar: clear up to the top of the picture.
+    expect(BAR_CLEAR.y0).toBe(0)
+    expect(BAR_SINK).toBeGreaterThan(BAR_CLEAR.soft)
+    // A column of smoke keeps the same room, and its room round the arrow.
+    expect(FIRE.columns.bar[0]).toBeGreaterThanOrEqual(40)
+    expect(FIRE.columns.arrow).toBeGreaterThan(0)
+  })
+})

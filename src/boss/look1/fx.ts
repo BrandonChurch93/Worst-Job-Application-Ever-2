@@ -6,6 +6,10 @@ import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
 import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
 import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
+import { BRACE, recoilAt } from '../film/act'
+import { SLAM } from '../film/breaks'
+import { CUE, filmFrameNow } from '../film/cues'
+import { roomLightNow } from '../../arena/roomlight'
 
 // Everything round the body: the broken socket, the cracks where he lands, chunks, dust and smoke, bullets, flashes, the beam.
 // All of it is a pure function of the view and the seed: a puff's age is read from the view's own clocks, never kept.
@@ -21,9 +25,13 @@ export interface Fx {
 
 const ORANGE: [number, number, number] = [1, 0.42, 0.1]
 const HOT: [number, number, number] = [1, 0.82, 0.55]
+const FILM_HURT = { size: 16, frames: 3, strong: 2, fps: 30 } as const
+const FILM_BLOW = { slam: 1, down: 1.5, life: 1.2, dust: 22, speed: 520, size: 96, from: 130, sparks: 30, fly: 760 } as const
+const FILM_LIT = { core: { z: 52, colour: [1, 0.46, 0.12] as [number, number, number], power: [0.9, 2.2], reach: 520 } } as const
 const DUST: [number, number, number] = [0.42, 0.4, 0.37]
 const SMOKE: [number, number, number] = [0.018, 0.018, 0.02]
 const STEAM: [number, number, number] = [0.56, 0.57, 0.59]
+const DUSK = [0.38, 0.2, 0.1] as const
 const SHADE: [number, number, number] = [0.05, 0.048, 0.045]
 const SOOT: [number, number, number] = [0.006, 0.006, 0.006]
 
@@ -227,14 +235,17 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   marks.mesh.userData.endsAtSlab = true
   const lit = (c: [number, number, number], k: number): [number, number, number] => [Math.min(1, c[0] * k + 0.003), Math.min(1, c[1] * k + 0.003), Math.min(1, c[2] * k + 0.003)]
   // Each puff is laid twice, a darker underside and a lighter top pushed toward the light, and throws a faint shade on the ground: that is all its volume.
+  let dusk = 0
+  const dusky = (c: [number, number, number]): [number, number, number] => [c[0] * (1 - (1 - DUSK[0]) * dusk), c[1] * (1 - (1 - DUSK[1]) * dusk), c[2] * (1 - (1 - DUSK[2]) * dusk)]
   const smoke = {
     add(x: number, y: number, z: number, w: number, h: number, turn: number, colour: [number, number, number], a: number): void {
       if (a <= 0.003) return
       if (z > 6) shade.add(x + z * 0.32, y - z * 0.42, 1.2, w * 1.15, h * 1.15, turn, SHADE, a * 0.3)
-      soft.add(x + w * 0.05, y - h * 0.05, z, w, h, turn, lit(colour, 0.55), a)
-      soft.add(x - w * 0.07, y + h * 0.07, z + 0.4, w * 0.8, h * 0.8, turn + 1.7, lit(colour, 1.5), a * 0.85)
+      const tone = dusk > 0 ? dusky(colour) : colour
+      soft.add(x + w * 0.05, y - h * 0.05, z, w, h, turn, lit(tone, 0.55), a)
+      soft.add(x - w * 0.07, y + h * 0.07, z + 0.4, w * 0.8, h * 0.8, turn + 1.7, lit(tone, 1.5), a * 0.85)
     },
-    begin: (): void => { soft.begin(); shade.begin() }, end: (): void => { soft.end(); shade.end() }, dispose: (): void => { soft.dispose(); shade.dispose() }, mesh: soft.mesh
+    begin: (): void => { dusk = filmFrameNow() === null ? 0 : roomLightNow(); soft.begin(); shade.begin() }, end: (): void => { soft.end(); shade.end() }, dispose: (): void => { soft.dispose(); shade.dispose() }, mesh: soft.mesh
   }
   const glow = new Sprites(160, tex.blob, true, 50)
   const rings = new Sprites(24, tex.ring, true, 51)
@@ -372,6 +383,10 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         m.scale.setScalar((f >= 1 ? 1 - 0.6 * leg.lift * 2 : 0.4 + 0.6 * outCubic(lin(f, at, at + 0.03))) * (CRACKS.least + (CRACKS.most - CRACKS.least) * rnd(i, 140)) * (1 - 0.8 * smooth(lin(p.gone, CRACKS.gone[0], CRACKS.gone[1]))))
       })
     }
+    const filmed = filmFrameNow()
+    const penned = filmed === null
+    socketCracks.visible = penned
+    if (!penned) { landCracks.visible = false; for (const m of footCracks) m.visible = false }
     if (p.shown && f > 0) {
       const launch = tf - FORM.launch * TIMES.form
       const land = tf - FORM.land * TIMES.form
@@ -472,7 +487,25 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
     }
 
     // The big cannon: the charge, the line, the beam, the heat after.
-    const big = b.big
+    const acted = filmFrameNow() !== null && (filmFrameNow() ?? 0) >= CUE.STRAFE
+    const big = acted ? null : b.big
+    const ff = filmFrameNow()
+    if (ff !== null && ff >= CUE.FORMED && ff < CUE.DOWN) {
+      const L = FILM_LIT
+      lamp(p.x, p.y, L.core.z, L.core.colour, L.core.power[ff >= CUE.STAGE2 ? 1 : 0], L.core.reach)
+    }
+    const golden = ff === null ? 0 : recoilAt(ff)
+    if (golden > 0) {
+      const far = Math.hypot(view.arrow.x - 960 - p.x, 540 - view.arrow.y - p.y) || 1
+      lamp(p.x + ((view.arrow.x - 960 - p.x) / far) * BRACE.near, p.y + ((540 - view.arrow.y - p.y) / far) * BRACE.near, BRACE.high, BRACE.gold, BRACE.lamp * golden, BRACE.reach)
+    }
+    if (ff !== null) for (const blow of [{ at: CUE.SLAM + SLAM.rear, k: FILM_BLOW.slam }, { at: CUE.DOWN, k: FILM_BLOW.down }]) {
+      const age = (ff - blow.at) / FILM_HURT.fps
+      if (age < 0 || age > FILM_BLOW.life) continue
+      burst(p.x, p.y, 10, age, Math.round(FILM_BLOW.dust * blow.k), 9300 + blow.at, FILM_BLOW.speed * blow.k, FILM_BLOW.size, FILM_BLOW.life, DUST, 0.6, FILM_BLOW.from, 0.5)
+      sparks(p.x, p.y, 24, age, Math.round(FILM_BLOW.sparks * blow.k), 9400 + blow.at, FILM_BLOW.fly * blow.k, 0.7, HOT, 2.4)
+    }
+    const bare = acted && (filmFrameNow() ?? 0) >= CUE.STAGE2
     if (big && p.shown && beaten <= 0) {
       const m = bigMuzzleOf(view)
       const mx = m.x - 960
@@ -528,7 +561,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
 
     // The shield glanced, a hit taken, a heal, the open flank.
     if (p.shown && f >= 1) {
-      if (p.shield.flash > 0 && p.shield.broken <= 0) {
+      if (p.shield.flash > 0 && p.shield.broken <= 0 && !bare) {
         for (let k = -3; k <= 3; k++) {
           const a = (k / 3) * 0.37
           const [x, y] = fromBody(p, Math.cos(a) * (SHIELD.r - 12) - (SHIELD.r - SHIELD.mid), Math.sin(a) * (SHIELD.r - 12))
@@ -540,12 +573,13 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       if (p.hurt > 0 && b.hitAt !== null) {
         const age = now - b.hitAt
         const [x, y] = fromBody(p, HATCH.cx - 20, 0)
-        flash(x, y, 70, 150 * p.hurt + 30, HOT, 2.6 * p.hurt)
+        if (!acted) flash(x, y, 70, 150 * p.hurt + 30, HOT, 2.6 * p.hurt)
+        else if (age * FILM_HURT.fps < FILM_HURT.frames) flash(x, y, 70, FILM_HURT.size, [1, 1, 1], FILM_HURT.strong)
         sparks(x, y, 66, age, 16, 700 + Math.floor(b.hitAt * 60), 420, 0.35, HOT, 2.4)
         burst(x, y, 60, age, 6, 720, 80, 30, 0.35, SMOKE, 0.5)
         lamp(x, y, 70, [1, 0.6, 0.3], 0.9 * p.hurt, 220)
       }
-      if (p.heal > 0 && b.healedAt !== null) {
+      if (p.heal > 0 && b.healedAt !== null && !bare) {
         const u = clamp01((now - b.healedAt) / TIMES.heal)
         const s = 120 + 330 * outCubic(u)
         rings.add(p.x, p.y, 76, s, s, 0, [0.35, 1, 0.75], 1.3 * (1 - u))
@@ -557,7 +591,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         }
         lamp(p.x, p.y, 110, [0.35, 1, 0.75], 0.5 * p.heal, 240)
       }
-      if (b.weak && b.weak.shownAt !== null && beaten <= 0) {
+      if (b.weak && b.weak.shownAt !== null && beaten <= 0 && (filmed === null || filmed < CUE.FALL)) {
         const wx2 = b.weak.x - 960
         const wy2 = 540 - b.weak.y
         const age = now - b.weak.shownAt
@@ -871,7 +905,10 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       const x = h.x - 960
       const y = 540 - h.y
       const id = 1000 + h.id * 13
-      if (h.kind === 'glance') {
+      if (h.kind === 'glance' && bare) {
+        if (age * FILM_HURT.fps < FILM_HURT.frames) flash(x, y, 64, FILM_HURT.size, [1, 1, 1], FILM_HURT.strong)
+        sparks(x, y, 62, age, 8, id, 360, 0.25, HOT, 2)
+      } else if (h.kind === 'glance') {
         const k = kick(age, 0.22)
         flash(x, y, 64, 60 * k + 14, [0.7, 1, 0.9], 2 * k)
         sparks(x, y, 62, age, 8, id, 360, 0.25, [0.8, 1, 0.92], 2)

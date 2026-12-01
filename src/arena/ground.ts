@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { materials } from '../shell/materials'
 import { merge, outlineOf, profile, sweep, translate, type ProfilePoint } from '../shell/solids'
 import { crackHalf, crackTime, rnd, seamLight, seamOpen } from './change'
+import type { SlabParts } from './lava/bodies'
 import { ARENA, PAGE, SEAMS, SLABS, inset, type Pt, type Slab } from './layout'
 import { SCORCH } from './scorch'
 import { PART, whole, type Steps } from '../boss/slices'
@@ -234,19 +235,26 @@ const WALL_SPLIT = 0.7
 // How far the ceramic runs on past the edge of the page, px: more than the hardest knock of the shake and its roll.
 const APRON = 72
 
-function* slabsSteps(): Steps<{ tops: THREE.BufferGeometry; walls: THREE.BufferGeometry; bed: THREE.BufferGeometry }> {
+// `ranges`: where each slab's vertices lie in the tops and in the walls, and the apron's in the tops; `feet`: the foot of
+// each slab's seam wall. The film reads them to draw every slab as a body of its own.
+interface SlabRanges { tops: [number, number][]; sides: [number, number][]; apron: [number, number]; feet: Pt[][] }
+
+function* slabsSteps(): Steps<{ tops: THREE.BufferGeometry; walls: THREE.BufferGeometry; bed: THREE.BufferGeometry; ranges: SlabRanges }> {
   const tops = fresh()
   const walls = fresh()
   const bed = fresh()
   const half = ARENA.seamHalf
   // The picture looks a little from below and from the right: what lies deep is seen further down the screen and to the right, so the wall under the upper left lip shows and the bed glows along the lower right lip.
   const deep = -ARENA.seamDepth, sunk = ARENA.lean * deep, sunkX = ARENA.leanX * deep
+  const ranges: SlabRanges = { tops: [], sides: [], apron: [0, 0], feet: [] }
   for (const slab of SLABS) {
+    const topFrom = tops.pos.length / 3, sideFrom = walls.pos.length / 3
     const top = inset(slab, half + ARENA.chamfer)
     yield
     const lip = inset(slab, half + 0.6)
     yield
     const foot = inset(slab, BED_INSET)
+    ranges.feet.push(foot)
     yield
     const mid = slab.outline
     const contour = top.map((p) => new THREE.Vector2(wx(p.x), wy(p.y)))
@@ -278,8 +286,11 @@ function* slabsSteps(): Steps<{ tops: THREE.BufferGeometry; walls: THREE.BufferG
       tri(bed, f0, f1, m1, [0, 0, 1], [WALL_FOOT, WALL_FOOT, BED])
       tri(bed, f0, m1, m0, [0, 0, 1], [WALL_FOOT, BED, BED])
     }
+    ranges.tops.push([topFrom, tops.pos.length / 3])
+    ranges.sides.push([sideFrom, walls.pos.length / 3])
     yield
   }
+  const apronFrom = tops.pos.length / 3
   // An apron of the same ceramic round the page, off screen at rest: when the fight shakes the arena, the edge of the page never comes into the picture.
   {
     const w = PAGE.w / 2, h = PAGE.h / 2, o = APRON
@@ -289,6 +300,7 @@ function* slabsSteps(): Steps<{ tops: THREE.BufferGeometry; walls: THREE.BufferG
       tri(tops, [x0, y0, 0], [x1, y1, 0], [x0, y1, 0], [0, 0, 1])
     }
   }
+  ranges.apron = [apronFrom, tops.pos.length / 3]
   // Under every joint of three seams, where no slab's bed reaches: a patch of the same light.
   const z = deep - 0.5, r = 30
   const seen = new Set<string>()
@@ -303,7 +315,7 @@ function* slabsSteps(): Steps<{ tops: THREE.BufferGeometry; walls: THREE.BufferG
       tri(bed, a, c, d, [0, 0, 1], [BED, BED, BED])
     }
   }
-  return { tops: geometryOf(tops), walls: geometryOf(walls, true), bed: geometryOf(bed, true) }
+  return { tops: geometryOf(tops), walls: geometryOf(walls, true), bed: geometryOf(bed, true), ranges }
 }
 
 // The socket the Submit button broke out of: a ribbed collar, dark walls, a black floor.
@@ -368,7 +380,7 @@ function slotCracks(seed: number): { geometry: THREE.BufferGeometry; grow: Float
   return { geometry: geometryOf(b), grow: new Float32Array(grow) }
 }
 
-export interface Ground { object: THREE.Group; wounds: Wounds; pose(time: number): void; dispose(): void }
+export interface Ground { object: THREE.Group; wounds: Wounds; slabs: SlabParts; pose(time: number): void; dispose(): void }
 
 export function* groundSteps(seed: number): Steps<Ground> {
   const m = materials()
@@ -549,8 +561,12 @@ export function* groundSteps(seed: number): Steps<Ground> {
   }
   void lidsDone
 
+  // For the film: the slabs as bodies. The socket and its hair cracks are set into the bottom slab and ride it.
+  const bottom = SLABS.findIndex((x) => x.id === 'bottom')
+  const slabs: SlabParts = { top, walls, tops: s.ranges.tops, sides: s.ranges.sides, apron: s.ranges.apron, feet: s.ranges.feet, riders: [collar, pit, hair].map((object) => ({ slab: bottom, object })) }
+
   return {
-    object: root, wounds, pose,
+    object: root, wounds, slabs, pose,
     dispose(): void {
       for (const g of [s.tops, s.walls, s.bed, sl.collar, sl.pit, lidGeo, crackGeo, sc.geometry]) g.dispose()
       for (const x of [topStuff, wallStuff, collarStuff, pitStuff, crackStuff]) x.dispose()

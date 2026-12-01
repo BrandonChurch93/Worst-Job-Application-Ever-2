@@ -1,5 +1,7 @@
 import type { BossView, ViewPoint } from '../view'
 import { hash01 } from '../../core/random'
+import { CUE, filmFrameNow } from '../film/cues'
+import { BARREL } from '../film/breaks'
 import { BTN, CANNON, FEET, GUN, HATCH, HIPS, HULL, LEG, PAGE_BTN, SHIELD } from './numbers'
 
 // The pose of every part as plain numbers, a pure function of the view and a seed. No three.js here, so the tests read it in Node.
@@ -200,23 +202,27 @@ export function footAt(i: number, x: number, y: number, yaw: number, o: LookOpti
 }
 
 // Two links from the hip to the ankle. The knee is found in the upright plane through both and then leaned to one side about the line between them, so the leg reads bent from above.
-function legIk(hip: [number, number, number], foot: [number, number, number], lean: number): { knee: [number, number, number]; yaw: number; up: number; yaw2: number; down: number } {
+export function spearEnd(knee: readonly number[], foot: readonly number[], B: number, reach: number): { foot: [number, number, number]; tip: [number, number, number] } {
+  const d = [foot[0]! - knee[0]!, foot[1]! - knee[1]!, foot[2]! + LEG.ankle - knee[2]!], n = Math.hypot(d[0]!, d[1]!, d[2]!) || 1
+  return { foot: [knee[0]! + (d[0]! / n) * B, knee[1]! + (d[1]! / n) * B, knee[2]! + (d[2]! / n) * B - LEG.ankle], tip: [knee[0]! + (d[0]! / n) * (B + reach), knee[1]! + (d[1]! / n) * (B + reach), knee[2]! + (d[2]! / n) * (B + reach)] }
+}
+export function legIk(hip: [number, number, number], foot: [number, number, number], lean: number, A: number = LEG.a, B: number = LEG.b): { knee: [number, number, number]; yaw: number; up: number; yaw2: number; down: number } {
   const ankle: [number, number, number] = [foot[0], foot[1], foot[2] + LEG.ankle]
   const dx = ankle[0] - hip[0]
   const dy = ankle[1] - hip[1]
   const dz = ankle[2] - hip[2]
   const d = Math.max(1, Math.hypot(dx, dy))
   const full = Math.max(1, Math.hypot(d, dz))
-  const D = Math.min(LEG.a + LEG.b - 2, Math.max(Math.abs(LEG.a - LEG.b) + 2, full))
+  const D = Math.min(A + B - 2, Math.max(Math.abs(A - B) + 2, full))
   const ax: [number, number, number] = [dx / full, dy / full, dz / full]
-  const inner = Math.acos(Math.min(1, Math.max(-1, (LEG.a * LEG.a + D * D - LEG.b * LEG.b) / (2 * LEG.a * D))))
+  const inner = Math.acos(Math.min(1, Math.max(-1, (A * A + D * D - B * B) / (2 * A * D))))
   // The upright direction square to the line, and the level one square to both.
   const hx = dx / d
   const hy = dy / d
   const up0: [number, number, number] = [-hx * ax[2], -hy * ax[2], d / full]
   const side: [number, number, number] = [ax[1] * up0[2] - ax[2] * up0[1], ax[2] * up0[0] - ax[0] * up0[2], ax[0] * up0[1] - ax[1] * up0[0]]
-  const along = LEG.a * Math.cos(inner)
-  const off = LEG.a * Math.sin(inner)
+  const along = A * Math.cos(inner)
+  const off = A * Math.sin(inner)
   const c = Math.cos(lean)
   const sn = Math.sin(lean)
   const knee: [number, number, number] = [
@@ -238,7 +244,8 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
   const t = clamp01(b.turret)
   const beaten = clamp01(b.beaten)
   // Beaten, he is thrown to where the button will lie and skids to rest there, turned level: the blast is aimed there.
-  const slide = outCubic(lin(beaten, LEFT.slide[0], LEFT.slide[1]))
+  const film = filmFrameNow()
+  const slide = film !== null ? outCubic(lin(film, CUE.FALL, CUE.DOWN)) : outCubic(lin(beaten, LEFT.slide[0], LEFT.slide[1]))
   const turn = Math.atan2(Math.sin(Math.PI - b.heading), Math.cos(Math.PI - b.heading))
   const yaw = -b.heading - turn * slide
   const wx = mix(b.x, LEFT.x, slide) - 960
@@ -379,12 +386,12 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
     }
   }) as [GunPose, GunPose]
 
-  const off = lin(beaten, FALL.off[0], FALL.off[1])
+  const off = film !== null ? lin(film, BARREL.shearAt, BARREL.shearAt + BARREL.blend) : lin(beaten, FALL.off[0], FALL.off[1])
   const cannon = {
-    show: t > TURRET.rise[0] && off < 1, x: mix(CANNON.bayX, CANNON.pivotX, smooth(sw)), z: cannonZ, elev, yaw: 0,
+    show: t > TURRET.rise[0] && (film !== null || off < 1), x: mix(CANNON.bayX, CANNON.pivotX, smooth(sw)), z: cannonZ, elev, yaw: 0,
     ribs: -225 * (1 - prog(t, 0.44, 0.6)), sleeve: -295 * (1 - prog(t, 0.5, 0.68)), barrel: -640 * (1 - (t >= 1 ? 1 : outBack(lin(t, 0.6, 0.92), 1.2))) - 46 * blast - 20 * charge,
     window: 0.2 + 1.15 * glowUp + 2.2 * charge + (beamOn ? 5 : 0) + 1.5 * kick(blastAge, TIMES.after), bore: 0.05 + 1.2 * kick(lockAge, 0.4) + 0.5 * glowUp + 7 * charge * charge + (beamOn ? 14 : 0),
-    slits: 0.2 + 1.3 * prog(t, 0.92, 1) + 2 * charge, heat: clamp01(kick(blastAge, TIMES.after) * 1.4), off
+    slits: 0.2 + 1.3 * prog(t, 0.92, 1) + 2 * charge, heat: clamp01(kick(blastAge, TIMES.after) * 1.4), off: film !== null ? 0 : off
   }
 
   const cw = Math.cos(yaw)
@@ -397,7 +404,7 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
   }
 
   return {
-    x: wx, y: wy, shown: f > 0 || view.phase !== 'form', body, hull,
+    x: wx, y: wy, shown: f > 0 || view.phase !== 'form' || filmFrameNow() !== null, body, hull,
     button: { z: buttonZ, sx: sx * (1 - PRESS.squash * fist), sy: sy * (1 - PRESS.squash * fist), jx, jy, glow: bump(f, 0, FORM.launch + 0.02) },
     wings: [wingA, wingB],
     hatch: { x: HATCH.cx - HATCH.slide * hatchOpen, z: HATCH.top + 7 * bump(t, TURRET.hatch[0], TURRET.hatch[0] + 0.06) + (hatchOpen > 0 ? 3 * hatchOpen : 0), seam: 1.4 + 3 * bump(t, 0, 0.2) + 0.6 * Math.sin(now * 3) * 0.3, gone: off },
@@ -432,7 +439,9 @@ export function weakOf(view: BossView): { x: number; y: number } {
   return { x: b.x + Math.cos(b.heading) * back, y: b.y + Math.sin(b.heading) * back }
 }
 
-export const wordAt = (view: BossView, o: LookOptions = DEFAULTS): Pose['word'] => poseOf(view, o).word
+export const RISEN = { from: 70 } as const
+export const wordOwn = (): boolean => filmFrameNow() !== null
+export const wordAt = (view: BossView, o: LookOptions = DEFAULTS): Pose['word'] => { const w = poseOf(view, o).word; return wordOwn() ? { ...w, show: false } : w }
 
 // His size in the fight, page px, measured in the targets and scaled.
 export const SIZE = {
