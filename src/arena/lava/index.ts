@@ -11,7 +11,7 @@ import { POWER_AURA, POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/
 import { beamEnd, furrow, furrowScorch, joined, type Rut } from '../wounds/furrow'
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
-import { KEEP, nearStand } from '../clear'
+import { KEEP, WORDS, nearStand, wordsBox } from '../clear'
 import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
 import { slabAt, slabCarry } from './slabs'
@@ -692,7 +692,12 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           float open_ = 1.0 - step( 0.5, uSunk );
           charred *= 1.0 - ${LAVA_DAY.lipSoot.toFixed(2)} * uDay * open_;
           float glowDay = ${LAVA_DAY.edgeGlow.toFixed(2)} * exp( -away / ${LAVA_DAY.edgeReach.toFixed(1)} ) * smoothstep( 0.2, 0.8, dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) ) * 0.5 + 0.5 ) * uDay * uLava * open_ * ( 1.0 - uRound ) * ( 1.0 - vRaised ) * keep;
-          charred = max( charred, ${LAVA_DAY.stain.toFixed(2)} * uDay * smoothstep( 0.0, 10.0, wet - d ) * ( 0.4 + 0.6 * lobe ) * keep );
+          // The stain is a rim beside the channel or the pool that fades out over the floor, not a grey laid over the whole slab the flood stood on:
+          // the floor outside the cut is pale as on the approved picture (the Builder, 4:50 PM MT).
+          // No stain round the words over the button (the Builder, 5:41 PM MT: nothing lies across them, dark or pale).
+          vec2 offW = max( vec2( ${wx(wordsBox().x0).toFixed(1)}, ${wy(wordsBox().y1).toFixed(1)} ) - vAt, vAt - vec2( ${wx(wordsBox().x1).toFixed(1)}, ${wy(wordsBox().y0).toFixed(1)} ) );
+          float clearW = smoothstep( ${WORDS.off.toFixed(1)}, ${(WORDS.off + WORDS.soft).toFixed(1)}, length( max( offW, 0.0 ) ) );
+          charred = max( charred, ${LAVA_DAY.stain.toFixed(2)} * uDay * smoothstep( 0.0, 10.0, wet - d ) * ( 0.4 + 0.6 * lobe ) * keep * clearW * exp( - max( away, 0.0 ) / ${LAVA_DAY.stainReach.toFixed(1)} ) );
           gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow + vec3( 1.0, 0.34, 0.035 ) * glowDay, charred );
           if ( gl_FragColor.a + glow + glowDay < 0.004 ) discard;
           return;

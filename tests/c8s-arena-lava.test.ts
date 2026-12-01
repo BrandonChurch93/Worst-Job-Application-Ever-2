@@ -9,7 +9,9 @@ import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
 import { finishBeamAt } from '../src/boss/film/beam'
 import { LAVA_DAY, flareUniforms, lavaCutAt, lavaCutK, lavaCutLine, lavaDay } from '../src/arena/lava/under'
 import { ROOM_CLEARS, roomDay } from '../src/arena/roomlight'
-import { KEEP, nearStand } from '../src/arena/clear'
+import { KEEP, WORDS, nearStand, offWords, wordsBox } from '../src/arena/clear'
+import { SCORCH } from '../src/arena/scorch'
+import { LAST } from '../src/boss/tune'
 import { shockAt } from '../src/boss/film/act'
 import { FIRE } from '../src/arena/lava/fire'
 import * as THREE from 'three'
@@ -560,6 +562,20 @@ describe('the day comes back after the blast', () => {
     expect(LAVA_DAY.pits).toBeLessThanOrEqual(0.4)
     // What drawn-back lava leaves where it lay is a faint stain, not a dark field.
     expect(LAVA_DAY.stain).toBeLessThanOrEqual(0.15)
+    // And it is a rim beside the channel or the pool that fades out over the floor, not a grey over the whole slab the flood stood on.
+    expect(LAVA_DAY.stainReach).toBeLessThanOrEqual(60)
+    // Nothing of it lies across the words over the button (the Builder, 5:41 PM MT): my box of the words holds the box the fight keeps
+    // clear for them, it sits where the page sets the words, and the stain is off for 20 px or more round it.
+    const wb = wordsBox()
+    expect((wb.x0 + wb.x1) / 2).toBe(KEEP.button.x)
+    expect((wb.y0 + wb.y1) / 2).toBe(KEEP.button.y + LAST.words)
+    expect(wb.x0).toBeLessThanOrEqual(KEEP.button.x + SCORCH.words.x0)
+    expect(wb.x1).toBeGreaterThanOrEqual(KEEP.button.x + SCORCH.words.x1)
+    expect(wb.y0).toBeLessThanOrEqual(KEEP.button.y + SCORCH.words.y0)
+    expect(wb.y1).toBeGreaterThanOrEqual(KEEP.button.y + SCORCH.words.y1)
+    expect(offWords(KEEP.button.x, KEEP.button.y + LAST.words)).toBe(0)
+    expect(offWords(wb.x1 + 30, wb.y0)).toBeCloseTo(30, 6)
+    expect(WORDS.off).toBeGreaterThanOrEqual(20)
     // The lying lava's own stuff takes the day: its light on the floor dies with it and its spill draws back to its channel.
     const lava = makeLava(7)
     const texts: string[] = []
@@ -576,6 +592,9 @@ describe('the day comes back after the blast', () => {
       expect(t).toContain('rimDay * exp(')
       expect(t).toContain(`charred *= 1.0 - ${LAVA_DAY.lipSoot.toFixed(2)} * uDay * open_`)
       expect(t).toContain('* glowDay, charred )')
+      expect(t).toContain(`float clearW = smoothstep( ${WORDS.off.toFixed(1)}, ${(WORDS.off + WORDS.soft).toFixed(1)}, length( max( offW, 0.0 ) ) )`)
+      expect(t).toContain(`* keep * clearW * exp( - max( away, 0.0 ) / ${LAVA_DAY.stainReach.toFixed(1)} ) )`)
+      expect(t).toContain(`vec2( ${(wb.x0 - 960).toFixed(1)}, ${(540 - wb.y1).toFixed(1)} ) - vAt, vAt - vec2( ${(wb.x1 - 960).toFixed(1)}, ${(540 - wb.y0).toFixed(1)} )`)
       expect(t).toContain(`float lowDay = dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) )`)
       // Through a pool the channel is whole from lip to lip by day, not a see-through ribbon over the crust; and the joint's edge is soft.
       expect(t).toContain('smoothstep( mix( 2.0, 0.0, uDay ), mix( 8.0, 1.5, uDay ), inside )')
