@@ -25,7 +25,7 @@ import { finishBeamAt } from '../../boss/film/beam'
 import { FURROW, frontAt, tornAt, beamEnd, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut } from './furrow'
 import { ARROW, arrowHalts, blownOut, byFinish, nearArrow } from './arrow'
 import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFront, slamHalt, slamNear, slamPlates, gapUnder, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
-import { beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
+import { BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
 export interface FilmWounds { object: THREE.Group; pose(view: BossView, upright?: number, light?: (e: Emitter) => void): void; dispose(): void }
 
@@ -393,12 +393,15 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       })
     }
     // Black lips on both sides of the cut, thinning to soot.
+    const underAll = furrowUnder(), buttonD = underAll.length ? (underAll[0]!.d + underAll[underAll.length - 1]!.d) / 2 : 0
     for (const side of [-1, 1]) {
       let last: number[] | null = null
       all.forEach(({ s, n }, m) => {
         const wob = 1 + 0.14 * Math.sin(n * 0.7 + side) * Math.sin(n * 0.23 + 1)
-        const row = [S * 0.98 * lipOf(s, n, side), (S + 0.34) * lipOf(s, n, side) * wob, (S + 0.9) * wob].map((u, k) => marks.add(s.x + side * s.nx * s.half * u, s.y + side * s.ny * s.half * u, 0.3, { aCol: [...SOOT, [0.97, 0.86, 0][k]!], aLife: [s.born, -1, 0, 0] }))
-        if (last && joined(all[m - 1]!.s, s)) for (let k = 0; k < 2; k++) marks.quad(last[k]!, last[k + 1]!, row[k]!, row[k + 1]!)
+        // (The Builder, 6:45 PM MT: the scorched band round the channel, widest at the button, to a point at each end.) Two more rows where the band is wider than the soot lip: the band's dark body and its edge.
+        const tp = bandAt(s.d - buttonD), ragged = 1 + 0.22 * Math.sin(n * 0.47 + side * 2.1) * Math.sin(n * 0.19 + 0.6)
+        const row = [S * 0.98 * lipOf(s, n, side), (S + 0.34) * lipOf(s, n, side) * wob, (S + 0.9) * wob, (S + 0.9) * wob + (0.68 * BAND.more * tp * ragged) / s.half, (S + 0.9) * wob + (BAND.more * tp * ragged) / s.half].map((u, k) => marks.add(s.x + side * s.nx * s.half * u, s.y + side * s.ny * s.half * u, 0.3, { aCol: [...SOOT, [0.97, 0.86, 0.8 * Math.min(1, tp * 2.5), 0.7 * Math.min(1, tp * 2.5), 0][k]!], aLife: [s.born, -1, 0, 0] }))
+        if (last && joined(all[m - 1]!.s, s)) for (let k = 0; k < 4; k++) marks.quad(last[k]!, last[k + 1]!, row[k]!, row[k + 1]!)
         last = row
       })
     }
