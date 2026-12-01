@@ -6,6 +6,8 @@ import { OUTLINE, OUTLINE_BOX, UNIT, restLook, type BodyModel } from '../contrac
 import { makeBody } from '../model/body'
 import { wornBody } from '../act/pain'
 import { FLAME, makeFlame } from './flame'
+import { makeOrb } from './orb'
+import { makeLimbLight } from './edge'
 import { look as picture } from '../../post/look'
 import { STAND, jawOf, tilt, type StandPose } from './rig'
 import { CAMERA } from '../../boss/tune'
@@ -310,6 +312,12 @@ export function makeStand(): Stand {
 
   const flame = makeFlame()
   object.add(flame.object)
+  const orb = makeOrb()
+  plane.add(orb.object)
+  const limbLight = makeLimbLight()
+  limbLight.lit(rubber)
+  for (const m of arms.root.children as THREE.Mesh[]) if (m.isMesh) limbLight.on(m.geometry, 1)
+  for (const m of [hose, shoes]) limbLight.on(m.geometry, 0)
   const shades: { of: THREE.Mesh; twin: THREE.Mesh; stuff: THREE.ShaderMaterial; small: boolean }[] = []
   const shadeBase = shadeStuff()
   const shadow = new THREE.Group()
@@ -543,6 +551,8 @@ export function makeStand(): Stand {
         put(h[0] + (heart.x - h[0]) * 0.4, h[1] + (heart.y - h[1]) * 0.4, h[2] + (heart.z - h[2]) * 0.4)
       }
     }
+    orb.apply(p.orb, time)
+    limbLight.apply(p.arms, orb.held())
     flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p)), heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))], licks)
     layShadow(shade * Math.min(1, p.rise * 2.5), fall)
   }
@@ -567,7 +577,9 @@ export function makeStand(): Stand {
     if (arms.root.visible) {
       for (let i = 0; i < 2; i++) {
         const s = STAND.shoulders[i]!
-        onBody(s[0], s[1] + STAND.tuck * Math.min(1, Math.max(0, p.tuck ?? 0)), from[i]!)
+        const r = p.roots?.[i] ?? s
+        const k = p.roots ? Math.min(1, Math.max(0, p.behind ?? 0)) : 0
+        onBody(s[0] + (r[0] - s[0]) * k, s[1] + (r[1] - s[1]) * k + STAND.tuck * Math.min(1, Math.max(0, p.tuck ?? 0)), from[i]!)
         const h = p.hands[i]!
         to[i]!.set(h[0], h[1], h[2])
       }
@@ -588,10 +600,12 @@ export function makeStand(): Stand {
       arms.grown = p.arms
       arms.each = p.each ? [Math.max(0.03, p.each[0]), Math.max(0.03, p.each[1])] : null
       arms.bulk = 1 + (STAND.bulk - 1) * Math.min(1, p.legs)
-      arms.glove = 1 + (STAND.glove - 1) * Math.min(1, p.legs)
+      arms.glove = (1 + (STAND.glove - 1) * Math.min(1, p.legs)) * (p.glove ?? 1)
+      arms.behind = p.behind ?? 0
+      arms.slim = p.slim ?? 1
+      arms.bend = p.bend ?? null
       arms.clench = Math.min(1, p.legs)
       arms.taut = p.taut ?? 0
-      arms.bend = p.bend ?? null
       arms.over = 2 * Math.max(from[0]!.z, from[1]!.z)
       look.arms.grip = [p.grip[0], p.grip[1]]
       look.arms.strain = p.strain
@@ -725,6 +739,7 @@ export function makeStand(): Stand {
       veilMat.dispose()
       for (const s of shades) s.stuff.dispose()
       flame.dispose()
+      orb.dispose()
     }
   }
 }

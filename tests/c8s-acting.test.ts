@@ -11,6 +11,8 @@ import { FILM_CHARGE, floorHigh, powerFoot, powerHigh, RIDE, SCALE } from '../sr
 import { slabCarry } from '../src/arena/lava/slabs'
 import { setWalkBed, walkSink, WALK_BED } from '../src/boss/finish/bed'
 import { POSES, STAND, feetFor, mixPose } from '../src/cursor/stand/rig'
+import { ORB } from '../src/cursor/stand/orb'
+import { edgeLight, LIMB_LIGHT } from '../src/cursor/stand/edge'
 import { CUE as CUES, SAID, SCENE } from '../src/boss/film/cues'
 import { lookOf } from '../src/cursor/look'
 
@@ -336,23 +338,75 @@ describe('the arrow in the film\'s fight: three hits, each a function of the sec
     expect(figure).toContain('v.twin.visible = veil > 0.004')
   })
 
-  it('holds a taller charge pose for the film lens only, not in force until it is ruled on', () => {
-    expect(FILM_CHARGE.hip).toBeGreaterThan(STAND.hip)
-    expect(FILM_CHARGE.hip - FILM_CHARGE.gives - FILM_CHARGE.sinks).toBeGreaterThan(26)
-    expect(FILM_CHARGE.hands[1]).toBeLessThan(0)
+  it('holds the approved figure\'s charge for the film only: a lunge, the cup off the back edge, one hand over the ball and one under it', () => {
     const acting = fs.readFileSync('src/boss/finish/acting.ts', 'utf8')
     expect(acting).toContain('const filmed = FILM_CHARGE.on > 0 && filmFrameNow() !== null')
-    expect(FILM_CHARGE.on).toBe(0)
-    expect(acting).toContain(': [cup.hip[0], cup.hip[1] - 8 * sunk]')
-    expect(acting).toContain(': [[cup.feet[0][0] - 7 * sunk, 0], [cup.feet[1][0] + 6 * sunk, 0]]')
-    expect(acting).toContain('if (filmed) cup = {')
+    expect(acting).toContain('    cup.hip = [cup.hip[0], cup.hip[1] - 8 * sunk]\n')
+    expect(acting).toContain('    cup.feet = [[cup.feet[0][0] - 7 * sunk, 0], [cup.feet[1][0] + 6 * sunk, 0]]\n')
+    expect(acting).toContain('if (m.charge !== undefined && t >= m.charge && FILM_CHARGE.on > 0 && filmFrameNow() !== null) {')
+    expect(FILM_CHARGE.on).toBe(1)
+    expect(FILM_CHARGE.glove).toBe(0.6)
+    expect(FILM_CHARGE.slim).toBeLessThan(1)
+    expect(acting).toContain('glove: 1 - (1 - F.glove) * cupped, slim: 1 - (1 - F.slim) * cupped, ')
+    expect(FILM_CHARGE.feet[1] - FILM_CHARGE.feet[0]).toBeGreaterThan(60)
+    expect(FILM_CHARGE.cup[0]).toBeLessThan(FILM_CHARGE.feet[0])
+    expect(FILM_CHARGE.apart).toBeGreaterThan(FILM_CHARGE.orb[1])
+    expect(FILM_CHARGE.bend[0][1]).toBeGreaterThan(0)
+    expect(FILM_CHARGE.bend[1][1]).toBeLessThan(0)
+    for (const p of Object.values(POSES)) for (const k of ['glove', 'slim', 'behind', 'roots', 'apart', 'orb'] as const) expect(p[k]).toBeUndefined()
+    const mixed = mixPose(POSES.charge0, POSES.fire, 0.5)
+    expect(mixed.apart).toBeUndefined()
+    expect(mixed.orb).toBeUndefined()
+    expect(mixPose(POSES.charge0, { ...POSES.charge0, apart: 12 }, 0.5).apart).toBe(6)
+    const arms = fs.readFileSync('src/cursor/act/arms.ts', 'utf8')
+    expect(arms).toContain('bend: readonly [number, number] | null = null, behind = 0, slim = 1): void {')
+    expect(arms).toContain('this.cross = across * (1 - grip * (1 - behind))')
+    expect(arms).toContain('if (behind > 0) {')
+  })
+
+  it('draws the film\'s held ball with the figure and leaves the ball of the site as it was', () => {
+    const acting = fs.readFileSync('src/boss/finish/acting.ts', 'utf8')
+    expect(acting).toContain('const site = sc * CHARGE.ball * (CHARGE.least + (1 - CHARGE.least) * share) * grown * pulse\n')
+    expect(acting).toContain('const size = filmed ? FILM_CHARGE.least + (site - FILM_CHARGE.least) * (fired >= 0 ? smooth(fired / lead) : 0) : site\n')
+    expect(acting).toContain('glow: clamp01(((filmed ? FILM_CHARGE.glow[0] : 0.35) + (filmed ? FILM_CHARGE.glow[1] - FILM_CHARGE.glow[0] : 0.65) * share) * grown) * hot }')
+    expect(FILM_CHARGE.least).toBeLessThan(1)
+    expect(FILM_CHARGE.orb[0]).toBeLessThan(FILM_CHARGE.orb[1])
+    expect(ORB.heart[1]).toBeGreaterThan(ORB.heart[0])
+    expect(ORB.rays[1]).toBeGreaterThan(ORB.rays[0])
+    expect(ORB.gold[0][2]).toBeLessThan(0.5)
+    expect(ORB.over).toBeGreaterThan(29)
+    const orb = fs.readFileSync('src/cursor/stand/orb.ts', 'utf8')
+    expect(orb).toContain('object.visible = orb !== undefined && orb.k > 0.01 && orb.r > 0.05')
+    const figure = fs.readFileSync('src/cursor/stand/figure.ts', 'utf8')
+    expect(figure).toContain('orb.apply(p.orb, time)')
+    expect(fs.readFileSync('src/boss/finish/fx.ts', 'utf8')).not.toContain('b.cage')
+  })
+
+  it('lights the gloves and arms from the sky and from the ball in the film only, never the legs or shoes, and not at all with no film frame', () => {
+    expect(edgeLight(null)).toBe(0)
+    expect(edgeLight(CUES.ROUND2)).toBe(0)
+    expect(edgeLight(CUES.ROUND2 - 1)).toBe(0)
+    expect(edgeLight(CUES.FIRE)).toBe(0)
+    expect(edgeLight(CUES.FIRE + 60)).toBe(0)
+    expect(edgeLight(CUES.STAGE2)).toBe(1)
+    expect(edgeLight(CUES.ARMS)).toBe(1)
+    expect(edgeLight(CUES.ROUND2 + LIMB_LIGHT.sky.eases / 2)).toBeCloseTo(0.5, 6)
+    const edge = fs.readFileSync('src/cursor/stand/edge.ts', 'utf8')
+    expect(edge).toContain('if ( vLit * ( uLitSky + uLitBallK ) > 0.0 ) {')
+    expect(edge).toContain('sky.value = S.k * edgeLight(filmFrameNow()) * Math.min(1, Math.max(0, seen)) * (1 - ballK.value)')
+    expect(LIMB_LIGHT.ball.most).toBeLessThan(1)
+    expect(edge).toContain('ballK.value = held ? Math.min(1, Math.max(0, held.k)) : 0')
+    expect(edge).not.toContain('diffuseColor')
+    const figure = fs.readFileSync('src/cursor/stand/figure.ts', 'utf8')
+    expect(figure).toContain('for (const m of [hose, shoes]) limbLight.on(m.geometry, 0)')
+    expect(figure).toContain('limbLight.apply(p.arms, orb.held())')
   })
 
   it('lets a pose set the way an elbow goes and bows as it always did where none does', () => {
     const arms = fs.readFileSync('src/cursor/act/arms.ts', 'utf8')
     expect(arms).toContain(': (px * axis[0] + py * axis[1]) * this.side * 0.857 + py * 0.514\n')
     expect(arms).toContain('const want = bend ? (')
-    expect(arms).toContain('arms.bend?.[i] ?? null)')
+    expect(arms).toContain('arms.bend?.[i] ?? null, ')
     expect(fs.readFileSync('src/cursor/stand/figure.ts', 'utf8')).toContain('arms.bend = p.bend ?? null')
     for (const p of Object.values(POSES)) expect(p.bend).toBeUndefined()
     expect(mixPose(POSES.ready, POSES.aim, 0.5).bend).toBeUndefined()
