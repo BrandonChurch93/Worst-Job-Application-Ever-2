@@ -12,10 +12,10 @@ import { beamEnd, furrow, furrowScorch, joined, type Rut } from '../wounds/furro
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
 import { KEEP, nearStand } from '../clear'
-import { roomDimNow, roomLightNow } from '../roomlight'
+import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
 import { slabAt, slabCarry } from './slabs'
-import { FLARE_GLSL, LAVA_DULL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDull, lavaFill, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
+import { FLARE_GLSL, LAVA_DAY, LAVA_DULL, UNDER, WOUND_LAMPS, flareUniforms, lavaBeamK, lavaBeamLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaDull, lavaFill, lavaShock, lavaShockBand, lavaSoot, lavaSurge, lavaUnder, setWaves, woundLamps } from './under'
 import { woundLights } from '../wounds/lights'
 import { BAR_KEEP, clearOfBar, keepButtonClear, type Kept } from './bar'
 
@@ -648,9 +648,15 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float full = smoothstep( 0.82, 1.0, uFill );
         float edge = half_ + full * ( 2.5 + vLava.w * uSpill * ( 0.16 + 0.84 * lobe ) + crinkle ) + vSunk * ( vLava.w + 150.0 ) * ( 0.55 + 0.45 * lobe ) * step( 0.5, uLava );
         edge = mix( edge, half_, vRaised );
+        // The day back (the Builder, 4:50 PM MT: the floor outside the cut pale as on the approved picture): what has spilt over the lips and
+        // what stands over a sunk slab draws back into its channel as the room clears, and leaves a faint stain where it lay.
+        float wet = edge;
+        edge = mix( edge, half_ + 2.5 * full * ( 1.0 - vRaised ), uDay * ( 1.0 - step( 0.5, uSunk ) ) );
         // A sunk pool has a broken lip and spills nothing.
         if ( uSunk > 0.0 ) edge = half_ * ( 1.0 + 0.44 * ( lavaFbm( vAt * 0.03 + 1.3 ) - 0.5 ) + 0.1 * ( lavaNoise( vAt * 0.16 ) - 0.5 ) );
         float inside = edge - d;
+        // The day back: a pool in its hole closes over and pales until only a faint stain of it is left on the pale floor.
+        float heals = 1.0 - ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk );
         // What the lava does to the floor beside it: it chars a rim and throws its light, more as the room darkens.
         if ( inside < 0.0 ) {
           if ( uPass > 0.5 ) discard;
@@ -665,9 +671,11 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
             glow = ( 0.1 * exp( -away / 12.0 ) + ( 0.1 * exp( -away / 60.0 ) + uJet * 0.3 * exp( -away / 85.0 ) ) * far * far ) * lit * ( 1.0 - 0.7 * uCool );
             charred = 0.7 * exp( -away / 4.0 ) + 0.4 * exp( -away / 16.0 ) * ( 0.4 + 0.6 * lobe );
           }
-          glow *= ( 1.0 - vRaised ) * keep;
+          // The day back: the lava throws no light on the floor beside it.
+          glow *= ( 1.0 - vRaised ) * keep * ( 1.0 - uDay );
           charred *= ( 1.0 - vRaised ) * keep;
-          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred );
+          charred = max( charred, ${LAVA_DAY.stain.toFixed(2)} * uDay * smoothstep( 0.0, 10.0, wet - d ) * ( 0.4 + 0.6 * lobe ) * keep );
+          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred * heals );
           if ( gl_FragColor.a + glow < 0.004 ) discard;
           return;
         }
@@ -676,8 +684,8 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           float down = inside / max( vWall.x, 1.0 );
           float course = lavaFbm( vec2( vLava.y * 0.05, down * 3.0 + 2.0 ) );
           vec3 wall = mix( vec3( 0.04, 0.03, 0.027 ), vec3( 0.17, 0.085, 0.05 ), course ) * ( 1.0 - 0.5 * uRoom );
-          wall += vec3( 1.5, 0.42, 0.04 ) * pow( down, 1.7 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - 0.9 * uCool ) * keep;
-          gl_FragColor = vec4( wall * smoothstep( 0.0, 2.0, inside ), 1.0 );
+          wall += vec3( 1.5, 0.42, 0.04 ) * pow( down, 1.7 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - 0.9 * uCool ) * keep * ( 1.0 - uDay );
+          gl_FragColor = vec4( wall * smoothstep( 0.0, 2.0, inside ), 1.0 ) * heals;
           return;
         }
         // 0 at the edge, 1 over the channel.
@@ -758,9 +766,15 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         c += vec3( 0.17, 0.15, 0.14 ) * rim * full * facing * ( 1.0 - 0.6 * uRoom ) * smoothstep( 0.0, 1.5, inside );
         // The crust is rough: a grain on the dark plates.
         c *= 1.0 + ( lavaHash( floor( q * 1.3 ) ) - 0.5 ) * 0.5 * step( heat, 0.3 );
+        // The day back: the crust is seen by daylight, dry and dark grey, each plate its own; and down the middle of its channel one
+        // thin seam still glows orange (the approved picture's seams). Not in the band beside the cut, and not in a round body.
+        c += vec3( 0.03, 0.029, 0.03 ) * ( 0.5 + 1.0 * id ) * ( 1.0 - 0.6 * crack ) * uDay * uLava;
+        float thin = ${LAVA_DAY.seam.toFixed(2)} * half_ + 0.6;
+        float seamDay = exp( - ( vLava.x - 0.35 * wander ) * ( vLava.x - 0.35 * wander ) / ( thin * thin ) ) * ( 1.0 - uRound ) * keep * uDay * uLava * ( 1.0 - vSunk );
+        c = mix( c, vec3( 1.0, 0.4, 0.05 ) * ( 0.82 + 0.18 * swirl ) + vec3( 0.0, 0.16, 0.05 ) * seamDay * seamDay, ${LAVA_DAY.bright.toFixed(2)} * seamDay );
         float cover = uPass > 0.5 ? smoothstep( 2.0, 8.0, inside ) : 1.0;
         // What has spilt over the lips is gone from the band beside the cut: the floor shows. In its channel it stays, cold.
-        cover *= mix( 1.0, keep, smoothstep( half_, half_ + 8.0, d ) * ( 1.0 - uRound ) );
+        cover *= mix( 1.0, keep, smoothstep( half_, half_ + 8.0, d ) * ( 1.0 - uRound ) ) * heals;
         gl_FragColor = vec4( c * cover, cover );
       }`,
     transparent: true,
@@ -1594,6 +1608,8 @@ export function makeLava(seed: number): Lava {
     // From the fall to the press the button and its word stay clear of all that flies and stands.
     keepButtonClear(root, frame !== null && frame >= CUE.DOWN && button ? button : null)
     lavaFill.value = frame === null ? 0 : 1 + (UNDER.fillAtDusk - 1) * roomLightNow()
+    // The day that comes back once the beam is gone: the lava's light, fire and smoke die down with it.
+    lavaDay.value = frame === null ? 0 : roomDayNow()
     lavaUnder.value = 0
     lavaDull.value = 0
     lavaSoot.value.z = 0
@@ -1727,7 +1743,7 @@ export function makeLava(seed: number): Lava {
     }
     fire.pose(frame, s, boss, arrowAt(frame))
     // The light from below, for whatever says it is underlit.
-    lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - LAVA.dull * s.cool) * (0.3 + 0.7 * room) * (1 + LAVA.flare.under * lift)
+    lavaUnder.value = LAVA.under * (0.12 * s.glow * (1 - s.lava) + 0.6 * s.fill + 0.4 * s.spill) * (1 - LAVA.dull * s.cool) * (0.3 + 0.7 * room) * (1 + LAVA.flare.under * lift) * (1 - lavaDay.value)
     // The pillars' bright metal dulls as the room darkens and the lava glows; by day it stays as it is.
     lavaDull.value = room * Math.min(1, lavaUnder.value * 14)
     lavaSoot.value.set(wx(FIRE.ring.x), wy(FIRE.ring.y), frame >= CUE.STAGE2 ? Math.min(FIRE.ring.to, frontAt(frame)) : 0)
@@ -1740,7 +1756,7 @@ export function makeLava(seed: number): Lava {
       jet.mesh.visible = jet.glow.visible = up > 0.01
       // The light on the floor round its foot: with the jet, flickering, and a little of it stays while the pool is hot.
       const F = LAVA.geyser.floor
-      const lit = t > 0 ? (F.day + (F.dusk - F.day) * room) * Math.min(1, up * 1.15 + 0.12) * (1 - LAVA.dull * s.cool) * lavaCutAt(wx(g.x), wy(g.y)) * (0.88 + 0.12 * Math.sin(time * 31 + g.x) * Math.sin(time * 17.3 + g.y)) : 0
+      const lit = t > 0 ? (1 - lavaDay.value) * (F.day + (F.dusk - F.day) * room) * Math.min(1, up * 1.15 + 0.12) * (1 - LAVA.dull * s.cool) * lavaCutAt(wx(g.x), wy(g.y)) * (0.88 + 0.12 * Math.sin(time * 31 + g.x) * Math.sin(time * 17.3 + g.y)) : 0
       const far = Math.max(F.least, g.height * F.reach) * (0.7 + 0.3 * Math.min(1, up))
       at.set(wx(g.x), wy(g.y), 0)
       size.set(far, far, 1)
@@ -1763,7 +1779,7 @@ export function makeLava(seed: number): Lava {
         jet.stuff.uniforms.uTime!.value = jet.glowStuff.uniforms.uTime!.value = time
         jet.stuff.uniforms.uUp!.value = jet.glowStuff.uniforms.uUp!.value = up
         jet.glowStuff.uniforms.uGlow!.value = (LAVA.geyser.glow[0] + (LAVA.geyser.glow[1] - LAVA.geyser.glow[0]) * room) * Math.min(1, up * 1.2)
-        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool), reach: 260 + g.height * 1.4 })
+        light?.({ x: g.x, y: g.y, z: 40 + g.height * up * 0.35, colour: [1, 0.36, 0.06], power: (0.42 + 0.8 * room) * Math.min(1.2, up * 1.1) * (1 - LAVA.dull * s.cool) * (1 - lavaDay.value), reach: 260 + g.height * 1.4 })
       }
       // The crown: blobs thrown up and outward from the foot again and again while the geyser jets, falling back in
       // arcs to a ring round it. Each is read off the frame.
@@ -1882,7 +1898,7 @@ export function makeLava(seed: number): Lava {
         turn.setFromAxisAngle(zAxis, h1 * 6 + age * 0.4)
         m4.compose(at, turn, size)
         smoke.setMatrixAt(at0, m4)
-        const alpha = smooth(age / 0.3) * Math.pow(1 - age / life, 1.1) * strong * 1.5
+        const alpha = smooth(age / 0.3) * Math.pow(1 - age / life, 1.1) * strong * 1.5 * (1 - lavaDay.value)
         // r: how thick; g: how much of the lava's light reaches it from below; b: its own grain.
         smoke.setColorAt(at0, tint.setRGB(alpha, 0.5 * Math.exp(-z / 170) * (0.4 + 0.6 * up) * (1 - LAVA.dull * s.cool), h2))
       }
@@ -1893,6 +1909,8 @@ export function makeLava(seed: number): Lava {
     floorLit.instanceMatrix.needsUpdate = true
     if (floorLit.instanceColor) floorLit.instanceColor.needsUpdate = true
     if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true
+    // The day back: the blots the drops left pale with the room until a faint stain is left of each.
+    markStuff.opacity = 1 - LAVA_DAY.marks * lavaDay.value
     marks.instanceMatrix.needsUpdate = true
     if (marks.instanceColor) marks.instanceColor.needsUpdate = true
     smoke.instanceMatrix.needsUpdate = true
@@ -1901,7 +1919,7 @@ export function makeLava(seed: number): Lava {
     smokeStuff.uniforms.uTime!.value = time
     // The light of the lava in the seams on what stands near it.
     if (light && s.fill > 0.05) {
-      const power = (0.16 + 0.4 * room) * s.fill * (1 - LAVA.dull * s.cool) * (1 + 0.08 * Math.sin(time * 7.3))
+      const power = (0.16 + 0.4 * room) * s.fill * (1 - LAVA.dull * s.cool) * (1 + 0.08 * Math.sin(time * 7.3)) * (1 - lavaDay.value)
       for (const p of inPage) light({ x: p.x, y: p.y, z: 14, colour: [1, 0.4, 0.07], power: power * 0.7 * (1 + LAVA.flare.lamp * lift), reach: 250 * (1 + 0.5 * lift) })
     }
   }

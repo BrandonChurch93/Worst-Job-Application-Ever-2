@@ -40,8 +40,16 @@ export function lavaCutAt(x: number, y: number): number {
   const t = Math.min(1, Math.max(0, (Math.hypot(x - l.x - ex * u, y - l.y - ey * u) - k.x) / Math.max(1, k.y - k.x)))
   return 1 - k.z * (1 - t * t * (3 - 2 * t))
 }
-// What a stuff of lava needs to flare by all three, and to leave the band beside the cut.
-export const flareUniforms = (): Record<string, THREE.IUniform> => ({ uShock: lavaShock, uShockBand: lavaShockBand, uSurge: lavaSurge, uBeamLine: lavaBeamLine, uBeamK: lavaBeamK, uCutLine: lavaCutLine, uCutK: lavaCutK })
+// The day comes back once the beam is gone (the sky's own value, 0 in the dark room to 1 when the room has cleared; the Builder, about
+// 4:05 PM MT: the lava's light and fire die down as the day comes back, and the far ground is pale). Set by the lava at every film frame,
+// 0 outside the film.
+export const lavaDay = { value: 0 }
+// What the day leaves of each: of the soot the fire's front left on the floor, and how wide the one seam that still glows down the middle
+// of a channel is (as a share of the channel's half width) and how bright; how dark the stain is that drawn-back lava leaves on the floor;
+// and by which share of the day the lake under the floor has sunk out of sight; and how much of a pool in its hole and of a drop's blot the full day takes away.
+export const LAVA_DAY = { soot: 0.15, seam: 0.34, bright: 0.92, stain: 0.12, lake: 0.6, pool: 0.86, marks: 0.88 } as const
+// What a stuff of lava needs to flare by all three, to leave the band beside the cut, and to be seen by the day that comes back.
+export const flareUniforms = (): Record<string, THREE.IUniform> => ({ uShock: lavaShock, uShockBand: lavaShockBand, uSurge: lavaSurge, uBeamLine: lavaBeamLine, uBeamK: lavaBeamK, uCutLine: lavaCutLine, uCutK: lavaCutK, uDay: lavaDay })
 // The rings of dust that run out from the arrow's feet now (the room's own measure): what they pass bends away from him.
 let waveList: { x: number; y: number; r: number; k: number }[] = []
 let waveBand = 1
@@ -83,6 +91,7 @@ uniform vec4 uBeamLine;
 uniform vec2 uBeamK;
 uniform vec4 uCutLine;
 uniform vec3 uCutK;
+uniform float uDay;
 // How much of the lava is left here by the band beside the finishing cut: 1 outside it, 0 inside it once it has come.
 float lavaCut( vec2 at ) {
   if ( uCutK.z <= 0.0 ) return 1.0;
