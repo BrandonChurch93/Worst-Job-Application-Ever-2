@@ -17,6 +17,11 @@ export const BOTTOM = TOP + CONTENT_H
 export const RIGHT_X = LEFT + COLUMN + GUTTER
 export const CENTRE = (LEFT + RIGHT) / 2
 
+// Change Note 012, item 23, a draft: the metrics card is cut. 'kept' is the page as it was; 'bare' leaves its room empty; 'centred' also moves the letter and the stamp `shift` px toward the middle of the page.
+export const ROOM = { way: 'kept' as 'kept' | 'bare' | 'centred', shift: 126 }
+const MOVED = ROOM.way === 'centred' ? ROOM.shift : 0
+const SHEET_X = LEFT + MOVED
+
 export const COUNTER_TOP = heights.card + 6
 export const READOUT_TOP = heights.card + 4
 export const STAMP = { blockTop: heights.machineMinTop + 58, gripTop: heights.machineMinTop + 134, high: 120 }
@@ -91,7 +96,7 @@ function waitPanel(): LayoutNode {
 }
 
 function letter(): LayoutNode {
-  const x = LEFT + LETTER_PAD.x
+  const x = SHEET_X + LETTER_PAD.x
   const on = heights.paper
   const titleY = TOP + LETTER_PAD.y
   const bodyY = titleY + cap(T.letterTitle) + LETTER_PAD.title
@@ -99,7 +104,7 @@ function letter(): LayoutNode {
   const closingY = bodyY + body.box[3]! + LETTER_PAD.para
   const mark = markOf()
   const stamp = text('letter-stamp', 'copy:step5.letter.stamp', T.mark, mark.cx, mark.cy - cap(T.mark) / 2, { part: 'stamp', on, tone: 'dark' })
-  return node('letter', 'paper', [LEFT, TOP, COLUMN, CONTENT_H], {
+  return node('letter', 'paper', [SHEET_X, TOP, COLUMN, CONTENT_H], {
     part: 'letter', states: SHOWN,
     children: [
       text('letter-title', 'copy:step5.letter.title', T.letterTitle, x, titleY, { part: 'type', on }),
@@ -126,7 +131,7 @@ export function markOf(): Mark {
   const blockH = h + 64
   const c = Math.abs(Math.cos(MARK_ROT))
   const t = Math.abs(Math.sin(MARK_ROT))
-  made = { cx: LEFT + COLUMN - MARK_AT.right - (w / 2) * c - (h / 2) * t, cy: BOTTOM - MARK_AT.bottom - (w / 2) * t - (h / 2) * c, w, h, bar: 8, blockW, blockH }
+  made = { cx: SHEET_X + COLUMN - MARK_AT.right - (w / 2) * c - (h / 2) * t, cy: BOTTOM - MARK_AT.bottom - (w / 2) * t - (h / 2) * c, w, h, bar: 8, blockW, blockH }
   return made
 }
 
@@ -188,7 +193,7 @@ function metrics(): LayoutNode {
 function stampAtRest(): LayoutNode {
   const m = markOf()
   const BLOCK = { w: m.blockW, h: m.blockH }
-  const x = RIGHT_X + REST_AT.x - Math.round(BLOCK.w / 2)
+  const x = RIGHT_X + MOVED + REST_AT.x - Math.round(BLOCK.w / 2)
   const y = BOTTOM - REST_AT.up - Math.round(BLOCK.h / 2)
   const gripW = Math.round(BLOCK.w * 0.5)
   const gripH = Math.round(BLOCK.h * 0.6)

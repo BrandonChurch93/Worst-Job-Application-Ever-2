@@ -6,7 +6,7 @@ import { words } from '../../shell/words'
 import { frame, homePose } from '../../stage/camera'
 import type { CameraPose, DrawList, GagInfo, Hint, Mode, PageContext, PageLogic, Pointer, Shape, StepIo } from '../../stage/types'
 import { HANDOFF } from '../../cursor/body'
-import { COUNTER_TOP, KEYS, makeLayout, MARK_ROT, markOf, SHEET_ROT, STAMP, placesOf, spotOf, turned, waitSpotOf } from './layout'
+import { COUNTER_TOP, KEYS, makeLayout, MARK_ROT, markOf, ROOM, SHEET_ROT, STAMP, placesOf, spotOf, turned, waitSpotOf } from './layout'
 import { CUES, grown, HIT, hopAt, LIE, pointerAt, reboundAt, STUCK, type Marks } from './script'
 import { AT, FILM, holdAfterPress, scriptTime, SOAK, windowAt } from './timeline'
 
@@ -106,6 +106,7 @@ export function makePage(): PageLogic {
   }
   const buttonShown = (): boolean => s.phase === 'reset' || (s.phase === 'metrics' && seconds() >= AT.button[0])
   const armed = (): boolean => s.phase === 'metrics' && seconds() >= AT.armed
+  const carded = (): boolean => ROOM.way === 'kept' || s.mode !== 'film'
 
   const groundAt = (x: number, y: number): number => {
     const p = { x, y }
@@ -115,7 +116,7 @@ export function makePage(): PageLogic {
     }
     if (buttonShown() && inRect(p, places.accept)) return s.phase === 'reset' ? heights.button - heights.keyTravel : heights.button
     const m = nodes.metrics.box
-    if ((s.phase !== 'letter' || seconds() >= AT.panel[1]) && inRect(p, { x: m[0]!, y: m[1]!, w: m[2]!, h: m[3]! })) return heights.card
+    if (carded() && (s.phase !== 'letter' || seconds() >= AT.panel[1]) && inRect(p, { x: m[0]!, y: m[1]!, w: m[2]!, h: m[3]! })) return heights.card
     const l = nodes.letter.box
     if ((s.phase !== 'letter' || seconds() >= AT.drop[1]) && inRect(p, { x: l[0]!, y: l[1]!, w: l[2]!, h: l[3]! })) return heights.paper
     return 0
@@ -232,7 +233,7 @@ export function makePage(): PageLogic {
     } else carry(over, nodes.letter, { dx: 0, dy: 0, dz: 0, rot: SHEET_ROT, px: mid.cx, py: mid.cy })
     const struck = s.jolt >= 0 ? (s.n - s.jolt) / stepHz : HIT.over
     over[nodes.letter.id] = { ...(over[nodes.letter.id] ?? {}), v: [hopAt(struck), s.stamped ? Math.exp(-struck / 0.5) : 0] }
-    if (lettering && p < AT.panel[0]) over[nodes.metrics.id] = null
+    if (!carded() || (lettering && p < AT.panel[0])) over[nodes.metrics.id] = null
     else if (lettering && p < AT.panel[1]) carry(over, nodes.metrics, { dx: 0, dy: 0, dz: -(heights.card + 4) * (1 - smooth(span(p, AT.panel))), rot: 0, px: 0, py: 0 })
     const pose = stampPose()
     if (!pose) over[nodes.stamp.id] = null
@@ -317,7 +318,7 @@ export function makePage(): PageLogic {
         }
       } else if (s.phase === 'letter') {
         const p = seconds()
-        if (s.n - s.at === Math.ceil(AT.panel[1] * stepHz)) io.emit('metrics-card', nodes.metrics.box[0]! + nodes.metrics.box[2]! / 2, nodes.metrics.box[1]! + nodes.metrics.box[3]! / 2, false)
+        if (carded() && s.n - s.at === Math.ceil(AT.panel[1] * stepHz)) io.emit('metrics-card', nodes.metrics.box[0]! + nodes.metrics.box[2]! / 2, nodes.metrics.box[1]! + nodes.metrics.box[3]! / 2, false)
         if (s.acted < 1 && p >= AT.drop[0]) {
           s.acted = 1
           cursor.act('shocked')
@@ -380,7 +381,7 @@ export function makePage(): PageLogic {
         }
       } else if (s.phase === 'metrics') {
         const p = seconds()
-        if (s.n - s.at === Math.ceil(AT.count[0] * stepHz)) io.emit('count-run', nodes.metrics.box[0]! + nodes.metrics.box[2]! / 2, nodes.metrics.box[1]! + nodes.metrics.box[3]! / 2, false)
+        if (carded() && s.n - s.at === Math.ceil(AT.count[0] * stepHz)) io.emit('count-run', nodes.metrics.box[0]! + nodes.metrics.box[2]! / 2, nodes.metrics.box[1]! + nodes.metrics.box[3]! / 2, false)
         if (io.pressed && buttonShown() && !s.shared && (inRect(io.pointer, places.share, 10) || inRect(cursor, places.share, 10))) {
           s.shared = true
           io.emit('share', places.share.cx, places.share.cy, false)
