@@ -69,18 +69,27 @@ describe('the wounds of the boss arena in the film', () => {
     }
   })
 
-  it('keeps a strafing gun\'s pit beside a place the arrow rests at as small as it was, and lets no grown pit open nearer to him than WOUND.pit.off px past his clear ground', () => {
+  it('keeps a strafing gun\'s pit beside a place the arrow rests at or passes as small as it was: the arrow is never in the mouth of a grown pit, nor within WOUND.pit.pass px of its middle', () => {
     const pits = HOLES.filter((o) => o.kind === 'pit')
     let close = 0, grown = 0
     for (const o of pits) {
       const px = o.x + PAGE.w / 2, py = PAGE.h / 2 - o.y
       const b = FILM_BREAKS.find((q) => q.id === o.id)!
-      if (nearArrow(px, py, o.born, WOUND.pit.off)) {
+      // (the arrow's own places on the floor, frame by frame, read here from the film's path and not from the wounds' helper)
+      let least = Infinity, inside = 0
+      for (let f = o.born; f <= SCENE.last; f++) {
+        const a = arrowAt(f)
+        if (!a) continue
+        least = Math.min(least, Math.hypot(a.x - px, a.y - py))
+        if (inMouth(o, a.x - PAGE.w / 2, PAGE.h / 2 - a.y)) inside++
+      }
+      if (nearArrow(px, py, o.born, WOUND.pit.off) || least < WOUND.pit.pass) {
         close++
         expect(o.close, `pit ${o.id}`).toBe(true)
         expect(o.r, `pit ${o.id}`).toBeCloseTo(b.r * WOUND.pit.near, 6)
       } else {
         grown++
+        expect(inside, `pit ${o.id}`).toBe(0)
         expect(o.close, `pit ${o.id}`).toBeUndefined()
         expect(o.r, `pit ${o.id}`).toBeCloseTo(b.r * WOUND.pit.grow, 6)
       }

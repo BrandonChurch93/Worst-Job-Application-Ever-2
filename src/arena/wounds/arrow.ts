@@ -128,6 +128,16 @@ export function nearArrow(px: number, py: number, born: number, half = 0, gone =
   for (const a of arrowHalts()) if (a.to >= born && a.from <= gone && Math.hypot(px - a.x, py - a.y) < a.gap + half) return true
   return false
 }
+// Does the arrow, resting or passing, come within `within` px of (px, py) at any film frame from `born` on? (His place on the floor, as the film's path gives it.)
+let walked: ({ x: number; y: number } | null)[] | null = null
+export function arrowPasses(px: number, py: number, born: number, within: number): boolean {
+  if (!walked) { walked = []; for (let f = CUE.FORMED; f <= SCENE.last; f++) walked.push(arrowAt(f) ?? null) }
+  for (let f = Math.max(CUE.FORMED, Math.floor(born)); f <= SCENE.last; f++) {
+    const a = walked[f - CUE.FORMED]
+    if (a && Math.hypot(px - a.x, py - a.y) < within) return true
+  }
+  return false
+}
 // The same place moved straight out of every such gap.
 export function offArrow(px: number, py: number, born: number, half = 0): { x: number; y: number } {
   let x = px, y = py
