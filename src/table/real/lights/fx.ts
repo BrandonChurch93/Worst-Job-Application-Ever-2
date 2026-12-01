@@ -10,7 +10,7 @@ import { HEAT } from '../../show'
 import { lit } from '../light'
 import { local, type Zone } from '../zone'
 import { buildShow, poseShow, raised, SHOW, type Show } from './show'
-import { wear } from './band'
+import { fade, FILM_HALO, wear } from './band'
 import { floorRing, SOFT, softened, youngest } from './soft'
 import { posePinfx } from './pinfx'
 
@@ -78,25 +78,25 @@ export const chance = (serial: number, n: number): number => {
 }
 const span = (r: number[], u: number): number => r[0]! + (r[1]! - r[0]!) * u
 
-export interface Fx { sparks: THREE.InstancedMesh; rings: THREE.InstancedMesh; cores: THREE.InstancedMesh; coins: THREE.InstancedMesh; papers: THREE.InstancedMesh; back: THREE.Mesh; rim: THREE.Mesh; show: Show }
+export interface Fx { sparks: THREE.InstancedMesh; rings: THREE.InstancedMesh; cores: THREE.InstancedMesh; coins: THREE.InstancedMesh; papers: THREE.InstancedMesh; back: THREE.Mesh; rim: THREE.Mesh; rims: THREE.BufferGeometry[]; show: Show }
 const made = new WeakMap<THREE.Object3D, Fx>()
 
 const glow = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
 
 // The band of light round the ball and its halo, as one flat ring whose light is in its corners' colours.
-const shell = (): THREE.BufferGeometry => {
+const shell = (halo: number[] = FX.halo): THREE.BufferGeometry => {
   const radii: number[] = []
   const levels: number[] = []
   for (let i = 0; i <= FX.haloSteps; i++) {
     const u = i / FX.haloSteps
-    radii.push(FX.halo[0]! + (FX.rim - FX.rimBand / 2 - FX.halo[0]!) * u)
+    radii.push(halo[0]! + (FX.rim - FX.rimBand / 2 - halo[0]!) * u)
     levels.push(FX.haloLevel * u * u)
   }
   radii.push(FX.rim)
   levels.push(1)
   for (let i = FX.haloSteps; i >= 0; i--) {
     const u = i / FX.haloSteps
-    radii.push(FX.halo[1]! - (FX.halo[1]! - FX.rim - FX.rimBand / 2) * u)
+    radii.push(halo[1]! - (halo[1]! - FX.rim - FX.rimBand / 2) * u)
     levels.push(FX.haloLevel * u * u)
   }
   const g = new THREE.RingGeometry(1, 2, FX.rimRound, radii.length - 1)
@@ -110,6 +110,7 @@ const shell = (): THREE.BufferGeometry => {
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3))
   g.userData.band = [(FX.haloSteps + 1) * (FX.rimRound + 1), FX.rimRound + 1]
+  g.userData.levels = levels
   return g
 }
 
@@ -172,7 +173,7 @@ export function buildFx(group: THREE.Object3D, z: Zone): void {
     o.userData.order = order
     group.add(o)
   }
-  made.set(group, { sparks, rings, cores, coins, papers, back, rim, show: buildShow(group, z, glow) })
+  made.set(group, { sparks, rings, cores, coins, papers, back, rim, rims: [rim.geometry], show: buildShow(group, z, glow) })
 }
 
 const at = new THREE.Matrix4()
@@ -281,7 +282,10 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     f.rim.position.copy(hero)
     f.rim.quaternion.copy(turn)
     const thin = thinAt(h.v![4] ?? 0)
+    const film = h.v![6] === 1
+    f.rim.geometry = film ? (f.rims[1] ??= shell(FILM_HALO.halo)) : f.rims[0]!
     wear(f.rim.geometry, f.rim.geometry.userData.band as number[], FX.rim * BALL, FX.rimBand * BALL, RIM, FX.haloLevel, thin, ctx.time)
+    if (film) fade(f.rim.geometry, f.rim.geometry.userData.band as number[], f.rim.geometry.userData.levels as number[], RIM, FX.haloLevel, thin, ctx.time)
     f.rim.children[0]!.visible = thin > 0
     ray.copy(UP).applyQuaternion(unturn.copy(turn).invert())
     const foot = BALL / 2 - SHOW.foot * BALL
@@ -303,7 +307,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
     if (age < FX.lightSeconds) {
       const k = 1 - age / FX.lightSeconds
-      ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : 1), reach: FX.lightReach * BALL })
+      ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : s.v![5] === 1 ? SPARK.glow : 1), reach: FX.lightReach * BALL })
     }
     const film = s.v![5] === 1
     const thrownOut = film ? Math.ceil(FX.sparks[hard]! * SPARK.share) : FX.sparks[hard]!
@@ -356,10 +360,10 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       f.rings.setMatrixAt(rings, at.compose(place.set(p[0], p[1], p[2] + 3), turn, size.set(r, r, 1)))
       f.rings.setColorAt(rings++, tint.setRGB(hot[0]! * (1 - u) * 0.3 * SOFT.level, hot[1]! * (1 - u) * 0.3 * SOFT.level, hot[2]! * (1 - u) * 0.3 * SOFT.level))
     }
-    const flash = burst ? BURST.flash : FX.coreSeconds
+    const flash = burst ? BURST.flash : film ? SPARK.seconds : FX.coreSeconds
     if (age < flash && hard > 0) {
       const u = age / flash
-      const r = (burst ? BURST.cores[hard]! : FX.core[hard]! * (1 + (HEAT.core - 1) * heat)) * (0.5 + 0.5 * u) * BALL
+      const r = (burst ? BURST.cores[hard]! : FX.core[hard]! * (1 + (HEAT.core - 1) * heat) * (film ? SPARK.core : 1)) * (0.5 + 0.5 * u) * BALL
       turn.identity()
       place.set(p[0], p[1], p[2] + BALL * 0.5)
       clear(place, r, guarded)

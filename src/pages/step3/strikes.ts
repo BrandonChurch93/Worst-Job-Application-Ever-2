@@ -24,15 +24,15 @@ const HARD: Record<string, [number, number]> = {
 }
 const PAPER = ['office.cubicles', 'corporate.boardroom', 'corporate.note', 'office.inbox']
 
-// `dry`: the buildings have stopped paying coins; paper still flies.
-export function strikeOf(e: TableEvent, frenzy: boolean, dry = false): Strike | null {
+// `dry`: the buildings have stopped paying coins; paper still flies. `storm`: over 0 in the storm of four, when a steel ball on a cup throws out this loot.
+export function strikeOf(e: TableEvent, frenzy: boolean, dry = false, storm = 0): Strike | null {
   if (e.name === BURST.name) return { id: e.id, hard: BURST.hard[(Math.max(1, e.ball) - 1) % BURST.hard.length]!, loot: BURST.loot }
   const h = HARD[e.name]
   if (!h) return null
   const paper = PAPER.some((p) => e.id.startsWith(p))
   const steel = e.ball > 0
   const pays = steel || e.name === 'rebound' ? 0 : paper ? 2 : frenzy ? 1 : e.name === 'scoop-kick' && e.id === 'street.firehouse' ? 1 : h[1]
-  const loot = dry && pays === 1 ? 0 : pays
+  const loot = storm > 0 && steel && e.name === 'bumper' ? storm : dry && pays === 1 ? 0 : pays
   return { id: e.id, hard: steel ? 1 : frenzy && (e.name === 'bumper' || e.name === 'sling') ? 3 : h[0], loot }
 }
 

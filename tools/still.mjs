@@ -7,7 +7,7 @@ import { addLook } from './lib/looks.mjs'
 const a = args()
 const session = await openSession({ format: a.format || 'hd', assets: a.assets || 'full', target: a.target || null })
 try {
-  const out = await still(session, a, { force: Boolean(a.force) })
+  const out = await still(session, a, { force: Boolean(a.force), marks: a.marks === 'live' ? 'live' : null })
   const r = out.record
   if (!out.reused) addLook(out.file, `Still ${path.basename(out.file, '.png')}: ${r.tier} tier, ${r.format}, view ${r.diagnostic}`)
   console.log(`${out.reused ? 'reused' : 'rendered'}: ${path.relative(at(), out.file)}`)

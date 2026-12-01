@@ -4,16 +4,19 @@ import type { Buckets, V3 } from './geo'
 import { quoins, walls } from './firehouse'
 import { KIND, TONE, band, mix, beaconBase, board, parapet, reveal, roofDeck, roofHatch, roofWorks, shade, site, wallFace, windowAt, type Hole, type WindowLook } from './kit'
 
+// Where the police station's flat roof lies, in pixels of the model: the deck `under` below the building's top, the walls `wall` in from the site on every side (`right` is the same), the felt `felt` in from the walls.
+export const POLICE_DECK = { under: 18, wall: 3, right: 3, felt: 5 }
+
 export function police(b: Buckets, z: Zone, ctx: RealContext): { beacon: V3 } {
   const S = site(z, 'street.police')
   const g = b.paint
-  const i = 3
+  const i = POLICE_DECK.wall
   const x0 = S.x0 + i
-  const x1 = S.x1 - i
+  const x1 = S.x1 - POLICE_DECK.right
   const yf = S.yf + i
   const yb = S.yb - i
   const top = S.h
-  const deck = top - 18
+  const deck = top - POLICE_DECK.under
   const k0 = top / 144
   const plinth = 15
   const storey = 66 * k0
@@ -85,7 +88,7 @@ export function police(b: Buckets, z: Zone, ctx: RealContext): { beacon: V3 } {
     b.glow.lathe([[0, -9.6], [2.6, -8.8], [4.3, -6.6], [4.8, -4.2], [4.2, -2], [2.4, -0.4], [0, 0]], mid, -6.5, 16, [0.75, 1.05, 1.9], { base: zt - 4.2 })
   })
 
-  roofDeck(g, x0 + 5, x1 - 5, yf + 5, yb - 5, deck, mix(TONE.deck, TONE.blue, 0.4))
+  roofDeck(g, x0 + POLICE_DECK.felt, x1 - POLICE_DECK.felt, yf + POLICE_DECK.felt, yb - POLICE_DECK.felt, deck, mix(TONE.deck, TONE.blue, 0.4))
   parapet(g, x0, x1, yf, yb, deck, top, 6, TONE.blue, mix(TONE.cap, TONE.blueTrim, 0.5), KIND.brick)
   roofWorks(b, x0, x1, yf, yb, deck, top, 6, mix(TONE.deck, TONE.blue, 0.4), 1)
 

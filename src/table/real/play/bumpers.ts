@@ -45,16 +45,20 @@ function sleeve(): THREE.BufferGeometry {
   return g
 }
 
-function cup(b: Bag, x: number, y: number): void {
+// `what`: 0 the whole cup on its plate, 1 the plate and its skirt alone, 2 the paper cup alone.
+function cup(b: Bag, x: number, y: number, what = 0): void {
   const m = mat({ x, y })
-  b.add(lathe([[97, 0.15], [97, 0.5], [91, 0.5]], 48), PRINT, m)
-  b.add(lathe([[90.6, 0.15], [90.6, 0.6], [89.4, 0.6]], 48), PRINT_PALE, m)
-  b.add(lathe([[89, 0], [89, 1.6], [87.6, 2.7], [78.4, 2.7], [77.6, 2.1], [76.4, 2.1], [75.6, 2.7], [70, 2.7]], 48), PLATE, m)
-  b.add(lathe([[74.5, 2.6], [74.5, 4], [72.8, 5], [55, 12.6], [53.4, 13.6], [47.4, 13.8]], 48), SKIRT, m)
-  b.add(lathe([[wallR(CUP.foot), CUP.foot], [wallR(CUP.rimZ), CUP.rimZ]], 48), PAPER, m)
-  b.add(lathe([[CUP.rimR, CUP.rimZ - 2], [CUP.rimR + 2.6, CUP.rimZ - 1.2], [CUP.rimR + 3.4, CUP.rimZ + 0.8], [CUP.rimR + 2.4, CUP.rimZ + 2.6], [CUP.rimR - 1, CUP.rimZ + 3]], 48, 80), PAPER, m)
-  b.add(sleeve(), KRAFT, m)
-  for (const z of [CUP.sleeve0, CUP.sleeve1]) b.add(lathe([[wallR(z) + 0.2, z - 0.3], [wallR(z) + 2.7, z - 0.3], [wallR(z) + 2.7, z + 0.3], [wallR(z) + 0.2, z + 0.3]], 48), KRAFT_DARK, m)
+  const seat = what !== 2
+  const body = what !== 1
+  if (seat) b.add(lathe([[97, 0.15], [97, 0.5], [91, 0.5]], 48), PRINT, m)
+  if (seat) b.add(lathe([[90.6, 0.15], [90.6, 0.6], [89.4, 0.6]], 48), PRINT_PALE, m)
+  if (seat) b.add(lathe([[89, 0], [89, 1.6], [87.6, 2.7], [78.4, 2.7], [77.6, 2.1], [76.4, 2.1], [75.6, 2.7], [70, 2.7]], 48), PLATE, m)
+  if (seat) b.add(lathe([[74.5, 2.6], [74.5, 4], [72.8, 5], [55, 12.6], [53.4, 13.6], [47.4, 13.8]], 48), SKIRT, m)
+  if (body) b.add(lathe([[wallR(CUP.foot), CUP.foot], [wallR(CUP.rimZ), CUP.rimZ]], 48), PAPER, m)
+  if (body) b.add(lathe([[CUP.rimR, CUP.rimZ - 2], [CUP.rimR + 2.6, CUP.rimZ - 1.2], [CUP.rimR + 3.4, CUP.rimZ + 0.8], [CUP.rimR + 2.4, CUP.rimZ + 2.6], [CUP.rimR - 1, CUP.rimZ + 3]], 48, 80), PAPER, m)
+  if (body) b.add(sleeve(), KRAFT, m)
+  if (body) for (const z of [CUP.sleeve0, CUP.sleeve1]) b.add(lathe([[wallR(z) + 0.2, z - 0.3], [wallR(z) + 2.7, z - 0.3], [wallR(z) + 2.7, z + 0.3], [wallR(z) + 0.2, z + 0.3]], 48), KRAFT_DARK, m)
+  if (!seat) return
   for (const side of [-1, 1]) {
     const s = mat({ x: x + side * 60.5, y: y + side * 60.5 })
     b.add(lathe([[4.6, 2.6], [4.6, 3.6], [3.6, 4.4], [1.6, 4.4]], 10), SCREW, s)
@@ -148,10 +152,14 @@ function glowGeometry(): THREE.BufferGeometry {
   return g
 }
 
+// The flash of the chrome plate under a struck cup, in the film's storm: a flat ring of added light over the plate, from and to in page pixels from the cup's middle, `z` over the floor, and its colour at full strength.
+const FLASH = { from: 60, to: 89, z: 3.4, tint: [0.2, 0.26, 0.3] }
+
 const bumpersOf = (z: Zone) => table.bumpers.filter((b) => b.tier === z.tier)
 const SEAMS = [2.5, 3.6, 1.9]
 
-interface Built { rings: THREE.InstancedMesh; lids: THREE.InstancedMesh; glows: THREE.Mesh[]; at: [number, number][]; m: THREE.Matrix4; r: THREE.Matrix4; s: THREE.Vector3 }
+interface Moved { seats: THREE.Mesh; bodies: THREE.InstancedMesh; flashes: THREE.InstancedMesh; tint: THREE.Color }
+interface Built { cups: THREE.Mesh; moved?: Moved; rings: THREE.InstancedMesh; lids: THREE.InstancedMesh; glows: THREE.Mesh[]; at: [number, number][]; m: THREE.Matrix4; r: THREE.Matrix4; s: THREE.Vector3 }
 
 // How far the ring is down, 0 to 1: down in three hundredths of a second, up again in a tenth.
 export const ringDown = (t: number): number => (t < 0.03 ? t / 0.03 : 1 - ease(0.03, 0.13, t))
@@ -161,8 +169,38 @@ export const lidJump = (t: number): number => (t < 0 || t > 0.7 ? 0 : 9 * Math.e
 export const lidPop = (t: number): number => (t < 0 || t > 0.7 ? 0 : Math.exp(-11 * t))
 export const lidRock = (t: number): number => (t < 0 || t > 0.7 ? 0 : 0.085 * Math.exp(-6 * t) * Math.cos((2 * Math.PI * t) / 0.1))
 
+// The cups as they stand while one of them is in the air, made on the first such frame: the plates as one mesh, a paper cup for each, and the plates' flashes. The live site never makes them.
+function movedOf(o: THREE.Object3D, z: Zone, at: [number, number][]): Moved {
+  const m = matsOf(z)
+  const seatBag = new Bag()
+  at.forEach((p) => cup(seatBag, p[0], p[1], 1))
+  const seats = part(seatBag.done(), m.solid, `play.bumpers.seats.${z.id}`, { cast: true })
+  const bodyBag = new Bag()
+  cup(bodyBag, 0, 0, 2)
+  const bodies = new THREE.InstancedMesh(bodyBag.done(), m.solid, at.length)
+  bodies.name = `play.bumpers.bodies.${z.id}`
+  bodies.castShadow = true
+  bodies.receiveShadow = true
+  const glare = lit(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), z)
+  glare.userData.unlit = true
+  const flashes = new THREE.InstancedMesh(new THREE.RingGeometry(FLASH.from, FLASH.to, 48), glare, at.length)
+  flashes.name = `play.bumpers.flashes.${z.id}`
+  flashes.renderOrder = 2
+  const mm = new THREE.Matrix4()
+  const tint = new THREE.Color(0, 0, 0)
+  at.forEach((p, i) => {
+    bodies.setMatrixAt(i, mm.makeTranslation(p[0], p[1], 0))
+    flashes.setMatrixAt(i, mm.makeTranslation(p[0], p[1], FLASH.z))
+    flashes.setColorAt(i, tint)
+  })
+  bodies.computeBoundingSphere()
+  flashes.computeBoundingSphere()
+  o.add(seats, bodies, flashes)
+  return { seats, bodies, flashes, tint }
+}
+
 export const bumpers = whole('bumpers', {
-  version: 'play-bumpers-29',
+  version: 'play-bumpers-30',
   build(z) {
     const g = new THREE.Group()
     g.name = `play.bumpers.${z.id}`
@@ -174,7 +212,8 @@ export const bumpers = whole('bumpers', {
     })
     const bag = new Bag()
     at.forEach((p) => cup(bag, p[0], p[1]))
-    g.add(part(bag.done(), m.solid, `play.bumpers.cups.${z.id}`, { cast: true }))
+    const cups = part(bag.done(), m.solid, `play.bumpers.cups.${z.id}`, { cast: true })
+    g.add(cups)
     const rings = new THREE.InstancedMesh(ringGeometry(), m.solid, list.length)
     rings.name = `play.bumpers.rings.${z.id}`
     rings.receiveShadow = true
@@ -206,40 +245,68 @@ export const bumpers = whole('bumpers', {
       g.add(glow)
       return glow
     })
-    g.userData.built = { rings, lids, glows, at, m: mm, r: new THREE.Matrix4(), s: new THREE.Vector3() } satisfies Built
+    g.userData.built = { cups, rings, lids, glows, at, m: mm, r: new THREE.Matrix4(), s: new THREE.Vector3() } satisfies Built
     return g
   },
   pose(o, z, ctx: RealContext) {
     const b = o.userData.built as Built
     const L = levels(ctx, z)
     const col = colours.OFFICE_BUMPER
-    bumpersOf(z).forEach((bumper, i) => {
-      const t = ctx.byId.get(`bumper.${bumper.id}`)?.v?.[0] ?? 9
+    const list = bumpersOf(z)
+    const moved = list.some((bumper) => {
+      const v = ctx.byId.get(`bumper.${bumper.id}`)?.v
+      return !!v && ((v[1] ?? 0) > 0 || (v[2] ?? 0) !== 0)
+    })
+    if (moved && !b.moved) b.moved = movedOf(o, z, b.at)
+    b.cups.visible = !moved
+    if (b.moved) {
+      b.moved.seats.visible = moved
+      b.moved.bodies.visible = moved
+      b.moved.flashes.visible = moved
+    }
+    list.forEach((bumper, i) => {
+      const v = ctx.byId.get(`bumper.${bumper.id}`)?.v
+      const t = v?.[0] ?? 9
+      const hop = v?.[1] ?? 0
+      const lean = v?.[2] ?? 0
+      const way = v?.[3] ?? 0
+      const glare = v?.[4] ?? 0
+      const off = v?.[5] ?? 0
       const p = b.at[i]!
+      if (moved && b.moved) {
+        b.moved.bodies.setMatrixAt(i, b.m.makeRotationAxis(b.s.set(-Math.sin(way), Math.cos(way), 0), lean).setPosition(p[0], p[1], hop))
+        b.moved.flashes.setColorAt(i, b.moved.tint.setRGB(FLASH.tint[0]! * glare, FLASH.tint[1]! * glare, FLASH.tint[2]! * glare))
+      }
       const pop = lidPop(t)
       b.rings.setMatrixAt(i, b.m.makeRotationZ(0.5 + i * 0.4).scale(b.s.set(1 + 0.11 * pop, 1 + 0.11 * pop, 1)).setPosition(p[0], p[1], CUP.ringRest - (CUP.ringRest - CUP.ringDown) * ringDown(t)))
       const jump = lidJump(t)
       const turn = SEAMS[i % SEAMS.length]! + 2.4
       const rock = lidRock(t)
       const seat = (CUP.lidZ + 8) * Math.sin(rock)
-      const lx = p[0] - Math.sin(turn) * seat
-      const ly = p[1] + Math.cos(turn) * seat
-      b.lids.setMatrixAt(i, b.m.makeRotationZ(turn).multiply(b.r.makeRotationX(rock)).scale(b.s.setScalar(1 + 0.06 * pop)).setPosition(lx, ly, jump))
+      const lx = p[0] - Math.sin(turn) * seat + Math.cos(way) * Math.sin(lean) * CUP.lidZ
+      const ly = p[1] + Math.cos(turn) * seat + Math.sin(way) * Math.sin(lean) * CUP.lidZ
+      b.lids.setMatrixAt(i, b.m.makeRotationZ(turn).multiply(b.r.makeRotationX(rock)).scale(b.s.setScalar(1 + 0.06 * pop)).setPosition(lx, ly, jump + hop + off))
       const level = lidGlow((L.byName[`bumper.${i + 1}`] ?? 0) * 1.5)
       const glow = b.glows[i]!
       ;(glow.material as THREE.MeshBasicMaterial).color.setRGB(col[0] * level, col[1] * level, col[2] * level)
-      glow.position.set(lx, ly, jump)
+      glow.position.set(lx, ly, jump + hop + off)
       glow.rotation.x = rock
       glow.scale.setScalar(1 + 0.06 * pop)
       glow.visible = level > 0.004
     })
     b.rings.instanceMatrix.needsUpdate = true
     b.lids.instanceMatrix.needsUpdate = true
+    if (moved && b.moved) {
+      b.moved.bodies.instanceMatrix.needsUpdate = true
+      if (b.moved.flashes.instanceColor) b.moved.flashes.instanceColor.needsUpdate = true
+    }
     b.rings.computeBoundingSphere()
     b.lids.computeBoundingSphere()
   },
   drop(o) {
     drop(o)
     for (const g of (o.userData.built as Built).glows) (g.material as THREE.Material).dispose()
+    const moved = (o.userData.built as Built).moved
+    if (moved) (moved.flashes.material as THREE.Material).dispose()
   }
 })

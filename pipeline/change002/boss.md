@@ -1877,3 +1877,137 @@ Decisions and facts:
 - Fight helper's holds for the heading (19:22Z): H1 8944 to 8992 as at 8944; H2 9165 to 9306 exactly 0.00; H3 9458 to 9558 -0.45; else toward fightPlaceAt at 0.06 rad a frame at most. Its three attacks to be escaped: spear point 8944 at (600, 558); foreleg blade through (1095, 544) 9192 to 9195; long barrel fires east along y = 544 at 9240 to 9245. All three accepted by me.
 
 Slips: two mails (camera, wreck) carried "19:13Z" written without reading the clock, sent about 19:10Z. The flames test was committed before the type check and needed a second commit. The push due at 19:22Z is late: the check of 64207582 started 19:23Z.
+
+## 19:31Z to 20:00Z, November 30
+
+Pushed 19:31Z: 94763e3c (check: SAME 0 px, SAME EXIT 0, TSC EXIT 0, 33 test files EXIT 0). Pushed 19:51Z: d1ab6c0c (check: SAME 0 px, SAME EXIT 0, TSC EXIT 0, 37 test files EXIT 0).
+
+Lead's seven rulings, 19:03Z: barrel torn off in the fall and at rest north-east; join takes 44d670a6 or later; crater rim 65 at most; nothing on the button from DOWN to the press; shaft's numbers swapped for the import after the join; lamps dying must read at film size, coil and box lamp on the curve, eye and seams flicker; export the blades' reach.
+
+Decisions and facts:
+- Merged origin/agent/c8s-fight 8c7ec501 into my branch (8d175468) so the heading can read `fightPlaceAt`; it brought the join with it (`BEYOND.veil.shaft`, `ROOM.rim`).
+- Heading (d1ab6c0c): `turns()` in act.ts, a table by frame: toward `fightPlaceAt` at 0.06 rad a frame at most, kept while he is within 120 px, the three holds reached by a backward pass. Guns: `bossAimAt`, within 1.2 rad of the heading. Eye aims at him.
+- Beat 8, the three beams. MEASURED: marks.ts drew each from the body's middle with an aim of its own. Decided: the nose is on the target on the frame each beam cuts and for its pass (2 frames); the beam leaves the long barrel's muzzle along the heading; pillar.0's beam at the second cut leaves the breech end with its own aim (it lies within 0.1 rad of the bore's line). Angles from the rows of the list: -0.18 at 9342, +0.41 at 9364, +2.90 at 9386. The wheel between the second and third is 0.124 rad a frame at most; everywhere else 0.06. I mailed the fight helper -0.23 and 2.96 at 19:52Z from my own arithmetic on older positions: wrong, corrected in the next mail.
+- Stagger: the body was already a third of the way down on the contact frame. Changed: at rest on the contact frame, peak 2 frames after.
+- Tops were wrong, MEASURED by casting rays down on the built model: I had left out the stance's 0.13 rad nose-down lean, taken the helm from 150 units (the hinge's y, not its x) and put the deck 26 units too high. Now: `leanAt`, `hullPointAt`, `hullTopAt` in top.ts carry the lean, the stagger and the roar; the helm is 219 to 401 units along the body with its crown's own profile; the deck is at `HULL.top`. A test casts rays on the built boss on a standing frame and a knocked frame and holds the told heights to the drawn within 8 to 12 px.
+- Reach: `legsAt`, `bladesAt`, `reachAt` in top.ts (ruling 7).
+- Shaft and rim: dread.ts reads `BEYOND.veil.shaft`, kit.ts reads `ROOM.rim` (ruling 5), each its own commit.
+
+Slips: push due 19:46Z went 19:51Z (the check was still running). Wrong beam angles mailed to the fight helper at 19:52Z.
+
+## 20:00Z to 20:35Z
+
+Mails in: fight helper 20:08Z (re-seats on hullPointAt; fourth hold +2.90 from 9386 to 9420; split at the fist's height; beams' frames asked); lead 20:17Z (four things) and 20:28Z (five rulings); camera helper (arrowAt 8238 to 8689 changed on its 1f608f64; third beam's lens taken).
+
+Decisions and facts:
+- Lamps (ruling 6, b0fb88b9): `stateAt` gives dark runs of 4 to 10 frames between VOLLEY and FALL, each led by 3 frames of flicker and ended by a cough at the vents; a stutter before the fall; coil, bore, box lamp and gun lamps on the same curve.
+- Lamps, second sign (lead 20:28Z, c2c53167): `stateAt` also gives `eye` and `sag`. The eye keeps 0.8 or more while every lamp is out, stands alone for 6 frames, flickers 3 and is out one frame before FALL and stays out. The body drops 16 px in each dark run, jerks up on the cough, and from FALL - 10 sinks 16 px and stays. `leanAt` carries the sag so the tops stay true. One last spark from the coil at FALL - 1 (marks.ts).
+- Beams (7c8bc03c): nose on each line 3 frames before the cut; thin until the cut; fourth hold to 9420. The split shot forks at the z of its PARRIES row.
+- Reach (4a38dfb4): blades read from the drawn blades (`bodySpikes` in armour.ts). MEASURED: feet 255 px from the middle, knees 171 to 172, knee spikes at most 177 px up, blade tips at most 285 px out and 375 px up. The 334 to 367 px mailed at 20:16Z was wrong; corrected to the camera helper 20:29Z.
+- Ringed discs (lead's item 3). Two causes, both mine: the flat burn disc that never went out (ee344941: gone in 40 frames) and the wall of flame on a perfect circle that cooled over 260 frames (3eefc8df: 11 loose tongues a row, uneven, each dying at its own time, never a low wall). The lasting crater is the wreck helper's wound.
+- A3 (3eefc8df): `boltAt` in marks.ts; glow from GALLOP - 20 (9238) with a faint tell of 5 frames, bolt GALLOP - 18 to GALLOP - 13 along the bore, 135 px a frame, 300 px long. No lasting mark (no new row) unless the lead rules one.
+- 9386: the third beam is hidden by the hull in the fight's lens; numbers sent to the camera helper, who takes it into its round two rows.
+- FELL: nothing further built on it until the lead rules.
+
+Slips: a type check was started while a frame job ran (20:26Z). Push due 20:23Z went 20:24Z.
+
+## 20:35Z to 21:10Z
+
+Mails in: lead 20:35Z (flame ring mine; 9386 the camera's; bolt no lasting mark; A3 in a frame, then A2, then A1; 8872 to 8875 at real size, the flash gives way to the fist). Mail out: lead 20:58Z with the sheet.
+
+Decisions and facts:
+- Coil (40b0fbab, c9e7e157): the coil's ribs are orange paint, so they stayed orange with the lamps out. They have their own material now (`kit.coil`) on the lamp curve, floor 0.12, dead from DOWN. The lamps of the barrel stay dead from DOWN too (they used to light again and fade to ARMS).
+- Slip on the coil: the first copy went through `studio()` and lost the orange's own lift in its surface code. MEASURED by the frames check at 40b0fbab: 3969 px differ in one still, about 1200 px in five live frames, all at the coil. 40b0fbab was never pushed. c9e7e157 copies the orange's surface code as it is: SAME 0 px.
+- A2 (40b0fbab): `SWIPE` and `swipeAt` in act.ts, leg 0 (north fore at heading 0). Lifts from GALLOP - 80, wound back by GALLOP - 70, cuts GALLOP - 66 to GALLOP - 63 through (1095, 544) at 150 to 210 px up, down by GALLOP - 48. Knee thrown out by 1.1 rad so the leg stays clear of the helm.
+- 8873 (c9e7e157): the split's flash was sized in floor px and came out about 220 px wide on screen for 3 frames in the close lens. Now capped at 36 px on screen through any lens, 2 frames. On the redrawn frames no white ball is seen at all; the fork starts at a dark blurred lump (his fist, blurred by his own motion).
+- Knees were told wrong: `legsAt` solved the knee with the short legs of the live site (200 and 210 units), the film's legs are 1.9 times as long. `BODY.legs` 1.9 pinned to `TALL.legs`; test compares the told knee to the drawn one.
+- A1: `STAB` and `stabAt` in act.ts, leg 0 (south fore at heading -3.19). One function `legActAt(frame, leg)` serves dread.ts and `legsAt`, so the told leg carries both acts. No dragged gash: that would be a new row in the list of breaks and waits for the lead's word. Sparks and a 3 frame flash where the point lands.
+- The bolt (9239 to 9243) and the leg sweep (9194) are not in the film's present lens; asked of the camera helper.
+
+## 21:10Z to 21:45Z
+
+Mails in: lead 21:09Z (six items), lead 21:17Z (the fallen button has ONE size, 177 by 57.5 at (960, 650), top 17 px; BUTTON = [226, 61] stays and is only the beam's margin box; one comment line there, no number changed), camera helper (b029f52a: arrowAt follows the fighting figure 8868 to 9666; row 'beams-west' for the third beam), fight helper 21:28Z (takes the stab leg as drawn and re-seats his steps on `legsAt`; likes the nose starting after him at 9345; sparks are to be short streaks, lead's ruling to him of 21:26Z). Mails out: lead 21:13Z (button size MEASURED 177 by 57.5), arena and wreck 21:13Z, camera 21:18Z (frames and page places of the bolt, the leg blade and the spear), fight 21:27Z, lead 21:38Z with the sheet.
+
+Decisions and facts:
+- A1 (cc21461d): knee -1 so the arrow's middle is 34 px or more from the leg; test `tests/c8s-boss-stab.test.ts`.
+- Lamps as a death (5a980d2c, 7ccfca11, e1c35ab2): every orange line of the body but the capsule dies with the lamps. First try, floor 0.12 on the colour alone: still read orange (MEASURED rib about (164, 79, 23) at 9546), because gloss and the lava's light kept it. Now floor `STATE.dead.warm` 0.02 and clearcoat, environment and specular dimmed with it. The barrel droops `STATE.dead.droop` 0.22 rad in each dark run. On the stills the orange goes to a dull brown, not black; it still reads as a dimming.
+- Slip on the orange, second time: 5a980d2c and 7ccfca11 put the copy (`kit.warm`) on the legs and hoses at build. The frames check at 7ccfca11 said 8 px differ in live-14 (one pixel at (731, 8) changed colour, its neighbours by 1), a change of drawing order between two materials at the same depth. Never pushed. e1c35ab2: the model is built with `kit.orange` as before the change; dread.ts swaps to `kit.warm` only in the film from HIT3. Test `tests/c8s-boss-lamps.test.ts`.
+- Sparks (e1c35ab2): `streak` and `spindle` in draw.ts. The sparks of every blow (blows.ts) and of the last spark and the stab (marks.ts) are spindles laid along their flight, as long as 1.6 frames of travel, 0.45 of their old width. Film only.
+- Reach, true numbers: knees 229 to 249 px out, knee spikes to 263 px up, feet 255 standing and up to 272 in the leg acts, body blades to 305 px out and 380 px up on 8900, 8944, 9193, 9300. The "285 and 375" above was too small.
+- Red balls with orange caps on the floor and the dark red disc under the arrow: not drawn by any file under src/boss. Whose: UNKNOWN, asked of the lead.
+- FELL restated to the lead in one line; nothing built on it.
+
+Slips: 7ccfca11's red frames check (above). Push due 21:40Z is late.
+
+## 21:45Z to 22:02Z (the heading above was written at 21:41Z and covers 21:10Z to 21:41Z)
+
+Mails in: lead 21:45Z (spear gash is the wreck helper's row and I give the path; the fall's crater stays until the fire, then laid flat inside 140 px of the kneel spot; order: sparks, helm wounds as cracks, spear, lamps, then the 8873 flash), fight helper 21:47Z (A2 must not stand south of page y 556 from 9192 to 9230; his new roll for A1; seats wait for the droop).
+
+Decisions and facts:
+- Pushed 83873079, not 7ccfca11 (7ccfca11's frames check was red and it was never pushed).
+- A2 (a0141e5c): `SWIPE.b` [1090, 548, 150], `SWIPE.after` [1088, 512, 120], `SWIPE.south` 556. MEASURED by `tests/c8s-boss-swipe.test.ts` and a scratch run: the most southern point of that leg from 9192 to 9230 is y 548.0; `legsAt(9193)[SWIPE.leg].foot` (1097, 501, 150).
+- Spear (a0141e5c, rebuilt in 317a31b3): my decision, the blade is the shin's own. It is a part on the lower leg, along the shin, 80 px past the ankle at full, grown from 8924 and drawn back by 8976. The first build (a0141e5c) hung it straight down under the foot, so at the landing the shin lay nearly level and a thin pale pole stood in the floor (seen on the r82 frames); that is why it was rebuilt. Now the leg solves for shin plus blade, so the shin and the blade are one line into the floor.
+  MEASURED (scratch run of `legsAt`): 8936 and 8942 knee (799, 643, 239), knee spike's top 332, point (687, 579, 433); 8943 point (644, 569, 210); 8944 to 8948 point (600, 558, -14), foot (628, 591, 41), knee (680, 653, 183); 8958 point (642, 632, -14); 8976 home, no blade. The point falls 447 px in 2 frames. The knee spike's top is 101 px under the point's start.
+  `STAB.knee` -0.4, `STAB.back` [687, 579, 433], drag from (600, 558) to (642, 632), 85 px, held by the test: 60 to 110 px, along the pull home, 140 px or more from (816, 650), outside the button's box plus 17, more than 40 px from the walk line.
+- Orange lines glow from STAGE2 (my decision): `STATE.dead.glow` 0.7 times the lamp level, in over `wake` 40 frames, so that their going out is a light going out and not a paint change. To be MEASURED against the capsule and the core.
+- Wounds on the plate (317a31b3): no leaf shapes. Each blow leaves a branching crack, soot wide and a hot core inside it, 1 unit off the box it sits on (was 3). `cracked()` in draw.ts.
+- The barrel's droop is told: `barrelDroopAt(frame)` and `barrelPointAt(frame, fwd, left, up)` in top.ts. MEASURED: 9546 the coil sinks 33.3 px at its back and 53.4 at its front, the breech 8.3 to 33.4; 9552 half of that; 9536 nothing.
+- Dead ribs read brown, not black: the lava's light from below is added whatever the paint. Not reachable by paint in my files.
+- The fall's crater: the wreck helper draws it from my row (`FELL`). I told it the lead's ruling at 21:56Z; I offered a field on the row for the frame from which it is laid flat.
+
+Slips: I told the fight helper the droop was in `hullPointAt` (wrong, corrected in 2 minutes) and the wreck helper that I draw the crater (wrong, corrected in 1 minute). Times in three mails were written 1 to 2 minutes ahead of the clock (21:46Z, 21:55Z, 21:56Z). "42 test files" in earlier mails was 40 files plus two other lines; it is 41 files now.
+
+## 22:02Z to 22:42Z
+
+Mails in: fight helper 22:05Z, 22:18Z, 22:22Z (A1: his roll is east; he wants the knee north; then way (a)), lead 22:22Z (way (a) ruled; second bolt 9268 to 9278 yes, after the cracks; is the glowing disc over the button at 10069 and 10106 mine), camera helper 22:24Z and lead 22:26Z (the pale flat blades before the arrow at 9476 and 9509 are my landing flames: make them fire with depth, knee high from 30 frames after the landing), wreck helper 22:34Z (the fall's crater is laid flat on its side from FIRE, no field needed in my row).
+
+Pushed: 6f4f35f4 at 22:13Z, 80137015 at 22:37Z. Each: frames check 0 px, TSC EXIT 0, 41 test files EXIT 0.
+
+Decisions and facts:
+- Spear, knee north (d5ac5e27): `STAB.knee` 0.68. The knee can only stand on one circle about the line hip to point (thigh 145.7 px, shin plus blade 232.9 px). MEASURED by arithmetic: with his middle at (636, 554, 41) a steep north shin passes 9.1 px from him; 28 px clear on the north needs the shin down at 32 degrees. So I gave three ways and built none until the lead ruled way (a): knee north and steep, he is at x 670 or more at 8944 and 8946. MEASURED by a scratch run: 8944 knee (716, 514, 183), 35.2 px to (670, 556, 41); 8946 40.9 px to (676, 556, 40); 8948 37.0 px to (730, 582, 110). The test holds 28 px to those two middles, the knee 30 px north of point and hip, the shin steeper than 0.9 rad.
+- Cracks (0704f2db, ca0f73ca, 80137015): thin forked kinked cracks, soot wide and a hot core inside. Seen at real size at 9546 and 9557: they read as cracks in the plate. On the helm's front face every triangle of a crack whose middle lies off the drawn plate (`ARMOUR.helm.outline`) is dropped, so a crack ends at the plate's edge and does not hang over the open mouth (`onFace`, `trim` in blows.ts). Seen in a frame: not yet at 22:42Z.
+- The blow's white flash (ca0f73ca): held to 40 px on the screen by the lens, as the split's burst is (`BLOWN.seen`).
+- Landing fire (b60abbfc): my decision on the build. Each tongue is three crossed sheets, bulged and leaning, dark red at the foot, brightest low, clear at the tip and clear at both sides so that no sheet has a cut edge; 14 tongues; two grey smoke puffs a crater. `flameTall` is the one height: a burst of up to 110 px at the landing, down to 40 px by frame 30, never over 40 after. Test `tests/c8s-boss-landfire.test.ts`.
+- Slip found by the lead's owner question: from GONE on, the pose left before the lamps were dimmed, so a frame drawn alone (my stills) showed the torn barrel with its breech lamp lit and its ribs in the live orange, while a film drawn in order would show them dark. The lamp block now runs before that exit (b60abbfc); the lamps test draws 10106 first and holds it. Introduced by me in e1c35ab2 (the orange) and older (the lamp).
+- Owner test at 10106 with every layer of the boss off (scratch only): the barrel with the glowing square lamp and a small dark piece south-east of the button go; the grey slabs on the button's word and the smoke plumes stay, so they are not mine.
+
+## 22:42Z to 23:10Z
+
+Pushed 83681a98 at 22:54Z (frames check 0 px, TSC EXIT 0, 42 test files EXIT 0). Mail to the lead 22:56Z with the sheet of 9476, 9509, 9546, 10106.
+
+Mails in: arena helper 22:47Z (the middle slab lies flat from DOWN; my floor things ride slabCarry and follow, not re-seen), fight helper 22:53Z (the barrel also dips in the lamps' gutter before 9540, my word to him was wrong; my lamps test met a blow's mark in its probe), lead 23:02Z (the button keeps its own light when the day comes back; at 10046 a blue-white body lies across the button and the button shows through it; the slabs on the word are being traced by others).
+
+Decisions:
+- Landing fire, second pass (3f1d1f74): the walls of a tongue are less dense so that 14 tongues do not pile to pale yellow; three smoke puffs a crater, warm grey (0.34, 0.27, 0.23), rising 34 to 150 px. Seen at 9476 and 9509: orange fire, the arrow's hand is read through it, a soft grey haze stands to the right of the arrow. A dark foot does not read: the paint is additive and cannot darken.
+- Second bolt (3f1d1f74): `MARK.bolt.again`, glow 9268, leaves 9272, flies to 9277. Its muzzle flare is 90 px, not 170, since the arrow slides 37 px from the muzzle. Seen at 9270, 9272, 9273, 9275.
+- The lamps test's probe skips meshes with `userData.wound` (3f1d1f74).
+- 10046 (in the tree, not yet seen): what lies across the button there is the blast's own beam, still on at GONE; the button was laid over the beam in flat orange on purpose (`THROUGH.kept`, "read whole in the beam"), which under the lens from above reads as a sticker on the beam. Decision: in the film, under a lens from above, the laid-over orange gives way (`THROUGH.kept.over`), so the beam covers the button and the true button is seen through the beam as far as the beam lets it. The live site keeps the old value: the number goes in by `beamThrough` only when a film frame is set. This bends the older ruling "the Submit button must stay orange at every frame" for the frames the beam lies on it under that lens; told to the lead.
+
+## 23:10Z to 23:33Z
+
+- Pushed 3f1d1f74 at 23:15Z (frames check 0 px, TSC EXIT 0, 42 test files EXIT 0).
+- 10046: the lead's word 23:31Z: do not push the draft before his ruling, it bends a standing ruling. Slip: I had committed the draft into 36db8578 together with the eye's change. Taken out again in the next commit, so no pushed tree holds it; the draft is kept as a patch outside the repository (`/tmp/k2/draft-10046.patch`).
+- Owner searches for the lead: the slabs on the Submit word at 10106 are the arena's slabs as they stood at the 17:00Z join (my tree held no newer arena or wreck files: `src/arena/wounds` last touched by 6a0f34d2, the rest of `src/arena` by 014b1741); with arena 84bbf06c scratch-merged the word is whole. The black rock at 9880 stays with every layer of the boss off: not mine.
+- The eye and his fist (36db8578), from the fight helper's finding: the red streak across his arm and shoe is the eye's lens streak (a sprite 900 by 30 units, level on the screen). In the film it is out from 6 frames before a punch or kick of BLOWS lands to 3 after and back over 8 (`EYE.blow`, `handClear` in blows-answer.ts); the eye's glow star shrinks to 0.4 in the same window (`EYE.fist`). Test `tests/c8s-boss-fistclear.test.ts`.
+
+## 23:33Z to 23:43Z
+
+- The button's own light (the lead's ruling 23:02Z and 23:31Z). Cause, read: the button's glow in the film was `TALL.ember * roomLightNow()`, and the sky helper's head lets `roomLight` fall to 0 over the 120 frames after GONE, so the glow went out with the dusk. Mend: `buttonGlow(frame, light)` in dread.ts. Until GONE it is the room's light as before. After GONE it is never less than the room's light at GONE, and it gains `TALL.daylit` 0.3 as the day comes back. The day is read from the one curve (1 minus the light now over the light at GONE), which is the same number as the sky helper's `roomDay`; I do not import that name since it is not in my tree. On my own tree the curve does not fall after GONE, so nothing changes there.
+- MEASURED on a scratch join of this tree, camera d6cf1ad5 and sky e6ee844e, frame 10250, mean of the 18312 orange pixels of the button shared by all four pictures: my head without the sky (240.1, 132.9, 74.3) luma 151.4; with the sky and no mend (195.4, 112.5, 75.9) luma 127.5; with the mend and no day gain 147.3; with `daylit` 0.14 149.5; with `daylit` 0.3 (239.1, 133.1, 79.7) luma 151.8.
+- "The brightest thing in the frame at 10250": not so by luma, and cannot be for an orange thing on a pale floor in daylight. MEASURED: with the day back 23.5 percent of the frame has a higher luma than the button (the pale slabs). In the approved picture finish-button-left itself the button's luma is 123.1 and the pale floor's 186.5; 69.7 percent of that picture is brighter than its button by luma. What the approved picture has is the button as the strongest warm colour. In my frame the lava cracks along the rim and the crater pits are as orange as the button. Said to the lead.
+- Test `tests/c8s-boss-buttonlight.test.ts`.
+- From the camera helper about 23:42Z (MEASURED by him on a join): at 8944 to 8946 the spear leg's shin stands in front of the arrow's upper half from any south lens; knee (716, 514, 183), foot (640, 543, 41), he at (670, 556, 41). His cure: foot and knee about 40 px farther north, or he 40 px farther south. On my list after the lamps.
+
+## 23:43Z to 00:35Z (written 00:35Z)
+
+- Lead's ruling of about 23:45Z: push the 10046 draft; after the beam nothing of mine lies on the cut; the cap the brightest and most orange thing at 10106 and 10250; lamps on one sheet at real size before any push of them; each fire cut beside its whole frame.
+- 10046 draft pushed as ce12f762 at 00:11Z. SEEN on a join with camera and sky: the beam covers the button from 10046 to 10054, a dim red shape at 10058, orange with its word at 10062, clean at 10066. Frames between were not drawn.
+- Spear 8944 and 8946: answered the fight helper (a), he moves 40 px south. The stab test holds both places (0d515619). His head 6bf6f5bf holds it; he reports my stab and bolt tests pass there (STATED by him).
+- The weak point ring is out from FALL in the film (ce12f762). Not yet seen gone on a join at 10106 with my own eyes at full size: on r104 no pale ring is seen above the button.
+- DECISION, the cut: MEASURED by test, the beam runs from root (622, 707), 10.4 degrees north of east, radius 93, 5 px from the button's middle. The torn gun rested 186 px north of the line with its near end 119 px off. Moving it farther north would lay it on the page words seen at 10166 and 10250, and the approved picture has only small pieces. So the blast throws it clear: `BARREL.blown` in breaks.ts, from FIRE + 16 over 54 frames, then gone. The fallen plates and lying pieces get film-only places (`LEFT_FILM`, `STAYS_FILM` in pose.ts) outside 93 px on both sides. The live site reads `LEFT` and `PIECES` as before.
+- Test `tests/c8s-boss-cutclear.test.ts`: the beam's line, the gun's flight, the laid plates, and as drawn at 10106 no point of any visible mesh of the boss but the button and its rim inside the beam. "Tests 5 passed (5)".
+- SEEN on r104 (join with camera, sky, arena, wreck): at 10106, 10166 and 10250 the cut is clear of my parts on both sides of the button. FAULT SEEN: a dark plate with a round socket lies north of the cut on the page words "Click to submit" and covers the end of them at 10166 and 10250. Not mended in this commit.
+- The gun's flight: at 9862 it is seen at the frame's left edge, large and near the lens, upright. Whether it reads as thrown by the blast: UNKNOWN, one frame seen.
+- Button second pass (`TALL.daylit`, `dusk`, `deep`, `matt`). MEASURED on r104, mean of the cap's orange pixels: 10106 (214.3, 96.8, 35.3), 10166 (235.9, 113.6, 52.8), 10250 (241.1, 126.9, 70.8). Approved cap (234.5, 100.3, 21.1). Other orange in the frame outside the button's box: 0.16 percent of the frame at 10106 with mean (167.9, 98.1, 49.5), 0.73 percent at 10250 with mean (184.2, 107.3, 64.5). So the cap is the most orange thing by this count; by luma 17.1 percent of the frame is brighter at 10106 and 25.8 percent at 10250 (the pale floor). At 10250 the cap is paler than the approved one (blue 70.8 against 21.1).
+- From the fight helper 00:31Z, no action asked: at 9189 my sparks at the contact cover the striking arm. On my list.
+- Slips: the push after 00:11Z is late (rule 15 minutes); "23:4xZ" above was written without reading the clock and is corrected to "about 23:42Z".

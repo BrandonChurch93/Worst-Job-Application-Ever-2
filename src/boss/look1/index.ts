@@ -3,13 +3,14 @@ import type { BossView } from '../view'
 import type { Emitter } from '../../real/types'
 import { buildModel, type Model } from './model'
 import { CANNON, GUN, HATCH, SHIELD, WING, HULL } from './numbers'
-import { BEAMLIT, LEGLIT, BENT, BREAKS, DEFAULTS, GONE, K, LEFT, PIECES, lin, poseOf, smooth, thrown, type LookOptions, type Piece, type Pose, type Thrown } from './pose'
+import { BEAMLIT, LEGLIT, BENT, BREAKS, DEFAULTS, GONE, K, LEFT, PIECES, leftLie, leftPlates, lin, poseOf, STAYS_FILM, staysAt, smooth, thrown, type LookOptions, type Piece, type Pose, type Thrown } from './pose'
 import { hash01 } from '../../core/random'
 import { beamEdge, beamThrough, lookKit, setGlow, THROUGH } from './kit'
 import { makeFx, type Fx } from './fx'
 import { poseGun } from './gun'
 import { makeShade } from './shade'
 import { actView } from '../film/act'
+import { filmFrameNow } from '../film/cues'
 import { makeDread } from './dread'
 
 export { poseOf, muzzleOf, bigMuzzleOf, weakOf, wordAt, buttonAt, SIZE, K, FALL, FORM, GONE, LEFT, PRESS, TURRET, TIMES, WORD, DEFAULTS } from './pose'
@@ -222,11 +223,11 @@ function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
     }
     if (p.gone < BREAKS[1]) { shade(m.hull); b.userData.torn = true }
     fling(m.shield, PIECES.shield, GONE.shield[0], 'shield', bx, by, sideOf(bx, by, 1, 0, 0), 0, true, true)
-    m.wings.forEach((w, i) => fling(w, PIECES.wings[i]!, GONE.wings[i]![0], 'wing', bx, by, sideOf(bx, by, 0, i === 0 ? 1 : -1, 1 + i), 1 + i, true, true))
-    m.guns.forEach((g, i) => fling(g.root, PIECES.guns[i]!, GONE.guns[i]![0], 'gun', bx, by, sideOf(bx, by, 0, i === 0 ? 1 : -1, 3 + i), 3 + i, true, true))
+    m.wings.forEach((w, i) => fling(w, staysAt(PIECES.wings[i]!, filmFrameNow() !== null, STAYS_FILM.wing), GONE.wings[i]![0], 'wing', bx, by, sideOf(bx, by, 0, i === 0 ? 1 : -1, 1 + i), 1 + i, true, true))
+    m.guns.forEach((g, i) => fling(g.root, staysAt(PIECES.guns[i]!, filmFrameNow() !== null, STAYS_FILM.gun), GONE.guns[i]![0], 'gun', bx, by, sideOf(bx, by, 0, i === 0 ? 1 : -1, 3 + i), 3 + i, true, true))
     p.legs.forEach((l, i) => {
       const g = m.legs[i]!
-      const th: Thrown = PIECES.legs[i]!
+      const th: Thrown = staysAt(PIECES.legs[i]!, filmFrameNow() !== null, STAYS_FILM.leg)
       const sgn = sideOf(wx, wy, l.foot[0] - l.hip[0], l.foot[1] - l.hip[1], 5 + i)
       const whole = !th.out
       ;[g.upper, g.lower, g.foot].forEach((o, n) => fling(o, th, GONE.legs[i]![0] + (whole ? 0 : 0.004 * n), 'leg', wx, wy, sgn, whole ? 5 + i * 3 : 5 + i * 3 + n, false, n === 1, whole ? l.knee : undefined, whole ? [l.foot[0] - l.hip[0], l.foot[1] - l.hip[1]] : undefined))
@@ -240,10 +241,10 @@ function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
         q.g.rotation.set(0, 0, 0)
         q.g.scale.setScalar(1)
         q.g.children[1]!.visible = true
-        const stay = LEFT.plates.findIndex((l) => l[0] === i)
+        const stay = leftPlates(filmFrameNow() !== null).findIndex((l) => l[0] === i)
         char(q.g, stay >= 0)
         if (stay >= 0) {
-          const lie = LEFT.plates[stay]!
+          const lie = leftPlates(filmFrameNow() !== null)[stay]!
           const u = p.landed[stay]!
           const e = 1 - (1 - u) * (1 - u)
           const [tx, ty] = laid(lie[1], lie[2])
@@ -265,7 +266,7 @@ function apply(m: Model, legsRoot: THREE.Group, p: Pose): void {
     if (p.left > 0) {
       const u = p.left
       m.left.forEach((g, i) => {
-        const lie = LEFT.lie[i]!
+        const lie = leftLie(filmFrameNow() !== null)[i]!
         const e = 1 - (1 - u) * (1 - u)
         const hop = u < 1 ? 4 * u * (1 - u) : 0
         const tx = (lie[0] * wx + lie[1] * wy) / K
@@ -362,7 +363,7 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
     beamEdge(p.shown ? p.lit : 0, p.blow, fin ? [fin.x0 - 960, 540 - fin.y0] : undefined)
     const inside = p.shown && p.gone > 0 ? p.lit : 0
     const kept = !p.shown || p.gone <= 0 ? 0 : p.gone < 1 ? smooth(lin(p.gone, 0, 0.06)) : 1 - smooth(lin(p.after, THROUGH.kept.off[0], THROUGH.kept.off[1]))
-    beamThrough(inside, kept)
+    beamThrough(inside, kept, filmFrameNow() !== null ? THROUGH.kept.over : 1)
     if (inside > 0 !== through) { through = inside > 0; for (const t of twins) t.visible = through }
     if (kept > 0 !== keeping) { keeping = kept > 0; for (const t of keeps) t.visible = keeping }
     fx.pose(view, p, light)
