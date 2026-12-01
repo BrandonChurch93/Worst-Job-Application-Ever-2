@@ -59,8 +59,11 @@ export const LAVA = {
     // front that bends the flames it passes (px); the share of its run after which it thins away; `clear`: it is not drawn within
     // the first of these px of his feet and whole from the second, so that it never lies over him. Each pulse also throws `sparks`
     // small sparks low along the floor with the ring (how high they are thrown, px a second; their sizes, px); a spark leaves no
-    // blot. `him`: the height of his middle over the floor, px, for the line of sight the dust keeps thin.
-    wave: { out: 1.9, crest: 150, trail: 60, back: 0.42, puff: [44, 84] as readonly [number, number], squat: 0.5, wall: [38, 92] as readonly [number, number], skirt: 0.4, dust: 0.95, band: 130, thins: 0.62, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
+    // blot. `him`: the height of his middle over the floor, px, for the line of sight the dust keeps thin. `lip`: the front itself, a low
+    // lip of fire and sparks that runs on the ring's leading line all the way round, this high as it leaves and at its end (px), and
+    // how bright; it is drawn after the dust and added to the picture, so that it shows through its own dust from any lens: a ring
+    // with a front, not a bank of dust (the Builder, 5:51 PM MT). `tear`: see where the ring rides the slabs.
+    wave: { out: 1.9, crest: 150, trail: 60, back: 0.24, puff: [44, 84] as readonly [number, number], squat: 0.5, wall: [38, 92] as readonly [number, number], skirt: 0.4, dust: 0.95, lip: [16, 30] as readonly [number, number], lipGlow: 0.9, tear: 6, band: 130, thins: 0.62, clear: [70, 130] as readonly [number, number], him: 70, sparks: 200, sparkUp: [60, 330] as readonly [number, number], sparkSize: [3, 7] as readonly [number, number] },
     // tail: the most a thrown drop is drawn out along its flight, in radii: a round head with a short tail, never a streak.
     tail: 3.2
   },
@@ -654,9 +657,13 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         edge = mix( edge, half_ + 2.5 * full * ( 1.0 - vRaised ), uDay * ( 1.0 - step( 0.5, uSunk ) ) );
         // A sunk pool has a broken lip and spills nothing.
         if ( uSunk > 0.0 ) edge = half_ * ( 1.0 + 0.44 * ( lavaFbm( vAt * 0.03 + 1.3 ) - 0.5 ) + 0.1 * ( lavaNoise( vAt * 0.16 ) - 0.5 ) );
+        // The day back (the Builder, 5:41 PM MT: "not flat black discs. Rough grey crust, broken at the edge, with a thin ember rim"):
+        // a pool in its hole stays to the end and only its glow cools. By day its crust is grey and its edge is broken off in pieces.
+        float poolDay = ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk );
+        float idE;
+        float gE = lavaPlates( vAt / ${LAVA_DAY.piece.toFixed(1)}, idE );
+        edge -= poolDay * half_ * ${LAVA_DAY.broken.toFixed(2)} * idE * idE;
         float inside = edge - d;
-        // The day back: a pool in its hole closes over and pales until only a faint stain of it is left on the pale floor.
-        float heals = 1.0 - ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk );
         // What the lava does to the floor beside it: it chars a rim and throws its light, more as the room darkens.
         if ( inside < 0.0 ) {
           if ( uPass > 0.5 ) discard;
@@ -669,13 +676,14 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           if ( uSunk > 0.0 ) {
             // The lava lies below the floor: it lights the hole's wall, and the floor round it only softly and widely, with no bright ring.
             glow = ( 0.1 * exp( -away / 12.0 ) + ( 0.1 * exp( -away / 60.0 ) + uJet * 0.3 * exp( -away / 85.0 ) ) * far * far ) * lit * ( 1.0 - 0.7 * uCool );
-            charred = 0.7 * exp( -away / 4.0 ) + 0.4 * exp( -away / 16.0 ) * ( 0.4 + 0.6 * lobe );
+            // By day the wide soot round the hole is gone and a narrow dark lip is left: the floor round a pool is pale.
+            charred = 0.7 * exp( -away / 4.0 ) * ( 1.0 - 0.45 * poolDay ) + 0.4 * exp( -away / 16.0 ) * ( 0.4 + 0.6 * lobe ) * ( 1.0 - poolDay );
           }
           // The day back: the lava throws no light on the floor beside it.
           glow *= ( 1.0 - vRaised ) * keep * ( 1.0 - uDay );
           charred *= ( 1.0 - vRaised ) * keep;
           charred = max( charred, ${LAVA_DAY.stain.toFixed(2)} * uDay * smoothstep( 0.0, 10.0, wet - d ) * ( 0.4 + 0.6 * lobe ) * keep );
-          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred * heals );
+          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred );
           if ( gl_FragColor.a + glow < 0.004 ) discard;
           return;
         }
@@ -685,7 +693,10 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           float course = lavaFbm( vec2( vLava.y * 0.05, down * 3.0 + 2.0 ) );
           vec3 wall = mix( vec3( 0.04, 0.03, 0.027 ), vec3( 0.17, 0.085, 0.05 ), course ) * ( 1.0 - 0.5 * uRoom );
           wall += vec3( 1.5, 0.42, 0.04 ) * pow( down, 1.7 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - 0.9 * uCool ) * keep * ( 1.0 - uDay );
-          gl_FragColor = vec4( wall * smoothstep( 0.0, 2.0, inside ), 1.0 ) * heals;
+          // By day the wall is clay in daylight, and at its foot, where the crust meets it, embers still glow here and there.
+          wall += vec3( 0.2, 0.15, 0.12 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - down ) * poolDay;
+          wall += vec3( 1.0, 0.34, 0.035 ) * ${LAVA_DAY.ember.toFixed(2)} * poolDay * pow( down, 2.0 ) * smoothstep( 0.12, 0.4, lavaNoise( vAt * 0.045 + 5.0 ) ) * keep;
+          gl_FragColor = vec4( wall * smoothstep( 0.0, 2.0, inside ), 1.0 );
           return;
         }
         // 0 at the edge, 1 over the channel.
@@ -776,9 +787,30 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float thin = ${LAVA_DAY.seam.toFixed(2)} * half_ + 0.6;
         float seamDay = exp( - ( vLava.x - 0.35 * wander ) * ( vLava.x - 0.35 * wander ) / ( thin * thin ) ) * ( 1.0 - uRound ) * keep * uDay * uLava * ( 1.0 - vSunk );
         c = mix( c, vec3( 1.0, 0.4, 0.05 ) * ( 0.82 + 0.18 * swirl ) + vec3( 0.0, 0.16, 0.05 ) * seamDay * seamDay, ${LAVA_DAY.bright.toFixed(2)} * seamDay );
+        // A pool by day: plates of rough grey crust, each its own grey, with a pale worn edge to each plate and dark cracks between
+        // them. Toward the pool's edge the cracks open wide, so the crust lies there in broken pieces, and a thin rim of embers still
+        // glows in them and under the lip, here and there, not as an unbroken ring. Never a flat black disc.
+        float shore = 1.0 - smoothstep( 0.0, ${LAVA_DAY.shore.toFixed(2)} * half_, inside );
+        float open = 1.0 + 4.5 * shore;
+        float gapD = min( gap, gE * ${LAVA_DAY.piece.toFixed(1)} + 60.0 * ( 1.0 - shore ) );
+        float crackD = 1.0 - smoothstep( 0.5 * open, 1.4 * open, gapD );
+        float worn = smoothstep( 1.4 * open, 1.4 * open + 2.5, gapD ) * ( 1.0 - smoothstep( 1.4 * open + 2.5, 1.4 * open + 9.0, gapD ) );
+        float rough = 0.6 * lavaFbm( vAt * 0.11 + 7.0 ) + 0.4 * lavaFbm( vAt * 0.035 + 2.0 );
+        // Pits and blisters: small dark hollows in the crust, more of them on some plates than on others.
+        float pits = smoothstep( 0.56, 0.72, 0.55 * lavaNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * 0.15 + 3.0 ) + 0.45 * lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.26 + 9.0 ) ) * ( 0.3 + 0.7 * fract( id * 7.3 ) );
+        vec3 grey = vec3( ${LAVA_DAY.grey.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.62 + 0.5 * fract( id + 0.6 * idE ) ) * ( 0.5 + 1.0 * rough );
+        grey *= ( 1.0 + 0.34 * worn - 0.3 * exp( - inside / 5.0 ) ) * ( 1.0 - 0.62 * pits );
+        // Ridges: the crust froze in ropes, a light and a dark side to each.
+        float ropes = lavaFbm( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * vec2( 0.05, 0.22 ) + 30.0 * id );
+        grey *= 0.82 + 0.36 * smoothstep( 0.3, 0.7, ropes );
+        grey = mix( grey, vec3( 0.022, 0.018, 0.016 ), crackD );
+        float patchy = smoothstep( 0.12, 0.4, lavaNoise( vAt * 0.045 + 5.0 ) );
+        float ember = ${LAVA_DAY.ember.toFixed(2)} * patchy * keep * ( crackD * shore + 0.8 * exp( - ( inside - 2.5 ) * ( inside - 2.5 ) / 3.0 ) );
+        c = mix( c, grey, poolDay );
+        c += vec3( 1.0, 0.34, 0.035 ) * ember * poolDay * ( 0.85 + 0.15 * sin( uTime * 2.1 + idE * 31.0 ) );
         float cover = uPass > 0.5 ? smoothstep( 2.0, 8.0, inside ) : 1.0;
         // What has spilt over the lips is gone from the band beside the cut: the floor shows. In its channel it stays, cold.
-        cover *= mix( 1.0, keep, smoothstep( half_, half_ + 8.0, d ) * ( 1.0 - uRound ) ) * heals;
+        cover *= mix( 1.0, keep, smoothstep( half_, half_ + 8.0, d ) * ( 1.0 - uRound ) );
         gl_FragColor = vec4( c * cover, cover );
       }`,
     transparent: true,
@@ -1145,14 +1177,17 @@ function waveStuff(seed: number): THREE.ShaderMaterial {
     uniforms: { uRing: { value: new THREE.Vector4(0, 0, 1, 0) }, uTime: { value: 0 }, uSeed: { value: seed }, uDim: { value: 1 } },
     vertexShader: /* glsl */ `
       attribute vec3 aRim;
+      attribute vec4 aCarry;
       uniform vec4 uRing;
       uniform float uSeed;
       varying vec3 vRim;
+      varying float vWhole;
       void main() {
+        vWhole = aCarry.w;
         float ang = aRim.x, up = aRim.y;
         vec2 dir = vec2( cos( ang ), sin( ang ) );
         float wob = 1.0 + 0.05 * sin( ang * 5.0 + uSeed ) + 0.035 * sin( ang * 11.0 - uSeed * 2.3 ) + 0.02 * sin( ang * 23.0 + uSeed * 5.1 );
-        vec3 p = vec3( uRing.xy + dir * uRing.z * wob * mix( 1.0 - ${W.skirt.toFixed(3)}, 1.02, up ), 1.2 );
+        vec3 p = vec3( uRing.xy + dir * uRing.z * wob * mix( 1.0 - ${W.skirt.toFixed(3)}, 1.02, up ), 1.2 ) + aCarry.xyz;
         // What stands leans as the pillars do.
         p.xy += ( vec2( ${ARENA.leanX.toFixed(5)}, ${ARENA.lean.toFixed(5)} ) - p.xy / ${EYE.toFixed(1)} ) * p.z;
         vRim = aRim;
@@ -1162,18 +1197,20 @@ function waveStuff(seed: number): THREE.ShaderMaterial {
       uniform vec4 uRing;
       uniform float uTime, uSeed, uDim;
       varying vec3 vRim;
+      varying float vWhole;
       ${NOISE}
       void main() {
         float arc = vRim.x * max( uRing.z, 60.0 );
         float up = vRim.y;
-        float front = smoothstep( 0.72, 0.93, up ) * ( 1.0 - smoothstep( 0.965, 1.0, up ) );
+        float front = smoothstep( 0.8, 0.95, up ) * ( 1.0 - smoothstep( 0.965, 1.0, up ) );
         // Streaks that run the way the ring runs: the floor behind the front reads as swept.
         float n = lavaFbm( vec2( arc / 16.0 + uSeed * 2.0, up * 1.3 - uTime * 0.5 ) );
         // Dust on the floor: thickest right behind the front, thinning to nothing behind it.
         float a = uRing.w * ${W.dust.toFixed(3)} * pow( up, 1.8 ) * ( 1.0 - smoothstep( 0.95, 1.0, up ) ) * ( 0.25 + 0.75 * smoothstep( 0.25, 0.7, n ) );
         vec3 c = mix( vec3( 0.09, 0.07, 0.055 ), vec3( 0.34, 0.28, 0.22 ), n ) * ( 0.35 + 0.65 * uDim );
-        vec3 hot = vec3( 3.0, 1.35, 0.22 ) * front * ( 0.35 + 0.65 * lavaFbm( vec2( arc / 26.0, uTime * 3.0 ) ) ) * uRing.w;
-        float shown = smoothstep( ${W.clear[0].toFixed(1)}, ${W.clear[1].toFixed(1)}, uRing.z );
+        // Its fire is torn into licks that stream back from the front, not one flat band.
+        vec3 hot = vec3( 1.9, 0.62, 0.07 ) * front * ( 0.35 + 0.65 * lavaFbm( vec2( arc / 26.0, uTime * 3.0 ) ) ) * ( 0.3 + 0.7 * smoothstep( 0.3, 0.7, lavaFbm( vec2( arc / 8.0 + uSeed, up * 9.0 - uTime * 6.0 ) ) ) ) * uRing.w;
+        float shown = smoothstep( ${W.clear[0].toFixed(1)}, ${W.clear[1].toFixed(1)}, uRing.z ) * smoothstep( 0.0, 1.0, vWhole );
         a *= shown;
         hot *= shown;
         if ( a < 0.003 && hot.r < 0.01 ) discard;
@@ -1204,6 +1241,7 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
     uniforms: { uRing: { value: new THREE.Vector4(0, 0, 1, 0) }, uTime: { value: 0 }, uSeed: { value: seed }, uDim: { value: 1 }, uHigh: { value: W.wall[0] }, uHim: { value: new THREE.Vector3() } },
     vertexShader: /* glsl */ `
       attribute vec3 aRim;
+      attribute vec4 aCarry;
       uniform vec4 uRing;
       uniform float uSeed, uHigh;
       uniform vec3 uHim;
@@ -1215,7 +1253,7 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
         float wob = 1.0 + 0.05 * sin( ang * 5.0 + uSeed ) + 0.035 * sin( ang * 11.0 - uSeed * 2.3 ) + 0.02 * sin( ang * 23.0 + uSeed * 5.1 );
         float tall = uHigh * ( 0.8 + 0.2 * sin( ang * 9.0 + uSeed * 1.7 ) );
         // It curls over a little the way it runs.
-        vec3 p = vec3( uRing.xy + dir * uRing.z * wob * ( 1.0 + 0.05 * up * up ), 1.2 + up * tall );
+        vec3 p = vec3( uRing.xy + dir * uRing.z * wob * ( 1.0 + 0.05 * up * up ), 1.2 + up * tall ) + aCarry.xyz;
         // What stands leans as the pillars do.
         p.xy += ( vec2( ${ARENA.leanX.toFixed(5)}, ${ARENA.lean.toFixed(5)} ) - p.xy / ${EYE.toFixed(1)} ) * p.z;
         vRim = aRim;
@@ -1226,7 +1264,7 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
         // Never a sheet over the lens, and never across him: where it stands nearer the lens than he does and close to the line of sight to him it thins to a veil.
         float between = smoothstep( ${PUFF_VEIL[0].toFixed(3)}, ${PUFF_VEIL[1].toFixed(3)}, dot( normalize( c ), normalize( him ) ) ) * step( length( c ), length( him ) );
         float share = projectionMatrix[ 3 ][ 3 ] == 0.0 ? tall * projectionMatrix[ 1 ][ 1 ] / max( - c.z, 1e-3 ) : 0.0;
-        vKeep = ( 1.0 - ${PUFF_VEIL[2].toFixed(3)} * between ) * ( 1.0 - smoothstep( 0.22, 0.55, share ) );
+        vKeep = ( 1.0 - ${PUFF_VEIL[2].toFixed(3)} * between ) * ( 1.0 - smoothstep( 0.22, 0.55, share ) ) * aCarry.w;
         gl_Position = projectionMatrix * vec4( c, 1.0 );
       }`,
     fragmentShader: /* glsl */ `
@@ -1259,6 +1297,68 @@ function wallStuff(seed: number): THREE.ShaderMaterial {
     blendEquation: THREE.AddEquation,
     blendSrc: THREE.OneFactor,
     blendDst: THREE.OneMinusSrcAlphaFactor,
+    depthWrite: false,
+    toneMapped: false,
+    fog: false,
+    side: THREE.DoubleSide
+  })
+}
+// The front of a ring itself: a low lip of fire and sparks on its leading line, all the way round. Hard on the side it runs toward,
+// soft behind; torn into tongues at its top; orange to yellow, never white. Added to the picture after the dust.
+function frontStuff(seed: number): THREE.ShaderMaterial {
+  const W = LAVA.answer.wave
+  return new THREE.ShaderMaterial({
+    uniforms: { uRing: { value: new THREE.Vector4(0, 0, 1, 0) }, uTime: { value: 0 }, uSeed: { value: seed }, uHigh: { value: W.lip[0] }, uHim: { value: new THREE.Vector3() } },
+    vertexShader: /* glsl */ `
+      attribute vec3 aRim;
+      attribute vec4 aCarry;
+      uniform vec4 uRing;
+      uniform float uSeed, uHigh;
+      uniform vec3 uHim;
+      varying vec3 vRim;
+      varying float vKeep;
+      void main() {
+        float ang = aRim.x, up = aRim.y;
+        vec2 dir = vec2( cos( ang ), sin( ang ) );
+        float wob = 1.0 + 0.05 * sin( ang * 5.0 + uSeed ) + 0.035 * sin( ang * 11.0 - uSeed * 2.3 ) + 0.02 * sin( ang * 23.0 + uSeed * 5.1 );
+        float tall = uHigh * ( 0.75 + 0.25 * sin( ang * 13.0 + uSeed * 2.9 ) );
+        // It stands on the ring's leading line, a little ahead of the wall of dust, and leans the way it runs.
+        vec3 p = vec3( uRing.xy + dir * ( uRing.z * wob * 1.03 + 0.5 * up * tall ), 1.4 + up * tall ) + aCarry.xyz;
+        p.xy += ( vec2( ${ARENA.leanX.toFixed(5)}, ${ARENA.lean.toFixed(5)} ) - p.xy / ${EYE.toFixed(1)} ) * p.z;
+        vRim = aRim;
+        vec4 c4 = modelViewMatrix * vec4( p, 1.0 );
+        vec3 c = c4.xyz / c4.w;
+        vec4 h4 = modelViewMatrix * vec4( uHim, 1.0 );
+        vec3 him = h4.xyz / h4.w;
+        // Never across him: nearer the lens than he is and close to the line of sight to him it thins away. And never a sheet over the lens.
+        float between = smoothstep( ${PUFF_VEIL[0].toFixed(3)}, ${PUFF_VEIL[1].toFixed(3)}, dot( normalize( c ), normalize( him ) ) ) * step( length( c ), length( him ) );
+        float share = projectionMatrix[ 3 ][ 3 ] == 0.0 ? tall * projectionMatrix[ 1 ][ 1 ] / max( - c.z, 1e-3 ) : 0.0;
+        vKeep = ( 1.0 - between ) * ( 1.0 - smoothstep( 0.3, 0.7, share ) ) * aCarry.w;
+        gl_Position = projectionMatrix * vec4( c, 1.0 );
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec4 uRing;
+      uniform float uTime, uSeed;
+      varying vec3 vRim;
+      varying float vKeep;
+      ${NOISE}
+      void main() {
+        float arc = vRim.x * max( uRing.z, 60.0 );
+        float up = vRim.y;
+        // Tongues: the lip is torn along its top, each tongue in its own time.
+        float lick = lavaFbm( vec2( arc / 13.0 + uSeed * 3.0, uTime * 5.5 ) );
+        float top = 0.3 + 0.7 * lick;
+        float body = 1.0 - smoothstep( top * 0.35, top, up );
+        float foot = exp( - up * 5.0 );
+        float shown = smoothstep( ${W.clear[0].toFixed(1)}, ${W.clear[1].toFixed(1)}, uRing.z ) * uRing.w * vKeep;
+        float k = ( 0.55 * body + 0.9 * foot ) * ( 0.6 + 0.4 * lavaFbm( vec2( arc / 40.0 - uSeed, uTime * 2.0 ) ) ) * shown * ${W.lipGlow.toFixed(2)};
+        if ( k < 0.004 ) discard;
+        // Orange at its top, yellow at its foot. Never white: its blue stays low.
+        vec3 c = mix( vec3( 1.5, 0.4, 0.04 ), vec3( 1.7, 1.05, 0.2 ), foot ) * k;
+        gl_FragColor = vec4( c, 1.0 );
+      }`,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
     depthWrite: false,
     toneMapped: false,
     fog: false,
@@ -1483,8 +1583,9 @@ export function makeLava(seed: number): Lava {
   const cutBand = blastBand()
   // The rings of dust and sparks from his feet: the burst's and one a pulse.
   const waveGeo = new THREE.BufferGeometry()
+  const WAVE_SEG = 200
   {
-    const SEG = 200
+    const SEG = WAVE_SEG
     const rim: number[] = [], index: number[] = []
     for (let i = 0; i <= SEG; i++) for (let r = 0; r <= 3; r++) rim.push((i / SEG) * Math.PI * 2, r / 3, 1)
     for (let i = 0; i < SEG; i++) for (let r = 0; r < 3; r++) { const a = i * 4 + r, b = a + 4; index.push(a, b, b + 1, a, b + 1, a + 1) }
@@ -1492,8 +1593,21 @@ export function makeLava(seed: number): Lava {
     waveGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(rim.length), 3))
     waveGeo.setIndex(index)
   }
+  // The floor it runs over is broken: slabs stand heaved and tilted. Each point of a ring rides the slab under it (`aCarry`: how far that
+  // slab has carried the point from where it lay flat), as its dust does. Without it the ring ran flat under the heaved slabs, unseen.
+  // Where two neighbouring points ride slabs that have come apart by more than `tear` px the ring is torn there (the fourth number, 0):
+  // it is never stretched as a flat sheet from one slab's top to the next.
+  const carryOf = (g: THREE.BufferGeometry): THREE.BufferAttribute => {
+    const a = new THREE.Float32BufferAttribute(new Float32Array((WAVE_SEG + 1) * 4 * 4), 4)
+    a.setUsage(THREE.DynamicDrawUsage)
+    g.setAttribute('aCarry', a)
+    return a
+  }
+  const bandGeo = waveGeo.clone()
+  const frontCarry = carryOf(waveGeo), bandCarry = carryOf(bandGeo)
+  const frontSlab = new Int16Array((WAVE_SEG + 1) * 4), bandSlab = new Int16Array((WAVE_SEG + 1) * 4)
   const waves = [POWER_BURST, ...POWER_PULSES].map((_, n) => {
-    const m = new THREE.Mesh(waveGeo, waveStuff(hash(seed, n, 231) * 40))
+    const m = new THREE.Mesh(bandGeo, waveStuff(hash(seed, n, 231) * 40))
     m.name = `arena-lava-wave-${n}`
     m.frustumCulled = false
     m.renderOrder = 11
@@ -1509,6 +1623,17 @@ export function makeLava(seed: number): Lava {
     m.frustumCulled = false
     m.renderOrder = 11.05
     m.userData.order = 11.05
+    m.visible = false
+    standing.add(m)
+    return m
+  })
+  // The front itself: a low lip of fire on each ring's leading line, drawn after its dust.
+  const fronts = waves.map((_, n) => {
+    const m = new THREE.Mesh(waveGeo, frontStuff(hash(seed, n, 233) * 40))
+    m.name = `arena-lava-wave-front-${n}`
+    m.frustumCulled = false
+    m.renderOrder = 11.1
+    m.userData.order = 11.1
     m.visible = false
     standing.add(m)
     return m
@@ -1660,17 +1785,48 @@ export function makeLava(seed: number): Lava {
       const W = LAVA.answer.wave, now = wavesAt(frame)
       waves.forEach((m) => (m.visible = false))
       walls.forEach((m) => (m.visible = false))
+      fronts.forEach((m) => (m.visible = false))
       for (const w of now) {
-        for (const m of [waves[w.n]!, walls[w.n]!]) {
+        for (const m of [waves[w.n]!, walls[w.n]!, fronts[w.n]!]) {
           const u = (m.material as THREE.ShaderMaterial).uniforms
           m.visible = w.k > 0.01
           u.uRing!.value.set(wx(w.x), wy(w.y), w.r, w.k)
           u.uTime!.value = (frame - POWER_BURST) / SCENE.fps
-          u.uDim!.value = roomDimNow()
+          if (u.uDim) u.uDim.value = roomDimNow()
         }
         const u = (walls[w.n]!.material as THREE.ShaderMaterial).uniforms
         u.uHigh!.value = W.wall[0] + (W.wall[1] - W.wall[0]) * smooth(w.run / 0.7)
         where(w.x, w.y, W.him, u.uHim!.value as THREE.Vector3)
+        // Each point of the ring rides the slab under it.
+        for (let i = 0; i <= WAVE_SEG; i++) {
+          const ang = (i / WAVE_SEG) * Math.PI * 2, cx = Math.cos(ang), cy = Math.sin(ang)
+          for (let row = 0; row < 4; row++) {
+            for (const [attr, rr] of [[frontCarry, w.r], [bandCarry, w.r * (1 - W.skirt + (0.02 + W.skirt) * (row / 3))]] as const) {
+              // (The ring is laid in the arena's own frame: x to the right, y up.)
+              const fx = wx(w.x) + cx * rr, fy = wy(w.y) + cy * rr
+              const c = slabCarry(fx + PAGE.w / 2, PAGE.h / 2 - fy, frame)
+              attr.setXYZW(i * 4 + row, c.x - fx, c.y - fy, Math.max(c.z, 0), 1)
+              ;(attr === frontCarry ? frontSlab : bandSlab)[i * 4 + row] = c.slab
+            }
+          }
+        }
+        // Torn where the slabs under two neighbouring points have come apart.
+        for (const attr of [frontCarry, bandCarry]) {
+          const on = attr === frontCarry ? frontSlab : bandSlab
+          const apart = (a: number, b: number): boolean => on[a] !== on[b] && Math.hypot(attr.getX(a) - attr.getX(b), attr.getY(a) - attr.getY(b), attr.getZ(a) - attr.getZ(b)) > W.tear
+          for (let i = 0; i < WAVE_SEG; i++) for (let row = 0; row < 4; row++) {
+            const a = i * 4 + row, b = a + 4
+            if (apart(a, b)) { attr.setW(a, 0); attr.setW(b, 0) }
+            if (row < 3 && apart(a, a + 1)) { attr.setW(a, 0); attr.setW(a + 1, 0) }
+          }
+          // The ring closes on itself: its last point is its first.
+          for (let row = 0; row < 4; row++) { const w0 = Math.min(attr.getW(row), attr.getW(WAVE_SEG * 4 + row)); attr.setW(row, w0); attr.setW(WAVE_SEG * 4 + row, w0) }
+        }
+        frontCarry.needsUpdate = true
+        bandCarry.needsUpdate = true
+        const uf = (fronts[w.n]!.material as THREE.ShaderMaterial).uniforms
+        uf.uHigh!.value = W.lip[0] + (W.lip[1] - W.lip[0]) * smooth(w.run / 0.7)
+        ;(uf.uHim!.value as THREE.Vector3).copy(u.uHim!.value as THREE.Vector3)
       }
       setWaves(now.map((w) => ({ x: wx(w.x), y: wy(w.y), r: w.r, k: w.k })), W.band)
       dust.visible = now.length > 0
@@ -1953,8 +2109,10 @@ export function makeLava(seed: number): Lava {
       floorLit.dispose()
       crownGeo.dispose()
       waveGeo.dispose()
+      bandGeo.dispose()
       waves.forEach((m) => (m.material as THREE.Material).dispose())
       walls.forEach((m) => (m.material as THREE.Material).dispose())
+      fronts.forEach((m) => (m.material as THREE.Material).dispose())
       dustGeo.dispose()
       dustStuff.dispose()
       dust.dispose()

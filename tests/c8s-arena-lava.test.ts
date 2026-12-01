@@ -326,6 +326,41 @@ describe('the room answers the arrow', () => {
     // It is not drawn over him: nothing of it within the first px of his feet.
     expect(W.clear[0]).toBeGreaterThanOrEqual(60)
   })
+  it('the ring has a front and rides the broken floor: a low lip of fire on its leading line, drawn after its dust, and every point of it carried by the slab under it', () => {
+    const W = LAVA.answer.wave
+    // The lip is low (well under the wall of dust behind it) and grows as it runs; its dust trails only a short way behind the front.
+    expect(W.lip[0]).toBeGreaterThan(8)
+    expect(W.lip[1]).toBeGreaterThan(W.lip[0])
+    expect(W.lip[1]).toBeLessThan(W.wall[0])
+    expect(W.back).toBeLessThanOrEqual(0.3)
+    expect(W.tear).toBeGreaterThan(0)
+    const lava = makeLava(7)
+    const rings = [POWER_BURST, ...POWER_PULSES].length
+    const named = (start: string): THREE.Mesh[] => { const out: THREE.Mesh[] = []; lava.object.traverse((o) => { if (o.name.startsWith(start)) out.push(o as THREE.Mesh) }); return out }
+    const fronts = named('arena-lava-wave-front-'), walls = named('arena-lava-wave-wall-'), dust = named('arena-lava-wave-dust')
+    expect(fronts.length).toBe(rings)
+    expect(walls.length).toBe(rings)
+    for (const m of fronts) {
+      const stuff = m.material as THREE.ShaderMaterial
+      // Added to the picture after the dust, so it shows through its own dust; never white (its blue stays low); never across him.
+      expect(stuff.blending).toBe(THREE.AdditiveBlending)
+      expect(m.renderOrder).toBeGreaterThan(walls[0]!.renderOrder)
+      expect(m.renderOrder).toBeGreaterThan(dust[0]!.renderOrder)
+      expect(stuff.fragmentShader).toContain('vec3( 1.7, 1.05, 0.2 )')
+      expect(stuff.vertexShader).toContain('vKeep = ( 1.0 - between )')
+      expect(stuff.vertexShader).toContain('+ aCarry.xyz')
+      // Outside the film it is not drawn.
+      expect(m.visible).toBe(false)
+    }
+    // The band on the floor and the wall of dust ride the slabs too, and are torn where the slabs have come apart.
+    for (const m of [...walls, ...named('arena-lava-wave-').filter((q) => /wave-\d+$/.test(q.name))]) {
+      const stuff = m.material as THREE.ShaderMaterial
+      expect(stuff.vertexShader).toContain('+ aCarry.xyz')
+      expect(stuff.vertexShader).toContain('aCarry.w')
+      expect((m.geometry.getAttribute('aCarry') as THREE.BufferAttribute).itemSize).toBe(4)
+    }
+    lava.dispose()
+  })
   it('nothing of the lava is left on the ground the arena keeps clear: the button, its word, the last stand of the arrow and the line between', () => {
     // A drop that comes down there is marked: its blot cools and is gone. A spark leaves none anywhere.
     const G = LAVA.geyser.gravity
@@ -443,10 +478,19 @@ describe('the day comes back after the blast', () => {
     expect(roomDay(SCENE.last)).toBe(1)
   })
 
-  it('by full day the floor outside the cut is pale: the pools, the blots and the soot give way to it, the lake is gone before it, and one thin bright seam is left in each channel', () => {
-    // How much of a pool in its hole, of a drop's blot and of the soot the full day takes away.
+  it('by full day the floor outside the cut is pale: the blots and the soot give way to it, the lake is gone before it, one thin bright seam is left in each channel, and a pool stays as rough grey crust with a broken edge and a thin rim of embers', () => {
+    // The Builder, 5:41 PM MT: the breaks stay to the end and only the glow cools. A pool by day is no flat black disc and does not fade
+    // away: its crust goes most of the way to a daylight grey that is neither black nor as pale as the floor.
     expect(LAVA_DAY.pool).toBeGreaterThanOrEqual(0.8)
-    expect(LAVA_DAY.pool).toBeLessThan(1)
+    expect(LAVA_DAY.pool).toBeLessThanOrEqual(1)
+    for (const v of LAVA_DAY.grey) { expect(v).toBeGreaterThan(0.1); expect(v).toBeLessThan(0.45) }
+    // Its edge is broken off in pieces of a few tens of px, and the rim of embers is bright.
+    expect(LAVA_DAY.piece).toBeGreaterThan(12)
+    expect(LAVA_DAY.piece).toBeLessThan(60)
+    expect(LAVA_DAY.broken).toBeGreaterThan(0.15)
+    expect(LAVA_DAY.broken).toBeLessThan(0.5)
+    expect(LAVA_DAY.ember).toBeGreaterThan(0.5)
+    // How much of a drop's blot and of the soot the full day takes away.
     expect(LAVA_DAY.marks).toBeGreaterThanOrEqual(0.8)
     expect(LAVA_DAY.marks).toBeLessThan(1)
     expect(LAVA_DAY.soot).toBeLessThanOrEqual(0.2)
@@ -465,13 +509,17 @@ describe('the day comes back after the blast', () => {
     const lava = makeLava(7)
     const texts: string[] = []
     lava.object.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m && typeof m.fragmentShader === 'string') texts.push(m.fragmentShader) })
-    const lying = texts.filter((t) => t.includes('float heals'))
+    const lying = texts.filter((t) => t.includes('float poolDay'))
     expect(lying.length).toBeGreaterThan(0)
     for (const t of lying) {
       expect(t).toContain('glow *= ( 1.0 - vRaised ) * keep * ( 1.0 - uDay )')
       expect(t).toContain('uDay * ( 1.0 - step( 0.5, uSunk ) )')
       expect(t).toContain(`${LAVA_DAY.band.toFixed(2)} * bandDay`)
-      expect(t).toContain(`float heals = 1.0 - ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk )`)
+      expect(t).toContain(`float poolDay = ${LAVA_DAY.pool.toFixed(2)} * uDay * step( 0.5, uSunk )`)
+      expect(t).toContain('c = mix( c, grey, poolDay )')
+      expect(t).toContain('* ember * poolDay')
+      // Nothing of a pool is faded out of the picture any more: no output is scaled down by the day.
+      expect(t).not.toContain('heals')
     }
     lava.dispose()
   })
