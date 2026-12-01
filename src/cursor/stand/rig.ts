@@ -83,6 +83,8 @@ export interface StandPose {
   bear?: number
   // 0 to 1: both arms are pulled straight from shoulder to wrist. It comes on in the first half of a move toward it.
   taut?: number
+  // For each arm, which way its elbow goes, in the figure's plane (x right, y up). The length of each, 0 to 1, is how far it takes the place of the bow away from the other arm; a mix of two poses mixes it. Left out: the bow as it always was.
+  bend?: readonly [readonly [number, number], readonly [number, number]]
   // The soles of the feet in the figure's plane (the ankle is over it), which way each shoe points (1 right, -1 left), its pitch in radians (toe down positive) and which way each knee bows (1 right, -1 left).
   feet: [V2, V2]
   toes: V2
@@ -164,7 +166,8 @@ export function mixPose(a: StandPose, b: StandPose, t: number): StandPose {
     tuck: lerp(a.tuck ?? 0, b.tuck ?? 0, s),
     each: a.each || b.each ? [lerp(a.each?.[0] ?? 1, b.each?.[0] ?? 1, s), lerp(a.each?.[1] ?? 1, b.each?.[1] ?? 1, s)] : undefined,
     jaw: lerp(a.jaw ?? 0, b.jaw ?? 0, s), gape: lerp(a.gape ?? b.gape ?? 0, b.gape ?? a.gape ?? 0, s), bear: lerp(a.bear ?? b.bear ?? 0, b.bear ?? a.bear ?? 0, s),
-    taut: (a.taut ?? 0) + ((b.taut ?? 0) - (a.taut ?? 0)) * ((b.taut ?? 0) > (a.taut ?? 0) ? clamp01(s * 2) : s)
+    taut: (a.taut ?? 0) + ((b.taut ?? 0) - (a.taut ?? 0)) * ((b.taut ?? 0) > (a.taut ?? 0) ? clamp01(s * 2) : s),
+    ...(a.bend || b.bend ? { bend: [0, 1].map((n) => [lerp(a.bend?.[n]?.[0] ?? 0, b.bend?.[n]?.[0] ?? 0, s), lerp(a.bend?.[n]?.[1] ?? 0, b.bend?.[n]?.[1] ?? 0, s)]) as unknown as [V2, V2] } : {})
   }
 }
 
