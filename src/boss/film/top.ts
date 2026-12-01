@@ -1,4 +1,5 @@
-import { ARMOUR, bodySpikes } from '../look1/armour'
+import { BLOWS, type Blow } from '../../cursor/film/blows'
+import { ARMOUR, EYE_FILM, bodySpikes } from '../look1/armour'
 import { CANNON, FEET, HIPS, HULL, LEG } from '../look1/numbers'
 import { K, legIk, spearEnd } from '../look1/pose'
 import { ROAR, SHOWN, STAB, STATE, bossPlaceAt, legActAt, roarAct, roarAt, stateAt } from './act'
@@ -93,4 +94,35 @@ export function reachAt(frame: number): { feet: number; knees: number; kneeHigh:
   const at = bossPlaceAt(frame), far = (p: P3): number => Math.hypot(p[0] - at.x, p[1] - at.y)
   const legs = legsAt(frame), blades = bladesAt(frame)
   return { feet: Math.max(...legs.map((l) => far(l.foot))), knees: Math.max(...legs.map((l) => far(l.knee))), kneeHigh: Math.max(...legs.map((l) => l.spike[2])), blades: Math.max(...blades.map((b) => far(b.tip))), bladeHigh: Math.max(...blades.map((b) => b.tip[2])) }
+}
+
+const onEye = (b: Blow): { y: number; z: number } | null => {
+  const H = ARMOUR.helm
+  if (b.kind === 'blast') return null
+  const L = leanAt(b.frame), c = Math.cos(L.heading), s = Math.sin(L.heading)
+  if (b.from[0] * c + b.from[1] * s >= 0) return null
+  const e = hullPointAt(b.frame, (H.x + H.deep + H.bevel) * K, 0, (H.slit.z + BODY.risen) * K)
+  return { y: ((b.x - e[0]) * s - (b.y - e[1]) * c) / K, z: H.slit.z + (b.z - e[2]) / Math.cos(L.pitch) / K }
+}
+export function eyeHotAt(frame: number): { y: number; z: number; heat: number; soft: number } {
+  let best = { y: 0, z: ARMOUR.helm.slit.z as number, heat: 0, soft: 0 }
+  let soft = 0
+  for (const b of BLOWS) {
+    const age = frame - b.frame
+    if (age < 0 || age > EYE_FILM.seen) continue
+    const at = onEye(b)
+    if (!at) continue
+    const heat = Math.exp(-age / EYE_FILM.cool)
+    soft = Math.max(soft, 1 - age / EYE_FILM.seen)
+    if (heat > best.heat) best = { ...at, heat, soft: 0 }
+  }
+  return { ...best, soft }
+}
+export function eyeStruckAt(b: Blow, frame: number): [number, number, number] | null {
+  const H = ARMOUR.helm, at = onEye(b)
+  if (!at) return null
+  const side = at.y < 0 ? -1 : 1
+  const y = side * Math.min(H.slit.y[1], Math.max(H.slit.y[0], Math.abs(at.y)))
+  const z = Math.min(H.slit.z + H.slit.high / 2, Math.max(H.slit.z - H.slit.high / 2, at.z))
+  return hullPointAt(frame, (H.x + H.deep + H.bevel) * K, y * K, (z + BODY.risen) * K)
 }

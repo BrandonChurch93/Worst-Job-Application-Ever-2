@@ -3,13 +3,14 @@ import type { BossView } from '../view'
 import type { Emitter } from '../../real/types'
 import { hash01 } from '../../core/random'
 import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
-import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
-import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
+import { BREAKS, FALL, FORM, GONE, K, LEFT, TAIL, leftLie, leftPlates, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
+import { boxAt, capped, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
 import { BRACE, recoilAt } from '../film/act'
 import { SLAM } from '../film/breaks'
 import { CUE, filmFrameNow } from '../film/cues'
 import { roomLightNow } from '../../arena/roomlight'
+import { dayBack } from '../film/day'
 
 // Everything round the body: the broken socket, the cracks where he lands, chunks, dust and smoke, bullets, flashes, the beam.
 // All of it is a pure function of the view and the seed: a puff's age is read from the view's own clocks, never kept.
@@ -218,6 +219,7 @@ function carriedMaterial(): THREE.ShaderMaterial {
   })
 }
 const STRIP = { life: 0.7, speed: [260, 2400], high: [26, 120] } as const
+export const POPS = { wide: 0.5, strong: 0.2 } as const
 const COUNTS = { low: { chunks: 10, puffs: 40, lamps: 2 }, medium: { chunks: 18, puffs: 90, lamps: 5 }, high: { chunks: 26, puffs: 150, lamps: 8 }, film: { chunks: 26, puffs: 150, lamps: 10 } }
 
 export function makeFx(o: LookOptions, level0: Level): Fx {
@@ -250,6 +252,8 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
   const glow = new Sprites(160, tex.blob, true, 50)
   const rings = new Sprites(24, tex.ring, true, 51)
   const bars = new Sprites(96, tex.bar, true, 52)
+  capped(soft.mesh.material as THREE.Material, true, true)
+  for (const q of [glow, rings, bars]) capped(q.mesh.material as THREE.Material, true)
   const chunks = new Bits(64, chunkGeo(), kit.ceramic, true)
   chunks.mesh.userData.endsAtSlab = true
   const shards = new Bits(40, new THREE.TetrahedronGeometry(1, 0), kit.glassEdge, true)
@@ -656,7 +660,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         const a = age - share * TIMES.gone
         if (a < 0) return
         const [x, y] = fromBody(p, bx, by)
-        if (a < 0.1) flash(x, y, 100, size * 0.5 * (1.4 - a / 0.1), [0.85, 0.92, 1], 1.6 * (1 - a / 0.1) * thin)
+        if (a < 0.1) flash(x, y, 100, size * 0.5 * (1.4 - a / 0.1) * (filmed === null ? 1 : POPS.wide), [0.85, 0.92, 1], 1.6 * (1 - a / 0.1) * thin * (filmed === null ? 1 : POPS.strong))
         sparks(x, y, 90, a, 9, 1300 + id * 17, 520, 0.4, HOT, 2.4 * thin, dir, 1.2)
         burst(x, y, 70, a, 4, 1400 + id * 13, 150, 26, 0.5, SOOT, 0.45, 8)
       }
@@ -700,7 +704,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
           rings.add(cx3, cy3, 4, r, r, 0, [0.62, 0.8, 1], 0.3 * (1 - ca / 0.45))
           rings.add(cx3, cy3, 60, r * 0.6, r * 0.6, 0, [1, 0.8, 0.5], 0.2 * (1 - ca / 0.45))
         }
-        for (let i = 0; i < 26; i++) {
+        for (let i = 0; filmed === null && i < 26; i++) {
           const life = 0.35 + 0.5 * rnd(i, 151)
           if (ca >= life) continue
           const u = ca / life
@@ -718,7 +722,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         }
         if (q.t <= 0) return
         const cold = q.kind === 'gun' || q.kind === 'bay' || q.kind === 'leg'
-        if (q.t < BLOW.seconds) flash(q.x, q.y, q.z + 24, BLOW.size[q.kind] * (1.2 - 0.4 * (q.t / BLOW.seconds)), [1, 1, 1], 2.4 * (1 - 0.5 * (q.t / BLOW.seconds)))
+        if (q.t < BLOW.seconds) flash(q.x, q.y, q.z + 24, BLOW.size[q.kind] * (1.2 - 0.4 * (q.t / BLOW.seconds)) * (filmed === null ? 1 : POPS.wide), [1, 1, 1], 2.4 * (1 - 0.5 * (q.t / BLOW.seconds)) * (filmed === null ? 1 : POPS.strong))
         if (q.rest < 1) {
           if (cold) for (let n = 0; n < q.tail.length; n += 3) {
             const u = (n / 3 + 1) / (TAIL.count + 1)
@@ -818,18 +822,18 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         soft.add(cx3 + ux * ax + uy * across, cy3 + uy * ax - ux * across, 9, size * 1.5, size * 0.95, dir, SOOT, 0.5 * k)
         soft.add(cx3 + ux * (ax - size * 0.3) + uy * across, cy3 + uy * (ax - size * 0.3) - ux * across, 0.6, size * 1.9, size * 0.8, dir, SOOT, 0.34 * k)
       }
-      LEFT.plates.forEach((l, i) => soot(l[1], l[2], 120 * l[4], smooth(lin(p.landed[i]!, 0.7, 1))))
-      soot(LEFT.lie[0][0], LEFT.lie[0][1], 46, smooth(lin(p.left, 0.7, 1)))
-      soot(LEFT.lie[1][0], LEFT.lie[1][1], 74, smooth(lin(p.left, 0.7, 1)))
+      leftPlates(filmed !== null).forEach((l, i) => soot(l[1], l[2], 120 * l[4], smooth(lin(p.landed[i]!, 0.7, 1))))
+      soot(leftLie(filmed !== null)[0]![0], leftLie(filmed !== null)[0]![1], 46, smooth(lin(p.left, 0.7, 1)))
+      soot(leftLie(filmed !== null)[1]![0], leftLie(filmed !== null)[1]![1], 74, smooth(lin(p.left, 0.7, 1)))
     }
     if (p.shown && p.gone >= GONE.button[1]) {
       const rise = smooth(lin(p.gone, GONE.button[1], 1))
       const sx3 = p.x + 22
       const sy3 = p.y + 14
-      plume(sx3, sy3, 30, now, 0.06, 3.8, 41, 27, STEAM, 0.62 * rise, 9, 38)
-      glow.add(p.x, p.y, 1.5, 330, 170, 0, [1, 0.46, 0.16], (0.34 + 0.06 * Math.sin(now * 2.2)) * rise)
-      plume(sx3 - 18, sy3 + 2, 30, now + 0.7, 0.09, 3.4, 42, 20, STEAM, 0.48 * rise, 4, 34)
-      const lie = LEFT.lie[0]
+      if (filmed === null) plume(sx3, sy3, 30, now, 0.06, 3.8, 41, 27, STEAM, 0.62 * rise, 9, 38)
+      glow.add(p.x, p.y, 1.5, 330, 170, 0, [1, 0.46, 0.16], (0.34 + 0.06 * Math.sin(now * 2.2)) * rise * (filmed === null ? 1 : 1 - dayBack(filmed, roomLightNow())))
+      if (filmed === null) plume(sx3 - 18, sy3 + 2, 30, now + 0.7, 0.09, 3.4, 42, 20, STEAM, 0.48 * rise, 4, 34)
+      const lie = leftLie(filmed !== null)[0]!
       plume(p.x + lie[0], p.y - lie[1], 20, now + 0.3, 0.2, 2, 43, 10, STEAM, 0.3 * rise, 4, 22)
     }
 
