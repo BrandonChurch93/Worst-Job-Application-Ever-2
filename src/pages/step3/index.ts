@@ -25,6 +25,7 @@ import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
 import { driftAt, keyed, leadAt, moveAt, nearAt, partWay, SAVE_NEAR } from './moves'
 import { apronShade, chaseShape, launchKick, turned } from './launch'
+import { SPREAD, shutWait, spreadFrom } from './shutter'
 import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
 import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
 import { BURST, burstId } from '../../table/burst'
@@ -120,7 +121,7 @@ function buildLayout(trial: Rest = 'was'): LayoutNode {
 interface State {
   pfx?: number[]
   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
-  scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
+  scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; due?: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
   join?: Join
   still?: number[]
   runs?: Run[]; hits?: number[]; bats?: number[]; ride?: number[]
@@ -382,6 +383,24 @@ export function makePage(): PageLogic {
     if (s.said.includes(name)) return false
     s.said.push(name)
     return true
+  }
+  const spreadOn = (io: StepIo): void => {
+    const d = s.due
+    if (!d) return
+    const left = s.lay[1]! - s.t
+    if (left <= 0 || d[6] !== s.lay[0]) {
+      delete s.due
+      return
+    }
+    const hid = shutWait(s.time) === 0
+    d[0] = d[0]! + 1
+    const k = d[0]! / d[1]!
+    io.cursor.strike(k < 1 ? d[2]! + (d[3]! - d[2]!) * k : hid ? d[6]! : d[3]!, left)
+    if (d[5]! >= 0 && s.time >= d[4]! - dt / 2) {
+      io.cursor.press(d[5]!, left)
+      d[5] = -1
+    }
+    if (k >= 1 && d[5]! < 0 && (hid || d[3] === d[6])) delete s.due
   }
   const target = (): { scroll: number; floor: number } => {
     const b = ball()
@@ -1162,13 +1181,19 @@ export function makePage(): PageLogic {
       const u = (f - (1 - TUMBLE.ease)) / TUMBLE.ease
       const g = u <= 0 ? f : 1 - TUMBLE.ease + TUMBLE.ease * (1.5 * u - 0.5 * u * u * u)
       const turns = Math.max(1, Math.round((far * TUMBLE.gear) / 6.283185307179586))
-      io.cursor.aim(f >= 1 ? null : p.feel.lean + s.roll[1]! * (1 - g) + 6.283185307179586 * turns * g)
+      const loose = f >= 1 && (s.mode !== 'film' || s.roll[2] === 1 || shutWait(s.time) === 0)
+      if (loose && s.mode === 'film') s.roll[2] = 1
+      io.cursor.aim(loose ? null : p.feel.lean + s.roll[1]! * (1 - g) + 6.283185307179586 * turns * g)
+    } else if (s.mode === 'film' && s.roll[0] !== 0 && s.roll[2] !== 1 && shutWait(s.time) > 0) {
+      const p = io.cursor.pose()
+      io.cursor.aim(p.feel.lean + p.spin)
     } else {
       s.roll = [0, 0]
       io.cursor.aim(null)
     }
     if (s.mode === 'live' && machine().taken >= 0) io.cursor.strike(s.lay[0]!, dt)
     if (s.t < s.lay[1]! && (s.was[4] === 1) !== held) {
+      delete s.due
       io.cursor.strike(s.lay[0]!, s.lay[1]! - s.t)
       s.snap = s.t
     }
@@ -1366,6 +1391,7 @@ export function makePage(): PageLogic {
           if (s.t < T.tube) s.blow = [LATCH.squeeze, LATCH.way, s.t]
         }
         if (s.blow[2] === s.latch && s.t >= s.latch + LATCH.over) s.blow = [0, 0, -9]
+        spreadOn(io)
         const before = ball()
         const was = before.mode === 'plane' ? [before.vx, before.vy] : null
         const events = s.still && s.still[3] === 0 ? [] : mc.step(io.pointer.flipLeft === true, io.pointer.flipRight === true)
@@ -1379,9 +1405,17 @@ export function makePage(): PageLogic {
             if (s.blow[0]! >= HIT.least) {
               const along = was[1]! * Math.cos(way) - was[0]! * Math.sin(way)
               const turn = ROLL.rest + way + (along >= 0 ? TURN : -TURN)
+              const p = io.cursor.pose()
+              const from = s.due ? s.due[2]! + (s.due[3]! - s.due[2]!) * Math.min(1, s.due[0]! / s.due[1]!) : s.t < s.lay[1]! ? s.lay[0]! : p.lean + p.spin
               s.lay = [turn - 6.283185307179586 * Math.round(turn / 6.283185307179586), s.t + HIT.hold]
-              io.cursor.strike(s.lay[0]!, HIT.hold)
-              io.cursor.press(saveLong(s.mode === 'film', s.t, HIT.short), HIT.hold)
+              if (s.mode === 'film' && SPREAD.most > 0) {
+                s.due = spreadFrom(from, s.lay[0]!, s.time, saveLong(true, s.t, HIT.short))
+                spreadOn(io)
+              } else {
+                delete s.due
+                io.cursor.strike(s.lay[0]!, HIT.hold)
+                io.cursor.press(saveLong(s.mode === 'film', s.t, HIT.short), HIT.hold)
+              }
               s.snap = s.t
               s.sway = s.blow[0]! >= HIT.big ? s.t + HIT.hold : -9
             }
