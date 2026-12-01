@@ -362,8 +362,11 @@ function make(): Key[] {
   put(9121, 'guard', 1330, 425, 0, -1)
   put(9125, 'brace', 1330, 425, 0, -1, 'out')
   put(9126, 'brace', 1334, 424, 0, -1, 'hold', { lean: -0.5 }); held(2)
-  put(9146, 'brace', 1476, 390, 0, -1, 'out', { lean: -0.52, hip: [-4, 19] })
-  put(9156, 'guard', 1476, 390, 0, -1, 'smooth', { hands: [[12, 34, 10], [30, 30, 8]] })
+  // The film lens is on the boss until 9146 and on him from then: he is still being ploughed back, arms crossed, for seven frames of that row, and only then
+  // does the push die and the guard come down.
+  put(9146, 'brace', 1444, 398, 0, -1, 'line', { lean: -0.52, hip: [-4, 19] })
+  put(9153, 'brace', 1476, 390, 0, -1, 'out', { lean: -0.46, hip: [-4, 19] })
+  put(9158, 'guard', 1476, 390, 0, -1, 'smooth', { hands: [[12, 34, 10], [30, 30, 8]] })
   put(9161, 'crouch', 1478, 390, 0, -1)
   // ---- Beat 6, 9162 to 9258: THE BIG FLURRY, 16 blows, all on the helm's face from the east and from above (the boss's nose is east, its face plane at x = 980).
   // The long barrel lies on the boss's middle line, its muzzle at (1104, 544), 158 px up: he fights 12 px south of that line, above the barrel, so that it is behind him.
