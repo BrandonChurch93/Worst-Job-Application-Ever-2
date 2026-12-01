@@ -572,3 +572,27 @@ MEASURED on the join at 10250 (/tmp/sess/conemeas2.py): face mend (170.1, 78.3, 
 Not the shaft's: on that join the face without any cone is (170.1, 78.3, 34.2) against the approved (232.7, 100.9, 24.4); on the tenth join it measured (229.3, 101.5, 30.2). Cause unknown here.
 
 Test added to tests/c8s-sky.test.ts, none changed or removed: "the shaft of light after the blast lifts neither the rim of the Submit button nor the arrow: ...".
+
+## The pushed shaft mend on the sky's own tree, and the whole suite on ea7e0346 (2026-12-01T14:44Z)
+
+MEASURED on the sky's own tree (no wreck head in it), sky file of 3255999c against ea7e0346, px darker by more than 6: 10166 70,325; 10250 175,735; 10310 147,830. The depth plane 3 px over the floor cuts the shaft off the ground there: a dark cut with a straight edge round the arrow and a dark band round the button. On that tree the ground stands up to about 12 px over the floor's zero (the cut is there at a height of 6 and of 10 and gone at 16); a height of 16 on the wreck join turns the lower loop of the limbs pale again (4,008 px at 10250, 8,303 at 10310, 5,584 at 10370 against a height of 3). So the mend as pushed holds on a join with the wreck head only. Owed: a way that does not hang on the height of the ground.
+
+Whole suite on ea7e0346: Test Files 2 failed, 268 passed, 9 skipped (279); Tests 27 failed, 3121 passed, 40 skipped (3188); exit 1. 26 are in tests/config.test.ts on film.maxSeconds (his number, not touched), 1 is tests/b-video.test.ts line 84 (passed to the wire helper by the lead). The same 27 are red with the sky file of 3255999c.
+
+Decision: trials that need another helper's head are drawn on a scratch join of local commits that is never pushed; what is kept is applied to the branch after it.
+
+## The boss head joined, and the storm's veil kept off the orange cap (2026-12-01T14:44Z)
+
+On the lead's word the boss head c3668edf is merged into this branch locally (a582238b), for its record of where the cap is (src/boss/film/cap.ts). Not pushed.
+
+Found by the critic: the veil (the storm's shade, a plane that multiplies the picture) lay on the orange cap of the Submit button. MEASURED on the join, face median as is against the whole sky hidden: 10020 (172, 82, 37) against (209, 98, 41); 10076 (149, 66, 19) against (227, 102, 31).
+
+Decision. In the veil's own shader the share of the veil drawn is `BEYOND.veil.face[0]` (0) where the sight line through the px meets the cap, by the boss's own `capSd` and `capUniforms`, the cap taken with `face[2]` (1) of the depth of its side walls, and it is back whole `face[1]` (2) px outside the outline. The shade, the flash and the veil's lights are cut alike. The boss sets the cap in the film only (src/boss/look1/dread.ts, `capSet`), so outside the film the veil is whole. The boss draws nothing a second time and no file of the boss helper is edited.
+
+Way not taken: finding the cap from the button's pose and lean in this file (it sat about 35 px too high at 10000 and 10020).
+
+MEASURED on the join (as is against mended, face median): 10000 (172, 87, 47) to (207, 101, 50); 10020 (172, 83, 39) to (209, 98, 42); 10040 (172, 77, 25) to (211, 95, 31); 10076 (149, 66, 19) to (227, 102, 31); px that change by more than 3 outside the face's outline 3,815, 11, 9 and 384. At 10250 and 10370 the veil changes 0 px and the face is (232, 100, 21); the approved face is (232.7, 100.9, 24.4). What is left under the beam at 10000 to 10040 is the boss helper's beam wash, by the lead's word, and the lit-sign look at 10076 is mended by the boss helper's light on the rim and the ground, not by shade put back on the face.
+
+Tests added to tests/c8s-sky.test.ts, none changed or removed: "draws none of the veil where the sight line meets the orange cap or its side walls, ... on a tilted and turned button too ..." and "at 10000, 10020, 10040 and 10076 of the film the boss says where the cap is and none of the veil is drawn inside its outline; ...". They work out the share with the boss's own record of the cap; they draw no picture.
+
+Checks on a582238b with the veil cut: live frames 0 px differ in 8 pictures against the base; film frames outside the scene against the stills from before the join: 600, 2400, 4000, 5600 and 7400 differ by 0 px, 7000 by 518,258 of 518,400. Frame 7000 drawn on a582238b without the veil cut differs from it with the cut by 0 px, so that change came in with the boss head and not with the cut.
