@@ -17,7 +17,7 @@ const PAN: Lens = { on: 'arrow', at: [462, 420], lift: 60, az: -112.3, el: 2, ta
 const LOW: Lens = { on: 'arrow', at: [514, 442], lift: 62, az: -124, el: 4, tall: 430, fov: 56, drop: 0 }
 const TWO: Lens = { on: 'arrow', at: [488, 502], lift: 80, az: -138, el: 10, tall: 520, fov: 65, drop: 0.08 }
 const POW: Lens = { on: 'arrow', at: [417, 405], lift: 70, az: -104.8, el: 2, tall: 300, fov: 46, drop: 0 }
-const PUSH: Lens = { on: 'arrow', at: [653, 412], lift: 86, az: -152, el: 2, tall: 581, fov: 72, drop: 0 }
+const PUSH: Lens = { on: 'arrow', at: [560, 485], lift: 10, az: -146, el: 12, tall: 600, fov: 66, drop: 0 }
 const MED: Lens = { on: 'arrow', lift: 40, az: -90, el: 32, tall: 260, fov: 46, drop: 0.08 }
 const TIGHT: Lens = { on: 'arrow', lift: 10, az: -80, el: 30, tall: 116, fov: 38, drop: 0.06, roll: 4 }
 const BEATEN: Lens = { on: 'arrow', lift: 12, az: -80, el: 12, tall: 124, fov: 38, drop: 0.06 }
@@ -71,7 +71,8 @@ export const ROWS: readonly Row[] = [
   row('heel', 9212, 9226, { ...FACE, at: [1025, 556], lift: 350, tall: 300 }, { ...FACE, at: [1025, 556], lift: 190, tall: 300 }),
   row('hooks', 9226, 9241, { ...FACE, lift: 165, tall: 330 }),
   row('dropkick', 9241, 9254, { ...FACE, at: [1090, 566], lift: 270, el: 4, tall: 430 }),
-  row('lands', 9254, 9284, { on: 'mid', lift: 60, az: -80, el: 12, tall: 420, span: 0.2, fov: 46, drop: 0 }, undefined, 'the gallop: the boss helper'),
+  row('lands', 9254, 9266, { on: 'mid', lift: 60, az: -80, el: 12, tall: 420, span: 0.2, fov: 46, drop: 0 }, undefined, 'the gallop: the boss helper'),
+  row('slide', 9266, 9284, { on: 'arrow', at: [1150, 532], lift: 70, az: -90, el: 8, tall: 300, fov: 40, drop: 0 }),
   row('crown', 9284, 9306, { on: 'arrow', at: [990, 544], lift: 260, az: -90, el: 6, tall: 340, fov: 40, drop: 0 }),
   row('landed', 9306, CUE.BEAMS3, { on: 'arrow', lift: 20, az: -112, el: 12, tall: 300, fov: 46, drop: 0 }),
   row('beams', CUE.BEAMS3, 9352, { on: 'arrow', at: [1180, 510], lift: 60, az: -100, el: 14, tall: 440, fov: 46, drop: 0 }, undefined, 'three beams: the boss helper'),
@@ -83,7 +84,7 @@ export const ROWS: readonly Row[] = [
   row('blasts', 9455, 9518, TWO_SHOT),
   row('rapid', 9518, 9546, TWO_SHOT, { ...TWO_SHOT, tall: 430 }),
   row('both', 9546, CUE.FALL, { ...TWO_SHOT, lift: 130 }),
-  row('fall', CUE.FALL, 9596, { on: 'boss', lift: 100, az: -68, el: 6, tall: 440, fov: 45, drop: 0.06 }),
+  row('fall', CUE.FALL, 9596, { on: 'mid', lift: 70, az: -55, el: 18, tall: 420, span: 0.2, fov: 46, drop: 0 }),
   row('leap-west', 9596, CUE.DOWN + 12, { on: 'arrow', lift: 30, az: 104, free: true, el: 8, tall: 400, fov: 70, drop: 0 }, { on: 'arrow', lift: 30, az: 78, free: true, el: 8, tall: 400, fov: 70, drop: 0 }),
   row('leap-south', CUE.DOWN + 12, CUE.ARMS, { on: 'arrow', at: [620, 600], lift: 100, az: -78, el: 12, tall: 520, fov: 60, drop: 0 })
 ]
