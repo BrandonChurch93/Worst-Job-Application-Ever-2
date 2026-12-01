@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamPoint, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
+import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamPoint, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetInSight, jetIsClear, lavaAt, makeLava, spits } from '../src/arena/lava'
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
 import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
 import { finishBeamAt } from '../src/boss/film/beam'
@@ -172,6 +172,24 @@ describe('where the jets burst', () => {
       expect(nearest(g, h, 960, 960), `${name} and the slot`).toBeGreaterThan(200)
       expect(jetIsClear(g)).toBe(true)
     }
+  })
+  // The Builder, Dec 1, film frame 9560: a jet of the last volley stood 111 px behind him on the floor and, under the low lens of
+  // the fall, between his legs in the picture ("reads as a banana joined to his leg"). The jets of the kinds named keep clear of
+  // him in the film's own picture for as long as they stand tall, whatever lens is on; the volley still has its jets.
+  it('the last volley\'s jets stand clear of the arrow in the film\'s own picture, under whatever lens is on', () => {
+    const [clear, tall] = GEYSERS.clear.sight
+    expect(clear).toBeGreaterThanOrEqual(50)
+    expect(tall).toBeLessThanOrEqual(0.3)
+    expect(GEYSERS.sighted).toContain('volley')
+    const jets = geysers().filter((g) => GEYSERS.sighted.includes(g.why))
+    expect(jets.length).toBeGreaterThanOrEqual(2)
+    for (const g of jets) {
+      let least = Infinity
+      for (let f = Math.floor(g.frame); f <= g.frame + (g.jet + LAVA.geyser.fall) * SCENE.fps; f++) least = Math.min(least, jetInSight(g, f))
+      expect(least, `the jet at (${Math.round(g.x)}, ${Math.round(g.y)}) of frame ${g.frame}`).toBeGreaterThanOrEqual(clear)
+    }
+    // A jet that is down is in nobody's way.
+    expect(jetInSight(jets[0]!, jets[0]!.frame - 30)).toBe(Infinity)
   })
   it('some burst where the arrow was within the three seconds before: the fight is dangerous', () => {
     const close = geysers().filter((g) => {

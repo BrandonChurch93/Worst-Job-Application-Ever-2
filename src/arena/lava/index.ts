@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
 import { arrowAt } from '../../boss/film/path'
+import { filmLens, type FilmLens } from '../../boss/film/shots'
 import { shockAt } from '../../boss/film/act'
 import { finishBeamAt } from '../../boss/film/beam'
 import { POWER_AURA, POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/act/aura'
@@ -184,14 +185,20 @@ export const GEYSERS = {
   // A beam that crosses a seam boils it over: the tall ones.
   beam: { jet: 1.3, height: [430, 560], width: 30 },
   // The strikes of the last volley.
-  volley: { reach: 240, jet: 0.9, height: [330, 440], width: 26 },
+  volley: { reach: 240, tries: 4, jet: 0.9, height: [330, 440], width: 26 },
   // The fall of the boss: lava wells up round the wreck, on these seams at these shares of their length.
   fall: { seams: [['bl', 0.5], ['br', 0.8], ['tr', 0.7]] as readonly (readonly [string, number])[], jet: 1.4, height: [340, 480], width: 30 },
   // The finishing blast: where its line crosses a seam the lava bursts up and stands for this share of the blast.
   blast: { share: 0.8, height: [300, 400], width: 64 },
   // What a jet keeps clear of, page px, as the picture from above shows it from its foot to its head: the arrow while
   // the jet stands, the middle of the floor where the boss stands, the Submit button; and another jet of the same time.
-  clear: { arrow: 110, low: 60, middle: 240, slot: 200, apart: 150 },
+  // `sight`: the same in the film's own picture, whatever lens is on, for the jets of the kinds named in `sighted`: while such a
+  // jet stands taller than the second share of its height, no part of it comes nearer the arrow in the picture than the first, px
+  // of the room at the arrow's distance from the lens (his own body with his legs). A low lens looks along the floor: a jet
+  // 111 px behind him on the floor stood between his legs (the Builder, Dec 1, film frame 9560: "reads as a banana joined to his
+  // leg"). The last volley's jets are the ones that stand when the lens goes to him for the fall.
+  clear: { arrow: 110, low: 60, middle: 240, slot: 200, apart: 150, sight: [50, 0.3] as readonly [number, number] },
+  sighted: ['volley'] as readonly string[],
   // How far along its seam a jet may stand from the point of the event, and the shares of its height it may be cut to,
   // to keep clear; and the seconds in which a fountain dies where the arrow comes by later.
   slide: 130, cut: [1, 0.8, 0.64, 0.5], dies: 1
@@ -239,6 +246,41 @@ const crossings = (from: Pt, to: Pt): Pt[] => {
 // `room`: px kept beside the bar as well, for the jet's own width.
 const inBar = (p: Pt, room = 0): boolean => p.x > LAVA.bar.x0 - room && p.x < LAVA.bar.x1 + room && p.y > LAVA.bar.y0 && p.y < LAVA.bar.y1
 
+// The film's lens at a frame, kept: asked for every frame a jet stands.
+const LENSES = new Map<number, FilmLens | null>()
+const lensOfFrame = (frame: number): FilmLens | null => {
+  if (!LENSES.has(frame)) LENSES.set(frame, filmLens(frame))
+  return LENSES.get(frame) ?? null
+}
+// Where a point of the room stands in the film's picture (px of a picture 1080 high, from its middle) and how many picture px one
+// px of the room is there; null behind the lens.
+const inPicture = (l: FilmLens, x: number, y: number, z: number): { x: number; y: number; per: number } | null => {
+  const d = [l.target[0] - l.eye[0], l.target[1] - l.eye[1], l.target[2] - l.eye[2]]
+  const n = Math.hypot(d[0]!, d[1]!, d[2]!) || 1
+  const f = [d[0]! / n, d[1]! / n, d[2]! / n]
+  const sx = f[1]! * l.up[2] - f[2]! * l.up[1], sy = f[2]! * l.up[0] - f[0]! * l.up[2], sz = f[0]! * l.up[1] - f[1]! * l.up[0]
+  const m = Math.hypot(sx, sy, sz) || 1
+  const s = [sx / m, sy / m, sz / m]
+  const u = [s[1]! * f[2]! - s[2]! * f[1]!, s[2]! * f[0]! - s[0]! * f[2]!, s[0]! * f[1]! - s[1]! * f[0]!]
+  const q = [x - l.eye[0], y - l.eye[1], z - l.eye[2]]
+  const depth = q[0]! * f[0]! + q[1]! * f[1]! + q[2]! * f[2]!
+  if (depth < 1) return null
+  const per = 540 / Math.tan((l.fov * Math.PI) / 360) / depth
+  return { x: (q[0]! * s[0]! + q[1]! * s[1]! + q[2]! * s[2]!) * per, y: (q[0]! * u[0]! + q[1]! * u[1]! + q[2]! * u[2]!) * per, per }
+}
+// How near the arrow a jet stands in the film's own picture at a frame, as tall as it stands then: px of the room at the arrow's
+// distance from the lens. Infinity where there is no lens, no arrow, or the jet is down.
+export function jetInSight(g: Geyser, frame: number, lens: (frame: number) => FilmLens | null = lensOfFrame, arrow: (frame: number) => (Pt & { z?: number }) | null = arrowAt): number {
+  const up = geyserUp(g, frame)
+  if (up < GEYSERS.clear.sight[1]) return Infinity
+  const l = lens(frame), a = arrow(frame)
+  if (!l || !a) return Infinity
+  const pa = inPicture(l, wx(a.x), wy(a.y), a.z ?? 0)
+  const foot = inPicture(l, wx(g.x), wy(g.y), 0), top = inPicture(l, wx(g.x), wy(g.y), g.height * up)
+  if (!pa || !foot || !top) return Infinity
+  return toSegment(pa, foot, top) / pa.per
+}
+
 // Whether a jet may stand: clear of the bar, the middle, the Submit button and the arrow, from its foot to its head.
 export function jetIsClear(g: Geyser, arrow: (frame: number) => Pt | null = arrowAt): boolean {
   const c = GEYSERS.clear
@@ -258,6 +300,8 @@ export function jetIsClear(g: Geyser, arrow: (frame: number) => Pt | null = arro
     const top = { x: g.x + (head.x - g.x) * up, y: g.y + (head.y - g.y) * up }
     if (toSegment(a, g, top) < (up > 0.5 ? c.arrow : c.low)) return false
   }
+  // And in the film's own picture, for as long as it stands tall (the kinds named; only with the film's own path of the arrow).
+  if (arrow === arrowAt && GEYSERS.sighted.includes(g.why)) for (let f = Math.floor(g.frame); f <= g.frame + (g.jet + LAVA.geyser.fall) * SCENE.fps; f++) if (jetInSight(g, f) < c.sight[0]) return false
   return true
 }
 
@@ -315,9 +359,10 @@ export function geysers(): Geyser[] {
   }
   // The rocket strikes.
   // The nearest seam that may carry a jet then, of those in reach.
-  const strike = (why: Why, k: number, b: Pt & { frame: number }, o: { reach: number; jet: number; height: readonly number[]; width: number }): void => {
+  const strike = (why: Why, k: number, b: Pt & { frame: number }, o: { reach: number; tries?: number; jet: number; height: readonly number[]; width: number }): void => {
     const used: string[] = []
-    for (let n = 0; n < 3; n++) {
+    // The seams tried, nearest first: three, or as many as the kind names (the last volley's, which the lens rule sends on).
+    for (let n = 0; n < (o.tries ?? 3); n++) {
       const near = nearestOnSeams(b, used)
       if (near.far > o.reach) return
       if (add(why, k, near.at, b.frame, o)) return
