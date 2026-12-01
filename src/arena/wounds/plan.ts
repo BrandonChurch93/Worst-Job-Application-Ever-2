@@ -124,7 +124,8 @@ export const HOLES: readonly Hole[] = (() => {
 // A piece of floor lifted at a hole's rim: where its low outer end lies, the way it points (outward), its three sizes and how far it is tipped up.
 // from: the film frame it lifts at, where that is not the frame its hole opens (the slam's plates lift as the shock wall reaches them).
 // gone: the film frame from which the plate is no longer there (the cut's lip slabs behind the arrow's last walk).
-export interface Wedge { gone?: number; hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number; cold?: boolean; from?: number; life?: readonly number[]; seed?: number }
+// lip: a large slab of the cut's lips (furrow.ts, FURROW.lift), which the Builder allowed inside the button's kept ground (8:09 PM MT): the button's sweep does not take it; its own test holds its limits.
+export interface Wedge { lip?: boolean; gone?: number; hole: number; x: number; y: number; out: number; long: number; wide: number; thick: number; tip: number; turn: number; shade: number; slab: number; cold?: boolean; from?: number; life?: readonly number[]; seed?: number }
 export function wedgesOf(o: Hole, n: number): Wedge[] {
   const big = o.kind !== 'pit'
   const count = Math.round(span(big ? WOUND.wedge.count : WOUND.wedge.pit, h(o.id, 20, 302)))

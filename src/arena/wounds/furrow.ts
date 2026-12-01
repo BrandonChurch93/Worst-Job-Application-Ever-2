@@ -4,10 +4,10 @@
 import { finishBeamAt } from '../../boss/film/beam'
 import { BREAKS, CUE } from '../../boss/film/cues'
 import { hash01 } from '../../core/random'
-import { KEEP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../clear'
+import { KEEP, LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../clear'
 import { PAGE } from '../layout'
 import type { Puff } from './stuff'
-import { FINISH, byFinish, finishPlace, finishSightOver, inFinishSight, lowLensAt, nearArrow } from './arrow'
+import { FINISH, byFinish, finishPlace, finishSightOver, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
 import { lx, ly, slabOf, type Lump, type Wedge } from './plan'
 
 export const FURROW = {
@@ -90,6 +90,14 @@ export const FURROW = {
   // (The Builder, 2:09 PM MT: pale dust thrown up.) In front of the hands every other puff rises over the lip away from the lens, `plume` px over the floor, so that it stands pale over the beam.
   dustEvery: 3, dustSize: [60, 120], plume: [30, 230],
   wakeDust: { every: 3, low: 10, size: [70, 120], far: [110, 190] },
+  // (The Builder, 8:09 PM MT: yes to lip slabs outside the light of the beam. MEASURED: the beam's light lies 88 px to each side of its line, the cut past the button 23 to 35 px: what tears at the cut's own lips is under the light.)
+  // Large slabs of the floor on both sides past the button, each hinged on its outer edge, its inner edge `edge` px from the beam's line (outside the light), tipped up and outward the frame the head passes it
+  // (up to `late` frames after), and staying. Sizes mixed (`wide` along the beam, `long` across), uneven gaps and tilts, no even row; `miss`: the share of places left flat.
+  // nearHigh: on the lip toward the finish's low lens none stands higher (the lower third of the beam, whose light is 176 px high). button, words: px kept from the button's outline and from the words.
+  // before: they begin this many px before the button's middle (where the arrow's walk allows); those more than `hands` px before it are torn up at the breaks, not with the head. back: px farther out a place is tried at. shown: a slab that the last burst takes stands at least this many frames before it. least: none lower than this, px. spare: px added to every limit for the slab's own turn.
+  // outer: a further stretch, a second row farther out over the first `reach` px, torn up in three parts at the last three of the boss's breaks, the part next to the button first.
+  // barrel: where the boss's barrel lies (the Builder: about 220 px each way along yaw -0.35 from (1260, 400), 30 px each side); none stands under it.
+  lift: { edge: [106, 140], long: [84, 150], wide: [90, 180], tip: [0.24, 0.62], farTip: [0.5, 0.95], steepFrom: 230, gap: [4, 64], thick: [12, 20], miss: 0, late: 3, nearHigh: 50, least: 16, before: 260, hands: 110, shown: 20, back: [0, 14, 28, 42, 56, 70], button: 91, words: 20, spare: 12, outer: { edge: [182, 228], reach: 620, late: 5, behind: 14 }, barrel: { x: 1260, y: 400, yaw: -0.35, long: 220, half: 30 } },
   // A burst along the furrow at each of the boss's breaks: how many pieces, their size, how far, how high; the dust.
   burst: { pieces: 8, size: [16, 56], out: [70, 340], high: [90, 300], air: [0.5, 0.95], dust: 5, dustSize: [70, 120] },
   // What stays: smoke along it after the beam is gone (one every `smoke` px), glass on the lips (one every `glass` px, its length), slag on the lips (one every `slag` px, its size).
@@ -344,6 +352,80 @@ export function furrowPlates(): Wedge[] {
       }
     }
   })
+  return out
+}
+
+// The large lip slabs outside the beam's light (FURROW.lift).
+// LIP_MARK: the fourth number of such a slab's life (the heat a piece keeps, which a cold piece does not use): by it the piece's shader knows a lip slab, whose broken underside and sides stay dark in the beam's light.
+export const LIP_MARK = 0.5
+let lifts: Wedge[] | null = null
+export function furrowLifts(): readonly Wedge[] {
+  if (lifts) return lifts
+  const L = FURROW.lift, out: Wedge[] = []
+  lifts = out
+  // Every step of the channel from a little before the button to the far wall, in order.
+  const underAll = furrowUnder()
+  if (!underAll.length || !furrowFar().length) return out
+  const buttonD = (underAll[0]!.d + underAll[underAll.length - 1]!.d) / 2
+  const all = [...furrow(), ...underAll].filter((s) => s.d >= buttonD - L.before).sort((p, q) => p.d - q.d)
+  if (!all.length) return out
+  const d0 = all[0]!.d, d1 = all[all.length - 1]!.d
+  const at = (d: number): Rut => all.reduce((best, s) => (Math.abs(s.d - d) < Math.abs(best.d - d) ? s : best), all[0]!)
+  const B = L.barrel, first: { side: number; d: number; wide: number; reach: number }[] = []
+  // (Page px, y down: the barrel lies from about (1053, 475) to (1467, 325), as the film shows it at 10250.)
+  const offBarrel = (px: number, py: number): number => {
+    const vx = Math.cos(B.yaw), vy = Math.sin(B.yaw), t = Math.max(-B.long, Math.min(B.long, (px - B.x) * vx + (py - B.y) * vy))
+    return Math.hypot(px - B.x - vx * t, py - B.y - vy * t) - B.half
+  }
+  for (const row of [0, 1]) for (const side of [-1, 1]) {
+    let d = d0 + 40 * h(side + 3, 70 + row), n = 0
+    const end = row ? buttonD + L.outer.reach : d1
+    while (d < end) {
+      const id = 5000 + row * 2000 + (side > 0 ? 1000 : 0) + n++
+      const wide = span(L.wide, h(id, 71)), long0 = span(L.long, h(id, 72))
+      const s = at(d + wide / 2), mid = d + wide / 2
+      d += wide * 0.92 + span(L.gap, h(id, 73) ** 2)
+      if (h(id, 74) < L.miss) continue
+      // (The second row stands clear behind the first.)
+      const edge0 = Math.max(span(row ? L.outer.edge : L.edge, h(id, 76)), ...(row ? first.filter((p) => p.side === side && Math.abs(p.d - mid) < (p.wide + wide) / 2 + 8).map((p) => p.reach + L.outer.behind) : []))
+      // (Where the cut itself is as wide as this, its own peeled plates stand: none of these.)
+      if (s.d >= furrowFar()[0]!.d && s.half * FURROW.shoulder * 1.2 + 10 > edge0) continue
+      const ox = side * s.nx, oy = side * s.ny, slip = 14 * (h(id, 77) - 0.5)
+      // (Before the button none tips while a lens stands behind the arrow: there they are torn up at the breaks too.)
+      const from = row || s.d < buttonD - L.hands ? BREAKS[2 + Math.max(0, Math.min(2, Math.floor((3 * (s.d - buttonD + L.before)) / (L.outer.reach + L.before))))]! + Math.round(L.outer.late * h(id, 78)) : s.born + Math.round(L.late * h(id, 78))
+      // (Tried at its own tilt first, then lower: on the lip toward the finish's low lens, and under any line of sight to the arrow, it stands no higher than may be.)
+      // (and where the button, the walk, the words or the barrel is in its way, a little farther out)
+      fit: for (const cut of [1, 0.72]) place: for (const back of L.back) for (const part of [1, 0.7, 0.45]) {
+        const edge = edge0 + back, long = long0 * cut
+        // (On the lip away from the lens, outside the button's kept ground, they stand steeper: there the low side lens sees their dark undersides against the beam.)
+        let tip = span(side * s.ny > 0 || s.d < buttonD + L.steepFrom ? L.tip : L.farTip, h(id, 75)) * part
+        // (side * ny > 0: the lip north of the beam, where the finish's low lens stands.)
+        if (side * s.ny > 0) tip = Math.min(tip, Math.asin(Math.min(1, L.nearHigh / long)))
+        const flat = long * Math.cos(tip), high = long * Math.sin(tip)
+        const x = s.x + ox * (edge + flat) + s.tx * slip, y = s.y + oy * (edge + flat) + s.ty * slip
+        const mx = x - ox * flat / 2 + PAGE.w / 2, my = PAGE.h / 2 - (y - oy * flat / 2), half = Math.hypot(flat, wide) / 2
+        if (high < L.least) break fit
+        if (slabOf(mx, my) < 0) continue place
+        // Its whole footprint: nine places from the hinge to the raised edge. Over each the lowest line of sight from the finish's low lens to the arrow's feet.
+        let free = true, sight = Infinity
+        for (const u of [0, 0.5, 1]) for (const v of [-0.5, 0, 0.5]) {
+          const px = x - ox * flat * u + s.tx * wide * v + PAGE.w / 2, py = PAGE.h / 2 - (y - oy * flat * u + s.ty * wide * v)
+          if (px < L.spare || px > PAGE.w - L.spare || py < L.spare || py > PAGE.h - L.spare) free = false
+          if (offButton(px, py) < L.button + L.spare || offWalk(px, py) < LIP.walk / 2 + L.spare || offWords(px, py) < L.words + L.spare || offBarrel(px, py) < L.spare || byFinish(px, py, L.spare)) free = false
+          sight = Math.min(sight, finishSightOver(px, py, L.spare, from))
+        }
+        if (!free) continue place
+        // (The Builder, 1:28 PM MT: inside the kept ground of the button a slab of the lips stands no higher than the arena helper's LIP.high.)
+        if (high > sight - FURROW.rim.under || (nearKeep(mx, my).d < KEEP.clear + half && high > LIP.high)) continue
+        // (The Builder, 5:41 PM MT: nothing lies across the walking arrow.) North of his walk a slab is taken by the beam's last burst, as the rim's slabs are.
+        const gone = behindWalk(mx, my, half) ? BREAKS[BREAKS.length - 1]! + Math.round(6 * h(id, 82)) : undefined
+        if (gone !== undefined && from > gone - L.shown) break fit
+        if (!row) first.push({ side, d: mid, wide, reach: edge + flat })
+        out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide, thick: span(L.thick, h(id, 79)), tip, turn: 0.2 * (h(id, 80) - 0.5), shade: 0.72 + 0.28 * h(id, 81), slab: slabOf(mx, my), from, life: [from, 2, 0, LIP_MARK], seed: id, lip: true, ...(gone !== undefined ? { gone } : {}) })
+        break fit
+      }
+    }
+  }
   return out
 }
 

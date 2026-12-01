@@ -632,7 +632,10 @@ void main() {
   float off = length( toAxis );
   float facing = max( 0.0, dot( n, toAxis / max( 1.0, off ) ) );
   float reach = 1.0 / ( 1.0 + pow( max( 0.0, off - uBeamWay.z ) / 400.0, 2.0 ) );
-  col += ( base * vec3( 0.75, 0.95, 1.4 ) * ( 0.55 + 2.4 * facing ) + vec3( 0.42, 0.58, 0.95 ) * facing ) * uBeam * reach;
+  // (The Builder, 7:49 PM MT: each a readable shape with a dark underside against the beam.) A large slab of the cut's lips (its life's fourth number is the lip's mark, its third 0) keeps its broken underside and sides dark
+  // in that light: charred body, only its torn edges lit.
+  float lipSlab = step( 0.25, vLife.w ) * ( 1.0 - step( 0.5, vLife.z ) ) * ( 1.0 - top );
+  col += ( base * vec3( 0.75, 0.95, 1.4 ) * ( 0.55 + 2.4 * facing ) + vec3( 0.42, 0.58, 0.95 ) * facing ) * uBeam * reach * ( 1.0 - 0.9 * lipSlab );
   // (The Builder, 2:09 PM MT: a bright torn edge.) The beam's light runs along every broken edge of a piece, on the faces that look away from it too: a thin bright line where two faces meet.
   vec3 a3 = abs( vAt );
   float torn = smoothstep( 0.41, 0.49, a3.x + a3.y + a3.z - max( a3.x, max( a3.y, a3.z ) ) - min( a3.x, min( a3.y, a3.z ) ) );
@@ -659,9 +662,11 @@ export function beamLit<T extends THREE.MeshStandardMaterial>(material: T): T {
 		vec3 wbP = ( wjaViewInverse * vec4( - vViewPosition, 1.0 ) ).xyz;
 		vec3 wbTo = vec3( woundBeamAt.xy + woundBeamWay.xy * clamp( dot( wbP.xy - woundBeamAt.xy, woundBeamWay.xy ), 0.0, woundBeamAt.w ), woundBeamAt.z ) - wbP;
 		float wbOff = length( wbTo );
-		float wbFace = max( 0.0, 0.35 + 0.65 * dot( wbN, wbTo / max( 1.0, wbOff ) ) );
+		// (The Builder, 7:49 PM MT: each a readable shape with a dark underside against the beam, not a cloud of chips.) The faces that look away from the beam get next to none of its light:
+		// seen against the beam a thrown slab is a dark shape with a lit edge, seen from the beam's side a pale plate.
+		float wbFace = max( 0.0, 0.08 + 0.92 * dot( wbN, wbTo / max( 1.0, wbOff ) ) );
 		float wbReach = 1.0 / ( 1.0 + pow( max( 0.0, wbOff - woundBeamWay.z ) / 420.0, 2.0 ) );
-		totalEmissiveRadiance += ( diffuseColor.rgb * vec3( 0.8, 0.98, 1.35 ) * ( 0.35 + 1.5 * wbFace ) + vec3( 0.1, 0.15, 0.26 ) * wbFace ) * woundBeam * wbReach;
+		totalEmissiveRadiance += ( diffuseColor.rgb * vec3( 0.8, 0.98, 1.35 ) * ( 0.06 + 1.8 * wbFace ) + vec3( 0.1, 0.15, 0.26 ) * wbFace ) * woundBeam * wbReach;
 	}`
     )
   }

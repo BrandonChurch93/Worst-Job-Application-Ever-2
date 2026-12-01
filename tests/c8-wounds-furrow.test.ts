@@ -4,12 +4,12 @@ import { finishBeamAt } from '../src/boss/film/beam'
 import { BREAKS, CUE } from '../src/boss/film/cues'
 import { PAGE } from '../src/arena/layout'
 import { KEEP } from '../src/arena/clear'
-import { FINISH, LOW_LENS, WORDS, arrowHalts, finishPlace, finishSights, nearArrow, offWords, wordPlaces } from '../src/arena/wounds/arrow'
+import { FINISH, LOW_LENS, WORDS, arrowHalts, byFinish, finishPlace, finishSightOver, finishSights, nearArrow, offWords, wordPlaces } from '../src/arena/wounds/arrow'
 import { HOLES, rubbleOf, slamPlates, slamRubble, wedgesOf } from '../src/arena/wounds/plan'
 import { furrowCrumbs } from '../src/arena/wounds/furrow'
 import { makeLayout } from '../src/pages/step4/layout'
-import { lipMayStand, offButton, walkLine } from '../src/arena/clear'
-import { FURROW, behindWalk, frontAt, tornAt, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowNear, furrowPlates, furrowPuffs, furrowScorch, furrowUnder, furrowFar, furrowGrit, furrowSlag, furrowStream, furrowWake, joined, lensBehind, lipAt, sweptAt } from '../src/arena/wounds/furrow'
+import { LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../src/arena/clear'
+import { FURROW, behindWalk, frontAt, tornAt, beamEnd, clearedAt, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowDepthAt, furrowFree, furrowGlass, furrowLifts, furrowNear, furrowPlates, furrowPuffs, furrowScorch, furrowUnder, furrowFar, furrowGrit, furrowSlag, furrowStream, furrowWake, joined, lensBehind, lipAt, sweptAt } from '../src/arena/wounds/furrow'
 
 const page = (p: { x: number; y: number }): { x: number; y: number } => ({ x: p.x + PAGE.w / 2, y: PAGE.h / 2 - p.y })
 
@@ -454,4 +454,74 @@ describe('the furrow of the finishing blast', () => {
     }
   })
 
+  it('tears large slabs of the floor up along both lips outside the beam\'s light: mixed sizes and tilts, tipping with the head and at the last three breaks, staying, and inside every limit of the button, the walk, the words, the barrel and the arrow\'s sight', () => {
+    // (The Builder, 8:09 PM MT: yes to lip slabs hinged outside the light of the beam; sizes mixed 90 to 180 px, uneven gaps and tilts, no even row; the tipping travels with the head; a further stretch is torn up
+    // at each of the last three breaks; 91 px or more from the outline of the button, nothing on the walk or the words, the near lip no higher than the lower third of the beam from the low side lens.)
+    const L = FURROW.lift, lifts = furrowLifts()
+    expect(lifts.length).toBeGreaterThanOrEqual(12)
+    expect(L.wide[0]).toBeGreaterThanOrEqual(90)
+    expect(L.wide[1]).toBeLessThanOrEqual(180)
+    expect(L.button).toBeGreaterThanOrEqual(91)
+    expect(L.words).toBeGreaterThanOrEqual(20)
+    // The lower third of the beam: its light stands twice its half width over the floor at most.
+    const beam = finishBeamAt(CUE.FIRE + 12)!
+    expect(L.nearHigh).toBeLessThanOrEqual((2 * beam.radius) / 3)
+    // The barrel's lying box, as the Builder gave it.
+    expect(L.barrel).toEqual({ x: 1260, y: 400, yaw: -0.35, long: 220, half: 30 })
+    const all = [...furrow(), ...furrowUnder()], far = furrowFar()
+    const buttonD = (furrowUnder()[0]!.d + furrowUnder()[furrowUnder().length - 1]!.d) / 2
+    const lastThree = BREAKS.slice(-3)
+    const atBreak = [0, 0, 0]
+    let north = 0, south = 0, withHead = 0
+    const wides: number[] = [], tips: number[] = []
+    for (const w of lifts) {
+      expect(w.lip).toBe(true)
+      wides.push(w.wide); tips.push(w.tip)
+      expect(w.wide).toBeGreaterThanOrEqual(L.wide[0])
+      expect(w.wide).toBeLessThanOrEqual(L.wide[1])
+      const c = Math.cos(w.out), sn = Math.sin(w.out), flat = w.long * Math.cos(w.tip), high = w.long * Math.sin(w.tip)
+      // The step of the channel next to its raised edge, and how far from the beam's line that edge lies: outside the light.
+      const ex = w.x - c * flat, ey = w.y - sn * flat
+      let near = all[0]!
+      for (const s of all) if (Math.hypot(s.x - ex, s.y - ey) < Math.hypot(near.x - ex, near.y - ey)) near = s
+      const off = (ex - near.x) * near.nx + (ey - near.y) * near.ny
+      expect(Math.abs(off), `slab ${w.seed}: its raised edge from the beam's line`).toBeGreaterThanOrEqual(Math.max(beam.radius, beam.half) + 12)
+      if (off * near.ny > 0) { north++; expect(high, `slab ${w.seed} on the lip toward the low lens`).toBeLessThanOrEqual(L.nearHigh + 1e-6) } else south++
+      // When it tips: with the head, or at one of the last three breaks.
+      expect(w.from!).toBeGreaterThanOrEqual(CUE.FIRE)
+      const k = lastThree.findIndex((b) => w.from! >= b && w.from! <= b + L.outer.late)
+      if (k >= 0) atBreak[k]!++
+      else { withHead++; expect(Math.abs(w.from! - near.born), `slab ${w.seed} tips as the head passes`).toBeLessThanOrEqual(L.late + 2); expect(near.d).toBeGreaterThanOrEqual(buttonD - L.hands - L.wide[1] / 2) }
+      // Its footprint on the page: nine places from the hinge to the raised edge.
+      const mx = w.x - c * flat / 2 + PAGE.w / 2, my = PAGE.h / 2 - (w.y - sn * flat / 2), half = Math.hypot(flat, w.wide) / 2
+      for (const u of [0, 0.5, 1]) for (const v of [-0.5, 0, 0.5]) {
+        const px = w.x - c * flat * u - sn * w.wide * v + PAGE.w / 2, py = PAGE.h / 2 - (w.y - sn * flat * u + c * w.wide * v)
+        const where = `slab ${w.seed} at ${px.toFixed(0)},${py.toFixed(0)}`
+        expect(px, where).toBeGreaterThan(0); expect(px, where).toBeLessThan(PAGE.w)
+        expect(py, where).toBeGreaterThan(0); expect(py, where).toBeLessThan(PAGE.h)
+        expect(offButton(px, py), where).toBeGreaterThanOrEqual(91)
+        expect(offWalk(px, py), where).toBeGreaterThanOrEqual(LIP.walk / 2)
+        expect(offWords(px, py), where).toBeGreaterThanOrEqual(20)
+        expect(byFinish(px, py), where).toBe(false)
+        // Under every line of sight from the finish's low lens to the arrow's feet.
+        expect(high, where).toBeLessThanOrEqual(finishSightOver(px, py, 0, w.from!))
+        // Not under the barrel.
+        const t = Math.max(-220, Math.min(220, (px - 1260) * Math.cos(-0.35) + (py - 400) * Math.sin(-0.35)))
+        expect(Math.hypot(px - 1260 - Math.cos(-0.35) * t, py - 400 - Math.sin(-0.35) * t), where).toBeGreaterThanOrEqual(30)
+      }
+      // Inside the button's kept ground no higher than the arena helper's lip.
+      if (nearKeep(mx, my).d < KEEP.clear + half) expect(high, `slab ${w.seed} in the kept ground`).toBeLessThanOrEqual(LIP.high)
+      // It stays; only north of the arrow's walk it is taken by the beam's last burst, having stood a while.
+      if (behindWalk(mx, my, half)) { expect(w.gone, `slab ${w.seed} behind the walk`).toBeLessThanOrEqual(CUE.GONE); expect(w.gone! - w.from!).toBeGreaterThanOrEqual(L.shown) }
+      else expect(w.gone).toBeUndefined()
+    }
+    expect(north).toBeGreaterThanOrEqual(3)
+    expect(south).toBeGreaterThanOrEqual(6)
+    expect(withHead).toBeGreaterThanOrEqual(3)
+    for (const n of atBreak) expect(n).toBeGreaterThanOrEqual(2)
+    // Mixed, not an even row: the sizes and the tilts spread.
+    expect(Math.max(...wides) - Math.min(...wides)).toBeGreaterThanOrEqual(50)
+    expect(Math.max(...tips) - Math.min(...tips)).toBeGreaterThanOrEqual(0.2)
+    expect(far.length).toBeGreaterThan(0)
+  })
 })
