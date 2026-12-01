@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { poseOf } from '../src/boss/finish/camera'
 import { CUE, SCENE } from '../src/boss/film/cues'
 import { wordPale } from '../src/boss/film/screen'
-import { ROWS, SKY_ROWS, filmLens, horizonIn, rigOf, sceneFades, sceneRow, sceneShot, south } from '../src/boss/film/shots'
+import { ROWS, SKY_ROWS, filmLens, horizonIn, rigOf, sceneFades, sceneRow, sceneShot, south, NORTH_TRY } from '../src/boss/film/shots'
 
 const arrow = [-500, -150, 0] as [number, number, number]
 const boss = [0, -110, 0] as [number, number, number]
@@ -36,7 +36,7 @@ describe('the shot table of the boss scene', () => {
   })
 
   it('a lens that does not have the boss as its subject stands under 35 degrees only in the rows the director ordered low, and never under 2', () => {
-    const low = ['behind-arrow', 'hit1', 'slam-ring', 'lies', 'lies-near', 'beaten', 'turn', 'rise', 'power', 'power-near', 'power-wide', 'facing', 'split', 'shield', 'spear', 'back', 'rocket', 'change', 'flurry', 'uppercut', 'heel', 'hooks', 'dropkick', 'lands', 'crown', 'landed', 'beams', 'beams-run', 'beams-west', 'brow', 'leap', 'volley', 'blasts', 'rapid', 'both']
+    const low = ['behind-arrow', 'hit1', 'slam-ring', 'lies', 'lies-near', 'beaten', 'turn', 'rise', 'power', 'power-near', 'power-wide', 'facing', 'split', 'shield', 'spear', 'back', NORTH_TRY ? 'rocket-north' : 'rocket', 'rocket-near', 'change', 'flurry', 'uppercut', 'heel', 'hooks', 'dropkick', 'lands', 'slide', 'crown', 'landed', 'beams', 'beams-run', 'beams-west', 'brow', 'leap', 'volley', 'blasts', 'rapid', 'both', 'fall', 'leap-west', 'leap-south']
     for (const { r, l } of lenses) {
       if (l.on === 'boss') continue
       expect(l.el).toBeGreaterThanOrEqual(2)
@@ -90,7 +90,7 @@ describe('the shot table of the boss scene', () => {
 
   it('the eye stays on the south half of the arena wherever the two fighters stand, but for the views from behind the arrow at the slam and the three beams, and the one beside the boss at its roar', () => {
     for (const a of [-170, -90, -10, 10, 90, 170, 185, 350, -350]) expect(Math.sin((south(a) * Math.PI) / 180)).toBeLessThanOrEqual(1e-9)
-    expect(ROWS.filter((r) => r.a?.free || r.b?.free).map((r) => r.name)).toEqual(['slam-ring', 'roar'])
+    expect(ROWS.filter((r) => r.a?.free || r.b?.free).map((r) => r.name)).toEqual(NORTH_TRY ? ['slam-ring', 'rocket-north', 'roar', 'leap-west'] : ['slam-ring', 'roar', 'leap-west'])
     for (const { l } of lenses) if (!l.free) for (const at of [arrow, [400, 300, 0], [300, -400, 0], [-200, 380, 0]] as [number, number, number][]) {
       const rig = rigOf(l, at, boss)
       expect(poseOf(rig).eye[1]).toBeLessThanOrEqual(rig.at[1] + 1e-6)
@@ -115,6 +115,16 @@ describe('the shot table of the boss scene', () => {
     expect(fade).not.toBeNull()
     expect(Object.values(fade!).every((k) => k > 0 && k <= 1)).toBe(true)
     expect(sceneFades(r.from - 10, r.from - 10, behind, boss)).toBeNull()
+  })
+
+  it('pillar.0 and pillar.3 are not drawn in the whole hit1 row, where the shake would knock them into the left and the right frame edge', () => {
+    const r = ROWS.find((x) => x.name === 'hit1')!
+    expect(r.a!.out).toEqual(['pillar.0', 'pillar.3'])
+    for (const id of r.a!.out!) {
+      for (let f = r.from; f < r.until; f++) expect(sceneFades(f, f, arrow, boss)?.[id]).toBe(1)
+      expect(sceneFades(r.from - 1, r.from - 1, arrow, boss)?.[id] ?? 0).toBeLessThan(1)
+      expect(sceneFades(r.until, r.until, arrow, boss)?.[id] ?? 0).toBeLessThan(1)
+    }
   })
 })
 

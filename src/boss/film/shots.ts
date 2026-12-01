@@ -6,7 +6,7 @@ import { arrowAt, fightAt } from './path'
 type V3 = [number, number, number]
 export type Subject = 'arrow' | 'boss' | 'mid' | 'arena'
 // `drop` sets the picture down by that share of its height (UNDER_BAR when it is not given). `az` is where the eye stands from the subject in degrees (-90 south, the bottom of the page); with `rel` it is counted from the line of the two fighters, so that 0 is behind the subject and 180 is before it. `tall` is the height seen at the subject, plus `span` times the distance between the two.
-export interface Lens { on: Subject; lift?: number; az: number; rel?: boolean; free?: boolean; el: number; tall: number; span?: number; fov: number; drop?: number; open?: number; roll?: number; at?: readonly [number, number] }
+export interface Lens { on: Subject; lift?: number; az: number; rel?: boolean; free?: boolean; el: number; tall: number; span?: number; fov: number; drop?: number; open?: number; roll?: number; at?: readonly [number, number]; out?: readonly string[] }
 // A row with no lens is the page seen straight down. `todo` names what the row waits for.
 export interface Row { name: string; from: number; until: number; a: Lens | null; b?: Lens; todo?: string }
 
@@ -17,16 +17,17 @@ const PAN: Lens = { on: 'arrow', at: [462, 420], lift: 60, az: -112.3, el: 2, ta
 const LOW: Lens = { on: 'arrow', at: [514, 442], lift: 62, az: -124, el: 4, tall: 430, fov: 56, drop: 0 }
 const TWO: Lens = { on: 'arrow', at: [488, 502], lift: 80, az: -138, el: 10, tall: 520, fov: 65, drop: 0.08 }
 const POW: Lens = { on: 'arrow', at: [417, 405], lift: 70, az: -104.8, el: 2, tall: 300, fov: 46, drop: 0 }
-const PUSH: Lens = { on: 'arrow', at: [653, 412], lift: 86, az: -152, el: 2, tall: 581, fov: 72, drop: 0 }
+const PUSH: Lens = { on: 'arrow', at: [560, 485], lift: 10, az: -146, el: 12, tall: 600, fov: 66, drop: 0 }
 const MED: Lens = { on: 'arrow', lift: 40, az: -90, el: 32, tall: 260, fov: 46, drop: 0.08 }
-const TIGHT: Lens = { on: 'arrow', lift: 10, az: -80, el: 30, tall: 135, fov: 38, drop: 0.06, roll: 4 }
-const BEATEN: Lens = { on: 'arrow', lift: 12, az: -80, el: 12, tall: 180, fov: 38, drop: 0.06 }
+const TIGHT: Lens = { on: 'arrow', lift: 10, az: -80, el: 30, tall: 116, fov: 38, drop: 0.06, roll: 4 }
+const BEATEN: Lens = { on: 'arrow', lift: 12, az: -80, el: 12, tall: 124, fov: 38, drop: 0.06 }
 const SLAMMED = CUE.SLAM + 12
 const FACE: Lens = { on: 'arrow', at: [1040, 566], az: -85, el: 10, tall: 330, fov: 40, drop: 0 }
-const TWO_SHOT: Lens = { on: 'arrow', at: [1060, 430], lift: 90, az: -58, el: 14, tall: 520, fov: 60, drop: 0 }
+const TWO_SHOT: Lens = { on: 'arrow', at: [1100, 330], lift: 60, az: -36, el: 6, tall: 420, fov: 60, drop: 0 }
 const row = (name: string, from: number, until: number, a: Lens | null, b?: Lens, todo?: string): Row => ({ name, from, until, a, ...(b ? { b } : {}), ...(todo ? { todo } : {}) })
 
 export const SHOTS_ON = true
+export const NORTH_TRY = true
 // How far the picture is set down, as a share of its height, so that nothing that matters stands under the health bar.
 export const UNDER_BAR = 0.08
 export const ROWS: readonly Row[] = [
@@ -40,13 +41,13 @@ export const ROWS: readonly Row[] = [
   row('helm', 8046, 8076, { on: 'boss', lift: 150, az: 180, rel: true, el: 16, tall: 470, fov: 38, drop: 0.2 }, { on: 'boss', lift: 150, az: 172, rel: true, el: 18, tall: 440, fov: 38, drop: 0.2 }, 'the helm opens for the cannon: the boss helper'),
   row('warning', 8076, CUE.SWEEP, null),
   row('sweep', CUE.SWEEP, CUE.HIT1, { on: 'boss', lift: 60, az: -100, el: 13, tall: 540, fov: 52 }, undefined, 'three pillars cut by the sweep: the boss helper'),
-  row('hit1', CUE.HIT1, CUE.SLAM - 8, { on: 'arrow', at: [350, 535], lift: 40, az: -178, el: 6, tall: 246, fov: 46, drop: 0.1, open: 0.08 }, undefined, 'the arrow thrown through the left pane: the acting helper'),
+  row('hit1', CUE.HIT1, CUE.SLAM - 8, { on: 'arrow', at: [350, 535], lift: 40, az: -178, el: 6, tall: 246, fov: 46, drop: 0.1, open: 0.08, out: ['pillar.0', 'pillar.3'] }, undefined, 'the arrow thrown through the left pane: the acting helper'),
   row('slam-rear', CUE.SLAM - 8, SLAMMED - 5, { on: 'boss', lift: 80, az: -168, el: -10, tall: 330, fov: 50, drop: 0.04 }),
   row('slam-button', SLAMMED - 5, SLAMMED + 1, { on: 'boss', lift: 130, az: 180, rel: true, el: 30, tall: 400, fov: 36, drop: 0.08 }, undefined, 'the button on the hull is seen: the boss helper'),
   row('slam-ring', SLAMMED + 1, SLAMMED + 23, { on: 'arrow', at: [175, 501], lift: 38, az: 160, free: true, el: 2, tall: 110, fov: 46, drop: 0, open: 0.12 }, { on: 'arrow', at: [175, 501], lift: 38, az: 160, free: true, el: 2, tall: 107, fov: 46, drop: 0, open: 0.12 }),
   row('hit2', SLAMMED + 23, CUE.CRAWL, { on: 'arrow', lift: 10, az: -60, el: 55, tall: 260, fov: 38, drop: 0 }, { on: 'arrow', lift: 10, az: -60, el: 55, tall: 230, fov: 38, drop: 0 }),
-  row('lies', CUE.CRAWL, 8416, { on: 'arrow', lift: 30, az: -150, el: 8, tall: 300, fov: 55, drop: 0.05 }, { on: 'arrow', lift: 30, az: -150, el: 8, tall: 270, fov: 55, drop: 0.05 }),
-  row('lies-near', 8416, CUE.HOLD, { on: 'arrow', lift: 14, az: -25, el: 16, tall: 170, fov: 45, drop: 0.05 }, { on: 'arrow', lift: 14, az: -25, el: 16, tall: 150, fov: 45, drop: 0.05 }),
+  row('lies', CUE.CRAWL, 8357, { on: 'arrow', lift: 30, az: -150, el: 8, tall: 300, fov: 55, drop: 0.05 }, { on: 'arrow', lift: 30, az: -150, el: 8, tall: 270, fov: 55, drop: 0.05 }),
+  row('lies-near', 8357, CUE.HOLD, { on: 'arrow', lift: 14, az: -25, el: 16, tall: 170, fov: 45, drop: 0.05 }, { on: 'arrow', lift: 14, az: -25, el: 16, tall: 150, fov: 45, drop: 0.05 }),
   row('beaten', CUE.HOLD, CUE.TURN, BEATEN, TIGHT),
   row('turn', CUE.TURN, STANDS, TIGHT, MED),
   row('rise', STANDS, 8733, MED, POW),
@@ -54,34 +55,38 @@ export const ROWS: readonly Row[] = [
   row('power-near', 8748, 8830, PAN, LOW),
   row('power-wide', 8830, 8852, LOW, TWO),
   row('facing', 8852, CUE.ROUND2, TWO, PUSH),
-  row('split', CUE.ROUND2, CUE.ROUND2 + 24, { on: 'arrow', at: [580, 480], lift: 90, az: -78, el: 5, tall: 500, fov: 56, drop: 0 }),
+  row('split', CUE.ROUND2, CUE.ROUND2 + 24, { on: 'arrow', at: [560, 520], lift: 80, az: -110, el: 8, tall: 520, fov: 56, drop: 0 }),
   row('shield', CUE.ROUND2 + 24, 8912, { on: 'arrow', at: [700, 560], lift: 120, az: -90, el: 6, tall: 380, fov: 46, drop: 0 }),
-  row('spear', 8912, 8950, { on: 'mid', lift: 60, az: -75, el: 10, tall: 420, fov: 46, drop: 0 }, undefined, 'the spear: the boss helper'),
+  row('spear', 8912, 8950, { on: 'arrow', at: [680, 560], lift: 150, az: -90, el: 5, tall: 420, fov: 46, drop: 0 }, undefined, 'the spear: the boss helper'),
   row('back', 8950, 8990, { on: 'arrow', at: [800, 586], lift: 195, az: -90, el: 20, tall: 330, fov: 40, drop: 0 }, { on: 'arrow', at: [800, 586], lift: 195, az: -90, el: 20, tall: 290, fov: 40, drop: 0 }),
-  row('marks', 8990, 9036, { on: 'mid', lift: 30, az: -62, el: 40, tall: 420, span: 0.5, fov: 40 }, undefined, 'the rocket marks: the boss helper'),
-  row('rocket', 9036, 9070, { on: 'arrow', at: [820, 400], lift: 80, az: -75, el: 20, tall: 680, fov: 46, drop: 0 }, { on: 'arrow', at: [1080, 300], lift: 80, az: -75, el: 20, tall: 420, fov: 46, drop: 0 }),
-  row('hit3', 9070, CUE.STAGE2, { on: 'arrow', lift: 10, az: -60, el: 36, tall: 300, fov: 40, drop: 0.1 }, { on: 'arrow', lift: 10, az: -60, el: 36, tall: 240, fov: 40, drop: 0.1 }, 'the fifth pillar breaks: the boss helper'),
+  row('marks', 8990, 9008, { on: 'mid', lift: 30, az: -62, el: 40, tall: 420, span: 0.5, fov: 40 }, undefined, 'the rocket marks: the boss helper'),
+  row('heels', 9008, NORTH_TRY ? 9028 : 9036, { on: 'arrow', at: [545, 425], lift: 40, az: -125, el: 38, tall: 350, fov: 40, drop: 0 }),
+  NORTH_TRY ? row('rocket-north', 9028, 9052, { on: 'arrow', lift: 10, az: 65, free: true, el: 3, tall: 440, fov: 84, drop: 0 }) : row('rocket', 9036, 9052, { on: 'arrow', at: [820, 400], lift: 80, az: -75, el: 20, tall: 680, fov: 46, drop: 0 }, { on: 'arrow', at: [950, 350], lift: 80, az: -75, el: 20, tall: 550, fov: 46, drop: 0 }),
+  row('rocket-near', 9052, 9072, { on: 'arrow', at: [1180, 240], lift: 60, az: -80, el: 10, tall: 320, fov: 46, drop: 0 }),
+  row('hit3', 9072, CUE.STAGE2, { on: 'arrow', lift: 10, az: -60, el: 36, tall: 300, fov: 40, drop: 0.1 }, { on: 'arrow', lift: 10, az: -60, el: 36, tall: 240, fov: 40, drop: 0.1 }, 'the fifth pillar breaks: the boss helper'),
   row('roar', CUE.STAGE2, 9146, { on: 'boss', lift: 120, az: 139, free: true, el: 28, tall: 460, fov: 38, drop: 0.16 }, { on: 'boss', lift: 120, az: 134, free: true, el: 26, tall: 420, fov: 38, drop: 0.16 }, 'the boss changes and roars: the boss helper'),
   row('change', 9146, 9158, { on: 'arrow', lift: 20, az: -70, el: 6, tall: 300, fov: 46, drop: 0 }, undefined, 'a low lens wants the sky'),
   row('flurry', 9158, 9194, { ...FACE, lift: 190, tall: 330 }, { ...FACE, lift: 190, tall: 290 }),
-  row('uppercut', 9194, 9212, { ...FACE, lift: 160, el: 2, tall: 400 }),
+  row('uppercut', 9194, 9212, { ...FACE, lift: 200, el: 2, tall: 440 }),
   row('heel', 9212, 9226, { ...FACE, at: [1025, 556], lift: 350, tall: 300 }, { ...FACE, at: [1025, 556], lift: 190, tall: 300 }),
   row('hooks', 9226, 9241, { ...FACE, lift: 165, tall: 330 }),
-  row('dropkick', 9241, 9254, { ...FACE, lift: 200, el: 4, tall: 270 }),
-  row('lands', 9254, 9284, { on: 'mid', lift: 60, az: -80, el: 12, tall: 420, span: 0.2, fov: 46, drop: 0 }, undefined, 'the gallop: the boss helper'),
+  row('dropkick', 9241, 9254, { ...FACE, at: [1090, 566], lift: 270, el: 4, tall: 430 }),
+  row('lands', 9254, 9266, { on: 'mid', lift: 60, az: -80, el: 12, tall: 420, span: 0.2, fov: 46, drop: 0 }, undefined, 'the gallop: the boss helper'),
+  row('slide', 9266, 9284, { on: 'arrow', at: [1150, 532], lift: 70, az: -90, el: 8, tall: 300, fov: 40, drop: 0 }),
   row('crown', 9284, 9306, { on: 'arrow', at: [990, 544], lift: 260, az: -90, el: 6, tall: 340, fov: 40, drop: 0 }),
   row('landed', 9306, CUE.BEAMS3, { on: 'arrow', lift: 20, az: -112, el: 12, tall: 300, fov: 46, drop: 0 }),
   row('beams', CUE.BEAMS3, 9352, { on: 'arrow', at: [1180, 510], lift: 60, az: -100, el: 14, tall: 440, fov: 46, drop: 0 }, undefined, 'three beams: the boss helper'),
-  row('beams-run', 9352, 9372, { on: 'arrow', lift: 20, az: -75, el: 30, tall: 420, fov: 46, drop: 0 }),
-  row('beams-west', 9372, 9392, { on: 'arrow', at: [400, 650], lift: 190, az: -125, el: 12, tall: 440, fov: 46, drop: 0 }),
-  row('brow', 9392, 9422, { on: 'arrow', at: [640, 515], lift: 200, az: -95, el: 8, tall: 320, fov: 55, drop: 0 }),
+  row('beams-run', 9352, 9381, { on: 'arrow', lift: 20, az: -75, el: 30, tall: 420, fov: 46, drop: 0 }),
+  row('beams-west', 9381, 9393, { on: 'arrow', at: [300, 620], lift: 150, az: -100, el: 14, tall: 350, fov: 46, drop: 0 }, { on: 'arrow', at: [300, 620], lift: 270, az: -100, el: 14, tall: 350, fov: 46, drop: 0 }),
+  row('brow', 9393, 9422, { on: 'arrow', at: [640, 515], lift: 200, az: -95, el: 8, tall: 320, fov: 55, drop: 0 }),
   row('leap', 9422, CUE.VOLLEY, { on: 'mid', lift: 110, az: -90, el: 4, tall: 640, fov: 56, drop: 0 }),
-  row('volley', CUE.VOLLEY, 9458, { ...TWO_SHOT, tall: 520 }, { ...TWO_SHOT, tall: 510 }, 'the volley: the boss helper'),
-  row('blasts', 9458, 9518, { ...TWO_SHOT, tall: 510 }, { ...TWO_SHOT, tall: 520 }),
-  row('rapid', 9518, 9546, { ...TWO_SHOT, tall: 520 }, { ...TWO_SHOT, tall: 530 }),
-  row('both', 9546, CUE.FALL, { ...TWO_SHOT, lift: 190, tall: 480 }),
-  row('fall', CUE.FALL, CUE.DOWN + 12, { on: 'boss', lift: 100, az: -68, el: 6, tall: 440, fov: 45, drop: 0.06 }),
-  row('down', CUE.DOWN + 12, CUE.ARMS, { on: 'boss', lift: 40, az: -112, el: 46, tall: 640, fov: 40 }, { on: 'boss', lift: 40, az: -104, el: 50, tall: 700, fov: 40 })
+  row('volley', CUE.VOLLEY, 9455, { ...TWO_SHOT, at: [1140, 340], el: 16, tall: 490 }, undefined, 'the volley: the boss helper'),
+  row('blasts', 9455, 9518, TWO_SHOT),
+  row('rapid', 9518, 9546, TWO_SHOT, { ...TWO_SHOT, tall: 430 }),
+  row('both', 9546, CUE.FALL, { ...TWO_SHOT, lift: 130 }),
+  row('fall', CUE.FALL, 9596, { on: 'mid', lift: 70, az: -55, el: 18, tall: 420, span: 0.2, fov: 46, drop: 0 }),
+  row('leap-west', 9596, CUE.DOWN + 12, { on: 'arrow', lift: 30, az: 104, free: true, el: 8, tall: 400, fov: 70, drop: 0 }, { on: 'arrow', lift: 30, az: 78, free: true, el: 8, tall: 400, fov: 70, drop: 0 }),
+  row('leap-south', CUE.DOWN + 12, CUE.ARMS, { on: 'arrow', at: [620, 600], lift: 100, az: -78, el: 12, tall: 520, fov: 60, drop: 0 })
 ]
 
 const bearing = (from: V3, to: V3): number => Math.atan2(to[1] - from[1], to[0] - from[0]) / RAD
@@ -155,6 +160,7 @@ export function sceneFades(frame: number, at: number, pointer: V3, boss: V3): Re
       out[b.id] = k
     }
   }
+  for (const id of r.a.out ?? []) (out ??= {})[id] = 1
   return out
 }
 
