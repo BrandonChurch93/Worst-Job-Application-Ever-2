@@ -556,6 +556,18 @@ describe('the walls of a channel take the light of the lava in it', () => {
     expect(LAVA_WALL.plate[1]).toBeLessThanOrEqual(ARENA.seamDepth / 2)
     // Of two sizes, so that the wall does not read as a honeycomb.
     expect(LAVA_WALL.plate[1]).toBeGreaterThanOrEqual(1.6 * LAVA_WALL.plate[0])
+    // A crack is a dark line in the clay; it glows only low down, near the lava, so that the wall is not a bright net of lines.
+    expect(LAVA_WALL.crack).toBeGreaterThanOrEqual(0.4)
+    expect(LAVA_WALL.crack).toBeLessThan(1)
+    expect(LAVA_WALL.veinUp).toBeLessThanOrEqual(1.5)
+    expect(LAVA_WALL.veinUp).toBeGreaterThan(0.5)
+    // The wall is burnt dark under its top edge, within its own height, and the clay's relief breaks the light on it.
+    expect(LAVA_WALL.lip).toBeGreaterThanOrEqual(3)
+    expect(LAVA_WALL.lip).toBeLessThanOrEqual(ARENA.seamDepth / 2)
+    expect(LAVA_WALL.soot).toBeGreaterThanOrEqual(0.5)
+    expect(LAVA_WALL.soot).toBeLessThanOrEqual(1)
+    expect(LAVA_WALL.rough).toBeGreaterThanOrEqual(0.4)
+    expect(LAVA_WALL.rough).toBeLessThanOrEqual(1.2)
   })
 })
 

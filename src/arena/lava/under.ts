@@ -22,7 +22,10 @@ export const lavaWall = { value: new THREE.Vector2(0, 0) }
 // `vein`: how bright the cracks in that clay glow, in stretches, higher up the wall than the lava's own light reaches;
 // `plate`: how large the broken pieces of clay between the cracks are (px): the small ones, where a large one is broken once more (in
 // stretches, and near the lava), and the large ones.
-export const LAVA_WALL = { lit: 1, reach: 6, line: 0.8, clay: 0.75, vein: 0.75, plate: [6, 12] as readonly [number, number] } as const
+// `lip`, `soot`: the wall is burnt dark over this many px under its top edge, by this share, so that the cut reads as deep and the glow as coming from below;
+// `rough`: how far the clay's relief breaks the light on it; `crack`: how dark a crack in the clay is; `veinUp`: a crack glows only this many
+// times `reach` up from the lava (the rest of it is a dark crack, not a bright net).
+export const LAVA_WALL = { lit: 1, reach: 6, line: 0.8, clay: 0.75, vein: 0.75, plate: [6, 12] as readonly [number, number], lip: 6, soot: 0.85, rough: 0.9, crack: 0.65, veinUp: 1.2 } as const
 // Where the fire's front has passed: the middle it ran from (x, y in the room's own measure) and how far out it has come, 0 before it.
 export const lavaSoot = { value: new THREE.Vector3(0, 0, 0) }
 // The flare of the lava as the roar's shock runs over it: the middle it runs from (x, y in the room's own measure), how far its
