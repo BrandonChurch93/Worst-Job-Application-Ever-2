@@ -1,12 +1,16 @@
 // What the wounds are drawn with: the hole (a body below the floor, seen through its mouth), the flat marks on the floor (soot, cracks, molten edges) and their added light.
 import * as THREE from 'three'
 import { ARENA, PAGE, SLABS, inset } from '../layout'
-import { walkLine } from '../clear'
+import { KEEP, walkLine } from '../clear'
+import { SIZE } from '../../boss/look1/pose'
 import { WORDS } from './arrow'
 
 // How far from the arrow's last walk and from the words over the button a crack's dark hairline stays by day, px.
 export const HAIR_OFF = { walk: 190, words: 60 } as const
 const glf = (v: number): string => v.toFixed(1)
+// (The Builder, 6:45 PM MT.) The scorched band round the channel by day: `more` px wider than the soot lip at the button, running out to nothing `reach` px before the button and after it.
+export const BAND = { more: 120, reach: [340, 640], power: 1.3 } as const
+export const bandAt = (along: number): number => Math.max(0, 1 - Math.abs(along) / (along < 0 ? BAND.reach[0] : BAND.reach[1])) ** BAND.power
 
 // What every wound reads for the picture now drawn: the film frame, what is left of the room's light for things that give no light of their own, and how dark the room is (0 day to 1 storm dusk).
 // burntAt: the film frame the boss came down at: what is made hot after it (the finishing blast's furrow) is not burnt out.
@@ -189,7 +193,8 @@ void main() {
 #ifdef FURROW
   // (From above the cut is drawn by its two lips: the pale broken edge of the floor on both sides of a dark channel.)
   // (The Builder, 2:09 PM MT: a bright torn edge on the lips.) While the beam burns the broken edge of the floor takes its light: blue-white, on both lips.
-  vec3 lipCol = vec3( 0.52, 0.5, 0.47 ) + vec3( 0.5, 0.68, 1.05 ) * uBeam;
+  // (The Builder, 6:45 PM MT: the pale lips go; the lips are broken slab edges, scorched dark toward the cut.) Pale only in the beam's own light; once it is out, a scorched broken edge.
+  vec3 lipCol = mix( vec3( 0.1, 0.088, 0.078 ) * ( 0.65 + 0.7 * wNoise( vP * 0.3 + 2.0 ) ), vec3( 0.52, 0.5, 0.47 ), uBeam ) + vec3( 0.5, 0.68, 1.05 ) * uBeam;
 #elif defined( TRENCH )
   vec3 lipCol = vec3( 0.2, 0.175, 0.155 );
 #else
@@ -204,7 +209,7 @@ void main() {
   // (The trough's low lips are torn and pale over half their slope, in pieces: the broken edge of the page's ceramic, seen from above.)
   float tear = wNoise( vP * 0.21 + 4.0 );
   float lipTo = mix( 0.09 + 0.16 * tear, 0.3 + 0.5 * tear, trough );
-  vec3 wall = mix( lipCol * mix( 1.0, 0.75 + 0.5 * wNoise( vP * 0.5 ), trough ), vec3( 0.034, 0.03, 0.027 ) * layer * block * ( 1.0 - 0.85 * smoothstep( 0.05, 0.7, vS.x ) ), smoothstep( lipTo * 0.6, lipTo, vS.x ) ) * mix( vS.y, 0.6 + 0.4 * vS.y, trough ) * ( 0.35 + 0.65 * uDim );
+  vec3 wall = mix( lipCol * mix( 1.0, 0.75 + 0.5 * wNoise( vP * 0.5 ), trough ), vec3( 0.034, 0.03, 0.027 ) * ( 1.0 + 1.5 * uDay.x ) * layer * block * ( 1.0 - 0.85 * smoothstep( 0.05, 0.7, vS.x ) * ( 1.0 - 0.5 * uDay.x ) ), smoothstep( lipTo * 0.6, lipTo, vS.x ) ) * mix( vS.y, 0.6 + 0.4 * vS.y, trough ) * ( 0.35 + 0.65 * uDim );
   // (The Builder, 12:38 PM MT: two walls lit from below by the furrow's glow.) Both walls take the bed's light, strongest at their foot; the wall in shade has nothing else.
   // (Not a flat orange face: the light climbs the wall from its foot and dies within the lower half, broken by the wall's own blocks and layers.)
   wall += vec3( 0.95, 0.27, 0.04 ) * alive * ( 1.0 - trough ) * ( since < 0.0 ? 0.0 : 0.05 + 0.95 * left ) * pow( smoothstep( 0.22, 0.98, vS.x ), 1.7 ) * ( 0.7 + 0.3 * smoothstep( 0.1, 0.8, vS.y ) ) * layer * clamp( block * block, 0.25, 1.4 );
@@ -218,6 +223,12 @@ void main() {
   floorCol *= smoothstep( 0.02, 0.12, tBed );
   // The crust itself: dark broken plates, in the shade of the near wall on that side.
   floorCol += ( vec3( 0.0045, 0.004, 0.0036 ) * ( 0.3 + 1.4 * plates ) + vec3( 0.075, 0.068, 0.062 ) * rub * ( 0.45 + 0.55 * wNoise( vP * 0.4 ) ) ) * clamp( vS.y * 1.3, 0.1, 1.0 ) * ( 0.35 + 0.65 * uDim ) * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
+  // (The Builder, 6:45 PM MT: the bed is charred rock one can see by day: dark grey, rough, with embers glowing in its cracks. Not flat black: a bed, not a hole.)
+  float bedCrack = 1.0 - smoothstep( 0.005, 0.024, abs( plates - 0.5 ) );
+  {
+    float rock = 0.55 * wNoise( vP * 0.16 + 3.0 ) + 0.45 * wNoise( vP * 0.47 + 11.0 );
+    floorCol += vec3( 0.15, 0.138, 0.126 ) * ( 0.3 + 1.1 * rock ) * ( 1.0 - 0.85 * bedCrack ) * uDay.x * clamp( vS.y * 1.3, 0.5, 1.0 ) * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
+  }
 #endif
 #ifdef FURROW
   // (The Builder, 5:16 PM MT: ONE channel through the button by day too, with embers in it.) A few small embers in the cold bed, dull and slowly breathing, in drifts with dark between:
@@ -227,6 +238,10 @@ void main() {
     float drift = smoothstep( 0.36, 0.62, wNoise( vX * 0.035 + 9.0 ) );
     float ember = smoothstep( 0.8, 0.9, wNoise( vX * 0.42 + 41.0 ) ) * drift;
     embers = vec3( 0.78, 0.24, 0.04 ) * ember * ( 0.6 + 0.4 * sin( uFrame * 0.06 + vX.x * 0.21 + vX.y * 0.13 ) ) * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
+    // (in the cracks of the bed: thin glowing lines in stretches, dark between)
+    embers += vec3( 0.8, 0.23, 0.035 ) * bedCrack * smoothstep( 0.42, 0.7, wNoise( vX * 0.02 + 27.0 ) ) * ( 0.55 + 0.3 * sin( uFrame * 0.045 + vX.x * 0.08 ) ) * uDay.x * ( 1.0 - smoothstep( 0.12, 0.45, tBed ) );
+    // (The Builder, 6:45 PM MT: the button sits in it with its glow under it.) The fallen button's own light on the bed round it.
+    embers += vec3( 0.62, 0.2, 0.035 ) * 0.42 * uDay.x * ( 1.0 - smoothstep( 4.0, 40.0, length( max( abs( vX - vec2( ${glf(KEEP.button.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - KEEP.button.y)} ) ) - vec2( ${glf(SIZE.button.w / 2)}, ${glf(SIZE.button.h / 2)} ), 0.0 ) ) ) );
   }
 #endif
 #ifndef FURROW
@@ -408,10 +423,12 @@ void main() {
     // Gravel: pale grit and dark pits in the char, at two sizes.
     float grit = smoothstep( 0.6, 0.82, wNoise( vP * 0.55 + 7.0 ) ) + 0.6 * smoothstep( 0.66, 0.85, wNoise( vP * 0.24 + 13.0 ) );
     float isChar = step( 0.012, vCol.r ) * step( vCol.r, 0.2 );
-    thick += vec3( 0.12, 0.11, 0.1 ) * grit * isChar * smoothstep( 0.6, 0.9, a );
-    thick *= 1.0 - 0.6 * smoothstep( 0.7, 0.9, wNoise( vP * 0.5 + 31.0 ) );
+    // (By day the band is the approved picture's charred ground: one dark charcoal, not salt and pepper; the grit and the pits are calmed as the day comes back.)
+    float calm = 1.0 - 0.7 * uDay.x;
+    thick += vec3( 0.12, 0.11, 0.1 ) * grit * isChar * smoothstep( 0.6, 0.9, a ) * calm;
+    thick *= 1.0 - 0.6 * calm * smoothstep( 0.7, 0.9, wNoise( vP * 0.5 + 31.0 ) );
     // A grain of a few px all through it: no flat fill.
-    thick *= 0.62 + 0.76 * wNoise( vP * 0.34 + 41.0 );
+    thick *= mix( 0.92, 0.62 + 0.76 * wNoise( vP * 0.34 + 41.0 ), calm );
     // A broken crust: the char lies in plates, darker than ash, with black joints between them.
     float joint = abs( fract( ( wNoise( vP * 0.06 + 23.0 ) + 0.35 * wNoise( vP * 0.17 + 5.0 ) ) * 5.0 ) - 0.5 );
     thick *= mix( 1.0, 0.9 - 0.6 * ( 1.0 - smoothstep( 0.03, 0.1, joint ) ), isChar * smoothstep( 0.55, 0.85, a ) );
@@ -435,7 +452,16 @@ void main() {
   if ( uDay.x > 0.0 ) {
     vec2 dv = uBlast.zw - uBlast.xy;
     float dt = clamp( dot( vP - uBlast.xy, dv ) / max( 1.0, dot( dv, dv ) ), 0.0, 1.0 );
-    a *= 1.0 - uDay.z * uDay.x * smoothstep( uDay.y * 0.55, uDay.y, distance( vP, uBlast.xy + dv * dt ) );
+    // (The Builder, 6:45 PM MT: the scorched band of the approved picture round the channel: widest at the button, running out to a point at each end along the beam's line, with ember flecks.)
+    float along = dot( vP - vec2( ${glf(KEEP.button.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - KEEP.button.y)} ), normalize( dv ) );
+    float taper = pow( max( 0.0, 1.0 - abs( along ) / ( along < 0.0 ? ${glf(BAND.reach[0])} : ${glf(BAND.reach[1])} ) ), ${glf(BAND.power)} );
+    float wide = uDay.y + ${glf(BAND.more)} * taper;
+    float off = distance( vP, uBlast.xy + dv * dt );
+    a *= 1.0 - uDay.z * uDay.x * smoothstep( wide * 0.55, wide, off + 26.0 * ( wNoise( vP * 0.02 + 61.0 ) - 0.5 ) );
+    if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
+      float fleck = smoothstep( 0.84, 0.92, wNoise( vP * 0.47 + 53.0 ) ) * smoothstep( 0.38, 0.66, wNoise( vP * 0.03 + 11.0 ) );
+      c += vec3( 0.8, 0.24, 0.04 ) * fleck * uDay.x * ( 0.55 + 0.35 * sin( uFrame * 0.05 + vP.x * 0.19 + vP.y * 0.11 ) ) * ( 1.0 - smoothstep( wide * 0.5, wide * 0.95, off ) );
+    }
   }
   gl_FragColor = vec4( c, a * onSlab * min( 1.0, 0.3 + age * 14.0 ) );
 #endif
