@@ -547,6 +547,13 @@ describe('the day comes back after the blast', () => {
     expect(LAVA_DAY.deep).toBeLessThan(0.8)
     expect(LAVA_DAY.rim[0]).toBeGreaterThanOrEqual(0.45)
     expect(LAVA_DAY.rim[1]).toBeGreaterThan(LAVA_DAY.rim[0])
+    // By day no soot line lies outside a channel's lip (a dark margin there reads as the outline of a pipe), and the lit lip throws a
+    // faint glow on the slab's edge beside it, a few px and no more. The lip that glows is the far one: its wall faces the lens.
+    expect(LAVA_DAY.lipSoot).toBeGreaterThanOrEqual(0.5)
+    expect(LAVA_DAY.edgeGlow).toBeGreaterThan(0)
+    expect(LAVA_DAY.edgeGlow).toBeLessThanOrEqual(0.5)
+    expect(LAVA_DAY.edgeReach).toBeLessThanOrEqual(8)
+    expect(LAVA_DAY.lit[1]).toBeGreaterThan(0.8)
     // A joint by day is hardly wider than the channels that meet in it (by night it is 12 px wider than half a seam): no coin on the seams.
     expect(LAVA_DAY.joint).toBeLessThan(12)
     // The hollows in a pool's crust are soft: dark blots read as a pattern at 1 to 1, not as pits.
@@ -567,6 +574,9 @@ describe('the day comes back after the blast', () => {
       expect(t).toContain('lipDay *= 0.35 + 0.65 * lowDay')
       expect(t).toContain(`bedDay *= 1.0 + ( lowDay * 2.0 - 1.0 ) * ${LAVA_DAY.deep.toFixed(2)}`)
       expect(t).toContain('rimDay * exp(')
+      expect(t).toContain(`charred *= 1.0 - ${LAVA_DAY.lipSoot.toFixed(2)} * uDay * open_`)
+      expect(t).toContain('* glowDay, charred )')
+      expect(t).toContain(`float lowDay = dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) )`)
       // Through a pool the channel is whole from lip to lip by day, not a see-through ribbon over the crust; and the joint's edge is soft.
       expect(t).toContain('smoothstep( mix( 2.0, 0.0, uDay ), mix( 8.0, 1.5, uDay ), inside )')
       expect(t).toContain('cover *= 1.0 - uDay * uRound * ( 1.0 - step( 0.5, uSunk ) )')

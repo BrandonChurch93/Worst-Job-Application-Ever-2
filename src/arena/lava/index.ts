@@ -687,9 +687,14 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           // The day back: the lava throws no light on the floor beside it.
           glow *= ( 1.0 - vRaised ) * keep * ( 1.0 - uDay );
           charred *= ( 1.0 - vRaised ) * keep;
+          // By day the soot lip beside a channel is all but gone (a dark line outside the bright lip made a pipe of the channel), and the
+          // lip that glows throws a little of its orange on the slab's edge beside it, as on the approved picture.
+          float open_ = 1.0 - step( 0.5, uSunk );
+          charred *= 1.0 - ${LAVA_DAY.lipSoot.toFixed(2)} * uDay * open_;
+          float glowDay = ${LAVA_DAY.edgeGlow.toFixed(2)} * exp( -away / ${LAVA_DAY.edgeReach.toFixed(1)} ) * smoothstep( 0.2, 0.8, dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) ) * 0.5 + 0.5 ) * uDay * uLava * open_ * ( 1.0 - uRound ) * ( 1.0 - vRaised ) * keep;
           charred = max( charred, ${LAVA_DAY.stain.toFixed(2)} * uDay * smoothstep( 0.0, 10.0, wet - d ) * ( 0.4 + 0.6 * lobe ) * keep );
-          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow, charred );
-          if ( gl_FragColor.a + glow < 0.004 ) discard;
+          gl_FragColor = vec4( vec3( 1.9, 0.52, 0.05 ) * glow + vec3( 1.0, 0.34, 0.035 ) * glowDay, charred );
+          if ( gl_FragColor.a + glow + glowDay < 0.004 ) discard;
           return;
         }
         if ( uSunk > 0.0 && inside < vWall.x ) {
@@ -792,13 +797,13 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float bandDay = ( 1.0 - smoothstep( half_ + 2.5, half_ + 4.0, d ) ) * ( 1.0 - step( 0.5, uSunk ) ) * uDay * uLava * ( 1.0 - vSunk );
         // The line lies on the lip itself, right to the edge of the slab: a line set in from the edge with a dark margin outside it reads as the highlight on a pipe.
         float lipDay = smoothstep( half_ * ${LAVA_DAY.lip[0].toFixed(2)}, half_ * ${LAVA_DAY.lip[1].toFixed(2)}, d ) * ( 1.0 - 0.8 * uRound );
-        float lowDay = dot( vOut.xy, vec2( 0.55, - 0.83 ) ) * 0.5 + 0.5;
+        float lowDay = dot( vOut.xy, vec2( ${LAVA_DAY.lit[0].toFixed(3)}, ${LAVA_DAY.lit[1].toFixed(3)} ) ) * 0.5 + 0.5;
         vec3 bedDay = vec3( ${LAVA_DAY.bed.map((v: number) => v.toFixed(3)).join(', ')} ) * ( 0.88 + 0.2 * id ) * ( 1.0 - 0.3 * crack ) * ( 0.62 + 0.38 * smoothstep( 0.0, half_ * 0.6, d ) );
-        // The lip that faces the lens glows; the other stands in the shade of its own wall, as a recess does.
+        // As on the approved picture the far lip glows (its wall faces the lens); the bed darkens toward the near lip, whose wall hides it, as a recess does.
         lowDay = smoothstep( 0.2, 0.8, lowDay );
         vec3 lipCol = vec3( 1.0, 0.34, 0.035 ) * ( 0.1 + 1.0 * lowDay );
         lipDay *= 0.35 + 0.65 * lowDay;
-        // Depth: the bed falls into shade toward the lip that stands between it and the lens, and takes the glow of the lit lip on its other side.
+        // Depth: the bed falls into shade toward the near lip, which stands between it and the lens, and takes the glow of the far lip on its other side.
         bedDay *= 1.0 + ( lowDay * 2.0 - 1.0 ) * ${LAVA_DAY.deep.toFixed(2)} * smoothstep( 0.0, half_ * 0.9, d ) * ( 1.0 - 0.7 * uRound );
         c = mix( c, mix( bedDay, lipCol, lipDay ), ${LAVA_DAY.band.toFixed(2)} * bandDay );
         float thin = ${LAVA_DAY.seam.toFixed(2)} * half_ + 0.6;
