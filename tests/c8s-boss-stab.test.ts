@@ -43,13 +43,13 @@ describe('a fore leg spears the floor where the arrow stood', () => {
       const leg = legsAt(f)[STAB.leg]!
       expect(leg.knee[1], `frame ${f}: the knee stands north of the point and of the hip`).toBeLessThan(Math.min(leg.point![1], leg.hip[1]) - 30)
       expect(Math.asin((leg.knee[2] - leg.point![2]) / Math.hypot(leg.knee[0] - leg.point![0], leg.knee[1] - leg.point![1], leg.knee[2] - leg.point![2])), `frame ${f}: the shin comes down steep`).toBeGreaterThan(0.9)
-      for (const he of [[670, 556, 41], [676, 556, 40]]) expect(Math.min(off(he, leg.point!, leg.knee), off(he, leg.knee, leg.hip)), `frame ${f}: the arrow's middle as the fight helper gave it`).toBeGreaterThan(28)
+      for (const he of [[670, 556, 41], [676, 556, 40], [670, 596, 41], [676, 596, 40]]) expect(Math.min(off(he, leg.point!, leg.knee), off(he, leg.knee, leg.hip)), `frame ${f}: the arrow's middle as the fight helper gave it`).toBeGreaterThan(28)
     }
     for (let f = STAB.from + 1; f < STAB.down; f++) expect(stabAt(f)).toEqual(stabAt(f))
     expect(legActAt(STAB.lands, STAB.leg)!.knee).toBe(STAB.knee)
     expect(legActAt(STAB.lands, 1)).toBeNull()
     expect(legActAt(SWIPE.cut[0], SWIPE.leg)!.knee).toBe(SWIPE.knee)
-    expect(bossPlaceAt(STAB.lands).heading).toBeCloseTo(-3.19, 2)
+    expect(Math.abs(bossPlaceAt(STAB.lands).heading + 3.21), 'the boss faces him, where he stood and 40 px farther south').toBeLessThan(0.03)
   })
 
   it('is drawn where it is told, knee and foot, and the arrow is never in the leg', () => {
