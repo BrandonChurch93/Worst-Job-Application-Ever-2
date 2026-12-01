@@ -3,6 +3,8 @@
 // The figure lives in one plane that shows its white face to the south of the page, so every blow is thrown along the page's x axis or up and down.
 // Places are page px; `lift` is px above the floor: carried by the hip, hands and feet over the floor, and by `ground` on a thing he stands on.
 import { POSES, STAND, floorHigh, mixPose, toPage, type StandPose, type V3 } from '../finish/acting'
+import { config } from '../../config'
+import { OUTLINE_BOX } from '../../cursor/contract'
 import { BLOWS } from '../../cursor/film/blows'
 import { LAST } from '../tune'
 import { PARRIES } from './parries'
@@ -219,28 +221,53 @@ function make(): Key[] {
   }
   // What lands at a frame: which limb, and which way it travels on the page.
   const lands = (f: number, kind: Mark['kind'], dir: 1 | -1, pick: Pick = 'far'): void => { marks.push({ f, kind, dir, pick }) }
-  // A flurry: at each contact the fist is out and stays out a frame; on the frame before the next contact the other fist is cocked (`COCK`: by the ear, forward, up, to the lens).
-  // The cocked arm is not pulled straight (`taut` 0): the fist is 16 px behind its shoulder and 10 over it, so the elbow bows out behind him.
-  const COCK: V3 = [-4, 62, 14]
-  const flurry = (contacts: readonly number[], at: (n: number, f: number, r: V3) => [number, number, number], dir: 1 | -1, moves: readonly Move[], flat = false): void => {
-    let was: { c: number; m: StandPose; x: number; y: number; lift: number } | null = null
+  // A point of the body's outline (outline units: the tip is (0, 0), the shoulders (1.6, 10.6) and (7.0, 10.6)) in the figure's plane, for a pose not yet mirrored.
+  // The body turns about its pivot, which the pose carries at `hip`; an outline unit is as long as on the lying arrow.
+  const bodyPt = (p: StandPose, ox: number, oy: number, z: number): V3 => {
+    const u = config.cursor.heightPxAt1080 / OUTLINE_BOX.h
+    const dx = (ox - STAND.pivot[0]) * u, dy = (STAND.pivot[1] - oy) * u * p.stretch
+    const c = Math.cos(p.lean), n = Math.sin(p.lean)
+    return [p.hip[0] + dx * c - dy * n, p.hip[1] + dx * n + dy * c, z]
+  }
+  // A flurry is thrown by the body. On the hit frame the arm is straight, the tip is thrown at the target and the body is forward. On every frame between two
+  // hits the body is back and more upright (`back` px, `up` radians), the arm that has struck is bent again before him (`guard`: 8 outline units before its
+  // shoulder), and the arm that strikes next is cocked: its fist black on the white of the body under the tip (`chin`, outline units), 26 to 30 px from its
+  // shoulder, so that the hose of 43 px bends about a right angle with the elbow out behind him. On the frame before the hit it is wound a little deeper (`deep`).
+  // `cock`: where the cocked fist lies on the body, in the outline's OWN units (the mirror turns the pose and not the outline: the straight edge is always
+  // on the page's left), for the arm of each shoulder: [facing right: left shoulder, right shoulder], [facing left: left, right]. The arm of the shoulder
+  // nearer the target is drawn back across the body to its far edge; the arm of the far shoulder is drawn up before the chest, clear of the dark cap of the tip.
+  const WOUND = { back: 7, up: 0.24, deep: 0.1, guard: [8, -1.8], cock: [[[6.2, 7.4], [0.6, 8.0]], [[8.4, 9.0], [1.8, 7.2]]], z: 9 } as const
+  const fore = (m: StandPose): 0 | 1 => (m.hands[0][0] > m.hands[1][0] ? 0 : 1)
+  const between = (m: StandPose, struck: 0 | 1, deep: number, flat: boolean, dir: 1 | -1): StandPose => {
+    const base: StandPose = { ...m, hip: [m.hip[0] - WOUND.back - 4 * deep, m.hip[1]], lean: m.lean + WOUND.up + WOUND.deep * deep, stretch: 1, taut: 0, strain: 0.6, grip: [1, 1] }
+    const z = flat ? 1 : WOUND.z
+    const s = STAND.shoulders[struck]
+    const hands = [base.hands[0], base.hands[1]] as [V3, V3]
+    hands[struck] = bodyPt(base, s[0] + WOUND.guard[0], s[1] + WOUND.guard[1], flat ? 1 : 8)
+    // The pose is still facing right here: the hand that is cocked hangs, once mirrored, on the other shoulder, and the outline is met mirrored about the pivot.
+    const k = dir === 1 ? 1 - struck : struck
+    const c = WOUND.cock[dir === 1 ? 0 : 1][k]!
+    hands[1 - struck] = bodyPt(base, dir === 1 ? c[0] : 2 * STAND.pivot[0] - c[0], c[1], z)
+    return { ...base, hands }
+  }
+  type Thrown = { c: number; m: StandPose; x: number; y: number; lift: number }
+  const flurry = (contacts: readonly number[], at: (n: number, f: number, r: V3) => [number, number, number], dir: 1 | -1, moves: readonly Move[], flat = false, first: Thrown | null = null, heavy = false): void => {
+    let was: Thrown | null = first
     contacts.forEach((c, n) => {
       const m0 = MOVES[moves[n % moves.length]!]
       // `flat`: the fists stay in his own plane (on the back's narrow strip the helm is straight ahead, not nearer the lens).
       const m: StandPose = flat ? { ...m0, hands: [[m0.hands[0][0], m0.hands[0][1], 1], [m0.hands[1][0], m0.hands[1][1], 1]] } : m0
       const [x, y, lift] = at(n, c, reach(m, dir, 'punch'))
-      // The frame before a hit: the fist that landed last is still out on its contact (its second frame), and the one that comes is cocked at the ear,
-      // the elbow bent and out behind him. The blow itself is one frame.
-      if (was && c - was.c >= 2) {
-        const arm = m.hands[0][0] > m.hands[1][0] ? 0 : 1
-        const hands = was.m.hands.map((h, i) => (i === arm ? [COCK[0], COCK[1], flat ? 1 : COCK[2]] : h)) as [V3, V3]
-        const grip: V2 = [1, 1]
-        put(c - 1, { ...was.m, hands, grip, taut: 0 }, was.x, was.y, was.lift, dir, 'smooth')
-      }
-      put(c, m, x, y, lift, dir, 'in')
+      const arm = fore(m)
+      // `heavy`: every hit is held a frame more where there is room (three frames to the next), and the arm is bent again after that.
+      // Every key of a flurry is cut to, not moved to (`hold`): the film's shutter is open half a frame, and a pose that changes whole from frame to frame
+      // was two pale figures in each. Each frame is one figure, black and white.
+      if (was && c - was.c >= 3 && !heavy) put(was.c + 1, between(was.m, fore(was.m), 0, flat, dir), was.x, was.y, was.lift, dir, 'hold')
+      if (was && c - was.c >= 2) put(c - 1, between(m, (1 - arm) as 0 | 1, 1, flat, dir), x, y, lift, dir, 'hold')
+      put(c, m, x, y, lift, dir, was ? 'hold' : 'in')
       lands(c, 'punch', dir)
       const next = contacts[n + 1]
-      if (next === undefined || next - c >= 3) held(1)
+      if (next === undefined || (heavy && next - c >= 3)) held(1)
       was = { c, m, x, y, lift }
     })
   }
@@ -321,18 +348,21 @@ function make(): Key[] {
   put(9164, 'flyCocked', 1180, 520, 118, -1, 'line')
   // Every blow is seated on the face plate where it is on that frame: the flurry drives the boss back about 40 px, and he goes with it.
   const face = (f: number, up: number, left = -30): V3 => seat(f, FACE, left, up)
-  strike(9165, 'airR', ...feetOn(face(9165, 207), reach('airR', -1, 'punch')), -1, 2); lands(9165, 'punch', -1)
-  flurry([9169, 9173, 9177, 9180, 9183, 9186, 9188, 9190], (n, f, r) => feetOn(face(f, 207 + [0, 10, -6][n % 3]!), r), -1, ['airL', 'airR'])
+  const lead = feetOn(face(9165, 207), reach('airR', -1, 'punch'))
+  strike(9165, 'airR', ...lead, -1, 2); lands(9165, 'punch', -1)
+  flurry([9169, 9173, 9177, 9180, 9183, 9186, 9188, 9190], (n, f, r) => feetOn(face(f, 207 + [0, 10, -6][n % 3]!), r), -1, ['airL', 'airR'], false, { c: 9167, m: MOVES.airR, x: lead[0], y: lead[1], lift: lead[2] })
   held(1)
   // The blade sweeps where he hung: he has dropped under it, and the drop is the wind-up of the uppercut.
   // The uppercut lands at the lamp's height (205 up on the hull, where the flurry lands), 27 px to the lens's side of it: the fist is black before the lamp's light.
   // 45 px lower it was a black fist on the black cheek and could not be seen.
   // He stands 18 px farther south for it (page y 574): on the flurry's line his flat body stood inside the muzzle brake (south face y 559, 109 to 139 px up) and
-  // the long barrel lay over him from the waist down from every south lens. The fist is 45 px south of the lamp, before it from the lens.
-  const cut = feetOn(seat(9200, FACE, -45, 205), reach('upper', -1, 'punch', 'high'))
+  // the long barrel lay over him from the waist down from every south lens. The contact stays 27 px south of the lamp (a blow 45 px off the boss's middle line
+  // knocks its hull so that the boss helper's own count of its back and the drawn back part, its test at 9221): the fist is 2 px behind his own plane instead of 10 before it.
+  const NEAR = { hands: [[-24, 24, 4], [30, 78, -2]] as [V3, V3] }
+  const cut = feetOn(seat(9200, FACE, -27, 205), reach('upper', -1, 'punch', 'high', NEAR))
   put(9194, 'upWind', cut[0] + 36, (LINE + cut[1]) / 2, 0, -1, 'in')
   put(9197, 'upWind', cut[0] + 24, cut[1], 0, -1, 'smooth', { hip: [-4, 12], hands: [[14, 34, 8], [6, 2, 8]] })
-  strike(9200, 'upper', cut[0], cut[1], Math.max(0, cut[2]), -1, 2); lands(9200, 'punch', -1, 'high')
+  strike(9200, 'upper', cut[0], cut[1], Math.max(0, cut[2]), -1, 2, NEAR); lands(9200, 'punch', -1, 'high')
   // The blow carries him straight up before the face, turning; the leg goes straight up at the top, and the heel comes down on the brow,
   // the front edge of the helm's top, clear of the tall blades behind it.
   const heel = feetOn(seat(9219, 150, -12, 234), reach('heelDown', -1, 'kick', 'heel'))
@@ -404,7 +434,7 @@ function make(): Key[] {
   strike(9396, 'hammer', ...ham, 1, 2); lands(9396, 'punch', 1)
   const first = feetOn(seat(9401, FACE, 0, 205), reach('airL', 1, 'punch'))
   put(9399, 'windL', first[0] + 6, first[1], first[2] + 8, 1, 'out')
-  flurry([9401, 9404, 9407, 9410], (n, f, r) => feetOn(seat(f, FACE, 0, 205 + (n % 2) * 8), r), 1, ['airL', 'airR'])
+  flurry([9401, 9404, 9407, 9410], (n, f, r) => feetOn(seat(f, FACE, 0, 205 + (n % 2) * 8), r), 1, ['airL', 'airR'], false, null, true)
   const boot = feetOn(seat(9417, FACE, 0, 228), reach('kick', 1, 'kick'))
   put(9414, 'kickWind', boot[0] - 13, boot[1], boot[2] + 12, 1)
   strike(9417, 'kick', ...boot, 1, 2); lands(9417, 'kick', 1)
@@ -656,7 +686,8 @@ function went(a: StandPose, b: StandPose): number {
 }
 const GHOST = { from: 26, full: 90, a: [0.44, 0.3, 0.18, 0.09], most: 4, gap: 0.8 } as const
 // No after-image while he comes up from the slide: the body turns a quarter in four frames, and a second tip beside the first read as a doubled frame.
-const PLAIN: readonly [number, number][] = [[9274, 9280]]
+// None in a flurry either: a pale second fist beside the black one hides which frame is the hit.
+const PLAIN: readonly [number, number][] = [[8956, 8980], [9166, 9194], [9225, 9240], [9274, 9280]]
 // A punch, a kick or a parry flashes for ONE frame, behind the fist or the shoe, and no wider than one and a half of it: the fist (about 12 px) and the shoe
 // (34 px long, 15 tall) stay dark and whole on it, and the frames after it hold the boss's sparks only. A blast bursts wide and lives `long` frames: it is far from him.
 const HIT = { long: 8, fist: 9, shoe: 13, blast: 24, blastMore: 70 } as const
