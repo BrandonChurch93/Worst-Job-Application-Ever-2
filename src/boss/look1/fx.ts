@@ -591,7 +591,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         }
         lamp(p.x, p.y, 110, [0.35, 1, 0.75], 0.5 * p.heal, 240)
       }
-      if (b.weak && b.weak.shownAt !== null && beaten <= 0) {
+      if (b.weak && b.weak.shownAt !== null && beaten <= 0 && (filmed === null || filmed < CUE.FALL)) {
         const wx2 = b.weak.x - 960
         const wy2 = 540 - b.weak.y
         const age = now - b.weak.shownAt
