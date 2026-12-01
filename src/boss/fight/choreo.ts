@@ -86,7 +86,8 @@ function make(): Key[] {
     return {
       ...p, hip: g(p.hip), lean: -p.lean,
       hands: [h(p.hands[1]), h(p.hands[0])], grip: [p.grip[1], p.grip[0]],
-      feet: [g(p.feet[1]), g(p.feet[0])], toes: [-p.toes[1], -p.toes[0]], knees: [-p.knees[1], -p.knees[0]], pitch: [p.pitch[1], p.pitch[0]]
+      feet: [g(p.feet[1]), g(p.feet[0])], toes: [-p.toes[1], -p.toes[0]], knees: [-p.knees[1], -p.knees[0]], pitch: [p.pitch[1], p.pitch[0]],
+      ...(p.bend ? { bend: [g(p.bend[1] as V2), g(p.bend[0] as V2)] as [V2, V2] } : {})
     }
   }
 
@@ -231,12 +232,12 @@ function make(): Key[] {
   }
   // A flurry is thrown by the body. On the hit frame the arm is straight, the tip is thrown at the target and the body is forward. On every frame between two
   // hits the body is back and more upright (`back` px, `up` radians), the arm that has struck is bent again before him (`guard`: 8 outline units before its
-  // shoulder), and the arm that strikes next is cocked: its fist black on the white of the body under the tip (`chin`, outline units), 26 to 30 px from its
-  // shoulder, so that the hose of 43 px bends about a right angle with the elbow out behind him. On the frame before the hit it is wound a little deeper (`deep`).
+  // shoulder), and the arm that strikes next is cocked: its fist black on the white of the body (`cock`), 23 to 27 px from its
+  // shoulder, so that the hose of 43 px bends about a right angle at an elbow (`elbow`). On the frame before the hit it is wound a little deeper (`deep`).
   // `cock`: where the cocked fist lies on the body, in the outline's OWN units (the mirror turns the pose and not the outline: the straight edge is always
   // on the page's left), for the arm of each shoulder: [facing right: left shoulder, right shoulder], [facing left: left, right]. The arm of the shoulder
   // nearer the target is drawn back across the body to its far edge; the arm of the far shoulder is drawn up before the chest, clear of the dark cap of the tip.
-  const WOUND = { back: 7, up: 0.24, deep: 0.1, guard: [8, -1.8], cock: [[[6.2, 7.4], [0.6, 8.0]], [[8.4, 9.0], [1.8, 7.2]]], z: 9 } as const
+  const WOUND = { back: 7, up: 0.24, deep: 0.1, guard: [8, -1.8], cock: [[[7.4, 8.4], [0.6, 8.0]], [[8.4, 9.0], [1.2, 8.4]]], z: 9, elbow: { guard: [0.2, -1], across: [0, -1], far: [-0.6, -0.8] } } as const
   const fore = (m: StandPose): 0 | 1 => (m.hands[0][0] > m.hands[1][0] ? 0 : 1)
   const between = (m: StandPose, struck: 0 | 1, deep: number, flat: boolean, dir: 1 | -1): StandPose => {
     const base: StandPose = { ...m, hip: [m.hip[0] - WOUND.back - 4 * deep, m.hip[1]], lean: m.lean + WOUND.up + WOUND.deep * deep, stretch: 1, taut: 0, strain: 0.6, grip: [1, 1] }
@@ -248,7 +249,13 @@ function make(): Key[] {
     const k = dir === 1 ? 1 - struck : struck
     const c = WOUND.cock[dir === 1 ? 0 : 1][k]!
     hands[1 - struck] = bodyPt(base, dir === 1 ? c[0] : 2 * STAND.pivot[0] - c[0], c[1], z)
-    return { ...base, hands }
+    // The elbows (`bend`, the way each goes, facing right): never over the head or the tip. The arm that struck: down. The cocked arm of the shoulder nearer
+    // the target lies across the body: down. The cocked arm of the far shoulder: back and down, the upper arm behind him.
+    const near = dir === 1 ? k === 1 : k === 0
+    const bend: [V2, V2] = [[0, 0], [0, 0]]
+    bend[struck] = [...WOUND.elbow.guard] as V2
+    bend[1 - struck] = [...(near ? WOUND.elbow.across : WOUND.elbow.far)] as V2
+    return { ...base, hands, bend }
   }
   type Thrown = { c: number; m: StandPose; x: number; y: number; lift: number }
   const flurry = (contacts: readonly number[], at: (n: number, f: number, r: V3) => [number, number, number], dir: 1 | -1, moves: readonly Move[], flat = false, first: Thrown | null = null, heavy = false): void => {
@@ -399,8 +406,15 @@ function make(): Key[] {
   put(9270, 'slide', 1176, 517, 0, -1, 'in', UNDER)
   // The bolt's tail is east of him from 9274 on. He comes up in four frames, over a hand on the floor, not in two: a quarter turn of the body in two frames was a double image in the film.
   put(9274, 'slide', 1141, 525, 0, -1, 'line', UNDER)
-  put(9276, 'slide', 1127, 528, 0, -1, 'line', { lean: 0.78, hip: [-4, 15] as V2, hands: [[-28, 0, 24], [18, 30, -12]] as [V3, V3], grip: [0, 1] as V2, feet: [[12, 0], [34, 0]] as [V2, V2], knees: [1, 1] as V2, pitch: [0, 0] as V2 })
-  put(9278, 'crouch', 1110, 532, 0, -1, 'out')
+  // Each of the four frames is one pose that is cut to (the pose half way is its own key): moved to, the film's open shutter held two or three figures in 9275 and 9276.
+  const cutTo = (f: number, move: Move, x: number, y: number, o: Partial<StandPose> = {}): void => {
+    const a = keys[keys.length - 1]!.p
+    put(f, move, x, y, 0, -1, 'hold', o)
+    const b = keys.pop()!
+    keys.push({ f: f - 1, e: 'hold', p: { ...mixPose(a, b.p, 0.5), scale: FIGHT.scale } }, b)
+  }
+  cutTo(9276, 'slide', 1127, 528, { lean: 0.78, hip: [-4, 15] as V2, hands: [[-28, 0, 24], [18, 30, -12]] as [V3, V3], grip: [0, 1] as V2, feet: [[12, 0], [34, 0]] as [V2, V2], knees: [1, 1] as V2, pitch: [0, 0] as V2 })
+  cutTo(9278, 'crouch', 1110, 532)
   run(9280, 9283, [1094, 537], [1066, 544], -1, 3)
   put(9285, 'crouch', 1054, 544, 0, -1, 'line')
   const top = seat(9292, 120, 0, CROWN)
