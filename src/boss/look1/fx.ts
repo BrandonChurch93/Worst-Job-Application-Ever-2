@@ -702,7 +702,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
           rings.add(cx3, cy3, 4, r, r, 0, [0.62, 0.8, 1], 0.3 * (1 - ca / 0.45))
           rings.add(cx3, cy3, 60, r * 0.6, r * 0.6, 0, [1, 0.8, 0.5], 0.2 * (1 - ca / 0.45))
         }
-        for (let i = 0; i < 26; i++) {
+        for (let i = 0; filmed === null && i < 26; i++) {
           const life = 0.35 + 0.5 * rnd(i, 151)
           if (ca >= life) continue
           const u = ca / life
@@ -828,9 +828,9 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
       const rise = smooth(lin(p.gone, GONE.button[1], 1))
       const sx3 = p.x + 22
       const sy3 = p.y + 14
-      plume(sx3, sy3, 30, now, 0.06, 3.8, 41, 27, STEAM, 0.62 * rise, 9, 38)
+      if (filmed === null) plume(sx3, sy3, 30, now, 0.06, 3.8, 41, 27, STEAM, 0.62 * rise, 9, 38)
       glow.add(p.x, p.y, 1.5, 330, 170, 0, [1, 0.46, 0.16], (0.34 + 0.06 * Math.sin(now * 2.2)) * rise * (filmed === null ? 1 : 1 - dayBack(filmed, roomLightNow())))
-      plume(sx3 - 18, sy3 + 2, 30, now + 0.7, 0.09, 3.4, 42, 20, STEAM, 0.48 * rise, 4, 34)
+      if (filmed === null) plume(sx3 - 18, sy3 + 2, 30, now + 0.7, 0.09, 3.4, 42, 20, STEAM, 0.48 * rise, 4, 34)
       const lie = leftLie(filmed !== null)[0]!
       plume(p.x + lie[0], p.y - lie[1], 20, now + 0.3, 0.2, 2, 43, 10, STEAM, 0.3 * rise, 4, 22)
     }

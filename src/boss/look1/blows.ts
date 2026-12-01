@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
 import { ANSWER, blowSparks, dentsAt } from '../film/blows-answer'
-import { BODY } from '../film/top'
+import { BLOWS } from '../../cursor/film/blows'
+import { BODY, eyeStruckAt } from '../film/top'
 import { cracked, order, soft, spindle, star, streak } from './draw'
 import { ARMOUR } from './armour'
 import { K } from './pose'
@@ -36,7 +37,8 @@ export const onFace = (y: number, z: number): boolean => {
 }
 
 export const SPARKS = 'blow-sparks'
-export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(frame: number | null, live: boolean, tall: number): void } {
+export interface Lens { eye: readonly number[]; right: readonly number[]; up: readonly number[] }
+export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(frame: number | null, live: boolean, tall: number, lens?: Lens | null): void } {
   const dot = soft()
   const puffs = star()
   const flashMat = new THREE.MeshBasicMaterial({ map: dot, color: new THREE.Color(BLOWN.flash[0], BLOWN.flash[1], BLOWN.flash[2]), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
@@ -90,7 +92,7 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
   const size = new THREE.Vector3()
   const tint = new THREE.Color()
 
-  const pose = (frame: number | null, live: boolean, tall: number): void => {
+  const pose = (frame: number | null, live: boolean, tall: number, lens: Lens | null = null): void => {
     const on = frame !== null && live
     const f = Math.floor(frame ?? 0)
     const list = on ? dentsAt(f) : []
@@ -134,16 +136,44 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
     let n = 0
     for (const b of live2) {
       const back = Math.atan2(b.from[1], -b.from[0])
+      const tx = b.from[0], ty = -b.from[1]
+      const ax = lens ? tx * lens.right[0]! + ty * lens.right[1]! : 0
+      const ay = lens ? tx * lens.up[0]! + ty * lens.up[1]! : 0
+      const away = lens !== null && b.index < ANSWER.own && b.kind !== 'blast' && b.down < S.cone.down && Math.hypot(ax, ay) > S.cone.least
+      const struck = away ? eyeStruckAt(BLOWS[b.index]!, f - b.age + S.late) : null
+      const ox = struck ? struck[0] : b.x, oy = struck ? struck[1] : b.y, oz = struck ? struck[2] : b.z
       for (let i = 0; i < b.count && n < BLOWN.sparks; i++) {
         const h = hash01(i, b.index, 151) * 2
-        const a = back + (h < 1 ? -1 : 1) * (S.aside[0] + (S.aside[1] - S.aside[0]) * (h < 1 ? h : h - 1))
         const out = (S.out[0] + (S.out[1] - S.out[0]) * hash01(i, b.index, 152)) * (0.6 + 0.4 * b.force)
         const up = S.up[0] + (S.up[1] - S.up[0]) * hash01(i, b.index, 153)
-        const z = b.z + up * b.age - 0.5 * S.pull * b.age * b.age
+        let vx = 0, vy = 0, vz = up, lead = 0, nx = 0, ny = 0, nz = 0
+        if (away && lens) {
+          const th = Math.atan2(ay, ax) + (h - 1) * S.cone.wide
+          const c = Math.cos(th), sn = Math.sin(th)
+          vx = c * lens.right[0]! + sn * lens.up[0]!
+          vy = c * lens.right[1]! + sn * lens.up[1]!
+          vz = c * lens.right[2]! + sn * lens.up[2]!
+          vx *= out
+          vy *= out
+          vz = vz * out + up * S.cone.lift
+          lead = S.cone.start / out
+          const ex = lens.eye[0]! - (ox - 960), ey = lens.eye[1]! - (540 - oy), ez = lens.eye[2]! - oz
+          const far = S.cone.near / (Math.hypot(ex, ey, ez) || 1)
+          nx = ex * far
+          ny = ey * far
+          nz = ez * far
+        } else {
+          const a = back + (h < 1 ? -1 : 1) * (S.aside[0] + (S.aside[1] - S.aside[0]) * (h < 1 ? h : h - 1))
+          vx = -Math.cos(a) * out
+          vy = -Math.sin(a) * out
+        }
+        const flown = away ? Math.max(0, b.age - S.late) : b.age
+        const t = flown + lead
+        const z = oz + nz + vz * t - 0.5 * S.pull * flown * flown
         const k = 1 - b.age / S.life
-        const s = z < 0 ? 0 : (S.size[0] + (S.size[1] - S.size[0]) * hash01(i, b.index, 154)) * (0.4 + 0.6 * k)
-        streak(turn, size, s, -Math.cos(a) * out * S.short, -Math.sin(a) * out * S.short, (up - S.pull * b.age) * S.short)
-        at.compose(place.set(b.x - 960 - Math.cos(a) * out * b.age, 540 - b.y - Math.sin(a) * out * b.age, z), turn, size)
+        const s = z < 0 ? 0 : (S.size[0] + (S.size[1] - S.size[0]) * hash01(i, b.index, 154)) * (0.4 + 0.6 * k) * (away ? S.cone.thin : 1)
+        streak(turn, size, s, vx * S.short, vy * S.short, (vz - S.pull * flown) * S.short)
+        at.compose(place.set(ox - 960 + nx + vx * t, 540 - oy + ny + vy * t, z), turn, size)
         sparks.setMatrixAt(n, at)
         sparks.setColorAt(n, tint.setRGB(BLOWN.cool[0] + (BLOWN.spark[0] - BLOWN.cool[0]) * k, BLOWN.cool[1] + (BLOWN.spark[1] - BLOWN.cool[1]) * k, BLOWN.cool[2] + (BLOWN.spark[2] - BLOWN.cool[2]) * k))
         n++

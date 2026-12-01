@@ -1,6 +1,7 @@
 // The beam as a body of light: one round tube that opens out of the hands, a fat round head while it travels and, where it meets the boss, a splash that folds back round it.
 // Frame: the ground's own, as in fx.ts. The tube is drawn three times: its far wall, which carries the light and against which what stands inside is a dark shape, its near wall, a thin skin of streaks, ribbons and licks, and a halo round it. The splash is the tube's own outline thrown wide.
 import * as THREE from 'three'
+import { CAP_GLSL, capUniforms } from '../film/cap'
 import { filmFrameNow } from '../film/cues'
 import { HEAD } from '../look1/pose'
 
@@ -22,7 +23,7 @@ float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 
 const VERTEX = /* glsl */ `
 uniform float uTime; uniform float uR; uniform float uHead; uniform float uSwell; uniform float uWall; uniform float uFat; uniform float uFlare; uniform float uBack; uniform float uRise; uniform float uFloor;
 attribute vec2 aT;
-varying vec3 vN; varying vec3 vAx; varying vec3 vOr; varying float vRad; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick;
+varying vec3 vN; varying vec3 vAx; varying vec3 vOr; varying float vRad; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick; varying vec3 vW;
 const float TAU = 6.2831853;
 // A lick: a tongue of the outline that grows downstream and tears off, each at its own place round the tube.
 float lick(float run, float th) {
@@ -75,6 +76,7 @@ void main() {
   vLick = 0.12 * licks(d, th) * smoothstep(uR * 0.6, uR * 2.2, d);
   vec4 w = modelMatrix * vec4(p, 1.0);
   w.z = max(w.z, uFloor);
+  vW = w.xyz;
   vec4 mv = viewMatrix * w;
   vN = normalize((viewMatrix * modelMatrix * vec4(-slope, cos(th), sin(th), 0.0)).xyz);
   vAx = normalize((viewMatrix * modelMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
@@ -91,6 +93,7 @@ void main() {
 const FRAGMENT = /* glsl */ `
 uniform float uTime; uniform float uOpen; uniform float uNear; uniform float uRich; uniform float uR; uniform float uHead;
 varying vec3 vN; varying vec3 vAx; varying vec3 vOr; varying float vRad; varying vec3 vV; varying vec2 vS; varying float vFold; varying float vSide; varying float vLick;
+${CAP_GLSL.pars}
 ${NOISE}
 void main() {
   // How deep in the light the lens looks: how near the line of sight passes to the beam's axis, in the tube's own width there. The body is lit by that alone, so no bulge, nozzle or head carries a rim of its own.
@@ -143,7 +146,7 @@ void main() {
   alpha *= 1.0 - smoothstep(-0.9 * uR, 0.0, d - (uHead - uR * (2.0 - ndv)));
   // Round the hands the near wall and the halo thin out: the fingers stand dark against the white of the far wall.
   if (uNear > 0.5 && uNear < 1.5) alpha *= 0.12 + 0.88 * smoothstep(uR * 0.35, uR * 1.3, d);
-  alpha *= uOpen;
+  alpha *= uOpen;${CAP_GLSL.cut}
   if (alpha < 0.003) discard;
   gl_FragColor = vec4(col, alpha);
 }`
@@ -156,7 +159,7 @@ export const TONGUE = { life: [0.15, 0.35], long: [1, 3], lift: [0.35, 0.95], wi
 const TONGUE_VERTEX = /* glsl */ `
 uniform float uTime; uniform float uR; uniform float uHead; uniform float uReach; uniform float uWall; uniform float uSwell; uniform float uRise; uniform float uFloor;
 attribute vec2 aT; attribute float aSeed;
-varying vec2 vT; varying float vLife; varying float vSeed; varying float vKind;
+varying vec2 vT; varying float vLife; varying float vSeed; varying float vKind; varying vec3 vW;
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float gLen; float gLift; float gWhip; float gBend; float gBack;
 // The middle line of a tongue: how far along the travel and how far off the wall, at a share of its length.
@@ -232,6 +235,7 @@ void main() {
   vec3 out3 = e * side;
   vec3 w = on + axis * (at.x - dir.y * v * thick) + out3 * (foot + at.y + dir.x * v * thick);
   w.z = max(w.z, uFloor);
+  vW = w;
   vSeed = k;
   vLife = live * smoothstep(0.0, 0.12, s) * (1.0 - smoothstep(0.72, 1.0, s));
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
@@ -240,6 +244,7 @@ void main() {
 const TONGUE_FRAGMENT = /* glsl */ `
 uniform float uOpen; uniform float uTime;
 varying vec2 vT; varying float vLife; varying float vSeed; varying float vKind;
+${CAP_GLSL.pars}
 ${NOISE}
 void main() {
   float a = abs(vT.y);
@@ -260,7 +265,7 @@ void main() {
   float torn = mix(1.0, smoothstep(0.35, 0.6, vn(vec2(u * 6.0 - uTime * 4.0 + vSeed * 3.7, vT.y * 1.5 + vSeed))), smoothstep(0.55, 0.95, u));
   float flick = 0.8 + 0.2 * sin(uTime * 43.0 + vSeed * 5.0);
   vec3 col = mix(white, blue, smoothstep(0.25, 0.42, u));
-  float alpha = vLife * soft * strands * torn * (1.0 - smoothstep(0.82, 1.0, u)) * smoothstep(0.0, 0.06, u) * mix(1.0, 0.75, smoothstep(0.3, 1.0, u)) * flick * uOpen;
+  float alpha = vLife * soft * strands * torn * (1.0 - smoothstep(0.82, 1.0, u)) * smoothstep(0.0, 0.06, u) * mix(1.0, 0.75, smoothstep(0.3, 1.0, u)) * flick * uOpen;${CAP_GLSL.cut}
   if (alpha < 0.003) discard;
   gl_FragColor = vec4(col, alpha);
 }`
@@ -268,7 +273,7 @@ void main() {
 function tongueStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uOpen: { value: 0 }, uReach: { value: TUBE.tongues[2] }, uWall: { value: 0 }, uSwell: { value: 0 }, uRise: { value: 0 }, uFloor: { value: TUBE.floor } },
+    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uOpen: { value: 0 }, uReach: { value: TUBE.tongues[2] }, uWall: { value: 0 }, uSwell: { value: 0 }, uRise: { value: 0 }, uFloor: { value: TUBE.floor }, ...capUniforms() },
     vertexShader: TONGUE_VERTEX,
     fragmentShader: TONGUE_FRAGMENT
   })
@@ -277,7 +282,7 @@ function tongueStuff(): THREE.ShaderMaterial {
 function stuff(wall: 0 | 1 | 2 | 3): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: wall > 0 ? THREE.FrontSide : THREE.BackSide, blending: wall >= 2 ? THREE.AdditiveBlending : THREE.NormalBlending,
-    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uSwell: { value: 0 }, uWall: { value: 0 }, uOpen: { value: 0 }, uNear: { value: wall }, uFat: { value: wall === 2 ? TUBE.glow : 1 }, uFlare: { value: 0 }, uRich: { value: 1 }, uBack: { value: 0 }, uRise: { value: 0 }, uFloor: { value: TUBE.floor } },
+    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uSwell: { value: 0 }, uWall: { value: 0 }, uOpen: { value: 0 }, uNear: { value: wall }, uFat: { value: wall === 2 ? TUBE.glow : 1 }, uFlare: { value: 0 }, uRich: { value: 1 }, uBack: { value: 0 }, uRise: { value: 0 }, uFloor: { value: TUBE.floor }, ...capUniforms() },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT
   })
