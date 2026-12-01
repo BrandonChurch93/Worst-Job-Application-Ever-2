@@ -287,7 +287,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     dress.visible = live
 
     m.button.rotation.z = film && Math.cos(p.word.rot) < 0 ? Math.PI * ease((p.gone - GONE.button[0]) / (GONE.button[1] - GONE.button[0])) : 0
-    capSet(film && p.shown ? m.button : null, BTN.w, BTN.h, BTN.r, BTN.tall)
+    capSet(film && p.shown ? m.button : null, BTN.w, BTN.h, BTN.r, BTN.tall, p.gone > 0)
     marks.pose(frame, p.x, p.y, up)
     blows.pose(frame, live, tall, film ? lensOf(f, view) : null)
     treadMarks.pose(wounds && TREADS.film ? frame : null)

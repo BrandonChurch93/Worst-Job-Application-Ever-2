@@ -335,7 +335,9 @@ export function makeBoss(ctx: BossLookContext = {}): BossLook {
     })
     for (const me of solid) {
       const keep = me.material === kit.button
-      const twin = new THREE.Mesh(me.geometry, keep ? kit.kept : kit.through)
+      let rim = false
+      for (let q: THREE.Object3D | null = me; q && !rim; q = q.parent) rim = q === model.rim
+      const twin = new THREE.Mesh(me.geometry, keep ? kit.kept : rim ? kit.throughRim : kit.through)
       twin.userData.twin = true
       twin.renderOrder = keep ? THROUGH.kept.order : THROUGH.order
       twin.userData.order = twin.renderOrder
