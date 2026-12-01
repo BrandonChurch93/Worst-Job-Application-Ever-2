@@ -4,7 +4,7 @@ import type { Emitter } from '../../real/types'
 import { hash01 } from '../../core/random'
 import { CANNON, FEET, GUN, HATCH, HIPS, PAGE_BTN, SHIELD } from './numbers'
 import { BREAKS, FALL, FORM, GONE, K, LEFT, SIZE, TAIL, WORDS_FILM, leftLie, leftPlates, THROW, TIMES, bigMuzzleOf, flight, clamp01, kick, lin, mix, muzzleOf, outCubic, prog, smooth, type LookOptions, type Pose } from './pose'
-import { capped } from '../film/cap'
+import { CAP, capped } from '../film/cap'
 import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
 import { BRACE, recoilAt } from '../film/act'
@@ -42,6 +42,13 @@ export const offCap = (x: number, y: number, r: number, bx: number, by: number):
   const [w0, w1, w2, w3] = WORDS_FILM.box
   const hit = (cx: number, cy: number, hw: number, hh: number): boolean => Math.abs(x - cx) < hw + r && Math.abs(y - cy) < hh + r
   return hit(bx, by, SIZE.button.w / 2, SIZE.button.h / 2) || hit((w0 + w1) / 2 - 960, 540 - (w2 + w3) / 2, (w1 - w0) / 2 + WORDS_FILM.off, (w3 - w2) / 2 + WORDS_FILM.off)
+}
+export const outOf = (x: number, y: number, dx: number, dy: number, r: number, bx: number, by: number): number => {
+  const hw = SIZE.button.w / 2 + r, hh = SIZE.button.h / 2 + r
+  if (Math.abs(x - bx) >= hw || Math.abs(y - by) >= hh) return 0
+  const tx = dx === 0 ? Infinity : ((dx > 0 ? hw : -hw) - (x - bx)) / dx
+  const ty = dy === 0 ? Infinity : ((dy > 0 ? hh : -hh) - (y - by)) / dy
+  return Math.min(tx, ty)
 }
 export const hatchSteam = (gone: number, film: boolean): number => (film ? 1 - smooth(lin(gone, GONE.hull[0], GONE.hull[1])) : 1)
 export const pushOff = (x: number, y: number, w: number, h: number, bx: number, by: number): [number, number, number] => {
@@ -472,10 +479,11 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
           const g = 900
           const air = (2 * vz) / g
           const tt = Math.min(age, air)
-          const slide = age > air ? 14 * (1 - Math.exp(-(age - air) * 6)) : 0
           const cx0 = first ? sx + Math.cos(a) * hw * 0.8 : hx + Math.cos(a) * 80
           const cy0 = first ? sy + Math.sin(a) * hh * 0.8 : hy + Math.sin(a) * 44
           const size = (first ? 8.5 : 5) * (0.5 + rnd(i, 64))
+          const more = filmed === null ? 0 : outOf(cx0 + Math.cos(a) * (v * air + 14), cy0 + Math.sin(a) * (v * air + 14), Math.cos(a), Math.sin(a), size + CAP.clear, p.x, p.y)
+          const slide = age > air ? (14 + more) * (1 - Math.exp(-(age - air) * 6)) : 0
           const spin = tt * (4 + 8 * rnd(i, 65))
           chunks.add(cx0 + Math.cos(a) * (v * tt + slide), cy0 + Math.sin(a) * (v * tt + slide), Math.max(size * 0.45, vz * tt - 0.5 * g * tt * tt + size * 0.45), size, size * (0.6 + 0.6 * rnd(i, 66)), size * 0.7, spin, spin * 0.7, rnd(i, 67) * 6.28)
         }

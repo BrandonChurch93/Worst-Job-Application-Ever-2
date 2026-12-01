@@ -7,8 +7,8 @@ import { pages } from '../src/pages'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { CAP, capNow } from '../src/boss/film/cap'
-import { SOOTED } from '../src/boss/look1/fx'
-import { WORDS_FILM } from '../src/boss/look1/pose'
+import { outOf, SOOTED } from '../src/boss/look1/fx'
+import { SIZE, WORDS_FILM } from '../src/boss/look1/pose'
 
 type Hook = (shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }, renderer: unknown) => void
 const built = (m: THREE.Material): { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string } => {
@@ -155,6 +155,7 @@ describe('nothing of the boss is drawn over the cap while the beam burns, in the
           m4.premultiply(im.matrixWorld).decompose(v, q, sc)
           const px = v.x + 960, py = 540 - v.y
           expect(px > x0 - WORDS_FILM.off && px < x1 + WORDS_FILM.off && py > y0 - WORDS_FILM.off && py < y1 + WORDS_FILM.off, `frame ${fr} chip at ${px.toFixed(0)}, ${py.toFixed(0)}`).toBe(false)
+          expect(Math.abs(px - 960) < SIZE.button.w / 2 + CAP.clear && Math.abs(py - 650) < SIZE.button.h / 2 + CAP.clear, `frame ${fr} chip in the body of the button at ${px.toFixed(0)}, ${py.toFixed(0)}`).toBe(false)
         }
       })
     }
@@ -162,5 +163,8 @@ describe('nothing of the boss is drawn over the cap while the beam burns, in the
     expect(twins).toBeGreaterThan(0)
     expect(chips).toBeGreaterThan(0)
     expect(SOOTED.chunks).toBeLessThanOrEqual(0.15)
+    expect(outOf(300, 0, 1, 0, 4, 0, -110)).toBe(0)
+    expect(outOf(80, -110, 1, 0, 4, 0, -110)).toBeCloseTo(SIZE.button.w / 2 + 4 - 80, 6)
+    expect(outOf(0, -100, 0, -1, 4, 0, -110)).toBeCloseTo(SIZE.button.h / 2 + 4 + 10, 6)
   })
 })
