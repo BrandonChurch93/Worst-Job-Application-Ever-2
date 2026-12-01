@@ -4,7 +4,7 @@ import { studio } from '../../../post/studio'
 import type { Shape } from '../../../stage/types'
 import { zoneAt } from '../../draw'
 import { BALL } from '../../layout'
-import { BURST, LAMP } from '../../burst'
+import { BURST, LAMP, shardLife } from '../../burst'
 import { SPARK } from '../../spark'
 import { HEAT } from '../../show'
 import { lit } from '../light'
@@ -13,6 +13,7 @@ import { buildShow, poseShow, raised, SHOW, type Show } from './show'
 import { fade, FILM_HALO, wear } from './band'
 import { floorRing, SOFT, softened, youngest } from './soft'
 import { posePinfx } from './pinfx'
+import { buildShell, poseShell, type Shell } from './shell'
 
 // What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper), its serial and its heat (0 to 1, how many strikes fell just before it).
 // The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a thin band of light of radius `rim`, `rimBand` across, in a soft halo that is `haloLevel` of the band's light at the band's sides and falls to nothing at the two radii of `halo`, drawn in `haloSteps` steps each way, with `rimRound` sides. Band and halo stand upright at the ball's middle, facing the camera; a point of them that would lie lower than `SHOW.foot` balls over the ball's foot is moved toward the camera's eye until it lies that high (`raised`), so the floor under the ball does not cut them and a thing in front of the ball hides them; the middle `rimSharp` of the band's width tells the lens its distance, written after the band is drawn so it does not cut the band. The fifth number of the shape's `v` is the ball's speed in balls a second: the thin band loses its light evenly as the ball gains speed and is one with its halo from `rimFast` on, so a fast ball wears the halo alone and the thin line shows on a slow or a standing ball. A coin shrinks to nothing as its rim nears the ball's middle as the camera sees it, from whole at the second number of `coinOff`, in balls, to gone at the first; a coin behind that middle grows back, from gone at the first number of `coinBehind`, in balls, to whole at the second.
@@ -78,28 +79,28 @@ export const chance = (serial: number, n: number): number => {
 }
 const span = (r: number[], u: number): number => r[0]! + (r[1]! - r[0]!) * u
 
-export interface Fx { sparks: THREE.InstancedMesh; rings: THREE.InstancedMesh; cores: THREE.InstancedMesh; coins: THREE.InstancedMesh; papers: THREE.InstancedMesh; back: THREE.Mesh; rim: THREE.Mesh; rims: THREE.BufferGeometry[]; show: Show }
+export interface Fx { sparks: THREE.InstancedMesh; rings: THREE.InstancedMesh; cores: THREE.InstancedMesh; coins: THREE.InstancedMesh; papers: THREE.InstancedMesh; back: THREE.Mesh; rim: THREE.Mesh; rims: THREE.BufferGeometry[]; show: Show; shell: Shell }
 const made = new WeakMap<THREE.Object3D, Fx>()
 
 const glow = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
 
 // The band of light round the ball and its halo, as one flat ring whose light is in its corners' colours.
-const shell = (halo: number[] = FX.halo): THREE.BufferGeometry => {
+const shell = (halo: number[] = FX.halo, round: number = FX.rimRound, steps: number = FX.haloSteps): THREE.BufferGeometry => {
   const radii: number[] = []
   const levels: number[] = []
-  for (let i = 0; i <= FX.haloSteps; i++) {
-    const u = i / FX.haloSteps
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps
     radii.push(halo[0]! + (FX.rim - FX.rimBand / 2 - halo[0]!) * u)
     levels.push(FX.haloLevel * u * u)
   }
   radii.push(FX.rim)
   levels.push(1)
-  for (let i = FX.haloSteps; i >= 0; i--) {
-    const u = i / FX.haloSteps
+  for (let i = steps; i >= 0; i--) {
+    const u = i / steps
     radii.push(halo[1]! - (halo[1]! - FX.rim - FX.rimBand / 2) * u)
     levels.push(FX.haloLevel * u * u)
   }
-  const g = new THREE.RingGeometry(1, 2, FX.rimRound, radii.length - 1)
+  const g = new THREE.RingGeometry(1, 2, round, radii.length - 1)
   const p = g.getAttribute('position')
   const c = new Float32Array(p.count * 3)
   for (let i = 0; i < p.count; i++) {
@@ -109,7 +110,7 @@ const shell = (halo: number[] = FX.halo): THREE.BufferGeometry => {
     c.set([RIM[0] * levels[n]!, RIM[1] * levels[n]!, RIM[2] * levels[n]!], i * 3)
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3))
-  g.userData.band = [(FX.haloSteps + 1) * (FX.rimRound + 1), FX.rimRound + 1]
+  g.userData.band = [(steps + 1) * (round + 1), round + 1]
   g.userData.levels = levels
   return g
 }
@@ -173,7 +174,7 @@ export function buildFx(group: THREE.Object3D, z: Zone): void {
     o.userData.order = order
     group.add(o)
   }
-  made.set(group, { sparks, rings, cores, coins, papers, back, rim, rims: [rim.geometry], show: buildShow(group, z, glow) })
+  made.set(group, { sparks, rings, cores, coins, papers, back, rim, rims: [rim.geometry], show: buildShow(group, z, glow), shell: buildShell(group, z, n, glow) })
 }
 
 const at = new THREE.Matrix4()
@@ -258,6 +259,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
   let cores = 0
   let coins = 0
   let papers = 0
+  const bursts: number[][] = []
   const h = ctx.byId.get(HERO)
   const guarded = h !== undefined && h.v !== undefined && h.v.length >= 3
   if (guarded) {
@@ -283,7 +285,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     f.rim.quaternion.copy(turn)
     const thin = thinAt(h.v![4] ?? 0)
     const film = h.v![6] === 1
-    f.rim.geometry = film ? (f.rims[1] ??= shell(FILM_HALO.halo)) : f.rims[0]!
+    f.rim.geometry = film ? (f.rims[1] ??= shell(FILM_HALO.halo, FILM_HALO.round, FILM_HALO.steps)) : f.rims[0]!
     wear(f.rim.geometry, f.rim.geometry.userData.band as number[], FX.rim * BALL, FX.rimBand * BALL, RIM, FX.haloLevel, thin, ctx.time)
     if (film) fade(f.rim.geometry, f.rim.geometry.userData.band as number[], f.rim.geometry.userData.levels as number[], RIM, FX.haloLevel, thin, ctx.time)
     f.rim.children[0]!.visible = thin > 0
@@ -332,7 +334,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         f.sparks.setColorAt(sparks++, tint.setRGB(hot[0]! * lit, hot[1]! * lit, hot[2]! * lit))
       }
     }
-    if (film && age < SPARK.ember) {
+    if (film && !burst && age < SPARK.ember) {
       const fade = Math.min(1, (SPARK.ember - age) / SPARK.fade)
       const u = age / SPARK.ember
       for (let i = 0; i < Math.ceil(thrownOut * SPARK.hot) && sparks < f.sparks.instanceMatrix.count; i++) {
@@ -353,9 +355,9 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         f.sparks.setColorAt(sparks++, tint.setRGB((SPARK.warm[0]! + (SPARK.cold[0]! - SPARK.warm[0]!) * u) * lit, (SPARK.warm[1]! + (SPARK.cold[1]! - SPARK.warm[1]!) * u) * lit, (SPARK.warm[2]! + (SPARK.cold[2]! - SPARK.warm[2]!) * u) * lit))
       }
     }
-    if (age < FX.ringSeconds && ringed.has(serial) && hard > 0) {
+    if (age < FX.ringSeconds && ringed.has(serial) && hard > 0 && !burst) {
       const u = age / FX.ringSeconds
-      const r = (0.4 + (FX.ringTo[hard]! * (1 + (HEAT.ring - 1) * heat) - 0.4) * (1 - (1 - u) * (1 - u))) * BALL * (burst ? BURST.ring : 1)
+      const r = (0.4 + (FX.ringTo[hard]! * (1 + (HEAT.ring - 1) * heat) - 0.4) * (1 - (1 - u) * (1 - u))) * BALL
       turn.setFromAxisAngle(UP, serial * SOFT.turn)
       f.rings.setMatrixAt(rings, at.compose(place.set(p[0], p[1], p[2] + 3), turn, size.set(r, r, 1)))
       f.rings.setColorAt(rings++, tint.setRGB(hot[0]! * (1 - u) * 0.3 * SOFT.level, hot[1]! * (1 - u) * 0.3 * SOFT.level, hot[2]! * (1 - u) * 0.3 * SOFT.level))
@@ -369,7 +371,8 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       clear(place, r, guarded)
       f.cores.setMatrixAt(cores, at.compose(place, turn, size.set(r, r, r)))
       const lit = (1 - u) * 0.3 * dim * (guarded ? veilAt(place, r, eye, hero) : 1)
-      f.cores.setColorAt(cores++, tint.setRGB(hot[0]! * lit, hot[1]! * lit, hot[2]! * lit))
+      const white = burst ? BURST.white : hot
+      f.cores.setColorAt(cores++, tint.setRGB(white[0]! * lit, white[1]! * lit, white[2]! * lit))
     }
     if (loot === 1 && age < FX.coinSeconds) {
       const fade = Math.min(1, (FX.coinSeconds - age) / FX.coinFade)
@@ -386,9 +389,12 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       }
     }
     if (burst && age < BURST.seconds) {
-      const fade = Math.min(1, (BURST.seconds - age) / BURST.fade) * BURST.dim
-      const u = age / BURST.seconds
+      bursts.push([age, serial, p[0], p[1], p[2]])
       for (let i = 0; i < BURST.shards && sparks < f.sparks.instanceMatrix.count; i++) {
+        const life = shardLife(chance(serial, i + 680))
+        if (age >= life) continue
+        const fade = Math.min(1, (life - age) / BURST.fade) * BURST.dim
+        const u = age / life
         const way = 6.283185307179586 * chance(serial, i + 520)
         const out = span(BURST.out, chance(serial, i + 560))
         const up = span(BURST.up, chance(serial, i + 600))
@@ -429,4 +435,5 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
   set(f.cores, cores, true)
   set(f.coins, coins, false)
   set(f.papers, papers, false)
+  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) })
 }
