@@ -16,6 +16,7 @@ import { shockAt } from '../src/boss/film/act'
 import { FIRE } from '../src/arena/lava/fire'
 import * as THREE from 'three'
 import { BAR_CLEAR, BAR_ROOM, BAR_SINK, BTN_KEEP, clearOfBar, keepButtonClear } from '../src/arena/lava/bar'
+import { WISP_DAY, wispDay } from '../src/arena/finish'
 import { ARENA } from '../src/arena/layout'
 
 describe('the lava in the seams, by film frame', () => {
@@ -876,5 +877,15 @@ describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
       setFilmFrame(null)
       lava.dispose()
     }
+  })
+})
+
+describe('the wisps over the last burn, in the film', () => {
+  it('are whole at dusk and thin out with the return of the day, well before the day is whole', () => {
+    expect(wispDay(1)).toBe(1)
+    expect(wispDay(0)).toBe(WISP_DAY.day)
+    expect(WISP_DAY.day).toBeLessThanOrEqual(0.15)
+    expect(wispDay(0.5)).toBeLessThan(0.4)
+    for (let l = 0; l < 1; l += 0.05) expect(wispDay(l + 0.05)).toBeGreaterThan(wispDay(l))
   })
 })

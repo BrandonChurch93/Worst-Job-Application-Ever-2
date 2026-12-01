@@ -14,7 +14,7 @@ import { STANDS, brokenBy } from './solids'
 import { lumpGeometry } from './wreck'
 import { offButton } from './clear'
 import { filmFrameNow } from '../boss/film/cues'
-import { roomDayNow } from './roomlight'
+import { roomDayNow, roomLightNow } from './roomlight'
 
 const wx = (x: number): number => x - PAGE.w / 2
 const wy = (y: number): number => PAGE.h / 2 - y
@@ -27,6 +27,11 @@ const APART = 0.5
 // How long a chip flies, as a share of the blast.
 const CHIP_FLIGHT = 0.16
 const COLUMNS = 4
+// The film's wisps thin out as the day comes back after the boss is gone (the Builder, 3:47 AM MT Dec 1: by day they read as a hard pale cone, not as smoke).
+// day: how much of a wisp is left in full daylight; curve: the power of the room's light (1 dusk to 0 day) by which they go, so that they are thin well before the day is whole.
+// Only the film: the page's own wisps are as they were.
+export const WISP_DAY = { day: 0.12, curve: 6 } as const
+export const wispDay = (light: number): number => WISP_DAY.day + (1 - WISP_DAY.day) * Math.pow(clamp01(light), WISP_DAY.curve)
 // Up the screen and a little to the left, as everything that stands in the picture leans.
 const UP = Math.atan2(ARENA.lean, ARENA.leanX) - Math.PI / 2
 
@@ -267,11 +272,12 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     // Smoke: thin columns that stand over the burn and the trench once the black is there.
     let nSmoke = 0
     if (burnt && share > 0.35 && job) {
+      const thin = filmFrameNow() === null ? 1 : wispDay(roomLightNow())
       wispsOf(job.s, seed, t, clamp01((share - 0.35) / 0.4), view.last ?? null, (w) => {
         q.setFromAxisAngle(v.set(0, 0, 1), w.turn)
         m4.compose(v.set(wx(w.x), wy(w.y), w.z), q, sc.set(w.size, w.size * 1.9, 1))
         smoke.setMatrixAt(nSmoke, m4)
-        fade.setX(nSmoke++, w.thick)
+        fade.setX(nSmoke++, w.thick * thin)
       })
     }
     smoke.count = nSmoke
