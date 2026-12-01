@@ -155,11 +155,13 @@ void main() {
 // The same bodies serve three more things: the wisps that stream back from the head, the light that breaks round the boss where the beam meets him, and the head itself, a round front of light turned to the lens.
 // `life`: the shortest and the longest life of a tongue, seconds. `long`: its length in radii, least and most. `lift`: how far it stands off the wall, radii, least and most. `wide`: its width at the root in radii, least and most. `head`: the round front's radius in radii. `fore`: how many radii nearer the lens the front is drawn than it stands. `over`: the place of the tube in the order of drawing, its walls first and the tongues and the front last, after the boss's own smoke, so that no smoke lies dark over the light. `wisps`, `breaks`: how many of each.
 export const TONGUE = { life: [0.15, 0.35], long: [1, 3], lift: [0.35, 0.95], wide: [0.3, 0.5], head: 1.07, fore: 4, over: 46, wisps: 3, breaks: 2 } as const
+// In the film, by the fallen button: a tongue that stands within `near` radii of the place where the beam meets him (least, most), and each of the lights that break round him, is `thin` times as wide, white only over `white` of its length and `dim` times as strong. Only where the lens looks down on them: `down` is how steeply (least, most, as the share of its line of sight that points down).
+export const TONGUE_FILM = { near: [1.5, 4], thin: 0.5, white: [0.02, 0.1], dim: 0.7, down: [0.3, 0.6] } as const
 
 const TONGUE_VERTEX = /* glsl */ `
-uniform float uTime; uniform float uR; uniform float uHead; uniform float uReach; uniform float uWall; uniform float uSwell; uniform float uRise; uniform float uFloor;
+uniform float uTime; uniform float uR; uniform float uHead; uniform float uReach; uniform float uWall; uniform float uSwell; uniform float uRise; uniform float uFloor; uniform float uCalm;
 attribute vec2 aT; attribute float aSeed;
-varying vec2 vT; varying float vLife; varying float vSeed; varying float vKind; varying vec3 vW;
+varying vec2 vT; varying float vLife; varying float vSeed; varying float vKind; varying vec3 vW; varying float vNear;
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float gLen; float gLift; float gWhip; float gBend; float gBack;
 // The middle line of a tongue: how far along the travel and how far off the wall, at a share of its length.
@@ -180,6 +182,7 @@ void main() {
   float going = 1.0 - smoothstep(${(TUBE.long * 0.9).toFixed(1)}, ${(TUBE.long * 1.05).toFixed(1)}, uHead);
   vT = vec2(u, v);
   vKind = kind;
+  vNear = 0.0;
   if (kind > 2.5) {
     // The head: a round front, as wide as the tube, its far edge where the head is.
     float rh = uR * ${TONGUE.head.toFixed(2)} * smoothstep(0.0, uR * 1.5, uHead);
@@ -224,10 +227,11 @@ void main() {
     foot = uR * 0.8;
     live = going * step(uR * 2.2, uHead);
   }
+  vNear = uCalm * smoothstep(${TONGUE_FILM.down[0].toFixed(2)}, ${TONGUE_FILM.down[1].toFixed(2)}, viewMatrix[2][2]) * (kind > 1.5 ? 1.0 : kind > 0.5 || uWall <= 0.0 ? 0.0 : 1.0 - smoothstep(uR * ${TONGUE_FILM.near[0].toFixed(1)}, uR * ${TONGUE_FILM.near[1].toFixed(1)}, abs(d0 - uWall)));
   float t = u * grow;
   vec2 at = line(t);
   vec2 dir = normalize(line(t + 0.02) - line(t - 0.02) + vec2(0.0001, 0.0));
-  float thick = 0.5 * uR * mix(${TONGUE.wide[0].toFixed(2)}, ${TONGUE.wide[1].toFixed(2)}, h1(k + 7.7)) * mix(1.0, 0.2, pow(t, 0.8)) * sqrt(grow);
+  float thick = 0.5 * uR * mix(${TONGUE.wide[0].toFixed(2)}, ${TONGUE.wide[1].toFixed(2)}, h1(k + 7.7)) * mix(1.0, 0.2, pow(t, 0.8)) * sqrt(grow) * mix(1.0, ${TONGUE_FILM.thin.toFixed(2)}, vNear);
   vec3 on = (modelMatrix * vec4(d0, 0.0, uRise * smoothstep(0.0, uR * 2.6, d0), 1.0)).xyz;
   vec3 e = normalize(cross(axis, cameraPosition - on));
   float side = h1(k + 6.7) < 0.5 ? -1.0 : 1.0;
@@ -243,7 +247,7 @@ void main() {
 
 const TONGUE_FRAGMENT = /* glsl */ `
 uniform float uOpen; uniform float uTime;
-varying vec2 vT; varying float vLife; varying float vSeed; varying float vKind;
+varying vec2 vT; varying float vLife; varying float vSeed; varying float vKind; varying float vNear;
 ${CAP_GLSL.pars}
 ${NOISE}
 void main() {
@@ -264,8 +268,8 @@ void main() {
   float strands = mix(1.0, smoothstep(0.3, 0.7, abs(sin(vT.y * lobes * 1.5708 + vSeed))), smoothstep(0.5, 0.8, u));
   float torn = mix(1.0, smoothstep(0.35, 0.6, vn(vec2(u * 6.0 - uTime * 4.0 + vSeed * 3.7, vT.y * 1.5 + vSeed))), smoothstep(0.55, 0.95, u));
   float flick = 0.8 + 0.2 * sin(uTime * 43.0 + vSeed * 5.0);
-  vec3 col = mix(white, blue, smoothstep(0.25, 0.42, u));
-  float alpha = vLife * soft * strands * torn * (1.0 - smoothstep(0.82, 1.0, u)) * smoothstep(0.0, 0.06, u) * mix(1.0, 0.75, smoothstep(0.3, 1.0, u)) * flick * uOpen;${CAP_GLSL.cut}
+  vec3 col = mix(white, blue, max(smoothstep(0.25, 0.42, u), vNear * smoothstep(${TONGUE_FILM.white[0].toFixed(2)}, ${TONGUE_FILM.white[1].toFixed(2)}, u)));
+  float alpha = vLife * soft * strands * torn * (1.0 - smoothstep(0.82, 1.0, u)) * smoothstep(0.0, 0.06, u) * mix(1.0, 0.75, smoothstep(0.3, 1.0, u)) * flick * uOpen * mix(1.0, ${TONGUE_FILM.dim.toFixed(2)}, vNear);${CAP_GLSL.cut}
   if (alpha < 0.003) discard;
   gl_FragColor = vec4(col, alpha);
 }`
@@ -273,7 +277,7 @@ void main() {
 function tongueStuff(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uOpen: { value: 0 }, uReach: { value: TUBE.tongues[2] }, uWall: { value: 0 }, uSwell: { value: 0 }, uRise: { value: 0 }, uFloor: { value: TUBE.floor }, ...capUniforms() },
+    uniforms: { uTime: { value: 0 }, uR: { value: TUBE.radius }, uHead: { value: 0 }, uOpen: { value: 0 }, uReach: { value: TUBE.tongues[2] }, uWall: { value: 0 }, uSwell: { value: 0 }, uRise: { value: 0 }, uFloor: { value: TUBE.floor }, uCalm: { value: 0 }, ...capUniforms() },
     vertexShader: TONGUE_VERTEX,
     fragmentShader: TONGUE_FRAGMENT
   })
@@ -407,6 +411,7 @@ export function makeTube(): Tube {
       t.uSwell!.value = swell
       t.uRise!.value = rise
       t.uFloor!.value = sunk ? SUNK.deep : TUBE.floor
+      t.uCalm!.value = sunk ? 1 : 0
     },
     setRich(k: number): void { rich = k },
     dispose(): void {
