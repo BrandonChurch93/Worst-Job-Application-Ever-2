@@ -116,6 +116,14 @@ describe('the shot table of the boss scene', () => {
     expect(Object.values(fade!).every((k) => k > 0 && k <= 1)).toBe(true)
     expect(sceneFades(r.from - 10, r.from - 10, behind, boss)).toBeNull()
   })
+
+  it('pillar.0 is not drawn in the whole hit1 row, where the shake would knock it into the left frame edge', () => {
+    const r = ROWS.find((x) => x.name === 'hit1')!
+    expect(r.a!.out).toEqual(['pillar.0'])
+    for (let f = r.from; f < r.until; f++) expect(sceneFades(f, f, arrow, boss)?.['pillar.0']).toBe(1)
+    expect(sceneFades(r.from - 1, r.from - 1, arrow, boss)?.['pillar.0'] ?? 0).toBeLessThan(1)
+    expect(sceneFades(r.until, r.until, arrow, boss)?.['pillar.0'] ?? 0).toBeLessThan(1)
+  })
 })
 
 describe('the word over the health bar in the film', () => {
