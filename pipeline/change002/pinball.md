@@ -620,3 +620,38 @@ A true fault among the 19: none found.
 - tests/b-pinball-apron.test.ts, 3 tests: the number is a share between 0 and 1; the film gets `show.apron` on every frame 5532 to 5612 and on none of the 12 before or after; the live site never gets it.
 - Chain: Tests 852 passed, 40 skipped (892) UNIT EXIT 0; TSC EXIT 0; 265 events EVENTS EXIT 0; FRAMES RENDER EXIT 0 12 of 12; live 2cee7d32163faae2 diff 0 LIVE EXIT 0; largest 1.481 px at 36.3125 s ARROW EXIT 0. State compare against d693db6e: 0 of 2520 frames differ, no pin moves.
 - Correction to R2-50, line of 6951 to 7085: on 18 of those frames the ball's disc is wholly out of the frame.
+
+## R2-52 the eleven small-ball stretches: blows, saves, fire, throws and what marks the ball (10:50Z, head bbf1c322)
+- Builder's word after 10:21Z: words and numbers only, nothing built. Read from src/pages/step3/film-events.json (events of ball 0) and node /tmp/marks.mjs (which marks are in the frame's list at the frame's middle). A mark in the list is MEASURED; how strongly it reads on the picture is UNKNOWN here.
+- Marks: lamp = `fx.hero`, the ball's own lamp; band = `show.trail`; smoulder and fire = `pinfx.fire.0` with its fifth or first number above 0; ring = `show.ring`.
+- Over the scene: lamp on 5547 to 5649, 5658 to 5671, 5688 to 5696, 5713 to 5733, 5750 to 5754, 5763 to 6115, 6117 to 6190, 6207 to 6513, 6525 to 7014. Smoulder 5917 to 6083 and 6217 to 6524. Fire 6525 to 7029. Band 5917 to 6053, 6127 to 6185, then in runs from 6224 to 6996. Ring 6000 to 6006 and 6907 to 6912.
+- 1. 5292 to 5531 table-wide: no blow, save, fire or throw; 5412 power-on. Nothing marks the ball on any of the 240 frames.
+- 2. 5613 to 5666 tier-3: one blow, 5658 left sling, lamp. Lamp on 46 frames, nothing on 8 (5650 to 5657).
+- 3. 5734 to 5858 office-low: 10 blows. 5762 bumper 2, nothing. 5784 to 5786 four drop targets, 5797 and 5834 left sling, 5808, 5828, 5844 bumper 3: lamp. Lamp on 101 frames, nothing on 24.
+- 4. 6216 to 6269 street-low first: 6216 frenzy-start, lamp only. 6223 and 6248 right sling: smoulder and lamp. 6236 three drop targets, 6252 spinner, 6256 top: smoulder, band, lamp.
+- 5. 6271 to 6331: 6282 top, 6293 police roof, 6308 firehouse roof, 6319 top: smoulder, band, lamp on all 61 frames.
+- 6. 6334 to 6494: 12 blows. Saves by the bats 6363 right, 6402 left, 6425 right. 6351 top: smoulder and lamp. The other eleven: smoulder, band, lamp. 154 frames with all three, 7 without the band.
+- 7. 6605 to 6629: 6618 top, 6622 steel ball 1: fire, band, lamp on all 25 frames.
+- 8. 6631 to 6658: 6641 steel ball 1, 6647 top: fire, band, lamp on all 28 frames.
+- 9. 6690 to 6824: 9 blows. Saves by the bats 6745 right (fire and lamp, no band), 6772 left, 6803 right. 6756, 6813 steel ball 1, 6776 steel ball 5, 6796 steel ball 3, 6759 and 6790 top: fire, band, lamp. 6702 spiral, 6798 riot-blackout. Fire and lamp on all 135 frames, band on 75.
+- 10. 6826 to 6900: 5 blows. 6831 and 6868 steel ball 3, 6835 spinner, 6889 top: fire, band, lamp. 6867 right sling: fire and lamp. Fire and lamp on all 75 frames, band on 47.
+- 11. 6951 to 7085: 6957, 6984 right sling, 6966 top, 6975 left sling: fire, band, lamp. 6997 the last shot (the throw): fire and lamp, the band ends on 6996. 7014 drain: fire and lamp. 7085 ball-open: nothing. Fire, band, lamp on 46 frames; fire and lamp on 18; fire alone on 15 (7015 to 7029); nothing on 56 (7030 to 7085).
+- Outside the eleven, ball at a tenth or more: the launch 5547, the firehouse kick 6524 (fire from 6525), the save 6907.
+- Correction of times (read with date -u at 10:41Z): R2-52 was written at 10:41Z, not 10:50Z; R2-51 at 10:37Z; my mail on steel ball 2 was sent at about 10:40Z, not 10:44Z as its first line says.
+
+## R2-53 correction of R2-52 (10:57Z): the mark `fx.hero` is not a lamp
+- Read against src/table/real/lights/fx.ts and src/table/real/ball/index.ts: `fx.hero` by itself draws nothing; it keeps sparks and flashes off the arrow. With its fourth number 1 (a frenzy) the ball stands on a dark disc and wears the thin band of light (the halo); while `pinfx.fire.0` burns the band is not drawn and the disc stays. Its sixth number is the true lamp (a light on the arrow's face from the lens side): above 0 on 6902 to 6915 only. `show.trail` is the trail behind the ball, not the band round it.
+- So in R2-52 read "lamp" as nothing to be seen, and "band" as trail. Halo 5916 to 6053, 6103 to 6115, 6117 to 6185, 6216 to 6513; disc alone 6598 to 6997.
+- Before the first frenzy at 5916 nothing marks the ball under a tenth: stretches 1, 2, 3 whole, eleven blows.
+- Mailed to the Builder at 10:57Z. The trial of his order 3 is built with the true lamp unless he says the halo.
+- Housekeeping 10:52Z to 10:55Z: df -m / free 8519 MB to 13399 MB, 4880 MB freed (244 directories of draft frames, the two extra working copies /tmp/base-wt and /tmp/wt-burst with the burst trial's edit kept as /tmp/wt-burst.patch on 711a21e6, three clips, 297 old pictures).
+
+## R2-54 The ball's marks as they are, and the trial with the true lamp (11:14Z, nothing committed of the trial)
+
+- Order of the Builder after 10:58Z: one sheet of the ball as it is on 5412, 5500, 5658, 5762, 5786, 5828, 6351, 7045, 7060, and beside 5412, 5500, 5762 a trial with the lamp of the save lit on 5412 to 5531 and 5755 to 5762, film only.
+- Decision: a carrier of its own, the shape `show.lamp`, read by the lights and by the ball beside the sixth number of `fx.hero`, so the stand's shade of the neighbouring lamps (levels.ts reads `fx.hero`) is not switched on. Numbers in a new file `src/pages/step3/lamp.ts` (`FOUND`). Kept as /tmp/lamp-trial-full.patch on bbf1c322, not in any commit.
+- The ball is on the feed rail and moving for most of 5412 to 5529 (about 2.6 px a frame of 1920), so the trial pushes the mark whatever the ball's mode.
+- MEASURED: marks differ from the head on 5412 to 5531 and 5755 to 5762 only; state compare 0 of 2520 frames; tsc prints nothing.
+- MEASURED on the draft picture, share of the ball's inner disc (0.8 of its radius) with every channel over 235, as it is to trial: 5420 0.0 to 2.1; 5440 0.5 to 0.5; 5460 0.7 to 1.5; 5480 1.1 to 17.3; 5500 1.4 to 25.5; 5510 1.3 to 16.1; 5520 0.0 to 31.8; 5530 0.0 to 0.7; 5756 1.4 to 3.3; 5759 1.7 to 4.1 percent. At half strength 5500 still gives 811 of 4445 px against 1078 at full and 38 as it is. So the lamp at full strength breaks the rule on the arrow's face (none over 235) from about 5480 to 5520.
+- Halo band alone on 5762 (dark disc off, lamp off): built as a throwaway edit, rendered, reverted; the tree equals the lamp trial again (cmp).
+- Sheet /tmp/marks-sheet.png, 1500 by 766. Chain and live check not run on the trial.
