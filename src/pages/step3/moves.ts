@@ -74,3 +74,15 @@ export const leadAt = (film: readonly (readonly [number, string, number])[], i: 
 }
 
 export const partWay = (a: readonly number[], b: readonly number[], k: number): [number, number, number] => [a[0]! + (b[0]! - a[0]!) * k, a[1]! + (b[1]! - a[1]!) * k, a[2]! + (b[2]! - a[2]!) * k]
+
+// The nearer view at the save, in the film. `on`: 1 is this view, 0 is the low view of the Street tier as it stands. `shot` and `nth` are as in `MOVES`. `eye`: where the lens ends, as `[across from the middle, down the tier, up]` in balls on floor `tier`. `seconds`: the film's seconds from the cut in which it gets there, fast at first and slowing into its place, so that the move is under way before the bat's blow. `look`: the share of the way the look goes from the view's own place to the clear ball; `under`: how far below the ball's middle it looks, in balls.
+export const SAVE_NEAR = { on: 1, shot: 'street-low', nth: 5, tier: 2, eye: [-1.6, 9.6, -1.4], seconds: 0.25, look: 1, under: 0 }
+
+export const nearAt = (film: readonly (readonly [number, string, number])[], i: number, time: number, clock: (scene: number) => number): number | null => {
+  if (!SAVE_NEAR.on || film[i]![1] !== SAVE_NEAR.shot) return null
+  let nth = 0
+  for (let j = 0; j < i; j++) if (film[j]![1] === SAVE_NEAR.shot) nth++
+  if (nth !== SAVE_NEAR.nth) return null
+  const u = Math.max(0, Math.min(1, (clock(time) - clock(film[i]![0])) / SAVE_NEAR.seconds))
+  return 1 - (1 - u) * (1 - u)
+}
