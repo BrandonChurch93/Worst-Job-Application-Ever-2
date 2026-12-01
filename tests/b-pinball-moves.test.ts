@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pages } from '../src/pages'
 import events from '../src/pages/step3/film-events.json'
-import { MOVES, moveAt } from '../src/pages/step3/moves'
+import { DRIFTS, driftAt, MOVES, moveAt } from '../src/pages/step3/moves'
 import { projectPage } from '../src/stage/camera'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import type { CameraPose } from '../src/stage/types'
@@ -10,6 +10,8 @@ const FIRST = 4758
 const TOP = [6090, 6119]
 const GATE = [6181, 6215]
 const LARGE = 200
+const STANDS = 20
+const SKIP = [1.5, 1]
 const seen = (() => {
   const s = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
   const out = new Map<number, { view: CameraPose; x: number; y: number; wide: number }>()
@@ -72,5 +74,33 @@ describe('the shots that move', () => {
     expect(cut - GATE[0]!).toBeGreaterThanOrEqual(12)
     expect(events.events.find((e) => e.frame >= cut - 1 && e.kind === 'frenzy-start')!.frame).toBe(cut)
     expect(events.events.find((e) => e.frame >= cut && e.kind === 'strike' && e.ball === 0)!.frame - cut).toBeGreaterThanOrEqual(6)
+  })
+
+  it('lets a standing view drift over the film\'s own seconds: nothing at the cut, under way on the next frame, the whole of it at the next cut, and no jump where the scene\'s clock skips', () => {
+    const film: [number, string, number][] = [[0, 'a', 0], [1, DRIFTS[0]!.shot, 0], [4, 'a', 0]]
+    const clock = (scene: number): number => scene - Math.max(0, Math.min(SKIP[1]!, scene - SKIP[0]!))
+    expect(driftAt(film, 0, 0.5, clock)).toBeNull()
+    expect(driftAt(film, 1, 1, clock)!.k).toBe(0)
+    expect(driftAt(film, 1, 4, clock)!.k).toBe(1)
+    expect(driftAt(film, 1, 1 + 1 / 60, clock)!.k).toBeGreaterThan(0.5 / 120)
+    expect(driftAt(film, 1, SKIP[0]! + SKIP[1]!, clock)!.k).toBeCloseTo(driftAt(film, 1, SKIP[0]!, clock)!.k, 9)
+  })
+
+  it('leaves no view standing longer than 20 frames between the launch and the drain', () => {
+    const s = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
+    const from = events.events.find((e) => e.kind === 'launch')!.frame
+    const to = events.events.find((e) => e.kind === 'drain')!.frame
+    let was: CameraPose | null = null
+    let run = 0
+    let most = 0
+    for (let f = FIRST; f <= to; f++) {
+      s.frameAt((f - FIRST + 0.25) / 60)
+      if (f < from) continue
+      const view = s.page.camera('film', (f - FIRST + 0.25) / 60)!
+      run = was && gap(view, was) < 1e-3 ? run + 1 : 0
+      most = Math.max(most, run)
+      was = view
+    }
+    expect(most).toBeLessThanOrEqual(STANDS)
   })
 })

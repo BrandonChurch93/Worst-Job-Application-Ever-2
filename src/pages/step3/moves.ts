@@ -15,4 +15,32 @@ export const moveAt = (film: readonly (readonly [number, string, number])[], i: 
   return { move, k: u * u * (3 - 2 * u) }
 }
 
+// The film's standing views that drift: one eased move over the whole shot, from the view's own place to a place this far from it. `shot` and `nth` are as in `MOVES`. `eye` and `at` are how far the lens and the place it looks at have gone when the shot ends, as `[across, down the page, up]` in balls. The views from over the apron (the low views of the Street tier and the view of the save) keep the lens where it is and turn the look only: tests/pinball-stage-out.test.ts and tests/pinball-stage.test.ts hold their lens to the named camera's place. The near view of the tray turns the look only as well: the frenzy's scouted strike is saved with its place as seen from the lens, and that saved place stays as it was. The move runs over the film's own seconds, so it does not jump where the scene's clock skips. `DRIFT.ease` is the share of the move that is eased; the rest goes at an even speed, so the lens is under way on the first frame after the cut.
+export const DRIFT = { ease: 0.3 }
+export interface Drift { shot: string; nth: number; eye: [number, number, number]; at: [number, number, number] }
+export const DRIFTS: Drift[] = [
+  { shot: 'tier-3', nth: 0, eye: [0, 1.5, -5], at: [0, 0, 0] },
+  { shot: 'corporate-low', nth: 0, eye: [0.5, -0.4, 0], at: [0.15, 0, 0] },
+  { shot: 'office-low', nth: 0, eye: [-0.9, -0.5, 0.1], at: [-0.2, 0, 0] },
+  { shot: 'table-nest', nth: 0, eye: [0, 0, 0], at: [-0.4, 0.5, 0] },
+  { shot: 'street-low', nth: 0, eye: [0, 0, 0], at: [0.8, 0, 0] },
+  { shot: 'street-low', nth: 1, eye: [0, 0, 0], at: [-0.6, 0, 0] },
+  { shot: 'street-low', nth: 2, eye: [0, 0, 0], at: [0.7, 0, 0] },
+  { shot: 'street-low', nth: 3, eye: [0, 0, 0], at: [1.0, 0, 0] },
+  { shot: 'table-save', nth: 0, eye: [0, 0, 0], at: [-0.5, 0, 0] },
+  { shot: 'street-low', nth: 4, eye: [0, 0, 0], at: [-0.6, 0, 0] },
+  { shot: 'street-low', nth: 5, eye: [0, 0, 0], at: [0.5, 0, 0] }
+]
+
+export const driftAt = (film: readonly (readonly [number, string, number])[], i: number, time: number, clock: (scene: number) => number): { drift: Drift; k: number } | null => {
+  const name = film[i]![1]
+  let nth = 0
+  for (let j = 0; j < i; j++) if (film[j]![1] === name) nth++
+  const drift = DRIFTS.find((m) => m.shot === name && m.nth === nth)
+  if (!drift) return null
+  const from = clock(film[i]![0])
+  const u = Math.max(0, Math.min(1, (clock(time) - from) / Math.max(1e-6, clock(film[Math.min(i + 1, film.length - 1)]![0]) - from)))
+  return { drift, k: DRIFT.ease * u * u * (3 - 2 * u) + (1 - DRIFT.ease) * u }
+}
+
 export const partWay = (a: readonly number[], b: readonly number[], k: number): [number, number, number] => [a[0]! + (b[0]! - a[0]!) * k, a[1]! + (b[1]! - a[1]!) * k, a[2]! + (b[2]! - a[2]!) * k]
