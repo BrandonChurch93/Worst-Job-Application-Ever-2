@@ -656,6 +656,8 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         // what stands over a sunk slab draws back into its channel as the room clears, and leaves a faint stain where it lay.
         float wet = edge;
         edge = mix( edge, half_ + 2.5 * full * ( 1.0 - vRaised ), uDay * ( 1.0 - step( 0.5, uSunk ) ) );
+        // A joint by day is no wider than the channels that meet in it: a disc wider than they are reads as a coin laid on the seams.
+        edge = mix( edge, min( edge, ${(ARENA.seamHalf + LAVA_DAY.joint).toFixed(1)} ), uDay * uRound * ( 1.0 - step( 0.5, uSunk ) ) );
         // A sunk pool has a broken lip and spills nothing.
         if ( uSunk > 0.0 ) edge = half_ * ( 1.0 + 0.44 * ( lavaFbm( vAt * 0.03 + 1.3 ) - 0.5 ) + 0.1 * ( lavaNoise( vAt * 0.16 ) - 0.5 ) );
         // The day back (the Builder, 5:41 PM MT: "not flat black discs. Rough grey crust, broken at the edge, with a thin ember rim"):
@@ -665,6 +667,8 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float gE = lavaPlates( vAt / ${LAVA_DAY.piece.toFixed(1)}, idE );
         edge -= poolDay * half_ * ${LAVA_DAY.broken.toFixed(2)} * idE * idE;
         float inside = edge - d;
+        // The rim under a pool's lip is embers, not a drawn outline: it glows in short stretches only, each of them grains of different heat.
+        float rimDay = smoothstep( ${LAVA_DAY.rim[0].toFixed(2)}, ${LAVA_DAY.rim[1].toFixed(2)}, lavaNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * 0.07 + 5.0 ) ) * ( 0.35 + 0.65 * smoothstep( 0.3, 0.7, lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.42 + 2.0 ) ) );
         // What the lava does to the floor beside it: it chars a rim and throws its light, more as the room darkens.
         if ( inside < 0.0 ) {
           if ( uPass > 0.5 ) discard;
@@ -696,7 +700,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           wall += vec3( 1.5, 0.42, 0.04 ) * pow( down, 1.7 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - 0.9 * uCool ) * keep * ( 1.0 - uDay );
           // By day the wall is clay in daylight, and at its foot, where the crust meets it, embers still glow here and there.
           wall += vec3( 0.2, 0.15, 0.12 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - down ) * poolDay;
-          wall += vec3( 1.0, 0.34, 0.035 ) * ${LAVA_DAY.ember.toFixed(2)} * poolDay * pow( down, 2.0 ) * smoothstep( 0.12, 0.4, lavaNoise( vAt * 0.045 + 5.0 ) ) * keep;
+          wall += vec3( 1.0, 0.34, 0.035 ) * ${LAVA_DAY.ember.toFixed(2)} * poolDay * pow( down, 3.0 ) * rimDay * keep;
           gl_FragColor = vec4( wall * smoothstep( 0.0, 2.0, inside ), 1.0 );
           return;
         }
@@ -820,14 +824,16 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         grey *= 0.82 + 0.36 * smoothstep( 0.3, 0.7, ropes );
         grey = mix( grey, vec3( 0.022, 0.018, 0.016 ), crackD );
         float patchy = smoothstep( 0.12, 0.4, lavaNoise( vAt * 0.045 + 5.0 ) );
-        // The rim under the lip is embers, not a drawn outline: it glows in short stretches only, each of them grains of different heat.
-        float rimDay = smoothstep( ${LAVA_DAY.rim[0].toFixed(2)}, ${LAVA_DAY.rim[1].toFixed(2)}, lavaNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * 0.07 + 5.0 ) ) * ( 0.35 + 0.65 * smoothstep( 0.3, 0.7, lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.42 + 2.0 ) ) );
-        float ember = ${LAVA_DAY.ember.toFixed(2)} * keep * ( patchy * crackD * shore + rimDay * exp( - ( inside - 2.2 ) * ( inside - 2.2 ) / 2.2 ) );
+        float ember = ${LAVA_DAY.ember.toFixed(2)} * keep * ( patchy * crackD * shore * ( 0.15 + 0.85 * smoothstep( 0.45, 0.75, lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.42 + 2.0 ) ) ) + rimDay * exp( - ( inside - 2.2 ) * ( inside - 2.2 ) / 2.2 ) );
         c = mix( c, grey, poolDay );
         c += vec3( 1.0, 0.34, 0.035 ) * ember * poolDay * ( 0.85 + 0.15 * sin( uTime * 2.1 + idE * 31.0 ) );
-        float cover = uPass > 0.5 ? smoothstep( 2.0, 8.0, inside ) : 1.0;
+        // Over the joints and the pools the inside of a seam is drawn once more. By night it fades in from its lips, a river through a pool; by day it is
+        // whole from lip to lip, a channel cut through the pool's crust (faded in from its lips it lay over the crust as a see-through ribbon).
+        float cover = uPass > 0.5 ? smoothstep( mix( 2.0, 0.0, uDay ), mix( 8.0, 1.5, uDay ), inside ) : 1.0;
         // What has spilt over the lips is gone from the band beside the cut: the floor shows. In its channel it stays, cold.
         cover *= mix( 1.0, keep, smoothstep( half_, half_ + 8.0, d ) * ( 1.0 - uRound ) );
+        // The joint's edge by day is soft: it is where channels meet, not a body of its own.
+        cover *= 1.0 - uDay * uRound * ( 1.0 - step( 0.5, uSunk ) ) * smoothstep( ${(ARENA.seamHalf + LAVA_DAY.joint - 6).toFixed(1)}, ${(ARENA.seamHalf + LAVA_DAY.joint).toFixed(1)}, d );
         gl_FragColor = vec4( c * cover, cover );
       }`,
     transparent: true,

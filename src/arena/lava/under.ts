@@ -53,7 +53,8 @@ export const lavaDay = { value: 0 }
 // of its half width, `shore` the share of its half width over which the crust lies broken, `ember` how bright the rim of embers is.
 // `bed`: the colour of a channel's bed by day; `deep`: how far it falls into shade toward the lip between it and the lens; `lip`: where the bright line on the
 // lip begins and is full, as shares of the channel's half width; `rim`: the noise levels between which the rim of embers under a pool's lip comes on (in stretches only); `pits`: how dark the small hollows in a pool's crust are (soft ones: dark blots read as a pattern, not as pits).
-export const LAVA_DAY = { soot: 0.15, seam: 0.34, bright: 0.92, stain: 0.12, lake: 0.6, pool: 0.92, marks: 0.94, band: 0.9, bed: [0.17, 0.047, 0.013] as readonly number[], deep: 0.5, lip: [0.6, 0.86] as readonly [number, number], rim: [0.5, 0.74] as readonly [number, number], grey: [0.36, 0.35, 0.34], piece: 34, broken: 0.3, shore: 0.38, ember: 1.25, pits: 0.36 } as const
+// `joint`: by how many px a joint of seams may be wider than half a seam by day.
+export const LAVA_DAY = { soot: 0.15, seam: 0.34, bright: 0.92, stain: 0.12, lake: 0.6, pool: 0.92, marks: 0.94, band: 0.9, bed: [0.17, 0.047, 0.013] as readonly number[], deep: 0.5, lip: [0.6, 0.86] as readonly [number, number], rim: [0.5, 0.74] as readonly [number, number], grey: [0.36, 0.35, 0.34], piece: 34, broken: 0.3, shore: 0.38, ember: 1.25, pits: 0.36, joint: 9 } as const
 // What a stuff of lava needs to flare by all three, to leave the band beside the cut, and to be seen by the day that comes back.
 export const flareUniforms = (): Record<string, THREE.IUniform> => ({ uShock: lavaShock, uShockBand: lavaShockBand, uSurge: lavaSurge, uBeamLine: lavaBeamLine, uBeamK: lavaBeamK, uCutLine: lavaCutLine, uCutK: lavaCutK, uDay: lavaDay })
 // The rings of dust that run out from the arrow's feet now (the room's own measure): what they pass bends away from him.
