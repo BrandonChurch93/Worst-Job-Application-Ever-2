@@ -520,3 +520,19 @@ MEASURED on the join 8dfa47da with the mend of 5bb031ee typed in, 1920 by 1080, 
 Decision: a fifth number in `BEYOND.pool.glow`, 0.45, the share of the lip's strength that the patches of gold take under the low lens. MEASURED with it: 8862 cloud 168.4 against flame column 187.3 (brightest window 213.4) and body 241.6; 8869 cloud 167.2 against body 245.2 (no flame column in that frame; the fire at the lower right 202.0).
 
 The added test of the opening now also holds `glow` to five numbers and the fifth to 0.5 or less, and its name says so. No other test changed.
+
+## The guard on the fighting figure committed, and no bolt ends in the air (2026-12-01T02:52Z)
+
+Ruling of the lead on sheet r23: the guard is right in purpose and is committed, read above floor height; and no bolt ends in the air: it tapers out over its last 40 px or lands on the floor beside or behind him with a flash.
+
+The guard. `figureAt(frame)` gives the fighting figure as he is drawn: five parts (the body by its outline, each arm from the body to its glove, each leg from the body to its shoe), from `fightPoseAt` of `src/boss/fight/choreo.ts`, found with `import.meta.glob` so that a tree without the fight builds and draws as before (the list is empty there). `framed` refuses a bolt when any place on it above floor height (z of 0 or more) is on a part or nearer than 60 px in a picture 1080 high, at any frame the bolt is drawn in (frames 0, 1, 2, 7, 8 of its life), each with that frame's lens and figure. What is under the floor's height is hidden behind the ground and is not read, save the foot itself, which keeps 60 and 30 px more, because the flash it lands with stands round it. Seen from above, a struck thing is refused when it is within `bolt.clear` (200 page px) of any place of the figure. Numbers: `BEYOND.bolt.seen.figure: [60, 12, 30]`.
+
+MEASURED on the tenth join 8dfa47da (a scratch test that reads all 17 strikes and 3 pulses through 9 frames each, with and without the guard): two strikes change. 8928: foot (5,-415,-80) to (-55,-350,-80). 9108 (STAGE2, seen from above, flash only): from the seam junction (1140,300) to the pillar top (1775,373,210). All others are the same to the last digit.
+
+The landing. Decision: every far bolt under a low lens lands, none tapers. The flare that stood 17 px wide at the foot, 6 px over the floor and drawn over everything (it showed as a stray dot beside the bolt) is, for a far foot, a soft flash on the bolt 0.3 of the way from the foot up to the floor's height, 200 px wide in a picture 1080 high, depth tested, so the ground in front of it cuts it and it shows as a dome on the ground line. `BEYOND.bolt.landed: [200, 0.5, 6, 1, 0.3]`. Why 0.3: MEASURED with the film's lens, the ground hides the bolt from about 19 px of height under the floor at 8929 and from about 70 at 9259; at the foot itself the flash was all but hidden at 8929, at 0.5 it stood as a ball over the line at 9259. The flare of a strike seen from above and of a strike beside the arrow is as it was.
+
+MEASURED: "JOIN 8dfa47da, FRAMES WITH NO BOLT (8862 8868 8869 9000 9300), beyond.ts as pushed vs with guard and flash: 0 px differ in 5 pictures".
+
+Not covered: a bolt that goes down behind a tall heap shows no flash. 9148, 9350 and 9438 are not drawn with the flash. At 8929 the flash reads weak.
+
+Tests added to tests/c8s-sky.test.ts, none changed or removed: "keeps the bolt off the fighting figure of round two: ..." (the parts and not one outline, the 60 px on a made-up figure laid on a real bolt, the foot, a figure far away changes nothing) and "no far bolt ends in the air: ...".
