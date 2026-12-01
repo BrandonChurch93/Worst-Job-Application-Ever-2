@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import type { BossView } from '../boss/view'
 import { FALLEN, HEALTH } from '../boss/plan'
+import { buttonAt } from '../boss/look1/pose'
 import { look, room } from '../post/look'
 import { studio } from '../post/studio'
 import { rnd } from './change'
@@ -85,8 +86,8 @@ export const BEYOND = {
   dome2: { colour: [0.55, 0.75, 1.3], wide: [0.05, 0.3], strong: [0.7, 1.8], come: 12, go: 40, under: [1.1, 0.9] },
   // depth: what stands between the lens and the deck. scud: a lower, nearer, darker layer: its size, how fast it drifts against the deck, how open, how dark. cell: how large the cells are that a stroke lights from inside, and how strongly. smoke: the columns that rise from the lava from STAGE2 on, lit from below: how many stand round the horizon, how high, how dense, the frames they take to rise.
   depth: { scud: { size: 0.55, drift: 3.5, open: [0.5, 0.72], dark: 0.85 }, cell: { size: 0.3, gain: 3.4 }, smoke: { round: 0.37, high: 0.42, dense: 0.9, frames: 90 } },
-  // cone: the shaft of light you can see, from the hole down onto the button: where its top stands from the button, its half widths at the top and at the floor, its colour, how strong, how far past the button it runs on while it fades (a share of its length).
-  cone: { from: [-1470, 1356, 900], wide: [400, 210], colour: [1.5, 1.1, 0.75], gain: 0.2, past: 0.14 }
+  // cone: the shaft of light you can see, from the hole down onto the button: where its top stands from the button, its half widths at the top and at the floor, its colour, how strong, how far past the button it runs on while it fades (a share of its length). face: the shaft is light in the air and on the floor, and laid over the top face of the button it washes the button's own colour out, so over that face only this share of it is drawn, and it comes back to the whole over this many page px inward from the face's edge.
+  cone: { from: [-1470, 1356, 900], wide: [400, 210], colour: [1.5, 1.1, 0.75], gain: 0.2, past: 0.14, face: [0, 8] }
 } as const
 
 export interface Beyond { object: THREE.Group; pose(view: BossView, low: number): void; dispose(): void }
@@ -743,22 +744,29 @@ function boltStuff(): BoltStuff {
 function shaftStuff(tex: THREE.Texture): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { uTex: { value: tex }, uEye: { value: new THREE.Vector3() }, uK: { value: 0 }, uTime: { value: 0 }, uColour: { value: new THREE.Vector3() } },
+    uniforms: { uTex: { value: tex }, uEye: { value: new THREE.Vector3() }, uK: { value: 0 }, uTime: { value: 0 }, uColour: { value: new THREE.Vector3() }, uCap: { value: new THREE.Vector4() }, uCapTurn: { value: new THREE.Vector2(1, 0) }, uCapTop: { value: 0 }, uFace: { value: new THREE.Vector2(1, 1) } },
     vertexShader: /* glsl */ `
-      attribute vec3 aOther; attribute vec4 aSide; uniform vec3 uEye; varying float vU; varying float vT;
+      attribute vec3 aOther; attribute vec4 aSide; uniform vec3 uEye; varying float vU; varying float vT; varying vec3 vAt;
       void main() {
         vec3 n = normalize(cross((aOther - position) * aSide.z, uEye - position));
         vU = aSide.x; vT = aSide.w;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position + n * aSide.x * aSide.y, 1.0);
+        vAt = position + n * aSide.x * aSide.y;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(vAt, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform vec3 uColour; varying float vU; varying float vT;
+      uniform sampler2D uTex; uniform float uK; uniform float uTime; uniform vec3 uColour; uniform vec3 uEye; uniform vec4 uCap; uniform vec2 uCapTurn; uniform float uCapTop; uniform vec2 uFace; varying float vU; varying float vT; varying vec3 vAt;
       void main() {
+        vec3 sight = vAt - uEye;
+        float reach = (uCapTop - uEye.z) / (abs(sight.z) > 0.0001 ? sight.z : -0.0001);
+        vec2 hit = uEye.xy + sight.xy * reach - uCap.xy;
+        vec2 on = vec2(hit.x * uCapTurn.x + hit.y * uCapTurn.y, hit.y * uCapTurn.x - hit.x * uCapTurn.y);
+        float off = length(vec2(max(abs(on.x) - (uCap.z - uCap.w), 0.0), on.y)) - uCap.w;
+        float face = reach > 0.0 ? 1.0 - smoothstep(-uFace.y, 0.0, off) : 0.0;
         float across = 1.0 - smoothstep(0.0, 1.0, abs(vU));
         float ray = texture2D(uTex, vec2(vU * 0.22 + 0.5, 0.31 + uTime * 0.003)).g;
         float dust = texture2D(uTex, vec2(vU * 0.6 + uTime * 0.004, vT * 2.2 - uTime * 0.012)).r;
         float a = across * across * (0.35 + 1.1 * ray * ray) * (0.6 + 0.8 * dust) * smoothstep(0.0, 0.3, vT) * (1.0 - smoothstep(0.8, 1.0, vT));
-        gl_FragColor = vec4(uColour * uK * a, 1.0);
+        gl_FragColor = vec4(uColour * uK * a * mix(1.0, uFace.x, face), 1.0);
       }`
   })
 }
@@ -1106,6 +1114,11 @@ export function makeBeyond(seed: number): Beyond {
     cone.visible = shaft > 0.004
     coneMat.uniforms.uK!.value = shaft * BEYOND.cone.gain
     coneMat.uniforms.uTime!.value = t
+    const cap = buttonAt(view), cx = cap.x - PAGE.w / 2, cy = PAGE.h / 2 - cap.y, cw = 1 - (lowK * cap.top) / EYE
+    coneMat.uniforms.uCap!.value.set((cx + ((1 - lowK) * ARENA.leanX - cx / EYE) * cap.top) / cw, (cy + ((1 - lowK) * ARENA.lean - cy / EYE) * cap.top) / cw, cap.w / 2, cap.h / 2)
+    coneMat.uniforms.uCapTurn!.value.set(Math.cos(cap.rot), -Math.sin(cap.rot))
+    coneMat.uniforms.uCapTop!.value = cap.top / cw
+    coneMat.uniforms.uFace!.value.set(BEYOND.cone.face[0], BEYOND.cone.face[1])
     const bo = BEYOND.bolt
     const age = Math.round(called.since * SCENE.fps)
     const glows = age < bo.full ? 1 : age >= bo.again[0] && age < bo.lives ? bo.again[1] : 0

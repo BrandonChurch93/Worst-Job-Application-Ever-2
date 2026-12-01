@@ -536,3 +536,15 @@ MEASURED: "JOIN 8dfa47da, FRAMES WITH NO BOLT (8862 8868 8869 9000 9300), beyond
 Not covered: a bolt that goes down behind a tall heap shows no flash. 9148, 9350 and 9438 are not drawn with the flash. At 8929 the flash reads weak.
 
 Tests added to tests/c8s-sky.test.ts, none changed or removed: "keeps the bolt off the fighting figure of round two: ..." (the parts and not one outline, the 60 px on a made-up figure laid on a real bolt, the foot, a figure far away changes nothing) and "no far bolt ends in the air: ...".
+
+## The shaft of light is off the top face of the Submit button (2026-12-01T03:13Z)
+
+Finding of the boss helper, passed on by the lead: the wash on the face of the Submit button after the blast is the shaft (`cone`), drawn additive over it. MEASURED on my own head at 10250 (the face px without word, smoke and soot): as is (186.6, 117.5, 88.3), with the shaft off the face (167.0, 89.1, 59.0). It holds.
+
+Trial on the tenth join 8dfa47da, sheet r27, mean of the plain face (the px of the top face within 20 of its median colour, about 26,000 px), approved (232.7, 100.9, 24.4): 10166 as is (234.8, 112.7, 51.6), a quarter (232.2, 105.2, 37.3), off (231.2, 102.5, 30.9); 10250 as is (237.7, 124.2, 69.6), a quarter (231.8, 107.8, 44.0), off (229.3, 101.5, 30.2); 10310 as is (239.7, 128.1, 74.1), a quarter (233.7, 109.7, 46.2), off (231.1, 102.5, 30.8).
+
+Ruling of the lead: off the face (0). The button stays orange with its word on every frame; its life comes from its own material; the shaft goes on lighting the ground round it.
+
+How: in the shaft's shader the sight line through each px is cut with the plane of the button's top face (place, size, turn and height from `buttonAt`, laid into the drawn space as the bolt's top is); inside the capsule of the face the shaft is drawn at `BEYOND.cone.face[0]` of its strength (0), and it is whole again from `face[1]` (8) page px inside the edge outward. MEASURED on my own head at 10250: 37,274 px differ, all inside x 1139..1495, y 692..809, the button.
+
+Test added to tests/c8s-sky.test.ts, none changed or removed: "the shaft of light after the blast leaves the top face of the Submit button alone: ...".

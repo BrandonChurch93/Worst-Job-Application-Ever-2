@@ -488,4 +488,14 @@ describe('the film sky and far ground', () => {
     expect(src).toMatch(/uSoft!\.value = lands \? bo\.landed\[2\] : 0/)
     expect(src).toMatch(/uWide!\.value = lands \? bo\.landed\[0\] : BEYOND\.land\.flare \* \(down \? bo\.foot\[0\] : 1\)/)
   })
+
+  it('the shaft of light after the blast leaves the top face of the Submit button alone: none of it is drawn over the face, the whole of it from 8 page px inside the face\'s edge outward, the face found by the sight line through each px and the button\'s own place, size, turn and height', () => {
+    expect(BEYOND.cone.face).toEqual([0, 8])
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/float reach = \(uCapTop - uEye\.z\) \//)
+    expect(src).toMatch(/float face = reach > 0\.0 \? 1\.0 - smoothstep\(-uFace\.y, 0\.0, off\) : 0\.0;/)
+    expect(src).toMatch(/gl_FragColor = vec4\(uColour \* uK \* a \* mix\(1\.0, uFace\.x, face\), 1\.0\)/)
+    expect(src).toMatch(/const cap = buttonAt\(view\)/)
+    expect(src).toMatch(/uFace!\.value\.set\(BEYOND\.cone\.face\[0\], BEYOND\.cone\.face\[1\]\)/)
+  })
 })
