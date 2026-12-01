@@ -7,6 +7,8 @@ import { PAGE } from '../layout'
 import { LAST } from '../../boss/tune'
 import { FALLEN } from '../../boss/plan'
 import { feetFor, finishShot, marksOf } from '../../boss/finish/camera'
+import { finishBeamAt } from '../../boss/film/beam'
+import { SIZE } from '../../boss/look1/pose'
 
 // A place the arrow stays at (page px) and the film frames it is there.
 export interface Halt { x: number; y: number; from: number; to: number; gap: number }
@@ -101,6 +103,59 @@ export function finishSightOver(px: number, py: number, half = 0, from = -Infini
   return least
 }
 
+// (The Builder, 2:41 and 2:55 AM MT: nothing of the wreck in front of the arrow, his hands, the Submit button or the words Click to submit.)
+// Where the finish's lens stands at a film frame (page px, and px over the floor), as the finish's own camera gives it for the film; null outside ARMS to PRESS.
+const eyes = new Map<number, { x: number; y: number; z: number } | null>()
+export function finishEyeAt(frame: number): { x: number; y: number; z: number } | null {
+  const f = Math.round(frame)
+  if (f < CUE.ARMS || f > CUE.PRESS) return null
+  if (eyes.has(f)) return eyes.get(f)!
+  const shot = finishShot((f - CUE.ARMS) / SCENE.fps, marksOf(true, 0, -1, (CUE.FIRE - CUE.ARMS) / SCENE.fps))
+  const eye = shot ? { x: shot.pose.eye[0] + PAGE.w / 2, y: PAGE.h / 2 - shot.pose.eye[1], z: shot.pose.eye[2] } : null
+  eyes.set(f, eye)
+  return eye
+}
+// What that lens must see whole: the button's box, the words, the ball of light in his hands, the arrow where he stands for the finish (page px, px over the floor).
+let shown: { x: number; y: number; z: number }[] | null = null
+export function finishShown(): readonly { x: number; y: number; z: number }[] {
+  if (shown) return shown
+  shown = []
+  for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) for (const z of [0, 14]) shown.push({ x: FALLEN.x + u * SIZE.button.w / 2, y: FALLEN.y + v * SIZE.button.h / 2, z })
+  for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, 1]) shown.push({ x: WORDS.x + u * WORDS.half[0], y: WORDS.y + v * WORDS.half[1], z: 0 })
+  const a = finishPlace()
+  for (const z of [0, 40, 80, 120, 160]) shown.push({ x: a.x, y: a.y, z })
+  // (his hands and the ball of light: where the beam leaves them, and half way back to him)
+  const b = finishBeamAt(CUE.FIRE + 12)
+  if (b) for (const z of [30, 70, 110, 150]) { shown.push({ x: b.x, y: b.y, z }); shown.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z }) }
+  return shown
+}
+// Does a thing of this half size at (px, py), `z` px over the floor, stand or fly between that lens and one of those at a film frame? `pad`: px kept free round each line of sight.
+export function hidesFinish(px: number, py: number, z: number, half: number, frame: number, pad = 0): boolean {
+  const e = finishEyeAt(frame)
+  if (!e) return false
+  for (const t of finishShown()) {
+    const vx = t.x - e.x, vy = t.y - e.y, vz = t.z - e.z
+    const k = Math.max(0, Math.min(1, ((px - e.x) * vx + (py - e.y) * vy + (z - e.z) * vz) / Math.max(1e-6, vx * vx + vy * vy + vz * vz)))
+    if (Math.hypot(px - e.x - vx * k, py - e.y - vy * k, z - e.z - vz * k) < half + pad) return true
+  }
+  return false
+}
+
+// (The sheet critic on sheets 52 and 53: nothing on the orange face of the Submit button or within 10 px of a letter, of Submit or of Click to submit, through any lens of the finish.)
+// Does a thing of this half size at (px, py), `z` px over the floor, lie on the button's box or on the words' box as that lens sees it at a film frame, or within `pad` px of either?
+// Measured on the floor: the thing is laid along its line of sight onto the floor, and grows with it.
+export function coversFace(px: number, py: number, z: number, half: number, frame: number, pad = 0): boolean {
+  const e = finishEyeAt(frame)
+  if (!e) return false
+  // (A tumbling piece: its lowest, middle and highest reach, each laid along its own line of sight.)
+  for (const at of half > 0 ? [Math.max(0, z - half), z, z + half] : [z]) {
+    if (at >= e.z - 1) continue
+    const t = e.z / (e.z - at), qx = e.x + (px - e.x) * t, qy = e.y + (py - e.y) * t
+    const face = Math.hypot(Math.max(0, Math.abs(qx - FALLEN.x) - SIZE.button.w / 2), Math.max(0, Math.abs(qy - FALLEN.y) - SIZE.button.h / 2))
+    if (face < half * t + pad || offWords(qx, qy) < half * t + pad) return true
+  }
+  return false
+}
 let halts: Halt[] | null = null
 export function arrowHalts(): readonly Halt[] {
   if (halts) return halts
