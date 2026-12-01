@@ -415,4 +415,21 @@ describe('the film sky and far ground', () => {
     expect(src).toMatch(/\* c \* mix\(4\.0 \* \(1\.0 - c\), 1\.0, \$\{BEYOND\.blow\.far\[9\]\.toFixed\(2\)\}\) \* \(1\.0 - c2\) \* \(1\.0 - inside\)/)
   })
 
+  it('the power-up opening under a low lens is a break in the cloud and no ring: torn at two sizes, a soft edge over more than half the radius, cloud left across it, the gold in patches', () => {
+    const po = BEYOND.pool, src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(po.rag).toHaveLength(4)
+    expect(po.rag[0]).toBeGreaterThan(po.rag[2] * 2)
+    expect(po.rag[1] + po.rag[3]).toBeGreaterThanOrEqual(1)
+    expect(po.soft).toBeLessThanOrEqual(0.5)
+    expect(po.soft).toBeLessThan(po.lip[0])
+    expect(po.veil[1]).toBeGreaterThan(po.veil[0])
+    expect(po.veil[2]).toBeGreaterThanOrEqual(0.5)
+    expect(po.veil[2]).toBeLessThan(1)
+    expect(po.glow[2]).toBeGreaterThan(po.glow[1])
+    expect(po.glow[3]).toBeLessThan(1)
+    expect(src).toMatch(/smoothstep\(uTurn\.z \* \(uSeenAt > 0\.0 \? \$\{BEYOND\.pool\.soft\.toFixed\(2\)\} : uLip\.x\), uTurn\.z, shaped\)\) \* veil/)
+    expect(src).toMatch(/float veil = uSeenAt > 0\.0 \? 1\.0 - /)
+    expect(src).toMatch(/texture2D\(uTex, rq \/ \$\{BEYOND\.pool\.glow\[0\]\.toFixed\(1\)\} \+ 0\.57\)\.r\) : exp\(-lip \* lip\)/)
+  })
+
 })
