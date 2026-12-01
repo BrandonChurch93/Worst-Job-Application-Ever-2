@@ -4,6 +4,7 @@ import { barDrop } from '../../../arena/change'
 import { ARENA } from '../../../arena/layout'
 import { beamLight, finishPart, finishState } from '../../../boss/finish/index'
 import { fightFadeNow, fightLowNow } from '../../../boss/finish/camera'
+import { filmFrameNow, sceneSecondsOf } from '../../../boss/film/cues'
 import { fixToScreen, lensAt, lightWord } from '../../../boss/film/screen'
 import { type as typePart } from '../../../shell/real/type'
 import { makeBoss, type BossLook } from '../../../boss/look1'
@@ -70,7 +71,8 @@ const shaken = (inner: SlicedMaker): SlicedMaker => ({
     seatView(s)
     inner.pose?.(group.userData.inner as THREE.Object3D, s, ctx)
     const view = viewNow()
-    const k = view ? shake(view.time, view.breaks.map((b) => b.at)) : { x: 0, y: 0, roll: 0 }
+    const f = filmFrameNow()
+    const k = view ? shake(view.time - (f === null ? 0 : sceneSecondsOf(f) - sceneSecondsOf(Math.floor(f))), view.breaks.map((b) => b.at)) : { x: 0, y: 0, roll: 0 }
     group.position.set(k.x, -k.y, 0)
     group.rotation.z = -k.roll
   },
