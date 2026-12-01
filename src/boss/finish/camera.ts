@@ -5,6 +5,7 @@ export { feetFor }
 import { ARENA, EYE, PANES, PILLARS } from '../../arena/layout'
 import { project, toWorld } from '../../stage/camera'
 import type { CameraPose } from '../../stage/types'
+import { filmFrameNow } from '../film/cues'
 import { CAMERA, CLOSE, LAST, SHOUT } from '../tune'
 import { FIRE, SCALE } from './acting'
 
@@ -150,7 +151,9 @@ const FILM_ROWS: Row[] = [
   { name: 'top', after: 'fire', from: CAMERA.climb[1], view: 'above' }
 ]
 // `live`: the live site takes the rows after the fire as the film does, for a hold, a click and the blast that goes by itself; before the fire it keeps its one take, and its rise ends as the visitor gets the arrow back (`climbOf`).
-export const SHOTS = { on: true, live: true, rows: ROWS, film: FILM_ROWS, shake: 1.6, beat: 2.4, beatDies: 0.12 }
+const TEAR: Row = { name: 'tear', after: 'fire', from: 26 / 60, view: 'fire', a: { at: [520, 125, 0], az: -150, el: 40, tall: 1300, fov: 55 }, b: { at: [540, 130, 0], az: -150, el: 40, tall: 1200, fov: 55 }, glass: 0.25, fade: ['pane.0', 'pane.1', 'pillar.1', 'shards'] }
+const TRIAL_ROWS: Row[] = FILM_ROWS.flatMap((r) => (r.name === 'room' ? [TEAR, { ...r, from: 62 / 60 }] : [r]))
+export const SHOTS = { on: true, live: true, rows: ROWS, film: FILM_ROWS, trial: TRIAL_ROWS, shake: 1.6, beat: 2.4, beatDies: 0.12 }
 export const rowOf = (name: string, film = false): Row => (film ? SHOTS.film : SHOTS.rows).find((r) => r.name === name)!
 // The second after the fire mark at which the view begins to go up.
 export const riseFrom = (m: Marks): number => (!cutting(m) ? CAMERA.rise[0] : m.film ? EARLY.rise : climbOf(m)[0])
@@ -163,7 +166,7 @@ const EDGE = { arms: 0.5, fire: 1e-4 }
 const tick = (v: number, edge: number): number => Math.floor(v * FPS + edge)
 
 function cutAt(t: number, f: number, frames: number, fired: boolean, whole: number, top: number, film = false): { rig: Rig; view: ViewName } | null {
-  const rows = (film ? SHOTS.film : SHOTS.rows).filter((r) => r.after === (fired ? 'fire' : 'arms')).map((r) => (r.name === 'top' ? { ...r, from: top } : r))
+  const rows = (film ? (filmFrameNow() != null ? SHOTS.trial : SHOTS.film) : SHOTS.rows).filter((r) => r.after === (fired ? 'fire' : 'arms')).map((r) => (r.name === 'top' ? { ...r, from: top } : r))
   const now = Math.max(0, fired ? f : t)
   let at = -1
   for (let i = 0; i < rows.length; i++) if (frames >= Math.round(rows[i]!.from * FPS)) at = i
