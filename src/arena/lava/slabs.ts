@@ -139,8 +139,11 @@ function flatAt(index: number, frame: number): { k: number; landed: number } {
   return { k: Math.pow(clamp01(t / SLAB.flat.takes), 1.5), landed: t - SLAB.flat.takes }
 }
 
-// Where the power-up's rings run out from: the arrow's place at the burst.
-const POWER_AT: Pt = arrowAt(POWER_BURST) ?? { x: SLAB.power.x, y: SLAB.power.y }
+// Where the power-up's rings run out from: the arrow's place at the burst. Asked at first use and kept, never as this module loads:
+// the arrow's path (src/boss/film/path) reaches this module through its own imports, and a call made while the modules load would
+// meet the path half loaded (the Builder, 7:23 PM MT, as MEASURED by the camera helper).
+let powerAt: Pt | null = null
+const powerPlace = (): Pt => (powerAt ??= arrowAt(POWER_BURST) ?? { x: SLAB.power.x, y: SLAB.power.y })
 
 // The pose of a slab at a film frame. Frames may be fractions (the shutter's samples). No film frame, or a frame outside the scene: at rest.
 export function slabPose(index: number, frame: number | null): SlabPose {
@@ -175,7 +178,7 @@ export function slabPose(index: number, frame: number | null): SlabPose {
   {
     const p = SLAB.power
     // From where the arrow stands at the burst (the film's path); the point written above only if the path has none.
-    const a = away(POWER_AT)
+    const a = away(powerPlace())
     const t = since(frame, POWER_BURST) - a.far / p.speed
     // The pulses: pushed outward from him, each a little less far out, and a little of each stays.
     const share = smooth((a.far - p.near[0]) / (p.near[1] - p.near[0])) * clamp01(1 - (a.far - p.near[1]) / (p.reach - p.near[1]))
