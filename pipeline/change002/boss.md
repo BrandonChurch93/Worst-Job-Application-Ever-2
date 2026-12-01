@@ -2201,3 +2201,11 @@ The flurry hull 9177 to 9191 (lead's point 5), film only. What the close lens se
 Slips: the first cut drew the dents as closed rings with four rays (read as a drawn sign); the plates' own light was first wrapped inside studio(), which drops what was wrapped before it, so one render showed nothing new.
 
 11:33Z: dent lip and arc 0.5 (the hot edge was weak, the dents read as black holes with orange cracks). Render E (9179, 9184, 9188, 9191) viewed at real size on /tmp/k2/r128/mailM.png. Seen by me: plates, seams and bolts read; dents add up (2 at 9179, 3 at 9184 and 9188, 4 at 9191 on the seen flank); the dents still read as black holes with a glowing cracked rim more than as pressed-in metal; chips are few small dots; the streaks at 9184 are still blade shaped. Not pushed: waits for the lead's view.
+
+12:11Z (correction: the entry above dated 11:33Z was written at 11:32Z).
+- Lead 11:40Z: mailK viewed. c3668edf (thin blue tongues) taken as a step and pushed alone at 12:02Z after: TSC EXIT 0 and frames check 0 px (11:08Z), whole suite on c3668edf VITEST EXIT 1 with 13 red files, 48 tests, none of mine (11:55Z), the same 13 files with the same counts red on 6901e498 (12:01Z, DIFF EXIT 0).
+- Lead: dents are not rebuilt before his view of mailM. A shaded bowl, a scatter of the dents and larger chips were begun and taken back.
+- Decision, agreed by the lead: the hot rim of a dent is capped under the Submit capsule. PLATING.hot 3.2, 1.5, 0.35 to 1.5, 0.55, 0.1. MEASURED on 9179: rims' warm pixels 95th percentile 255,170,70 luma 180 (before 255,239,115); capsule 255,192,118 luma 198.
+- Wide sheet /tmp/k2/r129/mailQ.png (8100, 8300, 8600, 8900, 9100, 9330, 9500, 9700, 9860, 10000) mailed 12:11Z. Seen by me: at 9500 the opened gaps under the tilted plates glow as broad orange red stripes on the flank, below the bar; the helm is out of frame at 8300, 8600, 9100.
+- The comb at 10030 (four like hooks over the button): lead orders two or three tongues, uneven, soft ends, travelling. First cut in tube.ts: TONGUE_FILM few 1, long 0.4 to 1.25, strong 0.45 to 1, end 0.5 to 1, travel 1.5. Sheets first, not pushed.
+- Slip: I told the lead the button is 230 px long in the lens of 10030; it is about 345 (I had read a picture shrunk to a third as a half).

@@ -16,7 +16,7 @@ export const PLATING = {
   gap: 4, lift: 0.4, thick: 3, bevel: 1, corner: 4,
   bolt: { r: 2.4, tall: 1.4, in: 7, sides: 6 },
   steel: 0x6a6f7a, plate: [0.42, 0.68], rough: 0.6, metal: 0.35, self: [0.08, 0.25],
-  seam: [2.6, 0.75, 0.1], parts: 6, back: 0.2, patch: [0.55, 1], hot: [3.2, 1.5, 0.35],
+  seam: [2.6, 0.75, 0.1], parts: 6, back: 0.2, patch: [0.55, 1], hot: [1.5, 0.55, 0.1],
   dent: { sides: 9, uneven: [0.62, 1], lip: 0.5, arc: 0.5, wall: 0.05, rays: [2, 3], long: [1.1, 2.4], wide: 0.075, jag: 1.1, proud: 0.5, room: 1.5 }
 } as const
 
