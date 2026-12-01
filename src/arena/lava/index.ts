@@ -695,7 +695,7 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
           wall += vec3( 1.5, 0.42, 0.04 ) * pow( down, 1.7 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - 0.9 * uCool ) * keep * ( 1.0 - uDay );
           // By day the wall is clay in daylight, and at its foot, where the crust meets it, embers still glow here and there.
           wall += vec3( 0.2, 0.15, 0.12 ) * ( 0.5 + 0.5 * course ) * ( 1.0 - down ) * poolDay;
-          wall += vec3( 1.0, 0.34, 0.035 ) * ${LAVA_DAY.ember.toFixed(2)} * poolDay * pow( down, 3.0 ) * smoothstep( 0.2, 0.5, lavaNoise( vAt * 0.045 + 5.0 ) ) * keep;
+          wall += vec3( 1.0, 0.34, 0.035 ) * ${LAVA_DAY.ember.toFixed(2)} * poolDay * pow( down, 2.0 ) * smoothstep( 0.12, 0.4, lavaNoise( vAt * 0.045 + 5.0 ) ) * keep;
           gl_FragColor = vec4( wall * smoothstep( 0.0, 2.0, inside ), 1.0 );
           return;
         }
@@ -798,10 +798,13 @@ function lyingStuff(shared: Uniforms, pass: 0 | 1, round = false, sunk = 0): THR
         float rough = 0.6 * lavaFbm( vAt * 0.11 + 7.0 ) + 0.4 * lavaFbm( vAt * 0.035 + 2.0 );
         // Pits and blisters: small dark hollows in the crust, more of them on some plates than on others.
         float pits = smoothstep( 0.56, 0.72, 0.55 * lavaNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * 0.15 + 3.0 ) + 0.45 * lavaNoise( mat2( 0.6, -0.8, 0.8, 0.6 ) * vAt * 0.26 + 9.0 ) ) * ( 0.3 + 0.7 * fract( id * 7.3 ) );
-        vec3 grey = vec3( ${LAVA_DAY.grey.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.62 + 0.5 * fract( id + 0.6 * idE ) ) * ( 0.6 + 0.8 * rough );
-        grey *= ( 1.0 + 0.3 * worn - 0.3 * exp( - inside / 5.0 ) ) * ( 1.0 - 0.42 * pits );
+        vec3 grey = vec3( ${LAVA_DAY.grey.map((v) => v.toFixed(3)).join(', ')} ) * ( 0.62 + 0.5 * fract( id + 0.6 * idE ) ) * ( 0.5 + 1.0 * rough );
+        grey *= ( 1.0 + 0.34 * worn - 0.3 * exp( - inside / 5.0 ) ) * ( 1.0 - 0.62 * pits );
+        // Ridges: the crust froze in ropes, a light and a dark side to each.
+        float ropes = lavaFbm( mat2( 0.8, 0.6, -0.6, 0.8 ) * vAt * vec2( 0.05, 0.22 ) + 30.0 * id );
+        grey *= 0.82 + 0.36 * smoothstep( 0.3, 0.7, ropes );
         grey = mix( grey, vec3( 0.022, 0.018, 0.016 ), crackD );
-        float patchy = smoothstep( 0.2, 0.5, lavaNoise( vAt * 0.045 + 5.0 ) );
+        float patchy = smoothstep( 0.12, 0.4, lavaNoise( vAt * 0.045 + 5.0 ) );
         float ember = ${LAVA_DAY.ember.toFixed(2)} * patchy * keep * ( crackD * shore + 0.8 * exp( - ( inside - 2.5 ) * ( inside - 2.5 ) / 3.0 ) );
         c = mix( c, grey, poolDay );
         c += vec3( 1.0, 0.34, 0.035 ) * ember * poolDay * ( 0.85 + 0.15 * sin( uTime * 2.1 + idE * 31.0 ) );
