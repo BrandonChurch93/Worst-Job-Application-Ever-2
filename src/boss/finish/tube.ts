@@ -155,8 +155,8 @@ void main() {
 // The same bodies serve three more things: the wisps that stream back from the head, the light that breaks round the boss where the beam meets him, and the head itself, a round front of light turned to the lens.
 // `life`: the shortest and the longest life of a tongue, seconds. `long`: its length in radii, least and most. `lift`: how far it stands off the wall, radii, least and most. `wide`: its width at the root in radii, least and most. `head`: the round front's radius in radii. `fore`: how many radii nearer the lens the front is drawn than it stands. `over`: the place of the tube in the order of drawing, its walls first and the tongues and the front last, after the boss's own smoke, so that no smoke lies dark over the light. `wisps`, `breaks`: how many of each.
 export const TONGUE = { life: [0.15, 0.35], long: [1, 3], lift: [0.35, 0.95], wide: [0.3, 0.5], head: 1.07, fore: 4, over: 46, wisps: 3, breaks: 2 } as const
-// In the film, by the fallen button: a tongue that stands within `near` radii of the place where the beam meets him (least, most), and each of the lights that break round him, is `thin` times as wide, white only over `white` of its length and `dim` times as strong. Only where the lens looks down on them: `down` is how steeply (least, most, as the share of its line of sight that points down).
-export const TONGUE_FILM = { near: [1.5, 4], thin: 0.5, white: [0.02, 0.1], dim: 0.7, down: [0.3, 0.6] } as const
+// In the film, by the fallen button: a tongue that stands within `near` radii of the place where the beam meets him (least, most), and each of the lights that break round him, is `thin` times as wide, white only over `white` of its length and `dim` times as strong. Only where the lens looks down on them: `down` is how steeply (least, most, as the share of its line of sight that points down). There too only `few` of the tongues of the wall stay, each is `long` times its length and `strong` times its strength (least, most), fades out from `end` of its length on, and is carried `travel` radii along the beam within its life.
+export const TONGUE_FILM = { near: [1.5, 4], thin: 0.5, white: [0.02, 0.1], dim: 0.7, down: [0.3, 0.6], few: 1, long: [0.4, 1.25], strong: [0.45, 1], end: [0.5, 1], travel: 1.5 } as const
 
 const TONGUE_VERTEX = /* glsl */ `
 uniform float uTime; uniform float uR; uniform float uHead; uniform float uReach; uniform float uWall; uniform float uSwell; uniform float uRise; uniform float uFloor; uniform float uCalm;
@@ -212,6 +212,7 @@ void main() {
   float d0 = uR * 1.2 + pow(h1(k + 2.9), 1.3) * max(0.0, far - uR * 2.1) + s * uR;
   float live = step(uR * 1.6, far) * step(d0 + gLen * 0.5, uHead - uR);
   float foot = uR * 1.02;
+  float low = uCalm * smoothstep(${TONGUE_FILM.down[0].toFixed(2)}, ${TONGUE_FILM.down[1].toFixed(2)}, viewMatrix[2][2]);
   if (kind > 1.5) {
     // Where the beam meets the boss its light breaks round him: thrown wide, then carried on.
     d0 = uWall - uR * 0.3 + s * uR * 0.6;
@@ -228,6 +229,13 @@ void main() {
     live = going * step(uR * 2.2, uHead);
   }
   vNear = uCalm * smoothstep(${TONGUE_FILM.down[0].toFixed(2)}, ${TONGUE_FILM.down[1].toFixed(2)}, viewMatrix[2][2]) * (kind > 1.5 ? 1.0 : kind > 0.5 || uWall <= 0.0 ? 0.0 : 1.0 - smoothstep(uR * ${TONGUE_FILM.near[0].toFixed(1)}, uR * ${TONGUE_FILM.near[1].toFixed(1)}, abs(d0 - uWall)));
+  if (kind < 0.5 || kind > 1.5) {
+    float carried = low * s * uR * ${TONGUE_FILM.travel.toFixed(2)};
+    d0 += carried;
+    vNear = kind > 1.5 ? vNear : low * (uWall <= 0.0 ? 0.0 : 1.0 - smoothstep(uR * ${TONGUE_FILM.near[0].toFixed(1)}, uR * ${TONGUE_FILM.near[1].toFixed(1)}, abs(d0 - uWall)));
+    gLen *= mix(1.0, mix(${TONGUE_FILM.long[0].toFixed(2)}, ${TONGUE_FILM.long[1].toFixed(2)}, h1(k + 12.9)), vNear);
+    live *= mix(1.0, mix(${TONGUE_FILM.strong[0].toFixed(2)}, ${TONGUE_FILM.strong[1].toFixed(2)}, h1(k + 13.7)) * (kind > 1.5 || id < ${TONGUE_FILM.few.toFixed(1)} + 0.5 ? 1.0 : 0.0), vNear);
+  }
   float t = u * grow;
   vec2 at = line(t);
   vec2 dir = normalize(line(t + 0.02) - line(t - 0.02) + vec2(0.0001, 0.0));
@@ -269,7 +277,7 @@ void main() {
   float torn = mix(1.0, smoothstep(0.35, 0.6, vn(vec2(u * 6.0 - uTime * 4.0 + vSeed * 3.7, vT.y * 1.5 + vSeed))), smoothstep(0.55, 0.95, u));
   float flick = 0.8 + 0.2 * sin(uTime * 43.0 + vSeed * 5.0);
   vec3 col = mix(white, blue, max(smoothstep(0.25, 0.42, u), vNear * smoothstep(${TONGUE_FILM.white[0].toFixed(2)}, ${TONGUE_FILM.white[1].toFixed(2)}, u)));
-  float alpha = vLife * soft * strands * torn * (1.0 - smoothstep(0.82, 1.0, u)) * smoothstep(0.0, 0.06, u) * mix(1.0, 0.75, smoothstep(0.3, 1.0, u)) * flick * uOpen * mix(1.0, ${TONGUE_FILM.dim.toFixed(2)}, vNear);${CAP_GLSL.cut}
+  float alpha = vLife * soft * strands * torn * (1.0 - smoothstep(0.82, 1.0, u)) * smoothstep(0.0, 0.06, u) * mix(1.0, 0.75, smoothstep(0.3, 1.0, u)) * flick * uOpen * mix(1.0, ${TONGUE_FILM.dim.toFixed(2)}, vNear) * mix(1.0, 1.0 - smoothstep(${TONGUE_FILM.end[0].toFixed(2)}, ${TONGUE_FILM.end[1].toFixed(2)}, u), vNear);${CAP_GLSL.cut}
   if (alpha < 0.003) discard;
   gl_FragColor = vec4(col, alpha);
 }`
