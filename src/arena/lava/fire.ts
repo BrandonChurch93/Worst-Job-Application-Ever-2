@@ -4,6 +4,7 @@
 import { clearOfBar } from './bar'
 import * as THREE from 'three'
 import { CUE, SCENE } from '../../boss/film/cues'
+import { SCREEN } from '../../boss/film/screen'
 import { ARENA, EYE, PAGE, SEAMS } from '../layout'
 import { KEEP, nearStand } from '../clear'
 import { roomDimNow, roomLightNow } from '../roomlight'
@@ -65,7 +66,9 @@ export const FIRE = {
   columns: {
     at: [{ x: 716, y: 142 }, { x: 1214, y: 150 }, { x: 1700, y: 376 }, { x: 1700, y: 718 }, { x: 900, y: 1050 }, { x: 642, y: 942 }, { x: 236, y: 710 }, { x: 240, y: 371 }] as readonly { x: number; y: number }[],
     tall: 2300, wide: [210, 455] as readonly [number, number], widens: 0.5, wind: [1000, -260] as readonly [number, number], bend: 2.3, straight: 0.14,
-    roll: 150, rise: 700, dark: [1, 0.9] as readonly [number, number], top: 0.22, sway: 22,
+    roll: 150, rise: 700, dark: [1, 0.9] as readonly [number, number], top: 0.3, sway: 22,
+    // Its top is not cut off level: a billow stands this share of the column's height higher than the crease beside it, so the top breaks up into lumps.
+    ragged: 0.3,
     // Its billows: the smallest and the largest a lump may be along the column (px). The share of its height its foot is lit over.
     lump: [60, 240] as readonly [number, number], lit: 0.14,
     // Its smoke: how grey its core and its edge are, and how much of that it keeps in the dark room.
@@ -552,14 +555,16 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
         float body = ( 1.0 - smoothstep( edge - ${C.soft.toFixed(2)}, edge, across ) ) * ( 0.84 + 0.16 * fine );
         float thick = mix( uLook.z, uLook.w, smoothstep( 0.0, 0.75, up ) );
         // It has risen as far as the fire has burnt, and thins out at its top.
-        float a = clamp( body * thick, 0.0, 1.0 ) * smoothstep( 0.0, 0.012, up ) * ( 1.0 - smoothstep( 1.0 - ${C.top.toFixed(3)}, 1.0, up / max( uOn, 1e-3 ) ) ) * step( up, uOn ) * vNear * vFar;
+        float a = clamp( body * thick, 0.0, 1.0 ) * smoothstep( 0.0, 0.012, up ) * ( 1.0 - smoothstep( 1.0 - ${C.top.toFixed(3)}, 1.0, up / max( uOn, 1e-3 ) + ${C.ragged.toFixed(3)} * ( 0.55 - big ) ) ) * step( up, uOn ) * vNear * vFar;
         // Nothing of it across the boss (its helm, its core) nor over the arrow.
         vec2 at = vAt.xy / vAt.w;
         a *= vBoss.z > 0.0 ? mix( 1.0, smoothstep( vBoss.z, vBoss.z * 1.4, length( ( at - vBoss.xy ) * vec2( vWide, 1.0 ) ) ), vBefore ) : 1.0;
         a *= vArrow.z > 0.0 ? mix( 1.0, smoothstep( vArrow.z, vArrow.z * 1.6, length( ( at - vArrow.xy ) * vec2( vWide, 1.0 ) ) ), vArrowBefore ) : 1.0;
         // Nor gap the health bar and its word: ${C.bar[0]} px of the picture clear on every side, gone softly.
         vec2 barOut = max( vec2( ${((ARENA.bar.x0 / PAGE.w) * 2 - 1).toFixed(5)}, ${(1 - (ARENA.bar.y1 / PAGE.h) * 2).toFixed(5)} ) - at, at - vec2( ${((ARENA.bar.x1 / PAGE.w) * 2 - 1).toFixed(5)}, 1.0 ) ) * vec2( ${(PAGE.w / 2).toFixed(1)}, ${(PAGE.h / 2).toFixed(1)} );
-        a *= smoothstep( ${C.bar[0].toFixed(1)}, ${C.bar[1].toFixed(1)}, max( barOut.x, barOut.y ) );
+        // (Only where a health bar is drawn: the film's boss scene has none while the camera's switch SCREEN.bar is off, and a column that is
+        // cut off level under a bar that is not there reads as a stump.)
+        a *= ${SCREEN.bar ? `smoothstep( ${C.bar[0].toFixed(1)}, ${C.bar[1].toFixed(1)}, max( barOut.x, barOut.y ) )` : '1.0'};
         if ( a < 0.004 ) discard;
         // A dark core and a lighter edge; each billow a little lighter on its upper side by day. In the room lit by its fires the light
         // comes from below: the under side of every billow is the lighter one, all the way up, in the smoke's own grey.
@@ -587,7 +592,7 @@ export function makeFire(seed: number, NOISE: string, smokeStuff: () => THREE.Sh
     toneMapped: false,
     fog: false,
     side: THREE.DoubleSide
-  }))
+  }), SCREEN.bar)
   colStuff.uniforms.uLook = { value: new THREE.Vector4(C.tall, C.roll, C.dark[0], C.dark[1]) }
   const colGeo = new THREE.BufferGeometry()
   {

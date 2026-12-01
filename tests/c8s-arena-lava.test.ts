@@ -491,6 +491,24 @@ describe('the room answers the arrow', () => {
   })
 })
 
+describe('the health bar\'s room', () => {
+  it('is cut out of what flies and stands unless it says that no bar is drawn where it is; the button is kept clear either way', () => {
+    const cut = (bar?: boolean): string => {
+      const stuff = clearOfBar(new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4( 0.0 ); }', fragmentShader: 'void main() { gl_FragColor = vec4( 1.0 ); }' }), bar)
+      const shader = { uniforms: {} as Record<string, unknown>, vertexShader: stuff.vertexShader, fragmentShader: stuff.fragmentShader }
+      stuff.onBeforeCompile(shader as never, null as never)
+      expect(shader.fragmentShader).toContain('uKeepAt.z > 0.5')
+      return shader.fragmentShader + stuff.customProgramCacheKey()
+    }
+    // As it was for every caller that says nothing (the sky helper's motes, the boss helper's things, all of the lava that flies).
+    expect(cut()).toContain('if ( true && barFar')
+    expect(cut(true)).toBe(cut())
+    expect(cut(false)).toContain('if ( false && barFar')
+    expect(cut(false)).toContain('-no-bar')
+    expect(cut()).not.toContain('-no-bar')
+  })
+})
+
 describe('the walls of a channel take the light of the lava in it', () => {
   it('outside the film nothing is added to a wall, and the light stays near the lava', () => {
     // The walls' stuff is the live site's too: its added light is gated by this one number, 0 outside a film frame.
