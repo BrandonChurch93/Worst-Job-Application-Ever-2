@@ -12,6 +12,8 @@ import { SCORCH, aimOf, beamOf, beamShadow, chipsOf, lineKeyOf, paintScorch, sco
 import { HEAD, struck } from '../boss/look1/pose'
 import { STANDS, brokenBy } from './solids'
 import { lumpGeometry } from './wreck'
+import { offButton } from './clear'
+import { filmFrameNow } from '../boss/film/cues'
 
 const wx = (x: number): number => x - PAGE.w / 2
 const wy = (y: number): number => PAGE.h / 2 - y
@@ -46,6 +48,16 @@ export function wispShare(w: { x: number; y: number; size: number }, fig: { x: n
   return k * k * (3 - 2 * k)
 }
 
+// (The Builder, 2:28 PM MT: grey wisps stood over the fallen Submit button on film frame 10100.) In the film no wisp is drawn over the button either:
+// none where its picture reaches the button's box (the one box, SIZE.button, read through the arena's offButton) or the `top` px the button stands over the floor, all of it `soft` px further off.
+// Film only: on the live site every wisp is as it was.
+export const WISP_BUTTON = { top: 17, soft: 50 } as const
+export function wispOffButton(w: { x: number; y: number; size: number }): number {
+  if (filmFrameNow() === null) return 1
+  const k = clamp01((offButton(w.x, w.y) - w.size * 0.95 - WISP_BUTTON.top) / WISP_BUTTON.soft)
+  return k * k * (3 - 2 * k)
+}
+
 // The wisps over a scorch at a time: thin columns that stand over the burn and on the middle line of the trench. `strong` is 0 to 1; `fig` is where the figure of the last moment stands, or null.
 export function wispsOf(s: Scorch, seed: number, t: number, strong: number, fig: { x: number; y: number } | null, each: (w: Wisp) => void): void {
   const n = Math.floor(SCORCH.smoke / COLUMNS)
@@ -64,7 +76,7 @@ export function wispsOf(s: Scorch, seed: number, t: number, strong: number, fig:
       w.x = x + 16 * g * Math.sin(t * 1.3 + c * 2.1 + g * 5) + ARENA.leanX * w.z
       w.y = y - ARENA.lean * w.z
       w.turn = UP + 0.5 * (rnd(seed, 465, c * 8 + j) - 0.5)
-      w.thick = (0.3 + 0.05 * big) * strong * Math.sin(Math.PI * Math.sqrt(g)) * (1 - g) ** 1.2 * wispShare(w, fig)
+      w.thick = (0.3 + 0.05 * big) * strong * Math.sin(Math.PI * Math.sqrt(g)) * (1 - g) ** 1.2 * wispShare(w, fig) * wispOffButton(w)
       each(w)
     }
   }

@@ -328,3 +328,129 @@ Tests changed in `tests/c8s-sky.test.ts` (mine):
 - `deck.fill` [0.35, 1]: the lit cloud round a bolt's top adds less where the sky is already bright. At 8178 the hit's own flash and the lit cloud together clipped 15% of the real size tile to white (2% with the patch off).
 - My branch now holds the camera's head 86c0e25f by merge (5c0a3b60): the test of the near strikes reads the lens rows in force, and the sky's branch had older rows in which the third pulse found no way.
 - Test added in tests/c8s-sky.test.ts: "answers the power-up: three strikes beside the arrow at its pulses, each foot on the floor 150 to 300 px from him and off the boss, the opening over him growing and its gold stronger at a pulse; no disc of light on the floor". It places the arrow and the boss where the film has them at 8811 (310, 421 and 960, 548, read from the film on the join). No test removed.
+
+## The sky answers the finishing blast; embers; who lights the floor at 8800 (2026-11-30T18:24Z)
+
+- The camera's list (its mail): the sky is seen in the finish rows "behind" 9838 to 9863, "room" 9864 to 9929 and in about the first 10 frames of "rise" (from 9930); from about 9940 on every row looks straight down. So four of the five breaks (9937 to 10018) and everything after GONE are never seen in the sky.
+- Where the sky is seen: the blown ring is drawn out along the beam's line into a tear (`blow.tear`: 4 times longer along the beam than across); the cloud banked along it takes blue-white light on its under-side (0.55 of `blow.rim`, reaching 2.2 bands out, on the cloud's own noise). The tear no longer closes after GONE (`blow.closes` is gone; the deck's turn is held too).
+- Where it is not seen, by the lead's word, what the sky does to the ground. TRIED AND TAKEN OUT: a band of cold light over the floor at each break and a lane of cold light along the beam (an additive plane drawn over everything). On the stills at 9860, 9980 and 10060 it lay over the whole picture as pale blue haze and took the lava's orange away; it did not read as light. Also tried and taken out: embers pushed away from the beam's line and held low; under 6 px wide they were not seen from above at all. Nothing of either is in the file.
+- Embers as flat discs at 9620 (the arena helper's switch test): `ember.most` 0.022 to 0.0055 of the picture's height (under 6 px at 1080); an ember held to that keeps the square root of its light, not the plain share.
+- Who lights the floor at 8800, MEASURED on the local join by switching (floor box x 860 to 1210, y 800 to 915, mean luma): as it is 127.2; my whole sky object not drawn (dome, bed, veil, shadows, motes, bolt) 127.2; my room factor forced to 0.0001 wherever it is read 123.5. So what is mine gives at most 3.7 of the 127.
+- The pulses: the acting helper's names are POWER_PULSES and powerPulse in src/cursor/act/aura.ts (its head 95491104). The lead's ruling of the same hour: the three frames go into the cue file at the ninth join and stay in one place of mine until then. They stay in `pool.pulses`; my branch does not hold the acting's file.
+- Test added in tests/c8s-sky.test.ts: "answers the finishing blast: the blown ring is drawn out along the beam into a tear that stays open after GONE, the cloud banked along it is lit blue-white and no ember is drawn 6 px wide or wider". No test removed or changed.
+
+## The lead's rulings on the power-up sheet (2026-11-30T18:29Z mail)
+
+- Ruled: the yellow band out; the deck of before back and darker by about a third from POWERUP to ROUND2; a hole in the deck over the arrow that grows to about a fifth of the sky's width by the last pulse, its rim lit warm, the clouds round it in a slow turn; each strike lights the room 2 frames and fades over 4, with a cold flash on the floor, a hard rim on the arrow and the boss's plates and long shadows away from the strike; no patch of sky clips outside 40 px of the bolt.
+- The band was the lip of an opening 1300 to 2600 px wide right over the arrow: a low lens never sees the deck over the arrow (its frame ends about 15 degrees over the horizon), so all it saw was the lip's far side, level across the sky.
+- `pool.seen` (2080, about 16 degrees up; 3000 was tried first and gave a flat halo right on the arrow's tip): under a low lens the hole stands that far beyond the arrow on the lens's own line, which is where the picture has "over the arrow". `pool.open` [150, 430]: its radius at POWERUP and at the last pulse. `pool.rag`: a finer noise tears its edge; the first draw's edge was a clean ellipse. Through it the dark clear sky of the blown ring is seen. `pool.deep` 0.33: the deck's own colours are a third darker under a low lens through the power-up. `pool.reach` 1500 (3200), `pool.lip` [0.6, 0.5, 0.35, 2.2], `pool.sky` 0.1.
+- `deck.most` 0.86 takes the place of `deck.fill`: the lit cloud beside a bolt never lifts the sky over 219 of 255. With `fill` the patch at 8775 was still blown out white.
+
+## After the pair for the hole (18:49Z): the lip, the turn, and what a near strike does to the room
+
+- The lip's glow was cut along a straight edge: my old guard that kept the lip clear of the health bar. Off when the hole is the power-up's (the bar is out of the film's fight).
+- The hole: `pool.open` [150, 340] (was 430; about a fifth of the picture's width at 8840), its inside the dark of the blown sky (`pool.sky` 0.015), its edge sharp and ragged (`pool.lip` [0.84, 0.5, 0.22, 2.2]), the glow on the cloud side only and broken by the cloud's own shape, held under `pool.most` 1.6 so the gold does not clip to white.
+- The turn: `pool.turn` 4.2 radians at full power (was 1.3): the deck is wound round the hole and its streaks are seen on a still.
+- A near strike (ruling 3): `bolt.near.lit` [2, 4]: full for 2 frames, then down to nothing over 4, no second flicker. `bolt.near.room` 0.9. `bolt.near.rim` 9 and `high` 0.12: my one cool light, from the strike's foot toward the arrow, low. `bolt.near.own` 40: the arrow throws a shadow too.
+- The stroke's light on the cloud cells is now held under `deck.most` (0.8, was 0.86) like the patch.
+- Tried and measured by switching at 8774: the cool light at strength 3 from 0.5 radians up lit the floor (box 134.9 to 164.3) and hardly the arrow (139.2 to 142.8) or the boss's legs (77.4 to 79.0). Lower and stronger tried next.
+- The shadows from a near strike are drawn under a low lens (seen with the depth test off in a scratch copy) but read as a short grey wedge, not as long shadows: below the bar, said in the mail.
+- The acting helper's names for the column: `powerFoot()` and `powerHigh(frame)` in src/boss/finish/acting.ts, not pushed yet; the column is a card about 480 px high at the most, so it does not reach the deck. A shaft from its top into the hole would be mine: not built.
+- Lower and stronger (`rim` 9, `high` 0.12) is what is kept; `deck.most` 0.7 so the bolt's own halo over a lit cloud stays under 235. MEASURED on 8775, 8811, 8847: sky px (rows 0 to 450) at luma 235 or more and blue 200 or more that lie more than 40 px from the bolt (the bolt = what of them is thinner than 15 px): 0, 0, 0. The gold lip still has px at 235 or more that are yellow, not white (8847: 7,100).
+- Test added in tests/c8s-sky.test.ts: "a strike beside the arrow lights the room in full for 2 frames, then fades to nothing over 4, with no second flicker while its bolt still stands". None changed or removed.
+- The lead's word (19:04Z): the boss helper has typed the shaft's two numbers (`BEYOND.veil.shaft` lift 0.8 and its colour [1.5, 1.1, 0.75]) into its own file until the join. I do not change those two numbers, nor the names `roomShaftNow` and `roomDimNow`, without a word to the boss helper and to the lead.
+- The arena helper asked who owns the warm light the pulses throw on the room: I do (answered). Not built yet.
+
+## Ruling 4, the sky during the finishing blast (19:11Z), first build
+
+- MEASURED by a scratch print in the join: the beam's line runs from the arrow (568, 682) to (960, 650) on the page, and in the rows "behind" and "room" the lens stands beside the beam and looks across it. A rent straight over the beam is over the lens and out of the picture; the wide ring of before filled the whole seen sky with its dark inside, which read flat.
+- So the rent is narrow and long (`blow.wide` 340, was 2500; `blow.band` 170, was 420; `blow.tear` [36, 0.9, 2.2]) and is laid parallel to the beam on the far side of it from the lens, `blow.seen` 2300 px of the deck from the eye, so that it crosses the low sky the lens sees. Only when blown; the live site has no blown sky.
+- `blow.rag` [520, 1.8]: a finer tooth on its lip. `blow.far` [4, 0.3, 1.2]: blue-white light low in the sky toward the beam's far end, on open sky and cloud edges.
+- The rent stays on the far side of the beam from whatever lens looks; if a later lens crosses the beam's line it changes sides. Said in the mail.
+- Test added: "the tear along the beam is a long narrow rent laid where a lens beside the beam sees it, with a ragged lip and a light from the beam's far end". None changed or removed.
+
+## The pulses' warm light on the room, and the bolt at 8747 (19:32Z)
+
+- The arena helper asked who owns the warm light the pulses throw on the room; I do. `pool.lamp` { high 0.7, strong [0.4, 3] }: one warm light (the pool's colour) from the arrow's side toward the boss, low lenses only, through the power-up; it comes and goes with the opening and is `1 + 3 * pulse` at a pulse (the pulse dies as the gold on the cloud does).
+- Tried first as a point lamp at the arrow: MEASURED no change on the floor (box 94.4 to 94.5 at 8820; 97.5 at 20 times the strength), so the room's materials take almost nothing from a point lamp of mine. As a light from a side they do. MEASURED with strong [1.2, 1.2] (floor box, mean luma): 8820 94.4 to 119.3, 8850 100.1 to 115.6. With the kept [0.4, 3]: 8800 134.7, 8850 108.9 (j4 set; 8800 was 127.2 at 56a26f05).
+- This is over the lead's aim of at most 105 in the floor box at 8800 and 8850; the two wishes pull against each other (said in the mail).
+- 8747: the bolt at POWERUP alone has `taper` [1.5, 0.5] (its trunk's width at the cloud and at the tip as shares of `wide`) and `tail` 0.5 (the share of its long fork that is drawn). The way itself (`channelOf`) is not changed, so the bolt test stays as it is. MEASURED on the still: px at luma 245 or more across the trunk, by row from the top: 8, 8, 11, 10, 10, 6, 4 (the halo's brightest px are in the count).
+- Test added: "the pulses throw a warm light on the room from the arrow's side, stronger at a pulse than between; the bolt at POWERUP is thinner toward its tip and its long fork drawn half as long". None changed or removed.
+- Seen at 8868 with the hole in the deck: the bolt at ROUND2 now crosses the hole's dark inside. The lead took 8868 before the hole was there. Said in the mail.
+
+## The strike lights one place (19:46Z)
+
+- `bolt.near.splash` [640, 0.1, 2]: a cold light on the floor round a near strike's foot (radius, strength, height over the floor), additive, hidden by what stands in front; `bolt.near.room` 0.9 to 0.55, so the whole room takes less and the foot's place more. Tried at strength 0.3: MEASURED 7.13% of the lower half of 8847 at luma 250 or more (0.21% before): the floor clipped white. At 0.1: 0.6%. Floor box at 8847: 138.1 before, 138.3 after; 8775: 165.5 to 152.3 (the box lies away from that strike's foot).
+- Test changed in tests/c8s-sky.test.ts (my own, added this hour): "a strike beside the arrow lights the room in full for 2 frames, ..." now ends "..., and lights the floor round its foot more than the rest of the room" and asks for `near.room` under 0.7 and a splash wider than the ring of feet.
+- The acting helper pushed 0614bc73 (no fling in the film; the column upright) with `powerFoot()` and `powerHigh(frame)`. Seen in my scratch join (cd0c3ec9, never pushed): the licks stand upright over the arrow and rise into the hole at 8811, 8820, 8840, 8847. The hole stays on the lens's line over the arrow's place of the view; the names are read at the join, since acting.ts with those names is not on my branch.
+
+## The foot at 8868 answers (19:59Z)
+
+- `bolt.at` ROUND2 entry: `answer` [820, 0.4, 2, -30]: a cold burst of light where that strike's foot goes down behind the rim (width as px of a picture `ref` high, strength, frames, height over the floor), tested against depth so the heaved plates in front hide it. Only this strike has one. First try [520, 1.3, 2, 30] read as a hard white disc sitting on the rim; taken wider, weaker and lower.
+- MEASURED on the join with acting 0614bc73, box x 250-650, y 300-640 of 8868: px at luma 250 or more 1488 before, 4395 after (8869: 4441; 8870: 1453); mean luma 88.8 to 117.4.
+- By eye: a round soft white glow behind the plate at the bolt's foot for 2 frames; the lowest piece of the trunk is lost in it. It reads as a ball of white fog, not as a thing struck.
+- Test added in tests/c8s-sky.test.ts: "the strike at ROUND2 is answered where its foot goes down: a cold burst behind the rim for 2 frames, hidden by what stands in front of it".
+- 8747 core, measured again on K/j6-f8747.png: the widths in the file are 6 px across at the cloud and 2 px at the tip (core 2 x taper 1.5 and 0.5, both sides). Horizontal runs of px at 254 or more down the trunk, every 30 rows: 3, 7, 6, 5, 8, 6, 2, 5, 1, 4. A run across a leaning piece is longer than the piece is wide.
+- The pale curved band in the stills of the join comes in with acting 0614bc73 (MEASURED by switching my file back to a07d2860: band still there at 8820; absent on acting 95491104). Not mine; the acting helper and the lead are told.
+
+## The beam's far end lights the deck from behind (20:18Z)
+
+- Ruling 4, second half. Found by a test with the old light made 25 times as strong: the far end of the beam is in the frame only in the row "behind" (upper left of 9850); in "room" and "rise" it lies out of the frame to the left, so a light round that direction alone cannot be seen there.
+- `blow.far` is now [2, 0.34, 2.4, 0.55, 260, 0.14, 1.5]: the light round the far end is wider and stronger and thick cloud stands darker before it; and each cloud is read a second time 260 px of the deck toward the far end: where it is thinner there, that side of the cloud is lit blue-white, in every lens. `blow.lit` [4, 30]: on within 4 frames of FIRE, out over 30 frames after GONE (before, the far light stayed on for the rest of the film).
+- Tried and removed: a light on the deck by its distance from a point 2400 px along the beam. It lit the whole deck at 9900 pale and flat.
+- MEASURED on the join with acting 0614bc73 (mean luma, standard deviation): 9850 rows 0-300: 93.8, 38.6 before; 134.7, 56.0 after. 9900 rows 0-360: 68.3, 38.7 to 83.6, 47.7. 9900 box x 960-1920, y 150-420: 53.7, 18.3 to 62.4, 28.5. 10400 (from above, no sky): 0 px differ.
+- By eye: at 9900 and 9920 pale wisps lie across the deck where before it was plain dark; at 9850 the sky is brighter all over and the dark wedge of cloud of the "before" is weaker; on the right of 9850 the lit sides are small flecks.
+- Test added in tests/c8s-sky.test.ts: "the beam's far end lights the deck from behind: thick cloud darker before it, the side of each cloud that faces it lit, on from FIRE within a few frames and out after GONE".
+- Lead's rulings (r15): shaft into the hole left out; 8178 doubling goes to the camera helper; 8747 core kept; 8868 foot: to become a hard short flash on the floor instead of fog.
+
+## 8868: the foot answers with a hard flash (way A, the lead's ruling) (20:33Z)
+
+- The soft burst is out. `answer` on the ROUND2 strike is now [460, 0.5, 2, -25] and has its own material: a white core lying flat with a hard edge, a thin ring round it and thin rays of unequal length fanning up, shape in `bolt.struck` [4, 0.22, 0.4, 13, 0.11]. Tested against depth: the plate in front hides its left part. 2 frames (8868, 8869), nothing at 8870.
+- First shape (9 thick rays, core 0.3) read as a sun sign; rays made thinner, tapered, more and of unequal length.
+- Test changed in tests/c8s-sky.test.ts (my own, added this hour): "the strike at ROUND2 is answered where its foot goes down: a cold burst behind the rim for 2 frames, hidden by what stands in front of it" is now "...: a hard flash for 2 frames, a flat white core with a ring and thin rays, hidden by what stands in front of it" and asks for the shape's numbers and that the soft flare's material is not used.
+- The far light, the lead's limit (a): `blow.far` gets two more numbers [0.04, 0.5]: the light on the sides of the clouds is only given toward the far end (by the cosine of the angle from that way). MEASURED at 9900, mean luma of the sky's thirds (x thirds, y 150-420), before 661cd062 / at 661cd062 / now: left 82.8 / 123.3 / 123.2; middle 64.7 / 71.9 / 67.9; right 54.2 / 64.0 / 54.2. Limit (b), the dark wedge at 9850 (box x 1100-1900, y 130-330): 71.8 / 100.1 / 98.6: NOT back yet.
+- Scratch join moved to acting 7d60b5fe (9f63867e, never pushed). The pale band is gone at 8820 and 8847 on it.
+
+## The long shadows grow in after the join (20:35Z)
+
+- The lead's order from the wiring helper's measures: `ROOM.tall` 0.4 came on in one step at DARK (7506), and the site hands the live page to the film at 7507, so the bulbs jumped at the join.
+- `ROOM.tallIn` [2, 30] and `roomTall(frame)` in src/arena/roomlight.ts: nothing until 2 frames after DARK (7508), eased up to 0.4 over 30 frames (full at 7538), held to the scene's last frame, nothing after it. Every shutter sample of 7507 is drawn with 0.
+- MEASURED on stills of my branch (before 249aa2e9, after this commit), bulb 4, box of 80 px round (1568, 97) on the 1920 frame, mean R, G, B: before 7505 186.5, 122.7, 89.3; 7506 193.2, 126.2, 90.9; 7507 193.2, 126.2, 90.9. After: 7505 186.5, 122.7, 89.3; 7506 186.4, 122.7, 89.3; 7507 186.4, 122.7, 89.3; 7508 186.4, 122.7, 89.2; 7523 185.3, 121.6, 88.4; 7540 173.0, 113.6, 83.4.
+- 7505 and 7540: 0 px differ before to after, so by 7540 the still things' shadows stand as they did (the old note that a moving value would leave them behind did not show at 7540). px that differ by more than 8 between 7505 and 7506: 24022 before, 5607 after (the tick of the box is in those).
+- Test added in tests/c8s-roomlight.test.ts: "draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room's light within a thousandth; the long shadows grow in after it over about 30 frames and stay". A unit test cannot draw, so it holds what my file gives the bulbs (the shadow height, the room's light, the key's and the fill's colour) at 7507 to 7505; the bulb means themselves are the measure above.
+
+## The far light's two limits (20:48Z)
+
+- The lead's limits: (a) the light falls off with distance from the beam's far end, strongest in the left third, nothing right of the middle; (b) at 9850 the dark wedge of cloud behind the white ball is what it was before; if they fight, (b).
+- `blow.far` gets a tenth number, 0: how much of the side light the body of a thick cloud keeps. The side light now sits on the thin edge of a cloud only and not on the low scud. `blow.far[0]` (how narrow the light stands round the far end's way) 2 to 6.
+- They did fight. MEASURED on the scratch join (my working tree + acting 7d60b5fe), mean luma, before the far light (4923634d) / at 661cd062 / far[0] 2 / far[0] 4 / far[0] 6: wedge at 9850 (x 1100-1900, y 130-330) 71.8 / 100.1 / 96.8 / 77.3 / 72.2. Sky at 9850, rows 0-300: left third 112.7 / 157.5 / 154.9 / 151.6 / 148.4; right half 75.2 / - / 102.8 / 82.4 / 75.6. 9900 (y 150-420): left third 82.8 / 123.3 / 120.8 / 90.7 / 80.7; middle 64.7 / 71.9 / 68.1 / 65.2 / 65.1; right 54.2 / 64.0 / 54.2 / 54.2 / 54.2.
+- Decision: far[0] 6, by (b). What it costs: at 9900 (row "room", the far end out of the frame to the left) the sky is as it was before the far light; the light is seen in row "behind" only.
+- Test changed in tests/c8s-sky.test.ts (my own): "the beam's far end lights the deck from behind: ..." has a longer name (ends "; narrow round the far end's way, and the body of a thick cloud and the low scud keep none of the side light") and asks for the ten numbers, far[0] at least 6, far[9] at most 0.2 and the rim term in the shader.
+
+## Scratch join on acting a9a26db9 (20:58Z)
+
+- Scratch join d2a59653 (sky 8756b22e + acting a9a26db9, never pushed). 9850 on it: 0 px differ from the draw on acting 7d60b5fe.
+- 8847 on it: a thin pale line across the whole width at row 103 of 1080 (MEASURED: row 103 over the mean of rows 98 and 108, by eighths of the width, 9.0 to 51.9; on my branch alone -2.6 to 0.9). It comes with the acting head; told the acting helper the frame. Not at 8820 or 8868.
+- The pale upright slab seen at 8868 on 7d60b5fe is gone on a9a26db9.
+
+## The rays at the foot of 8868 made ragged (20:59Z)
+
+- My own judgment on sheet r18: the 13 even rays read as a drawn sign. `bolt.struck` gets two more numbers [0.35, 0.3]: the share of the rays left out, and how far a ray stands off its even place. On the still of 8868 (scratch join d2a59653 + this file): six rays of unequal length, more of them to the left. The core, the ring, the 2 frames and the depth test are as ruled (way A).
+- Test changed in tests/c8s-sky.test.ts (my own): "the strike at ROUND2 is answered where its foot goes down: ..." now says "a ragged fan of thin rays" and asks for the two new numbers.
+
+## Trial: the storm breaks from GONE (22:43Z, not pushed until the lead has seen its sheet)
+
+- The lead's trial: from GONE the room's light comes back toward day over about 2 s, so the end is near references/approved-002/finish-button-left.png. One number for the length.
+- `ROOM_CLEARS` 120 (frames) in src/arena/roomlight.ts. `roomLight` after GONE is what the keys give at GONE times the square of what an even easing over those frames leaves: a quarter of the dusk is left at the middle (10106), none from 10166 to the scene's end. Up to GONE the keys are as they were (they ease from the last break toward 0.96 at the WALK); the keys after the WALK are gone.
+- First try held the dusk at 1 to GONE: frame 10045 then differed from before in 1,153,143 px, because the old curve was already easing between the last break and the WALK. Mended; MEASURED 10045: 0 px differ. 10046 (GONE, whose shutter runs past it): 52,988 px, largest step 10.
+- Drawn on the wreck helper's head d4e440ec with this file's change typed into its (older) copy of roomlight.ts, never committed there, since my branch does not hold the wreck's floor and the arena, wreck and boss branches do not merge into mine without conflicts (beyond.ts, roomlight.ts, both tests among them).
+- MEASURED, whole frame mean luma before / trial: 10069 66.2 / 70.2; 10106 62.9 / 87.0; 10166 69.6 / 104.3; 10250 80.0 / 108.4; the approved picture 156.1. Share of px over 180 luma: approved 0.48; 10250 before 0.028, trial 0.114.
+- The button, mean luma of its orange px before / trial: 10069 69.1 / 58.9; 10106 91.6 / 85.0; 10166 112.3 / 113.8; 10250 150.3 / 128.8. It gets DARKER as the room clears: its lift is in the boss helper's src/boss/look1/dread.ts (`TALL.shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()`, nothing left at day, and `TALL.dark`, `TALL.day` hold it down by day). Warm px elsewhere brighter than the button: 518,638 at 10069, 82,482 at 10250.
+- What stays dark is painted dark, not unlit: the bed round the button (the boss helper's `CRATER.soot`, `CRATER.pit` in dread.ts, the wreck's bed), the far ground, the lava's own glow.
+- Test changed in tests/c8s-roomlight.test.ts (my own): "holds the dusk through the WALK, where the shaft opens on the button" is now "breaks the storm from GONE: up to GONE the curve as it was (easing from the last break toward 0.96 at the WALK), three quarters of the way back to day at the middle of ROOM_CLEARS frames, day at their end and to the scene's end, falling all the way; the shaft still opens on the button".
+
+## The trial is kept; one value for the others (23:02Z)
+
+- The lead's ruling on sheet r20: the trial is kept and pushed, `ROOM_CLEARS` 120 stands for now. The button's own light goes to the boss helper, the dark bed and the lava's light after GONE to the wreck and arena helpers.
+- For them, one exported value in src/arena/roomlight.ts: `roomDay(frame)` and `roomDayNow()`, 0 to 1, how far the day is back: 0 up to GONE (10046), 0.75 at 10106, 1 from 10166 to the scene's end; `roomDayNow()` is 0 whenever no frame of the real film of this scene is being drawn, so the live page reads nothing of it.
+- Test added in tests/c8s-roomlight.test.ts: "says how far the day is back, 0 to 1, for the other parts: ...".

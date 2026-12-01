@@ -276,6 +276,59 @@ describe('the film sky and far ground', () => {
     expect(fs.readFileSync('src/arena/beyond.ts', 'utf8')).not.toMatch(/floorGold/)
   })
 
+  it('a strike beside the arrow lights the room in full for 2 frames, then fades to nothing over 4, with no second flicker while its bolt still stands, and lights the floor round its foot more than the rest of the room', () => {
+    const b = BEYOND.bolt
+    expect(b.near.lit).toEqual([2, 4])
+    expect(b.near.room).toBeLessThan(0.7)
+    expect(b.near.splash[0]).toBeGreaterThan(Math.max(...b.near.ring))
+    expect(b.near.splash[1]).toBeGreaterThan(0)
+    for (const frame of pulses()) {
+      const v = view(100, { breaks: [] })
+      Object.assign(v.arrow, STOOD.arrow)
+      Object.assign(v.boss, STOOD.boss)
+      const ks = Array.from({ length: b.lives }, (_, i) => boltOf(frame + i, v))
+      expect(ks.every((h) => strikes()[h.n]!.near && h.live)).toBe(true)
+      expect(ks.slice(0, 2).map((h) => h.k)).toEqual([1, 1])
+      for (let i = 2; i <= 5; i++) expect(ks[i]!.k).toBeLessThan(ks[i - 1]!.k)
+      expect(ks.slice(5).every((h) => h.k === 0)).toBe(true)
+    }
+  })
+
+  it('the tear along the beam is a long narrow rent laid where a lens beside the beam sees it, with a ragged lip and a light from the beam\'s far end', () => {
+    const bl = BEYOND.blow
+    expect(bl.wide).toBeLessThanOrEqual(600)
+    expect(bl.wide * bl.tear[0]).toBeGreaterThanOrEqual(10000)
+    expect(bl.seen).toBeGreaterThan(bl.wide * 3)
+    expect(bl.rag[0]).toBeLessThan(1700)
+    expect(bl.far[2]).toBeGreaterThan(0)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/max\(\$\{BEYOND\.blow\.seen\.toFixed\(1\)\} - abs\(beside\), 0\.0\) \* uBlow\.z/)
+  })
+
+  it('the pulses throw a warm light on the room from the arrow\'s side, stronger at a pulse than between; the bolt at POWERUP is thinner toward its tip and its long fork drawn half as long', () => {
+    const po = BEYOND.pool
+    expect(po.lamp.strong[0]).toBeGreaterThan(0)
+    expect(po.lamp.strong[1]).toBeGreaterThanOrEqual(1)
+    const n = BEYOND.bolt.at.findIndex((s) => s.cue === 'POWERUP')
+    const own = BEYOND.bolt.at[n]!
+    expect('taper' in own && own.taper).toEqual([1.5, 0.5])
+    expect('tail' in own && own.tail).toBe(0.5)
+    expect(BEYOND.bolt.at.filter((s) => 'taper' in s || 'tail' in s)).toHaveLength(1)
+    expect(fs.readFileSync('src/arena/beyond.ts', 'utf8')).toMatch(/fork === path\.forks\[0\] \? Math\.ceil\(\(fork\.length - 1\) \* tail\)/)
+  })
+
+  it('answers the finishing blast: the blown ring is drawn out along the beam into a tear that stays open after GONE, the cloud banked along it is lit blue-white and no ember is drawn 6 px wide or wider', () => {
+    const bl = BEYOND.blow
+    expect(bl.tear[0]).toBeGreaterThanOrEqual(3)
+    expect(bl.tear[1]).toBeGreaterThan(0)
+    expect('closes' in bl).toBe(false)
+    expect(bl.rim[2]).toBeGreaterThan(bl.rim[0])
+    expect(BEYOND.ember.most * 1080).toBeLessThan(6)
+    const code = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(code).toMatch(/const blown = line && since >= 0 \? 1 : 0/)
+    expect(code).toMatch(/float tb = length\(vec2\(dot\(rel, uTearDir\) \/ uTear\.x/)
+  })
+
   it('draws the far ground as distance: dimmer far out, cooled in stretches, gone into the haze behind the health bar, and no brighter in round one than after it', () => {
     const f = BEYOND.field, s = BEYOND.skirt
     expect(f.glow[1]).toBeLessThan(f.glow[0] / 3)
@@ -321,4 +374,45 @@ describe('the film sky and far ground', () => {
     expect(out).toBeGreaterThan(0)
     expect(kept).toBeGreaterThan(0)
   })
+  it('the strike at ROUND2 is answered where its foot goes down: a hard flash for 2 frames, a flat white core with a ring and a ragged fan of thin rays, hidden by what stands in front of it', () => {
+    const own = BEYOND.bolt.at.find((s) => s.cue === 'ROUND2')!
+    const back = 'answer' in own ? own.answer : null
+    expect(back).not.toBeNull()
+    expect(back![2]).toBe(2)
+    expect(back![0]).toBeGreaterThan(BEYOND.land.flare * BEYOND.bolt.foot[0] * 10)
+    expect(back![1]).toBeGreaterThan(0)
+    expect(back![1]).toBeLessThan(1)
+    expect(BEYOND.bolt.at.filter((s) => 'answer' in s)).toHaveLength(1)
+    const [flat, core, ring, rays, thin, out, off] = BEYOND.bolt.struck
+    expect(out).toBeGreaterThan(0.2)
+    expect(out).toBeLessThan(0.6)
+    expect(off).toBeGreaterThan(0.1)
+    expect(off).toBeLessThan(0.5)
+    expect(flat).toBeGreaterThanOrEqual(3)
+    expect(core).toBeLessThan(ring)
+    expect(ring).toBeLessThan(0.5)
+    expect(rays).toBeGreaterThanOrEqual(7)
+    expect(thin).toBeLessThan(0.2)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).not.toMatch(/answerMat = flareStuff\(\)/)
+  })
+  it('the beam\'s far end lights the deck from behind: thick cloud darker before it, the side of each cloud that faces it lit, on from FIRE within a few frames and out after GONE; narrow round the far end\'s way, and the body of a thick cloud and the low scud keep none of the side light', () => {
+    const bl = BEYOND.blow
+    expect(bl.far[3]).toBeGreaterThan(0)
+    expect(bl.far[3]).toBeLessThan(1)
+    expect(bl.far[4]).toBeGreaterThan(0)
+    expect(bl.far[6]).toBeGreaterThan(0)
+    expect(bl.lit[0]).toBeLessThanOrEqual(6)
+    expect(bl.lit[1]).toBeGreaterThan(0)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/uFarK!\.value = blown \* smooth\(since \/ bl\.lit\[0\]\) \* \(1 - smooth\(\(f - CUE\.GONE\) \/ bl\.lit\[1\]\)\)/)
+    expect(src).toMatch(/float faces = uFarK \* smoothstep/)
+    expect(bl.far.length).toBe(10)
+    expect(bl.far[0]).toBeGreaterThanOrEqual(6)
+    expect(bl.far[8]).toBeGreaterThan(bl.far[7])
+    expect(bl.far[7]).toBeGreaterThanOrEqual(0)
+    expect(bl.far[9]).toBeLessThanOrEqual(0.2)
+    expect(src).toMatch(/\* c \* mix\(4\.0 \* \(1\.0 - c\), 1\.0, \$\{BEYOND\.blow\.far\[9\]\.toFixed\(2\)\}\) \* \(1\.0 - c2\) \* \(1\.0 - inside\)/)
+  })
+
 })
