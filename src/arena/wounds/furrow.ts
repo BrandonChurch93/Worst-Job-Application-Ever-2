@@ -32,6 +32,11 @@ export const FURROW = {
   // painted on the floor under the button (furrowUnder), as wide as the trough beside it. The lips do not close toward the button any more; only the depth does.
   // fill: a crater within this many px of the blast's line is laid flat by it (the Builder, 3:21 and 3:46 PM MT: the round disc with a ring above the button goes), `fillAfter` frames after the fire.
   fill: 310, fillAfter: 16,
+  // (The Builder, 4:44 PM MT: the plates rise as one wave just behind the head of the beam and fall behind it; from the low lens at 9864 to 9900 the ground must be seen torn open.)
+  // MEASURED: the beam's head crosses the cut past the button in 12 frames, 9852 to 9864, and is off the page from 9864. The ground cannot break that fast and be seen breaking:
+  // the floor is scored the frame the head passes, and tears open behind it at a front that runs along the cut at `front.speed` px a frame (the far wall at about 9891). The wave of plates
+  // rises at that front; `front.deep`: frames after the front in which the cut there reaches its full depth.
+  front: { speed: 22, deep: 14 },
   // rest: what the finishing beam throws breaks where it lands (the Builder, 4:44 PM MT: the ground round the cut a pale floor, not a grey heap): the largest piece left of it, px.
   rest: 20,
   // (The Builder, 2:56 and 3:46 PM MT: a bright torn lip that runs ahead of the beam's head; the lip glows white-blue at the head as it travels.) The floor tears open `lead` frames before the head's front is there;
@@ -75,7 +80,7 @@ export const FURROW = {
   // most of them small and a few large; they stay low enough to be lit by the beam.
   // (The Builder, 4:44 PM MT: fewer and larger, with thickness and a dark underside, three sizes, rising as one wave just behind the head of the beam and falling behind it. Not a cloud of splinters.)
   // sizes: the three sizes of plate, px; share: how many of ten are small, and small or middle.
-  wake: { each: 1, size: [8, 92], sizes: [[18, 26], [36, 50], [68, 96]], share: [0.45, 0.82], out: [50, 250], high: [60, 170], air: [0.5, 0.78], late: 3, skip: 0.22 },
+  wake: { each: 1, size: [8, 92], sizes: [[18, 26], [36, 50], [68, 96]], share: [0.45, 0.82], out: [50, 250], high: [60, 170], air: [0.4, 0.62], late: 3, skip: 0.22 },
   // Dust thrown out from the lips while the beam burns: one puff every `dustEvery` frames.
   // (The Builder, 2:09 PM MT: pale dust thrown up.) In front of the hands every other puff rises over the lip away from the lens, `plume` px over the floor, so that it stands pale over the beam.
   dustEvery: 3, dustSize: [60, 120], plume: [30, 230],
@@ -261,6 +266,18 @@ export function rimFree(px: number, py: number, born: number, half: number, high
 }
 
 // How far out the lip lies at step n on one side, as a share of the shoulder: a point where the cut begins and where it meets the button's round, wandering between.
+// The film frame the tearing front passes a step of the cut: the frame the head passes it before the button and where the cut opens past it; later along the far stretch, by the front's own speed.
+export function tornAt(s: Rut): number {
+  const far = furrowFar()
+  if (!far.length || s.d <= far[0]!.d) return s.born
+  return Math.max(s.born, Math.round(far[0]!.born + (s.d - far[0]!.d) / FURROW.front.speed))
+}
+// How far along the beam (px from the hands) the tearing front stands at a film frame.
+export function frontAt(frame: number): number {
+  const far = furrowFar()
+  if (!far.length || frame <= far[0]!.born) return Infinity
+  return far[0]!.d + (frame - far[0]!.born) * FURROW.front.speed
+}
 export const lipOf = (s: Rut | undefined, n: number, side: number): number => (s?.open ?? 0) * (1 + FURROW.wob * Math.sin(n * 0.83 + side * 1.7) * Math.sin(n * 0.29 + side) + 0.3 * FURROW.wob * Math.sin(n * 1.27 + side * 3))
 export const lipAt = (n: number, side: number): number => lipOf(furrow()[n], n, side)
 // The plates peeled up along both lips: each hinged on the floor outside the lip, its raised edge over the lip.
@@ -307,7 +324,7 @@ export function furrowPlates(): Wedge[] {
         // The raised edge must find free ground under the whole plate.
         if (!furrowFree(px, py, s.born, 8) || !furrowFree(s.x + ox * lip + PAGE.w / 2, PAGE.h / 2 - (s.y + oy * lip), s.born, 8)) break
         const slab = slabOf(px, py)
-        out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide, thick, tip, turn: 0.5 * (h(id, 7) - 0.5), shade: 0.7 + 0.3 * h(id, 8), slab, from: s.born + Math.round(span(P.late, h(id, 9))), life: [s.born, (beamEnd() - s.born) / 60 + FURROW.lipCool, 1, FURROW.lipKept], seed: 900 + id })
+        out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide, thick, tip, turn: 0.5 * (h(id, 7) - 0.5), shade: 0.7 + 0.3 * h(id, 8), slab, from: tornAt(s) + Math.round(span(P.late, h(id, 9))), life: [s.born, (beamEnd() - s.born) / 60 + FURROW.lipCool, 1, FURROW.lipKept], seed: 900 + id })
         break
       }
     }
@@ -387,7 +404,9 @@ export function furrowWake(): Lump[] {
         const id = 5000 + i * 2 + (side > 0 ? 1 : 0) + e * 4000
         if (h(id, 90) < W.skip || s.open < 0.6) continue
         const lip = s.half * FURROW.shoulder * lipAt(i, side)
-        const l = thrown(id, { x: s.x + side * s.nx * lip, y: s.y + side * s.ny * lip }, s, side, s.born + Math.round(W.late * h(id, 91)), span(W.sizes[h(id, 92) < W.share[0] ? 0 : h(id, 92) < W.share[1] ? 1 : 2]!, h(id, 98)), s.half * (FURROW.shoulder - 1) + span(W.out, h(id, 93) ** 1.5), span(W.high, h(id, 94)), span(W.air, h(id, 95)), 0.2 + 0.12 * h(id, 96), 0.45 + 0.55 * h(id, 97), false)
+        // (The Builder, 5:16 PM MT: the largest nearest the cut.) Its size, 0 small to 2 large: the large come to rest by the lip, the small are thrown farthest.
+        const cls = h(id, 92) < W.share[0] ? 0 : h(id, 92) < W.share[1] ? 1 : 2
+        const l = thrown(id, { x: s.x + side * s.nx * lip, y: s.y + side * s.ny * lip }, s, side, tornAt(s) + Math.round(W.late * h(id, 91)), span(W.sizes[cls]!, h(id, 98)), s.half * (FURROW.shoulder - 1) + span(W.out, cls === 2 ? 0.28 * h(id, 93) : cls === 1 ? 0.22 + 0.4 * h(id, 93) : 0.5 + 0.5 * h(id, 93)), span(W.high, h(id, 94)), span(W.air, h(id, 95)), 0.2 + 0.12 * h(id, 96), 0.45 + 0.55 * h(id, 97), false)
         if (l) out.push({ ...l, streak: 1.6, plate: true })
       }
     }
@@ -403,7 +422,7 @@ export function furrowChunks(): Lump[] {
   const end = beamEnd()
   let f = CUE.FIRE + FURROW.bow.frames, j = 0
   while (f <= end) {
-    const far = furrowFar().filter((s) => s.born <= f && s.open > 0.6)
+    const far = furrowFar().filter((s) => tornAt(s) <= f && s.open > 0.6)
     // (The share `near` of them from the stretch in front of the hands, where the film's low lens looks: there to the side away from the lens and on along the beam.)
     const close = h(j, 59) < C.near ? furrowHands().filter((s) => s.born <= f && s.open > 0.6) : []
     const cut = close.length ? close : far
