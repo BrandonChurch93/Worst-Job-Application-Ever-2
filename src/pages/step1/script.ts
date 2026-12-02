@@ -222,15 +222,16 @@ const glide = (t: number): number => {
   return u * u * u * (u * (u * 6 - 15) + 10)
 }
 // The lens of the one-field step 1. `jolts` are the seconds of the unit at which the picture is thrown, each with its px.
-// The hit throws the lens in (the critic's thought, the Builder's yes of December 2, 1:42 PM MT; the camera helper's curve): from film frame `on`, the frame the blast reaches him, the picture grows by `by` over `in` frames as 1 - (1 - u)^3,
+// The hit throws the lens in (the critic's thought, the Builder's yes of December 2, 1:42 PM MT): after film frame `on`, the frame the blast reaches him, the picture grows by `by`; `push` is the share of it on each frame that follows, so the whole push is done in two frames and the page jumps once, with him thrown, and is still at once
+// (a draft: the Builder's yes of December 2, 4:46 PM MT on the critic's reading of every frame. It stood as the camera helper's curve, 1 - (1 - u)^3 over seven frames, which is back with one revert. No softer than 0.5 and 0.9: the critic). It
 // is held while he types on, and goes back over `over` frames from film frame `out`, with the slab. The page's lower edge stays where it is, so the deck is never cut; the header moves up under the frame's upper edge by 42 px of the page at the most, and its balls begin 64 px under it.
 // It goes by the whole film frame and not by the sample: every sample of a frame has the frame's own lens, so frame 1672 itself is as it stood. Film only: this lens is the film's (`soloCamera`), and the live site has no such frame.
-export const HIT_LENS = { on: 1672, in: 7, by: 0.04, out: 1920, over: 14 }
+export const HIT_LENS = { on: 1672, push: [0.7, 1] as number[], by: 0.04, out: 1920, over: 14 }
 export const hitLens = (time: number): number => {
   const frame = 1140 + Math.floor(time * 60 + 1e-6)
-  const u = Math.min(1, Math.max(0, (frame - HIT_LENS.on) / HIT_LENS.in))
+  const u = frame <= HIT_LENS.on ? 0 : (HIT_LENS.push[frame - HIT_LENS.on - 1] ?? 1)
   const v = Math.min(1, Math.max(0, (frame - HIT_LENS.out) / HIT_LENS.over))
-  return 1 + HIT_LENS.by * (1 - (1 - u) ** 3) * (1 - v) ** 3
+  return 1 + HIT_LENS.by * u * (1 - v) ** 3
 }
 export function soloCamera(time: number, jolts: [number, number][] = []): CameraPose {
   // The lens stays straight above the page, as in the approved picture of step 1; all it does is come in a little on the hit and take the jolts of the scene.

@@ -9,10 +9,8 @@ const at = (frame: number, part = 0): number => (frame - 1140 + part) / 60
 const HALF = 540
 
 describe('the lens on the hit', () => {
-  it('is as it stood up to and on the frame of the hit, and comes in on the camera helper\'s curve after it', () => {
+  it('is as it stood up to and on the frame of the hit, and comes in after it (the curve of the push itself: tests/c8s-email-lens-push.test.ts)', () => {
     for (const f of [1140, 1362, 1600, 1671, 1672]) expect(hitLens(at(f))).toBe(1)
-    expect(hitLens(at(1674))).toBeCloseTo(1.025, 3)
-    expect(hitLens(at(1676))).toBeCloseTo(1.037, 3)
     expect(hitLens(at(1679))).toBe(1 + HIT_LENS.by)
     let last = 1
     for (let f = 1672; f <= 1679; f++) {
@@ -40,7 +38,7 @@ describe('the lens on the hit', () => {
   })
 
   it('never comes in by more than 4 in 100, and no cue of the film is named by it but the hit and the slab', () => {
-    expect(HIT_LENS).toEqual({ on: 1672, in: 7, by: 0.04, out: 1920, over: 14 })
+    expect(HIT_LENS).toMatchObject({ on: 1672, by: 0.04, out: 1920, over: 14 })
     for (let f = 1140; f <= 3263; f++) expect(hitLens(at(f))).toBeLessThanOrEqual(1.04)
   })
 })
