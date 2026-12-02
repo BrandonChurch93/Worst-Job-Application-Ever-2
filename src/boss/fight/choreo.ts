@@ -347,9 +347,11 @@ function make(): Key[] {
   // BLOCK: the plate holds. The follow-through: his own weight comes in behind the fist and the arm folds (five frames after); then he pushes off it,
   // backward and up, turning over once; the foreleg spears the slab he stood over (43.4) and he is above it.
   put(A.shield + 5, 'airR', S1[0] + 16, S1[1], S1[2] - 2, 1, 'out', { lean: -0.74, hands: [[-26, 24, 4], [60, 42, 12]], feet: [[-44, 16], [-24, 8]], bend: [[0, -1], [-0.4, -1]], stretch: 1 })
-  put(A.shield + 10, 'tuck', S1[0] - 34, S1[1], S1[2] + 62, 1, 'out', {}, 0.3)
-  put(A.spear, 'tuck', S1[0] - 78, S1[1] + 6, S1[2] + 128, 1, 'line', {}, 0.85)
-  put(A.spear + 8, 'kneeWind', S1[0] - 70, S1[1] + 14, S1[2] + 132, 1, 'out', {}, 1); unwind(-1)
+  // He turns over at ONE even speed from the push-off to the knee's wind-up (about 13 degrees a frame): a turn that snaps is drawn double by the film's shutter
+  // (seen on the strip of 9033 to 9047: 51 degrees in the one frame after 9044).
+  put(A.shield + 10, 'tuck', S1[0] - 34, S1[1], S1[2] + 62, 1, 'line', {}, 0.187)
+  put(A.spear, 'tuck', S1[0] - 78, S1[1] + 6, S1[2] + 128, 1, 'line', {}, 0.861)
+  put(A.spear + 8, 'kneeWind', S1[0] - 70, S1[1] + 14, S1[2] + 132, 1, 'line', {}, 1); unwind(-1)
   // 44.1: he comes down with a knee into the joint of the planted leg. Where that joint is on the page is said to the boss helper (the call's `at`).
   // MEASURED by the boss helper (December 2, 03:51Z): with the boss at (960, 548), nose west, standing, the south foreleg's knee is at (794, 706), 163 px up.
   const JOINT: V3 = [794, 706, 163]
