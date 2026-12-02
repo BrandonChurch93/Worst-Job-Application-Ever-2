@@ -7,7 +7,7 @@ import { PAPER, PAPER_LINES, PAPER_TITLE, SLOT } from '../layout'
 import { TUG } from '../script'
 import { DRAWN, GRID, MARGIN, sheetAt, solveSheet, type Sheet, type SheetIn } from './paperSolve'
 import { INK, STOCK, stock } from './paperStock'
-import { M, machineCrest } from './machineShape'
+import { M, machineCrest, standOf } from './machineShape'
 import { UNIT, crest, openOf, riseOf } from './shredderShape'
 
 const TITLE_KEY = 'copy:step1.resume.paperTitle'
@@ -137,7 +137,7 @@ const smooth = (t: number): number => {
 export function sheetIn(s: Shape, ctx: RealContext): SheetIn {
   const machine = ctx.byId.get('shredder-machine')
   const jaw = machine ?? ctx.byId.get('shredder-jaw-1')
-  const rise = jaw ? riseOf(openOf(jaw)) : 0
+  const rise = machine ? standOf(openOf(machine)).rise : jaw ? riseOf(openOf(jaw)) : 0
   const c = machine ? machineCrest(rise) : crest(rise)
   const q: SheetIn = {
     w: PAPER.w, l: PAPER.h, x: s.x, y: s.y, bw: s.w, bh: s.h, rot: s.rot ?? 0, z: s.z0,

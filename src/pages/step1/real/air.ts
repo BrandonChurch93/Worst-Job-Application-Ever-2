@@ -5,9 +5,9 @@ import type { Shape } from '../../../stage/types'
 import { M } from './machineShape'
 
 // The pull of the film's machine made visible, in page pixels about the nip: x east, y north, z up.
-// Streaks of air lie low on the page and run into the mouth: soft, see through, thin at both ends, and gone `clear` px before the plate, so that none lies on the machine or on the arrow, which rides over them. Dust on the page slides to the mouth by `pull`, the share of the way the machine has drawn the arrow in, smeared along its way by how fast that grows, and is gone before the plate as the streaks are. Scraps of the sheet, thrown from the mouth as the sheet's end whips in, slide back with it and rise over the plate into the cutters. While the arrow is in the cutters, chips of its enamel fly from the nip and fall back in.
+// Streaks of air lie low on the page and run into the mouth: soft, see through, thin at both ends, gone `clear` px before the plate and `keep` px from the arrow's length, which is `body` px to each side, so that none lies on the machine or runs into the arrow. A scratch is a dark line on the page, `scratchWide` px wide and thin at its ends. Dust on the page slides to the mouth by `pull`, the share of the way the machine has drawn the arrow in, smeared along its way by how fast that grows, and is gone before the plate as the streaks are. Scraps of the sheet, thrown from the mouth as the sheet's end whips in, slide back with it and rise over the plate into the cutters. While the arrow is in the cutters, chips of its enamel fly from the nip and fall back in.
 export const AIR = {
-  streaks: 60, every: 0.022, life: 0.3, far: [300, 240, 350], long: [170, 120, 210], wide: 6, rows: 12, swirl: 0.45, clear: 30, most: 0.95, z: 0.5,
+  streaks: 60, every: 0.022, life: 0.3, far: [300, 240, 350], long: [170, 120, 210], wide: 6, rows: 12, swirl: 0.45, clear: 30, most: 0.95, z: 0.5, body: 22, keep: 8, keepSoft: 8, scratches: 4, scratchWide: 1.7, scratchMost: 0.5, scratchColour: [0.2, 0.17, 0.15] as [number, number, number],
   dust: 90, dustIn: 0.1, dustFar: [70, 300] as [number, number], dustR: [1.2, 3.2] as [number, number], dustMost: 0.5, smear: 2.2, lift: 46, fan: 8,
   bits: 26, burst: 0.22, bitFar: [14, 120] as [number, number], bitSize: [2.6, 5.2] as [number, number], hold: 0.12,
   chips: 44, chipLife: [0.2, 0.36] as [number, number], chipFar: [16, 58] as [number, number], chipSize: [1.5, 3] as [number, number], chipHigh: 30, half: 17,
@@ -32,7 +32,8 @@ function plateAt(angle: number): number {
 
 const STREAK_V = (AIR.rows + 1) * 3
 const DUST_V = AIR.fan + 1
-const SOFT_V = AIR.streaks * STREAK_V + AIR.dust * DUST_V
+const SCRATCH_0 = AIR.streaks * STREAK_V + AIR.dust * DUST_V
+const SOFT_V = SCRATCH_0 + AIR.scratches * STREAK_V
 const HARD_Q = (AIR.bits + AIR.chips) * 2
 
 export function makeAir(): THREE.Group {
@@ -52,6 +53,14 @@ export function makeAir(): THREE.Group {
   for (let i = 0; i < AIR.dust; i++) {
     const base = AIR.streaks * STREAK_V + i * DUST_V
     for (let k = 0; k < AIR.fan; k++) idx.push(base, base + 1 + k, base + 1 + ((k + 1) % AIR.fan))
+  }
+  for (let i = 0; i < AIR.scratches; i++) {
+    const base = SCRATCH_0 + i * STREAK_V
+    for (let j = 0; j < AIR.rows; j++) {
+      const a = base + j * 3
+      const b = a + 3
+      idx.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2)
+    }
   }
   softG.setIndex(idx)
   const soft = new THREE.Mesh(softG, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }))
@@ -73,10 +82,21 @@ export function makeAir(): THREE.Group {
   return group
 }
 
-// v: the nip's place on the page, the seconds since the pull began, the second it ends, the share of the way the arrow has been drawn in, the seed, the seconds since the arrow's tail met the cutters (less than 0 before), the seconds it takes to go through, and how fast that share grows, a second.
+// v: the nip's place on the page, the seconds since the pull began, the second it ends, the share of the way the arrow has been drawn in, the seed, the seconds since the arrow's tail met the cutters (less than 0 before), the seconds it takes to go through, and how fast that share grows, a second; then where the arrow's tip is from the nip while it is on the page (9999 when it is not), how long it lies toward the nip, how far apart two scratches of one hold are, and for each hold where its scratches start and end, from the nip, and how dark they are.
 export function poseAir(o: THREE.Object3D, s: Shape): void {
   const air = o.userData.air as Air
   const [cx, cy, t, end, pull, seed, fed, through, rate] = (s.v ?? []) as [number, number, number, number, number, number, number, number, number]
+  const v = s.v ?? []
+  const tipX = v[9] ?? 9999
+  const tipY = v[10] ?? 9999
+  const reach = Math.hypot(tipX, tipY) || 1
+  const lies = Math.min(reach, v[11] ?? 0)
+  // How far a point on the page is from the arrow's length.
+  const off = (x: number, y: number): number => {
+    if (tipX > 9000) return 9999
+    const k = Math.min(lies, Math.max(0, ((x - tipX) * -tipX + (y - tipY) * -tipY) / reach))
+    return Math.hypot(x - tipX + (tipX / reach) * k, y - tipY + (tipY / reach) * k)
+  }
   o.position.set(cx - 960, 540 - cy, 0)
   const pos = air.soft.geometry.getAttribute('position') as THREE.BufferAttribute
   const col = air.soft.geometry.getAttribute('color') as THREE.BufferAttribute
@@ -106,7 +126,7 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
       const half = (AIR.wide / 2) * Math.sin(Math.PI * u) ** 0.5 * (0.7 + 0.6 * h(6))
       const nx = -Math.sin(at)
       const ny = Math.cos(at)
-      const alpha = most * Math.sin(Math.PI * u) ** 1.3 * smooth((r - plate - 2) / AIR.clear)
+      const alpha = most * Math.sin(Math.PI * u) ** 1.3 * smooth((r - plate - 2) / AIR.clear) * smooth((off(x, y) - AIR.body - AIR.keep) / AIR.keepSoft)
       for (let k = 0; k < 3; k++) {
         const side = k - 1
         const p = (base + j * 3 + k) * 3
@@ -146,6 +166,33 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
       const ey = Math.sin(w) * size
       a.set([x + tx * ex - ty * ey, y + ty * ex + tx * ey, z], (base + 1 + k) * 3)
       c.set([AIR.dustColour[0], AIR.dustColour[1], AIR.dustColour[2], 0], (base + 1 + k) * 4)
+    }
+  }
+  for (let i = 0; i < AIR.scratches; i++) {
+    const base = SCRATCH_0 + i * STREAK_V
+    const hold = 13 + Math.floor(i / 2) * 5
+    const side = (i % 2 ? 0.5 : -0.5) * (v[12] ?? 0)
+    const x0 = v[hold] ?? 0
+    const y0 = v[hold + 1] ?? 0
+    const dx = (v[hold + 2] ?? 0) - x0
+    const dy = (v[hold + 3] ?? 0) - y0
+    const long = Math.hypot(dx, dy)
+    const nx = long > 0 ? -dy / long : 0
+    const ny = long > 0 ? dx / long : 0
+    const dark = long > 0.5 ? AIR.scratchMost * (v[hold + 4] ?? 0) : 0
+    const from = i % 2 ? 0.12 : 0
+    const to = i % 2 ? 1 : 0.84
+    for (let j = 0; j <= AIR.rows; j++) {
+      const u = lerp(from, to, j / AIR.rows)
+      const half = (AIR.scratchWide / 2) * Math.sin(Math.PI * (j / AIR.rows)) ** 0.4
+      for (let k = 0; k < 3; k++) {
+        const edge = k - 1
+        const p = (base + j * 3 + k) * 3
+        a[p] = x0 + dx * u + nx * (side + half * edge)
+        a[p + 1] = y0 + dy * u + ny * (side + half * edge)
+        a[p + 2] = AIR.z - 0.3
+        c.set([AIR.scratchColour[0], AIR.scratchColour[1], AIR.scratchColour[2], edge === 0 ? dark : 0], (base + j * 3 + k) * 4)
+      }
     }
   }
   pos.needsUpdate = true

@@ -5,9 +5,9 @@ import { materials } from '../../../shell/materials'
 import { circle, plateProfile, profile, roundedRect, sweep } from '../../../shell/solids'
 import type { Shape } from '../../../stage/types'
 import { FILM_SLOT } from '../resume/layout'
-import { LOOK, M } from './machineShape'
+import { LOOK, M, standOf } from './machineShape'
 import { block, brushed, merge, rod, screws, shade, sheetMetal, steel } from './shredder'
-import { openOf, riseOf } from './shredderShape'
+import { openOf } from './shredderShape'
 
 const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
 
@@ -44,6 +44,10 @@ function edge(): THREE.MeshPhysicalMaterial {
 
 interface Machine {
   lift: THREE.Group
+  plate: THREE.Mesh
+  foot: THREE.Mesh
+  body: THREE.Group
+  veil: THREE.Mesh
   north: THREE.Group
   south: THREE.Group
   geometries: THREE.BufferGeometry[]
@@ -204,8 +208,8 @@ export function makeMachine(): THREE.Group {
   const east = M.half + c.east / 2
 
   // The plate it stands on, and the dark line a thing lying on the page has round its foot.
-  add(lift, at(sweep(roundedRect(b.east - b.west, b.north - b.south, b.r, 8), plateProfile(b.thick, 0.8)), (b.east + b.west) / 2, (b.north + b.south) / 2), brushed(), true)
-  add(lift, plain(at(sweep(roundedRect(b.east - b.west + 0.9, b.north - b.south + 0.9, b.r + 0.45, 8), plateProfile(0.16, 0.01, 0.03)), (b.east + b.west) / 2, (b.north + b.south) / 2)), shade(), false)
+  const plate = add(lift, at(sweep(roundedRect(b.east - b.west, b.north - b.south, b.r, 8), plateProfile(b.thick, 0.8)), (b.east + b.west) / 2, (b.north + b.south) / 2), brushed(), true)
+  const foot = add(lift, plain(at(sweep(roundedRect(b.east - b.west + 0.9, b.north - b.south + 0.9, b.r + 0.45, 8), plateProfile(0.16, 0.01, 0.03)), (b.east + b.west) / 2, (b.north + b.south) / 2)), shade(), false)
 
   // The two cheeks that carry the shafts, the wider one the motor's. Their grain is drawn finer than the page's own, as a small moulded part's is.
   const cheeks = merge([
@@ -282,7 +286,16 @@ export function makeMachine(): THREE.Group {
     }
   }
   lift.add(north, southRoll)
-  const rig: Machine = { lift, north, south: southRoll, geometries }
+  // All that stands on the plate is one body, which lies flat on it and stands up; and the dark it is in while it is down the shaft.
+  const stood = new THREE.Group()
+  for (const part of [...lift.children]) if (part !== plate && part !== foot) stood.add(part)
+  lift.add(stood)
+  const dark = plain(at(sweep(roundedRect(b.east - b.west + 0.9, b.north - b.south + 0.9, b.r + 0.45, 8), plateProfile(M.top + 4.1, 0.01, M.top + 4)), (b.east + b.west) / 2, (b.north + b.south) / 2))
+  geometries.push(dark)
+  const veil = new THREE.Mesh(dark, new THREE.MeshBasicMaterial({ color: srgb(0x15161a), transparent: true, opacity: 0, depthWrite: false }))
+  veil.renderOrder = 4
+  lift.add(veil)
+  const rig: Machine = { lift, plate, foot, body: stood, veil, north, south: southRoll, geometries }
   root.userData.machine = rig
   return root
 }
@@ -291,9 +304,17 @@ export function poseMachine(o: THREE.Object3D, s: Shape, ctx: RealContext): void
   const rig = o.userData.machine as Machine
   o.position.set(FILM_SLOT.cx - 960, 540 - FILM_SLOT.cy, 0)
   o.rotation.set(0, 0, 0)
-  const rise = riseOf(openOf(s))
-  rig.lift.position.z = -(M.top + 6) * (1 - rise)
-  rig.lift.visible = rise > 0
+  const stand = standOf(openOf(s))
+  rig.lift.visible = stand.seam > 0
+  rig.foot.scale.set(Math.max(0.001, stand.seam), Math.max(1.6 / (M.base.north - M.base.south), stand.gape), 1)
+  rig.plate.visible = stand.fold > 0
+  rig.plate.scale.set(1, Math.max(0.001, stand.fold), 1)
+  rig.body.visible = stand.fold > 0
+  rig.body.scale.set(stand.size, stand.size * Math.max(0.001, stand.fold), stand.rise)
+  rig.body.position.z = M.base.thick * (1 - stand.rise)
+  rig.veil.visible = stand.fold > 0 && stand.dark > 0.004
+  rig.veil.scale.set(1, Math.max(0.001, stand.fold), 1)
+  ;(rig.veil.material as THREE.MeshBasicMaterial).opacity = stand.dark
   const turn = s.v && s.v.length > 1 ? s.v[1]! : ctx.time * 9
   rig.north.rotation.x = turn
   rig.south.rotation.x = -turn

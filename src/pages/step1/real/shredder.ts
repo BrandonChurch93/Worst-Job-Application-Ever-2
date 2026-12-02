@@ -9,7 +9,7 @@ import { FILM_SLOT, PAPER, SLOT } from '../layout'
 import { INK, stock } from './paperStock'
 import { dropMachine, makeMachine, poseMachine } from './machine'
 import { dropAir, isAir, makeAir, poseAir } from './air'
-import { LOOK, M } from './machineShape'
+import { LOOK, M, standOf } from './machineShape'
 import { dropTwin, isArrow, isShreds, makeTwin, poseTwin } from './shreds'
 import { CASSETTE as C, GAP, HOOD, K, RAISE, TRAVEL, UNIT, chuteAngle, chuteOf, chuteReach, gapLeft, hoodUnder, housingY, openOf, panelsOf, riseOf, shutOf, smooth } from './shredderShape'
 
@@ -515,8 +515,11 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
   const rig = o.userData.strips as Strips
   const machine = ctx.byId.get('shredder-machine')
   const film = machine !== undefined
-  // The film's strips lie in the machine's tray, so they go down into the page with it.
-  o.position.set(0, 0, machine ? -(M.top + 6) * (1 - riseOf(openOf(machine))) : 0)
+  // The film's strips lie in the machine's tray, so they fold into the page with its plate.
+  const fold = machine ? Math.max(0.001, standOf(openOf(machine)).fold) : 1
+  o.position.set(0, (540 - FILM_SLOT.cy) * (1 - fold), 0)
+  o.scale.set(1, fold, 1)
+  o.visible = fold > 0.001
   o.rotation.set(0, 0, 0)
   const list = ctx.list.filter(isStrip).slice(0, MAX)
   const was = list.map((s) => `${s.id}:${s.x.toFixed(2)}:${s.y.toFixed(2)}:${s.h.toFixed(2)}:${s.z0.toFixed(2)}:${(s.rot ?? 0).toFixed(3)}:${s.tone}:${s.v ? s.v.map((n) => n.toFixed(3)).join('/') : ''}`).join(';')
