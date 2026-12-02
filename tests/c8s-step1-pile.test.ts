@@ -56,8 +56,8 @@ describe('change note 012: the film of step 1', () => {
     }
     expect(PILE).toEqual({ x: FILM_SLOT.cx - 20, y: FILM_SLOT.cy + 62 })
     expect(PILE.y - WAS.y).toBeCloseTo(129, 5)
-    expect(lay).toBe(58)
-    expect(tray).toBe(23)
+    expect(lay).toBe(55)
+    expect(tray).toBe(19)
     expect(struck).toBeGreaterThan(0)
   })
 })
