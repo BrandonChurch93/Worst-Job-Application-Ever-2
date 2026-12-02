@@ -190,8 +190,8 @@ const tugFrame = (): { x: number; y: number; w: number; h: number } => {
   const f = FILM.FRAME
   return { x: Math.min(TUG_EDGE - f.w, f.mid - f.w / 2), y: f.top, w: f.w, h: (f.w * 9) / 16 }
 }
-// It starts in as the wind starts and stands before the bite; `key` is the second of the kit's still and is not moved. It starts out when the arrow is whole again.
-export const CAMERA = { in: [21.38, 22.3] as [number, number], key: 24.125, out: [29.14, 29.74] as [number, number] }
+// It starts in as the wind starts and stands before the bite; `key` is the second of the kit's still and is not moved. It starts out when the arrow is whole again and is home before the message shows.
+export const CAMERA = { in: [21.38, 22.3] as [number, number], key: 24.125, out: [29.13, 29.43] as [number, number] }
 const glide = (t: number): number => {
   const u = Math.min(1, Math.max(0, t))
   return u * u * u * (u * (u * 6 - 15) + 10)
