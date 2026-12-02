@@ -8,6 +8,8 @@ import { bossPlaceAt } from '../../boss/film/act'
 import { filmLens } from '../../boss/film/shots'
 import { hash01 } from '../../core/random'
 import { KEEP, LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../clear'
+import { played } from './pairs'
+import { walkKeptOff } from './walk'
 import { SIZE } from '../../boss/look1/pose'
 import { PAGE } from '../layout'
 import type { Puff } from './stuff'
@@ -291,6 +293,9 @@ export function thinnedAt(x: number, y: number, seed: number): number {
 export function clearedAt(x: number, y: number, half: number): number {
   const px = x + PAGE.w / 2, py = PAGE.h / 2 - y
   if (Math.hypot(px - KEEP.button.x, py - KEEP.button.y) < KEEP.clear + half) return CUE.FALL
+  // (The Builder, 5:46 AM MT, December 2: with the fight's film-only length on, the three places kept for the walk as well (walk.ts): what a longer fight leaves lying on his
+  // path, by the button's box or by the letters is gone with the boss's fall, like what lies in the button's round. With the length off nothing is asked of them here.)
+  if (played() && walkKeptOff(px, py) < half) return CUE.FALL
   return onLane(px, py, half) ? CUE.FALL : Infinity
 }
 // The ground he walks and kneels on (the Builder, 2:56 and 3:08 PM MT; the boss helper for the fall's crater: no standing rim, no hollow inside the arena's clear round of the kneel spot from the fire on).
