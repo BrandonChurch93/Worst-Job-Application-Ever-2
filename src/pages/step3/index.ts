@@ -30,6 +30,7 @@ import { SPREAD, aimStep, shutWait, spreadFrom } from './shutter'
 import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
 import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, STREET_RUN, THROUGH } from './routes'
 import { BURST, burstId } from '../../table/burst'
+import { THROW } from '../../table/once'
 import { CROWD_WEIGHT } from '../../table/crowd'
 import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
 import { frameLag, RATTLE, ringShape, seenAt, showOn, steelTrail, trailShape } from './show'
@@ -1715,7 +1716,7 @@ export function makePage(): PageLogic {
         out.push({ id: 'fx.hero', part: 'table-lights', kind: 'box', x: px(paid || off ? lies.x : b0.x), y: px(paid || off ? lies.y : b0.y), w: 0, h: 0, z0: mid, z1: mid, tone: 'light', v: [from[0] + 960, 540 - from[1], from[2], machine().frenzy > 0 && !(s.mode === 'film' && s.saved) ? 1 : 0, paid || off || (s.still && s.still[3] === 0) || b0.mode === 'tow' ? 0 : Math.hypot(b0.vx, b0.vy), s.mode === 'film' ? (1 - glassMost()) / (1 - SAVE_HOLD.glass) : 0, ...(s.mode === 'film' ? [1] : [])] })
         if (s.mode === 'film') holdBall(firsts, s.time + STEP, out[out.length - 1]!)
       }
-      const once = s.mode === 'film' && hits.some((h) => h.v![2] === BURST.loot && h.v![0]! < BURST.seconds) ? firstShape(firsts, s.time + STEP, frameLag(s.time)) : null
+      const once = s.mode === 'film' && hits.some((h) => h.v![2] === BURST.loot && h.v![0]! < THROW.life[1]!) ? firstShape(firsts, s.time + STEP, frameLag(s.time)) : null
       if (once) out.push(once)
       if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
       const counts = (s as Rolled).over

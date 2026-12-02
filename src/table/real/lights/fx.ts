@@ -3,19 +3,19 @@ import type { RealContext } from '../../../real/types'
 import { studio } from '../../../post/studio'
 import type { Shape } from '../../../stage/types'
 import { zoneAt } from '../../draw'
-import { BALL } from '../../layout'
+import { BALL, MID, TIER_Y } from '../../layout'
 import { BURST, LAMP, shardLife } from '../../burst'
 import { SPARK } from '../../spark'
 import { HEAT } from '../../show'
 import { lit } from '../light'
-import { local, type Zone } from '../zone'
+import { local, localBalls, type Zone } from '../zone'
 import { buildShow, poseShow, raised, SHOW, type Show } from './show'
 import { fade, FILM_HALO, wear } from './band'
 import { floorRing, SOFT, softened, youngest } from './soft'
 import { posePinfx } from './pinfx'
 import { buildShell, poseShell, type Shell } from './shell'
 import { firstAt, onceAt, pxAt } from './once'
-import { ONCE } from '../../once'
+import { ONCE, THROW } from '../../once'
 
 // What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper), its serial and its heat (0 to 1, how many strikes fell just before it).
 // The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a thin band of light of radius `rim`, `rimBand` across, in a soft halo that is `haloLevel` of the band's light at the band's sides and falls to nothing at the two radii of `halo`, drawn in `haloSteps` steps each way, with `rimRound` sides. Band and halo stand upright at the ball's middle, facing the camera; a point of them that would lie lower than `SHOW.foot` balls over the ball's foot is moved toward the camera's eye until it lies that high (`raised`), so the floor under the ball does not cut them and a thing in front of the ball hides them; the middle `rimSharp` of the band's width tells the lens its distance, written after the band is drawn so it does not cut the band. The fifth number of the shape's `v` is the ball's speed in balls a second: the thin band loses its light evenly as the ball gains speed and is one with its halo from `rimFast` on, so a fast ball wears the halo alone and the thin line shows on a slow or a standing ball. A coin shrinks to nothing as its rim nears the ball's middle as the camera sees it, from whole at the second number of `coinOff`, in balls, to gone at the first; a coin behind that middle grows back, from gone at the first number of `coinBehind`, in balls, to whole at the second.
@@ -193,6 +193,7 @@ const eye = new THREE.Vector3()
 const hero = new THREE.Vector3()
 const eyeFirst = new THREE.Vector3()
 const heroFirst = new THREE.Vector3()
+const aim = new THREE.Vector3()
 const ray = new THREE.Vector3()
 const off = new THREE.Vector3()
 const UP = new THREE.Vector3(0, 0, 1)
@@ -228,8 +229,8 @@ export function veilAt(p: THREE.Vector3, r: number, from: THREE.Vector3, ball: T
   return FX.veilLow + (1 - FX.veilLow) * u * u * (3 - 2 * u)
 }
 
-// How much of a thing of the radius `r` is drawn beside the ball with the arrow, 0 to 1: nothing in front of it or inside it within the first number of `coinOff` balls of its middle as the camera sees it, all of it from the second number on or far enough behind.
-export function overBall(p: THREE.Vector3, r: number, from: THREE.Vector3, ball: THREE.Vector3): number {
+// How much of a thing of the radius `r` is drawn beside the ball with the arrow, 0 to 1: nothing in front of it or inside it within the first number of `coinOff` balls of its middle as the camera sees it, all of it from the second number on or far enough behind; without `deep` a thing behind it is not drawn either, so none is seen through its glass.
+export function overBall(p: THREE.Vector3, r: number, from: THREE.Vector3, ball: THREE.Vector3, deep = true): number {
   ray.copy(p).sub(from)
   const far = ray.length()
   if (far < 1e-6) return 0
@@ -239,7 +240,7 @@ export function overBall(p: THREE.Vector3, r: number, from: THREE.Vector3, ball:
   const gap = (off.copy(from).addScaledVector(ray, along).sub(ball).length() - (r * along) / far) / BALL
   const side = Math.max(0, Math.min(1, (gap - FX.coinOff[0]!) / (FX.coinOff[1]! - FX.coinOff[0]!)))
   const behind = Math.max(0, Math.min(1, ((far - along) / BALL - FX.coinBehind[0]!) / (FX.coinBehind[1]! - FX.coinBehind[0]!)))
-  return Math.max(side, behind)
+  return deep ? Math.max(side, behind) : side
 }
 
 // Where a thrown thing is after `t` seconds: out along the floor, up, and down again with one bounce, in balls. The last number is 1 once it lies still.
@@ -309,6 +310,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
   const struck = strikesIn(ctx, z)
   const alive = struck.filter((s) => s.v![0]! < FX.ringSeconds)
   const ringed = youngest(alive.map((s) => s.v![0]!), alive.map((s) => s.v![3]!))
+  const thinned = lag !== null && struck.every((s) => Math.round(s.v![2]!) !== BURST.loot || Math.max(0, s.v![0]! - lag) > THROW.ray[2]!)
   for (const s of struck) {
     const age = s.v![0]!
     const old = lag === null ? age : Math.max(0, age - lag)
@@ -403,9 +405,9 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
         f.coins.setMatrixAt(coins++, at.compose(place, turn, size.set(k, k, k)))
       }
     }
-    if (burst && old < BURST.seconds) {
+    if (burst && old < (lag === null ? BURST.seconds : THROW.life[1]!)) {
       bursts.push([age, serial, p[0], p[1], p[2], old])
-      for (let i = 0; i < BURST.shards && sparks < f.sparks.instanceMatrix.count; i++) {
+      for (let i = 0; i < (thinned ? THROW.ray[1]! : BURST.shards) && sparks < f.sparks.instanceMatrix.count; i++) {
         const life = shardLife(chance(serial, i + 680))
         if (old >= life) continue
         const fade = Math.min(1, (life - old) / BURST.fade) * BURST.dim
@@ -418,7 +420,9 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
         place.set(p[0] + Math.cos(way) * q[0] * BALL, p[1] + Math.sin(way) * q[0] * BALL, p[2] + (q[1] + BURST.wide) * BALL)
         axis.set(Math.cos(way) * (next[0] - q[0]), Math.sin(way) * (next[0] - q[0]), next[1] - q[1])
         if (axis.lengthSq() > 0) turn.setFromUnitVectors(along, axis.normalize())
-        size.set(BURST.long * BALL * (BURST.short + (1 - BURST.short) * chance(serial, i + 640)), BURST.wide * BALL, BURST.wide * BALL)
+        const long = BURST.long * BALL * (BURST.short + (1 - BURST.short) * chance(serial, i + 640))
+        const most = thinned ? THROW.ray[0]! / 2 / Math.max(pxAt(ctx, z, place), 1e-6) : long
+        size.set(Math.min(long, most), BURST.wide * BALL, BURST.wide * BALL)
         f.sparks.setMatrixAt(sparks, lag === null ? at.compose(place, turn, size) : at.compose(place, turn, size).premultiply(once))
         f.sparks.setColorAt(sparks++, tint.setRGB((BURST.hot[0]! + (BURST.cold[0]! - BURST.hot[0]!) * u) * fade, (BURST.hot[1]! + (BURST.cold[1]! - BURST.hot[1]!) * u) * fade, (BURST.hot[2]! + (BURST.cold[2]! - BURST.hot[2]!) * u) * fade))
       }
@@ -450,6 +454,6 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
   set(f.cores, cores, true)
   set(f.coins, coins, false)
   set(f.papers, papers, false)
-  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) }, lag === null ? null : { back: once, keep: (q, r) => (guarded ? overBall(q, r, seen, stands) : 1), px: (q) => pxAt(ctx, z, q), glow: ONCE.glow, long: ONCE.long, most: ONCE.most, gone: ONCE.gone })
+  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) }, lag === null ? null : { back: once, keep: (q, r) => (guarded ? overBall(q, r, seen, stands, !THROW.clear) : 1), px: (q) => pxAt(ctx, z, q), glow: ONCE.glow, long: ONCE.long, aim: aim.set(...localBalls(z, MID + THROW.aim[0]!, TIER_Y[2]! + THROW.aim[1]!)) })
   return given
 }
