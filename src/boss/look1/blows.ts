@@ -1,14 +1,16 @@
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
 import { ANSWER, blowSparks, dentsAt } from '../film/blows-answer'
+import { ANSWER_FX, answerSparks } from '../film/answers'
 import { BLOWS } from '../../cursor/film/blows'
 import { BODY, eyeStruckAt } from '../film/top'
+import { CUE } from '../film/cues'
 import { cracked, order, soft, spindle, star, streak } from './draw'
 import { ARMOUR } from './armour'
 import { K } from './pose'
 
 export const BLOWN = {
-  max: 64, sparks: 240, risen: BODY.risen, proud: 1, gouge: 2.6, far: 2000, seen: 40,
+  max: 64, sparks: 240, risen: BODY.risen, proud: 1, gouge: 2.6, far: 2000, seen: 40, behind: 30,
   boxes: [BODY.hull, BODY.helm],
   soot: [0.03, 0.028, 0.026], hot: [3.2, 1.5, 0.35], flash: [1, 0.97, 0.9], spark: [3, 1.9, 0.6], cool: [1.6, 0.5, 0.08]
 } as const
@@ -43,13 +45,22 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
   const puffs = star()
   const flashMat = new THREE.MeshBasicMaterial({ map: dot, color: new THREE.Color(BLOWN.flash[0], BLOWN.flash[1], BLOWN.flash[2]), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
   const flashAt = new THREE.Vector3(), eyeAt = new THREE.Vector3()
-  const flashes = Array.from({ length: 4 }, () => {
+  const struck = Array.from({ length: 4 }, () => ({ at: new THREE.Vector3(), back: 0 }))
+  const flashes = Array.from({ length: 4 }, (_, slot) => {
     const mesh = order(new THREE.Mesh(puffs, flashMat), 49.2)
     mesh.visible = false
     mesh.frustumCulled = false
     mesh.onBeforeRender = (_renderer, _scene, camera) => {
       const cam = camera as THREE.PerspectiveCamera
       if (!cam.isPerspectiveCamera) return
+      const hit = struck[slot]!
+      if (hit.back > 0) {
+        const span = eyeAt.setFromMatrixColumn(mesh.parent!.matrixWorld, 0).length()
+        flashAt.copy(hit.at).applyMatrix4(mesh.parent!.matrixWorld)
+        flashAt.addScaledVector(eyeAt.setFromMatrixPosition(cam.matrixWorld).sub(flashAt).normalize(), -hit.back * span)
+        mesh.position.copy(mesh.parent!.worldToLocal(flashAt))
+        mesh.updateMatrixWorld()
+      }
       const far = flashAt.setFromMatrixPosition(mesh.matrixWorld).distanceTo(eyeAt.setFromMatrixPosition(cam.matrixWorld))
       const unit = eyeAt.setFromMatrixColumn(mesh.parent!.matrixWorld, 0).length()
       mesh.scale.setScalar(Math.min(mesh.scale.x, (BLOWN.seen * 2 * far * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect) / 1920 / unit))
@@ -128,10 +139,17 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
 
     const S = ANSWER.sparks
     const live2 = frame !== null ? blowSparks(f) : []
+    if (on && f < CUE.FALL) for (const q of answerSparks(f)) live2.push(q)
+    const lit = live2.filter((s) => s.flash > 0)
+    flashMat.depthTest = lens !== null || lit.some((s) => s.index >= ANSWER_FX.own)
     flashes.forEach((mesh, i) => {
-      const b = live2.filter((s) => s.flash > 0)[i]
+      const b = lit[i]
       mesh.visible = !!b
-      if (b) { mesh.position.set(b.x - 960, 540 - b.y, b.z); mesh.scale.setScalar(b.flash) }
+      if (!b) return
+      struck[i]!.at.set(b.x - 960, 540 - b.y, b.z)
+      struck[i]!.back = b.index >= ANSWER_FX.own ? BLOWN.behind : 0
+      mesh.position.copy(struck[i]!.at)
+      mesh.scale.setScalar(b.flash)
     })
     let n = 0
     for (const b of live2) {
