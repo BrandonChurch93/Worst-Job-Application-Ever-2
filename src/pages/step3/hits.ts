@@ -3,6 +3,7 @@ import { stepHz } from '../../config'
 import { cueOfEvent } from '../../audio/cues'
 import { GRAVITY, TIERS, table, tierAt } from '../../table/layout'
 import { TAP, type TableEvent, type Tapped } from '../../table/physics'
+import { alike, noSight, real, steelOf, watch, type Sight } from './seen'
 
 // Brandon's note of December 2 on the pinball's sound: a ball hits many things that send no sound event. The film's page sends one for each such hit, read from the contact tap, which moves nothing.
 // on: the film's own switch (PINBALL_HITS in src/config.ts); off, the page sends what it sent. word: the first part of the event's name; the rest is the kind of thing, its name, the ball (0 is the clear ball) and the speed straight into the thing in ball widths a second.
@@ -14,14 +15,14 @@ export const THROWN: Record<string, string> = { bumper: 'bumper', sling: 'sling'
 export const BALL_KIND = 'ball'
 export const DOOR = { kind: 'door', name: 'lift.door' }
 
-export interface Ears { open: Record<string, [number, number]>; told: [number, number, string][] }
+export interface Ears { open: Record<string, [number, number]>; told: [number, number, string][]; sight: Sight }
 export interface Hit { name: string; ball: number; x: number; y: number }
-export const noEars = (): Ears => ({ open: {}, told: [] })
+export const noEars = (): Ears => ({ open: {}, told: [], sight: noSight() })
 
-let got: { t: Tapped; names: Map<number, [string, string]>; kicks: number[][] }[] = []
+let got: { t: Tapped; names: Map<number, [string, string]>; kicks: number[][]; thrown: number[][] }[] = []
 let prior: typeof TAP.on = null
 const take: NonNullable<typeof TAP.on> = (t, names) => {
-  got.push({ t, names, kicks: TAP.kicks.slice(t.inner) })
+  got.push({ t, names, kicks: TAP.kicks.slice(t.inner), thrown: TAP.kicks.slice(0, t.inner) })
   if (prior) prior(t, names)
   else TAP.kicks.length = 0
 }
@@ -39,8 +40,6 @@ export const attend = (on: boolean): void => {
   }
 }
 
-const steelOf = (i: number): string => `steel.${i}`
-const alike = (a: string, b: string): boolean => a === b || a.startsWith(b + '.') || b.startsWith(a + '.')
 const said = (ears: Ears, step: number, ball: number, id: string): boolean => ears.told.some((e) => step - e[0] >= 0 && step - e[0] <= HEARD.near && e[1] === ball && alike(e[2], id))
 
 // The sim's word for a ball and a thing has a sound of its own on this step.
@@ -54,12 +53,14 @@ const named = (kind: string, id: string, ball: number, speed: number): string =>
 export const heardIn = (ears: Ears, step: number): Hit[] => {
   const out: Hit[] = []
   const fall = GRAVITY / stepHz
-  for (const { t, names, kicks } of got) {
+  for (const { t, names, kicks, thrown } of got) {
+    const first = out.length
     for (const e of t.events) {
       const kind = THROWN[e.name]
+      const bat = kind === THROWN['shot'] ? table.flippers.find((f) => f.tier === tierAt(e.y) && f.side === e.id) : undefined
+      real(ears.sight, step, e.ball, bat ? bat.id : e.id)
       if (kind === undefined || said(ears, step, e.ball, e.id)) continue
       const k = kicks.find((q) => q[0] === e.ball)
-      const bat = kind === THROWN['shot'] ? table.flippers.find((f) => f.tier === tierAt(e.y) && f.side === e.id) : undefined
       out.push({ name: named(kind, bat ? bat.id : e.id, e.ball, k ? Math.hypot(k[3]!, k[4]!) : 0), ball: e.ball, x: e.x, y: e.y })
       ears.told.push([step, e.ball, e.id])
     }
@@ -102,6 +103,8 @@ export const heardIn = (ears: Ears, step: number): Hit[] => {
         out.push({ name: named(kind, thing, i, straight), ball: i, x: pre[0]!, y: pre[1]! })
       }
     })
+    for (const h of out.slice(first)) real(ears.sight, step, h.ball, h.name.split(':')[2]!)
+    out.push(...watch(ears.sight, step, t, names, thrown))
   }
   got = []
   for (const key of Object.keys(ears.open)) if (step - ears.open[key]![0] > HEARD.apart || step < ears.open[key]![0]) delete ears.open[key]

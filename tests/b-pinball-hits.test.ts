@@ -4,6 +4,7 @@ import { config } from '../src/config'
 import { cueOfEvent } from '../src/audio/cues'
 import { pages } from '../src/pages'
 import { attend, BALL_KIND, DOOR, HEARD, THROWN } from '../src/pages/step3/hits'
+import { alike, SEEN } from '../src/pages/step3/seen'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import { table } from '../src/table/layout'
 import { TAP } from '../src/table/physics'
@@ -15,8 +16,10 @@ const BALLS = 6
 const KINDS = ['wall', 'guide', 'rubber', 'post', 'bumper', 'building', 'sling', 'bat', BALL_KIND, DOOR.kind]
 const MET = ['wall', 'guide', 'post', 'building', 'bat', BALL_KIND]
 const mine = (name: string): boolean => name.startsWith(`${HEARD.word}:`)
+const sight = (name: string): boolean => name.startsWith(`${SEEN.word}:`)
+const FEW = 10
 
-const run = (on: boolean): { records: string[]; hits: { name: string; step: number }[]; others: { name: string; step: number }[] } => {
+const run = (on: boolean): { records: string[]; hits: { name: string; step: number }[]; knocks: { name: string; step: number }[]; others: { name: string; step: number }[] } => {
   const was = HEARD.on
   HEARD.on = on
   const stage = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
@@ -26,13 +29,14 @@ const run = (on: boolean): { records: string[]; hits: { name: string; step: numb
     const t = f / FPS
     const frame = stage.frameAt(t)
     const view = stage.page.camera?.('film', stage.pageTimeAt(t))
-    const events = stage.events.slice(said).filter((e) => !mine(e.name))
+    const events = stage.events.slice(said).filter((e) => !mine(e.name) && !sight(e.name))
     said = stage.events.length
     records.push(JSON.stringify([frame.list.filter((s) => s.id.startsWith('ball')), frame.cursor, view, events.map((e) => [e.name, e.step, e.x, e.y])]))
   }
   HEARD.on = was
   attend(false)
-  return { records, hits: stage.events.filter((e) => mine(e.name)).map((e) => ({ name: e.name, step: e.step })), others: stage.events.filter((e) => !mine(e.name)).map((e) => ({ name: e.name, step: e.step })) }
+  const told = (pick: (name: string) => boolean): { name: string; step: number }[] => stage.events.filter((e) => pick(e.name)).map((e) => ({ name: e.name, step: e.step }))
+  return { records, hits: told(mine), knocks: told(sight), others: told((name) => !mine(name) && !sight(name)) }
 }
 
 describe('the film\'s page sends an event for each hit of a ball that has no sound of its own', () => {
@@ -43,6 +47,7 @@ describe('the film\'s page sends an event for each hit of a ball that has no sou
     if ((film as { PINBALL_HITS?: boolean }).PINBALL_HITS === true) return
     expect(HEARD.on).toBe(false)
     expect(plain.hits.length).toBe(0)
+    expect(plain.knocks.length).toBe(0)
     expect(TAP.on).toBeNull()
   })
 
@@ -78,5 +83,32 @@ describe('the film\'s page sends an event for each hit of a ball that has no sou
     const loud = heard.others.filter((e) => THROWN[e.name] !== undefined && cueOfEvent(e.name) !== undefined)
     expect(loud.length).toBeGreaterThan(0)
     for (const h of heard.hits) expect(cueOfEvent(h.name)).toBeUndefined()
+  })
+
+  it('sends a knock the eye reads and the hits lack as an event of its own sort, named like a hit with the step of its throw', () => {
+    expect(heard.knocks.length).toBeGreaterThan(FEW)
+    expect(heard.knocks.length).toBeLessThan(heard.hits.length)
+    for (const k of heard.knocks) {
+      const [word, kind, , ball, speed, step] = k.name.split(':')
+      expect(word).toBe(SEEN.word)
+      expect(KINDS).toContain(kind)
+      expect(Number(ball)).toBeGreaterThanOrEqual(0)
+      expect(Number(ball)).toBeLessThan(BALLS)
+      expect(Number(speed)).toBeGreaterThan(0)
+      expect(k.step - Number(step)).toBe(SEEN.wait)
+      expect(cueOfEvent(k.name)).toBeUndefined()
+    }
+    expect(heard.knocks.some((k) => k.name.split(':')[1] === BALL_KIND)).toBe(true)
+    expect(SEEN.wait).toBe(Math.max(SEEN.pair, SEEN.thing))
+  })
+
+  it('doubles no hit: no hit of the same ball on the same thing within the steps before or after the throw, and no second knock of them', () => {
+    for (const k of heard.knocks) {
+      const [, kind, id, ball, , step] = k.name.split(':')
+      const span = kind === BALL_KIND ? SEEN.pair : SEEN.thing
+      const same = (name: string): boolean => name.split(':')[3] === ball && alike(name.split(':')[2]!, id!)
+      expect(heard.hits.filter((h) => same(h.name) && Math.abs(h.step - Number(step)) <= span), k.name).toEqual([])
+      expect(heard.knocks.filter((o) => o !== k && same(o.name) && Math.abs(Number(o.name.split(':')[5]) - Number(step)) <= span), k.name).toEqual([])
+    }
   })
 }, 240000)

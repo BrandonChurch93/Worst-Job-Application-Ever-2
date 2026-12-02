@@ -78,7 +78,7 @@ const distBox = (px: number, py: number, b: [number, number, number, number]): n
 const newBall = (steel: boolean): BallState => ({ mode: 'none', steel, x: 0, y: 0, z: 0, vx: 0, vy: 0, tier: 0, rail: '', s: 0, speed: 0, hold: '', wait: 0, tx: 0, ty: 0, then: '', cool: 0, age: 0, fx: 0, fy: 0 })
 const banks = [...new Set(table.targets.filter((t) => t.kind === 'drop').map((t) => t.id.slice(0, t.id.lastIndexOf('.'))))]
 
-// The film's sound list only: a reader that is told, at the end of each step of the machine, what each ball on the table did in it and what it touches. It reads; it sets nothing. `mute`: the page is trying a stretch ahead of the film, which the film does not show.
+// The film's sound list only: a reader that is told, at the end of each step of the machine, what each ball on the table did in it and what it touches. It reads; it sets nothing. `mute`: the page is trying a stretch ahead of the film, which the film does not show. `kicks`: each throw of a ball since the last step: the ball, its place, its speed before and after, then the nearest thing that is not a ball and the nearest point of it.
 export interface Tapped { step: number; inner: number; was: string[]; pre: (number[] | null)[]; post: (number[] | null)[]; touch: (number[][] | null)[]; balls: BallState[]; events: TableEvent[]; flip: [number, number] }
 export const TAP: { on: ((t: Tapped, names: Map<number, [string, string]>) => void) | null; mute: boolean; kicks: number[][] } = { on: null, mute: false, kicks: [] }
 
@@ -258,6 +258,12 @@ export class Machine {
     return [p.x, p.y, v.x, v.y]
   }
 
+  private beside(i: number): number[] {
+    const b = this.balls[i]!
+    const hit = this.world.projectPoint({ x: b.x, y: b.y }, true, undefined, undefined, undefined, undefined, (c) => this.names.get(c.handle)?.[0] !== 'ball')
+    return hit ? [hit.collider.handle, hit.point.x, hit.point.y] : []
+  }
+
   private touches(i: number): number[][] {
     const out: number[][] = []
     const c = this.body(i).collider(0)
@@ -386,7 +392,7 @@ export class Machine {
   kick(i: number, vx: number, vy: number): void {
     const b = this.balls[i]!
     if (b.mode !== 'plane') return
-    if (TAP.on !== null && !TAP.mute) TAP.kicks.push([i, b.x, b.y, b.vx, b.vy, vx, vy])
+    if (TAP.on !== null && !TAP.mute) TAP.kicks.push([i, b.x, b.y, b.vx, b.vy, vx, vy, ...this.beside(i)])
     this.body(i).setLinvel({ x: vx, y: vy }, true)
     b.vx = vx
     b.vy = vy
