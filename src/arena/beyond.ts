@@ -7,9 +7,10 @@ import { FALLEN, HEALTH } from '../boss/plan'
 import { buttonAt } from '../boss/look1/pose'
 import { look, room } from '../post/look'
 import { studio } from '../post/studio'
-import { rnd } from './change'
+import { materials } from '../shell/materials'
+import { rnd, shake } from './change'
 import { ARENA, EYE, PAGE, SEAMS } from './layout'
-import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
+import { BREAKS, CUE, SCENE, filmFrameNow, sceneSecondsOf } from '../boss/film/cues'
 import { CAP_GLSL, capNow, capUniforms } from '../boss/film/cap'
 import { ROOM, roomDayNow, roomDimNow, roomLightNow, roomRimNow, roomShaftNow, setRoomStroke } from './roomlight'
 import { breaksBox, standing } from './solids'
@@ -34,6 +35,8 @@ export const BEYOND = {
   far: { line: [0.0007, 0.55], erupt: { count: 6, wide: 0.045, high: 0.07, glow: 0.5, rise: 8, lasts: 110, at: ['SLAM', 'STAGE2', 'BEAMS3', 'FALL'] } },
   // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, how much smaller the farthest are, how far each is turned at the most (radians), the colour of the ceramic, the light of the lava on their sides and undersides (lit), the share of it in round one (cold) and the frames after STAGE2 over which the rest comes (fire), the dusk's light on their top faces (sky) and the least light any face has, so none is pure black (least), the band at the foot of the picture, as shares of its height, in which the plates thin out and are gone, so none stands as a dark bar across the foot (foot), the bed below, and under: where the far ground is drawn under the page too (`bedWhole`), the veins glow less there than in the open, as [the share of the glow kept, over how many px inward from the gap's edge it falls to that], so the ground under the page's edge does not stand louder than the strip beyond it. above: a row of the film's shot table whose lens stands at its first frame this high over what it looks at or higher (degrees) is drawn without the plates, so no view from above shows their flat tops past the rim; it is decided for the whole row, so the plates come and go on a cut only.
   skirt: { plates: 210, from: 58, out: 820, sunk: 250, heaved: 0.2, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, small: 0.45, turn: 1.3, colour: [0.74, 0.72, 0.68], lit: [0.13, 0.042, 0.012], cold: 0.25, fire: 60, sky: [0.03, 0.038, 0.055], least: [0.012, 0.014, 0.019], foot: [0.1, 0.22], bed: -270, bedOut: 2600, above: 29, under: [0.35, 60] },
+  // sill: the page's own ground carried on past its lower edge in the one row of the film where the Submit button comes out: that lens looks past the edge while the room is still light, and what lay there was the slab's dark side and the far ground. How far down past the edge and how far past each side it goes, how far it laps over the page and how high it lies over it, px. It is held still against the ground's knocks, which move the arena and not the page.
+  sill: { down: 700, side: 400, over: 4, lift: 0.2 },
   // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, how much less it reaches in from the top, where the health bar is, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; face: in the film the Submit button keeps its own colour under the storm, so over its orange cap, read from the boss's own place of it in the picture, this share of the veil (its shade, its flash and its lights alike) is drawn; it comes back to the whole over this many px outward from the cap's edge, the cap is taken with this share of the depth of its side walls, and whatever stands this many px or more in front of the cap's top keeps the whole veil, by the depth of the picture, so nothing in front of the cap goes bright in a shaded scene; back: after GONE, while the storm breaks, the veil's shade comes back over the cap as [this share of it, from this share of the day being back, in full by this share], eased; before that the cap keeps all of its own colour, and by the time the day is whole the veil itself is gone; the cap's own light outruns what is left of the storm in those frames; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
   veil: { dark: 0.78, reach: [1.6, 0.72], top: 0.62, colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, bar: [0.5, 0.68], face: [0, 2, 1, 12], back: [0.55, 0.4, 0.75], shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
   // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark, how wide at the least; how near the hit nothing throws one; how far its light reaches over the page, in half pages; how strong the one stroke of a small hit is; deck: how much of a hit's stroke glows inside the cloud deck. The hits light the deck only: the room, the floor and the shadows answer the strikes of `bolt`.
@@ -451,6 +454,9 @@ export function bedWhole(frame: number | null): boolean {
   const row = frame === null ? null : sceneRow(Math.floor(frame))
   return row !== null && row === sceneRow(CUE.ARRIVAL + 1)
 }
+
+// Where the sill lies in the knocked ground so that it stays where the page is: the ground is moved by (x, -y) and turned by -roll at a knock, and this undoes it.
+export const sillHeld = (k: { x: number; y: number; roll: number }): { x: number; y: number; roll: number } => ({ x: -k.x * Math.cos(k.roll) - k.y * Math.sin(k.roll), y: -k.x * Math.sin(k.roll) + k.y * Math.cos(k.roll), roll: k.roll })
 
 // Whether the plates of the far ground are left out at a film frame: see `skirt.above`.
 export function platesOut(frame: number | null): boolean {
@@ -881,6 +887,12 @@ export function makeBeyond(seed: number): Beyond {
   plug.position.z = s.bed
   plug.frustumCulled = false
   plug.visible = false
+  const sillGeo = new THREE.PlaneGeometry(PAGE.w + BEYOND.sill.side * 2, BEYOND.sill.down + BEYOND.sill.over).translate(0, -PAGE.h / 2 + BEYOND.sill.over - (BEYOND.sill.down + BEYOND.sill.over) / 2, BEYOND.sill.lift)
+  for (let i = 0; i < sillGeo.attributes.uv!.count; i++) sillGeo.attributes.uv!.setXY(i, sillGeo.attributes.position!.getX(i), sillGeo.attributes.position!.getY(i))
+  const sill = new THREE.Mesh(sillGeo, materials().ceramic)
+  sill.receiveShadow = true
+  sill.frustumCulled = false
+  sill.visible = false
 
   const veilMat = veilStuff(tex)
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(PAGE.w * 1.3, PAGE.h * 1.3), veilMat)
@@ -1081,7 +1093,7 @@ export function makeBeyond(seed: number): Beyond {
   embers.onBeforeRender = sized(emberMat)
   ash.onBeforeRender = sized(ashMat)
 
-  object.add(sky, bed, plug, plates, shadows, ash, embers, veil, veilOver, cone, lit, splash, bolt, answer, flare, boltMark, boltDeep)
+  object.add(sky, bed, plug, sill, plates, shadows, ash, embers, veil, veilOver, cone, lit, splash, bolt, answer, flare, boltMark, boltDeep)
 
   const pose = (view: BossView, low: number): void => {
     const t = view.time
@@ -1242,6 +1254,13 @@ export function makeBeyond(seed: number): Beyond {
     plateLit.uHazeK.value = dusk
     plates.visible = !platesOut(frame)
     plug.visible = bedWhole(frame)
+    sill.visible = bedWhole(frame)
+    if (sill.visible && frame !== null) {
+      const k = shake(view.time - (sceneSecondsOf(frame) - sceneSecondsOf(Math.floor(frame))), view.breaks.map((b) => b.at))
+      const held = sillHeld(k)
+      sill.rotation.z = held.roll
+      sill.position.set(held.x, held.y, 0)
+    }
     const rimK = roomRimNow(), lash = beside ? flash.k : 0
     rim.visible = rimK > 0 || lash > 0
     if (rim.visible && lash > 0) {
@@ -1322,7 +1341,7 @@ export function makeBeyond(seed: number): Beyond {
     pose,
     dispose(): void {
       for (const m of [skyMat, bedMat, plugMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
-      for (const g of [sky.geometry, bed.geometry, plug.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
+      for (const g of [sky.geometry, bed.geometry, plug.geometry, sillGeo, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
       tex.dispose()
     }
   }
