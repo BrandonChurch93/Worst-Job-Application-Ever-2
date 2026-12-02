@@ -149,7 +149,7 @@ export function buildFx(group: THREE.Object3D, z: Zone): void {
   const rings = mesh(floorRing(), banded, n, 'fx-rings')
   const cores = mesh(new THREE.SphereGeometry(1, 16, 10), softened(glow()), n, 'fx-cores')
   const gold = lit(studio(new THREE.MeshStandardMaterial({ color: new THREE.Color(1, 0.76, 0.22), metalness: 1, roughness: 0.28, emissive: new THREE.Color(0.5, 0.3, 0.04), envMapIntensity: 1.2 })), z)
-  const coins = mesh(new THREE.CylinderGeometry(FX.coinR * BALL, FX.coinR * BALL, FX.coinThick * BALL, 18).rotateX(Math.PI / 2), gold, n * FX.coins[3]!, 'fx-coins')
+  const coins = mesh(new THREE.CylinderGeometry(FX.coinR * BALL, FX.coinR * BALL, FX.coinThick * BALL, 18).rotateX(Math.PI / 2), gold, n * Math.max(...FX.coins), 'fx-coins')
   const sheet = lit(studio(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.93, 0.93, 0.9), metalness: 0, roughness: 0.8, emissive: new THREE.Color(0.22, 0.22, 0.21), side: THREE.DoubleSide })), z)
   const papers = mesh(new THREE.PlaneGeometry(FX.paper[0]! * BALL, FX.paper[1]! * BALL), sheet, n * FX.papers[3]!, 'fx-papers')
   for (const o of [sparks, rings, cores]) {
@@ -389,7 +389,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
         turn.setFromEuler(spin)
         place.set(p[0] + Math.cos(way) * q[0] * BALL, p[1] + Math.sin(way) * q[0] * BALL, p[2] + (q[1] + FX.coinThick * 0.5 + (rest ? 0 : FX.coinR * 0.6)) * BALL)
         const k = guarded ? fade * overBall(place, FX.coinR * BALL * fade, eye, hero) : fade
-        if (k <= 0) continue
+        if (k <= 0 || coins >= f.coins.instanceMatrix.count) continue
         f.coins.setMatrixAt(coins++, at.compose(place, turn, size.set(k, k, k)))
       }
     }
