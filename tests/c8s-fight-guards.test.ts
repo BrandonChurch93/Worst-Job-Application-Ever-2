@@ -87,11 +87,13 @@ describe('the guards of c8s-fight-seats, on the fight of the track', () => {
       // One more named, the straight right of 43.3 (the sheet critic on sheet 1g, December 2: "9039 and 9040 are one picture", asked unlike): the fist that
       // landed keeps its place on him to 0.01 px while he presses in behind it and goes on with the boss's plate as it gives, 16 px a frame at most.
       if (b.frame === frameAt('43.3')) {
-        for (const k of [1, 2]) {
+        // (The Builder, 3:08 AM MT: he stays on the plate while it tips away: five frames after the contact; the critic on strip 1k: the plate goes 30 px or
+        // more at 960 and he goes with it. 24 px a frame at most.)
+        for (const k of [1, 2, 3, 4, 5]) {
           const p = fightPoseIn(b.frame)!, q = fightPoseIn(b.frame + k)!
           expect(Math.max(...p.hands[1].map((v, i) => Math.abs(v - q.hands[1][i]!))), `fist held ${b.frame + k}`).toBeLessThan(0.01)
           expect(moved(b.frame + k - 1, b.frame + k), `unlike ${b.frame + k}`).toBeGreaterThanOrEqual(5)
-          expect(moved(b.frame + k - 1, b.frame + k), `pressed ${b.frame + k}`).toBeLessThanOrEqual(16)
+          expect(moved(b.frame + k - 1, b.frame + k), `pressed ${b.frame + k}`).toBeLessThanOrEqual(24)
           expect(q.x, `on with the plate ${b.frame + k}`).toBeGreaterThan(fightPoseIn(b.frame + k - 1)!.x)
         }
         expect(moved(b.frame - 2, b.frame), `strike ${b.frame}`).toBeGreaterThan(12)
