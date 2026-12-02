@@ -372,7 +372,7 @@ function make(): Key[] {
   // He leans a further 12 degrees INTO the blow (the critic: "one upright pointer with a limb stuck out sideways").
   // The rear fist is cocked UP by his tail, clear of the far leg, and the far leg has a knee (sheet 1e: the fist lay on a leg that trailed as one straight bar).
   const DRIVEN_IN = { ...DRIVEN, lean: -0.82, hands: [[4, 47, 4], [76, 42, 12]] as [V3, V3], feet: [[-12, 22], [-4, 3]] as [V2, V2], bend: [[-0.9, 0.3], [0, 0]] as [V2, V2] }
-  strike(A.shield, 'airR', S1[0], S1[1], S1[2], 1, 2, DRIVEN_IN); lands(A.shield, 'punch', 1, 'far', undefined, 14)
+  strike(A.shield, 'airR', S1[0], S1[1], S1[2], 1, 2, DRIVEN_IN); lands(A.shield, 'punch', 1, 'far')
   // BLOCK: the plate holds, and the block costs him too (the sheet critic): he is THROWN back off it, 18 px in the one frame after the hold and then slowing
   // (an even drift read as floating away), tipping back as he goes; his shoes lag behind the body and swing through under him, never nearer the hip than a
   // bent leg is long (a knot), until they trail toward the boss; the arm that struck stays before him and the rear arm goes back, neither over his back (the
@@ -1115,7 +1115,7 @@ export interface FightFx {
   // `big`: a hammer blow: the flash is wide, the glove is dark on it, and it lives two frames, the second smaller and half as bright.
   // `out`: the flash is drawn this far (page px) from the contact, on his side of a plate that would hide it; the contact itself stays on the row.
   // `back`: how many px behind itself the flash is told, in place of the flash's own distance.
-  hits: { x: number; y: number; z: number; r: number; age: number; life: number; limb?: true; big?: true; out?: [number, number]; at?: [number, number, number]; front?: true; back?: number }[]
+  hits: { x: number; y: number; z: number; r: number; age: number; life: number; limb?: true; big?: true; out?: [number, number]; at?: [number, number, number]; front?: true; back?: number; along?: [number, number, number] }[]
   // Sparks thrown by his shoes while they plough the floor: each lies where it was shed (page px, px above the floor), `r` px in radius, `a` from 1 (new) to 0.
   // `dust`: a grey puff, not a spark: dark on the white floor, where a spark is not seen.
   sparks: { x: number; y: number; z: number; r: number; a: number; dust?: true }[]
@@ -1205,7 +1205,7 @@ export function fightFxIn(film: number): FightFx {
       const star: V3 = [lead[0] + toe[0], lead[1], lead[2] + toe[1]]
       // The wide flash lives as long as the contact is held (the sheet critic on strip 1b: the glove outlined on every contact frame), smaller on each frame.
       const life = holds.get(b.frame) ?? 1, near = marks.find((m) => m.f === b.frame && m.kind !== 'parry')?.near
-      if (wide) hits.push({ x: at[0], y: at[1], z: at[2], r: HIT.wide + HIT.wideMore * b.force, age: film - b.frame, life, limb: true, big: true, at, ...(near === undefined ? {} : { back: near }) })
+      if (wide) hits.push({ x: at[0], y: at[1], z: at[2], r: HIT.wide + HIT.wideMore * b.force, age: film - b.frame, life, limb: true, big: true, at, ...(near === undefined ? {} : { back: near }), ...(wrist ? { along: d } : {}) })
       else hits.push({ x: star[0], y: star[1], z: star[2], r: kick ? HIT.shoe : HIT.fist, age: 0, life: 1, limb: true, front: true })
     }
   }
