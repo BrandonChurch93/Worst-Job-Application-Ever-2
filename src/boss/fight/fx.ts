@@ -163,7 +163,8 @@ export function makeFightFx(): FightFx {
       // `frame` is the film file's; outside round two the lists are empty.
       const fx = fightFxAt(frame)
       object.visible = fx.blasts.length + fx.hits.length + fx.sparks.length > 0
-      fx.sparks.filter((k) => !k.dust && !k.line).slice(-FX.sparks).forEach((k, n) => set(sparks[n]!, k.x, k.y, k.z, k.r * 2, FX.spark * k.a))
+      // The hot core of a heavy blow is told `front` px nearer the lens than it stands, like a small star: before the glove and the struck face, whole from any lens.
+      fx.sparks.filter((k) => !k.dust && !k.line).slice(-FX.sparks).forEach((k, n) => { sparks[n]!.material.uniforms.uBack!.value = k.front ? -FX.front : 0; set(sparks[n]!, k.x, k.y, k.z, k.r * 2, FX.spark * k.a) })
       fx.sparks.filter((k) => k.line).slice(-FX.streaks).forEach((k, n) => {
         const m = streaks[n]!, way = k.line!
         ;(m.material.uniforms.uArm!.value as THREE.Vector3).set(way[0], -way[1], way[2])
