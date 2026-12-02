@@ -21,8 +21,7 @@ import { berth } from './director-arrow'
 import { CLOCK, filmOf, sceneOf } from './clock'
 import { SPENT, borne, cardUp, leaves, restView, rested, spend, spentShots, tipped, way } from './spent'
 import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
-import { aheadNow, fight, FILM_PORT, filmHand, LEAN, leanOf, LOOSE, looseNow, looseOf, VAC, vacNow, windOf } from './vacuum'
-import { filmFrameNow } from '../../boss/film/cues'
+import { aheadNow, fight, FILM_PORT, filmHand, LEAN, leanOf, LOOSE, looseNow, looseOf, shortNow, VAC, vacNow, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
 import { driftAt, keyed, leadAt, moveAt, MOVES, nearAt, partWay, SAVE_NEAR } from './moves'
@@ -230,7 +229,7 @@ const HOLDS = { inboxOn: 17.9, inboxBy: 19.1, scoopKick: 29.35 }
 const LEANERS = ['heading', 'subline', 'intro']
 const FIGHT_END = CLOCK.gone - PLUNGE.sink - PLUNGE.reach - 0.09
 // The film's shorter fight (change note 012, item 20): the second the arrow is in the cup, the way in, and the second the fight ends, each the film's own when a film frame is drawn.
-const short = (): boolean => filmFrameNow() !== null
+const short = shortNow
 const goneNow = (): number => (short() ? FILM_PORT.gone : CLOCK.gone)
 const reachNow = (): number => (short() ? FILM_PORT.reach : PLUNGE.reach)
 const fightEnd = (): number => (short() ? FILM_PORT.gone - PLUNGE.sink - FILM_PORT.reach - 0.09 : FIGHT_END)

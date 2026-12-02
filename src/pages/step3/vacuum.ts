@@ -37,6 +37,7 @@ export const FILM_PORT = { gone: 3.6, reach: 0.12, push: 0.6 }
 // The frames of the unit the film's shorter fight leaves over: the first after the arrow is in the cup to the frame of the seal. The film's order holds them as its cut (`vacuumCut` in src/film-order.json); tests/c8s-vacuum-cut.test.ts fails when the two differ.
 export const FILM_SPARE = { first: Math.round(FILM_PORT.gone * config.film.fps) + 1, last: Math.round(CLOCK.gone * config.film.fps) }
 // How many seconds ahead of the scene's clock the film draws the port's streaks and rings and the page's shiver while the port pulls: the length of the film's cut, so that the last frame before it carries what the last frame in it carried, and nothing while the film is not cut.
+export const shortNow = (): boolean => filmFrameNow() !== null && VACUUM_CUT.on
 export const aheadNow = (): number => (filmFrameNow() !== null ? VACUUM_CUT.frames / config.film.fps : 0)
 const FILM_VAC: typeof VAC = {
   ...VAC,
@@ -48,7 +49,7 @@ const FILM_VAC: typeof VAC = {
   climb: [0, 0, 0, 0, 0, 0, 50, 52, 58, 75, 150, 40, 0],
   turn: [0, 0, 0, 0, 0, 0, -0.9, -0.9, -0.9, -0.8, -1, 0, 0]
 }
-export const vacNow = (): typeof VAC => (filmFrameNow() !== null ? FILM_VAC : VAC)
+export const vacNow = (): typeof VAC => (shortNow() ? FILM_VAC : VAC)
 // Kind 4 is the film's alone: a jerk back toward the port in the middle of a clawing back, quick as a slip and without its start.
 const MOOD: Acting[] = ['shocked', 'nervous', 'angry', 'nervous', 'nervous', 'scared']
 
@@ -98,7 +99,7 @@ export function fight(state: number[], hand: { x: number; y: number }, port: { x
   const u = Math.max(0, Math.min(1, (tau - VAC.keys[part]![0]!) / (VAC.keys[part + 1]![0]! - VAC.keys[part]![0]!)))
   const turn = VAC.turn[part]! + (VAC.turn[part + 1]! - VAC.turn[part]!) * smooth(u)
   const turned = VAC.turn[part] === 0 ? (VAC.turn[part + 1] === 0 ? 0 : smooth(u * 2)) : VAC.turn[part + 1] === 0 ? 1 - smooth(u * 3) : 1
-  return { state: [tau, won, hand.x, hand.y, part, hand.x + dx * k, hand.y + dy * k], x: hand.x + dx * k, y: hand.y + dy * k, part, kind, began, stepped: state.length > 5 && (kind === 4 || (began && VAC.kinds[part - 1] === 4)), lost: tau >= VAC.end, long: VAC.long[kind]! + lunge, mood: MOOD[kind]!, pull: k, turn: VAC.turn[part] === 0 ? VAC.turn[part + 1]! : VAC.turn[part + 1] === 0 ? VAC.turn[part]! : turn, turned }
+  return { state: shortNow() ? [tau, won, hand.x, hand.y, part, hand.x + dx * k, hand.y + dy * k] : [tau, won, hand.x, hand.y, part], x: hand.x + dx * k, y: hand.y + dy * k, part, kind, began, stepped: state.length > 5 && (kind === 4 || (began && VAC.kinds[part - 1] === 4)), lost: tau >= VAC.end, long: VAC.long[kind]! + lunge, mood: MOOD[kind]!, pull: k, turn: VAC.turn[part] === 0 ? VAC.turn[part + 1]! : VAC.turn[part + 1] === 0 ? VAC.turn[part]! : turn, turned }
 }
 
 // Where the film's hand is: it walks on from `from`, is caught at `on`, pulls back in jerks while the arrow claws back, is dragged on at each slip, and gives way after `end`.
@@ -143,7 +144,7 @@ export const LOOSE = { every: 2, at: [0.5, 1.2, 1.35, 1.9, 2.5, 2.9, 3.05, 3.6, 
 
 // In the film's shorter fight the words go as much sooner and fly as much faster.
 const FILM_LOOSE: typeof LOOSE = { ...LOOSE, at: LOOSE.at.map((t) => Math.round(t * (2.5 / VAC.end) * 60) / 60), flight: 0.6 }
-export const looseNow = (): typeof LOOSE => (filmFrameNow() !== null ? FILM_LOOSE : LOOSE)
+export const looseNow = (): typeof LOOSE => (shortNow() ? FILM_LOOSE : LOOSE)
 
 export function looseOf(i: number, age: number, box: { x: number; y: number; w: number }, port: { x: number; y: number }): { x: number; y: number; rot: number } | null {
   const LOOSE = looseNow()
