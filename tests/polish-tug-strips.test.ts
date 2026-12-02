@@ -99,7 +99,8 @@ describe('polish tug: the strips of the shredded arrow come out of the mouth', (
     ...config.live.bots.slice(0, 2).map((b): [string, () => Stage] => [`the live site, bot ${b}`, () => new Stage({ mode: 'live', flow: liveFlow(), pages, driver: new BotDriver(b as BotName, config.seed) })])
   ]
   for (const [name, make] of cases) {
-    it(`${name}: they show only once the arrow is shredded, and lie low under the hood on their first frame`, () => {
+    // The film's case is switched off for change note 012; its stand-in: tests/c8s-step1-strips-real-time.test.ts, "show on the very frame the arrow is in the cutters, under the hood and behind the lip, and the page carries none until they gather". The live site's cases stay.
+    ;(name === 'the film of step 1' ? it.skip : it)(`${name}: they show only once the arrow is shredded, and lie low under the hood on their first frame`, () => {
       const got = firstStrips(make(), 200)
       expect(got).not.toBeNull()
       const g = got!
