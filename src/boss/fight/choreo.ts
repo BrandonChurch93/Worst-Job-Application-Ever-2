@@ -437,7 +437,11 @@ function make(): Key[] {
       // rear arm is thrown out behind him as the counterweight, from cocked at his tail (23 long) to 30 of its 43 (longer and it read as a peg on strip 1n), its elbow opening; the
       // rear leg sweeps back 5 degrees a frame as the strut; the fore knee is drawn up and forward 8 a frame under him, shortening: the legs open like
       // shears. No two limbs come within 30 degrees of one line.)
-      return { ...h, ...b, x: h.x + GIVES[k - 1]!, hands: [[...limb(b, STAND.shoulders[0], 150 + 3.5 * k, 23 + 1.4 * k), 4], h.hands[1]], feet: [limb(b, STAND.hips[0], -135 - 5 * k, 33 + k), limb(b, STAND.hips[1], -92 + 8 * k, 29 - 0.45 * k - [0, 0, 0, 2.3, 1.6][k - 1]!)], bend: [[-0.3 - 0.1 * k, -1 + 0.1 * k], [0, 0]] }
+      // (The wiring helper's suite on tonight's join, 2026-12-02 20:08Z: "leg, 9043: expected 25.375 to be greater than or equal to 26". MEASURED: the fore
+      // leg of 9043 and 9044 was written 24.9 and 25.15 long and came to 26 only where the floor under the fore shoe is sunk 4.1 px (this branch's base); the
+      // join's floor is sunk 1.6 px there. A leg is written to hold on ANY floor: 26.4 long on both frames, swung 2.4 and 3.4 degrees further forward so
+      // that the sole is still drawn 0.3 px over a flat floor (longer straight down it lay under the slab). On the join's floor: 26.87 and 26.82.)
+      return { ...h, ...b, x: h.x + GIVES[k - 1]!, hands: [[...limb(b, STAND.shoulders[0], 150 + 3.5 * k, 23 + 1.4 * k), 4], h.hands[1]], feet: [limb(b, STAND.hips[0], -135 - 5 * k, 33 + k), limb(b, STAND.hips[1], -92 + 8 * k + [0, 0, 0, 2.4, 3.4][k - 1]!, 29 - 0.45 * k - [0, 0, 0, 0.8, 0.35][k - 1]!)], bend: [[-0.3 - 0.1 * k, -1 + 0.1 * k], [0, 0]] }
     }
     keys.push({ f: A.shield + 1, e: 'line', p: press(1, [31, 28], 0.94) })
     keys.push({ ...hold, e: 'line', p: press(2, [33, 28], 0.92) })
@@ -597,8 +601,10 @@ function make(): Key[] {
   // it stands on, and the rear arm and the rear leg were 22.7 degrees apart from their own roots where the critic's rule on strip 1l is 25. The fore leg is
   // 29 long, not 31 (the sole 0.5 px over the slab, where 9044 has it); the rear leg lies 2 degrees further from the rear arm (24.7 and 26.3 to its two
   // neighbours). On 9046 the rear leg is 29.9, not 30: folded to 29 or less from its own hip joint.)
+  // (The same suite, the claim behind the first: on 9046 the rear leg written 29.9 was 28.93 on this branch's sunk floor and 29.53 on the join's, where a
+  // folded leg is 29 or less. It is written 28.5: folded on any floor (28.13 on the join's).)
   fly(T0, C0, LEANS[0]!, [[162, 39], [-147, 36.5]], [[-171, 34], [-95, 29]], [[0.3, -1], [0.45, -0.9]], 'hold')
-  fly(T0 + 1, middle(1), LEANS[1]!, [[190, 30], [-67, 35]], [[-135, 29.9], [-93, 36]], [[0.6, -1], [0.5, -0.8]], 'hold')
+  fly(T0 + 1, middle(1), LEANS[1]!, [[190, 30], [-67, 35]], [[-135, 28.5], [-93, 36]], [[0.6, -1], [0.5, -0.8]], 'hold')
   fly(T0 + 2, middle(2), LEANS[2]!, [[215, 32], [-60, 41]], [[-112, 28], [-86, 38]], [[0.8, -0.6], [0.8, 0.2]])
   for (let n = 3; n < ARC.frames; n++) {
     const at = LEANS[n]! / DEG, L = limbsOn(n)
