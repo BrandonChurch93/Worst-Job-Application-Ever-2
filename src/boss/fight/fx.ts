@@ -9,6 +9,9 @@ const FX = {
   hits: 8,
   // The sparks of a skid: how many at once at the most (two shoes, sixteen frames), and how bright the newest is.
   sparks: 32, spark: 1.6,
+  // The streaks off a held contact: how many at once at the most, how bright. A wide flash's lower rays reach `low` of the upper ones (the Builder on strip 1h:
+  // the lower rays lit the ground beside his legs) and its heart is `warm`: gold, not white, so that his white card keeps its edge against it; the hot white is the small core at the knuckles.
+  streaks: 48, streak: 2.2, low: 0.5, warm: 0.3,
   // The dust of a skid: as many puffs, warm grey, drawn as paint and not as light (it must be dark on the white floor).
   dust: [0.3, 0.27, 0.24] as [number, number, number],
   dusts: 56,
@@ -43,6 +46,7 @@ uniform float uSize;
 uniform float uBack;
 uniform vec3 uOff;
 uniform vec3 uArm;
+uniform float uLine;
 varying vec2 vUv;
 varying float vTurn;
 void main() {
@@ -51,7 +55,9 @@ void main() {
   vec2 arm = (modelViewMatrix * vec4(uArm, 0.0)).xy;
   vTurn = dot(arm, arm) > 1e-6 ? atan(arm.y, arm.x) + 0.3927 : 0.0;
   vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-  mv.xy += position.xy * uSize;
+  // A streak (uLine, its width in px): the card lies along uArm as this lens sees it, uSize long.
+  if (uLine > 0.0) { vec2 way = dot(arm, arm) > 1e-6 ? normalize(arm) : vec2(1.0, 0.0); mv.xy += way * position.x * uSize + vec2(-way.y, way.x) * position.y * uLine; }
+  else mv.xy += position.xy * uSize;
   gl_Position = projectionMatrix * mv;
   // Its depth is told as if it stood uBack px farther from the lens: the fist that lands is nearer than its flash and so hides it, from any lens.
   // uOff: where the thing that hides it stands, from the card's own middle (none: the card's middle).
@@ -67,10 +73,18 @@ uniform float uAt;
 uniform float uThin;
 uniform vec3 uGold;
 uniform vec3 uWhite;
+uniform float uLow;
+uniform float uWarm;
 varying vec2 vUv;
 varying float vTurn;
 void main() {
   float r = length(vUv);
+  if (uKind > 3.5) {
+    // A streak: thin, brightest at its head (the end it flies toward), gone at its tail.
+    float along = vUv.x * 0.5 + 0.5;
+    gl_FragColor = vec4(mix(uGold, uWhite, along * along) * uGain, (1.0 - abs(vUv.y)) * smoothstep(0.0, 0.5, along) * smoothstep(1.0, 0.85, along) * min(1.0, uGain));
+    return;
+  }
   if (r > 1.0) discard;
   float a;
   vec3 c;
@@ -82,8 +96,10 @@ void main() {
     float ang = atan(vUv.y, vUv.x) - vTurn;
     float rays = pow(abs(cos(ang * 4.0)), 14.0);
     float heart = smoothstep(0.42, 0.0, r);
-    a = max(heart, rays * smoothstep(1.0, 0.15, r)) ;
-    c = mix(uGold, uWhite, max(heart, rays * 0.6));
+    // uLow: the rays that point down the screen end at this share of the others' reach. uWarm: how white the heart and the rays are (1: as a small star).
+    float reach = mix(uLow, 1.0, smoothstep(-0.35, 0.25, vUv.y / max(r, 1e-3)));
+    a = max(heart * mix(0.75, 1.0, uWarm), rays * smoothstep(1.0, 0.15, r / reach));
+    c = mix(uGold, uWhite, max(heart, rays * 0.6) * uWarm);
   } else if (uKind < 2.5) {
     float d = (r - uAt) / uThin;
     a = exp(-d * d) * smoothstep(1.0, 0.6, r);
@@ -101,7 +117,7 @@ function card(kind: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateria
     new THREE.PlaneGeometry(1, 1),
     new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, blending: kind === 3 ? THREE.NormalBlending : THREE.AdditiveBlending,
-      uniforms: { uSize: { value: 1 }, uBack: { value: kind === 0 ? 0 : FX.back }, uOff: { value: new THREE.Vector3() }, uArm: { value: new THREE.Vector3() }, uKind: { value: kind }, uGain: { value: 1 }, uAt: { value: 0.5 }, uThin: { value: FX.thin }, uGold: { value: new THREE.Vector3(...FX.gold) }, uWhite: { value: new THREE.Vector3(...FX.white) } }
+      uniforms: { uSize: { value: 1 }, uBack: { value: kind === 0 ? 0 : FX.back }, uOff: { value: new THREE.Vector3() }, uArm: { value: new THREE.Vector3() }, uLine: { value: 0 }, uLow: { value: 1 }, uWarm: { value: 1 }, uKind: { value: kind }, uGain: { value: 1 }, uAt: { value: 0.5 }, uThin: { value: FX.thin }, uGold: { value: new THREE.Vector3(...FX.gold) }, uWhite: { value: new THREE.Vector3(...FX.white) } }
     })
   )
   m.frustumCulled = false
@@ -128,8 +144,9 @@ export function makeFightFx(): FightFx {
   const flashes = Array.from({ length: FX.hits }, () => card(1))
   const rings = Array.from({ length: FX.hits }, () => card(2))
   const sparks = Array.from({ length: FX.sparks }, () => card(0))
+  const streaks = Array.from({ length: FX.streaks }, () => { const m = card(4); m.material.uniforms.uBack!.value = 0; m.renderOrder = 30; return m })
   const dusts = Array.from({ length: FX.dusts }, () => { const m = card(3); m.material.uniforms.uGold!.value = new THREE.Vector3(...FX.dust); m.material.uniforms.uBack!.value = 0; return m })
-  const all = [...balls, ...flashes, ...rings, ...sparks, ...dusts]
+  const all = [...balls, ...flashes, ...rings, ...sparks, ...streaks, ...dusts]
   object.add(...all)
   object.visible = false
   const set = (m: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>, x: number, y: number, z: number, size: number, gain: number): void => {
@@ -146,7 +163,13 @@ export function makeFightFx(): FightFx {
       // `frame` is the film file's; outside round two the lists are empty.
       const fx = fightFxAt(frame)
       object.visible = fx.blasts.length + fx.hits.length + fx.sparks.length > 0
-      fx.sparks.filter((k) => !k.dust).slice(-FX.sparks).forEach((k, n) => set(sparks[n]!, k.x, k.y, k.z, k.r * 2, FX.spark * k.a))
+      fx.sparks.filter((k) => !k.dust && !k.line).slice(-FX.sparks).forEach((k, n) => set(sparks[n]!, k.x, k.y, k.z, k.r * 2, FX.spark * k.a))
+      fx.sparks.filter((k) => k.line).slice(-FX.streaks).forEach((k, n) => {
+        const m = streaks[n]!, way = k.line!
+        ;(m.material.uniforms.uArm!.value as THREE.Vector3).set(way[0], -way[1], way[2])
+        m.material.uniforms.uLine!.value = k.r
+        set(m, k.x, k.y, k.z, Math.hypot(way[0], way[1], way[2]), FX.streak * k.a)
+      })
       fx.sparks.filter((k) => k.dust).slice(-FX.dusts).forEach((k, n) => { (dusts[n]!.material.uniforms.uGold!.value as THREE.Vector3).set(...(k.pale ? FX.pale : FX.dust)); set(dusts[n]!, k.x, k.y, k.z, k.r * 2, k.a) })
       fx.blasts.slice(-FX.balls).forEach((b, n) => {
         const size = b.r * FX.head * (b.hit ? FX.burst : 1)
@@ -164,6 +187,8 @@ export function makeFightFx(): FightFx {
         const arm = flashes[n]!.material.uniforms.uArm!.value as THREE.Vector3
         if (h.along) arm.set(h.along[0], -h.along[1], h.along[2]); else arm.set(0, 0, 0)
         if (h.at) off.set(h.at[0] - h.x - (h.out?.[0] ?? 0), -(h.at[1] - h.y - (h.out?.[1] ?? 0)), h.at[2] - h.z); else off.set(0, 0, 0)
+        flashes[n]!.material.uniforms.uLow!.value = h.limb && h.big ? FX.low : 1
+        flashes[n]!.material.uniforms.uWarm!.value = h.limb && h.big ? FX.warm : 1
         if (h.limb) { const k = h.big ? 1 / (1 + FX.fade * h.age) : 1; set(flashes[n]!, h.x + (h.out?.[0] ?? 0), h.y + (h.out?.[1] ?? 0), h.z, h.r * 2 * k, FX.power * k); return }
         const flash = Math.max(0, 1 - h.age * FX.die)
         if (flash > 0) set(flashes[n]!, h.x, h.y, h.z, h.r * FX.flash * (0.7 + 0.3 * flash), FX.power * flash)
