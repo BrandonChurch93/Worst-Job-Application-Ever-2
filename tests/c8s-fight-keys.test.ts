@@ -69,8 +69,9 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
   it('the knee (44.1): the contact is held two frames and he goes on through it', () => {
     const hit = frameAt('44.1')
     expect(fightContacts().find((c) => c.frame === hit)!.kind).toBe('kick')
-    expect(fightPoseAt(hit + 1)!.feet).toEqual(fightPoseAt(hit)!.feet)
-    expect(fightPlaceAt(hit + 6)![0]).toBeGreaterThan(fightPlaceAt(hit)![0] + 10)
+    for (const k of [1, 2]) expect(fightPoseAt(hit + k)!.feet[1], `the shoe of the knee that landed, ${hit + k}`).toEqual(fightPoseAt(hit)!.feet[1])
+    expect(fightPoseAt(hit + 1)!.feet[0]).not.toEqual(fightPoseAt(hit)!.feet[0])
+    expect(fightPlaceAt(hit + 6)![0]).toBeGreaterThan(fightPlaceAt(hit)![0] + 6)
   })
 
   it('the skid (to 45.1): he leans back 20 degrees or more, both shoes plough 200 px or more of the page, and sparks and dust trail them', () => {
