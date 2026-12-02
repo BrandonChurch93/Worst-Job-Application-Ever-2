@@ -428,12 +428,36 @@ function halfGeometry(w: number, h: number, which: number): THREE.BufferGeometry
   return g
 }
 
+// The stem a blown cap leaves in its well (`v[2]` of its shape is `POST_BIT`): one square post with corners of `POST_ROUND` px, charred (`POST_CHAR`: the share of the cap's own colour it keeps), so that it is a burned peg and no pale sign in the dark
+export const POST_BIT = -2
+const POST_ROUND = 2
+const POST_CHAR = [0.07, 0.058, 0.05]
+function postGeometry(w: number, h: number): THREE.BufferGeometry {
+  const r = POST_ROUND
+  const s = new THREE.Shape()
+  s.moveTo(-w / 2 + r, -h / 2)
+  s.lineTo(w / 2 - r, -h / 2)
+  s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r)
+  s.lineTo(w / 2, h / 2 - r)
+  s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2)
+  s.lineTo(-w / 2 + r, h / 2)
+  s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r)
+  s.lineTo(-w / 2, -h / 2 + r)
+  s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2)
+  return new THREE.ExtrudeGeometry(s, { depth: 5, bevelEnabled: false, curveSegments: 3 }).translate(0, 0, -2.5)
+}
+
 function makeBit(w: number, h: number, whole: boolean, shard = -1): THREE.Group {
   const root = new THREE.Group()
   const spin = new THREE.Group()
   const k = kit()
-  const body = new THREE.Mesh(whole ? capGeometry(w, h) : shard >= 10 ? halfGeometry(w, h, shard - 10) : shard >= 0 ? shardGeometry(w, h, shard) : new THREE.BoxGeometry(w, h, 5), k.cap)
-  if (!whole) body.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(body.geometry.getAttribute('position').count * 3).fill(1), 3))
+  const post = shard === POST_BIT
+  const body = new THREE.Mesh(whole ? capGeometry(w, h) : shard >= 10 ? halfGeometry(w, h, shard - 10) : shard >= 0 ? shardGeometry(w, h, shard) : post ? postGeometry(w, h) : new THREE.BoxGeometry(w, h, 5), k.cap)
+  if (!whole) {
+    const tint = new Float32Array(body.geometry.getAttribute('position').count * 3).fill(1)
+    if (post) for (let i = 0; i < tint.length; i++) tint[i] = POST_CHAR[i % 3]!
+    body.geometry.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3))
+  }
   body.position.z = whole ? CAP.rise / 2 : 0
   body.castShadow = true
   // One field: a thrown cap takes no shadow of its own turning body, which stood on its face as grit

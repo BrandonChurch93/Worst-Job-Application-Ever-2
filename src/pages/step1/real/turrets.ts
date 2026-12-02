@@ -7,7 +7,7 @@ import type { Shape } from '../../../stage/types'
 import { HEAVY, RECOIL, TURRET } from '../turrets'
 import { BRUSH, kit, lit, turn } from './keyboard-kit'
 import { EMIT, fx, GLOW, overlay } from './turret-fx'
-import { addBurstWarm, addHeavyBolt, BODY, BURST, burstStep, capHeat, firePicture, type FireKind, addSolo, dropSolo, FIREBALL, poseBurstWarm, poseHeavyBolt, poseSolo, SHOT, type BurstWarm, type HeavyBolt, type SoloData } from './turret-solo'
+import { addBurstWarm, addHeavyBolt, BODY, BURST, burstStep, capHeat, firePicture, type FireKind, addSolo, dropSolo, FIREBALL, poseBurstWarm, poseHeavyBolt, poseSolo, SHOT, shortOfNote, type BurstWarm, type HeavyBolt, type SoloData } from './turret-solo'
 import { SOLO } from '../solo'
 import { seats } from '../keyboard'
 import { materials } from '../../../shell/materials'
@@ -478,7 +478,8 @@ function poseBolt(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   if (fat) d.sparks.instanceMatrix.needsUpdate = true
   const half = TURRET.bolt / 2 - 9
   const lamp = heavy ? HEAVY_LOOK.light : fat ? EMIT.blast : EMIT.bolt
-  ctx.light({ x: s.x + s.w / 2 + Math.cos(a) * half + side * Math.sin(a) * lob, y: s.y + s.h / 2 + Math.sin(a) * half - side * Math.cos(a) * lob, z: s.z0 + 8 + lob * 0.5 + (heavy ? 14 : 0), colour: lamp.colour, power: lamp.power, reach: lamp.reach, shadow: true })
+  const [lx, ly, lz] = [s.x + s.w / 2 + Math.cos(a) * half + side * Math.sin(a) * lob, s.y + s.h / 2 + Math.sin(a) * half - side * Math.cos(a) * lob, s.z0 + 8 + lob * 0.5 + (heavy ? 14 : 0)]
+  ctx.light({ x: lx, y: ly, z: lz, colour: lamp.colour, power: lamp.power, reach: heavy ? shortOfNote(ctx, lx, ly, lz, lamp.reach) : lamp.reach, shadow: true })
 }
 
 interface ScorchData {
@@ -505,13 +506,14 @@ interface ScorchData {
 }
 
 // The caps no spark of a burst may land on or cross: M, Enter and Backspace, each grown by `SPARED.by` px (Builder, December 2, 6:53 AM MT). `sparedAt`: how far a spark thrown from a place of the page along `a` (radians, the page's y down) may fly before it meets one of them.
-export const SPARED = { keys: ['m', 'enter', 'backspace'], by: 8, short: 6 }
-export const sparedAt = (x: number, y: number, a: number): number => {
+// (and the page's small line above the board, `note`, grown by `noteBy` px: nothing lies over that line; Builder, December 2, 8:00 AM MT)
+export const SPARED = { keys: ['m', 'enter', 'backspace'], by: 8, short: 6, note: 'keyboard-note', noteBy: 12 }
+export const sparedAt = (x: number, y: number, a: number, note?: { x: number; y: number; w: number; h: number }): number => {
   const ux = Math.cos(a), uy = Math.sin(a)
   let least = Infinity
-  for (const k of seats) {
-    if (!SPARED.keys.includes(k.name)) continue
-    const x0 = k.x - SPARED.by, x1 = k.x + k.w + SPARED.by, y0 = k.y - SPARED.by, y1 = k.y + k.h + SPARED.by
+  const boxes = seats.filter((k) => SPARED.keys.includes(k.name)).map((k) => [k.x - SPARED.by, k.x + k.w + SPARED.by, k.y - SPARED.by, k.y + k.h + SPARED.by])
+  if (note) boxes.push([note.x - SPARED.noteBy, note.x + note.w + SPARED.noteBy, note.y - SPARED.noteBy, note.y + note.h + SPARED.noteBy])
+  for (const [x0, x1, y0, y1] of boxes as [number, number, number, number][]) {
     // (the ray against the box, by slabs)
     let t0 = 0, t1 = Infinity
     for (const [p, u, lo, hi] of [[x, ux, x0, x1], [y, uy, y0, y1]] as const) {
@@ -724,10 +726,13 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
       const size = (4 + 4 * hash01(i, d.seed, 45)) * L.ember
       lay(S.drops[i]!, fx0 + Math.cos(a + 0.05) * far, fy0 + Math.sin(a + 0.05) * far, a + 0.05, i % 2 === 0 && frame >= 1 ? size * 2.4 : 0, size, false)
     })
+    // After the body: a few single flames on the cap, of unlike length and slant, none along the row
+    const licks = frame > H.body.frames ? H.licks[frame - 1 - H.body.frames] : undefined
+    licks?.forEach((q, i) => lay(S.flames[i]!, rx + H.body.at[0] + q.at[0], ry + H.body.at[1] + q.at[1], along + q.a, q.px, q.px * H.girth, i % 2 === 0))
     // From the second frame: one body of fire on the struck key, its root on the cap, its tongues blown on along the blast's way (away from the gun), a new shape each frame
     S.bodies.forEach((m, i) => {
       const B = H.body
-      m.visible = live && frame >= 1 && L.reach > 0 && i === frame % S.bodies.length
+      m.visible = live && frame >= 1 && frame <= B.frames && L.reach > 0 && i === frame % S.bodies.length
       if (!m.visible) return
       const long = B.px * (B.least + (1 - B.least) * L.reach)
       const wide = B.px * (B.thick + (1 - B.thick) * L.reach)
@@ -779,7 +784,9 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   }
   d.sparkMaterial.color.setRGB(...mix(GLOW.chargeHigh, GLOW.boltTail, Math.min(1, spent)))
   d.sparks.visible = !bare && spent < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
-  const many = hit ? SOLO.hit.sparks : small ? SCORCH.dropSparks : heavy ? SCORCH.heavySparks : SCORCH.sparks
+  // (no two heavy bursts are twins: each throws five to eight sparks, in a fan that is narrow on one and wide on the next; the critic, December 2, 8:47 AM MT)
+  const many = hit ? SOLO.hit.sparks : small ? SCORCH.dropSparks : heavy ? SCORCH.heavySparks - Math.floor(hash01(1, d.seed, 43) * 4) : SCORCH.sparks
+  const fan = SCORCH.sparkFan * (0.5 + 0.6 * hash01(2, d.seed, 43))
   d.sparks.count = many
   for (let i = 0; d.sparks.visible && i < many; i++) {
     const span = hit ? SOLO.hit.out : SCORCH.heavyOut
@@ -805,7 +812,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
       const half = u < 0 || u >= 1 ? 0 : ((K.long[0] + (K.long[1] - K.long[0]) * hash01(i, d.seed, 38) ** 2.2) / 2) * (1 - 0.45 * u)
       // (none lands on or crosses the cap of M, Enter or Backspace: a spark that would is out before it gets there)
       const gone = start + out * fly
-      const shut = gone + 16 > sparedAt(s.x + s.w / 2 + d.at[0] + by[0], s.y + s.h / 2 - d.at[1] - by[1], -a) - SPARED.short
+      const shut = gone + 16 > sparedAt(s.x + s.w / 2 + d.at[0] + by[0], s.y + s.h / 2 - d.at[1] - by[1], -a, ctx.byId.get(SPARED.note)) - SPARED.short
       const h2 = shut ? 0 : half
       q4.setFromEuler(e3.set(0, 0, a, 'ZYX'))
       d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + by[0] + Math.cos(a) * gone, d.at[1] + by[1] + Math.sin(a) * gone, 2.5), q4, w3.set(h2, h2 > 0 ? 1.3 + 0.9 * hash01(i, d.seed, 39) : 0, h2 > 0 ? 1 : 0)))
@@ -815,7 +822,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     // (a heavy burst's sparks leave its heart's rim, each in its own share of the round and off the middle of it, so that they never cross in the heart: no cross and no star)
     // (nor are they spokes: they are thrown in an uneven fan, more to one side than the other, from unlike distances, and each lies aslant its way)
     const own = heavy && !small
-    const a = own ? (hash01(0, d.seed, 40) + SCORCH.sparkFan * (((i + 0.15 + 0.7 * hash01(i, d.seed, 34)) / many) ** 1.6 - 0.35)) * Math.PI * 2 : hash01(i, d.seed, 34) * Math.PI * 2
+    const a = own ? (hash01(0, d.seed, 40) + fan * (((i + 0.15 + 0.7 * hash01(i, d.seed, 34)) / many) ** 1.6 - 0.35)) * Math.PI * 2 : hash01(i, d.seed, 34) * Math.PI * 2
     const from = own ? SCORCH.sparkFrom[0] + SCORCH.sparkFrom[1] * hash01(i, d.seed, 41) : 0
     const slant = own ? (hash01(i, d.seed, 42) - 0.5) * 2 * SCORCH.sparkSlant : 0
     // (none lands on or crosses the cap of M, Enter or Backspace: a spark that would is thrown the other way; if that way is shut too it stops short)
@@ -824,7 +831,8 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     if (own) {
       const far = from + out * (SCORCH.heavySparkSeconds + 0.014) * 1.2 + 16
       const px = s.x + s.w / 2 + d.at[0], py = s.y + s.h / 2 - d.at[1]
-      const ahead = sparedAt(px, py, -a), behind = sparedAt(px, py, -(a + Math.PI))
+      const note = ctx.byId.get(SPARED.note)
+      const ahead = sparedAt(px, py, -a, note), behind = sparedAt(px, py, -(a + Math.PI), note)
       if (ahead < far) { if (behind > ahead) turned = a + Math.PI; stop = Math.max(0, Math.max(ahead, behind) - 16 - SPARED.short) }
     }
     // (a heavy burst's sparks are of unlike length: most short, one or two long)
@@ -885,9 +893,9 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   }
   // The real light of the burst, for the flanks the caps round it turn toward it
   const lit = heavy && !bare && !small ? burstStep(age) * (hit ? BURST.hit : 1) : 0
-  if (alive && lit > 0) ctx.light({ x: s.x + s.w / 2 + d.at[0] + by[0], y: s.y + s.h / 2 - d.at[1] - by[1], z: s.z0 - drop + BURST.lamp.z, colour: BURST.lamp.colour, power: BURST.lamp.power * lit, reach: BURST.lamp.reach })
+  if (alive && lit > 0) ctx.light({ x: s.x + s.w / 2 + d.at[0] + by[0], y: s.y + s.h / 2 - d.at[1] - by[1], z: s.z0 - drop + BURST.lamp.z, colour: BURST.lamp.colour, power: BURST.lamp.power * lit, reach: shortOfNote(ctx, s.x + s.w / 2 + d.at[0] + by[0], s.y + s.h / 2 - d.at[1] - by[1], s.z0 - drop + BURST.lamp.z, BURST.lamp.reach) })
   const lamp = quick ? EMIT.thrown : strike ? EMIT.struck : EMIT.ember
-  if (alive && warm > 0.06) ctx.light({ x: s.x + s.w / 2 + d.at[0], y: s.y + s.h / 2 - d.at[1], z: s.z0 - drop + (quick ? SCORCH.thrownZ : 22), colour: lamp.colour, power: lamp.power * warm, reach: lamp.reach })
+  if (alive && warm > 0.06) ctx.light({ x: s.x + s.w / 2 + d.at[0], y: s.y + s.h / 2 - d.at[1], z: s.z0 - drop + (quick ? SCORCH.thrownZ : 22), colour: lamp.colour, power: lamp.power * warm, reach: heavy ? shortOfNote(ctx, s.x + s.w / 2 + d.at[0], s.y + s.h / 2 - d.at[1], s.z0 - drop + (quick ? SCORCH.thrownZ : 22), lamp.reach) : lamp.reach })
   d.smoke.forEach((puff, i) => {
     // (the struck key smokes only when he lies, clear of it; its strand rises from the key's far side and drifts away from him)
     const u = (age - (hit ? SOLO.hit.smoke.after : 0)) / (heavy ? SCORCH.heavySmoke : SCORCH.smokeSeconds) - i * 0.13

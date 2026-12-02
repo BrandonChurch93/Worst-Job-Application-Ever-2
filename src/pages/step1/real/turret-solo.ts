@@ -3,13 +3,17 @@ import { hash01 } from '../../../core/random'
 import type { RealContext } from '../../../real/types'
 import { fx, GLOW, overlay } from './turret-fx'
 import { SOLO, soloBare } from '../solo'
+import { DECK } from '../keyboard'
 
 // What the film's one-field step 1 (change note 012, items 6 and 10) adds to a turret: a shot with a long flash, smoke at the muzzle and a rocked body, and the turret blown up: a burst, a ball of fire, sparks, a thrown barrel, a charred and tilted dome, and smoke that stays.
 // The red of a gun's light, in linear light
 const SIGHT_RED: [number, number, number] = [0.9, 0.012, 0.008]
 const SIGHT_CORE: [number, number, number] = [1, 0.62, 0.5]
 
-export const SHOT = { flash: 0.05, size: [170, 210] as [number, number], power: 2.5, smoke: 3, smokeFrom: 0.045, smokeSeconds: 0.3, smokeDark: 0.8, lobe: [3, 14] as [number, number], thin: 0.85, wane: 0.5, tip: [0.36, 0.05, 0.008] as [number, number, number], end: [0.085, 0.085, 0.095] as [number, number, number], drift: 3, rise: 10, grow: [18, 78] as [number, number], rock: 0.085, light: 1.9, reach: 380 }
+export const SHOT = { flash: 0.05, size: [170, 210] as [number, number], power: 2.5, smoke: 3, smokeFrom: 0.045, smokeSeconds: 0.3, smokeDark: 0.8, lobe: [3, 14] as [number, number], thin: 0.85, wane: 0.5, tip: [0.36, 0.05, 0.008] as [number, number, number], end: [0.085, 0.085, 0.095] as [number, number, number], drift: 3, rise: 10, grow: [18, 78] as [number, number], rock: 0.085, light: 1.9, reach: 380,
+  // The flash at the muzzle is no star with rays (the critic and the Builder, December 2, 8:00 AM MT): a short blunt body of fire along the barrel, its root at the muzzle, tongues of unlike length, another of the three bodies on each of its frames.
+  // It is painted, not added as light, so that it is no whiter than a burst where it lies over a key's word. `px` is its longest tongue on each of its film frames, `wide` its width as a share of that, `strong` how solid it is on each, `heart` and `heartWide` the px along and across of its hot middle at the muzzle on each (on the third an ember), `heartTone` the tint that keeps that middle yellow and `tone` the one that lifts the tongues from orange toward yellow, so that they are seen on the orange of Enter.
+  body: { px: [150, 84, 34] as [number, number, number], wide: 0.8, strong: [1, 0.92, 0.6] as [number, number, number], from: 2, heart: [112, 58, 18] as [number, number, number], heartWide: [58, 36, 14] as [number, number, number], heartTone: [1, 0.86, 0.5] as [number, number, number], tone: [1.3, 1.25, 1] as [number, number, number] } }
 export const WRECK = {
   burst: 0.034, burstSize: [130, 230] as [number, number], burstPower: 1.5,
   fire: 0.6, fireSize: [230, 400] as [number, number], fireHot: 0.1, roll: 0.72, heart: 0.46, fireOut: 26,
@@ -51,6 +55,10 @@ export interface SoloData {
   muzzleX: number
   flash2: THREE.Mesh
   flash2Material: THREE.MeshBasicMaterial
+  flare: THREE.Mesh[]
+  flareFire: THREE.MeshBasicMaterial[]
+  flareHeart: THREE.Mesh
+  flareHeartMaterial: THREE.MeshBasicMaterial
   muzzle: THREE.Mesh[]
   muzzleMaterials: THREE.MeshBasicMaterial[]
   burst: THREE.Mesh
@@ -181,6 +189,14 @@ export function addSolo(root: THREE.Group, barrel: THREE.Group, muzzleX: number,
   flash2.position.set(muzzleX + 6, 0, 3)
   flash2.visible = false
   barrel.add(flash2)
+  // The flash as a body of fire: three unlike bodies, one shown on each frame of the flash
+  const flareFire = (['body0', 'body1', 'body2'] as FireKind[]).map((kind) => new THREE.MeshBasicMaterial({ map: firePicture(kind), color: new THREE.Color(...SHOT.body.tone), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, side: THREE.DoubleSide }))
+  const flare = flareFire.map((m) => { const q = overlay(new THREE.Mesh(f.quad, m), 3); q.visible = false; barrel.add(q); return q })
+  // (its hot middle at the muzzle: a blunt yellow heart with an orange edge, tinted so that it is no whiter than a burst; without it the fire is orange on the orange of Enter and is not seen)
+  const flareHeartMaterial = new THREE.MeshBasicMaterial({ map: firePicture('heart'), color: new THREE.Color(...SHOT.body.heartTone), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false })
+  const flareHeart = overlay(new THREE.Mesh(f.quad, flareHeartMaterial), 4)
+  flareHeart.visible = false
+  barrel.add(flareHeart)
   // The gun's red light: a lamp on the head, a dot where it is aimed (with a soft red round it), and the line between that shows in the blinks before a shot (a core and a soft halo). It is drawn as paint, not as light: added light does not show on the pale caps.
   const round = new THREE.CircleGeometry(0.5, 28)
   const red = (o: THREE.MeshBasicMaterialParameters, n: number, g: THREE.BufferGeometry = f.quad): THREE.Mesh => {
@@ -275,13 +291,15 @@ export function addSolo(root: THREE.Group, barrel: THREE.Group, muzzleX: number,
   split.visible = false
   head.add(split)
   root.add(sootMesh, tear, flap, fire, core, heart, sparks, burst, scorch, pieces)
-  return { sight, spot, lamp, muzzleX, soot: sootMesh, sootMaterial, tear, flap, split, splitMaterial, owned: [dash, chip, gap, dark, bent, torn, gash], spark: new THREE.Color(), scorch, scorchMaterial, flash2, flash2Material, muzzle, muzzleMaterials, burst, burstMaterial, fire, fireMaterial, core, coreMaterial, heart, heartMaterial, sparks, sparkMaterial, smoke, smokeMaterials, pieces, pieceMaterial }
+  return { sight, spot, lamp, muzzleX, soot: sootMesh, sootMaterial, tear, flap, split, splitMaterial, owned: [dash, chip, gap, dark, bent, torn, gash], spark: new THREE.Color(), scorch, scorchMaterial, flare, flareFire, flareHeart, flareHeartMaterial, flash2, flash2Material, muzzle, muzzleMaterials, burst, burstMaterial, fire, fireMaterial, core, coreMaterial, heart, heartMaterial, sparks, sparkMaterial, smoke, smokeMaterials, pieces, pieceMaterial }
 }
 
 export function dropSolo(e: SoloData): void {
   for (const m of [...e.sight, ...e.spot, e.lamp]) (m.material as THREE.Material).dispose()
   e.lamp.geometry.dispose()
   e.flash2Material.dispose()
+  for (const m of e.flareFire) m.dispose()
+  e.flareHeartMaterial.dispose()
   e.burstMaterial.dispose()
   e.fireMaterial.dispose()
   e.heartMaterial.dispose()
@@ -342,23 +360,36 @@ export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: n
   const ca = Math.cos(a)
   const sa = Math.sin(a)
 
-  // The shot: the flash is longer and larger than the bolt's, crossed by a second one, and lights the deck round the muzzle
+  // The shot: a short blunt body of fire at the muzzle, along the barrel, for the frames of the flash; it lights the deck round the muzzle
   const flashing = alive && up >= 1 && since < SHOT.flash
-  e.flash2.visible = flashing
+  e.flash2.visible = false
+  d.flash.visible = false
+  // (counted in whole film frames from the frame of the shot: a film frame is drawn from samples of its first half and the shot falls between them, so the frame of the shot holds the fire in half its samples only. The fire is at its longest on that frame and on the next, where it is whole; then half as long; then an ember)
+  const shotFrames = Math.round(since * 60)
+  const burning = alive && up >= 1 && since >= 0 && shotFrames <= 3
+  const lit3 = burning ? Math.max(0, shotFrames - 1) : -1
+  e.flare.forEach((m, i) => {
+    m.visible = burning && i === (lit3 + shots) % e.flare.length
+    if (!m.visible) return
+    const B = SHOT.body
+    const long = B.px[lit3]!
+    // (the picture is `span` lengths square, its root `root` of the way along it: the root stands at the muzzle)
+    const side = BODY.span * long
+    m.position.set(e.muzzleX + B.from + (0.5 - BODY.root) * side, 0, 3)
+    m.scale.set(side, side * B.wide * (hash01(shots, 17, d.seed) < 0.5 ? -1 : 1), 1)
+    e.flareFire[i]!.opacity = B.strong[lit3]!
+  })
+  const heart = burning ? SHOT.body.heart[lit3]! : 0
+  e.flareHeart.visible = heart > 0
+  if (heart > 0) {
+    e.flareHeart.position.set(e.muzzleX + SHOT.body.from + heart * 0.45, 0, 3.4)
+    e.flareHeart.scale.set(heart, SHOT.body.heartWide[lit3]!, 1)
+    e.flareHeartMaterial.opacity = SHOT.body.strong[lit3]!
+  }
   if (flashing) {
     const t = since / SHOT.flash
-    const power = (1 - t) ** 1.6 * SHOT.power
-    // The star is at its largest on its second frame and half that on its third
-    const size = t < 1 / 3 ? SHOT.size[0] + (SHOT.size[1] - SHOT.size[0]) * t * 3 : SHOT.size[1] * (1 - SHOT.wane * Math.min(1, (t - 1 / 3) * 3))
-    const turn = hash01(shots, 13, d.seed) * Math.PI * 2
-    d.flash.visible = true
-    d.flash.scale.set(size, size, 1)
-    d.flash.rotation.z = turn
-    d.flashMaterial.color.setRGB(GLOW.flash[0] * power, GLOW.flash[1] * power, GLOW.flash[2] * power)
-    e.flash2.scale.set(size * 0.62, size * 0.62, 1)
-    e.flash2.rotation.z = turn + 0.55
-    e.flash2Material.color.setRGB(GLOW.chargeHigh[0] * power * 0.5, GLOW.chargeHigh[1] * power * 0.5, GLOW.chargeHigh[2] * power * 0.5)
-    ctx.light({ x: at.x + muzzle.x + ca * 10, y: at.y + muzzle.y + sa * 10, z: at.z + muzzle.z + 6, colour: [1, 0.52, 0.16], power: SHOT.light * (1 - t) ** 1.3, reach: SHOT.reach })
+    const [lx, ly, lz] = [at.x + muzzle.x + ca * 10, at.y + muzzle.y + sa * 10, at.z + muzzle.z + 6]
+    ctx.light({ x: lx, y: ly, z: lz, colour: [1, 0.52, 0.16], power: SHOT.light * (1 - t) ** 1.3, reach: shortOfNote(ctx, lx, ly, lz, SHOT.reach) })
   }
   // Smoke that is left where the muzzle stood
   e.muzzle.forEach((puff, i) => {
@@ -705,7 +736,7 @@ function heavyKit(): HeavyKit {
     inner: fireGeometry(F.yellow, F.orange),
     tailMaterial: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, fog: false }),
     // What it lies over is multiplied by one less this colour: the blue goes, the red stays
-    warmMaterial: new THREE.MeshBasicMaterial({ color: new THREE.Color(...F.cool), map: fallPicture(F.fall), blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcColorFactor, transparent: true, depthWrite: false, toneMapped: false, fog: false })
+    warmMaterial: boardOnly(new THREE.MeshBasicMaterial({ color: new THREE.Color(...F.cool), map: fallPicture(F.fall), blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcColorFactor, transparent: true, depthWrite: false, toneMapped: false, fog: false }))
   }
   return heavyMade
 }
@@ -876,15 +907,36 @@ export function addHeavyBolt(root: THREE.Object3D, head: THREE.Mesh): HeavyBolt 
 // It is `wide` px across (gone within one and a half keys of its middle) and lasts three film frames (`steps`: its strength on the frame of the burst and on the two after). The blast that strikes him is `hit` times as strong.
 // It lies `over` px above the struck key's top: over the caps, and under the arrow, who stands a little higher and keeps his dark rim in front of it. `cool` is what it takes from what it lies over at its middle, `light` what it adds, in linear light.
 // `lamp` is the real light of the burst, for the flanks the caps round it turn toward it: its height over the key, its power on the three frames, its reach.
+// The warm paint of the fire (the blush round a flying blast and round a burst) stays on the board: it fades to nothing over the `band` px below the board's upper edge and none of it lies on the page above, where the page's small line stands (Builder, December 2, 8:00 AM MT). The scene's px are the page's px.
+export const BOARD_ONLY = { band: 14 }
+export function boardOnly<T extends THREE.Material>(m: T): T {
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uEdge = { value: DECK.y }
+    shader.uniforms.uBand = { value: BOARD_ONLY.band }
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vPageY;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPageY = (modelMatrix * vec4(transformed, 1.0)).y;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uEdge;\nuniform float uBand;\nvarying float vPageY;').replace('#include <dithering_fragment>', 'gl_FragColor.rgb *= clamp((vPageY - uEdge) / uBand, 0.0, 1.0);\n#include <dithering_fragment>')
+  }
+  m.customProgramCacheKey = () => 'board-only'
+  return m
+}
+// The page's small line above the board (`keyboard-note`) is not lit by the guns' fire (Builder, December 2, 8:00 AM MT: no px in that line's box changes by more than 8 levels): a light of a flying blast, of a burst or of a muzzle flash reaches no farther than `slack` times its distance to that line's box, `pad` px added round it.
+export const NOTE = { id: 'keyboard-note', pad: 6, slack: 1 }
+export function shortOfNote(ctx: RealContext, x: number, y: number, z: number, reach: number): number {
+  const n = ctx.byId.get(NOTE.id)
+  if (!n) return reach
+  const dx = Math.max(n.x - NOTE.pad - x, 0, x - (n.x + n.w + NOTE.pad))
+  const dy = Math.max(n.y - NOTE.pad - y, 0, y - (n.y + n.h + NOTE.pad))
+  return Math.min(reach, Math.hypot(dx, dy, z) * NOTE.slack)
+}
 export const BURST = { wide: 310, steps: [1, 0.7, 0.35], hit: 1.5, over: 3.5, cool: [0, 0.2, 0.62] as [number, number, number], light: [0.16, 0.05, 0] as [number, number, number], lamp: { z: 20, power: 1.5, reach: 165, colour: [1, 0.5, 0.14] as [number, number, number] } }
 export interface BurstWarm { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial; cool: THREE.Mesh; coolMaterial: THREE.MeshBasicMaterial }
 
 export function addBurstWarm(root: THREE.Object3D): BurstWarm {
   // (tested against what stands over the keys: the arrow is in front of this light and keeps his dark rim)
-  const material = new THREE.MeshBasicMaterial({ map: heavyKit().warmMaterial.map, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false })
+  const material = boardOnly(new THREE.MeshBasicMaterial({ map: heavyKit().warmMaterial.map, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false }))
   const mesh = overlay(new THREE.Mesh(fx().quad, material), 2)
   mesh.visible = false
-  const coolMaterial = heavyKit().warmMaterial.clone()
+  const coolMaterial = boardOnly(heavyKit().warmMaterial.clone())
   coolMaterial.depthTest = true
   const cool = overlay(new THREE.Mesh(fx().quad, coolMaterial), 1)
   cool.visible = false
