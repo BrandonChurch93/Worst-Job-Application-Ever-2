@@ -36,6 +36,7 @@ import { frameLag, RATTLE, ringShape, showOn, steelTrail, trailShape } from './s
 import { between, keep, type Seen } from './lens'
 import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
 import { pinfxShapes, pinfxStep } from './pinfx'
+import { attend, HEARD, heardIn, noEars, voiced, type Ears } from './hits'
 import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
 import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
 import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
@@ -124,6 +125,7 @@ interface State {
   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
   scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; due?: number[]; aim?: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
   join?: Join
+  ears?: Ears
   still?: number[]
   runs?: Run[]; hits?: number[]; bats?: number[]; ride?: number[]
 }
@@ -1445,6 +1447,8 @@ export function makePage(): PageLogic {
         spreadOn(io)
         const before = ball()
         const was = before.mode === 'plane' ? [before.vx, before.vy] : null
+        const ears = !ghost && s.mode === 'film' && HEARD.on ? (s.ears ??= noEars()) : null
+        attend(ears !== null)
         const events = s.still && s.still[3] === 0 ? [] : mc.step(io.pointer.flipLeft === true, io.pointer.flipRight === true)
         rollOver()
         const after = ball()
@@ -1472,7 +1476,11 @@ export function makePage(): PageLogic {
             }
           }
         }
-        for (const e of events) emitTable(io, e)
+        for (const e of events) emitTable(ears ? { ...io, emit: (name, x, y, hits) => { voiced(ears, io.step, e, name); io.emit(name, x, y, hits) } } : io, e)
+        if (ears) for (const h of heardIn(ears, io.step)) {
+          const at = seen(px(h.x), px(h.y), px(mc.balls[h.ball]!.z) + BALL / 2)
+          io.emit(h.name, at.x, at.y, false)
+        }
         if (!ghost && s.join && s.t < s.join.t - dt / 2 && mc.score > s.join.score[0]!) mc.score = s.join.score[0]!
         if (!ghost && s.join && Math.abs(s.t - s.join.t) < dt / 2) rejoin(io)
         if (mc.score !== s.score) {
