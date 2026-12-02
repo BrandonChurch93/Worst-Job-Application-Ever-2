@@ -395,8 +395,7 @@ void main() {
 interface Built { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; at: Float32Array; axis: Float32Array; p: Float32Array; q: Float32Array; mat: THREE.ShaderMaterial }
 const made = new WeakMap<THREE.Object3D, Built>()
 
-// Every mesh here has a draw order of its own. Two that shared one at the same place were drawn in the order they were made, which hangs on the frames drawn before: the balls' fire lies over the roofs' fire and smoke, always.
-function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', order = 7.5, store = made): Built {
+function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', order = 7, store = made): Built {
   const geo = new THREE.InstancedBufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3))
   geo.setIndex([0, 1, 2, 0, 2, 3])
@@ -1219,7 +1218,11 @@ function roofs(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
     if (b) b.mesh.visible = false
     return
   }
-  if (!b) b = build(group, MOST_ROOF, 'pinfx-roof', 7, roofed)
+  // The roofs' mesh and the balls' share a draw order and a place, so the renderer draws them in the order they were made. In one run of the film the balls' is made first (the smoke of the frenzies comes long before a roof burns) and the roofs' fire lies over the balls'. A piece of the film that starts when the roofs burn already must come to the same picture: the balls' mesh is made first here too, still hidden.
+  if (!b) {
+    if (!made.has(group)) build(group)
+    b = build(group, MOST_ROOF, 'pinfx-roof', 7, roofed)
+  }
   let n = 0
   const put = (x: number, y: number, zz: number, ax: number, ay: number, az: number, wide: number, age: number, seed: number, kind: number, level: number, extra: number, more = 0): void => {
     if (n >= MOST_ROOF) return
