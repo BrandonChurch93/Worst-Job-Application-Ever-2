@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { arrowOneSample, setArrowOneSample } from '../src/film-sharp'
+import { arrowOneSample, arrowSample, setArrowOneSample } from '../src/film-sharp'
+import { samples } from '../src/core/sampler'
+import { tierSamples } from '../src/config'
 
 vi.mock('../src/arena/roomlight', async (real) => ({ ...(await real<typeof import('../src/arena/roomlight')>()), roomLightApply: (): void => {} }))
 
@@ -13,7 +15,7 @@ const OUTSIDE = [0, 1139, 1140, 1727, 1875, 1876, 3263, 5000, 8250, 10250, 11330
 type Pose = (s: number) => void
 interface Made { cursor: { x: number }; cursors: { x: number }[]; list: number[]; scroll: number }
 
-const bare = async (): Promise<{ draw: (played: number) => Promise<void>; made: Made[]; put: Made[] }> => {
+const bare = async (trueShutter = false): Promise<{ draw: (played: number) => Promise<void>; made: Made[]; put: Made[] }> => {
   const { App } = await import('../src/app')
   const app = Object.create(App.prototype) as Record<string, unknown>
   const none = (): void => {}
@@ -25,8 +27,8 @@ const bare = async (): Promise<{ draw: (played: number) => Promise<void>; made: 
     hole: { film: null, probing: false, probed: false },
     engine: {
       setSize: none,
-      picture: async (shot: Pose): Promise<void> => {
-        for (const s of SHUTTER) shot(s)
+      picture: async (shot: Pose, o: { samples: number }): Promise<void> => {
+        for (const s of trueShutter ? samples(o.samples).map((x) => x.shutter) : SHUTTER) shot(s)
       }
     },
     setLevel: none,
@@ -100,6 +102,63 @@ describe('the arrow from one sample', () => {
     setArrowOneSample(null)
     for (const f of INSIDE) {
       await app.draw(f)
+      app.put.forEach((frame, i) => expect(frame).toBe(app.made[i]))
+    }
+  })
+
+  it("with 'last' between the two frames, puts the arrow of the shutter's last sample on every sample and all else of each sample, and asks the stage forward only", async () => {
+    setArrowOneSample((f) => (f >= BETWEEN[0] && f < BETWEEN[1] ? 'last' : false))
+    const n = tierSamples('draft')
+    const app = await bare(true)
+    for (const f of INSIDE) {
+      expect(arrowSample(f)).toBe('last')
+      expect(arrowOneSample(f)).toBe(true)
+      await app.draw(f)
+      expect(app.made.length).toBe(2 * (1 + n))
+      expect(app.put.length).toBe(1 + n)
+      const ahead = app.made.slice(0, 1 + n)
+      const drawn = app.made.slice(1 + n)
+      ahead.forEach((m, i) => {
+        if (i > 0) expect(m.scroll).toBeGreaterThan(ahead[i - 1]!.scroll)
+        expect(drawn[i]!.scroll).toBe(m.scroll)
+      })
+      const last = ahead[n]!
+      expect(last.scroll).toBe(Math.max(...app.made.map((m) => m.scroll)))
+      app.put.forEach((frame, i) => {
+        expect(frame.cursor).toBe(last.cursor)
+        expect(frame.cursors).toBe(last.cursors)
+        expect(frame.list).toBe(drawn[i]!.list)
+        expect(frame.scroll).toBe(drawn[i]!.scroll)
+      })
+    }
+    for (const f of OUTSIDE) {
+      expect(arrowSample(f)).toBeNull()
+      await app.draw(f)
+      expect(app.made.length).toBe(1 + n)
+      app.put.forEach((frame, i) => expect(frame).toBe(app.made[i]))
+    }
+  })
+
+  it("takes true and 'first' as one way, the arrow of the frame's own time, and asks the stage for nothing more than the film as it stands does", async () => {
+    const n = tierSamples('draft')
+    const app = await bare(true)
+    for (const way of [true, 'first'] as const) {
+      setArrowOneSample((f) => (f >= BETWEEN[0] && f < BETWEEN[1] ? way : false))
+      for (const f of INSIDE) {
+        expect(arrowSample(f)).toBe('first')
+        await app.draw(f)
+        expect(app.made.length).toBe(1 + n)
+        app.put.forEach((frame, i) => {
+          expect(frame.cursor).toBe(app.made[0]!.cursor)
+          expect(frame.list).toBe(app.made[i]!.list)
+        })
+      }
+    }
+    setArrowOneSample(null)
+    for (const f of [...INSIDE, ...OUTSIDE]) {
+      expect(arrowSample(f)).toBeNull()
+      await app.draw(f)
+      expect(app.made.length).toBe(1 + n)
       app.put.forEach((frame, i) => expect(frame).toBe(app.made[i]))
     }
   })
