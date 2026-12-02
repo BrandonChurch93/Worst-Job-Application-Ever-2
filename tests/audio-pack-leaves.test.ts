@@ -4,13 +4,14 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { changeCuesOf, cueFor } from '../src/audio/change'
 import * as cues from '../src/audio/cues'
 import * as dsp from '../src/audio/dsp'
 import * as levels from '../src/audio/levels'
 import { pack, places } from '../tools/sound.mjs'
 
 // A cue that leaves the pack (note 012 update 13, point 2; the Builder's ruling of 03:15Z, 2 December): its kept sound is not shipped to the site,
-// and its record, its file and its row of audio.sfx stay. No sound is made or heard here.
+// and its record, its file and its row of audio.sfx stay. No other event name may fall on it (the Builder's ruling of 04:17Z, 2 December). No sound is made or heard here.
 
 const cfg: any = JSON.parse(readFileSync(path.join(process.cwd(), 'config', 'showcase.json'), 'utf8'))
 const SR: number = cfg.audio.sampleRate
@@ -22,6 +23,16 @@ describe('the list of cues that leave the pack', () => {
     expect(cues.leavesPack).toEqual(['bolt-fire'])
     expect(cfg.audio.sfx.map((s: { id: string }) => s.id)).toContain('bolt-fire')
     expect(cues.eventCues['bolt-fire']).toBe('bolt-fire')
+  })
+
+  it('is played by no event name but its own: bullet-fire, the boss\'s guns, has no sound in the film or on the site', () => {
+    const named = { ...cues.eventCues, ...cues.newEventCues, ...cues.cuesToCome }
+    expect(Object.keys(named).filter((name) => cues.leavesPack.includes(named[name]))).toEqual(['bolt-fire'])
+    expect(cues.extraCues.filter((x) => cues.leavesPack.includes(x.id))).toEqual([])
+    expect(cues.newSilent).toContain('bullet-fire')
+    expect(cues.cueOfEvent('bullet-fire')).toBeUndefined()
+    expect(changeCuesOf('bullet-fire')).toEqual([])
+    for (const page of ['step4', 'boss', undefined]) expect(cueFor('bullet-fire', page, () => true), String(page)).toBeUndefined()
   })
 
   it('leaves the records of its three kept sounds in audio/kept', () => {

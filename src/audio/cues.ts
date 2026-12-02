@@ -126,7 +126,6 @@ export const newEventCues: Record<string, string> = {
   'shot-round': 'dart-hit',
   'cannon-fire': 'slab-fire',
   'boss-heal': 'unfold',
-  'bullet-fire': 'bolt-fire',
   'turret-lock': 'lever-pull',
   'big-fire': 'slab-fire',
   'arena-break': 'button-crack',
@@ -161,6 +160,9 @@ export const newSilent: string[] = [
   'field-next',
   'vacuum-on',
   'frenzy-off',
+  // bullet-fire, the boss's own guns under the name the notes ask for: no sound. It stood on bolt-fire, the sound of a small laser, which note 012 update 13, point 3 rules out
+  // (the Builder's ruling of 04:17Z, 2 December). No code emits the name today. A sound for it is asked of the Builder first and comes from the kept sounds of things striking or bursting.
+  'bullet-fire',
   // the events that only carry a line of the narrator
   'candidate-sensed',
   'resume-received',

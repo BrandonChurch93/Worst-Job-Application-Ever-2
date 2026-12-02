@@ -98,7 +98,7 @@ describe('the list of the change notes, audio/CHANGE-CUES.json', () => {
     expect(changeStops('vacuum-lose')).toEqual(['vacuum-roar'])
     for (const r of rows) for (const e of r.stops ?? []) expect(stopEvents[e] ?? [], e).not.toContain(r.id)
     expect(changeCuesOf('bullet-fire')).toEqual([])
-    expect(cueOfEvent('bullet-fire')).toBe('bolt-fire')
+    expect(cueOfEvent('bullet-fire')).toBeUndefined()
   })
 
   it('holds every sound of the shell\'s list with that list\'s length and events', () => {
