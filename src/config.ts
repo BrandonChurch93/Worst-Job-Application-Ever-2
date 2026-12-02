@@ -44,6 +44,14 @@ export const PINBALL_VIEW = order.pinballRest.view as PinballView
 export const PINBALL_REST = PINBALL_VIEW === 'straight' ? 0 : order.pinballRest.seconds[PINBALL_VIEW]
 // The seconds of film the slowed moments of the pinball step add (item 6): the step's own seconds stay, the film shows some of them at a lower rate.
 export const PINBALL_SLOW = order.pinballSlow.on ? order.pinballSlow.seconds : 0
+// The frames the film leaves out of the vacuum (change note 013 item 4), also of src/film-order.json: `first` to `last` of its unit, both ends, counted from the unit's first frame. Off, none.
+export const VACUUM_CUT = { ...order.vacuumCut, frames: order.vacuumCut.on ? order.vacuumCut.last - order.vacuumCut.first + 1 : 0 } as const
+const CUT_SECONDS = VACUUM_CUT.frames / raw.film.fps
+const CUT_FROM = VACUUM_CUT.first / raw.film.fps
+const cutAt = (s: number): number => (CUT_SECONDS > 0 && s > CUT_FROM ? Math.max(CUT_FROM, Number((s - CUT_SECONDS).toFixed(9))) : s)
+const cutOut = <B extends { unit: string; from: number; to: number }>(b: B): B => (CUT_SECONDS > 0 && b.unit === VACUUM_CUT.unit ? { ...b, from: cutAt(b.from), to: cutAt(b.to) } : b)
+// The second of a page for a second of its unit as the film plays it: past the cut the page is that much further on.
+export const pageSeconds = (unit: string, played: number): number => (CUT_SECONDS > 0 && unit === VACUUM_CUT.unit && played >= CUT_FROM - 1e-9 ? played + CUT_SECONDS : played)
 const LONGER = PINBALL_REST + PINBALL_SLOW
 const RESTS = 'pinball'
 const restBeats = raw.film.beats.filter((b) => b.unit === RESTS)
@@ -60,9 +68,14 @@ const long = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[numbe
 // The borders of some beats as the film has them (film only): the beats of the file keep their numbers and their unit its length.
 const BORDERS = order.beatBorders.on ? (order.beatBorders.at as Record<string, { from?: number; to?: number }>) : null
 const bordered = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => (BORDERS?.[b.id] ? { ...b, ...BORDERS[b.id] } : b)
-const units = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : LONGER > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + LONGER } : FIGHT_LONG && u.id === FIGHT_UNIT ? { ...u, seconds: u.seconds + FIGHT_EXTRA / raw.film.fps } : u))
+const uncutUnits = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : LONGER > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + LONGER } : FIGHT_LONG && u.id === FIGHT_UNIT ? { ...u, seconds: u.seconds + FIGHT_EXTRA / raw.film.fps } : u))
 export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), seam }
-export const config: Config = OUT.length || way || LONGER > 0 || FIGHT_LONG || BORDERS ? { ...raw, film: { ...raw.film, units, beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(bordered).map(openingBeats).map(rested).map(long) } } : raw
+const units = uncutUnits.map((u) => (CUT_SECONDS > 0 && u.id === VACUUM_CUT.unit ? { ...u, seconds: cutAt(u.seconds) } : u))
+const uncutBeats = raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(bordered).map(openingBeats).map(rested).map(long)
+const CHANGED = OUT.length || way || LONGER > 0 || FIGHT_LONG || BORDERS || CUT_SECONDS > 0
+export const config: Config = CHANGED ? { ...raw, film: { ...raw.film, units, beats: uncutBeats.map(cutOut) } } : raw
+// The film's units and beats before the vacuum's cut: the seconds of the cut page itself, which runs every one of them. The film itself where the cut is off.
+export const filmUncut: Pick<Config['film'], 'units' | 'beats'> = CUT_SECONDS > 0 ? { units: uncutUnits, beats: uncutBeats } : config.film
 export const allBeats = raw.film.beats
 // The frame of the film as the file has it that a frame of the film as it is played stands for: the same moment of the same unit.
 // `held`: a unit longer here than in the file stays on its own last frame there, so that no reader of the film's frame takes its tail for the next unit.
@@ -74,7 +87,8 @@ export const sourceFrame = (frame: number, held = false): number => {
     if (frame < Math.round(t * raw.film.fps) || u === config.film.units[config.film.units.length - 1]) {
       const start = Math.round(startIn(raw.film.units, u.id) * raw.film.fps)
       const own = Math.round(raw.film.units.find((x) => x.id === u.id)!.seconds * raw.film.fps)
-      const into = FIGHT_LONG && u.id === FIGHT_UNIT ? fileFilm(start + frame - first) - start : frame - first
+      const cut = u.id === VACUUM_CUT.unit && frame - first >= VACUUM_CUT.first ? VACUUM_CUT.frames : 0
+      const into = FIGHT_LONG && u.id === FIGHT_UNIT ? fileFilm(start + frame - first) - start : frame - first + cut
       return start + (held ? Math.min(into, own - 1) : into)
     }
   }

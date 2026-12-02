@@ -1,6 +1,7 @@
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
 import fs from 'node:fs'
 import * as THREE from 'three'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
 import { BEYOND, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import build from 'virtual:build-info'
 import register from '../parts/PARTS.json'
-import { beat as beatOf, config, configProblems, fail, filmStart, formatById, ownFrame, sourceFrame, stepHz, tierSamples, unitStart, SCROLL_SAMPLES } from './config'
+import { config, configProblems, fail, filmStart, filmUncut, formatById, ownFrame, pageSeconds, sourceFrame, stepHz, tierSamples, unitStart, SCROLL_SAMPLES } from './config'
 import { FIGHT_LONG, FIGHT_UNIT, fightFilm, fileFilm, setPlayedFrame } from './film/fight'
 import { contentProblems, copy, narration, type LayoutNode } from './copy'
 import { eventCues } from './audio/cues'
@@ -226,10 +226,11 @@ export class App {
   // A still never shows a page in the middle of a turn: its moment moves to the nearest one with the page flat.
   momentOf(spec: { beat?: string; at?: number }): number {
     if (!spec.beat) return 0
-    const b = beatOf(spec.beat)
+    const b = filmUncut.beats.find((x) => x.id === spec.beat)
+    if (!b) throw new Error(`No beat called "${spec.beat}"`)
     const t = Math.min(b.to - 1 / config.film.fps, b.from + (b.to - b.from) * (spec.at ?? 0))
     const turn = filmOptions(b.unit)
-    const seconds = config.film.units.find((u) => u.id === b.unit)!.seconds
+    const seconds = filmUncut.units.find((u) => u.id === b.unit)!.seconds
     return Math.min(turn.leave ? seconds - TURN_HALF - 1 / stepHz : seconds, Math.max(turn.arrive ? TURN_HALF : 0, t))
   }
 
@@ -385,7 +386,7 @@ export class App {
   filmMomentAt(t: number): { unit: string; time: number } {
     let start = 0
     for (const u of config.film.units) {
-      if (t < start + u.seconds - 1e-9) return { unit: u.id, time: FIGHT_LONG && u.id === FIGHT_UNIT ? this.foughtTime(u.id, t - start) : t - start }
+      if (t < start + u.seconds - 1e-9) return { unit: u.id, time: FIGHT_LONG && u.id === FIGHT_UNIT ? this.foughtTime(u.id, t - start) : pageSeconds(u.id, t - start) }
       start += u.seconds
     }
     const last = config.film.units[config.film.units.length - 1]!

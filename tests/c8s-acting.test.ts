@@ -1,5 +1,6 @@
 import fs from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
 import { config, stepHz } from '../src/config'
 import { PANES, PILLARS } from '../src/arena/layout'
 import { CursorBody } from '../src/cursor/body'
@@ -15,7 +16,7 @@ import { ORB } from '../src/cursor/stand/orb'
 import { edgeLight, LIMB_LIGHT } from '../src/cursor/stand/edge'
 import { CUE as CUES, SAID, SCENE } from '../src/boss/film/cues'
 import { lookOf } from '../src/cursor/look'
-import { fightContacts, fightPoseAt } from '../src/boss/fight/choreo'
+import { FIGHT, fightContacts, fightPoseAt } from '../src/boss/fight/choreo'
 import { filmLens } from '../src/boss/film/shots'
 import { CAMERA } from '../src/boss/tune'
 import { STREAK, STREAK_SPANS, calmOf, middleOf, smearOf, streakOn, streakPoints } from '../src/cursor/stand/streak'
@@ -430,7 +431,7 @@ describe('the streak of light behind him on a fast move, in the film\'s fight on
   const drawn = (f: number): ReturnType<typeof streakPoints> => (streakOn(f) ? ruled(f) : null)
   const move = (f: number): number => { const a = was(f), b = was(f - 1); if (!a || !b) return 0; const p = middleOf(a), q = middleOf(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) }
   const run = (f: number): number => { let n = 0; for (let g = f; move(g) > STREAK.floor; g--) n++; for (let g = f + 1; move(g) > STREAK.floor; g++) n++; return n }
-  const frames = Array.from({ length: CUES.ARMS - CUES.ROUND2 }, (_, i) => CUES.ROUND2 + i)
+  const frames = Array.from({ length: FIGHT.until - FIGHT.from }, (_, i) => FIGHT.from + i)
   const byRule = frames.filter((f) => ruled(f) !== null)
   const on = frames.filter((f) => drawn(f) !== null)
 
@@ -440,7 +441,12 @@ describe('the streak of light behind him on a fast move, in the film\'s fight on
     for (const f of byRule) if (streakOn(f)) expect(on).toContain(f)
   })
   it('follows only a run of four fast frames or more and is gone by the second frame after he stops', () => {
-    expect(byRule.length).toBeGreaterThan(on.length)
+    const made = (n: number) => (f: number): StandPose => ({ ...POSES.ready, scale: SCALE, x: 600 + (STREAK.floor + 10) * Math.min(n, Math.max(0, f)) })
+    const of = (n: number, f: number): ReturnType<typeof streakPoints> => streakPoints((ago) => made(n)(f - ago), 1)
+    for (let f = -2; f <= STREAK.run + 8; f++) expect(of(STREAK.run - 1, f), `a run too short, frame ${f}`).toBeNull()
+    const long = STREAK.run + 2
+    for (let f = 1; f <= long; f++) expect(of(long, f), `a run, frame ${f}`).not.toBeNull()
+    for (let f = long + STREAK.clean; f <= long + 12; f++) expect(of(long, f), `after the run, frame ${f}`).toBeNull()
     for (const f of byRule) expect([0, 1].some((d) => move(f - d) > STREAK.floor && run(f - d) >= STREAK.run), `frame ${f}`).toBe(true)
   })
   it('is thin and tapers to nothing: at its head a third of his body\'s width at most', () => {
@@ -452,7 +458,13 @@ describe('the streak of light behind him on a fast move, in the film\'s fight on
     }
   })
   it('is not drawn where he himself smears over about 100 px of the frame, nor for the life of a streak after such a frame', () => {
-    expect(frames.some((f) => streakPoints((ago) => was(f - ago), 1) !== null && ruled(f) === null)).toBe(true)
+    expect(calmOf(100, () => STREAK.smear[1])).toBe(0)
+    expect(calmOf(100, (f) => (f === 100 - STREAK.life ? STREAK.smear[1] : 0))).toBe(0)
+    expect(calmOf(100, (f) => (f === 100 - STREAK.life - 1 ? STREAK.smear[1] : 0))).toBe(1)
+    expect(calmOf(100, () => STREAK.smear[0])).toBe(1)
+    const run = (f: number): StandPose => ({ ...POSES.ready, scale: SCALE, x: 600 + (STREAK.floor + 10) * f })
+    expect(streakPoints((ago) => run(20 - ago), 1)).not.toBeNull()
+    expect(streakPoints((ago) => run(20 - ago), calmOf(100, () => STREAK.smear[1]))).toBeNull()
     for (const f of byRule) for (let j = 0; j <= STREAK.life; j++) expect(smear(f - j), `frame ${f}`).toBeLessThan(STREAK.smear[1])
   })
   it('is not drawn on a frame of a hit nor on the two frames after it', () => {

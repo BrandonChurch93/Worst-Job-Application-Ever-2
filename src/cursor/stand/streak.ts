@@ -4,7 +4,7 @@ import { UNIT } from '../contract'
 
 export const STREAK = { floor: 26, ramp: 4, life: 6, steps: 4, third: 1 / 3, back: 9, lick: 46, deep: 0.5, lit: 0.7, run: 4, lift: 12, clean: 2, smear: [80, 100], shown: 0 } as const
 
-export const STREAK_LEAPS: readonly (readonly [number, number])[] = [[9429, 9435], [9619, 9636]]
+export const STREAK_LEAPS: readonly (readonly [number, number])[] = []
 export const STREAK_SPANS: readonly (readonly [number, number])[] = STREAK.shown > 0 ? STREAK_LEAPS : []
 export const streakOn = (film: number): boolean => { const f = Math.floor(film); return STREAK_SPANS.some(([a, b]) => f >= a && f <= b) }
 

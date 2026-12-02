@@ -28,10 +28,16 @@
   "pinballRest": {
     "view": "straight",
     "seconds": {
-      "near": 12.35,
+      "near": 13.65,
       "lean": 6.0,
       "above": 6.0
     }
+  },
+  "vacuumCut": {
+    "on": false,
+    "unit": "pinball",
+    "first": 217,
+    "last": 414
   },
   "stepRow": 5,
   "pinballSlow": {

@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 
 type Order = typeof import('../../src/film-order.json')
 
-export const FILM_LENGTHS = ['fightLong', 'verifyRest', 'powerUp'] as const
+export const FILM_LENGTHS = ['fightLong', 'verifyRest', 'powerUp', 'vacuumCut'] as const
 
 export const filmLengthsOn = async (): Promise<void> => {
   vi.doMock('../../src/film-order.json', async () => {
