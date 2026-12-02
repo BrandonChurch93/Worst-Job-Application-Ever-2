@@ -585,8 +585,8 @@ function make(): Key[] {
     put(C.pillar, 'splat', P4.face - 34, P4.y + 2, 138, -1, 'line')
     held(3)
     // 53.2: he comes down with the chips, before the stump, on one knee and one fist.
-    const D0: V2 = [P4.face - 86, P4.y + 8]
-    put(C.pillar + 14, 'rag', P4.face - 56, P4.y + 6, 70, -1, 'in', { lean: 0.2 })
+    const D0: V2 = [P4.face - 126, P4.y + 8]
+    put(C.pillar + 14, 'rag', P4.face - 76, P4.y + 6, 70, -1, 'in', { lean: 0.2 })
     put(C.knee, 'kneel', D0[0], D0[1], 0, -1, 'in')
     held(C.stop + 4 - C.knee)
     // 53.3: THE STOP. Dust hangs; the shield and both wings drop off the boss. He gets up, slowly, the only thing that moves.
@@ -598,13 +598,15 @@ function make(): Key[] {
   const D = { roar: F('54.1'), ring: F('54.2+'), set: F('54.3'), helm: F('54.4'), still: F('55.1'), comes: F('55.2'), takes: F('55.3'), cracks: F('55.4'), goes: F('56.1'), lens: F('56.2e'), lamp: F('56.3'), dead: F('57.1'), push: F('57.2'), drops: F('57.3'), under: F('57.4') } as const
   {
     const [x0, y0] = here()
-    // 54.1: the roar. He looks up at it. The ring of force reaches him (54.2+): forearms crossed, and it slides him 55 px until his heels stop on the stump.
+    // 54.1: the roar. He looks up at it. The ring of force reaches him (54.2+): forearms crossed, and it slides him 50 px until his heel is a hand from the stump
+    // (no shoe of his stands within 40 px of the stump's middle while it is whole: tests/c8s-fight-guards). `REST`: the old stance stood 45 px further east, a shoe inside the stump; the way east once the stump goes is where it was on the page.
+    const SLID = 50, REST = 45
     put(D.roar + 6, 'guard', x0, y0, 0, -1, 'smooth', { hip: [-3, 27], lean: 0.1 })
     put(D.ring - 5, 'guard', x0, y0, 0, -1, 'smooth', { hip: [-3, 26], lean: 0.12 })
     put(D.ring, 'brace', x0 + 4, y0, 0, -1, 'line')
-    put(D.set - 3, 'brace', x0 + 55, y0 - 4, 0, -1, 'out', { lean: -0.44, hip: [-5, 20] })
+    put(D.set - 3, 'brace', x0 + SLID, y0 - 4, 0, -1, 'out', { lean: -0.44, hip: [-5, 20] })
     // 54.3: he drops his arms and sets his feet; the slab cracks under the plant. The helm lowers (54.4); nothing moves (55.1).
-    const P: V2 = [x0 + 55, y0 - 4]
+    const P: V2 = [x0 + SLID, y0 - 4]
     put(D.set + 10, 'guard', P[0], P[1], 0, -1, 'smooth', { hands: [[-20, 22, 6], [24, 26, 9]], feet: [[-28, 0], [22, 0]], hip: [0, 22], lean: -0.2 })
     held(D.helm + 6 - (D.set + 10))
     put(D.still - 4, 'guard', P[0], P[1], 0, -1, 'smooth', { hands: [[-18, 26, 6], [28, 34, 10]], feet: [[-28, 0], [22, 0]], hip: [0, 21], lean: -0.26, strain: 0.6 })
@@ -615,12 +617,12 @@ function make(): Key[] {
     strike(D.takes, 'both', P[0], P[1], 0, -1, 2, { tremble: 0.6 }); lands(D.takes, 'punch', -1, 'far')
     // 55.4: the stump cracks, cracks, cracks: he gives a hand's width at each. 56.1: the stump goes, and they are through it.
     const give = (f: number, dx: number, dy: number, o: Partial<StandPose> = {}): void => put(f, 'both', P[0] + dx, P[1] + dy, 0, -1, 'line', { tremble: 1, hip: [7, 21], lean: -0.44, feet: [[-40, 0], [20, 0]], ...o })
-    give(D.cracks, 3, 0); give(F('55.4e'), 7, 0); give(F('55.4+'), 12, 1); give(D.goes - 2, 18, 2)
+    give(D.cracks, 3, 0); give(F('55.4e'), 6, 0); give(F('55.4+'), 10, 1); give(D.goes - 2, 14, 2)
     // a-BACK: his shoes plough two furrows east and south, to the one place where the boss's feet clear pillars 5 and 6; gloves on the lamp, arms shaking (56.3); 470 px in all.
-    give(D.goes + 6, 70, 14); give(D.lens, 212, 60); give(D.lamp, 340, 104, { hip: [5, 19], lean: -0.5 })
-    put(D.dead - 12, 'both', P[0] + 452, P[1] + 142, 0, -1, 'out', { tremble: 1, hip: [4, 18], lean: -0.52, feet: [[-42, 0], [22, 0]] })
+    give(D.goes + 6, 70 + REST, 14); give(D.lens, 212 + REST, 60); give(D.lamp, 340 + REST, 104, { hip: [5, 19], lean: -0.5 })
+    put(D.dead - 12, 'both', P[0] + 452 + REST, P[1] + 142, 0, -1, 'out', { tremble: 1, hip: [4, 18], lean: -0.52, feet: [[-42, 0], [22, 0]] })
     // 57.1: he stops it dead, a heel from the east edge. 57.2: it pushes; nothing gives.
-    const E0: V2 = [P[0] + 473, P[1] + 149]
+    const E0: V2 = [P[0] + 473 + REST, P[1] + 149]
     put(D.dead, 'both', E0[0], E0[1], 0, -1, 'out', { tremble: 0.4, hip: [8, 23], lean: -0.36, feet: [[-44, 0], [22, 0]] })
     held(D.push - 4 - D.dead)
     put(D.push + 4, 'both', E0[0], E0[1], 0, -1, 'smooth', { tremble: 1, hip: [6, 21], lean: -0.44, feet: [[-44, 0], [22, 0]] })
@@ -702,9 +704,9 @@ function make(): Key[] {
     strides([FF.over + 12, FF.over + 17], [way(1262), way(1215)], -1)
     // Flat on his back under beam 2 (the boss helper aims it 110 px up or higher at x 1080): nothing of him higher than 80 px from two frames before the beat.
     put(FF.under - 7, 'slide', ...way(1160), 0, -1, 'line', { lean: 0.6 })
-    put(FF.under - 3, 'slide', ...way(1112), 0, -1, 'line', { lean: 1.3, hip: [-6, 20] })
-    put(FF.under, 'slide', ...way(1080), 0, -1, 'line', { lean: 1.3, hip: [-6, 20] })
-    put(FF.under + 10, 'slide', ...way(985), 0, -1, 'out', { lean: 1.3, hip: [-6, 20] })
+    put(FF.under - 3, 'slide', ...way(1112), 0, -1, 'line', { lean: 1.42, hip: [-6, 15] })
+    put(FF.under, 'slide', ...way(1080), 0, -1, 'line', { lean: 1.42, hip: [-6, 15] })
+    put(FF.under + 10, 'slide', ...way(985), 0, -1, 'out', { lean: 1.42, hip: [-6, 15] })
     put(FF.under + 16, 'crouch', ...way(962), 0, -1, 'smooth', { lean: -0.5 })
     // Beam 3 (63.2+): he goes over it flat, wheeling in the air without a hand down.
     strides([FF.under + 21, FF.under + 26, FF.under + 31], [way(930), way(895), way(862)], -1)
