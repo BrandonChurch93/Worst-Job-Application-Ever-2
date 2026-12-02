@@ -1,3 +1,4 @@
+import { filmFrameNow } from '../../boss/film/cues'
 import type { Acting } from '../../cursor/body'
 
 // The fight with the port. `keys`: how far of the way from the hand to the port the arrow is held, by the seconds of the fight. `kinds`: what the arrow does between one key and the next: 0 dragged, 1 digs in, 2 slips, 3 claws back, 5 hooked on the rim. `end`: the fight's length when the hand does nothing.
@@ -25,6 +26,16 @@ export const VAC = {
   hand: [0.2, 0.2, 0.2, 0.25, 0.06, 0.14, 0.03, 0.17, 0.1, 0.2, 0.26],
   jerks: 3
 }
+// The film's fight, about half as long (change note 012, item 20) and with two pushbacks (change note 013, item 4): dragged, a first clawing back, a slip, a second clawing back that wins more than the first, a slip, the rim, and it is forced in. The seconds are the film's own; the port has the arrow in the cup `gone` seconds into the unit, after a way in of `reach` seconds, the view is pushed in on the port within `push` seconds so both pushbacks are seen from the settled view, and the picture then stands until the scene's clock goes on (`CLOCK.gone`), which is not moved.
+export const FILM_PORT = { gone: 3.6, reach: 0.12, push: 0.7 }
+const FILM_VAC: typeof VAC = {
+  ...VAC,
+  keys: [[0, 0], [0.6, 0.5], [1.2, 0.34], [1.4, 0.64], [2.2, 0.38], [2.4, 0.74], [2.6, 0.79]],
+  kinds: [0, 3, 2, 3, 2, 5],
+  end: 2.6,
+  hand: [0.2, 0.24, 0.14, 0.22, 0.04, 0.2, 0.26]
+}
+export const vacNow = (): typeof VAC => (filmFrameNow() !== null ? FILM_VAC : VAC)
 const MOOD: Acting[] = ['shocked', 'nervous', 'angry', 'nervous', 'nervous', 'scared']
 
 const smooth = (u: number): number => {
@@ -34,15 +45,17 @@ const smooth = (u: number): number => {
 
 // The part of the fight after `tau` seconds: the number of the key it began at.
 export const partAt = (tau: number): number => {
+  const keys = vacNow().keys
   let i = 0
-  while (i + 2 < VAC.keys.length && tau >= VAC.keys[i + 1]![0]!) i++
+  while (i + 2 < keys.length && tau >= keys[i + 1]![0]!) i++
   return i
 }
 
-export const kindAt = (tau: number): number => VAC.kinds[partAt(tau)]!
+export const kindAt = (tau: number): number => vacNow().kinds[partAt(tau)]!
 
 // How far of the way to the port the arrow is held after `tau` seconds of the fight.
 export function held(tau: number): number {
+  const VAC = vacNow()
   const k = VAC.keys
   if (tau <= 0) return 0
   if (tau >= k[k.length - 1]![0]!) return k[k.length - 1]![1]!
@@ -55,6 +68,7 @@ export interface Fought { state: number[]; x: number; y: number; part: number; k
 
 // One step of the fight. `state` is the fight's clock, what the hand has won back, the hand's last place and the part. `clock` is the fight's clock when the film sets it, or -1 when the hand's own fight moves it.
 export function fight(state: number[], hand: { x: number; y: number }, port: { x: number; y: number }, dt: number, clock: number): Fought {
+  const VAC = vacNow()
   const dx = port.x - hand.x
   const dy = port.y - hand.y
   const d = Math.hypot(dx, dy) || 1
@@ -72,6 +86,7 @@ export function fight(state: number[], hand: { x: number; y: number }, port: { x
 
 // Where the film's hand is: it walks on from `from`, is caught at `on`, pulls back in jerks while the arrow claws back, is dragged on at each slip, and gives way after `end`.
 export function filmHand(time: number, from: { x: number; y: number }, port: { x: number; y: number }, start: number, on: number, end: number): { x: number; y: number } {
+  const VAC = vacNow()
   const tau = (VAC.end * (time - on)) / (end - on)
   const h = VAC.hand
   let f = h[0]! * smooth((time - start) / (on + 0.2 - start))
@@ -103,7 +118,12 @@ export function leanOf(box: { x: number; y: number; w: number; h: number }, port
 // The words the pull tears off the page: one word in `every` of the paragraph, each let go `at` seconds after the port has the arrow. A word flies to the port in `flight` seconds, slow at first (`grow`), swings `bend` px to one side on the way, turns `spin` radians and rides `lift` px over the page; `rows` and `lead` say where in the paragraph's box it starts.
 export const LOOSE = { every: 2, at: [0.5, 1.2, 1.35, 1.9, 2.5, 2.9, 3.05, 3.6, 4.2, 4.35, 4.8, 5.1], flight: 1.3, grow: 1.3, bend: 46, spin: 1.1, lift: 8, rows: 4, lead: 34 }
 
+// In the film's shorter fight the words go as much sooner and fly as much faster.
+const FILM_LOOSE: typeof LOOSE = { ...LOOSE, at: LOOSE.at.map((t) => Math.round(t * (FILM_VAC.end / VAC.end) * 60) / 60), flight: 0.8 }
+export const looseNow = (): typeof LOOSE => (filmFrameNow() !== null ? FILM_LOOSE : LOOSE)
+
 export function looseOf(i: number, age: number, box: { x: number; y: number; w: number }, port: { x: number; y: number }): { x: number; y: number; rot: number } | null {
+  const LOOSE = looseNow()
   const u = (age - LOOSE.at[i]!) / LOOSE.flight
   if (u < 0 || u >= 1) return null
   const side = i % 2 === 0 ? 1 : -1
