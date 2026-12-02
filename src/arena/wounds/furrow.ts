@@ -458,6 +458,12 @@ export function stoneCoversFrom(x: number, y: number, size: number, from: number
   return Infinity
 }
 const slabCovers = (x: number, y: number, out: number, turn: number, flat: number, wide: number, high: number, from: number): boolean => slabCoversFrom(x, y, out, turn, flat, wide, high, from) < Infinity
+// (The Builder, 6:57 AM MT, December 2, on the walk frames: "The level-sided grey block in the lower right corner ... dead straight left side ... a piece of ground may change
+// there, but a straight-sided block reads as a stand-in." The sheet critic, 7:10 AM MT: "a slab has a lit lip and a broken edge, not a dead straight side." MEASURED by the boss
+// helper: row 3 of furrowLifts, 133 by 151 px.) A slab of this row that the walk's picture sees, `seen` its field in page px, is drawn as a broken piece of the floor: the same
+// place, size, tilt and frames, a ragged outline of fifteen corners inside its old one, broken sides, a worn lit rim (low.ts lowGeometry), in the room's light. It was a level
+// box before; the rest of the row, which only the finish's lenses see, stays as it was.
+export const LIFT_WALK = { seen: [291, 266, 1266, 814] } as const
 export function furrowLifts(): readonly Wedge[] {
   if (lifts) return lifts
   const L = FURROW.lift, out: Wedge[] = []
@@ -520,7 +526,9 @@ export function furrowLifts(): readonly Wedge[] {
         const gone = behindWalk(mx, my, half) ? BREAKS[BREAKS.length - 1]! + Math.round(6 * h(id, 82)) : undefined
         if (gone !== undefined && from > gone - L.shown) break fit
         if (!row) first.push({ side, d: mid, wide, reach: edge + flat + (wide / 2) * Math.abs(Math.sin(turn)) })
-        out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide, thick: span(L.thick, h(id, 79)), tip, turn, shade: 0.72 + 0.28 * h(id, 81), slab: slabOf(mx, my), from, life: [from, 2, 0, LIP_MARK], seed: id, lip: true, ...(gone !== undefined ? { gone } : {}) })
+        // (broken: LIFT_WALK)
+        const broken = gone === undefined && mx + half > LIFT_WALK.seen[0] && mx - half < LIFT_WALK.seen[2] && my + half > LIFT_WALK.seen[1] && my - half < LIFT_WALK.seen[3]
+        out.push({ hole: -1, x, y, out: Math.atan2(oy, ox), long, wide, thick: span(L.thick, h(id, 79)), tip, turn, shade: 0.72 + 0.28 * h(id, 81), slab: slabOf(mx, my), from, life: [from, 2, 0, LIP_MARK], seed: id, lip: true, ...(gone !== undefined ? { gone } : {}), ...(broken ? { broken } : {}) })
         break fit
       }
     }

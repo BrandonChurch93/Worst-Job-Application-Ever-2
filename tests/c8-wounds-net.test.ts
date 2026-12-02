@@ -4,6 +4,7 @@
 // it". The Builder, 5:00 and 5:03 AM MT: "a front one can see crossing the floor at the wall's pace"; "The slab that breaks and tips on 8241 and 8242 is the one he lay on before
 // the blow, never nearer than 64 page px to where he lands and lies; the bare line of his flight and landing stays bare.")
 import { describe, expect, it } from 'vitest'
+import { CUE } from '../src/boss/film/cues'
 import { PAGE } from '../src/arena/layout'
 import { nearArrow } from '../src/arena/wounds/arrow'
 import { BARE, HOLES, NET, SLAM_AT, TIPPED, WAY, WOUND, fps, inBare, inWay, onSight, skid, slamCracks, slamFan, slamLay, slamNet, slamTipped, wallAt } from '../src/arena/wounds/plan'
@@ -42,8 +43,14 @@ describe('the net of cracks the slam leaves between the feet and him', () => {
       expect(near).toBeLessThan(WOUND.slam.near.hairStep + 2)
     }
   })
-  it('has width where it is near and never more than a dry crack may have, and none on the patch he lies on', () => {
-    expect(Math.max(...net.flatMap((c) => c.pts.map((p) => p.w)))).toBeLessThanOrEqual(WOUND.slam.near.hairMost)
+  // (SCRATCH, on the slam tree only, by the Builder's word of 6:01 and 6:11 AM MT, December 2: "3.2 page px only for the mains of the slam's net; every other dry crack keeps
+  // 2.6". Until then this test's first line read expect(Math.max(...net.flatMap((c) => c.pts.map((p) => p.w)))).toBeLessThanOrEqual(WOUND.slam.near.hairMost), 2.6, for all.)
+  it('has width where it is near and never more than a dry crack may have (a main 3.2, every other 2.6), and none on the patch he lies on', () => {
+    expect(NET.most).toBeLessThanOrEqual(3.2)
+    expect(WOUND.slam.near.hairMost).toBeLessThanOrEqual(2.6)
+    expect(Math.max(...net.flatMap((c) => c.pts.map((p) => p.w)))).toBeLessThanOrEqual(NET.most)
+    expect(Math.max(...net.filter((c) => !c.main).flatMap((c) => c.pts.map((p) => p.w)))).toBeLessThanOrEqual(WOUND.slam.near.hairMost)
+    for (const c of net) if (c.main) expect(mains.some((m) => m === c) || c.pts.length < 20).toBe(true)
     expect(mains.filter((c) => Math.max(...c.pts.map((p) => p.w)) >= 2).length).toBeGreaterThanOrEqual(3)
     for (const c of net) for (const p of c.pts) expect(inBare(p.x, p.y, 0, BARE.patch)).toBe(false)
   })
@@ -81,6 +88,9 @@ describe('the plates the slam tips', () => {
     }
     for (const w of under) expect(Math.hypot(mid(w).x - k.x1, mid(w).y - k.y1) - Math.max(w.long, w.wide) / 2).toBeGreaterThanOrEqual(BARE.r)
   })
+  // (SCRATCH, on the slam tree only, by the Builder's word of 6:01 AM MT, December 2: "12 page px only for lips outside the camera's wedge; inside the wedge and within 130 px
+  // of the eye the camera's 6 stands; no lip on his bare floor, none where he lies or lands". Until then the line on a lip's height read, for every lip,
+  // expect(Math.sin(w.tip) * w.long + w.thick / 2).toBeLessThanOrEqual(WAY.low), 6 page px; the test's name is unchanged.)
   it('heaves lips in the fan on the wall\'s way, each up as the wall reaches it and flat and gone within a quarter second', () => {
     const fan = slamFan()!
     expect(lips.length).toBeGreaterThanOrEqual(8)
@@ -89,7 +99,13 @@ describe('the plates the slam tips', () => {
       expect(w.gone! - w.from!).toBeLessThanOrEqual(0.25 * fps)
       expect(w.gone! - w.from!).toBeCloseTo((w.back![1] + w.back![2]) * fps, 6)
       expect(far(m.x, m.y)).toBeLessThan(fan.far)
-      expect(Math.sin(w.tip) * w.long + w.thick / 2).toBeLessThanOrEqual(WAY.low)
+      const high = Math.sin(w.tip) * w.long + w.thick / 2
+      expect(high).toBeLessThanOrEqual(TIPPED.lips.high + 0.5)
+      expect(TIPPED.lips.high).toBeLessThanOrEqual(12)
+      if (inWay(m.x, m.y, half, SLAM_AT.frame + 30)) expect(high).toBeLessThanOrEqual(WAY.low)
+      expect(inWay(m.x, m.y, half, SLAM_AT.frame + 30, false)).toBe(false)
+      // each piece under about 60 px of the film at 960 through the slam's low lens, and by the walk every lip is down
+      expect(w.gone!).toBeLessThan(CUE.WALK)
       expect(inBare(m.x, m.y, half)).toBe(false)
       expect(onSight(m.x, m.y, half)).toBe(false)
       // none where the arrow rests while it is up

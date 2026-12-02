@@ -1,9 +1,18 @@
 // The join's ground, kept. The stuff the ground was drawn with on the join (cb4be3a6; these files at 86e743e9), frozen here line for line as the page built it there, so that under the
-// button, under the words and along the figure's walk the ground of the film stays the one of the join, pixel for pixel (kept.ts says where and why). Nothing here is tuned: a change to the
-// new ground (stuff.ts) does not reach it. The only lines added are the ones that say where it is drawn (wKeptOld, wKeptPick).
+// button, under the words and along the figure's walk the ground of the film stays the one of the join, pixel for pixel (kept.ts says where and why). Nothing here is tuned but
+// TWO lines, named here: a change to the new ground (stuff.ts) does not reach it. The only lines added are the ones that say where it is drawn (wKeptOld, wKeptPick), and:
+// THE TWO LINES THAT ARE NOT THE JOIN'S, with ONE factor (the Builder, 11:44 AM, 12:09 PM and 1:55 PM MT, December 2; the sheet critic, 12:33 PM and 1:39 PM MT). In the
+// mark's fragment two lines carry the join's breath, a slow wave that travels over the ground:
+//   1. the long veins' light, the line that begins c += vec3( 0.52, 0.15, 0.025 ) * veins;
+//   2. the glowing stretches of the tile joints, the line that begins c += ( vec3( 0.44, 0.125, 0.02 ) * ( 1.0 - smoothstep( 0.03, 0.075, jointD ) ).
+// Each ended in breathe on the join and ends here in wVeinWalk( vP, uFrame, breathe ), from stuff.ts (veinCoolGlsl). Inside the button's box and its ring, and before the
+// walk, that factor IS breathe and both lines are the join's. Outside the ring, through the walk: the breath is stilled (HEAT.light.breath of its swing; it hid the fall: by
+// count a place stood dim on 10310 and bright on 10370, first by the veins, then, MEASURED 1:51 PM MT with the veins stilled, by the joints alone: 175 then 212 px) and
+// the light cools on the one curve of the heat (0.469 on 10250, 0.25 at the press), eased in over 21 arena px from HEAT.light.veinRing[0] off the button's box. So the
+// veins and joints round the button cool with the bed, and the button with its dark rim, its 10 px ring at 960 and the words' box stay the join's, px for px.
 import * as THREE from 'three'
 import { keptGlsl, keptNow } from './kept'
-import { now, slabMapNow } from './stuff'
+import { now, slabMapNow, veinCoolGlsl } from './stuff'
 
 const OLD_HOLE_VERTEX = /* glsl */ `
 uniform vec3 uEye;
@@ -369,6 +378,7 @@ float wQuench( vec2 p, float born ) {
   return uBlastK.x * step( born, uBlastK.z - 0.5 ) * smoothstep( uBlastK.y, uBlastK.y * 0.45, distance( p, uBlast.xy + v * t ) );
 }
 ${keptGlsl()}
+${veinCoolGlsl()}
 void main() {
   float age = ( uFrame - vLife.x ) / 60.0;
   if ( age < 0.0 ) discard;
@@ -541,7 +551,8 @@ void main() {
       streak = piece * max( streak, 0.3 * smoothstep( 0.66, 0.82, wNoise( vec2( along * 0.014, acr * 0.03 ) + 37.0 ) ) ) * smoothstep( 14.0, 36.0, off ) * ( 1.0 - smoothstep( wide * 0.62, wide * 0.8, off ) );
       float breathe = 0.7 + 0.3 * sin( uFrame * 0.04 + along * 0.05 + acr * 0.03 );
       c *= 1.0 - 0.4 * uDay.x * ( 1.0 - smoothstep( 0.02, 0.08, jointD ) ) * ( 1.0 - streak ) * smoothstep( 0.35, 0.6, wNoise( vP * 0.02 + 77.0 ) );
-      c += ( vec3( 0.44, 0.125, 0.02 ) * ( 1.0 - smoothstep( 0.03, 0.075, jointD ) ) + vec3( 0.12, 0.018, 0.004 ) * ( 1.0 - smoothstep( 0.05, 0.2, jointD ) ) ) * max( 0.50 * streak * uDay.x, hotStreak * hotK * ( 1.0 - uDay.x ) ) * breathe;
+      // (ADDED, the second of the two lines of this file that are not the join's: its last factor was breathe. See the head of this file.)
+      c += ( vec3( 0.44, 0.125, 0.02 ) * ( 1.0 - smoothstep( 0.03, 0.075, jointD ) ) + vec3( 0.12, 0.018, 0.004 ) * ( 1.0 - smoothstep( 0.05, 0.2, jointD ) ) ) * max( 0.50 * streak * uDay.x, hotStreak * hotK * ( 1.0 - uDay.x ) ) * wVeinWalk( vP, uFrame, breathe );
       // (The Builder, 8:09 PM MT: veins long, 150 to 400 px, running along the band and forking.) Three veins on each side of the cut, each a ragged line that wanders along the band and lies lit in long
       // stretches with dark between; where two wander together they fork. A thin bright core with a little glow round it; never brighter than the button.
       float veins = 0.0;
@@ -553,7 +564,8 @@ void main() {
         veins = max( veins, lit * ( ( 1.0 - smoothstep( 1.0, 2.8, far ) ) + 0.22 * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );
       }
       veins *= smoothstep( 26.0, 44.0, off ) * inside * ( 1.0 - smoothstep( wide * 0.66, wide * 0.8, off ) );
-      c += vec3( 0.52, 0.15, 0.025 ) * veins * max( uDay.x, smoothstep( 92.0, 114.0, off ) * hotK * ( 1.0 - uDay.x ) ) * breathe;
+      // (ADDED, the first of the two lines of this file that are not the join's: its last factor was breathe. See the head of this file.)
+      c += vec3( 0.52, 0.15, 0.025 ) * veins * max( uDay.x, smoothstep( 92.0, 114.0, off ) * hotK * ( 1.0 - uDay.x ) ) * wVeinWalk( vP, uFrame, breathe );
     }
   }
   gl_FragColor = vec4( c, a * onSlab * min( 1.0, 0.3 + age * 14.0 ) * wKeptOld( vP ) );

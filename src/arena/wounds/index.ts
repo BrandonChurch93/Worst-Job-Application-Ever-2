@@ -27,12 +27,12 @@ import { finishBeamAt } from '../../boss/film/beam'
 import { FURROW, inFilm, lensFlights, lensThree, seenAt, wayClear, onCut, offBarrel, furrowFree, stoneFlight, stoneCoversFrom, frontAt, tornAt, beamEnd, furrowHot, hotAt, type Hot, clearedAt, kneltAt, furrowCrumbs, furrowNear, furrowUnder, lipOf, furrow, furrowBow, furrowBurstLumps, furrowBursts, furrowChunks, furrowStream, furrowGrit, furrowGlass, furrowPlates, furrowLifts, furrowLiftRubble, furrowPuffs, furrowScorch, furrowSlag, furrowWake, joined, lipAt, sweptAt, thinnedAt, type Rut, slabCoversFrom } from './furrow'
 import { ARROW, arrowHalts, blownOut, byFinish, nearArrow, offWords, restsAt } from './arrow'
 import { heaveRocks, heaveSlabs } from './heave'
-import { HOLES, SLAM_AT, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFan, slamFront, slamGrit, slamTipped, waveAt, wallAt, slamHalt, slamNear, slamPlates, gapUnder, lowHalves, lowRim, lowSplit, inBare, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
+import { HOLES, SLAM_AT, SLAM_MID, WOUND, cracksOf, fps, lumpAt, onEdge, rubbleOf, charHalf, slamCracks, slamFan, slamFront, slamGrit, slamChips, slamTipped, lipGap, waveAt, wallAt, slamHalt, slamNear, slamPlates, gapUnder, lowHalves, lowParts, lowRim, lowSplit, inBare, slamRubble, slabOf, trench, trenchGlass, trenchMolten, trenchRubble, wedgesOf, type Crack, type Hole, type Lump, type Wedge } from './plan'
 import { SMOKE, SMOKE_DRAWN, smokeMesh, smokeNow, smokeOn } from './smoke'
-import { heaveGeometry, lowGeometry } from './low'
+import { HEAVE, heaveEdgeGeometry, heaveGeometry, lowGeometry } from './low'
 import { keptIn, keptNow } from './kept'
 import { oldHoleStuff, oldMarkStuff } from './old'
-import { WAVE_DUST, heatAt, BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
+import { NEAR_DUST, WAVE_DUST, heatAt, BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
 export interface FilmWounds { object: THREE.Group; pose(view: BossView, upright?: number, light?: (e: Emitter) => void, faded?: Readonly<Record<string, number>> | null): void; dispose(): void }
 
@@ -48,7 +48,7 @@ const ASH = [0.95, 0.9, 0.8] as const
 // Things that give no light keep at least this much of their colour in the dark room, so a hole stays darker than the dark floor and is still a hole.
 const NIGHT = 0.12
 
-interface Raft { group: THREE.Group; holes: Corners; cut: Corners; plough: Corners; marks: Corners; glow: Corners; wedges: Wedge[]; lumps: Lump[]; sweptW?: number[]; sweptL?: number[]; trodW?: number[]; trodL?: number[]; sweptG?: number[]; puffs: Puff[]; boxes?: THREE.InstancedMesh; stones?: THREE.InstancedMesh; slabs?: THREE.InstancedMesh; heaves?: THREE.InstancedMesh; lows?: THREE.InstancedMesh; glass: Lump[]; panes?: THREE.InstancedMesh }
+interface Raft { group: THREE.Group; holes: Corners; cut: Corners; plough: Corners; marks: Corners; glow: Corners; wedges: Wedge[]; lumps: Lump[]; sweptW?: number[]; sweptL?: number[]; trodW?: number[]; trodL?: number[]; sweptG?: number[]; puffs: Puff[]; boxes?: THREE.InstancedMesh; stones?: THREE.InstancedMesh; slabs?: THREE.InstancedMesh; heaves?: THREE.InstancedMesh; lips?: THREE.InstancedMesh; edges?: THREE.InstancedMesh; lows?: THREE.InstancedMesh; glass: Lump[]; panes?: THREE.InstancedMesh }
 
 const h = (a: number, b: number, c: number): number => hash01(a, b, c)
 // The colour of a low broken piece's top under the room's lights, set so that a level top reads as the floor beside it; and how dark its broken sides are against it.
@@ -292,6 +292,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     // Round the arrow, the nearest ground to the lens after the slam: chips, and low dust that drifts on from the feet.
     for (const l of slamNear(foot)) rafts[l.slab]!.lumps.push(l)
     for (const l of slamGrit(foot)) rafts[l.slab]!.lumps.push(l)
+    for (const l of slamChips(foot)) rafts[l.slab]!.lumps.push(l)
     // Behind him where he hides: a few large slabs heaved up, each over its own dark gap, with the blocks broken off them and the dust of the lift (heave.ts).
     heaveSlabs(foot).forEach((w, j) => {
       const raft = rafts[w.slab]!
@@ -305,6 +306,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     for (const w of slamTipped(foot)) {
       const raft = rafts[w.slab]!
       // (a solid wedge of the floor is one piece and has no hollow under it; a lip the wall only heaves lies back)
+      if (w.back) for (const c of lipGap(w)) crack(raft, c)
       if (w.back || w.heave) { raft.wedges.push(w); continue }
       for (const half of lowHalves(w)) {
         crack(raft, gapUnder(half))
@@ -323,7 +325,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
           const a = fan.from + ((fan.to - fan.from) * (i + h(i, row, 410))) / n, rr = r + WAVE_DUST.step * (h(i, row, 411) - 0.5)
           const x = SLAM_AT.x + Math.cos(a) * rr, y = SLAM_AT.y + Math.sin(a) * rr
           if (inBare(x, y, 0) || Math.abs(x) > PAGE.w / 2 - 4 || Math.abs(y) > PAGE.h / 2 - 4) continue
-          rafts[slabOf(x + PAGE.w / 2, PAGE.h / 2 - y)]!.puffs.push({ x, y, z: 0, size: WAVE_DUST.size * (0.75 + 0.5 * h(i, row, 412)), kick: true, wave: true, born: wallAt(rr), smoke: false, seed: h(i, row, 413), far: WAVE_DUST.far, wx: Math.cos(a), wy: Math.sin(a) })
+          rafts[slabOf(x + PAGE.w / 2, PAGE.h / 2 - y)]!.puffs.push({ x, y, z: 0, size: WAVE_DUST.size * (0.75 + 0.5 * h(i, row, 412)), kick: true, wave: true, born: wallAt(rr) + WAVE_DUST.late, smoke: false, seed: h(i, row, 413), far: WAVE_DUST.far, wx: Math.cos(a), wy: Math.sin(a) })
         }
       }
     }
@@ -333,11 +335,16 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       const raft = rafts[w.slab]!, born = Math.ceil(w.from ?? SLAM_AT.frame), life = [born, 1, 0, 0]
       // its two pieces, the dark line of the split between them and the thin dark gap round each broken end (no dark patch under a piece: a mark is drawn over what lies
       // within a px or so of the floor, and a patch showed as a flat black shape on the lower piece)
-      for (const half of lowHalves(w)) {
-        crack(raft, gapUnder(half))
-        raft.wedges.push(half)
+      // (where the slam's low lens sees it: solid pieces side by side, plan.ts lowParts)
+      const parts = lowParts(w)
+      if (parts) raft.wedges.push(...parts)
+      else {
+        for (const half of lowHalves(w)) {
+          crack(raft, gapUnder(half))
+          raft.wedges.push(half)
+        }
+        crack(raft, lowSplit(w))
       }
-      crack(raft, lowSplit(w))
       // a faint scorch beside it, drawn out along the line from the feet
       {
         const a = w.out, x = w.x + Math.cos(a) * 6, y = w.y + Math.sin(a) * 6, r = 12 + 8 * h(j, 5, 387)
@@ -369,7 +376,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     const S = WOUND.slam
     for (let j = 0; j < S.stains; j++) {
       const a = 6.283 * h(j, 1, 380), far = S.stainFar[0] + (S.stainFar[1] - S.stainFar[0]) * h(j, 2, 380) ** 1.3
-      const x = SLAM_AT.x + Math.cos(a) * far, y = SLAM_AT.y + Math.sin(a) * far
+      // (The Builder, about 8:25 AM MT, December 2: "The marks that stay (cracks, rings, rubble) lie as on join cb4be3a6, laid from the old point (833, 407).") The soot
+      // stains are marks that stay: laid about SLAM_MID. (MEASURED 9:35 AM MT on draws h8 and h8w of 10250 against the join: laid about the blow's new centre they had
+      // moved 80 px, and the thin soot over the words was gone: 2,312 px of the words' box up to 5 levels off, 140 px of the cap's 10 px ring up to 2.)
+      const x = SLAM_MID.x + Math.cos(a) * far, y = SLAM_MID.y + Math.sin(a) * far
       if (Math.abs(x) > PAGE.w / 2 - 20 || Math.abs(y) > PAGE.h / 2 - 20) continue
       const raft = rafts[slabOf(x + PAGE.w / 2, PAGE.h / 2 - y)]!
       const r = S.stain[0] + (S.stain[1] - S.stain[0]) * h(j, 3, 380)
@@ -718,7 +728,9 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
   // The same piece for the room's light: its top the floor's tone, its broken sides the same stuff (darker only by how the room's light falls on them: a lit and a dark edge, no flat black), its underside darker (no brown).
   // (low.ts: a ragged outline, a broken grey side that takes the room's light, a worn rim)
   const lowBox = keep(lowGeometry())
-  const heaveBox = keep(heaveGeometry())
+  const heaveBox = keep(heaveGeometry()), lipBox = keep(heaveGeometry(HEAVE.under))
+  // (the lit edge of the lips the slam's wall lifts: a colour of its own, the floor's hot colour, that the room's shadow does not take: low.ts HEAVE.hot)
+  const heaveEdge = keep(heaveEdgeGeometry()), edgeHot = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(HEAVE.hot[0], HEAVE.hot[1], HEAVE.hot[2]), side: THREE.DoubleSide }))
   const floorLit = keep(capped(beamLit(studio(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.8, metalness: 0, specularIntensity: 0.25, vertexColors: true }))), false, false))
   const piece = keep(capped(pieceStuff(KEY), false, false))
   const puff = keep(puffStuff())
@@ -789,10 +801,10 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     // (The sheet critic on sheet 73, the cause proven there: my piece's stuff takes none of the room's lights, so a level top read 20 levels darker than the floor beside it.) The
     // low broken pieces of the floor and the chips that jump by them are drawn in a stuff of the room, lit by the room's lights and shadows as the floor is: one place for every
     // plate and after them one for every thrown piece of this slab, the places of the others empty.
-    if (raft.wedges.some((w) => w.low) || raft.lumps.some((l) => l.floor)) {
+    if (raft.wedges.some((w) => w.low || w.broken) || raft.lumps.some((l) => l.floor)) {
       const m = new THREE.InstancedMesh(lowBox, floorLit, raft.wedges.length + raft.lumps.length), empty = new THREE.Matrix4().makeScale(0, 0, 0)
       for (let i = 0; i < m.count; i++) { m.setMatrixAt(i, empty); m.setColorAt(i, col.setRGB(FLOOR_TOP[0], FLOOR_TOP[1], FLOOR_TOP[2])) }
-      raft.wedges.forEach((w, i) => { if (w.low) m.setColorAt(i, col.setRGB(FLOOR_TOP[0] * w.shade, FLOOR_TOP[1] * w.shade, FLOOR_TOP[2] * w.shade)) })
+      raft.wedges.forEach((w, i) => { if (w.low || w.broken) m.setColorAt(i, col.setRGB(FLOOR_TOP[0] * w.shade, FLOOR_TOP[1] * w.shade, FLOOR_TOP[2] * w.shade)) })
       raft.lumps.forEach((l, i) => { if (l.floor) { const k = 0.9 + 0.1 * l.pale; m.setColorAt(raft.wedges.length + i, col.setRGB(FLOOR_TOP[0] * k, FLOOR_TOP[1] * k, FLOOR_TOP[2] * k)) } })
       m.castShadow = true
       m.receiveShadow = true
@@ -809,6 +821,22 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
       m.frustumCulled = false
       raft.heaves = m
       raft.group.add(m)
+      // (the lips of the slam's wall: heaved whole, a dark face under the low end (low.ts HEAVE.under), in a mesh of their own; and the hot edge at the foot of that face, for
+      // the lips that may have one (plan.ts Wedge.hot). The sheet critic, 7:47 AM MT, December 2: "the hot edge thin and in the gap, not a stroke along the top".)
+      if (raft.wedges.some((w) => w.heave && w.back)) {
+        const l = new THREE.InstancedMesh(lipBox, floorLit, raft.wedges.length)
+        raft.wedges.forEach((w, i) => { l.setMatrixAt(i, empty); l.setColorAt(i, col.setRGB(FLOOR_TOP[0] * w.shade, FLOOR_TOP[1] * w.shade, FLOOR_TOP[2] * w.shade)) })
+        l.castShadow = true
+        l.receiveShadow = true
+        l.frustumCulled = false
+        raft.lips = l
+        raft.group.add(l)
+        const e = new THREE.InstancedMesh(heaveEdge, edgeHot, raft.wedges.length)
+        raft.wedges.forEach((_, i) => e.setMatrixAt(i, empty))
+        e.frustumCulled = false
+        raft.edges = e
+        raft.group.add(e)
+      }
     }
     if (raft.glass.length) {
       // The large glass on the furrow's lips: flat pieces of pane, pale green, a bright edge; they ride the slab like the rest.
@@ -845,6 +873,8 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     paneStuff.color.setRGB(1.25, 1.02, 1.06).multiplyScalar(0.3 + 0.7 * now.dim.value)
     now.night.value = roomLightNow()
     now.low.value = upright > 0 ? 1 : 0
+    // (the old plain dust thinned close to the glass: on the frames of the slam's low lens alone, stuff.ts NEAR_DUST)
+    now.nearDust.value = f >= SLAM_AT.frame - NEAR_DUST.frames[0] && f <= SLAM_AT.frame + NEAR_DUST.frames[1] ? 1 : 0
     now.day.value.x = roomDayNow()
     // (The Builder, 3:23 PM MT, December 1: the scorch lies across the seams by day, after the blast, while the slabs lie still.)
     now.seam.value = f >= CUE.GONE ? now.day.value.x : 0
@@ -891,26 +921,28 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
         raft.wedges.forEach((w, n) => {
           const age = (f - (w.from ?? HOLES[w.hole]!.born)) / fps
           // (A low broken piece of the floor is drawn in the room's light, in the mesh of such pieces; its place in this one stays empty. It does not hop.)
-          const into = w.heave && raft.heaves ? raft.heaves : w.low && raft.lows ? raft.lows : raft.boxes!
+          // (a slab of the furrow's lips that the walk sees, Wedge.broken: the same pose as a box, drawn as a broken piece of the floor)
+          const into = w.heave && w.back && raft.lips ? raft.lips : w.heave && raft.heaves ? raft.heaves : (w.low || w.broken) && raft.lows ? raft.lows : raft.boxes!
           if (into !== raft.boxes) raft.boxes!.setMatrixAt(n, none)
-          if (age < 0 || f >= raft.sweptW![n]!) { into.setMatrixAt(n, none); return }
+          if (age < 0 || f >= raft.sweptW![n]!) { into.setMatrixAt(n, none); if (into === raft.lips) raft.edges?.setMatrixAt(n, none); return }
           // A plate the shock wall lifts jumps as the wall passes and comes down tipped.
           const hop = w.from !== undefined && !w.life && !w.low && age < WOUND.wedge.hopLong ? SHOCK.slam.high[0] * WOUND.wedge.hop * Math.sin((Math.PI * age) / WOUND.wedge.hopLong) : 0
           const stands = standsAt(raft.trodW![n]!, f)
           // (A plate the wall only heaves, Wedge.back: up fast, then back flat.)
-          const tip = w.back ? w.tip * Math.min(1, age / w.back[0]) ** 0.6 * (1 - Math.min(1, Math.max(0, (age - w.back[1]) / w.back[2])) ** 2) : w.tip * Math.min(1, age / WOUND.wedge.rise) ** 0.6 * stands
+          const tip = w.back ? w.tip * Math.min(1, age / w.back[0]) ** 0.6 * (1 - Math.min(1, Math.max(0, (age - w.back[1]) / w.back[2])) ** 2) : w.tip * Math.min(1, age / (w.quick ?? WOUND.wedge.rise)) ** 0.6 * stands
           const c = Math.cos(w.out), s = Math.sin(w.out), ct = Math.cos(tip), st = Math.sin(tip)
           const c2 = Math.cos(w.out + w.turn), s2 = Math.sin(w.out + w.turn)
           ux.set(c2 * ct, s2 * ct, -st)
           uy.set(-s2, c2, 0)
           uz.set(c2 * st, s2 * st, ct)
           // (a heaved wedge: it stays on the floor and only its broken end's height changes; gone while it is lower than a hair)
-          if (into === raft.heaves) {
+          if (into === raft.heaves || into === raft.lips) {
             const high = w.long * st
-            if (high < 0.05) { into.setMatrixAt(n, none); return }
+            if (high < 0.05) { into.setMatrixAt(n, none); raft.edges?.setMatrixAt(n, none); return }
             m4.makeBasis(ux.set(c2, s2, 0), uy.set(-s2, c2, 0), uz.set(0, 0, 1)).scale(sc.set(w.long * ct, w.wide, high))
             m4.setPosition(w.x - c * ct * w.long / 2, w.y - s * ct * w.long / 2, 0)
             into.setMatrixAt(n, m4)
+            if (w.back && w.hot) raft.edges?.setMatrixAt(n, m4)
             return
           }
           m4.makeBasis(ux, uy, uz).scale(sc.set(w.long, w.wide, w.thick))
@@ -920,6 +952,8 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
         raft.boxes.instanceMatrix.needsUpdate = true
         if (raft.lows) raft.lows.instanceMatrix.needsUpdate = true
         if (raft.heaves) raft.heaves.instanceMatrix.needsUpdate = true
+        if (raft.lips) raft.lips.instanceMatrix.needsUpdate = true
+        if (raft.edges) raft.edges.instanceMatrix.needsUpdate = true
       }
       if (raft.panes) {
         raft.glass.forEach((l, n) => {

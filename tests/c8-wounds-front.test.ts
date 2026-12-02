@@ -114,12 +114,15 @@ describe('the floor the slam breaks round the arrow', () => {
     }
   })
 
-  it('tears every dry crack: widths that differ along it, none of one width for 6 px, kinks, and nothing wider than 2.6 px', () => {
+  // (SCRATCH, on the slam tree only, by the Builder's word of 6:01 and 6:11 AM MT, December 2: "3.2 page px only for the mains of the slam's net; every other dry crack keeps
+  // 2.6". Until then this test was named '... kinks, and nothing wider than 2.6 px' and its line read expect(Math.max(...w)).toBeLessThanOrEqual(2.6) for every torn crack.)
+  it('tears every dry crack: widths that differ along it, none of one width for 6 px, kinks, and nothing wider than 2.6 px but a main of the net, and that never over 3.2', () => {
     const torn = slamCracks().filter((c) => c.torn)
     let long = 0
     for (const c of torn) {
       const w = c.pts.map((p) => p.w)
-      expect(Math.max(...w)).toBeLessThanOrEqual(2.6)
+      expect(Math.max(...w)).toBeLessThanOrEqual(3.2)
+      if (!c.main) expect(Math.max(...w)).toBeLessThanOrEqual(2.6)
       // no three places in a row of one width (a place every 5 px: no even bar of 10 px)
       for (let i = 0; i + 2 < w.length; i++) expect(Math.abs(w[i]! - w[i + 1]!) + Math.abs(w[i + 1]! - w[i + 2]!)).toBeGreaterThan(0.01)
       if (c.pts.length >= 6) { long++; expect(Math.max(...w) / Math.min(...w)).toBeGreaterThan(1.6) }

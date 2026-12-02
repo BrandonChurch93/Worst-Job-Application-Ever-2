@@ -66,13 +66,37 @@ export function lowGeometry(): THREE.BufferGeometry {
 // on render l9s, frames 8242 and 8244 through the slam's low lens: a low plate's broken end stood 2.6 px high over a hollow one sees through, its side 14 to 30 in 100 darker
 // than the floor: a pale strip on a pale floor.) face: how dark the broken faces are against the top, from and to; lip: the lit lip along the broken edge: its width as a share
 // of the piece's long way, its depth as a share of its height, how pale it is; top: the top's own tone toward the broken edge (a heaved top turns from the room's light).
-export const HEAVE = { face: [0.3, 0.44], lip: { wide: 0.05, deep: 0.16, pale: 1.16 }, top: [1, 0.9] } as const
-export function heaveGeometry(): THREE.BufferGeometry {
+// hot: the colour of the lit edge of a lip the slam's wall lifts in the far dark band, the floor's own hot colour, in linear light (the sheet critic on sheet 81s,
+// 6:04 AM MT, December 2: "In the far dark band a thin lit edge on each lip, 2 to 3 px, in the floor's own hot colour, no haze: yes, as a trial").
+export const HEAVE = { face: [0.3, 0.44], lip: { wide: 0.05, deep: 0.16, pale: 1.16 }, top: [1, 0.9], hot: [1, 0.42, 0.13], under: 0.24, foot: 0.3 } as const
+// (under: a lip of the slam's wall is heaved whole: its low end stands this share of its height off the floor, a dark broken face under the lit top: the "dark gap under it" of
+// the sheet critic, 7:47 AM MT, December 2; foot: the share of that face, from the floor up, that the hot edge takes: "the hot edge thin and in the gap, not a stroke along the top".)
+// The hot edge of a lip of the slam's wall alone: a thin band at the foot of the dark face under its low end, a hair proud of it, so that it can be drawn in a colour of its
+// own with the wedge's own matrix (index.ts: the lips of the slam's wall). It lies in the gap under the piece, not along its top.
+export function heaveEdgeGeometry(): THREE.BufferGeometry {
+  const rim = lowOutline(), n = rim.length, at: number[] = []
+  const z1 = HEAVE.under * HEAVE.foot
+  for (let i = 0; i < n; i++) {
+    const a = rim[i]!, b = rim[(i + 1) % n]!
+    // (the low end: the straight side at x +0.5)
+    if (a[0] < 0.45 || b[0] < 0.45) continue
+    const ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey) || 1, ox = (ey / l) * 0.012, oy = (-ex / l) * 0.012
+    // (short of the face's ends, thinning to them)
+    const pa = [a[0] + ex * 0.12 + ox, a[1] + ey * 0.12 + oy], pb = [b[0] - ex * 0.14 + ox, b[1] - ey * 0.14 + oy], pm = [(pa[0]! + pb[0]!) / 2, (pa[1]! + pb[1]!) / 2]
+    at.push(pa[0]!, pa[1]!, 0.004, pm[0]!, pm[1]!, 0.004, pm[0]!, pm[1]!, z1)
+    at.push(pm[0]!, pm[1]!, 0.004, pb[0]!, pb[1]!, 0.004, pm[0]!, pm[1]!, z1)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+  return g
+}
+export function heaveGeometry(under = 0): THREE.BufferGeometry {
   const rim = lowOutline(), n = rim.length, L = HEAVE.lip
   const at: number[] = [], nor: number[] = [], col: number[] = []
   const tri = (a: number[], b: number[], c: number[], na: number[], ka: number, kb: number, kc: number): void => { at.push(...a, ...b, ...c); nor.push(...na, ...na, ...na); col.push(ka, ka, ka, kb, kb, kb, kc, kc, kc) }
-  const high = (u: number): number => Math.max(0, 0.5 - u)
-  const tone = (u: number): number => HEAVE.top[0] + (HEAVE.top[1] - HEAVE.top[0]) * high(u)
+  // (under: the share of its height that its low end stands off the floor; 0: flush at the hinge)
+  const high = (u: number): number => under + (1 - under) * Math.max(0, 0.5 - u)
+  const tone = (u: number): number => HEAVE.top[0] + (HEAVE.top[1] - HEAVE.top[0]) * Math.max(0, 0.5 - u)
   const top = rim.map(([u, v]) => { const l = Math.hypot(u, v) || 1; return [u - (u / l) * L.wide, v - (v / l) * L.wide] as [number, number] })
   for (let i = 0; i < n; i++) {
     const a = rim[i]!, b = rim[(i + 1) % n]!, ta = top[i]!, tb = top[(i + 1) % n]!

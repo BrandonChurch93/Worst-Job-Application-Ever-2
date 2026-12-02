@@ -30,3 +30,9 @@ export function played(): Played | null {
   }
   return made
 }
+// (The Builder, 11:16 AM MT, December 2: "Change your readers to ask the fight's own count (the In family)". The fight helper, 18:16Z: its At readers take a frame of the
+// file through the film's clock and give nothing for a frame at or after the arms going up; its In readers take the fight's own count and no clock.) His place at the
+// fight's own count where the build has that reader; null on a tree without it (join cb4be3a6), where the film's path is asked as ever.
+export function ownPlace(): ((own: number) => [number, number, number] | null) | null {
+  return Object.values(CHOREO)[0]?.fightPlaceIn ?? null
+}

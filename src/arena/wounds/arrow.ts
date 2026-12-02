@@ -9,7 +9,7 @@ import { FALLEN } from '../../boss/plan'
 import { feetFor, finishShot, marksOf } from '../../boss/finish/camera'
 import { finishBeamAt } from '../../boss/film/beam'
 import { SIZE } from '../../boss/look1/pose'
-import { played } from './pairs'
+import { ownPlace, played } from './pairs'
 
 // A place the arrow stays at (page px) and the film frames it is there.
 export interface Halt { x: number; y: number; from: number; to: number; gap: number }
@@ -219,8 +219,16 @@ function playedMoments(): readonly (Moment | null)[] {
 export function arrowsAt(f: number): readonly { x: number; y: number; z?: number }[] {
   const on = played()
   if (on) { playedMoments(); return momentsAt!.get(f) ?? [] }
-  const a = arrowAt(f)
+  const a = placeAt(f)
   return a ? [a] : []
+}
+// His place while frame f of the file is on the screen, with the fight's length off. Inside the fight's room of the file (round two to the arms going up) the fight is
+// asked by its OWN count, which with the length off is the file's frame there; never through the film's clock, and never the fight past its room: from the arms going up
+// on the film's path has him (the pointer of the script, which walks him to the button). Before the fight the film's path, as ever.
+function placeAt(f: number): { x: number; y: number; z?: number } | null {
+  const own = ownPlace()
+  if (own && f >= CUE.ROUND2 && f < CUE.ARMS) { const q = own(f); if (q) return { x: q[0], y: q[1], z: q[2] } }
+  return arrowAt(f)
 }
 let halts: Halt[] | null = null
 export function arrowHalts(): readonly Halt[] {
@@ -243,7 +251,7 @@ export function arrowHalts(): readonly Halt[] {
     }
     shut()
   } else for (let f = CUE.FORMED; f <= SCENE.last + 1; f++) {
-    const p = f <= SCENE.last ? arrowAt(f) : null
+    const p = f <= SCENE.last ? placeAt(f) : null
     const still = !!p && !!last && Math.hypot(p.x - last.x, p.y - last.y) <= ARROW.slow
     if (still && p) {
       // A slow drift is cut into halts no wider than half the gap, so each is one place.
@@ -269,7 +277,7 @@ let walked: ({ x: number; y: number } | null)[] | null = null
 export function arrowPasses(px: number, py: number, born: number, within: number): boolean {
   // (With the fight's length on: every played moment, dated by the frame of the file on the screen then.)
   if (played()) return playedMoments().some((m) => !!m && m.f >= Math.floor(born) && Math.hypot(px - m.x, py - m.y) < within)
-  if (!walked) { walked = []; for (let f = CUE.FORMED; f <= SCENE.last; f++) walked.push(arrowAt(f) ?? null) }
+  if (!walked) { walked = []; for (let f = CUE.FORMED; f <= SCENE.last; f++) walked.push(placeAt(f) ?? null) }
   for (let f = Math.max(CUE.FORMED, Math.floor(born)); f <= SCENE.last; f++) {
     const a = walked[f - CUE.FORMED]
     if (a && Math.hypot(px - a.x, py - a.y) < within) return true
