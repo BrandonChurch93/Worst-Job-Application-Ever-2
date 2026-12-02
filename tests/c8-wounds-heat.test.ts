@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { CUE, SCENE } from '../src/boss/film/cues'
-import { HEAT, heatAt, veinCoolAt, veinWalkAt } from '../src/arena/wounds/stuff'
+import { HEAT, heatAt, heatLeftAt, veinCoolAt, veinWalkAt } from '../src/arena/wounds/stuff'
 import { KEEP } from '../src/arena/clear'
 import { PAGE } from '../src/arena/layout'
 import { SIZE } from '../src/boss/look1/pose'
@@ -86,13 +86,29 @@ describe('the heat the finishing blast leaves in the ground', () => {
       }
     }
     expect(frames).toBe(CUE.PRESS + 10 - 10237 + 1)
-    const far = (f: number): number => veinCoolAt(bx + hw + 200, by, f)
-    for (let f = CUE.GONE; f <= CUE.WALK + Math.floor(0.12 * (CUE.PRESS - CUE.WALK)); f++) expect(far(f)).toBe(1)
-    expect(far(10250)).toBeCloseTo(0.469, 3)
-    expect(far(10310)).toBeCloseTo(0.343, 3)
-    expect(far(CUE.PRESS)).toBeCloseTo(0.25, 6)
-    expect(far(SCENE.last)).toBe(far(CUE.PRESS))
-    for (let f = CUE.GONE; f < SCENE.last; f++) { expect(far(f + 1)).toBeLessThanOrEqual(far(f)); expect(far(f) - far(f + 1)).toBeLessThan(0.006) }
+    // (THE FLOOR, the Builder, 2:33 PM MT, December 2: "the red count in the low strip, the east and the veins box is not under the join's own count on the same frame" and
+    // "each count still falls from frame to frame, no rise". So the heat does not fall to nothing: HEAT.light.veinHold of the veins' light stays and HEAT.light.hold of the bed's,
+    // the rest falls on the one curve (0.469 on 10250, 0.343 on 10310, 0.25 at the press); east of the button, from HEAT.light.farFrom, less stays. Sheets 87a to 87c.)
+    const curve = (f: number): number => Math.pow(0.5, Math.max(0, Math.min(1, Math.max(0, (f - CUE.WALK) / (CUE.PRESS - CUE.WALK))) - 0.12) / 0.44)
+    expect(curve(10250)).toBeCloseTo(0.469, 3)
+    expect(curve(10310)).toBeCloseTo(0.343, 3)
+    expect(curve(CUE.PRESS)).toBeCloseTo(0.25, 6)
+    expect([HEAT.light.hold, HEAT.light.veinHold, HEAT.light.farHold, HEAT.light.farVeinHold, HEAT.light.veinStill]).toEqual([0.34, 0.6, 0.05, 0.35, 1.1])
+    expect(HEAT.light.farFrom[0]).toBeGreaterThanOrEqual(hw + 10) // (the east begins east of the button's box: nothing of it in the veins box or the low strip)
+    const west = (f: number): number => veinCoolAt(bx - hw - 200, by, f), far = (f: number): number => veinCoolAt(bx + hw + 200, by, f)
+    for (const [at, hold, bed] of [[west, HEAT.light.veinHold, bx - hw - 200], [far, HEAT.light.farVeinHold, bx + hw + 200]] as const) {
+      for (let f = CUE.GONE; f <= CUE.WALK + Math.floor(0.12 * (CUE.PRESS - CUE.WALK)); f++) { expect(at(f)).toBe(1); expect(heatLeftAt(f, bed)).toBe(1) }
+      for (const f of [10250, 10310, CUE.PRESS]) expect(at(f)).toBeCloseTo(hold + (1 - hold) * curve(f), 9)
+      expect(at(SCENE.last)).toBe(at(CUE.PRESS))
+      // (a slow fade, no rise, no step: on every frame it falls or stands, by less than 0.006 a frame, and never under what stays)
+      for (let f = CUE.GONE; f < SCENE.last; f++) { expect(at(f + 1)).toBeLessThanOrEqual(at(f)); expect(at(f) - at(f + 1)).toBeLessThan(0.006); expect(at(f)).toBeGreaterThanOrEqual(hold) }
+      for (let f = CUE.GONE; f < SCENE.last; f++) { expect(heatLeftAt(f + 1, bed)).toBeLessThanOrEqual(heatLeftAt(f, bed)); expect(heatLeftAt(f, bed) - heatLeftAt(f + 1, bed)).toBeLessThan(0.006) }
+    }
+    expect(heatLeftAt(CUE.PRESS, bx - hw - 200)).toBeCloseTo(HEAT.light.hold + (1 - HEAT.light.hold) * 0.25, 9)
+    expect(heatLeftAt(CUE.PRESS, bx + hw + 200)).toBeCloseTo(HEAT.light.farHold + (1 - HEAT.light.farHold) * 0.25, 9)
+    // (the east keeps less than the west on every frame of the cooling, and passes into it with no step: less than 0.01 for each px at the press)
+    for (let f = 10110; f <= CUE.PRESS; f += 10) expect(far(f)).toBeLessThan(west(f))
+    for (let x = HEAT.light.farFrom[0] - 5; x < HEAT.light.farFrom[1] + 5; x++) { expect(Math.abs(veinCoolAt(x + 1, by - hh - 80, CUE.PRESS) - veinCoolAt(x, by - hh - 80, CUE.PRESS))).toBeLessThan(0.01); expect(Math.abs(heatLeftAt(CUE.PRESS, x + 1) - heatLeftAt(CUE.PRESS, x))).toBeLessThan(0.01) }
     // (no ring-shaped step: across the easing the factor changes by less than 0.06 for each px at the press, where it is steepest)
     for (let d = 0; d < 60; d++) expect(Math.abs(veinCoolAt(bx + hw + d + 1, by, CUE.PRESS) - veinCoolAt(bx + hw + d, by, CUE.PRESS))).toBeLessThan(0.06)
     // (one helper, used once in the new ground and on the TWO named lines of the kept ground: the long veins and the glowing tile joints; the Builder, 12:09 PM and 1:55 PM MT)

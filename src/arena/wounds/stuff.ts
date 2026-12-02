@@ -89,13 +89,20 @@ export const HEAT = { floor: 0.2, fall: 1438, after: 200, narrow: 1.6, fresh: [0
     // cooling is whole (21 arena px further). (It was [14, 35]: 0 px in the 10 px ring of the ORANGE CAP's box, film x 572 to 745, y 351 to 406. The arena helper, 1:51 PM MT,
     // December 2, counted the ring of the WHOLE button with its dark rim, film x 566 to 752, y 344 to 418: 291 to 349 px, up to 13 levels, in a strip under the button, film
     // y 422 to 427; MEASURED so on my draw h21 too, from y 422 down. From 26 arena px the first changed row lies under that ring as well.)
-    veinFade: { from: 0.12, half: 0.44 }, veinRing: [26, 47], foot: [0.2, 0.2, 0.22], out: [] as readonly (readonly [number, number, number, number])[], breath: 0, isles: [0.12, 0.8, 0.1], bedLeft: 0.15, tile: [0.3, 0.45, 0.62], rim: 0.3 } } as const
+    veinFade: { from: 0.12, half: 0.44 }, hold: 0.34, farHold: 0.05, farFrom: [110, 200], veinHold: 0.6, farVeinHold: 0.35, veinStill: 1.1, veinRing: [26, 47], foot: [0.2, 0.2, 0.22], out: [] as readonly (readonly [number, number, number, number])[], breath: 0, isles: [0.12, 0.8, 0.1], bedLeft: 0.15, tile: [0.3, 0.45, 0.62], rim: 0.3 } } as const
 export const heatAt = (f: number, gone: number, press = Infinity): number => (f >= gone ? HEAT.floor + (1 - HEAT.floor) * Math.exp(-(f - gone) / HEAT.fall - Math.max(0, f - press) / HEAT.after) : 1)
 // The veins' cooling in numbers, for the tests: the factor on a long vein's light at arena (x, y) on file frame f. The glsl below is made from the same numbers.
+// The heat the bed's light has left on file frame f: HEAT.light.hold of it stays, the rest falls on the one curve.
+const farAt = (x: number): number => { const t = Math.min(1, Math.max(0, (x - HEAT.light.farFrom[0]) / (HEAT.light.farFrom[1] - HEAT.light.farFrom[0]))); return t * t * (3 - 2 * t) }
+export function heatLeftAt(f: number, x = 0): number {
+  const share = Math.min(1, Math.max(0, (f - CUE.WALK) / (CUE.PRESS - CUE.WALK))), hold = HEAT.light.hold + (HEAT.light.farHold - HEAT.light.hold) * farAt(x)
+  return 1 - (1 - hold) * (1 - Math.pow(0.5, Math.max(0, share - HEAT.light.veinFade.from) / HEAT.light.veinFade.half))
+}
 export function veinCoolAt(x: number, y: number, f: number): number {
   const d = Math.hypot(Math.max(Math.abs(x - (KEEP.button.x - PAGE.w / 2)) - SIZE.button.w / 2, 0), Math.max(Math.abs(y - (PAGE.h / 2 - KEEP.button.y)) - SIZE.button.h / 2, 0))
   const share = Math.min(1, Math.max(0, (f - CUE.WALK) / (CUE.PRESS - CUE.WALK)))
-  const h = Math.pow(0.5, Math.max(0, share - HEAT.light.veinFade.from) / HEAT.light.veinFade.half)
+  const vh = HEAT.light.veinHold + (HEAT.light.farVeinHold - HEAT.light.veinHold) * farAt(x)
+  const h = 1 - (1 - vh) * (1 - Math.pow(0.5, Math.max(0, share - HEAT.light.veinFade.from) / HEAT.light.veinFade.half))
   const t = Math.min(1, Math.max(0, (d - HEAT.light.veinRing[0]) / (HEAT.light.veinRing[1] - HEAT.light.veinRing[0])))
   return 1 + (h - 1) * t * t * (3 - 2 * t)
 }
@@ -104,15 +111,22 @@ export function veinWalkAt(x: number, y: number, f: number, breathe: number): nu
   const d = Math.hypot(Math.max(Math.abs(x - (KEEP.button.x - PAGE.w / 2)) - SIZE.button.w / 2, 0), Math.max(Math.abs(y - (PAGE.h / 2 - KEEP.button.y)) - SIZE.button.h / 2, 0))
   const t = Math.min(1, Math.max(0, (d - HEAT.light.veinRing[0]) / (HEAT.light.veinRing[1] - HEAT.light.veinRing[0]))), ring = t * t * (3 - 2 * t)
   const u = Math.min(1, Math.max(0, (f - CUE.WALK) / (CUE.PRESS - CUE.WALK) / HEAT.light.veinFade.from)), calm = ring * u * u * (3 - 2 * u)
-  return (breathe + (0.7 + HEAT.light.breath * (breathe - 0.7) - breathe) * calm) * veinCoolAt(x, y, f)
+  return (breathe + (HEAT.light.veinStill + HEAT.light.breath * (breathe - 0.7) - breathe) * calm) * veinCoolAt(x, y, f)
 }
 // The veins' cooling as glsl, for the new ground here and the kept ground (old.ts): 1 inside the cap's ring, the one curve's share from HEAT.light.veinRing[1] px off the
 // button's box, eased between (the numbers agreed with the arena helper, 11:49 AM MT, December 2). frame: the file's frame.
 export const veinCoolGlsl = (): string => /* glsl */ `
 // The one curve of the heat through the walk (the arena helper's lavaDayFade): 1 until HEAT.light.veinFade.from of the walk, a half every HEAT.light.veinFade.half of it.
-float wHeatLeft( float frame ) {
+float wCurve( float frame ) {
   return pow( 0.5, max( 0.0, clamp( ( frame - ${glf(CUE.WALK)} ) / ${glf(CUE.PRESS - CUE.WALK)}, 0.0, 1.0 ) - ${glx(HEAT.light.veinFade.from)} ) / ${glx(HEAT.light.veinFade.half)} );
 }
+// A FLOOR UNDER THE FALL (the Builder, 2:33 PM MT, December 2: from 10250 on the ground may not be less red than the film he saw, the join; it still falls from frame to
+// frame). So the heat does not fall to nothing: HEAT.light.hold of the bed's light stays and HEAT.light.veinHold of the veins', the rest falls on the one curve.
+float wHeatLeft( float frame ) { return ${glx(HEAT.light.hold)} + ${glx(1 - HEAT.light.hold)} * wCurve( frame ); }
+// East of the button (arena x from HEAT.light.farFrom[0] to [1], eased) the ground keeps less: HEAT.light.farHold of the bed's light, HEAT.light.farVeinHold of the veins'.
+float wFar( vec2 p ) { return smoothstep( ${glx(HEAT.light.farFrom[0])}, ${glx(HEAT.light.farFrom[1])}, p.x ); }
+float wHeatLeftAt( vec2 p, float frame ) { float h = mix( ${glx(HEAT.light.hold)}, ${glx(HEAT.light.farHold)}, wFar( p ) ); return h + ( 1.0 - h ) * wCurve( frame ); }
+float wVeinLeft( vec2 p, float frame ) { float h = mix( ${glx(HEAT.light.veinHold)}, ${glx(HEAT.light.farVeinHold)}, wFar( p ) ); return h + ( 1.0 - h ) * wCurve( frame ); }
 float wVeinRing( vec2 p ) {
   float d = length( max( abs( p - vec2( ${glf(KEEP.button.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - KEEP.button.y)} ) ) - vec2( ${glf(SIZE.button.w / 2)}, ${glf(SIZE.button.h / 2)} ), 0.0 ) );
   return smoothstep( ${glx(HEAT.light.veinRing[0])}, ${glx(HEAT.light.veinRing[1])}, d );
@@ -123,13 +137,13 @@ float wLightOut( vec2 p ) {
 ${HEAT.light.out.map((o) => `  { vec2 po = ( p - vec2( ${glx(o[0])}, ${glx(o[1])} ) ) / vec2( ${glx(o[2])}, ${glx(o[3])} ); k *= 1.0 - smoothstep( 0.2, 0.6, exp( -dot( po, po ) ) ); }`).join('\n')}
   return k;
 }
-float wVeinCool( vec2 p, float frame ) { return mix( 1.0, wHeatLeft( frame ), wVeinRing( p ) ); }
+float wVeinCool( vec2 p, float frame ) { return mix( 1.0, wVeinLeft( p, frame ), wVeinRing( p ) ); }
 // The kept ground's long veins through the walk, for their breath (0.4 to 1, the join's): inside the ring the join's breath, untouched; outside it the breath is calmed to
 // HEAT.light.breath of its swing (eased in over the walk's first HEAT.light.veinFade.from, before the cooling begins) and the vein cools on the one curve.
 float wVeinWalk( vec2 p, float frame, float breathe ) {
   float ring = wVeinRing( p );
   float calm = ring * smoothstep( 0.0, ${glx(HEAT.light.veinFade.from)}, ( frame - ${glf(CUE.WALK)} ) / ${glf(CUE.PRESS - CUE.WALK)} );
-  return mix( breathe, 0.7 + ${glx(HEAT.light.breath)} * ( breathe - 0.7 ), calm ) * mix( 1.0, wHeatLeft( frame ), ring );
+  return mix( breathe, ${glx(HEAT.light.veinStill)} + ${glx(HEAT.light.breath)} * ( breathe - 0.7 ), calm ) * mix( 1.0, wVeinLeft( p, frame ), ring );
 }
 `
 export const now = { dust: { value: new THREE.Vector2(1e9, 1e9) }, hot: { value: 0 }, low: { value: 0 }, nearDust: { value: 0 }, front: { value: 1e9 }, day: { value: new THREE.Vector3(0, BAND.lip, 0.97) }, seam: { value: 0 }, heat: { value: 0 }, after: { value: 0 }, cool: { value: 0 }, fill: { value: new THREE.Vector2(0, 0) }, lipFrom: { value: 1e9 }, lipLong: { value: 200 }, flat: { value: new THREE.Vector4(0, 0, 0, 1e9) }, frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) }, burntAt: { value: 1e9 }, beam: { value: 0 }, beamAt: { value: new THREE.Vector4(0, 0, 0, 0) }, beamWay: { value: new THREE.Vector4(1, 0, 100, 0) }, blast: { value: new THREE.Vector4(0, 0, 1, 0) }, blastK: { value: new THREE.Vector3(0, 1, 1e9) } }
@@ -1117,7 +1131,7 @@ void main() {
         // the heat on one curve from 10106's, and no wave runs through it.
         // (The sheet critic, 12:33 PM MT, December 2, on sheets 83k and 83l: the fall too slow, 71 in 100 from 10250 to 10370 where the curve asks 53. The Builder, 5:19 AM MT:
         // about half of 10106's red on 10238, about a quarter on 10370.) The bed's light falls on the one curve of the heat, the veins' own.
-        float lightL = wHeatLeft( uFrame );
+        float lightL = wHeatLeftAt( vP, uFrame );
         float halo = 1.0 - smoothstep( seamW, seamW + ${glx(HEAT.light.halo)}, seamN );
         vec2 pl1 = ( vP - vec2( ${glx(HEAT.light.places[0][0])}, ${glx(HEAT.light.places[0][1])} ) ) / vec2( ${glx(HEAT.light.places[0][2])}, ${glx(HEAT.light.places[0][3])} ), pl2 = ( vP - vec2( ${glx(HEAT.light.places[1][0])}, ${glx(HEAT.light.places[1][1])} ) ) / vec2( ${glx(HEAT.light.places[1][2])}, ${glx(HEAT.light.places[1][3])} );
         float placed = max( ${glx(HEAT.light.places[0][4])} * exp( -dot( pl1, pl1 ) ), ${glx(HEAT.light.places[1][4])} * exp( -dot( pl2, pl2 ) ) ) * min( 1.0, 0.5 + 0.9 * beds );
@@ -1280,7 +1294,7 @@ void main() {
       {
         float dBoxV = length( max( abs( vP - vec2( ${glf(KEEP.button.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - KEEP.button.y)} ) ) - vec2( ${glf(SIZE.button.w / 2)}, ${glf(SIZE.button.h / 2)} ), 0.0 ) );
         float nearV = smoothstep( ${glx(HEAT.slow.near[0])}, ${glx(HEAT.slow.near[1])}, dBoxV ) * uAfter;
-        float veinL = wHeatLeft( uFrame );
+        float veinL = wHeatLeftAt( vP, uFrame );
         float veinT = min( mix( ${glx(HEAT.light.most[0])}, ${glx(HEAT.light.most[1])}, smoothstep( ${glx(HEAT.coolNear[0])}, ${glx(HEAT.coolNear[1])}, dBoxV ) ), veinIn * veinL * nearV * max( ${glx(HEAT.light.veinHot)} * veinCore, ${glx(HEAT.light.veinBeside)} * veinBeside * veinBeside ) );
         vec3 vDeep = vec3( ${glx(HEAT.light.deep[0])}, ${glx(HEAT.light.deep[1])}, ${glx(HEAT.light.deep[2])} ), vOrange = vec3( ${glx(HEAT.light.orange[0])}, ${glx(HEAT.light.orange[1])}, ${glx(HEAT.light.orange[2])} ), vYellow = vec3( ${glx(HEAT.light.yellow[0])}, ${glx(HEAT.light.yellow[1])}, ${glx(HEAT.light.yellow[2])} );
         vec3 veinGlow = vDeep * smoothstep( 0.04, 0.3, veinT ) + ( vOrange - vDeep ) * smoothstep( 0.3, 0.75, veinT ) + ( vYellow - vOrange ) * smoothstep( 0.8, 1.2, veinT );
