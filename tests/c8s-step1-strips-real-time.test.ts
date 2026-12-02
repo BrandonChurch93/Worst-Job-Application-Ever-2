@@ -28,7 +28,7 @@ const KEPT = { first: 0.2, over: 0.001, back: 0.02, middle: 8 }
 
 // Restated for note 012. The kept test let a strip take 8 frames to be whole and named the lip for 8.25 frames, the strips being spat out after the arrow had gone. In real time a strip cannot be whole before the arrow that makes it is in.
 // The frames the arrow is drawn in the cutters and the frames its strips are drawn before the page has the arrow back; the frames from the first to the last strip whole and to no lip named; the most of a strip's length the strips may be behind the arrow, drawn share against share gone in; and how high a hanging strip may stand, which is under the film's hood.
-const REALTIME = { arrow: 32, strips: 58, whole: 26, free: 33, behind: 0.001, under: mouthFor(true).HOOD.z }
+const REALTIME = { arrow: 32, strips: 55, whole: 26, free: 33, behind: 0.001, under: mouthFor(true).HOOD.z }
 
 const FIRST = Math.round(unitStart('step1') * 60)
 

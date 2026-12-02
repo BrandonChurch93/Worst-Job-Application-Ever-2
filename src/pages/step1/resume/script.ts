@@ -15,7 +15,7 @@ const TURN = config.film.units.find((u) => u.id === 'step1')!.seconds - 0.5
 // Seconds of the stage: the sheet's slide in, the bite, the tug in the film, and how long the arrow stays lost, live and in the film.
 export const RESUME_TIMES = { paperSlide: 0.42, bite: 0.4, tugFilm: 4.52, lost: 0.3, lostFilm: 1.1 }
 // Change note 012, items 14, 16 and 17, in the film (film mode, so the cut list has the frames the picture has; the live site has none of it): the arrow is dragged to the mouth over `lostFilm` seconds and goes through the cutters in `through`, its strips coming out below in the same frames; they lie `lie` seconds before they gather, which takes `gather`. The arrow comes back whole in the tray, `off` px north of where it used to, and drags itself as far as it used to; the machine stays up `tidy` seconds after the message, until the arrow is off its tray.
-export const REAL = { through: 0.5, lie: 0.14, off: 50, gather: 0.38, tidy: 1.2 }
+export const REAL = { through: 0.5, lie: 0.14, off: 50, gather: 0.32, tidy: 1.2 }
 // The beats before the bite, in seconds, in the film and on the live site, where the visitor sets the pace and each beat takes the room it needs: how long Browse stays down, the folder's way up and down, the file lit before the sheet leaves, the sheet's flight to the drop zone, how long it lies there, and the wind. The machine and its plate are up `machine` into the wind. `wait` is how long an idle visitor's folder stands open before the page picks the file itself.
 export const FLOW = {
   film: { press: 0.1, pop: 0.25, shut: 0.25, lit: 0.12, fly: 0.45, lie: 0.25, wind: 0.8 },
