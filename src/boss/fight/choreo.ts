@@ -375,9 +375,10 @@ function make(): Key[] {
   force = 0.35
   const four = flurry(A.four, (n, f, r) => { const [x, y, z] = cheek(f, r, 150 + (n % 2 ? 8 : 0)); return [x, y, z] }, 1, ['airL', 'hookR', 'hookL', 'airR'], false, null, false, [], true)!
   // 44.3: and a spin kick on the same cheek. BACK: the boss slides 115 px east on its knee.
-  { const [x, y, z] = cheek(A.spin, reach('spinKick', 1, 'kick'), 158); put(A.spin - 3, 'kickWind', x - 16, y, z + 6, 1, 'out', {}, -1); unwind(1); void four
+  { const [x, y, z] = cheek(A.spin, reach('spinKick', 1, 'kick'), 158); // One whole turn, even, from the last fist to the shoe (the lead, 9:25 PM: a spin may be fast if it reads as one body turning): it was half a turn in one frame.
+    put(A.spin - 3, 'kickWind', x - 16, y, z + 6, 1, 'line', {}, -0.6); void four
     force = 0.8
-    strike(A.spin, 'spinKick', x, y, z, 1, 3); lands(A.spin, 'kick', 1)
+    strike(A.spin, 'spinKick', x, y, z, 1, 3, {}, -1); unwind(1); lands(A.spin, 'kick', 1)
     // He lands and goes after it; the wing takes him square on the way in (44.4).
     put(A.spin + 10, 'crouch', x + 6, y + 4, 0, 1, 'in')
     const W: V2 = [bossAt(A.swat).x - 150, bossAt(A.swat).y + 26]
@@ -549,20 +550,20 @@ function make(): Key[] {
     const on = (k: number): V2 => [L[0] + (K[0] - 96 - L[0]) * k, L[1] + (K[1] - L[1]) * k]
     put(C.down - 8, 'crouch', L[0], L[1], 0, 1, 'smooth', { lean: -0.44 })
     strides([C.down, F('52.2e'), F('52.2+'), F('52.2a')], [on(0.2), on(0.46), on(0.74), on(1)], 1)
-    put(C.side - 9, 'kickWind', K[0] - 60, K[1], K[2] + 30, 1, 'out')
+    put(C.side - 4, 'kickWind', K[0] - 60, K[1], K[2] + 30, 1, 'out')
     force = 0.75
     strike(C.side, 'kick', K[0], K[1], K[2], 1, 3, SIDE); lands(C.side, 'kick', 1)
     // BLOCK: the plate is turned in and a foreleg crossed behind it. He goes up off it, over the helm and the back, turning over.
-    put(C.side + 10, 'tuck', K[0] + 6, K[1] - 8, 190, 1, 'out', {}, -0.5)
-    put(C.fired - 6, 'tuck', K[0] + 176, K[1] - 34, 276, 1, 'out', {}, -1.5)
+    put(C.side + 10, 'tuck', K[0] + 6, K[1] - 8, 190, 1, 'line', {}, -0.5)
+    put(C.fired - 6, 'tuck', K[0] + 176, K[1] - 34, 276, 1, 'line', {}, -1.5)
     // 52.4: it fires where he hangs. STRIKE lands. He is facing it when the shot takes him.
     const H: V3 = [K[0] + 214, K[1] - 44, 268]
-    put(C.fired - 1, 'guard', H[0], H[1], H[2], -1, 'line', {}, 2); unwind(-2)
+    put(C.fired - 1, 'guard', H[0], H[1], H[2], -1, 'line', {}, -2); unwind(2)
     put(C.fired, 'brace', H[0], H[1], H[2], -1, 'line')
     // a-FLY east: into pillar 4, which breaks at the hit (53.1). Flat on its west face for two frames.
     const P4 = { x: 1384, y: 352, face: 1384 - 28 } as const
     put(C.fired + 6, 'rag', H[0] + 60, H[1] - 14, H[2] - 18, -1, 'line', { lean: -0.5 })
-    put(C.pillar - 1, 'rag', P4.face - 62, P4.y + 2, 150, -1, 'line', { lean: -0.9 })
+    put(C.pillar - 1, 'rag', P4.face - 62, P4.y + 2, 150, -1, 'line', { lean: -0.3 })
     put(C.pillar, 'splat', P4.face - 34, P4.y + 2, 138, -1, 'line')
     held(3)
     // 53.2: he comes down with the chips, before the stump, on one knee and one fist.
