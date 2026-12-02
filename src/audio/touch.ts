@@ -16,6 +16,7 @@ export const TOUCH = {
   prefix: 'touch:',
   seenPrefix: 'seen:',
   seenLeadFrames: 6,
+  keeps: ['bat', 'bumper', 'sling', 'target', 'gate'],
   peak: 0.316,
   fullSpeed: 40,
   fullSpeedBalls: 60,
@@ -121,13 +122,26 @@ export function touchPlan(events: { name: string; frame: number; x: number }[], 
     return t ? [{ ...e, ...t, frame: e.frame - (t.seen ? TOUCH.seenLeadFrames : 0), i }] : []
   })
   const silent: TouchSilent[] = []
-  const stands = [...all].sort((a, b) => b.speed - a.speed || a.i - b.i)
-  const full: typeof all = []
-  const crowd = new Set<number>()
-  for (const e of stands) {
-    if (full.filter((o) => Math.abs(o.frame - e.frame) < TOUCH.windowFrames).length < TOUCH.voices) full.push(e)
-    else crowd.add(e.i)
+  const close = (a: { frame: number }, b: { frame: number }) => Math.abs(a.frame - b.frame) < TOUCH.windowFrames
+  // Who plays lower: the fastest take the places, voices of them within the window. Given `first` (those with a place before the seen knocks came)
+  // and `keeps` (those of them that must not lose it), no newcomer is seated where that would cost one of `keeps` its place.
+  const lowered = (list: typeof all, first?: Set<number>, keeps?: Set<number>): Set<number> => {
+    const line = [...list].sort((a, b) => b.speed - a.speed || a.i - b.i)
+    const full: typeof all = []
+    const crowd = new Set<number>()
+    line.forEach((e, n) => {
+      const costs = first !== undefined && !first.has(e.i) && line.some((p, m) => m > n && keeps!.has(p.i) && close(p, e) && full.filter((o) => close(o, p)).length + 1 + line.filter((q, k) => k > n && k < m && first.has(q.i) && close(q, p)).length >= TOUCH.voices)
+      if (!costs && full.filter((o) => close(o, e)).length < TOUCH.voices) full.push(e)
+      else crowd.add(e.i)
+    })
+    return crowd
   }
+  // A seen knock ranks by speed with the true hits, but a true hit of the clear ball or of a thing with a cue of its own keeps the place it has without the seen knocks: the seen knock steps down.
+  const hits = all.filter((e) => !e.seen)
+  const before = lowered(hits)
+  const first = new Set(hits.filter((e) => !before.has(e.i)).map((e) => e.i))
+  const keeps = new Set(hits.filter((e) => first.has(e.i) && (e.ball === 0 || TOUCH.keeps.includes(e.name.slice(TOUCH.prefix.length).split(':')[0]!))).map((e) => e.i))
+  const crowd = hits.length === all.length ? before : lowered(all, first, keeps)
   const counts = new Map<string, number>()
   const laid: TouchLaid[] = []
   for (const e of all) {
