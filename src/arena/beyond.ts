@@ -68,8 +68,8 @@ export const BEYOND = {
       { cue: 'GALLOP', after: 0, big: false, to: ['pillar.1', 'gun.0', [598, 438]] },
       { cue: 'BEAMS3', after: 20, big: false, to: [[1140, 300], [1368, 440], 'pillar.2', [598, 438]] },
       { cue: 'VOLLEY', after: 0, big: false, to: [[1368, 655], [1140, 300], [1368, 440], [1215, 825]] },
-      // The strike of FALL falls four frames after the cut to the boss's fall, beside a near column of smoke. taper: its width at the cloud and at its end, as shares of the bolt's width; forks: its branches' width, the same way; through: it is drawn once more over the smoke's thin top, whole above the second of these shares of its height and gone below the first. life: it dies while it burns: on each frame it is lit its brightness (glow) and its width (wide) as shares, the frame from which its last branch is gone (lost), and the shares of `through` on its first frames, before the settled ones; again: the same for the frames of its second flash; cloud: its light on the cloud begins at this share of the patch's strength and is whole at that one, so the lit patch has no hard rim; ball: the share of the landed flash it keeps.
-      { cue: 'FALL', after: 4, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]], taper: [2.25, 0.75], forks: 1.5, through: [0.33, 0.65], life: { glow: [1, 0.7, 0.5], wide: [1, 0.8, 0.62], lost: 2, through: [[0.08, 0.3], [0.2, 0.5]], again: { glow: [1, 0.5], wide: [1, 0.6], through: [[0.2, 0.5]] }, cloud: [0.15, 0.7], ball: 0 } },
+      // The strike of FALL falls four frames after the cut to the boss's fall, far out on the ground left of a near column of smoke. taper: its width at the cloud and at its end, as shares of the bolt's width; forks: its branches' width, the same way. life: it dies while it burns: on each frame it is lit its brightness (glow) and its width (wide) as shares, and the frame from which its last branch is gone (lost); again: the same for the frames of its second flash; cloud: its light on the cloud begins at this share of the patch's strength and is whole at that one, so the lit patch has no hard rim; ball: the share of the landed flash it keeps. far: its own place and its own lights. ring, under: how far from the page's middle its foot stands and how deep under the page, in place of `rings` and `under`; lean: radians added to the trunk's turn once its place is found, so it leans the other way; room: the share of its flash the room's light takes. patch: the lit cloud's middle lies on the trunk this share of the way down, and the cloud is lit by a soft law, uneven round the middle and broken by the cloud's own texture, at this strength. dab: the small uneven dab of light where the foot goes down: px wide (of a picture `ref` high), strength, its two half axes as shares, px above the foot, and its size on each frame it is drawn. end: on the second flash the trunk fades out downward, gone at the first of these heights over the page and whole at the second, px. glow: on the second flash a soft glow in the smoke column: px wide, strength, where it stands from the foot (x, y, z, px), its half width across as a share. edge: the stroke's cold light on what stands before it, drawn from the picture's own depth on the stroke's first frames. on: its strength on each of them; rim: a band along each edge that stands against something farther, on the side toward the stroke: strength, breadth (px of a picture `ref` high), the least step in depth that counts as an edge (a share of the depth), how fast the band falls off inward (a power); lamp: the light stands this far above the foot, and the point faces are turned to this much higher still, px; reach: its light is gone this far from the lamp, px; fall: the power of that falloff; within: nothing farther than the first from the page's middle is lit, whole inside the second, px; facing: a face is lit from this cosine toward the lamp and wholly from that one; dim: the share of the rim that black keeps, whole on what has light of its own; near: things farther from the lens than this have a thinner band and less lift, px; tall, low: what stands lower than the first height takes these shares of the lift and of the rim, whole above the second height, px; swing: the lift is judged by a lamp swung this share toward the stroke's side of the picture, over this soft a step; lift: a light on whole faces turned to that side: strength, the cosines from which it begins and is whole, the power of its falloff with distance; spare: faces of this lightness and more take less of the lift and none from the second; skirt: the page's sharpening would draw a dark line beside each band, so the px beside one are lifted to cancel it: the share for the nearest ring of px, for the next, and how much more on pale ground; pale: px of this lightness and more take less of the edge light and none from the second, so his white is never washed out; warm: red px keep clear of it: from these two reds on, unless blue is this share of red and wholly from that one; colour: its colour.
+      { cue: 'FALL', after: 4, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]], taper: [2.6, 2.3], forks: 1.5, life: { glow: [1, 0.7, 0.5], wide: [1, 0.8, 0.62], lost: 2, again: { glow: [1, 0.5], wide: [1, 0.6] }, cloud: [0.15, 0.7], ball: 0 }, far: { ring: 2500, under: -270, lean: Math.PI, room: 0, patch: [0.2, 0.5], dab: { wide: 110, gain: 3, core: [0.42, 0.3], up: 6, sizes: [1, 0.5] }, end: [0, 130], glow: { wide: 220, gain: 0.22, at: [-30, 0, 220], thin: 0.15 }, edge: { on: [1, 0.5, 0.25], rim: [1.1, 16, 0.03, 0.5], lamp: [400, 100], reach: 3600, fall: 1, within: [1500, 1300], facing: [-0.5, 0.1], dim: 0.35, near: 900, tall: [40, 120], low: [0.2, 0.6], swing: [0.8, 0.03], lift: [0.45, 0.15, 0.6, 1], spare: [0.45, 0.8], skirt: [1, 0.5, 1.5], pale: [0.85, 0.93], warm: [0.06, 0.12, 0.5, 0.65], colour: [0.6, 0.78, 1] } } },
       { cue: 'ARMS', after: 0, big: false, to: [[598, 438], 'pillar.1', 'gun.0', [745, 805]] },
       { cue: 'ARMS', after: 78, big: true, to: ['pillar.1', [598, 438], 'pillar.5', [590, 650]] },
       { cue: 'HIT1', after: 0, big: false, to: ['pillar.2', [1368, 440], [745, 805]] },
@@ -139,7 +139,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
     uniforms: {
       uTex: { value: tex }, uK: { value: 0 }, uDusk: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uClear: { value: v3(look.background) },
       uDayOpen: { value: new THREE.Vector2(...BEYOND.day.open) }, uDayCloud: { value: v3(BEYOND.day.cloud) }, uDayGap: { value: v3(BEYOND.day.gap) }, uDayRim: { value: v3(BEYOND.day.rim) }, uDayField: { value: v3(BEYOND.day.field) },
-      uSize: { value: d.size }, uDrift: { value: new THREE.Vector2(...d.drift) }, uOpen: { value: new THREE.Vector2(...d.open) }, uDark: { value: v3(d.dark) }, uUnder: { value: v3(d.under) }, uGap: { value: v3(d.gap) }, uBolt: { value: v3(d.bolt) }, uBoltAt: { value: new THREE.Vector4(0, 0, d.patch[0], 0) }, uLit: { value: new THREE.Vector4(d.lit[1], d.lit[2], d.lit[3], d.lit[4]) }, uFlared: { value: 0 }, uPatchEdge: { value: new THREE.Vector2(-1, 0) },
+      uSize: { value: d.size }, uDrift: { value: new THREE.Vector2(...d.drift) }, uOpen: { value: new THREE.Vector2(...d.open) }, uDark: { value: v3(d.dark) }, uUnder: { value: v3(d.under) }, uGap: { value: v3(d.gap) }, uBolt: { value: v3(d.bolt) }, uBoltAt: { value: new THREE.Vector4(0, 0, d.patch[0], 0) }, uLit: { value: new THREE.Vector4(d.lit[1], d.lit[2], d.lit[3], d.lit[4]) }, uFlared: { value: 0 }, uPatchSoft: { value: 0 }, uPatchEdge: { value: new THREE.Vector2(-1, 0) },
       uField: { value: v3(f.dark) }, uVein: { value: v3(f.vein) }, uFieldSize: { value: f.size }, uRim: { value: v3(d.rim) }, uBand: { value: d.band }, uToward: { value: d.toward }, uCharge: { value: 0 }, uHush: { value: new THREE.Vector2(0, d.hush[1]) },
       uEye: { value: new THREE.Vector2() }, uDeckHigh: { value: BEYOND.tear.high }, uTearDir: { value: new THREE.Vector2(1, 0) }, uTear: { value: v3(BEYOND.blow.tear) }, uSeenAt: { value: 0 }, uDeep: { value: 0 },
       uTearSky: { value: v3(BEYOND.tear.sky) }, uTearRim: { value: v3(BEYOND.tear.rim) }, uHole: { value: 0 }, uHoleAt: { value: new THREE.Vector2() }, uHoleWide: { value: BEYOND.tear.hole },
@@ -152,7 +152,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
     fragmentShader: /* glsl */ `
       uniform sampler2D uTex; uniform float uK; uniform float uDusk; uniform float uTime; uniform float uFlash; uniform vec3 uClear;
       uniform vec2 uDayOpen; uniform vec3 uDayCloud; uniform vec3 uDayGap; uniform vec3 uDayRim; uniform vec3 uDayField;
-      uniform float uSize; uniform vec2 uDrift; uniform vec2 uOpen; uniform vec3 uDark; uniform vec3 uUnder; uniform vec3 uGap; uniform vec3 uBolt; uniform vec4 uBoltAt; uniform vec4 uLit; uniform float uFlared; uniform vec2 uPatchEdge;
+      uniform float uSize; uniform vec2 uDrift; uniform vec2 uOpen; uniform vec3 uDark; uniform vec3 uUnder; uniform vec3 uGap; uniform vec3 uBolt; uniform vec4 uBoltAt; uniform vec4 uLit; uniform float uFlared; uniform float uPatchSoft; uniform vec2 uPatchEdge;
       uniform vec3 uField; uniform vec3 uVein; uniform float uFieldSize; uniform vec3 uRim; uniform float uBand; uniform float uToward; uniform float uCharge; uniform vec2 uHush;
       uniform vec2 uEye; uniform float uDeckHigh; uniform vec2 uTearDir; uniform vec3 uTear; uniform float uSeenAt; uniform float uDeep; uniform vec3 uTearSky; uniform vec3 uTearRim; uniform float uHole; uniform vec2 uHoleAt; uniform float uHoleWide;
       uniform vec4 uLip; uniform float uOpenSky; uniform vec4 uBarBox; uniform vec2 uBlowAt; uniform vec4 uBlow; uniform vec3 uBlowSky; uniform vec3 uBlowRim; uniform float uBreak; uniform float uFarK; uniform vec2 uDome; uniform vec2 uUnderLit; uniform vec3 uDomeColour; uniform vec4 uTurn; uniform vec3 uGold;
@@ -203,6 +203,7 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
           float pr = exp(-dot(q - uBoltAt.xy, q - uBoltAt.xy) / (uBoltAt.z * uBoltAt.z));
           float puffs = smoothstep(uLit.x, uLit.y, texture2D(uTex, uv * ${BEYOND.deck.lit[0].toFixed(2)} + 0.11).r * 0.6 + n * 0.4);
           vec3 patchLit = uBolt * uBoltAt.w * uDusk * mix(smoothstep(${BEYOND.deck.lit[6].toFixed(2)}, ${BEYOND.deck.lit[7].toFixed(2)}, pr) * (uLit.z + ${BEYOND.deck.lit[5].toFixed(2)} * puffs * puffs + uLit.w * edge), (0.12 * pr + 0.88 * smoothstep(0.4, 0.5, pr * (0.5 + n))) * (0.45 + 0.75 * n), uFlared) * (0.3 + 0.7 * c);
+          if (uPatchSoft > 0.0) { vec2 pv = q - uBoltAt.xy; float turnAt = atan(pv.y, pv.x), lobe = 1.0 + 0.38 * sin(2.0 * turnAt + 1.1) + 0.24 * sin(3.0 * turnAt + 0.4); float prL = exp(-dot(pv, pv) / (uBoltAt.z * uBoltAt.z * lobe * lobe)); float rag = mix(n, texture2D(uTex, uv * ${BEYOND.deck.lit[0].toFixed(2)} + 0.11).r, 0.5); patchLit = uBolt * uBoltAt.w * uDusk * uPatchSoft * prL * smoothstep(0.08, 0.5, prL * (0.35 + 1.3 * rag)) * (0.55 + 0.9 * rag) * (0.75 + 0.25 * c); }
           col += patchLit * mix(min(1.0, max(0.0, ${BEYOND.deck.most.toFixed(2)} - max(col.r, max(col.g, col.b))) / max(patchLit.b, 0.001)) * smoothstep(uPatchEdge.x, uPatchEdge.y, pr), 1.0, uFlared);
           float shaped = br + (n - 0.5) * uTurn.z * uLip.y + (uSeenAt > 0.0 ? ((texture2D(uTex, rq / ${BEYOND.pool.rag[0].toFixed(1)} + 0.3).g - 0.5) * ${BEYOND.pool.rag[1].toFixed(2)} + (texture2D(uTex, rq / ${BEYOND.pool.rag[2].toFixed(1)} + 0.71).r - 0.5) * ${BEYOND.pool.rag[3].toFixed(2)}) * uTurn.z : 0.0);
           float veil = uSeenAt > 0.0 ? 1.0 - ${BEYOND.pool.veil[2].toFixed(2)} * smoothstep(${BEYOND.pool.veil[0].toFixed(2)}, ${BEYOND.pool.veil[1].toFixed(2)}, texture2D(uTex, uv * 2.3 + 0.19).g * 0.6 + n * 0.4) : 1.0;
@@ -690,10 +691,11 @@ export function boltOf(frame: number | null, view: BossView): Strike {
     }
   }
   if (lens && !blind) {
+    const own = b.at[n], lone = own && 'far' in own ? own.far : null
     const aim = b.aim[n % b.aim.length]!
     const seen: [number, { x: number; y: number; z: number; half: number }][] = []
-    for (const r of b.rings) for (let i = 0; i < b.round; i++) {
-      const a = (i / b.round) * Math.PI * 2, at = { x: PAGE.w / 2 + Math.cos(a) * r, y: PAGE.h / 2 - Math.sin(a) * r, z: b.under, half: 0 }
+    for (const r of lone ? [lone.ring] : b.rings) for (let i = 0; i < b.round; i++) {
+      const a = (i / b.round) * Math.PI * 2, at = { x: PAGE.w / 2 + Math.cos(a) * r, y: PAGE.h / 2 - Math.sin(a) * r, z: lone ? lone.under : b.under, half: 0 }
       const p = lens(at.x, at.y, at.z)
       if (p && p[0] >= b.seen.x[0] && p[0] <= b.seen.x[1]) seen.push([Math.abs(p[0] - aim) + (p[0] > b.bar.x[0] / b.bar.wide - b.seen.gap - b.seen.room && p[0] < b.bar.x[1] / b.bar.wide + b.seen.gap + b.seen.room ? 1 : 0), at])
     }
@@ -732,9 +734,9 @@ function flareStuff(): THREE.ShaderMaterial {
 interface BoltStuff { colour: THREE.ShaderMaterial; mark: THREE.ShaderMaterial; deep: THREE.ShaderMaterial }
 function boltStuff(): BoltStuff {
   const b = BEYOND.bolt
-  const uniforms = { uView: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1 }, uK: { value: 0 }, uCore: { value: 1 }, uGlow: { value: b.glow }, uColour: { value: v3(b.colour) }, uHalo: { value: v3(b.halo) }, uLean: { value: 0 }, uSpan: { value: new THREE.Vector2(0, 1) }, uHard: { value: new THREE.Vector2(0, 1) }, uWide: { value: b.wide }, uSharp: { value: new THREE.Vector2(b.sharp[0], 1) }, uThrough: { value: new THREE.Vector2(1, 0) } }
+  const uniforms = { uView: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1 }, uK: { value: 0 }, uCore: { value: 1 }, uGlow: { value: b.glow }, uColour: { value: v3(b.colour) }, uHalo: { value: v3(b.halo) }, uLean: { value: 0 }, uSpan: { value: new THREE.Vector2(0, 1) }, uHard: { value: new THREE.Vector2(0, 1) }, uWide: { value: b.wide }, uSharp: { value: new THREE.Vector2(b.sharp[0], 1) }, uEnds: { value: new THREE.Vector2(1, 0) } }
   const vertexShader = /* glsl */ `
-      attribute vec3 aOther; attribute vec4 aSide; uniform vec2 uView; uniform float uPx; uniform float uLean; uniform vec2 uSpan; uniform vec2 uSharp; uniform vec2 uThrough; varying float vU; varying float vT; varying float vW; varying float vDeep;
+      attribute vec3 aOther; attribute vec4 aSide; uniform vec2 uView; uniform float uPx; uniform float uLean; uniform vec2 uSpan; uniform vec2 uSharp; uniform vec2 uEnds; varying float vU; varying float vT; varying float vW; varying float vDeep;
       void main() {
         vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         vec4 b = projectionMatrix * modelViewMatrix * vec4(aOther, 1.0);
@@ -742,7 +744,7 @@ function boltStuff(): BoltStuff {
         b.x += uLean * clamp((aOther.z - uSpan.x) / (uSpan.y - uSpan.x), 0.0, 1.0) * b.w;
         vec2 along = (b.xy / max(b.w, 0.001) - a.xy / max(a.w, 0.001)) * uView * aSide.z;
         vec2 across = normalize(vec2(-along.y, along.x) + vec2(0.00001));
-        vU = aSide.x; vT = aSide.w * (uThrough.y > uThrough.x ? smoothstep(uThrough.x, uThrough.y, position.z) : 1.0); vW = aSide.y;
+        vU = aSide.x; vT = aSide.w * (uEnds.y > uEnds.x ? smoothstep(uEnds.x, uEnds.y, position.z) : 1.0); vW = aSide.y;
         vDeep = 0.5 + 0.5 * (projectionMatrix[3][2] - projectionMatrix[2][2] * uSharp.y) / uSharp.y;
         a.xy += across * aSide.x * aSide.y * uPx / uView * 2.0 * a.w;
         gl_Position = a;
@@ -963,13 +965,6 @@ export function makeBeyond(seed: number): Beyond {
   bolt.renderOrder = bolt.userData.order = BEYOND.bolt.behind[2]
   cone.renderOrder = cone.userData.order = 31
   bolt.visible = cone.visible = boltMark.visible = boltDeep.visible = false
-  const boltThrough = new THREE.Mesh(boltLine.geo, boltMat)
-  boltThrough.frustumCulled = false
-  boltThrough.renderOrder = boltThrough.userData.order = BEYOND.bolt.behind[2]
-  boltThrough.visible = false
-  const throughAt = new THREE.Vector2(1, 0)
-  boltThrough.onBeforeRender = (): void => { boltMat.uniforms.uThrough!.value.copy(throughAt); boltMat.uniformsNeedUpdate = true }
-  boltThrough.onAfterRender = (): void => { boltMat.uniforms.uThrough!.value.set(1, 0); boltMat.uniformsNeedUpdate = true }
   const flareMat = flareStuff()
   const flareGeo = new THREE.BufferGeometry()
   flareGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3))
@@ -1022,6 +1017,127 @@ export function makeBeyond(seed: number): Beyond {
   }
   flare.onBeforeRender = (renderer): void => { flareMat.uniforms.uPx!.value = px(renderer) }
   answer.onBeforeRender = (renderer): void => { answerMat.uniforms.uPx!.value = px(renderer) }
+  // The dab at the far stroke's foot and the glow in the smoke on its second flash: one point each, its shape given in px of its own square.
+  const dabStuff = (shape: string): THREE.ShaderMaterial => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
+    uniforms: { uK: { value: 0 }, uPx: { value: 1 }, uWide: { value: 1 }, uColour: { value: v3(BEYOND.bolt.colour) }, uShape: { value: new THREE.Vector2(1, 1) } },
+    vertexShader: /* glsl */ `uniform float uPx; uniform float uWide; void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = uWide * uPx; }`,
+    fragmentShader: /* glsl */ `
+      uniform float uK; uniform vec3 uColour; uniform vec2 uShape;
+      void main() {
+        vec2 p = (gl_PointCoord - 0.5) * 2.0;
+        p.y = -p.y;
+        ${shape}
+        gl_FragColor = vec4(uColour * uK * lit, 1.0);
+      }`
+  })
+  const dabMat = dabStuff('float turnAt = atan(p.y, p.x), lit = 1.0 - smoothstep(0.3, 1.0, length(p / uShape) / (0.62 + 0.2 * sin(2.0 * turnAt + 0.7) + 0.16 * sin(3.0 * turnAt + 2.1) + 0.1 * sin(5.0 * turnAt + 4.0)));')
+  const glowMat = dabStuff('float r = length(p), lit = exp(-p.x * p.x / (uShape.x * uShape.x) - 2.4 * p.y * p.y) * (1.0 - smoothstep(0.6, 1.0, r));')
+  const footDab = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)), dabMat)
+  const smokeGlow = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)), glowMat)
+  for (const m of [footDab, smokeGlow]) {
+    m.frustumCulled = false
+    m.renderOrder = m.userData.order = BEYOND.bolt.behind[1]
+    m.visible = false
+    m.onBeforeRender = (renderer): void => { m.material.uniforms.uPx!.value = px(renderer) }
+  }
+  // The far stroke's light on what stands before it. It is found in the picture's own depth: while it is shown, and only then, the scene is drawn once more into a picture of its own for its depth and its colours.
+  const edgeTarget = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true, stencilBuffer: true })
+  edgeTarget.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type)
+  edgeTarget.depthTexture.format = THREE.DepthStencilFormat
+  edgeTarget.depthTexture.minFilter = edgeTarget.depthTexture.magFilter = THREE.NearestFilter
+  const edgeMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
+    uniforms: { tDepth: { value: edgeTarget.depthTexture }, tSeen: { value: edgeTarget.texture }, uPixel: { value: new THREE.Vector2(1, 1) }, uUnproj: { value: new THREE.Matrix4() }, uAt: { value: new THREE.Vector3() }, uAtUv: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() }, uLight: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3(0, 0, 1) },
+      uEdge: { value: new THREE.Vector3() }, uWithin: { value: new THREE.Vector2() }, uWideE: { value: 1 }, uBand: { value: 1 }, uShape: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2() }, uLift: { value: new THREE.Vector4() }, uSpare: { value: new THREE.Vector2() }, uSkirt: { value: new THREE.Vector4() }, uSwing: { value: new THREE.Vector2() }, uTall: { value: new THREE.Vector4() }, uPale: { value: new THREE.Vector2() }, uWarm: { value: new THREE.Vector4() }, uColour: { value: new THREE.Vector3() } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D tDepth; uniform sampler2D tSeen; uniform vec2 uPixel; uniform mat4 uUnproj; uniform vec3 uAt; uniform vec2 uAtUv; uniform vec3 uMid; uniform vec3 uEye; uniform vec3 uLight; uniform vec3 uUp;
+      uniform vec3 uEdge; uniform vec2 uWithin; uniform float uWideE; uniform float uBand; uniform vec2 uShape; uniform vec2 uFace; uniform vec4 uLift; uniform vec2 uSpare; uniform vec4 uSkirt; uniform vec2 uSwing; uniform vec4 uTall; uniform vec2 uPale; uniform vec4 uWarm; uniform vec3 uColour;
+      varying vec2 vUv;
+      vec3 placeOf(vec2 uv) { float d = texture2D(tDepth, uv).x; vec4 w = uUnproj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return w.xyz / w.w; }
+      float lightAt(vec2 uv) {
+        float d0 = texture2D(tDepth, uv).x;
+        if (d0 >= 1.0) return 0.0;
+        vec2 dir = normalize((uAtUv - uv) / uPixel) * uPixel;
+        vec3 at = placeOf(uv);
+        float nearK = clamp(uShape.y / length(at - uEye), 0.2, 1.0);
+        float wide = uWideE * nearK;
+        float q0 = 1.0 - d0, hit = 0.0;
+        for (int i = 1; i <= 40; i++) {
+          if (float(i) > wide + 0.5) break;
+          float qf = 1.0 - texture2D(tDepth, uv + dir * float(i)).x, qb = 1.0 - texture2D(tDepth, uv - dir * float(i)).x;
+          hit = max(hit, step(uEdge.z, (min(2.0 * q0 - qb, q0) - qf) / q0) * pow(max(0.0, 1.0 - (float(i) - 1.0) / wide), uBand));
+        }
+        float far = max(0.0, 1.0 - length(at - uAt) / uEdge.y);
+        float inside = 1.0 - smoothstep(uWithin.x, uWithin.y, length(at - uMid));
+        vec2 ox = vec2(uPixel.x * 2.0, 0.0), oy = vec2(0.0, uPixel.y * 2.0);
+        vec3 r = placeOf(uv + ox) - at, l = at - placeOf(uv - ox), u = placeOf(uv + oy) - at, d = at - placeOf(uv - oy);
+        vec3 n = normalize(cross(dot(r, r) < dot(l, l) ? r : l, dot(u, u) < dot(d, d) ? u : d));
+        if (dot(n, uEye - at) < 0.0) n = -n;
+        float facing = smoothstep(uFace.x, uFace.y, dot(n, normalize(uLight - at)));
+        vec3 seen = texture2D(tSeen, uv).rgb;
+        float lum = dot(seen, vec3(0.3, 0.6, 0.1));
+        float warm = 1.0 - smoothstep(uWarm.x, uWarm.y, seen.r) * (1.0 - smoothstep(uWarm.z, uWarm.w, seen.b / max(seen.r, 0.001)));
+        float tall = smoothstep(uTall.x, uTall.y, dot(at - uMid, uUp));
+        vec3 view = normalize(at - uEye), toL = uLight - at, across = normalize(cross(view, uUp));
+        float turned = dot(n, normalize(mix(normalize(toL), across * clamp(dot(toL, across) / (uSwing.y * length(toL)), -1.0, 1.0), uSwing.x)));
+        float rim = uEdge.x * hit * pow(far, uSkirt.y) * facing * (uShape.x + (1.0 - uShape.x) * clamp(lum * 6.0, 0.0, 1.0)) * mix(uTall.w, 1.0, tall);
+        float face = uLift.x * smoothstep(uLift.y, uLift.z, turned) * pow(nearK, uLift.w) * (0.5 + 0.5 * far) * (1.0 - smoothstep(uSpare.x, uSpare.y, lum)) * mix(uTall.z, 1.0, tall);
+        return (rim + face) * inside * warm;
+      }
+      void main() {
+        vec3 w = vec3(0.3, 0.6, 0.1);
+        float own = lightAt(vUv), cl = dot(uColour, w), near8 = 0.0, near16 = 0.0;
+        for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+          float reach = max(abs(float(i)), abs(float(j)));
+          if (reach < 0.5) continue;
+          vec2 q = vUv + vec2(float(i), float(j)) * uPixel;
+          float base = max(0.0, dot(texture2D(tSeen, q).rgb, w)), rise = sqrt(base + lightAt(q) * cl) - sqrt(base);
+          if (reach < 1.5) near8 += rise; else near16 += rise;
+        }
+        float t = max(near8 * 0.125 * uSkirt.x, near16 * 0.0625 * uSkirt.z);
+        float seenHere = max(0.0, dot(texture2D(tSeen, vUv).rgb, w));
+        float need = (2.0 * t * sqrt(seenHere) + t * t) / cl * (1.0 + uSkirt.w * seenHere);
+        gl_FragColor = vec4(uColour * max(own, need) * (1.0 - smoothstep(uPale.x, uPale.y, seenHere)), 1.0);
+      }`
+  })
+  const edge = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), edgeMat)
+  edge.frustumCulled = false
+  edge.renderOrder = edge.userData.order = BEYOND.bolt.behind[1]
+  edge.visible = false
+  const edgeAt = new THREE.Vector3(), edgeLamp = new THREE.Vector3(), edgeSeen = new THREE.Vector3(), edgeNow = { wide: 0 }
+  let peeking = false
+  edge.onBeforeRender = (renderer, scene, camera): void => {
+    if (peeking) return
+    const was = renderer.getRenderTarget(), u = edgeMat.uniforms
+    u.uWideE!.value = edgeNow.wide * px(renderer)
+    if (edgeTarget.width !== size.x || edgeTarget.height !== size.y) edgeTarget.setSize(size.x, size.y)
+    const keep = { auto: renderer.shadowMap.autoUpdate, need: renderer.shadowMap.needsUpdate, info: { ...renderer.info.render } }
+    peeking = true
+    edge.visible = false
+    renderer.shadowMap.autoUpdate = false
+    renderer.shadowMap.needsUpdate = false
+    renderer.setRenderTarget(edgeTarget)
+    renderer.clear(true, true, true)
+    renderer.render(scene, camera)
+    renderer.setRenderTarget(was)
+    renderer.shadowMap.autoUpdate = keep.auto
+    renderer.shadowMap.needsUpdate = keep.need
+    Object.assign(renderer.info.render, keep.info)
+    edge.visible = true
+    peeking = false
+    u.uPixel!.value.set(1 / size.x, 1 / size.y)
+    u.uUnproj!.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse)
+    object.localToWorld(u.uAt!.value.copy(edgeAt))
+    object.localToWorld(u.uMid!.value.set(0, 0, 0))
+    object.localToWorld(u.uLight!.value.copy(edgeLamp))
+    object.localToWorld(u.uUp!.value.set(0, 0, 1)).sub(u.uMid!.value)
+    u.uUp!.value.divideScalar(u.uUp!.value.lengthSq())
+    u.uEye!.value.setFromMatrixPosition(camera.matrixWorld)
+    edgeSeen.copy(u.uAt!.value).project(camera)
+    u.uAtUv!.value.set(edgeSeen.x * 0.5 + 0.5, edgeSeen.y * 0.5 + 0.5)
+  }
   {
     const c = BEYOND.cone, bx = FALLEN.x - PAGE.w / 2, by = PAGE.h / 2 - FALLEN.y
     coneLine.put(0, [bx + c.from[0], by + c.from[1], c.from[2]], [bx - c.from[0] * c.past, by - c.from[1] * c.past, -c.from[2] * c.past], c.wide[0], c.wide[1], 0, 1)
@@ -1043,13 +1159,14 @@ export function makeBeyond(seed: number): Beyond {
   }
   // The bolt's path to a place on the page: the same for all strokes of one call, so a second stroke runs down the first one's channel.
   const strike = (key: number, ex: number, ey: number, ez: number, turn: number, high: number, thin = 1, lost = 0): void => {
-    const b = BEYOND.bolt, path = channelOf(key, ex, ey, ez, turn, high)
+    const b = BEYOND.bolt, path = channelOf(key, ex, ey, ez, turn, high), own = b.at[key], lone = own && 'far' in own ? own.far : null
     chan.on = true
     chan.foot.set(ex, ey, ez)
-    const down = BEYOND.deck.patch[3], top = path.main[0]!
-    chan.top.set(top[0]! + (ex - top[0]!) * down, top[1]! + (ey - top[1]!) * down, top[2]! + (ez - top[2]!) * down)
+    const down = lone ? lone.patch[0] : BEYOND.deck.patch[3], top = path.main[0]!
+    const mid = lone ? path.fine[Math.round(down * (path.fine.length - 1))]! : [top[0]! + (ex - top[0]!) * down, top[1]! + (ey - top[1]!) * down, top[2]! + (ez - top[2]!) * down]
+    chan.top.set(mid[0]!, mid[1]!, mid[2]!)
     let n = 0
-    const own = b.at[key], taper = own && 'taper' in own ? own.taper : [1, 1], last = path.fine.length - 1
+    const taper = own && 'taper' in own ? own.taper : [1, 1], last = path.fine.length - 1
     const wide = (i: number): number => thin * b.wide * (taper[0]! + (taper[1]! - taper[0]!) * (i / last))
     for (let i = 0; i < last && n < segs; i++) boltLine.put(n++, path.fine[i]!, path.fine[i + 1]!, wide(i), wide(i + 1), path.fineBright[i]!, path.fineBright[i]!)
     const tail = own && 'tail' in own ? own.tail : 1, fat = own && 'forks' in own ? own.forks : 1
@@ -1102,19 +1219,20 @@ export function makeBeyond(seed: number): Beyond {
   embers.onBeforeRender = sized(emberMat)
   ash.onBeforeRender = sized(ashMat)
 
-  object.add(sky, bed, plug, sill, plates, shadows, ash, embers, veil, veilOver, cone, lit, splash, bolt, boltThrough, answer, flare, boltMark, boltDeep)
+  object.add(sky, bed, plug, sill, plates, shadows, ash, embers, veil, veilOver, cone, lit, splash, edge, bolt, footDab, smokeGlow, answer, flare, boltMark, boltDeep)
 
   const pose = (view: BossView, low: number): void => {
     const t = view.time
     const storm = stormOf(view)
     const frame = filmFrameNow()
     const called = boltOf(frame, view), hit = flashOf(view)
+    const fallen = BEYOND.bolt.at[called.n], lone = fallen && 'far' in fallen ? fallen.far : null
     const lowK = clamp(low)
     const lean = ARENA.pillar.high > 0 ? called.z * (1 - lowK) : 0
     const flash = { k: called.k, x: called.x + ARENA.leanX * lean, y: called.y - ARENA.lean * lean }
     const dusk = roomLightNow()
     const beside = called.n >= BEYOND.bolt.at.length && called.live && low > BEYOND.bolt.low
-    setRoomStroke(flash.k * (low > BEYOND.bolt.low ? (beside ? BEYOND.bolt.near.room : BEYOND.deck.wide) : 1))
+    setRoomStroke(flash.k * (low > BEYOND.bolt.low ? (beside ? BEYOND.bolt.near.room : BEYOND.deck.wide) : 1) * (lone ? lone.room : 1))
     object.visible = true
 
     skyMat.uniforms.uK!.value = 0.2 + 0.8 * room.beam
@@ -1199,7 +1317,7 @@ export function makeBeyond(seed: number): Beyond {
     const tx = (fx + ((1 - lowK) * ARENA.leanX - fx / EYE) * called.z) / tw, ty = (fy + ((1 - lowK) * ARENA.lean - fy / EYE) * called.z) / tw, tz = called.z / tw
     bolt.visible = called.live && dusk > 0.02
     if (bolt.visible) {
-      if (down) strike(called.n, fx, fy, called.z, called.turn, called.high, (life ? lifeOf(life.wide, life.again.wide) : undefined) ?? 1, life && age >= life.lost && age < bo.full ? 1 : 0)
+      if (down) strike(called.n, fx, fy, called.z, called.turn + (lone ? lone.lean : 0), called.high, (life ? lifeOf(life.wide, life.again.wide) : undefined) ?? 1, life && age >= life.lost && age < bo.full ? 1 : 0)
       else creep(called.n, tx, ty, tz, fx, fy)
       boltMat.depthTest = down
       boltMat.uniforms.uCore!.value = down ? (bo.wide / bo.core) ** 2 : (bo.floor.wide / bo.floor.core) ** 2
@@ -1218,20 +1336,17 @@ export function makeBeyond(seed: number): Beyond {
     const flared = frame !== null && frame >= CUE.FIRE && frame < CUE.FIRE + BEYOND.wind.flare[2]
     skyMat.uniforms.uBoltAt!.value.z = flared ? BEYOND.wind.flare[0] : BEYOND.deck.patch[0]
     skyMat.uniforms.uFlared!.value = flared ? 1 : 0
+    skyMat.uniforms.uPatchSoft!.value = !flared && lone ? lone.patch[1] : 0
     if (flared) {
       skyMat.uniforms.uBoltAt!.value.x = skyMat.uniforms.uBlowAt!.value.x
       skyMat.uniforms.uBoltAt!.value.y = skyMat.uniforms.uBlowAt!.value.y
       skyMat.uniforms.uBoltAt!.value.w = BEYOND.wind.flare[1]
     }
     flare.visible = bolt.visible && glows > 0
-    const lands = down && called.z === bo.under
+    const lands = down && called.z < 0
     const behind = lands && frame !== null && frame >= CUE.STAGE2
     bolt.renderOrder = bolt.userData.order = bo.behind[behind ? 0 : 2]
     flare.renderOrder = flare.userData.order = bo.behind[behind ? 1 : 3]
-    const twice = bo.at[called.n], through = twice && 'through' in twice ? twice.through : null
-    boltThrough.visible = behind && bolt.visible && through !== null
-    const thru = through === null ? null : ((life ? lifeOf<readonly [number, number]>(life.through, life.again.through) : undefined) ?? through)
-    if (thru !== null) throughAt.set(called.z + (called.high - called.z) * thru[0], called.z + (called.high - called.z) * thru[1])
     skyMat.uniforms.uPatchEdge!.value.set(life && !flared ? life.cloud[0] : -1, life && !flared ? life.cloud[1] : 0)
     if (lands) flare.position.set(fx, fy, called.z * (1 - bo.landed[4]))
     else if (down) flare.position.set(fx, fy, 6)
@@ -1246,6 +1361,45 @@ export function makeBeyond(seed: number): Beyond {
       answer.position.set(fx, fy, back[3]!)
       answerMat.uniforms.uWide!.value = back[0]!
       answerMat.uniforms.uK!.value = back[1]!
+    }
+    footDab.visible = smokeGlow.visible = edge.visible = false
+    boltMat.uniforms.uEnds!.value.set(1, 0)
+    if (frame !== null && lone && lands && bolt.visible && glows > 0) {
+      const dab = lone.dab, glow = lone.glow, e = lone.edge, u = edgeMat.uniforms
+      footDab.visible = age < dab.sizes.length
+      if (footDab.visible) {
+        footDab.position.set(fx, fy, called.z + dab.up)
+        dabMat.uniforms.uWide!.value = dab.wide * dab.sizes[age]!
+        dabMat.uniforms.uK!.value = dab.gain * glows
+        dabMat.uniforms.uShape!.value.set(dab.core[0], dab.core[1])
+      }
+      smokeGlow.visible = age >= bo.again[0]
+      if (smokeGlow.visible) {
+        smokeGlow.position.set(fx + glow.at[0], fy + glow.at[1], called.z + glow.at[2])
+        glowMat.uniforms.uWide!.value = glow.wide
+        glowMat.uniforms.uK!.value = glow.gain * glows
+        glowMat.uniforms.uShape!.value.set(glow.thin, 1)
+        boltMat.uniforms.uEnds!.value.set(lone.end[0], lone.end[1])
+      }
+      edge.visible = age < e.on.length
+      if (edge.visible) {
+        edgeAt.set(fx, fy, called.z + e.lamp[0])
+        edgeLamp.set(fx, fy, called.z + e.lamp[0] + e.lamp[1])
+        edgeNow.wide = e.rim[1]
+        u.uEdge!.value.set(e.rim[0] * e.on[age]!, e.reach, e.rim[2])
+        u.uBand!.value = e.rim[3]
+        u.uWithin!.value.set(e.within[1], e.within[0])
+        u.uFace!.value.set(e.facing[0], e.facing[1])
+        u.uShape!.value.set(e.dim, e.near)
+        u.uTall!.value.set(e.tall[0], e.tall[1], e.low[0], e.low[1])
+        u.uSwing!.value.set(e.swing[0], e.swing[1])
+        u.uLift!.value.set(e.lift[0] * e.on[age]!, e.lift[1], e.lift[2], e.lift[3])
+        u.uSpare!.value.set(e.spare[0], e.spare[1])
+        u.uSkirt!.value.set(e.skirt[0], e.fall, e.skirt[1], e.skirt[2])
+        u.uPale!.value.set(e.pale[0], e.pale[1])
+        u.uWarm!.value.set(e.warm[0], e.warm[1], e.warm[2], e.warm[3])
+        u.uColour!.value.set(e.colour[0], e.colour[1], e.colour[2])
+      }
     }
     splash.visible = beside && flash.k > 0
     if (splash.visible) {
