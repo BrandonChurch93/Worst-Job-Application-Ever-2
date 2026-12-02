@@ -1,6 +1,6 @@
 import { filmFrameNow } from '../../boss/film/cues'
 import type { Acting } from '../../cursor/body'
-import { config } from '../../config'
+import { config, VACUUM_CUT } from '../../config'
 import { CLOCK } from './clock'
 
 // The fight with the port. `keys`: how far of the way from the hand to the port the arrow is held, by the seconds of the fight. `kinds`: what the arrow does between one key and the next: 0 dragged, 1 digs in, 2 slips, 3 claws back, 5 hooked on the rim. `end`: the fight's length when the hand does nothing.
@@ -34,10 +34,10 @@ export const VAC = {
 }
 // The film's fight, about half as long (change note 012, item 20) and with two pushbacks (change note 013, item 4): dragged, a first clawing back, a slip, a second clawing back that wins more than the first, a slip, the rim, and it is forced in. The seconds are the film's own; the port has the arrow in the cup `gone` seconds into the unit, after a way in of `reach` seconds, the view is pushed in on the port within `push` seconds so both pushbacks are seen from the settled view, and the picture then stands until the scene's clock goes on (`CLOCK.gone`), which is not moved.
 export const FILM_PORT = { gone: 3.6, reach: 0.12, push: 0.6 }
-// The frames of the unit the film's shorter fight leaves over: the first after the arrow is in the cup to the frame of the seal, both to be cut out of the film. Until the film's order holds that cut (`vacuumCut` in src/film-order.json), its length is read from the two seconds here; tests/c8s-vacuum-cut.test.ts fails when the two differ.
+// The frames of the unit the film's shorter fight leaves over: the first after the arrow is in the cup to the frame of the seal. The film's order holds them as its cut (`vacuumCut` in src/film-order.json); tests/c8s-vacuum-cut.test.ts fails when the two differ.
 export const FILM_SPARE = { first: Math.round(FILM_PORT.gone * config.film.fps) + 1, last: Math.round(CLOCK.gone * config.film.fps) }
-// How many seconds ahead of the scene's clock the film draws the port's streaks and rings and the page's shiver while the port pulls: the length of that cut, so that the last frame before it carries what the last frame in it carried.
-export const aheadNow = (): number => (filmFrameNow() !== null ? (FILM_SPARE.last - FILM_SPARE.first + 1) / config.film.fps : 0)
+// How many seconds ahead of the scene's clock the film draws the port's streaks and rings and the page's shiver while the port pulls: the length of the film's cut, so that the last frame before it carries what the last frame in it carried, and nothing while the film is not cut.
+export const aheadNow = (): number => (filmFrameNow() !== null ? VACUUM_CUT.frames / config.film.fps : 0)
 const FILM_VAC: typeof VAC = {
   ...VAC,
   keys: [[0, 0], [0.62, 0.5], [0.8, 0.4], [1, 0.41], [1.2, 0.33], [1.38, 0.64], [1.58, 0.46], [1.667, 0.46], [1.717, 0.49], [1.85, 0.487], [2.2, 0.39], [2.4, 0.74], [2.6, 0.79]],
