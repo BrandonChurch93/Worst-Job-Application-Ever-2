@@ -7,6 +7,10 @@ import { FIGHT, fightFxAt } from './choreo'
 const FX = {
   balls: 4,
   hits: 8,
+  // The sparks of a skid: how many at once at the most (two shoes, sixteen frames), and how bright the newest is.
+  sparks: 32, spark: 1.6,
+  // The dust of a skid: as many puffs, warm grey, drawn as paint and not as light (it must be dark on the white floor).
+  dust: [0.42, 0.38, 0.34] as [number, number, number],
   // A ball: three cards from head to tail; the head's size in ball radii, the tail's share of it; the burst when it lands.
   head: 3.2, tail: 0.55, burst: 2.4,
   // A blast's flash: how many radii wide on the contact frame and how fast it dies (per frame); the ring: how far it has gone at each age, in radii, and how thin it is.
@@ -70,10 +74,14 @@ void main() {
     float heart = smoothstep(0.42, 0.0, r);
     a = max(heart, rays * smoothstep(1.0, 0.15, r)) ;
     c = mix(uGold, uWhite, max(heart, rays * 0.6));
-  } else {
+  } else if (uKind < 2.5) {
     float d = (r - uAt) / uThin;
     a = exp(-d * d) * smoothstep(1.0, 0.6, r);
     c = mix(uGold, uWhite, 0.5);
+  } else {
+    // Dust: a soft puff of one colour; uGain is how dense it is, never its brightness.
+    gl_FragColor = vec4(uGold, smoothstep(1.0, 0.15, r) * min(1.0, uGain));
+    return;
   }
   gl_FragColor = vec4(c * uGain, a * min(1.0, uGain));
 }`
@@ -82,7 +90,7 @@ function card(kind: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateria
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.ShaderMaterial({
-      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
+      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, blending: kind === 3 ? THREE.NormalBlending : THREE.AdditiveBlending,
       uniforms: { uSize: { value: 1 }, uBack: { value: kind === 0 ? 0 : FX.back }, uOff: { value: new THREE.Vector3() }, uKind: { value: kind }, uGain: { value: 1 }, uAt: { value: 0.5 }, uThin: { value: FX.thin }, uGold: { value: new THREE.Vector3(...FX.gold) }, uWhite: { value: new THREE.Vector3(...FX.white) } }
     })
   )
@@ -90,7 +98,7 @@ function card(kind: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateria
   m.visible = false
   // The balls are drawn over him (they are in the air between him and the lens or beside him). The flash and the swell of a blow are behind the limb that lands:
   // his limbs are solid and drawn first, so it is the depth (uBack) that keeps them dark; the order 5.5 keeps his rim lights (6 and up) over the flash.
-  m.renderOrder = kind === 0 ? 30 : 5.5
+  m.renderOrder = kind === 0 ? 30 : kind === 3 ? 29 : 5.5
   return m
 }
 
@@ -109,7 +117,9 @@ export function makeFightFx(): FightFx {
   const balls = Array.from({ length: FX.balls * 3 }, () => card(0))
   const flashes = Array.from({ length: FX.hits }, () => card(1))
   const rings = Array.from({ length: FX.hits }, () => card(2))
-  const all = [...balls, ...flashes, ...rings]
+  const sparks = Array.from({ length: FX.sparks }, () => card(0))
+  const dusts = Array.from({ length: FX.sparks }, () => { const m = card(3); m.material.uniforms.uGold!.value = new THREE.Vector3(...FX.dust); m.material.uniforms.uBack!.value = 0; return m })
+  const all = [...balls, ...flashes, ...rings, ...sparks, ...dusts]
   object.add(...all)
   object.visible = false
   const set = (m: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>, x: number, y: number, z: number, size: number, gain: number): void => {
@@ -124,7 +134,9 @@ export function makeFightFx(): FightFx {
       for (const m of all) m.visible = false
       if (frame === null || !(frame >= FIGHT.from) || frame >= FIGHT.until) { object.visible = false; return }
       const fx = fightFxAt(frame)
-      object.visible = fx.blasts.length + fx.hits.length > 0
+      object.visible = fx.blasts.length + fx.hits.length + fx.sparks.length > 0
+      fx.sparks.filter((k) => !k.dust).slice(-FX.sparks).forEach((k, n) => set(sparks[n]!, k.x, k.y, k.z, k.r * 2, FX.spark * k.a))
+      fx.sparks.filter((k) => k.dust).slice(-FX.sparks).forEach((k, n) => set(dusts[n]!, k.x, k.y, k.z, k.r * 2, k.a))
       fx.blasts.slice(-FX.balls).forEach((b, n) => {
         const size = b.r * FX.head * (b.hit ? FX.burst : 1)
         for (let k = 0; k < 3; k++) {

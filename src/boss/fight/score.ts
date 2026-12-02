@@ -131,27 +131,49 @@ export const CUES: readonly Cue[] = [
   { at: '67.4e', d: 2950, shot: 'G4', boss: [766, 492], arrow: [302, 478], hit: true, blast: true },
   { at: '67.4+', d: 2958, shot: 'G4', boss: [778, 498], arrow: [321, 479], hit: true, blast: true },
   { at: '67.4a', d: 2965, shot: 'G4', boss: [790, 505], arrow: [340, 480], hit: true, blast: true },
-  { at: '68.1', d: 2972, shot: 'G5', boss: [790, 505], arrow: [340, 480] },
-  { at: '68.1+', d: 2986, shot: 'G5', boss: [790, 505], arrow: [340, 480] },
-  { at: '68.2+', d: 3015, shot: 'G6', boss: [790, 505], arrow: [340, 480], hit: true, strike: 'bore_shot', taken: 'BACK' },
-  { at: '68.3', d: 3029, shot: 'G6', boss: [790, 505], arrow: [280, 480] },
-  { at: '68.4', d: 3058, shot: 'G7', boss: [790, 505], arrow: [280, 480] },
-  { at: '69.1', d: 3086, shot: 'G7', boss: [790, 505], arrow: [280, 480], blast: true, blow: 'two_hand_blast', answer: 'OVER' },
-  { at: '69.2+', d: 3129, shot: 'G8', boss: [790, 505], arrow: [280, 480], hit: true },
-  { at: '69.3', d: 3143, shot: 'G8', boss: [806, 520], arrow: [280, 480], hit: true, bossAir: true },
-  { at: '69.4', d: 3172, shot: 'G8', boss: [829, 544], arrow: [280, 480], bossDown: true },
-  { at: '70.1', d: 3200, shot: 'H1', boss: [829, 544], arrow: [280, 480], bossDown: true },
-  { at: '70.3', d: 3258, shot: 'H1', boss: [829, 544], arrow: [280, 480], bossDown: true },
+  { at: '68.1', d: 2972, shot: 'G5', boss: [790, 505], arrow: [334, 462] },
+  { at: '68.1+', d: 2986, shot: 'G5', boss: [790, 505], arrow: [334, 462] },
+  { at: '68.2+', d: 3015, shot: 'G6', boss: [790, 505], arrow: [334, 462], hit: true, strike: 'bore_shot', taken: 'BACK' },
+  { at: '68.3', d: 3029, shot: 'G6', boss: [790, 505], arrow: [214, 462] },
+  { at: '68.4', d: 3058, shot: 'G7', boss: [790, 505], arrow: [214, 462] },
+  { at: '69.1', d: 3086, shot: 'G7', boss: [790, 505], arrow: [214, 462], blast: true, blow: 'two_hand_blast', answer: 'OVER' },
+  { at: '69.2+', d: 3129, shot: 'G8', boss: [790, 505], arrow: [214, 462], hit: true },
+  { at: '69.3', d: 3143, shot: 'G8', boss: [806, 520], arrow: [214, 462], hit: true, bossAir: true },
+  { at: '69.4', d: 3172, shot: 'G8', boss: [829, 544], arrow: [214, 462], bossDown: true },
+  { at: '70.1', d: 3200, shot: 'H1', boss: [829, 544], arrow: [214, 462], bossDown: true },
+  { at: '70.3', d: 3258, shot: 'H1', boss: [829, 544], arrow: [214, 462], bossDown: true },
   { at: '71.1', d: 3315, shot: 'H2', boss: [829, 544], arrow: [567, 742], bossDown: true },
   { at: '71.4', d: 3400, shot: 'H2', boss: [829, 544], arrow: [567, 742], bossDown: true },
 ]
 const SIXTEENTH: Readonly<Record<string, number>> = { '': 0, e: 0.25, '+': 0.5, a: 0.75 }
-// Frames after `base` of a place in the track: beatAt('44.2e'). The same rounding as the sheet's table.
+// The Breath (phrase H) is the one length of the fight that is not the track's: between the end of bar 69 and bar 70 the band may be silent for some beats, while
+// the plain part of the narrator's line is said. ONE number, and it is not typed here: whoever wires the line sets it from the take's marks (setBreathSilence),
+// before the fight is asked for anything. 0 until then: `SCORE.frames` and every `d` above are the lengths with no silent beat. Bars 42 to 69 never move.
+export const BREATH = { bar: 70 } as const
+let silent = 0
+let stamp = 0
+// `beats`: silent beats before bar 70 (a part of a beat is allowed). Everything laid out on the old number is laid out again when next asked for.
+export function setBreathSilence(beats: number): void {
+  const b = Number.isFinite(beats) ? Math.max(0, beats) : 0
+  if (b !== silent) { silent = b; stamp++ }
+}
+export const breathSilence = (): number => silent
+// Changes whenever the Breath's length does: for whoever keeps something worked out from the score.
+export const scoreStamp = (): number => stamp
+const framesOf = (beats: number): number => Math.round(beats * SCORE.beatSeconds * SCORE.fps)
+// Frames after `base` of a place in the track: beatAt('44.2e'). The same rounding as the sheet's table. From bar 70 on the silent beats are counted in.
 export function beatAt(at: string): number {
   const m = /^(\d+)\.([1-4])([e+a]?)$/.exec(at)
   if (!m) throw new Error(`no such beat: ${at}`)
-  return Math.round(((Number(m[1]) - SCORE.firstBar) * 4 + Number(m[2]) - 1 + SIXTEENTH[m[3]!]!) * SCORE.beatSeconds * SCORE.fps)
+  const bar = Number(m[1])
+  return framesOf((bar - SCORE.firstBar) * 4 + Number(m[2]) - 1 + SIXTEENTH[m[3]!]! + (bar >= BREATH.bar ? silent : 0))
 }
+// Frames after `base` of the end of bar 69, where the band stops and the Breath begins: it never moves.
+export const breathAt = (): number => framesOf((BREATH.bar - SCORE.firstBar) * 4)
+// The length of the whole fight in frames, the silent beats counted in.
+export const fightFrames = (): number => framesOf((SCORE.lastBar - SCORE.firstBar + 1) * 4 + silent)
+// Frames after `base` of a cue as it stands now (a cue of the Breath moves with the silent beats; `d` does not).
+export const cueFrames = (c: Cue): number => beatAt(c.at)
 // The film frame of a place in the track.
 export const frameAt = (at: string): number => SCORE.base + beatAt(at)
 // The cue on a place of the track; it must be on the sheet.

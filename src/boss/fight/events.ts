@@ -5,7 +5,7 @@
 // The limb and the strength are in the name, since an event carries a name and a place and nothing else.
 import { BLOWS } from '../../cursor/film/blows'
 import { BLASTS, FIGHT, fightContacts, fightPlaceAt } from './choreo'
-import { CUES, SCORE, beatAt } from './score'
+import { CUES, SCORE, breathAt, cueFrames, scoreStamp } from './score'
 
 export type FightEventName =
   | 'fight-fist-light' | 'fight-fist-heavy' | 'fight-foot-light' | 'fight-foot-heavy'
@@ -19,14 +19,16 @@ export const HEAVY = 0.6
 // the place where he is on that frame, and carries the strike's name from the sheet. Counted when asked, not when the file is read.
 export interface Strike { frame: number; x: number; y: number; what: string }
 const strikes = (taken: (t: string) => boolean): Strike[] =>
-  CUES.filter((c) => c.strike && c.taken && taken(c.taken)).map((c) => { const f = SCORE.base + c.d, p = fightPlaceAt(f)!; return { frame: f, x: Math.round(p[0]), y: Math.round(p[1]), what: c.strike! } })
+  CUES.filter((c) => c.strike && c.taken && taken(c.taken)).map((c) => { const f = SCORE.base + cueFrames(c), p = fightPlaceAt(f)!; return { frame: f, x: Math.round(p[0]), y: Math.round(p[1]), what: c.strike! } })
 export const fightEscapes = (): Strike[] => strikes((t) => t === 'DODGE')
 // A strike he blocks lands on him too: it is a blow he takes, on his arms.
 export const fightStruck = (): Strike[] => strikes((t) => t !== 'DODGE')
 
 let made: FightEvent[] | null = null
+let madeFor = -1
 export function fightEvents(): readonly FightEvent[] {
-  if (made) return made
+  if (made && madeFor === scoreStamp()) return made
+  madeFor = scoreStamp()
   const out: FightEvent[] = []
   for (const b of BLOWS) {
     if (b.kind === 'blast') { out.push({ frame: b.frame, name: 'fight-blast-hit', x: b.x, y: b.y, force: b.force }); continue }
@@ -37,8 +39,8 @@ export function fightEvents(): readonly FightEvent[] {
   for (const c of fightContacts()) if (c.kind === 'parry') out.push({ frame: c.frame, name: 'fight-parry', x: Math.round(c.x), y: Math.round(c.y) })
   for (const e of fightEscapes()) out.push({ frame: e.frame, name: 'fight-escape', x: e.x, y: e.y, what: e.what })
   for (const s of fightStruck()) out.push({ frame: s.frame, name: 'fight-struck', x: s.x, y: s.y, what: s.what })
-  // The Breath: the end of bar 69, where the band stops and he stands and breathes (cue 70.1). It stays on the end of bar 69 whatever the Breath's length.
-  { const f = SCORE.base + beatAt('70.1'), p = fightPlaceAt(f)!; out.push({ frame: f, name: 'fight-breath', x: Math.round(p[0]), y: Math.round(p[1]) }) }
+  // The Breath: the end of bar 69, where the band stops and he stands and breathes. It stays on the end of bar 69 however many silent beats the Breath is given (score.ts).
+  { const f = SCORE.base + breathAt(), p = fightPlaceAt(f)!; out.push({ frame: f, name: 'fight-breath', x: Math.round(p[0]), y: Math.round(p[1]) }) }
   // In the order of the film; on one frame, in the order above.
   made = out.map((e, n) => ({ e, n })).sort((a, b) => a.e.frame - b.e.frame || a.n - b.n).map((r) => r.e)
   return made
