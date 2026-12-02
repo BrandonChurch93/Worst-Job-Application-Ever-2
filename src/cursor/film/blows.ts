@@ -12,7 +12,7 @@ export const BLOWS: readonly Blow[] = [
   { frame: 9154, x: 816, y: 589, z: 80, from: [1, 0], kind: 'kick', force: 0.8 },
   { frame: 9325, x: 805, y: 522, z: 112, from: [1, 0], kind: 'punch', force: 0.7 },
   { frame: 9354, x: 820, y: 515, z: 68, from: [1, 0], kind: 'punch', force: 0.3 },
-  { frame: 9382, x: 890, y: 495, z: 150, from: [1, 0], kind: 'punch', force: 0.5 },
+  { frame: 9382, x: 857, y: 435, z: 144, from: [1, 0], kind: 'punch', force: 0.5 },
   { frame: 9439, x: 720, y: 445, z: 75, from: [1, 0], kind: 'punch', force: 0.45 },
   { frame: 9482, x: 735, y: 441, z: 84, from: [1, 0], kind: 'kick', force: 0.55 },
   { frame: 9525, x: 735, y: 433, z: 140, from: [1, 0], kind: 'punch', force: 0.55 },
