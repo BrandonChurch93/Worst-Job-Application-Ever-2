@@ -7,7 +7,7 @@ import { BLOWS } from '../src/cursor/film/blows'
 
 describe('the lists of the hand-to-hand fight of round two', () => {
   it('the blows are in frame order, inside round two, with a unit direction and a force of 0 to 1; the last is the two-handed blast at or before 9552', () => {
-    expect(BLOWS.length).toBe(45)
+    expect(BLOWS.length).toBe(44)
     BLOWS.forEach((b, n) => {
       if (n) expect(b.frame, `row ${n}`).toBeGreaterThan(BLOWS[n - 1]!.frame)
       expect(b.frame).toBeGreaterThanOrEqual(CUE.ROUND2)

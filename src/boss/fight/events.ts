@@ -28,8 +28,9 @@ export const ESCAPES: readonly { frame: number; x: number; y: number; what: 'spe
   { frame: 9386, x: 496, y: 625, what: 'beam' },
   { frame: 9458, x: 1316, y: 369, what: 'shell' }
 ]
-// The one blow that lands on him (HIT3): the near miss that throws him into the pillar.
-export const STRUCK: readonly { frame: number; x: number; y: number }[] = [{ frame: 9078, x: 1121, y: 474 }]
+// The blows that land on him: HIT3, the near miss that throws him into the pillar, and the butt of the helm that throws him up off the lamp (9197, the
+// Builder's ruling of December 1 on the long butt), at the place where the helm's edge takes him.
+export const STRUCK: readonly { frame: number; x: number; y: number }[] = [{ frame: 9078, x: 1121, y: 474 }, { frame: 9197, x: 1036, y: 584 }]
 
 let made: FightEvent[] | null = null
 export function fightEvents(): readonly FightEvent[] {

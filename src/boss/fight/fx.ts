@@ -18,8 +18,9 @@ const FX = {
   // A small star that stands before a plate, at the wrist, has only the thin arm before it: `near` px behind is enough.
   // A wide flash that stands before a plate (`out`, see choreo.ts) has nothing to hide it, and the arm that lands may be the far one: it stands `far` px behind.
   far: 40,
-  // A wide flash is told `fore` px behind the MIDDLE of the glove (the shoe) that lands, as the lens sees it: the limb hides what it covers and is the black
-  // heart of the flash. A small star at the knuckles (or the sole) is told `front` px NEARER the lens than it stands: before the glove, the lamp and the
+  // A wide flash is told `far` px behind its own middle, as the lens sees it (the sheet critic's ruling on sheet C39 and the Builder's on C36b: behind the
+  // gloves, never over them; at `fore` px its rays crossed the arms and the card, which stand farther from the lens than the glove that lands): glove,
+  // arm, leg and card hide what they cover. A small star at the knuckles (or the sole) is told `front` px NEARER the lens than it stands: before the glove, the lamp and the
   // plate (the sheet critic's ruling on sheet C28 and the Builder's word on it: at the wrist it marked the arm, not the blow, and told behind the contact it
   // was not seen at all on the uppercut; seen from the side the helm's own flank is nearer the lens than the fist that lands on its face).
   fore: 3, front: 90,
@@ -135,7 +136,7 @@ export function makeFightFx(): FightFx {
       })
       fx.hits.slice(-FX.hits).forEach((h, n) => {
         // A fist or a shoe: the star behind it on the contact frame, its own width, and nothing after.
-        flashes[n]!.material.uniforms.uBack!.value = h.front ? -FX.front : h.at ? FX.fore : h.out && h.big ? FX.far : h.big || h.out ? FX.near : FX.back
+        flashes[n]!.material.uniforms.uBack!.value = h.front ? -FX.front : h.at ? FX.far : h.out && h.big ? FX.far : h.big || h.out ? FX.near : FX.back
         const off = flashes[n]!.material.uniforms.uOff!.value as THREE.Vector3
         if (h.at) off.set(h.at[0] - h.x - (h.out?.[0] ?? 0), -(h.at[1] - h.y - (h.out?.[1] ?? 0)), h.at[2] - h.z); else off.set(0, 0, 0)
         if (h.limb) { const k = h.big ? 1 - (FX.fade * h.age) / h.life : 1; set(flashes[n]!, h.x + (h.out?.[0] ?? 0), h.y + (h.out?.[1] ?? 0), h.z, h.r * 2 * k, FX.power * k); return }
