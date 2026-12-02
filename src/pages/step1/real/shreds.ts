@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { config } from '../../../config'
 import { hash01 } from '../../../core/random'
 import { askew, restPose, STRIPS } from '../../../cursor/body'
-import { STRIP_AXIS, UNIT, type BodyModel, type StripPose } from '../../../cursor/contract'
+import { OUTLINE, STRIP_AXIS, UNIT, type BodyModel, type StripPose } from '../../../cursor/contract'
 import { lookOf } from '../../../cursor/look'
 import { makeBody } from '../../../cursor/model/body'
 import type { RealContext } from '../../../real/types'
@@ -18,6 +18,40 @@ export const FEED = { tail: [8.25, 18.4] as [number, number], turn: -Math.atan2(
 // As they hang out of the cover the strips stand `apart` px from one another, straight down the tray under the middle of the mouth, rolled no more than `roll` radians so that their white is up, and swing `far` radians to and fro, `hz` times a second, each out of step with its neighbour.
 const SWING = { far: 0.13, hz: 3.4, apart: 1.3, roll: 0.14 }
 interface Twin { body: BodyModel; strips: boolean }
+
+// From the middle of each strip of the cut body to the end of the arrow's tail, in page pixels with y up the page.
+const TO_TAIL: [number, number][] = (() => {
+  const across = (p: [number, number]): number => p[0] * STRIP_AXIS[1] - p[1] * STRIP_AXIS[0]
+  const along = (p: [number, number]): number => p[0] * STRIP_AXIS[0] + p[1] * STRIP_AXIS[1]
+  const reach = OUTLINE.map(across)
+  const lo = Math.min(...reach)
+  const width = (Math.max(...reach) - lo) / STRIPS
+  const out: [number, number][] = []
+  for (let i = 0; i < STRIPS; i++) {
+    let from = Infinity
+    let to = -Infinity
+    OUTLINE.forEach((a, n) => {
+      const b = OUTLINE[(n + 1) % OUTLINE.length]!
+      const sa = across(a)
+      const sb = across(b)
+      for (const edge of [lo + i * width, lo + (i + 1) * width, sa, sb]) {
+        if (edge < lo + i * width - 1e-9 || edge > lo + (i + 1) * width + 1e-9 || edge < Math.min(sa, sb) - 1e-9 || edge > Math.max(sa, sb) + 1e-9) continue
+        const u = Math.abs(sb - sa) < 1e-9 ? 0 : (edge - sa) / (sb - sa)
+        const at = along(a) + (along(b) - along(a)) * u
+        from = Math.min(from, at)
+        to = Math.max(to, at)
+        if (Math.abs(sb - sa) < 1e-9) {
+          from = Math.min(from, along(b))
+          to = Math.max(to, along(b))
+        }
+      }
+    })
+    const m = (from + to) / 2
+    const mid = lo + (i + 0.5) * width
+    out.push([(FEED.tail[0] - (m * STRIP_AXIS[0] + mid * STRIP_AXIS[1])) * UNIT, -(FEED.tail[1] - (m * STRIP_AXIS[1] - mid * STRIP_AXIS[0])) * UNIT])
+  }
+  return out
+})()
 
 export const isArrow = (s: Shape): boolean => s.id === 'shredder-arrow'
 export const isShreds = (s: Shape): boolean => s.id === 'shredder-shreds'
@@ -50,7 +84,7 @@ function strips(v: number[]): StripPose[] {
   const [x, y, t, through, zip, zipFor] = v as [number, number, number, number, number, number]
   const seed = config.seed + 77
   const lip = y - (FILM_SLOT.cy - M.cover.south)
-  const out: StripPose[] = []
+  const poses: StripPose[] = []
   for (let i = 0; i < STRIPS; i++) {
     const h = (k: number): number => hash01(i, k + 10, seed)
     const from = SHREDS.start + SHREDS.stagger * h(1)
@@ -62,28 +96,32 @@ function strips(v: number[]): StripPose[] {
     const fell = smooth((t - from - (through - SHREDS.start)) / SHREDS.fall)
     const u = (t - zip) / zipFor
     if (share < 1) {
-      out.push({ x: hang.x, y: hang.y, z: 3 + 5 * h(2), rot: start.rot + ((h(3) - 0.5) * 0.08 + SWING.far * Math.sin(t * 2 * Math.PI * SWING.hz + i * 1.9)) * share, tilt: (h(4) - 0.5) * SWING.roll * share, below: lip, out: share })
+      poses.push({ x: hang.x, y: hang.y, z: 3 + 5 * h(2), rot: start.rot + ((h(3) - 0.5) * 0.08 + SWING.far * Math.sin(t * 2 * Math.PI * SWING.hz + i * 1.9)) * share, tilt: (h(4) - 0.5) * SWING.roll * share, below: lip, out: share })
       continue
     }
     const lay: StripPose = { x: lerp(hang.x, to.x, fell), y: lerp(hang.y, to.y, fell), z: lerp(3 + 5 * h(2), to.z, fell) + SHREDS.lift * Math.sin(Math.PI * fell), rot: lerp(start.rot, to.rot, fell), tilt: (h(4) - 0.5) * SWING.roll * (1 - fell) }
     if (u <= 0) {
-      out.push(lay)
+      poses.push(lay)
       continue
     }
     if (u >= SHREDS.whole) {
-      out.push({ x: 0, y: 0, z: 0, rot: 0, tilt: 0 })
+      poses.push({ x: 0, y: 0, z: 0, rot: 0, tilt: 0 })
       continue
     }
-    const begin = (i / STRIPS) * SHREDS.stand
-    const up = smooth((u - begin) / SHREDS.rise)
-    const snap = smooth((u - SHREDS.snap) / (SHREDS.whole - SHREDS.snap))
+    const far = Math.abs(side) / ((STRIPS - 1) / 2)
+    const meet = smooth((u - SHREDS.meet * 0.3 * far) / (SHREDS.meet * (1 - 0.3 * far)))
+    const went = clamp01((u - SHREDS.shut - SHREDS.lag * far) / SHREDS.shutFor)
+    const shut = (went + smooth(went)) / 2
     const stood = askew(i, seed)
-    out.push({
-      x: lerp(lay.x, stood.x, up) * (1 - snap), y: lerp(lay.y, stood.y, up) * (1 - snap), z: (lerp(lay.z, stood.z, up) + SHREDS.hop * Math.sin(Math.PI * up)) * (1 - snap),
-      rot: lerp(lay.rot, stood.rot, up) * (1 - snap), tilt: 0
-    })
+    const out = (1 - shut) * SHREDS.step
+    const rot = lerp(lay.rot, stood.rot * out - Math.sign(side) * far ** SHREDS.even * SHREDS.open, meet) * (1 - shut)
+    // The strip turns about the end of the arrow's tail, so the strips are a fan hinged there.
+    const [tx, ty] = TO_TAIL[i]!
+    const px = tx - (Math.cos(rot) * tx - Math.sin(rot) * ty)
+    const py = ty - (Math.cos(rot) * ty + Math.sin(rot) * tx)
+    poses.push({ x: lerp(lay.x, px + stood.x * out, meet), y: lerp(lay.y, py + stood.y * out, meet), z: lerp(lay.z, stood.z * out, meet) + SHREDS.hop * Math.sin(Math.PI * meet) * (1 - shut), rot, tilt: 0 })
   }
-  return out
+  return poses
 }
 
 // The arrow's strips as the teeth part them: whole at the tip, apart at the tail.
