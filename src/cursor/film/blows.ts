@@ -4,7 +4,7 @@ export interface Blow { frame: number; x: number; y: number; z: number; from: [n
 
 export const BLOWS: readonly Blow[] = [
   { frame: 9039, x: 804, y: 608, z: 96, from: [1, 0], kind: 'punch', force: 0.6 },
-  { frame: 9097, x: 778, y: 618, z: 146, from: [1, 0], kind: 'kick', force: 0.7 },
+  { frame: 9097, x: 794, y: 706, z: 163, from: [1, 0], kind: 'kick', force: 0.7 },
   { frame: 9125, x: 797, y: 586, z: 130, from: [1, 0], kind: 'punch', force: 0.35 },
   { frame: 9132, x: 811, y: 578, z: 137, from: [1, 0], kind: 'punch', force: 0.35 },
   { frame: 9139, x: 827, y: 570, z: 130, from: [1, 0], kind: 'punch', force: 0.35 },
