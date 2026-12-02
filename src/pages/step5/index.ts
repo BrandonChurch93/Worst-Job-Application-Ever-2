@@ -8,7 +8,8 @@ import type { CameraPose, DrawList, GagInfo, Hint, Mode, PageContext, PageLogic,
 import { HANDOFF } from '../../cursor/body'
 import { COUNTER_TOP, KEYS, makeLayout, MARK_ROT, markOf, SHEET_ROT, STAMP, placesOf, spotOf, turned, waitSpotOf } from './layout'
 import { CUES, grown, HIT, hopAt, LIE, pointerAt, reboundAt, STUCK, type Marks } from './script'
-import { AT, FILM, holdAfterPress, windowAt, unheldSecond, unheldStep } from './timeline'
+import { AT, FILM, holdAfterPress, windowAt, unheldSecond, unheldStep, holdAim, holdEnds } from './timeline'
+import { FEEL } from '../../cursor/act/feel'
 
 type Phase = 'wait' | 'letter' | 'metrics' | 'reset'
 
@@ -302,6 +303,11 @@ export function makePage(): PageLogic {
           if (cue.react) cursor.react(cue.react)
           if (cue.aim !== undefined) cursor.aim(cue.aim)
         }
+      }
+      if (s.mode === 'film') {
+        const turn = holdAim(s.n, FEEL.nervous.lean)
+        if (turn !== null) cursor.aim(turn)
+        else if (holdEnds(s.n)) cursor.aim(null)
       }
       if (s.phase === 'wait') {
         if (s.n === 0) cursor.act('nervous')

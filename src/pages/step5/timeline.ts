@@ -53,6 +53,19 @@ const holdSteps = Math.round((WAIT_HOLD_FRAMES / config.film.fps) * config.sim.s
 const decideSteps = Math.round(AT.decide * config.sim.stepHz)
 // The film only: the page's own step with the hold taken out. Through the hold the page stands on its last step of the wait.
 export const unheldStep = (n: number): number => (n < decideSteps ? n : n < decideSteps + holdSteps ? decideSteps - 1 : n - holdSteps)
+// The film only, inside the hold: the arrow's point turns to the counter, holds, droops, and is back as the hold ends. Turns in radians from upright, the rest in film frames from the hold's start.
+export const HOLD_ACT = { up: -0.5, droop: -0.74, upOver: 18, droopAt: 28, droopOver: 12, backOver: 24 } as const
+const eased = (u: number): number => { const v = Math.min(1, Math.max(0, u)); return v * v * (3 - 2 * v) }
+// The turn asked of the arrow on step `n`, or null outside the hold. `rest` is the turn it has by itself.
+export function holdAim(n: number, rest: number): number | null {
+  const f = ((n - decideSteps) / config.sim.stepHz) * config.film.fps
+  if (holdSteps <= 0 || f < 0 || f >= WAIT_HOLD_FRAMES) return null
+  const a = HOLD_ACT
+  const up = rest + (a.up - rest) * eased(f / a.upOver)
+  const down = up + (a.droop - a.up) * eased((f - a.droopAt) / a.droopOver)
+  return down + (rest - down) * eased((f - (WAIT_HOLD_FRAMES - a.backOver)) / a.backOver)
+}
+export const holdEnds = (n: number): boolean => holdSteps > 0 && n === decideSteps + holdSteps
 export const unheldSecond = (time: number): number => time + (unheldStep(Math.floor(time * config.sim.stepHz)) - Math.floor(time * config.sim.stepHz)) / config.sim.stepHz
 
 // The film only. The line has no pauses and is 6 s, so the arrow does three things under it, each on a phrase, and no more.
