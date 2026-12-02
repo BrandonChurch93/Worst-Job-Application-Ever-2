@@ -187,8 +187,8 @@ function make(): Key[] {
     kneel: S([-3, 13], -0.3, [[-20, 22, 5], [20, 1, 8]], [1, 1], [[-24, 0], [18, 0]], { stretch: 0.94, knees: [1, 1] }),
     // A thing held over his head on both open hands, the arms locked.
     lift: S([0, 27], 0, [[-13, 80, 5], [13, 80, 8]], [0, 0], [[-20, 0], [18, 0]], { stretch: 1.05, strain: 1, taut: 1 }),
-    // Standing easy, one hand held open before him at the chest: he looks at it.
-    hand: S([0, 28], -0.04, [[-16, 23, 5], [50, 56, 12]], [1, 0], [[-18, 0], [16, 0]], { taut: 1 })
+    // One arm held out at its length, the hand open; the other fist at his hip, clear of his shoes from any side.
+    hand: S([0, 28], -0.04, [[-22, 37, 4], [50, 56, 12]], [1, 0], [[-18, 0], [16, 0]], { taut: 1 })
   } satisfies Record<string, StandPose>
 
   type Move = keyof typeof MOVES
@@ -504,15 +504,16 @@ function make(): Key[] {
     put(C.go + 8, 'crouch', x0 - 4, y0, 0, -1, 'smooth', { hip: [2, 17], lean: -0.4 })
     put(C.go + 14, 'runA', x0 - 14, y0, 0, -1, 'in')
     strides([C.go + 21, ...C.west], [[x0 - 30, y0 + 1], [x0 - 60, y0 + 2], [x0 - 105, y0 + 4], [x0 - 150, y0 + 6], [x0 - 192, y0 + 8]], -1)
-    // 50.3: he turns on one hand, heels sliding west, and is off again north and east: round the end of the row, between pillars 0 and 1.
+    // 50.3: he turns on one hand, heels sliding west, and is off again east, SOUTH of the line he came by (his own craters are north of him) and south of pillar 1:
+    // a run north of that pillar is hidden by it from every eye on the south side (the camera helper, December 2).
     const U: V2 = [x0 - 218, y0 + 8]
     put(C.turn, 'skid', U[0], U[1], 0, 1, 'out', { hands: [[-36, 30, 5], [22, 0, 8]], grip: [1, 0], hip: [-8, 14], lean: -0.5 })
     put(C.turn + 7, 'skid', U[0] - 10, U[1], 0, 1, 'out', { hands: [[-36, 30, 5], [22, 0, 8]], grip: [1, 0], hip: [-2, 16], lean: -0.62 })
-    const N: V2[] = [[U[0] + 105, 335], [U[0] + 170, 300], [U[0] + 236, 286], [U[0] + 302, 282]]
-    put(C.turn + 13, 'runB', U[0] + 12, U[1] - 22, 0, 1, 'in')
+    const N: V2[] = [[U[0] + 105, 480], [U[0] + 170, 482], [U[0] + 236, 472], [U[0] + 302, 458]]
+    put(C.turn + 12, 'runB', U[0] + 12, U[1] + 16, 0, 1, 'in')
     strides(C.east, N, 1)
     // 51.1: he jumps; the rocket that was for him bursts on the slab under him (51.1a) and throws him higher.
-    const J: V2 = [N[3]![0] + 52, 282]
+    const J: V2 = [N[3]![0] + 52, 448]
     put(C.jump, 'crouch', J[0], J[1], 0, 1, 'line', { lean: -0.5 })
     put(C.jump + 8, 'tuck', J[0] + 34, J[1] + 1, 84, 1, 'out', { lean: -0.5 })
     put(C.burst, 'tuck', J[0] + 66, J[1] + 2, 118, 1, 'line', {}, -0.2)
@@ -667,15 +668,18 @@ function make(): Key[] {
     put(FF.over + 9, 'tuck', ...way(1282), 60, -1, 'in', {}, -1); unwind(1)
     // Beam 2 (63.1): he lands, two steps, and goes under it on his knees, leant flat back.
     strides([FF.over + 12, FF.over + 17], [way(1262), way(1215)], -1)
-    put(FF.under - 6, 'slide', ...way(1150), 0, -1, 'line', { lean: 0.5 })
-    put(FF.under, 'slide', ...way(1080), 0, -1, 'line')
-    put(FF.under + 10, 'slide', ...way(985), 0, -1, 'out')
+    // Flat on his back under beam 2 (the boss helper aims it 110 px up or higher at x 1080): nothing of him higher than 80 px from two frames before the beat.
+    put(FF.under - 7, 'slide', ...way(1160), 0, -1, 'line', { lean: 0.6 })
+    put(FF.under - 3, 'slide', ...way(1112), 0, -1, 'line', { lean: 1.3, hip: [-6, 20] })
+    put(FF.under, 'slide', ...way(1080), 0, -1, 'line', { lean: 1.3, hip: [-6, 20] })
+    put(FF.under + 10, 'slide', ...way(985), 0, -1, 'out', { lean: 1.3, hip: [-6, 20] })
     put(FF.under + 16, 'crouch', ...way(962), 0, -1, 'smooth', { lean: -0.5 })
     // Beam 3 (63.2+): he goes over it flat, wheeling in the air without a hand down.
     strides([FF.under + 21, FF.under + 26, FF.under + 31], [way(930), way(895), way(862)], -1)
-    put(FF.wheel - 6, 'splat', ...way(835), 62, -1, 'out', { stretch: 1 }, -0.22)
-    put(FF.wheel, 'splat', ...way(800), 124, -1, 'line', { stretch: 1.04 }, -0.5)
-    put(FF.wheel + 6, 'splat', ...way(766), 70, -1, 'line', { stretch: 1 }, -0.8)
+    // Over beam 3 (90 px up or lower at x 800): the lowest of him is 105 px up or more for two frames each side of the beat.
+    put(FF.wheel - 6, 'splat', ...way(835), 84, -1, 'out', { stretch: 1 }, -0.22)
+    put(FF.wheel, 'splat', ...way(800), 172, -1, 'line', { stretch: 1.04 }, -0.5)
+    put(FF.wheel + 6, 'splat', ...way(766), 120, -1, 'line', { stretch: 1 }, -0.8)
     put(FF.wheel + 11, 'crouch', ...way(742), 0, -1, 'in', {}, -1); unwind(1)
     // 63.3: he lands running: four steps on the sixteenths, and off the last he leaves the ground with both fists over his head.
     const blades = seat(FF.fists, 140, -20, 200, 'blades')
@@ -899,6 +903,20 @@ export function fightPlaceIn(film: number): [number, number, number] | null {
 const UP = Math.PI / 2 - 0.698
 const page = (p: StandPose, fx: number, fy: number, fz = 0): V3 => { const c = toPage({ ...p, rise: 1, tip: UP }, fx, fy, fz); return [c.x, c.y, c.z] }
 
+// The lowest and the highest of him, px above the floor, at a frame of the fight's own count: four corners of the body (the tip, the heel of the straight edge, the
+// wing, the end of the tail, in the outline's own units), both fists and both shoes. For whoever aims a thing over him or under him (the boss's beams).
+const CORNERS: readonly [number, number][] = [[0, 0], [0, 16], [12, 11.5], [8, 19]]
+export function fightSpanIn(film: number): { low: number; high: number } | null {
+  const p = poseOnly(film)
+  if (!p) return null
+  const u = config.cursor.heightPxAt1080 / OUTLINE_BOX.h, c = Math.cos(p.lean), n = Math.sin(p.lean)
+  const zs = [
+    ...CORNERS.map(([ox, oy]) => { const dx = (ox - STAND.pivot[0]) * u, dy = (STAND.pivot[1] - oy) * u * p.stretch; return page(p, p.hip[0] + dx * c - dy * n, p.hip[1] + dx * n + dy * c)[2] }),
+    ...p.hands.map((h) => page(p, h[0], h[1], h[2])[2]), ...p.feet.map((f) => page(p, f[0], f[1])[2])
+  ]
+  return { low: Math.min(...zs), high: Math.max(...zs) }
+}
+
 // The limb that lands: the fist or the shoe furthest along the blow, the highest, or the lowest.
 function limbAt(p: StandPose, kind: Mark['kind'], dir: 1 | -1, pick: Pick): V3 {
   if (pick === 'knee') {
@@ -988,7 +1006,7 @@ export interface FightFx {
 // A skid's sparks: one from each shoe on every frame of the skid; each lives `life` frames, lies where the shoe was when it was shed, climbs `rise` px (never
 // above his ankle: no bright thing above ankle height between the lens and him) and drifts `drift` px the way he slides. `r`: px, new and old.
 // On the same frames each shoe leaves a puff of dust, which swells from `puff[0]` to `puff[1]` px as it thins (`thick`: how dense a new one is).
-const SPARK = { life: 16, rise: 11, drift: 10, r: [6, 2], side: 6, along: 7, puff: [7, 22], thick: 0.6 } as const
+const SPARK = { life: 16, rise: 11, drift: 10, r: [6, 2], side: 6, along: 7, puff: [14, 40], thick: 0.85, dust: 28 } as const
 // A number from 0 to 1 that is always the same for the same two whole numbers.
 const dice = (a: number, b: number): number => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) }
 // The furrows, for the ground: each shoe's place on the page at the first and the last frame of each skid.
@@ -1072,16 +1090,18 @@ export function fightFxIn(film: number): FightFx {
   for (const m of marks) if (m.kind === 'parry' && film >= m.f && film < m.f + 1) { const at = limbAt(drawnAt(m.f)!, m.kind, m.dir, m.pick); hits.push({ x: at[0], y: at[1], z: at[2] + fightCarryAt(m.f), r: HIT.fist, age: 0, life: 1, limb: true }) }
   const sparks: FightFx['sparks'] = []
   for (const k of skids) {
-    if (film < k.from || film >= k.to + SPARK.life) continue
+    if (film < k.from || film >= k.to + SPARK.dust) continue
     const end = poseOnly(k.to)!, start = poseOnly(k.from)!, way = Math.sign(end.x - start.x) || 1
-    for (let g = Math.max(k.from, film - SPARK.life + 1); g <= Math.min(k.to, film); g++) {
-      const p = poseOnly(g)!, age = (film - g) / SPARK.life
+    for (let g = Math.max(k.from, film - SPARK.dust + 1); g <= Math.min(k.to, film); g++) {
+      // The dust hangs longer than a spark burns: the trail behind him is dust, the sparks are at his shoes.
+      const p = poseOnly(g)!, age = (film - g) / SPARK.life, old = (film - g) / SPARK.dust
       for (const n of [0, 1] as const) {
+        // `v`: the sole where it was when this was shed, on the slab it stood on (the floor heaves: a puff at the page's own level would lie under a lifted slab).
         const v = page(p, p.feet[n][0], p.feet[n][1], 0), d = dice(g, n), e = dice(g + 0.5, n), c = dice(g + 0.25, n + 2)
         const x = v[0] + (c - 0.5) * 2 * SPARK.along, y = v[1] + (e - 0.5) * 2 * SPARK.side
-        sparks.push({ x: x + way * SPARK.drift * 0.4 * age, y, z: 3 + (SPARK.rise - 3) * age, r: SPARK.puff[0] + (SPARK.puff[1] - SPARK.puff[0]) * age * (0.7 + 0.3 * d), a: SPARK.thick * (1 - age) * (0.7 + 0.3 * c), dust: true })
+        sparks.push({ x: x + way * SPARK.drift * 0.4 * old, y, z: v[2] + 3 + (SPARK.rise - 3) * old, r: SPARK.puff[0] + (SPARK.puff[1] - SPARK.puff[0]) * old * (0.7 + 0.3 * d), a: SPARK.thick * (1 - old) * (0.7 + 0.3 * c), dust: true })
         // A spark from two frames in three, each of its own size.
-        if (d > 0.34) sparks.push({ x: x + way * SPARK.drift * age * (0.4 + d), y, z: 2 + SPARK.rise * age * (0.3 + 0.7 * d), r: (SPARK.r[0] + (SPARK.r[1] - SPARK.r[0]) * age) * (0.6 + 0.8 * e), a: 1 - age })
+        if (d > 0.34 && age < 1) sparks.push({ x: x + way * SPARK.drift * age * (0.4 + d), y, z: v[2] + 2 + SPARK.rise * age * (0.3 + 0.7 * d), r: (SPARK.r[0] + (SPARK.r[1] - SPARK.r[0]) * age) * (0.6 + 0.8 * e), a: 1 - age })
       }
     }
   }
