@@ -51,7 +51,8 @@ export const BEYOND = {
     floor: { count: 6, steps: 7, long: [70, 130], sway: 0.25, wide: 9, core: 1.5, glow: 0.24, colour: [5, 6.5, 10] },
     full: 3, lives: 9, dies: 0.022, again: [7, 0.5], top: 0.26, clear: 200, body: 300, gunHigh: 60, gunTop: 22, gunWide: 40,
     bar: { x: [590, 1333], y: 137, wide: 1920, high: 1080, clear: 70, least: 0.08 },
-    blind: ['SLAM', 'HIT2', 'ROUND2'], rings: [1350, 1700, 2100], round: 96, under: -80, aim: [0.76, 0.24, 0.76, 0.76, 0.24], topAt: [0.16, -0.03], foot: [0.3, 0.4], landed: [200, 0.5, 6, 1, 0.3],
+    // behind: from STAGE2 on the smoke columns stand between the lens and a bolt that lands beyond the arena: the draw order of such a bolt and of its foot, just under the columns' own, then the two orders at all other times.
+    blind: ['SLAM', 'HIT2', 'ROUND2'], rings: [1350, 1700, 2100], round: 96, under: -80, aim: [0.76, 0.24, 0.76, 0.76, 0.24], topAt: [0.16, -0.03], foot: [0.3, 0.4], landed: [200, 0.5, 6, 1, 0.3], behind: [11.3, 11.35, 32, 33],
     struck: [4, 0.22, 0.4, 13, 0.11, 0.35, 0.3],
     near: { ring: [230, 280], round: 24, him: [120, 300, 12], aim: [0.45, 0.3, 0.55], room: 0.55, lit: [2, 4], rim: 9, high: 0.12, own: 40, splash: [640, 0.1, 2] },
     seen: { x: [0.12, 0.88], y: [0.2, 0.92], out: [0.08, 0.92], fine: 4, gap: 0.02, room: 0.06, rise: 0.15, boss: [300, 420, 24], deep: [4, 1500, 2900], arrow: [0.05, 0.2], figure: [60, 12, 30], wide: 16 / 9 },
@@ -958,7 +959,7 @@ export function makeBeyond(seed: number): Beyond {
   bolt.frustumCulled = cone.frustumCulled = boltMark.frustumCulled = boltDeep.frustumCulled = false
   boltMark.renderOrder = boltMark.userData.order = BEYOND.bolt.sharp[1]
   boltDeep.renderOrder = boltDeep.userData.order = BEYOND.bolt.sharp[1] + 0.5
-  bolt.renderOrder = bolt.userData.order = 32
+  bolt.renderOrder = bolt.userData.order = BEYOND.bolt.behind[2]
   cone.renderOrder = cone.userData.order = 31
   bolt.visible = cone.visible = boltMark.visible = boltDeep.visible = false
   const flareMat = flareStuff()
@@ -966,7 +967,7 @@ export function makeBeyond(seed: number): Beyond {
   flareGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3))
   const flare = new THREE.Points(flareGeo, flareMat)
   flare.frustumCulled = false
-  flare.renderOrder = flare.userData.order = 33
+  flare.renderOrder = flare.userData.order = BEYOND.bolt.behind[3]
   flare.visible = false
   const answerMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
@@ -1214,6 +1215,9 @@ export function makeBeyond(seed: number): Beyond {
     }
     flare.visible = bolt.visible && glows > 0
     const lands = down && called.z === bo.under
+    const behind = lands && frame !== null && frame >= CUE.STAGE2
+    bolt.renderOrder = bolt.userData.order = bo.behind[behind ? 0 : 2]
+    flare.renderOrder = flare.userData.order = bo.behind[behind ? 1 : 3]
     if (lands) flare.position.set(fx, fy, called.z * (1 - bo.landed[4]))
     else if (down) flare.position.set(fx, fy, 6)
     else flare.position.set(tx, ty, tz + 6)

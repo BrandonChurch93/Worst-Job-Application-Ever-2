@@ -536,6 +536,21 @@ describe('the film sky and far ground', () => {
     expect(src).toMatch(/uWide!\.value = lands \? bo\.landed\[0\] : BEYOND\.land\.flare \* \(down \? bo\.foot\[0\] : 1\)/)
   })
 
+  it('a bolt that lands beyond the arena is drawn behind the near smoke from STAGE2 on: it and its foot just under the columns\' draw order, and at their old orders before STAGE2 and for every other bolt', () => {
+    const b = BEYOND.bolt
+    expect(b.behind).toEqual([11.3, 11.35, 32, 33])
+    const fire = fs.readFileSync('src/arena/lava/fire.ts', 'utf8')
+    const columns = Number(/columns\.renderOrder = ([\d.]+)/.exec(fire)![1])
+    expect(columns).toBe(11.4)
+    expect(b.behind[0]).toBeLessThan(b.behind[1])
+    expect(b.behind[1]).toBeLessThan(columns)
+    expect(columns - b.behind[0]).toBeLessThan(0.2)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/const behind = lands && frame !== null && frame >= CUE\.STAGE2/)
+    expect(src).toMatch(/bolt\.renderOrder = bolt\.userData\.order = bo\.behind\[behind \? 0 : 2\]/)
+    expect(src).toMatch(/flare\.renderOrder = flare\.userData\.order = bo\.behind\[behind \? 1 : 3\]/)
+  })
+
   it('the shaft of light after the blast leaves the top face of the Submit button alone: none of it is drawn over the face, the whole of it from 8 page px inside the face\'s edge outward, the face found by the sight line through each px and the button\'s own place, size, turn and height', () => {
     expect(BEYOND.cone.face).toEqual([0, 8])
     const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
