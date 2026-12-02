@@ -697,10 +697,12 @@ export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: n
 export const FIREBALL = {
   long: 1.15, back: 2.3, taper: 0.7, core: 0.3, rim: [0.07, 0.34] as [number, number], gap: 0.45,
   white: [1, 0.96, 0.8] as [number, number, number], yellow: [1, 0.72, 0.16] as [number, number, number], orange: [1, 0.34, 0.03] as [number, number, number], red: [0.46, 0.045, 0.008] as [number, number, number],
-  tail: 150, tailShare: 0.6, tailShort: 30, inner: 0.52, alive: 0,
-  lick: { wide: 0.2, back: 1.6, core: 0.11, at: [-0.15, -0.55, 0.2, -0.35, 0.05, -0.7], side: [1, -1, -1, 1, -1, 1], high: [0.27, 0.24, 0.22, 0.29, 0.25, 0.23] },
+  tail: 150, tailShare: 0.6, tailShort: 30, inner: 0.52, alive: 0.1,
+  lick: { wide: 0.15, back: 0.5, core: 0.11, at: [-0.15, -0.3, 0.2, 0, 0.32, -0.22], side: [1, -1, -1, 1, -1, 1], high: [0.3, 0.27, 0.25, 0.32, 0.28, 0.26] },
+  // (a lick stands off the round of the head, forward of its neck, and leans back only a little: placed on the neck or swept far back it left a round bite in the head's side; the critic, December 2, 12:46 PM MT)
+  // (the shed sparks are no row of crumbs: each is thrown off the tail to one side at `turn` radians from the way back, `out` px a frame, and they are of unlike size and of three tones: white-yellow, orange, dark)
   // The tail sheds: on every film frame `shed.many` sparks of `shed.size` px are left behind the tail, each alive `shed.life` frames at most, none ahead of the head
-  shed: { many: [2, 4] as [number, number], size: [2, 3] as [number, number], life: [2, 3] as [number, number], along: [0.3, 1] as [number, number], side: 0.45, carry: 0.2, long: 1.7 },
+  shed: { many: [2, 4] as [number, number], size: [1.6, 3.4] as [number, number], life: [2, 3] as [number, number], along: [0.3, 1] as [number, number], side: 0.3, carry: 0.2, long: 1.7, turn: [0.5, 1.25] as [number, number], out: [4, 9] as [number, number], tones: [[1, 0.93, 0.62], [1, 0.5, 0.1], [0.5, 0.13, 0.03]] as [number, number, number][] },
   skinTone: [1.25, 0.25, 0] as [number, number, number],
   warm: 880, fall: 0.13, cool: [0.03, 0.26, 0.72] as [number, number, number],
   draw: 0.25,
@@ -821,7 +823,16 @@ function heavyKit(): HeavyKit {
 // The fire of the hit's splash, of one stuff with the blast: no drawn outline. It is painted (not added as light), so that it keeps its colour over the pale keys, and it is soft: a white and yellow heart, orange round it that thins to nothing, torn and unequal.
 // Two pictures, made once, in linear colour: a flame (fat near its root, wandering, torn more and more toward its point) and an ember (a round hot point with a short tail behind it). Along the picture's x: the root or the tail at 0.
 // Two more, for the one-field film: a `heart` (the round hot middle of a burst: white and yellow, orange at its ragged edge) and a `body` (one body of fire: a root with a few tongues out of it, each broadest where it leaves the root, of unlike length, all inside a quarter turn, their outer third torn). There are three bodies, so the fire is not one shape from frame to frame.
-export type FireKind = 'flame' | 'ember' | 'heart' | 'body0' | 'body1' | 'body2'
+export type FireKind = 'flame' | 'ember' | 'heart' | 'body0' | 'body1' | 'body2' | 'burst0' | 'burst1' | 'burst2'
+// The heart of a written burst is no round ball (the critic and the Builder, December 2, 12:37 PM MT: one ball stamped twice on the frame where two bursts land): it is a broken mass, one large lump off its middle with one or two smaller ones torn half away from it, no two of a size. There are three, so that two bursts on one frame are not one shape.
+// Each lump: where its middle is in the picture (-1 to 1 both ways), its half width, and how hot its middle is (above 1 it is white, about 0.8 yellow, 0.55 orange only).
+export const BROKEN: [number, number, number, number][][] = [
+  [[-0.16, 0.06, 0.95, 1.2], [0.5, -0.38, 0.58, 0.9], [0.42, 0.6, 0.38, 0.6]],
+  [[0.14, -0.14, 0.9, 1.2], [-0.5, 0.34, 0.62, 0.95], [-0.52, -0.56, 0.34, 0.6], [0.66, 0.46, 0.3, 0.55]],
+  [[-0.3, -0.04, 0.82, 1.15], [0.3, 0.16, 0.74, 1.05], [0.76, -0.34, 0.34, 0.6]]
+]
+// The large lump is cleft: a wedge cut into it from its edge at this angle (radians), `deep` of its half width and `wide` radians across, one for each of the three.
+export const CLEFT = { at: [0.15, 3.0, 1.6], deep: 0.5, wide: 0.26 }
 // A body's tongues: `a` the radians off the picture's x, `long` its length (1 is the longest), `half` its half width where it leaves the root, `bend` how it curls, `off` where along the root it stands (lengths across, from the middle).
 // The root is no round pad (the critic, December 2, 6:16 AM MT): it is a low broad bed along the cap's edge, `round` of a length to each side across the lean and `deep` along it, at `BODY.root` of the picture's width.
 // Out of the bed stands one mass of fire, `mass` of a length high at its middle, its top uneven; the tongues are the tips that leave that mass, of unlike length, slant and curl. Tongues that stood apart down to the root read as a fork.
@@ -883,6 +894,20 @@ export function firePicture(kind: FireKind): THREE.DataTexture {
       const r = Math.hypot(u * 2 - 1, v) / (0.88 + 0.05 * Math.sin(a * 5 + 0.7) + 0.04 * Math.sin(a * 9 + 2.1) + 0.03 * Math.sin(a * 14 + 4))
       dense = (1 - smooth((r - 0.55) / 0.45)) * (0.82 + 0.18 * cloud(u, v, 7, 7, 823))
       heat = (1 - smooth(r / 0.92)) * 1.2
+    } else if (kind === 'burst0' || kind === 'burst1' || kind === 'burst2') {
+      // A broken heart: lumps of unlike size, each with its own ragged edge, run together where they touch and torn where they thin
+      const kindN = kind === 'burst0' ? 0 : kind === 'burst1' ? 1 : 2
+      const x0 = u * 2 - 1
+      dense = 0
+      heat = 0
+      BROKEN[kindN]!.forEach(([cx, cy, half, hot], i) => {
+        const a = Math.atan2(v - cy, x0 - cx)
+        const r = Math.hypot(x0 - cx, v - cy) / (half * (0.84 + 0.1 * Math.sin(a * 3 + 0.9 + i * 2.1 + kindN) + 0.07 * Math.sin(a * 7 + 2.3 + i) + 0.04 * Math.sin(a * 13 + 4 + kindN * 1.7)) * (i ? 1 : 1 - CLEFT.deep * Math.exp(-((Math.atan2(Math.sin(a - CLEFT.at[kindN]!), Math.cos(a - CLEFT.at[kindN]!)) / CLEFT.wide) ** 2))))
+        // (torn toward its edge: holes in its outer third, more of them on the small lumps)
+        const holes = smooth((0.55 * cloud(u, v, 8, 8, 881 + kindN) + 0.45 * cloud(u, v, 17, 17, 884 + kindN) - 1.3 * (r - (i ? 0.5 : 0.66))) / 0.24)
+        dense = Math.max(dense, (1 - smooth((r - 0.5) / 0.5)) * holes * (0.82 + 0.18 * cloud(u, v, 7, 7, 887 + kindN)))
+        heat = Math.max(heat, (1 - smooth(r / 0.92)) * hot)
+      })
     } else if (square) {
       // One body of fire. In lengths of its longest tongue: the root at 0, 0
       const T = BODY.tongues[kind === 'body0' ? 0 : kind === 'body1' ? 1 : 2]!
@@ -1041,7 +1066,7 @@ export function poseBurstWarm(w: BurstWarm, x: number, y: number, z: number, age
 }
 
 // `x`, `y`, `z` are the middle of the head in the bolt's own space (x along its flight), `r` its half width, `gone` the px it has flown from the muzzle, `born` its growth out of the muzzle (0 to 1), `age` its seconds, `speed` its px a second.
-export function poseHeavyBolt(h: HeavyBolt, head: THREE.Mesh, sparks: THREE.InstancedMesh, x: number, y: number, z: number, r: number, gone: number, born: number, age: number, seed: number, speed: number, capBehind = Infinity): void {
+export function poseHeavyBolt(h: HeavyBolt, head: THREE.Mesh, sparks: THREE.InstancedMesh, x: number, y: number, z: number, r: number, gone: number, born: number, age: number, seed: number, speed: number, capBehind = Infinity, clear: (back: number, aside: number) => boolean = () => true): void {
   const F = FIREBALL
   // It leaves the muzzle short, nearly a ball, and is drawn out behind over `draw` seconds: its front stays where the blast's front was
   const drawn = (F.long + 1 + (F.back - 1) * smooth(age / F.draw)) / (F.long + F.back)
@@ -1095,10 +1120,17 @@ export function poseHeavyBolt(h: HeavyBolt, head: THREE.Mesh, sparks: THREE.Inst
     // (how far behind the head it lies now: where on the tail it was born, and the way the head has flown since, less the little it was carried on)
     const behind = r * F.back * 0.7 + long * u + (speed / 60) * old * (1 - F.shed.carry)
     const size = k < 2 || j >= many || old >= life || behind > gone - 8 || behind > capBehind - 6 ? 0 : (F.shed.size[0] + (F.shed.size[1] - F.shed.size[0]) * g(64)) * (1 - 0.3 * old)
-    const off = (g(65) - 0.5) * 2 * r * F.shed.side * (1 + 0.5 * old)
-    qz.setFromAxisAngle(axis.set(0, 0, 1), (g(66) - 0.5) * 0.9)
-    sparks.setMatrixAt(F.sparks + n, m4.compose(v3.set(x - behind, y + off, z + 2), qz, w3.set(size * F.shed.long, size, size)))
-    const c = blend(F.young, F.old, old / 3)
+    // (thrown off to one side at an angle, and flown on that way since)
+    const side = g(65) < 0.5 ? -1 : 1
+    const turn = side * (F.shed.turn[0] + (F.shed.turn[1] - F.shed.turn[0]) * g(66))
+    const flown = (F.shed.out[0] + (F.shed.out[1] - F.shed.out[0]) * g(68)) * (old + 0.6)
+    const off = side * r * F.shed.side * g(69) + Math.sin(turn) * flown
+    qz.setFromAxisAngle(axis.set(0, 0, 1), -turn)
+    // (`clear`: whether a place `back` px behind the head and `aside` px off its line is free of the caps of M, Enter and Backspace, on either side)
+    const seen = size > 0 && clear(behind + Math.cos(turn) * flown, Math.abs(off)) ? size : 0
+    sparks.setMatrixAt(F.sparks + n, m4.compose(v3.set(x - behind - Math.cos(turn) * flown, y + off, z + 2), qz, w3.set(seen * F.shed.long, seen, seen)))
+    const tone = F.shed.tones[Math.floor(g(67) * 3) % 3]!
+    const c = blend(tone, F.shed.tones[2]!, old / 4)
     sparks.setColorAt(F.sparks + n, h.colour.setRGB(c[0] / GLOW.chargeHigh[0], c[1] / GLOW.chargeHigh[1], c[2] / GLOW.chargeHigh[2]))
   }
   sparks.instanceMatrix.needsUpdate = true
