@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { describe, expect, it, vi } from 'vitest'
 import type * as THREE from 'three'
 import { makeFightFx } from '../src/boss/fight/fx'
-import { BLASTS, FIGHT, fightCarryAt, fightFxAt } from '../src/boss/fight/choreo'
+import { BLASTS, FIGHT, fightCarryAt, fightFxIn } from '../src/boss/fight/choreo'
 import { BLOWS } from '../src/cursor/film/blows'
 
 // Sheet A-film2 (the sheet critic, December 2): at each contact the limb that lands stands against something light. A heavy blow of a fist or a shoe
@@ -20,7 +21,7 @@ describe('the balls and flashes of the fight as they are drawn', () => {
   it('nothing is up without a film frame, before the fight, after it, or while nothing lands', () => {
     const fx = makeFightFx()
     const quiet = FIGHT.from + 10
-    expect(fightFxAt(quiet).hits.length + fightFxAt(quiet).blasts.length).toBe(0)
+    expect(fightFxIn(quiet).hits.length + fightFxIn(quiet).blasts.length).toBe(0)
     for (const f of [null, FIGHT.from - 1, FIGHT.until, quiet]) {
       fx.pose(f)
       expect([f, fx.shown(), fx.object.visible]).toEqual([f, 0, false])
@@ -38,7 +39,7 @@ describe('the balls and flashes of the fight as they are drawn', () => {
       const up = flashes(fx, b.frame).filter((m) => off(m, b) < 30)
       expect(up.length, `flash ${b.frame}`).toBe(1)
       expect(up[0]!.material.uniforms.uSize!.value, `width ${b.frame}`).toBeLessThanOrEqual(b.kind === 'kick' ? 26 : 18)
-      expect(fightFxAt(b.frame).hits.filter((h) => h.big).length, `wide ${b.frame}`).toBe(0)
+      expect(fightFxIn(b.frame).hits.filter((h) => h.big).length, `wide ${b.frame}`).toBe(0)
       expect(flashes(fx, b.frame + 1).filter((m) => off(m, b) < 30).length, `after ${b.frame}`).toBe(0)
     }
     fx.dispose()
@@ -46,9 +47,9 @@ describe('the balls and flashes of the fight as they are drawn', () => {
   it('a heavy fist or shoe has a wide flash for as long as its contact is held, on the thing struck and told BEHIND the limb as the lens sees it (40 px, or the blow\'s own number): the limb is dark and whole before it', () => {
     const fx = makeFightFx()
     expect(heavy.length).toBeGreaterThanOrEqual(8)
-    expect(limb.filter((b) => fightFxAt(b.frame).hits.some((h) => h.big)).map((b) => b.frame)).toEqual(heavy.map((b) => b.frame))
+    expect(limb.filter((b) => fightFxIn(b.frame).hits.some((h) => h.big)).map((b) => b.frame)).toEqual(heavy.map((b) => b.frame))
     for (const b of heavy) {
-      const told = fightFxAt(b.frame).hits.find((h) => h.big)!
+      const told = fightFxIn(b.frame).hits.find((h) => h.big)!
       const first = flashes(fx, b.frame).filter((m) => off(m, b) < 30)
       expect(first.length, `flash ${b.frame}`).toBe(1)
       const wide = first[0]!.material.uniforms.uSize!.value as number
@@ -75,11 +76,11 @@ describe('the balls and flashes of the fight as they are drawn', () => {
   it('a hand blast is drawn in the air from the frame it leaves his palm and bursts on the frame it lands', () => {
     const fx = makeFightFx()
     for (const b of BLASTS) {
-      expect(fightFxAt(b.leave).blasts.length, `in the air ${b.leave}`).toBeGreaterThanOrEqual(1)
-      expect(fightFxAt(b.land).blasts.some((x) => x.hit), `hit ${b.land}`).toBe(true)
+      expect(fightFxIn(b.leave).blasts.length, `in the air ${b.leave}`).toBeGreaterThanOrEqual(1)
+      expect(fightFxIn(b.land).blasts.some((x) => x.hit), `hit ${b.land}`).toBe(true)
       fx.pose(b.leave)
       expect(fx.shown(), `cards ${b.leave}`).toBeGreaterThanOrEqual(3)
-      expect(fightFxAt(b.land).hits.some((h) => !h.limb), `burst ${b.land}`).toBe(true)
+      expect(fightFxIn(b.land).hits.some((h) => !h.limb), `burst ${b.land}`).toBe(true)
     }
     fx.dispose()
   })

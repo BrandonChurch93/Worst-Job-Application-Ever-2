@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { BLASTS, FIGHT, fightContacts, fightPlaceAt } from '../src/boss/fight/choreo'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { describe, expect, it, vi } from 'vitest'
+import { BLASTS, FIGHT, fightContacts, fightPlaceIn } from '../src/boss/fight/choreo'
 import { HEAVY, fightEscapes, fightEventCounts, fightEvents, fightEventsIn, fightStruck } from '../src/boss/fight/events'
 import { CUES, frameAt } from '../src/boss/fight/score'
 import { BLOWS } from '../src/cursor/film/blows'
@@ -34,7 +35,7 @@ describe('the events of the fight, for the sound to hang on (no sound in here)',
     const fire = fightEvents().filter((e) => e.name === 'fight-blast-fire'), hit = fightEvents().filter((e) => e.name === 'fight-blast-hit')
     fire.forEach((f, n) => {
       expect(hit[n]!.frame).toBeGreaterThan(f.frame)
-      const p = fightPlaceAt(f.frame)!
+      const p = fightPlaceIn(f.frame)!
       expect([f.x, f.y]).toEqual([Math.round(p[0]), Math.round(p[1])])
     })
   })
@@ -42,7 +43,7 @@ describe('the events of the fight, for the sound to hang on (no sound in here)',
     for (const s of [...fightEscapes(), ...fightStruck()]) {
       const c = CUES.find((x) => frameAt(x.at) === s.frame)!
       expect(c.strike, `frame ${s.frame}`).toBe(s.what)
-      const p = fightPlaceAt(s.frame)!
+      const p = fightPlaceIn(s.frame)!
       expect([s.x, s.y]).toEqual([Math.round(p[0]), Math.round(p[1])])
     }
   })

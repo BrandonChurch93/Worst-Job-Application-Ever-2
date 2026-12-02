@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { describe, expect, it, vi } from 'vitest'
 import { CUES, SCORE, beatAt, cueAt, frameAt } from '../src/boss/fight/score'
 
 describe('the score of round two: the fight on the bars of the track', () => {

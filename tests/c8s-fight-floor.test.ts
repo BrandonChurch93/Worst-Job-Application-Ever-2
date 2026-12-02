@@ -1,12 +1,13 @@
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
 // Order C8-S9, the floor ruling: the film's floor is slabs that heave and lift, and the fight's poses are drawn on a flat one. The fight lifts what it plants.
-import { describe, expect, it } from 'vitest'
-import { FIGHT, RIDE, TOE_STAR, fightCarryAt, fightContacts, fightFxAt, fightLiftAt, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
+import { describe, expect, it, vi } from 'vitest'
+import { FIGHT, RIDE, TOE_STAR, fightCarryAt, fightContacts, fightFxIn, fightLiftIn, fightPlaceIn, fightPoseIn } from '../src/boss/fight/choreo'
 import { floorHigh, toPage } from '../src/boss/finish/acting'
 
 const UP = Math.PI / 2 - 0.698
 // Each sole at a film frame: where it is on the page, how high it is, how high it was drawn, and the floor under it.
 function soles(f: number) {
-  const p = fightPoseAt(f)!, lift = fightLiftAt(f)
+  const p = fightPoseIn(f)!, lift = fightLiftIn(f)
   return [0, 1].map((i) => {
     const c = toPage({ ...p, rise: 1, tip: UP }, p.feet[i]![0], p.feet[i]![1], 0)
     return { z: c.z, drawn: c.z - lift[i]!, floor: floorHigh(c.x, c.y, f), lift: lift[i]! }
@@ -42,10 +43,10 @@ describe('C8-S9 the fight stands on the floor as it is', () => {
 
   it('the pose tells the flame where the floor is, and the lens\'s place rides with the body', () => {
     for (const f of FRAMES) {
-      const p = fightPoseAt(f)!, [a, b] = fightLiftAt(f)
+      const p = fightPoseIn(f)!, [a, b] = fightLiftIn(f)
       if (a === 0 && b === 0) continue
       expect(p.floor, `frame ${f}`).toBeCloseTo(floorHigh(p.x, p.y, f), 6)
-      expect(Number.isFinite(fightPlaceAt(f)![2])).toBe(true)
+      expect(Number.isFinite(fightPlaceIn(f)![2])).toBe(true)
     }
   })
 
@@ -54,12 +55,12 @@ describe('C8-S9 the fight stands on the floor as it is', () => {
     for (const c of fightContacts()) {
       if (c.kind === 'blast') continue
       limbs++
-      const up = fightCarryAt(c.frame), [a, b] = fightLiftAt(c.frame)
+      const up = fightCarryAt(c.frame), [a, b] = fightLiftIn(c.frame)
       // The lists are whole px (half a px of rounding). A fist's star stands at most 9 px past the row (the knuckles); a wide flash round a shoe 8 px behind its sole.
       // A shoe that lands level has its star moved to the toe as drawn (`TOE_STAR`): that move is taken off before the measure.
       const toe = TOE_STAR[c.frame] ?? [0, 0]
       const far = (h: { x: number; y: number; z: number }): number => Math.hypot(h.x - toe[0] - c.x, h.y - c.y, h.z - toe[1] - c.z - up)
-      const hit = fightFxAt(c.frame).hits.find((h) => h.limb && far(h) <= 9.51)
+      const hit = fightFxIn(c.frame).hits.find((h) => h.limb && far(h) <= 9.51)
       expect(hit, `frame ${c.frame}`).toBeDefined()
       expect(Math.abs(up), `frame ${c.frame}`).toBeLessThanOrEqual(Math.max(Math.abs(a), Math.abs(b)) + 0.01)
     }

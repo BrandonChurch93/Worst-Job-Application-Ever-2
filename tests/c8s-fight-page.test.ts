@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { describe, expect, it, vi } from 'vitest'
 import { finishState } from '../src/boss/finish/acting'
-import { fightPoseAt } from '../src/boss/fight/choreo'
+import { fightPoseIn } from '../src/boss/fight/choreo'
 import { CUE, filmFrameOf, setFilmFrame } from '../src/boss/film/cues'
 import { finishNow } from '../src/boss/viewof'
 import { config, stepHz } from '../src/config'
@@ -27,7 +28,7 @@ describe('step 4 draws the standing figure through round two of the film, and on
       expect(i, `frame ${whole}`).not.toBeNull()
       const s = finishState(i!)
       seen.set(whole, { up: s.up, x: s.pose.x, y: s.pose.y })
-      const p = fightPoseAt(whole)!
+      const p = fightPoseIn(whole)!
       expect([s.pose.x, s.pose.y], `frame ${whole}`).toEqual([p.x, p.y])
     }
     setFilmFrame(null)

@@ -1,9 +1,10 @@
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
 // The guards of the four test files of the old choreography (c8s-fight-seats, -bolt, -end, -leg), carried over to the fight on the track
 // (the Builder's word of December 1, 10:30 PM MT). Each test says which old guard it carries and where it is less than the old one.
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
-import { BLASTS, FIGHT, bossAt, fightCarryAt, fightContacts, fightFxAt, fightLiftAt, fightPlaceAt, fightPoseAt, fightSpanIn } from '../src/boss/fight/choreo'
+import { describe, expect, it, vi } from 'vitest'
+import { BLASTS, FIGHT, bossAt, fightCarryAt, fightContacts, fightFxIn, fightLiftIn, fightPlaceIn, fightPoseIn, fightSpanIn } from '../src/boss/fight/choreo'
 import { CUES, SCORE, cueFrames, frameAt } from '../src/boss/fight/score'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { hullPointAt } from '../src/boss/film/top'
@@ -30,9 +31,9 @@ const drawn = (f: number, p: V): V => {
 // The boss helper's answers to the calls of the cue sheet are in the tree (they come with the join; on the fight's own branch the boss is still the boss of the old round two).
 const ANSWERS = existsSync(fileURLToPath(new URL('../src/boss/film/answers.ts', import.meta.url)))
 
-const feet = (f: number): V[] => { const p = fightPoseAt(f)!, k = p.scale ?? 1, up = fightLiftAt(f); return p.feet.map((t, i) => [p.x + t[0] * k, p.y, t[1] * k + p.ground - up[i]!] as V) }
-const stood = (f: number): [number, number] => { const p = fightPoseAt(f)!; return [p.x, p.y] }
-const limbs = (f: number): number[] => { const p = fightPoseAt(f)!; return [p.x, p.y, p.ground, ...p.hip, ...p.hands.flat(), ...p.feet.flat()] }
+const feet = (f: number): V[] => { const p = fightPoseIn(f)!, k = p.scale ?? 1, up = fightLiftIn(f); return p.feet.map((t, i) => [p.x + t[0] * k, p.y, t[1] * k + p.ground - up[i]!] as V) }
+const stood = (f: number): [number, number] => { const p = fightPoseIn(f)!; return [p.x, p.y] }
+const limbs = (f: number): number[] => { const p = fightPoseIn(f)!; return [p.x, p.y, p.ground, ...p.hip, ...p.hands.flat(), ...p.feet.flat()] }
 const moved = (a: number, b: number): number => { const u = limbs(a), v = limbs(b); return Math.max(...u.map((x, i) => Math.abs(x - v[i]!))) }
 
 describe('the guards of c8s-fight-seats, on the fight of the track', () => {
@@ -93,24 +94,24 @@ describe('the guards of c8s-fight-seats, on the fight of the track', () => {
   it('the blasts fly from his palm to the boss and are marked as hit on the frame they land; every blow has its flash on its frame and none before', () => {
     expect(BLASTS.map((b) => b.land)).toEqual(BLOWS.filter((b) => b.kind === 'blast').map((b) => b.frame))
     for (const b of BLASTS) {
-      const first = fightFxAt(b.leave).blasts.at(-1)!, he = fightPoseAt(b.leave)!
+      const first = fightFxIn(b.leave).blasts.at(-1)!, he = fightPoseIn(b.leave)!
       expect(first.hit).toBeUndefined()
       expect(Math.hypot(first.to[0] - he.x, first.to[1] - he.y), `leaves ${b.leave}`).toBeLessThan(160)
-      expect(fightFxAt(b.land).blasts.find((x) => x.hit && Math.hypot(x.to[0] - b.to[0], x.to[1] - b.to[1], x.to[2] - b.to[2]) < 0.01), `blast ${b.land}`).toBeDefined()
-      expect(fightFxAt(b.leave - 1).blasts.some((x) => x.age === -1)).toBe(false)
+      expect(fightFxIn(b.land).blasts.find((x) => x.hit && Math.hypot(x.to[0] - b.to[0], x.to[1] - b.to[1], x.to[2] - b.to[2]) < 0.01), `blast ${b.land}`).toBeDefined()
+      expect(fightFxIn(b.leave - 1).blasts.some((x) => x.age === -1)).toBe(false)
     }
     for (const b of BLOWS) {
       const z = b.z + (b.kind === 'blast' ? 0 : fightCarryAt(b.frame))
       const near = (h: { x: number; y: number; z: number }): boolean => Math.abs(h.x - b.x) <= 12 && Math.abs(h.y - b.y) <= 1 && Math.abs(h.z - z) <= 12
-      expect(fightFxAt(b.frame).hits.some((h) => h.age === 0 && near(h)), `flash ${b.frame}`).toBe(true)
-      expect(fightFxAt(b.frame - 1).hits.some((h) => h.age < 1 && near(h)), `early ${b.frame}`).toBe(false)
+      expect(fightFxIn(b.frame).hits.some((h) => h.age === 0 && near(h)), `flash ${b.frame}`).toBe(true)
+      expect(fightFxIn(b.frame - 1).hits.some((h) => h.age < 1 && near(h)), `early ${b.frame}`).toBe(false)
     }
   })
 
   // Old guard 7 asked for after-images in the dash. They are FORBIDDEN now (the critic's list; the Builder's ruling of December 1): the guard is turned round.
   it('no after-image is drawn on any frame of the fight', () => {
     let n = 0
-    for (let f = FIGHT.from; f < FIGHT.until; f++) n += fightFxAt(f).ghosts.length
+    for (let f = FIGHT.from; f < FIGHT.until; f++) n += fightFxIn(f).ghosts.length
     expect(n).toBe(0)
   })
 })
@@ -201,11 +202,11 @@ describe('the guards of c8s-fight-leg, on the strikes he escapes', () => {
       const f = SCORE.base + cueFrames(c)
       if (c.strike === 'rockets') {
         // A volley of a bar: they come down behind him as he runs. 200 px or more in the two beats after they leave.
-        const a = fightPlaceAt(f)!, b = fightPlaceAt(f + 57)!
+        const a = fightPlaceIn(f)!, b = fightPlaceIn(f + 57)!
         expect(Math.hypot(a[0] - b[0], a[1] - b[1]), `${c.at} rockets`).toBeGreaterThanOrEqual(200)
         continue
       }
-      const a = fightPlaceAt(f - 8)!, b = fightPlaceAt(f)!
+      const a = fightPlaceIn(f - 8)!, b = fightPlaceIn(f)!
       const gone = fightSpanIn(f)!.low >= 60 || Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) >= 60
       expect(gone, `${c.at} ${c.strike}`).toBe(true)
     }
