@@ -893,7 +893,7 @@ function fightPage(): PageLogic {
     },
     draw(out: DrawList) {
       const over: Record<string, Partial<Shape> | null> = { 'fight-type': null }
-      const loose = s.stage !== 'verify' && !s.inSocket
+      const loose = s.stage !== 'verify' && !s.inSocket && (filmFrameNow() === null || s.clock > LEAD)
       if (loose) over['submit-cap'] = null
       if (s.cracked && !s.inSocket) over.submit = null
       else if (s.pressed >= 0) over['submit-cap'] = { z1: heights.button - heights.keyTravel }
