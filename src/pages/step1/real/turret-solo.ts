@@ -5,6 +5,9 @@ import { fx, GLOW, overlay } from './turret-fx'
 import { SOLO, soloBare } from '../solo'
 
 // What the film's one-field step 1 (change note 012, items 6 and 10) adds to a turret: a shot with a long flash, smoke at the muzzle and a rocked body, and the turret blown up: a burst, a ball of fire, sparks, a thrown barrel, a charred and tilted dome, and smoke that stays.
+// The red of a gun's light, in linear light
+const SIGHT_RED: [number, number, number] = [0.9, 0.012, 0.008]
+
 export const SHOT = { flash: 0.05, size: [170, 210] as [number, number], power: 2.5, smoke: 3, smokeFrom: 0.045, smokeSeconds: 0.3, smokeDark: 0.8, lobe: [3, 14] as [number, number], thin: 0.85, wane: 0.5, tip: [0.36, 0.05, 0.008] as [number, number, number], end: [0.085, 0.085, 0.095] as [number, number, number], drift: 3, rise: 10, grow: [18, 78] as [number, number], rock: 0.085, light: 1.9, reach: 380 }
 export const WRECK = {
   burst: 0.034, burstSize: [130, 230] as [number, number], burstPower: 1.5,
@@ -41,10 +44,9 @@ const MIDDLE = 92
 const TURRET_RIM = 60
 
 export interface SoloData {
-  sight: THREE.Mesh
-  sightMaterial: THREE.MeshBasicMaterial
-  spot: THREE.Mesh
-  spotMaterial: THREE.MeshBasicMaterial
+  sight: THREE.Mesh[]
+  spot: THREE.Mesh[]
+  lamp: THREE.Mesh
   muzzleX: number
   flash2: THREE.Mesh
   flash2Material: THREE.MeshBasicMaterial
@@ -178,14 +180,17 @@ export function addSolo(root: THREE.Group, barrel: THREE.Group, muzzleX: number,
   flash2.position.set(muzzleX + 6, 0, 3)
   flash2.visible = false
   barrel.add(flash2)
-  // The gun's red light: a thin line from the muzzle to the place it is aimed at, and a soft spot where it ends. It is drawn as paint, not as light: added light does not show on the pale caps.
-  const sightMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.012, 0.008), transparent: true, depthWrite: false, depthTest: false, toneMapped: false })
-  const sight = overlay(new THREE.Mesh(f.quad, sightMaterial), 40)
-  sight.visible = false
-  const spotMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.012, 0.008), alphaMap: f.halo, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })
-  const spot = overlay(new THREE.Mesh(f.quad, spotMaterial), 41)
-  spot.visible = false
-  head.add(sight, spot)
+  // The gun's red light: a lamp on the head, a dot where it is aimed (with a soft red round it), and the line between that shows in the blinks before a shot (a core and a soft halo). It is drawn as paint, not as light: added light does not show on the pale caps.
+  const round = new THREE.CircleGeometry(0.5, 28)
+  const red = (o: THREE.MeshBasicMaterialParameters, n: number, g: THREE.BufferGeometry = f.quad): THREE.Mesh => {
+    const m = overlay(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(...SIGHT_RED), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, ...o })), n)
+    m.visible = false
+    return m
+  }
+  const sight = [red({}, 40), red({}, 39)]
+  const spot = [red({}, 42, round), red({ alphaMap: f.halo }, 41)]
+  const lamp = red({}, 43, round)
+  head.add(...sight, ...spot, lamp)
   const muzzle: THREE.Mesh[] = []
   const muzzleMaterials: THREE.MeshBasicMaterial[] = []
   for (let i = 0; i < SHOT.smoke; i++) {
@@ -267,12 +272,12 @@ export function addSolo(root: THREE.Group, barrel: THREE.Group, muzzleX: number,
   split.visible = false
   head.add(split)
   root.add(sootMesh, tear, flap, fire, core, heart, sparks, burst, scorch, pieces)
-  return { sight, sightMaterial, spot, spotMaterial, muzzleX, soot: sootMesh, sootMaterial, tear, flap, split, splitMaterial, owned: [dash, chip, gap, dark, bent, torn, gash], spark: new THREE.Color(), scorch, scorchMaterial, flash2, flash2Material, muzzle, muzzleMaterials, burst, burstMaterial, fire, fireMaterial, core, coreMaterial, heart, heartMaterial, sparks, sparkMaterial, smoke, smokeMaterials, pieces, pieceMaterial }
+  return { sight, spot, lamp, muzzleX, soot: sootMesh, sootMaterial, tear, flap, split, splitMaterial, owned: [dash, chip, gap, dark, bent, torn, gash], spark: new THREE.Color(), scorch, scorchMaterial, flash2, flash2Material, muzzle, muzzleMaterials, burst, burstMaterial, fire, fireMaterial, core, coreMaterial, heart, heartMaterial, sparks, sparkMaterial, smoke, smokeMaterials, pieces, pieceMaterial }
 }
 
 export function dropSolo(e: SoloData): void {
-  e.sightMaterial.dispose()
-  e.spotMaterial.dispose()
+  for (const m of [...e.sight, ...e.spot, e.lamp]) (m.material as THREE.Material).dispose()
+  e.lamp.geometry.dispose()
   e.flash2Material.dispose()
   e.burstMaterial.dispose()
   e.fireMaterial.dispose()
@@ -302,21 +307,35 @@ export interface SoloParts {
 }
 
 // `a` is the angle the turret aims on the page, `since` the seconds since its last shot, `back` the px its barrel stands back, `dead` the seconds since it was blown up (under 0: it stands), `top` the height of the dome over the deck, `cap` the height of a keycap over the deck, `muzzle` where its muzzle is from its own centre and deck.
-export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: number; y: number; z: number }, a: number, since: number, back: number, dead: number, up: number, top: number, cap: number, muzzle: { x: number; y: number; z: number }, shots: number, kick: number, reach = 0, lit = 0): void {
+export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: number; y: number; z: number }, a: number, since: number, back: number, dead: number, up: number, top: number, cap: number, muzzle: { x: number; y: number; z: number }, shots: number, kick: number, reach = 0, lit = 0, beam = 0): void {
   const alive = dead < 0
-  // The red light: from the muzzle along the barrel's line to `reach` px from the turret's middle, at the height of the caps
+  // The red light: the lamp on the head; the dot `reach` px from the turret's middle along the barrel's line, at the height of the caps; and, in the blinks before a shot, the line to it
   const G = SOLO.sight
-  const from = e.muzzleX + 4
-  e.sight.visible = e.spot.visible = alive && reach > from + 8 && lit > 0.01
-  if (e.sight.visible) {
-    const z = cap - top + 4
-    e.sight.position.set((from + reach) / 2, 0, z)
-    e.sight.scale.set(reach - from, G.wide, 1)
-    e.sightMaterial.opacity = G.strong * lit
-    e.spot.position.set(reach, 0, z)
-    e.spot.scale.set(G.dot, G.dot, 1)
-    e.spotMaterial.opacity = Math.min(1, G.strong * 1.2) * lit
+  const shown = alive && reach > e.muzzleX + 12 && lit > 0.01
+  const z = cap - top + 4
+  const fade = (m: THREE.Mesh, o: number): void => { (m.material as THREE.MeshBasicMaterial).opacity = Math.min(1, o) }
+  e.lamp.visible = shown
+  if (shown) {
+    e.lamp.position.set(G.lamp.x, G.lamp.y, 3)
+    e.lamp.scale.set(G.lamp.size, G.lamp.size, 1)
+    fade(e.lamp, G.strong * Math.min(1, lit))
   }
+  ;[G.dot, G.glow].forEach((size, i) => {
+    const m = e.spot[i]!
+    m.visible = shown
+    m.position.set(reach, 0, z)
+    m.scale.set(size * (i ? 1 : lit), size * (i ? 1 : lit), 1)
+    fade(m, G.strong * (i ? G.faint * 0.6 : 1) * Math.min(1, lit))
+  })
+  const from = Math.max(e.muzzleX + 4, G.clear)
+  const to = reach - G.dot / 2
+  ;[G.wide, G.halo].forEach((wide, i) => {
+    const m = e.sight[i]!
+    m.visible = shown && beam > 0.02 && to > from + 8
+    m.position.set((from + to) / 2, 0, z)
+    m.scale.set(Math.max(1, to - from), wide, 1)
+    fade(m, G.strong * (i ? G.faint : 1) * beam)
+  })
   const ca = Math.cos(a)
   const sa = Math.sin(a)
 

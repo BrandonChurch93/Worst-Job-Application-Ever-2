@@ -199,12 +199,12 @@ export const ONE = {
   // The fire, in frames of the film (the shots are in SOLO.shots). `run` is the dash: each key, the frame the arrow sets off for it, the height of its hop where it is not the usual one, and the frames of the way where they are not `move`. A key goes down when the arrow is on it.
   fire: {
     first: 1450, c: [1484, 1496], off: [1509, 1515], a: [1531, 1543], pull: [1551, 1561], rear: 1563, round: [1572, 1582], n: [1587, 1599], jump: 1611, t: [1624, 1636],
-    proud: 1650, dust: 1654, look: 1664, start: 1669, lie: [1693, 1706], up: 1723, duck: 1826,
+    proud: 1650, dust: 1654, look: 1664, start: 1670, back: -30, lie: [1692, 1706], up: 1723, duck: 1826,
     move: 3,
     run: [['at', 1723, -30, 22], ['e', 1749], ['x', 1760], ['a', 1771], ['m', 1779], ['p', 1791], ['l', 1801], ['e', 1811, 30], ['dot', 1821], ['c', 1833], ['o', 1844], ['n', 1855], ['enter', 1866, 24]] as [string, number, number?, number?][]
   },
   // The hit (the blast reaches it on film frame 1672): thrown off its key, away from the gun that fired, by `thrown` px inside `fly` seconds
-  struck: 8.873, fly: 0.07, thrown: [137, 24] as [number, number],
+  struck: 8.873, fly: 0.017, thrown: [150, 0] as [number, number],
   enter: 12.11,
   bow: [0.08, 0.24] as [number, number], under: { x: 786, y: 832 }, see2: 0.34, dive: [0.56, 0.72] as [number, number], clear: { x: 1180, y: 606 },
   peek: 13.9, look: [14.3, 14.62] as [number, number], at: { x: 1062, y: 786 }, read: 14.9, fume: 15.5,
@@ -324,16 +324,19 @@ export function makePlanSolo(email: string): Plan {
   hop(W.t, 't', 40)
   // On t: a burst at its side, a turn to the right gun, its back to the left one
   cue(F(W.proud), { act: 'proud' })
+  // A step to the left edge of the key as it turns to the right gun: thrown from there it comes to lie on the next key, not across two
+  to(F(W.proud), F(W.proud) + 0.1, at('t').x + W.back, at('t').y, { ease: 'out' })
   cue(F(W.dust), { react: 'dustOff' })
   cue(F(W.look), { react: 'doubleTake' })
-  cue(F(W.start), { react: 'startle' })
+  // It has seen the blast: it shrinks two frames before it is struck
+  cue(F(W.start), { react: 'flinch' })
 
   // The hit throws it off its key, away from the gun that fired; it lies where it lands, two blasts bursting beside it, until it scrambles up
+  // The throw itself is the body's (src/cursor): the pointer is put where it will lie, `thrown` px along the row, and held there; the two blasts that burst beside it jolt it as it lies
   const c = at('t')
-  to(ONE.struck, ONE.struck + ONE.fly, c.x + ONE.thrown[0], c.y + ONE.thrown[1], { arc: 34, ease: 'line' })
-  cue(ONE.struck + 0.1, { react: 'cower' })
+  to(ONE.struck, ONE.struck + ONE.fly, c.x + W.back + ONE.thrown[0], c.y + ONE.thrown[1], { ease: 'line' })
   cue(F(W.lie[0]), { react: 'flinch' })
-  cue(F(W.lie[1]), { react: 'jump' })
+  cue(F(W.lie[1]), { react: 'flinch' })
   cue(F(W.up), { act: 'scared' })
   // The dash: down the deck to @ under a blast that bursts over its way, and the rest of the address without a stop
   W.run.forEach(([name, jump, arc, frames]) => {
