@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
 import { KEEP, nearKeep } from '../src/arena/clear'
 import { ARENA, PAGE, PANES, SLABS } from '../src/arena/layout'
 import { slabAt } from '../src/arena/lava/slabs'

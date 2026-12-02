@@ -1,6 +1,7 @@
 // Round two under his feet (the Builder, 2:45 and 3:21 PM MT): no plate and no piece of the wounds stands over 10 px under a foot of the arrow while he fights.
 // The feet are read from the fight helper's fightPoseAt at every frame of round two; nothing of its path is written down here.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
 import { CUE } from '../src/boss/film/cues'
 import { PAGE } from '../src/arena/layout'
 import { HOLES, SLAM_AT, rubbleOf, slamFront, slamNear, slamPlates, slamRubble, trench, trenchRubble, wedgesOf, type Lump, type Wedge } from '../src/arena/wounds/plan'
