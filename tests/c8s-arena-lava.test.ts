@@ -854,11 +854,22 @@ describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
 
   it('the channel lights what stands beside it: a weak lamp on his side of the channel, and a line of light along the channel for what is underlit and for the arrow, falling off quickly', () => {
     const B = LAVA.bounce
-    // The lamp is weak (a strong one turned the far lip into a flat yellow band) and stands on the arrow's side, over the floor, close by
-    // the lip: farther out it lay on the floor as one soft round patch (the Builder, 1:27 AM MT Dec 1).
+    // The lamp is weak (a strong one turned the far lip into a flat yellow band) and stands on the arrow's side, close by the lip:
+    // farther out it lay on the floor as one soft round patch (the Builder, 1:27 AM MT Dec 1).
     expect(B.power).toBeLessThanOrEqual(0.4)
     expect(B.power).toBeGreaterThan(0)
-    expect(B.z).toBeGreaterThan(0)
+    // It was 9 px over the floor until the Builder's word of Dec 1, 10:04 PM MT: through the eased lens of 8317 to 8515 it read as "a
+    // lamp set down on the floor", a bright round pool with a hot core. Now it is sunk in the channel, under the floor's top and over
+    // the channel's bed: no place on the floor's top faces it, so it leaves no pool there, and what stands beside the channel it
+    // lights from low down as before.
+    expect(B.z).toBeLessThan(0)
+    expect(B.z).toBeGreaterThan(-ARENA.seamDepth)
+    // Deep, in the channel's lower half: just under the lip it lit the side of the pillar's foot plate wider than before the mend
+    // (the critic, Dec 1 10:39 PM MT: "the foot plate's lit bar no brighter than before the mend").
+    expect(B.z).toBeLessThanOrEqual(-ARENA.seamDepth / 2)
+    // What the old place did to the floor right under it against a thing 100 px away (the falloff is 1 over the distance squared plus
+    // the lamp's body squared, 20 px): over twenty times as much.
+    expect((100 * 100 + 400) / (9 * 9 + 400)).toBeGreaterThan(20)
     expect(B.toward).toBeLessThanOrEqual(ARENA.seamHalf + 2 * LAVA.river.band.lip[1])
     expect(B.toward).toBeGreaterThan(ARENA.seamHalf)
     // Falling off quickly: to a third within a hundred px.

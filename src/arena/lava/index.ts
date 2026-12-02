@@ -74,11 +74,19 @@ export const LAVA = {
   // lava is there within so many frames.
   glowIn: 1.2,
   wellUp: 14,
-  // The channel lights what stands beside it: one weak lamp beside the channel nearest the arrow, on his side of it and a little over the
-  // floor (`toward`, `z`, px), for the floor and the lips; and a line of light along that stretch of channel for what is underlit and for
-  // the arrow (`glow`). `within`: only while a channel is this near the arrow, page px; `drift`, `period`: it wanders this far along the
+  // The channel lights what stands beside it: one weak lamp beside the channel nearest the arrow, on his side of it and sunk under the
+  // floor's top (`toward`, `z`, px), for what stands by the lips; and a line of light along that stretch of channel for what is underlit
+  // and for the arrow (`glow`). `within`: only while a channel is this near the arrow, page px; `drift`, `period`: it wanders this far along the
   // channel in so many seconds, with the melt.
-  bounce: { power: 0.21, reach: 300, within: 320, z: 9, toward: 15, drift: 34, period: 6.5, glow: 1.6 },
+  // `z` is under the floor's top (the Builder and the sheet critic, Dec 1 10:04 PM MT, on the camera helper's eased lens of 8317 to
+  // 8515: "a bright round pool with a hot core lies on the floor ... It reads as a lamp set down on the floor"; asked: "no bright pool
+  // on the floor in any lens of 8317 to 8682"). At 9 px over the floor the lamp lit the floor right under it about twenty times as
+  // strongly as a thing 100 px away (READ: the falloff is 1 over the distance squared plus 400). Sunk in the channel it lights no top
+  // of the floor at all, and what stands beside the channel as before, from low down. The floor's warmth is the river's own band.
+  // Deep in the channel, near its bed, not just under the lip: at 12 px under the floor it lit the side of the pillar's foot plate by
+  // the lip in a wider band than before the mend (the critic, Dec 1 10:39 PM MT: "the foot plate's lit bar no brighter than before the
+  // mend"); from 22 px down the plate's side keeps a thin line low down, smaller than it was (measured on 8475, 8497 and 8515).
+  bounce: { power: 0.21, reach: 300, within: 320, z: -22, toward: 15, drift: 34, period: 6.5, glow: 1.6 },
   // The lava beside the arrow (the Builder, 12:19 AM MT Dec 1): close to him the channels stand `fill` full from `seconds` after the
   // slabs crack, wherever the cue table gives less; under 0.82, so that nothing spills before the table's own brim. It is whole within
   // LAVA_NEAR_WHOLE of `reach` px of him and eases from there to the table's level at `reach`: over two slab lengths and more (a slab
