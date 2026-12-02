@@ -13,8 +13,10 @@ import { M } from './machineShape'
 import { SHREDS } from './shredsShape'
 
 // The arrow in the cutters, as the film's machine draws it while the page has the arrow off the page: one body that goes into the nip tail first, and one that comes out under the cover as strips in the same frames.
-// The body that goes in is the arrow as it stood, tipped up about its tail as the nip takes the tail down and drawn in along its own length; what is under the steel is hidden by the steel. Tipped from the key light it would go grey, so it is given `own` of its own colour back.
-export const FEED = { tail: [8.25, 18.4] as [number, number], turn: -Math.atan2(STRIP_AXIS[0], STRIP_AXIS[1]), tip: 0.72, tipIn: 0.14, own: 0.36, through: { y: 2.5, z: 31 }, settle: 0.1, long: 80, from: 0.03, shake: 1.4 }
+// The body that goes in is the arrow as it stood, white with its dark rim, tipped up `tip` about its tail as the nip takes the tail down and drawn in along its own length; what is under the steel is hidden by the steel. It is cut as it goes: from `from` seconds its strips part toward the teeth, `fan` radians and `gap` px a strip at the outside and more as it goes, every other one `step` px ahead and `rise` px up, and it shudders `shake` px to and fro on alternate frames.
+export const FEED = { tail: [8.25, 18.4] as [number, number], turn: -Math.atan2(STRIP_AXIS[0], STRIP_AXIS[1]), tip: 0.2, tipIn: 0.14, own: 0.2, through: { y: 2.5, z: 31 }, settle: 0.1, long: 80, from: 0.03, shake: 0.85, partIn: 0.12, fan: 0.1, gap: 3.4, more: 0.9, step: 1.6, rise: 0.9 }
+// As they hang out of the cover the strips stand `apart` px from one another, straight down the tray under the middle of the mouth, rolled no more than `roll` radians so that their white is up, and swing `far` radians to and fro, `hz` times a second, each out of step with its neighbour.
+const SWING = { far: 0.13, hz: 3.4, apart: 1.3, roll: 0.14 }
 interface Twin { body: BodyModel; strips: boolean }
 
 export const isArrow = (s: Shape): boolean => s.id === 'shredder-arrow'
@@ -55,13 +57,15 @@ function strips(v: number[]): StripPose[] {
     const share = clamp01((t - from) / (through - SHREDS.start))
     const to = lying(i, seed)
     const start = askew(i, seed)
+    const side = i - (STRIPS - 1) / 2
+    const hang = { x: start.x * 0.5 + side * SWING.apart * STRIP_AXIS[1], y: start.y * 0.5 + side * SWING.apart * STRIP_AXIS[0] }
     const fell = smooth((t - from - (through - SHREDS.start)) / SHREDS.fall)
     const u = (t - zip) / zipFor
     if (share < 1) {
-      out.push({ x: start.x * 0.5, y: start.y * 0.5, z: 3 + 5 * h(2), rot: start.rot + (h(3) - 0.5) * 0.08 * share, tilt: (h(4) - 0.5) * 0.5 * share, below: lip, out: share })
+      out.push({ x: hang.x, y: hang.y, z: 3 + 5 * h(2), rot: start.rot + ((h(3) - 0.5) * 0.08 + SWING.far * Math.sin(t * 2 * Math.PI * SWING.hz + i * 1.9)) * share, tilt: (h(4) - 0.5) * SWING.roll * share, below: lip, out: share })
       continue
     }
-    const lay: StripPose = { x: lerp(start.x * 0.5, to.x, fell), y: lerp(start.y * 0.5, to.y, fell), z: lerp(3 + 5 * h(2), to.z, fell) + SHREDS.lift * Math.sin(Math.PI * fell), rot: lerp(start.rot, to.rot, fell), tilt: (h(4) - 0.5) * 0.5 * (1 - fell) }
+    const lay: StripPose = { x: lerp(hang.x, to.x, fell), y: lerp(hang.y, to.y, fell), z: lerp(3 + 5 * h(2), to.z, fell) + SHREDS.lift * Math.sin(Math.PI * fell), rot: lerp(start.rot, to.rot, fell), tilt: (h(4) - 0.5) * SWING.roll * (1 - fell) }
     if (u <= 0) {
       out.push(lay)
       continue
@@ -82,6 +86,19 @@ function strips(v: number[]): StripPose[] {
   return out
 }
 
+// The arrow's strips as the teeth part them: whole at the tip, apart at the tail.
+function parted(t: number, through: number): StripPose[] {
+  const g = smooth((t - FEED.from) / FEED.partIn) * (1 + FEED.more * clamp01(t / through))
+  const out: StripPose[] = []
+  for (let i = 0; i < STRIPS; i++) {
+    const side = (i - (STRIPS - 1) / 2) / ((STRIPS - 1) / 2)
+    const across = side * FEED.gap * g
+    const along = (i % 2 ? 1 : -1) * FEED.step * g
+    out.push({ x: along * STRIP_AXIS[0] + across * STRIP_AXIS[1], y: -along * STRIP_AXIS[1] + across * STRIP_AXIS[0], z: (i % 2 ? 1 : -1) * FEED.rise * g, rot: side * FEED.fan * g, tilt: 0 })
+  }
+  return out
+}
+
 export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const twin = o.userData.twin as Twin
   const v = s.v ?? []
@@ -89,11 +106,12 @@ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   o.rotation.set(0, 0, 0)
   o.scale.setScalar(1)
   if (twin.strips) {
-    o.position.set(v[0]! - 960, 540 - v[1]!, M.dish.floor + 0.4)
+    const hung = 1 - smooth((v[2]! - v[3]!) / SHREDS.fall)
+    o.position.set(lerp(v[0]!, FILM_SLOT.cx, hung) - 960, 540 - v[1]!, M.dish.floor + 0.4)
     tip.position.set(0, 0, 0)
     tip.rotation.set(0, 0, 0)
-    twin.body.root.rotation.set(0, 0, 0)
-    const pose = restPose(v[0]!, v[1]!, { acting: 'scared', damage: ['shredded'], strips: strips(v) })
+    twin.body.root.rotation.set(0, 0, FEED.turn * hung)
+    const pose = restPose(v[0]!, v[1]!, { acting: 'nervous', damage: ['shredded'], strips: strips(v) })
     twin.body.apply(lookOf(pose, ctx.time).body)
     return
   }
@@ -112,7 +130,7 @@ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const nipY = 540 - FILM_SLOT.cy - FEED.through.y
   const tipped = FEED.tip * smooth(t / FEED.tipIn)
   const drawn = FEED.long * squash * Math.pow(clamp01((t - FEED.from) / (through - FEED.from)), 1.25)
-  const jar = FEED.shake * Math.sin(t * 150) * settle
+  const jar = FEED.shake * (Math.round(t * 60) % 2 ? 1 : -1) * settle
   o.position.set(lerp(wasX, nipX, settle) + jar, lerp(wasY, nipY, settle), lerp(z, FEED.through.z, settle))
   o.rotation.set(tipped, 0, 0)
   const ca = Math.cos(angle)
@@ -120,8 +138,9 @@ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   tip.position.set(-(tx * ca - ty * na), -(tx * na + ty * ca) - drawn, 0)
   tip.rotation.set(0, 0, 0)
   twin.body.root.rotation.set(0, 0, angle)
-  const pose = restPose(x, y, { acting: 'scared', squash, bend })
+  const pose = restPose(x, y, { acting: 'nervous', squash, bend })
   const look = lookOf(pose, ctx.time).body
+  look.strips = parted(t, through)
   look.own = FEED.own * smooth(t / FEED.tipIn)
   twin.body.apply(look)
 }
