@@ -41,7 +41,7 @@ const mouthOf = (slot: Mouth['SLOT'], film: boolean): Mouth => ({
   BITE: { x: slot.cx - PAPER.w / 2, y: slot.cy - PAPER.h + 11, jerk: 9, settle: 0.5, snap: 0.72 },
   HOOD: film ? { y: slot.cy + 46, z: 9 } : { y: slot.cy + 17, z: 26 },
   PILE: film ? { x: slot.cx - 20, y: slot.cy + 62 } : { x: slot.cx - 20, y: slot.cy + 60 },
-  FRAME: film ? { w: 700, mid: slot.cx, top: slot.cy - 200 } : { w: 620, mid: slot.cx + 4, top: slot.cy - 205 }
+  FRAME: film ? { w: 676, mid: slot.cx, top: slot.cy - 200 } : { w: 620, mid: slot.cx + 4, top: slot.cy - 205 }
 })
 const SITE = mouthOf(SITE_SLOT, false)
 const FILM = mouthOf(FILM_SLOT, true)
