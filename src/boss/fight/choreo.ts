@@ -356,17 +356,33 @@ function make(): Key[] {
   // leaning back 15 degrees or more, and no two frames of it alike): it deepens from nine frames before the contact to three before, he still coming on.
   const WIND = { feet: [[-40, 10], [-20, 4]] as [V2, V2], pitch: [0.9, 0.5] as V2, taut: 0 }
   put(A.shield - 6, 'windR', ...on(0.8), S1[2] + 3, 1, 'line', { ...WIND, lean: 0.2, hands: [[14, 40, 10], [-22, 44, 6]], bend: [[0.3, -1], [-0.6, -0.8]], strain: 0.6 })
-  put(A.shield - 3, 'windR', ...on(0.9), S1[2] + 2, 1, 'line', { ...WIND, hip: [-10, 25], feet: [[-44, 14], [-18, 3]], lean: 0.5, hands: [[5, 44, 12], [-48, 40, 4]], bend: [[0.3, -1], [-0.2, -1]], strain: 0.9 })
+  // He COILS (the sheet critic on strip 1c: he hovered and cocked a fist): over the last two frames of the wind-up the body turns a further 13 degrees away
+  // from the boss and draws in 7 in 100, so that the frame after is a release.
+  put(A.shield - 3, 'windR', ...on(0.9), S1[2] + 2, 1, 'line', { ...WIND, hip: [-10, 25], feet: [[-44, 14], [-18, 3]], lean: 0.72, stretch: 0.93, hands: [[5, 44, 12], [-48, 40, 4]], bend: [[0.3, -1], [-0.2, -1]], strain: 0.9 })
+  // The draw-in falls on the LAST frame of the wind-up alone, so that it is seen (the critic on sheet 1e: 9035 and 9036 were nearly one picture).
+  { const h = keys.pop()!, w = keys[keys.length - 1]!; keys.push({ f: A.shield - 4, e: 'line', p: { ...mixPose(w.p, h.p, 0.6), stretch: 1.02, scale: FIGHT.scale } }); keys.push(h) }
   // The whole body drives in behind the fist, 40 px in the last three frames, and stops dead on the contact.
   force = 0.6
   // The flash of this blow stands 14 px behind the glove and no further: 40 px behind it is the boss's own barrel, which hid it (strip 1b).
-  strike(A.shield, 'airR', S1[0], S1[1], S1[2], 1, 2); lands(A.shield, 'punch', 1, 'far', undefined, 14)
-  // BLOCK: the plate holds, and the block costs him too (the sheet critic): he is thrown 8 px back off it, the arm bent, over the two frames after the hold;
-  // then he pushes off, backward and up, turning over once; the foreleg spears the slab he stood over (43.4) and he is above it.
-  put(A.shield + 4, 'airR', S1[0] - 8, S1[1], S1[2] + 1, 1, 'out', { lean: -0.45, hands: [[-24, 26, 4], [70, 42, 12]], feet: [[-44, 16], [-24, 8]], bend: [[0, -1], [-0.3, -1]], taut: 0.3 })
-  // He turns over at ONE even speed from the push-off to the knee's wind-up (about 12 degrees a frame): a turn that snaps is drawn double by the film's shutter
+  // His body is thrown in BEHIND the fist (hip 20 further toward the plate than the pose has it): with the body left behind, the striking arm was a thin straight
+  // line of 105 px from the card to the plate (seen on strip 1c at the review tier, 9039 and 9040: the critic's "ruler-line limb"). It is 75 px now.
+  // With the body in, the rear fist and the shoes may not be left where the pose had them (a straight arm and two straight legs trailing in three parallel
+  // lines, seen at draft 9039 and 9041): the rear fist is cocked at the back edge with the elbow back and down, the fore knee is drawn up under him.
+  const DRIVEN = { hip: [26, 28] as V2 }
+  // He leans a further 12 degrees INTO the blow (the critic: "one upright pointer with a limb stuck out sideways").
+  // The rear fist is cocked UP by his tail, clear of the far leg, and the far leg has a knee (sheet 1e: the fist lay on a leg that trailed as one straight bar).
+  const DRIVEN_IN = { ...DRIVEN, lean: -0.82, hands: [[4, 47, 4], [76, 42, 12]] as [V3, V3], feet: [[-12, 22], [-4, 3]] as [V2, V2], bend: [[-0.9, 0.3], [0, 0]] as [V2, V2] }
+  strike(A.shield, 'airR', S1[0], S1[1], S1[2], 1, 2, DRIVEN_IN); lands(A.shield, 'punch', 1, 'far')
+  // BLOCK: the plate holds, and the block costs him too (the sheet critic): he is THROWN back off it, 18 px in the one frame after the hold and then slowing
+  // (an even drift read as floating away), tipping back as he goes; his shoes lag behind the body and swing through under him, never nearer the hip than a
+  // bent leg is long (a knot), until they trail toward the boss; the arm that struck stays before him and the rear arm goes back, neither over his back (the
+  // critic on 9047: "one arm is a hoop over his back, and under him a black knot in which I find no shoe"). The foreleg spears the slab he stood over (43.4).
+  // He turns over at ONE even speed from the throw to the knee's wind-up (about 12 degrees a frame): a turn that snaps is drawn double by the film's shutter
   // (seen on the strip of 9033 to 9047: 51 degrees in the one frame after 9044).
-  put(A.shield + 10, 'tuck', S1[0] - 34, S1[1], S1[2] + 62, 1, 'line', {}, 0.254)
+  put(A.shield + 3, 'airR', S1[0] - 18, S1[1], S1[2] + 1, 1, 'line', { ...DRIVEN, lean: -0.6, hands: [[4, 42, 4], [70, 42, 12]], feet: [[-8, 16], [8, 4]], bend: [[-0.9, 0.1], [-0.3, -1]], taut: 0.3 })
+  put(A.shield + 5, 'airR', S1[0] - 26, S1[1], S1[2] + 2, 1, 'line', { hip: [22, 28], lean: -0.2, hands: [[0, 34, 4], [66, 46, 12]], feet: [[-4, 2], [20, -2]], bend: [[-0.6, -0.8], [-0.3, -1]], taut: 0 })
+  put(A.shield + 7, 'airR', S1[0] - 29, S1[1], S1[2] + 18, 1, 'line', { hip: [18, 28], lean: 0.2, hands: [[-14, 44, 4], [56, 54, 12]], feet: [[26, -2], [42, 6]], bend: [[-0.6, -0.8], [-0.3, -1]], taut: 0, strain: 0.4 })
+  put(A.shield + 10, 'airR', S1[0] - 34, S1[1], S1[2] + 62, 1, 'line', { hip: [10, 26], lean: 0.8, hands: [[-36, 52, 4], [34, 64, 12]], feet: [[46, 12], [37, 42]], bend: [[-0.3, -1], [-0.3, -1]], taut: 0, strain: 0.3, stretch: 1 })
   put(A.spear, 'tuck', S1[0] - 78, S1[1] + 6, S1[2] + 128, 1, 'line', {}, 0.882)
   put(A.spear + 8, 'kneeWind', S1[0] - 70, S1[1] + 14, S1[2] + 132, 1, 'line', {}, 1); unwind(-1)
   // 44.1: he comes down with a knee into the joint of the planted leg. Where that joint is on the page is said to the boss helper (the call's `at`).
@@ -446,7 +462,8 @@ function make(): Key[] {
     strike(B.stab, 'batR', bx, by, bz, 1, 2); lands(B.stab, 'parry', 1, 'far')
     // The hook: a leaping left, swung wide and level with both knees drawn up under him (the cheek's hooks of 44.2 are thrown with the legs trailing).
     const HOOK: Partial<StandPose> = { hip: [2, 30], lean: -0.12, hands: [[52, 66, 14], [-30, 30, 4]], feet: [[-18, 20], [8, 24]], pitch: [0.3, 0.8] }
-    const [hx, hy, hz] = feetOn(off(B.hook, -150, 40, 150), reach('hookL', 1, 'punch', 'far', HOOK))
+    // The boss answers this one with its brow (it ducks its helm into the blow and is snapped back): the fist goes to the ducked brow as its helper states it, 170 ahead of its middle, 20 to its right, 167 up.
+    const [hx, hy, hz] = feetOn(seat(B.hook, 170, -20, 167, 'brow'), reach('hookL', 1, 'punch', 'far', HOOK))
     put(B.hook - 6, 'windL', bx + 20, hy, hz * 0.5, 1, 'out', { feet: [[-34, 6], [-10, 0]], pitch: [0.7, 0.3] })
     force = 0.5
     strike(B.hook, 'hookL', hx, hy, hz, 1, 3, HOOK); lands(B.hook, 'punch', 1)
@@ -798,20 +815,48 @@ function make(): Key[] {
   }
 
   // ---- H, bars 70 and 71: the Breath. He breathes; one leap; he lands on his mark and turns to the hole.
+  // The track plays under them as recorded (the sound helper's join Z2c: track bars 77 and 78, 21 hard hits), and "the picture answers the hits" (the Builder,
+  // December 2). What of them is HIS, each on its frame: 70.1 his knees give; 70.2 the chest heaves; 70.2+ he drops into the crouch; 70.3 he is off; 70.4 the top
+  // of the leap, turned over; 71.1 he lands, dust at both shoes; 71.1e the knees at their lowest; 71.2 the rear shoe is set down wide; 71.2+ the fore shoe;
+  // 71.3 the fists come up; 71.3+ they shut; 71.4 he draws himself in over the hole; 71.4a he is off both feet for the stance of 79.1. The hits between are the
+  // wreck's, the boss's and the lens's. No place and no beat of the old layout has moved: 70.1, 70.3, 71.1 and 71.4 are where they were.
   {
     const [x0, y0] = here()
-    const leap = F('70.3'), land = F('71.1')
-    // Three slow breaths: the chest fills and the shoulders rise a little.
-    // They begin where the band stops, the end of bar 69, and go on through the silent beats, however many they are, until he gathers for the leap.
-    for (let f = SCORE.base + breathAt(), n = 0; f < leap - 20; f += 14, n++) put(f, 'spent', x0, y0, 0, 1, 'smooth', n % 2 ? { hip: [2, 28], puff: 0.5, lean: -0.1 } : { hip: [2, 26.5], puff: 0, lean: -0.2 })
-    put(leap - 6, 'crouch', x0, y0, 0, 1, 'smooth')
-    put(leap + 3, 'tuck', x0 + 14, y0 + 8, 40, 1, 'out', { lean: -0.5 })
-    put(Math.round((leap + land) / 2), 'tuck', (x0 + MARK.x) / 2, (y0 + MARK.y) / 2, 190, 1, 'line', {}, -1); unwind(1)
-    put(land - 6, 'kneeWind', MARK.x - 14, MARK.y - 6, 60, 1, 'line', { lean: -0.1 })
-    put(land, 'crouch', MARK.x, MARK.y, 0, 1, 'in')
-    put(land + 16, POSES.ready, MARK.x, MARK.y, 0, 1, 'smooth')
-    // 71.4: he stands over the hole, hands low, and looks down into it. He is not still: the chest goes on.
-    put(F('71.4'), POSES.ready, MARK.x, MARK.y, 0, 1, 'smooth', { hip: [1, POSES.ready.hip[1] - 1], lean: -0.1, puff: 0.3 })
+    const H = { sag: F('70.1'), heave: F('70.2'), crouch: F('70.2+'), leap: F('70.3'), top: F('70.4'), land: F('71.1'), low: F('71.1e'), rear: F('71.2'), fore: F('71.2+'), fists: F('71.3'), shut: F('71.3+'), over: F('71.4') }
+    // While there is no music (silent beats before bar 70, their number set from the take's marks): slow breaths where the band stopped, the end of bar 69.
+    for (let f = SCORE.base + breathAt(), n = 0; f < H.sag - 13; f += 14, n++) put(f, 'spent', x0, y0, 0, 1, 'smooth', n % 2 ? { hip: [2, 28], puff: 0.5, lean: -0.1 } : { hip: [2, 26.5], puff: 0, lean: -0.2 })
+    put(H.sag - 5, 'spent', x0, y0, 0, 1, 'smooth', { hip: [2, 28], puff: 0.4, lean: -0.1 })
+    put(H.sag, 'spent', x0, y0, 0, 1, 'in', { hip: [4, 21.5], lean: -0.36, puff: 0, stretch: 0.93 })
+    put(H.sag + 9, 'spent', x0, y0, 0, 1, 'out', { hip: [3, 24], lean: -0.28, puff: 0.1 })
+    put(H.heave - 7, 'spent', x0, y0, 0, 1, 'smooth', { hip: [3, 23.5], lean: -0.3, puff: 0 })
+    put(H.heave, 'spent', x0, y0, 0, 1, 'in', { hip: [1, 29], lean: -0.04, puff: 0.7, stretch: 1.02 })
+    put(H.crouch - 4, 'spent', x0, y0, 0, 1, 'out', { hip: [1, 28], lean: -0.08, puff: 0.5 })
+    put(H.crouch, 'crouch', x0, y0, 0, 1, 'in')
+    put(H.leap - 3, 'crouch', x0, y0, 0, 1, 'out', { hip: [-3, 14.5], stretch: 0.87, strain: 0.8 })
+    put(H.leap + 3, 'tuck', x0 + 14, y0 + 8, 40, 1, 'out', { lean: -0.5 })
+    // At the top he is open, not a ball: both shoes hang in view under him, one leg drawn up, the arms out for his balance (sheet Z-H 2: no shoe was in view).
+    put(H.top, 'tuck', (x0 + MARK.x) / 2, (y0 + MARK.y) / 2, 190, 1, 'line', { feet: [[-30, 2], [20, 12]], hands: [[-40, 50, 4], [38, 58, 12]], bend: [[-0.4, 0.6], [0.5, -0.5]] }, -1); unwind(1)
+    put(H.land - 6, 'kneeWind', MARK.x - 14, MARK.y - 6, 60, 1, 'line', { lean: -0.1 })
+    // He lands with a fist to each side of him, the fore one down by the floor (sheet Z-H 2: both fists lay stacked on one side).
+    put(H.land, 'crouch', MARK.x, MARK.y, 0, 1, 'in', { hands: [[-36, 30, 4], [34, 16, 12]] })
+    stomps.push(H.land)
+    put(H.low, 'crouch', MARK.x, MARK.y, 0, 1, 'out', { hip: [-2, 13], stretch: 0.86, lean: -0.34, hands: [[-38, 26, 4], [36, 9, 12]] })
+    const R = POSES.ready, up = R.hip[1]
+    // He turns to the hole in two steps, each shoe lifted and set down ON its hit; then the fists.
+    // He landed wide. He draws his feet in under him in two steps, each shoe lifted and set down ON its hit (so the stance of 79.1 is a widening again).
+    // No shoe slides: each stays where it landed until it is lifted, and is in the air for the whole of its way.
+    const L0: V2 = [MOVES.crouch.feet[0][0], 0], F0: V2 = [MOVES.crouch.feet[1][0], 0], L1: V2 = [R.feet[0][0], 0], F1: V2 = [R.feet[1][0], 0]
+    put(H.rear - 9, R, MARK.x, MARK.y, 0, 1, 'smooth', { feet: [L0, F0], hip: [-1, up - 2], lean: -0.06 })
+    put(H.rear - 4, R, MARK.x, MARK.y, 0, 1, 'line', { feet: [[(L0[0] + L1[0]) / 2, 5], F0], hip: [0, up - 1.6], lean: -0.05 })
+    put(H.rear, R, MARK.x, MARK.y, 0, 1, 'in', { feet: [L1, F0], hip: [0.5, up - 1.2], lean: -0.1 })
+    put(H.fore - 9, R, MARK.x, MARK.y, 0, 1, 'smooth', { feet: [L1, F0], hip: [0, up - 1] })
+    put(H.fore - 4, R, MARK.x, MARK.y, 0, 1, 'line', { feet: [L1, [(F0[0] + F1[0]) / 2, 5]], hip: [0, up - 0.6] })
+    put(H.fore, R, MARK.x, MARK.y, 0, 1, 'in', { feet: [L1, F1], hip: [0, up - 0.2], lean: -0.08 })
+    const SET: Partial<StandPose> = { feet: [L1, F1] }
+    put(H.fists, R, MARK.x, MARK.y, 0, 1, 'in', { ...SET, hip: [0, up], hands: [[-32, 36, 6], [27, 50, 10]], grip: [0.6, 0.6], lean: -0.06, puff: 0.3 })
+    put(H.shut, R, MARK.x, MARK.y, 0, 1, 'in', { ...SET, hip: [0, up - 2.5], hands: [[-29, 30, 6], [23, 46, 10]], grip: [1, 1], strain: 1, stretch: 0.96, lean: -0.12, tremble: 0.2 })
+    // 71.4: he stands over the hole, the fists low, and looks down into it. He is not still: the chest goes on.
+    put(H.over, R, MARK.x, MARK.y, 0, 1, 'smooth', { ...SET, hip: [1, up - 1], lean: -0.1, puff: 0.3, hands: [[-27, 28, 6], [24, 40, 9]], grip: [1, 1], strain: 0.6 })
   }
 
   // ---- The ten beats after the join (the Builder's ruling "(Z)"): the track goes on at bar 79. The stance, the breath in, the hold, the spark. ARMS is 81.3.
@@ -1070,17 +1115,18 @@ export interface FightFx {
   // `big`: a hammer blow: the flash is wide, the glove is dark on it, and it lives two frames, the second smaller and half as bright.
   // `out`: the flash is drawn this far (page px) from the contact, on his side of a plate that would hide it; the contact itself stays on the row.
   // `back`: how many px behind itself the flash is told, in place of the flash's own distance.
-  hits: { x: number; y: number; z: number; r: number; age: number; life: number; limb?: true; big?: true; out?: [number, number]; at?: [number, number, number]; front?: true; back?: number }[]
+  hits: { x: number; y: number; z: number; r: number; age: number; life: number; limb?: true; big?: true; out?: [number, number]; at?: [number, number, number]; front?: true; back?: number; along?: [number, number, number] }[]
   // Sparks thrown by his shoes while they plough the floor: each lies where it was shed (page px, px above the floor), `r` px in radius, `a` from 1 (new) to 0.
   // `dust`: a grey puff, not a spark: dark on the white floor, where a spark is not seen.
-  sparks: { x: number; y: number; z: number; r: number; a: number; dust?: true }[]
+  sparks: { x: number; y: number; z: number; r: number; a: number; dust?: true; pale?: true }[]
 }
 
 // A skid's sparks: one from each shoe on every frame of the skid; each lives `life` frames, lies where the shoe was when it was shed, climbs `rise` px (never
 // above his ankle: no bright thing above ankle height between the lens and him) and drifts `drift` px the way he slides. `r`: px, new and old.
 // On the same frames each shoe leaves a puff of dust, which swells from `puff[0]` to `puff[1]` px as it thins (`thick`: how dense a new one is).
 const SPARK = { life: 16, rise: 11, drift: 10, r: [6, 2], side: 6, along: 7, puff: [14, 40], thick: 0.85, dust: 28 } as const
-const STOMP = { life: 26, puffs: 4, throw: 30, puff: [10, 34] } as const
+// A stomp's dust is PALE (`pale`, see fx.ts): he stamps on scorched ground that glows, where the skid's dark puff was a smudge nobody read (seen on sheets Z-H 1 and 2).
+const STOMP = { life: 30, puffs: 5, throw: 62, puff: [13, 42] } as const
 // The pickup: the beat of the first spark between his palms, and its size in px at the pickup and at ARMS.
 const PICKUP = { at: '81.2', r: [2.5, 6] } as const
 // A number from 0 to 1 that is always the same for the same two whole numbers.
@@ -1160,7 +1206,7 @@ export function fightFxIn(film: number): FightFx {
       const star: V3 = [lead[0] + toe[0], lead[1], lead[2] + toe[1]]
       // The wide flash lives as long as the contact is held (the sheet critic on strip 1b: the glove outlined on every contact frame), smaller on each frame.
       const life = holds.get(b.frame) ?? 1, near = marks.find((m) => m.f === b.frame && m.kind !== 'parry')?.near
-      if (wide) hits.push({ x: at[0], y: at[1], z: at[2], r: HIT.wide + HIT.wideMore * b.force, age: film - b.frame, life, limb: true, big: true, at, ...(near === undefined ? {} : { back: near }) })
+      if (wide) hits.push({ x: at[0], y: at[1], z: at[2], r: HIT.wide + HIT.wideMore * b.force, age: film - b.frame, life, limb: true, big: true, at, ...(near === undefined ? {} : { back: near }), ...(wrist ? { along: d } : {}) })
       else hits.push({ x: star[0], y: star[1], z: star[2], r: kick ? HIT.shoe : HIT.fist, age: 0, life: 1, limb: true, front: true })
     }
   }
@@ -1191,7 +1237,7 @@ export function fightFxIn(film: number): FightFx {
       const v = page(p, p.feet[n][0], p.feet[n][1], 0)
       for (let i = 0; i < STOMP.puffs; i++) {
         const d = dice(g + i, n), e = dice(g + i + 0.5, n), way = i % 2 ? 1 : -1
-        sparks.push({ x: v[0] + way * (6 + STOMP.throw * (0.4 + 0.6 * d)) * out, y: v[1] + (e - 0.5) * 2 * SPARK.side, z: v[2] + 3 + (SPARK.rise - 3) * old * d, r: STOMP.puff[0] + (STOMP.puff[1] - STOMP.puff[0]) * out * (0.6 + 0.4 * e), a: SPARK.thick * (1 - old) * (0.6 + 0.4 * d), dust: true })
+        sparks.push({ x: v[0] + way * (6 + STOMP.throw * (0.4 + 0.6 * d)) * out, y: v[1] + (e - 0.5) * 2 * SPARK.side, z: v[2] + 3 + (SPARK.rise - 3) * old * d, r: STOMP.puff[0] + (STOMP.puff[1] - STOMP.puff[0]) * out * (0.6 + 0.4 * e), a: SPARK.thick * (1 - old) * (0.6 + 0.4 * d), dust: true, pale: true })
       }
     }
   }

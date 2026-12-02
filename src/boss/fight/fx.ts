@@ -12,6 +12,8 @@ const FX = {
   // The dust of a skid: as many puffs, warm grey, drawn as paint and not as light (it must be dark on the white floor).
   dust: [0.3, 0.27, 0.24] as [number, number, number],
   dusts: 56,
+  // A stomp's dust on scorched, glowing ground: pale and warm, still paint and not light.
+  pale: [0.62, 0.5, 0.38] as [number, number, number],
   // A ball: three cards from head to tail; the head's size in ball radii, the tail's share of it; the burst when it lands.
   head: 3.2, tail: 0.55, burst: 2.4,
   // A blast's flash: how many radii wide on the contact frame and how fast it dies (per frame); the ring: how far it has gone at each age, in radii, and how thin it is.
@@ -40,9 +42,14 @@ const VERT = /* glsl */ `
 uniform float uSize;
 uniform float uBack;
 uniform vec3 uOff;
+uniform vec3 uArm;
 varying vec2 vUv;
+varying float vTurn;
 void main() {
   vUv = position.xy * 2.0;
+  // The rays are turned so that the limb that lands lies between two of them as this lens sees it (the sheet critic on strip 1e: the flash behind arm and glove, never along the arm).
+  vec2 arm = (modelViewMatrix * vec4(uArm, 0.0)).xy;
+  vTurn = dot(arm, arm) > 1e-6 ? atan(arm.y, arm.x) + 0.3927 : 0.0;
   vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
   mv.xy += position.xy * uSize;
   gl_Position = projectionMatrix * mv;
@@ -61,6 +68,7 @@ uniform float uThin;
 uniform vec3 uGold;
 uniform vec3 uWhite;
 varying vec2 vUv;
+varying float vTurn;
 void main() {
   float r = length(vUv);
   if (r > 1.0) discard;
@@ -71,7 +79,7 @@ void main() {
     a = smoothstep(1.0, 0.25, r);
     c = mix(uGold, uWhite, core);
   } else if (uKind < 1.5) {
-    float ang = atan(vUv.y, vUv.x);
+    float ang = atan(vUv.y, vUv.x) - vTurn;
     float rays = pow(abs(cos(ang * 4.0)), 14.0);
     float heart = smoothstep(0.42, 0.0, r);
     a = max(heart, rays * smoothstep(1.0, 0.15, r)) ;
@@ -93,7 +101,7 @@ function card(kind: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMateria
     new THREE.PlaneGeometry(1, 1),
     new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, blending: kind === 3 ? THREE.NormalBlending : THREE.AdditiveBlending,
-      uniforms: { uSize: { value: 1 }, uBack: { value: kind === 0 ? 0 : FX.back }, uOff: { value: new THREE.Vector3() }, uKind: { value: kind }, uGain: { value: 1 }, uAt: { value: 0.5 }, uThin: { value: FX.thin }, uGold: { value: new THREE.Vector3(...FX.gold) }, uWhite: { value: new THREE.Vector3(...FX.white) } }
+      uniforms: { uSize: { value: 1 }, uBack: { value: kind === 0 ? 0 : FX.back }, uOff: { value: new THREE.Vector3() }, uArm: { value: new THREE.Vector3() }, uKind: { value: kind }, uGain: { value: 1 }, uAt: { value: 0.5 }, uThin: { value: FX.thin }, uGold: { value: new THREE.Vector3(...FX.gold) }, uWhite: { value: new THREE.Vector3(...FX.white) } }
     })
   )
   m.frustumCulled = false
@@ -139,7 +147,7 @@ export function makeFightFx(): FightFx {
       const fx = fightFxAt(frame)
       object.visible = fx.blasts.length + fx.hits.length + fx.sparks.length > 0
       fx.sparks.filter((k) => !k.dust).slice(-FX.sparks).forEach((k, n) => set(sparks[n]!, k.x, k.y, k.z, k.r * 2, FX.spark * k.a))
-      fx.sparks.filter((k) => k.dust).slice(-FX.dusts).forEach((k, n) => set(dusts[n]!, k.x, k.y, k.z, k.r * 2, k.a))
+      fx.sparks.filter((k) => k.dust).slice(-FX.dusts).forEach((k, n) => { (dusts[n]!.material.uniforms.uGold!.value as THREE.Vector3).set(...(k.pale ? FX.pale : FX.dust)); set(dusts[n]!, k.x, k.y, k.z, k.r * 2, k.a) })
       fx.blasts.slice(-FX.balls).forEach((b, n) => {
         const size = b.r * FX.head * (b.hit ? FX.burst : 1)
         for (let k = 0; k < 3; k++) {
@@ -153,6 +161,8 @@ export function makeFightFx(): FightFx {
         // A fist or a shoe: the star behind it on the contact frame, its own width, and nothing after.
         flashes[n]!.material.uniforms.uBack!.value = h.back !== undefined ? h.back : h.front ? -FX.front : h.at ? FX.far : h.out && h.big ? FX.far : h.big || h.out ? FX.near : FX.back
         const off = flashes[n]!.material.uniforms.uOff!.value as THREE.Vector3
+        const arm = flashes[n]!.material.uniforms.uArm!.value as THREE.Vector3
+        if (h.along) arm.set(h.along[0], -h.along[1], h.along[2]); else arm.set(0, 0, 0)
         if (h.at) off.set(h.at[0] - h.x - (h.out?.[0] ?? 0), -(h.at[1] - h.y - (h.out?.[1] ?? 0)), h.at[2] - h.z); else off.set(0, 0, 0)
         if (h.limb) { const k = h.big ? 1 - (FX.fade * h.age) / h.life : 1; set(flashes[n]!, h.x + (h.out?.[0] ?? 0), h.y + (h.out?.[1] ?? 0), h.z, h.r * 2 * k, FX.power * k); return }
         const flash = Math.max(0, 1 - h.age * FX.die)
