@@ -7,6 +7,7 @@ import { PAPER, PAPER_LINES, PAPER_TITLE, SLOT } from '../layout'
 import { TUG } from '../script'
 import { DRAWN, GRID, MARGIN, sheetAt, solveSheet, type Sheet, type SheetIn } from './paperSolve'
 import { INK, STOCK, stock } from './paperStock'
+import { M, machineCrest } from './machineShape'
 import { UNIT, crest, openOf, riseOf } from './shredderShape'
 
 const TITLE_KEY = 'copy:step1.resume.paperTitle'
@@ -132,13 +133,14 @@ const smooth = (t: number): number => {
 
 // What the sheet is asked to do this frame, read from the shape and from the mechanism it is fed to.
 export function sheetIn(s: Shape, ctx: RealContext): SheetIn {
-  const jaw = ctx.byId.get('shredder-jaw-1')
+  const machine = ctx.byId.get('shredder-machine')
+  const jaw = machine ?? ctx.byId.get('shredder-jaw-1')
   const rise = jaw ? riseOf(openOf(jaw)) : 0
-  const c = crest(rise)
+  const c = machine ? machineCrest(rise) : crest(rise)
   const q: SheetIn = {
     w: PAPER.w, l: PAPER.h, x: s.x, y: s.y, bw: s.w, bh: s.h, rot: s.rot ?? 0, z: s.z0,
     lift: 0, bite: 0, amount: 0, pull: 0, lx: s.x + s.w / 2, ly: s.y, rx: s.x + s.w / 2, ry: s.y, hz: s.z0 + 5, vx: 0, vy: 0, hands: 0,
-    cx: c.x, cy: c.y, cz: c.z, r: UNIT.r, rise, seed: STOCK.seed
+    cx: c.x, cy: c.y, cz: c.z, r: machine ? M.roller.r : UNIT.r, rise, seed: STOCK.seed
   }
   const v = s.v
   if (v && v.length >= 11) {
@@ -171,7 +173,7 @@ export function sheetIn(s: Shape, ctx: RealContext): SheetIn {
     q.ly = gy - sin * TUG.hands
     q.rx = gx + cos * TUG.hands
     q.ry = gy + sin * TUG.hands
-    q.amount = clamp(1 - (Math.hypot(gx - SLOT.cx, gy - c.y) + MARGIN * SIZE + WRAP_LEN) / PAPER.h, 0, 1)
+    q.amount = clamp(1 - (Math.hypot(gx - c.x, gy - c.y) + MARGIN * SIZE + WRAP_LEN) / PAPER.h, 0, 1)
   } else if (s.z0 > 30) {
     q.lift = 1
     q.lx = q.rx = s.x + s.w * 0.5

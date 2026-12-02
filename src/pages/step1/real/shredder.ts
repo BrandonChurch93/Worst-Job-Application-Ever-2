@@ -5,8 +5,10 @@ import { studio } from '../../../post/studio'
 import type { PartMaker, RealContext } from '../../../real/types'
 import { materials } from '../../../shell/materials'
 import type { Shape } from '../../../stage/types'
-import { PAPER, SLOT } from '../layout'
+import { FILM_SLOT, PAPER, SLOT } from '../layout'
 import { INK, stock } from './paperStock'
+import { dropMachine, makeMachine, poseMachine } from './machine'
+import { LOOK, M } from './machineShape'
 import { CASSETTE as C, GAP, HOOD, K, RAISE, TRAVEL, UNIT, chuteAngle, chuteOf, chuteReach, gapLeft, hoodUnder, housingY, openOf, panelsOf, riseOf, shutOf, smooth } from './shredderShape'
 
 const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
@@ -15,14 +17,14 @@ let steelMade: THREE.MeshPhysicalMaterial | null = null
 let shadeMade: THREE.MeshPhysicalMaterial | null = null
 
 // Hardened tool steel: darker and bluer than the housing's aluminium, ground rather than brushed.
-function steel(): THREE.MeshPhysicalMaterial {
+export function steel(): THREE.MeshPhysicalMaterial {
   steelMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xb9bdc4), roughness: 0.24, metalness: 1 }))
   return steelMade
 }
 
 // The cutters are ground tool steel: darker and duller than the polished shafts, so a row of them reads as one roller.
 let cutterMade: THREE.MeshPhysicalMaterial | null = null
-function cutterSteel(): THREE.MeshPhysicalMaterial {
+export function cutterSteel(): THREE.MeshPhysicalMaterial {
   cutterMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xa2a6ad), roughness: 0.32, metalness: 1 }))
   return cutterMade
 }
@@ -70,19 +72,19 @@ function brushing(): THREE.DataTexture {
 }
 
 // The housing's aluminium, brushed along its length: the shared metal's colour, with the light drawn out across the brushing.
-function brushed(): THREE.MeshPhysicalMaterial {
+export function brushed(): THREE.MeshPhysicalMaterial {
   brushedMade ??= studio(new THREE.MeshPhysicalMaterial({ color: materials().aluminium.color, roughness: 0.5, metalness: 1, roughnessMap: brushing(), anisotropy: 0.75, anisotropyRotation: 0 }))
   return brushedMade
 }
 
 // The inside of the cassette under the rollers: anodised dark, so the machine is lit from above and dark below.
-function shade(): THREE.MeshPhysicalMaterial {
+export function shade(): THREE.MeshPhysicalMaterial {
   shadeMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x1f1e1d), roughness: 0.6, metalness: 0, specularIntensity: 0.4 }))
   return shadeMade
 }
 
 // Joins plain triangle lists into one, so one material is one draw call.
-function merge(parts: THREE.BufferGeometry[], withUv = false): THREE.BufferGeometry {
+export function merge(parts: THREE.BufferGeometry[], withUv = false): THREE.BufferGeometry {
   const plain = parts.map((g) => (g.getIndex() ? g.toNonIndexed() : g))
   let count = 0
   for (const g of plain) count += g.getAttribute('position').count
@@ -106,7 +108,7 @@ function merge(parts: THREE.BufferGeometry[], withUv = false): THREE.BufferGeome
 }
 
 // A machined block: flat faces, and a chamfer round the top that catches one crisp line of light. Local x east, y north, z up.
-function block(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: number): THREE.BufferGeometry {
+export function block(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: number): THREE.BufferGeometry {
   const pos: number[] = []
   const uv: number[] = []
   const quad = (a: number[], b: number[], d: number[], e: number[]): void => {
@@ -135,7 +137,7 @@ function block(x0: number, x1: number, y0: number, y1: number, z0: number, z1: n
 
 // A strip of sheet metal along x with the given run across it: the outer face smooth, the cut ends flat.
 // Its thickness lies under the run, so the face that is seen is the one the light reaches first.
-function sheetMetal(x0: number, x1: number, run: [number, number][], thick: number): THREE.BufferGeometry {
+export function sheetMetal(x0: number, x1: number, run: [number, number][], thick: number): THREE.BufferGeometry {
   const n = run.length
   const ny = new Float32Array(n)
   const nz = new Float32Array(n)
@@ -215,7 +217,7 @@ function arcRun(cy: number, cz: number, r: number, from: number, to: number, lip
 }
 
 // A rod along x.
-function rod(x0: number, x1: number, r: number, segments: number): THREE.BufferGeometry {
+export function rod(x0: number, x1: number, r: number, segments: number): THREE.BufferGeometry {
   const g = new THREE.CylinderGeometry(r, r, x1 - x0, segments, 1, false)
   g.rotateZ(Math.PI / 2)
   g.translate((x0 + x1) / 2, 0, 0)
@@ -271,7 +273,7 @@ function rollerGeometry(): THREE.BufferGeometry {
 }
 
 // Four socket screws seen from above: a low head with a rolled edge, and the dark hexagon in it.
-function screws(at: [number, number][], z: number): { heads: THREE.BufferGeometry; sockets: THREE.BufferGeometry } {
+export function screws(at: [number, number][], z: number): { heads: THREE.BufferGeometry; sockets: THREE.BufferGeometry } {
   const heads: THREE.BufferGeometry[] = []
   const sockets: THREE.BufferGeometry[] = []
   for (const [x, y] of at) {
@@ -488,6 +490,8 @@ function makeStrips(): THREE.Group {
 }
 
 const isStrip = (s: Shape): boolean => s.id.startsWith('strip-')
+// Under the film machine's cover a strip lies on the chute: no higher than this over the page, and no further in than this from the cover's edge. A strip as long as the sheet curls this much as hard as a short one.
+const OUT = { under: 9.4, deep: 20, curl: 0.3 }
 
 // Where the hood's underside is over a point south of the cassette, so a strip still under it stays under it.
 const ceiling = (y: number): number => hoodUnder(y - SLOT.cy - UNIT.deep) - 0.4
@@ -497,6 +501,7 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
   o.position.set(0, 0, 0)
   o.rotation.set(0, 0, 0)
   const list = ctx.list.filter(isStrip).slice(0, MAX)
+  const film = ctx.byId.has('shredder-machine')
   const was = list.map((s) => `${s.id}:${s.x.toFixed(2)}:${s.y.toFixed(2)}:${s.h.toFixed(2)}:${s.z0.toFixed(2)}:${(s.rot ?? 0).toFixed(3)}:${s.tone}:${s.v ? s.v.map((n) => n.toFixed(3)).join('/') : ''}`).join(';')
   if (was === rig.was) return
   rig.was = was
@@ -509,7 +514,11 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
   const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, c: THREE.Color): void => {
     let py = y
     let pz = z
-    if (Math.abs(x - SLOT.cx) < UNIT.half) {
+    if (film) {
+      const edge = FILM_SLOT.cy - M.cover.south
+      if (py < edge + 2 && pz > OUT.under) pz = OUT.under
+      if (py < edge - OUT.deep) py = edge - OUT.deep
+    } else if (Math.abs(x - SLOT.cx) < UNIT.half) {
       const top = ceiling(py)
       if (pz > top) pz = Math.max(0.5, top)
       if (py < SLOT.cy + UNIT.deep + GAP.deep * 0.5) py = SLOT.cy + UNIT.deep + GAP.deep * 0.5
@@ -537,7 +546,8 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
     const wy = Math.sin(rot)
     const cx = s.x + s.w / 2
     const cy = s.y + s.h / 2
-    const curl = (0.016 + 0.034 * hash01(n, 1, seed)) * (hash01(n, 2, seed) < 0.25 ? -0.5 : 1)
+    const long = film && !ink ? OUT.curl : 1
+    const curl = (0.016 + 0.034 * hash01(n, 1, seed)) * (hash01(n, 2, seed) < 0.25 ? -0.5 : 1) * long
     const twist = (hash01(n, 3, seed) - 0.5) * 2.6
     const off = hash01(n, 4, seed) * 8
     const sway = len * (0.02 + 0.05 * hash01(n, 5, seed))
@@ -546,7 +556,7 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
     const sag = curl < 0 ? (1 - Math.cos(curl * len * 0.5)) / -curl : 0
     // A strip leaves the hood at the hood's height and its free end comes to rest on the page, so its shadow meets it there.
     const high = Math.max(0, s.z0 - 1.2)
-    const turn = (TIP.least + TIP.more * hash01(n, 8, seed)) * Math.min(1, len / TIP.full)
+    const turn = (TIP.least + TIP.more * hash01(n, 8, seed)) * Math.min(1, len / TIP.full) * long
     const from = TIP.from + TIP.vary * hash01(n, 9, seed)
     const ds = len / SEG
     let da = 0
@@ -680,15 +690,17 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
 export const shredder: PartMaker = {
   key(s, ctx) {
     if (s.id === 'shredder-jaw-1') return 'cassette'
+    if (s.id === 'shredder-machine') return `machine-${LOOK}`
     if (s.id === 'shredder-jaw-0') return ''
     if (isStrip(s)) return ctx.list.find(isStrip) === s ? 'strips' : ''
     return null
   },
   make(s) {
-    return isStrip(s) ? makeStrips() : makeCassette()
+    return isStrip(s) ? makeStrips() : s.id === 'shredder-machine' ? makeMachine() : makeCassette()
   },
   pose(o, s, ctx) {
     if (o.userData.strips) poseStrips(o, ctx)
+    else if (o.userData.machine) poseMachine(o, s, ctx)
     else if (o.userData.rig) poseCassette(o, s, ctx)
   },
   drop(o) {
@@ -696,5 +708,6 @@ export const shredder: PartMaker = {
     if (strips) strips.geometry.dispose()
     const rig = o.userData.rig as Cassette | undefined
     if (rig) for (const g of rig.geometries) g.dispose()
+    dropMachine(o)
   }
 }
