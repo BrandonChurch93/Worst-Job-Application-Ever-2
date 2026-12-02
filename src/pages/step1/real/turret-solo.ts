@@ -3,14 +3,14 @@ import { hash01 } from '../../../core/random'
 import type { RealContext } from '../../../real/types'
 import { fx, GLOW, overlay } from './turret-fx'
 import { SOLO, soloBare } from '../solo'
-import { DECK } from '../keyboard'
+import { DECK, seats } from '../keyboard'
 
 // What the film's one-field step 1 (change note 012, items 6 and 10) adds to a turret: a shot with a long flash, smoke at the muzzle and a rocked body, and the turret blown up: a burst, a ball of fire, sparks, a thrown barrel, a charred and tilted dome, and smoke that stays.
 // The red of a gun's light, in linear light
 const SIGHT_RED: [number, number, number] = [0.9, 0.012, 0.008]
 const SIGHT_CORE: [number, number, number] = [1, 0.62, 0.5]
 
-export const SHOT = { flash: 0.05, size: [170, 210] as [number, number], power: 2.5, smoke: 3, smokeFrom: 0.045, smokeSeconds: 0.3, smokeDark: 0.8, lobe: [3, 14] as [number, number], thin: 0.85, wane: 0.5, tip: [0.36, 0.05, 0.008] as [number, number, number], end: [0.085, 0.085, 0.095] as [number, number, number], drift: 3, rise: 10, grow: [18, 78] as [number, number], rock: 0.085, light: 1.9, reach: 380,
+export const SHOT = { flash: 0.05, size: [170, 210] as [number, number], power: 2.5, smoke: 3, smokeFrom: 0.045, smokeSeconds: 0.3, smokeDark: 0.8, lobe: [3, 14] as [number, number], thin: 0.85, wane: 0.5, tip: [0.36, 0.05, 0.008] as [number, number, number], end: [0.085, 0.085, 0.095] as [number, number, number], drift: 3, rise: 10, grow: [18, 78] as [number, number], wordBy: 0.4, rock: 0.085, light: 1.9, reach: 380,
   // The flash at the muzzle is no star with rays (the critic and the Builder, December 2, 8:00 AM MT): a short blunt body of fire along the barrel, its root at the muzzle, tongues of unlike length, another of the three bodies on each of its frames.
   // It is painted, not added as light, so that it is no whiter than a burst where it lies over a key's word. `px` is its longest tongue on each of its film frames, `wide` its width as a share of that, `strong` how solid it is on each, `heart` and `heartWide` the px along and across of its hot middle at the muzzle on each (on the third an ember), `heartTone` the tint that keeps that middle yellow and `tone` the one that lifts the tongues from orange toward yellow, so that they are seen on the orange of Enter.
   body: { px: [150, 84, 34] as [number, number, number], wide: 0.8, strong: [1, 0.92, 0.6] as [number, number, number], from: 2, heart: [112, 58, 18] as [number, number, number], heartWide: [58, 36, 14] as [number, number, number], heartTone: [1, 0.86, 0.5] as [number, number, number], tone: [1.3, 1.25, 1] as [number, number, number] } }
@@ -86,6 +86,10 @@ export interface SoloData {
   owned: (THREE.BufferGeometry | THREE.Material)[]
   spark: THREE.Color
 }
+
+// Whether a round thing `r` px in radius at a place of the page lies on the word of M, Enter or Backspace (the box of the cap's letters).
+const WORDS = ['m', 'enter', 'backspace']
+const onWord = (x: number, y: number, r: number): boolean => seats.some((k) => WORDS.includes(k.name) && Math.abs(x - k.cx) < (k.w < 100 ? 12 : k.w / 2 - 12) + r && Math.abs(y - k.cy) < 13 + r)
 
 // Smooth noise in two directions, made of the film's own hash: no chance in it.
 const noise2 = (x: number, y: number, salt: number): number => {
@@ -205,7 +209,8 @@ export function addSolo(root: THREE.Group, barrel: THREE.Group, muzzleX: number,
     return m
   }
   // (the line and the dot are tested against what stands over the caps: where they meet the arrow they are cut, and no red lies on him)
-  const sight = [red({ depthTest: true }, 40), red({ depthTest: true }, 39)]
+  // (three pieces of it at most, each a core and a halo: the line has a gap under a letter it cannot pass by)
+  const sight = [0, 1, 2].flatMap(() => [red({ depthTest: true }, 40), red({ depthTest: true }, 39)])
   // The dot: a small pale hot core, a soft red round it, and a wide faint red that reddens the cap it lies on (none of them a hard disc)
   const spot = [red({ alphaMap: f.halo, color: new THREE.Color(...SIGHT_CORE), depthTest: true }, 42), red({ alphaMap: f.halo, depthTest: true }, 41), red({ alphaMap: f.halo, depthTest: true }, 40)]
   const lamp = red({}, 43, round)
@@ -328,7 +333,7 @@ export interface SoloParts {
 }
 
 // `a` is the angle the turret aims on the page, `since` the seconds since its last shot, `back` the px its barrel stands back, `dead` the seconds since it was blown up (under 0: it stands), `top` the height of the dome over the deck, `cap` the height of a keycap over the deck, `muzzle` where its muzzle is from its own centre and deck.
-export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: number; y: number; z: number }, a: number, since: number, back: number, dead: number, up: number, top: number, cap: number, muzzle: { x: number; y: number; z: number }, shots: number, kick: number, reach = 0, lit = 0, beam = 0): void {
+export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: number; y: number; z: number }, a: number, since: number, back: number, dead: number, up: number, top: number, cap: number, muzzle: { x: number; y: number; z: number }, shots: number, kick: number, reach = 0, lit = 0, beam = 0, clear: number = SOLO.sight.clear, gaps: number[] = []): void {
   const alive = dead < 0
   // The red light: the lamp on the head; the dot `reach` px from the turret's middle along the barrel's line, at the height of the caps; and, in the blinks before a shot, the line to it
   const G = SOLO.sight
@@ -338,7 +343,8 @@ export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: n
   e.lamp.visible = shown
   if (shown) {
     e.lamp.position.set(G.lamp.x, G.lamp.y, 3)
-    e.lamp.scale.set(G.lamp.size, G.lamp.size, 1)
+    // (the gun's own lamp grows with each blink of its line: the line is read as its light)
+    e.lamp.scale.set(G.lamp.size * (1 + G.lamp.flare * beam), G.lamp.size * (1 + G.lamp.flare * beam), 1)
     fade(e.lamp, G.strong * Math.min(1, lit))
   }
   ;[G.core, G.dot, G.glow].forEach((size, i) => {
@@ -348,14 +354,25 @@ export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: n
     m.scale.set(size * (i === 2 ? 1 : 0.7 + 0.3 * lit), size * (i === 2 ? 1 : 0.7 + 0.3 * lit), 1)
     fade(m, G.strong * (i === 2 ? G.faint : 1) * Math.min(1, lit))
   })
-  const from = Math.max(e.muzzleX + 4, G.clear)
+  // (`clear`: the px from the gun's middle at which the line starts, the muzzle at the soonest; `gaps`: the px at which it is broken under a letter and goes on, two gaps at most)
+  const from = Math.max(e.muzzleX + 4, clear)
   const to = reach - G.dot / 2
-  ;[G.wide, G.halo].forEach((wide, i) => {
-    const m = e.sight[i]!
-    m.visible = shown && beam > 0.02 && to > from + 8
-    m.position.set((from + to) / 2, 0, z)
-    m.scale.set(Math.max(1, to - from), wide, 1)
-    fade(m, G.strong * (i ? G.faint : 1) * beam)
+  const pieces: [number, number][] = []
+  let on = from
+  for (let n = 0; n + 1 < gaps.length; n += 2) {
+    const g0 = gaps[n]!, g1 = gaps[n + 1]!
+    if (g1 <= g0 || g1 <= on) continue
+    if (g0 > on + 4) pieces.push([on, Math.min(g0, to)])
+    on = Math.max(on, g1)
+  }
+  if (to > on + 4) pieces.push([on, to])
+  e.sight.forEach((m, n) => {
+    const piece = pieces[n >> 1]
+    m.visible = shown && beam > 0.02 && piece !== undefined && piece[1] > piece[0]
+    if (!m.visible || !piece) return
+    m.position.set((piece[0] + piece[1]) / 2, 0, z)
+    m.scale.set(Math.max(1, piece[1] - piece[0]), n & 1 ? G.halo : G.wide, 1)
+    fade(m, G.strong * (n & 1 ? G.faint : 1) * beam)
   })
   const ca = Math.cos(a)
   const sa = Math.sin(a)
@@ -404,6 +421,11 @@ export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: n
     const out = back + 6 + SHOT.drift * grown + Math.cos(way) * apart
     const side = Math.sin(way) * apart
     const size = (SHOT.grow[0] + (SHOT.grow[1] - SHOT.grow[0]) * grown) * [1, 0.72, 0.86][i % 3]! * (0.9 + 0.2 * h(33))
+    // No smoke on the word of M, Enter or Backspace (Builder, December 2): a lobe that lies on one of those words now, or would when full grown, is not drawn at all, so none comes and goes
+    const far = back + 6 + SHOT.drift + Math.cos(way) * SHOT.lobe[1] * (0.6 + 0.4 * h(32))
+    const farSide = Math.sin(way) * SHOT.lobe[1] * (0.6 + 0.4 * h(32))
+    const full = SHOT.grow[1] * [1, 0.72, 0.86][i % 3]! * (0.9 + 0.2 * h(33))
+    if (onWord(at.x + muzzle.x + ca * out - sa * side, at.y + muzzle.y + sa * out + ca * side, size * SHOT.wordBy) || onWord(at.x + muzzle.x + ca * far - sa * farSide, at.y + muzzle.y + sa * far + ca * farSide, full * SHOT.wordBy)) { puff.visible = false; return }
     puff.position.set(muzzle.x + ca * out - sa * side, -(muzzle.y + sa * out + ca * side) + SHOT.rise * t, muzzle.z + 8 + SHOT.rise * t)
     puff.scale.set(size, size, 1)
     puff.rotation.z = h(34) * Math.PI * 2 + t * (h(35) - 0.5) * 2
@@ -633,7 +655,7 @@ export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: n
 export const FIREBALL = {
   long: 1.15, back: 2.3, taper: 0.7, core: 0.3, rim: [0.07, 0.34] as [number, number], gap: 0.45,
   white: [1, 0.96, 0.8] as [number, number, number], yellow: [1, 0.72, 0.16] as [number, number, number], orange: [1, 0.34, 0.03] as [number, number, number], red: [0.46, 0.045, 0.008] as [number, number, number],
-  tail: 150, tailShare: 0.6, tailShort: 30, inner: 0.52,
+  tail: 150, tailShare: 0.6, tailShort: 30, inner: 0.52, alive: 0,
   skinTone: [1.25, 0.25, 0] as [number, number, number],
   warm: 880, fall: 0.13, cool: [0.03, 0.26, 0.72] as [number, number, number],
   draw: 0.25,
@@ -963,7 +985,7 @@ export function poseBurstWarm(w: BurstWarm, x: number, y: number, z: number, age
 }
 
 // `x`, `y`, `z` are the middle of the head in the bolt's own space (x along its flight), `r` its half width, `gone` the px it has flown from the muzzle, `born` its growth out of the muzzle (0 to 1), `age` its seconds, `speed` its px a second.
-export function poseHeavyBolt(h: HeavyBolt, head: THREE.Mesh, sparks: THREE.InstancedMesh, x: number, y: number, z: number, r: number, gone: number, born: number, age: number, seed: number, speed: number): void {
+export function poseHeavyBolt(h: HeavyBolt, head: THREE.Mesh, sparks: THREE.InstancedMesh, x: number, y: number, z: number, r: number, gone: number, born: number, age: number, seed: number, speed: number, capBehind = Infinity): void {
   const F = FIREBALL
   // It leaves the muzzle short, nearly a ball, and is drawn out behind over `draw` seconds: its front stays where the blast's front was
   const drawn = (F.long + 1 + (F.back - 1) * smooth(age / F.draw)) / (F.long + F.back)
@@ -972,11 +994,15 @@ export function poseHeavyBolt(h: HeavyBolt, head: THREE.Mesh, sparks: THREE.Inst
   r *= drawn
   head.position.x = x
   // The tail never reaches back to the muzzle: it is a share of the way flown, so the flash at the muzzle and the fire of the blast are two things
-  const long = Math.max(F.tailShort * born * smooth(age / F.draw), Math.min(F.tail, gone * F.tailShare))
+  // (on the cap of M, Enter or Backspace, `capBehind` px behind the head, the tail is no longer than the drop itself: the critic, December 2, 9:34 AM MT)
+  // (the drop is a little alive: its tail's length and its core's width change by about a fifth from one film frame to the next, the one up as the other goes down; the critic, December 2, 10:07 AM MT)
+  const beat = Math.round(age * 60)
+  const live = (salt: number, sign: number): number => 1 + sign * (beat % 2 ? F.alive : -F.alive) + F.alive * 0.6 * (hash01(beat, seed, salt) - 0.5)
+  const long = Math.min(Math.max(F.tailShort * born * smooth(age / F.draw), Math.min(F.tail, gone * F.tailShare)) * live(47, 1), Math.max(0, capBehind - r * F.back * 0.7) + 2 * r)
   h.tail.position.set(x - r * F.back * 0.7, y, z)
   h.tail.scale.set(long, r * 0.5, r * 0.5)
   h.inner.position.set(x - r * F.back * 0.7, y, z + 1)
-  h.inner.scale.set(long * F.inner, r * 0.28, r * 0.28)
+  h.inner.scale.set(long * F.inner, r * 0.28 * live(48, -1), r * 0.28 * live(48, -1))
   h.warm.position.set(x - r * 0.3, y, z - 6)
   h.warm.scale.set(F.warm * (0.4 + 0.6 * born), F.warm * (0.4 + 0.6 * born), 1)
   sparks.count = F.sparks

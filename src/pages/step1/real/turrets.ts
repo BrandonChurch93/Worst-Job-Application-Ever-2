@@ -9,9 +9,9 @@ import { BRUSH, kit, lit, turn } from './keyboard-kit'
 import { EMIT, fx, GLOW, overlay } from './turret-fx'
 import { addBurstWarm, addHeavyBolt, BODY, BURST, burstStep, capHeat, firePicture, type FireKind, addSolo, dropSolo, FIREBALL, poseBurstWarm, poseHeavyBolt, poseSolo, SHOT, shortOfNote, type BurstWarm, type HeavyBolt, type SoloData } from './turret-solo'
 import { SOLO } from '../solo'
-import { seats } from '../keyboard'
+import { legendKey, seats } from '../keyboard'
 import { materials } from '../../../shell/materials'
-import { BLAST } from '../turrets'
+import { BLAST, LETTERS, letterHalf } from '../turrets'
 
 const heights = config.scale.heights
 
@@ -338,7 +338,7 @@ function poseTurret(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   })
   if (solo) {
     const cap = heights.keycap - heights.keyboardDeck
-    poseSolo(d, d.solo, ctx, { x: cx, y: cy, z: s.z0 }, a, since, v[5]!, dead, up, d.rise.position.z, cap, { x: Math.cos(a) * flat, y: Math.sin(a) * flat, z: d.rise.position.z + TURRET_LOOK.axis + tip * Math.sin(lift) }, Math.round(v[7] ?? 0), HEAVY.kick, v[11] ?? 0, v[12] ?? 0, v[13] ?? 0)
+    poseSolo(d, d.solo, ctx, { x: cx, y: cy, z: s.z0 }, a, since, v[5]!, dead, up, d.rise.position.z, cap, { x: Math.cos(a) * flat, y: Math.sin(a) * flat, z: d.rise.position.z + TURRET_LOOK.axis + tip * Math.sin(lift) }, Math.round(v[7] ?? 0), HEAVY.kick, v[11] ?? 0, v[12] ?? 0, v[13] ?? 0, v[14] ?? 0, [v[15] ?? 0, v[16] ?? 0, v[17] ?? 0, v[18] ?? 0])
   }
 }
 
@@ -463,7 +463,9 @@ function poseBolt(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     d.skin.position.set(TURRET.bolt / 2 - 8 - r * 0.9 * (drawn * 2 - 1), side * lob, 9 + lob * 0.5)
     d.skin.scale.set(r * HEAVY_LOOK.skin * 1.7 * drawn, r * HEAVY_LOOK.skin, 1)
     d.skinMaterial.color.setRGB(FIREBALL.skinTone[0] * flicker * born, FIREBALL.skinTone[1] * flicker * born, FIREBALL.skinTone[2] * flicker * born)
-    poseHeavyBolt(d.heavy!, d.head, d.sparks, TURRET.bolt / 2 - 8, side * lob, 10 + lob * 0.5, r, flown, born, age, seed, BLAST.boltSpeed)
+    // (how far behind the head the cap of M, Enter or Backspace begins, along the blast's own line: 0 while the head is over it)
+    const hx = s.x + s.w / 2 + Math.cos(a) * (TURRET.bolt / 2 - 9) + side * Math.sin(a) * lob, hy = s.y + s.h / 2 + Math.sin(a) * (TURRET.bolt / 2 - 9) - side * Math.cos(a) * lob
+    poseHeavyBolt(d.heavy!, d.head, d.sparks, TURRET.bolt / 2 - 8, side * lob, 10 + lob * 0.5, r, flown, born, age, seed, BLAST.boltSpeed, capBehind(hx, hy, a + Math.PI))
   }
   d.sparks.visible = fat
   const L = heavy ? HEAVY_LOOK : BLAST_LOOK
@@ -502,16 +504,38 @@ interface ScorchData {
   hot: THREE.Mesh
   hotMaterial: THREE.MeshBasicMaterial
   cap?: [number, number, number, number] | null
+  // (the mark lies on the cap of a digit: its thin strokes need a lighter burn under them; the share of the burn that is drawn there, 0 on any other key)
+  digit?: number
   splash?: { flames: THREE.Mesh[]; drops: THREE.Mesh[]; fire: THREE.MeshBasicMaterial; dropFire: THREE.MeshBasicMaterial; char: THREE.Mesh; charMaterial: THREE.MeshBasicMaterial; core: THREE.Mesh; coreMaterial: THREE.MeshBasicMaterial; glow: THREE.Mesh; glowMaterial: THREE.MeshBasicMaterial; bodies: THREE.Mesh[]; bodyFire: THREE.MeshBasicMaterial[]; side: THREE.Mesh; sideMaterial: THREE.MeshBasicMaterial }
 }
 
 // The caps no spark of a burst may land on or cross: M, Enter and Backspace, each grown by `SPARED.by` px (Builder, December 2, 6:53 AM MT). `sparedAt`: how far a spark thrown from a place of the page along `a` (radians, the page's y down) may fly before it meets one of them.
 // (and the page's small line above the board, `note`, grown by `noteBy` px: nothing lies over that line; Builder, December 2, 8:00 AM MT)
-export const SPARED = { keys: ['m', 'enter', 'backspace'], by: 8, short: 6, note: 'keyboard-note', noteBy: 12 }
+// (`near`: the keys that touch one of the three; no spark lies on their caps either, the caps as they are, not grown; the critic, December 2, 9:16 AM MT)
+export const SPARED = { keys: ['m', 'enter', 'backspace'], by: 8, short: 6, note: 'keyboard-note', noteBy: 12, near: ['0', 'i', 'o', 'p', 'j', 'k', 'l', 'n', 'shiftRight', 'space'] }
+// Whether a place of the page lies on a key's letter or word (the box of `LETTERS`, grown by half a spark's length)
+export const onLetter = (x: number, y: number): boolean => seats.some((k) => legendKey(k.name) !== null && Math.abs(x - k.cx) < letterHalf(k) + LETTERS.by + 5 && Math.abs(y - k.cy) < LETTERS.tall + LETTERS.by + 3)
+// How far from a place of the page, along `a`, the cap of M, Enter or Backspace begins (0 on it; Infinity when the line misses all three)
+export const capBehind = (x: number, y: number, a: number): number => {
+  const ux = Math.cos(a), uy = Math.sin(a)
+  let least = Infinity
+  for (const k of seats) {
+    if (!SPARED.keys.includes(k.name)) continue
+    let t0 = 0, t1 = Infinity
+    for (const [p, u, lo, hi] of [[x, ux, k.x, k.x + k.w], [y, uy, k.y, k.y + k.h]] as const) {
+      if (Math.abs(u) < 1e-9) { if (p < lo || p > hi) { t0 = Infinity; break } continue }
+      const a0 = (lo - p) / u, a1 = (hi - p) / u
+      t0 = Math.max(t0, Math.min(a0, a1)); t1 = Math.min(t1, Math.max(a0, a1))
+    }
+    if (t0 <= t1) least = Math.min(least, t0)
+  }
+  return least
+}
 export const sparedAt = (x: number, y: number, a: number, note?: { x: number; y: number; w: number; h: number }): number => {
   const ux = Math.cos(a), uy = Math.sin(a)
   let least = Infinity
   const boxes = seats.filter((k) => SPARED.keys.includes(k.name)).map((k) => [k.x - SPARED.by, k.x + k.w + SPARED.by, k.y - SPARED.by, k.y + k.h + SPARED.by])
+  for (const k of seats) if (SPARED.near.includes(k.name)) boxes.push([k.x, k.x + k.w, k.y, k.y + k.h])
   if (note) boxes.push([note.x - SPARED.noteBy, note.x + note.w + SPARED.noteBy, note.y - SPARED.noteBy, note.y + note.h + SPARED.noteBy])
   for (const [x0, x1, y0, y1] of boxes as [number, number, number, number][]) {
     // (the ray against the box, by slabs)
@@ -528,7 +552,7 @@ export const sparedAt = (x: number, y: number, a: number, note?: { x: number; y:
 }
 export const SCORCH = { size: 54, smoke: 3, smokeSeconds: 1.5, hotSeconds: 0.4, hotSize: 46, emberSize: 15, shoulder: 9, core: 13, legend: 30, word: 52, bar: 400, wide: 112, sparks: 6, sparkSeconds: 0.24, fall: 900, ember: 0.35, snap: 36, flareSeconds: 0.1, ride: 16, strikeSeconds: 1.5, strikeMark: 0.72, quick: 0.04, thrownZ: 46,
   // The film's one-field step 1: a heavy blast's landing. Its mark is `heavyMark` times as wide, its burst `burst` px across growing by `burstGrow` over `burstSeconds`, with `heavySparks` sparks thrown `heavyOut` px a second and smoke for `heavySmoke` seconds
-  heavyMark: 2.1, dropMark: 0.6, dropFire: 40, dropSparks: 3, dropSparkSeconds: 0.067, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 8, sparkFrom: [16, 26] as [number, number], sparkFan: 0.8, sparkSlant: 0.45, heavyOut: [380, 900] as [number, number], heavySparkSeconds: 0.13, heavySmoke: 0.5, fire: 96, heart: [92, 84, 60] as [number, number, number], heartStrong: [1, 0.92, 0.62] as [number, number, number], heavyDark: 0.86, heavyGlow: 0.2, white: [1.5, 1.4, 1.1] as [number, number, number], yellow: [2.6, 1.5, 0.45] as [number, number, number], orange: [2.6, 1.2, 0.3] as [number, number, number], red: [0.5, 0.06, 0] as [number, number, number] }
+  heavyMark: 2.1, dropMark: 0.6, dropFire: 40, dropSparks: 3, dropSparkSeconds: 0.067, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 8, sparkFrom: [16, 26] as [number, number], sparkFan: 0.8, sparkSlant: 0.45, heavyOut: [380, 900] as [number, number], heavySparkSeconds: 0.13, heavySmoke: 0.5, fire: 96, heart: [92, 84, 60] as [number, number, number], heartStrong: [1, 0.92, 0.62] as [number, number, number], heavyDark: 0.86, digitDark: 0.74, sevenDark: 0.6, heavyGlow: 0.2, white: [1.5, 1.4, 1.1] as [number, number, number], yellow: [2.6, 1.5, 0.45] as [number, number, number], orange: [2.6, 1.2, 0.3] as [number, number, number], red: [0.5, 0.06, 0] as [number, number, number] }
 
 function makeScorch(s: Shape): THREE.Object3D {
   const f = fx()
@@ -612,6 +636,8 @@ function layScorch(d: ScorchData, s: Shape, ctx: RealContext, top: number): void
   }
   d.at = [ox, oy]
   d.cap = cap ? [cap.x + cap.w / 2 - cx, -(cap.y + cap.h / 2 - cy), cap.w, cap.h] : null
+  // (the 7 has the thinnest bar of them: its burn is lighter still; the critic, December 2, 9:45 AM MT)
+  d.digit = cap === null || !/^key-\d$/.test(cap.id) ? 0 : cap.id === 'key-7' ? SCORCH.sevenDark : SCORCH.digitDark
   d.mark.position.z = 1.25 + (cap ? cap.z1 : top) - s.z0
   d.mark.visible = x1 > x0 && y1 > y0
   if (!d.mark.visible) return
@@ -636,7 +662,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const drop = strike ? (s.v?.[2] ?? 0) : 0
   layScorch(d, s, ctx, s.z0 - drop)
   if (strike) d.at = [0, 0]
-  d.material.opacity = smooth((strike ? SCORCH.strikeSeconds - age : left * TURRET.scorchSeconds) / TURRET.scorchFade) * ((s.v?.length ?? 0) > 8 ? SOLO.hit.char.mark : (s.v?.[4] ?? 0) > 0 ? SCORCH.heavyDark : 1)
+  d.material.opacity = smooth((strike ? SCORCH.strikeSeconds - age : left * TURRET.scorchSeconds) / TURRET.scorchFade) * ((s.v?.length ?? 0) > 8 ? SOLO.hit.char.mark : (s.v?.[4] ?? 0) > 0 ? SCORCH.heavyDark * (d.digit || 1) : 1)
   const quick = strike && (s.v?.[3] ?? 0) > 0
   const ember = Math.exp(-age / (quick ? SCORCH.quick : SCORCH.ember))
   const heavy = (s.v?.[4] ?? 0) > 0
@@ -813,7 +839,8 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
       // (none lands on or crosses the cap of M, Enter or Backspace: a spark that would is out before it gets there)
       const gone = start + out * fly
       const shut = gone + 16 > sparedAt(s.x + s.w / 2 + d.at[0] + by[0], s.y + s.h / 2 - d.at[1] - by[1], -a, ctx.byId.get(SPARED.note)) - SPARED.short
-      const h2 = shut ? 0 : half
+      // (nor does one lie on a key's letter: on a frame on which its middle would, it is not drawn; the critic, December 2, 9:16 AM MT)
+      const h2 = shut || onLetter(s.x + s.w / 2 + d.at[0] + by[0] + Math.cos(a) * gone, s.y + s.h / 2 - d.at[1] - by[1] - Math.sin(a) * gone) ? 0 : half
       q4.setFromEuler(e3.set(0, 0, a, 'ZYX'))
       d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + by[0] + Math.cos(a) * gone, d.at[1] + by[1] + Math.sin(a) * gone, 2.5), q4, w3.set(h2, h2 > 0 ? 1.3 + 0.9 * hash01(i, d.seed, 39) : 0, h2 > 0 ? 1 : 0)))
       continue
@@ -840,7 +867,9 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     const thick = long > 0 ? (heavy ? (small ? 1.1 : 1.5) : 0.6) : 0
     q4.setFromEuler(e3.set(0, -Math.atan2(up - SCORCH.fall * t, out), turned + slant, 'ZYX'))
     const gone = Math.min(from + out * t, stop)
-    d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + by[0] + Math.cos(turned) * gone, d.at[1] + by[1] + Math.sin(turned) * gone, Math.max(0, z)), q4, w3.set(from + out * t > stop ? 0 : long, thick, thick)))
+    // (no spark of a burst lies on a key's letter: on a frame on which its middle would, it is not drawn; the critic, December 2, 7:59 and 8:47 AM MT. The hit's own sparks have the same rule above)
+    const lettered = own && !hit && onLetter(s.x + s.w / 2 + d.at[0] + by[0] + Math.cos(turned) * gone, s.y + s.h / 2 - d.at[1] - by[1] - Math.sin(turned) * gone)
+    d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + by[0] + Math.cos(turned) * gone, d.at[1] + by[1] + Math.sin(turned) * gone, Math.max(0, z)), q4, w3.set(from + out * t > stop || lettered ? 0 : long, thick, thick)))
   }
   if (d.sparks.visible) d.sparks.instanceMatrix.needsUpdate = true
   d.material.color.setRGB(1 + 0.9 * (heavy ? 0 : ember), 1 + 0.25 * (heavy ? 0 : ember), 1)
