@@ -156,8 +156,48 @@ export function coversFace(px: number, py: number, z: number, half: number, fram
   }
   return false
 }
+// ---- The two boxes of the walk: the words "Click to submit" and the Submit button ----
+// (The Builder, 3:26 AM MT, December 2, on the fight helper's new round two, MEASURED there and printed again by me on both trees: "your rule that nothing lies where the arrow rests
+// pushes the cracks of the slam's two foot holes away from every rest, and the new round two rests him three times near the west hole: carry those cracks about 190 px north-east,
+// to page x 787 to 948, y 187 to 306; rubble of the same hole lands at (795,360), 67 px west of the words' box. What your rule pushes must not come to lie in the picture of the
+// two boxes on the walk." And 3:42 AM MT: "The ground round the words is laid as he saw it on cb4be3a6, not swept cleaner: he likes how much the ground is destroyed.")
+// words: the arena helper's box round the words, page px (its wordsBox()); button: the wiring helper's box of the button on the walk (x 566 to 752, y 344 to 418 at 960), laid
+// back through the walk's lens onto the page. margin: how far round either the ground is laid as on the join, page px.
+// sure: within this of either box the ground is the join's to the point (a test holds it); between `sure` and `margin` it is the join's too, except that a glowing crack still
+// breaks off where the arrow rests now (the west hole's hot crack runs 120 px from his new rest at (739,417) there, the least a glowing one keeps).
+export const BOXES = { words: [840, 320, 1080, 400], button: [866, 615, 1054, 690], margin: 40, sure: 24 } as const
+export const offBoxes = (px: number, py: number): number => Math.min(...[BOXES.words, BOXES.button].map((b) => Math.hypot(Math.max(0, b[0] - px, px - b[2]), Math.max(0, b[1] - py, py - b[3]))))
+// Does a thing of this half size at (px, py) lie in the picture of either box?
+export const inBoxes = (px: number, py: number, half = 0, margin: number = BOXES.margin): boolean => offBoxes(px, py) < margin + half
+// Where the arrow rested near the boxes on join cb4be3a6, the film Brandon saw (MEASURED there by arrowHalts(), 3:55 AM MT, December 2; frames written from the cue they follow):
+// the five rests of stage two east of the words. The other rests of that join lie 200 px or more from either box and bend nothing in them; the place of the finish and the words'
+// own places are the same in every film.
+export const joinRests = (): Halt[] => [
+  { x: 1322.3518518518517, y: 455.2083333333333, gap: 80, from: CUE.GALLOP + 57, to: CUE.GALLOP + 80 },
+  { x: 1270.2222222222222, y: 410, gap: 80, from: CUE.VOLLEY - 4, to: CUE.VOLLEY + 16 },
+  { x: 1196, y: 367, gap: 80, from: CUE.VOLLEY + 32, to: CUE.VOLLEY + 46 },
+  { x: 1174.5, y: 374, gap: 80, from: CUE.VOLLEY + 75, to: CUE.VOLLEY + 98 },
+  { x: 1226.0703125, y: 374, gap: 60, from: CUE.FALL + 9, to: CUE.FALL + 39 },
+]
+// The rests that shaped the ground in the boxes on that join: those five, the finish and the words.
+export const asJoin = (): Halt[] => [...joinRests(), finishPlace(), ...wordPlaces()]
+// Is the film's own path still that join's by the boxes (each of the five within 2 px)? Then nothing below changes anything: the one rule runs as it always did.
+let same: boolean | null = null
+export function restsAsJoin(): boolean {
+  if (asRests) return joinRests().every((j) => asRests!.some((a) => Math.hypot(a.x - j.x, a.y - j.y) < 2 && a.gap === j.gap))
+  if (same === null) same = joinRests().every((j) => arrowHalts().some((a) => Math.hypot(a.x - j.x, a.y - j.y) < 2 && a.gap === j.gap))
+  return same
+}
+// The rests that count at a place: the film's own; and inside the picture of the boxes the join's as well, so what was kept clear or left lying there on the join is so still.
+export function restsAt(px: number, py: number, half = 0): readonly Halt[] {
+  return !restsAsJoin() && inBoxes(px, py, half) ? [...arrowHalts(), ...joinRests()] : arrowHalts()
+}
+// (For a test: the plan under another film's rests.)
+let asRests: readonly Halt[] | null = null
+export function withRests<T>(list: readonly Halt[], run: () => T): T { const was = asRests; asRests = list; try { return run() } finally { asRests = was } }
 let halts: Halt[] | null = null
 export function arrowHalts(): readonly Halt[] {
+  if (asRests) return asRests
   if (halts) return halts
   halts = []
   let open: Halt | null = null, last: { x: number; y: number } | null = null
@@ -180,7 +220,7 @@ export function arrowHalts(): readonly Halt[] {
 
 // Is a thing of this half size at (px, py), there from the frame `born` on (to `gone`), within the gap of a resting arrow?
 export function nearArrow(px: number, py: number, born: number, half = 0, gone = Infinity): boolean {
-  for (const a of arrowHalts()) if (a.to >= born && a.from <= gone && Math.hypot(px - a.x, py - a.y) < a.gap + half) return true
+  for (const a of restsAt(px, py, half)) if (a.to >= born && a.from <= gone && Math.hypot(px - a.x, py - a.y) < a.gap + half) return true
   return false
 }
 // Does the arrow, resting or passing, come within `within` px of (px, py) at any film frame from `born` on? (His place on the floor, as the film's path gives it.)
@@ -195,9 +235,27 @@ export function arrowPasses(px: number, py: number, born: number, within: number
 }
 // The same place moved straight out of every such gap.
 export function offArrow(px: number, py: number, born: number, half = 0): { x: number; y: number } {
+  const now = arrowHalts()
+  const n = pushOff(now, px, py, born, half)
+  if (restsAsJoin()) return n
+  // By the two boxes (see BOXES): where the join's rests left it in their picture, it lies there still; and the film's own rests push nothing into that picture that did not lie
+  // there on the join: it stays where the join had it if the arrow does not rest there now, or goes to the nearest free place outside.
+  const under = (qx: number, qy: number): boolean => now.some((a) => a.to >= born && Math.hypot(qx - a.x, qy - a.y) < a.gap + half)
+  const j = pushOff(asJoin(), px, py, born, half)
+  if (!under(j.x, j.y) && (inBoxes(j.x, j.y, half) || inBoxes(n.x, n.y, half))) return j
+  if (!inBoxes(n.x, n.y, half)) return n
+  for (let r = 6; r <= 360; r += 6) for (let k = 0; k < 24; k++) {
+    const qx = px + r * Math.cos((k / 24) * 6.283185), qy = py + r * Math.sin((k / 24) * 6.283185)
+    if (qx < 12 || qx > PAGE.w - 12 || qy < 12 || qy > PAGE.h - 12 || under(qx, qy) || inBoxes(qx, qy, half)) continue
+    return { x: qx, y: qy }
+  }
+  return n
+}
+// A place moved straight out of every gap of a list of rests.
+export function pushOff(list: readonly Halt[], px: number, py: number, born: number, half = 0): { x: number; y: number } {
   let x = px, y = py
   for (let pass = 0; pass < 3; pass++) {
-    for (const a of arrowHalts()) {
+    for (const a of list) {
       if (a.to < born) continue
       const d = Math.hypot(x - a.x, y - a.y), need = a.gap + half + 2
       if (d >= need) continue
@@ -213,7 +271,7 @@ export function offArrow(px: number, py: number, born: number, half = 0): { x: n
     }
   }
   // Two resting places close together leave no way straight out of both: then the nearest free place round where it was.
-  const inGap = (qx: number, qy: number): boolean => arrowHalts().some((a) => a.to >= born && Math.hypot(qx - a.x, qy - a.y) < a.gap + half)
+  const inGap = (qx: number, qy: number): boolean => list.some((a) => a.to >= born && Math.hypot(qx - a.x, qy - a.y) < a.gap + half)
   if (inGap(x, y)) {
     search: for (let r = 6; r <= 240; r += 6) {
       for (let k = 0; k < 24; k++) {
