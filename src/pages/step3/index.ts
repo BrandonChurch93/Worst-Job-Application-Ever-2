@@ -1,4 +1,4 @@
-import { config, stepHz } from '../../config'
+import { config, filmUncut, stepHz } from '../../config'
 import type { LayoutNode } from '../../copy'
 import { HANDOFF, restPose, type Acting, type CursorPose } from '../../cursor/body'
 import { sealedFit } from '../../cursor/fit'
@@ -45,8 +45,8 @@ export const prepare = (): Promise<void> => {
   return startPhysics()
 }
 
-const beats = config.film.beats.filter((b) => b.unit === 'pinball')
-const seconds = config.film.units.find((u) => u.id === 'pinball')!.seconds
+const beats = filmUncut.beats.filter((b) => b.unit === 'pinball')
+const seconds = filmUncut.units.find((u) => u.id === 'pinball')!.seconds
 const live = config.live.pinball
 const dt = 1 / stepHz
 const beatAt = (id: string): { from: number; to: number } => beats.find((b) => b.id === `pinball.${id}`)!
