@@ -35,7 +35,7 @@ export const QUAKE = {
   echoReach: 104,
   echoRocks: 14,
   echoAt: [[115, 112], [183, 140], [240, 185], [165, 190], [270, 86], [222, 80]] as const,
-  echoFilm: [[105, 130], [195, 150], [240, 170], [210, 210], [225, 90], [345, 130]] as const,
+  echoFilm: [[355, 160], [115, 130], [55, 210], [30, 110], [310, 170], [330, 130]] as const,
   echoDrift: 8,
   echoDrop: 1.25,
   echoBand: 24,

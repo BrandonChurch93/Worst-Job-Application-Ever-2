@@ -128,11 +128,14 @@ describe('the ground under the charge', () => {
     expect(pieces().filter((r) => pieceClear(r, film)).length).toBe(6)
   })
 
-  it('where the film stands the figure up, at 292, 389 by the left pillar and pane, the film has its own six places and all six are clear; the live six leave one', () => {
-    const stand = now({ echo: true, k: 1, beat: -1, x: 292.4, y: 389.1, boss: { x: 960, y: 650 } })
+  it('where the film stands the figure up, its feet at 310, 481 by the left pillar and pane, the film has its own six places and all six are clear; none lies between the lens in the south and him, and none on the bowl round his feet', () => {
+    const stand = now({ echo: true, k: 1, beat: -1, x: 309.7, y: 480.8, boss: { x: 960, y: 548 } })
     expect(QUAKE.echoFilm.length).toBe(QUAKE.echoAt.length)
     expect(piecesFilm().filter((r) => pieceClear(r, stand)).length).toBe(6)
-    expect(pieces().filter((r) => pieceClear(r, stand)).length).toBe(1)
+    for (const [deg, far] of QUAKE.echoFilm) {
+      expect(deg > 160 && deg < 300).toBe(false)
+      expect(far).toBeGreaterThanOrEqual(110)
+    }
     piecesFilm().forEach((r, i) => expect(r.size).toEqual(pieces()[i]!.size))
   })
 

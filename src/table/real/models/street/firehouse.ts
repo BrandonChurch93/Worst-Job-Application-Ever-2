@@ -42,6 +42,8 @@ export const MOUTH = { h: 103, round: 16, jamb: 10, head: 10, reveal: 7 }
 // The door hangs in the head of the mouth: at rest its foot shows under the stone, on a held ball it is gone.
 export const DOOR = { h: 24, depth: 8.5, travel: 114 }
 
+// Where the firehouse's flat roof lies, in pixels of the model: the deck `under` below the building's top, the walls `wall` in from the site and the right wall `right` in, the felt `felt` in from the walls.
+export const FIREHOUSE_DECK = { under: 20, wall: 3, right: 0.6, felt: 7 }
 // The floor of the engine bay: a deep oxide red.
 const BAY: RGB = [0.085, 0.017, 0.015]
 const STONE = rgb(0x959da5)
@@ -49,12 +51,12 @@ const STONE = rgb(0x959da5)
 export function firehouse(b: Buckets, z: Zone, ctx: RealContext): Firehouse {
   const S: Site = site(z, 'street.firehouse')
   const g = b.paint
-  const x0 = S.x0 + 3
-  const x1 = S.x1 - 0.6
-  const yf = S.yf + 3
-  const yb = S.yb - 3
+  const x0 = S.x0 + FIREHOUSE_DECK.wall
+  const x1 = S.x1 - FIREHOUSE_DECK.right
+  const yf = S.yf + FIREHOUSE_DECK.wall
+  const yb = S.yb - FIREHOUSE_DECK.wall
   const top = S.h
-  const deck = top - 20
+  const deck = top - FIREHOUSE_DECK.under
   const span = S.m.bay ?? [S.m.box[0] + S.m.box[2] * 0.46, S.m.box[0] + S.m.box[2] * 0.98, 0.55]
   const bl = localBalls(z, span[0], S.m.box[1])[0] - x0
   const br = localBalls(z, span[1], S.m.box[1])[0] - x0
@@ -197,7 +199,7 @@ export function firehouse(b: Buckets, z: Zone, ctx: RealContext): Firehouse {
     bay.place(0, x0, yf, 0, 0)
   }
 
-  roofDeck(g, x0 + 7, x1 - 7, yf + 7, yb - 7, deck)
+  roofDeck(g, x0 + FIREHOUSE_DECK.felt, x1 - FIREHOUSE_DECK.felt, yf + FIREHOUSE_DECK.felt, yb - FIREHOUSE_DECK.felt, deck)
   parapet(g, x0, x1, yf, yb, deck, top, 8, STONE, TONE.cap, KIND.stucco)
   roofWorks(b, x0, x1, yf, yb, deck, top, 8, TONE.deck, 0)
 

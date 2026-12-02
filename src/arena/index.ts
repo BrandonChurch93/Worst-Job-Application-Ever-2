@@ -143,7 +143,7 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
     guns.list.forEach((g, i) => poseGun(g, view.corners[i]!, t, light))
     poseBar(bar.bar, view)
     const faded = o.fade?.() ?? null
-    filmWounds.pose(view, o.upright?.() ?? 0, light)
+    filmWounds.pose(view, o.upright?.() ?? 0, light, faded)
     wreck.pose(view, light, faded)
     finish.pose(view, light, o.beam)
     if (filmFrameNow() !== null && root.parent) {

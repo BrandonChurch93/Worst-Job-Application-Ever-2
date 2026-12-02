@@ -1,5 +1,5 @@
 import { hash01 } from '../../core/random'
-import { SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
+import { FILM_BREAKS, SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
 import type { BossView } from '../view'
 import { FALLEN } from '../plan'
 import { CUE, SAID, SCENE, cueEnd, filmFrameNow } from './cues'
@@ -109,7 +109,7 @@ export function fallAt(frame: number): { legs: number[]; pitch: number; roll: nu
 }
 
 export const PLACE2 = [[8868, 960, 548], [8930, 882, 545], [9000, 829, 544], [CUE.FALL, 829, 544]] as const
-export const TURNS = { from: -3.1, rate: 0.06, ease: 0.25, near: 120, soft: 80, guns: 1.2, holds: [[8944, 8992, null], [9165, 9306, 0], [9458, CUE.FALL, -0.45]] as readonly (readonly [number, number, number | null])[] } as const
+export const TURNS = { from: -3.1, rate: 0.06, ease: 0.25, near: 120, soft: 80, guns: 1.2, lead: 3, fire: 2, holds: [[8944, 8992, null], [9165, 9306, 0], [9386, 9420, null], [9458, CUE.FALL, -0.45]] as readonly (readonly [number, number, number | null])[] } as const
 const spotAt = (frame: number): { x: number; y: number } => {
   let i = 0
   while (i < PLACE2.length - 2 && frame >= PLACE2[i + 1]![0]) i++
@@ -124,26 +124,40 @@ const himFrom = (frame: number): { angle: number; far: number } | null => {
   const at = spotAt(frame)
   return { angle: Math.atan2(him[1] - at.y, him[0] - at.x), far: Math.hypot(him[0] - at.x, him[1] - at.y) }
 }
+export function beamAims(): { frame: number; angle: number }[] {
+  const rows = FILM_BREAKS.filter((b) => b.cue === 'BEAMS3'), out: { frame: number; angle: number }[] = []
+  for (const frame of [...new Set(rows.map((b) => b.frame))]) {
+    const at = spotAt(frame), here = rows.filter((b) => b.frame === frame)
+    const to = here.find((b) => b.thing === 'gun') ?? here[0]!
+    out.push({ frame, angle: Math.atan2(to.y - at.y, to.x - at.x) })
+  }
+  return out
+}
 let turned: number[] | null = null
 function turns(): number[] {
   if (turned) return turned
   const T = TURNS, n = CUE.FALL - CUE.ROUND2
+  const holds: [number, number, number | null][] = [...T.holds.map((k): [number, number, number | null] => [k[0], k[1], k[2]]), ...beamAims().map((a): [number, number, number | null] => [a.frame - T.lead, a.frame + T.fire, a.angle])].sort((a, b) => a[0] - b[0] || (a[2] === null ? 1 : -1))
   const h: number[] = [T.from]
   for (let i = 1; i <= n; i++) {
     const f = CUE.ROUND2 + i, was = h[i - 1]!
-    const hold = T.holds.find((k) => f >= k[0] && f <= k[1])
+    const hold = holds.find((k) => f >= k[0] && f <= k[1])
     if (hold) { h.push(hold[2] === null ? was : nearest(hold[2], was)); continue }
     const him = himFrom(f)
     if (!him || him.far < T.near) { h.push(was); continue }
     h.push(was + Math.max(-T.rate, Math.min(T.rate, (nearest(him.angle, was) - was) * T.ease)))
   }
-  for (const hold of T.holds) {
+  for (const hold of holds) {
     if (hold[2] === null) continue
-    for (let i = hold[0] - CUE.ROUND2 - 1; i > 0; i--) {
+    const to = hold[0] - CUE.ROUND2
+    let held = 0
+    for (const k of holds) if (k[1] < hold[0]) held = Math.max(held, k[1] - CUE.ROUND2)
+    for (let i = to - 1; i > held; i--) {
       const next = h[i + 1]!, now = Math.max(next - T.rate, Math.min(next + T.rate, h[i]!))
       if (now === h[i]) break
       h[i] = now
     }
+    if (Math.abs(h[held + 1]! - h[held]!) > T.rate + 1e-9) for (let i = held + 1; i < to; i++) h[i] = h[held]! + ((h[to]! - h[held]!) * (i - held)) / (to - held)
   }
   turned = h
   return h
@@ -177,21 +191,86 @@ export function bossGaitAt(frame: number): { walked: number; vx: number; vy: num
 }
 export const pinnedAt = (frame: number | null): frame is number => frame !== null && frame >= CUE.ROUND2
 
-export const STATE = { flicker: { every: 3, low: 0.5, share: 0.2, dip: 0.12 }, gutter: { every: 2, low: 0.1, share: [0.35, 0.8], sag: 0.5, puff: [0.3, 0.75], cough: 0.3 } } as const
-export function stateAt(frame: number): { lit: number; sputter: number } {
-  if (frame < CUE.HIT3 || frame >= CUE.DOWN) return { lit: 1, sputter: 0 }
+export const STATE = {
+  flicker: { every: 3, low: 0.5, share: 0.2, dip: 0.12 },
+  gutter: { window: 14, low: [0.1, 0.03], share: [0.55, 1], out: [4, 10], lead: 3, dips: [0.35, 0.8, 0.2], strike: 1.25, sag: 0.5, puff: [0.3, 0.75], cough: 2, eye: 0.8, jerk: 0.35 },
+  dead: { lead: 10, stutter: 4, keep: 0.3, low: 0.04, warm: 0.02, glow: 0.7, wake: 40, droop: 0.22, sag: 16, eye: [0.25, 0.9, 0.15, 0] as readonly number[], strikes: [[14, 4, 0.5], [31, 3, 0.28]] as readonly (readonly [number, number, number])[] }
+} as const
+export interface Lamps { lit: number; sputter: number; eye: number; sag: number }
+export const WAVE = { on: false as boolean, from: CUE.FALL - 32, step: 5, groups: 5, beats: [0.2, 1.3, 0.1, 0.8, 0.05, 0.45, 0.05] as readonly number[], dead: 0.03, eye: [0.6, 1.3, 0.3, 1, 0.2, 0.8, 0.1, 0] as readonly number[] } as const
+export interface Lines { body: number; lines: number[] }
+export function linesAt(frame: number): Lines {
+  const W = WAVE
+  const whole = Array.from({ length: W.groups }, () => 1)
+  if (frame < W.from || frame >= CUE.FALL) return { body: stateAt(frame).lit, lines: whole }
+  return { body: 1 - STATE.gutter.sag, lines: whole.map((_, i) => { const n = frame - W.from - i * W.step; return n < 0 ? 1 : n < W.beats.length ? W.beats[n]! : W.dead }) }
+}
+export function stateAt(frame: number): Lamps {
+  const G = STATE.gutter, D = STATE.dead
+  if (frame < CUE.HIT3) return { lit: 1, sputter: 0, eye: 1, sag: 0 }
+  if (frame >= CUE.DOWN) return { lit: 1, sputter: 0, eye: 0, sag: 0 }
   if (frame < CUE.VOLLEY) {
     const F = STATE.flicker
     const worse = (frame - CUE.HIT3) / (CUE.VOLLEY - CUE.HIT3)
     const out = hash01(Math.floor(frame / F.every), 2, 99) < F.share * (0.5 + worse)
-    return { lit: (1 - F.dip * worse) * (out ? F.low : 1), sputter: 0 }
+    return { lit: (1 - F.dip * worse) * (out ? F.low : 1), sputter: 0, eye: 1, sag: 0 }
   }
-  const G = STATE.gutter
-  const k = Math.min(1, (frame - CUE.VOLLEY) / (CUE.FALL - CUE.VOLLEY))
-  const beat = Math.floor(frame / G.every)
-  const out = hash01(beat, 3, 99) < G.share[0] + (G.share[1] - G.share[0]) * k
-  const cough = hash01(Math.floor(frame / 5), 4, 99) < G.cough
-  return { lit: (1 - G.sag * k) * (out ? G.low : 1), sputter: cough ? G.puff[0] + (G.puff[1] - G.puff[0]) * hash01(beat, 5, 99) : 0 }
+  if (frame >= CUE.FALL) {
+    const strike = D.strikes.find((k) => frame >= CUE.FALL + k[0] && frame < CUE.FALL + k[0] + k[1])
+    return { lit: strike ? ((frame - CUE.FALL - strike[0]) % 2 === 0 ? strike[2] : strike[2] * 0.4) : D.low, sputter: strike && frame === CUE.FALL + strike[0] ? G.puff[1] : 0, eye: 0, sag: D.sag }
+  }
+  const last = CUE.FALL - D.lead
+  if (frame >= last) {
+    const n = frame - last, u = n / D.lead, left = CUE.FALL - frame
+    const eyes = WAVE.on ? WAVE.eye : D.eye
+    const lit = n < D.stutter && n % 2 === 0 ? (1 - G.sag) * (1 - (1 - D.keep) * u) : D.low
+    return { lit, sputter: 0, eye: left <= eyes.length ? eyes[eyes.length - left]! : G.eye, sag: D.sag * ease((n + 1) / D.lead) }
+  }
+  const k = (frame - CUE.VOLLEY) / (last - CUE.VOLLEY), sag = 1 - G.sag * k
+  const w = Math.floor((frame - CUE.VOLLEY) / G.window), at = frame - CUE.VOLLEY - w * G.window
+  const on = (lit: number, sputter = 0, drop = 0): Lamps => ({ lit, sputter, eye: 1 - (1 - G.eye) * k, sag: D.sag * drop })
+  if (hash01(w, 3, 99) >= G.share[0] + (G.share[1] - G.share[0]) * k) return on(sag)
+  const long = Math.round(G.out[0] + (G.out[1] - G.out[0]) * k * (0.6 + 0.4 * hash01(w, 6, 99)))
+  const from = G.lead + Math.floor(hash01(w, 7, 99) * (G.window - G.lead - long - G.cough + 1))
+  if (at < from - G.lead) return on(sag)
+  const drop = Math.min(1, (at - from + G.lead + 1) / (G.lead + 1))
+  if (at < from) return on(sag * G.dips[at - from + G.lead]!, 0, drop)
+  if (at < from + long) return on(G.low[0] + (G.low[1] - G.low[0]) * k, 0, drop)
+  if (at < from + long + G.cough) return on(sag * (at === from + long ? G.strike : 1), G.puff[0] + (G.puff[1] - G.puff[0]) * hash01(w, 5, 99), at === from + long ? -G.jerk : 0)
+  return on(sag)
+}
+export const LAST_SPARK = CUE.FALL - 1
+
+export const SWIPE = { leg: 0, from: CUE.GALLOP - 80, wound: CUE.GALLOP - 70, cut: [CUE.GALLOP - 66, CUE.GALLOP - 63], past: CUE.GALLOP - 59, down: CUE.GALLOP - 48, knee: -1.1, back: [1068, 418, 215], a: [1100, 478, 150], b: [1090, 548, 150], after: [1088, 512, 120], south: 556 } as const
+export function swipeAt(frame: number): { k: number; at: [number, number, number] } | null {
+  const W = SWIPE
+  if (frame <= W.from || frame >= W.down) return null
+  const mix = (p: readonly number[], q: readonly number[], t: number): [number, number, number] => [p[0]! + (q[0]! - p[0]!) * t, p[1]! + (q[1]! - p[1]!) * t, p[2]! + (q[2]! - p[2]!) * t]
+  if (frame <= W.wound) return { k: ease((frame - W.from) / (W.wound - W.from)), at: [W.back[0], W.back[1], W.back[2]] }
+  if (frame < W.cut[0]) { const t = (frame - W.wound) / (W.cut[0] - W.wound); return { k: 1, at: mix(W.back, W.a, t * t) } }
+  if (frame <= W.cut[1]) return { k: 1, at: mix(W.a, W.b, (frame - W.cut[0]) / (W.cut[1] - W.cut[0])) }
+  if (frame < W.past) { const t = (frame - W.cut[1]) / (W.past - W.cut[1]); return { k: 1, at: mix(W.b, W.after, 1 - (1 - t) * (1 - t)) } }
+  return { k: 1 - ease((frame - W.past) / (W.down - W.past)), at: [W.after[0], W.after[1], W.after[2]] }
+}
+
+export const STAB = { leg: 0, from: CUE.SPEAR - 4, wound: CUE.SPEAR + 8, falls: CUE.SPEAR + 14, lands: CUE.SPEAR + 16, held: CUE.SPEAR + 20, dragged: CUE.SPEAR + 30, down: CUE.SPEAR + 48, knee: 0.68, back: [687, 579, 433], point: [600, 558, 0], to: [642, 632, 0], stake: 80, deep: 14 } as const
+export function stabAt(frame: number): { k: number; at: [number, number, number]; out: number } | null {
+  const W = STAB, z = -W.deep
+  if (frame <= W.from || frame >= W.down) return null
+  if (frame <= W.wound) { const k = ease((frame - W.from) / (W.wound - W.from)); return { k, at: [W.back[0], W.back[1], W.back[2]], out: k } }
+  if (frame <= W.falls) return { k: 1, at: [W.back[0], W.back[1], W.back[2]], out: 1 }
+  if (frame < W.lands) { const t = (frame - W.falls) / (W.lands - W.falls); return { k: 1, at: [W.back[0] + (W.point[0] - W.back[0]) * t, W.back[1] + (W.point[1] - W.back[1]) * t, W.back[2] + (z - W.back[2]) * t], out: 1 } }
+  if (frame <= W.held) return { k: 1, at: [W.point[0], W.point[1], z], out: 1 }
+  if (frame <= W.dragged) { const t = ease((frame - W.held) / (W.dragged - W.held)); return { k: 1, at: [W.point[0] + (W.to[0] - W.point[0]) * t, W.point[1] + (W.to[1] - W.point[1]) * t, z], out: 1 } }
+  const t = (frame - W.dragged) / (W.down - W.dragged), k = 1 - ease(t)
+  return { k, at: [W.to[0], W.to[1], z + W.back[2] * Math.sin(Math.PI * Math.min(1, t * 2)) * 0.5], out: k }
+}
+
+export function legActAt(frame: number, leg: number): { k: number; at: [number, number, number]; knee: number; out: number } | null {
+  const stab = leg === STAB.leg ? stabAt(frame) : null
+  if (stab) return { ...stab, knee: STAB.knee }
+  const swipe = leg === SWIPE.leg ? swipeAt(frame) : null
+  return swipe ? { ...swipe, knee: SWIPE.knee, out: 0 } : null
 }
 
 const ramp = (frame: number, from: number, to: number, off: number): number => (frame < from || frame > off ? 0 : Math.min(1, (frame - from) / (to - from)))

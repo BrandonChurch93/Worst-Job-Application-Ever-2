@@ -4,7 +4,7 @@ import { KEEP, nearKeep } from '../src/arena/clear'
 import { ARENA, PAGE, PANES, SLABS } from '../src/arena/layout'
 import { slabAt } from '../src/arena/lava/slabs'
 import { CUT, GLASS, faceAt, halfAt, landed, paneCuts, pillarCuts, stumpRubble } from '../src/arena/wounds/cuts'
-import { ARROW, BURST, FINISH, SIGHT, arrowHalts, blownOut, finishPlace, inSight, nearArrow } from '../src/arena/wounds/arrow'
+import { ARROW, BURST, FINISH, SIGHT, arrowHalts, blownOut, finishPlace, wordPlaces, inSight, nearArrow } from '../src/arena/wounds/arrow'
 import { finishShot, marksOf } from '../src/boss/finish/camera'
 import { ROWS, filmLens } from '../src/boss/film/shots'
 import { WOUND_LIGHT, woundLights } from '../src/arena/wounds/lights'
@@ -67,6 +67,36 @@ describe('the wounds of the boss arena in the film', () => {
       expect(cracksOf(o).length).toBe(0)
       expect(rubbleOf(o, 0).length).toBeGreaterThanOrEqual(WOUND.rubble.chips[0])
     }
+  })
+
+  it('keeps a strafing gun\'s pit beside a place the arrow rests at or passes as small as it was: the arrow is never in the mouth of a grown pit, nor within WOUND.pit.pass px of its middle', () => {
+    const pits = HOLES.filter((o) => o.kind === 'pit')
+    let close = 0, grown = 0
+    for (const o of pits) {
+      const px = o.x + PAGE.w / 2, py = PAGE.h / 2 - o.y
+      const b = FILM_BREAKS.find((q) => q.id === o.id)!
+      // (the arrow's own places on the floor, frame by frame, read here from the film's path and not from the wounds' helper)
+      let least = Infinity, inside = 0
+      for (let f = o.born; f <= SCENE.last; f++) {
+        const a = arrowAt(f)
+        if (!a) continue
+        least = Math.min(least, Math.hypot(a.x - px, a.y - py))
+        if (inMouth(o, a.x - PAGE.w / 2, PAGE.h / 2 - a.y)) inside++
+      }
+      if (nearArrow(px, py, o.born, WOUND.pit.off) || least < WOUND.pit.pass) {
+        close++
+        expect(o.close, `pit ${o.id}`).toBe(true)
+        expect(o.r, `pit ${o.id}`).toBeCloseTo(b.r * WOUND.pit.near, 6)
+      } else {
+        grown++
+        expect(inside, `pit ${o.id}`).toBe(0)
+        expect(o.close, `pit ${o.id}`).toBeUndefined()
+        expect(o.r, `pit ${o.id}`).toBeCloseTo(b.r * WOUND.pit.grow, 6)
+      }
+    }
+    expect(close).toBeGreaterThan(0)
+    expect(grown).toBeGreaterThan(close)
+    expect(WOUND.pit.near).toBeLessThan(WOUND.pit.grow)
   })
 
   it('lifts pieces of floor at the rim of every blown hole, outside its mouth', () => {
@@ -228,7 +258,9 @@ describe('the wounds of the boss arena in the film', () => {
     expect(woundLights(null)).toEqual([])
     expect(woundLights(CUE.STRAFE - 1)).toEqual([])
     const lum = (l: { r: number; g: number; b: number }): number => 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
-    for (const f of [CUE.STRAFE + 40, CUE.SWEEP + 50, SLAM_AT.frame + 2, CUE.HIT3 + 4, CUE.STAGE2 + 60, CUE.BEAMS3 + 80, SCENE.last]) {
+    // (The Builder, 3:46 PM MT: the wounds add no orange from the frame the video stands on, the one before the walk: no light of theirs from there to the end.)
+    for (const f of [CUE.WALK - 1, CUE.WALK + 36, CUE.PRESS, SCENE.last]) expect(woundLights(f)).toEqual([])
+    for (const f of [CUE.STRAFE + 40, CUE.SWEEP + 50, SLAM_AT.frame + 2, CUE.HIT3 + 4, CUE.STAGE2 + 60, CUE.BEAMS3 + 80, CUE.FIRE + 30]) {
       const l = woundLights(f)
       expect(l.length).toBeGreaterThan(0)
       expect(l.length).toBeLessThanOrEqual(WOUND_LIGHT.most)
@@ -428,7 +460,9 @@ describe('the wounds of the boss arena in the film', () => {
 
   it('keeps clear ground round the arrow wherever the film\'s script rests it', () => {
     // The halts are read from the camera helper's arrowAt, no place of them is written here.
-    const halts = arrowHalts()
+    // (Not the places kept for the words over the fallen button, the Builder at 5:51 PM MT: they are no rest of the arrow's, the script's path does not carry them and their gap is their own;
+    //  tests/c8-wounds-furrow.test.ts holds them. Every rest of the arrow is held here as before.)
+    const halts = arrowHalts().filter((a) => !wordPlaces().some((q) => q.x === a.x && q.y === a.y && q.from === a.from && q.gap === a.gap))
     expect(halts.length).toBeGreaterThan(5)
     // (All but the last: the place it stands for the finish comes from the finish itself, which the script's path does not carry.)
     const fin = finishPlace()
@@ -444,10 +478,14 @@ describe('the wounds of the boss arena in the film', () => {
     expect(wide.length).toBeGreaterThan(0)
     for (const a of halts) expect(a.gap).toBe(wide.includes(a) ? ARROW.close : ARROW.gap)
     expect(ARROW.close).toBeGreaterThanOrEqual(80)
-    // From the slam's hit to the fall the arrow rests for most of the time, so the gap is a real promise.
-    let rests = 0
-    for (let f = CUE.HIT2; f <= CUE.FALL; f++) if (halts.some((a) => f >= a.from && f <= a.to)) rests++
-    expect(rests / (CUE.FALL - CUE.HIT2)).toBeGreaterThan(0.7)
+    // From the slam's hit to round two the arrow rests for most of the time, so the gap is a real promise there.
+    // (Seated again on the camera helper's b029f52a: from ROUND2 to FALL the arrow now fights and rests only about a quarter of the frames, MEASURED 0.24; before it was at rest over 0.7 of HIT2 to FALL.
+    //  The same bound is kept where it still rests, and every rest of round two is still counted and still has its gap, the wider one under the lenses the camera helper named.)
+    const share = (from: number, to: number): number => { let rests = 0; for (let f = from; f <= to; f++) if (halts.some((a) => f >= a.from && f <= a.to)) rests++; return rests / (to - from) }
+    expect(share(CUE.HIT2, CUE.ROUND2)).toBeGreaterThan(0.7)
+    const fight = halts.filter((a) => a.from >= CUE.ROUND2 && a.to <= CUE.ARMS)
+    expect(fight.length).toBeGreaterThanOrEqual(8)
+    expect(fight.filter((a) => a.gap === ARROW.close).length).toBeGreaterThanOrEqual(4)
     const page = (x: number, y: number) => ({ x: x + PAGE.w / 2, y: PAGE.h / 2 - y })
     const line = trench()
     const lumps = [...HOLES.flatMap((o, n) => rubbleOf(o, n)), ...slamRubble(0), ...trenchRubble(line)]

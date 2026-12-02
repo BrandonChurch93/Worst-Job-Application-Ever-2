@@ -6,6 +6,7 @@ import { ground, railNow, underRail } from './draw'
 import { UNDERLIT, rimlit } from './kit'
 import type { Model } from './model'
 import { HULL, LEG } from './numbers'
+import { STAB } from '../film/act'
 import { SOLID } from '../tune'
 
 export const ARMOUR = {
@@ -13,6 +14,7 @@ export const ARMOUR = {
   ridge: { xs: [150, 40, -75, -190], long: [170, 240, 310, 390], r: 30, in: 22, fan: [0.4, 0.05, -0.3, -0.62], out: 0.78, up: 0.56 },
   limbs: [{ at: [-120, 118, HULL.top - 20], aim: [-0.34, 0.88, 0.34], long: 640, r: 34 }, { at: [-120, -118, HULL.top - 20], aim: [-0.34, -0.88, 0.34], long: 640, r: 34 }, { at: [-285, 0, HULL.top - 10], aim: [-0.96, 0, 0.28], long: 760, r: 36 }],
   knee: { long: 190, r: 26, aim: [0.3, 0, 1] },
+  stake: { r: 30, long: 100 },
   kneeSeam: { r: 30, tube: 4, out: 24 },
   greave: { thick: 9, gap: 3, shape: [[0.08, -0.5], [0.16, 0.74], [0.52, 0.92], [0.9, 0.5], [0.96, -0.36], [0.5, -0.78]], cap: [0.2, 0.78], capTall: 7, slit: [0.66, 0.9], slitTall: 3.5, top: [0.7, 9, 3] },
   plates: [{ at: [-250, 190, HULL.top + 34], size: [210, 150], tilt: 0.5, turn: 0.12 }, { at: [205, 196, HULL.top + 10], size: [230, 170], tilt: 0.72, turn: -0.1 }],
@@ -58,12 +60,38 @@ export const blade = (points: readonly (readonly [number, number])[], side: numb
 }
 const up = new THREE.Vector3(0, 1, 0)
 
-export interface Dressed { tall: number; time: number; dying: number; glow: number; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; boost: number; sway: readonly number[] }
+export const EYE_FILM = { soft: 14, rim: 0.06, core: [3, 1.4, 0.4], r: 30, cool: 2.5, seen: 40 } as const
+export interface Dressed { hit?: { y: number; z: number; heat: number; soft: number } | null; tall: number; time: number; dying: number; eye: number; glow: number; lines?: readonly number[]; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; slit?: number; boost: number; sway: readonly number[] }
 
-export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Group; blades: THREE.Mesh[] } {
+export const spikeTall = (n: number, long: number): number => long * (ARMOUR.uneven[0] + (ARMOUR.uneven[1] - ARMOUR.uneven[0]) * hash01(n, 1, 95)) * ((ARMOUR.snapped as readonly number[]).includes(n) ? ARMOUR.snap[0] + ARMOUR.blade.jag : 1)
+export function bodySpikes(): { at: number[]; aim: number[]; tall: number }[] {
+  const A = ARMOUR, out: { at: number[]; aim: number[]; long: number }[] = []
+  for (const side of [1, -1]) for (const c of A.helm.crown) out.push({ at: [c.at[0], side * c.at[1], c.at[2]], aim: [c.aim[0], side * c.aim[1], c.aim[2]], long: c.long })
+  for (const L of A.limbs) out.push({ at: [...L.at], aim: [...L.aim], long: L.long })
+  for (const side of [1, -1]) A.ridge.xs.forEach((x, i) => out.push({ at: [x, side * (HULL.hy - A.ridge.in), HULL.top - 6], aim: [A.ridge.fan[i]!, side * A.ridge.out, A.ridge.up], long: A.ridge.long[i]! }))
+  return out.map((b, n) => { const l = Math.hypot(b.aim[0]!, b.aim[1]!, b.aim[2]!); return { at: b.at, aim: b.aim.map((v) => v / l), tall: spikeTall(n, b.long) } })
+}
+export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Group; blades: THREE.Mesh[]; stake: THREE.Group } {
   const steel = underRail(rimlit(underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength)))
   const hot = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false }))
-  const lamp = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.eye[0], ARMOUR.eye[1], ARMOUR.eye[2]), toneMapped: false }))
+  const hotGreave = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false }))
+  const hotKnee = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false }))
+  const hotHelm = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false }))
+  const eyeLit = { value: new THREE.Vector4(0, EYE_FILM.soft, EYE_FILM.rim, 0) }
+  const eyeHit = { value: new THREE.Vector4(0, 0, 0, EYE_FILM.r) }
+  const eyeHot = { value: new THREE.Vector3(EYE_FILM.core[0], EYE_FILM.core[1], EYE_FILM.core[2]) }
+  const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.eye[0], ARMOUR.eye[1], ARMOUR.eye[2]), toneMapped: false })
+  lampMat.onBeforeCompile = (shader) => {
+    const P = ARMOUR.helm.slit.shape
+    const edges = P.map((q, i) => { const n = P[(i + 1) % P.length]!, dx = n[0] - q[0], dy = n[1] - q[1]; return `d = min(d, (${dy.toFixed(1)} * (p.x - ${q[0].toFixed(1)}) - ${dx.toFixed(1)} * (p.y - ${q[1].toFixed(1)})) / ${Math.hypot(dx, dy).toFixed(3)});` }).join('\n')
+    shader.uniforms.uEyeLit = eyeLit
+    shader.uniforms.uEyeHit = eyeHit
+    shader.uniforms.uEyeHot = eyeHot
+    shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec2 vEye;\nvoid main() {\nvEye = position.yz;')
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform vec4 uEyeLit;\nuniform vec4 uEyeHit;\nuniform vec3 uEyeHot;\nvarying vec2 vEye;\nvoid main() {').replace('#include <color_fragment>', `#include <color_fragment>\nif (uEyeLit.x > 0.0) {\nvec2 p = vec2(abs(vEye.x), vEye.y);\nfloat d = 1000.0;\n${edges}\nfloat rim = smoothstep(0.0, uEyeLit.y, d);\nvec2 q = vEye - uEyeHit.xy;\nfloat core = uEyeHit.z * exp(-dot(q, q) / (uEyeHit.w * uEyeHit.w));\ndiffuseColor.rgb = diffuseColor.rgb * mix(1.0, uEyeLit.z + (1.0 - uEyeLit.z) * rim * rim, uEyeLit.x) + uEyeHot * core * (0.35 + 0.65 * rim);\n}`)
+  }
+  lampMat.customProgramCacheKey = () => 'eye-lamp'
+  const lamp = underRail(lampMat)
   const grown: THREE.Object3D[] = []
   const dark = new THREE.MeshBasicMaterial({ color: ARMOUR.pitch })
   const cast = <T extends THREE.Mesh>(mesh: T): T => { mesh.castShadow = true; return mesh }
@@ -131,7 +159,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     geo.setAttribute('color', new THREE.BufferAttribute(tint, 3))
     return geo
   }
-  const spike = (parent: THREE.Object3D, at: V3, aim: V3, long: number, r: number, grows = true): void => {
+  const spike = (parent: THREE.Object3D, at: V3, aim: V3, long: number, r: number, grows = true, fanned = true): THREE.Group => {
     const n = nth++
     const tall = long * (ARMOUR.uneven[0] + (ARMOUR.uneven[1] - ARMOUR.uneven[0]) * hash01(n, 1, 95))
     const blade = new THREE.Group()
@@ -162,9 +190,10 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     const to = new THREE.Vector3(aim[0], aim[1], aim[2]).normalize()
     g.quaternion.setFromUnitVectors(up, to)
     const axis = new THREE.Vector3(0, 0, 1).cross(to)
-    if (axis.lengthSq() > 1e-6) fans.push({ g, q0: g.quaternion.clone(), axis: axis.normalize(), lag: Math.min(1, long / B.far) })
+    if (fanned && axis.lengthSq() > 1e-6) fans.push({ g, q0: g.quaternion.clone(), axis: axis.normalize(), lag: Math.min(1, long / B.far) })
     parent.add(g)
     if (grows) grown.push(g)
+    return g
   }
   const A = ARMOUR
   const H = A.helm
@@ -177,9 +206,9 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     shell.applyMatrix4(along)
     const put = (mesh: THREE.Mesh, x: number, y: number, z: number): THREE.Mesh => { mesh.position.set(x - H.x, side * (y - H.hinge[0]), z - H.hinge[1]); return mesh }
     const slit = put(new THREE.Mesh(blade(H.slit.shape, side, H.slit.deep), lamp), H.x + H.deep + H.bevel - H.slit.deep / 2, 0, H.slit.z)
-    const edge = put(new THREE.Mesh(new THREE.BoxGeometry(H.edge.wide, H.edge.wide, H.edge.z[1] - H.edge.z[0]), hot), H.x + H.deep + H.bevel, H.edge.y, (H.edge.z[0] + H.edge.z[1]) / 2)
+    const edge = put(new THREE.Mesh(new THREE.BoxGeometry(H.edge.wide, H.edge.wide, H.edge.z[1] - H.edge.z[0]), hotHelm), H.x + H.deep + H.bevel, H.edge.y, (H.edge.z[0] + H.edge.z[1]) / 2)
     const liner = put(new THREE.Mesh(new THREE.BoxGeometry(H.deep - 8, H.throat.thick, H.throat.z[1] - H.throat.z[0]), dark), H.x + H.deep / 2, -H.throat.thick / 2, (H.throat.z[0] + H.throat.z[1]) / 2)
-    const lip = put(new THREE.Mesh(new THREE.BoxGeometry(H.deep + 2 * H.bevel + 2, H.throat.line, H.throat.line), hot), H.x + H.deep / 2, -H.throat.thick - 1, H.throat.hot)
+    const lip = put(new THREE.Mesh(new THREE.BoxGeometry(H.deep + 2 * H.bevel + 2, H.throat.line, H.throat.line), hotHelm), H.x + H.deep / 2, -H.throat.thick - 1, H.throat.hot)
     half.add(cast(new THREE.Mesh(shell, steel)), slit, edge, liner, lip)
     for (const c of H.crown) {
       const hold = new THREE.Group()
@@ -192,7 +221,11 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     return { half, side }
   })
   const ventMat = underRail(new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false }))
-  const vent = new THREE.Mesh(new THREE.BoxGeometry(H.deep, H.vent.wide, H.vent.z[1] - H.vent.z[0]), ventMat)
+  const ventBox = new THREE.BoxGeometry(H.deep, H.vent.wide, H.vent.z[1] - H.vent.z[0])
+  const ventAll = Array.from(ventBox.getIndex()!.array)
+  ventBox.setIndex(ventBox.groups.filter((g) => g.materialIndex !== 2 && g.materialIndex !== 3).flatMap((g) => ventAll.slice(g.start, g.start + g.count)))
+  ventBox.clearGroups()
+  const vent = new THREE.Mesh(ventBox, ventMat)
   vent.position.set(H.x + H.deep / 2, 0, (H.vent.z[0] + H.vent.z[1]) / 2)
   helm.add(vent)
   m.body.add(helm)
@@ -345,7 +378,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
       const plate = cast(new THREE.Mesh(geo, steel))
       plate.position.y = side > 0 ? R + G.gap + G.thick : -R - G.gap
       const from = knee > 0 ? G.slit[0] : 1 - G.slit[1], to = knee > 0 ? G.slit[1] : 1 - G.slit[0]
-      const slit = new THREE.Mesh(new THREE.BoxGeometry((to - from) * long, 2, G.slitTall), hot)
+      const slit = new THREE.Mesh(new THREE.BoxGeometry((to - from) * long, 2, G.slitTall), hotGreave)
       slit.position.set(((from + to) / 2) * long, side * (R + G.gap + G.thick + 3.5), 4)
       parent.add(plate, slit)
       grown.push(plate, slit)
@@ -353,7 +386,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     if (!capped) return
     const cap = cast(new THREE.Mesh(new THREE.BoxGeometry((G.cap[1] - G.cap[0]) * long, 2 * R - 8, G.capTall), steel))
     cap.position.set(((G.cap[0] + G.cap[1]) / 2) * long, 0, deep + 4 + G.capTall / 2)
-    const line = new THREE.Mesh(new THREE.BoxGeometry((G.cap[1] - G.cap[0]) * long * G.top[0], G.top[1], G.top[2]), hot)
+    const line = new THREE.Mesh(new THREE.BoxGeometry((G.cap[1] - G.cap[0]) * long * G.top[0], G.top[1], G.top[2]), hotGreave)
     line.position.set(cap.position.x, 0, deep + 4 + G.capTall + G.top[2] / 2)
     parent.add(cap, line)
     grown.push(cap, line)
@@ -363,13 +396,16 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     greave(leg.lower, LEG.b, 44, 20, -1, true)
     spike(leg.upper, [LEG.a - 16, 0, 14], A.knee.aim, A.knee.long, A.knee.r)
     for (const side of [1, -1]) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(A.kneeSeam.r, A.kneeSeam.tube, A.facets, 14), hot)
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(A.kneeSeam.r, A.kneeSeam.tube, A.facets, 14), hotKnee)
       ring.rotation.x = Math.PI / 2
       ring.position.set(LEG.a, side * A.kneeSeam.out, 0)
       leg.upper.add(ring)
       grown.push(ring)
     }
   }
+  const stake = spike(m.legs[STAB.leg]!.lower, [LEG.b, 0, 0], [1, 0, 0], A.stake.long / (ARMOUR.uneven[0] + (ARMOUR.uneven[1] - ARMOUR.uneven[0]) * hash01(nth, 1, 95)), A.stake.r, false, false)
+  stake.visible = false
+  stake.name = 'stake'
 
   const pose = (d: Dressed): void => {
     const on = d.tall > 0
@@ -378,11 +414,17 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
     if (!on) return
     railNow(SOLID.frame, A.rail[0], A.rail[1])
     const beat = 0.7 + 0.3 * Math.sin(d.time * A.beat)
-    hot.color.setRGB(A.hot[0] * beat * d.glow, A.hot[1] * beat * d.glow, A.hot[2] * beat * d.glow)
-    edgeHot.color.setRGB(B.glow[0] * beat * d.glow, B.glow[1] * beat * d.glow, B.glow[2] * beat * d.glow)
-    tipGlow.color.setRGB(B.tip.glow[0] * beat * d.glow, B.tip.glow[1] * beat * d.glow, B.tip.glow[2] * beat * d.glow)
+    const of = (i: number): number => beat * d.glow * (d.lines?.[i] ?? 1)
+    hotGreave.color.setRGB(A.hot[0] * of(0), A.hot[1] * of(0), A.hot[2] * of(0))
+    hotKnee.color.setRGB(A.hot[0] * of(1), A.hot[1] * of(1), A.hot[2] * of(1))
+    hot.color.setRGB(A.hot[0] * of(2), A.hot[1] * of(2), A.hot[2] * of(2))
+    edgeHot.color.setRGB(B.glow[0] * of(3), B.glow[1] * of(3), B.glow[2] * of(3))
+    tipGlow.color.setRGB(B.tip.glow[0] * of(3), B.tip.glow[1] * of(3), B.tip.glow[2] * of(3))
+    hotHelm.color.setRGB(A.hot[0] * of(4), A.hot[1] * of(4), A.hot[2] * of(4))
     ember.color.setRGB(ARMOUR.ember[0] * d.dying, ARMOUR.ember[1] * d.dying, ARMOUR.ember[2] * d.dying)
-    lamp.color.setRGB(ARMOUR.eye[0] * d.dying, ARMOUR.eye[1] * d.dying, ARMOUR.eye[2] * d.dying)
+    lamp.color.setRGB(ARMOUR.eye[0] * d.dying * d.eye, ARMOUR.eye[1] * d.dying * d.eye, ARMOUR.eye[2] * d.dying * d.eye)
+    eyeLit.value.x = d.hit ? d.hit.soft : 0
+    if (d.hit) eyeHit.value.set(d.hit.y, d.hit.z - ARMOUR.helm.slit.z, d.hit.heat * d.dying * d.eye, EYE_FILM.r)
     const S = A.shed
     const lands = (S.up + Math.sqrt(S.up * S.up + 2 * S.pull * (H.hinge[1] - S.floor))) / S.pull
     const t = Math.min(Math.max(0, d.shed), lands)
@@ -391,8 +433,9 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
       h.half.position.set(H.x + S.fore * t, h.side * (H.hinge[0] + S.out * t), H.hinge[1] + S.up * t - 0.5 * S.pull * t * t + d.rattle(i))
       h.half.rotation.set(-h.side * (d.part + S.roll * k), S.pitch * k, h.side * S.yaw * k)
     })
-    vent.visible = d.flare > 0 && d.shed <= 0
-    ventMat.color.setRGB(H.vent.white[0] * d.flare, H.vent.white[1] * d.flare, H.vent.white[2] * d.flare)
+    const slit = d.slit ?? d.flare
+    vent.visible = slit > 0 && d.shed <= 0
+    ventMat.color.setRGB(H.vent.white[0] * slit, H.vent.white[1] * slit, H.vent.white[2] * slit)
     fans.forEach((b, i) => b.g.quaternion.setFromAxisAngle(b.axis, d.spread * d.fan(b.lag) - d.gather * d.fold + d.rattle(i + 2) / H.deep).multiply(b.q0))
     const pulse = (0.82 + 0.18 * Math.sin(d.time * C0.beat)) * (1 + d.boost * d.flare)
     coreMat.color.setRGB((C0.dim[0] + (C0.white[0] - C0.dim[0]) * d.core) * pulse, (C0.dim[1] + (C0.white[1] - C0.dim[1]) * d.core) * pulse, (C0.dim[2] + (C0.white[2] - C0.dim[2]) * d.core) * pulse)
@@ -413,5 +456,5 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
       f.mesh.scale.z *= (1 - press) * (V.mid[0] + V.mid[1] * (1 - Math.abs(f.x) / spanX)) * (1 - V.jit[1] + 2 * V.jit[1] * hash01(beat, f.n, 93))
     }
   }
-  return { pose, helm, blades }
+  return { pose, helm, blades, stake }
 }

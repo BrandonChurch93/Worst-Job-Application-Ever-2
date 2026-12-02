@@ -3,6 +3,8 @@
 import { CUE } from '../../boss/film/cues'
 import { PAGE } from '../layout'
 import { HOLES, SLAM_AT, WOUND, fps, trench } from './plan'
+import { lavaAt } from '../lava'
+import { beamEnd, filledAt } from './furrow'
 
 // x, y: page px (y down, as the fight has it). z: px above the floor. r, g, b: linear light, already times its strength. reach: px at which it is gone.
 export interface WoundLight { x: number; y: number; z: number; r: number; g: number; b: number; reach: number }
@@ -21,12 +23,21 @@ const mix = (a: readonly number[], b: readonly number[], k: number): [number, nu
 const lum = (l: WoundLight): number => 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
 const line = trench()
 
+// What is left of the wounds' own heat at a film frame, 1 to 0: it dies with the lava field (the arena helper's cooling number, the factor the two of us agreed),
+// and none is left from the frame the video stands on, the one before the walk (the Builder, 3:46 PM MT: the wounds add no orange from 10069 on).
+export function woundHeat(frame: number): number {
+  const end = beamEnd()
+  const dark = Math.min(1, Math.max(0, (frame - end) / Math.max(1, CUE.WALK - 1 - end)))
+  return (1 - 0.9 * lavaAt(frame).cool) * (1 - dark)
+}
+
 export function woundLights(frame: number | null): WoundLight[] {
   if (frame === null || frame < CUE.STRAFE) return []
   const L = WOUND_LIGHT
   const out: WoundLight[] = []
+  const left = woundHeat(frame)
   const put = (x: number, y: number, z: number, colour: readonly number[], power: number, reach: number): void => {
-    if (power > 0) out.push({ x: x + PAGE.w / 2, y: PAGE.h / 2 - y, z, r: colour[0]! * power, g: colour[1]! * power, b: colour[2]! * power, reach })
+    if (power * left > 0) out.push({ x: x + PAGE.w / 2, y: PAGE.h / 2 - y, z, r: colour[0]! * power * left, g: colour[1]! * power * left, b: colour[2]! * power * left, reach })
   }
   // A hole: the flash of the blow, then its core as it cools to what it keeps.
   for (const o of HOLES) {
@@ -35,7 +46,8 @@ export function woundLights(frame: number | null): WoundLight[] {
     const big = o.kind === 'pit' ? 0.35 : 1
     const heat = o.kept + (1 - o.kept) * Math.exp(-age / o.cool)
     const flash = Math.exp(-age / L.crater.flashSeconds)
-    const power = big * (L.crater.power * heat + L.crater.flash * flash)
+    // (A crater the finishing blast lays flat has no light of its own from then on.)
+    const power = big * (L.crater.power * heat + L.crater.flash * flash) * Math.min(1, Math.max(0, (filledAt(o.x, o.y, o.r) + 14 - frame) / 14))
     if (power < L.crater.least) continue
     put(o.x, o.y, L.crater.z, mix(mix(L.dull, L.hot, heat), L.fresh, flash), power, o.r * L.crater.reach * (1 + flash))
   }

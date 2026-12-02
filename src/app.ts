@@ -15,6 +15,7 @@ import { cursorSheet } from './cursor/sheets'
 import { EVENT_TRAIL, applyView, isView, type ViewContext, type ViewEvent } from './diagnostics/views'
 import { makeLoop, makeOpening, type FilmPiece, type LoopPiece, type OpeningPiece } from './film'
 import { pagePrepared, pages, preparePages, unitPages } from './pages'
+import { setLiveMarks } from './pages/step4/marks'
 import { websiteLevel } from './real'
 import { loadTable } from './table/real/assets'
 import { look } from './post/look'
@@ -37,7 +38,7 @@ import type { CameraPose, PageLogic, Shape, Tone } from './stage/types'
 import { wallSeconds } from './ui/clock'
 import { HOLE, type PanelBox } from './ui/hole'
 
-export interface StillSpec { page: string; beat?: string; at?: number; scroll?: number; camera: string; tier: string; sheet?: string; panel?: number; interface?: boolean; touchOnly?: boolean; live?: string }
+export interface StillSpec { page: string; beat?: string; at?: number; scroll?: number; camera: string; tier: string; sheet?: string; panel?: number; interface?: boolean; touchOnly?: boolean; live?: string; marks?: 'live' }
 
 export interface CursorState { x: number; y: number; heightPx: number; screenHeightPx: number; worldScale: number; acting: string; reaction: string | null; reactionAt: number; damage: string[]; arms: boolean; onPage: boolean; inBall: boolean; ballScreenPx: number; ballX: number; ballY: number }
 
@@ -351,6 +352,15 @@ export class App {
   }
 
   async renderStill(spec: StillSpec): Promise<void> {
+    setLiveMarks(spec.marks === 'live')
+    try {
+      await this.drawStill(spec)
+    } finally {
+      setLiveMarks(false)
+    }
+  }
+
+  private async drawStill(spec: StillSpec): Promise<void> {
     const { frame, pose, page, size } = this.still(spec)
     const entry = spec.sheet ? (config.sheets as { id: string; width?: number; height?: number }[]).find((s) => s.id === spec.sheet) : undefined
     const k = this.format.width / hd.width

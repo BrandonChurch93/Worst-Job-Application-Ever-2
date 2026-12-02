@@ -1,10 +1,18 @@
 import fs from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
-import { BEYOND, boltOf, channelOf, flashOf, framed, lensOf, platesOut, pulses, stormOf, strikes } from '../src/arena/beyond'
-import { CUE } from '../src/boss/film/cues'
+import { BEYOND, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { ROWS } from '../src/boss/film/shots'
+import { ROOM_CLEARS, roomDay, roomLight } from '../src/arena/roomlight'
+import { CAP, capNow, capSet } from '../src/boss/film/cap'
+import { makeBoss } from '../src/boss/look1/index'
+import { BTN } from '../src/boss/look1/numbers'
+import { viewNow } from '../src/boss/viewof'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 
 const view = (time: number, o: { form?: number; health?: number; stage?: 0 | 1 | 2; hitAt?: number | null; flatAt?: number | null; fired?: number | null; breaks?: number[] } = {}): BossView =>
   ({
@@ -415,4 +423,239 @@ describe('the film sky and far ground', () => {
     expect(src).toMatch(/\* c \* mix\(4\.0 \* \(1\.0 - c\), 1\.0, \$\{BEYOND\.blow\.far\[9\]\.toFixed\(2\)\}\) \* \(1\.0 - c2\) \* \(1\.0 - inside\)/)
   })
 
+  it('the power-up opening under a low lens is a break in the cloud and no ring: torn at two sizes, a soft edge over more than half the radius, cloud left across it, the gold in patches and at less than half the lip\'s strength', () => {
+    const po = BEYOND.pool, src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(po.rag).toHaveLength(4)
+    expect(po.rag[0]).toBeGreaterThan(po.rag[2] * 2)
+    expect(po.rag[1] + po.rag[3]).toBeGreaterThanOrEqual(1)
+    expect(po.soft).toBeLessThanOrEqual(0.5)
+    expect(po.soft).toBeLessThan(po.lip[0])
+    expect(po.veil[1]).toBeGreaterThan(po.veil[0])
+    expect(po.veil[2]).toBeGreaterThanOrEqual(0.5)
+    expect(po.veil[2]).toBeLessThan(1)
+    expect(po.glow[2]).toBeGreaterThan(po.glow[1])
+    expect(po.glow[3]).toBeLessThan(1)
+    expect(po.glow).toHaveLength(5)
+    expect(po.glow[4]).toBeLessThanOrEqual(0.5)
+    expect(src).toMatch(/smoothstep\(uTurn\.z \* \(uSeenAt > 0\.0 \? \$\{BEYOND\.pool\.soft\.toFixed\(2\)\} : uLip\.x\), uTurn\.z, shaped\)\) \* veil/)
+    expect(src).toMatch(/float veil = uSeenAt > 0\.0 \? 1\.0 - /)
+    expect(src).toMatch(/texture2D\(uTex, rq \/ \$\{BEYOND\.pool\.glow\[0\]\.toFixed\(1\)\} \+ 0\.57\)\.r\) \* \$\{BEYOND\.pool\.glow\[4\]\.toFixed\(2\)\} : exp\(-lip \* lip\)/)
+  })
+
+  it('keeps the bolt off the fighting figure of round two: his parts and not one outline round them, 60 px kept on the bolt above the floor at every frame it is drawn in, and a struck thing no nearer him than the arrow', () => {
+    const b = BEYOND.bolt
+    expect(b.seen.figure).toEqual([60, 12, 30])
+    const flat = Object.assign((x: number, _y: number, z: number): [number, number] | null => [x / (b.seen.wide * b.ref), 1 - z / b.ref], { eye: [0, 0, 0] as const, focus: 1 }) as Lens
+    const box = (x: number, y: number, z: number, r: number): Spot[] => [[x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r]]
+    const off = offFigure(flat, [box(150, 0, 150, 50), box(150, 0, 450, 50)])
+    const share = (x: number, z: number): [number, number] => [x / (b.seen.wide * b.ref), 1 - z / b.ref]
+    expect(off(...share(150, 150))).toBe(0)
+    expect(off(...share(260, 150))).toBeCloseTo(60)
+    expect(off(...share(150, 300))).toBeCloseTo(100)
+    expect(offFigure(flat, [])(0.5, 0.5)).toBe(Infinity)
+
+    const far = view(100, {})
+    far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
+    const at = strikes().map((k) => k.frame).find((f) => lensOf(f, far) !== null && boltOf(f, far).live && boltOf(f, far).z === b.under)!
+    expect(at).toBeGreaterThan(CUE.FORMED)
+    const lens = lensOf(at, far)!, first = boltOf(at, far)
+    expect(framed(lens, first, far, true, first.n)).toEqual({ turn: first.turn, high: first.high })
+    const path = channelOf(first.n, first.x - 960, 540 - first.y, first.z, first.turn, first.high)
+    const up = path.main.find((q) => q[2]! > 200)!
+    const on: Seen[] = [{ lens, parts: [box(up[0]! + 960, 540 - up[1]!, up[2]!, 30)] }]
+    expect(framed(lens, first, far, true, first.n, false, on)).toBeNull()
+    const beside: Seen[] = [{ lens, parts: [box(first.x, first.y, first.z, 10)] }]
+    expect(framed(lens, first, far, true, first.n, false, beside)).toBeNull()
+    const away: Seen[] = [{ lens, parts: [box(up[0]! + 960 + 400, 540 - up[1]!, up[2]!, 30)] }]
+    const gap = offFigure(lens, away[0]!.parts)
+    const least = Math.min(...path.main.filter((q) => q[2]! >= 0).map((q) => { const p = lens(q[0]! + 960, 540 - q[1]!, q[2]!); return p ? gap(p[0], p[1]) : Infinity }))
+    expect(least).toBeGreaterThan(b.seen.figure[0])
+    expect(framed(lens, first, far, true, first.n, false, away)).toEqual({ turn: first.turn, high: first.high })
+
+    const parts = figureAt(CUE.SPEAR + 1)
+    expect([0, 5]).toContain(parts.length)
+    for (const part of parts) expect(part.length).toBeGreaterThanOrEqual(5)
+    expect(figureAt(CUE.FORMED)).toEqual([])
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/const clear = \(x: number, y: number, z: number\): boolean => z < 0 \|\|/)
+    expect(src).toMatch(/figure\.some\(\(f\) => Math\.hypot\(at\.x - f\[0\], at\.y - f\[1\]\) < b\.clear\)/)
+  })
+
+  it('no far bolt ends in the air: under a low lens it goes down in a soft flash that stands on the bolt between its foot and the floor\'s height, hidden by what stands in front of it, and the foot of a bolt seen from above is as it was', () => {
+    const b = BEYOND.bolt
+    expect(b.landed).toHaveLength(5)
+    expect(b.landed[4]).toBeGreaterThan(0)
+    expect(b.landed[4]).toBeLessThan(1)
+    expect(b.landed[0]).toBeGreaterThan(BEYOND.land.flare * b.foot[0] * 4)
+    expect(b.landed[1]).toBeGreaterThan(0)
+    expect(b.landed[1]).toBeLessThanOrEqual(1)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/const lands = down && called\.z === bo\.under/)
+    expect(src).toMatch(/if \(lands\) flare\.position\.set\(fx, fy, called\.z \* \(1 - bo\.landed\[4\]\)\)/)
+    expect(src).toMatch(/flareMat\.depthTest = lands/)
+    expect(src).toMatch(/uSoft!\.value = lands \? bo\.landed\[2\] : 0/)
+    expect(src).toMatch(/uWide!\.value = lands \? bo\.landed\[0\] : BEYOND\.land\.flare \* \(down \? bo\.foot\[0\] : 1\)/)
+  })
+
+  it('the shaft of light after the blast leaves the top face of the Submit button alone: none of it is drawn over the face, the whole of it from 8 page px inside the face\'s edge outward, the face found by the sight line through each px and the button\'s own place, size, turn and height', () => {
+    expect(BEYOND.cone.face).toEqual([0, 8])
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/float reach = \(uCapTop - uEye\.z\) \//)
+    expect(src).toMatch(/float face = reach > 0\.0 \? 1\.0 - smoothstep\(-uFace\.y, 0\.0, off\) : 0\.0;/)
+    expect(src).toMatch(/gl_FragColor = vec4\(uColour \* uK \* a \* mix\(1\.0, uFace\.x, face\), 1\.0\)/)
+    expect(src).toMatch(/const cap = buttonAt\(view\)/)
+    expect(src).toMatch(/uFace!\.value\.set\(BEYOND\.cone\.face\[0\], BEYOND\.cone\.face\[1\]\)/)
+  })
+
+  it('the shaft of light after the blast lifts neither the rim of the Submit button nor the arrow: round the two it is drawn only on what lies under 3 px above the floor, by the depth of the picture, and not at all on the 16 px of floor the button stands in', () => {
+    expect(BEYOND.cone.clear).toEqual([3, 24, 150])
+    expect(BEYOND.cone.foot).toEqual([16, 3])
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    const stuff = src.slice(src.indexOf('function shaftStuff'), src.indexOf('export function stormOf'))
+    expect(stuff).toMatch(/depthWrite: false, depthTest: true,/)
+    expect(stuff).toMatch(/float down = \(uClear\.x - uEye\.z\) \//)
+    expect(stuff).toMatch(/float away = min\(edge - uClear\.y, length\(floorAt\.xy - uArrow\) - uClear\.z\);/)
+    expect(stuff).toMatch(/gl_FragDepth = down > 0\.0 && away < 0\.0 && clip\.w > 0\.0 \? clamp\(clip\.z \/ clip\.w \* 0\.5 \+ 0\.5, 0\.0, 1\.0\) : 0\.0;/)
+    expect(stuff).toMatch(/float foot = down > 0\.0 \? 1\.0 - smoothstep\(uFoot\.x, uFoot\.x \+ uFoot\.y, edge\) : 0\.0;/)
+    expect(stuff).toMatch(/\* \(1\.0 - foot\);/)
+    expect(src).toMatch(/const stands = view\.last \?\? view\.arrow/)
+    expect(src).toMatch(/uToClip!\.value\.multiplyMatrices\(camera\.projectionMatrix, camera\.matrixWorldInverse\)\.multiply\(cone\.matrixWorld\)/)
+  })
+})
+
+const capSdAt = (eye: THREE.Vector3, ray: THREE.Vector3, up: THREE.Vector3, down: number, least: number): number => {
+  const den = ray.dot(up)
+  const o = capNow.at.clone().addScaledVector(up, -down)
+  const t = Math.abs(den) > 1e-4 ? o.clone().sub(eye).dot(up) / den : 0
+  if (t <= least) return 1e6
+  const hit = eye.clone().addScaledVector(ray, t).sub(o)
+  const qx = Math.abs(hit.dot(capNow.long)) - capNow.half.x + capNow.half.z, qy = Math.abs(hit.dot(capNow.wide)) - capNow.half.y + capNow.half.z
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - capNow.half.z
+}
+const capSd = (eye: THREE.Vector3, w: THREE.Vector3, least: number, deep: number): number => {
+  const ray = w.clone().sub(eye), up = capNow.long.clone().cross(capNow.wide)
+  const d = capSdAt(eye, ray, up, 0, least)
+  return deep > 0 ? Math.min(d, capSdAt(eye, ray, up, deep * 0.5, least), capSdAt(eye, ray, up, deep, least)) : d
+}
+const step01 = (a: number, b: number, x: number): number => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k) }
+const veilShare = (eye: THREE.Vector3, w: THREE.Vector3): number => {
+  const [least, soft, walls] = BEYOND.veil.face
+  const face = capNow.on.value > 0 ? 1 - step01(0, soft, capSd(eye, w, 0, capNow.deep.value * walls)) : 0
+  return 1 + (least - 1) * face
+}
+const overCap = (label: string): void => {
+  const up = capNow.long.clone().cross(capNow.wide)
+  const { x: hx, y: hy, z: r } = capNow.half
+  const eyes = [[0, 0, 1900], [700, -500, 900], [-900, 300, 600], [200, 900, 400]].map(([a, b, c]) => capNow.at.clone().addScaledVector(capNow.long, a!).addScaledVector(capNow.wide, b!).addScaledVector(up, c!))
+  let inside = 0
+  for (let i = -10; i <= 10; i++) for (let j = -10; j <= 10; j++) {
+    const a = (i / 10) * hx, b = (j / 10) * hy
+    const qx = Math.abs(a) - hx + r, qy = Math.abs(b) - hy + r
+    if (Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r > 0) continue
+    for (const down of [0, capNow.deep.value / 2, capNow.deep.value]) {
+      const on = capNow.at.clone().addScaledVector(capNow.long, a).addScaledVector(capNow.wide, b).addScaledVector(up, -down)
+      for (const eye of eyes) {
+        expect(veilShare(eye, on), `${label} ${i} ${j} ${down}`).toBe(0)
+        expect(veilShare(eye, eye.clone().lerp(on, 1.7)), `${label} ${i} ${j} ${down} further along the sight line`).toBe(0)
+        inside++
+      }
+    }
+  }
+  expect(inside).toBeGreaterThan(3000)
+  for (const [a, b] of [[hx + BEYOND.veil.face[1], 0], [-hx - BEYOND.veil.face[1], 0], [0, hy + BEYOND.veil.face[1]], [0, -hy - BEYOND.veil.face[1]], [hx + 40, hy + 40]] as const) {
+    const off = capNow.at.clone().addScaledVector(capNow.long, a).addScaledVector(capNow.wide, b)
+    expect(veilShare(off.clone().addScaledVector(up, 1500), off), `${label} outside ${a} ${b}`).toBe(1)
+  }
+}
+
+describe('the storm\'s veil and the Submit button in the film', () => {
+  afterEach(() => { setFilmFrame(null); capSet(null, 1, 1, 1, 1) })
+
+  it('draws none of the veil where the sight line meets the orange cap or its side walls, the whole of it from 2 px outside the cap\'s outline, on a tilted and turned button too, and the whole of it everywhere when the boss has not said where the cap is', () => {
+    expect(BEYOND.veil.face).toEqual([0, 2, 1, 12])
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    const stuff = src.slice(src.indexOf('function veilStuff'), src.indexOf('function shaftStuff'))
+    expect(stuff).toMatch(/uFace: \{ value: new THREE\.Vector4\(v\.face\[0\], v\.face\[1\], v\.face\[2\], v\.face\[3\]\) \}, uToClip: \{ value: new THREE\.Matrix4\(\) \}, \.\.\.capUniforms\(\)/)
+    expect(stuff).toMatch(/vW = \(modelMatrix \* vec4\(position, 1\.0\)\)\.xyz;/)
+    expect(stuff).toMatch(/float face = uCapOn > 0\.0 \? 1\.0 - smoothstep\(0\.0, uFace\.y, capSd\(vW, 0\.0, uCapDeep \* uFace\.z\)\) : 0\.0;/)
+    expect(stuff).toMatch(/gl_FragColor = vec4\(mix\(vec3\(1\.0\), by, uSeen \* mix\(1\.0, uFace\.x, face\)\), 1\.0\);/)
+    const button = new THREE.Object3D()
+    for (const [turn, at, size] of [[[0, 0, 0], [0, 0, 0], 1], [[0.6, -0.4, 2.3], [140, -90, 30], 0.8], [[-1.1, 0.5, Math.PI], [-300, 220, 12], 1.3]] as const) {
+      button.rotation.set(turn[0], turn[1], turn[2])
+      button.position.set(at[0], at[1], at[2])
+      button.scale.setScalar(size)
+      capSet(button, BTN.w, BTN.h, BTN.r, BTN.tall, true)
+      overCap(`turned ${turn.join(' ')}`)
+    }
+    capSet(null, 1, 1, 1, 1)
+    expect(veilShare(new THREE.Vector3(0, 0, 1900), new THREE.Vector3(0, 0, 0))).toBe(1)
+  })
+
+  it('whatever stands 12 px or more in front of the cap keeps the whole veil: the part left off the cap is drawn as a second piece that passes only where the picture is nearer the lens than a point 12 px in front of the cap\'s top on the same sight line, and the two pieces together are the veil as it was', () => {
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    const stuff = src.slice(src.indexOf('function veilStuff'), src.indexOf('function shadowStuff'))
+    expect(stuff).toMatch(/depthTest: under !== null, depthFunc: under \? THREE\.GreaterDepth : THREE\.LessEqualDepth,/)
+    expect(stuff).toMatch(/uniforms: under \? under\.uniforms : \{/)
+    expect(stuff).toMatch(/float along = abs\(den\) > 1e-4 \? dot\(uCapAt - cameraPosition, capUp\) \/ den : 0\.0;/)
+    expect(stuff).toMatch(/if \(face <= 0\.0 \|\| along <= 0\.0\) discard;/)
+    expect(stuff).toMatch(/vec4 clip = uToClip \* vec4\(cameraPosition \+ ray \* along - normalize\(ray\) \* uFace\.w, 1\.0\);/)
+    expect(stuff).toMatch(/gl_FragDepth = clamp\(clip\.z \/ clip\.w \* 0\.5 \+ 0\.5, 0\.0, 1\.0\);/)
+    expect(stuff).toMatch(/gl_FragColor = vec4\(mix\(vec3\(1\.0\), by, uSeen\) \/ max\(mix\(vec3\(1\.0\), by, uSeen \* mix\(1\.0, uFace\.x, face\)\), vec3\(1e-4\)\), 1\.0\);/)
+    expect(src).toMatch(/const veilOverMat = veilStuff\(tex, veilMat\)/)
+    expect(src).toMatch(/veilOver\.onBeforeRender = \(_renderer, _scene, camera\): void => \{ veilMat\.uniforms\.uToClip!\.value\.multiplyMatrices\(camera\.projectionMatrix, camera\.matrixWorldInverse\) \}/)
+    expect(src).toMatch(/veilOver\.visible = veil\.visible && capNow\.on\.value > 0/)
+    expect(BEYOND.veil.face[3]).toBeGreaterThan(8)
+    expect(BEYOND.veil.face[3]).toBeLessThan(20)
+    const mix = (a: number, b: number, k: number): number => a + (b - a) * k
+    for (const by of [0.05, 0.3, 0.8, 1, 1.6]) for (const seen of [0.2, 1]) for (const face of [0, 0.25, 0.5, 1]) {
+      const first = mix(1, by, seen * mix(1, BEYOND.veil.face[0], face))
+      const second = mix(1, by, seen) / Math.max(first, 1e-4)
+      expect(first * second).toBeCloseTo(mix(1, by, seen), 9)
+      if (face === 1) expect(first).toBe(1)
+    }
+  })
+
+  it('keeps the cap free of the veil until 0.4 of the day is back after GONE, then brings 0.55 of its shade back over the cap by 0.75 of the day, which is film frame 10106; from 120 frames after GONE the room has no dusk and the veil is not drawn', () => {
+    expect(BEYOND.veil.back).toEqual([0.55, 0.4, 0.75])
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/veilMat\.uniforms\.uFace!\.value\.x = BEYOND\.veil\.face\[0\] \+ \(BEYOND\.veil\.back\[0\] - BEYOND\.veil\.face\[0\]\) \* smooth\(\(roomDayNow\(\) - BEYOND\.veil\.back\[1\]\) \/ \(BEYOND\.veil\.back\[2\] - BEYOND\.veil\.back\[1\]\)\)/)
+    expect(src).toMatch(/veil\.visible = seen > 0\.004 && \(dusk > 0\.004 \|\| flash\.k > 0\)/)
+    const share = (f: number): number => {
+      const t = Math.min(1, Math.max(0, (roomDay(f) - BEYOND.veil.back[1]) / (BEYOND.veil.back[2] - BEYOND.veil.back[1])))
+      return BEYOND.veil.face[0] + (BEYOND.veil.back[0] - BEYOND.veil.face[0]) * t * t * (3 - 2 * t)
+    }
+    for (const f of [CUE.FIRE, CUE.GONE, 10076, 10080]) expect(share(f)).toBe(0)
+    expect(share(10106)).toBeCloseTo(0.55, 6)
+    for (let f = CUE.GONE; f < CUE.GONE + ROOM_CLEARS; f++) expect(share(f + 1)).toBeGreaterThanOrEqual(share(f))
+    for (const f of [CUE.GONE + ROOM_CLEARS, 10250, CUE.PRESS]) expect(roomLight(f)).toBe(0)
+  })
+
+  it('at 10000, 10020, 10040 and 10076 of the film the boss says where the cap is and none of the veil is drawn inside its outline; out of the film the cap is not said and the veil is whole', () => {
+    const want = [10000, 10020, 10040, 10076]
+    expect(want[0]).toBeGreaterThan(CUE.BREAKS)
+    expect(want[3]).toBeGreaterThan(CUE.GONE)
+    const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+    const boss = makeBoss()
+    const seen = new Set<number>()
+    for (let step = 0; stage.page.id === 'step4' && seen.size < want.length; step++) {
+      const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+      setFilmFrame(fr)
+      stage.advance(1 / SCENE.fps)
+      if (!want.includes(fr) || seen.has(fr)) continue
+      stage.frameAt(stage.time)
+      boss.pose(viewNow()!, 0)
+      seen.add(fr)
+      expect(capNow.on.value, `frame ${fr}`).toBe(CAP.keep)
+      expect(capNow.deep.value, `frame ${fr}`).toBeGreaterThan(0)
+      overCap(`frame ${fr}`)
+      if (fr === want[want.length - 1]) {
+        setFilmFrame(null)
+        boss.pose(viewNow()!, 0)
+        expect(capNow.on.value).toBe(0)
+        expect(veilShare(capNow.at.clone().add(new THREE.Vector3(0, 0, 1500)), capNow.at)).toBe(1)
+        setFilmFrame(fr)
+      }
+    }
+    expect(seen.size).toBe(want.length)
+  })
 })

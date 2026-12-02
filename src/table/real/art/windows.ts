@@ -41,13 +41,14 @@ function cap(r: number, segments: number, dome: number): { at: number[]; up: num
   return { at, up, uv, index }
 }
 
-// The glasses of a tier's three windows in one geometry, each with its own cell of the atlases, and `wjaGlow` on every corner: how far that window is lit.
+// The glasses of a tier's three windows in one geometry, each with its own cell of the atlases, and on every corner `wjaGlow`: how far that window is lit, and `wjaShade`: the share of the light falling on its glass that it gives back.
 export function windowGeometry(z: Zone, w: WindowShape): { geometry: THREE.BufferGeometry; spans: [number, number][]; ids: string[] } {
   const list = insertsOf(z.tier)
   const at: number[] = []
   const up: number[] = []
   const uv: number[] = []
   const glow: number[] = []
+  const shade: number[] = []
   const index: number[] = []
   const spans: [number, number][] = []
   for (const n of list) {
@@ -63,6 +64,7 @@ export function windowGeometry(z: Zone, w: WindowShape): { geometry: THREE.Buffe
       const v = 0.5 + (g.uv[i * 2 + 1]! - 0.5) * w.inset
       uv.push((col + u) / 3, 1 - (row + 1 - v) / 3)
       glow.push(INSERT_GLOW.off)
+      shade.push(1)
     }
     for (const k of g.index) index.push(k + first)
     spans.push([first, count])
@@ -72,13 +74,14 @@ export function windowGeometry(z: Zone, w: WindowShape): { geometry: THREE.Buffe
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(up, 3))
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
   geometry.setAttribute('wjaGlow', new THREE.Float32BufferAttribute(glow, 1))
+  geometry.setAttribute('wjaShade', new THREE.Float32BufferAttribute(shade, 1))
   geometry.setIndex(index)
   return { geometry, spans, ids: list.map((n) => n.id) }
 }
 
-// Sets how far one window is lit. Nothing is sent to the card when the level has not changed.
-export function setGlow(geometry: THREE.BufferGeometry, span: [number, number], level: number): boolean {
-  const a = geometry.getAttribute('wjaGlow') as THREE.BufferAttribute
+// Sets how far one window is lit, or with `name` the share of the light on its glass it gives back. Nothing is sent to the card when the level has not changed.
+export function setGlow(geometry: THREE.BufferGeometry, span: [number, number], level: number, name = 'wjaGlow'): boolean {
+  const a = geometry.getAttribute(name) as THREE.BufferAttribute
   if (a.getX(span[0]) === Math.fround(level)) return false
   for (let i = span[0]; i < span[0] + span[1]; i++) a.setX(i, level)
   a.needsUpdate = true

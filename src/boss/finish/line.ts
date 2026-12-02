@@ -6,6 +6,7 @@ import { LAST, SHOUT } from '../tune'
 import { CUE, SCENE, filmFrameNow } from '../film/cues'
 
 export { SUNK }
+// Only the beam's margin box in the finish. The fallen button that is drawn is SIZE.button in look1/pose.ts: 177 px long, 57.5 px wide.
 export const BUTTON = [226, 61] as const
 
 export interface FinishBeam { x: number; y: number; z: number; aim: number; radius: number; axis: number; under: number; half: number; root: number; head: number; hx: number; hy: number; hit: number; strength: number }

@@ -3,6 +3,8 @@ import { materials } from '../../shell/materials'
 import { studio } from '../../post/studio'
 import { hash01 } from '../../core/random'
 import { underlit } from '../../arena/lava/under'
+import { ROOM } from '../../arena/roomlight'
+import { CAP_GLSL, capped, capUniforms, walled } from '../film/cap'
 
 const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
 
@@ -173,7 +175,7 @@ function lacquer(): THREE.MeshPhysicalMaterial {
   m.clearcoat = 1
   m.clearcoatRoughness = 0.1
   m.envMapIntensity = 2.4
-  return studio(m)
+  return walled(studio(m))
 }
 
 export function bossKit(): BossKit {
@@ -277,16 +279,20 @@ export interface LookKit {
   bore: THREE.MeshPhysicalMaterial
   button: THREE.MeshPhysicalMaterial
   orange: THREE.MeshPhysicalMaterial
+  warm: THREE.MeshPhysicalMaterial
   glass: THREE.MeshPhysicalMaterial
   glassEdge: THREE.MeshPhysicalMaterial
+  glassShard: THREE.MeshPhysicalMaterial
   crack: THREE.MeshPhysicalMaterial
   glassCrack: THREE.MeshBasicMaterial
   soot: THREE.MeshBasicMaterial
   ceramic: THREE.MeshPhysicalMaterial
   scorched: THREE.MeshPhysicalMaterial
+  rimChar: THREE.MeshPhysicalMaterial
   torn: THREE.MeshPhysicalMaterial
   inBeam: THREE.MeshPhysicalMaterial
   through: THREE.ShaderMaterial
+  throughRim: THREE.ShaderMaterial
   kept: THREE.ShaderMaterial
   heated: THREE.MeshPhysicalMaterial[]
   cold: THREE.MeshPhysicalMaterial
@@ -299,7 +305,7 @@ export const UNDERLIT = { reach: 110, strength: 0.2 } as const
 
 export const bossMetals = (k: LookKit): THREE.MeshPhysicalMaterial[] => [k.hull, k.wing, k.hatch, k.plate, k.plateLight, k.steel, k.under, k.bezel, k.pin]
 export const bossRim = { value: 0 }
-export const RIM = { colour: [0.55, 0.72, 1.0], power: 5, strength: 1.6, flat: [0.3, 0.7], sky: { power: 4, from: [0.1, 0.7], up: 0.55, lean: 0.65, gain: 1, side: 1.75, high: 0.04 } } as const
+export const RIM = { colour: ROOM.rim.colour, power: 5, strength: 1.6, flat: [0.3, 0.7], sky: { power: 4, from: [0.1, 0.7], up: 0.55, lean: 0.65, gain: 1, side: ROOM.rim.side, high: ROOM.rim.high } } as const
 export function rimlit<T extends THREE.MeshStandardMaterial>(material: T, wide: readonly number[] | null = null): T {
   const before = material.onBeforeCompile
   const key = material.customProgramCacheKey
@@ -341,22 +347,27 @@ export function lookKit(): LookKit {
     bore: b.bore,
     button: b.lacquer,
     orange: m.orange,
+    warm: Object.assign(m.orange.clone(), { onBeforeCompile: m.orange.onBeforeCompile, customProgramCacheKey: m.orange.customProgramCacheKey }),
     glass: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6fae92), roughness: 0.3, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2, specularIntensity: 0.6, envMapIntensity: 0.5, transparent: true, opacity: 0.62, depthWrite: false })),
     glassEdge: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x9fcdb6), roughness: 0.22, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, specularIntensity: 1 })),
+    glassShard: capped(studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x9fcdb6), roughness: 0.22, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, specularIntensity: 1 })), true),
     crack: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x1c1a19), roughness: 0.9, metalness: 0, specularIntensity: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })),
     glassCrack: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.86, 0.95, 0.9), transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
     soot: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.011, 0.01), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
     ceramic: m.ceramic,
     scorched: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x4a4744), roughness: 0.62, metalness: 0.7, specularIntensity: 0.5 })),
+    rimChar: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x4a4744), roughness: 0.62, metalness: 0.7, specularIntensity: 0.5 })),
     torn: torn(),
     inBeam: torn(IN_BEAM.rim, TORN.rim, TORN.colour, false, true),
-    through: through(),
-    kept: through(THROUGH.kept.colour, THROUGH.kept.strong, THROUGH.kept.heat, KEPT_K, THROUGH.above[2]),
+    through: through(THROUGH.dark, THROUGH.strong, 1, THROUGH_K, 1, { value: 1 }, true),
+    throughRim: through(),
+    kept: through(THROUGH.kept.colour, THROUGH.kept.strong, THROUGH.kept.heat, KEPT_K, THROUGH.above[2], KEPT_OVER),
     heated: TORN.heat.map((c, i) => { const h = torn(i / (TORN.heat.length - 1)); h.emissive.setRGB(c[0], c[1], c[2]); return h }),
     cold: torn(1, TORN.edge, TORN.grey, true),
     under: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6a6d72), roughness: 0.6, metalness: 0.4, specularIntensity: 0.5 }))
   }
   for (const mat of new Set(Object.values(look))) if (mat instanceof THREE.MeshStandardMaterial && !mat.transparent) underlit(mat, UNDERLIT.reach, UNDERLIT.strength)
+  for (const mat of [look.scorched, look.torn, look.inBeam, look.cold, ...look.heated]) capped(mat)
   for (const mat of new Set(bossMetals(look))) rimlit(mat)
   return look
 }
@@ -379,27 +390,29 @@ export const beamEdge = (k: number, way?: readonly [number, number], from?: read
 }
 
 // What stands inside the tube is laid once more over the tube's near wall: a dark shape at `strong` of full, within `inside` px of the beam's line, which lies `high` px over the ground (the tube's own radius and height at the figure's size in the finish), hot on the faces turned to the arrow. `order`: drawn after the tube's walls and before its tongues. `above`: seen from over it the beam lies wider on the ground than the tube, so from the first to the second share of straight down the reach grows to the third times as wide. `kept`: the Submit button is laid over in its own orange at full, with little heat, so it is read whole in the beam and over the pieces thrown past it, until the beam thins: gone over `off`, the seconds since the boss was gone. It has the wide reach under every lens, since the button that is left lies on the ground under the tube.
-export const THROUGH = { strong: 0.88, high: 106, inside: [100, 84], dark: [0.012, 0.014, 0.022], hot: [[1.7, 0.5, 0.08], [2.7, 2.3, 1.7]], power: 1.6, order: 47.75, above: [0.8, 0.95, 2.2], kept: { colour: [0.92, 0.3, 0.06], strong: 1, heat: 0.35, off: [0.2, 0.27], order: 47.95 } } as const
+export const THROUGH = { strong: 0.88, high: 106, inside: [100, 84], dark: [0.012, 0.014, 0.022], hot: [[1.7, 0.5, 0.08], [2.7, 2.3, 1.7]], power: 1.6, order: 47.75, above: [0.8, 0.95, 2.2], kept: { colour: [0.92, 0.3, 0.06], strong: 1, heat: 0.35, off: [0.2, 0.27], order: 47.95, over: 0 } } as const
 const THROUGH_K = { value: 0 }
 const THROUGH_FROM = { value: new THREE.Vector3(0, 0, THROUGH.high) }
 const KEPT_K = { value: 0 }
-export const beamThrough = (k: number, kept = k): void => { THROUGH_K.value = k; KEPT_K.value = kept }
-function through(colour: readonly number[] = THROUGH.dark, strong: number = THROUGH.strong, heat = 1, k: { value: number } = THROUGH_K, reach = 1): THREE.ShaderMaterial {
+const KEPT_OVER = { value: 1 }
+export const beamThrough = (k: number, kept = k, over = 1): void => { THROUGH_K.value = k; KEPT_K.value = kept; KEPT_OVER.value = over }
+function through(colour: readonly number[] = THROUGH.dark, strong: number = THROUGH.strong, heat = 1, k: { value: number } = THROUGH_K, reach = 1, over: { value: number } = { value: 1 }, hide = false): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
-    uniforms: { uFrom: THROUGH_FROM, uWay: BEAM_WAY, uK: k, uDark: { value: new THREE.Vector3(colour[0], colour[1], colour[2]) }, uStrong: { value: strong }, uHeat: { value: heat }, uReach: { value: reach } },
+    uniforms: { uFrom: THROUGH_FROM, uWay: BEAM_WAY, uK: k, uDark: { value: new THREE.Vector3(colour[0], colour[1], colour[2]) }, uStrong: { value: strong }, uHeat: { value: heat }, uReach: { value: reach }, uOver: over, ...(hide ? capUniforms() : {}) },
     vertexShader: /* glsl */ `
-      varying vec3 vView; varying vec3 vNormal;
+      varying vec3 vView; varying vec3 vNormal; varying vec3 vW;
       void main() {
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vW = (modelMatrix * vec4(position, 1.0)).xyz;
         vView = -mvPosition.xyz;
         vNormal = normalMatrix * normal;
         gl_Position = projectionMatrix * mvPosition;
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uFrom; uniform vec3 uWay; uniform float uK; uniform vec3 uDark; uniform float uStrong; uniform float uHeat; uniform float uReach;
-      varying vec3 vView; varying vec3 vNormal;
-      void main() {
+      uniform vec3 uFrom; uniform vec3 uWay; uniform float uK; uniform vec3 uDark; uniform float uStrong; uniform float uHeat; uniform float uReach; uniform float uOver;
+      varying vec3 vView; varying vec3 vNormal;${hide ? ` ${CAP_GLSL.pars}` : ''}
+      void main() {${hide ? CAP_GLSL.hide('vW') : ''}
         vec3 eye = normalize(vView);
         vec3 n = normalize(vNormal);
         if (dot(n, eye) < 0.0) n = -n;
@@ -411,7 +424,7 @@ function through(colour: readonly number[] = THROUGH.dark, strong: number = THRO
         float within = smoothstep(${THROUGH.inside[0].toFixed(1)}, ${THROUGH.inside[1].toFixed(1)}, length(to)) * step(0.0, along) * uK;
         float turn = 1.0 - clamp(dot(n, eye), 0.0, 1.0);
         float hot = smoothstep(0.2, 0.9, -dot(n, ax)) * pow(turn, ${THROUGH.power.toFixed(2)}) * uHeat;
-        float a = within * max(uStrong, hot);
+        float a = within * max(uStrong, hot) * mix(1.0, uOver, smoothstep(${THROUGH.above[0].toFixed(2)}, ${THROUGH.above[1].toFixed(2)}, viewMatrix[2].z));
         if (a < 0.004) discard;
         vec3 glow = mix(vec3(${THROUGH.hot[0].map((v) => v.toFixed(2)).join(', ')}), vec3(${THROUGH.hot[1].map((v) => v.toFixed(2)).join(', ')}), hot * hot);
         gl_FragColor = vec4(mix(uDark, glow, hot), a);
