@@ -5,9 +5,10 @@ import { boxOf, find } from '../../../shell/layout'
 import type { LayoutNode } from '../../../copy'
 import { smooth } from '../../../stage/camera'
 import type { DrawList, Hint, Mode, Shape, StepIo } from '../../../stage/types'
+import { machineShapes } from '../real/machineShape'
 import { SNAP_FROM, slotShapes } from '../real/shredderShape'
-import { browseBox, landing, PAPER, PAPER_LINES, PAPER_REST, PAPER_TITLE, PLATE, resumeNodes, RING, SLOT, STAGE, TILE, uploadGlyph, WIN, ZONE } from './layout'
-import { BITE, FLOW, FRINGE, HOOD, PILE, RESUME, RESUME_TIMES as TIMES, SHRED, TUG, tugCurve, tugReach, WIND } from './script'
+import { browseBox, landing, PAPER, PAPER_LINES, PAPER_REST, PAPER_TITLE, PLATE, resumeNodes, RING, STAGE, TILE, uploadGlyph, WIN, ZONE } from './layout'
+import { FLOW, FRINGE, mouthNow, RESUME, RESUME_TIMES as TIMES, SHRED, TUG, tugCurve, tugReach, WIND } from './script'
 
 export { resumeNodes, STAGE } from './layout'
 export { filmCamera, planResume, type Writer } from './script'
@@ -148,6 +149,7 @@ const inside = (b: { x: number; y: number; w: number; h: number }, x: number, y:
 export function makeResume(host: ResumeHost): ResumeStage {
   const glyph = uploadGlyph()
   const act = host.act
+  const { SLOT, BITE, HOOD, PILE, film } = mouthNow()
   const freshTug = (): State['tug'] => ({ t: 0, amount: 0, most: 0, cool: 0, gx: SLOT.cx, gy: SLOT.cy - PAPER.h, reach: TUG.reach.rest, rate: 0, pull: 0, vx: 0, vy: 0, hx: SLOT.cx, hy: SLOT.cy - PAPER.h, slack: -1, far: -1, from: 0, into: -1, ax: 0, ay: 0, heave: -1, size: 0, held: 0, px: 0, py: 0, kept: false })
   const fresh = (mode: Mode, seed: number): State => ({
     mode, seed, time: 0, phase: 'idle', phaseTime: 0,
@@ -641,9 +643,10 @@ export function makeResume(host: ResumeHost): ResumeStage {
       const ink = i % STRIP.every === STRIP.every - 1
       if (ink && (tug || t >= SHRED.pile)) continue
       const hang = ink ? 0 : clamp((Math.max(s.tug.most, s.tug.amount) - FRINGE.from - ((i * 7) % STRIPS) * (8 / (STRIPS - 1)) * 0.6 * FRINGE.step) * FRINGE.rate, 0, FRINGE.most)
-      const u = Math.max(hang, tug ? 0 : clamp((t - SHRED.strips - i * 0.04) / 0.3, 0, 1))
+      const fed = film && !ink ? 0.45 * clamp(Math.max(s.tug.most, s.tug.amount) * (0.9 + 0.2 * hash01(i, 13, s.seed)) - 0.03 * hash01(i, 15, s.seed), 0, 1) : hang
+      const u = Math.max(fed, tug ? 0 : clamp((t - SHRED.strips - i * 0.04) / 0.3, 0, 1))
       if (u <= 0) continue
-      const len = ink ? STRIP.ink : STRIP.paper * (0.8 + 0.4 * hash01(i, 11, s.seed))
+      const len = ink ? STRIP.ink : film ? PAPER.h * (0.9 + 0.2 * hash01(i, 11, s.seed)) : STRIP.paper * (0.8 + 0.4 * hash01(i, 11, s.seed))
       const out0 = clamp(u / 0.45, 0, 1)
       const fall = smooth((u - 0.45) / 0.55)
       const lane = (i - (STRIPS - 1) / 2) / ((STRIPS - 1) / 2)
@@ -810,7 +813,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
         const open = smooth(s.slot)
         const rate = s.phase === 'tug' ? s.tug.rate : s.phase === 'shredded' && s.shred < SHRED.pile ? 1 / TIMES.lost : 0
         const thrown = joltNow()
-        const slot = slotShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate])
+        const slot = film ? machineShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate]) : slotShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate])
         if (thrown > 0) for (const x of slot) if (x.mechanism) x.y += thrown
         out.push(...slot)
       }
@@ -827,7 +830,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
     received: () => s.received,
     doneFor: () => (s.phase === 'received' ? s.phaseTime : 0),
     gag: () => GAG[s.phase],
-    states: () => [STAGE, s.received ? 'received' : 'prompt', ...(s.paper.on && s.phase === 'resume' ? ['paper'] : []), ...(s.flow.win > 0 && s.phase === 'resume' ? ['folder'] : []), ...(s.flow.plate > 0 ? ['shredder'] : [])],
+    states: () => [STAGE, s.received ? 'received' : 'prompt', ...(s.paper.on && s.phase === 'resume' ? ['paper'] : []), ...(s.flow.win > 0 && s.phase === 'resume' ? ['folder'] : []), ...(s.flow.plate > 0 && !film ? ['shredder'] : [])],
     ground(io: StepIo): number | null {
       if (s.phase === 'resume' && s.flow.win >= 1 && inside({ x: WIN.x, y: WIN.y, w: WIN.w, h: WIN.h }, io.cursor.x + BODY.x, io.cursor.y + BODY.y)) return inside(tile, io.cursor.x + BODY.x, io.cursor.y + BODY.y) ? WIN.top + TILE.up : WIN.top
       if (!s.received && (inside(chip, io.cursor.x, io.cursor.y, CHIP_EDGE) || inside(chip, io.cursor.x + BODY.x, io.cursor.y + BODY.y, CHIP_EDGE))) return heights.card + 8 - (s.phase === 'resume' && s.flow.at === 'press' ? POP.chip : 0)
