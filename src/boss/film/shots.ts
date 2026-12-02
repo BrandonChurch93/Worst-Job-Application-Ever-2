@@ -99,6 +99,7 @@ export const FIGHT_LENS: Readonly<Record<string, readonly [Lens] | readonly [Len
   A1: [lens('arrow', -105, 24, 300, 50)],
   A2: [lens('arrow', -125, 12, 480, 46)],
   A3: [lens('mid', -135, 10, 235, 46, { span: 0.5, lift: 55 })],
+  A9: [lens('mid', -143, 12, 310, 46, { at: [720, 590], lift: 185 })],
   A4: [lens('arrow', -105, 6, 380, 46)],
   A5: [lens('mid', -115, 30, 340, 40)],
   A6: [lens('arrow', -80, 12, 400, 50, { at: [770, 505], lift: 90 })],
@@ -157,7 +158,8 @@ export const FIGHT_LENS: Readonly<Record<string, readonly [Lens] | readonly [Len
   H4: [lens('arrow', -75, 4, 560, 50, { at: [430, 600], lift: 110 })],
   H3: closer(lens('mid', -55, 8, 440, 46, { span: 0.3, lift: 60 }), 0.85)
 }
-const FIGHT_CUTS: Score['CUES'] = [{ at: '70.3a', shot: 'H4' }]
+const FIGHT_CUTS: Score['CUES'] = [{ at: '43.3+', shot: 'A9' }, { at: '70.3a', shot: 'H4' }]
+const RESHOT: Record<string, string> = { '43.4': 'A9' }
 function heldAt(l: Lens, own: number): Lens | null {
   const p = fightIn(own)
   const q = bossIn(own)
@@ -173,7 +175,7 @@ export function fightRows(): readonly Row[] {
   const stamp = SCORED.scoreStamp()
   if (laid?.stamp === stamp) return laid.rows
   const score = SCORED
-  const first = [...score.CUES, ...FIGHT_CUTS].sort((x, y) => score.frameAt(x.at) - score.frameAt(y.at)).filter((c, i, all) => c.shot !== all[i - 1]?.shot)
+  const first = [...score.CUES.map((c) => (RESHOT[c.at] ? { ...c, shot: RESHOT[c.at]! } : c)), ...FIGHT_CUTS].sort((x, y) => score.frameAt(x.at) - score.frameAt(y.at)).filter((c, i, all) => c.shot !== all[i - 1]?.shot)
   const base = SCORED.frameAt(first[0]!.at)
   const from = first.map((c) => Math.max(base, SCORED.frameAt(c.at) - (c.hit ? LEAD : 0)))
   const blows = [...SCORED.CUES.filter((c) => c.hit).map((c) => SCORED.frameAt(c.at)), ...fightBlows()]
