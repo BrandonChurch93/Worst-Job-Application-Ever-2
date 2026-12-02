@@ -565,6 +565,41 @@ describe('the film sky and far ground', () => {
     expect(src).toMatch(/boltThrough\.onAfterRender = \(\): void => \{ boltMat\.uniforms\.uThrough!\.value\.set\(1, 0\)/)
   })
 
+  it('the strike of FALL falls four frames after the cut and dies while it burns: three frames ever dimmer and thinner, its last branch gone on the third, its second flash whole and then at half, its light on the cloud without a hard rim, and no landed flash at its foot', () => {
+    const b = BEYOND.bolt, own = b.at.find((s) => s.cue === 'FALL')!, n = b.at.indexOf(own)
+    expect(own.after).toBe(4)
+    expect(strikes()[n]!.frame).toBe(CUE.FALL + 4)
+    const far = view(100, {})
+    far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
+    expect(boltOf(CUE.FALL + 3, far).n).not.toBe(n)
+    expect(boltOf(CUE.FALL + 4, far).n).toBe(n)
+    expect(boltOf(CUE.FALL + 4, far).k).toBe(1)
+    if (!('life' in own)) throw new Error('the strike of FALL has no life')
+    const life = own.life
+    expect(life.glow).toHaveLength(b.full)
+    expect(life.wide).toHaveLength(b.full)
+    expect(life.again.glow).toEqual([1, 0.5])
+    expect(life.again.glow).toHaveLength(b.lives - b.again[0])
+    expect(life.again.wide).toHaveLength(b.lives - b.again[0])
+    for (const list of [life.glow, life.wide, life.again.glow, life.again.wide] as readonly (readonly number[])[]) {
+      expect(list[0]).toBe(1)
+      for (let i = 1; i < list.length; i++) expect(list[i]!).toBeLessThan(list[i - 1]!)
+    }
+    expect(life.lost).toBe(b.full - 1)
+    for (const t of [...life.through, ...life.again.through]) {
+      expect(t[0]).toBeLessThan(t[1])
+      expect(t[1]).toBeLessThan(own.through[1])
+    }
+    expect(life.cloud[0]).toBeLessThan(life.cloud[1])
+    expect(life.ball).toBe(0)
+    expect(b.at.filter((s) => 'life' in s)).toHaveLength(1)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/const glows = \(age < bo\.full \? 1 : age >= bo\.again\[0\] && age < bo\.lives \? bo\.again\[1\] : 0\) \* \(\(life \? lifeOf\(life\.glow, life\.again\.glow\) : undefined\) \?\? 1\)/)
+    expect(src).toMatch(/smoothstep\(uPatchEdge\.x, uPatchEdge\.y, pr\), 1\.0, uFlared\)/)
+    expect(src).toMatch(/uPatchEdge: \{ value: new THREE\.Vector2\(-1, 0\) \}/)
+    expect(src).toMatch(/lands \? bo\.landed\[1\] \* glows \* \(life \? life\.ball : 1\) :/)
+  })
+
   it('the shaft of light after the blast leaves the top face of the Submit button alone: none of it is drawn over the face, the whole of it from 8 page px inside the face\'s edge outward, the face found by the sight line through each px and the button\'s own place, size, turn and height', () => {
     expect(BEYOND.cone.face).toEqual([0, 8])
     const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
