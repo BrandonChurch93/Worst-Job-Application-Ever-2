@@ -1674,7 +1674,7 @@ export function makePage(): PageLogic {
           out.push({ id: `lead.${lap - i}`, part: 'type', kind: 'text', x: x - markSize.width / 2, y: port.y - markSize.height / 2, w: markSize.width, h: markSize.height, z0: 0, z1: 0, tone: 'ink', words: 'runtime:lead', text: REST.mark, type: { font: 'inter-600', px: REST.px }, moved: true })
         }
       }
-      if (draws > 0) out.push({ id: 'loader.draw', part: 'loader', kind: 'box', x: port.x, y: port.y, w: 0, h: 0, z0: 0, z1: 0, tone: 'dark', v: waits ? [draws, REST.reach + (1 - REST.reach) * Math.min(1, pull / LEAN.early), REST.motes ? 1 - Math.min(1, pull / LEAN.early) : 0, aheadNow()] : [draws] })
+      if (draws > 0) out.push({ id: 'loader.draw', part: 'loader', kind: 'box', x: port.x, y: port.y, w: 0, h: 0, z0: 0, z1: 0, tone: 'dark', v: waits ? [draws, REST.reach + (1 - REST.reach) * Math.min(1, pull / LEAN.early), REST.motes ? 1 - Math.min(1, pull / LEAN.early) : 0, ...(s.mode === 'film' ? [aheadNow()] : [])] : [draws] })
       if (s.mode === 'live' && s.phase === 'sealed' && !s.flipped && s.t >= T.onTable && s.t < T.onTable + HINT) out.push({ id: 'display.hint', part: 'displays', kind: 'box', x: px(MID), y: px(MARQUEE_Y), w: 0, h: 0, z0: 0, z1: 0, tone: 'dark', v: [s.t - T.onTable] })
       const ago = (at: number): number => (at < 0 ? 9 : Math.min(9, s.t - at))
       const rings: Record<string, number> = { 'loader.ring': Math.min(ago(s.took), ago(s.latch)), 'outlet.ring': ago(s.home) }
