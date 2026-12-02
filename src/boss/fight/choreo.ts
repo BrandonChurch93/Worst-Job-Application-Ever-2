@@ -48,6 +48,8 @@ const marks: Mark[] = []
 const holds = new Map<number, number>()
 // The stretches of the film where both his shoes plough the floor (a skid after a blow that throws him back): first and last frame.
 const skids: { from: number; to: number }[] = []
+// The frames on which both his shoes come down hard together (the stance of 79.1): dust from each shoe, no spark.
+const stomps: number[] = []
 // The strips of the hull's back he can stand on, beside the long barrel, and the helm's crown: px above the floor (the boss helper's measure).
 // A SEAT is a point of the boss's standing body in its own px (ahead along the nose, to its left, up from the floor as if it stood level). Where that point is
 // on the page at a frame (the stance leans 0.13 rad nose-down, and every blow before it has knocked the body about) is the boss helper's to say: a tool asks
@@ -805,8 +807,45 @@ function make(): Key[] {
     put(land - 6, 'kneeWind', MARK.x - 14, MARK.y - 6, 60, 1, 'line', { lean: -0.1 })
     put(land, 'crouch', MARK.x, MARK.y, 0, 1, 'in')
     put(land + 16, POSES.ready, MARK.x, MARK.y, 0, 1, 'smooth')
+    // 71.4: he stands over the hole, hands low, and looks down into it. He is not still: the chest goes on.
+    put(F('71.4'), POSES.ready, MARK.x, MARK.y, 0, 1, 'smooth', { hip: [1, POSES.ready.hip[1] - 1], lean: -0.1, puff: 0.3 })
   }
-  put(FIGHT.until - 1, POSES.ready, MARK.x, MARK.y)
+
+  // ---- The ten beats after the join (the Builder's ruling "(Z)"): the track goes on at bar 79. The stance, the breath in, the hold, the spark. ARMS is 81.3.
+  {
+    const Z = { stance: F('79.1'), sets: F('79.3'), breath: F('80.1'), hold: F('80.3'), spark: F('81.2'), arms: F('81.3') }
+    const x = MARK.x, y = MARK.y
+    // 79.1: off both feet a hand's breadth, and down into the wide stance: both shoes land at once, dust from each (STOMPS). The knees give and come back.
+    const WIDE: Partial<StandPose> = { hip: [0, 18], lean: -0.05, hands: [[-36, 17, 6], [38, 17, 8]], grip: [1, 1], feet: [[-48, 0], [44, 0]], stretch: 0.95, strain: 0.7 }
+    put(Z.stance - 7, POSES.ready, x, y, 9, 1, 'out', { hip: [0, POSES.ready.hip[1] + 1], feet: [[-18, 0], [16, 0]], hands: [[-26, 34, 6], [28, 36, 8]], grip: [1, 1] })
+    put(Z.stance, POSES.ready, x, y, 0, 1, 'in', { ...WIDE, hip: [0, 16], stretch: 0.9 })
+    stomps.push(Z.stance)
+    put(Z.stance + 5, POSES.ready, x, y, 0, 1, 'out', { ...WIDE, hip: [0, 13.5], stretch: 0.88, hands: [[-40, 12, 6], [42, 12, 8]] })
+    put(Z.stance + 18, POSES.ready, x, y, 0, 1, 'smooth', WIDE)
+    // 79.3: he sets: the fists close harder and come off the hips, the head comes down. (The ground cracks round him from here: the boss helper's.)
+    put(Z.sets, POSES.ready, x, y, 0, 1, 'smooth', { ...WIDE, hip: [1, 17.5], lean: -0.12, hands: [[-42, 21, 6], [44, 21, 8]], strain: 0.9, tremble: 0.15 })
+    put(Z.breath - 8, POSES.ready, x, y, 0, 1, 'smooth', { ...WIDE, hip: [2, 16.5], lean: -0.18, hands: [[-44, 20, 6], [46, 20, 8]], strain: 1, tremble: 0.25 })
+    // 80.1: the breath in. The chest out, the head back, the hands open and turned out; it fills for two beats.
+    const FULL: Partial<StandPose> = { ...WIDE, hip: [-3, 21], lean: 0.2, hands: [[-50, 33, 6], [50, 35, 8]], grip: [0, 0], stretch: 1.07, puff: 1, strain: 0.4 }
+    put(Z.breath + 10, POSES.ready, x, y, 0, 1, 'in', { ...WIDE, hip: [-1, 19], lean: 0.04, hands: [[-47, 26, 6], [48, 27, 8]], grip: [0.4, 0.4], stretch: 1.01, puff: 0.4, strain: 0.6 })
+    put(Z.hold - 4, POSES.ready, x, y, 0, 1, 'out', FULL)
+    // 80.3 to 81.2: the hold. He is full and holds it: he shakes harder with every half beat, the hands close and are drawn in before the hip, the weight sinks.
+    // Never a still frame: a key every seven frames, each a little off the last.
+    const n = Math.max(1, Math.round((Z.spark - Z.hold) / 7))
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, f = Math.round(Z.hold + (Z.spark - Z.hold) * t), k = i % 2 ? 1 : -1
+      put(f, POSES.ready, x, y, 0, 1, 'smooth', {
+        ...WIDE, hip: [-3 + 3 * t + 0.5 * k, 21 - 4 * t + 0.4 * k], lean: 0.2 - 0.26 * t + 0.012 * k, puff: 1, stretch: 1.07 - 0.07 * t,
+        hands: [[-50 + 44 * t, 33 - 12 * t + 0.8 * k, 6 + 4 * t], [50 - 28 * t, 35 - 13 * t - 0.8 * k, 8 + 4 * t]], grip: [0.5 * t, 0.5 * t], strain: 0.4 + 0.6 * t, tremble: 0.3 + 0.7 * t
+      })
+    }
+    // 81.2: the pickup. The first spark between his palms (fightFxIn), held to ARMS; the charge takes him from this pose on 81.3.
+    const m = Math.max(1, Math.round((Z.arms - 1 - Z.spark) / 7))
+    for (let i = 1; i <= m; i++) {
+      const f = Math.round(Z.spark + (Z.arms - 1 - Z.spark) * (i / m)), k = i % 2 ? 1 : -1
+      put(f, POSES.ready, x, y, 0, 1, 'smooth', { ...WIDE, hip: [0.5 * k, 17 + 0.4 * k], lean: -0.06 + 0.012 * k, puff: 1, stretch: 1, hands: [[-6, 21 + 0.8 * k, 10], [22, 22 - 0.8 * k, 12]], grip: [0.5, 0.5], strain: 1, tremble: 1 })
+    }
+  }
 
   keys.sort((a, b) => a.f - b.f)
   // The spans that are cut to frame by frame, not moved through: every whole frame holds one pose, the one the keys give at its start. (The film's shutter is
@@ -836,7 +875,7 @@ function sample(keys: readonly Key[], film: number): StandPose {
 let laidFor = -1
 const all = (): Key[] => {
   if (!made || laidFor !== scoreStamp()) {
-    marks.length = 0; skids.length = 0; asks.length = 0
+    marks.length = 0; skids.length = 0; asks.length = 0; stomps.length = 0
     made = make(); laidFor = scoreStamp()
   }
   return made
@@ -1038,6 +1077,9 @@ export interface FightFx {
 // above his ankle: no bright thing above ankle height between the lens and him) and drifts `drift` px the way he slides. `r`: px, new and old.
 // On the same frames each shoe leaves a puff of dust, which swells from `puff[0]` to `puff[1]` px as it thins (`thick`: how dense a new one is).
 const SPARK = { life: 16, rise: 11, drift: 10, r: [6, 2], side: 6, along: 7, puff: [14, 40], thick: 0.85, dust: 28 } as const
+const STOMP = { life: 26, puffs: 4, throw: 30, puff: [10, 34] } as const
+// The pickup: the beat of the first spark between his palms, and its size in px at the pickup and at ARMS.
+const PICKUP = { at: '81.2', r: [2.5, 6] } as const
 // A number from 0 to 1 that is always the same for the same two whole numbers.
 const dice = (a: number, b: number): number => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) }
 // The furrows, for the ground: each shoe's place on the page at the first and the last frame of each skid.
@@ -1138,7 +1180,30 @@ export function fightFxIn(film: number): FightFx {
       }
     }
   }
+  // A stomp: `STOMP.puffs` puffs of dust from each shoe, thrown out along the floor both ways from the sole; they swell and thin over `STOMP.life` frames. Dust only.
+  for (const g of stomps) {
+    if (film < g || film >= g + STOMP.life) continue
+    const p = poseOnly(g)!, old = (film - g) / STOMP.life, out = 1 - (1 - old) ** 2
+    for (const n of [0, 1] as const) {
+      const v = page(p, p.feet[n][0], p.feet[n][1], 0)
+      for (let i = 0; i < STOMP.puffs; i++) {
+        const d = dice(g + i, n), e = dice(g + i + 0.5, n), way = i % 2 ? 1 : -1
+        sparks.push({ x: v[0] + way * (6 + STOMP.throw * (0.4 + 0.6 * d)) * out, y: v[1] + (e - 0.5) * 2 * SPARK.side, z: v[2] + 3 + (SPARK.rise - 3) * old * d, r: STOMP.puff[0] + (STOMP.puff[1] - STOMP.puff[0]) * out * (0.6 + 0.4 * e), a: SPARK.thick * (1 - old) * (0.6 + 0.4 * d), dust: true })
+      }
+    }
+  }
+  // The pickup's spark (81.2): one small ball between his palms from the pickup to ARMS. It flickers and grows from `r[0]` to `r[1]` px; it never leaves his hands.
+  const lit = SCORE.base + beatAt(PICKUP.at)
+  if (film >= lit && film < FIGHT.until) {
+    const a = page(now, now.hands[0][0], now.hands[0][1], now.hands[0][2]), b = page(now, now.hands[1][0], now.hands[1][1], now.hands[1][2])
+    const t = (film - lit) / Math.max(1, FIGHT.until - 1 - lit), at: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
+    blasts.push({ from: at, to: at, r: (PICKUP.r[0] + (PICKUP.r[1] - PICKUP.r[0]) * t) * (0.8 + 0.4 * dice(film, 7)), age: film - lit })
+  }
   return { ghosts, blasts, hits, sparks }
+}
+// Where and when each of the last ten beats begins: for the list of events (events.ts) and for whoever draws the ground under him.
+export function fightTail(): { stance: number; breathIn: number; hold: number; spark: number; at: V2 } {
+  return { stance: SCORE.base + beatAt('79.1'), breathIn: SCORE.base + beatAt('80.1'), hold: SCORE.base + beatAt('80.3'), spark: SCORE.base + beatAt(PICKUP.at), at: [MARK.x, MARK.y] }
 }
 
 export const fightKeys = (): readonly { f: number }[] => all()

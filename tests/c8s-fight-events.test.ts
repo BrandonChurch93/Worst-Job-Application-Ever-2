@@ -49,7 +49,8 @@ describe('the events of the fight, for the sound to hang on (no sound in here)',
   it('the Breath is told on the end of bar 69, where the band stops', () => {
     const e = fightEvents().filter((x) => x.name === 'fight-breath')
     expect(e.map((x) => x.frame)).toEqual([frameAt('70.1')])
-    expect(fightEvents().filter((x) => x.frame > e[0]!.frame).length).toBe(0)
+    // After it only the three of the ten beats after the join: the stance, the breath in, the spark.
+    expect(fightEvents().filter((x) => x.frame > e[0]!.frame).map((x) => `${x.name}@${x.frame}`)).toEqual(['fight-stance@12297', 'fight-breath-in@12411', 'fight-spark@12554'])
   })
   it('all are inside the fight, in the order of the film', () => {
     const all = fightEvents()

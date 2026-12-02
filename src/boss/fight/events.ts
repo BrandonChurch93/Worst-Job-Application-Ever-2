@@ -4,12 +4,12 @@
 //   for (const e of fightEventsIn(was, now)) io.emit(e.name, e.x, e.y, false)        (was, now: the film frame of the step before and of this step)
 // The limb and the strength are in the name, since an event carries a name and a place and nothing else.
 import { BLOWS } from '../../cursor/film/blows'
-import { BLASTS, FIGHT, fightContacts, fightPlaceIn } from './choreo'
+import { BLASTS, FIGHT, fightContacts, fightPlaceIn, fightTail } from './choreo'
 import { CUES, SCORE, breathAt, cueFrames, fightClock, scoreStamp } from './score'
 
 export type FightEventName =
   | 'fight-fist-light' | 'fight-fist-heavy' | 'fight-foot-light' | 'fight-foot-heavy'
-  | 'fight-blast-fire' | 'fight-blast-hit' | 'fight-parry' | 'fight-escape' | 'fight-struck' | 'fight-breath'
+  | 'fight-blast-fire' | 'fight-blast-hit' | 'fight-parry' | 'fight-escape' | 'fight-struck' | 'fight-breath' | 'fight-stance' | 'fight-breath-in' | 'fight-spark'
 export interface FightEvent { frame: number; name: FightEventName; x: number; y: number; limb?: 'fist' | 'foot'; force?: number; what?: string }
 
 // A blow of this force or more is a heavy one.
@@ -41,6 +41,9 @@ export function fightEvents(): readonly FightEvent[] {
   for (const s of fightStruck()) out.push({ frame: s.frame, name: 'fight-struck', x: s.x, y: s.y, what: s.what })
   // The Breath: the end of bar 69, where the band stops and he stands and breathes. It stays on the end of bar 69 however many silent beats the Breath is given (score.ts).
   { const f = SCORE.base + breathAt(), p = fightPlaceIn(f)!; out.push({ frame: f, name: 'fight-breath', x: Math.round(p[0]), y: Math.round(p[1]) }) }
+  // The ten beats after the join: he drops into the stance (both shoes down at once), breathes in, and the first spark lights between his palms.
+  { const t = fightTail(), [x, y] = [Math.round(t.at[0]), Math.round(t.at[1])]
+    out.push({ frame: t.stance, name: 'fight-stance', x, y }, { frame: t.breathIn, name: 'fight-breath-in', x, y }, { frame: t.spark, name: 'fight-spark', x, y }) }
   // In the order of the film; on one frame, in the order above.
   made = out.map((e, n) => ({ e, n })).sort((a, b) => a.e.frame - b.e.frame || a.n - b.n).map((r) => r.e)
   return made
@@ -57,7 +60,7 @@ export function fightEventsIn(was: number, now: number): FightEvent[] {
 
 // How many of each name: for the wiring's test and the sound list.
 export function fightEventCounts(): Record<FightEventName, number> {
-  const n = { 'fight-fist-light': 0, 'fight-fist-heavy': 0, 'fight-foot-light': 0, 'fight-foot-heavy': 0, 'fight-blast-fire': 0, 'fight-blast-hit': 0, 'fight-parry': 0, 'fight-escape': 0, 'fight-struck': 0, 'fight-breath': 0 }
+  const n = { 'fight-fist-light': 0, 'fight-fist-heavy': 0, 'fight-foot-light': 0, 'fight-foot-heavy': 0, 'fight-blast-fire': 0, 'fight-blast-hit': 0, 'fight-parry': 0, 'fight-escape': 0, 'fight-struck': 0, 'fight-breath': 0, 'fight-stance': 0, 'fight-breath-in': 0, 'fight-spark': 0 }
   for (const e of fightEvents()) n[e.name]++
   return n
 }

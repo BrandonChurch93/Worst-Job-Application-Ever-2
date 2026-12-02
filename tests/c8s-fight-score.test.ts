@@ -2,14 +2,23 @@ import { describe, expect, it } from 'vitest'
 import { CUES, SCORE, beatAt, cueAt, frameAt } from '../src/boss/fight/score'
 
 describe('the score of round two: the fight on the bars of the track', () => {
-  it('the grid: bar 42 beat 1 is the base, 30 bars are 3,429 frames, and a beat is 28 or 29 frames', () => {
+  it('the grid: bar 42 beat 1 is the base, 30 bars are 3,429 frames, the ten beats after the join make 3,715, and a beat is 28 or 29 frames', () => {
     expect(beatAt('42.1')).toBe(0)
     expect(frameAt('42.1')).toBe(SCORE.base)
-    expect(beatAt('72.1')).toBe(SCORE.frames)
-    expect(SCORE.frames).toBe(3429)
+    // The join (the Builder's ruling "(Z)"): after bar 71 the film goes on at bar 79, on the frame bar 72 beat 1 had; ten beats; ARMS on 81.3 is the end.
+    expect(beatAt('79.1')).toBe(3429)
+    expect([SCORE.tailBar, SCORE.tailBeats]).toEqual([79, 10])
+    expect(beatAt('81.3')).toBe(SCORE.frames)
+    expect(SCORE.frames).toBe(3715)
+    expect(['79.1', '79.3', '80.1', '80.3', '81.2', '81.3'].map(frameAt)).toEqual([12297, 12354, 12411, 12468, 12554, 12583])
+    // No beat of bars 72 to 78 is in the film, and none after ARMS.
+    for (let bar = 72; bar <= 78; bar++) for (let beat = 1; beat <= 4; beat++) expect(() => beatAt(`${bar}.${beat}`), `${bar}.${beat}`).toThrow()
+    for (const at of ['81.3e', '81.4', '82.1', '41.4']) expect(() => beatAt(at), at).toThrow()
+    const tail = ['79.1', '79.2', '79.3', '79.4', '80.1', '80.2', '80.3', '80.4', '81.1', '81.2', '81.3']
+    for (let n = 1; n < tail.length; n++) expect([28, 29]).toContain(beatAt(tail[n]!) - beatAt(tail[n - 1]!))
     expect(SCORE.lastBar - SCORE.firstBar + 1).toBe(30)
-    for (let bar = SCORE.firstBar; bar <= SCORE.lastBar; bar++) for (let beat = 1; beat <= 4; beat++) {
-      const next = beat === 4 ? `${bar + 1}.1` : `${bar}.${beat + 1}`
+    for (let bar: number = SCORE.firstBar; bar <= SCORE.lastBar; bar++) for (let beat = 1; beat <= 4; beat++) {
+      const next = beat === 4 ? `${bar === SCORE.lastBar ? SCORE.tailBar : bar + 1}.1` : `${bar}.${beat + 1}`
       const long = beatAt(next) - beatAt(`${bar}.${beat}`)
       expect(long === 28 || long === 29, `${bar}.${beat}: ${long}`).toBe(true)
       // The sixteenths between two beats stand in order, 7 or 8 frames apart.

@@ -63,16 +63,20 @@ describe('the lists of the hand-to-hand fight on the track', () => {
     }
     expect(fightPoseAt(FIGHT.from + 32.5)).not.toBeNull()
   })
-  it('his first frame stands on his start and his last on the finish\'s mark, (567, 742), in the ready pose', () => {
+  it('his first frame stands on his start and his last on the finish\'s mark, (567, 742), in the wide stance of 79.1 with his palms together before the hip', () => {
     const at = fightPlaceAt(FIGHT.from)!
     expect([at[0], at[1]]).toEqual([START.x, START.y])
     expect(Math.hypot(MARK.x - 567, MARK.y - 742)).toBeLessThan(0.5)
     const end = FIGHT.until - 1, p = fightPoseAt(end)!
     const up = fightLiftAt(end), mean = (up[0] + up[1]) / 2, k = p.scale ?? 1
     expect([p.x, p.y]).toEqual([MARK.x, MARK.y])
-    expect(p.hip).toEqual(POSES.ready.hip)
-    p.feet.forEach((t, i) => { expect(t[0]).toBe(POSES.ready.feet[i]![0]); expect(t[1] - (up[i]! - mean) / k).toBeCloseTo(POSES.ready.feet[i]![1], 6) })
-    expect(p.lean).toBeCloseTo(POSES.ready.lean, 9)
+    // The Builder's ruling "(Z)": he does not wait in the ready pose. The charge takes him at ARMS from the held stance, the spark between his palms.
+    const stance = fightPoseAt(frameAt('79.1'))!
+    expect(p.hip[1]).toBeLessThan(POSES.ready.hip[1] - 10)
+    expect(p.feet[1][0] - p.feet[0][0]).toBeGreaterThan(2 * (POSES.ready.feet[1]![0] - POSES.ready.feet[0]![0]))
+    p.feet.forEach((t, i) => { expect(t[0]).toBe(stance.feet[i]![0]); expect(t[1] - (up[i]! - mean) / k).toBeCloseTo(0, 6) })
+    expect(Math.abs(p.lean)).toBeLessThan(0.1)
+    expect(p.hands[1][0] - p.hands[0][0]).toBeLessThan(32)
   })
   it('he has landed on the mark by 71.1 and stands still to the end: no step of his place over 2 px from one frame to the next', () => {
     for (let f = frameAt('71.1') + 12; f < FIGHT.until; f++) {
