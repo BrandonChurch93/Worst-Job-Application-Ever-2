@@ -1,10 +1,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
 import { config, stepHz, unitStart } from '../src/config'
 import { setFilmFrame } from '../src/boss/film/cues'
 import { fightEventCounts, fightEvents } from '../src/boss/fight/events'
 import { cueOfEvent } from '../src/audio/cues'
+import { makeCut } from '../src/film/cut'
+import { FIGHT_BEFORE } from '../src/film/fight'
 import { pages } from '../src/pages'
 import * as step4 from '../src/pages/step4'
 import { bridge } from '../src/pages/step4/video/bridge'
@@ -142,20 +145,25 @@ describe('the record of the boss video is of the scene as it is built now', () =
     expect(at[BOSS_VIDEO.standFrame]!.cursor).toEqual(states.stand.cursor)
   })
 
+  // The film as it is played, the film-only lengths on: its events from the cut list, each with the step of its unit it is played on.
+  const cut = makeCut(pages).list
+  const unit = cut.units.find((u) => u.id === BOSS_VIDEO.unit)!
+  const film = cut.events.filter((e) => e.unit === BOSS_VIDEO.unit).map((e) => ({ ...e, at: Math.round(e.seconds * stepHz) - unit.first * per }))
+
   it('carries the events of the film from the join in to its page turn', () => {
-    const between = stage.events.filter((e) => e.step >= manifest.from.step && e.name !== 'page-turn')
+    const between = film.filter((e) => e.at >= manifest.from.step && e.name !== 'page-turn')
     const px = (n: number): number => Math.round(n * 100) / 100
-    expect(manifest.events.map((e) => [e.name, e.at + manifest.from.step, px(e.x), px(e.y)])).toEqual(between.map((e) => [e.name, e.step, px(e.x), px(e.y)]))
+    expect(manifest.events.map((e) => [e.name, e.at + manifest.from.step, px(e.x), px(e.y)])).toEqual(between.map((e) => [e.name, e.at, px(e.x), px(e.y)]))
   })
 
-  it('sends the fight\'s events of round two once each, 78 in all, each on the first step of its film frame, and none of them has a sound', () => {
-    const sent = stage.events.filter((e) => e.name.startsWith('fight-'))
-    expect(sent.map((e) => [e.name, e.step, e.x, e.y])).toEqual(fightEvents().map((e) => [e.name, (e.frame - first) * per, e.x, e.y]))
-    expect(sent.length).toBe(78)
+  it('sends the fight\'s events of round two once each, as many as the fight\'s list has, each on the first step of its film frame, and none of them has a sound', () => {
+    const sent = film.filter((e) => e.name.startsWith('fight-'))
+    expect(sent.map((e) => [e.name, e.at, e.x, e.y])).toEqual(fightEvents().map((e) => [e.name, (e.frame + FIGHT_BEFORE - first) * per, e.x, e.y]))
+    expect(sent.length).toBe(fightEvents().length)
     const counts: Record<string, number> = {}
     for (const e of sent) counts[e.name] = (counts[e.name] ?? 0) + 1
     expect(counts).toEqual(Object.fromEntries(Object.entries(fightEventCounts()).filter(([, n]) => n > 0)))
-    expect(manifest.events.filter((e) => e.name.startsWith('fight-')).length).toBe(78)
+    expect(manifest.events.filter((e) => e.name.startsWith('fight-')).length).toBe(fightEvents().length)
     for (const name of Object.keys(fightEventCounts())) expect(cueOfEvent(name)).toBeUndefined()
   })
 
