@@ -1,6 +1,6 @@
 # Status pictures
 
-Time: 2026-12-02T01:02Z. Phase 5, status 426.
+Time: 2026-12-02T04:25Z. Phase 5, status 427.
 
 1. `01-still-417-1.jpg`: The cuts of boss trial 4 from the boss helper, viewed by me at about 4:58 PM MT on December 1: the frames one after each of four blows of round two, 9174, 9178, 9181 and 9184, at real size, answers off left and trial 4 right, draft setting. Against the left column the lamp of the helm sits elsewhere in each right tile (the sheet says at least 100, 51, 119 and 147 px at 1920 wide), so the rock of the helm reads. Nothing on the helm shows where a blow landed and the lamp burns on as bright: he is pushed and not hurt. The rock is taken as a step; the fog at 9178, the chip and the gold dashes are not taken. Below the bar.
 2. `02-still-417-2.jpg`: Film frame 6912 of the pinball scene at the final setting, 24 samples, from a clean copy of the effects helper local commit fc6145c7, a real-size cut, viewed by me at about 4:59 PM MT on December 1: the clear glass ball with one white arrow and four separate flames behind it, with red in them and no white sheet, taken as proof that the fire holds its colour at the final setting. Not taken as the look: the flames stand behind the ball like candles and none comes round the glass; a grey second circle, thin gold chevrons and pale upright bars at the far left stay; the floor is warmed far from the fire. Below the bar.
