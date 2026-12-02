@@ -450,6 +450,6 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
   set(f.cores, cores, true)
   set(f.coins, coins, false)
   set(f.papers, papers, false)
-  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) }, lag === null ? null : { back: once, keep: (q, r) => (guarded ? overBall(q, r, seen, stands) : 1), px: (q) => pxAt(ctx, z, q), glow: ONCE.glow, long: ONCE.long })
+  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) }, lag === null ? null : { back: once, keep: (q, r) => (guarded ? overBall(q, r, seen, stands) : 1), px: (q) => pxAt(ctx, z, q), glow: ONCE.glow, long: ONCE.long, most: ONCE.most, gone: ONCE.gone })
   return given
 }

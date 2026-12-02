@@ -67,10 +67,18 @@ export function buildShell(group: THREE.Object3D, z: Zone, bursts: number, glow:
 }
 
 // What the film draws once a frame of a piece: `back` puts a thing where the frame's first sample saw it, `keep` is `Throw.keep` as that sample had it, `px` how many film px one page px at a place took in that sample, `glow` the share of their light the hot sides keep and `long` the most film px one may be long.
-export interface Once { back: THREE.Matrix4; keep: (p: THREE.Vector3, r: number) => number; px: (p: THREE.Vector3) => number; glow: number; long: number }
+export interface Once { back: THREE.Matrix4; keep: (p: THREE.Vector3, r: number) => number; px: (p: THREE.Vector3) => number; glow: number; long: number; most: number; gone: number }
+
+const reach = Math.max(...BURST.piece.flatMap((a) => BURST.piece.map((b) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!)))) * BALL
+// The share of its size a piece of the size share `k` at `p` keeps in the film: all of it while its widest reach is at most `most` film px, none from `gone` on.
+const far = (once: Once | null, p: THREE.Vector3, k: number): number => {
+  if (!once) return 1
+  const u = Math.max(0, Math.min(1, (reach * k * once.px(p) - once.most) / (once.gone - once.most)))
+  return 1 - u * u * (3 - 2 * u)
+}
 
 // Sets `out` to where the piece `i` of the burst `b` stands at the age `age`, and gives its size as a share; 0 where it is not drawn.
-const stand = (out: THREE.Matrix4, b: number[], i: number, age: number, by: Throw, keep: (p: THREE.Vector3, r: number) => number): number => {
+const stand = (out: THREE.Matrix4, b: number[], i: number, age: number, by: Throw, keep: (p: THREE.Vector3, r: number) => number, once: Once | null): number => {
   const serial = b[1]!
   const life = shardLife(by.chance(serial, i + 960))
   if (age >= life) return 0
@@ -81,7 +89,8 @@ const stand = (out: THREE.Matrix4, b: number[], i: number, age: number, by: Thro
   spin.set(turns + 6.283185307179586 * by.chance(serial, i + 900), turns * 0.6 * by.chance(serial, i + 920), to)
   turn.setFromEuler(spin)
   place.set(b[2]! + Math.cos(to) * q[0] * BALL, b[3]! + Math.sin(to) * q[0] * BALL, b[4]! + (q[1] + BURST.pieceLift) * BALL)
-  const k = span(BURST.pieceSize, by.chance(serial, i + 840)) * fade * keep(place, BALL * 0.3)
+  const full = span(BURST.pieceSize, by.chance(serial, i + 840)) * fade * keep(place, BALL * 0.3)
+  const k = full * far(once, place, full)
   if (k <= 0) return 0
   out.compose(place, turn, size.set(k, k, k))
   return k
@@ -93,9 +102,9 @@ export function poseShell(s: Shell, bursts: number[][], by: Throw, once: Once | 
   let e = 0
   for (const b of bursts) {
     for (let i = 0; i < BURST.pieces; i++) {
-      if (stand(own, b, i, b[0]!, by, by.keep) > 0) s.pieces.setMatrixAt(n++, own)
+      if (stand(own, b, i, b[0]!, by, by.keep, once) > 0) s.pieces.setMatrixAt(n++, own)
       const age = once ? b[5]! : b[0]!
-      const k = stand(own, b, i, age, by, once ? once.keep : by.keep)
+      const k = stand(own, b, i, age, by, once ? once.keep : by.keep, once)
       if (k <= 0) continue
       const seen = once ? once.px(place) : 0
       if (once) own.premultiply(once.back)
