@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { SCORE, beatAt, breathAt, breathSilence, fightFrames, frameAt, setBreathSilence } from '../src/boss/fight/score'
-import { FIGHT, fightContacts, fightFxAt, fightPlaceAt, fightPoseAt, fightSkids } from '../src/boss/fight/choreo'
-import { fightEventCounts, fightEvents } from '../src/boss/fight/events'
+import { SCORE, beatAt, breathAt, breathSilence, fightClock, fightFrames, frameAt, setBreathSilence, setFightClock } from '../src/boss/fight/score'
+import { FIGHT, fightContacts, fightFxAt, fightFxIn, fightLiftAt, fightLiftIn, fightPlaceAt, fightPlaceIn, fightPoseAt, fightPoseIn, fightSkids } from '../src/boss/fight/choreo'
+import { fightEventCounts, fightEvents, fightEventsIn } from '../src/boss/fight/events'
 
 // The keys the critic asked for on the first sheet of the fight in the film's light, and the one number of the Breath.
 describe('round two: the keys of the first exchange, the skid, the open hand, and the Breath as one number', () => {
-  afterEach(() => setBreathSilence(0))
+  afterEach(() => { setBreathSilence(0); setFightClock(null) })
 
   it('the straight right (43.3): the fist is drawn back for three frames or more, the contact is held two, and the arm follows through', () => {
     const hit = frameAt('43.3')
@@ -91,5 +91,27 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     setBreathSilence(Number.NaN); expect(fightFrames()).toBe(SCORE.frames)
     setBreathSilence(-3); expect(FIGHT.until).toBe(SCORE.base + SCORE.frames)
     expect(fightContacts().map((c) => c.frame)).toEqual(before.blows)
+  })
+
+  it('two counts of frames: with no clock the film file\'s frame is the fight\'s; with one, every `At` asks its `In` through it, and each event is still given once', () => {
+    const mid = frameAt('55.2')
+    expect(fightClock(mid)).toBe(mid)
+    expect(fightPoseAt(mid)).toEqual(fightPoseIn(mid))
+    // A file that keeps 799 frames for the fight: its frame f is the fight's frame base + (f - base) * 3429 / 799.
+    const toFight = (f: number): number => SCORE.base + (f - SCORE.base) * SCORE.frames / 799
+    setFightClock(toFight)
+    for (const f of [8868, 8900, 9100.5, 9400, 9666]) {
+      expect(fightPoseAt(f), `frame ${f}`).toEqual(fightPoseIn(toFight(f)))
+      expect(fightPlaceAt(f)).toEqual(fightPlaceIn(toFight(f)))
+      expect(fightLiftAt(f)).toEqual(fightLiftIn(toFight(f)))
+      expect(fightFxAt(f)).toEqual(fightFxIn(toFight(f)))
+    }
+    expect(fightPoseAt(9667)).toBeNull()
+    // Stepping through the file's 799 frames gives every event once, in order, with its frame in the fight's own count.
+    const got = []
+    for (let f = 8868; f <= 9667; f++) got.push(...fightEventsIn(f - 1, f))
+    expect(got).toEqual([...fightEvents()])
+    setFightClock(null)
+    expect(fightPoseAt(9667)).toEqual(fightPoseIn(9667))
   })
 })

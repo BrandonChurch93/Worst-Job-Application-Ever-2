@@ -174,6 +174,11 @@ export const breathAt = (): number => framesOf((BREATH.bar - SCORE.firstBar) * 4
 export const fightFrames = (): number => framesOf((SCORE.lastBar - SCORE.firstBar + 1) * 4 + silent)
 // Frames after `base` of a cue as it stands now (a cue of the Breath moves with the silent beats; `d` does not).
 export const cueFrames = (c: Cue): number => beatAt(c.at)
+// The film file may keep its old frame numbers while the fight is longer than its old place in it (the wiring helper's switch). Whoever owns that table gives
+// it here once (the file's frame in, the fight's own frame out: 8868 for bar 42 beat 1, and on by the bars); with none, the file's frame IS the fight's frame.
+let clock: ((file: number) => number) | null = null
+export function setFightClock(toFight: ((file: number) => number) | null): void { clock = toFight }
+export const fightClock = (file: number): number => (clock ? clock(file) : file)
 // The film frame of a place in the track.
 export const frameAt = (at: string): number => SCORE.base + beatAt(at)
 // The cue on a place of the track; it must be on the sheet.
