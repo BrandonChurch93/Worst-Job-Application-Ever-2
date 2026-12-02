@@ -3,7 +3,7 @@ import { ARMOUR, EYE_FILM, bodySpikes } from '../look1/armour'
 import { CANNON, FEET, HIPS, HULL, LEG } from '../look1/numbers'
 import { K, legIk, spearEnd } from '../look1/pose'
 import { ROAR, SHOWN, STAB, STATE, bossPlaceAt, legActAt, roarAct, roarAt, stateAt } from './act'
-import { staggerAt } from './blows-answer'
+import { blowClock, blowFile, blowsLast, staggerAt } from './blows-answer'
 import { CUE } from './cues'
 
 export const BODY = {
@@ -99,17 +99,18 @@ export function reachAt(frame: number): { feet: number; knees: number; kneeHigh:
 const onEye = (b: Blow): { y: number; z: number } | null => {
   const H = ARMOUR.helm
   if (b.kind === 'blast') return null
-  const L = leanAt(b.frame), c = Math.cos(L.heading), s = Math.sin(L.heading)
+  const file = blowFile(b.frame), L = leanAt(file), c = Math.cos(L.heading), s = Math.sin(L.heading)
   if (b.from[0] * c + b.from[1] * s >= 0) return null
-  const e = hullPointAt(b.frame, (H.x + H.deep + H.bevel) * K, 0, (H.slit.z + BODY.risen) * K)
+  const e = hullPointAt(file, (H.x + H.deep + H.bevel) * K, 0, (H.slit.z + BODY.risen) * K)
   return { y: ((b.x - e[0]) * s - (b.y - e[1]) * c) / K, z: H.slit.z + (b.z - e[2]) / Math.cos(L.pitch) / K }
 }
 export function eyeHotAt(frame: number): { y: number; z: number; heat: number; soft: number } {
   let best = { y: 0, z: ARMOUR.helm.slit.z as number, heat: 0, soft: 0 }
   let soft = 0
+  const own = blowClock(frame), last = blowsLast()
   for (const b of BLOWS) {
-    const age = frame - b.frame
-    if (age < 0 || age > EYE_FILM.seen) continue
+    const age = own - b.frame
+    if (b.frame > last || age < 0 || age > EYE_FILM.seen) continue
     const at = onEye(b)
     if (!at) continue
     const heat = Math.exp(-age / EYE_FILM.cool)

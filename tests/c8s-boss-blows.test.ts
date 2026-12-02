@@ -6,7 +6,7 @@ import { pages } from '../src/pages'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import { BLOWS } from '../src/cursor/film/blows'
 import { PLACE2, STATE, bossPlaceAt, stateAt } from '../src/boss/film/act'
-import { ANSWER, blowSparks, dentsAt, staggerAt, staggerOf, tornAt } from '../src/boss/film/blows-answer'
+import { ANSWER, blowSparks, dentsAt, staggerAt, staggerOf, tornAt, blowFile, blowsLast } from '../src/boss/film/blows-answer'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { FELL, FILM_BREAKS } from '../src/boss/film/breaks'
 import { LEFT } from '../src/boss/look1/pose'
@@ -56,9 +56,9 @@ describe('the boss answers the blows of the list and nothing else', () => {
   })
 
   it('flashes for at most three frames and no wider than 40 px, and the sparks are out after their life', () => {
-    for (const b of BLOWS) {
+    for (const b of BLOWS.filter((x) => x.frame <= blowsLast())) {
       for (let age = 0; age <= ANSWER.sparks.life + 2; age++) {
-        const s = blowSparks(b.frame + age).find((x) => x.index === BLOWS.indexOf(b))
+        const s = blowSparks(blowFile(b.frame) + age).find((x) => x.index === BLOWS.indexOf(b))
         if (age > ANSWER.sparks.life) { expect(s).toBeUndefined(); continue }
         expect(s).toBeDefined()
         expect(s!.flash).toBeLessThanOrEqual(40)

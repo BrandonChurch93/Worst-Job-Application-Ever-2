@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
-import { ANSWER, blowSparks, dentsAt } from '../film/blows-answer'
+import { ANSWER, blowFile, blowSparks, dentsAt } from '../film/blows-answer'
 import { BLOWS } from '../../cursor/film/blows'
 import { BODY, eyeStruckAt } from '../film/top'
 import { cracked, order, soft, spindle, star, streak } from './draw'
@@ -140,7 +140,7 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
       const ax = lens ? tx * lens.right[0]! + ty * lens.right[1]! : 0
       const ay = lens ? tx * lens.up[0]! + ty * lens.up[1]! : 0
       const away = lens !== null && b.index < ANSWER.own && b.kind !== 'blast' && b.down < S.cone.down && Math.hypot(ax, ay) > S.cone.least
-      const struck = away ? eyeStruckAt(BLOWS[b.index]!, f - b.age + S.late) : null
+      const struck = away ? eyeStruckAt(BLOWS[b.index]!, blowFile(BLOWS[b.index]!.frame) + S.late) : null
       const ox = struck ? struck[0] : b.x, oy = struck ? struck[1] : b.y, oz = struck ? struck[2] : b.z
       for (let i = 0; i < b.count && n < BLOWN.sparks; i++) {
         const h = hash01(i, b.index, 151) * 2
