@@ -4,6 +4,7 @@ import { look, room } from '../src/post/look'
 import { ROOM, ROOM_CLEARS, roomDay, roomDayNow, roomDimNow, roomLight, roomLightApply, roomLightNow, roomRim, roomRimNow, roomShaft, roomShaftNow, roomTall, setRoomStroke } from '../src/arena/roomlight'
 import { shadowTall } from '../src/post/studio'
 import { BREAKS, CUE, SCENE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
+import { sceneRow } from '../src/boss/film/shots'
 
 const C = { ...CUE, BREAKS_END: BREAKS[BREAKS.length - 1]!, END: SCENE.last }
 
@@ -135,7 +136,7 @@ describe('the room light of the film', () => {
     expect(ROOM.rim.high).toBeLessThan(0.1)
     expect(ROOM.rim.colour[2]).toBeGreaterThan(ROOM.rim.colour[0])
   })
-  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows wait for ARRIVAL, grow from nothing at the frame after it to the whole by the last frame of that row, 7699, and stay', () => {
+  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows wait through the row in which the button comes out and flies, to its last frame 7699, are whole at the first frame after the cut of the lens, and stay', () => {
     const lit = (f: number): number[] => {
       setFilmFrame(f)
       roomLightApply()
@@ -145,20 +146,11 @@ describe('the room light of the film', () => {
     expect(join[0]).toBe(0)
     expect(before[0]).toBe(0)
     join.forEach((v, i) => expect(Math.abs(v - before[i]!)).toBeLessThan(0.001))
-    for (let f = C.DARK - 2; f <= C.ARRIVAL + ROOM.tallIn[0]; f += 0.125) expect(roomTall(f)).toBe(0)
-    expect(ROOM.tallIn[0]).toBeGreaterThanOrEqual(1)
-    expect(roomTall(C.ARRIVAL + 1)).toBe(0)
-    expect(roomTall(C.ARRIVAL + 24)).toBeLessThan(ROOM.tall * 0.5)
-    expect(roomTall(C.ARRIVAL + 54)).toBeLessThan(ROOM.tall)
-    expect(roomTall(C.ARRIVAL + 55)).toBe(ROOM.tall)
-    let was = 0
-    for (let f = C.DARK; f <= C.ARRIVAL + ROOM.tallIn[0] + ROOM.tallIn[1] + 5; f += 0.5) {
-      const v = roomTall(f)
-      expect(v).toBeGreaterThanOrEqual(was)
-      expect(v - was).toBeLessThan(ROOM.tall * 0.05)
-      was = v
-    }
-    for (const f of [C.ARRIVAL + ROOM.tallIn[0] + ROOM.tallIn[1], C.FORMED, C.FIRE, C.END]) expect(roomTall(f)).toBe(ROOM.tall)
+    const cut = C.ARRIVAL + ROOM.tallFrom
+    for (let f = C.DARK - 2; f < cut; f += 0.125) expect(roomTall(f)).toBe(0)
+    expect(sceneRow(cut - 1)).toBe(sceneRow(C.ARRIVAL + 1))
+    expect(sceneRow(cut)).not.toBe(sceneRow(cut - 1))
+    for (const f of [cut, cut + 0.5, C.FORMED, C.FIRE, C.END]) expect(roomTall(f)).toBe(ROOM.tall)
     expect(roomTall(C.END + 1)).toBe(0)
     expect(lit(C.FIRE)[0]).toBe(ROOM.tall)
     setFilmFrame(null)
