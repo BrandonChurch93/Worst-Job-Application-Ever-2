@@ -207,6 +207,7 @@ function solveDrawn(q: SheetIn, into?: Sheet): Sheet {
   const tx = mx + sin * (q.bh / 2)
   const ty = my - cos * (q.bh / 2)
   const R = q.r + 0.7
+  const nip = q.r > 4 ? R : NIP
   const rise = smooth(q.rise)
   const crestZ = q.cz
   const hx = (q.lx + q.rx) / 2
@@ -439,11 +440,11 @@ function solveDrawn(q: SheetIn, into?: Sheet): Sheet {
             const past = Math.max(0, -s - db)
             const round = past * wy
             // Past the crest the sheet turns straight down into the nip, tighter than the grid can bend: what is drawn of it is a hair.
-            const phi = Math.min(round / NIP, Math.PI / 2)
-            const more = Math.min(16, Math.max(0, round - NIP * (Math.PI / 2)))
+            const phi = Math.min(round / nip, Math.PI / 2)
+            const more = Math.min(16, Math.max(0, round - nip * (Math.PI / 2)))
             fed[0] = q.cx + (a - W / 2) * sec + past * wx
-            fed[1] = q.cy + NIP * Math.sin(phi) + more * Math.cos(phi)
-            fed[2] = crestZ - NIP + NIP * Math.cos(phi) - more * Math.sin(phi)
+            fed[1] = q.cy + nip * Math.sin(phi) + more * Math.cos(phi)
+            fed[2] = crestZ - nip + nip * Math.cos(phi) - more * Math.sin(phi)
           }
           x += (fed[0]! - x) * bite
           y += (fed[1]! - y) * bite
