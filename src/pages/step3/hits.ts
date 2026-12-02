@@ -50,7 +50,7 @@ export const voiced = (ears: Ears, step: number, e: TableEvent, name: string): v
 const named = (kind: string, id: string, ball: number, speed: number): string => `${HEARD.word}:${kind}:${id}:${ball}:${speed.toFixed(2)}`
 
 // The hits of the steps the sim made since the last call, each with no sound of its own: called after the page has sent the sim's own events of the step.
-export const heardIn = (ears: Ears, step: number): Hit[] => {
+export const heardIn = (ears: Ears, step: number, shown: (ball: number, x: number, y: number) => boolean): Hit[] => {
   const out: Hit[] = []
   const fall = GRAVITY / stepHz
   for (const { t, names, kicks, thrown } of got) {
@@ -104,7 +104,7 @@ export const heardIn = (ears: Ears, step: number): Hit[] => {
       }
     })
     for (const h of out.slice(first)) real(ears.sight, step, h.ball, h.name.split(':')[2]!)
-    out.push(...watch(ears.sight, step, t, names, thrown))
+    out.push(...watch(ears.sight, step, t, names, thrown, shown))
   }
   got = []
   for (const key of Object.keys(ears.open)) if (step - ears.open[key]![0] > HEARD.apart || step < ears.open[key]![0]) delete ears.open[key]

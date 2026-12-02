@@ -5,6 +5,7 @@ import type { Tapped } from '../../table/physics'
 // word: the first part of the event's name; the rest is as in a true hit (the kind of thing, its name, the ball, a speed in ball widths a second) and then the step of the throw, since the event is sent later. The speed is half the change of the ball's speed in the throw: what a true bounce that turns it so comes straight in at.
 // turn: degrees a throw turns the ball by, from which it counts. skin: ball widths between two balls' skins, at or under which one is knocked by the other. soon: steps after the throw in which that gap is read, and in which a ball taken off the table is no longer drawn and has no knock.
 // pair: steps before and after the throw with no true hit of the two balls. near: ball widths from a thing, at or under which the ball is knocked by it. thing: steps before and after the throw with no true hit of that thing.
+// A throw whose ball lies outside the film's picture gives no event, by the Builder's ruling that a sound with nothing seen is the same fault turned round; it still counts as told, so the others stay as they are.
 // held: steps back in which a touch still counts as held at the throw. wait: steps after the throw at which the event is sent, the longer of pair and thing.
 export const SEEN = { word: 'seen', turn: 30, skin: 0.1, soon: 4, pair: 16, near: 0.3, thing: 24, held: 3, wait: 24 }
 const BALL = 'ball'
@@ -12,7 +13,7 @@ const OFF = 'none'
 const WIDE = 2 * R
 const FAR = 9
 
-export interface Turn { step: number; ball: number; x: number; y: number; kind: string; id: string; gap: number; hard: number; open: boolean; held: number[]; other: number; skin: number }
+export interface Turn { step: number; ball: number; x: number; y: number; kind: string; id: string; gap: number; hard: number; open: boolean; held: number[]; other: number; skin: number; shown: boolean }
 export interface Sight { turns: Turn[]; real: [number, number, string][]; last: number[]; pairs: Record<string, number> }
 export interface Knock { name: string; ball: number; x: number; y: number }
 export const noSight = (): Sight => ({ turns: [], real: [], last: [], pairs: {} })
@@ -27,7 +28,7 @@ export const real = (sight: Sight, step: number, ball: number, id: string): void
 }
 
 // One step of the sim as the tap gave it, with the page's throws before it: the throws that count are kept, and the knocks whose wait is over are given back.
-export const watch = (sight: Sight, step: number, t: Tapped, names: Map<number, [string, string]>, thrown: number[][]): Knock[] => {
+export const watch = (sight: Sight, step: number, t: Tapped, names: Map<number, [string, string]>, thrown: number[][], shown: (ball: number, x: number, y: number) => boolean): Knock[] => {
   const since = step - SEEN.held
   for (const e of t.events) if (e.ball >= 0) sight.last[e.ball] = step
   t.touch.forEach((list, i) => {
@@ -47,7 +48,7 @@ export const watch = (sight: Sight, step: number, t: Tapped, names: Map<number, 
     const [kind, id] = handle === undefined ? ['', ''] : names.get(handle) ?? ['', '']
     const d = handle === undefined ? 0 : Math.hypot(x - px!, y - py!)
     const held = t.pre.map((_, o) => o).filter((o) => o !== i && (sight.pairs[pairOf(i, o)] ?? -FAR) >= since)
-    sight.turns.push({ step, ball: i, x, y, kind, id, gap: handle === undefined ? FAR : d - R, hard: Math.hypot(b0 - a0, b1 - a1) / 2, open: !((sight.last[i] ?? -FAR) >= since), held, other: -1, skin: FAR })
+    sight.turns.push({ step, ball: i, x, y, kind, id, gap: handle === undefined ? FAR : d - R, hard: Math.hypot(b0 - a0, b1 - a1) / 2, open: !((sight.last[i] ?? -FAR) >= since), held, other: -1, skin: FAR, shown: shown(i, x, y) })
   }
   sight.turns = sight.turns.filter((turn) => step - turn.step > SEEN.soon || t.balls[turn.ball]?.mode !== OFF)
   for (const turn of sight.turns) {
@@ -71,7 +72,7 @@ export const watch = (sight: Sight, step: number, t: Tapped, names: Map<number, 
     const byThing = turn.open && turn.kind !== '' && turn.gap <= SEEN.near && none(turn, turn.ball, turn.id, SEEN.thing)
     if (!byBall && !byThing) continue
     const ball = byBall && (!byThing || turn.skin <= turn.gap)
-    out.push({ name: `${SEEN.word}:${ball ? BALL : turn.kind}:${ball ? high : turn.id}:${ball ? low : turn.ball}:${turn.hard.toFixed(2)}:${turn.step}`, ball: turn.ball, x: turn.x, y: turn.y })
+    if (turn.shown) out.push({ name: `${SEEN.word}:${ball ? BALL : turn.kind}:${ball ? high : turn.id}:${ball ? low : turn.ball}:${turn.hard.toFixed(2)}:${turn.step}`, ball: turn.ball, x: turn.x, y: turn.y })
     real(sight, turn.step, ball ? low : turn.ball, ball ? high : turn.id)
   }
   sight.turns = sight.turns.filter((turn) => step - turn.step < SEEN.wait && step >= turn.step)

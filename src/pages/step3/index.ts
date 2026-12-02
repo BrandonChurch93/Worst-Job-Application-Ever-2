@@ -32,7 +32,7 @@ import { HOME, ROUTE, routeStep, type Run, type Stop, STREET_END, STREET_GATE, S
 import { BURST, burstId } from '../../table/burst'
 import { CROWD_WEIGHT } from '../../table/crowd'
 import { FRENZY, noted, RIOT, RUN, STRIKE, strikeJolt, strikeOf, strikeShapes } from './strikes'
-import { frameLag, RATTLE, ringShape, showOn, steelTrail, trailShape } from './show'
+import { frameLag, RATTLE, ringShape, seenAt, showOn, steelTrail, trailShape } from './show'
 import { between, keep, type Seen } from './lens'
 import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
 import { pinfxShapes, pinfxStep } from './pinfx'
@@ -1477,7 +1477,7 @@ export function makePage(): PageLogic {
           }
         }
         for (const e of events) emitTable(ears ? { ...io, emit: (name, x, y, hits) => { voiced(ears, io.step, e, name); io.emit(name, x, y, hits) } } : io, e)
-        if (ears) for (const h of heardIn(ears, io.step)) {
+        if (ears) for (const h of heardIn(ears, io.step, (i, x, y) => seenAt(filmPose(sceneOf(s.time)), px(x), px(y), px(mc.balls[i]!.z) + BALL / 2)[1] > 0)) {
           const at = seen(px(h.x), px(h.y), px(mc.balls[h.ball]!.z) + BALL / 2)
           io.emit(h.name, at.x, at.y, false)
         }
