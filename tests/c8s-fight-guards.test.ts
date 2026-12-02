@@ -139,11 +139,21 @@ describe('the guards of c8s-fight-bolt, on the second beam (63.1)', () => {
 describe('the guards of c8s-fight-end, on the end of the fight on the track', () => {
   const FALL = frameAt('69.3'), LEAP = frameAt('70.3'), LAND = frameAt('71.1'), STANCE = frameAt('79.1')
   // Old guard 2 (still to ARMS, place and each foot). By the Builder's ruling "(Z)" he moves once more, at 79.1 (off both feet into the wide stance): named.
-  // Two short shifts of his weight are named too, each under 2 px a frame (the old file's own bound for a step): the 16 frames in which the landing settles, and the 22 in which he gathers before the drop.
+  // Two steps are named as well (December 2, 06:30Z), see below. Two short shifts of his weight are named too, each under 2 px a frame (the old file's own bound for a step): the 16 frames in which the landing settles, and the 22 in which he gathers before the drop.
   it('once he has landed his feet do not move, but for two shifts of his weight under 2 px a frame and the drop into the stance of 79.1; from the stance to ARMS neither foot moves at all', () => {
     const step = (f: number): number => { const a = feet(f), b = feet(f + 1); return Math.max(...a.map((t, i) => Math.hypot(t[0] - b[i]![0], t[1] - b[i]![1], t[2] - b[i]![2]))) }
     for (let f = LAND; f < LAND + 16; f++) expect(step(f), `settling ${f}`).toBeLessThan(2)
-    for (let f = LAND + 16; f < STANCE - 30; f++) expect(step(f), `foot ${f}`).toBeLessThan(0.01)
+    // By the Builder's word of December 2 ("the picture answers the hits" of the track under film bars 70 and 71) he sets each shoe down on a hit: 71.2 the
+    // rear shoe, 71.2+ the fore shoe. Named: in the nine frames before its hit that ONE shoe moves, off the floor for the whole of its way and under 6 px a
+    // frame; the other shoe does not move at all, and outside those frames neither does.
+    const moved = (f: number, i: number): number => { const a = feet(f)[i]!, b = feet(f + 1)[i]!; return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) }
+    const STEPS = [[frameAt('71.2'), 0], [frameAt('71.2+'), 1]] as const
+    for (let f = LAND + 16; f < STANCE - 30; f++) for (const i of [0, 1]) {
+      const s = STEPS.find(([hit, n]) => n === i && f >= hit - 9 && f < hit)
+      if (!s) { expect(moved(f, i), `foot ${i} at ${f}`).toBeLessThan(0.01); continue }
+      expect(moved(f, i), `the step of foot ${i} at ${f}`).toBeLessThan(6)
+      if (f > s[0] - 9) expect(feet(f)[i]![2], `foot ${i} slides at ${f}`).toBeGreaterThan(0.2)
+    }
     for (let f = STANCE - 30; f < STANCE - 8; f++) expect(step(f), `gathering ${f}`).toBeLessThan(2)
     for (let f = STANCE + 2; f < FIGHT.until - 1; f++) expect(step(f), `foot ${f}`).toBeLessThan(0.01)
     for (let f = LAND + 12; f < FIGHT.until - 1; f++) { const a = stood(f), b = stood(f + 1); expect(Math.hypot(a[0] - b[0], a[1] - b[1]), `place ${f}`).toBeLessThan(0.01) }
