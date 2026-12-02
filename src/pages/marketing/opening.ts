@@ -20,6 +20,10 @@ export const COMPARE = { above: 60 }
 // `openingStand` 'before' is a trial (the critic's way E): it stops left of the button and never crosses the small line; it comes in at the pace of 'past' and so arrives sooner, and `turn` then takes it to a press at the top from the left.
 export const STAND_BEFORE = order.openingStand === 'before'
 export const REST = STAND_BEFORE ? { x: -636, y: 59, bend: { x: -356, y: 41 }, by: 2.9, from: 0.2 } : { x: 315, y: 83, bend: { x: -185, y: 133 }, by: 7.4, from: 0.2 }
+// The two looks of the trial stand, each a share of the time it stands (`from` to `to`) and the place it looks at, from the right end and the middle of the headline's button: the headline's middle, then the button's, an idle between them.
+// `LOOK`: the angle of the arrow's tip at rest and how far short of the place it turns, as the boss's page aims it (src/pages/step4/index.ts).
+export const LOOK = { tip: 1.965, lift: 0.72 }
+export const LOOKS = STAND_BEFORE ? [{ from: 0.12, to: 0.4, x: -275, y: -266 }, { from: 0.62, to: 0.92, x: -275, y: 0 }] : []
 export const AT_ROW = { row: 3, x: -121, y: -8 }
 export const WAIT = { x: 87, y: -19 }
 export const LEADS = { ahead: 4 / 30, after: 0.1, rest: 0.3 }

@@ -1,7 +1,7 @@
 import { config } from '../../config'
 import { HANDOFF, type Acting, type Reaction } from '../../cursor/body'
 import type { Pointer } from '../../stage/types'
-import { AFTER, DRAFT, LEADS, MOVE, REST } from './opening'
+import { AFTER, DRAFT, LEADS, LOOK, LOOKS, MOVE, REST } from './opening'
 
 // The opening of the film on the careers page, every number of it. `total` is the time from the first frame to the press of Apply at the
 // bottom, when the button goes down. `line` is how long the narrator's line 1 runs: 22 words at 1.6 words a second. `after` is what the page
@@ -160,6 +160,16 @@ function draftAt(m: Marks, d: NonNullable<Marks['draft']>, p: Plan, time: number
   }
   if (time >= go) at = bow(from, d.turn, { x: m.press.x, y: m.press.y - p.end }, slow(go, PRESS_AT, time))
   return { x: at.x, y: at.y + scroll }
+}
+
+// The turn of the look the arrow is in at a moment of a draft opening, null between the looks: the stand runs from its arrival to the moment it sets off.
+export function lookAt(p: Plan, time: number): number | null {
+  const first = p.legs[0]
+  const off = first ? first.t0 - LEADS.ahead : PRESS_AT - MOVE.seconds
+  const by = Math.min(REST.by, off - LEADS.rest)
+  const u = (time - by) / (off - by)
+  const l = LOOKS.find((x) => u >= x.from && u < x.to)
+  return l ? LOOK.tip - LOOK.lift - Math.atan2(REST.y - l.y, l.x - REST.x) : null
 }
 
 const slow = (t0: number, t1: number, time: number): number => ease(Math.min(1, Math.max(0, (time - t0) / (t1 - t0))))
