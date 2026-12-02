@@ -4,9 +4,8 @@ import { CUE } from './cues'
 export const CAP = { keep: 1, soft: 9, grow: 5, lip: 0.3, lit: 0.8, fade: 0.5, clear: 3, under: 12, from: [0, 0.06], wall: 0.5, edge: [0.3, 0.75] } as const
 const ease = (t: number): number => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k) }
 export const capLit = (gone: number, after: number, from: number, to: number): number => 1 + CAP.lit * ease((gone - from) / (to - from)) * (1 - ease(after / CAP.fade))
-export const CAP_HOLD = { day: 0.81, rise: 0.72, bend: 1.3, after: 1, from: 44, to: 56 } as const
+export const CAP_HOLD = { day: 0.81, rise: 0.72, bend: 1.3, from: 44, to: 56 } as const
 export function capHeld(frame: number, light: number, own: number): { own: number; mirror: number } {
-  if (frame < CUE.ARRIVAL + CAP_HOLD.after) return { own, mirror: 1 }
   const back = ease((frame - CUE.ARRIVAL - CAP_HOLD.from) / (CAP_HOLD.to - CAP_HOLD.from))
   return { own: own + (CAP_HOLD.day + CAP_HOLD.rise * Math.pow(light, CAP_HOLD.bend) - own) * (1 - back), mirror: back }
 }
