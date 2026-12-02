@@ -8,6 +8,7 @@ import type { Shape } from '../../../stage/types'
 import { FILM_SLOT, PAPER, SLOT } from '../layout'
 import { INK, stock } from './paperStock'
 import { dropMachine, makeMachine, poseMachine } from './machine'
+import { dropAir, isAir, makeAir, poseAir } from './air'
 import { LOOK, M } from './machineShape'
 import { dropTwin, isArrow, isShreds, makeTwin, poseTwin } from './shreds'
 import { CASSETTE as C, GAP, HOOD, K, RAISE, TRAVEL, UNIT, chuteAngle, chuteOf, chuteReach, gapLeft, hoodUnder, housingY, openOf, panelsOf, riseOf, shutOf, smooth } from './shredderShape'
@@ -752,14 +753,17 @@ export const shredder: PartMaker = {
     if (isStrip(s)) return ctx.list.find(isStrip) === s ? 'strips' : ''
     if (isArrow(s)) return 'arrow-fed'
     if (isShreds(s)) return 'arrow-shreds'
+    if (isAir(s)) return 'air'
     return null
   },
   make(s) {
+    if (isAir(s)) return makeAir()
     if (isArrow(s) || isShreds(s)) return makeTwin(isShreds(s))
     return isStrip(s) ? makeStrips() : s.id === 'shredder-machine' ? makeMachine() : makeCassette()
   },
   pose(o, s, ctx) {
-    if (o.userData.twin) poseTwin(o, s, ctx)
+    if (o.userData.air) poseAir(o, s)
+    else if (o.userData.twin) poseTwin(o, s, ctx)
     else if (o.userData.strips) poseStrips(o, ctx)
     else if (o.userData.machine) poseMachine(o, s, ctx)
     else if (o.userData.rig) poseCassette(o, s, ctx)
@@ -771,5 +775,6 @@ export const shredder: PartMaker = {
     if (rig) for (const g of rig.geometries) g.dispose()
     dropMachine(o)
     dropTwin(o)
+    dropAir(o)
   }
 }

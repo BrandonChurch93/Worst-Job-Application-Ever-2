@@ -9,7 +9,7 @@ import { browseBox, FILM_SLOT, HALF_X, landing, PAPER, PAPER_REST, SLOT as SITE_
 // How much later than before change note 002 the film's bite and all that follows it come, in seconds: the room the beats before the bite take, with the slower start of change note 012. The tug keeps its shape and its length.
 export const LATE = 2.6
 // How long the film holds on "Resume received" before the page turns, in seconds: the room the narrator's line on that message takes. The unit ends half a second after the turn starts.
-export const HOLD = 5.48
+export const HOLD = 4.87
 const TURN = config.film.units.find((u) => u.id === 'step1')!.seconds - 0.5
 
 // Seconds of the stage: the sheet's slide in, the bite, the tug in the film, and how long the arrow stays lost, live and in the film.
@@ -52,8 +52,8 @@ export const HOOD = SITE.HOOD
 export const FRINGE = { from: 0.12, step: 0.03, rate: 1.2, most: 0.34 }
 export const PILE = SITE.PILE
 export const SHRED = { in: 0.3, gone: 0.46, strips: 0.12, pile: 0.64, pileSeconds: 1.14, empty: 1.56, emptySeconds: 0.75, hold: 0.3, zip: 1.78, zipSeconds: 1.0, end: 2.8 }
-// The film's: the drop zone is wiped from the moment the arrow is through, so "Resume received" stands where the narrator's line on it starts.
-export const FILM_SHRED: typeof SHRED = { in: 0.1, gone: REAL.through, strips: 0, pile: 0, pileSeconds: REAL.through + REAL.lie, empty: REAL.through, emptySeconds: 0.62, hold: 0.15, zip: REAL.through + REAL.lie, zipSeconds: 1.0, end: REAL.through + REAL.lie + 1.02 }
+// The film's: the form is wiped from the moment the strips gather, so the arrow stands whole before "Resume received" does, and that stands where the narrator's line on it starts. The message has to come before `end`, where this stage is over.
+export const FILM_SHRED: typeof SHRED = { in: 0.1, gone: REAL.through, strips: 0, pile: 0, pileSeconds: REAL.through + REAL.lie, empty: REAL.through + REAL.lie, emptySeconds: 0.62, hold: 0.36, zip: REAL.through + REAL.lie, zipSeconds: 1.0, end: REAL.through + REAL.lie + 1.02 }
 export const shredFor = (film: boolean): typeof SHRED => (film ? FILM_SHRED : SHRED)
 export const TRUDGE = { x: 96, y: 84, first: [0.42, 0.62] as [number, number], share: 0.42, second: [0.8, 1.02] as [number, number] }
 export const END = { sag: 0.03 }
