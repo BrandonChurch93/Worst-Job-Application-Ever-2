@@ -544,13 +544,14 @@ export function makeStand(): Stand {
   }
   const licks: number[] = []
   const apply = (p: StandPose, time: number, shade = 1, fall: [number, number] | null = null): void => {
+    const cw = Math.cos(p.yaw ?? 0), sw = Math.sin(p.yaw ?? 0)
     pose(p, time)
     onBody(OUTLINE_BOX.w * 0.35, OUTLINE_BOX.h * 0.42, heart)
     if (gilt > 0 || p.flame?.rim) gild((p.flame?.rim ?? 0) * (1 - GILT.sway * (0.5 + 0.5 * Math.sin(time * 13.1) * Math.sin(time * 5.3 + 1.7))), p.flame?.wash ?? 1, p.flame?.sides ?? 1, p.flame?.veil ?? 0)
     licks.length = 0
     if (p.flame && p.legs > 0.5) {
       const c = Math.cos(tilt(p)), n = Math.sin(tilt(p))
-      const put = (x: number, y: number, z: number): void => { licks.push(x, y * c - (z - FLAME.wisp[3]) * n, y * n + (z - FLAME.wisp[3]) * c) }
+      const put = (x: number, y: number, z: number): void => { const v = y * c - (z - FLAME.wisp[3]) * n; licks.push(x * cw - v * sw, x * sw + v * cw, y * n + (z - FLAME.wisp[3]) * c) }
       for (const [ux, uy] of LICKS) {
         onBody(ux, uy, lick)
         put(lick.x, lick.y, lick.z)
@@ -565,14 +566,15 @@ export function makeStand(): Stand {
     limbLight.apply(p.arms, orb.held())
     const lit = orb.held() ? null : lampOf(p.lamp)
     if (lit) limbLight.apply(p.arms, lit)
-    flame.apply(p, time, [heart.x, heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p)), heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))], licks)
+    const hv = heart.y * Math.cos(tilt(p)) - heart.z * Math.sin(tilt(p))
+    flame.apply(p, time, [heart.x * cw - hv * sw, heart.x * sw + hv * cw, heart.y * Math.sin(tilt(p)) + heart.z * Math.cos(tilt(p))], licks)
     layShadow(shade * Math.min(1, p.rise * 2.5), fall)
   }
 
   const pose = (p: StandPose, time: number): void => {
     object.position.set(p.x - 960, 540 - p.y, p.ground)
     object.scale.setScalar(p.scale ?? 1)
-    plane.rotation.set(tilt(p), 0, 0)
+    plane.rotation.set(tilt(p), 0, p.yaw ?? 0, p.yaw ? 'ZXY' : 'XYZ')
     const look = restLook(time)
     look.body.stretch = p.stretch
     look.body.puff = p.puff

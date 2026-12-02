@@ -473,7 +473,9 @@ export function makeFlame(): Flame {
         const h = p.hands[i]!
         const y = h[1] + FLAME.gloss[2]
         gloss[i]!.visible = FLAME.gloss[1] > 0 && flat < 0.5 && p.arms > 0.6
-        gloss[i]!.position.set(h[0] + Math.sign(h[0]) * FLAME.gloss[3], y * Math.cos(t) - h[2] * Math.sin(t), y * Math.sin(t) + h[2] * Math.cos(t))
+        const gx = h[0] + Math.sign(h[0]) * FLAME.gloss[3]
+        const gv = y * Math.cos(t) - h[2] * Math.sin(t)
+        gloss[i]!.position.set(gx * Math.cos(p.yaw ?? 0) - gv * Math.sin(p.yaw ?? 0), gx * Math.sin(p.yaw ?? 0) + gv * Math.cos(p.yaw ?? 0), y * Math.sin(t) + h[2] * Math.cos(t))
         glossMat[i]!.uniforms.uK!.value = FLAME.gloss[1] * k * (1 - flat) * Math.min(1, p.arms)
       }
       glow.visible = flat < 0.98

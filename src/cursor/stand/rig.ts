@@ -101,6 +101,8 @@ export interface StandPose {
   orb?: { at: V3; r: number; k: number; charge: number }
   // For each arm, which way its elbow goes, in the figure's plane (x right, y up). The length of each, 0 to 1, is how far it takes the place of the bow away from the other arm; a mix of two poses mixes it. Left out: the bow as it always was.
   bend?: readonly [readonly [number, number], readonly [number, number]]
+  // In the film's fight alone: the turn about the upright through the middle of the feet, in radians. Above 0 the white face turns to the east of the page (page x growing), below 0 to the west; a mix of two poses mixes it. Left out: none.
+  yaw?: number
   // The soles of the feet in the figure's plane (the ankle is over it), which way each shoe points (1 right, -1 left), its pitch in radians (toe down positive) and which way each knee bows (1 right, -1 left).
   feet: [V2, V2]
   toes: V2
@@ -183,6 +185,7 @@ export function mixPose(a: StandPose, b: StandPose, t: number): StandPose {
     each: a.each || b.each ? [lerp(a.each?.[0] ?? 1, b.each?.[0] ?? 1, s), lerp(a.each?.[1] ?? 1, b.each?.[1] ?? 1, s)] : undefined,
     jaw: lerp(a.jaw ?? 0, b.jaw ?? 0, s), gape: lerp(a.gape ?? b.gape ?? 0, b.gape ?? a.gape ?? 0, s), bear: lerp(a.bear ?? b.bear ?? 0, b.bear ?? a.bear ?? 0, s),
     taut: (a.taut ?? 0) + ((b.taut ?? 0) - (a.taut ?? 0)) * ((b.taut ?? 0) > (a.taut ?? 0) ? clamp01(s * 2) : s),
+    ...(a.yaw || b.yaw ? { yaw: lerp(a.yaw ?? 0, b.yaw ?? 0, s) } : {}),
     ...(a.apart || b.apart ? { apart: lerp(a.apart ?? 0, b.apart ?? 0, s) } : {}),
     ...(a.bend || b.bend ? { bend: [0, 1].map((n) => [lerp(a.bend?.[n]?.[0] ?? 0, b.bend?.[n]?.[0] ?? 0, s), lerp(a.bend?.[n]?.[1] ?? 0, b.bend?.[n]?.[1] ?? 0, s)]) as unknown as [V2, V2] } : {})
   }
@@ -193,23 +196,28 @@ export const at = (p: StandPose, x: number, y: number, ground = 0): StandPose =>
 // A point of the figure's plane on the page: page px and the height over the page.
 export const tilt = (p: { rise: number; tip?: number }): number => STAND.rise * p.rise + (p.tip ?? 0)
 
-export function toPage(p: { x: number; y: number; ground: number; rise: number; scale?: number; tip?: number }, fx: number, fy: number, fz: number): { x: number; y: number; z: number } {
+export function toPage(p: { x: number; y: number; ground: number; rise: number; scale?: number; tip?: number; yaw?: number }, fx: number, fy: number, fz: number): { x: number; y: number; z: number } {
   const a = tilt(p)
   const c = Math.cos(a)
   const s = Math.sin(a)
   const k = p.scale ?? 1
-  return { x: p.x + k * fx, y: p.y - k * (fy * c - fz * s), z: p.ground + k * (fy * s + fz * c) }
+  const v = fy * c - fz * s
+  const w = p.yaw ?? 0
+  return { x: p.x + k * (fx * Math.cos(w) - v * Math.sin(w)), y: p.y - k * (fx * Math.sin(w) + v * Math.cos(w)), z: p.ground + k * (fy * s + fz * c) }
 }
 
 // The other way round: the point of the figure's own that stands at a place of the page.
-export function fromPage(p: { x: number; y: number; ground: number; rise: number; scale?: number; tip?: number }, x: number, y: number, z: number): V3 {
+export function fromPage(p: { x: number; y: number; ground: number; rise: number; scale?: number; tip?: number; yaw?: number }, x: number, y: number, z: number): V3 {
   const a = tilt(p)
   const c = Math.cos(a)
   const s = Math.sin(a)
   const k = p.scale ?? 1
-  const v = (p.y - y) / k
+  const t = p.yaw ?? 0
+  const u = (x - p.x) / k
+  const n = (p.y - y) / k
+  const v = n * Math.cos(t) - u * Math.sin(t)
   const w = (z - p.ground) / k
-  return [(x - p.x) / k, v * c + w * s, w * c - v * s]
+  return [u * Math.cos(t) + n * Math.sin(t), v * c + w * s, w * c - v * s]
 }
 
 // The middle of the body's outline box as a pose carries it: page px and the height over the page.
