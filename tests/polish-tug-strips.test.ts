@@ -112,7 +112,8 @@ describe('polish tug: the strips of the shredded arrow come out of the mouth', (
     })
   }
   for (const [name, make] of cases) {
-    ;(name.startsWith('the live site, bot clumsy') ? it.skip : it)(`${name}: each is fed down from the mouth's lower lip at an even pace, a fifth of it or less at first, and no strip is hurried to its fall`, () => {
+    // The film's case is switched off for change note 012; its stand-in: tests/c8s-step1-strips-real-time.test.ts, "come out from the lip of the cover as the arrow goes in, a fifth of each or less at first, never behind the arrow and whole by the frame it is in". The live site's cases stay.
+    ;(name === 'the film of step 1' || name.startsWith('the live site, bot clumsy') ? it.skip : it)(`${name}: each is fed down from the mouth's lower lip at an even pace, a fifth of it or less at first, and no strip is hurried to its fall`, () => {
       const rows = growth(make(), 200)
       expect(rows).not.toBeNull()
       const r = rows!
