@@ -58,8 +58,8 @@ export function piped(x: number, y: number, z: number): boolean {
 }
 
 // What the page tells the maker about the ball, on the shape's `v`: the share it is closed, the seconds since it closed, how much it sweats.
-export interface State { closed: number; since: number; sweat: number; jaws?: boolean }
-export const stateOf = (s: Shape): State => ({ closed: clamp01(s.v?.[0] ?? 1), since: Math.max(0, s.v?.[1] ?? 9), sweat: clamp01(s.v?.[2] ?? 0), ...((s.v?.[6] ?? 0) > 0 ? { jaws: true } : {}) })
+export interface State { closed: number; since: number; sweat: number; jaws?: boolean; parted?: [number, number] }
+export const stateOf = (s: Shape): State => ({ closed: clamp01(s.v?.[0] ?? 1), since: Math.max(0, s.v?.[1] ?? 9), sweat: clamp01(s.v?.[2] ?? 0), ...((s.v?.[6] ?? 0) > 0 ? { jaws: true } : {}), ...((s.v?.[7] ?? 0) > 0 && (s.v?.[8] ?? 0) > 0 ? { parted: [s.v![7]!, s.v![8]!] as [number, number] } : {}) })
 
 // The two grades of what is seen through the ball: 'bend' bends a picture of the floor in the shell's own drawing, 'true' adds one drawing that carries the scene behind it through the wall.
 export type Grade = 'bend' | 'true'
@@ -394,7 +394,7 @@ function pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const hit = hitOf(s)
   const pressed = debug.press ? { x: debug.press[0] ?? 1, y: debug.press[1] ?? 0, amount: debug.press[2] ?? 0 } : hit.amount > stood.amount ? hit : stood
   const jaws = st.jaws && debug.open === null && open > 0
-  const gone = jaws ? 0 : smooth((open - PARTING.fades) / (1 - PARTING.fades))
+  const gone = jaws ? 0 : Math.max(smooth((open - PARTING.fades) / (1 - PARTING.fades)), st.parted ? smooth((open - st.parted[0] + st.parted[1]) / st.parted[1]) : 0)
   own.roll.position.z = r - (jaws ? (1 - smooth(st.closed / JAWS.up)) * JAWS.deep : smooth((open - PARTING.sinks) / (1 - PARTING.sinks)) * PARTING.deep) * r
   const lean = open > 0 || debug.press || pressed !== hit ? 0 : (1 - (1 - SQUASH.cut * hit.amount) * (1 - SQUASH.thin * hit.amount)) * r
   own.roll.position.x = hit.x * lean
