@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
 import { arrowAt } from '../../boss/film/path'
+import { asOnNoFrame } from './once'
 import { shockAt } from '../../boss/film/act'
 import { finishBeamAt } from '../../boss/film/beam'
 import { POWER_AURA, POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/act/aura'
@@ -246,8 +247,11 @@ export function jetIsClear(g: Geyser, arrow: (frame: number) => Pt | null = arro
 }
 
 let GEYSER_LIST: Geyser[] | null = null
+// Made once and kept, as on no frame (asOnNoFrame): the same list whatever frame the session began on.
 export function geysers(): Geyser[] {
-  if (GEYSER_LIST) return GEYSER_LIST
+  return (GEYSER_LIST ??= asOnNoFrame(geyserList))
+}
+function geyserList(): Geyser[] {
   const out: Geyser[] = []
   const add = (why: Why, n: number, at: Pt, event: number, o: { jet: number; height: readonly number[]; width: number }, size = 1, after: number | null = null): boolean => {
     // The point itself first, then the points of the seams round it, nearest first; at each the full height first; a
@@ -323,7 +327,7 @@ export function geysers(): Geyser[] {
   }
   // The finishing blast.
   blastSeams().forEach((c, j) => add('blast', j, c.at, c.rut.born, { ...GEYSERS.blast, jet: ((beamEnd() - c.rut.born) / SCENE.fps) * GEYSERS.blast.share }))
-  return (GEYSER_LIST = out)
+  return out
 }
 // The line of the finishing blast on the floor, page px: the wreck helper's furrow, from its first step to its last. The beam turns
 // a little while it burns; for what glows and what is blown aside a straight line between the two is near enough.
@@ -1694,7 +1698,7 @@ export function makeLava(seed: number): Lava {
   standing.add(blobs)
 
   // What the room throws in answer to the arrow: the same drops, each on its own thrown path, and the blot each leaves.
-  const spitList = spits(seed)
+  const spitList = asOnNoFrame(() => spits(seed))
   const spat = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), clearOfBar(dropStuff()), Math.max(1, spitList.length))
   spat.name = 'arena-lava-answer'
   spat.frustumCulled = false

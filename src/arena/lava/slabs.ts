@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { CUE, SCENE, filmFrameNow } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
 import { arrowAt } from '../../boss/film/path'
+import { asOnNoFrame } from './once'
 import { POWER_BURST, POWER_PULSES } from '../../cursor/act/aura'
 import { PAGE, SLABS, type Pt } from '../layout'
 import { KEEP, offButton, offWalk, walkLine } from '../clear'
@@ -145,7 +146,7 @@ function flatAt(index: number, frame: number): { k: number; landed: number } {
 // the arrow's path (src/boss/film/path) reaches this module through its own imports, and a call made while the modules load would
 // meet the path half loaded (the Builder, 7:23 PM MT, as MEASURED by the camera helper).
 let powerAt: Pt | null = null
-const powerPlace = (): Pt => (powerAt ??= arrowAt(POWER_BURST) ?? { x: SLAB.power.x, y: SLAB.power.y })
+const powerPlace = (): Pt => (powerAt ??= asOnNoFrame(() => arrowAt(POWER_BURST)) ?? { x: SLAB.power.x, y: SLAB.power.y })
 
 // The pose of a slab at a film frame. Frames may be fractions (the shutter's samples). No film frame, or a frame outside the scene: at rest.
 export function slabPose(index: number, frame: number | null): SlabPose {
