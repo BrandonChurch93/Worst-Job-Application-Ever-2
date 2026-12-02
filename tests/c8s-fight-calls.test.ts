@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fightCallAt, fightCalls } from '../src/boss/fight/calls'
-import { fightContacts, fightPlaceAt } from '../src/boss/fight/choreo'
+import { fightContacts, fightPlaceIn } from '../src/boss/fight/choreo'
 import { CUES, frameAt } from '../src/boss/fight/score'
 import { BLOWS } from '../src/cursor/film/blows'
 
@@ -19,7 +19,7 @@ describe('the fight\'s calls to the boss', () => {
     expect(k.answer).toBe(cue.answer)
     expect(k.at).toEqual([cue.boss[0], cue.boss[1]])
     expect(k.hit).toEqual([Math.round(b.x), Math.round(b.y), Math.round(b.z)])
-    const s = fightPlaceAt(k.frame)!
+    const s = fightPlaceIn(k.frame)!
     expect(k.from).toEqual([Math.round(s[0]), Math.round(s[1])])
     expect(k.hisLift).toBe(Math.round(s[2]))
     // A strike of the boss's that he blocks is told as his.

@@ -1,6 +1,6 @@
 // Order C8-S9 on Change Note 013: the `down` column of the blows is what the poses give (the boss helper's answers read it: December 2, 16:48Z).
 import { describe, expect, it } from 'vitest'
-import { FIGHT, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
+import { FIGHT, fightPlaceIn, fightPoseIn } from '../src/boss/fight/choreo'
 import { frameAt } from '../src/boss/fight/score'
 import { BLOWS, type Blow } from '../src/cursor/film/blows'
 
@@ -8,7 +8,7 @@ import { BLOWS, type Blow } from '../src/cursor/film/blows'
 // frame gives the blow's direction; the share of it that points down is -rise / length (0 level, 1 straight down).
 const landing = (b: Blow): { off: number; travel: number; down: number } => {
   const at = (f: number, k: 'hands' | 'feet', i: 0 | 1): [number, number] => {
-    const p = fightPoseAt(f)!, s = fightPlaceAt(f)!, v = p[k][i]!
+    const p = fightPoseIn(f)!, s = fightPlaceIn(f)!, v = p[k][i]!
     return [s[0] + FIGHT.scale * (v[0] - p.hip[0]), s[2] + FIGHT.scale * (v[1] - p.hip[1])]
   }
   let best = { off: Infinity, travel: 0, down: 0 }

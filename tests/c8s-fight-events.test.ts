@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest'
-import { BLASTS, FIGHT, fightContacts, fightPlaceAt } from '../src/boss/fight/choreo'
+import { afterEach, describe, expect, it } from 'vitest'
+import { CUE } from '../src/boss/film/cues'
+import { BLASTS, FIGHT, fightContacts, fightPlaceIn } from '../src/boss/fight/choreo'
 import { HEAVY, fightEscapes, fightEventCounts, fightEvents, fightEventsIn, fightStruck } from '../src/boss/fight/events'
-import { CUES, frameAt } from '../src/boss/fight/score'
+import { CUES, frameAt, setFightClock } from '../src/boss/fight/score'
 import { BLOWS } from '../src/cursor/film/blows'
 
 describe('the events of the fight, for the sound to hang on (no sound in here)', () => {
+  afterEach(() => setFightClock(null))
+
   it('counts against the lists: one for each blow, each blast fired, each blast that hits, each strike he escapes, each he takes or blocks, each thing struck aside, and the Breath', () => {
     const n = fightEventCounts()
     const hand = BLOWS.filter((b) => b.kind !== 'blast')
@@ -34,7 +37,7 @@ describe('the events of the fight, for the sound to hang on (no sound in here)',
     const fire = fightEvents().filter((e) => e.name === 'fight-blast-fire'), hit = fightEvents().filter((e) => e.name === 'fight-blast-hit')
     fire.forEach((f, n) => {
       expect(hit[n]!.frame).toBeGreaterThan(f.frame)
-      const p = fightPlaceAt(f.frame)!
+      const p = fightPlaceIn(f.frame)!
       expect([f.x, f.y]).toEqual([Math.round(p[0]), Math.round(p[1])])
     })
   })
@@ -42,7 +45,7 @@ describe('the events of the fight, for the sound to hang on (no sound in here)',
     for (const s of [...fightEscapes(), ...fightStruck()]) {
       const c = CUES.find((x) => frameAt(x.at) === s.frame)!
       expect(c.strike, `frame ${s.frame}`).toBe(s.what)
-      const p = fightPlaceAt(s.frame)!
+      const p = fightPlaceIn(s.frame)!
       expect([s.x, s.y]).toEqual([Math.round(p[0]), Math.round(p[1])])
     }
   })
@@ -60,11 +63,22 @@ describe('the events of the fight, for the sound to hang on (no sound in here)',
     })
   })
   it('asked step by step, every event is given once; nothing outside the fight or backwards', () => {
+    // The steps are the film FILE's, and the file keeps the fight to its room (to the frame before ARMS; tests/c8s-fight-room.test.ts). So the fight's own frames
+    // are asked through a clock, as in the film: eight of the fight's frames to one of the file's, which is exact in both directions.
+    const file = (own: number): number => FIGHT.from + (own - FIGHT.from) / 8
+    setFightClock((f) => FIGHT.from + (f - FIGHT.from) * 8)
     let got = 0
-    for (let f = FIGHT.from - 3; f <= FIGHT.until + 3; f += 2) got += fightEventsIn(f - 2, f).length
+    for (let f = FIGHT.from - 3; f <= FIGHT.until + 3; f += 2) got += fightEventsIn(file(f - 2), file(f)).length
     expect(got).toBe(fightEvents().length)
+    expect(fightEventsIn(file(FIGHT.from - 50), file(FIGHT.from - 1))).toEqual([])
+    expect(fightEventsIn(file(FIGHT.until), file(FIGHT.until + 50))).toEqual([])
+    expect(fightEventsIn(file(FIGHT.from + 300), file(FIGHT.from + 100))).toEqual([])
+    setFightClock(null)
+    // With no clock the file's frame is the fight's, and the events stop with the room.
+    got = 0
+    for (let f = FIGHT.from - 3; f <= FIGHT.until + 3; f += 2) got += fightEventsIn(f - 2, f).length
+    expect(got).toBe(fightEvents().filter((e) => e.frame < CUE.ARMS).length)
     expect(fightEventsIn(FIGHT.from - 50, FIGHT.from - 1)).toEqual([])
-    expect(fightEventsIn(FIGHT.until, FIGHT.until + 50)).toEqual([])
     expect(fightEventsIn(FIGHT.from + 300, FIGHT.from + 100)).toEqual([])
   })
 })

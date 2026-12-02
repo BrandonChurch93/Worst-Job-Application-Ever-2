@@ -7,6 +7,7 @@ import { config } from '../../config'
 import { OUTLINE_BOX } from '../../cursor/contract'
 import { BLOWS } from '../../cursor/film/blows'
 import { LAST } from '../tune'
+import { CUE } from '../film/cues'
 import { CUES, SCORE, beatAt, breathAt, cueFrames, fightClock, fightFrames, scoreStamp } from './score'
 import { SEATS } from './seats'
 
@@ -1341,8 +1342,12 @@ LAID = true
 
 // Two counts of frames. `...In` take the fight's OWN frame (8868 at bar 42 beat 1, on by the bars of the track to FIGHT.until): every number in this folder, in the
 // cue sheet, in BLOWS and in the events is in that count. `...At` take the frame as the film FILE has it and put it through the fight's clock (score.ts, set by
-// whoever wires the fight's length into the file); with no clock set the two counts are one, and the two families give the same.
-export const fightPoseAt = (film: number): StandPose | null => fightPoseIn(fightClock(film))
-export const fightPlaceAt = (film: number): [number, number, number] | null => fightPlaceIn(fightClock(film))
-export const fightLiftAt = (film: number): [number, number] => fightLiftIn(fightClock(film))
-export const fightFxAt = (film: number): FightFx => fightFxIn(fightClock(film))
+// whoever wires the fight's length into the file); with no clock set the two counts are one, and the two families give the same INSIDE THE FIGHT'S ROOM.
+// The room in the file ends on the frame before the finish begins (CUE.ARMS). From that frame on every `...At` gives nothing, with a clock or without one: the
+// stand, the fire, the walk, the landing and the press are not the fight's, and with no clock the long score would run on over them in the file's count (the
+// wiring helper's find of 2026-12-02: sparks on 9668 to 9715, a star by the Submit button on 10411 to 10413).
+export const fightRoom = (film: number): boolean => film < CUE.ARMS
+export const fightPoseAt = (film: number): StandPose | null => (fightRoom(film) ? fightPoseIn(fightClock(film)) : null)
+export const fightPlaceAt = (film: number): [number, number, number] | null => (fightRoom(film) ? fightPlaceIn(fightClock(film)) : null)
+export const fightLiftAt = (film: number): [number, number] => (fightRoom(film) ? fightLiftIn(fightClock(film)) : [0, 0])
+export const fightFxAt = (film: number): FightFx => (fightRoom(film) ? fightFxIn(fightClock(film)) : { ghosts: [], blasts: [], hits: [], sparks: [] })
