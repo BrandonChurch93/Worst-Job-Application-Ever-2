@@ -1,5 +1,6 @@
 import { config } from '../../config'
 import type { DrawList, Emit } from '../../stage/types'
+import { SOLO } from './solo'
 
 const heights = config.scale.heights
 
@@ -17,8 +18,16 @@ export const RECOIL = { creep: 2, cock: 8, cockSeconds: 0.084, kick: 22, tau: 0.
 export interface Tune { period: number; firstShot: number; stagger: number; windup: number; boltSpeed: number; creep: number; draw: number; kick: number; size: number }
 export const BOLT: Tune = { period: TURRET.period, firstShot: TURRET.firstShot, stagger: TURRET.stagger, windup: TURRET.windup, boltSpeed: TURRET.boltSpeed, creep: RECOIL.creep, draw: 0, kick: RECOIL.kick, size: 1 }
 export const BLAST: Tune = { period: 3, firstShot: 0.8, stagger: 1.5, windup: 0.7, boltSpeed: 520, creep: 12, draw: 0.3, kick: 34, size: 1.6 }
-export const recoilOf = (charge: number, since: number, tune: Tune = BOLT): number => {
+// The film's one-field step 1 has a heavier gun: on the frame of the shot the barrel is thrown `first` of its kick, it is all the way back one frame later, and it is run out again over `out` frames.
+// Its own `kick` is the px the barrel goes back along its length. The blast is drawn from the muzzle, not from inside the barrel: its tip is drawn `lead` px further along its flight from its first frame to its last, so its shown speed is the blast's own. `short` is the px its flight is shorter by: with `short` equal to `lead` it lands on the place it was aimed at and lands that much sooner; with 0 it lands when it did, `lead` px further along its line, and its burn is put `strike` px beyond that, where its fat front is seen to strike.
+// After the shot the barrel stays on the shot's line for `hold` seconds (it goes straight back and comes straight home) and only then turns to the arrow again, over `turn` seconds.
+export const HEAVY = { first: 0.6, out: 10, kick: 44, lead: 58, strike: 18, short: 58, hold: 0.2, turn: 0.3 }
+export const recoilOf = (charge: number, since: number, tune: Tune = BOLT, heavy = false): number => {
   if (charge > 0) return tune.creep * (tune.draw > 0 ? ease(charge / tune.draw) : charge) + RECOIL.cock * ease((charge - 1 + RECOIL.cockSeconds / tune.windup) / (RECOIL.cockSeconds / tune.windup))
+  if (heavy) {
+    const f = Math.floor(since * RECOIL.frames + 1e-6)
+    return since < 0 || f > HEAVY.out ? 0 : f === 0 ? HEAVY.kick * HEAVY.first : HEAVY.kick * (1 - ease((f - 1) / HEAVY.out))
+  }
   const t = Math.floor(since * RECOIL.frames + 1e-6) / RECOIL.frames
   if (since < 0 || t >= RECOIL.ring) return 0
   return tune.kick * Math.exp(-t / RECOIL.tau) * Math.cos(t * RECOIL.hz * Math.PI * 2) * (1 - ease((t - RECOIL.ring * 0.6) / (RECOIL.ring * 0.4)))
@@ -30,11 +39,52 @@ const ease = (t: number): number => {
 }
 
 export interface Place { x: number; y: number }
-export interface Bolt { id: number; from: number; x0: number; y0: number; tx: number; ty: number; age: number; flight: number; z: number }
-export interface Scorch { id: number; x: number; y: number; z: number; left: number }
+export interface Bolt { id: number; from: number; x0: number; y0: number; tx: number; ty: number; age: number; flight: number; z: number; shot?: number }
+export interface Scorch { id: number; x: number; y: number; z: number; left: number; stays?: boolean }
+// A written shot of the film's one-field step 1: the seconds of the unit at which it is fired and at which it bursts, its gun, the place it bursts on, the seconds its gun's red light leaves the arrow for that place before it, and whether it is the one that strikes the arrow.
+export interface Shot { fire: number; lands: number; from: 0 | 1; x: number; y: number; lock: number; hit?: boolean }
+export interface Sight { x: number; y: number; on: number; off: number }
+// A burn of a written shot stays: it cools to this many seconds of its life and is held there, dark.
+const STAYS = 0.5
 export interface Hit { x: number; y: number; dx: number; dy: number }
 
+// The entrance of the film's one-field step 1 (change note 012 item 6), read from how far up a turret is: the lamp round the hatch blinks, the doors part, the turret climbs and locks, the barrel is run out, and the head sweeps and finds the arrow.
+const ENTRANCE = SOLO.turret.warn + SOLO.turret.doors + SOLO.turret.lift + SOLO.turret.barrel + SOLO.turret.find + SOLO.turret.late
+export const entranceSeconds = ENTRANCE
+export interface Entrance { lamp: number; open: number; rise: number; out: number; find: number; lock: number }
+// `i` is the turret: the left one (0) leads, the right one (1) is `late` behind it.
+export const entranceOf = (up: number, i = 0): Entrance => {
+  const T = SOLO.turret
+  const t = up * ENTRANCE - (i === 1 ? T.late : 0)
+  const doors = T.warn
+  const lift = doors + T.doors
+  const barrel = lift + T.lift
+  const find = barrel + T.barrel
+  const share = (from: number, long: number): number => Math.min(1, Math.max(0, (t - from) / long))
+  // A warning lamp: slow pulses, each as long lit as dark, the first before the doors move; it is dark again before the turret has locked
+  const phase = t < 0 ? 1 : (t / T.pulse) % 1
+  const blink = t >= T.pulse * T.pulses ? 0 : Math.min(1, phase / 0.1) * (1 - Math.min(1, Math.max(0, (phase - 0.5) / 0.1)))
+  const climb = share(lift, T.lift)
+  const turn = share(find, T.find)
+  return {
+    lamp: up >= 1 || t < 0 || t >= barrel ? 0 : blink,
+    open: ease(share(doors, T.doors)),
+    // A heavy climb: slow off the mark, and stopped dead on its lock.
+    rise: climb < 1 ? climb * climb * (1.9 - 0.9 * climb) : 1,
+    out: 1 - (1 - share(barrel, T.barrel)) ** 3,
+    // The left head swings straight to its mark; the right one swings past it and comes back
+    find: i === 0 ? ease(turn) : turn < 0.6 ? (1 + T.past) * ease(turn / 0.6) : 1 + T.past * (1 - ease((turn - 0.6) / 0.4)),
+    lock: t - barrel
+  }
+}
+
+// The lock at the top of the climb: the px it is thrown, how fast that dies, and for how long it rings.
+const LOCK = { px: 2.6, tau: 0.035, seconds: 0.14 }
+
 export interface TurretsState {
+  solo?: boolean
+  dead?: [number, number]
+  held?: [(Place & { t: number }) | null, (Place & { t: number }) | null]
   wanted: boolean
   overheated: boolean
   up: number
@@ -49,6 +99,8 @@ export interface TurretsState {
   hits: number
   heat: number
   late: [number, number]
+  now?: number
+  sight?: [Sight, Sight]
 }
 
 const fresh = (at: [Place, Place], tune: Tune): TurretsState => ({
@@ -58,6 +110,7 @@ const fresh = (at: [Place, Place], tune: Tune): TurretsState => ({
 
 export class Turrets {
   s: TurretsState
+  plan: Shot[] | null = null
 
   constructor(readonly at: [Place, Place], readonly base: number, readonly maxHits: number, readonly surface: (x: number, y: number) => number, readonly tune: Tune = BOLT) {
     this.s = fresh(at, tune)
@@ -78,6 +131,66 @@ export class Turrets {
   retract(): void {
     this.s.wanted = false
     this.s.lock = [null, null]
+  }
+
+  // The film's one-field step 1: the long entrance, and turrets that can be blown up.
+  solo(): void {
+    this.s.solo = true
+    this.s.dead = [-1, -1]
+    this.s.held = [null, null]
+  }
+
+  // The film's one-field step 1 fires by a written list: every shot has its frame, its gun and its place.
+  script(shots: Shot[]): void {
+    this.plan = shots.slice().sort((a, b) => a.fire - b.fire)
+  }
+
+  // The seconds a blast of gun `i` flies to a place at the speed of the config, in whole frames of the film
+  flightTo(i: number, x: number, y: number): number {
+    const p = this.at[i]!
+    return Math.round(((Math.hypot(x - p.x, y - p.y) - TURRET.barrel) / this.tune.boltSpeed) * 60) / 60
+  }
+
+  // Where the red light of a gun lies at `now`: on the arrow, or on its way to the place of its next shot, on it, or on its way back. `on` is its strength (it dips twice before the shot), `off` how far it is from the arrow, 0 to 1.
+  sightOf(i: number, now: number, aim: Place): Sight {
+    const G = SOLO.sight
+    let off = 0
+    let on = 1
+    let to: Place = aim
+    for (const shot of this.plan ?? []) {
+      if (shot.from !== i || now < shot.fire - shot.lock || now >= shot.fire + G.hold + G.back) continue
+      off = now < shot.fire ? ease((now - (shot.fire - shot.lock)) / G.slide) : 1 - ease((now - shot.fire - G.hold) / G.back)
+      to = shot
+      const blink = Math.min(G.blinks * G.pulse, shot.lock - G.slide)
+      const u = (shot.fire - now) / blink
+      if (u > 0 && u < 1) on = 1 - G.dip * (0.5 - 0.5 * Math.cos(u * G.blinks * Math.PI * 2))
+      break
+    }
+    return { x: aim.x + (to.x - aim.x) * off, y: aim.y + (to.y - aim.y) * off, on, off }
+  }
+
+  // A turret is blown up where it stands: it fires no more, and its blasts in the air go out.
+  blow(i: 0 | 1, emit: Emit): void {
+    const dead = this.s.dead
+    if (!dead || dead[i]! >= 0) return
+    dead[i] = 0
+    this.s.lock[i] = null
+    this.s.bolts = this.s.bolts.filter((b) => b.from !== i)
+    emit('turret-blow', this.at[i]!.x, this.at[i]!.y, false)
+  }
+
+  // The slab comes down on the blasts that are in the air over its place: they go out under it.
+  crush(box: { x: number; y: number; w: number; h: number }, pad: number): void {
+    this.s.bolts = this.s.bolts.filter((b) => {
+      const u = Math.min(1, b.age / b.flight)
+      const x = b.x0 + (b.tx - b.x0) * u
+      const y = b.y0 + (b.ty - b.y0) * u
+      return x < box.x - pad || x > box.x + box.w + pad || y < box.y - pad || y > box.y + box.h + pad
+    })
+  }
+
+  alive(i: number): boolean {
+    return !this.s.dead || this.s.dead[i]! < 0
   }
 
   // The live site calls this for every step a key is held down: a wind-up that would run over the held key starts when the key is up, each shot held back by STAY at most.
@@ -104,23 +217,51 @@ export class Turrets {
     return out
   }
 
-  step(dt: number, target: Place, exposed: boolean, emit: Emit): Hit[] {
+  step(dt: number, target: Place, exposed: boolean, emit: Emit, now = 0): Hit[] {
     const s = this.s
     const hits: Hit[] = []
-    s.up = Math.min(1, Math.max(0, s.up + ((s.wanted ? 1 : -1) * dt) / TURRET.riseSeconds))
+    s.up = Math.min(1, Math.max(0, s.up + ((s.wanted ? 1 : -1) * dt) / (s.solo && s.wanted ? ENTRANCE : TURRET.riseSeconds)))
+    if (s.dead) for (let i = 0; i < 2; i++) if (s.dead[i]! >= 0) s.dead[i] = s.dead[i]! + dt
     const k = Math.min(1, dt / TURRET.aimLag)
     s.aim.x += (target.x - s.aim.x) * k
     s.aim.y += (target.y - s.aim.y) * k
     if (s.overheated) s.heat += dt
-    for (let i = 0; i < 2; i++) {
-      const p = this.at[i]!
-      const to = s.lock[i] ?? s.aim
-      if (!s.overheated) s.angle[i] = Math.atan2(to.y - p.y, to.x - p.x)
+    const plan = s.solo ? this.plan : null
+    if (plan) {
+      const was = s.now ?? now - dt
+      s.now = now
+      const tick = 1e-6
+      s.sight = [this.sightOf(0, now, s.aim), this.sightOf(1, now, s.aim)]
+      for (let i = 0; i < 2; i++) if (this.alive(i)) s.angle[i] = Math.atan2(s.sight[i]!.y - this.at[i]!.y, s.sight[i]!.x - this.at[i]!.x)
+      plan.forEach((shot, n) => {
+        const p = this.at[shot.from]!
+        if (!this.alive(shot.from) || !s.wanted) return
+        if (was < shot.fire - shot.lock - tick && now >= shot.fire - shot.lock - tick) emit('turret-load', p.x, p.y, false)
+        if (was < shot.fire - tick && now >= shot.fire - tick) {
+          const a = Math.atan2(shot.y - p.y, shot.x - p.x)
+          const x0 = p.x + Math.cos(a) * TURRET.barrel
+          const y0 = p.y + Math.sin(a) * TURRET.barrel
+          s.bolts.push({ id: s.nextId++, from: shot.from, x0, y0, tx: shot.x, ty: shot.y, age: -dt, flight: shot.lands - shot.fire, z: this.surface(shot.x, shot.y), shot: n })
+          emit('bolt-fire', x0, y0, false)
+        }
+      })
     }
-    if (this.firing) {
+    for (let i = 0; i < 2 && !plan; i++) {
+      const p = this.at[i]!
+      let to = s.lock[i] ?? s.aim
+      // One field: the barrel does not swing off the shot's line on the frame of the shot
+      const held = s.held?.[i]
+      if (held && s.lock[i] === null) {
+        const k = ease((s.clock - held.t - HEAVY.hold) / HEAVY.turn)
+        to = { x: held.x + (s.aim.x - held.x) * k, y: held.y + (s.aim.y - held.y) * k }
+      }
+      if (!s.overheated && this.alive(i)) s.angle[i] = Math.atan2(to.y - p.y, to.x - p.x)
+    }
+    if (this.firing && !plan) {
       s.clock += dt
       for (let i = 0; i < 2; i++) {
         const p = this.at[i]!
+        if (!this.alive(i)) continue
         if (s.lock[i] === null && s.clock >= s.next[i]! - this.tune.windup) {
           s.lock[i] = { x: s.aim.x, y: s.aim.y }
           emit('turret-load', p.x, p.y, false)
@@ -131,8 +272,9 @@ export class Turrets {
           const x0 = p.x + Math.cos(a) * TURRET.barrel
           const y0 = p.y + Math.sin(a) * TURRET.barrel
           const d = Math.hypot(l.x - x0, l.y - y0)
-          s.bolts.push({ id: s.nextId++, from: i, x0, y0, tx: l.x, ty: l.y, age: 0, flight: Math.max(0.08, d / this.tune.boltSpeed), z: this.surface(l.x, l.y) })
+          s.bolts.push({ id: s.nextId++, from: i, x0, y0, tx: l.x, ty: l.y, age: 0, flight: Math.max(0.08, (d - (s.solo ? HEAVY.short : 0)) / this.tune.boltSpeed), z: this.surface(l.x, l.y) })
           emit('bolt-fire', x0, y0, false)
+          if (s.held) s.held[i] = { x: l.x, y: l.y, t: s.clock }
           s.lock[i] = null
           s.next[i] = s.next[i]! + this.tune.period
           s.late[i] = 0
@@ -140,26 +282,31 @@ export class Turrets {
       }
     }
     for (const b of s.bolts) b.age += dt
-    const landed = s.bolts.filter((b) => b.age >= b.flight)
-    s.bolts = s.bolts.filter((b) => b.age < b.flight)
+    const landed = s.bolts.filter((b) => b.age >= b.flight - 1e-6)
+    s.bolts = s.bolts.filter((b) => b.age < b.flight - 1e-6)
     for (const b of landed) {
       const d = Math.hypot(target.x - b.tx, target.y - b.ty)
       const n = Math.hypot(b.tx - b.x0, b.ty - b.y0) || 1
-      if (exposed && d <= TURRET.hitRadius) {
+      const written = plan && b.shot !== undefined ? plan[b.shot]! : null
+      if (written ? written.hit === true : exposed && d <= TURRET.hitRadius) {
         emit('bolt-hit', target.x, target.y, true)
         hits.push({ x: target.x, y: target.y, dx: (b.tx - b.x0) / n, dy: (b.ty - b.y0) / n })
         s.hits++
-        if (s.hits >= this.maxHits) {
+        // The key the written hit falls on is charred and stays so (it is not pressed again)
+        if (written) s.scorches.push({ id: b.id, x: b.tx, y: b.ty, z: b.z, left: TURRET.scorchSeconds, stays: true })
+        if (s.hits >= this.maxHits && !written) {
           s.overheated = true
           s.lock = [null, null]
         }
       } else {
         emit('bolt-hit', b.tx, b.ty, false)
-        s.scorches.push({ id: b.id, x: b.tx, y: b.ty, z: b.z, left: TURRET.scorchSeconds })
+        // The burn lies where the blast's fat front is seen to strike: its lead and `strike` px further along its flight
+        const on = s.solo ? HEAVY.lead - HEAVY.short + (HEAVY.short > 0 ? 0 : HEAVY.strike) : 0
+        s.scorches.push({ id: b.id, x: b.tx + ((b.tx - b.x0) / n) * on, y: b.ty + ((b.ty - b.y0) / n) * on, z: b.z, left: TURRET.scorchSeconds, ...(written ? { stays: true } : {}) })
       }
     }
-    if (!s.wanted) for (const c of s.scorches) c.left = Math.min(c.left, TURRET.scorchFade)
-    for (const c of s.scorches) c.left -= dt
+    if (!s.wanted) for (const c of s.scorches) if (!c.stays) c.left = Math.min(c.left, TURRET.scorchFade)
+    for (const c of s.scorches) c.left = c.stays ? Math.max(STAYS, c.left - dt) : c.left - dt
     s.scorches = s.scorches.filter((c) => c.left > 0)
     return hits
   }
@@ -176,27 +323,39 @@ export class Turrets {
     const s = this.s
     for (const c of s.scorches) {
       const d = TURRET.scorch * Math.min(1, c.left / (TURRET.scorchSeconds * 0.5))
-      out.push({ id: `scorch-${c.id}`, part: 'turrets', kind: 'disc', x: c.x - d / 2, y: c.y - d / 2, w: d, h: d, z0: c.z + lift, z1: c.z + lift + 0.5, tone: 'dark', v: [c.left / TURRET.scorchSeconds] })
+      out.push({ id: `scorch-${c.id}`, part: 'turrets', kind: 'disc', x: c.x - d / 2, y: c.y - d / 2, w: d, h: d, z0: c.z + lift, z1: c.z + lift + 0.5, tone: 'dark', v: s.solo ? [c.left / TURRET.scorchSeconds, 0, 0, 0, 1] : [c.left / TURRET.scorchSeconds] })
     }
     if (s.up > 0) {
-      const open = ease(s.up / TURRET.hatchShare)
-      const rise = ease((s.up - TURRET.hatchShare) / (1 - TURRET.hatchShare))
       for (let i = 0; i < 2; i++) {
+        const entry = s.solo && s.wanted ? entranceOf(s.up, i) : null
+        const open = entry ? entry.open : ease(s.up / TURRET.hatchShare)
+        const rise = entry ? entry.rise : ease((s.up - TURRET.hatchShare) / (1 - TURRET.hatchShare))
         const p = this.at[i]!
-        const top = this.base + (heights.turret - this.base) * rise + lift
+        const locked = entry && entry.lock >= 0 && entry.lock < LOCK.seconds ? LOCK.px * Math.exp(-entry.lock / LOCK.tau) * Math.cos((entry.lock / LOCK.seconds) * Math.PI * 3) : 0
+        const top = this.base + (heights.turret - this.base) * rise + lift + locked
         const tone = s.overheated ? 'danger' : 'metal'
         const stands = top >= heights.machineMinTop
-        const winding = s.lock[i] !== null
-        const charge = winding ? Math.min(1, (this.tune.windup - (s.next[i]! - s.clock)) / this.tune.windup) : 0
-        const a = s.overheated ? (i === 0 ? 0.5 : Math.PI - 0.5) : s.angle[i]!
+        const plan = s.solo ? this.plan : null
+        const now = s.now ?? 0
+        const mine = plan ? plan.filter((q) => q.from === i) : []
+        const due = mine.find((q) => q.fire > now + 1e-6)
+        const last = mine.filter((q) => q.fire <= now + 1e-6).pop()
+        const winding = plan ? !!due && this.alive(i) && now >= due.fire - due.lock : s.lock[i] !== null
+        const charge = plan ? (winding ? Math.min(1, (now - (due!.fire - due!.lock)) / due!.lock) : 0) : winding ? Math.min(1, (this.tune.windup - (s.next[i]! - s.clock)) / this.tune.windup) : 0
+        const home = i === 0 ? 0 : Math.PI
+        const aim = s.angle[i]!
+        const a = s.overheated ? (i === 0 ? 0.5 : Math.PI - 0.5) : entry && s.up < 1 ? home + Math.atan2(Math.sin(aim - home), Math.cos(aim - home)) * entry.find : aim
         const first = this.tune.firstShot + (i === 0 ? 0 : this.tune.stagger)
-        const since = this.firing && s.next[i]! > first + 1e-9 ? Math.min(1, s.clock - (s.next[i]! - this.tune.period)) : 1
-        const back = recoilOf(charge, since, this.tune)
-        const shots = Math.round((s.next[i]! - first) / this.tune.period)
+        const since = plan ? (last ? Math.min(1, Math.max(0, now - last.fire)) : 1) : this.firing && s.next[i]! > first + 1e-9 ? Math.min(1, s.clock - (s.next[i]! - this.tune.period)) : 1
+        const back = recoilOf(charge, since, this.tune, !!s.solo)
+        const shots = plan ? mine.length - mine.filter((q) => q.fire > now + 1e-6).length : Math.round((s.next[i]! - first) / this.tune.period)
+        // The red light of the gun: how far along the barrel's line it ends, and its strength. It burns from the moment the barrel is run out until the gun is blown up.
+        const sight = plan && s.sight && s.wanted && this.alive(i) && (!entry || entry.out >= 1) ? s.sight[i]! : null
+        const reachOf = sight ? Math.hypot(sight.x - p.x, sight.y - p.y) : 0
         const heat = s.overheated ? Math.min(1, s.heat / 0.6) : 0
         out.push({
           id: `turret-${i}`, part: 'turrets', kind: 'disc', x: p.x - TURRET.body / 2, y: p.y - TURRET.body / 2, w: TURRET.body, h: TURRET.body, z0: this.base + lift, z1: top, tone, mechanism: stands,
-          v: [Math.cos(a), Math.sin(a), charge, since, heat, back, open, shots]
+          v: s.solo ? [Math.cos(a), Math.sin(a), charge, since, heat, back, open, shots, s.dead ? s.dead[i]! : -1, entry ? entry.lamp : 0, entry ? entry.out : 1, reachOf, sight ? sight.on : 0] : [Math.cos(a), Math.sin(a), charge, since, heat, back, open, shots]
         })
         const reach = TURRET.barrel / 2 + 14 - back
         const cx = p.x + Math.cos(a) * reach
@@ -223,10 +382,12 @@ export class Turrets {
     const k = this.tune.size
     for (const b of s.bolts) {
       const u = Math.min(1, b.age / b.flight)
-      const x = b.x0 + (b.tx - b.x0) * u
-      const y = b.y0 + (b.ty - b.y0) * u
-      const z = TURRET.muzzleHeight + (b.z + 10 - TURRET.muzzleHeight) * u + lift
       const a = Math.atan2(b.ty - b.y0, b.tx - b.x0)
+      const lead = s.solo ? HEAVY.lead : 0
+      const far = 1 - (s.solo ? HEAVY.short : 0) / (Math.hypot(b.tx - b.x0, b.ty - b.y0) || 1)
+      const x = b.x0 + (b.tx - b.x0) * u * far + Math.cos(a) * lead
+      const y = b.y0 + (b.ty - b.y0) * u * far + Math.sin(a) * lead
+      const z = TURRET.muzzleHeight + (b.z + 10 - TURRET.muzzleHeight) * u + lift
       const len = TURRET.bolt
       const cx = x - Math.cos(a) * len * 0.5
       const cy = y - Math.sin(a) * len * 0.5
@@ -234,7 +395,7 @@ export class Turrets {
       const ty = y - Math.sin(a) * (len + 14)
       out.push({ id: `bolt-${b.id}-edge`, part: 'turrets', kind: 'capsule', x: cx - len / 2 - 5, y: cy - 13 * k, w: len + 10, h: 26 * k, z0: z - 10, z1: z + 6, rot: a, tone: 'dark' })
       out.push({ id: `bolt-${b.id}-tail`, part: 'turrets', kind: 'capsule', x: tx - 18, y: ty - 4, w: 36, h: 8, z0: z - 6, z1: z + 2, rot: a, tone: 'dark' })
-      out.push({ id: `bolt-${b.id}`, part: 'turrets', kind: 'capsule', x: cx - len / 2, y: cy - 8 * k, w: len, h: 16 * k, z0: z - 8, z1: z + 9, rot: a, tone: 'light', v: [u, Math.min(1, b.age / 0.05), b.age, b.id, k] })
+      out.push({ id: `bolt-${b.id}`, part: 'turrets', kind: 'capsule', x: cx - len / 2, y: cy - 8 * k, w: len, h: 16 * k, z0: z - 8, z1: z + 9, rot: a, tone: 'light', v: s.solo ? [u, Math.min(1, b.age / 0.05), b.age, b.id, k, 1] : [u, Math.min(1, b.age / 0.05), b.age, b.id, k] })
     }
   }
 }

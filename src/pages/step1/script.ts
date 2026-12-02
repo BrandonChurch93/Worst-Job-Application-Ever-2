@@ -1,10 +1,12 @@
 import { config } from '../../config'
 import { HANDOFF, type Acting, type Reaction } from '../../cursor/body'
-import { smooth } from '../../stage/camera'
-import type { Pointer } from '../../stage/types'
+import { smooth, toWorld } from '../../stage/camera'
+import type { CameraPose, Pointer } from '../../stage/types'
 import { DECK, seatIndex, seats } from './keyboard'
 import { FIELD_X, FIELD_Y } from './layout'
-import { planResume, RESUME_TIMES, type MoveOptions } from './resume/script'
+import { filmCamera as resumeCamera, planResume, RESUME_TIMES, type MoveOptions } from './resume/script'
+import { SCREEN_H } from '../../shell/parts'
+import { SOLO } from './solo'
 
 export { BITE, CAMERA, END, filmCamera, FRINGE, HOOD, PILE, raised, RESUME, SHRED, TEMPER, TRUDGE, TUG, tugCurve, tugReach } from './resume/script'
 
@@ -176,6 +178,195 @@ export function makePlan(first: string, email: string): Plan {
   cue(slab(2) + DIVE.see[1]!, { react: 'cower' })
   cue(slab(2) + landed + DIVE.duck, { react: 'duck' })
   cue(slab(2) + landed + DIVE.duck, { act: 'scared' })
+
+  const resume = planResume({ to, cue, hold: (t0, t1) => clicks.push([t0, t1]), free: () => free })
+  cues.sort((p, q) => p.at - q.at)
+  return { moves, clicks, cues, ...resume }
+}
+
+// The film's one-field step 1 (change note 012, items 5 to 12). Every time is a second of the unit.
+// The strut and the tap stand a fifth of a second earlier than they did, so the slow rise has its room. The turrets are woken at SOLO.turret.sense and are up a second and a half later.
+// The arrow is on its second key when the first lamp lights (3.7) and stands there, with no travel, until the doors are open; it types two keys slowly while the turrets climb and the last two quicker once the barrels are locked (4.8).
+// The left one loads on the arrow as it leaves L and fires at 6.0: the arrow is on C by then and ducks as the blast goes over it. The right one loads on the arrow on C at 6.8, fires at 7.5 and hits it at 8.87.
+// From there it runs: it steps off C as the left turret's second blast lands on it, and types the rest of the address, ".con" and all, in two seconds. One slab; both turrets go; Backspace, M, Enter.
+export const ONE = {
+  // The fix: the tip comes down beside each legend (Backspace, M, Enter), px right of the usual spot, so the legend is read while the key is down
+  beside: [104, 44, 0],
+  early: 0.2,
+  gaze: 1.71, shy: { at: 1.3, seconds: 0.034, px: 53, side: -34, arc: 26, hop: 300, back: 0.12, rest: 5, turn: 0.1, lift: 18 }, seat: 2.68, hop: { up: 300, arc: 30, seconds: 0.16 }, ready: 2.98,
+  keys: [[3.06, 3.3], [3.4, 3.62], [4.16, 4.3], [4.74, 4.98], [5.2, 5.4], [5.64, 5.84]] as [number, number][],
+  notice: 3.76,
+  // The fire, in frames of the film (the shots are in SOLO.shots). `run` is the dash: each key, the frame the arrow sets off for it, the height of its hop where it is not the usual one, and the frames of the way where they are not `move`. A key goes down when the arrow is on it.
+  fire: {
+    first: 1450, c: [1484, 1496], off: [1509, 1515], a: [1531, 1543], pull: [1551, 1561], rear: 1563, round: [1572, 1582], n: [1587, 1599], jump: 1611, t: [1624, 1636],
+    proud: 1650, dust: 1654, look: 1664, start: 1669, lie: [1693, 1706], up: 1723, duck: 1826,
+    move: 3,
+    run: [['at', 1723, -30, 22], ['e', 1749], ['x', 1760], ['a', 1771], ['m', 1779], ['p', 1791], ['l', 1801], ['e', 1811, 30], ['dot', 1821], ['c', 1833], ['o', 1844], ['n', 1855], ['enter', 1866, 24]] as [string, number, number?, number?][]
+  },
+  // The hit (the blast reaches it on film frame 1672): thrown off its key, away from the gun that fired, by `thrown` px inside `fly` seconds
+  struck: 8.873, fly: 0.07, thrown: [137, 24] as [number, number],
+  enter: 12.11,
+  bow: [0.08, 0.24] as [number, number], under: { x: 786, y: 832 }, see2: 0.34, dive: [0.56, 0.72] as [number, number], clear: { x: 1180, y: 606 },
+  peek: 13.9, look: [14.3, 14.62] as [number, number], at: { x: 1062, y: 786 }, read: 14.9, fume: 15.5,
+  back: [15.92, 16.2] as [number, number], m: [16.62, 16.9] as [number, number], done: [17.43, 17.703] as [number, number]
+}
+
+const glide = (t: number): number => {
+  const u = Math.min(1, Math.max(0, t))
+  return u * u * u * (u * (u * 6 - 15) + 10)
+}
+// The lens of the one-field step 1. `jolts` are the seconds of the unit at which the picture is thrown, each with its px.
+export function soloCamera(time: number, jolts: [number, number][] = []): CameraPose {
+  // The lens stays straight above the page, as in the approved picture of step 1; all it does is take the jolts of the scene.
+  const L = SOLO.lens
+  const pose = resumeCamera(time)
+  let dy = 0
+  let most = 0
+  for (const [at, px] of jolts) {
+    const e = time - at
+    if (e < 0 || e >= L.jolt.seconds) continue
+    const left = px * Math.exp(-e / (L.jolt.seconds * 0.28)) * (1 - glide((e - L.jolt.seconds * 0.7) / (L.jolt.seconds * 0.3)))
+    // The first throw carries the picture up the frame: the deck stands 24 px from the page's lower edge and must not be cut by it
+    dy -= left * Math.cos(e * L.jolt.hz * Math.PI * 2)
+    most += left
+  }
+  if (most === 0) return pose
+  // The lens comes in as far as it is thrown and a little more, so that the picture never shows what lies beyond the page's edge
+  const near = 1 - (2 * most + L.jolt.spare) / SCREEN_H
+  return { ...pose, eye: [pose.target[0] + (pose.eye[0] - pose.target[0]) * near, pose.target[1] + dy + (pose.eye[1] - pose.target[1]) * near, pose.target[2] + (pose.eye[2] - pose.target[2]) * near], target: [pose.target[0], pose.target[1] + dy, pose.target[2]] }
+}
+
+export function makePlanSolo(email: string): Plan {
+  const moves: Move[] = []
+  const clicks: [number, number][] = []
+  const cues: Cue[] = []
+  let x = HANDOFF.x
+  let y = HANDOFF.y
+  let free = 0
+  const to = (t0: number, t1: number, tx: number, ty: number, o: MoveOptions = {}) => {
+    if (t0 < free - 1e-6 || t1 <= t0) throw new Error(`step 1 script, one field: the move at ${t0} to ${t1} starts before ${free}`)
+    moves.push({ t0, t1, x0: x, y0: y, x1: tx, y1: ty, arc: o.arc ?? 0, side: o.side ?? 0, ease: o.ease ?? 'smooth' })
+    x = tx
+    y = ty
+    free = t1
+  }
+  const cue = (at: number, c: Omit<Cue, 'at'>) => cues.push({ at, ...c })
+  const click = (t: number, seconds = 0.07) => clicks.push([t, t + seconds])
+  const leap = (t0: number, t1: number, tx: number, ty: number, o: MoveOptions = {}) => {
+    const far = Math.hypot(tx - x, ty - y)
+    if (o.hop !== false) cue(t0, { hop: 1200 * (t1 - t0 + 0.05) })
+    to(t0, t1, tx, ty, { arc: o.arc ?? Math.min(84, 12 + far * 0.13), side: o.side ?? 0, ease: o.ease ?? 'stomp' })
+  }
+  // aside: how far right of its usual spot the tip comes down, for a key whose legend must be read while it is pressed
+  const stomp = (t0: number, t: number, seat: number, o: MoveOptions = {}, aside = 0) => {
+    const p = keySpot(seat)
+    leap(t0, t - 0.02, p.x + aside, p.y + (aside ? 4 : 0), o)
+    click(t)
+  }
+  const nameOf = (ch: string): string => (ch === '@' ? 'at' : ch === '.' ? 'dot' : ch === ' ' ? 'space' : ch.toLowerCase())
+  const seat = (name: string): number => seatIndex[name]!
+  // The address as the film types it: the last letter wrong, so the form has its reason.
+  const wrong = [...email.slice(0, -1) + 'n'].map(nameOf)
+  const E = ONE.early
+
+  // The strut to the Email field and the tap, as they were, a fifth of a second earlier
+  const field = { x: FIELD_X + NEXT.on.x, y: FIELD_Y + 36 + sizes.field / 2 + NEXT.on.y }
+  cue(0.52 - E, { act: 'confident' })
+  cue(1.0 - E, { hop: STRUT.hop })
+  to(1.0 - E, 1.0 - E + STRUT.seconds, field.x + STRUT.past.x, field.y + STRUT.past.y, { arc: 34, ease: 'out' })
+  cue(STRUT.wind - E, { react: 'tap' })
+  to(STRUT.wind - E + 0.01, STRUT.wind - E + 0.09, field.x + STRUT.back.x, field.y + STRUT.back.y, { ease: 'out' })
+  to(1.45 - E, 1.49 - E, field.x, field.y, { ease: 'in' })
+  click(FIRST.tap - E, 0.09)
+  // The page opens under it: within three frames it jumps away from the well, up the page, off its feet, goes too far and comes half the way back
+  const J = ONE.shy
+  cue(J.at, { react: 'rear' })
+  cue(J.at, { hop: J.hop })
+  to(J.at, J.at + J.seconds, field.x + J.side, field.y - J.px, { arc: J.arc, ease: 'out' })
+  to(J.at + J.seconds + 0.017, J.at + J.seconds + J.back, field.x + J.side, field.y - J.rest)
+  // The keyboard comes up: it looks down at it, is jolted as the deck seats, and gathers itself. As it snaps upright its tip goes up the page by what the turn would let its body sink, so that it does not come nearer the deck.
+  cue(ONE.gaze, { react: 'doubleTake' })
+  to(ONE.gaze, ONE.gaze + J.turn, x, y - J.lift, { ease: 'out' })
+  // The seat: thrown off its feet, a hop up the page and down again where it stood
+  cue(ONE.seat, { react: 'flinch' })
+  cue(ONE.seat, { hop: ONE.hop.up })
+  to(ONE.seat, ONE.seat + ONE.hop.seconds, x, y, { arc: ONE.hop.arc, ease: 'line' })
+  cue(ONE.ready, { react: 'anticipate' })
+
+  // Slow keys under the turrets' entrance. Every frame named from here on is a frame of the film; F gives its second of the unit.
+  const F = (frame: number): number => (frame - 1140) / 60
+  const at = (name: string): { x: number; y: number } => keySpot(seat(name))
+  const W = ONE.fire
+  // A key under fire: the hop to it, and the click the moment the tip is over it. The key goes down when the arrow itself is on it, some frames later; the frames here are set so that it does on the frame the shots are written for.
+  const hop = (span: number[], name: string, arc: number): void => {
+    const p = at(name)
+    leap(F(span[0]!), F(span[1]!), p.x, p.y, { arc })
+    click(F(span[1]!) + 0.002)
+  }
+  for (let i = 0; i < 5; i++) {
+    const [t0, t] = ONE.keys[i]!
+    stomp(t0, t, seat(wrong[i]!), i === 1 ? { arc: 84 } : i === 2 ? { arc: 18 } : {})
+  }
+  cue(ONE.notice, { react: 'doubleTake' })
+  cue(ONE.notice + 0.1, { act: 'nervous' })
+  // The first blast bursts beside the key it is going for
+  cue(F(W.first), { react: 'startle' })
+  // c, and a blast on the key beside it: it hops off to the left
+  hop(W.c, 'c', 84)
+  to(F(W.off[0]), F(W.off[1]), at('x').x, at('x').y - 6, { arc: 22, ease: 'out' })
+  hop(W.a, 'a', 30)
+  // On its way to n a blast bursts ahead of it: it pulls up, and goes round by the row below, a blast from the left gun behind it
+  to(F(W.pull[0]), F(W.pull[1]), at('f').x - 24, at('f').y, { ease: 'out' })
+  cue(F(W.rear), { react: 'rear' })
+  to(F(W.round[0]), F(W.round[1]), at('v').x, at('v').y + 12, { arc: -12 })
+  hop(W.n, 'n', 30)
+  cue(F(W.jump), { react: 'jump' })
+  hop(W.t, 't', 40)
+  // On t: a burst at its side, a turn to the right gun, its back to the left one
+  cue(F(W.proud), { act: 'proud' })
+  cue(F(W.dust), { react: 'dustOff' })
+  cue(F(W.look), { react: 'doubleTake' })
+  cue(F(W.start), { react: 'startle' })
+
+  // The hit throws it off its key, away from the gun that fired; it lies where it lands, two blasts bursting beside it, until it scrambles up
+  const c = at('t')
+  to(ONE.struck, ONE.struck + ONE.fly, c.x + ONE.thrown[0], c.y + ONE.thrown[1], { arc: 34, ease: 'line' })
+  cue(ONE.struck + 0.1, { react: 'cower' })
+  cue(F(W.lie[0]), { react: 'flinch' })
+  cue(F(W.lie[1]), { react: 'jump' })
+  cue(F(W.up), { act: 'scared' })
+  // The dash: down the deck to @ under a blast that bursts over its way, and the rest of the address without a stop
+  W.run.forEach(([name, jump, arc, frames]) => {
+    const p = at(name)
+    to(F(jump), F(jump + (frames ?? W.move)), p.x, p.y, { arc: arc ?? 8, ease: frames ? 'smooth' : 'out' })
+    click(F(jump + (frames ?? W.move)) + 0.002, 0.05)
+  })
+  cue(F(W.duck), { react: 'duck' })
+  const submit = ONE.enter
+  cue(submit + 0.05, { act: 'proud' })
+
+  // The slab: a proud hop to the middle of the deck, its shadow over it, a start, and a stretched leap clear on to the bare page as it comes down
+  leap(submit + ONE.bow[0], submit + ONE.bow[1], ONE.under.x, ONE.under.y, { arc: 46 })
+  cue(submit + ONE.see2, { react: 'startle' })
+  cue(submit + ONE.see2, { act: 'scared' })
+  cue(submit + ONE.dive[0], { react: 'jump' })
+  leap(submit + ONE.dive[0], submit + ONE.dive[1], ONE.clear.x, ONE.clear.y, { arc: 44, ease: 'out', hop: false })
+  cue(submit + ONE.dive[1] + 0.2, { react: 'cower' })
+  cue(submit + ONE.dive[1] + 0.3, { react: 'duck' })
+
+  // What is left: a look out, a walk to the slab, a look up at the field and the ending it typed, and its temper
+  cue(ONE.peek, { react: 'doubleTake' })
+  to(ONE.look[0], ONE.look[1], ONE.at.x, ONE.at.y, { arc: 14 })
+  cue(ONE.look[1] + 0.06, { act: 'exhausted' })
+  cue(ONE.read, { react: 'doubleTake' })
+  cue(ONE.fume, { act: 'angry' })
+  cue(ONE.fume + 0.02, { react: 'fume' })
+
+  // The fix: Backspace, M, Enter, each a whole key
+  stomp(ONE.back[0], ONE.back[1], seat('backspace'), { arc: 56 }, ONE.beside[0])
+  stomp(ONE.m[0], ONE.m[1], seat('m'), { arc: 60 }, ONE.beside[1])
+  cue(ONE.done[0] - 0.08, { react: 'anticipate' })
+  stomp(ONE.done[0], ONE.done[1], seat('enter'), { arc: 60 }, ONE.beside[2])
 
   const resume = planResume({ to, cue, hold: (t0, t1) => clicks.push([t0, t1]), free: () => free })
   cues.sort((p, q) => p.at - q.at)
