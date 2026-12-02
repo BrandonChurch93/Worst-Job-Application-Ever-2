@@ -78,11 +78,24 @@ describe('the guards of c8s-fight-seats, on the fight of the track', () => {
   })
 
   // Old guard 5 (the held contact), as strict: the whole figure, to 0.01 px. One named: he trembles under the charge he holds (10411), by 0.05 at most.
-  it('a heavy punch or kick is held at the contact: nothing of him moves on the next frame, nor on the one after if its force is 0.75 or more; and the limb came in fast', () => {
+  it('a heavy punch or kick is held at the contact: nothing of him moves on the next frame, nor on the one after if its force is 0.75 or more (one named: he presses in behind the fist of 43.3); and the limb came in fast', () => {
     const heavy = BLOWS.filter((b) => b.kind !== 'blast' && b.force >= 0.6)
     expect(heavy.length).toBeGreaterThanOrEqual(10)
     for (const b of heavy) {
       const still = b.frame === frameAt('55.3') ? 0.05 : 0.01
+      // One more named, the straight right of 43.3 (the sheet critic on sheet 1g, December 2: "9039 and 9040 are one picture", asked unlike): the fist that
+      // landed keeps its place on him to 0.01 px while he presses in behind it and goes on with the boss's plate as it gives, 16 px a frame at most.
+      if (b.frame === frameAt('43.3')) {
+        for (const k of [1, 2]) {
+          const p = fightPoseAt(b.frame)!, q = fightPoseAt(b.frame + k)!
+          expect(Math.max(...p.hands[1].map((v, i) => Math.abs(v - q.hands[1][i]!))), `fist held ${b.frame + k}`).toBeLessThan(0.01)
+          expect(moved(b.frame + k - 1, b.frame + k), `unlike ${b.frame + k}`).toBeGreaterThanOrEqual(5)
+          expect(moved(b.frame + k - 1, b.frame + k), `pressed ${b.frame + k}`).toBeLessThanOrEqual(16)
+          expect(q.x, `on with the plate ${b.frame + k}`).toBeGreaterThan(fightPoseAt(b.frame + k - 1)!.x)
+        }
+        expect(moved(b.frame - 2, b.frame), `strike ${b.frame}`).toBeGreaterThan(12)
+        continue
+      }
       expect(moved(b.frame, b.frame + 1), `held ${b.frame}`).toBeLessThan(still)
       if (b.force >= 0.75) expect(moved(b.frame, b.frame + 2), `held ${b.frame}`).toBeLessThan(still)
       expect(moved(b.frame - 2, b.frame), `strike ${b.frame}`).toBeGreaterThan(12)
