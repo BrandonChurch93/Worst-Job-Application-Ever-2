@@ -18,8 +18,9 @@ const FX = {
   // The flash is small, a star behind the fist; the ring is no drawn hoop but a soft swell of light that widens and fades (`thin` is the half width of its soft band, in card radii).
   // `back`: the flash and the swell stand this many px behind the contact as the lens sees it, so that the limb that lands is drawn dark and whole against them.
   back: 22,
-  // A hammer blow's flash stands only `near` px behind the contact (the helm's top is under it and would hide it), and its second frame is `fade` smaller and dimmer.
-  near: 12, fade: 0.9,
+  // A hammer blow's flash stands only `near` px behind the contact (the helm's top is under it and would hide it), and over the frames its contact is held the flash shrinks and dims by `fade` of itself at most
+  // (the sheet critic on strip 1b: the glove outlined on every contact frame, 40 px or more across).
+  near: 12, fade: 0.55,
   // A small star that stands before a plate, at the wrist, has only the thin arm before it: `near` px behind is enough.
   // A wide flash that stands before a plate (`out`, see choreo.ts) has nothing to hide it, and the arm that lands may be the far one: it stands `far` px behind.
   far: 40,
@@ -150,7 +151,7 @@ export function makeFightFx(): FightFx {
       })
       fx.hits.slice(-FX.hits).forEach((h, n) => {
         // A fist or a shoe: the star behind it on the contact frame, its own width, and nothing after.
-        flashes[n]!.material.uniforms.uBack!.value = h.front ? -FX.front : h.at ? FX.far : h.out && h.big ? FX.far : h.big || h.out ? FX.near : FX.back
+        flashes[n]!.material.uniforms.uBack!.value = h.back !== undefined ? h.back : h.front ? -FX.front : h.at ? FX.far : h.out && h.big ? FX.far : h.big || h.out ? FX.near : FX.back
         const off = flashes[n]!.material.uniforms.uOff!.value as THREE.Vector3
         if (h.at) off.set(h.at[0] - h.x - (h.out?.[0] ?? 0), -(h.at[1] - h.y - (h.out?.[1] ?? 0)), h.at[2] - h.z); else off.set(0, 0, 0)
         if (h.limb) { const k = h.big ? 1 - (FX.fade * h.age) / h.life : 1; set(flashes[n]!, h.x + (h.out?.[0] ?? 0), h.y + (h.out?.[1] ?? 0), h.z, h.r * 2 * k, FX.power * k); return }

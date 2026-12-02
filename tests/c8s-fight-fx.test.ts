@@ -43,18 +43,32 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     }
     fx.dispose()
   })
-  it('a heavy fist or shoe has a wide flash for one frame, on the thing struck and told 40 px BEHIND the limb as the lens sees it: the limb is dark and whole before it', () => {
+  it('a heavy fist or shoe has a wide flash for as long as its contact is held, on the thing struck and told BEHIND the limb as the lens sees it (40 px, or the blow\'s own number): the limb is dark and whole before it', () => {
     const fx = makeFightFx()
     expect(heavy.length).toBeGreaterThanOrEqual(8)
     expect(limb.filter((b) => fightFxAt(b.frame).hits.some((h) => h.big)).map((b) => b.frame)).toEqual(heavy.map((b) => b.frame))
     for (const b of heavy) {
+      const told = fightFxAt(b.frame).hits.find((h) => h.big)!
       const first = flashes(fx, b.frame).filter((m) => off(m, b) < 30)
       expect(first.length, `flash ${b.frame}`).toBe(1)
       const wide = first[0]!.material.uniforms.uSize!.value as number
       expect(wide, `width ${b.frame}`).toBeGreaterThanOrEqual(90)
       expect(wide, `width ${b.frame}`).toBeLessThanOrEqual(135)
-      expect(first[0]!.material.uniforms.uBack!.value, `behind ${b.frame}`).toBe(40)
-      expect(flashes(fx, b.frame + 1).filter((m) => off(m, b) < 30).length, `after ${b.frame}`).toBe(0)
+      expect(first[0]!.material.uniforms.uBack!.value, `behind ${b.frame}`).toBe(told.back ?? 40)
+      expect(told.back ?? 40, `behind ${b.frame}`).toBeGreaterThanOrEqual(12)
+      expect(told.life, `life ${b.frame}`).toBeGreaterThanOrEqual(1)
+      expect(told.life, `life ${b.frame}`).toBeLessThanOrEqual(6)
+      // On every held frame the flash is there, smaller each time and never under 40 px of the page across; after the hold, none.
+      let was = wide
+      for (let k = 1; k < told.life; k++) {
+        const next = flashes(fx, b.frame + k).filter((m) => off(m, b) < 30)
+        expect(next.length, `held ${b.frame + k}`).toBe(1)
+        const w = next[0]!.material.uniforms.uSize!.value as number
+        expect(w, `held width ${b.frame + k}`).toBeLessThan(was)
+        expect(w, `held width ${b.frame + k}`).toBeGreaterThanOrEqual(40)
+        was = w
+      }
+      expect(flashes(fx, b.frame + told.life).filter((m) => off(m, b) < 30).length, `after ${b.frame}`).toBe(0)
     }
     fx.dispose()
   })

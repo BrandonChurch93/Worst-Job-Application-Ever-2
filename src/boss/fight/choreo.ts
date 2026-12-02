@@ -40,9 +40,12 @@ type Pick = 'far' | 'high' | 'low' | 'heel' | 'sole' | 'knee'
 const SOLE = 16
 // `force`: how hard, 0 to 1. `struck`: for a thing struck away (a parry): what it is, where it lands on the page and at which frame.
 interface Struck { what: 'shot' | 'rocket' | 'volley'; to: [number, number]; lands: number }
-interface Mark { f: number; kind: 'punch' | 'kick' | 'parry'; dir: 1 | -1; pick: Pick; force: number; struck?: Struck }
+// `near`: this blow's wide flash is told only this many px behind the glove (see fightFxIn); left out, the flash's own distance.
+interface Mark { f: number; kind: 'punch' | 'kick' | 'parry'; dir: 1 | -1; pick: Pick; force: number; struck?: Struck; near?: number }
 export interface Contact { frame: number; kind: 'punch' | 'kick' | 'parry' | 'blast'; x: number; y: number; z: number; from: [number, number]; force: number; struck?: Struck }
 const marks: Mark[] = []
+// How many frames the contact of a blow is held, by its frame (said by `strike`): a heavy blow's flash lives as long.
+const holds = new Map<number, number>()
 // The stretches of the film where both his shoes plough the floor (a skid after a blow that throws him back): first and last frame.
 const skids: { from: number; to: number }[] = []
 // The strips of the hull's back he can stand on, beside the long barrel, and the helm's crown: px above the floor (the boss helper's measure).
@@ -240,11 +243,12 @@ function make(): Key[] {
     if (c - w.f >= 2) keys.push({ f: c - 1, e: 'in', p: { ...mixPose(w.p, h.p, 0.6), stretch: h.p.stretch * 1.16, scale: FIGHT.scale } })
     keys.push(h)
     held(hold)
+    holds.set(c, hold + 1)
   }
   // What lands at a frame: which limb, and which way it travels on the page.
   // `force` is said before the blow (or the flurry) is thrown.
   let force = 0.5
-  const lands = (f: number, kind: Mark['kind'], dir: 1 | -1, pick: Pick = 'far', struck?: Struck): void => { marks.push({ f, kind, dir, pick, force, ...(struck ? { struck } : {}) }) }
+  const lands = (f: number, kind: Mark['kind'], dir: 1 | -1, pick: Pick = 'far', struck?: Struck, near?: number): void => { marks.push({ f, kind, dir, pick, force, ...(struck ? { struck } : {}), ...(near === undefined ? {} : { near }) }) }
   // A point of the body's outline (outline units: the tip is (0, 0), the shoulders (1.6, 10.6) and (7.0, 10.6)) in the figure's plane, for a pose not yet mirrored.
   // The body turns about its pivot, which the pose carries at `hip`; an outline unit is as long as on the lying arrow.
   const bodyPt = (p: StandPose, ox: number, oy: number, z: number): V3 => {
@@ -338,19 +342,23 @@ function make(): Key[] {
   const on = (k: number): [number, number] => [START.x + (S1[0] - START.x) * k, START.y + (S1[1] - START.y) * k]
   put(A.go + 3, 'fly', ...on(0.05), 30, 1, 'in')
   put(F('43.2'), 'fly', ...on(0.36), 36, 1, 'line')
-  put(A.shield - 12, 'flyCocked', ...on(0.72), S1[2] + 6, 1, 'line')
-  // The wind-up is SEEN (the sheet critic on sheet A-film2: three frames or more): the fist behind the ear from six frames before the contact to three before, he still coming on.
-  put(A.shield - 6, 'windR', ...on(0.9), S1[2] + 3, 1, 'line', { feet: [[-40, 10], [-20, 4]], pitch: [0.9, 0.5] })
-  put(A.shield - 3, 'windR', ...on(0.95), S1[2] + 2, 1, 'line', { feet: [[-42, 12], [-22, 5]], pitch: [0.9, 0.5], lean: 0.34, hands: [[40, 48, 10], [-30, 50, 6]], strain: 0.8 })
+  put(A.shield - 12, 'flyCocked', ...on(0.72), S1[2] + 6, 1, 'line', { hands: [[26, 40, 8], [-18, 44, 6]] })
+  // The wind-up is SEEN (the sheet critic on strip 1b: both hands in, the lead hand at a guard, the right drawn back with its elbow bent and seen, the body
+  // leaning back 15 degrees or more, and no two frames of it alike): it deepens from nine frames before the contact to three before, he still coming on.
+  const WIND = { feet: [[-40, 10], [-20, 4]] as [V2, V2], pitch: [0.9, 0.5] as V2, taut: 0 }
+  put(A.shield - 6, 'windR', ...on(0.8), S1[2] + 3, 1, 'line', { ...WIND, lean: 0.2, hands: [[20, 43, 10], [-26, 48, 6]], bend: [[0.3, -1], [-0.6, -0.8]], strain: 0.6 })
+  put(A.shield - 3, 'windR', ...on(0.9), S1[2] + 2, 1, 'line', { ...WIND, feet: [[-42, 12], [-22, 5]], lean: 0.4, hands: [[14, 46, 10], [-38, 54, 6]], bend: [[0.3, -1], [-0.6, -0.8]], strain: 0.9 })
+  // The whole body drives in behind the fist, 40 px in the last three frames, and stops dead on the contact.
   force = 0.6
-  strike(A.shield, 'airR', S1[0], S1[1], S1[2], 1, 2); lands(A.shield, 'punch', 1)
-  // BLOCK: the plate holds. The follow-through: his own weight comes in behind the fist and the arm folds (five frames after); then he pushes off it,
-  // backward and up, turning over once; the foreleg spears the slab he stood over (43.4) and he is above it.
-  put(A.shield + 5, 'airR', S1[0] + 16, S1[1], S1[2] - 2, 1, 'out', { lean: -0.74, hands: [[-26, 24, 4], [60, 42, 12]], feet: [[-44, 16], [-24, 8]], bend: [[0, -1], [-0.4, -1]], stretch: 1 })
-  // He turns over at ONE even speed from the push-off to the knee's wind-up (about 13 degrees a frame): a turn that snaps is drawn double by the film's shutter
+  // The flash of this blow stands 14 px behind the glove and no further: 40 px behind it is the boss's own barrel, which hid it (strip 1b).
+  strike(A.shield, 'airR', S1[0], S1[1], S1[2], 1, 2); lands(A.shield, 'punch', 1, 'far', undefined, 14)
+  // BLOCK: the plate holds, and the block costs him too (the sheet critic): he is thrown 8 px back off it, the arm bent, over the two frames after the hold;
+  // then he pushes off, backward and up, turning over once; the foreleg spears the slab he stood over (43.4) and he is above it.
+  put(A.shield + 4, 'airR', S1[0] - 8, S1[1], S1[2] + 1, 1, 'out', { lean: -0.45, hands: [[-24, 26, 4], [70, 42, 12]], feet: [[-44, 16], [-24, 8]], bend: [[0, -1], [-0.3, -1]], taut: 0.3 })
+  // He turns over at ONE even speed from the push-off to the knee's wind-up (about 12 degrees a frame): a turn that snaps is drawn double by the film's shutter
   // (seen on the strip of 9033 to 9047: 51 degrees in the one frame after 9044).
-  put(A.shield + 10, 'tuck', S1[0] - 34, S1[1], S1[2] + 62, 1, 'line', {}, 0.187)
-  put(A.spear, 'tuck', S1[0] - 78, S1[1] + 6, S1[2] + 128, 1, 'line', {}, 0.861)
+  put(A.shield + 10, 'tuck', S1[0] - 34, S1[1], S1[2] + 62, 1, 'line', {}, 0.254)
+  put(A.spear, 'tuck', S1[0] - 78, S1[1] + 6, S1[2] + 128, 1, 'line', {}, 0.882)
   put(A.spear + 8, 'kneeWind', S1[0] - 70, S1[1] + 14, S1[2] + 132, 1, 'line', {}, 1); unwind(-1)
   // 44.1: he comes down with a knee into the joint of the planted leg. Where that joint is on the page is said to the boss helper (the call's `at`).
   // MEASURED by the boss helper (December 2, 03:51Z): with the boss at (960, 548), nose west, standing, the south foreleg's knee is at (794, 706), 163 px up.
@@ -1000,7 +1008,8 @@ export interface FightFx {
   // `limb`: a fist or a shoe landed: a flash `r` px in radius on the contact frame only, behind the limb, and no ring. Without it (a blast): a flash and a swell that live `life` frames.
   // `big`: a hammer blow: the flash is wide, the glove is dark on it, and it lives two frames, the second smaller and half as bright.
   // `out`: the flash is drawn this far (page px) from the contact, on his side of a plate that would hide it; the contact itself stays on the row.
-  hits: { x: number; y: number; z: number; r: number; age: number; life: number; limb?: true; big?: true; out?: [number, number]; at?: [number, number, number]; front?: true }[]
+  // `back`: how many px behind itself the flash is told, in place of the flash's own distance.
+  hits: { x: number; y: number; z: number; r: number; age: number; life: number; limb?: true; big?: true; out?: [number, number]; at?: [number, number, number]; front?: true; back?: number }[]
   // Sparks thrown by his shoes while they plough the floor: each lies where it was shed (page px, px above the floor), `r` px in radius, `a` from 1 (new) to 0.
   // `dust`: a grey puff, not a spark: dark on the white floor, where a spark is not seen.
   sparks: { x: number; y: number; z: number; r: number; a: number; dust?: true }[]
@@ -1072,7 +1081,7 @@ export function fightFxIn(film: number): FightFx {
   const hits: FightFx['hits'] = []
   for (const b of BLOWS) {
     if (b.kind === 'blast') { if (film >= b.frame && film < b.frame + HIT.long) hits.push({ x: b.x, y: b.y, z: b.z, r: HIT.blast + HIT.blastMore * b.force, age: film - b.frame, life: HIT.long }) }
-    else if (film >= b.frame && film < b.frame + 1) {
+    else if (film >= b.frame && film < b.frame + (told(b) ? holds.get(b.frame) ?? 1 : 1)) {
       // The row is the knuckles of the glove that lands (its middle is `landed`, 8 px back), or the sole of the shoe. The small star stands `HIT.lead` px
       // past the knuckles along the blow (a shoe's on the sole) and is drawn in FRONT of glove and lamp (`front`, see fx.ts): its heart is past the glove's
       // edge, on the thing struck, and the glove stays whole and black beside it. The wide flash stands at the knuckles (8 px behind a sole) and is told
@@ -1085,7 +1094,9 @@ export function fightFxIn(film: number): FightFx {
       // stood clear of the hand on 9177; at 3 it stood on the glove). A kick's star stands `HIT.toe` px past the sole, at its edge and not over the shoe.
       const at = on(wide && (kick || (b.down ?? 0) > 0.5) ? HIT.under : 0), lead = on(kick ? HIT.toe : (b.down ?? 0) > 0.5 ? HIT.hammer : HIT.lead), toe = TOE_STAR[b.frame] ?? [0, 0]
       const star: V3 = [lead[0] + toe[0], lead[1], lead[2] + toe[1]]
-      if (wide) hits.push({ x: at[0], y: at[1], z: at[2], r: HIT.wide + HIT.wideMore * b.force, age: 0, life: 1, limb: true, big: true, at })
+      // The wide flash lives as long as the contact is held (the sheet critic on strip 1b: the glove outlined on every contact frame), smaller on each frame.
+      const life = holds.get(b.frame) ?? 1, near = marks.find((m) => m.f === b.frame && m.kind !== 'parry')?.near
+      if (wide) hits.push({ x: at[0], y: at[1], z: at[2], r: HIT.wide + HIT.wideMore * b.force, age: film - b.frame, life, limb: true, big: true, at, ...(near === undefined ? {} : { back: near }) })
       else hits.push({ x: star[0], y: star[1], z: star[2], r: kick ? HIT.shoe : HIT.fist, age: 0, life: 1, limb: true, front: true })
     }
   }

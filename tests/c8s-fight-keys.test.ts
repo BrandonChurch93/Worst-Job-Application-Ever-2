@@ -7,19 +7,29 @@ import { fightEventCounts, fightEvents, fightEventsIn } from '../src/boss/fight/
 describe('round two: the keys of the first exchange, the skid, the open hand, and the Breath as one number', () => {
   afterEach(() => { setBreathSilence(0); setFightClock(null) })
 
-  it('the straight right (43.3): the fist is drawn back for three frames or more, the contact is held two, and the arm follows through', () => {
+  it('the straight right (43.3): a wind-up with both hands in and the body leaning back, a drive of 30 px or more that stops dead, the contact held, and a recoil off the guard', () => {
     const hit = frameAt('43.3')
     const blow = fightContacts().find((c) => c.frame === hit)!
     expect(blow.kind).toBe('punch')
     const reach = (f: number): number => Math.max(...fightPoseAt(f)!.hands.map((h) => h[0]))
-    // Wind-up: for three frames before the fist leaves, no hand is further ahead of him than his own shoulder width.
-    for (const f of [hit - 6, hit - 5, hit - 4, hit - 3]) expect(reach(f), `frame ${f}`).toBeLessThanOrEqual(42)
-    // Contact: the arm is out, and it is the same pose on the next frame.
+    // Wind-up: for the frames before the fist leaves, no hand is further ahead of him than a guard, the right is behind him, and he leans back 15 degrees or more.
+    for (const f of [hit - 6, hit - 5, hit - 4, hit - 3]) expect(reach(f), `frame ${f}`).toBeLessThanOrEqual(26)
+    expect(Math.min(...fightPoseAt(hit - 3)!.hands.map((h) => h[0]))).toBeLessThanOrEqual(-34)
+    expect(fightPoseAt(hit - 3)!.lean).toBeGreaterThanOrEqual((15 * Math.PI) / 180)
+    expect(fightPoseAt(hit - 3)!.bend).toBeDefined()
+    // No two frames of the wind-up alike: the right fist goes further back on each.
+    const back = (f: number): number => Math.min(...fightPoseAt(f)!.hands.map((h) => h[0]))
+    for (const f of [hit - 6, hit - 5, hit - 4]) expect(back(f + 1), `frame ${f + 1}`).toBeLessThan(back(f) - 2)
+    // The drive: his whole body comes in 30 px or more over the last three frames.
+    expect(Math.hypot(fightPlaceAt(hit)![0] - fightPlaceAt(hit - 3)![0], fightPlaceAt(hit)![1] - fightPlaceAt(hit - 3)![1])).toBeGreaterThanOrEqual(30)
+    // Contact: the arm is out, and it is the same pose and the same place on the next two frames.
     expect(reach(hit)).toBeGreaterThanOrEqual(70)
-    expect(fightPoseAt(hit + 1)!.hands).toEqual(fightPoseAt(hit)!.hands)
-    // Follow-through: five frames on the arm is still out and his body has gone on toward the boss.
-    expect(reach(hit + 5)).toBeGreaterThanOrEqual(55)
-    expect(fightPlaceAt(hit + 5)![0]).toBeGreaterThan(fightPlaceAt(hit)![0] + 8)
+    for (const f of [hit + 1, hit + 2]) { expect(fightPoseAt(f)!.hands).toEqual(fightPoseAt(hit)!.hands); expect(fightPlaceAt(f)![0]).toBe(fightPlaceAt(hit)![0]) }
+    // The block costs him: two frames after the hold he is 6 to 10 px back off the guard, the arm still out.
+    const off = fightPlaceAt(hit)![0] - fightPlaceAt(hit + 4)![0]
+    expect(off).toBeGreaterThanOrEqual(6)
+    expect(off).toBeLessThanOrEqual(10)
+    expect(reach(hit + 4)).toBeGreaterThanOrEqual(55)
   })
 
   it('the knee (44.1): the contact is held two frames and he goes on through it', () => {
