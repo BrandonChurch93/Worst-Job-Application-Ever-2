@@ -13,7 +13,7 @@ export const M = {
   half: PLACE * 8,
   top: 40,
   roller: { r: 14, core: 10.6, z: 20, apart: 13, place: PLACE, combs: 16, disc: PLACE - 0.9, teeth: 3, gullet: 0.34, deep: 3.4, lead: 0.11 },
-  throat: { half: 0.95, top: 27 },
+  throat: { half: 0.7, top: 27 },
   strips: { count: 12, wide: PLACE - 0.9, askew: 0.045 },
   cheek: { west: 24, east: 44, north: 40, south: -44, r: 7, bevel: 3.2, grain: 2.4 },
   rail: { wide: 2.4, high: 7 },
