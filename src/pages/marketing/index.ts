@@ -8,8 +8,8 @@ import { words } from '../../shell/words'
 import { careersCaptionLow, CAREERS_TOP } from '../../ui/said'
 import type { DrawList, GagInfo, Hint, PageContext, PageLogic, Pointer, Shape, StepIo } from '../../stage/types'
 import { careersLayout, PAGE, perkStates, T, TAPE, TICKER, WIDTH, Z } from './layout'
-import { COMPARE, DRAFT } from './opening'
-import { CUES, LANDING, OPENING, planOf, pointerAt, REJECTED_CUES, scrollAt, type Marks, type Plan } from './script'
+import { AT_ROW, COMPARE, DRAFT, MOVE, REST, STAND_BEFORE, WAIT } from './opening'
+import { CUES, LANDING, OPENING, pageAt, planOf, pointerAt, PRESS_AT, REJECTED_CUES, scrollAt, type Marks, type Plan } from './script'
 
 const dt = 1 / stepHz
 const hover = config.scale.heights.cursorHover
@@ -77,6 +77,8 @@ const smooth = (u: number): number => {
 }
 const mod = (a: number, n: number): number => ((a % n) + n) % n
 
+const landingOn = (cap: { cx: number; cy: number; w: number }): { x: number; y: number } => ({ x: cap.cx + Math.min(150, cap.w / 2 - 70), y: cap.cy - 4 })
+
 // The film's opening on this page: where the arrow goes and how the page scrolls under it.
 export function careersOpening(): { marks: Marks; plan: Plan } {
   const { layout, height, sections } = careersLayout()
@@ -104,7 +106,14 @@ export function careersOpening(): { marks: Marks; plan: Plan } {
     const look = Math.min(maxScroll, sections.comparison! - COMPARE.above)
     const places = DRAFT.stops.length ? [{ x: stand.x, y: stand.y + look, scroll: look }, { x: last.x + last.w + 92, y: last.cy - 2, scroll: maxScroll }] : []
     const routes = places.map((p, k) => straight(k ? places[k - 1]! : stand, p))
-    const draft: Marks = { start, stand, stops: places, routes, perch: { x: on.x + on.w + 26, y: on.y - 18 }, press: { x: on.x + on.w * 0.76, y: on.cy - 4 } }
+    const tick = boxOf(layout, `compare-${AT_ROW.row}-tick`)
+    const heading = boxOf(layout, 'final-heading')
+    const sees = places.length ? [{ x: tick.x + AT_ROW.x, y: tick.cy + AT_ROW.y - look }, { x: heading.x + heading.w + WAIT.x, y: heading.cy + WAIT.y - maxScroll }] : []
+    const down = places.length ? maxScroll : 0
+    const draft: Marks = {
+      start, stand, stops: places, routes, perch: { x: on.x + on.w + 26, y: on.y - 18 }, press: landingOn(on),
+      draft: { bend: { x: hero.x + REST.bend.x, y: hero.cy + REST.bend.y }, rest: { x: hero.x + hero.w + REST.x, y: hero.cy + REST.y }, sees, turn: STAND_BEFORE && !places.length ? { x: on.x + MOVE.fromLeft.x, y: on.cy + MOVE.fromLeft.y } : { x: on.x + on.w + MOVE.turn.x, y: on.cy + MOVE.turn.y - down } }
+    }
     return { marks: draft, plan: planOf(places.map((p) => p.scroll)) }
   }
   const above = salary.y - 34
@@ -173,7 +182,7 @@ export function makePage(): PageLogic {
   }
   const rejected = (): boolean => s.variant === 'rejected'
   const capTop = (i: number): number => Z.button - TRAVEL * smooth(s.sink[i]!)
-  const landing = (i: number): { x: number; y: number } => ({ x: caps[i]!.cx + Math.min(150, caps[i]!.w / 2 - 70), y: caps[i]!.cy - 4 })
+  const landing = (i: number): { x: number; y: number } => landingOn(caps[i]!)
 
   function surface(x: number, y: number): number {
     const p = { x, y }
@@ -323,6 +332,10 @@ export function makePage(): PageLogic {
           if (c.react) io.cursor.react(c.react)
           s.cue++
         }
+      }
+      if (DRAFT && s.mode === 'film' && !rejected() && io.time >= PRESS_AT - MOVE.seconds && io.time < PRESS_AT) {
+        const at = pageAt(marks, plan, io.time)
+        io.cursor.place(at.x, at.y)
       }
       if (s.shock > 0) s.shock -= dt
       io.cursor.act(s.shock > 0 ? 'shocked' : s.base)

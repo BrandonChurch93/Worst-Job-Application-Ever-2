@@ -2,6 +2,7 @@
 // No other file holds a number, an id, a name or an approved image path that the config holds.
 import raw from '../config/showcase.json'
 import order from './film-order.json'
+import { FIGHT_EXTRA, FIGHT_LONG, FIGHT_UNIT, fightFilm, fileFilm } from './film-clock'
 
 export type Config = typeof raw
 
@@ -36,13 +37,32 @@ const openingBeats = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beat
 }
 // The seconds the arrow lies beaten on the result card of the pinball step before it presses Continue (change note 013 item 7), also of src/film-order.json.
 // film.units keeps its number: the film's pinball unit and its last beat are that much longer here, and 0 when the rest is off.
-export const PINBALL_REST = order.pinballRest.on ? order.pinballRest.seconds : 0
+// The least samples of a film frame over whose shutter the page scrolls (film only): a scroll drawn from fewer samples shows as doubled print.
+export const SCROLL_SAMPLES = order.scrollSamples
+export type PinballView = 'near' | 'lean' | 'above' | 'straight'
+export const PINBALL_VIEW = order.pinballRest.view as PinballView
+export const PINBALL_REST = PINBALL_VIEW === 'straight' ? 0 : order.pinballRest.seconds[PINBALL_VIEW]
+// The seconds of film the slowed moments of the pinball step add (item 6): the step's own seconds stay, the film shows some of them at a lower rate.
+export const PINBALL_SLOW = order.pinballSlow.on ? order.pinballSlow.seconds : 0
+const LONGER = PINBALL_REST + PINBALL_SLOW
 const RESTS = 'pinball'
 const restBeats = raw.film.beats.filter((b) => b.unit === RESTS)
-const rested = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => (PINBALL_REST > 0 && b === restBeats[restBeats.length - 1] ? { ...b, to: b.to + PINBALL_REST } : b)
-const units = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : PINBALL_REST > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + PINBALL_REST } : u))
+// The slowed moment ends at `after` seconds of the step: the beat it lies in ends that much later and every later beat of the unit comes that much later. The rest is added to the last beat.
+const SLOW_AFTER = order.pinballSlow.after
+const rested = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] =>
+  LONGER > 0 && b.unit === RESTS
+    ? { ...b, from: b.from + (b.from >= SLOW_AFTER ? PINBALL_SLOW : 0), to: b.to + (b.to >= SLOW_AFTER ? PINBALL_SLOW : 0) + (b === restBeats[restBeats.length - 1] ? PINBALL_REST : 0) }
+    : b
+// The fight at the length of its score (src/film/fight.ts): the boss's unit is that much longer here and its beats fall where the film plays them. film.units keeps its number.
+const fightFirst = Math.round(startIn(raw.film.units, FIGHT_UNIT) * raw.film.fps)
+const fought = (seconds: number): number => (Math.round(fightFilm(fightFirst + seconds * raw.film.fps)) - fightFirst) / raw.film.fps
+const long = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => (FIGHT_LONG && b.unit === FIGHT_UNIT ? { ...b, from: fought(b.from), to: fought(b.to) } : b)
+// The borders of some beats as the film has them (film only): the beats of the file keep their numbers and their unit its length.
+const BORDERS = order.beatBorders.on ? (order.beatBorders.at as Record<string, { from?: number; to?: number }>) : null
+const bordered = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => (BORDERS?.[b.id] ? { ...b, ...BORDERS[b.id] } : b)
+const units = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : LONGER > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + LONGER } : FIGHT_LONG && u.id === FIGHT_UNIT ? { ...u, seconds: u.seconds + FIGHT_EXTRA / raw.film.fps } : u))
 export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), seam }
-export const config: Config = OUT.length || way || PINBALL_REST > 0 ? { ...raw, film: { ...raw.film, units, beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(openingBeats).map(rested) } } : raw
+export const config: Config = OUT.length || way || LONGER > 0 || FIGHT_LONG || BORDERS ? { ...raw, film: { ...raw.film, units, beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(bordered).map(openingBeats).map(rested).map(long) } } : raw
 export const allBeats = raw.film.beats
 // The frame of the film as the file has it that a frame of the film as it is played stands for: the same moment of the same unit.
 // `held`: a unit longer here than in the file stays on its own last frame there, so that no reader of the film's frame takes its tail for the next unit.
@@ -54,8 +74,20 @@ export const sourceFrame = (frame: number, held = false): number => {
     if (frame < Math.round(t * raw.film.fps) || u === config.film.units[config.film.units.length - 1]) {
       const start = Math.round(startIn(raw.film.units, u.id) * raw.film.fps)
       const own = Math.round(raw.film.units.find((x) => x.id === u.id)!.seconds * raw.film.fps)
-      return start + (held ? Math.min(frame - first, own - 1) : frame - first)
+      const into = FIGHT_LONG && u.id === FIGHT_UNIT ? fileFilm(start + frame - first) - start : frame - first
+      return start + (held ? Math.min(into, own - 1) : into)
     }
+  }
+  return frame
+}
+
+// The same frame of the film as it is played, counted as the file counts: its unit starts on its own first frame of the file.
+export const ownFrame = (frame: number): number => {
+  let t = 0
+  for (const u of config.film.units) {
+    const first = Math.round(t * raw.film.fps)
+    t += u.seconds
+    if (frame < Math.round(t * raw.film.fps) || u === config.film.units[config.film.units.length - 1]) return Math.round(startIn(raw.film.units, u.id) * raw.film.fps) + frame - first
   }
   return frame
 }

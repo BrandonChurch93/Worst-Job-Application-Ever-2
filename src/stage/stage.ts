@@ -1,4 +1,7 @@
 import { beat, config, stepHz } from '../config'
+import { FIGHT_EXTRA, FIGHT_UNIT } from '../film/fight'
+import { filmRow } from '../film/row'
+import { easedOut, keptOf, SEAM_ARROW, type Kept } from '../film/seam'
 import { blendPose, CursorBody, HANDOFF, type CursorPose } from '../cursor/body'
 import { BotDriver, type BotName, type BotRun } from './bots'
 import { homeDistance, homePose, smooth } from './camera'
@@ -41,6 +44,7 @@ export const STAYS_ON: readonly string[] = ['marketing']
 // After such a page the arrow is brought from where it lay on the screen when its slab stood edge on to the hand over place, over the first `frames` frames of 60 of the arriving half, eased out, its height likewise. `clear` is the least it keeps over the face of the arriving slab.
 export const BROUGHT = { frames: 10, clear: 6 }
 const broughtSteps = Math.round((BROUGHT.frames * stepHz) / 60)
+const keptSteps = Math.max(1, Math.round((Math.min(SEAM_ARROW.frames, TURN_HALF * 60) * stepHz) / 60))
 // Under a visitor's hand, after a page that left while the hand did not have the arrow: the arrow is drawn as far from the hand's own arrow of each frame, as that one lies on the coming slab, as the ease leaves of the gap between the two on the first frame the new page shows, over `frames` frames of 60 counted from that frame, and is the hand's own from then on. The gap's steps hold level and then fall to nothing as a cubic lands, so they never grow. The level is as high as leaves the first step on the screen, the slab's own carry of the hand's arrow counted in, at `first` px, where the gap allows that with a last step of `last` px at most; a larger gap is crossed in the same frames with the first step as small as that last step allows. A gap the plain cubic crosses with a first step under that has no level. `nearest` is the share of the way from the screen to the eye it may stand at: the view draws nothing nearer than 1500 px before the screen.
 export const CLOSES = { frames: 14, first: 38, last: 1, nearest: 0.4 }
 // The pages whose arrow, under a visitor's hand that has it, is carried across the turn the same way: it rides its slab, and a slab changes sides at the seam, so the place it lay on with the slab edge on is where the arrow of the coming page begins.
@@ -87,6 +91,7 @@ interface Saved {
   max: { pointer: number; flippers: number; film?: number }
   lag: { x: number; y: number; left: number }
   brought?: Left | null
+  kept?: Kept | null
   late?: { raw: boolean; wait: number }
   reached: string[]
   visited: string[]
@@ -114,6 +119,7 @@ export interface Frame { list: DrawList; cursor: CursorPose; turn: number; scrol
 const applicant = { firstName: config.applicant.filmFirstName, lastName: config.applicant.filmLastName, email: config.applicant.filmEmail }
 
 const left = new WeakMap<object, Map<string, Left | null>>()
+const keptOnes = new WeakMap<object, Map<string, Kept>>()
 
 export class Stage {
   step = 0
@@ -132,6 +138,7 @@ export class Stage {
   private inFilm = false
   private lag = { x: 0, y: 0, left: 0 }
   private brought: Left | null = null
+  private kept: Kept | null = null
   private leftOn: Left | null = null
   private late = { raw: false, wait: 0 }
   private reached = new Set<string>()
@@ -174,6 +181,7 @@ export class Stage {
     // Under a visitor's hand the arrow comes in with its page where the hand is. The film's arrow is handed over at the middle.
     const at = this.cursor.hand && hand ? hand : HANDOFF
     this.brought = arrive && this.leftOn ? this.leftOn : null
+    this.kept = null
     this.leftOn = null
     if (arrive) this.cursor.reset(at.x, this.page.scroll() + at.y, true)
     else this.cursor.reset(this.page.start.x, this.page.start.y)
@@ -266,6 +274,29 @@ export class Stage {
     const most = Math.round((this.o.flow.reduce((t, e) => t + (e.closes ?? 0), 0) + 2 * TURN_HALF) * stepHz) + this.step
     while (this.phase !== 'end' && this.step < most) this.advance(1)
     return this.leaves()
+  }
+
+  // As leftBefore: the look the arrow of the unit before it left with, when that unit is one whose seam is eased.
+  private keptBefore(): Kept | null {
+    const after = this.o.film?.after
+    if (!SEAM_ARROW.on || this.o.mode !== 'film' || this.index !== 0 || !this.o.film?.arrive || after === undefined || !SEAM_ARROW.after.includes(after)) return null
+    const key = `${after} ${this.o.seed ?? config.seed}`
+    let known = keptOnes.get(this.o.pages)
+    if (!known) keptOnes.set(this.o.pages, (known = new Map()))
+    let at = known.get(key)
+    if (at === undefined) {
+      const before = new Stage({ mode: 'film', flow: filmFlow(after), pages: this.o.pages, driver: new ScriptDriver(), film: filmOptions(after), ...(this.o.seed === undefined ? {} : { seed: this.o.seed }) })
+      before.leftAt()
+      at = keptOf(before.cursor.pose())
+      known.set(key, at)
+    }
+    return at
+  }
+
+  private keptPose(c: CursorPose): CursorPose {
+    if (this.phase !== 'arrive') return c
+    const kept = this.kept ?? this.keptBefore()
+    return kept ? easedOut(c, kept, this.phaseStep / keptSteps) : c
   }
 
   private broughtPose(c: CursorPose): CursorPose {
@@ -485,14 +516,16 @@ export class Stage {
         this.phaseStep = 0
       } else {
         this.leftOn = this.leaves()
+        const kept = this.o.mode === 'film' && SEAM_ARROW.on && SEAM_ARROW.after.includes(this.page.unit) ? keptOf(this.cursor.pose()) : null
         this.enter(this.index + 1, true, hand)
+        this.kept = kept
       }
     }
   }
 
   private save(): Saved {
     return {
-      step: this.step, index: this.index, pageStep: this.pageStep, unitStep: this.unitStep, phase: this.phase, phaseStep: this.phaseStep, down: this.down, skipped: this.skipped, run: this.run, max: this.max.film ? { ...this.max } : { pointer: this.max.pointer, flippers: this.max.flippers }, lag: { ...this.lag }, ...(this.brought ? { brought: { ...this.brought } } : {}), late: { ...this.late },
+      step: this.step, index: this.index, pageStep: this.pageStep, unitStep: this.unitStep, phase: this.phase, phaseStep: this.phaseStep, down: this.down, skipped: this.skipped, run: this.run, max: this.max.film ? { ...this.max } : { pointer: this.max.pointer, flippers: this.max.flippers }, lag: { ...this.lag }, ...(this.brought ? { brought: { ...this.brought } } : {}), ...(this.kept ? { kept: { ...this.kept, feel: { ...this.kept.feel } } } : {}), late: { ...this.late },
       reached: [...this.reached], visited: [...this.visited], events: this.events.length, page: JSON.parse(JSON.stringify(this.page.save() ?? null)), cursor: this.cursor.save()
     }
   }
@@ -515,6 +548,7 @@ export class Stage {
     this.max = { film: 0, ...s.max }
     this.lag = { ...(s.lag ?? { x: 0, y: 0, left: 0 }) }
     this.brought = s.brought ? { ...s.brought } : null
+    this.kept = s.kept ? { ...s.kept, feel: { ...s.kept.feel } } : null
     this.late = { ...(s.late ?? { raw: s.down, wait: 0 }) }
     this.reached = new Set(s.reached)
     this.visited = new Set(s.visited)
@@ -561,10 +595,11 @@ export class Stage {
     const list: DrawList = []
     if (this.phase !== 'end') {
       this.page.draw(list)
+      if (this.o.mode === 'film') filmRow(list, this.page.unit)
       railFields(list, this.page.fields?.() ?? null)
       slideHeader(list, this.page.chrome?.() ?? null)
     }
-    const made: Frame = { list, cursor: this.phase === 'leave' && this.staysOn() ? { ...this.cursor.pose(), rides: true } : this.overPose(this.clearPose(this.broughtPose(this.cursor.pose()))), turn: this.turnAt(), scroll: this.page.scroll(), page: this.page.id, view: this.page.view(), time: this.step / stepHz }
+    const made: Frame = { list, cursor: this.phase === 'leave' && this.staysOn() ? { ...this.cursor.pose(), rides: true } : this.overPose(this.clearPose(this.broughtPose(this.keptPose(this.cursor.pose())))), turn: this.turnAt(), scroll: this.page.scroll(), page: this.page.id, view: this.page.view(), time: this.step / stepHz }
     const settle = this.settledFor()
     if (settle !== undefined) {
       made.settle = settle
@@ -721,7 +756,8 @@ export function filmFlow(unit: string): FlowEntry[] {
   const flow = UNIT_PAGES[unit]
   const entry = config.film.units.find((u) => u.id === unit)
   if (!flow || !entry) throw new Error(`No page called "${unit}"`)
-  return flow.map((f, i) => ({ ...f, opens: i === 0, ...(i === flow.length - 1 ? { closes: entry.seconds } : {}) }))
+  const seconds = unit === FIGHT_UNIT ? entry.seconds - FIGHT_EXTRA / config.film.fps : entry.seconds
+  return flow.map((f, i) => ({ ...f, opens: i === 0, ...(i === flow.length - 1 ? { closes: seconds } : {}) }))
 }
 
 export const wholeFilmFlow = (): FlowEntry[] => config.film.units.flatMap((u) => filmFlow(u.id))

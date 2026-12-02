@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import build from 'virtual:build-info'
 import register from '../parts/PARTS.json'
-import { beat as beatOf, config, configProblems, fail, filmStart, formatById, sourceFrame, stepHz, tierSamples } from './config'
+import { beat as beatOf, config, configProblems, fail, filmStart, formatById, ownFrame, sourceFrame, stepHz, tierSamples, unitStart, SCROLL_SAMPLES } from './config'
+import { FIGHT_LONG, FIGHT_UNIT, fightFilm, fileFilm, setPlayedFrame } from './film/fight'
 import { contentProblems, copy, narration, type LayoutNode } from './copy'
 import { eventCues } from './audio/cues'
 import { setFilmFrame } from './boss/film/cues'
@@ -384,11 +385,17 @@ export class App {
   filmMomentAt(t: number): { unit: string; time: number } {
     let start = 0
     for (const u of config.film.units) {
-      if (t < start + u.seconds - 1e-9) return { unit: u.id, time: t - start }
+      if (t < start + u.seconds - 1e-9) return { unit: u.id, time: FIGHT_LONG && u.id === FIGHT_UNIT ? this.foughtTime(u.id, t - start) : t - start }
       start += u.seconds
     }
     const last = config.film.units[config.film.units.length - 1]!
     return { unit: last.id, time: last.seconds }
+  }
+
+  // The time of the boss's page for a time of its unit as the film plays it, where the fight runs at the length of its score (src/film/fight.ts).
+  private foughtTime(unit: string, played: number): number {
+    const first = Math.round(unitStart(unit) * config.film.fps)
+    return (fileFilm(first + played * config.film.fps) - first) / config.film.fps
   }
 
   useCheckpoint(unit: string, saved: unknown): void {
@@ -408,26 +415,32 @@ export class App {
     return { frame: seenBy(frame, pose), page, pose }
   }
 
-  async renderFilmFrame(frameIndex: number, tier: string): Promise<void> {
-    const { unit, time } = this.filmMoment(frameIndex)
+  async renderFilmFrame(played: number, tier: string): Promise<void> {
+    const { unit, time } = this.filmMoment(played)
+    const frameIndex = sourceFrame(played, true)
     const open = config.film.shutterDegrees / 360 / config.film.fps
     this.tier = tier
     this.setLevel(null)
     this.engine.setSize(this.format.width, this.format.height)
-    setFilmFrame(sourceFrame(frameIndex, true))
+    setFilmFrame(frameIndex)
+    setPlayedFrame(played, ownFrame(played))
     this.gate(unit, true)
     const pose = (s: number) => {
-      setFilmFrame(sourceFrame(frameIndex, true) + s * open * config.film.fps)
+      setFilmFrame(FIGHT_LONG ? sourceFrame(played + s * open * config.film.fps, true) : frameIndex + s * open * config.film.fps)
+      setPlayedFrame(played + s * open * config.film.fps, ownFrame(played + s * open * config.film.fps))
       roomLightApply()
-      const f = this.filmFrame(unit, time + s * open)
+      const f = this.filmFrame(unit, FIGHT_LONG ? this.filmMomentAt((played + s * open * config.film.fps) / config.film.fps).time : time + s * open)
       this.put(f.frame, f.page, f.pose)
       this.setCamera(f.pose)
     }
     this.mark(this.film(unit), time)
+    const close = FIGHT_LONG ? this.filmMomentAt((played + open * config.film.fps) / config.film.fps).time : time + open
+    const scrolls = SCROLL_SAMPLES > tierSamples(tier) && this.film(unit).frameAt(time).scroll !== this.film(unit).frameAt(close).scroll
     this.first = time
     pose(0)
-    await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: sourceFrame(frameIndex) + 1, diagnostic: this.diagnostic })
+    await this.engine.picture(this.shot(pose), { samples: scrolls ? SCROLL_SAMPLES : tierSamples(tier), frame: ownFrame(played) + 1, diagnostic: this.diagnostic })
     setFilmFrame(null)
+    setPlayedFrame(null)
     roomLightApply()
     this.note(unit)
   }
@@ -446,10 +459,12 @@ export class App {
       for (const frameIndex of frames) {
         const { unit, time } = this.filmMoment(frameIndex)
         setFilmFrame(sourceFrame(frameIndex, true))
+        setPlayedFrame(frameIndex, ownFrame(frameIndex))
         this.gate(unit, true)
         const pose = (s: number) => {
-          setFilmFrame(sourceFrame(frameIndex, true) + s * open * config.film.fps)
-          const f = this.filmFrame(unit, time + s * open)
+          setFilmFrame(FIGHT_LONG ? sourceFrame(frameIndex + s * open * config.film.fps, true) : sourceFrame(frameIndex, true) + s * open * config.film.fps)
+          setPlayedFrame(frameIndex + s * open * config.film.fps, ownFrame(frameIndex + s * open * config.film.fps))
+          const f = this.filmFrame(unit, FIGHT_LONG ? this.filmMomentAt((frameIndex + s * open * config.film.fps) / config.film.fps).time : time + s * open)
           this.put(f.frame, f.page, f.pose)
           this.setCamera(f.pose)
         }
@@ -457,8 +472,9 @@ export class App {
         this.first = time
         pose(0)
         this.hole.probed = false
-        await this.engine.picture(this.shot(pose), { samples: HOLE.probe.samples, frame: sourceFrame(frameIndex) + 1, diagnostic: 'beauty' })
+        await this.engine.picture(this.shot(pose), { samples: HOLE.probe.samples, frame: ownFrame(frameIndex) + 1, diagnostic: 'beauty' })
         setFilmFrame(null)
+        setPlayedFrame(null)
         if (this.hole.probed) met.push(frameIndex)
       }
     } finally {

@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import build from 'virtual:build-info'
 import { App, pageUnits, type CursorState, type StillSpec } from '../app'
 import { config, filmSeconds, filmStart, stepHz } from '../config'
+import { FIGHT_LONG, FIGHT_UNIT } from '../film/fight'
 import { narration, timedLines } from '../copy'
 import { assetSet } from '../core/assets'
 import { pages } from '../pages'
@@ -638,9 +639,12 @@ export function makeShowcase(app: App, ready: Promise<void>): Showcase {
       const { frame, pose, page } = app.filmFrame(unit, time)
       const stage = app.film(unit)
       const from = app.stepOf(time)
-      const to = from + stepHz / fps
+      const fought = FIGHT_LONG && unit === FIGHT_UNIT
+      const next = fought ? app.filmMoment(frameIndex + 1) : null
+      const to = next && next.unit === unit ? Math.max(from, app.stepOf(next.time)) : from + stepHz / fps
       if (stage.step < to) stage.advance(to - stage.step)
-      const b = config.film.beats.find((x) => x.unit === unit && time >= x.from - 1e-9 && time < x.to - 1e-9) ?? config.film.beats.filter((x) => x.unit === unit).at(-1)!
+      const at = fought ? frameIndex / fps - filmStart(unit) : time
+      const b = config.film.beats.find((x) => x.unit === unit && at >= x.from - 1e-9 && at < x.to - 1e-9) ?? config.film.beats.filter((x) => x.unit === unit).at(-1)!
       const events = stage.eventsBetween(from, to).map((e) => {
         const p = app.eventPlace(pose, e.x, e.y)
         return { name: e.name, x: p.x, y: p.y, hitsCursor: e.hitsCursor }

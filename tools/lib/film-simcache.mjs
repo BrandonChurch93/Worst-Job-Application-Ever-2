@@ -2,9 +2,21 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { at, config, fightMap, readJson } from './paths.mjs'
 
 export const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex')
 export const text = (saved) => JSON.stringify(saved)
+// The first frame of a unit in the film as the file has it.
+const fileFirstOf = (cfg, unit) => {
+  const raw = readJson(at('config', 'showcase.json'))
+  let t = 0
+  for (const u of raw.film.units) {
+    if (u.id === unit) break
+    t += u.seconds
+  }
+  return Math.round(t * cfg.film.fps)
+}
+
 export const fileOf = (unit, frame, step) => `${unit}-${String(frame).padStart(6, '0')}-step-${String(step).padStart(5, '0')}.json`
 
 // The frame of the film a step of a page falls in.
@@ -17,12 +29,17 @@ export const stageOf = (S, pages, unit) => new S.Stage({ mode: 'film', flow: S.f
 export function checkpointsOf(S, pages, unit, cfg, unitFirst) {
   const stepHz = cfg.sim.stepHz
   const every = Math.round(cfg.sim.checkpointSeconds * stepHz)
-  const end = Math.round(unit.seconds * stepHz)
+  const long = fightMap()
+  const fought = long && long.unit === unit.id ? long : null
+  // Where the fight runs at the length of its score the page still runs the file's seconds, and a step falls in the frame the film plays it in.
+  const end = Math.round((unit.seconds - (fought ? fought.extra / cfg.film.fps : 0)) * stepHz)
+  const fileFirst = fought ? fileFirstOf(cfg, unit.id) : 0
+  const shown = (step) => (fought ? unitFirst + Math.floor(fought.fight(fileFirst + (step * cfg.film.fps) / stepHz) - fileFirst + 1e-9) : frameOf(unitFirst, step, stepHz, cfg.film.fps))
   const stage = stageOf(S, pages, unit.id)
   const out = []
   const keep = (why) => {
     const saved = text(stage.save())
-    out.push({ unit: unit.id, step: stage.step, frame: frameOf(unitFirst, stage.step, stepHz, cfg.film.fps), page: stage.page.id, why, text: saved, sha256: sha256(saved), bytes: Buffer.byteLength(saved) })
+    out.push({ unit: unit.id, step: stage.step, frame: shown(stage.step), page: stage.page.id, why, text: saved, sha256: sha256(saved), bytes: Buffer.byteLength(saved) })
   }
   keep('page')
   let index = stage.entryIndex
@@ -53,7 +70,10 @@ export function replay(S, pages, unit, from, to) {
 export function nearest(index, unit, frame) {
   const first = index.units[unit]
   if (first === undefined) return null
-  const step = Math.round(((frame - first) * index.stepHz) / index.fps)
+  const long = fightMap()
+  const fought = long && long.unit === unit ? long : null
+  const fileFirst = fought ? fileFirstOf(config(), unit) : 0
+  const step = Math.round(((fought ? fought.file(fileFirst + frame - first) - fileFirst : frame - first) * index.stepHz) / index.fps)
   let best = null
   for (const c of index.checkpoints) if (c.unit === unit && c.step <= step && (!best || c.step > best.step)) best = c
   return best

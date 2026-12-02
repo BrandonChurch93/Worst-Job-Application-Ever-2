@@ -13,3 +13,14 @@ export const DRAFT = way
 
 // How far over its section the page stops for the look at the comparison, in page px.
 export const COMPARE = { above: 60 }
+// The arrow in a draft opening, path only (the critic's five points of 7:31 PM MT December 1), in px of the screen. `REST` is where it comes to at the top, from the right end and the middle of the headline's button,
+// on a bow through `bend` (from that button's left end and middle), arrived by `by` seconds; it crosses the small line under the button once and rests clear of the button and of every line of print.
+// `AT_ROW` is its place at the comparison, from the tick of row `row` and that tick's middle: its tip in the white gap, pointing at the row. `WAIT` is its place at the last section, from the right end and the middle of the heading.
+// `LEADS`: it sets off `ahead` seconds before the page moves and has arrived `after` seconds after the page stops. `MOVE` is the one move to the button: `seconds` long, ending on the click, through `turn` (from the button's right end and middle), onto the spot the page's own press lands on.
+// `openingStand` 'before' is a trial (the critic's way E): it stops left of the button and never crosses the small line; it comes in at the pace of 'past' and so arrives sooner, and `turn` then takes it to a press at the top from the left.
+export const STAND_BEFORE = order.openingStand === 'before'
+export const REST = STAND_BEFORE ? { x: -636, y: 83, bend: { x: -356, y: 53 }, by: 2.9, from: 0.2 } : { x: 315, y: 83, bend: { x: -185, y: 133 }, by: 7.4, from: 0.2 }
+export const AT_ROW = { row: 3, x: -121, y: -8 }
+export const WAIT = { x: 87, y: -19 }
+export const LEADS = { ahead: 4 / 30, after: 0.1, rest: 0.3 }
+export const MOVE = { seconds: 1.2, turn: { x: 195, y: -70 }, fromLeft: { x: -40, y: -60 } }

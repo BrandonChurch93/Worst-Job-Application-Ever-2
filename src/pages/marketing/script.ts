@@ -1,7 +1,7 @@
 import { config } from '../../config'
 import { HANDOFF, type Acting, type Reaction } from '../../cursor/body'
 import type { Pointer } from '../../stage/types'
-import { AFTER, DRAFT } from './opening'
+import { AFTER, DRAFT, LEADS, MOVE, REST } from './opening'
 
 // The opening of the film on the careers page, every number of it. `total` is the time from the first frame to the press of Apply at the
 // bottom, when the button goes down. `line` is how long the narrator's line 1 runs: 22 words at 1.6 words a second. `after` is what the page
@@ -35,7 +35,11 @@ export interface Marks {
   routes: { f: number; x: number; y: number }[][]
   perch: { x: number; y: number }
   press: { x: number; y: number }
+  // A draft opening alone, in px of the screen: the bow to `rest` through `bend`, its place after each scroll in `sees`, and the point `turn` its one move to the button is drawn through.
+  draft?: { bend: Point; rest: Point; sees: Point[]; turn: Point }
 }
+
+interface Point { x: number; y: number }
 
 type Ease = 'smooth' | 'line'
 interface Key { t: number; x: number; y: number; e?: Ease }
@@ -127,6 +131,7 @@ function routeAt(route: { f: number; x: number; y: number }[], f: number): { x: 
 
 // Where the arrow is on the page at each moment: it strolls to the main button, goes down the page with the scroll from place to place, and presses the last button.
 export function pageAt(m: Marks, p: Plan, time: number): { x: number; y: number } {
+  if (m.draft) return draftAt(m, m.draft, p, time)
   const first = p.legs[0]
   if (first ? time <= first.t0 : time < PRESS_AT - PRESS.hop) return along([{ t: 0, ...m.start }, { t: 0.2, ...m.start }, { t: 1.3, x: m.stand.x - 16, y: m.stand.y, e: 'line' }, { t: 1.45, ...m.stand }], time)
   for (let k = 0; k < p.legs.length; k++) {
@@ -137,6 +142,31 @@ export function pageAt(m: Marks, p: Plan, time: number): { x: number; y: number 
   const last = m.stops[m.stops.length - 1] ?? m.stand
   return along([{ t: PRESS_AT - PRESS.hop, ...last }, { t: PRESS_AT - PRESS.hop + 0.04, ...m.perch }, { t: PRESS_AT - 0.02, ...m.perch }, { t: PRESS_AT, ...m.press }], time)
 }
+
+function draftAt(m: Marks, d: NonNullable<Marks['draft']>, p: Plan, time: number): Point {
+  const go = PRESS_AT - MOVE.seconds
+  const scroll = scrollAt(p, time)
+  const first = p.legs[0]
+  const by = Math.min(REST.by, (first ? first.t0 - LEADS.ahead : go) - LEADS.rest)
+  let from = d.rest
+  let at = bow(m.start, d.bend, d.rest, ease(slow(REST.from, by, time)))
+  for (let k = 0; k < p.legs.length; k++) {
+    const l = p.legs[k]!
+    const to = d.sees[k]!
+    if (time < l.t0 - LEADS.ahead) break
+    const u = slow(l.t0 - LEADS.ahead, l.t1 + LEADS.after, time)
+    at = { x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u }
+    from = to
+  }
+  if (time >= go) at = bow(from, d.turn, { x: m.press.x, y: m.press.y - p.end }, slow(go, PRESS_AT, time))
+  return { x: at.x, y: at.y + scroll }
+}
+
+const slow = (t0: number, t1: number, time: number): number => ease(Math.min(1, Math.max(0, (time - t0) / (t1 - t0))))
+const bow = (a: Point, c: Point, b: Point, u: number): Point => ({
+  x: (1 - u) * (1 - u) * a.x + 2 * u * (1 - u) * c.x + u * u * b.x,
+  y: (1 - u) * (1 - u) * a.y + 2 * u * (1 - u) * c.y + u * u * b.y
+})
 
 // The arrow comes back with the page. It is let down from the height of the hand-off from `from` to `down`, a little before the page
 // lies flat at `lands`, the stage's half turn; `flat` is when it goes flat (`duck`), a moment before it touches. It gets up, stands, then
@@ -178,11 +208,7 @@ export function pointerAt(m: Marks, p: Plan, time: number, rejected: boolean): P
 
 export interface Cue { at: number; act?: Acting; react?: Reaction }
 
-export const CUES: Cue[] = [
-  { at: 0, act: 'confident' },
-  { at: PRESS_AT - PRESS.ready, react: 'anticipate' },
-  { at: PRESS_AT - PRESS.hop, react: 'jump' },
-  { at: TURN_AT + 0.16, act: 'shocked', react: 'startle' }
-]
+const HOPS: Cue[] = [{ at: PRESS_AT - PRESS.ready, react: 'anticipate' }, { at: PRESS_AT - PRESS.hop, react: 'jump' }]
+export const CUES: Cue[] = [{ at: 0, act: 'confident' }, ...(DRAFT ? [] : HOPS), { at: TURN_AT + 0.16, act: 'shocked', react: 'startle' }]
 
 export const REJECTED_CUES: Cue[] = [{ at: 0, act: 'exhausted' }, { at: LANDING.flat, react: 'duck' }, { at: LANDING.lean, react: 'recoil' }]

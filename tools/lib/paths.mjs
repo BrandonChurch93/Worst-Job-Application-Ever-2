@@ -9,13 +9,48 @@ export const writeJson = (p, v) => {
   fs.mkdirSync(path.dirname(p), { recursive: true })
   fs.writeFileSync(p, JSON.stringify(v, null, 2) + '\n')
 }
+// The fight at the length of its score, as src/film/fight.ts has it; null where the switch is off. `fight`: the fight's own frame for a frame of the film as the
+// file has it; `file`: the other way; `extra`: the frames it adds.
+export const fightMap = () => {
+  const file = at('src', 'film-order.json')
+  const long = fs.existsSync(file) ? readJson(file).fightLong : null
+  if (!long || !long.on) return null
+  const m = /^export const SCORE = (\{.*\}) as const$/m.exec(fs.readFileSync(at('src', 'boss', 'fight', 'score.ts'), 'utf8'))
+  if (!m) throw new Error('src/boss/fight/score.ts has no SCORE')
+  const score = JSON.parse(m[1].replace(/(\w+):/g, '"$1":'))
+  const sixteenth = { '': 0, e: 0.25, '+': 0.5, a: 0.75 }
+  const silent = Math.max(0, Number(long.breath) || 0)
+  const beatAt = (s) => {
+    const k = /^(\d+)\.([1-4])([e+a]?)$/.exec(s)
+    if (!k) throw new Error(`no such beat: ${s}`)
+    return Math.round(((Number(k[1]) - score.firstBar) * 4 + Number(k[2]) - 1 + sixteenth[k[3]] + (Number(k[1]) >= 70 ? silent : 0)) * score.beatSeconds * score.fps)
+  }
+  const framesOf = (beats) => Math.round(beats * score.beatSeconds * score.fps)
+  const frames = framesOf((score.lastBar - score.firstBar + 1) * 4 + silent)
+  const knots = [...long.pairs.map(([old, bar, plus]) => [old, score.base + (bar === 'breath' ? framesOf((70 - score.firstBar) * 4) : beatAt(bar)) + plus]), [long.until, score.base + frames]]
+  const extra = frames - (long.until - long.from)
+  const through = (v, from) => {
+    const to = 1 - from
+    for (let i = 1; i < knots.length; i++) {
+      const a = knots[i - 1], b = knots[i]
+      if (v <= b[from]) return a[to] + ((v - a[from]) * (b[to] - a[to])) / (b[from] - a[from])
+    }
+    return v
+  }
+  return {
+    unit: long.unit, extra,
+    fight: (film) => (film <= long.from ? film : film >= long.until ? film + extra : through(film, 0)),
+    file: (fight) => (fight <= long.from ? fight : fight >= long.until + extra ? fight - extra : through(fight, 1))
+  }
+}
 export const config = () => {
   const c = readJson(at('config', 'showcase.json'))
   const file = at('src', 'film-order.json')
   const order = fs.existsSync(file) ? readJson(file) : {}
   const way = order.opening && order.opening !== 'scroll' ? order.openings[order.opening] : null
-  const rest = order.pinballRest && order.pinballRest.on ? order.pinballRest.seconds : 0
-  if (!order.cutStep2 && !way && !rest) return c
+  const rest = (order.pinballRest && order.pinballRest.view !== 'straight' ? order.pinballRest.seconds[order.pinballRest.view] : 0) + (order.pinballSlow && order.pinballSlow.on ? order.pinballSlow.seconds : 0)
+  const long = fightMap()
+  if (!order.cutStep2 && !way && !rest && !long) return c
   const out = order.cutStep2 ? ['step2'] : []
   const first = c.film.units[0]
   const firstBeats = c.film.beats.filter((b) => b.unit === first.id)
@@ -26,8 +61,16 @@ export const config = () => {
   })
   const rests = beats.filter((b) => b.unit === 'pinball')
   if (rest) beats[beats.indexOf(rests[rests.length - 1])] = { ...rests[rests.length - 1], to: rests[rests.length - 1].to + rest }
-  const units = c.film.units.filter((u) => !out.includes(u.id)).map((u) => (way && u.id === first.id ? { ...u, seconds: way.seconds } : rest && u.id === 'pinball' ? { ...u, seconds: u.seconds + rest } : u))
-  return { ...c, film: { ...c.film, units, beats } }
+  const fps = c.film.fps
+  let fightFirst = 0
+  for (const u of c.film.units) {
+    if (long && u.id === long.unit) break
+    fightFirst += u.seconds
+  }
+  fightFirst = Math.round(fightFirst * fps)
+  const fought = (seconds) => (Math.round(long.fight(fightFirst + seconds * fps)) - fightFirst) / fps
+  const units = c.film.units.filter((u) => !out.includes(u.id)).map((u) => (way && u.id === first.id ? { ...u, seconds: way.seconds } : rest && u.id === 'pinball' ? { ...u, seconds: u.seconds + rest } : long && u.id === long.unit ? { ...u, seconds: u.seconds + long.extra / fps } : u))
+  return { ...c, film: { ...c.film, units, beats: long ? beats.map((b) => (b.unit === long.unit ? { ...b, from: fought(b.from), to: fought(b.to) } : b)) : beats } }
 }
 export const args = (argv = process.argv.slice(2)) => {
   const out = { _: [] }

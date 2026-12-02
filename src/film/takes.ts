@@ -3,6 +3,7 @@
 import { shippedLines, type KeptLine } from '../audio/standin'
 import { SHOUT_LINE, SHOUT_RULE, shoutFloor } from '../boss/tune'
 import { config } from '../config'
+import { POWER_UP } from '../film-clock'
 
 export type Mark = 'start' | 'end' | 'peak' | 'holdEnd' | number
 export type TakeName = 'powerUp' | 'finish'
@@ -33,4 +34,17 @@ export function takeLength(name: TakeName, takes: readonly KeptLine[] = shippedL
   const kept = a !== null && b !== null && b > a
   const seconds = kept ? Math.max(row.noSooner, a) + Math.max(b - a + row.after, row.leastAfter) : row.standIn
   return { name, seconds: Number(seconds.toFixed(3)), frames: Math.round(seconds * fps), from: kept ? 'take' : 'stand-in', cues: row.cues }
+}
+
+// The whole beats the power-up is played over: the take of its line from its mark to its end, rounded up. Null while the take in the index carries no such mark;
+// the beats in the entry (src/film-order.json, powerUp) are a stand-in until then.
+export function powerUpBeats(takes: readonly KeptLine[] = shippedLines(), fps: number = config.film.fps): number | null {
+  const take = takes.find((t) => t.id === POWER_UP.line) as (KeptLine & Record<string, unknown>) | undefined
+  const mark = take?.[POWER_UP.mark]
+  if (!take || typeof mark !== 'number' || !(take.seconds > mark)) return null
+  return Math.ceil(((take.seconds - mark) * fps) / POWER_UP.beatFrames - 1e-9)
+}
+export const powerUpProblem = (takes: readonly KeptLine[] = shippedLines()): string | null => {
+  const beats = powerUpBeats(takes)
+  return beats !== null && beats !== POWER_UP.beats ? `the power-up is entered at ${POWER_UP.beats} beats and the take of ${POWER_UP.line} gives ${beats}` : null
 }
