@@ -135,7 +135,7 @@ describe('the room light of the film', () => {
     expect(ROOM.rim.high).toBeLessThan(0.1)
     expect(ROOM.rim.colour[2]).toBeGreaterThan(ROOM.rim.colour[0])
   })
-  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows wait for ARRIVAL, grow in after it over about 30 frames and stay', () => {
+  it('draws the frame at which the site hands the live page to the film, one after DARK, with what lights the bulbs two frames before it: no longer shadows, the room\'s light within a thousandth; the long shadows wait for ARRIVAL, grow from nothing at the frame after it to the whole by the last frame of that row, 7699, and stay', () => {
     const lit = (f: number): number[] => {
       setFilmFrame(f)
       roomLightApply()
@@ -146,9 +146,11 @@ describe('the room light of the film', () => {
     expect(before[0]).toBe(0)
     join.forEach((v, i) => expect(Math.abs(v - before[i]!)).toBeLessThan(0.001))
     for (let f = C.DARK - 2; f <= C.ARRIVAL + ROOM.tallIn[0]; f += 0.125) expect(roomTall(f)).toBe(0)
-    expect(ROOM.tallIn[0]).toBeGreaterThanOrEqual(2)
-    expect(ROOM.tallIn[1]).toBeGreaterThanOrEqual(20)
-    expect(ROOM.tallIn[1]).toBeLessThanOrEqual(40)
+    expect(ROOM.tallIn[0]).toBeGreaterThanOrEqual(1)
+    expect(roomTall(C.ARRIVAL + 1)).toBe(0)
+    expect(roomTall(C.ARRIVAL + 24)).toBeLessThan(ROOM.tall * 0.5)
+    expect(roomTall(C.ARRIVAL + 54)).toBeLessThan(ROOM.tall)
+    expect(roomTall(C.ARRIVAL + 55)).toBe(ROOM.tall)
     let was = 0
     for (let f = C.DARK; f <= C.ARRIVAL + ROOM.tallIn[0] + ROOM.tallIn[1] + 5; f += 0.5) {
       const v = roomTall(f)
