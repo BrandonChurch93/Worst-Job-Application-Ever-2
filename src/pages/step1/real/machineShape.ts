@@ -10,7 +10,7 @@ export const LOOK = 'a' as Look
 export const M = {
   half: 52,
   top: 40,
-  roller: { r: 13, root: 8.6, hub: 4.6, z: 20, apart: 11, pitch: 11, disc: 4.8, teeth: 5, count: 9, shift: 2.75 },
+  roller: { r: 14, root: 8.2, z: 20, apart: 14.3, knives: 4, twist: 1 / 11, wide: 0.5, land: 0.2, tooth: 7.2, gap: 0.3, notch: 3.2, step: 0.6 },
   cheek: { west: 24, east: 44, north: 40, south: -44, r: 7, bevel: 3.2 },
   rail: { wide: 2.4, high: 7 },
   cover: { north: -21, south: -44, top: 36 },
@@ -21,7 +21,7 @@ export const M = {
   dish: { half: 60, north: -30, south: -150, wall: 5, high: 12, floor: 1.5, r: 13 },
   knob: { x: 74, y: -25, r: 7.4, high: 4.4 },
   vent: { x: 10, step: 5.6, wide: 2.4, south: 4, north: 28, count: 5 },
-  mark: { font: 'inter-600', px: 13, y: -32.5 }
+  mark: { font: 'inter-600', px: 8, y: -32.5 }
 }
 const MARK_KEY = 'copy:step1.resume.shredderLabel'
 

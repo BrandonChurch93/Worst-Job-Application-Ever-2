@@ -8,15 +8,26 @@ import { LOOK, M } from './machineShape'
 import { block, brushed, merge, rod, screws, shade, sheetMetal, steel } from './shredder'
 import { openOf, riseOf } from './shredderShape'
 
-// The cutters of the film machine: ground tool steel, duller than the site's, so each disc reads as a round and not as a mirror.
+// The cutters of the film machine: ground tool steel, duller than the site's, so a knife reads as a blade and not as a mirror.
 let groundMade: THREE.MeshPhysicalMaterial | null = null
 function ground(): THREE.MeshPhysicalMaterial {
   if (!groundMade) {
     groundMade = steel().clone()
-    groundMade.color.setHex(0xb4b8be)
-    groundMade.roughness = 0.47
+    groundMade.color.setHex(0xc9ccd1)
+    groundMade.roughness = 0.4
   }
   return groundMade
+}
+
+// The core the knives are wound on: darker, so the bright knives stand off it as blades.
+let darkMade: THREE.MeshPhysicalMaterial | null = null
+function gunmetal(): THREE.MeshPhysicalMaterial {
+  if (!darkMade) {
+    darkMade = steel().clone()
+    darkMade.color.setHex(0x3d4147)
+    darkMade.roughness = 0.58
+  }
+  return darkMade
 }
 
 interface Machine {
@@ -72,71 +83,47 @@ function prism(x0: number, x1: number, pts: [number, number][]): THREE.BufferGeo
   return g
 }
 
-// One cutter roller's discs: each a round disc with hooked teeth, the steep face leading, each disc turned an eighth of a tooth from the last. The round of a disc is lit as a round, a tooth's tip and foot as edges.
-function cutterRoll(): THREE.BufferGeometry {
+// One cutter roller: knives wound round a core as a screw, each with a steep face that leads and a toothed edge. From straight above a screw shows its round: the knives cross it as slanted curves.
+// hand +1 is the north roller, its top turning south into the nip; -1 is its mirror, turning north.
+function knifeRoll(hand: 1 | -1): THREE.BufferGeometry {
   const r = M.roller
+  const x0 = -M.half - 1
+  const cols = Math.ceil((M.half * 2 + 2) / r.step)
+  const cut: [number, number][] = [[-r.wide, 0], [-r.land, 1], [0, 1], [0.03, 0]]
   const pos: number[] = []
-  const nor: number[] = []
-  const at = [0, 0.11, 0.22, 0.33, 0.44, 0.55, 0.64, 0.74, 0.84, 0.93]
-  const up = at.map((t) => (t <= 0.55 ? 0 : Math.pow((t - 0.55) / 0.38, 1.5)))
-  const per = at.length
-  const n = r.teeth * per
-  const oy = new Float32Array(n)
-  const oz = new Float32Array(n)
-  const sy = new Float32Array(n)
-  const sz = new Float32Array(n)
-  const span = (Math.PI * 2) / r.teeth
-  const h = r.r - r.root
-  for (let k = 0; k < r.count; k++) {
-    const x0 = (k - (r.count - 1) / 2) * r.pitch - r.disc / 2
-    const x1 = x0 + r.disc
-    const phase = k * 0.125 * span
-    for (let t = 0; t < r.teeth; t++) {
-      at.forEach((share, i) => {
-        const a = phase + (t + share) * span
-        const rad = r.root + h * up[i]!
-        oy[t * per + i] = Math.cos(a) * rad
-        oz[t * per + i] = Math.sin(a) * rad
-      })
-    }
-    for (let i = 0; i < n; i++) {
-      const before = (i + n - 1) % n
-      const after = (i + 1) % n
-      const dy = oy[after]! - oy[before]!
-      const dz = oz[after]! - oz[before]!
-      const l = Math.hypot(dy, dz) || 1
-      sy[i] = dz / l
-      sz[i] = -dy / l
-    }
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n
-      const dy = oy[j]! - oy[i]!
-      const dz = oz[j]! - oz[i]!
-      const l = Math.hypot(dy, dz) || 1
-      const edge = (q: number): boolean => q % per === 0 || q % per === per - 1
-      const ny0 = edge(i) ? dz / l : sy[i]!
-      const nz0 = edge(i) ? -dy / l : sz[i]!
-      const ny1 = edge(j) ? dz / l : sy[j]!
-      const nz1 = edge(j) ? -dy / l : sz[j]!
-      pos.push(x0, oy[i]!, oz[i]!, x1, oy[j]!, oz[j]!, x1, oy[i]!, oz[i]!, x0, oy[i]!, oz[i]!, x0, oy[j]!, oz[j]!, x1, oy[j]!, oz[j]!)
-      nor.push(0, ny0, nz0, 0, ny1, nz1, 0, ny0, nz0, 0, ny0, nz0, 0, ny1, nz1, 0, ny1, nz1)
-      pos.push(x1, 0, 0, x1, oy[i]!, oz[i]!, x1, oy[j]!, oz[j]!)
-      for (let q = 0; q < 3; q++) nor.push(1, 0, 0)
-      pos.push(x0, 0, 0, x0, oy[j]!, oz[j]!, x0, oy[i]!, oz[i]!)
-      for (let q = 0; q < 3; q++) nor.push(-1, 0, 0)
+  const index: number[] = []
+  for (let k = 0; k < r.knives; k++) {
+    for (let seg = 0; seg < cut.length - 1; seg++) {
+      const first = pos.length / 3
+      for (let c = 0; c <= cols; c++) {
+        const x = x0 + c * r.step
+        const base = (k / r.knives) * Math.PI * 2 + hand * r.twist * x
+        const saw = (((x / r.tooth) % 1) + 1) % 1
+        const bite = saw < r.gap ? r.notch : 0
+        for (const e of [seg, seg + 1]) {
+          const a = base + hand * cut[e]![0]
+          const rad = r.root - 0.3 + (r.r - r.root + 0.3 - bite) * cut[e]![1]
+          pos.push(x, Math.cos(a) * rad, Math.sin(a) * rad)
+        }
+        if (c < cols) {
+          const i = first + c * 2
+          if (hand < 0) index.push(i, i + 2, i + 1, i + 1, i + 2, i + 3)
+          else index.push(i, i + 1, i + 2, i + 1, i + 3, i + 2)
+        }
+      }
     }
   }
-  const discs = new THREE.BufferGeometry()
-  discs.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  discs.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
-  return discs
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  return g
 }
 
-function shaft(): THREE.BufferGeometry {
-  const r = M.roller
-  const parts = [rod(-M.half - r.shift, M.half + r.shift, r.hub, 18), rod(-M.half - r.shift, -M.half - r.shift + 3.2, r.hub + 2, 18), rod(M.half + r.shift - 3.2, M.half + r.shift, r.hub + 2, 18)]
-  for (const p of parts) p.deleteAttribute('uv')
-  return merge(parts)
+function core(): THREE.BufferGeometry {
+  const g = rod(-M.half - 1, M.half + 1, M.roller.root, 32)
+  g.deleteAttribute('uv')
+  return g
 }
 
 const plain = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
@@ -232,19 +219,19 @@ export function makeMachine(): THREE.Group {
     add(lift, at(sweep(roundedRect(d.half * 2, d.north - d.south, d.r, 8), rings), 0, (d.north + d.south) / 2), m.glassThick, true)
   }
 
-  const disc = cutterRoll()
-  const axle = shaft()
-  geometries.push(disc, axle)
+  const drum = core()
+  geometries.push(drum)
   const north = new THREE.Group()
   const southRoll = new THREE.Group()
-  north.position.set(-M.roller.shift, M.roller.apart, M.roller.z)
-  southRoll.position.set(M.roller.shift, -M.roller.apart, M.roller.z)
-  for (const [group, turn] of [[north, 0], [southRoll, Math.PI]] as [THREE.Group, number][]) {
-    const d = new THREE.Mesh(disc, ground())
-    const a = new THREE.Mesh(axle, steel())
-    d.rotation.z = turn
+  north.position.set(0, M.roller.apart, M.roller.z)
+  southRoll.position.set(0, -M.roller.apart, M.roller.z)
+  for (const [group, hand] of [[north, 1], [southRoll, -1]] as [THREE.Group, 1 | -1][]) {
+    const knives = knifeRoll(hand)
+    geometries.push(knives)
+    const d = new THREE.Mesh(knives, ground())
+    const a = new THREE.Mesh(drum, gunmetal())
     for (const mesh of [d, a]) {
-      mesh.castShadow = false
+      mesh.castShadow = mesh === d
       mesh.receiveShadow = true
       group.add(mesh)
     }
