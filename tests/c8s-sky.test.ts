@@ -391,6 +391,7 @@ describe('the film sky and far ground', () => {
     expect(src.match(/sill\.visible = /g)).toHaveLength(2)
     expect(src).toMatch(/sill\.visible = bedWhole\(frame\)\n/)
     expect(src).not.toMatch(/ceramic\.dispose|sill\.material\.dispose/)
+    expect(src).toMatch(/for \(const g of \[[^\]]*splash\.geometry, lit\.geometry[^\]]*\]\) g\.dispose\(\)/)
     const shaken = fs.readFileSync('src/pages/step4/real/index.ts', 'utf8')
     expect(shaken).toMatch(/group\.position\.set\(k\.x, -k\.y, 0\)\n\s*group\.rotation\.z = -k\.roll/)
     for (const k of [{ x: 0, y: 0, roll: 0 }, { x: 14, y: -9, roll: 0.004 }, { x: -22, y: 17, roll: -0.011 }, { x: 3, y: 40, roll: 0.3 }]) {

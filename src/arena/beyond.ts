@@ -1547,7 +1547,7 @@ export function makeBeyond(seed: number): Beyond {
     pose,
     dispose(): void {
       for (const m of [skyMat, bedMat, plugMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat, dabMat, glowMat, edgeMat, noneMat]) m.dispose()
-      for (const g of [sky.geometry, bed.geometry, plug.geometry, sillGeo, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry, footDab.geometry, smokeGlow.geometry, edge.geometry]) g.dispose()
+      for (const g of [sky.geometry, bed.geometry, plug.geometry, sillGeo, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, splash.geometry, lit.geometry, footDab.geometry, smokeGlow.geometry, edge.geometry]) g.dispose()
       tex.dispose()
       for (const t of [edgeTarget, edgeNone]) { t.depthTexture?.dispose(); t.dispose() }
     }
