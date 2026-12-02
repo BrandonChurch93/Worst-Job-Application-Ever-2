@@ -4,8 +4,11 @@
 import { finishBeamAt } from '../../boss/film/beam'
 import { BREAKS, CUE } from '../../boss/film/cues'
 import { arrowAt } from '../../boss/film/path'
+import { bossPlaceAt } from '../../boss/film/act'
+import { filmLens } from '../../boss/film/shots'
 import { hash01 } from '../../core/random'
 import { KEEP, LIP, lipMayStand, nearKeep, offButton, offWalk, walkLine } from '../clear'
+import { SIZE } from '../../boss/look1/pose'
 import { PAGE } from '../layout'
 import type { Puff } from './stuff'
 import { byFinish, coversFace, FINISH, finishPlace, finishSightOver, hidesFinish, inFinishSight, lowLensAt, nearArrow, offWords } from './arrow'
@@ -48,7 +51,18 @@ export const FURROW = {
   // blown: an older stone or plate that a lens of the finish would see on or by the words or the button leaves with the boss's fall (stoneFlight). far: px it is thrown, least and most;
   // more: px farther for each ring of places tried; air: seconds in the air; high: px at the top of its way; words, button: px its resting place keeps from the words' box and the button's box.
   // arrow: px (and its own half) it keeps from the arrow, in space, on every frame it is in the air (wayClear); quick: its time in the air and its height times each of these, tried in turn, till its way is clear.
-  blown: { far: [90, 170], more: 60, air: [0.3, 0.42], high: [22, 54], words: 40, button: 91, seam: 12, grit: 10, arrow: 60, quick: [1, 0.7, 0.5, 1.25] },
+  blown: { far: [90, 170], more: 60, air: [0.3, 0.42], high: [22, 54], words: 40, button: 91, seam: 12, grit: 10, arrow: 60, quick: [1, 0.7, 0.5, 1.25],
+    // (The Builder, 10:12 AM MT: three to five pieces steered through the view of the film's lens at the fall, in the air only, 150 to 300 px at film size, torn floor lit by the lava.
+    // The sheet critic on sheet 60: not three in a row at one height and of one size; unlike births, heights and sizes; none on the line of the wreck's mast; one before the wreck, dark against the fire.)
+    // lens: of the plates the fall throws, the three largest of `least` px or more fly through the film's own picture. All film px are of the film's frame, 1920 by 1080.
+    // births: each leaves on a frame of its own within so many of the blow; px: never larger than this in the frame, drawn out along its way as it is; at: on the blow's frame and so many
+    // they are `sizes` film px across (within `slack` of each), whole in the frame and `edge` px inside it, `heights` film px or more apart in height, each `mast` film px or more off the upright
+    // line of the wreck's mast on the frames `mastOn` after the blow (150 asked, and 60 for the mast's lean), one `sides` film px or more left of the arrow and one as far right of him; front: on `need` or more of these frames after the blow one of them passes before the burning floor, nearer than the wreck;
+    // clear: film px from the arrow in the picture where it passes before him, behind: where it passes behind him; apart: page px from one another;
+    // far, air, high: the flights tried; down: by so many frames after the blow each is down or out of the frame; rest: what lies after landing is at most so many film px across where the lens sees it;
+    // thick: it is so thick for its size or thicker, so that its torn side shows; dust: so many low dark puffs where each lifts; chips: so many chips and so much grit leave with each.
+    lens: { count: 3, least: 44, births: 7, px: 290, at: 8, sizes: [280, 180, 110], slack: 0.22, heights: 150, mast: 150, sides: 150, lift: 3, mastOn: [6, 9], mastAt: [829, 544], front: [4, 6], need: 2, edge: 10, clear: 150, behind: 60, apart: 12,
+      far: [140, 180, 220, 260, 300, 340, 380, 420, 460, 500], air: [0.2, 0.24, 0.28, 0.32], high: [40, 70, 100, 140, 180, 220, 260, 300], down: 19, rest: 60, keep: 30, thick: 0.2, dust: 12, chips: 9, grit: 14, button: 20 } },
   // (The Builder, 2:56 and 3:46 PM MT: a bright torn lip that runs ahead of the beam's head; the lip glows white-blue at the head as it travels.) The floor tears open `lead` frames before the head's front is there;
   // the lips glow from the tear back to `long` px behind the head.
   // The lip the lenses see is the one at the beam's skin, where the tube meets the floor (the trough's own lips lie under the beam's body): short torn pieces of white-blue light on the floor on both sides,
@@ -920,4 +934,129 @@ export function furrowGlass(): Lump[] {
     out.push({ hole: -1, born: beamEnd(), x0: s.x, y0: s.y, x, y, size, flat: 0.62 + 0.3 * h(i, 89), air: 0, high: 0, spin: 0, turn: 6.283 * h(i, 90), pale: 1, slab: slabOf(x + PAGE.w / 2, PAGE.h / 2 - y), glass: true })
   })
   return out
+}
+
+// How a thrown piece stands in the film's own picture at a whole film frame: how many film px across (the frame 1920 by 1080), where its middle is in it, whether any of it is in the frame, how
+// far the arrow is from its edge there and whether it is nearer the lens than he; null where the film has no lens of its own or the piece is behind it.
+interface Seen { fw: number[]; rt: number[]; up: number[]; eye: readonly number[]; focal: number; him: { d: number; sx: number; sy: number } | null; horizon: number; mast: { d: number; sx: number; sy: number }; button: { d: number; sx: number; sy: number; hw: number; hh: number } }
+const lenses = new Map<number, Seen | null>()
+const sub3 = (a: readonly number[], b: readonly number[]): number[] => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!]
+const dot3 = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+const unit3 = (a: readonly number[]): number[] => { const n = Math.hypot(a[0]!, a[1]!, a[2]!) || 1; return [a[0]! / n, a[1]! / n, a[2]! / n] }
+const cross3 = (a: readonly number[], b: readonly number[]): number[] => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+const through = (s: Pick<Seen, 'fw' | 'rt' | 'up' | 'eye' | 'focal'>, p: readonly number[]): { d: number; sx: number; sy: number } => { const v = sub3(p, s.eye), d = dot3(v, s.fw); return { d, sx: 960 + (dot3(v, s.rt) / d) * s.focal, sy: 540 - (dot3(v, s.up) / d) * s.focal } }
+export function seenAt(f: number): Seen | null {
+  if (lenses.has(f)) return lenses.get(f)!
+  // (the film's own lens with the boss where it is on that frame, as the film draws it)
+  const b = bossPlaceAt(f), l = filmLens(f, [lx(b.x), ly(b.y), 0])
+  let s: Seen | null = null
+  if (l) {
+    const fw = unit3(sub3(l.target, l.eye)), rt = unit3(cross3(fw, l.up)), up = cross3(rt, fw), focal = 540 / Math.tan((l.fov * Math.PI) / 360)
+    const base = { fw, rt, up, eye: l.eye, focal }
+    const flat = unit3([fw[0]!, fw[1]!, 0])
+    const M = FURROW.blown.lens.mastAt
+    s = { ...base, him: null, horizon: through(base, [l.eye[0]! + flat[0]! * 6000, l.eye[1]! + flat[1]! * 6000, 0]).sy, mast: through(base, [lx(M[0]!), ly(M[1]!), 60]), button: { ...through(base, [lx(KEEP.button.x), ly(KEEP.button.y), 0]), hw: 0, hh: 0 } }
+    // (the Submit button's own box in the picture: the four corners of its face seen through this lens)
+    for (const cx of [-1, 1]) for (const cy of [-1, 1]) { const c = through(base, [lx(KEEP.button.x + cx * SIZE.button.w / 2), ly(KEEP.button.y + cy * SIZE.button.h / 2), 0]); if (c.d > 1) { s.button.hw = Math.max(s.button.hw, Math.abs(c.sx - s.button.sx)); s.button.hh = Math.max(s.button.hh, Math.abs(c.sy - s.button.sy)) } }
+    const a = arrowAt(f)
+    if (a) s.him = through(s, [lx(a.x), ly(a.y), a.z ?? 0])
+  }
+  lenses.set(f, s)
+  return s
+}
+export function inFilm(x: number, y: number, z: number, size: number, f: number): { px: number; sx: number; sy: number; d: number; seen: boolean; whole: boolean; arrow: number; before: boolean; button: number } | null {
+  const s = seenAt(f)
+  if (!s) return null
+  const me = through(s, [x, y, z])
+  if (me.d < 1) return null
+  const px = (size * s.focal) / me.d, E = FURROW.blown.lens.edge
+  // (button: how far its edge is in the picture from the Submit button's box as this lens sees it, film px.)
+  const button = s.button.d > 1 ? Math.hypot(Math.max(0, Math.abs(me.sx - s.button.sx) - s.button.hw), Math.max(0, Math.abs(me.sy - s.button.sy) - s.button.hh)) - px / 2 : Infinity
+  return { px, sx: me.sx, sy: me.sy, d: me.d, seen: me.sx > -px / 2 && me.sx < 1920 + px / 2 && me.sy > -px / 2 && me.sy < 1080 + px / 2, whole: me.sx > px / 2 + E && me.sx < 1920 - px / 2 - E && me.sy > px / 2 + E && me.sy < 1080 - px / 2 - E, arrow: s.him && s.him.d > 1 ? Math.hypot(me.sx - s.him.sx, me.sy - s.him.sy) - px / 2 : Infinity, before: !!s.him && me.d < s.him.d, button }
+}
+// One way a plate may fly through the film's picture at the fall, and how it stands in it on the frame the three are judged on: film px across, its place in the frame, on how many of the
+// `front` frames it passes before the burning floor nearer than the wreck, and where it is in space from the blow on, frame by frame.
+export interface Flown { to: Lump; px: number; sx: number; sy: number; side: number; front: number; offMast: boolean; track: ({ x: number; y: number; z: number } | null)[] }
+// Every flight of the tried ones that keeps the rules a single piece must keep: stoneFlight's where it lands, clear of the arrow in space and in the picture on every frame of its way, never
+// larger than FURROW.blown.lens.px, off the line of the mast, whole in the frame on the judged frame, down or out of the frame in time, small where it lies.
+// (carry: where the slabs have carried a piece on its way at a frame, see carry.ts; without it the floor is taken as at rest.)
+export function lensFlights(l: Lump, blow: number, seed: number, taken?: (x: number, y: number, r: number) => boolean, carry?: Carry): Flown[] {
+  const L = FURROW.blown.lens, half = l.size / 2, out: Flown[] = []
+  // (where the arrow is on a frame, asked once a frame and not once for every flight tried)
+  const hims = new Map<number, ReturnType<typeof arrowAt>>()
+  const himAt = (f: number): ReturnType<typeof arrowAt> => { if (!hims.has(f)) hims.set(f, arrowAt(f)); return hims.get(f)! }
+  const lies = new Map<number, boolean>()
+  for (let j = 0; j < L.births; j++) for (let k = 0; k < 48; k++) for (const far of L.far) {
+    const at = blow + j
+    const a = (6.283 * k) / 48, x = l.x + Math.cos(a) * far, y = l.y + Math.sin(a) * far, px = x + PAGE.w / 2, py = PAGE.h / 2 - y
+    if (!furrowFree(px, py, at, half)) continue
+    // (whether the place will do as a place to lie does not turn on the frame the piece leaves: asked once for the place, not once for each of the `births` frames)
+    const rest = Math.min(l.size, FURROW.rest) / 2 + FURROW.blown.seam, on = slabOf(px, py)
+    const place = k * 1000 + far
+    if (!lies.has(place)) lies.set(place, !(onCut(x, y, half) || offBarrel(px, py) < half || offWords(px, py) < FURROW.blown.words + half || offButton(px, py) < FURROW.blown.button + half
+      || stoneCoversFrom(x, y, l.size * SKEW, CUE.ARMS) < Infinity
+      || on < 0 || [0, 1, 2, 3, 4, 5, 6, 7].some((q) => slabOf(px + Math.cos(q * 0.7854) * rest, py + Math.sin(q * 0.7854) * rest) !== on) || !!taken?.(x, y, rest - FURROW.blown.seam)))
+    if (!lies.get(place)) continue
+    for (const air of L.air) for (const high of L.high) {
+      const to: Lump = { ...l, hole: -1, born: at, x0: l.x, y0: l.y, x, y, air, high, flat: Math.max(l.flat, L.thick), spin: 5 + 9 * h(seed, 31), slab: on, slab0: slabOf(l.x + PAGE.w / 2, PAGE.h / 2 - l.y), gone: undefined, breaks: true, lava: true }
+      const lands = at + Math.ceil(air * 60), long = l.size * 1.1 + (0.35 * far) / (air * 60)
+      const track: Flown['track'] = []
+      let ok = true, front = 0, offMast = true, judged: Flown | null = null
+      for (let f = blow; f <= lands + 30 && ok; f++) {
+        const flying = f >= at && f < lands, q = lumpAt(to, (f - at) / 60), p = q.shown ? carry?.(to, f) ?? q : null
+        track.push(flying ? p : null)
+        if (!p) continue
+        const v = inFilm(p.x, p.y, p.z, flying ? long : Math.min(l.size, FURROW.rest), f), him = himAt(f), s = seenAt(f)
+        if (flying && him && Math.hypot(p.x - lx(him.x), p.y - ly(him.y), p.z - (him.z ?? 0)) < FURROW.blown.arrow + half) ok = false
+        if (!v || !s) continue
+        if (f === blow + L.at) { if (flying && v.whole) judged = { to, px: v.px, sx: v.sx, sy: v.sy, side: v.sx - (s.him?.sx ?? 960), front: 0, offMast: true, track }; else ok = false }
+        if (!v.seen) continue
+        // (on the frame it leaves it still lies where it lay: the arrow and the button are judged from the next frame on)
+        if (flying ? v.px > L.px || (f > at && (v.arrow < (v.before ? L.clear : L.behind) || v.button < L.button)) : v.px > L.rest) ok = false
+        if (flying && f >= blow + L.down) ok = false
+        // (off the line of the mast; on its first `lift` frames a piece that leaves the foot of the wreck is still there, and may be only the smallest of the three: offMast)
+        if (flying && f >= blow + L.mastOn[0]! && f <= blow + L.mastOn[1]! && Math.abs(v.sx - s.mast.sx) < L.mast + v.px / 2) { if (f < at + L.lift) offMast = false; else ok = false }
+        if (flying && f >= blow + L.front[0]! && f <= blow + L.front[1]! && v.whole && v.d < s.mast.d - 40 && v.sy - v.px * 0.25 > s.horizon && v.px >= 100) front++
+      }
+      if (ok && judged) out.push({ ...judged, front, offMast })
+    }
+  }
+  return out
+}
+// The three steered together: each plate takes one of the three sizes; they leave on unlike frames, stand at unlike heights in the picture, keep clear of one another, and one of them passes
+// before the burning floor. The choice that comes nearest the sizes asked for; null when no three will do.
+export function lensThree(cands: readonly (readonly Flown[])[]): Flown[] | null {
+  const L = FURROW.blown.lens
+  if (cands.length !== 3) return null
+  let best: Flown[] | null = null, bestScore = -Infinity
+  const off = (c: Flown, want: number): number => Math.abs(c.px - want) / want
+  for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    // (for each plate the flights nearest its size: the best `keep` of those that pass before the fire and the best `keep` of the rest)
+    const pick = order.map((role, i) => {
+      const want = L.sizes[role]!, fit = cands[i]!.filter((c) => off(c, want) <= L.slack).sort((a, b) => off(a, want) - off(b, want))
+      const may = fit.filter((c) => c.offMast || role === 2)
+      return [...may.filter((c) => c.front >= L.need).slice(0, L.keep), ...may.filter((c) => c.front < L.need && c.side > 0).slice(0, L.keep), ...may.filter((c) => c.side < -L.sides).slice(0, L.keep)]
+    })
+    for (const a of pick[0]!) for (const b of pick[1]!) {
+      if (a.to.born === b.to.born || Math.abs(a.sy - b.sy) < L.heights) continue
+      for (const c of pick[2]!) {
+        if (c.to.born === a.to.born || c.to.born === b.to.born || Math.abs(c.sy - a.sy) < L.heights || Math.abs(c.sy - b.sy) < L.heights) continue
+        const three = [a, b, c]
+        if (Math.max(a.front, b.front, c.front) < L.need) continue
+        // (not all on one side of him: one `sides` film px or more to his left in the picture and one as far to his right)
+        if (Math.min(a.side, b.side, c.side) > -L.sides || Math.max(a.side, b.side, c.side) < L.sides) continue
+        const score = -three.reduce((sum, t, i) => sum + off(t, L.sizes[order[i]!]!), 0) + 0.05 * Math.max(a.front, b.front, c.front) + 0.0004 * Math.min(900, Math.abs(a.sx - b.sx) + Math.abs(b.sx - c.sx) + Math.abs(a.sx - c.sx))
+        if (score <= bestScore) continue
+        // clear of one another in space on every frame both are in the air, and their landings apart
+        let clear = true
+        for (let p = 0; p < 3 && clear; p++) for (let q = p + 1; q < 3 && clear; q++) {
+          const u = three[p]!, w = three[q]!, gap = u.to.size / 2 + w.to.size / 2 + L.apart
+          if (Math.hypot(u.to.x - w.to.x, u.to.y - w.to.y) < Math.min(u.to.size, FURROW.rest) / 2 + Math.min(w.to.size, FURROW.rest) / 2 + L.apart) clear = false
+          for (let n = 0; n < Math.min(u.track.length, w.track.length) && clear; n++) { const A = u.track[n], B = w.track[n]; if (A && B && Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) < gap) clear = false }
+        }
+        if (clear) { bestScore = score; best = three }
+      }
+    }
+  }
+  return best
 }

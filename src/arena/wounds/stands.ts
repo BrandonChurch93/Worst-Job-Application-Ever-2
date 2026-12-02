@@ -155,6 +155,17 @@ float scarNoise( vec3 p ) {
   return mix( mix( mix( scarHash( i ), scarHash( i + vec3( 1.0, 0.0, 0.0 ) ), f.x ), mix( scarHash( i + vec3( 0.0, 1.0, 0.0 ) ), scarHash( i + vec3( 1.0, 1.0, 0.0 ) ), f.x ), f.y ),
     mix( mix( scarHash( i + vec3( 0.0, 0.0, 1.0 ) ), scarHash( i + vec3( 1.0, 0.0, 1.0 ) ), f.x ), mix( scarHash( i + vec3( 0.0, 1.0, 1.0 ) ), scarHash( i + vec3( 1.0, 1.0, 1.0 ) ), f.x ), f.y ), f.z );
 }
+// Broken ceramic: how far a place is from the nearest joint between two blocks, in blocks (0 on the joint). Straight joints that meet at angles.
+float scarJoint( vec2 p ) {
+  vec2 i = floor( p ), f = fract( p );
+  float a = 8.0, b = 8.0;
+  for ( int y = -1; y <= 1; y++ ) for ( int x = -1; x <= 1; x++ ) {
+    vec2 g = vec2( float( x ), float( y ) );
+    float dd = length( g + vec2( scarHash( vec3( i + g, 3.0 ) ), scarHash( vec3( i + g, 11.0 ) ) ) - f );
+    if ( dd < a ) { b = a; a = dd; } else if ( dd < b ) b = dd;
+  }
+  return b - a;
+}
 // What the scars leave of the light a face sends out, and the lava's rim on top of it.
 uniform float scarDim;
 float scarShade = 1.0;
@@ -168,9 +179,12 @@ vec3 scarRim = vec3( 0.0 );
 		float scarSeam = 0.0;
 		// Cracks run from the break down the column on a slant, each its own length, wandering a little.
 		vec2 scarD = vScarP.xy + vec2( 0.8, -0.8 ) * vScarP.z;
-		float scarAcross = scarNoise( vec3( scarD * 0.11 + 1.4 * scarNoise( vec3( vScarP.z * 0.1, vScarP.xy * 0.04 ) ), 7.0 ) );
+		// (The sheet critic on sheet 61, December 1: the comb out. A LOCAL TRIAL.) Not the level lines of a noise, which lay as a combed wave: a few straight cracks that meet at angles,
+		// in blocks of about 22 px, seen only in patches.
+		float scarAcross = scarJoint( scarD * 0.045 + 0.3 * vec2( scarNoise( vec3( scarD * 0.08, 3.0 ) ), scarNoise( vec3( scarD * 0.08, 9.0 ) ) ) );
+		float scarPatch = smoothstep( 0.3, 0.5, scarNoise( vec3( scarD * 0.035, 5.0 ) ) );
 		float scarLong = mix( ${SCAR.crack[0].toFixed(1)}, ${SCAR.crack[1].toFixed(1)}, scarNoise( vec3( vScarP.xy * 0.09, 3.0 ) ) );
-		float scarCrack = ( 1.0 - smoothstep( 0.05, 0.16, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
+		float scarCrack = ( 1.0 - smoothstep( 0.02, 0.07, scarAcross ) ) * scarPatch * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
 		// Soot rises from the foot, uneven.
 		// It climbs in tongues: higher on some faces than on others, with a ragged top.
 		float scarSoot = 1.0 - smoothstep( 0.35, 1.0, scarZ / ( ${SCAR.soot.toFixed(1)} * ( 0.35 + 1.1 * scarNoise( vec3( vScarP.xy * 0.07, scarZ * 0.02 ) ) ) ) ) + 0.3 * smoothstep( 0.55, 0.8, scarNoise( vScarP * 0.03 + 3.0 ) );
@@ -180,7 +194,7 @@ vec3 scarRim = vec3( 0.0 );
 		float scarCorner = smoothstep( ${(ARENA.pillar.side / 2).toFixed(1)} - ${SCAR.chip.toFixed(1)} * ( 0.4 + 1.2 * scarNoise( vec3( vScarP.z * 0.11, 5.0, 2.0 ) ) ), ${(ARENA.pillar.side / 2).toFixed(1)} - 0.3, min( abs( vScarP.x ), abs( vScarP.y ) ) );
 		scarShade = mix( scarShade, ${SCAR.corner.toFixed(2)}, scarCorner );
 		// Beside each crack a pale lip catches the sky.
-		float scarLip = 0.8 * ( smoothstep( 0.16, 0.2, abs( scarAcross - 0.5 ) ) - smoothstep( 0.2, 0.3, abs( scarAcross - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
+		float scarLip = 0.8 * ( smoothstep( 0.07, 0.09, scarAcross ) - smoothstep( 0.09, 0.17, scarAcross ) ) * scarPatch * ( 1.0 - smoothstep( 0.55 * scarLong, scarLong, vScarB ) );
 		scarRim += vec3( ${SCAR.cool.map((v) => (v * SCAR.lip).toFixed(3)).join(', ')} ) * scarLip * ( 1.0 - min( 1.0, scarSoot ) ) * scarDim;
 		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${SCAR.cool.map((v) => v.toFixed(2)).join(', ')} ), 0.75 * scarCorner );
 		scarRim += vec3( ${SCAR.cool.map((v) => (v * 0.26).toFixed(3)).join(', ')} ) * scarCorner * scarDim;
