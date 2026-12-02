@@ -153,13 +153,19 @@
       "seconds": 2.4,
       "class": "mechanism",
       "made": true,
-      "events": [
-        "frenzy-on"
-      ],
+      "events": [],
       "standIn": "flasher",
       "describes": "A pinball machine going into a frenzy: relays chattering fast and bells ringing in a quick rising run",
       "playedBy": "The pinball table, the start of each of the two frenzies",
-      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json"
+      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json",
+      "silenced": {
+        "events": [
+          "frenzy-on"
+        ],
+        "why": "Listed among the cues that may read as a synthesized tone (update 11 part A point 2) and taken out for a free stand-in from the kept sounds: note 012 update 13 (Partner's reading of Brandon's words of December 1, 2026), point 2. The event plays flasher, as before this sound was made, and spinner with it. The kept sound stays in the list and nothing plays it.",
+        "by": "the Builder, 1 December 2026, on Partner's update 13 of note 012",
+        "undo": "one word: add 'pin-frenzy' to soundsBroughtBack in src/audio/cues.ts"
+      }
     },
     {
       "id": "vacuum-roar",
@@ -183,13 +189,19 @@
       "seconds": 0.5,
       "class": "hit",
       "made": true,
-      "events": [
-        "vacuum-lose"
-      ],
+      "events": [],
       "standIn": "scoop-kick",
       "describes": "A vacuum hose swallowing a steel ball: one hollow gulp of air and a dull knock inside",
       "playedBy": "Step 3, the port taking the arrow",
-      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json"
+      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json",
+      "silenced": {
+        "events": [
+          "vacuum-lose"
+        ],
+        "why": "No cue may read as a synthesized tone or a shooter sound: note 012 update 13 (Partner's reading of Brandon's words of December 1, 2026), with update 11 part A point 2. Heard alone, 9 of 9 answers of a listening model said a synthesizer, arcade or video-game tone is heard (STATED by the listening model, 2 December 2026); the stand-in scoop-kick got 0 of 9 and digital silence 1 of 3 on the same question. The event plays scoop-kick, as before this sound was made. The kept sound stays in the list and nothing plays it.",
+        "by": "the Builder, 1 December 2026, on Partner's update 13 of note 012 and nine answers of the listening model",
+        "undo": "one word: add 'vacuum-gulp' to soundsBroughtBack in src/audio/cues.ts"
+      }
     },
     {
       "id": "vacuum-slip",
@@ -222,26 +234,38 @@
       "seconds": 0.8,
       "class": "mechanism",
       "made": true,
-      "events": [
-        "cannon-tell"
-      ],
+      "events": [],
       "standIn": null,
       "describes": "A heavy cannon winding up before it fires: a low motor whine rising with a ratchet clicking faster",
       "playedBy": "Step 4, the boss's cannon winding up",
-      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json"
+      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json",
+      "silenced": {
+        "events": [
+          "cannon-tell"
+        ],
+        "why": "No cue may read as a synthesized tone or a shooter sound: note 012 update 13 (Partner's reading of Brandon's words of December 1, 2026), with update 11 part A point 2. Heard alone, 9 of 9 answers of a listening model said a synthesizer, arcade or video-game tone is heard (STATED by the listening model, 2 December 2026); digital silence got 1 of 3 on the same question. Nothing stands in: crank-turn got 4 of 9. The event plays nothing, as before this sound was made. The kept sound stays in the list and nothing plays it.",
+        "by": "the Builder, 1 December 2026, on Partner's update 13 of note 012 and nine answers of the listening model",
+        "undo": "one word: add 'cannon-tell' to soundsBroughtBack in src/audio/cues.ts"
+      }
     },
     {
       "id": "boss-heal",
       "seconds": 0.6,
       "class": "mechanism",
       "made": true,
-      "events": [
-        "boss-heal"
-      ],
-      "standIn": "power-on",
+      "events": [],
+      "standIn": "unfold",
       "describes": "A large machine mending itself: a warm low hum rising quickly with a soft bright shimmer at its top",
       "playedBy": "Step 4, the boss mending",
-      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json"
+      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json",
+      "silenced": {
+        "events": [
+          "boss-heal"
+        ],
+        "why": "Listed among the cues that may read as a synthesized tone (update 11 part A point 2) and taken out for a free stand-in from the kept sounds: note 012 update 13 (Partner's reading of Brandon's words of December 1, 2026), point 2. The event plays unfold; its stand-in before was power-on. The kept sound stays in the list and nothing plays it.",
+        "by": "the Builder, 1 December 2026, on Partner's update 13 of note 012",
+        "undo": "one word: add 'boss-heal' to soundsBroughtBack in src/audio/cues.ts"
+      }
     },
     {
       "id": "shield-glance",
@@ -300,13 +324,19 @@
       "seconds": 0.8,
       "class": "mechanism",
       "made": true,
-      "events": [
-        "power-up"
-      ],
+      "events": [],
       "standIn": null,
       "describes": "An aura of power flaring up around a fighter: a rush of air and flame that swells and rises fast and ends in a bright ringing shimmer",
       "playedBy": "Step 4, the arrow's gold power-up on the words One more round, before the turret rises",
-      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json"
+      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json",
+      "silenced": {
+        "events": [
+          "power-up"
+        ],
+        "why": "Listed among the cues that may read as a synthesized tone (update 11 part A point 2) and taken out with nothing in its place: note 012 update 13 (Partner's reading of Brandon's words of December 1, 2026), point 2. The kept sound stays in the list and nothing plays it; the event plays nothing.",
+        "by": "the Builder, 1 December 2026, on Partner's update 13 of note 012",
+        "undo": "one word: add 'power-up' to soundsBroughtBack in src/audio/cues.ts"
+      }
     },
     {
       "id": "boss-fall",
@@ -552,9 +582,7 @@
       "seconds": 3,
       "class": "mechanism",
       "made": false,
-      "events": [
-        "finish-gather"
-      ],
+      "events": [],
       "lands": {
         "on": "finish-fire",
         "from": "finish-arms",
@@ -563,7 +591,15 @@
       "standIn": null,
       "describes": "The one swell of the finish: the charge gathering, rising without a break to its top",
       "playedBy": "Step 4, once in a finish: the end of its body, its kept length less its tail, falls on the fire. In the film it starts no sooner than the arms; on the live site it starts with the hold, or with the page's own press",
-      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json; made one swell in place of four charges by the Builder's word of 28 November"
+      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json; made one swell in place of four charges by the Builder's word of 28 November",
+      "silenced": {
+        "events": [
+          "finish-gather"
+        ],
+        "why": "Listed among the cues that may read as a synthesized tone (update 11 part A point 2) and taken out with nothing in its place: note 012 update 13 (Partner's reading of Brandon's words of December 1, 2026), point 2. The kept sound stays in the list; it is laid at no event and lands on nothing, in the film and on the site.",
+        "by": "the Builder, 1 December 2026, on Partner's update 13 of note 012",
+        "undo": "one word: add 'finish-charge' to soundsBroughtBack in src/audio/cues.ts"
+      }
     },
     {
       "id": "boss-gone",
@@ -589,13 +625,19 @@
       "seconds": 1,
       "class": "tick",
       "made": false,
-      "events": [
-        "finish-walk"
-      ],
+      "events": [],
       "standIn": null,
       "describes": "The walk to the button",
       "playedBy": "Step 4, the walk to the button",
-      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json"
+      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json",
+      "silenced": {
+        "events": [
+          "finish-walk"
+        ],
+        "why": "A sound of the arrow walking. The arrow's movement is silent everywhere, film and site: note 012 update 13 (Partner's reading of Brandon's words of December 1, 2026), point 1, with update 11 part A point 1. The kept sound stays in the list and nothing plays it; the event plays nothing.",
+        "by": "the Builder, 1 December 2026, on Partner's update 13 of note 012",
+        "undo": "one word: add 'finish-walk' to soundsBroughtBack in src/audio/cues.ts"
+      }
     },
     {
       "id": "button-down",
@@ -615,13 +657,19 @@
       "seconds": 0.5,
       "class": "tick",
       "made": false,
-      "events": [
-        "finish-kneel"
-      ],
+      "events": [],
       "standIn": null,
       "describes": "The kneel",
       "playedBy": "Step 4, the kneel",
-      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json"
+      "orderedBy": "Brandon's change note 002, by the list pipeline/change002/shell-sounds-to-make.json",
+      "silenced": {
+        "events": [
+          "finish-kneel"
+        ],
+        "why": "The arrow coming to rest on one knee, read as a sound of the arrow stopping. Out for Thursday's film and on the site: note 012 update 13 (Partner's reading of Brandon's words of December 1, 2026), point 1. The row and its kept sound stay so that one word brings it back; the event plays nothing.",
+        "by": "the Builder, 1 December 2026, on Partner's update 13 of note 012",
+        "undo": "one word: add 'finish-kneel' to soundsBroughtBack in src/audio/cues.ts"
+      }
     },
     {
       "id": "finish-fist",
