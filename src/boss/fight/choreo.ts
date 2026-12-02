@@ -7,7 +7,7 @@ import { config } from '../../config'
 import { OUTLINE_BOX } from '../../cursor/contract'
 import { BLOWS } from '../../cursor/film/blows'
 import { LAST } from '../tune'
-import { CUES, SCORE, beatAt, breathAt, cueFrames, fightFrames, scoreStamp } from './score'
+import { CUES, SCORE, beatAt, breathAt, cueFrames, fightClock, fightFrames, scoreStamp } from './score'
 import { SEATS } from './seats'
 
 type V2 = [number, number]
@@ -854,7 +854,7 @@ function soles(): [Sole, Sole][] {
   return (SOLES = out)
 }
 // How far each foot is lifted at a film frame, px: for the pose, for the tests and for whoever asks what the floor did to him.
-export function fightLiftAt(film: number): [number, number] {
+export function fightLiftIn(film: number): [number, number] {
   if (!LAID) return [0, 0]
   const f = Math.floor(film) - FIGHT.from, all = soles()
   if (!(f >= 0) || f >= all.length) return [0, 0]
@@ -874,7 +874,7 @@ export function fightLiftAt(film: number): [number, number] {
 function poseOnly(film: number): StandPose | null {
   const p = drawnAt(film)
   if (!p) return null
-  const [a, b] = fightLiftAt(film)
+  const [a, b] = fightLiftIn(film)
   if (a === 0 && b === 0) return p
   // One unit of a foot's height in the figure's own plane is this many px up.
   const m = (a + b) / 2, k = page(p, 0, 1)[2] - page(p, 0, 0)[2]
@@ -882,13 +882,13 @@ function poseOnly(film: number): StandPose | null {
 }
 
 // What the figure looks like at a film frame of round two; null outside it.
-export function fightPoseAt(film: number): StandPose | null {
+export function fightPoseIn(film: number): StandPose | null {
   const p = poseOnly(film)
   return p ? { ...p, flame: flameAt(film) } : null
 }
 
 // The figure's middle: page px and the px above the floor. For the lens and for the boss's helm and guns.
-export function fightPlaceAt(film: number): [number, number, number] | null {
+export function fightPlaceIn(film: number): [number, number, number] | null {
   const p = poseOnly(film)
   if (!p) return null
   const c = toPage({ ...p, rise: 1, tip: Math.PI / 2 - 0.698 }, p.hip[0], p.hip[1] + 12, 0)
@@ -1035,7 +1035,7 @@ const BALL = { tail: 0.42, stays: 2 } as const
 // ghosts: none, anywhere (the Builder's ruling of December 1: speed is carried by the open shutter, the pose and the boss's answer); the list stays for whoever reads it.
 // blasts: a short fat ball from `from` (its tail) to `to` (its head); `hit` on the frames its head is on the boss.
 // hits: a flash at each contact, `age` frames old.
-export function fightFxAt(film: number): FightFx {
+export function fightFxIn(film: number): FightFx {
   const now = poseOnly(film)
   if (!now) return { ghosts: [], blasts: [], hits: [], sparks: [] }
   const ghosts: FightFx['ghosts'] = []
@@ -1091,3 +1091,11 @@ export function fightFxAt(film: number): FightFx {
 export const fightKeys = (): readonly { f: number }[] => all()
 
 LAID = true
+
+// Two counts of frames. `...In` take the fight's OWN frame (8868 at bar 42 beat 1, on by the bars of the track to FIGHT.until): every number in this folder, in the
+// cue sheet, in BLOWS and in the events is in that count. `...At` take the frame as the film FILE has it and put it through the fight's clock (score.ts, set by
+// whoever wires the fight's length into the file); with no clock set the two counts are one, and the two families give the same.
+export const fightPoseAt = (film: number): StandPose | null => fightPoseIn(fightClock(film))
+export const fightPlaceAt = (film: number): [number, number, number] | null => fightPlaceIn(fightClock(film))
+export const fightLiftAt = (film: number): [number, number] => fightLiftIn(fightClock(film))
+export const fightFxAt = (film: number): FightFx => fightFxIn(fightClock(film))

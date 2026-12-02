@@ -4,8 +4,8 @@
 //   for (const e of fightEventsIn(was, now)) io.emit(e.name, e.x, e.y, false)        (was, now: the film frame of the step before and of this step)
 // The limb and the strength are in the name, since an event carries a name and a place and nothing else.
 import { BLOWS } from '../../cursor/film/blows'
-import { BLASTS, FIGHT, fightContacts, fightPlaceAt } from './choreo'
-import { CUES, SCORE, breathAt, cueFrames, scoreStamp } from './score'
+import { BLASTS, FIGHT, fightContacts, fightPlaceIn } from './choreo'
+import { CUES, SCORE, breathAt, cueFrames, fightClock, scoreStamp } from './score'
 
 export type FightEventName =
   | 'fight-fist-light' | 'fight-fist-heavy' | 'fight-foot-light' | 'fight-foot-heavy'
@@ -19,7 +19,7 @@ export const HEAVY = 0.6
 // the place where he is on that frame, and carries the strike's name from the sheet. Counted when asked, not when the file is read.
 export interface Strike { frame: number; x: number; y: number; what: string }
 const strikes = (taken: (t: string) => boolean): Strike[] =>
-  CUES.filter((c) => c.strike && c.taken && taken(c.taken)).map((c) => { const f = SCORE.base + cueFrames(c), p = fightPlaceAt(f)!; return { frame: f, x: Math.round(p[0]), y: Math.round(p[1]), what: c.strike! } })
+  CUES.filter((c) => c.strike && c.taken && taken(c.taken)).map((c) => { const f = SCORE.base + cueFrames(c), p = fightPlaceIn(f)!; return { frame: f, x: Math.round(p[0]), y: Math.round(p[1]), what: c.strike! } })
 export const fightEscapes = (): Strike[] => strikes((t) => t === 'DODGE')
 // A strike he blocks lands on him too: it is a blow he takes, on his arms.
 export const fightStruck = (): Strike[] => strikes((t) => t !== 'DODGE')
@@ -35,20 +35,22 @@ export function fightEvents(): readonly FightEvent[] {
     const limb = b.kind === 'kick' ? 'foot' : 'fist'
     out.push({ frame: b.frame, name: `fight-${limb}-${b.force >= HEAVY ? 'heavy' : 'light'}`, x: b.x, y: b.y, limb, force: b.force })
   }
-  for (const b of BLASTS) { const p = fightPlaceAt(b.leave)!; out.push({ frame: b.leave, name: 'fight-blast-fire', x: Math.round(p[0]), y: Math.round(p[1]), what: b.both ? 'both' : 'one' }) }
+  for (const b of BLASTS) { const p = fightPlaceIn(b.leave)!; out.push({ frame: b.leave, name: 'fight-blast-fire', x: Math.round(p[0]), y: Math.round(p[1]), what: b.both ? 'both' : 'one' }) }
   for (const c of fightContacts()) if (c.kind === 'parry') out.push({ frame: c.frame, name: 'fight-parry', x: Math.round(c.x), y: Math.round(c.y) })
   for (const e of fightEscapes()) out.push({ frame: e.frame, name: 'fight-escape', x: e.x, y: e.y, what: e.what })
   for (const s of fightStruck()) out.push({ frame: s.frame, name: 'fight-struck', x: s.x, y: s.y, what: s.what })
   // The Breath: the end of bar 69, where the band stops and he stands and breathes. It stays on the end of bar 69 however many silent beats the Breath is given (score.ts).
-  { const f = SCORE.base + breathAt(), p = fightPlaceAt(f)!; out.push({ frame: f, name: 'fight-breath', x: Math.round(p[0]), y: Math.round(p[1]) }) }
+  { const f = SCORE.base + breathAt(), p = fightPlaceIn(f)!; out.push({ frame: f, name: 'fight-breath', x: Math.round(p[0]), y: Math.round(p[1]) }) }
   // In the order of the film; on one frame, in the order above.
   made = out.map((e, n) => ({ e, n })).sort((a, b) => a.e.frame - b.e.frame || a.n - b.n).map((r) => r.e)
   return made
 }
 
-// The events whose frame is after `after` and not after `upTo` (film frames). Asked once for each step of the page with the frame of the step before,
-// every event is given once. Nothing outside round two; nothing when the film goes backwards.
-export function fightEventsIn(after: number, upTo: number): FightEvent[] {
+// The events between two steps of the page: `was` and `now` are the frame of the step before and of this step as the film FILE has them; they go through the
+// fight's clock (score.ts), and every event whose own frame is after the one and not after the other is given, once. An event's `frame` stays in the fight's own
+// count. Nothing outside round two; nothing when the film goes backwards.
+export function fightEventsIn(was: number, now: number): FightEvent[] {
+  const after = fightClock(was), upTo = fightClock(now)
   if (!(upTo > after) || upTo < FIGHT.from || after >= FIGHT.until) return []
   return fightEvents().filter((e) => e.frame > after && e.frame <= upTo)
 }

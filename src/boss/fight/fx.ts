@@ -2,7 +2,7 @@
 // Frame of `object`: the ground's own, as the finish's. x = page x - 960, y = 540 - page y, z = px above the page.
 // Every piece is a flat card turned to the lens, so that it reads from any lens. Film only: hidden when no film frame is drawn or the frame is outside round two.
 import * as THREE from 'three'
-import { FIGHT, fightFxAt } from './choreo'
+import { fightFxAt } from './choreo'
 
 const FX = {
   balls: 4,
@@ -132,7 +132,8 @@ export function makeFightFx(): FightFx {
     object,
     pose(frame: number | null): void {
       for (const m of all) m.visible = false
-      if (frame === null || !(frame >= FIGHT.from) || frame >= FIGHT.until) { object.visible = false; return }
+      if (frame === null) { object.visible = false; return }
+      // `frame` is the film file's; outside round two the lists are empty.
       const fx = fightFxAt(frame)
       object.visible = fx.blasts.length + fx.hits.length + fx.sparks.length > 0
       fx.sparks.filter((k) => !k.dust).slice(-FX.sparks).forEach((k, n) => set(sparks[n]!, k.x, k.y, k.z, k.r * 2, FX.spark * k.a))
