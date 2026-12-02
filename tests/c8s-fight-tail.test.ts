@@ -27,18 +27,18 @@ describe('the ten beats after the join: the stance, the breath in, the hold, the
     // The knees give after the landing and come back.
     expect(fightPoseAt(Z.stance + 5)!.hip[1]).toBeLessThan(on.hip[1] - 2)
     expect(fightPoseAt(Z.stance + 18)!.hip[1]).toBeGreaterThan(on.hip[1])
-    // No dust before he lands; on the landing and for 25 frames after, puffs on both sides of each shoe; then none. Dust only.
+    // No dust before he lands; on the landing and for 29 frames after, puffs on both sides of each shoe; then none. Dust only.
     expect(fightFxAt(Z.stance - 1).sparks).toEqual([])
-    for (const f of [Z.stance, Z.stance + 6, Z.stance + 25]) {
+    for (const f of [Z.stance, Z.stance + 6, Z.stance + 29]) {
       const fx = fightFxAt(f)
-      expect(fx.sparks.length, `frame ${f}`).toBe(8)
+      expect(fx.sparks.length, `frame ${f}`).toBe(10)
       expect(fx.sparks.every((s) => s.dust === true), `frame ${f}`).toBe(true)
     }
     const spread = fightFxAt(Z.stance + 12).sparks.map((s) => s.x - MARK.x)
     expect(spread.filter((x) => x < -60).length).toBeGreaterThanOrEqual(1)
     expect(spread.filter((x) => x > 60).length).toBeGreaterThanOrEqual(1)
     expect(Math.max(...fightFxAt(Z.stance + 20).sparks.map((s) => s.r))).toBeGreaterThan(Math.max(...fightFxAt(Z.stance + 2).sparks.map((s) => s.r)))
-    expect(fightFxAt(Z.stance + 26).sparks).toEqual([])
+    expect(fightFxAt(Z.stance + 30).sparks).toEqual([])
   })
 
   it('80.1: the breath in begins on the beat and fills by 80.3: the chest out, the head back, the hands open', () => {

@@ -1118,14 +1118,15 @@ export interface FightFx {
   hits: { x: number; y: number; z: number; r: number; age: number; life: number; limb?: true; big?: true; out?: [number, number]; at?: [number, number, number]; front?: true; back?: number; along?: [number, number, number] }[]
   // Sparks thrown by his shoes while they plough the floor: each lies where it was shed (page px, px above the floor), `r` px in radius, `a` from 1 (new) to 0.
   // `dust`: a grey puff, not a spark: dark on the white floor, where a spark is not seen.
-  sparks: { x: number; y: number; z: number; r: number; a: number; dust?: true }[]
+  sparks: { x: number; y: number; z: number; r: number; a: number; dust?: true; pale?: true }[]
 }
 
 // A skid's sparks: one from each shoe on every frame of the skid; each lives `life` frames, lies where the shoe was when it was shed, climbs `rise` px (never
 // above his ankle: no bright thing above ankle height between the lens and him) and drifts `drift` px the way he slides. `r`: px, new and old.
 // On the same frames each shoe leaves a puff of dust, which swells from `puff[0]` to `puff[1]` px as it thins (`thick`: how dense a new one is).
 const SPARK = { life: 16, rise: 11, drift: 10, r: [6, 2], side: 6, along: 7, puff: [14, 40], thick: 0.85, dust: 28 } as const
-const STOMP = { life: 26, puffs: 4, throw: 30, puff: [10, 34] } as const
+// A stomp's dust is PALE (`pale`, see fx.ts): he stamps on scorched ground that glows, where the skid's dark puff was a smudge nobody read (seen on sheets Z-H 1 and 2).
+const STOMP = { life: 30, puffs: 5, throw: 62, puff: [13, 42] } as const
 // The pickup: the beat of the first spark between his palms, and its size in px at the pickup and at ARMS.
 const PICKUP = { at: '81.2', r: [2.5, 6] } as const
 // A number from 0 to 1 that is always the same for the same two whole numbers.
@@ -1236,7 +1237,7 @@ export function fightFxIn(film: number): FightFx {
       const v = page(p, p.feet[n][0], p.feet[n][1], 0)
       for (let i = 0; i < STOMP.puffs; i++) {
         const d = dice(g + i, n), e = dice(g + i + 0.5, n), way = i % 2 ? 1 : -1
-        sparks.push({ x: v[0] + way * (6 + STOMP.throw * (0.4 + 0.6 * d)) * out, y: v[1] + (e - 0.5) * 2 * SPARK.side, z: v[2] + 3 + (SPARK.rise - 3) * old * d, r: STOMP.puff[0] + (STOMP.puff[1] - STOMP.puff[0]) * out * (0.6 + 0.4 * e), a: SPARK.thick * (1 - old) * (0.6 + 0.4 * d), dust: true })
+        sparks.push({ x: v[0] + way * (6 + STOMP.throw * (0.4 + 0.6 * d)) * out, y: v[1] + (e - 0.5) * 2 * SPARK.side, z: v[2] + 3 + (SPARK.rise - 3) * old * d, r: STOMP.puff[0] + (STOMP.puff[1] - STOMP.puff[0]) * out * (0.6 + 0.4 * e), a: SPARK.thick * (1 - old) * (0.6 + 0.4 * d), dust: true, pale: true })
       }
     }
   }
