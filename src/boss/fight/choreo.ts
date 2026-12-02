@@ -396,16 +396,20 @@ function make(): Key[] {
   // drift): 22 px west and 9 up in the one frame of the throw, then 6, 4 and under 3 px a frame west while he climbs 9, 8 and 6.
   // He turns over at ONE even speed from the throw to the knee's wind-up (about 12 degrees a frame): a turn that snaps is drawn double by the film's shutter
   // (seen on the strip of 9033 to 9047: 51 degrees in the one frame after 9044).
+  // The arm comes back over the throw, the elbow leading and the fist last (the sheet critic on strip 1i: the punch snapped to a guard inside 9042): on 9042
+  // the fist is still out at full reach with the elbow just broken, on 9044 the elbow is three parts bent, and the guard is up on 9046.
   // The throw starts slowly inside its own frame ('in': a quarter of the way at the half frame), so that 9041 is not drawn double (the critic on strip 1h).
-  put(A.shield + 3, 'airR', S1[0] - 22, S1[1], S1[2] + 9, 1, 'in', { ...DRIVEN, lean: -0.6, hands: [[4, 42, 4], [70, 42, 12]], feet: [[-8, 16], [8, 4]], bend: [[-0.9, 0.1], [-0.3, -1]], taut: 0.3 })
-  put(A.shield + 5, 'airR', S1[0] - 34, S1[1], S1[2] + 27, 1, 'line', { hip: [22, 28], lean: -0.2, hands: [[0, 34, 4], [66, 46, 12]], feet: [[-4, 2], [20, -2]], bend: [[-0.6, -0.8], [-0.3, -1]], taut: 0 })
+  put(A.shield + 3, 'airR', S1[0] - 22, S1[1], S1[2] + 9, 1, 'in', { ...DRIVEN, lean: -0.6, hands: [[4, 42, 4], [76, 40, 12]], feet: [[-8, 16], [8, 4]], bend: [[-0.9, 0.1], [-0.08, -0.25]], taut: 0.6 })
+  put(A.shield + 5, 'airR', S1[0] - 34, S1[1], S1[2] + 27, 1, 'line', { hip: [22, 28], lean: -0.2, hands: [[0, 34, 4], [62, 44, 12]], feet: [[-4, 2], [20, -2]], bend: [[-0.6, -0.8], [-0.22, -0.75]], taut: 0.2 })
   put(A.shield + 7, 'airR', S1[0] - 42, S1[1], S1[2] + 43, 1, 'line', { hip: [18, 28], lean: 0.2, hands: [[-14, 44, 4], [56, 54, 12]], feet: [[26, -2], [42, 6]], bend: [[-0.6, -0.8], [-0.3, -1]], taut: 0, strain: 0.4 })
   put(A.shield + 10, 'airR', S1[0] - 50, S1[1], S1[2] + 62, 1, 'line', { hip: [10, 26], lean: 0.8, hands: [[-36, 52, 4], [34, 64, 12]], feet: [[46, 12], [37, 42]], bend: [[-0.3, -1], [-0.3, -1]], taut: 0, strain: 0.3, stretch: 1 })
   put(A.spear, 'tuck', S1[0] - 78, S1[1] + 6, S1[2] + 128, 1, 'line', {}, 0.882)
   put(A.spear + 8, 'kneeWind', S1[0] - 70, S1[1] + 14, S1[2] + 132, 1, 'line', {}, 1); unwind(-1)
   // 44.1: he comes down with a knee into the joint of the planted leg. Where that joint is on the page is said to the boss helper (the call's `at`).
   // MEASURED by the boss helper (December 2, 03:51Z): with the boss at (960, 548), nose west, standing, the south foreleg's knee is at (794, 706), 163 px up.
-  const JOINT: V3 = [794, 706, 163]
+  // Seen from the south the foreleg's own plate stood over his lower body and over the contact (strips 2a and the trial of a south-west lens, 09:07Z): he comes
+  // down 44 px SOUTH of the joint's own line, before the plate as the film's lens sees it, and his knee lands on the joint's wheel as that lens draws it.
+  const JOINT: V3 = [794, 706 + 44, 163]
   const K1 = feetOn(JOINT, reach('knee', 1, 'kick', 'knee'))
   put(A.knee - 5, 'kneeWind', K1[0] - 26, K1[1], K1[2] + 30, 1, 'in')
   force = 0.7
@@ -1136,7 +1140,7 @@ export interface FightFx {
   hits: { x: number; y: number; z: number; r: number; age: number; life: number; limb?: true; big?: true; out?: [number, number]; at?: [number, number, number]; front?: true; back?: number; along?: [number, number, number] }[]
   // Sparks thrown by his shoes while they plough the floor: each lies where it was shed (page px, px above the floor), `r` px in radius, `a` from 1 (new) to 0.
   // `dust`: a grey puff, not a spark: dark on the white floor, where a spark is not seen.
-  sparks: { x: number; y: number; z: number; r: number; a: number; dust?: true; pale?: true; line?: [number, number, number]; front?: true }[]
+  sparks: { x: number; y: number; z: number; r: number; a: number; dust?: true; pale?: true; line?: [number, number, number]; near?: number; splat?: [number, number, number]; heat?: number }[]
 }
 
 // A skid's sparks: one from each shoe on every frame of the skid; each lives `life` frames, lies where the shoe was when it was shed, climbs `rise` px (never
@@ -1175,7 +1179,11 @@ export function fightSkids(): { from: number; to: number; shoes: [[V2, V2], [V2,
 // from the wrist, px along the blow and px up (MEASURED on trials 1i and 1j at the side lens: the glove's front edge is 25 px past the wrist and its middle 6 px
 // above it; the fist goes on with the plate over the held frames): the core on the knuckles, the streaks born on the struck face `off` px above or below
 // them. A streak is drawn longer than `long` by its own flight inside the open shutter: 8 to 16 px a frame and 3 to 7 long is 10 to 21 px at 960 at the side lens.
-const HIT = { long: 8, fist: 9, shoe: 11, blast: 24, blastMore: 70, wide: 70, wideMore: 60, behind: 12, lead: 9, hammer: 6, toe: 5, heel: 8, under: 9, knuckles: [25, 6], spray: { n: 8, speed: [8, 16], life: 2, long: [3, 7], wide: 1.5, past: 1, off: 19, back: [0.1, 0.3], side: 0.45, fall: 1.2 }, core: { r: [9, 8, 7], past: 1, a: 3 } } as const
+// The sheet critic on strip 1i (09:11Z): streaks are born on the first `births` held frames only, so that none of them is left when he has gone (a sheaf of
+// dashes hung at the plate on 9042); the lower ones fly toward the south, where the film's lens is, and are told `near` px nearer the lens (they come out from
+// under the foot of the thing struck). The core is a splat flat against the thing struck (fx.ts), 9 px on the contact, half on the next frame, a third on the
+// last, standing where it is: the fist hides what it covers.
+const HIT = { long: 8, fist: 9, shoe: 11, blast: 24, blastMore: 70, wide: 70, wideMore: 60, behind: 12, lead: 9, hammer: 6, toe: 5, heel: 8, under: 9, knuckles: [25, 6], spray: { n: 8, births: 2, speed: [8, 16], life: 2, long: [3, 7], wide: 1.5, past: 1, off: 19, back: [0.1, 0.3], side: 0.45, fall: 1.2, near: 40 }, core: { r: [9, 4.5, 3], past: 1, a: 3 } } as const
 // Two blows of the flurry are told with a wide flash, ONE frame each: the kick of 9180 and the double fist of 9190, the biggest blow (the Builder's rule of
 // December 1 after the sheet critic's rulings on sheets C24a, C24d and C28, and his ruling on sheet C36b: the wide flash of 9173 moves to 9190, set on the
 // boss at the place of contact and behind the gloves, never over them; on every other blow a small star at the knuckles, the glove whole and black on or
@@ -1245,7 +1253,8 @@ export function fightFxIn(film: number): FightFx {
   // or down within 50 degrees of the upright, a little along the blow and never against it, falling as it goes. They start past the knuckles, on the thing struck.
   for (const b of BLOWS) {
     const held = holds.get(b.frame) ?? 1, S = HIT.spray, age = film - b.frame
-    if (b.kind === 'blast' || !told(b) || held < 2 || age < 0 || age >= held + S.life - 1) continue
+    const births = Math.min(held, S.births)
+    if (b.kind === 'blast' || !told(b) || held < 2 || age < 0 || age >= Math.max(held, births + S.life - 1)) continue
     const wrist = landed(b)
     if (!wrist) continue
     // A shoe or a knee lands on the contact's own row and goes along the page (the trial top view of 9097: counted from the shoe, the knee's core stood off the joint).
@@ -1258,17 +1267,18 @@ export function fightFxIn(film: number): FightFx {
       return [w[0] + (d[0] / far) * n, w[1] + (d[1] / far) * n, w[2] + carry + (d[2] / far) * n + HIT.knuckles[1]]
     }
     const core = HIT.core, big = b.force >= 0.6 && age < Math.min(held, core.r.length)
-    if (big) { const c = past(Math.floor(age), core.past); sparks.push({ x: c[0], y: c[1], z: c[2], r: core.r[Math.floor(age)]!, a: core.a, front: true }) }
-    for (let i = 0; i < S.n * held; i++) {
+    if (big) { const c = past(Math.floor(age), core.past); sparks.push({ x: c[0], y: c[1], z: c[2], r: core.r[Math.floor(age)]!, a: core.a, splat: [d[0] / far, d[1] / far, d[2] / far], heat: Math.floor(age) }) }
+    for (let i = 0; i < S.n * births; i++) {
       const born = Math.floor(i / S.n), a = age - born
       if (a < 0 || a >= S.life) continue
       const o = past(born, S.past)
       const up = i % 2 ? 1 : -1, tilt = (dice(b.frame + i, 3) - 0.5) * 1.4, v = S.speed[0] + (S.speed[1] - S.speed[0]) * dice(b.frame + i, 5)
-      const back = S.back[0] + (S.back[1] - S.back[0]) * dice(b.frame + i, 9), side = (dice(b.frame + i, 13) - 0.5) * 2 * S.side
+      const south = Math.sign(d[0]) || 1
+      const back = S.back[0] + (S.back[1] - S.back[0]) * dice(b.frame + i, 9), side = up < 0 ? south * (0.6 + 0.8 * dice(b.frame + i, 13)) * S.side : (dice(b.frame + i, 13) - 0.5) * 2 * S.side
       // The way it flies (page px a frame): away from the thing struck along the blow, to either side across it, and up or down the struck face.
       const way: V3 = [-(d[0] / far) * back * v - (d[1] / far) * side * v, -(d[1] / far) * back * v + (d[0] / far) * side * v, up * Math.cos(tilt) * v]
       const go = a + 0.35
-      sparks.push({ x: o[0] + way[0] * go, y: o[1] + way[1] * go, z: Math.max(2, o[2] + up * S.off + way[2] * go - S.fall * a * a), r: S.wide, a: 1 - a / (S.life + 1), line: ((w: V3): V3 => { const n = (S.long[0] + (S.long[1] - S.long[0]) * dice(b.frame + i, 17)) / (Math.hypot(w[0], w[1], w[2]) || 1); return [w[0] * n, w[1] * n, w[2] * n] })([way[0], way[1], way[2] - 2 * S.fall * a]) })
+      sparks.push({ x: o[0] + way[0] * go, y: o[1] + way[1] * go, z: Math.max(2, o[2] + up * S.off + way[2] * go - S.fall * a * a), r: S.wide, a: 1 - a / (S.life + 1), ...(up < 0 ? { near: S.near } : {}), line: ((w: V3): V3 => { const n = (S.long[0] + (S.long[1] - S.long[0]) * dice(b.frame + i, 17)) / (Math.hypot(w[0], w[1], w[2]) || 1); return [w[0] * n, w[1] * n, w[2] * n] })([way[0], way[1], way[2] - 2 * S.fall * a]) })
     }
   }
   // A thing struck aside and a strike of the boss's that he blocks: a small star on the limb that takes it, on that frame.
