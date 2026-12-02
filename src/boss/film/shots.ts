@@ -6,7 +6,7 @@ import { arrowAt, fightAt } from './path'
 type V3 = [number, number, number]
 export type Subject = 'arrow' | 'boss' | 'mid' | 'arena'
 // `drop` sets the picture down by that share of its height (UNDER_BAR when it is not given). `az` is where the eye stands from the subject in degrees (-90 south, the bottom of the page); with `rel` it is counted from the line of the two fighters, so that 0 is behind the subject and 180 is before it. `tall` is the height seen at the subject, plus `span` times the distance between the two.
-export interface Lens { on: Subject; lift?: number; az: number; rel?: boolean; free?: boolean; el: number; tall: number; span?: number; fov: number; drop?: number; open?: number; roll?: number; kick?: readonly [number, number]; at?: readonly [number, number]; out?: readonly string[] }
+export interface Lens { on: Subject; lift?: number; az: number; rel?: boolean; free?: boolean; el: number; tall: number; span?: number; fov: number; drop?: number; open?: number; roll?: number; kick?: readonly [number, number]; ease?: readonly [number, number]; at?: readonly [number, number]; out?: readonly string[] }
 // A row with no lens is the page seen straight down. `todo` names what the row waits for.
 export interface Row { name: string; from: number; until: number; a: Lens | null; b?: Lens; todo?: string }
 
@@ -44,7 +44,7 @@ export const ROWS: readonly Row[] = [
   row('hit1', CUE.HIT1, CUE.SLAM - 10, { on: 'arrow', at: [350, 535], lift: 40, az: -178, el: 6, tall: 246, fov: 46, drop: 0.1, open: 0.08, out: ['pillar.0', 'pillar.3'] }, undefined, 'the arrow thrown through the left pane: the acting helper'),
   row('slam-rear', CUE.SLAM - 10, SLAMMED - 10, { on: 'boss', lift: 80, az: -168, el: -10, tall: 330, fov: 50, drop: 0.04 }),
   row('slam-button', SLAMMED - 10, SLAMMED - 4, { on: 'boss', lift: 130, az: 180, rel: true, el: 30, tall: 400, fov: 36, drop: 0.08 }, undefined, 'the button on the hull is seen: the boss helper'),
-  row('slam-ring', SLAMMED - 4, SLAMMED + 23, { on: 'arrow', at: [416, 562], lift: 2, az: 174, free: true, el: 6, tall: 323, fov: 44, drop: 0, open: 0.06, kick: [3, SLAMMED] }),
+  row('slam-ring', SLAMMED - 4, SLAMMED + 23, { on: 'boss', at: [418, 557], lift: 56, az: 174.7, free: true, el: -1.75, tall: 236, fov: 32.9, drop: 0, open: 0.06, kick: [3, SLAMMED], ease: [SLAMMED - 1, SLAMMED + 12] }, { on: 'arrow', at: [416, 562], lift: 2, az: 174, free: true, el: 6, tall: 323, fov: 44, drop: 0, open: 0.06 }),
   row('hit2', SLAMMED + 23, CUE.CRAWL, { on: 'arrow', lift: 10, az: -60, el: 55, tall: 260, fov: 38, drop: 0 }, { on: 'arrow', lift: 10, az: -60, el: 55, tall: 230, fov: 38, drop: 0 }),
   row('lies', CUE.CRAWL, 8357, { on: 'arrow', lift: 30, az: -150, el: 8, tall: 300, fov: 55, drop: 0.05 }, { on: 'arrow', lift: 30, az: -150, el: 8, tall: 270, fov: 55, drop: 0.05 }),
   row('lies-near', 8357, CUE.HOLD, { on: 'arrow', lift: 14, az: -25, el: 16, tall: 170, fov: 45, drop: 0.05 }, { on: 'arrow', lift: 14, az: -25, el: 16, tall: 150, fov: 45, drop: 0.05 }),
@@ -89,6 +89,7 @@ export const ROWS: readonly Row[] = [
   row('leap-south', CUE.DOWN + 12, CUE.ARMS, { on: 'arrow', at: [620, 600], lift: 100, az: -78, el: 12, tall: 520, fov: 60, drop: 0 })
 ]
 
+// `ease`: the two film frames between which the row goes from its first lens to its second, slow at both ends; it holds the first before and the second after.
 // The lens kicked by a blow: `kick` is [px of the 1080 frame, the frame of the blow]; the whole picture jumps by that on the frame after the blow and by less, the other way, on the three after it.
 const KICK = [1, -0.7, 0.4, -0.2] as const
 const kicked = (s: Shot, l: Lens, frame: number, tall: number): Shot => {
@@ -140,7 +141,9 @@ export function sceneShot(frame: number, at: number, pointer: V3, boss: V3): Sho
   const a = rigOf(r.a, arrow, boss)
   const drop = r.a.drop ?? UNDER_BAR
   if (!r.b) return kicked(leant(rigShot(a, [0, a.tall * drop]), r.a.roll ?? 0), r.a, frame, a.tall)
-  const k = Math.min(1, Math.max(0, (at - r.from) / (r.until - r.from)))
+  const [from, until] = r.a.ease ?? [r.from, r.until]
+  const t = Math.min(1, Math.max(0, (at - from) / (until - from)))
+  const k = r.a.ease ? t * t * (3 - 2 * t) : t
   const m = mixRig(a, rigOf(r.b, arrow, boss), k)
   const open = r.a.open === undefined && r.b.open === undefined ? {} : { open: (r.a.open ?? 1) + ((r.b.open ?? 1) - (r.a.open ?? 1)) * k }
   return kicked(leant(rigShot({ ...m, sharp: a.sharp, ...open }, [0, m.tall * drop]), (r.a.roll ?? 0) + ((r.b.roll ?? 0) - (r.a.roll ?? 0)) * k), r.a, frame, m.tall)
