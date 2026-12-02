@@ -6,6 +6,7 @@ import { FIGHT_LONG, FIGHT_UNIT, fightFilm, fileFilm, playedFrameNow, setPlayedF
 import { contentProblems, copy, narration, type LayoutNode } from './copy'
 import { eventCues } from './audio/cues'
 import { setFilmFrame } from './boss/film/cues'
+import { arrowOneSample } from './film-sharp'
 import { roomLightApply } from './arena/roomlight'
 import { assetSet, type AssetSet } from './core/assets'
 import { pageReady, showPage, stageLoading } from './core/load'
@@ -430,13 +431,16 @@ export class App {
     setFilmFrame(frameIndex)
     setPlayedFrame(played, ownFrame(played))
     this.gate(unit, true)
+    const sharp = arrowOneSample(frameIndex)
+    let own: Pick<Frame, 'cursor' | 'cursors'> | null = null
     const pose = (s: number) => {
       if (FIGHT_LONG) this.setSource(played + s * open * config.film.fps)
       else setFilmFrame(frameIndex + s * open * config.film.fps)
       setPlayedFrame(played + s * open * config.film.fps, ownFrame(played + s * open * config.film.fps))
       roomLightApply()
       const f = this.filmFrame(unit, FIGHT_LONG ? this.filmMomentAt((played + s * open * config.film.fps) / config.film.fps).time : time + s * open)
-      this.put(f.frame, f.page, f.pose)
+      if (sharp && !own) own = { cursor: f.frame.cursor, cursors: f.frame.cursors }
+      this.put(own ? { ...f.frame, ...own } : f.frame, f.page, f.pose)
       this.setCamera(f.pose)
     }
     this.mark(this.film(unit), time)
