@@ -708,10 +708,11 @@ function make(): Key[] {
     put(FF.under + 16, 'crouch', ...way(962), 0, -1, 'smooth', { lean: -0.5 })
     // Beam 3 (63.2+): he goes over it flat, wheeling in the air without a hand down.
     strides([FF.under + 21, FF.under + 26, FF.under + 31], [way(930), way(895), way(862)], -1)
-    // Over beam 3 (90 px up or lower at x 800): the lowest of him is 105 px up or more for two frames each side of the beat.
+    // Over beam 3 (the boss helper, 05:19Z: line 60 px up at x 800, core to 73, glow to 102; it burns 11311 to 11319): the lowest of him is 112 px up or more on
+    // every frame of the burn.
     put(FF.wheel - 6, 'splat', ...way(835), 84, -1, 'out', { stretch: 1 }, -0.22)
-    put(FF.wheel, 'splat', ...way(800), 172, -1, 'line', { stretch: 1.04 }, -0.5)
-    put(FF.wheel + 6, 'splat', ...way(766), 120, -1, 'line', { stretch: 1 }, -0.8)
+    put(FF.wheel, 'splat', ...way(800), 180, -1, 'line', { stretch: 1.04 }, -0.5)
+    put(FF.wheel + 6, 'splat', ...way(766), 134, -1, 'line', { stretch: 1 }, -0.8)
     put(FF.wheel + 11, 'crouch', ...way(742), 0, -1, 'in', {}, -1); unwind(1)
     // 63.3: he lands running: four steps on the sixteenths, and off the last he leaves the ground with both fists over his head.
     const blades = seat(FF.fists, 140, -20, 200, 'blades')
