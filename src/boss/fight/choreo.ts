@@ -342,8 +342,9 @@ function make(): Key[] {
   put(F('42.4') + 6, 'crouch', START.x - 2, START.y, 0, 1, 'smooth')
   put(A.go - 2, 'crouch', START.x - 8, START.y, 0, 1, 'smooth', { hip: [-7, 12], lean: 0.34, hands: [[-30, 3, 6], [-6, 22, 8]] })
   // 43.1: gone from his mark. He crosses to the shield low and flat, faster all the way, and the straight right lands on the plate (43.3): south of its middle.
-  // 14 px short of the plate's middle: at the middle the glove stood INSIDE the guarding foreleg's plate as the side lens sees it (strip 1c, 9039 to 9041).
-  const shield = seat(A.shield, 163, 60, 116, 'shield')
+  // 22 px short of the plate's middle: at the middle, and 13 px short of it, the glove stood INSIDE the guarding foreleg's plate as the side lens sees it
+  // (strip 1c, 9039 to 9041: an arm running into a black plate); 8 px further back, on 9043, it was seen whole against the plate's west edge.
+  const shield = seat(A.shield, 171, 60, 116, 'shield')
   const S1 = feetOn(shield, reach('airR', 1, 'punch'))
   const on = (k: number): [number, number] => [START.x + (S1[0] - START.x) * k, START.y + (S1[1] - START.y) * k]
   put(A.go + 3, 'fly', ...on(0.05), 30, 1, 'in')

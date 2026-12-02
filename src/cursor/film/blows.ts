@@ -3,7 +3,7 @@ export type BlowKind = 'punch' | 'kick' | 'blast'
 export interface Blow { frame: number; x: number; y: number; z: number; from: [number, number]; kind: BlowKind; force: number; down?: number }
 
 export const BLOWS: readonly Blow[] = [
-  { frame: 9039, x: 791, y: 608, z: 94, from: [1, 0], kind: 'punch', force: 0.6 },
+  { frame: 9039, x: 783, y: 608, z: 93, from: [1, 0], kind: 'punch', force: 0.6 },
   { frame: 9097, x: 794, y: 706, z: 163, from: [1, 0], kind: 'kick', force: 0.7 },
   { frame: 9125, x: 782, y: 572, z: 40, from: [1, 0], kind: 'punch', force: 0.35 },
   { frame: 9132, x: 794, y: 608, z: 34, from: [1, 0], kind: 'punch', force: 0.35 },
