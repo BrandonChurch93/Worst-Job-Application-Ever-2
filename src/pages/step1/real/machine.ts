@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { RealContext } from '../../../real/types'
+import { hash01 } from '../../../core/random'
 import { studio } from '../../../post/studio'
 import { materials } from '../../../shell/materials'
 import { circle, plateProfile, profile, roundedRect, sweep } from '../../../shell/solids'
@@ -42,6 +43,7 @@ function edge(): THREE.MeshPhysicalMaterial {
   return rimMade
 }
 
+const lerp = (a: number, b: number, u: number): number => a + (b - a) * u
 interface Machine {
   lift: THREE.Group
   plate: THREE.Mesh
@@ -51,7 +53,20 @@ interface Machine {
   north: THREE.Group
   south: THREE.Group
   geometries: THREE.BufferGeometry[]
+  ember: THREE.Group
+  dusk: THREE.Mesh
+  fly: THREE.InstancedMesh
 }
+const FLY = 64
+// A TRIAL: as the machine starts a haul, two to four slivers, `long` px long and `thin` wide, jump `high` px at the cutters beside the sheet's print, `from` to `to` of the sheet's half width out, and are gone in `life` seconds.
+const NIP = { least: 2, most: 4, life: 0.085, long: [0.8, 1.7] as [number, number], thin: [0.3, 0.5] as [number, number], high: [3, 8] as [number, number], from: 0.62, to: 0.98, half: 32, out: 4 }
+// A TRIAL: the bite. The machine is knocked `kick` px south and is back within `ring` seconds; `spit` strips of the sheet, `long` px long and `wide` wide, each curled by `curl` radians a third, every second one with a line of print `print` px wide, are born at the cutters within `across` px of the mouth's middle and thrown `high` px into the air, three of seven `north` px up over the sheet and the rest `south` px over the open south roller, turning by up to `turn` radians a second and tipping by `tip`; they are back in the mouth `life` seconds after, less the `lead` they have on the first frame. None leaves the width of the mouth or reaches the cover.
+// A TRIAL: the machine's shake while it has the arrow by the tail and the page has not let it go: `hold` px to and fro on alternate frames, and `blow` px more from each blow for `full` seconds, dying within `die`. For `gnashFor` seconds from each tooth the heat in the mouth is `gnash` brighter.
+const RING = { hold: 0.32, blow: 1.83, full: 2 / 60, die: 5 / 60, gnash: 1, gnashFor: 1.5 / 60 }
+const BITE = { kick: 3.5, ring: 0.04, spit: 7, lead: 0.03, life: 0.115, long: [7, 19] as [number, number], wide: [2.2, 3.4] as [number, number], north: [14, 32] as [number, number], south: [3, 11] as [number, number], high: [8, 24] as [number, number], across: 33, drift: 8, curl: 0.55, turn: 16, fan: 2.2, print: 0.5, tip: 0.4 }
+const PAPER = new THREE.Color(1, 1, 1)
+const PRINT = new THREE.Color(0.3, 0.3, 0.32)
+const flyAt = new THREE.Object3D()
 
 // A solid with one outline in y and z, drawn out along x: flat faces, each lit as it lies.
 function prism(x0: number, x1: number, pts: [number, number][]): THREE.BufferGeometry {
@@ -295,7 +310,68 @@ export function makeMachine(): THREE.Group {
   const veil = new THREE.Mesh(dark, new THREE.MeshBasicMaterial({ color: srgb(0x15161a), transparent: true, opacity: 0, depthWrite: false }))
   veil.renderOrder = 4
   lift.add(veil)
-  const rig: Machine = { lift, plate, foot, body: stood, veil, north, south: southRoll, geometries }
+  // A TRIAL: the heat deep in the mouth. A shell round each shaft that does not turn with it, bright toward the nip and dark away from it, seen only between the discs.
+  const heat = (toNip: [number, number]): THREE.BufferGeometry => {
+    const r = M.roller.core + 0.35
+    const round = 36
+    const along = 32
+    const pos: number[] = []
+    const col: number[] = []
+    const at = (i: number, j: number): number[] => {
+      const x = lerp(-M.half, M.half, i / along)
+      const a = (j / round) * Math.PI * 2
+      const w = Math.max(0, Math.cos(a) * toNip[0] + Math.sin(a) * toNip[1]) ** 4 * (0.45 + 0.55 * hash01(Math.floor(i / 2), 7, 91)) * Math.min(1, (1 - Math.abs(x) / M.half) / 0.2)
+      return [x, Math.cos(a) * r, Math.sin(a) * r, 1.5 * w, 0.4 * w ** 1.8, 0.04 * w ** 3]
+    }
+    for (let i = 0; i < along; i++) for (let j = 0; j < round; j++) {
+      for (const [di, dj] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as [number, number][]) {
+        const v = at(i + di, j + dj)
+        pos.push(v[0]!, v[1]!, v[2]!)
+        col.push(v[3]!, v[4]!, v[5]!)
+      }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+    return g
+  }
+  const glowing = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), vertexColors: true, side: THREE.DoubleSide })
+  const ember = new THREE.Group()
+  for (const [y, toNip] of [[M.roller.apart, [-0.97, 0.24]], [-M.roller.apart, [0.97, 0.24]]] as [number, [number, number]][]) {
+    const g = heat(toNip)
+    geometries.push(g)
+    const shell = new THREE.Mesh(g, glowing)
+    shell.position.set(0, y, M.roller.z)
+    ember.add(shell)
+  }
+  ember.userData.glow = glowing
+  stood.add(ember)
+  const n = 128
+  const px = new Uint8Array(n * n * 4)
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const r = Math.hypot(i - (n - 1) / 2, j - (n - 1) / 2) / ((n - 1) / 2)
+    const lit = Math.min(1, Math.max(0, (r - 0.07) / 0.17))
+    const out = Math.min(1, Math.max(0, (1 - r) / 0.12))
+    px[(j * n + i) * 4 + 3] = Math.round(255 * lit * lit * (3 - 2 * lit) * out)
+  }
+  const tex = new THREE.DataTexture(px, n, n, THREE.RGBAFormat)
+  tex.magFilter = THREE.LinearFilter
+  tex.minFilter = THREE.LinearFilter
+  tex.needsUpdate = true
+  const duskGeo = new THREE.PlaneGeometry(2600, 2600)
+  geometries.push(duskGeo)
+  const dusk = new THREE.Mesh(duskGeo, new THREE.MeshBasicMaterial({ color: srgb(0x0b0c10), map: tex, transparent: true, opacity: 0, depthWrite: false }))
+  dusk.position.set(0, 0, 0.35)
+  dusk.renderOrder = 1
+  root.add(dusk)
+  const flyGeo = new THREE.BoxGeometry(1, 1, 1)
+  geometries.push(flyGeo)
+  const fly = new THREE.InstancedMesh(flyGeo, studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xf6f5f0), roughness: 0.8, metalness: 0, emissive: srgb(0xf1f2f5), emissiveIntensity: 0.55 })), FLY)
+  fly.castShadow = true
+  fly.frustumCulled = false
+  fly.count = 0
+  root.add(fly)
+  const rig: Machine = { lift, plate, foot, body: stood, veil, north, south: southRoll, geometries, ember, dusk, fly }
   root.userData.machine = rig
   return root
 }
@@ -315,6 +391,112 @@ export function poseMachine(o: THREE.Object3D, s: Shape, ctx: RealContext): void
   rig.veil.visible = stand.fold > 0 && stand.dark > 0.004
   rig.veil.scale.set(1, Math.max(0.001, stand.fold), 1)
   ;(rig.veil.material as THREE.MeshBasicMaterial).opacity = stand.dark
+  const cine = s.v && s.v.length > 4 ? s.v[3]! * stand.rise : 0
+  const surge = s.v && s.v.length > 4 ? s.v[4]! : 0
+  const f = Math.round(ctx.time * 60)
+  const held = !!s.v && s.v.length > 13 && s.v[13]! > 0
+  const blown = held ? s.v![12]! : -1
+  const dying = Math.min(1, Math.max(0, (blown - RING.full) / RING.die))
+  const ring = blown >= 0 && blown < 9 ? 1 - dying * dying * (3 - 2 * dying) : 0
+  const amp = held ? cine * (RING.hold + RING.blow * ring) : cine * (0.25 + 1.9 * surge)
+  const side = f % 2 ? 1 : -1
+  const bite = cine > 0 && s.v && s.v.length > 9 ? s.v[9]! : -1
+  const kick = bite >= 0 ? BITE.kick * Math.exp(-bite / BITE.ring) : 0
+  if (held) rig.lift.position.set(amp * side * (0.65 + 0.35 * Math.abs(Math.sin(f * 12.9898))), -amp * side * 0.7 * (0.65 + 0.35 * Math.abs(Math.sin(f * 78.233 + 1.3))) - kick, 0)
+  else rig.lift.position.set(amp * Math.sin(f * 12.9898), amp * Math.sin(f * 78.233 + 1.3) * 0.7 - kick, 0)
+  const tooth = held && s.v!.length > 14 ? s.v![14]! : -1
+  const hot = cine * (0.3 + 0.7 * surge) * (tooth >= 0 && tooth < RING.gnashFor ? 1 + RING.gnash : 1)
+  ;(rig.ember.userData.glow as THREE.MeshBasicMaterial).color.setScalar(hot * (1 + 0.1 * surge * Math.sin(f * 2.3)))
+  rig.dusk.visible = false
+  rig.ember.visible = cine > 0.004
+  const clear = s.v && s.v.length > 8 ? s.v[8]! : 1
+  if (cine > 0.01 && clear > 0.01) ctx.light({ x: FILM_SLOT.cx, y: FILM_SLOT.cy + 2, z: 27, colour: [1, 0.4, 0.07], power: 2.4 * hot * clear, reach: 52 })
+  let flown = 0
+  const throwUp = (age: number, count: number, salt: number, long: [number, number], high: [number, number], wide: number): void => {
+    if (age < 0) return
+    for (let i = 0; i < count && flown < FLY; i++) {
+      const h = (k: number): number => hash01(i, k, salt)
+      const life = 0.24 + 0.18 * h(1)
+      const u = (age - 0.03 * h(2)) / life
+      if (u <= 0 || u >= 1) continue
+      const x0 = (h(3) - 0.5) * M.half * 1.8
+      const x1 = (h(4) - 0.5) * (M.dish.half - 8) * 2
+      const y1 = lerp(M.dish.north - 14, M.dish.south + 14, h(5))
+      const side = (h(6) - 0.5) * 2 * wide
+      const e = 1 - (1 - u) ** 2
+      flyAt.position.set(lerp(x0, x1, e) + side * Math.sin(Math.PI * u), lerp(M.cover.south - 2, y1, e) - wide * 0.6 * h(7) * Math.sin(Math.PI * u), lerp(14, M.dish.floor + 1, u) + lerp(high[0], high[1], h(8)) * Math.sin(Math.PI * u) ** 0.8)
+      flyAt.rotation.set(age * (4 + 9 * h(9)), age * (3 + 8 * h(10)), h(11) * 6.28 + age * 5)
+      const fade = Math.min(1, (1 - u) / 0.12)
+      flyAt.scale.set(M.strips.wide * 0.7 * fade, lerp(long[0], long[1], h(12)) * fade, 0.12)
+      flyAt.updateMatrix()
+      rig.fly.setMatrixAt(flown++, flyAt.matrix)
+    }
+  }
+  if (cine > 0 && s.v && s.v.length > 6) {
+    throwUp(s.v[5]!, 40, 71, [5, 17], [12, 46], 30)
+    throwUp(s.v[6]!, 10, 73 + Math.round(s.v[7] ?? 0), [3, 9], [8, 30], 22)
+  }
+  const grey: number[] = []
+  if (bite >= 0) {
+    for (let i = 0; i < BITE.spit && flown + 6 <= FLY; i++) {
+      const h = (k: number): number => hash01(i, k, 79)
+      const u = (bite + BITE.lead) / (BITE.life * (0.85 + 0.3 * h(1)))
+      if (u >= 1) continue
+      const out = Math.sin(Math.PI * u ** 0.8) ** 0.6
+      const side = i % 2 ? 1 : -1
+      const up = i % 7 < 3
+      const x = Math.max(-BITE.across, Math.min(BITE.across, side * BITE.across * (0.15 + 0.85 * h(3)) + BITE.drift * (h(11) - 0.5) * out))
+      const y = up ? lerp(BITE.north[0], BITE.north[1], h(4)) * out : -1 - lerp(BITE.south[0], BITE.south[1], h(4)) * out
+      const z = M.throat.top + 3 + lerp(BITE.high[0], BITE.high[1], h(5)) * out
+      const long = lerp(BITE.long[0], BITE.long[1], h(10)) / 3
+      const wide = lerp(BITE.wide[0], BITE.wide[1], h(9))
+      const a = (up ? side * (0.5 - 1.1 * h(8)) : Math.PI / 2 + BITE.fan * (h(8) - 0.5)) + bite * BITE.turn * (h(14) - 0.5) * 2
+      const curl = BITE.curl * (0.6 + 0.4 * h(2)) * (h(6) < 0.5 ? -1 : 1)
+      const rx = BITE.tip * Math.sin(bite * (9 + 14 * h(6)) + 6.28 * h(12))
+      const ry = BITE.tip * Math.sin(bite * (6 + 10 * h(7)) + 6.28 * h(13))
+      const fade = Math.min(1, (1 - u) / 0.12)
+      const lined = i % 2 === 0
+      for (let k = -1; k <= 1; k++) {
+        const at = a + k * curl
+        const px = x + k * (long / 2) * (-Math.sin(a) - Math.sin(at))
+        const py = y + k * (long / 2) * (Math.cos(a) + Math.cos(at))
+        flyAt.rotation.set(rx, ry, at)
+        flyAt.position.set(px, py, z + k * curl * 1.2)
+        flyAt.scale.set(wide * fade, (long + 0.4) * fade, 0.15)
+        flyAt.updateMatrix()
+        rig.fly.setMatrixAt(flown++, flyAt.matrix)
+        if (lined) {
+          flyAt.position.set(px + Math.cos(at) * wide * 0.2, py + Math.sin(at) * wide * 0.2, z + k * curl * 1.2 + 0.12)
+          flyAt.scale.set(BITE.print * fade, long * 0.86 * fade, 0.15)
+          flyAt.updateMatrix()
+          grey.push(flown)
+          rig.fly.setMatrixAt(flown++, flyAt.matrix)
+        }
+      }
+    }
+  }
+  const haul = cine > 0 && s.v && s.v.length > 11 ? s.v[10]! : -1
+  if (haul >= 0 && haul < NIP.life) {
+    const no = Math.round(s.v![11]!)
+    const count = NIP.least + Math.floor(hash01(no, 0, 83) * (NIP.most - NIP.least + 0.999))
+    for (let i = 0; i < count && flown < FLY; i++) {
+      const h = (k: number): number => hash01(i, k, 83 + no)
+      const u = haul / (NIP.life * (0.8 + 0.2 * h(1)))
+      if (u >= 1) continue
+      const side = i % 2 ? 1 : -1
+      const up = Math.sin(Math.PI * u) ** 0.7
+      flyAt.position.set(side * (NIP.half * lerp(NIP.from, NIP.to, h(2)) + NIP.out * h(3) * u), (h(4) - 0.5) * 3 * u, M.throat.top + 1 + lerp(NIP.high[0], NIP.high[1], h(5)) * up)
+      flyAt.rotation.set(haul * (20 + 30 * h(6)), haul * (14 + 20 * h(7)), h(8) * 6.28 + haul * 18)
+      const fade = Math.min(1, (1 - u) / 0.2)
+      flyAt.scale.set(lerp(NIP.thin[0], NIP.thin[1], h(9)) * fade, lerp(NIP.long[0], NIP.long[1], h(10)) * fade, 0.15)
+      flyAt.updateMatrix()
+      rig.fly.setMatrixAt(flown++, flyAt.matrix)
+    }
+  }
+  rig.fly.count = flown
+  rig.fly.instanceMatrix.needsUpdate = true
+  for (let i = 0; i < flown; i++) rig.fly.setColorAt(i, grey.includes(i) ? PRINT : PAPER)
+  if (rig.fly.instanceColor) rig.fly.instanceColor.needsUpdate = true
   const turn = s.v && s.v.length > 1 ? s.v[1]! : ctx.time * 9
   rig.north.rotation.x = turn
   rig.south.rotation.x = -turn

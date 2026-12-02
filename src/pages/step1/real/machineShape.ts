@@ -48,11 +48,11 @@ export function standOf(open: number): Stand {
 export const machineCrest = (rise: number): { x: number; y: number; z: number } => ({ x: FILM_SLOT.cx, y: FILM_SLOT.cy - M.roller.apart, z: (M.roller.z + M.roller.r + 0.7) * rise })
 
 // The machine as the page draws it: one shape, with how far it is up, the rollers' turn and the rate the sheet is fed at.
-export function machineShapes(v: [number, number, number]): Shape[] {
+export function machineShapes(v: number[]): Shape[] {
   const b = M.base
   const south = b.south
   const out: Shape[] = [{ id: 'shredder-machine', part: 'shredder', kind: 'box', x: FILM_SLOT.cx + b.west, y: FILM_SLOT.cy - b.north, w: b.east - b.west, h: b.north - south, z0: 0, z1: M.top, r: b.r, tone: 'metal', mechanism: true, v }]
-  const stand = standOf(v[0])
+  const stand = standOf(v[0]!)
   // The word is on the cover, so it is there as long as the cover is, and as large.
   if (LOOK === 'b' && stand.fold >= 1) {
     const type = { font: M.mark.font, px: M.mark.px * stand.size, align: 'centre' as const }

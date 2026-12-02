@@ -45,6 +45,12 @@ const WRAP_LEN = 1.12 * (UNIT.r + 0.7 * SIZE)
 
 // The held sheet as a height over its own plane, in px: a ridge from each hand to the mouth where the pull runs, a shorter buckle between them, a dent under each thumb where the arms lay it (the left 4 to 14 px under the top corner, the right 0 to 10), and the free top edge and the two side edges curled up.
 // It is laid on the solved grid along its normals and its slopes turn them, so the light follows the bends.
+// A TRIAL, for the near lens of the fight: the pull is seen in the sheet. A slack sheet keeps `slack` of its ridges; the folds turn the light by `gain`, stand `raise` of their height and are toned by `ridge`; the free top edge between the fists is drawn `bow` px toward the mouth, falling off over `bowDeep` px down the sheet. A sheet nobody pulls on hangs in a belly `belly` px high between the fists and the mouth, and a pulled one loses `flat` of its loose buckles, while its two ridges stand `tall` times as high and are shaded `shade` times as much, to `dark` and `lit` more.
+const STRAIN = { slack: 0.08, gain: 1, raise: 1, ridge: 1, old: 0.7, bow: 4.2, bowDeep: 9, belly: 7, flat: 0.8, tall: 1.5, shade: 1.9, dark: 0.22, lit: 0.1, word: [9, 30, 3] }
+let bellyNow = 0
+let looseNow = 1
+let tallNow = 1
+let wordNow = 0
 const FOLD = { tall: 1.9, wide: 3.1, mid: 1, midWide: 4.2, dent: 1.4, dentWide: 3.6, curl: 2.6, curlWide: 5, side: 1.5, sideWide: 3.4, slack: 0.5, gain: 0.4, raise: 0.4, shade: 0.75, dark: 0.3, lit: 0.1, old: 0.45, sun: [0.6, 0.8], hand: { u: 0.02, v: [0.1, 0.06] }, foot: [0.35, 0.67] }
 function ridge(x: number, y: number, x0: number, y0: number, x1: number, y1: number, wide: number, sharp: boolean): number {
   const dx = x1 - x0
@@ -55,7 +61,7 @@ function ridge(x: number, y: number, x0: number, y0: number, x1: number, y1: num
   const side = sharp ? Math.max(0, 1 - Math.abs(off) / wide) : Math.exp(-(off * off) / (wide * wide * 0.45))
   return side * smooth(along / 0.12) * smooth((1 - along) / 0.1)
 }
-function folded(u: number, v: number, foot: number, pull: number, sharp: boolean): number {
+function folded(u: number, v: number, foot: number, pull: number, sharp: boolean, slack = FOLD.slack): number {
   const x = u * PAPER.w
   const y = v * PAPER.h
   const fy = foot * PAPER.h
@@ -64,20 +70,22 @@ function folded(u: number, v: number, foot: number, pull: number, sharp: boolean
   const hy = (ly + ry) / 2
   const lx = FOLD.hand.u * PAPER.w
   const rx = PAPER.w - lx
-  const taut = FOLD.slack + (1 - FOLD.slack) * pull
+  const taut = (slack + (1 - slack) * pull) * tallNow
   let h = FOLD.tall * taut * (ridge(x, y, lx + 5, ly + 2, FOLD.foot[0]! * PAPER.w, fy, FOLD.wide, sharp) + 0.8 * ridge(x, y, rx - 5, ry + 3, FOLD.foot[1]! * PAPER.w, fy, FOLD.wide * 1.2, sharp))
-  h -= FOLD.mid * ridge(x, y, PAPER.w * 0.3, hy + (fy - hy) * 0.16, PAPER.w * 0.58, hy + (fy - hy) * 0.8, FOLD.midWide, sharp)
-  h += 0.6 * FOLD.mid * ridge(x, y, PAPER.w * 0.86, hy + (fy - hy) * 0.3, PAPER.w * 0.5, hy + (fy - hy) * 0.62, FOLD.wide, sharp)
+  h -= looseNow * FOLD.mid * ridge(x, y, PAPER.w * 0.3, hy + (fy - hy) * 0.16, PAPER.w * 0.58, hy + (fy - hy) * 0.8, FOLD.midWide, sharp)
+  h += looseNow * 0.6 * FOLD.mid * ridge(x, y, PAPER.w * 0.86, hy + (fy - hy) * 0.3, PAPER.w * 0.5, hy + (fy - hy) * 0.62, FOLD.wide, sharp)
   h -= FOLD.dent * (Math.exp(-((x - lx - 3.5) ** 2 + (y - ly) ** 2) / FOLD.dentWide ** 2) + Math.exp(-((x - rx + 3.5) ** 2 + (y - ry) ** 2) / FOLD.dentWide ** 2))
   const between = smooth((x - lx - 5) / 8) * smooth((rx - 5 - x) / 8)
   h += FOLD.curl * between * Math.exp(-y / FOLD.curlWide) * (0.7 + 0.3 * Math.sin(u * 5.1 + 0.6))
   const down = smooth((y - hy - 8) / 10) * smooth((fy - 4 - y) / 10)
+  h *= 1 - wordNow * smooth((y - STRAIN.word[0]!) / STRAIN.word[2]!) * smooth((STRAIN.word[1]! - y) / STRAIN.word[2]!)
+  h += bellyNow * Math.sin(Math.PI * clamp((y - hy) / Math.max(1, fy - hy), 0, 1)) ** 1.3 * (0.6 + 0.4 * Math.sin(Math.PI * u))
   h += FOLD.side * down * (Math.exp(-(PAPER.w - x) / FOLD.sideWide) - 0.7 * Math.exp(-x / FOLD.sideWide))
   return h
 }
 // What the folds do to the light is painted on the sheet with its other shades: the side of a ridge turned to the key is a little lighter, the side turned from it darker, with a clean line on the crest.
 const foldTone = new Float32Array(GRID.nx * GRID.ny)
-function fold(sheet: Sheet, foot: number, pull: number, k: number, gain: number): void {
+function fold(sheet: Sheet, foot: number, pull: number, k: number, gain: number, strain: number): void {
   foldTone.fill(0)
   if (k <= 0.001) return
   const { nx, ny, pos, nor } = sheet
@@ -94,7 +102,16 @@ function fold(sheet: Sheet, foot: number, pull: number, k: number, gain: number)
     t[at + 1] = y / l
     t[at + 2] = z / l
   }
+  bellyNow = strain * STRAIN.belly * (1 - pull) ** 1.5
+  looseNow = 1 - strain * STRAIN.flat * pull
+  tallNow = 1 + strain * (STRAIN.tall - 1) * pull
+  wordNow = strain
   const lift = new Float32Array(nx * ny)
+  const bow = new Float32Array(nx * ny * 3)
+  const slack = FOLD.slack + (STRAIN.slack - FOLD.slack) * strain
+  const raise = FOLD.raise + (STRAIN.raise - FOLD.raise) * strain
+  const lx = FOLD.hand.u * PAPER.w + 5
+  const rx = PAPER.w - lx
   for (let j = 0; j < ny; j++) {
     for (let i = 0; i < nx; i++) {
       const u = i / (nx - 1)
@@ -104,16 +121,20 @@ function fold(sheet: Sheet, foot: number, pull: number, k: number, gain: number)
       if (fade <= 0) continue
       tangent((j * nx + Math.max(0, i - 1)) * 3, (j * nx + Math.min(nx - 1, i + 1)) * 3, 0)
       tangent((Math.max(0, j - 1) * nx + i) * 3, (Math.min(ny - 1, j + 1) * nx + i) * 3, 3)
-      const su = (folded(u + du, v, foot, pull, true) - folded(u - du, v, foot, pull, true)) / (2 * e)
-      const sv = (folded(u, v + dv, foot, pull, true) - folded(u, v - dv, foot, pull, true)) / (2 * e)
-      foldTone[j * nx + i] = clamp((su * FOLD.sun[0]! + sv * FOLD.sun[1]!) * FOLD.shade, -FOLD.dark, FOLD.lit) * fade
-      const hu = ((folded(u + du, v, foot, pull, false) - folded(u - du, v, foot, pull, false)) / (2 * e)) * fade * gain
-      const hv = ((folded(u, v + dv, foot, pull, false) - folded(u, v - dv, foot, pull, false)) / (2 * e)) * fade * gain
+      const su = (folded(u + du, v, foot, pull, true, slack) - folded(u - du, v, foot, pull, true, slack)) / (2 * e)
+      const sv = (folded(u, v + dv, foot, pull, true, slack) - folded(u, v - dv, foot, pull, true, slack)) / (2 * e)
+      foldTone[j * nx + i] = clamp((su * FOLD.sun[0]! + sv * FOLD.sun[1]!) * FOLD.shade * (1 + strain * (STRAIN.shade - 1)), -FOLD.dark - strain * STRAIN.dark, FOLD.lit + strain * STRAIN.lit) * fade
+      const hu = ((folded(u + du, v, foot, pull, false, slack) - folded(u - du, v, foot, pull, false, slack)) / (2 * e)) * fade * gain
+      const hv = ((folded(u, v + dv, foot, pull, false, slack) - folded(u, v - dv, foot, pull, false, slack)) / (2 * e)) * fade * gain
       const x = nor[o]! - hu * t[0]! - hv * t[3]!
       const y = nor[o + 1]! - hu * t[1]! - hv * t[4]!
       const z = nor[o + 2]! - hu * t[2]! - hv * t[5]!
       const l = Math.hypot(x, y, z) || 1
-      lift[j * nx + i] = folded(u, v, foot, pull, false) * FOLD.raise * fade
+      lift[j * nx + i] = folded(u, v, foot, pull, false, slack) * raise * fade
+      const drawn = strain * STRAIN.bow * pull * fade * Math.sin(Math.PI * clamp((u * PAPER.w - lx) / (rx - lx), 0, 1)) * Math.exp(-(v * PAPER.h) / STRAIN.bowDeep)
+      bow[o] = t[3]! * drawn
+      bow[o + 1] = t[4]! * drawn
+      bow[o + 2] = t[5]! * drawn
       nor[o] = x / l
       nor[o + 1] = y / l
       nor[o + 2] = z / l
@@ -121,9 +142,9 @@ function fold(sheet: Sheet, foot: number, pull: number, k: number, gain: number)
   }
   for (let n = 0; n < nx * ny; n++) {
     const o = n * 3
-    pos[o] = pos[o]! + nor[o]! * lift[n]!
-    pos[o + 1] = pos[o + 1]! + nor[o + 1]! * lift[n]!
-    pos[o + 2] = pos[o + 2]! + nor[o + 2]! * lift[n]!
+    pos[o] = pos[o]! + nor[o]! * lift[n]! + bow[o]!
+    pos[o + 1] = pos[o + 1]! + nor[o + 1]! * lift[n]! + bow[o + 1]!
+    pos[o + 2] = pos[o + 2]! + nor[o + 2]! * lift[n]! + bow[o + 2]!
   }
 }
 
@@ -157,6 +178,7 @@ export function sheetIn(s: Shape, ctx: RealContext): SheetIn {
     q.vx = v[8]!
     q.vy = v[9]!
     q.hands = v[10]!
+    q.strain = v[11] ?? 0
     if ((q.rx - q.lx) * Math.cos(q.rot) + (q.ry - q.ly) * Math.sin(q.rot) < 0) {
       q.lx = v[6]!
       q.ly = v[7]!
@@ -185,7 +207,7 @@ export function sheetIn(s: Shape, ctx: RealContext): SheetIn {
 }
 
 const sig = (q: SheetIn): string =>
-  [q.x, q.y, q.bw, q.bh, q.rot, q.z, q.lift, q.bite, q.amount, q.pull, q.lx, q.ly, q.rx, q.ry, q.vx, q.vy, q.hands, q.cz, q.rise].map((n) => n.toFixed(3)).join(',')
+  [q.x, q.y, q.bw, q.bh, q.rot, q.z, q.lift, q.bite, q.amount, q.pull, q.lx, q.ly, q.rx, q.ry, q.vx, q.vy, q.hands, q.cz, q.rise, q.strain ?? 0].map((n) => n.toFixed(3)).join(',')
 
 interface Mark { u: number; v: number }
 interface Rig {
@@ -351,7 +373,7 @@ function shape(rig: Rig, q: SheetIn, fed: boolean): void {
   const sheet = solveSheet(q, rig.sheet)
   const { nx, ny } = GRID
   const top0 = MARGIN / (DRAWN * (PAPER.h / PAPER.w))
-  fold(sheet, Math.max(top0 + 0.05, sheet.out - WRAP_LEN / PAPER.h), clamp(q.pull, 0, 1), clamp(q.bite, 0, 1) * smooth(q.hands), FOLD.gain * (fed ? FED.gain : 1))
+  fold(sheet, Math.max(top0 + 0.05, sheet.out - WRAP_LEN / PAPER.h), clamp(q.pull, 0, 1), clamp(q.bite, 0, 1) * smooth(q.hands), FOLD.gain * (fed ? FED.gain + (STRAIN.gain - FED.gain) * (q.strain ?? 0) : 1), fed ? (q.strain ?? 0) : 0)
   const n = nx * ny
   const m = rig.ring.length
   const pos = rig.body.getAttribute('position') as THREE.BufferAttribute
@@ -416,8 +438,9 @@ function shape(rig: Rig, q: SheetIn, fed: boolean): void {
   const bent = fed ? FED.bent : MOUTH.bent
   const near = fed ? FED.near : MOUTH.near
   const worn = fed ? FED.sag : 1
-  const old = FOLD.old * (fed ? FED.old : 1)
-  const ridged = fed ? FED.ridge : 1
+  const strain = fed ? (q.strain ?? 0) : 0
+  const old = FOLD.old * (fed ? FED.old + (STRAIN.old - FED.old) * strain : 1)
+  const ridged = fed ? FED.ridge + (STRAIN.ridge - FED.ridge) * strain : 1
   for (let v = 0; v < c.length; v += 3) {
     const d = p[v + 1]! - mouth
     const fold = d - (p[v]! - across) * (fed ? 0 : MOUTH.slant)
@@ -446,6 +469,17 @@ function shape(rig: Rig, q: SheetIn, fed: boolean): void {
 const ownTitle = (ctx: RealContext, bitten: boolean): boolean => {
   const t = ctx.byId.get('resume-paper-title')
   return !t || t.part === 'paper' || bitten
+}
+
+// A TRIAL: on the film's near lens the sheet's end is seen from behind as it rounds the cutter, and its print is on one side only.
+let front: THREE.Material | null = null
+function oneSided(print: THREE.Material): THREE.Material {
+  if (front) return front
+  front = print.clone()
+  front.onBeforeCompile = print.onBeforeCompile
+  front.customProgramCacheKey = print.customProgramCacheKey
+  front.side = THREE.FrontSide
+  return front
 }
 
 export const paper: PartMaker = {
@@ -496,6 +530,8 @@ export const paper: PartMaker = {
       for (let i = 0; i < col.count; i++) col.setXYZ(i, ink.r, ink.g, ink.b)
       col.needsUpdate = true
     }
+    const printed = fed && (q.strain ?? 0) > 0 ? oneSided(stock(PAPER.w, PAPER.h).print) : stock(PAPER.w, PAPER.h).print
+    if (rig.titleMesh.material !== printed) for (const c of rig.titleMesh.parent!.children.slice(1)) (c as THREE.Mesh).material = printed
     shape(rig, q, fed)
     rig.sink.value = SINK * clamp(q.bite, 0, 1)
     rig.titleMesh.visible = s.id !== 'resume-paper' || ownTitle(ctx, q.bite > 0.5)

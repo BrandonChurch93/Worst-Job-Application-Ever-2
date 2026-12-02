@@ -88,6 +88,9 @@ function tugAt(t: number, column: 1 | 2 | 3): number {
 
 export const tugCurve = (t: number): number => tugAt(t, 1)
 
+// A TRIAL: the seconds of the tug at which the machine starts a haul, read off the curve.
+export const tugHauls: number[] = TUG_CURVE.filter((k, i) => i + 1 < TUG_CURVE.length && TUG_CURVE[i + 1]![1] - k[1] > 0.1).map((k) => k[0])
+
 export const tugReach = (rate: number): number => Math.min(TUG.reach.max, Math.max(TUG.reach.min, TUG.reach.rest + rate * (rate > 0 ? TUG.reach.bite : TUG.reach.haul)))
 
 function tugPoint(tau: number): { x: number; y: number } {
@@ -197,7 +200,89 @@ const glide = (t: number): number => {
   return u * u * u * (u * (u * 6 - 15) + 10)
 }
 
+export const CINE = { on: false }
+// A TRIAL, off until the Builder's word: the lens of the fight. Through the wind, from frame `wind`, it comes down in one eased move to a near view of the mouth from the south, its aim trailing the arrow north by `trail` and its eye standing back by `widen` on the way; it creeps for `creep` frames from the bite and eases back to a held view by frame `high`, changes its framing on each haul of the machine within `whip` frames and drifts in between, is knocked back at the loss within `knock` frames, glides after the arrow to the frame `fled` and on to the brink of the mouth by `back`, is knocked down with the first blow within `knock` frames and stands on the machine while the arrow is dragged, then holds the mouth and the tray through the cutters and goes home as the film's own does.
+// Each framing: tilt off straight down, degrees; the eye's turn east of south, degrees; its distance; where it looks, from the mouth, east and north, and how high; the angle of view; the roll; and 1 where up in the picture is up from the page, not page north. While the arrow is dragged the lens stands on the machine and nears it by no more than 1 less `still`.
+const MOUTH = { x: FILM_SLOT.cx - 960, y: 540 - FILM_SLOT.cy }
+const VIEWS: Record<string, number[]> = {
+  pre: [44, 6, 342, 0, 52, 10, 22, 0],
+  hold: [44, 6, 388, 0, 60.5, 10, 22, 0],
+  first: [36, 0, 250, 0, 70, 10, 22, 0],
+  round: [44, 350, 330, -30, 70, 14, 22, 0],
+  wide: [58, 350, 320, -40, 40, 14, 22, 0],
+  near: [50, 14, 215, 6, 30, 16, 24, 0],
+  last: [62, 14, 250, 4, 44, 16, 22, 0],
+  bite: [20, 0, 420, -8, 56, 14, 22, 0],
+  land: [42, 8, 262, -24, 66, 14, 26, 0],
+  fled: [44, 8, 250, -62, 58, 14, 26, 0],
+  brink: [44, 8, 318, -24, 73, 14, 26, 0],
+  drag: [44, 8, 318, -24, 54, 14, 26, 0]
+}
+const CINE_AT = { wind: 2419, bite: 2491, creep: 5, crept: 0.003, high: 2512, fall: 15, whip: 8, knock: 2, hauls: [2525, 2579, 2633, 2688, 2742], loss: 2762, fled: 2784, back: 2798, into: 2832, tray: 2858, down: 3, drift: 0.975, still: 0.99, trail: [2436, 64, 0.85], widen: [2446, 0.65, 1.2], soft: 1.5 }
+type Raw = { eye: number[]; target: number[]; up: number[]; fov: number }
+const rawOf = (v: number[], push = 1): Raw => {
+  const tilt = (v[0]! * Math.PI) / 180
+  const az = (v[1]! * Math.PI) / 180
+  const roll = (v[7]! * Math.PI) / 180
+  const d = v[2]! * push
+  const t = [MOUTH.x + v[3]!, MOUTH.y + v[4]!, v[5]!]
+  return { eye: [t[0]! + d * Math.sin(tilt) * Math.sin(az), t[1]! - d * Math.sin(tilt) * Math.cos(az), t[2]! + d * Math.cos(tilt)], target: t, up: v[8] ? [0, 0, 1] : [Math.sin(roll), Math.cos(roll), 0], fov: v[6]! }
+}
+const rawPose = (p: CameraPose): Raw => ({ eye: [...p.eye], target: [...p.target], up: [...(p.up ?? [0, 1, 0])], fov: p.fov })
+const second = (frame: number): number => (frame - 1140) / 60
+function cineCamera(time: number): CameraPose {
+  const c = CINE_AT
+  if (time <= second(c.wind) || time >= second(c.tray)) return ownCamera(time)
+  const own = rawOf(VIEWS.pre!)
+  const first = rawOf(VIEWS.first!)
+  if (time <= second(c.bite)) {
+    const from = rawPose(ownCamera(time))
+    const k = glide((time - second(c.wind)) / (second(c.bite) - second(c.wind)))
+    const near = (p: number[], q: number[]): number[] => p.map((n, j) => n + (q[j]! - n) * k)
+    const hump = ([at, , bend]: number[]): number => {
+      const x = (time - second(at!)) / (second(c.bite) - second(at!))
+      return x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x ** bend!) ** c.soft
+    }
+    const north = c.trail[1]! * hump(c.trail)
+    const back = 1 + c.widen[1]! * hump(c.widen)
+    const target = near(from.target, own.target).map((n, j) => (j === 1 ? n + north : n))
+    const eye = near(from.eye, own.eye).map((n, j) => target[j]! + ((j === 1 ? n + north : n) - target[j]!) * back)
+    return { eye: eye as [number, number, number], target: target as [number, number, number], up: near(from.up, own.up) as [number, number, number], fov: from.fov + (own.fov - from.fov) * k }
+  }
+  const part = (p: number[], q: number[]): number[] => p.map((n, j) => n + (q[j]! - n) * c.crept)
+  const crept: Raw = { eye: part(own.eye, first.eye), target: part(own.target, first.target), up: part(own.up, first.up), fov: own.fov + (first.fov - own.fov) * c.crept }
+  const keys: { at: number; raw: Raw; ease: number }[] = [{ at: c.bite, raw: own, ease: 0 }, { at: c.bite + c.creep, raw: crept, ease: 1 }, { at: c.high, raw: rawOf(VIEWS.hold!), ease: 3 }]
+  const order = ['pre', 'round', 'wide', 'near', 'last', 'bite']
+  c.hauls.forEach((haul, i) => {
+    keys.push({ at: haul, raw: rawOf(VIEWS[i ? order[i]! : 'hold']!, c.drift), ease: 1 })
+    keys.push({ at: haul + c.whip, raw: rawOf(VIEWS[order[i + 1]!]!), ease: 2 })
+  })
+  keys.push({ at: c.loss + 1, raw: rawOf(VIEWS.bite!, c.drift), ease: 1 })
+  keys.push({ at: c.loss + 1 + c.knock, raw: rawOf(VIEWS.land!), ease: 2 })
+  keys.push({ at: c.fled, raw: rawOf(VIEWS.fled!), ease: 0 })
+  keys.push({ at: c.back, raw: rawOf(VIEWS.brink!), ease: 0 })
+  keys.push({ at: c.back + c.knock, raw: rawOf(VIEWS.drag!), ease: 2 })
+  keys.push({ at: c.into, raw: rawOf(VIEWS.drag!, c.still), ease: 1 })
+  keys.push({ at: c.tray, raw: rawPose(ownCamera(second(c.tray))), ease: c.down })
+  let i = 1
+  while (i < keys.length - 1 && time > second(keys[i]!.at)) i++
+  const a = keys[i - 1]!
+  const b = keys[i]!
+  const x = Math.min(1, Math.max(0, (time - second(a.at)) / (second(b.at) - second(a.at))))
+  const u = b.ease === 1 ? x : b.ease === 2 ? 1 - (1 - x) ** 3 : b.ease === 3 ? x * x * (3 - 2 * x) : glide(x)
+  const mix = (p: number[], q: number[]): number[] => p.map((n, j) => n + (q[j]! - n) * u)
+  const eye = mix(a.raw.eye, b.raw.eye)
+  const target = mix(a.raw.target, b.raw.target)
+  const up = mix(a.raw.up, b.raw.up)
+  return { eye: eye as [number, number, number], target: target as [number, number, number], up: up as [number, number, number], fov: a.raw.fov + (b.raw.fov - a.raw.fov) * u }
+}
+
 export function filmCamera(time: number): CameraPose {
+  return CINE.on ? cineCamera(time) : ownCamera(time)
+}
+
+function ownCamera(time: number): CameraPose {
+
   const home = homePose(0)
   if (time <= CAMERA.in[0] || time >= CAMERA.out[1]) return home
   const u = glide((time - CAMERA.in[0]) / (CAMERA.in[1] - CAMERA.in[0])) * (1 - glide((time - CAMERA.out[0]) / (CAMERA.out[1] - CAMERA.out[0])))

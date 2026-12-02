@@ -32,6 +32,7 @@ export interface SheetIn {
   r: number
   rise: number
   seed: number
+  strain?: number
 }
 
 export interface Sheet {

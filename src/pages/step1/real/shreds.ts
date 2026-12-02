@@ -2,22 +2,23 @@ import * as THREE from 'three'
 import { config } from '../../../config'
 import { hash01 } from '../../../core/random'
 import { askew, restPose, STRIPS } from '../../../cursor/body'
-import { OUTLINE, STRIP_AXIS, UNIT, type BodyModel, type StripPose } from '../../../cursor/contract'
+import { OUTLINE, STRIP_AXIS, UNIT, type BodyModel, type EffectsModel, type StripPose } from '../../../cursor/contract'
 import { lookOf } from '../../../cursor/look'
 import { makeBody } from '../../../cursor/model/body'
+import { makeEffects } from '../../../cursor/model/effects'
 import type { RealContext } from '../../../real/types'
 import { smooth } from '../../../stage/camera'
 import type { Shape } from '../../../stage/types'
 import { FILM_SLOT } from '../resume/layout'
 import { M } from './machineShape'
-import { SHREDS } from './shredsShape'
+import { SHREDS, TWIN } from './shredsShape'
 
 // The arrow in the cutters, as the film's machine draws it while the page has the arrow off the page: one body that goes into the nip tail first, and one that comes out under the cover as strips in the same frames.
 // The body that goes in is the arrow as it stood, white with its dark rim, tipped up `tip` about its tail as the nip takes the tail down and drawn in along its own length; what is under the steel is hidden by the steel. It is cut as it goes: from `from` seconds its strips part toward the teeth, `fan` radians and `gap` px a strip at the outside and more as it goes, every other one `step` px ahead and `rise` px up, and it shudders `shake` px to and fro on alternate frames.
-export const FEED = { tail: [8.25, 18.4] as [number, number], turn: -Math.atan2(STRIP_AXIS[0], STRIP_AXIS[1]), tip: 0.2, tipIn: 0.14, own: 0.2, through: { y: 2.5, z: 31 }, settle: 0.1, long: 80, from: 0.03, shake: 0.85, partIn: 0.12, fan: 0.1, gap: 3.4, more: 0.9, step: 1.6, rise: 0.9 }
+export const FEED = { tail: [8.25, 18.4] as [number, number], turn: -Math.atan2(STRIP_AXIS[0], STRIP_AXIS[1]), tip: 0.2, tipIn: 0.14, own: 0.2, through: { y: 2.5, z: 31 }, settle: 0.1, bitIn: 7 / 60, pitch: 0.5, nipZ: 25, long: 80, from: 0.03, shake: 0.85, partIn: 0.12, fan: 0.1, gap: 3.4, more: 0.9, step: 1.6, rise: 0.9, dry: 0.15, low: 0.3 }
 // As they hang out of the cover the strips stand `apart` px from one another, straight down the tray under the middle of the mouth, rolled no more than `roll` radians so that their white is up, and swing `far` radians to and fro, `hz` times a second, each out of step with its neighbour.
 const SWING = { far: 0.13, hz: 3.4, apart: 1.3, roll: 0.14 }
-interface Twin { body: BodyModel; strips: boolean }
+interface Twin { body: BodyModel; strips: boolean; effects: EffectsModel | null }
 
 // From the middle of each strip of the cut body to the end of the arrow's tail, in page pixels with y up the page.
 const TO_TAIL: [number, number][] = (() => {
@@ -63,7 +64,12 @@ export function makeTwin(strips: boolean): THREE.Group {
   const body = makeBody()
   tip.add(body.root)
   group.add(tip)
-  group.userData.twin = { body, strips } satisfies Twin
+  const effects = !strips && makeEffects ? makeEffects() : null
+  if (effects) {
+    effects.root.visible = false
+    tip.add(effects.root)
+  }
+  group.userData.twin = { body, strips, effects } satisfies Twin
   return group
 }
 
@@ -143,9 +149,11 @@ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const tip = o.children[0]!
   o.rotation.set(0, 0, 0)
   o.scale.setScalar(1)
+  twin.body.lit?.identity()
   if (twin.strips) {
     const hung = 1 - smooth((v[2]! - v[3]!) / SHREDS.fall)
     o.position.set(lerp(v[0]!, FILM_SLOT.cx, hung) - 960, 540 - v[1]!, M.dish.floor + 0.4)
+    if ((v[6] ?? 0) > 0) o.scale.set(1, 1, lerp(1, FEED.low, hung))
     tip.position.set(0, 0, 0)
     tip.rotation.set(0, 0, 0)
     twin.body.root.rotation.set(0, 0, FEED.turn * hung)
@@ -155,6 +163,39 @@ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   }
   // v: where the tip stood, how high, its turn, its length and its tail's bend as the page let it go, the seconds since, and the seconds the arrow takes to go through.
   const [x, y, z, turn, squash, bend, t, through] = v as [number, number, number, number, number, number, number, number]
+  const bit = v[8] ?? -1
+  const sunk = v[9] ?? 0
+  if (bit >= 0 || sunk > 0) {
+    // The cutters have its tail before the page lets it go: it lies where the page has it, tipped up about the nip, and from the second it is let go it is turned square and drawn in from as deep as it stood.
+    const k = bit >= 0 ? 0.5 - 0.5 * Math.cos(Math.PI * clamp01(bit / FEED.bitIn)) : 1
+    const settle = bit >= 0 ? 0 : smooth(t / FEED.settle)
+    const nx = FILM_SLOT.cx - 960
+    const ny = 540 - FILM_SLOT.cy - FEED.through.y
+    const px = x - 960 - nx
+    const py = 540 - y - ny
+    const dir = Math.atan2(px, py) * (1 - settle)
+    const far = lerp(Math.hypot(px, py), Math.hypot(FEED.tail[0] * UNIT, FEED.tail[1] * UNIT * squash) - FEED.long * squash, bit >= 0 ? 0 : Math.pow(clamp01(t / through), 1.25))
+    const laid = lerp(turn, lerp(-Math.atan2(px, py) - Math.atan2(FEED.tail[0], FEED.tail[1] * squash), FEED.turn, settle), k)
+    o.position.set(nx + FEED.shake * (Math.round(t * 60) % 2 ? 1 : -1) * settle, ny, lerp(z, FEED.nipZ, k))
+    o.rotation.set(FEED.pitch * k, 0, 0)
+    const lc = Math.cos(FEED.pitch * k)
+    const ls = Math.sin(FEED.pitch * k)
+    twin.body.lit?.set(1, 0, 0, 0, lc, -ls, 0, ls, lc)
+    tip.position.set(far * Math.sin(dir), far * Math.cos(dir), 0)
+    tip.rotation.set(0, 0, 0)
+    twin.body.root.rotation.set(0, 0, laid)
+    const all = lookOf(TWIN.pose ? { ...TWIN.pose, x, y } : restPose(x, y, { acting: 'nervous', squash, bend }), ctx.time)
+    const look = all.body
+    if (bit < 0) look.strips = parted(t, through)
+    look.own = bit >= 0 ? 0 : FEED.own * smooth(t / FEED.tipIn)
+    twin.body.apply(look)
+    if (twin.effects) {
+      const wet = bit >= 0 ? 1 : 1 - smooth(t / FEED.dry)
+      twin.effects.root.visible = wet > 0
+      if (wet > 0) twin.effects.apply({ ...all.effects, sweat: all.effects.sweat * wet }, twin.body, laid)
+    }
+    return
+  }
   const settle = smooth(t / FEED.settle)
   const angle = lerp(turn, FEED.turn, settle)
   const tx = FEED.tail[0] * UNIT
@@ -185,5 +226,8 @@ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
 
 export function dropTwin(o: THREE.Object3D): void {
   const twin = o.userData.twin as Twin | undefined
-  if (twin) twin.body.dispose()
+  if (twin) {
+    twin.body.dispose()
+    twin.effects?.dispose()
+  }
 }
