@@ -598,10 +598,11 @@ export function makeResume(host: ResumeHost): ResumeStage {
     }
   }
 
-  // The loss on the film's machine: the hands go to the nip with the sheet's end and let go, the arrow scrambles back, slips, catches itself and is dragged in tail first.
+  // The sweat is asked of the arrow where the arrow has a way to be asked; without it the film shows none.
   const wet = (io: StepIo, amount: number): void => {
     ;(io.cursor as unknown as { wet?: (amount: number) => void }).wet?.(amount)
   }
+  // The loss on the film's machine: the hands go to the nip with the sheet's end and let go, the arrow scrambles back, slips, catches itself and is dragged in tail first.
   const dragged = (io: StepIo, hands: (hold: number) => void): void => {
     const t = s.tug
     const u = s.lost
