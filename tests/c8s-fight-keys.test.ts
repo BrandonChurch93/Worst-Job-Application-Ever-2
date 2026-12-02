@@ -1,0 +1,95 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { SCORE, beatAt, breathAt, breathSilence, fightFrames, frameAt, setBreathSilence } from '../src/boss/fight/score'
+import { FIGHT, fightContacts, fightFxAt, fightPlaceAt, fightPoseAt, fightSkids } from '../src/boss/fight/choreo'
+import { fightEventCounts, fightEvents } from '../src/boss/fight/events'
+
+// The keys the critic asked for on the first sheet of the fight in the film's light, and the one number of the Breath.
+describe('round two: the keys of the first exchange, the skid, the open hand, and the Breath as one number', () => {
+  afterEach(() => setBreathSilence(0))
+
+  it('the straight right (43.3): the fist is drawn back for three frames or more, the contact is held two, and the arm follows through', () => {
+    const hit = frameAt('43.3')
+    const blow = fightContacts().find((c) => c.frame === hit)!
+    expect(blow.kind).toBe('punch')
+    const reach = (f: number): number => Math.max(...fightPoseAt(f)!.hands.map((h) => h[0]))
+    // Wind-up: for three frames before the fist leaves, no hand is further ahead of him than his own shoulder width.
+    for (const f of [hit - 6, hit - 5, hit - 4, hit - 3]) expect(reach(f), `frame ${f}`).toBeLessThanOrEqual(42)
+    // Contact: the arm is out, and it is the same pose on the next frame.
+    expect(reach(hit)).toBeGreaterThanOrEqual(70)
+    expect(fightPoseAt(hit + 1)!.hands).toEqual(fightPoseAt(hit)!.hands)
+    // Follow-through: five frames on the arm is still out and his body has gone on toward the boss.
+    expect(reach(hit + 5)).toBeGreaterThanOrEqual(55)
+    expect(fightPlaceAt(hit + 5)![0]).toBeGreaterThan(fightPlaceAt(hit)![0] + 8)
+  })
+
+  it('the knee (44.1): the contact is held two frames and he goes on through it', () => {
+    const hit = frameAt('44.1')
+    expect(fightContacts().find((c) => c.frame === hit)!.kind).toBe('kick')
+    expect(fightPoseAt(hit + 1)!.feet).toEqual(fightPoseAt(hit)!.feet)
+    expect(fightPlaceAt(hit + 6)![0]).toBeGreaterThan(fightPlaceAt(hit)![0] + 10)
+  })
+
+  it('the skid (to 45.1): he leans back 20 degrees or more, both shoes plough 200 px or more of the page, and sparks and dust trail them', () => {
+    const end = frameAt('45.1')
+    const skid = fightSkids().find((k) => k.to === end)!
+    expect(skid).toBeDefined()
+    for (const shoe of skid.shoes) expect(Math.hypot(shoe[1][0] - shoe[0][0], shoe[1][1] - shoe[0][1])).toBeGreaterThanOrEqual(200)
+    for (let f = skid.from + 3; f <= end; f++) expect(Math.abs(fightPoseAt(f)!.lean), `frame ${f}`).toBeGreaterThanOrEqual(20 * Math.PI / 180)
+    const fx = fightFxAt(end)
+    const dust = fx.sparks.filter((s) => s.dust), lit = fx.sparks.filter((s) => !s.dust)
+    expect(dust.length).toBeGreaterThanOrEqual(16)
+    expect(lit.length).toBeGreaterThanOrEqual(8)
+    // The trail is 100 px long or more at the film's 960 (200 px of the page), and none of it stands higher than his ankle.
+    const xs = fx.sparks.map((s) => s.x)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(200)
+    for (const s of fx.sparks) expect(s.z + (s.dust ? 0 : s.r)).toBeLessThanOrEqual(24)
+    // No spark outside a skid: before it, and once the last one has died.
+    expect(fightFxAt(skid.from - 1).sparks).toEqual([])
+    expect(fightFxAt(end + 30).sparks).toEqual([])
+  })
+
+  it('the open hand (45.2+): one arm at its length toward the boss, the hand open, the other by his side', () => {
+    const p = fightPoseAt(frameAt('45.2') + 16)!
+    const [near, far] = [...p.hands].sort((a, b) => a[0] - b[0])
+    expect(far![0]).toBeGreaterThanOrEqual(48)
+    expect(near![0]).toBeLessThanOrEqual(0)
+    // `grip` is how closed a hand is: the one that is out is wide open (0), the one by his side is a fist (1).
+    const out = p.hands.indexOf(far!)
+    expect(p.grip[out]).toBe(0)
+    expect(p.grip[1 - out]).toBe(1)
+  })
+
+  it('the Breath is one number: silent beats before bar 70 move bars 70 and 71 and the end, and nothing of bars 42 to 69', () => {
+    expect(breathSilence()).toBe(0)
+    expect(fightFrames()).toBe(SCORE.frames)
+    expect(FIGHT.until).toBe(SCORE.base + SCORE.frames)
+    const before = { blows: fightContacts().map((c) => c.frame), events: fightEvents().map((e) => `${e.name}@${e.frame}`), counts: fightEventCounts(), pose: fightPoseAt(frameAt('69.4'))!, end: fightPlaceAt(FIGHT.until - 1)! }
+    const beat = SCORE.beatSeconds * SCORE.fps
+
+    setBreathSilence(6.5)
+    expect(breathSilence()).toBe(6.5)
+    expect(fightFrames()).toBe(Math.round((120 + 6.5) * beat))
+    expect(FIGHT.until).toBe(SCORE.base + fightFrames())
+    // The band stops where it did; bar 70 begins 6.5 beats later.
+    expect(breathAt()).toBe(3200)
+    expect(beatAt('69.4')).toBe(Math.round(111 * beat))
+    expect(beatAt('70.1')).toBe(Math.round(118.5 * beat))
+    expect(beatAt('72.1')).toBe(fightFrames())
+    // Every blow and every event is on the frame it was on; the Breath's event stays on the end of bar 69.
+    expect(fightContacts().map((c) => c.frame)).toEqual(before.blows)
+    expect(fightEvents().map((e) => `${e.name}@${e.frame}`)).toEqual(before.events)
+    expect(fightEventCounts()).toEqual(before.counts)
+    expect(fightPoseAt(frameAt('69.4'))).toEqual(before.pose)
+    // He is drawn on every frame of the longer Breath, breathes where he stood, and still ends on his mark.
+    for (let f = SCORE.base + 3200; f < FIGHT.until; f++) expect(fightPoseAt(f), `frame ${f}`).not.toBeNull()
+    expect(fightPoseAt(FIGHT.until)).toBeNull()
+    const a = fightPlaceAt(SCORE.base + 3200)!, b = fightPlaceAt(SCORE.base + 3200 + Math.round(6 * beat))!
+    expect(Math.hypot(b[0] - a[0], b[1] - a[1])).toBeLessThan(2)
+    expect(fightPlaceAt(FIGHT.until - 1)).toEqual(before.end)
+
+    // A number that is no number, or below nothing, is no silence.
+    setBreathSilence(Number.NaN); expect(fightFrames()).toBe(SCORE.frames)
+    setBreathSilence(-3); expect(FIGHT.until).toBe(SCORE.base + SCORE.frames)
+    expect(fightContacts().map((c) => c.frame)).toEqual(before.blows)
+  })
+})

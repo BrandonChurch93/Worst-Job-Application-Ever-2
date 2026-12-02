@@ -7,7 +7,7 @@ import { config } from '../../config'
 import { OUTLINE_BOX } from '../../cursor/contract'
 import { BLOWS } from '../../cursor/film/blows'
 import { LAST } from '../tune'
-import { CUES, SCORE, beatAt } from './score'
+import { CUES, SCORE, beatAt, breathAt, cueFrames, fightFrames, scoreStamp } from './score'
 import { SEATS } from './seats'
 
 type V2 = [number, number]
@@ -15,18 +15,19 @@ type Ease = 'smooth' | 'out' | 'in' | 'line' | 'hold'
 interface Key { f: number; p: StandPose; e: Ease }
 
 // Round two runs the length of the fight's bars of the track (score.ts); `from` is a draft frame until the film's cue file moves.
-export const FIGHT = { from: SCORE.base, until: SCORE.base + SCORE.frames, scale: 1.5 } as const
+// `until` is asked for, not kept: the Breath's length is set from the take's marks (score.ts), and the end moves with it.
+export const FIGHT = { from: SCORE.base, get until(): number { return SCORE.base + fightFrames() }, scale: 1.5 } as const
 // A place of the track (bar.beat, with e, + and a for the sixteenths) as a film frame.
 const F = (at: string): number => SCORE.base + beatAt(at)
 
 const TURN = Math.PI * 2
 
 // The boss's place by frame as the cue sheet has it: its place at each cue, and a line between two cues. PLANNED: the boss helper draws its answers to these places.
-const cueBefore = (f: number): number => { const d = f - SCORE.base; let i = 0; while (i + 1 < CUES.length && CUES[i + 1]!.d <= d) i++; return i }
+const cueBefore = (f: number): number => { const d = f - SCORE.base; let i = 0; while (i + 1 < CUES.length && cueFrames(CUES[i + 1]!) <= d) i++; return i }
 export function bossAt(f: number): { x: number; y: number } {
-  const i = cueBefore(f), a = CUES[i]!, b = CUES[i + 1], d = f - SCORE.base
-  if (!b || d <= a.d) return { x: a.boss[0], y: a.boss[1] }
-  const t = (d - a.d) / (b.d - a.d)
+  const i = cueBefore(f), a = CUES[i]!, b = CUES[i + 1], d = f - SCORE.base, da = cueFrames(a)
+  if (!b || d <= da) return { x: a.boss[0], y: a.boss[1] }
+  const t = (d - da) / (cueFrames(b) - da)
   return { x: a.boss[0] + (b.boss[0] - a.boss[0]) * t, y: a.boss[1] + (b.boss[1] - a.boss[1]) * t }
 }
 
@@ -42,6 +43,8 @@ interface Struck { what: 'shot' | 'rocket' | 'volley'; to: [number, number]; lan
 interface Mark { f: number; kind: 'punch' | 'kick' | 'parry'; dir: 1 | -1; pick: Pick; force: number; struck?: Struck }
 export interface Contact { frame: number; kind: 'punch' | 'kick' | 'parry' | 'blast'; x: number; y: number; z: number; from: [number, number]; force: number; struck?: Struck }
 const marks: Mark[] = []
+// The stretches of the film where both his shoes plough the floor (a skid after a blow that throws him back): first and last frame.
+const skids: { from: number; to: number }[] = []
 // The strips of the hull's back he can stand on, beside the long barrel, and the helm's crown: px above the floor (the boss helper's measure).
 // A SEAT is a point of the boss's standing body in its own px (ahead along the nose, to its left, up from the floor as if it stood level). Where that point is
 // on the page at a frame (the stance leans 0.13 rad nose-down, and every blow before it has knocked the body about) is the boss helper's to say: a tool asks
@@ -185,7 +188,7 @@ function make(): Key[] {
     // A thing held over his head on both open hands, the arms locked.
     lift: S([0, 27], 0, [[-13, 80, 5], [13, 80, 8]], [0, 0], [[-20, 0], [18, 0]], { stretch: 1.05, strain: 1, taut: 1 }),
     // Standing easy, one hand held open before him at the chest: he looks at it.
-    hand: S([0, 28], -0.04, [[-30, 25, 5], [26, 50, 12]], [1, 0], [[-18, 0], [16, 0]])
+    hand: S([0, 28], -0.04, [[-16, 23, 5], [50, 56, 12]], [1, 0], [[-18, 0], [16, 0]], { taut: 1 })
   } satisfies Record<string, StandPose>
 
   type Move = keyof typeof MOVES
@@ -216,6 +219,8 @@ function make(): Key[] {
     return limbAt(keys.pop()!.p, kind, dir, pick)
   }
   const feetOn = (s: V3, r: V3): [number, number, number] => [s[0] - r[0], s[1] - r[1], s[2] - r[2]]
+  // From `from` to `to` both shoes plough the floor: sparks from them (fightFxAt) and a furrow for the ground (fightSkids).
+  const plough = (from: number, to: number): void => { skids.push({ from, to }) }
   // The same key again `n` frames on: the pose is HELD.
   const held = (n: number): void => { const k = keys[keys.length - 1]!; keys.push({ f: k.f + n, p: k.p, e: 'hold' }) }
   // A whole number of turns is taken off (or put on) at a frame without the figure moving: the key before it is said again with the new count.
@@ -333,12 +338,16 @@ function make(): Key[] {
   const on = (k: number): [number, number] => [START.x + (S1[0] - START.x) * k, START.y + (S1[1] - START.y) * k]
   put(A.go + 3, 'fly', ...on(0.05), 30, 1, 'in')
   put(F('43.2'), 'fly', ...on(0.36), 36, 1, 'line')
-  put(A.shield - 10, 'flyCocked', ...on(0.8), S1[2] + 6, 1, 'line')
-  put(A.shield - 4, 'windR', ...on(0.94), S1[2] + 3, 1, 'line', { feet: [[-40, 10], [-20, 4]], pitch: [0.9, 0.5] })
+  put(A.shield - 12, 'flyCocked', ...on(0.72), S1[2] + 6, 1, 'line')
+  // The wind-up is SEEN (the sheet critic on sheet A-film2: three frames or more): the fist behind the ear from six frames before the contact to three before, he still coming on.
+  put(A.shield - 6, 'windR', ...on(0.9), S1[2] + 3, 1, 'line', { feet: [[-40, 10], [-20, 4]], pitch: [0.9, 0.5] })
+  put(A.shield - 3, 'windR', ...on(0.95), S1[2] + 2, 1, 'line', { feet: [[-42, 12], [-22, 5]], pitch: [0.9, 0.5], lean: 0.34, hands: [[40, 48, 10], [-30, 50, 6]], strain: 0.8 })
   force = 0.6
-  strike(A.shield, 'airR', S1[0], S1[1], S1[2], 1, 3); lands(A.shield, 'punch', 1)
-  // BLOCK: the plate holds. He pushes off it, backward and up, turning over once; the foreleg spears the slab he stood over (43.4) and he is above it.
-  put(A.shield + 9, 'tuck', S1[0] - 34, S1[1], S1[2] + 62, 1, 'out', {}, 0.3)
+  strike(A.shield, 'airR', S1[0], S1[1], S1[2], 1, 2); lands(A.shield, 'punch', 1)
+  // BLOCK: the plate holds. The follow-through: his own weight comes in behind the fist and the arm folds (five frames after); then he pushes off it,
+  // backward and up, turning over once; the foreleg spears the slab he stood over (43.4) and he is above it.
+  put(A.shield + 5, 'airR', S1[0] + 16, S1[1], S1[2] - 2, 1, 'out', { lean: -0.74, hands: [[-26, 24, 4], [60, 42, 12]], feet: [[-44, 16], [-24, 8]], bend: [[0, -1], [-0.4, -1]], stretch: 1 })
+  put(A.shield + 10, 'tuck', S1[0] - 34, S1[1], S1[2] + 62, 1, 'out', {}, 0.3)
   put(A.spear, 'tuck', S1[0] - 78, S1[1] + 6, S1[2] + 128, 1, 'line', {}, 0.85)
   put(A.spear + 8, 'kneeWind', S1[0] - 70, S1[1] + 14, S1[2] + 132, 1, 'out', {}, 1); unwind(-1)
   // 44.1: he comes down with a knee into the joint of the planted leg. Where that joint is on the page is said to the boss helper (the call's `at`).
@@ -346,7 +355,9 @@ function make(): Key[] {
   const K1 = feetOn(JOINT, reach('knee', 1, 'kick', 'knee'))
   put(A.knee - 5, 'kneeWind', K1[0] - 26, K1[1], K1[2] + 30, 1, 'in')
   force = 0.7
-  strike(A.knee, 'knee', K1[0], K1[1], K1[2], 1, 3); lands(A.knee, 'kick', 1, 'knee')
+  strike(A.knee, 'knee', K1[0], K1[1], K1[2], 1, 2); lands(A.knee, 'kick', 1, 'knee')
+  // The follow-through: the knee goes on through the joint as it gives, his body over it.
+  put(A.knee + 6, 'knee', K1[0] + 14, K1[1], K1[2] - 12, 1, 'out', { lean: -0.6, hands: [[-34, 30, 5], [20, 50, 9]] })
   // OVER: the boss drops onto that knee and its helm comes down to him. Four fists into the south cheek of the helm on the sixteenths (44.2), each rocking it east.
   const cheek = (f: number, r: V3, up = 150): [number, number, number] => feetOn(seat(f, 152, 38, up, 'cheek'), r)
   { const [x, y, z] = cheek(A.four[0], reach('airL', 1, 'punch')); put(A.knee + 12, 'tuck', K1[0] - 22, K1[1] - 8, K1[2] + 26, 1, 'out'); put(A.four[0] - 6, 'windL', x - 12, y, z + 4, 1, 'smooth', { feet: [[-38, 8], [-14, 2]], pitch: [0.8, 0.4] }) }
@@ -363,8 +374,11 @@ function make(): Key[] {
     // a-BACK: thrown 440 px west. He does not go down: both shoes plough a furrow and bite (45.1).
     put(A.swat, 'rag', W[0], W[1], 6, 1, 'line', { lean: 0.62, hip: [-6, 27] })
     put(A.swat + 5, 'rag', W[0] - 110, W[1] - 4, 22, 1, 'line', { lean: 0.5 })
-    put(A.swat + 10, 'skid', W[0] - 215, W[1] - 8, 0, 1, 'line')
-    put(A.stop, 'skid', W[0] - 440, W[1] - 14, 0, 1, 'out', { hip: [-4, 15], lean: -0.5 })
+    // The skid (the sheet critic on sheet A-film2): he leans 37 degrees against the slide, toward the boss, low, one hand trailing at the floor; both shoes
+    // plough and throw sparks all the way (`plough`), and the trail is still on the floor when he has stopped.
+    put(A.swat + 10, 'skid', W[0] - 215, W[1] - 8, 0, 1, 'line', { lean: -0.58, hip: [-8, 15] })
+    put(A.stop, 'skid', W[0] - 440, W[1] - 14, 0, 1, 'out', { hip: [-6, 13], lean: -0.66, feet: [[-38, 0], [30, 0]] })
+    plough(A.swat + 10, A.stop)
     held(4)
     // 45.2: the music thins. He stands up out of the skid, opens one hand before him and shuts it (45.3). Nothing else moves.
     const Q: V2 = [W[0] - 440, W[1] - 14]
@@ -462,6 +476,7 @@ function make(): Key[] {
     put(B.bat + 21, 'ball', T[0] - 205, T[1] - 6, 20, 1, 'line', {}, 2.5)
     put(B.plough, 'skid', T[0] - 240, T[1] - 7, 0, 1, 'line', { hip: [-8, 12], hands: [[-40, 26, 4], [18, 0, 6]], grip: [1, 0] }, 3); unwind(-3)
     put(B.flip - 9, 'skid', T[0] - 282, T[1] - 8, 0, 1, 'out', { hip: [-8, 13], hands: [[-40, 22, 4], [20, 0, 6]], grip: [1, 0], lean: -0.36 })
+    plough(B.plough, B.flip - 9)
     put(B.flip - 3, 'tuck', T[0] - 288, T[1] - 8, 46, 1, 'out', {}, 0.5)
     put(B.flip + 5, 'crouch', T[0] - 296, T[1] - 8, 0, 1, 'in', {}, 1); unwind(-1)
     put(B.flip + 14, 'guard', T[0] - 296, T[1] - 8, 0, 1, 'smooth')
@@ -748,7 +763,8 @@ function make(): Key[] {
     const [x0, y0] = here()
     const leap = F('70.3'), land = F('71.1')
     // Three slow breaths: the chest fills and the shoulders rise a little.
-    for (let f = F('70.1'), n = 0; f < leap - 20; f += 14, n++) put(f, 'spent', x0, y0, 0, 1, 'smooth', n % 2 ? { hip: [2, 28], puff: 0.5, lean: -0.1 } : { hip: [2, 26.5], puff: 0, lean: -0.2 })
+    // They begin where the band stops, the end of bar 69, and go on through the silent beats, however many they are, until he gathers for the leap.
+    for (let f = SCORE.base + breathAt(), n = 0; f < leap - 20; f += 14, n++) put(f, 'spent', x0, y0, 0, 1, 'smooth', n % 2 ? { hip: [2, 28], puff: 0.5, lean: -0.1 } : { hip: [2, 26.5], puff: 0, lean: -0.2 })
     put(leap - 6, 'crouch', x0, y0, 0, 1, 'smooth')
     put(leap + 3, 'tuck', x0 + 14, y0 + 8, 40, 1, 'out', { lean: -0.5 })
     put(Math.round((leap + land) / 2), 'tuck', (x0 + MARK.x) / 2, (y0 + MARK.y) / 2, 190, 1, 'line', {}, -1); unwind(1)
@@ -782,7 +798,15 @@ function sample(keys: readonly Key[], film: number): StandPose {
   const t = eased((film - a.f) / (b.f - a.f), b.e)
   return t <= 0 ? a.p : { ...mixPose(a.p, b.p, t), scale: FIGHT.scale }
 }
-const all = (): Key[] => (made ??= make())
+// Laid out once for each length of the Breath (score.ts): when the silent beats change, everything worked out from the old layout is dropped.
+let laidFor = -1
+const all = (): Key[] => {
+  if (!made || laidFor !== scoreStamp()) {
+    marks.length = 0; skids.length = 0; asks.length = 0
+    made = make(); laidFor = scoreStamp()
+  }
+  return made
+}
 
 
 const eased = (t: number, e: Ease): number => (e === 'hold' ? 0 : e === 'line' ? t : e === 'out' ? 1 - (1 - t) ** 3 : e === 'in' ? t * t : t * t * (3 - 2 * t))
@@ -817,8 +841,10 @@ const foot = (p: StandPose, i: number): V3 => page(p, p.feet[i]![0], p.feet[i]![
 // For each whole frame and each foot: where the sole is as drawn, and the floor under it.
 type Sole = { z: number, h: number }
 let SOLES: [Sole, Sole][] | null = null
+let solesFor = -1
 function soles(): [Sole, Sole][] {
-  if (SOLES) return SOLES
+  if (SOLES && solesFor === scoreStamp()) return SOLES
+  solesFor = scoreStamp()
   const out: [Sole, Sole][] = []
   for (let f = FIGHT.from; f < FIGHT.until; f++) {
     const p = drawnAt(f)!
@@ -954,6 +980,25 @@ export interface FightFx {
   // `big`: a hammer blow: the flash is wide, the glove is dark on it, and it lives two frames, the second smaller and half as bright.
   // `out`: the flash is drawn this far (page px) from the contact, on his side of a plate that would hide it; the contact itself stays on the row.
   hits: { x: number; y: number; z: number; r: number; age: number; life: number; limb?: true; big?: true; out?: [number, number]; at?: [number, number, number]; front?: true }[]
+  // Sparks thrown by his shoes while they plough the floor: each lies where it was shed (page px, px above the floor), `r` px in radius, `a` from 1 (new) to 0.
+  // `dust`: a grey puff, not a spark: dark on the white floor, where a spark is not seen.
+  sparks: { x: number; y: number; z: number; r: number; a: number; dust?: true }[]
+}
+
+// A skid's sparks: one from each shoe on every frame of the skid; each lives `life` frames, lies where the shoe was when it was shed, climbs `rise` px (never
+// above his ankle: no bright thing above ankle height between the lens and him) and drifts `drift` px the way he slides. `r`: px, new and old.
+// On the same frames each shoe leaves a puff of dust, which swells from `puff[0]` to `puff[1]` px as it thins (`thick`: how dense a new one is).
+const SPARK = { life: 16, rise: 11, drift: 10, r: [6, 2], side: 6, along: 7, puff: [7, 22], thick: 0.6 } as const
+// A number from 0 to 1 that is always the same for the same two whole numbers.
+const dice = (a: number, b: number): number => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) }
+// The furrows, for the ground: each shoe's place on the page at the first and the last frame of each skid.
+export function fightSkids(): { from: number; to: number; shoes: [[V2, V2], [V2, V2]] }[] {
+  all()
+  return skids.map((k) => {
+    const a = poseOnly(k.from)!, b = poseOnly(k.to)!
+    const at = (p: StandPose, n: 0 | 1): V2 => { const v = page(p, p.feet[n][0], p.feet[n][1], 0); return [v[0], v[1]] }
+    return { from: k.from, to: k.to, shoes: [[at(a, 0), at(b, 0)], [at(a, 1), at(b, 1)]] }
+  })
 }
 
 // A punch, a kick or a parry flashes for ONE frame, behind the fist or the shoe, and no wider than one and a half of it: the fist (about 12 px) and the shoe
@@ -992,7 +1037,7 @@ const BALL = { tail: 0.42, stays: 2 } as const
 // hits: a flash at each contact, `age` frames old.
 export function fightFxAt(film: number): FightFx {
   const now = poseOnly(film)
-  if (!now) return { ghosts: [], blasts: [], hits: [] }
+  if (!now) return { ghosts: [], blasts: [], hits: [], sparks: [] }
   const ghosts: FightFx['ghosts'] = []
   const blasts: FightFx['blasts'] = []
   for (const b of BLASTS) {
@@ -1025,7 +1070,22 @@ export function fightFxAt(film: number): FightFx {
   }
   // A thing struck aside and a strike of the boss's that he blocks: a small star on the limb that takes it, on that frame.
   for (const m of marks) if (m.kind === 'parry' && film >= m.f && film < m.f + 1) { const at = limbAt(drawnAt(m.f)!, m.kind, m.dir, m.pick); hits.push({ x: at[0], y: at[1], z: at[2] + fightCarryAt(m.f), r: HIT.fist, age: 0, life: 1, limb: true }) }
-  return { ghosts, blasts, hits }
+  const sparks: FightFx['sparks'] = []
+  for (const k of skids) {
+    if (film < k.from || film >= k.to + SPARK.life) continue
+    const end = poseOnly(k.to)!, start = poseOnly(k.from)!, way = Math.sign(end.x - start.x) || 1
+    for (let g = Math.max(k.from, film - SPARK.life + 1); g <= Math.min(k.to, film); g++) {
+      const p = poseOnly(g)!, age = (film - g) / SPARK.life
+      for (const n of [0, 1] as const) {
+        const v = page(p, p.feet[n][0], p.feet[n][1], 0), d = dice(g, n), e = dice(g + 0.5, n), c = dice(g + 0.25, n + 2)
+        const x = v[0] + (c - 0.5) * 2 * SPARK.along, y = v[1] + (e - 0.5) * 2 * SPARK.side
+        sparks.push({ x: x + way * SPARK.drift * 0.4 * age, y, z: 3 + (SPARK.rise - 3) * age, r: SPARK.puff[0] + (SPARK.puff[1] - SPARK.puff[0]) * age * (0.7 + 0.3 * d), a: SPARK.thick * (1 - age) * (0.7 + 0.3 * c), dust: true })
+        // A spark from two frames in three, each of its own size.
+        if (d > 0.34) sparks.push({ x: x + way * SPARK.drift * age * (0.4 + d), y, z: 2 + SPARK.rise * age * (0.3 + 0.7 * d), r: (SPARK.r[0] + (SPARK.r[1] - SPARK.r[0]) * age) * (0.6 + 0.8 * e), a: 1 - age })
+      }
+    }
+  }
+  return { ghosts, blasts, hits, sparks }
 }
 
 export const fightKeys = (): readonly { f: number }[] => all()
