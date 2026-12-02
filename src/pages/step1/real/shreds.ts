@@ -80,7 +80,7 @@ function lying(i: number, seed: number): StripPose {
 }
 
 // v: the place of the tip of the whole arrow these strips make, the seconds since its tail met the cutters, the seconds it takes to go through, the second the strips begin to gather and how long that takes.
-function strips(v: number[]): StripPose[] {
+export function shredStrips(v: number[]): StripPose[] {
   const [x, y, t, through, zip, zipFor] = v as [number, number, number, number, number, number]
   const seed = config.seed + 77
   const lip = y - (FILM_SLOT.cy - M.cover.south)
@@ -149,7 +149,7 @@ export function poseTwin(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     tip.position.set(0, 0, 0)
     tip.rotation.set(0, 0, 0)
     twin.body.root.rotation.set(0, 0, FEED.turn * hung)
-    const pose = restPose(v[0]!, v[1]!, { acting: 'nervous', damage: ['shredded'], strips: strips(v) })
+    const pose = restPose(v[0]!, v[1]!, { acting: 'nervous', damage: ['shredded'], strips: shredStrips(v) })
     twin.body.apply(lookOf(pose, ctx.time).body)
     return
   }
