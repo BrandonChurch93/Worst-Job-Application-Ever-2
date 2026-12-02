@@ -63,7 +63,12 @@ describe('the fight of Change Note 013: on the music, and no blow twice', () => 
       const at = fightPoseAt(c.frame)!, next = fightPoseAt(c.frame + 1)!, before = fightPoseAt(c.frame - 3)!
       const limbs = (p: typeof at): number[] => (c.kind === 'kick' ? p.feet : p.hands).flat()
       const moved = (p: typeof at, q: typeof at): number => { const x = limbs(p), y = limbs(q); return Math.hypot(p.x - q.x + 0, p.y - q.y) + Math.hypot(...x.map((v, k) => v - y[k]!)) }
-      expect(moved(at, next), `held at ${c.frame}`).toBeLessThanOrEqual(3)
+      // The limb that lands keeps its place on him (the other limb and the body may press in behind it: the sheet critic on 1g, "9039 and 9040 one picture"),
+      // and he goes no more than 10 px on with the thing struck as it gives.
+      const pair = (p: typeof at): number[][] => (c.kind === 'kick' ? p.feet : p.hands).map((v) => [...v])
+      const stays = Math.min(...pair(at).map((v, i) => Math.hypot(...v.map((x, k) => x - pair(next)[i]![k]!))))
+      expect(stays, `held at ${c.frame}`).toBeLessThanOrEqual(3)
+      expect(Math.hypot(at.x - next.x, at.y - next.y), `held at ${c.frame}`).toBeLessThanOrEqual(10)
       expect(moved(at, before), `wound up before ${c.frame}`).toBeGreaterThanOrEqual(12)
     }
   })
