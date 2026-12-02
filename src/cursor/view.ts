@@ -6,7 +6,8 @@ import { makeArms, type Arms } from './act/arms'
 import { damageLook } from './act/damage'
 import { GOLD, makeGold, type Gold } from './act/gold'
 import { makeTrail, type Trail } from './act/trail'
-import { SCENE } from '../boss/film/cues'
+import { SCENE, filmFrameNow } from '../boss/film/cues'
+import { typingNow } from './film/typing'
 import { makeTape, type Tape } from './act/tape'
 import type { CursorPose } from './body'
 import { SHOULDERS, UNIT, type BodyModel, type EffectsModel } from './contract'
@@ -46,6 +47,7 @@ export class CursorView {
   private gold: Gold | null = null
   private trail: Trail | null = null
   private shadeless = false
+  private kept: [number, number, number, number] = [-1, 0, 0, 0]
   private from: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()]
   private to: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()]
   private lit: Emitter[] = []
@@ -103,6 +105,12 @@ export class CursorView {
       this.at.position.z += c.z + half + 1
     } else if (c.inBall) this.at.position.set(c.x - 960 - 4.2 * UNIT, 540 - c.y + 9.5 * UNIT, c.z + half + 1)
     else this.at.position.set(c.x - 960, 540 - c.y, c.z)
+    // Through the film's typing part it is in one place on a frame, as a pointer on a screen is: where the shutter opens, kept while it stays open.
+    const frame = filmFrameNow()
+    if (frame !== null && typingNow()) {
+      if (frame === Math.floor(frame)) this.kept = [frame, this.at.position.x, this.at.position.y, this.at.position.z]
+      else if (this.kept[0] === Math.floor(frame)) this.at.position.set(this.kept[1], this.kept[2], this.kept[3])
+    }
     this.at.scale.setScalar(c.scale)
     this.effects.apply(look.effects, this.body, turn)
     if (c.pain && !this.gold) {
