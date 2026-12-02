@@ -1,0 +1,770 @@
+import * as THREE from 'three'
+import { hash01 } from '../../../core/random'
+import type { RealContext } from '../../../real/types'
+import { fx, GLOW, overlay } from './turret-fx'
+import { SOLO, soloBare } from '../solo'
+
+// What the film's one-field step 1 (change note 012, items 6 and 10) adds to a turret: a shot with a long flash, smoke at the muzzle and a rocked body, and the turret blown up: a burst, a ball of fire, sparks, a thrown barrel, a charred and tilted dome, and smoke that stays.
+export const SHOT = { flash: 0.05, size: [170, 210] as [number, number], power: 2.5, smoke: 3, smokeFrom: 0.045, smokeSeconds: 0.3, smokeDark: 0.8, lobe: [3, 14] as [number, number], thin: 0.85, wane: 0.5, tip: [0.36, 0.05, 0.008] as [number, number, number], end: [0.085, 0.085, 0.095] as [number, number, number], drift: 3, rise: 10, grow: [18, 78] as [number, number], rock: 0.085, light: 1.9, reach: 380 }
+export const WRECK = {
+  burst: 0.034, burstSize: [130, 230] as [number, number], burstPower: 1.5,
+  fire: 0.6, fireSize: [230, 400] as [number, number], fireHot: 0.1, roll: 0.72, heart: 0.46, fireOut: 26,
+  pieces: [[-74, -58], [-82, 62], [34, 122], [-36, 134], [60, -66]] as [number, number][], pieceAir: [0.3, 0.5] as [number, number], pieceHigh: [70, 170] as [number, number],
+  sparks: 34, sparkSeconds: [0.075, 0.135] as [number, number], sparkSpeed: [700, 1900] as [number, number], sparkUp: [200, 700] as [number, number], pull: 2300, sparkWide: 2.6, sparkLong: [12, 30] as [number, number],
+  sparkYoung: [1.7, 1.35, 0.6] as [number, number, number], sparkOld: [0.5, 0.07, 0.01] as [number, number, number],
+  smoke: 14, smokeEvery: 1.7, smokeRush: 0.9, smokeWarm: 0.2, smokeThin: [0.5, 1.2, 0.7] as [number, number, number], smokeTurn: 1.5, smokeSize: [64, 190] as [number, number], smokeRise: 260, smokeDrift: 70, smokeLean: 230, smokeTone: [0.022, 0.2] as [number, number], smokeStrong: 1.6, smokeLeft: 0.62, smokeDark: 0.92,
+  hop: 30, hopSeconds: 0.34, tilt: [0.36, -0.3] as [number, number], sink: 7,
+  throw: 0.4, to: [8, 116] as [number, number], high: 110, turns: 1.5, yaw: 0.22, lie: 13,
+  ember: 0.5, light: 0.3, reach: 420, char: 0.15, scorch: 250, scorchDark: 0.85,
+  // The wreck: soot on the plate in a ragged fan, the ring torn open on one side and its torn piece bent up, the dome dull and split
+  soot: 330, sootReach: [62, 112] as [number, number], sootDark: 0.9, tear: [0.5, 0.95] as [number, number], flap: 0.62, split: 0.8
+}
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
+const smooth = (t: number): number => {
+  const u = Math.min(1, Math.max(0, t))
+  return u * u * (3 - 2 * u)
+}
+const m4 = new THREE.Matrix4()
+const q4 = new THREE.Quaternion()
+const v3 = new THREE.Vector3()
+const w3 = new THREE.Vector3()
+const axis = new THREE.Vector3()
+const qb = new THREE.Quaternion()
+const qz = new THREE.Quaternion()
+const qf = new THREE.Quaternion()
+const e3 = new THREE.Euler()
+// The barrel's own line under the top of the dome, and how far along it its middle lies.
+const AXIS = -21
+const MIDDLE = 92
+// The middle of the hatch's ring from its centre
+const TURRET_RIM = 60
+
+export interface SoloData {
+  sight: THREE.Mesh
+  sightMaterial: THREE.MeshBasicMaterial
+  spot: THREE.Mesh
+  spotMaterial: THREE.MeshBasicMaterial
+  muzzleX: number
+  flash2: THREE.Mesh
+  flash2Material: THREE.MeshBasicMaterial
+  muzzle: THREE.Mesh[]
+  muzzleMaterials: THREE.MeshBasicMaterial[]
+  burst: THREE.Mesh
+  burstMaterial: THREE.MeshBasicMaterial
+  fire: THREE.Mesh
+  fireMaterial: THREE.MeshBasicMaterial
+  core: THREE.Mesh
+  heart: THREE.Mesh
+  heartMaterial: THREE.MeshBasicMaterial
+  coreMaterial: THREE.MeshBasicMaterial
+  sparks: THREE.InstancedMesh
+  sparkMaterial: THREE.MeshBasicMaterial
+  smoke: THREE.Mesh[]
+  smokeMaterials: THREE.MeshBasicMaterial[]
+  scorch: THREE.Mesh
+  scorchMaterial: THREE.MeshBasicMaterial
+  pieces: THREE.InstancedMesh
+  pieceMaterial: THREE.MeshStandardMaterial
+  soot: THREE.Mesh
+  sootMaterial: THREE.MeshBasicMaterial
+  tear: THREE.Mesh
+  flap: THREE.Mesh
+  split: THREE.Mesh
+  splitMaterial: THREE.MeshBasicMaterial
+  owned: (THREE.BufferGeometry | THREE.Material)[]
+  spark: THREE.Color
+}
+
+// Smooth noise in two directions, made of the film's own hash: no chance in it.
+const noise2 = (x: number, y: number, salt: number): number => {
+  const x0 = Math.floor(x)
+  const y0 = Math.floor(y)
+  const fx2 = x - x0
+  const fy2 = y - y0
+  const sx = fx2 * fx2 * (3 - 2 * fx2)
+  const sy = fy2 * fy2 * (3 - 2 * fy2)
+  const g = (a: number, b: number): number => hash01(a & 1023, b & 1023, salt)
+  return (g(x0, y0) * (1 - sx) + g(x0 + 1, y0) * sx) * (1 - sy) + (g(x0, y0 + 1) * (1 - sx) + g(x0 + 1, y0 + 1) * sx) * sy
+}
+const cloud = (x: number, y: number, salt: number): number => 0.5 * noise2(x, y, salt) + 0.3 * noise2(x * 2.1, y * 2.1, salt + 1) + 0.2 * noise2(x * 4.3, y * 4.3, salt + 2)
+
+// A roll of smoke seen from above: no disc and no firm edge. It is thick in its middle and frays out to nothing, its rim eaten by the same noise that shades it, so that turning rolls laid over one another show an outline that changes with every frame. Grey, with its own alpha; three of them, made once.
+const billowMade: THREE.DataTexture[] = []
+function billow(which: number): THREE.DataTexture {
+  const made = billowMade[which]
+  if (made) return made
+  const size = 128
+  const data = new Uint8Array(size * size * 4)
+  const salt = 977 + which * 17
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = ((x + 0.5) / size) * 2 - 1
+    const v = ((y + 0.5) / size) * 2 - 1
+    const r = Math.hypot(u, v)
+    const n = cloud(u * 2.6 + 9, v * 2.6 + 9, salt)
+    const fine = cloud(u * 6.5 + 31, v * 6.5 + 31, salt + 5)
+    // The rim is eaten: where the noise is low the smoke ends sooner
+    const body = 1 - smooth((r + 0.8 * (0.5 - n) - 0.3) / 0.56)
+    const alpha = clamp(body * (0.45 + 0.8 * fine), 0, 1) * (1 - smooth((r - 0.8) / 0.2))
+    // Its own rolls: paler on the side toward the light (up the picture and to the left), darker in its folds
+    const lit = 0.58 + 0.62 * (n - 0.5) * 2 + 0.16 * (-u * 0.6 + v * 0.6) + 0.3 * (fine - 0.5)
+    const tone = Math.round(255 * clamp(lit, 0.2, 1))
+    const i = (y * size + x) * 4
+    data[i] = tone
+    data[i + 1] = tone
+    data[i + 2] = tone
+    data[i + 3] = Math.round(255 * alpha)
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType)
+  tex.magFilter = THREE.LinearFilter
+  tex.minFilter = THREE.LinearMipmapLinearFilter
+  tex.generateMipmaps = true
+  tex.colorSpace = THREE.NoColorSpace
+  tex.needsUpdate = true
+  billowMade[which] = tex
+  return tex
+}
+
+// Soot on the plate round a blown hatch: thickest at the hole, thrown outward in a ragged fan of tongues of uneven length, none of them a ring. `px` is the side of the picture on the page; the hole's rim stands at `rim` px from its middle. Black, with its own alpha; made once.
+let sootMade: THREE.DataTexture | null = null
+function soot(px: number, rim: number, reach: [number, number]): THREE.DataTexture {
+  if (sootMade) return sootMade
+  const size = 256
+  const data = new Uint8Array(size * size * 4)
+  // The reach of the soot by its direction: a slow swell with tongues on it
+  const turnNoise = (a: number, n: number, salt: number): number => {
+    const t = (((a / (Math.PI * 2)) % 1) + 1) % 1 * n
+    const i = Math.floor(t)
+    const f = t - i
+    const e = f * f * (3 - 2 * f)
+    return hash01(i % n, 7, salt) * (1 - e) + hash01((i + 1) % n, 7, salt) * e
+  }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = (((x + 0.5) / size) * 2 - 1) * (px / 2)
+    const v = (((y + 0.5) / size) * 2 - 1) * (px / 2)
+    const r = Math.hypot(u, v)
+    const a = Math.atan2(v, u)
+    const far = rim + reach[0] * (0.45 + 0.55 * turnNoise(a, 5, 611)) + (reach[1] - reach[0]) * turnNoise(a, 13, 612) ** 2 + 26 * turnNoise(a, 41, 613) ** 3
+    const t = clamp((r - rim * 0.86) / Math.max(1, far - rim * 0.86), 0, 1)
+    const streak = 0.72 + 0.28 * turnNoise(a, 67, 614)
+    const grain = 0.8 + 0.2 * cloud(u * 0.09 + 40, v * 0.09 + 40, 615)
+    const alpha = r < rim * 0.86 ? 0 : (1 - t) ** 0.85 * streak * grain * smooth((r - rim * 0.86) / 5)
+    const i = (y * size + x) * 4
+    data[i] = 255
+    data[i + 1] = 255
+    data[i + 2] = 255
+    data[i + 3] = Math.round(255 * clamp(alpha, 0, 1))
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType)
+  tex.magFilter = THREE.LinearFilter
+  tex.minFilter = THREE.LinearMipmapLinearFilter
+  tex.generateMipmaps = true
+  tex.colorSpace = THREE.NoColorSpace
+  tex.needsUpdate = true
+  sootMade = tex
+  return tex
+}
+
+// A broken piece of the dome: a chip with uneven sides, no rectangle.
+const PIECE: [number, number][] = [[-0.5, -0.2], [-0.1, -0.5], [0.42, -0.36], [0.5, 0.08], [0.16, 0.2], [0.06, 0.5], [-0.36, 0.3]]
+// The split of the dome, in a square of one px across the dome: a gap that is wide at the rim and runs out in a hair past the middle, with a kink in it.
+const SPLIT: [number, number][] = [[-1, -0.2], [-0.62, -0.05], [-0.3, -0.17], [0.02, -0.03], [0.3, 0.08], [0.5, 0.05], [0.3, 0.15], [0.0, 0.11], [-0.28, 0.02], [-0.6, 0.15], [-1, 0.14]]
+
+// The extra parts, hung on the turret's root (what does not rise or turn with it) and on its barrel (the second flash).
+export function addSolo(root: THREE.Group, barrel: THREE.Group, muzzleX: number, head: THREE.Group, bezel: number, socket: number, domeWide: number): SoloData {
+  const f = fx()
+  const flash2Material = f.flashMaterial.clone()
+  const flash2 = overlay(new THREE.Mesh(f.quad, flash2Material), 2)
+  flash2.position.set(muzzleX + 6, 0, 3)
+  flash2.visible = false
+  barrel.add(flash2)
+  // The gun's red light: a thin line from the muzzle to the place it is aimed at, and a soft spot where it ends. It is drawn as paint, not as light: added light does not show on the pale caps.
+  const sightMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.012, 0.008), transparent: true, depthWrite: false, depthTest: false, toneMapped: false })
+  const sight = overlay(new THREE.Mesh(f.quad, sightMaterial), 40)
+  sight.visible = false
+  const spotMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.012, 0.008), alphaMap: f.halo, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })
+  const spot = overlay(new THREE.Mesh(f.quad, spotMaterial), 41)
+  spot.visible = false
+  head.add(sight, spot)
+  const muzzle: THREE.Mesh[] = []
+  const muzzleMaterials: THREE.MeshBasicMaterial[] = []
+  for (let i = 0; i < SHOT.smoke; i++) {
+    const m = f.puffMaterial.clone()
+    // Linear light: the smoke of a shot is a mid grey against the pale caps
+    m.color.setRGB(0.18, 0.175, 0.165)
+    const puff = overlay(new THREE.Mesh(f.quad, m), 12 + i)
+    puff.visible = false
+    muzzle.push(puff)
+    muzzleMaterials.push(m)
+    root.add(puff)
+  }
+  const smoke: THREE.Mesh[] = []
+  const smokeMaterials: THREE.MeshBasicMaterial[] = []
+  for (let i = 0; i < WRECK.smoke; i++) {
+    // Linear light: a tenth here is already a mid grey on the page, so the smoke of a wreck is set far lower
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.014, 0.012, 0.011), map: billow(i % 3), transparent: true, depthWrite: false, toneMapped: false })
+    const puff = overlay(new THREE.Mesh(f.quad, m), 16 + i)
+    puff.visible = false
+    smoke.push(puff)
+    smokeMaterials.push(m)
+    root.add(puff)
+  }
+  // The ball of fire and the smoke it turns to are drawn as fire and smoke, not as light: light on a pale page is only a blush
+  const fireMaterial = f.puffMaterial.clone()
+  const fire = overlay(new THREE.Mesh(f.quad, fireMaterial), 24)
+  fire.visible = false
+  const coreMaterial = fireMaterial.clone()
+  const core = overlay(new THREE.Mesh(f.quad, coreMaterial), 25)
+  core.visible = false
+  const heartMaterial = fireMaterial.clone()
+  const heart = overlay(new THREE.Mesh(f.quad, heartMaterial), 26)
+  heart.visible = false
+  // A spark is a dash: a thin bar along its flight
+  const dash = new THREE.BoxGeometry(1, 1, 1)
+  const sparkMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), toneMapped: false })
+  const sparks = overlay(new THREE.InstancedMesh(dash, sparkMaterial, WRECK.sparks), 28) as THREE.InstancedMesh
+  sparks.frustumCulled = false
+  sparks.userData.small = 'each'
+  sparks.visible = false
+  const burstMaterial = f.flashMaterial.clone()
+  const burst = overlay(new THREE.Mesh(f.quad, burstMaterial), 29)
+  burst.visible = false
+  const scorchMaterial = f.scorchMaterial.clone()
+  const scorch = overlay(new THREE.Mesh(f.quad, scorchMaterial), 1)
+  scorch.visible = false
+  const pieceMaterial = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.03, 0.027, 0.025), roughness: 1, metalness: 0 })
+  const chip = new THREE.ExtrudeGeometry(new THREE.Shape(PIECE.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 1, bevelEnabled: false })
+  chip.translate(0, 0, -0.5)
+  const pieces = new THREE.InstancedMesh(chip, pieceMaterial, WRECK.pieces.length)
+  pieces.frustumCulled = false
+  pieces.castShadow = true
+  pieces.visible = false
+  // Soot on the plate, over the ring too
+  const sootMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.01, 0.009), map: soot(WRECK.soot, bezel, WRECK.sootReach), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
+  const sootMesh = overlay(new THREE.Mesh(f.quad, sootMaterial), 0)
+  sootMesh.visible = false
+  // The ring is torn open on one side: where it was there is the black of the hole, and the torn length of it stands bent outward and up
+  const gap = new THREE.RingGeometry(socket - 2, bezel + 1.6, 20, 1, WRECK.tear[0], WRECK.tear[1])
+  const dark = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.006, 0.005, 0.005), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })
+  const tear = overlay(new THREE.Mesh(gap, dark), 2)
+  tear.visible = false
+  const bent = new THREE.RingGeometry(socket + 0.6, bezel, 14, 1, 0, WRECK.tear[1] * 0.78)
+  const torn = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.11, 0.1, 0.095), roughness: 0.8, metalness: 0.5, side: THREE.DoubleSide })
+  const flap = new THREE.Mesh(bent, torn)
+  flap.castShadow = true
+  flap.visible = false
+  // The dome is split: a black gap from its rim to past its middle
+  const splitMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.004, 0.003, 0.003), toneMapped: false, side: THREE.DoubleSide })
+  const gash = new THREE.ShapeGeometry(new THREE.Shape(SPLIT.map(([x, y]) => new THREE.Vector2(x * domeWide, y * domeWide))))
+  // It lies on the dome: lower toward the rim, as the dome is
+  const gp = gash.getAttribute('position')
+  for (let i = 0; i < gp.count; i++) {
+    const r = Math.hypot(gp.getX(i), gp.getY(i))
+    const round = Math.min(10, Math.max(0, r - (domeWide - 10)))
+    gp.setZ(i, 0.9 - 2.4 * Math.min(1, r / (domeWide - 10)) - (10 - Math.sqrt(100 - round * round)))
+  }
+  const split = new THREE.Mesh(gash, splitMaterial)
+  split.visible = false
+  head.add(split)
+  root.add(sootMesh, tear, flap, fire, core, heart, sparks, burst, scorch, pieces)
+  return { sight, sightMaterial, spot, spotMaterial, muzzleX, soot: sootMesh, sootMaterial, tear, flap, split, splitMaterial, owned: [dash, chip, gap, dark, bent, torn, gash], spark: new THREE.Color(), scorch, scorchMaterial, flash2, flash2Material, muzzle, muzzleMaterials, burst, burstMaterial, fire, fireMaterial, core, coreMaterial, heart, heartMaterial, sparks, sparkMaterial, smoke, smokeMaterials, pieces, pieceMaterial }
+}
+
+export function dropSolo(e: SoloData): void {
+  e.sightMaterial.dispose()
+  e.spotMaterial.dispose()
+  e.flash2Material.dispose()
+  e.burstMaterial.dispose()
+  e.fireMaterial.dispose()
+  e.heartMaterial.dispose()
+  e.coreMaterial.dispose()
+  e.sparkMaterial.dispose()
+  e.scorchMaterial.dispose()
+  e.pieceMaterial.dispose()
+  e.sootMaterial.dispose()
+  e.splitMaterial.dispose()
+  for (const o of e.owned) o.dispose()
+  for (const m of e.muzzleMaterials) m.dispose()
+  for (const m of e.smokeMaterials) m.dispose()
+}
+
+export interface SoloParts {
+  rise: THREE.Group
+  head: THREE.Group
+  barrel: THREE.Group
+  sleeve: THREE.Mesh
+  flash: THREE.Mesh
+  flashMaterial: THREE.MeshBasicMaterial
+  metal: THREE.MeshPhysicalMaterial
+  steel: THREE.MeshPhysicalMaterial
+  cool: [THREE.Color, THREE.Color]
+  seed: number
+}
+
+// `a` is the angle the turret aims on the page, `since` the seconds since its last shot, `back` the px its barrel stands back, `dead` the seconds since it was blown up (under 0: it stands), `top` the height of the dome over the deck, `cap` the height of a keycap over the deck, `muzzle` where its muzzle is from its own centre and deck.
+export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: number; y: number; z: number }, a: number, since: number, back: number, dead: number, up: number, top: number, cap: number, muzzle: { x: number; y: number; z: number }, shots: number, kick: number, reach = 0, lit = 0): void {
+  const alive = dead < 0
+  // The red light: from the muzzle along the barrel's line to `reach` px from the turret's middle, at the height of the caps
+  const G = SOLO.sight
+  const from = e.muzzleX + 4
+  e.sight.visible = e.spot.visible = alive && reach > from + 8 && lit > 0.01
+  if (e.sight.visible) {
+    const z = cap - top + 4
+    e.sight.position.set((from + reach) / 2, 0, z)
+    e.sight.scale.set(reach - from, G.wide, 1)
+    e.sightMaterial.opacity = G.strong * lit
+    e.spot.position.set(reach, 0, z)
+    e.spot.scale.set(G.dot, G.dot, 1)
+    e.spotMaterial.opacity = Math.min(1, G.strong * 1.2) * lit
+  }
+  const ca = Math.cos(a)
+  const sa = Math.sin(a)
+
+  // The shot: the flash is longer and larger than the bolt's, crossed by a second one, and lights the deck round the muzzle
+  const flashing = alive && up >= 1 && since < SHOT.flash
+  e.flash2.visible = flashing
+  if (flashing) {
+    const t = since / SHOT.flash
+    const power = (1 - t) ** 1.6 * SHOT.power
+    // The star is at its largest on its second frame and half that on its third
+    const size = t < 1 / 3 ? SHOT.size[0] + (SHOT.size[1] - SHOT.size[0]) * t * 3 : SHOT.size[1] * (1 - SHOT.wane * Math.min(1, (t - 1 / 3) * 3))
+    const turn = hash01(shots, 13, d.seed) * Math.PI * 2
+    d.flash.visible = true
+    d.flash.scale.set(size, size, 1)
+    d.flash.rotation.z = turn
+    d.flashMaterial.color.setRGB(GLOW.flash[0] * power, GLOW.flash[1] * power, GLOW.flash[2] * power)
+    e.flash2.scale.set(size * 0.62, size * 0.62, 1)
+    e.flash2.rotation.z = turn + 0.55
+    e.flash2Material.color.setRGB(GLOW.chargeHigh[0] * power * 0.5, GLOW.chargeHigh[1] * power * 0.5, GLOW.chargeHigh[2] * power * 0.5)
+    ctx.light({ x: at.x + muzzle.x + ca * 10, y: at.y + muzzle.y + sa * 10, z: at.z + muzzle.z + 6, colour: [1, 0.52, 0.16], power: SHOT.light * (1 - t) ** 1.3, reach: SHOT.reach })
+  }
+  // Smoke that is left where the muzzle stood
+  e.muzzle.forEach((puff, i) => {
+    // A small grey puff once the flash is gone, of three unlike lobes: it is born small where the muzzle stood when it fired, its lobes part and grow, it rises a little toward the lens and thins to nothing. It stays by the muzzle and does not follow the shot.
+    const t = (since - SHOT.smokeFrom) / SHOT.smokeSeconds
+    puff.visible = alive && up >= 1 && shots > 0 && t > 0 && t < 1
+    if (!puff.visible) return
+    const h = (salt: number): number => hash01(i + shots * 7, salt, d.seed)
+    const grown = 1 - (1 - t) ** 2
+    const way = h(31) * Math.PI * 2 + (i / SHOT.smoke) * Math.PI * 2
+    const apart = (SHOT.lobe[0] + (SHOT.lobe[1] - SHOT.lobe[0]) * grown) * (0.6 + 0.4 * h(32))
+    const out = back + 6 + SHOT.drift * grown + Math.cos(way) * apart
+    const side = Math.sin(way) * apart
+    const size = (SHOT.grow[0] + (SHOT.grow[1] - SHOT.grow[0]) * grown) * [1, 0.72, 0.86][i % 3]! * (0.9 + 0.2 * h(33))
+    puff.position.set(muzzle.x + ca * out - sa * side, -(muzzle.y + sa * out + ca * side) + SHOT.rise * t, muzzle.z + 8 + SHOT.rise * t)
+    puff.scale.set(size, size, 1)
+    puff.rotation.z = h(34) * Math.PI * 2 + t * (h(35) - 0.5) * 2
+    e.muzzleMaterials[i]!.opacity = SHOT.smokeDark * smooth(t / 0.08) * (1 - t) ** SHOT.thin
+  })
+  // The body is rocked back on its mount by the shot, as far as the barrel is thrown
+  const rock = alive && kick > 0 ? SHOT.rock * Math.max(-0.4, Math.min(1, back / kick)) : 0
+  if (alive) {
+    d.rise.quaternion.setFromAxisAngle(axis.set(-sa, -ca, 0).normalize(), rock)
+    d.head.rotation.x = 0
+    d.head.rotation.y = 0
+    d.barrel.rotation.x = 0
+    d.barrel.rotation.z = 0
+    d.barrel.visible = true
+    d.sleeve.visible = true
+  }
+
+  e.burst.visible = false
+  e.pieces.visible = false
+  e.fire.visible = false
+  e.core.visible = false
+  e.heart.visible = false
+  e.sparks.visible = false
+  e.scorch.visible = !alive
+  e.soot.visible = !alive
+  e.tear.visible = !alive
+  e.flap.visible = !alive
+  e.split.visible = !alive
+  // A dome that stands is the bright turned metal it was made; a blown one is dull: no gloss is left on it
+  for (const m of [d.metal, d.steel]) {
+    const was = (m.userData.was ??= { rough: m.roughness, coat: m.clearcoat, env: m.envMapIntensity, metal: m.metalness }) as { rough: number; coat: number; env: number; metal: number }
+    m.roughness = alive ? was.rough : 1
+    m.clearcoat = alive ? was.coat : 0
+    m.envMapIntensity = alive ? was.env : 0.12
+    m.metalness = alive ? was.metal : Math.min(was.metal, 0.25)
+  }
+  if (alive) {
+    for (const puff of e.smoke) puff.visible = false
+    return
+  }
+  const outward = at.x < 960 ? -1 : 1
+  // The soot: thrown outward, off the page's side, more than toward the keys
+  e.soot.position.set(outward * 16, 0, 1.3)
+  e.soot.scale.set(WRECK.soot, WRECK.soot, 1)
+  e.soot.rotation.z = hash01(6, 9, d.seed) * Math.PI * 2
+  e.sootMaterial.opacity = WRECK.sootDark * smooth(dead / 0.05)
+  // The tear in the ring: on the side away from the keys, up or down the page by the turret
+  const tearAt = (outward < 0 ? Math.PI : 0) + (hash01(8, 9, d.seed) - 0.5) * 1.5 - WRECK.tear[0] - WRECK.tear[1] / 2
+  e.tear.position.set(0, 0, 1.15)
+  e.tear.rotation.z = tearAt
+  // The torn length hangs on by one end, swung outward about it and tipped up
+  const hinge = tearAt + WRECK.tear[0]
+  const hx = Math.cos(hinge) * TURRET_RIM
+  const hy = Math.sin(hinge) * TURRET_RIM
+  qz.setFromAxisAngle(axis.set(0, 0, 1), hinge - WRECK.flap)
+  qb.setFromAxisAngle(axis.set(Math.cos(hinge), Math.sin(hinge), 0), -0.5)
+  e.flap.quaternion.copy(qb).multiply(qz)
+  e.flap.position.set(hx, hy, 2.2).sub(v3.set(TURRET_RIM, 0, 0).applyQuaternion(e.flap.quaternion))
+  // The split glows for a few frames and is black after
+  const hot = Math.exp(-dead / 0.16)
+  e.splitMaterial.color.setRGB(0.004 + 1.4 * hot, 0.003 + 0.34 * hot, 0.003 + 0.02 * hot)
+  e.split.rotation.z = WRECK.split + (d.seed & 1 ? 1.9 : 0)
+  // The deck round the hatch is burnt black
+  e.scorch.position.set(0, 0, 0.9)
+  e.scorch.scale.set(WRECK.scorch, WRECK.scorch, 1)
+  e.scorch.rotation.z = hash01(5, 9, d.seed) * Math.PI * 2
+  e.scorchMaterial.opacity = WRECK.scorchDark * smooth(dead / 0.07)
+
+  // Blown up. The burst: two frames of white, a star thrown wide
+  const t = dead
+  if (t < WRECK.burst) {
+    const u = t / WRECK.burst
+    const power = (1 - u) ** 1.4 * WRECK.burstPower
+    const size = WRECK.burstSize[0] + (WRECK.burstSize[1] - WRECK.burstSize[0]) * (1 - (1 - u) ** 2.2)
+    e.burst.visible = true
+    e.burst.position.set(0, 0, top + 16)
+    e.burst.scale.set(size, size, 1)
+    e.burst.rotation.z = hash01(7, 3, d.seed) * Math.PI * 2
+    e.burstMaterial.color.setRGB(GLOW.chargeHigh[0] * power, GLOW.chargeHigh[1] * power, GLOW.chargeHigh[2] * power)
+  }
+  // The ball of fire, wider than the hatch it comes out of, so that it is never read as the dome changing colour: a dark red skin, an orange body, a yellow heart that is gone in four frames. Within six frames it is a ball of dark smoke that rolls outward, swells and thins.
+  e.fire.visible = t < WRECK.fire
+  e.core.visible = t < WRECK.fire
+  e.heart.visible = t < WRECK.fireHot * 0.8
+  if (t < WRECK.fire) {
+    const u = t / WRECK.fire
+    const k = t / WRECK.fireHot
+    const out = at.x < 960 ? -1 : 1
+    const size = WRECK.fireSize[0] + (WRECK.fireSize[1] - WRECK.fireSize[0]) * (1 - (1 - u) ** 2.4)
+    const thin = 1 - smooth((u - 0.34) / 0.66)
+    const ramp = (m: THREE.MeshBasicMaterial, stops: [number, number, number, number][], strong: number): void => {
+      // Linear light. A stop is [k, red, green, blue]
+      let a = stops[0]!
+      let b = stops[stops.length - 1]!
+      for (let i = 0; i + 1 < stops.length; i++) if (k >= stops[i]![0]) { a = stops[i]!; b = stops[i + 1]! }
+      const f = clamp((k - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1)
+      m.color.setRGB(a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f)
+      m.opacity = strong
+    }
+    const soot: [number, number, number] = [0.013, 0.012, 0.011]
+    ramp(e.fireMaterial, [[0, 0.62, 0.07, 0.012], [0.5, 0.2, 0.02, 0.01], [1, ...soot]], 0.97 * thin)
+    e.fire.position.set(out * WRECK.fireOut * (0.4 + 2.6 * u), 46 * u, top + 10 + 60 * u)
+    e.fire.scale.set(size, size * 0.94, 1)
+    e.fire.rotation.z = out * 1.9 * u + hash01(11, 3, d.seed) * 6
+    ramp(e.coreMaterial, [[0, 1.5, 0.5, 0.03], [0.55, 1, 0.16, 0.012], [1, 0.3, 0.03, 0.01], [1.5, ...soot]], 0.97 * thin)
+    e.core.position.set(out * (WRECK.fireOut * 0.3 + 58 * u) + 10 * Math.sin(u * 9 + d.seed), -8 + 30 * u, top + 12 + 60 * u)
+    e.core.scale.set(size * WRECK.roll, size * WRECK.roll, 1)
+    e.core.rotation.z = -out * 2.4 * u + hash01(12, 3, d.seed) * 6
+    if (e.heart.visible) {
+      ramp(e.heartMaterial, [[0, 1.7, 1.5, 0.8], [0.4, 1.6, 0.9, 0.12], [0.8, 1.3, 0.4, 0.03]], 0.96 * (1 - smooth((k - 0.45) / 0.35)))
+      e.heart.position.set(out * 6 - 8 * Math.cos(d.seed), 6, top + 14 + 60 * u)
+      e.heart.scale.set(size * WRECK.heart, size * WRECK.heart * 0.92, 1)
+      e.heart.rotation.z = hash01(13, 3, d.seed) * 6
+    }
+  }
+  // Dark pieces of it are thrown out and come down on the bare plate round its hatch
+  e.pieces.visible = true
+  WRECK.pieces.forEach(([ox, oy], i) => {
+    const h = (salt: number): number => hash01(i, salt, d.seed + 5)
+    const side = at.x < 960 ? 1 : -1
+    const air = WRECK.pieceAir[0] + (WRECK.pieceAir[1] - WRECK.pieceAir[0]) * h(61)
+    const u = clamp(t / air, 0, 1)
+    // (they are out of the heart of the fire at once: no three of them stand together in it)
+    const go = 0.3 + 0.7 * (1 - (1 - u) ** 1.5)
+    const high = WRECK.pieceHigh[0] + (WRECK.pieceHigh[1] - WRECK.pieceHigh[0]) * h(62)
+    const skid = u >= 1 ? 6 * (1 - Math.exp(-(t - air) * 9)) : 0
+    const far = 1 + skid / Math.hypot(ox, oy)
+    e3.set(u < 1 ? h(63) * 9 * (1 - u) : 0, u < 1 ? h(64) * 7 * (1 - u) : 0, h(65) * Math.PI * 2 + 5 * go)
+    q4.setFromEuler(e3)
+    e.pieces.setMatrixAt(i, m4.compose(v3.set(ox * side * go * far, -oy * side * go * far, 2.5 + (top * 0.6) * (1 - u) + high * 4 * u * (1 - u)), q4, w3.set((i % 3 === 0 ? 30 : i % 3 === 1 ? 17 : 10) * (0.8 + 0.5 * h(66)), (i % 3 === 0 ? 20 : i % 3 === 1 ? 15 : 9) * (0.7 + 0.6 * h(67)), 3 + 3 * h(68))))
+  })
+  e.pieces.instanceMatrix.needsUpdate = true
+  const glow = t < 0.3 ? (1 - t / 0.3) ** 1.2 : 0
+  const ember = Math.exp(-t / (WRECK.ember * 0.2)) * (0.82 + 0.18 * Math.sin(ctx.time * 37 + d.seed))
+  ctx.light({ x: at.x, y: at.y, z: at.z + top + 30, colour: [1, 0.48, 0.14], power: WRECK.light * glow + 0.5 * ember, reach: WRECK.reach, shadow: false })
+  // Sparks: thin dashes that fly out fast and are dim and gone within eight frames
+  if (t < WRECK.sparkSeconds[1]) {
+    e.sparks.visible = true
+    for (let i = 0; i < WRECK.sparks; i++) {
+      const h = (salt: number): number => hash01(i, salt, d.seed)
+      const life = WRECK.sparkSeconds[0] + (WRECK.sparkSeconds[1] - WRECK.sparkSeconds[0]) * h(51)
+      const u = t / life
+      const dir = h(52) * Math.PI * 2
+      const speed = WRECK.sparkSpeed[0] + (WRECK.sparkSpeed[1] - WRECK.sparkSpeed[0]) * h(53)
+      const rise = WRECK.sparkUp[0] + (WRECK.sparkUp[1] - WRECK.sparkUp[0]) * h(54)
+      const z = Math.max(2, top + rise * t - (WRECK.pull / 2) * t * t)
+      const far = 34 + speed * (1 - Math.exp(-t * 7)) / 7
+      const long = u >= 1 ? 0 : (WRECK.sparkLong[0] + (WRECK.sparkLong[1] - WRECK.sparkLong[0]) * h(55)) * (1 - 0.55 * u)
+      const wide = u >= 1 ? 0 : WRECK.sparkWide * (0.6 + 0.4 * h(56)) * (1 - 0.5 * u)
+      q4.setFromAxisAngle(axis.set(0, 0, 1), dir)
+      e.sparks.setMatrixAt(i, m4.compose(v3.set(Math.cos(dir) * far, Math.sin(dir) * far, z), q4, w3.set(long, wide, wide)))
+      const dim = Math.min(1, u) ** 0.7
+      e.sparks.setColorAt(i, e.spark.setRGB(WRECK.sparkYoung[0] + (WRECK.sparkOld[0] - WRECK.sparkYoung[0]) * dim, WRECK.sparkYoung[1] + (WRECK.sparkOld[1] - WRECK.sparkYoung[1]) * dim, WRECK.sparkYoung[2] + (WRECK.sparkOld[2] - WRECK.sparkYoung[2]) * dim))
+    }
+    e.sparks.instanceMatrix.needsUpdate = true
+    if (e.sparks.instanceColor) e.sparks.instanceColor.needsUpdate = true
+  }
+  // The dome is thrown up, comes down askew and lower than it stood, and is charred; it glows where it burns and the glow dies
+  const hop = t < WRECK.hopSeconds ? WRECK.hop * 4 * (t / WRECK.hopSeconds) * (1 - t / WRECK.hopSeconds) : 0
+  const set = smooth(t / (WRECK.hopSeconds * 0.8))
+  d.rise.quaternion.identity()
+  d.rise.position.z += hop - WRECK.sink * set
+  d.head.rotation.x = WRECK.tilt[0] * set * (d.seed & 1 ? 1 : -1)
+  d.head.rotation.y = WRECK.tilt[1] * set
+  // Charred at once: no frame shows the dome or the barrel painted by the fire
+  const char = 1 - (1 - WRECK.char) * smooth((t + 0.012) / 0.014)
+  d.metal.color.copy(d.cool[0]).multiplyScalar(char)
+  d.steel.color.copy(d.cool[1]).multiplyScalar(char)
+  // It is charred, not painted: only a dull red in its seams for a few frames
+  d.metal.emissive.setRGB(GLOW.hot[0] * 0.5 * ember, GLOW.hot[1] * 0.7 * ember, GLOW.hot[2] * 0.4 * ember)
+  d.steel.emissive.setRGB(GLOW.hot[0] * 0.6 * ember, GLOW.hot[1] * 1 * ember, GLOW.hot[2] * 0.6 * ember)
+  // The barrel is thrown up out of its sleeve, end over end, and comes down on the bare plate beside its own hatch: above it for the left turret, below it for the right one, so no key is covered by it
+  d.sleeve.visible = false
+  const u = Math.min(1, t / WRECK.throw)
+  const left = at.x < 960
+  // It is seen to leave: half its way within the first six frames
+  const go = 1 - (1 - u) ** 2.3
+  const px = Math.cos(a) * MIDDLE * (1 - go) + WRECK.to[0] * (left ? -1 : 1) * go
+  const py = Math.sin(a) * MIDDLE * (1 - go) + WRECK.to[1] * (left ? -1 : 1) * go
+  const lie = WRECK.lie - top + WRECK.sink * set - hop
+  const bounce = t > WRECK.throw && t < WRECK.throw + 0.16 ? 9 * Math.sin(((t - WRECK.throw) / 0.16) * Math.PI) : 0
+  const high = AXIS * (1 - u) + lie * u + WRECK.high * 4 * u * (1 - u) + bounce
+  // It turns about its own middle as it flies and comes to lie nearly along the rows; the dome's tilt is taken out of it: it is no longer held by the dome
+  const end = left ? WRECK.yaw : Math.PI - WRECK.yaw
+  const turn = a + Math.atan2(Math.sin(end - a), Math.cos(end - a)) * go
+  qb.setFromEuler(e3.set(0, -WRECK.turns * Math.PI * 2 * (1 - (1 - u) ** 1.4), 0))
+  qz.setFromAxisAngle(axis.set(0, 0, 1), -turn).multiply(qb)
+  d.head.updateMatrix()
+  qf.copy(d.head.quaternion).invert()
+  // The head already faces along the aim: what is asked for here is told from the page, so the aim is taken out with the tilt
+  v3.set(px, -py, high).sub(w3.set(MIDDLE, 0, 0).applyQuaternion(qz)).applyQuaternion(qf)
+  d.barrel.visible = true
+  d.barrel.position.copy(v3)
+  d.barrel.quaternion.copy(qf).multiply(qz)
+  d.flash.visible = false
+  // Smoke: thick, black and lit warm from the hole at first; it rolls outward, pales toward its rim and thins, and within two seconds only a wisp still comes off the wreck
+  const run = t + WRECK.smokeRush * (1 - Math.exp(-t / 0.3))
+  const wane = 1 - WRECK.smokeThin[2] * smooth((t - WRECK.smokeThin[0]) / WRECK.smokeThin[1])
+  const warm = Math.max(0, 1 - t / WRECK.smokeWarm)
+  e.smoke.forEach((puff, i) => {
+    const phase = (run / WRECK.smokeEvery + i / WRECK.smoke) % 1
+    const born = run - phase * WRECK.smokeEvery
+    puff.visible = born >= 0
+    if (!puff.visible) return
+    const h = (salt: number): number => hash01(i, salt + Math.floor(run / WRECK.smokeEvery + i / WRECK.smoke), d.seed)
+    const strength = WRECK.smokeLeft + (1 - WRECK.smokeLeft) * (1 - smooth((born - 0.4) / WRECK.smokeStrong))
+    // What is born late is the wisp: smaller rolls, and fewer of them reach far
+    const small = 1 - 0.5 * smooth((born - 0.5) / 1.2)
+    // Seen from straight above, the column comes at the lens: a cloud that swells over the wreck, black and small where it leaves the dome, grey and wide where it thins out. It is blown outward, off the page's side, and never reaches the small line of words above the deck
+    const size = (WRECK.smokeSize[0] + (WRECK.smokeSize[1] - WRECK.smokeSize[0]) * (1 - (1 - phase) ** 1.5)) * (0.72 + 0.6 * h(71)) * small * 1.25
+    const sway = Math.sin(ctx.time * 1.3 + i * 1.9 + d.seed) * 26 * phase + (h(72) - 0.5) * 34 * phase
+    // It leans away from the keys, so that none of them stands in it
+    const lean = (at.x < 960 ? -1 : 1) * WRECK.smokeLean * phase ** 1.4
+    puff.position.set((h(72) - 0.5) * 14 + sway + lean, (h(73) - 0.5) * 12 + WRECK.smokeDrift * phase ** 0.8 + (h(76) - 0.5) * 84 * phase, top + 8 + WRECK.smokeRise * phase)
+    puff.scale.set(size, size * 1.12, 1)
+    // Each roll turns as it goes, some one way and some the other: the cloud's outline is never the same on two frames
+    puff.rotation.z = h(74) * Math.PI * 2 + t * WRECK.smokeTurn * (h(75) > 0.5 ? 1 : -1) * (0.5 + h(77))
+    const grey = WRECK.smokeTone[0] + (WRECK.smokeTone[1] - WRECK.smokeTone[0]) * phase ** 0.7
+    // Lit from the fire in the hole while it burns: the root of the smoke is a dull red, its rim is not
+    const lit = warm * (1 - phase) ** 2
+    e.smokeMaterials[i]!.color.setRGB(grey + 0.5 * lit, grey * 0.97 + 0.1 * lit, grey * 0.94 + 0.01 * lit)
+    e.smokeMaterials[i]!.opacity = soloBare() ? 0 : WRECK.smokeDark * strength * wane * smooth(phase / 0.07) * (1 - phase) ** 1.1
+  })
+}
+
+// The heavy blast's own look (the critic's ruling of December 1 on the shot): white hot only in the front third of its head, a yellow and orange body, a darker red edge; a tail of fire that is drawn as fire and not as light, so that it keeps its colour over the pale keys; sparks as short streaks of three sizes that are left behind, fall and die on the deck; and the keys near it warmed (their blue taken down), which light alone cannot do on a cap that is nearly white already.
+export const FIREBALL = {
+  long: 1.15, back: 2.3, taper: 0.7, core: 0.3, rim: [0.07, 0.34] as [number, number], gap: 0.45,
+  white: [1, 0.96, 0.8] as [number, number, number], yellow: [1, 0.72, 0.16] as [number, number, number], orange: [1, 0.34, 0.03] as [number, number, number], red: [0.46, 0.045, 0.008] as [number, number, number],
+  tail: 150, tailShare: 0.6, tailShort: 30, inner: 0.52,
+  skinTone: [1.25, 0.25, 0] as [number, number, number],
+  warm: 880, fall: 0.13, cool: [0.03, 0.26, 0.72] as [number, number, number],
+  draw: 0.25,
+  sparks: 30, life: [0.07, 0.16] as [number, number], left: [0.5, 1.25] as [number, number], side: 420, up: [40, 170] as [number, number], pull: 1100, floor: -14, sizes: [2, 2.5, 3], streak: [4, 6.6] as [number, number],
+  young: [1.2, 0.66, 0.1] as [number, number, number], old: [0.6, 0.09, 0.01] as [number, number, number]
+}
+
+interface HeavyKit { head: THREE.BufferGeometry; headMaterial: THREE.MeshBasicMaterial; tail: THREE.BufferGeometry; inner: THREE.BufferGeometry; tailMaterial: THREE.MeshBasicMaterial; warmMaterial: THREE.MeshBasicMaterial }
+let heavyMade: HeavyKit | null = null
+
+const blend = (a: number[], b: number[], t: number): [number, number, number] => [a[0]! + (b[0]! - a[0]!) * t, a[1]! + (b[1]! - a[1]!) * t, a[2]! + (b[2]! - a[2]!) * t]
+
+// A cone of fire that thins to nothing behind the head: its colour runs from `from` at the head to `to` at its end, and it fades out along its length.
+function fireGeometry(from: number[], to: number[], segments = 12, steps = 10): THREE.BufferGeometry {
+  const pos: number[] = []
+  const col: number[] = []
+  const idx: number[] = []
+  for (let k = 0; k <= steps; k++) {
+    const t = k / steps
+    const r = (1 - t) ** 1.3
+    const c = blend(from, to, t ** 0.8)
+    for (let i = 0; i < segments; i++) {
+      const a = (i / segments) * Math.PI * 2
+      pos.push(-t, Math.cos(a) * r, Math.sin(a) * r)
+      col.push(c[0], c[1], c[2], (1 - t) ** 1.2)
+    }
+  }
+  for (let k = 0; k < steps; k++) {
+    for (let i = 0; i < segments; i++) {
+      const a = k * segments + i
+      const b = k * segments + ((i + 1) % segments)
+      idx.push(a, b, a + segments, b, b + segments, a + segments)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4))
+  g.setIndex(idx)
+  return g
+}
+
+// The light a fire throws on what lies under it: strongest right under it, half of that `half` of the way to the picture's edge, and a long thin foot beyond, so that it is seen to fall off across every key it reaches and no key is lit flat from edge to edge. Grey; made once.
+let fallMade: THREE.DataTexture | null = null
+function fallPicture(half: number): THREE.DataTexture {
+  if (fallMade) return fallMade
+  const size = 128
+  const data = new Uint8Array(size * size * 4)
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const r = Math.hypot(((x + 0.5) / size) * 2 - 1, ((y + 0.5) / size) * 2 - 1)
+    const g = Math.round(255 * (1 / (1 + (r / half) ** 2)) * smooth((1 - r) / 0.45))
+    data.set([g, g, g, 255], (y * size + x) * 4)
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType)
+  tex.magFilter = THREE.LinearFilter
+  tex.minFilter = THREE.LinearFilter
+  tex.colorSpace = THREE.NoColorSpace
+  tex.needsUpdate = true
+  fallMade = tex
+  return tex
+}
+
+function heavyKit(): HeavyKit {
+  if (heavyMade) return heavyMade
+  const F = FIREBALL
+  const head = new THREE.SphereGeometry(1, 56, 24)
+  // Noise round the head, `n` cells to the turn
+  const round = (a: number, n: number, salt: number): number => {
+    const t = (((a / (Math.PI * 2)) % 1) + 1) % 1 * n
+    const i = Math.floor(t)
+    const f = t - i
+    const e = f * f * (3 - 2 * f)
+    return hash01(i % n, 11, salt) * (1 - e) + hash01((i + 1) % n, 11, salt) * e
+  }
+  head.rotateX(Math.PI / 2)
+  const p = head.getAttribute('position')
+  const col = new Float32Array(p.count * 3)
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i)
+    const y = p.getY(i)
+    // Seen from straight above: a white-hot core that sits forward of its middle, yellow round that, a deep orange skin, and a dark red edge where its side turns from the lens
+    const e = Math.hypot((x - F.core) / (x > F.core ? 1 - F.core : 1 + F.core), y)
+    let c = blend(F.white, F.yellow, smooth((e - 0.16) / 0.3))
+    c = blend(c, F.orange, smooth((e - 0.44) / 0.3))
+    // The dark rim is no even line: it is thick here and thin there (a tenth to a third of the head's half width), and behind the middle it is broken, the orange running out to the edge in places
+    const a = Math.atan2(y, x)
+    const from = 1 - (F.rim[0] + (F.rim[1] - F.rim[0]) * (0.6 * round(a, 7, 701) + 0.4 * round(a, 17, 702)))
+    const broken = x < -0.25 && round(a, 13, 703) < F.gap ? 0 : 1
+    c = blend(c, F.red, broken * smooth((e - from) / (1 - from)))
+    col.set(c, i * 3)
+    // A teardrop, fat in front: round ahead of its middle, drawn out and thinned behind it
+    const thin = x < 0 ? 1 - F.taper * (-x) ** 1.3 : 1
+    p.setXYZ(i, x * (x < 0 ? F.back : F.long), y * thin, p.getZ(i) * thin)
+  }
+  head.setAttribute('color', new THREE.BufferAttribute(col, 3))
+  const f = fx()
+  heavyMade = {
+    head,
+    headMaterial: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+    tail: fireGeometry(F.orange, F.red),
+    inner: fireGeometry(F.yellow, F.orange),
+    tailMaterial: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, fog: false }),
+    // What it lies over is multiplied by one less this colour: the blue goes, the red stays
+    warmMaterial: new THREE.MeshBasicMaterial({ color: new THREE.Color(...F.cool), map: fallPicture(F.fall), blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcColorFactor, transparent: true, depthWrite: false, toneMapped: false, fog: false })
+  }
+  return heavyMade
+}
+
+export interface HeavyBolt { tail: THREE.Mesh; inner: THREE.Mesh; warm: THREE.Mesh; colour: THREE.Color }
+
+export function addHeavyBolt(root: THREE.Object3D, head: THREE.Mesh): HeavyBolt {
+  const k = heavyKit()
+  const f = fx()
+  head.geometry = k.head
+  head.material = k.headMaterial
+  const tail = overlay(new THREE.Mesh(k.tail, k.tailMaterial), 4)
+  const inner = overlay(new THREE.Mesh(k.inner, k.tailMaterial), 5)
+  const warm = overlay(new THREE.Mesh(f.quad, k.warmMaterial), 1)
+  root.add(warm, tail, inner)
+  return { tail, inner, warm, colour: new THREE.Color() }
+}
+
+// The burst of a heavy blast warms what lies round it, as the blast did on its way, and that warmth does not go off with the star: it is `warm` px across and dies over `tau` seconds (near a half is left after six frames).
+// It lies `over` px above the struck key's top, so that the keys beside a dipped key do not hide it
+// On its first frames it is a flash, `flash` times as deep again, gone over `quick` seconds: brighter on the keys than the blast's own light was the frame before
+export const BURST = { warm: 760, tau: 0.13, least: 0.03, deep: 1.5, flash: 1.6, quick: 0.03, over: 12, tone: [0.02, 0.28, 0.62] as [number, number, number] }
+export interface BurstWarm { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial }
+
+export function addBurstWarm(root: THREE.Object3D): BurstWarm {
+  const material = heavyKit().warmMaterial.clone()
+  const mesh = overlay(new THREE.Mesh(fx().quad, material), 1)
+  mesh.visible = false
+  root.add(mesh)
+  return { mesh, material }
+}
+
+export function poseBurstWarm(w: BurstWarm, x: number, y: number, z: number, age: number, alive: boolean): void {
+  const k = Math.exp(-Math.max(0, age) / BURST.tau)
+  w.mesh.visible = alive && k > BURST.least
+  if (!w.mesh.visible) return
+  w.mesh.position.set(x, y, z)
+  w.mesh.scale.set(BURST.warm * (0.8 + 0.2 * k), BURST.warm * (0.8 + 0.2 * k), 1)
+  const deep = k * BURST.deep + Math.exp(-Math.max(0, age) / BURST.quick) * BURST.flash
+  w.material.color.setRGB(BURST.tone[0] * deep, BURST.tone[1] * deep, BURST.tone[2] * deep)
+}
+
+// `x`, `y`, `z` are the middle of the head in the bolt's own space (x along its flight), `r` its half width, `gone` the px it has flown from the muzzle, `born` its growth out of the muzzle (0 to 1), `age` its seconds, `speed` its px a second.
+export function poseHeavyBolt(h: HeavyBolt, head: THREE.Mesh, sparks: THREE.InstancedMesh, x: number, y: number, z: number, r: number, gone: number, born: number, age: number, seed: number, speed: number): void {
+  const F = FIREBALL
+  // It leaves the muzzle short, nearly a ball, and is drawn out behind over `draw` seconds: its front stays where the blast's front was
+  const drawn = (F.long + 1 + (F.back - 1) * smooth(age / F.draw)) / (F.long + F.back)
+  head.scale.set(r * drawn, r, r)
+  x += r * (1.3 - F.long * drawn)
+  r *= drawn
+  head.position.x = x
+  // The tail never reaches back to the muzzle: it is a share of the way flown, so the flash at the muzzle and the fire of the blast are two things
+  const long = Math.max(F.tailShort * born * smooth(age / F.draw), Math.min(F.tail, gone * F.tailShare))
+  h.tail.position.set(x - r * F.back * 0.7, y, z)
+  h.tail.scale.set(long, r * 0.5, r * 0.5)
+  h.inner.position.set(x - r * F.back * 0.7, y, z + 1)
+  h.inner.scale.set(long * F.inner, r * 0.28, r * 0.28)
+  h.warm.position.set(x - r * 0.3, y, z - 6)
+  h.warm.scale.set(F.warm * (0.4 + 0.6 * born), F.warm * (0.4 + 0.6 * born), 1)
+  sparks.count = F.sparks
+  for (let i = 0; i < F.sparks; i++) {
+    const phase = hash01(i, seed, 41)
+    const span = F.life[0] + (F.life[1] - F.life[0]) * hash01(i, seed, 45)
+    const turn = Math.floor(age / span + phase)
+    const life = (age / span + phase) % 1
+    const t = life * span
+    const g = (salt: number): number => hash01(i + turn * 31, seed, salt)
+    // It was thrown off the head `t` seconds ago, and the head has flown on since
+    const back = speed * (F.left[0] + (F.left[1] - F.left[0]) * g(42)) * t
+    const vy = (g(43) - 0.5) * 2 * F.side
+    const vz = F.up[0] + (F.up[1] - F.up[0]) * g(44)
+    const high = z + vz * t - (F.pull / 2) * t * t
+    const lies = high <= F.floor
+    // A spark is in flight for four to ten frames and is gone before it lies: none is left on a key. It is drawn out along its own way over the deck.
+    const wide = age < 0.03 || lies || (turn < 1 && age < t) ? 0 : F.sizes[i % 3]! * (1 - life) ** 0.6
+    const along = wide * (F.streak[0] + (F.streak[1] - F.streak[0]) * (1 - life))
+    qz.setFromAxisAngle(axis.set(0, 0, 1), Math.atan2(vy, speed * (1 - (F.left[0] + (F.left[1] - F.left[0]) * g(42)))))
+    sparks.setMatrixAt(i, m4.compose(v3.set(x - r * 0.4 - back, y + vy * t, Math.max(F.floor, high)), qz, w3.set(along, wide, wide)))
+    const c = blend(F.young, F.old, lies ? 1 : life ** 0.8)
+    sparks.setColorAt(i, h.colour.setRGB(c[0] / GLOW.chargeHigh[0], c[1] / GLOW.chargeHigh[1], c[2] / GLOW.chargeHigh[2]))
+  }
+  sparks.instanceMatrix.needsUpdate = true
+  if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true
+}

@@ -1,0 +1,67 @@
+import { filmFrameNow } from '../../boss/film/cues'
+
+// Change note 012, items 5 to 12: in the film, step 1 has one typed field, Email. The Name field is cut, the turrets rise at the Email field and fire through the whole address, it is typed ending ".con", one slab lands, both turrets blow up, and the ending is put right with Backspace, M and Enter.
+// It is a trial of the film only: the live site keeps Name, Email and three slabs. `film` says which step 1 the film draws, 'was' (as approved before the note) or 'one'; the address can ask for either with email=was or email=one.
+export const SOLO = {
+  film: 'was' as 'was' | 'one',
+  // The keyboard's rise, in seconds. Two leaves of the page part over `open`; the deck is already climbing as they part, from `deep` px under its seat. It comes up out of its well and `proud` px over its seat at `top` seconds, hangs there for `hang`, and drops into its seat, where it lands `climb` seconds after the rise began; what is left of `seconds` is its settling.
+  // `over` is how far it is pressed under its seat by its own weight as it lands, in px, `ring` how many times it swings before it lies still, `shake` the px the deck is thrown by its own seating, `wave` the seconds the rattle of the caps takes from the middle of the deck to its ends, `rattle` its px, `fall` the power of the fall (the higher, the later and harder it drops), and `grit` the broken bits that are thrown from under the rim as it seats: how many, the seconds until the last is gone, how far out they land, how high they jump, how long they are in the air, the seconds they lie where they land before they go and their size, in px. They come in `bursts`, each a place on the rim (its share of the deck's width and of its height), the way it throws (degrees, 0 to the right, -90 up the page), how wide its fan is and its share of the bits.
+  // `shadow` is the shadow the deck throws on the page all round it while it stands over the page: how dark it is just over the page and how dark at its height, how many px it reaches out from the deck's edge at each, and how many px it lies down the page at its height.
+  // `lamp` is the work light of the well: its power, its reach, the px it rides over the deck (`gap`), the px under its seat at which the deck has it out (`clear`), and the px under that at which it burns full (`fade`). `share` is the share of that power each of its three lamps has, left to right, so that the two end walls of the well stand alike. `rail` is the guide rails on the walls of the well: how many along the long wall, their width, how far they stand off the wall, how far under the page they end, and how thick the metal lining of the walls behind them is (`skin`), with the tone of the left, the right and the far plate in linear light (`tone`). `fill` is the share of the lamp's power a small lamp at the left end wall has.
+  // `leaf` is a leaf of the page: how far under the page its face lies, how thick it is and how wide its metal lip.
+  rise: { seconds: 1.6, open: 0.45, climb: 83 / 60, top: 1.2, hang: 0.08, fall: 3, deep: 680, proud: 100, shadow: { near: 0.7, far: 0.46, out: [26, 110], down: 14 }, over: 2.4, ring: 1.5, shake: 0.6, wave: 0.16, rattle: 3.4, grit: { count: 84, seconds: 0.78, out: [40, 120], high: [12, 34], air: [0.07, 0.13], lie: 0.05, stay: 0.16, fade: 0.5, size: [4, 16], grey: [0.5, 0.78], spread: 46, bursts: [[0, 0, -150, 130, 0.24], [0.5, 0, -90, 150, 0.22], [1, 0, -30, 130, 0.24], [1, 1, 30, 110, 0.15], [0, 1, 150, 110, 0.15]], puff: { seconds: 0.14, high: 28, every: 60, tone: 0.34, strong: 1 } }, rail: { count: 7, wide: 18, off: 3.5, under: 16, skin: 1.5, tone: [0.3, 0.12, 0.2] }, leaf: { under: 1.5, thick: 12, lip: 5 }, lamp: { power: 2.6, reach: 1500, gap: 320, clear: 40, fade: 160, share: [1.2, 1, 0.7], fill: 0.3 } },
+  // The turrets: the second of the unit they are woken, and their entrance in seconds: the lamp round each hatch blinks for `warn` (on, off, on), the doors part over `doors`, the turret climbs over `lift` and locks, the barrel is run out over `barrel`, and the head finds the arrow over `find`. The right turret does all of it `late` seconds behind the left. The left head swings straight to the arrow; the right one swings `past` it by that share of its turn and comes back. `lit` is the share of each blink the lamp burns.
+  turret: { sense: 3.7, warn: 0.14, doors: 0.1, lift: 0.34, barrel: 0.12, find: 0.14, late: 0.1, past: 0.3, pulse: 0.07, pulses: 2 },
+  // DRAFTS OF DECEMBER 2, said to the owner before they were built, each with its own switch that puts it back whole (see soloDraft below). None of them touches the playable site or a number of his config.
+  // `letter`: 'kept' = the hit no longer burns a letter out of the field (this takes away something he has seen; the struck key is charred instead and is not pressed again); 'burned' = the hit burns the last letter out of the field, as on the site. Address: letter=burned.
+  // `blast`: the px a second a blast flies in the film. 900 = the written fire frames below; 520 = his config's speed: every blast still bursts on its written frame and is fired earlier for it. Address: blast=520.
+  // The third draft, the typing ("applicant" typed under fire, the hit on the T key on film frame 1672, then "@example.con" in a dash, with the fire written out shot by shot), has NO switch of its own yet: the typing before it was never committed. The whole trial is put back by email=was.
+  drafts: { letter: 'kept' as 'kept' | 'burned', blast: 900 as 900 | 520 },
+  // The fire is written out, shot by shot (the owner's words of December 2: the guns fired too slowly and were no threat). `fire` and `lands` are frames of step 1's own count (frame of the film less 1140): the frame a gun fires and the frame its blast bursts, `from` the gun (0 left, 1 right), `on` the key it bursts on, or a place on the deck in px. `lock` is the frames before the shot at which the gun's red light leaves the arrow for that place; without it, `sight.lock`.
+  // Only `hit` strikes the arrow. No blast bursts on a key that is still to be pressed, nor within one key of Backspace, M or Enter; never more than three are in the air.
+  shots: [
+    { fire: 293, lands: 310, from: 1, on: 'u' }, { fire: 335, lands: 372, from: 0, on: 'v' }, { fire: 394, lands: 425, from: 1, on: 'g' }, { fire: 420, lands: 470, from: 0, on: 'b' },
+    { fire: 475, lands: 506, from: 1, on: [1087, 750] }, { fire: 488, lands: 532, from: 0, on: 't', hit: true },
+    { fire: 529, lands: 552, from: 1, on: [1189, 750] }, { fire: 519, lands: 566, from: 0, on: 'h' },
+    { fire: 577, lands: 597, from: 0, on: 's' }, { fire: 598, lands: 622, from: 0, on: 'w', lock: 12 }, { fire: 610, lands: 645, from: 1, on: [1040, 1036] }, { fire: 635, lands: 672, from: 0, on: 'r' },
+    { fire: 671, lands: 711, from: 1, on: 'e' }, { fire: 669, lands: 696, from: 0, on: 'd' }, { fire: 693, lands: 725, from: 1, on: [1075, 1036] }
+  ] as { fire: number; lands: number; from: 0 | 1; on: string | [number, number]; lock?: number; hit?: boolean }[],
+  // The guns lead the arrow: the thin red light of each gun lies on it; `lock` seconds before a shot it slides over `slide` to the place the blast will burst on, dips `blinks` times (each `pulse` long, down by `dip` of its strength) and the gun fires; it stays on the place for `hold`, and is back on the arrow `back` later.
+  // `wide` is its width in px, `dot` the size of the soft spot at its end, `strong` its strength.
+  sight: { lock: 0.3, slide: 0.083, blinks: 2, pulse: 0.1, dip: 0.7, hold: 0.05, back: 0.1, wide: 3, dot: 16, strong: 0.8 },
+  // One slab: where its corner lands on the deck, how long after Enter its shadow starts, how long it hangs, the seconds after it lands that each turret blows up, how far from its edge a cap is knocked loose, and the seconds it lies before the keys may be used again.
+  slab: { x: 580, y: 806, first: 0.08, hang: 0.42, blow: [0.034, 0.1] as [number, number], loose: 64, lie: 0.5, high: 900, power: 2.2, askew: -0.035, gap: 11, crush: 0.008, dip: { deep: 38, rest: 5, tau: 0.07, hz: 6 },
+    // What its landing throws out from under its four edges: bits of cap and deck and a ring of dust
+    grit: { lead: 0.08, over: 30, count: 150, flash: { seconds: 1, high: 72, every: 31, tone: 1.7, strong: 0.85, out: 0.5, rough: 0.8 }, seconds: 0.9, out: [40, 170], high: [16, 60], air: [0.08, 0.17], lie: 0.06, stay: 0.2, fade: 0.5, size: [3, 13], grey: [0.34, 0.74], spread: 0, bursts: [] as number[][], puff: { seconds: 0.32, high: 124, every: 40, tone: 0.6, strong: 1, out: 0.56 } } },
+  // The lens stays straight above the page. `jolt` is the px the picture is thrown as the keyboard seats, as the slab lands and as each turret blows up, with the seconds a jolt lasts and its swings a second. While it is thrown the lens comes in by as much, and `spare` px more, so that nothing beyond the page's edge is seen.
+  lens: { jolt: { seat: 3, slab: 9, blow: 6, seconds: 0.32, hz: 13, spare: 2 } },
+  // The keys that must stay whole under and round the slab, whatever it covers.
+  keep: ['backspace', 'm', 'enter']
+}
+
+let forced: 'was' | 'one' | null = null
+// Tools and tests set which step 1 is run; null hands the choice back to the setting and the address.
+export const soloForce = (to: 'was' | 'one' | null): void => { forced = to }
+
+export const soloOf = (search: string | null): 'was' | 'one' => {
+  const v = search === null ? null : new URLSearchParams(search).get('email')
+  return v === 'was' || v === 'one' ? v : SOLO.film
+}
+
+// True while a frame of the film is being drawn and the film's step 1 is the one-field one.
+export const soloNow = (): boolean => (forced ?? (filmFrameNow() === null ? 'was' : soloOf(typeof location === 'undefined' ? null : location.search))) === 'one'
+
+// The drafts of December 2 that have a switch, as the film draws them: the setting, or what the address asks for (letter=burned and blast=520 put each back as it was).
+export interface SoloDrafts { letter: 'kept' | 'burned'; blast: 900 | 520 }
+export const soloDraftOf = (search: string | null): SoloDrafts => {
+  const q = new URLSearchParams(search ?? '')
+  const pick = <T extends string | number>(name: string, all: readonly T[], as: T): T => all.find((v) => String(v) === q.get(name)) ?? as
+  return { letter: pick('letter', ['kept', 'burned'] as const, SOLO.drafts.letter), blast: pick('blast', [900, 520] as const, SOLO.drafts.blast) }
+}
+let draftsForced: Partial<SoloDrafts> | null = null
+export const soloDraftForce = (to: Partial<SoloDrafts> | null): void => { draftsForced = to }
+export const soloDraft = (): SoloDrafts => ({ ...soloDraftOf(typeof location === 'undefined' ? null : location.search), ...(draftsForced ?? {}) })
+
+// An aid for the sheets only: with smoke=off in the address the wrecks are drawn without their smoke, so that the ground under it can be judged. The film never asks for it.
+let bare: boolean | null = null
+export const soloBare = (): boolean => (bare ??= typeof location !== 'undefined' && new URLSearchParams(location.search).get('smoke') === 'off')

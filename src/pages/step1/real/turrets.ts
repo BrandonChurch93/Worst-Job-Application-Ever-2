@@ -4,9 +4,12 @@ import { hash01, hashName } from '../../../core/random'
 import type { PartMaker, RealContext } from '../../../real/types'
 import { circle, merge } from '../../../shell/solids'
 import type { Shape } from '../../../stage/types'
-import { RECOIL, TURRET } from '../turrets'
+import { HEAVY, RECOIL, TURRET } from '../turrets'
 import { BRUSH, kit, lit, turn } from './keyboard-kit'
 import { EMIT, fx, GLOW, overlay } from './turret-fx'
+import { addBurstWarm, addHeavyBolt, BURST, addSolo, dropSolo, FIREBALL, poseBurstWarm, poseHeavyBolt, poseSolo, SHOT, type BurstWarm, type HeavyBolt, type SoloData } from './turret-solo'
+import { materials } from '../../../shell/materials'
+import { BLAST } from '../turrets'
 
 const heights = config.scale.heights
 
@@ -165,6 +168,7 @@ interface TurretData {
   steam: THREE.Mesh[]
   steamMaterials: THREE.MeshBasicMaterial[]
   seed: number
+  solo: SoloData
 }
 
 function makeTurret(s: Shape): THREE.Object3D {
@@ -229,10 +233,13 @@ function makeTurret(s: Shape): THREE.Object3D {
     steamMaterials.push(m)
     rise.add(puff)
   }
-  const data: TurretData = { rise, head, barrel, sleeve, metal, steel, cool: [metal.color.clone(), steel.color.clone()], charge, chargeMaterial, tipMaterial, halo, haloMaterial, sparks, flash, flashMaterial, steam, steamMaterials, seed: hashName(s.id) & 0xffff }
+  const data: TurretData = { rise, head, barrel, sleeve, metal, steel, cool: [metal.color.clone(), steel.color.clone()], charge, chargeMaterial, tipMaterial, halo, haloMaterial, sparks, flash, flashMaterial, steam, steamMaterials, seed: hashName(s.id) & 0xffff, solo: addSolo(root, barrel, TURRET_LOOK.muzzle, head, TURRET_LOOK.bezel, TURRET_LOOK.socket, TURRET_LOOK.head) }
   root.userData.turret = data
   return root
 }
+
+// How dark the turret is while it lies in its socket, and the share of its climb at which it is in the page's light.
+const DEEP = { dark: 0.4, clear: 0.3 }
 
 function poseTurret(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const d = o.userData.turret as TurretData
@@ -245,7 +252,10 @@ function poseTurret(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const charge = Math.min(1, Math.max(0, v[2]!))
   const since = v[3]!
   const heat = Math.min(1, Math.max(0, v[4]!))
-  const out = smooth((up - TURRET_LOOK.clear) / (1 - TURRET_LOOK.clear))
+  // The film's one-field step 1 says more of a turret: the seconds since it was blown up, the lamp of its hatch, and how far its barrel is run out.
+  const solo = v.length > 10
+  const dead = solo ? v[8]! : -1
+  const out = solo ? Math.min(1, Math.max(0, v[10]!)) : smooth((up - TURRET_LOOK.clear) / (1 - TURRET_LOOK.clear))
   const lift = TURRET_LOOK.lift * out
   d.sleeve.position.x = -TURRET_LOOK.stowed * (1 - out)
   d.sleeve.rotation.y = -lift
@@ -261,8 +271,10 @@ function poseTurret(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const mz = s.z0 + d.rise.position.z + TURRET_LOOK.axis + tip * Math.sin(lift)
 
   const fired = since < 0.5 && up >= 1 ? Math.exp(-since / 0.16) : 0
-  const tipHeat = out * Math.max(0.3 + 0.7 * charge * charge, fired, heat)
-  d.tipMaterial.color.setRGB(...mix(GLOW.tipCold, GLOW.tip, tipHeat))
+  // One field: the barrel's end is dark steel and only glows dull while it is charged and just after the shot; the glow is in the bore, not a cap of colour on its end
+  // (after the shot it is dark again within six frames: the turret's own heat does not paint its end)
+  const tipHeat = dead >= 0 ? 0 : out * (solo ? Math.max(charge * charge, since < 0.5 && up >= 1 ? Math.exp(-since / 0.045) : 0) : Math.max(0.3 + 0.7 * charge * charge, fired, heat))
+  d.tipMaterial.color.setRGB(...mix(solo ? SHOT.end : GLOW.tipCold, solo ? SHOT.tip : GLOW.tip, solo ? tipHeat * tipHeat : tipHeat)).multiplyScalar(solo ? DEEP.dark + (1 - DEEP.dark) * smooth(up / DEEP.clear) : 1)
   d.halo.visible = tipHeat > 0.05
   if (d.halo.visible) {
     const size = TURRET_LOOK.tip * (0.7 + 0.6 * tipHeat)
@@ -305,8 +317,10 @@ function poseTurret(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const glow = heat * (0.85 + 0.15 * Math.sin(ctx.time * 2.3 + d.seed))
   d.metal.emissive.setRGB(GLOW.hot[0] * glow, GLOW.hot[1] * glow, GLOW.hot[2] * glow)
   d.steel.emissive.setRGB(GLOW.hot[0] * glow * 2.2, GLOW.hot[1] * glow * 3.2, GLOW.hot[2] * glow * 2.2)
-  d.metal.color.copy(d.cool[0]).multiplyScalar(1 - 0.94 * heat)
-  d.steel.color.copy(d.cool[1]).multiplyScalar(1 - 0.94 * heat)
+  // The film's one-field step 1: down in its socket the turret is in the dark; it is steel from the first frame of its climb
+  const deep = solo ? DEEP.dark + (1 - DEEP.dark) * smooth(up / DEEP.clear) : 1
+  d.metal.color.copy(d.cool[0]).multiplyScalar((1 - 0.94 * heat) * deep)
+  d.steel.color.copy(d.cool[1]).multiplyScalar((1 - 0.94 * heat) * deep)
   if (heat > 0.02) ctx.light({ x: cx, y: cy, z: s.z1 + 6, colour: EMIT.hot.colour, power: EMIT.hot.power * glow, reach: EMIT.hot.reach })
   d.steam.forEach((puff, i) => {
     puff.visible = heat > 0.02
@@ -320,9 +334,16 @@ function poseTurret(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     puff.rotation.z = from + u * 1.3
     d.steamMaterials[i]!.opacity = 0.62 * heat * smooth(u / 0.18) * (1 - u) ** 1.3
   })
+  if (solo) {
+    const cap = heights.keycap - heights.keyboardDeck
+    poseSolo(d, d.solo, ctx, { x: cx, y: cy, z: s.z0 }, a, since, v[5]!, dead, up, d.rise.position.z, cap, { x: Math.cos(a) * flat, y: Math.sin(a) * flat, z: d.rise.position.z + TURRET_LOOK.axis + tip * Math.sin(lift) }, Math.round(v[7] ?? 0), HEAVY.kick, v[11] ?? 0, v[12] ?? 0)
+  }
 }
 
-interface HatchData { doors: THREE.InstancedMesh }
+interface HatchData { doors: THREE.InstancedMesh; lamp: THREE.Mesh; lampMaterial: THREE.MeshBasicMaterial; glow: THREE.Mesh; glowMaterial: THREE.MeshBasicMaterial }
+
+// The lamp round a hatch, lit while the film's turret makes its entrance: a ring just outside the bezel and, outside the ring only, the glow it throws on the deck. Nothing is lit inside the ring: the hatch stays a dark hole until the turret stands in it.
+const LAMP = { in: 2.5, out: 8.5, colour: [3.6, 0.5, 0.045] as [number, number, number], glow: 14, glowTone: [0.5, 0.075, 0.008] as [number, number, number], power: 0.09, reach: 80, high: 5 }
 
 function makeHatch(): THREE.Object3D {
   const k = kit()
@@ -333,7 +354,22 @@ function makeHatch(): THREE.Object3D {
   doors.frustumCulled = false
   root.add(doors)
   lit(root, false, true)
-  const data: HatchData = { doors }
+  const lampMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false })
+  const lamp = overlay(new THREE.Mesh(new THREE.RingGeometry(TURRET_LOOK.bezel + LAMP.in, TURRET_LOOK.bezel + LAMP.out, 72), lampMaterial), -4)
+  lamp.position.z = 1.1
+  lamp.visible = false
+  // The glow: a band outside the ring that is brightest at the ring and nothing at its outer edge
+  const band = new THREE.RingGeometry(TURRET_LOOK.bezel + LAMP.out, TURRET_LOOK.bezel + LAMP.out + LAMP.glow, 72, 4)
+  const at = band.getAttribute('position')
+  const tone = new Float32Array(at.count * 3)
+  for (let i = 0; i < at.count; i++) tone.fill((1 - Math.min(1, Math.max(0, (Math.hypot(at.getX(i), at.getY(i)) - TURRET_LOOK.bezel - LAMP.out) / LAMP.glow))) ** 2, i * 3, i * 3 + 3)
+  band.setAttribute('color', new THREE.BufferAttribute(tone, 3))
+  const glowMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false })
+  const glow = overlay(new THREE.Mesh(band, glowMaterial), -3)
+  glow.position.z = 1.2
+  glow.visible = false
+  root.add(lamp, glow)
+  const data: HatchData = { doors, lamp, lampMaterial, glow, glowMaterial }
   root.userData.hatch = data
   return root
 }
@@ -347,11 +383,22 @@ function poseHatch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   d.doors.setMatrixAt(0, m4.compose(v3.set(0, slide, -TURRET_LOOK.doorDrop), q4.identity(), w3.set(1, 1, 1)))
   d.doors.setMatrixAt(1, m4.compose(v3.set(0, -slide, -TURRET_LOOK.doorDrop), q4.setFromEuler(e3.set(0, 0, Math.PI)), w3.set(1, 1, 1)))
   d.doors.instanceMatrix.needsUpdate = true
+  const lit = turret?.v && turret.v.length > 10 ? Math.min(1, Math.max(0, turret.v[9]!)) : 0
+  d.lamp.visible = lit > 0.01
+  d.glow.visible = lit > 0.01
+  if (lit > 0.01) {
+    d.lampMaterial.color.setRGB(LAMP.colour[0] * lit, LAMP.colour[1] * lit, LAMP.colour[2] * lit)
+    d.glowMaterial.color.setRGB(LAMP.glowTone[0] * lit, LAMP.glowTone[1] * lit, LAMP.glowTone[2] * lit)
+    // Two small lamps low on the ring, up and down the page: they warm the deck beside the hatch and the rim of what rises through it, not its top
+    for (const way of [-1, 1]) ctx.light({ x: s.x + s.w / 2, y: s.y + s.h / 2 + way * (TURRET_LOOK.bezel + LAMP.in), z: s.z1 + LAMP.high, colour: [1, 0.3, 0.06], power: LAMP.power * lit, reach: LAMP.reach })
+  }
 }
 
-interface BoltData { head: THREE.Mesh; tails: THREE.InstancedMesh; sparks: THREE.InstancedMesh }
+interface BoltData { head: THREE.Mesh; tails: THREE.InstancedMesh; sparks: THREE.InstancedMesh; skin: THREE.Mesh; skinMaterial: THREE.MeshBasicMaterial; heavy?: HeavyBolt }
 
 const BLAST_LOOK = { sparks: 14, life: 0.34, drift: 70, spread: 26, rise: 30 }
+// The blast of the film's one-field step 1 (change note 002 item 2, change note 012 item 6): the same teardrop with more power. Its head is `head` times as large, a white-hot core in a skin of deep orange `skin` times the head across; a tail of fire `tail` px long thins to nothing behind it; more sparks are thrown off round it and fall further behind; and it lights the deck and the keys it passes.
+const HEAVY_LOOK = { head: 2, skin: 3.3, skinTone: [2.6, 0.62, 0.05] as [number, number, number], tail: [150, 84] as [number, number], sparks: 30, life: 0.42, drift: 130, spread: 46, rise: 44, size: 1.5, light: { colour: [1, 0.42, 0.1] as [number, number, number], power: 0.62, reach: 210 } }
 
 function makeBolt(): THREE.Object3D {
   const f = fx()
@@ -364,10 +411,13 @@ function makeBolt(): THREE.Object3D {
   tails.frustumCulled = false
   tails.setColorAt(0, new THREE.Color(1.1, 1.1, 1.1))
   tails.setColorAt(1, new THREE.Color(2.4, 5, 12))
-  const sparks = overlay(new THREE.InstancedMesh(f.orb, f.sparkMaterial, BLAST_LOOK.sparks), 5) as THREE.InstancedMesh
+  const sparks = overlay(new THREE.InstancedMesh(f.orb, f.sparkMaterial, Math.max(BLAST_LOOK.sparks, HEAVY_LOOK.sparks, FIREBALL.sparks)), 5) as THREE.InstancedMesh
   sparks.frustumCulled = false
-  root.add(tails, sparks, head)
-  const data: BoltData = { head, tails, sparks }
+  const skinMaterial = f.haloMaterial.clone()
+  const skin = overlay(new THREE.Mesh(f.quad, skinMaterial), 3)
+  skin.visible = false
+  root.add(skin, tails, sparks, head)
+  const data: BoltData = { head, tails, sparks, skin, skinMaterial }
   root.userData.bolt = data
   return root
 }
@@ -381,34 +431,56 @@ function poseBolt(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const seed = s.v?.[3] ?? 0
   const k = s.v?.[4] ?? 1
   const fat = k > 1
+  const heavy = fat && (s.v?.[5] ?? 0) > 0
   const a = s.rot ?? 0
   const side = Math.cos(a) >= 0 ? 1 : -1
   const from = ctx.byId.get(`turret-${side > 0 ? 0 : 1}`)
   const gone = from ? Math.hypot(s.x + s.w / 2 + Math.cos(a) * TURRET.bolt * 0.5 - from.x - from.w / 2, s.y + s.h / 2 + Math.sin(a) * TURRET.bolt * 0.5 - from.y - from.h / 2) - TURRET.barrel : 0
-  const far = u > 0.02 && from ? Math.max(0, gone) / u : TURRET_LOOK.lob / TURRET_LOOK.lobShare
-  const lob = Math.min(TURRET_LOOK.lob, far * TURRET_LOOK.lobShare) * Math.sin(Math.PI * u) ** 0.4
-  const r = fat ? 7.5 * k * (0.7 + 0.3 * born) : 2.4
-  d.head.scale.set(fat ? r * 1.15 : 8, r, r)
+  // (the heavy blast is drawn its lead further along from its first frame: what it has flown is less that)
+  const flown = Math.max(0, gone - (heavy ? HEAVY.lead : 0))
+  const far = u > 0.02 && from ? flown / u : TURRET_LOOK.lob / TURRET_LOOK.lobShare
+  // (the heavy blast leaves on the barrel's own line and only then rides off it)
+  const lob = Math.min(TURRET_LOOK.lob, far * TURRET_LOOK.lobShare) * Math.sin(Math.PI * u) ** (heavy ? 1 : 0.4)
+  const r = fat ? 7.5 * k * (0.7 + 0.3 * born) * (heavy ? HEAVY_LOOK.head : 1) : 2.4
+  d.head.scale.set(fat ? r * (heavy ? 1.3 : 1.15) : 8, r, r)
   d.head.position.set(TURRET.bolt / 2 - 8, side * lob, 10 + lob * 0.5)
   v3.set(TURRET.bolt / 2 - (fat ? 8 : 12), side * lob, 10 + lob * 0.5)
-  d.tails.setMatrixAt(0, m4.compose(v3, q4.identity(), w3.set(fat ? 30 + 62 * born : 26 + 50 * born, fat ? r * 0.98 : 2, fat ? r * 0.98 : 2)))
-  d.tails.setMatrixAt(1, m4.compose(v3, q4, w3.set(fat ? 18 + 30 * born : 14 + 26 * born, fat ? r * 0.55 : 1.1, fat ? r * 0.55 : 1.1)))
+  const long = heavy ? HEAVY_LOOK.tail : fat ? [92, 48] : [76, 40]
+  const short = heavy ? [50, 30] : fat ? [30, 18] : [26, 14]
+  d.tails.setMatrixAt(0, m4.compose(v3, q4.identity(), w3.set(short[0]! + (long[0]! - short[0]!) * born, fat ? r * 0.98 : 2, fat ? r * 0.98 : 2)))
+  d.tails.setMatrixAt(1, m4.compose(v3, q4, w3.set(short[1]! + (long[1]! - short[1]!) * born, fat ? r * 0.55 : 1.1, fat ? r * 0.55 : 1.1)))
   d.tails.instanceMatrix.needsUpdate = true
+  d.tails.visible = !heavy
+  if (heavy && !d.heavy) d.heavy = addHeavyBolt(o, d.head)
+  // The skin: a deep orange glow the white head sits in, longer behind than in front
+  d.skin.visible = heavy
+  if (heavy) {
+    const flicker = 0.9 + 0.1 * Math.sin(age * 83 + seed)
+    // (it is short as it leaves the muzzle and draws out behind the head as the head does: no fire lies back over the barrel)
+    const drawn = 0.45 + 0.55 * smooth(age / FIREBALL.draw)
+    d.skin.position.set(TURRET.bolt / 2 - 8 - r * 0.9 * (drawn * 2 - 1), side * lob, 9 + lob * 0.5)
+    d.skin.scale.set(r * HEAVY_LOOK.skin * 1.7 * drawn, r * HEAVY_LOOK.skin, 1)
+    d.skinMaterial.color.setRGB(FIREBALL.skinTone[0] * flicker * born, FIREBALL.skinTone[1] * flicker * born, FIREBALL.skinTone[2] * flicker * born)
+    poseHeavyBolt(d.heavy!, d.head, d.sparks, TURRET.bolt / 2 - 8, side * lob, 10 + lob * 0.5, r, flown, born, age, seed, BLAST.boltSpeed)
+  }
   d.sparks.visible = fat
-  for (let i = 0; fat && i < BLAST_LOOK.sparks; i++) {
-    const life = (age / BLAST_LOOK.life + hash01(i, seed, 41)) % 1
-    const turn = hash01(i, seed + Math.floor(age / BLAST_LOOK.life + hash01(i, seed, 41)), 42) * Math.PI * 2
-    const out = BLAST_LOOK.spread * life * (0.4 + 0.6 * hash01(i, seed, 43))
-    const size = age < 0.02 ? 0 : (1.1 + 1.5 * hash01(i, seed, 44)) * (1 - life) ** 0.7
-    d.sparks.setMatrixAt(i, m4.compose(v3.set(TURRET.bolt / 2 - 14 - BLAST_LOOK.drift * life, side * lob + Math.cos(turn) * out, 10 + lob * 0.5 + Math.sin(turn) * out + BLAST_LOOK.rise * life * (1 - life)), q4.identity(), w3.set(size * 2.2, size, size)))
+  const L = heavy ? HEAVY_LOOK : BLAST_LOOK
+  if (!heavy) d.sparks.count = L.sparks
+  for (let i = 0; fat && !heavy && i < L.sparks; i++) {
+    const life = (age / L.life + hash01(i, seed, 41)) % 1
+    const turn = hash01(i, seed + Math.floor(age / L.life + hash01(i, seed, 41)), 42) * Math.PI * 2
+    const out = L.spread * life * (0.4 + 0.6 * hash01(i, seed, 43))
+    const size = age < 0.02 ? 0 : (1.1 + 1.5 * hash01(i, seed, 44)) * (1 - life) ** 0.7 * (heavy ? HEAVY_LOOK.size : 1)
+    d.sparks.setMatrixAt(i, m4.compose(v3.set(TURRET.bolt / 2 - 14 - L.drift * life, side * lob + Math.cos(turn) * out, 10 + lob * 0.5 + Math.sin(turn) * out + L.rise * life * (1 - life)), q4.identity(), w3.set(size * 2.2, size, size)))
   }
   if (fat) d.sparks.instanceMatrix.needsUpdate = true
   const half = TURRET.bolt / 2 - 9
-  const lamp = fat ? EMIT.blast : EMIT.bolt
-  ctx.light({ x: s.x + s.w / 2 + Math.cos(a) * half + side * Math.sin(a) * lob, y: s.y + s.h / 2 + Math.sin(a) * half - side * Math.cos(a) * lob, z: s.z0 + 8 + lob * 0.5, colour: lamp.colour, power: lamp.power, reach: lamp.reach, shadow: true })
+  const lamp = heavy ? HEAVY_LOOK.light : fat ? EMIT.blast : EMIT.bolt
+  ctx.light({ x: s.x + s.w / 2 + Math.cos(a) * half + side * Math.sin(a) * lob, y: s.y + s.h / 2 + Math.sin(a) * half - side * Math.cos(a) * lob, z: s.z0 + 8 + lob * 0.5 + (heavy ? 14 : 0), colour: lamp.colour, power: lamp.power, reach: lamp.reach, shadow: true })
 }
 
 interface ScorchData {
+  warm?: BurstWarm
   mark: THREE.Mesh
   geometry: THREE.BufferGeometry
   material: THREE.MeshBasicMaterial
@@ -427,7 +499,9 @@ interface ScorchData {
   hotMaterial: THREE.MeshBasicMaterial
 }
 
-const SCORCH = { size: 54, smoke: 3, smokeSeconds: 1.5, hotSeconds: 0.4, hotSize: 46, emberSize: 15, shoulder: 9, core: 13, legend: 30, word: 52, bar: 400, wide: 112, sparks: 6, sparkSeconds: 0.24, fall: 900, ember: 0.35, snap: 36, flareSeconds: 0.1, ride: 16, strikeSeconds: 1.5, strikeMark: 0.72, quick: 0.04, thrownZ: 46 }
+const SCORCH = { size: 54, smoke: 3, smokeSeconds: 1.5, hotSeconds: 0.4, hotSize: 46, emberSize: 15, shoulder: 9, core: 13, legend: 30, word: 52, bar: 400, wide: 112, sparks: 6, sparkSeconds: 0.24, fall: 900, ember: 0.35, snap: 36, flareSeconds: 0.1, ride: 16, strikeSeconds: 1.5, strikeMark: 0.72, quick: 0.04, thrownZ: 46,
+  // The film's one-field step 1: a heavy blast's landing. Its mark is `heavyMark` times as wide, its burst `burst` px across growing by `burstGrow` over `burstSeconds`, with `heavySparks` sparks thrown `heavyOut` px a second and smoke for `heavySmoke` seconds
+  heavyMark: 2.1, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 14, heavyOut: [90, 250] as [number, number], heavySmoke: 1, fire: 96, heavyDark: 0.86 }
 
 function makeScorch(s: Shape): THREE.Object3D {
   const f = fx()
@@ -442,7 +516,7 @@ function makeScorch(s: Shape): THREE.Object3D {
   mark.frustumCulled = false
   mark.position.z = 1.25
   root.add(mark)
-  const wide = SCORCH.size * (0.85 + 0.3 * hash01(seed, 1, 2)) * ((s.v?.[1] ?? 0) > 0 ? SCORCH.strikeMark : 1)
+  const wide = SCORCH.size * (0.85 + 0.3 * hash01(seed, 1, 2)) * ((s.v?.[1] ?? 0) > 0 ? SCORCH.strikeMark : 1) * ((s.v?.[4] ?? 0) > 0 ? SCORCH.heavyMark : 1)
   const smoke: THREE.Mesh[] = []
   const smokeMaterials: THREE.MeshBasicMaterial[] = []
   for (let i = 0; i < SCORCH.smoke; i++) {
@@ -454,7 +528,7 @@ function makeScorch(s: Shape): THREE.Object3D {
     root.add(puff)
   }
   const sparkMaterial = new THREE.MeshBasicMaterial({ color: new THREE.Color(...GLOW.chargeHigh), toneMapped: false })
-  const sparks = overlay(new THREE.InstancedMesh(f.orb, sparkMaterial, SCORCH.sparks), 20) as THREE.InstancedMesh
+  const sparks = overlay(new THREE.InstancedMesh(f.orb, sparkMaterial, Math.max(SCORCH.sparks, SCORCH.heavySparks)), 20) as THREE.InstancedMesh
   sparks.frustumCulled = false
   sparks.userData.small = 'each'
   root.add(sparks)
@@ -500,7 +574,8 @@ function layScorch(d: ScorchData, s: Shape, ctx: RealContext, top: number): void
     const m = Math.min(SCORCH.core, (right - left) / 2, (high - low) / 2)
     ox = Math.min(right - m, Math.max(left + m, 0))
     const mid = (left + right) / 2
-    const keep = cap.w > SCORCH.bar ? 0 : Math.min(cap.w > SCORCH.wide ? SCORCH.word : SCORCH.legend, (right - left) / 2 - m)
+    // A heavy blast's mark is as wide as a cap and lies where it struck; the legend is drawn over it
+    const keep = cap.w > SCORCH.bar || (s.v?.[4] ?? 0) > 0 ? 0 : Math.min(cap.w > SCORCH.wide ? SCORCH.word : SCORCH.legend, (right - left) / 2 - m)
     if (keep > 0 && Math.abs(ox - mid) < keep) ox = mid + (ox > mid || (ox === mid && (d.seed & 1) === 1) ? keep : -keep)
     oy = Math.min(high - m, Math.max(low + m, 0))
     x0 = Math.max(ox - reach, left)
@@ -533,29 +608,33 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const drop = strike ? (s.v?.[2] ?? 0) : 0
   layScorch(d, s, ctx, s.z0 - drop)
   if (strike) d.at = [0, 0]
-  d.material.opacity = smooth((strike ? SCORCH.strikeSeconds - age : left * TURRET.scorchSeconds) / TURRET.scorchFade)
+  d.material.opacity = smooth((strike ? SCORCH.strikeSeconds - age : left * TURRET.scorchSeconds) / TURRET.scorchFade) * ((s.v?.[4] ?? 0) > 0 ? SCORCH.heavyDark : 1)
   const quick = strike && (s.v?.[3] ?? 0) > 0
   const ember = Math.exp(-age / (quick ? SCORCH.quick : SCORCH.ember))
   const spent = age / SCORCH.sparkSeconds
-  const struck = age / SCORCH.flareSeconds
+  const heavy = (s.v?.[4] ?? 0) > 0
+  const struck = age / (heavy ? SCORCH.burstSeconds : SCORCH.flareSeconds)
   d.flare.visible = struck < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
   if (d.flare.visible) {
-    const size = (strike ? 70 : 40) + (strike ? 60 : 34) * struck
+    const size = heavy ? SCORCH.burst + SCORCH.burstGrow * struck : (strike ? 70 : 40) + (strike ? 60 : 34) * struck
     d.flare.position.set(d.at[0], d.at[1], 3)
     d.flare.scale.set(size, size, 1)
     d.flareMaterial.color.setRGB(...mix(GLOW.chargeHigh, [0, 0, 0], struck ** 0.7))
   }
   d.sparkMaterial.color.setRGB(...mix(GLOW.chargeHigh, GLOW.boltTail, Math.min(1, spent)))
   d.sparks.visible = spent < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
-  for (let i = 0; d.sparks.visible && i < SCORCH.sparks; i++) {
-    const out = 40 + 90 * hash01(i, d.seed, 31)
+  const many = heavy ? SCORCH.heavySparks : SCORCH.sparks
+  d.sparks.count = many
+  for (let i = 0; d.sparks.visible && i < many; i++) {
+    const out = heavy ? SCORCH.heavyOut[0] + (SCORCH.heavyOut[1] - SCORCH.heavyOut[0]) * hash01(i, d.seed, 31) : 40 + 90 * hash01(i, d.seed, 31)
     const up = 150 + 170 * hash01(i, d.seed, 32)
     const t = age * (0.8 + 0.4 * hash01(i, d.seed, 33))
     const z = 2 + up * t - (SCORCH.fall / 2) * t * t
     const a = hash01(i, d.seed, 34) * Math.PI * 2
-    const long = z > 0 ? 1 + 2.4 * (1 - spent) : 0
+    const long = z > 0 ? (heavy ? 2.2 + 4.4 * (1 - spent) : 1 + 2.4 * (1 - spent)) : 0
+    const thick = long > 0 ? (heavy ? 1.1 : 0.6) : 0
     q4.setFromEuler(e3.set(0, -Math.atan2(up - SCORCH.fall * t, out), a, 'ZYX'))
-    d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + Math.cos(a) * out * t, d.at[1] + Math.sin(a) * out * t, Math.max(0, z)), q4, w3.set(long, long > 0 ? 0.6 : 0, long > 0 ? 0.6 : 0)))
+    d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + Math.cos(a) * out * t, d.at[1] + Math.sin(a) * out * t, Math.max(0, z)), q4, w3.set(long, thick, thick)))
   }
   if (d.sparks.visible) d.sparks.instanceMatrix.needsUpdate = true
   d.material.color.setRGB(1 + 0.9 * ember, 1 + 0.25 * ember, 1)
@@ -563,19 +642,22 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const warm = quick ? ember : strike ? Math.exp(-age / SCORCH.hotSeconds) : ember
   d.hot.visible = alive && warm > 0.04
   if (d.hot.visible) {
-    const size = (strike ? SCORCH.hotSize : SCORCH.emberSize) * (0.8 + 0.2 * warm)
+    const size = (heavy ? SCORCH.fire : strike ? SCORCH.hotSize : SCORCH.emberSize) * (0.8 + 0.2 * warm)
     d.hot.position.set(strike ? 0 : d.at[0], strike ? 0 : d.at[1], 1.5 - drop)
     d.hot.scale.set(size, size, 1)
-    d.hotMaterial.color.setRGB(...mix([0, 0, 0], GLOW.boltTail, (strike ? 0.5 : 0.16) * warm))
+    d.hotMaterial.color.setRGB(...mix([0, 0, 0], GLOW.boltTail, (heavy ? 0.6 : strike ? 0.5 : 0.16) * warm))
   }
+  // One field: the burst of a heavy blast warms the keys round it, and that falls back over frames, not in one
+  if (heavy && !d.warm) d.warm = addBurstWarm(o)
+  if (d.warm) poseBurstWarm(d.warm, strike ? 0 : d.at[0], strike ? 0 : d.at[1], BURST.over - drop, heavy ? age : 9, alive)
   const lamp = quick ? EMIT.thrown : strike ? EMIT.struck : EMIT.ember
   if (alive && warm > 0.06) ctx.light({ x: s.x + s.w / 2 + d.at[0], y: s.y + s.h / 2 - d.at[1], z: s.z0 - drop + (quick ? SCORCH.thrownZ : 22), colour: lamp.colour, power: lamp.power * warm, reach: lamp.reach })
   d.smoke.forEach((puff, i) => {
-    const u = age / SCORCH.smokeSeconds - i * 0.13
+    const u = age / (heavy ? SCORCH.heavySmoke : SCORCH.smokeSeconds) - i * 0.13
     puff.visible = u > 0 && u < 1 && alive
     if (!puff.visible) return
     const sway = Math.sin(u * 6 + i * 1.9 + d.seed) * 9 * u
-    const size = 15 + 24 * u
+    const size = heavy ? 24 + 40 * u : 15 + 24 * u
     puff.position.set(d.at[0] + sway - 8 * u, d.at[1] + 6 + 80 * u ** 0.6, 4 + 70 * u)
     puff.scale.set(size, size * 2.1, 1)
     puff.rotation.z = (hash01(i, d.seed, 21) - 0.5) * 0.7 + sway * 0.02
@@ -583,7 +665,147 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   })
 }
 
-const kind = (s: Shape): 'hatch' | 'turret' | 'bolt' | 'scorch' | 'part' | null => {
+// A puff of dust on the page: the shape gives its place and size, and v its strength, its turn and how dark it is.
+interface DustData { puff: THREE.Mesh; material: THREE.MeshBasicMaterial }
+
+function makeDust(): THREE.Object3D {
+  const root = new THREE.Group()
+  const material = fx().puffMaterial.clone()
+  const puff = overlay(new THREE.Mesh(fx().quad, material), -2)
+  root.add(puff)
+  const data: DustData = { puff, material }
+  root.userData.dust = data
+  return root
+}
+
+function poseDust(o: THREE.Object3D, s: Shape): void {
+  const d = o.userData.dust as DustData
+  const v = s.v ?? [0, 0, 0.6]
+  d.puff.scale.set(s.w, s.h, 1)
+  d.puff.rotation.z = v[1] ?? 0
+  d.puff.position.z = 1
+  const tone = v[2] ?? 0.6
+  d.material.color.setRGB(tone, tone * 0.975, tone * 0.94)
+  d.material.opacity = Math.min(1, Math.max(0, v[0] ?? 0))
+}
+
+// A leaf of the page over the keyboard's well: a plate of the page's own ceramic with a metal lip along the edge that leads as it draws back under the page.
+// The shape gives its place and size; v is the side its lip is on (-1 the lower edge on the page, 1 the upper) and the lip's width.
+interface LeafData { plate: THREE.Mesh; lip: THREE.Mesh }
+
+function makeLeaf(): THREE.Object3D {
+  const root = new THREE.Group()
+  const m = materials()
+  const box = new THREE.BoxGeometry(1, 1, 1)
+  const plate = new THREE.Mesh(box, m.ceramic)
+  const lip = new THREE.Mesh(box, m.aluminiumEdge)
+  for (const mesh of [plate, lip]) {
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+  }
+  root.add(plate, lip)
+  const data: LeafData = { plate, lip }
+  root.userData.leaf = data
+  return root
+}
+
+function poseLeaf(o: THREE.Object3D, s: Shape): void {
+  const d = o.userData.leaf as LeafData
+  const thick = s.z1 - s.z0
+  const side = s.v?.[0] ?? 1
+  const lip = s.v?.[1] ?? 4
+  d.plate.scale.set(s.w, s.h - lip, thick)
+  d.plate.position.set(0, (-side * lip) / 2, thick / 2)
+  d.lip.scale.set(s.w, lip, thick + 0.8)
+  d.lip.position.set(0, (side * (s.h - lip)) / 2, thick / 2)
+}
+
+// A broken bit thrown from under the rim of the deck: a small chip with three or five corners, or a sliver, and on the page under it its shadow of the same outline, which stands off it by its height.
+// The shape gives its place, its size and its height over the page; v is how much of it is left, its turn, which of the six outlines it has and its grey in linear light.
+interface GritData { chip: THREE.Mesh; shadow: THREE.Mesh; stone: THREE.MeshBasicMaterial; shade: THREE.MeshBasicMaterial }
+
+// Six outlines in a square of one px, none of them square: two of three corners, two of five, two slivers.
+const GRIT_OUTLINES: [number, number][][] = [
+  [[-0.5, -0.38], [0.5, -0.2], [-0.12, 0.5]],
+  [[-0.42, 0.44], [0.08, -0.5], [0.5, 0.3]],
+  [[-0.5, -0.1], [-0.16, -0.5], [0.42, -0.34], [0.5, 0.22], [-0.2, 0.5]],
+  [[-0.36, -0.44], [0.3, -0.5], [0.5, 0.04], [0.06, 0.5], [-0.5, 0.2]],
+  [[-0.5, -0.1], [0.5, -0.17], [0.44, 0.06], [-0.4, 0.15]],
+  [[-0.5, 0.05], [0.1, -0.2], [0.5, -0.02], [-0.1, 0.16]]
+]
+let gritCache: { chips: THREE.BufferGeometry[]; flats: THREE.BufferGeometry[] } | null = null
+const gritShapes = (): { chips: THREE.BufferGeometry[]; flats: THREE.BufferGeometry[] } => {
+  if (gritCache) return gritCache
+  const outline = (pts: [number, number][]): THREE.Shape => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)))
+  gritCache = {
+    chips: GRIT_OUTLINES.map((pts) => new THREE.ExtrudeGeometry(outline(pts), { depth: 1, bevelEnabled: false })),
+    flats: GRIT_OUTLINES.map((pts) => new THREE.ShapeGeometry(outline(pts)))
+  }
+  return gritCache
+}
+
+function makeGrit(): THREE.Object3D {
+  const root = new THREE.Group()
+  const stone = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.28, 0.25), transparent: true })
+  const shade = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.02, 0.018, 0.016), transparent: true, depthWrite: false })
+  const g = gritShapes()
+  const chip = new THREE.Mesh(g.chips[0], stone)
+  const shadow = new THREE.Mesh(g.flats[0], shade)
+  root.add(shadow, chip)
+  const data: GritData = { chip, shadow, stone, shade }
+  root.userData.grit = data
+  return root
+}
+
+function poseGrit(o: THREE.Object3D, s: Shape): void {
+  const d = o.userData.grit as GritData
+  const left = Math.min(1, Math.max(0, s.v?.[0] ?? 1))
+  const thick = s.z1 - s.z0
+  const g = gritShapes()
+  const which = Math.min(GRIT_OUTLINES.length - 1, Math.max(0, Math.floor(s.v?.[2] ?? 0)))
+  const grey = s.v?.[3] ?? 0.3
+  // A sliver is drawn half as long again as a chip of its size
+  const long = which >= 4 ? 1.5 : 1
+  d.chip.geometry = g.chips[which]!
+  d.shadow.geometry = g.flats[which]!
+  d.chip.scale.set(s.w * long, s.h * long, thick)
+  d.chip.position.set(0, 0, 0)
+  d.chip.rotation.z = s.v?.[1] ?? 0
+  d.stone.color.setRGB(grey, grey * 0.94, grey * 0.86)
+  d.stone.opacity = left
+  // The light stands up the page and to the left: the shadow lies down the page and to the right of the chip, by its height
+  d.shadow.scale.set(s.w * long * 1.25, s.h * long * 1.25, 1)
+  d.shadow.rotation.z = s.v?.[1] ?? 0
+  // v[4] is the height of what it lies on (the page, or the caps of the deck): its shadow lies there
+  const up = s.z0 - (s.v?.[4] ?? 0)
+  d.shadow.position.set(1 + up * 0.45, -1 - up * 0.6, 0.3 - up)
+  d.shade.opacity = 0.3 * left
+}
+
+// The lining of the well: a dull grey plate, so that the work light does not burn it white. Each plate has its own tone (v), so that the end wall the page's light falls on and the one it does not stand alike.
+const lining = (): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color: new THREE.Color(0.2, 0.205, 0.21), roughness: 0.74, metalness: 0.12 })
+
+// A guide rail of the well, or a plate of its lining: a bar of the shape's size.
+function makeRail(plate: boolean): THREE.Object3D {
+  const root = new THREE.Group()
+  const own = plate ? lining() : null
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), own ?? materials().aluminiumEdge)
+  bar.position.z = 0.5
+  bar.receiveShadow = true
+  const hold = new THREE.Group()
+  hold.add(bar)
+  if (own) hold.userData.own = own
+  root.add(hold)
+  root.userData.rail = hold
+  return root
+}
+
+const kind = (s: Shape): 'hatch' | 'turret' | 'bolt' | 'scorch' | 'dust' | 'grit' | 'rail' | 'leaf' | 'lamp' | 'part' | null => {
+  if (/^dust-\d+$/.test(s.id) || /^grit(-slab)?-(puff|flash)-\d+$/.test(s.id)) return 'dust'
+  if (/^grit(-slab)?-\d+$/.test(s.id)) return 'grit'
+  if (/^rail-[el]?\d+$/.test(s.id)) return 'rail'
+  if (s.id === 'well-lamp') return 'lamp'
+  if (/^leaf-\d$/.test(s.id)) return 'leaf'
   if (s.role === 'hatch') return 'hatch'
   if (/^turret-\d+$/.test(s.id)) return 'turret'
   if (/^bolt-\d+$/.test(s.id)) return 'bolt'
@@ -597,13 +819,18 @@ export const turrets: PartMaker = {
   key(s) {
     if (s.kind === 'text' || s.kind === 'well') return null
     const k = kind(s)
-    return k === 'part' ? '' : k
+    return k === 'part' ? '' : k === 'rail' && s.id.startsWith('rail-l') ? 'rail-lining' : k
   },
   make(s) {
     const k = kind(s)
     if (k === 'hatch') return makeHatch()
     if (k === 'turret') return makeTurret(s)
     if (k === 'bolt') return makeBolt()
+    if (k === 'dust') return makeDust()
+    if (k === 'leaf') return makeLeaf()
+    if (k === 'grit') return makeGrit()
+    if (k === 'rail') return makeRail(s.id.startsWith('rail-l'))
+    if (k === 'lamp') return Object.assign(new THREE.Group(), { userData: { lamp: true } })
     return makeScorch(s)
   },
   pose(o, s, ctx) {
@@ -611,6 +838,21 @@ export const turrets: PartMaker = {
     else if (o.userData.hatch) poseHatch(o, s, ctx)
     else if (o.userData.bolt) poseBolt(o, s, ctx)
     else if (o.userData.scorch) poseScorch(o, s, ctx)
+    else if (o.userData.dust) poseDust(o, s)
+    else if (o.userData.leaf) poseLeaf(o, s)
+    else if (o.userData.grit) poseGrit(o, s)
+    else if (o.userData.rail) {
+      const hold = o.userData.rail as THREE.Group
+      hold.scale.set(s.w, s.h, s.z1 - s.z0)
+      const own = hold.userData.own as THREE.MeshStandardMaterial | undefined
+      if (own) own.color.setRGB(s.v?.[0] ?? 0.2, (s.v?.[0] ?? 0.2) * 1.025, (s.v?.[0] ?? 0.2) * 1.05)
+    }
+    else if (o.userData.lamp) {
+      // The work light of the keyboard's well: three warm lamps along the middle of the deck. v is their power and their reach.
+      ;[0.18, 0.5, 0.82].forEach((along, i) => ctx.light({ x: s.x + s.w * along, y: s.y + s.h / 2, z: s.z0, colour: [1, 0.93, 0.82], power: (s.v?.[0] ?? 0) * (s.v?.[2 + i] ?? 1), reach: s.v?.[1] ?? 900 }))
+      // A small lamp at the left end wall, which the page's own light does not reach
+      if ((s.v?.[5] ?? 0) > 0) ctx.light({ x: s.x + 70, y: s.y + s.h / 2, z: s.z0, colour: [1, 0.93, 0.82], power: (s.v?.[0] ?? 0) * s.v![5]!, reach: 520 })
+    }
   },
   drop(o) {
     const t = o.userData.turret as TurretData | undefined
@@ -622,7 +864,21 @@ export const turrets: PartMaker = {
       t.haloMaterial.dispose()
       t.flashMaterial.dispose()
       for (const m of t.steamMaterials) m.dispose()
+      dropSolo(t.solo)
     }
+    const u = o.userData.dust as DustData | undefined
+    if (u) u.material.dispose()
+    const bolt = o.userData.bolt as BoltData | undefined
+    if (bolt) bolt.skinMaterial.dispose()
+    const g = o.userData.grit as GritData | undefined
+    if (g) {
+      g.stone.dispose()
+      g.shade.dispose()
+    }
+    const r = o.userData.rail as THREE.Group | undefined
+    if (r?.userData.own) (r.userData.own as THREE.Material).dispose()
+    const l = o.userData.leaf as LeafData | undefined
+    if (l) l.plate.geometry.dispose()
     const c = o.userData.scorch as ScorchData | undefined
     if (c) {
       c.material.dispose()
@@ -631,6 +887,7 @@ export const turrets: PartMaker = {
       c.geometry.dispose()
       for (const m of c.smokeMaterials) m.dispose()
       c.hotMaterial.dispose()
+      c.warm?.material.dispose()
     }
   }
 }
