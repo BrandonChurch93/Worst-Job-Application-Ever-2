@@ -148,7 +148,7 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
     const faded = o.fade?.() ?? null
     filmWounds.pose(view, o.upright?.() ?? 0, light, faded)
     wreck.pose(view, light, faded)
-    finish.pose(view, light, o.beam)
+    finish.pose(view, light, o.beam, o.upright?.() ?? 0)
     if (filmFrameNow() !== null && root.parent) {
       if (!beyond) beyond = makeBeyond(seed)
       if (beyond.object.parent !== root.parent) root.parent.add(beyond.object)
