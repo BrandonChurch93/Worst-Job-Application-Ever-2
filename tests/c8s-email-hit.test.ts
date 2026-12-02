@@ -138,10 +138,8 @@ describe('the numbers of the hit and of the dash', () => {
   it('the fire lies over the caps, under him', () => {
     expect(SOLO.hit.over).toBeGreaterThan(0)
   })
-  it('the red lights rest beside him, each on its own gun\'s side, and not on him', () => {
-    const r = SOLO.sight.rest
-    expect(r[0]).toBeLessThan(-20)
-    expect(r[1]).toBeGreaterThan(20)
+  it('no red light rides with him: a line or a mark that would lie over him is out, with 12 px and more to his rim', () => {
+    expect(SOLO.sight.keep).toBeGreaterThanOrEqual(21 + 12)
   })
   it('one sample a frame is asked for from the bracing before the hit, through the throw, the lying and the dash, and never when the trial is off', () => {
     soloForce('one')

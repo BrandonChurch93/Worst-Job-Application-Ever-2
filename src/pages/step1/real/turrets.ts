@@ -7,8 +7,9 @@ import type { Shape } from '../../../stage/types'
 import { HEAVY, RECOIL, TURRET } from '../turrets'
 import { BRUSH, kit, lit, turn } from './keyboard-kit'
 import { EMIT, fx, GLOW, overlay } from './turret-fx'
-import { addBurstWarm, addHeavyBolt, BURST, capHeat, firePicture, type FireKind, addSolo, dropSolo, FIREBALL, poseBurstWarm, poseHeavyBolt, poseSolo, SHOT, type BurstWarm, type HeavyBolt, type SoloData } from './turret-solo'
+import { addBurstWarm, addHeavyBolt, BODY, BURST, burstStep, capHeat, firePicture, type FireKind, addSolo, dropSolo, FIREBALL, poseBurstWarm, poseHeavyBolt, poseSolo, SHOT, type BurstWarm, type HeavyBolt, type SoloData } from './turret-solo'
 import { SOLO } from '../solo'
+import { seats } from '../keyboard'
 import { materials } from '../../../shell/materials'
 import { BLAST } from '../turrets'
 
@@ -482,6 +483,7 @@ function poseBolt(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
 
 interface ScorchData {
   warm?: BurstWarm
+  heart?: { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial }
   mark: THREE.Mesh
   geometry: THREE.BufferGeometry
   material: THREE.MeshBasicMaterial
@@ -499,12 +501,32 @@ interface ScorchData {
   hot: THREE.Mesh
   hotMaterial: THREE.MeshBasicMaterial
   cap?: [number, number, number, number] | null
-  splash?: { flames: THREE.Mesh[]; drops: THREE.Mesh[]; fire: THREE.MeshBasicMaterial; dropFire: THREE.MeshBasicMaterial; char: THREE.Mesh; charMaterial: THREE.MeshBasicMaterial; core: THREE.Mesh; coreMaterial: THREE.MeshBasicMaterial; glow: THREE.Mesh; glowMaterial: THREE.MeshBasicMaterial; side: THREE.Mesh; sideMaterial: THREE.MeshBasicMaterial }
+  splash?: { flames: THREE.Mesh[]; drops: THREE.Mesh[]; fire: THREE.MeshBasicMaterial; dropFire: THREE.MeshBasicMaterial; char: THREE.Mesh; charMaterial: THREE.MeshBasicMaterial; core: THREE.Mesh; coreMaterial: THREE.MeshBasicMaterial; glow: THREE.Mesh; glowMaterial: THREE.MeshBasicMaterial; bodies: THREE.Mesh[]; bodyFire: THREE.MeshBasicMaterial[]; side: THREE.Mesh; sideMaterial: THREE.MeshBasicMaterial }
 }
 
-const SCORCH = { size: 54, smoke: 3, smokeSeconds: 1.5, hotSeconds: 0.4, hotSize: 46, emberSize: 15, shoulder: 9, core: 13, legend: 30, word: 52, bar: 400, wide: 112, sparks: 6, sparkSeconds: 0.24, fall: 900, ember: 0.35, snap: 36, flareSeconds: 0.1, ride: 16, strikeSeconds: 1.5, strikeMark: 0.72, quick: 0.04, thrownZ: 46,
+// The caps no spark of a burst may land on or cross: M, Enter and Backspace, each grown by `SPARED.by` px (Builder, December 2, 6:53 AM MT). `sparedAt`: how far a spark thrown from a place of the page along `a` (radians, the page's y down) may fly before it meets one of them.
+export const SPARED = { keys: ['m', 'enter', 'backspace'], by: 8, short: 6 }
+export const sparedAt = (x: number, y: number, a: number): number => {
+  const ux = Math.cos(a), uy = Math.sin(a)
+  let least = Infinity
+  for (const k of seats) {
+    if (!SPARED.keys.includes(k.name)) continue
+    const x0 = k.x - SPARED.by, x1 = k.x + k.w + SPARED.by, y0 = k.y - SPARED.by, y1 = k.y + k.h + SPARED.by
+    // (the ray against the box, by slabs)
+    let t0 = 0, t1 = Infinity
+    for (const [p, u, lo, hi] of [[x, ux, x0, x1], [y, uy, y0, y1]] as const) {
+      if (Math.abs(u) < 1e-9) { if (p < lo || p > hi) { t0 = Infinity; break } continue }
+      const ta = (lo - p) / u, tb = (hi - p) / u
+      t0 = Math.max(t0, Math.min(ta, tb))
+      t1 = Math.min(t1, Math.max(ta, tb))
+    }
+    if (t0 <= t1) least = Math.min(least, t0)
+  }
+  return least
+}
+export const SCORCH = { size: 54, smoke: 3, smokeSeconds: 1.5, hotSeconds: 0.4, hotSize: 46, emberSize: 15, shoulder: 9, core: 13, legend: 30, word: 52, bar: 400, wide: 112, sparks: 6, sparkSeconds: 0.24, fall: 900, ember: 0.35, snap: 36, flareSeconds: 0.1, ride: 16, strikeSeconds: 1.5, strikeMark: 0.72, quick: 0.04, thrownZ: 46,
   // The film's one-field step 1: a heavy blast's landing. Its mark is `heavyMark` times as wide, its burst `burst` px across growing by `burstGrow` over `burstSeconds`, with `heavySparks` sparks thrown `heavyOut` px a second and smoke for `heavySmoke` seconds
-  heavyMark: 2.1, dropMark: 0.6, dropFire: 40, dropSparks: 3, dropSparkSeconds: 0.067, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 14, heavyOut: [380, 900] as [number, number], heavySparkSeconds: 0.13, heavySmoke: 0.5, fire: 96, heavyDark: 0.86, heavyGlow: 0.2, white: [1.5, 1.4, 1.1] as [number, number, number], yellow: [2.6, 1.5, 0.45] as [number, number, number], orange: [2.6, 1.2, 0.3] as [number, number, number], red: [0.5, 0.06, 0] as [number, number, number] }
+  heavyMark: 2.1, dropMark: 0.6, dropFire: 40, dropSparks: 3, dropSparkSeconds: 0.067, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 8, sparkFrom: [16, 26] as [number, number], sparkFan: 0.8, sparkSlant: 0.45, heavyOut: [380, 900] as [number, number], heavySparkSeconds: 0.13, heavySmoke: 0.5, fire: 96, heart: [92, 84, 60] as [number, number, number], heartStrong: [1, 0.92, 0.62] as [number, number, number], heavyDark: 0.86, heavyGlow: 0.2, white: [1.5, 1.4, 1.1] as [number, number, number], yellow: [2.6, 1.5, 0.45] as [number, number, number], orange: [2.6, 1.2, 0.3] as [number, number, number], red: [0.5, 0.06, 0] as [number, number, number] }
 
 function makeScorch(s: Shape): THREE.Object3D {
   const f = fx()
@@ -612,7 +634,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const drop = strike ? (s.v?.[2] ?? 0) : 0
   layScorch(d, s, ctx, s.z0 - drop)
   if (strike) d.at = [0, 0]
-  d.material.opacity = smooth((strike ? SCORCH.strikeSeconds - age : left * TURRET.scorchSeconds) / TURRET.scorchFade) * ((s.v?.[4] ?? 0) > 0 ? SCORCH.heavyDark : 1)
+  d.material.opacity = smooth((strike ? SCORCH.strikeSeconds - age : left * TURRET.scorchSeconds) / TURRET.scorchFade) * ((s.v?.length ?? 0) > 8 ? SOLO.hit.char.mark : (s.v?.[4] ?? 0) > 0 ? SCORCH.heavyDark : 1)
   const quick = strike && (s.v?.[3] ?? 0) > 0
   const ember = Math.exp(-age / (quick ? SCORCH.quick : SCORCH.ember))
   const heavy = (s.v?.[4] ?? 0) > 0
@@ -628,7 +650,8 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const dry = heavy && !small && (s.v?.[4] ?? 0) > 1.1
   const spent = age / (hit ? SOLO.hit.seconds : small ? SCORCH.dropSparkSeconds : heavy ? SCORCH.heavySparkSeconds : SCORCH.sparkSeconds)
   const struck = age / (hit ? SOLO.hit.flash : heavy ? SCORCH.burstSeconds : SCORCH.flareSeconds)
-  d.flare.visible = !bare && !small && !hit && struck < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
+  // (a heavy blast has no flare: its burst is a heart of fire with sparks, no star)
+  d.flare.visible = !bare && !small && !heavy && struck < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
   if (hit) {
     // The splash of the hit, drawn under him (it is tested against what stands over the keys): fire of one stuff with the blast, soft and torn, with no drawn line: a splash against him (see SOLO.hit.flames and SOLO.hit.life).
     // Over him there is only a small light on his struck side.
@@ -650,6 +673,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
         o.add(mesh)
         return mesh
       }
+      const bodyFire = (['body0', 'body1', 'body2'] as FireKind[]).map((k) => paint(k))
       const coreMaterial = f.haloMaterial.clone()
       const sideMaterial = f.haloMaterial.clone()
       const glowMaterial = f.haloMaterial.clone()
@@ -658,7 +682,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
       d.splash = {
         flames: H.flames.map((_, i) => piece(fire, 22 + (i % 5))),
         drops: H.flames.map(() => piece(dropFire, 28)),
-        fire, dropFire, char: under(charMaterial, -7), charMaterial, core: under(coreMaterial, 30), coreMaterial, glow: under(glowMaterial, 20), glowMaterial, side: overlay(new THREE.Mesh(f.quad, sideMaterial), 40), sideMaterial
+        fire, dropFire, char: under(charMaterial, -7), charMaterial, core: under(coreMaterial, 30), coreMaterial, glow: under(glowMaterial, 20), glowMaterial, bodies: bodyFire.map((m) => piece(m, 24)), bodyFire, side: overlay(new THREE.Mesh(f.quad, sideMaterial), 40), sideMaterial
       }
       o.add(d.splash.side)
     }
@@ -688,7 +712,8 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     const S = d.splash
     H.flames.forEach((q, i) => {
       const a = along + q.a + (hash01(i, d.seed, 41) - 0.5) * 0.16
-      const shown = frame >= 1 || i < H.wings
+      // (from the second frame the fire is one body on the struck key, see below: the single flames are the splash of the frame of the hit only)
+      const shown = frame < 1 && i < H.wings
       const long = shown ? q.px * L.reach * (0.9 + 0.2 * hash01(i, d.seed + frame, 42)) : 0
       // (from the second frame each flame has its own root on the cap)
       const fx0 = rx + (frame >= 1 ? (hash01(i, d.seed, 53) - 0.5) * H.roots[0] : 0)
@@ -699,13 +724,30 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
       const size = (4 + 4 * hash01(i, d.seed, 45)) * L.ember
       lay(S.drops[i]!, fx0 + Math.cos(a + 0.05) * far, fy0 + Math.sin(a + 0.05) * far, a + 0.05, i % 2 === 0 && frame >= 1 ? size * 2.4 : 0, size, false)
     })
+    // From the second frame: one body of fire on the struck key, its root on the cap, its tongues blown on along the blast's way (away from the gun), a new shape each frame
+    S.bodies.forEach((m, i) => {
+      const B = H.body
+      m.visible = live && frame >= 1 && L.reach > 0 && i === frame % S.bodies.length
+      if (!m.visible) return
+      const long = B.px * (B.least + (1 - B.least) * L.reach)
+      const wide = B.px * (B.thick + (1 - B.thick) * L.reach)
+      const a = along + B.lean[frame % B.lean.length]!
+      // (the picture is `span` lengths square, its root `root` of the way along it)
+      const side = BODY.span
+      const off = (0.5 - BODY.root) * side * long
+      m.position.set(rx + B.at[0] + Math.cos(a) * off, ry + B.at[1] + Math.sin(a) * off, H.over)
+      m.rotation.z = a
+      m.scale.set(side * long, side * wide * (frame % 2 === 0 ? -1 : 1), 1)
+      S.bodyFire[i]!.opacity = L.strong
+      S.bodyFire[i]!.color.setRGB(L.tone[0], L.tone[1], L.tone[2])
+    })
     // The soft light the flames stand in: with the fire, at its root, a little down the blast's way on the frame of the hit only
     d.splash.glow.visible = live && L.glow > 0
     if (d.splash.glow.visible) {
       d.splash.glow.position.set(rx, ry, 3.2)
       d.splash.glow.scale.set(L.glow * 0.86, L.glow, 1)
       d.splash.glow.rotation.z = along
-      d.splash.glowMaterial.color.setRGB(1.5 * L.strong * L.tone[0], 0.62 * L.strong * L.tone[1], 0.1 * L.strong * L.tone[2])
+      d.splash.glowMaterial.color.setRGB(H.glow[0] * L.strong * L.tone[0], H.glow[1] * L.strong * L.tone[1], H.glow[2] * L.strong * L.tone[2])
     }
     d.splash.core.visible = live && L.core > 0
     d.splash.side.visible = live && L.core > 0
@@ -720,7 +762,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     if (live) {
       d.splash.core.position.set(cx, cy, 3.6)
       d.splash.core.scale.set(H.core * L.core, H.core * L.core, 1)
-      d.splash.coreMaterial.color.setRGB(frame < 1 ? 3.6 : 1.4, frame < 1 ? 2.7 : 0.6, frame < 1 ? 1.5 : 0.1)
+      d.splash.coreMaterial.color.setRGB(frame < 1 ? 2.6 : 1.2, frame < 1 ? 1.9 : 0.5, frame < 1 ? 0.9 : 0.08)
       d.splash.side.position.set(cx - way[0] * 4, cy - way[1] * 4, 60)
       d.splash.side.scale.set(H.side * 0.6, H.side, 1)
       d.splash.side.rotation.z = Math.atan2(way[1], way[0])
@@ -743,7 +785,8 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     const span = hit ? SOLO.hit.out : SCORCH.heavyOut
     const out = small ? 120 + 200 * hash01(i, d.seed, 31) : heavy ? span[0] + (span[1] - span[0]) * hash01(i, d.seed, 31) : 40 + 90 * hash01(i, d.seed, 31)
     const up = 150 + 170 * hash01(i, d.seed, 32)
-    const t = age * (0.8 + 0.4 * hash01(i, d.seed, 33))
+    // (a heavy burst's sparks are already out of its heart on the frame of the burst)
+    const t = (age + (heavy && !small && !hit ? 0.014 : 0)) * (0.8 + 0.4 * hash01(i, d.seed, 33))
     if (hit) {
       // The hit's sparks: born at the contact on the frame of the hit or the next, each alive a few film frames, unequal in length, most of them thrown on away from the gun; low over the keys, so that he is in front of them; none lies on a key
       const K = SOLO.hit.spark
@@ -756,19 +799,40 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
       // (those thrown on along the blast's way start beyond him; the rest leave to the sides and back, off his body)
       const on = hash01(i, d.seed, 37) < K.near
       const turn = hash01(i, d.seed, 34) - 0.5
-      const a = Math.atan2(way[1], way[0]) + SOLO.hit.up * 0.5 + (on ? turn * 2 * K.tight : Math.sign(turn || 1) * (K.aside + (K.wide - K.aside) * Math.abs(turn) * 2))
+      // (those thrown on leave a gap of `clear` radians to each side of the blast's own line: none flies over the letter of the next key)
+      const a = Math.atan2(way[1], way[0]) + SOLO.hit.up * 0.5 + (on ? Math.sign(turn || 1) * (K.clear + Math.abs(turn) * 2 * K.tight) : Math.sign(turn || 1) * (K.aside + (K.wide - K.aside) * Math.abs(turn) * 2))
       const start = on ? K.past : K.from
       const half = u < 0 || u >= 1 ? 0 : ((K.long[0] + (K.long[1] - K.long[0]) * hash01(i, d.seed, 38) ** 2.2) / 2) * (1 - 0.45 * u)
+      // (none lands on or crosses the cap of M, Enter or Backspace: a spark that would is out before it gets there)
+      const gone = start + out * fly
+      const shut = gone + 16 > sparedAt(s.x + s.w / 2 + d.at[0] + by[0], s.y + s.h / 2 - d.at[1] - by[1], -a) - SPARED.short
+      const h2 = shut ? 0 : half
       q4.setFromEuler(e3.set(0, 0, a, 'ZYX'))
-      d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + by[0] + Math.cos(a) * (start + out * fly), d.at[1] + by[1] + Math.sin(a) * (start + out * fly), 2.5), q4, w3.set(half, half > 0 ? 1.3 + 0.9 * hash01(i, d.seed, 39) : 0, half > 0 ? 1 : 0)))
+      d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + by[0] + Math.cos(a) * gone, d.at[1] + by[1] + Math.sin(a) * gone, 2.5), q4, w3.set(h2, h2 > 0 ? 1.3 + 0.9 * hash01(i, d.seed, 39) : 0, h2 > 0 ? 1 : 0)))
       continue
     }
     const z = 2 + up * t - (SCORCH.fall / 2) * t * t
-    const a = hash01(i, d.seed, 34) * Math.PI * 2
-    const long = z > 0 ? (heavy ? 2.2 + 4.4 * (1 - spent) : 1 + 2.4 * (1 - spent)) : 0
-    const thick = long > 0 ? (heavy ? 1.1 : 0.6) : 0
-    q4.setFromEuler(e3.set(0, -Math.atan2(up - SCORCH.fall * t, out), a, 'ZYX'))
-    d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + by[0] + Math.cos(a) * out * t, d.at[1] + by[1] + Math.sin(a) * out * t, Math.max(0, z)), q4, w3.set(long, thick, thick)))
+    // (a heavy burst's sparks leave its heart's rim, each in its own share of the round and off the middle of it, so that they never cross in the heart: no cross and no star)
+    // (nor are they spokes: they are thrown in an uneven fan, more to one side than the other, from unlike distances, and each lies aslant its way)
+    const own = heavy && !small
+    const a = own ? (hash01(0, d.seed, 40) + SCORCH.sparkFan * (((i + 0.15 + 0.7 * hash01(i, d.seed, 34)) / many) ** 1.6 - 0.35)) * Math.PI * 2 : hash01(i, d.seed, 34) * Math.PI * 2
+    const from = own ? SCORCH.sparkFrom[0] + SCORCH.sparkFrom[1] * hash01(i, d.seed, 41) : 0
+    const slant = own ? (hash01(i, d.seed, 42) - 0.5) * 2 * SCORCH.sparkSlant : 0
+    // (none lands on or crosses the cap of M, Enter or Backspace: a spark that would is thrown the other way; if that way is shut too it stops short)
+    let turned = a
+    let stop = Infinity
+    if (own) {
+      const far = from + out * (SCORCH.heavySparkSeconds + 0.014) * 1.2 + 16
+      const px = s.x + s.w / 2 + d.at[0], py = s.y + s.h / 2 - d.at[1]
+      const ahead = sparedAt(px, py, -a), behind = sparedAt(px, py, -(a + Math.PI))
+      if (ahead < far) { if (behind > ahead) turned = a + Math.PI; stop = Math.max(0, Math.max(ahead, behind) - 16 - SPARED.short) }
+    }
+    // (a heavy burst's sparks are of unlike length: most short, one or two long)
+    const long = z > 0 ? (heavy && !small ? (3 + 13 * hash01(i, d.seed, 38) ** 2) * (1 - 0.5 * spent) : heavy ? 2.2 + 4.4 * (1 - spent) : 1 + 2.4 * (1 - spent)) : 0
+    const thick = long > 0 ? (heavy ? (small ? 1.1 : 1.5) : 0.6) : 0
+    q4.setFromEuler(e3.set(0, -Math.atan2(up - SCORCH.fall * t, out), turned + slant, 'ZYX'))
+    const gone = Math.min(from + out * t, stop)
+    d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + by[0] + Math.cos(turned) * gone, d.at[1] + by[1] + Math.sin(turned) * gone, Math.max(0, z)), q4, w3.set(from + out * t > stop ? 0 : long, thick, thick)))
   }
   if (d.sparks.visible) d.sparks.instanceMatrix.needsUpdate = true
   d.material.color.setRGB(1 + 0.9 * (heavy ? 0 : ember), 1 + 0.25 * (heavy ? 0 : ember), 1)
@@ -784,21 +848,44 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     // The key that was struck under him glows in its own shape: the whole cap, palest in its middle, and nothing outside its edge
     if (hit && d.cap) {
       if (d.hotMaterial.map !== capHeat()) d.hotMaterial.map = capHeat()
-      d.hot.position.set(d.cap[0], d.cap[1], 1.5)
-      d.hot.scale.set(d.cap[2], d.cap[3], 1)
+      // (it lies on the cap where the cap is, driven down, and inside its edge: the cap has one edge)
+      d.hot.position.set(d.cap[0], d.cap[1], d.mark.position.z + 0.25)
+      d.hot.scale.set(d.cap[2] - SOLO.hit.char.inside, d.cap[3] - SOLO.hit.char.inside, 1)
     }
     if (heavy) {
       const f = age * 60
       // (under the arrow the struck key is yellow hot, not white: he is white, and is found first)
-      const tone = f < 1 ? mix(hit ? SCORCH.yellow : SCORCH.white, SCORCH.orange, f) : mix(SCORCH.orange, SCORCH.red, Math.min(1, (f - 1) / 7))
+      const tone = f < 1 ? mix(SCORCH.yellow, SCORCH.orange, f) : mix(SCORCH.orange, SCORCH.red, Math.min(1, (f - 1) / 7))
       // (the struck key cools fast: by the fifth frame after the hit its char and its letter show dark through the glow)
-      const cooled = hit ? (f < 2 ? 1 : Math.max(0.2, 0.32 + 0.38 * 0.45 ** (f - 2))) : 1
+      // (a burst is no flat white patch: for its three frames the cap under its heart only warms; from the fourth the scorch is seen with its embers glowing in it)
+      const cooled = hit ? (f < 2 ? 0.8 : f < 5 ? Math.max(0.2, 0.32 + 0.38 * 0.45 ** (f - 2)) : Math.max(0.06, 0.2 * 0.6 ** (f - 4))) : f < 3 ? 0.22 : 0.5
       d.hotMaterial.color.setRGB(...mix([0, 0, 0], tone, smooth(glow / 0.34) * cooled))
     } else d.hotMaterial.color.setRGB(...mix([0, 0, 0], GLOW.boltTail, (strike ? 0.5 : 0.16) * warm))
   }
   // One field: the burst of a heavy blast lights the keys round it for a few frames (light that is added; nothing is darkened)
   if (heavy && !bare && !small && !d.warm) d.warm = addBurstWarm(o)
-  if (d.warm) poseBurstWarm(d.warm, strike ? 0 : d.at[0], strike ? 0 : d.at[1], BURST.over - drop, heavy ? age : 9, alive)
+  if (d.warm) poseBurstWarm(d.warm, strike ? 0 : d.at[0] + by[0], strike ? 0 : d.at[1] + by[1], BURST.over - drop, heavy ? age : 9, alive, hit ? BURST.hit : 1)
+  // Its heart: a body of fire no wider than a key for three frames, white and yellow with orange at its edge, under the arrow. The hit's is at the contact, on the frame of the hit.
+  if (heavy && !bare && !small && !d.heart) {
+    const material = new THREE.MeshBasicMaterial({ map: firePicture('heart'), transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false })
+    const mesh = overlay(new THREE.Mesh(fx().quad, material), 26)
+    mesh.rotation.z = hash01(d.seed, 5, 6) * Math.PI * 2
+    o.add(mesh)
+    d.heart = { mesh, material }
+  }
+  if (d.heart) {
+    const n = Math.floor(Math.max(0, age) * 60 + 0.5)
+    const wide = hit ? (n < 1 ? SOLO.hit.heart : 0) : (SCORCH.heart[n] ?? 0)
+    d.heart.mesh.visible = alive && heavy && wide > 0
+    if (d.heart.mesh.visible) {
+      d.heart.mesh.position.set(d.at[0] + by[0], d.at[1] + by[1], hit ? 3.4 : 3)
+      d.heart.mesh.scale.set(wide, wide, 1)
+      d.heart.material.opacity = hit ? 1 : (SCORCH.heartStrong[n] ?? 0)
+    }
+  }
+  // The real light of the burst, for the flanks the caps round it turn toward it
+  const lit = heavy && !bare && !small ? burstStep(age) * (hit ? BURST.hit : 1) : 0
+  if (alive && lit > 0) ctx.light({ x: s.x + s.w / 2 + d.at[0] + by[0], y: s.y + s.h / 2 - d.at[1] - by[1], z: s.z0 - drop + BURST.lamp.z, colour: BURST.lamp.colour, power: BURST.lamp.power * lit, reach: BURST.lamp.reach })
   const lamp = quick ? EMIT.thrown : strike ? EMIT.struck : EMIT.ember
   if (alive && warm > 0.06) ctx.light({ x: s.x + s.w / 2 + d.at[0], y: s.y + s.h / 2 - d.at[1], z: s.z0 - drop + (quick ? SCORCH.thrownZ : 22), colour: lamp.colour, power: lamp.power * warm, reach: lamp.reach })
   d.smoke.forEach((puff, i) => {

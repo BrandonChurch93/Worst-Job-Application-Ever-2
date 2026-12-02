@@ -6,7 +6,7 @@ import { DECK, seatIndex, seats } from './keyboard'
 import { FIELD_X, FIELD_Y } from './layout'
 import { filmCamera as resumeCamera, planResume, RESUME_TIMES, type MoveOptions } from './resume/script'
 import { SCREEN_H } from '../../shell/parts'
-import { SOLO } from './solo'
+import { SOLO, soloDraft } from './solo'
 
 export { BITE, CAMERA, END, filmCamera, FRINGE, HOOD, PILE, raised, RESUME, SHRED, TEMPER, TRUDGE, TUG, tugCurve, tugReach } from './resume/script'
 
@@ -198,9 +198,12 @@ export const ONE = {
   notice: 3.76,
   // The fire, in frames of the film (the shots are in SOLO.shots). `run` is the dash: each key, the frame the arrow sets off for it, the height of its hop where it is not the usual one, and the frames of the way where they are not `move`. A key goes down when the arrow is on it.
   fire: {
-    first: 1451, c: [1468, 1480], side: [1494, 1497], aside: [-8, -118] as [number, number], over: 1.8, settle: [1501, 1503], back: [1509, 1514], a: [1529, 1541], pull: [1551, 1561], rear: 1563, round: [1572, 1582], n: [1587, 1599], jump: 1611, t: [1624, 1636],
-    proud: 1650, dust: 1654, look: 1664, start: 1670, lie: [1706, 1715], up: 1718
+    first: 1451, c: [1468, 1480], a: [1529, 1541], pull: [1551, 1561], rear: 1563, round: [1572, 1582], n: [1587, 1599], jump: 1611, t: [1624, 1636],
+    proud: 1650, dust: 1654, look: 1664, start: 1669, lie: [1706, 1715], up: 1718
   },
+  // The first drawn dodge (the critic, December 2, 5:39 AM MT): the head of the left gun's blast reaches his place on c on film frame 1507, its glow his rim on 1503. He stands on c until `off` and is `px` px off the key, up the page along `way`, on the frames after (60 px a frame or more on the first two, under the bound of 90);
+  // he stands there while it passes, starts at its burst on v (`burst`), and is back on c over `back` (the px he is still off it, frame by frame), where he presses it on `press`. The body is carried as in the dash: for these frames he is scared, not nervous (a nervous body goes 43 px a frame at most).
+  dodge: { off: 1501, px: [64, 127, 142], way: [-0.07, -1] as [number, number], burst: 1512, hold: 1513, back: [120, 86, 50, 22, 6, 0], press: 1520, calm: 1523 },
   // The dash (Builder, December 2, 2:12 AM MT): he sets off on film frame `off` and Enter goes down on `enter`. On every key he stands whole and still for `still` frames or more, the key down under him; between keys he is moved along a straight line, eased out of the one key and into the next
   // (`ramp`: the shares of a crossing spent gathering speed and losing it), and no step between two frames is longer than `cap` px. A crossing takes `least` frames or more. Frames left over are given to the keys as one more still frame each, the keys after the longest crossings first.
   // The second drawn dodge (the critic, December 2, 3:55 AM MT; Builder, 4:23 AM MT): in the long crossing from the dot to c a blast comes at him along his line; `swerve.after` frames after he has left the dot (the crossing to key number `leg` of the dash) he leaves his line, up the page, is `swerve.px` off it after `rise` frames, holds that for `hold` frames and is back on it `fall` frames later, eased at both ends; the blast passes where he would have been, and he is on his line again before he reaches c.
@@ -372,12 +375,40 @@ export function makePlanSolo(email: string): Plan {
   // c, and the first drawn dodge (Builder, December 2, 4:23 AM MT): it comes down over c and has not pressed it when the left gun's blast comes along the row at it; it steps off the key, up the page, the blast passes over c where it was and bursts on v, and it steps back and presses c
   const onC = at('c')
   leap(F(W.c[0]), F(W.c[1]), onC.x, onC.y, { arc: 84 })
-  cue(F(W.side[0]) - 0.017, { react: 'startle' })
-  // The pointer is thrown `over` times as far and taken back, so that the body, which follows it on its spring, is off the key in a few frames and stands
-  to(F(W.side[0]), F(W.side[1]), onC.x + W.aside[0] * W.over, onC.y + W.aside[1] * W.over, { ease: 'out' })
-  to(F(W.settle[0]), F(W.settle[1]), onC.x + W.aside[0], onC.y + W.aside[1], { ease: 'line' })
-  to(F(W.back[0]), F(W.back[1]), onC.x, onC.y, { arc: 14 })
-  click(F(W.back[1]) + 0.002)
+  // The body is carried along a written path: the pointer is put, one sim step at a time, where the body's spring (the scared gait's) needs it
+  const dt = 1 / config.sim.stepHz
+  const K = ONE.dash.spring
+  const carry = (from: number, till: number, place: (frame: number) => [number, number]): void => {
+    let bx = x, by = y, bvx = 0, bvy = 0
+    for (let n = Math.round(F(from) / dt); n <= Math.round(F(till) / dt); n++) {
+      const [nx, ny] = place((n + 1) * dt * 60 + 1140)
+      const wx = (nx - bx) / dt, wy = (ny - by) / dt
+      const px = bx + ((wx - bvx) / dt + K.damp * bvx) / K.stiff
+      const py = by + ((wy - bvy) / dt + K.damp * bvy) / K.stiff
+      if (Math.abs(px - x) > 1e-9 || Math.abs(py - y) > 1e-9) to((n - 0.5) * dt, (n - 0.25) * dt, px, py, { ease: 'line' })
+      bx = nx; by = ny; bvx = wx; bvy = wy
+    }
+  }
+  const D = ONE.dodge
+  const far = D.px[D.px.length - 1]!
+  // (how far off c he is at a frame of the film: knots on whole frames, straight between them)
+  const offC = (frame: number): number => {
+    const knots = [0, ...D.px]
+    const u = frame - D.off
+    if (u <= 0) return 0
+    if (u < D.px.length) return knots[Math.floor(u)]! + (knots[Math.floor(u) + 1]! - knots[Math.floor(u)]!) * (u - Math.floor(u))
+    const v = frame - D.hold
+    if (v <= 0) return far
+    const home = [far, ...D.back]
+    return v >= D.back.length ? 0 : home[Math.floor(v)]! + (home[Math.floor(v) + 1]! - home[Math.floor(v)]!) * (v - Math.floor(v))
+  }
+  const wayLong = Math.hypot(D.way[0], D.way[1])
+  cue(F(D.off) - 0.034, { act: 'scared' })
+  cue(F(D.off) - 0.017, { react: 'startle' })
+  carry(D.off, D.hold + D.back.length + 1, (frame) => [onC.x + (D.way[0] / wayLong) * offC(frame), onC.y + (D.way[1] / wayLong) * offC(frame)])
+  cue(F(D.burst), { react: 'flinch' })
+  click(F(D.press) + 0.002)
+  cue(F(D.calm), { act: 'nervous' })
   hop(W.a, 'a', 30)
   // On its way to n a blast bursts ahead of it: it pulls up, and goes round by the row below, a blast from the left gun behind it
   to(F(W.pull[0]), F(W.pull[1]), at('f').x - 24, at('f').y, { ease: 'out' })
@@ -390,7 +421,7 @@ export function makePlanSolo(email: string): Plan {
   cue(F(W.proud), { act: 'proud' })
   cue(F(W.dust), { react: 'dustOff' })
   cue(F(W.look), { react: 'doubleTake' })
-  // It has seen the blast: it shrinks two frames before it is struck
+  // It has seen the blast: it shrinks three frames before it is struck
   cue(F(W.start), { react: 'flinch' })
 
   // The hit throws it off its key, away from the gun that fired; it lies where it lands, two blasts bursting beside it, until it scrambles up
@@ -402,17 +433,7 @@ export function makePlanSolo(email: string): Plan {
   cue(F(W.up), { act: 'scared' })
   // The dash: the rest of the address and Enter, key after key, still on each. The pointer is where the body's spring needs it, one sim step at a time.
   const dash = soloDash(email)
-  const dt = 1 / config.sim.stepHz
-  const K = ONE.dash.spring
-  let bx = x, by = y, bvx = 0, bvy = 0
-  for (let n = Math.round(F(ONE.dash.off) / dt); n <= Math.round(F(ONE.dash.enter) / dt); n++) {
-    const [nx, ny] = dash.at((n + 1) * dt * 60 + 1140)
-    const wx = (nx - bx) / dt, wy = (ny - by) / dt
-    const px = bx + ((wx - bvx) / dt + K.damp * bvx) / K.stiff
-    const py = by + ((wy - bvy) / dt + K.damp * bvy) / K.stiff
-    if (Math.abs(px - x) > 1e-9 || Math.abs(py - y) > 1e-9) to((n - 0.5) * dt, (n - 0.25) * dt, px, py, { ease: 'line' })
-    bx = nx; by = ny; bvx = wx; bvy = wy
-  }
+  carry(ONE.dash.off, ONE.dash.enter, (frame) => dash.at(frame))
   // Enter goes down `press` steps into its frame: the slab's shadow, the slab and both turrets then fall on the frames they are written for
   dash.on.forEach((frame, i) => click(F(frame) + ((i === dash.on.length - 1 ? ONE.dash.press : 1 - ONE.dash.early) - 0.5) * dt, ONE.dash.down))
   const submit = ONE.enter

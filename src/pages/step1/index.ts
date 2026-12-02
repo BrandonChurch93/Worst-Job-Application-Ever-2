@@ -950,7 +950,8 @@ export function makePage(): PageLogic {
             const rd = Math.hypot(rx, ry)
             const ring = rd < R.near ? 0 : rd < R.near * 2 ? 1 : 2
             const px = ring === 0 ? R.px[0] : ring === 1 ? R.px[1] : rd < R.far ? R.px[1] + ((2 - R.px[1]) * (rd - R.near * 2)) / (R.far - R.near * 2) : 2 * Math.exp(-(rd - R.far) / R.far)
-            const swing = R.swing[tick - ring] ?? 0
+            // (all of them on the frame of the hit, less the further out: a jolt, not a ring that travels)
+            const swing = R.swing[tick] ?? 0
             // (the struck key itself does not slide: it goes down)
             if (seat !== struckSeat && rd > 1) {
               jx = (rx / rd) * px * swing
