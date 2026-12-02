@@ -186,7 +186,9 @@ function make(): Key[] {
     spent: S([2, 27], -0.16, [[-34, 24, 5], [40, 23, 5]], [0, 0], [[-14, 0], [16, 0]], { stretch: 0.97 }),
     // A flying knee: the knee chambered at the chest as he comes down, then driven forward, the shin folded under it, the other leg trailing straight.
     kneeWind: S([0, 30], 0.12, [[-22, 46, 6], [18, 52, 9]], [1, 1], [[-24, 6], [10, 14]], { pitch: [0.8, 0.6], strain: 0.5 }),
-    knee: S([6, 30], -0.42, [[-28, 36, 5], [12, 54, 9]], [1, 1], [[-36, 12], [30, 12]], { pitch: [1.0, 0.9], strain: 1, stretch: 1.04 }),
+    // The knee LEADS him (strip 2c, my own reading: with the body tipped 24 degrees into the blow its wing covered the knee, and the shin hung black on the
+    // black plate): the body tips back 10 degrees, the hips are thrust forward, the shin is folded back under the thigh and the rear leg trails long.
+    knee: S([12, 30], 0.18, [[-30, 40, 5], [8, 58, 9]], [1, 1], [[-36, 14], [34, 6]], { pitch: [1.0, 1.1], strain: 1, stretch: 1.04 }),
     // Thrown back on his feet: both shoes ploughing, the body low and forward against the slide, one hand near the floor.
     skid: S([-6, 17], -0.42, [[-34, 30, 5], [22, 10, 8]], [1, 0.4], [[-34, 0], [28, 0]], { strain: 0.8, stretch: 0.95 }),
     // A front kick: the shoe driven straight out at the height of the hip, the body leant away from it.
@@ -418,11 +420,11 @@ function make(): Key[] {
   strike(A.knee, 'knee', K1[0], K1[1], K1[2], 1, 2); lands(A.knee, 'kick', 1, 'knee')
   // The held contact is three pictures, as the straight right's is (strip 2b: 9097, 9098 and 9099 were one): on 9098 his weight comes down behind the knee
   // (the body closer and lower, the rear fist thrown back, the far leg trailing higher); on 9099 the joint gives and he rides it 5 px, the body opening again.
-  { const hold = keys.pop()!, h = keys[keys.length - 1]!.p, up = h.feet[1][1] - 12
+  { const hold = keys.pop()!, h = keys[keys.length - 1]!.p, up = h.feet[1][1] - 6
     keys.push({ f: A.knee + 1, e: 'line', p: { ...h, x: h.x + 3, hip: [h.hip[0] + 5, h.hip[1] - 2], lean: h.lean - 0.12, stretch: h.stretch * 0.94, hands: [[-36, 44 + up, 5], [16, 50 + up, 9]], feet: [[-30, 20 + up], h.feet[1]] } })
     keys.push({ ...hold, e: 'line', p: { ...h, x: h.x + 5, hip: [h.hip[0] + 2, h.hip[1] + 1], lean: h.lean - 0.04, hands: [[-40, 34 + up, 5], [20, 46 + up, 9]], feet: [[-38, 16 + up], h.feet[1]] } }) }
   // The follow-through: the knee goes on through the joint as it gives, his body over it (8 px, not 14: further east he went in behind the plate).
-  put(A.knee + 6, 'knee', K1[0] + 8, K1[1], K1[2] - 10, 1, 'out', { lean: -0.6, hands: [[-34, 30, 5], [20, 50, 9]] })
+  put(A.knee + 6, 'knee', K1[0] + 8, K1[1], K1[2] - 10, 1, 'out', { lean: -0.12, hands: [[-34, 30, 5], [20, 50, 9]] })
   // OVER: the boss drops onto its front corner and its helm comes down to the floor before him. Four fists on the sixteenths (44.2), where the boss helper
   // measured the helm as it lies (04:19Z and 04:46Z; each blow rocks it 6 px east): the nose, the south cheek twice from a deep lunge, then he hops and
   // brings a hammer down on the crown.
