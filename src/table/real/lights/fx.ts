@@ -14,6 +14,8 @@ import { fade, FILM_HALO, wear } from './band'
 import { floorRing, SOFT, softened, youngest } from './soft'
 import { posePinfx } from './pinfx'
 import { buildShell, poseShell, type Shell } from './shell'
+import { firstAt, onceAt, pxAt } from './once'
+import { ONCE } from '../../once'
 
 // What a strike throws out, in balls and seconds. A strike is a shape `fx.<serial>` of this part whose `v` is its age, how hard it was (1 to 3), its loot (0 none, 1 coins, 2 paper), its serial and its heat (0 to 1, how many strikes fell just before it).
 // The shape `fx.hero` is the ball with the arrow in it, at its middle, with the camera's eye as page x, page y and height in `v`: no spark and no flash is drawn over it. `berth` is how far from the ball's middle they stay as the camera sees it, and `berthFar` how much further off than the ball a thing may be and still be moved. A spark or a flash the camera sees nearer the ball's middle than the second number of `veil`, in balls, loses light, down to `veilLow` of it at the first number, so the arrow is seen through a burst. While the fourth number of its `v` is 1 the ball stands on a dark disc of radius `back` and darkness `backDark` and wears a thin band of light of radius `rim`, `rimBand` across, in a soft halo that is `haloLevel` of the band's light at the band's sides and falls to nothing at the two radii of `halo`, drawn in `haloSteps` steps each way, with `rimRound` sides. Band and halo stand upright at the ball's middle, facing the camera; a point of them that would lie lower than `SHOW.foot` balls over the ball's foot is moved toward the camera's eye until it lies that high (`raised`), so the floor under the ball does not cut them and a thing in front of the ball hides them; the middle `rimSharp` of the band's width tells the lens its distance, written after the band is drawn so it does not cut the band. The fifth number of the shape's `v` is the ball's speed in balls a second: the thin band loses its light evenly as the ball gains speed and is one with its halo from `rimFast` on, so a fast ball wears the halo alone and the thin line shows on a slow or a standing ball. A coin shrinks to nothing as its rim nears the ball's middle as the camera sees it, from whole at the second number of `coinOff`, in balls, to gone at the first; a coin behind that middle grows back, from gone at the first number of `coinBehind`, in balls, to whole at the second.
@@ -178,6 +180,7 @@ export function buildFx(group: THREE.Object3D, z: Zone): void {
 }
 
 const at = new THREE.Matrix4()
+const once = new THREE.Matrix4()
 const turn = new THREE.Quaternion()
 const unturn = new THREE.Quaternion()
 const size = new THREE.Vector3()
@@ -188,12 +191,14 @@ const tint = new THREE.Color()
 const spin = new THREE.Euler()
 const eye = new THREE.Vector3()
 const hero = new THREE.Vector3()
+const eyeFirst = new THREE.Vector3()
+const heroFirst = new THREE.Vector3()
 const ray = new THREE.Vector3()
 const off = new THREE.Vector3()
 const UP = new THREE.Vector3(0, 0, 1)
 
 // Moves a glowing thing of radius `r` sideways, as the camera sees it, until it stands clear of the ball with the arrow.
-function clear(p: THREE.Vector3, r: number, on: boolean): void {
+function clear(p: THREE.Vector3, r: number, on: boolean, eye: THREE.Vector3, hero: THREE.Vector3): void {
   if (!on) return
   ray.copy(p).sub(eye)
   const far = ray.length()
@@ -276,6 +281,10 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
     }
   }
   poseShow(f.show, z, ctx, guarded ? eye : null, veilAt)
+  const lag = onceAt(ctx, z, once)
+  const had = lag !== null && guarded && firstAt(ctx, z, eyeFirst, heroFirst)
+  const seen = had ? eyeFirst : eye
+  const stands = had ? heroFirst : hero
   const worn = guarded && h.v![3] === 1 && zoneAt(h.y) === z.id
   // Film only: while the ball burns its fire is its rim, and the band of light is not drawn (the shape `pinfx.fire.0` is on no draw list of the live site).
   f.rim.visible = worn && !((ctx.byId.get('pinfx.fire.0')?.v?.[0] ?? 0) > 0)
@@ -302,6 +311,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
   const ringed = youngest(alive.map((s) => s.v![0]!), alive.map((s) => s.v![3]!))
   for (const s of struck) {
     const age = s.v![0]!
+    const old = lag === null ? age : Math.max(0, age - lag)
     const loot = Math.round(s.v![2]!)
     const burst = loot === BURST.loot
     const hard = Math.max(burst ? 0 : 1, Math.min(3, Math.round(s.v![1]!)))
@@ -319,44 +329,44 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
     const film = s.v![5] === 1
     const thrownOut = film ? Math.ceil(FX.sparks[hard]! * SPARK.share) : FX.sparks[hard]!
     const life = burst ? BURST.flash : film ? SPARK.seconds : FX.sparkSeconds
-    if (age < life) {
-      const k = 1 - age / life
+    if (old < life) {
+      const k = 1 - old / life
       for (let i = 0; i < thrownOut; i++) {
         const way = 6.283185307179586 * chance(serial, i)
         const speed = span(FX.sparkSpeed, chance(serial, i + 40)) * (0.7 + 0.15 * hard)
         const rise = span(FX.sparkRise, chance(serial, i + 80))
-        const vz = rise - FX.sparkFall * age
-        const zz = Math.max(0.05, 0.5 + rise * age - 0.5 * FX.sparkFall * age * age)
-        place.set(p[0] + Math.cos(way) * speed * age * BALL, p[1] + Math.sin(way) * speed * age * BALL, p[2] + zz * BALL)
-        clear(place, 0, guarded)
+        const vz = rise - FX.sparkFall * old
+        const zz = Math.max(0.05, 0.5 + rise * old - 0.5 * FX.sparkFall * old * old)
+        place.set(p[0] + Math.cos(way) * speed * old * BALL, p[1] + Math.sin(way) * speed * old * BALL, p[2] + zz * BALL)
+        clear(place, 0, guarded, seen, stands)
         axis.set(Math.cos(way) * speed, Math.sin(way) * speed, vz).normalize()
         turn.setFromUnitVectors(along, axis)
         const long = Math.hypot(speed, vz) * FX.sparkLong * BALL * (0.4 + 0.6 * k) * (1 + (HEAT.sparks - 1) * heat) * (film ? SPARK.long : 1)
         const wide = FX.sparkWide * BALL * (0.5 + hard * 0.25) * (film ? k : 1)
         size.set(long, wide, wide)
-        f.sparks.setMatrixAt(sparks, at.compose(place, turn, size))
-        const lit = k * dim * (guarded ? veilAt(place, long, eye, hero) : 1)
+        f.sparks.setMatrixAt(sparks, lag === null ? at.compose(place, turn, size) : at.compose(place, turn, size).premultiply(once))
+        const lit = k * dim * (guarded ? veilAt(place, long, seen, stands) : 1)
         f.sparks.setColorAt(sparks++, tint.setRGB(hot[0]! * lit, hot[1]! * lit, hot[2]! * lit))
       }
     }
-    if (film && !burst && age < SPARK.ember) {
-      const fade = Math.min(1, (SPARK.ember - age) / SPARK.fade)
-      const u = age / SPARK.ember
+    if (film && !burst && old < SPARK.ember) {
+      const fade = Math.min(1, (SPARK.ember - old) / SPARK.fade)
+      const u = old / SPARK.ember
       for (let i = 0; i < Math.ceil(thrownOut * SPARK.hot) && sparks < f.sparks.instanceMatrix.count; i++) {
         const way = 6.283185307179586 * chance(serial, i)
         const out = span(FX.sparkSpeed, chance(serial, i + 40)) * (0.7 + 0.15 * hard) * SPARK.out
         const up = span(FX.sparkRise, chance(serial, i + 80))
         const keep = chance(serial, i + 680) < SPARK.bounces ? SPARK.bounce : 0
-        const q = thrown(out, up, SPARK.fall, keep, SPARK.from, age)
-        const next = thrown(out, up, SPARK.fall, keep, SPARK.from, age + SPARK.tick)
+        const q = thrown(out, up, SPARK.fall, keep, SPARK.from, old)
+        const next = thrown(out, up, SPARK.fall, keep, SPARK.from, old + SPARK.tick)
         place.set(p[0] + Math.cos(way) * q[0] * BALL, p[1] + Math.sin(way) * q[0] * BALL, p[2] + (q[1] + SPARK.size[1]!) * BALL)
-        clear(place, 0, guarded)
+        clear(place, 0, guarded, seen, stands)
         axis.set(Math.cos(way) * (next[0] - q[0]), Math.sin(way) * (next[0] - q[0]), next[1] - q[1])
         if (axis.lengthSq() > 0) turn.setFromUnitVectors(along, axis.normalize())
         const long = SPARK.size[0]! * (SPARK.mix[0]! + (SPARK.mix[1]! - SPARK.mix[0]!) * chance(serial, i + 720)) * BALL
         size.set(long, SPARK.size[1]! * BALL, SPARK.size[1]! * BALL)
-        f.sparks.setMatrixAt(sparks, at.compose(place, turn, size))
-        const lit = fade * (guarded ? veilAt(place, long, eye, hero) : 1)
+        f.sparks.setMatrixAt(sparks, lag === null ? at.compose(place, turn, size) : at.compose(place, turn, size).premultiply(once))
+        const lit = fade * (guarded ? veilAt(place, long, seen, stands) : 1)
         f.sparks.setColorAt(sparks++, tint.setRGB((SPARK.warm[0]! + (SPARK.cold[0]! - SPARK.warm[0]!) * u) * lit, (SPARK.warm[1]! + (SPARK.cold[1]! - SPARK.warm[1]!) * u) * lit, (SPARK.warm[2]! + (SPARK.cold[2]! - SPARK.warm[2]!) * u) * lit))
       }
     }
@@ -373,7 +383,7 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
       const r = (burst ? BURST.cores[hard]! : FX.core[hard]! * (1 + (HEAT.core - 1) * heat) * (film ? SPARK.core : 1)) * (0.5 + 0.5 * u) * BALL
       turn.identity()
       place.set(p[0], p[1], p[2] + BALL * 0.5)
-      clear(place, r, guarded)
+      clear(place, r, guarded, eye, hero)
       f.cores.setMatrixAt(cores, at.compose(place, turn, size.set(r, r, r)))
       const lit = (1 - u) * 0.3 * dim * (guarded ? veilAt(place, r, eye, hero) : 1)
       const white = burst ? BURST.white : hot
@@ -393,23 +403,23 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
         f.coins.setMatrixAt(coins++, at.compose(place, turn, size.set(k, k, k)))
       }
     }
-    if (burst && age < BURST.seconds) {
-      bursts.push([age, serial, p[0], p[1], p[2]])
+    if (burst && old < BURST.seconds) {
+      bursts.push([age, serial, p[0], p[1], p[2], old])
       for (let i = 0; i < BURST.shards && sparks < f.sparks.instanceMatrix.count; i++) {
         const life = shardLife(chance(serial, i + 680))
-        if (age >= life) continue
-        const fade = Math.min(1, (life - age) / BURST.fade) * BURST.dim
-        const u = age / life
+        if (old >= life) continue
+        const fade = Math.min(1, (life - old) / BURST.fade) * BURST.dim
+        const u = old / life
         const way = 6.283185307179586 * chance(serial, i + 520)
         const out = span(BURST.out, chance(serial, i + 560))
         const up = span(BURST.up, chance(serial, i + 600))
-        const q = thrown(out, up, BURST.fall, BURST.bounce, BURST.from, age)
-        const next = thrown(out, up, BURST.fall, BURST.bounce, BURST.from, age + BURST.tick)
+        const q = thrown(out, up, BURST.fall, BURST.bounce, BURST.from, old)
+        const next = thrown(out, up, BURST.fall, BURST.bounce, BURST.from, old + BURST.tick)
         place.set(p[0] + Math.cos(way) * q[0] * BALL, p[1] + Math.sin(way) * q[0] * BALL, p[2] + (q[1] + BURST.wide) * BALL)
         axis.set(Math.cos(way) * (next[0] - q[0]), Math.sin(way) * (next[0] - q[0]), next[1] - q[1])
         if (axis.lengthSq() > 0) turn.setFromUnitVectors(along, axis.normalize())
         size.set(BURST.long * BALL * (BURST.short + (1 - BURST.short) * chance(serial, i + 640)), BURST.wide * BALL, BURST.wide * BALL)
-        f.sparks.setMatrixAt(sparks, at.compose(place, turn, size))
+        f.sparks.setMatrixAt(sparks, lag === null ? at.compose(place, turn, size) : at.compose(place, turn, size).premultiply(once))
         f.sparks.setColorAt(sparks++, tint.setRGB((BURST.hot[0]! + (BURST.cold[0]! - BURST.hot[0]!) * u) * fade, (BURST.hot[1]! + (BURST.cold[1]! - BURST.hot[1]!) * u) * fade, (BURST.hot[2]! + (BURST.cold[2]! - BURST.hot[2]!) * u) * fade))
       }
     }
@@ -440,6 +450,6 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
   set(f.cores, cores, true)
   set(f.coins, coins, false)
   set(f.papers, papers, false)
-  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) })
+  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) }, lag === null ? null : { back: once, keep: (q, r) => (guarded ? overBall(q, r, seen, stands) : 1), px: (q) => pxAt(ctx, z, q), glow: ONCE.glow, long: ONCE.long })
   return given
 }

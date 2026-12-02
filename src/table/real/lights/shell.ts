@@ -66,27 +66,41 @@ export function buildShell(group: THREE.Object3D, z: Zone, bursts: number, glow:
   return { pieces, edges }
 }
 
-// Sets the pieces of the bursts alive: each of `bursts` is its age in seconds, its serial and its place in the zone.
-export function poseShell(s: Shell, bursts: number[][], by: Throw): void {
+// What the film draws once a frame of a piece: `back` puts a thing where the frame's first sample saw it, `keep` is `Throw.keep` as that sample had it, `px` how many film px one page px at a place took in that sample, `glow` the share of their light the hot sides keep and `long` the most film px one may be long.
+export interface Once { back: THREE.Matrix4; keep: (p: THREE.Vector3, r: number) => number; px: (p: THREE.Vector3) => number; glow: number; long: number }
+
+// Sets `out` to where the piece `i` of the burst `b` stands at the age `age`, and gives its size as a share; 0 where it is not drawn.
+const stand = (out: THREE.Matrix4, b: number[], i: number, age: number, by: Throw, keep: (p: THREE.Vector3, r: number) => number): number => {
+  const serial = b[1]!
+  const life = shardLife(by.chance(serial, i + 960))
+  if (age >= life) return 0
+  const fade = Math.min(1, (life - age) / BURST.fade)
+  const to = 6.283185307179586 * by.chance(serial, i + 720)
+  const q = by.thrown(span(BURST.pieceOut, by.chance(serial, i + 760)), span(BURST.pieceUp, by.chance(serial, i + 800)), BURST.fall, 0, BURST.from, age)
+  const turns = BURST.pieceSpin * age * (0.5 + by.chance(serial, i + 880))
+  spin.set(turns + 6.283185307179586 * by.chance(serial, i + 900), turns * 0.6 * by.chance(serial, i + 920), to)
+  turn.setFromEuler(spin)
+  place.set(b[2]! + Math.cos(to) * q[0] * BALL, b[3]! + Math.sin(to) * q[0] * BALL, b[4]! + (q[1] + BURST.pieceLift) * BALL)
+  const k = span(BURST.pieceSize, by.chance(serial, i + 840)) * fade * keep(place, BALL * 0.3)
+  if (k <= 0) return 0
+  out.compose(place, turn, size.set(k, k, k))
+  return k
+}
+
+// Sets the pieces of the bursts alive: each of `bursts` is its age in seconds, its serial, its place in the zone and its age at the frame's first sample. With `once`, the film's, a piece is drawn in every sample and its hot sides once a frame, as the first sample had them.
+export function poseShell(s: Shell, bursts: number[][], by: Throw, once: Once | null = null): void {
   let n = 0
   let e = 0
   for (const b of bursts) {
-    const age = b[0]!
-    const serial = b[1]!
     for (let i = 0; i < BURST.pieces; i++) {
-      const life = shardLife(by.chance(serial, i + 960))
-      if (age >= life) continue
-      const fade = Math.min(1, (life - age) / BURST.fade)
-      const to = 6.283185307179586 * by.chance(serial, i + 720)
-      const q = by.thrown(span(BURST.pieceOut, by.chance(serial, i + 760)), span(BURST.pieceUp, by.chance(serial, i + 800)), BURST.fall, 0, BURST.from, age)
-      const turns = BURST.pieceSpin * age * (0.5 + by.chance(serial, i + 880))
-      spin.set(turns + 6.283185307179586 * by.chance(serial, i + 900), turns * 0.6 * by.chance(serial, i + 920), to)
-      turn.setFromEuler(spin)
-      place.set(b[2]! + Math.cos(to) * q[0] * BALL, b[3]! + Math.sin(to) * q[0] * BALL, b[4]! + (q[1] + BURST.pieceLift) * BALL)
-      const k = span(BURST.pieceSize, by.chance(serial, i + 840)) * fade * by.keep(place, BALL * 0.3)
+      if (stand(own, b, i, b[0]!, by, by.keep) > 0) s.pieces.setMatrixAt(n++, own)
+      const age = once ? b[5]! : b[0]!
+      const k = stand(own, b, i, age, by, once ? once.keep : by.keep)
       if (k <= 0) continue
-      own.compose(place, turn, size.set(k, k, k))
-      s.pieces.setMatrixAt(n++, own)
+      const seen = once ? once.px(place) : 0
+      if (once) own.premultiply(once.back)
+      const life = shardLife(by.chance(b[1]!, i + 960))
+      const fade = Math.min(1, (life - age) / BURST.fade) * (once ? once.glow : 1)
       const u = age / life
       for (const [from, till] of BURST.edges) {
         corner(from!, mid)
@@ -94,7 +108,8 @@ export function poseShell(s: Shell, bursts: number[][], by: Throw): void {
         const long = way.sub(mid).length()
         mid.addScaledVector(way, 0.5)
         lean.setFromUnitVectors(ALONG, way.normalize())
-        s.edges.setMatrixAt(e, at.compose(mid, lean, size.set(long / 2, BURST.edge * BALL, BURST.edge * BALL)).premultiply(own))
+        const short = once && long * k * seen > once.long ? once.long / (long * k * seen) : 1
+        s.edges.setMatrixAt(e, at.compose(mid, lean, size.set((long / 2) * short, BURST.edge * BALL, BURST.edge * BALL)).premultiply(own))
         s.edges.setColorAt(e++, tint.setRGB(span([BURST.edgeHot[0]!, BURST.edgeCold[0]!], u) * fade, span([BURST.edgeHot[1]!, BURST.edgeCold[1]!], u) * fade, span([BURST.edgeHot[2]!, BURST.edgeCold[2]!], u) * fade))
       }
     }
@@ -103,7 +118,7 @@ export function poseShell(s: Shell, bursts: number[][], by: Throw): void {
   s.pieces.visible = n > 0
   s.edges.count = e
   s.edges.visible = e > 0
-  if (n === 0) return
+  if (n === 0 && e === 0) return
   s.pieces.instanceMatrix.needsUpdate = true
   s.pieces.computeBoundingSphere()
   s.edges.instanceMatrix.needsUpdate = true
