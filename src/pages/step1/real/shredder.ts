@@ -490,8 +490,8 @@ function makeStrips(): THREE.Group {
 }
 
 const isStrip = (s: Shape): boolean => s.id.startsWith('strip-')
-// Under the film machine's cover a strip lies on the chute: no higher than this over the page, and no further in than this from the cover's edge. A strip as long as the sheet curls this much as hard as a short one.
-const OUT = { under: 9.4, deep: 20, curl: 0.3 }
+// Under the film machine's cover a strip lies low: no higher than this over the page, and no further in than this from the cover's edge; south of it the strip lies on the tray's floor. A strip as long as the sheet curls this much as hard as a short one and twists `twist` as much.
+const OUT = { under: 9.4, deep: 20, curl: 0.3, floor: M.dish.floor + 0.35, twist: 0.3 }
 
 // Where the hood's underside is over a point south of the cassette, so a strip still under it stays under it.
 const ceiling = (y: number): number => hoodUnder(y - SLOT.cy - UNIT.deep) - 0.4
@@ -518,6 +518,7 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
       const edge = FILM_SLOT.cy - M.cover.south
       if (py < edge + 2 && pz > OUT.under) pz = OUT.under
       if (py < edge - OUT.deep) py = edge - OUT.deep
+      if (pz < OUT.floor) pz = OUT.floor
     } else if (Math.abs(x - SLOT.cx) < UNIT.half) {
       const top = ceiling(py)
       if (pz > top) pz = Math.max(0.5, top)
@@ -547,10 +548,11 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
     const cx = s.x + s.w / 2
     const cy = s.y + s.h / 2
     const long = film && !ink ? OUT.curl : 1
+    const ribbon = film && !ink ? s.w : RIBBON
     const curl = (0.016 + 0.034 * hash01(n, 1, seed)) * (hash01(n, 2, seed) < 0.25 ? -0.5 : 1) * long
-    const twist = (hash01(n, 3, seed) - 0.5) * 2.6
+    const twist = (hash01(n, 3, seed) - 0.5) * 2.6 * (film && !ink ? OUT.twist : 1)
     const off = hash01(n, 4, seed) * 8
-    const sway = len * (0.02 + 0.05 * hash01(n, 5, seed))
+    const sway = len * (0.02 + 0.05 * hash01(n, 5, seed)) * (film && !ink ? OUT.twist : 1)
     const waves = 0.5 + 0.7 * hash01(n, 6, seed)
     const phase = hash01(n, 7, seed) * 2
     const sag = curl < 0 ? (1 - Math.cos(curl * len * 0.5)) / -curl : 0
@@ -590,13 +592,13 @@ function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
       const side = sway * Math.sin(Math.PI * (t * waves + phase))
       const mx = cx + ax * along + wx * side
       const my = cy + ay * along + wy * side
-      const mz = s.z0 - high * 0.92 * smooth(t * 2.4) + 0.4 + n * 0.05 + up + Math.abs(uz) * RIBBON * 0.5
-      o[0] = mx - ux * RIBBON * 0.5
-      o[1] = my - uy * RIBBON * 0.5
-      o[2] = mz - uz * RIBBON * 0.5
-      o[3] = mx + ux * RIBBON * 0.5
-      o[4] = my + uy * RIBBON * 0.5
-      o[5] = mz + uz * RIBBON * 0.5
+      const mz = s.z0 - high * 0.92 * smooth(t * 2.4) + 0.4 + n * 0.05 + up + Math.abs(uz) * ribbon * 0.5
+      o[0] = mx - ux * ribbon * 0.5
+      o[1] = my - uy * ribbon * 0.5
+      o[2] = mz - uz * ribbon * 0.5
+      o[3] = mx + ux * ribbon * 0.5
+      o[4] = my + uy * ribbon * 0.5
+      o[5] = mz + uz * ribbon * 0.5
       const tx = ax * ta
       const ty = ay * ta
       const tz = tu
