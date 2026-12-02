@@ -60,7 +60,7 @@ const patch = (): THREE.BufferGeometry => {
       places.push(v.x, v.y, v.z)
       ways.push(w.x, w.y, w.z)
       if (round < 0) tones.push(THROW.wall[1]! * THROW.cool[0]!, THROW.wall[1]! * THROW.cool[1]!, THROW.wall[1]! * THROW.cool[2]!)
-      else tones.push(1, 1, 1)
+      else tones.push(THROW.face, THROW.face, THROW.face)
     }
   }
   const wall = (p: THREE.Vector3[], off: THREE.Vector3): void => {
@@ -116,8 +116,8 @@ export function buildShell(group: THREE.Object3D, z: Zone, bursts: number, glow:
   return { pieces, edges }
 }
 
-// What the film draws once a frame of a piece: `back` puts a thing where the frame's first sample saw it, `keep` is `Throw.keep` as that sample had it, `px` how many film px one page px at a place took in that sample, `glow` the share of their light the hot sides keep, `long` the most film px one may be long and `aim` the place the pieces are thrown toward.
-export interface Once { back: THREE.Matrix4; keep: (p: THREE.Vector3, r: number) => number; px: (p: THREE.Vector3) => number; glow: number; long: number; aim: THREE.Vector3 }
+// What the film draws once a frame of a piece: `back` puts a thing where the frame's first sample saw it, `keep` is `Throw.keep` as that sample had it, `px` how many film px one page px at a place took in that sample, `glow` the share of their light the hot sides keep, `long` the most film px one may be long and `aim` the place the pieces are thrown toward and `berth` the place a burst must not lie near to throw any (`THROW.berth`).
+export interface Once { back: THREE.Matrix4; keep: (p: THREE.Vector3, r: number) => number; px: (p: THREE.Vector3) => number; glow: number; long: number; aim: THREE.Vector3; berth: THREE.Vector3 }
 
 const reach = Math.max(...BURST.piece.flatMap((a) => BURST.piece.map((b) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!)))) * BALL
 // The share of its size a piece of the size share `k` at `p` keeps in the film: all of it while its widest reach is at most `most` film px, and beyond that so much that it reaches `most`.
@@ -167,6 +167,7 @@ const fly = (b: number[], i: number, by: Throw, once: Once | null): void => {
 // Sets `out` to where the piece `i` of the burst `b` stands at the age `age`, and gives its size as a share; 0 where it is not drawn.
 const stand = (out: THREE.Matrix4, b: number[], i: number, age: number, by: Throw, keep: (p: THREE.Vector3, r: number) => number, once: Once | null): number => {
   const serial = b[1]!
+  if (once && Math.hypot(b[2]! - once.berth.x, b[3]! - once.berth.y) < THROW.berth[2]! * BALL) return 0
   fly(b, i, by, once)
   if (age >= flight.life) return 0
   const fade = Math.min(1, (flight.life - age) / BURST.fade)

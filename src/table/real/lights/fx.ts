@@ -194,6 +194,7 @@ const hero = new THREE.Vector3()
 const eyeFirst = new THREE.Vector3()
 const heroFirst = new THREE.Vector3()
 const aim = new THREE.Vector3()
+const berth = new THREE.Vector3()
 const ray = new THREE.Vector3()
 const off = new THREE.Vector3()
 const UP = new THREE.Vector3(0, 0, 1)
@@ -454,6 +455,6 @@ export function poseFx(group: THREE.Object3D, z: Zone, ctx: RealContext): number
   set(f.cores, cores, true)
   set(f.coins, coins, false)
   set(f.papers, papers, false)
-  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) }, lag === null ? null : { back: once, keep: (q, r) => (guarded ? overBall(q, r, seen, stands, !THROW.clear) : 1), px: (q) => pxAt(ctx, z, q), glow: ONCE.glow, long: ONCE.long, aim: aim.set(...localBalls(z, MID + THROW.aim[0]!, TIER_Y[2]! + THROW.aim[1]!)) })
+  poseShell(f.shell, bursts, { chance, thrown, keep: (q, r) => (guarded ? overBall(q, r, eye, hero) : 1) }, lag === null ? null : { back: once, keep: (q, r) => (guarded ? overBall(q, r, seen, stands, !THROW.clear) : 1), px: (q) => pxAt(ctx, z, q), glow: ONCE.glow, long: ONCE.long, aim: aim.set(...localBalls(z, MID + THROW.aim[0]!, TIER_Y[2]! + THROW.aim[1]!)), berth: berth.set(...localBalls(z, MID + THROW.berth[0]!, TIER_Y[2]! + THROW.berth[1]!)) })
   return given
 }
