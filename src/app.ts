@@ -416,6 +416,10 @@ export class App {
     return { frame: seenBy(frame, pose), page, pose }
   }
 
+  private setSource(played: number): void {
+    setFilmFrame(sourceFrame(played, true))
+  }
+
   async renderFilmFrame(played: number, tier: string): Promise<void> {
     const { unit, time } = this.filmMoment(played)
     const frameIndex = sourceFrame(played, true)
@@ -427,7 +431,8 @@ export class App {
     setPlayedFrame(played, ownFrame(played))
     this.gate(unit, true)
     const pose = (s: number) => {
-      setFilmFrame(FIGHT_LONG ? sourceFrame(played + s * open * config.film.fps, true) : frameIndex + s * open * config.film.fps)
+      if (FIGHT_LONG) this.setSource(played + s * open * config.film.fps)
+      else setFilmFrame(frameIndex + s * open * config.film.fps)
       setPlayedFrame(played + s * open * config.film.fps, ownFrame(played + s * open * config.film.fps))
       roomLightApply()
       const f = this.filmFrame(unit, FIGHT_LONG ? this.filmMomentAt((played + s * open * config.film.fps) / config.film.fps).time : time + s * open)
@@ -459,7 +464,7 @@ export class App {
     try {
       for (const frameIndex of frames) {
         const { unit, time } = this.filmMoment(frameIndex)
-        setFilmFrame(sourceFrame(frameIndex, true))
+        this.setSource(frameIndex)
         setPlayedFrame(frameIndex, ownFrame(frameIndex))
         this.gate(unit, true)
         const pose = (s: number) => {
