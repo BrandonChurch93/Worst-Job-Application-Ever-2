@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import build from 'virtual:build-info'
 import { App, pageUnits, type CursorState, type StillSpec } from '../app'
-import { config, filmSeconds, filmStart, stepHz } from '../config'
+import { config, filmSeconds, filmStart, stepHz, VACUUM_CUT } from '../config'
 import { FIGHT_LONG, FIGHT_UNIT } from '../film/fight'
 import { narration, timedLines } from '../copy'
 import { assetSet } from '../core/assets'
@@ -638,12 +638,14 @@ export function makeShowcase(app: App, ready: Promise<void>): Showcase {
       const { unit, time } = app.filmMoment(frameIndex)
       const { frame, pose, page } = app.filmFrame(unit, time)
       const stage = app.film(unit)
-      const from = app.stepOf(time)
       const fought = FIGHT_LONG && unit === FIGHT_UNIT
+      const cut = VACUUM_CUT.frames > 0 && unit === VACUUM_CUT.unit
+      const into = frameIndex - frameOf(filmStart(unit))
+      const from = cut && into === VACUUM_CUT.first ? app.stepOf(into / fps) : app.stepOf(time)
       const next = fought ? app.filmMoment(frameIndex + 1) : null
-      const to = next && next.unit === unit ? Math.max(from, app.stepOf(next.time)) : from + stepHz / fps
+      const to = next && next.unit === unit ? Math.max(from, app.stepOf(next.time)) : app.stepOf(time) + stepHz / fps
       if (stage.step < to) stage.advance(to - stage.step)
-      const at = fought ? frameIndex / fps - filmStart(unit) : time
+      const at = fought || cut ? frameIndex / fps - filmStart(unit) : time
       const b = config.film.beats.find((x) => x.unit === unit && at >= x.from - 1e-9 && at < x.to - 1e-9) ?? config.film.beats.filter((x) => x.unit === unit).at(-1)!
       const events = stage.eventsBetween(from, to).map((e) => {
         const p = app.eventPlace(pose, e.x, e.y)

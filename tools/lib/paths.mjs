@@ -43,6 +43,15 @@ export const fightMap = () => {
     file: (fight) => (fight <= long.from ? fight : fight >= long.until + extra ? fight - extra : through(fight, 1))
   }
 }
+// The frames the film leaves out of the vacuum, as src/config.ts has them; null where the switch is off. `page`: the frame of the page for a frame of its
+// unit as the film plays it; `played`: the other way, the cut's own frames on the first frame after it.
+export const vacuumMap = () => {
+  const file = at('src', 'film-order.json')
+  const cut = fs.existsSync(file) ? readJson(file).vacuumCut : null
+  if (!cut || !cut.on) return null
+  const frames = cut.last - cut.first + 1
+  return { unit: cut.unit, first: cut.first, frames, page: (played) => (played >= cut.first ? played + frames : played), played: (page) => (page > cut.first ? Math.max(cut.first, page - frames) : page) }
+}
 export const config = () => {
   const c = readJson(at('config', 'showcase.json'))
   const file = at('src', 'film-order.json')
@@ -50,7 +59,8 @@ export const config = () => {
   const way = order.opening && order.opening !== 'scroll' ? order.openings[order.opening] : null
   const rest = (order.pinballRest && order.pinballRest.view !== 'straight' ? order.pinballRest.seconds[order.pinballRest.view] : 0) + (order.pinballSlow && order.pinballSlow.on ? order.pinballSlow.seconds : 0)
   const long = fightMap()
-  if (!order.cutStep2 && !way && !rest && !long) return c
+  const vacuum = vacuumMap()
+  if (!order.cutStep2 && !way && !rest && !long && !vacuum) return c
   const out = order.cutStep2 ? ['step2'] : []
   const first = c.film.units[0]
   const firstBeats = c.film.beats.filter((b) => b.unit === first.id)
@@ -69,8 +79,11 @@ export const config = () => {
   }
   fightFirst = Math.round(fightFirst * fps)
   const fought = (seconds) => (Math.round(long.fight(fightFirst + seconds * fps)) - fightFirst) / fps
+  const cutAt = (s) => (s > vacuum.first / fps ? Math.max(vacuum.first / fps, Number((s - vacuum.frames / fps).toFixed(9))) : s)
   const units = c.film.units.filter((u) => !out.includes(u.id)).map((u) => (way && u.id === first.id ? { ...u, seconds: way.seconds } : rest && u.id === 'pinball' ? { ...u, seconds: u.seconds + rest } : long && u.id === long.unit ? { ...u, seconds: u.seconds + long.extra / fps } : u))
-  return { ...c, film: { ...c.film, units, beats: long ? beats.map((b) => (b.unit === long.unit ? { ...b, from: fought(b.from), to: fought(b.to) } : b)) : beats } }
+    .map((u) => (vacuum && u.id === vacuum.unit ? { ...u, seconds: cutAt(u.seconds) } : u))
+  const played = long ? beats.map((b) => (b.unit === long.unit ? { ...b, from: fought(b.from), to: fought(b.to) } : b)) : beats
+  return { ...c, film: { ...c.film, units, beats: vacuum ? played.map((b) => (b.unit === vacuum.unit ? { ...b, from: cutAt(b.from), to: cutAt(b.to) } : b)) : played } }
 }
 export const args = (argv = process.argv.slice(2)) => {
   const out = { _: [] }

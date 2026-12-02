@@ -1,4 +1,4 @@
-import { beat, config, stepHz } from '../config'
+import { beat, config, filmUncut, stepHz } from '../config'
 import { FIGHT_EXTRA, FIGHT_UNIT } from '../film/fight'
 import { filmRow } from '../film/row'
 import { easedOut, keptOf, SEAM_ARROW, type Kept } from '../film/seam'
@@ -756,7 +756,7 @@ export function filmFlow(unit: string): FlowEntry[] {
   const flow = UNIT_PAGES[unit]
   const entry = config.film.units.find((u) => u.id === unit)
   if (!flow || !entry) throw new Error(`No page called "${unit}"`)
-  const seconds = unit === FIGHT_UNIT ? entry.seconds - FIGHT_EXTRA / config.film.fps : entry.seconds
+  const seconds = unit === FIGHT_UNIT ? entry.seconds - FIGHT_EXTRA / config.film.fps : filmUncut.units.find((u) => u.id === unit)!.seconds
   return flow.map((f, i) => ({ ...f, opens: i === 0, ...(i === flow.length - 1 ? { closes: seconds } : {}) }))
 }
 

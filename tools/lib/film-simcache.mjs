@@ -2,7 +2,7 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { at, config, fightMap, readJson } from './paths.mjs'
+import { at, config, fightMap, readJson, vacuumMap } from './paths.mjs'
 
 export const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex')
 export const text = (saved) => JSON.stringify(saved)
@@ -32,9 +32,11 @@ export function checkpointsOf(S, pages, unit, cfg, unitFirst) {
   const long = fightMap()
   const fought = long && long.unit === unit.id ? long : null
   // Where the fight runs at the length of its score the page still runs the file's seconds, and a step falls in the frame the film plays it in.
-  const end = Math.round((unit.seconds - (fought ? fought.extra / cfg.film.fps : 0)) * stepHz)
+  const vacuum = vacuumMap()
+  const cut = vacuum && vacuum.unit === unit.id ? vacuum : null
+  const end = Math.round((unit.seconds - (fought ? fought.extra / cfg.film.fps : 0)) * stepHz) + (cut ? Math.round((cut.frames * stepHz) / cfg.film.fps) : 0)
   const fileFirst = fought ? fileFirstOf(cfg, unit.id) : 0
-  const shown = (step) => (fought ? unitFirst + Math.floor(fought.fight(fileFirst + (step * cfg.film.fps) / stepHz) - fileFirst + 1e-9) : frameOf(unitFirst, step, stepHz, cfg.film.fps))
+  const shown = (step) => (fought ? unitFirst + Math.floor(fought.fight(fileFirst + (step * cfg.film.fps) / stepHz) - fileFirst + 1e-9) : cut ? unitFirst + Math.floor(cut.played((step * cfg.film.fps) / stepHz) + 1e-9) : frameOf(unitFirst, step, stepHz, cfg.film.fps))
   const stage = stageOf(S, pages, unit.id)
   const out = []
   const keep = (why) => {
@@ -73,7 +75,9 @@ export function nearest(index, unit, frame) {
   const long = fightMap()
   const fought = long && long.unit === unit ? long : null
   const fileFirst = fought ? fileFirstOf(config(), unit) : 0
-  const step = Math.round(((fought ? fought.file(fileFirst + frame - first) - fileFirst : frame - first) * index.stepHz) / index.fps)
+  const vacuum = vacuumMap()
+  const cut = vacuum && vacuum.unit === unit ? vacuum : null
+  const step = Math.round(((fought ? fought.file(fileFirst + frame - first) - fileFirst : cut ? cut.page(frame - first) : frame - first) * index.stepHz) / index.fps)
   let best = null
   for (const c of index.checkpoints) if (c.unit === unit && c.step <= step && (!best || c.step > best.step)) best = c
   return best
