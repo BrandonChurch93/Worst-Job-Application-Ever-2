@@ -9,6 +9,7 @@ import { FALLEN } from '../../boss/plan'
 import { feetFor, finishShot, marksOf } from '../../boss/finish/camera'
 import { finishBeamAt } from '../../boss/film/beam'
 import { SIZE } from '../../boss/look1/pose'
+import { played } from './pairs'
 
 // A place the arrow stays at (page px) and the film frames it is there.
 export interface Halt { x: number; y: number; from: number; to: number; gap: number }
@@ -195,13 +196,53 @@ export function restsAt(px: number, py: number, half = 0): readonly Halt[] {
 // (For a test: the plan under another film's rests.)
 let asRests: readonly Halt[] | null = null
 export function withRests<T>(list: readonly Halt[], run: () => T): T { const was = asRests; asRests = list; try { return run() } finally { asRests = was } }
+// Every moment the film plays up to the fight's end with the fight's film-only length on (pairs.ts), in order: his place then and the frame of the file that is on the screen,
+// which is the number a wound's first frame is written in. Before the fight by the frame of the file, as ever; inside it by the wiring helper's pairs, his place from the fight
+// helper's place at the fight's own frame. Not past the fight's end: from there the finish has him, and its places are kept below (finishPlace, wordPlaces) and by the arena's
+// kept line; the film's path asked there gives the script's parked pointer at (1340,240), where nobody stands. Empty with the length off.
+export interface Moment { x: number; y: number; z: number; f: number }
+let moments: (Moment | null)[] | null = null
+let momentsAt: Map<number, Moment[]> | null = null
+function playedMoments(): readonly (Moment | null)[] {
+  if (moments) return moments
+  moments = []
+  momentsAt = new Map()
+  const on = played()
+  if (!on) return moments
+  for (let f = CUE.FORMED; f < on.pairs[0]![1]; f++) { const a = arrowAt(f); moments.push(a ? { x: a.x, y: a.y, z: a.z ?? 0, f } : null) }
+  for (const [own, file] of on.pairs) { const q = on.placeIn(own); moments.push(q ? { x: q[0], y: q[1], z: q[2], f: file } : null) }
+  for (const m of moments) if (m) { const l = momentsAt.get(m.f); if (l) l.push(m); else momentsAt.set(m.f, [m]) }
+  return moments
+}
+// Where he is while frame f of the file is on the screen: one place with the length off (the film's path), and with it on every place of his in the played frames that show
+// this frame of the file (inside a hold he fights on while the wounds stand still), and none past the fight's end, where the finish has him.
+export function arrowsAt(f: number): readonly { x: number; y: number; z?: number }[] {
+  const on = played()
+  if (on) { playedMoments(); return momentsAt!.get(f) ?? [] }
+  const a = arrowAt(f)
+  return a ? [a] : []
+}
 let halts: Halt[] | null = null
 export function arrowHalts(): readonly Halt[] {
   if (asRests) return asRests
   if (halts) return halts
   halts = []
   let open: Halt | null = null, last: { x: number; y: number } | null = null
-  for (let f = CUE.FORMED; f <= SCENE.last + 1; f++) {
+  if (played()) {
+    // The same rule as below over the played moments. A rest is `least` played frames long, however few frames of the file pass in them: a rest inside a hold begins and
+    // ends on one frame of the file.
+    let count = 0, was = CUE.FORMED
+    const shut = (): void => { if (open && count > ARROW.least) halts!.push(open); open = null }
+    for (const p of playedMoments()) {
+      if (p && last && Math.hypot(p.x - last.x, p.y - last.y) <= ARROW.slow) {
+        if (open && Math.hypot(p.x - open.x, p.y - open.y) > ARROW.gap / 2) shut()
+        if (!open) { open = { x: p.x, y: p.y, from: was, to: p.f, gap: ARROW.gap }; count = 2 } else { open.to = p.f; count++ }
+      } else shut()
+      last = p
+      if (p) was = p.f
+    }
+    shut()
+  } else for (let f = CUE.FORMED; f <= SCENE.last + 1; f++) {
     const p = f <= SCENE.last ? arrowAt(f) : null
     const still = !!p && !!last && Math.hypot(p.x - last.x, p.y - last.y) <= ARROW.slow
     if (still && p) {
@@ -226,6 +267,8 @@ export function nearArrow(px: number, py: number, born: number, half = 0, gone =
 // Does the arrow, resting or passing, come within `within` px of (px, py) at any film frame from `born` on? (His place on the floor, as the film's path gives it.)
 let walked: ({ x: number; y: number } | null)[] | null = null
 export function arrowPasses(px: number, py: number, born: number, within: number): boolean {
+  // (With the fight's length on: every played moment, dated by the frame of the file on the screen then.)
+  if (played()) return playedMoments().some((m) => !!m && m.f >= Math.floor(born) && Math.hypot(px - m.x, py - m.y) < within)
   if (!walked) { walked = []; for (let f = CUE.FORMED; f <= SCENE.last; f++) walked.push(arrowAt(f) ?? null) }
   for (let f = Math.max(CUE.FORMED, Math.floor(born)); f <= SCENE.last; f++) {
     const a = walked[f - CUE.FORMED]
