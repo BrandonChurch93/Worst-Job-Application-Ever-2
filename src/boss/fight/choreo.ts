@@ -462,7 +462,8 @@ function make(): Key[] {
     strike(B.stab, 'batR', bx, by, bz, 1, 2); lands(B.stab, 'parry', 1, 'far')
     // The hook: a leaping left, swung wide and level with both knees drawn up under him (the cheek's hooks of 44.2 are thrown with the legs trailing).
     const HOOK: Partial<StandPose> = { hip: [2, 30], lean: -0.12, hands: [[52, 66, 14], [-30, 30, 4]], feet: [[-18, 20], [8, 24]], pitch: [0.3, 0.8] }
-    const [hx, hy, hz] = feetOn(off(B.hook, -150, 40, 150), reach('hookL', 1, 'punch', 'far', HOOK))
+    // The boss answers this one with its brow (it ducks its helm into the blow and is snapped back): the fist goes to the ducked brow as its helper states it, 170 ahead of its middle, 20 to its right, 167 up.
+    const [hx, hy, hz] = feetOn(seat(B.hook, 170, -20, 167, 'brow'), reach('hookL', 1, 'punch', 'far', HOOK))
     put(B.hook - 6, 'windL', bx + 20, hy, hz * 0.5, 1, 'out', { feet: [[-34, 6], [-10, 0]], pitch: [0.7, 0.3] })
     force = 0.5
     strike(B.hook, 'hookL', hx, hy, hz, 1, 3, HOOK); lands(B.hook, 'punch', 1)
@@ -833,11 +834,13 @@ function make(): Key[] {
     put(H.crouch, 'crouch', x0, y0, 0, 1, 'in')
     put(H.leap - 3, 'crouch', x0, y0, 0, 1, 'out', { hip: [-3, 14.5], stretch: 0.87, strain: 0.8 })
     put(H.leap + 3, 'tuck', x0 + 14, y0 + 8, 40, 1, 'out', { lean: -0.5 })
-    put(H.top, 'tuck', (x0 + MARK.x) / 2, (y0 + MARK.y) / 2, 190, 1, 'line', {}, -1); unwind(1)
+    // At the top he is open, not a ball: both shoes hang in view under him, one leg drawn up, the arms out for his balance (sheet Z-H 2: no shoe was in view).
+    put(H.top, 'tuck', (x0 + MARK.x) / 2, (y0 + MARK.y) / 2, 190, 1, 'line', { feet: [[-30, 2], [20, 12]], hands: [[-40, 50, 4], [38, 58, 12]], bend: [[-0.4, 0.6], [0.5, -0.5]] }, -1); unwind(1)
     put(H.land - 6, 'kneeWind', MARK.x - 14, MARK.y - 6, 60, 1, 'line', { lean: -0.1 })
-    put(H.land, 'crouch', MARK.x, MARK.y, 0, 1, 'in')
+    // He lands with a fist to each side of him, the fore one down by the floor (sheet Z-H 2: both fists lay stacked on one side).
+    put(H.land, 'crouch', MARK.x, MARK.y, 0, 1, 'in', { hands: [[-36, 30, 4], [34, 16, 12]] })
     stomps.push(H.land)
-    put(H.low, 'crouch', MARK.x, MARK.y, 0, 1, 'out', { hip: [-2, 13], stretch: 0.86, lean: -0.34 })
+    put(H.low, 'crouch', MARK.x, MARK.y, 0, 1, 'out', { hip: [-2, 13], stretch: 0.86, lean: -0.34, hands: [[-38, 26, 4], [36, 9, 12]] })
     const R = POSES.ready, up = R.hip[1]
     // He turns to the hole in two steps, each shoe lifted and set down ON its hit; then the fists.
     // He landed wide. He draws his feet in under him in two steps, each shoe lifted and set down ON its hit (so the stance of 79.1 is a widening again).
@@ -850,10 +853,10 @@ function make(): Key[] {
     put(H.fore - 4, R, MARK.x, MARK.y, 0, 1, 'line', { feet: [L1, [(F0[0] + F1[0]) / 2, 5]], hip: [0, up - 0.6] })
     put(H.fore, R, MARK.x, MARK.y, 0, 1, 'in', { feet: [L1, F1], hip: [0, up - 0.2], lean: -0.08 })
     const SET: Partial<StandPose> = { feet: [L1, F1] }
-    put(H.fists, R, MARK.x, MARK.y, 0, 1, 'in', { ...SET, hip: [0, up], hands: [[-31, 41, 6], [33, 42, 8]], grip: [0.6, 0.6], lean: -0.06, puff: 0.3 })
-    put(H.shut, R, MARK.x, MARK.y, 0, 1, 'in', { ...SET, hip: [0, up - 2.5], hands: [[-28, 36, 6], [30, 37, 8]], grip: [1, 1], strain: 1, stretch: 0.96, lean: -0.12, tremble: 0.2 })
+    put(H.fists, R, MARK.x, MARK.y, 0, 1, 'in', { ...SET, hip: [0, up], hands: [[-32, 36, 6], [27, 50, 10]], grip: [0.6, 0.6], lean: -0.06, puff: 0.3 })
+    put(H.shut, R, MARK.x, MARK.y, 0, 1, 'in', { ...SET, hip: [0, up - 2.5], hands: [[-29, 30, 6], [23, 46, 10]], grip: [1, 1], strain: 1, stretch: 0.96, lean: -0.12, tremble: 0.2 })
     // 71.4: he stands over the hole, the fists low, and looks down into it. He is not still: the chest goes on.
-    put(H.over, R, MARK.x, MARK.y, 0, 1, 'smooth', { ...SET, hip: [1, up - 1], lean: -0.1, puff: 0.3, hands: [[-27, 32, 6], [29, 33, 8]], grip: [1, 1], strain: 0.6 })
+    put(H.over, R, MARK.x, MARK.y, 0, 1, 'smooth', { ...SET, hip: [1, up - 1], lean: -0.1, puff: 0.3, hands: [[-27, 28, 6], [24, 40, 9]], grip: [1, 1], strain: 0.6 })
   }
 
   // ---- The ten beats after the join (the Builder's ruling "(Z)"): the track goes on at bar 79. The stance, the breath in, the hold, the spark. ARMS is 81.3.
