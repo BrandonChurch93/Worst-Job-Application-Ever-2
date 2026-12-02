@@ -20,9 +20,9 @@ const FX = {
   // The flash is small, a star behind the fist; the ring is no drawn hoop but a soft swell of light that widens and fades (`thin` is the half width of its soft band, in card radii).
   // `back`: the flash and the swell stand this many px behind the contact as the lens sees it, so that the limb that lands is drawn dark and whole against them.
   back: 22,
-  // A hammer blow's flash stands only `near` px behind the contact (the helm's top is under it and would hide it), and over the frames its contact is held the flash shrinks and dims by `fade` of itself at most
+  // A hammer blow's flash stands only `near` px behind the contact (the helm's top is under it and would hide it), and over the frames its contact is held the flash is 1 / (1 + `fade` x its age) of itself: half on the second frame (the sheet critic on 1g-b: half on 9040), a third on the third
   // (the sheet critic on strip 1b: the glove outlined on every contact frame, 40 px or more across).
-  near: 12, fade: 0.55,
+  near: 12, fade: 1,
   // A small star that stands before a plate, at the wrist, has only the thin arm before it: `near` px behind is enough.
   // A wide flash that stands before a plate (`out`, see choreo.ts) has nothing to hide it, and the arm that lands may be the far one: it stands `far` px behind.
   far: 40,
@@ -164,7 +164,7 @@ export function makeFightFx(): FightFx {
         const arm = flashes[n]!.material.uniforms.uArm!.value as THREE.Vector3
         if (h.along) arm.set(h.along[0], -h.along[1], h.along[2]); else arm.set(0, 0, 0)
         if (h.at) off.set(h.at[0] - h.x - (h.out?.[0] ?? 0), -(h.at[1] - h.y - (h.out?.[1] ?? 0)), h.at[2] - h.z); else off.set(0, 0, 0)
-        if (h.limb) { const k = h.big ? 1 - (FX.fade * h.age) / h.life : 1; set(flashes[n]!, h.x + (h.out?.[0] ?? 0), h.y + (h.out?.[1] ?? 0), h.z, h.r * 2 * k, FX.power * k); return }
+        if (h.limb) { const k = h.big ? 1 / (1 + FX.fade * h.age) : 1; set(flashes[n]!, h.x + (h.out?.[0] ?? 0), h.y + (h.out?.[1] ?? 0), h.z, h.r * 2 * k, FX.power * k); return }
         const flash = Math.max(0, 1 - h.age * FX.die)
         if (flash > 0) set(flashes[n]!, h.x, h.y, h.z, h.r * FX.flash * (0.7 + 0.3 * flash), FX.power * flash)
         const ring = rings[n]!

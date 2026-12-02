@@ -59,7 +59,8 @@ describe('C8-S9 the fight stands on the floor as it is', () => {
       // A shoe that lands level has its star moved to the toe as drawn (`TOE_STAR`): that move is taken off before the measure.
       const toe = TOE_STAR[c.frame] ?? [0, 0]
       const far = (h: { x: number; y: number; z: number }): number => Math.hypot(h.x - toe[0] - c.x, h.y - c.y, h.z - toe[1] - c.z - up)
-      const hit = fightFxAt(c.frame).hits.find((h) => h.limb && far(h) <= 9.51)
+      // A fist's WIDE flash has its middle 12 px back from the knuckles along the blow (behind the glove, off the edge of the thing struck).
+      const hit = fightFxAt(c.frame).hits.find((h) => h.limb && far(h) <= (h.big ? 12.51 : 9.51))
       expect(hit, `frame ${c.frame}`).toBeDefined()
       expect(Math.abs(up), `frame ${c.frame}`).toBeLessThanOrEqual(Math.max(Math.abs(a), Math.abs(b)) + 0.01)
     }
