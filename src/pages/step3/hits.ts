@@ -21,22 +21,26 @@ export const noEars = (): Ears => ({ open: {}, told: [], sight: noSight() })
 
 let got: { t: Tapped; names: Map<number, [string, string]>; kicks: number[][]; thrown: number[][] }[] = []
 let prior: typeof TAP.on = null
+let read = 0
 const take: NonNullable<typeof TAP.on> = (t, names) => {
-  got.push({ t, names, kicks: TAP.kicks.slice(t.inner), thrown: TAP.kicks.slice(0, t.inner) })
+  got.push({ t, names, kicks: TAP.kicks.slice(t.inner), thrown: TAP.kicks.slice(Math.min(read, t.inner), t.inner) })
   if (prior) prior(t, names)
   else TAP.kicks.length = 0
+  read = TAP.kicks.length
 }
 
-// The page listens to the tap or stops: a reader that a script set before is still told.
+// The page listens to the tap or stops: a reader that a script set before is still told. Such a reader may leave the list of throws as it is; the page then reads each throw once, from where it read last.
 export const attend = (on: boolean): void => {
   if (on && TAP.on !== take) {
     prior = TAP.on
     TAP.on = take
     got = []
+    read = TAP.kicks.length
   } else if (!on && TAP.on === take) {
     TAP.on = prior
     prior = null
     got = []
+    read = 0
   }
 }
 

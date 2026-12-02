@@ -24,9 +24,10 @@ const PER = 4
 const CLEAR = 'ball.clear'
 const STEEL = 'ball.steel.'
 
-const run = (on: boolean): { records: string[]; hits: { name: string; step: number }[]; knocks: { name: string; step: number }[]; others: { name: string; step: number }[]; shots: { view: CameraPose | null; balls: Shape[] }[] } => {
+const run = (on: boolean, kept = false): { records: string[]; hits: { name: string; step: number }[]; knocks: { name: string; step: number }[]; others: { name: string; step: number }[]; shots: { view: CameraPose | null; balls: Shape[] }[] } => {
   const was = HEARD.on
   HEARD.on = on
+  if (kept) TAP.on = () => {}
   const stage = new Stage({ mode: 'film', flow: filmFlow('pinball'), pages, driver: new ScriptDriver(), film: filmOptions('pinball') })
   const records: string[] = []
   const shots: { view: CameraPose | null; balls: Shape[] }[] = []
@@ -42,6 +43,10 @@ const run = (on: boolean): { records: string[]; hits: { name: string; step: numb
   }
   HEARD.on = was
   attend(false)
+  if (kept) {
+    TAP.on = null
+    TAP.kicks.length = 0
+  }
   const told = (pick: (name: string) => boolean): { name: string; step: number }[] => stage.events.filter((e) => pick(e.name)).map((e) => ({ name: e.name, step: e.step }))
   return { records, hits: told(mine), knocks: told(sight), others: told((name) => !mine(name) && !sight(name)), shots }
 }
@@ -49,6 +54,7 @@ const run = (on: boolean): { records: string[]; hits: { name: string; step: numb
 describe('the film\'s page sends an event for each hit of a ball that has no sound of its own', () => {
   const plain = run(false)
   const heard = run(true)
+  const beside = run(true, true)
 
   it('is off where the film gives no switch, and then the page sends none', () => {
     if ((film as { PINBALL_HITS?: boolean }).PINBALL_HITS === true) return
@@ -120,6 +126,12 @@ describe('the film\'s page sends an event for each hit of a ball that has no sou
       })
       expect(inside, k.name).toBe(true)
     }
+  })
+
+  it('reads each throw once where a reader set before the page leaves the list of throws as it is', () => {
+    expect(beside.knocks).toEqual(heard.knocks)
+    expect(beside.hits).toEqual(heard.hits)
+    expect(beside.others).toEqual(heard.others)
   })
 
   it('doubles no hit: no hit of the same ball on the same thing within the steps before or after the throw, and no second knock of them', () => {
