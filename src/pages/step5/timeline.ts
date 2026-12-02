@@ -1,4 +1,4 @@
-import { config } from '../../config'
+import { config, DECISION_WAIT } from '../../config'
 
 const f = (frames: number): number => frames / 30
 
@@ -46,6 +46,14 @@ const flat = AT.decide + AT.slam[1]
 const landed = AT.decide + AT.fling[1]
 // The press is the first whole frame from which the page turns no sooner than the end of that line and the gap between two lines.
 const press = Math.ceil((flat + SAID[5] + config.audio.lineGapSeconds - AT.hold) * 30 - 1e-6) / 30
+
+// The film only: the film frames the wait panel stands longer before its counter spins, from src/film-order.json; 0 is the film as it was. A visitor's wait is `AT.decide` and does not read it.
+export const WAIT_HOLD_FRAMES = DECISION_WAIT.frames
+const holdSteps = Math.round((WAIT_HOLD_FRAMES / config.film.fps) * config.sim.stepHz)
+const decideSteps = Math.round(AT.decide * config.sim.stepHz)
+// The film only: the page's own step with the hold taken out. Through the hold the page stands on its last step of the wait.
+export const unheldStep = (n: number): number => (n < decideSteps ? n : n < decideSteps + holdSteps ? decideSteps - 1 : n - holdSteps)
+export const unheldSecond = (time: number): number => time + (unheldStep(Math.floor(time * config.sim.stepHz)) - Math.floor(time * config.sim.stepHz)) / config.sim.stepHz
 
 // The film only. The line has no pauses and is 6 s, so the arrow does three things under it, each on a phrase, and no more.
 // `heal` is how long the arrow, landed flat, takes to be whole: it lies flat for half of it, peels and fills, and is whole as "the company" ends (the third phrase's start). A visitor's arrow takes `STUCK.heal`.

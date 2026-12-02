@@ -71,11 +71,19 @@ const long = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[numbe
 // The borders of some beats as the film has them (film only): the beats of the file keep their numbers and their unit its length.
 const BORDERS = order.beatBorders.on ? (order.beatBorders.at as Record<string, { from?: number; to?: number }>) : null
 const bordered = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => (BORDERS?.[b.id] ? { ...b, ...BORDERS[b.id] } : b)
+// The frames the wait panel of the Decision page stands longer in the film before its counter spins, also of src/film-order.json (film only; 0 when off).
+// The unit is that much longer here, its first beat ends that much later and every later beat of it comes that much later; film.units of the file keeps its number.
+export const DECISION_WAIT = { unit: order.decisionWait.unit, frames: order.decisionWait.on ? order.decisionWait.frames : 0 } as const
+const WAIT_SECONDS = DECISION_WAIT.frames / raw.film.fps
+const WAIT_FIRST = raw.film.beats.find((b) => b.unit === DECISION_WAIT.unit)!
+const later = (s: number): number => Number((s + WAIT_SECONDS).toFixed(9))
+const waited = <B extends { id: string; unit: string; from: number; to: number }>(b: B): B => (WAIT_SECONDS > 0 && b.unit === DECISION_WAIT.unit ? { ...b, from: b.id === WAIT_FIRST.id ? b.from : later(b.from), to: later(b.to) } : b)
 const uncutUnits = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : LONGER > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + LONGER } : FIGHT_LONG && u.id === FIGHT_UNIT ? { ...u, seconds: u.seconds + FIGHT_EXTRA / raw.film.fps } : u))
+  .map((u) => (WAIT_SECONDS > 0 && u.id === DECISION_WAIT.unit ? { ...u, seconds: later(u.seconds) } : u))
 export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), seam }
 const units = uncutUnits.map((u) => (CUT_SECONDS > 0 && u.id === VACUUM_CUT.unit ? { ...u, seconds: cutAt(u.seconds) } : u))
-const uncutBeats = raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(bordered).map(openingBeats).map(rested).map(long)
-const CHANGED = OUT.length || way || LONGER > 0 || FIGHT_LONG || BORDERS || CUT_SECONDS > 0
+const uncutBeats = raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(bordered).map(openingBeats).map(rested).map(long).map(waited)
+const CHANGED = OUT.length || way || LONGER > 0 || FIGHT_LONG || BORDERS || CUT_SECONDS > 0 || WAIT_SECONDS > 0
 export const config: Config = CHANGED ? { ...raw, film: { ...raw.film, units, beats: uncutBeats.map(cutOut) } } : raw
 // The film's units and beats before the vacuum's cut: the seconds of the cut page itself, which runs every one of them. The film itself where the cut is off.
 export const filmUncut: Pick<Config['film'], 'units' | 'beats'> = CUT_SECONDS > 0 ? { units: uncutUnits, beats: uncutBeats } : config.film
@@ -91,7 +99,9 @@ export const sourceFrame = (frame: number, held = false): number => {
       const start = Math.round(startIn(raw.film.units, u.id) * raw.film.fps)
       const own = Math.round(raw.film.units.find((x) => x.id === u.id)!.seconds * raw.film.fps)
       const cut = u.id === VACUUM_CUT.unit && frame - first >= VACUUM_CUT.first ? VACUUM_CUT.frames : 0
-      const into = FIGHT_LONG && u.id === FIGHT_UNIT ? fileFilm(start + frame - first) - start : frame - first + cut
+      const waitAt = Math.round(WAIT_FIRST.to * raw.film.fps)
+      const wait = u.id === DECISION_WAIT.unit && frame - first >= waitAt ? Math.min(frame - first - waitAt + 1, DECISION_WAIT.frames) : 0
+      const into = FIGHT_LONG && u.id === FIGHT_UNIT ? fileFilm(start + frame - first) - start : frame - first + cut - wait
       return start + (held ? Math.min(into, own - 1) : into)
     }
   }

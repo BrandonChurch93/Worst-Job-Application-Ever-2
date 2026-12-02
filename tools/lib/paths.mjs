@@ -60,7 +60,12 @@ export const config = () => {
   const rest = (order.pinballRest && order.pinballRest.view !== 'straight' ? order.pinballRest.seconds[order.pinballRest.view] : 0) + (order.pinballSlow && order.pinballSlow.on ? order.pinballSlow.seconds : 0)
   const long = fightMap()
   const vacuum = vacuumMap()
-  if (!order.cutStep2 && !way && !rest && !long && !vacuum) return c
+  // The Decision page's longer wait, as src/config.ts has it: the unit that much longer, its first beat ending that much later, every later beat of it that much later.
+  const wait = order.decisionWait && order.decisionWait.on ? order.decisionWait : null
+  const waitFirst = wait ? c.film.beats.find((b) => b.unit === wait.unit).id : null
+  const later = (s) => Number((s + wait.frames / c.film.fps).toFixed(9))
+  const waited = (film) => (wait ? { ...film, units: film.units.map((u) => (u.id === wait.unit ? { ...u, seconds: later(u.seconds) } : u)), beats: film.beats.map((b) => (b.unit === wait.unit ? { ...b, from: b.id === waitFirst ? b.from : later(b.from), to: later(b.to) } : b)) } : film)
+  if (!order.cutStep2 && !way && !rest && !long && !vacuum) return wait ? { ...c, film: waited(c.film) } : c
   const out = order.cutStep2 ? ['step2'] : []
   const first = c.film.units[0]
   const firstBeats = c.film.beats.filter((b) => b.unit === first.id)
@@ -83,7 +88,7 @@ export const config = () => {
   const units = c.film.units.filter((u) => !out.includes(u.id)).map((u) => (way && u.id === first.id ? { ...u, seconds: way.seconds } : rest && u.id === 'pinball' ? { ...u, seconds: u.seconds + rest } : long && u.id === long.unit ? { ...u, seconds: u.seconds + long.extra / fps } : u))
     .map((u) => (vacuum && u.id === vacuum.unit ? { ...u, seconds: cutAt(u.seconds) } : u))
   const played = long ? beats.map((b) => (b.unit === long.unit ? { ...b, from: fought(b.from), to: fought(b.to) } : b)) : beats
-  return { ...c, film: { ...c.film, units, beats: vacuum ? played.map((b) => (b.unit === vacuum.unit ? { ...b, from: cutAt(b.from), to: cutAt(b.to) } : b)) : played } }
+  return { ...c, film: waited({ ...c.film, units, beats: vacuum ? played.map((b) => (b.unit === vacuum.unit ? { ...b, from: cutAt(b.from), to: cutAt(b.to) } : b)) : played }) }
 }
 export const args = (argv = process.argv.slice(2)) => {
   const out = { _: [] }

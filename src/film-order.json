@@ -187,5 +187,10 @@
         "from": 28.65
       }
     }
+  },
+  "decisionWait": {
+    "on": false,
+    "unit": "decision",
+    "frames": 68
   }
 }
