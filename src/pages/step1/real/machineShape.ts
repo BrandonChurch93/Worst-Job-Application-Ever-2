@@ -28,6 +28,22 @@ export const M = {
 }
 const MARK_KEY = 'copy:step1.resume.shredderLabel'
 
+// How the machine comes out of the page and goes back into it, by the share of the way `open` (0 away, 1 standing), from above, where height shows only as shade and size.
+// A seam opens in the page along the line of its mouth (`seam`) and gapes to the outline of the plate (`gape`), a little wider than it (`wide`) until the plate is in it. The plate folds out of the seam (`fold`) with the machine lying flat on it (`flat` of its height), dark as a thing down a shaft is (`dark`), and comes into the light (`veil`). Then the machine stands up off the plate (`rise`), its shadow growing with it, from `small` of its size to `over` more than its size, and settles.
+export const STAND = { seam: [0, 0.16], gape: [0.06, 0.34], fold: [0.12, 0.4], veil: [0.36, 0.6], rise: [0.48, 0.86], flat: 0.03, small: 0.955, over: 0.035, dark: 0.8, wide: 0.03 }
+const share = (open: number, [from, to]: number[]): number => {
+  const u = Math.min(1, Math.max(0, (open - from!) / (to! - from!)))
+  return u * u * (3 - 2 * u)
+}
+export interface Stand { seam: number; gape: number; fold: number; dark: number; rise: number; size: number }
+export function standOf(open: number): Stand {
+  const u = Math.min(1, Math.max(0, (open - STAND.rise[0]!) / (STAND.rise[1]! - STAND.rise[0]!)))
+  const up = 1 - (1 - u) ** 2.4
+  const rest = share(open, [STAND.rise[1]!, 1])
+  const fold = share(open, STAND.fold)
+  return { seam: share(open, STAND.seam), gape: share(open, STAND.gape) * (1 + STAND.wide * (1 - fold)), fold, dark: STAND.dark * (1 - share(open, STAND.veil)), rise: STAND.flat + (1 - STAND.flat) * up, size: u < 1 ? STAND.small + (1 + STAND.over - STAND.small) * up : 1 + STAND.over * (1 - rest) }
+}
+
 // The crest of the north roller: where a sheet that is fed leaves the air and wraps the steel.
 export const machineCrest = (rise: number): { x: number; y: number; z: number } => ({ x: FILM_SLOT.cx, y: FILM_SLOT.cy - M.roller.apart, z: (M.roller.z + M.roller.r + 0.7) * rise })
 
@@ -36,10 +52,13 @@ export function machineShapes(v: [number, number, number]): Shape[] {
   const b = M.base
   const south = b.south
   const out: Shape[] = [{ id: 'shredder-machine', part: 'shredder', kind: 'box', x: FILM_SLOT.cx + b.west, y: FILM_SLOT.cy - b.north, w: b.east - b.west, h: b.north - south, z0: 0, z1: M.top, r: b.r, tone: 'metal', mechanism: true, v }]
-  if (LOOK === 'b' && v[0] >= 1) {
-    const type = { font: M.mark.font, px: M.mark.px, align: 'centre' as const }
+  const stand = standOf(v[0])
+  // The word is on the cover, so it is there as long as the cover is, and as large.
+  if (LOOK === 'b' && stand.fold >= 1) {
+    const type = { font: M.mark.font, px: M.mark.px * stand.size, align: 'centre' as const }
     const size = block(type.font, words(MARK_KEY), type.px)
-    out.push({ id: 'shredder-mark', part: 'type', kind: 'text', x: FILM_SLOT.cx - size.width / 2, y: FILM_SLOT.cy - M.mark.y - size.cap / 2, w: size.width, h: size.cap, z0: M.cover.top + 0.1, z1: M.cover.top + 0.1, tone: 'ink', words: MARK_KEY, type })
+    const high = M.base.thick * (1 - stand.rise) + M.cover.top * stand.rise + 0.1
+    out.push({ id: 'shredder-mark', part: 'type', kind: 'text', x: FILM_SLOT.cx - size.width / 2, y: FILM_SLOT.cy - M.mark.y * stand.size - size.cap / 2, w: size.width, h: size.cap, z0: high, z1: high, tone: 'ink', words: MARK_KEY, type })
   }
   return out
 }

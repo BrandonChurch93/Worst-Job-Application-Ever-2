@@ -9,13 +9,13 @@ import { browseBox, FILM_SLOT, HALF_X, landing, PAPER, PAPER_REST, SLOT as SITE_
 // How much later than before change note 002 the film's bite and all that follows it come, in seconds: the room the beats before the bite take, with the slower start of change note 012. The tug keeps its shape and its length.
 export const LATE = 2.6
 // How long the film holds on "Resume received" before the page turns, in seconds: the room the narrator's line on that message takes. The unit ends half a second after the turn starts.
-export const HOLD = 4.87
+export const HOLD = 5.47
 const TURN = config.film.units.find((u) => u.id === 'step1')!.seconds - 0.5
 
 // Seconds of the stage: the sheet's slide in, the bite, the tug in the film, and how long the arrow stays lost, live and in the film.
 export const RESUME_TIMES = { paperSlide: 0.42, bite: 0.4, tugFilm: 4.52, lost: 0.3, lostFilm: 1.1 }
-// Change note 012, items 14, 16 and 17, in the film (film mode, so the cut list has the frames the picture has; the live site has none of it): the arrow is dragged to the mouth over `lostFilm` seconds and goes through the cutters in `through`, its strips coming out below in the same frames; they lie `lie` seconds before they gather. The arrow comes back whole in the tray, `off` px north of where it used to, and drags itself as far as it used to.
-export const REAL = { through: 0.5, lie: 0.4, off: 50 }
+// Change note 012, items 14, 16 and 17, in the film (film mode, so the cut list has the frames the picture has; the live site has none of it): the arrow is dragged to the mouth over `lostFilm` seconds and goes through the cutters in `through`, its strips coming out below in the same frames; they lie `lie` seconds before they gather, which takes `gather`. The arrow comes back whole in the tray, `off` px north of where it used to, and drags itself as far as it used to; the machine stays up `tidy` seconds after the message, until the arrow is off its tray.
+export const REAL = { through: 0.5, lie: 0.14, off: 50, gather: 0.38, tidy: 1.2 }
 // The beats before the bite, in seconds, in the film and on the live site, where the visitor sets the pace and each beat takes the room it needs: how long Browse stays down, the folder's way up and down, the file lit before the sheet leaves, the sheet's flight to the drop zone, how long it lies there, and the wind. The machine and its plate are up `machine` into the wind. `wait` is how long an idle visitor's folder stands open before the page picks the file itself.
 export const FLOW = {
   film: { press: 0.1, pop: 0.25, shut: 0.25, lit: 0.12, fly: 0.45, lie: 0.25, wind: 0.8 },
@@ -52,8 +52,8 @@ export const HOOD = SITE.HOOD
 export const FRINGE = { from: 0.12, step: 0.03, rate: 1.2, most: 0.34 }
 export const PILE = SITE.PILE
 export const SHRED = { in: 0.3, gone: 0.46, strips: 0.12, pile: 0.64, pileSeconds: 1.14, empty: 1.56, emptySeconds: 0.75, hold: 0.3, zip: 1.78, zipSeconds: 1.0, end: 2.8 }
-// The film's: the form is wiped from the moment the strips gather, so the arrow stands whole before "Resume received" does, and that stands where the narrator's line on it starts. The message has to come before `end`, where this stage is over.
-export const FILM_SHRED: typeof SHRED = { in: 0.1, gone: REAL.through, strips: 0, pile: 0, pileSeconds: REAL.through + REAL.lie, empty: REAL.through + REAL.lie, emptySeconds: 0.62, hold: 0.36, zip: REAL.through + REAL.lie, zipSeconds: 1.0, end: REAL.through + REAL.lie + 1.02 }
+// The film's: the strips gather as soon as they lie, so the arrow is whole while the camera is still at the machine; it stands whole and held until "Resume received" does, and that has to come before `end`, where this stage is over.
+export const FILM_SHRED: typeof SHRED = { in: 0.1, gone: REAL.through, strips: 0, pile: 0, pileSeconds: REAL.through + REAL.lie, empty: REAL.through + 0.1, emptySeconds: 0.46, hold: 0.22, zip: REAL.through + REAL.lie, zipSeconds: REAL.gather, end: REAL.through + 0.8 }
 export const shredFor = (film: boolean): typeof SHRED => (film ? FILM_SHRED : SHRED)
 export const TRUDGE = { x: 96, y: 84, first: [0.42, 0.62] as [number, number], share: 0.42, second: [0.8, 1.02] as [number, number] }
 export const END = { sag: 0.03 }
@@ -190,8 +190,8 @@ const tugFrame = (): { x: number; y: number; w: number; h: number } => {
   const f = FILM.FRAME
   return { x: Math.min(TUG_EDGE - f.w, f.mid - f.w / 2), y: f.top, w: f.w, h: (f.w * 9) / 16 }
 }
-// It starts in as the wind starts and stands before the bite; `key` is the second of the kit's still and is not moved.
-export const CAMERA = { in: [21.38, 22.3] as [number, number], key: 24.125, out: [28.9, 29.5] as [number, number] }
+// It starts in as the wind starts and stands before the bite; `key` is the second of the kit's still and is not moved. It starts out when the arrow is whole again.
+export const CAMERA = { in: [21.38, 22.3] as [number, number], key: 24.125, out: [29.14, 29.74] as [number, number] }
 const glide = (t: number): number => {
   const u = Math.min(1, Math.max(0, t))
   return u * u * u * (u * (u * 6 - 15) + 10)
