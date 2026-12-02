@@ -10,7 +10,8 @@ const FX = {
   // The sparks of a skid: how many at once at the most (two shoes, sixteen frames), and how bright the newest is.
   sparks: 32, spark: 1.6,
   // The dust of a skid: as many puffs, warm grey, drawn as paint and not as light (it must be dark on the white floor).
-  dust: [0.42, 0.38, 0.34] as [number, number, number],
+  dust: [0.3, 0.27, 0.24] as [number, number, number],
+  dusts: 56,
   // A ball: three cards from head to tail; the head's size in ball radii, the tail's share of it; the burst when it lands.
   head: 3.2, tail: 0.55, burst: 2.4,
   // A blast's flash: how many radii wide on the contact frame and how fast it dies (per frame); the ring: how far it has gone at each age, in radii, and how thin it is.
@@ -118,7 +119,7 @@ export function makeFightFx(): FightFx {
   const flashes = Array.from({ length: FX.hits }, () => card(1))
   const rings = Array.from({ length: FX.hits }, () => card(2))
   const sparks = Array.from({ length: FX.sparks }, () => card(0))
-  const dusts = Array.from({ length: FX.sparks }, () => { const m = card(3); m.material.uniforms.uGold!.value = new THREE.Vector3(...FX.dust); m.material.uniforms.uBack!.value = 0; return m })
+  const dusts = Array.from({ length: FX.dusts }, () => { const m = card(3); m.material.uniforms.uGold!.value = new THREE.Vector3(...FX.dust); m.material.uniforms.uBack!.value = 0; return m })
   const all = [...balls, ...flashes, ...rings, ...sparks, ...dusts]
   object.add(...all)
   object.visible = false
@@ -137,7 +138,7 @@ export function makeFightFx(): FightFx {
       const fx = fightFxAt(frame)
       object.visible = fx.blasts.length + fx.hits.length + fx.sparks.length > 0
       fx.sparks.filter((k) => !k.dust).slice(-FX.sparks).forEach((k, n) => set(sparks[n]!, k.x, k.y, k.z, k.r * 2, FX.spark * k.a))
-      fx.sparks.filter((k) => k.dust).slice(-FX.sparks).forEach((k, n) => set(dusts[n]!, k.x, k.y, k.z, k.r * 2, k.a))
+      fx.sparks.filter((k) => k.dust).slice(-FX.dusts).forEach((k, n) => set(dusts[n]!, k.x, k.y, k.z, k.r * 2, k.a))
       fx.blasts.slice(-FX.balls).forEach((b, n) => {
         const size = b.r * FX.head * (b.hit ? FX.burst : 1)
         for (let k = 0; k < 3; k++) {

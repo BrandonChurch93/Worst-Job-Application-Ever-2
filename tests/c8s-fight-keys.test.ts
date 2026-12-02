@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { SCORE, beatAt, breathAt, breathSilence, fightClock, fightFrames, frameAt, setBreathSilence, setFightClock } from '../src/boss/fight/score'
-import { FIGHT, fightContacts, fightFxAt, fightFxIn, fightLiftAt, fightLiftIn, fightPlaceAt, fightPlaceIn, fightPoseAt, fightPoseIn, fightSkids } from '../src/boss/fight/choreo'
+import { FIGHT, fightContacts, fightFxAt, fightFxIn, fightLiftAt, fightLiftIn, fightPlaceAt, fightPlaceIn, fightPoseAt, fightPoseIn, fightSkids, fightSpanIn } from '../src/boss/fight/choreo'
 import { fightEventCounts, fightEvents, fightEventsIn } from '../src/boss/fight/events'
 
 // The keys the critic asked for on the first sheet of the fight in the film's light, and the one number of the Breath.
@@ -42,7 +42,10 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     // The trail is 100 px long or more at the film's 960 (200 px of the page), and none of it stands higher than his ankle.
     const xs = fx.sparks.map((s) => s.x)
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(200)
-    for (const s of fx.sparks) expect(s.z + (s.dust ? 0 : s.r)).toBeLessThanOrEqual(24)
+    // (Over the slab its shoe stood on: the floor heaves, so the bar is the ankle over the highest slab of the skid.)
+    let slab = 0
+    for (let f = skid.from; f <= end; f++) slab = Math.max(slab, ...fightLiftIn(f))
+    for (const s of fx.sparks) expect(s.z + (s.dust ? 0 : s.r)).toBeLessThanOrEqual(slab + 24)
     // No spark outside a skid: before it, and once the last one has died.
     expect(fightFxAt(skid.from - 1).sparks).toEqual([])
     expect(fightFxAt(end + 30).sparks).toEqual([])
@@ -113,5 +116,27 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     expect(got).toEqual([...fightEvents()])
     setFightClock(null)
     expect(fightPoseAt(9667)).toEqual(fightPoseIn(9667))
+  })
+
+  it('the three beams (62.4, 63.1, 63.2+): he is clear over the first, flat under the second, clear over the third, for two frames each side of the beat', () => {
+    // The boss helper's heights: beam 1 at 100 px up or lower where he is, beam 2 at 110 or higher, beam 3 at 90 or lower.
+    for (let f = frameAt('62.4') - 2; f <= frameAt('62.4') + 2; f++) expect(fightSpanIn(f)!.low, `beam 1, frame ${f}`).toBeGreaterThanOrEqual(120)
+    for (let f = frameAt('63.1') - 2; f <= frameAt('63.1') + 8; f++) expect(fightSpanIn(f)!.high, `beam 2, frame ${f}`).toBeLessThanOrEqual(80)
+    for (let f = frameAt('63.2+') - 2; f <= frameAt('63.2+') + 2; f++) expect(fightSpanIn(f)!.low, `beam 3, frame ${f}`).toBeGreaterThanOrEqual(105)
+    // Standing, he is his own height.
+    const stand = fightSpanIn(frameAt('42.2'))!
+    expect(stand.low).toBeLessThan(6)
+    expect(stand.high).toBeGreaterThan(110)
+  })
+
+  it('the run back east under the rockets (50.4 to 52.1) passes pillar 1 on its south side, where every south eye sees him', () => {
+    let seen = 0
+    for (let f = frameAt('50.3'); f <= frameAt('52.1'); f++) {
+      const p = fightPoseIn(f)!
+      if (p.x < 520 || p.x > 640) continue
+      seen++
+      expect(p.y, `frame ${f}`).toBeGreaterThanOrEqual(410)
+    }
+    expect(seen).toBeGreaterThan(10)
   })
 })

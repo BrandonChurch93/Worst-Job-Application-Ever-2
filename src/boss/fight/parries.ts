@@ -4,7 +4,7 @@ export interface Parry { frame: number; what: ParryWhat; x: number; y: number; z
 
 export const PARRIES: readonly Parry[] = [
   { frame: 8925, what: 'shot', x: 411, y: 496, z: 75, to: [250, 421], lands: 8939 },
-  { frame: 9954, what: 'rocket', x: 759, y: 288, z: 243, to: [1010, 490], lands: 10011 },
+  { frame: 9954, what: 'rocket', x: 759, y: 454, z: 243, to: [1010, 490], lands: 10011 },
   { frame: 11668, what: 'volley', x: 190, y: 470, z: 113, to: [261, 122], lands: 11694 },
   { frame: 11683, what: 'volley', x: 214, y: 473, z: 30, to: [157, 712], lands: 11718 }
 ]
