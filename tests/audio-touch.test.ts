@@ -51,7 +51,7 @@ describe('the touches of the pinball balls', () => {
     expect(touchSounds(fewer, sr).has(touchId('door', 0))).toBe(false)
   })
 
-  it('gives every touch a sound, one for the two of a corner, and no pitch offset', () => {
+  it('gives every touch a sound, both of a corner too, and no pitch offset', () => {
     const events = [
       { name: 'touch:wall:a:1:30', frame: 10, x: 900 },
       { name: 'touch:guide:b:1:10', frame: 10, x: 900 },
@@ -59,10 +59,11 @@ describe('the touches of the pinball balls', () => {
       { name: 'flasher', frame: 10, x: 900 }
     ]
     const plan = touchPlan(events, [], all)
-    expect(plan.laid.map((l) => l.event)).toEqual(['touch:wall:a:1:30', 'touch:wall:a:2:20'])
-    expect(plan.laid.map((l) => l.id)).toEqual(['touch-wall.1', 'touch-wall.2'])
-    expect(plan.silent).toHaveLength(1)
-    expect(plan.silent[0]!.event).toBe('touch:guide:b:1:10')
+    expect(plan.laid.map((l) => l.event)).toEqual(['touch:wall:a:1:30', 'touch:guide:b:1:10', 'touch:wall:a:2:20'])
+    expect(plan.laid.map((l) => l.id)).toEqual(['touch-wall.1', 'touch-guide.1', 'touch-wall.2'])
+    expect(plan.silent).toHaveLength(0)
+    const none = touchPlan(events, [], (id) => !id.startsWith('touch-guide'))
+    expect(none.silent.map((s) => s.event)).toEqual(['touch:guide:b:1:10'])
   })
 
   it('lowers what is past the ceiling and what falls beside a standing hit', () => {

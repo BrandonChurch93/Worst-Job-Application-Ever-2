@@ -106,30 +106,23 @@ export function touchSounds(sounds: Map<string, Sound>, sr: number): Map<string,
 export interface TouchLaid { event: string; frame: number; x: number; kind: string; id: string; gainDb: number; lowered: string[] }
 export interface TouchSilent { event: string; frame: number; kind: string; why: string }
 
-// Which touches sound, with which take and at which level. Nothing is dropped but the slower half of a corner: past the ceiling a touch plays lower.
+// Which touches sound, with which take and at which level. Nothing is dropped: past the ceiling a touch plays lower.
 export function touchPlan(events: { name: string; frame: number; x: number }[], standingFrames: number[], has: (id: string) => boolean): { laid: TouchLaid[]; silent: TouchSilent[] } {
   const all = events.flatMap((e, i) => {
     const t = touchOf(e.name)
     return t ? [{ ...e, ...t, i }] : []
   })
   const silent: TouchSilent[] = []
-  const bySpeed = [...all].sort((a, b) => b.speed - a.speed || a.i - b.i)
-  const stands: typeof all = []
-  for (const e of bySpeed) {
-    if (stands.some((o) => o.frame === e.frame && o.ball === e.ball)) silent.push({ event: e.name, frame: e.frame, kind: e.kind, why: 'a corner: the faster touch of the same ball on this frame sounds for both' })
-    else stands.push(e)
-  }
+  const stands = [...all].sort((a, b) => b.speed - a.speed || a.i - b.i)
   const full: typeof all = []
   const crowd = new Set<number>()
   for (const e of stands) {
     if (full.filter((o) => Math.abs(o.frame - e.frame) < TOUCH.windowFrames).length < TOUCH.voices) full.push(e)
     else crowd.add(e.i)
   }
-  const dropped = new Set(silent.map((s) => `${s.event}@${s.frame}`))
   const counts = new Map<string, number>()
   const laid: TouchLaid[] = []
   for (const e of all) {
-    if (dropped.has(`${e.name}@${e.frame}`)) continue
     const takes = (touchTakes[e.kind] ?? []).map((_, k) => touchId(e.kind, k)).filter(has)
     if (!takes.length) {
       silent.push({ event: e.name, frame: e.frame, kind: e.kind, why: 'no kept sound to cut it from' })
