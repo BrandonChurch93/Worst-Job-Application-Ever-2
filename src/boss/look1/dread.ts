@@ -22,6 +22,7 @@ import { underlit } from '../../arena/lava/under'
 import { studio } from '../../post/studio'
 import { makeBlows, type Lens } from './blows'
 import { handClear, staggerAt } from '../film/blows-answer'
+import { answeredAt, lashOf, restOf } from '../film/answers'
 import { MARK, makeMarks } from './marks'
 import { BTN, CANNON, GUN, HIPS, HULL, LEG } from './numbers'
 import { GONE, K, RISEN, WORD, legIk, spearEnd, wordOwn, type Pose } from './pose'
@@ -31,6 +32,7 @@ import { words } from '../../shell/words'
 import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
 
 export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3, dusk: 1, deep: [0.95, 0.52], face: [1, 0.88, 0.52], matt: 0.95 } as const
+const hipWas = new THREE.Quaternion(), hipNow = new THREE.Quaternion(), hipRide = new THREE.Quaternion(), hipLie = new THREE.Euler(), hipAt = new THREE.Vector3(), hipOld = new THREE.Vector3()
 export const buttonDay = dayBack
 export function buttonGlow(frame: number, light: number): number {
   if (frame <= CUE.GONE) return TALL.ember * light
@@ -262,10 +264,11 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const live = tall > 0
     figure.rotation.set(0, 0, 0)
     const tell = film ? Math.max(tellAt(f), b.big && b.big.firedAt === null ? b.big.tell : 0) : 0
-    const stage2 = film ? roarAt(f) : 0
-    const roar = film ? Math.max(slamAt(f).lift, stage2) : 0
-    const brace = film ? braceAt(f) : 0
-    const recoil = film ? recoilAt(f) : 0
+    const hush = film && !fallAt(f) && answeredAt(f)?.free === false
+    const stage2 = film && !hush ? roarAt(f) : 0
+    const roar = film && !hush ? Math.max(slamAt(f).lift, stage2) : 0
+    const brace = film && !hush ? braceAt(f) : 0
+    const recoil = film && !hush ? recoilAt(f) : 0
     if (word || (film && wordOwn())) { const w = wordOn(); w.visible = film && wordOwn() && p.shown; w.scale.set(1 / (K * p.button.sx), 1 / (K * p.button.sy), 1) }
     eye.visible = live && f < CUE.DOWN
     const dim = 1 - TALL.dark * tall * (TALL.day + (1 - TALL.day) * roomLightNow())
@@ -293,7 +296,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     blows.pose(frame, live, tall, film ? lensOf(f, view) : null)
     treadMarks.pose(wounds && TREADS.film ? frame : null)
     const stage = film ? ease((f - CUE.STAGE2) / 20) * (1 - 0.8 * ease((f - CUE.DOWN) / 40)) : 0
-    const act = film ? roarAct(f) : null
+    const act = film && !hush ? roarAct(f) : null
     const state = film ? stateAt(Math.floor(f)) : { lit: 1, sputter: 0, eye: 1, sag: 0 }
     const vent = film ? Math.max(act?.slit ?? 0, slamAt(f).lift, state.sputter) : 0
     const wave = film && WAVE.on ? linesAt(Math.floor(f)) : null
@@ -417,25 +420,37 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     const legs = 1 + (TALL.legs - 1) * tall
     const thick = 1 + (TALL.thick - 1) * tall
     const fa = fallAt(f)
-    const sl = slamAt(f)
-    const st = staggerAt(Math.floor(f))
-    const pitch = (-st.pitch + TALL.pitch * (fa ? 1 - fa.sink : 1) + (fa ? fa.pitch : 0) + SHOWN.slam * sl.lift + SHOWN.bow * stage2 - BRACE.pitch * brace - BRACE.rear * recoil) * tall
-    const roll = fa ? fa.roll * tall : (st.roll - SHOWN.roll * roar) * tall
-    const stand = (TALL.drop - TALL.rise) * tall - SLAMS.lift * sl.lift * tall + SLAMS.dip * sl.dip * tall + BRACE.dip * brace * tall + (ROAR.sink * (act?.gather ?? 0) - ROAR.rise * (act?.lift ?? 0) + (st.dip + state.sag) / K) * tall
+    const sl = hush ? { lift: 0, leg: 0, dip: 0 } : slamAt(f)
+    const st0 = staggerAt(Math.floor(f)), st = hush ? { ...st0, x: 0, y: 0, pitch: 0, roll: 0, dip: 0 } : st0
+    const an = film && !fa ? answeredAt(f) : null
+    const pitch0 = (-st.pitch + TALL.pitch * (fa ? 1 - fa.sink : 1) + (fa ? fa.pitch : 0) + SHOWN.slam * sl.lift + SHOWN.bow * stage2 - BRACE.pitch * brace - BRACE.rear * recoil) * tall
+    const roll0 = fa ? fa.roll * tall : (st.roll - SHOWN.roll * roar) * tall
+    const pitch = pitch0 + (an ? an.pitch * tall : 0), roll = roll0 + (an ? an.roll * tall : 0)
+    const stand = (TALL.drop - TALL.rise) * tall - SLAMS.lift * sl.lift * tall + SLAMS.dip * sl.dip * tall + BRACE.dip * brace * tall + (ROAR.sink * (act?.gather ?? 0) - ROAR.rise * (act?.lift ?? 0) + (st.dip + (hush ? 0 : state.sag)) / K) * tall
     const lie = m.body.position.z + HULL.belly - HULL.hx * Math.sin(Math.abs(pitch)) - TALL.clear - TALL.crush
-    const sink = fa ? stand + (lie - stand) * fa.sink - fa.hop : stand
+    const laid = m.body.position.z - restOf(roll, pitch)
+    const sink = fa ? stand + (lie - stand) * fa.sink - fa.hop : an ? stand + (laid - stand) * an.lie - (an.up / K) * tall : stand
     m.body.position.z -= sink
     m.body.rotation.y += pitch
     m.body.rotation.x += roll
+    if (an) {
+      hipWas.setFromEuler(hipLie.set(m.body.rotation.x - an.roll * tall, m.body.rotation.y - an.pitch * tall, m.body.rotation.z, 'ZYX'))
+      m.body.rotation.z += an.yaw * tall
+      hipNow.setFromEuler(m.body.rotation)
+      hipRide.copy(hipWas).invert().premultiply(hipNow)
+    }
     m.wings.forEach((w, i) => { const side = i === 0 ? 1 : -1; const a = SHOWN.wing * (act?.wings ?? 0) * tall; w.rotation.x += side * a; w.position.y += side * HULL.hy * (1 - Math.cos(a)); w.position.z -= HULL.hy * Math.sin(a) })
     if (fa) { m.cannon.root.rotation.z += fa.swing; m.cannon.root.rotation.y += fa.droop }
     if (film) m.cannon.root.rotation.y += barrelDroopAt(f) * tall
+    if (an) m.cannon.root.rotation.y -= an.gun * tall
     m.cannon.root.rotation.y -= Math.max(0, Math.PI / 2 - p.cannon.elev) * ROAR.cannon * stage2 * tall
     m.cannon.barrel.position.x -= ROAR.kick[0] * (act?.kick ?? 0) * tall
     m.cannon.root.rotation.y += (ROAR.droop * (act?.gather ?? 0) - ROAR.jerk * (act?.kick ?? 0)) * tall
-    const yawNow = m.body.rotation.z
+    const yawNow = m.body.rotation.z - (an ? an.yaw * tall : 0)
     const away = (BRACE.back * brace + BRACE.away * recoil + ROAR.back * (act?.gather ?? 0) - ROAR.fore * (act?.lift ?? 0)) * tall
-    const backX = -Math.cos(yawNow) * away + st.x / K * tall, backY = -Math.sin(yawNow) * away - st.y / K * tall
+    const paged = (x: number, y: number): [number, number] => { const cz = Math.cos(figure.rotation.z), sz = Math.sin(figure.rotation.z); return [((x * cz - y * sz) / K) * tall, ((-y * cz - x * sz) / K) * tall] }
+    const flung = an ? paged(an.x, an.y) : [0, 0]
+    const backX = -Math.cos(yawNow) * away + st.x / K * tall + flung[0]!, backY = -Math.sin(yawNow) * away - st.y / K * tall + flung[1]!
     m.body.position.x += backX
     m.body.position.y += backY
     const first = [0, 1, 2, 3].sort((a, b) => HIPS[b]![0] - HIPS[a]![0] || HIPS[b]![1] - HIPS[a]![1])
@@ -444,7 +459,11 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       if (l.show <= 0) return
       const g = m.legs[i]!
       const h = HIPS[i]!
-      const hip: [number, number, number] = [l.hip[0] + backX, l.hip[1] + backY, l.hip[2] - sink - h[0] * Math.sin(pitch) + h[1] * Math.sin(roll)]
+      const hip: [number, number, number] = [l.hip[0] + backX, l.hip[1] + backY, l.hip[2] - sink - h[0] * Math.sin(pitch0) + h[1] * Math.sin(roll0)]
+      if (an) {
+        hipAt.set(h[0], h[1], LEG.hipZ).applyQuaternion(hipNow).sub(hipOld.set(h[0], h[1], LEG.hipZ).applyQuaternion(hipWas))
+        hip[0] += hipAt.x; hip[1] += hipAt.y; hip[2] += hipAt.z
+      }
       const nth = first.indexOf(i)
       const gone = fa ? fa.legs[nth]! * FALLS.slide : 0
       const raised = nth === SLAMS.far ? sl.leg : 0
@@ -453,20 +472,39 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       const wide = gone + TALL.spread * tall
       const fx = l.foot[0] + (l.foot[0] - l.hip[0]) * wide + SLAMS.reach * raised, fy = l.foot[1] + (l.foot[1] - l.hip[1]) * wide
       const foot: [number, number, number] = [fx * ct - fy * st, fx * st + fy * ct, l.foot[2] + (plant ? plant.lift * STEP.lift : 0) + SLAMS.leg * raised]
-      const sw = film ? legActAt(f, i) : null
+      const limb = an ? an.feet[i]! : null
+      if (limb) { const to = paged(limb.x, limb.y); foot[0] += to[0]; foot[1] += to[1]; foot[2] += (limb.z / K) * tall }
+      const sw = film ? (an && !an.free ? lashOf(an, i) : legActAt(f, i)) : null
       const reach = sw ? (sw.out * STAB.stake) / K : 0
       if (sw) {
         const px = sw.at[0] - 960 - figure.position.x, py = 540 - sw.at[1] - figure.position.y, cz = Math.cos(figure.rotation.z), sz = Math.sin(figure.rotation.z)
         const to = [(px * cz + py * sz) / K, (py * cz - px * sz) / K, l.foot[2] + sw.at[2] / K - sw.out * LEG.ankle]
         for (let n = 0; n < 3; n++) foot[n] = foot[n]! + (to[n]! - foot[n]!) * sw.k
       }
+      if (limb && limb.pull !== 0) { foot[0] += (hip[0] - foot[0]) * limb.pull; foot[1] += (hip[1] - foot[1]) * limb.pull }
+      if (limb && limb.ride) { hipOld.set(fx - l.hip[0], fy - l.hip[1], l.foot[2] - l.hip[2]).applyQuaternion(hipRide).multiplyScalar(1 - (limb.curl ?? 0)); foot[0] += (hip[0] + hipOld.x - foot[0]) * limb.ride; foot[1] += (hip[1] + hipOld.y - foot[1]) * limb.ride; foot[2] += (hip[2] + hipOld.z - foot[2]) * limb.ride }
       if (plant || fa) g.foot.rotation.z = l.footYaw + (plant ? plant.turn : 0)
       const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * (LEG.lean - (fa ? fa.legs[nth]! * FALLS.flop : 0)) + (sw ? sw.knee * sw.k : 0), LEG.a * legs, LEG.b * legs + reach)
+      const lash = an ? lashOf(an, i) : null
+      let stretch = 1
+      if (lash && lash.tip && lash.way) {
+        const wx = lash.way[0], wy = -lash.way[1], cz = Math.cos(figure.rotation.z), sz = Math.sin(figure.rotation.z), ux = wx * cz + wy * sz, uy = wy * cz - wx * sz, ankle = foot[2] + LEG.ankle
+        const vx = ik.knee[0] - foot[0], vy = ik.knee[1] - foot[1], vz = ik.knee[2] - ankle, along = vx * ux + vy * uy, c = Math.cos(lash.tip * lash.k), sn = Math.sin(lash.tip * lash.k), tipped = along * c + vz * sn
+        ik.knee[0] += (tipped - along) * ux
+        ik.knee[1] += (tipped - along) * uy
+        ik.knee[2] = ankle - along * sn + vz * c
+        const hx = ik.knee[0] - hip[0], hy = ik.knee[1] - hip[1], lx = foot[0] - ik.knee[0], ly = foot[1] - ik.knee[1]
+        ik.yaw = Math.atan2(hy, hx)
+        ik.up = Math.atan2(ik.knee[2] - hip[2], Math.hypot(hx, hy))
+        ik.yaw2 = Math.atan2(ly, lx)
+        ik.down = Math.atan2(ankle - ik.knee[2], Math.hypot(lx, ly))
+        stretch = Math.hypot(hx, hy, ik.knee[2] - hip[2]) / (LEG.a * legs)
+      }
       g.foot.position.set(...(reach > 0 ? spearEnd(ik.knee, foot, LEG.b * legs, reach).foot : foot))
       if (i === STAB.leg) { armour.stake.visible = reach > 0; armour.stake.scale.set(1, Math.max(0.001, reach / legs / ARMOUR.stake.long), 1) }
       g.upper.position.set(...hip)
       g.upper.rotation.set(0, -ik.up, ik.yaw)
-      g.upper.scale.set(legs, thick, thick)
+      g.upper.scale.set(legs * stretch, thick, thick)
       g.lower.position.set(...ik.knee)
       g.lower.rotation.set(0, -ik.down, ik.yaw2)
       g.lower.scale.set(legs, thick, thick)

@@ -1,14 +1,16 @@
 import * as THREE from 'three'
 import { hash01 } from '../../core/random'
-import { ANSWER, blowSparks, dentsAt } from '../film/blows-answer'
+import { ANSWER, blowSparks, dentsAt, type BlowSpark } from '../film/blows-answer'
+import { ANSWER_FX, answerSparks, type AnswerSpark } from '../film/answers'
 import { BLOWS } from '../../cursor/film/blows'
 import { BODY, eyeStruckAt } from '../film/top'
+import { CUE } from '../film/cues'
 import { cracked, order, soft, spindle, star, streak } from './draw'
 import { ARMOUR } from './armour'
 import { K } from './pose'
 
 export const BLOWN = {
-  max: 64, sparks: 240, risen: BODY.risen, proud: 1, gouge: 2.6, far: 2000, seen: 40,
+  max: 64, sparks: 240, risen: BODY.risen, proud: 1, gouge: 2.6, far: 2000, seen: 40, behind: 30,
   boxes: [BODY.hull, BODY.helm],
   soot: [0.03, 0.028, 0.026], hot: [3.2, 1.5, 0.35], flash: [1, 0.97, 0.9], spark: [3, 1.9, 0.6], cool: [1.6, 0.5, 0.08]
 } as const
@@ -43,13 +45,22 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
   const puffs = star()
   const flashMat = new THREE.MeshBasicMaterial({ map: dot, color: new THREE.Color(BLOWN.flash[0], BLOWN.flash[1], BLOWN.flash[2]), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
   const flashAt = new THREE.Vector3(), eyeAt = new THREE.Vector3()
-  const flashes = Array.from({ length: 4 }, () => {
+  const struck = Array.from({ length: 4 }, () => ({ at: new THREE.Vector3(), back: 0 }))
+  const flashes = Array.from({ length: 4 }, (_, slot) => {
     const mesh = order(new THREE.Mesh(puffs, flashMat), 49.2)
     mesh.visible = false
     mesh.frustumCulled = false
     mesh.onBeforeRender = (_renderer, _scene, camera) => {
       const cam = camera as THREE.PerspectiveCamera
       if (!cam.isPerspectiveCamera) return
+      const hit = struck[slot]!
+      if (hit.back > 0) {
+        const span = eyeAt.setFromMatrixColumn(mesh.parent!.matrixWorld, 0).length()
+        flashAt.copy(hit.at).applyMatrix4(mesh.parent!.matrixWorld)
+        flashAt.addScaledVector(eyeAt.setFromMatrixPosition(cam.matrixWorld).sub(flashAt).normalize(), -hit.back * span)
+        mesh.position.copy(mesh.parent!.worldToLocal(flashAt))
+        mesh.updateMatrixWorld()
+      }
       const far = flashAt.setFromMatrixPosition(mesh.matrixWorld).distanceTo(eyeAt.setFromMatrixPosition(cam.matrixWorld))
       const unit = eyeAt.setFromMatrixColumn(mesh.parent!.matrixWorld, 0).length()
       mesh.scale.setScalar(Math.min(mesh.scale.x, (BLOWN.seen * 2 * far * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect) / 1920 / unit))
@@ -127,11 +138,19 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
     })
 
     const S = ANSWER.sparks
-    const live2 = frame !== null ? blowSparks(f) : []
+    const fought = on && f < CUE.FALL
+    const live2: (BlowSpark | AnswerSpark)[] = frame !== null ? blowSparks(f) : []
+    if (fought) for (const q of answerSparks(f)) live2.push(q)
+    const lit = live2.filter((s) => s.flash > 0)
+    flashMat.depthTest = lens !== null || lit.some((s) => s.index >= ANSWER_FX.own)
     flashes.forEach((mesh, i) => {
-      const b = live2.filter((s) => s.flash > 0)[i]
+      const b = lit[i]
       mesh.visible = !!b
-      if (b) { mesh.position.set(b.x - 960, 540 - b.y, b.z); mesh.scale.setScalar(b.flash) }
+      if (!b) return
+      struck[i]!.at.set(b.x - 960, 540 - b.y, b.z)
+      struck[i]!.back = b.index >= ANSWER_FX.own ? BLOWN.behind : 0
+      mesh.position.copy(struck[i]!.at)
+      mesh.scale.setScalar(b.flash)
     })
     let n = 0
     for (const b of live2) {
@@ -142,9 +161,10 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
       const away = lens !== null && b.index < ANSWER.own && b.kind !== 'blast' && b.down < S.cone.down && Math.hypot(ax, ay) > S.cone.least
       const struck = away ? eyeStruckAt(BLOWS[b.index]!, f - b.age + S.late) : null
       const ox = struck ? struck[0] : b.x, oy = struck ? struck[1] : b.y, oz = struck ? struck[2] : b.z
+      const own = b.index >= ANSWER_FX.own, chip = 'chip' in b && b.chip === true, life = chip ? ANSWER_FX.chip.life : own ? ANSWER_FX.life : S.life, pull = own ? ANSWER_FX.fly.pull : S.pull
       for (let i = 0; i < b.count && n < BLOWN.sparks; i++) {
         const h = hash01(i, b.index, 151) * 2
-        const out = (S.out[0] + (S.out[1] - S.out[0]) * hash01(i, b.index, 152)) * (0.6 + 0.4 * b.force)
+        const out = (S.out[0] + (S.out[1] - S.out[0]) * hash01(i, b.index, 152)) * (0.6 + 0.4 * b.force) * (chip ? ANSWER_FX.chip.fast : own ? ANSWER_FX.fly.fast : 1)
         const up = S.up[0] + (S.up[1] - S.up[0]) * hash01(i, b.index, 153)
         let vx = 0, vy = 0, vz = up, lead = 0, nx = 0, ny = 0, nz = 0
         if (away && lens) {
@@ -169,10 +189,10 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
         }
         const flown = away ? Math.max(0, b.age - S.late) : b.age
         const t = flown + lead
-        const z = oz + nz + vz * t - 0.5 * S.pull * flown * flown
-        const k = 1 - b.age / S.life
-        const s = z < 0 ? 0 : (S.size[0] + (S.size[1] - S.size[0]) * hash01(i, b.index, 154)) * (0.4 + 0.6 * k) * (away ? S.cone.thin : 1)
-        streak(turn, size, s, vx * S.short, vy * S.short, (vz - S.pull * flown) * S.short)
+        const z = oz + nz + vz * t - 0.5 * pull * flown * flown
+        const k = Math.max(0, 1 - b.age / life)
+        const s = z < 0 ? 0 : (S.size[0] + (S.size[1] - S.size[0]) * hash01(i, b.index, 154)) * (0.4 + 0.6 * k) * (away ? S.cone.thin : 1) * (chip ? ANSWER_FX.chip.size : 1) * (own && hash01(i, b.index, 155) < b.age / (life + 1) ? 0 : 1), short = S.short
+        streak(turn, size, s, vx * short, vy * short, (vz - pull * flown) * short)
         at.compose(place.set(ox - 960 + nx + vx * t, 540 - oy + ny + vy * t, z), turn, size)
         sparks.setMatrixAt(n, at)
         sparks.setColorAt(n, tint.setRGB(BLOWN.cool[0] + (BLOWN.spark[0] - BLOWN.cool[0]) * k, BLOWN.cool[1] + (BLOWN.spark[1] - BLOWN.cool[1]) * k, BLOWN.cool[2] + (BLOWN.spark[2] - BLOWN.cool[2]) * k))

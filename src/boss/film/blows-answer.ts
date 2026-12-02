@@ -2,6 +2,7 @@ import { hash01 } from '../../core/random'
 import { BLOWS, type Blow } from '../../cursor/film/blows'
 import { barrelSparks } from './barrel'
 import { bossPlaceAt } from './act'
+import { answersBlow } from './answers'
 
 export const ANSWER = {
   own: 1000,
@@ -26,7 +27,7 @@ export function staggerOf(b: Blow, index: number, age: number): Stagger | null {
 export function staggerAt(frame: number): Stagger {
   const out: Stagger = { x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 }
   BLOWS.forEach((b, i) => {
-    const one = staggerOf(b, i, frame - b.frame)
+    const one = answersBlow(b.frame) ? null : staggerOf(b, i, frame - b.frame)
     if (!one) return
     out.x += one.x
     out.y += one.y
@@ -51,7 +52,7 @@ export function dentsAt(frame: number): Dent[] {
   const D = ANSWER.dent
   const out: Dent[] = []
   BLOWS.forEach((b, i) => {
-    if (frame < b.frame) return
+    if (frame < b.frame || answersBlow(b.frame) === 'guard') return
     const l = landed(b, i, frame)
     out.push({ ...l, r: mix(D.r, b.force), heat: D.keep + (1 - D.keep) * Math.exp(-l.age / D.cool) })
   })
@@ -83,7 +84,7 @@ export function blowSparks(frame: number): BlowSpark[] {
   BLOWS.forEach((b, i) => {
     const age = frame - b.frame
     if (age < 0 || age > A.sparks.life) return
-    out.push({ index: i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: b.kind, down: b.down ?? 0, flash: age < A.flash.frames ? mix(A.flash.px, b.force) * (b.kind === 'blast' ? 1 : A.flash.hand) : 0, count: b.kind !== 'blast' && age < A.sparks.late ? 0 : Math.round(mix(A.sparks.count, b.force) * crowdOf(i, frame)) })
+    out.push({ index: i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: b.kind, down: b.down ?? 0, flash: age < A.flash.frames ? mix(A.flash.px, b.force) * (b.kind === 'blast' ? 1 : A.flash.hand) : 0, count: (b.kind !== 'blast' && age < A.sparks.late) || answersBlow(b.frame) ? 0 : Math.round(mix(A.sparks.count, b.force) * crowdOf(i, frame)) })
   })
   barrelSparks().forEach((b, i) => {
     const age = frame - b.frame
