@@ -1,0 +1,2 @@
+// The strips: each comes out from under the cover's edge at the pace the arrow goes in, tail end first, a little after its neighbour (`stagger` seconds), then falls open on the tray's floor within `fall` seconds: `apart` px between neighbours, turned up to `fan` radians, `drift` px down the tray.
+export const SHREDS = { start: 0.05, stagger: 0.05, fall: 0.26, apart: 1.15, fan: 0.21, drift: 9, lift: 5, stand: 0.18, rise: 0.2, snap: 0.8, whole: 0.87, hop: 8 }

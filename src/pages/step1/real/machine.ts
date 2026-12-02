@@ -33,7 +33,7 @@ function clear(): THREE.MeshPhysicalMaterial {
 }
 let paneMade: THREE.MeshPhysicalMaterial | null = null
 function pane(): THREE.MeshPhysicalMaterial {
-  paneMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xc9d3d0), roughness: 0.5, metalness: 0, specularIntensity: 0.6, transparent: true, opacity: 0.5, depthWrite: false }))
+  paneMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xc9d3d0), roughness: 0.78, metalness: 0, specularIntensity: 0.4, transparent: true, opacity: 0.84, depthWrite: false }))
   return paneMade
 }
 let rimMade: THREE.MeshPhysicalMaterial | null = null
