@@ -20,7 +20,8 @@ import { placed, risen, stepLit, stepOver } from '../../table/real/lights/over'
 import { berth } from './director-arrow'
 import { CLOCK, filmOf, sceneOf } from './clock'
 import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
-import { fight, filmHand, LEAN, leanOf, LOOSE, looseOf, VAC, windOf } from './vacuum'
+import { fight, FILM_PORT, filmHand, LEAN, leanOf, LOOSE, looseNow, looseOf, VAC, vacNow, windOf } from './vacuum'
+import { filmFrameNow } from '../../boss/film/cues'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
 import { driftAt, keyed, leadAt, moveAt, nearAt, partWay, SAVE_NEAR } from './moves'
@@ -225,6 +226,11 @@ const BANK = [4.9, 4.35]
 const HOLDS = { inboxOn: 17.9, inboxBy: 19.1, scoopKick: 29.35 }
 const LEANERS = ['heading', 'subline', 'intro']
 const FIGHT_END = CLOCK.gone - PLUNGE.sink - PLUNGE.reach - 0.09
+// The film's shorter fight (change note 012, item 20): the second the arrow is in the cup, the way in, and the second the fight ends, each the film's own when a film frame is drawn.
+const short = (): boolean => filmFrameNow() !== null
+const goneNow = (): number => (short() ? FILM_PORT.gone : CLOCK.gone)
+const reachNow = (): number => (short() ? FILM_PORT.reach : PLUNGE.reach)
+const fightEnd = (): number => (short() ? FILM_PORT.gone - PLUNGE.sink - FILM_PORT.reach - 0.09 : FIGHT_END)
 // The latch of the half shells: the share of the close that is the slow swing and how far shut it brings them, then the snap into the seam. On the latch the ball is squeezed across the seam by `squeeze` for at most `over` seconds, and the port's ring answers a second time. From `turn` of the close on the arrow turns to the pose it is caught in, so the catch does not turn it in one frame.
 const LATCH = { swing: 0.7, to: 0.5, squeeze: 0.85, way: 1.5707963267948966, over: 0.5, turn: 0.5 }
 // The drop into the feed tube: the view follows the ball as a damped spring whose stiffness grows from `slow` to `firm` (1 / s) over `ramp` seconds after `hold`, so the ball runs down the screen and the view catches it up. After `over` seconds the page's plain rule follows again.
@@ -617,7 +623,8 @@ export function makePage(): PageLogic {
     const ld = mv || dr ? null : leadAt(FILM, i, time, filmOf)
     const gone = (p: readonly number[], d: readonly number[], k: number): [number, number, number] => [p[0]! + px(d[0]!) * (dr?.across ?? k), p[1]! - px(d[1]!) * k, p[2]! + px(d[2]!) * k]
     const now = pushed(mv && far ? lens(FILM[i]![1], { ...own, eye: partWay(near[0]!, far[0]!, mv.k), target: partWay(near[1]!, far[1]!, mv.k) })! : dr ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, dr.drift.eye, dr.k), target: gone(own.target, dr.drift.at, dr.k) })! : ld ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, ld.lead.eye, ld.k), target: gone(own.target, ld.lead.at, ld.k) })! : own, FILM[i]![1], (time - FILM[i]![0]) / Math.max(1e-6, FILM[Math.min(i + 1, FILM.length - 1)]![0] - FILM[i]![0]))
-    const u = i > 0 && FILM[i]![2] > 0 ? (time - FILM[i]![0]) / FILM[i]![2] : 1
+    const blend = FILM[i]![1] === 'port' && short() ? FILM_PORT.push : FILM[i]![2]
+    const u = i > 0 && blend > 0 ? (time - FILM[i]![0]) / blend : 1
     if (u >= 1) return now
     const before = named(FILM[i - 1]![1])!
     const omit = now.omit ?? before.omit
@@ -1342,7 +1349,7 @@ export function makePage(): PageLogic {
           io.emit('vacuum-on', port.x, port.y, false)
         }
         if (s.phase === 'pull' && s.vac) {
-          const f = fight(s.vac, io.pointer, port, dt, s.mode === 'film' ? (VAC.end * (io.time - s.seen)) / (FIGHT_END - s.seen) : -1)
+          const f = fight(s.vac, io.pointer, port, dt, s.mode === 'film' ? (vacNow().end * (io.time - s.seen)) / (fightEnd() - s.seen) : -1)
           s.vac = f.state
           const turn = ROLL.rest + Math.atan2(f.y - port.y, f.x - port.x)
           const p = io.cursor.pose()
@@ -1353,7 +1360,7 @@ export function makePage(): PageLogic {
           if (f.began && f.kind === 1) io.cursor.wobble(VAC.dig[0]!, VAC.dig[1]!, VAC.dig[2]!)
           if (f.began && f.kind === 5) io.cursor.wobble(VAC.rim[0]!, VAC.rim[1]!, VAC.rim[2]!)
           if (f.began && f.kind === 2) {
-            io.cursor.wobble(VAC.slip[0]! + VAC.slipMore * VAC.kinds.slice(0, f.part).filter((k) => k === 2).length, VAC.slip[1]!, VAC.slip[2]!)
+            io.cursor.wobble(VAC.slip[0]! + VAC.slipMore * vacNow().kinds.slice(0, f.part).filter((k) => k === 2).length, VAC.slip[1]!, VAC.slip[2]!)
             io.cursor.react('startle')
             io.emit('vacuum-slip', f.x, f.y, false)
           }
@@ -1367,21 +1374,21 @@ export function makePage(): PageLogic {
           }
         } else if (s.phase === 'pull') {
           s.pull += dt
-          const due = s.mode === 'live' ? s.pull > 0.3 - PLUNGE.sink : io.time >= CLOCK.gone - PLUNGE.sink
+          const due = s.mode === 'live' ? s.pull > 0.3 - PLUNGE.sink : io.time >= goneNow() - PLUNGE.sink
           if (s.sink[0]! < 0 && ((d < 14 && due) || s.pull > 1.1 - PLUNGE.sink)) {
             const p = io.cursor.pose()
             const turn = p.lean + p.spin
             s.sink = [0, p.x, p.y, p.z, p.squash, turn]
           }
           if (s.sink[0]! < 0) {
-            const f = Math.min(1, s.pull / PLUNGE.reach)
+            const f = Math.min(1, s.pull / reachNow())
             const u = PLUNGE.lead * f + (1 - PLUNGE.lead) * Math.pow(f, PLUNGE.grow)
             io.cursor.drive(s.sink[1]! + (port.x - s.sink[1]!) * u, s.sink[2]! + (port.y - s.sink[2]!) * u, 30)
             io.cursor.press(LOADER.go[0]! + (PLUNGE.long - LOADER.go[0]!) * u, dt)
           } else {
             s.sink[0] = s.sink[0]! + dt
-            const film = s.mode === 'film' && s.pull <= 1.1 - PLUNGE.sink
-            const k = smooth(Math.max(0, Math.min(1, film ? 1 - (CLOCK.gone - io.time) / PLUNGE.sink : s.sink[0]! / PLUNGE.sink)))
+            const film = s.mode === 'film' && (short() || s.pull <= 1.1 - PLUNGE.sink)
+            const k = smooth(Math.max(0, Math.min(1, film ? 1 - (goneNow() - io.time) / PLUNGE.sink : s.sink[0]! / PLUNGE.sink)))
             const p = io.cursor.pose()
             const to = LOADER.shut[0]! - 6.283185307179586 * Math.round((LOADER.shut[0]! - s.sink[5]!) / 6.283185307179586)
             const turn = s.sink[5]! + (to - s.sink[5]!) * k
@@ -1624,7 +1631,7 @@ export function makePage(): PageLogic {
         }
       }
       drawLayout(out, layout, { states, runtime: { score: scoreText() }, over })
-      if (s.seen >= 0 && s.time - s.seen < LOOSE.at[LOOSE.at.length - 1]! + LOOSE.flight) {
+      if (s.seen >= 0 && s.time - s.seen < looseNow().at[LOOSE.at.length - 1]! + looseNow().flight) {
         const from = boxOf(layout, 'intro')
         torn.forEach((w, i) => {
           const at = looseOf(i, s.time - s.seen, from, port)
@@ -1709,7 +1716,7 @@ export function makePage(): PageLogic {
       const flipLeft = (!routed && held('L', time)) || s.t < up[0]!
       const flipRight = (!routed && held('R', time)) || s.t < up[1]!
       if (time < T.streetBy) {
-        const at = filmHand(film, HANDOFF, port, TURN_HALF, T.arrive, FIGHT_END)
+        const at = filmHand(film, HANDOFF, port, TURN_HALF, T.arrive, fightEnd())
         return { x: at.x, y: at.y, down: false, flipLeft, flipRight }
       }
       const u = smooth(Math.min(1, Math.max(0, (time - (T.press - 1.2)) / 0.9)))
