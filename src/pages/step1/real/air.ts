@@ -39,8 +39,10 @@ const SCRATCH_0 = AIR.streaks * STREAK_V + AIR.dust * DUST_V
 const SOFT_V = SCRATCH_0 + AIR.scratches * STREAK_V
 // At each blow that takes the arrow's tail deeper the cutters throw `each` white chips of it, up and out to the sides, gone after `life` seconds.
 const BLOWN = { each: 5, life: 0.1, far: [16, 48] as [number, number], west: 0.4, high: 9, size: [3.2, 4.6] as [number, number], big: [5.2, 7.4] as [number, number], half: 4 }
-// A TRIAL: what the cutters throw off the arrow's stem at each tooth of a strain: `curls` shavings of its face, each a ribbon `wide` px wide wound `turns` times at `round` px and narrowing by `taper` to its end, drawn in `parts` pieces, off-white outside and `under` inside. They are flung `far` px along the cutters and a little north, `high` px up, and fall back between the discs within `life` seconds, turning `spin` radians a second about themselves and tumbling `tumble`. `lit` is where the eye is taken to stand for the two sides.
-const TOOTH = { teeth: 4, curls: 5, parts: 12, life: [7 / 60, 8 / 60] as [number, number], far: [5, 17] as [number, number], north: [0.15, 0.65] as [number, number], high: [10, 17] as [number, number], sink: 6, round: [1.4, 3.4] as [number, number], turns: [1, 1.7] as [number, number], wide: 1.7, taper: 0.5, narrow: 0.4, pitch: 1.25, spin: 9, tumble: 3, under: [0.6, 0.6, 0.62] as [number, number, number], lit: [0, -0.55, 0.83] as [number, number, number] }
+// A TRIAL: what the cutters throw off the arrow at each tooth of a strain: `curls` shavings of its face, each a strip `wide` px wide and `long` px long bent through `turns` of a round, drawn in `parts` pieces, off-white on the side the light has and `under` on the other. They leave from the two ends of the line where the discs meet its body (v[29] west, v[30] east, `off` px outside it), to both sides, `far` px along the cutters and no nearer than `clear` px to the mouth's end, a little north, `high` px up; from `eaten` of their `life` the cutters draw them in end first. They turn `spin` radians a second about themselves and tumble `tumble`. `lit` is where the eye is taken to stand for the two sides.
+const TOOTH = { teeth: 4, curls: 4, parts: 10, life: [12 / 60, 14 / 60] as [number, number], late: 2 / 60, off: 3, apart: 4, clear: 4, least: 3, far: [9, 20] as [number, number], north: [0.1, 0.35] as [number, number], fan: 0.45, high: [21, 31] as [number, number], sink: 4, long: [12, 17] as [number, number], turns: [0.16, 0.3] as [number, number], wide: 3.3, taper: 0.15, pitch: 0.1, spin: 4, swing: 0.5, tumble: 1.2, grown: 0.1, eaten: 0.7, under: [0.6, 0.6, 0.62] as [number, number, number], lit: [0, -0.55, 0.83] as [number, number, number] }
+// A TRIAL: in the film the chips of the arrow leave to the two sides of it, `from` px from the mouth's middle, `far` px along the cutters in a fan of `fan` radians and `high` px up, so that none is before the arrow and none over the page; a chip of a blow shows once it is `clear` px from the middle.
+const ASIDE = { from: [16, 22] as [number, number], far: [4, 18] as [number, number], fan: 0.6, high: 12, clear: 15 }
 const TOOTH_Q = TOOTH.teeth * TOOTH.curls * TOOTH.parts
 const HARD_Q = (AIR.bits + AIR.chips + BLOWN.each * 2) * 2 + TOOTH_Q
 
@@ -256,11 +258,12 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
     const life = lerp(AIR.chipLife[0], AIR.chipLife[1], h(2))
     const age = fed < 0 ? -1 : (fed - born) / life
     const on = age > 0 && age < 1
-    const angle = 0.35 + 2.44 * h(3)
-    const far = lerp(AIR.chipFar[0], AIR.chipFar[1], h(4)) * Math.sin(Math.PI * clamp01(age)) ** 0.7
-    const x = (h(5) - 0.5) * 2 * AIR.half + far * Math.cos(angle)
+    const side = h(3) < 0.5 ? -1 : 1
+    const angle = CINE.on ? (side < 0 ? Math.PI : 0) + ASIDE.fan * (h(9) - 0.5) : 0.35 + 2.44 * h(3)
+    const far = (CINE.on ? lerp(ASIDE.far[0], ASIDE.far[1], h(4)) : lerp(AIR.chipFar[0], AIR.chipFar[1], h(4))) * Math.sin(Math.PI * clamp01(age)) ** 0.7
+    const x = (CINE.on ? side * lerp(ASIDE.from[0], ASIDE.from[1], h(5)) : (h(5) - 0.5) * 2 * AIR.half) + far * Math.cos(angle)
     const y = far * Math.sin(angle)
-    const z = M.roller.z + M.roller.r + 3 + AIR.chipHigh * Math.sin(Math.PI * clamp01(age))
+    const z = M.roller.z + M.roller.r + 3 + (CINE.on ? ASIDE.high : AIR.chipHigh) * Math.sin(Math.PI * clamp01(age))
     const size = lerp(AIR.chipSize[0], AIR.chipSize[1], h(6))
     const rot = h(7) * 6.28 + 14 * age
     const lean = 0.4 + 0.6 * Math.abs(Math.cos(h(8) * 6.28 + 16 * age))
@@ -284,8 +287,9 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
     const size = big ? lerp(BLOWN.big[0], BLOWN.big[1], h(6)) : lerp(BLOWN.size[0], BLOWN.size[1], h(6))
     const rot = h(7) * 6.28 + 16 * age
     const lean = (big ? 0.7 + 0.3 * h(2) : 0.3 + 0.7 * h(2)) * (0.6 + 0.4 * Math.abs(Math.cos(h(8) * 6.28 + 18 * age)))
-    quad(q, x + 0.45, y - 0.45, z - 0.2, size + 0.8, rot, lean, AIR.shade, on)
-    quad(q + 1, x, y, z, size, rot, lean, AIR.paper, on)
+    const seen = on && (!CINE.on || Math.abs(x) > ASIDE.clear)
+    quad(q, x + 0.45, y - 0.45, z - 0.2, size + 0.8, rot, lean, AIR.shade, seen)
+    quad(q + 1, x, y, z, size, rot, lean, AIR.paper, seen)
   }
   const corner = (p: number, x: number, y: number, z: number, colour: readonly [number, number, number]): void => {
     b[p] = x
@@ -296,20 +300,24 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
     d[p + 2] = colour[2]
   }
   const top = M.roller.z + M.roller.r + 1.5
+  const west = v[29] ?? 0
+  const east = v[30] ?? 0
   for (let n = 0; n < TOOTH.teeth; n++) {
     const since = v[25 + n] ?? -1
     for (let piece = 0; piece < TOOTH.curls; piece++) {
       const h = (k: number): number => hash01(piece + 7 * (n + 2), k + 140, seed)
-      const t = since < 0 ? -1 : (since + 1 / 60) / lerp(TOOTH.life[0], TOOTH.life[1], h(9))
-      const on = t > 0 && t < 1
+      const second = piece >> 1
+      const t = since < 0 ? -1 : (since + 1 / 60 - second * TOOTH.late) / lerp(TOOTH.life[0], TOOTH.life[1], h(9))
+      const on = t > 0 && t < 1 && east > west
       const side = (piece % 2 ? -1 : 1) * (n % 2 ? -1 : 1)
-      const north = lerp(TOOTH.north[0], TOOTH.north[1], h(3))
-      const heading = side > 0 ? north : Math.PI - north
-      const far = lerp(TOOTH.far[0], TOOTH.far[1], h(4)) * (1 - (1 - clamp01(t)) ** 2)
-      const ox = far * Math.cos(heading)
-      const oy = far * Math.sin(heading)
+      const edge = (side > 0 ? east : west) + side * (TOOTH.off + second * TOOTH.apart)
+      const room = Math.max(TOOTH.least, M.half - TOOTH.clear - Math.abs(edge))
+      const north = lerp(TOOTH.north[0], TOOTH.north[1], h(3)) + second * TOOTH.fan
+      const far = Math.min(room, lerp(TOOTH.far[0], TOOTH.far[1], h(4))) * (1 - (1 - clamp01(t)) ** 2)
+      const ox = edge + side * far * Math.cos(north)
+      const oy = far * Math.sin(north)
       const oz = top + lerp(TOOTH.high[0], TOOTH.high[1], h(5)) * 4 * t * (1 - t) - TOOTH.sink * t * t
-      const turn = h(7) * 6.28 + TOOTH.tumble * t * side
+      const turn = (h(7) - 0.5) * 2 * TOOTH.swing + TOOTH.tumble * t * side
       const tip = (h(8) - 0.5) * 1.2
       const ax = Math.cos(turn) * Math.cos(tip)
       const ay = Math.sin(turn) * Math.cos(tip)
@@ -320,17 +328,20 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
       const n2x = -az * n1y
       const n2y = az * n1x
       const n2z = ax * n1y - ay * n1x
-      const round = lerp(TOOTH.round[0], TOOTH.round[1], h(6))
       const turns = lerp(TOOTH.turns[0], TOOTH.turns[1], h(10))
-      const at = (k: number): [number, number, number, number, number, number, number] => {
-        const u = k / TOOTH.parts
+      const length = lerp(TOOTH.long[0], TOOTH.long[1], h(6))
+      const round = length / (6.2832 * turns)
+      const whole = clamp01(t / TOOTH.grown) * (1 - clamp01((t - TOOTH.eaten) / (1 - TOOTH.eaten)) ** 2)
+      const spoke = (u: number): [number, number, number] => {
         const angle = TOOTH.spin * t * side + 6.2832 * turns * u
-        const r = round * (1 - TOOTH.narrow * u)
-        const rx = Math.cos(angle) * n1x + Math.sin(angle) * n2x
-        const ry = Math.cos(angle) * n1y + Math.sin(angle) * n2y
-        const rz = Math.sin(angle) * n2z
-        const along = TOOTH.pitch * round * turns * (u - 0.5)
-        return [ox + ax * along + rx * r, oy + ay * along + ry * r, oz + az * along + rz * r, TOOTH.wide * (1 - TOOTH.taper * u) * 0.5, rx, ry, rz]
+        return [Math.cos(angle) * n1x + Math.sin(angle) * n2x, Math.cos(angle) * n1y + Math.sin(angle) * n2y, Math.sin(angle) * n2z]
+      }
+      const mid = spoke(0.5)
+      const at = (k: number): [number, number, number, number, number, number, number] => {
+        const u = 0.5 + (k / TOOTH.parts - 0.5) * whole
+        const [rx, ry, rz] = spoke(u)
+        const along = TOOTH.pitch * length * (u - 0.5)
+        return [ox + ax * along + (rx - mid[0]) * round, oy + ay * along + (ry - mid[1]) * round, oz + az * along + (rz - mid[2]) * round, TOOTH.wide * (1 - TOOTH.taper * Math.abs(u - 0.5) * 2) * 0.5, rx, ry, rz]
       }
       for (let k = 0; k < TOOTH.parts; k++) {
         const q = (AIR.bits + AIR.chips + BLOWN.each * 2) * 2 + (n * TOOTH.curls + piece) * TOOTH.parts + k
@@ -342,7 +353,7 @@ export function poseAir(o: THREE.Object3D, s: Shape): void {
         const from = at(k)
         const to = at(k + 1)
         const seen = (from[4] + to[4]) * 0.5 * TOOTH.lit[0] + (from[5] + to[5]) * 0.5 * TOOTH.lit[1] + (from[6] + to[6]) * 0.5 * TOOTH.lit[2]
-        const tone = 0.88 + 0.12 * clamp01(seen)
+        const tone = 0.9 + 0.1 * clamp01(seen)
         const colour: readonly [number, number, number] = seen > 0 ? [AIR.paper[0] * tone, AIR.paper[1] * tone, AIR.paper[2] * tone] : TOOTH.under
         corner(p, from[0] - ax * from[3], from[1] - ay * from[3], from[2] - az * from[3], colour)
         corner(p + 3, from[0] + ax * from[3], from[1] + ay * from[3], from[2] + az * from[3], colour)

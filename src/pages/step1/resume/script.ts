@@ -121,7 +121,7 @@ export function planResume(w: Writer): { drop: number; bite: number; lost: numbe
   // step1.resume: a wind-up, a strut to Browse files, the press, a start at the folder, the pick of the file, a proud strut back to the sheet, a start at the wind, a run after the sheet
   const { SLOT, PILE } = FILM
   const SHRED = FILM_SHRED
-  const lostFor = RESUME_TIMES.lostFilm
+  const lostFor = RESUME_TIMES.lostFilm + (CINE.on && DRAG_LONG.on ? DRAG_LONG.frames / 60 : 0)
   const land = landing()
   const chip = browseBox()
   const browse = { x: chip.x + chip.w / 2 + RESUME.on.x, y: chip.y + chip.h / 2 + RESUME.on.y }
@@ -201,6 +201,8 @@ const glide = (t: number): number => {
 }
 
 export const CINE = { on: false }
+// A TRIAL of a longer drag, inside CINE only and off until the Builder's word: the cutters have the arrow `frames` frames longer, three blows for two, and every frame after it is that much later. While it lasts the lens nears the mouth by `near` of its distance in one eased move and its aim goes `sink` px south and `east` px east.
+export const DRAG_LONG = { on: false, frames: 72, near: 0.16, sink: 50, east: 36, first: 24, low: 5, count: { on: false, tilt: [48, 52] as [number, number], far: 0.1, low: 42, near: 0.04, sink: 92 } }
 // A TRIAL, off until the Builder's word: the lens of the fight. Through the wind, from frame `wind`, it comes down in one eased move to a near view of the mouth from the south, its aim trailing the arrow north by `trail` and its eye standing back by `widen` on the way; it creeps for `creep` frames from the bite and eases back to a held view by frame `high`, changes its framing on each haul of the machine within `whip` frames and drifts in between, is knocked back at the loss within `knock` frames, glides after the arrow to the frame `fled` and on to the brink of the mouth by `back`, is knocked down with the first blow within `knock` frames and stands on the machine while the arrow is dragged, then holds the mouth and the tray through the cutters and goes home as the film's own does.
 // Each framing: tilt off straight down, degrees; the eye's turn east of south, degrees; its distance; where it looks, from the mouth, east and north, and how high; the angle of view; the roll; and 1 where up in the picture is up from the page, not page north. While the arrow is dragged the lens stands on the machine and nears it by no more than 1 less `still`.
 const MOUTH = { x: FILM_SLOT.cx - 960, y: 540 - FILM_SLOT.cy }
@@ -230,8 +232,12 @@ const rawOf = (v: number[], push = 1): Raw => {
 }
 const rawPose = (p: CameraPose): Raw => ({ eye: [...p.eye], target: [...p.target], up: [...(p.up ?? [0, 1, 0])], fov: p.fov })
 const second = (frame: number): number => (frame - 1140) / 60
-function cineCamera(time: number): CameraPose {
+function cineCamera(at: number): CameraPose {
   const c = CINE_AT
+  const more = DRAG_LONG.on ? DRAG_LONG.frames / 60 : 0
+  const from = second(c.back + c.knock)
+  const span = second(c.into) - from
+  const time = at <= from ? at : at >= from + span + more ? at - more : from + ((at - from) * span) / (span + more)
   if (time <= second(c.wind) || time >= second(c.tray)) return ownCamera(time)
   const own = rawOf(VIEWS.pre!)
   const first = rawOf(VIEWS.first!)
@@ -261,8 +267,11 @@ function cineCamera(time: number): CameraPose {
   keys.push({ at: c.loss + 1 + c.knock, raw: rawOf(VIEWS.land!), ease: 2 })
   keys.push({ at: c.fled, raw: rawOf(VIEWS.fled!), ease: 0 })
   keys.push({ at: c.back, raw: rawOf(VIEWS.brink!), ease: 0 })
-  keys.push({ at: c.back + c.knock, raw: rawOf(VIEWS.drag!), ease: 2 })
-  keys.push({ at: c.into, raw: rawOf(VIEWS.drag!, c.still), ease: 1 })
+  const tally = DRAG_LONG.count
+  const opened = tally.on ? VIEWS.drag!.map((n, j) => (j === 0 ? tally.tilt[0] : j === 2 ? n * (1 + tally.far) : j === 3 ? n + DRAG_LONG.first : j === 4 ? n - tally.low : n)) : VIEWS.drag!.map((n, j) => (j === 3 ? n + DRAG_LONG.first : j === 4 ? n - DRAG_LONG.low : n))
+  keys.push({ at: c.back + c.knock, raw: rawOf(DRAG_LONG.on ? opened : VIEWS.drag!), ease: 2 })
+  const sunk = tally.on ? VIEWS.drag!.map((n, j) => (j === 0 ? tally.tilt[1] : j === 2 ? n * (1 - tally.near) : j === 4 ? n - tally.sink : j === 3 ? n + DRAG_LONG.east : n)) : VIEWS.drag!.map((n, j) => (j === 2 ? n * (1 - DRAG_LONG.near) : j === 4 ? n - DRAG_LONG.sink : j === 3 ? n + DRAG_LONG.east : n))
+  keys.push(DRAG_LONG.on ? { at: c.into, raw: rawOf(sunk), ease: 3 } : { at: c.into, raw: rawOf(VIEWS.drag!, c.still), ease: 1 })
   keys.push({ at: c.tray, raw: rawPose(ownCamera(second(c.tray))), ease: c.down })
   let i = 1
   while (i < keys.length - 1 && time > second(keys[i]!.at)) i++
