@@ -1,7 +1,7 @@
 import { BLOCKS, hides, mixRig, rigShot, spotsAt, type Rig, type Shot } from '../finish/camera'
 import { CAMERA } from '../tune'
 import { CUE, SAID, SCENE } from './cues'
-import { arrowAt, fightAt } from './path'
+import { arrowAt, fightAt, bossIn, fightBlows, fightIn } from './path'
 
 type V3 = [number, number, number]
 export type Subject = 'arrow' | 'boss' | 'mid' | 'arena'
@@ -89,6 +89,111 @@ export const ROWS: readonly Row[] = [
   row('leap-south', CUE.DOWN + 12, CUE.ARMS, { on: 'arrow', at: [620, 600], lift: 100, az: -78, el: 12, tall: 520, fov: 60, drop: 0 })
 ]
 
+interface Score { CUES: readonly { at: string; shot: string; hit?: true }[]; frameAt: (at: string) => number; fightFrames: () => number; fightClock: (file: number) => number; scoreStamp: () => number }
+const SCORED: Score | null = Object.values(import.meta.glob<Score>('../fight/score.ts', { eager: true }))[0] ?? null
+const LEAD = 6
+const lens = (on: Subject, az: number, el: number, tall: number, fov: number, more: Partial<Lens> = {}): Lens => ({ on, az, el, tall, fov, drop: 0, ...more })
+const closer = (l: Lens, by: number, more: Partial<Lens> = {}): [Lens, Lens] => [l, { ...l, tall: l.tall * by, ...more }]
+const WHOLE: Lens = lens('mid', -90, 20, 420, 46, { span: 0.6 })
+export const FIGHT_LENS: Readonly<Record<string, readonly [Lens] | readonly [Lens, Lens]>> = {
+  A1: [lens('arrow', -105, 24, 300, 50)],
+  A2: [lens('arrow', -125, 12, 480, 46)],
+  A3: [lens('mid', -135, 10, 235, 46, { span: 0.5, lift: 55 })],
+  A4: [lens('arrow', -105, 6, 380, 46)],
+  A5: [lens('mid', -115, 30, 340, 40)],
+  A6: [lens('arrow', -80, 12, 400, 50, { at: [770, 505], lift: 90 })],
+  A7: [lens('arrow', -138, 4, 150, 40)],
+  B1: [lens('mid', -90, 3, 520, 46)],
+  B2: [lens('arrow', -120, 18, 300, 40)],
+  B3: [lens('mid', -90, 86, 520, 40)],
+  B4: [lens('arrow', -105, 4, 220, 40)],
+  B5: [lens('arrow', -95, 32, 260, 40)],
+  B6: [lens('arrow', -115, -8, 320, 55)],
+  B7: [lens('mid', -90, 14, 620, 46)],
+  B8: [lens('arrow', -138, 3, 180, 60)],
+  B9: closer(lens('boss', -55, 20, 420, 40, { lift: 120 }), 0.85),
+  C1: [lens('mid', -90, 68, 760, 35)],
+  C2: [lens('arrow', -138, 4, 320, 60)],
+  C3: [lens('arrow', -60, 12, 520, 46)],
+  C4: [lens('arrow', -100, -15, 380, 50, { at: [693, 456], lift: 130 })],
+  C5: [lens('boss', -150, 14, 420, 46, { lift: 120 })],
+  C6: [lens('arrow', -115, 6, 340, 46)],
+  C7: [lens('arrow', -42, 8, 420, 50)],
+  C8: [lens('arrow', -75, 20, 200, 40)],
+  D1: closer(lens('boss', -100, -10, 440, 38, { lift: 150 }), 1, { lift: 190 }),
+  D2: [lens('arrow', -70, 30, 300, 46)],
+  D3: closer(lens('arrow', -42, 4, 110, 46), 3),
+  D4: [lens('boss', -110, 28, 400, 55, { lift: 100 })],
+  D5: [lens('arrow', -60, 10, 240, 46)],
+  D6: [lens('mid', -90, 10, 520, 46)],
+  D7: [lens('mid', -45, 35, 420, 46)],
+  D8: [lens('arrow', -42, -4, 200, 60)],
+  D9: [lens('mid', -110, 8, 260, 46)],
+  E1: [lens('boss', -105, -14, 420, 55, { lift: 130 })],
+  E2: closer(lens('arrow', -110, 20, 520, 46), 0.85),
+  E3: [lens('arrow', -60, 2, 160, 60)],
+  E4: [lens('boss', -90, 70, 520, 40)],
+  E5: [lens('arrow', -90, 4, 720, 46, { lift: 320 })],
+  E6: [lens('arrow', -55, -18, 460, 60, { lift: 100 })],
+  E7: [lens('arrow', -42, 20, 420, 55)],
+  F1: [lens('boss', -40, -8, 520, 60, { lift: 150 })],
+  F2: [lens('arrow', -90, 3, 420, 46)],
+  F3: [lens('arrow', -110, 35, 360, 46)],
+  F4: [lens('arrow', -50, -10, 300, 55, { lift: 40 })],
+  F5: [lens('arrow', -75, 10, 350, 40)],
+  F6: [lens('arrow', -75, 10, 560, 40, { lift: 230 })],
+  F7: [lens('boss', -45, -15, 540, 60, { lift: 190 })],
+  F8: [lens('boss', -78, 3, 380, 55, { lift: 100 })],
+  G1: [lens('arrow', -138, 24, 340, 50)],
+  G2: [lens('arrow', -100, 6, 240, 46)],
+  G3: closer(lens('arrow', -165, 14, 260, 50, { lift: 40 }), 0.85),
+  G4: [lens('mid', -90, 24, 700, 40)],
+  G5: [lens('boss', -130, 16, 340, 40, { lift: 100 })],
+  G6: [lens('arrow', -75, 6, 380, 46)],
+  G7: [lens('arrow', -138, -6, 220, 50)],
+  G8: [lens('mid', -100, 45, 700, 40)],
+  H1: [lens('arrow', -50, 1, 120, 46)],
+  H2: [lens('arrow', -140, 10, 420, 50)],
+  H4: [lens('arrow', -75, 4, 560, 50, { at: [430, 600], lift: 110 })],
+  H3: closer(lens('mid', -55, 8, 440, 46, { span: 0.3, lift: 60 }), 0.85)
+}
+const FIGHT_CUTS: Score['CUES'] = [{ at: '70.3a', shot: 'H4' }]
+function heldAt(l: Lens, own: number): Lens | null {
+  const p = fightIn(own)
+  const q = bossIn(own)
+  if (l.at) return { ...l, ease: [0, 1] }
+  if (!p || !q) return null
+  const at: readonly [number, number] = l.on === 'arrow' ? [p[0], p[1]] : l.on === 'boss' ? q : l.on === 'mid' ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : [960, 570]
+  const high = l.on === 'arrow' ? p[2] : l.on === 'mid' ? p[2] / 2 : 0
+  return { ...l, at, lift: (l.lift ?? 0) + high, ease: [0, 1] }
+}
+let laid: { stamp: number; rows: Row[] } | null = null
+export function fightRows(): readonly Row[] {
+  if (!SCORED) return []
+  const stamp = SCORED.scoreStamp()
+  if (laid?.stamp === stamp) return laid.rows
+  const score = SCORED
+  const first = [...score.CUES, ...FIGHT_CUTS].sort((x, y) => score.frameAt(x.at) - score.frameAt(y.at)).filter((c, i, all) => c.shot !== all[i - 1]?.shot)
+  const base = SCORED.frameAt(first[0]!.at)
+  const from = first.map((c) => Math.max(base, SCORED.frameAt(c.at) - (c.hit ? LEAD : 0)))
+  const blows = [...SCORED.CUES.filter((c) => c.hit).map((c) => SCORED.frameAt(c.at)), ...fightBlows()]
+  const rows = first.map((c, i) => {
+    const [a, b] = FIGHT_LENS[c.shot] ?? [WHOLE]
+    const until = from[i + 1] ?? base + SCORED.fightFrames()
+    const blow = blows.filter((f) => f >= from[i]! && f < until).sort((x, y) => x - y)[0]
+    const held = blow === undefined ? null : heldAt(a, blow)
+    return held ? row(`fight-${c.shot}`, from[i]!, until, held, b ?? a) : row(`fight-${c.shot}`, from[i]!, until, a, b)
+  })
+  laid = { stamp, rows }
+  return rows
+}
+export const fightLong = (): boolean => !!SCORED && SCORED.fightClock(CUE.ARMS - 1) !== CUE.ARMS - 1
+const ownOf = (frame: number): number | null => (frame >= CUE.ROUND2 && frame < CUE.ARMS && fightLong() ? SCORED!.fightClock(frame) : null)
+export function fightRowIn(own: number): Row | null {
+  const rows = fightRows()
+  return !rows.length || own < rows[0]!.from ? null : rows.find((r) => own < r.until) ?? rows[rows.length - 1]!
+}
+
 const bearing = (from: V3, to: V3): number => Math.atan2(to[1] - from[1], to[0] - from[0]) / RAD
 // The eye stays on the south half of the arena, so that the two fighters keep their sides of the picture.
 export const south = (az: number): number => {
@@ -118,28 +223,39 @@ function leant(s: Shot, roll: number): Shot {
 }
 
 // In round two the subject 'arrow' is the fighting figure and not the pointer: its middle in the room's units, with its height above the floor.
-const fighter = (at: number): V3 | null => {
-  const p = fightAt(at)
-  return p ? [p[0] - 960, 540 - p[1], p[2]] : null
-}
+const inRoom = (p: [number, number, number] | null): V3 | null => (p ? [p[0] - 960, 540 - p[1], p[2]] : null)
+const fighter = (at: number): V3 | null => inRoom(fightAt(at))
 
 const smooth = (x: number): number => x * x * (3 - 2 * x)
 const eased = (e: readonly [number, number] | undefined, t: number): number => (e ? (smooth(e[0] + (e[1] - e[0]) * t) - smooth(e[0])) / (smooth(e[1]) - smooth(e[0])) : t)
 
-export const sceneRow = (frame: number): Row | null => (SHOTS_ON ? ROWS.find((r) => frame >= r.from && frame < r.until) ?? null : null)
+export function sceneRow(frame: number): Row | null {
+  if (!SHOTS_ON) return null
+  const own = ownOf(frame)
+  return own === null ? ROWS.find((r) => frame >= r.from && frame < r.until) ?? null : fightRowIn(Math.floor(own + 1e-6))
+}
+
+function shotIn(r: Row, a0: Lens, t: number, arrow: V3, boss: V3): Shot {
+  const a = rigOf(a0, arrow, boss)
+  const drop = a0.drop ?? UNDER_BAR
+  if (!r.b) return leant(rigShot(a, [0, a.tall * drop]), a0.roll ?? 0)
+  const k = eased(a0.ease, Math.min(1, Math.max(0, (t - r.from) / (r.until - r.from))))
+  const m = mixRig(a, rigOf(r.b, arrow, boss), k)
+  const open = a0.open === undefined && r.b.open === undefined ? {} : { open: (a0.open ?? 1) + ((r.b.open ?? 1) - (a0.open ?? 1)) * k }
+  return leant(rigShot({ ...m, sharp: a.sharp, ...open }, [0, m.tall * drop]), (a0.roll ?? 0) + ((r.b.roll ?? 0) - (a0.roll ?? 0)) * k)
+}
 
 // `frame`: the film frame being drawn, whole, so that every step of one shutter is in the same row. `at`: the step's own place in the film, by which the lens moves inside the row.
 export function sceneShot(frame: number, at: number, pointer: V3, boss: V3): Shot | null {
   const r = sceneRow(frame)
   if (!r || !r.a) return null
-  const arrow = fighter(at) ?? pointer
-  const a = rigOf(r.a, arrow, boss)
-  const drop = r.a.drop ?? UNDER_BAR
-  if (!r.b) return leant(rigShot(a, [0, a.tall * drop]), r.a.roll ?? 0)
-  const k = eased(r.a.ease, Math.min(1, Math.max(0, (at - r.from) / (r.until - r.from))))
-  const m = mixRig(a, rigOf(r.b, arrow, boss), k)
-  const open = r.a.open === undefined && r.b.open === undefined ? {} : { open: (r.a.open ?? 1) + ((r.b.open ?? 1) - (r.a.open ?? 1)) * k }
-  return leant(rigShot({ ...m, sharp: a.sharp, ...open }, [0, m.tall * drop]), (r.a.roll ?? 0) + ((r.b.roll ?? 0) - (r.a.roll ?? 0)) * k)
+  return shotIn(r, r.a, ownOf(at) ?? at, fighter(at) ?? pointer, boss)
+}
+
+export function fightShotIn(own: number, boss: V3): Shot | null {
+  const r = fightRowIn(Math.floor(own))
+  const p = inRoom(fightIn(own))
+  return r?.a && p ? shotIn(r, r.a, own, p, boss) : null
 }
 
 const BOSS_BODY: readonly [number, number] = [70, 130]
@@ -148,14 +264,15 @@ export function sceneFades(frame: number, at: number, pointer: V3, boss: V3): Re
   const r = sceneRow(frame)
   if (!r || !r.a) return null
   const arrow = fighter(at) ?? pointer
+  const long = ownOf(at)
+  const own = long ?? at
   const n = Math.round(CAMERA.fade.over * SCENE.fps)
   const spots = [...spotsAt(arrow, frame < STANDS ? FLAT : [CAMERA.fade.body[0], CAMERA.fade.body[1]]), ...spotsAt(boss, BOSS_BODY)]
   let out: Record<string, number> | null = null
   for (let i = -n; i <= n; i++) {
-    const t = Math.min(r.until - 1e-6, Math.max(r.from, at + i))
-    const s = sceneShot(frame, t, arrow, boss)
-    if (!s) continue
-    const w = 1 - Math.abs(t - at) / (n + 1)
+    const t = Math.min(r.until - 1e-6, Math.max(r.from, own + i))
+    const s = shotIn(r, r.a, t, (long === null ? fighter(t) : inRoom(fightIn(t))) ?? arrow, boss)
+    const w = 1 - Math.abs(t - own) / (n + 1)
     const k = w * w * (3 - 2 * w)
     for (const b of BLOCKS) {
       if (k <= (out?.[b.id] ?? 0) || !hides(s.pose, b, s.low, spots)) continue
