@@ -30,6 +30,8 @@ type Beat = 'field' | 'press' | 'folder' | 'lit' | 'fly' | 'lie' | 'wind' | 'fee
 const POP = { chip: 4, over: 5, tile: 1.2, arc: 54, high: 46, lean: 0.24, lie: 0.6, shiver: 0.07 }
 const WINDOW = ['resume-folder', 'resume-folder-bar', 'resume-folder-knob', 'resume-folder-title', 'resume-file', 'resume-file-name']
 const LIE = heights.card + 9
+// On the film's machine the sheet keeps to the line of the feed while the arrow hauls from side to side: it takes this share of the arrow's lean.
+const FILM_TUG = { lean: 0.28 }
 // The live arrow's run after the sheet, as in the film: it starts `from` of the wind in and stands `nx`, `ny` from the slot `to` of the wind in, on a path that bends `arc` px: outrun, an arm's haul short of the film's place, so that the paper has a way to haul it in. `x` and `y` are where a visitor who follows the hint waits before the wind; while the page holds the arrow the hint is the place where it will stand, so a hand that follows finds the arrow in it at the bite. It is given back over `back` seconds at the bite, when the paper has it by the hands: one hold from the wind to the arms.
 const CHASE = { on: true, from: 0.22, to: 0.8, x: -252, y: -155, arc: 16, back: 0.3, nx: -180, ny: -190 }
 // The give back at the bite. A hand that waits within `near` px of where the arrow stands gets it at once. A hand left elsewhere while the page held the arrow gets it when it has moved `moved` px, or `most` seconds after the bite, and its pull comes in over `back` seconds: the arrow pulls from where it stands and is not thrown to a place the hand was left in.
@@ -376,6 +378,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
   const stepTug = (io: StepIo): void => {
     const t = s.tug
     const film = s.mode === 'film'
+    const lens = mouthNow().film
     t.t += io.dt
     if (t.kept && (t.t >= LEFT.most || Math.hypot(io.pointer.x - t.px, io.pointer.y - t.py) >= LEFT.moved)) {
       t.kept = false
@@ -396,6 +399,11 @@ export function makeResume(host: ResumeHost): ResumeStage {
       const far = lerp(PAPER.h, td, clamp(swung, 0, 1))
       t.gx = SLOT.cx + Math.sin(lean) * far
       t.gy = SLOT.cy - Math.cos(lean) * far
+    }
+    if (lens) {
+      const lean = Math.atan2(tx, -ty) * FILM_TUG.lean
+      t.gx = SLOT.cx + Math.sin(lean) * td
+      t.gy = SLOT.cy - Math.cos(lean) * td
     }
     t.vx = (t.gx - ox) / io.dt
     t.vy = (t.gy - oy) / io.dt
@@ -676,7 +684,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
         long = len * (1 - k ** FALL.thin)
       }
       const wide = film && !ink ? M.strips.wide : STRIP.wide
-      out.push({ id: `strip-${i}`, part: 'shredder', kind: 'box', x: x - wide / 2, y: y - long / 2, w: wide, h: long, z0: z + 0.4 + i * 0.06 * fall, z1: z + 1.4 + i * 0.06 * fall, rot, tone: ink ? 'dark' : 'paper', v: [u, ink ? 1 : 0] })
+      out.push({ id: `strip-${i}`, part: 'shredder', kind: 'box', x: x - wide / 2, y: y - long / 2, w: wide, h: long, z0: z + 0.4 + i * 0.06 * fall, z1: z + 1.4 + i * 0.06 * fall, rot, tone: ink ? 'dark' : 'paper', v: film && !ink ? [u, 0, place] : [u, ink ? 1 : 0] })
     }
   }
 
