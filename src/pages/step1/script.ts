@@ -198,15 +198,16 @@ export const ONE = {
   notice: 3.76,
   // The fire, in frames of the film (the shots are in SOLO.shots). `run` is the dash: each key, the frame the arrow sets off for it, the height of its hop where it is not the usual one, and the frames of the way where they are not `move`. A key goes down when the arrow is on it.
   fire: {
-    first: 1450, c: [1484, 1496], off: [1509, 1515], a: [1531, 1543], pull: [1551, 1561], rear: 1563, round: [1572, 1582], n: [1587, 1599], jump: 1611, t: [1624, 1636],
-    proud: 1650, dust: 1654, look: 1664, start: 1670, lie: [1703, 1712], up: 1718
+    first: 1451, c: [1468, 1480], side: [1494, 1497], aside: [-8, -118] as [number, number], over: 1.8, settle: [1501, 1503], back: [1509, 1514], a: [1529, 1541], pull: [1551, 1561], rear: 1563, round: [1572, 1582], n: [1587, 1599], jump: 1611, t: [1624, 1636],
+    proud: 1650, dust: 1654, look: 1664, start: 1670, lie: [1706, 1715], up: 1718
   },
   // The dash (Builder, December 2, 2:12 AM MT): he sets off on film frame `off` and Enter goes down on `enter`. On every key he stands whole and still for `still` frames or more, the key down under him; between keys he is moved along a straight line, eased out of the one key and into the next
   // (`ramp`: the shares of a crossing spent gathering speed and losing it), and no step between two frames is longer than `cap` px. A crossing takes `least` frames or more. Frames left over are given to the keys as one more still frame each, the keys after the longest crossings first.
+  // The second drawn dodge (the critic, December 2, 3:55 AM MT; Builder, 4:23 AM MT): in the long crossing from the dot to c a blast comes at him along his line; `swerve.after` frames after he has left the dot (the crossing to key number `leg` of the dash) he leaves his line, up the page, is `swerve.px` off it after `rise` frames, holds that for `hold` frames and is back on it `fall` frames later, eased at both ends; the blast passes where he would have been, and he is on his line again before he reaches c.
   // The body follows the pointer on a spring (the scared gait of src/cursor/body.ts: `spring`, its own two numbers, which that file does not hand out), so the pointer is written step by step as the place that spring needs to carry the body along the line: he is at rest on a key `early` steps of the sim before its frame, and the key goes down on that frame.
-  dash: { typed: 9, off: 1728, enter: 1872, still: 3, cap: 78, least: 4, ramp: [0.3, 0.15] as [number, number], early: 1, press: 3, spring: { stiff: 640, damp: 34 }, down: 0.04 },
+  dash: { typed: 9, off: 1734, enter: 1872, still: 3, cap: 80, least: 4, swerve: { leg: 9, after: 3.5, rise: 4, hold: 0.5, fall: 3.75, px: 92 }, ramp: [0.3, 0.15] as [number, number], early: 1, press: 3, spring: { stiff: 640, damp: 34 }, down: 0.04 },
   // The hit (the blast reaches it on film frame 1672): thrown off its key, away from the gun that fired, by `thrown` px inside `fly` seconds
-  struck: 8.873, fly: 0.017, thrown: [315, 0] as [number, number],
+  struck: 8.873, fly: 0.017, thrown: [345, 0] as [number, number],
   enter: 12.11,
   bow: [0.14, 0.3] as [number, number], under: { x: 786, y: 832 }, see2: 0.34, dive: [0.56, 0.72] as [number, number], clear: { x: 1180, y: 606 },
   peek: 13.9, look: [14.3, 14.62] as [number, number], at: { x: 1062, y: 786 }, read: 14.9, fume: 15.5,
@@ -281,7 +282,14 @@ export function soloDash(email: string): SoloDash {
       while (i < keys.length - 1 && f > off[i]!) i++
       const from = i === 0 ? D.off : off[i - 1]!
       const u = ramp((f - from) / (on[i]! - early - from))
-      return [spots[i]![0] + (spots[i + 1]![0] - spots[i]![0]) * u, spots[i]![1] + (spots[i + 1]![1] - spots[i]![1]) * u]
+      // The swerve: off the line by so many px, to the side that is up the page
+      const S = D.swerve
+      const g = f - from - S.after
+      const wide = i !== S.leg ? 0 : S.px * (g < S.rise + S.hold ? glide(g / S.rise) : 1 - glide((g - S.rise - S.hold) / S.fall))
+      const lx = spots[i + 1]![0] - spots[i]![0], ly = spots[i + 1]![1] - spots[i]![1]
+      const ll = Math.hypot(lx, ly) || 1
+      const up = lx <= 0 ? 1 : -1
+      return [spots[i]![0] + lx * u - (ly / ll) * up * wide, spots[i]![1] + ly * u + (lx / ll) * up * wide]
     }
   }
 }
@@ -359,11 +367,17 @@ export function makePlanSolo(email: string): Plan {
   }
   cue(ONE.notice, { react: 'doubleTake' })
   cue(ONE.notice + 0.1, { act: 'nervous' })
-  // The first blast bursts beside the key it is going for
+  // The first blast, the left gun's ranging shot, bursts far off on that gun's own side: a start on L
   cue(F(W.first), { react: 'startle' })
-  // c, and a blast on the key beside it: it hops off to the left
-  hop(W.c, 'c', 84)
-  to(F(W.off[0]), F(W.off[1]), at('x').x, at('x').y - 6, { arc: 22, ease: 'out' })
+  // c, and the first drawn dodge (Builder, December 2, 4:23 AM MT): it comes down over c and has not pressed it when the left gun's blast comes along the row at it; it steps off the key, up the page, the blast passes over c where it was and bursts on v, and it steps back and presses c
+  const onC = at('c')
+  leap(F(W.c[0]), F(W.c[1]), onC.x, onC.y, { arc: 84 })
+  cue(F(W.side[0]) - 0.017, { react: 'startle' })
+  // The pointer is thrown `over` times as far and taken back, so that the body, which follows it on its spring, is off the key in a few frames and stands
+  to(F(W.side[0]), F(W.side[1]), onC.x + W.aside[0] * W.over, onC.y + W.aside[1] * W.over, { ease: 'out' })
+  to(F(W.settle[0]), F(W.settle[1]), onC.x + W.aside[0], onC.y + W.aside[1], { ease: 'line' })
+  to(F(W.back[0]), F(W.back[1]), onC.x, onC.y, { arc: 14 })
+  click(F(W.back[1]) + 0.002)
   hop(W.a, 'a', 30)
   // On its way to n a blast bursts ahead of it: it pulls up, and goes round by the row below, a blast from the left gun behind it
   to(F(W.pull[0]), F(W.pull[1]), at('f').x - 24, at('f').y, { ease: 'out' })

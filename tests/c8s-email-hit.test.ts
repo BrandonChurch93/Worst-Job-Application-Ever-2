@@ -15,50 +15,114 @@ const alpha = (kind: FireKind): { wide: number; tall: number; a: Uint8Array } =>
   return { wide: t.image.width, tall: t.image.height, a }
 }
 
-describe('the fire of the hit is painted in three coats that lie inside one another', () => {
-  it('the pale middle lies wholly inside the orange, and the orange wholly inside the dark rim', () => {
-    const edge = alpha('edge')
-    const flesh = alpha('flesh')
-    const core = alpha('core')
-    let coreOut = 0
-    let fleshOut = 0
-    for (let i = 0; i < edge.a.length; i++) {
-      if (core.a[i]! > 8 && flesh.a[i]! < 250) coreOut++
-      if (flesh.a[i]! > 8 && edge.a[i]! < 250) fleshOut++
+describe('the fire of the hit is soft, of one stuff with the blast', () => {
+  it('has no drawn outline: its edge thins to nothing, and where it is thin it is orange, never dark', () => {
+    const t = firePicture('flame')
+    const d = t.image.data as Uint8Array
+    let thin = 0
+    let dark = 0
+    let full = 0
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3]!
+      if (a >= 250) full++
+      if (a > 12 && a < 128) {
+        thin++
+        // (a dark line would be a thin part with little red in it)
+        if (d[i]! < 190) dark++
+      }
     }
-    expect(coreOut).toBe(0)
-    expect(fleshOut).toBe(0)
+    expect(full).toBeGreaterThan(400)
+    expect(thin).toBeGreaterThan(full * 0.1)
+    expect(dark).toBe(0)
   })
-  it('the rim shows round the orange: it covers more of the picture than the orange, and the orange more than the middle', () => {
-    const count = (kind: FireKind): number => alpha(kind).a.reduce((n, v) => n + (v > 127 ? 1 : 0), 0)
-    expect(count('edge')).toBeGreaterThan(count('flesh') * 1.15)
-    expect(count('flesh')).toBeGreaterThan(count('core') * 2)
-    expect(count('core')).toBeGreaterThan(0)
+  it('has a pale heart near its root and none at its point', () => {
+    const { wide, tall } = alpha('flame')
+    const d = firePicture('flame').image.data as Uint8Array
+    const pale = (x0: number, x1: number): number => { let n = 0; for (let y = 0; y < tall; y++) for (let x = x0; x < x1; x++) { const i = (y * wide + x) * 4; if (d[i + 3]! > 200 && d[i + 1]! > 200) n++ } return n }
+    expect(pale(0, wide >> 2)).toBeGreaterThan(40)
+    expect(pale(wide - (wide >> 2), wide)).toBe(0)
   })
-  it('a tongue is fat near its root and runs out to a point: next to nothing of it at the far end of the picture', () => {
-    const { wide, tall, a } = alpha('edge')
+  it('a flame is fat near its root and runs out to a point: nothing of it at the far end of the picture', () => {
+    const { wide, tall, a } = alpha('flame')
     const column = (x: number): number => { let n = 0; for (let y = 0; y < tall; y++) if (a[y * wide + x]! > 127) n++; return n }
     expect(column(Math.round(wide * 0.15))).toBeGreaterThan(column(Math.round(wide * 0.7)))
-    expect(column(wide - 1)).toBeLessThanOrEqual(2)
+    expect(column(wide - 1)).toBe(0)
+  })
+  it('is torn: its two halves are not alike', () => {
+    const { wide, tall, a } = alpha('flame')
+    let differ = 0
+    for (let y = 0; y < tall >> 1; y++) for (let x = 0; x < wide; x++) if (Math.abs(a[y * wide + x]! - a[(tall - 1 - y) * wide + x]!) > 60) differ++
+    expect(differ).toBeGreaterThan(300)
   })
   it('each picture is made once', () => {
-    expect(firePicture('edge')).toBe(firePicture('edge'))
-    expect(firePicture('drop')).not.toBe(firePicture('core'))
+    expect(firePicture('flame')).toBe(firePicture('flame'))
+    expect(firePicture('ember')).not.toBe(firePicture('flame'))
+  })
+})
+
+describe('the fire is a splash against him: it bursts, is longest a frame later on the struck key, and shrinks back to it', () => {
+  it('a short burst on the frame of the hit, the longest on the next, then half, a third, licks, and only embers', () => {
+    const L = SOLO.hit.life
+    expect(L.length).toBeGreaterThanOrEqual(6)
+    expect(L[1]!.reach).toBe(1)
+    expect(L[0]!.reach).toBeLessThan(0.7)
+    expect(L[2]!.reach).toBeLessThanOrEqual(0.5)
+    expect(L[3]!.reach).toBeLessThanOrEqual(0.34)
+    for (let i = 2; i < L.length; i++) {
+      expect(L[i]!.reach).toBeLessThan(L[i - 1]!.reach)
+      expect(L[i]!.strong).toBeLessThan(L[i - 1]!.strong)
+      expect(L[i]!.drift).toBeGreaterThan(L[i - 1]!.drift)
+      expect(L[i]!.core).toBe(0)
+    }
+    expect(L[L.length - 1]!.reach).toBe(0)
+  })
+  it('on the frame of the hit nothing is rooted on his far side: only the two wings and what is thrown back toward the gun, 30 to 50 px at 960', () => {
+    const H = SOLO.hit
+    const first = H.flames.slice(0, H.wings)
+    for (const q of first) expect(Math.abs(q.a)).toBeGreaterThan(1.1)
+    // the two wings, one above and one below
+    expect(first[0]!.a * first[1]!.a).toBeLessThan(0)
+    for (const q of first.slice(0, 2)) {
+      const at960 = (q.px * H.life[0]!.reach) / 2
+      expect(at960).toBeGreaterThanOrEqual(30)
+      expect(at960).toBeLessThanOrEqual(55)
+    }
+  })
+  it('no flame is longer than 90 px at 960, and after its longest frame none reaches 60 px at 960 from the key', () => {
+    const H = SOLO.hit
+    for (const q of H.flames) {
+      expect((q.px * 1.1) / 2).toBeLessThanOrEqual(90)
+      expect((q.px * H.life[2]!.reach * 1.1) / 2).toBeLessThan(60)
+    }
+  })
+  it('the struck key smokes only when he lies', () => {
+    // thrown on 1672, at rest by 1698 at the latest (the Builder's word of 2:12 AM): 26 frames
+    expect(SOLO.hit.smoke.after * 60).toBeGreaterThanOrEqual(26)
+  })
+  it('a landing in the dash leaves no curl of smoke: the dash sets off on film frame 1734, frame 594 of step 1', () => {
+    expect(SOLO.dry + 1140).toBe(1734)
   })
 })
 
 describe('the heat of the struck key has the shape of its cap', () => {
-  it('is brightest in the middle, still there at the middle of an edge, and nothing in the corners: no round disc', () => {
+  it('is brightest near the middle, still there toward an edge and toward a corner, and nothing in the corners: no round disc, no flat tile', () => {
     const t = capHeat()
     const size = t.image.width
     const g = (x: number, y: number): number => (t.image.data as Uint8Array)[(y * size + x) * 4]!
     const mid = size >> 1
-    expect(g(mid, mid)).toBeGreaterThan(240)
+    // (its brightest is off the middle, where the cap's letter is: the letter is seen dark as the cap cools)
+    let most = 0
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) most = Math.max(most, g(x, y))
+    expect(most).toBeGreaterThan(200)
+    expect(g(mid, mid)).toBeGreaterThan(100)
+    expect(g(mid, mid)).toBeLessThan(most)
     expect(g(0, 0)).toBe(0)
     expect(g(size - 1, size - 1)).toBe(0)
     // On a disc the point 3/4 of the way out along the diagonal would be as dark as the point 3/4 * sqrt(2) out along an axis (outside the picture): here it is still lit
-    expect(g(Math.round(mid + mid * 0.66), Math.round(mid + mid * 0.66))).toBeGreaterThan(60)
-    expect(g(Math.round(mid + mid * 0.7), mid)).toBeGreaterThan(60)
+    expect(g(Math.round(mid + mid * 0.6), Math.round(mid + mid * 0.6))).toBeGreaterThan(12)
+    expect(g(Math.round(mid - mid * 0.6), mid)).toBeGreaterThan(40)
+    // uneven: the edge is much darker than the middle
+    expect(g(Math.round(mid + mid * 0.7), mid)).toBeLessThan(g(mid, mid) * 0.6)
   })
 })
 
@@ -71,24 +135,21 @@ describe('the numbers of the hit and of the dash', () => {
     expect(1673 + k.life[1]).toBeLessThanOrEqual(1679)
     expect(k.near).toBeGreaterThan(0.5)
   })
-  it('the fire is thrown on past him: its body reaches further than it starts behind the contact, and lies over the caps', () => {
-    const b = SOLO.hit.body
-    expect(b.reach[0]).toBeGreaterThan(b.back * 4)
+  it('the fire lies over the caps, under him', () => {
     expect(SOLO.hit.over).toBeGreaterThan(0)
-    expect(SOLO.hit.tongues).toBeGreaterThanOrEqual(5)
   })
   it('the red lights rest beside him, each on its own gun\'s side, and not on him', () => {
     const r = SOLO.sight.rest
     expect(r[0]).toBeLessThan(-20)
     expect(r[1]).toBeGreaterThan(20)
   })
-  it('one sample a frame is asked for in the dash and on the frames of the hit, and never when the trial is off', () => {
+  it('one sample a frame is asked for from the bracing before the hit, through the throw, the lying and the dash, and never when the trial is off', () => {
     soloForce('one')
+    expect(soloOneSample(1669)).toBe(false)
+    expect(soloOneSample(1670)).toBe(true)
     expect(soloOneSample(1672)).toBe(true)
-    expect(soloOneSample(1677)).toBe(true)
-    expect(soloOneSample(1678)).toBe(false)
-    expect(soloOneSample(1727)).toBe(false)
-    expect(soloOneSample(1728)).toBe(true)
+    expect(soloOneSample(1700)).toBe(true)
+    expect(soloOneSample(1734)).toBe(true)
     expect(soloOneSample(1874)).toBe(true)
     expect(soloOneSample(1875)).toBe(false)
     soloForce('was')

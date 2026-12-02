@@ -499,7 +499,7 @@ interface ScorchData {
   hot: THREE.Mesh
   hotMaterial: THREE.MeshBasicMaterial
   cap?: [number, number, number, number] | null
-  splash?: { body: THREE.Mesh[]; tongues: THREE.Mesh[]; drops: THREE.Mesh[]; coats: THREE.MeshBasicMaterial[]; dropFire: THREE.MeshBasicMaterial; char: THREE.Mesh; charMaterial: THREE.MeshBasicMaterial; core: THREE.Mesh; coreMaterial: THREE.MeshBasicMaterial; side: THREE.Mesh; sideMaterial: THREE.MeshBasicMaterial }
+  splash?: { flames: THREE.Mesh[]; drops: THREE.Mesh[]; fire: THREE.MeshBasicMaterial; dropFire: THREE.MeshBasicMaterial; char: THREE.Mesh; charMaterial: THREE.MeshBasicMaterial; core: THREE.Mesh; coreMaterial: THREE.MeshBasicMaterial; glow: THREE.Mesh; glowMaterial: THREE.MeshBasicMaterial; side: THREE.Mesh; sideMaterial: THREE.MeshBasicMaterial }
 }
 
 const SCORCH = { size: 54, smoke: 3, smokeSeconds: 1.5, hotSeconds: 0.4, hotSize: 46, emberSize: 15, shoulder: 9, core: 13, legend: 30, word: 52, bar: 400, wide: 112, sparks: 6, sparkSeconds: 0.24, fall: 900, ember: 0.35, snap: 36, flareSeconds: 0.1, ride: 16, strikeSeconds: 1.5, strikeMark: 0.72, quick: 0.04, thrownZ: 46,
@@ -630,16 +630,15 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const struck = age / (hit ? SOLO.hit.flash : heavy ? SCORCH.burstSeconds : SCORCH.flareSeconds)
   d.flare.visible = !bare && !small && !hit && struck < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
   if (hit) {
-    // The splash of the hit, drawn under him (it is tested against what stands over the keys): a hot middle at the contact and ragged tongues thrown on past him, each with a drop beyond its end; hot on the frame of the hit, orange on the next, then gone.
+    // The splash of the hit, drawn under him (it is tested against what stands over the keys): fire of one stuff with the blast, soft and torn, with no drawn line: a splash against him (see SOLO.hit.flames and SOLO.hit.life).
     // Over him there is only a small light on his struck side.
     const H = SOLO.hit
     if (!d.splash) {
       const f = fx()
       // (paint, tested against what stands over the keys: he is in front of it)
       const paint = (kind: FireKind): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ map: firePicture(kind), transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, side: THREE.DoubleSide })
-      // (three coats, laid one after the other over all pieces: rim, body, hot middle)
-      const coats = [paint('edge'), paint('flesh'), paint('core')]
-      const dropFire = paint('drop')
+      const fire = paint('flame')
+      const dropFire = paint('ember')
       const piece = (m: THREE.MeshBasicMaterial, n: number): THREE.Mesh => {
         const mesh = overlay(new THREE.Mesh(f.quad, m), n)
         o.add(mesh)
@@ -653,53 +652,63 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
       }
       const coreMaterial = f.haloMaterial.clone()
       const sideMaterial = f.haloMaterial.clone()
+      const glowMaterial = f.haloMaterial.clone()
       const charMaterial = f.puffMaterial.clone()
       charMaterial.color.setRGB(0.03, 0.022, 0.016)
       d.splash = {
-        body: Array.from({ length: H.body.count * 3 }, (_, i) => piece(coats[i % 3]!, 22 + (i % 3) * 2)),
-        tongues: Array.from({ length: H.tongues * 3 }, (_, i) => piece(coats[i % 3]!, 22 + (i % 3) * 2)),
-        drops: Array.from({ length: H.tongues }, () => piece(dropFire, 28)),
-        coats, dropFire, char: under(charMaterial, -7), charMaterial, core: under(coreMaterial, 30), coreMaterial, side: overlay(new THREE.Mesh(f.quad, sideMaterial), 40), sideMaterial
+        flames: H.flames.map((_, i) => piece(fire, 22 + (i % 5))),
+        drops: H.flames.map(() => piece(dropFire, 28)),
+        fire, dropFire, char: under(charMaterial, -7), charMaterial, core: under(coreMaterial, 30), coreMaterial, glow: under(glowMaterial, 20), glowMaterial, side: overlay(new THREE.Mesh(f.quad, sideMaterial), 40), sideMaterial
       }
       o.add(d.splash.side)
     }
     // (counted in whole film frames: the frame of the hit shows it on half its samples)
     const frame = Math.floor(age * 60 + 0.5)
-    const live = frame < 2 && left * TURRET.scorchSeconds > TURRET.scorchFade
+    const live = frame < H.life.length && left * TURRET.scorchSeconds > TURRET.scorchFade
     const cx = d.at[0] + by[0]
     const cy = d.at[1] + by[1]
-    // Thrown on past him, away from the gun and a little up the page
-    const along = Math.atan2(way[1], way[0]) + H.up
-    // Fire on the frame of the hit; a frame later it has run on, thinner and redder
-    for (const m of [...d.splash.coats, d.splash.dropFire]) m.color.setRGB(frame < 1 ? 1 : 0.9, frame < 1 ? 1 : 0.62, frame < 1 ? 1 : 0.5)
+    // What it is on this frame: how far its flames reach, how strong it is, and its colour (it reddens as it goes)
+    const along = Math.atan2(way[1], way[0])
+    const L = H.life[Math.min(frame, H.life.length - 1)]!
+    d.splash.fire.opacity = L.strong
+    d.splash.dropFire.opacity = L.strong
+    d.splash.fire.color.setRGB(L.tone[0], L.tone[1], L.tone[2])
+    d.splash.dropFire.color.copy(d.splash.fire.color)
     // A piece lies from its root `long` px along `a`, `half` px to a side at its widest, flat on the keys
     const lay = (m: THREE.Mesh, x: number, y: number, a: number, long: number, half: number, flip: boolean): void => {
-      m.visible = live && long > 0
+      m.visible = live && long > 0 && half > 0
       if (!m.visible) return
       m.position.set(x + (Math.cos(a) * long) / 2, y + (Math.sin(a) * long) / 2, H.over)
       m.rotation.z = a
       m.scale.set(long, half * 2 * (flip ? -1 : 1), 1)
     }
-    for (let i = 0; i < H.body.count; i++) {
-      const a = along + ((i + 0.5) / H.body.count - 0.5) * H.body.spread + (hash01(i, d.seed, 46) - 0.5) * 0.1
-      const long = (H.body.reach[0] + (H.body.reach[1] - H.body.reach[0]) * hash01(i, d.seed, 47)) * (frame < 1 ? 1 : 1.12)
-      const half = (H.body.half[0] + (H.body.half[1] - H.body.half[0]) * hash01(i, d.seed, 48)) * (frame < 1 ? 1 : 0.7)
-      for (let c = 0; c < 3; c++) lay(d.splash.body[i * 3 + c]!, cx - Math.cos(a) * H.body.back, cy - Math.sin(a) * H.body.back, a, long, half, i % 2 === 1)
+    // On the frame of the hit it is rooted at the contact; from the next on the struck key, where he was (it is not carried after him)
+    const rx = frame < 1 || !d.cap ? cx : d.cap[0]
+    const ry = frame < 1 || !d.cap ? cy : d.cap[1]
+    const S = d.splash
+    H.flames.forEach((q, i) => {
+      const a = along + q.a + (hash01(i, d.seed, 41) - 0.5) * 0.16
+      const shown = frame >= 1 || i < H.wings
+      const long = shown ? q.px * L.reach * (0.9 + 0.2 * hash01(i, d.seed + frame, 42)) : 0
+      // (from the second frame each flame has its own root on the cap)
+      const fx0 = rx + (frame >= 1 ? (hash01(i, d.seed, 53) - 0.5) * H.roots[0] : 0)
+      const fy0 = ry + (frame >= 1 ? (hash01(i, d.seed, 54) - 0.5) * H.roots[1] : 0)
+      lay(S.flames[i]!, fx0, fy0, a, long, long * H.girth * (0.85 + 0.3 * hash01(i, d.seed, 43)), hash01(i, d.seed, 50) < 0.5)
+      // Its ember: a hot point with a short tail back toward the root, flying on a little further each frame; on every other flame only
+      const far = q.px * Math.max(L.reach, 0.5) + 6 + 20 * hash01(i, d.seed, 44) + L.drift * (0.6 + 0.8 * hash01(i, d.seed, 52))
+      const size = (4 + 4 * hash01(i, d.seed, 45)) * L.ember
+      lay(S.drops[i]!, fx0 + Math.cos(a + 0.05) * far, fy0 + Math.sin(a + 0.05) * far, a + 0.05, i % 2 === 0 && frame >= 1 ? size * 2.4 : 0, size, false)
+    })
+    // The soft light the flames stand in: with the fire, at its root, a little down the blast's way on the frame of the hit only
+    d.splash.glow.visible = live && L.glow > 0
+    if (d.splash.glow.visible) {
+      d.splash.glow.position.set(rx, ry, 3.2)
+      d.splash.glow.scale.set(L.glow * 0.86, L.glow, 1)
+      d.splash.glow.rotation.z = along
+      d.splash.glowMaterial.color.setRGB(1.5 * L.strong * L.tone[0], 0.62 * L.strong * L.tone[1], 0.1 * L.strong * L.tone[2])
     }
-    for (let i = 0; i < H.tongues; i++) {
-      const a = along + ((i + 0.5) / H.tongues - 0.5) * H.spread + (hash01(i, d.seed, 41) - 0.5) * 0.14
-      const long = (H.reach[0] + (H.reach[1] - H.reach[0]) * (i % 3 === 1 ? 0.75 + 0.25 * hash01(i, d.seed, 42) : hash01(i, d.seed, 42) * 0.6)) * (frame < 1 ? 0.85 : 1)
-      const half = (H.thick[0] + (H.thick[1] - H.thick[0]) * hash01(i, d.seed, 43)) / 2
-      const from = H.body.reach[0] * 0.2
-      for (let c = 0; c < 3; c++) lay(d.splash.tongues[i * 3 + c]!, cx + Math.cos(a) * from, cy + Math.sin(a) * from, a, long, half * (frame < 1 ? 1 : 0.7), hash01(i, d.seed, 50) < 0.5)
-      // Its drop: round in front, a short tail back toward the contact
-      const far = from + long + 6 + 20 * hash01(i, d.seed, 44) + (frame < 1 ? 0 : 12)
-      const size = 5 + 5 * hash01(i, d.seed, 45)
-      // (a drop on every other tongue only)
-      lay(d.splash.drops[i]!, cx + Math.cos(a + 0.05) * far, cy + Math.sin(a + 0.05) * far, a + 0.05, i % 2 === 0 ? size * 2.2 : 0, size * 0.8, false)
-    }
-    d.splash.core.visible = live
-    d.splash.side.visible = live
+    d.splash.core.visible = live && L.core > 0
+    d.splash.side.visible = live && L.core > 0
     // The bed of the struck key is charred round the cap, from the frame of the hit on
     d.splash.char.visible = d.cap != null && left * TURRET.scorchSeconds > TURRET.scorchFade
     if (d.splash.char.visible && d.cap) {
@@ -710,7 +719,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     }
     if (live) {
       d.splash.core.position.set(cx, cy, 3.6)
-      d.splash.core.scale.set(H.core * (frame < 1 ? 1 : 0.8), H.core * (frame < 1 ? 1 : 0.8), 1)
+      d.splash.core.scale.set(H.core * L.core, H.core * L.core, 1)
       d.splash.coreMaterial.color.setRGB(frame < 1 ? 3.6 : 1.4, frame < 1 ? 2.7 : 0.6, frame < 1 ? 1.5 : 0.1)
       d.splash.side.position.set(cx - way[0] * 4, cy - way[1] * 4, 60)
       d.splash.side.scale.set(H.side * 0.6, H.side, 1)
@@ -740,8 +749,10 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
       const K = SOLO.hit.spark
       const born = hash01(i, d.seed, 35) < 0.6 ? 0 : 1
       const life = K.life[0] + Math.floor(hash01(i, d.seed, 36) * (K.life[1] - K.life[0] + 1))
-      const u = (age * 60 - born) / life
-      const fly = Math.max(0, age - born / 60)
+      // (counted in whole film frames, so that the samples of one frame draw each spark once and not as a pair)
+      const whole = Math.floor(age * 60 + 0.5)
+      const u = (whole + 0.5 - born) / (life + 0.5)
+      const fly = Math.max(0, (whole + 0.5 - born) / 60)
       // (those thrown on along the blast's way start beyond him; the rest leave to the sides and back, off his body)
       const on = hash01(i, d.seed, 37) < K.near
       const turn = hash01(i, d.seed, 34) - 0.5
@@ -749,7 +760,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
       const start = on ? K.past : K.from
       const half = u < 0 || u >= 1 ? 0 : ((K.long[0] + (K.long[1] - K.long[0]) * hash01(i, d.seed, 38) ** 2.2) / 2) * (1 - 0.45 * u)
       q4.setFromEuler(e3.set(0, 0, a, 'ZYX'))
-      d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + by[0] + Math.cos(a) * (start + out * fly), d.at[1] + by[1] + Math.sin(a) * (start + out * fly), 2.5), q4, w3.set(half, half > 0 ? 0.9 + 0.6 * hash01(i, d.seed, 39) : 0, half > 0 ? 1 : 0)))
+      d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + by[0] + Math.cos(a) * (start + out * fly), d.at[1] + by[1] + Math.sin(a) * (start + out * fly), 2.5), q4, w3.set(half, half > 0 ? 1.3 + 0.9 * hash01(i, d.seed, 39) : 0, half > 0 ? 1 : 0)))
       continue
     }
     const z = 2 + up * t - (SCORCH.fall / 2) * t * t
@@ -780,7 +791,9 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
       const f = age * 60
       // (under the arrow the struck key is yellow hot, not white: he is white, and is found first)
       const tone = f < 1 ? mix(hit ? SCORCH.yellow : SCORCH.white, SCORCH.orange, f) : mix(SCORCH.orange, SCORCH.red, Math.min(1, (f - 1) / 7))
-      d.hotMaterial.color.setRGB(...mix([0, 0, 0], tone, smooth(glow / 0.34)))
+      // (the struck key cools fast: by the fifth frame after the hit its char and its letter show dark through the glow)
+      const cooled = hit ? (f < 2 ? 1 : Math.max(0.2, 0.32 + 0.38 * 0.45 ** (f - 2))) : 1
+      d.hotMaterial.color.setRGB(...mix([0, 0, 0], tone, smooth(glow / 0.34) * cooled))
     } else d.hotMaterial.color.setRGB(...mix([0, 0, 0], GLOW.boltTail, (strike ? 0.5 : 0.16) * warm))
   }
   // One field: the burst of a heavy blast lights the keys round it for a few frames (light that is added; nothing is darkened)
@@ -789,15 +802,18 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const lamp = quick ? EMIT.thrown : strike ? EMIT.struck : EMIT.ember
   if (alive && warm > 0.06) ctx.light({ x: s.x + s.w / 2 + d.at[0], y: s.y + s.h / 2 - d.at[1], z: s.z0 - drop + (quick ? SCORCH.thrownZ : 22), colour: lamp.colour, power: lamp.power * warm, reach: lamp.reach })
   d.smoke.forEach((puff, i) => {
-    const u = age / (heavy ? SCORCH.heavySmoke : SCORCH.smokeSeconds) - i * 0.13
+    // (the struck key smokes only when he lies, clear of it; its strand rises from the key's far side and drifts away from him)
+    const u = (age - (hit ? SOLO.hit.smoke.after : 0)) / (heavy ? SCORCH.heavySmoke : SCORCH.smokeSeconds) - i * 0.13
     puff.visible = u > 0 && u < 1 && alive && !bare && !small && !dry
     if (!puff.visible) return
     if (heavy) {
       // One thin strand that curls and drifts off to one side as it climbs, gone in half a second: never an upright bar
-      const side = hash01(7, d.seed, 22) < 0.5 ? -1 : 1
+      const side = hit ? (way[0] > 0 ? -1 : 1) : hash01(7, d.seed, 22) < 0.5 ? -1 : 1
+      const ox = hit && d.cap ? d.cap[0] - way[0] * SOLO.hit.smoke.off : d.at[0]
+      const oy = hit && d.cap ? d.cap[1] - way[1] * SOLO.hit.smoke.off - 8 : d.at[1]
       const curl = Math.sin(u * 8 + i * 2.1 + d.seed) * (4 + 16 * u)
       const size = 9 + 15 * u
-      puff.position.set(d.at[0] + curl + side * 34 * u * u, d.at[1] + 8 + 64 * u ** 0.7, 4 + 60 * u)
+      puff.position.set(ox + curl + side * 34 * u * u, oy + 8 + 64 * u ** 0.7, 4 + 60 * u)
       puff.scale.set(size * 1.25, size, 1)
       puff.rotation.z = hash01(i, d.seed, 21) * 3 + u * 2.4 * side
       d.smokeMaterials[i]!.opacity = 0.5 * smooth(u / 0.1) * (1 - u) ** 1.3
@@ -1035,7 +1051,7 @@ export const turrets: PartMaker = {
       for (const m of c.smokeMaterials) m.dispose()
       c.hotMaterial.dispose()
       c.warm?.material.dispose()
-      if (c.splash) for (const m of [...c.splash.coats, c.splash.dropFire, c.splash.charMaterial, c.splash.coreMaterial, c.splash.sideMaterial]) m.dispose()
+      if (c.splash) for (const m of [c.splash.fire, c.splash.dropFire, c.splash.charMaterial, c.splash.coreMaterial, c.splash.sideMaterial]) m.dispose()
     }
   }
 }

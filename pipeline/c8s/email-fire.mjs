@@ -1,7 +1,9 @@
-// The fire of the film's one-field step 1, frame by frame, from the logic alone (no browser, nothing drawn):
-// where each gun's red light ends against where the arrow is, how many blasts are in the air, how long a blast lies over the word Enter, and how far the arrow is from each burst.
+// The fire of the film's one-field step 1, frame by frame, from the logic alone (no browser, nothing drawn), as the film runs it (the film frame is set, so a thrown arrow is where the film draws it):
+// every written shot with its gun, its key, its speed, how near it comes to the arrow in flight and at its burst; and every bound the Builder and the critic have set on the fire, each with PASS or FAULT.
 // node pipeline/c8s/email-fire.mjs [from to] [--frames]   (frames of the film; 1362 to 1925 if none are given; --frames prints every frame)
+// EXIT 0 only if no bound is broken; EXIT 1 with the count of faults otherwise.
 import { logic } from '../../tools/lib/logic.mjs'
+import { cutOfBuild } from '../../tools/lib/cut-build.mjs'
 
 const nums = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number)
 const [a, b] = nums.length === 2 ? nums : [1362, 1925]
@@ -13,36 +15,58 @@ const { Stage, ScriptDriver, wholeFilmFlow } = await load('/src/stage/stage.ts')
 const { pages } = await load('/src/pages/index.ts')
 const { stepHz } = await load('/src/config.ts')
 const { seats } = await load('/src/pages/step1/keyboard.ts')
+const cues = await load('/src/boss/film/cues.ts')
+const { list } = await cutOfBuild(load)
 const stage = new Stage({ mode: 'film', flow: wholeFilmFlow(), pages, driver: new ScriptDriver(), film: { arrive: false, leave: false } })
-// The arrow's middle from its tip, the px within which a light counts as on him, the box of the word Enter on the picture, half a burst's width
+// The arrow's middle from its tip (standing, and lying on film frames LIE), the px within which a light counts as on him, the box of the word Enter on the picture, half a burst's width
 const BODY = { x: 14, y: 26 }
-const ON = 45
+const LAIN = { x: 44, y: 9 }
+const LIE = [1698, 1718]
+const ON = 70
 const WORD = { x0: 1495, x1: 1545, y0: 885, y1: 900 }
+// (the words Caps Lock, beside the left gun's hatch: for the eye, no bound of its own yet)
+const CAPS = { x0: 383, x1: 469, y0: 885, y1: 900 }
 const BURST = 47
-const FLY = { head: 32, him: 40, clear: 60 }
+// A blast as it is drawn: the middle of its head `back` px behind its front, a ball of `head` px; its tail `tail` px to each side of its line, as long as it has flown from the muzzle and `long` px at most. The arrow as a ball of `him` px.
+const FLY = { back: 22, head: 32, tail: 14, long: 150, him: 42, barrel: 84, lead: 58 }
+// The bounds (Builder, December 2, 12:53 to 4:58 AM MT; the critic, 3:55 AM MT)
+const BOUND = { clear: 60, burst: 40, air: 3, word: 8, wordBefore: [1860, 1871], wait: 27, speed: [14.5, 15.5], still: 30, count: 17, swerve: 40, where: 45, window: 12 }
 const HATCH = [{ x: 228, y: 892 }, { x: 1692, y: 892 }]
+const seg = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay; const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - ax - dx * t, py - ay - dy * t) }
 const rows = []
-for (let f = a; f <= b; f++) {
+for (let f = a - 2; f <= b; f++) {
+  cues.setFilmFrame(f)
   stage.advance(f * (stepHz / 60) - stage.step)
   const out = []
   stage.page.draw(out)
   const p = stage.cursor.pose()
-  const him = { x: p.x + BODY.x, y: p.y + BODY.y }
+  const lies = f >= LIE[0] && f < LIE[1]
+  const him = lies ? { x: p.x + LAIN.x, y: p.y + LAIN.y } : { x: p.x + BODY.x, y: p.y + BODY.y }
   const light = [0, 1].map((i) => {
     const t = out.find((o) => o.id === `turret-${i}`)
     const barrel = out.find((o) => o.id === `turret-${i}-barrel`)
-    if (!t || !barrel || !t.v || !(t.v[11] > 0)) return null
-    const x = HATCH[i].x + Math.cos(barrel.rot) * t.v[11]
-    const y = HATCH[i].y + Math.sin(barrel.rot) * t.v[11]
-    return { x, y, strong: t.v[12], off: Math.hypot(x - him.x, y - him.y) }
+    if (!t || !barrel) return null
+    const lit = t.v && t.v[11] > 0
+    const x = lit ? HATCH[i].x + Math.cos(barrel.rot) * t.v[11] : 0
+    const y = lit ? HATCH[i].y + Math.sin(barrel.rot) * t.v[11] : 0
+    return { x, y, lit, rot: barrel.rot, strong: lit ? t.v[12] : 0, off: lit ? Math.hypot(x - him.x, y - him.y) : 1e9 }
   })
-  const bolts = out.filter((o) => /^bolt-\d+$/.test(o.id)).map((o) => ({ id: o.id, x: o.x + o.w / 2, y: o.y + o.h / 2, w: o.w, h: o.h }))
-  const word = bolts.filter((q) => q.x + q.w / 2 > WORD.x0 && q.x - q.w / 2 < WORD.x1 && q.y + 21 > WORD.y0 && q.y - 21 < WORD.y1).length
-  // A blast in flight beside him: the px between the head's edge and his body's edge (the head taken as a ball of FLY.head px, he as one of FLY.him px)
-  const fly = bolts.map((q) => ({ id: q.id, gap: Math.hypot(q.x - him.x, q.y - him.y) - FLY.head - FLY.him })).filter((q) => q.gap < FLY.clear)
-  rows.push({ f, him, light, air: bolts.length, word, acting: p.acting, fly })
-  if (every) console.log(f, `him ${Math.round(him.x)},${Math.round(him.y)}`, light.map((l, i) => (l ? `${'LR'[i]} ${Math.round(l.x)},${Math.round(l.y)} off ${Math.round(l.off)} str ${l.strong.toFixed(2)}` : `${'LR'[i]} none`)).join('  '), `air ${bolts.length}`, word ? 'OVER THE WORD ENTER' : '')
+  const bolts = out.filter((o) => /^bolt-\d+$/.test(o.id)).map((o) => {
+    const cx = o.x + o.w / 2, cy = o.y + o.h / 2, ux = Math.cos(o.rot), uy = Math.sin(o.rot)
+    const fx = cx + ux * o.w / 2, fy = cy + uy * o.w / 2
+    const gun = Math.abs(Math.atan2(fy - HATCH[0].y, fx - HATCH[0].x) - o.rot) < 0.02 ? 0 : 1
+    const gone = Math.hypot(fx - HATCH[gun].x, fy - HATCH[gun].y) - FLY.barrel
+    const hx = fx - ux * FLY.back, hy = fy - uy * FLY.back
+    const long = Math.max(0, Math.min(FLY.long, gone))
+    const gap = Math.min(Math.hypot(him.x - hx, him.y - hy) - FLY.head - FLY.him, seg(him.x, him.y, hx, hy, hx - ux * long, hy - uy * long) - FLY.tail - FLY.him)
+    return { id: o.id, gun, x: hx, y: hy, gap, word: hx + 34 > WORD.x0 && hx - 34 < WORD.x1 && hy + 21 > WORD.y0 && hy - 21 < WORD.y1, caps: hx + 34 > CAPS.x0 && hx - 34 < CAPS.x1 && hy + 21 > CAPS.y0 && hy - 21 < CAPS.y1 }
+  })
+  if (f < a) { rows.pre = [...(rows.pre ?? []), { f, him }]; continue }
+  rows.push({ f, him, light, bolts, air: bolts.length, word: bolts.filter((q) => q.word).length, caps: bolts.filter((q) => q.caps).length, acting: p.acting })
+  if (every) console.log(f, `him ${Math.round(him.x)},${Math.round(him.y)}`, light.map((l, i) => (l && l.lit ? `${'LR'[i]} ${Math.round(l.x)},${Math.round(l.y)} off ${Math.round(l.off)} str ${l.strong.toFixed(2)} rot ${l.rot.toFixed(3)}` : `${'LR'[i]} ${l ? 'no light, rot ' + l.rot.toFixed(3) : 'none'}`)).join('  '), `air ${bolts.length}`, bolts.map((q) => `${q.id.slice(5)}:${Math.round(q.gap)}`).join(' '), bolts.some((q) => q.word) ? 'OVER THE WORD ENTER' : '')
 }
+cues.setFilmFrame(null)
+const at = (f) => rows.find((r) => r.f === f) ?? (rows.pre ?? []).find((r) => r.f === f)
 const runs = (test) => {
   const got = []
   let from = -1
@@ -53,45 +77,94 @@ const runs = (test) => {
   return got
 }
 const say = (list) => list.map(([x, y]) => `${x} to ${y} (${y - x + 1})`).join(', ') || 'none'
-const lit = rows.filter((r) => r.light[0] || r.light[1])
+let faults = 0
+const bound = (ok, text) => { if (!ok) faults++; console.log(`  ${ok ? 'PASS ' : 'FAULT'} ${text}`) }
+const lit = rows.filter((r) => r.light.some((l) => l && l.lit))
 console.log(`email-fire: frames ${a} to ${b}; a light is drawn from ${lit[0]?.f} to ${lit[lit.length - 1]?.f}`)
-// A light that is out (after its gun has fired) is off him as well
-const away = (l) => l && (l.off > ON || l.strong < 0.05)
-const both = runs((r) => away(r.light[0]) && away(r.light[1]))
-console.log(`  BOTH lights off him (their ends over ${ON} px from his middle, or out): ${say(both)}`)
-for (const i of [0, 1]) console.log(`  the ${['left', 'right'][i]} light off him: ${say(runs((r) => away(r.light[i])))}`)
-console.log(`  most blasts in the air: ${Math.max(...rows.map((r) => r.air))}; three in the air: ${say(runs((r) => r.air >= 3))}`)
-console.log(`  a blast over the word Enter: ${say(runs((r) => r.word > 0))}`)
-// Each written burst: the gun, the place, how far his middle is from the burst's edge on its first frame, and the gap to the same gun's shot before it
+// The written shots, in the order they land
+const keyOf = (x, y) => seats.find((k) => x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h)?.name ?? null
+const presses = list.events.filter((e) => e.name === 'key-press' && e.frame >= 1300 && e.frame <= 1925).map((e) => ({ f: e.frame, key: keyOf(e.x, e.y) }))
 const shots = SOLO.shots.map((q) => {
   const seat = typeof q.on === 'string' ? seats.find((k) => k.name === q.on) : null
-  return { ...q, x: seat ? seat.cx : q.on[0], y: seat ? seat.cy : q.on[1] }
-}).sort((p, q) => p.lands - q.lands)
-let faults = 0
+  const x = seat ? seat.cx : q.on[0], y = seat ? seat.cy : q.on[1]
+  const far = Math.hypot(x - HATCH[q.from].x, y - HATCH[q.from].y)
+  return { ...q, x, y, F: q.fire + 1140, L: q.lands + 1140, key: typeof q.on === 'string' ? q.on.toUpperCase() : `${keyOf(x, y)?.toUpperCase() ?? 'the deck'} at ${q.on.join(',')}`, speed: (far - FLY.barrel - FLY.lead) / (q.lands - q.fire) }
+}).sort((p, q) => p.L - q.L)
+// Each blast seen in flight belongs to the written shot of its gun that lands as it is last seen
+const flights = new Map()
+for (const r of rows) for (const q of r.bolts) flights.set(q.id, [...(flights.get(q.id) ?? []), { f: r.f, gap: q.gap, gun: q.gun, x: q.x, y: q.y }])
+for (const q of shots) q.flight = [...flights.values()].find((fl) => fl[0].gun === q.from && Math.abs(fl[fl.length - 1].f + 1 - q.L) <= 1) ?? null
+console.log('  THE SHOTS (lands, gun, key, fired, px a frame, nearest to him in flight with its frame, his middle from the burst\'s edge):')
 for (const q of shots) {
-  const r = rows.find((x) => x.f === q.lands + 1140 + 1)
-  if (!r) continue
-  const d = Math.hypot(r.him.x - q.x, r.him.y - q.y) - BURST
-  const near = !q.hit && d < 40
-  if (near) faults++
-  console.log(`  burst ${q.lands + 1140} from the ${q.from ? 'right' : 'left'} gun (fired ${q.fire + 1140}) on ${typeof q.on === 'string' ? q.on.toUpperCase() : q.on.join(',')}: ${q.hit ? 'THE HIT' : `his middle ${Math.round(d)} px from its edge${near ? '  FAULT: under 40' : ''}`}`)
+  const near = q.flight ? q.flight.reduce((m, x) => (x.gap < m.gap ? x : m)) : null
+  const r = at(q.L + 1)
+  q.near = near
+  q.burst = r ? Math.hypot(r.him.x - q.x, r.him.y - q.y) - BURST : null
+  console.log(`    ${q.L} ${q.from ? 'R' : 'L'} ${q.key}: fired ${q.F}, ${q.speed.toFixed(1)} px a frame, ${near ? `nearest ${Math.round(near.gap)} px on ${near.f}` : 'NOT SEEN IN FLIGHT'}, ${q.hit ? 'THE HIT' : `burst ${q.burst === null ? 'outside the frames' : Math.round(q.burst) + ' px'}`}${q.dodge !== undefined ? '  (a drawn dodge)' : ''}`)
 }
-// A blast in flight may not pass him: only the hit reaches him. For each blast that comes nearer than FLY.clear px: its frames and its nearest.
-const passes = new Map()
-for (const r of rows) for (const q of r.fly) passes.set(q.id, [...(passes.get(q.id) ?? []), { f: r.f, gap: q.gap }])
-let crossing = 0
-for (const [id, list] of passes) {
-  const last = list[list.length - 1].f
-  const hit = shots.some((q) => q.hit && Math.abs(q.lands + 1140 - last) <= 1)
-  if (!hit) crossing++
-  console.log(`  ${id} in flight within ${FLY.clear} px of him on ${list[0].f} to ${last}, nearest ${Math.round(Math.min(...list.map((x) => x.gap)))} px: ${hit ? 'THE HIT' : 'FAULT: a blast passes him'}`)
+console.log('  THE BOUNDS:')
+bound(shots.length >= BOUND.count, `the number of shots is not lowered: ${shots.length} (was ${BOUND.count})`)
+bound(shots.filter((q) => q.hit).length === 1 && shots.find((q) => q.hit).L === 1672, `one hit, on 1672`)
+const slow = shots.filter((q) => q.speed < BOUND.speed[0] || q.speed > BOUND.speed[1])
+bound(slow.length === 0, `every shot flies at 15 px a frame (the film's 900 px a second), within half a px: ${slow.length ? slow.map((q) => `${q.L} ${q.speed.toFixed(1)}`).join(', ') : 'all'}`)
+const unseen = shots.filter((q) => !q.flight)
+bound(unseen.length === 0, `every written shot is seen in flight: ${unseen.length ? unseen.map((q) => q.L).join(', ') + ' not seen' : 'all'}`)
+const plain = shots.filter((q) => !q.hit && q.dodge === undefined && q.near)
+const pass = plain.filter((q) => q.near.gap < BOUND.clear)
+bound(pass.length === 0, `no blast in flight within ${BOUND.clear} px of him (head, glow and tail to his body's edge), the hit and the drawn dodges left out: ${pass.length ? pass.map((q) => `${q.L} ${Math.round(q.near.gap)} px on ${q.near.f}`).join(', ') : `the nearest ${Math.round(Math.min(...plain.map((q) => q.near.gap)))} px`}`)
+for (const q of shots.filter((x) => x.dodge !== undefined && x.flight)) {
+  // The drawn dodge: `dodge` is the frame he leaves his line (or his place). His line: through where he was the frame before, the way he was going; if he stood, the place itself.
+  const D = q.dodge + 1140
+  const p1 = at(D - 1)?.him, p0 = at(D - 2)?.him
+  const step = Math.hypot(p1.x - p0.x, p1.y - p0.y)
+  const off = (x, y) => (step < 1 ? Math.hypot(x - p1.x, y - p1.y) : Math.abs((x - p1.x) * (p1.y - p0.y) - (y - p1.y) * (p1.x - p0.x)) / step)
+  const three = at(D + 2)?.him
+  const swerve = off(three.x, three.y)
+  const inWindow = q.flight.filter((x) => x.f >= D && x.f <= D + BOUND.window)
+  const where = inWindow.length ? inWindow.reduce((m, x) => (off(x.x, x.y) < m.d ? { d: off(x.x, x.y), f: x.f } : m), { d: 1e9, f: 0 }) : { d: 1e9, f: 0 }
+  bound(q.near.gap >= 0, `the drawn dodge of the shot that lands ${q.L}: no part of the blast over him (nearest ${Math.round(q.near.gap)} px on ${q.near.f})`)
+  bound(swerve >= BOUND.swerve, `the drawn dodge ${q.L}: he leaves his ${step < 1 ? 'place' : 'line'} on ${D} and is ${Math.round(swerve)} px off it three frames on (${D + 2}); ${BOUND.swerve} px or more`)
+  bound(where.d <= BOUND.where, `the drawn dodge ${q.L}: the blast's head passes ${Math.round(where.d)} px from ${step < 1 ? 'where he stood' : 'the line he was on'} (on ${where.f}); within ${BOUND.where} px`)
 }
+const close1 = shots.filter((q) => !q.hit && q.burst !== null && q.burst < BOUND.burst)
+bound(close1.length === 0, `no burst nearer than ${BOUND.burst} px to him but the hit: ${close1.length ? close1.map((q) => `${q.L} ${Math.round(q.burst)} px`).join(', ') : `the nearest ${Math.round(Math.min(...shots.filter((q) => !q.hit && q.burst !== null).map((q) => q.burst)))} px`}`)
+const most = Math.max(...rows.map((r) => r.air))
+bound(most <= BOUND.air, `at most ${BOUND.air} blasts in the air: the most is ${most}; three in the air on ${say(runs((r) => r.air >= 3))}`)
+const word = runs((r) => r.word > 0)
+bound(word.every(([x, y]) => y - x + 1 <= BOUND.word) && !word.some(([x, y]) => y >= BOUND.wordBefore[0] && x <= BOUND.wordBefore[1]), `a blast over the word Enter for ${BOUND.word} frames at most and never on ${BOUND.wordBefore[0]} to ${BOUND.wordBefore[1]}: ${say(word)}`)
 for (const i of [0, 1]) {
-  const fires = shots.filter((q) => q.from === i).map((q) => q.fire + 1140).sort((x, y) => x - y)
+  const fires = shots.filter((q) => q.from === i).map((q) => q.F).sort((x, y) => x - y)
   const gaps = fires.slice(1).map((x, k) => x - fires[k])
-  console.log(`  the ${['left', 'right'][i]} gun fires on ${fires.join(', ')}; longest wait between two shots ${Math.max(...gaps)} frames, shortest ${Math.min(...gaps)}; its last shot ${fires[fires.length - 1]}`)
+  bound(Math.min(...gaps) >= BOUND.wait, `the ${['left', 'right'][i]} gun has ${BOUND.wait} frames or more between its shots (its aim, two blinks, the shot): it fires on ${fires.join(', ')}; shortest wait ${Math.min(...gaps)}, longest ${Math.max(...gaps)}`)
 }
-console.log(`email-fire: ${faults} bursts nearer than 40 px to him (the hit left out); ${crossing} blasts in flight within ${FLY.clear} px of him (the hit left out); ${both.reduce((n, [x, y]) => n + y - x + 1, 0)} frames with both lights off him`)
+const before = shots.filter((q) => q.L <= 1672).map((q) => q.L)
+const beats = before.slice(1).map((x, k) => x - before[k])
+bound(beats.every((x, k) => k === 0 || x < beats[k - 1]), `the landings quicken toward the hit: ${before.join(', ')}; gaps ${beats.join(', ')}`)
+const burned = shots.filter((q) => typeof q.on === 'string' && !q.hit && presses.some((p) => p.key === q.on && p.f > q.L))
+bound(burned.length === 0, `no key is burned that he has still to press: ${burned.length ? burned.map((q) => `${q.key} burned ${q.L}, pressed ${presses.filter((p) => p.key === q.on && p.f > q.L).map((p) => p.f).join(', ')}`).join('; ') : 'none'}`)
+// A gun is never a still gun for long: from the frame its light is first drawn to its last shot, the frames in a row in which its barrel does not turn (under a thousandth of a radian a frame)
+for (const i of [0, 1]) {
+  const mine = rows.filter((r) => r.light[i])
+  const first = mine.find((r) => r.light[i].lit)?.f ?? 0
+  const last = Math.max(...shots.filter((q) => q.from === i).map((q) => q.F))
+  let run = 0, longest = [0, 0, 0], from = 0
+  for (let k = 1; k < mine.length; k++) {
+    const r = mine[k]
+    if (r.f < first || r.f > last) continue
+    if (Math.abs(r.light[i].rot - mine[k - 1].light[i].rot) < 0.001) { if (run++ === 0) from = r.f; if (run > longest[0]) longest = [run, from, r.f] } else run = 0
+  }
+  bound(longest[0] <= BOUND.still, `the ${['left', 'right'][i]} gun's barrel is never still for more than ${BOUND.still} frames (${first} to ${last}): the longest ${longest[0]} frames, ${longest[1]} to ${longest[2]}`)
+}
+// For the eye, no bound of their own: the lights and the silences
+const away = (l) => !l || !l.lit || l.off > ON || l.strong < 0.05
+const both = runs((r) => away(r.light[0]) && away(r.light[1]))
+console.log('  NOTES:')
+console.log(`    both lights off him (their ends over ${ON} px from his middle, or out): ${say(both)}`)
+for (const i of [0, 1]) console.log(`    the ${['left', 'right'][i]} light off him: ${say(runs((r) => away(r.light[i])))}`)
+console.log(`    no blast in the air (from the first shot to Enter): ${say(runs((r) => r.air === 0 && r.f >= Math.min(...shots.map((q) => q.F)) && r.f <= 1872))}`)
+console.log(`    a blast over the words Caps Lock (its head; no bound yet): ${say(runs((r) => r.caps > 0))}`)
+console.log(`    the keys he presses: ${presses.map((p) => `${p.key} ${p.f}`).join(', ')}`)
+console.log(`email-fire: ${shots.length} shots, ${faults} faults`)
 soloForce(null)
 await close()
-process.exit(0)
+process.exit(faults ? 1 : 0)

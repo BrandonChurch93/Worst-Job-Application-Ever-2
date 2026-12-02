@@ -84,6 +84,8 @@ const LOCK = { px: 2.6, tau: 0.035, seconds: 0.14 }
 
 export interface TurretsState {
   solo?: boolean
+  // One field, film: the blast that will strike him inside the next step. Its burst is shown from that step on, so that the film frame of the hit holds it on every sample of its shutter and not on half of them
+  early?: Scorch | null
   dead?: [number, number]
   held?: [(Place & { t: number }) | null, (Place & { t: number }) | null]
   wanted: boolean
@@ -325,6 +327,12 @@ export class Turrets {
       }
     }
     if (!s.wanted) for (const c of s.scorches) if (!c.stays) c.left = Math.min(c.left, TURRET.scorchFade)
+    // (the written hit, one step ahead: see `early`)
+    if (plan) {
+      const b = s.bolts.find((b) => b.shot !== undefined && plan[b.shot]!.hit === true && b.flight - b.age <= dt + 1e-6)
+      const n = b ? Math.hypot(b.tx - b.x0, b.ty - b.y0) || 1 : 1
+      s.early = b ? { id: b.id, x: target.x, y: target.y, z: this.surface(target.x, target.y), left: TURRET.scorchSeconds, stays: true, hit: [-((b.tx - b.x0) / n) * SOLO.hit.aside, -((b.ty - b.y0) / n) * SOLO.hit.aside, (b.tx - b.x0) / n, (b.ty - b.y0) / n] } : null
+    }
     for (const c of s.scorches) {
       // (a drop of the hit's splash is not there until it has landed)
       if ((c.wait ?? 0) > 0) { c.wait = c.wait! - dt; continue }
@@ -344,7 +352,7 @@ export class Turrets {
 
   draw(out: DrawList, lift = 0): void {
     const s = this.s
-    for (const c of s.scorches) {
+    for (const c of s.early ? [...s.scorches, s.early] : s.scorches) {
       if ((c.wait ?? 0) > 0) continue
       const d = TURRET.scorch * Math.min(1, c.left / (TURRET.scorchSeconds * 0.5))
       out.push({ id: `scorch-${c.id}`, part: 'turrets', kind: 'disc', x: c.x - d / 2, y: c.y - d / 2, w: d, h: d, z0: c.z + lift, z1: c.z + lift + 0.5, tone: 'dark', v: s.solo ? [c.left / TURRET.scorchSeconds, 0, 0, 0, c.drop ? 2 : c.dry ? 1.25 : 1, ...(c.hit ? c.hit : [])] : [c.left / TURRET.scorchSeconds] })

@@ -171,7 +171,7 @@ def seat_8(tag):
            [(tag, 1302, 'draft 1302, 2 samples, real size', 300, 760)], [(r, 1302, 'REVIEW 1302, 8 samples, real size', 300, 760)]])
 
 # What is shown as it stood (grey label): the film at the join, and the draft before the fire was written out
-OLD = ('was', 'p-m', 'q-l', 'u-f', 'u-n')
+OLD = ('was', 'p-m', 'q-l', 'u-f', 'u-n', 'u-u', 'u-y')
 
 def page(name, title, lines, big, right, bottom, low=170):
     # One whole frame at 960 wide, uncut, with real-size cuts beside it (480 wide, sharing the height) and under it (`low` high). An item is (tag, frame, label, x, y, w) for a cut whose upper left corner is (x, y), or (tag, frame, label) for a whole frame fitted to its place.
@@ -670,6 +670,86 @@ def hit_s7(tag):
          '(c) T\'s heat in the cap\'s shape, no round disc; (d) he is drawn from one sample on 1672 to 1677 (first sample). Straight above, a spark cannot be seen to fall: they slow and go out.'],
          [(tag, n, f'{n}', 905, 722) for n in range(1670, 1681)] + [('u-n', 1672, 'AS IT STOOD (S5): 1672', 905, 722), ('u-n', 1673, 'AS IT STOOD (S5): 1673', 905, 722)], 340, 180, 5)
 
+def hit_s8(tag):
+    # The hit on T after the critic's ruling on S7 (4:11 AM MST December 2): the fire soft and of one stuff with the ball, living six frames; sparks drawn once; T unevenly hot; his first struck pose on 1672 (the shutter's last sample). No shot moved.
+    import numpy as np
+    B = BASE()
+    S = 'Scratch, not mine and in no commit: the throw v4 (src/cursor/body.ts) and the wiring helper\'s one-sample patch 2 with my hook. T\'s letter is not seen through its glow on 1677 to 1680: open, mine.'
+    def strong(t, n, box):
+        a = np.asarray(frame(t, n).convert('RGB').resize((960, 540), Image.LANCZOS)).astype(float)[box[1]:box[3], box[0]:box[2]]
+        mx = a.max(2)
+        m = ((mx - a.min(2)) / np.maximum(mx, 1) > 0.6) & (mx > 150)
+        ys, xs = np.nonzero(m)
+        # (the box of the fire: the columns and rows that hold at least 3 such px, so that a lone spark does not stretch it)
+        cols = np.nonzero(m.sum(0) >= 3)[0]
+        rows = np.nonzero(m.sum(1) >= 3)[0]
+        return int(m.sum()), (int(cols.max() - cols.min() + 1) if len(cols) else 0), (int(rows.max() - rows.min() + 1) if len(rows) else 0)
+    C, BALL = (440, 320, 760, 480), (150, 400, 290, 465)
+    def count(n):
+        k, w, h = strong(tag, n, C)
+        return f'{n}: {k} px, {w} by {h} (S7 {strong("u-u", n, C)[0]})'
+    W = 'BELOW THE BAR by my own eye, worst first: the fire still runs from him away to the right, so it can read as him throwing it; tongues lie over the letters of Y, 8 and 9 on 1673 to 1675; the tongues still have a painted edge.'
+    M = 'MEASURED at 960, strong colour (saturation over 0.6) round the contact, px and box: ' + '; '.join(count(n) for n in (1672, 1673, 1674, 1675)) + f'; the ball on 1672: {strong(tag, 1672, BALL)[0]}.'
+    page('email-S8-1-hit-1672', 'S8 1 of 3  THE HIT ON T after the ruling on S7: frame 1672 whole at 960, and S7 over the draft at real size. No shot moved.', [B, W, M, S,
+         'On 1672 he is drawn from the shutter\'s LAST sample (the wiring helper\'s trial): his first struck pose. The burst is on both samples of 1672 (it was on one of two until now).'],
+         (tag, 1672, 'draft 1672, whole at 960 wide'),
+         [('u-u', 1672, 'AS IT STOOD (S7): 1672, x 820 to 1300, y 720', 820, 720), (tag, 1672, 'DRAFT: 1672, x 820 to 1300, y 720', 820, 720)], [], low=0)
+    grid('email-S8-2-hit-three', 'S8 2 of 3  THE HIT: 1672, 1673 and 1674 whole, side by side at 640 wide (three at 960 are 1.56 megapixels, over the sheet\'s bound of 1.15; 1672 is whole at 960 on sheet 1)', [B, W, M],
+         [(tag, n, f'draft {n}, whole at 640 wide') for n in (1672, 1673, 1674)], 640, 360, 3)
+    grid('email-S8-3-hit-1670', 'S8 3 of 3  THE HIT, every frame 1670 to 1680 at real size, x 905 to 1245, y 722 to 902; the last two cells are S7 as it stood', [B + ' ' + S[:S.index(' T\'s letter')], W + ' T\'s letter is not seen on 1677 to 1680.',
+         'ASKED: (i) fire of one stuff with the ball, no drawn line; (ii) 1672 a short hard burst, 1673 the longest, torn, then it dies over four frames (the Builder, 4:23: four or more; the critic asked gone on 1675); (iii) each spark drawn once (counted in whole frames);',
+         '(iv) T unevenly hot, its letter dark from 1677; (v) T\'s own strand of smoke waits until he lies (27 frames). The curl that rides on him is the arrow\'s own burn wisp (src/cursor, not mine): put to the Builder.'],
+         [(tag, n, f'{n}', 905, 722) for n in range(1670, 1681)] + [('u-u', 1672, 'AS IT STOOD (S7): 1672', 905, 722), ('u-u', 1673, 'AS IT STOOD (S7): 1673', 905, 722)], 340, 180, 5)
+
+def hit_s9(tag):
+    # The hit on T after the critic's ruling on S8 (4:35 AM MST December 2): a splash AGAINST him (wings above and below, a little thrown back, nothing rooted on his far side); from 1673 the fire stays on T, where he was, and shrinks back to it; flames soft, of the blast's own glow.
+    import numpy as np
+    B = BASE().replace('(2 samples a frame)', '(his body from ONE sample a frame, 1670 to 1874)')
+    S = 'Scratch, not mine and in no commit: the throw v5 (src/cursor) and the wiring helper\'s one-sample patch 2 with my hook (the shutter\'s last sample 1672 to 1697). The shots are the moved list of 5:15 AM (fire tool EXIT 0): the hitting blast leaves the left gun on 1630.'
+    def strong(t, n, box):
+        a = np.asarray(frame(t, n).convert('RGB').resize((960, 540), Image.LANCZOS)).astype(float)[box[1]:box[3], box[0]:box[2]]
+        mx = a.max(2)
+        m = ((mx - a.min(2)) / np.maximum(mx, 1) > 0.6) & (mx > 150)
+        cols = np.nonzero(m.sum(0) >= 3)[0]
+        rows = np.nonzero(m.sum(1) >= 3)[0]
+        return int(m.sum()), (int(cols.max() - cols.min() + 1) if len(cols) else 0), (int(rows.max() - rows.min() + 1) if len(rows) else 0)
+    C = (440, 320, 760, 480)
+    def count(n):
+        k, w, h = strong(tag, n, C)
+        return f'{n}: {k} px, {w} by {h} (S8 {strong("u-y", n, C)[0]})'
+    W = 'BELOW THE BAR by my own eye, worst first: on 1673 the fire is still a few pointed tongues about one place and can read as a star; on 1674 and 1675 it is a small cluster of leaves on T. He hardly leaves T between 1672 and 1673 (the body, not mine).'
+    W2 = 'Next: sparks lie over the letters of Y and U on 1673 to 1676; T\'s letter is faint from 1678. MENDED since S8: no jet past him; no tongue over the 8 and 9; the flames have no rim; T\'s cap is sharp edged on 1676, 1677 (its char lay over the driven cap).'
+    M = 'MEASURED at 960, strong colour (saturation over 0.6) round the contact, px and box: ' + '; '.join(count(n) for n in (1672, 1673, 1674, 1675)) + '.'
+    page('email-S9-1-hit-1672', 'S9 1 of 3  THE HIT ON T after the ruling on S8: frame 1672 whole at 960, and S8 over the draft at real size', [B, W, W2, M, S[:S.index(' The shots are')], S[S.index('The shots are'):] + ' A second blast (left gun, fired 1657, for U on 1715) is over the A key.'],
+         (tag, 1672, 'draft 1672, whole at 960 wide'),
+         [('u-y', 1672, 'AS IT STOOD (S8): 1672, x 820 to 1300, y 720', 820, 720), (tag, 1672, 'DRAFT: 1672, x 820 to 1300, y 720', 820, 720)], [], low=0)
+    grid('email-S9-2-hit-three', 'S9 2 of 3  THE HIT: 1672, 1673 and 1674 whole, side by side at 640 wide (three at 960 are over the sheet\'s bound of 1.15 megapixels; 1672 is whole at 960 on sheet 1)', [B, W, W2, M],
+         [(tag, n, f'draft {n}, whole at 640 wide') for n in (1672, 1673, 1674)], 640, 360, 3)
+    grid('email-S9-3-hit-1670', 'S9 3 of 3  THE HIT, every frame 1670 to 1680 at real size, x 905 to 1245, y 727 to 897; the last four cells are S8 as it stood', [B, S, W, W2,
+         'ASKED on S8: (1) 1672 a splash against him, two wings of 30 to 50 px at 960, a little thrown back, nothing rooted on his far side; (2) 1673 the fire on T, where he was; (3) tongues as flame, none over 90 px at 960;',
+         '(4) it shrinks back to T: half, a third, licks, embers; (5) T\'s cap sharp edged on 1676 and 1677, its letter dark from 1677.'],
+         [(tag, n, f'{n}', 905, 727) for n in range(1670, 1681)] + [('u-y', n, f'AS IT STOOD (S8): {n}', 905, 727) for n in (1672, 1673, 1674, 1676)], 340, 170, 5)
+
+def dodge_s10(tag):
+    # The drawn dodge before the hit (Builder, December 2, 4:23 and 4:58 AM MST): over C, not pressed; he steps off it, the left gun's blast passes where he stood and bursts on V; he steps back and presses C.
+    B = BASE()
+    frames = [1492, 1496, 1498, 1500, 1502, 1504, 1508, 1512, 1518, 1523]
+    grid('email-S10-dodge-1492', 'S10  THE DRAWN DODGE ON C, ten frames of 1492 to 1523 at real size, x 640 to 1000, y 760 to 990 (every frame 1488 to 1526 is drawn and can be sent)', [B,
+         'BELOW THE BAR by my own eye, worst first: the step off the key is a slide of the standing arrow, with no acting in the body yet (asked of the acting helper); both red lights ride beside him through it.',
+         'Next: the burst on V (1512) is one white patch for a frame. MEASURED by the fire tool (EXIT 0, 12:14:30Z): he leaves C on 1496, is 44 px off after three frames and 160 px at most; the blast\'s head passes 2 px from',
+         'where he stood; no part of it nearer than 48 px to him; it bursts on V on 1512, 105 px from his edge. STATED from the script: over C from 1492, C pressed 1523 (was 1505). No other press moves; 1672 and 1872 stand.'],
+         [(tag, n, f'{n}', 640, 760) for n in frames], 360, 230, 5)
+
+def swerve_s11(tag):
+    # The drawn dodge in the dash (Builder, December 2, 4:23 and 4:58 AM MST): in the long crossing from the dot to C the left gun's blast comes at him along his line; he swerves up the page, it passes where he was and bursts on the space bar behind him.
+    B = BASE().replace('(2 samples a frame)', '(his body from ONE sample a frame, 1670 to 1874)')
+    grid('email-S11-swerve-1834', 'S11  THE DRAWN DODGE IN THE DASH, the dot to C: 1834 to 1840 and 1842 at real size, x 810 to 1450, y 872 to 1054 (every frame 1826 to 1844 is drawn and can be sent)', [B,
+         'BELOW THE BAR by my own eye, worst first: the body does not act the swerve (one pose, turned along his way; the acting helper\'s, asked); the burst on the space bar (1840) is one white patch for a frame.',
+         'MEASURED by the fire tool (EXIT 0, 12:31:16Z): he leaves his line on 1834, is 67 px off it on 1836 and 92 px on 1837 to 1838; the blast\'s head passes 17 px from the line he was on; no part of it nearer than 39 px to him;',
+         'it bursts on the space bar on 1840, 261 px from his edge. STATED from the script: C pressed 1842, three still frames on it; the longest step in the swerve 86 px (bound 90).',
+         'Next: a red light rides close against him on every frame (1836: two beside his rim). Body v5 and the one-sample hook are scratch, in no commit.'],
+         [(tag, n, f'{n}', 810, 872) for n in (1834, 1835, 1836, 1837, 1838, 1839, 1840, 1842)], 640, 182, 2)
+
 def dash_s6(tag):
     # The dash, every frame of one short and one long crossing at film size (Builder, December 2, 1:55 and 2:12 AM MST): x to a, and the dot to c.
     B = BASE() + '; each frame of 1728 to 1874 drawn from ONE sample (the wiring helper\'s switch, a scratch in my tree, in no commit).'
@@ -707,4 +787,4 @@ HIT_LINES = [
 if __name__ == '__main__':
     which = sys.argv[1]
     tag = sys.argv[2] if len(sys.argv) > 2 else 'one-f1'
-    {'three-s2': three_s2, 'hit-s3': hit_s3, 'hit-s4': hit_s4, 'hit-s5': hit_s5, 'hit-s7': hit_s7, 'dash-s6': dash_s6, 'rise-strip': rise_strip, 'rise-beside': rise_beside, 'rise-c': rise_c, 'rise-d': rise_d, 'turret-e': turret_e, 'seat-8': seat_8, 'slab': slab, 'grit': grit, 'arrow': arrow, 'slab-b': slab_b, 'slab-d': slab_d, 'muzzle-c': muzzle_c, 'hit-d': hit_d, 'plates-b': plates_b, 'seat-k': seat_k, 'puff-d': puff_d, 'burst-c': burst_c, 'plates-a': plates_a, 'slab-c': slab_c, 'shot-b': shot_b, 'fix-b': fix_b, 'line-b': line_b, 'grit-b': grit_b, 'arrow-b': arrow_b, 'entrance': entrance, 'shot': shot, 'typing': typing, 'fix': fix}[which](tag)
+    {'three-s2': three_s2, 'hit-s3': hit_s3, 'hit-s4': hit_s4, 'hit-s5': hit_s5, 'hit-s7': hit_s7, 'hit-s8': hit_s8, 'hit-s9': hit_s9, 'dodge-s10': dodge_s10, 'swerve-s11': swerve_s11, 'dash-s6': dash_s6, 'rise-strip': rise_strip, 'rise-beside': rise_beside, 'rise-c': rise_c, 'rise-d': rise_d, 'turret-e': turret_e, 'seat-8': seat_8, 'slab': slab, 'grit': grit, 'arrow': arrow, 'slab-b': slab_b, 'slab-d': slab_d, 'muzzle-c': muzzle_c, 'hit-d': hit_d, 'plates-b': plates_b, 'seat-k': seat_k, 'puff-d': puff_d, 'burst-c': burst_c, 'plates-a': plates_a, 'slab-c': slab_c, 'shot-b': shot_b, 'fix-b': fix_b, 'line-b': line_b, 'grit-b': grit_b, 'arrow-b': arrow_b, 'entrance': entrance, 'shot': shot, 'typing': typing, 'fix': fix}[which](tag)
