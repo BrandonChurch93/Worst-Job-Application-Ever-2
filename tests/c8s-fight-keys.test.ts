@@ -39,7 +39,10 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     // The frame before the contact is the contact's own picture short of the plate: the turn is done by then (the lean within 0.01 of the contact's) and the
     // last frame is travel along the blow alone (the sheet critic on the still at 24 samples: the fist was lost in the smear of a turn).
     expect(Math.abs(fightPoseAt(hit - 1)!.lean - fightPoseAt(hit)!.lean)).toBeLessThan(0.01)
-    expect(fightPlaceAt(hit)![0] - fightPlaceAt(hit - 1)![0]).toBeGreaterThanOrEqual(12)
+    // The fist travels 8 px inside that frame and no more (the second still at 24 samples: at 17 px with the arm still coming out, arm and fist were one smear).
+    expect(fightPlaceAt(hit)![0] - fightPlaceAt(hit - 1)![0]).toBeGreaterThanOrEqual(6)
+    expect(fightPlaceAt(hit)![0] - fightPlaceAt(hit - 1)![0]).toBeLessThanOrEqual(10)
+    expect(fightPoseAt(hit - 1)!.hands[1]).toEqual(fightPoseAt(hit)!.hands[1])
     expect(fightPlaceAt(hit)![1]).toBeCloseTo(fightPlaceAt(hit - 1)![1], 5)
     // The block costs him (the sheet critic on strip 1c, December 2: "the first frame takes 30 px or more, then it slows (thrown, not drifting), and his body
     // tips back 10 degrees with it"; its 30 px are of the tile, 17 of the page): in the ONE frame after the hold he is 15 px or more back off the guard,

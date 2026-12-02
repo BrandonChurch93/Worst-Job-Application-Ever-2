@@ -43,6 +43,34 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     }
     fx.dispose()
   })
+  it('a held contact throws short streaks off it and a heavy one has a small hot core at the knuckles: 8 to 20 px long at 960, clear of the glove, away from the thing struck, gone within 4 frames', () => {
+    // The Builder's ruling on strip 1h (December 2, 1:29 AM MT) and the sheet critic's: round dots lay on the glove like beads.
+    const b = BLOWS.find((k) => k.frame === 9039)!
+    expect(fightFxAt(b.frame - 1).sparks.filter((k) => k.line)).toEqual([])
+    for (let f = b.frame; f < b.frame + 4; f++) {
+      const lines = fightFxAt(f).sparks.filter((k) => k.line)
+      expect(lines.length, `streaks ${f}`).toBeGreaterThanOrEqual(8)
+      for (const k of lines) {
+        const long = Math.hypot(...k.line!)
+        expect(long, `long ${f}`).toBeGreaterThanOrEqual(5.5)
+        expect(long, `long ${f}`).toBeLessThanOrEqual(14.5)
+        expect(k.r, `thin ${f}`).toBeLessThanOrEqual(2)
+        // Clear of the glove and the arm: 9 px or more above or below the row, and never further back along the arm than 12 px behind the knuckles.
+        expect(Math.abs(k.z - b.z), `off the glove ${f}`).toBeGreaterThanOrEqual(9)
+        expect(k.x, `off the arm ${f}`).toBeGreaterThanOrEqual(b.x - 12)
+        // It flies away from the thing struck (the blow goes east here), up or down.
+        expect(k.line![0], `away ${f}`).toBeLessThan(0)
+        expect(Math.abs(k.line![2]), `up or down ${f}`).toBeGreaterThan(Math.abs(k.line![0]))
+      }
+    }
+    expect(fightFxAt(b.frame + 4).sparks.filter((k) => k.line)).toEqual([])
+    // The core: one round spark at the knuckles on each held frame, smaller each time, 6 px past the row; none before and none after.
+    const cores = [0, 1, 2].map((k) => fightFxAt(b.frame + k).sparks.filter((s) => !s.line && !s.dust))
+    expect(cores.map((c) => c.length)).toEqual([1, 1, 1])
+    expect(cores.map((c) => c[0]!.r)).toEqual([11, 8, 6])
+    expect(Math.hypot(cores[0]![0]!.x - b.x, cores[0]![0]!.y - b.y, cores[0]![0]!.z - b.z)).toBeLessThanOrEqual(6.01)
+    expect(fightFxAt(b.frame + 3).sparks.filter((s) => !s.line && !s.dust)).toEqual([])
+  })
   it('a heavy fist or shoe has a wide flash for as long as its contact is held, on the thing struck and told BEHIND the limb as the lens sees it (40 px, or the blow\'s own number): the limb is dark and whole before it', () => {
     const fx = makeFightFx()
     expect(heavy.length).toBeGreaterThanOrEqual(8)
