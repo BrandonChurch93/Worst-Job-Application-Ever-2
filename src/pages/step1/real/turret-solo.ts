@@ -188,9 +188,10 @@ export function addSolo(root: THREE.Group, barrel: THREE.Group, muzzleX: number,
     m.visible = false
     return m
   }
-  const sight = [red({}, 40), red({}, 39)]
+  // (the line and the dot are tested against what stands over the caps: where they meet the arrow they are cut, and no red lies on him)
+  const sight = [red({ depthTest: true }, 40), red({ depthTest: true }, 39)]
   // The dot: a small pale hot core, a soft red round it, and a wide faint red that reddens the cap it lies on (none of them a hard disc)
-  const spot = [red({ alphaMap: f.halo, color: new THREE.Color(...SIGHT_CORE) }, 42), red({ alphaMap: f.halo }, 41), red({ alphaMap: f.halo }, 40)]
+  const spot = [red({ alphaMap: f.halo, color: new THREE.Color(...SIGHT_CORE), depthTest: true }, 42), red({ alphaMap: f.halo, depthTest: true }, 41), red({ alphaMap: f.halo, depthTest: true }, 40)]
   const lamp = red({}, 43, round)
   head.add(...sight, ...spot, lamp)
   const muzzle: THREE.Mesh[] = []
@@ -709,6 +710,87 @@ function heavyKit(): HeavyKit {
   return heavyMade
 }
 
+// The fire of the hit's splash, drawn as fire and not as light, so that it keeps its colour over the pale keys. Two pictures, made once, in linear colour: a tongue (fat near its root, ragged on both edges, wandering, running out to a point; pale yellow inside, orange, a dark red edge, redder toward its end) and a drop (round in front, a short tail behind it). Along the picture's x: the root or the tail at 0.
+const fireMade: Partial<Record<FireKind, THREE.DataTexture>> = {}
+export type FireKind = 'edge' | 'flesh' | 'core' | 'drop'
+export function firePicture(kind: FireKind): THREE.DataTexture {
+  const had = fireMade[kind]
+  if (had) return had
+  const F = FIREBALL
+  const wide = 160
+  const tall = 64
+  const data = new Uint8Array(wide * tall * 4)
+  // Noise along the picture, `n` cells to its length
+  const rough = (u: number, n: number, salt: number): number => {
+    const t = u * n
+    const i = Math.floor(t)
+    const f = t - i
+    const e = f * f * (3 - 2 * f)
+    return hash01(i, 23, salt) * (1 - e) + hash01(i + 1, 23, salt) * e
+  }
+  for (let y = 0; y < tall; y++) for (let x = 0; x < wide; x++) {
+    const u = (x + 0.5) / wide
+    const v = ((y + 0.5) / tall) * 2 - 1
+    let half: number
+    let mid = 0
+    if (kind !== 'drop') {
+      mid = 0.16 * Math.sin(u * 6.5 + 0.8) * u
+      half = 0.8 * (1 - u) ** 0.75 * smooth(u / 0.05 + 0.5) * (0.62 + 0.38 * (0.55 * rough(u, 7, v > mid ? 801 : 802) + 0.45 * rough(u, 19, v > mid ? 803 : 804)))
+    } else half = u > 0.6 ? 0.92 * Math.sqrt(Math.max(0, 1 - ((u - 0.6) / 0.38) ** 2)) : 0.92 * (u / 0.6) ** 1.7
+    const e = half > 0.01 ? Math.abs(v - mid) / half : 9
+    let c: number[]
+    let alpha: number
+    if (kind === 'edge') {
+      // The dark red rim: the whole shape in one colour, so pieces that overlap share one outline
+      c = [F.red[0] * 0.62, F.red[1] * 0.5, F.red[2] * 0.5]
+      alpha = 1 - smooth((e - 0.88) / 0.12)
+    } else if (kind === 'flesh') {
+      // The orange body inside the rim, redder toward the tip; one colour across, so overlapping pieces melt into one mass
+      c = blend(F.orange, F.red, 0.5 * u * u)
+      alpha = 1 - smooth((e - 0.66) / 0.1)
+    } else if (kind === 'core') {
+      // The hot middle: white at the root, yellow outward, gone before the tip
+      c = blend(F.white, F.yellow, smooth((e - 0.02) / 0.2 + u * 3.2))
+      alpha = (1 - smooth((e - 0.2) / 0.18)) * (1 - smooth((u - 0.35) / 0.3))
+    } else {
+      c = blend(F.white, F.yellow, smooth((e - 0.05) / 0.3 + (1 - u) * 1.5))
+      c = blend(c, F.orange, smooth((e - 0.3) / 0.35))
+      c = blend(c, F.red, smooth((e - 0.72) / 0.28))
+      alpha = 1 - smooth((e - 0.86) / 0.14)
+    }
+    data.set([Math.round(255 * c[0]), Math.round(255 * c[1]), Math.round(255 * c[2]), Math.round(255 * alpha)], (y * wide + x) * 4)
+  }
+  const tex = new THREE.DataTexture(data, wide, tall, THREE.RGBAFormat, THREE.UnsignedByteType)
+  tex.magFilter = THREE.LinearFilter
+  tex.minFilter = THREE.LinearFilter
+  tex.colorSpace = THREE.NoColorSpace
+  tex.needsUpdate = true
+  fireMade[kind] = tex
+  return tex
+}
+
+// The heat of a struck cap, in the cap's own shape: a pale middle that falls off to the cap's rounded edge, and nothing outside it. Grey; made once.
+let capHeatMade: THREE.DataTexture | null = null
+export function capHeat(): THREE.DataTexture {
+  if (capHeatMade) return capHeatMade
+  const size = 96
+  const data = new Uint8Array(size * size * 4)
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = Math.abs(((x + 0.5) / size) * 2 - 1)
+    const v = Math.abs(((y + 0.5) / size) * 2 - 1)
+    const box = (u ** 5 + v ** 5) ** 0.2
+    const g = Math.round(255 * (1 - smooth((box - 0.78) / 0.22)) * (0.45 + 0.55 * (1 - smooth(Math.hypot(u, v) / 1.1))))
+    data.set([g, g, g, 255], (y * size + x) * 4)
+  }
+  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType)
+  tex.magFilter = THREE.LinearFilter
+  tex.minFilter = THREE.LinearFilter
+  tex.colorSpace = THREE.NoColorSpace
+  tex.needsUpdate = true
+  capHeatMade = tex
+  return tex
+}
+
 export interface HeavyBolt { tail: THREE.Mesh; inner: THREE.Mesh; warm: THREE.Mesh; colour: THREE.Color }
 
 export function addHeavyBolt(root: THREE.Object3D, head: THREE.Mesh): HeavyBolt {
@@ -723,13 +805,14 @@ export function addHeavyBolt(root: THREE.Object3D, head: THREE.Mesh): HeavyBolt 
   return { tail, inner, warm, colour: new THREE.Color() }
 }
 
-// The burst of a heavy blast lights what lies round it, and only adds light: no key under it is darker than it is at rest. It is `wide` px across, a flash that is gone inside six frames (`tau` seconds to a third; under `least` it is not drawn).
-// It lies `over` px above the struck key's top, so that the keys beside a dipped key do not hide it. `light` is what it adds at its middle, in linear light.
-export const BURST = { wide: 820, tau: 0.026, least: 0.02, over: 12, light: [1.45, 1.12, 0.7] as [number, number, number] }
+// The burst of a heavy blast lights what lies round it, and only adds light: no key under it is darker than it is at rest. It is `wide` px across, a flash of two frames (`steps`: its strength on the frame of the burst, which shows it on half its samples, and on the next).
+// It lies `over` px above the struck key's top: over the caps, and under the arrow, who stands a little higher and keeps his dark rim in front of it. `light` is what it adds at its middle, in linear light.
+export const BURST = { wide: 380, steps: [2.5, 0.5], over: 3.5, light: [1.3, 1, 0.62] as [number, number, number] }
 export interface BurstWarm { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial }
 
 export function addBurstWarm(root: THREE.Object3D): BurstWarm {
-  const material = new THREE.MeshBasicMaterial({ map: heavyKit().warmMaterial.map, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false })
+  // (tested against what stands over the keys: the arrow is in front of this light and keeps his dark rim)
+  const material = new THREE.MeshBasicMaterial({ map: heavyKit().warmMaterial.map, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false })
   const mesh = overlay(new THREE.Mesh(fx().quad, material), 1)
   mesh.visible = false
   root.add(mesh)
@@ -737,8 +820,9 @@ export function addBurstWarm(root: THREE.Object3D): BurstWarm {
 }
 
 export function poseBurstWarm(w: BurstWarm, x: number, y: number, z: number, age: number, alive: boolean): void {
-  const k = Math.exp(-Math.max(0, age) / BURST.tau)
-  w.mesh.visible = alive && k > BURST.least
+  // Full on the frame of the burst, `steps[1]` of it on the next, off on the third: counted in whole film frames, so it is one strength inside a frame
+  const k = BURST.steps[Math.floor(Math.max(0, age) * 60 + 0.5)] ?? 0
+  w.mesh.visible = alive && k > 0
   if (!w.mesh.visible) return
   w.mesh.position.set(x, y, z)
   w.mesh.scale.set(BURST.wide, BURST.wide, 1)

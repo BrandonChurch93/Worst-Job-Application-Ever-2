@@ -171,7 +171,7 @@ def seat_8(tag):
            [(tag, 1302, 'draft 1302, 2 samples, real size', 300, 760)], [(r, 1302, 'REVIEW 1302, 8 samples, real size', 300, 760)]])
 
 # What is shown as it stood (grey label): the film at the join, and the draft before the fire was written out
-OLD = ('was', 'p-m', 'q-l')
+OLD = ('was', 'p-m', 'q-l', 'u-f', 'u-n')
 
 def page(name, title, lines, big, right, bottom, low=170):
     # One whole frame at 960 wide, uncut, with real-size cuts beside it (480 wide, sharing the height) and under it (`low` high). An item is (tag, frame, label, x, y, w) for a cut whose upper left corner is (x, y), or (tag, frame, label) for a whole frame fitted to its place.
@@ -268,7 +268,7 @@ def grid(name, title, lines, cells, w, h, cols):
     s = Sheet(cols * w, 26 + len(lines) * 15 + rows * (h + BAND), title, lines)
     for i, c in enumerate(cells):
         pic = whole(c[0], c[1], w) if len(c) == 3 else cut(c[0], c[1], c[3], c[4], w, h)
-        s.put(pic, (i % cols) * w, s.top + (i // cols) * (h + BAND), c[2], WAS if c[0] == 'was' else NEW)
+        s.put(pic, (i % cols) * w, s.top + (i // cols) * (h + BAND), c[2], WAS if c[0] in OLD else NEW)
     s.save(name)
 
 BASE = lambda: f'join {JOIN}; head {head()}; branch agent/c8s-email; draft tier (2 samples a frame); film only (email=one)'
@@ -623,6 +623,69 @@ def hit_s4(tag):
     grid('email-S4-2-hit-1670', 'S4 2 of 2  THE HIT, every frame 1670 to 1684 at real size, x 905 to 1245, y 722 to 902', [B] + S4_LINES[1],
          [(tag, n, f'{n}', 905, 722) for n in range(1670, 1685)], 340, 180, 5)
 
+def hit_s5(tag):
+    # The hit on T after the critic's ruling on S4 (3:14 AM MST December 2): the ball no longer over him, he found first on 1672, the splash as tongues, the veil halved, the ripple of the caps, the lights off the letters, T's cap down and tipped.
+    import numpy as np
+    B = BASE() + ' and the acting helper\'s throw v4 as a scratch patch (src/cursor/body.ts, not mine, not committed).'
+    px = lambda t, n: np.asarray(frame(t, n).convert('RGB')).astype(float)
+    cap = lambda t, n: tuple(int(round(v)) for v in px(t, n)[745:755, 955:965].reshape(-1, 3).mean(0))
+    cut = lambda t, n: px(t, n)[700:970, 820:1300].mean()
+    veil = ', '.join(f'{n}: {cut(tag, n):.0f} (S4: {cut("u-f", n):.0f})' for n in (1671, 1672, 1673, 1674))
+    caps = ', '.join(f'{n} {cap(tag, n)}' for n in (1671, 1672, 1673, 1674, 1684))
+    page('email-S5-1-hit-1672', 'S5 1 of 2  THE HIT ON T after the ruling on S4: frame 1672 whole, S4 beside the draft on 1672, and the frames after at real size', [B,
+         'BELOW THE BAR by my own eye, worst first: on 1672 he stands upright as if nothing struck him (the body is v4; v5 is not with me. He is ONE whole figure there now: the arrow of 1672 is drawn from the frame\'s first sample, which is before the blow).',
+         'Mine and open: few tongues show on 1672 and they are thin; T is white-hot as a whole square cap on 1672; the veil is 188, one over the 187 asked; the 7 cap is 17 lighter on 1672 (20 was asked): the two bounds pull apart;',
+         'the ball by Caps Lock on the whole frame is the left gun\'s next shot (fired 1665, for Y, bursts 1712), as bright as the contact; no light is on him from the hit until he lies (the red dot on the 9 is the right gun\'s aim for 1703).',
+         f'MEASURED, mean of the cut x 820 to 1300, y 700 to 970: {veil}.',
+         f'MEASURED, the 7 cap (px 955 to 965, 745 to 755): {caps}.'],
+         (tag, 1672, 'draft 1672, the hit frame, whole at 960 wide'),
+         [('u-f', 1672, 'AS IT STOOD (S4): 1672, x 820 to 1300, y 700', 820, 700), (tag, 1672, 'DRAFT: 1672, x 820 to 1300, y 700', 820, 700)],
+         [(tag, 1673, '1673: x 820 to 1300, y 740', 820, 740, 480), (tag, 1676, '1676: x 820 to 1300, y 740', 820, 740, 480), (tag, 1684, '1684, T dead and down: x 820 to 1300, y 740', 820, 740, 480)], low=110)
+    grid('email-S5-2-hit-1670', 'S5 2 of 2  THE HIT, every frame 1670 to 1684 at real size, x 905 to 1245, y 722 to 902', [B,
+         'Worst first: the body (v4) as on sheet 1. Mine: on 1672 the splash is mostly the white-hot key under him, the tongues are thin; the sparks of 1674 to 1680 are the same as on S4.',
+         'MENDED since S4: 1670, 1671 the ball ends at his struck side, he is whole; 1672 one figure with his dark rim, the splash under him; the caps answer as a ripple from T (9 px on 1672, the next ring 5.5 px on 1673, at rest by 1678; each letter drawn once);',
+         'two drops land as small burns that stay, on Y (1673) and on U (1674); T is down in its bed and tipped from 1673; the red mark on the 9 lies beside the figure, not on it; no light lies on Y (no light is on him from the hit until he lies).'],
+         [(tag, n, f'{n}', 905, 722) for n in range(1670, 1685)], 340, 180, 5)
+
+def hit_s7(tag):
+    # The hit on T after the critic's ruling on S5 (3:44 AM MST December 2): the contact as a body of fire thrown past him with a dark rim, sparks born at T and out by 1679, T's heat in the cap's shape. No shot moved.
+    import numpy as np
+    B = BASE() + '; scratch, not mine and in no commit: the throw v4 (src/cursor/body.ts) and the wiring helper\'s one-sample patch.'
+    def strong(t, n, box):
+        a = np.asarray(frame(t, n).convert('RGB').resize((960, 540), Image.LANCZOS)).astype(float)[box[1]:box[3], box[0]:box[2]]
+        mx = a.max(2)
+        return int((((mx - a.min(2)) / np.maximum(mx, 1) > 0.6) & (mx > 150)).sum())
+    C, BALL = (440, 360, 640, 480), (150, 400, 290, 465)
+    count = lambda n: f'{n}: contact {strong(tag, n, C)} px (S5: {strong("u-n", n, C)}), the ball by Caps Lock {strong(tag, n, BALL)} px'
+    W = 'BELOW THE BAR by my own eye, worst first: on 1672 he still stands upright beside the fire (body v4, drawn from the frame\'s first sample, before the blow; the last-sample choice and v5 are not with me yet).'
+    M = 'MEASURED on the whole frame at 960, strong colour = saturation over 0.6 and brightest channel over 150 (my reading of the critic\'s count; it gives 44 and 613 on S5 against his 46 and 660):'
+    for k, n in enumerate((1672, 1673)):
+        page(f'email-S7-{k + 1}-hit-{n}', f'S7 {k + 1} of 3  THE HIT ON T after the ruling on S5: frame {n} whole at 960, and S5 over the draft at real size. No shot moved.', [B, W,
+             'Mine and open: the fire is a flat painted shape (three coats: dark rim, orange, pale middle) and may read as drawn, not burning; the char on T\'s bed is mostly under the fire on 1672; the tongues are 60 to 190 px at 1920.',
+             M, '   ' + count(n) + ' (asked: at least 1,500 at the contact on 1672). Strong colour on his body: none seen at real size (by eye, not counted). A thin wisp of smoke from T crosses him from 1673 on.'],
+             (tag, n, f'draft {n}, whole at 960 wide'),
+             [('u-n', n, f'AS IT STOOD (S5): {n}, x 820 to 1300, y 720', 820, 720), (tag, n, f'DRAFT: {n}, x 820 to 1300, y 720', 820, 720)], [], low=0)
+    grid('email-S7-3-hit-1670', 'S7 3 of 3  THE HIT, every frame 1670 to 1680 at real size, x 905 to 1245, y 722 to 902; the last two cells are S5 as it stood', [B, W,
+         'ASKED (a): a body of orange and yellow thrown past him, right and up, with a dark rim, under him; (b) sparks born at T on 1672 and 1673, 4 to 30 px, most thrown away from the gun, each out inside 6 frames, none after 1679;',
+         '(c) T\'s heat in the cap\'s shape, no round disc; (d) he is drawn from one sample on 1672 to 1677 (first sample). Straight above, a spark cannot be seen to fall: they slow and go out.'],
+         [(tag, n, f'{n}', 905, 722) for n in range(1670, 1681)] + [('u-n', 1672, 'AS IT STOOD (S5): 1672', 905, 722), ('u-n', 1673, 'AS IT STOOD (S5): 1673', 905, 722)], 340, 180, 5)
+
+def dash_s6(tag):
+    # The dash, every frame of one short and one long crossing at film size (Builder, December 2, 1:55 and 2:12 AM MST): x to a, and the dot to c.
+    B = BASE() + '; each frame of 1728 to 1874 drawn from ONE sample (the wiring helper\'s switch, a scratch in my tree, in no commit).'
+    grid('email-S6-1-dash-short', 'S6 1 of 3  THE DASH, a short crossing, every frame 1762 to 1771 at real size, x 500 to 800, y 850 to 1050: X pressed 1763, A pressed 1769', [B,
+         'BELOW THE BAR by my own eye, worst first: on 1769 to 1771 a blast in flight (left gun, fired 1759) passes over the A key and lies against him as he presses it, and does not strike him: he would be hit. Mine: the fire plan lets a flight cross him.',
+         'Next: two red dots ride on his body (both lights on him); a wisp of smoke trails him. SEEN: one sharp whole body on every frame, rim and white at full strength; the key down under him on 1763 to 1765 and 1769 to 1771.',
+         'STATED from the script: still on X 1763 to 1765 (0 px between them), then steps of 25, 57, 57 and 27 px to A; still on A 1769 to 1771. His pose is the acting helper\'s v4 (scratch); the lean of v5 is not in.'],
+         [(tag, n, f'{n}', 500, 850) for n in range(1762, 1772)], 300, 200, 5)
+    for i, run in enumerate([range(1827, 1835), range(1835, 1843)]):
+        grid(f'email-S6-{i + 2}-dash-long-{run[0]}', f'S6 {i + 2} of 3  THE DASH, long crossing, every frame {run[0]} to {run[-1]}, real size, x 780 to 1580, y 925 to 1075', [f'join {JOIN}; head {head()}; draft tier; the dot pressed 1825, C pressed 1840;',
+             'film only (email=one); frames 1728 to 1874 from ONE sample (wiring\'s switch, scratch, in no commit); body v4 (scratch).',
+             'BELOW THE BAR, worst first: 1835 to 1838 a blast in flight (right gun) passes him at touching distance and does not',
+             'strike him; on 1836 it lies against his back (mine: the fire plan). Next: two red dots on him. SEEN: one sharp whole body',
+             'on every frame. STATED: still on the dot 1825 to 1828, steps 10, 31, 52, 70, 73 (six times), 52, 12 px, still on C 1840 to 1842.'],
+             [(tag, n, f'{n}', 780, 925) for n in run], 800, 150, 1)
+
 S4_LINES = [
     ['BELOW THE BAR by my own eye, worst first: on 1672 he stands upright as if nothing struck him and from 1678 he reads as an arrow turned over (the body is v4; v5 is not with me). Mine and open: at 960 wide the hit is',
      'still small on the page (a splash of about 170 px at 960, two pale frames); the 9 is burned, its cap not knocked off; T is charred, its cap neither dipped nor cracked; the dots lie where the logic has him, not where he is drawn.',
@@ -644,4 +707,4 @@ HIT_LINES = [
 if __name__ == '__main__':
     which = sys.argv[1]
     tag = sys.argv[2] if len(sys.argv) > 2 else 'one-f1'
-    {'three-s2': three_s2, 'hit-s3': hit_s3, 'hit-s4': hit_s4, 'rise-strip': rise_strip, 'rise-beside': rise_beside, 'rise-c': rise_c, 'rise-d': rise_d, 'turret-e': turret_e, 'seat-8': seat_8, 'slab': slab, 'grit': grit, 'arrow': arrow, 'slab-b': slab_b, 'slab-d': slab_d, 'muzzle-c': muzzle_c, 'hit-d': hit_d, 'plates-b': plates_b, 'seat-k': seat_k, 'puff-d': puff_d, 'burst-c': burst_c, 'plates-a': plates_a, 'slab-c': slab_c, 'shot-b': shot_b, 'fix-b': fix_b, 'line-b': line_b, 'grit-b': grit_b, 'arrow-b': arrow_b, 'entrance': entrance, 'shot': shot, 'typing': typing, 'fix': fix}[which](tag)
+    {'three-s2': three_s2, 'hit-s3': hit_s3, 'hit-s4': hit_s4, 'hit-s5': hit_s5, 'hit-s7': hit_s7, 'dash-s6': dash_s6, 'rise-strip': rise_strip, 'rise-beside': rise_beside, 'rise-c': rise_c, 'rise-d': rise_d, 'turret-e': turret_e, 'seat-8': seat_8, 'slab': slab, 'grit': grit, 'arrow': arrow, 'slab-b': slab_b, 'slab-d': slab_d, 'muzzle-c': muzzle_c, 'hit-d': hit_d, 'plates-b': plates_b, 'seat-k': seat_k, 'puff-d': puff_d, 'burst-c': burst_c, 'plates-a': plates_a, 'slab-c': slab_c, 'shot-b': shot_b, 'fix-b': fix_b, 'line-b': line_b, 'grit-b': grit_b, 'arrow-b': arrow_b, 'entrance': entrance, 'shot': shot, 'typing': typing, 'fix': fix}[which](tag)

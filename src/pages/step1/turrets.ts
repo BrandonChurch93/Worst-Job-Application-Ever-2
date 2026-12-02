@@ -41,7 +41,7 @@ const ease = (t: number): number => {
 export interface Place { x: number; y: number }
 export interface Bolt { id: number; from: number; x0: number; y0: number; tx: number; ty: number; age: number; flight: number; z: number; shot?: number }
 // `hit` is set on the written blast that strikes the arrow: the px from the burn to the middle of its burst, which stands at the side of him the blast came from so that he is seen whole beside it
-export interface Scorch { id: number; x: number; y: number; z: number; left: number; stays?: boolean; hit?: [number, number, number, number] }
+export interface Scorch { id: number; x: number; y: number; z: number; left: number; stays?: boolean; hit?: [number, number, number, number]; drop?: boolean; dry?: boolean; wait?: number }
 // A written shot of the film's one-field step 1: the seconds of the unit at which it is fired and at which it bursts, its gun, the place it bursts on, the seconds its gun's red light leaves the arrow for that place before it, and whether it is the one that strikes the arrow.
 export interface Shot { fire: number; lands: number; from: 0 | 1; x: number; y: number; lock: number; hit?: boolean }
 export interface Sight { x: number; y: number; on: number; off: number; beam: number }
@@ -164,7 +164,8 @@ export class Turrets {
       off = now < shot.fire ? ease((now - (shot.fire - shot.lock)) / G.slide) : now < shot.fire + G.out ? 1 : 0
       // When its gun has fired the light goes out over two frames where it lay, and comes on again on the arrow
       const gone = now < shot.fire ? 1 : now < shot.fire + G.out ? 1 - (now - shot.fire) / G.out : Math.min(1, Math.max(0, (now - (shot.fire + G.hold + G.back - G.in)) / G.in))
-      to = shot
+      // The mark lies beside the letter of its key, on the gun's own side of it, never on the letter; the blast that strikes him has no mark but him
+      to = shot.hit ? aim : { x: shot.x + (i ? G.beside : -G.beside), y: shot.y }
       const blink = Math.min(G.blinks * G.pulse, shot.lock - G.slide)
       const u = (shot.fire - now) / blink
       // The two blinks before the shot: the line from the gun to its mark shows in each and is gone between them, and the mark flares with it
@@ -173,7 +174,11 @@ export class Turrets {
       break
     }
     // On him the two lights lie apart and not level (the left one higher), so that they are not a pair
-    return { x: aim.x + (to.x - aim.x) * off, y: aim.y + (i ? G.apart : -G.apart) * (1 - off) + (to.y - aim.y) * off, on, off, beam }
+    // While he is thrown the guns have lost him: a light that is on him is out from the hit until he lies (it is not left lying on a letter where he was), and comes on again on him as he lies
+    const seen = Math.min(1, Math.max(0, 1 - (now - G.lost[0] / 60) / G.out, (now - G.lost[1] / 60) / G.in))
+    // At rest the light lies on the caps beside him, on its gun's own side of him, and not on him
+    const rx = aim.x + G.rest[i]!
+    return { x: rx + (to.x - rx) * off, y: aim.y + (i ? G.apart : -G.apart) * (1 - off) + (to.y - aim.y) * off, on: on * (off + (1 - off) * seen), off, beam }
   }
 
   // A turret is blown up where it stands: it fires no more, and its blasts in the air go out.
@@ -301,7 +306,12 @@ export class Turrets {
         hits.push({ x: target.x, y: target.y, dx: (b.tx - b.x0) / n, dy: (b.ty - b.y0) / n })
         s.hits++
         // The key the written hit falls on is charred and stays so (it is not pressed again)
-        if (written) s.scorches.push({ id: b.id, x: b.tx, y: b.ty, z: b.z, left: TURRET.scorchSeconds, stays: true, hit: [target.x - ((b.tx - b.x0) / n) * SOLO.hit.aside - b.tx, target.y - ((b.ty - b.y0) / n) * SOLO.hit.aside - b.ty, (b.tx - b.x0) / n, (b.ty - b.y0) / n] })
+        // (the blast's head ends at his struck side, short of him; the burn lies under him, on the key he stands on)
+        if (written) {
+          s.scorches.push({ id: b.id, x: target.x, y: target.y, z: this.surface(target.x, target.y), left: TURRET.scorchSeconds, stays: true, hit: [-((b.tx - b.x0) / n) * SOLO.hit.aside, -((b.ty - b.y0) / n) * SOLO.hit.aside, (b.tx - b.x0) / n, (b.ty - b.y0) / n] })
+          // Two drops of the splash land on the caps beyond him as small burns that stay, each a frame or two after the hit
+          SOLO.hit.drops.forEach((d, i) => s.scorches.push({ id: 5000 + i, x: d.at[0], y: d.at[1], z: this.surface(d.at[0], d.at[1]), left: TURRET.scorchSeconds, stays: true, drop: true, wait: d.after }))
+        }
         if (s.hits >= this.maxHits && !written) {
           s.overheated = true
           s.lock = [null, null]
@@ -310,11 +320,16 @@ export class Turrets {
         emit('bolt-hit', b.tx, b.ty, false)
         // The burn lies where the blast's fat front is seen to strike: its lead and `strike` px further along its flight
         const on = s.solo ? HEAVY.lead - HEAVY.short + (HEAVY.short > 0 ? 0 : HEAVY.strike) : 0
-        s.scorches.push({ id: b.id, x: b.tx + ((b.tx - b.x0) / n) * on, y: b.ty + ((b.ty - b.y0) / n) * on, z: b.z, left: TURRET.scorchSeconds, ...(written ? { stays: true } : {}) })
+        // (in the dash a landing leaves no curl of smoke: nothing drifts over the keys he goes to)
+        s.scorches.push({ id: b.id, x: b.tx + ((b.tx - b.x0) / n) * on, y: b.ty + ((b.ty - b.y0) / n) * on, z: b.z, left: TURRET.scorchSeconds, ...(written ? { stays: true, dry: written.lands * 60 >= SOLO.dry - 0.5 } : {}) })
       }
     }
     if (!s.wanted) for (const c of s.scorches) if (!c.stays) c.left = Math.min(c.left, TURRET.scorchFade)
-    for (const c of s.scorches) c.left = c.stays ? Math.max(STAYS, c.left - dt) : c.left - dt
+    for (const c of s.scorches) {
+      // (a drop of the hit's splash is not there until it has landed)
+      if ((c.wait ?? 0) > 0) { c.wait = c.wait! - dt; continue }
+      c.left = c.stays ? Math.max(STAYS, c.left - dt) : c.left - dt
+    }
     s.scorches = s.scorches.filter((c) => c.left > 0)
     return hits
   }
@@ -330,8 +345,9 @@ export class Turrets {
   draw(out: DrawList, lift = 0): void {
     const s = this.s
     for (const c of s.scorches) {
+      if ((c.wait ?? 0) > 0) continue
       const d = TURRET.scorch * Math.min(1, c.left / (TURRET.scorchSeconds * 0.5))
-      out.push({ id: `scorch-${c.id}`, part: 'turrets', kind: 'disc', x: c.x - d / 2, y: c.y - d / 2, w: d, h: d, z0: c.z + lift, z1: c.z + lift + 0.5, tone: 'dark', v: s.solo ? [c.left / TURRET.scorchSeconds, 0, 0, 0, 1, ...(c.hit ? c.hit : [])] : [c.left / TURRET.scorchSeconds] })
+      out.push({ id: `scorch-${c.id}`, part: 'turrets', kind: 'disc', x: c.x - d / 2, y: c.y - d / 2, w: d, h: d, z0: c.z + lift, z1: c.z + lift + 0.5, tone: 'dark', v: s.solo ? [c.left / TURRET.scorchSeconds, 0, 0, 0, c.drop ? 2 : c.dry ? 1.25 : 1, ...(c.hit ? c.hit : [])] : [c.left / TURRET.scorchSeconds] })
     }
     if (s.up > 0) {
       for (let i = 0; i < 2; i++) {

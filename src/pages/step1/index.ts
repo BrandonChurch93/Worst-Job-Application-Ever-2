@@ -900,8 +900,12 @@ export function makePage(): PageLogic {
         const shakes = s.shakeAmp === THUD.shake ? THUD.seconds : SHAKE.seconds
         const hit = s.shake < shakes ? 1 - s.shake / shakes : 0
         // One field: on the hit the caps jump on their bed and the deck's plate stands (moved, it bares the dark of its well along its top edge)
-        const jump = s.solo && s.shakeAmp === THUD.shake ? hit * hit * SOLO.hit.kick * Math.cos(s.shake * 58) : 0
-        const shake = jump !== 0 || (s.solo && s.shakeAmp === THUD.shake) ? 0 : hit * hit * SHAKE.px * s.shakeAmp * Math.cos(s.shake * 58)
+        // (the caps answer as a ripple from the contact, counted in whole film frames from the hit so that no cap moves inside a frame)
+        // (the frame of the hit is the written one: a film frame is drawn from samples of its first half, and the hit falls between them, so the caps are put on the frame's count, not on the hit's own step, and each letter is drawn once)
+        const tick = s.solo ? Math.floor(s.time * 60 + 0.25 + 1e-3) - (SOLO.shots.find((h) => h.hit)?.lands ?? -99) : -1
+        const rippling = s.solo && tick >= 0 && tick < SOLO.hit.ripple.swing.length + 3
+        const struckSeat = rippling ? [...seats.values()].find((k) => k.name === SOLO.hit.key) : undefined
+        const shake = (s.solo && s.shakeAmp === THUD.shake) || rippling ? 0 : hit * hit * SHAKE.px * s.shakeAmp * Math.cos(s.shake * 58)
         const shaken = Math.abs(shake) > 0.01
         over['keyboard-deck'] = { y: DECK.y + shake, z0: well, z1: DECK_TOP + off, ...(shaken ? { moved: true } : {}), v: [s.board, Math.max(0, off), shake] }
         for (const side of [0, 1]) over[`hatch-${side}`] = { y: hatchY[side]! + shake, z0: DECK_TOP + off, z1: DECK_TOP + 0.6 + off, ...(shaken ? { moved: true } : {}) }
@@ -937,7 +941,23 @@ export function makePage(): PageLogic {
             }
             return
           }
-          const at = { x: seat.x, y: seat.y + shake + jump }
+          let jx = 0
+          let jy = 0
+          if (rippling && struckSeat) {
+            const R = SOLO.hit.ripple
+            const rx = seat.cx - struckSeat.cx
+            const ry = seat.cy - struckSeat.cy
+            const rd = Math.hypot(rx, ry)
+            const ring = rd < R.near ? 0 : rd < R.near * 2 ? 1 : 2
+            const px = ring === 0 ? R.px[0] : ring === 1 ? R.px[1] : rd < R.far ? R.px[1] + ((2 - R.px[1]) * (rd - R.near * 2)) / (R.far - R.near * 2) : 2 * Math.exp(-(rd - R.far) / R.far)
+            const swing = R.swing[tick - ring] ?? 0
+            // (the struck key itself does not slide: it goes down)
+            if (seat !== struckSeat && rd > 1) {
+              jx = (rx / rd) * px * swing
+              jy = (ry / rd) * px * swing
+            }
+          }
+          const at = { x: seat.x + jx, y: seat.y + shake + jy }
           const down = s.keyDown[seat.name]
           const far = Math.hypot(at.x + seat.w / 2 - s.shakeAt.x, at.y + seat.h / 2 - s.shakeAt.y)
           let thrown = false
@@ -973,9 +993,12 @@ export function makePage(): PageLogic {
           const wave = s.drum > 0 ? Math.max(0, Math.sin((0.8 - s.drum) * 14 - (seat.cx - DECK.x) / 160)) * TRAVEL : 0
           let heat = 0
           let tap = 0
+          let charred = false
           for (const c of scorches) {
             // (a cap that jumps on the hit keeps its own burns: the jump is taken out, or a neighbour would take the struck key's burn for a frame)
-            if (c.x < at.x - 8 || c.x > at.x + seat.w + 8 || c.y < at.y - jump - 8 || c.y > at.y - jump + seat.h + 8) continue
+            if ((c.wait ?? 0) > 0 || c.x < at.x - jx - 8 || c.x > at.x - jx + seat.w + 8 || c.y < at.y - jy - 8 || c.y > at.y - jy + seat.h + 8) continue
+            if (c.hit) charred = true
+            if (c.drop) continue
             heat = Math.max(heat, c.left / TURRET.scorchSeconds)
             const age = TURRET.scorchSeconds - c.left
             if (age < TAP.seconds) tap = TAP.depth * spring(age, TAP.hold, TAP.seconds)
@@ -983,20 +1006,22 @@ export function makePage(): PageLogic {
           const struck = down ? stroke(PRESS - down) : pinned ? 0 : sprung
           const held = pinned ? pin : struck !== 0 ? struck : tap
           const sunk = clamp(held, -0.25, 1)
-          const press = sunk * TRAVEL + wave + (askew && !down ? askew.sunk * TRAVEL : 0)
+          // One field: the key the hit fell on stays down in its bed, tipped, from the frame after the hit
+          const bent = s.solo && charred && !down && tick !== 0 ? SOLO.hit : null
+          const press = sunk * TRAVEL + wave + (askew && !down ? askew.sunk * TRAVEL : 0) + (bent ? bent.sunk * TRAVEL : 0)
           const top = CAP_TOP + off + hop - press
           if (key === s.thudKey) strikeTop = Math.max(strikeTop, top)
-          const away = shaken || jump !== 0 || thrown
+          const away = shaken || jx !== 0 || jy !== 0 || thrown
           const seen = top > 0 || at.y >= mouth + LEGEND_CLEAR
           const depth = clamp(press / TRAVEL, 0, 1)
           const lean = pinned ? 0 : down ? TIP.press * clamp(struck, -1, 1) : key === s.thudKey && !onSite ? TIP.rad * tipOf(s.thud) : 0
           // One field, the fix: a pressed key is seen to go down as it is on the site a visitor plays
           // One field, the seat: two neighbours of the slab on each long side are driven down into the deck and stay there, tipped
-          const driven = askew && !down ? askew.sunk : 0
+          const driven = askew && !down ? askew.sunk : bent ? bent.sunk : 0
           const sinks = onSite || (s.solo && (s.fixing || driven > 0))
           const sink = sinks && down && !pinned ? clamp(struck, -1, 1) : driven
-          const tipX = lean * (down ? 0 : s.thudLean.x) * Math.min(1, SLAB_HOP.wide / seat.w) + (askew && !down ? askew.lean[1] * Math.min(1, SLAB_HOP.wide / seat.w) : 0)
-          const tipY = lean * (down ? 1 : s.thudLean.y) + (askew && !down ? askew.lean[0] : 0)
+          const tipX = lean * (down ? 0 : s.thudLean.x) * Math.min(1, SLAB_HOP.wide / seat.w) + (askew && !down ? askew.lean[1] * Math.min(1, SLAB_HOP.wide / seat.w) : bent ? bent.lean[1] : 0)
+          const tipY = lean * (down ? 1 : s.thudLean.y) + (askew && !down ? askew.lean[0] : bent ? bent.lean[0] : 0)
           over[`key-${seat.name}`] = { x: at.x, y: at.y, z0: DECK_TOP + off + hop, z1: top, mechanism: top >= heights.machineMinTop, moved: away, ...(down ? { tone: 'pocket' as const } : {}), v: [depth, hop, 0, heat, tipY, tipX, ...(sinks ? [sink] : [])] }
           const legend = boxOf(layout, `key-${seat.name}`)
           const label = seat.name === 'space' ? null : boxOf(layout, `key-${seat.name}-legend`)
