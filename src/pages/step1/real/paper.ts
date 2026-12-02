@@ -38,8 +38,8 @@ function creased(u: number, v: number): number {
   }
   return sum
 }
-// On the film's machine the sheet is seen whole in the light over the feed apron: it stays as white as its strips, its folds a breath of tone, and it goes dark only on the last pixels where it bends down between the cutters. Its word is printed as dark as the page's own.
-const FED = { lift: 1.06, fold: 4.5, soft: 3.5, bent: 0.13, near: 0.3, sag: 0.3, old: 0.3, ridge: 0.16, gain: 0.3, title: 0x2c2d31 }
+// On the film's machine the sheet is seen whole in the light over the feed apron: it stays as white as its strips, its folds a breath of tone, and it goes to shade in one slope as it rounds the cutter down into the nip: by `slope` over the first `until` of the bend, and by `deep` more over the rest, where the cutters take it. Its word is printed as dark as the page's own.
+const FED = { lift: 1.06, fold: 4.5, soft: 3.5, bent: 0.13, near: 0.3, sag: 0.3, old: 0.3, ridge: 0.16, gain: 0.3, title: 0x2c2d31, from: 6, slope: 0.22, until: 0.64, end: 0.92, deep: 0.5 }
 const PRINT_LIFT = 0.5
 const WRAP_LEN = 1.12 * (UNIT.r + 0.7 * SIZE)
 
@@ -426,7 +426,9 @@ function shape(rig: Rig, q: SheetIn, fed: boolean): void {
     const k = (v / 3) * 2
     const t = (uvs[k + 1]! - top) / (foot - top) + (uvs[k]! - 0.5) * BEND.slant
     const sag = BEND.deep * Math.exp(-Math.pow((t - BEND.at) / BEND.wide, 2)) - BEND.lit * Math.exp(-Math.pow((t - BEND.crown) / BEND.crownWide, 2)) + BEND.grip * Math.exp(-Math.pow(Math.max(0, t) / 0.12, 2))
-    const shade = (fed ? FED.lift : 1) - bite * (d < 0 ? MOUTH.in : near * Math.exp(-d / MOUTH.nearPx) + bent * below - MOUTH.lit * crown) - hung * (sag * worn + old * creased(uvs[k]!, uvs[k + 1]!))
+    const round = clamp((FED.from - d) / (M.roller.r + 0.7 + FED.from), 0, 1)
+    const turned = fed ? FED.slope * Math.min(1, round / FED.until) + FED.deep * smooth((round - FED.until) / (FED.end - FED.until)) : d < 0 ? MOUTH.in : near * Math.exp(-d / MOUTH.nearPx) + bent * below - MOUTH.lit * crown
+    const shade = (fed ? FED.lift : 1) - bite * turned - hung * (sag * worn + old * creased(uvs[k]!, uvs[k + 1]!))
     c[v] = c[v + 1] = c[v + 2] = v < n * 6 ? shade + foldTone[(v / 3) % n]! * ridged : shade * MOUTH.edge
   }
   col.needsUpdate = true
