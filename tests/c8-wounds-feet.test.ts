@@ -6,7 +6,7 @@ import { CUE } from '../src/boss/film/cues'
 import { PAGE } from '../src/arena/layout'
 import { HOLES, SLAM_AT, rubbleOf, slamFront, slamNear, slamPlates, slamRubble, trench, trenchRubble, wedgesOf, type Lump, type Wedge } from '../src/arena/wounds/plan'
 import { pillarCuts, stumpRubble } from '../src/arena/wounds/cuts'
-import { TROD, footfalls, pieceHigh, pieceKeeps, pieceTrod, plateTop, plateTrod, standsAt } from '../src/arena/wounds/feet'
+import { TROD, footfalls, pieceHigh, pieceKeeps, pieceTrod, plateTop, plateTrod, playedFrom, standsAt } from '../src/arena/wounds/feet'
 
 describe('round two under the arrow\'s feet', () => {
   const plates: { w: Wedge; born: number }[] = [], pieces: Lump[] = []
@@ -22,8 +22,10 @@ describe('round two under the arrow\'s feet', () => {
   it('reads the fight helper\'s feet for the whole of round two', () => {
     const feet = footfalls()
     expect(feet.length).toBeGreaterThan(1000)
+    // A foot is dated by the fight's own count, one for each played frame; the file's frame on the screen then is beside it.
     expect(feet[0]!.frame).toBe(CUE.ROUND2)
-    expect(feet[feet.length - 1]!.frame).toBe(CUE.ARMS - 1)
+    expect(feet[0]!.file).toBe(CUE.ROUND2)
+    expect(feet[feet.length - 1]!.file).toBe(CUE.ARMS - 1)
     expect(TROD.flat).toBeLessThanOrEqual(10)
     expect(TROD.near).toBeGreaterThanOrEqual(20)
   })
@@ -38,14 +40,14 @@ describe('round two under the arrow\'s feet', () => {
     for (const l of L) if (l.trod < Infinity) trodden++
     for (const ft of footfalls()) {
       for (const { w, born, trod } of P) {
-        if (born > ft.frame) continue
+        if (playedFrom(born) > ft.frame) continue
         const top = plateTop(w, standsAt(trod, ft.frame))
         if (top <= TROD.flat + 1e-6 || ft.high >= top) continue
         const run = w.long * Math.cos(w.tip)
         for (const k of [0, 0.5, 1]) if (Math.hypot(ft.x - (w.x - Math.cos(w.out) * run * k + PAGE.w / 2), ft.y - (PAGE.h / 2 - (w.y - Math.sin(w.out) * run * k))) - w.wide / 2 < TROD.near) { under++; break }
       }
       for (const { l, trod, rest } of L) {
-        if (rest > ft.frame) continue
+        if (playedFrom(rest) > ft.frame) continue
         const top = pieceHigh(l) * pieceKeeps(l, standsAt(trod, ft.frame))
         if (top <= TROD.flat + 1e-6 || ft.high >= top) continue
         if (Math.hypot(ft.x - (l.x + PAGE.w / 2), ft.y - (PAGE.h / 2 - l.y)) - l.size / 2 < TROD.near) under++
