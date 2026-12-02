@@ -188,7 +188,10 @@ function make(): Key[] {
     kneeWind: S([0, 30], 0.12, [[-22, 46, 6], [18, 52, 9]], [1, 1], [[-24, 6], [10, 14]], { pitch: [0.8, 0.6], strain: 0.5 }),
     // The knee LEADS him (strip 2c, my own reading: with the body tipped 24 degrees into the blow its wing covered the knee, and the shin hung black on the
     // black plate): the body tips back 10 degrees, the hips are thrust forward, the shin is folded back under the thigh and the rear leg trails long.
-    knee: S([12, 30], 0.18, [[-30, 40, 5], [8, 58, 9]], [1, 1], [[-36, 14], [34, 6]], { pitch: [1.0, 1.1], strain: 1, stretch: 1.04 }),
+    // (The sheet critic on strip 2e-a, 10:22Z: "there is no knee in the picture at all ... a barge". The shape first: thigh and shin at about 75 degrees with the
+    // knee's point leading and the shoe tucked under it, the other leg stretched back, the body leaning BACK from the knee, both fists behind him and neither
+    // arm longer than his body.)
+    knee: S([8, 32], 0.42, [[-32, 32, 5], [-16, 58, 9]], [1, 1], [[-41, 10.5], [28, 5]], { pitch: [1.0, 0.5], strain: 1 }),
     // Thrown back on his feet: both shoes ploughing, the body low and forward against the slide, one hand near the floor.
     skid: S([-6, 17], -0.42, [[-34, 30, 5], [22, 10, 8]], [1, 0.4], [[-34, 0], [28, 0]], { strain: 0.8, stretch: 0.95 }),
     // A front kick: the shoe driven straight out at the height of the hip, the body leant away from it.
@@ -374,7 +377,9 @@ function make(): Key[] {
   const DRIVEN = { hip: [26, 28] as V2 }
   // He leans a further 12 degrees INTO the blow (the critic: "one upright pointer with a limb stuck out sideways").
   // The rear fist is cocked UP by his tail, clear of the far leg, and the far leg has a knee (sheet 1e: the fist lay on a leg that trailed as one straight bar).
-  const DRIVEN_IN = { ...DRIVEN, lean: -0.82, hands: [[4, 47, 4], [76, 42, 12]] as [V3, V3], feet: [[-12, 22], [-4, 3]] as [V2, V2], bend: [[-0.9, 0.3], [0, 0]] as [V2, V2] }
+  // (The sheet critic on strip 1k, 10:42Z: "the rear arm no longer than his body, never one straight line over two frames; legs with a knee, not hoses to the
+  // frame's edge". The rear fist is 18 nearer his shoulder with the elbow thrown back; no shoe is further from the hip than 32 of the leg's 40 here.)
+  const DRIVEN_IN = { ...DRIVEN, lean: -0.82, hands: [[22, 58, 4], [76, 42, 12]] as [V3, V3], feet: [[-4, 18], [18, 4]] as [V2, V2], bend: [[-1, -0.2], [0, 0]] as [V2, V2] }
   strike(A.shield, 'airR', S1[0], S1[1], S1[2], 1, 2, DRIVEN_IN); lands(A.shield, 'punch', 1, 'far')
   // The sheet critic on sheets 1g and T24 (07:46Z): at 24 samples the card turned and travelled so far inside 9038 that the fist was lost in the smear, and 9039 and
   // 9040 were one picture. So the turn is all but done on 9037; 9038 is the contact's own picture 17 px short with the arm not yet out, so that the last frame is
@@ -382,14 +387,33 @@ function make(): Key[] {
   // The glove stays where it landed on all three (the hands are said in the figure's plane and do not follow the hip).
   // The boss's plate gives under the blow (its scratch 7: the forelegs' ends 9, 17 and 22 px past the fist's point on 9039, 9040 and 9041), so he goes in with it:
   // 8 px further on 9040 and 13 on 9041, the glove on the plate all the way (`GIVES`, px past the contact's place on each held frame).
-  { const hold = keys.pop()!, hit = keys.pop()!; keys.pop(); const coil = keys[keys.length - 1]!, h = hit.p, up = h.hands[0][1] - 47, GIVES = [8, 13] as const
+  // The boss helper's commit 0b27b352 (the plate holds and rocks; its face goes 0.4 px a frame, MEASURED by it at 09:17Z): with 8 and 13 the glove stood 7 and
+  // 12 px INSIDE the plate on 9040 and 9041 (strip 1j-a, my own reading). 1 and 2 px: the glove stays on the face; his body still presses in behind it.
+  // PRESS: the frames after the contact that the fist stays on the plate; he is thrown on the next, the frame the boss's plate springs back.
+  const PRESS = 5
+  { const hold = keys.pop()!, hit = keys.pop()!; keys.pop(); const coil = keys[keys.length - 1]!, h = hit.p, up = h.hip[1] - DRIVEN.hip[1], GIVES = [0.5, 6.5, 12.5, 18.5, 24.5] as const
     // The second still at 24 samples (the sheet critic, 08:27Z): arm and fist were one dark smear on 9038. The fist travels 8 px inside 9038 now, the arm out
     // already, so that the glove's own shape leads; 9037 carries the rest of the way.
     keys.push({ f: A.shield - 2, e: 'line', p: { ...mixPose(coil.p, h, 0.5), lean: -0.55, x: h.x - 27, scale: FIGHT.scale } })
     keys.push({ f: A.shield - 1, e: 'line', p: { ...h, x: h.x - 8, stretch: h.stretch * 1.06 } })
     keys.push(hit)
-    keys.push({ f: A.shield + 1, e: 'line', p: { ...h, x: h.x + GIVES[0], hip: [h.hip[0] + 6, h.hip[1]], lean: h.lean - 0.09, stretch: h.stretch * 0.94, hands: [[0, 51 + up, 4], h.hands[1]], feet: [[-16, 20 + up], [-2, 6 + up]] } })
-    keys.push({ ...hold, e: 'line', p: { ...h, x: h.x + GIVES[1], hip: [h.hip[0] - 4, h.hip[1]], lean: h.lean + 0.04, hands: [[8, 42 + up, 4], h.hands[1]], feet: [[-9, 23 + up], [-6, 2 + up]] } }) }
+    // (The Builder, 3:08 AM MT, cause before effect: "he stays ON the plate while it tips away and leaves on the frame it springs back." The sheet critic on
+    // strip 1k, 10:42Z: with the plate giving 6.5 px in all "nothing yields ... He props himself on a wall"; asked with the boss helper: "the plate tips evenly
+    // and further through 9041 to 9044 (a seen 8 to 10 px at 960 a frame, 30 or more in all) and he goes WITH it: lean growing each frame ... the rear arm bent
+    // back at the elbow as a counterweight; no two of 9041 to 9044 alike in his body's slant." The boss helper's plate, px along the blow from its hit to the
+    // plate's face, 10:48Z: 12.5, 13, 19, 25, 31, 37 on 9039 to 9044, then 9 and 1 on 9045 and 9046.)
+    // So the fist rides the plate for SIX frames (`GIVES`, px past the contact's place on the five after the contact) and each is its own picture: on 9040 he
+    // is crushed in behind the fist; from 9041 the plate goes and he goes with it, leaning 3 degrees further into it on every frame, the rear leg stretching
+    // back as a strut (he is in the air, 90 px up: no foot reaches the floor) and the rear elbow swinging back and down as the counterweight.
+    // (`up`: the contact's pose stands that much higher in the figure's plane than it is written, since he is in the air; every height below is written as
+    // the pose is and lifted by it.)
+    const press = (k: number, lean: number, hip: V2, stretch: number, rear: V2, feet: [V2, V2], bend: V2): StandPose =>
+      ({ ...h, x: h.x + GIVES[k - 1]!, hip: [hip[0], hip[1] + up], lean, stretch: h.stretch * stretch, hands: [[rear[0], rear[1] + up, 4], h.hands[1]], feet: [[feet[0][0], feet[0][1] + up], [feet[1][0], feet[1][1] + up]], bend: [bend, [0, 0]] })
+    keys.push({ f: A.shield + 1, e: 'line', p: press(1, -0.88, [31, 28], 0.94, [24, 63], [[3, 22], [27, 6]], [-1, 0]) })
+    keys.push({ ...hold, e: 'line', p: press(2, -0.93, [33, 28], 0.92, [26, 60], [[2, 19], [31, 6]], [-1, -0.2]) })
+    keys.push({ f: A.shield + 3, e: 'line', p: press(3, -0.98, [32, 27], 0.96, [22, 58], [[-1, 16], [28, 4]], [-1, -0.4]) })
+    keys.push({ f: A.shield + 4, e: 'line', p: press(4, -1.03, [31, 26], 1, [20, 53], [[-4, 12], [25, 2]], [-0.9, -0.6]) })
+    keys.push({ f: A.shield + PRESS, e: 'line', p: press(5, -1.08, [30, 25], 1.03, [18, 48], [[-6, 9], [22, 1]], [-0.8, -0.8]) }) }
   // BLOCK: the plate holds, and the block costs him too (the sheet critic): he is THROWN back off it, 18 px in the one frame after the hold and then slowing
   // (an even drift read as floating away), tipping back as he goes; his shoes lag behind the body and swing through under him, never nearer the hip than a
   // bent leg is long (a knot), until they trail toward the boss; the arm that struck stays before him and the rear arm goes back, neither over his back (the
@@ -398,14 +422,25 @@ function make(): Key[] {
   // drift): 22 px west and 9 up in the one frame of the throw, then 6, 4 and under 3 px a frame west while he climbs 9, 8 and 6.
   // He turns over at ONE even speed from the throw to the knee's wind-up (about 12 degrees a frame): a turn that snaps is drawn double by the film's shutter
   // (seen on the strip of 9033 to 9047: 51 degrees in the one frame after 9044).
-  // The arm comes back over the throw, the elbow leading and the fist last (the sheet critic on strip 1i: the punch snapped to a guard inside 9042): on 9042
-  // the fist is still out at full reach with the elbow just broken, on 9044 the elbow is three parts bent, and the guard is up on 9046.
-  // The throw starts slowly inside its own frame ('in': a quarter of the way at the half frame), so that 9041 is not drawn double (the critic on strip 1h).
-  put(A.shield + 3, 'airR', S1[0] - 22, S1[1], S1[2] + 9, 1, 'in', { ...DRIVEN, lean: -0.6, hands: [[4, 42, 4], [76, 40, 12]], feet: [[-8, 16], [8, 4]], bend: [[-0.9, 0.1], [-0.08, -0.25]], taut: 0.6 })
-  put(A.shield + 5, 'airR', S1[0] - 34, S1[1], S1[2] + 27, 1, 'line', { hip: [22, 28], lean: -0.2, hands: [[0, 34, 4], [62, 44, 12]], feet: [[-4, 2], [20, -2]], bend: [[-0.6, -0.8], [-0.22, -0.75]], taut: 0.2 })
-  put(A.shield + 7, 'airR', S1[0] - 42, S1[1], S1[2] + 43, 1, 'line', { hip: [18, 28], lean: 0.2, hands: [[-14, 44, 4], [56, 54, 12]], feet: [[26, -2], [42, 6]], bend: [[-0.6, -0.8], [-0.3, -1]], taut: 0, strain: 0.4 })
-  put(A.shield + 10, 'airR', S1[0] - 50, S1[1], S1[2] + 62, 1, 'line', { hip: [10, 26], lean: 0.8, hands: [[-36, 52, 4], [34, 64, 12]], feet: [[46, 12], [37, 42]], bend: [[-0.3, -1], [-0.3, -1]], taut: 0, strain: 0.3, stretch: 1 })
-  put(A.spear, 'tuck', S1[0] - 78, S1[1] + 6, S1[2] + 128, 1, 'line', {}, 0.882)
+  // The arm comes back over the throw, the elbow leading and the fist last (the sheet critic on strip 1i: the punch snapped to a guard inside 9042): on 9045
+  // the fist is still out at full reach with the elbow just broken, on 9047 the elbow is three parts bent, and the guard is up on 9049.
+  // The throw starts slowly inside its own frame ('in': a quarter of the way at the half frame), so that 9044 is not drawn double (the critic on strip 1h).
+  // (The sheet critic on strip 1k, 10:42Z: "THE THROW does not read as a throw: on 9046 and 9047 he stands taller with both fists up, a boxer hopping back into
+  // his guard one frame after the plate hit him. On 9045 the fist and arm are knocked back first and the card tips back from the plate (tip away, tail still
+  // near); on 9046, 9047 body and limbs trail toward the boss while he flies; no guard before 9049.")
+  // 9045: the plate springs back 28 px and takes the fist with it: the fist is knocked back and DOWN off the plate, below the card's front edge (my own trial, 11:00Z: knocked back to the shoulder it stood black on the white card), and the card tips back about its
+  // tail, which is still near. 9046 to 9048: he flies back first, west and up, both arms and both legs trailing toward the boss, the
+  // card turning over at one even speed (22 degrees a frame from 9044 to 9049: a turn that snaps is drawn double). 9049: the arms begin to come in.
+  // The tail goes 28 px of the page in the frame of the throw and 23, 21, 17 and 15 on the next four: thrown, then slowing.
+  put(A.shield + PRESS + 1, 'airR', S1[0] - 16, S1[1], S1[2] + 6, 1, 'in', { hip: [38, 28], lean: -0.7, hands: [[8, 50, 4], [60, 26, 12]], feet: [[18, 8], [34, 4]], bend: [[-0.8, -0.4], [-0.2, -1]], taut: 0 })
+  put(A.shield + PRESS + 2, 'airR', S1[0] - 30, S1[1], S1[2] + 16, 1, 'line', { hip: [32, 28], lean: -0.32, hands: [[52, 40, 4], [70, 46, 12]], feet: [[56, 12], [62, 24]], bend: [[0.2, -1], [0.2, -1]], taut: 0, strain: 0.3 })
+  put(A.shield + PRESS + 3, 'airR', S1[0] - 42, S1[1], S1[2] + 27, 1, 'line', { hip: [26, 28], lean: 0.06, hands: [[52, 46, 4], [66, 52, 12]], feet: [[52, 16], [56, 28]], bend: [[0.2, -1], [0.2, -1]], taut: 0, strain: 0.3 })
+  put(A.shield + PRESS + 4, 'airR', S1[0] - 50, S1[1], S1[2] + 38, 1, 'line', { hip: [20, 27], lean: 0.44, hands: [[42, 52, 4], [58, 58, 12]], feet: [[46, 18], [52, 32]], bend: [[0, -1], [0, -1]], taut: 0, strain: 0.3 })
+  put(A.shield + PRESS + 5, 'airR', S1[0] - 56, S1[1], S1[2] + 47, 1, 'line', { hip: [14, 26], lean: 0.8, hands: [[32, 60, 4], [50, 64, 12]], feet: [[40, 18], [42, 36]], bend: [[-0.3, -1], [-0.3, -1]], taut: 0, strain: 0.3, stretch: 1 })
+  put(A.shield + PRESS + 8, 'airR', S1[0] - 64, S1[1], S1[2] + 62, 1, 'line', { hip: [10, 26], lean: 0.8, hands: [[-36, 52, 4], [34, 64, 12]], feet: [[46, 12], [37, 42]], bend: [[-0.3, -1], [-0.3, -1]], taut: 0, strain: 0.3, stretch: 1 })
+  // (The sheet critic on the camera's nearer lens, digest 274: on 9066 to 9070 his two black fists stood before his body and he showed 87 px of white where 110
+  // is asked. He lies nearly level in the turn there, so the fists go off the card: one over his back, one under his chest.)
+  put(A.spear, 'tuck', S1[0] - 78, S1[1] + 6, S1[2] + 128, 1, 'line', { hands: [[4, 52, 6], [38, -4, 6]] }, 0.882)
   put(A.spear + 8, 'kneeWind', S1[0] - 70, S1[1] + 14, S1[2] + 132, 1, 'line', {}, 1); unwind(-1)
   // 44.1: he comes down with a knee into the joint of the planted leg. Where that joint is on the page is said to the boss helper (the call's `at`).
   // MEASURED by the boss helper (December 2, 03:51Z): with the boss at (960, 548), nose west, standing, the south foreleg's knee is at (794, 706), 163 px up.
@@ -415,16 +450,21 @@ function make(): Key[] {
   // inside the joint's housing on 9100 (strip 2b, my own reading): 60 px.
   const JOINT: V3 = [794, 706 + 60, 163]
   const K1 = feetOn(JOINT, reach('knee', 1, 'kick', 'knee'))
-  put(A.knee - 5, 'kneeWind', K1[0] - 26, K1[1], K1[2] + 30, 1, 'in')
+  put(A.knee - 5, 'kneeWind', K1[0] - 62, K1[1], K1[2] + 34, 1, 'in')
+  // The lifted knee is seen before it lands (the critic, (a): clear of the boss by 20 px or more at 960 on 9095 and 9096): the knee is up and leading from
+  // 9095 on, 46 and then 24 px short of the joint, and the last frame is travel along the blow alone.
+  put(A.knee - 2, 'knee', K1[0] - 46, K1[1], K1[2] + 16, 1, 'line', { lean: 0.2 })
+  put(A.knee - 1, 'knee', K1[0] - 24, K1[1], K1[2] + 7, 1, 'line', { lean: 0.32 })
   force = 0.7
   strike(A.knee, 'knee', K1[0], K1[1], K1[2], 1, 2); lands(A.knee, 'kick', 1, 'knee')
   // The held contact is three pictures, as the straight right's is (strip 2b: 9097, 9098 and 9099 were one): on 9098 his weight comes down behind the knee
-  // (the body closer and lower, the rear fist thrown back, the far leg trailing higher); on 9099 the joint gives and he rides it 5 px, the body opening again.
-  { const hold = keys.pop()!, h = keys[keys.length - 1]!.p, up = h.feet[1][1] - 6
-    keys.push({ f: A.knee + 1, e: 'line', p: { ...h, x: h.x + 3, hip: [h.hip[0] + 5, h.hip[1] - 2], lean: h.lean - 0.12, stretch: h.stretch * 0.94, hands: [[-36, 44 + up, 5], [16, 50 + up, 9]], feet: [[-30, 20 + up], h.feet[1]] } })
-    keys.push({ ...hold, e: 'line', p: { ...h, x: h.x + 5, hip: [h.hip[0] + 2, h.hip[1] + 1], lean: h.lean - 0.04, hands: [[-40, 34 + up, 5], [20, 46 + up, 9]], feet: [[-38, 16 + up], h.feet[1]] } }) }
-  // The follow-through: the knee goes on through the joint as it gives, his body over it (8 px, not 14: further east he went in behind the plate).
-  put(A.knee + 6, 'knee', K1[0] + 8, K1[1], K1[2] - 10, 1, 'out', { lean: -0.12, hands: [[-34, 30, 5], [20, 50, 9]] })
+  // (the body closer and more upright, the rear fist thrown further back, the far leg trailing higher); on 9099 the joint gives and he rides it 5 px.
+  { const hold = keys.pop()!, h = keys[keys.length - 1]!.p, up = h.feet[1][1] - 5
+    keys.push({ f: A.knee + 1, e: 'line', p: { ...h, x: h.x + 3, hip: [h.hip[0] + 4, h.hip[1] - 2], lean: h.lean - 0.1, stretch: h.stretch * 0.95, hands: [[-36, 38 + up, 5], [-18, 54 + up, 9]], feet: [[-37, 16 + up], h.feet[1]] } })
+    keys.push({ ...hold, e: 'line', p: { ...h, x: h.x + 5, hip: [h.hip[0] + 2, h.hip[1] + 1], lean: h.lean - 0.03, hands: [[-38, 30 + up, 5], [-20, 50 + up, 9]], feet: [[-43, 13 + up], h.feet[1]] } }) }
+  // He leaves the boss on 9100 (the critic, (e): "he leaves the boss by 9100 or the hold has a cause"): off the knee, back and up, opening as he goes.
+  put(A.knee + 3, 'knee', K1[0] - 7, K1[1], K1[2] + 8, 1, 'in', { lean: 0.5 })
+  put(A.knee + 7, 'kneeWind', K1[0] - 26, K1[1], K1[2] + 26, 1, 'line', { lean: 0.3 })
   // OVER: the boss drops onto its front corner and its helm comes down to the floor before him. Four fists on the sixteenths (44.2), where the boss helper
   // measured the helm as it lies (04:19Z and 04:46Z; each blow rocks it 6 px east): the nose, the south cheek twice from a deep lunge, then he hops and
   // brings a hammer down on the crown.
@@ -1193,7 +1233,7 @@ export function fightSkids(): { from: number; to: number; shoes: [[V2, V2], [V2,
 // under the foot of the thing struck). The core is a splat flat against the thing struck (fx.ts), 9 px on the contact, half on the next frame, a third on the
 // last; its flat side is `past` px beyond the knuckles and it is half as deep as wide, so that it lies over the foremost px of the glove only; it is told
 // `near` px nearer the lens (at its own depth the glove and the plate's near edge hid all of it: my own draw of 8194712e).
-const HIT = { long: 8, fist: 9, shoe: 11, blast: 24, blastMore: 70, wide: 70, wideMore: 60, behind: 12, lead: 9, hammer: 6, toe: 5, heel: 8, under: 9, knuckles: [25, 6], spray: { n: 8, births: 2, speed: [8, 16], life: 2, long: [3, 7], wide: 1.5, past: 1, off: 19, back: [0.1, 0.3], side: 0.45, fall: 1.2, near: 40 }, core: { r: [9, 4.5, 3], past: 3, a: 3, near: 90 } } as const
+const HIT = { long: 8, fist: 9, shoe: 11, knee: 21, blast: 24, blastMore: 70, wide: 70, wideMore: 60, behind: 12, lead: 9, hammer: 6, toe: 5, heel: 8, under: 9, knuckles: [25, 6], spray: { n: 8, births: 2, speed: [8, 16], life: 2, long: [3, 7], wide: 1.5, past: 1, off: 19, back: [0.1, 0.3], side: 0.45, fall: 1.2, near: 40 }, core: { r: [9, 4.5, 3], past: 3, a: 3, near: 90 } } as const
 // Two blows of the flurry are told with a wide flash, ONE frame each: the kick of 9180 and the double fist of 9190, the biggest blow (the Builder's rule of
 // December 1 after the sheet critic's rulings on sheets C24a, C24d and C28, and his ruling on sheet C36b: the wide flash of 9173 moves to 9190, set on the
 // boss at the place of contact and behind the gloves, never over them; on every other blow a small star at the knuckles, the glove whole and black on or
@@ -1254,7 +1294,11 @@ export function fightFxIn(film: number): FightFx {
       const star: V3 = [lead[0] + toe[0], lead[1], lead[2] + toe[1]]
       // The wide flash lives as long as the contact is held (the sheet critic on strip 1b: the glove outlined on every contact frame), smaller on each frame.
       const life = holds.get(b.frame) ?? 1, near = marks.find((m) => m.f === b.frame && m.kind !== 'parry')?.near
-      if (wide) hits.push({ x: at[0], y: at[1], z: at[2], r: HIT.wide + HIT.wideMore * b.force, age: film - b.frame, life, limb: true, big: true, at, ...(near === undefined ? {} : { back: near }), ...(wrist ? { along: d } : {}) })
+      // A knee's flash is small and short (the sheet critic on strip 2e-a: the star on 9097 was larger than he is; 60 px or less at 960 on the contact, half of
+      // that on the next frame, none on the third): `HIT.knee` px, two frames.
+      const knee = marks.some((m) => m.f === b.frame && m.pick === 'knee')
+      if (wide && knee) { if (film - b.frame < 2) hits.push({ x: at[0], y: at[1], z: at[2], r: HIT.knee, age: film - b.frame, life: 2, limb: true, big: true, at, ...(near === undefined ? {} : { back: near }), ...(wrist ? { along: d } : {}) }) }
+      else if (wide) hits.push({ x: at[0], y: at[1], z: at[2], r: HIT.wide + HIT.wideMore * b.force, age: film - b.frame, life, limb: true, big: true, at, ...(near === undefined ? {} : { back: near }), ...(wrist ? { along: d } : {}) })
       else hits.push({ x: star[0], y: star[1], z: star[2], r: kick ? HIT.shoe : HIT.fist, age: 0, life: 1, limb: true, front: true })
     }
   }
