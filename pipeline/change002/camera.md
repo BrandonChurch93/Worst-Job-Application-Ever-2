@@ -948,3 +948,26 @@ What I SEE on the fresh pictures, small: 36.5 s the fight with the wreck, a turr
 The figure's twins at renderOrder 6 (`src/cursor/stand/figure.ts`): MEASURED on the 118 frames from 24.0 to 53.25 s, all six (three drawn as instances, three plain) hold the sphere (0, 0, 0) with radius 10000 on every frame they are drawn. STATED by reading: the figure sets it once when it is made (line 433 for the instanced, 434 for the bent plain ones), nothing in `src/cursor` works it out again, the twins' places come from the frame's pose, and equal depths fall back to the order in which the maker made them. So it cannot differ between runs.
 
 The patch, tried and taken back: it applies to 19724056 (BELT APPLY EXIT 0), compiles (BELT TSC EXIT 0), and the test passes with it (BELT TEST EXIT 0). No picture was drawn with it.
+
+## The warning row before the sweep gets a lens (the Builder's rulings of 2:10, 2:18 and 2:47 PM MT, 2 December)
+
+The row `warning` (film frames 8076 to 8087) had no lens: for 12 frames, between the lens on the helm and the lens of the sweep, the film showed the page straight down. The sheet critic did not take that view and took, at draft, the sweep's own lens for the 12 frames. One line of `src/boss/film/shots.ts`, no time moved:
+
+- Old: `row('warning', 8076, CUE.SWEEP, null),`
+- New: `row('warning', 8076, CUE.SWEEP, { on: 'boss', lift: 60, az: -100, el: 13, tall: 540, fov: 52 }),`
+
+Two lines of `tests/k-fight-shots.test.ts` pinned the old top view and are swapped by the Builder's ruling, so that each test's sentence still holds as written:
+
+Test "before the second round the page is seen straight down three times at most, each under two seconds", its last line:
+- Old: `expect(sceneShot(down[0]!.from, down[0]!.from, arrow, boss)).toBeNull()`
+- New, two lines: `for (const r of down) expect(sceneShot(r.from, r.from, arrow, boss)).toBeNull()` and `for (let f = 8076; f < CUE.SWEEP; f++) expect(sceneRow(f)!.name === 'warning' && sceneShot(f, f, arrow, boss) !== null).toBe(true)`
+- Why: no row before round two is without a lens now, so there is no first such row to read. Every such row, if one comes back, must still give no shot, and the warning row must carry a lens on each of its 12 frames.
+
+Test "a pillar that stands between the lens and the arrow is faded, and one that stands clear is not", its last line:
+- Old: `expect(sceneFades(r.from - 10, r.from - 10, behind, boss)).toBeNull()`
+- New: `expect(sceneFades(r.from + 20, r.from + 20, arrow, boss)).toBeNull()`
+- Why: the old line was true only because the frame ten before the sweep had no lens. The new line asks the same lens on the same frame with the arrow at the test's own open place, where no pillar stands between: nothing is faded.
+
+MEASURED on 762d1e94 with the row alone: the lens function over all 3,159 scene frames (7278 to 10436) gives another row, lens, fade or film lens on 8076 to 8087 and on no other frame; drawn at draft, 8064, 8075, 8088, 8104 and 8300 are 0 px against the tree without it. MEASURED on my copy of join j24 with the same lens: played 8380, 8391, 8404, 8420, 8616 and 9590 are 0 px, and 20 pictures of the built live site are 0 px.
+
+Not looked at, or UNKNOWN: not every film frame was drawn; the wiring tip itself was not drawn by me. On these 12 frames he lies flat on the floor far to the right and is not in the picture; in the taken sweep row he is off the right edge on 8090 and 8100 as well (RECKONED from the lens, the boss taken at its home place).
