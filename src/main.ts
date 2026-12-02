@@ -1,6 +1,6 @@
 import { App, type StillSpec } from './app'
 import { makeShowcase, type Showcase } from './capture/showcase'
-import { beat as beatOf, config, filmSeconds, stepHz, unitStart } from './config'
+import { beat as beatOf, config, filmSeconds, filmStart, stepHz } from './config'
 import { copy } from './copy'
 import type { TargetKind } from './core/accumulator'
 import { quality, qualityIds, type QualityId } from './core/quality'
@@ -229,7 +229,7 @@ function play(first: PlayMode): void {
   if (oneUnit && !config.film.units.some((u) => u.id === oneUnit)) throw new Error(`No page called "${oneUnit}"`)
   const body = oneUnit ? config.film.units.find((u) => u.id === oneUnit)!.seconds : filmSeconds()
   const total = lead + body
-  const beats = config.film.beats.filter((b) => !oneUnit || b.unit === oneUnit).map((b) => ({ id: b.id, at: lead + (oneUnit ? 0 : unitStart(b.unit)) + b.from }))
+  const beats = config.film.beats.filter((b) => !oneUnit || b.unit === oneUnit).map((b) => ({ id: b.id, at: lead + (oneUnit ? 0 : filmStart(b.unit)) + b.from }))
   let T = 0
   let playing = !lessMotion()
   let heardTo = 0

@@ -1,9 +1,28 @@
 // The one typed copy of config/showcase.json, checked at startup.
 // No other file holds a number, an id, a name or an approved image path that the config holds.
 import raw from '../config/showcase.json'
+import order from './film/order.json'
 
 export type Config = typeof raw
-export const config: Config = raw
+
+// The film's one switch on its order, src/film/order.json. Off, the config is the file as it is. On, the film reads no Step 2: the unit and its beats are left out
+// of film.units and film.beats, and the file keeps them. The frames of the film as the file has it stay the numbers every scene is written in (unitStart, sourceFrame).
+const OUT: readonly string[] = order.cutStep2 ? ['step2'] : []
+const startIn = (units: readonly { id: string; seconds: number }[], id: string): number => {
+  let t = 0
+  for (const u of units) {
+    if (u.id === id) return t
+    t += u.seconds
+  }
+  throw new Error(`No page called "${id}" in film.units`)
+}
+const outFirst = OUT.length ? Math.round(startIn(raw.film.units, OUT[0]!) * raw.film.fps) : 0
+const outFrames = Math.round(raw.film.units.filter((u) => OUT.includes(u.id)).reduce((s, u) => s + u.seconds, 0) * raw.film.fps)
+const ids = raw.film.units.map((u) => u.id)
+const seam: readonly (string | undefined)[] = OUT.length ? [ids[ids.indexOf(OUT[0]!) - 1], ids[ids.indexOf(OUT[OUT.length - 1]!) + 1]] : []
+export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), first: outFirst, frames: outFrames, seam }
+export const config: Config = OUT.length ? { ...raw, film: { ...raw.film, units: raw.film.units.filter((u) => !OUT.includes(u.id)), beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)) } } : raw
+export const sourceFrame = (frame: number): number => (frame >= FILM_CUT.first ? frame + FILM_CUT.frames : frame)
 
 export interface Checks {
   // Every file under references/approved/, as the build's index lists them. Null where the folder does not exist: the host never gets it.
@@ -38,7 +57,7 @@ export function configProblems(c: Config, checks: Checks): string[] {
 
   const filmUnits = new Set(c.film.units.map((u) => u.id))
   const units = new Set(c.units.map((u) => u.id))
-  const beats = new Set(c.film.beats.map((b) => b.id))
+  const beats = new Set([...c.film.beats.map((b) => b.id), ...FILM_CUT.beats])
   const cameras = new Set([...Object.keys(c.cameras), 'film'])
   const keys = new Set(c.keys.map((k) => k.id))
 
@@ -104,14 +123,8 @@ export function fail(problems: string[]): never {
 // Small readers the rest of the code uses instead of reaching into the config by hand.
 export const stepHz = config.sim.stepHz
 export const filmSeconds = () => config.film.units.reduce((s, u) => s + u.seconds, 0)
-export const unitStart = (id: string) => {
-  let t = 0
-  for (const u of config.film.units) {
-    if (u.id === id) return t
-    t += u.seconds
-  }
-  throw new Error(`No page called "${id}" in film.units`)
-}
+export const unitStart = (id: string) => startIn(raw.film.units, id)
+export const filmStart = (id: string) => startIn(config.film.units, id)
 export const beat = (id: string) => {
   const b = config.film.beats.find((x) => x.id === id)
   if (!b) throw new Error(`No beat called "${id}"`)

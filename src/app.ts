@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import build from 'virtual:build-info'
 import register from '../parts/PARTS.json'
-import { beat as beatOf, config, configProblems, fail, formatById, stepHz, tierSamples, unitStart } from './config'
+import { beat as beatOf, config, configProblems, fail, filmStart, formatById, sourceFrame, stepHz, tierSamples } from './config'
 import { contentProblems, copy, narration, type LayoutNode } from './copy'
 import { eventCues } from './audio/cues'
 import { setFilmFrame } from './boss/film/cues'
@@ -414,10 +414,10 @@ export class App {
     this.tier = tier
     this.setLevel(null)
     this.engine.setSize(this.format.width, this.format.height)
-    setFilmFrame(frameIndex)
+    setFilmFrame(sourceFrame(frameIndex))
     this.gate(unit, true)
     const pose = (s: number) => {
-      setFilmFrame(frameIndex + s * open * config.film.fps)
+      setFilmFrame(sourceFrame(frameIndex) + s * open * config.film.fps)
       roomLightApply()
       const f = this.filmFrame(unit, time + s * open)
       this.put(f.frame, f.page, f.pose)
@@ -426,7 +426,7 @@ export class App {
     this.mark(this.film(unit), time)
     this.first = time
     pose(0)
-    await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: frameIndex + 1, diagnostic: this.diagnostic })
+    await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: sourceFrame(frameIndex) + 1, diagnostic: this.diagnostic })
     setFilmFrame(null)
     roomLightApply()
     this.note(unit)
@@ -445,10 +445,10 @@ export class App {
     try {
       for (const frameIndex of frames) {
         const { unit, time } = this.filmMoment(frameIndex)
-        setFilmFrame(frameIndex)
+        setFilmFrame(sourceFrame(frameIndex))
         this.gate(unit, true)
         const pose = (s: number) => {
-          setFilmFrame(frameIndex + s * open * config.film.fps)
+          setFilmFrame(sourceFrame(frameIndex) + s * open * config.film.fps)
           const f = this.filmFrame(unit, time + s * open)
           this.put(f.frame, f.page, f.pose)
           this.setCamera(f.pose)
@@ -457,7 +457,7 @@ export class App {
         this.first = time
         pose(0)
         this.hole.probed = false
-        await this.engine.picture(this.shot(pose), { samples: HOLE.probe.samples, frame: frameIndex + 1, diagnostic: 'beauty' })
+        await this.engine.picture(this.shot(pose), { samples: HOLE.probe.samples, frame: sourceFrame(frameIndex) + 1, diagnostic: 'beauty' })
         setFilmFrame(null)
         if (this.hole.probed) met.push(frameIndex)
       }
@@ -529,6 +529,6 @@ export class App {
   }
 
   unitStart(unit: string): number {
-    return unitStart(unit)
+    return filmStart(unit)
   }
 }

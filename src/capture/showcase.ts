@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import build from 'virtual:build-info'
 import { App, pageUnits, type CursorState, type StillSpec } from '../app'
-import { config, filmSeconds, stepHz, unitStart } from '../config'
+import { config, filmSeconds, filmStart, stepHz } from '../config'
 import { narration, timedLines } from '../copy'
 import { assetSet } from '../core/assets'
 import { pages } from '../pages'
@@ -628,8 +628,8 @@ export function makeShowcase(app: App, ready: Promise<void>): Showcase {
       return table ?? { tiers: [], openings: [], rails: [], holds: [], sealed: [] }
     },
     film() {
-      const units = config.film.units.map((u) => ({ id: u.id, first: frameOf(unitStart(u.id)), last: frameOf(unitStart(u.id) + u.seconds) - 1 }))
-      const beats = config.film.beats.map((b) => ({ id: b.id, first: frameOf(unitStart(b.unit) + b.from), last: frameOf(unitStart(b.unit) + b.to) - 1 }))
+      const units = config.film.units.map((u) => ({ id: u.id, first: frameOf(filmStart(u.id)), last: frameOf(filmStart(u.id) + u.seconds) - 1 }))
+      const beats = config.film.beats.map((b) => ({ id: b.id, first: frameOf(filmStart(b.unit) + b.from), last: frameOf(filmStart(b.unit) + b.to) - 1 }))
       const lines = timedLines(config, narration).map((l) => ({ beat: l.beat, first: frameOf(l.start), last: Math.max(frameOf(l.start), frameOf(l.end) - 1) }))
       return { frameCount: frameOf(filmSeconds()), units, beats, lines }
     },

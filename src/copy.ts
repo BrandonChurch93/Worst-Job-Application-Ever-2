@@ -3,7 +3,7 @@
 import rawCopy from '../content/copy.json'
 import rawDrafts from '../content/copy-drafts.json'
 import rawNarration from '../content/narration.json'
-import type { Config } from './config'
+import { FILM_CUT, type Config } from './config'
 
 export type Copy = typeof rawCopy
 export type Drafts = typeof rawDrafts.words
@@ -88,7 +88,7 @@ export function contentProblems(c: Config, cp: Copy, n: Narration, layouts: Reco
   const out: string[] = []
   const beats = new Set(c.film.beats.map((b) => b.id))
   const spoken = n.film as Record<string, FilmLine[]>
-  for (const id of Object.keys(spoken)) if (!beats.has(id)) out.push(`narration: it has the beat "${id}", which the config does not have`)
+  for (const id of Object.keys(spoken)) if (!beats.has(id) && !FILM_CUT.beats.includes(id)) out.push(`narration: it has the beat "${id}", which the config does not have`)
   for (const id of beats) if (spoken[id] === undefined) out.push(`narration: it lacks the beat "${id}", which the config has`)
   for (const [id, lines] of Object.entries(spoken)) {
     for (const line of lines) if (!(line.at >= 0 && line.at < 1)) out.push(`narration: a line of "${id}" starts at ${line.at}, which is not inside its beat`)
@@ -97,7 +97,9 @@ export function contentProblems(c: Config, cp: Copy, n: Narration, layouts: Reco
   for (let i = 1; i < lines.length; i++) {
     const a = lines[i - 1]!
     const b = lines[i]!
-    if (a.end + c.audio.lineGapSeconds > b.start + 1e-9) {
+    const unitOf = (id: string): string | undefined => c.film.beats.find((x) => x.id === id)?.unit
+    const overCut = FILM_CUT.step2 && unitOf(a.beat) === FILM_CUT.seam[0] && unitOf(b.beat) === FILM_CUT.seam[1]
+    if (a.end + c.audio.lineGapSeconds > b.start + 1e-9 && !overCut) {
       out.push(`narration: the line "${a.text}" of "${a.beat}" runs to ${a.end.toFixed(2)} s at ${c.audio.narratorMaxWordsPerSecond} words a second, and the next line, of "${b.beat}", starts at ${b.start.toFixed(2)} s, with less than ${c.audio.lineGapSeconds} s between them`)
     }
   }

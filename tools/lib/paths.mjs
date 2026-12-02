@@ -9,7 +9,11 @@ export const writeJson = (p, v) => {
   fs.mkdirSync(path.dirname(p), { recursive: true })
   fs.writeFileSync(p, JSON.stringify(v, null, 2) + '\n')
 }
-export const config = () => readJson(at('config', 'showcase.json'))
+export const config = () => {
+  const c = readJson(at('config', 'showcase.json'))
+  if (!readJson(at('src', 'film', 'order.json')).cutStep2) return c
+  return { ...c, film: { ...c.film, units: c.film.units.filter((u) => u.id !== 'step2'), beats: c.film.beats.filter((b) => b.unit !== 'step2') } }
+}
 export const args = (argv = process.argv.slice(2)) => {
   const out = { _: [] }
   for (let i = 0; i < argv.length; i++) {

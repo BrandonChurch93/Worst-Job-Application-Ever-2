@@ -1,5 +1,5 @@
 import { cueOfEvent } from '../audio/cues'
-import { config, filmSeconds, stepHz, unitStart } from '../config'
+import { config, filmSeconds, filmStart, stepHz } from '../config'
 import { narration, timedLines } from '../copy'
 import { basis, homePose } from '../stage/camera'
 import { ScriptDriver, Stage, wholeFilmFlow } from '../stage/stage'
@@ -42,13 +42,13 @@ export const lineId = (beat: string, index: number): string => `line.${beat}.${i
 
 function spans(): { units: Span[]; beats: CutBeat[] } {
   const units = config.film.units.map((u) => {
-    const first = frameOf(unitStart(u.id))
-    const last = frameOf(unitStart(u.id) + u.seconds) - 1
+    const first = frameOf(filmStart(u.id))
+    const last = frameOf(filmStart(u.id) + u.seconds) - 1
     return { id: u.id, first, last, frames: last - first + 1 }
   })
   const beats = config.film.beats.map((b) => {
-    const first = frameOf(unitStart(b.unit) + b.from)
-    const last = frameOf(unitStart(b.unit) + b.to) - 1
+    const first = frameOf(filmStart(b.unit) + b.from)
+    const last = frameOf(filmStart(b.unit) + b.to) - 1
     return { id: b.id, unit: b.unit, first, last, frames: last - first + 1, event: null as BeatEvent | null }
   })
   return { units, beats }
