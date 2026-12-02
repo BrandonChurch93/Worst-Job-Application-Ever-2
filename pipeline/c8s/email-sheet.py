@@ -598,7 +598,33 @@ def three_s2(tag):
          [(tag, 1816, '1816: him over R and T, x 860 to 1340, y 740', 860, 740), (tag, 1816, '1816: the left blast, x 240 to 720, y 800', 240, 800)],
          [('p-m', 1800, 'BEFORE 1800 whole'), (tag, 1816, '1816: the right blast on Enter, x 1380 to 1800, y 820', 1380, 820, 420), (tag, 1816, '1816: the bar, x 880 to 1180, y 930', 880, 930, 300), (tag, 1816, '1816: the field, x 120 to 560, y 330', 120, 330, 440)], low=150)
 
+def hit_s3(tag):
+    # The hit on T, every frame 1664 to 1700 and the frames after to his rising, as the critic asked 1:41 and 1:51 AM MST December 2.
+    B = BASE() + ' and the acting helper\'s throw v4 as a scratch patch (src/cursor/body.ts, not mine, not committed).'
+    CUTS = [(905, 722, 340, 180), (900, 720, 360, 160), (900, 720, 360, 160)]
+    page('email-S3-1-hit-1672', 'S3 1 of 4  THE HIT ON T: frame 1672 whole, and the frames beside it at real size (left gun fired 1628; he is thrown right and comes to lie on Y)', [B] + HIT_LINES[0],
+         (tag, 1672, 'draft 1672, the hit frame, whole at 960 wide'),
+         [(tag, 1671, '1671, the frame before: x 820 to 1300, y 700', 820, 700), (tag, 1672, '1672, the hit: x 820 to 1300, y 700', 820, 700)],
+         [(tag, 1673, '1673: x 820 to 1300, y 740', 820, 740, 480), (tag, 1675, '1675, in the air: x 820 to 1300, y 740', 820, 740, 480), (tag, 1700, '1700, lying on Y: x 880 to 1360, y 716', 880, 716, 480)], low=135)
+    runs = [list(range(1664, 1679)), list(range(1679, 1694)), list(range(1694, 1701)) + [1706, 1712, 1718, 1723, 1727]]
+    names = ['1664 to 1678: the flinch, the hit, the air', '1679 to 1693: the bounce, the slide, lying; the burst on 9 (1692)', '1694 to 1700, then 1706 to 1727: lying, the burst on H (1706), rising (from 1723)']
+    for i, run in enumerate(runs):
+        X, Y, W, H = CUTS[i]
+        grid(f'email-S3-{i + 2}-hit-{run[0]}', f'S3 {i + 2} of 4  THE HIT, every frame at real size, x {X} to {X + W}, y {Y} to {Y + H}: {names[i]}', [B] + HIT_LINES[i + 1],
+             [(tag, n, f'{n}', X, Y) for n in run], W, H, 5)
+
+HIT_LINES = [
+    ['BELOW THE BAR by my own eye, worst first: the throw shown is the smaller v4 (150 px, at rest 1690 on Y); the Builder ruled v5 at 2:12 AM (315 px, at rest by 1698), not yet with me.',
+     'Mine and open: on 1672 the keys round the hit go DARKER, not lighter (MEASURED, R near side 184 to 170, Y 213 to 180; asked: 20 lighter); T shows as a flat red block on 1672, 1673 (cause not found yet);',
+     'the cap of the 9 is burned, not knocked off (not built); T is charred, its cap neither dipped nor cracked. Mended since S2: the star hid him on 1672; it now stands 66 px to the side the blast came from.'],
+    ['Worst first: on 1672 he stands upright as before the blow, no bend (v5 brings it); 1670, 1671 the flinch is a small lean only. The red dots are the guns\' lights (12 px, no ring), new; no line through him.',
+     'MEASURED by logic trace: steps 24, 25, 24, 24 px on 1673 to 1676, top 25 px over the cap; the star 116 px across; 14 sparks from 1672 at 15 to 25 px a frame (STATED from the numbers, 900 to 1500 px a second).'],
+    ['Worst first: from 1678 he stands on his point with his tail up and reads as an arrow turned over, not as lying; T glows orange to past 1693 (asked: dead within 12 frames).',
+     'MEASURED by logic trace: bounce 1677 to 1681, 11 px high; slide 26 px, 1681 to 1689; at rest 1690. The burst on 9 (1692) is 48 px from his middle at its edge; its star lies beside him, not on him.'],
+    ['Worst first: nothing is alive on him while he lies but his thin smoke; the two flinches (1692, 1706) do not show as hops; 1727 he is a see-through smear (my old dash sets off 1723 while he is righted: to be rebuilt,',
+     'set off 1728 as ruled). One light stays on him while the other goes to its key (left to H for 1706). The 9: burned and still glowing on 1712, its cap in place (asked: knocked off).']]
+
 if __name__ == '__main__':
     which = sys.argv[1]
     tag = sys.argv[2] if len(sys.argv) > 2 else 'one-f1'
-    {'three-s2': three_s2, 'rise-strip': rise_strip, 'rise-beside': rise_beside, 'rise-c': rise_c, 'rise-d': rise_d, 'turret-e': turret_e, 'seat-8': seat_8, 'slab': slab, 'grit': grit, 'arrow': arrow, 'slab-b': slab_b, 'slab-d': slab_d, 'muzzle-c': muzzle_c, 'hit-d': hit_d, 'plates-b': plates_b, 'seat-k': seat_k, 'puff-d': puff_d, 'burst-c': burst_c, 'plates-a': plates_a, 'slab-c': slab_c, 'shot-b': shot_b, 'fix-b': fix_b, 'line-b': line_b, 'grit-b': grit_b, 'arrow-b': arrow_b, 'entrance': entrance, 'shot': shot, 'typing': typing, 'fix': fix}[which](tag)
+    {'three-s2': three_s2, 'hit-s3': hit_s3, 'rise-strip': rise_strip, 'rise-beside': rise_beside, 'rise-c': rise_c, 'rise-d': rise_d, 'turret-e': turret_e, 'seat-8': seat_8, 'slab': slab, 'grit': grit, 'arrow': arrow, 'slab-b': slab_b, 'slab-d': slab_d, 'muzzle-c': muzzle_c, 'hit-d': hit_d, 'plates-b': plates_b, 'seat-k': seat_k, 'puff-d': puff_d, 'burst-c': burst_c, 'plates-a': plates_a, 'slab-c': slab_c, 'shot-b': shot_b, 'fix-b': fix_b, 'line-b': line_b, 'grit-b': grit_b, 'arrow-b': arrow_b, 'entrance': entrance, 'shot': shot, 'typing': typing, 'fix': fix}[which](tag)

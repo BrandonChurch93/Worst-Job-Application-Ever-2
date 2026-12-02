@@ -26,9 +26,13 @@ export const SOLO = {
     { fire: 577, lands: 597, from: 0, on: 's' }, { fire: 598, lands: 622, from: 0, on: 'w', lock: 12 }, { fire: 610, lands: 645, from: 1, on: [1040, 1036] }, { fire: 635, lands: 672, from: 0, on: 'r' },
     { fire: 671, lands: 711, from: 1, on: 'e' }, { fire: 669, lands: 696, from: 0, on: 'd' }, { fire: 693, lands: 725, from: 1, on: [1075, 1036] }
   ] as { fire: number; lands: number; from: 0 | 1; on: string | [number, number]; lock?: number; hit?: boolean }[],
-  // The guns lead the arrow: the thin red light of each gun lies on it; `lock` seconds before a shot it slides over `slide` to the place the blast will burst on, dips `blinks` times (each `pulse` long, down by `dip` of its strength) and the gun fires; it stays on the place for `hold`, and is back on the arrow `back` later.
-  // `wide` is its width in px, `dot` the size of the soft spot at its end, `strong` its strength.
-  sight: { lock: 0.3, slide: 0.083, blinks: 2, pulse: 0.1, dip: 0.7, hold: 0.05, back: 0.1, wide: 3, dot: 16, strong: 0.8 },
+  // The guns lead the arrow. Each gun has a red light: a small lamp on its head and a red dot where it is aimed. The dot lies on the arrow (`side` px to the gun's own side of its middle, so the two dots are told apart) and follows it `lag` seconds behind.
+  // `lock` seconds before a shot the dot slides over `slide` to the key the blast will burst on; then the line from the gun to the dot shows `blinks` times, `pulse` seconds each, the dot flaring by `flare` with it, and the gun fires; the dot stays `hold` and is back on the arrow in `back`.
+  // The line is not drawn all the time: it lies over a letter for a few frames at most. `clear` is the px from the gun's middle at which it starts, so that it never lies on the word of the Enter key beside the right gun.
+  // `wide` is the line's width in px, `halo` the width of the soft red round it and `faint` the halo's share of its strength; `dot` is the size of the dot and `glow` of the soft red round it; `strong` the strength of it all; `lamp` the size of the lamp on the gun and where it sits on the head.
+  sight: { lag: 0.012, lock: 0.3, slide: 0.083, blinks: 2, pulse: 0.1, flare: 0.5, hold: 0.05, back: 0.1, side: 9, clear: 250, wide: 3, halo: 9, faint: 0.33, dot: 12, glow: 40, strong: 1, lamp: { size: 8, x: 16, y: -15 } },
+  // The one blast that strikes him: its burst stands `aside` px from his middle on the side it came from and is `burst` px across (the others: 150), so that he is seen whole beside it on the frame of the hit; it throws `sparks` sparks at `out` px a second for `seconds`
+  hit: { aside: 66, burst: 116, sparks: 14, out: [900, 1500] as [number, number], seconds: 0.2 },
   // One slab: where its corner lands on the deck, how long after Enter its shadow starts, how long it hangs, the seconds after it lands that each turret blows up, how far from its edge a cap is knocked loose, and the seconds it lies before the keys may be used again.
   slab: { x: 580, y: 806, first: 0.08, hang: 0.42, blow: [0.034, 0.1] as [number, number], loose: 64, lie: 0.5, high: 900, power: 2.2, askew: -0.035, gap: 11, crush: 0.008, dip: { deep: 38, rest: 5, tau: 0.07, hz: 6 },
     // What its landing throws out from under its four edges: bits of cap and deck and a ring of dust

@@ -8,6 +8,7 @@ import { HEAVY, RECOIL, TURRET } from '../turrets'
 import { BRUSH, kit, lit, turn } from './keyboard-kit'
 import { EMIT, fx, GLOW, overlay } from './turret-fx'
 import { addBurstWarm, addHeavyBolt, BURST, addSolo, dropSolo, FIREBALL, poseBurstWarm, poseHeavyBolt, poseSolo, SHOT, type BurstWarm, type HeavyBolt, type SoloData } from './turret-solo'
+import { SOLO } from '../solo'
 import { materials } from '../../../shell/materials'
 import { BLAST } from '../turrets'
 
@@ -336,7 +337,7 @@ function poseTurret(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   })
   if (solo) {
     const cap = heights.keycap - heights.keyboardDeck
-    poseSolo(d, d.solo, ctx, { x: cx, y: cy, z: s.z0 }, a, since, v[5]!, dead, up, d.rise.position.z, cap, { x: Math.cos(a) * flat, y: Math.sin(a) * flat, z: d.rise.position.z + TURRET_LOOK.axis + tip * Math.sin(lift) }, Math.round(v[7] ?? 0), HEAVY.kick, v[11] ?? 0, v[12] ?? 0)
+    poseSolo(d, d.solo, ctx, { x: cx, y: cy, z: s.z0 }, a, since, v[5]!, dead, up, d.rise.position.z, cap, { x: Math.cos(a) * flat, y: Math.sin(a) * flat, z: d.rise.position.z + TURRET_LOOK.axis + tip * Math.sin(lift) }, Math.round(v[7] ?? 0), HEAVY.kick, v[11] ?? 0, v[12] ?? 0, v[13] ?? 0)
   }
 }
 
@@ -611,22 +612,28 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   d.material.opacity = smooth((strike ? SCORCH.strikeSeconds - age : left * TURRET.scorchSeconds) / TURRET.scorchFade) * ((s.v?.[4] ?? 0) > 0 ? SCORCH.heavyDark : 1)
   const quick = strike && (s.v?.[3] ?? 0) > 0
   const ember = Math.exp(-age / (quick ? SCORCH.quick : SCORCH.ember))
-  const spent = age / SCORCH.sparkSeconds
   const heavy = (s.v?.[4] ?? 0) > 0
+  // The blast that struck the arrow: its burst and its sparks stand aside of him (`by`, the page's y turned up), smaller, and the sparks fly fast
+  const hit = heavy && s.v !== undefined && s.v.length > 6
+  const by: [number, number] = hit ? [s.v![5]!, -s.v![6]!] : [0, 0]
+  // The burn that hit leaves on the key has no burst of its own: the burst is the one beside him
+  const mute = hit && (s.v![7] ?? 0) > 0
+  const spent = age / (hit ? SOLO.hit.seconds : SCORCH.sparkSeconds)
   const struck = age / (heavy ? SCORCH.burstSeconds : SCORCH.flareSeconds)
-  d.flare.visible = struck < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
+  d.flare.visible = !mute && struck < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
   if (d.flare.visible) {
-    const size = heavy ? SCORCH.burst + SCORCH.burstGrow * struck : (strike ? 70 : 40) + (strike ? 60 : 34) * struck
-    d.flare.position.set(d.at[0], d.at[1], 3)
+    const size = hit ? SOLO.hit.burst * (1 + 0.2 * struck) : heavy ? SCORCH.burst + SCORCH.burstGrow * struck : (strike ? 70 : 40) + (strike ? 60 : 34) * struck
+    d.flare.position.set(d.at[0] + by[0], d.at[1] + by[1], 3)
     d.flare.scale.set(size, size, 1)
     d.flareMaterial.color.setRGB(...mix(GLOW.chargeHigh, [0, 0, 0], struck ** 0.7))
   }
   d.sparkMaterial.color.setRGB(...mix(GLOW.chargeHigh, GLOW.boltTail, Math.min(1, spent)))
-  d.sparks.visible = spent < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
-  const many = heavy ? SCORCH.heavySparks : SCORCH.sparks
+  d.sparks.visible = !mute && spent < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
+  const many = hit ? SOLO.hit.sparks : heavy ? SCORCH.heavySparks : SCORCH.sparks
   d.sparks.count = many
   for (let i = 0; d.sparks.visible && i < many; i++) {
-    const out = heavy ? SCORCH.heavyOut[0] + (SCORCH.heavyOut[1] - SCORCH.heavyOut[0]) * hash01(i, d.seed, 31) : 40 + 90 * hash01(i, d.seed, 31)
+    const span = hit ? SOLO.hit.out : SCORCH.heavyOut
+    const out = heavy ? span[0] + (span[1] - span[0]) * hash01(i, d.seed, 31) : 40 + 90 * hash01(i, d.seed, 31)
     const up = 150 + 170 * hash01(i, d.seed, 32)
     const t = age * (0.8 + 0.4 * hash01(i, d.seed, 33))
     const z = 2 + up * t - (SCORCH.fall / 2) * t * t
@@ -634,7 +641,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     const long = z > 0 ? (heavy ? 2.2 + 4.4 * (1 - spent) : 1 + 2.4 * (1 - spent)) : 0
     const thick = long > 0 ? (heavy ? 1.1 : 0.6) : 0
     q4.setFromEuler(e3.set(0, -Math.atan2(up - SCORCH.fall * t, out), a, 'ZYX'))
-    d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + Math.cos(a) * out * t, d.at[1] + Math.sin(a) * out * t, Math.max(0, z)), q4, w3.set(long, thick, thick)))
+    d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + by[0] + Math.cos(a) * out * t, d.at[1] + by[1] + Math.sin(a) * out * t, Math.max(0, z)), q4, w3.set(long, thick, thick)))
   }
   if (d.sparks.visible) d.sparks.instanceMatrix.needsUpdate = true
   d.material.color.setRGB(1 + 0.9 * ember, 1 + 0.25 * ember, 1)

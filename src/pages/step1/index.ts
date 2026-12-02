@@ -459,7 +459,10 @@ export function makePage(): PageLogic {
       io.emit('bolt-hit-cursor', h.x, h.y, true)
       io.emit('sizzle', h.x, h.y, true)
       io.cursor.hurt('burn')
-      io.cursor.knock(h.dx * 900, h.dy * 900, 380)
+      // The film's one-field step 1 asks the body for its own throw (the arc, the turn, the bounce, the slide and the lying are the body's), level along the key row, away from the gun that fired
+      // One field: a level throw to the side away from the gun. The fourth word asks the cursor for its thrown body (the acting helper's, in src/cursor); a cursor that does not know it knocks him as before.
+      if (s.solo) (io.cursor.knock as (dx: number, dy: number, ms?: number, thrown?: boolean) => void).call(io.cursor, h.dx >= 0 ? 900 : -900, 0, 380, true)
+      else io.cursor.knock(h.dx * 900, h.dy * 900, 380)
       io.cursor.react('recoil')
       act(io, 'shocked')
       s.shock = 0.9
@@ -1398,7 +1401,12 @@ export function makePage(): PageLogic {
         out.push({ id: 'slab-shadow-deck', part: 'slabs', kind: 'box', x: DECK.x + DECK.w / 2 - w / 2, y: DECK.y + DECK.h / 2 - h / 2 + W.down * p, w, h, z0: 0.6, z1: 0.6, r: 10, tone: 'dark', v: [(W.near + (W.far - W.near) * p) * smooth(off / 12)] })
       }
       if (s.board > 0) turrets.draw(out, off)
-      if (s.board > 0 && s.thud < STRIKE.seconds && turrets.s.hits > 0) out.push({ id: `scorch-${STRIKE.id + turrets.s.hits}`, part: 'turrets', kind: 'disc', x: s.struckAt.x, y: s.struckAt.y, w: 0, h: 0, z0: STRIKE.z + off, z1: STRIKE.z + off, tone: 'dark', v: [1 - s.thud / TURRET.scorchSeconds, 1, STRIKE.z + off - strikeTop + STRIKE.over, ...(s.solo ? [s.mode === 'live' ? 1 : 0, 1] : s.mode === 'live' ? [1] : [])] })
+      // One field: the burst of the written hit stands aside of him (the side the blast came from), so he is seen whole on the frame of the hit; the px from where he was struck to it
+      const aside = (at: { x: number; y: number }): number[] => {
+        const mark = turrets.s.scorches.find((c) => c.hit)
+        return mark ? [mark.x + mark.hit![0] - at.x, mark.y + mark.hit![1] - at.y] : []
+      }
+      if (s.board > 0 && s.thud < STRIKE.seconds && turrets.s.hits > 0) out.push({ id: `scorch-${STRIKE.id + turrets.s.hits}`, part: 'turrets', kind: 'disc', x: s.struckAt.x, y: s.struckAt.y, w: 0, h: 0, z0: STRIKE.z + off, z1: STRIKE.z + off, tone: 'dark', v: [1 - s.thud / TURRET.scorchSeconds, 1, STRIKE.z + off - strikeTop + STRIKE.over, ...(s.solo ? [s.mode === 'live' ? 1 : 0, 1, ...aside(s.struckAt)] : s.mode === 'live' ? [1] : [])] })
       if (shows(2)) resume.draw(out)
     },
     scroll: () => 0,

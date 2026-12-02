@@ -40,10 +40,11 @@ const ease = (t: number): number => {
 
 export interface Place { x: number; y: number }
 export interface Bolt { id: number; from: number; x0: number; y0: number; tx: number; ty: number; age: number; flight: number; z: number; shot?: number }
-export interface Scorch { id: number; x: number; y: number; z: number; left: number; stays?: boolean }
+// `hit` is set on the written blast that strikes the arrow: the px from the burn to the middle of its burst, which stands at the side of him the blast came from so that he is seen whole beside it
+export interface Scorch { id: number; x: number; y: number; z: number; left: number; stays?: boolean; hit?: [number, number] }
 // A written shot of the film's one-field step 1: the seconds of the unit at which it is fired and at which it bursts, its gun, the place it bursts on, the seconds its gun's red light leaves the arrow for that place before it, and whether it is the one that strikes the arrow.
 export interface Shot { fire: number; lands: number; from: 0 | 1; x: number; y: number; lock: number; hit?: boolean }
-export interface Sight { x: number; y: number; on: number; off: number }
+export interface Sight { x: number; y: number; on: number; off: number; beam: number }
 // A burn of a written shot stays: it cools to this many seconds of its life and is held there, dark.
 const STAYS = 0.5
 export interface Hit { x: number; y: number; dx: number; dy: number }
@@ -156,6 +157,7 @@ export class Turrets {
     const G = SOLO.sight
     let off = 0
     let on = 1
+    let beam = 0
     let to: Place = aim
     for (const shot of this.plan ?? []) {
       if (shot.from !== i || now < shot.fire - shot.lock || now >= shot.fire + G.hold + G.back) continue
@@ -163,10 +165,12 @@ export class Turrets {
       to = shot
       const blink = Math.min(G.blinks * G.pulse, shot.lock - G.slide)
       const u = (shot.fire - now) / blink
-      if (u > 0 && u < 1) on = 1 - G.dip * (0.5 - 0.5 * Math.cos(u * G.blinks * Math.PI * 2))
+      // The two blinks before the shot: the line from the gun to its mark shows in each and is gone between them, and the mark flares with it
+      if (u > 0 && u < 1) beam = 0.5 - 0.5 * Math.cos(u * G.blinks * Math.PI * 2)
+      on = 1 + G.flare * beam
       break
     }
-    return { x: aim.x + (to.x - aim.x) * off, y: aim.y + (to.y - aim.y) * off, on, off }
+    return { x: aim.x + (to.x - aim.x) * off, y: aim.y + (to.y - aim.y) * off, on, off, beam }
   }
 
   // A turret is blown up where it stands: it fires no more, and its blasts in the air go out.
@@ -222,7 +226,8 @@ export class Turrets {
     const hits: Hit[] = []
     s.up = Math.min(1, Math.max(0, s.up + ((s.wanted ? 1 : -1) * dt) / (s.solo && s.wanted ? ENTRANCE : TURRET.riseSeconds)))
     if (s.dead) for (let i = 0; i < 2; i++) if (s.dead[i]! >= 0) s.dead[i] = s.dead[i]! + dt
-    const k = Math.min(1, dt / TURRET.aimLag)
+    // With the fire written out the guns' lights lie on the arrow: they follow it with next to no lag
+    const k = Math.min(1, dt / (s.solo && this.plan ? SOLO.sight.lag : TURRET.aimLag))
     s.aim.x += (target.x - s.aim.x) * k
     s.aim.y += (target.y - s.aim.y) * k
     if (s.overheated) s.heat += dt
@@ -293,7 +298,7 @@ export class Turrets {
         hits.push({ x: target.x, y: target.y, dx: (b.tx - b.x0) / n, dy: (b.ty - b.y0) / n })
         s.hits++
         // The key the written hit falls on is charred and stays so (it is not pressed again)
-        if (written) s.scorches.push({ id: b.id, x: b.tx, y: b.ty, z: b.z, left: TURRET.scorchSeconds, stays: true })
+        if (written) s.scorches.push({ id: b.id, x: b.tx, y: b.ty, z: b.z, left: TURRET.scorchSeconds, stays: true, hit: [target.x - ((b.tx - b.x0) / n) * SOLO.hit.aside - b.tx, target.y - ((b.ty - b.y0) / n) * SOLO.hit.aside - b.ty] })
         if (s.hits >= this.maxHits && !written) {
           s.overheated = true
           s.lock = [null, null]
@@ -323,7 +328,7 @@ export class Turrets {
     const s = this.s
     for (const c of s.scorches) {
       const d = TURRET.scorch * Math.min(1, c.left / (TURRET.scorchSeconds * 0.5))
-      out.push({ id: `scorch-${c.id}`, part: 'turrets', kind: 'disc', x: c.x - d / 2, y: c.y - d / 2, w: d, h: d, z0: c.z + lift, z1: c.z + lift + 0.5, tone: 'dark', v: s.solo ? [c.left / TURRET.scorchSeconds, 0, 0, 0, 1] : [c.left / TURRET.scorchSeconds] })
+      out.push({ id: `scorch-${c.id}`, part: 'turrets', kind: 'disc', x: c.x - d / 2, y: c.y - d / 2, w: d, h: d, z0: c.z + lift, z1: c.z + lift + 0.5, tone: 'dark', v: s.solo ? [c.left / TURRET.scorchSeconds, 0, 0, 0, 1, ...(c.hit ? [...c.hit, 1] : [])] : [c.left / TURRET.scorchSeconds] })
     }
     if (s.up > 0) {
       for (let i = 0; i < 2; i++) {
@@ -351,11 +356,11 @@ export class Turrets {
         const shots = plan ? mine.length - mine.filter((q) => q.fire > now + 1e-6).length : Math.round((s.next[i]! - first) / this.tune.period)
         // The red light of the gun: how far along the barrel's line it ends, and its strength. It burns from the moment the barrel is run out until the gun is blown up.
         const sight = plan && s.sight && s.wanted && this.alive(i) && (!entry || entry.out >= 1) ? s.sight[i]! : null
-        const reachOf = sight ? Math.hypot(sight.x - p.x, sight.y - p.y) : 0
+        const reachOf = sight ? Math.hypot(sight.x - p.x, sight.y - p.y) - SOLO.sight.side * (1 - sight.off) : 0
         const heat = s.overheated ? Math.min(1, s.heat / 0.6) : 0
         out.push({
           id: `turret-${i}`, part: 'turrets', kind: 'disc', x: p.x - TURRET.body / 2, y: p.y - TURRET.body / 2, w: TURRET.body, h: TURRET.body, z0: this.base + lift, z1: top, tone, mechanism: stands,
-          v: s.solo ? [Math.cos(a), Math.sin(a), charge, since, heat, back, open, shots, s.dead ? s.dead[i]! : -1, entry ? entry.lamp : 0, entry ? entry.out : 1, reachOf, sight ? sight.on : 0] : [Math.cos(a), Math.sin(a), charge, since, heat, back, open, shots]
+          v: s.solo ? [Math.cos(a), Math.sin(a), charge, since, heat, back, open, shots, s.dead ? s.dead[i]! : -1, entry ? entry.lamp : 0, entry ? entry.out : 1, reachOf, sight ? sight.on : 0, sight ? sight.beam : 0] : [Math.cos(a), Math.sin(a), charge, since, heat, back, open, shots]
         })
         const reach = TURRET.barrel / 2 + 14 - back
         const cx = p.x + Math.cos(a) * reach
