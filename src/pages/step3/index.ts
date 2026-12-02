@@ -20,7 +20,7 @@ import { placed, risen, stepLit, stepOver } from '../../table/real/lights/over'
 import { berth } from './director-arrow'
 import { CLOCK, filmOf, sceneOf } from './clock'
 import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
-import { fight, FILM_PORT, filmHand, LEAN, leanOf, LOOSE, looseNow, looseOf, VAC, vacNow, windOf } from './vacuum'
+import { aheadNow, fight, FILM_PORT, filmHand, LEAN, leanOf, LOOSE, looseNow, looseOf, VAC, vacNow, windOf } from './vacuum'
 import { filmFrameNow } from '../../boss/film/cues'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
@@ -1349,14 +1349,17 @@ export function makePage(): PageLogic {
           io.emit('vacuum-on', port.x, port.y, false)
         }
         if (s.phase === 'pull' && s.vac) {
+          const was = [s.vac[5] ?? 0, s.vac[6] ?? 0]
           const f = fight(s.vac, io.pointer, port, dt, s.mode === 'film' ? (vacNow().end * (io.time - s.seen)) / (fightEnd() - s.seen) : -1)
           s.vac = f.state
           const turn = ROLL.rest + Math.atan2(f.y - port.y, f.x - port.x)
           const p = io.cursor.pose()
           io.cursor.act(f.mood)
-          io.cursor.drive(f.x, f.y, 30)
+          if (f.stepped) io.cursor.place(p.x + f.x - was[0]!, p.y + f.y - was[1]!, 30)
+          else io.cursor.drive(f.x, f.y, 30)
           io.cursor.aim(turn - 6.283185307179586 * Math.round((turn - p.lean - p.spin) / 6.283185307179586))
           io.cursor.press(f.long, dt)
+          if (f.turned > 0) io.cursor.strike(p.lean + p.spin + (f.turn - p.lean - p.spin) * f.turned, dt * 2)
           if (f.began && f.kind === 1) io.cursor.wobble(VAC.dig[0]!, VAC.dig[1]!, VAC.dig[2]!)
           if (f.began && f.kind === 5) io.cursor.wobble(VAC.rim[0]!, VAC.rim[1]!, VAC.rim[2]!)
           if (f.began && f.kind === 2) {
@@ -1613,7 +1616,7 @@ export function makePage(): PageLogic {
       for (const id of ['marquee-score', ...TIERS.map((z) => `display.${z}.score`)]) over[id] = { ...over[id], ...changed }
       const wound = s.mode === 'live' ? windOf(s.seen < 0 ? s.time : s.seen) : 0
       const pull = s.seen < 0 ? (s.phase === 'wait' ? wound : 0) : (wound + (1 - wound) * smooth(Math.min(1, (s.time - s.seen) / LEAN.rise))) * (s.phase === 'wait' || s.phase === 'pull' ? 1 : Math.max(0, 1 - (s.t - s.took) / LEAN.fall))
-      if (pull > 0) LEANERS.forEach((id, i) => { over[id] = { ...over[id], ...leanOf(boxOf(layout, id), port, pull, s.time, i) } })
+      if (pull > 0) LEANERS.forEach((id, i) => { over[id] = { ...over[id], ...leanOf(boxOf(layout, id), port, pull, s.time + (s.phase === 'wait' || s.phase === 'pull' ? aheadNow() : 0), i) } })
       // TRIAL (Orders PV6 and PV7, b): the button stands on the page, live and in the film, until the arrow is sealed, when the view is close on the port and the button out of it; once the port has the arrow its label flies to the port, and its cap is down if it was pressed.
       // The film's view is close on the port and the button out of it when the label has landed: the film takes the button off there, so that its frames from there on are the frames it had (left standing out of the frame it changed 18 px in 100 by one level of 255, measured on frames 4854 to 5171).
       if (trial === 'b' && (s.phase === 'wait' || s.phase === 'pull') && !(s.mode === 'film' && s.seen >= 0 && s.time - s.seen >= REST.hold + REST.flight)) {
@@ -1654,7 +1657,7 @@ export function makePage(): PageLogic {
           out.push({ id: `lead.${lap - i}`, part: 'type', kind: 'text', x: x - markSize.width / 2, y: port.y - markSize.height / 2, w: markSize.width, h: markSize.height, z0: 0, z1: 0, tone: 'ink', words: 'runtime:lead', text: REST.mark, type: { font: 'inter-600', px: REST.px }, moved: true })
         }
       }
-      if (draws > 0) out.push({ id: 'loader.draw', part: 'loader', kind: 'box', x: port.x, y: port.y, w: 0, h: 0, z0: 0, z1: 0, tone: 'dark', v: waits ? [draws, REST.reach + (1 - REST.reach) * Math.min(1, pull / LEAN.early), REST.motes ? 1 - Math.min(1, pull / LEAN.early) : 0] : [draws] })
+      if (draws > 0) out.push({ id: 'loader.draw', part: 'loader', kind: 'box', x: port.x, y: port.y, w: 0, h: 0, z0: 0, z1: 0, tone: 'dark', v: waits ? [draws, REST.reach + (1 - REST.reach) * Math.min(1, pull / LEAN.early), REST.motes ? 1 - Math.min(1, pull / LEAN.early) : 0, aheadNow()] : [draws] })
       if (s.mode === 'live' && s.phase === 'sealed' && !s.flipped && s.t >= T.onTable && s.t < T.onTable + HINT) out.push({ id: 'display.hint', part: 'displays', kind: 'box', x: px(MID), y: px(MARQUEE_Y), w: 0, h: 0, z0: 0, z1: 0, tone: 'dark', v: [s.t - T.onTable] })
       const ago = (at: number): number => (at < 0 ? 9 : Math.min(9, s.t - at))
       const rings: Record<string, number> = { 'loader.ring': Math.min(ago(s.took), ago(s.latch)), 'outlet.ring': ago(s.home) }
