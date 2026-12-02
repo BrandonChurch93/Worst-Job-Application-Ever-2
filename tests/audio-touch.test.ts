@@ -104,13 +104,15 @@ describe('the touches of the pinball balls', () => {
     expect(far.laid[4]!.lowered).toEqual([])
   })
 
-  it('ranks a seen knock by speed with the true hits, but the clear ball and a named thing keep their place', () => {
+  it('moves no true hit for a seen knock: the seen knock takes a free place or plays lower', () => {
     const three = [1, 2, 3].map((b) => ({ name: `touch:wall:a:${b}:40`, frame: 100, x: 900 }))
-    const seen = { name: 'seen:wall:a:4:35:1', frame: 100 + TOUCH.seenLeadFrames, x: 900 }
+    const seen = (speed: number, ball: number) => ({ name: `seen:wall:a:${ball}:${speed}:1`, frame: 100 + TOUCH.seenLeadFrames, x: 900 })
     const lowered = (events: { name: string; frame: number; x: number }[]) => touchPlan(events, [], all).laid.map((t) => t.lowered.join())
-    expect(lowered([...three, { name: 'touch:wall:b:5:20', frame: 101, x: 900 }, seen])).toEqual(['', '', '', 'crowd', ''])
-    expect(lowered([...three, { name: 'touch:wall:b:0:20', frame: 101, x: 900 }, seen])).toEqual(['', '', '', '', 'crowd'])
-    expect(lowered([...three, { name: 'touch:bat:f:5:20', frame: 101, x: 900 }, seen])).toEqual(['', '', '', '', 'crowd'])
-    expect(lowered([...three, { name: 'touch:wall:c:5:39', frame: 100, x: 900 }, { name: 'touch:wall:b:0:20', frame: 101, x: 900 }, seen])).toEqual(['', '', '', '', 'crowd', 'crowd'])
+    expect(lowered([...three, { name: 'touch:wall:b:5:20', frame: 101, x: 900 }, seen(39, 4)])).toEqual(['', '', '', '', 'crowd'])
+    expect(lowered([...three, seen(10, 4), seen(30, 5)])).toEqual(['', '', '', 'crowd', ''])
+    const hits = [...three, { name: 'touch:wall:b:5:20', frame: 101, x: 900 }, { name: 'touch:ball:steel.2:1:5', frame: 102, x: 900 }]
+    const alone = touchPlan(hits, [], all).laid
+    const withSeen = touchPlan([{ ...seen(39, 4), frame: 90 }, ...hits, seen(38, 5)], [], all).laid
+    expect(withSeen.filter((t) => !t.seen)).toEqual(alone)
   })
 })
