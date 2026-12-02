@@ -37,7 +37,7 @@ import { between, keep, type Seen } from './lens'
 import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
 import { pinfxShapes, pinfxStep } from './pinfx'
 import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
-import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
+import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
 import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
 import { mountVideo } from './video/player'
 
@@ -1273,6 +1273,7 @@ export function makePage(): PageLogic {
     const first = s.fx && s.fx.length > 0 ? s.fx[s.fx.length - STRIKE.each]! : 0
     let out: Join | undefined
     ghost = true
+    TAP.mute = true
     for (let i = 0; s.t < FRENZY.to && i < RICOCHET.most * stepHz; i++) {
       said.length = 0
       logic.step({ ...io, step: io.step + i, time: io.time + i * io.dt, cursor: mute, emit: (name, x, y, hits) => { said.push([name, x, y, hits === true]) } })
@@ -1280,6 +1281,7 @@ export function makePage(): PageLogic {
       if (at >= 0 && s.fx![at + 1] === s.t && s.fx![at + 4] === 3 && s.t >= FRENZY.from && s.t < FRENZY.to) out = { t: s.t, m: mc.save(), score: [s.score, s.scoreAt, s.scoreWas], fx: s.fx!.slice(at), first, leg: 0, tries: 0, home: 0, said: said.map((e) => [...e] as Join['said'][number]) }
     }
     ghost = false
+    TAP.mute = false
     s = keep.s
     mc.load(keep.m)
     return out
