@@ -502,7 +502,7 @@ interface ScorchData {
 
 const SCORCH = { size: 54, smoke: 3, smokeSeconds: 1.5, hotSeconds: 0.4, hotSize: 46, emberSize: 15, shoulder: 9, core: 13, legend: 30, word: 52, bar: 400, wide: 112, sparks: 6, sparkSeconds: 0.24, fall: 900, ember: 0.35, snap: 36, flareSeconds: 0.1, ride: 16, strikeSeconds: 1.5, strikeMark: 0.72, quick: 0.04, thrownZ: 46,
   // The film's one-field step 1: a heavy blast's landing. Its mark is `heavyMark` times as wide, its burst `burst` px across growing by `burstGrow` over `burstSeconds`, with `heavySparks` sparks thrown `heavyOut` px a second and smoke for `heavySmoke` seconds
-  heavyMark: 2.1, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 14, heavyOut: [90, 250] as [number, number], heavySmoke: 1, fire: 96, heavyDark: 0.86 }
+  heavyMark: 2.1, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 14, heavyOut: [380, 900] as [number, number], heavySparkSeconds: 0.13, heavySmoke: 0.5, fire: 96, heavyDark: 0.86, heavyGlow: 0.2, white: [1.5, 1.4, 1.1] as [number, number, number], orange: [2.6, 1.2, 0.3] as [number, number, number], red: [0.5, 0.06, 0] as [number, number, number] }
 
 function makeScorch(s: Shape): THREE.Object3D {
   const f = fx()
@@ -613,22 +613,31 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const quick = strike && (s.v?.[3] ?? 0) > 0
   const ember = Math.exp(-age / (quick ? SCORCH.quick : SCORCH.ember))
   const heavy = (s.v?.[4] ?? 0) > 0
-  // The blast that struck the arrow: its burst and its sparks stand aside of him (`by`, the page's y turned up), smaller, and the sparks fly fast
-  const hit = heavy && s.v !== undefined && s.v.length > 6
+  // The burn the blast that struck the arrow leaves (v has the contact, px from the mark's middle, and the blast's way, both in the page's sense): its burst is at the contact, under him, a splash thrown on past him along the blast's line
+  const hit = heavy && s.v !== undefined && s.v.length > 8
   const by: [number, number] = hit ? [s.v![5]!, -s.v![6]!] : [0, 0]
-  // The burn that hit leaves on the key has no burst of its own: the burst is the one beside him
-  const mute = hit && (s.v![7] ?? 0) > 0
-  const spent = age / (hit ? SOLO.hit.seconds : SCORCH.sparkSeconds)
-  const struck = age / (heavy ? SCORCH.burstSeconds : SCORCH.flareSeconds)
-  d.flare.visible = !mute && struck < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
+  const way: [number, number] = hit ? [s.v![7]!, -s.v![8]!] : [1, 0]
+  // The mark where he himself was struck (the site's own) has no burst, glow or flash of its own in the one-field step 1: they are the burn's
+  const bare = strike && heavy
+  const spent = age / (hit ? SOLO.hit.seconds : heavy ? SCORCH.heavySparkSeconds : SCORCH.sparkSeconds)
+  const struck = age / (hit ? SOLO.hit.flash : heavy ? SCORCH.burstSeconds : SCORCH.flareSeconds)
+  d.flare.visible = !bare && struck < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
   if (d.flare.visible) {
-    const size = hit ? SOLO.hit.burst * (1 + 0.2 * struck) : heavy ? SCORCH.burst + SCORCH.burstGrow * struck : (strike ? 70 : 40) + (strike ? 60 : 34) * struck
-    d.flare.position.set(d.at[0] + by[0], d.at[1] + by[1], 3)
-    d.flare.scale.set(size, size, 1)
+    const size = heavy ? SCORCH.burst + SCORCH.burstGrow * struck : (strike ? 70 : 40) + (strike ? 60 : 34) * struck
+    if (hit) {
+      // Drawn under him: it is tested against what stands over the keys
+      d.flareMaterial.depthTest = true
+      d.flare.position.set(d.at[0] + by[0] + way[0] * SOLO.hit.ahead, d.at[1] + by[1] + way[1] * SOLO.hit.ahead, 3)
+      d.flare.scale.set(SOLO.hit.long * (0.8 + 0.4 * struck), SOLO.hit.wide, 1)
+      d.flare.rotation.z = Math.atan2(way[1], way[0])
+    } else {
+      d.flare.position.set(d.at[0], d.at[1], 3)
+      d.flare.scale.set(size, size, 1)
+    }
     d.flareMaterial.color.setRGB(...mix(GLOW.chargeHigh, [0, 0, 0], struck ** 0.7))
   }
   d.sparkMaterial.color.setRGB(...mix(GLOW.chargeHigh, GLOW.boltTail, Math.min(1, spent)))
-  d.sparks.visible = !mute && spent < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
+  d.sparks.visible = !bare && spent < 1 && left * TURRET.scorchSeconds > TURRET.scorchFade
   const many = hit ? SOLO.hit.sparks : heavy ? SCORCH.heavySparks : SCORCH.sparks
   d.sparks.count = many
   for (let i = 0; d.sparks.visible && i < many; i++) {
@@ -637,34 +646,51 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     const up = 150 + 170 * hash01(i, d.seed, 32)
     const t = age * (0.8 + 0.4 * hash01(i, d.seed, 33))
     const z = 2 + up * t - (SCORCH.fall / 2) * t * t
-    const a = hash01(i, d.seed, 34) * Math.PI * 2
+    const a = hit ? Math.atan2(way[1], way[0]) + (hash01(i, d.seed, 34) - 0.5) * SOLO.hit.fan : hash01(i, d.seed, 34) * Math.PI * 2
     const long = z > 0 ? (heavy ? 2.2 + 4.4 * (1 - spent) : 1 + 2.4 * (1 - spent)) : 0
     const thick = long > 0 ? (heavy ? 1.1 : 0.6) : 0
     q4.setFromEuler(e3.set(0, -Math.atan2(up - SCORCH.fall * t, out), a, 'ZYX'))
     d.sparks.setMatrixAt(i, m4.compose(v3.set(d.at[0] + by[0] + Math.cos(a) * out * t, d.at[1] + by[1] + Math.sin(a) * out * t, Math.max(0, z)), q4, w3.set(long, thick, thick)))
   }
   if (d.sparks.visible) d.sparks.instanceMatrix.needsUpdate = true
-  d.material.color.setRGB(1 + 0.9 * ember, 1 + 0.25 * ember, 1)
+  d.material.color.setRGB(1 + 0.9 * (heavy ? 0 : ember), 1 + 0.25 * (heavy ? 0 : ember), 1)
   const alive = left * TURRET.scorchSeconds > TURRET.scorchFade
   const warm = quick ? ember : strike ? Math.exp(-age / SCORCH.hotSeconds) : ember
-  d.hot.visible = alive && warm > 0.04
+  // A heavy burn's glow: white hot on the frame of the burst, orange for four frames, a dull dark red by the eighth, dead by the twelfth. It falls off from its middle: no cap is one flat colour.
+  const glow = heavy ? Math.max(0, 1 - age / SCORCH.heavyGlow) : 0
+  d.hot.visible = alive && !bare && (heavy ? glow > 0 : warm > 0.04)
   if (d.hot.visible) {
     const size = (heavy ? SCORCH.fire : strike ? SCORCH.hotSize : SCORCH.emberSize) * (0.8 + 0.2 * warm)
     d.hot.position.set(strike ? 0 : d.at[0], strike ? 0 : d.at[1], 1.5 - drop)
     d.hot.scale.set(size, size, 1)
-    d.hotMaterial.color.setRGB(...mix([0, 0, 0], GLOW.boltTail, (heavy ? 0.6 : strike ? 0.5 : 0.16) * warm))
+    if (heavy) {
+      const f = age * 60
+      const tone = f < 1 ? mix(SCORCH.white, SCORCH.orange, f) : mix(SCORCH.orange, SCORCH.red, Math.min(1, (f - 1) / 7))
+      d.hotMaterial.color.setRGB(...mix([0, 0, 0], tone, smooth(glow / 0.34)))
+    } else d.hotMaterial.color.setRGB(...mix([0, 0, 0], GLOW.boltTail, (strike ? 0.5 : 0.16) * warm))
   }
-  // One field: the burst of a heavy blast warms the keys round it, and that falls back over frames, not in one
-  if (heavy && !d.warm) d.warm = addBurstWarm(o)
+  // One field: the burst of a heavy blast lights the keys round it for a few frames (light that is added; nothing is darkened)
+  if (heavy && !bare && !d.warm) d.warm = addBurstWarm(o)
   if (d.warm) poseBurstWarm(d.warm, strike ? 0 : d.at[0], strike ? 0 : d.at[1], BURST.over - drop, heavy ? age : 9, alive)
   const lamp = quick ? EMIT.thrown : strike ? EMIT.struck : EMIT.ember
   if (alive && warm > 0.06) ctx.light({ x: s.x + s.w / 2 + d.at[0], y: s.y + s.h / 2 - d.at[1], z: s.z0 - drop + (quick ? SCORCH.thrownZ : 22), colour: lamp.colour, power: lamp.power * warm, reach: lamp.reach })
   d.smoke.forEach((puff, i) => {
     const u = age / (heavy ? SCORCH.heavySmoke : SCORCH.smokeSeconds) - i * 0.13
-    puff.visible = u > 0 && u < 1 && alive
+    puff.visible = u > 0 && u < 1 && alive && !bare
     if (!puff.visible) return
+    if (heavy) {
+      // One thin strand that curls and drifts off to one side as it climbs, gone in half a second: never an upright bar
+      const side = hash01(7, d.seed, 22) < 0.5 ? -1 : 1
+      const curl = Math.sin(u * 8 + i * 2.1 + d.seed) * (4 + 16 * u)
+      const size = 9 + 15 * u
+      puff.position.set(d.at[0] + curl + side * 34 * u * u, d.at[1] + 8 + 64 * u ** 0.7, 4 + 60 * u)
+      puff.scale.set(size * 1.25, size, 1)
+      puff.rotation.z = hash01(i, d.seed, 21) * 3 + u * 2.4 * side
+      d.smokeMaterials[i]!.opacity = 0.5 * smooth(u / 0.1) * (1 - u) ** 1.3
+      return
+    }
     const sway = Math.sin(u * 6 + i * 1.9 + d.seed) * 9 * u
-    const size = heavy ? 24 + 40 * u : 15 + 24 * u
+    const size = 15 + 24 * u
     puff.position.set(d.at[0] + sway - 8 * u, d.at[1] + 6 + 80 * u ** 0.6, 4 + 70 * u)
     puff.scale.set(size, size * 2.1, 1)
     puff.rotation.z = (hash01(i, d.seed, 21) - 0.5) * 0.7 + sway * 0.02
