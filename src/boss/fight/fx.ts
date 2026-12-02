@@ -14,7 +14,7 @@ const FX = {
   streaks: 48, streak: 2.2, low: 0.5, warm: 0.3,
   // The sheet critic on strip 1i: the star's heart was pale cream and it laid a pale wash over his right edge. A wide flash's rays that point back along the
   // limb, toward him, end at `lee` of the others' reach; its gold is `deep` and its light `big` (at `power` the gold burnt out to cream).
-  lee: 0.5, deep: [1.0, 0.6, 0.14] as [number, number, number], big: 1.3,
+  lee: 0.5, deep: [1.0, 0.6, 0.14] as [number, number, number], big: 2.0,
   // The hot core of a heavy blow (the same ruling: a round disc read as a lamp, a second small light of the machine): a splat squashed flat against the thing
   // struck, with a few uneven spikes, never round; white on the contact, yellow on the next frame, orange on the third. `splats`: how many at once;
   // `reach`: the card's half width in the core's radii (the longest spike); `tints`: the heart and the edge on each frame of its life.
@@ -94,13 +94,13 @@ void main() {
     vec2 way = vec2(cos(aim), sin(aim));
     float p = dot(vUv, way), q = dot(vUv, vec2(-way.y, way.x));
     if (p > 0.06) discard;
-    float body = smoothstep(uAt, uAt * 0.55, length(vec2(p * 1.15, q)));
+    float body = smoothstep(uAt, uAt * 0.55, length(vec2(p * 2.0, q)));
     float th = atan(q, -p), spikes = 0.0;
-    spikes = max(spikes, pow(max(0.0, cos(th - 1.45)), 90.0) * smoothstep(1.0, 0.2, r / 1.0));
-    spikes = max(spikes, pow(max(0.0, cos(th - 0.65)), 90.0) * smoothstep(1.0, 0.2, r / 0.72));
-    spikes = max(spikes, pow(max(0.0, cos(th + 0.3)), 90.0) * smoothstep(1.0, 0.2, r / 0.6));
-    spikes = max(spikes, pow(max(0.0, cos(th + 1.0)), 90.0) * smoothstep(1.0, 0.2, r / 0.86));
-    spikes = max(spikes, pow(max(0.0, cos(th + 1.5)), 90.0) * smoothstep(1.0, 0.2, r / 0.78));
+    // No spike straight back: that one lay along his arm (my own draw of 8194712e).
+    spikes = max(spikes, pow(max(0.0, cos(th - 1.48)), 90.0) * smoothstep(1.0, 0.2, r / 1.0));
+    spikes = max(spikes, pow(max(0.0, cos(th - 1.0)), 90.0) * smoothstep(1.0, 0.2, r / 0.7));
+    spikes = max(spikes, pow(max(0.0, cos(th + 0.95)), 90.0) * smoothstep(1.0, 0.2, r / 0.82));
+    spikes = max(spikes, pow(max(0.0, cos(th + 1.5)), 90.0) * smoothstep(1.0, 0.2, r / 0.6));
     float al = max(body, spikes) * smoothstep(0.06, 0.0, p);
     gl_FragColor = vec4(mix(uGold, uWhite, max(body, spikes * 0.5)) * uGain, al * min(1.0, uGain));
     return;
@@ -192,13 +192,15 @@ export function makeFightFx(): FightFx {
       const fx = fightFxAt(frame)
       object.visible = fx.blasts.length + fx.hits.length + fx.sparks.length > 0
       fx.sparks.filter((k) => !k.dust && !k.line && !k.splat).slice(-FX.sparks).forEach((k, n) => set(sparks[n]!, k.x, k.y, k.z, k.r * 2, FX.spark * k.a))
-      // The hot core of a heavy blow stands where it is, between the fist and the thing struck: the glove hides what it covers (the sheet critic on strip 1i:
-      // told before the glove it lay on the fist's face and the knuckles were gone).
+      // The hot core of a heavy blow is told `near` px nearer the lens than it stands (at its own depth the glove hid ALL of it and the plate's near edge the
+      // rest: my own draw of 8194712e, nothing lit on 9039). It keeps off the fist's face by its place and its shape (choreo.ts: its flat side `past` the
+      // knuckles, half as deep as wide), not by its depth.
       fx.sparks.filter((k) => k.splat).slice(-FX.splats).forEach((k, n) => {
         const m = splats[n]!, tint = FX.tints[Math.min(FX.tints.length - 1, k.heat ?? 0)]!
         ;(m.material.uniforms.uArm!.value as THREE.Vector3).set(k.splat![0], -k.splat![1], k.splat![2])
         ;(m.material.uniforms.uWhite!.value as THREE.Vector3).set(...tint[0]!)
         ;(m.material.uniforms.uGold!.value as THREE.Vector3).set(...tint[1]!)
+        m.material.uniforms.uBack!.value = -(k.near ?? 0)
         set(m, k.x, k.y, k.z, k.r * 2 * FX.reach, FX.spark * k.a)
       })
       fx.sparks.filter((k) => k.line).slice(-FX.streaks).forEach((k, n) => {
