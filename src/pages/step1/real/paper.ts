@@ -38,6 +38,8 @@ function creased(u: number, v: number): number {
   }
   return sum
 }
+// On the film's machine the sheet is seen whole in the light over the feed apron: it stays as white as its strips, its folds a breath of tone, and it goes dark only on the last pixels where it bends down between the cutters. Its word is printed as dark as the page's own.
+const FED = { lift: 1.06, fold: 4.5, soft: 3.5, bent: 0.13, near: 0.3, sag: 0.3, old: 0.3, ridge: 0.16, gain: 0.3, title: 0x2c2d31 }
 const PRINT_LIFT = 0.5
 const WRAP_LEN = 1.12 * (UNIT.r + 0.7 * SIZE)
 
@@ -75,7 +77,7 @@ function folded(u: number, v: number, foot: number, pull: number, sharp: boolean
 }
 // What the folds do to the light is painted on the sheet with its other shades: the side of a ridge turned to the key is a little lighter, the side turned from it darker, with a clean line on the crest.
 const foldTone = new Float32Array(GRID.nx * GRID.ny)
-function fold(sheet: Sheet, foot: number, pull: number, k: number): void {
+function fold(sheet: Sheet, foot: number, pull: number, k: number, gain: number): void {
   foldTone.fill(0)
   if (k <= 0.001) return
   const { nx, ny, pos, nor } = sheet
@@ -105,8 +107,8 @@ function fold(sheet: Sheet, foot: number, pull: number, k: number): void {
       const su = (folded(u + du, v, foot, pull, true) - folded(u - du, v, foot, pull, true)) / (2 * e)
       const sv = (folded(u, v + dv, foot, pull, true) - folded(u, v - dv, foot, pull, true)) / (2 * e)
       foldTone[j * nx + i] = clamp((su * FOLD.sun[0]! + sv * FOLD.sun[1]!) * FOLD.shade, -FOLD.dark, FOLD.lit) * fade
-      const hu = ((folded(u + du, v, foot, pull, false) - folded(u - du, v, foot, pull, false)) / (2 * e)) * fade * FOLD.gain
-      const hv = ((folded(u, v + dv, foot, pull, false) - folded(u, v - dv, foot, pull, false)) / (2 * e)) * fade * FOLD.gain
+      const hu = ((folded(u + du, v, foot, pull, false) - folded(u - du, v, foot, pull, false)) / (2 * e)) * fade * gain
+      const hv = ((folded(u, v + dv, foot, pull, false) - folded(u, v - dv, foot, pull, false)) / (2 * e)) * fade * gain
       const x = nor[o]! - hu * t[0]! - hv * t[3]!
       const y = nor[o + 1]! - hu * t[1]! - hv * t[4]!
       const z = nor[o + 2]! - hu * t[2]! - hv * t[5]!
@@ -198,6 +200,7 @@ interface Rig {
   cast: THREE.MeshDepthMaterial
   sink: { value: number }
   was: string
+  fed: boolean
 }
 
 // What throws the fed sheet's shadow lies a little under what is seen, so a sheet that leans away from the light
@@ -341,14 +344,14 @@ function lay(g: THREE.BufferGeometry, marks: Mark[], sheet: Sheet, lift: number)
   g.computeBoundingSphere()
 }
 
-function shape(rig: Rig, q: SheetIn): void {
+function shape(rig: Rig, q: SheetIn, fed: boolean): void {
   const was = sig(q)
   if (was === rig.was) return
   rig.was = was
   const sheet = solveSheet(q, rig.sheet)
   const { nx, ny } = GRID
   const top0 = MARGIN / (DRAWN * (PAPER.h / PAPER.w))
-  fold(sheet, Math.max(top0 + 0.05, sheet.out - WRAP_LEN / PAPER.h), clamp(q.pull, 0, 1), clamp(q.bite, 0, 1) * smooth(q.hands))
+  fold(sheet, Math.max(top0 + 0.05, sheet.out - WRAP_LEN / PAPER.h), clamp(q.pull, 0, 1), clamp(q.bite, 0, 1) * smooth(q.hands), FOLD.gain * (fed ? FED.gain : 1))
   const n = nx * ny
   const m = rig.ring.length
   const pos = rig.body.getAttribute('position') as THREE.BufferAttribute
@@ -408,16 +411,23 @@ function shape(rig: Rig, q: SheetIn): void {
   const top = MARGIN / (DRAWN * (PAPER.h / PAPER.w))
   const foot = Math.max(top + 0.05, sheet.out - WRAP_LEN / PAPER.h)
   const hung = bite * smooth(q.hands) * smooth((foot - top) / 0.3)
+  const foldAt = fed ? FED.fold : MOUTH.fold
+  const soft = fed ? FED.soft : MOUTH.soft
+  const bent = fed ? FED.bent : MOUTH.bent
+  const near = fed ? FED.near : MOUTH.near
+  const worn = fed ? FED.sag : 1
+  const old = FOLD.old * (fed ? FED.old : 1)
+  const ridged = fed ? FED.ridge : 1
   for (let v = 0; v < c.length; v += 3) {
     const d = p[v + 1]! - mouth
-    const fold = d - (p[v]! - across) * MOUTH.slant
-    const below = 1 - smooth((fold - MOUTH.fold) / MOUTH.soft)
-    const crown = Math.exp(-Math.pow((fold - MOUTH.fold - MOUTH.soft) / MOUTH.soft, 2))
+    const fold = d - (p[v]! - across) * (fed ? 0 : MOUTH.slant)
+    const below = 1 - smooth((fold - foldAt) / soft)
+    const crown = Math.exp(-Math.pow((fold - foldAt - soft) / soft, 2))
     const k = (v / 3) * 2
     const t = (uvs[k + 1]! - top) / (foot - top) + (uvs[k]! - 0.5) * BEND.slant
     const sag = BEND.deep * Math.exp(-Math.pow((t - BEND.at) / BEND.wide, 2)) - BEND.lit * Math.exp(-Math.pow((t - BEND.crown) / BEND.crownWide, 2)) + BEND.grip * Math.exp(-Math.pow(Math.max(0, t) / 0.12, 2))
-    const shade = 1 - bite * (d < 0 ? MOUTH.in : MOUTH.near * Math.exp(-d / MOUTH.nearPx) + MOUTH.bent * below - MOUTH.lit * crown) - hung * (sag + FOLD.old * creased(uvs[k]!, uvs[k + 1]!))
-    c[v] = c[v + 1] = c[v + 2] = v < n * 6 ? shade + foldTone[(v / 3) % n]! : shade * MOUTH.edge
+    const shade = (fed ? FED.lift : 1) - bite * (d < 0 ? MOUTH.in : near * Math.exp(-d / MOUTH.nearPx) + bent * below - MOUTH.lit * crown) - hung * (sag * worn + old * creased(uvs[k]!, uvs[k + 1]!))
+    c[v] = c[v + 1] = c[v + 2] = v < n * 6 ? shade + foldTone[(v / 3) % n]! * ridged : shade * MOUTH.edge
   }
   col.needsUpdate = true
   pos.needsUpdate = true
@@ -464,7 +474,7 @@ export const paper: PartMaker = {
     for (const c of group.children) c.frustumCulled = false
     const rig: Rig = {
       sheet: { nx: GRID.nx, ny: GRID.ny, pos: new Float32Array(GRID.nx * GRID.ny * 3), nor: new Float32Array(GRID.nx * GRID.ny * 3), abuse: 0, out: 1 },
-      body, title, bars, titleMarks: t.marks, barMarks: b.marks, titleMesh, ring, cast, sink, was: ''
+      body, title, bars, titleMarks: t.marks, barMarks: b.marks, titleMesh, ring, cast, sink, was: '', fed: false
     }
     group.userData.rig = rig
     return group
@@ -475,7 +485,16 @@ export const paper: PartMaker = {
     o.position.set(0, 0, 0)
     o.rotation.set(0, 0, 0)
     const q = sheetIn(s, ctx)
-    shape(rig, q)
+    const fed = ctx.byId.has('shredder-machine')
+    if (fed !== rig.fed) {
+      rig.fed = fed
+      rig.was = ''
+      const col = rig.title.getAttribute('color') as THREE.BufferAttribute
+      const ink = fed ? new THREE.Color().setHex(FED.title, THREE.SRGBColorSpace) : INK.title
+      for (let i = 0; i < col.count; i++) col.setXYZ(i, ink.r, ink.g, ink.b)
+      col.needsUpdate = true
+    }
+    shape(rig, q, fed)
     rig.sink.value = SINK * clamp(q.bite, 0, 1)
     rig.titleMesh.visible = s.id !== 'resume-paper' || ownTitle(ctx, q.bite > 0.5)
   },
