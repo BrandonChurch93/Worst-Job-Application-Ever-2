@@ -42,6 +42,7 @@ export const SCROLL_SAMPLES = order.scrollSamples
 export type PinballView = 'near' | 'lean' | 'above' | 'straight'
 export const PINBALL_VIEW = order.pinballRest.view as PinballView
 export const PINBALL_REST = PINBALL_VIEW === 'straight' ? 0 : order.pinballRest.seconds[PINBALL_VIEW]
+export const PINBALL_CARD: string = order.pinballRest.card
 // The seconds of film the slowed moments of the pinball step add (item 6): the step's own seconds stay, the film shows some of them at a lower rate.
 export const PINBALL_SLOW = order.pinballSlow.on ? order.pinballSlow.seconds : 0
 // The frames the film leaves out of the vacuum (change note 013 item 4), also of src/film-order.json: `first` to `last` of its unit, both ends, counted from the unit's first frame. Off, none.

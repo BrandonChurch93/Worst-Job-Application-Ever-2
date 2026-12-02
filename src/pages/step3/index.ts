@@ -19,7 +19,7 @@ import { ANSWER } from '../../table/real/lights/levels'
 import { placed, risen, stepLit, stepOver } from '../../table/real/lights/over'
 import { berth } from './director-arrow'
 import { CLOCK, filmOf, sceneOf } from './clock'
-import { SPENT, borne, cardUp, leaves, restView, rested, spend, spentShots, tipped, way } from './spent'
+import { PARTED, SPENT, borne, cardUp, leaves, restView, rested, slid, spend, spentShots, tipped, way } from './spent'
 import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
 import { aheadNow, fight, FILM_PORT, filmHand, LEAN, leanOf, LOOSE, looseNow, looseOf, shortNow, VAC, vacNow, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
@@ -632,7 +632,7 @@ export function makePage(): PageLogic {
     const now = pushed(mv && far ? lens(FILM[i]![1], { ...own, eye: partWay(near[0]!, far[0]!, mv.k), target: partWay(near[1]!, far[1]!, mv.k) })! : dr ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, dr.drift.eye, dr.k), target: gone(own.target, dr.drift.at, dr.k) })! : ld ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, ld.lead.eye, ld.k), target: gone(own.target, ld.lead.at, ld.k) })! : own, FILM[i]![1], (time - FILM[i]![0]) / Math.max(1e-6, FILM[Math.min(i + 1, FILM.length - 1)]![0] - FILM[i]![0]))
     const blend = FILM[i]![1] === 'port' && short() ? FILM_PORT.push : FILM[i]![2]
     const u = i > 0 && blend > 0 ? (time - FILM[i]![0]) / blend : 1
-    if (u >= 1) return now
+    if (u >= 1) return restView(FILM[i]![1]) ? slid(now, 0) : now
     const before = named(FILM[i - 1]![1])!
     const omit = now.omit ?? before.omit
     const part = smooth(Math.max(0, u))
@@ -640,7 +640,7 @@ export function makePage(): PageLogic {
     const on = rolls()
     const from = borne(FILM[i]![1], before, on, [before.target[0], before.target[1] - px(SPENT.lies)])
     const to = borne(FILM[i]![1], now, on, toWorld(px(OUTLET.x), px(OUTLET.y), 0))
-    const mixed = restView(FILM[i]![1]) || restView(FILM[i - 1]![1]) ? { ...straight, ...tipped(from.eye, from.target, to.eye, to.target, part) } : straight
+    const mixed = restView(FILM[i]![1]) || restView(FILM[i - 1]![1]) ? { ...straight, ...slid(tipped(from.eye, from.target, to.eye, to.target, part), restView(FILM[i - 1]![1]) ? part : 0, restView(FILM[i - 1]![1]) ? 1 : part) } : straight
     return omit ? { ...mixed, omit } : mixed
   }
   const jolt = (): { x: number; y: number } => {
@@ -1683,7 +1683,7 @@ export function makePage(): PageLogic {
       const struck = s.fall ? [since - FALL.still - FALL.top, since - BEND.second / s.fall[2]!] : [-1, -1]
       const knock = struck.some((t) => t >= 0 && t < KNOCK.over)
       for (const shape of fixedShapes()) out.push(shape.id in rings ? { ...shape, v: shape.id === 'loader.ring' && knock ? [rings[shape.id]!, gone >= 0 && gone < LET.over ? gone : 9, ...struck] : shape.id === 'loader.ring' && gone >= 0 && gone < LET.over ? [rings[shape.id]!, gone] : [rings[shape.id]!] } : shape)
-      const shell = s.phase === 'sealed' && s.home >= 0 ? [Math.max(0, 1 - s.opened / SHELL.open), 9, 0, 0, 0, 9] : [shutOf(ago(s.took) / SHELL.shut), Math.max(0, ago(s.took) - SHELL.shut), 0, s.blow[0]!, s.blow[1]!, Math.min(9, s.t - s.blow[2]!), ...(ago(s.took) < SHELL.shut ? [1] : [])]
+      const shell = s.phase === 'sealed' && s.home >= 0 ? [Math.max(0, 1 - s.opened / SHELL.open), 9, 0, 0, 0, 9, ...(s.mode === 'film' && rested === 2 ? [0, ...PARTED] : [])] : [shutOf(ago(s.took) / SHELL.shut), Math.max(0, ago(s.took) - SHELL.shut), 0, s.blow[0]!, s.blow[1]!, Math.min(9, s.t - s.blow[2]!), ...(ago(s.took) < SHELL.shut ? [1] : [])]
       const lies = seen3()
       for (const shape of movingShapes(mc, lit(), false, general(), drawn(), s.shut, website())) out.push(shape.id === 'ball.clear' ? { ...shape, x: px(lies.x - 0.5), y: px(lies.y - 0.5), z0: px(lies.z), z1: px(lies.z) + BALL, v: shell } : shape)
       const hits = strikeShapes(s.fx, s.t)

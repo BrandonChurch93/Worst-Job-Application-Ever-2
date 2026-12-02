@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import * as film from '../src/config'
 import { MOVES } from '../src/pages/step3/moves'
-import { SPENT, borne, cardUp, leaves, restView, rested, spentShots, tipped, view, way } from '../src/pages/step3/spent'
+import { PARTED, SPENT, borne, cardUp, leaves, restView, rested, spentShots, tipped, view, way } from '../src/pages/step3/spent'
+import { PARTING, stateOf } from '../src/table/real/ball'
+import type { Shape } from '../src/stage/types'
 
 const DUE = 0.7
 const PRESS = 40
@@ -51,5 +53,16 @@ describe('change note 013 item 7: the rest on the result screen stands behind th
       expect(far).toBeLessThan(last)
       last = far
     }
+  })
+
+  it('gives the ball two numbers for the shell that it reads only when both are there, and that end before the sinking as built would hide it', () => {
+    const shell = (v: number[]): Shape => ({ v }) as unknown as Shape
+    expect(stateOf(shell([0.5, 9, 0, 0, 0, 9])).parted).toBeUndefined()
+    expect(stateOf(shell([0.5, 9, 0, 0, 0, 9, 0, PARTED[0]!])).parted).toBeUndefined()
+    expect(stateOf(shell([0.5, 9, 0, 0, 0, 9, 0, ...PARTED])).parted).toEqual(PARTED)
+    expect(stateOf(shell([0.5, 9, 0, 0, 0, 9, 0, ...PARTED])).jaws).toBeUndefined()
+    expect(PARTED).toHaveLength(2)
+    expect(PARTED[0]! - PARTED[1]!).toBeGreaterThan(0)
+    expect(PARTED[0]!).toBeLessThan(PARTING.fades)
   })
 })

@@ -27,6 +27,7 @@
   },
   "pinballRest": {
     "view": "straight",
+    "card": "soon",
     "seconds": {
       "near": 13.65,
       "lean": 6.0,
