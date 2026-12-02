@@ -19,7 +19,7 @@ import { ANSWER } from '../../table/real/lights/levels'
 import { placed, risen, stepLit, stepOver } from '../../table/real/lights/over'
 import { berth } from './director-arrow'
 import { CLOCK, filmOf, sceneOf } from './clock'
-import { PARTED, SPENT, borne, cardUp, leaves, restView, rested, slid, spend, spentShots, tipped, way } from './spent'
+import { PARTED, SPENT, borne, cardUp, leaves, lets, restView, rested, slid, spared, spend, spentShots, tipped, way } from './spent'
 import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
 import { aheadNow, fight, FILM_PORT, filmHand, LEAN, leanOf, LOOSE, looseNow, looseOf, shortNow, VAC, vacNow, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
@@ -1507,7 +1507,7 @@ export function makePage(): PageLogic {
         if (b.mode === 'hold' && b.hold === 'outlet') {
           if (s.home < 0) s.home = s.t
           s.opened += dt
-          if (s.opened >= SHELL.open) {
+          if (s.opened >= SHELL.open * (s.mode === 'film' ? lets() : 1)) {
             mc.remove(0)
             s.phase = 'open'
             s.opened = 0
@@ -1526,7 +1526,7 @@ export function makePage(): PageLogic {
           if (!(s.mode === 'film' && rested === 2)) io.emit('peel-up', outlet.x, outlet.y, true)
         }
         if (s.mode === 'film' && leaves(T.press - sceneOf(io.time)) && once('peel-late')) io.emit('peel-up', outlet.x, outlet.y, true)
-        if (s.mode === 'film' ? cardUp(s.opened, 0.7) : s.opened >= 0.7) s.phase = 'result'
+        if (s.mode === 'film' ? cardUp(s.opened, 0.7 + spared(SHELL.open)) : s.opened >= 0.7) s.phase = 'result'
       } else if (s.phase === 'result') {
         s.result += dt
         const over = io.pointer.x >= go.x && io.pointer.x <= go.x + go.w && io.pointer.y >= go.y && io.pointer.y <= go.y + go.h

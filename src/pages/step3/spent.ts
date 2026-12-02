@@ -7,6 +7,18 @@ export const SPENT = { leave: [1.2, 1.5, 4.7], travel: [0.9, 1.2, 4.4], out: [0,
 // `soon`: the seconds sooner the card begins to rise in the near view when the film's own value PINBALL_CARD says 'soon', so that it rises, whole, while the view goes back to the page's own; without that value it rises when the view is the page's own again.
 // In the near view the clear ball's two halves are gone from sight when the shell is the first number of the way open, fading over the second number before that; as built they sink out of sight later.
 export const PARTED = [0.4167, 0.1667]
+// The share of the shell's opening after which the ball lets him out: in the near view as soon as the halves are gone from sight, so that he never stands in the port alone; as built when it is wholly open.
+export const lets = (): number => (rested === 2 ? PARTED[0]! : 1)
+// The seconds by which that lets him out before the shell is wholly open, counted in whole steps as the page counts the opening: the card waits them as well, so that it begins on the step it does as built. `whole` is the seconds the shell takes to open.
+export const spared = (whole: number): number => {
+  let [sum, steps, early] = [0, 0, -1]
+  while (sum < whole) {
+    sum += 1 / stepHz
+    steps++
+    if (early < 0 && sum >= whole * lets()) early = steps
+  }
+  return (steps - early) / stepHz
+}
 // The seconds the film's own values give the scene for the rest, and which view it is seen in: 'near' on him in the port, the card rising only when he is up and the view is the page's own again; 'lean' from the south with the card over him; 'above' straight down on port and card; 'straight' the scene as built, with no rest. Without those values the scene is as built.
 const seconds = (film as { PINBALL_REST?: number }).PINBALL_REST ?? 0
 export const view = seconds > 0 ? (film as { PINBALL_VIEW?: string }).PINBALL_VIEW ?? 'straight' : 'straight'
