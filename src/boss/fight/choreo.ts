@@ -351,7 +351,8 @@ function make(): Key[] {
   put(A.spear, 'tuck', S1[0] - 78, S1[1] + 6, S1[2] + 128, 1, 'line', {}, 0.85)
   put(A.spear + 8, 'kneeWind', S1[0] - 70, S1[1] + 14, S1[2] + 132, 1, 'out', {}, 1); unwind(-1)
   // 44.1: he comes down with a knee into the joint of the planted leg. Where that joint is on the page is said to the boss helper (the call's `at`).
-  const JOINT: V3 = [778, 618, 146]
+  // MEASURED by the boss helper (December 2, 03:51Z): with the boss at (960, 548), nose west, standing, the south foreleg's knee is at (794, 706), 163 px up.
+  const JOINT: V3 = [794, 706, 163]
   const K1 = feetOn(JOINT, reach('knee', 1, 'kick', 'knee'))
   put(A.knee - 5, 'kneeWind', K1[0] - 26, K1[1], K1[2] + 30, 1, 'in')
   force = 0.7
