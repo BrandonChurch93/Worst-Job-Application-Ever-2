@@ -154,13 +154,13 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
       beyond.object.scale.copy(root.scale)
       beyond.pose(view, o.upright?.() ?? 0)
       const dim = roomDimNow()
-      roomLightApply()
+      roomLightApply(true)
       dimmed = true
       kit.glass.emissiveIntensity *= dim
       kit.glass.color.multiplyScalar(dim * dim)
     } else {
       if (beyond) beyond.object.visible = false
-      if (dimmed) roomLightApply()
+      if (dimmed) roomLightApply(true)
       dimmed = false
     }
     const frame = filmFrameNow()

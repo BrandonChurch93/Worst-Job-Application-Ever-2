@@ -3,6 +3,7 @@
 import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
 import { look, room } from '../post/look'
 import { shadowTall } from '../post/studio'
+import { lavaBounceK, lavaDull, lavaSoot, lavaUnder, lavaWall } from './lava/under'
 
 // The frames the storm takes to break after GONE: over them the room's light comes back from storm dusk to day.
 export const ROOM_CLEARS = 120
@@ -94,8 +95,8 @@ export const roomDimNow = (): number => 1 - ROOM.dark * roomLightNow() * (1 - RO
 // The key's and the fill's colours by day, as the look holds them when this file is first read.
 const DAY = { key: [...look.key.colour], dome: [...look.dome.colour] } as const
 
-// Writes that factor and the dusk's colour to the room's lights. Called at the start of each film frame, so that the room darkens before the arena is there, again by the ground once the sky has said its stroke, and once when the frame is drawn, which puts day back.
-export const roomLightApply = (): void => {
+// Writes that factor and the dusk's colour to the room's lights. Called at the start of each film frame, so that the room darkens before the arena is there, again by the ground once the sky has said its stroke, and once when the frame is drawn, which puts day back. Unless the arena calls it while it is posed (`posed`), it also puts back what only a posed arena writes: the cold beam's share of the room's light, the glass's, and the lava's light from below, so that a frame drawn without the arena does not keep them from the frame drawn before it.
+export const roomLightApply = (posed = false): void => {
   const dim = roomDimNow(), k = roomLightNow()
   room.light = dim
   room.env = dim
@@ -105,4 +106,12 @@ export const roomLightApply = (): void => {
     look.key.colour[i] = DAY.key[i]! + (ROOM.tint.key[i]! - DAY.key[i]!) * k
     look.dome.colour[i] = DAY.dome[i]! + (ROOM.tint.dome[i]! - DAY.dome[i]!) * k
   }
+  if (posed) return
+  room.beam = 1
+  room.glass = 1
+  lavaUnder.value = 0
+  lavaDull.value = 0
+  lavaWall.value.set(0, 0)
+  lavaBounceK.value.set(0, 0)
+  lavaSoot.value.z = 0
 }

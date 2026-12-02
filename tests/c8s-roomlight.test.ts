@@ -124,7 +124,7 @@ describe('the room light of the film', () => {
 
   it('keeps no clock and no cue frames of its own, and reads no chance', () => {
     const own = fs.readFileSync('src/arena/roomlight.ts', 'utf8')
-    expect(own.match(/^import .*$/gm)).toEqual(["import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'", "import { look, room } from '../post/look'", "import { shadowTall } from '../post/studio'"])
+    expect(own.match(/^import .*$/gm)).toEqual(["import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'", "import { look, room } from '../post/look'", "import { shadowTall } from '../post/studio'", "import { lavaBounceK, lavaDull, lavaSoot, lavaUnder, lavaWall } from './lava/under'"])
     expect(own).not.toMatch(/setFilmFrame|ROOM_CUES/)
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
   })
