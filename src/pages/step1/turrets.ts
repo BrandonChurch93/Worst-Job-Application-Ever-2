@@ -42,7 +42,7 @@ const ease = (t: number): number => {
 export interface Place { x: number; y: number }
 export interface Bolt { id: number; from: number; x0: number; y0: number; tx: number; ty: number; age: number; flight: number; z: number; shot?: number }
 // `hit` is set on the written blast that strikes the arrow: the px from the burn to the middle of its burst, which stands at the side of him the blast came from so that he is seen whole beside it
-export interface Scorch { id: number; x: number; y: number; z: number; left: number; stays?: boolean; hit?: [number, number, number, number]; drop?: boolean; dry?: boolean; wait?: number }
+export interface Scorch { id: number; x: number; y: number; z: number; left: number; stays?: boolean; hit?: [number, number, number, number]; drop?: boolean; dry?: boolean; wait?: number; way?: [number, number]; again?: boolean }
 // A written shot of the film's one-field step 1: the seconds of the unit at which it is fired and at which it bursts, its gun, the place it bursts on, the seconds its gun's red light leaves the arrow for that place before it, and whether it is the one that strikes the arrow.
 export interface Shot { fire: number; lands: number; from: 0 | 1; x: number; y: number; lock: number; hit?: boolean }
 // (`ax`, `ay`: where the barrel points. It leads him, and swings to the place of its shot as it aims and back when it has fired; the light is only where the shot will burst.)
@@ -136,6 +136,8 @@ export function gapFor(from: number, gaps: number[], a: number, b: number): { fr
 }
 // A burn of a written shot stays: it cools to this many seconds of its life and is held there, dark.
 const STAYS = 0.5
+// A written blast that bursts within this many px of where an earlier one burst has struck the same key again: its burn says so (the fourth number of its shape), and the key's cap is drawn with a corner broken off.
+const AGAIN = 47
 export interface Hit { x: number; y: number; dx: number; dy: number }
 
 // The entrance of the film's one-field step 1 (change note 012 item 6), read from how far up a turret is: the lamp round the hatch blinks, the doors part, the turret climbs and locks, the barrel is run out, and the head sweeps and finds the arrow.
@@ -438,7 +440,7 @@ export class Turrets {
         // The burn lies where the blast's fat front is seen to strike: its lead and `strike` px further along its flight
         const on = s.solo ? HEAVY.lead - HEAVY.short + (HEAVY.short > 0 ? 0 : HEAVY.strike) : 0
         // (in the dash a landing leaves no curl of smoke: nothing drifts over the keys he goes to)
-        s.scorches.push({ id: b.id, x: b.tx + ((b.tx - b.x0) / n) * on, y: b.ty + ((b.ty - b.y0) / n) * on, z: b.z, left: TURRET.scorchSeconds, ...(written ? { stays: true, dry: written.lands * 60 >= SOLO.dry - 0.5 } : {}) })
+        s.scorches.push({ id: b.id, x: b.tx + ((b.tx - b.x0) / n) * on, y: b.ty + ((b.ty - b.y0) / n) * on, z: b.z, left: TURRET.scorchSeconds, ...(written ? { stays: true, dry: written.lands * 60 >= SOLO.dry - 0.5, way: [(b.tx - b.x0) / n, (b.ty - b.y0) / n] as [number, number], again: plan!.some((o) => o !== written && o.lands < written.lands && Math.hypot(o.x - written.x, o.y - written.y) < AGAIN) } : {}) })
       }
     }
     if (!s.wanted) for (const c of s.scorches) if (!c.stays) c.left = Math.min(c.left, TURRET.scorchFade)
@@ -470,7 +472,7 @@ export class Turrets {
     for (const c of s.early ? [...s.scorches, s.early] : s.scorches) {
       if ((c.wait ?? 0) > 0) continue
       const d = TURRET.scorch * Math.min(1, c.left / (TURRET.scorchSeconds * 0.5))
-      out.push({ id: `scorch-${c.id}`, part: 'turrets', kind: 'disc', x: c.x - d / 2, y: c.y - d / 2, w: d, h: d, z0: c.z + lift, z1: c.z + lift + 0.5, tone: 'dark', v: s.solo ? [c.left / TURRET.scorchSeconds, 0, 0, 0, c.drop ? 2 : c.dry ? 1.25 : 1, ...(c.hit ? c.hit : [])] : [c.left / TURRET.scorchSeconds] })
+      out.push({ id: `scorch-${c.id}`, part: 'turrets', kind: 'disc', x: c.x - d / 2, y: c.y - d / 2, w: d, h: d, z0: c.z + lift, z1: c.z + lift + 0.5, tone: 'dark', v: s.solo ? [c.left / TURRET.scorchSeconds, 0, 0, c.again ? 1 : 0, c.drop ? 2 : c.dry ? 1.25 : 1, ...(c.hit ? c.hit : c.way ? c.way : [])] : [c.left / TURRET.scorchSeconds] })
     }
     if (s.up > 0) {
       for (let i = 0; i < 2; i++) {
