@@ -19,6 +19,7 @@ const BODY = { x: 14, y: 26 }
 const ON = 45
 const WORD = { x0: 1495, x1: 1545, y0: 885, y1: 900 }
 const BURST = 47
+const FLY = { head: 32, him: 40, clear: 60 }
 const HATCH = [{ x: 228, y: 892 }, { x: 1692, y: 892 }]
 const rows = []
 for (let f = a; f <= b; f++) {
@@ -37,7 +38,9 @@ for (let f = a; f <= b; f++) {
   })
   const bolts = out.filter((o) => /^bolt-\d+$/.test(o.id)).map((o) => ({ id: o.id, x: o.x + o.w / 2, y: o.y + o.h / 2, w: o.w, h: o.h }))
   const word = bolts.filter((q) => q.x + q.w / 2 > WORD.x0 && q.x - q.w / 2 < WORD.x1 && q.y + 21 > WORD.y0 && q.y - 21 < WORD.y1).length
-  rows.push({ f, him, light, air: bolts.length, word, acting: p.acting })
+  // A blast in flight beside him: the px between the head's edge and his body's edge (the head taken as a ball of FLY.head px, he as one of FLY.him px)
+  const fly = bolts.map((q) => ({ id: q.id, gap: Math.hypot(q.x - him.x, q.y - him.y) - FLY.head - FLY.him })).filter((q) => q.gap < FLY.clear)
+  rows.push({ f, him, light, air: bolts.length, word, acting: p.acting, fly })
   if (every) console.log(f, `him ${Math.round(him.x)},${Math.round(him.y)}`, light.map((l, i) => (l ? `${'LR'[i]} ${Math.round(l.x)},${Math.round(l.y)} off ${Math.round(l.off)} str ${l.strong.toFixed(2)}` : `${'LR'[i]} none`)).join('  '), `air ${bolts.length}`, word ? 'OVER THE WORD ENTER' : '')
 }
 const runs = (test) => {
@@ -73,12 +76,22 @@ for (const q of shots) {
   if (near) faults++
   console.log(`  burst ${q.lands + 1140} from the ${q.from ? 'right' : 'left'} gun (fired ${q.fire + 1140}) on ${typeof q.on === 'string' ? q.on.toUpperCase() : q.on.join(',')}: ${q.hit ? 'THE HIT' : `his middle ${Math.round(d)} px from its edge${near ? '  FAULT: under 40' : ''}`}`)
 }
+// A blast in flight may not pass him: only the hit reaches him. For each blast that comes nearer than FLY.clear px: its frames and its nearest.
+const passes = new Map()
+for (const r of rows) for (const q of r.fly) passes.set(q.id, [...(passes.get(q.id) ?? []), { f: r.f, gap: q.gap }])
+let crossing = 0
+for (const [id, list] of passes) {
+  const last = list[list.length - 1].f
+  const hit = shots.some((q) => q.hit && Math.abs(q.lands + 1140 - last) <= 1)
+  if (!hit) crossing++
+  console.log(`  ${id} in flight within ${FLY.clear} px of him on ${list[0].f} to ${last}, nearest ${Math.round(Math.min(...list.map((x) => x.gap)))} px: ${hit ? 'THE HIT' : 'FAULT: a blast passes him'}`)
+}
 for (const i of [0, 1]) {
   const fires = shots.filter((q) => q.from === i).map((q) => q.fire + 1140).sort((x, y) => x - y)
   const gaps = fires.slice(1).map((x, k) => x - fires[k])
   console.log(`  the ${['left', 'right'][i]} gun fires on ${fires.join(', ')}; longest wait between two shots ${Math.max(...gaps)} frames, shortest ${Math.min(...gaps)}; its last shot ${fires[fires.length - 1]}`)
 }
-console.log(`email-fire: ${faults} bursts nearer than 40 px to him (the hit left out); ${both.reduce((n, [x, y]) => n + y - x + 1, 0)} frames with both lights off him`)
+console.log(`email-fire: ${faults} bursts nearer than 40 px to him (the hit left out); ${crossing} blasts in flight within ${FLY.clear} px of him (the hit left out); ${both.reduce((n, [x, y]) => n + y - x + 1, 0)} frames with both lights off him`)
 soloForce(null)
 await close()
 process.exit(0)

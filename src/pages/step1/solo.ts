@@ -21,7 +21,7 @@ export const SOLO = {
   // Only `hit` strikes the arrow. No blast bursts on a key that is still to be pressed, nor within one key of Backspace, M or Enter; never more than three are in the air.
   shots: [
     { fire: 293, lands: 310, from: 1, on: 'u' }, { fire: 335, lands: 372, from: 0, on: 'v' }, { fire: 394, lands: 425, from: 1, on: 'g' }, { fire: 420, lands: 470, from: 0, on: 'b' },
-    { fire: 475, lands: 506, from: 1, on: [1087, 750] }, { fire: 488, lands: 532, from: 0, on: [1040, 850], hit: true },
+    { fire: 475, lands: 506, from: 1, on: [1087, 750] }, { fire: 488, lands: 532, from: 0, on: [992, 852], hit: true },
     // He lies on I (film frames 1698 to 1718): one bursts on the 9 over him, one on Y beside him
     { fire: 542, lands: 563, from: 1, on: [1189, 750] }, { fire: 525, lands: 572, from: 0, on: 'y' },
     // The dash: each bursts on a key he has just left or beside the one he is coming to, never on one he has still to press
@@ -33,11 +33,21 @@ export const SOLO = {
   // `lock` seconds before a shot the dot slides over `slide` to the key the blast will burst on; then the line from the gun to the dot shows `blinks` times, `pulse` seconds each, the dot flaring by `flare` with it, and the gun fires; the dot stays `hold` and is back on the arrow in `back`.
   // The line is not drawn all the time: it lies over a letter for a few frames at most. `clear` is the px from the gun's middle at which it starts, so that it never lies on the word of the Enter key beside the right gun.
   // `wide` is the line's width in px, `halo` the width of the soft red round it and `faint` the halo's share of its strength; `dot` is the size of the dot and `glow` of the soft red round it; `strong` the strength of it all; `lamp` the size of the lamp on the gun and where it sits on the head.
-  sight: { lag: 0.012, lock: 0.3, slide: 0.083, blinks: 2, pulse: 0.1, flare: 0.5, hold: 0.05, back: 0.1, out: 0.034, in: 0.05, side: 5, apart: 8, clear: 250, wide: 3, halo: 9, faint: 0.33, core: 13, dot: 34, glow: 84, strong: 1, lamp: { size: 8, x: 16, y: -15 } },
+  sight: { lag: 0.012, lock: 0.3, slide: 0.083, blinks: 2, pulse: 0.1, flare: 0.5, hold: 0.05, back: 0.1, out: 0.034, in: 0.05, side: 5, apart: 8, rest: [-26, 56] as [number, number], beside: 30, lost: [532, 556] as [number, number], clear: 250, wide: 3, halo: 9, faint: 0.33, core: 13, dot: 34, glow: 84, strong: 1, lamp: { size: 8, x: 16, y: -15 } },
   // The one blast that strikes him. Its burst is at the contact: `aside` px from his middle on the side the blast came from, drawn UNDER him, so that he is whole in front of it. It is no round star: a splash `long` by `wide` px thrown on past him along the blast's line, its middle `ahead` px past the contact, hot for `flash` seconds and then gone.
-  // It throws `sparks` sparks on past him inside a fan of `fan` radians, at `out` px a second for `seconds`. The blast itself is aimed at the middle of his body where he stands on T (the place 1040, 850 in `shots`, on the T key), not at the key's middle over his tip.
-  // On the frame of the hit every cap of the keyboard jumps `kick` px on its bed (6 px or more on the first frame shown) and settles over eight frames or more; the deck's plate and the lens stay. The caps beside the struck key hop `hop` px toward the lens as well.
-  hit: { kick: 13, hop: 4, aside: 20, ahead: 70, long: 340, wide: 150, flash: 0.05, sparks: 14, fan: 1.5, out: [900, 1500] as [number, number], seconds: 0.2 },
+  // It throws `sparks` sparks on past him inside a fan of `fan` radians, at `out` px a second for `seconds`. The blast is aimed so that its fat head ends at his struck side where he stands on T (the place 992, 852 in `shots`): it does not lie over him.
+  // The deck's plate and the lens stay on the hit; the caps answer (see `ripple`). The caps beside the struck key hop `hop` px toward the lens as well.
+  hit: { kick: 13, hop: 4, aside: 20, ahead: 70, long: 340, wide: 150, flash: 0.05, sparks: 18, fan: 1.5, out: [900, 1800] as [number, number], seconds: 0.2,
+    // The splash is `tongues` ragged tongues thrown on past him inside `spread` radians, each `reach` px long and `thick` px wide, no two alike, each with a drop beyond its end; `core` is the px of the hot middle at the contact, under him, `side` the px of the light on his struck side. `drops` are the two drops that land as small burns that stay: where, and the seconds after the hit.
+    tongues: 7, spread: 0.9, reach: [50, 150] as [number, number], thick: [14, 30] as [number, number], core: 46, side: 34,
+    // Its body: `count` broad cones of fire from `back` px behind the contact, fanned over `spread` radians, each `reach` px long and `half` px to a side at its fat end; the whole splash is turned `up` radians up the page and lies `over` px above the struck key's top (under him). The struck key's bed is charred `wide` px round its cap, `under` px below its top, this `dark`
+    body: { count: 3, spread: 0.7, back: 14, reach: [140, 190] as [number, number], half: [40, 54] as [number, number] }, up: 0.2, over: 5, char: { wide: 30, under: 5, dark: 0.85 },
+    // Its sparks: born on the frame of the hit or the next, each alive `life` film frames, `long` px (unequal: most are short), `near` of them thrown within `tight` radians of the blast's way, starting `past` px on (beyond him), the rest `aside` to `wide` radians off it, starting `from` px out
+    spark: { life: [2, 5] as [number, number], long: [4, 30] as [number, number], near: 0.75, tight: 0.55, aside: 1.2, wide: 2.6, past: 84, from: 16 }, drops: [{ at: [1113, 843], after: 0.017 }, { at: [1213, 817], after: 0.034 }] as { at: [number, number]; after: number }[],
+    // The caps answer as a ripple from the contact: those touching the struck key (within `near` px) jump `px[0]` px away from it on the frame of the hit, the next ring `px[1]` a frame later, 2 px by `far` px out; `swing` is each cap's share of its jump frame by frame, so every cap is at rest inside eight frames. A cap does not move inside a frame: its letter is drawn once. `key` is the key he stands on when he is struck, the ripple's middle.
+    key: 't', ripple: { near: 125, px: [9, 5.5] as [number, number], far: 300, swing: [1, -0.4, 0.2, -0.08] },
+    // The struck key stays `sunk` of its travel down in its bed, tipped by `lean` radians
+    sunk: 0.7, lean: [0.07, -0.05] as [number, number] },
   // The caps a blast knocks off their keys: the blast that bursts `on` this place (a place of `shots`) throws the cap of the key there `to` a place on the page, clear of every word, of the field and of every key that is still pressed; it is `air` seconds in the air, `high` px up at its highest, and lies turned by `turn` radians. The key it left shows its dark well and its stem.
   pops: [{ on: [1189, 750], to: [1250, 640], air: 0.2, high: 34, turn: 0.5 }] as { on: [number, number]; to: [number, number]; air: number; high: number; turn: number }[],
   // One slab: where its corner lands on the deck, how long after Enter its shadow starts, how long it hangs, the seconds after it lands that each turret blows up, how far from its edge a cap is knocked loose, and the seconds it lies before the keys may be used again.
@@ -48,6 +58,10 @@ export const SOLO = {
   lens: { jolt: { seat: 3, slab: 9, blow: 6, seconds: 0.32, hz: 13, spare: 2 } },
   // The dash after the hit (Builder, December 2, 2:12 AM MT): from the frame he sets off to the frame after his third still frame on Enter, each film frame is drawn from ONE sample of the shutter, so that between keys he is one sharp whole body, as a real pointer moves. First frame in, first frame out.
   sharp: [1728, 1875] as [number, number],
+  // From this frame of step 1's own count (film frame 1728, where the dash sets off) a landing leaves no curl of smoke: nothing drifts over the keys he goes to
+  dry: 588,
+  // The frame of the hit is drawn the same way: the hit falls between the samples of its frame, so he would be two half seen figures on it (one standing, one struck). He is one whole figure there, as he is on the frame's first sample. The five frames after it, in which he is thrown, are drawn so as a trial with the acting helper (the critic, December 2, 3:44 AM MT).
+  sharpAt: [1672, 1673, 1674, 1675, 1676, 1677] as number[],
   // The keys that must stay whole under and round the slab, whatever it covers.
   keep: ['backspace', 'm', 'enter']
 }
@@ -65,7 +79,7 @@ export const soloOf = (search: string | null): 'was' | 'one' => {
 export const soloNow = (): boolean => (forced ?? (filmFrameNow() === null ? 'was' : soloOf(typeof location === 'undefined' ? null : location.search))) === 'one'
 
 // True for a film frame of the trial that is to be drawn from one sample of the shutter (the dash). False for every frame when the trial is off: the film as it was is not touched.
-export const soloOneSample = (frame: number): boolean => soloNow() && frame >= SOLO.sharp[0] && frame < SOLO.sharp[1]
+export const soloOneSample = (frame: number): boolean => soloNow() && ((frame >= SOLO.sharp[0] && frame < SOLO.sharp[1]) || SOLO.sharpAt.includes(frame))
 
 // The drafts of December 2 that have a switch, as the film draws them: the setting, or what the address asks for (letter=burned and blast=520 put each back as it was).
 export interface SoloDrafts { letter: 'kept' | 'burned'; blast: 900 | 520 }
