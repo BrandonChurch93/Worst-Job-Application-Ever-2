@@ -14,7 +14,7 @@ const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace
 // The cutters of the film machine: ground tool steel that takes little of the room, so the round of a disc is lit by the key alone: one bright line along its top, dark toward the gap.
 let groundMade: THREE.MeshPhysicalMaterial | null = null
 function ground(): THREE.MeshPhysicalMaterial {
-  groundMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xc4c8ce), roughness: 0.36, metalness: 1, envMapIntensity: 0.5 }))
+  groundMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xc4c8ce), roughness: 0.36, metalness: 1, envMapIntensity: 0.5, vertexColors: true }))
   return groundMade
 }
 
@@ -23,6 +23,23 @@ let darkMade: THREE.MeshPhysicalMaterial | null = null
 function gunmetal(): THREE.MeshPhysicalMaterial {
   darkMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6f737a), roughness: 0.5, metalness: 1, envMapIntensity: 0.5 }))
   return darkMade
+}
+
+// The tray's glass: clear, so what lies under it is seen, and its ground top edge, which takes the light as a bright line.
+let clearMade: THREE.MeshPhysicalMaterial | null = null
+function clear(): THREE.MeshPhysicalMaterial {
+  clearMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xdfe9e6), roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.1, specularIntensity: 1, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }))
+  return clearMade
+}
+let paneMade: THREE.MeshPhysicalMaterial | null = null
+function pane(): THREE.MeshPhysicalMaterial {
+  paneMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xc9d3d0), roughness: 0.5, metalness: 0, specularIntensity: 0.6, transparent: true, opacity: 0.5, depthWrite: false }))
+  return paneMade
+}
+let rimMade: THREE.MeshPhysicalMaterial | null = null
+function edge(): THREE.MeshPhysicalMaterial {
+  rimMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xf2f7f5), roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.2, specularIntensity: 1, emissive: srgb(0xeef4f2), emissiveIntensity: 0.25 }))
+  return rimMade
 }
 
 interface Machine {
@@ -84,13 +101,15 @@ function comb(first: 0 | 1): THREE.BufferGeometry {
   const r = M.roller
   const pos: number[] = []
   const nor: number[] = []
-  const per = 24
+  const col: number[] = []
+  const per = 16
   const span = (Math.PI * 2) / r.teeth
   const n = r.teeth * per
   const oy = new Float32Array(n)
   const oz = new Float32Array(n)
   const ny = new Float32Array(n)
   const nz = new Float32Array(n)
+  const tone = new Float32Array(n)
   for (let j = first; j < r.combs; j += 2) {
     const x = (j - (r.combs - 1) / 2) * r.place
     const x0 = x - r.disc / 2
@@ -106,29 +125,39 @@ function comb(first: 0 | 1): THREE.BufferGeometry {
         oz[t * per + i] = Math.sin(a) * rad
         ny[t * per + i] = Math.cos(a)
         nz[t * per + i] = Math.sin(a)
+        tone[t * per + i] = i === 0 ? 1 : 1 - (1 - r.notch) * Math.min(1, cut / (r.deep * 0.35))
       }
+    }
+    const paint = (...list: number[]): void => {
+      for (const v of list) col.push(v, v, v)
     }
     for (let i = 0; i < n; i++) {
       const k = (i + 1) % n
       const face = i % per === 0
+      const cutA = tone[i]! < 1 || face
       const dy = oy[k]! - oy[i]!
       const dz = oz[k]! - oz[i]!
       const l = Math.hypot(dy, dz) || 1
-      const ay = face ? dz / l : ny[i]!
-      const az = face ? -dy / l : nz[i]!
-      const by = face ? dz / l : ny[k]!
-      const bz = face ? -dy / l : nz[k]!
+      const ay = cutA ? dz / l : ny[i]!
+      const az = cutA ? -dy / l : nz[i]!
+      const by = cutA ? dz / l : ny[k]!
+      const bz = cutA ? -dy / l : nz[k]!
+      const ca = face ? r.notch : tone[i]!
+      const ck = tone[k]!
       pos.push(x0, oy[i]!, oz[i]!, x1, oy[k]!, oz[k]!, x1, oy[i]!, oz[i]!, x0, oy[i]!, oz[i]!, x0, oy[k]!, oz[k]!, x1, oy[k]!, oz[k]!)
       nor.push(0, ay, az, 0, by, bz, 0, ay, az, 0, ay, az, 0, by, bz, 0, by, bz)
+      paint(ca, ck, ca, ca, ck, ck)
       pos.push(x1, 0, 0, x1, oy[i]!, oz[i]!, x1, oy[k]!, oz[k]!)
       for (let q = 0; q < 3; q++) nor.push(1, 0, 0)
       pos.push(x0, 0, 0, x0, oy[k]!, oz[k]!, x0, oy[i]!, oz[i]!)
       for (let q = 0; q < 3; q++) nor.push(-1, 0, 0)
+      paint(0.5, 0.5, 0.5, 0.5, 0.5, 0.5)
     }
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
   return g
 }
 
@@ -198,11 +227,15 @@ export function makeMachine(): THREE.Group {
   const flange = (x0: number, x1: number): THREE.BufferGeometry => prism(x0, x1, [...M.apron.map(([y, z]) => [y, z - 1] as [number, number]), ...M.apron.map(([y, z], i) => [y, z + M.rail.high * (1 - i / (M.apron.length - 1))] as [number, number]).reverse()])
   add(lift, merge([sheetMetal(-M.half, M.half, M.apron, 1.2), flange(-M.half - M.rail.wide, -M.half), flange(M.half, M.half + M.rail.wide)], true), brushed(), true)
 
-  // The tray the strips lie in: a dish of the page's glass with a rounded rim, its north wall under the cover, and its floor.
+  // The tray the strips lie in: clear glass walls on the plate, which is its floor, with a bright ground rim.
   const d = M.dish
-  const rings = profile([[0, b.thick], [0, d.high - d.lip], [d.lip * 0.3, d.high - d.lip * 0.3], [d.lip, d.high], [d.wall - d.lip, d.high], [d.wall - d.lip * 0.3, d.high - d.lip * 0.3], [d.wall, d.high - d.lip], [d.wall, d.floor, true]])
-  add(lift, at(sweep(roundedRect(d.half * 2, d.north - d.south, d.r, 8), rings), 0, (d.north + d.south) / 2), m.glassThick, true)
-  add(lift, at(sweep(roundedRect(d.half * 2 - d.wall * 2 + 0.4, d.north - d.south - d.wall * 2 + 0.4, Math.max(1, d.r - d.wall), 8), plateProfile(d.floor, 0.01, b.thick)), 0, (d.north + d.south) / 2), m.glass, false)
+  const rings = profile([[0, b.thick], [0, d.high - d.lip, true], [d.wall, d.high - d.lip, true], [d.wall, b.thick, true]])
+  const rim = profile([[0, d.high - d.lip], [d.lip * 0.3, d.high - d.lip * 0.3], [d.lip, d.high], [d.wall - d.lip, d.high], [d.wall - d.lip * 0.3, d.high - d.lip * 0.3], [d.wall, d.high - d.lip, true]])
+  const wall = add(lift, plain(at(sweep(roundedRect(d.half * 2, d.north - d.south, d.r, 8), rings, false), 0, (d.north + d.south) / 2)), clear(), false)
+  wall.renderOrder = 2
+  const floor = add(lift, plain(at(sweep(roundedRect(d.half * 2 - d.wall * 2, d.north - d.south - d.wall * 2, Math.max(1, d.r - d.wall), 8), plateProfile(b.thick + 0.3, 0.01, b.thick)), 0, (d.north + d.south) / 2)), pane(), false)
+  floor.renderOrder = 1
+  add(lift, plain(at(sweep(roundedRect(d.half * 2, d.north - d.south, d.r, 8), rim, false), 0, (d.north + d.south) / 2)), edge(), true)
 
   // The slot the sheet goes down: the dark between the two combs, as wide as the mouth and no taller than a sheet needs.
   add(lift, plain(block(-M.half, M.half, -M.throat.half, M.throat.half, b.thick, M.throat.top, 0.01)), shade(), false)
