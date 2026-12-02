@@ -27,6 +27,7 @@ export interface BodyUniforms {
   uCut: { value: THREE.Vector2 }
   // flat, and three spare numbers.
   uShape: { value: THREE.Vector4 }
+  uLift: { value: THREE.Vector2 }
   // x, y, radius, glow of each hole, in outline units.
   uHoles: { value: THREE.Vector4[] }
   // How burnt each hole is: 1 a charred burn, 0 a clean punched hole.
@@ -45,6 +46,10 @@ export const sealed = {
 
 // How much of the ball's lamp reaches the body through the glass.
 export const SEALED_LEVEL = 0.78
+// The film's result screen: the least half width of a craze line there, in px of the picture, so that the lines weigh the same lying, rising and standing.
+export const EVEN_PX = 0.62
+// And how much darker a craze line is drawn there once the body stands in the full light, so that it weighs what it weighed lying.
+export const EVEN_DARK = 0.3
 // The lamp's own level once the ball is wholly inside the machine. Out on the page the lamp is off and the page's light is left as it is.
 export const SEALED_FULL = 1.3
 
@@ -77,6 +82,7 @@ export function bodyUniforms(): BodyUniforms {
     uMarks: { value: new THREE.Vector4() },
     uCut: { value: new THREE.Vector2(-6.1, 1.4) },
     uShape: { value: new THREE.Vector4() },
+    uLift: { value: new THREE.Vector2() },
     uHoles: { value: Array.from({ length: MAX_HOLES }, () => new THREE.Vector4()) },
     uBurnt: { value: new THREE.Vector4(1, 1, 1, 1) },
     uDetail: { value: detailTexture() },
@@ -127,9 +133,11 @@ uniform vec4 uState;
 uniform vec4 uMarks;
 uniform vec2 uCut;
 uniform vec4 uShape;
+uniform vec2 uLift;
 uniform sampler2D uDetail;
 ${HOLE_COMMON}
 vec3 wjaGlow = vec3( 0.0 );
+float wjaOwn = 1.0;
 float wjaRough = 0.3;
 float wjaFill = 0.0;
 float wjaPlain = 0.0;
@@ -183,6 +191,9 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
   float reach = clamp( 3.4 * fwidth( vInset ), 0.545, 0.92 );
   float ink = max( smoothstep( 0.3, 0.7, vInk ), 1.0 - smoothstep( reach - 0.03, reach + 0.03, vInset ) ) * ( 1.0 - bare ) * ( 1.0 - smoothstep( 0.0, 0.55, melt ) * ( 1.0 - uShape.z ) );
   ink = max( ink * ( 1.0 - uShape.z * smoothstep( 1.45, 1.6, vRest.z ) ), uShape.z * ( 1.0 - smoothstep( 0.62, 0.72, vRest.z ) ) * ( 1.0 - bare ) );
+  float lifted = uLift.y * smoothstep( 0.0, 4.0, uLift.x - ( q.x * 0.409 + q.y * 0.912 ) );
+  ink *= 1.0 - lifted * smoothstep( 0.3, 0.75, vRest.z );
+  wjaOwn = 1.0 - 0.6 * lifted * ( 1.0 - smoothstep( 1.3, 1.55, vRest.z ) );
   float face = 1.0 - ink;
   vec3 col = mix( enamel, mix( mix( edge * 0.62, vec3( 0.47, 0.475, 0.49 ), clamp( uOwn * 1.25, 0.0, 1.0 ) * 0.85 * ( 1.0 - uShape.x ) ), vec3( 0.93, 0.66, 0.3 ), 0.8 * uWarm ), ink );
   wjaRough = mix( 0.3, 0.46, ink );
@@ -208,8 +219,12 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
     vec3 cell = wjaCells( cq / 4.2 + vec2( 0.37, 0.61 ) );
     vec3 twig = wjaCells( cq / 1.9 + vec2( 0.11, 0.83 ) );
     float thin = 0.002 + 0.002 * fine.g;
-    float line = 1.0 - smoothstep( thin, thin + max( fwidth( cell.x ) * 1.2, 0.005 ), cell.x );
-    float branch = ( 1.0 - smoothstep( thin * 2.0, thin * 2.0 + max( fwidth( twig.x ) * 1.2, 0.01 ), twig.x ) ) * step( 0.45, cell.z ) * ( 1.0 - smoothstep( 0.1, 0.34, cell.x ) );
+    float evenWide = min( 1.0, 2.0 * uShape.w );
+    float evenDark = max( 0.0, 2.0 * uShape.w - 1.0 ) * ${EVEN_DARK.toFixed(2)};
+    float core = max( thin, fwidth( cell.x ) * ${EVEN_PX.toFixed(2)} * evenWide );
+    float twigCore = max( thin * 2.0, fwidth( twig.x ) * ${EVEN_PX.toFixed(2)} * evenWide );
+    float line = 1.0 - smoothstep( core, core + max( fwidth( cell.x ) * 1.2, 0.005 ), cell.x );
+    float branch = ( 1.0 - smoothstep( twigCore, twigCore + max( fwidth( twig.x ) * 1.2, 0.01 ), twig.x ) ) * step( 0.45, cell.z ) * ( 1.0 - smoothstep( 0.1, 0.34, cell.x ) );
     float plate = cell.y * 6.2832;
     float near = 1.0 - smoothstep( 0.0, 0.05, cell.x );
     wjaCoatTilt += crack * vec2( cos( plate ), sin( plate ) ) * 0.012;
@@ -217,9 +232,9 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
     vec2 across = vec2( dFdx( cell.x ), -dFdy( cell.x ) );
     vec2 toGap = -across / max( length( across ), 1e-6 );
     float lip = ( 1.0 - smoothstep( thin, thin + 0.016, cell.x ) ) * ( 1.0 - line );
-    wjaTilt += crack * lip * toGap * 0.5;
+    wjaTilt += crack * lip * toGap * 0.5 * ( 1.0 - evenWide );
     col = mix( col, vec3( 0.80, 0.75, 0.65 ), crack * lip * 0.1 * smoothstep( 0.0, 0.8, dot( toGap, vec2( 0.6, 0.8 ) ) ) );
-    col *= 1.0 - crack * ( 0.3 * line + 0.12 * branch + 0.02 * near );
+    col *= 1.0 - crack * ( ( 0.3 + evenDark ) * line + ( 0.12 + 0.5 * evenDark ) * branch + 0.02 * near );
     col *= 1.0 - crack * 0.012 * ( cell.z - 0.5 );
     wjaCoat *= 1.0 - 0.8 * crack * line;
   }
@@ -241,8 +256,9 @@ vec3 wjaSurface( vec3 enamel, vec3 edge ) {
         float bend = ( 0.2 * sin( along * 1.7 + h.x * 6.0 ) + 0.09 * sin( along * 4.3 + h.y * 9.0 ) ) * smoothstep( 0.0, 1.2, along );
         float off = abs( dot( d, vec2( -u.y, u.x ) ) + bend );
         float t = clamp( along / max( len, 0.001 ), 0.0, 1.0 );
-        float w = 0.5 * px * ( 1.0 - 0.7 * t );
-        cut = max( cut, ( 1.0 - smoothstep( w, w + px, off ) ) * step( 0.0, along ) * ( 1.0 - smoothstep( 0.75, 1.0, t ) ) * step( 0.001, k ) );
+        float hair = mix( px, max( fwidth( off ) * 0.7071, 0.0005 ), min( 1.0, 2.0 * uShape.w ) );
+        float w = 0.5 * hair * ( 1.0 - 0.7 * t );
+        cut = max( cut, ( 1.0 - smoothstep( w, w + hair, off ) ) * step( 0.0, along ) * ( 1.0 - smoothstep( 0.75, 1.0, t ) ) * step( 0.001, k ) );
       }
     }
     cut *= face;
@@ -424,12 +440,12 @@ export function bodyMaterial(uniforms: BodyUniforms): THREE.MeshPhysicalMaterial
       .replace(ROOM_LIGHT, LIT)
       .replace('#include <lights_fragment_end>', SEALED + '#include <lights_fragment_end>')
       .replace('#include <opaque_fragment>', SEALED_TOP + '#include <opaque_fragment>')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nwjaHoles( vRest );\ndiffuseColor.rgb = wjaSurface( uEnamel, uEdge );')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nwjaHoles( vRest );\nif ( uLift.y > 0.0 && vRest.z < 0.02 ) discard;\ndiffuseColor.rgb = wjaSurface( uEnamel, uEdge );')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = wjaRough;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal + vAcross * wjaTilt.x + vDown * wjaTilt.y );')
       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normalize( clearcoatNormal + vAcross * wjaCoatTilt.x + vDown * wjaCoatTilt.y );')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = saturate( wjaCoat );\nmaterial.specularColor *= wjaSpec;\nmaterial.specularF90 *= wjaSpec;\nmaterial.clearcoatRoughness = max( wjaCoatRough, 0.0525 );\ntotalEmissiveRadiance += diffuseColor.rgb * wjaFill * ( 1.0 - dot( normal, normalize( ( viewMatrix * vec4( 0.0, 0.0, 1.0, 0.0 ) ).xyz ) ) );')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += wjaGlow + diffuseColor.rgb * uOwn;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += wjaGlow + diffuseColor.rgb * uOwn * wjaOwn;')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nvec3 wjaTone = max( diffuseColor.rgb, vec3( 1e-4 ) );\nreflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, wjaTone * vec3( 1.0, 0.975, 0.945 ) * dot( reflectedLight.directDiffuse / wjaTone, vec3( 0.25, 0.6, 0.15 ) ), 0.85 * wjaPlain );\nreflectedLight.directDiffuse *= 1.0 + ' + (FACE_LIFT - 1).toFixed(3) + ' * wjaPlain;')
       .replace('#include <opaque_fragment>', 'vec3 wjaUnwarmed = outgoingLight;\n#include <opaque_fragment>')
   }

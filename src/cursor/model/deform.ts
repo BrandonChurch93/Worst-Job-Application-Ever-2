@@ -16,9 +16,11 @@ const ROUND_TOP = 2.12
 const PEEL_RADIUS = 9
 const POINTS: [number, number, number, number][] = [[0, 0, 0.035, 9], [0, 16.2, 0.06, 5], [11.8, 11.6, 0.07, 5]]
 const PEEL_TURN = 1.0
-const REAR = { hinge: 16, turn: 1.35 }
+export const REAR = { hinge: 16, turn: 1.35, hangs: 11, sinks: 0.45 }
 // How much higher the body stands at the lump of a swallow, as a share of its height. `open` is kept small: the raise tilts the face under the lights, and a large one lays a dark band across it. `sealed` is what a body in the ball keeps: where it lies in the glass is measured from its outline as drawn, and the video of the pinball machine was made with it. The bulge of the outline that travels is the widening in `point`.
 const GULP_RAISE = { open: 0.08, sealed: 0.35 }
+// A breath of the film's spent body. Drawn in (below 0), it is narrower by `in` about `at` and lower by `up`. Filled (above 0), its face swells into a dome `dome` units high at the `chest`, rounding up from the rim over `roll` units and dying away over `broad` toward both ends; its rim stands `edge` units higher there and its outline widens by `out` only.
+const HEAVE = { at: 12.5, wide: 4, in: 0.55, out: 0.44, up: 0.6, chest: 10.5, broad: 8, edge: 0.5, dome: 3.6, roll: 2 }
 // The body stands a little out of plumb, as a thing photographed from just off its axis: its face sits up and to the left of its foot, so the dark wall shows on the side away from the lamp.
 export const SLANT = 0.24
 // A melting body: how much of the pose's squash it gives back, how its section rounds, how its stem runs, sways and hooks, how its tip bows, how its wings hang and how its folds stand.
@@ -66,8 +68,10 @@ export class Deform {
   low = 0
   peel = 0
   rear = 0
+  sag: readonly [number, number] | null = null
   gulp = -1
   gulpSize = 1
+  heave = 0
   time = 0
   // The share of the tremble a point takes: a strip still under the shredder's hood takes none of the body's shake and takes it up as it comes out, so it does not jump at its birth.
   shake = 1
@@ -110,9 +114,11 @@ export class Deform {
     this.flat = clamp01(look.flat)
     this.low = clamp01(look.low ?? 0)
     this.peel = clamp01(look.peel)
-    this.rear = clamp01(look.rear ?? 0)
+    this.rear = Math.max(-1, Math.min(1, look.rear ?? 0))
+    this.sag = look.sag ?? null
     this.gulp = look.gulp < 0 ? -1 : clamp01(look.gulp)
     this.gulpSize = clamp01(look.gulpSize ?? 1)
+    this.heave = Math.max(-1, Math.min(1, look.heave ?? 0))
     this.time = look.time
     this.sealed = (look.sealed ?? 0) > 0
     this.hold = 1
@@ -181,6 +187,15 @@ export class Deform {
       x += (v1 - v) * AXIS[1]
       y -= (v1 - v) * AXIS[0]
       z *= 1 + (this.sealed ? GULP_RAISE.sealed : GULP_RAISE.open) * lump
+    }
+    if (this.heave !== 0) {
+      const u = x * AXIS[0] + y * AXIS[1]
+      const v = x * AXIS[1] - y * AXIS[0]
+      const lump = Math.exp(-(((u - HEAVE.at) / HEAVE.wide) * ((u - HEAVE.at) / HEAVE.wide))) * this.heave
+      const side = this.heave < 0 ? HEAVE.in : HEAVE.out
+      x += side * lump * v * AXIS[1]
+      y -= side * lump * v * AXIS[0]
+      if (this.heave < 0) z *= 1 + HEAVE.up * lump
     }
     if (this.puff > 0) {
       const p = this.puff
@@ -281,6 +296,11 @@ export class Deform {
     x *= this.wide
     y *= this.stretch
     z *= Math.min(1.45, Math.max(0.7, this.wide)) * (1 - this.low)
+    if (this.heave > 0) {
+      const u = x0 * AXIS[0] + y0 * AXIS[1]
+      const part = Math.exp(-(((u - HEAVE.chest) / HEAVE.broad) * ((u - HEAVE.chest) / HEAVE.broad)))
+      z += this.heave * part * up * (HEAVE.edge + HEAVE.dome * (1 - Math.exp(-inset / HEAVE.roll)))
+    }
     if (this.bend !== 0) {
       const u = x * AXIS[0] + y * AXIS[1]
       const v = x * AXIS[1] - y * AXIS[0]
@@ -322,6 +342,29 @@ export class Deform {
         x = u1 * AXIS[0] + v * AXIS[1]
         y = u1 * AXIS[1] - v * AXIS[0]
       }
+    }
+    if (this.rear < 0) {
+      const u = x * AXIS[0] + y * AXIS[1]
+      const v = x * AXIS[1] - y * AXIS[0]
+      if (u < REAR.hangs) {
+        const a = Math.min(-REAR.sinks * this.rear, (REAR.hangs - u) / PEEL_RADIUS)
+        const more = REAR.hangs - u - a * PEEL_RADIUS
+        const u1 = REAR.hangs - (PEEL_RADIUS + z) * Math.sin(a) - more * Math.cos(a)
+        z = (PEEL_RADIUS + z) * Math.cos(a) - PEEL_RADIUS - more * Math.sin(a)
+        x = u1 * AXIS[0] + v * AXIS[1]
+        y = u1 * AXIS[1] - v * AXIS[0]
+      }
+    }
+    if (this.sag) {
+      const du = (x - CENTRE[0]) * AXIS[0] + (y - CENTRE[1]) * AXIS[1]
+      const dv = (x - CENTRE[0]) * AXIS[1] - (y - CENTRE[1]) * AXIS[0]
+      const cp = Math.cos(this.sag[0]), sp = Math.sin(this.sag[0]), cr = Math.cos(this.sag[1]), sr = Math.sin(this.sag[1])
+      const u1 = du * cp - z * sp
+      const z1 = z * cp + du * sp
+      const v1 = dv * cr - z1 * sr
+      z = z1 * cr + dv * sr
+      x = CENTRE[0] + u1 * AXIS[0] + v1 * AXIS[1]
+      y = CENTRE[1] + u1 * AXIS[1] - v1 * AXIS[0]
     }
     if (this.tremble > 0) {
       x += (this.shakeX - this.shakeTurn * y) * this.shake
