@@ -1,6 +1,6 @@
 {
-  "cutStep2": false,
-  "opening": "scroll",
+  "cutStep2": true,
+  "opening": "light",
   "openingStand": "past",
   "openings": {
     "hold": {
@@ -26,7 +26,7 @@
     }
   },
   "pinballRest": {
-    "view": "straight",
+    "view": "near",
     "seconds": {
       "near": 13.65,
       "lean": 6.0,
@@ -34,7 +34,7 @@
     }
   },
   "vacuumCut": {
-    "on": false,
+    "on": true,
     "unit": "pinball",
     "first": 217,
     "last": 414
@@ -54,7 +54,7 @@
   },
   "stepRowWay": "left",
   "fightLong": {
-    "on": false,
+    "on": true,
     "way": "hold",
     "unit": "boss",
     "breath": 0,
@@ -126,7 +126,7 @@
   },
   "scrollSamples": 16,
   "verifyRest": {
-    "on": false,
+    "on": true,
     "unit": "boss",
     "at": 7584,
     "frames": 316
@@ -163,7 +163,7 @@
     ]
   },
   "powerUp": {
-    "on": false,
+    "on": true,
     "unit": "boss",
     "from": 8747,
     "until": 8868,
