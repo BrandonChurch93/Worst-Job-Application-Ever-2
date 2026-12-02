@@ -1,4 +1,5 @@
 // A ball of the pinball table meets a thing that has no sound event of its own: touch:<kind>:<thing>:<ball>:<speed>, sent by the film's page only.
+// A seen knock is its own sort, seen:<kind>:<thing>:<ball>:<speed>:<step of the throw>: the page throws a ball again with nothing touched and the eye reads a knock.
 // Each sound is cut from kept sounds as the mix is made: nothing is filed in audio/kept and nothing is generated. No pitch offset: level and take vary.
 import * as film from '../config'
 import { highPass, lowPass, type Sound } from './dsp'
@@ -6,10 +7,15 @@ import { highPass, lowPass, type Sound } from './dsp'
 // The film's own switch (PINBALL_HITS in src/config.ts): off, the page sends no touch and the mix lays none.
 export const touchOn = (film as { PINBALL_HITS?: boolean }).PINBALL_HITS === true
 
+// The switch for the seen knocks (PINBALL_SEEN in src/config.ts): off, the mix lays none of them. They need PINBALL_HITS too.
+export const seenOn = (film as { PINBALL_SEEN?: boolean }).PINBALL_SEEN === true
+
 export interface TouchPart { from: string; ms: number; outMs: number; low?: number; high?: number; db?: number }
 
 export const TOUCH = {
   prefix: 'touch:',
+  seenPrefix: 'seen:',
+  seenLeadFrames: 6,
   peak: 0.316,
   fullSpeed: 40,
   fullSpeedBalls: 60,
@@ -46,16 +52,17 @@ export const standingHits: string[] = ['pin-bumper', 'sling', 'flipper', 'flippe
 
 export const touchId = (kind: string, take: number): string => `touch-${kind}.${take + 1}`
 
-export interface Touch { kind: string; thing: string; ball: number; speed: number }
+export interface Touch { kind: string; thing: string; ball: number; speed: number; seen?: boolean }
 
 export function touchOf(name: string): Touch | null {
-  if (!name.startsWith(TOUCH.prefix)) return null
-  const [k, thing, ball, speed] = name.slice(TOUCH.prefix.length).split(':')
+  const seen = name.startsWith(TOUCH.seenPrefix)
+  if (!seen && !name.startsWith(TOUCH.prefix)) return null
+  const [k, thing, ball, speed] = name.slice((seen ? TOUCH.seenPrefix : TOUCH.prefix).length).split(':')
   const v = Number(speed)
   const b = Number(ball)
   if (!k || !thing || !Number.isFinite(v) || !Number.isFinite(b)) return null
   const kind = k === 'ball' ? (b === 0 ? 'clear' : 'steel') : kindOfThing[k]
-  return kind ? { kind, thing, ball: b, speed: v } : null
+  return kind ? { kind, thing, ball: b, speed: v, ...(seen ? { seen } : {}) } : null
 }
 
 export function touchLevelDb(t: Touch): number {
@@ -103,14 +110,15 @@ export function touchSounds(sounds: Map<string, Sound>, sr: number): Map<string,
   return out
 }
 
-export interface TouchLaid { event: string; frame: number; x: number; kind: string; id: string; gainDb: number; lowered: string[] }
+export interface TouchLaid { event: string; frame: number; x: number; kind: string; id: string; gainDb: number; lowered: string[]; seen: boolean }
 export interface TouchSilent { event: string; frame: number; kind: string; why: string }
 
 // Which touches sound, with which take and at which level. Nothing is dropped: past the ceiling a touch plays lower.
+// A seen knock reaches the stage seenLeadFrames after its throw, once the page knows no true hit follows: it sounds on the throw.
 export function touchPlan(events: { name: string; frame: number; x: number }[], standingFrames: number[], has: (id: string) => boolean): { laid: TouchLaid[]; silent: TouchSilent[] } {
   const all = events.flatMap((e, i) => {
     const t = touchOf(e.name)
-    return t ? [{ ...e, ...t, i }] : []
+    return t ? [{ ...e, ...t, frame: e.frame - (t.seen ? TOUCH.seenLeadFrames : 0), i }] : []
   })
   const silent: TouchSilent[] = []
   const stands = [...all].sort((a, b) => b.speed - a.speed || a.i - b.i)
@@ -140,7 +148,7 @@ export function touchPlan(events: { name: string; frame: number; x: number }[], 
       gainDb += TOUCH.besideDb
       lowered.push('beside a standing hit')
     }
-    laid.push({ event: e.name, frame: e.frame, x: e.x, kind: e.kind, id: takes[n % takes.length]!, gainDb, lowered })
+    laid.push({ event: e.name, frame: e.frame, x: e.x, kind: e.kind, id: takes[n % takes.length]!, gainDb, lowered, seen: e.seen === true })
   }
   return { laid, silent: silent.sort((a, b) => a.frame - b.frame) }
 }

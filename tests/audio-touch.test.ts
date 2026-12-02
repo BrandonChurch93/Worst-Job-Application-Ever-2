@@ -76,4 +76,31 @@ describe('the touches of the pinball balls', () => {
     const beside = touchPlan([{ name: 'touch:post:p:0:40', frame: 203, x: 900 }, { name: 'touch:post:p:0:40', frame: 204, x: 900 }], [200], all)
     expect(beside.laid.map((l) => l.gainDb)).toEqual([TOUCH.besideDb, 0])
   })
+
+  it('reads a seen knock as its own sort, with the kind and speed of a true hit', () => {
+    expect(touchOf('seen:wall:street.top:0:37.16:5993')).toEqual({ kind: 'wall', thing: 'street.top', ball: 0, speed: 37.16, seen: true })
+    expect(touchOf('seen:ball:steel.4:1:29.11:8106')?.kind).toBe('steel')
+    expect(touchOf('seen:glass:x:0:9:1')).toBeNull()
+    expect(touchOf('touch:wall:street.top:0:37.16')?.seen).toBeUndefined()
+  })
+
+  it('lays a seen knock on its throw, before the event reaches the stage, with a take of its kind and no pitch offset', () => {
+    const plan = touchPlan([
+      { name: 'touch:wall:a:1:30', frame: 100, x: 900 },
+      { name: 'seen:wall:a:2:30:400', frame: 160, x: 700 }
+    ], [], all)
+    expect(plan.silent).toEqual([])
+    expect(plan.laid.map((t) => [t.frame, t.seen, t.kind])).toEqual([[100, false, 'wall'], [160 - TOUCH.seenLeadFrames, true, 'wall']])
+    expect(plan.laid[1]!.id.startsWith('touch-wall.')).toBe(true)
+    expect(plan.laid[1]!.gainDb).toBeCloseTo(plan.laid[0]!.gainDb, 6)
+    expect(plan.laid[1]!.x).toBe(700)
+  })
+
+  it('counts a seen knock under the ceiling by the frame of its throw', () => {
+    const four = [1, 2, 3, 4].map((b) => ({ name: `touch:wall:a:${b}:40`, frame: 100, x: 900 }))
+    const near = touchPlan([...four, { name: 'seen:post:p:5:20:1', frame: 100 + TOUCH.seenLeadFrames, x: 900 }], [], all)
+    expect(near.laid[4]!.lowered).toEqual(['crowd'])
+    const far = touchPlan([...four, { name: 'seen:post:p:5:20:1', frame: 100 + TOUCH.seenLeadFrames + TOUCH.windowFrames, x: 900 }], [], all)
+    expect(far.laid[4]!.lowered).toEqual([])
+  })
 })
