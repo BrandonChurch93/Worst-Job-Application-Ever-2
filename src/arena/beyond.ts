@@ -32,8 +32,8 @@ export const BEYOND = {
   field: { dark: [0.022, 0.017, 0.016], vein: [1.25, 0.34, 0.04], size: 0.045, glow: [0.5, 0.1], from: 1100, to: 2600, crust: 0.3, haze: [0.05, 0.06, 0.09], hazed: 0.85, top: [0.77, 0.85], side: [0.17, 0.24], sky: [0.5, 0.1], line: [0.3, 2300, 170] },
   // far: the horizon, the third depth behind the plates and the plain. line: a low line of glow along it: how thin (square of the sine of its half height) and how strong. erupt: dim far eruptions on the film's beats: how many stand round the horizon at once, their half width (radians), how high they reach (sine), their strength, the frames they take to rise and to die, and the cues.
   far: { line: [0.0007, 0.55], erupt: { count: 6, wide: 0.045, high: 0.07, glow: 0.5, rise: 8, lasts: 110, at: ['SLAM', 'STAGE2', 'BEAMS3', 'FALL'] } },
-  // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, how much smaller the farthest are, how far each is turned at the most (radians), the colour of the ceramic, the light of the lava on their sides and undersides (lit), the share of it in round one (cold) and the frames after STAGE2 over which the rest comes (fire), the dusk's light on their top faces (sky) and the least light any face has, so none is pure black (least), the band at the foot of the picture, as shares of its height, in which the plates thin out and are gone, so none stands as a dark bar across the foot (foot), the bed below. above: a row of the film's shot table whose lens stands at its first frame this high over what it looks at or higher (degrees) is drawn without the plates, so no view from above shows their flat tops past the rim; it is decided for the whole row, so the plates come and go on a cut only.
-  skirt: { plates: 210, from: 58, out: 820, sunk: 250, heaved: 0.2, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, small: 0.45, turn: 1.3, colour: [0.74, 0.72, 0.68], lit: [0.13, 0.042, 0.012], cold: 0.25, fire: 60, sky: [0.03, 0.038, 0.055], least: [0.012, 0.014, 0.019], foot: [0.1, 0.22], bed: -270, bedOut: 2600, above: 29 },
+  // skirt: the broken ground past the apron: how many plates, how far out they lie, how deep the farthest has sunk, the share heaved up on edge and how high, their sizes and thickness, how much smaller the farthest are, how far each is turned at the most (radians), the colour of the ceramic, the light of the lava on their sides and undersides (lit), the share of it in round one (cold) and the frames after STAGE2 over which the rest comes (fire), the dusk's light on their top faces (sky) and the least light any face has, so none is pure black (least), the band at the foot of the picture, as shares of its height, in which the plates thin out and are gone, so none stands as a dark bar across the foot (foot), the bed below, and under: where the far ground is drawn under the page too (`bedWhole`), the veins glow less there than in the open, as [the share of the glow kept, over how many px inward from the gap's edge it falls to that], so the ground under the page's edge does not stand louder than the strip beyond it. above: a row of the film's shot table whose lens stands at its first frame this high over what it looks at or higher (degrees) is drawn without the plates, so no view from above shows their flat tops past the rim; it is decided for the whole row, so the plates come and go on a cut only.
+  skirt: { plates: 210, from: 58, out: 820, sunk: 250, heaved: 0.2, up: 105, wide: [90, 270], deep: [70, 210], thick: 26, small: 0.45, turn: 1.3, colour: [0.74, 0.72, 0.68], lit: [0.13, 0.042, 0.012], cold: 0.25, fire: 60, sky: [0.03, 0.038, 0.055], least: [0.012, 0.014, 0.019], foot: [0.1, 0.22], bed: -270, bedOut: 2600, above: 29, under: [0.35, 60] },
   // veil: the storm's shade, which multiplies what is under it: how dark at the most, how far in from the edge it reaches open and closed, how much less it reaches in from the top, where the health bar is, what it leaves of each colour; its place in the order of drawing, under the lava and every glow, which it must not darken; how dark the cloud shadows that drift over the middle are; face: in the film the Submit button keeps its own colour under the storm, so over its orange cap, read from the boss's own place of it in the picture, this share of the veil (its shade, its flash and its lights alike) is drawn; it comes back to the whole over this many px outward from the cap's edge, the cap is taken with this share of the depth of its side walls, and whatever stands this many px or more in front of the cap's top keeps the whole veil, by the depth of the picture, so nothing in front of the cap goes bright in a shaded scene; back: after GONE, while the storm breaks, the veil's shade comes back over the cap as [this share of it, from this share of the day being back, in full by this share], eased; before that the cap keeps all of its own colour, and by the time the day is whole the veil itself is gone; the cap's own light outruns what is left of the storm in those frames; the shaft of light on the Submit button, which lies where the plan has the boss fall: how wide, how soft its edge, how much of the day it gives back, its colour.
   veil: { dark: 0.78, reach: [1.6, 0.72], top: 0.62, colour: [0.07, 0.1, 0.19], high: 300, order: 5, drift: 0.85, bar: [0.5, 0.68], face: [0, 2, 1, 12], back: [0.55, 0.4, 0.75], shaft: { wide: 250, soft: 190, lift: 0.8, colour: [1.5, 1.1, 0.75] } },
   // flash: the lightning. Its three strokes as [after the hit, how long it dies, how strong]; its light on the floor; the shadows it throws: how long, how dark, how wide at the least; how near the hit nothing throws one; how far its light reaches over the page, in half pages; how strong the one stroke of a small hit is; deck: how much of a hit's stroke glows inside the cloud deck. The hits light the deck only: the room, the floor and the shadows answer the strikes of `bolt`.
@@ -259,11 +259,11 @@ function skyStuff(tex: THREE.Texture): THREE.ShaderMaterial {
   })
 }
 
-function bedStuff(tex: THREE.Texture): THREE.ShaderMaterial {
-  const f = BEYOND.field
+function bedStuff(tex: THREE.Texture, ring: THREE.ShaderMaterial | null = null, gap: readonly [number, number] = [0, 0]): THREE.ShaderMaterial {
+  const f = BEYOND.field, u = BEYOND.skirt.under
   return new THREE.ShaderMaterial({
     toneMapped: false, fog: false,
-    uniforms: {
+    uniforms: ring ? ring.uniforms : {
       uTex: { value: tex }, uTime: { value: 0 }, uK: { value: 1 }, uField: { value: v3(f.dark) }, uVein: { value: v3(f.vein) }, uHaze: { value: v3(f.haze) }, uHigh: { value: new THREE.Vector2(1, 1) }, uSide: { value: new THREE.Vector2(f.side[0], f.side[1]) },
       uGlow: { value: new THREE.Vector4(f.glow[0], f.glow[1], f.from, f.to) }, uLine: { value: v3(f.line) }, uFar: { value: new THREE.Vector4(f.crust, f.hazed, f.top[0], f.top[1]) }
     },
@@ -279,7 +279,8 @@ function bedStuff(tex: THREE.Texture): THREE.ShaderMaterial {
         float warm = smoothstep(0.42, 0.62, texture2D(uTex, vAt / 5200.0 + 0.13).r * 0.7 + texture2D(uTex, vAt / 1900.0 + 0.61).g * 0.3);
         float sx = gl_FragCoord.x / uHigh.x;
         float band = smoothstep(uFar.z, uFar.w, gl_FragCoord.y / uHigh.y) * smoothstep(uSide.x, uSide.y, min(sx, 1.0 - sx));
-        float glow = (vein * 0.75 + pool) * mix(uGlow.x, uGlow.y, far) * mix(uFar.x, 1.0, warm) * (1.0 - band);
+        float glow = (vein * 0.75 + pool) * mix(uGlow.x, uGlow.y, far) * mix(uFar.x, 1.0, warm) * (1.0 - band);${ring ? `
+        glow *= mix(1.0, ${u[0].toFixed(3)}, smoothstep(0.0, ${u[1].toFixed(1)}, min(${gap[0].toFixed(1)} - abs(vAt.x), ${gap[1].toFixed(1)} - abs(vAt.y))));` : ''}
         vec3 col = uField * (0.55 + 0.9 * a) + uVein * glow;
         float off = (length(vAt) - uLine.y) / uLine.z;
         float line = uLine.x * exp(-off * off) * (0.3 + 0.7 * warm) * (0.6 + 0.4 * b) * (1.0 - band);
@@ -443,6 +444,12 @@ function thingAt(to: string | readonly [number, number], view: BossView): { x: n
   }
   const st = standing(view).find((s) => s.id === to)
   return st ? { x: (st.box.x0 + st.box.x1) / 2, y: (st.box.y0 + st.box.y1) / 2, z: ARENA.pillar.high, half: ARENA.pillar.side / 2 } : null
+}
+
+// Whether the far ground is drawn under the page too at a film frame: in the film's first row the lens looks down on the page before the arena stands, and the gap round the page's edge showed the sky as a flat band; it is decided for the whole row, so it comes and goes on a cut only.
+export function bedWhole(frame: number | null): boolean {
+  const row = frame === null ? null : sceneRow(Math.floor(frame))
+  return row !== null && row === sceneRow(CUE.ARRIVAL + 1)
 }
 
 // Whether the plates of the far ground are left out at a film frame: see `skirt.above`.
@@ -869,6 +876,11 @@ export function makeBeyond(seed: number): Beyond {
   const bed = new THREE.Mesh(new THREE.ShapeGeometry(ring), bedMat)
   bed.position.z = s.bed
   bed.frustumCulled = false
+  const plugMat = bedStuff(tex, bedMat, [inner, innerY])
+  const plug = new THREE.Mesh(new THREE.PlaneGeometry(inner * 2, innerY * 2), plugMat)
+  plug.position.z = s.bed
+  plug.frustumCulled = false
+  plug.visible = false
 
   const veilMat = veilStuff(tex)
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(PAGE.w * 1.3, PAGE.h * 1.3), veilMat)
@@ -1069,7 +1081,7 @@ export function makeBeyond(seed: number): Beyond {
   embers.onBeforeRender = sized(emberMat)
   ash.onBeforeRender = sized(ashMat)
 
-  object.add(sky, bed, plates, shadows, ash, embers, veil, veilOver, cone, lit, splash, bolt, answer, flare, boltMark, boltDeep)
+  object.add(sky, bed, plug, plates, shadows, ash, embers, veil, veilOver, cone, lit, splash, bolt, answer, flare, boltMark, boltDeep)
 
   const pose = (view: BossView, low: number): void => {
     const t = view.time
@@ -1229,6 +1241,7 @@ export function makeBeyond(seed: number): Beyond {
     plateLit.uLitK.value = room.beam * dusk * (BEYOND.skirt.cold + (1 - BEYOND.skirt.cold) * fire)
     plateLit.uHazeK.value = dusk
     plates.visible = !platesOut(frame)
+    plug.visible = bedWhole(frame)
     const rimK = roomRimNow(), lash = beside ? flash.k : 0
     rim.visible = rimK > 0 || lash > 0
     if (rim.visible && lash > 0) {
@@ -1308,8 +1321,8 @@ export function makeBeyond(seed: number): Beyond {
     object,
     pose,
     dispose(): void {
-      for (const m of [skyMat, bedMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
-      for (const g of [sky.geometry, bed.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
+      for (const m of [skyMat, bedMat, plugMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
+      for (const g of [sky.geometry, bed.geometry, plug.geometry, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
       tex.dispose()
     }
   }
