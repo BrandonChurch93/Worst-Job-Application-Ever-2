@@ -54,7 +54,7 @@ const hole = await load('/src/ui/hole.ts')
 const settled = readJson(at('content', 'narration.json'))
 const drafts = fs.existsSync(at('content', 'narration-drafts.json')) ? readJson(at('content', 'narration-drafts.json')).film ?? {} : {}
 const script = { ...settled, film: { ...settled.film, ...Object.fromEntries(Object.entries(drafts).filter(([beat, ls]) => ls.length && !(settled.film[beat]?.length))) } }
-const lines = copy.timedLines(c, script).map((l) => ({ id: cues.filmLineId(l.beat, l.index), frame: Math.round(l.start * fps) })).filter((l) => l.frame < until * fps)
+const lines = copy.timedLines((await load('/src/config.ts')).config, script).map((l) => ({ id: cues.filmLineId(l.beat, l.index), frame: Math.round(l.start * fps) })).filter((l) => l.frame < until * fps)
 // Each phrase lies where the live site's panel lies on the page it is said over: `CAPTION.lowOn` for the boss page and the decision page, `CAPTION.low` elsewhere.
 // A line that filmLinePage names a place of its own for lies at that place of `CAPTION.lowOn`: above the keyboard of step 1, and low on the boss page under the arrow's way down.
 // A line set off by the turn of the page (line 9) is given the place of the page turned to for the whole of it, the half second of the turn too.
