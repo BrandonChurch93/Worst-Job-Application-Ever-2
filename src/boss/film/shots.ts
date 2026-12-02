@@ -6,7 +6,7 @@ import { arrowAt, fightAt, bossIn, fightBlows, fightIn } from './path'
 type V3 = [number, number, number]
 export type Subject = 'arrow' | 'boss' | 'mid' | 'arena'
 // `drop` sets the picture down by that share of its height (UNDER_BAR when it is not given). `az` is where the eye stands from the subject in degrees (-90 south, the bottom of the page); with `rel` it is counted from the line of the two fighters, so that 0 is behind the subject and 180 is before it. `ease`: the row moves as the given stretch of one smooth move that starts and ends at rest, 0 its start and 1 its end, so that two rows in a line make one move. `tall` is the height seen at the subject, plus `span` times the distance between the two.
-export interface Lens { on: Subject; lift?: number; az: number; rel?: boolean; free?: boolean; el: number; tall: number; span?: number; fov: number; drop?: number; open?: number; roll?: number; at?: readonly [number, number]; out?: readonly string[]; ease?: readonly [number, number] }
+export interface Lens { on: Subject; lift?: number; az: number; rel?: boolean; free?: boolean; el: number; tall: number; span?: number; fov: number; drop?: number; open?: number; roll?: number; at?: readonly [number, number]; soft?: number; out?: readonly string[]; ease?: readonly [number, number] }
 // A row with no lens is the page seen straight down. `todo` names what the row waits for.
 export interface Row { name: string; from: number; until: number; a: Lens | null; b?: Lens; todo?: string }
 
@@ -97,8 +97,8 @@ const closer = (l: Lens, by: number, more: Partial<Lens> = {}): [Lens, Lens] => 
 const WHOLE: Lens = lens('mid', -90, 20, 420, 46, { span: 0.6 })
 export const FIGHT_LENS: Readonly<Record<string, readonly [Lens] | readonly [Lens, Lens]>> = {
   A1: [lens('arrow', -105, 24, 300, 50)],
-  A2: [lens('arrow', -125, 12, 480, 46)],
-  A3: [lens('mid', -135, 10, 235, 46, { span: 0.5, lift: 55 })],
+  A2: [lens('arrow', -145, 8, 260, 46, { at: [780, 545], lift: 40, soft: 0.85 })],
+  A3: [lens('mid', -135, 10, 235, 46, { span: 0.5, lift: 55, soft: 0.35 })],
   A9: [lens('mid', -143, 12, 310, 46, { at: [720, 590], lift: 185 })],
   A4: [lens('arrow', -105, 6, 380, 46)],
   A5: [lens('mid', -115, 30, 340, 40)],
@@ -204,13 +204,14 @@ export const south = (az: number): number => {
 }
 
 export function rigOf(l: Lens, arrow: V3, boss: V3): Rig {
-  const p: V3 = l.at ? [l.at[0] - 960, 540 - l.at[1], 0] : l.on === 'arrow' ? arrow : l.on === 'boss' ? boss : l.on === 'mid' ? [(arrow[0] + boss[0]) / 2, (arrow[1] + boss[1]) / 2, 0] : [0, -30, 0]
+  const k = l.at ? l.soft ?? 0 : 0
+  const p: V3 = l.at ? [l.at[0] - 960 + (arrow[0] - l.at[0] + 960) * k, 540 - l.at[1] + (arrow[1] - 540 + l.at[1]) * k, 0] : l.on === 'arrow' ? arrow : l.on === 'boss' ? boss : l.on === 'mid' ? [(arrow[0] + boss[0]) / 2, (arrow[1] + boss[1]) / 2, 0] : [0, -30, 0]
   const gap = Math.hypot(arrow[0] - boss[0], arrow[1] - boss[1])
   const line = l.on === 'boss' ? bearing(arrow, boss) : bearing(boss, arrow)
-  const high = l.at ? 0 : l.on === 'arrow' ? arrow[2] : l.on === 'mid' ? arrow[2] / 2 : 0
+  const high = l.at ? arrow[2] * k : l.on === 'arrow' ? arrow[2] : l.on === 'mid' ? arrow[2] / 2 : 0
   const at: V3 = [p[0], p[1], high + (l.lift ?? 0)]
   const az = l.rel ? line + l.az : l.az
-  return { at, az: l.free ? az : south(az), el: l.el, tall: l.tall + (l.span ?? 0) * gap, fov: l.fov, sharp: at, ...(l.open === undefined ? {} : { open: l.open }) }
+  return { at, az: l.free ? az : south(az), el: l.el, tall: l.tall + (l.span ?? 0) * gap, fov: l.fov, sharp: k ? arrow : at, ...(l.open === undefined ? {} : { open: l.open }) }
 }
 
 // The horizon leant by `roll` degrees: the lens turned about its own line of sight.
@@ -288,7 +289,7 @@ export function sceneFades(frame: number, at: number, pointer: V3, boss: V3): Re
 
 // For the sky: the film's lens at a whole frame, in the room's units (x = page x - 960, y = 540 - page y, z up; `fov` is the picture's height in degrees). The arrow is where the path has it; the boss is at its home unless its place is given.
 export interface FilmLens { row: string; eye: V3; target: V3; up: V3; fov: number }
-const HOME: V3 = [0, -110, 0]
+export const HOME: V3 = [0, -110, 0]
 export function filmLens(frame: number, boss: V3 = HOME): FilmLens | null {
   const f = Math.floor(frame)
   const r = sceneRow(f)
