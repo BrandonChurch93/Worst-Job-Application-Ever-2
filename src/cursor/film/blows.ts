@@ -3,13 +3,13 @@ export type BlowKind = 'punch' | 'kick' | 'blast'
 export interface Blow { frame: number; x: number; y: number; z: number; from: [number, number]; kind: BlowKind; force: number; down?: number }
 
 export const BLOWS: readonly Blow[] = [
-  { frame: 9039, x: 804, y: 608, z: 96, from: [1, 0], kind: 'punch', force: 0.6 },
+  { frame: 9039, x: 791, y: 608, z: 94, from: [1, 0], kind: 'punch', force: 0.6 },
   { frame: 9097, x: 794, y: 706, z: 163, from: [1, 0], kind: 'kick', force: 0.7 },
-  { frame: 9125, x: 797, y: 586, z: 130, from: [1, 0], kind: 'punch', force: 0.35 },
-  { frame: 9132, x: 811, y: 578, z: 137, from: [1, 0], kind: 'punch', force: 0.35 },
-  { frame: 9139, x: 827, y: 570, z: 130, from: [1, 0], kind: 'punch', force: 0.35 },
-  { frame: 9147, x: 841, y: 562, z: 137, from: [1, 0], kind: 'punch', force: 0.35 },
-  { frame: 9154, x: 856, y: 553, z: 137, from: [1, 0], kind: 'kick', force: 0.8 },
+  { frame: 9125, x: 782, y: 572, z: 40, from: [1, 0], kind: 'punch', force: 0.35 },
+  { frame: 9132, x: 794, y: 608, z: 34, from: [1, 0], kind: 'punch', force: 0.35 },
+  { frame: 9139, x: 796, y: 611, z: 37, from: [1, 0], kind: 'punch', force: 0.35 },
+  { frame: 9147, x: 810, y: 589, z: 97, from: [1, 0], kind: 'punch', force: 0.35 },
+  { frame: 9154, x: 816, y: 589, z: 80, from: [1, 0], kind: 'kick', force: 0.8 },
   { frame: 9325, x: 805, y: 522, z: 112, from: [1, 0], kind: 'punch', force: 0.7 },
   { frame: 9354, x: 820, y: 515, z: 68, from: [1, 0], kind: 'punch', force: 0.3 },
   { frame: 9382, x: 890, y: 495, z: 150, from: [1, 0], kind: 'punch', force: 0.5 },
