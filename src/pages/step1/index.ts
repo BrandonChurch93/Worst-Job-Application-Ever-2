@@ -22,6 +22,8 @@ const BODY = { x: 14, y: 26 }
 const DROP = CAP_TOP + 8
 const SWING = 0.12
 const SHAKE = { seconds: 0.25, px: 5.5, reach: 460, hop: 15 }
+// The stem a blown cap leaves in its well: a square post `side` px across (`bit`: the mark by which the slabs' maker knows it, its `POST_BIT`)
+const POST = { side: 13, bit: -2 }
 const RATTLE = { seconds: 0.22, px: 2.4 }
 const NEAR = 130
 const SINGE = 0.2
@@ -1364,7 +1366,8 @@ export function makePage(): PageLogic {
           const q = popAt(k)
           const bed = DECK_TOP + off
           out.push({ id: `slab-crack-pop${k.key}-well`, part: 'slabs', kind: 'box', x: seat.x + 7, y: seat.y + 7, w: seat.w - 14, h: seat.h - 14, z0: bed + 0.5, z1: bed + 0.5, tone: 'dark', v: [1] })
-          for (const [w, h] of [[20, 7], [7, 20]] as const) out.push({ id: `slab-bit-pop${k.key}-stem-${w}`, part: 'slabs', kind: 'box', x: seat.cx - w / 2, y: seat.cy - h / 2, w, h, z0: bed + 0.8, z1: bed + 5.8, tone: 'raised' })
+          // (the stem is one square charred post, nearly of the well's own dark: two crossed pale bars read as a first-aid cross or a game mark; Builder and critic, December 2, 8:47 and 8:53 AM MT)
+          out.push({ id: `slab-bit-pop${k.key}-stem`, part: 'slabs', kind: 'box', x: seat.cx - POST.side / 2, y: seat.cy - POST.side / 2, w: POST.side, h: POST.side, z0: bed + 0.8, z1: bed + 5.8, tone: 'dark', v: [0, 0, POST.bit, 0] })
           out.push({ id: `slab-bit-pop${k.key}-0`, part: 'slabs', kind: 'box', x: q.x - seat.w / 2, y: q.y - seat.h / 2, w: seat.w, h: seat.h, z0: q.z, z1: q.z + CAP_TOP - DECK_TOP, r: 6, tone: 'raised', v: [q.a, q.b, -1, q.c] })
           const name = `key-${seat.name}-legend`
           const legend = legendShapes.get(name)
