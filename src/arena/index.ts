@@ -122,7 +122,10 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
   const pose = (view: BossView, _dt?: number, light?: Light): void => {
     const t = view.time
     root.visible = t >= 0
-    if (!root.visible) return
+    if (!root.visible) {
+      if (beyond) beyond.object.visible = false
+      return
+    }
     ground.pose(t)
     for (const p of pillars.list) {
       const up = rise(t, p.order)

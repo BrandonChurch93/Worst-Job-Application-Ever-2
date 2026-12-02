@@ -366,6 +366,11 @@ describe('the film sky and far ground', () => {
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
   })
 
+  it('is hidden by the ground on every frame the arena has not yet come, so a frame before ARRIVAL drawn after a later one keeps none of it', () => {
+    const ground = fs.readFileSync('src/arena/index.ts', 'utf8')
+    expect(ground).toMatch(/root\.visible = t >= 0\s*if \(!root\.visible\) \{\s*if \(beyond\) beyond\.object\.visible = false\s*return\s*\}/)
+  })
+
   it('draws the far ground under the page too in the film\'s first row only, from the frame after ARRIVAL to that row\'s cut, and never on the site', () => {
     const first = ROWS.find((r) => r.from === CUE.ARRIVAL + 1)!
     expect(first.until).toBeGreaterThan(first.from)
