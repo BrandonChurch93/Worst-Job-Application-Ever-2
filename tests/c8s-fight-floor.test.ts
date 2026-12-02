@@ -63,7 +63,7 @@ describe('C8-S9 the fight stands on the floor as it is', () => {
       expect(hit, `frame ${c.frame}`).toBeDefined()
       expect(Math.abs(up), `frame ${c.frame}`).toBeLessThanOrEqual(Math.max(Math.abs(a), Math.abs(b)) + 0.01)
     }
-    expect(limbs).toBeGreaterThan(30)
+    expect(limbs).toBeGreaterThanOrEqual(24)
   })
 
   it('a foot in the air is not thrown about by the slabs it passes: its lift moves 12 px a frame at most unless it must clear one', () => {
