@@ -140,7 +140,7 @@ export const CUES: readonly Cue[] = [
   { at: '68.4', d: 3058, shot: 'G7', boss: [790, 505], arrow: [214, 462] },
   { at: '69.1', d: 3086, shot: 'G7', boss: [790, 505], arrow: [214, 462], blast: true, blow: 'two_hand_blast', answer: 'OVER' },
   { at: '69.2+', d: 3129, shot: 'G8', boss: [790, 505], arrow: [214, 462], hit: true },
-  { at: '69.3', d: 3143, shot: 'G8', boss: [806, 520], arrow: [214, 462], hit: true, bossAir: true },
+  { at: '69.3', d: 3143, shot: 'G8', boss: [829, 544], arrow: [214, 462], hit: true, bossAir: true },
   { at: '69.4', d: 3172, shot: 'G8', boss: [829, 544], arrow: [214, 462], bossDown: true },
   { at: '70.1', d: 3200, shot: 'H1', boss: [829, 544], arrow: [214, 462], bossDown: true },
   { at: '70.3', d: 3258, shot: 'H1', boss: [829, 544], arrow: [214, 462], bossDown: true },
