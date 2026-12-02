@@ -4,6 +4,7 @@ import type { Emit } from '../stage/types'
 import { FEEL, FEEL_EASE, FEEL_KEYS, freshFeel, reactionPose, type Feel } from './act/feel'
 import { directed, filmed, type Marks, type Pain } from './act/pain'
 import { filmFrameNow } from '../boss/film/cues'
+import { spentPose, spentWay, type Spent } from './film/spent'
 import { OUTLINE, STRIP_AXIS, UNIT } from './contract'
 
 export const ACTING = ['plain', 'confident', 'nervous', 'shocked', 'angry', 'scared', 'proud', 'exhausted'] as const
@@ -151,12 +152,16 @@ export interface CursorPose {
   over?: boolean
   // In the film's fight alone: what the hits have left on it, and the gold it carries.
   pain?: Pain
+  // In the film alone, on the pinball's result screen: how it lies, pants and gets up.
+  spent?: Spent
 }
 
 export interface Place { x: number; y: number; z: number }
 
 interface State {
   film?: Marks
+  spent?: [number, number, number?, number?]
+  trudge?: number
   x: number
   y: number
   z: number
@@ -436,6 +441,17 @@ export class CursorBody {
   direct(time: number): void {
     const s = this.s
     s.film = directed(time)
+  }
+
+  // The film's result screen of the pinball alone, told each step: the seconds since the ball let it out and the seconds until it presses. `out`: seconds before the press at which the view begins to go back. `card`: seconds after that at which the page's card begins to show, its own where not given.
+  spent(since: number, until: number, out?: number, card?: number): void {
+    this.s.spent = [since, until, out, card]
+  }
+
+  // The film's way from the port to the button, told each step: the share of its time gone. Gives back the share of the way done by then.
+  trudge(k: number): number {
+    this.s.trudge = k
+    return spentWay(k)
   }
 
   // Laid flat on the ground for `seconds`: the outline is drawn `scale` times its size in both directions and lies on the ground with no height under it. Then it springs back, once past its size.
@@ -804,7 +820,8 @@ export class CursorBody {
       strips: s.strips ? s.strips.map(emerged) : null,
       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
     }
-    return s.film && filmFrameNow() !== null ? filmed(p, s.film, [s.vx, s.vy]) : p
+    const q = s.film && filmFrameNow() !== null ? filmed(p, s.film, [s.vx, s.vy]) : p
+    return s.spent && filmFrameNow() !== null ? spentPose(q, s.spent[0], s.spent[1], s.spent[2], s.trudge, s.spent[3]) : q
   }
 
   save(): unknown {
