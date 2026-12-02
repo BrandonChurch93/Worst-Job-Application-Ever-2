@@ -6,11 +6,11 @@ import type { LayoutNode } from '../../../copy'
 import { smooth } from '../../../stage/camera'
 import type { DrawList, Hint, Mode, Shape, StepIo } from '../../../stage/types'
 import { M, machineShapes } from '../real/machineShape'
-import { SHREDS } from '../real/shredsShape'
+import { SHREDS, TWIN } from '../real/shredsShape'
 import { SNAP_FROM, slotShapes } from '../real/shredderShape'
 import { browseBox, landing, PAPER, PAPER_LINES, PAPER_REST, PAPER_TITLE, PLATE, resumeNodes, RING, STAGE, TILE, uploadGlyph, WIN, ZONE } from './layout'
 import { filmFrameNow } from '../../../boss/film/cues'
-import { FLOW, FRINGE, mouthFor, REAL, RESUME, RESUME_TIMES as TIMES, shredFor, TUG, tugCurve, tugReach, WIND } from './script'
+import { CINE, FLOW, FRINGE, mouthFor, REAL, RESUME, RESUME_TIMES as TIMES, shredFor, TUG, tugCurve, tugHauls, tugReach, WIND } from './script'
 
 export { resumeNodes, STAGE } from './layout'
 export { filmCamera, planResume, type Writer } from './script'
@@ -48,11 +48,19 @@ const FEED = {
 }
 // The film's loss, in seconds from the moment the sheet is gone: the sheet's end whips in and takes the hands to the nip until `let`, where they let go, the arrow yanked `yank` of the way there; it flees up and to the west to `far` (from the nip) until `fled` and is held there by the pull until `held`, shaking `shake` px on alternate frames. Then the machine has it in jerks, each `jerk` seconds long: the first takes it `slid[0]` of the way to the mouth, it claws `claw[0]` of the way back until `again`, the second takes it to `slid[1]`, its tail over the throat, where it claws `claw[1]` back. There it slips twice, at the seconds `slips`: `slip` of the way toward the nip within `slipFor` seconds, and catches itself `grip` of the way back. From `caught` it is dragged the rest of the way, its tail on the nip at the end. All the while its tail is to the mouth and its body lies on the line away from it, drawn out to `long` times its length and by `give` more on each jerk, from which it springs back; it writhes `writhe` radians at `hz`, about its tail once the pull has it, and `wild` times more over the throat. It is put where this says on every frame, not walked there at its gait, so that a jerk is a jerk. It rides `high` px over the page where its tail is over the cutters. `tail` is where its tail is from its tip.
 // Where it clawed the page before each jerk it leaves two scratches, `scratch.long` px long and `scratch.apart` px apart, that fade within `scratch.fade` seconds.
-const DRAG = { let: 0.12, yank: 0.2, fled: 0.38, far: { x: -150, y: -112 }, held: 0.48, jerk: 0.07, slid: [0.36, 0.8] as [number, number], claw: [0.1, 0.03] as [number, number], again: 0.7, slips: [0.85, 0.95] as [number, number], slip: 0.05, slipFor: 0.035, grip: 0.012, caught: 1.035, shake: 1.3, tail: { x: 30.4, y: 67.8 }, axis: 0.42, low: 18, high: 40, long: 1.18, give: 0.1, writhe: 0.13, wild: 0.9, hz: 9, scratch: { long: 20, apart: 5, fade: 10 / 60 } }
+const DRAG_WAS = { let: 0.12, yank: 0.2, fled: 0.38, far: { x: -150, y: -112 }, held: 0.48, jerk: 0.07, slid: [0.36, 0.8] as [number, number], claw: [0.1, 0.03] as [number, number], again: 0.7, jerkLong: 0.07, snap: 1.6, slips: [0.85, 0.95] as [number, number], slip: 0.05, slipFor: 0.035, grip: 0.012, caught: 1.035, shake: 1.3, whip: 0, whipFor: 0.05, calm: 0, tail: { x: 30.4, y: 67.8 }, axis: 0.42, low: 18, high: 40, long: 1.18, give: 0.1, writhe: 0.13, wild: 0.9, hz: 9, scratch: { long: 20, apart: 5, fade: 10 / 60, most: 1 } }
+// A TRIAL with the lens of the fight: the same loss with other numbers. The second jerk is `jerkLong` seconds long and eases by `snap`; at each slip its head is whipped `whip` radians the other way and back within `whipFor` seconds; from the first slip it no longer writhes (`calm`); its scratches are `scratch.most` as dark, none while its arms are not ruled.
+const DRAG_CINE: typeof DRAG_WAS = { let: 0.12, yank: 0.2, fled: 0.38, far: { x: -150, y: -112 }, held: 0.48, jerk: 0.07, slid: [0.36, 0.74] as [number, number], claw: [0.1, 0.03] as [number, number], again: 0.66, jerkLong: 0.085, snap: 1.15, slips: [0.775, 0.905] as [number, number], slip: 0.13, slipFor: 0.03, grip: 0, caught: 1.035, shake: 0.25, whip: 0, whipFor: 0.05, calm: 1, tail: { x: 30.4, y: 67.8 }, axis: 0.42, low: 18, high: 40, long: 1.18, give: 0.1, writhe: 0.065, wild: 0.9, hz: 4.5, scratch: { long: 20, apart: 5, fade: 10 / 60, most: 0 } }
+// A TRIAL with the lens of the fight, in place of the jerks and slips above: the first jerk takes the arrow at `held` and the second at `again`, and from `rise` its tail is in the cutters. At the seconds `at` a blow, `blow` long, takes it `sunk` px into the cut; after each, every `teeth` seconds, a tooth takes it `jerk` px deeper and it does not come back; from `caught` it is taken to `last` px. The cutters turn `spin` times their speed on a blow, `lurch` on a tooth, `after` the frame after and `labour` between. It swings `swing` radians on a blow, its head whips `whip`, it leans by `lean` under each strain, which comes on within `out` seconds, and shivers by `shiver`.
+const BITTEN = { held: 0.425, again: 0.5, rise: 30 / 60, at: [35 / 60, 49 / 60] as [number, number], blow: 2 / 60, caught: 63 / 60, sunk: [12, 28] as [number, number], last: 36, out: 5 / 60, nip: 2.5, spin: 3, spinFor: 0.1, swing: 0.09, whip: 0.08, lean: [-0.2, -0.4] as [number, number], shiver: 0.02, teeth: 4 / 60, jerk: 2.5, labour: 0.45, lurch: 2.6, after: 1.3 }
 // The pull made visible, drawn by the machine: air, dust and scraps of the sheet that run into the mouth from `from` seconds after the sheet is gone until the arrow is through. `creep` of their way they go evenly while the arrow holds out, the rest in the machine's jerks, and `on` more while the arrow is in the cutters.
 const DRAFT = { from: 0.1, creep: 0.3, on: 0.8 }
 // The sweat of the tug: from the second pull of the machine on.
-const SWEAT = { from: 0.8 }
+// A TRIAL with the lens of the fight: the fists close on the sheet's two edges, `wide` px from its middle line and `up` px nearer its top, so that neither lies on a letter of the word.
+const FISTS = { wide: 36, up: 6 }
+const SWEAT = { from: 0.8, some: 0.45 }
+// A TRIAL with the lens of the fight: at the bite the sheet is snatched `drop` px deeper in one frame, its top whipped `whip` px aside, and comes back within `ring` seconds as the arrow takes it, over the first `over` seconds.
+const SNATCH = { drop: 9, whip: 0, ring: 0.03, over: 0.085, crease: 0.2 }
 const EATEN = -30
 const HEAP = { y: 20, spread: 34 }
 const TIDY = 0.3
@@ -111,7 +119,7 @@ interface State {
   tug: { t: number; amount: number; most: number; cool: number; gx: number; gy: number; reach: number; rate: number; pull: number; vx: number; vy: number; hx: number; hy: number; slack: number; far: number; from: number; into: number; ax: number; ay: number; heave: number; size: number; held: number; px: number; py: number; kept: boolean }
   lost: number
   last: number
-  fed: { x: number; y: number; z: number; turn: number; squash: number; bend: number }
+  fed: { x: number; y: number; z: number; turn: number; squash: number; bend: number; bit: number; sunk: number }
   lostFrom: { x: number; y: number; ux: number; uy: number }
   tip: { x: number; y: number }
   jolt: number
@@ -174,13 +182,14 @@ export function makeResume(host: ResumeHost): ResumeStage {
   // The film's place and timing go by the mode the stage runs in, set at every reset and load; the machine's look goes by the film's lens as the stage was made.
   const look = filmFrameNow() !== null
   let { SLOT, BITE, HOOD, PILE, film } = mouthFor(false)
+  let DRAG = DRAG_WAS
   let SHRED = shredFor(false)
   const LOST = TIMES.lostFilm
   const freshTug = (): State['tug'] => ({ t: 0, amount: 0, most: 0, cool: 0, gx: SLOT.cx, gy: SLOT.cy - PAPER.h, reach: TUG.reach.rest, rate: 0, pull: 0, vx: 0, vy: 0, hx: SLOT.cx, hy: SLOT.cy - PAPER.h, slack: -1, far: -1, from: 0, into: -1, ax: 0, ay: 0, heave: -1, size: 0, held: 0, px: 0, py: 0, kept: false })
   const fresh = (mode: Mode, seed: number): State => ({
     mode, seed, time: 0, phase: 'idle', phaseTime: 0,
     paper: { on: false, slide: 0, x: PAPER_REST.x, y: PAPER_REST.y, held: false, dx: 0, dy: 0, feed: -1, fx: 0, fy: 0, vx: 0, vy: 0, z: 0, rot: 0 }, flow: { at: 'field', t: 0, win: 0, lit: false, plate: 0, fast: false, cx: 0, cy: 0, cz: 0 }, slot: 0, shut: 0, tug: freshTug(),
-    lost: -1, last: -1, fed: { x: 0, y: 0, z: 0, turn: 0, squash: 1, bend: 0 }, lostFrom: { x: 0, y: 0, ux: 0, uy: -1 }, tip: { x: 0, y: 0 }, jolt: 9, joltAmp: 0, give: -1, spin: 0, turn: 0, shred: 0, emptied: -1, received: false, skipped: false, cleaned: false, brace: -1, cx: 0, cy: 0
+    lost: -1, last: -1, fed: { x: 0, y: 0, z: 0, turn: 0, squash: 1, bend: 0, bit: -1, sunk: 0 }, lostFrom: { x: 0, y: 0, ux: 0, uy: -1 }, tip: { x: 0, y: 0 }, jolt: 9, joltAmp: 0, give: -1, spin: 0, turn: 0, shred: 0, emptied: -1, received: false, skipped: false, cleaned: false, brace: -1, cx: 0, cy: 0
   })
   let s = fresh('live', config.seed)
   const enter = (phase: Phase): void => {
@@ -205,6 +214,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
   let near = { x: SLOT.cx + CHASE.nx, y: SLOT.cy + CHASE.ny }
   const tune = (mode: Mode): void => {
     ;({ SLOT, BITE, HOOD, PILE, film } = mouthFor(mode === 'film'))
+    DRAG = CINE.on && film ? DRAG_CINE : DRAG_WAS
     SHRED = shredFor(mode === 'film')
     windEnd = { x: BITE.x - 10, y: BITE.y - 58 }
     stand = { x: SLOT.cx + CHASE.x, y: SLOT.cy + CHASE.y }
@@ -420,7 +430,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
     grip(io)
     const since = t.t - TAKE.reach
     const closed = film || since >= 0
-    t.held = since >= 0 ? Math.min(1, t.held + io.dt / TAKE.crease) : 0
+    t.held = since >= 0 ? Math.min(1, t.held + io.dt / (CINE.on && film ? SNATCH.crease : TAKE.crease)) : 0
     const tx = t.gx - SLOT.cx
     const ty = t.gy - SLOT.cy
     const td = Math.hypot(tx, ty) || 1
@@ -449,7 +459,9 @@ export function makeResume(host: ResumeHost): ResumeStage {
       const held = Math.min(d, hold)
       t.hx = SLOT.cx + (dx / d) * held
       t.hy = SLOT.cy + (dy / d) * held
-      const at: [{ x: number; y: number; z: number }, { x: number; y: number; z: number }] = [{ x: t.hx - px * TUG.hands, y: t.hy - py * TUG.hands, z: LIE + 6 }, { x: t.hx + px * TUG.hands, y: t.hy + py * TUG.hands, z: LIE + 6 }]
+      const wide = CINE.on && film ? FISTS.wide : TUG.hands
+      const up = CINE.on && film ? FISTS.up : 0
+      const at: [{ x: number; y: number; z: number }, { x: number; y: number; z: number }] = [{ x: t.hx + (dx / d) * up - px * wide, y: t.hy + (dy / d) * up - py * wide, z: LIE + 6 }, { x: t.hx + (dx / d) * up + px * wide, y: t.hy + (dy / d) * up + py * wide, z: LIE + 6 }]
       io.cursor.setArms(true, at)
     }
     if (s.lost >= 0) {
@@ -570,7 +582,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
     hands(hold - jerk)
     if (!film && s.last < 0) act(io, t.amount > 0.7 ? 'scared' : t.amount > 0.62 ? 'nervous' : 'angry')
     if (lens) {
-      wet(io, t.t >= SWEAT.from ? 1 : 0)
+      wet(io, t.t >= SWEAT.from ? (CINE.on ? SWEAT.some : 1) : 0)
       if (t.t >= TIMES.tugFilm) {
         const bx = io.cursor.x + DRAG.tail.x - SLOT.cx
         const by = io.cursor.y + DRAG.tail.y - SLOT.cy
@@ -611,6 +623,55 @@ export function makeResume(host: ResumeHost): ResumeStage {
     }
   }
 
+  // The share of the tail the cutters have by the seconds since the sheet was gone, in page px along its length: less than 0 while the tail's end is still `off` px from the nip.
+  const sunkAt = (u: number, off: number): number => {
+    const [a, b] = BITTEN.at
+    const blow = (from: number): number => clamp((u - from) / BITTEN.blow, 0, 1) ** 1.6
+    const every = Math.round(BITTEN.teeth * 60)
+    const most = (from: number, to: number): number => Math.floor((Math.round((to - from - BITTEN.out) * 60) - 2) / every) + 1
+    const kept = (from: number, to: number): number => {
+      const n = Math.round((u - from - BITTEN.out) * 60) - 1
+      return n < 0 ? 0 : Math.min(most(from, to), Math.floor(n / every) + 1)
+    }
+    const last = clamp((u - BITTEN.caught) / (LOST - BITTEN.caught), 0, 1) ** 1.8
+    const first = BITTEN.jerk * most(a + BITTEN.blow, b)
+    const second = BITTEN.jerk * most(b + BITTEN.blow, BITTEN.caught)
+    return -off + (off + BITTEN.sunk[0]) * blow(a) + (BITTEN.sunk[1] - BITTEN.sunk[0] - first) * blow(b) + (BITTEN.last - BITTEN.sunk[1] - second) * last + BITTEN.jerk * (kept(a + BITTEN.blow, b) + kept(b + BITTEN.blow, BITTEN.caught))
+  }
+  // The teeth of the two strains: the seconds since the latest one took a jerk of it, and which one it was; none, -1.
+  const toothAt = (u: number): [number, number] => {
+    const [a, b] = BITTEN.at
+    const every = Math.round(BITTEN.teeth * 60)
+    let age = -1
+    let no = -1
+    ;[[a, b], [b, BITTEN.caught]].forEach(([from, to], span) => {
+      const n = Math.round((u - from! - BITTEN.blow - BITTEN.out) * 60) - 1
+      if (n < 0 || u >= to!) return
+      age = (n % every) / 60
+      no = span * 8 + Math.floor(n / every)
+    })
+    return [age, no]
+  }
+  // The seconds since each tooth of the two strains took its jerk; -1 before it.
+  const toothAges = (u: number): number[] => {
+    const [a, b] = BITTEN.at
+    return [a, a + BITTEN.teeth, b, b + BITTEN.teeth].map((from) => {
+      const age = u - from - BITTEN.blow - BITTEN.out - 1 / 60
+      return age > -0.5 / 60 ? Math.max(0, age) : -1
+    })
+  }
+  // How far its length is swung about the nip, away from square: it keeps `swing` of each blow, its head whips back by `whip` on a blow's first frame, and after each blow it leans away to `lean` within `out` seconds and is held there, trembling by `shiver` on alternate frames.
+  const swungAt = (u: number): number => {
+    const [a, b] = BITTEN.at
+    const blow = (from: number): number => clamp((u - from) / BITTEN.blow, 0, 1) ** 1.6
+    const bump = (from: number): number => {
+      const n = Math.round((u - from) * 60)
+      return n === 1 ? 1 : n === 2 ? 0.35 : 0
+    }
+    const strain = (from: number): number => (u <= from ? 0 : smooth((u - from) / BITTEN.out))
+    const shiver = u > a + BITTEN.blow && u < BITTEN.caught ? (Math.round(u * 60) % 2 ? 1 : -1) * BITTEN.shiver * strain(a + BITTEN.blow) : 0
+    return BITTEN.swing * (blow(a) + blow(b)) + BITTEN.whip * (bump(a) + bump(b)) + BITTEN.lean[0] * strain(a + BITTEN.blow) + (BITTEN.lean[1] - BITTEN.lean[0]) * strain(b + BITTEN.blow) + shiver
+  }
   // The sweat is asked of the arrow where the arrow has a way to be asked; without it the film shows none.
   const wet = (io: StepIo, amount: number): void => {
     ;(io.cursor as unknown as { wet?: (amount: number) => void }).wet?.(amount)
@@ -618,12 +679,14 @@ export function makeResume(host: ResumeHost): ResumeStage {
   // The share of the way from `far` to the mouth the arrow has lost, by the seconds since the sheet was gone.
   const slipped = (u: number): number => {
     const v = Math.min(u, DRAG.caught)
+    const H = CINE.on && film ? BITTEN : DRAG
     const part = (from: number, to: number, at = v): number => clamp((at - from) / (to - from), 0, 1)
-    if (v < DRAG.held) return 0.03 * part(DRAG.fled, DRAG.held)
-    if (v < DRAG.held + DRAG.jerk) return lerp(0.03, DRAG.slid[0], part(DRAG.held, DRAG.held + DRAG.jerk) ** 1.6)
-    if (v < DRAG.again) return DRAG.slid[0] - DRAG.claw[0] * (1 - (1 - part(DRAG.held + DRAG.jerk, DRAG.again)) ** 2)
-    if (v < DRAG.again + DRAG.jerk) return lerp(DRAG.slid[0] - DRAG.claw[0], DRAG.slid[1], part(DRAG.again, DRAG.again + DRAG.jerk) ** 1.6)
-    let at = DRAG.slid[1] - DRAG.claw[1] * (1 - (1 - part(DRAG.again + DRAG.jerk, DRAG.slips[0])) ** 2)
+    if (v < H.held) return 0.03 * part(DRAG.fled, H.held)
+    if (v < H.held + DRAG.jerk) return lerp(0.03, DRAG.slid[0], part(H.held, H.held + DRAG.jerk) ** 1.6)
+    const claw = CINE.on && film ? 0 : DRAG.claw[0]
+    if (v < H.again) return DRAG.slid[0] - claw * (1 - (1 - part(H.held + DRAG.jerk, H.again)) ** 2)
+    if (v < H.again + DRAG.jerkLong) return lerp(DRAG.slid[0] - claw, DRAG.slid[1], part(H.again, H.again + DRAG.jerkLong) ** DRAG.snap)
+    let at = DRAG.slid[1] - (CINE.on && film ? 0 : DRAG.claw[1]) * (1 - (1 - part(H.again + DRAG.jerkLong, DRAG.slips[0])) ** 2)
     for (const from of DRAG.slips) at += DRAG.slip * part(from, from + DRAG.slipFor) ** 1.6 - DRAG.grip * (1 - (1 - part(from + DRAG.slipFor, from + 0.085)) ** 2)
     return lerp(at, 1, part(DRAG.caught, LOST, u) ** 1.8)
   }
@@ -635,7 +698,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
     const out: number[] = []
     ;[[DRAG.held, 0.03], [DRAG.again, DRAG.slid[0] - DRAG.claw[0]]].forEach(([at, from]) => {
       const done = clamp((slipped(Math.min(u, at! + DRAG.jerk)) - from!) * way / DRAG.scratch.long, 0, 1)
-      const dark = u < at! ? 0 : 1 - clamp((u - at! - DRAG.jerk - 0.03) / DRAG.scratch.fade, 0, 1)
+      const dark = u < at! ? 0 : DRAG.scratch.most * (1 - clamp((u - at! - DRAG.jerk - 0.03) / DRAG.scratch.fade, 0, 1))
       const to = from! + (done * DRAG.scratch.long) / way
       out.push(lerp(far.x, end.x, from!), -lerp(far.y, end.y, from!), lerp(far.x, end.x, to), -lerp(far.y, end.y, to), dark)
     })
@@ -654,11 +717,13 @@ export function makeResume(host: ResumeHost): ResumeStage {
       io.cursor.setArms(false)
       jolt(JOLT.lost)
     }
-    const kick = (from: number): number => {
-      const k = u - from - DRAG.jerk
-      return u <= from ? 0 : k < 0 ? smooth((u - from) / DRAG.jerk) : Math.exp(-k / 0.035) * Math.cos((k * 2 * Math.PI) / 0.14)
+    const cine = CINE.on && film
+    const H = cine ? BITTEN : DRAG
+    const kick = (from: number, over: number): number => {
+      const k = u - from - over
+      return u <= from ? 0 : k < 0 ? smooth((u - from) / over) : Math.exp(-k / 0.035) * Math.cos((k * 2 * Math.PI) / 0.14)
     }
-    const long = lerp(1, DRAG.long, smooth((u - DRAG.let) / (DRAG.fled - DRAG.let))) * (1 + DRAG.give * (kick(DRAG.held) + kick(DRAG.again)))
+    const long = lerp(1, DRAG.long, smooth((u - DRAG.let) / (DRAG.fled - DRAG.let))) * (1 + DRAG.give * (kick(H.held, DRAG.jerk) + (cine ? 0 : kick(H.again, DRAG.jerkLong))))
     const end = { x: SLOT.cx - DRAG.tail.x, y: SLOT.cy - DRAG.tail.y * DRAG.long }
     const yank = { x: lerp(f.x, end.x, DRAG.yank), y: lerp(f.y, end.y, DRAG.yank) }
     const far = { x: SLOT.cx + DRAG.far.x, y: SLOT.cy + DRAG.far.y }
@@ -680,9 +745,27 @@ export function makeResume(host: ResumeHost): ResumeStage {
       x = lerp(far.x, end.x, lost) + shake * still
       y = lerp(far.y, end.y, lost) - shake * 0.5 * still
     }
+    const bit = cine && u >= BITTEN.at[0]
+    let sunk = 0
+    if (bit) {
+      const at = slipped(BITTEN.at[0])
+      const from = { x: lerp(far.x, end.x, at), y: lerp(far.y, end.y, at) }
+      const nip = { x: SLOT.cx, y: SLOT.cy + BITTEN.nip }
+      const way = Math.hypot(nip.x - from.x, nip.y - from.y)
+      const whole = Math.hypot(DRAG.tail.x, DRAG.tail.y) * DRAG.long
+      sunk = sunkAt(u, way - whole)
+      const out = whole - sunk
+      const bearing = Math.atan2(from.x - nip.x, nip.y - from.y) - swungAt(u)
+      x = nip.x + Math.sin(bearing) * out + shake
+      y = nip.y - Math.cos(bearing) * out - shake * 0.5
+    }
     // Its tail to the mouth: the turn that lays its length on the line from its tip to the nip. Once the pull has it, it writhes about its tail, which the pull holds, so that its head thrashes.
     const aim = Math.atan2(SLOT.cx - x, SLOT.cy - y)
-    const writhe = DRAG.writhe * (1 + DRAG.wild * smooth((u - DRAG.again - DRAG.jerk) / 0.06)) * Math.sin(u * 2 * Math.PI * DRAG.hz) * smooth((u - DRAG.let) / 0.1)
+    const whip = DRAG.slips.reduce((sum, from, i) => {
+      const k = u - from
+      return sum + (k <= 0 ? 0 : (i % 2 ? -1 : 1) * DRAG.whip * (k < DRAG.slipFor ? smooth(k / DRAG.slipFor) : Math.exp(-(k - DRAG.slipFor) / DRAG.whipFor)))
+    }, 0)
+    const writhe = DRAG.writhe * (1 + DRAG.wild * smooth((u - H.again - DRAG.jerkLong) / 0.06)) * Math.sin(u * 2 * Math.PI * DRAG.hz) * smooth((u - DRAG.let) / 0.1) * (cine ? 1 - smooth((u - H.again) / (BITTEN.at[0] - H.again)) : 1 - DRAG.calm * smooth((u - DRAG.slips[0] + 0.03) / 0.03)) + whip
     const held = smooth((u - DRAG.fled) / 0.08) * (u < DRAG.caught ? 1 : 1 - part(DRAG.caught, LOST))
     const reach = Math.hypot(DRAG.tail.x, DRAG.tail.y) * long
     x = lerp(x, x + reach * (Math.sin(aim) - Math.sin(aim - writhe)), held)
@@ -693,9 +776,20 @@ export function makeResume(host: ResumeHost): ResumeStage {
     io.cursor.place(x, y, lerp(DRAG.high, DRAG.low, smooth((north - 4) / 66)))
     s.tip = { x, y }
     if (u >= DRAG.let) io.cursor.press(long, io.dt * 2)
+    if (cine && u >= BITTEN.rise) {
+      const p = io.cursor.pose()
+      s.fed = { x: p.x, y: p.y, z: p.z, turn: -p.lean - p.spin, squash: p.squash, bend: p.bend, bit: u - BITTEN.rise, sunk }
+      TWIN.pose = p
+      io.cursor.setOnPage(false)
+    }
+    if (bit) {
+      const since = Math.min(...BITTEN.at.map((from) => (u >= from ? u - from : 9)))
+      s.spin = FILM_JAW.shred * (since < BITTEN.blow + 1 / 120 ? BITTEN.spin : toothAt(u)[0] === 0 ? BITTEN.lurch : toothAt(u)[0] > 0 && toothAt(u)[0] < 1.5 / 60 ? BITTEN.after : BITTEN.labour)
+    }
     if (u >= LOST) {
       const p = io.cursor.pose()
-      s.fed = { x: p.x, y: p.y, z: p.z, turn: -p.lean - p.spin, squash: p.squash, bend: p.bend }
+      s.fed = { x: p.x, y: p.y, z: p.z, turn: -p.lean - p.spin, squash: p.squash, bend: p.bend, bit: -1, sunk: bit ? BITTEN.last : 0 }
+      if (!bit) TWIN.pose = null
       io.cursor.setOnPage(false)
       jolt(JOLT.meet)
       s.shred = 0
@@ -861,14 +955,15 @@ export function makeResume(host: ResumeHost): ResumeStage {
   // The share of their way to the mouth the dust and the scraps have gone, by the seconds since the sheet was gone: evenly while the arrow holds out, in the machine's jerks with it, and on while it is in the cutters.
   const pulled = (u: number): number => {
     const part = (from: number, to: number): number => clamp((u - from) / (to - from), 0, 1)
-    const jerks = DRAG.slid[0] * part(DRAG.held, DRAG.held + DRAG.jerk) ** 1.6 + (DRAG.slid[1] - DRAG.slid[0]) * part(DRAG.again, DRAG.again + DRAG.jerk) ** 1.6 + (1 - DRAG.slid[1]) * part(DRAG.caught, LOST) ** 1.8
+    const H = CINE.on && film ? BITTEN : DRAG
+    const jerks = DRAG.slid[0] * part(H.held, H.held + DRAG.jerk) ** 1.6 + (DRAG.slid[1] - DRAG.slid[0]) * part(H.again, H.again + DRAG.jerkLong) ** DRAG.snap + (1 - DRAG.slid[1]) * part(DRAG.caught, LOST) ** 1.8
     return DRAFT.creep * part(DRAFT.from, LOST) + (1 - DRAFT.creep) * jerks + DRAFT.on * part(LOST, LOST + SHRED.gone)
   }
   // The air the mouth draws in, in the film: one shape the machine draws the streaks, the dust, the scraps and the arrow's chips from.
   const drafts = (out: DrawList): void => {
     const u = s.phase === 'tug' && s.lost >= 0 ? s.lost : s.phase === 'shredded' ? LOST + s.shred : -1
     if (u < DRAFT.from || u > LOST + SHRED.gone + 0.12) return
-    out.push({ id: 'shredder-air', part: 'shredder', kind: 'box', x: SLOT.cx, y: SLOT.cy, w: 1, h: 1, z0: 0, z1: 1, tone: 'paper', v: [SLOT.cx, SLOT.cy, u - DRAFT.from, LOST + SHRED.gone - DRAFT.from, pulled(u), s.seed, s.phase === 'shredded' ? s.shred : -1, SHRED.gone, (pulled(u) - pulled(u - 1 / 60)) * 60, s.phase === 'tug' ? s.tip.x - SLOT.cx : 9999, s.phase === 'tug' ? SLOT.cy - s.tip.y : 9999, DRAG.tail.y * DRAG.long, DRAG.scratch.apart, ...scratches(u)] })
+    out.push({ id: 'shredder-air', part: 'shredder', kind: 'box', x: SLOT.cx, y: SLOT.cy, w: 1, h: 1, z0: 0, z1: 1, tone: 'paper', v: [SLOT.cx, SLOT.cy, u - DRAFT.from, LOST + SHRED.gone - DRAFT.from, pulled(u), s.seed, s.phase === 'shredded' ? s.shred : -1, SHRED.gone, (pulled(u) - pulled(u - 1 / 60)) * 60, s.phase === 'tug' ? s.tip.x - SLOT.cx : 9999, s.phase === 'tug' ? SLOT.cy - s.tip.y : 9999, DRAG.tail.y * DRAG.long, DRAG.scratch.apart, ...scratches(u), ...BITTEN.at.map((from) => (CINE.on && film && s.phase === 'tug' && u >= from ? u - from : -1)), ...toothAges(CINE.on && film && s.phase === 'tug' ? u : -1)] })
   }
 
   const strips = (out: DrawList): void => {
@@ -924,22 +1019,27 @@ export function makeResume(host: ResumeHost): ResumeStage {
 
   const tugPaper = (out: DrawList): void => {
     const t = s.tug
-    const dx = SLOT.cx - t.gx
+    const bitten = CINE.on && s.phase === 'tug' && t.t < SNATCH.over
+    const snatch = bitten ? Math.exp(-t.t / SNATCH.ring) * (1 - smooth(t.t / SNATCH.over)) : 0
+    const dx = SLOT.cx - t.gx - SNATCH.whip * snatch
     const dy = SLOT.cy - t.gy
-    const whole = Math.hypot(dx, dy) || 1
+    const held = Math.hypot(dx, dy) || 1
+    const whole = held - SNATCH.drop * snatch
     const shown = s.phase === 'shredded' ? whole * Math.max(0, 1 - smooth(s.shred / SHRED.in)) : whole
     if (shown < 4) return
-    const ux = dx / whole
-    const uy = dy / whole
+    const ux = dx / held
+    const uy = dy / held
     const rot = Math.atan2(dy, dx) - Math.PI / 2
     const startV = whole - shown
-    const at = (v: number, across: number): { x: number; y: number } => ({ x: t.gx + ux * v - uy * across, y: t.gy + uy * v + ux * across })
+    const gx = bitten ? SLOT.cx - ux * whole : t.gx
+    const gy = bitten ? SLOT.cy - uy * whole : t.gy
+    const at = (v: number, across: number): { x: number; y: number } => ({ x: gx + ux * v - uy * across, y: gy + uy * v + ux * across })
     const c = at(startV + shown / 2, 0)
     const armed = holding()
     const reach = armed ? TUG.hands : 0
     const hx = armed ? t.hx : t.gx
     const hy = armed ? t.hy : t.gy
-    const v = [LIE, 1, t.amount, armed ? t.pull : 0, hx - uy * reach, hy + ux * reach, hx + uy * reach, hy - ux * reach, t.vx, t.vy, armed ? Math.max(TAKE.bare, t.held) : 0]
+    const v = [LIE, 1, t.amount, armed ? t.pull : 0, hx - uy * reach, hy + ux * reach, hx + uy * reach, hy - ux * reach, t.vx, t.vy, armed ? Math.max(TAKE.bare, t.held) : 0, ...(CINE.on ? [1] : [])]
     out.push({ id: 'resume-paper', part: 'paper', kind: 'box', x: c.x - PAPER.w / 2, y: c.y - shown / 2, w: PAPER.w, h: shown, z0: LIE, z1: LIE + heights.paper, rot, tone: 'paper', moved: true, v })
     const rest = Math.max(10, PAPER.h * (1 - t.amount))
     const scale = whole / rest
@@ -1062,7 +1162,15 @@ export function makeResume(host: ResumeHost): ResumeStage {
         const open = look ? s.slot : smooth(s.slot)
         const rate = s.phase === 'tug' ? s.tug.rate : s.phase === 'shredded' && s.shred < SHRED.pile ? 1 / TIMES.lost : 0
         const thrown = joltNow()
-        const slot = look ? machineShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate]) : slotShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate])
+        const now = s.phase === 'resume' ? -1 : since()
+        const lossAge = now - TIMES.tugFilm
+        const torn = FEED.tears.filter((x) => x.at <= now)
+        const puffNo = torn.length
+        const puffAge = puffNo > 0 && now < TIMES.tugFilm ? now - torn[puffNo - 1]!.at : -1
+        const surge = s.phase === 'tug' ? clamp(Math.max(0, rate) / 0.6, 0, 1) : s.phase === 'shredded' && s.shred < SHRED.gone ? 1 : 0
+        const clear = s.phase === 'tug' ? clamp((Math.hypot(s.tip.x - SLOT.cx, s.tip.y - SLOT.cy) - 50) / 40, 0, 1) : s.phase === 'shredded' && s.shred < SHRED.gone + 0.1 ? 0 : 1
+        const hauled = s.phase === 'tug' ? tugHauls.filter((x) => x <= s.tug.t) : []
+        const slot = look ? machineShapes(CINE.on ? [s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate, 1, surge, lossAge, puffAge, puffNo, clear, s.phase === 'tug' ? s.tug.t : -1, hauled.length > 0 ? s.tug.t - hauled[hauled.length - 1]! : -1, hauled.length, s.phase === 'tug' && s.lost >= 0 ? Math.min(...BITTEN.at.map((from) => (s.lost > from + 0.5 / 60 ? s.lost - from - 1 / 60 : 9))) : -1, s.phase === 'tug' && s.lost >= 0 ? 1 : 0, s.phase === 'tug' && s.lost >= 0 ? toothAt(s.lost)[0] : -1] : [s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate]) : slotShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate])
         if (thrown > 0) for (const x of slot) if (x.mechanism) x.y += thrown
         out.push(...slot)
       }
@@ -1075,8 +1183,8 @@ export function makeResume(host: ResumeHost): ResumeStage {
       strips(out)
       if (look) {
         drafts(out)
-        if (s.phase === 'shredded' && s.shred < SHRED.gone + 0.04) out.push({ id: 'shredder-arrow', part: 'shredder', kind: 'box', x: s.fed.x, y: s.fed.y, w: 1, h: 1, z0: s.fed.z, z1: s.fed.z + 1, tone: 'paper', v: [s.fed.x, s.fed.y, s.fed.z, s.fed.turn, s.fed.squash, s.fed.bend, s.shred, SHRED.gone] })
-        if (s.phase === 'shredded' && s.shred < SHRED.zip + SHREDS.whole * SHRED.zipSeconds) out.push({ id: 'shredder-shreds', part: 'shredder', kind: 'box', x: PILE.x, y: PILE.y, w: 1, h: 1, z0: M.dish.floor, z1: M.dish.floor + 1, tone: 'paper', v: [PILE.x, PILE.y, s.shred, SHRED.gone, SHRED.zip, SHRED.zipSeconds] })
+        if ((s.phase === 'shredded' && s.shred < SHRED.gone + 0.04) || (s.phase === 'tug' && s.fed.bit >= 0)) out.push({ id: 'shredder-arrow', part: 'shredder', kind: 'box', x: s.fed.x, y: s.fed.y, w: 1, h: 1, z0: s.fed.z, z1: s.fed.z + 1, tone: 'paper', v: [s.fed.x, s.fed.y, s.fed.z, s.fed.turn, s.fed.squash, s.fed.bend, s.phase === 'tug' ? 0 : s.shred, SHRED.gone, s.fed.bit, s.fed.sunk] })
+        if (s.phase === 'shredded' && s.shred < SHRED.zip + SHREDS.whole * SHRED.zipSeconds) out.push({ id: 'shredder-shreds', part: 'shredder', kind: 'box', x: PILE.x, y: PILE.y, w: 1, h: 1, z0: M.dish.floor, z1: M.dish.floor + 1, tone: 'paper', v: [PILE.x, PILE.y, s.shred, SHRED.gone, SHRED.zip, SHRED.zipSeconds, CINE.on && film ? 1 : 0] })
       }
     },
     begun: () => s.phase !== 'idle',
