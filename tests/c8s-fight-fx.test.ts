@@ -31,6 +31,28 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     expect(fx.shown()).toBe(0)
     fx.dispose()
   })
+
+  // The wiring helper, 11:09Z (tests/b-boss-warm: "played: expected 37 to be +0"): the page's warm-up asks the renderer for one program for every material made
+  // with the page. The live page never has a film frame, so it must make no more of these cards than it did before round two was written (28: 12 for the
+  // balls, 8 flashes, 8 rings); the sparks, streaks, cores and dust are made by the first film frame that draws one, once, and let go with the rest.
+  it('the live page makes the 28 cards of old and no more; the film makes the others once, at the first frame that needs one', () => {
+    const fx = makeFightFx()
+    const made = (): number => fx.object.children.length
+    expect(made()).toBe(28)
+    for (const f of [null, FIGHT.from - 1, FIGHT.until, null]) { fx.pose(f); expect(made(), `frame ${f}`).toBe(28) }
+    const first = Array.from({ length: FIGHT.until - FIGHT.from }, (_, n) => FIGHT.from + n).find((f) => fightFxAt(f).sparks.length > 0)!
+    fx.pose(first)
+    const film = made()
+    expect(film).toBeGreaterThan(28)
+    expect(new Set((fx.object.children as Card[]).map((m) => m.material.uuid)).size).toBe(film)
+    for (let f = FIGHT.from; f < FIGHT.until; f += 7) { fx.pose(f); expect(made(), `frame ${f}`).toBe(film) }
+    fx.pose(null)
+    expect([made(), fx.shown()]).toEqual([film, 0])
+    let gone = 0
+    for (const m of fx.object.children as Card[]) m.material.addEventListener('dispose', () => { gone++ })
+    fx.dispose()
+    expect(gone).toBe(film)
+  })
   it('a light fist or shoe flashes on the contact frame only: a small star at the knuckles or the sole, no wider than the limb, and leaves no ring', () => {
     const fx = makeFightFx()
     expect(light.length).toBeGreaterThanOrEqual(6)

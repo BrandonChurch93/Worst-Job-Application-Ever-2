@@ -170,12 +170,24 @@ export function makeFightFx(): FightFx {
   const balls = Array.from({ length: FX.balls * 3 }, () => card(0))
   const flashes = Array.from({ length: FX.hits }, () => card(1))
   const rings = Array.from({ length: FX.hits }, () => card(2))
-  const sparks = Array.from({ length: FX.sparks }, () => card(0))
-  const streaks = Array.from({ length: FX.streaks }, () => { const m = card(4); m.material.uniforms.uBack!.value = 0; m.renderOrder = 30; return m })
-  const splats = Array.from({ length: FX.splats }, () => { const m = card(5); m.material.uniforms.uBack!.value = 0; m.material.uniforms.uAt!.value = 1 / FX.reach; m.renderOrder = 31; return m })
-  const dusts = Array.from({ length: FX.dusts }, () => { const m = card(3); m.material.uniforms.uGold!.value = new THREE.Vector3(...FX.dust); m.material.uniforms.uBack!.value = 0; return m })
-  const all = [...balls, ...flashes, ...rings, ...sparks, ...streaks, ...splats, ...dusts]
+  type Card = THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>
+  // The sparks, the streaks, the cores and the dust are FILM ONLY and are many (140 cards, each with its own material): they are made at the first film frame
+  // that draws one, all four pools at once and in this order, never when the page is made. The live page (whose frame is always null) so makes the 28 cards it
+  // made before round two was written and its warm-up asks the renderer for nothing of theirs: tests/b-boss-warm went red on exactly that (the wiring helper,
+  // 11:09Z: 140 more stand-ins, the warm-up 70 frames longer). The film draws frame by frame, so a program made on the frame that first needs it costs no picture.
+  let sparks: Card[] = [], streaks: Card[] = [], splats: Card[] = [], dusts: Card[] = []
+  const all: Card[] = [...balls, ...flashes, ...rings]
   object.add(...all)
+  const late = (): void => {
+    if (sparks.length > 0) return
+    sparks = Array.from({ length: FX.sparks }, () => card(0))
+    streaks = Array.from({ length: FX.streaks }, () => { const m = card(4); m.material.uniforms.uBack!.value = 0; m.renderOrder = 30; return m })
+    splats = Array.from({ length: FX.splats }, () => { const m = card(5); m.material.uniforms.uBack!.value = 0; m.material.uniforms.uAt!.value = 1 / FX.reach; m.renderOrder = 31; return m })
+    dusts = Array.from({ length: FX.dusts }, () => { const m = card(3); m.material.uniforms.uGold!.value = new THREE.Vector3(...FX.dust); m.material.uniforms.uBack!.value = 0; return m })
+    const more = [...sparks, ...streaks, ...splats, ...dusts]
+    all.push(...more)
+    object.add(...more)
+  }
   object.visible = false
   const set = (m: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>, x: number, y: number, z: number, size: number, gain: number): void => {
     m.visible = true
@@ -191,6 +203,7 @@ export function makeFightFx(): FightFx {
       // `frame` is the film file's; outside round two the lists are empty.
       const fx = fightFxAt(frame)
       object.visible = fx.blasts.length + fx.hits.length + fx.sparks.length > 0
+      if (fx.sparks.length > 0) late()
       fx.sparks.filter((k) => !k.dust && !k.line && !k.splat).slice(-FX.sparks).forEach((k, n) => set(sparks[n]!, k.x, k.y, k.z, k.r * 2, FX.spark * k.a))
       // The hot core of a heavy blow is told `near` px nearer the lens than it stands (at its own depth the glove hid ALL of it and the plate's near edge the
       // rest: my own draw of 8194712e, nothing lit on 9039). It keeps off the fist's face by its place and its shape (choreo.ts: its flat side `past` the
