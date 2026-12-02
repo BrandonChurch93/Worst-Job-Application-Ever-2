@@ -44,6 +44,10 @@ const FX = {
   fore: 3, front: 90,
   flash: 1.25, die: 0.45, ring: [0.3, 0.55, 0.75, 0.9, 1.02, 1.12, 1.2, 1.26], thin: 0.42, swell: 0.3,
   gold: [1.0, 0.78, 0.3] as [number, number, number],
+  // The two ends of a warm streak: its tail and its head.
+  warmStreak: [[1.0, 0.42, 0.06], [1.0, 0.8, 0.3]] as [number, number, number][],
+  // A hard landing's dust: mid grey, darker than the pale floor and lighter than the dark slabs.
+  grey: [0.46, 0.43, 0.4] as [number, number, number],
   white: [1.0, 0.97, 0.9] as [number, number, number],
   power: 2.6
 } as const
@@ -218,13 +222,16 @@ export function makeFightFx(): FightFx {
       })
       fx.sparks.filter((k) => k.line).slice(-FX.streaks).forEach((k, n) => {
         const m = streaks[n]!, way = k.line!
+        // A warm streak (`heat`): orange with a yellow head, to tell against his white card and the pale floor (the sheet critic on sheet 1q-a, fault 5).
+        ;(m.material.uniforms.uGold!.value as THREE.Vector3).set(...(k.heat !== undefined ? FX.warmStreak[0] : FX.gold))
+        ;(m.material.uniforms.uWhite!.value as THREE.Vector3).set(...(k.heat !== undefined ? FX.warmStreak[1] : FX.white))
         ;(m.material.uniforms.uArm!.value as THREE.Vector3).set(way[0], -way[1], way[2])
         m.material.uniforms.uLine!.value = k.r
         // A streak that comes out toward the lens from under the thing struck is told that much nearer the lens.
         m.material.uniforms.uBack!.value = -(k.near ?? 0)
         set(m, k.x, k.y, k.z, Math.hypot(way[0], way[1], way[2]), FX.streak * k.a)
       })
-      fx.sparks.filter((k) => k.dust).slice(-FX.dusts).forEach((k, n) => { (dusts[n]!.material.uniforms.uGold!.value as THREE.Vector3).set(...(k.pale ? FX.pale : FX.dust)); set(dusts[n]!, k.x, k.y, k.z, k.r * 2, k.a) })
+      fx.sparks.filter((k) => k.dust).slice(-FX.dusts).forEach((k, n) => { (dusts[n]!.material.uniforms.uGold!.value as THREE.Vector3).set(...(k.pale ? FX.pale : k.grey ? FX.grey : FX.dust)); set(dusts[n]!, k.x, k.y, k.z, k.r * 2, k.a) })
       fx.blasts.slice(-FX.balls).forEach((b, n) => {
         const size = b.r * FX.head * (b.hit ? FX.burst : 1)
         for (let k = 0; k < 3; k++) {

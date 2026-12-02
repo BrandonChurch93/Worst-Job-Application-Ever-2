@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { SCORE, beatAt, breathAt, breathSilence, fightClock, fightFrames, frameAt, setBreathSilence, setFightClock } from '../src/boss/fight/score'
-import { FIGHT, fightContacts, fightFxAt, fightFxIn, fightLiftAt, fightLiftIn, fightPlaceAt, fightPlaceIn, fightPoseAt, fightPoseIn, fightSkids, fightSpanIn } from '../src/boss/fight/choreo'
+import { FIGHT, fightContacts, fightFxAt, fightFxIn, fightLiftAt, fightLiftIn, fightLimbGapIn, fightLimbsIn, fightPlaceAt, fightPlaceIn, fightPoseAt, fightPoseIn, fightSkids, fightSpanIn } from '../src/boss/fight/choreo'
 import { fightEventCounts, fightEvents, fightEventsIn } from '../src/boss/fight/events'
 
 // The keys the critic asked for on the first sheet of the fight in the film's light, and the one number of the Breath.
@@ -22,20 +22,42 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     for (const f of [hit - 6, hit - 5, hit - 4]) expect(back(f + 1), `frame ${f + 1}`).toBeLessThan(back(f) - 2)
     // The drive: his whole body comes in 30 px or more over the last three frames.
     expect(Math.hypot(fightPlaceIn(hit)![0] - fightPlaceIn(hit - 3)![0], fightPlaceIn(hit)![1] - fightPlaceIn(hit - 3)![1])).toBeGreaterThanOrEqual(30)
-    // Contact: the arm is out, and the fist that landed keeps its place on him for the next two frames while no two of the three frames are one picture (the
-    // sheet critic on sheet 1g): he goes on with the boss's plate as it gives (5 px or more a frame, 15 in all at most), the body presses in behind the fist
-    // and then comes off it (the hip and the lean go one way and then the other), and the rear fist moves.
+    // Contact: the arm is out, and the fist that landed keeps its place on him for the next FIVE frames while no two of the six frames are one picture (the
+    // sheet critic on sheet 1g; the Builder, 3:08 AM MT: "he stays ON the plate while it tips away and leaves on the frame it springs back"; the critic on
+    // strip 1k: "the plate tips evenly and further through 9041 to 9044 (a seen 8 to 10 px at 960 a frame, 30 or more in all) and he goes WITH it: lean
+    // growing each frame ... no two of 9041 to 9044 alike in his body's slant"). The plate holds one frame (under 1 px) and then goes 5 to 7 px of the page a
+    // frame, 21 to 26 in all (the side lens shows 1.42 px at 960 for each); he leans 2 degrees or more further into the blow on every frame; the rear fist and
+    // the rear shoe move on every frame.
     expect(reach(hit)).toBeGreaterThanOrEqual(70)
-    for (const f of [hit + 1, hit + 2]) {
-      expect(fightPoseIn(f)!.hands[1]).toEqual(fightPoseIn(hit)!.hands[1])
-      expect(fightPoseIn(f)!.x - fightPoseIn(f - 1)!.x).toBeGreaterThanOrEqual(5)
-      expect(Math.hypot(...fightPoseIn(f)!.hands[0].map((v, k) => v - fightPoseIn(f - 1)!.hands[0][k]!))).toBeGreaterThanOrEqual(5)
+    for (const f of [hit + 1, hit + 2, hit + 3, hit + 4, hit + 5]) {
+      expect(fightPoseIn(f)!.hands[1], `the fist on the plate, ${f}`).toEqual(fightPoseIn(hit)!.hands[1])
+      const step = fightPoseIn(f)!.x - fightPoseIn(f - 1)!.x
+      if (f === hit + 1) { expect(step).toBeGreaterThan(0); expect(step).toBeLessThan(1) } else { expect(step, `with the plate, ${f}`).toBeGreaterThanOrEqual(5); expect(step, `with the plate, ${f}`).toBeLessThanOrEqual(7) }
+      // (The critic on strip 1l: "9039 to 9041 are one pose slid along. Let the lean grow from the first frame, 3 degrees or more a frame.")
+      expect(fightPoseIn(f)!.lean, `leaning in, ${f}`).toBeLessThan(fightPoseIn(f - 1)!.lean - (3 * Math.PI) / 180)
+      // (The sheet critic on strip 1o, 12:27Z: the rear arm "one pose on all six frames; both legs the same two hoses on all six. From the neck down a still
+      // figure pushed along." Each limb is its own picture on each frame, said from its own root: the rear arm 1.2 px longer and 3 degrees further round,
+      // each leg 4 degrees or more further round; and no arm is pulled straight (`taut` 0), so the rear arm has its elbow.)
+      const was = fightLimbsIn(f - 1)!, now = fightLimbsIn(f)!
+      expect(now[0][1] - was[0][1], `the rear arm goes out, ${f}`).toBeGreaterThanOrEqual(1.2)
+      expect(Math.abs(now[0][0] - was[0][0]), `the rear arm swings, ${f}`).toBeGreaterThanOrEqual(3)
+      for (const i of [2, 3]) expect(Math.abs(now[i]![0] - was[i]![0]), `leg ${i} swings, ${f}`).toBeGreaterThanOrEqual(4)
+      expect(fightLimbGapIn(f), `no two limbs in one line, ${f}`).toBeGreaterThanOrEqual(30)
+      expect(fightPoseIn(f)!.taut).toBe(0)
     }
-    expect(fightPoseIn(hit + 2)!.x - fightPoseIn(hit)!.x).toBeLessThanOrEqual(15)
-    expect(fightPoseIn(hit + 1)!.hip[0]).toBeGreaterThan(fightPoseIn(hit)!.hip[0])
-    expect(fightPoseIn(hit + 2)!.hip[0]).toBeLessThan(fightPoseIn(hit)!.hip[0])
-    expect(fightPoseIn(hit + 1)!.lean).toBeLessThan(fightPoseIn(hit)!.lean - 0.05)
-    expect(fightPoseIn(hit + 2)!.lean).toBeGreaterThan(fightPoseIn(hit)!.lean + 0.03)
+    expect(fightPoseIn(hit + 5)!.x - fightPoseIn(hit)!.x).toBeGreaterThanOrEqual(21)
+    expect(fightPoseIn(hit + 5)!.x - fightPoseIn(hit)!.x).toBeLessThanOrEqual(26)
+    // The limbs on the six frames (the critic on strip 1l, 11:24Z: "the rear leg is a straight rod ... give it a knee bent 30 degrees or more. The front leg
+    // is not seen at all ... draw it from body to shoe. The rear arm reads as a straight peg with a ball ... I see no elbow"). Each from its own root: a leg
+    // of 40 with a knee of 30 degrees or more is 38.7 long or less, and one that is seen is 26 or more; the rear arm of 43 is 20 to 30 long (an elbow bent
+    // 90 degrees or more; at 28 to 33 it still read as a straight peg on strip 1n); no two limbs within 25 degrees of each other.
+    for (let f = hit; f <= hit + 5; f++) {
+      const [rear, , legA, legB] = fightLimbsIn(f)!
+      for (const leg of [legA, legB]) { expect(leg[1], `leg, ${f}`).toBeLessThanOrEqual(38.7); expect(leg[1], `leg, ${f}`).toBeGreaterThanOrEqual(26) }
+      expect(rear[1], `rear arm, ${f}`).toBeGreaterThanOrEqual(20)
+      expect(rear[1], `rear arm, ${f}`).toBeLessThanOrEqual(30)
+      expect(fightLimbGapIn(f), `limbs apart, ${f}`).toBeGreaterThanOrEqual(25)
+    }
     // The frame before the contact is the contact's own picture short of the plate: the turn is done by then (the lean within 0.01 of the contact's) and the
     // last frame is travel along the blow alone (the sheet critic on the still at 24 samples: the fist was lost in the smear of a turn).
     expect(Math.abs(fightPoseIn(hit - 1)!.lean - fightPoseIn(hit)!.lean)).toBeLessThan(0.01)
@@ -44,34 +66,159 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     expect(fightPlaceIn(hit)![0] - fightPlaceIn(hit - 1)![0]).toBeLessThanOrEqual(10)
     expect(fightPoseIn(hit - 1)!.hands[1]).toEqual(fightPoseIn(hit)!.hands[1])
     expect(fightPlaceIn(hit)![1]).toBeCloseTo(fightPlaceIn(hit - 1)![1], 5)
-    // The block costs him (the sheet critic on strip 1c, December 2: "the first frame takes 30 px or more, then it slows (thrown, not drifting), and his body
-    // tips back 10 degrees with it"; its 30 px are of the tile, 17 of the page): in the ONE frame after the hold he is 15 px or more back off the guard,
-    // every frame after that takes less than the one before, and he tips back 10 degrees or more in that frame. The arm is still before him.
-    const back1 = fightPlaceIn(hit + 2)![0] - fightPlaceIn(hit + 3)![0]
-    expect(back1).toBeGreaterThanOrEqual(15)
-    expect(fightPlaceIn(hit + 3)![0] - fightPlaceIn(hit + 4)![0]).toBeLessThan(back1 / 2)
-    expect(fightPoseIn(hit + 3)!.lean - fightPoseIn(hit + 2)!.lean).toBeGreaterThanOrEqual((10 * Math.PI) / 180)
-    // He coils and releases (the same sheet): over the wind-up the body turns a further 25 degrees or more away from the boss and draws in 5 in 100 or more;
-    // on the contact he leans 45 degrees or more INTO the blow.
+    // THE THROW, as it stands after trial 4 (the sheet critic on sheets 1q-a, 14:07Z, and 1r-a, 14:51Z, 16:54Z and 18:05Z of December 2; the older claims of
+    // this test, with what they asked and why they went, are listed by date at the foot of FIGHT-CUES.md). All of it is measured at his MIDDLE, the middle
+    // of the card, as the critic measures the middle of his white (strip 1m, 12:08Z); px at 960 are px of the page times 1.42, as the side lens draws them.
+    const middle = (f: number): [number, number] => {
+      const p = fightPoseIn(f)!, at = fightPlaceIn(f)!, tall = 25.8 * (p.stretch ?? 1)
+      return [at[0] + (-1.8 * Math.cos(p.lean) - tall * Math.sin(p.lean)) * 1.5, at[2] + (-1.8 * Math.sin(p.lean) + tall * Math.cos(p.lean)) * 1.5]
+    }
+    const step = (f: number): number => Math.hypot(middle(f)[0] - middle(f - 1)[0], middle(f)[1] - middle(f - 1)[1]) * 1.42
+    const turn = (f: number): number => (((((fightPoseIn(f)!.lean - fightPoseIn(f - 1)!.lean) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) * 180) / Math.PI
+    // A point of him on the page: [x, height over the floor line].
+    const page = (f: number, v: readonly number[]): [number, number] => { const p = fightPoseIn(f)!, at = fightPlaceIn(f)!; return [at[0] + (v[0]! - p.hip[0]) * FIGHT.scale, at[2] + (v[1]! - p.hip[1]) * FIGHT.scale] }
+    const thrown = hit + 6
+    // 9045, the frame the plate springs back and he is struck (1q-a: "On 9045 the plate is on him ... His middle at most 50 px from where it stood on 9044";
+    // 1r-a, 14:51Z: "The turn: at most 35 degrees on 9045, the most on 9046 with the throw (up to 45), then less each frame; no frame over 45"): his middle is
+    // 50 px at 960 or less from the frame before and no further west; he turns 30 to 35 degrees; it is ONE picture (the same pose at its start and its half).
+    expect(step(thrown)).toBeLessThanOrEqual(50)
+    expect(middle(thrown)[0]).toBeGreaterThanOrEqual(middle(thrown - 1)[0] - 1)
+    expect(turn(thrown)).toBeGreaterThanOrEqual(30)
+    expect(turn(thrown)).toBeLessThanOrEqual(35)
+    expect(fightPoseIn(thrown + 0.5)).toEqual(fightPoseIn(thrown))
+    // 9046 on (strip 1c: "the first frame takes 30 px or more, then it slows (thrown, not drifting), and his body tips back 10 degrees with it"; 1q-a: "The
+    // throw's fastest frame is 9046 (70 to 90 px), then less on each frame"; the Builder: no throw over 90 px in a frame): 70 to 90 px at 960 on the frame
+    // after he is struck, less on each of the next eight frames, and always away from the boss.
+    expect(step(thrown + 1)).toBeGreaterThanOrEqual(70)
+    expect(step(thrown + 1)).toBeLessThanOrEqual(90)
+    for (let f = thrown + 2; f <= thrown + 9; f++) expect(step(f), `slowing, ${f}`).toBeLessThan(step(f - 1))
+    // THE FLIGHT IS AN ARC (the sheet critic on strip 1m: "he stops in the air"; asked: "no step under 15 px a frame at 960 before the tuck, or an arc that
+    // rises 30 px and falls"). From the frame he is struck to the frame his shoes are on the floor his middle never takes less than 12 px a frame at 960;
+    // it rises 30 px at 960 or more over where it stood when he was struck and then comes down every frame; he lands with dust at both shoes twenty frames
+    // or more after the blow and before the foreleg spears the slab (43.4). (The fore shoe is still by the floor on 9045 and 9046: the landing is looked
+    // for from the first frame both soles are in the air.)
+    const spear = frameAt('43.4')
+    let landed = thrown + 2
+    expect(Math.min(...fightPoseIn(landed)!.feet.map((s) => s[1])), 'both soles in the air').toBeGreaterThan(5)
+    while (landed < spear && Math.min(...fightPoseIn(landed)!.feet.map((s) => s[1])) > 0.5) landed++
+    expect(landed).toBeLessThanOrEqual(spear - 3)
+    expect(landed).toBeGreaterThanOrEqual(hit + 20)
+    let top = thrown
+    for (let f = thrown + 1; f <= landed; f++) {
+      const a = middle(f - 1), b = middle(f)
+      expect(step(f), `no hang, ${f}`).toBeGreaterThanOrEqual(12)
+      expect(a[0] - b[0], `always away from the boss, ${f}`).toBeGreaterThan(0)
+      if (b[1] > middle(top)[1]) top = f
+    }
+    expect((middle(top)[1] - middle(thrown)[1]) * 1.42).toBeGreaterThanOrEqual(30)
+    for (let f = top + 2; f <= landed; f++) expect(middle(f)[1], `falling, ${f}`).toBeLessThan(middle(f - 1)[1])
+    expect(fightFxIn(landed).sparks.filter((s) => s.dust).length, 'dust where he lands').toBeGreaterThanOrEqual(2)
+    // He does not stand there: the frame after the landing is another picture, and on the spear's cue he is in the air again.
+    expect(fightPoseIn(landed + 1)!.hip).not.toEqual(fightPoseIn(landed)!.hip)
+    // He goes over backwards once, without a stop, from the frame he is struck until his shoes are down (1r-a, 14:51Z, as above): the most on 9046, 45
+    // degrees at the most, no more on any frame than on the frame before it, and 10 degrees or more on every frame.
+    expect(turn(thrown + 1)).toBeLessThanOrEqual(45)
+    expect(turn(thrown + 1)).toBeGreaterThan(turn(thrown))
+    for (let f = thrown + 2; f <= landed; f++) {
+      expect(turn(f), `the turn goes on, ${f}`).toBeGreaterThanOrEqual(10)
+      expect(turn(f), `the turn slows, ${f}`).toBeLessThanOrEqual(turn(f - 1))
+    }
+    // The limbs (the critic on strip 1l: no two limbs within 25 degrees of each other, from the frame he is struck to the roll over the spear; and on 9046
+    // to 9050: "one arm high, one low; one leg folded ..., one long"): each from its own root; a folded leg is 29 or less, a long one 33 or more (28 once
+    // they lag), one arm points 60 degrees or more above the other.
+    for (let f = thrown; f <= hit + 17; f++) {
+      const [armA, armB, legA, legB] = fightLimbsIn(f)!
+      expect(fightLimbGapIn(f), `limbs apart, ${f}`).toBeGreaterThanOrEqual(24.5)
+      if (f === thrown) continue
+      expect(Math.min(legA[1], legB[1]), `a folded leg, ${f}`).toBeLessThanOrEqual(29)
+      expect(Math.max(legA[1], legB[1]), `a long leg, ${f}`).toBeGreaterThanOrEqual(f <= hit + 11 ? 33 : 28)
+      const d = Math.abs(armA[0] - armB[0]) % 360
+      expect(Math.min(d, 360 - d), `one arm high, one low, ${f}`).toBeGreaterThanOrEqual(60)
+    }
+    // The limbs lag in the turn (the same ruling: "on 9048 to 9056 each limb's angle to his body changes 6 to 10 degrees a frame ...; no two frames the same pose").
+    for (let f = hit + 10; f <= hit + 17; f++) {
+      const a = fightLimbsIn(f - 1)!, b = fightLimbsIn(f)!, by = ((fightPoseIn(f)!.lean - fightPoseIn(f - 1)!.lean) * 180) / Math.PI
+      for (const i of [0, 1, 2, 3]) {
+        const own = Math.abs(((b[i]![0] - a[i]![0] - by + 540) % 360) - 180)
+        expect(own, `limb ${i} lags, ${f}`).toBeGreaterThanOrEqual(6)
+        expect(own, `limb ${i} lags, ${f}`).toBeLessThanOrEqual(10)
+      }
+    }
+    // He coils and releases (the sheet critic on strip 1c): over the wind-up the body turns a further 25 degrees or more away from the boss and draws in 5
+    // in 100 or more; on the contact he leans 45 degrees or more INTO the blow.
     expect(fightPoseIn(hit - 3)!.lean - fightPoseIn(hit - 6)!.lean).toBeGreaterThanOrEqual((25 * Math.PI) / 180)
     expect(fightPoseIn(hit - 3)!.stretch).toBeLessThanOrEqual(0.95)
     expect(fightPoseIn(hit)!.lean).toBeLessThanOrEqual((-45 * Math.PI) / 180)
-    // No knot under him and no hoop over him as he is thrown and turns over (the sheet on 9046 and 9047): from the throw to the layout no shoe is nearer the
-    // hip than 24 (a leg folded on itself), and no fist is nearer the hip than 16.
-    for (let f = hit + 3; f <= hit + 10; f++) {
-      const p = fightPoseIn(f)!
-      for (const s of p.feet) expect(Math.hypot(s[0] - p.hip[0], s[1] - p.hip[1]), `shoe, frame ${f}`).toBeGreaterThanOrEqual(24)
-      for (const h of p.hands) expect(Math.hypot(h[0] - p.hip[0], h[1] - p.hip[1]), `fist, frame ${f}`).toBeGreaterThanOrEqual(16)
+    // No knot under him and no hoop over him as he is thrown and turns over (the sheet on 9046 and 9047 of the old count): from the throw to the layout no shoe is nearer its own hip joint than 24 (a
+    // leg folded on itself) and no fist nearer its shoulder than 16.
+    for (let f = thrown; f <= hit + 13; f++) {
+      const [armA, armB, legA, legB] = fightLimbsIn(f)!
+      for (const leg of [legA, legB]) expect(leg[1], `shoe, frame ${f}`).toBeGreaterThanOrEqual(24)
+      for (const arm of [armA, armB]) expect(arm[1], `fist, frame ${f}`).toBeGreaterThanOrEqual(16)
     }
-    expect(reach(hit + 4)).toBeGreaterThanOrEqual(55)
+    // THE FRAME HE IS STRUCK ON, 9045 (1r-a, 14:51Z: "the folded fist stands clenched at the plate's edge at the height it had on 9044. It reads as his fist
+    // still on the plate"; asked: "not up past his tip ... and not held at the plate. The fist knocked off the plate ... lower than on 9044 ... clear of the
+    // plate's edge, the elbow leading, the forearm across his own lower barb"). The struck arm is knocked back across him: at reach on the contact (27 or
+    // more from its shoulder), the fist no further toward the boss than it stood on the contact; on 9045 it points down and behind him, the fist 36 px of
+    // the page or more back from where it stood on the plate the frame before and 30 px or more lower.
+    expect(fightLimbsIn(hit)![1][1]).toBeGreaterThanOrEqual(27)
+    const fist = (f: number): [number, number] => page(f, fightPoseIn(f)!.hands[1])
+    expect(fist(hit)[0] - fist(thrown)[0]).toBeGreaterThanOrEqual(-3)
+    expect(fist(thrown - 1)[0] - fist(thrown)[0]).toBeGreaterThanOrEqual(36)
+    expect(fist(thrown - 1)[1] - fist(thrown)[1]).toBeGreaterThanOrEqual(30)
+    expect(fightLimbsIn(thrown)![1][0]).toBeLessThanOrEqual(-120)
+    expect(fightLimbsIn(thrown)![1][0]).toBeGreaterThanOrEqual(-180)
+    // (1r-a, 16:54Z, taken at draft at 18:05Z: "the rear arm flung, not cocked: the rear fist at least 20 px under the height of his tip at 960, the elbow
+    // open past 120 degrees".) An arm of 43 in two halves with its elbow open 120 degrees is 37.3 long; his tip is the card's point, 4.7 before and 16.5
+    // over the pivot of the card's 3 px a unit.
+    const tip = (f: number): [number, number] => { const p = fightPoseIn(f)!; return page(f, [p.hip[0] - 14.1 * Math.cos(p.lean) - 49.5 * Math.sin(p.lean), p.hip[1] - 14.1 * Math.sin(p.lean) + 49.5 * Math.cos(p.lean)]) }
+    expect(fightLimbsIn(thrown)![0][1]).toBeGreaterThanOrEqual(37.3)
+    expect((tip(thrown)[1] - page(thrown, fightPoseIn(thrown)!.hands[0])[1]) * 1.42).toBeGreaterThanOrEqual(20)
+    // (The same sheet: "The rear arm, the rear leg and the planted fore shoe stay about where 9044 had them: one picture going on, not a second one", my
+    // words to the critic, taken.) The fore shoe is planted: within 4 px of the page of where the frame before had it.
+    const shoe = (f: number): [number, number] => page(f, fightPoseIn(f)!.feet[1])
+    expect(Math.hypot(shoe(thrown)[0] - shoe(thrown - 1)[0], shoe(thrown)[1] - shoe(thrown - 1)[1])).toBeLessThanOrEqual(4)
+    // From 9046 the struck arm is dragged after him (1r-a: "From 9046 dragged after him as now"; strip 1m: it trails toward the boss): on 9046 and 9047 the
+    // fist is 30 px of the page or more on the boss's side of his middle and under it, and on 9046 no higher than on 9045.
+    for (const f of [thrown + 1, thrown + 2]) { expect(fist(f)[0] - middle(f)[0], `trails toward the boss, ${f}`).toBeGreaterThanOrEqual(30); expect(fist(f)[1], `under his middle, ${f}`).toBeLessThan(middle(f)[1]) }
+    expect(fist(thrown + 1)[1]).toBeLessThanOrEqual(fist(thrown)[1])
+    // THE GUN (the critic on strips 1p, 12:58Z: "fist at the muzzle, arm and barrel one black line"; on sheet 1q-a, 14:07Z: STAYS FORBIDDEN "the fist on
+    // the barrel"). MEASURED on the draw of 14:03Z: the barrel's underside is 183 px up and its muzzle ends at page x 677. The arm is dragged after him
+    // UNDER the barrel: 20 degrees or more below the gun's level line on the three frames after he is struck, and on every frame of the flight the fist
+    // (12.5 px of the page across its half) is 10 px of the page or more clear of the barrel (all that is east of the muzzle's end and over its underside).
+    for (const f of [thrown + 1, thrown + 2, thrown + 3]) expect(fightLimbsIn(f)![1][0], `struck arm under the gun's level line, ${f}`).toBeLessThanOrEqual(-20)
+    for (let f = thrown + 1; f <= landed; f++) expect(Math.hypot(Math.max(0, 677 - fist(f)[0]), Math.max(0, 183 - fist(f)[1])) - 12.5, `the fist clear of the barrel, ${f}`).toBeGreaterThanOrEqual(10)
   })
 
-  it('the knee (44.1): the contact is held two frames and he goes on through it', () => {
+  it('the knee (44.1): the knee is up and leading two frames before it lands, the contact is held two frames, and he leaves the boss on the third', () => {
     const hit = frameAt('44.1')
     expect(fightContacts().find((c) => c.frame === hit)!.kind).toBe('kick')
     for (const k of [1, 2]) expect(fightPoseIn(hit + k)!.feet[1], `the shoe of the knee that landed, ${hit + k}`).toEqual(fightPoseIn(hit)!.feet[1])
     expect(fightPoseIn(hit + 1)!.feet[0]).not.toEqual(fightPoseIn(hit)!.feet[0])
-    expect(fightPlaceIn(hit + 6)![0]).toBeGreaterThan(fightPlaceIn(hit)![0] + 6)
+    // (The sheet critic on strip 2e-a: "the lifted knee clear of the boss by 20 px or more at 960, so it is seen before it lands"; "his body leaning BACK
+    // from the knee"; "he leaves the boss by 9100 or the hold has a cause".) The knee's own picture stands on the two frames before the contact, 40 and 20 px
+    // or more of the page short of it; in it he leans back 20 degrees or more; on the third frame after it he is off the boss.
+    for (const [k, short] of [[2, 40], [1, 20]] as const) {
+      const a = fightPoseIn(hit - k)!.feet, b = fightPoseIn(hit)!.feet
+      for (const j of [0, 1]) expect(a[0][j]! - a[1][j]!, `the knee's picture (one shoe from the other), ${hit - k}`).toBeCloseTo(b[0][j]! - b[1][j]!, 5)
+      expect(fightPlaceIn(hit)![0] - fightPlaceIn(hit - k)![0], `short of the joint, ${hit - k}`).toBeGreaterThanOrEqual(short)
+    }
+    const p = fightPoseIn(hit)!
+    expect(p.lean).toBeGreaterThanOrEqual((20 * Math.PI) / 180)
+    // The arms (the critic, (e): "the rear arm no longer than his body"; and on strip 1l: no two limbs within 25 degrees, fists never over the card): the
+    // rear fist is behind his hip on an arm of 24 to 36 (of 43: an elbow); the near arm is thrown up, within 30 degrees of straight up, off the card's
+    // front edge; from two frames before the knee to three after no two limbs are within 25 degrees of each other and no leg is drawn longer than it is.
+    expect(p.hands[0][0]).toBeLessThan(p.hip[0])
+    for (let f = hit - 2; f <= hit + 3; f++) {
+      const [rear, near, legA, legB] = fightLimbsIn(f)!
+      expect(rear[1], `rear arm, ${f}`).toBeGreaterThanOrEqual(24)
+      expect(rear[1], `rear arm, ${f}`).toBeLessThanOrEqual(36)
+      expect(Math.abs(near[0] - 90), `near arm up, ${f}`).toBeLessThanOrEqual(30)
+      expect(fightLimbGapIn(f), `limbs apart, ${f}`).toBeGreaterThanOrEqual(25)
+      for (const leg of [legA, legB]) expect(leg[1], `leg, ${f}`).toBeLessThanOrEqual(40.5)
+    }
+    expect(fightPlaceIn(hit + 3)![0]).toBeLessThan(fightPlaceIn(hit)![0] - 5)
+    expect(fightPlaceIn(hit + 7)![0]).toBeLessThan(fightPlaceIn(hit + 3)![0] - 10)
   })
 
   it('the skid (to 45.1): he leans back 20 degrees or more, both shoes plough 200 px or more of the page, and sparks and dust trail them', () => {
