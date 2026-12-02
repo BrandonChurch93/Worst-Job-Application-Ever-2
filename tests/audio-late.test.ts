@@ -10,7 +10,7 @@ import * as pagesModule from '../src/pages'
 import * as configModule from '../src/config'
 import { changeCue, changeCues } from '../src/audio/change'
 import type { Sound } from '../src/audio/dsp'
-import { LINE_LATE, lineLateOf } from '../src/audio/cues'
+import { LINE_LATE, lineLateOf, soundsBroughtBack } from '../src/audio/cues'
 import { LATE, burstAfterPowerUp, lateOf } from '../src/audio/late'
 import { DUCK, db } from '../src/audio/levels'
 import { mixFilm, type FilmEvent } from '../src/audio/mix'
@@ -30,6 +30,8 @@ const cut: { fps: number; events: { name: string; frame: number; x: number; page
 const LINE = 'line.boss.unfold.2'
 const line = index.lines.find((l) => l.id === LINE)!
 const POINT = 0.6
+// The row is silenced since note 012 update 13. Its one word brings it back, and with it everything below holds as before.
+soundsBroughtBack.push('power-up')
 // The film lays the kept take of the line, the site says the file of public/audio/index.json. They are one take when their lengths are one.
 const filmLine = cut.lines.find((l) => l.id === LINE)!
 const oneTake = Math.abs(filmLine.seconds - line.seconds) <= 0.011
@@ -61,7 +63,7 @@ describe('the power-up sound laid so that its bell falls on the burst', () => {
     expect(lateOf('power-up')).toBeLessThan(1.1)
     for (const r of changeCues) if (r.id !== 'power-up') expect(lateOf(r.id), r.id).toBe(0)
     expect(lateOf(undefined)).toBe(0)
-    expect(changeCue('power-up')).toMatchObject({ seconds: 0.8, class: 'mechanism', events: ['power-up'], made: true })
+    expect(changeCue('power-up')).toMatchObject({ seconds: 0.8, class: 'mechanism', events: [], silenced: { events: ['power-up'] }, made: true })
     const record = JSON.parse(readFileSync(path.join(root, 'audio', 'kept', 'power-up.json'), 'utf8'))
     expect(record.sha256).toBe('5b5a8bfc9e26053224d4b9631fdea8116fe7dd36f4663685eb0975c89b51a98b')
     const wav = path.join(root, 'audio', 'kept', 'power-up.wav')
@@ -98,6 +100,12 @@ describe('the power-up sound laid so that its bell falls on the burst', () => {
     const r = mixOf([{ name: e.name, frame: at, x: e.x, page: e.page }], at / FPS + 4)
     const laid = r.placed.filter((p) => p.kind === 'cue')
     expect(laid.length).toBe(1)
+    soundsBroughtBack.length = 0
+    try {
+      expect(mixOf([{ name: e.name, frame: at, x: e.x, page: e.page }], at / FPS + 4).placed.filter((p) => p.kind === 'cue')).toEqual([])
+    } finally {
+      soundsBroughtBack.push('power-up')
+    }
     const start = laid[0]!.sample / SR
     expect(laid[0]).toMatchObject({ event: 'power-up', cue: 'power-up', id: 'power-up', frame: Math.floor(start * FPS) })
     expect(start).toBeCloseTo(at / FPS + lateOf('power-up'), 4)

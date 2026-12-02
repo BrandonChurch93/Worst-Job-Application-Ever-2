@@ -149,7 +149,7 @@ export async function makeMix(P, c, M, out, name, given = null, altDir = null) {
     samples: result.sound.channels[0].length, silent: result.mastered.silent, lufs: fix(result.mastered.lufs), truePeakDb: fix(result.mastered.truePeakDb), gainDb: fix(result.mastered.gainDb),
     targetLufs: c.audio.filmLoudnessLufs, ceilingDb: c.audio.truePeakDb, duckDb: c.audio.duckDb, bytes: bytes.length, sha256: sha(bytes),
     events: plan.events.length, mappedEvents: plan.events.filter((e) => M.cues.cueOfEvent(e.name)).length, cuesLaid: result.placed.filter((p) => p.kind === 'cue').length, linesLaid: result.placed.filter((p) => p.kind === 'line').length, standInsLaid: result.placed.filter((p) => p.kind === 'stand-in').length, draftsLaid: result.placed.filter((p) => p.kind === 'stand-in' && draftIds(M).includes(p.id)).map((p) => p.id),
-    missingCues: result.missingCues, missingLines: result.missingLines, recordsWithNoFile: absent, hushed: result.hushed, quiet: result.quiet,
+    missingCues: result.missingCues, missingLines: result.missingLines, recordsWithNoFile: absent, hushed: result.hushed, leftOut: result.leftOut, quiet: result.quiet,
     placed: result.placed.map((p) => ({ ...p, seconds: Number(p.seconds.toFixed(4)), pan: Number(p.pan.toFixed(3)) }))
   }
   writeJson(out.replace(/\.wav$/, '.json'), record)
@@ -371,7 +371,7 @@ export async function soundChecks(a, P, c, M) {
     for (const e of plan.events) {
       const cue = M.cues.cueOfEvent(e.name)
       if (!cue || cue === 'room-tone' || r.missingCues.includes(cue)) continue
-      if ((r.hushed ?? []).includes(`${e.name}@${e.frame}`)) continue
+      if ((r.hushed ?? []).includes(`${e.name}@${e.frame}`) || (r.leftOut ?? []).includes(`${e.name}@${e.frame}`)) continue
       const k = `${cue}@${e.frame}`
       if (seen.has(k)) continue
       seen.add(k)

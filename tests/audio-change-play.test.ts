@@ -3,7 +3,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeSound, type SoundIndex } from '../src/audio/index'
 import { changeCue, changeCues, changeLoops, cueFor, eventMatches, keptChange, type ChangeCue } from '../src/audio/change'
-import { allCues, cueOfEvent, quietPage, quietPageCues, variantId } from '../src/audio/cues'
+import { allCues, cueOfEvent, quietPage, quietPageCues, secondsOf, soundsBroughtBack, variantId } from '../src/audio/cues'
 import { lateOf } from '../src/audio/late'
 import { LIVE } from '../src/audio/levels'
 import { mixFilm, type FilmEvent, type MixInput } from '../src/audio/mix'
@@ -155,7 +155,7 @@ describe('the whole film with the change list', () => {
     const out: string[] = []
     for (const e of events) {
       const cue = cueOfEvent(e.name)
-      if (!cue || cue === 'room-tone' || r.missingCues.includes(cue) || r.hushed.includes(`${e.name}@${e.frame}`)) continue
+      if (!cue || cue === 'room-tone' || r.missingCues.includes(cue) || r.hushed.includes(`${e.name}@${e.frame}`) || r.leftOut.includes(`${e.name}@${e.frame}`)) continue
       if (!r.placed.some((x) => x.kind === 'cue' && x.cue === cue && Math.abs(x.frame - e.frame) <= cfg.audio.contactSyncFrames)) out.push(`${e.name}@${e.frame}`)
     }
     return out
@@ -184,7 +184,10 @@ describe('the whole film with the change list', () => {
     for (const p of cuesOf(r)) {
       const row = changeCue(p.id)
       if (row) expect(keptChange(row, has) && row.made, p.id).toBe(true)
-      else expect(cueFor(p.event, events.find((e) => e.name === p.event && e.frame === p.frame)?.page, has) ?? p.cue, `${p.event} lays ${p.id}`).toBe(p.id.split('.')[0])
+      else {
+        const own = cueFor(p.event, events.find((e) => e.name === p.event && e.frame === p.frame)?.page, has)
+        expect([own ?? p.cue, ...secondsOf(p.event, own)], `${p.event} lays ${p.id}`).toContain(p.id.split('.')[0])
+      }
     }
     const covered = r.hushed.filter((h) => !events.some((e) => `${e.name}@${e.frame}` === h && e.page === quietPage) && !h.startsWith('page-turn@'))
     expect(covered.length).toBeGreaterThan(0)
@@ -234,41 +237,41 @@ class FakeContext {
   }
 }
 
+// A site whose pack holds every sound of the kit and the build, and the cues of the list that are named.
+const site = async (...kept: string[]) => {
+  const enc = new TextEncoder()
+  const loops = ['room-tone', 'shredder', 'boss-loop', ...kept.filter((id) => changeLoops.includes(id))]
+  const short = [...kitIds().filter((id) => !loops.includes(id)), ...kept.filter((id) => !loops.includes(id))]
+  const parts = short.map((id) => enc.encode(id))
+  const pack = new Uint8Array(parts.reduce((s, p) => s + p.length, 0))
+  const sfx: SoundIndex['sfx'] = []
+  let at = 0
+  parts.forEach((p, i) => {
+    pack.set(p, at)
+    sfx.push({ id: short[i]!, at, bytes: p.length, seconds: 0.2, mime: 'audio/flac' })
+    at += p.length
+  })
+  const index: SoundIndex = { version: 1, pack: { file: 'sfx.bin', bytes: pack.length }, sfx, loops: loops.map((id) => ({ id, file: `${id}.flac`, seconds: 2, mime: 'audio/flac' })), lines: [] }
+  const files = new Map<string, Uint8Array>([['sfx.bin', pack], ...loops.map((id): [string, Uint8Array] => [`${id}.flac`, enc.encode(id)])])
+  vi.stubGlobal('fetch', async (url: string) => {
+    const bytes = files.get(url.replace('./audio/', ''))
+    if (!bytes) return { ok: false, status: 404 }
+    return { ok: true, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) }
+  })
+  const s = makeSound({ base: './audio/', index })
+  await s.unlock()
+  const ctx = contexts[0]!
+  const played = (from = 0) => ctx.sources.slice(from).map((x) => x.buffer!.id.split('.')[0]!).filter((id) => id !== 'room-tone')
+  const send = (name: string, page: string) => s.event({ name, x: 960, y: 540, hitsCursor: false, page }, 'live')
+  return { s, ctx, played, send }
+}
+
 describe('a cue of the change list on the site', () => {
   beforeEach(() => {
     contexts = []
     vi.stubGlobal('window', { AudioContext: FakeContext, setTimeout, clearTimeout })
   })
   afterEach(() => vi.unstubAllGlobals())
-
-  // A site whose pack holds every sound of the kit and the build, and the cues of the list that are named.
-  const site = async (...kept: string[]) => {
-    const enc = new TextEncoder()
-    const loops = ['room-tone', 'shredder', 'boss-loop', ...kept.filter((id) => changeLoops.includes(id))]
-    const short = [...kitIds().filter((id) => !loops.includes(id)), ...kept.filter((id) => !loops.includes(id))]
-    const parts = short.map((id) => enc.encode(id))
-    const pack = new Uint8Array(parts.reduce((s, p) => s + p.length, 0))
-    const sfx: SoundIndex['sfx'] = []
-    let at = 0
-    parts.forEach((p, i) => {
-      pack.set(p, at)
-      sfx.push({ id: short[i]!, at, bytes: p.length, seconds: 0.2, mime: 'audio/flac' })
-      at += p.length
-    })
-    const index: SoundIndex = { version: 1, pack: { file: 'sfx.bin', bytes: pack.length }, sfx, loops: loops.map((id) => ({ id, file: `${id}.flac`, seconds: 2, mime: 'audio/flac' })), lines: [] }
-    const files = new Map<string, Uint8Array>([['sfx.bin', pack], ...loops.map((id): [string, Uint8Array] => [`${id}.flac`, enc.encode(id)])])
-    vi.stubGlobal('fetch', async (url: string) => {
-      const bytes = files.get(url.replace('./audio/', ''))
-      if (!bytes) return { ok: false, status: 404 }
-      return { ok: true, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) }
-    })
-    const s = makeSound({ base: './audio/', index })
-    await s.unlock()
-    const ctx = contexts[0]!
-    const played = (from = 0) => ctx.sources.slice(from).map((x) => x.buffer!.id.split('.')[0]!).filter((id) => id !== 'room-tone')
-    const send = (name: string, page: string) => s.event({ name, x: 960, y: 540, hitsCursor: false, page }, 'live')
-    return { s, ctx, played, send }
-  }
 
   it('with no kept sound plays what the table of cues gives the event, or nothing', async () => {
     const { ctx, played, send } = await site()
@@ -345,10 +348,91 @@ describe('a cue of the change list on the site', () => {
     const { s, played, send } = await site(...changeCues.map((r) => r.id))
     s.page(quietPage)
     for (const r of changeCues) for (const e of r.events) send(nameOf(e), quietPage)
-    for (const name of ['step', 'card-flip', 'key-press', 'checkbox']) send(name, quietPage)
+    for (const name of ['card-flip', 'key-press', 'checkbox']) send(name, quietPage)
     expect(played()).toEqual([])
     send('button-press', quietPage)
     expect(played()).toEqual(['button-press'])
+  })
+})
+
+// The rows silenced by note 012, updates 11 and 13, and by the Builder's rulings of 1 December: the event each had, and what that event plays now.
+const SILENCED: { id: string; event: string; plays: string[] }[] = [
+  { id: 'finish-walk', event: 'finish-walk', plays: [] },
+  { id: 'finish-kneel', event: 'finish-kneel', plays: [] },
+  { id: 'power-up', event: 'power-up', plays: [] },
+  { id: 'finish-charge', event: 'finish-gather', plays: [] },
+  { id: 'pin-frenzy', event: 'frenzy-on', plays: ['flasher', 'spinner'] },
+  { id: 'boss-heal', event: 'boss-heal', plays: ['unfold'] },
+  { id: 'vacuum-gulp', event: 'vacuum-lose', plays: ['scoop-kick'] },
+  { id: 'cannon-tell', event: 'cannon-tell', plays: [] }
+]
+
+describe('a silenced row of the change list', () => {
+  beforeEach(() => {
+    contexts = []
+    vi.stubGlobal('window', { AudioContext: FakeContext, setTimeout, clearTimeout })
+  })
+  afterEach(() => {
+    soundsBroughtBack.length = 0
+    vi.unstubAllGlobals()
+  })
+
+  it('is each of the eight and boss-gone, holds its events under silenced, and none is brought back', () => {
+    expect(soundsBroughtBack).toEqual([])
+    expect(changeCues.filter((r) => r.silenced).map((r) => r.id).sort()).toEqual([...SILENCED.map((x) => x.id), 'boss-gone'].sort())
+    for (const x of SILENCED) {
+      const r = changeCue(x.id)!
+      expect(r.events, x.id).toEqual([])
+      expect(r.silenced!.events, x.id).toEqual([x.event])
+      expect(keptChange(r, () => true), x.id).toBe(false)
+    }
+  })
+
+  it('in the film lays what stands in for it, or nothing, though its sound is kept', () => {
+    for (const x of SILENCED) {
+      const r = changeCue(x.id)!
+      const out = film([{ name: x.event, frame: 30, x: 960, page: pageOf(r) }], withKept(x.id))
+      expect(cuesOf(out).map((p) => p.cue), x.id).toEqual(x.plays)
+      for (const p of cuesOf(out)) expect(p).toMatchObject({ event: x.event, frame: 30 })
+      expect(cuesOf(out).some((p) => p.id === x.id), x.id).toBe(false)
+      expect(out.missingCues, x.id).toEqual([])
+    }
+  })
+
+  it('on the site plays what stands in for it, or nothing, though its sound is in the pack', async () => {
+    const { ctx, played, send } = await site(...SILENCED.map((x) => x.id))
+    for (const x of SILENCED) {
+      const from = ctx.sources.length
+      ctx.currentTime += 40
+      send(x.event, pageOf(changeCue(x.id)!))
+      expect(played(from), x.id).toEqual(x.plays)
+    }
+  })
+
+  it('is brought back by its one word, in the film and on the site, and then its own sound plays alone', async () => {
+    const { ctx, played, send } = await site(...SILENCED.map((x) => x.id))
+    for (const x of SILENCED.filter((y) => !changeCue(y.id)!.lands)) {
+      const r = changeCue(x.id)!
+      soundsBroughtBack.push(x.id)
+      expect(keptChange(r, (id) => id === x.id), x.id).toBe(true)
+      const out = film([{ name: x.event, frame: 30, x: 960, page: pageOf(r) }], withKept(x.id))
+      expect(cuesOf(out).map((p) => p.id), x.id).toEqual([x.id])
+      const from = ctx.sources.length
+      ctx.currentTime += 40
+      send(x.event, pageOf(r))
+      expect(played(from), x.id).toEqual([x.id])
+      soundsBroughtBack.length = 0
+      expect(cuesOf(film([{ name: x.event, frame: 30, x: 960, page: pageOf(r) }], withKept(x.id))).map((p) => p.cue), x.id).toEqual(x.plays)
+    }
+  })
+
+  it('plays the fall of a tier where the drain played, in the film and on the site', async () => {
+    const out = film([{ name: 'drain', frame: 30, x: 960, page: 'step3' }], kit())
+    expect(cuesOf(out).map((p) => [p.event, p.cue, p.frame])).toEqual([['drain', 'tier-fall', 30]])
+    const { ctx, played, send } = await site()
+    const from = ctx.sources.length
+    send('drain', 'step3')
+    expect(played(from)).toEqual(['tier-fall'])
   })
 })
 

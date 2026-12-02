@@ -17,6 +17,7 @@ const none = () => false
 const all = () => true
 const plain = (row: any): string[] => row.events.filter((e: string) => !e.includes('*'))
 const row = (id: string) => rows.find((r) => r.id === id)
+const SILENCED = ['finish-walk', 'finish-kneel', 'power-up', 'finish-charge', 'pin-frenzy', 'boss-heal', 'vacuum-gulp', 'cannon-tell']
 
 describe('the list of the change notes, audio/CHANGE-CUES.json', () => {
   it('is what the audio code reads, row for row', () => {
@@ -111,7 +112,8 @@ describe('the list of the change notes, audio/CHANGE-CUES.json', () => {
         expect(r.lands).toEqual({ on: 'finish-fire', from: 'finish-arms', tail: 0.2 })
         expect(r.lands.tail).toBeLessThan(r.seconds)
         expect(s.events).toEqual(['finish-charge'])
-        expect(r.events).toEqual(['finish-gather'])
+        expect(r.silenced.events).toEqual(['finish-gather'])
+        expect(r.events).toEqual([])
         continue
       }
       // The shell's list ordered a fire of 2.2 s. The Builder's order of 28 November made it as long as the blast holds, so that the beam does not outlast its sound.
@@ -136,6 +138,15 @@ describe('the list of the change notes, audio/CHANGE-CUES.json', () => {
         continue
       }
       expect(r.seconds, s.id).toBe(s.seconds)
+      // Silenced by note 012, updates 11 and 13, and the Builder's rulings of 1 December: the row keeps its length and holds its events under silenced, so that one word brings it back.
+      if (r.silenced) {
+        expect(SILENCED, s.id).toContain(s.id)
+        expect(r.silenced.events, s.id).toEqual(s.events)
+        expect(r.events, s.id).toEqual([])
+        expect(r.silenced.undo, s.id).toBe(`one word: add '${s.id}' to soundsBroughtBack in src/audio/cues.ts`)
+        continue
+      }
+      expect(SILENCED, s.id).not.toContain(s.id)
       if (!s.events.some((e) => e.includes('*'))) expect(r.events, s.id).toEqual(s.events)
       else for (const e of r.events) expect(e.startsWith('strike:'), `${s.id} on ${e}`).toBe(true)
     }

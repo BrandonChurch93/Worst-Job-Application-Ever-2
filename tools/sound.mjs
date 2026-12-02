@@ -683,7 +683,7 @@ window.ready = true
       await page.goto(`${site.url}/index.html`)
       await page.waitForFunction('window.ready === true')
       await page.evaluate(() => {
-        window.sound.event({ name: 'step', x: 960, y: 540, hitsCursor: false }, 'live')
+        window.sound.event({ name: 'button-press', x: 960, y: 540, hitsCursor: false }, 'live')
         window.sound.beat('marketing.stroll', 'film')
         window.sound.trigger('idle')
       })

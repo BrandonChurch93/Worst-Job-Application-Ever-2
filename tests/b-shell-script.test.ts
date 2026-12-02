@@ -224,7 +224,7 @@ describe('change note 003: line 1, the moment sound is allowed on the careers pa
   it('says nothing before the first click or key press, and line 1 a moment after the unlock is over with the careers page at rest on screen', async () => {
     const s = make()
     s.page('marketing')
-    s.event(ev('step', 'marketing'), 'live')
+    s.event(ev('checkbox', 'marketing'), 'live')
     expect(made.length).toBe(0)
     expect(s.said().lines).toEqual([])
     await s.unlock()
@@ -243,7 +243,7 @@ describe('change note 003: line 1, the moment sound is allowed on the careers pa
     open()
     await unlocked
     expect(booked(s)).toEqual([])
-    s.event(ev('step', 'marketing'), 'live')
+    s.event(ev('checkbox', 'marketing'), 'live')
     expect(booked(s)).toEqual([])
     const late = await ready('marketing')
     expect(booked(late.s)).toEqual([[id('marketing.stroll.0'), W]])
@@ -255,7 +255,7 @@ describe('change note 003: line 1, the moment sound is allowed on the careers pa
     late.s.page('step1')
     late.s.page('marketing')
     late.ctx.currentTime = 50
-    late.s.event(ev('step', 'marketing'), 'live')
+    late.s.event(ev('checkbox', 'marketing'), 'live')
     expect(booked(late.s).length).toBe(1)
     expect(late.s.said().lines).toEqual([])
   })
@@ -293,7 +293,7 @@ describe('change note 003: line 1, the moment sound is allowed on the careers pa
     expect(s.log().filter((e) => e.what === 'cut').map((e) => [e.line, e.seconds])).toEqual([[id('decision.letter.0'), Number((2 - lineLateOf('decision.letter.0', 'live') + LIVE.voiceFadeSeconds).toFixed(3))]])
     expect(back(s)).toEqual([])
     ctx.currentTime = 300
-    s.event(ev('step', 'marketing'), 'live')
+    s.event(ev('checkbox', 'marketing'), 'live')
     s.event(ev('page-turn', 'marketing'), 'live')
     s.page('step5')
     ctx.currentTime = 310

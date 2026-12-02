@@ -233,7 +233,7 @@ describe('the edges: nothing is left hanging and nothing is doubled', () => {
     s.stop()
     s.start()
     s.start()
-    s.event(ev('step', 'step4'), 'live')
+    s.event(ev('button-press', 'step4'), 'live')
     expect(sounding(ctx, 40.5, lengthOf).filter((id) => id === 'room-tone')).toEqual(['room-tone'])
     expect(sounding(ctx, 40.5, lengthOf).filter((id) => id.startsWith('line.') || id === 'boss-loop')).toEqual([])
   })

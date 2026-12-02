@@ -1,6 +1,6 @@
 // The film's sound, laid out from the events of the film. Pure arithmetic: the same inputs give the same samples.
 import { changeCue, changeLoops, changeStops, cueFor, keptChange, landers, landing } from './change'
-import { allCues, alsoStarts, cueOfEvent, loopCues, pageAfter, pickVariant, quietPage, quietPageCues, stopEvents } from './cues'
+import { allCues, cueOfEvent, filmLeavesOut, loopCues, pageAfter, pickVariant, quietPage, quietPageCues, secondsOf, stopEvents } from './cues'
 
 export { openingEvents, type OpeningPlan } from './cues'
 import { dehum, master, repitch, type Mastered, type Sound } from './dsp'
@@ -59,6 +59,8 @@ export interface MixResult {
   // and those a kept cue of the change list covers in the same frame.
   quiet: QuietSpan[]
   hushed: string[]
+  // The events whose cue the film leaves out (filmLeavesOut in cues.ts), as name@frame.
+  leftOut: string[]
 }
 
 // The stretches of the film with the careers page on screen, read from the pages the events name. The film is on it from the start when the first
@@ -118,6 +120,7 @@ export function mixFilm(o: MixInput): MixResult {
     return quiet.some((q) => e.frame >= q.from && e.frame < q.to) && !quietPageCues.includes(cue)
   }
   const hushed: string[] = []
+  const leftOut: string[] = []
   const loops = (cue: string): boolean => loopCues.includes(cue) || changeLoops.includes(cue)
 
   const stopFrame = (cue: string, from: number): number => {
@@ -141,8 +144,12 @@ export function mixFilm(o: MixInput): MixResult {
     for (const name of row.covers) covered.add(`${name}@${e.frame}`)
   }
 
-  for (const e of events) for (const [slot, cue] of [cueFor(e.name, e.page, has), ...(alsoStarts[e.name] ?? [])].entries()) {
+  for (const e of events) for (const [slot, cue] of [cueFor(e.name, e.page, has), ...secondsOf(e.name, cueFor(e.name, e.page, has))].entries()) {
     if (!cue || cue === 'room-tone' || changeCue(cue)?.lands) continue
+    if (filmLeavesOut.includes(cue)) {
+      leftOut.push(`${e.name}@${e.frame}`)
+      continue
+    }
     if (hush(e, cue) || (slot === 0 && covered.has(`${e.name}@${e.frame}`))) {
       hushed.push(`${e.name}@${e.frame}`)
       continue
@@ -316,5 +323,5 @@ export function mixFilm(o: MixInput): MixResult {
 
   const sound: Sound = { sampleRate: sr, channels: out }
   const mastered = master(sound, o.targetLufs, o.truePeakDb)
-  return { sound, placed, missingCues: [...missingCues].sort(), missingLines, mastered, quiet, hushed }
+  return { sound, placed, missingCues: [...missingCues].sort(), missingLines, mastered, quiet, hushed, leftOut }
 }

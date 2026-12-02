@@ -22,7 +22,7 @@ const { default: shipped } = await import('../public/audio/index.json')
 const { config, stepHz } = await import('../src/config')
 const { makeSound } = await import('../src/audio/index')
 const { changeCue, cueFor, landers, landing } = await import('../src/audio/change')
-const { cueOfEvent } = await import('../src/audio/cues')
+const { cueOfEvent, soundsBroughtBack } = await import('../src/audio/cues')
 const { LIVE } = await import('../src/audio/levels')
 const { FINISH, SHOUT, looseDue } = await import('../src/boss/tune')
 const { BotDriver } = await import('../src/stage/bots')
@@ -32,6 +32,8 @@ const { Stage } = await import('../src/stage/stage')
 // No sound is made or heard here: the swell is a row of numbers on the live site and a ramp of numbers in the mix, so every claim is a time or a place in a file.
 
 const ROW = changeCue(SWELL.id)!
+// The row is silenced since note 012 update 13. Its one word brings it back, and with it everything below holds as before.
+soundsBroughtBack.push(SWELL.id)
 const TAIL = ROW.lands!.tail
 const BODY = SWELL.seconds - TAIL
 const RUN = TAKE.peak - TAKE.starts[0]!
@@ -267,12 +269,23 @@ describe('the row of the swell', () => {
   it('lands on the fire, from the arms, with a tail, and is played by no charge mark', () => {
     expect(landers.map((r) => r.id)).toEqual([SWELL.id])
     expect(ROW.lands).toEqual({ on: 'finish-fire', from: 'finish-arms', tail: 0.2 })
-    expect(ROW.events).toEqual(['finish-gather'])
+    expect(ROW.events).toEqual([])
+    expect(ROW.silenced!.events).toEqual(['finish-gather'])
     expect(ROW.seconds).toBe(3)
     expect(cueOfEvent('finish-charge')).toBeUndefined()
     expect(cueFor('finish-charge', 'step4', () => true)).toBeUndefined()
     expect(cueFor('finish-gather', 'step4', () => true)).toBe(SWELL.id)
     expect(cueFor('finish-gather', 'step4', () => false)).toBeUndefined()
+  })
+
+  it('plays on nothing while it is silenced, and on its event again by the one word', () => {
+    soundsBroughtBack.length = 0
+    try {
+      expect(cueFor('finish-gather', 'step4', () => true)).toBeUndefined()
+    } finally {
+      soundsBroughtBack.push(SWELL.id)
+    }
+    expect(cueFor('finish-gather', 'step4', () => true)).toBe(SWELL.id)
   })
 
   it('waits when there is room to spare and starts into itself when there is not, so that the body ends on the event either way', () => {

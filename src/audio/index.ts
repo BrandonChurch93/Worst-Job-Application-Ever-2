@@ -8,7 +8,7 @@ import { openingFrames, openingTimes } from '../film/opening'
 import { wallSeconds } from '../ui/clock'
 import { CAPTION, careersCaptionLow, type Caption, type CaptionSource } from '../ui/said'
 import { changeCue, changeLoops, changeStops, coverOf, cueFor, keptChange, landers, landing } from './change'
-import { allCues, alsoStarts, cueOfEvent, earlyEnd, endsSentence, eventCues, lineLateOf, loopCues, markStandsFor, openingEvents, pageAfter, pickVariant, quietPage, quietPageCues, spoken, spokenKeysFor, stopEvents, turnWaitsFor, unitPage, waitsFor } from './cues'
+import { allCues, cueOfEvent, earlyEnd, endsSentence, eventCues, filmLeavesOut, lineLateOf, loopCues, markStandsFor, openingEvents, pageAfter, pickVariant, quietPage, quietPageCues, secondsOf, spoken, spokenKeysFor, stopEvents, turnWaitsFor, unitPage, waitsFor } from './cues'
 import { dehum } from './dsp'
 import { lateOf } from './late'
 import { DUCK, LIVE, OVER_VOICE, TONE, db } from './levels'
@@ -510,6 +510,7 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
   }
 
   const hushed = (e: { name: string; page?: string }, mode: SoundMode, cue: string): boolean => {
+    if (mode === 'film' && filmLeavesOut.includes(cue)) return true
     const page = e.page ?? here
     if (page === quietPage) return !quietPageCues.includes(cue)
     return e.name === 'page-turn' && mode === 'live' && page !== null && pageAfter[page] === quietPage
@@ -962,7 +963,7 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
         else if (mode !== 'film') playCue(cue, e.x, undefined, roomToFire(e.step, backend.now()), holdToFire(e.step, backend.now()))
         covers(cue, backend.now())
       }
-      for (const more of alsoStarts[e.name] ?? []) if (!hushed(e, mode, more)) playCue(more, e.x)
+      for (const more of secondsOf(e.name, cue)) if (!hushed(e, mode, more)) playCue(more, e.x)
       if (e.name === 'page-turn' && e.page !== undefined) turnFrom(e.page, mode)
       const page = e.page ?? desk.page ?? here
       if (page === null) return

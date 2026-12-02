@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { PITCH_CENTS, allCues, cueClass, cueOfEvent, cuesToCome, eventCues, extraCues, filmLineId, liveLineId, liveTriggers, loopCues, spoken, spokenKeysFor, unitPage, pickVariant, silentEvents, stopEvents, variantAt, variantId } from '../src/audio/cues'
+import { PITCH_CENTS, allCues, unplayedCues, steadyPitchCues, cueClass, cueOfEvent, cuesToCome, eventCues, extraCues, filmLineId, liveLineId, liveTriggers, loopCues, spoken, spokenKeysFor, unitPage, pickVariant, silentEvents, stopEvents, variantAt, variantId } from '../src/audio/cues'
 
 const read = (...p: string[]) => JSON.parse(readFileSync(path.join(process.cwd(), ...p), 'utf8'))
 const cfg: any = read('config', 'showcase.json')
@@ -17,11 +17,12 @@ describe('the table of events to cues', () => {
 
   it('reaches every cue of audio.sfx from an event', () => {
     const named = new Set([...Object.values(eventCues), ...extraCues.map((x) => x.id)])
-    for (const id of ids) expect(named.has(id), id).toBe(true)
+    for (const id of ids) expect(named.has(id), id).toBe(!unplayedCues.includes(id))
   })
 
   it('plays a cue on the event named exactly as the cue', () => {
-    for (const id of allCues(sfx).map((c) => c.id)) expect(cueOfEvent(id), id).toBe(id)
+    for (const id of allCues(sfx).map((c) => c.id)) if (!unplayedCues.includes(id)) expect(cueOfEvent(id), id).toBe(id)
+    for (const id of unplayedCues) expect(cueOfEvent(id), id).not.toBe(id)
   })
 
   it('gives nothing that is silent on purpose a cue', () => {
@@ -29,12 +30,45 @@ describe('the table of events to cues', () => {
     expect(eventCues.share).toBe('button-press')
   })
 
+  it('plays nothing for a stride of the cursor: change note 012, item 4', () => {
+    expect(cueOfEvent('step')).toBeUndefined()
+    expect(silentEvents).toContain('step')
+    expect(Object.values(eventCues)).not.toContain('step')
+    expect(unplayedCues).toEqual(['step', 'drain', 'ui-send'])
+    for (const id of unplayedCues) expect(ids, id).toContain(id)
+  })
+
+  it('plays a kept sound of a thing struck where the drain and the send tone played: note 012 update 13, point 2', () => {
+    expect(cueOfEvent('drain')).toBe('tier-fall')
+    expect(cueOfEvent('ui-send')).toBe('checkbox')
+    expect(Object.values(eventCues)).not.toContain('drain')
+    expect(Object.values(eventCues)).not.toContain('ui-send')
+    for (const id of ['tier-fall', 'checkbox']) expect(ids, id).toContain(id)
+  })
+
+  it('gives no pitch offset to a cue of a fast run, in one list the film and the site both read: note 012 update 13, point 4', () => {
+    expect(steadyPitchCues).toEqual(['key-press', 'bolt-hit', 'sling', 'flasher', 'pin-bumper', 'coins', 'pin-coins', 'flipper', 'dart-fire', 'dart-hit'])
+    const has = () => true
+    for (const cue of steadyPitchCues) {
+      const v = allCues(sfx).find((c) => c.id === cue)?.variants ?? 1
+      const turn = Array.from({ length: 2 * PITCH_CENTS.length }, (_, count) => pickVariant(cue, count, v, has)!)
+      expect(turn.map((p) => p.cents), cue).toEqual(turn.map(() => 0))
+      expect(turn.map((p) => p.id), cue).toEqual(turn.map((_, count) => variantId(cue, count % v, v)))
+    }
+    const offset = allCues(sfx).filter((c) => (c.variants ?? 1) > 1 && !steadyPitchCues.includes(c.id)).map((c) => c.id)
+    expect(offset.length).toBeGreaterThan(0)
+    for (const cue of offset) {
+      const v = allCues(sfx).find((c) => c.id === cue)!.variants!
+      expect(Array.from({ length: PITCH_CENTS.length }, (_, count) => pickVariant(cue, count, v, has)!.cents), cue).toEqual(PITCH_CENTS)
+    }
+  })
+
   it('maps every event a beat of the film names to a cue of the table or to a cue named as to come, and plays nothing for a cue that is to come', () => {
     const events: string[] = cfg.film.beats.map((b: any) => b.event).filter((e: unknown) => typeof e === 'string')
     expect(events.length).toBeGreaterThan(0)
     const list: { id: string; seconds: number; events: string[]; standIn: string | null }[] = read('audio', 'CHANGE-CUES.json').cues
     const every = [...allCues(sfx).map((c) => c.id), ...Object.values(cuesToCome)]
-    for (const e of events) expect(every, e).toContain(cueOfEvent(e))
+    for (const e of events) if (!silentEvents.includes(e)) expect(every, e).toContain(cueOfEvent(e))
     expect(cueOfEvent('finish-fire')).toBe('finish-fire')
     for (const [event, id] of Object.entries(cuesToCome)) {
       const row = list.find((x) => x.id === id)

@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { changeCue } from '../src/audio/change'
+import { soundsBroughtBack } from '../src/audio/cues'
 import { LIVE } from '../src/audio/levels'
 import { frameSample, mixFilm } from '../src/audio/mix'
 import { SHOUT } from '../src/boss/tune'
@@ -12,6 +13,8 @@ import { config } from '../src/config'
 // a head of 0.1 s below zero, the rest of the body above zero, the tail below zero. The body ends where the sign turns from above to below.
 
 const ID = 'finish-charge'
+// The row is silenced since note 012 update 13. Its one word brings it back, and with it everything below holds as before; the last test takes the word out again.
+soundsBroughtBack.push(ID)
 const ROW = changeCue(ID)!
 const cut: { fps: number; events: { name: string; frame: number; x: number }[] } = JSON.parse(fs.readFileSync(path.join('cut', 'CUTLIST.json'), 'utf8'))
 const sr = 48000
@@ -118,5 +121,24 @@ describe('the swell in the film\'s mix', () => {
     const none = film(own, (fire.frame + 120) / fps, ROW.seconds, false)
     expect(none.placed.filter((p) => p.kind === 'cue')).toEqual([])
     expect(none.missingCues).not.toContain(ID)
+  })
+})
+
+describe('the swell while its row is silenced', () => {
+  it('is laid nowhere in the cut list\'s finish, kept or not, and is laid again by the one word', () => {
+    const finish = cut.events.filter((e) => e.name.startsWith('finish-') || e.name === 'boss-gone')
+    const shift = finish[0]!.frame - 30
+    const own = finish.map((e) => ({ name: e.name, frame: e.frame - shift, x: e.x }))
+    const seconds = (own.find((e) => e.name === 'finish-fire')!.frame + 120) / fps
+    expect(ROW.silenced!.events).toEqual(['finish-gather'])
+    expect(ROW.events).toEqual([])
+    soundsBroughtBack.length = 0
+    try {
+      expect(swells(film(own, seconds))).toEqual([])
+      expect(swells(film(own, seconds, ROW.seconds, false))).toEqual([])
+    } finally {
+      soundsBroughtBack.push(ID)
+    }
+    expect(swells(film(own, seconds)).length).toBe(1)
   })
 })

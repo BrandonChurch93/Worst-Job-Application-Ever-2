@@ -72,7 +72,7 @@ class FakeContext {
 }
 
 const LINE = 2
-const CUES = ['step.1', 'card-flip', 'button-press', 'page-turn', 'key-press.1', 'checkbox']
+const CUES = ['card-flip', 'button-press', 'page-turn', 'key-press.1', 'checkbox']
 function site(): { index: SoundIndex; files: Map<string, Uint8Array> } {
   const enc = new TextEncoder()
   const ids = [...standIns().values()].map((l) => l.id)
@@ -131,11 +131,11 @@ describe('item 10: no sound on the careers page except the press of the Apply bu
     for (let i = 0; i + 1 < flow.length; i++) expect(pageAfter[flow[i]!], flow[i]).toBe(flow[i + 1])
   })
 
-  it('plays nothing for a step, a card or a page turn on the careers page, plays the press, and runs no room tone there', async () => {
+  it('plays nothing for a key, a card or a page turn on the careers page, plays the press, and runs no room tone there', async () => {
     const { s, ctx } = await ready()
     ctx.currentTime = 5
     s.page('marketing')
-    for (const name of ['step', 'card-flip', 'step', 'page-turn']) {
+    for (const name of ['key-press', 'card-flip', 'key-press', 'page-turn']) {
       ctx.currentTime += 0.3
       s.event(ev(name, 'marketing'), name === 'page-turn' ? 'film' : 'live')
     }
@@ -147,11 +147,11 @@ describe('item 10: no sound on the careers page except the press of the Apply bu
 
   it('still plays every one of those cues on another page', async () => {
     const { s, ctx } = await ready()
-    for (const name of ['step', 'card-flip', 'button-press', 'page-turn']) {
+    for (const name of ['key-press', 'card-flip', 'button-press', 'page-turn']) {
       ctx.currentTime += 0.3
       s.event(ev(name, 'step2'), 'live')
     }
-    expect(cues(ctx)).toEqual(['step.1', 'card-flip', 'button-press', 'page-turn'])
+    expect(cues(ctx)).toEqual(['key-press.1', 'card-flip', 'button-press', 'page-turn'])
   })
 
   it('brings the room tone in half a turn after the turn away from the careers page begins, with no sound of the turn', async () => {
@@ -166,7 +166,7 @@ describe('item 10: no sound on the careers page except the press of the Apply bu
     expect(tone.length).toBe(1)
     expect(tone[0]!.started).toBeCloseTo(9.7 + LIVE.quietTurnSeconds, 9)
     s.page('marketing')
-    s.event(ev('step', 'marketing'), 'live')
+    s.event(ev('key-press', 'marketing'), 'live')
     expect(toneOn(ctx, 11)).toBe(1)
     expect(cues(ctx)).toEqual(['button-press'])
     ctx.currentTime = 10.3
@@ -201,7 +201,7 @@ describe('item 10: no sound on the careers page except the press of the Apply bu
       s.page('marketing')
       now += 3
       ctx.currentTime = now
-      s.event(ev('step', 'marketing'), 'live')
+      s.event(ev('key-press', 'marketing'), 'live')
       s.event(ev('card-flip', 'marketing'), 'live')
       expect(toneOn(ctx, now), `round ${round}, on the careers page`).toBe(0)
       const before = cues(ctx).length
@@ -229,7 +229,7 @@ describe('item 10: no sound on the careers page except the press of the Apply bu
         now += 0.5
         ctx.currentTime = now
         s.page('marketing')
-        s.event(ev('step', 'marketing'), 'live')
+        s.event(ev('key-press', 'marketing'), 'live')
         s.quiet(i * 0.5)
         expect(toneOn(ctx, now), `round ${round}, ${i * 0.5} s after the restart`).toBe(0)
       }
@@ -257,18 +257,18 @@ describe('item 10: no sound on the careers page except the press of the Apply bu
   it('lays no cue in the film while the careers page is on screen but the press, and no room tone there', () => {
     const sr = 8000
     const sound = (seconds: number, channels = 1) => ({ sampleRate: sr, channels: Array.from({ length: channels }, () => Float32Array.from({ length: Math.round(seconds * sr) }, (_, i) => 0.2 * Math.sin(i / 3))) })
-    const sounds = new Map([['step.1', sound(0.1)], ['card-flip', sound(0.1)], ['button-press', sound(0.1)], ['page-turn', sound(0.3)], ['key-press.1', sound(0.1)], ['room-tone', sound(1, 2)]])
+    const sounds = new Map([['card-flip', sound(0.1)], ['button-press', sound(0.1)], ['page-turn', sound(0.3)], ['key-press.1', sound(0.1)], ['room-tone', sound(1, 2)]])
     const events: FilmEvent[] = [
-      { name: 'step', frame: 10, x: 900, page: 'marketing' }, { name: 'card-flip', frame: 20, x: 900, page: 'marketing' }, { name: 'button-press', frame: 40, x: 900, page: 'marketing' },
+      { name: 'key-press', frame: 10, x: 900, page: 'marketing' }, { name: 'card-flip', frame: 20, x: 900, page: 'marketing' }, { name: 'button-press', frame: 40, x: 900, page: 'marketing' },
       { name: 'page-turn', frame: 60, x: 960, page: 'marketing' }, { name: 'key-press', frame: 100, x: 900, page: 'step1' }, { name: 'page-turn', frame: 120, x: 960, page: 'step1' },
       { name: 'page-turn', frame: 130, x: 960, page: 'step2' }, { name: 'page-turn', frame: 140, x: 960, page: 'step3' }, { name: 'page-turn', frame: 150, x: 960, page: 'step4' },
-      { name: 'button-press', frame: 170, x: 900, page: 'step5' }, { name: 'page-turn', frame: 180, x: 960, page: 'step5' }, { name: 'step', frame: 230, x: 900, page: 'marketing' }
+      { name: 'button-press', frame: 170, x: 900, page: 'step5' }, { name: 'page-turn', frame: 180, x: 960, page: 'step5' }, { name: 'key-press', frame: 230, x: 900, page: 'marketing' }
     ]
     const half = Math.round(LIVE.quietTurnSeconds * 60)
     expect(quietSpans(events, 0, 300, 60)).toEqual([{ from: 0, to: 60 }, { from: 180 + half, to: 300 }])
     expect(quietSpans(events.map(({ page: _page, ...e }) => e), 0, 300, 60)).toEqual([])
     const r = mixFilm({ sampleRate: sr, fps: 60, seconds: 5, events, lines: [], sounds, sfx: cfg.audio.sfx, duckDb: cfg.audio.duckDb, holdMusicSeconds: cfg.audio.holdMusicSeconds, targetLufs: cfg.audio.filmLoudnessLufs, truePeakDb: cfg.audio.truePeakDb })
-    expect(r.hushed).toEqual(['step@10', 'card-flip@20', 'page-turn@60', 'page-turn@180', 'step@230'])
+    expect(r.hushed).toEqual(['key-press@10', 'card-flip@20', 'page-turn@60', 'page-turn@180', 'key-press@230'])
     expect(r.placed.filter((p) => p.kind === 'cue').map((p) => `${p.event}@${p.frame}`)).toEqual(['button-press@40', 'key-press@100', 'page-turn@120', 'page-turn@130', 'page-turn@140', 'page-turn@150', 'button-press@170'])
     const tone = r.placed.filter((p) => p.kind === 'tone')
     expect(tone.length).toBe(1)
@@ -344,7 +344,7 @@ describe('item 9: the hum after a restart', () => {
     const energy = (x: Float32Array) => x.reduce((a, v) => a + v * v, 0)
     for (const c of ctx.decoded.get('room-tone')!) expect(energy(c)).toBeLessThan(energy(raw) / 10)
     expect([...ctx.decoded.keys()].filter((id) => id.startsWith('line.'))).toEqual([])
-    expect(energy(ctx.decoded.get('step.1')![0]!)).toBeCloseTo(energy(raw), 6)
+    expect(energy(ctx.decoded.get('key-press.1')![0]!)).toBeCloseTo(energy(raw), 6)
   })
 })
 

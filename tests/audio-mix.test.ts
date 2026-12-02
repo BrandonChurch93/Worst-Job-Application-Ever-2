@@ -6,7 +6,7 @@ import { chain, encodeWav, decodeWav, loudness, peak, truePeakDb, type Sound } f
 import { behindOpening, frameSample, mixFilm, openingEvents, panGains, scriptStandIns, type MixInput } from '../src/audio/mix'
 import { openingFrames, openingTimes, typedAt } from '../src/film/opening'
 import { DUCK, LIVE, MIX, db, toDb } from '../src/audio/levels'
-import { cueClass, filmLineId } from '../src/audio/cues'
+import { cueClass, cueOfEvent, filmLeavesOut, filmLineId } from '../src/audio/cues'
 import { ScriptDriver, Stage, wholeFilmFlow } from '../src/stage/stage'
 import { pages } from '../src/pages'
 import { narration, timedLines } from '../src/copy'
@@ -63,7 +63,7 @@ function sounds(): Map<string, Sound> {
 const shortFilm = (over: Partial<MixInput> = {}): MixInput => ({
   sampleRate: SR, fps: FPS, seconds: 12,
   events: [
-    ...Array.from({ length: 10 }, (_, i) => ({ name: 'step', frame: 30 + i * 18, x: 300 + i * 120 })),
+    ...Array.from({ length: 10 }, (_, i) => ({ name: 'dart-fire', frame: 30 + i * 18, x: 300 + i * 120 })),
     { name: 'button-press', frame: 240, x: 960 },
     { name: 'bolt-fire', frame: 300, x: 1500 },
     { name: 'bolt-hit-cursor', frame: 318, x: 700 },
@@ -118,7 +118,7 @@ describe('the mix of fixture buffers', () => {
 
   it('starts every cue on the frame of its event', () => {
     const cues = one.placed.filter((p) => p.kind === 'cue')
-    expect(cues.length).toBe(17)
+    expect(cues.length).toBe(16)
     for (const p of cues) {
       expect(p.sample).toBe(frameSample(p.frame, FPS, SR))
       expect(Math.abs(p.sample / SR - p.frame / FPS) * FPS).toBeLessThanOrEqual(cfg.audio.contactSyncFrames)
@@ -128,16 +128,41 @@ describe('the mix of fixture buffers', () => {
   })
 
   it('steps the variants in turn, never at random', () => {
-    const steps = one.placed.filter((p) => p.cue === 'step').map((p) => p.id)
-    expect(steps).toEqual(['step.1', 'step.2', 'step.3', 'step.4', 'step.1', 'step.2', 'step.3', 'step.4', 'step.1', 'step.2'])
+    const steps = one.placed.filter((p) => p.cue === 'dart-fire').map((p) => p.id)
+    expect(steps).toEqual(['dart-fire.1', 'dart-fire.2', 'dart-fire.3', 'dart-fire.4', 'dart-fire.1', 'dart-fire.2', 'dart-fire.3', 'dart-fire.4', 'dart-fire.1', 'dart-fire.2'])
     expect(one.placed.find((p) => p.event === 'bolt-hit-cursor')!.cue).toBe('bolt-hit')
   })
 
   it('cuts the hold music dead at audio.holdMusicSeconds and stops a loop at its stop event', () => {
-    const music = one.placed.find((p) => p.cue === 'hold-music')!
-    expect(music.seconds).toBeCloseTo(cfg.audio.holdMusicSeconds, 6)
+    const at = filmLeavesOut.indexOf('hold-music')
+    filmLeavesOut.splice(at, 1)
+    try {
+      const music = mixFilm(shortFilm()).placed.find((p) => p.cue === 'hold-music')!
+      expect(music.seconds).toBeCloseTo(cfg.audio.holdMusicSeconds, 6)
+    } finally {
+      filmLeavesOut.splice(at, 0, 'hold-music')
+    }
     const shredder = one.placed.find((p) => p.cue === 'shredder')!
     expect(shredder.seconds).toBeCloseTo(1, 6)
+  })
+
+  it('leaves the fight loop and the hold music out of the film by the one switch, names their events, and lays them again with the name taken out', () => {
+    expect(filmLeavesOut).toEqual(['boss-loop', 'hold-music'])
+    expect(one.placed.some((p) => filmLeavesOut.includes(p.cue))).toBe(false)
+    expect(one.leftOut).toEqual(['hold-music@360'])
+    expect(one.missingCues).toEqual([])
+    const fight = mixFilm(shortFilm({ events: [{ name: 'boss-music', frame: 60, x: 960 }, { name: 'button-press', frame: 240, x: 960 }], lines: [] }))
+    expect(fight.placed.filter((p) => p.kind === 'cue').map((p) => p.cue)).toEqual(['button-press'])
+    expect(fight.leftOut).toEqual(['boss-music@60'])
+    const kept = filmLeavesOut.splice(0, filmLeavesOut.length)
+    try {
+      const whole = mixFilm(shortFilm())
+      expect(whole.leftOut).toEqual([])
+      expect(whole.placed.filter((p) => p.kind === 'cue').length).toBe(17)
+      expect(whole.placed.some((p) => p.cue === 'hold-music')).toBe(true)
+    } finally {
+      filmLeavesOut.push(...kept)
+    }
   })
 
   it('places a sound left or right by where it happens', () => {
@@ -180,7 +205,7 @@ describe('the mix with no kept sound', () => {
     expect(peak(r.sound.channels[1]!)).toBe(0)
     expect(r.placed).toEqual([])
     expect(r.missingLines).toEqual(['line.test.0', 'line.test.1'])
-    expect(r.missingCues).toContain('step')
+    expect(r.missingCues).toContain('dart-fire')
     expect(r.missingCues).toContain('room-tone')
     const a = encodeWav(r.sound, MIX.bitsPerSample)
     const b = encodeWav(mixFilm(shortFilm({ sounds: new Map() })).sound, MIX.bitsPerSample)
@@ -189,10 +214,10 @@ describe('the mix with no kept sound', () => {
 
   it('lays what is kept and names what is not', () => {
     const some = sounds()
-    for (const id of [...some.keys()]) if (id.startsWith('step.') && id !== 'step.2') some.delete(id)
+    for (const id of [...some.keys()]) if (id.startsWith('dart-fire.') && id !== 'dart-fire.2') some.delete(id)
     some.delete('button-press')
     const r = mixFilm(shortFilm({ sounds: some }))
-    expect(r.placed.filter((p) => p.cue === 'step').map((p) => p.id)).toEqual(Array(10).fill('step.2'))
+    expect(r.placed.filter((p) => p.cue === 'dart-fire').map((p) => p.id)).toEqual(Array(10).fill('dart-fire.2'))
     expect(r.missingCues).toEqual(['button-press'])
     expect(r.mastered.silent).toBe(false)
   })
@@ -253,7 +278,8 @@ describe('film A, the opening and then film B', () => {
     expect(a.sound.channels[0]!.length).toBe(Math.round((lead / FPS + b.seconds) * SR))
     const own = a.placed.filter((p) => p.frame < lead)
     expect(own.length).toBe(events.length)
-    expect(own.every((p) => ['key-tap', 'ui-tick', 'ui-send'].includes(p.cue))).toBe(true)
+    expect(own.every((p) => ['key-tap', 'ui-tick', cueOfEvent('ui-send')].includes(p.cue))).toBe(true)
+    expect(cueOfEvent('ui-send')).toBe('checkbox')
     const rest = a.placed.filter((p) => p.kind !== 'tone' && p.frame >= lead)
     const wanted = filmB.placed.filter((p) => p.kind !== 'tone')
     expect(rest.map((p) => [p.id, p.frame - lead, p.cents])).toEqual(wanted.map((p) => [p.id, p.frame, p.cents]))

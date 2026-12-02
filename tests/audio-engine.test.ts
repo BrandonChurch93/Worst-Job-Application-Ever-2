@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeSound, type SoundIndex } from '../src/audio/index'
-import { PITCH_CENTS, openingEvents } from '../src/audio/cues'
+import { PITCH_CENTS, cueOfEvent, filmLeavesOut, openingEvents } from '../src/audio/cues'
 import { openingFrames, openingTimes } from '../src/film/opening'
 import { LIVE, db } from '../src/audio/levels'
 
@@ -62,7 +62,7 @@ const beat = cfg.film.beats.find((x: any) => x.id === beatId)
 
 function fixtureSite(more: string[] = []): { index: SoundIndex; files: Map<string, Uint8Array | null> } {
   const enc = new TextEncoder()
-  const short = ['step.1', 'step.2', 'step.3', 'step.4', 'button-press', 'hold-music', 'bolt-hit.1', 'bolt-hit.2', 'bolt-hit.3', 'flipper.1', 'flipper.2', 'flipper.3', 'checkbox', 'paper-strain', 'key-tap', 'ui-tick', 'ui-send', ...more]
+  const short = ['dart-fire.1', 'dart-fire.2', 'dart-fire.3', 'dart-fire.4', 'button-press', 'hold-music', 'bolt-hit.1', 'bolt-hit.2', 'bolt-hit.3', 'flipper.1', 'flipper.2', 'flipper.3', 'checkbox', 'paper-strain', 'key-tap', 'ui-tick', 'ui-send', ...more]
   const parts = short.map((id) => enc.encode(id))
   const pack = new Uint8Array(parts.reduce((s, p) => s + p.length, 0))
   const sfx: SoundIndex['sfx'] = []
@@ -115,7 +115,7 @@ describe('before the first click', () => {
   it('makes nothing, fetches nothing and plays nothing', () => {
     serve(fixtureSite().files)
     const s = makeSound({ base: './audio/', index: fixtureSite().index })
-    s.event(hit('step'), 'live')
+    s.event(hit('dart-fire'), 'live')
     s.beat(beatId, 'film')
     s.trigger('idle')
     s.setVolume(0.5)
@@ -137,7 +137,7 @@ describe('with no sound to play', () => {
     expect(s.available()).toBe(false)
     expect(s.state()).toBe('silent')
     expect(s.backend()).toBe('none')
-    s.event(hit('step', true), 'live')
+    s.event(hit('dart-fire', true), 'live')
     s.beat(beatId, 'live')
     s.trigger('idle')
     s.setMuted(false)
@@ -182,7 +182,7 @@ describe('with no sound to play', () => {
     const s = makeSound({ base: './audio/' })
     await expect(s.unlock()).resolves.toBeUndefined()
     expect(() => {
-      s.event(hit('step'), 'live')
+      s.event(hit('dart-fire'), 'live')
       s.event(hit('bolt-hit-cursor', true), 'live')
       s.beat('marketing.stroll', 'live')
       s.beat('marketing.stroll', 'film')
@@ -238,20 +238,48 @@ describe('with sound', () => {
     expect(tone.length).toBe(1)
     expect(tone[0]!.loop).toBe(true)
     expect(tone[0]!.stopped).toBeNull()
-    s.event(hit('step'), 'film')
+    s.event(hit('dart-fire'), 'film')
     expect(playsOf(ctx, 'room-tone').length).toBe(1)
   })
 
+  it('plays nothing for a stride of the cursor, in the film and on the site', async () => {
+    const { s, ctx } = await ready(['step.1', 'step.2', 'step.3', 'step.4'])
+    const strides = () => ctx.sources.filter((x) => x.buffer?.id.startsWith('step.')).length
+    const darts = () => ctx.sources.filter((x) => x.buffer?.id.startsWith('dart-fire.')).length
+    ctx.currentTime = 1
+    s.event(hit('step'), 'film')
+    ctx.currentTime = 2
+    s.event(hit('step'), 'live')
+    ctx.currentTime = 3
+    s.event(hit('dart-fire'), 'live')
+    expect(strides()).toBe(0)
+    expect(darts()).toBe(1)
+  })
+
   it('plays the variants of a cue in turn with the fixed pitch offsets, never at random', async () => {
-    const { s, ctx } = await ready()
+    const { s, ctx } = await ready(['slab-drop.1', 'slab-drop.2', 'slab-drop.3'])
     for (let i = 0; i < 9; i++) {
       ctx.currentTime = 1 + i * 0.3
-      s.event(hit('step'), 'film')
+      s.event(hit('slab-drop'), 'film')
     }
-    const steps = ctx.sources.filter((x) => x.buffer?.id.startsWith('step.'))
-    expect(steps.map((x) => x.buffer!.id)).toEqual(['step.1', 'step.2', 'step.3', 'step.4', 'step.1', 'step.2', 'step.3', 'step.4', 'step.1'])
+    const steps = ctx.sources.filter((x) => x.buffer?.id.startsWith('slab-drop.'))
+    expect(steps.map((x) => x.buffer!.id)).toEqual(['slab-drop.1', 'slab-drop.2', 'slab-drop.3', 'slab-drop.1', 'slab-drop.2', 'slab-drop.3', 'slab-drop.1', 'slab-drop.2', 'slab-drop.3'])
     steps.forEach((x, i) => expect(x.playbackRate.value).toBeCloseTo(Math.pow(2, PITCH_CENTS[i % PITCH_CENTS.length]! / 1200), 9))
+    expect(new Set(steps.map((x) => x.playbackRate.value)).size).toBe(PITCH_CENTS.length)
     steps.forEach((x, i) => expect(x.started).toBeCloseTo(1 + i * 0.3, 9))
+  })
+
+  it('plays a cue of a fast run at its recorded pitch, its variants still in turn, in the film and on the live site: note 012 update 13, point 4', async () => {
+    for (const mode of ['film', 'live'] as const) {
+      const { s, ctx } = await ready()
+      for (let i = 0; i < 9; i++) {
+        ctx.currentTime = 1 + i * 0.3
+        s.event(hit('dart-fire'), mode)
+      }
+      const steps = ctx.sources.filter((x) => x.buffer?.id.startsWith('dart-fire.'))
+      expect(steps.map((x) => x.buffer!.id), mode).toEqual(['dart-fire.1', 'dart-fire.2', 'dart-fire.3', 'dart-fire.4', 'dart-fire.1', 'dart-fire.2', 'dart-fire.3', 'dart-fire.4', 'dart-fire.1'])
+      steps.forEach((x) => expect(x.playbackRate.value, mode).toBe(1))
+    }
   })
 
   it('plays the cue of a beat event, and once when the event comes under both names', async () => {
@@ -304,10 +332,31 @@ describe('with sound', () => {
     expect(ctx.sources.filter((x) => waiting.includes(x.buffer?.id ?? '')).map((x) => x.buffer!.id)).toEqual(waiting)
   })
 
+  it('leaves the hold music and the fight loop out of the film: the one film-only switch', async () => {
+    expect(filmLeavesOut).toEqual(['boss-loop', 'hold-music'])
+    const film = await ready(['boss-loop'])
+    film.ctx.currentTime = 10
+    film.s.event(hit('hold-music'), 'film')
+    film.s.event(hit('boss-music'), 'film')
+    film.s.event(hit('button-press'), 'film')
+    expect(playsOf(film.ctx, 'hold-music')).toEqual([])
+    expect(playsOf(film.ctx, 'boss-loop')).toEqual([])
+    expect(playsOf(film.ctx, 'button-press').length).toBe(1)
+  })
+
+  it('plays the hold music and the fight loop on the live site, where the switch does not reach', async () => {
+    const live = await ready(['boss-loop'])
+    live.ctx.currentTime = 10
+    live.s.event(hit('hold-music'), 'live')
+    live.s.event(hit('boss-music'), 'live')
+    expect(playsOf(live.ctx, 'hold-music').length).toBe(1)
+    expect(playsOf(live.ctx, 'boss-loop').length).toBe(1)
+  })
+
   it('cuts the hold music dead at audio.holdMusicSeconds', async () => {
     const { s, ctx } = await ready()
     ctx.currentTime = 10
-    s.event(hit('hold-music'), 'film')
+    s.event(hit('hold-music'), 'live')
     const music = playsOf(ctx, 'hold-music')[0]!
     expect(music.started).toBe(10)
     expect(music.stopped).toBeCloseTo(10 + cfg.audio.holdMusicSeconds, 9)
@@ -375,7 +424,7 @@ describe('with sound', () => {
     expect(tone[1]!.loop).toBe(true)
     expect(tone[1]!.stopped).toBeNull()
     s.start()
-    s.event(hit('step'), 'film')
+    s.event(hit('dart-fire'), 'film')
     expect(playsOf(ctx, 'room-tone').length).toBe(2)
   })
 
@@ -503,7 +552,7 @@ describe('the opening of film A on the site', () => {
     expect(first.every((x) => x.started! < LIVE.aheadSeconds)).toBe(true)
     run(s, ctx, 0, end)
     const heard = ctx.sources.filter((x) => x.buffer?.id !== 'room-tone').map((x) => ({ name: x.buffer!.id, frame: Math.round(x.started! * FPS) }))
-    expect(heard).toEqual(laid.map((e) => ({ name: e.name, frame: e.frame })).sort((a, b) => a.frame - b.frame))
+    expect(heard).toEqual(laid.map((e) => ({ name: cueOfEvent(e.name), frame: e.frame })).sort((a, b) => a.frame - b.frame))
     expect(heard.length).toBe(cfg.intro.prompt.length + 3 + cfg.intro.steps.length)
   })
 
@@ -518,7 +567,7 @@ describe('the opening of film A on the site', () => {
       s.opening(at, at + 0.2)
     }
     const heard = ctx.sources.filter((x) => x.buffer?.id !== 'room-tone').map((x) => ({ name: x.buffer!.id, frame: Math.round(x.started! * FPS) }))
-    expect(heard).toEqual(laid.map((e) => ({ name: e.name, frame: e.frame })).sort((a, b) => a.frame - b.frame))
+    expect(heard).toEqual(laid.map((e) => ({ name: cueOfEvent(e.name), frame: e.frame })).sort((a, b) => a.frame - b.frame))
   })
 
   it('takes back the sounds set ahead when the film is paused', async () => {

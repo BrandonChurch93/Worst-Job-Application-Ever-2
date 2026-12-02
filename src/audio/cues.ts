@@ -3,7 +3,6 @@
 // This file is data only. The app reads it in every mode, so it may import no audio code.
 export const eventCues: Record<string, string> = {
   'room-tone': 'room-tone',
-  'step': 'step',
   'card-flip': 'card-flip',
   'button-press': 'button-press',
   'page-turn': 'page-turn',
@@ -42,7 +41,7 @@ export const eventCues: Record<string, string> = {
   'ball-drop': 'ball-drop',
   'flipper': 'flipper',
   'doors-slam': 'doors-slam',
-  'drain': 'drain',
+  'drain': 'tier-fall',
   'tier-fall': 'tier-fall',
   'lift': 'lift',
   'spiral': 'spiral',
@@ -65,7 +64,7 @@ export const eventCues: Record<string, string> = {
   'share': 'button-press',
   'ui-tick': 'ui-tick',
   'key-tap': 'key-tap',
-  'ui-send': 'ui-send',
+  'ui-send': 'checkbox',
   'tug-lost': 'tug-lost',
   'arms-out': 'arms-out',
   'dial-fling': 'dial-fling',
@@ -126,7 +125,7 @@ export const newEventCues: Record<string, string> = {
   'shield-glance': 'bolt-hit',
   'shot-round': 'dart-hit',
   'cannon-fire': 'slab-fire',
-  'boss-heal': 'power-on',
+  'boss-heal': 'unfold',
   'bullet-fire': 'bolt-fire',
   'turret-lock': 'lever-pull',
   'big-fire': 'slab-fire',
@@ -177,7 +176,20 @@ export const prefixCues: { prefix: string; cue: (rest: string) => string | undef
 ]
 
 // Events that are left without a sound on purpose. count-run has no cue made yet: it carries a line of the narrator.
-export const silentEvents: string[] = ['count-run']
+// step, one for each stride of the cursor, has had no sound since change note 012, item 4, in the film and on the site.
+export const silentEvents: string[] = ['count-run', 'step']
+// Cues audio.sfx still holds that no event plays, their kept sounds and lengths untouched. step: change note 012, item 4. drain and ui-send: note 012 update 13, point 2;
+// their events play a kept sound of a thing struck in their place (tier-fall, checkbox).
+export const unplayedCues: string[] = ['step', 'drain', 'ui-send']
+// The one word that brings a silenced row of audio/CHANGE-CUES.json back: its name here. The row then plays on the events it had (silenced.events), as before it was silenced.
+export const soundsBroughtBack: string[] = []
+// Cues the film leaves out and the live site keeps: the one film-only switch. boss-loop makes way for the fight music Brandon supplied (change note 013, item 11), which the film's mix lays itself;
+// the site keeps it until that music comes to the site's boss scene. hold-music is out of Thursday's film (note 012 update 13, point 2) and stays on the site until his word.
+// Taking a name out of this list puts its cue back into the film.
+export const filmLeavesOut: string[] = ['boss-loop', 'hold-music']
+// Cues that sound more than about five times a second somewhere, in the film or on the site: each plays at its recorded pitch, its variants still in turn (note 012 update 13, point 4).
+// A cue with one sound has no offsets today; it stands here so the rule holds if a variant is added.
+export const steadyPitchCues: string[] = ['key-press', 'bolt-hit', 'sling', 'flasher', 'pin-bumper', 'coins', 'pin-coins', 'flipper', 'dart-fire', 'dart-hit']
 
 // An event that ends a sound that would otherwise run on. A page turn ends every running loop but the room tone.
 export const stopEvents: Record<string, string[]> = {
@@ -189,9 +201,14 @@ export const stopEvents: Record<string, string[]> = {
   'letter-drop': ['hold-music']
 }
 
-// An event that starts a second sound beside its own. None does now: the fight music comes in on the phrase of the narrator's line 7 that names it
+// An event that starts a second sound beside its own, whatever its own is. None does now: the fight music comes in on the phrase of the narrator's line 7 that names it
 // (change note 003), by the event boss-music of the stage or the narrator's own mark music-in; power-down, the start of the collapse, stops the loop.
 export const alsoStarts: Record<string, string[]> = {}
+// A second sound an event starts only while it plays its stand-in from this table, not a row's own sound of the change list.
+// frenzy-on: flasher with spinner stands in for pin-frenzy (note 012 update 13, point 2).
+export const withStandIn: Record<string, string[]> = { 'frenzy-on': ['spinner'] }
+// The second sounds of an event: cue is what the event itself plays.
+export const secondsOf = (name: string, cue: string | undefined): string[] => [...(alsoStarts[name] ?? []), ...(cue !== undefined && cue === cueOfEvent(name) ? withStandIn[name] ?? [] : [])]
 
 // Cues that repeat until they are stopped.
 export const loopCues: string[] = ['room-tone', 'shredder', 'boss-loop']
@@ -365,7 +382,7 @@ export function pickVariant(cue: string, count: number, variants: number, has: (
   for (let i = 0; i < v; i++) if (has(variantId(cue, i, v))) ids.push(variantId(cue, i, v))
   if (!ids.length) return null
   const at = variantAt(count, ids.length)
-  return { id: ids[at.variant]!, cents: v > 1 ? PITCH_CENTS[count % PITCH_CENTS.length]! : 0 }
+  return { id: ids[at.variant]!, cents: v > 1 && !steadyPitchCues.includes(cue) ? PITCH_CENTS[count % PITCH_CENTS.length]! : 0 }
 }
 
 export interface OpeningPlan {
@@ -378,7 +395,7 @@ export interface OpeningPlan {
 }
 
 // The sounds of film A's prompt opening, from its own times: a key tap for each letter as it shows, a tick when the level control opens,
-// when the level is picked and as each line of the build screen is ticked off, and the send tone as the send control goes down.
+// when the level is picked and as each line of the build screen is ticked off, and the event ui-send as the send control goes down, which plays the checkbox's click (note 012 update 13, point 2).
 export function openingEvents(o: OpeningPlan, fps: number): { name: string; frame: number; x: number }[] {
   const frame = (t: number) => Math.max(0, Math.ceil(t * fps - 1e-6))
   const out: { name: string; frame: number; x: number }[] = []
