@@ -5,7 +5,7 @@ import { boxOf, find } from '../../../shell/layout'
 import type { LayoutNode } from '../../../copy'
 import { smooth } from '../../../stage/camera'
 import type { DrawList, Hint, Mode, Shape, StepIo } from '../../../stage/types'
-import { machineShapes } from '../real/machineShape'
+import { M, machineShapes } from '../real/machineShape'
 import { SNAP_FROM, slotShapes } from '../real/shredderShape'
 import { browseBox, landing, PAPER, PAPER_LINES, PAPER_REST, PAPER_TITLE, PLATE, resumeNodes, RING, STAGE, TILE, uploadGlyph, WIN, ZONE } from './layout'
 import { FLOW, FRINGE, mouthNow, RESUME, RESUME_TIMES as TIMES, SHRED, TUG, tugCurve, tugReach, WIND } from './script'
@@ -639,9 +639,12 @@ export function makeResume(host: ResumeHost): ResumeStage {
     const t = tug ? 0 : s.phase === 'received' ? SHRED.end + s.phaseTime : s.shred
     const gone = s.phase === 'received' ? s.phaseTime : -1
     if (gone >= FALL.wait + FALL.life[1] || (gone >= 0 && s.skipped)) return
+    let place = -1
     for (let i = 0; i < STRIPS; i++) {
       const ink = i % STRIP.every === STRIP.every - 1
       if (ink && (tug || t >= SHRED.pile)) continue
+      if (!ink) place++
+      if (film && !ink && place >= M.strips.count) continue
       const hang = ink ? 0 : clamp((Math.max(s.tug.most, s.tug.amount) - FRINGE.from - ((i * 7) % STRIPS) * (8 / (STRIPS - 1)) * 0.6 * FRINGE.step) * FRINGE.rate, 0, FRINGE.most)
       const fed = film && !ink ? 0.45 * clamp(Math.max(s.tug.most, s.tug.amount) * (0.9 + 0.2 * hash01(i, 13, s.seed)) - 0.03 * hash01(i, 15, s.seed), 0, 1) : hang
       const u = Math.max(fed, tug ? 0 : clamp((t - SHRED.strips - i * 0.04) / 0.3, 0, 1))
@@ -650,14 +653,14 @@ export function makeResume(host: ResumeHost): ResumeStage {
       const out0 = clamp(u / 0.45, 0, 1)
       const fall = smooth((u - 0.45) / 0.55)
       const lane = (i - (STRIPS - 1) / 2) / ((STRIPS - 1) / 2)
-      const x0 = SLOT.cx + lane * PAPER.w * 0.47
+      const x0 = film && !ink ? SLOT.cx + (place - (M.strips.count - 1) / 2) * M.roller.place : SLOT.cx + lane * PAPER.w * 0.47
       const y0 = HOOD.y - len / 2 + out0 * (len + 3)
       const tx = ink ? PILE.x + BODY.x + lane * 12 : SLOT.cx + lane * HEAP.spread + (hash01(i, 3, s.seed) - 0.5) * 8
       const ty = ink ? PILE.y + BODY.y + (hash01(i, 5, s.seed) - 0.5) * 6 : HOOD.y + HEAP.y + (hash01(i, 5, s.seed) - 0.5) * 12
       let x = lerp(x0, tx, fall)
       let y = lerp(y0, ty, fall)
       let z = HOOD.z * (1 - fall) + Math.sin(Math.PI * fall) * 6
-      let rot = (hash01(i, 7, s.seed) - 0.5) * (STRIP.askew * out0 + 1.1 * fall)
+      let rot = (hash01(i, 7, s.seed) - 0.5) * ((film && !ink ? M.strips.askew : STRIP.askew) * out0 + 1.1 * fall)
       let long = len
       const q = gone - FALL.wait * hash01(i, 31, s.seed)
       if (q > 0) {
@@ -672,7 +675,8 @@ export function makeResume(host: ResumeHost): ResumeStage {
         rot += FALL.turn * (Math.cos(beat) - Math.cos(2 * Math.PI * hash01(i, 39, s.seed))) * on
         long = len * (1 - k ** FALL.thin)
       }
-      out.push({ id: `strip-${i}`, part: 'shredder', kind: 'box', x: x - STRIP.wide / 2, y: y - long / 2, w: STRIP.wide, h: long, z0: z + 0.4 + i * 0.06 * fall, z1: z + 1.4 + i * 0.06 * fall, rot, tone: ink ? 'dark' : 'paper', v: [u, ink ? 1 : 0] })
+      const wide = film && !ink ? M.strips.wide : STRIP.wide
+      out.push({ id: `strip-${i}`, part: 'shredder', kind: 'box', x: x - wide / 2, y: y - long / 2, w: wide, h: long, z0: z + 0.4 + i * 0.06 * fall, z1: z + 1.4 + i * 0.06 * fall, rot, tone: ink ? 'dark' : 'paper', v: [u, ink ? 1 : 0] })
     }
   }
 

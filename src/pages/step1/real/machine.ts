@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { RealContext } from '../../../real/types'
+import { studio } from '../../../post/studio'
 import { materials } from '../../../shell/materials'
 import { circle, plateProfile, profile, roundedRect, sweep } from '../../../shell/solids'
 import type { Shape } from '../../../stage/types'
@@ -8,25 +9,19 @@ import { LOOK, M } from './machineShape'
 import { block, brushed, merge, rod, screws, shade, sheetMetal, steel } from './shredder'
 import { openOf, riseOf } from './shredderShape'
 
-// The cutters of the film machine: ground tool steel, duller than the site's, so a knife reads as a blade and not as a mirror.
+const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
+
+// The cutters of the film machine: ground tool steel that takes little of the room, so the round of a disc is lit by the key alone: one bright line along its top, dark toward the gap.
 let groundMade: THREE.MeshPhysicalMaterial | null = null
 function ground(): THREE.MeshPhysicalMaterial {
-  if (!groundMade) {
-    groundMade = steel().clone()
-    groundMade.color.setHex(0xc9ccd1)
-    groundMade.roughness = 0.4
-  }
+  groundMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xc4c8ce), roughness: 0.36, metalness: 1, envMapIntensity: 0.5 }))
   return groundMade
 }
 
-// The core the knives are wound on: darker, so the bright knives stand off it as blades.
+// The shaft the discs sit on: darker, so the bright discs stand off it as blades.
 let darkMade: THREE.MeshPhysicalMaterial | null = null
 function gunmetal(): THREE.MeshPhysicalMaterial {
-  if (!darkMade) {
-    darkMade = steel().clone()
-    darkMade.color.setHex(0x3d4147)
-    darkMade.roughness = 0.58
-  }
+  darkMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6f737a), roughness: 0.5, metalness: 1, envMapIntensity: 0.5 }))
   return darkMade
 }
 
@@ -83,45 +78,62 @@ function prism(x0: number, x1: number, pts: [number, number][]): THREE.BufferGeo
   return g
 }
 
-// One cutter roller: knives wound round a core as a screw, each with a steep face that leads and a toothed edge. From straight above a screw shows its round: the knives cross it as slanted curves.
-// hand +1 is the north roller, its top turning south into the nip; -1 is its mirror, turning north.
-function knifeRoll(hand: 1 | -1): THREE.BufferGeometry {
+// One comb of cutters: thin round discs, a place apart and a place wide less the play, each with hooked teeth cut into its round, the steep face leading, each disc a part of a tooth on from the last.
+// The round of a disc is lit as a round: from above it shows one bright line along its top and goes dark toward the gap.
+function comb(first: 0 | 1): THREE.BufferGeometry {
   const r = M.roller
-  const x0 = -M.half - 1
-  const cols = Math.ceil((M.half * 2 + 2) / r.step)
-  const cut: [number, number][] = [[-r.wide, 0], [-r.land, 1], [0, 1], [0.03, 0]]
   const pos: number[] = []
-  const index: number[] = []
-  for (let k = 0; k < r.knives; k++) {
-    for (let seg = 0; seg < cut.length - 1; seg++) {
-      const first = pos.length / 3
-      for (let c = 0; c <= cols; c++) {
-        const x = x0 + c * r.step
-        const base = (k / r.knives) * Math.PI * 2 + hand * r.twist * x
-        const saw = (((x / r.tooth) % 1) + 1) % 1
-        const bite = saw < r.gap ? r.notch : 0
-        for (const e of [seg, seg + 1]) {
-          const a = base + hand * cut[e]![0]
-          const rad = r.root - 0.3 + (r.r - r.root + 0.3 - bite) * cut[e]![1]
-          pos.push(x, Math.cos(a) * rad, Math.sin(a) * rad)
-        }
-        if (c < cols) {
-          const i = first + c * 2
-          if (hand < 0) index.push(i, i + 2, i + 1, i + 1, i + 2, i + 3)
-          else index.push(i, i + 1, i + 2, i + 1, i + 3, i + 2)
-        }
+  const nor: number[] = []
+  const per = 24
+  const span = (Math.PI * 2) / r.teeth
+  const n = r.teeth * per
+  const oy = new Float32Array(n)
+  const oz = new Float32Array(n)
+  const ny = new Float32Array(n)
+  const nz = new Float32Array(n)
+  for (let j = first; j < r.combs; j += 2) {
+    const x = (j - (r.combs - 1) / 2) * r.place
+    const x0 = x - r.disc / 2
+    const x1 = x + r.disc / 2
+    const phase = j * r.lead * span
+    for (let t = 0; t < r.teeth; t++) {
+      for (let i = 0; i < per; i++) {
+        const share = i / per
+        const a = phase + (t + share) * span
+        const cut = share < r.gullet ? r.deep * (1 - share / r.gullet) ** 0.7 : 0
+        const rad = r.r - (i === 0 ? 0 : cut)
+        oy[t * per + i] = Math.cos(a) * rad
+        oz[t * per + i] = Math.sin(a) * rad
+        ny[t * per + i] = Math.cos(a)
+        nz[t * per + i] = Math.sin(a)
       }
+    }
+    for (let i = 0; i < n; i++) {
+      const k = (i + 1) % n
+      const face = i % per === 0
+      const dy = oy[k]! - oy[i]!
+      const dz = oz[k]! - oz[i]!
+      const l = Math.hypot(dy, dz) || 1
+      const ay = face ? dz / l : ny[i]!
+      const az = face ? -dy / l : nz[i]!
+      const by = face ? dz / l : ny[k]!
+      const bz = face ? -dy / l : nz[k]!
+      pos.push(x0, oy[i]!, oz[i]!, x1, oy[k]!, oz[k]!, x1, oy[i]!, oz[i]!, x0, oy[i]!, oz[i]!, x0, oy[k]!, oz[k]!, x1, oy[k]!, oz[k]!)
+      nor.push(0, ay, az, 0, by, bz, 0, ay, az, 0, ay, az, 0, by, bz, 0, by, bz)
+      pos.push(x1, 0, 0, x1, oy[i]!, oz[i]!, x1, oy[k]!, oz[k]!)
+      for (let q = 0; q < 3; q++) nor.push(1, 0, 0)
+      pos.push(x0, 0, 0, x0, oy[k]!, oz[k]!, x0, oy[i]!, oz[i]!)
+      for (let q = 0; q < 3; q++) nor.push(-1, 0, 0)
     }
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  g.setIndex(index)
-  g.computeVertexNormals()
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
   return g
 }
 
 function core(): THREE.BufferGeometry {
-  const g = rod(-M.half - 1, M.half + 1, M.roller.root, 32)
+  const g = rod(-M.half - 1, M.half + 1, M.roller.core, 40)
   g.deleteAttribute('uv')
   return g
 }
@@ -157,21 +169,23 @@ export function makeMachine(): THREE.Group {
   }
   const c = M.cheek
   const b = M.base
-  const south = orange ? M.cover.south - 4 : b.south
   const tall = c.north - c.south
   const mid = (c.north + c.south) / 2
   const west = -M.half - c.west / 2
   const east = M.half + c.east / 2
 
   // The plate it stands on, and the dark line a thing lying on the page has round its foot.
-  add(lift, at(sweep(roundedRect(b.east - b.west, b.north - south, b.r, 8), plateProfile(b.thick, 0.8)), (b.east + b.west) / 2, (b.north + south) / 2), brushed(), true)
-  add(lift, plain(at(sweep(roundedRect(b.east - b.west + 0.9, b.north - south + 0.9, b.r + 0.45, 8), plateProfile(0.16, 0.01, 0.03)), (b.east + b.west) / 2, (b.north + south) / 2)), shade(), false)
+  add(lift, at(sweep(roundedRect(b.east - b.west, b.north - b.south, b.r, 8), plateProfile(b.thick, 0.8)), (b.east + b.west) / 2, (b.north + b.south) / 2), brushed(), true)
+  add(lift, plain(at(sweep(roundedRect(b.east - b.west + 0.9, b.north - b.south + 0.9, b.r + 0.45, 8), plateProfile(0.16, 0.01, 0.03)), (b.east + b.west) / 2, (b.north + b.south) / 2)), shade(), false)
 
-  // The two cheeks that carry the shafts, the wider one the motor's.
-  add(lift, merge([
+  // The two cheeks that carry the shafts, the wider one the motor's. Their grain is drawn finer than the page's own, as a small moulded part's is.
+  const cheeks = merge([
     at(sweep(roundedRect(c.west, tall, c.r, 8), plateProfile(M.top, c.bevel, b.thick)), west, mid),
     at(sweep(roundedRect(c.east, tall, c.r, 8), plateProfile(M.top, c.bevel, b.thick)), east, mid)
-  ], true), body, true)
+  ], true)
+  const grain = cheeks.getAttribute('uv') as THREE.BufferAttribute
+  for (let i = 0; i < grain.count; i++) grain.setXY(i, grain.getX(i) * c.grain, grain.getY(i) * c.grain)
+  add(lift, cheeks, body, true)
 
   // The cover over the way out, with the bar that keeps fingers off the south roller.
   const cv = M.cover
@@ -180,26 +194,31 @@ export function makeMachine(): THREE.Group {
   bar.deleteAttribute('uv')
   add(lift, at(bar, 0, M.guard.y, M.guard.z), accent, false)
 
-  // The apron the sheet rides up, of sheet metal, and the chute the strips come down, with a lip at each side.
+  // The apron the sheet rides up, of sheet metal, with a flange at each side.
   const flange = (x0: number, x1: number): THREE.BufferGeometry => prism(x0, x1, [...M.apron.map(([y, z]) => [y, z - 1] as [number, number]), ...M.apron.map(([y, z], i) => [y, z + M.rail.high * (1 - i / (M.apron.length - 1))] as [number, number]).reverse()])
   add(lift, merge([sheetMetal(-M.half, M.half, M.apron, 1.2), flange(-M.half - M.rail.wide, -M.half), flange(M.half, M.half + M.rail.wide)], true), brushed(), true)
-  const ch = M.chute
-  const run = orange ? ch.run.map(([y, z]) => [y, z + 1.6] as [number, number]) : ch.run
-  const lip = (x0: number, x1: number): THREE.BufferGeometry => prism(x0, x1, [...run.map(([y, z]) => [y, z - 1] as [number, number]), ...run.map(([y, z]) => [y, z + ch.high] as [number, number]).reverse()])
-  add(lift, merge([sheetMetal(-M.half + ch.inset, M.half - ch.inset, run, 1.4), lip(-M.half + ch.inset - ch.lip, -M.half + ch.inset), lip(M.half - ch.inset, M.half - ch.inset + ch.lip)], true), accent, true)
+
+  // The tray the strips lie in: a dish of the page's glass with a rounded rim, its north wall under the cover, and its floor.
+  const d = M.dish
+  const rings = profile([[0, b.thick], [0, d.high - d.lip], [d.lip * 0.3, d.high - d.lip * 0.3], [d.lip, d.high], [d.wall - d.lip, d.high], [d.wall - d.lip * 0.3, d.high - d.lip * 0.3], [d.wall, d.high - d.lip], [d.wall, d.floor, true]])
+  add(lift, at(sweep(roundedRect(d.half * 2, d.north - d.south, d.r, 8), rings), 0, (d.north + d.south) / 2), m.glassThick, true)
+  add(lift, at(sweep(roundedRect(d.half * 2 - d.wall * 2 + 0.4, d.north - d.south - d.wall * 2 + 0.4, Math.max(1, d.r - d.wall), 8), plateProfile(d.floor, 0.01, b.thick)), 0, (d.north + d.south) / 2), m.glass, false)
+
+  // The slot the sheet goes down: the dark between the two combs, as wide as the mouth and no taller than a sheet needs.
+  add(lift, plain(block(-M.half, M.half, -M.throat.half, M.throat.half, b.thick, M.throat.top, 0.01)), shade(), false)
 
   // The dark of the bay under the rollers.
   add(lift, plain(block(-M.half, M.half, cv.north - 2, M.apron[0]![0] + 1, b.thick, 6, 0.01)), shade(), false)
 
   // What is fastened and what is pressed: screws, the vents over the motor, the button.
-  const hard = screws([[west, c.north - 8], [west, c.south + 8], [M.half + 6.5, c.north - 7], [M.half + c.east - 6.5, c.north - 7], [M.half + 6.5, c.south + 7], [M.half + c.east - 6.5, c.south + 7], [b.west + 8, b.north - 8], [b.east - 8, b.north - 8], [b.west + 8, south + 8], [b.east - 8, south + 8]].map(([x, y]) => [x!, y!] as [number, number]), 0)
+  const hard = screws([[west, c.north - 8], [west, c.south + 8], [M.half + 6.5, c.north - 7], [M.half + c.east - 6.5, c.north - 7], [M.half + 6.5, c.south + 7], [M.half + c.east - 6.5, c.south + 7], [b.west + 8, b.north - 8], [b.east - 8, b.north - 8], [b.west + 8, b.south + 8], [b.east - 8, b.south + 8]].map(([x, y]) => [x!, y!] as [number, number]), 0)
   const heads = hard.heads
   const sockets = hard.sockets
   const posH = heads.getAttribute('position') as THREE.BufferAttribute
   const posS = sockets.getAttribute('position') as THREE.BufferAttribute
   for (const p of [posH, posS]) {
     for (let i = 0; i < p.count; i++) {
-      const high = p.getX(i) > b.west + 14 && p.getX(i) < b.east - 14 && p.getY(i) < b.north - 14 && p.getY(i) > south + 14
+      const high = p.getX(i) > b.west + 14 && p.getX(i) < b.east - 14 && p.getY(i) < b.north - 14 && p.getY(i) > b.south + 14
       p.setZ(i, p.getZ(i) + (high ? M.top : b.thick))
     }
   }
@@ -212,23 +231,16 @@ export function makeMachine(): THREE.Group {
   add(lift, plain(at(sweep(circle(k.r + 1.5, 40), plateProfile(M.top + 1.1, 0.5, M.top)), k.x, k.y)), m.aluminiumSatin, false)
   add(lift, plain(at(sweep(circle(k.r, 40), plateProfile(M.top + k.high, 1.3, M.top)), k.x, k.y)), accent, false)
 
-  if (orange) {
-    // The tray the strips fall in: a dish of the page's glass, its north wall under the cover.
-    const d = M.dish
-    const rings = profile([[0, 0], [0, d.high - 1], [1, d.high], [d.wall - 1, d.high], [d.wall, d.high - 1], [d.wall, d.floor, true]])
-    add(lift, at(sweep(roundedRect(d.half * 2, d.north - d.south, d.r, 8), rings), 0, (d.north + d.south) / 2), m.glassThick, true)
-  }
-
   const drum = core()
   geometries.push(drum)
   const north = new THREE.Group()
   const southRoll = new THREE.Group()
   north.position.set(0, M.roller.apart, M.roller.z)
   southRoll.position.set(0, -M.roller.apart, M.roller.z)
-  for (const [group, hand] of [[north, 1], [southRoll, -1]] as [THREE.Group, 1 | -1][]) {
-    const knives = knifeRoll(hand)
-    geometries.push(knives)
-    const d = new THREE.Mesh(knives, ground())
+  for (const [group, first] of [[north, 0], [southRoll, 1]] as [THREE.Group, 0 | 1][]) {
+    const discs = comb(first)
+    geometries.push(discs)
+    const d = new THREE.Mesh(discs, ground())
     const a = new THREE.Mesh(drum, gunmetal())
     for (const mesh of [d, a]) {
       mesh.castShadow = mesh === d
