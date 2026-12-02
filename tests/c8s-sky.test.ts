@@ -74,7 +74,7 @@ describe('the film sky and far ground', () => {
     far.boss.x = far.boss.y = far.arrow.x = far.arrow.y = -5000
     expect(boltOf(null, far).k).toBe(0)
     expect(boltOf(CUE.FORMED - 1, far).k).toBe(0)
-    expect(boltOf(CUE.SLAM + 40, far).k).toBe(0)
+    expect(boltOf(CUE.HIT2 + 40, far).k).toBe(0)
     b.at.forEach((s, n) => {
       const at = CUE[s.cue] + s.after
       const first = boltOf(at, far)
