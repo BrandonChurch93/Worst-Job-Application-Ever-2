@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import type { Sound } from '../src/audio/dsp'
+import { TOUCH, touchId, touchLevelDb, touchOf, touchPlan, touchSounds, touchTakes } from '../src/audio/touch'
+
+const sr = 48000
+const burst = (seed: number): Sound => {
+  const x = new Float32Array(sr / 2)
+  let s = seed
+  for (let i = 0; i < x.length; i++) {
+    s = (s * 1664525 + 1013904223) % 4294967296
+    x[i] = (s / 2147483648 - 1) * Math.exp(-i / 2000) * 0.5
+  }
+  return { sampleRate: sr, channels: [x] }
+}
+const kept = (): Map<string, Sound> => {
+  const m = new Map<string, Sound>()
+  let n = 1
+  for (const takes of Object.values(touchTakes)) for (const parts of takes) for (const p of parts) if (!m.has(p.from)) m.set(p.from, burst(n++))
+  return m
+}
+const all = () => true
+
+describe('the touches of the pinball balls', () => {
+  it('reads the kind, the ball and the speed from the name of the event', () => {
+    expect(touchOf('touch:wall:office.top:0:11.32')).toEqual({ kind: 'wall', thing: 'office.top', ball: 0, speed: 11.32 })
+    expect(touchOf('touch:ball:steel.4:1:48.13')?.kind).toBe('steel')
+    expect(touchOf('touch:ball:steel.2:0:20')?.kind).toBe('clear')
+    expect(touchOf('touch:sling:street.sling.left.face:3:9')?.kind).toBe('post')
+    expect(touchOf('touch:glass:x:0:9')).toBeNull()
+    expect(touchOf('flasher')).toBeNull()
+  })
+
+  it('sets the level by the speed into the thing, between the floor and full', () => {
+    expect(touchLevelDb({ kind: 'wall', thing: 'a', ball: 0, speed: 40 })).toBe(0)
+    expect(touchLevelDb({ kind: 'wall', thing: 'a', ball: 0, speed: 80 })).toBe(0)
+    expect(touchLevelDb({ kind: 'wall', thing: 'a', ball: 0, speed: 20 })).toBeCloseTo(-6.02, 2)
+    expect(touchLevelDb({ kind: 'steel', thing: 'steel.2', ball: 1, speed: 30 })).toBeCloseTo(-6.02, 2)
+    expect(touchLevelDb({ kind: 'wall', thing: 'a', ball: 0, speed: 0.06 })).toBe(TOUCH.floorDb)
+  })
+
+  it('cuts every take from kept sounds, short and at one peak', () => {
+    const made = touchSounds(kept(), sr)
+    for (const [kind, takes] of Object.entries(touchTakes)) takes.forEach((parts, k) => {
+      const x = made.get(touchId(kind, k))!
+      expect(x.length).toBeLessThanOrEqual(Math.round((Math.max(...parts.map((p) => p.ms)) / 1000) * sr))
+      expect(Math.max(...x.map(Math.abs))).toBeCloseTo(TOUCH.peak, 4)
+      expect(x[x.length - 1]).toBeCloseTo(0, 4)
+    })
+    const fewer = kept()
+    fewer.delete('doors-slam')
+    expect(touchSounds(fewer, sr).has(touchId('door', 0))).toBe(false)
+  })
+
+  it('gives every touch a sound, one for the two of a corner, and no pitch offset', () => {
+    const events = [
+      { name: 'touch:wall:a:1:30', frame: 10, x: 900 },
+      { name: 'touch:guide:b:1:10', frame: 10, x: 900 },
+      { name: 'touch:wall:a:2:20', frame: 10, x: 900 },
+      { name: 'flasher', frame: 10, x: 900 }
+    ]
+    const plan = touchPlan(events, [], all)
+    expect(plan.laid.map((l) => l.event)).toEqual(['touch:wall:a:1:30', 'touch:wall:a:2:20'])
+    expect(plan.laid.map((l) => l.id)).toEqual(['touch-wall.1', 'touch-wall.2'])
+    expect(plan.silent).toHaveLength(1)
+    expect(plan.silent[0]!.event).toBe('touch:guide:b:1:10')
+  })
+
+  it('lowers what is past the ceiling and what falls beside a standing hit', () => {
+    const crowd = Array.from({ length: 6 }, (_, k) => ({ name: `touch:wall:a:${k}:${40 - k}`, frame: 100 + (k % 2), x: 900 }))
+    const lower = touchPlan(crowd, [], all)
+    expect(lower.laid).toHaveLength(6)
+    expect(lower.laid.filter((l) => l.lowered.includes('crowd')).map((l) => l.event)).toEqual(['touch:wall:a:4:36', 'touch:wall:a:5:35'])
+    expect(lower.laid[4]!.gainDb).toBeCloseTo(20 * Math.log10(36 / 40) + TOUCH.crowdDb, 6)
+    expect(lower.silent).toHaveLength(0)
+    const beside = touchPlan([{ name: 'touch:post:p:0:40', frame: 203, x: 900 }, { name: 'touch:post:p:0:40', frame: 204, x: 900 }], [200], all)
+    expect(beside.laid.map((l) => l.gainDb)).toEqual([TOUCH.besideDb, 0])
+  })
+})

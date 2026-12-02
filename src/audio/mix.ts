@@ -7,6 +7,7 @@ import { dehum, master, repitch, type Mastered, type Sound } from './dsp'
 import { lateOf } from './late'
 import { DUCK, LIVE, MIX, OVER_VOICE, TONE, db } from './levels'
 import { duckAt, duckSpans, overVoice } from './narrator'
+import { standingHits, touchOn, touchPlan, touchSounds, type TouchSilent } from './touch'
 import { standIns, type KeptLine } from './standin'
 
 // page: the page the event came from, when the list of events names it. A page-turn names the page it leaves.
@@ -33,6 +34,8 @@ export interface MixInput {
   standIns?: Map<string, number>
   // True to lay every event's own sound even where a kept cue of the change list covers it: a way to compare the two, not what the film ships.
   ignoreCovers?: boolean
+  // True to lay the touches of the pinball balls (touch.ts) whatever the film's switch PINBALL_HITS says: a way to hear them before the switch is on.
+  touches?: boolean
 }
 
 // The lines of the script that are silent stand-ins: id and seconds. A take kept under the id of one of them is not laid.
@@ -47,7 +50,7 @@ export function behindOpening<T extends { frame: number }>(list: T[], openingFra
   return list.map((e) => ({ ...e, frame: e.frame + openingFrames }))
 }
 
-export interface Placed { kind: 'cue' | 'line' | 'stand-in' | 'tone'; event: string; cue: string; id: string; frame: number; sample: number; seconds: number; cents: number; pan: number }
+export interface Placed { kind: 'cue' | 'line' | 'stand-in' | 'tone'; event: string; cue: string; id: string; frame: number; sample: number; seconds: number; cents: number; pan: number; gainDb?: number }
 
 export interface MixResult {
   sound: Sound
@@ -61,6 +64,8 @@ export interface MixResult {
   hushed: string[]
   // The events whose cue the film leaves out (filmLeavesOut in cues.ts), as name@frame.
   leftOut: string[]
+  // The touches of the pinball balls that were given no sound, and why.
+  touchSilent: TouchSilent[]
 }
 
 // The stretches of the film with the careers page on screen, read from the pages the events name. The film is on it from the start when the first
@@ -210,6 +215,25 @@ export function mixFilm(o: MixInput): MixResult {
     placed.push({ kind: 'cue', event: e.name, cue: slot === 0 ? cueOfEvent(e.name) ?? cue : cue, id: pick.id, frame: late > 0 ? Math.floor((start / sr) * o.fps) : e.frame, sample: start, seconds: (until - start) / sr, cents: pick.cents, pan: gains.pan })
   }
 
+  // The touches of the pinball balls: each cut from kept sounds, its level set by the speed into the thing (touch.ts).
+  const touchWavs = touchSounds(o.sounds, sr)
+  const standing = placed.filter((p) => p.kind === 'cue' && standingHits.includes(p.cue)).map((p) => p.frame)
+  const touches = touchPlan((o.touches ?? touchOn) ? events.filter((e) => !hush(e, 'touch')) : [], standing, (id) => touchWavs.has(id))
+  for (const t of touches.laid) {
+    const src = touchWavs.get(t.id)!
+    const start = at(t.frame)
+    if (start >= length) continue
+    const gains = panGains(t.x)
+    const g = db(t.gainDb)
+    const until = Math.min(length, start + src.length)
+    for (let i = start; i < until; i++) {
+      const v = src[i - start]! * g
+      fx[0]![i]! += v * gains.left
+      fx[1]![i]! += v * gains.right
+    }
+    placed.push({ kind: 'cue', event: t.event, cue: `touch-${t.kind}`, id: t.id, frame: t.frame, sample: start, seconds: (until - start) / sr, cents: 0, pan: gains.pan, gainDb: t.gainDb })
+  }
+
   // A kept cue that lands on an event (`lands` in the change list): once for each such event, its body ending on that event's frame and its tail under it.
   // It starts no sooner than the last `from` event before it: with less room than its body it starts that much later into itself.
   for (const row of landers) {
@@ -323,5 +347,5 @@ export function mixFilm(o: MixInput): MixResult {
 
   const sound: Sound = { sampleRate: sr, channels: out }
   const mastered = master(sound, o.targetLufs, o.truePeakDb)
-  return { sound, placed, missingCues: [...missingCues].sort(), missingLines, mastered, quiet, hushed, leftOut }
+  return { sound, placed, missingCues: [...missingCues].sort(), missingLines, mastered, quiet, hushed, leftOut, touchSilent: touches.silent }
 }
