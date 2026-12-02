@@ -15,7 +15,7 @@ export const SHOT = { flash: 0.05, size: [170, 210] as [number, number], power: 
   // It is painted, not added as light, so that it is no whiter than a burst where it lies over a key's word. `px` is its longest tongue on each of its film frames, `wide` its width as a share of that, `strong` how solid it is on each, `heart` and `heartWide` the px along and across of its hot middle at the muzzle on each (on the third an ember), `heartTone` the tint that keeps that middle yellow and `tone` the one that lifts the tongues from orange toward yellow, so that they are seen on the orange of Enter.
   body: { px: [150, 84, 34] as [number, number, number], wide: 0.8, strong: [1, 0.92, 0.6] as [number, number, number], from: 2, heart: [112, 58, 18] as [number, number, number], heartWide: [58, 36, 14] as [number, number, number], heartTone: [1, 0.86, 0.5] as [number, number, number], tone: [1.3, 1.25, 1] as [number, number, number],
     // (`word`: the letters of a spared word as drawn, `half` px to each side for a letter and `char` px a letter for a word, `up` px above the cap's middle and `down` below; `body`: the fire's half width as a share of its length times `wide`)
-    word: { half: 12, char: 5.6, up: 8, down: 14, by: 11, thin: 0.5, aside: 22, behind: 10, body: 0.3, lift: 0.014, drop: { by: 9, thin: 0.6, aside: 14, reach: 1.4, grow: 45 } } } }
+    word: { half: 12, char: 5.6, up: 8, down: 14, by: 11, thin: 0.5, aside: 22, behind: 10, body: 0.3, lift: 0.014, drop: { by: 9, thin: 0.6, aside: 14, reach: 1.4, grow: 45, young: 60 } } } }
 export const WRECK = {
   burst: 0.034, burstSize: [130, 230] as [number, number], burstPower: 1.5,
   fire: 0.6, fireSize: [230, 400] as [number, number], fireHot: 0.1, roll: 0.72, heart: 0.46, fireOut: 26,
@@ -698,6 +698,9 @@ export const FIREBALL = {
   long: 1.15, back: 2.3, taper: 0.7, core: 0.3, rim: [0.07, 0.34] as [number, number], gap: 0.45,
   white: [1, 0.96, 0.8] as [number, number, number], yellow: [1, 0.72, 0.16] as [number, number, number], orange: [1, 0.34, 0.03] as [number, number, number], red: [0.46, 0.045, 0.008] as [number, number, number],
   tail: 150, tailShare: 0.6, tailShort: 30, inner: 0.52, alive: 0,
+  lick: { wide: 0.2, back: 1.6, core: 0.11, at: [-0.15, -0.55, 0.2, -0.35, 0.05, -0.7], side: [1, -1, -1, 1, -1, 1], high: [0.27, 0.24, 0.22, 0.29, 0.25, 0.23] },
+  // The tail sheds: on every film frame `shed.many` sparks of `shed.size` px are left behind the tail, each alive `shed.life` frames at most, none ahead of the head
+  shed: { many: [2, 4] as [number, number], size: [2, 3] as [number, number], life: [2, 3] as [number, number], along: [0.3, 1] as [number, number], side: 0.45, carry: 0.2, long: 1.7 },
   skinTone: [1.25, 0.25, 0] as [number, number, number],
   warm: 880, fall: 0.13, cool: [0.03, 0.26, 0.72] as [number, number, number],
   draw: 0.25,
@@ -705,7 +708,7 @@ export const FIREBALL = {
   young: [1.2, 0.66, 0.1] as [number, number, number], old: [0.6, 0.09, 0.01] as [number, number, number]
 }
 
-interface HeavyKit { head: THREE.BufferGeometry; headMaterial: THREE.MeshBasicMaterial; tail: THREE.BufferGeometry; inner: THREE.BufferGeometry; tailMaterial: THREE.MeshBasicMaterial; warmMaterial: THREE.MeshBasicMaterial }
+interface HeavyKit { head: THREE.BufferGeometry; heads: THREE.BufferGeometry[]; headMaterial: THREE.MeshBasicMaterial; tail: THREE.BufferGeometry; inner: THREE.BufferGeometry; tailMaterial: THREE.MeshBasicMaterial; warmMaterial: THREE.MeshBasicMaterial }
 let heavyMade: HeavyKit | null = null
 
 const blend = (a: number[], b: number[], t: number): [number, number, number] => [a[0]! + (b[0]! - a[0]!) * t, a[1]! + (b[1]! - a[1]!) * t, a[2]! + (b[2]! - a[2]!) * t]
@@ -762,7 +765,6 @@ function fallPicture(half: number): THREE.DataTexture {
 function heavyKit(): HeavyKit {
   if (heavyMade) return heavyMade
   const F = FIREBALL
-  const head = new THREE.SphereGeometry(1, 56, 24)
   // Noise round the head, `n` cells to the turn
   const round = (a: number, n: number, salt: number): number => {
     const t = (((a / (Math.PI * 2)) % 1) + 1) % 1 * n
@@ -771,6 +773,8 @@ function heavyKit(): HeavyKit {
     const e = f * f * (3 - 2 * f)
     return hash01(i % n, 11, salt) * (1 - e) + hash01((i + 1) % n, 11, salt) * e
   }
+  const makeHead = (core: number, lick: { side: number; at: number; high: number } | null): THREE.BufferGeometry => {
+  const head = new THREE.SphereGeometry(1, 56, 24)
   head.rotateX(Math.PI / 2)
   const p = head.getAttribute('position')
   const col = new Float32Array(p.count * 3)
@@ -778,23 +782,32 @@ function heavyKit(): HeavyKit {
     const x = p.getX(i)
     const y = p.getY(i)
     // Seen from straight above: a white-hot core that sits forward of its middle, yellow round that, a deep orange skin, and a dark red edge where its side turns from the lens
-    const e = Math.hypot((x - F.core) / (x > F.core ? 1 - F.core : 1 + F.core), y)
+    // (`core`: the white core's size, 1 as it was)
+    const e = Math.hypot((x - F.core) / (x > F.core ? 1 - F.core : 1 + F.core), y) / core
     let c = blend(F.white, F.yellow, smooth((e - 0.16) / 0.3))
     c = blend(c, F.orange, smooth((e - 0.44) / 0.3))
     // The dark rim is no even line: it is thick here and thin there (a tenth to a third of the head's half width), and behind the middle it is broken, the orange running out to the edge in places
     const a = Math.atan2(y, x)
     const from = 1 - (F.rim[0] + (F.rim[1] - F.rim[0]) * (0.6 * round(a, 7, 701) + 0.4 * round(a, 17, 702)))
     const broken = x < -0.25 && round(a, 13, 703) < F.gap ? 0 : 1
-    c = blend(c, F.red, broken * smooth((e - from) / (1 - from)))
+    // (`lick`: a tongue of fire lifting off its upper or lower side at `at` along it, `high` of its half width, swept back; orange to its edge, no dark rim on it)
+    const rise = lick ? Math.exp(-(((x - lick.at) / F.lick.wide) ** 2)) * Math.max(0, (lick.side * y) / Math.max(0.2, Math.sqrt(Math.max(0, 1 - x * x)))) ** 3 : 0
+    c = blend(c, F.red, broken * smooth((e * core - from) / (1 - from)) * (1 - rise))
     col.set(c, i * 3)
     // A teardrop, fat in front: round ahead of its middle, drawn out and thinned behind it
     const thin = x < 0 ? 1 - F.taper * (-x) ** 1.3 : 1
-    p.setXYZ(i, x * (x < 0 ? F.back : F.long), y * thin, p.getZ(i) * thin)
+    p.setXYZ(i, x * (x < 0 ? F.back : F.long) - (lick ? lick.high * rise * F.lick.back : 0), y * thin + (lick ? lick.side * lick.high * rise : 0), p.getZ(i) * thin)
   }
   head.setAttribute('color', new THREE.BufferAttribute(col, 3))
+  return head
+  }
+  const head = makeHead(1, null)
+  // (the head lives: six heads, the white core a fifth larger and smaller by turns, a lick lifting off the upper or the lower side at an unlike place on each; no two frames running show the same one. The critic, December 2, 10:37 AM MT)
+  const heads = F.lick.at.map((at, v) => makeHead(v % 2 ? 1 - F.lick.core : 1 + F.lick.core, { side: F.lick.side[v]!, at, high: F.lick.high[v]! }))
   const f = fx()
   heavyMade = {
     head,
+    heads,
     headMaterial: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     tail: fireGeometry(F.orange, F.red),
     inner: fireGeometry(F.yellow, F.orange),
@@ -1013,16 +1026,17 @@ export function burstStep(age: number): number {
   return BURST.steps[Math.floor(Math.max(0, age) * 60 + 0.5)] ?? 0
 }
 
-export function poseBurstWarm(w: BurstWarm, x: number, y: number, z: number, age: number, alive: boolean, strong = 1): void {
+// (`wide`: its width, less than `BURST.wide` where the cap of M, Enter or Backspace is nearer than half of that)
+export function poseBurstWarm(w: BurstWarm, x: number, y: number, z: number, age: number, alive: boolean, strong = 1, wide: number = BURST.wide): void {
   const k = Math.min(1, burstStep(age) * strong)
-  w.mesh.visible = alive && k > 0
+  w.mesh.visible = alive && k > 0 && wide > 1
   w.cool.visible = w.mesh.visible
   if (!w.mesh.visible) return
   w.mesh.position.set(x, y, z)
-  w.mesh.scale.set(BURST.wide, BURST.wide, 1)
+  w.mesh.scale.set(wide, wide, 1)
   w.material.color.setRGB(BURST.light[0] * k, BURST.light[1] * k, BURST.light[2] * k)
   w.cool.position.set(x, y, z)
-  w.cool.scale.set(BURST.wide, BURST.wide, 1)
+  w.cool.scale.set(wide, wide, 1)
   w.coolMaterial.color.setRGB(BURST.cool[0] * k, BURST.cool[1] * k, BURST.cool[2] * k)
 }
 
@@ -1047,7 +1061,8 @@ export function poseHeavyBolt(h: HeavyBolt, head: THREE.Mesh, sparks: THREE.Inst
   h.inner.scale.set(long * F.inner, r * 0.28 * live(48, -1), r * 0.28 * live(48, -1))
   h.warm.position.set(x - r * 0.3, y, z - 6)
   h.warm.scale.set(F.warm * (0.4 + 0.6 * born), F.warm * (0.4 + 0.6 * born), 1)
-  sparks.count = F.sparks
+  if (F.alive > 0) head.geometry = heavyKit().heads[(beat + Math.abs(Math.floor(seed))) % F.lick.at.length]!
+  sparks.count = F.sparks + (F.alive > 0 ? 3 * F.shed.many[1] : 0)
   for (let i = 0; i < F.sparks; i++) {
     const phase = hash01(i, seed, 41)
     const span = F.life[0] + (F.life[1] - F.life[0]) * hash01(i, seed, 45)
@@ -1068,6 +1083,23 @@ export function poseHeavyBolt(h: HeavyBolt, head: THREE.Mesh, sparks: THREE.Inst
     sparks.setMatrixAt(i, m4.compose(v3.set(x - r * 0.4 - back, y + vy * t, Math.max(F.floor, high)), qz, w3.set(along, wide, wide)))
     const c = blend(F.young, F.old, lies ? 1 : life ** 0.8)
     sparks.setColorAt(i, h.colour.setRGB(c[0] / GLOW.chargeHigh[0], c[1] / GLOW.chargeHigh[1], c[2] / GLOW.chargeHigh[2]))
+  }
+  // The tail's shed sparks: born behind the tail on a film frame and left where they were born (the head flies on), each gone inside three frames; none on the cap of M, Enter or Backspace
+  for (let n = 0; F.alive > 0 && n < 3 * F.shed.many[1]; n++) {
+    const old = Math.floor(n / F.shed.many[1]), j = n % F.shed.many[1]
+    const k = beat - old
+    const g = (salt: number): number => hash01(j + k * 17, seed, salt)
+    const many = F.shed.many[0] + Math.floor(hash01(k, seed, 61) * (F.shed.many[1] - F.shed.many[0] + 1))
+    const life = F.shed.life[0] + Math.floor(g(62) * (F.shed.life[1] - F.shed.life[0] + 1))
+    const u = F.shed.along[0] + (F.shed.along[1] - F.shed.along[0]) * g(63)
+    // (how far behind the head it lies now: where on the tail it was born, and the way the head has flown since, less the little it was carried on)
+    const behind = r * F.back * 0.7 + long * u + (speed / 60) * old * (1 - F.shed.carry)
+    const size = k < 2 || j >= many || old >= life || behind > gone - 8 || behind > capBehind - 6 ? 0 : (F.shed.size[0] + (F.shed.size[1] - F.shed.size[0]) * g(64)) * (1 - 0.3 * old)
+    const off = (g(65) - 0.5) * 2 * r * F.shed.side * (1 + 0.5 * old)
+    qz.setFromAxisAngle(axis.set(0, 0, 1), (g(66) - 0.5) * 0.9)
+    sparks.setMatrixAt(F.sparks + n, m4.compose(v3.set(x - behind, y + off, z + 2), qz, w3.set(size * F.shed.long, size, size)))
+    const c = blend(F.young, F.old, old / 3)
+    sparks.setColorAt(F.sparks + n, h.colour.setRGB(c[0] / GLOW.chargeHigh[0], c[1] / GLOW.chargeHigh[1], c[2] / GLOW.chargeHigh[2]))
   }
   sparks.instanceMatrix.needsUpdate = true
   if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true
