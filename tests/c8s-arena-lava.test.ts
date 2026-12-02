@@ -123,7 +123,10 @@ describe('the geysers', () => {
     }
   })
   it('stand at nothing before their frame, at full height while they jet, and fall back into their pools: a burst, not a fountain that stands to the end', () => {
+    // However a move of a cue deals a jet's unevenness, it lasts long enough to stand at its full height before it falls.
+    expect(LAVA.geyser.full).toBeGreaterThanOrEqual(1.49)
     for (const g of list) {
+      expect(g.jet).toBeGreaterThanOrEqual(LAVA.geyser.rise * LAVA.geyser.full)
       expect(geyserUp(g, g.frame - 1)).toBe(0)
       expect(geyserUp(g, g.frame + 0.6 * g.jet * SCENE.fps)).toBeGreaterThan(0.9)
       // Down within its jet, its fall and what it takes to die; nothing of the column is left at the end. Its pool stays.

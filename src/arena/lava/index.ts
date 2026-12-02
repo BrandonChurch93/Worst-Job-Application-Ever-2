@@ -120,6 +120,12 @@ export const LAVA = {
   // The bed of a seam is narrower than its mouth: the share of the width the lava has at the bed.
   bed: 0.5,
   geyser: {
+    // full: a jet lasts at least this many times its rise, so it has stood at its full height before it falls. Each jet's small
+    // unevenness is drawn from the frame of its event, so a move of a cue deals it anew, and a short jet can come out too short to
+    // stand: seen Dec 1 with the boss helper's round one table (the slam 9 frames earlier) on a short jet at the slam, 0.287 s,
+    // which fell from 0.84 of its height. 1.49 times the rise is under every jet of the tables as they stood that day, so it
+    // changed no jet then.
+    full: 1.49,
     rise: 0.22, fall: 0.7, gravity: 1700, blobs: 110, clots: 0.34, rounds: 3, smoke: 18, smokeLife: 3.2, crown: 0.72,
     // drop: the radius of the fine spray and of a clot in a jet 400 px tall, px [least, more]; a taller jet throws bigger ones.
     spray: [1.3, 3.2], clot: [3.6, 6.0], dropsAt: 400,
@@ -325,7 +331,7 @@ export function geysers(): Geyser[] {
             x: spot.x, y: spot.y, why, event, stays,
             // Within the frames it has, never on the frame of the event itself.
             frame: event + (after ?? 1 + Math.floor(hash(n, event, 1) * (GEYSERS.within - 1))),
-            jet: o.jet * (0.85 + 0.3 * hash(n, event, 2)),
+            jet: Math.max(LAVA.geyser.rise * LAVA.geyser.full, o.jet * (0.85 + 0.3 * hash(n, event, 2))),
             height: (o.height[0]! + (o.height[1]! - o.height[0]!) * hash(n, event, 3)) * cut * size,
             width: o.width * (0.5 + 0.5 * size)
           }
