@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamPoint, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetInSight, jetIsClear, lensOfFrame, lavaAt, makeLava, spits } from '../src/arena/lava'
+import { DROP_GONE, DROP_NEAR, GEYSERS, GEYSERS_SEEN, JET_NEAR, LAVA, MARK, nearestSeam, seamPoint, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, poolOf, headOf, jetInSight, jetIsClear, lensOfFrame, lavaAt, makeLava, spits } from '../src/arena/lava'
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
 import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
 import { finishBeamAt } from '../src/boss/film/beam'
 import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_NEAR_WHOLE, LAVA_WALL, UNDER, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
 import { ROOM_CLEARS, roomDay } from '../src/arena/roomlight'
-import { KEEP, WORDS, nearStand, offWords, wordsBox } from '../src/arena/clear'
+import { KEEP, WORDS, floorKept, nearStand, offKept, offWords, wordsBox } from '../src/arena/clear'
 import { SCORCH } from '../src/arena/scorch'
 import { LAST } from '../src/boss/tune'
 import { bossPlaceAt, shockAt } from '../src/boss/film/act'
@@ -143,6 +143,58 @@ describe('the geysers', () => {
 })
 
 describe('where the jets lean as the picture from above shows them', () => {
+  it('lets every pool he has seen on the join stand where he saw it and as he saw it, if the path of the arrow lets it (the Builder, 3:42 AM MT, December 2)', () => {
+    const names = Object.keys(GEYSERS_SEEN)
+    expect(names.length).toBeGreaterThanOrEqual(19)
+    let stand = 0
+    for (const name of names) {
+      const q = GEYSERS_SEEN[name]!, g = geysers().find((p) => p.of === name)
+      if (!g) continue
+      const asSeen: typeof g = { ...g, x: q.x, y: q.y, stays: q.stays, frame: g.event + q.after, jet: q.jet, height: q.height, width: q.width }
+      if (jetIsClear(asSeen)) {
+        // It can stand there: then it does, in every measure.
+        expect([g.x, g.y, g.stays, g.frame - g.event, g.jet, g.height, g.width], name).toEqual([q.x, q.y, q.stays, q.after, q.jet, q.height, q.width])
+        stand++
+      } else {
+        // It cannot: it has moved, and never into either box.
+        const pool = poolOf(g)
+        expect(floorKept(g.x, g.y, pool.r, pool.reach), name).toBe(false)
+      }
+    }
+    // Of the five by the boxes, four stand as he saw them.
+    for (const name of ['slam slam.a top', 'slam slam.a tl', 'volley volley.5', 'fall bl']) {
+      const q = GEYSERS_SEEN[name]!, g = geysers().find((p) => p.of === name)
+      expect(g, name).toBeDefined()
+      expect([g!.x, g!.y], name).toEqual([q.x, q.y])
+    }
+    // The fifth, volley.4, is the jet the Builder named on Dec 1 at film frame 9560: where he saw it, it stands on the arrow in the
+    // film's own picture (the rule of `sight`), so it cannot stand there, neither staying nor dying. It does not take the place of
+    // another he has seen (volley.5's, where the rule of `sight` alone had sent it), and it lies in neither box.
+    {
+      const name = 'volley volley.4', q = GEYSERS_SEEN[name]!, event = FILM_BREAKS.find((b) => b.arena === 'volley.4')!.frame
+      for (const stays of [true, false]) expect(jetIsClear({ x: q.x, y: q.y, why: 'volley', event, stays, frame: event + q.after, jet: q.jet, height: q.height, width: q.width }), `${name} ${stays}`).toBe(false)
+      const g = geysers().find((p) => p.of === name)
+      if (g) {
+        const pool = poolOf(g)
+        expect(floorKept(g.x, g.y, pool.r, pool.reach), name).toBe(false)
+        for (const [other, s] of Object.entries(GEYSERS_SEEN)) if (other !== name) expect(Math.hypot(s.x - g.x, s.y - g.y), `${name} by ${other}`).toBeGreaterThanOrEqual(GEYSERS.clear.apart)
+      }
+    }
+    expect(stand).toBeGreaterThanOrEqual(15)
+  })
+  it('puts no other pool of a geyser on the kept floor under the Submit button and its words: no hole and no stain of a pool he has not seen reaches into either box, whatever the path of the arrow slides the jets to', () => {
+    expect(geysers().length).toBeGreaterThan(10)
+    for (const g of geysers()) {
+      const q = g.of ? GEYSERS_SEEN[g.of] : undefined
+      if (q && q.x === g.x && q.y === g.y) continue
+      const pool = poolOf(g)
+      expect(floorKept(g.x, g.y, pool.r, pool.reach), `${g.why} ${g.event} (${Math.round(g.x)}, ${Math.round(g.y)})`).toBe(false)
+      expect(offKept(g.x, g.y) - pool.r - pool.reach, `${g.why} ${g.event} stain`).toBeGreaterThan(0)
+      // And none stands on a place he has seen another at.
+      for (const [name, s] of Object.entries(GEYSERS_SEEN)) if (name !== g.of) expect(Math.hypot(s.x - g.x, s.y - g.y), `${g.of} by ${name}`).toBeGreaterThanOrEqual(GEYSERS.clear.apart)
+    }
+  })
+
   it('never across the health bar', () => {
     const b = LAVA.bar
     for (const g of geysers()) {

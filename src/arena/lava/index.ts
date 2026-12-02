@@ -12,7 +12,7 @@ import { POWER_AURA, POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/
 import { beamEnd, furrow, furrowScorch, joined, type Rut } from '../wounds/furrow'
 import type { Emitter } from '../../real/types'
 import { ARENA, EYE, PAGE, SEAMS, SLABS, type Pt } from '../layout'
-import { KEEP, WORDS, nearStand, wordsBox } from '../clear'
+import { KEEP, WORDS, floorKept, nearStand, wordsBox } from '../clear'
 import { roomDayNow, roomDimNow, roomLightNow } from '../roomlight'
 import { FIRE, frontAt, makeFire } from './fire'
 import { slabAt, slabCarry } from './slabs'
@@ -168,7 +168,10 @@ const seconds = (frame: number, from: number): number => (frame - from) / SCENE.
 
 // A geyser: where (page px), when it breaks out, how long it jets at full height, how tall and how wide. After it the jet sinks to a low fountain that stays.
 // `why`: the event it answers; `event`: the film frame of that event.
-export interface Geyser { x: number; y: number; frame: number; jet: number; height: number; width: number; why: Why; event: number; stays: boolean }
+// `seat`: the number its throws, its marks and its smoke are read off: a pool he has seen keeps the seat it had on the join, so that what it has thrown
+// on the floor by the end lies where he saw it, however many jets the fight has before it.
+// `of`: the blow it answers, by name (the thing struck and, where a blow has several, which of them): the same whatever frame the blow falls on.
+export interface Geyser { x: number; y: number; frame: number; jet: number; height: number; width: number; why: Why; event: number; stays: boolean; of?: string; seat?: number }
 
 const onSeam = (id: string, share: number): Pt => {
   const s = SEAMS.find((q) => q.id === id) ?? SEAMS[0]!
@@ -215,7 +218,7 @@ export const GEYSERS = {
   sighted: ['volley'] as readonly string[],
   // How far along its seam a jet may stand from the point of the event, and the shares of its height it may be cut to,
   // to keep clear; and the seconds in which a fountain dies where the arrow comes by later.
-  slide: 130, cut: [1, 0.8, 0.64, 0.5], dies: 1
+  slide: 130, keptSlide: 340, cut: [1, 0.8, 0.64, 0.5], dies: 1
 } as const
 
 const BOSS_HOME = { x: 960, y: 540 } as const
@@ -321,15 +324,65 @@ export function jetIsClear(g: Geyser, arrow: (frame: number) => Pt | null = arro
   return true
 }
 
+// The pool at a geyser's foot: the radius of its hole in the floor and how far beyond that its stain fades out, page px.
+export function poolOf(g: Pick<Geyser, 'why' | 'width' | 'height'>): { r: number; reach: number } {
+  const first = g.why === 'slam' || g.why === 'split'
+  return { r: g.width * (first ? LAVA.geyser.pool[0]! : LAVA.geyser.hole), reach: first ? Math.min(LAVA.geyser.pool[2]!, g.height * LAVA.geyser.pool[1]!) : g.height * 0.36 }
+}
+
+// The pools he has seen (the Builder, 3:42 AM MT, December 2: "A pool that can stay where he saw it stays there; one that cannot moves the least that clears
+// him, and never into either box"): the jets of the join cb4be3a6, each by the blow it answers, with its place (page px), whether its fountain stays, how
+// many frames after its blow it bursts, how long it stands (seconds), its height and its width (px). Places and sizes, no frame of the film: the blows may
+// fall on other frames as the fight is redrawn and as the film's lengths go on, and these stand as he saw them all the same. Movable here, in one place.
+export const GEYSERS_SEEN: Readonly<Record<string, { x: number; y: number; stays: boolean; after: number; jet: number; height: number; width: number }>> = {
+  'slam slam.a tl': { x: 668.45, y: 368.3, stays: false, after: 3, jet: 0.56, height: 253.15, width: 22.5 },
+  'slam slam.a top': { x: 796.72, y: 287.46, stays: false, after: 1, jet: 0.59, height: 246.18, width: 30 },
+  'slam slam.a o.t1': { x: 588, y: 510, stays: false, after: 6, jet: 0.55, height: 210.79, width: 21.3 },
+  'rocket rocket.0': { x: 1377.64, y: 576.83, stays: true, after: 4, jet: 0.62, height: 283.02, width: 23 },
+  'rocket rocket.1': { x: 597.24, y: 572.67, stays: false, after: 4, jet: 0.57, height: 182.24, width: 23 },
+  'rocket rocket.2': { x: 1776.73, y: 773.31, stays: true, after: 1, jet: 0.59, height: 303.55, width: 23 },
+  'rocket rocket.3': { x: 414.89, y: 699.51, stays: true, after: 4, jet: 0.55, height: 364.18, width: 23 },
+  'rocket rocket.4': { x: 445.79, y: 388.22, stays: true, after: 1, jet: 0.59, height: 270.97, width: 23 },
+  'beam pillar.5 0': { x: 1436.1, y: 419.58, stays: true, after: 5, jet: 1.24, height: 443.12, width: 30 },
+  'beam pillar.0 0': { x: 595.7, y: 446, stays: true, after: 4, jet: 1.45, height: 520.91, width: 30 },
+  'beam gun.3 0': { x: 1307.39, y: 722.1, stays: true, after: 1, jet: 1.4, height: 269.27, width: 30 },
+  'volley volley.0': { x: 1375.15, y: 564.24, stays: true, after: 1, jet: 0.98, height: 191.54, width: 26 },
+  'volley volley.1': { x: 1235, y: 860, stays: true, after: 1, jet: 0.79, height: 216.85, width: 26 },
+  'volley volley.2': { x: 453.83, y: 688.94, stays: true, after: 3, jet: 0.79, height: 344.53, width: 26 },
+  'volley volley.4': { x: 1176.76, y: 260.65, stays: true, after: 5, jet: 0.96, height: 213.83, width: 26 },
+  'volley volley.5': { x: 765.11, y: 277.59, stays: true, after: 5, jet: 0.87, height: 245.86, width: 26 },
+  'fall bl': { x: 740.28, y: 798, stays: true, after: 5, jet: 1.41, height: 200.26, width: 30 },
+  'fall br': { x: 1247.01, y: 792.55, stays: true, after: 2, jet: 1.48, height: 209.27, width: 30 },
+  'blast 0': { x: 1374.92, y: 562.91, stays: true, after: 3, jet: 2.28, height: 353.16, width: 64 }
+}
 let GEYSER_LIST: Geyser[] | null = null
 export function geysers(): Geyser[] {
   if (GEYSER_LIST) return GEYSER_LIST
   const out: Geyser[] = []
-  const add = (why: Why, n: number, at: Pt, event: number, o: { jet: number; height: readonly number[]; width: number }, size = 1, after: number | null = null): boolean => {
+  const done = new Set<string>()
+  const seats = Object.keys(GEYSERS_SEEN)
+  let unseen = 0
+  const seatOf = (of: string): number => (seats.includes(of) ? seats.indexOf(of) : seats.length + unseen++)
+  const add = (of: string, why: Why, n: number, at: Pt, event: number, o: { jet: number; height: readonly number[]; width: number }, size = 1, after: number | null = null): boolean => {
+    if (done.has(of)) return false
+    // A pool he has seen stands where he saw it and as he saw it, if the arrow's path lets it: asked first, before any other place.
+    const seen = GEYSERS_SEEN[of]
+    if (seen) {
+      const g: Geyser = { x: seen.x, y: seen.y, why, event, stays: seen.stays, frame: event + seen.after, jet: seen.jet, height: seen.height, width: seen.width, of, seat: seats.indexOf(of) }
+      // The least change that clears him comes first: a fountain that cannot stay stands at its place, as he saw it, and dies.
+      for (const as of seen.stays ? [g, { ...g, stays: false }] : [g]) {
+        if (!jetIsClear(as)) continue
+        done.add(of)
+        out.push(as)
+        return true
+      }
+    }
     // The point itself first, then the points of the seams round it, nearest first; at each the full height first; a
     // fountain that stays to the end first, one that dies where the arrow comes by later second.
     const spots: Pt[] = [at]
-    for (const s of SEAMS) for (const p of s.points) if (Math.hypot(p.x - at.x, p.y - at.y) <= GEYSERS.slide) spots.push(p)
+    // Where the point lies on the kept floor under the Submit button and its words, the jet may slide farther along the seams to stand clear of it.
+    const slide = floorKept(at.x, at.y, o.width * LAVA.geyser.hole) ? GEYSERS.keptSlide : GEYSERS.slide
+    for (const s of SEAMS) for (const p of s.points) if (Math.hypot(p.x - at.x, p.y - at.y) <= slide) spots.push(p)
     spots.sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))
     const apart = GEYSERS.clear.apart
     for (const spot of spots) {
@@ -341,14 +394,20 @@ export function geysers(): Geyser[] {
             frame: event + (after ?? 1 + Math.floor(hash(n, event, 1) * (GEYSERS.within - 1))),
             jet: Math.max(LAVA.geyser.rise * LAVA.geyser.full, o.jet * (0.85 + 0.3 * hash(n, event, 2))),
             height: (o.height[0]! + (o.height[1]! - o.height[0]!) * hash(n, event, 3)) * cut * size,
-            width: o.width * (0.5 + 0.5 * size)
+            width: o.width * (0.5 + 0.5 * size), of
           }
+          // The floor under the Submit button and its words is kept: no pool of a geyser lies there, wherever the arrow's path sends the jet.
+          const pool = poolOf(g)
+          if (floorKept(g.x, g.y, pool.r, pool.reach)) continue
+          // The places he has seen are left to their own jets.
+          if (Object.entries(GEYSERS_SEEN).some(([name, q]) => name !== of && Math.hypot(q.x - g.x, q.y - g.y) < apart)) continue
           if (!jetIsClear(g)) continue
           // Not beside another that stands at the same time.
           if (out.some((q) => Math.hypot(q.x - g.x, q.y - g.y) < apart && Math.abs(q.frame - g.frame) < (Math.max(q.jet, g.jet) + LAVA.geyser.fall) * SCENE.fps)) continue
           // Never more than a few stand at once: the rest of the heat is seams and pools.
           if (out.filter((q) => Math.abs(q.frame - g.frame) < (Math.max(q.jet, g.jet) + LAVA.geyser.fall) * SCENE.fps).length >= GEYSERS.most) return false
-          out.push(g)
+          done.add(of)
+          out.push({ ...g, seat: seatOf(of) })
           return true
         }
       }
@@ -364,31 +423,31 @@ export function geysers(): Geyser[] {
       if (near.far > GEYSERS.slam.reach) break
       used.push(near.seam)
       const have = out.filter((g) => g.why === 'slam').length
-      if (have < GEYSERS.slam.count) add('slam', k, near.at, b.frame, GEYSERS.slam, GEYSERS.slam.sizes[have] ?? 0.5, GEYSERS.slam.after[have] ?? null)
+      if (have < GEYSERS.slam.count) add(`slam ${b.arena} ${near.seam}`, 'slam', k, near.at, b.frame, GEYSERS.slam, GEYSERS.slam.sizes[have] ?? 0.5, GEYSERS.slam.after[have] ?? null)
     }
   }
   // The split shot: the first marks of its trench that lie on a seam (the rows named split.n, whatever their cue).
   for (const b of FILM_BREAKS.filter((q) => q.thing === 'crater' && q.arena.startsWith('split.'))) {
     if (out.filter((g) => g.why === 'split').length >= GEYSERS.split.count) break
     const near = nearestOnSeams(b)
-    if (near.far <= GEYSERS.split.reach) add('split', b.index, near.at, b.frame, GEYSERS.split)
+    if (near.far <= GEYSERS.split.reach) add(`split ${b.arena}`, 'split', b.index, near.at, b.frame, GEYSERS.split)
   }
   // The rocket strikes.
   // The nearest seam that may carry a jet then, of those in reach.
-  const strike = (why: Why, k: number, b: Pt & { frame: number }, o: { reach: number; tries?: number; jet: number; height: readonly number[]; width: number }): void => {
+  const strike = (why: Why, k: number, b: Pt & { frame: number; arena: string }, o: { reach: number; tries?: number; jet: number; height: readonly number[]; width: number }): void => {
     const used: string[] = []
     // The seams tried, nearest first: three, or as many as the kind names (the last volley's, which the lens rule sends on).
     for (let n = 0; n < (o.tries ?? 3); n++) {
       const near = nearestOnSeams(b, used)
       if (near.far > o.reach) return
-      if (add(why, k, near.at, b.frame, o)) return
+      if (add(`${why} ${b.arena}`, why, k, near.at, b.frame, o)) return
       used.push(near.seam)
     }
   }
   craters('ROCKETS').forEach((b, k) => strike('rocket', k, b, GEYSERS.rocket))
   // The beams: every seam a beam crosses on its way from the boss to what it cuts.
   FILM_BREAKS.filter((b) => b.cue === 'BEAMS3' && b.how === 'cut').forEach((b, k) => {
-    crossings({ x: b.fromX, y: b.fromY }, b).forEach((p, j) => add('beam', k * 10 + j, p, b.frame, GEYSERS.beam))
+    crossings({ x: b.fromX, y: b.fromY }, b).forEach((p, j) => add(`beam ${b.arena} ${j}`, 'beam', k * 10 + j, p, b.frame, GEYSERS.beam))
   })
   // The last volley.
   craters('VOLLEY').forEach((b, k) => strike('volley', k, b, GEYSERS.volley))
@@ -396,10 +455,10 @@ export function geysers(): Geyser[] {
   // The lava answers the strike of the body where the list names it (a crater at the cue DOWN), else the slab's breaking.
   const struck = craters('DOWN')[0]
   for (const b of FILM_BREAKS.filter((q) => q.thing === 'slab' && q.how === 'blown')) {
-    GEYSERS.fall.seams.forEach(([seam, share], k) => add('fall', k, onSeam(seam, share), struck?.frame ?? b.frame, GEYSERS.fall))
+    GEYSERS.fall.seams.forEach(([seam, share], k) => add(`fall ${seam}`, 'fall', k, onSeam(seam, share), struck?.frame ?? b.frame, GEYSERS.fall))
   }
   // The finishing blast.
-  blastSeams().forEach((c, j) => add('blast', j, c.at, c.rut.born, { ...GEYSERS.blast, jet: ((beamEnd() - c.rut.born) / SCENE.fps) * GEYSERS.blast.share }))
+  blastSeams().forEach((c, j) => add(`blast ${j}`, 'blast', j, c.at, c.rut.born, { ...GEYSERS.blast, jet: ((beamEnd() - c.rut.born) / SCENE.fps) * GEYSERS.blast.share }))
   return (GEYSER_LIST = out)
 }
 // The line of the finishing blast on the floor, page px: the wreck helper's furrow, from its first step to its last. The beam turns
@@ -1799,7 +1858,7 @@ export function makeLava(seed: number): Lava {
     const own = lyingUniforms()
     const pair = [lyingStuff(own, 0, true, LAVA.geyser.sunk)]
     // Before the second stage the seams are hardly filled: a jet leaves a small pool.
-    const geo = round([{ x: g.x, y: g.y, r: g.width * (g.why === 'slam' || g.why === 'split' ? LAVA.geyser.pool[0]! : LAVA.geyser.hole), reach: g.why === 'slam' || g.why === 'split' ? Math.min(LAVA.geyser.pool[2]!, g.height * LAVA.geyser.pool[1]!) : g.height * 0.36 }])
+    const geo = round([{ x: g.x, y: g.y, ...poolOf(g) }])
     const from = lying.length
     lay(geo, pair, 6.4)
     return { meshes: lying.slice(from), geo, pair, u: own }
@@ -1811,7 +1870,7 @@ export function makeLava(seed: number): Lava {
   column.translate(0, 0, 0.5)
   const jets = list.map((g, i) => {
     const m = jetStuff()
-    m.uniforms.uSeed!.value = hash(seed, i, 3) * 40
+    m.uniforms.uSeed!.value = hash(seed, g.seat ?? i, 3) * 40
     m.uniforms.uHeight!.value = g.height
     m.uniforms.uWidth!.value = g.width
     const mesh = new THREE.Mesh(column, m)
@@ -2312,7 +2371,7 @@ export function makeLava(seed: number): Lava {
       // The crown: blobs thrown up and outward from the foot again and again while the geyser jets, falling back in
       // arcs to a ring round it. Each is read off the frame.
       for (let k = 0; k < per; k++, n++) {
-        const id = i * 131 + k
+        const id = (g.seat ?? i) * 131 + k
         const slot = slotOf(g, id)
         const round = Math.min(slot.last, Math.floor((t - slot.first) / slot.every))
         let flying = false
@@ -2403,7 +2462,7 @@ export function makeLava(seed: number): Lava {
       const life = LAVA.geyser.smokeLife
       for (let k = 0; k < puffs; k++) {
         const at0 = i * puffs + k
-        const id = i * 977 + k
+        const id = (g.seat ?? i) * 977 + k
         // The first of them come with the jet itself, so that dark smoke stands over its head from the start.
         const phase = (Math.pow(k / puffs, LAVA.geyser.smokeEarly) + 0.02 * hash(seed, id, 11)) * life
         const turnOf = Math.floor((t - phase) / life)
