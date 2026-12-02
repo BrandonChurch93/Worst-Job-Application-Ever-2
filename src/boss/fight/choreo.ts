@@ -376,7 +376,7 @@ function make(): Key[] {
   const four = flurry(A.four, (n, f, r) => { const [x, y, z] = cheek(f, r, 150 + (n % 2 ? 8 : 0)); return [x, y, z] }, 1, ['airL', 'hookR', 'hookL', 'airR'], false, null, false, [], true)!
   // 44.3: and a spin kick on the same cheek. BACK: the boss slides 115 px east on its knee.
   { const [x, y, z] = cheek(A.spin, reach('spinKick', 1, 'kick'), 158); // One whole turn, even, from the last fist to the shoe (the lead, 9:25 PM: a spin may be fast if it reads as one body turning): it was half a turn in one frame.
-    put(A.spin - 3, 'kickWind', x - 16, y, z + 6, 1, 'line', {}, -0.6); void four
+    put(A.spin - 3, 'kickWind', x - 16, y, z + 6, 1, 'line', {}, -0.575); put(A.spin - 2, 'kickWind', x - 11, y, z + 4, 1, 'line', {}, -0.683); void four
     force = 0.8
     strike(A.spin, 'spinKick', x, y, z, 1, 3, {}, -1); unwind(1); lands(A.spin, 'kick', 1)
     // He lands and goes after it; the wing takes him square on the way in (44.4).
@@ -676,7 +676,9 @@ function make(): Key[] {
     const way = (x: number): V2 => [x, x > 1330 ? y0 + (490 - y0) * (x0 - x) / (x0 - 1330) : x > 800 ? 490 + (500 - 490) * (1330 - x) / 530 : 500]
     strides([FF.top + 13, FF.bores - 8, FF.bores, FF.bores + 8, FF.bores + 16], [1486, 1456, 1432, 1410, 1388].map(way), -1)
     put(FF.over - 9, 'crouch', ...way(1378), 0, -1, 'line', { lean: -0.5 })
-    put(FF.over, 'tuck', ...way(1330), 150, -1, 'out', {}, -0.5)
+    // The boss helper's beam 1 burns to 122 px up (line at 80, core and glow 42) through 11244: nothing of him lower than 125 px from 11236 to 11244.
+    put(FF.over, 'tuck', ...way(1330), 160, -1, 'out', {}, -0.5)
+    put(FF.over + 4, 'tuck', ...way(1309), 186, -1, 'line', {}, -0.72)
     put(FF.over + 9, 'tuck', ...way(1282), 60, -1, 'in', {}, -1); unwind(1)
     // Beam 2 (63.1): he lands, two steps, and goes under it on his knees, leant flat back.
     strides([FF.over + 12, FF.over + 17], [way(1262), way(1215)], -1)
