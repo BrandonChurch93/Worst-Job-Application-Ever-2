@@ -25,10 +25,25 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     // Contact: the arm is out, and it is the same pose and the same place on the next two frames.
     expect(reach(hit)).toBeGreaterThanOrEqual(70)
     for (const f of [hit + 1, hit + 2]) { expect(fightPoseAt(f)!.hands).toEqual(fightPoseAt(hit)!.hands); expect(fightPlaceAt(f)![0]).toBe(fightPlaceAt(hit)![0]) }
-    // The block costs him: two frames after the hold he is 6 to 10 px back off the guard, the arm still out.
-    const off = fightPlaceAt(hit)![0] - fightPlaceAt(hit + 4)![0]
-    expect(off).toBeGreaterThanOrEqual(6)
-    expect(off).toBeLessThanOrEqual(10)
+    // The block costs him (the sheet critic on strip 1c, December 2: "the first frame takes 30 px or more, then it slows (thrown, not drifting), and his body
+    // tips back 10 degrees with it"; its 30 px are of the tile, 17 of the page): in the ONE frame after the hold he is 15 px or more back off the guard,
+    // every frame after that takes less than the one before, and he tips back 10 degrees or more in that frame. The arm is still before him.
+    const back1 = fightPlaceAt(hit + 2)![0] - fightPlaceAt(hit + 3)![0]
+    expect(back1).toBeGreaterThanOrEqual(15)
+    expect(fightPlaceAt(hit + 3)![0] - fightPlaceAt(hit + 4)![0]).toBeLessThan(back1 / 2)
+    expect(fightPoseAt(hit + 3)!.lean - fightPoseAt(hit + 2)!.lean).toBeGreaterThanOrEqual((10 * Math.PI) / 180)
+    // He coils and releases (the same sheet): over the wind-up the body turns a further 25 degrees or more away from the boss and draws in 5 in 100 or more;
+    // on the contact he leans 45 degrees or more INTO the blow.
+    expect(fightPoseAt(hit - 3)!.lean - fightPoseAt(hit - 6)!.lean).toBeGreaterThanOrEqual((25 * Math.PI) / 180)
+    expect(fightPoseAt(hit - 3)!.stretch).toBeLessThanOrEqual(0.95)
+    expect(fightPoseAt(hit)!.lean).toBeLessThanOrEqual((-45 * Math.PI) / 180)
+    // No knot under him and no hoop over him as he is thrown and turns over (the sheet on 9046 and 9047): from the throw to the layout no shoe is nearer the
+    // hip than 24 (a leg folded on itself), and no fist is nearer the hip than 16.
+    for (let f = hit + 3; f <= hit + 10; f++) {
+      const p = fightPoseAt(f)!
+      for (const s of p.feet) expect(Math.hypot(s[0] - p.hip[0], s[1] - p.hip[1]), `shoe, frame ${f}`).toBeGreaterThanOrEqual(24)
+      for (const h of p.hands) expect(Math.hypot(h[0] - p.hip[0], h[1] - p.hip[1]), `fist, frame ${f}`).toBeGreaterThanOrEqual(16)
+    }
     expect(reach(hit + 4)).toBeGreaterThanOrEqual(55)
   })
 
@@ -153,5 +168,54 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
       expect(p.y, `frame ${f}`).toBeGreaterThanOrEqual(410)
     }
     expect(seen).toBeGreaterThan(10)
+  })
+  // The sound helper's join Z2c (December 2): under film bars 70 and 71 the track plays as recorded (its bars 77 and 78), 21 hard hits, and "the picture answers
+  // the hits" (the Builder). Thirteen of them are his own.
+  it('film bars 70 and 71: thirteen hard hits of the track have a move of his on their own frame, and he is never one pose for two frames', () => {
+    const at = (b: string): number => frameAt(b)
+    const lift = (f: number): number => { const p = fightPoseAt(f)!; return Math.min(...p.feet.map((t) => t[1])) * (p.scale ?? 1) }
+    const hip = (f: number): number => fightPoseAt(f)!.hip[1]
+    // 70.1 his knees give: the hip is lowest ON the hit, 4 or more under where it was five frames before.
+    expect(hip(at('70.1') - 5) - hip(at('70.1'))).toBeGreaterThanOrEqual(4)
+    expect(hip(at('70.1') + 3)).toBeGreaterThan(hip(at('70.1')))
+    // 70.2 the chest heaves: fullest on the hit.
+    expect(fightPoseAt(at('70.2'))!.puff).toBeGreaterThanOrEqual(0.7)
+    expect(fightPoseAt(at('70.2') - 6)!.puff).toBeLessThan(0.3)
+    // 70.2+ he drops into the crouch: down on the hit, 8 or more under the frame four before.
+    expect(hip(at('70.2+') - 4) - hip(at('70.2+'))).toBeGreaterThanOrEqual(8)
+    // 70.3 he is off: on the floor three frames before, in the air three frames after. 70.4 the top of the leap. 71.1 he lands.
+    expect(lift(at('70.3') - 3)).toBe(0)
+    expect(lift(at('70.3') + 3)).toBeGreaterThan(20)
+    let top = at('70.3')
+    for (let f = at('70.3'); f <= at('71.1'); f++) if (lift(f) > lift(top)) top = f
+    expect(Math.abs(top - at('70.4'))).toBeLessThanOrEqual(1)
+    expect(lift(at('71.1') - 1)).toBeGreaterThan(0)
+    expect(lift(at('71.1'))).toBe(0)
+    // Dust at both shoes from the landing, and none the frame before.
+    expect(fightFxAt(at('71.1') - 1).sparks.filter((k) => k.dust)).toEqual([])
+    expect(fightFxAt(at('71.1') + 3).sparks.filter((k) => k.dust).length).toBeGreaterThanOrEqual(4)
+    // 71.1e the knees at their lowest.
+    for (const f of [at('71.1'), at('71.1e') + 4]) expect(hip(f)).toBeGreaterThan(hip(at('71.1e')))
+    // 71.2 and 71.2+: each shoe is in the air three frames before its hit and down on it, drawn in under him (he landed wide).
+    const shoe = (f: number, n: 0 | 1): readonly number[] => fightPoseAt(f)!.feet[n]
+    expect(shoe(at('71.2') - 3, 0)[1]).toBeGreaterThan(0.5)
+    expect(shoe(at('71.2'), 0)[1]).toBe(0)
+    expect(shoe(at('71.2'), 0)[0]).toBeGreaterThanOrEqual(shoe(at('71.1') + 8, 0)[0] + 8)
+    expect(shoe(at('71.2+') - 3, 1)[1]).toBeGreaterThan(0.5)
+    expect(shoe(at('71.2+'), 1)[1]).toBe(0)
+    expect(shoe(at('71.2+'), 1)[0]).toBeLessThanOrEqual(shoe(at('71.2'), 1)[0] - 4)
+    // 71.3 the fists come up (highest on the hit); 71.3+ they shut (closed on the hit, open two frames before); 71.4 he has drawn himself in.
+    const fist = (f: number): number => Math.max(...fightPoseAt(f)!.hands.map((h) => h[1]))
+    expect(fist(at('71.3'))).toBeGreaterThan(fist(at('71.3') - 6) + 2)
+    expect(fist(at('71.3'))).toBeGreaterThan(fist(at('71.3') + 6))
+    expect(fightPoseAt(at('71.3+'))!.grip).toEqual([1, 1])
+    expect(fightPoseAt(at('71.3+') - 2)!.grip[0]).toBeLessThan(0.95)
+    expect(fightPoseAt(at('71.4'))!.strain).toBeLessThan(fightPoseAt(at('71.3+'))!.strain)
+    // 71.4a he is off both feet (the hop into the stance of 79.1).
+    expect(lift(at('71.4a'))).toBeGreaterThan(5)
+    // No hit of the thirteen has moved a place or a beat of the old layout.
+    expect([at('70.1'), at('70.3'), at('71.1'), at('71.4'), at('71.4a')]).toEqual([12068, 12126, 12183, 12268, 12290])
+    for (const b of ['70.2', '70.2+']) expect([fightPoseAt(at(b))!.x, fightPoseAt(at(b))!.y]).toEqual([fightPoseAt(at('70.1'))!.x, fightPoseAt(at('70.1'))!.y])
+    for (let f = at('70.1') - 5; f < at('71.4a'); f++) expect(JSON.stringify(fightPoseAt(f + 1)) === JSON.stringify(fightPoseAt(f)), `frames ${f} and ${f + 1} are one pose`).toBe(false)
   })
 })
