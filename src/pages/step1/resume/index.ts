@@ -9,7 +9,8 @@ import { M, machineShapes } from '../real/machineShape'
 import { SHREDS } from '../real/shredsShape'
 import { SNAP_FROM, slotShapes } from '../real/shredderShape'
 import { browseBox, landing, PAPER, PAPER_LINES, PAPER_REST, PAPER_TITLE, PLATE, resumeNodes, RING, STAGE, TILE, uploadGlyph, WIN, ZONE } from './layout'
-import { FLOW, FRINGE, lostNow, mouthNow, REAL, resumeNow, RESUME_TIMES as TIMES, shredNow, TUG, tugCurve, tugReach, WIND } from './script'
+import { filmFrameNow } from '../../../boss/film/cues'
+import { FLOW, FRINGE, mouthFor, RESUME, RESUME_TIMES as TIMES, shredFor, TUG, tugCurve, tugReach, WIND } from './script'
 
 export { resumeNodes, STAGE } from './layout'
 export { filmCamera, planResume, type Writer } from './script'
@@ -166,10 +167,11 @@ const inside = (b: { x: number; y: number; w: number; h: number }, x: number, y:
 export function makeResume(host: ResumeHost): ResumeStage {
   const glyph = uploadGlyph()
   const act = host.act
-  const { SLOT, BITE, HOOD, PILE, film } = mouthNow()
-  const RESUME = resumeNow()
-  const SHRED = shredNow()
-  const LOST = lostNow()
+  // The film's place and timing go by the mode the stage runs in, set at every reset and load; the machine's look goes by the film's lens as the stage was made.
+  const look = filmFrameNow() !== null
+  let { SLOT, BITE, HOOD, PILE, film } = mouthFor(false)
+  let SHRED = shredFor(false)
+  const LOST = TIMES.lostFilm
   const freshTug = (): State['tug'] => ({ t: 0, amount: 0, most: 0, cool: 0, gx: SLOT.cx, gy: SLOT.cy - PAPER.h, reach: TUG.reach.rest, rate: 0, pull: 0, vx: 0, vy: 0, hx: SLOT.cx, hy: SLOT.cy - PAPER.h, slack: -1, far: -1, from: 0, into: -1, ax: 0, ay: 0, heave: -1, size: 0, held: 0, px: 0, py: 0, kept: false })
   const fresh = (mode: Mode, seed: number): State => ({
     mode, seed, time: 0, phase: 'idle', phaseTime: 0,
@@ -187,7 +189,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
   const chip = browseBox()
   const land = landing()
   const tile = { x: TILE.x, y: TILE.y, w: TILE.w, h: TILE.h }
-  const windEnd = { x: BITE.x - 10, y: BITE.y - 58 }
+  let windEnd = { x: BITE.x - 10, y: BITE.y - 58 }
   const beat = (at: Beat): void => {
     s.flow.at = at
     s.flow.t = 0
@@ -195,8 +197,15 @@ export function makeResume(host: ResumeHost): ResumeStage {
   }
   // The pace of the beats: the film's, and the film's too on the live site once the skip link is up, so a visitor who does nothing is through in time.
   const pace = (): typeof FLOW.film => (s.mode === 'film' || s.flow.fast ? FLOW.film : FLOW.live)
-  const stand = { x: SLOT.cx + CHASE.x, y: SLOT.cy + CHASE.y }
-  const near = { x: SLOT.cx + CHASE.nx, y: SLOT.cy + CHASE.ny }
+  let stand = { x: SLOT.cx + CHASE.x, y: SLOT.cy + CHASE.y }
+  let near = { x: SLOT.cx + CHASE.nx, y: SLOT.cy + CHASE.ny }
+  const tune = (mode: Mode): void => {
+    ;({ SLOT, BITE, HOOD, PILE, film } = mouthFor(mode === 'film'))
+    SHRED = shredFor(mode === 'film')
+    windEnd = { x: BITE.x - 10, y: BITE.y - 58 }
+    stand = { x: SLOT.cx + CHASE.x, y: SLOT.cy + CHASE.y }
+    near = { x: SLOT.cx + CHASE.nx, y: SLOT.cy + CHASE.ny }
+  }
   // The live site takes the arrow for the wind: it runs after the sheet, stands short of the slot while the slot takes the sheet, and is given back at the bite.
   const chase = (io: StepIo, share: number): void => {
     const f = s.flow
@@ -396,7 +405,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
   const stepTug = (io: StepIo): void => {
     const t = s.tug
     const film = s.mode === 'film'
-    const lens = mouthNow().film
+    const lens = film
     t.t += io.dt
     if (t.kept && (t.t >= LEFT.most || Math.hypot(io.pointer.x - t.px, io.pointer.y - t.py) >= LEFT.moved)) {
       t.kept = false
@@ -841,7 +850,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
   }
 
   const strips = (out: DrawList): void => {
-    if (film) {
+    if (look) {
       if (s.phase === 'tug' || s.phase === 'shredded' || s.phase === 'received') filmStrips(out)
       return
     }
@@ -855,23 +864,23 @@ export function makeResume(host: ResumeHost): ResumeStage {
       const ink = i % STRIP.every === STRIP.every - 1
       if (ink && (tug || t >= SHRED.pile)) continue
       if (!ink) place++
-      if (film && !ink && place >= M.strips.count) continue
+      if (look && !ink && place >= M.strips.count) continue
       const hang = ink ? 0 : clamp((Math.max(s.tug.most, s.tug.amount) - FRINGE.from - ((i * 7) % STRIPS) * (8 / (STRIPS - 1)) * 0.6 * FRINGE.step) * FRINGE.rate, 0, FRINGE.most)
-      const fed = film && !ink ? 0.45 * clamp(Math.max(s.tug.most, s.tug.amount) * (0.9 + 0.2 * hash01(i, 13, s.seed)) - 0.03 * hash01(i, 15, s.seed), 0, 1) : hang
+      const fed = look && !ink ? 0.45 * clamp(Math.max(s.tug.most, s.tug.amount) * (0.9 + 0.2 * hash01(i, 13, s.seed)) - 0.03 * hash01(i, 15, s.seed), 0, 1) : hang
       const u = Math.max(fed, tug ? 0 : clamp((t - SHRED.strips - i * 0.04) / 0.3, 0, 1))
       if (u <= 0) continue
       const len = ink ? STRIP.ink : film ? PAPER.h * (0.9 + 0.2 * hash01(i, 11, s.seed)) : STRIP.paper * (0.8 + 0.4 * hash01(i, 11, s.seed))
       const out0 = clamp(u / 0.45, 0, 1)
       const fall = smooth((u - 0.45) / 0.55)
       const lane = (i - (STRIPS - 1) / 2) / ((STRIPS - 1) / 2)
-      const x0 = film && !ink ? SLOT.cx + (place - (M.strips.count - 1) / 2) * M.roller.place : SLOT.cx + lane * PAPER.w * 0.47
+      const x0 = look && !ink ? SLOT.cx + (place - (M.strips.count - 1) / 2) * M.roller.place : SLOT.cx + lane * PAPER.w * 0.47
       const y0 = HOOD.y - len / 2 + out0 * (len + 3)
       const tx = ink ? PILE.x + BODY.x + lane * 12 : SLOT.cx + lane * HEAP.spread + (hash01(i, 3, s.seed) - 0.5) * 8
       const ty = ink ? PILE.y + BODY.y + (hash01(i, 5, s.seed) - 0.5) * 6 : HOOD.y + HEAP.y + (hash01(i, 5, s.seed) - 0.5) * 12
       let x = lerp(x0, tx, fall)
       let y = lerp(y0, ty, fall)
       let z = HOOD.z * (1 - fall) + Math.sin(Math.PI * fall) * 6
-      let rot = (hash01(i, 7, s.seed) - 0.5) * ((film && !ink ? M.strips.askew : STRIP.askew) * out0 + 1.1 * fall)
+      let rot = (hash01(i, 7, s.seed) - 0.5) * ((look && !ink ? M.strips.askew : STRIP.askew) * out0 + 1.1 * fall)
       let long = len
       const q = gone - FALL.wait * hash01(i, 31, s.seed)
       if (q > 0) {
@@ -886,8 +895,8 @@ export function makeResume(host: ResumeHost): ResumeStage {
         rot += FALL.turn * (Math.cos(beat) - Math.cos(2 * Math.PI * hash01(i, 39, s.seed))) * on
         long = len * (1 - k ** FALL.thin)
       }
-      const wide = film && !ink ? M.strips.wide : STRIP.wide
-      out.push({ id: `strip-${i}`, part: 'shredder', kind: 'box', x: x - wide / 2, y: y - long / 2, w: wide, h: long, z0: z + 0.4 + i * 0.06 * fall, z1: z + 1.4 + i * 0.06 * fall, rot, tone: ink ? 'dark' : 'paper', v: film && !ink ? [u, 0, place] : [u, ink ? 1 : 0] })
+      const wide = look && !ink ? M.strips.wide : STRIP.wide
+      out.push({ id: `strip-${i}`, part: 'shredder', kind: 'box', x: x - wide / 2, y: y - long / 2, w: wide, h: long, z0: z + 0.4 + i * 0.06 * fall, z1: z + 1.4 + i * 0.06 * fall, rot, tone: ink ? 'dark' : 'paper', v: look && !ink ? [u, 0, place] : [u, ink ? 1 : 0] })
     }
   }
 
@@ -928,6 +937,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
   return {
     nodes: resumeNodes(),
     reset(mode: Mode, seed: number) {
+      tune(mode)
       s = fresh(mode, seed)
     },
     begin(io: StepIo) {
@@ -1029,7 +1039,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
         const open = smooth(s.slot)
         const rate = s.phase === 'tug' ? s.tug.rate : s.phase === 'shredded' && s.shred < SHRED.pile ? 1 / TIMES.lost : 0
         const thrown = joltNow()
-        const slot = film ? machineShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate]) : slotShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate])
+        const slot = look ? machineShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate]) : slotShapes([s.shut > 0 ? -s.shut / SHUT.snap : open, s.turn, rate])
         if (thrown > 0) for (const x of slot) if (x.mechanism) x.y += thrown
         out.push(...slot)
       }
@@ -1040,7 +1050,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
       if (s.phase === 'resume' && s.flow.at === 'wind') gusts(out)
       if (s.phase === 'tug' || s.phase === 'shredded') tugPaper(out)
       strips(out)
-      if (film) {
+      if (look) {
         drafts(out)
         if (s.phase === 'shredded' && s.shred < SHRED.gone + 0.04) out.push({ id: 'shredder-arrow', part: 'shredder', kind: 'box', x: s.fed.x, y: s.fed.y, w: 1, h: 1, z0: s.fed.z, z1: s.fed.z + 1, tone: 'paper', v: [s.fed.x, s.fed.y, s.fed.z, s.fed.turn, s.fed.squash, s.fed.bend, s.shred, SHRED.gone] })
         if (s.phase === 'shredded' && s.shred < SHRED.zip + SHREDS.whole * SHRED.zipSeconds) out.push({ id: 'shredder-shreds', part: 'shredder', kind: 'box', x: PILE.x, y: PILE.y, w: 1, h: 1, z0: M.dish.floor, z1: M.dish.floor + 1, tone: 'paper', v: [PILE.x, PILE.y, s.shred, SHRED.gone, SHRED.zip, SHRED.zipSeconds] })
@@ -1051,7 +1061,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
     received: () => s.received,
     doneFor: () => (s.phase === 'received' ? s.phaseTime : 0),
     gag: () => (film && s.phase === 'shredded' && s.shred < SHRED.gone ? GAG.tug : GAG[s.phase]),
-    states: () => [STAGE, s.received ? 'received' : 'prompt', ...(s.paper.on && s.phase === 'resume' ? ['paper'] : []), ...(s.flow.win > 0 && s.phase === 'resume' ? ['folder'] : []), ...(s.flow.plate > 0 && !film ? ['shredder'] : [])],
+    states: () => [STAGE, s.received ? 'received' : 'prompt', ...(s.paper.on && s.phase === 'resume' ? ['paper'] : []), ...(s.flow.win > 0 && s.phase === 'resume' ? ['folder'] : []), ...(s.flow.plate > 0 && !look ? ['shredder'] : [])],
     ground(io: StepIo): number | null {
       if (film && s.slot > 0 && inside({ x: SLOT.cx + M.base.west, y: SLOT.cy - M.base.north, w: M.base.east - M.base.west, h: M.base.north - M.base.south }, io.cursor.x + BODY.x, io.cursor.y + BODY.y)) return M.dish.high + 1
       if (s.phase === 'resume' && s.flow.win >= 1 && inside({ x: WIN.x, y: WIN.y, w: WIN.w, h: WIN.h }, io.cursor.x + BODY.x, io.cursor.y + BODY.y)) return inside(tile, io.cursor.x + BODY.x, io.cursor.y + BODY.y) ? WIN.top + TILE.up : WIN.top
@@ -1091,6 +1101,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
     save: () => JSON.parse(JSON.stringify(s)) as unknown,
     load(state: unknown) {
       s = JSON.parse(JSON.stringify(state)) as State
+      tune(s.mode)
     }
   }
 }
