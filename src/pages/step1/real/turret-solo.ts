@@ -7,6 +7,7 @@ import { SOLO, soloBare } from '../solo'
 // What the film's one-field step 1 (change note 012, items 6 and 10) adds to a turret: a shot with a long flash, smoke at the muzzle and a rocked body, and the turret blown up: a burst, a ball of fire, sparks, a thrown barrel, a charred and tilted dome, and smoke that stays.
 // The red of a gun's light, in linear light
 const SIGHT_RED: [number, number, number] = [0.9, 0.012, 0.008]
+const SIGHT_CORE: [number, number, number] = [1, 0.62, 0.5]
 
 export const SHOT = { flash: 0.05, size: [170, 210] as [number, number], power: 2.5, smoke: 3, smokeFrom: 0.045, smokeSeconds: 0.3, smokeDark: 0.8, lobe: [3, 14] as [number, number], thin: 0.85, wane: 0.5, tip: [0.36, 0.05, 0.008] as [number, number, number], end: [0.085, 0.085, 0.095] as [number, number, number], drift: 3, rise: 10, grow: [18, 78] as [number, number], rock: 0.085, light: 1.9, reach: 380 }
 export const WRECK = {
@@ -188,7 +189,8 @@ export function addSolo(root: THREE.Group, barrel: THREE.Group, muzzleX: number,
     return m
   }
   const sight = [red({}, 40), red({}, 39)]
-  const spot = [red({}, 42, round), red({ alphaMap: f.halo }, 41)]
+  // The dot: a small pale hot core, a soft red round it, and a wide faint red that reddens the cap it lies on (none of them a hard disc)
+  const spot = [red({ alphaMap: f.halo, color: new THREE.Color(...SIGHT_CORE) }, 42), red({ alphaMap: f.halo }, 41), red({ alphaMap: f.halo }, 40)]
   const lamp = red({}, 43, round)
   head.add(...sight, ...spot, lamp)
   const muzzle: THREE.Mesh[] = []
@@ -320,12 +322,12 @@ export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: n
     e.lamp.scale.set(G.lamp.size, G.lamp.size, 1)
     fade(e.lamp, G.strong * Math.min(1, lit))
   }
-  ;[G.dot, G.glow].forEach((size, i) => {
+  ;[G.core, G.dot, G.glow].forEach((size, i) => {
     const m = e.spot[i]!
     m.visible = shown
     m.position.set(reach, 0, z)
-    m.scale.set(size * (i ? 1 : lit), size * (i ? 1 : lit), 1)
-    fade(m, G.strong * (i ? G.faint * 0.6 : 1) * Math.min(1, lit))
+    m.scale.set(size * (i === 2 ? 1 : 0.7 + 0.3 * lit), size * (i === 2 ? 1 : 0.7 + 0.3 * lit), 1)
+    fade(m, G.strong * (i === 2 ? G.faint : 1) * Math.min(1, lit))
   })
   const from = Math.max(e.muzzleX + 4, G.clear)
   const to = reach - G.dot / 2
@@ -721,14 +723,13 @@ export function addHeavyBolt(root: THREE.Object3D, head: THREE.Mesh): HeavyBolt 
   return { tail, inner, warm, colour: new THREE.Color() }
 }
 
-// The burst of a heavy blast warms what lies round it, as the blast did on its way, and that warmth does not go off with the star: it is `warm` px across and dies over `tau` seconds (near a half is left after six frames).
-// It lies `over` px above the struck key's top, so that the keys beside a dipped key do not hide it
-// On its first frames it is a flash, `flash` times as deep again, gone over `quick` seconds: brighter on the keys than the blast's own light was the frame before
-export const BURST = { warm: 760, tau: 0.13, least: 0.03, deep: 1.5, flash: 1.6, quick: 0.03, over: 12, tone: [0.02, 0.28, 0.62] as [number, number, number] }
+// The burst of a heavy blast lights what lies round it, and only adds light: no key under it is darker than it is at rest. It is `wide` px across, a flash that is gone inside six frames (`tau` seconds to a third; under `least` it is not drawn).
+// It lies `over` px above the struck key's top, so that the keys beside a dipped key do not hide it. `light` is what it adds at its middle, in linear light.
+export const BURST = { wide: 820, tau: 0.026, least: 0.02, over: 12, light: [1.45, 1.12, 0.7] as [number, number, number] }
 export interface BurstWarm { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial }
 
 export function addBurstWarm(root: THREE.Object3D): BurstWarm {
-  const material = heavyKit().warmMaterial.clone()
+  const material = new THREE.MeshBasicMaterial({ map: heavyKit().warmMaterial.map, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false })
   const mesh = overlay(new THREE.Mesh(fx().quad, material), 1)
   mesh.visible = false
   root.add(mesh)
@@ -740,9 +741,8 @@ export function poseBurstWarm(w: BurstWarm, x: number, y: number, z: number, age
   w.mesh.visible = alive && k > BURST.least
   if (!w.mesh.visible) return
   w.mesh.position.set(x, y, z)
-  w.mesh.scale.set(BURST.warm * (0.8 + 0.2 * k), BURST.warm * (0.8 + 0.2 * k), 1)
-  const deep = k * BURST.deep + Math.exp(-Math.max(0, age) / BURST.quick) * BURST.flash
-  w.material.color.setRGB(BURST.tone[0] * deep, BURST.tone[1] * deep, BURST.tone[2] * deep)
+  w.mesh.scale.set(BURST.wide, BURST.wide, 1)
+  w.material.color.setRGB(BURST.light[0] * k, BURST.light[1] * k, BURST.light[2] * k)
 }
 
 // `x`, `y`, `z` are the middle of the head in the bolt's own space (x along its flight), `r` its half width, `gone` the px it has flown from the muzzle, `born` its growth out of the muzzle (0 to 1), `age` its seconds, `speed` its px a second.

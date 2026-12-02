@@ -41,7 +41,7 @@ const ease = (t: number): number => {
 export interface Place { x: number; y: number }
 export interface Bolt { id: number; from: number; x0: number; y0: number; tx: number; ty: number; age: number; flight: number; z: number; shot?: number }
 // `hit` is set on the written blast that strikes the arrow: the px from the burn to the middle of its burst, which stands at the side of him the blast came from so that he is seen whole beside it
-export interface Scorch { id: number; x: number; y: number; z: number; left: number; stays?: boolean; hit?: [number, number] }
+export interface Scorch { id: number; x: number; y: number; z: number; left: number; stays?: boolean; hit?: [number, number, number, number] }
 // A written shot of the film's one-field step 1: the seconds of the unit at which it is fired and at which it bursts, its gun, the place it bursts on, the seconds its gun's red light leaves the arrow for that place before it, and whether it is the one that strikes the arrow.
 export interface Shot { fire: number; lands: number; from: 0 | 1; x: number; y: number; lock: number; hit?: boolean }
 export interface Sight { x: number; y: number; on: number; off: number; beam: number }
@@ -161,16 +161,19 @@ export class Turrets {
     let to: Place = aim
     for (const shot of this.plan ?? []) {
       if (shot.from !== i || now < shot.fire - shot.lock || now >= shot.fire + G.hold + G.back) continue
-      off = now < shot.fire ? ease((now - (shot.fire - shot.lock)) / G.slide) : 1 - ease((now - shot.fire - G.hold) / G.back)
+      off = now < shot.fire ? ease((now - (shot.fire - shot.lock)) / G.slide) : now < shot.fire + G.out ? 1 : 0
+      // When its gun has fired the light goes out over two frames where it lay, and comes on again on the arrow
+      const gone = now < shot.fire ? 1 : now < shot.fire + G.out ? 1 - (now - shot.fire) / G.out : Math.min(1, Math.max(0, (now - (shot.fire + G.hold + G.back - G.in)) / G.in))
       to = shot
       const blink = Math.min(G.blinks * G.pulse, shot.lock - G.slide)
       const u = (shot.fire - now) / blink
       // The two blinks before the shot: the line from the gun to its mark shows in each and is gone between them, and the mark flares with it
       if (u > 0 && u < 1) beam = 0.5 - 0.5 * Math.cos(u * G.blinks * Math.PI * 2)
-      on = 1 + G.flare * beam
+      on = (1 + G.flare * beam) * gone
       break
     }
-    return { x: aim.x + (to.x - aim.x) * off, y: aim.y + (to.y - aim.y) * off, on, off, beam }
+    // On him the two lights lie apart and not level (the left one higher), so that they are not a pair
+    return { x: aim.x + (to.x - aim.x) * off, y: aim.y + (i ? G.apart : -G.apart) * (1 - off) + (to.y - aim.y) * off, on, off, beam }
   }
 
   // A turret is blown up where it stands: it fires no more, and its blasts in the air go out.
@@ -298,7 +301,7 @@ export class Turrets {
         hits.push({ x: target.x, y: target.y, dx: (b.tx - b.x0) / n, dy: (b.ty - b.y0) / n })
         s.hits++
         // The key the written hit falls on is charred and stays so (it is not pressed again)
-        if (written) s.scorches.push({ id: b.id, x: b.tx, y: b.ty, z: b.z, left: TURRET.scorchSeconds, stays: true, hit: [target.x - ((b.tx - b.x0) / n) * SOLO.hit.aside - b.tx, target.y - ((b.ty - b.y0) / n) * SOLO.hit.aside - b.ty] })
+        if (written) s.scorches.push({ id: b.id, x: b.tx, y: b.ty, z: b.z, left: TURRET.scorchSeconds, stays: true, hit: [target.x - ((b.tx - b.x0) / n) * SOLO.hit.aside - b.tx, target.y - ((b.ty - b.y0) / n) * SOLO.hit.aside - b.ty, (b.tx - b.x0) / n, (b.ty - b.y0) / n] })
         if (s.hits >= this.maxHits && !written) {
           s.overheated = true
           s.lock = [null, null]
@@ -328,7 +331,7 @@ export class Turrets {
     const s = this.s
     for (const c of s.scorches) {
       const d = TURRET.scorch * Math.min(1, c.left / (TURRET.scorchSeconds * 0.5))
-      out.push({ id: `scorch-${c.id}`, part: 'turrets', kind: 'disc', x: c.x - d / 2, y: c.y - d / 2, w: d, h: d, z0: c.z + lift, z1: c.z + lift + 0.5, tone: 'dark', v: s.solo ? [c.left / TURRET.scorchSeconds, 0, 0, 0, 1, ...(c.hit ? [...c.hit, 1] : [])] : [c.left / TURRET.scorchSeconds] })
+      out.push({ id: `scorch-${c.id}`, part: 'turrets', kind: 'disc', x: c.x - d / 2, y: c.y - d / 2, w: d, h: d, z0: c.z + lift, z1: c.z + lift + 0.5, tone: 'dark', v: s.solo ? [c.left / TURRET.scorchSeconds, 0, 0, 0, 1, ...(c.hit ? c.hit : [])] : [c.left / TURRET.scorchSeconds] })
     }
     if (s.up > 0) {
       for (let i = 0; i < 2; i++) {

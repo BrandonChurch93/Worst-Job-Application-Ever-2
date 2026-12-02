@@ -171,7 +171,7 @@ def seat_8(tag):
            [(tag, 1302, 'draft 1302, 2 samples, real size', 300, 760)], [(r, 1302, 'REVIEW 1302, 8 samples, real size', 300, 760)]])
 
 # What is shown as it stood (grey label): the film at the join, and the draft before the fire was written out
-OLD = ('was', 'p-m')
+OLD = ('was', 'p-m', 'q-l')
 
 def page(name, title, lines, big, right, bottom, low=170):
     # One whole frame at 960 wide, uncut, with real-size cuts beside it (480 wide, sharing the height) and under it (`low` high). An item is (tag, frame, label, x, y, w) for a cut whose upper left corner is (x, y), or (tag, frame, label) for a whole frame fitted to its place.
@@ -613,6 +613,23 @@ def hit_s3(tag):
         grid(f'email-S3-{i + 2}-hit-{run[0]}', f'S3 {i + 2} of 4  THE HIT, every frame at real size, x {X} to {X + W}, y {Y} to {Y + H}: {names[i]}', [B] + HIT_LINES[i + 1],
              [(tag, n, f'{n}', X, Y) for n in run], W, H, 5)
 
+def hit_s4(tag):
+    # The hit on T after the critic's ruling on S3 (2:24 AM MST December 2) and the Builder's of 2:47 AM: my own parts only (the dimming, the red T, the burst at the contact, the caps' jump, the dots). His body is still the acting helper's v4.
+    B = BASE() + ' and the acting helper\'s throw v4 as a scratch patch (src/cursor/body.ts, not mine, not committed).'
+    page('email-S4-1-hit-1672', 'S4 1 of 2  THE HIT ON T, my own parts mended: frame 1672 whole, S3 beside the draft on 1672, and the frames after at real size', [B] + S4_LINES[0],
+         (tag, 1672, 'draft 1672, the hit frame, whole at 960 wide'),
+         [('q-l', 1672, 'AS IT STOOD (S3): 1672, x 820 to 1300, y 700', 820, 700), (tag, 1672, 'DRAFT: 1672, x 820 to 1300, y 700', 820, 700)],
+         [(tag, 1673, '1673: x 820 to 1300, y 740', 820, 740, 480), (tag, 1676, '1676: x 820 to 1300, y 740', 820, 740, 480), (tag, 1684, '1684, T dead: x 820 to 1300, y 740', 820, 740, 480)], low=135)
+    grid('email-S4-2-hit-1670', 'S4 2 of 2  THE HIT, every frame 1670 to 1684 at real size, x 905 to 1245, y 722 to 902', [B] + S4_LINES[1],
+         [(tag, n, f'{n}', 905, 722) for n in range(1670, 1685)], 340, 180, 5)
+
+S4_LINES = [
+    ['BELOW THE BAR by my own eye, worst first: on 1672 he stands upright as if nothing struck him and from 1678 he reads as an arrow turned over (the body is v4; v5 is not with me). Mine and open: at 960 wide the hit is',
+     'still small on the page (a splash of about 170 px at 960, two pale frames); the 9 is burned, its cap not knocked off; T is charred, its cap neither dipped nor cracked; the dots lie where the logic has him, not where he is drawn.',
+     'MENDED: no key is darker on the hit (the card that warmed by taking blue and green away is now one card that only adds light, gone in 6 frames); T is no flat red; the burst is at the contact, under him, thrown on past him.'],
+    ['Worst first: the body (v4) as above. Mine: on 1672 and 1673 the legends and the old burns go pale under the flash (two frames); the splash is one white shape on 1672 and 1673; no smoke shows yet on T at this size.',
+     'MEASURED on the cap of the 7 key (px 955 to 965, 745 to 755), 1671 to 1676, in the mail. The caps jump on their bed 6 px on 1672 and settle over 8 frames; the deck plate stays (moved, it bares a black line along its top).']]
+
 HIT_LINES = [
     ['BELOW THE BAR by my own eye, worst first: the throw shown is the smaller v4 (150 px, at rest 1690 on Y); the Builder ruled v5 at 2:12 AM (315 px, at rest by 1698), not yet with me.',
      'Mine and open: on 1672 the keys round the hit go DARKER, not lighter (MEASURED, R near side 184 to 170, Y 213 to 180; asked: 20 lighter); T shows as a flat red block on 1672, 1673 (cause not found yet);',
@@ -627,4 +644,4 @@ HIT_LINES = [
 if __name__ == '__main__':
     which = sys.argv[1]
     tag = sys.argv[2] if len(sys.argv) > 2 else 'one-f1'
-    {'three-s2': three_s2, 'hit-s3': hit_s3, 'rise-strip': rise_strip, 'rise-beside': rise_beside, 'rise-c': rise_c, 'rise-d': rise_d, 'turret-e': turret_e, 'seat-8': seat_8, 'slab': slab, 'grit': grit, 'arrow': arrow, 'slab-b': slab_b, 'slab-d': slab_d, 'muzzle-c': muzzle_c, 'hit-d': hit_d, 'plates-b': plates_b, 'seat-k': seat_k, 'puff-d': puff_d, 'burst-c': burst_c, 'plates-a': plates_a, 'slab-c': slab_c, 'shot-b': shot_b, 'fix-b': fix_b, 'line-b': line_b, 'grit-b': grit_b, 'arrow-b': arrow_b, 'entrance': entrance, 'shot': shot, 'typing': typing, 'fix': fix}[which](tag)
+    {'three-s2': three_s2, 'hit-s3': hit_s3, 'hit-s4': hit_s4, 'rise-strip': rise_strip, 'rise-beside': rise_beside, 'rise-c': rise_c, 'rise-d': rise_d, 'turret-e': turret_e, 'seat-8': seat_8, 'slab': slab, 'grit': grit, 'arrow': arrow, 'slab-b': slab_b, 'slab-d': slab_d, 'muzzle-c': muzzle_c, 'hit-d': hit_d, 'plates-b': plates_b, 'seat-k': seat_k, 'puff-d': puff_d, 'burst-c': burst_c, 'plates-a': plates_a, 'slab-c': slab_c, 'shot-b': shot_b, 'fix-b': fix_b, 'line-b': line_b, 'grit-b': grit_b, 'arrow-b': arrow_b, 'entrance': entrance, 'shot': shot, 'typing': typing, 'fix': fix}[which](tag)

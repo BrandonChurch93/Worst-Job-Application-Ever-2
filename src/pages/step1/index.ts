@@ -119,6 +119,8 @@ interface State {
   slabDue: { t: number; x: number; y: number; base: number }[]
   slabClear: number
   broken: { key: number; t: number; ux: number; uy: number; x: number; y: number }[]
+  // One field: the caps a blast knocked off their keys (SOLO.pops): `t` the seconds since
+  popped: { key: number; t: number; to: [number, number]; air: number; high: number; turn: number }[]
   craters: { x: number; y: number; t: number }[]
   accepted: boolean
   slow: number
@@ -316,7 +318,7 @@ export function makePage(): PageLogic {
 
   const fresh = (mode: Mode, seed: number): State => ({
     mode, seed, time: 0, phase: 'rest', phaseTime: 0, stage: 0, stageTime: SWAP.in, fields: { done: 0, total: STAGES.length }, board: 0, boardUp: false, values: { name: '', email: '' },
-    queue: [], held: '', click: 0, keyDown: {}, drum: 0, shock: 0, slabs: [], slabDue: [], slabClear: -1, broken: [], craters: [], accepted: false, slow: 0, slowFired: false, realFired: false,
+    queue: [], held: '', click: 0, keyDown: {}, drum: 0, shock: 0, slabs: [], slabDue: [], slabClear: -1, broken: [], popped: [], craters: [], accepted: false, slow: 0, slowFired: false, realFired: false,
     singe: 0, armed: false, seat: 9, shake: 9, shakeAt: { x: 0, y: 0 }, struckAt: { x: 0, y: 0 }, shakeAmp: 1, thud: 9, thudKey: -1, thudLean: { x: 0, y: 1 }, caret: 9, glow: 9,
     pressed: -1, skipped: false, cleaned: false, done: false, solo: false, fixing: false, blown: 0, loose: [], jolts: [], cue: 0, cx: START.x, cy: START.y, acted: null
   })
@@ -447,6 +449,10 @@ export function makePage(): PageLogic {
     const emit: Emit = (name, x, y, hit) => {
       io.emit(name, x, y, hit)
       if (name === 'bolt-hit' && !hit && s.shock <= 0 && s.acted !== 'proud' && Math.hypot(x - body.x, y - body.y) < NEAR) io.cursor.react('flinch')
+      // One field: a blast that bursts on a cap written in SOLO.pops knocks it off its key
+      const pop = s.solo && name === 'bolt-hit' && !hit ? SOLO.pops.find((q) => Math.hypot(x - q.on[0], y - q.on[1]) < 3) : undefined
+      const popKey = pop ? seats.findIndex((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1
+      if (pop && popKey >= 0 && !s.popped.some((q) => q.key === popKey)) s.popped.push({ key: popKey, t: 0, to: pop.to, air: pop.air, high: pop.high, turn: pop.turn })
       if ((name === 'bolt-hit' || (s.solo && name === 'bolt-fire')) && !hit && s.shake >= SHAKE.seconds && onDeck(x, y)) {
         s.shake = 0
         s.shakeAmp = TAP.shake
@@ -460,8 +466,8 @@ export function makePage(): PageLogic {
       io.emit('sizzle', h.x, h.y, true)
       io.cursor.hurt('burn')
       // The film's one-field step 1 asks the body for its own throw (the arc, the turn, the bounce, the slide and the lying are the body's), level along the key row, away from the gun that fired
-      // One field: a level throw to the side away from the gun. The fourth word asks the cursor for its thrown body (the acting helper's, in src/cursor); a cursor that does not know it knocks him as before.
-      if (s.solo) (io.cursor.knock as (dx: number, dy: number, ms?: number, thrown?: boolean) => void).call(io.cursor, h.dx >= 0 ? 900 : -900, 0, 380, true)
+      // One field: a level throw to the side away from the gun
+      if (s.solo) io.cursor.knock(h.dx >= 0 ? 900 : -900, 0, 380)
       else io.cursor.knock(h.dx * 900, h.dy * 900, 380)
       io.cursor.react('recoil')
       act(io, 'shocked')
@@ -550,7 +556,7 @@ export function makePage(): PageLogic {
           const tip = driven ? -(SEAT.lean + 0.05 * hash01(key, 5, 63)) : (0.06 + 0.1 * far) * (0.6 + 0.8 * hash01(key, 5, 63))
           s.loose.push({ key, lean: [(ay / al) * tip, seat.w > 80 ? 0 : (ax / al) * (driven ? -0.05 : (0.06 + 0.1 * far) * (0.6 + 0.8 * hash01(key, 6, 63)))], hop: SEAT.sunk.includes(seat.name) ? 0 : 1.4 + 2.6 * far * hash01(key, 7, 63), push: [seat.w > 80 ? 0 : (ax / al) * shove, (ay / al) * shove], sunk: SEAT.sunk.includes(seat.name) ? 0.75 + 0.25 * hash01(key, 9, 63) : 0 })
         }
-        if (s.broken.some((k) => k.key === key) || !(seat.x < b.x + SLAB.w && seat.x + seat.w > b.x && seat.y < b.y + SLAB.h && seat.y + seat.h > b.y)) return
+        if (s.broken.some((k) => k.key === key) || s.popped.some((k) => k.key === key) || !(seat.x < b.x + SLAB.w && seat.x + seat.w > b.x && seat.y < b.y + SLAB.h && seat.y + seat.h > b.y)) return
         const dx = seat.cx - cx + (hash01(key, n, 61) - 0.5) * 60
         const dy = (seat.cy - cy) * 2.4 - BITS.bias * 100 + (hash01(key, n, 62) - 0.5) * 60
         const d = Math.hypot(dx, dy) || 1
@@ -793,6 +799,7 @@ export function makePage(): PageLogic {
         s.slabDue = []
       }
       for (const k of s.broken) k.t += io.dt
+      for (const k of s.popped) k.t += io.dt
       for (const c of s.craters) c.t += io.dt
       if (s.phase === 'slabs') stepSlabs(io)
       else if (s.solo && s.fixing && s.slabClear < 0) for (const b of s.slabs) {
@@ -843,6 +850,18 @@ export function makePage(): PageLogic {
         const z = t >= air ? rest : Math.max(rest, CAP_TOP + up * t - (BITS.pull / 2) * t * t)
         return { x, y, z, a: 2 * Math.PI * (t / air), b: (h(86) - 0.5) * 2 * Math.PI * (t / air) * (t < air ? 1 : 0), c: (h(85) - 0.5) * BITS.turn * t, air, t, snapped: s.broken.indexOf(k as (typeof s.broken)[number]) % 4 === 1, crushed: 0 }
       }
+      // One field: where a cap that a blast knocked off is: one low arc from its key to its place, one turn over its long axis, down face up
+      const popAt = (k: (typeof s.popped)[number]): ReturnType<typeof capAt> => {
+        const seat = seats[k.key]!
+        const u = clamp(k.t / k.air, 0, 1)
+        const fx = seat.cx + (k.to[0] - seat.cx) * u
+        const fy = seat.cy + (k.to[1] - seat.cy) * u
+        const x = fx + (clamp(fx, DECK.x + 70, DECK.x + DECK.w - 70) - fx) * leaving
+        const y = fy + (clamp(fy, DECK.y + 50, DECK.y + DECK.h - 50) - fy) * leaving
+        const rest = s.board > 0 && x >= DECK.x && x <= DECK.x + DECK.w && y >= DECK.y && y <= DECK.y + DECK.h ? CAP_TOP + 1 + off : 0.5
+        const z = u >= 1 ? rest : rest * u + (DECK_TOP + off) * (1 - u) + 4 * k.high * u * (1 - u)
+        return { x, y, z, a: 2 * Math.PI * u, b: (hash01(k.key, 0, 86) - 0.5) * 2 * Math.PI * u * (u < 1 ? 1 : 0), c: k.turn * u, air: k.air, t: k.t, snapped: false, crushed: 0 }
+      }
       let strikeTop = CAP_TOP + off
       if (s.board > 0) {
         // One field: the floor of the well is the lift the deck stands on, so it comes up with the deck and the walls of the well shorten as it climbs; while the deck stands over the page the lift fills the hole to the page; seated, the well is as it stands
@@ -880,22 +899,25 @@ export function makePage(): PageLogic {
         if (h >= 2 && !(s.solo && off > 2)) out.push({ id: 'keyboard-well', part: 'keyboard', kind: 'well', x: DECK.x, y: mouth, w: DECK.w, h, z0: well, z1: 0, tone: 'dark' })
         const shakes = s.shakeAmp === THUD.shake ? THUD.seconds : SHAKE.seconds
         const hit = s.shake < shakes ? 1 - s.shake / shakes : 0
-        const shake = hit * hit * SHAKE.px * s.shakeAmp * Math.cos(s.shake * 58)
+        // One field: on the hit the caps jump on their bed and the deck's plate stands (moved, it bares the dark of its well along its top edge)
+        const jump = s.solo && s.shakeAmp === THUD.shake ? hit * hit * SOLO.hit.kick * Math.cos(s.shake * 58) : 0
+        const shake = jump !== 0 || (s.solo && s.shakeAmp === THUD.shake) ? 0 : hit * hit * SHAKE.px * s.shakeAmp * Math.cos(s.shake * 58)
         const shaken = Math.abs(shake) > 0.01
         over['keyboard-deck'] = { y: DECK.y + shake, z0: well, z1: DECK_TOP + off, ...(shaken ? { moved: true } : {}), v: [s.board, Math.max(0, off), shake] }
         for (const side of [0, 1]) over[`hatch-${side}`] = { y: hatchY[side]! + shake, z0: DECK_TOP + off, z1: DECK_TOP + 0.6 + off, ...(shaken ? { moved: true } : {}) }
         const scorches = turrets.s.scorches
         const onSite = s.mode === 'live'
         const jarred = onSite && s.shakeAmp === THUD.shake && s.thud < JAR.seconds
-        const gone = new Set(s.broken.map((k) => k.key))
+        const gone = new Set([...s.broken, ...s.popped].map((k) => k.key))
         seats.forEach((seat, key) => {
           if (gone.has(key)) {
             over[`key-${seat.name}`] = null
             if (seat.name !== 'space') over[`key-${seat.name}-legend`] = null
             const k = s.solo ? s.broken.find((c) => c.key === key) : undefined
-            if (k && seat.name !== 'space') {
+            const blown = s.solo ? s.popped.find((c) => c.key === key) : undefined
+            if ((k || blown) && seat.name !== 'space') {
               // One field: a thrown cap carries its legend: it rides the cap's face through every turn and is not drawn while the face is turned from the lens
-              const q = capAt(k, 0)
+              const q = k ? capAt(k, 0) : popAt(blown!)
               const face = Math.cos(q.a) * Math.cos(q.b)
               if (!q.snapped && face > 0.25) {
                 const home = boxOf(layout, `key-${seat.name}`)
@@ -915,7 +937,7 @@ export function makePage(): PageLogic {
             }
             return
           }
-          const at = { x: seat.x, y: seat.y + shake }
+          const at = { x: seat.x, y: seat.y + shake + jump }
           const down = s.keyDown[seat.name]
           const far = Math.hypot(at.x + seat.w / 2 - s.shakeAt.x, at.y + seat.h / 2 - s.shakeAt.y)
           let thrown = false
@@ -942,7 +964,7 @@ export function makePage(): PageLogic {
           const pinned = pin !== 0
           const edge = Math.hypot(Math.max(0, Math.abs(at.x + seat.w / 2 - s.shakeAt.x) - SLAB.w / 2), Math.max(0, Math.abs(at.y + seat.h / 2 - s.shakeAt.y) - SLAB.h / 2))
           const toss = clamp((s.shake - edge / SLAB_HOP.speed) / SLAB_HOP.seconds, 0, 1)
-          const kick = pinned || down ? 0 : s.shakeAmp === SLAB_FALL.amp ? (edge < SLAB_HOP.reach ? SLAB_HOP.high * Math.min(1, SLAB_HOP.wide / seat.w) * (1 - edge / SLAB_HOP.reach) ** 1.5 * 4 * toss * (1 - toss) : 0) : s.shakeAmp === THUD.shake ? (far < THUD.reach && key !== s.thudKey ? THUD.hop * Math.min(1, SLAB_HOP.wide / seat.w) * (1 - far / THUD.reach) * Math.sin(Math.PI * clamp((s.shake - far / THUD.speed) / THUD.toss, 0, 1)) : 0) : far < SHAKE.reach ? SHAKE.hop * s.shakeAmp * (1 - far / SHAKE.reach) * Math.sin(Math.PI * clamp((s.shake - far / 2600) / 0.2, 0, 1)) : 0
+          const kick = pinned || down ? 0 : s.shakeAmp === SLAB_FALL.amp ? (edge < SLAB_HOP.reach ? SLAB_HOP.high * Math.min(1, SLAB_HOP.wide / seat.w) * (1 - edge / SLAB_HOP.reach) ** 1.5 * 4 * toss * (1 - toss) : 0) : s.shakeAmp === THUD.shake ? (far < THUD.reach && key !== s.thudKey ? (s.solo ? SOLO.hit.hop : THUD.hop) * Math.min(1, SLAB_HOP.wide / seat.w) * (1 - far / THUD.reach) * Math.sin(Math.PI * clamp((s.shake - far / THUD.speed) / THUD.toss, 0, 1)) : 0) : far < SHAKE.reach ? SHAKE.hop * s.shakeAmp * (1 - far / SHAKE.reach) * Math.sin(Math.PI * clamp((s.shake - far / 2600) / 0.2, 0, 1)) : 0
           const wait = s.solo ? (Math.abs(seat.cx - (DECK.x + DECK.w / 2)) / (DECK.w / 2)) * SOLO.rise.wave : 0.08 * hash01(key, 4, 17)
           const rattle = down ? 0 : s.solo ? (s.seat < RATTLE.seconds + SOLO.rise.wave ? SOLO.rise.rattle * (0.55 + 0.45 * hash01(key, 2, 17)) * Math.sin(Math.PI * clamp((s.seat - wait) / RATTLE.seconds, 0, 1)) : 0) : s.seat < RATTLE.seconds ? RATTLE.px * hash01(key, 2, 17) * Math.sin(Math.PI * clamp((s.seat - wait) / (RATTLE.seconds - 0.08), 0, 1)) : 0
           const askew = s.solo ? s.loose.find((k) => k.key === key) : undefined
@@ -952,7 +974,8 @@ export function makePage(): PageLogic {
           let heat = 0
           let tap = 0
           for (const c of scorches) {
-            if (c.x < at.x - 8 || c.x > at.x + seat.w + 8 || c.y < at.y - 8 || c.y > at.y + seat.h + 8) continue
+            // (a cap that jumps on the hit keeps its own burns: the jump is taken out, or a neighbour would take the struck key's burn for a frame)
+            if (c.x < at.x - 8 || c.x > at.x + seat.w + 8 || c.y < at.y - jump - 8 || c.y > at.y - jump + seat.h + 8) continue
             heat = Math.max(heat, c.left / TURRET.scorchSeconds)
             const age = TURRET.scorchSeconds - c.left
             if (age < TAP.seconds) tap = TAP.depth * spring(age, TAP.hold, TAP.seconds)
@@ -963,7 +986,7 @@ export function makePage(): PageLogic {
           const press = sunk * TRAVEL + wave + (askew && !down ? askew.sunk * TRAVEL : 0)
           const top = CAP_TOP + off + hop - press
           if (key === s.thudKey) strikeTop = Math.max(strikeTop, top)
-          const away = shaken || thrown
+          const away = shaken || jump !== 0 || thrown
           const seen = top > 0 || at.y >= mouth + LEGEND_CLEAR
           const depth = clamp(press / TRAVEL, 0, 1)
           const lean = pinned ? 0 : down ? TIP.press * clamp(struck, -1, 1) : key === s.thudKey && !onSite ? TIP.rad * tipOf(s.thud) : 0
@@ -1308,6 +1331,20 @@ export function makePage(): PageLogic {
           }
         }
       })
+      if (s.solo && s.board > 0) {
+        for (const k of s.popped) {
+          // The key it left: the dark well and the stem. The cap: whole, turning, with its legend.
+          const seat = seats[k.key]!
+          const q = popAt(k)
+          const bed = DECK_TOP + off
+          out.push({ id: `slab-crack-pop${k.key}-well`, part: 'slabs', kind: 'box', x: seat.x + 7, y: seat.y + 7, w: seat.w - 14, h: seat.h - 14, z0: bed + 0.5, z1: bed + 0.5, tone: 'dark', v: [1] })
+          for (const [w, h] of [[20, 7], [7, 20]] as const) out.push({ id: `slab-bit-pop${k.key}-stem-${w}`, part: 'slabs', kind: 'box', x: seat.cx - w / 2, y: seat.cy - h / 2, w, h, z0: bed + 0.8, z1: bed + 5.8, tone: 'raised' })
+          out.push({ id: `slab-bit-pop${k.key}-0`, part: 'slabs', kind: 'box', x: q.x - seat.w / 2, y: q.y - seat.h / 2, w: seat.w, h: seat.h, z0: q.z, z1: q.z + CAP_TOP - DECK_TOP, r: 6, tone: 'raised', v: [q.a, q.b, -1, q.c] })
+          const name = `key-${seat.name}-legend`
+          const legend = legendShapes.get(name)
+          if (legend && carried[name]) out.push({ ...legend, ...carried[name], part: 'slabs' })
+        }
+      }
       if (shows(1) || (s.solo && s.board > 0)) {
         for (const k of s.broken) {
           const seat = seats[k.key]!
@@ -1401,12 +1438,7 @@ export function makePage(): PageLogic {
         out.push({ id: 'slab-shadow-deck', part: 'slabs', kind: 'box', x: DECK.x + DECK.w / 2 - w / 2, y: DECK.y + DECK.h / 2 - h / 2 + W.down * p, w, h, z0: 0.6, z1: 0.6, r: 10, tone: 'dark', v: [(W.near + (W.far - W.near) * p) * smooth(off / 12)] })
       }
       if (s.board > 0) turrets.draw(out, off)
-      // One field: the burst of the written hit stands aside of him (the side the blast came from), so he is seen whole on the frame of the hit; the px from where he was struck to it
-      const aside = (at: { x: number; y: number }): number[] => {
-        const mark = turrets.s.scorches.find((c) => c.hit)
-        return mark ? [mark.x + mark.hit![0] - at.x, mark.y + mark.hit![1] - at.y] : []
-      }
-      if (s.board > 0 && s.thud < STRIKE.seconds && turrets.s.hits > 0) out.push({ id: `scorch-${STRIKE.id + turrets.s.hits}`, part: 'turrets', kind: 'disc', x: s.struckAt.x, y: s.struckAt.y, w: 0, h: 0, z0: STRIKE.z + off, z1: STRIKE.z + off, tone: 'dark', v: [1 - s.thud / TURRET.scorchSeconds, 1, STRIKE.z + off - strikeTop + STRIKE.over, ...(s.solo ? [s.mode === 'live' ? 1 : 0, 1, ...aside(s.struckAt)] : s.mode === 'live' ? [1] : [])] })
+      if (s.board > 0 && s.thud < STRIKE.seconds && turrets.s.hits > 0) out.push({ id: `scorch-${STRIKE.id + turrets.s.hits}`, part: 'turrets', kind: 'disc', x: s.struckAt.x, y: s.struckAt.y, w: 0, h: 0, z0: STRIKE.z + off, z1: STRIKE.z + off, tone: 'dark', v: [1 - s.thud / TURRET.scorchSeconds, 1, STRIKE.z + off - strikeTop + STRIKE.over, ...(s.solo ? [s.mode === 'live' ? 1 : 0, 1] : s.mode === 'live' ? [1] : [])] })
       if (shows(2)) resume.draw(out)
     },
     scroll: () => 0,
@@ -1453,6 +1485,7 @@ export function makePage(): PageLogic {
       s.slabDue = []
       s.slabClear = -1
       s.broken = []
+      s.popped = []
       s.craters = []
       s.accepted = false
       s.values = { name: '', email: '' }

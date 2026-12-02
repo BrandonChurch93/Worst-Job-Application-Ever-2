@@ -52,9 +52,11 @@ const runs = (test) => {
 const say = (list) => list.map(([x, y]) => `${x} to ${y} (${y - x + 1})`).join(', ') || 'none'
 const lit = rows.filter((r) => r.light[0] || r.light[1])
 console.log(`email-fire: frames ${a} to ${b}; a light is drawn from ${lit[0]?.f} to ${lit[lit.length - 1]?.f}`)
-const both = runs((r) => r.light[0] && r.light[1] && r.light[0].off > ON && r.light[1].off > ON)
-console.log(`  BOTH lights off him (their ends over ${ON} px from his middle): ${say(both)}`)
-for (const i of [0, 1]) console.log(`  the ${['left', 'right'][i]} light off him: ${say(runs((r) => r.light[i] && r.light[i].off > ON))}`)
+// A light that is out (after its gun has fired) is off him as well
+const away = (l) => l && (l.off > ON || l.strong < 0.05)
+const both = runs((r) => away(r.light[0]) && away(r.light[1]))
+console.log(`  BOTH lights off him (their ends over ${ON} px from his middle, or out): ${say(both)}`)
+for (const i of [0, 1]) console.log(`  the ${['left', 'right'][i]} light off him: ${say(runs((r) => away(r.light[i])))}`)
 console.log(`  most blasts in the air: ${Math.max(...rows.map((r) => r.air))}; three in the air: ${say(runs((r) => r.air >= 3))}`)
 console.log(`  a blast over the word Enter: ${say(runs((r) => r.word > 0))}`)
 // Each written burst: the gun, the place, how far his middle is from the burst's edge on its first frame, and the gap to the same gun's shot before it

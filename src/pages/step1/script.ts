@@ -199,14 +199,16 @@ export const ONE = {
   // The fire, in frames of the film (the shots are in SOLO.shots). `run` is the dash: each key, the frame the arrow sets off for it, the height of its hop where it is not the usual one, and the frames of the way where they are not `move`. A key goes down when the arrow is on it.
   fire: {
     first: 1450, c: [1484, 1496], off: [1509, 1515], a: [1531, 1543], pull: [1551, 1561], rear: 1563, round: [1572, 1582], n: [1587, 1599], jump: 1611, t: [1624, 1636],
-    proud: 1650, dust: 1654, look: 1664, start: 1670, back: -30, lie: [1692, 1706], up: 1723, duck: 1826,
-    move: 3,
-    run: [['at', 1723, -30, 22], ['e', 1749], ['x', 1760], ['a', 1771], ['m', 1779], ['p', 1791], ['l', 1801], ['e', 1811, 30], ['dot', 1821], ['c', 1833], ['o', 1844], ['n', 1855], ['enter', 1866, 24]] as [string, number, number?, number?][]
+    proud: 1650, dust: 1654, look: 1664, start: 1670, lie: [1703, 1712], up: 1718
   },
+  // The dash (Builder, December 2, 2:12 AM MT): he sets off on film frame `off` and Enter goes down on `enter`. On every key he stands whole and still for `still` frames or more, the key down under him; between keys he is moved along a straight line, eased out of the one key and into the next
+  // (`ramp`: the shares of a crossing spent gathering speed and losing it), and no step between two frames is longer than `cap` px. A crossing takes `least` frames or more. Frames left over are given to the keys as one more still frame each, the keys after the longest crossings first.
+  // The body follows the pointer on a spring (the scared gait of src/cursor/body.ts: `spring`, its own two numbers, which that file does not hand out), so the pointer is written step by step as the place that spring needs to carry the body along the line: he is at rest on a key `early` steps of the sim before its frame, and the key goes down on that frame.
+  dash: { typed: 9, off: 1728, enter: 1872, still: 3, cap: 78, least: 4, ramp: [0.3, 0.15] as [number, number], early: 1, press: 3, spring: { stiff: 640, damp: 34 }, down: 0.04 },
   // The hit (the blast reaches it on film frame 1672): thrown off its key, away from the gun that fired, by `thrown` px inside `fly` seconds
-  struck: 8.873, fly: 0.017, thrown: [150, 0] as [number, number],
+  struck: 8.873, fly: 0.017, thrown: [315, 0] as [number, number],
   enter: 12.11,
-  bow: [0.08, 0.24] as [number, number], under: { x: 786, y: 832 }, see2: 0.34, dive: [0.56, 0.72] as [number, number], clear: { x: 1180, y: 606 },
+  bow: [0.14, 0.3] as [number, number], under: { x: 786, y: 832 }, see2: 0.34, dive: [0.56, 0.72] as [number, number], clear: { x: 1180, y: 606 },
   peek: 13.9, look: [14.3, 14.62] as [number, number], at: { x: 1062, y: 786 }, read: 14.9, fume: 15.5,
   back: [15.92, 16.2] as [number, number], m: [16.62, 16.9] as [number, number], done: [17.43, 17.703] as [number, number]
 }
@@ -234,6 +236,54 @@ export function soloCamera(time: number, jolts: [number, number][] = []): Camera
   // The lens comes in as far as it is thrown and a little more, so that the picture never shows what lies beyond the page's edge
   const near = 1 - (2 * most + L.jolt.spare) / SCREEN_H
   return { ...pose, eye: [pose.target[0] + (pose.eye[0] - pose.target[0]) * near, pose.target[1] + dy + (pose.eye[1] - pose.target[1]) * near, pose.target[2] + (pose.eye[2] - pose.target[2]) * near], target: [pose.target[0], pose.target[1] + dy, pose.target[2]] }
+}
+
+// The dash of the one-field step 1, as the body is to go: the keys, the first frame he stands still on each (`on`), the last (`off`), the longest step between two frames in px, and his place at a film frame (which may be a fraction).
+export interface SoloDash { keys: string[]; on: number[]; off: number[]; fastest: number; at(frame: number): [number, number] }
+export function soloDash(email: string): SoloDash {
+  const D = ONE.dash
+  const name = (ch: string): string => (ch === '@' ? 'at' : ch === '.' ? 'dot' : ch.toLowerCase())
+  const keys = [...[...email.slice(0, -1) + 'n'].map(name).slice(D.typed), 'enter']
+  const start = keySpot(seatIndex['t']!)
+  const spots: [number, number][] = [[start.x + ONE.thrown[0], start.y + ONE.thrown[1]], ...keys.map((k): [number, number] => { const p = keySpot(seatIndex[k]!); return [p.x, p.y] })]
+  const [r0, r1] = D.ramp
+  const peak = 1 / (1 - r0 / 2 - r1 / 2)
+  const ramp = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u < r0 ? (peak * u * u) / (2 * r0) : u > 1 - r1 ? 1 - (peak * (1 - u) ** 2) / (2 * r1) : peak * (u - r0 / 2))
+  const early = D.early / (config.sim.stepHz / 60)
+  const far = keys.map((_, i) => Math.hypot(spots[i + 1]![0] - spots[i]![0], spots[i + 1]![1] - spots[i]![1]))
+  const stepOf = (px: number, n: number): number => {
+    let most = 0
+    for (let g = 1; g <= n; g++) most = Math.max(most, px * (ramp(g / (n - early)) - ramp((g - 1) / (n - early))))
+    return most
+  }
+  const frames = far.map((px) => {
+    let n = D.least
+    while (stepOf(px, n) > D.cap) n++
+    return n
+  })
+  const stay = keys.map((_, i) => (i < keys.length - 1 ? D.still : 0))
+  let spare = D.enter - D.off - frames.reduce((a, b) => a + b, 0) - stay.reduce((a, b) => a + Math.max(0, b - 1), 0)
+  if (spare < 0) throw new Error(`step 1 script, one field: the dash needs ${-spare} frames more than ${D.enter - D.off} at ${D.cap} px a frame`)
+  const order = far.map((px, i) => [px, i] as [number, number]).filter(([, i]) => i < keys.length - 1).sort((a, b) => b[0] - a[0] || a[1] - b[1])
+  for (let j = 0; spare > 0; j++, spare--) stay[order[j % order.length]![1]]!++
+  const on: number[] = []
+  const off: number[] = []
+  let frame = D.off
+  frames.forEach((n, i) => {
+    on.push(frame + n)
+    off.push(frame + n + Math.max(0, stay[i]! - 1))
+    frame = off[i]!
+  })
+  return {
+    keys, on, off, fastest: Math.max(...far.map((px, i) => stepOf(px, frames[i]!))),
+    at(f: number): [number, number] {
+      let i = 0
+      while (i < keys.length - 1 && f > off[i]!) i++
+      const from = i === 0 ? D.off : off[i - 1]!
+      const u = ramp((f - from) / (on[i]! - early - from))
+      return [spots[i]![0] + (spots[i + 1]![0] - spots[i]![0]) * u, spots[i]![1] + (spots[i + 1]![1] - spots[i]![1]) * u]
+    }
+  }
 }
 
 export function makePlanSolo(email: string): Plan {
@@ -324,8 +374,6 @@ export function makePlanSolo(email: string): Plan {
   hop(W.t, 't', 40)
   // On t: a burst at its side, a turn to the right gun, its back to the left one
   cue(F(W.proud), { act: 'proud' })
-  // A step to the left edge of the key as it turns to the right gun: thrown from there it comes to lie on the next key, not across two
-  to(F(W.proud), F(W.proud) + 0.1, at('t').x + W.back, at('t').y, { ease: 'out' })
   cue(F(W.dust), { react: 'dustOff' })
   cue(F(W.look), { react: 'doubleTake' })
   // It has seen the blast: it shrinks two frames before it is struck
@@ -334,19 +382,27 @@ export function makePlanSolo(email: string): Plan {
   // The hit throws it off its key, away from the gun that fired; it lies where it lands, two blasts bursting beside it, until it scrambles up
   // The throw itself is the body's (src/cursor): the pointer is put where it will lie, `thrown` px along the row, and held there; the two blasts that burst beside it jolt it as it lies
   const c = at('t')
-  to(ONE.struck, ONE.struck + ONE.fly, c.x + W.back + ONE.thrown[0], c.y + ONE.thrown[1], { ease: 'line' })
+  to(ONE.struck, ONE.struck + ONE.fly, c.x + ONE.thrown[0], c.y + ONE.thrown[1], { ease: 'line' })
   cue(F(W.lie[0]), { react: 'flinch' })
   cue(F(W.lie[1]), { react: 'flinch' })
   cue(F(W.up), { act: 'scared' })
-  // The dash: down the deck to @ under a blast that bursts over its way, and the rest of the address without a stop
-  W.run.forEach(([name, jump, arc, frames]) => {
-    const p = at(name)
-    to(F(jump), F(jump + (frames ?? W.move)), p.x, p.y, { arc: arc ?? 8, ease: frames ? 'smooth' : 'out' })
-    click(F(jump + (frames ?? W.move)) + 0.002, 0.05)
-  })
-  cue(F(W.duck), { react: 'duck' })
+  // The dash: the rest of the address and Enter, key after key, still on each. The pointer is where the body's spring needs it, one sim step at a time.
+  const dash = soloDash(email)
+  const dt = 1 / config.sim.stepHz
+  const K = ONE.dash.spring
+  let bx = x, by = y, bvx = 0, bvy = 0
+  for (let n = Math.round(F(ONE.dash.off) / dt); n <= Math.round(F(ONE.dash.enter) / dt); n++) {
+    const [nx, ny] = dash.at((n + 1) * dt * 60 + 1140)
+    const wx = (nx - bx) / dt, wy = (ny - by) / dt
+    const px = bx + ((wx - bvx) / dt + K.damp * bvx) / K.stiff
+    const py = by + ((wy - bvy) / dt + K.damp * bvy) / K.stiff
+    if (Math.abs(px - x) > 1e-9 || Math.abs(py - y) > 1e-9) to((n - 0.5) * dt, (n - 0.25) * dt, px, py, { ease: 'line' })
+    bx = nx; by = ny; bvx = wx; bvy = wy
+  }
+  // Enter goes down `press` steps into its frame: the slab's shadow, the slab and both turrets then fall on the frames they are written for
+  dash.on.forEach((frame, i) => click(F(frame) + ((i === dash.on.length - 1 ? ONE.dash.press : 1 - ONE.dash.early) - 0.5) * dt, ONE.dash.down))
   const submit = ONE.enter
-  cue(submit + 0.05, { act: 'proud' })
+  cue(submit + ONE.bow[0], { act: 'proud' })
 
   // The slab: a proud hop to the middle of the deck, its shadow over it, a start, and a stretched leap clear on to the bare page as it comes down
   leap(submit + ONE.bow[0], submit + ONE.bow[1], ONE.under.x, ONE.under.y, { arc: 46 })
