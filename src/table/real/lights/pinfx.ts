@@ -395,7 +395,8 @@ void main() {
 interface Built { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; at: Float32Array; axis: Float32Array; p: Float32Array; q: Float32Array; mat: THREE.ShaderMaterial }
 const made = new WeakMap<THREE.Object3D, Built>()
 
-function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', order = 7, store = made): Built {
+// Every mesh here has a draw order of its own. Two that shared one at the same place were drawn in the order they were made, which hangs on the frames drawn before: the balls' fire lies over the roofs' fire and smoke, always.
+function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', order = 7.5, store = made): Built {
   const geo = new THREE.InstancedBufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3))
   geo.setIndex([0, 1, 2, 0, 2, 3])
