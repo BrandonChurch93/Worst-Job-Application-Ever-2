@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { Sound } from '../src/audio/dsp'
+import { encodeWav, type Sound } from '../src/audio/dsp'
+import { mixFilm, type MixInput } from '../src/audio/mix'
 import { TOUCH, touchId, touchLevelDb, touchOf, touchPlan, touchSounds, touchTakes } from '../src/audio/touch'
 
 const sr = 48000
@@ -116,3 +119,35 @@ describe('the touches of the pinball balls', () => {
     expect(withSeen.filter((t) => !t.seen)).toEqual(alone)
   })
 })
+
+describe('the switches of the touches and the seen knocks in the mix', () => {
+  const cfg: any = JSON.parse(readFileSync(path.join(process.cwd(), 'config', 'showcase.json'), 'utf8'))
+  const own = { name: 'page-turn', frame: 30, x: 960 }
+  const hits = [{ name: 'touch:wall:a:1:30', frame: 60, x: 400 }, { name: 'touch:ball:steel.2:1:25', frame: 90, x: 1200 }]
+  const seen = [{ name: 'seen:wall:a:2:35:240', frame: 66, x: 700 }, { name: 'seen:post:p:3:20:400', frame: 120, x: 900 }]
+  const film = (events: MixInput['events'], over: Partial<MixInput> = {}): MixInput => ({
+    sampleRate: sr, fps: 60, seconds: 4, events, lines: [], sounds: kept().set('page-turn', burst(99)), sfx: cfg.audio.sfx,
+    duckDb: cfg.audio.duckDb, holdMusicSeconds: cfg.audio.holdMusicSeconds, targetLufs: cfg.audio.filmLoudnessLufs, truePeakDb: cfg.audio.truePeakDb, ...over
+  })
+  const bytes = (m: MixInput) => Buffer.from(encodeWav(mixFilm(m).sound, 24)).toString('base64')
+  const laid = (m: MixInput, sort: string) => mixFilm(m).placed.filter((p) => p.cue.startsWith(sort))
+
+  it('lays neither with both switches off: the mix is the same bytes as without their events', () => {
+    expect(mixFilm(film([own])).placed.map((p) => p.cue)).toContain('page-turn')
+    expect(bytes(film([own, ...hits, ...seen]))).toBe(bytes(film([own])))
+  })
+
+  it('lays no seen knock with its switch off: the mix is the same bytes as with the touches alone', () => {
+    expect(laid(film([own, ...hits, ...seen], { touches: true }), 'seen-')).toEqual([])
+    expect(bytes(film([own, ...hits, ...seen], { touches: true }))).toBe(bytes(film([own, ...hits], { touches: true })))
+    expect(laid(film([own, ...hits, ...seen], { seen: true }), 'seen-')).toEqual([])
+  })
+
+  it('lays the seen knocks under their own label on the throw, and leaves the true hits as they were', () => {
+    const on = film([own, ...hits, ...seen], { touches: true, seen: true })
+    expect(laid(on, 'seen-').map((p) => [p.cue, p.frame])).toEqual([['seen-wall', 66 - TOUCH.seenLeadFrames], ['seen-post', 120 - TOUCH.seenLeadFrames]])
+    expect(laid(on, 'touch-')).toEqual(laid(film([own, ...hits], { touches: true }), 'touch-'))
+    expect(bytes(on)).not.toBe(bytes(film([own, ...hits], { touches: true })))
+  })
+})
+
