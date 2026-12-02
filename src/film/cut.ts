@@ -1,7 +1,7 @@
 import { cueOfEvent } from '../audio/cues'
-import { config, filmSeconds, filmStart, stepHz, unitStart, VACUUM_CUT } from '../config'
+import { config, filmSeconds, filmStart, sourceFrame, stepHz, unitStart, VACUUM_CUT } from '../config'
 import { fightEvents } from '../boss/fight/events'
-import { CUE, type CueName } from '../boss/film/cues'
+import { CUE, setFilmFrame, type CueName } from '../boss/film/cues'
 import { FIGHT_BEFORE, FIGHT_LONG, FIGHT_ON, FIGHT_UNIT, ROUND_ONE, fightFilm, fightRoomProblem, fileFilm } from './fight'
 import { powerUpProblem } from './takes'
 import { narration, timedLines } from '../copy'
@@ -192,6 +192,7 @@ export function makeCut(pages: Record<string, PageMaker>, kept: KeptTake[] = [])
   if (next !== frameCount) problems.push(`the units end on frame ${next - 1}, and the film has ${frameCount} frames`)
 
   const stage = new Stage({ mode: 'film', flow: wholeFilmFlow(), pages, driver: new ScriptDriver(), film: { arrive: false, leave: false } })
+  const cutPage = 'step3'
   const cameras = Object.keys(config.cameras).filter((n) => n !== 'home')
   const samples: Sample[] = []
   for (let f = 0; f < frameCount; f++) {
@@ -214,8 +215,10 @@ export function makeCut(pages: Record<string, PageMaker>, kept: KeptTake[] = [])
       if (camera === 'film' && likeHome(film)) camera = 'home'
     }
     samples.push({ pose, camera, page: page.id })
+    if (VACUUM_CUT.frames > 0) setFilmFrame(stage.page.id === cutPage ? sourceFrame(f + 1, true) : null)
     stage.advance(RETIMED ? Math.round(staged(f + 1) * stepsPerFrame) - stage.step : stepsPerFrame)
   }
+  if (VACUUM_CUT.frames > 0) setFilmFrame(null)
 
   const beatAt = (frame: number): CutBeat => beats.find((b) => frame >= b.first && frame <= b.last) ?? beats[beats.length - 1]!
   const events: CutEvent[] = stage.events.filter((e) => e.step < (RETIMED ? staged(frameCount) : frameCount) * stepsPerFrame).map((e) => {
