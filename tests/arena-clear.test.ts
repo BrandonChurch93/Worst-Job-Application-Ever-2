@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ViewBreak } from '../src/boss/view'
 import { FALLEN } from '../src/boss/plan'
 import { ARENA, PAGE, PANES, PILLARS } from '../src/arena/layout'
-import { KEEP, LIP, LYING, RUBBLE_EACH, SHARDS_EACH, columnLie, lipMayStand, nearKeep, nearStand, offButton, offWalk, rubbleRest, shardRest, walkLine } from '../src/arena/clear'
+import { KEEP, LIP, LYING, RUBBLE_EACH, SHARDS_EACH, columnLie, floorKept, lipMayStand, nearKeep, nearStand, offButton, offKept, offWalk, offWords, rubbleRest, shardRest, walkLine, wordsBox } from '../src/arena/clear'
 import { kneelSpot } from '../src/boss/finish/acting'
 import { CUE } from '../src/boss/film/cues'
 import { SIZE } from '../src/boss/look1/pose'
@@ -174,5 +174,37 @@ describe('arena kept ground', () => {
         expect(Math.hypot(c.x - KEEP.kneel.x, c.y - KEEP.kneel.y)).toBeGreaterThan(50)
       }
     }
+  })
+})
+
+describe('the floor under the Submit button and its words is kept (the Builder, 3:08 to 3:18 AM MT, December 2)', () => {
+  it('measures from the nearer of the two boxes: 0 on the words and on the button, the plain distance outside', () => {
+    const w = wordsBox()
+    expect(offKept((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2)).toBe(0)
+    expect(offKept(KEEP.button.x, KEEP.button.y)).toBe(0)
+    expect(offKept(w.x0 - 50, w.y0 + 10)).toBeCloseTo(50)
+    expect(offKept(w.x1 + 30, w.y0 - 40)).toBeCloseTo(50)
+    const x = KEEP.button.x + SIZE.button.w / 2 + 90
+    expect(offKept(x, KEEP.button.y)).toBeCloseTo(90)
+    expect(offKept(x, KEEP.button.y)).toBe(Math.min(offWords(x, KEEP.button.y), offButton(x, KEEP.button.y)))
+  })
+  it('lets no part of a new hole, its rim, its rubble or its stain lie inside the two boxes, as a rule of the floor and not a list of blows; and sweeps nothing round them', () => {
+    const w = wordsBox()
+    // A point, with no size: kept on the box, free one px outside it.
+    expect(floorKept(w.x0, w.y0 + 10)).toBe(true)
+    expect(floorKept(w.x0 - 1, w.y0 + 10)).toBe(false)
+    // A hole of radius 70: its edge stays out of the box, and may lie right beside it.
+    expect(floorKept(w.x0 - 69, w.y0 + 10, 70)).toBe(true)
+    expect(floorKept(w.x0 - 71, w.y0 + 10, 70)).toBe(false)
+    // Its stain too: a hole of 70 with a stain of 90 keeps 160 off.
+    expect(floorKept(w.x0 - 159, w.y0 + 10, 70, 90)).toBe(true)
+    expect(floorKept(w.x0 - 161, w.y0 + 10, 70, 90)).toBe(false)
+    // The same round the button.
+    const right = KEEP.button.x + SIZE.button.w / 2
+    expect(floorKept(right + 49, KEEP.button.y, 50)).toBe(true)
+    expect(floorKept(right + 51, KEEP.button.y, 50)).toBe(false)
+    // On the boxes themselves, always.
+    expect(floorKept(KEEP.button.x, KEEP.button.y)).toBe(true)
+    expect(floorKept((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2)).toBe(true)
   })
 })
