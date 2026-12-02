@@ -8,12 +8,12 @@ import { FIGHT_EXTRA, FIGHT_ON, FIGHT_ROOM, FIGHT_UNIT, POWER_UP, REST_FRAMES, R
 import { FILM_LENGTHS } from './lib/film-lengths'
 
 describe('a test of the fight sets the film-only lengths on for itself', () => {
-  it('has the four lengths on in this file while the entry in the repo keeps them off', async () => {
-    expect([...FILM_LENGTHS]).toEqual(['fightLong', 'verifyRest', 'powerUp', 'roundOne'])
-    expect([FIGHT_ON, REST_FRAMES > 0, POWER_UP.on, ROUND_ONE.on]).toEqual([true, true, true, true])
-    expect(FILM_LENGTHS.map((k) => order[k].on)).toEqual([true, true, true, true])
+  it('has the three lengths on in this file while the entry in the repo keeps them off', async () => {
+    expect([...FILM_LENGTHS]).toEqual(['fightLong', 'verifyRest', 'powerUp'])
+    expect([FIGHT_ON, REST_FRAMES > 0, POWER_UP.on, ROUND_ONE.on]).toEqual([true, true, true, false])
+    expect(FILM_LENGTHS.map((k) => order[k].on)).toEqual([true, true, true])
     const real = (await vi.importActual<{ default: typeof order }>('../src/film-order.json')).default
-    expect(FILM_LENGTHS.map((k) => real[k].on)).toEqual([false, false, false, false])
+    expect(FILM_LENGTHS.map((k) => real[k].on)).toEqual([false, false, false])
     expect({ ...order, ...Object.fromEntries(FILM_LENGTHS.map((k) => [k, real[k]])) }).toEqual(real)
   })
 

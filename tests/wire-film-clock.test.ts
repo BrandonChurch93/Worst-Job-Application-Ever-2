@@ -47,14 +47,6 @@ describe('the film clock beside the config', () => {
     expect(powerUpBeats([{ id: POWER_UP.line, seconds: 14.2 }])).toBeNull()
   })
 
-  it('plays round one from the boss formed to the blow that fells the arrow over whole beats, taken out of its first stretch, on the frames of the boss helper\'s cue table', () => {
-    expect({ from: ROUND_ONE.from, until: ROUND_ONE.until, hit: ROUND_ONE.hit }).toEqual({ from: CUE.FORMED, until: CUE.STRAFE, hit: CUE.HIT2 })
-    expect(Number.isInteger(ROUND_ONE.beats)).toBe(true)
-    const played = fightFilm(ROUND_ONE.hit) - fightFilm(ROUND_ONE.from)
-    expect(played).toBe(ROUND_ONE.on ? Math.round(ROUND_ONE.beats * POWER_UP.beatFrames) : ROUND_ONE.hit - ROUND_ONE.from)
-    expect(fightFilm(ROUND_ONE.hit) - fightFilm(ROUND_ONE.until)).toBe(ROUND_ONE.hit - ROUND_ONE.until)
-  })
-
   it('with round one on, the cut list carries its blows from the boss helper\'s cue table, name and frame, and with it off none', () => {
     const inList = (list.events as { name: string; frame: number }[]).filter((e) => e.name.startsWith('round1-')).map((e) => `${e.frame} ${e.name}`)
     const first = (list.units as { id: string; first: number }[]).find((u) => u.id === FIGHT_UNIT)!.first

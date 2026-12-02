@@ -36,23 +36,20 @@ export const POWER_UP = { on: POWER.on, from: POWER.from, until: POWER.until, be
 export const POWER_UP_FRAMES = POWER.on ? Math.round(POWER.beats * BEAT) : POWER.until - POWER.from
 export const FIGHT_ON = order.fightLong.on
 export const FIGHT_WAY = order.fightLong.way as 'hold' | 'even'
-export const FIGHT_LONG = FIGHT_ON || REST.on || POWER.on || ROUND.on
+export const FIGHT_LONG = FIGHT_ON || REST.on || POWER.on
 export const FIGHT_UNIT = order.fightLong.unit
 // The frames the file gives the fight of round two.
 export const FIGHT_ROOM = OLD.until - OLD.from
-// Round one: from the boss formed (`from`) to the blow that fells the arrow (`hit`) the film plays `beats` whole beats, so that both fall on the track.
-// The frames that are too many come out of the stretch `from` to `until`, played evenly; the rest of the round runs as the file has it.
-export const ROUND_ONE = { on: ROUND.on, from: ROUND.from, until: ROUND.until, hit: ROUND.hit, beats: ROUND.beats, blows: ROUND.blows.map((b) => ({ name: String(b[0]), cue: String(b[1]), after: Number(b[2]) })) } as const
-const ROUND_EXTRA = ROUND.on ? Math.round(ROUND.beats * BEAT) - (ROUND.hit - ROUND.from) : 0
+// Round one: its blows by the names of the boss helper's cue table and the frames after each on which the blow is seen and heard, for the cut list. It changes no length.
+export const ROUND_ONE = { on: ROUND.on, blows: ROUND.blows.map((b) => ({ name: String(b[0]), cue: String(b[1]), after: Number(b[2]) })) } as const
 // The frames the unit is played before the fight that the file does not have, and the frames the fight adds.
 const POWER_EXTRA = POWER_UP_FRAMES - (POWER.until - POWER.from)
-const BEFORE = (REST.on ? REST.frames : 0) + ROUND_EXTRA + POWER_EXTRA
+const BEFORE = (REST.on ? REST.frames : 0) + POWER_EXTRA
 const ADDED = FIGHT_ON ? fightPlayedFrames() - (OLD.until - OLD.from) : 0
 export const FIGHT_EXTRA = BEFORE + ADDED
 // Knots, a frame of the file and the frame it is played on (counted as the file counts). A frame of the file that is held has two knots.
 const KNOTS: (readonly [number, number])[] = []
 if (REST.on) KNOTS.push([REST.at, REST.at], [REST.at, REST.at + REST.frames])
-if (ROUND.on) KNOTS.push([ROUND.from, ROUND.from + BEFORE - POWER_EXTRA - ROUND_EXTRA], [ROUND.until, ROUND.until + BEFORE - POWER_EXTRA])
 if (POWER.on) KNOTS.push([POWER.from, POWER.from + BEFORE - POWER_EXTRA], [POWER.until, POWER.until + BEFORE])
 if (FIGHT_ON) {
   const bars = [...PAIRS.map(([old, at, plus]) => [old, SCORE.base + (at === 'breath' ? scoreBreathAt() : scoreBeatAt(at)) + plus] as const), [OLD.until, SCORE.base + fightPlayedFrames()] as const]
@@ -67,8 +64,7 @@ if (FIGHT_ON) {
     if (FIGHT_WAY === 'hold' && score > file) KNOTS.push([next[0] - 1, at + BEFORE + file - 1], [next[0] - 1, next[1] + BEFORE - 1])
   }
 }
-if (REST.on && !(REST.at < (ROUND.on ? ROUND.from : POWER.on ? POWER.from : OLD.from))) throw new Error('the rest after the tick does not lie before the power-up and the fight')
-if (ROUND.on && !(ROUND.from < ROUND.until && ROUND.until <= ROUND.hit && ROUND.hit <= (POWER.on ? POWER.from : OLD.from) && ROUND.until - ROUND.from + ROUND_EXTRA > 0)) throw new Error('round one does not lie before the power-up, or loses more frames than its first stretch has')
+if (REST.on && !(REST.at < (POWER.on ? POWER.from : OLD.from))) throw new Error('the rest after the tick does not lie before the power-up and the fight')
 if (POWER.on && !(POWER.from < POWER.until && POWER.until <= OLD.from && POWER_UP_FRAMES > 0)) throw new Error('the power-up does not lie before the fight')
 // The frame the film plays (counted as the file counts) for a frame of the file; for a held frame, the last frame it is played on.
 export const fightFilm = (film: number): number => {

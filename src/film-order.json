@@ -128,10 +128,6 @@
   "roundOne": {
     "on": false,
     "unit": "boss",
-    "from": 7819,
-    "until": 7954,
-    "hit": 8250,
-    "beats": 14,
     "blows": [
       [
         "strafe",
