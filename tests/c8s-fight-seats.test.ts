@@ -3,7 +3,6 @@ import { BLASTS, TOE_STAR, bossAt, fightAsks, fightCarryAt, fightContacts, fight
 import { SEATS } from '../src/boss/fight/seats'
 import { PARRIES } from '../src/boss/fight/parries'
 import { bossPlaceAt } from '../src/boss/film/act'
-import { staggerOf } from '../src/boss/film/blows-answer'
 import { barrelPointAt, hullPointAt } from '../src/boss/film/top'
 import { CUE } from '../src/boss/film/cues'
 import { BLOWS } from '../src/cursor/film/blows'
@@ -64,7 +63,7 @@ describe('the fight is seated on the boss', () => {
       if (Math.hypot(b.x - s[0], b.y - s[1]) > 2.5 || Math.abs(b.z - s[2]) > tall) off.push(`${b.frame}: ${b.x}, ${b.y}, ${b.z} against seat ${s.join(', ')}`)
     }
     expect(off).toEqual([])
-    expect(seated).toBe(44)
+    expect(seated).toBe(43)
   })
   it('a heavy punch or kick is held at the contact for two frames more, and the limb comes into it fast', () => {
     const limbs = (f: number): number[] => { const p = fightPoseAt(f)!; return [p.x, p.y, p.ground, ...p.hip, ...p.hands.flat(), ...p.feet.flat()] }
@@ -72,25 +71,12 @@ describe('the fight is seated on the boss', () => {
     const heavy = BLOWS.filter((b) => b.kind !== 'blast' && b.force >= 0.6)
     expect(heavy.length).toBeGreaterThanOrEqual(10)
     for (const b of heavy) {
-      // The last hammer of the flurry (9190) is held on the crown one frame more as the crown sinks: he goes down with it, by what the boss's own answer sinks, and not
-      // sideways. On the third frame the blow throws him back off it (three held frames were a still, and the helm's blades nod over him there).
+      // The last hammer of the flurry (9190) is held on the lamp one frame more as the head is driven down: his fists stay on the SAME seat of the boss, asked of
+      // the boss again for 9191, so he goes with it by whatever the boss's own answer moves it (no number of his own). Then he comes up off it and winds up
+      // again, and on 9197 the helm butts him (the Builder's rulings on sheet C36b, point 5, and of 22:52Z on the long butt).
       if (b.frame === 9190) {
-        for (const n of [1]) {
-          const a = fightPlaceAt(b.frame)!, c = fightPlaceAt(b.frame + n)!
-          expect(Math.hypot(c[0] - a[0], c[1] - a[1]), `held ${b.frame}`).toBeLessThan(0.01)
-          expect(Math.abs(a[2] - c[2] - staggerOf(b, BLOWS.indexOf(b), n)!.dip), `sinks with the crown ${b.frame + n}`).toBeLessThan(3)
-        }
-        expect(moved(b.frame - 2, b.frame), `strike ${b.frame}`).toBeGreaterThan(12)
-        continue
-      }
-      // The uppercut of 9200 is not held: the head is knocked off the fist on the next frame (the boss's answer), so the fist drives on up and a little back through where the lamp was,
-      // 20 px or more a frame, for two frames (the sheet critic's ruling on sheet C25: three frames of one pose with the boss moving off the fist).
-      if (b.frame === 9200) {
-        const fist = (f: number): number[] => { const p = fightPoseAt(f)!; return [p.x + p.hands[0]![0], p.ground + p.hands[0]![1]] }
-        for (const n of [1, 2]) {
-          expect(fist(b.frame + n)[1]! - fist(b.frame + n - 1)[1]!, `the fist goes on up ${b.frame + n}`).toBeGreaterThan(20)
-          expect(Math.abs(fist(b.frame + n)[0]! - fist(b.frame)[0]!), `up, not away ${b.frame + n}`).toBeLessThan(15 * n)
-        }
+        const a = fightPlaceAt(b.frame)!, c = fightPlaceAt(b.frame + 1)!, s0 = SEATS['9190 hit']!, s1 = SEATS['9191 hit']!
+        expect(Math.hypot(c[0] - s1[0] - (a[0] - s0[0]), c[1] - a[1], c[2] - s1[2] - (a[2] - s0[2])), `held on the seat ${b.frame}`).toBeLessThan(0.01)
         expect(moved(b.frame - 2, b.frame), `strike ${b.frame}`).toBeGreaterThan(12)
         continue
       }

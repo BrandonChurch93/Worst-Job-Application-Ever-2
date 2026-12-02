@@ -19,7 +19,7 @@ describe('the balls and flashes of the fight as they are drawn', () => {
   })
   // Two blows of the flurry are told wide for ONE frame (the Builder's rule of December 1 after the sheet critic's rulings on sheets C24a, C24d and C28):
   // the hard right straight of 9173 and the kick of 9180. Nothing else is wide, the hammers of 9177 and 9190 too.
-  const WIDE = [9173, 9180]
+  const WIDE = [9180, 9190]
   const small = (b: (typeof BLOWS)[number]): boolean => b.kind !== 'blast' && !WIDE.includes(b.frame)
   type Card = THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>
   const flashes = (fx: ReturnType<typeof makeFightFx>, f: number): Card[] => {
@@ -48,7 +48,7 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     expect(fx.shown()).toBe(0)
     fx.dispose()
   })
-  it('the hard straight of 9173 and the kick of 9180 flash wide for one frame only, round the limb that lands and behind it', () => {
+  it('the kick of 9180 and the double fist of 9190 flash wide for one frame only, round the limb that lands and behind it', () => {
     const fx = makeFightFx()
     expect(BLOWS.filter((b) => fightFxAt(b.frame).hits.some((h) => h.big)).map((b) => b.frame)).toEqual(WIDE)
     for (const frame of WIDE) {
@@ -58,11 +58,12 @@ describe('the balls and flashes of the fight as they are drawn', () => {
       const wide = first[0]!.material.uniforms.uSize!.value as number
       expect(wide, `width ${frame}`).toBeGreaterThanOrEqual(90)
       expect(wide, `width ${frame}`).toBeLessThanOrEqual(130)
-      // Its middle is the glove's knuckles (the row) or 8 px behind the shoe's sole, and it is told just behind that: the limb is black before it.
-      expect(off(first[0]!, b), `place ${frame}`).toBeCloseTo(b.kind === 'kick' ? 8 : 0, 5)
+      // Its middle is 9 px past the shoe's sole or (under a blow that comes down) the knuckles, on the thing struck, and it is told just
+      // behind that: the limb is black before it.
+      expect(off(first[0]!, b), `place ${frame}`).toBeCloseTo(b.kind === 'kick' || (b.down ?? 0) > 0.5 ? 9 : 0, 5)
       const back = first[0]!.material.uniforms.uBack!.value as number
-      expect(back).toBeGreaterThan(0)
-      expect(back).toBeLessThanOrEqual(6)
+      // Told 40 px farther from the lens than it stands: behind the glove, the arm, the leg and the card.
+      expect(back).toBe(40)
       expect((first[0]!.material.uniforms.uOff!.value as THREE.Vector3).length()).toBe(0)
       expect(flashes(fx, frame + 1).length, `after ${frame}`).toBe(0)
     }
