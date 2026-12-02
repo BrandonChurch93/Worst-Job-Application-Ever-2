@@ -710,15 +710,16 @@ function heavyKit(): HeavyKit {
   return heavyMade
 }
 
-// The fire of the hit's splash, drawn as fire and not as light, so that it keeps its colour over the pale keys. Two pictures, made once, in linear colour: a tongue (fat near its root, ragged on both edges, wandering, running out to a point; pale yellow inside, orange, a dark red edge, redder toward its end) and a drop (round in front, a short tail behind it). Along the picture's x: the root or the tail at 0.
+// The fire of the hit's splash, of one stuff with the blast: no drawn outline. It is painted (not added as light), so that it keeps its colour over the pale keys, and it is soft: a white and yellow heart, orange round it that thins to nothing, torn and unequal.
+// Two pictures, made once, in linear colour: a flame (fat near its root, wandering, torn more and more toward its point) and an ember (a round hot point with a short tail behind it). Along the picture's x: the root or the tail at 0.
+export type FireKind = 'flame' | 'ember'
 const fireMade: Partial<Record<FireKind, THREE.DataTexture>> = {}
-export type FireKind = 'edge' | 'flesh' | 'core' | 'drop'
 export function firePicture(kind: FireKind): THREE.DataTexture {
   const had = fireMade[kind]
   if (had) return had
   const F = FIREBALL
-  const wide = 160
-  const tall = 64
+  const wide = 192
+  const tall = 72
   const data = new Uint8Array(wide * tall * 4)
   // Noise along the picture, `n` cells to its length
   const rough = (u: number, n: number, salt: number): number => {
@@ -728,36 +729,47 @@ export function firePicture(kind: FireKind): THREE.DataTexture {
     const e = f * f * (3 - 2 * f)
     return hash01(i, 23, salt) * (1 - e) + hash01(i + 1, 23, salt) * e
   }
+  // Noise over the picture, `nx` by `ny` cells
+  const cloud = (u: number, v: number, nx: number, ny: number, salt: number): number => {
+    const x = u * nx
+    const y = (v * 0.5 + 0.5) * ny
+    const ix = Math.floor(x)
+    const iy = Math.floor(y)
+    const fx = smooth(x - ix)
+    const fy = smooth(y - iy)
+    const at = (a: number, b: number): number => hash01(a, b, salt)
+    return (at(ix, iy) * (1 - fx) + at(ix + 1, iy) * fx) * (1 - fy) + (at(ix, iy + 1) * (1 - fx) + at(ix + 1, iy + 1) * fx) * fy
+  }
   for (let y = 0; y < tall; y++) for (let x = 0; x < wide; x++) {
     const u = (x + 0.5) / wide
     const v = ((y + 0.5) / tall) * 2 - 1
-    let half: number
-    let mid = 0
-    if (kind !== 'drop') {
-      mid = 0.16 * Math.sin(u * 6.5 + 0.8) * u
-      half = 0.8 * (1 - u) ** 0.75 * smooth(u / 0.05 + 0.5) * (0.62 + 0.38 * (0.55 * rough(u, 7, v > mid ? 801 : 802) + 0.45 * rough(u, 19, v > mid ? 803 : 804)))
-    } else half = u > 0.6 ? 0.92 * Math.sqrt(Math.max(0, 1 - ((u - 0.6) / 0.38) ** 2)) : 0.92 * (u / 0.6) ** 1.7
-    const e = half > 0.01 ? Math.abs(v - mid) / half : 9
-    let c: number[]
-    let alpha: number
-    if (kind === 'edge') {
-      // The dark red rim: the whole shape in one colour, so pieces that overlap share one outline
-      c = [F.red[0] * 0.62, F.red[1] * 0.5, F.red[2] * 0.5]
-      alpha = 1 - smooth((e - 0.88) / 0.12)
-    } else if (kind === 'flesh') {
-      // The orange body inside the rim, redder toward the tip; one colour across, so overlapping pieces melt into one mass
-      c = blend(F.orange, F.red, 0.5 * u * u)
-      alpha = 1 - smooth((e - 0.66) / 0.1)
-    } else if (kind === 'core') {
-      // The hot middle: white at the root, yellow outward, gone before the tip
-      c = blend(F.white, F.yellow, smooth((e - 0.02) / 0.2 + u * 3.2))
-      alpha = (1 - smooth((e - 0.2) / 0.18)) * (1 - smooth((u - 0.35) / 0.3))
+    let dense: number
+    let heat: number
+    if (kind === 'flame') {
+      // A flame: widest in its first third, tapering to a point, bent once; its outer half is torn across into two or three pieces; it is brightest at its root and falls off to its tip
+      const mid = 0.3 * Math.sin(u * 3.1 + 0.4) * u
+      const swell = u < 0.3 ? Math.sin((u / 0.3) * Math.PI * 0.5) ** 0.8 : (1 - (u - 0.3) / 0.7) ** 1.25
+      const half = 0.8 * swell * (0.78 + 0.22 * (0.6 * rough(u, 5, v > mid ? 801 : 802) + 0.4 * rough(u, 13, v > mid ? 803 : 804)))
+      const e = half > 0.01 ? Math.abs(v - mid) / half : 9
+      // (the cuts across it lean and are ragged; none in its first half)
+      const lean = u + 0.05 * v + 0.035 * (cloud(u, v, 9, 4, 811) - 0.5)
+      const cut = Math.max(1 - Math.abs(lean - 0.6) / 0.035, 1 - Math.abs(lean - 0.78) / 0.04, 1 - Math.abs(lean - 0.9) / 0.03)
+      const whole = 1 - smooth(cut / 0.7)
+      const holes = smooth((0.55 * cloud(u, v, 6, 3, 813) + 0.45 * cloud(u, v, 14, 6, 812) - (0.62 * u - 0.12)) / 0.25)
+      // (its edge is a long soft fall, as the blast's own glow has: no leaf with a rim)
+      dense = (1 - smooth(e)) ** 1.4 * whole * (0.2 + 0.8 * holes)
+      heat = dense * (1 - u) ** 1.5 * (1 - smooth((e - 0.15) / 0.75)) * 1.25
     } else {
-      c = blend(F.white, F.yellow, smooth((e - 0.05) / 0.3 + (1 - u) * 1.5))
-      c = blend(c, F.orange, smooth((e - 0.3) / 0.35))
-      c = blend(c, F.red, smooth((e - 0.72) / 0.28))
-      alpha = 1 - smooth((e - 0.86) / 0.14)
+      const head = Math.hypot((u - 0.72) / 0.26, v / 0.86)
+      const tail = u < 0.72 ? Math.abs(v) / (0.08 + 0.7 * (u / 0.72) ** 1.6) : 9
+      dense = Math.max(1 - smooth(head), (1 - smooth(tail)) * smooth(u / 0.3) * 0.8)
+      heat = (1 - smooth(head / 0.7)) * 0.9
     }
+    let c = blend(F.orange, F.yellow, smooth((heat - 0.2) / 0.35))
+    c = blend(c, F.white, smooth((heat - 0.72) / 0.25))
+    // (the thinnest of it is a deeper orange, never a dark line)
+    c = blend(blend(F.orange, F.red, 0.3), c, smooth(dense / 0.3))
+    const alpha = Math.min(1, dense * (kind === 'flame' ? 1.6 : 2.8))
     data.set([Math.round(255 * c[0]), Math.round(255 * c[1]), Math.round(255 * c[2]), Math.round(255 * alpha)], (y * wide + x) * 4)
   }
   const tex = new THREE.DataTexture(data, wide, tall, THREE.RGBAFormat, THREE.UnsignedByteType)
@@ -779,7 +791,9 @@ export function capHeat(): THREE.DataTexture {
     const u = Math.abs(((x + 0.5) / size) * 2 - 1)
     const v = Math.abs(((y + 0.5) / size) * 2 - 1)
     const box = (u ** 5 + v ** 5) ** 0.2
-    const g = Math.round(255 * (1 - smooth((box - 0.78) / 0.22)) * (0.45 + 0.55 * (1 - smooth(Math.hypot(u, v) / 1.1))))
+    // (uneven: brightest in the middle, dark toward the edge, a little off centre so that it is no tile)
+    const off = Math.hypot(((x + 0.5) / size) * 2 - 1 + 0.3, (((y + 0.5) / size) * 2 - 1 - 0.22) * 1.15)
+    const g = Math.round(255 * (1 - smooth((box - 0.86) / 0.12)) * (0.1 + 0.9 * (1 - smooth(off / 1.05)) ** 1.4))
     data.set([g, g, g, 255], (y * size + x) * 4)
   }
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType)

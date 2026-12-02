@@ -20,36 +20,52 @@ export const SOLO = {
   // The fire is written out, shot by shot (the owner's words of December 2: the guns fired too slowly and were no threat). `fire` and `lands` are frames of step 1's own count (frame of the film less 1140): the frame a gun fires and the frame its blast bursts, `from` the gun (0 left, 1 right), `on` the key it bursts on, or a place on the deck in px `lock` is the frames before the shot at which the gun's red light leaves the arrow for that place; without it, `sight.lock`.
   // Only `hit` strikes the arrow. No blast bursts on a key that is still to be pressed, nor within one key of Backspace, M or Enter; never more than three are in the air.
   shots: [
-    { fire: 293, lands: 310, from: 1, on: 'u' }, { fire: 335, lands: 372, from: 0, on: 'v' }, { fire: 394, lands: 425, from: 1, on: 'g' }, { fire: 420, lands: 470, from: 0, on: 'b' },
-    { fire: 475, lands: 506, from: 1, on: [1087, 750] }, { fire: 488, lands: 532, from: 0, on: [992, 852], hit: true },
-    // He lies on I (film frames 1698 to 1718): one bursts on the 9 over him, one on Y beside him
-    { fire: 542, lands: 563, from: 1, on: [1189, 750] }, { fire: 525, lands: 572, from: 0, on: 'y' },
-    // The dash: each bursts on a key he has just left or beside the one he is coming to, never on one he has still to press
-    { fire: 587, lands: 601, from: 0, on: 'z' }, { fire: 583, lands: 620, from: 1, on: 'r' }, { fire: 619, lands: 636, from: 0, on: 's' }, { fire: 610, lands: 644, from: 1, on: [1000, 1032] },
-    { fire: 648, lands: 668, from: 0, on: 'w' }, { fire: 636, lands: 670, from: 1, on: '7' }, { fire: 678, lands: 698, from: 0, on: 'x' }, { fire: 664, lands: 708, from: 1, on: 'c' },
-    { fire: 699, lands: 726, from: 1, on: [1066, 892] }
-  ] as { fire: number; lands: number; from: 0 | 1; on: string | [number, number]; lock?: number; hit?: boolean }[],
+    // Every blast flies at the film's 900 px a second: 15 px a frame from the end of its lead to its key (Builder, December 2, 4:58 AM MT). None passes within 60 px of him in flight but the hit and the two drawn dodges (`dodge`: the frame of step 1 he leaves his place or his line).
+    // The opening: the left gun's ranging shot on its own side, then the blast along the row that he steps off c for; the landings quicken toward the hit
+    { fire: 293, lands: 311, from: 0, on: 'z' }, { fire: 334, lands: 372, from: 0, on: 'v', dodge: 356 }, { fire: 406, lands: 427, from: 0, on: 's' }, { fire: 442, lands: 470, from: 1, on: 'y' }, { fire: 481, lands: 506, from: 1, on: '9' },
+    { fire: 490, lands: 532, from: 0, on: [992, 852], hit: true },
+    // He lies across I and O (film frames 1698 to 1718): one bursts on the deck below him, one on U at his tip
+    { fire: 553, lands: 566, from: 1, on: [1366, 976] }, { fire: 517, lands: 575, from: 0, on: 'u' },
+    // The dash: each bursts on a key he has left or beside his way, never on one he has still to press. The blast that lands on the space bar on film frame 1840 comes at him along his line from the dot to c: he swerves round it.
+    { fire: 550, lands: 598, from: 0, on: 'h' }, { fire: 590, lands: 618, from: 0, on: '5' }, { fire: 618, lands: 633, from: 0, on: '3' }, { fire: 595, lands: 639, from: 1, on: 'f' }, { fire: 622, lands: 660, from: 1, on: '7' },
+    { fire: 664, lands: 696, from: 1, on: '8' }, { fire: 647, lands: 700, from: 0, on: [1150, 1020], dodge: 694 }, { fire: 708, lands: 713, from: 1, on: 'dot' }, { fire: 681, lands: 726, from: 0, on: 'b' }
+  ] as { fire: number; lands: number; from: 0 | 1; on: string | [number, number]; lock?: number; hit?: boolean; dodge?: number }[],
   // The guns lead the arrow. Each gun has a red light: a small lamp on its head and a red dot where it is aimed. The dot lies on the arrow (`side` px to the gun's own side of its middle, so the two dots are told apart) and follows it `lag` seconds behind.
   // `lock` seconds before a shot the dot slides over `slide` to the key the blast will burst on; then the line from the gun to the dot shows `blinks` times, `pulse` seconds each, the dot flaring by `flare` with it, and the gun fires; the dot stays `hold` and is back on the arrow in `back`.
   // The line is not drawn all the time: it lies over a letter for a few frames at most. `clear` is the px from the gun's middle at which it starts, so that it never lies on the word of the Enter key beside the right gun.
   // `wide` is the line's width in px, `halo` the width of the soft red round it and `faint` the halo's share of its strength; `dot` is the size of the dot and `glow` of the soft red round it; `strong` the strength of it all; `lamp` the size of the lamp on the gun and where it sits on the head.
-  sight: { lag: 0.012, lock: 0.3, slide: 0.083, blinks: 2, pulse: 0.1, flare: 0.5, hold: 0.05, back: 0.1, out: 0.034, in: 0.05, side: 5, apart: 8, rest: [-26, 56] as [number, number], beside: 30, lost: [532, 556] as [number, number], clear: 250, wide: 3, halo: 9, faint: 0.33, core: 13, dot: 34, glow: 84, strong: 1, lamp: { size: 8, x: 16, y: -15 } },
+  sight: { lag: 0.012, lock: 0.3, slide: 0.083, blinks: 2, pulse: 0.1, flare: 0.5, hold: 0.05, back: 0.1, out: 0.034, in: 0.05, side: 5, apart: 8, rest: [-26, 56] as [number, number], beside: 30, lost: [532, 558] as [number, number], clear: 250, wide: 3, halo: 9, faint: 0.33, core: 13, dot: 34, glow: 84, strong: 1, lamp: { size: 8, x: 16, y: -15 } },
   // The one blast that strikes him. Its burst is at the contact: `aside` px from his middle on the side the blast came from, drawn UNDER him, so that he is whole in front of it. It is no round star: a splash `long` by `wide` px thrown on past him along the blast's line, its middle `ahead` px past the contact, hot for `flash` seconds and then gone.
   // It throws `sparks` sparks on past him inside a fan of `fan` radians, at `out` px a second for `seconds`. The blast is aimed so that its fat head ends at his struck side where he stands on T (the place 992, 852 in `shots`): it does not lie over him.
   // The deck's plate and the lens stay on the hit; the caps answer (see `ripple`). The caps beside the struck key hop `hop` px toward the lens as well.
   hit: { kick: 13, hop: 4, aside: 20, ahead: 70, long: 340, wide: 150, flash: 0.05, sparks: 18, fan: 1.5, out: [900, 1800] as [number, number], seconds: 0.2,
-    // The splash is `tongues` ragged tongues thrown on past him inside `spread` radians, each `reach` px long and `thick` px wide, no two alike, each with a drop beyond its end; `core` is the px of the hot middle at the contact, under him, `side` the px of the light on his struck side. `drops` are the two drops that land as small burns that stay: where, and the seconds after the hit.
-    tongues: 7, spread: 0.9, reach: [50, 150] as [number, number], thick: [14, 30] as [number, number], core: 46, side: 34,
-    // Its body: `count` broad cones of fire from `back` px behind the contact, fanned over `spread` radians, each `reach` px long and `half` px to a side at its fat end; the whole splash is turned `up` radians up the page and lies `over` px above the struck key's top (under him). The struck key's bed is charred `wide` px round its cap, `under` px below its top, this `dark`
-    body: { count: 3, spread: 0.7, back: 14, reach: [140, 190] as [number, number], half: [40, 54] as [number, number] }, up: 0.2, over: 5, char: { wide: 30, under: 5, dark: 0.85 },
+    // The fire is a splash AGAINST him, not a jet past him. `flames` are its flames, each rooted at the contact: `a` the radians off the blast's way (0 is on past him, 3.14 back toward the gun), `px` its length on the frame it is longest.
+    // The first `wings` of them are the two short wings that part round him, above and below, and the little that is thrown back toward the gun: they alone show on the frame of the hit; nothing is rooted on his far side. They are few and unlike: no two of one length, none opposite another.
+    // Each is `girth` of its length to a side at its widest; `up` turns the sparks a little up the page. `core` is the px of the hot middle at the contact, under him, `side` the px of the light on his struck side. `drops` are the two drops that land as small burns that stay: where, and the seconds after the hit.
+    flames: [{ a: 1.35, px: 150 }, { a: -1.15, px: 120 }, { a: 2.8, px: 66 }, { a: -2.25, px: 54 }, { a: 0.3, px: 96 }] as { a: number; px: number }[], wings: 4, girth: 0.3, core: 46, side: 34, up: 0.2,
+    // The fire's film frames, from the frame of the hit: a short hard burst at the contact; the longest on the next, on the struck key where he was; then it shrinks back to that key (half as long, a third, licks on the cap) and only embers are left.
+    // `reach` scales the flames' length, `strong` how thick the fire is, `tone` its colour (it reddens), `core` the hot middle at the contact, `ember` the size of the embers beyond the flames' ends and `drift` the px they have flown on.
+    // `glow` is the px across of the soft light the flames stand in, of one stuff with the blast's own glow: with it the fire is one soft mass, not a star of leaves.
+    // From its second frame the fire is rooted on the struck key, not at the contact: each flame at its own place on the cap, within `roots` px of its middle across and up (a burning cap, not a star about one point). The char lies `under` px below the cap's top at rest: deeper than the cap is driven on the hit, so it never lies over the cap.
+    // From its second frame the fire is rooted on the struck key's middle, not at the contact. It lies `over` px above the struck key's top (under him). The struck key's bed is charred `wide` px round its cap, `under` px below its top, this `dark`
+    life: [
+      { reach: 0.56, strong: 1, tone: [1, 1, 1], core: 1.3, ember: 0, drift: 0, glow: 150 },
+      { reach: 1, strong: 1, tone: [1, 0.94, 0.84], core: 0.8, ember: 1, drift: 12, glow: 230 },
+      { reach: 0.5, strong: 0.92, tone: [1, 0.84, 0.68], core: 0, ember: 0.9, drift: 40, glow: 160 },
+      { reach: 0.33, strong: 0.82, tone: [1, 0.74, 0.56], core: 0, ember: 0.8, drift: 70, glow: 110 },
+      { reach: 0.2, strong: 0.7, tone: [0.96, 0.62, 0.44], core: 0, ember: 0.65, drift: 100, glow: 70 },
+      { reach: 0, strong: 0.5, tone: [0.9, 0.5, 0.34], core: 0, ember: 0.5, drift: 130, glow: 0 }
+    ] as { reach: number; strong: number; tone: [number, number, number]; core: number; ember: number; drift: number; glow: number }[], over: 5, char: { wide: 30, under: 11, dark: 0.85 }, roots: [30, 22] as [number, number],
     // Its sparks: born on the frame of the hit or the next, each alive `life` film frames, `long` px (unequal: most are short), `near` of them thrown within `tight` radians of the blast's way, starting `past` px on (beyond him), the rest `aside` to `wide` radians off it, starting `from` px out
     spark: { life: [2, 5] as [number, number], long: [4, 30] as [number, number], near: 0.75, tight: 0.55, aside: 1.2, wide: 2.6, past: 84, from: 16 }, drops: [{ at: [1113, 843], after: 0.017 }, { at: [1213, 817], after: 0.034 }] as { at: [number, number]; after: number }[],
     // The caps answer as a ripple from the contact: those touching the struck key (within `near` px) jump `px[0]` px away from it on the frame of the hit, the next ring `px[1]` a frame later, 2 px by `far` px out; `swing` is each cap's share of its jump frame by frame, so every cap is at rest inside eight frames. A cap does not move inside a frame: its letter is drawn once. `key` is the key he stands on when he is struck, the ripple's middle.
+    // The struck key's strand of smoke begins `after` seconds after the hit (he lies by then) and rises `off` px from the cap's middle on the gun's side
+    smoke: { after: 0.45, off: 26 },
     key: 't', ripple: { near: 125, px: [9, 5.5] as [number, number], far: 300, swing: [1, -0.4, 0.2, -0.08] },
     // The struck key stays `sunk` of its travel down in its bed, tipped by `lean` radians
     sunk: 0.7, lean: [0.07, -0.05] as [number, number] },
   // The caps a blast knocks off their keys: the blast that bursts `on` this place (a place of `shots`) throws the cap of the key there `to` a place on the page, clear of every word, of the field and of every key that is still pressed; it is `air` seconds in the air, `high` px up at its highest, and lies turned by `turn` radians. The key it left shows its dark well and its stem.
-  pops: [{ on: [1189, 750], to: [1250, 640], air: 0.2, high: 34, turn: 0.5 }] as { on: [number, number]; to: [number, number]; air: number; high: number; turn: number }[],
+  pops: [{ on: [1189, 764], to: [1250, 640], air: 0.2, high: 34, turn: 0.5 }] as { on: [number, number]; to: [number, number]; air: number; high: number; turn: number }[],
   // One slab: where its corner lands on the deck, how long after Enter its shadow starts, how long it hangs, the seconds after it lands that each turret blows up, how far from its edge a cap is knocked loose, and the seconds it lies before the keys may be used again.
   slab: { x: 580, y: 806, first: 0.08, hang: 0.42, blow: [0.034, 0.1] as [number, number], loose: 64, lie: 0.5, high: 900, power: 2.2, askew: -0.035, gap: 11, crush: 0.008, dip: { deep: 38, rest: 5, tau: 0.07, hz: 6 },
     // What its landing throws out from under its four edges: bits of cap and deck and a ring of dust
@@ -57,9 +73,9 @@ export const SOLO = {
   // The lens stays straight above the page. `jolt` is the px the picture is thrown as the keyboard seats, as the slab lands and as each turret blows up, with the seconds a jolt lasts and its swings a second. While it is thrown the lens comes in by as much, and `spare` px more, so that nothing beyond the page's edge is seen.
   lens: { jolt: { seat: 3, slab: 9, blow: 6, seconds: 0.32, hz: 13, spare: 2 } },
   // The dash after the hit (Builder, December 2, 2:12 AM MT): from the frame he sets off to the frame after his third still frame on Enter, each film frame is drawn from ONE sample of the shutter, so that between keys he is one sharp whole body, as a real pointer moves. First frame in, first frame out.
-  sharp: [1728, 1875] as [number, number],
-  // From this frame of step 1's own count (film frame 1728, where the dash sets off) a landing leaves no curl of smoke: nothing drifts over the keys he goes to
-  dry: 588,
+  sharp: [1670, 1875] as [number, number],
+  // From this frame of step 1's own count (film frame 1734, where the dash sets off) a landing leaves no curl of smoke: nothing drifts over the keys he goes to
+  dry: 594,
   // The frame of the hit is drawn the same way: the hit falls between the samples of its frame, so he would be two half seen figures on it (one standing, one struck). He is one whole figure there, as he is on the frame's first sample. The five frames after it, in which he is thrown, are drawn so as a trial with the acting helper (the critic, December 2, 3:44 AM MT).
   sharpAt: [1672, 1673, 1674, 1675, 1676, 1677] as number[],
   // The keys that must stay whole under and round the slab, whatever it covers.
