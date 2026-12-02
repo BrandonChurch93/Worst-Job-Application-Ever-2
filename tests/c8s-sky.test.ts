@@ -601,7 +601,7 @@ describe('the film sky and far ground', () => {
     expect(src).toMatch(/footDab\.visible = age < dab\.sizes\.length/)
     expect(src).toMatch(/edge\.onBeforeRender = \(renderer, scene, camera\): void => \{\n    if \(peeking\) return\n/)
     expect(src).toMatch(/for \(int i = 1; i <= 40; i\+\+\) \{/)
-    expect(src.match(/renderer\.render\(scene, camera\)/g)).toHaveLength(1)
+    expect(src.match(/renderer\.render\(scene, camera\)/g)).toHaveLength(2)
     expect(src).toMatch(/\(beside \? BEYOND\.bolt\.near\.room : BEYOND\.deck\.wide\) : 1\) \* \(lone \? lone\.room : 1\)\)/)
     expect(src).toMatch(/strike\(called\.n, fx, fy, called\.z, called\.turn \+ \(lone \? lone\.lean : 0\), called\.high,/)
     expect(src).toMatch(/uPatchSoft!\.value = !flared && lone \? lone\.patch\[1\] : 0/)

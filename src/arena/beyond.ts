@@ -68,8 +68,8 @@ export const BEYOND = {
       { cue: 'GALLOP', after: 0, big: false, to: ['pillar.1', 'gun.0', [598, 438]] },
       { cue: 'BEAMS3', after: 20, big: false, to: [[1140, 300], [1368, 440], 'pillar.2', [598, 438]] },
       { cue: 'VOLLEY', after: 0, big: false, to: [[1368, 655], [1140, 300], [1368, 440], [1215, 825]] },
-      // The strike of FALL falls four frames after the cut to the boss's fall, far out on the ground left of a near column of smoke. taper: its width at the cloud and at its end, as shares of the bolt's width; forks: its branches' width, the same way. life: it dies while it burns: on each frame it is lit its brightness (glow) and its width (wide) as shares, and the frame from which its last branch is gone (lost); again: the same for the frames of its second flash; cloud: its light on the cloud begins at this share of the patch's strength and is whole at that one, so the lit patch has no hard rim; ball: the share of the landed flash it keeps. far: its own place and its own lights. ring, under: how far from the page's middle its foot stands and how deep under the page, in place of `rings` and `under`; lean: radians added to the trunk's turn once its place is found, so it leans the other way; room: the share of its flash the room's light takes. patch: the lit cloud's middle lies on the trunk this share of the way down, and the cloud is lit by a soft law, uneven round the middle and broken by the cloud's own texture, at this strength. dab: the small uneven dab of light where the foot goes down: px wide (of a picture `ref` high), strength, its two half axes as shares, px above the foot, and its size on each frame it is drawn. end: on the second flash the trunk fades out downward, gone at the first of these heights over the page and whole at the second, px. glow: on the second flash a soft glow in the smoke column: px wide, strength, where it stands from the foot (x, y, z, px), its half width across as a share. edge: the stroke's cold light on what stands before it, drawn from the picture's own depth on the stroke's first frames. on: its strength on each of them; rim: a band along each edge that stands against something farther, on the side toward the stroke: strength, breadth (px of a picture `ref` high), the least step in depth that counts as an edge (a share of the depth), how fast the band falls off inward (a power); lamp: the light stands this far above the foot, and the point faces are turned to this much higher still, px; reach: its light is gone this far from the lamp, px; fall: the power of that falloff; within: nothing farther than the first from the page's middle is lit, whole inside the second, px; facing: a face is lit from this cosine toward the lamp and wholly from that one; dim: the share of the rim that black keeps, whole on what has light of its own; near: things farther from the lens than this have a thinner band and less lift, px; tall, low: what stands lower than the first height takes these shares of the lift and of the rim, whole above the second height, px; swing: the lift is judged by a lamp swung this share toward the stroke's side of the picture, over this soft a step; lift: a light on whole faces turned to that side: strength, the cosines from which it begins and is whole, the power of its falloff with distance; spare: faces of this lightness and more take less of the lift and none from the second; skirt: the page's sharpening would draw a dark line beside each band, so the px beside one are lifted to cancel it: the share for the nearest ring of px, for the next, and how much more on pale ground; pale: px of this lightness and more take less of the edge light and none from the second, so his white is never washed out; warm: red px keep clear of it: from these two reds on, unless blue is this share of red and wholly from that one; colour: its colour.
-      { cue: 'FALL', after: 4, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]], taper: [2.6, 2.3], forks: 1.5, life: { glow: [1, 0.7, 0.5], wide: [1, 0.8, 0.62], lost: 2, again: { glow: [1, 0.5], wide: [1, 0.6] }, cloud: [0.15, 0.7], ball: 0 }, far: { ring: 2500, under: -270, lean: Math.PI, room: 0, patch: [0.2, 0.5], dab: { wide: 110, gain: 3, core: [0.42, 0.3], up: 6, sizes: [1, 0.5] }, end: [0, 130], glow: { wide: 220, gain: 0.22, at: [-30, 0, 220], thin: 0.15 }, edge: { on: [1, 0.5, 0.25], rim: [1.1, 16, 0.03, 0.5], lamp: [400, 100], reach: 3600, fall: 1, within: [1500, 1300], facing: [-0.5, 0.1], dim: 0.35, near: 900, tall: [40, 120], low: [0.2, 0.6], swing: [0.8, 0.03], lift: [0.45, 0.15, 0.6, 1], spare: [0.45, 0.8], skirt: [1, 0.5, 1.5], pale: [0.85, 0.93], warm: [0.06, 0.12, 0.5, 0.65], colour: [0.6, 0.78, 1] } } },
+      // The strike of FALL falls four frames after the cut to the boss's fall, far out on the ground left of a near column of smoke. taper: its width at the cloud and at its end, as shares of the bolt's width; forks: its branches' width, the same way. life: it dies while it burns: on each frame it is lit its brightness (glow) and its width (wide) as shares, and the frame from which its last branch is gone (lost); again: the same for the frames of its second flash; cloud: its light on the cloud begins at this share of the patch's strength and is whole at that one, so the lit patch has no hard rim; ball: the share of the landed flash it keeps. far: its own place and its own lights. ring, under: how far from the page's middle its foot stands and how deep under the page, in place of `rings` and `under`; lean: radians added to the trunk's turn once its place is found, so it leans the other way; room: the share of its flash the room's light takes. patch: the lit cloud's middle lies on the trunk this share of the way down, and the cloud is lit by a soft law, uneven round the middle and broken by the cloud's own texture, at this strength. dab: the small uneven dab of light where the foot goes down: px wide (of a picture `ref` high), strength, its two half axes as shares, px above the foot, and its size on each frame it is drawn. end: on the second flash the trunk fades out downward, gone at the first of these heights over the page and whole at the second, px. glow: on the second flash a soft glow in the smoke column: px wide, strength, where it stands from the foot (x, y, z, px), its half width across as a share. edge: the stroke's cold light on what stands before it, drawn from the picture's own depth on the stroke's first frames. on: its strength on each of them; rim: a band along each edge that stands against something farther, on the side toward the stroke: strength, breadth (px of a picture `ref` high), the least step in depth that counts as an edge (a share of the depth), how fast the band falls off inward (a power); lamp: the light stands this far above the foot, and the point faces are turned to this much higher still, px; reach: its light is gone this far from the lamp, px; fall: the power of that falloff; within: nothing farther than the first from the page's middle is lit, whole inside the second, px; facing: a face is lit from this cosine toward the lamp and wholly from that one; dim: the share of the rim that black keeps, whole on what has light of its own; near: things farther from the lens than this have a thinner band and less lift, px; tall, low: what stands lower than the first height takes these shares of the lift and of the rim, whole above the second height, px; swing: the lift is judged by a lamp swung this share toward the stroke's side of the picture, over this soft a step; lift: a light on whole faces turned to that side: strength, the cosines from which it begins and is whole, the power of its falloff with distance; spare: faces of this lightness and more take less of the lift and none from the second; skirt: the page's sharpening would draw a dark line beside each band, so the px beside one are lifted to cancel it: the share for the nearest ring of px, for the next, and how much more on pale ground; pale: px of this lightness and more take less of the edge light and none from the second, so his white is never washed out; warm: red px keep clear of it: from these two reds on, unless blue is this share of red and wholly from that one; colour: its colour; none: the machine's legs take none of it, since they are flung through the shutter and each of the shutter's samples would whiten its own edge of them: the names, up to their dot, of the things left out; same: how near in depth a px must be to one of them to be theirs (a share of the depth); layer: the layer they are drawn on for that reading and taken off again.
+      { cue: 'FALL', after: 4, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]], taper: [2.6, 2.3], forks: 1.5, life: { glow: [1, 0.7, 0.5], wide: [1, 0.8, 0.62], lost: 2, again: { glow: [1, 0.5], wide: [1, 0.6] }, cloud: [0.15, 0.7], ball: 0 }, far: { ring: 2500, under: -270, lean: Math.PI, room: 0, patch: [0.2, 0.5], dab: { wide: 110, gain: 3, core: [0.42, 0.3], up: 6, sizes: [1, 0.5] }, end: [0, 130], glow: { wide: 220, gain: 0.22, at: [-30, 0, 220], thin: 0.15 }, edge: { on: [1, 0.5, 0.25], rim: [1.1, 16, 0.03, 0.5], lamp: [400, 100], reach: 3600, fall: 1, within: [1500, 1300], facing: [-0.5, 0.1], dim: 0.35, near: 900, tall: [40, 120], low: [0.2, 0.6], swing: [0.8, 0.03], lift: [0.45, 0.15, 0.6, 1], spare: [0.45, 0.8], skirt: [1, 0.5, 1.5], pale: [0.85, 0.93], warm: [0.06, 0.12, 0.5, 0.65], colour: [0.6, 0.78, 1], none: ['thigh', 'shin', 'foot'], same: 0.004, layer: 30 } } },
       { cue: 'ARMS', after: 0, big: false, to: [[598, 438], 'pillar.1', 'gun.0', [745, 805]] },
       { cue: 'ARMS', after: 78, big: true, to: ['pillar.1', [598, 438], 'pillar.5', [590, 650]] },
       { cue: 'HIT1', after: 0, big: false, to: ['pillar.2', [1368, 440], [745, 805]] },
@@ -1046,19 +1046,29 @@ export function makeBeyond(seed: number): Beyond {
   edgeTarget.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type)
   edgeTarget.depthTexture.format = THREE.DepthStencilFormat
   edgeTarget.depthTexture.minFilter = edgeTarget.depthTexture.magFilter = THREE.NearestFilter
+  const edgeNone = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true, stencilBuffer: true })
+  edgeNone.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type)
+  edgeNone.depthTexture.format = THREE.DepthStencilFormat
+  edgeNone.depthTexture.minFilter = edgeNone.depthTexture.magFilter = THREE.NearestFilter
+  const noneMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })
   const edgeMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending,
-    uniforms: { tDepth: { value: edgeTarget.depthTexture }, tSeen: { value: edgeTarget.texture }, uPixel: { value: new THREE.Vector2(1, 1) }, uUnproj: { value: new THREE.Matrix4() }, uAt: { value: new THREE.Vector3() }, uAtUv: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() }, uLight: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3(0, 0, 1) },
+    uniforms: { tDepth: { value: edgeTarget.depthTexture }, tSeen: { value: edgeTarget.texture }, tNone: { value: edgeNone.depthTexture }, uNone: { value: 0 }, uPixel: { value: new THREE.Vector2(1, 1) }, uUnproj: { value: new THREE.Matrix4() }, uAt: { value: new THREE.Vector3() }, uAtUv: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() }, uLight: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3(0, 0, 1) },
       uEdge: { value: new THREE.Vector3() }, uWithin: { value: new THREE.Vector2() }, uWideE: { value: 1 }, uBand: { value: 1 }, uShape: { value: new THREE.Vector2() }, uFace: { value: new THREE.Vector2() }, uLift: { value: new THREE.Vector4() }, uSpare: { value: new THREE.Vector2() }, uSkirt: { value: new THREE.Vector4() }, uSwing: { value: new THREE.Vector2() }, uTall: { value: new THREE.Vector4() }, uPale: { value: new THREE.Vector2() }, uWarm: { value: new THREE.Vector4() }, uColour: { value: new THREE.Vector3() } },
     vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
     fragmentShader: /* glsl */ `
       uniform sampler2D tDepth; uniform sampler2D tSeen; uniform vec2 uPixel; uniform mat4 uUnproj; uniform vec3 uAt; uniform vec2 uAtUv; uniform vec3 uMid; uniform vec3 uEye; uniform vec3 uLight; uniform vec3 uUp;
       uniform vec3 uEdge; uniform vec2 uWithin; uniform float uWideE; uniform float uBand; uniform vec2 uShape; uniform vec2 uFace; uniform vec4 uLift; uniform vec2 uSpare; uniform vec4 uSkirt; uniform vec2 uSwing; uniform vec4 uTall; uniform vec2 uPale; uniform vec4 uWarm; uniform vec3 uColour;
+      uniform sampler2D tNone; uniform float uNone;
       varying vec2 vUv;
       vec3 placeOf(vec2 uv) { float d = texture2D(tDepth, uv).x; vec4 w = uUnproj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return w.xyz / w.w; }
       float lightAt(vec2 uv) {
         float d0 = texture2D(tDepth, uv).x;
         if (d0 >= 1.0) return 0.0;
+        if (uNone > 0.0) {
+          float qn = 1.0 - texture2D(tNone, uv).x;
+          if (qn > 0.0 && abs(qn - (1.0 - d0)) <= uNone * (1.0 - d0)) return 0.0;
+        }
         vec2 dir = normalize((uAtUv - uv) / uPixel) * uPixel;
         vec3 at = placeOf(uv);
         float nearK = clamp(uShape.y / length(at - uEye), 0.2, 1.0);
@@ -1106,7 +1116,7 @@ export function makeBeyond(seed: number): Beyond {
   edge.frustumCulled = false
   edge.renderOrder = edge.userData.order = BEYOND.bolt.behind[1]
   edge.visible = false
-  const edgeAt = new THREE.Vector3(), edgeLamp = new THREE.Vector3(), edgeSeen = new THREE.Vector3(), edgeNow = { wide: 0 }
+  const edgeAt = new THREE.Vector3(), edgeLamp = new THREE.Vector3(), edgeSeen = new THREE.Vector3(), edgeNow = { wide: 0, none: [] as readonly string[], same: 0, layer: 0 }
   let peeking = false
   edge.onBeforeRender = (renderer, scene, camera): void => {
     if (peeking) return
@@ -1121,6 +1131,26 @@ export function makeBeyond(seed: number): Beyond {
     renderer.setRenderTarget(edgeTarget)
     renderer.clear(true, true, true)
     renderer.render(scene, camera)
+    u.uNone!.value = 0
+    if (edgeNow.none.length > 0 && scene instanceof THREE.Scene) {
+      const marked: THREE.Object3D[] = []
+      scene.traverse((o) => { if (edgeNow.none.includes(o.name.split('.')[0]!)) o.traverse((c) => { if (!c.layers.isEnabled(edgeNow.layer)) { c.layers.enable(edgeNow.layer); marked.push(c) } }) })
+      if (marked.length > 0) {
+        const layers = camera.layers.mask, over = scene.overrideMaterial, back = scene.background
+        if (edgeNone.width !== size.x || edgeNone.height !== size.y) edgeNone.setSize(size.x, size.y)
+        camera.layers.set(edgeNow.layer)
+        scene.overrideMaterial = noneMat
+        scene.background = null
+        renderer.setRenderTarget(edgeNone)
+        renderer.clear(true, true, true)
+        renderer.render(scene, camera)
+        camera.layers.mask = layers
+        scene.overrideMaterial = over
+        scene.background = back
+        for (const c of marked) c.layers.disable(edgeNow.layer)
+        u.uNone!.value = edgeNow.same
+      }
+    }
     renderer.setRenderTarget(was)
     renderer.shadowMap.autoUpdate = keep.auto
     renderer.shadowMap.needsUpdate = keep.need
@@ -1386,6 +1416,9 @@ export function makeBeyond(seed: number): Beyond {
         edgeAt.set(fx, fy, called.z + e.lamp[0])
         edgeLamp.set(fx, fy, called.z + e.lamp[0] + e.lamp[1])
         edgeNow.wide = e.rim[1]
+        edgeNow.none = e.none
+        edgeNow.same = e.same
+        edgeNow.layer = e.layer
         u.uEdge!.value.set(e.rim[0] * e.on[age]!, e.reach, e.rim[2])
         u.uBand!.value = e.rim[3]
         u.uWithin!.value.set(e.within[1], e.within[0])
@@ -1513,9 +1546,10 @@ export function makeBeyond(seed: number): Beyond {
     object,
     pose,
     dispose(): void {
-      for (const m of [skyMat, bedMat, plugMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat]) m.dispose()
-      for (const g of [sky.geometry, bed.geometry, plug.geometry, sillGeo, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry]) g.dispose()
+      for (const m of [skyMat, bedMat, plugMat, veilMat, veilOverMat, shadowMat, emberMat, ashMat, plateMat, boltMat, boltStuffs.mark, boltStuffs.deep, coneMat, flareMat, answerMat, litMat, splashMat, dabMat, glowMat, edgeMat, noneMat]) m.dispose()
+      for (const g of [sky.geometry, bed.geometry, plug.geometry, sillGeo, veil.geometry, shadowGeo, embers.geometry, ash.geometry, plates.geometry, boltLine.geo, coneLine.geo, flareGeo, lit.geometry, footDab.geometry, smokeGlow.geometry, edge.geometry]) g.dispose()
       tex.dispose()
+      for (const t of [edgeTarget, edgeNone]) { t.depthTexture?.dispose(); t.dispose() }
     }
   }
 }
