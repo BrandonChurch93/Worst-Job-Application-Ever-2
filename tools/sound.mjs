@@ -519,7 +519,8 @@ export function pack(P, c, M, quiet = false) {
   refuseStale(staleKept(P), 'the pack')
   fs.mkdirSync(P.pub, { recursive: true })
   for (const f of fs.readdirSync(P.pub)) fs.rmSync(path.join(P.pub, f), { recursive: true, force: true })
-  const records = keptRecords(P).filter((r) => fs.existsSync(path.join(P.kept, r.file)))
+  const leaves = M.cues?.leavesPack ?? []
+  const records = keptRecords(P).filter((r) => fs.existsSync(path.join(P.kept, r.file)) && !(r.kind === 'cue' && leaves.includes(r.cue)))
   const index = { version: 1, sampleRate: c.audio.sampleRate, pack: null, sfx: [], loops: [], lines: [], totalBytes: 0 }
   const chunks = []
   const linePeaks = []

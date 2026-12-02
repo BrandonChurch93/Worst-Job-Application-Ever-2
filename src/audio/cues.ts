@@ -187,6 +187,9 @@ export const soundsBroughtBack: string[] = []
 // the site keeps it until that music comes to the site's boss scene. hold-music is out of Thursday's film (note 012 update 13, point 2) and stays on the site until his word.
 // Taking a name out of this list puts its cue back into the film.
 export const filmLeavesOut: string[] = ['boss-loop', 'hold-music']
+// Cues whose kept sounds are not packed for the site: `npm run sound -- --pack` leaves them out, and their records, files and rows stay in the repo as history.
+// bolt-fire: nothing plays it since the turret's shot is turret-cannon, and it is the sound of a small laser (note 012 update 13, point 2; the Builder's ruling of 03:15Z, 2 December).
+export const leavesPack: string[] = ['bolt-fire']
 // Cues that sound more than about five times a second somewhere, in the film or on the site: each plays at its recorded pitch, its variants still in turn (note 012 update 13, point 4).
 // A cue with one sound has no offsets today; it stands here so the rule holds if a variant is added.
 export const steadyPitchCues: string[] = ['key-press', 'bolt-hit', 'sling', 'flasher', 'pin-bumper', 'coins', 'pin-coins', 'flipper', 'dart-fire', 'dart-hit']
