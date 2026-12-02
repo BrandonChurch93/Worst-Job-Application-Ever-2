@@ -111,6 +111,11 @@ function make(): Key[] {
     // The same thrown in the air: the legs trail.
     airR: S([6, 28], -0.6, [[-22, 28, 4], [76, 42, 12]], [1, 1], [[-40, 12], [-18, 4]], { pitch: [0.9, 0.5], strain: 1, stretch: 1.07, taut: 1 }),
     airL: S([5, 28], -0.45, [[74, 46, 12], [-18, 30, 4]], [1, 1], [[-38, 8], [-14, 2]], { pitch: [0.8, 0.4], strain: 1, stretch: 1.05, taut: 1 }),
+    // The same three thrown DOWN from a deep lunge at a thing that lies on the floor (the helm after the knee of 44.1): the fist at the height of his own knee.
+    // The three are cut so that all land from the SAME place of his feet (the shoes do not slide between them): the hooks swing wide, out of his plane.
+    lowR: S([8, 17], -0.66, [[-6, 20, 6], [61, 26.7, 2]], [1, 1], [[-42, 0], [16, 0]], { strain: 1, taut: 1 }),
+    lowHookL: S([10, 16], -0.78, [[67.5, 22.7, 26], [4, 18, 6]], [1, 1], [[-42, 0], [16, 0]], { strain: 1 }),
+    lowHookR: S([6, 18], -0.52, [[-12, 23, 4], [69, 24.7, 28]], [1, 1], [[-42, 0], [16, 0]], { strain: 1 }),
     // A hook: the arm bent, the fist at the level of the shoulder.
     hookL: S([6, 27], -0.3, [[58, 58, 14], [-12, 36, 4]], [1, 1], [[-34, 6], [-10, 0]], { pitch: [0.7, 0.3], strain: 1 }),
     hookR: S([8, 27], -0.5, [[-14, 34, 4], [60, 54, 14]], [1, 1], [[-36, 8], [-12, 2]], { pitch: [0.7, 0.3], strain: 1 }),
@@ -337,7 +342,8 @@ function make(): Key[] {
   put(F('42.4') + 6, 'crouch', START.x - 2, START.y, 0, 1, 'smooth')
   put(A.go - 2, 'crouch', START.x - 8, START.y, 0, 1, 'smooth', { hip: [-7, 12], lean: 0.34, hands: [[-30, 3, 6], [-6, 22, 8]] })
   // 43.1: gone from his mark. He crosses to the shield low and flat, faster all the way, and the straight right lands on the plate (43.3): south of its middle.
-  const shield = seat(A.shield, 149, 60, 116, 'shield')
+  // 14 px short of the plate's middle: at the middle the glove stood INSIDE the guarding foreleg's plate as the side lens sees it (strip 1c, 9039 to 9041).
+  const shield = seat(A.shield, 163, 60, 116, 'shield')
   const S1 = feetOn(shield, reach('airR', 1, 'punch'))
   const on = (k: number): [number, number] => [START.x + (S1[0] - START.x) * k, START.y + (S1[1] - START.y) * k]
   put(A.go + 3, 'fly', ...on(0.05), 30, 1, 'in')
@@ -346,8 +352,8 @@ function make(): Key[] {
   // The wind-up is SEEN (the sheet critic on strip 1b: both hands in, the lead hand at a guard, the right drawn back with its elbow bent and seen, the body
   // leaning back 15 degrees or more, and no two frames of it alike): it deepens from nine frames before the contact to three before, he still coming on.
   const WIND = { feet: [[-40, 10], [-20, 4]] as [V2, V2], pitch: [0.9, 0.5] as V2, taut: 0 }
-  put(A.shield - 6, 'windR', ...on(0.8), S1[2] + 3, 1, 'line', { ...WIND, lean: 0.2, hands: [[20, 43, 10], [-26, 48, 6]], bend: [[0.3, -1], [-0.6, -0.8]], strain: 0.6 })
-  put(A.shield - 3, 'windR', ...on(0.9), S1[2] + 2, 1, 'line', { ...WIND, feet: [[-42, 12], [-22, 5]], lean: 0.4, hands: [[14, 46, 10], [-38, 54, 6]], bend: [[0.3, -1], [-0.6, -0.8]], strain: 0.9 })
+  put(A.shield - 6, 'windR', ...on(0.8), S1[2] + 3, 1, 'line', { ...WIND, lean: 0.2, hands: [[14, 40, 10], [-22, 44, 6]], bend: [[0.3, -1], [-0.6, -0.8]], strain: 0.6 })
+  put(A.shield - 3, 'windR', ...on(0.9), S1[2] + 2, 1, 'line', { ...WIND, hip: [-10, 25], feet: [[-44, 14], [-18, 3]], lean: 0.5, hands: [[5, 44, 12], [-48, 40, 4]], bend: [[0.3, -1], [-0.2, -1]], strain: 0.9 })
   // The whole body drives in behind the fist, 40 px in the last three frames, and stops dead on the contact.
   force = 0.6
   // The flash of this blow stands 14 px behind the glove and no further: 40 px behind it is the boss's own barrel, which hid it (strip 1b).
@@ -369,13 +375,22 @@ function make(): Key[] {
   strike(A.knee, 'knee', K1[0], K1[1], K1[2], 1, 2); lands(A.knee, 'kick', 1, 'knee')
   // The follow-through: the knee goes on through the joint as it gives, his body over it.
   put(A.knee + 6, 'knee', K1[0] + 14, K1[1], K1[2] - 12, 1, 'out', { lean: -0.6, hands: [[-34, 30, 5], [20, 50, 9]] })
-  // OVER: the boss drops onto that knee and its helm comes down to him. Four fists into the south cheek of the helm on the sixteenths (44.2), each rocking it east.
-  const cheek = (f: number, r: V3, up = 150): [number, number, number] => feetOn(seat(f, 152, 38, up, 'cheek'), r)
-  { const [x, y, z] = cheek(A.four[0], reach('airL', 1, 'punch')); put(A.knee + 12, 'tuck', K1[0] - 22, K1[1] - 8, K1[2] + 26, 1, 'out'); put(A.four[0] - 6, 'windL', x - 12, y, z + 4, 1, 'smooth', { feet: [[-38, 8], [-14, 2]], pitch: [0.8, 0.4] }) }
+  // OVER: the boss drops onto its front corner and its helm comes down to the floor before him. Four fists on the sixteenths (44.2), where the boss helper
+  // measured the helm as it lies (04:19Z and 04:46Z; each blow rocks it 6 px east): the nose, the south cheek twice from a deep lunge, then he hops and
+  // brings a hammer down on the crown.
+  const HELM: readonly V3[] = [[782, 572, 40], [794, 608, 34], [796, 611, 37], [810, 589, 97], [816, 589, 80]]
+  { const [x, y, z] = feetOn(HELM[0]!, reach('lowR', 1, 'punch'))
+    put(A.knee + 12, 'tuck', (K1[0] + x) / 2 + 14, (K1[1] + y) / 2, 104, 1, 'out')
+    put(A.four[0] - 6, 'windR', x - 12, y, z, 1, 'in', { hip: [-6, 17], hands: [[26, 30, 10], [-28, 27, 6]], feet: [[-34, 0], [14, 0]] }) }
   force = 0.35
-  const four = flurry(A.four, (n, f, r) => { const [x, y, z] = cheek(f, r, 150 + (n % 2 ? 8 : 0)); return [x, y, z] }, 1, ['airL', 'hookR', 'hookL', 'airR'], false, null, false, [], true)!
-  // 44.3: and a spin kick on the same cheek. BACK: the boss slides 115 px east on its knee.
-  { const [x, y, z] = cheek(A.spin, reach('spinKick', 1, 'kick'), 158); // One whole turn, even, from the last fist to the shoe (the lead, 9:25 PM: a spin may be fast if it reads as one body turning): it was half a turn in one frame.
+  const four = flurry(A.four.slice(0, 3), (n, _f, r) => feetOn(HELM[n]!, r), 1, ['lowR', 'lowHookL', 'lowHookR'], false, null, false, [], true)!
+  // The fourth: he comes up off the lunge with the fist going up (a hop that is seen, three frames), and the hammer comes down on the crown.
+  { const [x, y, z] = feetOn(HELM[3]!, reach('hamDown', 1, 'punch', 'low')), c = A.four[3]!
+    put(c - 4, 'hamUp', four.x + (x - four.x) * 0.6, four.y + (y - four.y) * 0.6, z * 0.8, 1, 'out', { hands: [[-20, 42, 6], [16, 60, 2]] })
+    put(c - 2, 'hamUp', x, y, z + 12, 1, 'line')
+    put(c, 'hamDown', x, y, z, 1, 'in'); lands(c, 'punch', 1, 'low') }
+  // 44.3: and a spin kick on the side of the crown. BACK: the boss slides 115 px east where it lies.
+  { const [x, y, z] = feetOn(HELM[4]!, reach('spinKick', 1, 'kick')) // One whole turn, even, from the last fist to the shoe (the lead, 9:25 PM: a spin may be fast if it reads as one body turning): it was half a turn in one frame.
     put(A.spin - 3, 'kickWind', x - 16, y, z + 6, 1, 'line', {}, -0.575); put(A.spin - 2, 'kickWind', x - 11, y, z + 4, 1, 'line', {}, -0.683); void four
     force = 0.8
     strike(A.spin, 'spinKick', x, y, z, 1, 3, {}, -1); unwind(1); lands(A.spin, 'kick', 1)
