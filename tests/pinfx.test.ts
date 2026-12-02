@@ -7,6 +7,7 @@ import type { Shape } from '../src/stage/types'
 import { pages } from '../src/pages'
 import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import { prepare } from '../src/table/physics'
+import { shaderFor } from '../src/table/real/lights/pinfx'
 
 const ev = (second: number, kind: string, ball = 0, more: Partial<SceneEvent> = {}): SceneEvent => ({ frame: 0, second, kind, ball, ...more })
 
@@ -229,6 +230,54 @@ const fold = (text: string, h = 0x811c9dc5): number => {
   return h >>> 0
 }
 const hex = (h: number): string => h.toString(16).padStart(8, '0')
+
+describe('the cost of a picture of the fire', () => {
+  // A mesh is drawn with a copy of the fire's shader that holds only the branches of the kinds it holds: less to pay for on every pixel, and not one word of what is kept changed.
+  const whole = shaderFor(null).split('\n')
+  const kinds = Array.from({ length: 31 }, (_, k) => k)
+  const heads = (lines: string[]): number => lines.filter((l) => /^  (\} else )?if \(kind [<>] /.test(l) || l === '  } else {' || l === '  {').length
+
+  it('is the whole shader, word for word, for a mesh that holds every kind', () => {
+    expect(shaderFor(kinds)).toBe(shaderFor(null))
+    expect(heads(whole)).toBeGreaterThan(8)
+  })
+
+  it('keeps for one kind its one branch, and every other line of the shader as it was and in its order', () => {
+    const cuts = new Set<string>()
+    for (const k of kinds) {
+      const cut = shaderFor([k]).split('\n')
+      expect(heads(cut)).toBe(1)
+      expect(cut.length).toBeLessThan(whole.length)
+      cuts.add(cut.join('\n'))
+      // Every line of the cut shader stands in the whole one, in the same order; only the line that opens the one branch kept may be reworded, from "} else if (" to "if (" or to "{".
+      let at = 0
+      let reworded = 0
+      for (const line of cut) {
+        const found = whole.indexOf(line, at)
+        if (found >= 0) at = found + 1
+        else {
+          reworded++
+          const was = line === '  {' ? '  } else {' : line.replace('  if (', '  } else if (')
+          const from = whole.indexOf(was, at)
+          expect(from).toBeGreaterThanOrEqual(0)
+          at = from + 1
+        }
+      }
+      expect(reworded).toBeLessThanOrEqual(1)
+    }
+    // A true cut: there are as many cut shaders as the whole one has branches, so each branch is kept for some kind and dropped for the others.
+    expect(cuts.size).toBe(heads(whole))
+  })
+
+  it('keeps the branches of two kinds in the order the whole shader has them', () => {
+    const one = shaderFor([1]).split('\n').length
+    const five = shaderFor([5]).split('\n').length
+    const both = shaderFor([5, 1])
+    expect(both).toBe(shaderFor([1, 5]))
+    expect(both.split('\n').length).toBeGreaterThan(Math.max(one, five))
+    expect(heads(both.split('\n'))).toBe(2)
+  })
+})
 
 describe('the saved state of the effects', () => {
   beforeAll(async () => {
