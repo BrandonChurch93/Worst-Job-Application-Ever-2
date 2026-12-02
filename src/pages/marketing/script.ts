@@ -1,22 +1,24 @@
 import { config } from '../../config'
 import { HANDOFF, type Acting, type Reaction } from '../../cursor/body'
 import type { Pointer } from '../../stage/types'
+import { AFTER, DRAFT } from './opening'
 
 // The opening of the film on the careers page, every number of it. `total` is the time from the first frame to the press of Apply at the
 // bottom, when the button goes down. `line` is how long the narrator's line 1 runs: 22 words at 1.6 words a second. `after` is what the page
 // has left after the press, the stage's turn into step 1 inside it. `key` is the moment of the key still, at the top with the arrow by the main button. `ramp` is how long the scroll takes to slow down or to pick up again.
 // The page holds at the top until `scrollFrom` and on its way down slows at its five places: for `hold` seconds it goes at the share `slow`
 // of its speed between stops. The fifth place is the bottom: the page stands there for its `hold`, which ends with the press.
-export const OPENING = {
+const BUILT = {
   total: 18,
   key: 2.4,
   line: 13.75,
-  after: 1,
+  after: AFTER,
   ramp: 0.45,
-  places: ['salary', 'badge', 'lol', 'ghosting', 'button'] as const,
+  places: ['salary', 'badge', 'lol', 'ghosting', 'button'] as readonly string[],
   scrollFrom: 3,
   stops: [{ hold: 1.3, slow: 0.12 }, { hold: 1, slow: 0.12 }, { hold: 1, slow: 0.12 }, { hold: 1, slow: 0.12 }, { hold: 1.55, slow: 0 }]
 }
+export const OPENING = DRAFT ? { ...BUILT, total: DRAFT.total, scrollFrom: DRAFT.scrollFrom, stops: DRAFT.stops, places: DRAFT.stops.length ? ['compare', 'button'] : [] } : BUILT
 
 // The press as the page plays it: the arrow hops onto the button's rim at `hop`, clicks at `click`, and its own run-up and jump end on the cap `lead` later, which is the press.
 export const PRESS = { lead: 0.78, hop: 0.37, ready: 0.73, down: 0.15 }
@@ -54,6 +56,7 @@ export function planOf(scrolls: number[]): Plan {
   const o = OPENING
   const r = OPENING.ramp
   const n = scrolls.length
+  if (!n) return { speed: 0, legs: [], holds: [], end: 0 }
   const slow = (k: number): number => (k < 0 || k === n - 1 ? 0 : o.stops[k]!.slow)
   const hold = (k: number): number => (k === n - 1 ? 0 : o.stops[k]!.hold)
   let held = 0
@@ -100,7 +103,7 @@ function legAt(p: Plan, l: Leg, time: number): number {
 
 // How far down the website the film has scrolled, in px, at each moment.
 export function scrollAt(p: Plan, time: number): number {
-  if (time <= p.legs[0]!.t0) return 0
+  if (!p.legs.length || time <= p.legs[0]!.t0) return 0
   for (let k = 0; k < p.legs.length; k++) {
     const l = p.legs[k]!
     if (time < l.t1) return legAt(p, l, time)
@@ -124,14 +127,14 @@ function routeAt(route: { f: number; x: number; y: number }[], f: number): { x: 
 
 // Where the arrow is on the page at each moment: it strolls to the main button, goes down the page with the scroll from place to place, and presses the last button.
 export function pageAt(m: Marks, p: Plan, time: number): { x: number; y: number } {
-  const first = p.legs[0]!
-  if (time <= first.t0) return along([{ t: 0, ...m.start }, { t: 0.2, ...m.start }, { t: 1.3, x: m.stand.x - 16, y: m.stand.y, e: 'line' }, { t: 1.45, ...m.stand }], time)
+  const first = p.legs[0]
+  if (first ? time <= first.t0 : time < PRESS_AT - PRESS.hop) return along([{ t: 0, ...m.start }, { t: 0.2, ...m.start }, { t: 1.3, x: m.stand.x - 16, y: m.stand.y, e: 'line' }, { t: 1.45, ...m.stand }], time)
   for (let k = 0; k < p.legs.length; k++) {
     const l = p.legs[k]!
     if (time < l.t1) return routeAt(m.routes[k]!, (legAt(p, l, time) - l.from) / (l.to - l.from))
     if (time < p.holds[k]!.t1) return m.stops[k]!
   }
-  const last = m.stops[m.stops.length - 1]!
+  const last = m.stops[m.stops.length - 1] ?? m.stand
   return along([{ t: PRESS_AT - PRESS.hop, ...last }, { t: PRESS_AT - PRESS.hop + 0.04, ...m.perch }, { t: PRESS_AT - 0.02, ...m.perch }, { t: PRESS_AT, ...m.press }], time)
 }
 

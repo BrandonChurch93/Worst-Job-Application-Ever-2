@@ -16,14 +16,49 @@ const startIn = (units: readonly { id: string; seconds: number }[], id: string):
   }
   throw new Error(`No page called "${id}" in film.units`)
 }
-const outFirst = OUT.length ? Math.round(startIn(raw.film.units, OUT[0]!) * raw.film.fps) : 0
-const outFrames = Math.round(raw.film.units.filter((u) => OUT.includes(u.id)).reduce((s, u) => s + u.seconds, 0) * raw.film.fps)
 const ids = raw.film.units.map((u) => u.id)
 const seam: readonly (string | undefined)[] = OUT.length ? [ids[ids.indexOf(OUT[0]!) - 1], ids[ids.indexOf(OUT[OUT.length - 1]!) + 1]] : []
-export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), first: outFirst, frames: outFrames, seam }
-export const config: Config = OUT.length ? { ...raw, film: { ...raw.film, units: raw.film.units.filter((u) => !OUT.includes(u.id)), beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)) } } : raw
+// The opening on the careers page as the film plays it, also of src/film-order.json: 'scroll' is the config as it is. Another way gives the unit its own length
+// and its four beats their own times; src/pages/marketing/opening.ts holds what the page does with it.
+export type OpeningWay = 'scroll' | 'hold' | 'light'
+export const OPENING_WAY = order.opening as OpeningWay
+const way = OPENING_WAY === 'scroll' ? null : order.openings[OPENING_WAY]
+const FIRST = raw.film.units[0]!.id
+const firstBeats = raw.film.beats.filter((b) => b.unit === FIRST)
+const firstEnd = raw.film.units[0]!.seconds
+const lastFrom = firstBeats[firstBeats.length - 1]!.from
+const openingBeats = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => {
+  if (!way || b.unit !== FIRST) return b
+  const k = firstBeats.indexOf(b)
+  const press = way.seconds - (firstEnd - lastFrom)
+  const cuts = [0, firstBeats[0]!.to, way.second, press, way.seconds]
+  return { ...b, from: cuts[k]!, to: cuts[k + 1]!, event: k === 1 ? null : b.event }
+}
+// The seconds the arrow lies beaten on the result card of the pinball step before it presses Continue (change note 013 item 7), also of src/film-order.json.
+// film.units keeps its number: the film's pinball unit and its last beat are that much longer here, and 0 when the rest is off.
+export const PINBALL_REST = order.pinballRest.on ? order.pinballRest.seconds : 0
+const RESTS = 'pinball'
+const restBeats = raw.film.beats.filter((b) => b.unit === RESTS)
+const rested = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => (PINBALL_REST > 0 && b === restBeats[restBeats.length - 1] ? { ...b, to: b.to + PINBALL_REST } : b)
+const units = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : PINBALL_REST > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + PINBALL_REST } : u))
+export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), seam }
+export const config: Config = OUT.length || way || PINBALL_REST > 0 ? { ...raw, film: { ...raw.film, units, beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(openingBeats).map(rested) } } : raw
 export const allBeats = raw.film.beats
-export const sourceFrame = (frame: number): number => (frame >= FILM_CUT.first ? frame + FILM_CUT.frames : frame)
+// The frame of the film as the file has it that a frame of the film as it is played stands for: the same moment of the same unit.
+// `held`: a unit longer here than in the file stays on its own last frame there, so that no reader of the film's frame takes its tail for the next unit.
+export const sourceFrame = (frame: number, held = false): number => {
+  let t = 0
+  for (const u of config.film.units) {
+    const first = Math.round(t * raw.film.fps)
+    t += u.seconds
+    if (frame < Math.round(t * raw.film.fps) || u === config.film.units[config.film.units.length - 1]) {
+      const start = Math.round(startIn(raw.film.units, u.id) * raw.film.fps)
+      const own = Math.round(raw.film.units.find((x) => x.id === u.id)!.seconds * raw.film.fps)
+      return start + (held ? Math.min(frame - first, own - 1) : frame - first)
+    }
+  }
+  return frame
+}
 
 export interface Checks {
   // Every file under references/approved/, as the build's index lists them. Null where the folder does not exist: the host never gets it.

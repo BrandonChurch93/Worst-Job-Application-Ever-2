@@ -414,10 +414,10 @@ export class App {
     this.tier = tier
     this.setLevel(null)
     this.engine.setSize(this.format.width, this.format.height)
-    setFilmFrame(sourceFrame(frameIndex))
+    setFilmFrame(sourceFrame(frameIndex, true))
     this.gate(unit, true)
     const pose = (s: number) => {
-      setFilmFrame(sourceFrame(frameIndex) + s * open * config.film.fps)
+      setFilmFrame(sourceFrame(frameIndex, true) + s * open * config.film.fps)
       roomLightApply()
       const f = this.filmFrame(unit, time + s * open)
       this.put(f.frame, f.page, f.pose)
@@ -445,10 +445,10 @@ export class App {
     try {
       for (const frameIndex of frames) {
         const { unit, time } = this.filmMoment(frameIndex)
-        setFilmFrame(sourceFrame(frameIndex))
+        setFilmFrame(sourceFrame(frameIndex, true))
         this.gate(unit, true)
         const pose = (s: number) => {
-          setFilmFrame(sourceFrame(frameIndex) + s * open * config.film.fps)
+          setFilmFrame(sourceFrame(frameIndex, true) + s * open * config.film.fps)
           const f = this.filmFrame(unit, time + s * open)
           this.put(f.frame, f.page, f.pose)
           this.setCamera(f.pose)

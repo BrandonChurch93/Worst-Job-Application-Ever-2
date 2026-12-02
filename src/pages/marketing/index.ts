@@ -8,6 +8,7 @@ import { words } from '../../shell/words'
 import { careersCaptionLow, CAREERS_TOP } from '../../ui/said'
 import type { DrawList, GagInfo, Hint, PageContext, PageLogic, Pointer, Shape, StepIo } from '../../stage/types'
 import { careersLayout, PAGE, perkStates, T, TAPE, TICKER, WIDTH, Z } from './layout'
+import { COMPARE, DRAFT } from './opening'
 import { CUES, LANDING, OPENING, planOf, pointerAt, REJECTED_CUES, scrollAt, type Marks, type Plan } from './script'
 
 const dt = 1 / stepHz
@@ -78,7 +79,7 @@ const mod = (a: number, n: number): number => ((a % n) + n) % n
 
 // The film's opening on this page: where the arrow goes and how the page scrolls under it.
 export function careersOpening(): { marks: Marks; plan: Plan } {
-  const { layout, height } = careersLayout()
+  const { layout, height, sections } = careersLayout()
   const maxScroll = height - SCREEN_H
   const caps = BUTTONS.map((id) => boxOf(layout, `${id}-cap`))
   const hero = caps[HERO]!
@@ -98,6 +99,14 @@ export function careersOpening(): { marks: Marks; plan: Plan } {
     { x: last.x + last.w + 92, y: last.cy - 2, scroll: maxScroll }
   ]
   const straight = (a: { x: number; y: number }, b: { x: number; y: number }) => [{ f: 0, x: a.x, y: a.y }, { f: 1, x: b.x, y: b.y }]
+  if (DRAFT) {
+    const on = DRAFT.stops.length ? last : hero
+    const look = Math.min(maxScroll, sections.comparison! - COMPARE.above)
+    const places = DRAFT.stops.length ? [{ x: stand.x, y: stand.y + look, scroll: look }, { x: last.x + last.w + 92, y: last.cy - 2, scroll: maxScroll }] : []
+    const routes = places.map((p, k) => straight(k ? places[k - 1]! : stand, p))
+    const draft: Marks = { start, stand, stops: places, routes, perch: { x: on.x + on.w + 26, y: on.y - 18 }, press: { x: on.x + on.w * 0.76, y: on.cy - 4 } }
+    return { marks: draft, plan: planOf(places.map((p) => p.scroll)) }
+  }
   const above = salary.y - 34
   const marks: Marks = {
     start,
@@ -321,7 +330,7 @@ export function makePage(): PageLogic {
       const tip = { x: io.cursor.x, y: io.cursor.y }
       const walking = !io.cursor.inAir && !io.cursor.taken
       for (let i = 0; i < perkCount; i++) {
-        if (!s.over[i] && walking && inside(cards[i]!, tip)) {
+        if (!s.over[i] && walking && !(DRAFT && s.mode === 'film') && inside(cards[i]!, tip)) {
           s.over[i] = true
           io.emit('card-flip', cards[i]!.cx, cards[i]!.cy, false)
           if (!s.took) {

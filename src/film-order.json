@@ -1,3 +1,31 @@
 {
-  "cutStep2": false
+  "cutStep2": false,
+  "opening": "scroll",
+  "openings": {
+    "hold": {
+      "seconds": 14.8,
+      "scrollFrom": 0,
+      "stops": [],
+      "second": 9
+    },
+    "light": {
+      "seconds": 17.6,
+      "scrollFrom": 8,
+      "stops": [
+        {
+          "hold": 1.4,
+          "slow": 0
+        },
+        {
+          "hold": 5.1,
+          "slow": 0
+        }
+      ],
+      "second": 11.8
+    }
+  },
+  "pinballRest": {
+    "on": false,
+    "seconds": 3.6
+  }
 }
