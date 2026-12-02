@@ -410,7 +410,7 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
   }
 
   return {
-    x: wx, y: wy, shown: f > 0 || view.phase !== 'form' || filmFrameNow() !== null, body, hull,
+    x: wx, y: wy, shown: f > 0 || view.phase !== 'form', body, hull,
     button: { z: buttonZ, sx: sx * (1 - PRESS.squash * fist), sy: sy * (1 - PRESS.squash * fist), jx, jy, glow: bump(f, 0, FORM.launch + 0.02) },
     wings: [wingA, wingB],
     hatch: { x: HATCH.cx - HATCH.slide * hatchOpen, z: HATCH.top + 7 * bump(t, TURRET.hatch[0], TURRET.hatch[0] + 0.06) + (hatchOpen > 0 ? 3 * hatchOpen : 0), seam: 1.4 + 3 * bump(t, 0, 0.2) + 0.6 * Math.sin(now * 3) * 0.3, gone: off },
