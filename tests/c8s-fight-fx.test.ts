@@ -52,8 +52,9 @@ describe('the balls and flashes of the fight as they are drawn', () => {
       const first = flashes(fx, b.frame).filter((m) => off(m, b) < 30)
       expect(first.length, `flash ${b.frame}`).toBe(1)
       const wide = first[0]!.material.uniforms.uSize!.value as number
-      expect(wide, `width ${b.frame}`).toBeGreaterThanOrEqual(90)
-      expect(wide, `width ${b.frame}`).toBeLessThanOrEqual(135)
+      // 200 to 260 px of the page across (the sheet critic on sheet 1g-b: at 111 the star was 50 px at 960; asked 100 or more on the contact, half on the next).
+      expect(wide, `width ${b.frame}`).toBeGreaterThanOrEqual(200)
+      expect(wide, `width ${b.frame}`).toBeLessThanOrEqual(260)
       expect(first[0]!.material.uniforms.uBack!.value, `behind ${b.frame}`).toBe(told.back ?? 40)
       expect(told.back ?? 40, `behind ${b.frame}`).toBeGreaterThanOrEqual(12)
       expect(told.life, `life ${b.frame}`).toBeGreaterThanOrEqual(1)
@@ -65,6 +66,7 @@ describe('the balls and flashes of the fight as they are drawn', () => {
         expect(next.length, `held ${b.frame + k}`).toBe(1)
         const w = next[0]!.material.uniforms.uSize!.value as number
         expect(w, `held width ${b.frame + k}`).toBeLessThan(was)
+        if (k === 1) expect(w, `half on the second frame ${b.frame + k}`).toBeCloseTo(wide / 2, 5)
         expect(w, `held width ${b.frame + k}`).toBeGreaterThanOrEqual(40)
         was = w
       }

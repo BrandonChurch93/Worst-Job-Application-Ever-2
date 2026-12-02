@@ -22,9 +22,25 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     for (const f of [hit - 6, hit - 5, hit - 4]) expect(back(f + 1), `frame ${f + 1}`).toBeLessThan(back(f) - 2)
     // The drive: his whole body comes in 30 px or more over the last three frames.
     expect(Math.hypot(fightPlaceAt(hit)![0] - fightPlaceAt(hit - 3)![0], fightPlaceAt(hit)![1] - fightPlaceAt(hit - 3)![1])).toBeGreaterThanOrEqual(30)
-    // Contact: the arm is out, and it is the same pose and the same place on the next two frames.
+    // Contact: the arm is out, and the fist that landed keeps its place on him for the next two frames while no two of the three frames are one picture (the
+    // sheet critic on sheet 1g): he goes on with the boss's plate as it gives (5 px or more a frame, 15 in all at most), the body presses in behind the fist
+    // and then comes off it (the hip and the lean go one way and then the other), and the rear fist moves.
     expect(reach(hit)).toBeGreaterThanOrEqual(70)
-    for (const f of [hit + 1, hit + 2]) { expect(fightPoseAt(f)!.hands).toEqual(fightPoseAt(hit)!.hands); expect(fightPlaceAt(f)![0]).toBe(fightPlaceAt(hit)![0]) }
+    for (const f of [hit + 1, hit + 2]) {
+      expect(fightPoseAt(f)!.hands[1]).toEqual(fightPoseAt(hit)!.hands[1])
+      expect(fightPoseAt(f)!.x - fightPoseAt(f - 1)!.x).toBeGreaterThanOrEqual(5)
+      expect(Math.hypot(...fightPoseAt(f)!.hands[0].map((v, k) => v - fightPoseAt(f - 1)!.hands[0][k]!))).toBeGreaterThanOrEqual(5)
+    }
+    expect(fightPoseAt(hit + 2)!.x - fightPoseAt(hit)!.x).toBeLessThanOrEqual(15)
+    expect(fightPoseAt(hit + 1)!.hip[0]).toBeGreaterThan(fightPoseAt(hit)!.hip[0])
+    expect(fightPoseAt(hit + 2)!.hip[0]).toBeLessThan(fightPoseAt(hit)!.hip[0])
+    expect(fightPoseAt(hit + 1)!.lean).toBeLessThan(fightPoseAt(hit)!.lean - 0.05)
+    expect(fightPoseAt(hit + 2)!.lean).toBeGreaterThan(fightPoseAt(hit)!.lean + 0.03)
+    // The frame before the contact is the contact's own picture short of the plate: the turn is done by then (the lean within 0.01 of the contact's) and the
+    // last frame is travel along the blow alone (the sheet critic on the still at 24 samples: the fist was lost in the smear of a turn).
+    expect(Math.abs(fightPoseAt(hit - 1)!.lean - fightPoseAt(hit)!.lean)).toBeLessThan(0.01)
+    expect(fightPlaceAt(hit)![0] - fightPlaceAt(hit - 1)![0]).toBeGreaterThanOrEqual(12)
+    expect(fightPlaceAt(hit)![1]).toBeCloseTo(fightPlaceAt(hit - 1)![1], 5)
     // The block costs him (the sheet critic on strip 1c, December 2: "the first frame takes 30 px or more, then it slows (thrown, not drifting), and his body
     // tips back 10 degrees with it"; its 30 px are of the tile, 17 of the page): in the ONE frame after the hold he is 15 px or more back off the guard,
     // every frame after that takes less than the one before, and he tips back 10 degrees or more in that frame. The arm is still before him.
