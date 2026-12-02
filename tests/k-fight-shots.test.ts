@@ -141,4 +141,30 @@ describe('the word over the health bar in the film', () => {
       last = k
     }
   })
+
+  it('a row without ease moves at an even pace as before, and the two rows of the lying stretch are one move that starts and ends at rest', () => {
+    const before = filmLens(8290)!
+    expect(before.row).toBe('hit2')
+    ;[-602.3846687943606, -20.002916476106776, 300.24346543154763].forEach((v, i) => expect(before.eye[i]).toBeCloseTo(v, 6))
+    for (const r of ROWS) {
+      if (!r.a || !r.b || r.a.ease) continue
+      const at = (k: number) => sceneShot(r.from, r.from + (r.until - r.from) * k, arrow, boss)!.rig
+      const [a, m, b] = [at(0), at(0.25), at(1)]
+      expect(m.el).toBeCloseTo(a.el + (b.el - a.el) * 0.25, 6)
+      expect(m.fov).toBeCloseTo(a.fov + (b.fov - a.fov) * 0.25, 6)
+      if (!r.a.span && !r.b.span) expect(Math.log(m.tall)).toBeCloseTo(Math.log(a.tall) + (Math.log(b.tall) - Math.log(a.tall)) * 0.25, 6)
+    }
+    const [lies, near] = [ROWS.find((x) => x.name === 'lies')!, ROWS.find((x) => x.name === 'lies-near')!]
+    expect(lies.until).toBe(near.from)
+    expect([lies.a!.ease![0], near.a!.ease![1]]).toEqual([0, 1])
+    expect(lies.a!.ease![1]).toBe(near.a!.ease![0])
+    expect(lies.a!.ease![1]).toBeCloseTo((lies.until - lies.from) / (near.until - lies.from), 3)
+    const el = (f: number) => sceneShot(Math.min(near.until - 1, Math.floor(f)), f, arrow, boss)!.rig.el
+    const pace = (f: number) => Math.abs(el(f + 1) - el(f))
+    expect(Math.abs(el(lies.until - 1e-6) - el(near.from))).toBeLessThan(1e-4)
+    expect(Math.abs(pace(near.from - 1) - pace(near.from))).toBeLessThan(pace(near.from) * 0.1)
+    const most = Math.max(...Array.from({ length: near.until - lies.from - 1 }, (_, i) => pace(lies.from + i)))
+    expect(pace(lies.from)).toBeLessThan(most * 0.05)
+    expect(pace(near.until - 1.001)).toBeLessThan(most * 0.05)
+  })
 })
