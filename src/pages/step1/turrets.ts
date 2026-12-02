@@ -51,7 +51,7 @@ export interface Sight { x: number; y: number; on: number; off: number; beam: nu
 // A letter is taken as a box at its cap's middle, `half` px to a side and `tall` px up and down (a word: `char` px a letter to a side), grown by `by` px.
 // The mark lies beside its key's letter at the cap's middle; it is set up or down by the first of `lanes` px with which the line crosses the fewest such boxes. Under a box it does cross, the line has a gap as long as its way through that box, `gaps` of them at most: where it would need more, it starts `past` px beyond the last letter that is one too many.
 // (for the line the box is the letter as it is drawn, MEASURED on the film's frames: a letter reaches `line.up` px above its cap's middle and `line.down` px below it, a word `line.wordUp` and `line.wordDown`, each grown by `by`; the caps stand up from the deck, so a letter is drawn `line.lean` of its distance from the frame's middle `line.mid` further out to the side)
-export const LETTERS = { half: 12, tall: 13, char: 5.6, by: 3, wide: 8, lanes: [0, -6, 6, -11, 11], gaps: 2, past: 3, muzzle: 104, stub: 44, line: { up: 8, down: 14, wordUp: 6, wordDown: 13, lean: 0.014, mid: 960 } }
+export const LETTERS = { half: 12, tall: 13, char: 5.6, by: 3, wide: 8, lanes: [0, -6, 6, -11, 11], gaps: 2, past: 3, muzzle: 104, stub: 0, seen: 0.02, word: { near: 44, cost: 1.5, lanes: [14, 16], to: 4, east: 4 }, line: { up: 8, down: 14, wordUp: 6, wordDown: 13, lean: 0.014, mid: 960 } }
 export const letterHalf = (k: { name: string; w: number }): number => {
   const word = (keyboardData.keys as Record<string, string>)[k.name] ?? ''
   return word.length > 1 ? word.length * LETTERS.char : LETTERS.half
@@ -62,11 +62,11 @@ export function markOf(gun: number, shot: Place): Place {
   return { x: (k ? k.cx : shot.x) + (gun ? SOLO.sight.beside : -SOLO.sight.beside), y: k ? k.cy : shot.y }
 }
 // (the stretches of the line from `p` toward `to`, in px from `p`, that lie in a letter's box grown by `by`, up to `end`)
-function lettersOn(p: Place, to: Place, end: number, by: number): [number, number, number][] {
+function lettersOn(p: Place, to: Place, end: number, by: number): [number, number, number, number][] {
   const far = Math.hypot(to.x - p.x, to.y - p.y)
   const ux = (to.x - p.x) / far, uy = (to.y - p.y) / far
   const B = LETTERS.line
-  const cuts: [number, number, number][] = []
+  const cuts: [number, number, number, number][] = []
   for (const k of seats) {
     if (!legendKey(k.name)) continue
     const word = letterHalf(k) > LETTERS.half
@@ -82,26 +82,41 @@ function lettersOn(p: Place, to: Place, end: number, by: number): [number, numbe
       t1 = Math.min(t1, Math.max(a, b))
     }
     // (its third number: where the line has passed the box's far side, for a line that is to start beyond a word and not under it)
-    if (t0 < t1) cuts.push([t0, t1, Math.abs(ux) < 1e-9 ? t1 : Math.max((x - hw - p.x) / ux, (x + hw - p.x) / ux)])
+    // (its fourth: where the line has passed the far edge of that key's cap, as the cap is drawn)
+    const lean = (k.cx - B.mid) * B.lean
+    if (t0 < t1) cuts.push([t0, t1, Math.abs(ux) < 1e-9 ? t1 : Math.max((x - hw - p.x) / ux, (x + hw - p.x) / ux), Math.abs(ux) < 1e-9 ? t1 : Math.max((k.x + lean - p.x) / ux, (k.x + k.w + lean - p.x) / ux)])
   }
   return cuts.sort((a, b) => a[0] - b[0])
 }
 export function laneOf(p: Place, to: Place): { x: number; y: number; from: number; gaps: number[] } {
   const G = SOLO.sight
-  let best: { x: number; y: number; from: number; gaps: number[]; n: number } | null = null
-  for (const dy of LETTERS.lanes) {
+  let best: { x: number; y: number; from: number; gaps: number[]; n: number; word: boolean } | null = null
+  // (a word that lies at the muzzle, the left gun's Caps Lock: the line is seen to leave the muzzle and may pass under that word with one gap wider than a letter; a lane that leaves under the word's foot is taken where one does, the mark set `word.lanes` px down for it. Builder, December 2, 10:33 AM MT)
+  const lanes = [...LETTERS.lanes]
+  let met = false
+  for (let i = 0; i < lanes.length; i++) {
+    const dy = lanes[i]!
     const at = { x: to.x, y: to.y + dy }
     const end = Math.hypot(at.x - p.x, at.y - p.y) - G.dot / 2
     const cuts = lettersOn(p, at, end, LETTERS.by)
+    const word = cuts.length > 0 && cuts[0]![0] < LETTERS.muzzle + LETTERS.word.near
+    met = met || word
+    if (met && i === LETTERS.lanes.length - 1) lanes.push(...LETTERS.word.lanes)
     // (of two lanes that cross as few letters, the one that passes fewer of them closely is taken)
-    const n = cuts.length + lettersOn(p, at, end, LETTERS.wide).length / 100
+    const n = cuts.length + (word ? LETTERS.word.cost : 0) + lettersOn(p, at, end, LETTERS.wide).length / 100
     if (best && n >= best.n) continue
     const over = Math.max(0, cuts.length - LETTERS.gaps)
     let from = over > 0 ? cuts[over - 1]![1] + LETTERS.past : LETTERS.muzzle
     const kept = cuts.slice(over)
     // (a word that lies at the muzzle, the left gun's Caps Lock: the line starts beyond it; the `stub` px or fewer of line between the muzzle and that word would read as a stray dash)
     if (kept.length && kept[0]![0] < from + LETTERS.stub) from = kept.shift()![2]
-    best = { x: at.x, y: at.y, from, gaps: kept.flatMap((c) => [c[0], c[1]]), n }
+    // (a line that is cut by the word at the muzzle: its stub runs `word.to` px nearer the first letter, and its one gap runs to that cap's far edge and `word.east` px on, so that the line does not begin again on the cap, along the letters' tops; the critic, December 2, 11:17 AM MT)
+    const gaps = kept.map((c) => [c[0], c[1]] as [number, number])
+    if (word && over === 0) {
+      gaps[0] = [cuts[0]![0] + LETTERS.word.to, Math.max(cuts[0]![1], cuts[0]![3] + LETTERS.word.east)]
+      while (gaps.length > 1 && gaps[1]![0] <= gaps[0]![1] + LETTERS.past) gaps[0]![1] = Math.max(gaps[0]![1], gaps.splice(1, 1)[0]![1])
+    }
+    best = { x: at.x, y: at.y, from, gaps: gaps.flat(), n, word }
   }
   return best!
 }
@@ -254,6 +269,8 @@ export class Turrets {
       // The two blinks before the shot: the line from the gun to its mark shows in each and is gone between them, and the mark flares with it
       if (u > 0 && u < 1) beam = 0.5 - 0.5 * Math.cos(u * G.blinks * Math.PI * 2)
       on = (1 + G.flare * beam) * gone
+      // (the mark leaves with its line: no frame holds one without the other; Builder, December 2, 10:33 AM MT. The light on him before the hit has no line and is as it was.)
+      if (!shot.hit) on = beam > LETTERS.seen ? (1 + G.flare * beam) * Math.min(1, beam * 1.5) : 0
       // A line that would lie over him is not drawn (the critic's bound: no red on his white, none nearer than 12 px to his rim): the mark blinks alone
       if (!shot.hit) {
         const p = this.at[i]!
@@ -269,7 +286,7 @@ export class Turrets {
           gaps = cut.gaps
         }
         // and a mark that he comes over is out
-        if (Math.hypot(mx - to.x, my - to.y) < G.keep) on = 0
+        if (Math.hypot(mx - to.x, my - to.y) < G.keep) { on = 0; beam = 0 }
       }
       break
     }

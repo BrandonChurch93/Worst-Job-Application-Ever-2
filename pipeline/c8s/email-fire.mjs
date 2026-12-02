@@ -18,12 +18,23 @@ const { seats } = await load('/src/pages/step1/keyboard.ts')
 const cues = await load('/src/boss/film/cues.ts')
 const { list } = await cutOfBuild(load)
 const stage = new Stage({ mode: 'film', flow: wholeFilmFlow(), pages, driver: new ScriptDriver(), film: { arrive: false, leave: false } })
-// The arrow's middle from its tip (standing, and lying on film frames LIE), the px within which a light counts as on him, the box of the word Enter on the picture, half a burst's width
+// The arrow's middle from its tip (standing, and lying on film frames LIE), the px within which a light counts as on him, half a burst's width
 const BODY = { x: 14, y: 26 }
 const LAIN = { x: 44, y: 9 }
 const LIE = [1698, 1718]
 const ON = 70
-const WORD = { x0: 1495, x1: 1545, y0: 885, y1: 900 }
+// (the word of M, Enter or Backspace as the film draws it, and the drop beside it as the film draws it, small and set aside: `SHOT.body.word` of the picture's own code. The drop's seen half size at its whole size: 34 px along its flight, 21 px across. Builder, December 2, 10:33 AM MT; the critic, 11:17 AM MT)
+const { wordAway, SHOT } = await load('/src/pages/step1/real/turret-solo.ts')
+const ease = (t) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u) }
+const overWord = (hx, hy) => {
+  const D = SHOT.body.word.drop
+  const [far, wx, wy] = wordAway(hx, hy)
+  const room = far - D.by
+  const r = 21 / D.reach
+  const small = D.thin + (1 - D.thin) * ease((room - r * D.thin * D.reach) / D.grow)
+  const aside = Math.min(D.aside, Math.max(0, r * small * D.reach - room))
+  return Math.abs(wx) < 34 * small && Math.abs(wy) + aside < 21 * small
+}
 // (the words Caps Lock, beside the left gun's hatch: the head of a blast may lie over them for 10 frames at most at the film's 900 px a second; Builder, December 2, 5:52 AM MT)
 const CAPS = { x0: 383, x1: 469, y0: 885, y1: 900 }
 const BURST = 47
@@ -31,7 +42,7 @@ const TOUCH = { key: 12, board: 24 }
 // A blast as it is drawn: the middle of its head `back` px behind its front, a ball of `head` px; its tail `tail` px to each side of its line, as long as it has flown from the muzzle and `long` px at most. The arrow as a ball of `him` px.
 const FLY = { back: 22, head: 32, tail: 14, long: 150, him: 42, barrel: 84, lead: 58 }
 // The bounds (Builder, December 2, 12:53 to 4:58 AM MT; the critic, 3:55 AM MT)
-const BOUND = { clear: 60, burst: 40, air: 3, word: 8, caps: 10, wordBefore: [1860, 1871], wait: 27, speed: [14.5, 15.5], still: 30, count: 16, pace: 61, swerve: 40, where: 45, window: 12 }
+const BOUND = { clear: 60, burst: 40, air: 3, word: 6, caps: 10, wordBefore: [1860, 1871], wait: 27, speed: [14.5, 15.5], still: 30, count: 16, pace: 61, swerve: 40, where: 45, window: 12 }
 const HATCH = [{ x: 228, y: 892 }, { x: 1692, y: 892 }]
 const seg = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay; const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - ax - dx * t, py - ay - dy * t) }
 const rows = []
@@ -60,7 +71,7 @@ for (let f = a - 2; f <= b; f++) {
     const hx = fx - ux * FLY.back, hy = fy - uy * FLY.back
     const long = Math.max(0, Math.min(FLY.long, gone))
     const gap = Math.min(Math.hypot(him.x - hx, him.y - hy) - FLY.head - FLY.him, seg(him.x, him.y, hx, hy, hx - ux * long, hy - uy * long) - FLY.tail - FLY.him)
-    return { id: o.id, gun, x: hx, y: hy, gap, word: hx + 34 > WORD.x0 && hx - 34 < WORD.x1 && hy + 21 > WORD.y0 && hy - 21 < WORD.y1, caps: hx + 34 > CAPS.x0 && hx - 34 < CAPS.x1 && hy + 21 > CAPS.y0 && hy - 21 < CAPS.y1 }
+    return { id: o.id, gun, x: hx, y: hy, gap, word: overWord(hx, hy), caps: hx + 34 > CAPS.x0 && hx - 34 < CAPS.x1 && hy + 21 > CAPS.y0 && hy - 21 < CAPS.y1 }
   })
   if (f < a) { rows.pre = [...(rows.pre ?? []), { f, him }]; continue }
   rows.push({ f, him, light, bolts, air: bolts.length, word: bolts.filter((q) => q.word).length, caps: bolts.filter((q) => q.caps).length, acting: p.acting })
@@ -132,7 +143,7 @@ bound(close1.length === 0, `no burst nearer than ${BOUND.burst} px to him but th
 const most = Math.max(...rows.map((r) => r.air))
 bound(most <= BOUND.air, `at most ${BOUND.air} blasts in the air: the most is ${most}; three in the air on ${say(runs((r) => r.air >= 3))}`)
 const word = runs((r) => r.word > 0)
-bound(word.every(([x, y]) => y - x + 1 <= BOUND.word) && !word.some(([x, y]) => y >= BOUND.wordBefore[0] && x <= BOUND.wordBefore[1]), `a blast over the word Enter for ${BOUND.word} frames at most and never on ${BOUND.wordBefore[0]} to ${BOUND.wordBefore[1]}: ${say(word)}`)
+bound(word.every(([x, y]) => y - x + 1 <= BOUND.word) && !word.some(([x, y]) => y >= BOUND.wordBefore[0] && x <= BOUND.wordBefore[1]), `a blast's drop over the word of M, Enter or Backspace (word and drop as drawn) for ${BOUND.word} frames at most and never on ${BOUND.wordBefore[0]} to ${BOUND.wordBefore[1]}: ${say(word)}`)
 const capsRuns = runs((r) => r.caps > 0)
 bound(capsRuns.every(([x, y]) => y - x + 1 <= BOUND.caps), `a blast's head over the words Caps Lock for ${BOUND.caps} frames at most: ${say(capsRuns)}`)
 // (on the frames of the hit the blast that strikes him is the only one in the air; Builder, December 2, 5:52 AM MT)
