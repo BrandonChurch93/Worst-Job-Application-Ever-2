@@ -7,7 +7,7 @@ import type { Shape } from '../../../stage/types'
 import { HEAVY, RECOIL, TURRET } from '../turrets'
 import { BRUSH, kit, lit, turn } from './keyboard-kit'
 import { EMIT, fx, GLOW, overlay } from './turret-fx'
-import { addBurstWarm, addHeavyBolt, BODY, BURST, burstStep, capHeat, firePicture, type FireKind, addSolo, dropSolo, FIREBALL, poseBurstWarm, poseHeavyBolt, poseSolo, SHOT, shortOfNote, type BurstWarm, type HeavyBolt, type SoloData } from './turret-solo'
+import { addBurstWarm, addHeavyBolt, BODY, BURST, burstStep, capHeat, firePicture, type FireKind, addSolo, dropSolo, FIREBALL, poseBurstWarm, poseHeavyBolt, poseSolo, SHOT, shortOfNote, wordAway, type BurstWarm, type HeavyBolt, type SoloData } from './turret-solo'
 import { SOLO } from '../solo'
 import { legendKey, seats } from '../keyboard'
 import { materials } from '../../../shell/materials'
@@ -465,7 +465,17 @@ function poseBolt(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     d.skinMaterial.color.setRGB(FIREBALL.skinTone[0] * flicker * born, FIREBALL.skinTone[1] * flicker * born, FIREBALL.skinTone[2] * flicker * born)
     // (how far behind the head the cap of M, Enter or Backspace begins, along the blast's own line: 0 while the head is over it)
     const hx = s.x + s.w / 2 + Math.cos(a) * (TURRET.bolt / 2 - 9) + side * Math.sin(a) * lob, hy = s.y + s.h / 2 + Math.sin(a) * (TURRET.bolt / 2 - 9) - side * Math.cos(a) * lob
-    poseHeavyBolt(d.heavy!, d.head, d.sparks, TURRET.bolt / 2 - 8, side * lob, 10 + lob * 0.5, r, flown, born, age, seed, BLAST.boltSpeed, capBehind(hx, hy, a + Math.PI))
+    // (the drop keeps off the word of M, Enter or Backspace as the muzzle's fire does: beside such a word it is `drop.thin` of its size and rides to the other side as far as leaves the word `drop.by` px clear, `drop.aside` px at most; Builder, December 2, 10:33 AM MT)
+    const DW = SHOT.body.word.drop
+    const [far, wx, wy] = wordAway(hx, hy)
+    // (`reach`: the drop as it is seen, its glow with it, is that many times its head's half width; it is at its least beside the word and grows to its whole size over `grow` px of flight, three film frames, once it is past: the critic, December 2, 11:17 AM MT)
+    const room = far - DW.by
+    const small = r * (DW.thin + (1 - DW.thin) * smooth((room - r * DW.thin * DW.reach) / DW.grow))
+    const need = Math.min(DW.aside, Math.max(0, small * DW.reach - room))
+    // (which side of its own line the word lies on: the page's y runs down, the drop's own y up)
+    const off = need * -Math.sign(wx * Math.sin(a) - wy * Math.cos(a))
+    if (small < r) { d.skin.scale.multiplyScalar(small / r); d.skin.position.y += off; d.head.position.y += off }
+    poseHeavyBolt(d.heavy!, d.head, d.sparks, TURRET.bolt / 2 - 8, side * lob + off, 10 + lob * 0.5, small, flown, born, age, seed, BLAST.boltSpeed, capBehind(hx, hy, a + Math.PI))
   }
   d.sparks.visible = fat
   const L = heavy ? HEAVY_LOOK : BLAST_LOOK

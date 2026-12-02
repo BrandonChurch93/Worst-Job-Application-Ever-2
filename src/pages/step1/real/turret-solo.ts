@@ -13,7 +13,9 @@ const SIGHT_CORE: [number, number, number] = [1, 0.62, 0.5]
 export const SHOT = { flash: 0.05, size: [170, 210] as [number, number], power: 2.5, smoke: 3, smokeFrom: 0.045, smokeSeconds: 0.3, smokeDark: 0.8, lobe: [3, 14] as [number, number], thin: 0.85, wane: 0.5, tip: [0.36, 0.05, 0.008] as [number, number, number], end: [0.085, 0.085, 0.095] as [number, number, number], drift: 3, rise: 10, grow: [18, 78] as [number, number], wordBy: 0.4, rock: 0.085, light: 1.9, reach: 380,
   // The flash at the muzzle is no star with rays (the critic and the Builder, December 2, 8:00 AM MT): a short blunt body of fire along the barrel, its root at the muzzle, tongues of unlike length, another of the three bodies on each of its frames.
   // It is painted, not added as light, so that it is no whiter than a burst where it lies over a key's word. `px` is its longest tongue on each of its film frames, `wide` its width as a share of that, `strong` how solid it is on each, `heart` and `heartWide` the px along and across of its hot middle at the muzzle on each (on the third an ember), `heartTone` the tint that keeps that middle yellow and `tone` the one that lifts the tongues from orange toward yellow, so that they are seen on the orange of Enter.
-  body: { px: [150, 84, 34] as [number, number, number], wide: 0.8, strong: [1, 0.92, 0.6] as [number, number, number], from: 2, heart: [112, 58, 18] as [number, number, number], heartWide: [58, 36, 14] as [number, number, number], heartTone: [1, 0.86, 0.5] as [number, number, number], tone: [1.3, 1.25, 1] as [number, number, number] } }
+  body: { px: [150, 84, 34] as [number, number, number], wide: 0.8, strong: [1, 0.92, 0.6] as [number, number, number], from: 2, heart: [112, 58, 18] as [number, number, number], heartWide: [58, 36, 14] as [number, number, number], heartTone: [1, 0.86, 0.5] as [number, number, number], tone: [1.3, 1.25, 1] as [number, number, number],
+    // (`word`: the letters of a spared word as drawn, `half` px to each side for a letter and `char` px a letter for a word, `up` px above the cap's middle and `down` below; `body`: the fire's half width as a share of its length times `wide`)
+    word: { half: 12, char: 5.6, up: 8, down: 14, by: 11, thin: 0.5, aside: 22, behind: 10, body: 0.3, lift: 0.014, drop: { by: 9, thin: 0.6, aside: 14, reach: 1.4, grow: 45 } } } }
 export const WRECK = {
   burst: 0.034, burstSize: [130, 230] as [number, number], burstPower: 1.5,
   fire: 0.6, fireSize: [230, 400] as [number, number], fireHot: 0.1, roll: 0.72, heart: 0.46, fireOut: 26,
@@ -89,6 +91,25 @@ export interface SoloData {
 
 // Whether a round thing `r` px in radius at a place of the page lies on the word of M, Enter or Backspace (the box of the cap's letters).
 const WORDS = ['m', 'enter', 'backspace']
+// The word of such a key as it is drawn: the cap's top stands nearer the lens than the page, so its word lies `word.lift` of its way from the frame's middle further out than its seat
+const wordBox = (k: { name: string; w: number; cx: number; cy: number }): [number, number, number, number] => {
+  const W = SHOT.body.word
+  const hw = k.w < 100 ? W.half : W.char * k.name.length
+  const cx = k.cx + (k.cx - 960) * W.lift, cy = k.cy + (k.cy - 540) * W.lift
+  return [cx - hw, cy - W.up, cx + hw, cy + W.down]
+}
+// How far a place of the page is from the nearest such word, and the way to it: [px, x, y] (Infinity when the board has none)
+export const wordAway = (x: number, y: number): [number, number, number] => {
+  let best: [number, number, number] = [Infinity, 0, 0]
+  for (const k of seats) {
+    if (!WORDS.includes(k.name)) continue
+    const [x0, y0, x1, y1] = wordBox(k)
+    const dx = x < x0 ? x0 - x : x > x1 ? x1 - x : 0, dy = y < y0 ? y0 - y : y > y1 ? y1 - y : 0
+    const far = Math.hypot(dx, dy)
+    if (far < best[0]) best = [far, dx, dy]
+  }
+  return best
+}
 const onWord = (x: number, y: number, r: number): boolean => seats.some((k) => WORDS.includes(k.name) && Math.abs(x - k.cx) < (k.w < 100 ? 12 : k.w / 2 - 12) + r && Math.abs(y - k.cy) < 13 + r)
 
 // Smooth noise in two directions, made of the film's own hash: no chance in it.
@@ -355,7 +376,8 @@ export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: n
     fade(m, G.strong * (i === 2 ? G.faint : 1) * Math.min(1, lit))
   })
   // (`clear`: the px from the gun's middle at which the line starts, the muzzle at the soonest; `gaps`: the px at which it is broken under a letter and goes on, two gaps at most)
-  const from = Math.max(e.muzzleX + 4, clear)
+  // (`nose`: the line is seen to leave the muzzle, so it starts in the muzzle's own glow, that many px from the barrel's end; Builder, December 2, 10:33 AM MT)
+  const from = Math.max(e.muzzleX + G.nose, clear)
   const to = reach - G.dot / 2
   const pieces: [number, number][] = []
   let on = from
@@ -385,6 +407,24 @@ export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: n
   const shotFrames = Math.round(since * 60)
   const burning = alive && up >= 1 && since >= 0 && shotFrames <= 3
   const lit3 = burning ? Math.max(0, shotFrames - 1) : -1
+  // (the fire keeps off the word of M, Enter or Backspace: Builder, December 2, 10:33 AM MT. Where such a word lies beside the fire's line within its length, the body is as narrow as leaves the word `word.by` px clear, `word.thin` of its width at the least, and is set to the other side for the rest, `word.aside` px at most)
+  const W = SHOT.body.word
+  const spare = (long: number, half: number): { thin: number; aside: number } => {
+    let near = Infinity, sign = 0
+    for (const k of seats) {
+      if (!WORDS.includes(k.name)) continue
+      const [x0, y0, x1, y1] = wordBox(k)
+      for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]] as const) {
+        const dx = x - at.x - muzzle.x, dy = y - at.y - muzzle.y
+        const u = dx * ca + dy * sa, v = -dx * sa + dy * ca
+        if (u > -W.behind && u < long && Math.abs(v) < near) { near = Math.abs(v); sign = Math.sign(v) }
+      }
+    }
+    const room = near - W.by
+    if (room >= half) return { thin: 1, aside: 0 }
+    const thin = Math.max(W.thin, room / half)
+    return { thin, aside: sign * Math.min(W.aside, Math.max(0, half * thin - room)) }
+  }
   e.flare.forEach((m, i) => {
     m.visible = burning && i === (lit3 + shots) % e.flare.length
     if (!m.visible) return
@@ -392,15 +432,17 @@ export function poseSolo(d: SoloParts, e: SoloData, ctx: RealContext, at: { x: n
     const long = B.px[lit3]!
     // (the picture is `span` lengths square, its root `root` of the way along it: the root stands at the muzzle)
     const side = BODY.span * long
-    m.position.set(e.muzzleX + B.from + (0.5 - BODY.root) * side, 0, 3)
-    m.scale.set(side, side * B.wide * (hash01(shots, 17, d.seed) < 0.5 ? -1 : 1), 1)
+    const off = spare(long, long * B.wide * W.body)
+    m.position.set(e.muzzleX + B.from + (0.5 - BODY.root) * side, off.aside, 3)
+    m.scale.set(side, side * B.wide * off.thin * (hash01(shots, 17, d.seed) < 0.5 ? -1 : 1), 1)
     e.flareFire[i]!.opacity = B.strong[lit3]!
   })
   const heart = burning ? SHOT.body.heart[lit3]! : 0
   e.flareHeart.visible = heart > 0
   if (heart > 0) {
-    e.flareHeart.position.set(e.muzzleX + SHOT.body.from + heart * 0.45, 0, 3.4)
-    e.flareHeart.scale.set(heart, SHOT.body.heartWide[lit3]!, 1)
+    const off = spare(heart, SHOT.body.heartWide[lit3]! * 0.5)
+    e.flareHeart.position.set(e.muzzleX + SHOT.body.from + heart * 0.45, off.aside, 3.4)
+    e.flareHeart.scale.set(heart, SHOT.body.heartWide[lit3]! * off.thin, 1)
     e.flareHeartMaterial.opacity = SHOT.body.strong[lit3]!
   }
   if (flashing) {
