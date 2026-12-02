@@ -65,6 +65,14 @@ export function headingAt(frame: number): number | null {
 }
 
 export const SLAMS = { rise: 10, held: 4, strike: 2, settle: 8, lift: 230, leg: 300, far: 1, reach: 150, dip: 34 } as const
+// The one centre of the slam for the boss, the floor and the arrow: the print of the foreleg that strikes (the first of the slam's two in the map of breaks), in page px.
+const SLAM_PRINT = 0
+export const slamTouch = (): { x: number; y: number } => { const b = FILM_BREAKS.filter((o) => o.cue === 'SLAM' && o.thing === 'crater')[SLAM_PRINT]!; return { x: b.x, y: b.y } }
+// The film frame (with its fraction) on which the front of the slam reaches a page point; null where it never comes.
+export function slamFrontAt(x: number, y: number): number | null {
+  const t = slamTouch(), d = Math.hypot(x - t.x, y - t.y), S = SHOCK.slam
+  return d >= S.far ? null : CUE.SLAM + SLAM.rear + S.long * (1 - Math.sqrt(1 - d / S.far))
+}
 export const FALLS = { legs: [0, 8, 24, 32], buckle: 10, nose: 0.3, roll: 0.1, drop: 36, flat: 0.03, bounce: 46, spring: 6, slide: 0.45, flop: 0.6, loose: 10, swing: 0.9, droop: 0.55, slow: 0.42, die: 26 } as const
 
 export const SHOCK = { slam: { long: 30, far: 1000, high: [10, 5], even: 0, hold: 0.4 }, stage2: { long: 15, far: 1300, high: [14, 7], even: 1, hold: 0.75 } } as const

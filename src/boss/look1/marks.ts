@@ -2,10 +2,12 @@ import * as THREE from 'three'
 import { slabAt, slabMatrix } from '../../arena/lava/slabs'
 import { hash01 } from '../../core/random'
 import { roomLightNow } from '../../arena/roomlight'
-import { LAST_SPARK, SHOCK, STAB, bossTurnAt, shockAt } from '../film/act'
+import { LAST_SPARK, SHOCK, STAB, bossTurnAt, shockAt, slamFrontAt } from '../film/act'
 import { FILM_BREAKS, SLAM, SPLIT, SPLIT_AT, splitShot } from '../film/breaks'
 import { CUE, SCENE } from '../film/cues'
 import { arrowAt } from '../film/path'
+import { filmLens } from '../film/shots'
+import { actOf } from '../../cursor/act/pain'
 import { PARRIES, type Parry, type ParryWhat } from '../fight/parries'
 import { BODY, hullPointAt } from '../film/top'
 import { CANNON } from './numbers'
@@ -42,10 +44,60 @@ export const MARK = {
     scorch: [[0.25, 0.05, 0.04, 0.035, 0], [0.6, 0.05, 0.04, 0.035, 0.5], [0.93, 0.04, 0.03, 0.025, 0.78], [0.99, 0.04, 0.03, 0.025, 0.85], [1, 0.04, 0.03, 0.025, 0]],
     front: [[0.975, 1, 0.4, 0.08, 0], [0.991, 1, 0.5, 0.14, 0.85], [0.995, 1, 0.93, 0.72, 1], [1, 1, 0.95, 0.8, 1], [1.003, 1, 0.95, 0.8, 0]],
     pale: [[0, 1, 0.92, 0.78, 0.35], [1, 1, 0.92, 0.78, 0.8], [1.06, 1, 0.92, 0.78, 0]],
-    chips: { count: 220, reach: [0.34, 0.85], ahead: 0.8, size: [2, 6], out: [12, 26], up: [8, 18], pull: 2.2, life: 16, colour: [0.1, 0.095, 0.09] },
+    chips: { count: 220, reach: [0.34, 0.85], ahead: 0.8, size: [2, 6], out: [12, 26], up: [8, 18], pull: 2.2, life: 16, colour: [0.1, 0.095, 0.09], clear: { round: 70, lift: 20, steps: 4 } },
     embers: { count: 110, reach: [0.1, 0.85], size: [2, 5], out: [1, 5], up: [2, 7], pull: 0.14, life: 22, colour: [1, 0.5, 0.1] }
   }
 } as const
+
+interface Thrown { reach: readonly [number, number]; ahead: number; up: readonly [number, number]; pull: number; out: readonly [number, number]; life: number }
+function chipFlight(C: Thrown, which: 'slam' | 'stage2', i: number, salt: number, age: number): { t: number; z: number; a: number; r: number; seen: boolean } {
+  const reach = C.reach[0] + (C.reach[1] - C.reach[0]) * hash01(i, salt, 74)
+  const t = age - (1 - Math.sqrt(1 - reach * C.ahead)) * SHOCK[which].long
+  const z = (C.up[0] + (C.up[1] - C.up[0]) * hash01(i, salt, 75)) * t - 0.5 * C.pull * t * t
+  const a = hash01(i, salt, 77) * 2 * Math.PI
+  const r = reach * SHOCK[which].far + (C.out[0] + (C.out[1] - C.out[0]) * hash01(i, salt, 78)) * t
+  return { t, z, a, r, seen: t >= 0 && t <= C.life && z >= 0 }
+}
+
+// The chips of the slam's ring that would pass between the lens and the arrow from its toss to the ring's end: never thrown. Reckoned from the cues and the ring's middle alone, in the room's units.
+const SLAM_SALT = 1
+export function slamChipAt(i: number, frame: number, x: number, y: number): [number, number, number] | null {
+  const c = chipFlight(MARK.shock.chips, 'slam', i, SLAM_SALT, frame - CUE.SLAM - SLAM.rear)
+  return c.seen ? [x + Math.cos(c.a) * c.r, y + Math.sin(c.a) * c.r, MARK.shock.lift + c.z] : null
+}
+export function slamHimAt(frame: number): { eye: readonly [number, number, number]; him: [number, number, number] } | null {
+  const lens = filmLens(frame), on = arrowAt(frame)
+  if (!lens || !on) return null
+  const act = actOf({ t: (frame - SCENE.first) / SCENE.fps }), lift = MARK.shock.chips.clear.lift
+  return { eye: lens.eye, him: act.own > 0 ? [act.cx - 960, 540 - act.cy, act.z + lift] : [on.x - 960, 540 - on.y, lift] }
+}
+export function slamClearSpan(): [number, number] | null {
+  const touch = CUE.SLAM + SLAM.rear, lying = arrowAt(touch), first = lying ? slamFrontAt(lying.x, lying.y) : null
+  return first === null ? null : [Math.ceil(first), touch + SHOCK.slam.long]
+}
+const chipsOut = new Map<string, ReadonlySet<number>>()
+export function slamChipsOut(x: number, y: number): ReadonlySet<number> {
+  const key = `${x}:${y}`
+  const kept = chipsOut.get(key)
+  if (kept) return kept
+  const C = MARK.shock.chips, out = new Set<number>(), span = slamClearSpan()
+  for (let n = span ? span[0] * C.clear.steps : Infinity; span && n <= span[1] * C.clear.steps; n++) {
+    const f = n / C.clear.steps, s = slamHimAt(f)
+    if (!s) continue
+    const u = [s.him[0] - s.eye[0], s.him[1] - s.eye[1], s.him[2] - s.eye[2]], far = Math.hypot(u[0]!, u[1]!, u[2]!)
+    for (let i = 0; i < C.count; i++) {
+      const at = out.has(i) ? null : slamChipAt(i, f, x, y)
+      if (!at) continue
+      const v = [at[0] - s.eye[0], at[1] - s.eye[1], at[2] - s.eye[2]]
+      const deep = (v[0]! * u[0]! + v[1]! * u[1]! + v[2]! * u[2]!) / far
+      if (deep <= 0 || deep > far + C.clear.round) continue
+      const off = Math.sqrt(Math.max(0, v[0]! * v[0]! + v[1]! * v[1]! + v[2]! * v[2]! - deep * deep))
+      if (off <= (C.clear.round * Math.min(deep, far)) / far + C.size[1]) out.add(i)
+    }
+  }
+  chipsOut.set(key, out)
+  return out
+}
 
 export const struckBy = (b: { x: number; y: number; frame: number }): Parry | undefined => PARRIES.find((p) => p.what !== SHOT && p.lands === b.frame && Math.hypot(p.to[0] - b.x, p.to[1] - b.y) < MARK.rocket.same)
 export function fallWay(b: { x: number; y: number; frame: number }, left: number, sway: number): { head: [number, number, number]; tail: [number, number, number] } | null {
@@ -179,7 +231,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       pale: make(strip(() => S.pale.map(([r, ...c]) => [r, 0, ...c])), true, 46.26, true), chips, embers, salt
     }
   }
-  const shocks = { slam: shockOf(1), stage2: shockOf(2) }
+  const shocks = { slam: shockOf(SLAM_SALT), stage2: shockOf(2) }
   const R = MARK.rocket
   const flatOf = (g: THREE.BufferGeometry, n: number): THREE.Mesh => { const mesh = order(new THREE.Mesh(g, paint(true, true)), n); mesh.frustumCulled = false; return mesh }
   const poolGeo = strip(() => R.pool.map(([r, ...c]) => [r, 0, ...c]), R.segs)
@@ -266,13 +318,10 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     s.pale.visible = age < S.flash
     opaque(s.pale, light * (1 - age / S.flash))
     for (const [mesh, C, salt] of [[s.chips, S.chips, s.salt], [s.embers, { ...S.embers, ahead: 1 }, s.salt + 7]] as const) {
+      const out = mesh === s.chips && which === 'slam' ? slamChipsOut(x, y) : null
       for (let i = 0; i < C.count; i++) {
-        const reach = C.reach[0] + (C.reach[1] - C.reach[0]) * hash01(i, salt, 74)
-        const t = age - (1 - Math.sqrt(1 - reach * C.ahead)) * SHOCK[which].long
-        const z = (C.up[0] + (C.up[1] - C.up[0]) * hash01(i, salt, 75)) * t - 0.5 * C.pull * t * t
-        const size = t < 0 || t > C.life || z < 0 ? 0 : C.size[0] + (C.size[1] - C.size[0]) * hash01(i, salt, 76)
-        const a = hash01(i, salt, 77) * 2 * Math.PI
-        const r = reach * SHOCK[which].far + (C.out[0] + (C.out[1] - C.out[0]) * hash01(i, salt, 78)) * t
+        const { t, z, a, r, seen } = chipFlight(C, which, i, salt, age)
+        const size = !seen || out?.has(i) ? 0 : C.size[0] + (C.size[1] - C.size[0]) * hash01(i, salt, 76)
         chipAt.compose(chipPlace.set(x + Math.cos(a) * r, y + Math.sin(a) * r, S.lift + z), chipTurn.setFromEuler(chipSpin.set(t * 0.5 + i, t * 0.37 + 2 * i, 0)), scaled.set(size, size, size))
         mesh.setMatrixAt(i, chipAt)
       }
