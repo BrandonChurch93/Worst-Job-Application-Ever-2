@@ -5,8 +5,11 @@ import { powerFoot } from './acting'
 import { chunk } from './quake'
 import { studio } from '../../post/studio'
 import { slabAt, slabMatrix } from '../../arena/lava/slabs'
+import { CUE } from '../film/cues'
+import { filmLens } from '../film/shots'
 
 // The ground under the film's power-up: a crater that deepens with each pulse, cracks that run out from it and plates of the floor round its rim that tilt outward. It hangs in the finish group: x is page x less 960, y is 540 less page y, z is px above the floor. Pure in the film frame.
+// Through the fight a plate that any of the fight's lenses comes nearer than `near` px lies flat on every frame of it, so that none stands as a block before a lens.
 export interface Crater {
   object: THREE.Object3D
   pose(frame: number | null, eye?: readonly [number, number, number]): void
@@ -160,7 +163,7 @@ export function makeCrater(): Crater {
   object.add(wall)
   const plateMat = plateStuff()
   const shapes: THREE.BufferGeometry[] = []
-  const hinges: { hinge: THREE.Group; most: number; late: number; ang: number }[] = []
+  const hinges: { hinge: THREE.Group; most: number; late: number; ang: number; at: readonly [number, number] }[] = []
   for (let n = 0; n < C.plates; n++) {
     const ang = ((n + 0.5 * (hash01(n, 1, C.seed) - 0.5)) / C.plates) * Math.PI * 2
     const long = C.plate[0] * (0.7 + 0.6 * hash01(n, 2, C.seed))
@@ -178,9 +181,20 @@ export function makeCrater(): Crater {
     tip.add(slab)
     hinge.add(tip)
     object.add(hinge)
-    hinges.push({ hinge: tip, most: C.tilt * (0.55 + 0.45 * hash01(n, 5, C.seed)), late: 0.25 * hash01(n, 6, C.seed), ang })
+    hinges.push({ hinge: tip, most: C.tilt * (0.55 + 0.45 * hash01(n, 5, C.seed)), late: 0.25 * hash01(n, 6, C.seed), ang, at: [Math.cos(ang) * out, Math.sin(ang) * out] })
   }
   const foot = powerFoot()
+  let flat: Set<number> | null = null
+  const laid = (): Set<number> => {
+    if (flat) return flat
+    flat = new Set()
+    for (let f = CUE.ROUND2; f < CUE.ARMS; f++) {
+      const eye = filmLens(f)?.eye
+      if (!eye) continue
+      hinges.forEach((h, n) => { if (Math.hypot(eye[0] - (foot.x - 960 + h.at[0]), eye[1] - (540 - foot.y + h.at[1]), eye[2]) < C.near) flat!.add(n) })
+    }
+    return flat
+  }
   const slab = slabAt(foot.x, foot.y)
   const seat = new THREE.Matrix4().makeTranslation(foot.x - 960, 540 - foot.y, C.high)
   object.matrixAutoUpdate = false
@@ -206,13 +220,14 @@ export function makeCrater(): Crater {
       wallMat.uniforms.uDown!.value = (C.sink * deep * open + 4) / high
       const lens = eye ? Math.atan2(eye[1] - (540 - foot.y), eye[0] - (foot.x - 960)) : null
       for (const u of [bowlMat.uniforms.uLens!, mouthMat.uniforms.uLens!, wallMat.uniforms.uLens!]) (u.value as THREE.Vector2).set(Math.cos(lens ?? -Math.PI / 2), Math.sin(lens ?? -Math.PI / 2))
-      for (const h of hinges) {
+      const down = frame !== null && frame >= CUE.ROUND2 && frame < CUE.ARMS ? laid() : null
+      hinges.forEach((h, n) => {
         const off = lens === null ? Math.PI : Math.abs(Math.atan2(Math.sin(h.ang - lens), Math.cos(h.ang - lens)))
         const clear = Math.min(1, Math.max(0, (off - C.lens[0]) / (C.lens[1] - C.lens[0])))
-        const k = Math.min(1, Math.max(0, (deep - h.late) / (1 - h.late))) * clear * open
+        const k = down?.has(n) ? 0 : Math.min(1, Math.max(0, (deep - h.late) / (1 - h.late))) * clear * open
         h.hinge.rotation.y = h.most * k
         h.hinge.visible = k > 0
-      }
+      })
     },
     dispose(): void {
       bowl.geometry.dispose()
