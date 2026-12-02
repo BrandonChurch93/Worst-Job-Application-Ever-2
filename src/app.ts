@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import build from 'virtual:build-info'
 import register from '../parts/PARTS.json'
 import { config, configProblems, fail, filmStart, filmUncut, formatById, ownFrame, pageSeconds, sourceFrame, stepHz, tierSamples, unitStart, SCROLL_SAMPLES } from './config'
-import { FIGHT_LONG, FIGHT_UNIT, fightFilm, fileFilm, setPlayedFrame } from './film/fight'
+import { FIGHT_LONG, FIGHT_UNIT, fightFilm, fileFilm, playedFrameNow, setPlayedFrame } from './film/fight'
 import { contentProblems, copy, narration, type LayoutNode } from './copy'
 import { eventCues } from './audio/cues'
 import { setFilmFrame } from './boss/film/cues'
@@ -410,7 +410,7 @@ export class App {
       stage.page.frameStart?.()
       this.first = -1
     }
-    const frame = stage.frameAt(time)
+    const frame = stage.frameAt(time, FIGHT_LONG && unit === FIGHT_UNIT ? playedFrameNow() ?? undefined : undefined)
     const page = stage.page
     const pose = this.poseFor('film', page, frame, stage.pageTimeAt(time))
     return { frame: seenBy(frame, pose), page, pose }
