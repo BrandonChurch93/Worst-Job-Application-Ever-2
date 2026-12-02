@@ -513,10 +513,12 @@ const ceiling = (y: number): number => hoodUnder(y - SLOT.cy - UNIT.deep) - 0.4
 
 function poseStrips(o: THREE.Object3D, ctx: RealContext): void {
   const rig = o.userData.strips as Strips
-  o.position.set(0, 0, 0)
+  const machine = ctx.byId.get('shredder-machine')
+  const film = machine !== undefined
+  // The film's strips lie in the machine's tray, so they go down into the page with it.
+  o.position.set(0, 0, machine ? -(M.top + 6) * (1 - riseOf(openOf(machine))) : 0)
   o.rotation.set(0, 0, 0)
   const list = ctx.list.filter(isStrip).slice(0, MAX)
-  const film = ctx.byId.has('shredder-machine')
   const was = list.map((s) => `${s.id}:${s.x.toFixed(2)}:${s.y.toFixed(2)}:${s.h.toFixed(2)}:${s.z0.toFixed(2)}:${(s.rot ?? 0).toFixed(3)}:${s.tone}:${s.v ? s.v.map((n) => n.toFixed(3)).join('/') : ''}`).join(';')
   if (was === rig.was) return
   rig.was = was

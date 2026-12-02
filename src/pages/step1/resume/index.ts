@@ -83,7 +83,7 @@ const GIVE = { settle: 0.42, hold: 0.2, low: 0.78, press: 0.06, rise: 0.2, back:
 // The give back on the live site. The mended arrow lies with its tip `under` px beneath the hood's lip and is drawn out to `long` over `strain` seconds before the page lets go.
 // Then the cassette kicks by `kick`, the arrow is thrown back to where the pile lay inside `fall` seconds, short by `low` for `press` seconds and at its length again by `rise`, swinging `swing` radians at `hz` over `ring` seconds, and `beat` seconds after the kick, having stood, it is the visitor's again, eased over `GIVE.back`.
 const CAUGHT = { under: 7, long: 1.24, strain: 0.5, kick: 22, low: 0.7, press: 0.034, rise: 0.084, fall: 0.067, swing: 0.3, hz: 12, ring: 0.084, beat: 0.4 }
-// The slot closes after the tug: the hood folds and the cassette starts down at `seconds` for the whole travel, as far as `down` of it, where the cassette is still half up in its well; from there the two panels snap shut over it in `snap` seconds, three frames, each frame further than the last, the cassette going down under them, and on the step they meet the slot is gone and the tray is thrown `kick` px and comes back.
+// The slot closes after the tug: the hood folds and the cassette starts down at `seconds` for the whole travel, as far as `down` of it, where the cassette is still half up in its well; from there the two panels snap shut over it in `snap` seconds, three frames, each frame further than the last, the cassette going down under them, and on the step they meet the slot is gone and the tray is thrown `kick` px and comes back. The film's machine has no panels: it goes down the whole way at the same rate, its tray and the strips in it with it, and nothing snaps.
 const SHUT = { seconds: 0.36, down: SNAP_FROM, snap: 0.05, kick: 4 }
 // The live loss, after the paper is in: the seconds the empty hands are shed while the arrow is thrown back from the mouth, and how far, in page pixels.
 const SHED = { seconds: 0.29, back: 16, out: 0.1 }
@@ -841,7 +841,7 @@ export function makeResume(host: ResumeHost): ResumeStage {
 
   const strips = (out: DrawList): void => {
     if (look) {
-      if (s.phase === 'tug' || s.phase === 'shredded' || s.phase === 'received') filmStrips(out)
+      if (s.slot > 0 && (s.phase === 'tug' || s.phase === 'shredded' || s.phase === 'received')) filmStrips(out)
       return
     }
     const tug = s.phase === 'tug'
@@ -952,10 +952,11 @@ export function makeResume(host: ResumeHost): ResumeStage {
       s.spin += ((eating ? (s.phase === 'tug' && s.lost < 0 ? jaw.tug : jaw.shred) : 0) - s.spin) * Math.min(1, io.dt / jaw.lag)
       s.turn += s.spin * io.dt
       const slotOpen = (s.phase === 'resume' && (s.paper.feed >= 0 || s.flow.at === 'wind')) || s.phase === 'tug' || s.phase === 'shredded' || (s.phase === 'received' && s.phaseTime < TIDY && !s.skipped)
-      if (slotOpen || s.slot > SHUT.down) {
-        s.slot = clamp(s.slot + (slotOpen ? io.dt / 0.25 : -io.dt / SHUT.seconds), slotOpen ? 0 : SHUT.down, 1)
+      const down = look ? 0 : SHUT.down
+      if (slotOpen || s.slot > down) {
+        s.slot = clamp(s.slot + (slotOpen ? io.dt / 0.25 : -io.dt / SHUT.seconds), slotOpen ? 0 : down, 1)
         s.shut = 0
-      } else if (s.slot > 0 && s.slot < SHUT.down) {
+      } else if (s.slot > 0 && s.slot < down) {
         s.slot = Math.max(0, s.slot - io.dt / SHUT.seconds)
       } else if (s.slot > 0) {
         s.shut += io.dt
