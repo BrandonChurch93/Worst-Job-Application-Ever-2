@@ -441,7 +441,13 @@ function make(): Key[] {
       // leg of 9043 and 9044 was written 24.9 and 25.15 long and came to 26 only where the floor under the fore shoe is sunk 4.1 px (this branch's base); the
       // join's floor is sunk 1.6 px there. A leg is written to hold on ANY floor: 26.4 long on both frames, swung 2.4 and 3.4 degrees further forward so
       // that the sole is still drawn 0.3 px over a flat floor (longer straight down it lay under the slab). On the join's floor: 26.87 and 26.82.)
-      return { ...h, ...b, x: h.x + GIVES[k - 1]!, hands: [[...limb(b, STAND.shoulders[0], 150 + 3.5 * k, 23 + 1.4 * k), 4], h.hands[1]], feet: [limb(b, STAND.hips[0], -135 - 5 * k, 33 + k), limb(b, STAND.hips[1], -92 + 8 * k + [0, 0, 0, 2.4, 3.4][k - 1]!, 29 - 0.45 * k - [0, 0, 0, 0.8, 0.35][k - 1]!)], bend: [[-0.3 - 0.1 * k, -1 + 0.1 * k], [0, 0]] }
+      // (The sheet critic on sheet 1r-c1, 20:44Z: "on 9043 and 9044 the fore shoe is not told from the dark at the leg's foot; the leg ends in a stump".
+      // MEASURED: the blow's pose carries the fore toe pointed 0.5 radians DOWN, right for a leg trailing in the air on 9039; from 9042 the sole is down
+      // and the pointed toe was drawn into the block under it. On sheet 1r-c2, 21:49Z: flat "not taken (a stump with a nib of about 8 px)"; TOE UP "TAKEN
+      // AT DRAFT. It reads as a shoe set down heel first, plainest on 9044"; asked: "the toe's turn no more than 0.3 radians a frame from 9041 to 9044".
+      // The toe on 9040 to 9044 as he took it: 0.5, 0.4, 0.25 down, then 0.2 and 0.35 up, which turns 0.45 radians in the one frame 9042 to 9043.
+      // MENDED to his 0.3 a frame at most: 0.5, 0.35, 0.09 down, then 0.2 and 0.35 up (0.15, 0.26, 0.29 and 0.15 radians a frame).)
+      return { ...h, ...b, x: h.x + GIVES[k - 1]!, hands: [[...limb(b, STAND.shoulders[0], 150 + 3.5 * k, 23 + 1.4 * k), 4], h.hands[1]], feet: [limb(b, STAND.hips[0], -135 - 5 * k, 33 + k), limb(b, STAND.hips[1], -92 + 8 * k + [0, 0, 0, 2.4, 3.4][k - 1]!, 29 - 0.45 * k - [0, 0, 0, 0.8, 0.35][k - 1]!)], bend: [[-0.3 - 0.1 * k, -1 + 0.1 * k], [0, 0]], pitch: [h.pitch[0], h.pitch[1] * [1, 0.7, 0.18, -0.4, -0.7][k - 1]!] }
     }
     keys.push({ f: A.shield + 1, e: 'line', p: press(1, [31, 28], 0.94) })
     keys.push({ ...hold, e: 'line', p: press(2, [33, 28], 0.92) })

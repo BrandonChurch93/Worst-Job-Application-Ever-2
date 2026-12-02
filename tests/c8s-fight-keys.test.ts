@@ -58,6 +58,12 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
       expect(rear[1], `rear arm, ${f}`).toBeLessThanOrEqual(30)
       expect(fightLimbGapIn(f), `limbs apart, ${f}`).toBeGreaterThanOrEqual(25)
     }
+    // The fore shoe set down heel first (the critic on sheet 1r-c2, 21:49Z: toe up "TAKEN AT DRAFT"; asked: "the toe's turn no more than 0.3 radians a
+    // frame from 9041 to 9044"): the fore toe points down on the blow, is up on the fourth and fifth frame after it, and never turns over 0.3 in a frame.
+    const toe = (f: number): number => fightPoseIn(f)!.pitch![1]
+    expect(toe(hit + 1), 'the fore toe down, the frame after the blow').toBeGreaterThan(0)
+    for (const f of [hit + 4, hit + 5]) expect(toe(f), `the fore toe up, ${f}`).toBeLessThan(0)
+    for (let f = hit + 1; f <= hit + 5; f++) expect(Math.abs(toe(f) - toe(f - 1)), `the fore toe's turn, ${f - 1} to ${f}`).toBeLessThanOrEqual(0.3)
     // The frame before the contact is the contact's own picture short of the plate: the turn is done by then (the lean within 0.01 of the contact's) and the
     // last frame is travel along the blow alone (the sheet critic on the still at 24 samples: the fist was lost in the smear of a turn).
     expect(Math.abs(fightPoseIn(hit - 1)!.lean - fightPoseIn(hit)!.lean)).toBeLessThan(0.01)
