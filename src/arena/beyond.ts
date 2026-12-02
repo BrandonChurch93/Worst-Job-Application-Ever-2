@@ -68,7 +68,8 @@ export const BEYOND = {
       { cue: 'GALLOP', after: 0, big: false, to: ['pillar.1', 'gun.0', [598, 438]] },
       { cue: 'BEAMS3', after: 20, big: false, to: [[1140, 300], [1368, 440], 'pillar.2', [598, 438]] },
       { cue: 'VOLLEY', after: 0, big: false, to: [[1368, 655], [1140, 300], [1368, 440], [1215, 825]] },
-      { cue: 'FALL', after: 0, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]] },
+      // The strike of FALL lands behind a near column of smoke. taper: its width at the cloud and at its end, as shares of the bolt's width; forks: its branches' width, the same way; through: it is drawn once more over the smoke's thin top, whole above the second of these shares of its height and gone below the first.
+      { cue: 'FALL', after: 0, big: true, to: ['pillar.1', [1140, 300], [770, 285], [1215, 825]], taper: [2.25, 0.75], forks: 1.5, through: [0.33, 0.65] },
       { cue: 'ARMS', after: 0, big: false, to: [[598, 438], 'pillar.1', 'gun.0', [745, 805]] },
       { cue: 'ARMS', after: 78, big: true, to: ['pillar.1', [598, 438], 'pillar.5', [590, 650]] },
       { cue: 'HIT1', after: 0, big: false, to: ['pillar.2', [1368, 440], [745, 805]] },
@@ -731,9 +732,9 @@ function flareStuff(): THREE.ShaderMaterial {
 interface BoltStuff { colour: THREE.ShaderMaterial; mark: THREE.ShaderMaterial; deep: THREE.ShaderMaterial }
 function boltStuff(): BoltStuff {
   const b = BEYOND.bolt
-  const uniforms = { uView: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1 }, uK: { value: 0 }, uCore: { value: 1 }, uGlow: { value: b.glow }, uColour: { value: v3(b.colour) }, uHalo: { value: v3(b.halo) }, uLean: { value: 0 }, uSpan: { value: new THREE.Vector2(0, 1) }, uHard: { value: new THREE.Vector2(0, 1) }, uWide: { value: b.wide }, uSharp: { value: new THREE.Vector2(b.sharp[0], 1) } }
+  const uniforms = { uView: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1 }, uK: { value: 0 }, uCore: { value: 1 }, uGlow: { value: b.glow }, uColour: { value: v3(b.colour) }, uHalo: { value: v3(b.halo) }, uLean: { value: 0 }, uSpan: { value: new THREE.Vector2(0, 1) }, uHard: { value: new THREE.Vector2(0, 1) }, uWide: { value: b.wide }, uSharp: { value: new THREE.Vector2(b.sharp[0], 1) }, uThrough: { value: new THREE.Vector2(1, 0) } }
   const vertexShader = /* glsl */ `
-      attribute vec3 aOther; attribute vec4 aSide; uniform vec2 uView; uniform float uPx; uniform float uLean; uniform vec2 uSpan; uniform vec2 uSharp; varying float vU; varying float vT; varying float vW; varying float vDeep;
+      attribute vec3 aOther; attribute vec4 aSide; uniform vec2 uView; uniform float uPx; uniform float uLean; uniform vec2 uSpan; uniform vec2 uSharp; uniform vec2 uThrough; varying float vU; varying float vT; varying float vW; varying float vDeep;
       void main() {
         vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         vec4 b = projectionMatrix * modelViewMatrix * vec4(aOther, 1.0);
@@ -741,7 +742,7 @@ function boltStuff(): BoltStuff {
         b.x += uLean * clamp((aOther.z - uSpan.x) / (uSpan.y - uSpan.x), 0.0, 1.0) * b.w;
         vec2 along = (b.xy / max(b.w, 0.001) - a.xy / max(a.w, 0.001)) * uView * aSide.z;
         vec2 across = normalize(vec2(-along.y, along.x) + vec2(0.00001));
-        vU = aSide.x; vT = aSide.w; vW = aSide.y;
+        vU = aSide.x; vT = aSide.w * (uThrough.y > uThrough.x ? smoothstep(uThrough.x, uThrough.y, position.z) : 1.0); vW = aSide.y;
         vDeep = 0.5 + 0.5 * (projectionMatrix[3][2] - projectionMatrix[2][2] * uSharp.y) / uSharp.y;
         a.xy += across * aSide.x * aSide.y * uPx / uView * 2.0 * a.w;
         gl_Position = a;
@@ -962,6 +963,13 @@ export function makeBeyond(seed: number): Beyond {
   bolt.renderOrder = bolt.userData.order = BEYOND.bolt.behind[2]
   cone.renderOrder = cone.userData.order = 31
   bolt.visible = cone.visible = boltMark.visible = boltDeep.visible = false
+  const boltThrough = new THREE.Mesh(boltLine.geo, boltMat)
+  boltThrough.frustumCulled = false
+  boltThrough.renderOrder = boltThrough.userData.order = BEYOND.bolt.behind[2]
+  boltThrough.visible = false
+  const throughAt = new THREE.Vector2(1, 0)
+  boltThrough.onBeforeRender = (): void => { boltMat.uniforms.uThrough!.value.copy(throughAt); boltMat.uniformsNeedUpdate = true }
+  boltThrough.onAfterRender = (): void => { boltMat.uniforms.uThrough!.value.set(1, 0); boltMat.uniformsNeedUpdate = true }
   const flareMat = flareStuff()
   const flareGeo = new THREE.BufferGeometry()
   flareGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3))
@@ -1044,8 +1052,8 @@ export function makeBeyond(seed: number): Beyond {
     const own = b.at[key], taper = own && 'taper' in own ? own.taper : [1, 1], last = path.fine.length - 1
     const wide = (i: number): number => b.wide * (taper[0]! + (taper[1]! - taper[0]!) * (i / last))
     for (let i = 0; i < last && n < segs; i++) boltLine.put(n++, path.fine[i]!, path.fine[i + 1]!, wide(i), wide(i + 1), path.fineBright[i]!, path.fineBright[i]!)
-    const tail = own && 'tail' in own ? own.tail : 1
-    for (const fork of path.forks) for (let i = 1, steps = fork === path.forks[0] ? Math.ceil((fork.length - 1) * tail) : fork.length - 1; i <= steps && n < segs; i++) boltLine.put(n++, fork[i - 1]!, fork[i]!, b.wide * (b.forkThin[0] + (b.forkThin[1] - b.forkThin[0]) * ((i - 1) / steps)), b.wide * (b.forkThin[0] + (b.forkThin[1] - b.forkThin[0]) * (i / steps)), 0.8 * (1 - (i - 1) / steps), 0.8 * (1 - i / steps))
+    const tail = own && 'tail' in own ? own.tail : 1, fat = own && 'forks' in own ? own.forks : 1
+    for (const fork of path.forks) for (let i = 1, steps = fork === path.forks[0] ? Math.ceil((fork.length - 1) * tail) : fork.length - 1; i <= steps && n < segs; i++) boltLine.put(n++, fork[i - 1]!, fork[i]!, fat * b.wide * (b.forkThin[0] + (b.forkThin[1] - b.forkThin[0]) * ((i - 1) / steps)), fat * b.wide * (b.forkThin[0] + (b.forkThin[1] - b.forkThin[0]) * (i / steps)), 0.8 * (1 - (i - 1) / steps), 0.8 * (1 - i / steps))
     boltLine.geo.setDrawRange(0, n * 6)
   }
   // From above: the strike's point on the thing's top, a line down to its foot, and the tendrils that run from the foot over the floor.
@@ -1094,7 +1102,7 @@ export function makeBeyond(seed: number): Beyond {
   embers.onBeforeRender = sized(emberMat)
   ash.onBeforeRender = sized(ashMat)
 
-  object.add(sky, bed, plug, sill, plates, shadows, ash, embers, veil, veilOver, cone, lit, splash, bolt, answer, flare, boltMark, boltDeep)
+  object.add(sky, bed, plug, sill, plates, shadows, ash, embers, veil, veilOver, cone, lit, splash, bolt, boltThrough, answer, flare, boltMark, boltDeep)
 
   const pose = (view: BossView, low: number): void => {
     const t = view.time
@@ -1218,6 +1226,9 @@ export function makeBeyond(seed: number): Beyond {
     const behind = lands && frame !== null && frame >= CUE.STAGE2
     bolt.renderOrder = bolt.userData.order = bo.behind[behind ? 0 : 2]
     flare.renderOrder = flare.userData.order = bo.behind[behind ? 1 : 3]
+    const twice = bo.at[called.n], through = twice && 'through' in twice ? twice.through : null
+    boltThrough.visible = behind && bolt.visible && through !== null
+    if (through !== null) throughAt.set(called.z + (called.high - called.z) * through[0], called.z + (called.high - called.z) * through[1])
     if (lands) flare.position.set(fx, fy, called.z * (1 - bo.landed[4]))
     else if (down) flare.position.set(fx, fy, 6)
     else flare.position.set(tx, ty, tz + 6)

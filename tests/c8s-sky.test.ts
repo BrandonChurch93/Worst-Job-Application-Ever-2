@@ -321,7 +321,8 @@ describe('the film sky and far ground', () => {
     const own = BEYOND.bolt.at[n]!
     expect('taper' in own && own.taper).toEqual([1.5, 0.5])
     expect('tail' in own && own.tail).toBe(0.5)
-    expect(BEYOND.bolt.at.filter((s) => 'taper' in s || 'tail' in s)).toHaveLength(1)
+    expect(BEYOND.bolt.at.filter((s) => 'tail' in s)).toHaveLength(1)
+    expect(BEYOND.bolt.at.filter((s) => 'taper' in s).map((s) => s.cue)).toEqual(['FALL', 'POWERUP'])
     expect(fs.readFileSync('src/arena/beyond.ts', 'utf8')).toMatch(/fork === path\.forks\[0\] \? Math\.ceil\(\(fork\.length - 1\) \* tail\)/)
   })
 
@@ -549,6 +550,19 @@ describe('the film sky and far ground', () => {
     expect(src).toMatch(/const behind = lands && frame !== null && frame >= CUE\.STAGE2/)
     expect(src).toMatch(/bolt\.renderOrder = bolt\.userData\.order = bo\.behind\[behind \? 0 : 2\]/)
     expect(src).toMatch(/flare\.renderOrder = flare\.userData\.order = bo\.behind\[behind \? 1 : 3\]/)
+  })
+
+  it('the strike of FALL, which lands behind a near column of smoke, is thick at the cloud and thins to its end, and is drawn once more over the smoke\'s thin top, fading out downward to the column\'s waist; no other strike is drawn twice', () => {
+    const own = BEYOND.bolt.at.find((s) => s.cue === 'FALL')!
+    expect('taper' in own && own.taper).toEqual([2.25, 0.75])
+    expect('forks' in own && own.forks).toBe(1.5)
+    expect('through' in own && own.through).toEqual([0.33, 0.65])
+    expect(BEYOND.bolt.at.filter((s) => 'through' in s || 'forks' in s)).toHaveLength(1)
+    const src = fs.readFileSync('src/arena/beyond.ts', 'utf8')
+    expect(src).toMatch(/boltThrough\.renderOrder = boltThrough\.userData\.order = BEYOND\.bolt\.behind\[2\]/)
+    expect(src).toMatch(/boltThrough\.visible = behind && bolt\.visible && through !== null/)
+    expect(src).toMatch(/vT = aSide\.w \* \(uThrough\.y > uThrough\.x \? smoothstep\(uThrough\.x, uThrough\.y, position\.z\) : 1\.0\)/)
+    expect(src).toMatch(/boltThrough\.onAfterRender = \(\): void => \{ boltMat\.uniforms\.uThrough!\.value\.set\(1, 0\)/)
   })
 
   it('the shaft of light after the blast leaves the top face of the Submit button alone: none of it is drawn over the face, the whole of it from 8 page px inside the face\'s edge outward, the face found by the sight line through each px and the button\'s own place, size, turn and height', () => {
