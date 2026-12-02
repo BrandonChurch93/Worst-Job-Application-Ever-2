@@ -1,7 +1,7 @@
 # LEAD CARD: Worst Job Application Ever
 
 After a shortening the lead reads this card and nothing else, then works on (Partner, 4:25 PM MT Dec 2). In force until Thu Dec 3, 10:00 AM MT; then the three-part reading of the IN FORCE list returns (bash wja-scratch/rd-short2.sh, next part 3). Helpers read the IN FORCE list and the notes whole before they build; each brief names the note and the rows; each report says it read them. The lead reads a note in full only to rule on its item or to write to him about it. Long reads, diffs, logs and pictures go to helpers. A status says in one line that the reading is on the card.
-Last change: 4:47 PM MT Dec 2.
+Last change: 4:49 PM MT Dec 2.
 
 ## 1. His standing rules for this film
 1. No pause marks: "the slashes I'm assuming that means like a pause it makes the voice sound weird and that was a stupid idea. On my part. We should scrap that"
@@ -16,15 +16,15 @@ Also: silence is not a yes; nothing is published, merged, frozen or rendered fin
 ## 2. In work now, and who has it
 - Wiring: tip a4eee659 (local), list d108edd0, 13,924 frames. 5:35 PM cut lists, 6:00 PM five lines, 6:45 PM suites, 7:00 PM rehearsal join, 12:30 AM last patches in, 1:15 AM last hour. The camera's patch (1) (md5 77c30c65) is in trial at wiring: laid for the join only if the walk, the landing and the press are 0 px; one slab lies otherwise after the press (played 12943): mend asked of the wreck helper (f < CUE.ROUND2) by 12:30 AM, else named to him Thursday.
 - Camera: patch (1) sent 4:30 PM; one drawn frame of each of 14 rows where he may be lost, to the critic by 9:00 PM; a second lens patch only with a sheet by 12:30 AM.
-- Fight: 0 of 38 exchanges through the critic; clip 9040 to 9066 starts when the camera's row is in. Boss: no strike of the boss reaches him yet; strikes first.
+- Fight: 0 of 38 exchanges through the critic; the camera's row is in; clip 9040 to 9066 starts when the disk reads 850 MB. Limb rule after Thursday, phrase by phrase. Boss: strike mend written, unproven; port in no join; no dust or hurt effects tonight.
 - Sound: lay made; music cut at 12106, back on the fire 12362, closed 12590.6 to 12594; file to preview 6:30 PM; band table owed.
 - Sky and captions: line 7 table and patch 5:15 PM. Preview: Thursday's video.
 - Arena, wreck: fading heat and seams, candidates for 1:15 AM only; smoke try 54 is Thursday's smoke.
-- Acting, pinball, pinball effects, shredder, email: drafts, after the join. Critic: rules every sheet.
-- Owed by me: the IN FORCE list with rows to acting, pinball, pinball effects, shredder, email, preview. Offered by the critic for him, not yet shared: press pair, arena sheet 116, wreck 88a, camera ten frames, email S76 (paths in the mail notes).
+- Acting, pinball, pinball effects, shredder, email: drafts, after the join (email: jolt trial 3 ruled yes as a draft in its own commit; deck damage next). Critic: rules every sheet.
+- Owed by me: the IN FORCE list with rows to acting, pinball, pinball effects, shredder, preview. Promised for Status 450: arena sheet 116 and the camera's ten frames; also offered: press pair, wreck 88a and 88b, email S76 and S78, jolt clip c (paths in the mail notes).
 
 ## 3. Promised to him, and by what hour
-- Today 6:00 PM MT: the phrase by phrase call on the fight. Goes before any reading.
+- The phrase by phrase call on the fight: SENT in Status 449, about 4:44 PM MT Dec 2.
 - Thu Dec 3, 10:00 AM MT, in this chat: the whole-film video (one join, Step 2 out, items 1 to 14, 30 pictures a second, 960x540, his track in the boss scene, held takes as stand-ins said plainly, words on screen) and one status, item by item, each choice named (rows 138, 129, 152 point 4; S in the film, R beside it).
 - A status at least every 30 working minutes with 2 to 4 new pictures and the newest preview (Preview 48).
 - Open with him: Decision page way A or B; Preview 47 or 48; the ElevenLabs 403; the shredder list; the turret list (my pick 8 with 9, a draft).
@@ -35,4 +35,4 @@ ElevenLabs: 4,214 of 10,000 used in 255 calls (STATED, progress file); 0 today. 
 ## 5. Where
 Mail notes: wja-scratch/s418/mail-notes.md (tail only). Rules: wja-scratch/s418/IN-FORCE.md. Logs: s392/log501.txt, s417/log501.txt. Stills: s418/stills449/. Push this card: bash wja-scratch/card-push.sh.
 
-STATE: Status 448 went at 4:21 PM MT. Status 449, with the fight call at its head, was being written at 4:47 PM MT: if the last message to him is not Status 449, write it first. The next status is due 30 minutes after it.
+STATE: Status 449 with the fight call went about 4:44 PM MT Dec 2. Status 450 is due by 5:15 PM MT: say in it that the disk stop of 4:36 to 4:48 PM MT was my card push's working copy (623 MB in /tmp), removed; the push now makes none. DISK: the helpers share / with me; their draw line is 850 MB, stop 800; never check a tree out or copy large.
