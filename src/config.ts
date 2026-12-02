@@ -1,11 +1,11 @@
 // The one typed copy of config/showcase.json, checked at startup.
 // No other file holds a number, an id, a name or an approved image path that the config holds.
 import raw from '../config/showcase.json'
-import order from './film/order.json'
+import order from './film-order.json'
 
 export type Config = typeof raw
 
-// The film's one switch on its order, src/film/order.json. Off, the config is the file as it is. On, the film reads no Step 2: the unit and its beats are left out
+// The film's one switch on its order, src/film-order.json. Off, the config is the file as it is. On, the film reads no Step 2: the unit and its beats are left out
 // of film.units and film.beats, and the file keeps them. The frames of the film as the file has it stay the numbers every scene is written in (unitStart, sourceFrame).
 const OUT: readonly string[] = order.cutStep2 ? ['step2'] : []
 const startIn = (units: readonly { id: string; seconds: number }[], id: string): number => {
@@ -22,6 +22,7 @@ const ids = raw.film.units.map((u) => u.id)
 const seam: readonly (string | undefined)[] = OUT.length ? [ids[ids.indexOf(OUT[0]!) - 1], ids[ids.indexOf(OUT[OUT.length - 1]!) + 1]] : []
 export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), first: outFirst, frames: outFrames, seam }
 export const config: Config = OUT.length ? { ...raw, film: { ...raw.film, units: raw.film.units.filter((u) => !OUT.includes(u.id)), beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)) } } : raw
+export const allBeats = raw.film.beats
 export const sourceFrame = (frame: number): number => (frame >= FILM_CUT.first ? frame + FILM_CUT.frames : frame)
 
 export interface Checks {

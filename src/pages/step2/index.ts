@@ -1,4 +1,4 @@
-import { config, stepHz } from '../../config'
+import { allBeats, config, stepHz } from '../../config'
 import type { LayoutNode } from '../../copy'
 import { Random, stream } from '../../core/random'
 import { restPose, type Acting } from '../../cursor/body'
@@ -243,7 +243,7 @@ export function drawBuilt(page: { draw(out: DrawList): void }, out: DrawList): v
 
 export function makePage(): PageLogic {
   const layout = buildLayout()
-  const beats = config.film.beats.filter((b) => b.unit === 'step2')
+  const beats = allBeats.filter((b) => b.unit === 'step2')
   const gags: GagInfo[] = beats.map((b) => ({ id: b.id, event: (b as { event?: string | null }).event ?? null }))
   const go = boxOf(layout, 'continue-cap')
   const up = ROWS.map((name) => rowParts(layout, name))

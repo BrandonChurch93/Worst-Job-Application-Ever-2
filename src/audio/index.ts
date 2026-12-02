@@ -2,7 +2,7 @@
 // Nothing here is created, fetched or played before unlock(), which the visitor's first click or key press calls.
 // The narrator's lines are silent stand-ins (change note 003): no take is fetched or played, a line holds its time and gives its caption.
 // The index of the sound files is part of the build, so the engine knows from the start whether there is any sound to play.
-import { config, stepHz } from '../config'
+import { allBeats, config, stepHz } from '../config'
 import { narration } from '../copy'
 import { openingFrames, openingTimes } from '../film/opening'
 import { wallSeconds } from '../ui/clock'
@@ -356,7 +356,7 @@ export function makeSound(o: { base: string; index?: SoundIndex; caption?: (read
   const base = o.base.endsWith('/') ? o.base : `${o.base}/`
   const audio = config.audio
   const narrator = new Narrator({ minGap: audio.liveNarratorMinGapSeconds, lineGap: audio.lineGapSeconds, beatLate: LIVE.beatLateSeconds, liveLate: LIVE.liveLateSeconds })
-  const unitOfBeat = (beat: string): string | undefined => config.film.beats.find((x) => x.id === beat)?.unit
+  const unitOfBeat = (beat: string): string | undefined => allBeats.find((x) => x.id === beat)?.unit
   const pageOfBeat = (beat: string): string | null => unitPage[unitOfBeat(beat) ?? ''] ?? null
   const lines = standIns(o.script?.film, o.script?.drafts, undefined, undefined, (o.index ?? (shipped as SoundIndex)).lines)
   const desk = new LiveDesk(narrator, Object.fromEntries([...lines.values()].filter((l) => !spoken[l.key]?.keeps).map((l) => [l.id, l.page])))

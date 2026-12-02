@@ -11,7 +11,8 @@ export const writeJson = (p, v) => {
 }
 export const config = () => {
   const c = readJson(at('config', 'showcase.json'))
-  if (!readJson(at('src', 'film', 'order.json')).cutStep2) return c
+  const order = at('src', 'film-order.json')
+  if (!fs.existsSync(order) || !readJson(order).cutStep2) return c
   return { ...c, film: { ...c.film, units: c.film.units.filter((u) => u.id !== 'step2'), beats: c.film.beats.filter((b) => b.unit !== 'step2') } }
 }
 export const args = (argv = process.argv.slice(2)) => {
