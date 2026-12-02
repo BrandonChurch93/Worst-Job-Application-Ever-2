@@ -12,6 +12,8 @@ const FX = {
   // The dust of a skid: as many puffs, warm grey, drawn as paint and not as light (it must be dark on the white floor).
   dust: [0.3, 0.27, 0.24] as [number, number, number],
   dusts: 56,
+  // A stomp's dust on scorched, glowing ground: pale and warm, still paint and not light.
+  pale: [0.62, 0.5, 0.38] as [number, number, number],
   // A ball: three cards from head to tail; the head's size in ball radii, the tail's share of it; the burst when it lands.
   head: 3.2, tail: 0.55, burst: 2.4,
   // A blast's flash: how many radii wide on the contact frame and how fast it dies (per frame); the ring: how far it has gone at each age, in radii, and how thin it is.
@@ -145,7 +147,7 @@ export function makeFightFx(): FightFx {
       const fx = fightFxAt(frame)
       object.visible = fx.blasts.length + fx.hits.length + fx.sparks.length > 0
       fx.sparks.filter((k) => !k.dust).slice(-FX.sparks).forEach((k, n) => set(sparks[n]!, k.x, k.y, k.z, k.r * 2, FX.spark * k.a))
-      fx.sparks.filter((k) => k.dust).slice(-FX.dusts).forEach((k, n) => set(dusts[n]!, k.x, k.y, k.z, k.r * 2, k.a))
+      fx.sparks.filter((k) => k.dust).slice(-FX.dusts).forEach((k, n) => { (dusts[n]!.material.uniforms.uGold!.value as THREE.Vector3).set(...(k.pale ? FX.pale : FX.dust)); set(dusts[n]!, k.x, k.y, k.z, k.r * 2, k.a) })
       fx.blasts.slice(-FX.balls).forEach((b, n) => {
         const size = b.r * FX.head * (b.hit ? FX.burst : 1)
         for (let k = 0; k < 3; k++) {
