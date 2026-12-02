@@ -81,16 +81,21 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
 
     setBreathSilence(6.5)
     expect(breathSilence()).toBe(6.5)
-    expect(fightFrames()).toBe(Math.round((120 + 6.5) * beat))
+    expect(fightFrames()).toBe(Math.round((130 + 6.5) * beat))
     expect(FIGHT.until).toBe(SCORE.base + fightFrames())
     // The band stops where it did; bar 70 begins 6.5 beats later.
     expect(breathAt()).toBe(3200)
     expect(beatAt('69.4')).toBe(Math.round(111 * beat))
     expect(beatAt('70.1')).toBe(Math.round(118.5 * beat))
-    expect(beatAt('72.1')).toBe(fightFrames())
+    expect(beatAt('79.1')).toBe(Math.round(126.5 * beat))
+    expect(beatAt('81.3')).toBe(fightFrames())
     // Every blow and every event is on the frame it was on; the Breath's event stays on the end of bar 69.
     expect(fightContacts().map((c) => c.frame)).toEqual(before.blows)
-    expect(fightEvents().map((e) => `${e.name}@${e.frame}`)).toEqual(before.events)
+    // The three events of the ten beats after the join come after the Breath: they are 6.5 beats later, and nothing else has moved.
+    const late = new Set(['fight-stance', 'fight-breath-in', 'fight-spark'])
+    expect(fightEvents().filter((e) => !late.has(e.name)).map((e) => `${e.name}@${e.frame}`)).toEqual(before.events.filter((e) => !late.has(e.split('@')[0]!)))
+    expect(fightEvents().filter((e) => late.has(e.name)).map((e) => `${e.name}@${e.frame}`)).toEqual(['79.1', '80.1', '81.2'].map((at, n) => `${[...late][n]}@${frameAt(at)}`))
+    expect(frameAt('79.1')).toBe(12297 + Math.round(126.5 * beat) - 3429)
     expect(fightEventCounts()).toEqual(before.counts)
     expect(fightPoseAt(frameAt('69.4'))).toEqual(before.pose)
     // He is drawn on every frame of the longer Breath, breathes where he stood, and still ends on his mark.

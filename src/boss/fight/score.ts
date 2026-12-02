@@ -2,7 +2,9 @@
 // The score of round two: the bars and beats of the owner's track the fight is laid on, and every cue of the sheet with its film frame and the planned places.
 // Plain numbers. No sound in here and no file of sound is read: only where in the film each beat falls.
 // `base` is the film frame of bar 42, beat 1 (a DRAFT: the film's cue file is the Builder's). Every `d` is frames after `base`, at 60 a second.
-export const SCORE = { bpm: 125.9846, beatSeconds: 0.476249, fps: 60, base: 8868, firstBar: 42, lastBar: 71, frames: 3429, trackSecondsAtBase: 78.359860 } as const
+export const SCORE = { bpm: 125.9846, beatSeconds: 0.476249, fps: 60, base: 8868, firstBar: 42, lastBar: 71, tailBar: 79, tailBeats: 10, frames: 3715, trackSecondsAtBase: 78.359860 } as const
+// The film leaves the track after bar 71 and joins it again at bar 79 (the Builder's ruling "(Z)"): `tailBeats` beats from 79.1 on are the fight's last, and
+// `frames` counts them. A beat of bars 72 to 78 is in no frame of the film: beatAt() refuses it.
 export type Answer = 'BLOCK' | 'BACK' | 'OVER' | 'THROWN'
 export type Taken = 'BLOCK' | 'BACK' | 'FLY' | 'DOWN' | 'UP' | 'DODGE'
 // `at`: bar.beat (e, + and a are the sixteenths after the beat). `boss`, `arrow`: page px at the cue, PLANNED. `hit`: a blow lands or is stopped. `air`: he is off the
@@ -144,12 +146,18 @@ export const CUES: readonly Cue[] = [
   { at: '70.3', d: 3258, shot: 'H1', boss: [829, 544], arrow: [214, 462], bossDown: true },
   { at: '71.1', d: 3315, shot: 'H2', boss: [829, 544], arrow: [567, 742], bossDown: true },
   { at: '71.4', d: 3400, shot: 'H2', boss: [829, 544], arrow: [567, 742], bossDown: true },
+  { at: '79.1', d: 3429, shot: 'H3', boss: [829, 544], arrow: [567, 742], bossDown: true },
+  { at: '79.3', d: 3486, shot: 'H3', boss: [829, 544], arrow: [567, 742], bossDown: true },
+  { at: '80.1', d: 3543, shot: 'H3', boss: [829, 544], arrow: [567, 742], bossDown: true },
+  { at: '80.3', d: 3600, shot: 'H3', boss: [829, 544], arrow: [567, 742], bossDown: true },
+  { at: '81.2', d: 3686, shot: 'H3', boss: [829, 544], arrow: [567, 742], bossDown: true },
 ]
 const SIXTEENTH: Readonly<Record<string, number>> = { '': 0, e: 0.25, '+': 0.5, a: 0.75 }
 // The Breath (phrase H) is the one length of the fight that is not the track's: between the end of bar 69 and bar 70 the band may be silent for some beats, while
 // the plain part of the narrator's line is said. ONE number, and it is not typed here: whoever wires the line sets it from the take's marks (setBreathSilence),
 // before the fight is asked for anything. 0 until then: `SCORE.frames` and every `d` above are the lengths with no silent beat. Bars 42 to 69 never move.
 export const BREATH = { bar: 70 } as const
+const TAIL_END = SCORE.tailBar * 4 + SCORE.tailBeats
 let silent = 0
 let stamp = 0
 // `beats`: silent beats before bar 70 (a part of a beat is allowed). Everything laid out on the old number is laid out again when next asked for.
@@ -165,13 +173,15 @@ const framesOf = (beats: number): number => Math.round(beats * SCORE.beatSeconds
 export function beatAt(at: string): number {
   const m = /^(\d+)\.([1-4])([e+a]?)$/.exec(at)
   if (!m) throw new Error(`no such beat: ${at}`)
-  const bar = Number(m[1])
-  return framesOf((bar - SCORE.firstBar) * 4 + Number(m[2]) - 1 + SIXTEENTH[m[3]!]! + (bar >= BREATH.bar ? silent : 0))
+  const bar = Number(m[1]), part = Number(m[2]) - 1 + SIXTEENTH[m[3]!]!
+  if (bar < SCORE.firstBar || (bar > SCORE.lastBar && bar < SCORE.tailBar) || bar * 4 + part > TAIL_END) throw new Error(`not a beat of the film: ${at}`)
+  const bars = bar <= SCORE.lastBar ? bar - SCORE.firstBar : SCORE.lastBar - SCORE.firstBar + 1 + bar - SCORE.tailBar
+  return framesOf(bars * 4 + part + (bar >= BREATH.bar ? silent : 0))
 }
 // Frames after `base` of the end of bar 69, where the band stops and the Breath begins: it never moves.
 export const breathAt = (): number => framesOf((BREATH.bar - SCORE.firstBar) * 4)
 // The length of the whole fight in frames, the silent beats counted in.
-export const fightFrames = (): number => framesOf((SCORE.lastBar - SCORE.firstBar + 1) * 4 + silent)
+export const fightFrames = (): number => framesOf((SCORE.lastBar - SCORE.firstBar + 1) * 4 + SCORE.tailBeats + silent)
 // Frames after `base` of a cue as it stands now (a cue of the Breath moves with the silent beats; `d` does not).
 export const cueFrames = (c: Cue): number => beatAt(c.at)
 // The film file may keep its old frame numbers while the fight is longer than its old place in it (the wiring helper's switch). Whoever owns that table gives
