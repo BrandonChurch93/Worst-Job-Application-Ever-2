@@ -44,7 +44,8 @@ export interface Bolt { id: number; from: number; x0: number; y0: number; tx: nu
 export interface Scorch { id: number; x: number; y: number; z: number; left: number; stays?: boolean; hit?: [number, number, number, number]; drop?: boolean; dry?: boolean; wait?: number }
 // A written shot of the film's one-field step 1: the seconds of the unit at which it is fired and at which it bursts, its gun, the place it bursts on, the seconds its gun's red light leaves the arrow for that place before it, and whether it is the one that strikes the arrow.
 export interface Shot { fire: number; lands: number; from: 0 | 1; x: number; y: number; lock: number; hit?: boolean }
-export interface Sight { x: number; y: number; on: number; off: number; beam: number }
+// (`ax`, `ay`: where the barrel points. It leads him, and swings to the place of its shot as it aims and back when it has fired; the light is only where the shot will burst.)
+export interface Sight { x: number; y: number; on: number; off: number; beam: number; ax: number; ay: number }
 // A burn of a written shot stays: it cools to this many seconds of its life and is held there, dark.
 const STAYS = 0.5
 export interface Hit { x: number; y: number; dx: number; dy: number }
@@ -160,10 +161,12 @@ export class Turrets {
     let off = 0
     let on = 1
     let beam = 0
+    let swing = 0
     let to: Place = aim
     for (const shot of this.plan ?? []) {
       if (shot.from !== i || now < shot.fire - shot.lock || now >= shot.fire + G.hold + G.back) continue
       off = now < shot.fire ? ease((now - (shot.fire - shot.lock)) / G.slide) : now < shot.fire + G.out ? 1 : 0
+      swing = now < shot.fire ? off : now < shot.fire + G.hold ? 1 : 1 - ease((now - shot.fire - G.hold) / G.back)
       // When its gun has fired the light goes out over two frames where it lay, and comes on again on the arrow
       const gone = now < shot.fire ? 1 : now < shot.fire + G.out ? 1 - (now - shot.fire) / G.out : Math.min(1, Math.max(0, (now - (shot.fire + G.hold + G.back - G.in)) / G.in))
       // The mark lies beside the letter of its key, on the gun's own side of it, never on the letter; the blast that strikes him has no mark but him
@@ -173,14 +176,24 @@ export class Turrets {
       // The two blinks before the shot: the line from the gun to its mark shows in each and is gone between them, and the mark flares with it
       if (u > 0 && u < 1) beam = 0.5 - 0.5 * Math.cos(u * G.blinks * Math.PI * 2)
       on = (1 + G.flare * beam) * gone
+      // A line that would lie over him is not drawn (the critic's bound: no red on his white, none nearer than 12 px to his rim): the mark blinks alone
+      if (!shot.hit) {
+        const p = this.at[i]!
+        const mx = aim.x + G.body[0], my = aim.y + G.body[1]
+        const lx = to.x - p.x, ly = to.y - p.y
+        const k = Math.min(1, Math.max(0, ((mx - p.x) * lx + (my - p.y) * ly) / (lx * lx + ly * ly)))
+        if (Math.hypot(mx - p.x - lx * k, my - p.y - ly * k) < G.keep) beam = 0
+        // and a mark that he comes over is out
+        if (Math.hypot(mx - to.x, my - to.y) < G.keep) on = 0
+      }
       break
     }
     // On him the two lights lie apart and not level (the left one higher), so that they are not a pair
     // While he is thrown the guns have lost him: a light that is on him is out from the hit until he lies (it is not left lying on a letter where he was), and comes on again on him as he lies
     const seen = Math.min(1, Math.max(0, 1 - (now - G.lost[0] / 60) / G.out, (now - G.lost[1] / 60) / G.in))
-    // At rest the light lies on the caps beside him, on its gun's own side of him, and not on him
-    const rx = aim.x + G.rest[i]!
-    return { x: rx + (to.x - rx) * off, y: aim.y + (i ? G.apart : -G.apart) * (1 - off) + (to.y - aim.y) * off, on: on * (off + (1 - off) * seen), off, beam }
+    // No light rides with him (Builder, December 2, 5:52 AM MT): a gun's light is out until it aims, comes on where its blast will burst, blinks twice, and is out again when it has fired
+    void seen
+    return { x: to.x, y: to.y, on: on * off, off, beam, ax: aim.x + (to.x - aim.x) * swing, ay: aim.y + (to.y - aim.y) * swing }
   }
 
   // A turret is blown up where it stands: it fires no more, and its blasts in the air go out.
@@ -247,7 +260,7 @@ export class Turrets {
       s.now = now
       const tick = 1e-6
       s.sight = [this.sightOf(0, now, s.aim), this.sightOf(1, now, s.aim)]
-      for (let i = 0; i < 2; i++) if (this.alive(i)) s.angle[i] = Math.atan2(s.sight[i]!.y - this.at[i]!.y, s.sight[i]!.x - this.at[i]!.x)
+      for (let i = 0; i < 2; i++) if (this.alive(i)) s.angle[i] = Math.atan2(s.sight[i]!.ay - this.at[i]!.y, s.sight[i]!.ax - this.at[i]!.x)
       plan.forEach((shot, n) => {
         const p = this.at[shot.from]!
         if (!this.alive(shot.from) || !s.wanted) return

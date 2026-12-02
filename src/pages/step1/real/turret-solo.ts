@@ -606,7 +606,7 @@ export const FIREBALL = {
   skinTone: [1.25, 0.25, 0] as [number, number, number],
   warm: 880, fall: 0.13, cool: [0.03, 0.26, 0.72] as [number, number, number],
   draw: 0.25,
-  sparks: 30, life: [0.07, 0.16] as [number, number], left: [0.5, 1.25] as [number, number], side: 420, up: [40, 170] as [number, number], pull: 1100, floor: -14, sizes: [2, 2.5, 3], streak: [4, 6.6] as [number, number],
+  sparks: 6, life: [0.07, 0.16] as [number, number], left: [0.5, 1.25] as [number, number], side: 150, up: [40, 170] as [number, number], pull: 1100, floor: -14, sizes: [2, 2.5, 3], streak: [4, 6.6] as [number, number],
   young: [1.2, 0.66, 0.1] as [number, number, number], old: [0.6, 0.09, 0.01] as [number, number, number]
 }
 
@@ -712,14 +712,24 @@ function heavyKit(): HeavyKit {
 
 // The fire of the hit's splash, of one stuff with the blast: no drawn outline. It is painted (not added as light), so that it keeps its colour over the pale keys, and it is soft: a white and yellow heart, orange round it that thins to nothing, torn and unequal.
 // Two pictures, made once, in linear colour: a flame (fat near its root, wandering, torn more and more toward its point) and an ember (a round hot point with a short tail behind it). Along the picture's x: the root or the tail at 0.
-export type FireKind = 'flame' | 'ember'
+// Two more, for the one-field film: a `heart` (the round hot middle of a burst: white and yellow, orange at its ragged edge) and a `body` (one body of fire: a root with a few tongues out of it, each broadest where it leaves the root, of unlike length, all inside a quarter turn, their outer third torn). There are three bodies, so the fire is not one shape from frame to frame.
+export type FireKind = 'flame' | 'ember' | 'heart' | 'body0' | 'body1' | 'body2'
+// A body's tongues: `a` the radians off the picture's x, `long` its length (1 is the longest), `half` its half width where it leaves the root, `bend` how it curls, `off` where along the root it stands (lengths across, from the middle).
+// The root is no round pad (the critic, December 2, 6:16 AM MT): it is a low broad bed along the cap's edge, `round` of a length to each side across the lean and `deep` along it, at `BODY.root` of the picture's width.
+// Out of the bed stands one mass of fire, `mass` of a length high at its middle, its top uneven; the tongues are the tips that leave that mass, of unlike length, slant and curl. Tongues that stood apart down to the root read as a fork.
+export const BODY = { root: 0.2, span: 1.25, round: 0.28, deep: 0.085, mass: 0.56, tongues: [
+  [{ a: -0.2, long: 0.6, half: 0.13, bend: 0.5, off: -0.14 }, { a: -0.04, long: 1, half: 0.15, bend: 0.4, off: -0.04 }, { a: 0.1, long: 0.78, half: 0.13, bend: 0.3, off: 0.07 }, { a: 0.24, long: 0.5, half: 0.12, bend: 0.2, off: 0.16 }],
+  [{ a: -0.26, long: 0.48, half: 0.12, bend: -0.2, off: -0.16 }, { a: -0.12, long: 0.8, half: 0.14, bend: -0.35, off: -0.08 }, { a: 0.04, long: 1, half: 0.15, bend: -0.45, off: 0.03 }, { a: 0.16, long: 0.66, half: 0.13, bend: -0.5, off: 0.11 }, { a: 0.3, long: 0.4, half: 0.11, bend: -0.3, off: 0.18 }],
+  [{ a: -0.18, long: 0.7, half: 0.15, bend: 0.45, off: -0.1 }, { a: 0.02, long: 0.94, half: 0.16, bend: 0.3, off: 0.02 }, { a: 0.22, long: 0.54, half: 0.14, bend: -0.2, off: 0.13 }]
+] as { a: number; long: number; half: number; bend: number; off: number }[][] }
 const fireMade: Partial<Record<FireKind, THREE.DataTexture>> = {}
 export function firePicture(kind: FireKind): THREE.DataTexture {
   const had = fireMade[kind]
   if (had) return had
   const F = FIREBALL
+  const square = kind !== 'flame' && kind !== 'ember'
   const wide = 192
-  const tall = 72
+  const tall = square ? 192 : 72
   const data = new Uint8Array(wide * tall * 4)
   // Noise along the picture, `n` cells to its length
   const rough = (u: number, n: number, salt: number): number => {
@@ -759,6 +769,48 @@ export function firePicture(kind: FireKind): THREE.DataTexture {
       // (its edge is a long soft fall, as the blast's own glow has: no leaf with a rim)
       dense = (1 - smooth(e)) ** 1.4 * whole * (0.2 + 0.8 * holes)
       heat = dense * (1 - u) ** 1.5 * (1 - smooth((e - 0.15) / 0.75)) * 1.25
+    } else if (kind === 'heart') {
+      // The heart of a burst: round, its edge ragged; white in its middle, yellow, then a broad orange edge that thins out
+      const a = Math.atan2(v, u * 2 - 1)
+      const r = Math.hypot(u * 2 - 1, v) / (0.88 + 0.05 * Math.sin(a * 5 + 0.7) + 0.04 * Math.sin(a * 9 + 2.1) + 0.03 * Math.sin(a * 14 + 4))
+      dense = (1 - smooth((r - 0.55) / 0.45)) * (0.82 + 0.18 * cloud(u, v, 7, 7, 823))
+      heat = (1 - smooth(r / 0.92)) * 1.2
+    } else if (square) {
+      // One body of fire. In lengths of its longest tongue: the root at 0, 0
+      const T = BODY.tongues[kind === 'body0' ? 0 : kind === 'body1' ? 1 : 2]!
+      const px = (u - BODY.root) * BODY.span
+      const py = (v * BODY.span) / 2
+      const rr = Math.hypot(px / BODY.deep, py / BODY.round)
+      dense = (1 - smooth((rr - 0.5) / 0.5)) ** 1.2 * 0
+      heat = 0
+      // (the one mass the tongues leave: highest a little off its middle, its top uneven, another on each of the three pictures)
+      const kindN = kind === 'body0' ? 0 : kind === 'body1' ? 1 : 2
+      const across = py / BODY.round
+      if (Math.abs(across) < 1) {
+        const top = BODY.mass * (1 - Math.abs(across) ** 1.7) ** 0.75 * (0.7 + 0.3 * rough((across + 1) / 2, 5, 871 + kindN)) * (1 + 0.3 * across * (kindN - 1))
+        const m = px >= 0 ? Math.max(px / Math.max(top, 0.002), 0.9 * Math.abs(across) ** 2.2) : Math.hypot(px / BODY.deep, 0.95 * Math.abs(across) ** 1.1)
+        dense = Math.max(dense, (1 - smooth((m - 0.6) / 0.4)) ** 1.1)
+        heat = Math.max(heat, (1 - smooth(m / 0.9)) * (px >= 0 ? 0.62 : 0.62 + 0.3 * (1 - Math.abs(across))))
+      }
+      T.forEach((q, i) => {
+        const s0 = px * Math.cos(q.a) + (py - q.off) * Math.sin(q.a)
+        const t0 = -px * Math.sin(q.a) + (py - q.off) * Math.cos(q.a)
+        if (s0 < -0.02 || s0 > q.long) return
+        const w = Math.max(0, s0) / q.long
+        // (broadest where it leaves the root, wandering, its edge rough)
+        const mid = q.bend * 0.22 * q.long * w * w + 0.03 * Math.sin(w * 9 + i * 2.3) * w
+        const half = q.half * (1 - w) ** 0.75 * (0.8 + 0.2 * rough(w, 7, 830 + i * 2 + (t0 > mid ? 1 : 0)))
+        const e = half > 0.004 ? Math.abs(t0 - mid) / half : 9
+        // (its outer third is torn: holes, and a ragged cut or two across it)
+        const lean = w + 0.4 * (t0 - mid) + 0.05 * (cloud(u, v, 11, 11, 840 + i) - 0.5)
+        const cut = Math.max(1 - Math.abs(lean - 0.72) / 0.035, 1 - Math.abs(lean - 0.88) / 0.03)
+        const holes = smooth((0.5 * cloud(u, v, 9, 9, 850 + i) + 0.5 * cloud(u, v, 19, 19, 860 + i) - (1.5 * (w - 0.6))) / 0.22)
+        const torn = w > 0.6 ? (1 - smooth(cut / 0.7)) * holes : 1
+        // (it rises out of the mass: no hard line where it begins)
+        const mine = (1 - smooth(e)) ** 1.3 * torn * smooth((s0 + 0.02) / 0.14)
+        dense = Math.max(dense, mine)
+        heat = Math.max(heat, mine * (1 - w) ** 1.6 * (1 - smooth((e - 0.1) / 0.7)) * 0.95)
+      })
     } else {
       const head = Math.hypot((u - 0.72) / 0.26, v / 0.86)
       const tail = u < 0.72 ? Math.abs(v) / (0.08 + 0.7 * (u / 0.72) ** 1.6) : 9
@@ -769,7 +821,7 @@ export function firePicture(kind: FireKind): THREE.DataTexture {
     c = blend(c, F.white, smooth((heat - 0.72) / 0.25))
     // (the thinnest of it is a deeper orange, never a dark line)
     c = blend(blend(F.orange, F.red, 0.3), c, smooth(dense / 0.3))
-    const alpha = Math.min(1, dense * (kind === 'flame' ? 1.6 : 2.8))
+    const alpha = Math.min(1, dense * (kind === 'flame' ? 1.6 : kind === 'ember' ? 2.8 : 1.9))
     data.set([Math.round(255 * c[0]), Math.round(255 * c[1]), Math.round(255 * c[2]), Math.round(255 * alpha)], (y * wide + x) * 4)
   }
   const tex = new THREE.DataTexture(data, wide, tall, THREE.RGBAFormat, THREE.UnsignedByteType)
@@ -793,7 +845,8 @@ export function capHeat(): THREE.DataTexture {
     const box = (u ** 5 + v ** 5) ** 0.2
     // (uneven: brightest in the middle, dark toward the edge, a little off centre so that it is no tile)
     const off = Math.hypot(((x + 0.5) / size) * 2 - 1 + 0.3, (((y + 0.5) / size) * 2 - 1 - 0.22) * 1.15)
-    const g = Math.round(255 * (1 - smooth((box - 0.86) / 0.12)) * (0.1 + 0.9 * (1 - smooth(off / 1.05)) ** 1.4))
+    // (soft at its edge: it thins out from half way to the cap's edge; the critic, December 2, 6:16 AM MT)
+    const g = Math.round(255 * (1 - smooth((box - 0.5) / 0.45)) * (0.1 + 0.9 * (1 - smooth(off / 1.05)) ** 1.4))
     data.set([g, g, g, 255], (y * size + x) * 4)
   }
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType)
@@ -819,28 +872,42 @@ export function addHeavyBolt(root: THREE.Object3D, head: THREE.Mesh): HeavyBolt 
   return { tail, inner, warm, colour: new THREE.Color() }
 }
 
-// The burst of a heavy blast lights what lies round it, and only adds light: no key under it is darker than it is at rest. It is `wide` px across, a flash of two frames (`steps`: its strength on the frame of the burst, which shows it on half its samples, and on the next).
-// It lies `over` px above the struck key's top: over the caps, and under the arrow, who stands a little higher and keeps his dark rim in front of it. `light` is what it adds at its middle, in linear light.
-export const BURST = { wide: 380, steps: [2.5, 0.5], over: 3.5, light: [1.3, 1, 0.62] as [number, number, number] }
-export interface BurstWarm { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial }
+// The burst of a heavy blast lights what lies round it as the flying blast lights the caps under it, and stronger: the caps round it turn warm (their blue goes, a little red is added), nothing is blown white and nothing is darkened to the eye.
+// It is `wide` px across (gone within one and a half keys of its middle) and lasts three film frames (`steps`: its strength on the frame of the burst and on the two after). The blast that strikes him is `hit` times as strong.
+// It lies `over` px above the struck key's top: over the caps, and under the arrow, who stands a little higher and keeps his dark rim in front of it. `cool` is what it takes from what it lies over at its middle, `light` what it adds, in linear light.
+// `lamp` is the real light of the burst, for the flanks the caps round it turn toward it: its height over the key, its power on the three frames, its reach.
+export const BURST = { wide: 310, steps: [1, 0.7, 0.35], hit: 1.5, over: 3.5, cool: [0, 0.2, 0.62] as [number, number, number], light: [0.16, 0.05, 0] as [number, number, number], lamp: { z: 20, power: 1.5, reach: 165, colour: [1, 0.5, 0.14] as [number, number, number] } }
+export interface BurstWarm { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial; cool: THREE.Mesh; coolMaterial: THREE.MeshBasicMaterial }
 
 export function addBurstWarm(root: THREE.Object3D): BurstWarm {
   // (tested against what stands over the keys: the arrow is in front of this light and keeps his dark rim)
   const material = new THREE.MeshBasicMaterial({ map: heavyKit().warmMaterial.map, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false })
-  const mesh = overlay(new THREE.Mesh(fx().quad, material), 1)
+  const mesh = overlay(new THREE.Mesh(fx().quad, material), 2)
   mesh.visible = false
-  root.add(mesh)
-  return { mesh, material }
+  const coolMaterial = heavyKit().warmMaterial.clone()
+  coolMaterial.depthTest = true
+  const cool = overlay(new THREE.Mesh(fx().quad, coolMaterial), 1)
+  cool.visible = false
+  root.add(cool, mesh)
+  return { mesh, material, cool, coolMaterial }
 }
 
-export function poseBurstWarm(w: BurstWarm, x: number, y: number, z: number, age: number, alive: boolean): void {
-  // Full on the frame of the burst, `steps[1]` of it on the next, off on the third: counted in whole film frames, so it is one strength inside a frame
-  const k = BURST.steps[Math.floor(Math.max(0, age) * 60 + 0.5)] ?? 0
+// How strong the burst's light is `age` seconds after it: counted in whole film frames, so it is one strength inside a frame
+export function burstStep(age: number): number {
+  return BURST.steps[Math.floor(Math.max(0, age) * 60 + 0.5)] ?? 0
+}
+
+export function poseBurstWarm(w: BurstWarm, x: number, y: number, z: number, age: number, alive: boolean, strong = 1): void {
+  const k = Math.min(1, burstStep(age) * strong)
   w.mesh.visible = alive && k > 0
+  w.cool.visible = w.mesh.visible
   if (!w.mesh.visible) return
   w.mesh.position.set(x, y, z)
   w.mesh.scale.set(BURST.wide, BURST.wide, 1)
   w.material.color.setRGB(BURST.light[0] * k, BURST.light[1] * k, BURST.light[2] * k)
+  w.cool.position.set(x, y, z)
+  w.cool.scale.set(BURST.wide, BURST.wide, 1)
+  w.coolMaterial.color.setRGB(BURST.cool[0] * k, BURST.cool[1] * k, BURST.cool[2] * k)
 }
 
 // `x`, `y`, `z` are the middle of the head in the bolt's own space (x along its flight), `r` its half width, `gone` the px it has flown from the muzzle, `born` its growth out of the muzzle (0 to 1), `age` its seconds, `speed` its px a second.
