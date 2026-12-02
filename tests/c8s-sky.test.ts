@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { BossView } from '../src/boss/view'
 import { HEALTH } from '../src/boss/plan'
-import { BEYOND, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
+import { BEYOND, bedWhole, boltOf, channelOf, figureAt, flashOf, framed, lensOf, offFigure, platesOut, pulses, stormOf, strikes, type Lens, type Seen, type Spot } from '../src/arena/beyond'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { ROWS } from '../src/boss/film/shots'
 import { ROOM_CLEARS, roomDay, roomLight } from '../src/arena/roomlight'
@@ -362,6 +362,15 @@ describe('the film sky and far ground', () => {
     expect(ground).not.toMatch(/root\.add\(\(?beyond/)
     const own = fs.readFileSync('src/arena/beyond.ts', 'utf8')
     expect(own).not.toMatch(/Math\.random|Date\.now|performance\.now/)
+  })
+
+  it('draws the far ground under the page too in the film\'s first row only, from the frame after ARRIVAL to that row\'s cut, and never on the site', () => {
+    const first = ROWS.find((r) => r.from === CUE.ARRIVAL + 1)!
+    expect(first.until).toBeGreaterThan(first.from)
+    expect(bedWhole(null)).toBe(false)
+    for (let f = SCENE.first; f <= CUE.ARRIVAL; f++) expect(bedWhole(f)).toBe(false)
+    for (let f = first.from; f < first.until; f++) expect(bedWhole(f)).toBe(true)
+    for (let f = first.until; f <= SCENE.last; f++) expect(bedWhole(f)).toBe(false)
   })
 
   it('leaves the plates of the far ground out of every row of the film that starts from 36 degrees above or more, keeps them in every row that starts at 18 degrees or less, and changes them on a cut only', () => {
