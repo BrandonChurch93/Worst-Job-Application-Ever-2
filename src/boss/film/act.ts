@@ -3,6 +3,7 @@ import { FILM_BREAKS, SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
 import type { BossView } from '../view'
 import { FALLEN } from '../plan'
 import { CUE, SAID, SCENE, cueEnd, filmFrameNow } from './cues'
+import { unseen } from './alone'
 import { fightPlaceAt } from '../fight/choreo'
 
 export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.72, wind: 11, snap: 4, up: 12, hold: 23, fold: 0.5, spread: 0.36, over: 0.22, sink: 80, back: 130, rise: 70, fore: 120, dim: 0.33, part: 0.14, flare: 1.6, kick: [70, 5], jerk: 0.1, droop: 0.3, wings: [1, 5], settle: [14, 6], rattle: [8, 13.5, 9], shock: 12 } as const
@@ -142,8 +143,8 @@ export function beamAims(): { frame: number; angle: number }[] {
   return out
 }
 let turned: number[] | null = null
-function turns(): number[] {
-  if (turned) return turned
+const turns = (): number[] => (turned ??= unseen(turnsMade))
+function turnsMade(): number[] {
   const T = TURNS, n = CUE.FALL - CUE.ROUND2
   const holds: [number, number, number | null][] = [...T.holds.map((k): [number, number, number | null] => [k[0], k[1], k[2]]), ...beamAims().map((a): [number, number, number | null] => [a.frame - T.lead, a.frame + T.fire, a.angle])].sort((a, b) => a[0] - b[0] || (a[2] === null ? 1 : -1))
   const h: number[] = [T.from]
@@ -167,7 +168,6 @@ function turns(): number[] {
     }
     if (Math.abs(h[held + 1]! - h[held]!) > T.rate + 1e-9) for (let i = held + 1; i < to; i++) h[i] = h[held]! + ((h[to]! - h[held]!) * (i - held)) / (to - held)
   }
-  turned = h
   return h
 }
 export function bossTurnAt(frame: number): number {

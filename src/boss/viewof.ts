@@ -2,6 +2,7 @@ import type { FinishInput } from './finish/acting'
 import { viewBreaks } from './film/breaks'
 import { filmFrameNow } from './film/cues'
 import { bossAimAt, bossGaitAt, bossStandAt, pinnedAt } from './film/act'
+import { asRestBegan } from './film/alone'
 import { smooth } from './body'
 import { blastLine, cornerAt, cursorCentre, muzzle, newFight, SPARK_SECONDS, weakSide, type Fight } from './fight'
 import { COLLAPSE_SECONDS, DART, FALLEN, HOME, SOCKET, UNFOLD } from './plan'
@@ -39,11 +40,13 @@ let live = false
 export const liveNow = (): boolean => live
 export const setLive = (on: boolean): void => { live = on }
 
-const kept = new Map<string, { view: BossView | null; figure: FinishInput | null; bar: number }>()
+// Inside a rest the guns keep the aim of the rest's first frame; `follows` would turn them after the arrow on every frame of it.
+export const AIM = { follows: false } as const
+const kept = new Map<string, { view: BossView | null; figure: FinishInput | null; bar: number; film: number | null }>()
 export function keepView(run: number, step: number): number[] {
   const key = `${run}:${step}`
   kept.delete(key)
-  kept.set(key, { view: now, figure, bar })
+  kept.set(key, { view: now, figure, bar, film: filmFrameNow() })
   if (kept.size > KEPT) kept.delete(kept.keys().next().value!)
   return [run, step]
 }
@@ -57,6 +60,11 @@ export function seatView(s: { v?: number[] }): void {
   now = hit.view
   figure = hit.figure
   bar = hit.bar
+  const film = filmFrameNow()
+  if (now && film !== null && hit.film !== null && Math.abs(film - hit.film) < 1e-6 && pinnedAt(film)) {
+    const aim = AIM.follows ? bossAimAt(film) : asRestBegan(() => bossAimAt(film)), g = now.boss.guns
+    if (g[0].aim !== aim || g[1].aim !== aim) now = { ...now, boss: { ...now.boss, guns: [{ ...g[0], aim }, { ...g[1], aim }] } }
+  }
   const short = step - s.v[1]!
   const before = short > 5e-7 ? kept.get(`${s.v[0]}:${step - 1}`)?.figure : null
   if (before && hit.figure && hit.figure.time > before.time) figure = { ...hit.figure, time: hit.figure.time - short * (hit.figure.time - before.time) }

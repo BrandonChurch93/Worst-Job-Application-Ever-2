@@ -66,6 +66,7 @@ export const TREADS = { film: false } as const
 let wounds = true
 export const setBossWounds = (on: boolean): void => { wounds = on }
 
+const UNDIMMED = new WeakMap<THREE.Material, { base: THREE.Color; metal: number; env: number }>()
 export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): { pose(view: BossView, p: Pose): void } {
   const dot = soft()
   const puffs = star()
@@ -203,7 +204,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const armour = makeArmour(m)
   armour.helm.add(eye)
   const kit = lookKit()
-  const dimmed = [...new Set(bossMetals(kit))].map((mat) => ({ mat, base: mat.color.clone(), metal: mat.metalness, env: mat.envMapIntensity }))
+  const dimmed = [...new Set(bossMetals(kit))].map((mat) => ({ mat, ...(UNDIMMED.get(mat) ?? UNDIMMED.set(mat, { base: mat.color.clone(), metal: mat.metalness, env: mat.envMapIntensity }).get(mat)!) }))
   const limbDark = rimlit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: TALL.limb, roughness: 0.42, metalness: TALL.metal })), UNDERLIT.reach, UNDERLIT.strength))
   const limbs: THREE.Mesh[] = []
   const buttonLit = kit.button.emissive.clone()
