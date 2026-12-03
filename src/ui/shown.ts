@@ -9,7 +9,7 @@
 export interface ScreenPhrase { words: string; seconds?: number; until?: number; mark?: string; frames?: number; voice: string; cut?: string; note?: string }
 export interface ScreenLine { line: string; laid?: { before: string; seconds: number }; phrases: ScreenPhrase[]; unvoiced?: string[]; note?: string }
 export interface MarkedLine { line: string; key: string; begins?: string; ends?: string; early?: number; place?: string; held?: string; phrases: ScreenPhrase[]; note?: string }
-export interface ScreenFile { lines: Record<string, ScreenLine>; marked?: MarkedLine[] }
+export interface ScreenFile { lines: Record<string, ScreenLine>; marked?: MarkedLine[]; places?: { what?: string; lowerEdge: Record<string, number> } }
 export interface Mark { name: string; frame: number; listFrame?: number; beat?: string }
 export interface MarkedCaption { id: string; key: string; phrase: number; words: string; first: number; last: number; draft: boolean; loud: boolean; voice: string; place?: string }
 interface Caption { id: string; key: string; phrase: number; words: string; first: number; last: number; draft: boolean; loud: boolean; step?: { k: number; n: number }; whole?: string; voice?: string }

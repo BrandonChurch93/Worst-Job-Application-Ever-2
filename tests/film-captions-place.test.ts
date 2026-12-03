@@ -29,7 +29,7 @@ const lines = timedLines(config, script).map((l) => ({ id: filmLineId(l.beat, l.
 const cutMarks = cut.events.map((e) => ({ name: e.name, beat: e.beat, frame: markFrame(e.seconds, fps), listFrame: e.frame }))
 const voiced = screenCaptions(filmCaptions(lines, fps, undefined, marks), lines, fps, screen, cutMarks)
 // Follows the partner's ruling of December 2, 8:11 PM MT: an approved text no take is laid for (marked in the screen file) is shown with no voice on its mark, so the film's list is the spoken lines' and those.
-// A marked line may name its place, as N3 names the one over the keyboard of step 1 (the Builder, December 2, 9:03 PM MT).
+// A marked line may name its place, and the screen file may give that place a lower edge of the film's own, as N3's band of step 1 (the Builder, December 2, 10:56 PM MT).
 const placed: Record<string, string> = Object.fromEntries((screen.marked ?? []).filter((m) => m.place !== undefined).map((m) => [m.key, m.place!]))
 const now: typeof voiced = [...voiced, ...markedCaptions(screen, fps, cutMarks, [], voiced)].sort((p, q) => p.first - q.first)
 const unitOf = (key: string): string => config.film.beats.find((b) => b.id === key.slice(0, key.lastIndexOf('.')))!.unit
@@ -69,7 +69,7 @@ describe('where the film lays the captions', () => {
       // What the live site tells the panel on that page (src/audio/index.ts: place(at ?? CAPTION.lowOn[id])), and where the panel then puts its lower edge.
       // On the careers page the place goes by the page's scroll when the phrase begins (careersCaptionLow), which the kept list names; tests/g13-caption-place.test.ts holds that scroll to the film's.
       expect(k!.scroll !== undefined, name).toBe(page === 'marketing' && unitPage[unitOf(cap.key)] === 'marketing')
-      const live = k!.scroll !== undefined ? careersCaptionLow(k!.scroll) : CAPTION.lowOn[page] ?? CAPTION.low
+      const live = k!.scroll !== undefined ? careersCaptionLow(k!.scroll) : screen.places?.lowerEdge[page] ?? CAPTION.lowOn[page] ?? CAPTION.low
       expect(k!.lowerEdgeY, name).toBe(live)
       expect(Math.abs(y + h - live), name).toBeLessThanOrEqual(0.5)
       expect(Math.abs(x + w / 2 - 960), name).toBeLessThanOrEqual(0.5)

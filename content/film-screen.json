@@ -224,6 +224,12 @@
     "charactersASecond": 16.45,
     "clauseGapSeconds": 0.1
   },
+  "places": {
+    "what": "A place of the film's own for a marked line: the lower edge of its panel in pixels of the 1920 by 1080 page. The live site has no such place and reads none of this. step1.band is the clear band of step 1 between the line under the heading and the Email label, while the one slab scene plays below it.",
+    "lowerEdge": {
+      "step1.band": 371
+    }
+  },
   "marked": [
     {
       "line": "N1",
@@ -251,7 +257,7 @@
       "line": "N3",
       "key": "step1.email.N3",
       "begins": "slab-drop",
-      "place": "step1.keys",
+      "place": "step1.band",
       "phrases": [
         {
           "words": "Attention to detail was listed under required skills.",
@@ -260,7 +266,7 @@
           "voice": "no voice"
         }
       ],
-      "note": "from the frame the INVALID EMAIL slab lands, at the place over the keyboard (the Builder, December 2, 9:03 PM MT)"
+      "note": "from the frame the INVALID EMAIL slab lands, in the band between the heading and the field, clear of the arrow's way over the keyboard (the Builder, December 2, 10:56 PM MT)"
     },
     {
       "line": "N4",

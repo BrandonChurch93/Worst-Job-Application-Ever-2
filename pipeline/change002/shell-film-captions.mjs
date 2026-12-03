@@ -91,7 +91,7 @@ const unvoiced = shown.markedCaptions(screenFile, fps, cutMarks, notShown, voice
 const caps = [...voiced, ...unvoiced].sort((p, q) => p.first - q.first).map(({ place, ...cap }) => {
   const unit = unitOf(cap.key)
   const page = place ?? cues.filmLinePage(cap.key, unit)
-  if (page !== 'marketing' || cues.unitPage[unit] !== page) return { ...cap, page, lowerEdgeY: said.captionLow(page) }
+  if (page !== 'marketing' || cues.unitPage[unit] !== page) return { ...cap, page, lowerEdgeY: screenFile.places?.lowerEdge[page] ?? said.captionLow(page) }
   const scroll = Math.round(scrollAt(cap.first) * 10) / 10
   return { ...cap, page, scroll, lowerEdgeY: said.careersCaptionLow(scroll) }
 })

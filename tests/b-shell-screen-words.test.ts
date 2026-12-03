@@ -3,6 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { narration } from '../src/copy'
 import { standIns } from '../src/audio/standin'
+import { CAPTION } from '../src/ui/said'
 import { MARK_SLACK, frameOf, markFrame, markedCaptions, screenCaptions, type ScreenFile, type ScreenLine } from '../src/ui/shown'
 
 // The thirteen approved texts as shown on the film's screen: the text for the voice without its bracketed tags;
@@ -36,10 +37,10 @@ const BREAK_SECONDS = 0.15
 // Line 8 also keeps its cuts after "consideration," and after "company" from before: joined, its first panel hid words of the Decision page on frames 13540 and 13567 while the lens pushed in under it.
 // The four approved texts no take is laid for are shown with no voice, for the review film of December 3 alone: each on its mark of the cut list, in the beat its key begins with.
 // N1 ends 32 frames before the press on Apply, so that the arrow on its way to the button does not pass under its panel; the other three begin on their mark.
-// N3 lies at the place over the keyboard. Both by the Builder's word of December 2, 9:03 PM MT.
+// By the Builder's word of December 2, 9:03 PM MT. N3 lies in the band of step 1 between the heading and the field, a place of the film's own (his word of 10:56 PM MT): over the keyboard the arrow stood under it.
 const MARKED: Record<string, { key: string; begins?: string; ends?: string; early?: number; place?: string }> = {
   N1: { key: 'marketing.apply.N1', ends: 'button-press', early: 0.5333 },
-  N3: { key: 'step1.email.N3', begins: 'slab-drop', place: 'step1.keys' },
+  N3: { key: 'step1.email.N3', begins: 'slab-drop', place: 'step1.band' },
   N4: { key: 'step1.tug.N4', begins: 'arms-out' },
   B1: { key: 'boss.unfold.B1', begins: 'arena-split' },
 }
@@ -180,6 +181,8 @@ describe('the words on screen of the film, kept apart from the text for the voic
   it('shows the texts no take is laid for with no voice, each on its mark unless the file holds it back: timed at the pace measured on the laid takes, the last phrase of one that ends on a mark up to the frame before it, and none where a phrase of a spoken line stands', () => {
     expect(Object.fromEntries(marked.map(({ line, key, begins, ends, early, place }) => [line, { key, ...(begins !== undefined ? { begins } : {}), ...(ends !== undefined ? { ends } : {}), ...(early !== undefined ? { early } : {}), ...(place !== undefined ? { place } : {}) }]))).toEqual(MARKED)
     expect(marked.filter((m) => m.held !== undefined).map((m) => m.line)).toEqual(HELD)
+    expect(screen.places?.lowerEdge).toEqual({ 'step1.band': 371 })
+    expect(Object.keys(CAPTION.lowOn)).not.toContain('step1.band')
     expect({ charactersASecond: screen.pace.charactersASecond, clauseGapSeconds: screen.pace.clauseGapSeconds }).toEqual(PACE)
     const characters = PACED.reduce((n, [words]) => n + words.length, 0)
     const frames = PACED.reduce((n, [, first, last]) => n + last - first, 0)
