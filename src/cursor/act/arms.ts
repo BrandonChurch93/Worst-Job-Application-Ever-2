@@ -14,6 +14,8 @@ const ELBOW = { lead: [0.8, 0.7], back: [0.4, 0.1], hand: [0.55, 1], side: 0.6, 
 // The same hand: the palm stands outside the edge, the fingers go down behind the sheet and the thumb lies on its face.
 // An open hand: the two arms hang and reach each in its own way, the left with the wider bow. An open hand that reaches past the far side of the body goes over the white face: the arm swings `swing` out round the body's edge, is `clear` over the face by `up` of its length and stays there.
 const OPEN = { lead: [1.1, 0.72], ease: [0.3, 0.62], swing: 9, clear: 1.5, up: 0.17, root: 8.5, turn: 0.24 }
+// An arm with a set elbow: the hose runs from the shoulder to the elbow and from there to the wrist, two straight runs, and turns the corner within `round` hose radii of the elbow on each run, and within no more than `most` of the shorter run.
+const JOINT = { round: 2, most: 0.45 }
 const WRAP = { low: 0.76, rise: 0.22, dive: 1.05, tip: 0.5, under: -1.4, thumb: [1.7, 5.2, 2.1], turn: 0.3, flat: 0.12 }
 
 export interface Arms extends ArmsModel {
@@ -41,6 +43,8 @@ export interface Arms extends ArmsModel {
   fist?: number
   // How far the more closed of the two hands is that fist, 0 to 1, as last drawn.
   shut?: number
+  // For each arm, a set elbow: a point in the shoulders' space. An arm that has one runs from its shoulder to that point and from there to its wrist, two straight runs with a rounded corner, as long as that path is: it has no slack, and `bend` and `taut` are not read for it. Left out or null: the hose as it always was.
+  elbow?: readonly [readonly [number, number, number] | null, readonly [number, number, number] | null] | null
   // The height of the body's top face, in the same space as the shoulders.
   over: number
   // From the first shoulder to the second, a unit vector in the plane of the page: each hose bows away from the other.
@@ -194,6 +198,12 @@ class Limb {
   private n2 = new THREE.Vector3()
   private basis = new THREE.Matrix4()
   private q = new THREE.Quaternion()
+  private knee: THREE.Vector3 | null = null
+  private k0 = new THREE.Vector3()
+  private k1 = new THREE.Vector3()
+  private k2 = new THREE.Vector3()
+  private run: [number, number, number] = [0, 0, 0]
+  elbow: readonly [number, number, number] | null = null
 
   constructor(private side: number, private slot: number) {
     this.palm.position.set(0, HAND.palmY, 0)
@@ -217,6 +227,18 @@ class Limb {
   }
 
   private at(out: THREE.Vector3, u: number, from: THREE.Vector3, to: THREE.Vector3): void {
+    if (this.knee) {
+      const [first, corner, last] = this.run
+      const s = u * (first + corner + last)
+      if (s <= first) out.lerpVectors(from, this.k1, first > 0 ? s / first : 0)
+      else if (s >= first + corner) out.lerpVectors(this.k2, to, last > 0 ? Math.min(1, (s - first - corner) / last) : 1)
+      else {
+        const w = (s - first) / corner
+        const m = 1 - w
+        out.set(m * m * this.k1.x + 2 * m * w * this.knee.x + w * w * this.k2.x, m * m * this.k1.y + 2 * m * w * this.knee.y + w * w * this.k2.y, m * m * this.k1.z + 2 * m * w * this.knee.z + w * w * this.k2.z)
+      }
+      return
+    }
     const v = 1 - u
     const a = v * v * v
     const b = 3 * v * v * u
@@ -262,9 +284,11 @@ class Limb {
   }
 
   pose(d3: Draw, from: THREE.Vector3, to: THREE.Vector3, grip: number, strain: number, grown: number, axis: [number, number], inward: [number, number] | null, over: number, bulk = 1, glove = 1, clench = 0, turned: Turned | null = null, taut = 0, bend: readonly [number, number] | null = null, behind = 0, slim = 1, cup: Arms['cup'] = null, fist = 0): number {
+    const elbow = this.elbow
     const dx = to.x - from.x
     const dy = to.y - from.y
-    const across = Math.min(1, Math.max(0, (-this.side * (dx * axis[0] + dy * axis[1]) - 6) / 10)) * (1 - taut)
+    const across = elbow ? 0 : Math.min(1, Math.max(0, (-this.side * (dx * axis[0] + dy * axis[1]) - 6) / 10)) * (1 - taut)
+    this.knee = null
     if (behind > 0) {
       from = this.f.copy(from)
       from.z += (-(ARM.radius * ARM.thick * bulk + OPEN.clear) - from.z) * behind
@@ -274,7 +298,17 @@ class Limb {
     const ex = dx / flat
     const ey = dy / flat
     const slack = Math.min(d * ARM.most, Math.max(ARM.rest * Math.min(1, Math.max(0.2, grown)), d * ARM.taut))
-    const length = slack + (d * 1.002 - slack) * taut
+    let length = slack + (d * 1.002 - slack) * taut
+    if (elbow) {
+      const knee = this.k0.set(elbow[0], elbow[1], elbow[2])
+      const upper = Math.max(1e-3, knee.distanceTo(from))
+      const fore = Math.max(1e-3, knee.distanceTo(to))
+      const back = Math.min(JOINT.round * ARM.radius * ARM.thick * bulk, JOINT.most * Math.min(upper, fore))
+      this.k1.lerpVectors(knee, from, back / upper)
+      this.k2.lerpVectors(knee, to, back / fore)
+      this.run = [upper - back, back + this.k1.distanceTo(this.k2) / 2, fore - back]
+      length = this.run[0] + this.run[1] + this.run[2]
+    }
     let px = -ey
     let py = ex
     const own = bend ? Math.min(1, Math.hypot(bend[0], bend[1])) : 0
@@ -302,16 +336,19 @@ class Limb {
       this.ay = iy / il
     }
     this.lift = 0
-    let lo = 0
-    let hi = length
-    for (let i = 0; i < 14; i++) {
-      const mid = (lo + hi) / 2
-      if (this.bow(from, to, ex, ey, px, py, flat, mid) < length) lo = mid
-      else hi = mid
+    if (elbow) this.knee = this.k0
+    else {
+      let lo = 0
+      let hi = length
+      for (let i = 0; i < 14; i++) {
+        const mid = (lo + hi) / 2
+        if (this.bow(from, to, ex, ey, px, py, flat, mid) < length) lo = mid
+        else hi = mid
+      }
+      const h = lo * (Math.min(1, Math.abs(want) * 3) * (1 - this.wrap) + this.wrap)
+      this.bow(from, to, ex, ey, px, py, flat, h)
+      this.lift = (1 + h * 0.1) * (1 - across)
     }
-    const h = lo * (Math.min(1, Math.abs(want) * 3) * (1 - this.wrap) + this.wrap)
-    this.bow(from, to, ex, ey, px, py, flat, h)
-    this.lift = (1 + h * 0.1) * (1 - across)
     const thin = Math.pow(Math.min(1, ARM.rest / length), 0.2) * (1 - ARM.thin * strain)
     const shut = fist * (1 - (turned ? Math.min(1, Math.max(0, turned.share)) : 0)) * (1 - this.wrap) * clench * grip * grip * (3 - 2 * grip)
     const pos = d3.position.array as Float32Array
@@ -517,7 +554,10 @@ export const makeArms: (() => Arms) | null = () => {
     taut: 0,
     apply(from: [THREE.Vector3, THREE.Vector3], to: [THREE.Vector3, THREE.Vector3], look: ArmsLook): void {
       let shut = 0
-      for (let i = 0; i < 2; i++) shut = Math.max(shut, limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown * (arms.each?.[i] ?? 1), arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!, Math.min(1, Math.max(0, arms.taut)), arms.bend?.[i] ?? null, Math.min(1, Math.max(0, arms.behind ?? 0)), arms.slim ?? 1, arms.cup ?? null, arms.fist ?? 0))
+      for (let i = 0; i < 2; i++) {
+        limbs[i]!.elbow = arms.elbow?.[i] ?? null
+        shut = Math.max(shut, limbs[i]!.pose(draw, from[i]!, to[i]!, Math.min(1, Math.max(0, look.grip[i]!)), Math.min(1, Math.max(0, look.strain)), arms.grown * (arms.each?.[i] ?? 1), arms.axis, arms.inward[i]!, arms.over, arms.bulk, arms.glove, arms.clench, arms.turned[i]!, Math.min(1, Math.max(0, arms.taut)), arms.bend?.[i] ?? null, Math.min(1, Math.max(0, arms.behind ?? 0)), arms.slim ?? 1, arms.cup ?? null, arms.fist ?? 0))
+      }
       square(shut)
       arms.shut = shut
       position.needsUpdate = true
