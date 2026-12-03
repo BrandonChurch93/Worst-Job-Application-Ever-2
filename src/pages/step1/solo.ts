@@ -1,4 +1,5 @@
 import { filmFrameNow } from '../../boss/film/cues'
+import order from '../../film-order.json'
 
 // Change note 012, items 5 to 12: in the film, step 1 has one typed field, Email. The Name field is cut, the turrets rise at the Email field and fire through the whole address, it is typed ending ".con", one slab lands, both turrets blow up, and the ending is put right with Backspace, M and Enter.
 // It is a trial of the film only: the live site keeps Name, Email and three slabs. `film` says which step 1 the film draws, 'was' (as approved before the note) or 'one'; the address can ask for either with email=was or email=one.
@@ -116,8 +117,13 @@ export const soloOf = (search: string | null): 'was' | 'one' => {
   return v === 'was' || v === 'one' ? v : SOLO.film
 }
 
-// True while a frame of the film is being drawn and the film's step 1 is the one-field one.
-export const soloNow = (): boolean => (forced ?? (filmFrameNow() === null ? 'was' : soloOf(typeof location === 'undefined' ? null : location.search))) === 'one'
+// The film's own switch (the Builder's ruling of 9:39 PM MT December 2): "step1Email": "one" in src/film-order.json. The file as committed has no such key, and then nothing here answers otherwise than before.
+// The address turns the picture alone; the key turns the cut list, the mix and the picture together, since the film's page runs with it in Node too, where no film frame is set and there is no address.
+const keyed = (order as { step1Email?: string }).step1Email === 'one'
+
+// True while a frame of the film is being drawn and the film's step 1 is the one-field one. `film` is given as true by the page when it runs as the film (its mode is 'film'), where no frame may be set yet:
+// it counts with the key alone. A visitor's page never gives it and has no film frame, so the key does not reach the site.
+export const soloNow = (film = false): boolean => (forced ?? (keyed && (film || filmFrameNow() !== null) ? 'one' : filmFrameNow() === null ? 'was' : soloOf(typeof location === 'undefined' ? null : location.search))) === 'one'
 
 // True for a film frame of the trial that is to be drawn from one sample of the shutter (the dash). False for every frame when the trial is off: the film as it was is not touched.
 export const soloOneSample = (frame: number): boolean => soloNow() && ((frame >= SOLO.sharp[0] && frame < SOLO.sharp[1]) || (frame >= SOLO.sharpToo[0] && frame < SOLO.sharpToo[1]) || SOLO.sharpAt.includes(frame))

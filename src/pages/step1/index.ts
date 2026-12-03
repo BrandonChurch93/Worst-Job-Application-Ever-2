@@ -738,7 +738,7 @@ export function makePage(): PageLogic {
       const a = ctx.applicant ?? { firstName: film.filmFirstName, email: film.filmEmail }
       plan = makePlan(a.firstName, a.email)
       planSolo = makePlanSolo(a.email)
-      if (ctx.mode === 'film' && soloNow()) startSolo()
+      if (ctx.mode === 'film' && soloNow(true)) startSolo()
     },
     step(io: StepIo) {
       s.time = io.time
@@ -751,7 +751,7 @@ export function makePage(): PageLogic {
         s.pressed = 0
       }
       if (s.time < io.dt * 2) act(io, 'confident')
-      if (s.mode === 'film' && !s.solo && s.time < io.dt * 1.5 && soloNow()) startSolo()
+      if (s.mode === 'film' && !s.solo && s.time < io.dt * 1.5 && soloNow(true)) startSolo()
       if (s.mode === 'film') {
         const cues = (s.solo ? planSolo : plan).cues
         while (s.cue < cues.length && cues[s.cue]!.at <= s.time) {
