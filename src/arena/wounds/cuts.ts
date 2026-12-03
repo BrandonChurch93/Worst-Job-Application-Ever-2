@@ -14,7 +14,11 @@ export const CUT = {
   waist: { cut: [0.42, 0.56], shot: [0.2, 0.3] }, gone: { cut: 0, shot: 44 },
   // A shot pillar beside a place the arrow rests under a close lens (the Builder, 10:28 AM MT: beside the arrow the stump filled the frame): broken lower, to `share` of the height, with a steep torn top; the upper part is thrown to the far side from the lens of that rest, `off` px and more, `arc` px high on its way.
   // near: how close to the resting arrow that is, px. least: the lowest point of the torn top, px. rubble: how many lumps stay at its foot, how far from its middle, their sizes, px.
-  low: { near: 120, share: 1 / 3, slope: 0.5, jag: 5, least: 4, off: 80, arc: 46, rubble: 12, far: [36, 74], size: [5, 15] },
+  // (The Builder, 5:22 PM MT, December 2: "the top of cut pillar 4 lies as the new lens asks"; "the stump's torn face STAYS AS IT IS ON THE TIP, so that nothing can change
+  // from ARMS to the press by construction". MEASURED by the wiring helper with the face following the lens: 77 and 141 px at the picture's top right corner on two frames of
+  // the walk.) face: the way a low stump's torn face slopes, by the pillar's index, radians, arena frame: the way its top went on the join. It is kept here as a number and
+  // does not follow the lens of the arrow's rest, which only says where the top lies; so a lens that is moved moves the top and never the stump.
+  low: { near: 120, share: 1 / 3, slope: 0.5, jag: 5, least: 4, off: 80, arc: 46, rubble: 12, far: [36, 74], size: [5, 15], face: { 4: 0.9434230552347144 } },
   // How steep the cut face is, radians, and how rough: a beam leaves a clean slanted face, a shot a torn one.
   slope: { cut: [0.3, 0.46], shot: [0.1, 0.22] }, jag: { cut: 1.4, shot: 8 },
   // The upper part: seconds it slides down the face, how far (in sides), seconds it falls, the bounce.
@@ -38,6 +42,8 @@ export interface PillarCut {
   // the way the face slopes down and the upper part goes (radians, arena frame), how long that part is, how far from the foot its near end rests
   dir: number; long: number; off: number
   slide: number
+  // the way the torn face itself slopes down: the stump's top and the top's torn end, and the dust of the break. The same as dir but at a low stump (CUT.low.face).
+  face: number
   // broken low beside a resting arrow
   low?: boolean
 }
@@ -45,7 +51,7 @@ export interface PillarCut {
 // The height of the cut face over the point (u, v) of the pillar's section, measured from the floor.
 export function faceAt(c: PillarCut, u: number, v: number): number {
   const rough = c.jag * (hash01(c.id, Math.round(u * 3) * 31 + Math.round(v * 3), 401) - 0.5) * 2
-  const z = c.waist - Math.tan(c.slope) * (u * Math.cos(c.dir) + v * Math.sin(c.dir)) + rough
+  const z = c.waist - Math.tan(c.slope) * (u * Math.cos(c.face) + v * Math.sin(c.face)) + rough
   return c.low ? Math.max(CUT.low.least + 0.3 * rough, z) : z
 }
 
@@ -87,10 +93,11 @@ export function pillarCuts(): PillarCut[] {
       }
       return true
     }
+    const kept = low ? (CUT.low.face as Readonly<Record<number, number>>)[b.index] : undefined
     let dir = first, off: number = CUT.off[0]
     // (A thrown top keeps to the far side: no more than a sixth of a turn off the way from the lens.)
     search: for (const o of CUT.off) { if (low && o < CUT.low.off) continue; for (const w of CUT.ways) { if (low && Math.abs(w) > 1.05) continue; if (free(first + w, o)) { dir = first + w; off = o; break search } } }
-    out.push({ index: b.index, id: b.id, born: b.frame, how, x: lx(p.x), y: ly(p.y), slab: slabOf(p.x, p.y), waist, slope: low ? CUT.low.slope : span(CUT.slope[how], hash01(b.id, 3, 400)), jag: low ? CUT.low.jag : CUT.jag[how], dir, long, off, slide: CUT.slide[how], ...(low ? { low } : {}) })
+    out.push({ index: b.index, id: b.id, born: b.frame, how, x: lx(p.x), y: ly(p.y), slab: slabOf(p.x, p.y), waist, slope: low ? CUT.low.slope : span(CUT.slope[how], hash01(b.id, 3, 400)), jag: low ? CUT.low.jag : CUT.jag[how], dir, long, off, slide: CUT.slide[how], face: kept ?? dir, ...(low ? { low } : {}) })
   }
   return out
 }
