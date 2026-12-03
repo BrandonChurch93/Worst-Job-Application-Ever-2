@@ -1192,3 +1192,11 @@ written 13:24Z
 - Sheet `slow-run-fire-pairs-6560-on-6558-off-6600-on-6578-off.png`, 1500x539, eight tiles of 375 px, sent to the critic 04:41:39Z. Said on the mail: the second pair is through two lenses (key on the swung view round the coil, key off the tip's rail view), since the lens rides behind the same key.
 - Nothing committed of the slow run. The switch is the Builder's at 12:30 AM MT.
 - Critic 9:43 PM MT (noted 04:43:30Z): the pair is paid as far as it can be drawn. First pair, one lens: TAKEN, the key changes nothing in the seat of the fire (its count: flame px 9,278 against 10,207). Second pair is two lenses, so the fire is not compared there; my count in the logic stands as STATED. Its line stands: the key is not barred by the fire; the slow run with lens draft 17 is a step at draft. Owed after Thursday as before: (a) 6607 to 6614, (b) the rate change on the cut 6552 or eased. Draws `/tmp/slow/fire` and `/tmp/slow/fireoff` cleared.
+
+## Slow run: the three reds in wiring's sum are not the piece's (December 3, 05:24:12Z)
+
+- Builder about 10:21 PM MT: three tests red in wiring's sum with every switch off (polish-ball "leaves the film as it was", polish-lamps "the saved state without the count is the same", c8s-wire "carries the state and the hash"); run them on my own tree, one line back by 10:50 PM.
+- MEASURED on `/tmp/s-slow` (a4eee659 + hand-over + halves + slow run), committed switches, key absent: the three files, EXIT 1 05:20:57Z, 36 passed, 2 failed; the three named are green. The two red are other claims of c8s-wire and are red the same way without the piece (`/tmp/s-both`, EXIT 1 05:21:26Z, 2 failed, 20 passed).
+- Wiring 10:23 PM MT, STATED by it: the same on its machine; the piece that moves the state is acting's pose 840a5e81.
+- MEASURED, same tree, committed switches, key ON: EXIT 1 05:23:40Z, 8 failed, 30 passed: polish-ball "leaves the film as it was", five of polish-lamps (state reads 5f0bb1eff6ed4102 against the pinned 37194788be1b2c14), the two carried of c8s-wire. c8s-wire "carries the state and the hash" stays green with the key on. Named to the Builder for his gate at 05:23:52Z; no test edited.
+- The Builder ruled the slow run ON for Thursday at 10:16 PM MT on condition of wiring's gate on the join; the key lives in wiring's overlay only.
