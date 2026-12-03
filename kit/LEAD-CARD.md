@@ -1,7 +1,7 @@
 # LEAD CARD: Worst Job Application Ever
 
 After a shortening the lead reads this card and nothing else, then works on (Partner, 4:25 PM MT Dec 2). In force until Thu Dec 3, 10:00 AM MT; then the three-part reading of the IN FORCE list returns (bash wja-scratch/rd-short2.sh, next part 3). Helpers read the IN FORCE list and the notes whole before they build; each brief names the note and the rows; each report says it read them. The lead reads a note in full only to rule on its item or to write to him about it. Long reads, diffs, logs and pictures go to helpers. A status says in one line that the reading is on the card.
-Last change: 4:57 PM MT Dec 2.
+Last change: 5:00 PM MT Dec 2.
 
 ## 1. His standing rules for this film
 1. No pause marks: "the slashes I'm assuming that means like a pause it makes the voice sound weird and that was a stupid idea. On my part. We should scrap that"
@@ -22,7 +22,7 @@ Also: silence is not a yes; nothing is published, merged, frozen or rendered fin
 - Arena, wreck: fading heat and seams, candidates for 1:15 AM only; smoke try 54 is Thursday's smoke.
 - Acting, pinball, pinball effects, shredder, email: drafts, after the join (email: jolt trial 3 ruled yes as a draft in its own commit; deck damage next). Critic: rules every sheet.
 - Owed by me: 12:30 AM MT, the camera's patch for Thursday. Not yet shared with him: press pair, wreck 88a and 88b, email S76, S78, S79, wiring cam-four (paths in the mail notes). The IN FORCE list is now sent to every helper.
-- Camera patch 77c30c65: HELD by wiring (blast 6 and 59 px; after the press about 8,000 px). Rehearsal join only if walk to press 0 px, blast under 100 px at 8 levels, the row name 'change' settled. Thursday only if 0 px from ARMS to 12961 with the wreck's mend; I decide 12:30 AM MT. Wiring's own red k-film-cues carried by name; 7380374e stays. Heat rule: the join's own wave does not count, on three proofs (test run; ON beside OFF and the join; the critic's eye).
+- Camera patch 77c30c65: HELD by wiring (blast 6 and 59 px; after the press about 8,000 px). Rehearsal join only if walk to press 0 px, blast under 100 px at 8 levels, the row name 'change' settled. Thursday only if 0 px from ARMS to 12961 with the wreck's mend and the critic's 'whole' on played 8670 to 8678 (digest 487); I decide 12:30 AM MT. Wiring's own red k-film-cues carried by name; 7380374e stays. Heat rule: the join's own wave does not count, on three proofs (test run; ON beside OFF and the join; the critic's eye).
 
 ## 3. Promised to him, and by what hour
 - The phrase by phrase call on the fight: SENT in Status 449, about 4:44 PM MT Dec 2.
@@ -36,4 +36,4 @@ ElevenLabs: 4,214 of 10,000 used in 255 calls (STATED, progress file); 0 today. 
 ## 5. Where
 Mail notes: wja-scratch/s418/mail-notes.md (tail only). Rules: wja-scratch/s418/IN-FORCE.md. Logs: s392/log501.txt, s417/log501.txt. Stills: s418/stills449/. Push this card: bash wja-scratch/card-push.sh.
 
-STATE: Status 450 went just after 4:57 PM MT Dec 2 (disk stop told; jolt told as a choice made with Preview 49 A and B; the hold of the camera's patch told). Status 451 due about 5:29 PM MT. DISK: the helpers share / with me; draw line 850 MB, stop 800; never check a tree out or copy large.
+STATE: Status 450 went about 5:00 PM MT Dec 2 (disk stop told; jolt told as a choice made with Preview 49 A and B; the hold of the camera's patch told). Status 451 due about 5:30 PM MT. DISK: the helpers share / with me; draw line 850 MB, stop 800; never check a tree out or copy large.
