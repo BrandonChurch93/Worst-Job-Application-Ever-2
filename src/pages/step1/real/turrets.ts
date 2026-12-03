@@ -413,7 +413,7 @@ function makeBolt(): THREE.Object3D {
   tails.frustumCulled = false
   tails.setColorAt(0, new THREE.Color(1.1, 1.1, 1.1))
   tails.setColorAt(1, new THREE.Color(2.4, 5, 12))
-  const sparks = overlay(new THREE.InstancedMesh(f.orb, f.sparkMaterial, Math.max(BLAST_LOOK.sparks, HEAVY_LOOK.sparks, FIREBALL.sparks)), 5) as THREE.InstancedMesh
+  const sparks = overlay(new THREE.InstancedMesh(f.orb, f.sparkMaterial, Math.max(BLAST_LOOK.sparks, HEAVY_LOOK.sparks, FIREBALL.sparks + 3 * FIREBALL.shed.many[1])), 5) as THREE.InstancedMesh
   sparks.frustumCulled = false
   const skinMaterial = f.haloMaterial.clone()
   const skin = overlay(new THREE.Mesh(f.quad, skinMaterial), 3)
@@ -476,7 +476,7 @@ function poseBolt(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     // (which side of its own line the word lies on: the page's y runs down, the drop's own y up)
     const off = need * -Math.sign(wx * Math.sin(a) - wy * Math.cos(a))
     if (small < r) { d.skin.scale.multiplyScalar(small / r); d.skin.position.y += off; d.head.position.y += off }
-    poseHeavyBolt(d.heavy!, d.head, d.sparks, TURRET.bolt / 2 - 8, side * lob + off, 10 + lob * 0.5, small, flown, born, age, seed, BLAST.boltSpeed, capBehind(hx, hy, a + Math.PI), (back, aside) => !onSpared(hx - Math.cos(a) * back - Math.sin(a) * aside, hy - Math.sin(a) * back + Math.cos(a) * aside) && !onSpared(hx - Math.cos(a) * back + Math.sin(a) * aside, hy - Math.sin(a) * back - Math.cos(a) * aside))
+    poseHeavyBolt(d.heavy!, d.head, d.sparks, TURRET.bolt / 2 - 8, side * lob + off, 10 + lob * 0.5, small, flown, born, age, seed, BLAST.boltSpeed, capBehind(hx, hy, a + Math.PI), (back, aside) => !onSpared(hx - Math.cos(a) * back - Math.sin(a) * aside, hy - Math.sin(a) * back + Math.cos(a) * aside, SPARED.short + FIREBALL.shed.size[1]) && !onSpared(hx - Math.cos(a) * back + Math.sin(a) * aside, hy - Math.sin(a) * back - Math.cos(a) * aside, SPARED.short + FIREBALL.shed.size[1]))
   }
   d.sparks.visible = fat
   const L = heavy ? HEAVY_LOOK : BLAST_LOOK
@@ -544,8 +544,8 @@ export const capBehind = (x: number, y: number, a: number): number => {
   }
   return least
 }
-// Whether a place of the page lies on the cap of M, Enter or Backspace, each grown by `SPARED.short` px: no spark shed by a drop's tail is drawn there
-export const onSpared = (x: number, y: number): boolean => seats.some((k) => SPARED.keys.includes(k.name) && x > k.x - SPARED.short && x < k.x + k.w + SPARED.short && y > k.y - SPARED.short && y < k.y + k.h + SPARED.short)
+// Whether a place of the page lies on the cap of M, Enter or Backspace, each grown by `by` px (`SPARED.short`, and for a chip of a drop's tail its own half width more, so that its edge too stays off the cap): no spark shed by a drop's tail is drawn there
+export const onSpared = (x: number, y: number, by = SPARED.short): boolean => seats.some((k) => SPARED.keys.includes(k.name) && x > k.x - by && x < k.x + k.w + by && y > k.y - by && y < k.y + k.h + by)
 // How far the light of a burst may reach from a place of the page before it meets the cap of M, Enter or Backspace: the three are not lit by a burst (Builder, December 2, 11:18 AM MT)
 export const shortOfSpared = (x: number, y: number, reach: number): number => {
   let least = reach
@@ -575,7 +575,7 @@ export const sparedAt = (x: number, y: number, a: number, note?: { x: number; y:
 }
 export const SCORCH = { size: 54, smoke: 3, smokeSeconds: 1.5, hotSeconds: 0.4, hotSize: 46, emberSize: 15, shoulder: 9, core: 13, legend: 30, word: 52, bar: 400, wide: 112, sparks: 6, sparkSeconds: 0.24, fall: 900, ember: 0.35, snap: 36, flareSeconds: 0.1, ride: 16, strikeSeconds: 1.5, strikeMark: 0.72, quick: 0.04, thrownZ: 46,
   // The film's one-field step 1: a heavy blast's landing. Its mark is `heavyMark` times as wide, its burst `burst` px across growing by `burstGrow` over `burstSeconds`, with `heavySparks` sparks thrown `heavyOut` px a second and smoke for `heavySmoke` seconds
-  heavyMark: 2.1, dropMark: 0.6, dropFire: 40, dropSparks: 3, dropSparkSeconds: 0.067, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 8, sparkFrom: [16, 26] as [number, number], sparkFan: 0.8, sparkSpread: [2.4, 3] as [number, number], sparkApart: 0.33, sparkOff: 0.35, sparkKinds: [3.5, 19, 8.5], sparkLean: 0.03, heartSize: [0.94, 1.27] as [number, number], heartFlat: 0.2, sparkSlant: 0.45, heavyOut: [380, 900] as [number, number], heavySparkSeconds: 0.13, heavySmoke: 0.5, fire: 96, heart: [92, 84, 60] as [number, number, number], heartStrong: [1, 0.92, 0.62] as [number, number, number], heavyDark: 0.86, digitDark: 0.74, sevenDark: 0.6, heavyGlow: 0.2, white: [1.5, 1.4, 1.1] as [number, number, number], yellow: [2.6, 1.5, 0.45] as [number, number, number], orange: [2.6, 1.2, 0.3] as [number, number, number], red: [0.5, 0.06, 0] as [number, number, number] }
+  heavyMark: 2.1, dropMark: 0.6, dropFire: 40, dropSparks: 3, dropSparkSeconds: 0.067, burst: 150, burstGrow: 40, burstSeconds: 0.067, heavySparks: 8, sparkFrom: [16, 26] as [number, number], sparkFan: 0.8, sparkSpread: [2.4, 3] as [number, number], sparkApart: 0.33, sparkOff: 0.35, sparkKinds: [3.5, 19, 8.5], sparkLean: 0.03, heartSize: [1.0, 1.345] as [number, number], heartFlat: 0.2, heartTurn: [[1058, 974, -1.05]] as [number, number, number][], sparkSlant: 0.45, heavyOut: [380, 900] as [number, number], heavySparkSeconds: 0.13, heavySmoke: 0.5, fire: 96, heart: [92, 84, 60] as [number, number, number], heartStrong: [1, 0.92, 0.62] as [number, number, number], heavyDark: 0.86, digitDark: 0.74, sevenDark: 0.6, heavyGlow: 0.2, white: [1.5, 1.4, 1.1] as [number, number, number], yellow: [2.6, 1.5, 0.45] as [number, number, number], orange: [2.6, 1.2, 0.3] as [number, number, number], red: [0.5, 0.06, 0] as [number, number, number] }
 
 function makeScorch(s: Shape): THREE.Object3D {
   const f = fx()
@@ -978,6 +978,9 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     const material = new THREE.MeshBasicMaterial({ map: firePicture(thrown ? (['burst0', 'burst1', 'burst2'] as FireKind[])[d.seed % 3]! : 'heart'), transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false })
     const mesh = overlay(new THREE.Mesh(fx().quad, material), 26)
     mesh.rotation.z = hash01(d.seed, 5, 6) * Math.PI * 2
+    // (a written burst beside his way is turned so that none of its lumps lies toward him: `heartTurn` names the place of such a burst on the page and the radians its heart is turned on by; the critic, December 2, 1:00 PM MT)
+    const turned = thrown ? SCORCH.heartTurn.find(([x, y]) => Math.hypot(s.x + s.w / 2 - x, s.y + s.h / 2 - y) < 40) : undefined
+    if (turned) mesh.rotation.z += turned[2]
     o.add(mesh)
     d.heart = { mesh, material }
   }
@@ -987,7 +990,7 @@ function poseScorch(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     d.heart.mesh.visible = alive && heavy && wide > 0
     if (d.heart.mesh.visible) {
       d.heart.mesh.position.set(d.at[0] + by[0], d.at[1] + by[1], hit ? 3.4 : 3)
-      // (no two written bursts are twins in their heart: each is a broken mass of its own size round what the ball was, 0.85 to 1.15 of it, and `heartFlat` out of round, by its own seed; none is weaker on the whole than the ball was, and the hit's stays the largest of all. `heartSize` is that range times 1.105, for a broken mass fills less of its picture than the ball did. The critic, December 2, 12:46 PM MT)
+      // (no two written bursts are twins in their heart: each is a broken mass of its own size round what the ball was, 0.85 to 1.15 of it, and `heartFlat` out of round, by its own seed; none is weaker on the whole than the ball was, and the hit's stays the largest of all. `heartSize` is that range times 1.105, for a broken mass fills less of its picture than the ball did, and 1.06 more since the large lump's outer rim on one side is dark: the fire is no smaller for that edge. The critic, December 2, 12:46 PM and 1:00 PM MT)
       const less = thrown ? SCORCH.heartSize[0] + (SCORCH.heartSize[1] - SCORCH.heartSize[0]) * hash01(d.seed, 5, 56) : 1
       const flat = thrown ? SCORCH.heartFlat * hash01(d.seed, 5, 53) : 0
       d.heart.mesh.scale.set(wide * less, wide * less * (1 - flat), 1)
