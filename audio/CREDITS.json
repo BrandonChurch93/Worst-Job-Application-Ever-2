@@ -2674,6 +2674,76 @@
       "answer": "Brandon, by Partner's mail of 12:41 PM MT, 2026-11-29 (his words of about 12:39 PM MT; a hold at the total of that moment, not a new budget): \"Let's hold off on spending more audio tokens now.\" Partner's reading: \"Audio: spend no more ElevenLabs credits from now until he says so. This covers tests too.\" No paid call is made while it stands; the total stays 4214.",
       "cost": 0,
       "how": "a statement costs nothing"
+    },
+    {
+      "n": 257,
+      "time": "2026-12-03T10:32:42Z",
+      "endpoint": "none: a statement before a spend",
+      "what": "Listening ask 1 of 7, night of December 3: a record after the fact, not a call to the sound service",
+      "asked": "nothing, no call",
+      "answer": "Carried in by the Lead from the sound builder's own ledger, where this row was written at 10:19:19Z on 2026-12-03 before the ask ran. Span: line 2 as laid, frames 1180 to 1565. File: 01_line2-as-laid_frames-1180-1565.mp3 sha256 0530043dd8f2bbaf. Tool: the platform's listening tool, paid in Computer credits, cost UNKNOWN; no ElevenLabs credit, the total stays 4214. Result: answered 10:19:35Z, ask-01_result.txt. Made on the Lead's go of 3:17 AM MT without asking Brandon first; told to him in Status 470. The prompt of asks 1 to 6 held no word of any line. Nothing from these asks counts as heard.",
+      "cost": 0,
+      "how": "a statement costs nothing"
+    },
+    {
+      "n": 258,
+      "time": "2026-12-03T10:32:42Z",
+      "endpoint": "none: a statement before a spend",
+      "what": "Listening ask 2 of 7, night of December 3: a record after the fact, not a call to the sound service",
+      "asked": "nothing, no call",
+      "answer": "Carried in by the Lead from the sound builder's own ledger, where this row was written at 10:19:35Z on 2026-12-03 before the ask ran. Span: line 5 on 3194 as it is, frames 3180 to 3500. File: 03_line5-on-3194-as-it-is_frames-3180-3500.mp3 sha256 806edfcc3aec88be. Tool: the platform's listening tool, paid in Computer credits, cost UNKNOWN; no ElevenLabs credit, the total stays 4214. Result: answered 10:20:06Z with the words but the answer says the tool could not hear the file: half an answer, ask-02_result.txt. Made on the Lead's go of 3:17 AM MT without asking Brandon first; told to him in Status 470. The prompt of asks 1 to 6 held no word of any line. Nothing from these asks counts as heard.",
+      "cost": 0,
+      "how": "a statement costs nothing"
+    },
+    {
+      "n": 259,
+      "time": "2026-12-03T10:32:42Z",
+      "endpoint": "none: a statement before a spend",
+      "what": "Listening ask 3 of 7, night of December 3: a record after the fact, not a call to the sound service",
+      "asked": "nothing, no call",
+      "answer": "Carried in by the Lead from the sound builder's own ledger, where this row was written at 10:20:06Z on 2026-12-03 before the ask ran. Span: line 3, frames 2760 to 3190. File: 05_line3_frames-2760-3190.mp3 sha256 fe0ccc3cb25a345f. Tool: the platform's listening tool, paid in Computer credits, cost UNKNOWN; no ElevenLabs credit, the total stays 4214. Result: answered 10:20:33Z, ask-03_result.txt. Made on the Lead's go of 3:17 AM MT without asking Brandon first; told to him in Status 470. The prompt of asks 1 to 6 held no word of any line. Nothing from these asks counts as heard.",
+      "cost": 0,
+      "how": "a statement costs nothing"
+    },
+    {
+      "n": 260,
+      "time": "2026-12-03T10:32:42Z",
+      "endpoint": "none: a statement before a spend",
+      "what": "Listening ask 4 of 7, night of December 3: a record after the fact, not a call to the sound service",
+      "asked": "nothing, no call",
+      "answer": "Carried in by the Lead from the sound builder's own ledger, where this row was written at 10:20:33Z on 2026-12-03 before the ask ran. Span: line 6, frames 6490 to 6870. File: 06_line6_frames-6490-6870.mp3 sha256 f4e5a78a704435f8. Tool: the platform's listening tool, paid in Computer credits, cost UNKNOWN; no ElevenLabs credit, the total stays 4214. Result: answered 10:20:59Z with the words but the answer says no audio file was attached: half an answer, ask-04_result.txt. Made on the Lead's go of 3:17 AM MT without asking Brandon first; told to him in Status 470. The prompt of asks 1 to 6 held no word of any line. Nothing from these asks counts as heard.",
+      "cost": 0,
+      "how": "a statement costs nothing"
+    },
+    {
+      "n": 261,
+      "time": "2026-12-03T10:32:42Z",
+      "endpoint": "none: a statement before a spend",
+      "what": "Listening ask 5 of 7, night of December 3: a record after the fact, not a call to the sound service",
+      "asked": "nothing, no call",
+      "answer": "Carried in by the Lead from the sound builder's own ledger, where this row was written at 10:20:59Z on 2026-12-03 before the ask ran. Span: line 7 with the power-up, frames 7800 to 8400. File: 07_line7-and-the-power-up_frames-7800-8400.mp3 sha256 60d8199a25ccc84c. Tool: the platform's listening tool, paid in Computer credits, cost UNKNOWN; no ElevenLabs credit, the total stays 4214. Result: answered 10:21:42Z, ask-05_result.txt. Made on the Lead's go of 3:17 AM MT without asking Brandon first; told to him in Status 470. The prompt of asks 1 to 6 held no word of any line. Nothing from these asks counts as heard.",
+      "cost": 0,
+      "how": "a statement costs nothing"
+    },
+    {
+      "n": 262,
+      "time": "2026-12-03T10:32:42Z",
+      "endpoint": "none: a statement before a spend",
+      "what": "Listening ask 6 of 7, night of December 3: a record after the fact, not a call to the sound service",
+      "asked": "nothing, no call",
+      "answer": "Carried in by the Lead from the sound builder's own ledger, where this row was written at 10:21:43Z on 2026-12-03 before the ask ran. Span: the finish (the cut, the shout, the fire), frames 12090 to 12420. File: 08_the-finish_frames-12090-12420.mp3 sha256 20890ab0895cf0f0. Tool: the platform's listening tool, paid in Computer credits, cost UNKNOWN; no ElevenLabs credit, the total stays 4214. Result: row written, then the run was stopped by the sound builder at once (asks 2 and 4 had said the tool could not hear the file); whether this ask reached the tool is UNKNOWN, no answer was read; counted as one of the 12; noted 10:21:54Z. Made on the Lead's go of 3:17 AM MT without asking Brandon first; told to him in Status 470. The prompt of asks 1 to 6 held no word of any line. Nothing from these asks counts as heard.",
+      "cost": 0,
+      "how": "a statement costs nothing"
+    },
+    {
+      "n": 263,
+      "time": "2026-12-03T10:32:42Z",
+      "endpoint": "none: a statement before a spend",
+      "what": "Listening ask 7 of 7, night of December 3: a record after the fact, not a call to the sound service",
+      "asked": "nothing, no call",
+      "answer": "Carried in by the Lead from the sound builder's own ledger, where this row was written at 10:24:00Z on 2026-12-03 before the ask ran. Span: CONTROL by the Lead's word of 3:24 AM MT: the stand-in shout take alone (the wav that is laid at frame 12121), as mp3, file name without any hint. File: control-a.mp3 sha256 d9ce67982812cd9f, from SHOUT-STAND-IN_OLD-WORDS-five-years_held-draft_line.boss.finish.0.wav sha256 e1dcf014890f43b4. Tool: the platform's listening tool, paid in Computer credits, cost UNKNOWN; no ElevenLabs credit, the total stays 4214. Result: answered 10:24:27Z: \"No audio reached me or I cannot hear it.\" CONTROL FAILED by the Lead's rule; listening stopped for good tonight; 7 of 12 rows written, none after this; noted 10:24:38Z; ask-07_control_result.txt. Made on the Lead's go of 3:17 AM MT and the Lead's word of 3:24 AM MT for this control without asking Brandon first; told to him in Status 470. The prompt of asks 1 to 6 held no word of any line. Nothing from these asks counts as heard.",
+      "cost": 0,
+      "how": "a statement costs nothing"
     }
   ]
 }
