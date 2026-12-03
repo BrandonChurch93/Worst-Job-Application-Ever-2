@@ -5,8 +5,8 @@ import { arrowAt, fightAt, bossIn, fightBlows, fightIn } from './path'
 
 type V3 = [number, number, number]
 export type Subject = 'arrow' | 'boss' | 'mid' | 'arena'
-// `drop` sets the picture down by that share of its height (UNDER_BAR when it is not given). `az` is where the eye stands from the subject in degrees (-90 south, the bottom of the page); with `rel` it is counted from the line of the two fighters, so that 0 is behind the subject and 180 is before it. `ease`: the row moves as the given stretch of one smooth move that starts and ends at rest, 0 its start and 1 its end, so that two rows in a line make one move. `tall` is the height seen at the subject, plus `span` times the distance between the two.
-export interface Lens { on: Subject; lift?: number; az: number; rel?: boolean; free?: boolean; el: number; tall: number; span?: number; fov: number; drop?: number; open?: number; roll?: number; at?: readonly [number, number]; out?: readonly string[]; ease?: readonly [number, number]; pull?: readonly [number, number] }
+// `drop` sets the picture down by that share of its height (UNDER_BAR when it is not given). `az` is where the eye stands from the subject in degrees (-90 south, the bottom of the page); with `rel` it is counted from the line of the two fighters, so that 0 is behind the subject and 180 is before it. `ease`: the row moves as the given stretch of one smooth move that starts and ends at rest, 0 its start and 1 its end, so that two rows in a line make one move. `over`: the move runs only inside that share of the row and rests before and after it. `tall` is the height seen at the subject, plus `span` times the distance between the two.
+export interface Lens { on: Subject; lift?: number; az: number; rel?: boolean; free?: boolean; el: number; tall: number; span?: number; fov: number; drop?: number; open?: number; roll?: number; at?: readonly [number, number]; out?: readonly string[]; ease?: readonly [number, number]; over?: readonly [number, number]; pull?: readonly [number, number] }
 // A row with no lens is the page seen straight down. `todo` names what the row waits for.
 export interface Row { name: string; from: number; until: number; a: Lens | null; b?: Lens; todo?: string }
 
@@ -151,13 +151,15 @@ export const FIGHT_LENS: Readonly<Record<string, readonly [Lens] | readonly [Len
   G5: [lens('boss', -130, 16, 340, 40, { lift: 100 })],
   G6: [lens('arrow', -75, 6, 380, 46)],
   G7: [lens('arrow', -138, -6, 220, 50)],
-  G8: [lens('mid', -100, 45, 700, 40)],
+  G8: [lens('mid', -100, 45, 700, 40, { over: [(0.35 * 77) / 106, (0.69 * 77) / 106] }), lens('boss', -120, 12, 420, 46, { lift: 110 })],
   H1: [lens('arrow', -72, 1, 190, 46, { lift: -9 })],
   H2: [lens('arrow', -140, 10, 420, 50)],
   H4: [lens('arrow', -75, 4, 560, 50, { at: [430, 600], lift: 110 })],
   H3: closer(lens('mid', -55, 8, 440, 46, { span: 0.3, lift: 60 }), 0.85)
 }
 const FIGHT_CUTS: Score['CUES'] = [{ at: '70.3a', shot: 'H4' }]
+// A shot named here opens on that beat and not on its first cue: the row before it holds until then.
+const OPENS: Record<string, string> = { H1: '70.2' }
 function heldAt(l: Lens, own: number): Lens | null {
   const p = fightIn(own)
   const q = bossIn(own)
@@ -175,7 +177,7 @@ export function fightRows(): readonly Row[] {
   const score = SCORED
   const first = [...score.CUES, ...FIGHT_CUTS].sort((x, y) => score.frameAt(x.at) - score.frameAt(y.at)).filter((c, i, all) => c.shot !== all[i - 1]?.shot)
   const base = SCORED.frameAt(first[0]!.at)
-  const from = first.map((c) => Math.max(base, SCORED.frameAt(c.at) - (c.hit ? LEAD : 0)))
+  const from = first.map((c) => Math.max(base, SCORED.frameAt(OPENS[c.shot] ?? c.at) - (c.hit ? LEAD : 0)))
   const blows = [...SCORED.CUES.filter((c) => c.hit).map((c) => SCORED.frameAt(c.at)), ...fightBlows()]
   const rows = first.map((c, i) => {
     const [a, b] = FIGHT_LENS[c.shot] ?? [WHOLE]
@@ -241,7 +243,8 @@ function shotIn(r: Row, a0: Lens, t: number, arrow: V3, boss: V3): Shot {
   const a = rigOf(a0, arrow, boss)
   const drop = a0.drop ?? UNDER_BAR
   if (!r.b) return leant(rigShot(a, [0, a.tall * drop]), a0.roll ?? 0)
-  const x = Math.min(1, Math.max(0, (t - r.from) / (r.until - r.from)))
+  const whole = Math.min(1, Math.max(0, (t - r.from) / (r.until - r.from)))
+  const x = a0.over ? Math.min(1, Math.max(0, (whole - a0.over[0]) / (a0.over[1] - a0.over[0]))) : whole
   const k = eased(a0.ease, x)
   const m = mixRig(a, rigOf(r.b, arrow, boss), k)
   const open = a0.open === undefined && r.b.open === undefined ? {} : { open: (a0.open ?? 1) + ((r.b.open ?? 1) - (a0.open ?? 1)) * k }

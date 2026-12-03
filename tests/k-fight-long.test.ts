@@ -127,10 +127,18 @@ describe('the film lens in round two with the film-only lengths on', () => {
     for (let f = rows[0]!.from; f < rows[rows.length - 1]!.until; f++) {
       const p = fightIn(f)
       if (!p || fightRowIn(f)!.a!.on === 'boss') continue
+      if (fightRowIn(f)!.name === 'fight-G8' && f >= 12031) continue // by intent: the lens goes over to the boss for its death and he leaves by the left edge
       const at = inFight(f, room(p[0], p[1], p[2]))
       if (!at || at[0] < 0 || at[0] > 1920 || at[1] < 0 || at[1] > 1080) out.push(`${fightRowIn(f)!.name} ${f}`)
     }
     expect(out).toEqual([])
+  })
+
+  it.skipIf(!place)('the row of the death holds to beat 70.2, own 12096, and the next row opens on own 12097 with 50 frames', () => {
+    const rows = fightRows()
+    const g8 = rows.find((r) => r.name === 'fight-G8')!
+    const h1 = rows.find((r) => r.name === 'fight-H1')!
+    expect([g8.from, g8.until, h1.from, h1.until]).toEqual([11991, 12097, 12097, 12147])
   })
 
   it.skipIf(!place)('at the sky\'s three cues of the round the lens is a row of the fight and the horizon is in the picture below the health bar', () => {
