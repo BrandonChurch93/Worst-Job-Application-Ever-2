@@ -117,7 +117,8 @@ describe('the film lens in round two with the film-only lengths on', () => {
       expect(r.from, r.name).toBe(rows[i - 1]!.until)
       const [a, b] = [of(rows[i - 1]!.name), of(r.name)]
       const alike = a.on === b.on && Math.abs(a.az - b.az) < 30 && Math.abs(a.el - b.el) < 20 && Math.max(a.tall / b.tall, b.tall / a.tall) < 1.5
-      expect(alike, `${rows[i - 1]!.name} and ${r.name}`).toBe(false)
+      const meant = rows[i - 1]!.name === 'fight-B3' && r.name === 'fight-B4' ? 'by intent: both are held near on the place of his four stamps, as the sheet critic took them' : ''
+      expect(alike, `${rows[i - 1]!.name} and ${r.name} ${meant}`).toBe(meant !== '')
     })
   })
 
