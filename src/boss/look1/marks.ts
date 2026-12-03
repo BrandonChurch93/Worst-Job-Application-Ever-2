@@ -9,6 +9,7 @@ import { arrowAt } from '../film/path'
 import { filmLens } from '../film/shots'
 import { actOf } from '../../cursor/act/pain'
 import { PARRIES, type Parry, type ParryWhat } from '../fight/parries'
+import { fightClock } from '../fight/score'
 import { BODY, hullPointAt } from '../film/top'
 import { CANNON } from './numbers'
 import { K } from './pose'
@@ -16,6 +17,7 @@ import { SOLID } from '../tune'
 import { band, lay, order, quad, soft, spindle, star, streak, underBar } from './draw'
 
 const SHOT: ParryWhat = 'shot'
+const ahead = (to: number, f: number): number => (to <= f ? to - f : Math.max(to - f, fightClock(to) - fightClock(f)))
 
 export const MARK = {
   clear: 0.012,
@@ -333,7 +335,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     const film = frame !== null
     const f = frame ?? 0
     falls.forEach((b, i) => {
-      const left = b.frame - f
+      const left = ahead(b.frame, f)
       const since = -left
       const light = roomLightNow()
       const flick = 1 - R.flick * hash01(Math.round(f), i, 84)
@@ -461,7 +463,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
 
     const B = MARK.beams
     cuts.forEach((cut, i) => {
-      const since = f - cut.frame
+      const since = -ahead(cut.frame, f)
       const lit = film && up && since >= -B.lead - B.tell && since < B.pass + B.fade
       const struck = film && up && since >= 0 && since < B.hitFor
       beams[i]!.visible = lit
