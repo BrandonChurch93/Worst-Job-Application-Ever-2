@@ -1,6 +1,7 @@
 import { config, stepHz } from '../../config'
 import { hash01 } from '../../core/random'
 import type { Acting } from '../../cursor/body'
+import { setArrowOneSample } from '../../film-sharp'
 import { boxOf, drawLayout } from '../../shell/layout'
 import { block } from '../../shell/metrics'
 import { SCREEN_H, TYPE } from '../../shell/parts'
@@ -11,8 +12,12 @@ import { CAP_TOP, DECK, DECK_TOP, hatchCentre, homePlaces, keyAt, onDeck, seatIn
 import { buildLayout, FIELDS, SLAB, STAGES, stageState, type FieldName } from './layout'
 import { makeResume } from './resume'
 import { filmCamera, makePlan, makePlanSolo, ONE, pointerAt, soloCamera, SHRED, START, SWAP, TIMES, type Plan } from './script'
-import { SOLO, soloDraft, soloNow } from './solo'
+import { SOLO, soloDraft, soloNow, soloOneSample } from './solo'
 import { BLAST, Turrets, TURRET, type TurretsState } from './turrets'
+
+// The film's one-field step 1 hands its answer in to the arrow's one sample (src/film-sharp.ts): the frames soloOneSample names are drawn from the shutter's first sample, the frames he is thrown
+// (film frames 1672 to 1697 of the file's count, which is the count the film hands in) from its last. With the trial off soloOneSample is false on every frame, and the film as it stands keeps the open shutter.
+setArrowOneSample((frame) => (soloOneSample(frame) ? (frame >= 1672 && frame < 1698 ? 'last' : 'first') : false))
 
 const live = config.live
 const heights = config.scale.heights
