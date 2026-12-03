@@ -451,6 +451,8 @@ export function makePage(): PageLogic {
     const emit: Emit = (name, x, y, hit) => {
       io.emit(name, x, y, hit)
       if (name === 'bolt-hit' && !hit && s.shock <= 0 && s.acted !== 'proud' && Math.hypot(x - body.x, y - body.y) < NEAR) io.cursor.react('flinch')
+      const last = SOLO.shots[SOLO.shots.length - 1]!.on
+      if (name === 'bolt-hit' && !hit && s.solo && typeof last !== 'string' && Math.hypot(x - last[0], y - last[1]) < 3) io.cursor.shy(x, y)
       // One field: a blast that bursts on a cap written in SOLO.pops knocks it off its key
       const pop = s.solo && name === 'bolt-hit' && !hit ? SOLO.pops.find((q) => Math.hypot(x - q.on[0], y - q.on[1]) < 3) : undefined
       const popKey = pop ? seats.findIndex((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1
