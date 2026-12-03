@@ -145,6 +145,30 @@ function soft(): THREE.DataTexture {
   return softMade
 }
 
+let emberMade: THREE.DataTexture | null = null
+// The glow in a well torn open: along its torn edges.
+function ember(): THREE.DataTexture {
+  if (emberMade) return emberMade
+  const n = 64
+  const data = new Uint8Array(n * n * 4)
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const u = Math.abs((x + 0.5) / n - 0.5) * 2
+      const v = Math.abs((y + 0.5) / n - 0.5) * 2
+      // (no ball of light in the middle: the torn edges glow, unevenly round the hole, and the floor of it only faintly)
+      const far = Math.max(u, v)
+      const round = Math.atan2((y + 0.5) / n - 0.5, (x + 0.5) / n - 0.5)
+      const e = Math.min(1, (Math.exp(-(((far - 0.74) / 0.15) ** 2)) * (0.62 + 0.38 * Math.sin(round * 3 + 1.1)) + 0.12 * (1 - far)) * (far < 1 ? 1 : 0))
+      data.set([255, 255, 255, Math.round(255 * e)], (y * n + x) * 4)
+    }
+  }
+  emberMade = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.UnsignedByteType)
+  emberMade.magFilter = THREE.LinearFilter
+  emberMade.minFilter = THREE.LinearFilter
+  emberMade.needsUpdate = true
+  return emberMade
+}
+
 let softDeckMade: THREE.DataTexture | null = null
 // The shadow under the film's keyboard while it stands over the page: dark under it and gone a short way out from its edge.
 function softDeck(): THREE.DataTexture {
@@ -430,6 +454,62 @@ function halfGeometry(w: number, h: number, which: number): THREE.BufferGeometry
 
 // The stem a blown cap leaves in its well (`v[2]` of its shape is `POST_BIT`): one square post with corners of `POST_ROUND` px, charred (`POST_CHAR`: the share of the cap's own colour it keeps), so that it is a burned peg and no pale sign in the dark
 export const POST_BIT = -2
+// A flap of the deck's own metal curled up at the edge of a well torn open (`LIP_BIT`): a sheet that rises as it goes right, through `FLAP.curl` radians, with a ragged free edge (`FLAP.edge`: the share of its width each row reaches). The stem of a shallow well, bare and not charred (`BARE_BIT`, `BARE_TONE`). And a thin pale edge of the deck's metal (`RIM_BIT`).
+export const LIP_BIT = -3
+export const BARE_BIT = -4
+export const RIM_BIT = -5
+const BARE_TONE = [0.4, 0.38, 0.36]
+const FLAP = { curl: 1.25, edge: [0.62, 0.8, 1, 0.96, 0.7, 0.58, 0.66, 0.86, 0.78], steps: 7, tone: 0x3a3c40, taper: 0.28, lit: [0.7, 1, 1.9, 2.7] }
+function flapGeometry(w: number, h: number): THREE.BufferGeometry {
+  const rows = FLAP.edge.length
+  const at: number[] = []
+  const uv: number[] = []
+  const tint: number[] = []
+  const index: number[] = []
+  const round = w / FLAP.curl
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c <= FLAP.steps; c++) {
+      const turn = (c / FLAP.steps) * FLAP.curl * FLAP.edge[r]!
+      const x = -w / 2 + round * Math.sin(turn)
+      // (a tongue: it narrows by `FLAP.taper` of its height toward the free edge)
+      const y = (-h / 2 + (h * r) / (rows - 1)) * (1 - FLAP.taper * (c / FLAP.steps))
+      at.push(x, y, round * (1 - Math.cos(turn)))
+      // (lit on its upper face: in the well's shade at its foot, `FLAP.lit[0]`, of the bed's tone where it leaves the hole, brighter as it turns its face to the light, and pale along the torn edge, `FLAP.lit[3]`)
+      const u = c / FLAP.steps
+      const lit = c === FLAP.steps ? FLAP.lit[3]! : u < 0.35 ? FLAP.lit[0]! + ((FLAP.lit[1]! - FLAP.lit[0]!) * u) / 0.35 : FLAP.lit[1]! + ((FLAP.lit[2]! - FLAP.lit[1]!) * (u - 0.35)) / 0.65
+      tint.push(lit, lit, lit)
+      // (the brushing runs as on the deck: one turn of the grain's map over 128 px)
+      uv.push((x + w / 2) / 128, (y + h / 2) / 128)
+    }
+  }
+  for (let r = 0; r < rows - 1; r++) {
+    for (let c = 0; c < FLAP.steps; c++) {
+      const a = r * (FLAP.steps + 1) + c
+      index.push(a, a + 1, a + FLAP.steps + 2, a, a + FLAP.steps + 2, a + FLAP.steps + 1)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  return g
+}
+let flapMade: THREE.MeshPhysicalMaterial | null = null
+// The flap is of the bed the keys stand in: its metal and its grain, of the tone `FLAP.tone`, seen from both sides
+function flapMaterial(): THREE.MeshPhysicalMaterial {
+  if (flapMade) return flapMade
+  flapMade = kit().bed.clone()
+  // (a sheet lifted to the lens mirrors the bright room and reads as foil: it is given the bed's tone as it is seen flat, and little of its mirror)
+  flapMade.color.copy(srgb(FLAP.tone))
+  flapMade.metalness = 0.1
+  flapMade.roughness = 0.85
+  flapMade.envMapIntensity = 0.25
+  flapMade.side = THREE.DoubleSide
+  flapMade.vertexColors = true
+  return flapMade
+}
 const POST_ROUND = 2
 const POST_CHAR = [0.07, 0.058, 0.05]
 function postGeometry(w: number, h: number): THREE.BufferGeometry {
@@ -451,19 +531,22 @@ function makeBit(w: number, h: number, whole: boolean, shard = -1): THREE.Group 
   const root = new THREE.Group()
   const spin = new THREE.Group()
   const k = kit()
-  const post = shard === POST_BIT
-  const body = new THREE.Mesh(whole ? capGeometry(w, h) : shard >= 10 ? halfGeometry(w, h, shard - 10) : shard >= 0 ? shardGeometry(w, h, shard) : post ? postGeometry(w, h) : new THREE.BoxGeometry(w, h, 5), k.cap)
-  if (!whole) {
+  const post = shard === POST_BIT || shard === BARE_BIT
+  const lip = shard === LIP_BIT
+  const rim = shard === RIM_BIT
+  const body = new THREE.Mesh(whole ? capGeometry(w, h) : shard >= 10 ? halfGeometry(w, h, shard - 10) : shard >= 0 ? shardGeometry(w, h, shard) : post ? postGeometry(w, h) : lip ? flapGeometry(w, h) : rim ? new THREE.BoxGeometry(w, h, 2) : new THREE.BoxGeometry(w, h, 5), lip ? flapMaterial() : rim ? k.deck : k.cap)
+  if (!whole && !lip && !rim) {
     const tint = new Float32Array(body.geometry.getAttribute('position').count * 3).fill(1)
-    if (post) for (let i = 0; i < tint.length; i++) tint[i] = POST_CHAR[i % 3]!
+    if (post) for (let i = 0; i < tint.length; i++) tint[i] = (shard === BARE_BIT ? BARE_TONE : POST_CHAR)[i % 3]!
     body.geometry.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3))
   }
   body.position.z = whole ? CAP.rise / 2 : 0
   body.castShadow = true
   // One field: a thrown cap takes no shadow of its own turning body, which stood on its face as grit
-  body.receiveShadow = shard < 0
+  // (nor does the curled flap: a thin sheet seen from both sides takes its own shadow in blotches)
+  body.receiveShadow = shard < 0 && !lip
   body.frustumCulled = false
-  spin.position.z = whole || shard >= 10 ? CAP.rise / 2 : 2.5
+  spin.position.z = whole || shard >= 10 ? CAP.rise / 2 : lip || rim ? 1 : 2.5
   spin.add(body)
   root.add(spin)
   root.userData.spin = spin
@@ -475,7 +558,7 @@ export const slabs: PartMaker | null = {
     if (s.kind === 'text') return null
     const kind = kindOf(s.id)
     if (kind === 'shadow') return s.id === 'slab-shadow-deck' ? 'slab-shadow-deck' : 'slab-shadow'
-    if (kind === 'crack') return s.v && s.v.length > 2 ? 'slab-crack-torn' : `slab-crack:${q(s.h)}`
+    if (kind === 'crack') return s.id.endsWith('-glow') ? 'slab-glow' : s.v && s.v.length > 2 ? 'slab-crack-torn' : `slab-crack:${q(s.h)}`
     if (kind === 'crater') return `slab-crater:${q(s.w)}:${q(s.h)}`
     if (kind === 'wedge') return 'slab-wedge'
     if (kind === 'plate') return `slab-plate:${s.id}`
@@ -485,6 +568,7 @@ export const slabs: PartMaker | null = {
   make(s) {
     const kind = kindOf(s.id)
     if (kind === 'shadow') return flat(1, 1, new THREE.MeshBasicMaterial({ map: s.id === 'slab-shadow-deck' ? softDeck() : soft(), transparent: true, depthWrite: false, opacity: 0 }), 3)
+    if (kind === 'crack' && s.id.endsWith('-glow')) return flat(1, 1, new THREE.MeshBasicMaterial({ map: ember(), color: new THREE.Color(1, 0.3, 0.05), transparent: true, depthWrite: false, opacity: 0, toneMapped: false, blending: THREE.AdditiveBlending }), 4)
     if (kind === 'crack' && s.v && s.v.length > 2) return makeTorn()
     if (kind === 'crack') return flat(1, s.h, new THREE.MeshBasicMaterial({ color: srgb(0x17120f), transparent: true, depthWrite: false, opacity: 0.9 }), 3)
     if (kind === 'crater') return flat(s.w, s.h, new THREE.MeshBasicMaterial({ color: srgb(0x120e0c), transparent: true, depthWrite: false, opacity: 0.88 }), 2)
@@ -529,8 +613,17 @@ export const slabs: PartMaker | null = {
     }
     if (kind === 'crack') {
       const torn = o.userData.torn as TornData | undefined
+      const flatOne = ((o as THREE.Mesh).material ?? null) as THREE.MeshBasicMaterial | null
       if (torn) poseTorn(torn, s)
-      else o.scale.set(s.w, 1, 1)
+      else if (s.id.endsWith('-glow')) {
+        // The glow in a well torn open: as wide and tall as the well, as strong as `v[0]`
+        o.scale.set(s.w, s.h, 1)
+        if (flatOne) flatOne.opacity = s.v?.[0] ?? 0
+      } else {
+        o.scale.set(s.w, 1, 1)
+        // (`v[1]`: how dark, for a shallow well; a crack is 0.9)
+        if (flatOne) flatOne.opacity = s.v && s.v.length === 2 ? s.v[1]! : 0.9
+      }
       return
     }
     if (kind === 'crater') return
