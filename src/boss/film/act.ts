@@ -4,6 +4,7 @@ import type { BossView } from '../view'
 import { FALLEN } from '../plan'
 import { CUE, SAID, SCENE, cueEnd, filmFrameNow } from './cues'
 import { fightPlaceAt } from '../fight/choreo'
+import { fightClock } from '../fight/score'
 
 export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.72, wind: 11, snap: 4, up: 12, hold: 23, fold: 0.5, spread: 0.36, over: 0.22, sink: 80, back: 130, rise: 70, fore: 120, dim: 0.33, part: 0.14, flare: 1.6, kick: [70, 5], jerk: 0.1, droop: 0.3, wings: [1, 5], settle: [14, 6], rattle: [8, 13.5, 9], shock: 12 } as const
 export const SHOWN = { roll: 0.62, bow: 0.3, slam: 0.5, leg: 0.5, wing: 0.5 } as const
@@ -213,14 +214,21 @@ export function linesAt(frame: number): Lines {
   if (frame < W.from || frame >= CUE.FALL) return { body: stateAt(frame).lit, lines: whole }
   return { body: 1 - STATE.gutter.sag, lines: whole.map((_, i) => { const n = frame - W.from - i * W.step; return n < 0 ? 1 : n < W.beats.length ? W.beats[n]! : W.dead }) }
 }
-export function stateAt(frame: number): Lamps {
+export function stateAt(file: number): Lamps {
+  const frame = Math.floor(file), own = Math.round(fightClock(file))
+  if (own === frame || frame < CUE.HIT3 || frame >= CUE.FALL) return lampsOn(frame, frame)
+  const fall = Math.round(fightClock(CUE.FALL)), last = CUE.FALL - CUE.VOLLEY, from = Math.round(fightClock(CUE.HIT3))
+  if (fall - own <= last) return lampsOn(CUE.FALL - (fall - own), CUE.FALL - (fall - own))
+  return lampsOn(CUE.HIT3 + ((CUE.VOLLEY - CUE.HIT3) * (own - from)) / (fall - last - from), own)
+}
+function lampsOn(frame: number, tick: number): Lamps {
   const G = STATE.gutter, D = STATE.dead
   if (frame < CUE.HIT3) return { lit: 1, sputter: 0, eye: 1, sag: 0 }
   if (frame >= CUE.DOWN) return { lit: 1, sputter: 0, eye: 0, sag: 0 }
   if (frame < CUE.VOLLEY) {
     const F = STATE.flicker
     const worse = (frame - CUE.HIT3) / (CUE.VOLLEY - CUE.HIT3)
-    const out = hash01(Math.floor(frame / F.every), 2, 99) < F.share * (0.5 + worse)
+    const out = hash01(Math.floor(tick / F.every), 2, 99) < F.share * (0.5 + worse)
     return { lit: (1 - F.dip * worse) * (out ? F.low : 1), sputter: 0, eye: 1, sag: 0 }
   }
   if (frame >= CUE.FALL) {
