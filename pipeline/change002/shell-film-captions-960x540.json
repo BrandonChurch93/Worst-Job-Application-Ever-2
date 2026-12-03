@@ -75,22 +75,23 @@
       "id": "line.marketing.stroll.0",
       "key": "marketing.stroll.0",
       "phrase": 0,
-      "words": "Ahh.",
-      "first": 8,
-      "last": 69,
+      "words": "Ahh. Here we have another job applicant,",
+      "first": 9,
+      "last": 163,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "marketing",
       "scroll": 0,
       "lowerEdgeY": 1017,
       "file": "out/work/captions-960x540/000-marketing.stroll.0-0.png",
       "panel": {
-        "words": "Ahh.",
+        "words": "Ahh. Here we have another job applicant,",
         "glyphs": true,
         "box": [
-          448.6,
+          335.2,
           477,
-          62.8,
+          289.6,
           31.5
         ]
       }
@@ -99,22 +100,23 @@
       "id": "line.marketing.stroll.0",
       "key": "marketing.stroll.0",
       "phrase": 1,
-      "words": "Here we have",
-      "first": 70,
-      "last": 96,
+      "words": "desperately hoping to pay their rent.",
+      "first": 172,
+      "last": 270,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "marketing",
       "scroll": 0,
       "lowerEdgeY": 1017,
       "file": "out/work/captions-960x540/001-marketing.stroll.0-1.png",
       "panel": {
-        "words": "Here we have",
+        "words": "desperately hoping to pay their rent.",
         "glyphs": true,
         "box": [
-          420.7,
+          350.3,
           477,
-          118.7,
+          259.3,
           31.5
         ]
       }
@@ -123,87 +125,16 @@
       "id": "line.marketing.stroll.0",
       "key": "marketing.stroll.0",
       "phrase": 2,
-      "words": "another job applicant.",
-      "first": 97,
-      "last": 169,
-      "draft": false,
-      "loud": false,
-      "page": "marketing",
-      "scroll": 0,
-      "lowerEdgeY": 1017,
-      "file": "out/work/captions-960x540/002-marketing.stroll.0-2.png",
-      "panel": {
-        "words": "another job applicant.",
-        "glyphs": true,
-        "box": [
-          395.4,
-          477,
-          169.2,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.marketing.stroll.0",
-      "key": "marketing.stroll.0",
-      "phrase": 3,
-      "words": "Desperately hoping",
-      "first": 170,
-      "last": 229,
-      "draft": false,
-      "loud": false,
-      "page": "marketing",
-      "scroll": 0,
-      "lowerEdgeY": 1017,
-      "file": "out/work/captions-960x540/003-marketing.stroll.0-3.png",
-      "panel": {
-        "words": "Desperately hoping",
-        "glyphs": true,
-        "box": [
-          402.4,
-          477,
-          155.1,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.marketing.stroll.0",
-      "key": "marketing.stroll.0",
-      "phrase": 4,
-      "words": "to pay their rent.",
-      "first": 230,
-      "last": 279,
-      "draft": false,
-      "loud": false,
-      "page": "marketing",
-      "scroll": 339.3,
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/004-marketing.stroll.0-4.png",
-      "panel": {
-        "words": "to pay their rent.",
-        "glyphs": true,
-        "box": [
-          412,
-          490.5,
-          136.1,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.marketing.stroll.0",
-      "key": "marketing.stroll.0",
-      "phrase": 5,
       "words": "Poor fool.",
-      "first": 280,
-      "last": 336,
+      "first": 282,
+      "last": 325,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "marketing",
-      "scroll": 807.3,
+      "scroll": 825.9,
       "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/005-marketing.stroll.0-5.png",
+      "file": "out/work/captions-960x540/002-marketing.stroll.0-2.png",
       "panel": {
         "words": "Poor fool.",
         "glyphs": true,
@@ -218,47 +149,74 @@
     {
       "id": "line.marketing.stroll.0",
       "key": "marketing.stroll.0",
-      "phrase": 6,
-      "words": "They must have forgotten",
-      "first": 337,
-      "last": 393,
+      "phrase": 3,
+      "words": "They must have forgotten it is 2026.",
+      "first": 338,
+      "last": 462,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "marketing",
-      "scroll": 985.5,
+      "scroll": 986.6,
       "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/006-marketing.stroll.0-6.png",
+      "file": "out/work/captions-960x540/003-marketing.stroll.0-3.png",
       "panel": {
-        "words": "They must have forgotten",
+        "words": "They must have forgotten it is 2026.",
         "glyphs": true,
         "box": [
-          383.3,
+          351.1,
           490.5,
-          193.4,
+          257.8,
           31.5
         ]
       }
     },
     {
-      "id": "line.marketing.stroll.0",
-      "key": "marketing.stroll.0",
-      "phrase": 7,
-      "words": "it is 2026.",
-      "first": 394,
-      "last": 467,
+      "id": "line.marketing.apply.N1",
+      "key": "marketing.apply.N1",
+      "phrase": 0,
+      "words": "The position is only entry level,",
+      "first": 782,
+      "last": 902,
       "draft": false,
       "loud": false,
+      "voice": "no voice",
       "page": "marketing",
-      "scroll": 1055.6,
+      "scroll": 3496.5,
       "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/007-marketing.stroll.0-7.png",
+      "file": "out/work/captions-960x540/004-marketing.apply.N1-0.png",
       "panel": {
-        "words": "it is 2026.",
+        "words": "The position is only entry level,",
         "glyphs": true,
         "box": [
-          432.5,
+          366.6,
           490.5,
-          95,
+          226.8,
+          31.5
+        ]
+      }
+    },
+    {
+      "id": "line.marketing.apply.N1",
+      "key": "marketing.apply.N1",
+      "phrase": 1,
+      "words": "but requires at least five years of experience.",
+      "first": 908,
+      "last": 1047,
+      "draft": false,
+      "loud": false,
+      "voice": "no voice",
+      "page": "marketing",
+      "scroll": 3897.9,
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions-960x540/005-marketing.apply.N1-1.png",
+      "panel": {
+        "words": "but requires at least five years of experience.",
+        "glyphs": true,
+        "box": [
+          322.8,
+          490.5,
+          314.5,
           31.5
         ]
       }
@@ -267,21 +225,22 @@
       "id": "line.step1.firstName.0",
       "key": "step1.firstName.0",
       "phrase": 0,
-      "words": "The application",
-      "first": 1323,
-      "last": 1380,
+      "words": "The application has sensed a candidate.",
+      "first": 1322,
+      "last": 1482,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "step1.keys",
       "lowerEdgeY": 644,
-      "file": "out/work/captions-960x540/008-step1.firstName.0-0.png",
+      "file": "out/work/captions-960x540/006-step1.firstName.0-0.png",
       "panel": {
-        "words": "The application",
+        "words": "The application has sensed a candidate.",
         "glyphs": true,
         "box": [
-          415.1,
+          338.1,
           290.5,
-          129.8,
+          283.7,
           31.5
         ]
       }
@@ -290,67 +249,94 @@
       "id": "line.step1.firstName.0",
       "key": "step1.firstName.0",
       "phrase": 1,
-      "words": "has sensed",
-      "first": 1381,
-      "last": 1433,
+      "words": "ATS systems activate.",
+      "first": 1495,
+      "last": 1588,
       "draft": false,
       "loud": false,
+      "voice": "older words",
       "page": "step1.keys",
       "lowerEdgeY": 644,
-      "file": "out/work/captions-960x540/009-step1.firstName.0-1.png",
+      "file": "out/work/captions-960x540/007-step1.firstName.0-1.png",
       "panel": {
-        "words": "has sensed",
+        "words": "ATS systems activate.",
         "glyphs": true,
         "box": [
-          427.6,
+          394.5,
           290.5,
-          104.8,
+          171,
           31.5
         ]
       }
     },
     {
-      "id": "line.step1.firstName.0",
-      "key": "step1.firstName.0",
-      "phrase": 2,
-      "words": "a candidate.",
-      "first": 1434,
-      "last": 1492,
+      "id": "line.step1.email.N3",
+      "key": "step1.email.N3",
+      "phrase": 0,
+      "words": "Attention to detail was listed under required skills.",
+      "first": 2112,
+      "last": 2305,
       "draft": false,
       "loud": false,
-      "page": "step1.keys",
-      "lowerEdgeY": 644,
-      "file": "out/work/captions-960x540/010-step1.firstName.0-2.png",
+      "voice": "no voice",
+      "page": "step1.band",
+      "lowerEdgeY": 371,
+      "file": "out/work/captions-960x540/008-step1.email.N3-0.png",
       "panel": {
-        "words": "a candidate.",
+        "words": "Attention to detail was listed under required skills.",
         "glyphs": true,
         "box": [
-          424.9,
-          290.5,
-          110.3,
+          308.6,
+          154,
+          342.8,
           31.5
         ]
       }
     },
     {
-      "id": "line.step1.firstName.0",
-      "key": "step1.firstName.0",
-      "phrase": 3,
-      "words": "ATS turrets rise.",
-      "first": 1493,
-      "last": 1587,
+      "id": "line.step1.tug.N4",
+      "key": "step1.tug.N4",
+      "phrase": 0,
+      "words": "The applicant is fighting for a document",
+      "first": 2426,
+      "last": 2571,
       "draft": false,
       "loud": false,
-      "page": "step1.keys",
-      "lowerEdgeY": 644,
-      "file": "out/work/captions-960x540/011-step1.firstName.0-3.png",
+      "voice": "no voice",
+      "page": "step1",
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions-960x540/009-step1.tug.N4-0.png",
       "panel": {
-        "words": "ATS turrets rise.",
+        "words": "The applicant is fighting for a document",
         "glyphs": true,
         "box": [
-          413,
-          290.5,
-          134,
+          339.3,
+          490.5,
+          281.3,
+          31.5
+        ]
+      }
+    },
+    {
+      "id": "line.step1.tug.N4",
+      "key": "step1.tug.N4",
+      "phrase": 1,
+      "words": "that no human will ever read.",
+      "first": 2577,
+      "last": 2683,
+      "draft": false,
+      "loud": false,
+      "voice": "no voice",
+      "page": "step1",
+      "lowerEdgeY": 1044,
+      "file": "out/work/captions-960x540/010-step1.tug.N4-1.png",
+      "panel": {
+        "words": "that no human will ever read.",
+        "glyphs": true,
+        "box": [
+          373.4,
+          490.5,
+          213.1,
           31.5
         ]
       }
@@ -359,21 +345,22 @@
       "id": "line.step1.shredded.0",
       "key": "step1.shredded.0",
       "phrase": 0,
-      "words": "The applicant",
-      "first": 2906,
-      "last": 2948,
+      "words": "No need to worry about the shredded resume.",
+      "first": 2905,
+      "last": 3087,
       "draft": false,
       "loud": false,
+      "voice": "older words",
       "page": "step1",
       "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/012-step1.shredded.0-0.png",
+      "file": "out/work/captions-960x540/011-step1.shredded.0-0.png",
       "panel": {
-        "words": "The applicant",
+        "words": "No need to worry about the shredded resume.",
         "glyphs": true,
         "box": [
-          420.7,
+          319.9,
           490.5,
-          118.6,
+          320.1,
           31.5
         ]
       }
@@ -382,205 +369,22 @@
       "id": "line.step1.shredded.0",
       "key": "step1.shredded.0",
       "phrase": 1,
-      "words": "need not worry",
-      "first": 2949,
-      "last": 3003,
-      "draft": false,
-      "loud": false,
-      "page": "step1",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/013-step1.shredded.0-1.png",
-      "panel": {
-        "words": "need not worry",
-        "glyphs": true,
-        "box": [
-          415.8,
-          490.5,
-          128.4,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.step1.shredded.0",
-      "key": "step1.shredded.0",
-      "phrase": 2,
-      "words": "about the shredded resume.",
-      "first": 3004,
-      "last": 3098,
-      "draft": false,
-      "loud": false,
-      "page": "step1",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/014-step1.shredded.0-2.png",
-      "panel": {
-        "words": "about the shredded resume.",
-        "glyphs": true,
-        "box": [
-          375.5,
-          490.5,
-          209.1,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.step1.shredded.0",
-      "key": "step1.shredded.0",
-      "phrase": 3,
-      "words": "They will have to type it all in",
-      "first": 3099,
-      "last": 3181,
-      "draft": false,
-      "loud": false,
-      "page": "step1",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/015-step1.shredded.0-3.png",
-      "panel": {
-        "words": "They will have to type it all in",
-        "glyphs": true,
-        "box": [
-          373.8,
-          490.5,
-          212.5,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.step1.shredded.0",
-      "key": "step1.shredded.0",
-      "phrase": 4,
-      "words": "by hand",
-      "first": 3182,
-      "last": 3227,
-      "draft": false,
-      "loud": false,
-      "page": "step1",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/016-step1.shredded.0-4.png",
-      "panel": {
-        "words": "by hand",
-        "glyphs": true,
-        "box": [
-          438.1,
-          490.5,
-          83.8,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.step1.shredded.0",
-      "key": "step1.shredded.0",
-      "phrase": 5,
-      "words": "anyway.",
-      "first": 3228,
+      "words": "It will need to be completely retyped anyway.",
+      "first": 3101,
       "last": 3259,
       "draft": false,
       "loud": false,
+      "voice": "older words",
       "page": "step1",
       "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/017-step1.shredded.0-5.png",
+      "file": "out/work/captions-960x540/012-step1.shredded.0-1.png",
       "panel": {
-        "words": "anyway.",
+        "words": "It will need to be completely retyped anyway.",
         "glyphs": true,
         "box": [
-          437.4,
+          323,
           490.5,
-          85.3,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.step2.crank.0",
-      "key": "step2.crank.0",
-      "phrase": 0,
-      "words": "The applicant",
-      "first": 4161,
-      "last": 4204,
-      "draft": false,
-      "loud": false,
-      "page": "step2",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/018-step2.crank.0-0.png",
-      "panel": {
-        "words": "The applicant",
-        "glyphs": true,
-        "box": [
-          420.7,
-          490.5,
-          118.6,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.step2.crank.0",
-      "key": "step2.crank.0",
-      "phrase": 1,
-      "words": "must turn the volume",
-      "first": 4205,
-      "last": 4287,
-      "draft": false,
-      "loud": false,
-      "page": "step2",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/019-step2.crank.0-1.png",
-      "panel": {
-        "words": "must turn the volume",
-        "glyphs": true,
-        "box": [
-          397.2,
-          490.5,
-          165.6,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.step2.crank.0",
-      "key": "step2.crank.0",
-      "phrase": 2,
-      "words": "all the way up.",
-      "first": 4288,
-      "last": 4332,
-      "draft": false,
-      "loud": false,
-      "page": "step2",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/020-step2.crank.0-2.png",
-      "panel": {
-        "words": "all the way up.",
-        "glyphs": true,
-        "box": [
-          418.3,
-          490.5,
-          123.4,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.step2.crank.1",
-      "key": "step2.crank.1",
-      "phrase": 0,
-      "words": "They will regret that.",
-      "first": 4532,
-      "last": 4596,
-      "draft": false,
-      "loud": false,
-      "page": "step2",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/021-step2.crank.1-0.png",
-      "panel": {
-        "words": "They will regret that.",
-        "glyphs": true,
-        "box": [
-          399.3,
-          490.5,
-          161.4,
+          314,
           31.5
         ]
       }
@@ -589,90 +393,22 @@
       "id": "line.pinball.seal.0",
       "key": "pinball.seal.0",
       "phrase": 0,
-      "words": "The company",
-      "first": 4802,
-      "last": 4840,
-      "draft": false,
-      "loud": false,
-      "page": "step3",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/022-pinball.seal.0-0.png",
-      "panel": {
-        "words": "The company",
-        "glyphs": true,
-        "box": [
-          420.5,
-          490.5,
-          118.9,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.pinball.seal.0",
-      "key": "pinball.seal.0",
-      "phrase": 1,
-      "words": "gently collects",
-      "first": 4841,
-      "last": 4909,
-      "draft": false,
-      "loud": false,
-      "page": "step3",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/023-pinball.seal.0-1.png",
-      "panel": {
-        "words": "gently collects",
-        "glyphs": true,
-        "box": [
-          417.7,
-          490.5,
-          124.6,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.pinball.seal.0",
-      "key": "pinball.seal.0",
-      "phrase": 2,
-      "words": "the applicant",
-      "first": 4910,
-      "last": 4959,
-      "draft": false,
-      "loud": false,
-      "page": "step3",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/024-pinball.seal.0-2.png",
-      "panel": {
-        "words": "the applicant",
-        "glyphs": true,
-        "box": [
-          422.7,
-          490.5,
-          114.6,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.pinball.seal.0",
-      "key": "pinball.seal.0",
-      "phrase": 3,
-      "words": "for an unpaid assessment.",
-      "first": 4960,
+      "words": "The applicant must perform an assessment before continuing.",
+      "first": 4801,
       "last": 5042,
       "draft": false,
       "loud": false,
+      "voice": "older words",
       "page": "step3",
       "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/025-pinball.seal.0-3.png",
+      "file": "out/work/captions-960x540/013-pinball.seal.0-0.png",
       "panel": {
-        "words": "for an unpaid assessment.",
+        "words": "The applicant must perform an assessment before continuing.",
         "glyphs": true,
         "box": [
-          381.1,
+          270,
           490.5,
-          197.9,
+          420,
           31.5
         ]
       }
@@ -682,13 +418,14 @@
       "key": "boss.verify.0",
       "phrase": 0,
       "words": "They declare themselves human.",
-      "first": 7508,
-      "last": 7623,
+      "first": 7507,
+      "last": 7613,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "step4",
       "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/026-boss.verify.0-0.png",
+      "file": "out/work/captions-960x540/014-boss.verify.0-0.png",
       "panel": {
         "words": "They declare themselves human.",
         "glyphs": true,
@@ -704,228 +441,22 @@
       "id": "line.boss.verify.0",
       "key": "boss.verify.0",
       "phrase": 1,
-      "words": "The form",
-      "first": 7624,
-      "last": 7674,
+      "words": "Security flags this as unusual activity.",
+      "first": 7626,
+      "last": 7762,
       "draft": false,
       "loud": false,
+      "voice": "older words",
       "page": "step4",
       "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/027-boss.verify.0-1.png",
+      "file": "out/work/captions-960x540/015-boss.verify.0-1.png",
       "panel": {
-        "words": "The form",
+        "words": "Security flags this as unusual activity.",
         "glyphs": true,
         "box": [
-          434.7,
+          345.7,
           382.5,
-          90.6,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.boss.verify.0",
-      "key": "boss.verify.0",
-      "phrase": 2,
-      "words": "takes that as a threat.",
-      "first": 7675,
-      "last": 7761,
-      "draft": false,
-      "loud": false,
-      "page": "step4",
-      "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/028-boss.verify.0-2.png",
-      "panel": {
-        "words": "takes that as a threat.",
-        "glyphs": true,
-        "box": [
-          396.2,
-          382.5,
-          167.6,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.boss.unfold.0",
-      "key": "boss.unfold.0",
-      "phrase": 0,
-      "words": "The applicant",
-      "first": 7820,
-      "last": 7868,
-      "draft": false,
-      "loud": false,
-      "page": "step4",
-      "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/029-boss.unfold.0-0.png",
-      "panel": {
-        "words": "The applicant",
-        "glyphs": true,
-        "box": [
-          420.7,
-          382.5,
-          118.6,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.boss.unfold.0",
-      "key": "boss.unfold.0",
-      "phrase": 1,
-      "words": "is ready to give up.",
-      "first": 7869,
-      "last": 7953,
-      "draft": false,
-      "loud": false,
-      "page": "step4",
-      "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/030-boss.unfold.0-1.png",
-      "panel": {
-        "words": "is ready to give up.",
-        "glyphs": true,
-        "box": [
-          404.1,
-          382.5,
-          151.7,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.boss.unfold.0",
-      "key": "boss.unfold.0",
-      "phrase": 2,
-      "words": "There is no salary listed.",
-      "first": 7954,
-      "last": 8056,
-      "draft": false,
-      "loud": false,
-      "page": "step4",
-      "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/031-boss.unfold.0-2.png",
-      "panel": {
-        "words": "There is no salary listed.",
-        "glyphs": true,
-        "box": [
-          387.4,
-          382.5,
-          185.3,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.boss.unfold.0",
-      "key": "boss.unfold.0",
-      "phrase": 3,
-      "words": "No guarantee",
-      "first": 8057,
-      "last": 8129,
-      "draft": false,
-      "loud": false,
-      "page": "step4",
-      "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/032-boss.unfold.0-3.png",
-      "panel": {
-        "words": "No guarantee",
-        "glyphs": true,
-        "box": [
-          420.9,
-          382.5,
-          118.1,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.boss.unfold.0",
-      "key": "boss.unfold.0",
-      "phrase": 4,
-      "words": "their resume",
-      "first": 8130,
-      "last": 8188,
-      "draft": false,
-      "loud": false,
-      "page": "step4",
-      "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/033-boss.unfold.0-4.png",
-      "panel": {
-        "words": "their resume",
-        "glyphs": true,
-        "box": [
-          424,
-          382.5,
-          112,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.boss.unfold.0",
-      "key": "boss.unfold.0",
-      "phrase": 5,
-      "words": "makes it past the ATS.",
-      "first": 8189,
-      "last": 8316,
-      "draft": false,
-      "loud": false,
-      "page": "step4",
-      "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/034-boss.unfold.0-5.png",
-      "panel": {
-        "words": "makes it past the ATS.",
-        "glyphs": true,
-        "box": [
-          394.1,
-          382.5,
-          171.8,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.boss.unfold.0",
-      "key": "boss.unfold.0",
-      "phrase": 6,
-      "words": "Their hand moves",
-      "first": 8317,
-      "last": 8389,
-      "draft": false,
-      "loud": false,
-      "page": "step4",
-      "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/035-boss.unfold.0-6.png",
-      "panel": {
-        "words": "Their hand moves",
-        "glyphs": true,
-        "box": [
-          407.4,
-          382.5,
-          145.2,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.boss.unfold.0",
-      "key": "boss.unfold.0",
-      "phrase": 7,
-      "words": "to close the Chrome tab.",
-      "first": 8390,
-      "last": 8497,
-      "draft": false,
-      "loud": false,
-      "page": "step4",
-      "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/036-boss.unfold.0-7.png",
-      "panel": {
-        "words": "to close the Chrome tab.",
-        "glyphs": true,
-        "box": [
-          386.9,
-          382.5,
-          186.1,
+          268.6,
           31.5
         ]
       }
@@ -934,21 +465,22 @@
       "id": "line.boss.unfold.1",
       "key": "boss.unfold.1",
       "phrase": 0,
-      "words": "But then",
-      "first": 8518,
-      "last": 8545,
+      "words": "But then they remember their...",
+      "first": 8516,
+      "last": 8623,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "step4.low",
       "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/037-boss.unfold.1-0.png",
+      "file": "out/work/captions-960x540/016-boss.unfold.1-0.png",
       "panel": {
-        "words": "But then",
+        "words": "But then they remember their...",
         "glyphs": true,
         "box": [
-          437,
+          366.8,
           490.5,
-          85.9,
+          226.5,
           31.5
         ]
       }
@@ -957,90 +489,22 @@
       "id": "line.boss.unfold.1",
       "key": "boss.unfold.1",
       "phrase": 1,
-      "words": "they remember",
-      "first": 8546,
-      "last": 8589,
+      "words": "STUDENT LOANS!",
+      "first": 8747,
+      "last": 8810,
       "draft": false,
       "loud": false,
+      "voice": "no voice",
       "page": "step4.low",
       "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/038-boss.unfold.1-1.png",
+      "file": "out/work/captions-960x540/017-boss.unfold.1-1.png",
       "panel": {
-        "words": "they remember",
+        "words": "STUDENT LOANS!",
         "glyphs": true,
         "box": [
-          415.8,
+          406.4,
           490.5,
-          128.4,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.boss.unfold.1",
-      "key": "boss.unfold.1",
-      "phrase": 2,
-      "words": "their student loans.",
-      "first": 8590,
-      "last": 8664,
-      "draft": false,
-      "loud": false,
-      "page": "step4.low",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/039-boss.unfold.1-2.png",
-      "panel": {
-        "words": "their student loans.",
-        "glyphs": true,
-        "box": [
-          403.2,
-          490.5,
-          153.6,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.boss.unfold.2",
-      "key": "boss.unfold.2",
-      "phrase": 0,
-      "words": "They turn back.",
-      "first": 8685,
-      "last": 8745,
-      "draft": false,
-      "loud": false,
-      "page": "step4.low",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/040-boss.unfold.2-0.png",
-      "panel": {
-        "words": "They turn back.",
-        "glyphs": true,
-        "box": [
-          414.2,
-          490.5,
-          131.6,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.boss.unfold.2",
-      "key": "boss.unfold.2",
-      "phrase": 1,
-      "words": "One more round.",
-      "first": 8746,
-      "last": 8797,
-      "draft": false,
-      "loud": false,
-      "page": "step4.low",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/041-boss.unfold.2-1.png",
-      "panel": {
-        "words": "One more round.",
-        "glyphs": true,
-        "box": [
-          410.8,
-          490.5,
-          138.4,
+          147.3,
           31.5
         ]
       }
@@ -1050,26 +514,27 @@
       "key": "boss.finish.0",
       "phrase": 0,
       "words": "I have",
-      "first": 9733,
-      "last": 9766,
+      "first": 9600,
+      "last": 9634,
       "draft": true,
       "loud": true,
       "step": {
         "k": 0,
         "n": 3
       },
-      "whole": "I have five years of experience",
+      "whole": "I have ten years of experience",
+      "voice": "approved words",
       "page": "step4",
       "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/042-boss.finish.0-0.png",
+      "file": "out/work/captions-960x540/018-boss.finish.0-0.png",
       "panel": {
         "words": "I HAVE",
         "glyphs": true,
         "box": [
-          412.7,
+          412.2,
           48,
-          134.6,
-          51.6
+          135.5,
+          52
         ]
       }
     },
@@ -1077,27 +542,28 @@
       "id": "line.boss.finish.0",
       "key": "boss.finish.0",
       "phrase": 1,
-      "words": "I have five years",
-      "first": 9767,
-      "last": 9804,
+      "words": "I have ten years",
+      "first": 9635,
+      "last": 9673,
       "draft": true,
       "loud": true,
       "step": {
         "k": 1,
         "n": 3
       },
-      "whole": "I have five years of experience",
+      "whole": "I have ten years of experience",
+      "voice": "older words",
       "page": "step4",
       "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/043-boss.finish.0-1.png",
+      "file": "out/work/captions-960x540/019-boss.finish.0-1.png",
       "panel": {
-        "words": "I HAVE FIVE YEARS",
+        "words": "I HAVE TEN YEARS",
         "glyphs": true,
         "box": [
-          283.2,
+          284.7,
           48,
-          393.5,
-          61.1
+          390.6,
+          61.5
         ]
       }
     },
@@ -1105,8 +571,8 @@
       "id": "line.boss.finish.0",
       "key": "boss.finish.0",
       "phrase": 2,
-      "words": "I have five years of experience",
-      "first": 9805,
+      "words": "I have ten years of experience",
+      "first": 9674,
       "last": 9902,
       "draft": true,
       "loud": true,
@@ -1114,18 +580,19 @@
         "k": 2,
         "n": 3
       },
-      "whole": "I have five years of experience",
+      "whole": "I have ten years of experience",
+      "voice": "approved words",
       "page": "step4",
       "lowerEdgeY": 828,
-      "file": "out/work/captions-960x540/044-boss.finish.0-2.png",
+      "file": "out/work/captions-960x540/020-boss.finish.0-2.png",
       "panel": {
-        "words": "I HAVE FIVE YEARS OF EXPERIENCE",
+        "words": "I HAVE TEN YEARS OF EXPERIENCE",
         "glyphs": true,
         "box": [
           42.5,
           48.8,
           875,
-          72.8
+          73.4
         ]
       }
     },
@@ -1134,13 +601,14 @@
       "key": "decision.letter.0",
       "phrase": 0,
       "words": "After careful consideration,",
-      "first": 10765,
-      "last": 10865,
+      "first": 10764,
+      "last": 10863,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "step5",
       "lowerEdgeY": 264,
-      "file": "out/work/captions-960x540/045-decision.letter.0-0.png",
+      "file": "out/work/captions-960x540/021-decision.letter.0-0.png",
       "panel": {
         "words": "After careful consideration,",
         "glyphs": true,
@@ -1157,13 +625,14 @@
       "key": "decision.letter.0",
       "phrase": 1,
       "words": "the company",
-      "first": 10866,
-      "last": 10911,
+      "first": 10868,
+      "last": 10909,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "step5",
       "lowerEdgeY": 264,
-      "file": "out/work/captions-960x540/046-decision.letter.0-1.png",
+      "file": "out/work/captions-960x540/022-decision.letter.0-1.png",
       "panel": {
         "words": "the company",
         "glyphs": true,
@@ -1180,13 +649,14 @@
       "key": "decision.letter.0",
       "phrase": 2,
       "words": "has decided",
-      "first": 10912,
-      "last": 10976,
+      "first": 10913,
+      "last": 10974,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "step5",
       "lowerEdgeY": 264,
-      "file": "out/work/captions-960x540/047-decision.letter.0-2.png",
+      "file": "out/work/captions-960x540/023-decision.letter.0-2.png",
       "panel": {
         "words": "has decided",
         "glyphs": true,
@@ -1203,13 +673,14 @@
       "key": "decision.letter.0",
       "phrase": 3,
       "words": "to move forward",
-      "first": 10977,
-      "last": 11051,
+      "first": 10978,
+      "last": 11049,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "step5",
       "lowerEdgeY": 264,
-      "file": "out/work/captions-960x540/048-decision.letter.0-3.png",
+      "file": "out/work/captions-960x540/024-decision.letter.0-3.png",
       "panel": {
         "words": "to move forward",
         "glyphs": true,
@@ -1226,13 +697,14 @@
       "key": "decision.letter.0",
       "phrase": 4,
       "words": "with other candidates.",
-      "first": 11052,
+      "first": 11054,
       "last": 11125,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "step5",
       "lowerEdgeY": 264,
-      "file": "out/work/captions-960x540/049-decision.letter.0-4.png",
+      "file": "out/work/captions-960x540/025-decision.letter.0-4.png",
       "panel": {
         "words": "with other candidates.",
         "glyphs": true,
@@ -1248,49 +720,88 @@
       "id": "line.decision.reset.0",
       "key": "decision.reset.0",
       "phrase": 0,
-      "words": "On to",
-      "first": 11146,
-      "last": 11167,
-      "draft": false,
-      "loud": false,
-      "page": "marketing",
-      "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/050-decision.reset.0-0.png",
-      "panel": {
-        "words": "On to",
-        "glyphs": true,
-        "box": [
-          446.3,
-          490.5,
-          67.4,
-          31.5
-        ]
-      }
-    },
-    {
-      "id": "line.decision.reset.0",
-      "key": "decision.reset.0",
-      "phrase": 1,
-      "words": "the next application.",
-      "first": 11168,
+      "words": "On to the next application.",
+      "first": 11145,
       "last": 11223,
       "draft": false,
       "loud": false,
+      "voice": "approved words",
       "page": "marketing",
       "lowerEdgeY": 1044,
-      "file": "out/work/captions-960x540/051-decision.reset.0-1.png",
+      "file": "out/work/captions-960x540/026-decision.reset.0-0.png",
       "panel": {
-        "words": "the next application.",
+        "words": "On to the next application.",
         "glyphs": true,
         "box": [
-          399.9,
+          381.5,
           490.5,
-          160.2,
+          197,
           31.5
         ]
       }
     }
   ],
+  "screen": {
+    "what": "the words on screen are the film's own, content/film-screen.json: a line with an entry there is shown by its phrases and not by its voice text, each from its seconds after the line's first frame or from its mark of the cut list, with voice saying what is heard under it; none: the lines whose list is empty, of which nothing is shown; unvoiced: sentences of an approved text that the laid take does not speak, not shown; marked: approved texts with no take laid, shown with no voice from or up to a mark of the cut list; notShown: phrases whose mark the cut list does not have, those of a marked line that would stand over a phrase of a spoken line, and those of a marked line the file holds back, with why in held",
+    "source": "content/film-screen.json",
+    "none": [
+      "step2.crank.0",
+      "step2.crank.1",
+      "boss.unfold.0",
+      "boss.unfold.2"
+    ],
+    "unvoiced": [
+      {
+        "key": "boss.verify.0",
+        "line": "6",
+        "words": [
+          "Still foggy from the assessment, the applicant carries on."
+        ]
+      },
+      {
+        "key": "boss.unfold.1",
+        "line": "7",
+        "words": [
+          "The applicant has nothing left.",
+          "They consider closing the Chrome tab."
+        ]
+      }
+    ],
+    "marked": [
+      {
+        "line": "N1",
+        "key": "marketing.apply.N1",
+        "mark": "button-press",
+        "shown": true
+      },
+      {
+        "line": "N3",
+        "key": "step1.email.N3",
+        "mark": "slab-drop",
+        "shown": true
+      },
+      {
+        "line": "N4",
+        "key": "step1.tug.N4",
+        "mark": "arms-out",
+        "shown": true
+      },
+      {
+        "line": "B1",
+        "key": "boss.unfold.B1",
+        "mark": "arena-split",
+        "shown": false
+      }
+    ],
+    "notShown": [
+      {
+        "key": "boss.unfold.B1",
+        "words": "Two-factor authentication engages.",
+        "mark": "arena-split",
+        "over": "boss.verify.0"
+      }
+    ]
+  },
   "hides": {
     "what": "a line whose row has steps.hidesOnRise (src/audio/cues.ts) leaves riseAfterFire seconds after the first of these marks of the cut list from its own first frame on; frames at the frames a second of this list",
     "riseAfterFire": 1.1,
@@ -1306,7 +817,7 @@
   },
   "holes": {
     "what": "a frame of the film on which the arrow stands in front of a phrase's panel has its own picture: the phrase's with the shape of the arrow's solid parts cut out, laid on that frame in the phrase's place; box is where the arrow was looked for and pixels how many of the panel's it took, both in pixels of the picture",
-    "looked": "260 frames of 5 phrases, frames 8518 to 8797 only; the arrow's box was at a panel's on 28, drawn at the draft tier with the web assets",
+    "looked": "172 frames of 2 phrases, frames 8516 to 8810 only; the arrow's box was at a panel's on 90, drawn at the draft tier with the web assets",
     "frames": []
   },
   "pictures": [
@@ -1314,55 +825,30 @@
     "out/work/captions-960x540/001-marketing.stroll.0-1.png",
     "out/work/captions-960x540/002-marketing.stroll.0-2.png",
     "out/work/captions-960x540/003-marketing.stroll.0-3.png",
-    "out/work/captions-960x540/004-marketing.stroll.0-4.png",
-    "out/work/captions-960x540/005-marketing.stroll.0-5.png",
-    "out/work/captions-960x540/006-marketing.stroll.0-6.png",
-    "out/work/captions-960x540/007-marketing.stroll.0-7.png",
-    "out/work/captions-960x540/008-step1.firstName.0-0.png",
-    "out/work/captions-960x540/009-step1.firstName.0-1.png",
-    "out/work/captions-960x540/010-step1.firstName.0-2.png",
-    "out/work/captions-960x540/011-step1.firstName.0-3.png",
-    "out/work/captions-960x540/012-step1.shredded.0-0.png",
-    "out/work/captions-960x540/013-step1.shredded.0-1.png",
-    "out/work/captions-960x540/014-step1.shredded.0-2.png",
-    "out/work/captions-960x540/015-step1.shredded.0-3.png",
-    "out/work/captions-960x540/016-step1.shredded.0-4.png",
-    "out/work/captions-960x540/017-step1.shredded.0-5.png",
-    "out/work/captions-960x540/018-step2.crank.0-0.png",
-    "out/work/captions-960x540/019-step2.crank.0-1.png",
-    "out/work/captions-960x540/020-step2.crank.0-2.png",
-    "out/work/captions-960x540/021-step2.crank.1-0.png",
-    "out/work/captions-960x540/022-pinball.seal.0-0.png",
-    "out/work/captions-960x540/023-pinball.seal.0-1.png",
-    "out/work/captions-960x540/024-pinball.seal.0-2.png",
-    "out/work/captions-960x540/025-pinball.seal.0-3.png",
-    "out/work/captions-960x540/026-boss.verify.0-0.png",
-    "out/work/captions-960x540/027-boss.verify.0-1.png",
-    "out/work/captions-960x540/028-boss.verify.0-2.png",
-    "out/work/captions-960x540/029-boss.unfold.0-0.png",
-    "out/work/captions-960x540/030-boss.unfold.0-1.png",
-    "out/work/captions-960x540/031-boss.unfold.0-2.png",
-    "out/work/captions-960x540/032-boss.unfold.0-3.png",
-    "out/work/captions-960x540/033-boss.unfold.0-4.png",
-    "out/work/captions-960x540/034-boss.unfold.0-5.png",
-    "out/work/captions-960x540/035-boss.unfold.0-6.png",
-    "out/work/captions-960x540/036-boss.unfold.0-7.png",
-    "out/work/captions-960x540/037-boss.unfold.1-0.png",
-    "out/work/captions-960x540/038-boss.unfold.1-1.png",
-    "out/work/captions-960x540/039-boss.unfold.1-2.png",
-    "out/work/captions-960x540/040-boss.unfold.2-0.png",
-    "out/work/captions-960x540/041-boss.unfold.2-1.png",
-    "out/work/captions-960x540/042-boss.finish.0-0.png",
-    "out/work/captions-960x540/043-boss.finish.0-1.png",
-    "out/work/captions-960x540/044-boss.finish.0-2.png",
-    "out/work/captions-960x540/045-decision.letter.0-0.png",
-    "out/work/captions-960x540/046-decision.letter.0-1.png",
-    "out/work/captions-960x540/047-decision.letter.0-2.png",
-    "out/work/captions-960x540/048-decision.letter.0-3.png",
-    "out/work/captions-960x540/049-decision.letter.0-4.png",
-    "out/work/captions-960x540/050-decision.reset.0-0.png",
-    "out/work/captions-960x540/051-decision.reset.0-1.png"
+    "out/work/captions-960x540/004-marketing.apply.N1-0.png",
+    "out/work/captions-960x540/005-marketing.apply.N1-1.png",
+    "out/work/captions-960x540/006-step1.firstName.0-0.png",
+    "out/work/captions-960x540/007-step1.firstName.0-1.png",
+    "out/work/captions-960x540/008-step1.email.N3-0.png",
+    "out/work/captions-960x540/009-step1.tug.N4-0.png",
+    "out/work/captions-960x540/010-step1.tug.N4-1.png",
+    "out/work/captions-960x540/011-step1.shredded.0-0.png",
+    "out/work/captions-960x540/012-step1.shredded.0-1.png",
+    "out/work/captions-960x540/013-pinball.seal.0-0.png",
+    "out/work/captions-960x540/014-boss.verify.0-0.png",
+    "out/work/captions-960x540/015-boss.verify.0-1.png",
+    "out/work/captions-960x540/016-boss.unfold.1-0.png",
+    "out/work/captions-960x540/017-boss.unfold.1-1.png",
+    "out/work/captions-960x540/018-boss.finish.0-0.png",
+    "out/work/captions-960x540/019-boss.finish.0-1.png",
+    "out/work/captions-960x540/020-boss.finish.0-2.png",
+    "out/work/captions-960x540/021-decision.letter.0-0.png",
+    "out/work/captions-960x540/022-decision.letter.0-1.png",
+    "out/work/captions-960x540/023-decision.letter.0-2.png",
+    "out/work/captions-960x540/024-decision.letter.0-3.png",
+    "out/work/captions-960x540/025-decision.letter.0-4.png",
+    "out/work/captions-960x540/026-decision.reset.0-0.png"
   ],
-  "filter": "[0:v][1:v]overlay=0:0:enable='between(n,8,69)'[v1];[v1][2:v]overlay=0:0:enable='between(n,70,96)'[v2];[v2][3:v]overlay=0:0:enable='between(n,97,169)'[v3];[v3][4:v]overlay=0:0:enable='between(n,170,229)'[v4];[v4][5:v]overlay=0:0:enable='between(n,230,279)'[v5];[v5][6:v]overlay=0:0:enable='between(n,280,336)'[v6];[v6][7:v]overlay=0:0:enable='between(n,337,393)'[v7];[v7][8:v]overlay=0:0:enable='between(n,394,467)'[v8];[v8][9:v]overlay=0:0:enable='between(n,1323,1380)'[v9];[v9][10:v]overlay=0:0:enable='between(n,1381,1433)'[v10];[v10][11:v]overlay=0:0:enable='between(n,1434,1492)'[v11];[v11][12:v]overlay=0:0:enable='between(n,1493,1587)'[v12];[v12][13:v]overlay=0:0:enable='between(n,2906,2948)'[v13];[v13][14:v]overlay=0:0:enable='between(n,2949,3003)'[v14];[v14][15:v]overlay=0:0:enable='between(n,3004,3098)'[v15];[v15][16:v]overlay=0:0:enable='between(n,3099,3181)'[v16];[v16][17:v]overlay=0:0:enable='between(n,3182,3227)'[v17];[v17][18:v]overlay=0:0:enable='between(n,3228,3259)'[v18];[v18][19:v]overlay=0:0:enable='between(n,4161,4204)'[v19];[v19][20:v]overlay=0:0:enable='between(n,4205,4287)'[v20];[v20][21:v]overlay=0:0:enable='between(n,4288,4332)'[v21];[v21][22:v]overlay=0:0:enable='between(n,4532,4596)'[v22];[v22][23:v]overlay=0:0:enable='between(n,4802,4840)'[v23];[v23][24:v]overlay=0:0:enable='between(n,4841,4909)'[v24];[v24][25:v]overlay=0:0:enable='between(n,4910,4959)'[v25];[v25][26:v]overlay=0:0:enable='between(n,4960,5042)'[v26];[v26][27:v]overlay=0:0:enable='between(n,7508,7623)'[v27];[v27][28:v]overlay=0:0:enable='between(n,7624,7674)'[v28];[v28][29:v]overlay=0:0:enable='between(n,7675,7761)'[v29];[v29][30:v]overlay=0:0:enable='between(n,7820,7868)'[v30];[v30][31:v]overlay=0:0:enable='between(n,7869,7953)'[v31];[v31][32:v]overlay=0:0:enable='between(n,7954,8056)'[v32];[v32][33:v]overlay=0:0:enable='between(n,8057,8129)'[v33];[v33][34:v]overlay=0:0:enable='between(n,8130,8188)'[v34];[v34][35:v]overlay=0:0:enable='between(n,8189,8316)'[v35];[v35][36:v]overlay=0:0:enable='between(n,8317,8389)'[v36];[v36][37:v]overlay=0:0:enable='between(n,8390,8497)'[v37];[v37][38:v]overlay=0:0:enable='between(n,8518,8545)'[v38];[v38][39:v]overlay=0:0:enable='between(n,8546,8589)'[v39];[v39][40:v]overlay=0:0:enable='between(n,8590,8664)'[v40];[v40][41:v]overlay=0:0:enable='between(n,8685,8745)'[v41];[v41][42:v]overlay=0:0:enable='between(n,8746,8797)'[v42];[v42][43:v]overlay=0:0:enable='between(n,9733,9766)'[v43];[v43][44:v]overlay=0:0:enable='between(n,9767,9804)'[v44];[v44][45:v]overlay=0:0:enable='between(n,9805,9902)'[v45];[v45][46:v]overlay=0:0:enable='between(n,10765,10865)'[v46];[v46][47:v]overlay=0:0:enable='between(n,10866,10911)'[v47];[v47][48:v]overlay=0:0:enable='between(n,10912,10976)'[v48];[v48][49:v]overlay=0:0:enable='between(n,10977,11051)'[v49];[v49][50:v]overlay=0:0:enable='between(n,11052,11125)'[v50];[v50][51:v]overlay=0:0:enable='between(n,11146,11167)'[v51];[v51][52:v]overlay=0:0:enable='between(n,11168,11223)'[v52]",
-  "filterUse": "ffmpeg -i FILM -i each of pictures in order -filter_complex FILTER -map [v52] -map 0:a? ...; n is the frame of the film"
+  "filter": "[0:v][1:v]overlay=0:0:enable='between(n,9,163)'[v1];[v1][2:v]overlay=0:0:enable='between(n,172,270)'[v2];[v2][3:v]overlay=0:0:enable='between(n,282,325)'[v3];[v3][4:v]overlay=0:0:enable='between(n,338,462)'[v4];[v4][5:v]overlay=0:0:enable='between(n,782,902)'[v5];[v5][6:v]overlay=0:0:enable='between(n,908,1047)'[v6];[v6][7:v]overlay=0:0:enable='between(n,1322,1482)'[v7];[v7][8:v]overlay=0:0:enable='between(n,1495,1588)'[v8];[v8][9:v]overlay=0:0:enable='between(n,2112,2305)'[v9];[v9][10:v]overlay=0:0:enable='between(n,2426,2571)'[v10];[v10][11:v]overlay=0:0:enable='between(n,2577,2683)'[v11];[v11][12:v]overlay=0:0:enable='between(n,2905,3087)'[v12];[v12][13:v]overlay=0:0:enable='between(n,3101,3259)'[v13];[v13][14:v]overlay=0:0:enable='between(n,4801,5042)'[v14];[v14][15:v]overlay=0:0:enable='between(n,7507,7613)'[v15];[v15][16:v]overlay=0:0:enable='between(n,7626,7762)'[v16];[v16][17:v]overlay=0:0:enable='between(n,8516,8623)'[v17];[v17][18:v]overlay=0:0:enable='between(n,8747,8810)'[v18];[v18][19:v]overlay=0:0:enable='between(n,9600,9634)'[v19];[v19][20:v]overlay=0:0:enable='between(n,9635,9673)'[v20];[v20][21:v]overlay=0:0:enable='between(n,9674,9902)'[v21];[v21][22:v]overlay=0:0:enable='between(n,10764,10863)'[v22];[v22][23:v]overlay=0:0:enable='between(n,10868,10909)'[v23];[v23][24:v]overlay=0:0:enable='between(n,10913,10974)'[v24];[v24][25:v]overlay=0:0:enable='between(n,10978,11049)'[v25];[v25][26:v]overlay=0:0:enable='between(n,11054,11125)'[v26];[v26][27:v]overlay=0:0:enable='between(n,11145,11223)'[v27]",
+  "filterUse": "ffmpeg -i FILM -i each of pictures in order -filter_complex FILTER -map [v27] -map 0:a? ...; n is the frame of the film"
 }
