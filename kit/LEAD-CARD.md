@@ -1,7 +1,7 @@
 # LEAD CARD: Worst Job Application Ever
 
 After a shortening the lead reads this card and nothing else, then works on (Partner, 4:25 PM MT Dec 2), until Thu Dec 3, 10:00 AM MT; then the three-part reading returns (bash wja-scratch/rd-short2.sh, next part 3). Helpers read the IN FORCE list and the notes whole before they build; briefs name the note and rows; reports say they read them. The lead reads a note in full only to rule on its item or to write to him about it. Long reads, diffs, logs and pictures go to helpers. A status says in one line that the reading is on the card.
-Last change: 10:14 PM MT Dec 2.
+Last change: 10:17 PM MT Dec 2.
 
 ## 1. His standing rules for this film
 1. No pause marks: "the slashes I'm assuming that means like a pause it makes the voice sound weird and that was a stupid idea. On my part. We should scrap that"
@@ -23,7 +23,7 @@ Also: silence is not a yes; nothing is published, merged, frozen or rendered fin
 - Sky: ONE piece ac97ece6 AT WIRING; N1, N3, N4, B1 on screen, no voice (Partner 8:11 PM; take-back 'Worst Job lines on screen: take it back'; top line Thursday). Table heard/shown of the 13 texts: notes 10:02 PM, whole into Thursday's status.
 - Pinball slow run 2ffca0da at wiring, off. ON: 6639 to 7181 plays 42 later (rail-cam 6720 for 6678, last-save 6935 for 6893; said in 458); fire follows the key (critic: not barred; pair paid). I lean ON; rule 12:30 AM. Clip A HELD.
 - Arena: G7 by 12:15 AM else G6; heat OUT; smoke try 54 rides. Sound: music cut 12106, back 12362.
-- Preview: seams 10056, 10854 (beam, own 10866) FAIL, stay in, named. WALK AND PRESS = ONE SESSION 12226 to 12960 at 1:15 AM (124 min; 12630, 12712 fail as starts; Run C dropped). Asked: are tonight's pinball pictures Thursday's, slow run on or off. Short join NICED by 11:15 PM.
+- Preview: seams 10056, 10854 (beam, own 10866) FAIL, stay in, named. WALK AND PRESS = ONE SESSION 12226 to 12960 at 1:15 AM (124 min; Run C dropped). SLOW RUN RULED ON 10:16 PM if the key passes the gate: 4760 to 5398 drawn again Thursday (320 pictures), 4760 to 5020 left tonight; sound, wiring asked. Short join NICED by 11:15 PM.
 
 ## 3. Promised to him, and by what hour
 - Thu Dec 3, 10:00 AM MT, in this chat: the whole-film video (one join, Step 2 out, items 1 to 14, 30 pictures a second, 960x540, his track in the boss scene, held takes as stand-ins said plainly, words on screen) and one status, item by item, each choice named (rows 138, 129, 152 point 4; S in the film, R beside it).
