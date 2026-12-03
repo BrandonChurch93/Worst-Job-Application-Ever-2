@@ -228,7 +228,11 @@
     "what": "A place of the film's own for a marked line: the lower edge of its panel in pixels of the 1920 by 1080 page. The live site has no such place and reads none of this. step1.band is the clear band of step 1 between the line under the heading and the Email label, while the one slab scene plays below it.",
     "lowerEdge": {
       "step1.band": 371
-    }
+    },
+    "asideWhat": "A phrase of the film that stands to the right of the middle: right is in pixels of the 1920 by 1080 page, and it holds on the frames named and on no others, since the place was counted on those frames alone. On any other frames the phrase keeps the middle. The live site reads none of this.",
+    "aside": [
+      { "key": "step1.shredded.0", "phrase": 0, "frames": [2821, 3003], "right": 210, "counted": "the arrow, the shredder, its message and every other thing of the page were counted clear of the panel here by 12 px on each of these frames of the film with the one field step 1 (December 3); in the middle the arrow lay under the panel on 113 of them" }
+    ]
   },
   "marked": [
     {

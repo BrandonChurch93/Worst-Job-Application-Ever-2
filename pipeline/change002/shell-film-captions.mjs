@@ -94,7 +94,11 @@ const caps = [...voiced, ...unvoiced].sort((p, q) => p.first - q.first).map(({ p
   if (page !== 'marketing' || cues.unitPage[unit] !== page) return { ...cap, page, lowerEdgeY: screenFile.places?.lowerEdge[page] ?? said.captionLow(page) }
   const scroll = Math.round(scrollAt(cap.first) * 10) / 10
   return { ...cap, page, scroll, lowerEdgeY: said.careersCaptionLow(scroll) }
+}).map((cap) => {
+  const right = shown.asideRight(screenFile, cap)
+  return right ? { ...cap, right } : cap
 })
+const middle = (screenFile.places?.aside ?? []).filter((p) => !caps.some((cap) => cap.right && cap.key === p.key && cap.phrase === p.phrase))
 const fonts = [...metrics.FONTS]
 const low = said.CAPTION.low
 await close()
@@ -112,7 +116,7 @@ import { registerFont } from './${js('metrics')}'
 for (const name of ${JSON.stringify(fonts)}) registerFont(name, await (await fetch('./fonts/' + name + '.json')).json())
 let line = null
 const panel = makeCaption(() => ({ now: 1, lines: line ? [line] : [] }))
-window.show = async (words, loud, low, step, whole) => {
+window.show = async (words, loud, low, step, whole, right) => {
   line = null
   panel.wake()
   for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r))
@@ -121,6 +125,8 @@ window.show = async (words, loud, low, step, whole) => {
   panel.wake()
   for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(r))
   const el = document.querySelector('[data-narrator-caption]')
+  el.style.translate = right ? (right * window.innerWidth / ${PAGE.width}) + 'px' : ''
+  await new Promise((r) => requestAnimationFrame(r))
   const b = el.getBoundingClientRect()
   return { words: el.textContent, glyphs: el.querySelector('svg, canvas, span') !== null, box: [b.left, b.top, b.width, b.height].map((v) => Math.round(v * 10) / 10) }
 }
@@ -138,7 +144,7 @@ try {
   await page.waitForFunction(() => window.ready === true)
   await new Promise((r) => setTimeout(r, 300))
   for (const [i, cap] of caps.entries()) {
-    const seen = await page.evaluate(([w, l, y, st, wh]) => window.show(w, l, y, st, wh), [cap.words, cap.loud, cap.lowerEdgeY, cap.step ?? null, cap.whole ?? null])
+    const seen = await page.evaluate(([w, l, y, st, wh, r]) => window.show(w, l, y, st, wh, r), [cap.words, cap.loud, cap.lowerEdgeY, cap.step ?? null, cap.whole ?? null, cap.right ?? 0])
     const file = path.join(work, `${String(i).padStart(3, '0')}-${cap.key}-${cap.phrase}.png`)
     await page.screenshot({ path: file, omitBackground: true })
     list.push({ ...cap, file: path.relative(at(), file), panel: seen })
@@ -245,6 +251,7 @@ if (a.proof && list.length) {
 const listFile = typeof a.name === 'string' ? path.join(work, `${name}.json`) : at('pipeline', 'change002', sized ? `shell-film-captions-${sized}.json` : 'shell-film-captions.json')
 writeJson(listFile, record)
 if (outside.length) console.log(`captions: OUTSIDE THE PICTURE: ${outside.join(', ')}`)
+for (const p of middle) console.log(`captions: ${p.key} phrase ${p.phrase} keeps the middle: it does not stand on frames ${p.frames[0]} to ${p.frames[1]}, the frames its place aside was counted on`)
 console.log(`captions: ${list.length} phrases of ${lines.length} lines${Number.isFinite(until) ? ` that start in the first ${until} s` : ''}, drawn at ${SIZE.width} by ${SIZE.height} for ${fps} frames a second, pictures in ${path.relative(at(), work)}, list in ${path.relative(at(), listFile)}`)
 for (const x of list) console.log(`  frames ${x.first} to ${x.last}${x.draft ? ' (draft)' : ''}, ${x.page}, box ${x.panel.box.join(' ')}: ${x.words}`)
 for (const x of notShown) console.log(`captions: NOT SHOWN: "${x.words}" of ${x.key}: ${x.held ? x.held : x.over ? `it would stand over a phrase of ${x.over}` : `the cut list has no mark ${x.mark} for it`}`)

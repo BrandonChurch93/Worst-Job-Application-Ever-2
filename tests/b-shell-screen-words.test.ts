@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { narration } from '../src/copy'
 import { standIns } from '../src/audio/standin'
 import { CAPTION } from '../src/ui/said'
-import { MARK_SLACK, frameOf, markFrame, markedCaptions, screenCaptions, type ScreenFile, type ScreenLine } from '../src/ui/shown'
+import { MARK_SLACK, asideRight, frameOf, markFrame, markedCaptions, screenCaptions, type ScreenFile, type ScreenLine } from '../src/ui/shown'
 
 // The thirteen approved texts as shown on the film's screen: the text for the voice without its bracketed tags;
 // lines 2 and B1 keep the full stop where the voice text has an exclamation mark, line 7 keeps one exclamation mark.
@@ -175,6 +175,23 @@ describe('the words on screen of the film, kept apart from the text for the voic
       const plain = kept<{ captions: { key: string; phrase: number; step?: unknown; panel: { box: number[] } }[] }>(file).captions.filter((x) => !x.step)
       const row = Math.min(...plain.map((x) => x.panel.box[3]!))
       for (const x of plain) expect(x.panel.box[3], `${file} ${x.key} phrase ${x.phrase}`).toBe(row)
+    }
+  })
+
+  // By the Builder's word of December 2, 11:59 PM MT: line 3 stands 105 px right of the middle at 960 on the frames the arrow was counted clear of that place, and in the middle on any others.
+  it('moves a phrase aside on exactly the frames its place was counted on, by the same step in both kept lists, and leaves every other phrase in the middle', () => {
+    expect(Object.fromEntries((screen.places?.aside ?? []).map((p) => [`${p.key} ${p.phrase}`, [...p.frames, p.right]]))).toEqual({ 'step1.shredded.0 0': [2821, 3003, 210] })
+    for (const p of screen.places?.aside ?? []) {
+      expect(asideRight(screen, { key: p.key, phrase: p.phrase, first: p.frames[0], last: p.frames[1] })).toBe(p.right)
+      expect(asideRight(screen, { key: p.key, phrase: p.phrase, first: p.frames[0] + 1, last: p.frames[1] + 1 })).toBe(0)
+      expect(asideRight(screen, { key: p.key, phrase: p.phrase + 2, first: p.frames[0], last: p.frames[1] })).toBe(0)
+    }
+    for (const [file, width] of [['pipeline/change002/shell-film-captions.json', 1920], ['pipeline/change002/shell-film-captions-960x540.json', 960]] as const) {
+      for (const x of kept<{ captions: { key: string; phrase: number; first: number; last: number; right?: number; panel: { box: number[] } }[] }>(file).captions) {
+        const right = asideRight(screen, x)
+        expect(x.right ?? 0, `${file} ${x.key} phrase ${x.phrase}`).toBe(right)
+        expect(Math.abs(x.panel.box[0]! + x.panel.box[2]! / 2 - width / 2 - (right * width) / 1920), `${file} ${x.key} phrase ${x.phrase}`).toBeLessThan(1)
+      }
     }
   })
 

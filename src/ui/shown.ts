@@ -9,7 +9,8 @@
 export interface ScreenPhrase { words: string; seconds?: number; until?: number; mark?: string; frames?: number; voice: string; cut?: string; note?: string }
 export interface ScreenLine { line: string; laid?: { before: string; seconds: number }; phrases: ScreenPhrase[]; unvoiced?: string[]; note?: string }
 export interface MarkedLine { line: string; key: string; begins?: string; ends?: string; early?: number; place?: string; held?: string; phrases: ScreenPhrase[]; note?: string }
-export interface ScreenFile { lines: Record<string, ScreenLine>; marked?: MarkedLine[]; places?: { what?: string; lowerEdge: Record<string, number> } }
+export interface ScreenFile { lines: Record<string, ScreenLine>; marked?: MarkedLine[]; places?: { what?: string; lowerEdge: Record<string, number>; asideWhat?: string; aside?: AsidePhrase[] } }
+export interface AsidePhrase { key: string; phrase: number; frames: [number, number]; right: number; counted: string }
 export interface Mark { name: string; frame: number; listFrame?: number; beat?: string }
 export interface MarkedCaption { id: string; key: string; phrase: number; words: string; first: number; last: number; draft: boolean; loud: boolean; voice: string; place?: string }
 interface Caption { id: string; key: string; phrase: number; words: string; first: number; last: number; draft: boolean; loud: boolean; step?: { k: number; n: number }; whole?: string; voice?: string }
@@ -20,6 +21,10 @@ export const MARK_SLACK = 0.01
 export const markFrame = (seconds: number, fps: number): number => Math.ceil(seconds * fps - MARK_SLACK)
 // The frame a time falls in.
 export const frameOf = (seconds: number, fps: number): number => Math.floor(seconds * fps + MARK_SLACK)
+
+// How far right of the middle a phrase stands, in pixels of the 1920 by 1080 page: what the screen file gives it on exactly the frames named there, else 0.
+export const asideRight = (file: ScreenFile, cap: { key: string; phrase: number; first: number; last: number }): number =>
+  file.places?.aside?.find((p) => p.key === cap.key && p.phrase === cap.phrase && p.frames[0] === cap.first && p.frames[1] === cap.last)?.right ?? 0
 
 // The captions of the film with every line that has an entry in the screen file shown by that entry. `marks`: the cut list's, each with the first frame at or after it
 // and the frame the list itself gives it. A phrase whose mark the film does not have is not shown and is given back in `missing`.
