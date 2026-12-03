@@ -18,6 +18,7 @@ import { band, lay, order, quad, soft, spindle, star, streak, underBar } from '.
 
 const SHOT: ParryWhat = 'shot'
 const ahead = (to: number, f: number): number => (to <= f ? to - f : Math.max(to - f, fightClock(to) - fightClock(f)))
+export const lastSparkAge = (f: number): number => fightClock(f) - fightClock(LAST_SPARK + 1) + 1
 
 export const MARK = {
   clear: 0.012,
@@ -509,7 +510,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
       lay(boltSheath.geometry, a[0] - 960, 540 - a[1], a[2], b[0] - 960, 540 - b[1], b[2], w * T.sheath)
     }
 
-    lastBurst.show(film && up, f - LAST_SPARK, () => hullPointAt(LAST_SPARK, MARK.last.fwd, 0, MARK.last.up))
+    lastBurst.show(film && up, lastSparkAge(f), () => hullPointAt(LAST_SPARK, MARK.last.fwd, 0, MARK.last.up))
     stabBurst.show(film, f - STAB.lands, () => STAB.point)
 
     shock('stage2', frame, x, y)
