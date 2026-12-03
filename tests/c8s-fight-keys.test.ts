@@ -452,7 +452,10 @@ describe('round two: the rise after the throw', () => {
     expect(fightPoseIn(landed + 2)!.grip[1]).toBe(1)
     expect(Math.max(...fightPoseIn(landed + 3)!.hands.map((h) => h[1]))).toBeGreaterThan(40)
     // Nothing of the landing or of the leap has moved: the frame he lands on and the first of the leap are as they were.
-    expect(fightPlaceIn(landed)!.map((v) => Math.round(v))).toEqual([463, 590, 42])
+    // His height is pinned above the ground under him, not above the page's flat floor: the slabs lie at other heights on other trees (wiring MEASURED 44 for
+    // 42 on a4eee659, 9:34 PM MT; his height less the ground is 40.5 on both).
+    expect(fightPlaceIn(landed)!.slice(0, 2).map((v) => Math.round(v))).toEqual([463, 590])
+    expect(fightPlaceIn(landed)![2] - fightPoseIn(landed)!.ground).toBeCloseTo(40.5, 1)
     expect(fightPlaceIn(landed + 4)!.map((v) => Math.round(v))).toEqual([476, 597, 81])
     const limbs = (f: number): number[] => fightLimbsIn(f)!.map((l) => l[1])
     for (let f = landed + 1; f <= landed + 3; f++) limbs(f).forEach((l, n) => expect(l, `limb ${n} on ${f}`).toBeLessThanOrEqual((n < 2 ? 43 : 40) + 0.5))
