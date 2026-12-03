@@ -1,7 +1,7 @@
 # LEAD CARD: Worst Job Application Ever
 
 After a shortening the lead reads this card and nothing else, then works on (Partner, 4:25 PM MT Dec 2), until Thu Dec 3, 10:00 AM MT; then the three-part reading returns (bash wja-scratch/rd-short2.sh, next part 3). Helpers read the IN FORCE list and the notes whole before they build; briefs name the note and rows; reports say they read them. The lead reads a note in full only to rule on its item or to write to him about it. Long reads, diffs, logs and pictures go to helpers. A status says in one line that the reading is on the card.
-Last change: 11:14 PM MT Dec 2.
+Last change: 11:17 PM MT Dec 2.
 
 ## 1. His standing rules for this film
 1. No pause marks: "the slashes I'm assuming that means like a pause it makes the voice sound weird and that was a stupid idea. On my part. We should scrap that"
@@ -15,7 +15,7 @@ Also: silence is not a yes; nothing is published, merged, frozen or rendered fin
 
 ## 2. In work now (ids, md5s, rulings: notes)
 - Wiring: tip a4eee659; B 32 (cfc6de33), A 26 (14ce7b79), held form in both. Suite A of 25: 64 red, 11 beyond the tip (10 caption, 1 tug-strips timeout); B runs. LISTS ruled (b): wiring runs sky's 2 commands on the laid sum after 12:30 AM, own commit, never holding the draw; else (c), named. PRESS 0 px; fist c1497bb9, twin a5177f38, pose df334e25 IN. FIST POPS 11725/26: cure on a cut (own 12097 or 12147), HELD rider 11:30 PM, else named; fingertip on his face: named Thursday. 12:30 AM I decide; 1:15 AM draw.
-- STEP 1: film draws the OLD (three slabs). Key a1e9555f + hand-in a840b8cd fit; S91 fit. N3: he is UNDER its panel on 1837 (sky: Thursday's state too); email 11:40 PM; upper band HELD 12:00 AM; band if clear (0 frames) and the critic takes it. Sound: 3 STAND-INS, 16 cannon takes: his pick. Not whole 12:30 AM: old stays, new a clip, named.
+- STEP 1: film draws the OLD (three slabs). Key a1e9555f + hand-in a840b8cd fit; S91 fit. N3: he is UNDER its panel on 1837 (email: 370 of 370 px, 87 frames; sky 89); upper band CLEAR of solids on all 194 (email); band rider HELD 12:00 AM, in if 0 frames and the critic takes it. Sound: 3 STAND-INS, 16 cannon takes: his pick. Not whole 12:30 AM: old stays, new a clip, named.
 - 12:30 AM set: boss's three, flash mend, red ball (in A too); camera's FINAL dc3b0575 with F1, D1 as 77c30c65 (F8 -66: named); riders (a) only without the boss's three, (b) 3a3423ba only with the stamps, (c) see DEATH; wreck patch 1; email; flinch, item 7, toe; pose df334e25.
 - Order B = stack + twin a5177f38 + way (c) + rise + STAMPS + foot line + rider (b): at wiring, (cut 9433, leg on 9420 to 9422: named); A = twin 2767b1d4, none of these.
 - DEATH: RULED: held form 6681f696 (G8 to own 12096, H1 from 12097); critic: a STEP, below the bar as a death (ends on a leg and spike, 'Sub'), say so. Last word 12:30 AM. One move after Thursday. CAP WORD mend acf4d279 HELD (his button); boss counts it on Thursday's tree by 12:15 AM. Kicks, throw NOT Thursday.
@@ -36,6 +36,6 @@ ElevenLabs: 4,214 of 10,000 used in 255 calls (STATED); 0 today. HOLD on every p
 ## 5. Where
 Mail notes: wja-scratch/s418/mail-notes.md (tail only). Rules: wja-scratch/s418/IN-FORCE.md. Push this card: bash wja-scratch/card-push.sh.
 
-STATE: 461 out about 11:18 PM MT Dec 2; 462 due by 11:48 PM. Card read LATE 24 times. DISK mine 2065 MB 11:09 PM; draw line 850, stop 800; never check a tree out or copy large. OWED to him: rim's 7 px; heat U; teal bars (wreck, 12:15 AM); N3; line 3's place; cap word count; fist's end; suite B. For 462: z61, z60, G8, cap word (paths: notes 11:14 PM).
+STATE: 461 out about 11:20 PM MT Dec 2; 462 due by 11:50 PM. Card read LATE 24 times. DISK mine 2039 MB 11:12 PM; draw line 850, stop 800; never check a tree out or copy large. OWED to him: rim's 7 px; heat U; N3; line 3's place; cap word count; fist's end; suite B; teal bars = likely wreck's glass shards (STATED, not settled). For 462: z61, z60, G8, cap word (paths: notes 11:14 PM). TRIM this card at the next edit.
 
-CARD END: 6024 bytes (keep under about 5,200)
+CARD END: 6126 bytes (keep under about 5,200)
