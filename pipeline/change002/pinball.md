@@ -1222,3 +1222,35 @@ written 13:24Z
   - polish-lamps (4): on the 26 frames they read (their 6057 to 6065, 6213 to 6229; film 6795 to 6803, 6951 to 6967) ball, roll and window count with the key on equal the key off 42 frames earlier, 26 of 26; three frames before the run equal the same frame (`/tmp/lampshift.mjs`, EXIT 0 07:01:38Z). The test numbers frames from 4020 where the film now has 4758.
   - table-runner-roll: with its two seconds moved by 0.7 s all its claims hold with the key on as with it off (scratch check file written and removed, EXIT 0 07:02:46Z).
 - Reproduced on my tree: b-video and table-runner-roll red with the key on, green with it off (join switches), job 0272h7b0189c52-two.
+
+## Thursday's real draw, my session (December 3, started 07:29:32Z)
+
+- The assembler 07:28Z: my session draws pinball, played 3180 to 3958 through 3978 (390 + 10 pictures), from the laid head bd814772188f8cf3097a7effea89042713299c4b with overlay md5 8c0d9379142c3c94d1e700f8ce512f82, in `/tmp/k-pv`, by `/tmp/share/slice5.sh`. Its START line: "START 07:29:32Z own 3180-3958 through 3978 head bd814772188f8cf3097a7effea89042713299c4b overlay md5 8c0d9379142c3c94d1e700f8ce512f82 first in the session: film frame 0 (not kept) host space-sandbox cores 4 load 1.11 1.47 1.03 free 1894M". Mailed to the assembler and the Builder 07:29:34Z.
+- Status lines mailed to the assembler: 07:55:58Z; 08:26:17Z ("pictures 260 | frame 3698 32.204 s | fail lines 0 | free 1643M"). Nothing else draws on this machine while it runs; no git in `/tmp/k-pv` while it runs (two git commands there printed that background processes were stopped; the session survived both).
+- The Builder 12:54 AM MT: one sheet of six frames from the session. Sent 07:55:46Z: `sheets/thursday-session-pinball-six-frames-so-far.png`, 1440x568, played 3180, 3258, 3336, 3414, 3492, 3570.
+- Decision: pictures are labelled by played number only; the numbering of film against played on the laid head with its overlay is UNKNOWN to me.
+
+## The clerk's four cells (December 3, answered 08:17:38Z)
+
+- The clerk, on the Builder's order of 1:11 AM MT, asked four cells of the item table for Thursday's status. Answered each labelled, no draw started.
+- 1. The vacuum on the laid head: the count on its pictures UNKNOWN; MEASURED `vacuum.ts` and `index.ts` of the laid head's tree equal my copy of a4eee659 with my three pieces (`cmp`). Two was chosen by Change Note 013 item 4 (STATED); built by wiring's commit 2da7ceae (2026-12-02 02:46:18Z); my mend ba18c965 (2026-12-02 21:13:41Z).
+- 2. A three-pushback version: by me none built, none shown (STATED); by others UNKNOWN.
+- 3. f6e0363b changes nothing in the picture (`HAND.on` 0 on the laid head's file; 0 px on ten frames at draft on a4eee659); f7b6382b: the halves fade over three frames in place of two (`PARTED` second number 0.3333 on the laid head's file; played 5299 to 5302 change, six others 0 px).
+- 4. The list of 9:16 PM MT Dec 2 stands whole: changed, the first run down the spiral at half rate, +42 frames, behind the key (on in overlay 8c0d9379); proposed and not built, the run into the firehouse, +18.
+- One line to the Builder 08:22:07Z.
+
+## The black corners and the grey sheets at played 3960 and 4024 (December 3, answered 08:43:55Z)
+
+- The Builder 1:36 AM MT: on frames of Thursday's draw from another machine, plain black at the two upper corners on played 3960 and 4024, and grey shards in the air on 4024; two lines back, no draw, no edit.
+- How: the scene's data walked without pictures (`/tmp/q3960d.mjs`) on `/tmp/s-slow`, whose step3, table, stage, post and config.ts equal the laid head's, with overlay 8c0d9379 copied in for the runs and my file put back (md5 d3d5a5d2). The walker's frame runs 199 ahead of the played number here too (the left sling's strike of source 5797 is 3 frames old at played 4024).
+- (1) MEASURED: played 3960 and 4024 are source film 5736 and 5800, both in the view `office-low`; the rays of the top edge and of both upper corners rise (0.087, 0.077) and reach no floor; the corner rays pass over the table's sides about 2.5 balls above the page's plane. STATED from src/post: no room is built; what shows there is `look.background`. `VIEWS.low` reads the same in seven older trees.
+- (2) MEASURED: four strikes with paper loot (the cubicles' drop targets 2 to 5, source 5784 to 5786) are alive at played 4024, 0.23 to 0.27 s old; the ball is 2.2 balls further on. STATED: 5 sheets each, living 1.65 s (`FX.papers`, `FX.paperSeconds`).
+- Decision: nothing changed; a mend of either waits for the Builder's word.
+
+## Thursday's draw, my session done (December 3, 09:40:57Z)
+
+- Status lines mailed to the assembler 08:55:30Z (309 pictures) and 09:23:57Z (356). The pace fell from about 27 s to about 38 s a picture from played 3700 on.
+- DONE line: "DONE 09:40:57Z own 3180-3958 through 3978 | pre: film frame 0 drawn first in the session, not kept, 4.995 s | sha256 lines 400 of 400 | DRAW EXIT 0 wall 7873 s | fail lines 0 | second tries 0 | pictures over 120 s: 0 | pictures 390 missing 0 | own-3180-3958-p1.mp4 FILM EXIT 0 4976504 bytes | own-3180-3958-p2.mp4 FILM EXIT 0 6385043 bytes | pictures 10 missing 0 | through-3960-3978-p1.mp4 FILM EXIT 0 273482 bytes". Mailed whole to the assembler 09:41:14Z with its seven files (copies in `sheets/slice-3180/` of the workspace, md5 equal to the originals; the three films' sha256 read again equal the line's). One line to the Builder 09:41:52Z.
+- The 400 pictures stay in `/tmp/slice-3180/frames` till the assembler says; `/tmp/k-pv` stands as laid (the overlay in `src/film-order.json`), restored only on the assembler's word.
+- The black corners MEASURED on my own pictures: played 3960 black down the left edge for 126 rows and the right for 75 (960x540; levels at most 11 in the block x 0 to 200, y 0 to 90); 3978: 125 and 73. The critic's 63 at half the size agrees. Looked at 3960: the black lies above the side walls and beside the marquee.
+- The clerk's cell 1a added to 09:42:22Z: the laid head's `FILM_VAC.kinds` holds two slips (kind 2), at 1.2 s and 2.2 s of the fight, end 2.6 s: played 3295, 3355, 3379 with the fight on at 3223; the pinball begins at played 3180 and played 3960 is source 5736 on the laid head (walk). A count by eye on the laid head's pictures: not made.
