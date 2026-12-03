@@ -13,7 +13,7 @@ import { SEATS } from './seats'
 
 type V2 = [number, number]
 type Ease = 'smooth' | 'out' | 'in' | 'line' | 'hold'
-interface Key { f: number; p: StandPose; e: Ease }
+interface Key { f: number; p: StandPose; e: Ease; c?: StandPose } // c: while the shutter is open this key's pose is HELD and mixed toward c by SMEAR, not toward the next key
 
 // Round two runs the length of the fight's bars of the track (score.ts); `from` is a draft frame until the film's cue file moves.
 // `until` is asked for, not kept: the Breath's length is set from the take's marks (score.ts), and the end moves with it.
@@ -622,20 +622,29 @@ function make(): Key[] {
   // (The same suite, the claim behind the first: on 9046 the rear leg written 29.9 was 28.93 on this branch's sunk floor and 29.53 on the join's, where a
   // folded leg is 29 or less. It is written 28.5: folded on any floor (28.13 on the join's).)
   fly(T0, C0, LEANS[0]!, [[162, 39], [-147, 36.5]], [[-171, 34], [-95, 29]], [[0.3, -1], [0.45, -0.9]], 'hold')
-  fly(T0 + 1, middle(1), LEANS[1]!, [[190, 30], [-67, 35]], [[-135, 28.5], [-93, 36]], [[0.6, -1], [0.5, -0.8]], 'hold')
-  fly(T0 + 2, middle(2), LEANS[2]!, [[215, 32], [-60, 41]], [[-112, 28], [-86, 38]], [[0.8, -0.6], [0.8, 0.2]])
+  // THE SMEAR OF THE THROW (9046 to 9062). As committed before, the open shutter mixed each frame's pose toward the next: at a turn of about 42 degrees a
+  // frame the card was drawn as a fan. (The sheet critic on the clip of 9040 to 9066, every frame at review, December 3 00:31Z: way (c), the pose held and
+  // his place running half as far inside the frame, with the landing held whole, "TAKEN AT REVIEW AS A STEP"; MEASURED by him: one body on every frame, the
+  // turn one way on every frame, his place never back, "no flicker between".) Each key of the flight carries the SAME pose at the NEXT frame's middle (`c`):
+  // inside a frame he does not turn, and his place runs on SMEAR of the way there. At whole frames nothing changes: every pose and place is as it was.
+  const carried = (n: number, fly1: (at: V2) => void): void => { fly1(middle(n + 1)); const c = keys.pop()!.p; fly1(middle(n)); keys[keys.length - 1]!.c = c }
+  carried(1, (at) => fly(T0 + 1, at, LEANS[1]!, [[190, 30], [-67, 35]], [[-135, 28.5], [-93, 36]], [[0.6, -1], [0.5, -0.8]], 'hold'))
+  carried(2, (at) => fly(T0 + 2, at, LEANS[2]!, [[215, 32], [-60, 41]], [[-112, 28], [-86, 38]], [[0.8, -0.6], [0.8, 0.2]]))
   for (let n = 3; n < ARC.frames; n++) {
     const at = LEANS[n]! / DEG, L = limbsOn(n)
-    fly(T0 + n, middle(n), LEANS[n]!, [[L[0][0] + at, L[0][1]], [L[1][0] + at, L[1][1]]], [[L[2][0] + at, L[2][1]], [L[3][0] + at, L[3][1]]], [turned(ELBOWS[0], LEANS[n]!), turned(ELBOWS[1], LEANS[n]!)])
+    carried(n, (to) => fly(T0 + n, to, LEANS[n]!, [[L[0][0] + at, L[0][1]], [L[1][0] + at, L[1][1]]], [[L[2][0] + at, L[2][1]], [L[3][0] + at, L[3][1]]], [turned(ELBOWS[0], LEANS[n]!), turned(ELBOWS[1], LEANS[n]!)]))
   }
   // One whole turn is taken off the last key of the flight (the same picture), so that the skid is reached the short way.
+  // (This second key of 9062 carries no `c`: inside that one frame he opens toward the landing as before, and so he was drawn on the clip the critic took.)
   { const k = keys[keys.length - 1]!; keys.push({ f: k.f, e: 'hold', p: { ...k.p, lean: k.p.lean - TURN, pitch: [k.p.pitch![0] + TURN, k.p.pitch![1] + TURN] } }) }
   // He lands on both shoes, going backwards, low and forward against the slide, the fore fist down by the floor: dust at both shoes. He sinks for one
   // frame and is off the floor the frame after: 60 px up or more when the foreleg spears the slab (9068).
   const TL = T0 + ARC.frames, xL = middle(ARC.frames)[0] - (LANDED.hip[0] + mid(LANDED.lean)[0]) * FIGHT.scale
   put(TL, LANDED, xL, S1[1], 0, 1, 'line')
+  keys[keys.length - 1]!.c = keys[keys.length - 1]!.p // the landing is held whole across the shutter (the critic's yes and the Builder's)
   stomps.push(TL); stomps.push(TL + 1); thuds.add(TL); thuds.add(TL + 1); plough(TL, TL + 1)
   put(TL + 1, SUNK, xL - ARC.sink, S1[1], 0, 1, 'line')
+  keys[keys.length - 1]!.c = keys[keys.length - 1]!.p // and the frame he sinks
   put(TL + 2, BORNE, xL - ARC.sink - 3, S1[1], 0, 1, 'line')
   put(TL + 3, RISING, xL - ARC.sink - 3, S1[1], 0, 1, 'hold')
   // 44.1: he comes down with a knee into the joint of the planted leg. Where that joint is on the page is said to the boss helper (the call's `at`).
@@ -1202,12 +1211,15 @@ function make(): Key[] {
   return keys
 }
 const STEPPED: readonly [number, number][] = []
+// How far of the way to the next frame's place a carried key runs while the shutter is open (see `carried`): half.
+const SMEAR = 0.5
 function sample(keys: readonly Key[], film: number): StandPose {
   let i = 0
   while (i + 1 < keys.length && keys[i + 1]!.f <= film) i++
   const a = keys[i]!
   const b = keys[i + 1]
   if (!b || b.f <= a.f) return a.p
+  if (a.c) return film <= a.f || a.c === a.p ? a.p : { ...mixPose(a.p, a.c, ((film - a.f) / (b.f - a.f)) * SMEAR), scale: FIGHT.scale }
   const t = eased((film - a.f) / (b.f - a.f), b.e)
   return t <= 0 ? a.p : { ...mixPose(a.p, b.p, t), scale: FIGHT.scale }
 }

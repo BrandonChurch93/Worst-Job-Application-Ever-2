@@ -196,6 +196,36 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     for (let f = thrown + 1; f <= landed; f++) expect(Math.hypot(Math.max(0, 677 - fist(f)[0]), Math.max(0, 183 - fist(f)[1])) - 12.5, `the fist clear of the barrel, ${f}`).toBeGreaterThanOrEqual(10)
   })
 
+  it('the throw (43.3, the seventh frame after the blow to two frames before he lands): inside one frame he does not turn or move a limb, his place runs on at one speed, and the landing is held whole', () => {
+    // (The sheet critic on the clip of 9040 to 9066 at review, December 3 00:31Z: way (c), the pose held and his place running half as far inside the
+    // frame, with the landing held whole, "TAKEN AT REVIEW AS A STEP"; "one body on every frame", "no flicker between".)
+    const hit = frameAt('43.3')
+    const held = (f: number, d: number): void => {
+      const a = fightPoseIn(f)!, m = fightPoseIn(f + d)!
+      expect(m.lean, `no turn inside the frame, ${f} + ${d}`).toBe(a.lean)
+      // His height over the floor is carried by the hip, the hands and the feet alike: a limb is held when it keeps its place from the hip.
+      const from = (p: typeof a): number[] => [...p.hands, ...p.feet].flatMap((v) => [v[0] - p.hip[0], v[1] - p.hip[1]])
+      from(m).forEach((v, i) => expect(v, `the arms and the legs held from the hip, ${f} + ${d}`).toBeCloseTo(from(a)[i]!, 9))
+      expect([m.hands[0][2], m.hands[1][2]], `the fists' depth held, ${f} + ${d}`).toEqual([a.hands[0][2], a.hands[1][2]])
+      expect(m.pitch, `the shoes held, ${f} + ${d}`).toEqual(a.pitch)
+    }
+    // The last frame of the flight (the blow's frame plus 23, 9062) is as it was drawn on that clip: inside it he opens toward the landing.
+    for (let f = hit + 7; f <= hit + 22; f++) {
+      for (const d of [0.25, 0.49]) held(f, d)
+      const p = fightPlaceIn(f)!, q = fightPlaceIn(f + 0.25)!, r = fightPlaceIn(f + 0.49)!
+      const run = Math.hypot(r[0] - p[0], r[2] - p[2])
+      expect(run, `his place runs on inside the frame, ${f}`).toBeGreaterThan(0.5)
+      expect(run, `and by less than half of the longest step of the flight (46 px), ${f}`).toBeLessThan(23)
+      for (const k of [0, 2]) expect(q[k]! - p[k]!, `at one speed, ${f}`).toBeCloseTo((r[k]! - p[k]!) * 0.25 / 0.49, 6)
+      const turn = Math.abs(fightPoseIn(f + 1)!.lean - fightPoseIn(f)!.lean)
+      expect(turn, `and he does turn from frame to frame, ${f}`).toBeGreaterThan(0.1)
+    }
+    for (const f of [hit + 24, hit + 25]) for (const d of [0.25, 0.49]) {
+      held(f, d)
+      expect(fightPlaceIn(f + d), `the landing is held whole, ${f} + ${d}`).toEqual(fightPlaceIn(f))
+    }
+  })
+
   it('the knee (44.1): the knee is up and leading two frames before it lands, the contact is held two frames, and he leaves the boss on the third', () => {
     const hit = frameAt('44.1')
     expect(fightContacts().find((c) => c.frame === hit)!.kind).toBe('kick')
