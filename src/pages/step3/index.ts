@@ -38,6 +38,7 @@ import { between, keep, type Seen } from './lens'
 import { firstShape, hold, holdBall, type Views } from './first'
 import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
 import { pinfxShapes, pinfxStep } from './pinfx'
+import { handed } from './hand'
 import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
 import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
 import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
@@ -1691,7 +1692,7 @@ export function makePage(): PageLogic {
       const lies = seen3()
       for (const shape of movingShapes(mc, lit(), false, general(), drawn(), s.shut, website())) out.push(shape.id === 'ball.clear' ? { ...shape, x: px(lies.x - 0.5), y: px(lies.y - 0.5), z0: px(lies.z), z1: px(lies.z) + BALL, v: shell } : shape)
       const hits = strikeShapes(s.fx, s.t)
-      if (s.mode === 'film') for (const h of hits) h.v!.push(1)
+      if (s.mode === 'film') for (const h of hits) h.v!.push(1, ...(handed(h, s.time) ? [1] : []))
       for (const shape of hits) out.push(shape)
       const b0 = machine().balls[0]
       const paid = !!b0 && b0.mode === 'rail' && !!RUN.ids[b0.rail]
