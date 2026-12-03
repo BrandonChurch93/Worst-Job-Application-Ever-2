@@ -1,7 +1,7 @@
 # LEAD CARD: Worst Job Application Ever
 
 After a shortening the lead reads this card and nothing else, then works on (Partner, 4:25 PM MT Dec 2), until Thu Dec 3, 10:00 AM MT; then the three-part reading returns (bash wja-scratch/rd-short2.sh, next part 3). Helpers read the IN FORCE list and the notes whole before they build; briefs name the note and rows; reports say they read them. The lead reads a note in full only to rule on its item or to write to him about it. Long reads, diffs, logs and pictures go to helpers. A status says in one line that the reading is on the card.
-Last change: 11:32 PM MT Dec 2.
+Last change: 11:39 PM MT Dec 2.
 
 ## 1. His standing rules for this film
 1. No pause marks: "the slashes I'm assuming that means like a pause it makes the voice sound weird and that was a stupid idea. On my part. We should scrap that"
@@ -22,8 +22,8 @@ Also: silence is not a yes; nothing is published, merged, frozen or rendered fin
 - Shredder: four switches OFF Thursday; +72 after Thursday; no sweat; Preview 50 sent.
 - Sky: ONE piece ac97ece6 AT WIRING; N1, N3, N4, B1 on screen, no voice (Partner 8:11 PM; take-back 'Worst Job lines on screen: take it back'; top line Thursday). Holes rule OUT of Thursday. Counts IN (notes 11:14 PM). LINE 3's first phrase (he under it 113 frames, critic NOT TAKEN) MOVES up if clean: film-only rider + critic 12:20 AM, last 2:00 AM, else named; lines 5, 9, N1 named; shout UNKNOWN. Table of the 13 texts: notes 10:02 PM, whole into Thursday's status.
 - Pinball slow run 2ffca0da: CLEARED; ON my plan, last word 12:30 AM; NO re-pin (his word first); +42 from 6639; Preview 51 sent, motion UNKNOWN. Clip A HELD.
-- Arena: heat = way U (hold all walk, never yellow, only falling), ruled 11:00 PM; critic 569: ONSET taken at draft as a step on scratch, as heat BELOW THE BAR (red grout); fade and press owed (sheet 127); to wiring only on its word by 12:15 AM, else heat OUT, named; smoke try 54 rides. Sound: music cut 12106, back 12362.
-- Preview: BOSS TABLE of 7 sessions YES (walk and press ONE session 12226 to 12960, arena's machine, by 1:55 AM); rising order only (guard HOLDS). Short join made 11:07 PM (lead and critic only, not for him); whole join about 11:45 PM.
+- Arena: heat = way U. G7 FAULT (arena's own find 11:32 PM): cap lit less own 10058 to 10160; critic's 569 WITHDRAWN; 97291dc5 VOID; 126b + 127 about 12:00 AM. Rides only with cap, ring, words 0 px AND the critic's three words by 12:25 AM, else G6, heat OUT, named. Smoke try 54 rides. RIM 7 px on played 12608 = layer arena-wounds (boss trace), row 137: arena's line by 12:25 AM, mend only on my word. Blow-sparks 37 px on the cap face there on the bare tip (boss probes). Sound: music cut 12106, back 12362.
+- Preview: BOSS TABLE of 7 sessions YES (walk and press ONE session 12226 to 12960, arena's machine, by 1:55 AM); rising order only. WHOLE rehearsal join made 11:28 PM (lead and critic only, NOT for him; 232.067 s; pinball seams in bound, boss 10056, 10854, 12712 out, named; report line d: machine not where he fights in round two on the tip). 1:15 AM table = DRAFT: ALL scenes from Thursday's head (pinball whole in four sessions, in by about 3:20 AM STATED); it asks the machines itself; final word 12:30 AM.
 
 ## 3. Promised to him, and by what hour
 - Thu Dec 3, 10:00 AM MT, in this chat: the whole-film video (one join, Step 2 out, items 1 to 14, 30 pictures a second, 960x540, his track in the boss scene, held takes as stand-ins said plainly, words on screen) and one status, item by item, each choice named (rows 138, 129, 152 point 4; S in the film, R beside it).
@@ -36,6 +36,6 @@ ElevenLabs: 4,214 of 10,000 used in 255 calls (STATED); 0 today. HOLD on every p
 ## 5. Where
 Mail notes: wja-scratch/s418/mail-notes.md (tail only). Rules: wja-scratch/s418/IN-FORCE.md. Push this card: bash wja-scratch/card-push.sh.
 
-STATE: 461 out 11:21 PM MT Dec 2; 462 due by 11:51 PM with Stills 462-1 to 462-4 (z60, z61, G8 1 of 2, cap word; all four viewed by me). Card read LATE 26 times (26th: 461 written before the card; read 11:26 PM). DISK mine 2003 MB 11:26 PM; draw line 850, stop 800; never check a tree out or copy large. RULED 11:18 PM: wreck's coals follow way U's line on scratch, NOT Thursday; only arena's heat may ride. Teal bars = likely wreck's glass shards (STATED), after Thursday. OWED to him: rim's 7 px; heat U (fade, press); N3; line 3; cap word count; fist's end; suite B. Trim when the 12:30 AM set is laid.
+STATE: 462 written about 11:43 PM MT Dec 2 with Stills 462-1 to 462-4 + Preview 51 (if a shortening came first: write it, the pictures are shared); 463 due 30 min after it, pictures z62 N3 band (attachments 5984d6f7...) + FIST-ENDS-2 (120f209d...), VIEW first. Card read LATE 27 times (27th: stills, notes, a mail and two pictures before the card after the 11:28 PM shortening; read 11:35 PM). DISK mine 1928 MB 11:35 PM; draw line 850, stop 800; never check a tree out or copy large. RULED 11:38 PM: acting draws the walk's other 8 frames with rider 2 + a strip (line by 12:20 AM); sky tries N3 top y 154, else y 145. Critic 570: fist end TAKEN at draft as a step; N3 band TAKEN at draft as a step (hung under the page's sentence at y 145). Coals NOT Thursday. 12:30 AM word owes wiring: order A or B, rider 2, held form. OWED to him: rim's 7 px; sparks on the cap; heat; N3; line 3; cap word count; round two on the tip. Trim when the 12:30 AM set is laid.
 
-CARD END: 6468 bytes (keep under about 5,200)
+CARD END: 7283 bytes (keep under about 5,200)
