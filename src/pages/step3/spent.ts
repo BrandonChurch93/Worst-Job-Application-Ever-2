@@ -6,7 +6,7 @@ export const SPENT = { leave: [1.2, 1.5, 4.7], travel: [0.9, 1.2, 4.4], out: [0,
 // `early`: the seconds before `out` at which the near view begins to go back, so that the move is longer and ends where it did; the pointer's own clock still counts from `out`.
 // `soon`: the seconds sooner the card begins to rise in the near view when the film's own value PINBALL_CARD says 'soon', so that it rises, whole, while the view goes back to the page's own; without that value it rises when the view is the page's own again.
 // In the near view the clear ball's two halves are gone from sight when the shell is the first number of the way open, fading over the second number before that; as built they sink out of sight later.
-export const PARTED = [0.4167, 0.1667]
+export const PARTED = [0.4167, 0.3333]
 // The share of the shell's opening after which the ball lets him out: in the near view as soon as the halves are gone from sight, so that he never stands in the port alone; as built when it is wholly open.
 export const lets = (): number => (rested === 2 ? PARTED[0]! : 1)
 // The seconds by which that lets him out before the shell is wholly open, counted in whole steps as the page counts the opening: the card waits them as well, so that it begins on the step it does as built. `whole` is the seconds the shell takes to open.
