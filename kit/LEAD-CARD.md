@@ -1,7 +1,7 @@
 # LEAD CARD: Worst Job Application Ever
 
 After a shortening the lead reads this card and nothing else, then works on (Partner, 4:25 PM MT Dec 2), until Thu Dec 3, 10:00 AM MT; then the three-part reading returns (bash wja-scratch/rd-short2.sh, next part 3). Helpers read the IN FORCE list and the notes whole before they build; briefs name the note and rows; reports say they read them. The lead reads a note in full only to rule on its item or to write to him about it. Long reads, diffs, logs and pictures go to helpers. A status says in one line that the reading is on the card.
-Last change: 9:10 PM MT Dec 2.
+Last change: 9:12 PM MT Dec 2.
 
 ## 1. His standing rules for this film
 1. No pause marks: "the slashes I'm assuming that means like a pause it makes the voice sound weird and that was a stupid idea. On my part. We should scrap that"
@@ -14,11 +14,11 @@ Last change: 9:10 PM MT Dec 2.
 Also: silence is not a yes; nothing is published, merged, frozen or rendered final without his word; hours as a figure only; length has no ceiling and his config stays; the page is not dimmed without his word; M, Enter and Backspace survive; the fight is not thinned to make the hour.
 
 ## 2. In work now (md5s: ANNEX in notes; my rulings 9:03, 9:08 PM in notes)
-- Wiring: tip a4eee659. 11:15 PM short join; 11:30 PM all last pieces; 11:35 PM list (reds vs the tip's 53, test runs on both sums); then the walk on the SUM vs the join he saw cb4be3a6; 12:30 AM I decide, a pair for him; 1:15 AM the real draw.
-- My 12:30 AM set: boss hold + state v2 9627bce0 + port cfffb834 (grain: named, no change); F1, D1 as 77c30c65; F8 as camera's FINAL dc3b0575 (-66; hidden on own 11540: named); riders (a) 7fe6c702 only without the boss's three, (b) only with the stamps, (c) see DEATH; wreck patch 1; email 55a77e69; flash mend a066beae, red ball c22fbd71; flinch, item 7, toe.
+- Wiring: tip a4eee659. 11:15 PM short join; 11:30 PM all last pieces; 11:35 PM list (reds vs the tip's 53); then the walk on the SUM vs the join he saw cb4be3a6; 12:30 AM I decide, a pair for him; 1:15 AM the real draw.
+- My 12:30 AM set: boss hold + state v2 9627bce0 + port cfffb834 (grain: named, no change); F1, D1 as 77c30c65; F8 as camera's FINAL dc3b0575 (-66; hidden on own 11540: named); riders (a) 7fe6c702 only without the boss's three, (b) only with the stamps, (c) see DEATH; wreck patch 1; email 55a77e69; flash mend a066beae (at wiring, TAKEN), red ball c22fbd71; flinch, item 7, toe.
 - ONE order: B = stack f74f44b8 + twin a5177f38 + way (c) + rise + STAMPS ec5ca612 (only with boss's foot line 835bfa38 and rider (b) at wiring 11:30 PM; else the tip's four hops; cut stays 9433: named); A = twin 2767b1d4: no way (c), no stamps.
-- DEATH reads on no sheet (critic's worst open). SCRATCH only: boss (after its three, about 10:00 PM) ends the hull's turn before own 12044; camera rider (c): G8 as one eased move onto the helm, he leaves the picture. Costs 10:15 PM; I RULE 10:30 PM.
-- Shredder: ONE piece 11:30 PM. Four switches ALL ON only with acting's pose piece at wiring 11:30 PM (its no 10:30 PM) and six frames past the critic 12:15 AM; else ALL OFF, named. Sweat NOT Thursday.
+- DEATH (critic's worst open), SCRATCH only: camera rider (c) drawn; critic: a step, it is seen to TOPPLE; nothing goes dark; he leaves the picture from own 12044 (allowed if cut on at most 8 frames; frames owed). Boss: hull's turn own 12012 to 12043, frames to the critic by 10:30 PM. I RULE 10:30 PM.
+- Shredder: ONE piece 91b0dcdf (switches off) to wiring by 11:30 PM; pose 840a5e81 at wiring. FAULT (MEASURED by it): switches ON lose the press on Continue (step 1 needs +72 frames, Line 3 to 3022). DEFAULT ALL OFF, named; ON only if wiring's 10:30 PM cost line shows a film-only +72 is safe; I rule 12:30 AM. Sweat NOT Thursday.
 - Sky: ONE piece 11:30 PM. N1, N3, N4, B1 on screen, no voice (Partner 8:11 PM; take-back 'Worst Job lines on screen: take it back'; top line Thursday): ALL FOUR LAID, faults named; words = IN-FORCE rows 98, 100, 101, 105; fallback e09a3e33; line 7 as ruled.
 - Pinball slow run: piece 2ffca0da AT WIRING, key pinballTempo (absent = off); critic: a step. On: 13 red of 143; strikes 6555 to 7121 up to 42 frames later than film-events.json (shifted list to sound 10:30 PM). I lean ON; rule 12:30 AM.
 - Sound: music cut 12106, back 12362; 12 dB hold. Arena: G7 by 12:15 AM else G6. Heat OUT; smoke try 54 rides.
@@ -35,4 +35,4 @@ ElevenLabs: 4,214 of 10,000 used in 255 calls (STATED); 0 today. HOLD on every p
 ## 5. Where
 Mail notes: wja-scratch/s418/mail-notes.md (tail only). Rules: wja-scratch/s418/IN-FORCE.md. Push this card: bash wja-scratch/card-push.sh.
 
-STATE: Status 458 goes out right after this push (clock 9:10 PM MT Dec 2; if no 458 is in the thread, send it first); 459 is due 30 minutes after it. Card read LATE 12 times (12th 8:46 PM). DISK mine 2399 MB 9:10 PM; draw line 850, stop 800; never check a tree out or copy large. OWED: the wreck's answer (commit of fork and lengths), low. ASKED 9:08 PM: email (two 'Invalid email' slabs on 2100; its line 10:00 PM), camera (F8 stays), pinball and sound (shifted list).
+STATE: Status 458 goes out right after this push (clock 9:12 PM MT Dec 2; if no 458 is in the thread, send it first); 459 is due 30 minutes after it. Card read LATE 12 times (12th 8:46 PM). DISK mine 2379 MB 9:12 PM; draw line 850, stop 800; never check a tree out or copy large. OWED: the wreck's answer (commit of fork and lengths), low; for 459 view the critic's picks for him (camera rider (c) tiles 12060, 12064; B3-B4 sheet; strip 8326). ASKED: email (two slabs on 2100, 10:00 PM); wiring (+72 cost, 10:30 PM); pinball (shifted list, 10:30 PM).
