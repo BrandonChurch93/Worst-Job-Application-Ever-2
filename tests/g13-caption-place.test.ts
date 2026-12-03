@@ -80,18 +80,21 @@ describe('the caption panel on the careers page', () => {
   it('gives each phrase of the film\'s line 1 the place of the film\'s own scroll at its first frame and leaves line 9, said through the turn of the page, at the usual low place, in both kept lists', () => {
     const film = new Stage({ mode: 'film', flow: wholeFilmFlow(), pages, driver: new ScriptDriver(), film: { arrive: false, leave: false } })
     const line1 = lists[0]!.captions.filter((x) => x.key === 'marketing.stroll.0')
-    film.advance(Math.ceil((Math.max(...line1.map((x) => x.first)) / lists[0]!.fps + 1) * stepHz))
+    // Follows the partner's ruling of December 2, 8:11 PM MT: line N1 is shown with no voice at the foot of this page, so it takes its place by the film's own scroll as line 1 does.
+    const scrolled = ['marketing.stroll.0', 'marketing.apply.N1']
+    film.advance(Math.ceil((Math.max(...lists[0]!.captions.filter((x) => scrolled.includes(x.key)).map((x) => x.first)) / lists[0]!.fps + 1) * stepHz))
     for (const list of lists) {
       const careers = list.captions.filter((x) => x.page === 'marketing')
       expect(careers.map((x) => [x.key, x.phrase, x.first, x.lowerEdgeY])).toEqual([
-        ['marketing.stroll.0', 0, 8, 1017], ['marketing.stroll.0', 1, 70, 1017], ['marketing.stroll.0', 2, 97, 1017], ['marketing.stroll.0', 3, 170, 1017],
-        ['marketing.stroll.0', 4, 230, 1044], ['marketing.stroll.0', 5, 280, 1044], ['marketing.stroll.0', 6, 337, 1044], ['marketing.stroll.0', 7, 394, 1044],
-        ['decision.reset.0', 0, 11146, CAPTION.low], ['decision.reset.0', 1, 11168, CAPTION.low]
+        // Row 91: the phrases come from the laid recording's word times and the film shows version 20's texts, film only; the live site is untouched. The table follows the stand-in take and is restated when the real takes come.
+        ['marketing.stroll.0', 0, 9, 1017], ['marketing.stroll.0', 1, 172, 1017], ['marketing.stroll.0', 2, 282, 1044], ['marketing.stroll.0', 3, 338, 1044],
+        ['marketing.apply.N1', 0, 782, CAPTION.low], ['marketing.apply.N1', 1, 908, CAPTION.low],
+        ['decision.reset.0', 0, 11145, CAPTION.low]
       ])
       const u = list.size.width / 1920
       for (const x of careers) {
         const name = `${x.key} phrase ${x.phrase}`
-        if (x.key === 'marketing.stroll.0') {
+        if (scrolled.includes(x.key)) {
           const scroll = film.frameAt(x.first / list.fps).scroll
           expect(Math.abs(x.scroll! - scroll), name).toBeLessThanOrEqual(0.05)
           expect(x.lowerEdgeY, name).toBe(careersCaptionLow(scroll))

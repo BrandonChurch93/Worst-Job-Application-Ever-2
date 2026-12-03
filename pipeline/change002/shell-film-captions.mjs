@@ -79,9 +79,18 @@ const scrollAt = (frame) => {
   }
   return filmStage.frameAt(frame / fps).scroll
 }
-const caps = standin.filmCaptions(lines, fps, undefined, marks).map((cap) => {
+const shown = await load('/src/ui/shown.ts')
+// The words on screen of the film are its own: content/film-screen.json. A line with an entry there is shown by that entry and not by its voice text.
+const screenFile = readJson(at('content', 'film-screen.json'))
+const notShown = []
+const cutMarks = cut.events.map((e) => ({ name: e.name, beat: e.beat, frame: shown.markFrame(e.seconds, fps), listFrame: Math.round(e.frame * fps / cut.fps) }))
+// A line no take is laid for (marked in the screen file) is no line of the film's list: it stands on its mark of the cut list, at the place of its page or the place it names.
+// It is not shown where it would stand on a frame a phrase of a spoken line stands on.
+const voiced = shown.screenCaptions(standin.filmCaptions(lines, fps, undefined, marks), lines, fps, screenFile, cutMarks, notShown)
+const unvoiced = shown.markedCaptions(screenFile, fps, cutMarks, notShown, voiced).filter((cap) => cap.first < until * fps)
+const caps = [...voiced, ...unvoiced].sort((p, q) => p.first - q.first).map(({ place, ...cap }) => {
   const unit = unitOf(cap.key)
-  const page = cues.filmLinePage(cap.key, unit)
+  const page = place ?? cues.filmLinePage(cap.key, unit)
   if (page !== 'marketing' || cues.unitPage[unit] !== page) return { ...cap, page, lowerEdgeY: said.captionLow(page) }
   const scroll = Math.round(scrollAt(cap.first) * 10) / 10
   return { ...cap, page, scroll, lowerEdgeY: said.careersCaptionLow(scroll) }
@@ -211,6 +220,7 @@ const record = {
   drawn: 'each picture is drawn at this size, the size of the film it is laid over, and is laid without scaling; lowerEdgeY and lowerEdgeYOn are in pixels of the 1920 by 1080 page, each box is in pixels of the picture',
   outside, lowerEdgeY: low, lowerEdgeYOn: said.CAPTION.lowOn,
   note: 'every line is a silent stand-in; a line with draft true is a draft', lines, captions: list,
+  screen: { what: 'the words on screen are the film\'s own, content/film-screen.json: a line with an entry there is shown by its phrases and not by its voice text, each from its seconds after the line\'s first frame or from its mark of the cut list, with voice saying what is heard under it; none: the lines whose list is empty, of which nothing is shown; unvoiced: sentences of an approved text that the laid take does not speak, not shown; marked: approved texts with no take laid, shown with no voice from or up to a mark of the cut list; notShown: phrases whose mark the cut list does not have, those of a marked line that would stand over a phrase of a spoken line, and those of a marked line the file holds back, with why in held', source: 'content/film-screen.json', none: lines.map((l) => l.id.slice(5)).filter((key) => screenFile.lines[key]?.phrases.length === 0), unvoiced: lines.map((l) => l.id.slice(5)).filter((key) => screenFile.lines[key]?.unvoiced?.length).map((key) => ({ key, line: screenFile.lines[key].line, words: screenFile.lines[key].unvoiced })), marked: (screenFile.marked ?? []).map((l) => ({ line: l.line, key: l.key, mark: l.begins ?? l.ends, shown: unvoiced.some((cap) => cap.key === l.key) })), notShown },
   hides: { what: 'a line whose row has steps.hidesOnRise (src/audio/cues.ts) leaves riseAfterFire seconds after the first of these marks of the cut list from its own first frame on; frames at the frames a second of this list', riseAfterFire: rise.riseAfterFire(), names: [...hideNames], marks },
   holes: {
     what: 'a frame of the film on which the arrow stands in front of a phrase\'s panel has its own picture: the phrase\'s with the shape of the arrow\'s solid parts cut out, laid on that frame in the phrase\'s place; box is where the arrow was looked for and pixels how many of the panel\'s it took, both in pixels of the picture',
@@ -237,4 +247,5 @@ writeJson(listFile, record)
 if (outside.length) console.log(`captions: OUTSIDE THE PICTURE: ${outside.join(', ')}`)
 console.log(`captions: ${list.length} phrases of ${lines.length} lines${Number.isFinite(until) ? ` that start in the first ${until} s` : ''}, drawn at ${SIZE.width} by ${SIZE.height} for ${fps} frames a second, pictures in ${path.relative(at(), work)}, list in ${path.relative(at(), listFile)}`)
 for (const x of list) console.log(`  frames ${x.first} to ${x.last}${x.draft ? ' (draft)' : ''}, ${x.page}, box ${x.panel.box.join(' ')}: ${x.words}`)
+for (const x of notShown) console.log(`captions: NOT SHOWN: "${x.words}" of ${x.key}: ${x.held ? x.held : x.over ? `it would stand over a phrase of ${x.over}` : `the cut list has no mark ${x.mark} for it`}`)
 console.log(a['no-holes'] ? 'captions: holes not looked for' : `captions: holes: ${record.holes.looked}; ${holes.length} frames have their own picture${holes.length ? `: ${[...new Set(holes.map((h) => h.key))].join(', ')}, frames ${holes[0].frame} to ${holes[holes.length - 1].frame}` : ''}`)
