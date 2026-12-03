@@ -18,13 +18,14 @@ import { chase } from './chase'
 import { ANSWER } from '../../table/real/lights/levels'
 import { placed, risen, stepLit, stepOver } from '../../table/real/lights/over'
 import { berth } from './director-arrow'
-import { CLOCK, filmOf, sceneOf } from './clock'
+import { CLOCK, filmOf, sceneOf as scenePlain } from './clock'
+import { builtAt, heldAt, sceneSlow, slowBy, slowShots, TEMPO } from './tempo'
 import { PARTED, SPENT, borne, cardUp, leaves, lets, restView, rested, slid, spared, spend, spentShots, tipped, way } from './spent'
 import { HIT_EVENT, PACE, RAILS, SINK } from './pace'
 import { aheadNow, fight, FILM_PORT, filmHand, LEAN, leanOf, LOOSE, looseNow, looseOf, shortNow, VAC, vacNow, windOf } from './vacuum'
 import { REST, restTrial, START_WORDS, type Rest } from './rest'
 import { VIEWS } from './views'
-import { driftAt, keyed, leadAt, moveAt, MOVES, nearAt, partWay, SAVE_NEAR } from './moves'
+import { driftAt, keyed, leadAt, moveAt, MOVES, nearAt, partWay, SAVE_NEAR, swung } from './moves'
 import { apronShade, chaseShape, launchKick, turned } from './launch'
 import { SPREAD, aimStep, shutWait, spreadFrom } from './shutter'
 import { AFTER_RUN, AGAIN, CROWD, FINALE, FINALE_EVENTS, GATHER, LAST_GATE, LAST_STOP, RAMP_GATE, RIOT_RUN, SAVE_GATE, SAVE_HOLD, SAVE_STOP, crowdRun, saveLong } from './finale'
@@ -56,10 +57,11 @@ const dt = 1 / stepHz
 const beatAt = (id: string): { from: number; to: number } => beats.find((b) => b.id === `pinball.${id}`)!
 const px = (v: number): number => v * BALL
 
+const PRESS = seconds - TURN_HALF - 0.5
 export const T = {
   arrive: 0.7, seal: 3.4, tube: 3.95, lightsDown: 4.75, wake: 5.7, powerOn: 7.3, atPlunger: 9.25, plunger: 10.45, onTable: 11.9, doorKick: 12.9, doorOpen: 14.1, lobbyEnd: 14.9, officeKey: 17.4, inboxOn: 19.8, inboxBy: 20.3,
   drops: [20.78, 20.88, 20.98], eject: 20.72, officeOpen: 24.3, officeBy: 24.9, firedOn: 27.4, firedTow: 27.45, firedBy: 27.2, scoopKick: 29.35, flapOn: 29.4, flapBy: 31.2, highwayEnd: 33.0, spiralEnd: 34.45, save: 35.6, streetOpen: 36.9, streetBy: 37.9,
-  press: seconds - TURN_HALF - 0.5
+  press: PRESS - slowBy
 }
 const PACED = { ...T, ...PACE }
 const MODES: { at: number; tier: number; mode: number }[] = [
@@ -180,13 +182,14 @@ const NAMED: Record<string, CameraPose> = {
   'table-save': { ...look('table-save', [MID - 0.15, Y2 + 19.5, 3.5], [MID, Y2 + 8.5, -2.2]), omit: LAST_OUT },
   'table-gap': { ...look('table-save', [11.9, Y2 + 14.3, 1.5], [12.2, Y2 + 8.3, -2.5]), omit: LAST_OUT },
   'street-gate': look('table-save', [MID + VIEWS.gate.eye[0]!, Y2 + VIEWS.gate.eye[1]!, VIEWS.gate.eye[2]!], [MID + VIEWS.gate.at[0]!, Y2 + VIEWS.gate.at[1]!, VIEWS.gate.at[2]!]),
+  'street-coil': look('table-save', [MID + VIEWS.coil.eye[0]!, Y2 + VIEWS.coil.eye[1]!, VIEWS.coil.eye[2]!], [MID + VIEWS.coil.at[0]!, Y2 + VIEWS.coil.at[1]!, VIEWS.coil.at[2]!]),
   ...Object.fromEntries(MOVES.filter((m) => restView(m.shot)).map((m) => [m.shot, { ...look('home', [MID + m.eye[0], Y2 + m.eye[1], m.eye[2]], [MID + m.at[0], Y2 + m.at[1], m.at[2]]), ...(m.flat ? { up: [0, 1, 0] as [number, number, number] } : {}) }])),
   'street-low': { ...look('table-save', [MID + VIEWS.low.eye[0]!, Y2 + VIEWS.low.eye[1]!, VIEWS.low.eye[2]!], [MID + VIEWS.low.at[0]!, Y2 + VIEWS.low.at[1]!, VIEWS.low.at[2]!]), omit: LAST_OUT }
 }
-// 21.9166 and 29.9666 fall a hair before a film frame's first step: a cut inside the open shutter puts a quarter of the old view into that frame at the final setting.
+// 21.9166 and the seconds of `slowShots` fall a hair before a film frame's first step: a cut inside the open shutter puts a quarter of the old view into that frame at the final setting.
 const FILM: [number, string, number][] = [
   [0, 'follow', 0], [T.arrive, 'port', PUSH.seconds], [4.35, 'tube', 0.45], [5.3, 'table-wide', 0], [9.3, 'ride', 0], [11.55, 'tier-3', 0], [12.95, 'table-lobby', 0], [13.265, 'corporate-low', 0], [14.46, 'office-low', 0], [16.55, 'table-nest', 0], [20.4, 'table-replyall', 0], [20.9, 'table-storm', 0], [21.9166, 'street-gate', 0], [22.5, 'street-low', 0], [25.9, 'street-side', 0], [27.4, 'street-low', 0], [28.45, 'table-fired', 0], [29.095, 'rail', 0],
-  [29.9666, 'street-low', 0], [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0],
+  ...slowShots(), [31.8, 'rail', 0], [RAILS.over.till, 'street-low', 0], [33.2, 'street-side', 0], [34.3, 'street-low', 0], [35.23, 'table-save', 0], [35.63, 'street-low', 0], [36.55, 'street-side', 0], [37.76, 'follow', 0],
   ...spentShots(T.press)
 ]
 const TUBE: { eye: [number, number, number]; at: [number, number, number]; wide: number } = { eye: [0.55, 2.7, 1.5], at: [-2.7, -1.2, 0.1], wide: 12 }
@@ -318,6 +321,8 @@ export function makePage(): PageLogic {
   let s = fresh()
   let body: object | null = null
   let ghost = false
+  const sceneOf = (time: number): number => (s.mode === 'film' ? sceneSlow(time) : scenePlain(time))
+  const asBuilt = (time: number): number => (s.mode === 'film' ? builtAt(time) : time)
   const X = (): typeof T => (s.mode === 'film' ? PACED : T)
   const H = (): typeof HOLDS => (s.mode === 'film' ? PACED : HOLDS)
   let m: Machine | null = null
@@ -619,7 +624,7 @@ export function makePage(): PageLogic {
     let i = 0
     while (i + 1 < FILM.length && time >= FILM[i + 1]![0]) i++
     const own = named(FILM[i]![1])!
-    const mv = moveAt(FILM, i, time)
+    const mv = moveAt(FILM, i, time, s.mode === 'film' && restView(FILM[i]![1]) ? slowBy : 0)
     const spot = (p: readonly number[]): [number, number, number] => toWorld(px(MID + p[0]!), px(TIER_Y[mv!.move.tier]! + p[1]!), px(p[2]!))
     const far = mv ? [spot(mv.move.eye), spot(mv.move.at)] : null
     const near = mv && mv.move.from ? [spot(mv.move.from.eye), spot(mv.move.from.at)] : [own.eye, own.target]
@@ -632,7 +637,7 @@ export function makePage(): PageLogic {
     const dr = mv ? null : driftAt(FILM, i, time, filmOf)
     const ld = mv || dr ? null : leadAt(FILM, i, time, filmOf)
     const gone = (p: readonly number[], d: readonly number[], k: number): [number, number, number] => [p[0]! + px(d[0]!) * (dr?.across ?? k), p[1]! - px(d[1]!) * k, p[2]! + px(d[2]!) * k]
-    const now = pushed(mv && far ? lens(FILM[i]![1], { ...own, eye: partWay(near[0]!, far[0]!, mv.k), target: partWay(near[1]!, far[1]!, mv.k) })! : dr ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, dr.drift.eye, dr.k), target: gone(own.target, dr.drift.at, dr.k) })! : ld ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, ld.lead.eye, ld.k), target: gone(own.target, ld.lead.at, ld.k) })! : own, FILM[i]![1], (time - FILM[i]![0]) / Math.max(1e-6, FILM[Math.min(i + 1, FILM.length - 1)]![0] - FILM[i]![0]))
+    const now = pushed(mv && far ? lens(FILM[i]![1], { ...own, eye: mv.move.round ? swung(near[0]!, near[1]!, far[0]!, far[1]!, mv.k, mv.move.slack, mv.move.lead, mv.move.bow, mv.move.sag) : partWay(near[0]!, far[0]!, mv.k), target: partWay(near[1]!, far[1]!, mv.k) })! : dr ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, dr.drift.eye, dr.k), target: gone(own.target, dr.drift.at, dr.k) })! : ld ? lens(FILM[i]![1], { ...own, eye: gone(own.eye, ld.lead.eye, ld.k), target: gone(own.target, ld.lead.at, ld.k) })! : own, FILM[i]![1], (time - FILM[i]![0]) / Math.max(1e-6, FILM[Math.min(i + 1, FILM.length - 1)]![0] - FILM[i]![0]))
     const blend = FILM[i]![1] === 'port' && short() ? FILM_PORT.push : FILM[i]![2]
     const u = i > 0 && blend > 0 ? (time - FILM[i]![0]) / blend : 1
     if (u >= 1) return restView(FILM[i]![1]) ? slid(now, 0) : now
@@ -1339,7 +1344,8 @@ export function makePage(): PageLogic {
         if (act === 'hold' || videoOn(vid)) return
       }
       s.time = io.time
-      if (s.mode === 'film') s.pfx = pinfxStep(s.pfx, s.time, machine().balls)
+      if (s.mode === 'film') s.pfx = pinfxStep(s.pfx, asBuilt(s.time), machine().balls)
+      if (s.mode === 'film' && s.phase === 'sealed' && heldAt(io.time)) return
       if (s.skipped && (s.phase === 'wait' || s.phase === 'pull')) {
         sealNow(io)
         s.t = Math.max(s.t, T.streetBy)
@@ -1521,12 +1527,13 @@ export function makePage(): PageLogic {
         }
       } else if (s.phase === 'open') {
         s.opened += dt
+        if (slowBy > 0 && s.mode === 'film' && s.opened >= TEMPO.landed && once('tempo.landed')) for (let j = Math.round(slowBy * stepHz); j > 0; j--) { s.opened += dt; s.t += dt }
         if (s.opened >= 0.5 && once('peel-up')) {
           io.cursor.heal()
           io.cursor.act('exhausted')
           if (!(s.mode === 'film' && rested === 2)) io.emit('peel-up', outlet.x, outlet.y, true)
         }
-        if (s.mode === 'film' && leaves(T.press - sceneOf(io.time)) && once('peel-late')) io.emit('peel-up', outlet.x, outlet.y, true)
+        if (s.mode === 'film' && leaves(PRESS - scenePlain(io.time)) && once('peel-late')) io.emit('peel-up', outlet.x, outlet.y, true)
         if (s.mode === 'film' ? cardUp(s.opened, 0.7 + spared(SHELL.open)) : s.opened >= 0.7) s.phase = 'result'
       } else if (s.phase === 'result') {
         s.result += dt
@@ -1541,7 +1548,7 @@ export function makePage(): PageLogic {
           if (s.hold > 0.25) s.done = true
         }
       }
-      if (s.mode === 'film' && (s.phase === 'open' || s.phase === 'result')) spend(io.cursor, s.phase === 'open' ? s.opened : s.opened + s.result, T.press - sceneOf(io.time))
+      if (s.mode === 'film' && (s.phase === 'open' || s.phase === 'result')) spend(io.cursor, s.phase === 'open' ? s.opened : s.opened + s.result, PRESS - scenePlain(io.time))
       const inside = s.phase === 'sealed' && s.t >= T.lightsDown && !(ball().mode === 'rail' && ball().rail === 'drain') && !(ball().mode === 'hold' && ball().hold === 'outlet')
       if (s.out[0]! < 0 && s.phase === 'sealed' && ball().mode === 'rail' && ball().rail === 'drain') s.out = [s.time, s.scroll, s.floor]
       s.dim = Math.max(0, Math.min(1, s.dim + (inside ? dt / DIM : -dt / (s.out[0]! < 0 ? DIM : LEAVE.up))))
@@ -1692,7 +1699,7 @@ export function makePage(): PageLogic {
       const lies = seen3()
       for (const shape of movingShapes(mc, lit(), false, general(), drawn(), s.shut, website())) out.push(shape.id === 'ball.clear' ? { ...shape, x: px(lies.x - 0.5), y: px(lies.y - 0.5), z0: px(lies.z), z1: px(lies.z) + BALL, v: shell } : shape)
       const hits = strikeShapes(s.fx, s.t)
-      if (s.mode === 'film') for (const h of hits) h.v!.push(1, ...(handed(h, s.time) ? [1] : []))
+      if (s.mode === 'film') for (const h of hits) h.v!.push(1, ...(handed(h, asBuilt(s.time)) ? [1] : []))
       for (const shape of hits) out.push(shape)
       const b0 = machine().balls[0]
       const paid = !!b0 && b0.mode === 'rail' && !!RUN.ids[b0.rail]
@@ -1720,7 +1727,7 @@ export function makePage(): PageLogic {
       }
       const once = s.mode === 'film' && hits.some((h) => h.v![2] === BURST.loot && h.v![0]! < THROW.life[1]!) ? firstShape(firsts, s.time + STEP, frameLag(s.time)) : null
       if (once) out.push(once)
-      if (s.mode === 'film') pinfxShapes(out, s.pfx, s.time)
+      if (s.mode === 'film') pinfxShapes(out, s.pfx, asBuilt(s.time))
       const counts = (s as Rolled).over
       const most = s.mode === 'film' ? glassMost() : 1
       const caps = s.mode === 'film' ? (s as Rolled).lit : undefined
