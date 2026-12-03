@@ -203,6 +203,7 @@ export const pinnedAt = (frame: number | null): frame is number => frame !== nul
 export const STATE = {
   flicker: { every: 3, low: 0.5, share: 0.2, dip: 0.12 },
   gutter: { window: 14, low: [0.1, 0.03], share: [0.55, 1], out: [4, 10], lead: 3, dips: [0.35, 0.8, 0.2], strike: 1.25, sag: 0.5, puff: [0.3, 0.75], cough: 2, eye: 0.8, jerk: 0.35 },
+  end: { dip: [0.3, 0.6], lit: 0.4, eye: [0.15, 0.15, 0.8, 0.8, 0.12, 0.12, 0.12, 0.12, 0.6, 0.6] as readonly number[], drop: [0.05, 0.05, 0.16, 0.16, 0.36, 0.36, 0.66, 0.66, 1, 1, 0.88, 0.88, 1, 1] as readonly number[] },
   dead: { lead: 10, stutter: 4, keep: 0.3, low: 0.04, warm: 0.02, glow: 0.7, wake: 40, droop: 0.22, sag: 16, eye: [0.25, 0.9, 0.15, 0] as readonly number[], strikes: [[14, 4, 0.5], [31, 3, 0.28]] as readonly (readonly [number, number, number])[] }
 } as const
 export interface Lamps { lit: number; sputter: number; eye: number; sag: number }
@@ -218,8 +219,14 @@ export function stateAt(file: number): Lamps {
   const frame = Math.floor(file), own = Math.round(fightClock(file))
   if (own === frame || frame < CUE.HIT3 || frame >= CUE.FALL) return lampsOn(frame, frame)
   const fall = Math.round(fightClock(CUE.FALL)), last = CUE.FALL - CUE.VOLLEY, from = Math.round(fightClock(CUE.HIT3))
-  if (fall - own <= last) return lampsOn(CUE.FALL - (fall - own), CUE.FALL - (fall - own))
+  if (fall - own <= last) return heldEnd(CUE.FALL - (fall - own))
   return lampsOn(CUE.HIT3 + ((CUE.VOLLEY - CUE.HIT3) * (own - from)) / (fall - last - from), own)
+}
+function heldEnd(at: number): Lamps {
+  const G = STATE.gutter, D = STATE.dead, E = STATE.end, n = at - (CUE.FALL - E.eye.length - E.drop.length)
+  if (n < 0) { const L = lampsOn(at, at), k = (at - CUE.VOLLEY) / (CUE.FALL - CUE.VOLLEY); return { ...L, sag: L.sag * (E.dip[0] + (E.dip[1] - E.dip[0]) * k) } }
+  const eye = E.eye[n] ?? 0
+  return { lit: eye > E.lit ? (1 - G.sag) * eye : D.low, sputter: 0, eye, sag: D.sag * (E.drop[n - E.eye.length] ?? 0) }
 }
 function lampsOn(frame: number, tick: number): Lamps {
   const G = STATE.gutter, D = STATE.dead
