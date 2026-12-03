@@ -3,7 +3,9 @@ import type { RealContext } from '../../../real/types'
 import { hash01 } from '../../../core/random'
 import { studio } from '../../../post/studio'
 import { materials } from '../../../shell/materials'
+import { Sheet } from '../../../shell/real/type'
 import { circle, plateProfile, profile, roundedRect, sweep } from '../../../shell/solids'
+import { smooth } from '../../../stage/camera'
 import type { Shape } from '../../../stage/types'
 import { FILM_SLOT } from '../resume/layout'
 import { LOOK, M, standOf } from './machineShape'
@@ -12,10 +14,30 @@ import { openOf } from './shredderShape'
 
 const srgb = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
 
+// A TRIAL with the lens of the fight: the heat of the mouth on the cutters. Where a disc is lower than `from` over its shaft it glows `colour`, wholly so at `to`, `gain` strong at the ember's full heat and no stronger than `most`, so that its top stays steel and its under edge is lit from below.
+const HEATED = { colour: [1, 0.3, 0.04], gain: 0.8, most: 1.4, from: 10, to: -2 }
+// A TRIAL of the last pull: while the last of him stands in the mouth the cutters beside him are in his shade, `by` darker within `near` px of the mouth's middle and not at all from `far` px on. It comes over frames `in` of the pull and goes over frames `out`, so that his point is the brightest thing in the mouth.
+const SHADED = { by: 0.62, near: 7, far: 21, in: [4, 6.5] as [number, number], out: [10.5, 17] as [number, number] }
+const heated = { frame: { value: new THREE.Matrix4() }, gain: { value: 0 }, shade: { value: 0 } }
 // The cutters of the film machine: ground tool steel that takes little of the room, so the round of a disc is lit by the key alone: one bright line along its top, dark toward the gap.
 let groundMade: THREE.MeshPhysicalMaterial | null = null
 function ground(): THREE.MeshPhysicalMaterial {
-  groundMade ??= studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xc4c8ce), roughness: 0.36, metalness: 1, envMapIntensity: 0.5, vertexColors: true }))
+  if (groundMade) return groundMade
+  const material = studio(new THREE.MeshPhysicalMaterial({ color: srgb(0xc4c8ce), roughness: 0.36, metalness: 1, envMapIntensity: 0.5, vertexColors: true }))
+  const lit = material.onBeforeCompile
+  const key = material.customProgramCacheKey
+  material.onBeforeCompile = (shader, renderer) => {
+    lit.call(material, shader, renderer)
+    shader.uniforms.heatFrame = heated.frame
+    shader.uniforms.heatGain = heated.gain
+    shader.uniforms.heatShade = heated.shade
+    shader.vertexShader = 'varying float vHeatZ;\nvarying float vHeatX;\nuniform mat4 heatFrame;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 heatAt = heatFrame * modelMatrix * vec4( transformed, 1.0 );\nvHeatZ = heatAt.z;\nvHeatX = heatAt.x;')
+    shader.fragmentShader =
+      'varying float vHeatZ;\nvarying float vHeatX;\nuniform float heatGain;\nuniform float heatShade;\n' +
+      shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3( ${HEATED.colour[0]}, ${HEATED.colour[1]}, ${HEATED.colour[2]} ) * heatGain * vColor.r * smoothstep( ${(M.roller.z + HEATED.from).toFixed(2)}, ${(M.roller.z + HEATED.to).toFixed(2)}, vHeatZ );`).replace('#include <opaque_fragment>', `outgoingLight *= 1.0 - heatShade * ( 1.0 - smoothstep( ${SHADED.near.toFixed(1)}, ${SHADED.far.toFixed(1)}, abs( vHeatX ) ) );\n#include <opaque_fragment>`)
+  }
+  material.customProgramCacheKey = () => key.call(material) + '-heat'
+  groundMade = material
   return groundMade
 }
 
@@ -63,6 +85,10 @@ const NIP = { least: 2, most: 4, life: 0.085, long: [0.8, 1.7] as [number, numbe
 // A TRIAL: the bite. The machine is knocked `kick` px south and is back within `ring` seconds; `spit` strips of the sheet, `long` px long and `wide` wide, each curled by `curl` radians a third, every second one with a line of print `print` px wide, are born at the cutters within `across` px of the mouth's middle and thrown `high` px into the air, three of seven `north` px up over the sheet and the rest `south` px over the open south roller, turning by up to `turn` radians a second and tipping by `tip`; they are back in the mouth `life` seconds after, less the `lead` they have on the first frame. None leaves the width of the mouth or reaches the cover.
 // A TRIAL: the machine's shake while it has the arrow by the tail and the page has not let it go: `hold` px to and fro on alternate frames, and `blow` px more from each blow for `full` seconds, dying within `die`. For `gnashFor` seconds from each tooth the heat in the mouth is `gnash` brighter.
 const RING = { hold: 0.32, blow: 1.83, full: 2 / 60, die: 5 / 60, gnash: 1, gnashFor: 1.5 / 60 }
+// A TRIAL: a stronger answer to each blow. The shake of the blow is `shake` times as wide, the machine is knocked `kick` px south and is back within `ring` seconds, and the heat in the mouth flares to `flare` times its own and reaches `reach` times as far, dying within `die` seconds.
+export const ANSWER = { on: false, shake: 2, kick: 3, ring: 0.045, flare: 2.6, reach: 0.9, hold: 2 / 60, die: 9 / 60, walls: { power: 3.5, reach: 46, out: 33, z: 30 }, spill: { late: 100 / 60, at: [{ power: 17, reach: 19.5, east: 0, south: 2, z: 39 }, { power: 40, reach: 26, east: 0, south: 16, z: 29 }] } }
+// A TRIAL with the stronger answer: each blow knocks the machine once, its own way, and it settles: px east, px south, px up off its plate, a turn about its middle in radians, the seconds it falls to a third in, and how many times its own the flare is. The fourth is the pull that takes him under. Through it the flare stands for `lastHold` seconds before it dies, so that the last of him is lit until he is gone. Each tooth ticks it `tick` px south for `tickFor` seconds. No to and fro.
+const KNOCK = { tick: 0.7, tickFor: 2 / 60, blows: [{ east: 0, south: 4.5, up: 0, turn: 0, ring: 2.5 / 60, flare: 0.7 }, { east: 3.5, south: -1, up: 0, turn: 0.04, ring: 3 / 60, flare: 0.85 }, { east: -2, south: 2, up: 3, turn: -0.03, ring: 3 / 60, flare: 1 }, { east: 0, south: 7, up: 0, turn: 0, ring: 3.5 / 60, flare: 1.5 }], lastHold: 11 / 60 }
 const BITE = { kick: 3.5, ring: 0.04, spit: 7, lead: 0.03, life: 0.115, long: [7, 19] as [number, number], wide: [2.2, 3.4] as [number, number], north: [14, 32] as [number, number], south: [3, 11] as [number, number], high: [8, 24] as [number, number], across: 33, drift: 8, curl: 0.55, turn: 16, fan: 2.2, print: 0.5, tip: 0.4 }
 const PAPER = new THREE.Color(1, 1, 1)
 const PRINT = new THREE.Color(0.3, 0.3, 0.32)
@@ -114,6 +140,8 @@ function prism(x0: number, x1: number, pts: [number, number][]): THREE.BufferGeo
   return g
 }
 
+// A TRIAL with the lens of the fight, which stands near enough to count the discs: each disc is its own grey, from the first to the second of its plain tone, so that the two combs do not read as a board of squares.
+const UNEVEN: [number, number] = [0.38, 1]
 // One comb of cutters: thin round discs, a place apart and a place wide less the play, each with hooked teeth cut into its round, the steep face leading, each disc a part of a tooth on from the last.
 // The round of a disc is lit as a round: from above it shows one bright line along its top and goes dark toward the gap.
 function comb(first: 0 | 1): THREE.BufferGeometry {
@@ -177,6 +205,8 @@ function comb(first: 0 | 1): THREE.BufferGeometry {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  const each = col.length / Math.ceil((r.combs - first) / 2)
+  g.userData.tones = [g.getAttribute('color'), new THREE.Float32BufferAttribute(col.map((v, i) => v * lerp(UNEVEN[0], UNEVEN[1], hash01(Math.floor(i / each), 3 + first, 57))), 3)]
   return g
 }
 
@@ -376,6 +406,55 @@ export function makeMachine(): THREE.Group {
   return root
 }
 
+// How far the heat in the mouth is flared by a blow, 0 to 1, from the machine's shape.
+export function flareOf(s: Shape | undefined): number {
+  const v = s?.v
+  if (!ANSWER.on || !v || v.length <= 13 || !(v[13]! > 0)) return 0
+  const blown = v[12]!
+  if (blown < 0 || blown >= 9) return 0
+  const hold = Math.round(v[15] ?? 0) === KNOCK.blows.length - 1 ? KNOCK.lastHold : ANSWER.hold
+  const flared = 1 - Math.min(1, Math.max(0, blown - hold) / ANSWER.die)
+  return flared * flared
+}
+
+// While the mouth is flared, and through the whole of the longer drag, the shoulders of the word's letters face straight up as their ink does, so that no lamp under the cover's top lights a cut. True while they do.
+const LEANT = new WeakMap<object, Float32Array>()
+const GRAINED = new WeakMap<object, number>()
+function cuts(o: THREE.Object3D, flat: boolean): boolean {
+  let page = o.parent
+  while (page && !page.children.some((c) => c instanceof Sheet)) page = page.parent
+  if (!page) return false
+  const x = FILM_SLOT.cx - 960
+  const y = 540 - FILM_SLOT.cy + M.mark.y
+  let done = false
+  for (const c of page.children) {
+    if (!(c instanceof Sheet)) continue
+    for (const m of c.members) {
+      if (Math.abs(m.hold.position.x - x) > 40 || Math.abs(m.hold.position.y - y) > 14) continue
+      const lean = LEANT.get(m.data)
+      if (flat && !lean) {
+        LEANT.set(m.data, m.data.normal.slice())
+        for (let i = 0; i < m.data.normal.length; i += 3) m.data.normal.set([0, 0, 1], i)
+        m.at.x = NaN
+      } else if (!flat && lean) {
+        m.data.normal.set(lean)
+        LEANT.delete(m.data)
+        m.at.x = NaN
+      }
+      const grain = GRAINED.get(c.material)
+      if (flat && grain === undefined && c.material.normalMap) {
+        GRAINED.set(c.material, c.material.normalScale.x)
+        c.material.normalScale.setScalar(0)
+      } else if (!flat && grain !== undefined) {
+        c.material.normalScale.setScalar(grain)
+        GRAINED.delete(c.material)
+      }
+      done = flat
+    }
+  }
+  return done
+}
+
 export function poseMachine(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
   const rig = o.userData.machine as Machine
   o.position.set(FILM_SLOT.cx - 960, 540 - FILM_SLOT.cy, 0)
@@ -398,19 +477,34 @@ export function poseMachine(o: THREE.Object3D, s: Shape, ctx: RealContext): void
   const blown = held ? s.v![12]! : -1
   const dying = Math.min(1, Math.max(0, (blown - RING.full) / RING.die))
   const ring = blown >= 0 && blown < 9 ? 1 - dying * dying * (3 - 2 * dying) : 0
-  const amp = held ? cine * (RING.hold + RING.blow * ring) : cine * (0.25 + 1.9 * surge)
+  const more = ANSWER.on && held && blown >= 0 && blown < 9
+  const amp = held ? cine * (RING.hold + RING.blow * ring * (more ? ANSWER.shake : 1)) : cine * (0.25 + 1.9 * surge)
   const side = f % 2 ? 1 : -1
   const bite = cine > 0 && s.v && s.v.length > 9 ? s.v[9]! : -1
-  const kick = bite >= 0 ? BITE.kick * Math.exp(-bite / BITE.ring) : 0
-  if (held) rig.lift.position.set(amp * side * (0.65 + 0.35 * Math.abs(Math.sin(f * 12.9898))), -amp * side * 0.7 * (0.65 + 0.35 * Math.abs(Math.sin(f * 78.233 + 1.3))) - kick, 0)
-  else rig.lift.position.set(amp * Math.sin(f * 12.9898), amp * Math.sin(f * 78.233 + 1.3) * 0.7 - kick, 0)
+  const kick = (bite >= 0 ? BITE.kick * Math.exp(-bite / BITE.ring) : 0) + (more ? cine * ANSWER.kick * Math.exp(-blown / ANSWER.ring) : 0)
+  const flare = flareOf(s)
+  const flat = flare > 0.01 || (ANSWER.on && held)
+  if (flat || rig.body.userData.flat) rig.body.userData.flat = cuts(o, flat)
   const tooth = held && s.v!.length > 14 ? s.v![14]! : -1
-  const hot = cine * (0.3 + 0.7 * surge) * (tooth >= 0 && tooth < RING.gnashFor ? 1 + RING.gnash : 1)
+  const knock = KNOCK.blows[Math.round(s.v?.[15] ?? 0)] ?? KNOCK.blows[0]!
+  const live = more ? cine * Math.exp((-blown * Math.log(3)) / knock.ring) : 0
+  const tick = tooth >= 0 && tooth < KNOCK.tickFor ? cine * KNOCK.tick * (1 - tooth / KNOCK.tickFor) : 0
+  if (held && ANSWER.on) rig.lift.position.set(knock.east * live, -knock.south * live - tick - (bite >= 0 ? BITE.kick * Math.exp(-bite / BITE.ring) : 0), knock.up * live)
+  else if (held) rig.lift.position.set(amp * side * (0.65 + 0.35 * Math.abs(Math.sin(f * 12.9898))), -amp * side * 0.7 * (0.65 + 0.35 * Math.abs(Math.sin(f * 78.233 + 1.3))) - kick, 0)
+  else rig.lift.position.set(amp * Math.sin(f * 12.9898), amp * Math.sin(f * 78.233 + 1.3) * 0.7 - kick, 0)
+  rig.lift.rotation.z = held && ANSWER.on ? knock.turn * live : 0
+  const gain = more ? knock.flare : 1
+  const hot = cine * ((0.3 + 0.7 * surge) * (tooth >= 0 && tooth < RING.gnashFor ? 1 + RING.gnash : 1) + ANSWER.flare * flare * gain)
   ;(rig.ember.userData.glow as THREE.MeshBasicMaterial).color.setScalar(hot * (1 + 0.1 * surge * Math.sin(f * 2.3)))
   rig.dusk.visible = false
   rig.ember.visible = cine > 0.004
   const clear = s.v && s.v.length > 8 ? s.v[8]! : 1
-  if (cine > 0.01 && clear > 0.01) ctx.light({ x: FILM_SLOT.cx, y: FILM_SLOT.cy + 2, z: 27, colour: [1, 0.4, 0.07], power: 2.4 * hot * clear, reach: 52 })
+  if (cine > 0.01 && clear > 0.01) ctx.light({ x: FILM_SLOT.cx, y: FILM_SLOT.cy + 2, z: 27, colour: [1, 0.4, 0.07], power: 2.4 * hot * clear, reach: 52 * (1 + ANSWER.reach * flare) })
+  if (flare > 0.01) {
+    for (const end of [-1, 1]) ctx.light({ x: FILM_SLOT.cx + end * ANSWER.walls.out, y: FILM_SLOT.cy + 2, z: ANSWER.walls.z, colour: [1, 0.45, 0.09], power: ANSWER.walls.power * flare * gain * cine, reach: ANSWER.walls.reach })
+    const spill = ANSWER.spill.at[(s.v?.[10] ?? 0) > ANSWER.spill.late ? 1 : 0]!
+    ctx.light({ x: FILM_SLOT.cx + spill.east, y: FILM_SLOT.cy + spill.south, z: spill.z, colour: [1, 0.5, 0.14], power: spill.power * flare * gain * cine, reach: spill.reach })
+  }
   let flown = 0
   const throwUp = (age: number, count: number, salt: number, long: [number, number], high: [number, number], wide: number): void => {
     if (age < 0) return
@@ -498,8 +592,20 @@ export function poseMachine(o: THREE.Object3D, s: Shape, ctx: RealContext): void
   for (let i = 0; i < flown; i++) rig.fly.setColorAt(i, grey.includes(i) ? PRINT : PAPER)
   if (rig.fly.instanceColor) rig.fly.instanceColor.needsUpdate = true
   const turn = s.v && s.v.length > 1 ? s.v[1]! : ctx.time * 9
+  for (const roll of [rig.north, rig.south]) {
+    const discs = (roll.children[0] as THREE.Mesh).geometry
+    const tone = (discs.userData.tones as THREE.BufferAttribute[])[cine > 0.5 ? 1 : 0]!
+    if (discs.getAttribute('color') !== tone) discs.setAttribute('color', tone)
+  }
   rig.north.rotation.x = turn
   rig.south.rotation.x = -turn
+  heated.gain.value = cine > 0.5 ? HEATED.gain * Math.min(HEATED.most, hot) : 0
+  const pulled = cine > 0.5 && ANSWER.on && held && Math.round(s.v?.[15] ?? 0) === KNOCK.blows.length - 1 ? s.v![12]! * 60 : -1
+  heated.shade.value = pulled < 0 ? 0 : SHADED.by * smooth((pulled - SHADED.in[0]) / (SHADED.in[1] - SHADED.in[0])) * (1 - smooth((pulled - SHADED.out[0]) / (SHADED.out[1] - SHADED.out[0])))
+  if (heated.gain.value > 0) {
+    rig.body.updateWorldMatrix(true, false)
+    heated.frame.value.copy(rig.body.matrixWorld).invert()
+  }
 }
 
 export function dropMachine(o: THREE.Object3D): void {
