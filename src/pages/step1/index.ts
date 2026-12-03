@@ -24,6 +24,8 @@ const SWING = 0.12
 const SHAKE = { seconds: 0.25, px: 5.5, reach: 460, hop: 15 }
 // The stem a blown cap leaves in its well: a square post `side` px across (`bit`: the mark by which the slabs' maker knows it, its `POST_BIT`)
 const POST = { side: 13, bit: -2 }
+// The marks by which the slabs' maker knows the lip of deck metal bent up at a torn well and the bare stem of a shallow one (its `LIP_BIT` and `BARE_BIT`), and a thin pale edge of the deck's metal (`RIM_BIT`)
+const WELL_BITS = { lip: -3, bare: -4, rim: -5 }
 const RATTLE = { seconds: 0.22, px: 2.4 }
 const NEAR = 130
 const SINGE = 0.2
@@ -122,7 +124,7 @@ interface State {
   slabClear: number
   broken: { key: number; t: number; ux: number; uy: number; x: number; y: number }[]
   // One field: the caps a blast knocked off their keys (SOLO.pops): `t` the seconds since
-  popped: { key: number; t: number; to: [number, number]; air: number; high: number; turn: number }[]
+  popped: { key: number; t: number; to: [number, number]; air: number; high: number; turn: number; well?: 'torn' | 'bare' }[]
   // One field: the caps a blast left knocked askew in their seats (SOLO.dents)
   dented: { key: number; sunk: number; lean: [number, number]; push: [number, number] }[]
   craters: { x: number; y: number; t: number }[]
@@ -456,7 +458,7 @@ export function makePage(): PageLogic {
       // One field: a blast that bursts on a cap written in SOLO.pops knocks it off its key
       const pop = s.solo && name === 'bolt-hit' && !hit ? SOLO.pops.find((q) => Math.hypot(x - q.on[0], y - q.on[1]) < 3) : undefined
       const popKey = pop ? seats.findIndex((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1
-      if (pop && popKey >= 0 && !s.popped.some((q) => q.key === popKey)) s.popped.push({ key: popKey, t: 0, to: pop.to, air: pop.air, high: pop.high, turn: pop.turn })
+      if (pop && popKey >= 0 && !s.popped.some((q) => q.key === popKey)) s.popped.push({ key: popKey, t: 0, to: pop.to, air: pop.air, high: pop.high, turn: pop.turn, well: pop.well })
       // One field: a blast that bursts on a cap written in SOLO.dents leaves it knocked askew in its seat, and it stays so (the deck takes the fire: Builder, December 2, 4:08 PM MT)
       const dentKey = s.solo && name === 'bolt-hit' && !hit ? seats.findIndex((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1
       const dent = dentKey >= 0 ? SOLO.dents.find((q) => q.key === seats[dentKey]!.name) : undefined
@@ -1379,9 +1381,72 @@ export function makePage(): PageLogic {
           const seat = seats[k.key]!
           const q = popAt(k)
           const bed = DECK_TOP + off
-          out.push({ id: `slab-crack-pop${k.key}-well`, part: 'slabs', kind: 'box', x: seat.x + 7, y: seat.y + 7, w: seat.w - 14, h: seat.h - 14, z0: bed + 0.5, z1: bed + 0.5, tone: 'dark', v: [1] })
-          // (the stem is one square charred post, nearly of the well's own dark: two crossed pale bars read as a first-aid cross or a game mark; Builder and critic, December 2, 8:47 and 8:53 AM MT)
-          out.push({ id: `slab-bit-pop${k.key}-stem`, part: 'slabs', kind: 'box', x: seat.cx - POST.side / 2, y: seat.cy - POST.side / 2, w: POST.side, h: POST.side, z0: bed + 0.8, z1: bed + 5.8, tone: 'dark', v: [0, 0, POST.bit, 0] })
+          const W = SOLO.wells
+          const inset = k.well === 'torn' ? W.torn.inset : k.well === 'bare' ? W.bare.inset : 7
+          const wx = seat.x + inset
+          const wy = seat.y + inset
+          const ww = seat.w - 2 * inset
+          const wh = seat.h - 2 * inset
+          out.push({ id: `slab-crack-pop${k.key}-well`, part: 'slabs', kind: 'box', x: wx, y: wy, w: ww, h: wh, z0: bed + 0.5, z1: bed + 0.5, tone: 'dark', v: k.well === 'bare' ? [1, W.bare.dark] : [1] })
+          if (k.well === 'bare') {
+            // A shallow well is a recess, not a grey box: its upper and left walls stand in their own shade, its lower and right walls are lit, its upper edge is a thin pale rim, and the stem throws its shade down and to the right
+            const [wall, dark, cast] = W.bare.shade
+            const rim = W.bare.rim
+            out.push({ id: `slab-crack-pop${k.key}-s0`, part: 'slabs', kind: 'box', x: wx, y: wy, w: ww, h: wall, z0: bed + 0.56, z1: bed + 0.56, tone: 'dark', v: [1, dark] })
+            out.push({ id: `slab-crack-pop${k.key}-s1`, part: 'slabs', kind: 'box', x: wx + wall / 2 - (wh - wall) / 2, y: wy + wall + (wh - wall) / 2 - wall / 2, w: wh - wall, h: wall, z0: bed + 0.56, z1: bed + 0.56, rot: Math.PI / 2, tone: 'dark', v: [1, dark] })
+            out.push({ id: `slab-crack-pop${k.key}-s2`, part: 'slabs', kind: 'box', x: seat.cx - W.bare.stem / 2 + cast, y: seat.cy + W.bare.stem / 2, w: W.bare.stem, h: cast, z0: bed + 0.56, z1: bed + 0.56, tone: 'dark', v: [1, dark] })
+            out.push({ id: `slab-crack-pop${k.key}-s3`, part: 'slabs', kind: 'box', x: seat.cx + W.bare.stem / 2 + cast / 2 - (W.bare.stem - cast) / 2, y: seat.cy - W.bare.stem / 2 + cast + (W.bare.stem - cast) / 2 - cast / 2, w: W.bare.stem - cast, h: cast, z0: bed + 0.56, z1: bed + 0.56, rot: Math.PI / 2, tone: 'dark', v: [1, dark] })
+            out.push({ id: `slab-bit-pop${k.key}-rim0`, part: 'slabs', kind: 'box', x: wx - rim, y: wy - rim, w: ww + 2 * rim, h: rim, z0: bed - 1.6, z1: bed + 0.4, tone: 'raised', v: [0, 0, WELL_BITS.rim, 0] })
+            out.push({ id: `slab-bit-pop${k.key}-rim1`, part: 'slabs', kind: 'box', x: wx, y: wy + wh - rim, w: ww, h: rim, z0: bed - 1.6, z1: bed + 0.4, tone: 'raised', v: [0, 0, WELL_BITS.rim, 0] })
+            out.push({ id: `slab-bit-pop${k.key}-rim2`, part: 'slabs', kind: 'box', x: wx + ww - rim, y: wy + wall, w: rim, h: wh - wall - rim, z0: bed - 1.6, z1: bed + 0.4, tone: 'raised', v: [0, 0, WELL_BITS.rim, 0] })
+          }
+          if (k.well === 'torn') {
+            const T = W.torn
+            const torn = (id: string, sx: number, sy: number, a: number, long: number, from: number, to: number): void => {
+              out.push({ id, part: 'slabs', kind: 'box', x: sx + (Math.cos(a) * long) / 2 - long / 2, y: sy + (Math.sin(a) * long) / 2 - from / 2, w: long, h: from, z0: bed + 0.55, z1: bed + 0.55, rot: a, tone: 'dark', v: [1, from, to] })
+            }
+            // The well's edge is torn, not cut: a few bites out of the deck's metal, unlike in size, each ragged with two or three points
+            T.bites.forEach(([side, at, long, root, lean, points], j) => {
+              const out0 = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][side]!
+              const along = side === 0 || side === 2 ? [1, 0] : [0, 1]
+              const bx = side === 0 || side === 2 ? wx + at * ww : side === 1 ? wx + ww : wx
+              const by = side === 1 || side === 3 ? wy + at * wh : side === 2 ? wy + wh : wy
+              for (let p = 0; p < points; p++) {
+                const part = root / points
+                const off = (p + 0.5 - points / 2) * part
+                const a = out0 + lean + (hash01(k.key * 8 + j, p, 152) - 0.5) * 0.9
+                const far = long * (0.5 + 0.5 * hash01(k.key * 8 + j, p, 151))
+                torn(`slab-crack-pop${k.key}-b${j}-${p}`, bx + along[0]! * off - Math.cos(out0) * 2, by + along[1]! * off - Math.sin(out0) * 2, a, far + 2, part * 1.25, 1.2)
+              }
+            })
+            // One long tear from the well to the deck's upper edge; its lower side stands raised and pale
+            let tx = wx + T.tear.at * ww
+            let ty = wy + 1
+            T.tear.parts.forEach(([a, long, from, to], j) => {
+              torn(`slab-crack-pop${k.key}-t${j}`, tx, ty, a, long, from, to)
+              if (j > 0) {
+                const mx = tx + (Math.cos(a) * long) / 2 - Math.sin(a) * (from / 2 + T.tear.rim / 2)
+                const my = ty + (Math.sin(a) * long) / 2 + Math.cos(a) * (from / 2 + T.tear.rim / 2)
+                out.push({ id: `slab-bit-pop${k.key}-rim${j}`, part: 'slabs', kind: 'box', x: mx - (long * 0.8) / 2, y: my - T.tear.rim / 2, w: long * 0.8, h: T.tear.rim, z0: bed - 0.8, z1: bed + 1.2, tone: 'raised', v: [0, 0, WELL_BITS.rim, -a] })
+              }
+              tx += Math.cos(a) * long
+              ty += Math.sin(a) * long
+            })
+            // A flap of the deck's own metal, curled up at the well's east end; its shadow falls on the cap beside it
+            const [wide, tall, , turned] = T.flap
+            out.push({ id: `slab-bit-pop${k.key}-lip`, part: 'slabs', kind: 'box', x: wx + ww - wide + T.foot, y: seat.cy - tall / 2, w: wide, h: tall, z0: bed + 0.6, z1: bed + 2.6, tone: 'raised', v: [0, 0, WELL_BITS.lip, turned] })
+            // (the light comes from the upper left: the flap's shadow lies east of it, on the gutter and on the near edge of the cap beside it)
+            const [castX, castY, castW, castH, castDark] = T.cast
+            out.push({ id: `slab-shadow-pop${k.key}-lip`, part: 'slabs', kind: 'box', x: seat.x + seat.w + castX - castW / 2, y: seat.cy + castY - castH / 2, w: castW, h: castH, z0: CAP_TOP + off + 3, z1: CAP_TOP + off + 3, tone: 'dark', v: [castDark] })
+            // (the deck is dented round the hole: a soft shade on the side of it that faces the light)
+            const [dipX, dipY, dipW, dipH, dipDark] = T.dip
+            out.push({ id: `slab-shadow-pop${k.key}`, part: 'slabs', kind: 'box', x: seat.x + dipX - dipW / 2, y: seat.y + dipY - dipH / 2, w: dipW, h: dipH, z0: bed + 0.45, z1: bed + 0.45, tone: 'dark', v: [dipDark] })
+            const glow = T.glow[0] * clamp(1 - k.t / T.glow[1], 0, 1) ** 2
+            if (glow > 0.01) out.push({ id: `slab-crack-pop${k.key}-glow`, part: 'slabs', kind: 'box', x: wx - 8, y: wy - 8, w: ww + 16, h: wh + 16, z0: bed + 0.7, z1: bed + 0.7, tone: 'dark', v: [glow] })
+          }
+          // (the stem is one square charred post, nearly of the well's own dark: two crossed pale bars read as a first-aid cross or a game mark; Builder and critic, December 2, 8:47 and 8:53 AM MT. In the shallow well it stands bare, one square peg still)
+          const post = k.well === 'bare' ? W.bare.stem : POST.side
+          out.push({ id: `slab-bit-pop${k.key}-stem`, part: 'slabs', kind: 'box', x: seat.cx - post / 2, y: seat.cy - post / 2, w: post, h: post, z0: bed + 0.8, z1: bed + 5.8, tone: 'dark', v: [0, 0, k.well === 'bare' ? WELL_BITS.bare : POST.bit, 0] })
           out.push({ id: `slab-bit-pop${k.key}-0`, part: 'slabs', kind: 'box', x: q.x - seat.w / 2, y: q.y - seat.h / 2, w: seat.w, h: seat.h, z0: q.z, z1: q.z + CAP_TOP - DECK_TOP, r: 6, tone: 'raised', v: [q.a, q.b, -1, q.c] })
           const name = `key-${seat.name}-legend`
           const legend = legendShapes.get(name)

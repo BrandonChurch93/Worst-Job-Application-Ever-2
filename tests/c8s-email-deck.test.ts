@@ -45,10 +45,11 @@ const firstBlastOn = (key: string): number => {
 const pressesOf = (key: string): number[] => one.filter((e) => e.name === 'key-press' && keyOf(e.x, e.y) === key).map((e) => e.frame)
 
 describe('the caps the fire leaves askew or throws off', () => {
-  it('are six askew and two thrown out, each a key of its own', () => {
+  // (five askew since the critic's word of December 2, 5:46 PM MT: W, which hardly read as askew, is left out)
+  it('are five askew and two thrown out, each a key of its own', () => {
     const inSeat = SOLO.pops.filter((p) => keyOf(p.to[0], p.to[1]) === keyOf(p.on[0], p.on[1]))
     const out = SOLO.pops.filter((p) => keyOf(p.to[0], p.to[1]) !== keyOf(p.on[0], p.on[1]))
-    expect(SOLO.dents.length + inSeat.length).toBe(6)
+    expect(SOLO.dents.length + inSeat.length).toBe(5)
     expect(out.length).toBe(2)
     const all = [...SOLO.dents.map((d) => d.key), ...popKeys()]
     expect(new Set(all).size).toBe(all.length)
@@ -77,12 +78,14 @@ describe('the caps the fire leaves askew or throws off', () => {
 })
 
 describe('a cap knocked askew in its seat', () => {
-  it('is tipped by 6 to 10 degrees, no two alike, and pushed a few px aside', () => {
+  // (the 5 and the dot by 12 degrees or more, so that a corner stands plainly raised: the critic, December 2, 5:46 PM MT)
+  it('is tipped by 6 to 14 degrees, the 5 and the dot by 12 or more, no two alike, and pushed a few px aside', () => {
     const seen = new Set<string>()
     for (const d of SOLO.dents) {
       const degrees = (Math.hypot(d.lean[0], d.lean[1]) * 180) / Math.PI
       expect(degrees, d.key).toBeGreaterThanOrEqual(6)
-      expect(degrees, d.key).toBeLessThanOrEqual(10)
+      expect(degrees, d.key).toBeLessThanOrEqual(14)
+      if (d.key === '5' || d.key === 'dot') expect(degrees, d.key).toBeGreaterThanOrEqual(12)
       expect(Math.hypot(d.push[0], d.push[1]), d.key).toBeLessThanOrEqual(7.5)
       expect(d.sunk).toBeGreaterThan(0)
       expect(d.sunk).toBeLessThanOrEqual(1)
