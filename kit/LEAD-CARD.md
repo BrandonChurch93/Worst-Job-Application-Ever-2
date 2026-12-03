@@ -14,7 +14,7 @@ Last change: 11:04 PM MT Dec 2.
 Also: silence is not a yes; nothing is published, merged, frozen or rendered final without his word; hours as a figure only; length has no ceiling and his config stays; the page is not dimmed without his word; M, Enter and Backspace survive; the fight is not thinned to make the hour.
 
 ## 2. In work now (ids, md5s, rulings: notes)
-- Wiring: tip a4eee659; B 32 (cfc6de33), A 26 (14ce7b79), held form in both. PRESS 0 px; fist c1497bb9, twin a5177f38, pose df334e25 IN. FIST POPS mid-shot, played 11725/26: cure (off on a cut of Thursday's table) a HELD rider by 11:30 PM, else named; tip's black fingertip on his face from 11726: named. Suites A, B run. 12:30 AM I decide; 1:15 AM draw.
+- Wiring: tip a4eee659; B 32 (cfc6de33), A 26 (14ce7b79), held form in both. SUITE A of 25: 64 red, 11 beyond the tip (10 caption: sky's two kept lists not remade + wiring's job left pipeline/ out; 1 tug-strips TIMEOUT, reruns alone); suite B of 32 runs. PRESS 0 px; fist c1497bb9, twin a5177f38, pose df334e25 IN. FIST POPS, played 11725/26: cure on a cut a HELD rider by 11:30 PM, else named; tip's fingertip on his face: named. 12:30 AM I decide; 1:15 AM draw.
 - STEP 1: film draws the OLD (three slabs). Key a1e9555f + hand-in a840b8cd fit; S91 fit. N3: he lies INSIDE its panel on 1837 (critic, both trees); email 11:40 PM; sky's upper band HELD 12:00 AM; default: band if hidden. Sound: 3 STAND-INS, 16 cannon takes: his pick. Not whole 12:30 AM: old stays, new a clip, named.
 - 12:30 AM set: boss's three, flash mend, red ball (in A too); camera's FINAL dc3b0575 with F1, D1 as 77c30c65 (F8 -66: named); riders (a) only without the boss's three, (b) 3a3423ba only with the stamps, (c) see DEATH; wreck patch 1; email; flinch, item 7, toe; pose df334e25.
 - Order B = stack + twin a5177f38 + way (c) + rise + STAMPS + foot line + rider (b): at wiring, (cut 9433, leg on 9420 to 9422: named); A = twin 2767b1d4, none of these.
@@ -38,4 +38,4 @@ Mail notes: wja-scratch/s418/mail-notes.md (tail only). Rules: wja-scratch/s418/
 
 STATE: 461 out about 11:10 PM MT Dec 2; 462 due by 11:40 PM. Card read LATE 23 times. DISK mine 2085 MB 11:04 PM; draw line 850, stop 800; never check a tree out or copy large. OWED to him: rim's 7 px; heat U; teal bars (wreck, 12:15 AM); N3; captions over him; cap word count; fist's end.
 
-CARD END: 5661 bytes (keep under about 5,200)
+CARD END: 5793 bytes (keep under about 5,200; TRIM at the next edit)
