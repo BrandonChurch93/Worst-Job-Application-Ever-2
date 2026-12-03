@@ -48,7 +48,7 @@ const STAMP = { take: 'strike', on: -1, still: true, lengths: [3, 2, 1, 1] } as 
 const WIDE: readonly Settled[] = [
   { bar: '44.4', take: 'strike', lengths: [5, 3, 3, 12] }, { bar: '45.2', take: 'walk', toBar: '46.1' },
   { bar: '46.1', take: 'strike' }, { bar: '46.2', with: 'one', lengths: [3, 3, 6] }, { bar: '46.2+', take: 'strike', lengths: [8, 3, 2, 8] }, { bar: '46.3', with: 'brow' },
-  { bar: '46.4', ...STAMP, lengths: [4, 2, 1, 1], leg: 0 }, { bar: '46.4e', ...STAMP, leg: 1, way: 'hook' }, { bar: '46.4+', ...STAMP, leg: 0, way: 'both' }, { bar: '46.4a', ...STAMP, leg: 1, way: 'drop', lengths: [3, 2, 3, 1], caught: [6, 9] },
+  { bar: '46.4', ...STAMP, lengths: [4, 2, 1, 1], leg: 0 }, { bar: '46.4e', ...STAMP, leg: 1, way: 'hook' }, { bar: '46.4+', ...STAMP, leg: 0, way: 'both' }, { bar: '46.4a', ...STAMP, leg: 1, way: 'drop', lengths: [3, 2, 4, 1], caught: [-9, 67, 3, 81] },
   { bar: '47.1', with: 'cross', off: '46.4a' }, { bar: '47.1a', take: 'strike', low: true, lengths: [7, 3, 2, 6] }, { bar: '47.2+' }, { bar: '47.3', take: 'strike', lengths: [6, 3, 2, 8] }, { bar: '47.4', with: 'one' },
   { bar: '48.1' }, { bar: '48.3', lands: 'back', toBar: '49.3' },
   { bar: '51.3', take: 'back', lengths: [10, 10] }, { bar: '52.3' }, { bar: '55.3', take: 'strike' },
