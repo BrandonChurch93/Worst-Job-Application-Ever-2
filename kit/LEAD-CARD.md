@@ -1,7 +1,7 @@
 # LEAD CARD: Worst Job Application Ever
 
 After a shortening the lead reads this card and nothing else, then works on (Partner, 4:25 PM MT Dec 2), until Thu Dec 3, 10:00 AM MT; then the three-part reading returns (bash wja-scratch/rd-short2.sh, next part 3). Helpers read the IN FORCE list and the notes whole before they build; briefs name the note and rows; reports say they read them. The lead reads a note in full only to rule on its item or to write to him about it. Long reads, diffs, logs and pictures go to helpers. A status says in one line that the reading is on the card.
-Last change: 10:51 PM MT Dec 2.
+Last change: 10:55 PM MT Dec 2.
 
 ## 1. His standing rules for this film
 1. No pause marks: "the slashes I'm assuming that means like a pause it makes the voice sound weird and that was a stupid idea. On my part. We should scrap that"
@@ -14,15 +14,15 @@ Last change: 10:51 PM MT Dec 2.
 Also: silence is not a yes; nothing is published, merged, frozen or rendered final without his word; hours as a figure only; length has no ceiling and his config stays; the page is not dimmed without his word; M, Enter and Backspace survive; the fight is not thinned to make the hour.
 
 ## 2. In work now (ids, md5s, rulings: notes)
-- Wiring: tip a4eee659; B 31 pieces (c78a3a14), A 25 (cdfca442). PRESS: mend c1497bb9 in test, line by 11:15 PM, else the fist OUT, named. POSE df334e25 IN. Queue: gates, suite A, suite B. 11:30 PM last pieces; 12:30 AM I decide; 1:15 AM real draw.
+- Wiring: tip a4eee659; B 31 (c78a3a14), A 25 (cdfca442). PRESS PASSES (ten frames, 0 px); fist c1497bb9 + twin a5177f38 and POSE df334e25 IN; rim 7 px on played 12608 is the tip's own (boss traces by 11:45 PM). Queue: suite A, then suite B WITH 6681f696. 11:30 PM last pieces; 12:30 AM I decide; 1:15 AM real draw.
 - STEP 1: the film draws the OLD one (three slabs). Key a1e9555f + hand-in a840b8cd fit both orders; live row S91 fit (critic). N3 does NOT move (named). Sound: 3 STAND-INS, 16 equal cannon takes: his pick. Not whole by 12:30 AM: old stays, the new a clip beside, named.
 - 12:30 AM set: boss's three, flash mend, red ball (in A too); camera's FINAL dc3b0575 with F1, D1 as 77c30c65 (F8 -66: named); riders (a) only without the boss's three, (b) 3a3423ba only with the stamps, (c) see DEATH; wreck patch 1; email; flinch, item 7, toe; pose df334e25.
 - Order B = stack + twin a5177f38 + way (c) + rise + STAMPS + foot line + rider (b): at wiring, (cut 9433, leg on 9420 to 9422: named); A = twin 2767b1d4, none of these.
-- DEATH: RULED 10:46 PM: held form 6681f696 (G8 to own 12096, H1 from 12097) to wiring in place of 0f5732cb; critic 560: a STEP at draft, below the bar as a death, say so. Last word 12:30 AM. One move after Thursday. CAP WORD mend HELD (his button); the held lens shows no upside-down word. Kicks, throw NOT Thursday.
+- DEATH: RULED 10:46 PM: held form 6681f696 (G8 to own 12096, H1 from 12097) AT WIRING in place of 0f5732cb; critic: BETTER than tonight's cut, a STEP, below the bar as a death, say so. Last word 12:30 AM. One move after Thursday. CAP WORD mend HELD (his button). Kicks, throw NOT Thursday.
 - Shredder: four switches OFF Thursday; +72 after Thursday; no sweat; clip 2400 to 3040 = Preview 50 (sent with 460).
 - Sky: ONE piece ac97ece6 AT WIRING; N1, N3, N4, B1 on screen, no voice (Partner 8:11 PM; take-back 'Worst Job lines on screen: take it back'; top line Thursday). Holes rule OUT of Thursday; counts 11:30 PM. Table of the 13 texts: notes 10:02 PM, whole into Thursday's status.
 - Pinball slow run 2ffca0da: CLEARED; ON my plan, last word 12:30 AM; NO re-pin (his word first). +42 from 6639. Full-rate file = Preview 51 (with 461); critic: frames only, motion UNKNOWN. Clip A HELD.
-- Arena: G7 (4 bounds met, 2 missed) at the critic, ruling by 12:15 AM, else G6; heat OUT; smoke try 54 rides. Sound: music cut 12106, back 12362.
+- Arena: G7 a STEP on fall and press (critic 561; sheet 125 for 462); onset + fork under the button owed; to wiring on the critic's word by 12:15 AM, else G6; heat OUT till then; smoke try 54 rides. Sound: music cut 12106, back 12362.
 - Preview: BOSS TABLE of 7 sessions YES (walk and press ONE session 12226 to 12960, arena's machine, by 1:55 AM). 4620 to 4778 DONE; 4760 to 5040 OFF on the ONE machine the assembler picks. Short join 11:15 PM.
 
 ## 3. Promised to him, and by what hour
@@ -36,6 +36,6 @@ ElevenLabs: 4,214 of 10,000 used in 255 calls (STATED); 0 today. HOLD on every p
 ## 5. Where
 Mail notes: wja-scratch/s418/mail-notes.md (tail only). Rules: wja-scratch/s418/IN-FORCE.md. Push this card: bash wja-scratch/card-push.sh.
 
-STATE: 461 out about 10:55 PM MT Dec 2; 462 due by about 11:25 PM. Card read LATE 21 times. DISK mine 2111 MB 10:46 PM; draw line 850, stop 800; never check a tree out or copy large. OWED by me to him: the press line; teal bars own 9064 (wreck).
+STATE: 461 out about 10:58 PM MT Dec 2; 462 due by about 11:28 PM. Card read LATE 21 times. DISK mine 2108 MB 10:48 PM; draw line 850, stop 800; never check a tree out or copy large. OWED by me to him: the rim's 7 px; G7's onset; teal bars own 9064 (wreck).
 
-CARD END: 5276 bytes (keep under about 5,200)
+CARD END: 5416 bytes (keep under about 5,200)
