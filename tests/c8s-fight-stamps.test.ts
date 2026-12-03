@@ -11,7 +11,10 @@ describe('round two: the four stamps (46.4 to 46.4a) answered four unlike ways',
   it('the four land on own 9411, 9418, 9425 and 9432, and the backfist of 47.1 on 9439 where it did', () => {
     expect(S).toEqual([9411, 9418, 9425, 9432])
     expect(frameAt('47.1')).toBe(9439)
-    expect(at(9439).map((v) => Math.round(v))).toEqual([627, 430, 38])
+    // His height above the ground under him, not above the page's flat floor: the slabs lie at other heights on other trees (wiring MEASURED 42 for 38 on
+    // a4eee659, 9:34 PM MT; his height less the ground is 57 on both).
+    expect(at(9439).slice(0, 2).map((v) => Math.round(v))).toEqual([627, 430])
+    expect(at(9439)[2] - fightPoseIn(9439)!.ground).toBeCloseTo(57, 1)
     expect(fightContacts().length).toBe(37)
   })
   it('he stands still on the fourth frame before each (where the machine reads his place) and is 80 units of the page or more away as each of the first three lands', () => {
