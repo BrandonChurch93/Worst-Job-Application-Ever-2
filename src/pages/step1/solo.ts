@@ -73,7 +73,17 @@ export const SOLO = {
     // The struck key stays `sunk` of its travel down in its bed, tipped by `lean` radians
     sunk: 0.7, lean: [0.07, -0.05] as [number, number] },
   // The caps a blast knocks off their keys: the blast that bursts `on` this place (a place of `shots`) throws the cap of the key there `to` a place on the page, clear of every word, of the field and of every key that is still pressed; it is `air` seconds in the air, `high` px up at its highest, and lies turned by `turn` radians. The key it left shows its dark well and its stem.
-  pops: [{ on: [1189, 764], to: [1470, 600], air: 0.2, high: 34, turn: 0.5 }] as { on: [number, number]; to: [number, number]; air: number; high: number; turn: number }[],
+  pops: [
+    { on: [1189, 764], to: [1470, 600], air: 0.2, high: 34, turn: 0.5 }, { on: [985, 764], to: [684, 560], air: 0.26, high: 42, turn: -0.8 },
+    // (the film's deck takes the fire, Builder, December 2, 4:08 PM MT: two caps only hop and come down twisted in their own seats, so that the dark well shows at their corners)
+    { on: [629, 956], to: [626, 958], air: 0.13, high: 12, turn: -0.13 }, { on: [578, 764], to: [581, 762], air: 0.15, high: 16, turn: 0.15 }
+  ] as { on: [number, number]; to: [number, number]; air: number; high: number; turn: number }[],
+  // The deck takes the fire (Builder, December 2, 4:08 PM MT; film only). The caps a blast leaves knocked askew in their seats, from the frame it bursts on them: each stays `sunk` of its travel down in its bed, tipped by `lean` radians (6 to 10 degrees, each its own way) and pushed `push` px aside, so that its dark well shows beside it. Each is a key of `shots`, never M, Enter or Backspace, and none is pressed after its blast. None is pushed toward the seat of a cap of `pops`.
+  // No cap of `pops` has its seat under the slab: the slab throws the caps under it one after the other, and a seat it finds empty would give every later cap another place to fall.
+  dents: [
+    { key: 'w', sunk: 0.8, lean: [0.06, 0.15], push: [-5, 3] }, { key: 'y', sunk: 0.6, lean: [-0.1, -0.08], push: [3, 4] },
+    { key: '5', sunk: 0.9, lean: [0.13, 0.06], push: [4, -4] }, { key: 'dot', sunk: 0.6, lean: [0.11, -0.07], push: [-5, -3] }
+  ] as { key: string; sunk: number; lean: [number, number]; push: [number, number] }[],
   // One slab: where its corner lands on the deck, how long after Enter its shadow starts, how long it hangs, the seconds after it lands that each turret blows up, how far from its edge a cap is knocked loose, and the seconds it lies before the keys may be used again.
   slab: { x: 580, y: 806, first: 0.08, hang: 0.42, blow: [0.034, 0.1] as [number, number], loose: 64, lie: 0.5, high: 900, power: 2.2, askew: -0.035, gap: 11, crush: 0.008, dip: { deep: 38, rest: 5, tau: 0.07, hz: 6 },
     // What its landing throws out from under its four edges: bits of cap and deck and a ring of dust

@@ -93,7 +93,7 @@ const BREAKS: [number, number, number, number][] = [
   ...PLATES.plates.flatMap((q) => q.points.map((a, k) => [a[0]!, a[1]!, q.points[(k + 1) % q.points.length]![0]!, q.points[(k + 1) % q.points.length]![1]!] as [number, number, number, number])),
   ...PLATES.runs.flatMap((r) => r.slice(1).map((b, k) => [r[k]![0]!, r[k]![1]!, b[0]!, b[1]!] as [number, number, number, number]))
 ]
-const offBreak = (x: number, y: number): number => Math.min(...BREAKS.map(([ax, ay, bx, by]) => {
+export const offBreak = (x: number, y: number): number => Math.min(...BREAKS.map(([ax, ay, bx, by]) => {
   const t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1), 0, 1)
   return Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t)
 }))
@@ -123,6 +123,8 @@ interface State {
   broken: { key: number; t: number; ux: number; uy: number; x: number; y: number }[]
   // One field: the caps a blast knocked off their keys (SOLO.pops): `t` the seconds since
   popped: { key: number; t: number; to: [number, number]; air: number; high: number; turn: number }[]
+  // One field: the caps a blast left knocked askew in their seats (SOLO.dents)
+  dented: { key: number; sunk: number; lean: [number, number]; push: [number, number] }[]
   craters: { x: number; y: number; t: number }[]
   accepted: boolean
   slow: number
@@ -320,7 +322,7 @@ export function makePage(): PageLogic {
 
   const fresh = (mode: Mode, seed: number): State => ({
     mode, seed, time: 0, phase: 'rest', phaseTime: 0, stage: 0, stageTime: SWAP.in, fields: { done: 0, total: STAGES.length }, board: 0, boardUp: false, values: { name: '', email: '' },
-    queue: [], held: '', click: 0, keyDown: {}, drum: 0, shock: 0, slabs: [], slabDue: [], slabClear: -1, broken: [], popped: [], craters: [], accepted: false, slow: 0, slowFired: false, realFired: false,
+    queue: [], held: '', click: 0, keyDown: {}, drum: 0, shock: 0, slabs: [], slabDue: [], slabClear: -1, broken: [], popped: [], dented: [], craters: [], accepted: false, slow: 0, slowFired: false, realFired: false,
     singe: 0, armed: false, seat: 9, shake: 9, shakeAt: { x: 0, y: 0 }, struckAt: { x: 0, y: 0 }, shakeAmp: 1, thud: 9, thudKey: -1, thudLean: { x: 0, y: 1 }, caret: 9, glow: 9,
     pressed: -1, skipped: false, cleaned: false, done: false, solo: false, fixing: false, blown: 0, loose: [], jolts: [], cue: 0, cx: START.x, cy: START.y, acted: null
   })
@@ -455,6 +457,10 @@ export function makePage(): PageLogic {
       const pop = s.solo && name === 'bolt-hit' && !hit ? SOLO.pops.find((q) => Math.hypot(x - q.on[0], y - q.on[1]) < 3) : undefined
       const popKey = pop ? seats.findIndex((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1
       if (pop && popKey >= 0 && !s.popped.some((q) => q.key === popKey)) s.popped.push({ key: popKey, t: 0, to: pop.to, air: pop.air, high: pop.high, turn: pop.turn })
+      // One field: a blast that bursts on a cap written in SOLO.dents leaves it knocked askew in its seat, and it stays so (the deck takes the fire: Builder, December 2, 4:08 PM MT)
+      const dentKey = s.solo && name === 'bolt-hit' && !hit ? seats.findIndex((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1
+      const dent = dentKey >= 0 ? SOLO.dents.find((q) => q.key === seats[dentKey]!.name) : undefined
+      if (dent && !s.dented.some((q) => q.key === dentKey)) s.dented.push({ key: dentKey, sunk: dent.sunk, lean: dent.lean, push: dent.push })
       if ((name === 'bolt-hit' || (s.solo && name === 'bolt-fire')) && !hit && s.shake >= SHAKE.seconds && onDeck(x, y)) {
         s.shake = 0
         s.shakeAmp = TAP.shake
@@ -978,6 +984,13 @@ export function makePage(): PageLogic {
             at.y += knocked.push[1]
             thrown = true
           }
+          // One field: a cap a blast knocked askew lies pushed aside in its seat, so that its dark well shows beside it
+          const dent = s.solo ? s.dented.find((k) => k.key === key) : undefined
+          if (dent) {
+            at.x += dent.push[0]
+            at.y += dent.push[1]
+            thrown = true
+          }
           let pin = 0
           s.slabs.forEach((b, n) => {
             if (!b.landed || !(at.x < b.x + SLAB.w && at.x + seat.w > b.x && at.y < b.y + SLAB.h && at.y + seat.h > b.y)) return
@@ -1010,7 +1023,8 @@ export function makePage(): PageLogic {
           const held = pinned ? pin : struck !== 0 ? struck : tap
           const sunk = clamp(held, -0.25, 1)
           // One field: the key the hit fell on stays down in its bed, tipped, from the frame after the hit
-          const bent = s.solo && charred && !down && tick !== 0 ? SOLO.hit : null
+          // (and a cap a blast knocked askew stays down in its bed, tipped its own way)
+          const bent: { sunk: number; lean: number[] } | null = s.solo && charred && !down && tick !== 0 ? SOLO.hit : dent && !down ? dent : null
           const press = sunk * TRAVEL + wave + (askew && !down ? askew.sunk * TRAVEL : 0) + (bent ? bent.sunk * TRAVEL : 0)
           const top = CAP_TOP + off + hop - press
           if (key === s.thudKey) strikeTop = Math.max(strikeTop, top)
@@ -1025,7 +1039,7 @@ export function makePage(): PageLogic {
           const sink = sinks && down && !pinned ? clamp(struck, -1, 1) : driven
           const tipX = lean * (down ? 0 : s.thudLean.x) * Math.min(1, SLAB_HOP.wide / seat.w) + (askew && !down ? askew.lean[1] * Math.min(1, SLAB_HOP.wide / seat.w) : bent ? bent.lean[1] : 0)
           const tipY = lean * (down ? 1 : s.thudLean.y) + (askew && !down ? askew.lean[0] : bent ? bent.lean[0] : 0)
-          over[`key-${seat.name}`] = { x: at.x, y: at.y, z0: DECK_TOP + off + hop, z1: top, mechanism: top >= heights.machineMinTop, moved: away, ...(down ? { tone: 'pocket' as const } : {}), v: [depth, hop, 0, heat, tipY, tipX, ...(sinks ? [sink] : [])] }
+          over[`key-${seat.name}`] = { x: at.x, y: at.y, z0: DECK_TOP + off + hop, z1: top, mechanism: top >= heights.machineMinTop, moved: away, ...(down ? { tone: 'pocket' as const } : {}), v: [depth, hop, 0, heat, tipY, tipX, ...(sinks ? [sink] : []), ...(dent && sinks ? [1] : [])] }
           const legend = boxOf(layout, `key-${seat.name}`)
           const label = seat.name === 'space' ? null : boxOf(layout, `key-${seat.name}-legend`)
           if (label) over[`key-${seat.name}-legend`] = !seen ? null : { x: label.x + (at.x - legend.x) - TIP.lever * tipX + SINK.x * sink, y: label.y + (at.y - legend.y) - TIP.lever * tipY + SINK.y * sink, z0: top, z1: top, moved: away }
@@ -1515,6 +1529,7 @@ export function makePage(): PageLogic {
       s.slabClear = -1
       s.broken = []
       s.popped = []
+      s.dented = []
       s.craters = []
       s.accepted = false
       s.values = { name: '', email: '' }

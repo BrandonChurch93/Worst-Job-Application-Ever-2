@@ -9,7 +9,7 @@ import { BRUSH, kit, lit, turn } from './keyboard-kit'
 import { EMIT, fx, GLOW, overlay } from './turret-fx'
 import { addBurstWarm, addHeavyBolt, BODY, BURST, burstStep, capHeat, firePicture, type FireKind, addSolo, dropSolo, FIREBALL, poseBurstWarm, poseHeavyBolt, poseSolo, SHOT, shortOfNote, wordAway, type BurstWarm, type HeavyBolt, type SoloData } from './turret-solo'
 import { SOLO } from '../solo'
-import { legendKey, seats } from '../keyboard'
+import { legendKey, seats, SINK, TIP } from '../keyboard'
 import { materials } from '../../../shell/materials'
 import { BLAST, LETTERS, letterHalf } from '../turrets'
 
@@ -30,6 +30,8 @@ const m4 = new THREE.Matrix4()
 const q4 = new THREE.Quaternion()
 const e3 = new THREE.Euler()
 const v3 = new THREE.Vector3()
+const tipQ = new THREE.Quaternion()
+const tipE = new THREE.Euler()
 const w3 = new THREE.Vector3()
 const mix = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
@@ -634,13 +636,20 @@ function layScorch(d: ScorchData, s: Shape, ctx: RealContext, top: number): void
   let near = SCORCH.snap
   // (a written blast's burn, the film's one-field step 1: the cap it lies on is found with the deck's shake taken out, so a burn in the well of a blown cap does not leap to the cap below on the frames the deck is thrown a px toward it, and come back; the critic, December 2, 11:54 AM MT)
   const shake = (s.v?.[4] ?? 0) > 0 ? (ctx.list.find((c) => c.id === 'keyboard-deck')?.v?.[2] ?? 0) : 0
+  // (and a written blast's burn that lies in a key's seat lies on that key's own cap or, when the cap is off its key, in its well: never on a neighbour's cap. The next row's cap is 36 px from a seat's middle, the very reach of the snap, and a cap that hops off its key would hand its burn to the key below)
+  const own = (s.v?.[4] ?? 0) > 0 ? seats.find((k) => cx >= k.x && cx <= k.x + k.w && cy >= k.y && cy <= k.y + k.h) : undefined
   for (const c of ctx.list) {
     if (c.role !== 'keycap' || c.kind === 'text' || Math.abs(c.z1 - top) > SCORCH.ride) continue
+    if (own && c.id !== `key-${own.name}`) continue
     const far = Math.hypot(Math.max(c.x - cx, 0, cx - c.x - c.w), Math.max(c.y - shake - cy, 0, cy - c.y + shake - c.h))
     if (far >= near) continue
     near = far
     cap = c
   }
+  // (and a cap that hopped on its blast and came down twisted in its own seat carries its burn: it is the same cap, face up again, turned on its stem. Not while it is in the air, and not a cap thrown out onto the page: a burn does not fly)
+  const hopped = own && !cap ? ctx.list.find((c) => c.id === `slab-bit-pop${seats.indexOf(own)}-0`) : undefined
+  const twisted = own && hopped && hopped.v && hopped.v[0]! >= 2 * Math.PI - 1e-6 && Math.hypot(hopped.x + hopped.w / 2 - own.cx, hopped.y + hopped.h / 2 - own.cy) < 8 ? hopped : null
+  if (twisted) cap = twisted
   if (cap) {
     const e = SCORCH.shoulder
     const left = cap.x + e - cx
@@ -662,8 +671,28 @@ function layScorch(d: ScorchData, s: Shape, ctx: RealContext, top: number): void
   d.at = [ox, oy]
   d.cap = cap ? [cap.x + cap.w / 2 - cx, -(cap.y + cap.h / 2 - cy), cap.w, cap.h] : null
   // (the 7 has the thinnest bar of them: its burn is lighter still; the critic, December 2, 9:45 AM MT)
-  d.digit = cap === null || !/^key-\d$/.test(cap.id) ? 0 : cap.id === 'key-7' ? SCORCH.sevenDark : SCORCH.digitDark
-  d.mark.position.z = 1.25 + (cap ? cap.z1 : top) - s.z0
+  const capId = twisted && own ? `key-${own.name}` : cap ? cap.id : ''
+  d.digit = !/^key-\d$/.test(capId) ? 0 : capId === 'key-7' ? SCORCH.sevenDark : SCORCH.digitDark
+  // The film's one-field step 1: a cap a blast left knocked askew in its seat (it carries an eighth number) keeps its burn in its own tipped top. The burn is turned and sunk as the cap is (the cap's own pose, real/keyboard.ts: about its middle, by v[4] and v[5], sunk by 11 px a radian), or the cap's raised side would cut it off along a straight line
+  if (cap && cap.v && cap.v.length > 7) {
+    const a = cap.v[4]!, b = cap.v[5]!, held = cap.v[6]!
+    const px = cap.x + cap.w / 2 - cx + SINK.x * held - TIP.lever * b, py = -(cap.y + cap.h / 2 - cy) - SINK.y * held + TIP.lever * a
+    tipQ.setFromEuler(tipE.set(a, b, 0))
+    // (the cap's letter lies flat over its tipped top, and the burn lies over the letter as on every cap, which is what makes the letter read black on it: so the tipped burn is lifted by what its lean drops under the letter's box, 20 px to each side and 16 up and down, and is nowhere under the letter)
+    v3.set(-px, -py, 0).applyQuaternion(tipQ)
+    d.mark.quaternion.copy(tipQ)
+    d.mark.position.set(px + v3.x, py + v3.y, 1.25 + cap.z1 - s.z0 + Math.abs(b) * 20 + Math.abs(a) * 16)
+  } else if (cap && twisted) {
+    // (the twisted cap's burn is turned with it about the cap's middle, as its letter is)
+    const px = cap.x + cap.w / 2 - cx, py = -(cap.y + cap.h / 2 - cy)
+    tipQ.setFromEuler(tipE.set(0, 0, -cap.v![3]!))
+    v3.set(-px, -py, 0).applyQuaternion(tipQ)
+    d.mark.quaternion.copy(tipQ)
+    d.mark.position.set(px + v3.x, py + v3.y, 1.25 + cap.z1 - s.z0)
+  } else {
+    d.mark.quaternion.identity()
+    d.mark.position.set(0, 0, 1.25 + (cap ? cap.z1 : top) - s.z0)
+  }
   d.mark.visible = x1 > x0 && y1 > y0
   if (!d.mark.visible) return
   const p = d.geometry.getAttribute('position') as THREE.BufferAttribute
