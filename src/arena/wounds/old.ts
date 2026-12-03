@@ -10,6 +10,12 @@
 // count a place stood dim on 10310 and bright on 10370, first by the veins, then, MEASURED 1:51 PM MT with the veins stilled, by the joints alone: 175 then 212 px) and
 // the light cools on the one curve of the heat (0.469 on 10250, 0.25 at the press), eased in over 21 arena px from HEAT.light.veinRing[0] off the button's box. So the
 // veins and joints round the button cool with the bed, and the button with its dark rim, its 10 px ring at 960 and the words' box stay the join's, px for px.
+// A THIRD LINE, AS A TRIAL (the Builder, 4:46 PM MT, December 2: "Line 538 of the kept ground may go under the one factor, outside the button's ring only, so that the
+// flecks beside the long cracks only fall"; MEASURED 4:44 PM MT on draws g8, g10, o1 and b14: in the cell film x 700 to 760, y 255 to 285 the 17 px that turned red from
+// 10310 to 10370 were flecks of this line, equal with the heat on and off, dipping on 10310 in the join too):
+//   3. the flecks beside the long cracks, the line that begins c += vec3( 0.5, 0.15, 0.025 ) * fleck: its wave 0.55 + 0.35 * sin( .. ) stands here inside
+//      wFleckWalk( vP, uFrame, .. ), from stuff.ts (veinCoolGlsl). Inside the button's box and its ring, and before the walk, that IS the join's wave. Outside the ring,
+//      through the walk, the wave is stilled at its own top and the fleck cools with the veins.
 import * as THREE from 'three'
 import { keptGlsl, keptNow } from './kept'
 import { now, slabMapNow, veinCoolGlsl } from './stuff'
@@ -535,7 +541,7 @@ void main() {
     }
     if ( vLife.y < 0.0 && vLife.y > -1.5 ) {
       float fleck = smoothstep( 0.84, 0.92, wNoise( vP * 0.47 + 53.0 ) ) * smoothstep( 0.38, 0.66, wNoise( vP * 0.03 + 11.0 ) );
-      c += vec3( 0.5, 0.15, 0.025 ) * fleck * uDay.x * ( 0.55 + 0.35 * sin( uFrame * 0.05 + vP.x * 0.19 + vP.y * 0.11 ) ) * ( 1.0 - smoothstep( wide * 0.5, wide * 0.95, off ) );
+      c += vec3( 0.5, 0.15, 0.025 ) * fleck * uDay.x * wFleckWalk( vP, uFrame, 0.55 + 0.35 * sin( uFrame * 0.05 + vP.x * 0.19 + vP.y * 0.11 ) ) * ( 1.0 - smoothstep( wide * 0.5, wide * 0.95, off ) );
       // (The Builder, 7:38 PM MT: glowing cracks in long streaks along the line; cracks, not flecks.) The band's ground is broken in blocks longer along the beam than across; the joints glow in two long
       // streaks, one on each side of the cut, that close toward the band's two points, in stretches with dark between. Never brighter than the button.
       vec2 bn = normalize( dv );

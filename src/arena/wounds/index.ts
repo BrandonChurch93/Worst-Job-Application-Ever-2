@@ -32,7 +32,7 @@ import { SMOKE, SMOKE_DRAWN, smokeMesh, smokeNow, smokeOn } from './smoke'
 import { HEAVE, heaveEdgeGeometry, heaveGeometry, lowGeometry } from './low'
 import { keptIn, keptNow } from './kept'
 import { oldHoleStuff, oldMarkStuff } from './old'
-import { NEAR_DUST, WAVE_DUST, heatAt, BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
+import { NEAR_DUST, WAVE_DUST, heatAt, BAND, bandAt, beamLit, Corners, holeMesh, holeStuff, markStuff, needSlabMap, now, PANE, panesNow, pieceGeometry, pieceStuff, puffGeometry, puffStuff, type Puff } from './stuff'
 
 export interface FilmWounds { object: THREE.Group; pose(view: BossView, upright?: number, light?: (e: Emitter) => void, faded?: Readonly<Record<string, number>> | null): void; dispose(): void }
 
@@ -913,6 +913,9 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
     root.matrix.set(1, 0, k * ARENA.leanX, 0, 0, 1, k * ARENA.lean, 0, 0, 0, 1, 0, 0, 0, k / EYE, 1)
     root.matrixWorldNeedsUpdate = true
     stands?.pose(f, faded)
+    // (stuff.ts PANE: no light of the heat under a lying pane of glass; each drawn pane's place is written there below, where its body is posed)
+    let paneSlot = 0
+    for (const at of panesNow.at.value) at.w = 0
     rafts.forEach((raft, i) => {
       if (WOUND.ride > 0) slabMatrix(i, f, raft.group.matrix)
       else raft.group.matrix.identity()
@@ -960,6 +963,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D): 
           if (f < l.born + 6 || f >= raft.sweptG![n]!) { raft.panes!.setMatrixAt(n, none); return }
           m4.compose(v.set(l.x, l.y, 1.2), q.setFromEuler(e.set(0.05 * Math.sin(l.turn * 3), 0.05 * Math.cos(l.turn * 5), l.turn)), sc.set(l.size, l.size * l.flat, 3))
           raft.panes!.setMatrixAt(n, m4)
+          if (paneSlot < PANE.most) { panesNow.at.value[paneSlot]!.set(l.x, l.y, l.turn, now.after.value); panesNow.size.value[paneSlot]!.set(l.size, l.size * l.flat); paneSlot++ }
         })
         raft.panes.instanceMatrix.needsUpdate = true
       }

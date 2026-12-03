@@ -89,19 +89,97 @@ export const HEAT = { floor: 0.2, fall: 1438, after: 200, narrow: 1.6, fresh: [0
     // cooling is whole (21 arena px further). (It was [14, 35]: 0 px in the 10 px ring of the ORANGE CAP's box, film x 572 to 745, y 351 to 406. The arena helper, 1:51 PM MT,
     // December 2, counted the ring of the WHOLE button with its dark rim, film x 566 to 752, y 344 to 418: 291 to 349 px, up to 13 levels, in a strip under the button, film
     // y 422 to 427; MEASURED so on my draw h21 too, from y 422 down. From 26 arena px the first changed row lies under that ring as well.)
-    veinFade: { from: 0.12, half: 0.44 }, hold: 0.34, farHold: 0.05, farFrom: [110, 200], veinHold: 0.6, farVeinHold: 0.35, veinStill: 1.1, veinRing: [26, 47], foot: [0.2, 0.2, 0.22], out: [] as readonly (readonly [number, number, number, number])[], breath: 0, isles: [0.12, 0.8, 0.1], bedLeft: 0.15, tile: [0.3, 0.45, 0.62], rim: 0.3 } } as const
+    // (It was [26, 47]. MEASURED 4:17 PM MT, December 2, heat on against heat off on ONE tree, draws g8 and o1: 0 px in the ring on 10250, 10310 and 10370, but on 10106
+    // 7 px by 1 level at the ring's lower right corner, film x 671 to 683, y 407 to 412: the corner of the 10 px ring lies up to 29 arena px off the cap's box. From 30.)
+    // (The sheet critic, 3:51 PM MT, December 2, on sheets 87a to 87c: "the ember bed ends at about x 700; east of it the low strip is the join's plain veins, so the bed
+    // reads as a patch in the western two thirds"; asked: "the coal bed carried east to about x 880 in two or three unlike lengths with crust between, and one or two
+    // smaller beds in the upper trench, 30 px clear of the button's ring: the ground, not one strip, is hotter".) more: further beds of that light, [x, y, half width,
+    // half height, strength] in arena px, each with a steeper edge than the two of `places`: a length east of the low strip's bed (two tried in the upper
+    // trench as seams stood as a four-armed crossing and went out; the patches there now are `upper`, below). farY: the east's lower hold (farHold, farVeinHold) is for the ground north of arena y farY[0] only and whole south of farY[1]: the low strip keeps the
+    // west's hold as far east as it runs.
+    // (The sheet critic on sheet 89a, 7:27 PM MT, December 2: the bed reads as carried east "to about film x 745, yes; beyond it, no"; the fork at x 700 to 745 "PAINT":
+    // "one smooth stroke with a pale core and no crust across it". Asked: "the fork broken into three to five lumps by crust, as your bed is at x 560 to 640; no bright
+    // stroke over 15 film px unbroken, none over 5 wide; the brightest px in the cracks between lumps, not along one line"; "drop the third length; the second may stay as
+    // a faint tail or go"; its "to about x 880" withdrawn: "the ground east of x 790 is not yours to light and I will not have it lit by strokes".) So `more` is two
+    // lengths, the berm's and a faint tail, and inside them the light is COALS, not the plates' seams with their halo: coal: lumps of `cell` to the px (about 12 px
+    // each); the cracks between them `wide` (two numbers, by a noise) in the lumps' measure and `soft` at their edge, about 2 px; a crack burns only in stretches (`lit`:
+    // the two levels of a noise of about 10 px between which one comes) at `line` (dimmest, brightest); `lip`: the red on a lump's edge beside a burning crack, and how
+    // far it reaches in the lumps' measure; `face`: a lump in three or so glows dull red from within (the two levels of the lump's own number, how hot).
+    // (The sheet critic on sheet 89a, 7:27 PM MT, December 2: "drop the third length; the second may stay as a faint tail or go"; "the ground east of x 790 is not yours
+    // to light"; "the upper trench: yes, go on, one or two small beds, each a patch of lumps in the cracked crust, not a run along a vein (no crossing, no arms), clear of
+    // the button's ring by 30 px".) upper: the beds north of the button, in the soot of the trench's upper lip: patches, of the same coals.
+    more: [[82, -222, 44, 14, 0.95]] as readonly (readonly [number, number, number, number, number])[], moreFoot: [0.3, 0.3, 0.06], farY: [-150, -178],
+    // (The sheet critic on sheet 90a, 8:39 PM MT: the one forked crack there "is the very thing forbidden"; "two patches of the fork's own make (lumps of 8 to 15 px
+    // with lit cracks), each 60 to 90 px long, both showing on 10250 and 10370, none nearer the button's ring than 100 px; or none".) upLit: how much lower the level
+    // lies at which a crack burns inside an upper patch, so that most of its cracks are lit and it stands as a patch, not as one crack.
+    // (MEASURED on draw g16, own 10250 and 10370: at the fork's lump of about 12 px a patch 22 px deep held one joint and a half, and each stood as a star of four or
+    // five arms.) upCell: how many times smaller the lumps are inside an upper patch (about 8 px), so that a patch 22 px deep holds two rows and a half of them; their
+    // cracks keep their width in px.
+    // (The sheet critic on sheet 90b, 8:58 PM MT: "ONE. My words stand: the ground east of x 790 is not yours to light. One patch at film x 625 to 700, y 222 to 244:
+    // lumps of about 8.5 px, three rows deep, most cracks lit, no joint showing more than three arms. The east one goes out.")
+    // (The sheet critic on sheet 91a, 9:47 PM MT, on that one patch at real size: "a small bright scribble of loops about 65 px long above the button: it reads as a word
+    // written on the ground, not as heat, and it pulls the eye from the button. Either three rows of lumps of about 8.5 px with no closed loops, or out. If 22 px of depth
+    // cannot hold three rows, say so and it goes out. No scribble above the button.") It is out: lumps ringed by lit cracks are loops, and 22 px at the draft's 960 hold
+    // one row and a half that reads. (It was [[2.5, 37, 34, 10, 0.95]]; upLit and upCell stay for a patch that may come back.)
+    upper: [] as readonly (readonly [number, number, number, number, number])[], upLit: 0.22, upCell: 1.45,
+    coal: { cell: 0.085, wide: [0.07, 0.15], soft: 0.08, lit: [0.42, 0.56], line: [1.1, 2.0], lip: [0.5, 0.32], face: [0.5, 0.78, 0.34] },
+    // (The sheet critic, December 2, on own 10106's low strip: "blots torn into coals and melt with hard edges and crust", "no feathered edge wider than about 6 px",
+    // "the coals are NOT to be made duller".) torn: with no beam the fresh beds' glow is broken by the coals' own lumps. edge: the levels of the glow between which it
+    // ends (a hard, torn foot in place of its feathered one); melt: the share of the lumps that glow, at the foot and in the heart of a bed; by: the levels of the glow
+    // of foot and heart; crust: what a crusted lump keeps of the glow; seam: what the joint between two glowing lumps keeps; crack: the joint between two crusted ones.
+    torn: { edge: [0.07, 0.11], melt: [0.25, 0.85], by: [0.15, 0.7], crust: 0.08, seam: 0.5, crack: 1.25 },
+    // (MEASURED on draws g22 and g23, 10:42 and 10:54 PM MT, December 2: on own 10106 the torn beds and the vein's side light were one orange field under a net of thin dark
+    // joints, every lump lit alike to its joint; the critic on 92a: "paint under wire".) lump: a lump that glows glows from its heart. round: its heart keeps off the
+    // corners where three lumps meet (how far, against its distance to a joint); rag: its edge wanders by this much; rim: [least, most] the width of one lump's dark
+    // crust, in the lumps' own unit (about 12 px), unlike from lump to lump; soft: the crust's edge; grade: [at the crust, over how far] the glow is this share at the
+    // crust and whole from that far inside it. In its heart a lump keeps the glow whole: no coal is duller there.
+    lump: { round: 0.55, rag: 0.08, rim: [0.05, 0.2], soft: 0.08, grade: [0.45, 0.2] },
+    // (The sheet critic, 9:47 PM MT, December 2, on sheet 91a: "the soft blots on own 10106 are the vein's side light, not the wash"; the mend taken for scratch: "tear the
+    // vein's side light where it is hot by the same lumps, crust and seams; leave its low part as the walk's soft deep red".) veinTorn: the light beside a long vein is in two
+    // parts: what it is at the heat of frame `until` (the walk's soft deep red, unchanged from that frame on, to the px) and what it has over that, which lies in the beds'
+    // own lumps: a lump glows (by `lump` of that part) or is crust (keeps `crust` of it), more of them crust as that part falls (melt, by); a joint keeps `line` of it in
+    // both; the part ends at a torn foot (edge). Nothing of it rises: the part over falls to nothing by `until`, and a lump or a joint only loses as it falls.
+    // (The sheet critic, 10:18 PM and 10:29 PM MT, December 2, on sheets 91b, 91c and 92a: as heat the walk is \"a dark ditch with thin even orange lines like a net of
+    // wires\", \"the fade cannot be seen: 10230 beside 10370 look alike\", the left blot on 10106 \"still paint under wire\"; asked, ONE state on scratch: \"the side light
+    // torn through the whole walk, the veins uneven and breaking off, the fade SEEN (cores orange to dull red, crust closing over the lumps)\".) So the side light is torn
+    // whole, on every frame (no soft part is kept: `until` is gone); as it falls a lump only loses.
+    veinTorn: { edge: [0.04, 0.08], melt: [0.2, 0.9], by: [0.08, 0.45], crust: 0.08, line: 0.3, lump: 1.25 },
+    // cores: in the walk a pool of the bed is its own lumps, each glowing from its core: rim: the width of the dark crust at a lump's edge (in the lumps' own unit, about
+    // 12 px) at the press and at 10106's heat; soft: the crust's edge; lit: the share of a pool's lumps that glow at the press and at 10106's heat; level: a core's light
+    // at the press (a dull red) and at 10106's heat (orange); shape: the power on the share of the walk's heat left; fade: over how much of that share a lump dims and
+    // closes before it goes out; closes: how much wider its crust is as it goes out. A lump only loses: its crust widens, its core dims, it goes out.
+    // (MEASURED on draw g22, 10:42 PM MT, December 2: with every lump of a pool lit alike to its joint the pool was flat orange chips with straight sides, and on own 10106
+    // one orange field under a net of dark joints.) round: a core keeps off the corners where three lumps meet (how far, against its distance to a joint), so it is a
+    // rounded heart and no chip; rag: its edge wanders by this much; crust: [least, most] one lump's crust is wider than another's; grade: [at the crust, over how
+    // far] a core is deep red at its crust and reaches its full light only toward its middle; unlike: the dullest lump's share of the brightest's; group: [per px,
+    // share] neighbours go out together, so the dark crust closes in patches and the glowing lumps stay in clusters, not sown one by one.
+    // east: (the critic: "nothing east of x 790") no core is lit east of the walk's film x 790, which is 130 px east of the page's middle; they end over these px.
+    // net: the bed's lit seams and the coals' lit joints stand only in pieces ([from, to] of a noise of `fine` per px): strokes of about 10 px, no net.
+    cores: { rim: [0.34, 0.1], soft: 0.12, lit: [0.42, 0.8], level: [0.38, 0.95], shape: 0.6, fade: 0.25, closes: 0.15, round: 0.55, rag: 0.1, crust: [0.7, 1.9], grade: [0.5, 0.3], unlike: 0.5, group: [0.045, 0.55], east: [118, 130] }, net: { piece: [0.5, 0.64], fine: 0.085 },
+    // veinRag: past the button's reach a vein of the band is of uneven width (wide: [least, most] of its own, changing every `[2]` px along it) and breaks off in
+    // short gaps (gap: [from, to] of a noise changing every `[2]` px along it). At most 2.4 * most px wide.
+    veinRag: { wide: [0.55, 1.75, 21], gap: [0.26, 0.36, 12] },
+    // (The sheet critic, 3:51 PM MT, December 2: "10106: the low strip is still two or three broad blots with feathered edges, and the east a soft orange mass"; asked:
+    // "the blots torn into coals and melt with hard edges and crust; no feathered edge wider than about 6 px".) crust: how the hot ground crusts over from the blast's end
+    // (HEAT.cool[0]) to 10238's heat (by[0]), evenly with the heat lost. pool: the level of the beds' own plates' noise (with tear: [how much, how fine] a finer noise tears
+    // its edge) under which the ground is a pool of melt; early, late: [first, spread] of the share of that heat lost at which a place turns to crust, outside a pool and
+    // in one: the ground between the pools is dark crust with coals in its cracks within the first second, the pools stay melt past 10106 and crust over in islands by
+    // 10238; soft: half the width of an island's edge in that share (a few px on the ground). heart: the pale heart of a pool, only where the pool's level is under this.
+    crust: { pool: [0.4, 0.43], tear: [0.22, 0.11, 0.1, 0.3], early: [0.03, 0.2], late: [0.3, 0.62], soft: 0.03, heart: [0.2, 0.24] },
+    veinFade: { from: 0.12, half: 0.44 }, hold: 0.34, farHold: 0.05, farFrom: [110, 200], veinHold: 0.6, farVeinHold: 0.35, veinStill: 1.1, fleckStill: 0.9, veinRing: [30, 51], foot: [0.2, 0.2, 0.22], out: [] as readonly (readonly [number, number, number, number])[], breath: 0, isles: [0.12, 0.8, 0.1], bedLeft: 0.15, tile: [0.3, 0.45, 0.62], rim: 0.3 } } as const
 export const heatAt = (f: number, gone: number, press = Infinity): number => (f >= gone ? HEAT.floor + (1 - HEAT.floor) * Math.exp(-(f - gone) / HEAT.fall - Math.max(0, f - press) / HEAT.after) : 1)
 // The veins' cooling in numbers, for the tests: the factor on a long vein's light at arena (x, y) on file frame f. The glsl below is made from the same numbers.
 // The heat the bed's light has left on file frame f: HEAT.light.hold of it stays, the rest falls on the one curve.
-const farAt = (x: number): number => { const t = Math.min(1, Math.max(0, (x - HEAT.light.farFrom[0]) / (HEAT.light.farFrom[1] - HEAT.light.farFrom[0]))); return t * t * (3 - 2 * t) }
-export function heatLeftAt(f: number, x = 0): number {
-  const share = Math.min(1, Math.max(0, (f - CUE.WALK) / (CUE.PRESS - CUE.WALK))), hold = HEAT.light.hold + (HEAT.light.farHold - HEAT.light.hold) * farAt(x)
+const ease01 = (t: number): number => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u) }
+const farAt = (x: number, y = 0): number => ease01((x - HEAT.light.farFrom[0]) / (HEAT.light.farFrom[1] - HEAT.light.farFrom[0])) * ease01((y - HEAT.light.farY[1]) / (HEAT.light.farY[0] - HEAT.light.farY[1]))
+export function heatLeftAt(f: number, x = 0, y = 0): number {
+  const share = Math.min(1, Math.max(0, (f - CUE.WALK) / (CUE.PRESS - CUE.WALK))), hold = HEAT.light.hold + (HEAT.light.farHold - HEAT.light.hold) * farAt(x, y)
   return 1 - (1 - hold) * (1 - Math.pow(0.5, Math.max(0, share - HEAT.light.veinFade.from) / HEAT.light.veinFade.half))
 }
 export function veinCoolAt(x: number, y: number, f: number): number {
   const d = Math.hypot(Math.max(Math.abs(x - (KEEP.button.x - PAGE.w / 2)) - SIZE.button.w / 2, 0), Math.max(Math.abs(y - (PAGE.h / 2 - KEEP.button.y)) - SIZE.button.h / 2, 0))
   const share = Math.min(1, Math.max(0, (f - CUE.WALK) / (CUE.PRESS - CUE.WALK)))
-  const vh = HEAT.light.veinHold + (HEAT.light.farVeinHold - HEAT.light.veinHold) * farAt(x)
+  const vh = HEAT.light.veinHold + (HEAT.light.farVeinHold - HEAT.light.veinHold) * farAt(x, y)
   const h = 1 - (1 - vh) * (1 - Math.pow(0.5, Math.max(0, share - HEAT.light.veinFade.from) / HEAT.light.veinFade.half))
   const t = Math.min(1, Math.max(0, (d - HEAT.light.veinRing[0]) / (HEAT.light.veinRing[1] - HEAT.light.veinRing[0])))
   return 1 + (h - 1) * t * t * (3 - 2 * t)
@@ -112,6 +190,16 @@ export function veinWalkAt(x: number, y: number, f: number, breathe: number): nu
   const t = Math.min(1, Math.max(0, (d - HEAT.light.veinRing[0]) / (HEAT.light.veinRing[1] - HEAT.light.veinRing[0]))), ring = t * t * (3 - 2 * t)
   const u = Math.min(1, Math.max(0, (f - CUE.WALK) / (CUE.PRESS - CUE.WALK) / HEAT.light.veinFade.from)), calm = ring * u * u * (3 - 2 * u)
   return (breathe + (HEAT.light.veinStill + HEAT.light.breath * (breathe - 0.7) - breathe) * calm) * veinCoolAt(x, y, f)
+}
+// The same for the kept ground's flecks beside the long cracks (the Builder, 4:46 PM MT, December 2: "Line 538 of the kept ground may go under the one factor, outside the
+// button's ring only, so that the flecks beside the long cracks only fall"): what the join's wave on a fleck (0.2 to 0.9) becomes at (x, y) on file frame f. Inside the
+// ring and before the walk it IS the join's wave; outside, the wave is stilled at HEAT.light.fleckStill, the wave's own top (no fleck brighter than the join had it), eased
+// in with the veins' breath, and the fleck cools with the veins on the one curve.
+export function fleckWalkAt(x: number, y: number, f: number, wave: number): number {
+  const d = Math.hypot(Math.max(Math.abs(x - (KEEP.button.x - PAGE.w / 2)) - SIZE.button.w / 2, 0), Math.max(Math.abs(y - (PAGE.h / 2 - KEEP.button.y)) - SIZE.button.h / 2, 0))
+  const t = Math.min(1, Math.max(0, (d - HEAT.light.veinRing[0]) / (HEAT.light.veinRing[1] - HEAT.light.veinRing[0]))), ring = t * t * (3 - 2 * t)
+  const u = Math.min(1, Math.max(0, (f - CUE.WALK) / (CUE.PRESS - CUE.WALK) / HEAT.light.veinFade.from)), calm = ring * u * u * (3 - 2 * u)
+  return (wave + (HEAT.light.fleckStill - wave) * calm) * veinCoolAt(x, y, f)
 }
 // The veins' cooling as glsl, for the new ground here and the kept ground (old.ts): 1 inside the cap's ring, the one curve's share from HEAT.light.veinRing[1] px off the
 // button's box, eased between (the numbers agreed with the arena helper, 11:49 AM MT, December 2). frame: the file's frame.
@@ -124,7 +212,7 @@ float wCurve( float frame ) {
 // frame). So the heat does not fall to nothing: HEAT.light.hold of the bed's light stays and HEAT.light.veinHold of the veins', the rest falls on the one curve.
 float wHeatLeft( float frame ) { return ${glx(HEAT.light.hold)} + ${glx(1 - HEAT.light.hold)} * wCurve( frame ); }
 // East of the button (arena x from HEAT.light.farFrom[0] to [1], eased) the ground keeps less: HEAT.light.farHold of the bed's light, HEAT.light.farVeinHold of the veins'.
-float wFar( vec2 p ) { return smoothstep( ${glx(HEAT.light.farFrom[0])}, ${glx(HEAT.light.farFrom[1])}, p.x ); }
+float wFar( vec2 p ) { return smoothstep( ${glx(HEAT.light.farFrom[0])}, ${glx(HEAT.light.farFrom[1])}, p.x ) * smoothstep( ${glx(HEAT.light.farY[1])}, ${glx(HEAT.light.farY[0])}, p.y ); }
 float wHeatLeftAt( vec2 p, float frame ) { float h = mix( ${glx(HEAT.light.hold)}, ${glx(HEAT.light.farHold)}, wFar( p ) ); return h + ( 1.0 - h ) * wCurve( frame ); }
 float wVeinLeft( vec2 p, float frame ) { float h = mix( ${glx(HEAT.light.veinHold)}, ${glx(HEAT.light.farVeinHold)}, wFar( p ) ); return h + ( 1.0 - h ) * wCurve( frame ); }
 float wVeinRing( vec2 p ) {
@@ -145,8 +233,49 @@ float wVeinWalk( vec2 p, float frame, float breathe ) {
   float calm = ring * smoothstep( 0.0, ${glx(HEAT.light.veinFade.from)}, ( frame - ${glf(CUE.WALK)} ) / ${glf(CUE.PRESS - CUE.WALK)} );
   return mix( breathe, ${glx(HEAT.light.veinStill)} + ${glx(HEAT.light.breath)} * ( breathe - 0.7 ), calm ) * mix( 1.0, wVeinLeft( p, frame ), ring );
 }
+// The kept ground's flecks beside the long cracks through the walk, for their wave (0.2 to 0.9, the join's): inside the ring the join's wave, untouched; outside it the wave
+// is stilled at its own top (HEAT.light.fleckStill), eased in as the veins' breath is, and the fleck cools with the veins on the one curve.
+float wFleckWalk( vec2 p, float frame, float wave ) {
+  float ring = wVeinRing( p );
+  float calm = ring * smoothstep( 0.0, ${glx(HEAT.light.veinFade.from)}, ( frame - ${glf(CUE.WALK)} ) / ${glf(CUE.PRESS - CUE.WALK)} );
+  return mix( wave, ${glx(HEAT.light.fleckStill)}, calm ) * mix( 1.0, wVeinLeft( p, frame ), ring );
+}
 `
 export const now = { dust: { value: new THREE.Vector2(1e9, 1e9) }, hot: { value: 0 }, low: { value: 0 }, nearDust: { value: 0 }, front: { value: 1e9 }, day: { value: new THREE.Vector3(0, BAND.lip, 0.97) }, seam: { value: 0 }, heat: { value: 0 }, after: { value: 0 }, cool: { value: 0 }, fill: { value: new THREE.Vector2(0, 0) }, lipFrom: { value: 1e9 }, lipLong: { value: 200 }, flat: { value: new THREE.Vector4(0, 0, 0, 1e9) }, frame: { value: 0 }, dim: { value: 1 }, night: { value: 0 }, lava: { value: 0 }, burnt: { value: new THREE.Vector4(0, 0, 1, 0) }, burntAt: { value: 1e9 }, beam: { value: 0 }, beamAt: { value: new THREE.Vector4(0, 0, 0, 0) }, beamWay: { value: new THREE.Vector4(1, 0, 100, 0) }, blast: { value: new THREE.Vector4(0, 0, 1, 0) }, blastK: { value: new THREE.Vector3(0, 1, 1e9) } }
+
+// NO LIGHT OF THE HEAT UNDER A LYING PANE OF GLASS. (The sheet critic's point 7, December 2: "the bed light paints over the pane of glass on the trench's lip"; asked: "the pane
+// glass staying glass". MEASURED on 10106, the one tree drawn with the heat and without it: of the pane's 472 film px 367 differed by more than 5 levels and 156 were still
+// glass-green.) A pane is see-through and lies on the cut's shoulder, so the hotter ground under it stood through it as orange. Under each pane that is drawn the heat adds
+// nothing, so the pane is the pane of the film without the heat: index.ts writes each drawn pane's place here on every frame, where it poses the pane's body: x, y, turn and
+// how much of the heat's light is out under it (0 while the beam burns, 1 with no beam: nothing before the blast is changed), and its two lengths.
+// most: how many panes the ground can keep free (a test holds the plan's count under it). grow: how far the free place reaches past the pane's outline, in the pane's own
+// unit (about 1.5 px: the pane's bright rim covers it). outline: the pane's five corners in its own unit square, as stands.ts draws it (a test holds the two together).
+export const PANE = { most: 24, grow: 0.03, outline: [[-0.5, -0.36], [0.34, -0.5], [0.5, 0.08], [0.12, 0.5], [-0.4, 0.3]] } as const
+export const panesNow = { at: { value: Array.from({ length: PANE.most }, () => new THREE.Vector4(0, 0, 0, 0)) }, size: { value: Array.from({ length: PANE.most }, () => new THREE.Vector2(1, 1)) } }
+// Whether arena place (x, y) lies under a pane at (px, py) of lengths (w, h) turned by turn: the same reckoning as the glsl below, for the tests.
+export function underPane(x: number, y: number, px: number, py: number, w: number, h: number, turn: number): boolean {
+  const c = Math.cos(turn), s = Math.sin(turn), dx = x - px, dy = y - py
+  const qx = (c * dx + s * dy) / w, qy = (c * dy - s * dx) / h
+  return PANE.outline.every((a, i) => { const b = PANE.outline[(i + 1) % PANE.outline.length]!; return (b[0] - a[0]) * (qy - a[1]) - (b[1] - a[1]) * (qx - a[0]) >= -PANE.grow * Math.hypot(b[0] - a[0], b[1] - a[1]) })
+}
+export const paneGlsl = (): string => /* glsl */ `
+uniform vec4 uPane[${PANE.most}];
+uniform vec2 uPaneSize[${PANE.most}];
+// 1 on open ground, 0 under a lying pane once the beam is gone.
+float wPaneOut( vec2 p ) {
+  float k = 1.0;
+  for ( int i = 0; i < ${PANE.most}; i++ ) {
+    if ( uPane[i].w <= 0.0 ) continue;
+    vec2 d = p - uPane[i].xy;
+    float c = cos( uPane[i].z ), s = sin( uPane[i].z );
+    vec2 q = vec2( c * d.x + s * d.y, c * d.y - s * d.x ) / uPaneSize[i];
+    float under = 1.0;
+${PANE.outline.map((a, i) => { const b = PANE.outline[(i + 1) % PANE.outline.length]!; return `    under *= step( ${glx(-PANE.grow * Math.hypot(b[0] - a[0], b[1] - a[1]))}, ${glx(b[0] - a[0])} * ( q.y - ${glx(a[1])} ) - ${glx(b[1] - a[1])} * ( q.x - ${glx(a[0])} ) );` }).join('\n')}
+    k *= 1.0 - uPane[i].w * under;
+  }
+  return k;
+}
+`
 
 // The wounds' own noise: a number 0 to 1 for a cell, and the same blended between cells.
 const NOISE = /* glsl */ `
@@ -287,10 +416,23 @@ vec3 wEmber( float e, float glow ) { return vec3( 0.8, 0.06, 0.008 ) * glow + ve
 vec3 wEmberCool( float e, float glow, float k ) { return vec3( 0.8, 0.06, 0.008 ) * glow + vec3( 1.0, 0.22, 0.03 ) * smoothstep( 0.58, 0.72, e ) * ( 1.0 - 0.9 * k ) + vec3( 0.55, 0.5, 0.12 ) * smoothstep( 0.86, 0.98, e ) * ( 1.0 - k ); }
 // How far a place of the hot ground has crusted over at a heat (HEAT.light.by, isles): 0 while it is as hot as on 10106, 1 from 10238's heat on; each place turns at its
 // own moment between the two, a low noise over the plates says when, so that the crust comes as dark islands that grow and join, not as a cross-fade.
+// A pool of melt in the hot ground: 1 in it, 0 on the ground between the pools; its edge torn by a finer noise and a few px wide.
+// (HEAT.light.lump.) How much of its glow a glowing lump of the coals shows at a place: nothing on its crust (by its joints and in the corners where three lumps
+// meet), all of it in its heart. F: wFork of the place (x: to the nearest joint, y: to the nearest corner, z: the lump's number).
+float wLumpHeart( vec3 F, vec2 p ) {
+  float d = min( F.x, ${glx(HEAT.light.lump.round)} * F.y ) + ${glx(HEAT.light.lump.rag)} * ( wNoise( p * 0.5 + 83.0 ) - 0.5 );
+  float rim = mix( ${glx(HEAT.light.lump.rim[0])}, ${glx(HEAT.light.lump.rim[1])}, fract( F.z * 13.7 + 0.11 ) );
+  return smoothstep( rim, rim + ${glx(HEAT.light.lump.soft)}, d ) * mix( ${glx(HEAT.light.lump.grade[0])}, 1.0, smoothstep( rim, rim + ${glx(HEAT.light.lump.grade[1])}, d ) );
+}
+float wPoolN( vec2 p ) {
+  return 0.65 * wNoise( p * 0.024 + 17.0 ) + 0.35 * wNoise( p * 0.07 + 3.0 ) + ${glx(HEAT.light.crust.tear[0])} * ( wNoise( p * ${glx(HEAT.light.crust.tear[1])} + 5.0 ) - 0.5 ) + ${glx(HEAT.light.crust.tear[2])} * ( wNoise( p * ${glx(HEAT.light.crust.tear[3])} + 9.0 ) - 0.5 );
+}
+float wPool( vec2 p ) { return 1.0 - smoothstep( ${glx(HEAT.light.crust.pool[0])}, ${glx(HEAT.light.crust.pool[1])}, wPoolN( p ) ); }
 float wCrusted( vec2 p, float heat ) {
-  float turnT = 1.0 - smoothstep( ${glx(HEAT.light.by[0])}, ${glx(HEAT.light.by[1])}, heat );
-  float turnAt = ${glx(HEAT.light.isles[0])} + ${glx(HEAT.light.isles[1])} * ( 0.65 * wNoise( p * 0.021 + 91.0 ) + 0.35 * wNoise( p * 0.083 + 47.0 ) );
-  return smoothstep( turnAt - ${glx(HEAT.light.isles[2])}, turnAt + ${glx(HEAT.light.isles[2])}, turnT * ( 1.0 + 2.0 * ${glx(HEAT.light.isles[2])} ) );
+  float turnT = clamp( ( ${glx(HEAT.cool[0])} - heat ) / ${glx(HEAT.cool[0] - HEAT.light.by[0])}, 0.0, 1.0 );
+  float n = 0.65 * wNoise( p * 0.021 + 91.0 ) + 0.35 * wNoise( p * 0.083 + 47.0 );
+  float turnAt = mix( ${glx(HEAT.light.crust.early[0])} + ${glx(HEAT.light.crust.early[1])} * n, ${glx(HEAT.light.crust.late[0])} + ${glx(HEAT.light.crust.late[1])} * n, wPool( p ) );
+  return smoothstep( turnAt - ${glx(HEAT.light.crust.soft)}, turnAt + ${glx(HEAT.light.crust.soft)}, turnT * ( 1.0 + 2.0 * ${glx(HEAT.light.crust.soft)} ) );
 }
 // How dark that ground is for the button: darkest in a ring that hugs the Submit button's box, as in his approved picture; paler ash where the arrow kneels, so that its black limbs read on it
 // (the Builder, December 1). A factor.
@@ -409,6 +551,7 @@ float wQuench( vec2 p, float born ) {
   return uBlastK.x * step( born, uBlastK.z - 0.5 ) * smoothstep( uBlastK.y, uBlastK.y * 0.45, distance( p, uBlast.xy + v * t ) );
 }
 ${keptGlsl()}
+${paneGlsl()}
 void main() {
   float age = ( uFrame - vC.w ) / 60.0;
   if ( age < 0.0 ) discard;
@@ -520,7 +663,7 @@ void main() {
   // forbidden\"; \"the stain out\". MEASURED by layers hidden on 10250: it was this bed's own dull red, the cut's bed past the button still at the blast's heat while the
   // ground beside it had crusted.) The bed crusts over with the ground beside it, place by place (wCrusted): crusted, it keeps HEAT.light.bedLeft of its heat, a few embers
   // in its cracks and no red on the crust.
-  vec4 charDay = wChar( vX, 0.0, min( 1.0, 1.3 * uHeat ) * mix( 1.0, ${glx(HEAT.light.bedLeft)}, wCrusted( vX, uHeat ) ), 1.0, bigDay, litDay, glowDay );
+  vec4 charDay = wChar( vX, 0.0, min( 1.0, 1.3 * uHeat ) * wPaneOut( vX ) * mix( 1.0, ${glx(HEAT.light.bedLeft)}, wCrusted( vX, uHeat ) ), 1.0, bigDay, litDay, glowDay );
   vec3 rockDay = wRock( charDay.x ) * ( 1.0 - 0.7 * min( 1.0, glowDay ) ) * wRing( vX ) * ( 1.0 - 0.82 * charDay.y ) * ( 1.0 + ( litDay > 0.0 ? 0.85 : 0.35 ) * litDay );
   rockDay = mix( rockDay, W_ASH, min( 0.5, 0.13 * charDay.w ) );
   // (The sheet critic on sheet 62 and the Builder: a pale strip at the upper left of the arrow.) Before the button, where the cut is the shallow trough, its lip is that rock too by day: it
@@ -648,7 +791,7 @@ void main() {
 
 export function holeStuff(trench: boolean, furrow = false): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uEye: { value: new THREE.Vector3(0, 0, 3000) }, uLift: { value: furrow ? 2.5 : 1 }, uFront: now.front, uDay: now.day, uFrame: now.frame, uDim: now.dim, uNight: now.night, uBlast: now.blast, uBlastK: now.blastK, uBeam: now.beam, uFlat: now.flat, uCool: now.cool, uHeat: now.heat, uFill: now.fill, uLipFrom: now.lipFrom, uBeamAt: now.beamAt, uBeamWay: now.beamWay, uLipLong: now.lipLong, uKept: keptNow },
+    uniforms: { uEye: { value: new THREE.Vector3(0, 0, 3000) }, uLift: { value: furrow ? 2.5 : 1 }, uFront: now.front, uDay: now.day, uFrame: now.frame, uDim: now.dim, uNight: now.night, uBlast: now.blast, uBlastK: now.blastK, uBeam: now.beam, uFlat: now.flat, uCool: now.cool, uHeat: now.heat, uFill: now.fill, uLipFrom: now.lipFrom, uBeamAt: now.beamAt, uBeamWay: now.beamWay, uLipLong: now.lipLong, uKept: keptNow, uPane: panesNow.at, uPaneSize: panesNow.size },
     vertexShader: HOLE_VERTEX, fragmentShader: HOLE_FRAGMENT, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12
   })
   if (trench) m.defines = furrow ? { TRENCH: 1, FURROW: 1 } : { TRENCH: 1 }
@@ -835,6 +978,7 @@ float wQuench( vec2 p, float born ) {
 }
 ${keptGlsl()}
 ${veinCoolGlsl()}
+${paneGlsl()}
 void main() {
   float age = ( uFrame - vLife.x ) / 60.0;
   if ( age < 0.0 ) discard;
@@ -1101,7 +1245,7 @@ void main() {
       float inGlow = smoothstep( 0.06, 0.22, lit3 ) * uAfter;
       float stay = ${glx(HEAT.stay)} + ( 1.0 - ${glx(HEAT.stay)} ) * fresh;
       float ringK = ( 1.0 - smoothstep( ${glx(HEAT.ring[0])} + widen, ${glx(HEAT.ring[1])} + widen, isleN ) ) * inGlow * stay * ( 1.0 - max( coolK, 0.7 * byCap ) );
-      float heartK = ( 1.0 - smoothstep( ${glx(HEAT.heart[0])} + widen, ${glx(HEAT.heart[1])} + widen, isleN ) ) * inGlow * stay * ( 1.0 - byCap );
+      float heartK = ( 1.0 - smoothstep( ${glx(HEAT.heart[0])} + widen, ${glx(HEAT.heart[1])} + widen, isleN ) ) * inGlow * stay * ( 1.0 - byCap ) * mix( 1.0, 1.0 - smoothstep( ${glx(HEAT.light.crust.heart[0])}, ${glx(HEAT.light.crust.heart[1])}, wPoolN( vP ) ), uAfter );
       glows = mix( glows, vec3( ${glx(HEAT.orange[0])}, ${glx(HEAT.orange[1])}, ${glx(HEAT.orange[2])} ) * max( lit3, 0.8 ), 0.85 * ringK );
       glows = mix( glows, vec3( ${glx(HEAT.pale[0])}, ${glx(HEAT.pale[1])}, ${glx(HEAT.pale[2])} ), 0.9 * heartK );
       // (The critic: "a faint warm light on the stones beside"; the Builder: "it should light what lies beside it".) The dark plates' edges toward a glowing patch take its light:
@@ -1109,6 +1253,20 @@ void main() {
       float bedM = smoothstep( 0.3, 0.62, beds ) * warm * farKept * bitten * farEnd * smoothstep( ${glx(HEAT.off[0])}, ${glx(HEAT.off[1])}, dBox ) * uAfter;
       float spill = smoothstep( ${glx(HEAT.isle[0])} + widen, ${glx(HEAT.isle[0])} + widen + 0.05, isleN ) * ( 1.0 - smoothstep( ${glx(HEAT.isle[0])} + widen + 0.05, ${glx(HEAT.isle[1])} + widen + 0.1, isleN ) );
       glows += vec3( ${glx(HEAT.spill[0])}, ${glx(HEAT.spill[1])}, ${glx(HEAT.spill[2])} ) * spill * bedM * ( 0.3 + 0.7 * fresh ) * ( 1.0 - 0.6 * coolK ) * ( 0.6 + 0.4 * wNoise( vP * 0.45 + 13.0 ) );
+      // (HEAT.light.torn.) With no beam the beds are coals and melt: the lumps of the further beds' coals lie over them; a lump glows whole or is crust, more of them
+      // crust toward a bed's foot; a joint between two crusted lumps is lit, one between two glowing lumps is a dark seam; and the glow ends at a torn foot, not in a haze.
+      // A place only loses by it as the glow falls. While the beam burns nothing changes.
+      {
+        float litP = max( glows.r, max( glows.g, glows.b ) );
+        vec3 tornF = wFork( ( vP + 3.0 * ( vec2( wNoise( vP * 0.13 + 7.0 ), wNoise( vP * 0.13 + 31.0 ) ) - 0.5 ) ) * ${glx(HEAT.light.coal.cell)} + 113.0 );
+        float tornW = mix( ${glx(HEAT.light.coal.wide[0])}, ${glx(HEAT.light.coal.wide[1])}, wNoise( vP * 0.06 + 23.0 ) );
+        float tornLine = 1.0 - smoothstep( tornW, tornW + ${glx(HEAT.light.coal.soft)}, tornF.x );
+        float tornEdge = smoothstep( ${glx(HEAT.light.torn.edge[0])}, ${glx(HEAT.light.torn.edge[1])}, litP * ( 0.7 + 0.6 * wNoise( vP * 0.3 + 91.0 ) ) );
+        float tornAt = mix( ${glx(HEAT.light.torn.melt[0])}, ${glx(HEAT.light.torn.melt[1])}, smoothstep( ${glx(HEAT.light.torn.by[0])}, ${glx(HEAT.light.torn.by[1])}, litP ) );
+        float tornMelt = 1.0 - smoothstep( tornAt - 0.02, tornAt + 0.02, tornF.z );
+        float tornK = tornEdge * mix( ${glx(HEAT.light.torn.crust)}, 1.0, max( tornMelt * ( 1.0 - ${glx(1 - HEAT.light.torn.seam)} * tornLine ) * wLumpHeart( tornF, vP ), ${glx(HEAT.light.torn.crack)} * tornLine * ( 1.0 - tornMelt ) ) );
+        glows *= mix( 1.0, tornK, uAfter );
+      }
       glows = wCap( glows, mix( 8.0, ${glx(HEAT.cap)}, uAfter ) );
       // (The sheet critic on sheet 77a, 3:36 AM MT, December 2, on the lower bed: "red powder or wet paint under rubble, not stone glowing from inside. Asked: cooler and deeper,
       // not larger: by 10238 mostly dark crust with red only in the cracks between crust plates (lines and seams, not patches), the lava seams' own orange-red where hottest, so the
@@ -1135,6 +1293,20 @@ void main() {
         float halo = 1.0 - smoothstep( seamW, seamW + ${glx(HEAT.light.halo)}, seamN );
         vec2 pl1 = ( vP - vec2( ${glx(HEAT.light.places[0][0])}, ${glx(HEAT.light.places[0][1])} ) ) / vec2( ${glx(HEAT.light.places[0][2])}, ${glx(HEAT.light.places[0][3])} ), pl2 = ( vP - vec2( ${glx(HEAT.light.places[1][0])}, ${glx(HEAT.light.places[1][1])} ) ) / vec2( ${glx(HEAT.light.places[1][2])}, ${glx(HEAT.light.places[1][3])} );
         float placed = max( ${glx(HEAT.light.places[0][4])} * exp( -dot( pl1, pl1 ) ), ${glx(HEAT.light.places[1][4])} * exp( -dot( pl2, pl2 ) ) ) * min( 1.0, 0.5 + 0.9 * beds );
+        // (The sheet critic, 3:51 PM MT, December 2: the coal bed carried east in two or three unlike lengths with crust between. MEASURED 7:08 PM MT on the marked frame
+        // dbg2 of 10370: east of film x 790 in the walk's view the only ground this drawing lays is a strip of cold soot about 13 px deep, from film (793, 483) up to
+        // (893, 457), between the fallen blocks and the broken gun; north of it the floor is the join's own belt of veins, where nothing of this is drawn, and south of
+        // it a raised slab's top.) The first length lies in the berm east of the bed, the faint tail in that strip, past the band's warmth: they do not wait for it, and
+        // their foot is their own, torn (HEAT.light.moreFoot: where it ends, how far the noise tears it, how hard its edge is).
+        float placedM = 0.0;
+${HEAT.light.more.map((m) => `        { vec2 pm = ( vP - vec2( ${glx(m[0])}, ${glx(m[1])} ) ) / vec2( ${glx(m[2])}, ${glx(m[3])} ); float dm = dot( pm, pm ); placedM = max( placedM, ${glx(m[4])} * exp( -dm * dm ) * min( 1.0, 0.6 + 0.8 * beds ) ); }`).join('\n')}
+        // (MEASURED on draw g17: the one upper patch, an oval, held two rows of lumps at its middle and one at its ends.) An upper patch is squarer than an oval
+        // (x^4 + y^4), so that it is as deep at its ends as at its middle.
+        float placedU = 0.0;
+${HEAT.light.upper.map((m) => `        { vec2 pm = ( vP - vec2( ${glx(m[0])}, ${glx(m[1])} ) ) / vec2( ${glx(m[2])}, ${glx(m[3])} ); vec2 pm2 = pm * pm; float dm = dot( pm2, pm2 ); placedU = max( placedU, ${glx(m[4])} * exp( -dm ) * min( 1.0, 0.6 + 0.8 * beds ) ); }`).join('\n')}
+        float upperK = step( placedM, placedU ) * step( 0.001, placedU );
+        placedM = max( placedM, placedU );
+        float lightMore = placedM * smoothstep( 0.0, ${glx(HEAT.light.moreFoot[2])}, placedM - ${glx(HEAT.light.moreFoot[0])} - ${glx(HEAT.light.moreFoot[1])} * ( wNoise( vP * 0.09 + 71.0 ) - 0.5 ) ) * farKept * bitten * smoothstep( ${glx(HEAT.off[0])}, ${glx(HEAT.off[1])}, dBox ) * uAfter;
         float lightM = max( bedM, placed * warm * farKept * bitten * smoothstep( ${glx(HEAT.off[0])}, ${glx(HEAT.off[1])}, dBox ) * uAfter );
         // No seam crosses a lit vein: beside it the seams are out for HEAT.light.yields px.
         float yieldK = 0.0;
@@ -1142,6 +1314,11 @@ void main() {
           float fi = float( i ), sd = sign( acr0 );
           float lineAt = wide * ( 0.2 + 0.17 * fi ) + ${glf(BAND.vein.wander)} * ( wNoise( vec2( along * 0.011 + fi * 5.3, sd * 3.0 + fi ) ) - 0.5 ) + ${glf(BAND.vein.jag)} * ( wNoise( vec2( along * 0.07, sd * 5.0 + fi * 2.0 ) ) - 0.5 );
           float lit = smoothstep( 0.44, 0.52, wNoise( vec2( along / ${glf(BAND.vein.long)} + fi * 3.1, sd * 2.0 + fi * 7.0 ) ) );
+          // (MEASURED 7:12 PM MT, December 2, on three marked frames of 10370, draws dbg1 to dbg3: the bed ended at film x 700 because a vein of the band runs from there up
+          // to the east, film (700, 495) to (840, 435), and for 85 px of it the vein lies dark between two of its lit lengths (HEAT.light.part); the seams yielded to it all
+          // the same, 18 px on either side, so that stretch had neither vein nor coals and the bed's light stood at nothing in it.) Past the button's reach the seams yield
+          // only to a length of vein that burns: in the dark crust between two lengths the bed's own coals lie.
+          lit *= mix( 1.0, smoothstep( ${glx(HEAT.light.part[1])}, ${glx(HEAT.light.part[2])}, wNoise( vec2( along / ${glx(HEAT.light.part[0])} + fi * 9.1, sd * 4.0 + 2.0 ) ) ), slowNear * uAfter );
           float outer = abs( acr0 ) - lineAt;
           // (MEASURED on draw h17 of 10250: with the far side alone out, two seams that met at the vein from the near side still stood on it as a crown of four arms.) On the
           // near side too the seams stop short of the vein, but for a narrow gate here and there (HEAT.light.gate px apart, a few px wide) through which one seam alone
@@ -1154,9 +1331,36 @@ void main() {
         // The bed's outer edge is ragged, and a lump of dark crust stands into it here and there.
         float footN = ${glx(HEAT.light.foot[1])} * ( wNoise( vec2( along * 0.07, 3.0 + 4.0 * sign( acr0 ) ) ) - 0.5 ) + ${glx(HEAT.light.foot[2])} * smoothstep( 0.62, 0.72, wNoise( vec2( along * 0.024, 9.0 + 4.0 * sign( acr0 ) ) ) );
         float footK = smoothstep( 0.0, 0.07, warm - ${glx(HEAT.light.foot[0])} - footN ) * ( ${glx(1 - HEAT.light.rim)} + ${glx(HEAT.light.rim)} * smoothstep( 0.0, 0.3, warm - ${glx(HEAT.light.foot[0])} - footN ) );
-        lightM *= footK * wLightOut( vP );
-        float lightT = lightM * lightL * ( 1.0 - yieldK ) * ( ${glx(HEAT.light.line)} * seamLine * arm + ${glx(HEAT.light.beside)} * halo * halo * ( 0.7 + 0.3 * wNoise( vP * 0.45 + 13.0 ) ) * mix( ${glx(HEAT.light.tile[0])}, 1.0, smoothstep( ${glx(HEAT.light.tile[1])}, ${glx(HEAT.light.tile[2])}, wNoise( vP * 0.16 + 29.0 ) ) ) );
+        // Inside a further bed (HEAT.light.more) the light is coals: small lumps of crust, a bright crack between two of them here and there, a dull red on a lump or two.
+        float coalUp = mix( 1.0, ${glx(HEAT.light.upCell)}, upperK );
+        vec3 coalF = wFork( ( vP + 3.0 * ( vec2( wNoise( vP * 0.13 + 7.0 ), wNoise( vP * 0.13 + 31.0 ) ) - 0.5 ) ) * ${glx(HEAT.light.coal.cell)} * coalUp + 113.0 );
+        float coalW = mix( ${glx(HEAT.light.coal.wide[0])}, ${glx(HEAT.light.coal.wide[1])}, wNoise( vP * 0.06 + 23.0 ) ) * coalUp;
+        float coalLine = 1.0 - smoothstep( coalW, coalW + ${glx(HEAT.light.coal.soft)} * coalUp, coalF.x );
+        float coalLit = smoothstep( ${glx(HEAT.light.coal.lit[0])}, ${glx(HEAT.light.coal.lit[1])}, wNoise( vP * 0.1 + 41.0 ) + ${glx(HEAT.light.upLit)} * upperK );
+        float coalLip = 1.0 - smoothstep( coalW, coalW + ${glx(HEAT.light.coal.lip[1])}, coalF.x );
+        // (HEAT.light.net: lit seams and joints in pieces, no net.)
+        float netK = smoothstep( ${glx(HEAT.light.net.piece[0])}, ${glx(HEAT.light.net.piece[1])}, wNoise( vP * ${glx(HEAT.light.net.fine)} + 151.0 ) );
+        float coalT = coalLit * ( mix( ${glx(HEAT.light.coal.line[0])}, ${glx(HEAT.light.coal.line[1])}, wNoise( vP * 0.21 + 67.0 ) ) * coalLine * netK + ${glx(HEAT.light.coal.lip[0])} * coalLip * coalLip * ( 1.0 - coalLine ) )
+          + ${glx(HEAT.light.coal.face[2])} * smoothstep( ${glx(HEAT.light.coal.face[0])}, ${glx(HEAT.light.coal.face[1])}, coalF.z ) * ( 1.0 - coalLine ) * ( 0.6 + 0.4 * wNoise( vP * 0.45 + 13.0 ) );
+        float moreK = smoothstep( 0.0, 0.1, lightMore );
+        lightM = lightM * footK * ( 1.0 - moreK ) * wLightOut( vP );
+        float lightT = lightM * lightL * ( 1.0 - yieldK ) * netK * ( ${glx(HEAT.light.line)} * seamLine * arm + ${glx(HEAT.light.beside)} * halo * halo * ( 0.7 + 0.3 * wNoise( vP * 0.45 + 13.0 ) ) * mix( ${glx(HEAT.light.tile[0])}, 1.0, smoothstep( ${glx(HEAT.light.tile[1])}, ${glx(HEAT.light.tile[2])}, wNoise( vP * 0.16 + 29.0 ) ) ) );
         // (The Builder, 1:43 AM MT, December 2: \"Nothing near the button may be brighter than the button\"; the critic on sheet 74a: \"yellow only in the far beds\".)
+        lightT = max( lightT, lightMore * wLightOut( vP ) * lightL * ( 1.0 - yieldK ) * coalT );
+        // (HEAT.light.cores: the pools' lumps glow from their cores; the crust closes over them and the cores go from orange to a dull red through the walk.)
+        {
+          float hP = wHeatLeftAt( vP, ${glf(CUE.PRESS)} );
+          float hK = pow( clamp( ( lightL - hP ) / ( 1.0 - hP ), 0.0, 1.0 ), ${glx(HEAT.light.cores.shape)} );
+          float coreId2 = fract( coalF.z * 7.31 + 0.37 ), coreId3 = fract( coalF.z * 13.7 + 0.11 );
+          float coreZ = mix( coalF.z, wNoise( vP * ${glx(HEAT.light.cores.group[0])} + 211.0 ), ${glx(HEAT.light.cores.group[1])} );
+          float coreD = min( coalF.x, ${glx(HEAT.light.cores.round)} * coalF.y ) + ${glx(HEAT.light.cores.rag)} * ( wNoise( vP * 0.5 + 83.0 ) - 0.5 );
+          float coreLife = smoothstep( 0.0, ${glx(HEAT.light.cores.fade)}, mix( ${glx(HEAT.light.cores.lit[0])}, ${glx(HEAT.light.cores.lit[1])}, hK ) - coreZ );
+          float coreRim = ( mix( ${glx(HEAT.light.cores.rim[0])}, ${glx(HEAT.light.cores.rim[1])}, hK ) + ${glx(HEAT.light.cores.closes)} * ( 1.0 - coreLife ) ) * mix( ${glx(HEAT.light.cores.crust[0])}, ${glx(HEAT.light.cores.crust[1])}, coreId3 );
+          float coreK = smoothstep( coreRim, coreRim + ${glx(HEAT.light.cores.soft)}, coreD ) * coreLife * mix( ${glx(HEAT.light.cores.grade[0])}, 1.0, smoothstep( coreRim, coreRim + ${glx(HEAT.light.cores.grade[1])}, coreD ) );
+          float coreLevel = mix( ${glx(HEAT.light.cores.level[0])}, ${glx(HEAT.light.cores.level[1])}, hK ) * ( 0.45 + 0.55 * coreLife ) * mix( ${glx(HEAT.light.cores.unlike)}, 1.0, coreId2 ) * ( 0.8 + 0.2 * wNoise( vP * 0.45 + 13.0 ) );
+          float coreIn = max( min( 1.0, 1.6 * lightM ) * wPool( vP ), min( 1.0, 1.6 * lightMore ) * wLightOut( vP ) ) * ( 1.0 - smoothstep( ${glx(HEAT.light.cores.east[0])}, ${glx(HEAT.light.cores.east[1])}, vP.x ) );
+          lightT = max( lightT, coreIn * ( 1.0 - yieldK ) * coreK * coreLevel );
+        }
         lightT = min( lightT, mix( ${glx(HEAT.light.most[1])}, ${glx(HEAT.light.most[0])}, byCap ) );
         vec3 lightDeep = vec3( ${glx(HEAT.light.deep[0])}, ${glx(HEAT.light.deep[1])}, ${glx(HEAT.light.deep[2])} ), lightOrange = vec3( ${glx(HEAT.light.orange[0])}, ${glx(HEAT.light.orange[1])}, ${glx(HEAT.light.orange[2])} ), lightYellow = vec3( ${glx(HEAT.light.yellow[0])}, ${glx(HEAT.light.yellow[1])}, ${glx(HEAT.light.yellow[2])} );
         vec3 lightGlow = lightDeep * smoothstep( 0.04, 0.3, lightT ) + ( lightOrange - lightDeep ) * smoothstep( 0.3, 0.75, lightT ) + ( lightYellow - lightOrange ) * smoothstep( 0.8, 1.2, lightT );
@@ -1171,6 +1375,8 @@ void main() {
       // What glows is its own light and does not wait for the room's day: it stands whole from the frame the beam is gone (uAfter: none while the beam is whole, 1 with no beam), while
       // the crust under it comes with the day as before. Till now both came with the day, which is a fifth at 10069 and whole only at 10166: the ground was reddest two seconds after the
       // beam and not as it ends. By day (from 10166 on) nothing is changed by this.
+      // (no light of the heat under a lying pane: PANE)
+      glows *= wPaneOut( vP );
       c += glows * max( uDay.x, uAfter ) * inside * smoothstep( 0.02, 0.12, a0 );
       // (MEASURED on the draw of 10250 with the bed as light: 1 px of the button's 10 px ring redder by 1 level than on the join, 6 film px under the cap. The cause: the
       // light lay on pale ground and on the veins' own, the sum passed the lens's glow threshold and the lens spread it to the ring.) Within HEAT.coolNear[1] px of the
@@ -1278,8 +1484,11 @@ void main() {
         veins = max( veins, lit * ( ( 1.0 - smoothstep( 1.0, 2.8, far ) ) + 0.22 * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );
         // (past the button's reach a vein lies in lengths of unlike brightness with dark crust between: HEAT.light.part)
         float part = smoothstep( ${glx(HEAT.light.part[1])}, ${glx(HEAT.light.part[2])}, wNoise( vec2( along / ${glx(HEAT.light.part[0])} + fi * 9.1, sd * 4.0 + 2.0 ) ) ) * mix( ${glx(HEAT.light.part[3])}, ${glx(HEAT.light.part[4])}, wNoise( vec2( along / ${glx(HEAT.light.part[0] * 1.7)} + fi * 2.7, sd + 11.0 ) ) );
-        veinsP = max( veinsP, min( 1.0, part ) * lit * ( ( 1.0 - smoothstep( 1.0, 2.8, far ) ) + 0.22 * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );
-        veinCore = max( veinCore, part * lit * ( 1.0 - smoothstep( 0.8, 2.4, far ) ) );
+        // (HEAT.light.veinRag: uneven in width, breaking off in short gaps.)
+        float ragW = mix( ${glx(HEAT.light.veinRag.wide[0])}, ${glx(HEAT.light.veinRag.wide[1])}, wNoise( vec2( along / ${glx(HEAT.light.veinRag.wide[2])} + fi * 4.3, sd * 9.0 + 3.0 ) ) );
+        float ragGap = smoothstep( ${glx(HEAT.light.veinRag.gap[0])}, ${glx(HEAT.light.veinRag.gap[1])}, wNoise( vec2( along / ${glx(HEAT.light.veinRag.gap[2])} + fi * 6.7, sd * 8.0 + 5.0 ) ) );
+        veinsP = max( veinsP, min( 1.0, part ) * lit * ragGap * ( ( 1.0 - smoothstep( 1.0 * ragW, 2.8 * ragW, far ) ) + 0.22 * ( 1.0 - smoothstep( 2.0, 10.0, far ) ) ) );
+        veinCore = max( veinCore, part * lit * ragGap * ( 1.0 - smoothstep( 0.8 * ragW, 2.4 * ragW, far ) ) );
         veinBeside = max( veinBeside, part * lit * ( 1.0 - smoothstep( 2.0, ${glx(HEAT.light.veinFar)}, far ) ) );
       }
       float veinIn = smoothstep( 26.0, 44.0, off ) * inside * ( 1.0 - smoothstep( wide * 0.66, wide * 0.8, off ) );
@@ -1295,7 +1504,17 @@ void main() {
         float dBoxV = length( max( abs( vP - vec2( ${glf(KEEP.button.x - PAGE.w / 2)}, ${glf(PAGE.h / 2 - KEEP.button.y)} ) ) - vec2( ${glf(SIZE.button.w / 2)}, ${glf(SIZE.button.h / 2)} ), 0.0 ) );
         float nearV = smoothstep( ${glx(HEAT.slow.near[0])}, ${glx(HEAT.slow.near[1])}, dBoxV ) * uAfter;
         float veinL = wHeatLeftAt( vP, uFrame );
-        float veinT = min( mix( ${glx(HEAT.light.most[0])}, ${glx(HEAT.light.most[1])}, smoothstep( ${glx(HEAT.coolNear[0])}, ${glx(HEAT.coolNear[1])}, dBoxV ) ), veinIn * veinL * nearV * max( ${glx(HEAT.light.veinHot)} * veinCore, ${glx(HEAT.light.veinBeside)} * veinBeside * veinBeside ) );
+        // (HEAT.light.veinTorn: the side light lies whole in the beds' lumps, with crust and joints, on every frame.)
+        float vbAll = ${glx(HEAT.light.veinBeside)} * veinBeside * veinBeside * veinIn * nearV;
+        float vbNow = vbAll * veinL;
+        vec3 vtF = wFork( ( vP + 3.0 * ( vec2( wNoise( vP * 0.13 + 7.0 ), wNoise( vP * 0.13 + 31.0 ) ) - 0.5 ) ) * ${glx(HEAT.light.coal.cell)} + 113.0 );
+        float vtW = mix( ${glx(HEAT.light.coal.wide[0])}, ${glx(HEAT.light.coal.wide[1])}, wNoise( vP * 0.06 + 23.0 ) );
+        float vtLine = 1.0 - smoothstep( vtW, vtW + ${glx(HEAT.light.coal.soft)}, vtF.x );
+        float vtEdge = smoothstep( ${glx(HEAT.light.veinTorn.edge[0])}, ${glx(HEAT.light.veinTorn.edge[1])}, vbNow * ( 0.7 + 0.6 * wNoise( vP * 0.3 + 91.0 ) ) );
+        float vtAt = mix( ${glx(HEAT.light.veinTorn.melt[0])}, ${glx(HEAT.light.veinTorn.melt[1])}, smoothstep( ${glx(HEAT.light.veinTorn.by[0])}, ${glx(HEAT.light.veinTorn.by[1])}, vbNow ) );
+        float vtMelt = 1.0 - smoothstep( vtAt - 0.02, vtAt + 0.02, vtF.z );
+        float vtK = vtEdge * mix( mix( ${glx(HEAT.light.veinTorn.crust)}, ${glx(HEAT.light.veinTorn.lump)}, vtMelt * wLumpHeart( vtF, vP ) ), ${glx(HEAT.light.veinTorn.line)}, vtLine );
+        float veinT = min( mix( ${glx(HEAT.light.most[0])}, ${glx(HEAT.light.most[1])}, smoothstep( ${glx(HEAT.coolNear[0])}, ${glx(HEAT.coolNear[1])}, dBoxV ) ), max( veinIn * veinL * nearV * ${glx(HEAT.light.veinHot)} * veinCore, vbNow * vtK ) );
         vec3 vDeep = vec3( ${glx(HEAT.light.deep[0])}, ${glx(HEAT.light.deep[1])}, ${glx(HEAT.light.deep[2])} ), vOrange = vec3( ${glx(HEAT.light.orange[0])}, ${glx(HEAT.light.orange[1])}, ${glx(HEAT.light.orange[2])} ), vYellow = vec3( ${glx(HEAT.light.yellow[0])}, ${glx(HEAT.light.yellow[1])}, ${glx(HEAT.light.yellow[2])} );
         vec3 veinGlow = vDeep * smoothstep( 0.04, 0.3, veinT ) + ( vOrange - vDeep ) * smoothstep( 0.3, 0.75, veinT ) + ( vYellow - vOrange ) * smoothstep( 0.8, 1.2, veinT );
         // (one light, not two laid on one another: where the vein's own orange stands the hotter light takes its place and is never under it)
@@ -1303,7 +1522,7 @@ void main() {
         float veinCool = wVeinCool( vP, uFrame );
         vec3 veinLit = max( vec3( 0.52, 0.15, 0.025 ) * mix( veins, veinsP, nearV ) * veinCool * ${glx(HEAT.light.vein)} * uAfter, veinGlow );
         // (The sheet critic, 12:33 PM MT, December 2: a red soft stain with a pale crack on the flat grey band in the east, paint on a top.) No vein is lit on those tops either.
-        veinLit *= mix( 1.0, wLightOut( vP ), uAfter );
+        veinLit *= mix( 1.0, wLightOut( vP ), uAfter ) * wPaneOut( vP );
         c += veinLit;
         // (the same bound as for the beds: by the button the lit ground stays under the lens's cap, also where a vein crosses a seam)
         c = mix( c, wCap( c, ${glx(HEAT.cap)} ), uAfter * ( 1.0 - smoothstep( ${glx(HEAT.coolNear[1])}, ${glx(HEAT.coolNear[1] + 60)}, dBoxV ) ) * step( 0.02, veinLit.r ) );
@@ -1363,7 +1582,7 @@ export function needSlabMap(): void {
 }
 export function markStuff(glow: boolean, slab: number): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uSeam: now.seam, uLow: now.low, uBurnt: now.burnt, uBurntAt: now.burntAt, uBlast: now.blast, uBlastK: now.blastK, uCool: now.cool, uBeam: now.beam, uHot: now.hot, uLipFrom: now.lipFrom, uDay: now.day, uHeat: now.heat, uAfter: now.after, uKept: keptNow }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
+    uniforms: { uFrame: now.frame, uDim: now.dim, uNight: now.night, uMap: slabMap, uSlab: { value: slab + 1 }, uSeam: now.seam, uLow: now.low, uBurnt: now.burnt, uBurntAt: now.burntAt, uBlast: now.blast, uBlastK: now.blastK, uCool: now.cool, uBeam: now.beam, uHot: now.hot, uLipFrom: now.lipFrom, uDay: now.day, uHeat: now.heat, uAfter: now.after, uKept: keptNow, uPane: panesNow.at, uPaneSize: panesNow.size }, vertexShader: MARK_VERTEX, fragmentShader: MARK_FRAGMENT,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending
   })
