@@ -1,7 +1,7 @@
 # LEAD CARD: Worst Job Application Ever
 
 After a shortening the lead reads this card and nothing else, then works on (Partner, 4:25 PM MT Dec 2), until Thu Dec 3, 10:00 AM MT; then the three-part reading returns (bash wja-scratch/rd-short2.sh, next part 3). Helpers read the IN FORCE list and the notes whole before they build; briefs name the note and rows; reports say they read them. The lead reads a note in full only to rule on its item or to write to him about it. Long reads, diffs, logs and pictures go to helpers. A status says in one line that the reading is on the card.
-Last change: 8:25 PM MT Dec 2.
+Last change: 8:30 PM MT Dec 2.
 
 ## 1. His standing rules for this film
 1. No pause marks: "the slashes I'm assuming that means like a pause it makes the voice sound weird and that was a stupid idea. On my part. We should scrap that"
@@ -35,4 +35,4 @@ ElevenLabs: 4,214 of 10,000 used in 255 calls (STATED); 0 today. HOLD on every p
 ## 5. Where
 Mail notes: wja-scratch/s418/mail-notes.md (tail only). Rules: wja-scratch/s418/IN-FORCE.md. Push this card: bash wja-scratch/card-push.sh.
 
-STATE: Status 457 out about 8:31 PM MT Dec 2 (card read LATE nine times; the 9th 8:22 PM). 458 by 9:01 PM. DISK: the helpers share / with me; draw line 850 MB, stop 800; never check a tree out or copy large.
+STATE: Status 457 out about 8:34 PM MT Dec 2 (card read LATE ten times; the 10th 8:29 PM). 458 by 9:04 PM. OWED: which tree rides (F1, D1, F8; critic 530) after boss 9:30 PM; tell camera, critic. DISK: the helpers share / with me; draw line 850 MB, stop 800; never check a tree out or copy large.
