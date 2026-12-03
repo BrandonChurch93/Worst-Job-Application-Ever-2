@@ -429,3 +429,32 @@ describe('round two: the keys of the first exchange, the skid, the open hand, an
     for (let f = at('70.1') - 5; f < at('71.4a'); f++) expect(JSON.stringify(fightPoseIn(f + 1)) === JSON.stringify(fightPoseIn(f)), `frames ${f} and ${f + 1} are one pose`).toBe(false)
   })
 })
+
+// The sheet critic on the clip, 5:31 PM MT (b) and (c), (b) as re-set at 6:41 PM MT; sheet 1r-b8 taken at draft as a step, 7:07 PM MT.
+describe('round two: the rise after the throw', () => {
+  it('he is lowest on the frame after he lands and climbs on every frame after it, no step of his middle smaller than the one before by more than 3 px of the page nor over 1.7 times it; the fore fist bears on the floor beside his card on the two frames after the landing', () => {
+    const landed = frameAt('43.3') + 24
+    expect(landed).toBe(9063)
+    const up = (f: number): number => fightPlaceIn(f)![2]
+    const step = (f: number): number => Math.hypot(fightPlaceIn(f)![0] - fightPlaceIn(f - 1)![0], up(f) - up(f - 1))
+    expect(up(landed + 1)).toBeLessThan(up(landed))
+    for (let f = landed + 2; f <= landed + 5; f++) {
+      expect(up(f), `frame ${f} climbs`).toBeGreaterThan(up(f - 1) + 8)
+      expect(step(f), `the step of ${f} against the one before`).toBeGreaterThanOrEqual(step(f - 1) - 3)
+      expect(step(f), `the step of ${f} against the one before`).toBeLessThanOrEqual(step(f - 1) * 1.7)
+    }
+    // The fore fist: on the floor (4 units or less above it), no farther east of his own place than 33 units (it was 43, at the arm's reach), shut on the second.
+    for (const f of [landed + 1, landed + 2]) {
+      const fore = fightPoseIn(f)!.hands[1]!
+      expect(fore[1]).toBeLessThanOrEqual(4)
+      expect(fore[0]).toBeLessThanOrEqual(33)
+    }
+    expect(fightPoseIn(landed + 2)!.grip[1]).toBe(1)
+    expect(Math.max(...fightPoseIn(landed + 3)!.hands.map((h) => h[1]))).toBeGreaterThan(40)
+    // Nothing of the landing or of the leap has moved: the frame he lands on and the first of the leap are as they were.
+    expect(fightPlaceIn(landed)!.map((v) => Math.round(v))).toEqual([463, 590, 42])
+    expect(fightPlaceIn(landed + 4)!.map((v) => Math.round(v))).toEqual([476, 597, 81])
+    const limbs = (f: number): number[] => fightLimbsIn(f)!.map((l) => l[1])
+    for (let f = landed + 1; f <= landed + 3; f++) limbs(f).forEach((l, n) => expect(l, `limb ${n} on ${f}`).toBeLessThanOrEqual((n < 2 ? 43 : 40) + 0.5))
+  })
+})

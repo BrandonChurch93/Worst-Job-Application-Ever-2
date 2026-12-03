@@ -558,10 +558,14 @@ function make(): Key[] {
   // 'stop' hand and bears on nothing"); CLOSED "TAKEN AT DRAFT AS A STEP": "on 9065 a small fist low on a straight arm, on the floor beyond him: that
   // reads as a hand that bears". SUNK and BORNE: the fore hand at the arm's reach east of the card, 13 toward the lens, closing (0.7, then 1). MEASURED
   // by probe through that lens: the two fists 60 px apart at 960 on both frames. 9066 "taken at review: both fists up, large, a plain guard".)
+  // The sheet critic on the clip, 5:31 PM MT (b) and (c): "9066 a pop (up 45 px in one frame)"; "the fore arm with an elbow, the fist on the floor within
+  // one card's width of the card, no loop wider than the card". He is lowest on the frame after he lands and pushes up from there over three frames
+  // (the fist still on the floor on the first of them); the fore fist bears `FIST_IN` east of his hip, not at the arm's reach.
+  const FIST_IN = 33
   const LANDED: StandPose = S([-8, 15], -0.44, [[-16, 1, 24], [48, 34, 8]], [1, 0.4], [[-38, 0], [30, 0]], { strain: 0.8, stretch: 0.93 })
-  const SUNK: StandPose = S([-10, 9], -0.56, [[-19, 1, 24], [43, 6, 13]], [1, 0.7], [[-38, 0], [30, 0]], { strain: 1, stretch: 0.86 })
-  const BORNE: StandPose = S([-11, 7], -0.62, [[-20, 1, 24], [43, 1, 13]], [1, 1], [[-38, 0], [30, 0]], { strain: 1, stretch: 0.84 })
-  const RISING: StandPose = S([-5, 22], -0.5, [[-36, 42, 0], [26, 36, 8]], [1, 1], [[-38, 0], [30, 0]], { strain: 0.8 })
+  const SUNK: StandPose = S([-10, 11.9], -0.56, [[-19, 1, 24], [FIST_IN, 4, 15]], [1, 0.7], [[-38, 0], [30, 0]], { strain: 1, stretch: 0.86 })
+  const BORNE: StandPose = S([-8, 20.6], -0.54, [[-16, 1, 24], [FIST_IN, 1, 15]], [1, 1], [[-38, 0], [30, 0]], { strain: 1, stretch: 0.9 })
+  const RISING: StandPose = S([-2, 29.6], -0.48, [[-32, 47, 0], [28, 43, 8]], [1, 1], [[-10, 3], [17, 0]], { strain: 0.8 })
   const OFF = 13
   const floorMid = (LANDED.hip[1] + mid(LANDED.lean)[1]) * FIGHT.scale
   // One pull for the whole arc: up `rise` and down to the floor in `frames`.
