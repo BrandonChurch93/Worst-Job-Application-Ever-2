@@ -1208,3 +1208,17 @@ written 13:24Z
 - The preview helper 06:35Z, on the Builder's word: free MB, whether the machine is free of drawing from 08:15Z, whether a clean copy with node_modules stands ready. Its draft placing: played 3180 to 3958 through 3978, every second frame, 400 pictures, its estimate 128 min and about 450 MB; tool files slice5.sh (md5 006bb688) and slice4.mjs (md5 22adbde1) already in `/tmp/share`; head, overlay and command come after 12:30 AM MT; nothing run.
 - Answered 06:35:55Z, with one line to the Builder: 1631M free; yes, free from 08:15Z; yes, `/tmp/k-pv` (work tree, clean, node_modules linked, at 9c7ef9b1), no clone, the head must be fetchable or come as a patch.
 - DECISION: to stand over the helper's 1,600M I deleted 66 MB of my own superseded stills, the pictures of the throw trials `/tmp/thr*.png`, `/tmp/thr10`, `/tmp/thr7c`; `/tmp/thr14` and `/tmp/thr17` are kept. MEASURED: 1568M before, 1631M after.
+- The preview helper 06:48Z: the margin of 31 MB is too thin for the fetch; clear 100 MB or more of my own spent files before 1:15 AM MT. DECISION: deleted seven folders of my own stills, pictures only: `/tmp/a-d`, `/tmp/a-d2`, `/tmp/b-d`, `/tmp/t-d`, `/tmp/mk0`, `/tmp/b-v1` (December 1) and `/tmp/d15` (lens draft 15, superseded by 17). MEASURED: 1630M before, 1898M after, 07:04:53Z. Told the helper.
+
+## The eleven names the key adds in wiring's suite (December 3, 07:05:09Z)
+
+- Wiring 11:56 PM MT: on its trial sum B of 32 with the film overlay on, 200 red without the key, 211 with it. The Builder 11:59 PM MT: by 12:25 AM, one line per file: pins the old timing, or a fault. No re-pin.
+- Answered 07:03:40Z: all seven files pin the old timing, none is a fault. MEASURED on `/tmp/s-slow`, join switches:
+  - b-pinball-cuts: no frame mixes two views; 25 cuts against the pinned 24.
+  - b-pinball-events: the list is the film as built; first miss 6604 against 6646.
+  - b-pinball-near: reads fixed film frames; the near view at the save 6914 to 6937 in place of 6872 to 6895.
+  - b-pinball-tempo (2): my own tests of "off".
+  - b-video "shows the picture of the film at the join out": with the key on the film shows the live page's list at step 9476 + 168, not at 9476 (483 ids, scroll equal); key off at 9476. The live site with the key ON: `pinball-live-same.mjs --seconds 75` reads 2cee7d32163faae2, EXIT 0 07:03:38Z, as with the key absent. What follows: a video recorded again from a film with the key on needs its join out 42 frames later.
+  - polish-lamps (4): on the 26 frames they read (their 6057 to 6065, 6213 to 6229; film 6795 to 6803, 6951 to 6967) ball, roll and window count with the key on equal the key off 42 frames earlier, 26 of 26; three frames before the run equal the same frame (`/tmp/lampshift.mjs`, EXIT 0 07:01:38Z). The test numbers frames from 4020 where the film now has 4758.
+  - table-runner-roll: with its two seconds moved by 0.7 s all its claims hold with the key on as with it off (scratch check file written and removed, EXIT 0 07:02:46Z).
+- Reproduced on my tree: b-video and table-runner-roll red with the key on, green with it off (join switches), job 0272h7b0189c52-two.
