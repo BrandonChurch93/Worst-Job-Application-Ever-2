@@ -971,3 +971,48 @@ Test "a pillar that stands between the lens and the arrow is faded, and one that
 MEASURED on 762d1e94 with the row alone: the lens function over all 3,159 scene frames (7278 to 10436) gives another row, lens, fade or film lens on 8076 to 8087 and on no other frame; drawn at draft, 8064, 8075, 8088, 8104 and 8300 are 0 px against the tree without it. MEASURED on my copy of join j24 with the same lens: played 8380, 8391, 8404, 8420, 8616 and 9590 are 0 px, and 20 pictures of the built live site are 0 px.
 
 Not looked at, or UNKNOWN: not every film frame was drawn; the wiring tip itself was not drawn by me. On these 12 frames he lies flat on the floor far to the right and is not in the picture; in the taken sweep row he is off the right edge on 8090 and 8100 as well (RECKONED from the lens, the boss taken at its home place).
+
+## The fight lens table of round two enters the film as a DRAFT (the Builder's ruling of 3:26 PM MT, 2 December)
+
+By the Builder's ruling Thursday's film gives round two the draft lens table as the sheet critic took it at draft, with shot A9 out. It is not ruled final. This commit lays it on the wiring helper's files (my pushed 762d1e94 plus the warning row), three files:
+
+- `src/boss/film/shots.ts`: `FIGHT_LENS` (one lens for each shot name of the fight's score), `fightRows`, `fightRowIn`, `fightShotIn`, `fightLong`; `sceneRow`, `sceneShot` and `sceneFades` read the fight's own clock inside round two when the fight's clock is set, and read the old table when it is not. A lens may carry `ease`. No row of round one or of the finish is changed.
+- `src/boss/film/path.ts`: `fightIn`, `bossIn`, `fightBlows`, read from the fight's file when it is in the build. `fightAt` is left as it was.
+- `tests/k-fight-lens.test.ts`: the tests of the table.
+
+Not in it: shot A9 (its cut at 43.3+ and its reshoot of 43.4), my scratch cures of A2 and A3, and my local round one changes (the cuts typed against the cues, the lying stretch as one eased move, the row lies-near opened).
+
+With A9 out, the row fight-A3 runs from 9033 until 9091 (the fight's own count) and holds the launch, the landing at 9062 to 9066 and the rise after it. As the table stood, the figure left the picture there: cut by the left edge on 9033, in the bottom left corner on the landing, cut by the top edge from 9076. On the Builder's word the row is mended, lens only, as one eased move: it starts a little wider, held at the blow of 9039 (`tall` 180, `span` 0.8), and ends on the figure itself and not on the middle of the two (`on: 'arrow'`, `tall` 330, `lift` -40). Drawn at draft on fight trial 4 and measured by mask at 960 on 9033, 9039, 9049, 9053, 9057, 9062, 9063, 9065, 9066, 9076, 9080, 9083, 9088 and 9090: the figure is whole on all fourteen; at the landing it has 164 px or more of room at each side; its top is 47 px or more inside the top edge from 9076 to 9090; on 9033 it has 11 px of left room. The row keeps its focus at the place of the blow, so the figure reads soft on the landing and on the rise; that is not mended here.
+
+One fact outside this unit, named and not mended here: the wreck reads the film's lens at the first frame of round two. `heaveSights` in `src/arena/wounds/heave.ts` and `sightLines` in `src/arena/wounds/arrow.ts` walk every third frame up to and with `CUE.ROUND2`, and keep the heaved slabs out of the line from the lens to the arrow. With the fight's clock set, that frame now has the lens of the row fight-A1 and not the old one, so one heaved slab stands elsewhere. Drawn at draft, the same list in the same order on both sides, with the fight's clock set: eight frames from the hiding to the power-up and four from the power-up on are the same to the byte; one frame near the scene's end, where the page is seen from above, differs by that slab (5,636 px at 960). `fightAt` is left as it was; a guard in it for frames outside round two was tried and changes no drawn frame.
+
+The rows only work where the page has set the fight's clock. The line that hands the lens its frame is in `src/pages/step4/index.ts` and is the wiring helper's.
+
+One test of mine is red and named: "the fight lists more than forty blows and parries" (the fight lists 37). The Builder ruled that line stays as written and stays red.
+
+## The NEW patch: mended rows of the fight table, each its own line (2 December, evening)
+
+The table above stays as it is but for the lines named here. Each row is one line of `FIGHT_LENS` in `src/boss/film/shots.ts`, so a row can be laid or left alone. All are lens only: no cut moves, no blow, place or time changes.
+
+- A3: the landing held nearer and lower, then one eased move to a low lens on the arrow for the run up; the sharp plane is pulled from the middle to the arrow early in the move.
+- A7: the lens stands further back and a little higher, so his tip is in the picture.
+- B8: swung toward the south and lifted, for both shoes.
+- C5: the boss row stands further back and lower, so the arrow under it is whole.
+- C8: one eased move from 10 degrees up to 2 degrees up, so the hull does not cover his tip on the last frames.
+- E3: the lens stands further back, he is whole.
+- F6: nearer and lower, on the arrow.
+- F8: the boss row stands further back, higher and swung 12 degrees toward the east, so the near leg stands beside the hull and the gun and the head are clear. With the boss's answers laid the boss is whole through the row; without them it is cut by the right edge until the row's last frames. The arrow is small in it either way.
+- H1: further back, lower, swung so that sky stands behind his tip.
+
+Two things in the lens code serve these rows: a lens may carry `pull` (when the sharp plane goes from the first lens's subject to the arrow), and the first lens of a row keeps its own `ease` where it has one.
+
+Not mended and named:
+
+- D3 and D5: the boss's leg plate stands directly south of him; from east and west he is edge on; from above the hull covers him; a north lens is forbidden. Both stay as they were.
+- D1 and F1: the rows stay as they were. Both aim at the boss, and show it whole only where the boss's answers are laid. Without them F1 sits under the hull and D1 shows the boss from behind and no arrow. For such a tree F1 has a rider row, `lens('mid', -90, 14, 800, 46)`, laid by itself after this patch; D1 has none.
+- B3 and B4: the rows stay as they were. For the fight's four stamps, which are in no commit yet, a rider holds two rows; it is laid only together with those poses.
+- G4 and G8: tried on the arrow, from the south-west and as a two-shot from due south; none was taken. Both stay as they were. The arrow is small in them, a burning crater lies between the two, and the machine's death is not read.
+- H1: on its first forty frames (12068 to 12107, the fight's own count) the slab behind him hoods his left half.
+- C7: the row holds its first blow's place, so at file frame 9092 the arrow stands 279 px off the middle of the picture; he is whole there. The line of `tests/k-fight-lens.test.ts` that asks for 200 px stays red by name.
+
+`tests/k-fight-lens.test.ts` is as it was before the table (the Builder's word). The tests of the table with the film-only lengths on are in the twin `tests/k-fight-long.test.ts`, with the horizon bound at the sky's three cues of the round.
