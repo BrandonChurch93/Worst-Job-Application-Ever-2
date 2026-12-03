@@ -4,6 +4,7 @@ import type { Emit } from '../stage/types'
 import { FEEL, FEEL_EASE, FEEL_KEYS, freshFeel, reactionPose, type Feel } from './act/feel'
 import { directed, filmed, type Marks, type Pain } from './act/pain'
 import { filmFrameNow } from '../boss/film/cues'
+import { SHY_STEPS, shiedPose, type Shy } from './film/shied'
 import { spentPose, spentWay, type Spent } from './film/spent'
 import { OUTLINE, STRIP_AXIS, UNIT } from './contract'
 
@@ -219,6 +220,7 @@ interface State {
   aimed: number | null
   // What the page asks of the body over its springs: an angle struck and held, a length pressed and held, a reaction held at its phase, a swing that dies away.
   struck: { turn: number; left: number } | null
+  shy?: Shy
   pressed: { squash: number; left: number } | null
   // Laid flat on the ground: its size as drawn, the spring that takes it back, and what holds it there.
   size?: number
@@ -334,6 +336,13 @@ export class CursorBody {
     this.s.damage = []
     this.s.windowLeft = 0
     this.s.strips = null
+  }
+
+  // In the film alone: a burst at that place of the page beside him. He flinches away from it where he stands.
+  shy(x: number, y: number): void {
+    const s = this.s
+    const far = Math.hypot(s.x - x, s.y - y)
+    if (far >= 1 && filmFrameNow() !== null && s.taken === null && !s.air && !s.inBall) s.shy = { ux: (s.x - x) / far, uy: (s.y - y) / far, n: 0 }
   }
 
   knock(vx: number, vy: number, vz = 0): void {
@@ -669,6 +678,7 @@ export class CursorBody {
       }
     }
     for (const key of FEEL_KEYS) s.feel[key] += (FEEL[s.acting][key] - s.feel[key]) * Math.min(1, (dt * 3) / FEEL_EASE[key])
+    if (s.shy && (s.shy.n += dt * config.film.fps) >= SHY_STEPS) s.shy = undefined
     const pose = s.reaction ? reactionPose(s.reaction, 1 - s.reactionLeft / REACTION_SECONDS[s.reaction], s.dir) : null
     const dragging = s.acting === 'exhausted' && !s.air && s.taken === null && !s.inBall && now > 30
     if (dragging) s.drag += (now * dt) / DRAG.stride
@@ -820,7 +830,8 @@ export class CursorBody {
       strips: s.strips ? s.strips.map(emerged) : null,
       sprout: s.sprout, strain: s.strain, grip: [s.grip, s.grip], shed: shed ? s.shed / ARM.shed : 0
     }
-    const q = s.film && filmFrameNow() !== null ? filmed(p, s.film, [s.vx, s.vy]) : p
+    const f = s.film && filmFrameNow() !== null ? filmed(p, s.film, [s.vx, s.vy]) : p
+    const q = s.shy && filmFrameNow() !== null ? shiedPose(f, s.shy) : f
     return s.spent && filmFrameNow() !== null ? spentPose(q, s.spent[0], s.spent[1], s.spent[2], s.trudge, s.spent[3]) : q
   }
 
