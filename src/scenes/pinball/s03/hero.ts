@@ -6,9 +6,9 @@ import { FPS } from '../clock'
 import { homePose, toWorld } from '../../../stage/camera'
 import type { Cursor, Lens } from '../contract'
 import { pointClick, pointClickMarks } from '../kit/poses-1'
-import { knocked, pinned, ride, type Blow } from '../kit/poses-2'
+import { knocked, pinned, pinnedJolt, ride, type Blow } from '../kit/poses-2'
 import { seatAt as seatBefore } from '../s02/hero'
-import { mixSeat, seatPose, smooth, sub, swung, turned, type Glass, type Seat, type V3 } from '../kit/seat'
+import { add, seatPose, sub, swung, turned, type Glass, type Seat, type V3 } from '../kit/seat'
 import * as lensCell from './lens'
 import { at, since, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
 
@@ -78,11 +78,20 @@ export const wakeAt = (n: number): number => {
 // so nothing here can stretch, squash or scale him. The tumble is this file's (it runs on the take's true seconds); the blows are pin_pose_2's `knocked`;
 // act 5, the point and the click, is pin_pose_1's `pointClick`; act 6, point first, is pin_pose_2's `ride`.
 const px = (v: number): number => v * BALL
-/** The ball on frame n as the pose kit wants it: its middle in the stage's world and its way in pixels a film frame. */
-export const glassAt = (n: number): Glass => {
+/** The ball on frame n on the take's own place, as the pose kit wants it: its middle in the stage's world and its way in pixels a film frame. */
+const takenAt = (n: number): Glass => {
   const b = ballAt(n), k = (BALL * b.rate) / FPS
   return { at: toWorld(px(b.x), px(b.y), px(b.z) + BALL / 2), v: [b.vx * k, -b.vy * k, b.vz * k] }
 }
+// The leaf's foot where it lies on him, in the stage's world, and the leaf's blows after its landing, by name.
+const leafFoot = (n: number): V3 => toWorld(px(ballAt(n).x), px(TIER_Y[2]! + LEAF.down), px(floorZ(2)) + BALL)
+const thumps = (): number[] => [at('thump1'), at('thump2'), at('squeeze')]
+/** THE JOLT OF HIS GLASS under each of the leaf's blows (ruling T59 c), pixels of the stage's world: pin_pose_2's measure (under a fifth of his ball,
+ *  on the blow's frame and the next, back on the take's place in six frames). The take's path is not changed: his glass ball (ball.ts) and his act
+ *  add the same offset through the hold; the lens goes on reading the take's place, so the jolt is seen. Nothing outside the hold. */
+export const joltAt = (n: number): V3 => (within(n, 'slam', 'kick') ? pinnedJolt(n, takenAt(n), leafFoot(n), thumps(), { from: at('slam') }) : [0, 0, 0])
+/** His glass on frame n where it is drawn: the take's place, with the jolt under the leaf's blows. */
+export const glassAt = (n: number): Glass => { const g = takenAt(n); return { ...g, at: add(g.at, joltAt(n)) } }
 const UP_TABLE: V3 = [0, 1, 0]
 // The leaf's foot where it lies on him: balls down the Street (the leaf's face, the table-parts builder's measure, swung forward onto his crown) and
 // the frames over which his point comes round from sequence 2's last seat onto it.
@@ -106,11 +115,7 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   // THE HOLD (rulings T41 d and e, T50): the leaf has come down on the back of his crown. pin_pose_2's act: his tip on the leaf's foot, rocking and
   // straining under it, thrown off it by the leaf's landing and by each thump, harder each time; no two frames alike. On the slam's frame his point
   // is where sequence 2 left it the frame before and comes round from there (T50, point 3).
-  if (a.act === 'held') {
-    const foot = toWorld(px(ballAt(n).x), px(TIER_Y[2]! + LEAF.down), px(floorZ(2)) + BALL)
-    const under = pinned(n, glass, eye, foot, [at('thump1'), at('thump2')], { from: at('slam'), until: at('squeeze') })
-    return before ? mixSeat(before, under, smooth((n - at('slam') + 1) / (LEAF.turn + 1))) : under
-  }
+  if (a.act === 'held') return pinned(n, glass, eye, leafFoot(n), thumps(), { from: at('slam'), until: at('kick'), before, over: LEAF.turn })
   if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   const land = at('land'), click = at('click')
   // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.
