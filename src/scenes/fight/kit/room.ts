@@ -725,7 +725,7 @@ export const ROOM_DUST = {
   // of that lens, `count` flecks drift round `at` (where he lies, MEASURED by the arena helper from the hero cell on join 0811367c): born `reach` pixels
   // from it and `high` over the floor, rising `rise` and carried `drift` pixels a second, swaying `sway`, each living `life` seconds, `size` pixels
   // across at its largest; `colour`: dark, so it reads on the pale slab he lies on. `on`: false leaves it out.
-  ash: { on: false, from: '17.1', until: '18.3', at: { x: 330, y: 522 }, count: 44, reach: [30, 210], high: [4, 90], rise: 15, drift: [20, -7], sway: 7, life: 3.4, size: [1.3, 3], thick: 0.8, colour: [0.17, 0.16, 0.16] }
+  ash: { on: true, from: '17.1', until: '18.3', at: { x: 330, y: 522 }, count: 44, reach: [30, 210], high: [4, 90], rise: 15, drift: [20, -7], sway: 7, life: 3.4, size: [1.3, 3], thick: 0.8, colour: [0.17, 0.16, 0.16] }
 } as const
 export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string; down: string; throw: number; pose: RoomSlab }[] = [
   { slab: 1, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
