@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest'
+import { PART, STRIKE } from '../src/scenes/fight/kit/beams'
+import { BLAST, BOLT, FOOT, HEAVY, LATE, LATE_ID, PALM, SIDE, lightsOfLate, type Clock, type Who } from '../src/scenes/fight/kit/lights35'
+
+// A clock that counts as the 53-bar clock counts (a bar of 114.3 frames from bar 5, a beat of a quarter of it, '+' half a beat on); the
+// cell that calls the function hands in the true one.
+const at = (place: string): number => {
+  const half = place.endsWith('+'), [bar, beat] = (half ? place.slice(0, -1) : place).split('.').map(Number)
+  return Math.round((bar! - 5) * 114.3 + (beat! - 1 + (half ? 0.5 : 0)) * 28.575)
+}
+const clock: Clock = { at, fps: 60 }
+// Where the numbers lie in the shape's list (the kit's own layout).
+const ITS = 9, MID = 18, WHITE_AT = 30, SPARKS = 48, HID = 55, LAMPS = 62, SHEATH_ITS = 73, LENGTH = 78
+type Got = { id: string; part: string; v: number[] }
+const all = (n: number, who: Who = {}): Got[] => lightsOfLate(n, clock, who, true) as Got[]
+const one = (n: number, who: Who, id: string): number[] | undefined => all(n, who).find((s) => s.id === id)?.v
+const MOUTH = { x: 1160, y: 590, z: 91 }
+
+describe('the light of bars 35 to 41 (the finish helper)', () => {
+  it('is off as it stands and gives nothing on any frame, whatever is handed in', () => {
+    expect(LATE.on).toBe(false)
+    const who: Who = { heavy: [{ x: 900, y: 600, z: 200, u: 0.5 }], landed: [{ frame: at('36.4'), x: 700, y: 650, z: 0 }], bolt: { ...MOUTH, toX: 800, toY: 700, toZ: 60 }, sides: [{ x: 1160, y: 562, z: 91, toX: 1195, toY: 540, toZ: 0 }], palm: { x: 500, y: 600, z: 80 }, plate: { x: 1217, y: 773, z: 120 }, beam: { x: 900, y: 800 } }
+    for (let n = 0; n <= 5600; n++) expect(lightsOfLate(n, clock, who)).toEqual([])
+  })
+  it('switched on with nothing handed in draws nothing on any frame of bars 35 to 41: no place is guessed', () => {
+    expect([at('13.1'), at('17.1'), at('46.1'), at('49.2')]).toEqual([914, 1372, 4686, 5058])
+    for (let n = at('35.1') - 20; n < at('42.1') + 20; n++) expect(all(n)).toEqual([])
+  })
+  it('draws each heavy shot in flight as the kit\'s ball with its lamp out, six at most, and none once it has landed', () => {
+    const heavy = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: 900 - 40 * i, y: 600 + 10 * i, z: 150 + i, u: i === 2 ? 1 : 0.3 }))
+    const got = all(at('36.3') + 5, { heavy })
+    expect(got.map((s) => s.id)).toEqual([0, 1, 3, 4, 5].map((i) => LATE_ID.shot + i))
+    expect(got.length).toBeLessThanOrEqual(HEAVY.most)
+    for (const s of got) { expect(s.part).toBe(PART); expect(s.v[LAMPS]).toBe(0); expect(s.v[WHITE_AT]).toBe(0); expect(s.v[ITS]).toBe(0) }
+    expect(got[1]!.v.slice(MID, MID + 6)).toEqual([1, 860, 610, 151, HEAVY.r, HEAVY.alpha])
+  })
+  it('lays his hand blast\'s own landing where a heavy shot lands, sparks thrown back the way it came, and with no lamp where it lands on him', () => {
+    const a = at('36.4')
+    const who: Who = { landed: [{ frame: a, x: 700, y: 650, z: 0, from: { x: 1100, y: 650 } }, null, { frame: a + 3, x: 640, y: 600, z: 40, him: true }] }
+    expect(all(a - 1, who)).toEqual([])
+    const first = one(a, who, LATE_ID.land + 0)!
+    expect(first.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 700, 650, 0])
+    expect(first.length).toBe(LENGTH)
+    expect(first[SPARKS]).toBe(1)
+    expect(first[SPARKS + 6]).toBeCloseTo(0, 6)
+    expect(one(a + 4, who, LATE_ID.land + 0)![WHITE_AT + 4]!).toBeGreaterThan(first[WHITE_AT + 4]!)
+    expect(one(a + 2, who, LATE_ID.land + 2)).toBeUndefined()
+    const onHim = one(a + 3, who, LATE_ID.land + 2)!
+    expect(onHim.length).toBe(LENGTH + 1)
+    expect(onHim[LENGTH]).toBe(1)
+    // Both alight together, each under its own name; both gone in the end.
+    expect(all(a + 5, who).map((s) => s.id)).toEqual([LATE_ID.land + 0, LATE_ID.land + 2])
+    expect(all(a + 60, who)).toEqual([])
+  })
+  it('dresses the bolt as the band with a round head, flaring on the landing, with the light of a blow at his back and no lamp anywhere', () => {
+    const a = at(BOLT.on)
+    const fly = (k: number): Who => ({ bolt: { ...MOUTH, toX: mix(MOUTH.x, 800, k), toY: mix(MOUTH.y, 700, k), toZ: mix(MOUTH.z, 60, k) } })
+    const before = one(a - 3, fly(0.4), LATE_ID.bolt)!
+    expect(before.slice(ITS, ITS + 6)).toEqual([1, 1160, 590, 91, mix(1160, 800, 0.4), mix(590, 700, 0.4)])
+    expect(before[SHEATH_ITS]).toBe(1)
+    expect(before[SHEATH_ITS + 4]).toBe(BOLT.core)
+    expect(before[LAMPS]).toBe(0)
+    // The head: the kit's ball at the bar's front.
+    expect(before.slice(MID, MID + 5)).toEqual([1, mix(1160, 800, 0.4), mix(590, 700, 0.4), mix(91, 60, 0.4), BOLT.head])
+    // The beams' own colour as it stands: the list carries no colour.
+    expect(before.length).toBe(LENGTH)
+    // Before the landing no flash; on it and the next frame the white at his back, with no lamp; sparks after.
+    expect(all(a - 1, fly(0.9)).map((s) => s.id)).toEqual([LATE_ID.bolt])
+    const hit = one(a, fly(1), LATE_ID.struck + 0)!
+    expect(hit.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 800, 700, 60])
+    expect(hit[LENGTH]).toBe(1)
+    expect(one(a + 1, fly(1), LATE_ID.struck + 0)![WHITE_AT]).toBe(1)
+    expect(one(a + 2, fly(1), LATE_ID.struck + 0)![WHITE_AT]).toBe(0)
+    expect(one(a + STRIKE.sparks.frames - 1, fly(1), LATE_ID.struck + 0)![SPARKS]).toBe(1)
+    expect(one(a + STRIKE.sparks.frames, fly(1), LATE_ID.struck + 0)).toBeUndefined()
+    // His back, where the cell says it is.
+    expect(one(a, { ...fly(1), back: { x: 790, y: 705, z: 55 } }, LATE_ID.struck + 0)!.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 790, 705, 55])
+    // The flare: thicker two frames after the landing than before it, and back again later.
+    const core = (n: number): number => one(n, fly(1), LATE_ID.bolt)![SHEATH_ITS + 4]!
+    expect(core(a + 2)).toBeCloseTo(BOLT.core * (1 + BOLT.wide), 6)
+    expect(core(a + 30)).toBe(BOLT.core)
+    // No bolt handed in: nothing, not even on the landing.
+    expect(all(a, { back: { x: 790, y: 705, z: 55 } })).toEqual([])
+    // A colour, where one is given, rides past the list's end as the kit has it.
+    const tinted = (lightsOfLate(a - 3, clock, fly(0.4), true, [1, 0.42, 0.1]) as Got[])[0]!.v
+    expect(tinted.slice(LENGTH + 1)).toEqual([1, 0.42, 0.1])
+  })
+  it('draws the two side shots from 38.4 as thin bands to the floor with sparks where they strike, thrown back toward the mouth', () => {
+    const a = at(SIDE.on)
+    const sides = [{ x: 1160, y: 562, z: 91, toX: 1195, toY: 540, toZ: 0 }, { x: 1160, y: 618, z: 91, toX: 1181, toY: 640, toZ: 0 }, { x: 1, y: 1, z: 1, toX: 2, toY: 2, toZ: 0 }]
+    expect(all(a - 1, { sides })).toEqual([])
+    const got = all(a + 4, { sides })
+    expect(got.map((s) => s.id)).toEqual([LATE_ID.side + 0, LATE_ID.side + 1])
+    const up = got[0]!.v
+    expect(up.slice(ITS, ITS + 6)).toEqual([1, 1160, 562, 91, 1195, 540])
+    expect(up[SHEATH_ITS + 4]).toBe(SIDE.core)
+    expect(up.slice(SPARKS, SPARKS + 4)).toEqual([1, 1195, 540, 0])
+    expect(up[SPARKS + 6]).toBeCloseTo(Math.atan2(562 - 540, 1160 - 1195), 6)
+    expect(up[WHITE_AT]).toBe(0)
+    expect(all(a + 4, { sides: [null, sides[1]] }).map((s) => s.id)).toEqual([LATE_ID.side + 1])
+  })
+  it('flashes at his palm on 36.1 and the next frame, with no lamp and no sparks', () => {
+    const a = at(PALM.on), who = { palm: { x: 500, y: 600, z: 80 } }
+    expect(all(a - 1, who)).toEqual([])
+    const v = one(a, who, LATE_ID.palm)!
+    expect(v.slice(WHITE_AT, WHITE_AT + 6)).toEqual([1, 500, 600, 80, STRIKE.flash.seen[0], STRIKE.flash.alpha[0]])
+    expect(v[LENGTH]).toBe(1)
+    expect(v[SPARKS]).toBe(0)
+    expect(one(a + 1, who, LATE_ID.palm)![WHITE_AT + 5]).toBe(STRIKE.flash.alpha[1])
+    expect(all(a + 2, who)).toEqual([])
+  })
+  it('lays his blast of 40.4 on the plate as his hand blast\'s own landing; its lamp is one figure', () => {
+    const a = at(BLAST.on), who = { plate: { x: 1217, y: 773, z: 120 }, he: { x: 1150, y: 800 } }
+    expect(all(a - 1, who)).toEqual([])
+    const v = one(a, who, LATE_ID.blast)!
+    expect(v.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 1217, 773, 120])
+    expect(v.length).toBe(LENGTH)
+    expect(BLAST.lamp).toBe(true)
+    expect((lightsOfLate(a, clock, who, true, null, false) as Got[])[0]!.v).toEqual([...v, 1])
+    // The clock's stop: asked the same frame again, it says the same.
+    expect(one(a, who, LATE_ID.blast)).toEqual(v)
+    expect(all(a + 40, who)).toEqual([])
+  })
+  it('lights pillar 3\'s foot from ten frames before it gives: first on the beam\'s side, then on its middle, growing; gone as it gives', () => {
+    const gives = at(FOOT.from) + FOOT.after, who = { beam: { x: 963, y: 925 } }
+    expect(all(gives - FOOT.before - 1, who)).toEqual([])
+    const first = one(gives - FOOT.before, who, LATE_ID.foot)!
+    // The beam comes from the right: the light begins 20 to the right of the foot's middle, low over the floor, hidden by what stands before it.
+    expect(first.slice(WHITE_AT, WHITE_AT + 6)).toEqual([1, 563 + FOOT.off, 925, FOOT.z, FOOT.r[0], FOOT.alpha[0]])
+    expect(first[HID]).toBe(1)
+    expect(first.length).toBe(LENGTH)
+    for (let n = gives - FOOT.before; n < gives - 1; n++) {
+      const a = one(n, who, LATE_ID.foot)!, b = one(n + 1, who, LATE_ID.foot)!
+      expect(b[WHITE_AT + 4]!).toBeGreaterThan(a[WHITE_AT + 4]!)
+      expect(b[WHITE_AT + 1]!).toBeLessThan(a[WHITE_AT + 1]!)
+    }
+    expect(one(gives, who, LATE_ID.foot)![WHITE_AT + 1]).toBe(563)
+    expect(one(gives, who, LATE_ID.foot)![WHITE_AT + 4]!).toBeLessThan(FOOT.r[1])
+    expect(all(gives + FOOT.gone, who)).toEqual([])
+    // The owner's own frame and place, where they are handed in.
+    const own = { beam: { x: 963, y: 925 }, foot: { x: 570, y: 930, z: 2 }, gives: gives + 7 }
+    expect(all(gives - FOOT.before + 6, own)).toEqual([])
+    expect(one(gives + 7, own, LATE_ID.foot)!.slice(WHITE_AT + 1, WHITE_AT + 4)).toEqual([570, 930, 2 + FOOT.z])
+    // No beam said: no light of a beam.
+    for (let n = gives - 20; n < gives + 10; n++) expect(all(n)).toEqual([])
+  })
+  it('is a plain function of the frame: asked twice, in any order, it says the same; every shape of a frame has its own name; every number is finite', () => {
+    const who = (n: number): Who => ({
+      heavy: [0, 1, 2, 3, 4, 5].map((i) => ({ x: 1100 - 5 * (n % 60), y: 600 + 8 * i, z: 100 + i, u: Math.min(1, Math.max(0, (n - at('36.3') - 6 * i) / 20)) })),
+      landed: [0, 1, 2, 3, 4, 5].map((i) => ({ frame: at('36.3') + 20 + 6 * i, x: 700 + 9 * i, y: 640, z: 0, him: i === 3 })),
+      bolt: n >= at('39.2') && n < at('39.3+') ? { ...MOUTH, toX: 800, toY: 700, toZ: 60 } : null,
+      sides: n >= at('38.4') && n < at('39.2') ? [{ x: 1160, y: 562, z: 91, toX: 1195 + n % 50, toY: 540, toZ: 0 }, { x: 1160, y: 618, z: 91, toX: 1181 + n % 50, toY: 640, toZ: 0 }] : [],
+      palm: { x: 500, y: 600, z: 80 }, plate: { x: 1217, y: 773, z: 120 }, beam: { x: 963, y: 925 }, pose: { eye: [0, -300, 900], target: [0, 0, 0], fov: 30 }
+    })
+    const frames: number[] = []
+    for (let n = at('35.1') - 2; n < at('42.1'); n++) frames.push(n)
+    const once = frames.map((n) => all(n, who(n)))
+    const back = [...frames].reverse().map((n) => all(n, who(n))).reverse()
+    expect(back).toEqual(once)
+    let most = 0
+    for (const shapes of once) {
+      most = Math.max(most, shapes.length)
+      expect(new Set(shapes.map((s) => s.id)).size).toBe(shapes.length)
+      for (const s of shapes) { expect(s.part).toBe(PART); expect(s.id).not.toBe(PART); for (const x of s.v) expect(Number.isFinite(x)).toBe(true) }
+    }
+    console.info(`WORKED OUT (plan53, the test's clock): the palm ${at(PALM.on)}, the volley from ${at('36.3')}, the foot lit from ${at(FOOT.from) + FOOT.after - FOOT.before} and the pillar gives ${at(FOOT.from) + FOOT.after}, the side shots from ${at(SIDE.on)}, the bolt lands ${at(BOLT.on)}, the blast ${at(BLAST.on)}; most shapes on one frame ${most}`)
+  })
+})
+function mix(a: number, b: number, k: number): number { return a + (b - a) * k }
