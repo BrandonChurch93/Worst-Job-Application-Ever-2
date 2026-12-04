@@ -2,16 +2,17 @@
 // A plain function of the frame. The ball's place is the path's; nothing here moves it. The acts are pin_pose_2's (kit/poses-2.ts, kit/seat.ts): each
 // gives a turn and a place in the glass and never a size, so he is not stretched, squashed or scaled. This file says WHICH act, WHEN and at WHAT.
 import type { CursorPose } from '../../../cursor/body'
-import { homePose, toWorld } from '../../../stage/camera'
+import { basis, homePose, toWorld } from '../../../stage/camera'
+import type { CameraPose } from '../../../stage/types'
 import { DOORS } from '../../../table/draw'
 import { APRON_Y, BALL, floorZ, MID, table, TIER_Y } from '../../../table/layout'
 import { ramp } from '../clock'
 import type { Cursor, Lens } from '../contract'
 import { ballAt } from '../kit/path'
 import { glassOf, knocked, passing, ride, strain, want, type Mark } from '../kit/poses-2'
-import { mixSeat, seatPose, type Seat, type V3 } from '../kit/seat'
+import { mixSeat, mul, seatPose, smooth, sub, turned, type Seat, type V3 } from '../kit/seat'
 import * as lensCell from './lens'
-import { E, f } from './table'
+import { E, f, since } from './table'
 
 // NAMED NUMBERS (frames at the take's rate; lengths in balls unless said).
 export const HERO = {
@@ -21,10 +22,23 @@ export const HERO = {
   // SOMETHING CHANGES ON EVERY FRAME OF THE HEAD (the director, 3:33 AM): he leaves the plate at once and the two legs of the turn lie over each
   // other, so his tip turns on every frame from the catch to the hold (MEASURED: over 1.2 degrees a frame on every frame from cupCatch to 38 frames
   // after lampPlate but lampPlate's own frame and the next, where the plate lights under his tip; it was under 1 degree on 13 frames in a row).
+  // n 0 IS A MATCH TO TODAY'S LAST PICTURE (T68 c, 4:35 AM MT Dec 4): there he stands in the tube with his point up the picture, `matchDeg` degrees
+  // to the left of straight up (MEASURED on the film's frame before the scene, drawn with the scene on: 18), his face to the lens. He has that
+  // attitude on the scene's first frame and lets it go into the fall's roll over `matchOver` frames.
+  matchDeg: 18,
+  matchOver: 8,
+  // HIS TIP FOLLOWS THE LAMPS UP TO HQ (T66 h, 4:32 AM MT Dec 4, which wins over the 2:09 ruling's one turn straight to the gold): past the flipper
+  // it goes on up the Street, turning from `early` frames before lampStreet and on the Street's lamps `late` frames after it; then each bank that
+  // wakes is ANSWERED: `answer` frames after its name his tip leaves for it and is on it `look` frames later (the Office's lamps, then HQ's gold,
+  // the last to wake). MEASURED from the cup: the Office lies 17 degrees past the Street and HQ 7 past the Office, so a look is a quick small turn.
   leave: 0,
   pass: 12,
-  climb: 6,
-  set: 42,
+  early: 18,
+  late: 12,
+  answer: 2,
+  look: 12,
+  // The lamps of a board's top row, in balls down from the board's top wall (the layout's own row).
+  bankDown: 1.05,
   // The launch: he comes round point first over this many frames.
   fired: 6,
   // ACT 2: the beach draws his tip while it is nearer than this, and his tip lags his want by this many frames (pin_pose_2's two numbers, measured
@@ -69,23 +83,36 @@ export const STREET_FLIPPER = table.flippers.find((x) => x.tier === 2 && x.side 
 export const PLACES = {
   plate: toWorld(px(MID), px(APRON_Y + HERO.plateDown), px(floorZ(2))),
   flipper: toWorld(px(STREET_FLIPPER.pivot[0] - HERO.flipperIn), px(STREET_FLIPPER.pivot[1] + HERO.flipperDown), px(floorZ(2)) + BALL / 2),
+  street: toWorld(px(MID), px(TIER_Y[2]! + HERO.bankDown), px(floorZ(2))),
+  office: toWorld(px(MID), px(TIER_Y[1]! + HERO.bankDown), px(floorZ(1))),
   gold: toWorld(px(hq.box[0] + hq.box[2] / 2), px(hq.box[1] + hq.box[3]), px(floorZ(0) + HERO.goldUp)),
   beach: toWorld(px(beach.box[0] + beach.box[2] / 2), px(beach.box[1] + beach.box[3] / 2), px(floorZ(0) + HERO.beachUp)),
   lobby: toWorld(px(DOORS.x + DOORS.w / 2), px(TIER_Y[0]! + DOORS.y - HERO.lobbyOut), px(floorZ(0) + HERO.lobbyUp))
 } satisfies Record<string, V3>
 
-// The lens's eye on a frame: the lens cell's (pin_lens's); with none, the scene's standing lens.
-const eyeAt = (a: Parameters<Lens>[0]): V3 => ((lensCell as { lens?: Lens }).lens?.(a) ?? homePose(0)).eye
+// The lens on a frame: the lens cell's (pin_lens's); with none, the scene's standing lens.
+const lensAt = (a: Parameters<Lens>[0]): CameraPose => (lensCell as { lens?: Lens }).lens?.(a) ?? homePose(0)
 const middle = (n: number): V3 => glassOf(ballAt(n)).at
 
-/** His seat in the glass on a frame of sequence 1. */
-export function seatAt(n: number, eye: V3): Seat {
+/** His seat in the glass on a frame of sequence 1. `eye`: the lens's eye; `pose`: the whole lens (left out: no match to the picture before). */
+export function seatAt(n: number, eye: V3, pose?: CameraPose): Seat {
+  const acted = actAt(n, eye)
+  if (!pose || n >= HERO.matchOver) return acted
+  // The picture's own up and left, through this frame's lens: his point as on today's last picture, his face to the lens.
+  const b = basis(pose)
+  const lean = (HERO.matchDeg * Math.PI) / 180
+  const matched = turned(sub(mul(b.up, Math.cos(lean)), mul(b.right, Math.sin(lean))), sub(eye, glassOf(ballAt(n)).at), 1)
+  return mixSeat(matched, acted, smooth(n / HERO.matchOver))
+}
+function actAt(n: number, eye: V3): Seat {
   const glass = glassOf(ballAt(n))
   // SHOT 1.1, ACT 1: dropped and caught, he comes to rest with his tip on the plate as it lights; then the one turn, and the hold on the gold.
   const marks: Mark[] = [
     { from: f('cupCatch'), at: PLACES.plate, over: f('lampPlate') - f('cupCatch') },
     { from: f('lampPlate') + HERO.leave, at: PLACES.flipper, over: HERO.pass },
-    { from: f('lampPlate') + HERO.climb, at: PLACES.gold, over: HERO.set - HERO.climb }
+    { from: f('lampStreet') - HERO.early, at: PLACES.street, over: HERO.early + HERO.late },
+    { from: f('lampOffice') + HERO.answer, at: PLACES.office, over: HERO.look },
+    { from: f('lampCorporate') + HERO.answer, at: PLACES.gold, over: HERO.look }
   ]
   // Before the catch he falls and rolls point first, his tip coming round with his path; from the catch on the cup's spring bobs him and his tip takes
   // no heading from that: it leaves the heading he was caught on for the plate (pin_pose_2, 2:33 AM MT Dec 4).
@@ -101,13 +128,19 @@ export function seatAt(n: number, eye: V3): Seat {
   const strains = strain(n, glass, eye, PLACES.lobby, HERO.strainFrom + (1 - HERO.strainFrom) * ramp(n, E.doorStrike, E.doorTurn3))
   const door = mixSeat(passes, strains, ramp(n, E.sling1, E.doorStrike))
   // The blows that throw him in his glass: the launch (flat against the back of the glass as he goes away up the lane), the slingshot, the throw.
-  return knocked(door, n, [
+  const struck = knocked(door, n, [
     { n: f('launch'), way: glassOf(ballAt(f('launch') + 1)).v, hard: HERO.launchHard },
     { n: f('sling1'), way: glassOf(ballAt(f('sling1') + 1)).v, hard: HERO.slingHard },
     { n: f('doorStrike'), way: glassOf(ballAt(f('doorStrike') + 1)).v, hard: HERO.strikeHard },
     { n: f('doorThrow'), way: glassOf(ballAt(f('doorThrow') + 1)).v, hard: HERO.throwHard },
     { n: f('tipTouch'), way: glassOf(ballAt(f('tipTouch') + 1)).v, hard: HERO.tipHard }
   ])
+  // ON THE LAUNCH'S OWN FRAME HIS POINT IS AT HQ (T72 b): the blow presses him flat against the back of his glass on that frame (his answer, on the
+  // name's frame) and his point is not yet thrown off its line; the spin comes from the next frame.
+  return since('launch', n) >= 0 && since('launch', n) < 1 ? { ...door, shift: struck.shift } : struck
 }
 
-export const cursor: Cursor = (a): CursorPose | null => seatPose(seatAt(a.n, eyeAt(a)), glassOf(ballAt(a.n)))
+export const cursor: Cursor = (a): CursorPose | null => {
+  const pose = lensAt(a)
+  return seatPose(seatAt(a.n, pose.eye, pose), glassOf(ballAt(a.n)))
+}
