@@ -35,7 +35,7 @@ const BATTER: Glass = { ...SIDE, at: [1070, 700], lift: 190, el: 8, tall: 640, f
 const LEG_HIGH: Glass = { ...SIDE, at: [1020, 876], lift: 322, el: 6, tall: 210, fov: 30 }
 const LEG: Glass = { ...SIDE, at: [1020, 876], lift: 165, el: 6, tall: 210, fov: 30 }
 const ARC: Glass = { on: 'arena', at: [720, 720], lift: 250, az: -62, el: 18, tall: 400, fov: 32, open: 0 }
-const GLASS: Glass = { on: 'arena', at: [395, 550], lift: 115, az: -55, el: 30, tall: 410, fov: 35, open: 0 }
+const GLASS: Glass = { on: 'arena', at: [330, 596], lift: 115, az: -55, el: 30, tall: 410, fov: 35, open: 0 }
 
 export const ROWS53: readonly Row53[] = [
   { id: 'B1-click', from: '9.1', until: '10.1', a: { on: 'arena', at: [1150, 560], lift: 130, az: -100, el: 55, tall: 380, fov: 40, open: 0 } },
