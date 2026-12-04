@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 e599abb96ae266795ce4caa6616bf614 on my machine) with eight older comments shortened, the code equal: on a take that names a third thump the leaf hammers him (T127 m, o, q): each blow's flash, rim and sparks larger than the last and gone the frame before the next blow, the sparks three frames, the red and the shake three frames, grit on the last blow only, the kick's flash on the house's face; the blow's light off his glass on the top wall behind its own switch (T127 oo, ai); on the kick, while the take's clock stands, a rim and two spark bursts at the back of his glass on every frame of the stand and his fresh fire held low (T127 bb, T128 l); on the first click the flipper's ring lit for three frames with a small flash under his glass, behind its own switch (T127 bw 2). On a take without that name every call is as it stood. It needs the hero, table and names trials beside it. As drawn for pass 10 on the seventh lay: on a take that names the sill's bounces (T129 k, s) each thump's flash and sparks sit at his crown inside his glass's width (T127 bx) and live only to its bounce, each bounce has a smaller flash and sparks at his foot on the sill, all of them keyed by the whole part of n so that a part frame cannot move a light off its blow's frame (T130 g, r); the kick's fire is called soft and held low while the take's clock stands on the kick. A trial for pass 11 behind one switch of its own, driveSeen, read softly and off where the word is missing (T130 aq 2, at 2, az 1): a thump's flash small and going with him through the blow's own picture so that the slab is seen, the bounces growing with a low puff at his foot, the kick's flash small at his back, and his fire held low through the stand's last picture by the whole part of n.
+// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 88196f543a8fa91699d39ab85b2fd3c3 on my machine) with eight older comments shortened, the code equal: on a take that names a third thump the leaf hammers him (T127 m, o, q): each blow's flash, rim and sparks larger than the last and gone the frame before the next blow, the sparks three frames, the red and the shake three frames, grit on the last blow only, the kick's flash on the house's face; the blow's light off his glass on the top wall behind its own switch (T127 oo, ai); on the kick, while the take's clock stands, a rim and two spark bursts at the back of his glass on every frame of the stand and his fresh fire held low (T127 bb, T128 l); on the first click the flipper's ring lit for three frames with a small flash under his glass, behind its own switch (T127 bw 2). On a take without that name every call is as it stood. It needs the hero, table and names trials beside it. As drawn for pass 10 on the seventh lay: on a take that names the sill's bounces (T129 k, s) each thump's flash and sparks sit at his crown inside his glass's width (T127 bx) and live only to its bounce, each bounce has a smaller flash and sparks at his foot on the sill, all of them keyed by the whole part of n so that a part frame cannot move a light off its blow's frame (T130 g, r); the kick's fire is called soft and held low while the take's clock stands on the kick. A trial for pass 11 behind one switch of its own, driveSeen, read softly and off where the word is missing (T130 aq 2, at 2, az 1): a thump's flash small and going with him through the blow's own picture so that the slab is seen, the bounces growing with a low puff at his foot, the kick's flash small at his back, and his fire held low through the stand's last picture by the whole part of n. For pass 11 on the eighth lay, still behind driveSeen: the kick's flash and sparks moved to the place of touch at his far rim; with the parts kit's own word slamLeaf, read softly, the slam's flash and sparks leave the jamb for his crown, smaller than the first thump's and keyed by the whole part of n (T131 ai 7); and the scorch trail is called short with the effects kit's burn only where the switch scorchBurn is on (T130 bd 3), which is off here.
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the effects layer, by pin_s03: which effect of the kit is called on which frame, and how far. The effects are the
 // effects helper's; this file says which, when and with what. A plain function of n; no memory. Everything of the world (steam, fire, embers, the
 // scorch) is handed the take's true seconds, so it slows with the film; the pointer's ring and the click's ring of light are his and run on n.
@@ -85,11 +85,14 @@ const HAMMERS = ['thump1', 'thump2', 'thump3'] as const
 // (2) the sill is seen to throw him: on each bounce a puff bursts low along the floor at his foot and spreads while he springs back, more
 //     of it on each bounce (`puff`: its level; `frames`: its life), and the bounce's own flash and sparks grow more steeply (`bounces`).
 //     (A streak from the sill up to his rim was tried and is not here: he rises less than his own glass's width, so all of it lay behind him.)
-// (3) the kick's flash and sparks leave his shoulders for the point of touch, small: at his back where the striker meets him, seen over his
-//     crown from the front (`kick`: `back` and `up` from his middle in balls, `out` to either side); the flash at the door's foot behind him
+// (3) the kick's flash and sparks leave his shoulders for the point of touch, small: at his far rim where the striker's face meets him, the
+//     flash over his crown as the lens in front sees it, the sparks at the two sides of his rim where the striker's edges stand (`kick`: `back`
+//     behind his middle and `up` over his foot in balls, `out` to either side, `low`: the sparks under the flash); the flash at the door's foot behind him
 //     is made small (`foot`), and his fire is held low through the stand's last picture, so that no glow fills the mouth while he stands.
 const SEEN = {
   on: (SWITCHES as unknown as Record<string, unknown>).driveSeen === true,
+  slamLeaf: (parts as unknown as Record<string, Record<string, unknown> | undefined>).KIT_SWITCH?.slamLeaf === true, // the parts kit's own word, read softly
+  slam: { size: 0.34, level: 0.9, light: 0.2, reach: 2, spark: 0.3 },
   thumps: [
     { size: 0.42, level: 1.0, light: 0.25, rim: 0.2, spark: 0.36, reach: 2 },
     { size: 0.5, level: 1.15, light: 0.3, rim: 0.34, spark: 0.46, reach: 2 },
@@ -101,7 +104,7 @@ const SEEN = {
     { size: 0.72, level: 1.2, light: 0.4, rim: 0.34, spark: 0.6 }
   ],
   puff: [0.8, 1.2, 1.7], frames: 6,
-  kick: { back: 0.4, up: 0.84, out: [-0.16, 0.16], size: 0.5, level: 1.2, light: 0.25, reach: 2, spark: 0.42 },
+  kick: { back: 0.48, up: 0.8, out: [-0.44, 0.44], low: 0.25, size: 0.5, level: 1.2, light: 0.25, reach: 2, spark: 0.42 },
   foot: { size: 0.5, light: 0.1 }
 } as const
 // THE SILL (T129 k, s): on a take that names the bounces each thump drives him down and he strikes the sill; each bounce is a blow with its own
@@ -144,7 +147,7 @@ const WALL = { on: (SWITCHES as unknown as Record<string, unknown>).wallBlowOffG
 // THE SCORCH TRAIL AS A BURN (T124 m), for the look-down lay: so many of the take's true frames long behind him, widest and darkest at him,
 // thinner and paler away from him, soft at its edge (the effects kit's `burn`; a kit without the word draws the trail as it was). ITS OWN
 // SWITCH, scorchBurn, read softly: a switch file without the word hands nothing.
-const BURN = { on: (SWITCHES as unknown as Record<string, unknown>).scorchBurn === true, long: 40 } // `long`: in the steps of his fire's tail (LEAN of a true frame each)
+const BURN = { on: (SWITCHES as unknown as Record<string, unknown>).scorchBurn === true, long: 20 } // `long`: the trail's most length in frames, the kit's `burn` (T130 bd 3)
 // Where his far rim meets the wall: the take's place of him at his nearest to the wall within the frame before the name (the name is the whole
 // frame after the touch), half a ball beyond his middle.
 const wallTouch = (): { x: number; y: number } => { let best = ballAt(at('wall')); for (let m = at('wall') - 1; m < at('wall'); m += 0.125) { const b = ballAt(m); if (b.y < best.y) best = b } return { x: best.x, y: best.y - 0.5 } }
@@ -246,7 +249,7 @@ export const draw: Draw = (c, out) => {
   const sinceKick = Math.floor(n + 1e-6) - at('kick')
   const lowFire = hammer() && (SEEN.on ? sinceKick >= 0 && sinceKick <= standOf('kick') : since(n, 'kick') >= 0 && since(n, 'kick') < standOf('kick'))
   if (f.fire.on) fx.burn(out, { n, clock, ball, was, lit: f.fire.seconds * FPS, soft: true, ...(lowFire ? { level: KICK.fire } : {}) })
-  if (f.scorch.on) fx.scorch(out, { was: wasAt(f.scorch.to), frames: BURN.on ? Math.min(BURN.long, (f.scorch.to - f.scorch.from) / LEAN) : f.scorch.to - f.scorch.from, left: f.scorch.left, ...(BURN.on ? { burn: BURN.long } : {}) })
+  if (f.scorch.on) fx.scorch(out, { was: wasAt(f.scorch.to), frames: f.scorch.to - f.scorch.from, left: f.scorch.left, ...(BURN.on ? { burn: BURN.long } : {}) })
   // The pointer's ring round the flipper: flickering from the kick, lit while his point is on the flipper, bursting outward at the click. The click's
   // ring of light over the glass.
   // ON THE CLICK: A STREAK ALONG THE FLIPPER'S FLANK, four frames, dying (ruling T112 e: the burst's
@@ -280,8 +283,9 @@ export const draw: Draw = (c, out) => {
   // ONE flash, a thing at his left rim on the plate and no lift of the whole picture (rulings T70 c, T75 d: the kit's `light` 0.3).
   // It holds four frames and more, so a picture of the film carries it, and its sparks are born where he hits, at his left rim (ruling T88 D 2).
   // (Under the hammer the slam's flash and sparks are gone on the first thump: T127 o 4.)
-  if (!ham || since(n, 'slam') < HAM.slam.frames) fx.blow(out, { id: 7, at: { x: door.x - 0.5, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.7, level: 1.2, light: SLAM_LIGHT, frames: 8 })
-  if (ham) { if (since(n, 'slam') >= 0 && since(n, 'slam') < HAM.slam.frames) fx.sparks(out, { id: 2, at: { x: door.x - 0.5, y: door.y }, age: since(n, 'slam') + HAM.slam.lead, size: 0.5, frames: HAM.slam.frames + HAM.slam.lead, clear: 0 }) }
+  const slamOnCrown = ham && SEEN.on && SEEN.slamLeaf
+  if (!slamOnCrown && (!ham || since(n, 'slam') < HAM.slam.frames)) fx.blow(out, { id: 7, at: { x: door.x - 0.5, y: door.y, z: floorZ(2) + JAMB.up }, age: since(n, 'slam'), size: 0.7, level: 1.2, light: SLAM_LIGHT, frames: 8 })
+  if (slamOnCrown) { /* laid below, at his crown */ } else if (ham) { if (since(n, 'slam') >= 0 && since(n, 'slam') < HAM.slam.frames) fx.sparks(out, { id: 2, at: { x: door.x - 0.5, y: door.y }, age: since(n, 'slam') + HAM.slam.lead, size: 0.5, frames: HAM.slam.frames + HAM.slam.lead, clear: 0 }) }
   else if (since(n, 'slam') >= 0 && since(n, 'slam') < 8) fx.sparks(out, { id: 2, at: { x: door.x - 0.5, y: door.y }, age: since(n, 'slam'), size: 0.5, frames: 8, clear: 0.1 })
   // The leaf's landing, each thump and the last blow: a flash where its foot strikes him, larger with each (ruling T41 e); the kick's own flash.
   // EACH BLOW SHOWS AT THE PLACE IT LANDS (ruling T112 b): a bright rim on his glass on the blow's own frame and the three after, dying, more with
@@ -290,6 +294,9 @@ export const draw: Draw = (c, out) => {
   // laid where his glass is drawn on this frame (the take's place with the jolt and his shove), on its top.
   const j = joltAt(n), glass = { x: ball.x + j[0] / BALL, y: ball.y - j[1] / BALL, z: ball.z + j[2] / BALL }
   const crown = { x: glass.x, y: glass.y + CROWN.fore, z: glass.z + CROWN.up }
+  // THE SLAM ON HIS CROWN (T131 ai 7): where the parts kit's own word slamLeaf brings the leaf down on him on the slam's own frame, the slam's
+  // flash and sparks leave the jamb for his crown under driveSeen: smaller than the first thump's, two frames, keyed by the whole part of n.
+  if (slamOnCrown) { const lit = Math.floor(n + 1e-6) - at('slam'); if (lit >= 0 && lit < HAM.slam.frames) { fx.blow(out, { id: 7, at: crown, age: lit, size: SEEN.slam.size, level: SEEN.slam.level, light: SEEN.slam.light, reach: SEEN.slam.reach, frames: 4 }); fx.sparks(out, { id: 2, at: crown, age: n - at('slam') + HAM.slam.lead, size: SEEN.slam.spark, frames: HAM.slam.frames + HAM.slam.lead, clear: 0 }) } }
   // (Handed by name, not written in the call: the height of a burst and the glow's `wash` are words of the effects' kit 0666759f; a kit without
   // them takes the rest.)
   // THE STAR IS WHERE HIS POINT IS (T112 gg 2; the critic's read of the third draw, 11:02: on four frames his point was aimed aside of it): on his
@@ -363,7 +370,7 @@ export const draw: Draw = (c, out) => {
     else {
       const touch = { x: k.x, y: k.y - SEEN.kick.back, z: k.z + SEEN.kick.up }
       fx.blow(out, { id: 96, at: touch, age: kickLit, size: SEEN.kick.size, level: SEEN.kick.level, light: SEEN.kick.light, reach: SEEN.kick.reach, frames: 4 })
-      SEEN.kick.out.forEach((dx, i) => fx.sparks(out, { id: 70 + i, at: { ...touch, x: touch.x + dx }, age: kicked + KICK.lead, size: SEEN.kick.spark, frames: stand + 1 + KICK.lead, clear: 0 }))
+      SEEN.kick.out.forEach((dx, i) => fx.sparks(out, { id: 70 + i, at: { ...touch, x: touch.x + dx, z: touch.z - SEEN.kick.low }, age: kicked + KICK.lead, size: SEEN.kick.spark, frames: stand + 1 + KICK.lead, clear: 0 }))
     }
   }
   // NO DUST on the brick (SEEN on the firehouse's every frame at 5:48 AM MT December 4: the lintel's dust stood as a pale smudge on the wall over the
