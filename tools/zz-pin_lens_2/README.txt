@@ -11,3 +11,13 @@ probes/   the search and measuring probes as they lay in /tmp on pin_lens_2's ma
           `npx rolldown FILE.ts --file FILE.mjs --format esm --platform node` from a scratch tree.
 trials/   the numbers of the searches the lays were taken from (T124_side2 and T124_B2 are the far ball's two lays as drawn in scratch at 10:21 AM MT;
           W1.p the cut's lay in click.scratch.ts; W2 the cut's next trial for ruling T116 j (2), not yet laid in a file).
+
+ADDED 11:20 AM MT, Dec 4 (rulings T124 f, g; T116 j):
+lays/click.B2.scratch.ts   the newest whole file: the cut's lay W2 behind `bankCut`, and the far ball's lays behind `farBall`: side, B, B13, B16
+          (B lifted on the top wall's frame) and B2. B2 is B up to three frames before the top wall, then its own places: the lens falls back
+          and climbs so he shrinks toward the wall and grows after, and it holds east of the drain tube. Its numbers are fixed as written
+          (ruling T124 g): shift none without reckoning his point's turn in the picture again.
+trials/far_B2_T124f.json   the numbers B2 was taken from (the four places of `late`, six numbers each).
+probes/x3.ts   the reckoning B2 was found and measured with (size, place, rods, the lens's turn, his move, his point's turn, the tube);
+          x4.ts, x5.ts: his point's turn in space and how it hangs on the lens's eye. These three read the hero's seat and so are run through
+          the repo's own build config: vr.sh FILE.ts 'JSON' (vrun.mjs). e1.ts, e2.ts, e3.ts, c1.ts: the easing, slab and cut reckonings.
