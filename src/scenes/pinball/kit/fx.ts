@@ -132,6 +132,9 @@ export function burn(out: DrawList, a: Fire & { lit: number; level?: number; fol
   // IN THE ROUGH SETTING HIS TAIL ON THE BOARD IS ONE PIECE, NO LONGER THAN 2 BALLS (T114 h): one tongue in three, left where he was up to 16
   // balls back along a way that bends, stood loose from him and read as a second fire. There the tail is the one body of flame instead, from
   // him back, `long` balls at most and never wider than he; it comes with his speed as the tongues do. The full setting keeps its tongues.
+  // IN THE FULL SETTING the tongues stay, but none is left farther back along his way than `long` balls (T112 k: a lone flame stood on the floor
+  // for five frames after bank.1; SEEN at full on bank.2+ 496, one tongue 2.5 balls from him).
+  if (!ROUGH) put(out, mark('kitfx.tail', 0, TIER_Y[0]!, 0, [TAIL.long]))
   if (ROUGH && k > 0) {
     const b = a.was(3)
     const fast = Math.hypot(a.ball.x - b.x, a.ball.y - b.y, a.ball.z - b.z) * (FPS / 3)

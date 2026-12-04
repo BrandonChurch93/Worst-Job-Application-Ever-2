@@ -594,6 +594,9 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     // The option `kitfx.body` (a scene's own; the old film never gives it): in the air the clear ball's fire is ONE body streaming back along its way. [how much, how long in balls, half width at the ball and at the tail's end, how long a piece, how many pieces, how far aside, how much it climbs, how far the crown is laid back, the share of the ball's depth from the lens at which it is gone and at which it is whole, how old the piece at the ball is (0 white-hot), smoke kept, embers kept]
     const body = ball === 0 && level > 0 && comet === 0 ? ctx.byId.get('kitfx.body')?.v : undefined
     const bodied = body ? Math.max(0, Math.min(1, body[0]!)) : 0
+    // The option `kitfx.tail` (the kit's, T112 k, T114 h: no flame of his tail stands alone on the floor more than two balls behind him): no
+    // tongue of the clear ball's tail is drawn farther back along his way than so many balls; they thin out over the last third before it.
+    const tailMost = ball === 0 && level > 0 && comet === 0 ? (ctx.byId.get('kitfx.tail')?.v?.[0] ?? 0) * BALL : 0
     // The tongues.
     for (let i = 0; i < FIRE.flames && level > 0; i++) {
       // (The coal-sized fire keeps all the tongues of its crown in a rough pass too: they are few, and a third of them is no fire.)
@@ -623,6 +626,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       const back = Math.min(Math.max(0, since), crown ? age * FIRE.crownDrag : age)
       const behind = Math.max(far[Math.min(TRACK.points - 1, Math.round(back * TRACK.hz))]! / (span(FIRE.reach, crowd) * (steel ? FIRE.steelReach : 1) * BALL * (1 + 0.6 * comet)), a01 / keep)
       if (!crown && behind >= 1) continue
+      if (tailMost > 0 && !crown && far[Math.min(TRACK.points - 1, Math.round(back * TRACK.hz))]! > tailMost * (0.67 + 0.33 * chance(key, 77))) continue
       // A steel ball's tail starts behind the ball, so the ball itself is seen.
       if (steel && !crown && far[Math.min(TRACK.points - 1, Math.round(back * TRACK.hz))]! < FIRE.steelClear * BALL) continue
       along(path, back, P)
