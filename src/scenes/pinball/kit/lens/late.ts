@@ -93,67 +93,69 @@ const off = (p: V3, round: number, up: number, far: number): V3 => {
 // How far the lens stands from him for the ball to be `size` of the frame's height.
 const farFor = (size: number, fov: number): number => 1 / (2 * size * Math.tan((fov * Math.PI) / 360))
 
-// VIEW 14, THE DARK (shot 4.4; T28, T31): low behind the PIVOT end of the right Street flipper, looking down its length to the tip, the gap and the lit
-// plate. It stands wide while the third steel ball stops him and the three go down past him into the drain (he at the near right of the frame, the
-// whole flipper, the gap and the plate in it); then it closes on the flipper, and from 14 frames before click 2 to the cut it is ONE NEAR PICTURE: he a
-// third of the frame's height on the flipper, the flipper under him from pivot to tip, its rise and its catch in the same picture. The lens stands
-// across the line of his point (he points down at the flipper), so he is never edge on. It is aimed by his place, evened, and by the take's names.
+// VIEW 14, THE DARK (shot 4.4; T28, T31, T31 b): ONE STANDING LENS up the table from the right Street flipper, over the Street and left of the garage
+// under the coil (from the right of x 13.7 the garage's wall hides him: SEEN by pin_s04 on 7 pictures of my first build), looking down the table: he in
+// front of the flipper, the flipper across the picture behind him, the gap and the lit plate beyond. The eye is pin_s04's trial (STATED by pin_s04 as
+// seen clear on his pictures). It tilts with him and closes in by its glass alone (the lens does not travel) as he rolls down onto the flipper. From
+// `before` frames before click 2 to the cut THE PICTURE STANDS STILL (T31 b, point 2: the flipper's answer is seen against a still picture), framed to
+// hold both the place he has at the click and the place the raised flipper holds him after it. Over the cut from the Street he keeps his place.
 export const DARK = {
-  // the wide stand: from the flipper's middle, the lens's place (degrees round from up the page, degrees up, balls off), the glass, his place in the
-  // frame: where the Street's view left him, so he stands at one place on both sides of the cut
-  wide: { round: 58, up: 27, far: 6.6, fov: 46, sx: MIDST.sx, sy: MIDST.sy },
-  // the near picture of the click: from his place at the click, his size, and his place in the frame
-  near: { round: 50, up: 26, size: 1 / 3, fov: 40, sx: 0.55, sy: 0.5 },
-  // the ball's greatest size at any frame of the view, of the frame's height
-  most: 1 / 3,
-  // the near picture is there this many frames before the click (T31 asks 12)
-  before: 14,
-  // the closing in takes this many frames
-  close: 26
+  eye: [12.3, Y2 + 5.4, G2 + 3.6] as V3,
+  // the glass while the steel balls go down, and on the still picture; it closes from `heRolls` to this many frames before `flipperOn`
+  wide: 46, near: 38, by: 6,
+  // his place in the frame where the Street's view left him; and, on the still picture, the place of the point half way between his two rests
+  sx: [MIDST.sx, 0.47] as [number, number], sy: [MIDST.sy, 0.56] as [number, number],
+  // the ball's greatest size at any frame of the view, of the frame's height: the glass widens rather than let him be larger
+  most: 0.36,
+  // the picture stands still from this many frames before the click (T31 asks 12); it comes to rest over `settle` frames
+  before: 13, settle: 10
 }
+const fovFor = (d: number, size: number) => (2 * Math.atan(1 / (2 * d * size)) * 180) / Math.PI
+const gapOf = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 export const darkFlipper = (take: Take, n: number): View => {
   const click = take.frameOf('click2')
+  const k = eased(n, take.frameOf('heRolls'), take.frameOf('flipperOn') - DARK.by)
+  // His two rests in the still picture: on the flipper at the click, and where the raised flipper holds him on the view's last frame.
+  const a = ball(take, click)
+  const b = ball(take, take.frameOf('shot4.5') - 1)
+  const mid = mix3(a, b, 0.5)
   const c = evened(take, n, 3)
-  const mid = mix3(PIVOT, TIP, 0.5)
-  const wideEye = off(mid, DARK.wide.round, DARK.wide.up, DARK.wide.far)
-  const nearEye = off(ball(take, click), DARK.near.round, DARK.near.up, farFor(DARK.near.size, DARK.near.fov))
-  const k = eased(n, click - DARK.before - DARK.close, click - DARK.before)
-  const fov = mix(DARK.wide.fov, DARK.near.fov, k)
-  // The lens gives way before him as he rolls down past it, so the ball is never larger than `most` of the frame's height.
-  const stand = mix3(wideEye, nearEye, k)
-  const gap = sub(stand, c)
-  const d = Math.hypot(gap[0], gap[1], gap[2])
-  const eye = add(c, mul(gap, Math.max(d, farFor(DARK.most, fov)) / d))
-  return { eye, at: aim(eye, c, mix(DARK.wide.sx, DARK.near.sx, k), mix(DARK.wide.sy, DARK.near.sy, k), fov), fov, sharp: c, open: 3 * (1 - k) }
+  const s = eased(n, click - DARK.before - DARK.settle, click - DARK.before)
+  const p = mix3(c, mid, s)
+  // The glass: never so near that the ball is over `most`: with him now while the lens goes with him; on the still picture at the nearest place he
+  // has from the click to the cut, so the still picture's glass does not change.
+  let nearest = Infinity
+  for (let m = click; m < take.frameOf('shot4.5'); m++) nearest = Math.min(nearest, gapOf(DARK.eye, ball(take, m)))
+  const fov = Math.max(mix(DARK.wide, DARK.near, k), mix(fovFor(gapOf(DARK.eye, c), DARK.most), fovFor(nearest, DARK.most), s))
+  return { eye: DARK.eye, at: aim(DARK.eye, p, mix(DARK.sx[0], DARK.sx[1], k), mix(DARK.sy[0], DARK.sy[1], k), fov), fov, sharp: c, open: 0 }
 }
 
 // VIEW 15, OVER HIS SHOULDER, THEN THROWN AFTER HIM (shots 4.5 and 5.1, ONE shot; T28, T31): behind him in the crook of the raised flipper, a little to
 // the table's left of the line from HQ's door through him and low over the floor, looking up the whole dark table: he a third of the frame's height in the
 // middle of the frame, the raised flipper under him from its pivot (right) to its tip (left), seen holding him, the wire's foot up to the left, the lamp over HQ's door far ahead. The lens stands well
-// off the line of his point (he points up the wire, to the left), so he is never edge on. It holds this ONE NEAR PICTURE from the cut through click 3
-// and 4 frames after it, the flipper's answer and he in one frame, as he is thrown away up the screen (rulings 4, H); then it goes after him, with no cut, and becomes the travelling lens of
+// off the line of his point (he points up the wire, to the left), so he is never edge on. It holds this ONE STILL NEAR PICTURE from the cut through click 3
+// and 3 frames after it, the flipper's answer and he in one frame, as he is thrown away up the screen (rulings 4, H); then it goes after him, with no cut, and becomes the travelling lens of
 // the wire.
 export const SHOULDER = {
   // the lens's place from him: degrees round to the table's right of the line from HQ's door through him (less than nothing: to its left), degrees up, his size, the glass
   round: -14, up: 16, size: 1 / 3, fov: 46,
   // his place in the frame while he is held
   sx: 0.5, sy: 0.52,
-  // after the click the picture stays this many frames on the flipper's answer with him in it (rulings 4, H), the aim going this share of the way with him; then the throw
-  hold: 4, follow: 0.5, throwFrames: 14
+  // after the click the picture stands still this many frames on the flipper's answer with him in it (rulings 4, H; T31 b, point 2); then the throw
+  hold: 3, throwFrames: 14
 }
-const shoulderHeld = (take: Take, n: number): View => {
-  const click = at(take, 'click3')
-  const c0 = evened(take, Math.min(n, click), 2)
-  const home = ball(take, click)
+// The still picture of the hold: it does not move before the click's frame, nor on it, nor on the `hold` frames after it (T31 b, point 2), so the
+// flipper's swing and his going are seen against a still picture.
+const shoulderHeld = (take: Take): View => {
+  const home = ball(take, at(take, 'click3'))
   const back = (Math.atan2(home[0] - DOOR[0], DOOR[1] - home[1]) * 180) / Math.PI
   const eye = off(home, back - SHOULDER.round, SHOULDER.up, farFor(SHOULDER.size, SHOULDER.fov))
-  const p = n <= click ? c0 : mix3(home, evened(take, n, 2), SHOULDER.follow)
-  return { eye, at: aim(eye, p, SHOULDER.sx, SHOULDER.sy, SHOULDER.fov), fov: SHOULDER.fov, sharp: evened(take, n, 2), open: 0 }
+  return { eye, at: aim(eye, home, SHOULDER.sx, SHOULDER.sy, SHOULDER.fov), fov: SHOULDER.fov, sharp: home, open: 0 }
 }
 export const shoulder = (take: Take, n: number): View => {
   const gone = at(take, 'click3') + SHOULDER.hold
-  if (n <= gone) return shoulderHeld(take, n)
-  return mixView(shoulderHeld(take, gone), chase(take, n, WIRE), eased(n, gone, gone + SHOULDER.throwFrames))
+  if (n <= gone) return shoulderHeld(take)
+  return mixView(shoulderHeld(take), chase(take, n, WIRE), eased(n, gone, gone + SHOULDER.throwFrames))
 }
 
 // VIEW 16, THE FLIGHT (shots 5.2 and 5.3, ONE view, one move: T22; T28; T29, points 2 and 3; the director's word of 2:39 AM). The lens flies with him on
@@ -255,21 +257,43 @@ export const jackpotWide = (take: Take, n: number): View => {
   return { eye: add(eye, d), at: add(aim(eye, HQ.mid, mix(A.sx, B.sx, k), mix(A.sy, B.sy, k), fov), d), fov, sharp: HQ.mid, open: 0 }
 }
 
-// VIEW 20, in the tube (shot 5.6; ruling T24): the lens rides AHEAD of him and above, looking back at him, and holds him at one place of the frame (where
-// the old page holds him on its first frame), so the tube's walls stream past him up the screen and he is cut to the pipe's mouth on that motion.
-const TUBE = { lead: 4.2, up: 3.4, fov: 40, sx: 0.49, sy: 0.58, open: 4 }
+// VIEW 20, in the outlet pipe (shot 5.6; rulings T24 and T27, the border's measures of 2:38 AM): the lens rides OVER him and a little ahead of him,
+// looking almost straight down, and holds him at one place of the frame, the place today's played frame has him on its first picture, (472, 312) of 960
+// by 540. The lens is turned so that the way he goes is DOWN the screen: his tip is down and the pipe's walls stream up the screen past him. On the last
+// leg he goes straight down the page, so up the page is up the screen there, as on today's page, and the cut falls on that motion. His place and his way
+// are read inside the shot only (before it he is in HQ, far off). On the last frames he is let `drift` of the width to the right for each frame still to
+// go, because today's page slides left by that much a frame into its first played picture.
+export const PIPE = {
+  // how far the lens's line leans from straight down, in degrees (straight down the stage's lens cannot stand)
+  lean: 11.3,
+  // the ball's size of the frame's height, and the glass
+  size: 0.25, fov: 35,
+  // his place in the frame
+  sx: 472 / 960, sy: 312 / 540,
+  // his way is read over twice this many frames either side
+  way: 3,
+  // the lens comes square to the page over this many last frames
+  square: 8,
+  drift: 10 / 960, last: 2,
+  open: 0
+}
 export const tubeRide = (take: Take, n: number): View => {
-  // His place and his way are read inside the shot only: before it he is in HQ, far off.
   const a = at(take, 'tube')
   const b = at(take, 'out') - 1
   const inShot = (m: number): V3 => ball(take, Math.min(b, Math.max(a, m)))
-  let c: V3 = [0, 0, 0]
-  for (let i = -2; i <= 2; i++) c = add(c, inShot(n + i))
-  c = mul(c, 1 / 5)
-  const d = sub(inShot(n + 6), inShot(n - 6))
-  const h: V3 = Math.hypot(d[0], d[1]) > 1e-6 ? unit([d[0], d[1], 0]) : [0, 1, 0]
-  const eye = add(add(c, mul(h, TUBE.lead)), [0, 0, TUBE.up])
-  return { eye, at: aim(eye, c, TUBE.sx, TUBE.sy, TUBE.fov), fov: TUBE.fov, sharp: c, open: TUBE.open }
+  // The lens rides on his own place of the frame, not an evened one: he is held and the pipe moves.
+  const c = inShot(n)
+  // His way over the page, evened: the sum of his steps either side.
+  let d: V3 = [0, 0, 0]
+  for (let i = 1; i <= PIPE.way * 2; i++) d = add(d, sub(inShot(n + i), inShot(n - i)))
+  const way: V3 = Math.hypot(d[0], d[1]) > 1e-6 ? unit([d[0], d[1], 0]) : [0, 1, 0]
+  // By the last frame the lens stands square to the page (up the page is up the screen), whatever way he then goes: the next picture is the page.
+  const h = unit(mix3(way, [0, 1, 0], eased(n, b - PIPE.square, b)))
+  const t = (PIPE.lean * Math.PI) / 180
+  const far = farFor(PIPE.size, PIPE.fov)
+  const eye = add(c, add(mul(h, far * Math.sin(t)), [0, 0, far * Math.cos(t)]))
+  const sx = PIPE.sx + PIPE.drift * Math.min(PIPE.last, b + 1 - n)
+  return { eye, at: aim(eye, c, sx, PIPE.sy, PIPE.fov), fov: PIPE.fov, sharp: c, open: PIPE.open }
 }
 
 // THE SHOTS of sequences 4 and 5: each view, the name it begins on and the name it ends on (the next one's beginning).

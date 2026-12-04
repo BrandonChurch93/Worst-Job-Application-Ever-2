@@ -91,11 +91,13 @@ export function pointClick(o: PointClick): Seat {
   if (o.n < m.on) return mixSeat(stand, on, ease((o.n - m.stand + 1) / (m.on - m.stand)))
   // The click, as a pointer's tap: over `LIFT_FRAMES` frames his tip draws off the place (a small swing in his own plane and his middle back along his tip),
   // then on the click's own frame it is down on the place, his middle forward, held three frames; then back to rest on the place.
-  const { high } = screen(o.glass, o.eye, o.up ?? [0, 0, 1])
-  const side = dot(cross(on.face, on.tip), high) >= 0 ? 1 : -1
+  // The swing is a turn about the LENS'S OWN LINE OF SIGHT (T31 b, point 3: the turn's plane faces the lens), so it reads on the screen at its full
+  // angle whatever way his point lies; his flat side stays turned to the lens as it was.
+  const { e, high } = screen(o.glass, o.eye, o.up ?? [0, 0, 1])
+  const side = dot(cross(e, on.tip), high) >= 0 ? 1 : -1
   const off = o.n < m.lift ? 0 : o.n < m.click ? arrive((o.n - m.lift + 1) / (m.click - m.lift)) : 0
   const push = o.n < m.click ? -off : o.n < m.up ? 1 : 1 - ease((o.n - m.up + 1) / (m.done - m.up))
-  const drawn = off > 0 ? swung(on, on.face, side * LIFT * off) : on
+  const drawn = off > 0 ? swung(on, e, side * LIFT * off) : on
   const pressed: Seat = { ...drawn, shift: mul(drawn.tip, SLACK * push) }
   if (o.after && o.n >= m.up) return mixSeat(pressed, o.after, ease((o.n - m.up + 1) / (m.done - m.up)))
   return pressed
@@ -136,10 +138,11 @@ export function drawBack(o: DrawBack): Seat {
     const k = clamp01((o.n - o.draw + 1) / Math.max(1, o.click - o.draw))
     // The lean grows slowly and then more, as a string is drawn; the middle is back against the glass by the first third and stays there.
     const pull = k * k
-    const { high } = screen(o.glass, o.eye, o.up ?? [0, 0, 1])
-    const side = dot(cross(on.face, on.tip), high) >= 0 ? 1 : -1
-    const back = swung(on, on.face, side * Math.max(LEAN_LEAST, o.lean ?? LEAN) * pull)
-    return shaking({ ...back, shift: mul(back.tip, -SLACK * ease(k * 3)) }, o.n, pull)
+    // The lean and the tremble are turns about the LENS'S OWN LINE OF SIGHT (T31 b, point 3), so they read on the screen at their full angle.
+    const { e, high } = screen(o.glass, o.eye, o.up ?? [0, 0, 1])
+    const side = dot(cross(e, on.tip), high) >= 0 ? 1 : -1
+    const back = swung(on, e, side * Math.max(LEAN_LEAST, o.lean ?? LEAN) * pull)
+    return shaking({ ...back, shift: mul(back.tip, -SLACK * ease(k * 3)) }, e, o.n, pull)
   }
   const up = o.click + 3
   const done = o.click + 9
@@ -149,5 +152,5 @@ export function drawBack(o: DrawBack): Seat {
   return loosed
 }
 
-// A tremble that changes no size: a small quick turn in his own plane. `much` 0 to 1. (His body's own tremble is not used: it takes room from the bore and his view would then draw him smaller.)
-const shaking = (s: Seat, n: number, much: number): Seat => swung(s, s.face, TREMBLE * clamp01(much) * (Math.sin(n * 2.9) + 0.6 * Math.sin(n * 4.7 + 0.7)))
+// A tremble that changes no size: a small quick turn about the lens's line of sight. `much` 0 to 1. (His body's own tremble is not used: it takes room from the bore and his view would then draw him smaller.)
+const shaking = (s: Seat, axis: V3, n: number, much: number): Seat => swung(s, axis, TREMBLE * clamp01(much) * (Math.sin(n * 2.9) + 0.6 * Math.sin(n * 4.7 + 0.7)))

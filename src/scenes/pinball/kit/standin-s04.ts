@@ -48,9 +48,6 @@ export interface TableLook {
   // The right Street flipper in degrees (25 hanging), the firehouse's doors 0 shut to 1 open.
   flipper5: number
   fireDoors: number
-  // The light of the Unemployment Office plate, 0 to 1 and over 1 at a flash; the lamp over HQ's door, 0 to 1 (red).
-  plate: number
-  hqLamp: number
 }
 const disc = (id: string, c: V3, r: number, tone: Tone, h = 0.02): Shape => ({ id, part: PART, kind: 'disc', x: px(c[0] - r), y: px(c[1] - r), w: px(2 * r), h: px(2 * r), z0: px(c[2]), z1: px(c[2] + h), tone })
 const slab = (id: string, c: V3, w: number, d: number, h: number, tone: Tone, rot = 0): Shape => ({ id, part: PART, kind: 'box', x: px(c[0] - w / 2), y: px(c[1] - d / 2), w: px(w), h: px(d), z0: px(c[2]), z1: px(c[2] + h), tone, rot })
@@ -94,13 +91,11 @@ export const tableShapes = (out: DrawList, t: TableLook): void => {
     const hinge = side === 0 ? bay[0] : bay[1], dir = side === 0 ? 1 : -1
     out.push(slab(`standin.firedoor.${side}`, [hinge + (dir * leaf * Math.cos(turn)) / 2, front + 0.03 + (leaf * Math.sin(turn)) / 2, F2], leaf, 0.06, bay[2] + 0.35, 'dark', dir * turn))
   }
-  // The Unemployment Office plate (the drain's own label) and its light: a new light, a stand-in slab of light under the words.
+  // The Unemployment Office plate's words (the drain's own label). Its light and the lamp over HQ's door are the table-lights kit's.
   const type = { font: 'inter-600', px: 22, align: 'centre' as const }
   const b = block(type.font, words('copy:step3.table.buildings.drain', ''), type.px)
   const pz = px(platePlace[2]) + 7
-  if (t.plate > 0) out.push(slab('standin.plate.light', [platePlace[0], platePlace[1], platePlace[2]], (b.width + 60 * Math.min(1.6, t.plate)) / BALL, (b.height + 30 * Math.min(1.6, t.plate)) / BALL, 0.05, t.plate > 1 ? 'light' : 'paper'))
   out.push({ id: 'drain-label', part: 'table-frame', kind: 'text', x: px(platePlace[0]) - b.width / 2, y: px(platePlace[1]) - b.height / 2, w: b.width, h: b.height, z0: pz, z1: pz, tone: 'ink', words: 'copy:step3.table.buildings.drain', type })
-  if (t.hqLamp > 0) out.push(disc('standin.hq.lamp', hqDoor, 0.28 + 0.2 * t.hqLamp, 'danger', 0.3))
 }
 
 // THE BALLS: his, the clear one, shut round him; a steel ball, cold. Places in balls.
@@ -120,13 +115,17 @@ export const arrowInBall = (ball: { x: number; y: number; z: number }, a: Act): 
 }
 
 // THE EFFECTS, each asked by name with its numbers; the effects helper's calls take their place.
-export interface Fx { name: 'fire' | 'coal' | 'jet' | 'crown' | 'ring.sign' | 'ring.flipper' | 'sign.fire' | 'wire.glow' | 'burst.sign'; at: V3; v: number[]; trail?: V3[] }
+export interface Fx { name: 'fire' | 'coal' | 'jet' | 'crown' | 'click' | 'door.lamp' | 'ring.sign' | 'ring.flipper' | 'sign.fire' | 'wire.glow' | 'burst.sign'; at: V3; v: number[]; trail?: V3[] }
 export const fxShapes = (out: DrawList, f: Fx, i: number): void => {
   const id = `standin.fx.${f.name}.${i}`
   if (f.name === 'fire' || f.name === 'jet' || f.name === 'wire.glow') {
     const tone: Tone = f.name === 'wire.glow' ? 'accent' : 'danger'
     ;(f.trail ?? []).forEach((p, k, all) => out.push(disc(`${id}.${k}`, [p[0], p[1], p[2] + (f.name === 'wire.glow' ? 0 : 0.3)], (f.v[0] ?? 0.4) * (1 - (0.8 * k) / all.length), k % 3 === 0 && f.name !== 'wire.glow' ? 'accent' : tone, f.name === 'wire.glow' ? 0.04 : 0.3)))
   } else if (f.name === 'coal') out.push(disc(id, [f.at[0], f.at[1], f.at[2] + 0.3], 0.16 + 0.2 * (f.v[0] ?? 0), 'danger', 0.3))
+  // The click's light over his glass: a small flat light that opens and is gone.
+  else if (f.name === 'click') out.push(disc(id, [f.at[0], f.at[1], f.at[2] + 1.06], f.v[0] ?? 0.2, 'light', 0.03))
+  // The lamp over HQ's door, as a thing that is seen: a small red body where the table-lights kit's light stands.
+  else if (f.name === 'door.lamp') out.push(disc(id, f.at, f.v[0] ?? 0.3, 'danger', 0.3))
   else if (f.name === 'crown') for (let k = 0; k < 7; k++) { const a = (k / 7) * 2 * Math.PI + (f.v[1] ?? 0); out.push(disc(`${id}.${k}`, [f.at[0] + 0.5 * Math.cos(a), f.at[1] + 0.5 * Math.sin(a), f.at[2] + 0.85], 0.07 + 0.14 * (f.v[0] ?? 0), k % 2 ? 'accent' : 'danger', 0.25 + 0.5 * (f.v[0] ?? 0))) }
   else if (f.name === 'ring.sign' || f.name === 'burst.sign') {
     const w = f.v[0]!, h = f.v[1]!, grow = f.v[2] ?? 0, t = 0.05
