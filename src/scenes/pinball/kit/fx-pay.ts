@@ -78,7 +78,7 @@ export function coins(out: DrawList, a: { id: number; at: Place; age: number; co
   const flow = Math.max(0, a.flow ?? 0)
   const stop = a.stop ?? Infinity
   const stay = a.stay === true
-  const last = stay ? Infinity : flow > 0 ? stop + life : COIN.burst + life
+  const last = stay ? Infinity : flow > 0 ? COIN.burst + stop + life : COIN.burst + life
   if (a.age < 0 || a.age >= last || count + flow <= 0) return
   const drop = Math.min(0, (a.floor ?? floorAt(a.at.y)) - a.at.z)
   const flowing = Math.min(stay ? a.age + 1 : life, Number.isFinite(stop) ? stop : life)
@@ -108,7 +108,10 @@ const JACKPOT = {
   // picture (the sheet critic, 5:40 AM MT, December 4: "stickers before the picture"); the upper floors throw theirs hardly farther than the lower
   // (`far` in the ladder). A coin off the lens's sharp plane is drawn as a coin and a see-through twin by the draft tier's few samples of a
   // picture; with the review tier's samples it is one soft coin (measured on the top floor's frame, December 4): nothing here doubles it.
-  floor: { burst: 20, flow: 0, way: { x: 0, y: 0.04, z: -0.03 }, up: 0.04, spread: 0.16, fan: 0.08, life: 12, size: 0.7 },
+  // A FLOOR POURS (the sheet critic, 9:00 AM MT, December 4: "two heaps left and right below him ... they ride with him, they do not pour from a
+  // window and fall behind"): no burst; `flow` coins a frame come out of its windows for `pour` frames and FALL, thrown down (`way`), hardly to
+  // the sides (`fan`), so that they are strung out down the front below him and left behind as he climbs.
+  floor: { burst: 0, flow: 4, pour: 4, way: { x: 0, y: 0.03, z: -0.18 }, up: 0.04, spread: 0.16, fan: 0.04, life: 12, size: 0.7 },
   // THE RISING LADDER (ruling T66 c): every step is a blow, each larger than the one before it and the roof's the largest: step k (0 the lobby, 4
   // the top floor) has `more` times k more coins, thrown `far` times k farther, and a flash of its own, `flash`: its size step by step against
   // the plain flash, each larger than the one before (the strike's picture stays the brightest of the scene). THE FLOOR'S FLASH IS WHITE, ROUND HIM AND OPEN AT HIS PLACE (ruling
@@ -183,7 +186,9 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place; column
   const step = (k: number, id: number, at: Place, high: number): void => {
     const far = 1 + U.far * k
     stepFlash(k, at)
-    coins(out, { id, at, age: left(k), count: Math.round(F.burst * (1 + U.more * k)), flow: F.flow, up: F.up * far, way: { x: F.way.x, y: F.way.y * far, z: F.way.z * far }, spread: F.spread * far, fan: F.fan * far, wide, bays, high, floor: ground, life: F.life, size: F.size, clear: JACKPOT.column, ball: a.ball })
+    // The pour begins on the frame the floor pays (the kit's flow begins a burst's frames after a call's age 0).
+    if (left(k) < 0) return
+    coins(out, { id, at, age: left(k) + COIN.burst, count: Math.round(F.burst * (1 + U.more * k)), flow: F.flow * (1 + U.more * k), stop: F.pour, up: F.up * far, way: { x: F.way.x, y: F.way.y * far, z: F.way.z * far }, spread: F.spread * far, fan: F.fan * far, wide, bays, high, floor: ground, life: F.life, size: F.size, clear: JACKPOT.column, ball: a.ball })
   }
   for (let k = 1; k <= JACKPOT.floors; k++) {
     const at = { x: mid, y: front, z: ground + glass0 + (k - 0.5) * fh }
@@ -614,7 +619,7 @@ function poseCoins(o: THREE.Object3D, s: Shape): void {
   }
   for (let i = 0; i < count; i++) one(i, rnd(seed, i) * COIN.burst)
   if (flow > 0) {
-    const from = stay ? 0 : Math.max(0, Math.ceil((age - life) * flow))
+    const from = stay ? 0 : Math.max(0, Math.ceil((age - COIN.burst - life) * flow))
     const to = Math.floor(Math.min(age, stop) * flow)
     for (let j = from; j <= to; j++) one(1000 + j, COIN.burst + j / flow)
   }
