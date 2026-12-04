@@ -58,7 +58,8 @@ const frame = (t) => {
 // later moment is asked for its frame. The clock's moment is the blow's rounded up to the take's last written digit, so that the standing frames read
 // the legs that begin on the blow. Where the plan holds touchPace the touch is set on a film picture, an even frame, unless the caller leaves the
 // frame free: the clock runs slower over the frames before it, never under touchPace where the room since the last stop allows, and at its true pace
-// again over the last touchRun frames into the touch.
+// again over the last touchRun frames into the touch. A touch that lies no more than touchEarly of a frame past an even frame is set on that frame
+// instead: the clock runs that little faster over touchEarlyOver frames.
 const hitStop = (t, frames, free) => {
   const on = Math.ceil(t * 1e6 - 1e-9) / 1e6
   if (clock.some((c) => c.r1 === 0 && Math.abs(c.t - on) < 2e-6)) return frame(t)
@@ -71,8 +72,16 @@ const hitStop = (t, frames, free) => {
   if (c.r1 !== 1 || c.len !== 0 || on < c.t) throw new Error('A stop is asked out of the order of time')
   const x = c.n + (on - c.t) * fps
   const first = Math.ceil(x - 1e-4)
-  const n = free ? first : first + (first % 2)
+  const under = first - 1 - ((first - 1) % 2)
+  const early = !free && P.touchEarly !== undefined && x - under > 1e-4 && x - under <= P.touchEarly && under - c.n >= 1
+  const n = early ? under : free ? first : first + (first % 2)
   const short = n - x
+  if (early) {
+    const over = Math.min(under - c.n, P.touchEarlyOver)
+    const pace = (over - short) / over
+    clock.push({ n: n - over, t: c.t + (n - over - c.n) / fps, r0: pace, r1: pace, len: 0 })
+    paced.push([n, over, pace])
+  }
   if (short > 1e-4) {
     const over = Math.min(n - c.n, Math.ceil(short / (1 - P.touchPace) - 1e-9))
     const run = Math.max(0, Math.min(P.touchRun, n - c.n - over))
@@ -175,12 +184,46 @@ notes.push(['plunger: he follows the tip back balls', P.housingRest, 'and rests 
 tracks.plunger.push({ t: tLaunch, a: [1, 0, -0.5 * kickAcc / P.pull] }, { t: tLaunch + tStroke, a: [0] })
 const tRail = tLaunch + tStroke
 const railLen = L.railLength(launch)
-const up = ride(launch, 0, P.arcFrom, P.launchSpeed, P.launchSpeed, tRail)
+// the lane's knocks: where the plan names lamps of the lane he clips each as he passes, loses a part of his pace on it and has it back laneBack frames
+// later; the tool sets each touch within laneReach of the lamp's middle so that it falls on an even frame where that reach allows
+const lane = []
+const lanePieces = []
+let tLane = tRail
+let sLane = 0
+const stretch = (s1, v0, v1) => {
+  const r = ride(launch, sLane, s1, v0, v1, tLane)
+  lane.push({ s0: sLane, s1, v0, acc: (v1 - v0) / r.T, t: tLane })
+  lanePieces.push(...r.pieces)
+  tLane += r.T
+  sLane = s1
+}
+;(P.laneKnocks ?? []).forEach((k, i) => {
+  const mid = cup[1] - L.table.lamps.find((x) => x.id === k.on).c[1]
+  const c = clock[clock.length - 1]
+  const x = c.n + (tLane + ride(launch, sLane, mid, P.launchSpeed, P.launchSpeed, 0).T - c.t) * fps
+  const even = 2 * Math.round(x / 2)
+  const reach = (P.laneReach * fps) / P.launchSpeed
+  const shift = even - x < -reach ? reach : Math.min(reach, even - x)
+  stretch(mid + (shift * P.launchSpeed) / fps, P.launchSpeed, P.launchSpeed)
+  name('laneKnock.' + (i + 1), tLane, 'blow', k.on)
+  const v = P.launchSpeed * k.keep
+  const from = sLane
+  stretch(root1((s) => ride(launch, from, s, v, P.launchSpeed, 0).T - P.laneBack / fps, from + 0.01, from + 4), v, P.launchSpeed)
+  notes.push(['lane: knock', i + 1, 'on', k.on, 'balls past its middle', f3(from - mid), 'he keeps of full', k.keep, 'has his pace back balls on', f3(sLane - from)])
+})
+stretch(P.arcFrom, P.launchSpeed, P.launchSpeed)
+const up = { pieces: lanePieces, T: tLane - tRail }
+const laneTime = (s) => {
+  if (!P.laneKnocks) return tRail + ride(launch, 0, s, P.launchSpeed, P.launchSpeed, 0).T
+  const q = lane.find((x) => s <= x.s1)
+  const d = ride(launch, q.s0, s, 1, 1, 0).T
+  return q.t + (Math.abs(q.acc) < 1e-9 ? d / q.v0 : (-q.v0 + Math.sqrt(q.v0 * q.v0 + 2 * q.acc * d)) / q.acc)
+}
 const tArc = tRail + up.T
 const over = ride(launch, P.arcFrom, railLen, P.launchSpeed, P.launchSpeed, tArc)
 legs.push({ t: tRail, k: 'rail', st: 'rail', id: 'launch', s: [...up.pieces, ...over.pieces] })
 name('arc', tArc, 'cue')
-for (const [k, n] of [[2, 'laneOffice'], [1, 'laneCorporate']]) name(n, tRail + ride(launch, 0, cup[1] - L.TIER_Y[k], P.launchSpeed, P.launchSpeed, 0).T, 'cue')
+for (const [k, n] of [[2, 'laneOffice'], [1, 'laneCorporate']]) name(n, laneTime(cup[1] - L.TIER_Y[k]), 'cue')
 const tOut = tArc + over.T
 name('laneOut', tOut, 'cue')
 const end = L.railAt(launch, railLen)
@@ -467,7 +510,7 @@ if (P.thumpDrive) {
 let at3 = { t: tKick3, p: out3, v: [Math.cos(aKick) * P.full, Math.sin(aKick) * P.full], th: null }
 if (P.loansOn) {
   const hL = meet(at3.p, at3.v, at3.t, null, P.loansDrop)
-  name('loansBlow', at3.t + hL.T, 'blow', hL.th.id)
+  name('loansBlow', at3.t + hL.T, 'blow', hL.th.id, P.loansOnKick ? () => frame(tKick3) : undefined)
   at3 = { t: at3.t + hL.T, p: hL.p, v: turned(hL), th: hL.th }
 }
 const hH = meet(at3.p, at3.v, at3.t, at3.th, 'street.sling.right')
@@ -765,7 +808,7 @@ notes.push(['tip: degrees between his way and the square of the tip', f3(angle(W
 notes.push(['edge crossed at x', f3(W.cross), 'cup met at', r4.p.map(f3), 'speed', f3(len(r4.v)), 'cup square', unit(sub(r4.p, cupTo.c)).map(f3)])
 
 const length = frame(tEnd)
-const cuts = [['s01', 0, 'border'], ['shot1.2', frame(tRail + ride(launch, 0, cup[1] - L.TIER_Y[2], P.launchSpeed, P.launchSpeed, 0).T), 'cut'], ['shot1.3', frame(tOut), 'cut'], ['shot2.1', frame(tOffice), 'cut'], ['s02', frame(tOffice), 'border'], ['shot2.4', frame(tKick), 'cut'], ['shot2.5', frame(tEdge2), 'cue'], ['shot3.1', frame(tSlam) - P.slamAfter, 'cue'], ['s03', frame(tSlam) - P.slamAfter, 'border'], ['shot3.2', frame(tKick3), 'cut'], ['shot3.3', frame(tLand3), 'cue'], ['s04', nBorder4, 'border'], ['shot4.4', frame(tStop) - P.shot44Before, 'cut'], ['shot4.5', nClick2 + P.shot45After, 'cut'], ...s5.cuts]
+const cuts = [['s01', 0, 'border'], ['shot1.2', frame(laneTime(cup[1] - L.TIER_Y[2])), 'cut'], ['shot1.3', frame(tOut), 'cut'], ['shot2.1', frame(tOffice), 'cut'], ['s02', frame(tOffice), 'border'], ['shot2.4', frame(tKick), 'cut'], ['shot2.5', frame(tEdge2), 'cue'], ['shot3.1', frame(tSlam) - P.slamAfter, 'cue'], ['s03', frame(tSlam) - P.slamAfter, 'border'], ['shot3.2', frame(tKick3), 'cut'], ['shot3.3', frame(tLand3), 'cue'], ['s04', nBorder4, 'border'], ['shot4.4', frame(tStop) - P.shot44Before, 'cut'], ['shot4.5', nClick2 + P.shot45After, 'cut'], ...s5.cuts]
 const targets = JSON.parse(readFileSync(root + '/src/scenes/pinball/take-targets.json', 'utf8'))
 const built = [...names.map((e) => [e.name, e.at ?? frame(e.t)]), ...cuts.map(([n, f]) => [n, f])]
 const early = built.find((b) => b[0] === P.builtBorder)[1] - P.builtUntil
