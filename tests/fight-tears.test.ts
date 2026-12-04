@@ -180,4 +180,34 @@ describe('the fight scene: the parts torn off the machine in bars 52 and 53', ()
       expect(a.read(), String(n)).toEqual(b.read())
     }
   })
+  it('lays a torn leg of the whole figure flat on the floor, leaves a piece the boss has already shed in the room where it lies, and folds the leg from the height it stood at when the drop is handed in', () => {
+    const a = machine(), tall = { ...stood, tall: true }
+    const shed = new THREE.Group()
+    shed.position.set(900, 300, -100)
+    a.legs[0]![0]!.add(shed)
+    a.pose()
+    a.held.updateMatrixWorld(true)
+    const lies = shed.getWorldPosition(new THREE.Vector3())
+    const heights = (i: number): number[] => a.legs[i]!.map((g) => g.getWorldPosition(new THREE.Vector3()).z)
+    const spread = (z: number[]): number => Math.max(...z) - Math.min(...z)
+    expect(spread(heights(0))).toBeGreaterThan(90)
+    for (const [i, on] of [[0, '52.4'], [3, '53.1'], [2, '53.3']] as const) {
+      a.pose()
+      shed.position.set(900, 300, -100)
+      shed.quaternion.identity()
+      tear(at(on) + 26, a.m, tall)
+      expect(spread(heights(i)), on).toBeLessThan(6)
+      expect(Math.max(...heights(i)), on).toBeLessThan(40)
+    }
+    for (const n of [at('52.4') + 1, at('52.4') + 9, at('53.2'), at('54.1') - 1]) {
+      a.pose()
+      shed.position.set(900, 300, -100)
+      shed.quaternion.identity()
+      tear(n, a.m, tall)
+      a.held.updateMatrixWorld(true)
+      expect(shed.getWorldPosition(new THREE.Vector3()).distanceTo(lies), String(n)).toBeLessThan(0.01)
+    }
+    const hip = (sag?: number): number => { a.pose(); tear(at('53.3') + 1, a.m, sag === undefined ? tall : { ...tall, sag }); return a.legs[2]![0]!.getWorldPosition(new THREE.Vector3()).z }
+    expect(hip(56)).toBeGreaterThan(hip() + 10)
+  })
 })
