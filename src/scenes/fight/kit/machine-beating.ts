@@ -34,7 +34,7 @@ export interface RoundOne {
   lid: { fore: readonly [number, number, number]; left: readonly [number, number, number]; high: readonly [number, number, number]; run: number; hub?: number }
   slam: { stand: { x: number; y: number }; on: { x: number; y: number }; heading: number; walks: readonly [string, string]; tells: string; rises: string; hangs: number; lands: string; lifts: readonly [string, string]; sets: readonly [string, string]; legs: number; keeps?: number; leads?: number; weighs?: readonly (readonly [beat: string, over: number, back: number, sinks: number])[]; bears?: { steps: number; moves: number; over: number; sinks: number } }
   tell: { lamps: number; eye: number }
-  rockets: { pod: readonly [number, number, number]; sky: number; up: number; down: number; pace: number; long: number; kicks?: readonly [back: number, sinks: number, frames: number]; shots: readonly Rocket[] }
+  rockets: { pod: readonly [number, number, number]; sky: number; up: number; down: number; pace: number; long: number; kicks?: readonly [back: number, sinks: number, frames: number]; shoves?: readonly [leans: number, frames: number]; shots: readonly Rocket[] }
   turn: { to: { x: number; y: number }; heading: number; walks: readonly [string, string]; from: string; until: string; steps: number; moves: number; trod: number; squares?: readonly (readonly [beat: string, fore: number, sinks: number])[] }
   cannon: { opens: string; up: string; eye: number; far: number; fires: string; mouth: readonly [number, number]; kicks: readonly [number, number]; stub: number; folds: readonly [string, string] }
   second: { stand: { x: number; y: number }; heading: number; walks: readonly [string, string]; from: string; until: string; steps: number; moves: number; trod: number; on: { x: number; y: number }; stamps: readonly [string, string, string]; high: number; tells: string; rises: string; hangs: number; lands: string; legs: number }
@@ -48,7 +48,7 @@ export const ROUND_ONE: RoundOne = {
   slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3+', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6, keeps: 3, leads: 10, weighs: [['9.4', 0, 0, 0], ['9.4e', 0.07, 0, 0], ['9.4+', 0, 0.1, 12], ['10.1', 0.14, 0, 8], ['10.1e', 0, 0, 0]], bears: { steps: 6, moves: 0.45, over: 0.1, sinks: 14 } },
   tell: { lamps: 2.2, eye: 1.8 },
   rockets: {
-    pod: [-70, 0, 190], sky: 1500, up: 16, down: 10, pace: 40, long: 0.3, kicks: [0.05, 8, 4],
+    pod: [-70, 0, 190], sky: 1500, up: 16, down: 10, pace: 40, long: 0.3, kicks: [0.05, 8, 4], shoves: [0.05, 5],
     shots: [
       { leaves: '11.1', lands: '11.2', on: { x: 920, y: 585, z: 150 }, heading: 185, high: 550 },
       { leaves: '11.1e', lands: '11.3', on: { x: 914, y: 584.5, z: 8 }, heading: 210, high: 240 },
@@ -161,8 +161,8 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     return { over: mix(a[1], b[1], u), back: mix(a[2], b[2], u), sag: mix(a[3], b[3], u) }
   }
   const borne = (n: number): { tip: readonly [number, number]; sag: number } | null => {
-    const S = L.slam, Q = L.press, K = L.rockets.kicks, R = Q.rocks, B = S.bears, sq = L.turn.squares, w = weighed(n)
-    let over = w?.over ?? 0, back = w?.back ?? 0, sag = w?.sag ?? 0, any = w !== null
+    const S = L.slam, Q = L.press, K = L.rockets.kicks, V = L.rockets.shoves, R = Q.rocks, B = S.bears, sq = L.turn.squares, w = weighed(n)
+    let over = w?.over ?? 0, back = w?.back ?? 0, sag = w?.sag ?? 0, any = w !== null, fore = 0, left = 0
     if (B && n > at(S.lands) && n < at(S.lifts[1])) {
       const t = turned(n, { from: S.lands, until: S.lifts[0], steps: B.steps, moves: B.moves }) * (1 - ease(ramp(n, S.lifts[0], S.lifts[1])))
       over += B.over * t; sag += B.sinks * t; any = true
@@ -171,6 +171,12 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
       const k = n - at(shot.leaves)
       if (k >= 0 && k < K[2]) { const u = (1 - k / K[2]) ** 2; back += K[0] * u; sag += K[1] * u; any = true }
     }
+    if (V) L.rockets.shots.forEach((shot, i) => {
+      const j = n - at(shot.lands)
+      if (j < 0 || j >= V[1]) return
+      const p = stand(n), to = given.on?.[i] ?? shot.on, ex = to.x - p.x, ey = to.y - p.y, long = Math.hypot(ex, ey) || 1, ch = Math.cos(p.heading), kh = Math.sin(p.heading), u = V[0] * (1 - j / V[1]) ** 2
+      fore -= (u * (ch * ex + kh * ey)) / long; left -= (u * (kh * ex - ch * ey)) / long; any = true
+    })
     if (R) {
       const k = n - (at(Q.glass) + Q.swing.length - 1)
       if (k >= 0 && k < R[2]) { const u = (1 - k / R[2]) ** 2; back += R[0] * u * Math.cos((2 * Math.PI * k) / R[2]); sag += R[1] * u; any = true }
@@ -181,7 +187,7 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     }
     if (!any) return null
     const dx = S.on.x - slams.x, dy = S.on.y - slams.y, far = Math.hypot(dx, dy) || 1, c = Math.cos(slams.heading), k = Math.sin(slams.heading)
-    return { tip: [(over * (c * dx + k * dy)) / far - back, (over * (k * dx - c * dy)) / far], sag }
+    return { tip: [(over * (c * dx + k * dy)) / far - back + fore, (over * (k * dx - c * dy)) / far + left], sag }
   }
   const glass = (n: number): number => {
     const Q = L.press, k = n - at(Q.glass)

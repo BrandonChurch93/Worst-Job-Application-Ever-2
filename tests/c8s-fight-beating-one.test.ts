@@ -315,6 +315,18 @@ describe('the beating, round one: what moves the hull where it stands', () => {
       expect(leant(n + frames)).toBeNull()
     }
   })
+  it('each rocket shoves the hull away from where it lands, most on the frame its nose is on its place, and the hull is level again when the frames of the shove are over', () => {
+    const [leans, frames] = R.shoves!
+    R.shots.forEach((shot) => {
+      const n = at(shot.lands), p = one.stand(n), tip = one.stance(n).states!.tip!
+      const ex = shot.on.x - p.x, ey = shot.on.y - p.y, far = Math.hypot(ex, ey), c = Math.cos(p.heading), k = Math.sin(p.heading)
+      expect(leant(n - 1)).toBeNull()
+      expect(Math.hypot(tip[0], tip[1])).toBeCloseTo(leans, 6)
+      expect((tip[0] * (c * ex + k * ey) + tip[1] * (k * ex - c * ey)) / far).toBeCloseTo(-leans, 6)
+      for (let j = 1; j < frames; j++) { const t = one.stance(n + j).states!.tip!, u = one.stance(n + j - 1).states!.tip!; expect(Math.hypot(t[0], t[1])).toBeLessThan(Math.hypot(u[0], u[1])) }
+      expect(leant(n + frames)).toBeNull()
+    })
+  })
   it('under the sole the hull bears down on him in steps from the blow to the lift, never easing, and the foot does not move under it; it is up again when the foot is', () => {
     const hit = at(S.lands), lift = at(S.lifts[0]), B = S.bears!
     const foot = (n: number): ReturnType<typeof boxOf> => { f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); one.pose(n, f.m as never); f.room.updateMatrixWorld(true); return boxOf(f.look.object.getObjectByName('foot.1')!) }
@@ -384,7 +396,7 @@ describe('the beating, round one: what moves the hull where it stands', () => {
       else { if (still > 8) rests.push([n - still, n - 1]); still = 0 }
     }
     console.log('the machine at rest longer than 8 frames, first to last frame: ' + rests.map((r) => `${r[0]} to ${r[1]} (${r[1] - r[0] + 1})`).join('; '))
-    expect(rests).toEqual([[458, 500], [672, 685], [705, 786], [935, 1200], [1316, 1343], [1382, 1403], [1513, 1528], [1533, 1542], [1547, 1571], [1576, 1751]])
+    expect(rests).toEqual([[458, 500], [672, 685], [705, 713], [719, 742], [748, 771], [777, 786], [935, 1200], [1316, 1343], [1382, 1403], [1513, 1528], [1533, 1542], [1547, 1571], [1576, 1751]])
   }, 120000)
 })
 
