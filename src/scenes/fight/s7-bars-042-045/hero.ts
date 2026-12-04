@@ -3,7 +3,7 @@ import { heroHush, hushFist } from '../../../cursor/fight/hush'
 import { beat } from '../../../cursor/fight/plain'
 import { since } from '../clock'
 import type { At, Draw, Where } from '../contract'
-import { heroCrater, heroPosed, heroShape } from '../kit/hero'
+import { heroCrater, heroPalms, heroPosed, heroShape } from '../kit/hero'
 
 const pose = (a: At) => heroHush(beat(a.bar, a.beat))
 
@@ -13,3 +13,5 @@ export const draw: Draw = (a, out) => {
 }
 
 export const spot: Where = (a) => bodyAt(heroPosed(pose(a)))
+
+export const palms: Where = (a) => heroPalms(pose(a))

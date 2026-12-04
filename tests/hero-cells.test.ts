@@ -3,7 +3,13 @@ import { ENTRANCE, heroEntrance } from '../src/cursor/fight/entrance'
 import { PLACES } from '../src/cursor/fight/places'
 import { CURSOR, HERO, beat, keyAt, plainPose } from '../src/cursor/fight/plain'
 import { ROUND1, heroRound1 } from '../src/cursor/fight/round1'
-import { STAND, tilt, toPage } from '../src/cursor/stand/rig'
+import { STAND, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
+import { LAST_FEET, LAST_POSE, heroFinish } from '../src/cursor/fight/finish'
+import { FIRE, finishState } from '../src/boss/finish/acting'
+import { BUTTON } from '../src/boss/finish/line'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+import { LEFT } from '../src/boss/look1/pose'
+import { LAST, SHOUT } from '../src/boss/tune'
 
 const STEP = 1 / 28.57494
 
@@ -110,5 +116,42 @@ describe('his cells of the fight, the plain arrow of bars 5 to 16', () => {
       expect(y).toBeLessThan(1050)
       expect(h).toBeGreaterThanOrEqual(HERO.flat)
     }
+  })
+})
+
+describe('his last pose of the fight, the border on bar line 56', () => {
+  const marks = { arms: SHOUT.arms, charge: SHOUT.beats[0], thrust: SHOUT.fire - FIRE.ahead, fire: SHOUT.fire, end: SHOUT.gone }
+  const base = { arrow: { x: LAST.stand[0], y: LAST.stand[1] }, target: { x: LEFT.x, y: LEFT.y }, charge: 1, shot: 1, button: { x: LEFT.x, y: LEFT.y, w: BUTTON[0], h: BUTTON[1] } }
+  const old = (): StandPose => {
+    const time = (CUE.WALK - CUE.ARMS) / SCENE.fps
+    setFilmFrame(CUE.WALK)
+    const before = finishState({ ...base, time, marks })
+    const s = finishState({ ...base, time, marks: { ...marks, walk: time }, walk: { x: before.feet.x, y: before.feet.y, walked: 0, pace: 0 } })
+    setFilmFrame(null)
+    return s.pose
+  }
+
+  it('is the pose the old film gives him on the walk cue, the first fixed frame', () => {
+    const p = old()
+    const mine = heroFinish(beat(56, 1))
+    for (const k of ['rise', 'legs', 'arms', 'lean', 'stretch', 'puff', 'tremble', 'strain'] as const) expect(mine[k]).toBeCloseTo(p[k], 9)
+    for (const k of ['hip', 'hands', 'feet', 'grip', 'toes', 'knees'] as const) (mine[k] as number[] | number[][]).flat().forEach((v, n) => expect(v).toBeCloseTo((p[k] as number[] | number[][]).flat()[n]!, 9))
+    expect(mine.ground).toBeCloseTo(0, 6)
+    expect(p.scale).toBe(HERO.scale)
+  })
+
+  it('stands him where the first fixed frame has him: the old film shoves his feet back from under his stand, and its arrow lies 5.6 right and 32.65 down of the stand on that frame', () => {
+    const p = old()
+    const mine = heroFinish(beat(56, 1))
+    expect(mine.x).toBeCloseTo(p.x + 5.6, 1)
+    expect(mine.y).toBeCloseTo(p.y + 32.65, 1)
+    expect([mine.x, mine.y]).toEqual([LAST_FEET[0], LAST_FEET[1]])
+  })
+
+  it('he is down in that pose by 55.4+ and does not move over the tail', () => {
+    const shown = (q: StandPose): number[] => [q.x, q.y, q.ground, q.rise, q.legs, q.arms, q.lean, q.stretch, q.puff, q.tremble, q.strain, ...q.hip, ...q.hands.flat(), ...q.feet.flat(), ...q.grip, ...q.toes, ...q.knees]
+    const last = shown(heroFinish(beat(56, 1)))
+    for (const b of [beat(55, 4.5), beat(55, 4.8), beat(55, 4.99)]) shown(heroFinish(b)).forEach((v, n) => expect(v).toBeCloseTo(last[n]!, 9))
+    expect(last).toEqual(shown({ ...LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], ground: 0 }))
   })
 })

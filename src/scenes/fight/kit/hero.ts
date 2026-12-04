@@ -3,7 +3,7 @@ import { POWER_BURST } from '../../../cursor/act/aura'
 import { HERO, plainPose } from '../../../cursor/fight/plain'
 import { PLACES } from '../../../cursor/fight/places'
 import { makeStand, type Stand } from '../../../cursor/stand/figure'
-import type { StandPose } from '../../../cursor/stand/rig'
+import { palmsAt, toPage, type StandPose } from '../../../cursor/stand/rig'
 import { powerFoot } from '../../../boss/finish/acting'
 import { makeCrater, type Crater } from '../../../boss/finish/crater'
 import type { PartMaker } from '../../../real/types'
@@ -35,6 +35,14 @@ export function heroPosed(pose: StandPose, state: HeroLook = {}): StandPose {
     p.tremble = Math.max(p.tremble, SPENT.tremble)
   }
   return p
+}
+
+export function heroPalms(pose: StandPose, state: HeroLook = {}): { x: number; y: number; z: number } {
+  const p = heroPosed(pose, state)
+  const joined = palmsAt(p)
+  if (joined) return { x: joined.x, y: joined.y, z: joined.z }
+  const [a, b] = p.hands
+  return toPage(p, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
 }
 
 export const heroPlain = (x: number, y: number, high: number, point: number, up: number): StandPose => plainPose({ b: 0, x, y, h: high, point, up })

@@ -1,5 +1,5 @@
-import { POSES, mixPose } from '../stand/rig'
-import { LAID, LEVEL, figAt, type FigKey } from './figure'
+import { POSES, mixPose, type StandPose } from '../stand/rig'
+import { LEVEL, figAt, type FigKey } from './figure'
 import { beat } from './plain'
 import { PLACES } from './places'
 
@@ -9,6 +9,9 @@ const STAND = PLACES.stand
 const BODY = 110
 const BUCKLED = mixPose(POSES.fire, POSES.knees, 0.35)
 const HANG = mixPose(LEVEL, POSES.spent, 0.6)
+export const LAST_POSE: StandPose = { ...POSES.spent, hip: [6.991274434156399, 23.3525302211934], lean: -0.253752186213992, stretch: 0.954642232510288, hands: [[-8.56423676185617, 19.392669753086402, 6.5357767489712], [51.08892309051499, 18.392669753086402, 6.5357767489712]], strain: 0.03839441872427999, feet: [[-27.759162808641996, 2.4736040964523593], [26.9912744341564, 0]], toes: [1, 1], knees: [1, 1] }
+export const LAST_FEET = [515.9, 774.4] as const
+const LANDS = mixPose(LAST_POSE, POSES.knees, 0.45)
 
 export const FINISH: readonly FigKey[] = [
   { b: beat(46, 1), pose: POSES.fire, x: REST[0], y: REST[1] },
@@ -26,10 +29,11 @@ export const FINISH: readonly FigKey[] = [
   { b: beat(51, 1.5), pose: LEVEL, x: STAND[0] + BODY, y: STAND[1], h: 58, ease: 'out' },
   { b: beat(54, 1), pose: LEVEL, x: STAND[0] + BODY, y: STAND[1], h: 58 },
   { b: beat(54, 1.6), pose: LEVEL, x: STAND[0], y: STAND[1], h: 64, ease: 'out' },
-  { b: beat(55, 1), pose: HANG, x: STAND[0], y: STAND[1], h: 46 },
-  { b: beat(55, 4), pose: HANG, x: STAND[0], y: STAND[1], h: 24, ease: 'lin' },
-  { b: beat(55, 4.4), pose: LAID, x: STAND[0], y: STAND[1], h: 0, ease: 'in' },
-  { b: beat(56, 1), pose: LAID, x: STAND[0], y: STAND[1], h: 0 }
+  { b: beat(55, 1), pose: HANG, x: (STAND[0] + LAST_FEET[0]) / 2, y: (STAND[1] + LAST_FEET[1]) / 2, h: 46 },
+  { b: beat(55, 3.7), pose: HANG, x: LAST_FEET[0], y: LAST_FEET[1], h: 26, ease: 'lin' },
+  { b: beat(55, 4), pose: LANDS, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, ease: 'in' },
+  { b: beat(55, 4.5), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, ease: 'out' },
+  { b: beat(56, 1), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0 }
 ]
 
 export const heroFinish = (b: number) => figAt(FINISH, b)
