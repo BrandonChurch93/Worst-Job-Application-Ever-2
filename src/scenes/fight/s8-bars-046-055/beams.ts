@@ -61,11 +61,18 @@ const NARROW = { share: 0.065, least: 12, most: 31, ball: 1.6 }
 const NEAR_HIM = 0.2, NEAR_IT = 0.86
 // His beam from 52.1 on: how far open the tube is, and the radius of the round at its end, px (PICKED).
 const HEAD = { open: 0.55, r: 22 }
-// THE WHITE OF 51.3 (the director's order of 4:02 AM MT, December 4): on no frame of bar 51 is the picture wholly white; he, his beam and the
-// machine's front are seen on every frame. The white is the ball: it swells as it nears the bores, bursts on the hit and runs down the beam into
-// the machine. `flash`: how many px its radius gains on the hit; `swell`: how many times its own size the ball is when it reaches the bores
-// (PICKED so that the white stays under half the picture on every frame, MEASURED on every frame of 51.2 to 52.1).
-const BURST = { flash: 200, swell: 1.8 }
+// THE WHITE OF 51.3 (the director's order of 4:02 AM MT, December 4, and the lead's order 688 of 4:29): on no frame of bar 51 is the picture
+// wholly white; he, his beam and the machine's front are seen on every frame; the word on the button's cap is read on every frame and the cap
+// keeps its orange. The white is the ball: it swells as it nears the bores, bursts on the hit and runs down the beam into the machine.
+// `swell`: how many times its own size the ball is when it reaches the bores. `r`: the burst's radius on the hit, px. `back`: how far before the
+// bores, toward him, the burst stands on the hit, px. The cap's near edge lies about 60 px behind the bores (MEASURED on a still of film frame
+// 12336), and a soft round is seen out to 1.3 of its radius: 1.3 * r is no more than back + 60 (PICKED from that). `tall`: the burst is this
+// many times as tall as it is wide in the lens: over and under the hit there is no word to hide.
+const BURST = { swell: 1.8, r: 100, back: 70, tall: 1.6 }
+// HIS BEAM IN BARS 52 AND 53 (the kit's sheath, a body of the finish helper's own in place of the old tube): the half width of its light and of
+// its white-hot core in px, how strong the light is; on each of the breaks (the wreck's beats 52.1, 52.4, 53.1, 53.2, 53.3) it flares: wider by
+// `wider`, stronger by `stronger`, gone again in `frames` frames; its ripples run `run` radians a frame down the beam (PICKED).
+const SHEATH = { half: 110, core: 26, k: 0.55, breaks: ['52.1', '52.4', '53.1', '53.2', '53.3'], wider: 0.35, stronger: 0.6, frames: 14, run: 0.5 } as const
 // How far into the hull his beam runs from 51.3 on: the share of the way from the bores to the machine's middle (PICKED). The beam
 // ends IN the machine, not before it; what is seen at the strike is the soft round and the sparks.
 const DEEP = 0.4
@@ -125,7 +132,7 @@ export const draw: Draw = (at: At, out): void => {
   const hero: Cell & { palms?: Where; fist?: Where } = cellOf(heroCell)
   const he = hero.spot?.(at) ?? heroStandIn(n)
   // Bar 54: with the hull's burst his beam goes out. From there this layer draws one thing: the smoke that rises from his hands, thick within half
-  // a second and standing to the scene's last frame, where the old film's first fixed frame has it (the director's order of 2:35 AM MT, December 4).
+  // a second, thinning out from 55.3 (the director's orders of 2:35 and 4:31 AM MT, December 4).
   if (n >= frameOf('54.1')) {
     const palms = hero.palms?.(at) ?? { x: he.x + PALM.out, y: he.y, z: he.z + PALM.up }
     // Where he lies at the end his two hands are fists at the ends of his arms, and the smoke stands over the right one, as the old film's fixed
@@ -137,7 +144,10 @@ export const draw: Draw = (at: At, out): void => {
     const hands = { x: mix(palms.x, right.x, down), y: mix(palms.y, right.y, down), z: mix(palms.z, right.z, down) }
     const age = since(n, '54.1') / GRID.fps
     const k = Math.min(1, Math.max(0, (age - 0.05) / 0.45))
-    out.push(shapeOf({ his: null, its: null, ball: null, dome: null, white: null, spark: null, smoke: { ...hands, age, k: k * k * (3 - 2 * k) } }))
+    // GONE BEFORE THE BORDER (the director's word of 4:31 AM MT, December 4): the smoke thins out from 55.3 and nothing of it stands after the
+    // eighth past 55.4, so that the scene's last frame has none and the cut to the fixed frame does not jump on it.
+    const thin = 1 - ramp(n, '55.3', '55.4+')
+    out.push(shapeOf({ his: null, its: null, ball: null, dome: null, white: null, spark: null, smoke: { ...hands, age, k: k * k * (3 - 2 * k) * thin } }))
     return
   }
   const machine: Cell & { bores?: (n: number) => Spot[] } = cellOf(machineCell)
@@ -161,7 +171,9 @@ export const draw: Draw = (at: At, out): void => {
   // old tube's half width is 62 * (0.35 + 0.65 * power) * (0.25 + 0.75 * open); under a third open it would go dim, so the power narrows it).
   const room = Math.hypot(bores.x - palms.x, bores.y - palms.y, bores.z - palms.z)
   const half = Math.min(NARROW.most, Math.max(NARROW.least, NARROW.share * room))
-  const narrow = mix(Math.max(0, (half / NARROW.most - 0.35) / 0.65), 1, ramp(n, '51.3', '51.3+'))
+  // After the hit the beam stays as narrow as the room asks (the picture critic's word of 4:25 AM MT, December 4: with 170 px between palms and
+  // bores a whole beam, 124 px across, stood as a hard-edged crescent before the hull); it is whole again as the machine is carried back in bar 52.
+  const narrow = Math.max(0, (half / NARROW.most - 0.35) / 0.65)
   const power = (1 - 0.55 * thin) * narrow
   const end = struggle ? mid : { x: mix(bores.x, it.x, DEEP), y: mix(bores.y, it.y, DEEP), z: bores.z }
   // THE WIDTH (the director's ruling of 2:07 AM MT, December 4): while both push, 46.1 to 51.3, each beam is about half as wide as his beam is (about
@@ -182,17 +194,24 @@ export const draw: Draw = (at: At, out): void => {
   const d = ramp(n, '46.1', '46.3')
   const dome: Ball | null = d < 1 ? { ...mid, z: 0, r: 60 + 520 * (1 - (1 - d) ** 2), alpha: 0.4 * (1 - d) } : null
   // THE WHITE OF 51.3: the ball's own burst. It grows out of the swelling ball over the last eighth before the hit, slowly and then all at once,
-  // is at its widest on the hit itself, and draws in over the next eighth while it runs from the bores down his beam into the hull, where the
-  // beam's head takes its place. It never fills the picture (BURST).
+  // is at its widest on the hit itself, where it stands BURST.back before the bores, and over the next eighth it draws in while it runs down his
+  // beam, through the bores and into the hull, which hides it once it is past the bores (`whiteHid`). The beam's head then stands where it went in.
   const up = ramp(n, '51.2+', '51.3') ** 3
   const down = ramp(n, '51.3', '51.3+')
   const burst = up * (1 - down) ** 1.5
-  const from = struggle ? mid : { x: mix(bores.x, end.x, down), y: mix(bores.y, end.y, down), z: mix(bores.z, end.z, down) }
-  const white: Ball | null = burst > 0 ? { ...from, r: size * swell + BURST.flash * burst, alpha: mix(0.5, 1, burst) } : null
+  const before = Math.max(0, 1 - BURST.back / room)
+  const stop: Spot = { x: mix(palms.x, bores.x, before), y: mix(palms.y, bores.y, before), z: mix(palms.z, bores.z, before) }
+  const from = struggle ? (share > before ? stop : mid) : { x: mix(stop.x, end.x, down), y: mix(stop.y, end.y, down), z: mix(stop.z, end.z, down) }
+  const white: Ball | null = burst > 0 ? { ...from, r: mix(size * swell, BURST.r, burst), alpha: mix(0.5, 1, burst) } : null
+  const inside = !struggle && down * Math.hypot(end.x - stop.x, end.y - stop.y) > Math.hypot(bores.x - stop.x, bores.y - stop.y)
+  // From 52.1, the lens's first picture of the machine's death, his beam is the hot core in its own light, and it flares on each break.
+  let flare = 0
+  for (const name of SHEATH.breaks) { const t = n - exact(name); if (t >= 0) flare += Math.max(0, 1 - t / SHEATH.frames) ** 2 }
+  const sheath = n >= frameOf('52.1') ? { half: SHEATH.half * (1 + SHEATH.wider * flare), core: SHEATH.core * (1 + SHEATH.wider * flare), k: SHEATH.k * (1 + SHEATH.stronger * flare), phase: n * SHEATH.run } : null
 
   // THE SPARKS OF THE STRIKE (the director's orders of 2:53 and 3:03 AM MT, December 4): from the hit of 51.3 to the hull's burst his beam ends ON
   // the machine, and hot sparks are thrown back from where it strikes, toward him.
   const sparks = struggle ? null : { ...bores, back: Math.atan2(palms.y - bores.y, palms.x - bores.x), age: since(n, '51.3') / GRID.fps, k: ramp(n, '51.3+', '52.1') }
 
-  out.push(shapeOf({ his, its, ball, dome, white, spark: null, sparks }))
+  out.push(shapeOf({ his, its, ball, dome, white, whiteHid: inside, whiteTall: mix(1, BURST.tall, burst), sheath, spark: null, sparks }))
 }

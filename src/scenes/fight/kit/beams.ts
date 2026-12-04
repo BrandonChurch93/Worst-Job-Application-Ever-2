@@ -29,6 +29,8 @@ export interface Spark { x: number; y: number; z: number; r: number; k: number }
 // The smoke of his hands after the beam: where his palms are, the seconds since the beam went out, and how thick it is, 0 to 1.
 export interface Smoke { x: number; y: number; z: number; age: number; k: number }
 // The sparks thrown from where a beam strikes: the place, the way back along the beam on the page (radians), the seconds since the strike, how many, 0 to 1.
+// The glow about a beam (see THE SHEATH below).
+export interface Sheath { half: number; k: number; phase: number; core: number }
 export interface Sparks { x: number; y: number; z: number; back: number; age: number; k: number }
 export interface BeamsState {
   // His beam, from his palms to the place it ends on; null: no beam.
@@ -38,6 +40,13 @@ export interface BeamsState {
   ball: Ball | null
   dome: Ball | null
   white: Ball | null
+  // Whether what stands before the white hides it (the burst of 51.3 once it has run into the hull). Left out: nothing hides it.
+  whiteHid?: boolean
+  // How many times as tall as wide the white is, as the lens sees it. Left out: a round.
+  whiteTall?: number
+  // His beam as a hot core in its own light (THE SHEATH): the half width of the light in px, how strong, where its ripples are (radians), and
+  // the half width of the core in px. While it is given the old tube of his beam is not drawn. Left out: the old tube alone.
+  sheath?: Sheath | null
   // The light between his hands before he fires.
   spark: Spark | null
   // The smoke that rises from his palms when the beam has gone out. Left out: none.
@@ -46,22 +55,55 @@ export interface BeamsState {
   sparks?: Sparks | null
 }
 
+// HIS HAND BLASTS (the director's word of 4:17 AM MT, December 4: nobody drew them). A shot in flight, as the fight helper's keys give it (the
+// page place, the height, how far it has come, the frame it lands on), and a landing (its frame and place).
+export interface Shot { x: number; y: number; z: number; u: number; lands: number }
+export interface Landing { frame: number; x: number; y: number; z: number }
+
 export const PART = 'fight-beams'
 // His size for the tube: the old figure's own size is 1 here; the hero's kit may say otherwise later (PICKED for the first pass).
 export const BIG = 1
 const COLD: [number, number, number] = [0.72, 0.86, 1]
 const WHITE: [number, number, number] = [1, 1, 1]
+// The blue of the light about his beam: the old tube's edge, deeper than the lamps' cold white (PICKED by eye from the old tube's wall).
+const BLUE: [number, number, number] = [0.3, 0.55, 1]
 
 const ray = (r: Ray | null): number[] => (r ? [1, r.x, r.y, r.z, r.toX, r.toY, r.power, r.open, r.toZ ?? r.z] : [0, 0, 0, 0, 0, 0, 0, 0, 0])
 const ball = (b: Ball | null): number[] => (b ? [1, b.x, b.y, b.z, b.r, b.alpha] : [0, 0, 0, 0, 0, 0])
 const RAY = 9, BALL = 6
-const HIS = 0, ITS = HIS + RAY, MID = ITS + RAY, DOME = MID + BALL, WHITE_AT = DOME + BALL, SPARK = WHITE_AT + BALL, SMOKE = SPARK + 6, SPARKS = SMOKE + 6, LENGTH = SPARKS + 7
+const HIS = 0, ITS = HIS + RAY, MID = ITS + RAY, DOME = MID + BALL, WHITE_AT = DOME + BALL, SPARK = WHITE_AT + BALL, SMOKE = SPARK + 6, SPARKS = SMOKE + 6, HID = SPARKS + 7, TALL = HID + 1, SHEATH = TALL + 1, LENGTH = SHEATH + 5
 
 /** The one shape of the beams layer for a frame: an anchor that carries the state as numbers. A cell pushes it on the draw list. */
 export function shapeOf(state: BeamsState): Shape {
   const s = state.spark, k = state.smoke, f = state.sparks
-  const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0])]
+  const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0])]
   return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v }
+}
+
+// A shot is the ball, small: a hot core with a falling glow, r px. Where it lands: a burst of white that opens from `burst.r[0]` to `burst.r[1]` px
+// and is gone in `burst.frames` frames, and sparks thrown back toward him for `sparks` seconds (PICKED; no new look, no ring).
+const SHOT = { r: 15, alpha: 0.8, burst: { frames: 9, r: [18, 60] }, sparks: 0.45 } as const
+/**
+ * The shape of his hand blasts for a frame, or null when there is none: the shot in flight, and the burst and sparks of the last one that landed.
+ * `struck`: the true place of what it lands on at a frame, where the machine's cell gives it (else the landing's own place); `he`: where he is (the sparks fly back to him).
+ */
+export function shotsOf(n: number, fps: number, shots: readonly Shot[], landings: readonly Landing[], struck: ((n: number) => { x: number; y: number; z: number } | null) | null, he: { x: number; y: number } | null): Shape | null {
+  let flying: Shot | null = null
+  for (const s of shots) if (s.u < 1 && (!flying || s.u < flying.u)) flying = s
+  let last: Landing | null = null
+  for (const l of landings) if (l.frame <= n && (!last || l.frame > last.frame)) last = l
+  const age = last ? n - last.frame : Infinity
+  // The burst stands where the shot landed: the true place on the landing's own frame, not where the struck part has gone since.
+  const true0 = last ? struck?.(last.frame) ?? null : null
+  const hit = last && age <= SHOT.sparks * fps ? { x: true0?.x ?? last.x, y: true0?.y ?? last.y, z: true0?.z ?? last.z } : null
+  if (!flying && !hit) return null
+  const k = Math.min(1, age / SHOT.burst.frames)
+  return shapeOf({
+    his: null, its: null, dome: null, spark: null,
+    ball: flying ? { x: flying.x, y: flying.y, z: flying.z, r: SHOT.r, alpha: SHOT.alpha } : null,
+    white: hit && k < 1 ? { ...hit, r: SHOT.burst.r[0] + (SHOT.burst.r[1] - SHOT.burst.r[0]) * (1 - (1 - k) ** 2), alpha: (1 - k) ** 1.5 } : null,
+    sparks: hit ? { ...hit, back: he ? Math.atan2(he.y - hit.y, he.x - hit.x) : Math.PI, age: age / fps, k: 1 } : null
+  })
 }
 
 // The age of a tube whose head's front lies `far` px from the hands with nothing to meet: the old headAt, turned round.
@@ -74,7 +116,7 @@ function ageOf(far: number): number {
   return LAND + (far - TUBE.reach) / TUBE.speed
 }
 
-interface Made { his: Tube; its: Tube; glows: THREE.Mesh[]; puffs: THREE.Mesh[]; flat: THREE.PlaneGeometry; bare: Bare[] }
+interface Made { his: Tube; its: Tube; glows: THREE.Mesh[]; puffs: THREE.Mesh[]; sheath: THREE.Mesh; flat: THREE.PlaneGeometry; bare: Bare[] }
 
 // THE OLD HEAD, LEFT OUT. The old tube draws its head as a flat white round that faces the lens and is drawn before whatever stands in the beam
 // (the first of the bodies of its tongues mesh, seed 300). In the fight a beam always ends IN something, the ball or the machine's hull, and that
@@ -95,31 +137,33 @@ function bareOf(tube: Tube): Bare {
 }
 
 // The soft rounds: how many radii of its body each is wide, how strong at its middle, and how fast it falls off (PICKED, first pass).
-const GLOW = { ball: [1.9, 2.1, 3.6], white: [1.7, 4, 2], spark: [3.5, 2, 3], dome: [1, 1, 1.3] } as const
+const GLOW = { ball: [1.9, 2.1, 3.6], white: [1.7, 4, 2], spark: [2.6, 2, 3.4], dome: [1, 1, 1.3] } as const
 // The smoke: how many lumps go round, the life of one in seconds, its grey, which way it drifts on the page (the lens of the last frames looks
 // straight down, so a rise over the floor is not seen: the old film let its smoke drift up the page too), how far from the fist it is born and how
 // far it drifts, px, its radius from birth to its end, px, and where in its round the first lump is when the beam goes out (PICKED by measure
 // against the old film's frame 12833: two small pale lumps, 32 and 43 px up the page from his right fist, 4 px in radius as seen; a soft round is seen at about half its radius).
 // SOFT AND GREY (the picture critic's word of 4:14 AM MT, December 4: flat white rounds against 12833's soft grey): a lump is `grey`, at most
 // `thick` of the way to hiding what is under it, and falls off from its middle to nothing (`fall`), so it has no rim.
-const WISP = { puffs: 4, life: 1.8, grey: 0.6, thick: 0.62, fall: 1.7, way: [-0.55, -0.83], from: 8, drift: 44, r: [8.5, 12], phase: 0.95 } as const
+const WISP = { puffs: 4, life: 1.8, grey: 0.6, thick: 0.62, fall: 1.7, way: [-0.55, -0.83], from: 8, drift: 44, r: [6.5, 9], phase: 0.95 } as const
 // The sparks of a strike: how many, the life of one in seconds, its speed along the floor, least and most, px a second, how fast it leaves the
 // floor, px a second, the fall, px a second a second, and its radius, px (PICKED).
 const FLECK = { most: 16, life: 0.5, speed: [200, 560], up: [150, 430], fall: 1100, r: 6 } as const
 const HOT: [number, number, number] = [1, 0.62, 0.22]
+const LAMP = { out: 110, low: 24, most: 1.2 } as const
 const hash01 = (a: number, b: number): number => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x) }
 // `depth`: whether what stands before it hides it. The ball's and the hand light's do (no light through a slab in front); the white's does not: it is
 // the flash that eats the picture.
 const soft = (order: number, depth: boolean): THREE.Mesh => {
   const m = new THREE.Mesh(undefined, new THREE.ShaderMaterial({
-    uniforms: { uSize: { value: 1 }, uColour: { value: new THREE.Color(1, 1, 1) }, uK: { value: 0 }, uFall: { value: 2 }, uBody: { value: 0 } },
+    uniforms: { uSize: { value: 1 }, uTall: { value: 1 }, uColour: { value: new THREE.Color(1, 1, 1) }, uK: { value: 0 }, uFall: { value: 2 }, uBody: { value: 0 } },
     vertexShader: `
       uniform float uSize;
+      uniform float uTall;
       varying vec2 vAt;
       void main() {
         vAt = position.xy * 2.0;
         vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        mv.xy += position.xy * 2.0 * uSize;
+        mv.xy += position.xy * 2.0 * uSize * vec2(1.0, uTall);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
@@ -145,12 +189,68 @@ const soft = (order: number, depth: boolean): THREE.Mesh => {
   m.visible = false
   return m
 }
+// THE SHEATH (the director's word of 4:15 AM MT, December 4, on bars 52 and 53: a flat white band with blue edges, the same shape on both; a hot
+// core and its light on what it passes). In those bars his beam is a body of this file's own and the old tube is not drawn: a band from the
+// beam's root to its end that always faces the lens, white-hot on the beam's line, falling through the beam's blue to nothing at its sides,
+// a little wider toward the strike, with ripples that run down it. It adds light and has no edge.
+const band = (order: number): THREE.Mesh => {
+  const m = new THREE.Mesh(undefined, new THREE.ShaderMaterial({
+    uniforms: { uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uHalf: { value: 1 }, uK: { value: 0 }, uPhase: { value: 0 }, uCore: { value: 0.25 }, uColour: { value: new THREE.Color(BLUE[0], BLUE[1], BLUE[2]) } },
+    vertexShader: `
+      uniform vec3 uA;
+      uniform vec3 uB;
+      uniform float uHalf;
+      varying vec2 vAt;
+      void main() {
+        vAt = vec2(position.x + 0.5, position.y * 2.0);
+        vec3 p = (modelViewMatrix * vec4(mix(uA, uB, vAt.x), 1.0)).xyz;
+        vec3 along = normalize((modelViewMatrix * vec4(uB - uA, 0.0)).xyz);
+        p += normalize(cross(along, p)) * vAt.y * uHalf;
+        gl_Position = projectionMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 uColour;
+      uniform float uK;
+      uniform float uPhase;
+      uniform float uCore;
+      varying vec2 vAt;
+      void main() {
+        float wide = 0.7 + 0.22 * vAt.x + 0.08 * sin(vAt.x * 26.0 - uPhase);
+        float ends = smoothstep(0.0, 0.05, vAt.x) * smoothstep(1.0, 0.94, vAt.x);
+        float d = abs(vAt.y) / wide;
+        float glow = pow(max(0.0, 1.0 - d), 3.0) * uK;
+        float core = pow(max(0.0, 1.0 - d / uCore), 1.5) * 2.6;
+        float a = (glow + core) * ends;
+        gl_FragColor = vec4(mix(uColour, vec3(1.0), smoothstep(0.6, 1.5, a)) * min(a, 1.6), 0.0);
+      }`,
+    transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, premultipliedAlpha: true, side: THREE.DoubleSide
+  }))
+  m.frustumCulled = false
+  m.castShadow = false
+  m.receiveShadow = false
+  m.renderOrder = order
+  m.userData.order = order
+  m.visible = false
+  return m
+}
+function poseSheath(m: THREE.Mesh, v: readonly number[]): void {
+  m.visible = !!v[HIS] && !!v[SHEATH] && v[SHEATH + 2]! > 0.004
+  if (!m.visible) return
+  const u = (m.material as THREE.ShaderMaterial).uniforms
+  ;(u.uA!.value as THREE.Vector3).set(v[HIS + 1]! - 960, 540 - v[HIS + 2]!, v[HIS + 3]!)
+  ;(u.uB!.value as THREE.Vector3).set(v[HIS + 4]! - 960, 540 - v[HIS + 5]!, v[HIS + 8]!)
+  u.uHalf!.value = v[SHEATH + 1]!
+  u.uK!.value = v[SHEATH + 2]!
+  u.uPhase!.value = v[SHEATH + 3]!
+  u.uCore!.value = Math.max(0.02, v[SHEATH + 4]! / Math.max(1, v[SHEATH + 1]!))
+}
 function poseGlow(m: THREE.Mesh, v: readonly number[], i: number, look: readonly [number, number, number], tint: readonly [number, number, number]): void {
   m.visible = !!v[i] && v[i + 4]! > 0.5 && v[i + 5]! > 0.004
   if (!m.visible) return
   m.position.set(v[i + 1]! - 960, 540 - v[i + 2]!, v[i + 3]!)
   const u = (m.material as THREE.ShaderMaterial).uniforms
   u.uSize!.value = v[i + 4]! * look[0]
+  u.uTall!.value = 1
   u.uK!.value = look[1] * Math.min(1, v[i + 5]!)
   u.uFall!.value = look[2]
   u.uBody!.value = 0
@@ -218,8 +318,8 @@ function poseSparks(puffs: THREE.Mesh[], v: readonly number[], i: number): void 
 const tipAxis = new THREE.Vector3()
 const tip = new THREE.Matrix4()
 const shift = new THREE.Matrix4()
-function poseTube(tube: Tube, v: readonly number[], i: number, time: number): void {
-  if (!v[i]) { tube.pose(null, time, BIG, null); return }
+function poseTube(tube: Tube, v: readonly number[], i: number, time: number, hide = false): void {
+  if (!v[i] || hide) { tube.pose(null, time, BIG, null); return }
   const x = v[i + 1]!, y = v[i + 2]!, z = v[i + 3]!, dx = v[i + 4]! - x, dy = v[i + 5]! - y, dz = v[i + 8]! - z
   const power = v[i + 6]!, open = v[i + 7]!
   const r = TUBE.radius * BIG * (0.35 + 0.65 * power) * (0.25 + 0.75 * open)
@@ -246,9 +346,9 @@ export const parts: Record<string, PartMaker> = {
     make(): THREE.Object3D {
       const object = new THREE.Group()
       const flat = new THREE.PlaneGeometry(1, 1)
-      const made: Made = { his: makeTube(), its: makeTube(), glows: [soft(TONGUE.over + 8, true), soft(TONGUE.over + 9, false), soft(TONGUE.over + 8.5, true), soft(TONGUE.over + 5, true)], puffs: Array.from({ length: Math.max(WISP.puffs, FLECK.most) }, () => soft(TONGUE.over + 4, true)), flat, bare: [] }
+      const made: Made = { his: makeTube(), its: makeTube(), glows: [soft(TONGUE.over + 8, true), soft(TONGUE.over + 9, false), soft(TONGUE.over + 8.5, true), soft(TONGUE.over + 5, true)], puffs: Array.from({ length: Math.max(WISP.puffs, FLECK.most) }, () => soft(TONGUE.over + 4, true)), sheath: band(TONGUE.over + 2), flat, bare: [] }
       made.bare.push(bareOf(made.his), bareOf(made.its))
-      for (const m of [...made.glows, ...made.puffs]) { m.geometry = flat; object.add(m) }
+      for (const m of [...made.glows, ...made.puffs, made.sheath]) { m.geometry = flat; object.add(m) }
       ;[made.its, made.his].forEach((tube, t) => tube.meshes.forEach((m, i) => {
         m.frustumCulled = false
         m.castShadow = false
@@ -266,13 +366,16 @@ export const parts: Record<string, PartMaker> = {
       const v = s.v ?? []
       if (v.length < LENGTH) { o.visible = false; return }
       o.visible = true
-      poseTube(made.his, v, HIS, ctx.time)
+      poseTube(made.his, v, HIS, ctx.time, !!v[SHEATH])
       poseTube(made.its, v, ITS, ctx.time)
       // The old body has just said how many of its tongues are drawn: the same, less its head.
       for (const b of made.bare) b.lean.instanceCount = Math.max(0, b.full.instanceCount - 1)
       poseGlow(made.glows[3]!, v, DOME, GLOW.dome, COLD)
       poseGlow(made.glows[0]!, v, MID, GLOW.ball, COLD)
+      ;(made.glows[1]!.material as THREE.ShaderMaterial).depthTest = !!v[HID]
       poseGlow(made.glows[1]!, v, WHITE_AT, GLOW.white, WHITE)
+      ;(made.glows[1]!.material as THREE.ShaderMaterial).uniforms.uTall!.value = v[TALL]! || 1
+      poseSheath(made.sheath, v)
       poseGlow(made.glows[2]!, v, SPARK, GLOW.spark, COLD)
       // The lumps are the smoke's when there is smoke; else they are the sparks of the strike.
       if (!poseSmoke(made.puffs, v, SMOKE)) poseSparks(made.puffs, v, SPARKS)
@@ -290,8 +393,10 @@ export const parts: Record<string, PartMaker> = {
       }
       if (v[ITS]) ctx.light({ x: v[ITS + 1]! + (v[ITS + 4]! - v[ITS + 1]!) * 0.12, y: v[ITS + 2]! + (v[ITS + 5]! - v[ITS + 2]!) * 0.12, z: v[ITS + 3]! + (v[ITS + 8]! - v[ITS + 3]!) * 0.12 + 6, colour: WHITE, power: 1.1 * Math.max(0.6, v[ITS + 6]!), reach: 620 })
       if (v[WHITE_AT] && v[WHITE_AT + 5]! > 0.004) ctx.light({ x: v[WHITE_AT + 1]!, y: v[WHITE_AT + 2]!, z: v[WHITE_AT + 3]! + 6, colour: WHITE, power: 4.5 * Math.min(1, v[WHITE_AT + 5]!), reach: 2200, shadow: true })
-      // The light between his hands lights him and the floor the more the wider it has grown (2.4 strong and 600 px far at 40 px of radius).
-      if (v[SPARK] && !v[HIS]) ctx.light({ x: v[SPARK + 1]!, y: v[SPARK + 2]!, z: v[SPARK + 3]! + 6, colour: COLD, power: 0.06 * v[SPARK + 4]! * v[SPARK + 5]!, reach: 240 + 9 * v[SPARK + 4]! })
+      // The light between his hands lights the floor the more the wider it has grown, and him only a little (the director's word of 4:39 AM MT,
+      // December 4: his face keeps its marks). So its lamp does not stand between his hands, a hand's breadth from his face: it stands LAMP.out
+      // px before them, toward the machine at the right, low over the floor, and is no stronger than LAMP.most (PICKED).
+      if (v[SPARK] && !v[HIS]) ctx.light({ x: v[SPARK + 1]! + LAMP.out, y: v[SPARK + 2]!, z: Math.max(LAMP.low, v[SPARK + 3]! * 0.3), colour: COLD, power: Math.min(LAMP.most, 0.03 * v[SPARK + 4]! * v[SPARK + 5]!), reach: 240 + 9 * v[SPARK + 4]! })
     },
     drop(o: THREE.Object3D): void {
       const made = o.userData.made as Made | undefined
@@ -301,7 +406,7 @@ export const parts: Record<string, PartMaker> = {
       made.flat.dispose()
       // The old body disposes the geometry it made; the mesh is given it back first.
       for (const b of made.bare) { b.mesh.geometry = b.full; b.lean.dispose() }
-      for (const m of [...made.glows, ...made.puffs]) (m.material as THREE.Material).dispose()
+      for (const m of [...made.glows, ...made.puffs, made.sheath]) (m.material as THREE.Material).dispose()
     }
   }
 }
