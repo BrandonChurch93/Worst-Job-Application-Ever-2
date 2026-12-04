@@ -4,6 +4,7 @@ import { at, ramp, since } from '../clock'
 import type { Where } from '../contract'
 import { CALM, LEAN, bareAt, type MachineStates } from '../kit/machine-states'
 import { machineDraw, stand, type MachinePose, type Stand } from '../kit/machine-stand'
+import { bared, unrailed } from '../kit/machine-acts'
 
 export const ENTRANCE = {
   socket: { x: 960, y: 960 },
@@ -53,5 +54,5 @@ export function machineAt(n: number): { stand: Stand; states: MachineStates } {
 }
 
 export const draw = machineDraw
-export const pose: MachinePose = (n, m, light) => { const a = machineAt(n); stand(m, a.stand, a.states, light) }
+export const pose: MachinePose = (n, m, light) => { const a = machineAt(n); stand(m, a.stand, a.states, light); unrailed(m); bared(n, m) }
 export const spot: Where = (a) => { const s = machineAt(a.n).stand; return { x: s.x, y: s.y, z: 0 } }

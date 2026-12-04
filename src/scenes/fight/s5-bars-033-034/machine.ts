@@ -2,6 +2,7 @@ import { since } from '../clock'
 import type { Where } from '../contract'
 import { CALM, LAMP, bareAt, type MachineStates } from '../kit/machine-states'
 import { glassTop, machineDraw, stand, type MachinePose, type Stand } from '../kit/machine-stand'
+import { bared, unrailed } from '../kit/machine-acts'
 
 export const FALSE_WIN = {
   stand: { x: 1040, y: 550, heading: Math.PI },
@@ -36,6 +37,6 @@ export function machineAt(n: number): { stand: Stand; states: MachineStates } {
 }
 
 export const draw = machineDraw
-export const pose: MachinePose = (n, m, light) => { const a = machineAt(n); stand(m, a.stand, a.states, light) }
+export const pose: MachinePose = (n, m, light) => { const a = machineAt(n); stand(m, a.stand, a.states, light); unrailed(m); bared(n, m) }
 export const spot: Where = () => ({ x: FALSE_WIN.stand.x, y: FALSE_WIN.stand.y, z: 0 })
 export const glass = (n: number, behind = 0): ReturnType<typeof glassTop> => glassTop(FALSE_WIN.stand, sagAt(n), behind)
