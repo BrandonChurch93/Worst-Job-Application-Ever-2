@@ -1,8 +1,9 @@
 // PINBALL SCENE, THE COMET, the hero layer: the arrow sealed in his ball, and which act of the pose kit he does on which frame. A plain function of the frame.
 // The acts are the pose builders' (kit/poses-2.ts, kit/seat.ts): a seat is a turn and a place in the glass, never a size, so nothing here stretches, squashes
 // or scales him. The eye handed to every act is the eye of the lens that draws the frame (this sequence's own lens cell), on every frame, never another.
+import { AXIS } from '../../../cursor/model/shape'
 import type { Cursor } from '../contract'
-import { glassOf, held, knocked, ride } from '../kit/poses-2'
+import { SHOW, glassOf, held, knocked, ride } from '../kit/poses-2'
 import { add, cross, mixSeat, mul, seatPose, smooth, sub, turned, unit, type V3 } from '../kit/seat'
 import { hero } from '../kit/s05-hero'
 import { EV, type P3 } from '../kit/s05-shape'
@@ -17,10 +18,20 @@ export const H = {
   blow: 0.35,
   // The frames over which that blow rings in him: the frames the door resists him.
   ring: 4,
-  // THE JOIN WITH THURSDAY'S FILM (the director's ruling of 6:29 AM MT Dec 4): on the span's last `held` frames his point lies as Thursday's first frame
-  // after the scene shows it, `to` of a whole turn round from the picture's right (about two thirds: down and to the left as Thursday's frame has him), against the clock; he comes round to it over the `over`
-  // frames before, with the pipe's bend, and never in one frame. A turn only: nothing of him is stretched, squashed or scaled.
-  join: { to: 0.65, over: 5, held: 4 }
+  // THE JOIN WITH THURSDAY'S FILM (the director's rulings T91 C 7 i and C 14, way B, 6:56 AM MT Dec 4): Thursday's first frame after the scene has his
+  // point at `turn` radians as the old film's own view turns him (MEASURED by pin_take_5 from the old film's pose) and spins him `spin` radians a frame
+  // with the clock, seen from the lens. The scene's last `run` frames lie on that same spin, carried back from Thursday's frame, so his angle and his
+  // spin both run through the cut; over the `over` frames before them he comes round to it from his heading, with the pipe's bend, never in one frame.
+  // A turn only: nothing of him is stretched, squashed or scaled.
+  join: { turn: 2.3, spin: 0.53 / 2, run: 2, over: 5 },
+  // THE WAY DOWN (ruling T121 B 3): from the roof he comes at the lens, and point first he would be seen end on, his thick dark side to it. As he
+  // falls from the roof to the landing he opens to the lens until this share of his length is seen, his white face whole, his point down the
+  // picture to the drain; he keeps it to the cut into the pipe. A turn only.
+  open: 0.95,
+  // HIS TURN DOWN AT THE ROOF IS IN A PICTURE (ruling T121 B 2): he climbs point up and falls point down, and his heading turns over in one frame
+  // at the top. Over `half` frames before the roof's burst (windowsRoof) and as many after it his point goes round in the picture's own plane,
+  // from up, by the picture's right, to down, at one rate; on the first and last third of it he comes out of and into his heading. A turn only.
+  over: { half: 3, edge: 3 }
 }
 // A place of the table (balls) in the stage's world, as the pose kit lays the ball's middle there.
 const world = (p: P3): V3 => glassOf({ x: p[0], y: p[1], z: p[2] - HALF, vx: 0, vy: 0, vz: 0 }).at
@@ -34,13 +45,14 @@ const glassAt = (n: number) => {
   return glassOf({ ...b, z: b.z - HALF })
 }
 
-// A way in the picture's own plane, `turns` of a whole turn round from the picture's right against the clock, in the stage's world: from the lens that draws the frame.
-const inPicture = (at: Parameters<Cursor>[0], turns: number): V3 => {
+// The way his own point points in the body's own space, as the old film's view counts his turn from (the pose kit's own figure).
+const POINTS = Math.atan2(AXIS[1], -AXIS[0])
+// A way in the picture's own plane, `a` radians round from the picture's right against the clock, in the stage's world: from the lens that draws the frame.
+const inPicture = (at: Parameters<Cursor>[0], a: number): V3 => {
   const l = lens(at)!
   const fwd = unit(sub(l.target as V3, l.eye as V3))
   const right = unit(cross(fwd, (l.up ?? [0, 1, 0]) as V3))
   const up = cross(right, fwd)
-  const a = turns * 2 * Math.PI
   return add(mul(right, Math.cos(a)), mul(up, Math.sin(a)))
 }
 
@@ -61,12 +73,18 @@ export const cursor: Cursor = (at) => {
     const t = spanTake.timeAt(cut) - spanTake.timeAt(m)
     return glassOf({ ...b, x: b.x - b.vx * t, y: b.y - b.vy * t, z: b.z - b.vz * t - HALF })
   }
-  const rode = ride(n, glass, eye, { path: (m) => (n >= cut && m < cut ? back(m) : glassAt(m)).at })
+  const roof = spanTake.frameOf(EV.roof), land = spanTake.frameOf(EV.winLand)
+  const open = n >= cut || land <= roof ? 0 : smooth(Math.max(0, Math.min(1, (n - roof) / (land - roof))))
+  const rode = ride(n, glass, eye, { path: (m) => (n >= cut && m < cut ? back(m) : glassAt(m)).at, show: SHOW + (H.open - SHOW) * open })
   // In the pipe's bend he comes round to the turn Thursday's film takes him over with: a way in the picture's own plane, told from the lens of this frame.
-  const k = n >= cut ? smooth(Math.max(0, Math.min(1, (n - (spanTake.frameOf(EV.cutPage) - H.join.held - H.join.over)) / H.join.over))) : 0
-  const first = k > 0 ? mixSeat(rode, turned(inPicture(at, H.join.to), sub(eye, glass.at)), k) : rode
+  const left = spanTake.frameOf(EV.cutPage) - n
+  const k = n >= cut ? smooth(Math.max(0, Math.min(1, 1 - (left - H.join.run) / H.join.over))) : 0
+  const first = k > 0 ? mixSeat(rode, turned(inPicture(at, H.join.turn + POINTS + H.join.spin * Math.min(left, H.join.run)), sub(eye, glass.at)), k) : rode
+  // At the roof he turns over in the picture, from point up to point down.
+  const t = (n - (roof - H.over.half)) / (2 * H.over.half)
+  const round = t > 0 && t < 1 ? mixSeat(first, turned(inPicture(at, Math.PI * (0.5 - t)), sub(eye, glass.at), 1), Math.min(1, H.over.edge * t, H.over.edge * (1 - t))) : first
   // Over the flight his tip is held on HQ's door (act 1 as one held point); it never turns to the beach.
-  const seat = h.want > 0 ? mixSeat(first, held(n, glass, eye, world(h.aim)), h.want) : first
+  const seat = h.want > 0 ? mixSeat(round, held(n, glass, eye, world(h.aim)), h.want) : round
   // The one blow: the revolving door, struck along his own way.
   const blow = spanTake.frameOf(EV.blow)
   return seatPose(knocked(seat, n, [{ n: blow, way: glassAt(blow).v, hard: H.blow }], { ring: H.ring }), glass)

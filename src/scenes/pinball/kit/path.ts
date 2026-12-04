@@ -153,11 +153,13 @@ export const trackAt = (name: string, n: number): number => {
   return curve(p, timeAt(n))[0]
 }
 
+// The take's times are written to a millionth of a second: a thing is there on the frame its first time was rounded past.
+const WRITTEN = 1e-6
 export const steelAt = (id: string, n: number): { x: number; y: number; vx: number; vy: number } | null => {
   const b = (take.steel ?? []).find((x) => x.id === id)
   const t = timeAt(n)
-  if (!b || t < b.t0 || t > b.t1) return null
+  if (!b || t < b.t0 - WRITTEN || t > b.t1) return null
   const l = last(b.legs, (x) => x.t, t)
-  const u = t - l.t
+  const u = Math.max(0, t - l.t)
   return { x: l.p[0] + l.v[0] * u + 0.5 * l.acc[0] * u * u, y: l.p[1] + l.v[1] * u + 0.5 * l.acc[1] * u * u, vx: l.v[0] + l.acc[0] * u, vy: l.v[1] + l.acc[1] * u }
 }

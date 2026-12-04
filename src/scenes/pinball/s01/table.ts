@@ -29,8 +29,13 @@ export const since = (name: Name, n: number): number => n - f(name)
 // meets him. The blow is on the last whole frame after `launch` on which he still lies where the release found him: the tip is on his back rim there
 // and he is away on the next. Read from the take's ball, no frame typed. `STRUCK.scan`: how many frames after the name it is looked for (if he has not
 // left by then, the blow is the name's own frame); `STRUCK.moved`: how far, in balls, counts as having left.
+// FROM THE 694 CLOCK ON THE TAKE NAMES THAT FRAME ITSELF (the builder's def787ed, 7:40 AM MT Dec 4: `plungerBlow`, the last frame he is at rest).
+// It is asked with has() first: where the take answers to it, it is the blow; on an older clock the frame is read from the ball as before. It is
+// kept out of `E` so that an older clock does not count it as a name gone.
+export const LATER = { plungerBlow: 'plungerBlow' } as const
 const STRUCK = { scan: 12, moved: 0.01 }
 export const launchStruck = (): number => {
+  if (has(LATER.plungerBlow)) return at(LATER.plungerBlow)
   const n0 = f('launch')
   if (!Number.isFinite(n0)) return n0
   const b0 = ballAt(n0)
@@ -40,6 +45,11 @@ export const launchStruck = (): number => {
   }
   return n0
 }
+
+// THE BALL THIS SEQUENCE DRAWS, handed to the lens (wiring's notice, the director's word of 8:02 AM MT Dec 4): s01/lens.ts asks this table for a
+// `ballAt` and reads the views on it. It is the path's own ball, the one ball.ts, hero.ts and effects.ts draw: no stand-in in this sequence. No picture
+// changes by it: the lens read the same path ball through its own fall-back before.
+export { ballAt }
 
 // The room's own light is the lights kit's too (the dark has one home, the director's yes of 2:50 AM MT Dec 4): this cell hands in no level.
 export const draw: Draw = (a, out) => {

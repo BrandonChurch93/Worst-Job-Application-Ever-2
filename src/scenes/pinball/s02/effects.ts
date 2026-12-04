@@ -29,8 +29,10 @@ const HIT = {
   kick: { id: 904, size: 0.6, flash: 4 },
   wire: { id: 900, size: 0.7, flash: 4, level: 1.4, burst: 4, spark: 0.3, clear: 0.55 }, // `level`: how bright the flare itself is (the kit's 1 to 2)
   // His landing on the Street: the kit's puff of dust on the floor under him, spreading low: how strong (the kit's 1 was SEEN whiter than he),
-  // and gone in so many frames (the blow's own frame and the three after).
-  dust: { id: 903, level: 0.6, frames: 4 }
+  // and gone in so many frames (the blow's own frame and the three after). `on`: back ON by ruling T113 p: the kit's puff was cut square by
+  // the floor it stood on (SEEN as a pale block with straight edges behind his glass on streetLand's frame; off by T113 g); the kit now fades
+  // it out over the floor, and the critic has read it round. Off, the landing keeps its cause seen without it.
+  dust: { id: 903, level: 0.6, frames: 4, on: true as boolean }
 }
 // The coins a cup pays on a blow: how many, and their size against the table's coin.
 const COIN = { count: 4, size: 0.7 }
@@ -100,7 +102,7 @@ export const draw: Draw = ({ n }, out) => {
   // 6. WHERE HE TOUCHES A THING (he touches no rail in this fall): a flash at his place on the blow's own frame, and from a slingshot a burst of
   //    sparks: the Office's slingshots on the way round the cups (slingOffice.N), the dead flipper's tip (try2Pass), the right Street slingshot
   //    (slingCrack; T35, point 1: the quarter turn has its cause seen), the wire's foot (wireHop). The slingshot's lamp left lit behind him and the
-  //    firehouse's red are the table lights'; nothing here lights them. On streetLand the kit's puff of dust on the floor under him.
+  //    firehouse's red are the table lights'; nothing here lights them. On streetLand the kit's puff of dust on the floor under him, while HIT.dust.on.
   const flash = (id: number, m: number, size: number, frames: number, foot = false): void => {
     if (n < m || n >= m + frames) return
     // The wire lies UNDER him and turns him up, not aside: its spark is on the floor at his foot, where the wire is.
@@ -129,7 +131,7 @@ export const draw: Draw = ({ n }, out) => {
   flash(HIT.crack.id, crack, HIT.crack.size, HIT.crack.flash)
   burst(HIT.crack.id, crack, HIT.crack)
   const land = frame('streetLand'), ground = ballAt(land)
-  fx.dust(out, { id: HIT.dust.id, from: { x0: ground.x, x1: ground.x, y: ground.y, z: floorZ(STREET) }, age: n - land, puff: true, level: HIT.dust.level, frames: HIT.dust.frames })
+  if (HIT.dust.on) fx.dust(out, { id: HIT.dust.id, from: { x0: ground.x, x1: ground.x, y: ground.y, z: floorZ(STREET) }, age: n - land, puff: true, level: HIT.dust.level, frames: HIT.dust.frames })
   if (has(NAMES.wireHop)) flash(HIT.wire.id, at(NAMES.wireHop), HIT.wire.size, HIT.wire.flash, true)
   if (has(NAMES.wireHop)) burst(HIT.wire.id, at(NAMES.wireHop), HIT.wire)
 }

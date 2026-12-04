@@ -67,7 +67,12 @@ const add = (out: DrawList, s: Shape): void => {
 const told = (out: DrawList, id: string, at: Shape, level: number): void => put(out, { id, part: 'table-lights', kind: 'box', x: at.x, y: at.y, w: 0, h: 0, z0: at.z0, z1: at.z1, tone: 'light', v: [level] })
 const px = (p: Place): [number, number, number] => [p.x * BALL, p.y * BALL, p.z * BALL + BALL / 2]
 
-interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean }
+interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean; over?: boolean }
+// HIS FIRE LIES BEHIND HIM, NEVER OVER HIS GLASS (T103 e, T108 b, T109 P1, T114 c): in every fire of his the maker draws no flame inside his rim as
+// the lens sees him (`rim`, `whole`: clear to this many balls from his middle, whole from that), nothing of a flame behind him shows through his
+// glass, and a tongue or a piece of the body that stands more than `near` (gone at the second number) balls nearer the lens than his middle is not
+// drawn: so the flames stand behind and beside him and rise over him, and none is a pattern on his rim. `over: true` in a call keeps the way before.
+export const BACK = { rim: 0.52, whole: 0.7, near: [0.1, 0.45] as const }
 // His light on the table under him in the air (only with `under: true` in the call of burn, comet or jet): from so many balls over the floor it is drawn, at `gone` balls it is at its least (a share `least` of
 // its power, under half its reach); it stands `high` balls over the floor under him. A light alone: nothing is drawn but what it lights.
 // `high` is low (T99 b): the light lies at the floor, well under his middle, so that it never falls on his arrow's face.
@@ -79,6 +84,7 @@ const fire = (out: DrawList, a: Fire, level: number, lit: number, fourth: number
   const fire: Shape = { id: 'kitfx.fire.0', part: 'table-lights', kind: 'box', x: head[0], y: head[1], w: 0, h: 0, z0: head[2], z1: head[2], tone: 'light', v }
   put(out, fire)
   told(out, 'pinfx.fire.0', fire, v[0] ?? 0)
+  put(out, mark('kitfx.back', 0, TIER_Y[0]!, 0, [a.over === true ? 0 : 1, BACK.rim, BACK.whole, BACK.near[0], BACK.near[1]]))
   // HIS OWN LIGHT ON THE TABLE UNDER HIM while he is in the air (T76 c): it leaves him as he rises, shrinks and dims, and comes back as he falls.
   const high = a.ball.z - floorAt(a.ball.y)
   // OFF unless the call gives `under: true` (the director, 5:03 AM MT Dec 4: in the flight the table lights' own light stands; this one is used by
@@ -110,18 +116,31 @@ const pace = (a: Fire): number => {
 /** HE BURNS: the fire on his ball, its flames leaning back along the way he came. `lit`: frames since he caught fire (the burst of catching is its first
  *  13 frames); `level` 0 to 1 takes the whole fire up or down (default 1). His fire follows his speed (FOLLOW): a coal no larger than he while he is
  *  slow, the whole fire when he flies; `follow: false` keeps the whole fire at any speed. */
-export function burn(out: DrawList, a: Fire & { lit: number; level?: number; follow?: boolean }): void {
+export function burn(out: DrawList, a: Fire & { lit: number; level?: number; follow?: boolean; most?: number }): void {
   const level = Math.max(0, Math.min(1, a.level ?? 1))
   if (level <= 0 || a.lit < 0) return
   fire(out, a, level, a.lit, 0)
   if (a.follow === false) return
-  const k = Math.max(0, Math.min(1, (pace(a) - FOLLOW.slow) / (FOLLOW.fly - FOLLOW.slow)))
+  // `most` 0 to 1 (T117 D 3: his fire smaller than he before the steel ball's blow): however fast he is, his fire is no more than this share of
+  // the way from the coal no larger than he (0) to the whole streaming fire (1).
+  const k = Math.min(Math.max(0, Math.min(1, a.most ?? 1)), Math.max(0, Math.min(1, (pace(a) - FOLLOW.slow) / (FOLLOW.fly - FOLLOW.slow))))
   // On every frame (T88 C 3): a fire that is lit on a slow ball is a coal from its first frame, it does not grow while he sits; struck, it
   // jumps (his speed over the last frame counts at once).
   const little = 1 - k * k * (3 - 2 * k)
   if (little > 0) put(out, mark('kitfx.little', 0, TIER_Y[0]!, 0, [little, FOLLOW.size]))
   if (little > 0) ember(out, a, 0.7 * little * level)
+  // IN THE ROUGH SETTING HIS TAIL ON THE BOARD IS ONE PIECE, NO LONGER THAN 2 BALLS (T114 h): one tongue in three, left where he was up to 16
+  // balls back along a way that bends, stood loose from him and read as a second fire. There the tail is the one body of flame instead, from
+  // him back, `long` balls at most and never wider than he; it comes with his speed as the tongues do. The full setting keeps its tongues.
+  if (ROUGH && k > 0) {
+    const b = a.was(3)
+    const fast = Math.hypot(a.ball.x - b.x, a.ball.y - b.y, a.ball.z - b.z) * (FPS / 3)
+    const long = Math.max(0.4, Math.min(TAIL.long, fast * BODY.bySpeed))
+    put(out, mark('kitfx.body', 0, TIER_Y[0]!, 0, [k, long, TAIL.wide[0], TAIL.wide[1], TAIL.piece, Math.max(3, Math.round(TAIL.pieces * long / TAIL.long)), TAIL.aside, BODY.rise, BODY.crownBack, BODY.near[0], BODY.near[1], BODY.heat, 0, 0]))
+  }
 }
+// The rough setting's tail on the board: how long at most, in balls; half its width at him and at its end; how long a piece is; how many pieces; how far they stray aside.
+const TAIL = { long: 2, wide: [0.6, 0.2] as const, piece: 0.9, pieces: 14, aside: 0.08 }
 
 /** THE COAL, and the smoulder before he is lit: no flame, a glow in the glass with a thread of smoke. `glow` 0 to 1. In the dark it is the coal. */
 export function coal(out: DrawList, a: Fire & { glow: number }): void {
@@ -164,11 +183,13 @@ const ember = (out: DrawList, a: Fire, glow: number): void => {
 
 /** HIS GLASS FULL OF THE FIRE'S GLOW (ruling T79 d): the whole round of his glass orange, his arrow white on it, on any ground; nothing outside
  *  his glass, no flame, no smoke. `level` 0 to 1. It writes nothing of the fire, so it may be called beside burn, comet, jet or coal (in the pipe,
- *  while the fire is stripped off him). */
-export function glow(out: DrawList, a: { n: number; ball: Place; level: number }): void {
+ *  while the fire is stripped off him).
+ *  `rim: true` (T116 b, T117 B 4: "his glass is glass, not a disc of colour"): the glow lies along the inside of his rim only, an orange rim of
+ *  light with the middle of his glass clear, and fills nothing. */
+export function glow(out: DrawList, a: { n: number; ball: Place; level: number; rim?: boolean }): void {
   if (a.level <= 0) return
   const h = px(a.ball)
-  put(out, { id: 'pinball-fx.flare.glow', part: 'pinball-fx', kind: 'box', x: h[0], y: h[1], w: 0, h: 0, z0: h[2], z1: h[2], tone: 'light', v: [Math.min(1, a.level), GLOW.wide * BALL, 1, 0, 0, 3] })
+  put(out, { id: 'pinball-fx.flare.glow', part: 'pinball-fx', kind: 'box', x: h[0], y: h[1], w: 0, h: 0, z0: h[2], z1: h[2], tone: 'light', v: [Math.min(1, a.level), GLOW.wide * BALL, 1, 0, 0, 3, a.rim ? 1 : 0] })
 }
 // The glow's half width in balls (his glass is half a ball; a little inside it, soft at its edge) and how far it stands from his middle toward
 // the lens (less than nothing: behind his arrow).
@@ -179,22 +200,31 @@ const GLOW = { wide: 0.43, lift: -0.22 }
  *  dark (rulings T17, T29 points 2 and 4). `lit` as in `burn`. `air`: how many of his newest frames lie in the air, on no wire (0 on a wire), so no
  *  wire glows under a ball that flies. `long`: the most the body is long, in balls (default 8); it is as long as he is fast (full length from about
  *  15 balls a second, 1.2 balls on a slow ball). `near`: the tail thins to nothing toward the lens: gone where a piece is nearer the lens than this
- *  share of the ball's own distance, whole from that share (default [0.5, 0.9]; [0, 0] leaves the tail whole). */
-export function comet(out: DrawList, a: Fire & { lit: number; air?: number; level?: number; long?: number; near?: readonly [number, number] }): void {
+ *  share of the ball's own distance, whole from that share (default [0.5, 0.9]; [0, 0] leaves the tail whole).
+ *  `level` 0 to 1 (default 1) takes THE WHOLE FIRE DOWN IN SIZE, not only in brightness (T91 C 7, the fall in the pipe): the body is shorter and
+ *  slimmer by it, its pieces shorter, the tongues on his glass smaller and orange; at 1 nothing is changed. A call of `crown` on the same frame
+ *  writes his fire anew: give it the same `level`, or the comet's is lost.
+ *  `piece`: how long one piece of the body is, in balls (default 1.6). In a tube that bends give less (about half his way round the bend), or
+ *  the straight pieces stand out of the tube. */
+export function comet(out: DrawList, a: Fire & { lit: number; air?: number; level?: number; long?: number; near?: readonly [number, number]; piece?: number }): void {
   const level = Math.max(0, Math.min(1, a.level ?? 1))
   if (level <= 0 || a.lit < 0) return
   fire(out, a, level, a.lit, 0)
   const b = a.was(3)
   const fast = Math.hypot(a.ball.x - b.x, a.ball.y - b.y, a.ball.z - b.z) * (FPS / 3)
-  const long = Math.max(BODY.short, Math.min(a.long ?? BODY.long, fast * BODY.bySpeed))
+  const size = BODY.least + (1 - BODY.least) * level
+  const long = Math.max(BODY.short, Math.min(a.long ?? BODY.long, fast * BODY.bySpeed)) * level
   const near = a.near ?? BODY.near
-  put(out, mark('kitfx.body', 0, TIER_Y[0]!, 0, [1, long, BODY.wide[0], BODY.wide[1], BODY.piece, Math.round(BODY.pieces * (ROUGH ? 0.5 : 1) * Math.max(0.4, long / BODY.long)), BODY.aside, BODY.rise, BODY.crownBack, near[0], near[1], BODY.heat, 0, ROUGH ? 0 : 1]))
+  put(out, mark('kitfx.body', 0, TIER_Y[0]!, 0, [1, long, BODY.wide[0] * size, BODY.wide[1] * level, (a.piece ?? BODY.piece) * size, Math.max(1, Math.round(BODY.pieces * (ROUGH ? 0.5 : 1) * Math.max(0.4 * level, long / BODY.long))), BODY.aside * size, BODY.rise, BODY.crownBack, near[0], near[1], BODY.heat, 0, ROUGH ? 0 : 1]))
   put(out, mark('kitfx.air', 0, TIER_Y[0]!, 0, [Math.max(0, Math.ceil(a.air ?? 0))]))
+  // The tongues that stand on his glass come down with it (the kit's own mark of a small fire: orange, no white, `tongues` of their size at 0).
+  if (level < 1) put(out, mark('kitfx.little', 0, TIER_Y[0]!, 0, [1 - level, BODY.tongues]))
 }
 // The one body of flame, as tried on the flight test of December 4 (side view and a near view from the left of his path): the most it is long in
 // balls; half its width at the ball and at the tail's end; how long one piece is; how many pieces; how far they stray aside; how much they climb;
 // how far the crown is laid back; the age of the piece at the ball (0 white-hot); how the length follows his speed.
-const BODY = { long: 8, short: 1.2, bySpeed: 0.55, wide: [1.25, 0.3] as const, piece: 1.6, pieces: 44, aside: 0.2, rise: 0.2, crownBack: 2, heat: 0.02, near: [0.72, 1.0] as const }
+// `least`, `tongues`: as `level` falls to 0 the body's width at the ball and its pieces' length come down to this share, and the tongues on his glass to that.
+const BODY = { long: 8, short: 1.2, bySpeed: 0.55, wide: [1.25, 0.3] as const, piece: 1.6, pieces: 44, aside: 0.2, rise: 0.2, crownBack: 2, heat: 0.02, near: [0.72, 1.0] as const, least: 0.3, tongues: 0.3 }
 
 /** NOTHING BETWEEN THE LENS AND HIM: paper, steam, sparks and all else that flies thin to nothing as they come nearer the lens than he is: gone where
  *  a piece is nearer than `gone` of the ball's own distance from the lens, whole from `whole` of it (try 0.6 and 0.95). The ball's own shape
@@ -241,19 +271,21 @@ export function dark(out: DrawList, a: { level: number; keep?: readonly string[]
 /** SPARKS at a place (a rail's turn in the chute, the lamps snapping out). `age`: frames since the event; `id`: any whole number, one for each burst.
  *  `quick`: in so many frames the burst is past its peak (it is at its fullest on its own frame and the next, then thins to a third and drifts on):
  *  give 3 for a blow that must not outshine what comes 4 frames later (the slingshot before the door). Left out: the old burst, growing as it flies. */
-export function sparks(out: DrawList, a: { id: number; at: { x: number; y: number }; age: number; quick?: number; size?: number; frames?: number; clear?: number }): void {
+export function sparks(out: DrawList, a: { id: number; at: { x: number; y: number; z?: number }; age: number; quick?: number; size?: number; frames?: number; clear?: number }): void {
   if (a.age < 0 || a.age > 90) return
   const quick = a.quick && a.quick > 0 ? a.quick / FPS : 0
   // `size`: a share, 1 the burst as it was (about as large as he is on its second frame); 0.3 is a small burst: fewer sparks, less far, smaller.
   // A sized burst is made in this file; the burst as it was is drawn by the kit's copy of the fire's maker (./fire.ts). The old film's maker draws neither.
   // `frames`: every spark is gone by so many frames (a burst of 8 frames at a slingshot's kick). `clear`: no spark is born nearer the place than
   // so many balls (0.55 at his place: no speck over him). Either one makes it the kit's own burst too.
+  // `at.z`: the height the burst is born at, in balls (left out: the floor of its board, as before): a blow up a wall, a leaf's foot on his crown.
+  const high = a.at.z === undefined ? floorAt(a.at.y) : a.at.z
   if ((a.size !== undefined && a.size < 1) || a.frames !== undefined || a.clear !== undefined) {
     if (a.frames !== undefined && a.age >= a.frames) return
-    out.push({ id: `pinball-fx.spark.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: clampY(a.at.y) * BALL, w: 0, h: 0, z0: floorAt(a.at.y) * BALL, z1: floorAt(a.at.y) * BALL, tone: 'light', v: [a.age / FPS, a.id, quick, Math.max(0.1, Math.min(1, a.size ?? 1)), (a.frames ?? 0) / FPS, Math.max(0, a.clear ?? 0) * BALL] })
+    out.push({ id: `pinball-fx.spark.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: clampY(a.at.y) * BALL, w: 0, h: 0, z0: high * BALL, z1: high * BALL, tone: 'light', v: [a.age / FPS, a.id, quick, Math.max(0.1, Math.min(1, a.size ?? 1)), (a.frames ?? 0) / FPS, Math.max(0, a.clear ?? 0) * BALL] })
     return
   }
-  add(out, mark(`kitfx.sparks.${a.id}`, a.at.x, clampY(a.at.y), floorAt(a.at.y), quick > 0 ? [a.age / FPS, a.id, quick] : [a.age / FPS, a.id]))
+  add(out, mark(`kitfx.sparks.${a.id}`, a.at.x, clampY(a.at.y), high, quick > 0 ? [a.age / FPS, a.id, quick] : [a.age / FPS, a.id]))
 }
 
 /** STEAM from a place (the firehouse's eaves while it holds him). `age`: frames since it began (it lasts 90); `thin` 1 to 0 blows it away. */
@@ -296,17 +328,28 @@ export function coffee(out: DrawList, a: { id: number; cup: string; ball: { x: n
 }
 
 /** A BUILDING OR A SIGN BURNS: flames on the roof of a model of the layout (its id, as `street.firehouse`). `age`: frames since it caught; `level` 0 to 1;
- *  `dying`: true once it goes out. The sign You're Fired stands on the firehouse: its fire is this one on that model until the sign's own is built. */
-export function roofFire(out: DrawList, a: { n: number; clock?: number; model: string; age: number; level?: number; dying?: boolean }): void {
+ *  `dying`: true once it goes out. The sign You're Fired stands on the firehouse: its fire is this one on that model until the sign's own is built.
+ *  `embers` 0 to 1 (T88 M; default 0, the fire as it was): the fire DIES DOWN TO EMBERS, it is not put out: as it rises the flames shorten and thin
+ *  out, and at 1 no flame stands over the roof at all: a small dark red bed that breathes, a few dull coals lying on it, a spark or two that
+ *  hardly rises, next to no light on the table and no column of smoke. Raise it evenly over the frames the fire has to die in and hold 1.
+ *  `edge` 0 to 1 (T111: "a charred glowing edge and a thin smoke as the fire's end"; default 0, off: the event's own switch is the caller's):
+ *  with `embers` up, the bed and the sparks go out as it rises, and at 1 what is left of the fire is the roof's RIM glowing dull red in
+ *  broken stretches that breathe, GLOWING POINTS along it and over the roof (the coals, grown to a size seen in the film), and ONE thin thread
+ *  of smoke standing off it. */
+export function roofFire(out: DrawList, a: { n: number; clock?: number; model: string; age: number; level?: number; dying?: boolean; embers?: number; edge?: number }): void {
   const m = table.models.findIndex((x) => x.id === a.model)
   const level = Math.max(0, Math.min(1, a.level ?? Math.min(1, a.age / (TOWN.rise * FPS))))
   if (m < 0 || a.age < 0 || level <= 0) return
+  const embers = Math.max(0, Math.min(1, a.embers ?? 0))
   const model = table.models[m]!
   const [x, y, w, h] = model.box
-  const roof: Shape = { id: `kitfx.roof.${m}`, part: 'table-lights', kind: 'box', x: (x + w / 2) * BALL, y: (y + h / 2) * BALL, w: 0, h: 0, z0: (floorZ(model.tier) + (model.base ?? 0) + model.h) * BALL, z1: 0, tone: 'light', v: [level, m, (a.clock ?? a.n) / FPS, a.age / FPS, w * BALL, h * BALL, Math.min(TOWN.most, model.h * TOWN.tall) * BALL, model.round ? 1 : 0, a.dying ? 1 : 0, 1 + CHAR.on.indexOf(model.id)] }
+  const roof: Shape = { id: `kitfx.roof.${m}`, part: 'table-lights', kind: 'box', x: (x + w / 2) * BALL, y: (y + h / 2) * BALL, w: 0, h: 0, z0: (floorZ(model.tier) + (model.base ?? 0) + model.h) * BALL, z1: 0, tone: 'light', v: [level, m, (a.clock ?? a.n) / FPS, a.age / FPS, w * BALL, h * BALL, Math.min(TOWN.most, model.h * TOWN.tall) * BALL, model.round ? 1 : 0, a.dying ? 1 : 0, 1 + CHAR.on.indexOf(model.id), embers, Math.max(0, Math.min(1, a.edge ?? 0))] }
   add(out, roof)
-  told(out, `pinfx.roof.${m}`, roof, level)
+  // The table's own lamps make room for a fire by this level: for embers they come back.
+  told(out, `pinfx.roof.${m}`, roof, level * (1 - EMBERS.told * embers))
 }
+// `told`: how far the level told to the table's lamps falls at embers 1 (the rest is drawn by the kit's own maker, see EMBERS_LOOK in fire.ts).
+const EMBERS = { told: 0.85 }
 
 /** FIREWORKS over a board (tried at the pay-out, shot 5.5). `age`: frames since it was fired; `colour` 0, 1, 2...; `id`: one for each rocket. Left out of the rough setting. */
 export function fireworks(out: DrawList, a: { id: number; at: { x: number; y: number }; age: number; colour?: number }): void {
@@ -357,7 +400,7 @@ export function ring(out: DrawList, a: { id?: number; round: Box; state: RingSta
  *  at the pivot, the round at the tip, the flanks between), so that it is read as a ring from any lens that sees the top. `flipper`: the layout's
  *  flipper (table.flippers), its id or its index; `deg`: the angle it hangs at on this frame, as the table-parts kit's flipperDeg gives it (25 hangs,
  *  -25 up). The rest as `ring`. */
-export function flipperRing(out: DrawList, a: { id?: number; flipper: Flipper | string | number; deg: number; state: RingState; k: number; n: number; wide?: number; of?: RingOf }): void {
+export function flipperRing(out: DrawList, a: { id?: number; flipper: Flipper | string | number; deg: number; state: RingState; k: number; n: number; wide?: number; of?: RingOf; flank?: 1 | -1 }): void {
   const f = typeof a.flipper === 'object' ? a.flipper : table.flippers.find((x) => x.id === a.flipper || x.index === a.flipper)
   const lit = ringLight(a)
   if (!f || !lit) return
@@ -366,13 +409,18 @@ export function flipperRing(out: DrawList, a: { id?: number; flipper: Flipper | 
   const tip = [f.pivot[0] + dir * FLIP_REACH * Math.cos(t), f.pivot[1] + FLIP_REACH * Math.sin(t)]
   const mid = [(f.pivot[0] + tip[0]!) / 2, (f.pivot[1] + tip[1]!) / 2]
   const z = floorZ(f.tier) * BALL + RING.batTop
-  const put = (id: string, level: number, spread: number, thick = 1): void => { out.push({ id, part: 'pinball-fx', kind: 'box', x: (mid[0]! - FLIP_REACH / 2) * BALL, y: (mid[1]! - FLIP.radius) * BALL, w: FLIP_REACH * BALL, h: 2 * FLIP.radius * BALL, z0: z, z1: z, rot: Math.atan2(tip[1]! - f.pivot[1], tip[0]! - f.pivot[0]), tone: 'accent', v: [level, spread, (a.wide ?? RING.wide) * thick, RING.hot, 0] }) }
+  const rot = Math.atan2(tip[1]! - f.pivot[1], tip[0]! - f.pivot[0])
+  const put = (id: string, level: number, spread: number, thick = 1, streak = 0): void => { out.push({ id, part: 'pinball-fx', kind: 'box', x: (mid[0]! - FLIP_REACH / 2) * BALL, y: (mid[1]! - FLIP.radius) * BALL, w: FLIP_REACH * BALL, h: 2 * FLIP.radius * BALL, z0: z, z1: z, rot, tone: 'accent', v: [level, spread, (a.wide ?? RING.wide) * thick, RING.hot, 0, 0, 0, streak] }) }
+  // THE CLICK'S SIGN IS A STREAK OF LIGHT, NOT A CLOSED LOOP (T114 c): one open stroke along the flank of the flipper that faces up the table
+  // (where he lies), strongest at its middle and gone toward both ends, full on the click's own frame and dying over the three after. `k`: the
+  // frames since the click over 4 (0, 0.25, 0.5, 0.75; at 1 it is gone). Nothing stays lit on the flipper after it.
+  if (a.state === 'streak') { put(`pinball-fx.bat.${a.id ?? f.index}`, lit[0], 0, RING.streakWide, (Math.cos(rot) < 0 ? 1 : -1) * (a.flank ?? 1)); return }
   put(`pinball-fx.bat.${a.id ?? f.index}`, lit[0], lit[1], a.state === 'burst' ? RING.burstWide : 1)
   // THE CLICK IS A BLOW, NOT A LIGHT GOING OUT (planner C on T39's proof): on the click's frame the line on the flipper is at its brightest, brighter
   // than it was lit, and it STAYS LIT on the flipper through the burst (ruling T39 b). After the burst's 8 frames the caller goes on with 'lit' or 'out'.
   if (a.state === 'burst') { const k = Math.max(0, Math.min(1, a.k)); put(`pinball-fx.bat.${a.id ?? f.index}.on`, 1 + (RING.clickOn - 1) * (1 - k) * (1 - k), 0) }
 }
-type RingState = 'flicker' | 'lit' | 'burst' | 'out'
+type RingState = 'flicker' | 'lit' | 'burst' | 'out' | 'streak'
 type RingOf = 'before' | 'sign' | 'click'
 // How bright the ring is and how far it has run outward, or null when it is not drawn (its switch is off, or it is dark on this frame).
 const ringLight = (a: { state: RingState; k: number; n: number; of?: RingOf }): [number, number] | null => {
@@ -386,6 +434,7 @@ const ringLight = (a: { state: RingState; k: number; n: number; of?: RingOf }): 
     level = k >= 1 || chance(beat, 311) < 0.25 + 0.75 * k * k ? 0.55 + 0.45 * k : 0.06
   } else if (a.state === 'lit') level = k
   else if (a.state === 'out') level = k >= 1 ? 0 : chance(Math.floor(a.n / 2), 317) < 1 - k * k ? 1 - 0.5 * k : 0.06
+  else if (a.state === 'streak') level = k >= 1 ? 0 : RING.streakLevel * Math.pow(1 - k, 1.5)
   else {
     // A RING ALREADY ON THE CLICK'S OWN FRAME (the director, 3:42 AM MT Dec 4): it is born a little outside the line, not on it.
     level = RING.burstLevel * Math.pow(1 - k, 1.3)
@@ -399,7 +448,7 @@ const ringLight = (a: { state: RingState; k: number; n: number; of?: RingOf }): 
 // the plan's orange; if it is not read it is made wider or brighter first, another colour goes to the lead through the director.
 // A flipper's ring: how far inside the flipper's outer line it is drawn and how high over the floor it lies, in pixels (the old bat's moulded top
 // is 56 high and drawn in by its lip and crown).
-const RING = { batIn: 13, batTop: 57.5, high: 0.46, wide: 2.2, hot: 0, burst: 0.9, burstFrom: 0.22, burstWide: 2, burstLevel: 0.9, clickOn: 1.7, clickLife: 6, clickRun: 0.03, clickFrom: 0.3, clickWide: 9, clickLevel: 1 }
+const RING = { batIn: 13, batTop: 57.5, high: 0.46, wide: 2.2, hot: 0, burst: 0.9, burstFrom: 0.22, burstWide: 2, burstLevel: 0.9, clickOn: 1.7, streakLevel: 1.7, streakWide: 2.2, clickLife: 6, clickRun: 0.03, clickFrom: 0.3, clickWide: 9, clickLevel: 1 }
 /** THE CLICK'S LIGHT, REAL: a soft glow with no line of its own (ruling T39: the burst is the ONE ring), lying on the flipper at the place of the
  *  click and lighting the flipper and the floor round it, in the ring's own colour, never brighter than his glass. `at`: the place in balls, z the
  *  height it lies at (a flipper's top is the floor + 0.6); `age`: frames since the click (it lives 6, about a ball and a half across); `id`: one for each
@@ -417,8 +466,10 @@ export function clickLight(out: DrawList, a: { id?: number; at: { x: number; y: 
  *  `light`: the share of its light on what stands by (1 if left out; 0 none; up to 4): a blow that is A THING AT HIS RIM and no lift of the whole
  *  picture takes 0.3 or less (T75 d, T73 a). `level`: how bright the flare itself is (1 if left out, up to 2).
  *  `around`: THE FLASH BEHIND AND AROUND HIM, never over his glass (T67 a, hqStrike): give `at` as HIS MIDDLE (z his height plus half a ball) and
- *  `around: true`: the flare is a halo round his glass, brightest at his rim, with nothing of it over him. */
-export function blow(out: DrawList, a: { id: number; at: { x: number; y: number; z: number }; age: number; size?: number; frames?: number; light?: number; level?: number; around?: boolean }): void {
+ *  `around: true`: the flare is a halo round his glass, brightest at his rim, with nothing of it over him.
+ *  `wash` 0 to 1, with `around` (T108 j 5, T115 f: the halo read as a drawn circle): at 1 the halo has no edge at his rim and no white heart: it
+ *  rises softly from his rim outward and dies, wide, a light behind him and not a ring. Give a larger `size` with it (1.6 and over). */
+export function blow(out: DrawList, a: { id: number; at: { x: number; y: number; z: number }; age: number; size?: number; frames?: number; light?: number; level?: number; around?: boolean; wash?: number }): void {
   // Never under four frames: the film shows the even n only, so the name's frame and the three after are two shown pictures (T48 point 6).
   const life = Math.max(4, a.frames ?? 6)
   if (a.age < 0 || a.age >= life) return
@@ -426,7 +477,7 @@ export function blow(out: DrawList, a: { id: number; at: { x: number; y: number;
   const size = Math.max(0.1, a.size ?? 1)
   // Full on its own frame: the shutter's moments of that frame have an age under one, and the flare is whole through all of them.
   const level = k < 1 / life ? 1 : (1 - k) * (1 - k) / ((1 - 1 / life) * (1 - 1 / life)) * BLOW.next
-  out.push({ id: `pinball-fx.flare.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: a.at.y * BALL, w: 0, h: 0, z0: a.at.z * BALL, z1: a.at.z * BALL, tone: 'light', v: [level * Math.max(0, Math.min(2, a.level ?? 1)), BLOW.wide * size * BALL * (1 + 0.25 * k), size, a.around ? BLOW.hole * BALL : 0, Math.max(0, Math.min(4, a.light ?? 1))] })
+  out.push({ id: `pinball-fx.flare.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: a.at.y * BALL, w: 0, h: 0, z0: a.at.z * BALL, z1: a.at.z * BALL, tone: 'light', v: [level * Math.max(0, Math.min(2, a.level ?? 1)), BLOW.wide * size * BALL * (1 + 0.25 * k), size, a.around ? BLOW.hole * BALL : 0, Math.max(0, Math.min(4, a.light ?? 1)), 0, a.around ? Math.max(0, Math.min(1, a.wash ?? 0)) : 0] })
 }
 // A blow's flash: half its width at size 1, in balls; how much of it stands on the frame after its own; the power of its light on what stands by
 // (at 4 a pale stone wall beside it went white, as bright as his arrow: seen on houseSlam; no burst is brighter than he).
@@ -437,15 +488,38 @@ const BLOW = { wide: 0.75, next: 0.7, light: 1, lift: 1.5, hole: 0.54 }
  *  the line in balls (x0 to x1 across the page at y down the page, z the height it falls from); `age`: frames since the blow; `level` 0 to 2 (1 if
  *  left out; harder blows more); `id`: one for each fall on the list. Light alone: it leaves nothing behind.
  *  `puff`: A PUFF ON THE FLOOR where he lands: give x0 = x1 = his place and z the floor; it spreads low and outward and is gone in 6 frames
- *  (`frames` sets another life for either kind). */
-export function dust(out: DrawList, a: { id: number; from: { x0: number; x1: number; y: number; z: number }; age: number; level?: number; puff?: boolean; frames?: number }): void {
-  const life = Math.max(3, a.frames ?? (a.puff ? DUST.puffLife : DUST.life))
+ *  (`frames` sets another life for either kind).
+ *  `grit: true` (T112 j: "grit falling where the leaf meets the brick as he shoves"; for a fall seen small, in a low or a wide view): the same
+ *  fall as GRIT: small sharp grains in the brick's own dusty colour, each with a short streak above it, falling a ball's height and
+ *  in four frames and hardly drifting, a thin fall of dust behind them; each grain is gone when it has fallen `drop` balls (1.5 if left
+ *  out: give the height of the ledge over the floor, or less to end it over his arrow). It falls for `frames` (8 if left out: the grains
+ *  leave over the first six tenths of them). More grains at a higher level. Not for a puff. GIVE `from.y` THE WALL'S FACE, not the
+ *  wall's middle: a grain inside the brick is hidden by it (SEEN: at the firehouse lintel's own y the grains showed only through the door). */
+export function dust(out: DrawList, a: { id: number; from: { x0: number; x1: number; y: number; z: number }; age: number; level?: number; puff?: boolean; frames?: number; grit?: boolean; drop?: number }): void {
+  const life = Math.max(3, a.frames ?? (a.puff ? DUST.puffLife : a.grit ? GRIT.life : DUST.life))
   if (a.age < 0 || a.age >= life) return
   const x0 = Math.min(a.from.x0, a.from.x1)
   const w = Math.abs(a.from.x1 - a.from.x0)
-  out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(2, a.level ?? 1)), w * BALL, a.id, a.puff ? 1 : 0, life] })
+  out.push({ id: `pinball-fx.dust.${a.id}`, part: 'pinball-fx', kind: 'box', x: x0 * BALL, y: a.from.y * BALL, w: w * BALL, h: 0, z0: a.from.z * BALL, z1: a.from.z * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(2, a.level ?? 1)), w * BALL, a.id, a.puff ? 1 : 0, life, 0, 0, a.grit && !a.puff ? Math.max(0.25, a.drop ?? GRIT.drop) * BALL : 0] })
 }
 const DUST = { life: 20, puffLife: 6, puffs: 14 }
+// A floor puff's piece: how high it is for its width.
+const PUFF = { low: 0.5 }
+// Grit (the sheet critic, 8:26 AM MT December 4: "small sharp grains in the brick's own dusty colour, each with a short streak downward ... a
+// thin dust fall behind them"): a piece's half width and half length in pixels of the table, a grain's half width (least, most), its streak.
+const GRIT = { wide: 30, long: 36, grain: [1.4, 2.1], streak: 4, drop: 1.5, life: 8 }
+/** HIS FIRE IS KNOCKED OUT BY A BLOW (T114 g 3), REAL: a puff of grey smoke at his place on the blow's frame, thrown the way he is thrown,
+ *  slowing, spreading and rising, gone in `frames` (12 if left out). `at`: his place on the blow's frame, in balls; `way`: the way he is thrown
+ *  (any length; only its direction counts); `far`: how far the smoke's front runs, in balls (3 if left out: it leaps ahead of him and hangs, and he rolls on under it); `age`: frames since the blow;
+ *  `level` 0 to 2. The caller takes his fire's level down over the blow's frame and the next (1, 0.5, then none): the smoke is where it went. */
+export function snuff(out: DrawList, a: { id: number; at: Place; way: { x: number; y: number }; age: number; far?: number; level?: number; frames?: number }): void {
+  const life = Math.max(4, a.frames ?? SNUFF.life)
+  if (a.age < 0 || a.age >= life) return
+  const l = Math.hypot(a.way.x, a.way.y) || 1
+  const far = (a.far ?? SNUFF.far) * BALL
+  out.push({ id: `pinball-fx.dust.snuff.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: a.at.y * BALL, w: 0, h: 0, z0: (a.at.z + 0.5) * BALL, z1: (a.at.z + 0.5) * BALL, tone: 'light', v: [a.age, Math.max(0, Math.min(2, a.level ?? 1)), 0, a.id, 2, life, (a.way.x / l) * far, (a.way.y / l) * far] })
+}
+const SNUFF = { life: 12, far: 3 }
 /** FIRE SQUEEZED OUT TO THE SIDES, REAL (first build): a blow comes down on him while he burns and his fire is pressed out flat along the floor to
  *  both sides, FULL ON THE BLOW'S OWN FRAME, running out and dying over 8 frames (so it is on four shown pictures; `frames` sets another life, never
  *  under 4). `at`: his place in balls, z the floor he lies on; `age`: frames since the blow; `long`: how far each side runs, in balls (1.8 if left
@@ -460,14 +534,18 @@ export function squeeze(out: DrawList, a: { id: number; at: { x: number; y: numb
 // The squeeze: its frames; how far a side runs and how far from his middle it comes out, in balls; how many pieces of flame (both sides together).
 const SQUEEZE = { life: 8, long: 1.8, half: 0.45, pieces: 44 }
 /** THE CROWN, REAL (first build): his coal grown to full fire with a crown of flame on the rim (shot 4.5). `k` 0 to 1 through the half second of
- *  growing: the coal's glow gives way to the whole fire and the rim of his glass goes white-gold, brightest as the fire comes whole. */
-export function crown(out: DrawList, a: Fire & { k: number }): void {
+ *  growing: the coal's glow gives way to the whole fire and the rim of his glass goes white-gold, brightest as the fire comes whole.
+ *  IT WRITES HIS FIRE ANEW: called after `burn` or `comet` on one frame, its level stands and theirs is lost. `level` 0 to 1 (default 1) takes
+ *  all of it down: give the same `level` as the comet's wherever the comet's falls (T91 C 7). */
+export function crown(out: DrawList, a: Fire & { k: number; level?: number }): void {
   const k = Math.max(0, Math.min(1, a.k))
-  if (k < CROWN.coal) { coal(out, { ...a, glow: 1 }); return }
+  const level = Math.max(0, Math.min(1, a.level ?? 1))
+  if (level <= 0) return
+  if (k < CROWN.coal) { coal(out, { ...a, glow: level }); return }
   const up = (k - CROWN.coal) / (1 - CROWN.coal)
   // The fire's own burst of catching (its first 13 frames) is the crown's flare: the crown runs through it and comes out steady.
-  fire(out, a, CROWN.low + (1 - CROWN.low) * up, up * CROWN.lit, 0)
-  glassRing(out, { ball: a.ball, k: CROWN.rim * Math.sin(Math.PI * Math.min(1, up * 1.2)) })
+  fire(out, a, (CROWN.low + (1 - CROWN.low) * up) * level, up * CROWN.lit, 0)
+  glassRing(out, { ball: a.ball, k: CROWN.rim * Math.sin(Math.PI * Math.min(1, up * 1.2)) * level })
 }
 // The crown: the share of its time he is still a coal; the fire's level as it takes; how bright the rim of his glass goes.
 const CROWN = { coal: 0.15, low: 0.35, rim: 0.8, lit: 26 }
@@ -599,6 +677,8 @@ function ringObject(s: Shape): THREE.Object3D {
   const b = s.h / 2
   const r = Math.max(0.01, Math.min(s.r ?? Math.min(a, b), a, b))
   const line: [number, number, number, number][] = []
+  // For a flipper's streak (the click's sign): how far along the flipper a point of the line lies (0 at the pivot, 1 at the tip) and on which flank (1, -1; between them round the ends).
+  const arc: [number, number][] = []
   if (kindOf(s) === 'bat') {
     // A flipper's own outline, drawn in on its moulded top: the old bat's line (two rounds and the flanks between), the pivot at the left end.
     const pts = batOutline(BAT_LINE.pivot - RING.batIn, BAT_LINE.tip - RING.batIn, BAT_LINE.reach, 14)
@@ -609,6 +689,7 @@ function ringObject(s: Shape): THREE.Object3D {
       const ty = q[1] - p[1]
       const l = Math.hypot(tx, ty) || 1
       line.push([x - BAT_LINE.reach / 2, y, ty / l, -tx / l])
+      arc.push([Math.max(0, Math.min(1, x / BAT_LINE.reach)), Math.max(-1, Math.min(1, y / Math.max(1, x > BAT_LINE.reach / 2 ? BAT_LINE.tip - RING.batIn : BAT_LINE.pivot - RING.batIn)))])
     })
   } else {
     const corners: [number, number, number][] = [[a - r, b - r, 0], [-(a - r), b - r, 1], [-(a - r), -(b - r), 2], [a - r, -(b - r), 3]]
@@ -620,6 +701,8 @@ function ringObject(s: Shape): THREE.Object3D {
   const n = line.length
   const at = new Float32Array(n * (bands.length + 2) * 3)
   const way = new Float32Array(n * (bands.length + 2) * 4)
+  const arcs = new Float32Array(n * (bands.length + 2) * 2)
+  for (let k = 0; k < bands.length + 2; k++) for (let i = 0; i < n; i++) arcs.set(arc[i] ?? [0.5, 0], (k * n + i) * 2)
   const idx: number[] = []
   bands.forEach(([off, light, core], k) => {
     line.forEach(([x, y, nx, ny], i) => {
@@ -642,18 +725,22 @@ function ringObject(s: Shape): THREE.Object3D {
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(at, 3))
   geo.setAttribute('aWay', new THREE.BufferAttribute(way, 4))
+  geo.setAttribute('aArc', new THREE.BufferAttribute(arcs, 2))
   geo.setIndex(idx)
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uLevel: { value: 1 }, uSpread: { value: 0 }, uWide: { value: 1 }, uHot: { value: 0 }, uHigh: { value: 0 }, uSoft: { value: 0 }, uTint: { value: 0 } },
+    uniforms: { uLevel: { value: 1 }, uSpread: { value: 0 }, uWide: { value: 1 }, uHot: { value: 0 }, uHigh: { value: 0 }, uSoft: { value: 0 }, uTint: { value: 0 }, uStreak: { value: 0 } },
     vertexShader: /* glsl */ `
 attribute vec4 aWay;
+attribute vec2 aArc;
 uniform float uSpread;
 uniform float uWide;
 uniform float uHigh;
 varying vec2 vL;
+varying vec2 vArc;
 void main() {
   float core = step(1.5, aWay.w);
   vL = vec2(aWay.w - 2.0 * core, core);
+  vArc = aArc;
   vec3 p = vec3(position.xy, position.z < 0.0 ? -uHigh : position.z) + vec3(aWay.xy * (aWay.z * uWide + uSpread), 0.0);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`,
@@ -662,7 +749,9 @@ uniform float uLevel;
 uniform float uHot;
 uniform float uSoft;
 uniform float uTint;
+uniform float uStreak;
 varying vec2 vL;
+varying vec2 vArc;
 void main() {
   // The form's own colours: the core of the active field's line and the light it spills.
   vec3 core = mix(vec3(1.5, 0.34, 0.045), vec3(1.9, 1.5, 0.95), uHot) * (1.0 + 0.7 * uLevel);
@@ -671,7 +760,9 @@ void main() {
   // Soft: no line at all, the spilled light alone (the click's light is a glow on the flipper, not a second ring).
   float c = smoothstep(0.55, 0.95, vL.y) * (1.0 - uSoft);
   float l = vL.x * vL.x * (3.0 - 2.0 * vL.x);
-  gl_FragColor = vec4((spill * l * (1.0 - c) + core * c) * uLevel, c * uLevel);
+  // A streak (uStreak 1 or -1): the line on one flank of the flipper alone, strongest at its middle and gone toward both ends: an open stroke of light, no loop.
+  float st = abs(uStreak) < 0.5 ? 1.0 : smoothstep(0.8, 0.99, vArc.y * sign(uStreak)) * smoothstep(0.0, 0.35, vArc.x) * (1.0 - smoothstep(0.55, 1.0, vArc.x));
+  gl_FragColor = vec4((spill * l * (1.0 - c) + core * c) * uLevel * st, c * uLevel * st);
 }`,
     ...LIGHT
   })
@@ -890,43 +981,102 @@ function dustObject(): THREE.Object3D {
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3))
   geo.setIndex(idx)
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uAge: { value: 0 }, uLevel: { value: 1 }, uW: { value: BALL }, uLife: { value: DUST.life }, uPuff: { value: 0 } },
+    uniforms: { uAge: { value: 0 }, uLevel: { value: 1 }, uW: { value: BALL }, uLife: { value: DUST.life }, uPuff: { value: 0 }, uWay: { value: new THREE.Vector2() }, uGrit: { value: 0 } },
     vertexShader: /* glsl */ `
 attribute vec3 aSeed;
 uniform float uAge;
 uniform float uW;
 uniform float uLife;
 uniform float uPuff;
+uniform float uGrit;
+uniform vec2 uWay;
 varying vec2 vUv;
 varying float vK;
+varying float vHigh;
+varying float vSeed;
+varying float vFall;
 void main() {
   float t = uAge / 60.0;
   // Each puff leaves a little after the blow, falls at its own speed and drifts out from the wall.
-  float mine = max(0.0, t - aSeed.y * 0.06);
+  float mine = max(0.0, t - aSeed.y * mix(0.06, 0.01 * uLife, step(0.5, uGrit)));
   vec3 p = vec3((aSeed.x - 0.5) * uW, -(4.0 + 46.0 * aSeed.z) * mine, -(30.0 + 70.0 * aSeed.z) * mine - 260.0 * mine * mine);
   float size = (5.0 + 12.0 * aSeed.y) * (1.0 + 4.0 * mine);
+  // As grit: each piece is up to six grains (the fragment's), FALLING: a ball's height and more in four frames, faster as they go,
+  // hardly drifting out from the wall.
+  if (uGrit > 0.5) p = vec3((aSeed.x - 0.5) * uW, -(3.0 + 10.0 * aSeed.z) * mine, -(1000.0 + 400.0 * aSeed.z) * mine - 3000.0 * mine * mine);
+  vSeed = aSeed.y * 13.0 + aSeed.z * 7.0;
   if (uPuff > 0.5) {
     // A puff on the floor: out and low from the place of the blow, fast at first.
     float turn = aSeed.x * 6.2831853 + aSeed.z * 2.0;
-    float far = (26.0 + 52.0 * aSeed.z) * sqrt(max(0.0, t) * 10.0 + 0.15);
-    p = vec3(cos(turn) * far, sin(turn) * far, 8.0 + 70.0 * aSeed.y * t);
-    size = (16.0 + 16.0 * aSeed.y) * (1.0 + 6.0 * t);
+    // STRUCK UP BY THE BLOW (T113 r): largest and brightest on the blow's own frame, lying on the floor under his foot, thrown out low to
+    // both sides; on each frame after it has run a little farther out and is thinner. It does not rise to his middle.
+    float far = (34.0 + 62.0 * aSeed.z) * (0.72 + 0.28 * sqrt(min(1.0, max(0.0, t) * 15.0)));
+    size = (30.0 + 14.0 * aSeed.y) * (1.0 + 1.5 * t);
+    p = vec3(cos(turn) * far, sin(turn) * far * 0.4 - 10.0, ${PUFF.low.toFixed(2)} * size + 10.0 * aSeed.y * t);
   }
+  if (uPuff > 1.5) {
+    // Smoke knocked off him by a blow: thrown the way he is thrown (uWay, in pixels: how far its front has gone when it has stopped), fast at
+    // first and slowing, spreading a little to both sides and rising.
+    float gone = 1.0 - exp(-t * 22.0);
+    vec2 across = vec2(-uWay.y, uWay.x);
+    p = vec3(uWay * (0.25 + 0.75 * aSeed.z) * gone + across * (aSeed.x - 0.5) * (0.25 + 0.5 * gone), 10.0 + (30.0 + 260.0 * aSeed.y) * t);
+    size = (13.0 + 13.0 * aSeed.y) * (1.0 + 7.0 * t);
+  }
+  // A puff on the floor (uPuff 1, not the smoke) is a low piece: wider than it is high.
+  float low = uPuff > 0.5 && uPuff < 1.5 ? ${PUFF.low.toFixed(2)} : 1.0;
   vec4 c = modelViewMatrix * vec4(p, 1.0);
-  c.xy += position.xy * size;
+  vec3 zv = (modelViewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz;
+  // A piece of grit is laid along the fall as the lens sees it (the table's upright), ${GRIT.wide} pixels to each side and ${GRIT.long} up and down.
+  vec2 fallDir = normalize(zv.xy + vec2(0.0, 0.0001));
+  if (uGrit > 0.5) c.xy += position.x * ${GRIT.wide.toFixed(1)} * vec2(fallDir.y, -fallDir.x) + position.y * ${GRIT.long.toFixed(1)} * fallDir;
+  else c.xy += position.xy * size * vec2(1.0, low);
+  // How high over the place it was given (a puff's floor) this corner of the piece stands, in pixels: a puff fades to nothing before the floor.
+  vHigh = uPuff > 0.5 ? p.z + dot(zv, vec3(position.xy * size * vec2(1.0, low), 0.0)) / dot(zv, zv) : 999.0;
   vUv = position.xy;
   vK = clamp(uAge / uLife, 0.0, 1.0) * step(0.0001, mix(mine, 1.0, uPuff));
+  // The first grains leave on the blow's own frame, the last when six tenths of its frames have gone: it falls through all of them.
+  if (uGrit > 0.5) vK = step(aSeed.y * 0.01 * uLife, t) * max(0.001, clamp(uAge / uLife, 0.0, 1.0));
+  // How far this corner of a piece of grit has fallen from the place it was shaken from, in pixels: no grain is drawn above that place
+  // and each is gone when it has fallen as far as it was given (uGrit): it does not fall through the floor, or onto him.
+  vFall = -p.z - position.y * ${GRIT.long.toFixed(1)};
   gl_Position = projectionMatrix * c;
 }`,
     fragmentShader: /* glsl */ `
 uniform float uLevel;
 uniform float uPuff;
+uniform float uGrit;
 varying vec2 vUv;
 varying float vK;
+varying float vHigh;
+varying float vSeed;
+varying float vFall;
 void main() {
   float d = length(vUv);
   // A puff on the floor is there on its own frame (no fade in) and paler than the fall from a ledge: it lies on a dark floor.
-  float a = (1.0 - smoothstep(0.15, 1.0, d)) * mix(smoothstep(0.0, 0.08, vK), 1.0, uPuff) * (1.0 - vK) * uLevel;
+  float a = (1.0 - smoothstep(0.15, 1.0, d)) * mix(smoothstep(0.0, 0.08, vK), 1.0, uPuff) * (1.0 - vK) * mix(1.0, 1.0 - vK, step(0.5, uPuff) * (1.0 - step(1.5, uPuff))) * uLevel * smoothstep(0.0, uPuff > 0.5 && uPuff < 1.5 ? 10.0 : 14.0, vHigh);
+  // Smoke (uPuff 2) is grey and covers what lies behind it more than dust does.
+  if (uPuff > 1.5) { gl_FragColor = vec4(vec3(0.36, 0.35, 0.34) * a * 0.9, 0.75 * a); return; }
+  // Grit is brick-warm and covers what lies behind it: it reads small, on a pale wall as on a dark one.
+  if (uGrit > 0.5) {
+    // Twenty-eight places on the piece (seven side by side, four high), a grain in about half of them, each at its own place and of its own size: a small sharp head in the brick's
+    // own red (one in four mortar's pale grey) with a short streak above it, the way it came. A thin fall of dust behind them.
+    float u = (vUv.x * 0.5 + 0.5) * 7.0;
+    float w = (vUv.y * 0.5 + 0.5) * 4.0;
+    float h1 = fract(sin(dot(vec2(floor(u), floor(w)) + vSeed, vec2(12.9898, 78.233))) * 43758.5453);
+    float h2 = fract(h1 * 57.31);
+    float h3 = fract(h1 * 113.7);
+    float r = ${GRIT.grain[0].toFixed(1)} + ${(GRIT.grain[1] - GRIT.grain[0]).toFixed(1)} * h1;
+    float dx = (fract(u) - (0.3 + 0.4 * h2)) * ${(GRIT.wide * 2 / 7).toFixed(2)};
+    float dy = (fract(w) - (0.15 + 0.3 * h3)) * ${(GRIT.long * 2 / 4).toFixed(2)};
+    // The grain itself is whole; the streak above it is fainter and dies upward.
+    float body = abs(dy) <= r ? 1.0 : dy > 0.0 ? 0.45 * (1.0 - smoothstep(r, r + ${GRIT.streak.toFixed(1)}, dy)) : 0.0;
+    float grain = (1.0 - smoothstep(r * 0.6, r, abs(dx))) * body * step(0.85 - 0.3 * uLevel, fract(h1 * 271.3));
+    float fade = (1.0 - vK * vK) * step(0.0005, vK) * min(1.0, uLevel) * step(0.0, vFall) * (1.0 - smoothstep(0.7 * uGrit, uGrit, vFall));
+    float veil = (1.0 - smoothstep(0.1, 1.0, d)) * 0.16 * fade;
+    float ga = grain * fade;
+    gl_FragColor = vec4(mix(vec3(0.52, 0.09, 0.045), vec3(0.42, 0.3, 0.24), step(0.75, h2)) * ga + vec3(0.3, 0.2, 0.16) * veil * 0.5, min(1.0, 0.95 * ga + veil * 0.4));
+    return;
+  }
   gl_FragColor = vec4(vec3(0.5, 0.45, 0.39) * a * mix(0.55, 1.7, uPuff), mix(0.3, 0.6, uPuff) * a);
 }`,
     ...LIGHT
@@ -1014,7 +1164,7 @@ function flareObject(): THREE.Object3D {
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
   geo.setIndex([0, 1, 2, 0, 2, 3])
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uLevel: { value: 1 }, uR: { value: BALL }, uLift: { value: BLOW.lift * BALL }, uHole: { value: 0 }, uCoal: { value: 0 } },
+    uniforms: { uLevel: { value: 1 }, uR: { value: BALL }, uLift: { value: BLOW.lift * BALL }, uHole: { value: 0 }, uCoal: { value: 0 }, uWash: { value: 0 } },
     vertexShader: /* glsl */ `
 uniform float uR;
 uniform float uLift;
@@ -1033,14 +1183,16 @@ void main() {
 uniform float uLevel;
 uniform float uHole;
 uniform float uCoal;
+uniform float uWash;
 varying vec2 vUv;
 void main() {
   float d = length(vUv);
   // Round him (uHole, a share of the flare's half width): nothing of the flare lies over his glass; it is brightest at his rim and dies outward.
-  float mask = uHole > 0.0 ? smoothstep(uHole, uHole * 1.12, d) : 1.0;
+  // As a wash (uWash): it has no edge at his rim and no white heart there: it rises softly from his rim outward and dies, a light and not a ring.
+  float mask = uHole > 0.0 ? smoothstep(uHole, uHole * (1.12 + 1.1 * uWash), d) : 1.0;
   if (uHole > 0.0) d = clamp((d - uHole) / max(0.05, 1.0 - uHole), 0.0, 1.0);
   float soft = (1.0 - smoothstep(0.0, 1.0, d)) * mask;
-  float heart = (1.0 - smoothstep(0.0, 0.35, d)) * mask;
+  float heart = (1.0 - smoothstep(0.0, 0.35, d)) * mask * (1.0 - uWash);
   // A lamp's warm white at the heart, the form's warm light round it; under his arrow's white.
   vec3 col = vec3(0.95, 0.62, 0.3) * soft * soft + vec3(0.75, 0.66, 0.5) * heart;
   float cover = 0.0;
@@ -1059,6 +1211,9 @@ void main() {
     // HIS GLASS FULL OF THE FIRE'S GLOW (T79 d), drawn between his glass's back and its front: the whole round of his glass orange, deeper toward
     // its rim, so that his arrow stands white on it on any ground. No white in it, nothing outside his glass.
     float in0 = 1.0 - smoothstep(0.5, 1.0, length(vUv));
+    // As a rim (uWash; T116 b, T117 B 4: his glass is glass, not a disc of colour): the fire's light lies along the inside of his rim (inside the share of his glass that its own front leaves open, about four fifths of it) and leaves
+    // the middle of his glass clear.
+    in0 = mix(in0, 0.8 * smoothstep(0.78, 0.88, length(vUv)) * (1.0 - smoothstep(0.88, 0.97, length(vUv))), uWash);
     float k = min(1.0, uLevel);
     col = mix(vec3(0.95, 0.3, 0.04), vec3(1.0, 0.5, 0.1), 1.0 - length(vUv)) * in0 * k / max(0.01, uLevel * 0.85);
     cover = 0.85 * in0 * k;
@@ -1213,6 +1368,7 @@ const maker: PartMaker = {
     const kind = kindOf(s)
     if (kind === 'bat') return `bat:${s.id}`
     if (kind === 'ring' || kind === 'click') return `ring:${hashed(s.w)}:${hashed(s.h)}:${hashed(s.r ?? 0)}`
+    if (kind === 'dust' && s.id.includes('.snuff.')) return `dust:${s.id}`
     if (kind === 'drum' || kind === 'glass' || kind === 'smear' || kind === 'dust') return kind
     if (kind === 'squeeze' || kind === 'flare') return `${kind}:${s.id}`
     if (kind === 'spark') return `spark:${Math.round(s.v?.[1] ?? 0)}`
@@ -1252,6 +1408,7 @@ const maker: PartMaker = {
       u.uHigh!.value = v[4] ?? 0
       u.uSoft!.value = v[5] ?? 0
       u.uTint!.value = v[6] ?? 0
+      u.uStreak!.value = kind === 'bat' ? v[7] ?? 0 : 0
       // The click's light lies on the flipper and the floor round it for its few frames.
       if (kind === 'click' && (v[0] ?? 0) > 0) ctx.light({ x: s.x + s.w / 2, y: s.y + s.h / 2, z: s.z0 + 0.4 * BALL, colour: (v[6] ?? 0) > 0 ? [1, 0.9, 0.7] : [1, 0.72, 0.38], power: 4 * v[0]!, reach: 3 * BALL * Math.max(0.3, v[7] ?? 1) })
     } else if (kind === 'dust') {
@@ -1260,6 +1417,8 @@ const maker: PartMaker = {
       u.uW!.value = v[2] ?? BALL
       u.uPuff!.value = v[4] ?? 0
       u.uLife!.value = v[5] ?? DUST.life
+      ;(u.uWay!.value as THREE.Vector2).set(v[6] ?? 0, -(v[7] ?? 0))
+      u.uGrit!.value = v[8] ?? 0
     } else if (kind === 'spark') {
       const age = v[0] ?? 0
       const quick = v[2] ?? 0
@@ -1278,6 +1437,7 @@ const maker: PartMaker = {
       u.uR!.value = v[1] ?? BALL
       u.uHole!.value = (v[3] ?? 0) > 0 ? Math.min(0.9, v[3]! / (v[1] ?? BALL)) : 0
       u.uCoal!.value = v[5] ?? 0
+      u.uWash!.value = Math.max(0, Math.min(1, v[6] ?? 0))
       // The coal's red heart is drawn after his glass's back and before its front (the ball's own orders are 900001 and 900004).
       o.traverse((c) => { c.renderOrder = (v[5] ?? 0) > 2.5 ? 900002.25 : (v[5] ?? 0) > 1.5 ? 900002.5 : 8 })
       // The heart and the glow stand BEHIND his middle, away from the lens: his arrow is a solid thing in the middle of his glass and must hide

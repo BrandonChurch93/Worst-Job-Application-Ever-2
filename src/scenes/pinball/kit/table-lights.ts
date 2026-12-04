@@ -55,6 +55,12 @@ export const LIGHT = {
   // `tie`: on `lampPlate` the cup's light is thrown up with the plate's own, on the same frame and with the same burst, so he and the plate are tied
   // by light across the frame (T58 A 3).
   cup: { power: 1.2, reach: 3.5, lift: 1.6, colour: [0.55, 0.66, 0.9] as RGB, tie: 1.4 },
+  // HIS OWN LIGHT IN THE DARK HOLD (T114 k, m: way b; T114 q: his face is the old lamp's; T118 Q2: no light without a thing seen to give it): HE
+  // SHINES. From `lampsOut` until the Street bursts on, ONE white light with no body rides on him, `lift` balls over his middle and `near` balls
+  // down the page from it (the side the lens stands on), reaching `reach` balls: his glow on the floor, the flipper and the rails round him: the
+  // light the dark table is found by. His own face stays the old ball's inner lamp's (see `general`). The room stays at `room.dark`. Up over `rise`
+  // frames after `lampsOut`, down over as many from `burstStreet`, where the Street's own light takes the floor again.
+  him: { power: 5, reach: 6, lift: 1.2, near: 1, rise: 3, colour: [1, 1, 1] as RGB },
   // A bank waking: it comes up over `rise` frames and throws a burst that dies over `burst` frames.
   // THE WAKING IS A WAVE UP THE TABLE, LAMP BY LAMP (T88 B 2, T91 B): it starts where he lands (`lampPlate`, else `cupCatch`) and each board's
   // lamps come on one after another from the board's foot to its head, the last of them on the board's own name (`lampStreet`, `lampOffice`,
@@ -420,17 +426,18 @@ const CHASE_LAMPS: string[][] = [
 
 // The boards' general light, each board its own: the anchors of the old table's lights carry it ([general, website, flash, red, blue]).
 // The second number is the room's own light: the level the dark is set by.
-const HIS_ROOM = 1
 function general(out: DrawList, banks: Triple, flash: Triple, red: number, room: number): void {
   for (const s of out) {
     if (s.part !== 'table-lights' || s.kind !== 'anchor' || !s.v) continue
     const k = (TIERS as readonly string[]).indexOf(s.id.slice(s.id.lastIndexOf('.') + 1))
     const g = k < 0 ? Math.max(...banks) : banks[k]!
     const idle = k === 2 ? g * BEACON_IDLE : 0
-    // HIS OWN LOOK (T96): the clear ball reads the room's light from the marquee's anchor alone (src/table/real/ball/lamps.ts), and under the
-    // room's rest level the old ball holds his arrow to its own inner lamp, which leaves the arrow's walls and its far face black. So the marquee's
-    // anchor keeps the room's light AT REST on every frame, and the boards' anchors carry the dark: he stands in his approved look, the table in its.
-    s.v = [g, k < 0 ? HIS_ROOM : room, k < 0 ? 0 : flash[k]!, k === 2 ? Math.max(idle, red) : 0, idle]
+    // HIS OWN LOOK (T114 q, 8:42 AM; before it T96): the clear ball reads the room's light from the marquee's anchor alone
+    // (src/table/real/ball/lamps.ts) and lights his arrow with its own inner lamp by what that number leaves: the lamp lights his FACE and leaves his
+    // outline and sides dark, which no light of this file can do. So the marquee's anchor carries THE ROOM'S OWN LIGHT, as the boards' anchors do, on
+    // every frame up to the pipe: the old lamp is on at the room's level and he is one white arrow from the hold to the drain. (With the anchor at
+    // rest the lamp is off: his face went steel-grey from the strike on HQ and blew white with pale sides under the riding light of the hold.)
+    s.v = [g, room, k < 0 ? 0 : flash[k]!, k === 2 ? Math.max(idle, red) : 0, idle]
   }
 }
 // The lamps and inserts through the effects kit; the anchors are kept from it, for `general` sets them board by board.
@@ -643,6 +650,12 @@ function chaseLamps(out: DrawList, step: number): void {
 }
 
 // ───────────────────────────── THE CALLS ─────────────────────────────
+/** How far his own light is up: 0 before `lampsOut`, 1 from `rise` frames on, down again over `rise` frames from `burstStreet`. */
+const himAt = (n: number): number => clamp((n - f('lampsOut') + 1) / LIGHT.him.rise) * (1 - clamp((n - f('burstStreet') + 1) / LIGHT.him.rise))
+function himLight(out: DrawList, n: number): void {
+  const h = LIGHT.him, b = heAt(out, n)
+  light(out, 'him', b.x, b.y + h.near, px(b.z + 0.5 + h.lift), h.power * himAt(n), h.colour, h.reach)
+}
 /** THE WHOLE LIGHT OF THE FRAME. One line in a table cell, after the table has drawn. It is right whatever levels the cell drew the table with: the lamps, each board's general light and the room's own light are set here. */
 export function all(out: DrawList, n: number): void {
   // IN THE PIPE THE LIGHT IS THURSDAY'S (T91 C 11, 6:51 AM): from the cut into the pipe to the scene's end this call leaves the list as it was
@@ -661,6 +674,7 @@ export function all(out: DrawList, n: number): void {
   chaseLamps(out, l.chase)
   cupLight(out, n, l.dark)
   tubeLight(out, n, l.dark)
+  himLight(out, n)
   flightLight(out, n)
   // The apron: in shade through the opening (never the brightest and largest thing there: span 1's builder, 5:11 AM; T88 B 3), dark in the dark.
   apronShade(out, apronAt(n, l.banks, l.dark))
