@@ -234,8 +234,8 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       ${dustNoise}
       void main() {
         float low = 1.0 - vUv.y;
-        float grain = 0.4 + 0.6 * dustNoise( vec2( vUv.x * 90.0, vUv.y * 2.5 ) );
-        gl_FragColor = vec4( uDust * ( 0.22 + 0.78 * uDim ), uThick * low * sqrt( low ) * grain );
+        float grain = 0.45 + 0.55 * dustNoise( vec2( vUv.x * 110.0, vUv.y * 2.5 ) );
+        gl_FragColor = vec4( uDust * ( 0.22 + 0.78 * uDim ), uThick * low * grain );
       }`,
     side: THREE.DoubleSide,
     transparent: true,
@@ -244,10 +244,15 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     fog: false
   })
   // A low wall of dust standing in a ring, so a low lens sees it too: its foot on the floor, thinning upward.
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 96, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), ringStuff)
-  ring.frustumCulled = false
-  ring.visible = false
-  rocks.add(ring)
+  // Several walls, one behind the other, give the ring a body.
+  const ringGeo = new THREE.CylinderGeometry(1, 1, 1, 96, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5)
+  const ring = Array.from({ length: ROOM_DUST.ring.walls }, () => {
+    const m = new THREE.Mesh(ringGeo, ringStuff)
+    m.frustumCulled = false
+    m.visible = false
+    rocks.add(m)
+    return m
+  })
   const seamStuffs = SLABS.map((_, i) => new THREE.ShaderMaterial({
     uniforms: { uDim: { value: 1 }, uDust: { value: dustColour }, uThick: { value: 0 }, uSeed: { value: i * 7.3 } },
     vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
@@ -258,8 +263,8 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       ${dustNoise}
       void main() {
         float low = 1.0 - vUv.y;
-        float grain = 0.3 + 0.7 * dustNoise( vec2( vUv.x * 0.06 + uSeed, vUv.y * 2.0 ) );
-        gl_FragColor = vec4( uDust * ( 0.22 + 0.78 * uDim ), uThick * low * grain );
+        float grain = smoothstep( 0.2, 0.7, dustNoise( vec2( vUv.x * 0.03 + uSeed, vUv.y * 1.5 ) ) );
+        gl_FragColor = vec4( uDust * ( 0.22 + 0.78 * uDim ), uThick * sqrt( low ) * ( 0.25 + 0.75 * grain ) );
       }`,
     transparent: true,
     depthWrite: false,
@@ -444,14 +449,18 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
 
     // The dust.
     const dust = s.dust
-    ring.visible = !!dust?.ring && dust.ring.thick > 0.004
-    if (ring.visible) {
-      const u = ringStuff.uniforms
-      u.uDim!.value = lamp.light
-      u.uThick!.value = dust!.ring!.thick
-      ring.position.set(dust!.ring!.x - 960, 540 - dust!.ring!.y, 0)
-      ring.scale.set(dust!.ring!.r, dust!.ring!.r, dust!.ring!.wide)
+    const ringOn = !!dust?.ring && dust.ring.thick > 0.004
+    if (ringOn) {
+      ringStuff.uniforms.uDim!.value = lamp.light
+      ringStuff.uniforms.uThick!.value = dust!.ring!.thick
     }
+    ring.forEach((m, j) => {
+      const r = ringOn ? dust!.ring!.r - j * ROOM_DUST.ring.deep : 0
+      m.visible = ringOn && r > 1
+      if (!m.visible) return
+      m.position.set(dust!.ring!.x - 960, 540 - dust!.ring!.y, 0)
+      m.scale.set(r, r, dust!.ring!.wide * (1 - (0.5 * j) / ROOM_DUST.ring.walls))
+    })
     seamDust.forEach((m, i) => {
       const d = dust?.seams?.[i]
       m.visible = !!d && d.thick > 0.004
@@ -484,7 +493,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       bedStuff.dispose()
       crustStuff.dispose()
       ringStuff.dispose()
-      ring.geometry.dispose()
+      ringGeo.dispose()
       for (const m of seamStuffs) m.dispose()
       for (const m of seamDust) m.geometry.dispose()
       crust.geometry.dispose()
@@ -556,8 +565,8 @@ export const ROOM_HITS: readonly { slab: number; at: string; back: string; gone:
 ]
 export const ROOM_DUST = {
   colour: [0.96, 0.87, 0.74],
-  ring: { at: { x: 1150, y: 560 }, hit: '8.1', past: '8.2+', gone: '8.4', from: 140, reach: 1050, wide: 54, thick: 0.6 },
-  seam: { wide: 70, thick: 0.75 }
+  ring: { at: { x: 1150, y: 560 }, hit: '8.1', over: '8.2', him: 510, past: '8.2+', gone: '8.4', from: 140, wide: 110, thick: 0.85, walls: 4, deep: 26 },
+  seam: { wide: 80, thick: 1 }
 } as const
 export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string; down: string; throw: number; pose: RoomSlab }[] = [
   { slab: 1, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
@@ -580,14 +589,16 @@ export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string; do
   ...ROOM_HITS.map((h) => ({ slab: h.slab, at: h.at, falls: h.at, down: h.back, throw: 2, pose: { lift: -h.dip } }))
 ]
 // DUST. `colour`: a warm pale cream, a PICK by eye. `ring`: the roar of 8.1 (the director, 3:03 AM MT Dec 4): from
-// the frame after the hit a ring runs out over the floor from the machine's stand, is `reach` out (past him) by `past`, and thins to nothing by `gone`.
+// the frame after the hit a ring runs out over the floor from the machine's stand, is over him on `over` (he stands `him` pixels from that stand through bar
+// 8, MEASURED by the arena helper from the hero cell, 3:13 AM MT Dec 4), runs on past him, thins from `past` and is nothing by `gone`. `walls`, `deep`: how
+// many walls of dust stand one behind the other and how far apart, which gives the ring a body.
 // `wide`: how high the ring stands. `seam`: the puff along a struck slab's seams: how high it stands at the last (`wide`) and how thick it is at the first.
 export function roomDustAt(n: number): RoomDust | undefined {
   const g = ROOM_DUST.ring, hit = exact(g.hit)
   const out: { ring?: RoomDust['ring']; seams?: ({ thick: number; spread: number } | undefined)[] } = {}
   if (n > hit && n < exact(g.gone)) {
-    const u = (n - hit) / (exact(g.past) - hit)
-    out.ring = { x: g.at.x, y: g.at.y, r: g.from + (g.reach - g.from) * u, wide: g.wide, thick: g.thick * clamp((n - hit) / 3) * (1 - ramp(n, g.past, g.gone)) }
+    const u = (n - hit) / (exact(g.over) - hit)
+    out.ring = { x: g.at.x, y: g.at.y, r: g.from + (g.him - g.from) * u, wide: g.wide, thick: g.thick * clamp((n - hit) / 3) * (1 - ramp(n, g.past, g.gone)) }
   }
   for (const h of ROOM_HITS) {
     const a = exact(h.at), b = exact(h.gone)
