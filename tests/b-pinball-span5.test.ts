@@ -240,6 +240,20 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     const far = rail.slice(1).reduce((d, q, i) => d + Math.hypot(q[0]! - rail[i]![0]!, q[1]! - rail[i]![1]!), 0)
     expect(s.a[0]! + s.a[1]! * u + s.a[2]! * u * u).toBeCloseTo(far - plan5.pipeEndBefore.v, 6)
     expect(s.a[1]! + 2 * s.a[2]! * u).toBeGreaterThan(full / 2)
+    // that place has HIS MIDDLE, half a ball over the rail (the take's height is the floor under him), on the line of the picture where Thursday's
+    // film has him on its first played frame, 312 down of 540 (ruling T91 C 2). Thursday's lens as STATED by pin_pose_1: where it stands, what it
+    // looks at, 20 degrees high.
+    const eye = [3.147, 58.572, 10.684]
+    const look = [3.147, 53.764, 0.089]
+    const d3 = (a: V, b: V): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+    const x3 = (a: V, b: V): V => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!]
+    const u3 = (a: V): V => a.map((v) => v / Math.hypot(...a))
+    const fwd = u3(look.map((v, i) => v - eye[i]!))
+    const side = u3(x3(fwd, [0, 0, 1]))
+    const upward = x3(side, fwd)
+    const mid = [r.out.pEnd[0]!, r.out.pEnd[1]!, r.out.pEnd[2]! + 0.5].map((v, i) => v - eye[i]!)
+    const down = 270 - ((270 / Math.tan((10 * Math.PI) / 180)) * d3(mid, upward)) / d3(mid, fwd)
+    expect(Math.abs(down - 312)).toBeLessThan(0.5)
   })
 
   // read from the take itself as soon as it holds the flight
