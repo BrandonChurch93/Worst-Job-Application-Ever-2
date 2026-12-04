@@ -530,7 +530,7 @@
         },
         {
           "at": "36.2+",
-          "do": "LANDING: he comes down on gun 0 (89,82): it is gone in its own flare and its hole opens at its foot on this beat, and lasts; the picture holds: he lies in the hole, large, at the near edge; beyond him the whole room and the new machine, risen, walking to its stand of bar 37, about (800,722), heading 180",
+          "do": "LANDING: he comes down on gun 0 (89,82): it is gone in its own flare and its hole opens at its foot on this beat, and lasts; the picture holds: he lies in the hole, large, at the near edge; beyond him the whole room and the new machine, risen, walking to its stand of bar 37, about (800,694), heading 180",
           "expect": "any"
         },
         {
@@ -545,27 +545,27 @@
         },
         {
           "at": "37.1",
-          "do": "WIND-UP, both, in one wide view, side on from the page's foot, holding page x 520 to 1583: he comes in from the left, level, along y 722, over the new crater (457,701), left fist drawn back; the sixth shot of the volley bursts far behind him at (676,269) three frames after the beat; the machine comes at him from the right, second form, button bare, its bores lighting; they close through 37.2 and 37.2+",
+          "do": "WIND-UP, both, in one wide view, side on from the page's foot, holding page x 520 to 1583: he comes in from the left, level, along y 694, over the new crater (457,701), left fist drawn back; the sixth shot of the volley bursts far behind him at (676,269) three frames after the beat; the machine comes at him from the right, second form, button bare, its bores lighting; they close through 37.2 and 37.2+",
           "expect": "any"
         },
         {
           "at": "37.3",
-          "do": "HIS STRIKE, he a fifth of the frame's height: his straight left lands on the helm beside the eye, along the page's width; white flash and sparks at the fist on this frame and the next; no part comes off and no mark is left on the helm; on the frame after the machine, its middle near (800,722), is driven back on its feet, left to right, ten footholds, 400 pixels, in footfalls: it does not leave the floor",
+          "do": "HIS STRIKE, he a fifth of the frame's height: his straight left lands on the helm beside the eye, along the page's width; white flash and sparks at the fist on this frame and the next; no part comes off and no mark is left on the helm; on the frame after the machine, its middle near (800,694), is driven back on its feet, left to right, toward (1200,722), in footfalls, leaning back as it goes, most at about the middle of the way: it does not leave the floor; every footfall lands on whole floor, clear of the rims of the craters and the rocket holes, and no sole covers the button's pit; its left feet pass over the crater (1115,895) with long, stumbling strides",
           "expect": "any"
         },
         {
           "at": "37.4",
-          "do": "ITS WAY BACK ENDS: its back end goes through pillar 6 (1397,722) and the pillar stops it within seven frames, its middle at (1200,722); the pillar's top tips over whole to the right, away from the machine, to (1501,743); he is off the floor after it along the same line",
+          "do": "ITS WAY BACK ENDS: its back end meets pillar 6 (1397,722) on this beat; the blow brings the hull level, its nose snapping down; the pillar breaks to a stump and its top tips over whole to the right, away from the machine, to (1501,743); from seven frames after the beat the machine stands level, its middle at (1200,722), its back end over the stump; he is off the floor after it along the same line",
           "expect": "any"
         },
         {
           "at": "37.4+",
-          "do": "LANDING, on the bar's loudest kick: still on its feet, it rocks back to its deepest lean; the slab under its hind feet is driven down and held tilted, rocks, dust, cracks of light that die; its beam is already on, wild: on this kick it strikes the floor at the channel's upper left end, (601,149), and the channel begins to open in its own order: one run of 96 frames, to four frames before 38.4",
+          "do": "LANDING, on the bar's loudest kick: it stands level on all four feet, its back end over the stump; the slab under its hind feet is driven down and held tilted, rocks, dust, cracks of light that die; its beam is already on, wild: on this kick it strikes the floor at the channel's upper left end, (601,149), and the channel begins to open in its own order: one run of 96 frames, to four frames before 38.4",
           "expect": "any"
         },
         {
           "at": "38.1",
-          "do": "THE SWEPT BEAM, he not struck; bar 37's wide risen and eased back to hold the whole floor by this beat: the machine comes off its lean into a reel and gives ground toward (1040,590); the beam comes down the left side of the room, the trench opening behind it with its burnt band, past (456,293) and on to (382,679), there on the 24th frame of its run, and comes round at him as he dives at the hull; about ten frames after this beat it passes under him: he tucks, vaults it and the reeling hull, and lands on his feet beyond, about (1470,640), by 38.2",
+          "do": "THE SWEPT BEAM, he not struck; bar 37's wide risen and eased back to hold the whole floor by this beat: the machine comes off the stump into a reel and gives ground toward (960,550); the beam comes down the left side of the room, the trench opening behind it with its burnt band, past (456,293) and on to (382,679), there on the 24th frame of its run, and comes round at him as he dives at the hull; about ten frames after this beat it passes under him: he tucks and vaults it, goes round the helm of the reeling hull, 25 pixels clear of every blade, and lands on his feet beyond, about (1470,640), by 38.2",
           "expect": "any"
         },
         {
@@ -575,7 +575,7 @@
         },
         {
           "at": "38.4",
-          "do": "THE STRAFING RUN begins, the room's own clock, he not struck yet: from 38.3 the reeling hull has found its feet again with the beam still on; four frames before this beat the beam dies at the channel's end and the machine stands at (1040,590), heading 0, nose to the right, all four feet flat, square to him; three frames after the beat both side bores, their mouths at (1160,562) and (1160,618), open and fire at the floor before its feet where he stands, the two shots spreading outward to the rows: the two rows of small pits begin, both together, left to right, (1195,505) and (1181,651) first: 23 pits in one run of 66 frames, to three frames before 39.2+, all lasting, the rows coming on 10 pixels a frame; he stands at (1470,640) until they are 100 pixels short of him, then runs, to the right, between the rows, just ahead of them",
+          "do": "THE STRAFING RUN begins, the room's own clock, he not struck yet: from 38.3 the reeling hull has found its feet again with the beam still on; four frames before this beat the beam dies at the channel's end and the machine stands at (960,550), heading 0, nose to the right, all four feet flat, square to him; three frames after the beat both side bores, their mouths at (1080,522) and (1080,578), open and fire at the floor before its feet where he stands, the two shots spreading outward to the rows: the two rows of small pits begin, both together, left to right, (1195,505) and (1181,651) first: 23 pits in one run of 66 frames, to three frames before 39.2+, all lasting, the rows coming on 10 pixels a frame; he stands at (1470,640) until they are 100 pixels short of him, then runs, to the right, between the rows, just ahead of them",
           "expect": "any"
         },
         {
