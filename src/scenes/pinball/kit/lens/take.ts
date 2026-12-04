@@ -49,6 +49,7 @@ export const NAMES = {
   doorThrow: first('doorThrow|shot2.1|s02'),
   tipTouch: first('tipTouch|shot2.1|s02'),
   storm: first('stormStart|tripleKick|s03'),
+  streetLand: first('streetLand|houseSlam|s03'),
   slam: first('houseSlam|s03'),
   leaf: first('houseLeaf|houseSlam|s03'),
   thump1: first('houseThump.1|houseSlam|s03'),
