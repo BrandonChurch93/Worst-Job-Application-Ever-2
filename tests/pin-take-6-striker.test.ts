@@ -28,8 +28,8 @@ const take = JSON.parse(run(true)) as Take
 const at = (name: string): Name => take.names.find((x) => x.name === name)!
 // the unit's own blows and cues, in the order they must fall, as frames after the stand (the first bat)
 const LIST: [string, string, number][] = [
-  ['bat.1', 'blow', 0], ['striker.sling', 'blow', 14], ['bat.2', 'blow', 24], ['striker.police', 'blow', 38], ['bat.3', 'blow', 56],
-  ['striker.spinner', 'cue', 74], ['striker.roof', 'blow', 76], ['striker.top', 'blow', 80], ['striker.spinnerBack', 'cue', 88], ['striker.land', 'blow', 100], ['click2', 'blow', 102],
+  ['bat.1', 'blow', 0], ['striker.sling', 'blow', 14], ['bat.2', 'blow', 24], ['striker.police', 'blow', 38], ['bat.3', 'blow', 54],
+  ['striker.spinner', 'cue', 70], ['striker.roofGraze', 'cue', 72], ['striker.top', 'blow', 74], ['striker.spinnerBack', 'cue', 82], ['striker.land', 'blow', 94], ['click2', 'blow', 96],
 ]
 // the moment of a frame by the take's clock, and where he is at a moment
 const timeOf = (n: number): number => {
@@ -67,11 +67,30 @@ describe('the high striker, behind its word', () => {
     expect(tops[1]!).toBeLessThan(tops[0]!)
     expect(tops[2]!).toBeLessThan(tops[1]!)
   })
-  it('keeps the hard blows the plan\'s frames apart, but the top wall after the roof', () => {
+  it('keeps the hard blows the plan\'s frames apart, but the click that ends the run down the flipper', () => {
     const hard = LIST.filter((x) => x[1] === 'blow').map((x) => at(x[0]))
     for (let i = 1; i < hard.length; i++) {
-      if (hard[i]!.name === 'striker.top' || hard[i]!.name === 'click2') continue
+      if (hard[i]!.name === 'click2') continue
       expect(hard[i]!.n - hard[i - 1]!.n, hard[i]!.name).toBeGreaterThanOrEqual(plan.blowsApart.v)
+    }
+  })
+  it('grazes the roof guide: a cue, no stand on it', () => {
+    const g = at('striker.roofGraze')
+    expect(g.kind).toBe('cue')
+    expect(stands(g.n)).toBe(false)
+    expect(stands(g.n - 1)).toBe(false)
+  })
+  it('runs the clock at full between its stands, and changes it on a blow only', () => {
+    const n0 = at('bat.1').n, n1 = at('click2').n
+    const hard = new Set(LIST.filter((x) => x[1] === 'blow').map((x) => at(x[0]).n))
+    const stood = [...hard].flatMap((n) => [n, n + 1, n + 2, n + 3])
+    for (const c of take.clock) {
+      if (c.n < n0 || c.n > n1) continue
+      if (c.r0 === 0) expect(hard.has(c.n), 'stand at ' + c.n).toBe(true)
+      else {
+        expect(c.r0, 'frame ' + c.n).toBe(1)
+        expect(stood.includes(c.n), 'change at ' + c.n).toBe(true)
+      }
     }
   })
   it('never shows him under half pace but where a blow holds him', () => {

@@ -8,8 +8,9 @@
 // nowhere under half of full or over full.
 // A round of the kind 'road' is an honest one: batted at the plan's angle and pace he flies by the take's own flight law, every thing that is no kicker
 // turns him like a mirror, and he comes home onto a flipper, either one; that flipper bats him next. Each thing he meets must be the one the plan names,
-// in its order; the spinner is no wall, he passes through it and it whirls (a cue each way). Where the plan says home is the stand, the angle is turned,
-// near the plan's, until he lands on the stand itself. The blows fall on even frames by the tool's own stop.
+// in its order; the spinner is no wall, he passes through it, it whirls (a cue each way) and takes a little of his pace. A mark the plan calls a graze
+// is a cue, not a blow: no stand. The bat's angle and pace and the spinner's take are turned, near the plan's, until every hard blow falls a whole
+// count of frames after the bat, so that the take's clock need not run slower anywhere to set a blow on its picture.
 
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -64,17 +65,25 @@ export const striker = (H, at, planFile = PLAN) => {
     }
   }
   // an honest road from a place on a flipper: the ways, the things that turn him, the spinner's whirls, the flipper he comes home to
-  const ride = (p0, deg, w, skip0, t0) => {
+  const ride = (p0, deg, w, skip0, t0, keep = 1) => {
     let p = p0, v = [Math.cos((deg * Math.PI) / 180) * w, Math.sin((deg * Math.PI) / 180) * w], skip = skip0, u = t0
     const out = { segs: [], hits: [], spins: [], home: null }
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       const h = S.fly(p, v, 2, u, 2, skip)
       if (!h) return out
-      out.segs.push({ t: u, p, v, T: h.T })
       if (spin) {
+        // the spinner is no wall: where his middle crosses its line within reach of it, it whirls and takes the plan's part of his pace
         const ys = spin[1] + spin[3] / 2, A = 0.5 * g, B = v[1], C = p[1] - ys, D = B * B - 4 * A * C
-        if (D > 0) for (const r of [(-B - Math.sqrt(D)) / (2 * A), (-B + Math.sqrt(D)) / (2 * A)].sort((a, b) => a - b)) if (r > 0 && r < h.T) { const x = p[0] + v[0] * r; if (x > spin[0] - Q.spinReach && x < spin[0] + spin[2] + Q.spinReach) out.spins.push({ t: u + r, p: [x, ys], up: B + g * r < 0 }) }
+        const r = D > 0 ? [(-B - Math.sqrt(D)) / (2 * A), (-B + Math.sqrt(D)) / (2 * A)].sort((a, b) => a - b).find((x) => x > 1e-7 && x < h.T && p[0] + v[0] * x > spin[0] - Q.spinReach && p[0] + v[0] * x < spin[0] + spin[2] + Q.spinReach) : undefined
+        if (r !== undefined) {
+          out.segs.push({ t: u, p, v, T: r })
+          const vy = v[1] + g * r
+          out.spins.push({ t: u + r, p: [p[0] + v[0] * r, ys], up: vy < 0 })
+          p = [p[0] + v[0] * r, ys]; v = [v[0] * keep, vy * keep]; u += r
+          continue
+        }
       }
+      out.segs.push({ t: u, p, v, T: h.T })
       if (h.th.kind === 'flipper') { out.home = { t: u + h.T, th: h.th, p: h.p, v: h.v }; return out }
       const d = h.v[0] * h.n[0] + h.v[1] * h.n[1]
       out.hits.push({ t: u + h.T, th: h.th, p: h.p, vIn: h.v, n: h.n, v: [h.v[0] - 2 * d * h.n[0], h.v[1] - 2 * d * h.n[1]] })
@@ -82,6 +91,14 @@ export const striker = (H, at, planFile = PLAN) => {
       p = h.p; v = out.hits[out.hits.length - 1].v; skip = h.th; u += h.T
     }
     return out
+  }
+  // the run down the stand's flipper from a landing above the stand: he keeps what he has along it
+  const run = (home) => {
+    const D = len(sub(at.p, home.p))
+    const e = unit(sub(at.p, home.p))
+    const along = home.v[0] * e[0] + home.v[1] * e[1]
+    const a = 0.5 * g * e[1]
+    return { D, e, along, u: (-along + Math.sqrt(along * along + 4 * a * D)) / (2 * a) }
   }
   const free = (t, p, v) => { const q = { t, k: 'free', st: 'roll', p, v, acc: [0, g], z }; legs.push(q); mine.push(q) }
   let t = at.t
@@ -124,33 +141,70 @@ export const striker = (H, at, planFile = PLAN) => {
       notes.push(['high striker, round', k, 'on', q.on, 'part of its face', q.at, 'at', M.map(f3), 'bat off the resting flipper\'s square, degrees', f3(angle(v0, at.n)), 'up frames', q.up, 'at of full', f3(pace(v0, say) / P.full), 'in off its square', f3(angle(hit.v, [-hit.n[0], -hit.n[1]])), 'kick off its square', f3(angle(v1, hit.n)), 'down frames', q.down, 'at of full', f3(pace(v1, say) / P.full), 'lands at of full', f3(pace([v1[0], v1[1] + g * tDown], say) / P.full)])
       t = tM + tDown
     } else if (q.kind === 'road') {
-      const w = q.pace * P.full
-      const homeTh = q.home === 'stand' ? at.th : S.thing(2, q.home)
+      const homeTh = S.thing(2, q.home)
       const told = (r) => r.hits.map((h) => h.th.id + ' at ' + h.p.map(f3)).join(', then ') + (r.home ? ', home on ' + r.home.th.id : ', and no flipper')
-      const right = (r) => r.home && r.home.th === homeTh && r.hits.length === q.marks.length && r.hits.every((h, j) => h.th.id === q.marks[j].on) && r.spins.length === (q.spins ?? []).length
-      let deg = q.deg
-      let r = ride(from, deg, w, bat.th, t)
-      if (!right(r)) throw new Error(say + 'batted at ' + deg + ' degrees he meets ' + told(r) + ', the spinner ' + r.spins.length + ' times')
-      if (q.home === 'stand') {
-        const want = sOf(flip, at.p)
-        const off = (a) => { const x = ride(from, a, w, bat.th, t); return right(x) ? sOf(flip, x.home.p) - want : NaN }
-        let e = off(deg)
-        for (let i = 0; i < 60 && Math.abs(e) > 1e-9; i++) {
-          const e1 = off(deg + 1e-4)
-          let step = -e / ((e1 - e) / 1e-4)
-          if (!Number.isFinite(step)) throw new Error(say + 'turning the angle toward the stand he leaves his road at ' + f3(deg) + ' degrees')
-          step = Math.max(-0.2, Math.min(0.2, step))
-          deg += step
-          e = off(deg)
-          if (Number.isNaN(e)) throw new Error(say + 'turning the angle toward the stand he leaves his road at ' + f3(deg) + ' degrees')
+      const right = (r) => r.home && r.home.th === homeTh && r.hits.length === q.marks.length && r.hits.every((h, j) => h.th.id === q.marks[j].on) && r.spins.length === (q.spins ?? []).length && (!q.land || (homeTh === at.th && sOf(flip, r.home.p) < sOf(flip, at.p)))
+      // what is turned until every hard blow falls a whole count of frames after the bat: the bat's angle, its pace, the spinner's take, each for
+      // the count the plan pairs it with (frames: to each hard blow in order, to the landing, and with a last landing the run down to the stand)
+      const x = { deg: q.deg, pace: q.pace, keep: q.spinKeep ?? 1 }
+      const flight = () => ride(from, x.deg, x.pace * P.full, bat.th, t, x.keep)
+      const counts = (r) => [...r.hits.filter((h, j) => !q.marks[j].graze).map((h) => (h.t - t) * fps), (r.home.t - t) * fps, ...(q.land ? [run(r.home).u * fps] : [])]
+      const off = (j) => { const r = flight(); return right(r) ? counts(r)[j] - q.frames[j] : null }
+      let r = flight()
+      if (!right(r)) throw new Error(say + 'from ' + from.map(f3) + ' batted at ' + x.deg + ' degrees, ' + x.pace + ' of full, he meets ' + told(r) + ', the spinner ' + r.spins.length + ' times')
+      if (q.turn) {
+        // all the turned things at once (a pace turned alone would take him off a road that goes by a corner): Newton's steps, each halved until
+        // he is still on his road and nearer his frames
+        const fine = { deg: 1e-6, pace: 1e-6, keep: 1e-6 }
+        const TOL = 1e-6
+        const offs = () => { const r = flight(); return right(r) ? q.turn.map((key, j) => counts(r)[j] - q.frames[j]) : null }
+        const size = (e) => Math.max(...e.map(Math.abs))
+        const solve = (A, b) => {
+          const n = b.length, M = A.map((row, i) => [...row, b[i]])
+          for (let c = 0; c < n; c++) {
+            let piv = c
+            for (let k = c + 1; k < n; k++) if (Math.abs(M[k][c]) > Math.abs(M[piv][c])) piv = k
+            ;[M[c], M[piv]] = [M[piv], M[c]]
+            for (let k = c + 1; k < n; k++) { const m = M[k][c] / M[c][c]; for (let l = c; l <= n; l++) M[k][l] -= m * M[c][l] }
+          }
+          const out = new Array(n).fill(0)
+          for (let c = n - 1; c >= 0; c--) { let v = M[c][n]; for (let l = c + 1; l < n; l++) v -= M[c][l] * out[l]; out[c] = v / M[c][c] }
+          return out
         }
-        if (Math.abs(e) > 1e-7) throw new Error(say + 'no angle near the plan\'s lands him on the stand; he is ' + f3(e) + ' balls off it')
-        r = ride(from, deg, w, bat.th, t)
+        let e = offs()
+        for (let it = 0; it < 200 && size(e) > TOL / 4; it++) {
+          const J = q.turn.map(() => [])
+          q.turn.forEach((key, c) => {
+            const was = x[key]
+            x[key] = was + fine[key]
+            let e1 = offs(), h = fine[key]
+            if (e1 === null) { x[key] = was - fine[key]; e1 = offs(); h = -fine[key] }
+            x[key] = was
+            if (e1 === null) throw new Error(say + 'turning ' + key + ' at ' + was + ' he leaves his road')
+            e1.forEach((v, j) => { J[j][c] = (v - e[j]) / h })
+          })
+          const d = solve(J, e.map((v) => -v))
+          const was = q.turn.map((key) => x[key])
+          let got = null
+          for (let b = 0, k = 1; b < 50 && got === null; b++, k /= 2) {
+            q.turn.forEach((key, c) => { x[key] = was[c] + d[c] * k })
+            const e2 = offs()
+            if (e2 !== null && size(e2) < size(e)) got = e2
+          }
+          if (got === null) { q.turn.forEach((key, c) => { x[key] = was[c] }); throw new Error(say + 'its blows do not come onto their frames: off by ' + e.map(f3) + ' at ' + q.turn.map((key) => key + ' ' + x[key])) }
+          e = got
+        }
+        if (size(e) > TOL) throw new Error(say + 'its blows do not come onto their frames: off by ' + e.map(f3) + ' at ' + q.turn.map((key) => key + ' ' + x[key]))
+        if (x.pace > 1 || x.pace < 0.5) throw new Error(say + 'the bat would be ' + f3(x.pace) + ' of full')
+        if (x.keep > 1 + 1e-12 || x.keep < Q.spinKeepLeast) throw new Error(say + 'the spinner would leave him ' + f3(x.keep) + ' of his pace')
+        r = flight()
       }
+      const deg = x.deg
       const blows = []
       const all = [...r.hits.map((h, j) => ({ ...h, m: q.marks[j] })), ...r.spins.map((x, j) => ({ ...x, cue: q.spins[j] }))].sort((a, b) => a.t - b.t)
       for (const x of all) {
         if (x.cue) { name(x.cue, x.t, 'cue', 'street.spinner'); continue }
+        if (x.m.graze) { name(x.m.name, x.t, 'cue', x.m.on); blows.push([x.m.name, 'a graze', f3((x.t - t) * fps), 'off its square', f3(angle(x.vIn, [-x.n[0], -x.n[1]]))]); continue }
         stop(x.t, x.m.stand ?? 0)
         name(x.m.name, x.t, 'blow', x.m.on)
         blows.push([x.m.name, f3((x.t - t) * fps), 'in off its square', f3(angle(x.vIn, [-x.n[0], -x.n[1]])), 'at', x.p.map(f3)])
@@ -163,20 +217,16 @@ export const striker = (H, at, planFile = PLAN) => {
       })
       if (r.home.th === bat.th && back > r.home.t - t) throw new Error(say + 'the flipper is not back at its rest when he lands')
       rounds.push({ k, on: q.marks.map((m) => m.on), name: q.marks.map((m) => m.name), tBat: t, tHome: r.home.t, home: r.home.th.id, deg, hits: r.hits, spins: r.spins, vHome: r.home.v })
-      notes.push(['high striker, round', k, 'an honest road from', bat.th.f.id, 'balls from its pivot', f3(sOf(bat.th.f, from)), 'at degrees', f3(deg), 'at of full', q.pace, 'blows, frames after the bat:', ...blows, 'the spinner whirls, frames after the bat', r.spins.map((x) => f3((x.t - t) * fps) + (x.up ? ' up' : ' down')), 'home on', r.home.th.f.id, 'balls from its pivot', f3(sOf(r.home.th.f, r.home.p)), 'frames', f3((r.home.t - t) * fps), 'lands at of full', f3(len(r.home.v) / P.full)])
+      notes.push(['high striker, round', k, 'an honest road from', bat.th.f.id, 'balls from its pivot', f3(sOf(bat.th.f, from)), 'at', from.map((c) => Math.round(c * 1e6) / 1e6), 'at degrees', deg, 'at of full', x.pace, 'the spinner leaves him', x.keep, 'blows, frames after the bat:', ...blows, 'the spinner whirls, frames after the bat', r.spins.map((x) => f3((x.t - t) * fps) + (x.up ? ' up' : ' down')), 'home on', r.home.th.f.id, 'balls from its pivot', f3(sOf(r.home.th.f, r.home.p)), 'frames', f3((r.home.t - t) * fps), 'lands at of full', f3(len(r.home.v) / P.full)])
       t = r.home.t
-      cur = { p: q.home === 'stand' ? at.p : r.home.p, fl: flipOf(r.home.th.f.id) }
+      cur = { p: r.home.p, fl: flipOf(r.home.th.f.id) }
       if (q.land) {
         // the last landing: onto the stand's own flipper above the stand; he keeps what he has along it and runs down it to the stand, where the
         // take's click takes him, as he came to that click before this unit stood here
         if (r.home.th !== at.th) throw new Error(say + 'he does not land on the flipper of the stand')
-        const D = len(sub(at.p, r.home.p))
-        const e = unit(sub(at.p, r.home.p))
-        if (sOf(flip, r.home.p) > sOf(flip, at.p) || e[1] <= 0) throw new Error(say + 'he lands below the stand')
-        const along = r.home.v[0] * e[0] + r.home.v[1] * e[1]
+        const { D, e, along, u } = run(r.home)
+        if (e[1] <= 0) throw new Error(say + 'he lands below the stand')
         if (along < half) throw new Error(say + 'along the flipper he keeps ' + f3(along / P.full) + ' of full, under half pace')
-        const a = 0.5 * g * e[1]
-        const u = (-along + Math.sqrt(along * along + 4 * a * D)) / (2 * a)
         stop(t, 0)
         name(q.land, t, 'blow', flip.id)
         const leg = { t, k: 'free', st: 'roll', p: r.home.p, v: [e[0] * along, e[1] * along], acc: [g * e[1] * e[0], g * e[1] * e[1]], z }
