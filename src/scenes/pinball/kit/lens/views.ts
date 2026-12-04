@@ -1,6 +1,6 @@
 // PINBALL SCENE, THE LENS KIT (pin_lens). The views of the pinball scene, each a plain function of the take and of n: no view keeps memory, none types a
 // frame. Places are in balls as src/table/layout.ts writes them; the numbers of each view stand in ONE table at its head, to be tuned on pictures.
-import { APRON_Y, MID, SPIRAL, SPIRAL_TOP, TIER_Y, floorZ } from '../../../../table/layout'
+import { APRON_Y, MID, SPIRAL, SPIRAL_TOP, TIER_Y, floorZ, railOf } from '../../../../table/layout'
 import type { Take } from './take'
 import { NAMES } from './take'
 import { add, aim, eased, len, mix, mix3, mixView, mul, seen, share, smooth, sub, unit, type V3, type View } from './math'
@@ -497,7 +497,44 @@ const fallMark = (take: Take, n: number): V3 => {
   const flat = unit([d[0], d[1], 0])
   return add(r, mul(flat, fallPast(n - slam)))
 }
-export const secondFall = (take: Take, n: number): View => {
+// VIEW 6 WHERE THE FIREHOUSE HAS ITS OWN VIEW (rulings T117 E, T113 c and h): CLOSE AND LOW, DOWN THE TABLE OF HIM, so that the highway's wire
+// ramp, its hoops and its trestles stand BEHIND him and none before him, and he is a fifth of the height and over. The lens goes with him at his
+// own pace: its place is his own place, evened, and a heading, a height and a distance from it; the look is laid on his true place, so he is steady
+// in the picture. It backs away before him as he comes down the Office and falls off its edge, a little to the table's right of his way, where both
+// of the highway's tall trestles are behind him; as he runs at the slingshot it backs off to the left of his way, clear of the slingshot's plate;
+// as he is thrown along the Street it comes round before him, down the table of him and lower, so that the ramp's rails pass above and to the left
+// of his glass until he is at the highway's foot. AT THE FOOT HE GOES THROUGH THE RAMP'S THROAT (its wires within a fifth of a ball of his middle,
+// ruling T113 q): no lens clears his glass there; this one keeps his arrow read with the wires behind its barb, on two of the film's pictures and
+// no more. From there it closes on him, over the left slingshot, toward the place the firehouse's view takes him from at the mouth.
+const NEAR = {
+  // its glass; his place evened over so many frames either side (before the kick: the kick's own place)
+  fov: 54, even: 3,
+  // heading (degrees from straight down the table toward the table's right; less than none: toward its left), degrees over him, balls from him:
+  // through the fall; at the slingshot's crack; at the highway's foot; at the mouth, where the firehouse's view takes over
+  fall: [32, 12, 3.2] as V3, crack: [-24, 14, 4.2] as V3, foot: [-10, 7, 4.2] as V3, mouth: [6, 12, 3.0] as V3,
+  // he is at the highway's foot on the first frame his glass is over the ramp's first leg: so many balls to the right of the ramp's foot
+  reach: 1.25,
+  // where he stands in the picture: across through the fall, across on the run to the mouth (room before him), and how far down
+  across: [0.5, 0.56] as [number, number], down: 0.58
+}
+const HIGHWAY_FOOT = railOf('highway').points[0]!
+const fallNear = (take: Take, n: number): View => {
+  const kick = at(take, 'triple'), land = at(take, 'streetLand'), crack = crackFrame(take), mouth = at(take, 'house')
+  // the frame he is at the highway's foot: the first after the crack on which he is that near it (the mouth's own frame if he never is)
+  let foot = mouth
+  for (let i = crack + 1; i < mouth; i++) if (ball(take, i)[0] <= HIGHWAY_FOOT[0]! + NEAR.reach) { foot = i; break }
+  let c: V3 = [0, 0, 0]
+  for (let i = -NEAR.even; i <= NEAR.even; i++) c = add(c, ball(take, Math.max(kick, n + i)))
+  c = mul(c, 1 / (2 * NEAR.even + 1))
+  const round = mix3(mix3(mix3(NEAR.fall, NEAR.crack, eased(n, land, crack)), NEAR.foot, eased(n, crack, foot)), NEAR.mouth, eased(n, foot, mouth))
+  const eye = roundHim(c, round)
+  const b = ball(take, n)
+  const own: View = { eye, at: aim(eye, b, mix(NEAR.across[0], NEAR.across[1], eased(n, crack, crack + 6)), NEAR.down, NEAR.fov), fov: NEAR.fov, sharp: b, open: 0 }
+  return keep(own, b)
+}
+// (the far view below stands where the take has no name for the firehouse's mouth: the view then runs on through the hold)
+export const secondFall = (take: Take, n: number): View => (at(take, 'house') <= at(take, 'slam') ? fallNear(take, n) : fallFar(take, n))
+const fallFar = (take: Take, n: number): View => {
   const b = ball(take, n)
   const crack = crackFrame(take)
   const slam = at(take, 'slam')
@@ -534,16 +571,18 @@ export const secondFall = (take: Take, n: number): View => {
   return n >= slam ? out : keep(out, b)
 }
 
-// VIEW 7, THE FIREHOUSE (shot 3.1, from the mouth's name to the kick; ruling T94 h). LOW, under the leaf's foot, looking up at him: the lens stands
-// on the street before the house's mouth, lower than his crown, so that the leaning leaf's dark underside is what it sees come down on him. IT DOES
+// VIEW 7, THE FIREHOUSE (shot 3.1, from the mouth's name to the kick; rulings T94 h, T117 C, T112 m). OVER HIS CROWN, LOOKING DOWN AT THE MOUTH:
+// the lens stands before the house's mouth, nearly two balls over the street, and looks down at him by about 25 degrees, so that the FACE of the
+// leaf that leans out of the mouth onto his crown is seen above its foot, from his crown up to the lintel, with the house's sign whole in the top
+// and little sky over it (from under his crown, as it stood before, the leaf's face was not seen and he stood free before an open mouth). IT DOES
 // NOT EASE INTO THE STOP: until the slam it goes with him at his own pace, frame for frame, and it stops on the frame he stops; from there it stands
 // still but for the blows. Each blow throws the whole picture (the lens and its look together) a measured way and back on the blow's own frame and
 // the three after, so that the film, which shows every second frame, shows two thrown pictures of every blow; each blow is harder than the last.
 const HOUSE = {
   // the lens's place from his place on the slam: balls to his right, balls down the table from him, balls over the street's floor
-  off: [0.35, 2.5, 0.3] as V3,
+  off: [0.2, 3.0, 1.9] as V3,
   // its glass, and where he stands in the picture at rest
-  fov: 54, across: 0.5, down: 0.66,
+  fov: 46, across: 0.52, down: 0.74,
   // the blows: the name, how far the picture is thrown (balls), and which way (to his right, down the table, up)
   blows: [['slam', 0.07, [-1, 0, 0.3]], ['leaf', 0.1, [0, 0, -1]], ['thump1', 0.14, [0.3, 0, 1]], ['thump2', 0.19, [-0.3, 0, 1]]] as [keyof typeof NAMES, number, V3][],
   // the share of the throw on the blow's frame and on the three after
@@ -555,10 +594,10 @@ export const firehouse = (take: Take, n: number): View => {
   const c = ball(take, n)
   let go: V3 = n < slam ? sub(c, rest) : [0, 0, 0]
   for (const [name, far, way] of HOUSE.blows) {
-    // (between two frames, where the picture's blur asks, the throw lies evenly between theirs)
-    const k = n - at(take, name)
-    const i = Math.floor(k)
-    if (k >= 0 && i < HOUSE.beat.length) go = add(go, mul(unit(way), far * mix(HOUSE.beat[i]!, HOUSE.beat[i + 1] ?? 0, k - i)))
+    // (the throw is the WHOLE FRAME's own: between two frames, where the picture's blur asks, the lens stands where the frame has it, so a frame
+    // of a blow is one sharp picture and never two laid over each other)
+    const i = Math.floor(n - at(take, name) + 1e-6)
+    if (i >= 0 && i < HOUSE.beat.length) go = add(go, mul(unit(way), far * HOUSE.beat[i]!))
   }
   const eye: V3 = [rest[0] + HOUSE.off[0], rest[1] + HOUSE.off[1], G2 + HOUSE.off[2]]
   return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, HOUSE.down, HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
