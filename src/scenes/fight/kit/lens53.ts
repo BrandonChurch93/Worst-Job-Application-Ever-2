@@ -36,6 +36,15 @@ const LEG_HIGH: Glass = { ...SIDE, at: [1020, 876], lift: 322, el: 6, tall: 210,
 const LEG: Glass = { ...SIDE, at: [1020, 876], lift: 165, el: 6, tall: 210, fov: 30 }
 const ARC: Glass = { on: 'arena', at: [720, 720], lift: 250, az: -62, el: 18, tall: 400, fov: 32, open: 0 }
 const GLASS: Glass = { on: 'arena', at: [330, 596], lift: 115, az: -55, el: 30, tall: 410, fov: 35, open: 0 }
+const LIES: Glass = { on: 'arena', at: [305, 478], lift: 10, az: -56, el: 14, tall: 150, fov: 30, open: 0 }
+const BORES: Glass = { on: 'arena', at: [829, 544], lift: 80, az: 180, el: 4, tall: 420, fov: 60, open: 0 }
+const KNEEL: Glass = { on: 'arena', at: [420, 565], lift: 70, az: -118, el: 4, tall: 250, fov: 60, open: 0 }
+const NEAR: Glass = { on: 'arena', at: [481, 555], lift: 70, az: -134, el: 2, tall: 354, fov: 43, open: 0 }
+const PITS: Glass = { on: 'arena', at: [262, 556], lift: 50, az: -45, el: 6, tall: 250, fov: 55, open: 0 }
+const HULL: Glass = { on: 'arena', at: [600, 547], lift: 75, az: -72, el: 3, tall: 380, fov: 46, open: 0 }
+const LEAP: Glass = { ...FOOT, at: [300, 545], lift: 110, el: 8, tall: 375 }
+const HIT: Glass = { ...FOOT, at: [665, 590], lift: 215, el: 8, tall: 545 }
+const ROOM: Glass = { on: 'arena', at: [960, 540], lift: 60, az: -90, el: 30, tall: 1100, fov: 36, open: 0 }
 
 export const ROWS53: readonly Row53[] = [
   { id: 'B1-click', from: '9.1', until: '10.1', a: { on: 'arena', at: [1150, 560], lift: 130, az: -100, el: 55, tall: 380, fov: 40, open: 0 } },
@@ -53,7 +62,17 @@ export const ROWS53: readonly Row53[] = [
   { id: 'KD-batter', from: '18.1', until: '20.1', a: BATTER },
   { id: 'KD-leg', from: '20.1', until: '20.2+', a: { ...LEG_HIGH, over: [0, 0.9], ease: [0.5, 1] }, b: LEG },
   { id: 'KD-flight', from: '20.2+', until: '20.4', a: { ...LEG, over: [0.07, 1], ease: [0, 1] }, via: ARC, b: GLASS },
-  { id: 'KD-glass', from: '20.4', until: '21.3', a: GLASS }
+  { id: 'KD-glass', from: '20.4', until: '21.3', a: GLASS },
+  { id: 'S1-lies', from: '42.1e', until: '43.1', a: LIES },
+  { id: 'S2-bores', from: '43.1', until: '44.1', a: BORES },
+  { id: 'S3-kneel', from: '44.1', until: '45.1', a: KNEEL },
+  { id: 'S4-near', from: '45.1', until: '47.1', a: NEAR },
+  { id: 'S5-pits', from: '47.1', until: '48.1', a: PITS },
+  { id: 'S6-hull', from: '48.1', until: '49.1', a: HULL },
+  { id: 'S7-leap', from: '49.1', until: '49.2', a: { ...LEAP, over: [0.05, 0.88], ease: [0, 1] }, b: HIT },
+  { id: 'S7-hit', from: '49.2', until: '49.2e', a: HIT },
+  { id: 'S7-back', from: '49.2e', until: '49.3e', a: { ...HIT, ease: [0, 1] }, b: ROOM, jolt: ['49.2e', '49.3'] },
+  { id: 'S7-room', from: '49.3e', until: '50.1', a: ROOM }
 ]
 
 export function rowAt53(n: number): Row53 | null {
