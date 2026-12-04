@@ -25,6 +25,8 @@ export const E = {
   signUp: 8,
   // The coal: its glow as a coal (0 to 1), and the frames over which his fire sinks to it after the third blow.
   coal: 0.55, sink: 6,
+  // In the hold his fire has risen this far (0 to 1) by the time the door's lamp lights.
+  early: 0.35,
   // The ring on the flipper flickers awake under his tip over this many frames, and is lit this long before he is on the flipper.
   wake: 8, ahead: 6,
   // The click's light over his glass: its frames, and its width in balls as it opens and as it goes.
@@ -68,6 +70,11 @@ export const standInsAt = (n: number): Fx[] => {
   return out
 }
 
+// How far his fire has gathered in the hold, 0 to 1: from the cut to the door's light it rises to E.early, then to full at click3.
+const gather = (n: number): number => {
+  const cut = frameOf(N.cutShoulder), door = frameOf(N.doorLit), click = frameOf(N.click3)
+  return n < door ? E.early * clamp((n - cut + 1) / (door - cut)) : E.early + (1 - E.early) * clamp((n - door + 1) / (click - door))
+}
 export const draw: Draw = (at, out) => {
   const n = at.n, f = frameOf, ball = ballAt(n), was = (back: number) => ballAt(n - back)
   const lit = n - f(BEFORE.caughtFire), fire = { n, ball, was }
@@ -84,16 +91,17 @@ export const draw: Draw = (at, out) => {
     fx.burn(out, { ...fire, lit })
     fx.wireFire(out, Math.min(clamp((n - f(N.wireOn)) / E.wireEase), clamp((f(N.coilIn) - n) / E.wireEase)))
     if (n >= f(N.coilOut)) fx.scorch(out, { was, frames: Math.min(E.scorch, n - f(N.coilOut)) })
-  } else if (n < f(N.doorLit)) {
-    // Stopped dead by the third: his fire sinks to a coal, and a coal he stays down the slope, onto the flipper and in its crook.
+  } else if (n < f(N.cutShoulder)) {
+    // Stopped dead by the third: his fire sinks to a coal, and a coal he stays down the slope, onto the flipper and through the catch.
     const sunk = clamp((n - f(N.steelHit[2])) / E.sink)
     if (sunk < 1) { fx.burn(out, { ...fire, lit, level: 1 - sunk }); fx.calm(out, sunk) }
     fx.coal(out, { ...fire, glow: E.coal * sunk })
   } else if (n < f(N.click3)) {
-    // THE DECISION: from the door's light the coal grows to full fire through the hold, with its crown of flame on the rim.
-    const grow = clamp((n - f(N.doorLit)) / (f(N.click3) - f(N.doorLit)))
+    // THE DECISION (T43): his fire rises from the FIRST frame of the hold, slowly to the door's light and then faster to full at click3, with its
+    // crown of flame on the rim: something gathers on every frame.
+    const grow = gather(n)
     fx.coal(out, { ...fire, glow: E.coal + (1 - E.coal) * grow })
-    fx.burn(out, { ...fire, lit: n - f(N.doorLit), level: grow })
+    fx.burn(out, { ...fire, lit: n - f(N.cutShoulder), level: grow })
     fx.crown(out, { ...fire, k: grow })
   } else {
     // click3: the gathered fire lets go backward as a jet; then the comet's fire behind him to the wire.
