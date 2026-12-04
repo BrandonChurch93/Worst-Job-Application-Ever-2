@@ -76,17 +76,17 @@
     },
     {
      "at": "7.2+",
-     "do": "The back cannon locks",
+     "do": "The hatch on its back locks shut over the turret; the button rides bare, the word whole",
      "expect": "any"
     },
     {
      "at": "8.1",
-     "do": "It roars: helm forward, eye hot, a ring of dust runs across the floor at him",
+     "do": "It roars: helm forward, eye hot, the turret comes up flat over the button; a ring of dust runs across the floo",
      "expect": "any"
     },
     {
      "at": "8.4",
-     "do": "He goes: low, left to right, toward the machine",
+     "do": "He goes: low, left to right, toward the machine; the turret sinks back in, the hatch shuts",
      "expect": "any"
     }
    ],
@@ -1008,7 +1008,7 @@
     },
     {
      "at": "51.1",
-     "do": "He leaves the ground: his whole body level behind his two hands; the ball starts away",
+     "do": "He leaves the ground, up and back: his whole body laid out behind his two hands, the beam slanting down; the b",
      "expect": "any"
     },
     {
