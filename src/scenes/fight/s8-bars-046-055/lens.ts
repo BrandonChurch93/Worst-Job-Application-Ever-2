@@ -14,7 +14,9 @@ const ROWS: readonly LensRow[] = [
   { id: 'FI-07', from: '52.1', until: '53.1', he: [[515, 650, 150], [515, 650, 150]], side: -0.15, a: { on: 'arrow', az: -128, el: 10, lift: 0, tall: 260, fov: 50, open: 0 } },
   { id: 'FI-08', from: '53.1', until: '54.1', hold: '52.1', he: [[515, 650, 150], [515, 650, 150]], side: -0.15, a: { on: 'arrow', az: -128, el: 10, lift: 0, tall: 260, fov: 50, open: 0 } },
   { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '54.1', until: '55.1', he: [[1000, 620, 200], [1000, 620, 200]], a: { on: 'arena', at: [1780, 485], az: -125, el: 28, lift: 100, tall: 520, fov: 45, open: 0, over: [0.05, 0.45], ease: [0, 1] }, b: { on: 'arena', at: [1100, 560], az: -125, el: 35, tall: 1050, fov: 45, open: 0 } },
-  { id: 'FI-10', from: '55.1', until: '56.1', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 }, pose: FIXED_LENS }
+  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '55.1', until: '55.2', he: [[497, 712, 82], [497, 712, 82]], a: { on: 'arena', at: [1110, 618], az: -95, el: 75, lift: 10, tall: 200, fov: 45, open: 0 } },
+  { id: 'FI-09', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], from: '55.2', until: '55.3', he: [[497, 712, 82], [497, 712, 82]], a: { on: 'arena', at: [770, 685], az: -100, el: 14, lift: 150, tall: 420, fov: 50, open: 0 } },
+  { id: 'FI-10', from: '55.3', until: '56.1', he: [[556, 683, 0], [556, 683, 0]], a: { on: 'arena', at: [924.49, 590.8], az: -90, el: 90, tall: 532.42, fov: 20 }, pose: FIXED_LENS }
 ]
 
 export const rows = ROWS
