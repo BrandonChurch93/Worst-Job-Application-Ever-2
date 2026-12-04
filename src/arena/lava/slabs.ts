@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { CUE, SCENE, filmFrameNow } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
 import { arrowAt } from '../../boss/film/path'
+import { shockAt } from '../../boss/film/act'
 import { POWER_BURST, POWER_PULSES } from '../../cursor/act/aura'
 import { PAGE, SLABS, type Pt } from '../layout'
 import { KEEP, offButton, offWalk, walkLine } from '../clear'
@@ -118,6 +119,48 @@ export function slabAt(x: number, y: number): number {
   return best
 }
 
+// Where the slam's blow met the floor, and when: its crater nearest the arrow. Null where the film has no slam.
+export function slamBlow(): { x: number; y: number; frame: number } | null {
+  const all = FILM_BREAKS.filter((b) => b.thing === 'crater' && b.cue === 'SLAM')
+  if (!all.length) return null
+  const him = arrowAt(all[0]!.frame)
+  const b = him ? all.reduce((a, q) => (Math.hypot(q.x - him.x, q.y - him.y) < Math.hypot(a.x - him.x, a.y - him.y) ? q : a)) : all[0]!
+  return { x: b.x, y: b.y, frame: b.frame }
+}
+// The frame on which the slam's shock reaches a point of the floor: the boss's own ring (shockAt), run out from the blow. Never
+// before the frame after the blow. Where the ring dies before it gets there: the frame on which it dies.
+export function slamReaches(p: Pt): number {
+  const blow = slamBlow()
+  if (!blow) return Infinity
+  const far = Math.hypot(p.x - blow.x, p.y - blow.y)
+  let f = blow.frame
+  for (; f < blow.frame + 120; f += 0.25) {
+    const ring = shockAt(f, 'slam')
+    if (ring ? ring.r >= far : f > blow.frame + 1) break
+  }
+  return Math.max(blow.frame + 1, f)
+}
+
+// When the slam jolts a slab: when the shock from the blow reaches the nearest place of its outline; the list of breaks says when
+// its crack is drawn, a few frames on for the near slabs (the Builder, 2:13 AM MT Dec 2: "your slabs and jets answer the blow: they start at the contact and
+// travel outward, later with distance"). Found at first use and kept (see powerPlace below on why not as this module loads).
+let joltAt: number[] | null = null
+const slamJolts = (): number[] => (joltAt ??= SLABS.map((s, i) => {
+  const blow = slamBlow()
+  if (!blow) return cracked[i]!
+  let near = SLAB_MIDDLES[i]!, least = Infinity
+  const o = s.outline
+  for (let k = 0; k < o.length; k++) {
+    const a = o[k]!, b = o[(k + 1) % o.length]!
+    for (let u = 0; u <= 1; u += 0.125) {
+      const q = { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }, d = Math.hypot(q.x - blow.x, q.y - blow.y)
+      if (d < least) { least = d; near = q }
+    }
+  }
+  // The slab the blow lands on jolts with the blow itself.
+  return slabAt(blow.x, blow.y) === i ? blow.frame : slamReaches(near)
+}))
+export const slamJoltAt = (index: number): number => slamJolts()[index] ?? CUE.SLAM
 const cracked = SLABS.map((_, i) => FILM_BREAKS.find((b) => b.thing === 'slab' && b.index === i && b.how === 'cracked')?.frame ?? CUE.SLAM)
 const blown = FILM_BREAKS.find((b) => b.thing === 'slab' && b.how === 'blown')
 const REST: readonly SlabPose[] = SLABS.map((_, i) => ({ index: i, lift: 0, tiltX: 0, tiltY: 0, pivot: SLAB_MIDDLES[i]!, slideX: 0, slideY: 0, turn: 0 }))
@@ -167,7 +210,7 @@ export function slabPose(index: number, frame: number | null): SlabPose {
   }
   // 1. The slam.
   {
-    const t = since(frame, cracked[index]!)
+    const t = since(frame, slamJoltAt(index))
     if (t > 0) {
       const s = SLAB.slam
       lift -= jolt(t, s.jolt, s.swing, s.die)

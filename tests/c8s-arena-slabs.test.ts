@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { CUE, SCENE } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { SLABS } from '../src/arena/layout'
-import { SLAB, SLAB_MIDDLES, slabAt, slabCarry, slabMatrix, slabPose, slabPoseNow, slabsOfFinish } from '../src/arena/lava/slabs'
+import { SLAB, SLAB_MIDDLES, slabAt, slabCarry, slabMatrix, slabPose, slabPoseNow, slabsOfFinish, slamBlow, slamJoltAt, slamReaches } from '../src/arena/lava/slabs'
 import { KEEP, walkLine } from '../src/arena/clear'
 import { SIZE } from '../src/boss/look1/pose'
 
@@ -45,11 +45,29 @@ describe('the pose of a slab by film frame', () => {
       }
     }
   })
-  it('moves each slab at the frame the list of breaks cracks it', () => {
-    for (const b of FILM_BREAKS.filter((q) => q.thing === 'slab' && q.how === 'cracked')) {
-      expect(slabPose(b.index, b.frame).lift).toBe(0)
-      expect(slabPose(b.index, b.frame + 3).lift).not.toBe(0)
+  // Restated by the Builder's ruling of 2:13 AM MT Dec 2 ("your slabs and jets answer the blow: they start at the contact and travel
+  // outward, later with distance"). Before it every slab moved at the frame the list of breaks cracks it, all eight outer ones at once.
+  it('the slam jolts each slab when the shock from the blow reaches it: the struck slab with the blow, the others later with distance, none before the blow', () => {
+    const blow = slamBlow()!
+    const cracks = FILM_BREAKS.filter((q) => q.thing === 'slab' && q.how === 'cracked')
+    expect(cracks.length).toBe(SLABS.length)
+    const struck = slabAt(blow.x, blow.y)
+    expect(slamJoltAt(struck)).toBe(blow.frame)
+    const far = (i: number): number => Math.min(...SLABS[i]!.outline.map((p) => Math.hypot(p.x - blow.x, p.y - blow.y)))
+    for (const b of cracks) {
+      const at = slamJoltAt(b.index)
+      // Still until then (to the frame, and at every frame of the scene before), moving within three frames after.
+      for (const f of [SCENE.first, blow.frame - 1, Math.floor(at)]) expect(slabPose(b.index, f).lift, `slab ${b.index} at ${f}`).toBe(0)
+      expect(slabPose(b.index, Math.floor(at) + 3).lift, `slab ${b.index}`).not.toBe(0)
+      if (b.index !== struck) expect(at).toBeGreaterThan(blow.frame)
+      // By the shock's own ring (the boss's shockAt), and never long after the list of breaks cracks the slab.
+      if (b.index !== struck) expect(at).toBeLessThanOrEqual(slamReaches(SLAB_MIDDLES[b.index]!))
+      expect(at).toBeLessThanOrEqual(b.frame + 8)
     }
+    // Later with distance: a slab further from the blow never moves before a nearer one, and the furthest moves after the nearest.
+    const others = cracks.map((b) => b.index).filter((i) => i !== struck).sort((i, j) => far(i) - far(j))
+    for (let k = 1; k < others.length; k++) expect(slamJoltAt(others[k]!), `slab ${others[k]}`).toBeGreaterThanOrEqual(slamJoltAt(others[k - 1]!) - 0.26)
+    expect(slamJoltAt(others[others.length - 1]!)).toBeGreaterThan(slamJoltAt(others[0]!) + 2)
   })
   it('breaks the floor up by the last volley and keeps it so: six slabs tilted, two of them sunk, one riding the flow, the middle one broken and tilted at the fall but not under', () => {
     const tilt = (i: number, f: number): number => Math.hypot(slabPose(i, f).tiltX, slabPose(i, f).tiltY)

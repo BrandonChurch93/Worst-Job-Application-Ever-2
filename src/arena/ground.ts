@@ -4,7 +4,7 @@ import { materials } from '../shell/materials'
 import { merge, outlineOf, profile, sweep, translate, type ProfilePoint } from '../shell/solids'
 import { crackHalf, crackTime, rnd, seamLight, seamOpen } from './change'
 import type { SlabParts } from './lava/bodies'
-import { LAVA_NEAR_GLSL, LAVA_WALL, lavaNear, lavaWall } from './lava/under'
+import { LAVA_NEAR_GLSL, LAVA_WALL, lavaNear, lavaShock, lavaShockBand, lavaWall } from './lava/under'
 import { ARENA, CRACK_DISTANCE, PAGE, SEAMS, SLABS, inset, type Pt, type Slab } from './layout'
 import { SCORCH } from './scorch'
 import { PART, whole, type Steps } from '../boss/slices'
@@ -479,10 +479,14 @@ export function* groundSteps(seed: number): Steps<Ground> {
     // outside the film, and nothing is added then.
     shader.uniforms.arenaLavaWall = lavaWall
     shader.uniforms.arenaLavaNear = lavaNear
+    // The roar's flare (the lava's own `uShock`): where its ring has just passed the melt burns bright, and the wall over it takes more of
+    // its light and higher up (LAVA_WALL.flare).
+    shader.uniforms.arenaLavaShock = lavaShock
+    shader.uniforms.arenaLavaShockBand = lavaShockBand
     shader.vertexShader = 'varying vec2 vArenaAt;\nvarying float vArenaZ;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvArenaAt = position.xy + position.z * vec2( 0.37, 0.61 );\n\tvArenaZ = position.z;')
-    shader.fragmentShader = 'varying vec2 vArenaAt;\nvarying float vArenaZ;\nuniform vec2 arenaLavaWall;\nuniform vec4 arenaLavaNear;\n' + LAVA_NEAR_GLSL + NOISE + WALL_CRACK + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{\n\t\tvec2 arenaC = floor( vArenaAt * 1.6 );\n\t\tfloat arenaG = arenaHash( arenaC );\n\t\tfloat arenaLit = clamp( ( diffuseColor.r - 0.5 ) * 2.0, 0.0, 1.0 );\n\t\tdiffuseColor.rgb *= ( 1.0 + ( arenaG - 0.5 ) * 0.5 * ( 1.0 - arenaLit ) ) * mix( 0.5, 1.12, arenaUneven( vArenaAt ) );\n\t\tif ( arenaLavaWall.y > 0.0 ) {\n\t\t\tfloat arenaFillAt = lavaFillNear( arenaLavaNear, vArenaAt - vArenaZ * vec2( 0.37, 0.61 ), ( arenaLavaWall.x + ' + (ARENA.seamDepth - 3).toFixed(1) + ' ) / ' + (1.1 + ARENA.seamDepth - 3).toFixed(1) + ' );\n\t\t\tfloat arenaUp = vArenaZ - ( ' + (3 - ARENA.seamDepth).toFixed(1) + ' + ' + (1.1 + ARENA.seamDepth - 3).toFixed(1) + ' * arenaFillAt );\n\t\t\tfloat arenaCourse = arenaVal( vec2( dot( vArenaAt, vec2( 0.6, 0.8 ) ) * 0.09, vArenaZ * 0.5 + 3.0 ) );\n\t\t\tvec3 arenaClay = mix( vec3( 0.05, 0.036, 0.03 ), vec3( 0.21, 0.105, 0.06 ), arenaCourse );\n\t\t\tdiffuseColor.rgb = mix( diffuseColor.rgb, arenaClay, ' + LAVA_WALL.clay.toFixed(2) + ' * min( arenaLavaWall.y, 1.0 ) );\n\t\t\tfloat arenaRough = 1.0 + ' + LAVA_WALL.rough.toFixed(2) + ' * ( 0.6 * arenaVal( vArenaAt * 0.17 + 3.0 ) + 0.4 * arenaVal( vArenaAt * 0.5 + 7.0 ) - 0.5 );\n\t\t\tfloat arenaLip = 1.0 - ' + LAVA_WALL.soot.toFixed(2) + ' * smoothstep( - ' + LAVA_WALL.lip.toFixed(1) + ', 0.0, vArenaZ ) * min( arenaLavaWall.y, 1.0 );\n\t\t\tdiffuseColor.rgb = diffuseColor.rgb * mix( 1.0, arenaLip, 0.6 ) + arenaLip * arenaRough * arenaLavaWall.y * ( vec3( 1.5, 0.43, 0.05 ) * exp( - max( arenaUp, 0.0 ) / ' + LAVA_WALL.reach.toFixed(1) + ' ) * ( 0.5 + 0.5 * arenaCourse ) + vec3( 0.9, 0.55, 0.16 ) * ' + LAVA_WALL.line.toFixed(2) + ' * exp( - arenaUp * arenaUp / 2.5 ) );\n\t\t\tvec2 arenaXY = vArenaAt - vArenaZ * vec2( 0.37, 0.61 );\n\t\t\tfloat arenaFine = smoothstep( 0.3, 0.7, arenaVal( mat2( 0.6, -0.8, 0.8, 0.6 ) * vArenaAt * 0.035 + 11.0 ) + 0.35 * exp( - max( arenaUp, 0.0 ) / ' + LAVA_WALL.reach.toFixed(1) + ' ) );\n\t\t\tfloat arenaGap = min( arenaCrack( vec3( arenaXY, vArenaZ * 1.3 ) / ' + LAVA_WALL.plate[1].toFixed(1) + ' ) * ' + (LAVA_WALL.plate[1] / LAVA_WALL.plate[0]).toFixed(3) + ', mix( 1.0, arenaCrack( vec3( arenaXY, vArenaZ * 1.3 ) / ' + LAVA_WALL.plate[0].toFixed(1) + ' + 5.3 ), arenaFine ) );\n\t\t\tfloat arenaWide = 0.025 + 0.1 * arenaVal( vArenaAt * 0.21 + 4.0 );\n\t\t\tfloat arenaVein = 1.0 - smoothstep( 0.35 * arenaWide, arenaWide, arenaGap );\n\t\t\tdiffuseColor.rgb *= 1.0 - ' + LAVA_WALL.crack.toFixed(2) + ' * arenaVein * min( arenaLavaWall.y, 1.0 );\n\t\t\tfloat arenaHot = arenaVein * smoothstep( 0.35, 0.6, arenaVal( mat2( 0.8, 0.6, -0.6, 0.8 ) * vArenaAt * 0.05 + 2.0 ) ) * smoothstep( 0.3, 0.7, arenaVal( vArenaAt * 0.6 + 9.0 ) );\n\t\t\tdiffuseColor.rgb += arenaLavaWall.y * vec3( 1.7, 0.62, 0.1 ) * ' + LAVA_WALL.vein.toFixed(2) + ' * arenaHot * exp( - max( arenaUp, 0.0 ) / ' + (LAVA_WALL.reach * LAVA_WALL.veinUp).toFixed(1) + ' );\n\t\t}\n\t}')
+    shader.fragmentShader = 'varying vec2 vArenaAt;\nvarying float vArenaZ;\nuniform vec2 arenaLavaWall;\nuniform vec4 arenaLavaNear;\nuniform vec4 arenaLavaShock;\nuniform vec2 arenaLavaShockBand;\n' + LAVA_NEAR_GLSL + NOISE + WALL_CRACK + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\t{\n\t\tvec2 arenaC = floor( vArenaAt * 1.6 );\n\t\tfloat arenaG = arenaHash( arenaC );\n\t\tfloat arenaLit = clamp( ( diffuseColor.r - 0.5 ) * 2.0, 0.0, 1.0 );\n\t\tdiffuseColor.rgb *= ( 1.0 + ( arenaG - 0.5 ) * 0.5 * ( 1.0 - arenaLit ) ) * mix( 0.5, 1.12, arenaUneven( vArenaAt ) );\n\t\tif ( arenaLavaWall.y > 0.0 ) {\n\t\t\tfloat arenaFillAt = lavaFillNear( arenaLavaNear, vArenaAt - vArenaZ * vec2( 0.37, 0.61 ), ( arenaLavaWall.x + ' + (ARENA.seamDepth - 3).toFixed(1) + ' ) / ' + (1.1 + ARENA.seamDepth - 3).toFixed(1) + ' );\n\t\t\tfloat arenaUp = vArenaZ - ( ' + (3 - ARENA.seamDepth).toFixed(1) + ' + ' + (1.1 + ARENA.seamDepth - 3).toFixed(1) + ' * arenaFillAt );\n\t\t\tfloat arenaCourse = arenaVal( vec2( dot( vArenaAt, vec2( 0.6, 0.8 ) ) * 0.09, vArenaZ * 0.5 + 3.0 ) );\n\t\t\tvec3 arenaClay = mix( vec3( 0.05, 0.036, 0.03 ), vec3( 0.21, 0.105, 0.06 ), arenaCourse );\n\t\t\tdiffuseColor.rgb = mix( diffuseColor.rgb, arenaClay, ' + LAVA_WALL.clay.toFixed(2) + ' * min( arenaLavaWall.y, 1.0 ) );\n\t\t\tfloat arenaRough = 1.0 + ' + LAVA_WALL.rough.toFixed(2) + ' * ( 0.6 * arenaVal( vArenaAt * 0.17 + 3.0 ) + 0.4 * arenaVal( vArenaAt * 0.5 + 7.0 ) - 0.5 );\n\t\t\tfloat arenaGone = arenaLavaShock.z - length( vArenaAt - vArenaZ * vec2( 0.37, 0.61 ) - arenaLavaShock.xy );\n\t\t\tfloat arenaFl = arenaGone >= 0.0 ? arenaLavaShock.w * ( 0.5 * exp( - arenaGone / arenaLavaShockBand.x ) + 0.5 * exp( - arenaGone / arenaLavaShockBand.y ) ) : 0.0;\n\t\t\tfloat arenaReach = ' + LAVA_WALL.reach.toFixed(1) + ' * ( 1.0 + ' + LAVA_WALL.flare[0].toFixed(2) + ' * arenaFl );\n\t\t\tfloat arenaLineW = arenaVal( vArenaAt * ' + LAVA_WALL.uneven[0].toFixed(3) + ' + 21.0 );\n\t\t\tfloat arenaLineK = ' + LAVA_WALL.uneven[1].toFixed(2) + ' + ' + (2 * (1 - LAVA_WALL.uneven[1])).toFixed(2) + ' * smoothstep( 0.25, 0.8, arenaVal( vArenaAt * ' + (LAVA_WALL.uneven[0] * 2.3).toFixed(3) + ' + 5.0 ) );\n\t\t\tfloat arenaLineUp = arenaUp + ' + LAVA_WALL.uneven[2].toFixed(1) + ' * ( arenaVal( vArenaAt * ' + (LAVA_WALL.uneven[0] * 1.7).toFixed(3) + ' + 13.0 ) - 0.5 );\n\t\t\tfloat arenaLip = 1.0 - ' + LAVA_WALL.soot.toFixed(2) + ' * smoothstep( - ' + LAVA_WALL.lip.toFixed(1) + ', 0.0, vArenaZ ) * min( arenaLavaWall.y, 1.0 );\n\t\t\tdiffuseColor.rgb = diffuseColor.rgb * mix( 1.0, arenaLip, 0.6 ) + arenaLip * arenaRough * arenaLavaWall.y * ( vec3( 1.5, 0.43, 0.05 ) * ( 1.0 + ' + LAVA_WALL.flare[1].toFixed(2) + ' * arenaFl ) * exp( - max( arenaUp, 0.0 ) / arenaReach ) * ( 0.5 + 0.5 * arenaCourse ) + vec3( 0.9, 0.55, 0.16 ) * ' + LAVA_WALL.line.toFixed(2) + ' * arenaLineK * exp( - arenaLineUp * arenaLineUp / ( 0.6 + 4.0 * arenaLineW ) ) );\n\t\t\tvec2 arenaXY = vArenaAt - vArenaZ * vec2( 0.37, 0.61 );\n\t\t\tfloat arenaFine = smoothstep( 0.3, 0.7, arenaVal( mat2( 0.6, -0.8, 0.8, 0.6 ) * vArenaAt * 0.035 + 11.0 ) + 0.35 * exp( - max( arenaUp, 0.0 ) / ' + LAVA_WALL.reach.toFixed(1) + ' ) );\n\t\t\tfloat arenaGap = min( arenaCrack( vec3( arenaXY, vArenaZ * 1.3 ) / ' + LAVA_WALL.plate[1].toFixed(1) + ' ) * ' + (LAVA_WALL.plate[1] / LAVA_WALL.plate[0]).toFixed(3) + ', mix( 1.0, arenaCrack( vec3( arenaXY, vArenaZ * 1.3 ) / ' + LAVA_WALL.plate[0].toFixed(1) + ' + 5.3 ), arenaFine ) );\n\t\t\tfloat arenaWide = 0.025 + 0.1 * arenaVal( vArenaAt * 0.21 + 4.0 );\n\t\t\tfloat arenaVein = 1.0 - smoothstep( 0.35 * arenaWide, arenaWide, arenaGap );\n\t\t\tdiffuseColor.rgb *= 1.0 - ' + LAVA_WALL.crack.toFixed(2) + ' * arenaVein * min( arenaLavaWall.y, 1.0 );\n\t\t\tfloat arenaHot = arenaVein * smoothstep( 0.35, 0.6, arenaVal( mat2( 0.8, 0.6, -0.6, 0.8 ) * vArenaAt * 0.05 + 2.0 ) ) * smoothstep( 0.3, 0.7, arenaVal( vArenaAt * 0.6 + 9.0 ) );\n\t\t\tdiffuseColor.rgb += arenaLavaWall.y * vec3( 1.7, 0.62, 0.1 ) * ' + LAVA_WALL.vein.toFixed(2) + ' * arenaHot * exp( - max( arenaUp, 0.0 ) / ' + (LAVA_WALL.reach * LAVA_WALL.veinUp).toFixed(1) + ' );\n\t\t}\n\t}')
   }
-  wallStuff.customProgramCacheKey = () => 'arena-seam-walls-6'
+  wallStuff.customProgramCacheKey = () => 'arena-seam-walls-8'
   const walls = new THREE.Mesh(s.walls, wallStuff)
   const bed = new THREE.Mesh(s.bed, wallStuff)
   walls.frustumCulled = false
@@ -540,10 +544,6 @@ export function* groundSteps(seed: number): Steps<Ground> {
   cracks.frustumCulled = false
   cracks.position.z = 0.2
   root.add(cracks)
-
-  const sc = slotCracks(seed)
-  const scRest = Float32Array.from(sc.geometry.getAttribute('position').array as ArrayLike<number>)
-  const hair = new THREE.Mesh(sc.geometry, crackStuff)
   // Film only: the tails of the cracks that end on the page's lower edge (CRACK_TAIL), in a mesh of their own, so the live page's cracks are not touched.
   const tails = crackTails(seed)
   let tailPoints = 0
@@ -560,6 +560,10 @@ export function* groundSteps(seed: number): Steps<Ground> {
   tailMesh.position.z = CRACK_TAIL.lift
   tailMesh.visible = false
   root.add(tailMesh)
+
+  const sc = slotCracks(seed)
+  const scRest = Float32Array.from(sc.geometry.getAttribute('position').array as ArrayLike<number>)
+  const hair = new THREE.Mesh(sc.geometry, crackStuff)
   hair.frustumCulled = false
   hair.position.z = 0.25
   root.add(hair)
@@ -574,11 +578,11 @@ export function* groundSteps(seed: number): Steps<Ground> {
     const split = time >= ARENA.clearAt
     whole.visible = split
     cracks.visible = on && !split
+    tailMesh.visible = crackTailsOn(filmFrameNow(), cracks.visible)
     hair.visible = on
     if (!on) return
     wounds.time.value = time
     const level = seamLight(time)
-    tailMesh.visible = crackTailsOn(filmFrameNow(), cracks.visible)
     wallStuff.color.setScalar(level * (1 - ROOM.seam * Math.min(1, wounds.cold.value)))
     wounds.seam.value = level * Math.max(0, Math.min(1, (time - ARENA.splitAt) / (ARENA.splitTo - ARENA.splitAt)))
     if (cracks.visible) {
@@ -601,10 +605,6 @@ export function* groundSteps(seed: number): Steps<Ground> {
       }
       crackAt.needsUpdate = true
     }
-    // The socket's own cracks shoot out in the first tenth of a second.
-    const hairAt = hair.geometry.getAttribute('position') as THREE.BufferAttribute
-    if (time < 0.3 || !hair.userData.full) {
-      const full = time >= 0.3
     if (tailMesh.visible) {
       let k = 0
       for (const t of tails) {
@@ -624,6 +624,10 @@ export function* groundSteps(seed: number): Steps<Ground> {
       }
       tailAt.needsUpdate = true
     }
+    // The socket's own cracks shoot out in the first tenth of a second.
+    const hairAt = hair.geometry.getAttribute('position') as THREE.BufferAttribute
+    if (time < 0.3 || !hair.userData.full) {
+      const full = time >= 0.3
       const arr = hairAt.array as Float32Array
       const cx = wx(ARENA.slot.x), cy = wy(ARENA.slot.y)
       for (let i = 0; i < hairAt.count; i++) {

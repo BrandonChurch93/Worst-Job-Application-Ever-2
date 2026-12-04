@@ -15,6 +15,7 @@ import { lumpGeometry } from './wreck'
 import { offButton } from './clear'
 import { filmFrameNow } from '../boss/film/cues'
 import { roomDayNow, roomLightNow } from './roomlight'
+import { makeAfterBlast, wispsLeft } from './afterblast'
 
 const wx = (x: number): number => x - PAGE.w / 2
 const wy = (y: number): number => PAGE.h / 2 - y
@@ -37,7 +38,7 @@ const UP = Math.atan2(ARENA.lean, ARENA.leanX) - Math.PI / 2
 
 export type BeamDriver = (view: BossView) => BeamLight | null
 
-export interface Finish { object: THREE.Group; pose(view: BossView, light?: (e: Emitter) => void, beam?: BeamDriver): void; dispose(): void }
+export interface Finish { object: THREE.Group; pose(view: BossView, light?: (e: Emitter) => void, beam?: BeamDriver, upright?: number): void; dispose(): void }
 
 // A wisp of smoke as it is drawn: its middle in page px (the lean of its height taken in), its height off the ground, its size, its turn and its strength.
 export interface Wisp { x: number; y: number; z: number; size: number; turn: number; thick: number }
@@ -59,6 +60,50 @@ export function wispShare(w: { x: number; y: number; size: number }, fig: { x: n
 // farther than `line` px from the trench's line and `button` px from the button's box thins to `left` of itself; inside those it stays. On the live site the scorch is as it was.
 // (The Builder, 6:45 PM MT: the band widest at the button, running out to a point at each end along the beam's line.) `line`: the band's half width at its ends and at the button; `reach`: px before the button and after it over which it runs out.
 export const DAY_SCORCH = { line: [60, 212], reach: [340, 640], button: [30, 130], left: 0.22, steps: 16 } as const
+// (The Builder, Dec 1, on the wiring helper's switch-off sheet of film frame 10250: "Inside the reach of the wreck ground only the wreck
+// ground may be seen: no tan wash through it, no orange smudge of yours on it. At its edge your scorch may stay as a soft grey brown
+// fall-off of soot, at most about 80 film px wide, without orange smudges, and no bare white gap may open between the two.") Film
+// only, by the same day: the scorch is cut by the reach of the wreck helper's ground. `under`: px the soot still runs in under that
+// ground's edge, so that no bare gap opens; `edge`: px outside it over which the soot falls off to nothing; `cell`: px of the grid the
+// distance to that edge is measured on. Its embers and its relief go with it, and no ember of it glows by day anywhere.
+// (Page px. MEASURED on film frame 10250: the Submit button, 177 px of the page, is about 380 px of the film's picture wide there, so
+// 36 px of the page are about 77 px of the film.)
+// `standIn`: until the wreck helper exports the reach of its ground as one mask, the reach is taken as this share of the day's band
+// along the beam's line (DAY_SCORCH.line and reach, which follow that ground's own band), with a smooth edge; the true one is broken.
+// `share`: how much of the cut is made, 0 to 1. HELD AT 0 (the arena helper, Dec 2 07:27Z): MEASURED on film frames 10128 and 10166
+// against the join cb4be3a6, the cut lightens the ground in the 10 px ring round the arrow by up to 142 levels (726 and 525 px over 8)
+// and under the button's housing (60 and 68 px), and with the cut off those counts are 0. The Builder, Dec 2 03:57Z: in his ring "the
+// ground there at most 8 levels lighter than the join's"; change note 013, item 14: nothing changes in the walk, the landing or the
+// press. The cut waits for the wreck helper's mask and the Builder's word; the one number to raise then.
+export const WRECK_CUT = { under: 12, edge: 36, cell: 4, standIn: 0.86, share: 0 } as const
+// How much of the scorch's soot is left by full day at `d` px from the edge of the wreck ground's reach (under 0: inside it).
+export function wreckCut(d: number): number {
+  const soft = (a: number, b: number, x: number): number => { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u) }
+  return d <= 0 ? soft(-WRECK_CUT.under, 0, d) : 1 - soft(0, WRECK_CUT.edge, d)
+}
+// How far each cell of a grid lies from the edge of the cells that are `inside`, in cells: under 0 inside. (Two sweeps each way, the
+// steps 1 and the diagonal's 1.4: near enough for a feather.)
+export function edgeFar(inside: Uint8Array, w: number, h: number): Float32Array {
+  const far = (of: number): Float32Array => {
+    const d = new Float32Array(w * h)
+    for (let n = 0; n < w * h; n++) d[n] = inside[n] === of ? 0 : 1e6
+    const pull = (n: number, m: number, by: number): void => { if (d[m]! + by < d[n]!) d[n] = d[m]! + by }
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const n = j * w + i
+      if (i > 0) pull(n, n - 1, 1)
+      if (j > 0) { pull(n, n - w, 1); if (i > 0) pull(n, n - w - 1, 1.4142); if (i < w - 1) pull(n, n - w + 1, 1.4142) }
+    }
+    for (let j = h - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--) {
+      const n = j * w + i
+      if (i < w - 1) pull(n, n + 1, 1)
+      if (j < h - 1) { pull(n, n + w, 1); if (i < w - 1) pull(n, n + w + 1, 1.4142); if (i > 0) pull(n, n + w - 1, 1.4142) }
+    }
+    return d
+  }
+  const out = far(1), into = far(0), d = new Float32Array(w * h)
+  for (let n = 0; n < w * h; n++) d[n] = inside[n] ? -(into[n]! - 0.5) : out[n]! - 0.5
+  return d
+}
 // (The Builder, 2:28 PM MT: grey wisps stood over the fallen Submit button on film frame 10100.) In the film no wisp is drawn over the button either:
 // none where its picture reaches the button's box (the one box, SIZE.button, read through the arena's offButton) or the `top` px the button stands over the floor, all of it `soft` px further off.
 // Film only: on the live site every wisp is as it was.
@@ -136,6 +181,11 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
   smoke.renderOrder = 5
   root.add(smoke)
 
+  // The smoke of the scorched ground after the blast, in the film only (change note 013, item 13).
+  // Built at the first frame of the film and not before: a plain arena, with nothing said, holds no body of it (the wiring helper,
+  // 4:09 AM MT Dec 2: 90 more bodies stood in a plain makeArena()).
+  let after: ReturnType<typeof makeAfterBlast> | null = null
+
   // The shadows the beam throws: what is drawn is the light they leave, laid over the ground by multiplying.
   const QUADS = STANDS.length
   const shadowPos = new Float32Array(QUADS * 18)
@@ -192,38 +242,67 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
   }
 
   // The soot by day (see DAY_SCORCH): the scorch's soot as it was painted, kept aside, and the picture's soot written anew from it at each step of the day.
+  // (And by the wreck ground's reach, see WRECK_CUT: its relief and its embers are kept aside as well, and the distance to that reach's edge.)
   let sootOf: Uint8Array | null = null, sootKey = '', sootDay = 0
+  let reliefOf: Uint8Array | null = null, emberOf: Uint8Array | null = null, wreckFar: Float32Array | null = null, farW = 0, farH = 0
   const dayScorch = (day: number): void => {
     if (!job || !job.done) return
-    if (sootKey !== job.key) { sootOf = null; sootDay = 0; sootKey = job.key }
+    if (sootKey !== job.key) { sootOf = reliefOf = emberOf = null; wreckFar = null; sootDay = 0; sootKey = job.key }
     const q = Math.round(clamp01(day) * DAY_SCORCH.steps)
     if (q === sootDay) return
     const r = scorchReach(job.s, W, H), s = job.s, data = wounds.scorchData
     const wide = r.i1 - r.i0 + 1
     if (!sootOf) {
       sootOf = new Uint8Array(wide * (r.j1 - r.j0 + 1))
-      for (let j = r.j0, n = 0; j <= r.j1; j++) for (let i = r.i0; i <= r.i1; i++) sootOf[n++] = data[(j * W + i) * 4]!
+      reliefOf = new Uint8Array(sootOf.length)
+      emberOf = new Uint8Array(sootOf.length)
+      for (let j = r.j0, n = 0; j <= r.j1; j++) for (let i = r.i0; i <= r.i1; i++, n++) { const at = (j * W + i) * 4; sootOf[n] = data[at]!; reliefOf[n] = data[at + 1]!; emberOf[n] = data[at + 2]! }
     }
     const k = q / DAY_SCORCH.steps, L = DAY_SCORCH.line, B = DAY_SCORCH.button
     const soft = (a: number, b: number, x: number): number => { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u) }
+    // How much of the soot the day leaves at a place of the page, by the band along the beam's line and the button's box.
+    // The band along the beam's line at a place of the page: px from the line, and the band's half width there.
+    const bandOf = (x: number, y: number): { off: number; half: number } => {
+      const along = Math.max(0, Math.min(s.end, (x - s.sx) * s.ux + (y - s.sy) * s.uy))
+      const from = (x - s.sx) * s.ux + (y - s.sy) * s.uy - s.at
+      return { off: Math.hypot(x - s.sx - s.ux * along, y - s.sy - s.uy * along), half: L[0] + (L[1] - L[0]) * Math.max(0, 1 - Math.abs(from) / (from < 0 ? DAY_SCORCH.reach[0] : DAY_SCORCH.reach[1])) ** 1.3 }
+    }
+    const keepAt = (x: number, y: number): number => { const b = bandOf(x, y); return Math.max(1 - soft(b.half * 0.45, b.half, b.off), 1 - soft(B[0], B[1], offButton(x, y))) }
+    // The reach of the wreck helper's ground. A STAND-IN until that helper exports its mask (the Builder: "until they are there, build
+    // the cut against a stand-in mask and say so on the sheet"): see WRECK_CUT.standIn. The one line to change when the mask is there.
+    const inWreck = (x: number, y: number): boolean => { const b = bandOf(x, y); return b.off < b.half * WRECK_CUT.standIn }
+    const C = WRECK_CUT.cell
+    if (!wreckFar) {
+      farW = Math.ceil(wide / C) + 2
+      farH = Math.ceil((r.j1 - r.j0 + 1) / C) + 2
+      const inside = new Uint8Array(farW * farH)
+      for (let b = 0; b < farH; b++) for (let a = 0; a < farW; a++) inside[b * farW + a] = inWreck((r.i0 + (a - 0.5) * C) * (PAGE.w / W), PAGE.h - (r.j0 + (b - 0.5) * C) * (PAGE.h / H)) ? 1 : 0
+      wreckFar = edgeFar(inside, farW, farH)
+    }
+    const pagePx = C * (PAGE.w / W)
     for (let j = r.j0, n = 0; j <= r.j1; j++) {
       const y = PAGE.h - (j + 0.5) * (PAGE.h / H)
       for (let i = r.i0; i <= r.i1; i++, n++) {
         const was = sootOf[n]!
-        if (!was) continue
+        if (!was && !reliefOf![n] && !emberOf![n]) continue
         const x = (i + 0.5) * (PAGE.w / W)
-        const along = Math.max(0, Math.min(s.end, (x - s.sx) * s.ux + (y - s.sy) * s.uy))
-        const from = (x - s.sx) * s.ux + (y - s.sy) * s.uy - s.at
-        const half = L[0] + (L[1] - L[0]) * Math.max(0, 1 - Math.abs(from) / (from < 0 ? DAY_SCORCH.reach[0] : DAY_SCORCH.reach[1])) ** 1.3
-        const keep = Math.max(1 - soft(half * 0.45, half, Math.hypot(x - s.sx - s.ux * along, y - s.sy - s.uy * along)), 1 - soft(B[0], B[1], offButton(x, y)))
-        data[(j * W + i) * 4] = Math.round(was * (1 - (1 - DAY_SCORCH.left) * (1 - keep) * k))
+        const keep = keepAt(x, y)
+        // How far from the edge of the wreck ground's reach, px: read between the four cells round the place.
+        const ga = (i - r.i0 + 0.5) / C + 0.5, gb = (j - r.j0 + 0.5) / C + 0.5
+        const a0 = Math.min(farW - 2, Math.floor(ga)), b0 = Math.min(farH - 2, Math.floor(gb)), fa = ga - a0, fb = gb - b0, at0 = b0 * farW + a0
+        const d = ((wreckFar[at0]! * (1 - fa) + wreckFar[at0 + 1]! * fa) * (1 - fb) + (wreckFar[at0 + farW]! * (1 - fa) + wreckFar[at0 + farW + 1]! * fa) * fb) * pagePx
+        const cut = 1 - k * WRECK_CUT.share * (1 - wreckCut(d))
+        const at = (j * W + i) * 4
+        data[at] = Math.round(was * (1 - (1 - DAY_SCORCH.left) * (1 - keep) * k) * cut)
+        data[at + 1] = Math.round(reliefOf![n]! * cut)
+        data[at + 2] = Math.round(emberOf![n]! * cut * (1 - k))
       }
     }
     wounds.scorch.needsUpdate = true
     sootDay = q
   }
 
-  const pose = (view: BossView, light?: (e: Emitter) => void, beam?: BeamDriver): void => {
+  const pose = (view: BossView, light?: (e: Emitter) => void, beam?: BeamDriver, upright = 0): void => {
     const t = view.time
     if (view.finish) last = { x0: view.finish.x0, y0: view.finish.y0, x1: view.finish.x1, y1: view.finish.y1 }
     const burnt = scorchOf(view, last)
@@ -272,7 +351,8 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
     // Smoke: thin columns that stand over the burn and the trench once the black is there.
     let nSmoke = 0
     if (burnt && share > 0.35 && job) {
-      const thin = filmFrameNow() === null ? 1 : wispDay(roomLightNow())
+      // In the film the older wisps give way to the smoke columns of afterblast.ts once the blast has ended (the critic, 01:49Z Dec 2: no smoke as a line or a jet).
+      const thin = filmFrameNow() === null ? 1 : wispDay(roomLightNow()) * wispsLeft(filmFrameNow())
       wispsOf(job.s, seed, t, clamp01((share - 0.35) / 0.4), view.last ?? null, (w) => {
         q.setFromAxisAngle(v.set(0, 0, 1), w.turn)
         m4.compose(v.set(wx(w.x), wy(w.y), w.z), q, sc.set(w.size, w.size * 1.9, 1))
@@ -287,6 +367,12 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
       fade.needsUpdate = true
       smoke.computeBoundingSphere()
     }
+
+    if (!after && filmFrameNow() !== null) {
+      after = makeAfterBlast()
+      root.add(after.object)
+    }
+    after?.pose(burnt && job ? job.s : null, seed, view.last ?? null, upright)
 
     // The cold beam: light on the ground from its line, and the shadows of what stands.
     const b = (beam ?? beamOf)(view)
@@ -365,6 +451,7 @@ export function makeFinish(seed: number, kit: Kit, wounds: Wounds): Finish {
       shadowStuff.dispose()
       chips.dispose()
       smoke.dispose()
+      after?.dispose()
     }
   }
 }

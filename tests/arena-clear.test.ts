@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { ViewBreak } from '../src/boss/view'
 import { FALLEN } from '../src/boss/plan'
 import { ARENA, PAGE, PANES, PILLARS } from '../src/arena/layout'
-import { KEEP, LIP, LYING, RUBBLE_EACH, SHARDS_EACH, columnLie, lipMayStand, nearKeep, nearStand, offButton, offWalk, rubbleRest, shardRest, walkLine } from '../src/arena/clear'
+import { KEEP, LIP, LYING, RUBBLE_EACH, SHARDS_EACH, columnLie, floorKept, lipMayStand, nearKeep, nearStand, offButton, offKept, offWalk, offWords, rubbleRest, shardRest, walkLine, wordsBox } from '../src/arena/clear'
 import { kneelSpot } from '../src/boss/finish/acting'
 import { CUE } from '../src/boss/film/cues'
 import { SIZE } from '../src/boss/look1/pose'
 import { LAST } from '../src/boss/tune'
 import { feetFor } from '../src/cursor/stand/rig'
 import { SCORCH, chipsOf, scorchFrom } from '../src/arena/scorch'
+import { WRECK_CUT, edgeFar, wreckCut } from '../src/arena/finish'
 
 // The Builder's ruling of 01:54Z: no piece of the arena lies on, in front of or within 140 px of the arrow's stand (440, 650), of the line from it to the button (960, 650) or of the kneel spot, from finish-arms to the page turn.
 // Every blast of the cannon is over by then, so what is asked is where each loose piece comes to rest. The lists below are the whole lists: the low, medium and high levels all draw them in full (the levels thin sparks, smoke, dust and the chips of the last blast, never the wreck).
@@ -174,5 +175,86 @@ describe('arena kept ground', () => {
         expect(Math.hypot(c.x - KEEP.kneel.x, c.y - KEEP.kneel.y)).toBeGreaterThan(50)
       }
     }
+  })
+})
+
+// The Builder's ruling of Dec 1 on film frame 10250: inside the reach of the wreck ground only the wreck ground may be seen, no tan wash of the
+// blast scorch through it and no orange smudge of it; at its edge the scorch may stay as a soft fall-off of soot about 80 film px wide, without embers,
+// and no bare gap may open between the two. The numbers of that cut and the two measures it is built on.
+describe('the floor under the Submit button and its words is kept (the Builder, 3:08 to 3:18 AM MT, December 2)', () => {
+  it('measures from the nearer of the two boxes: 0 on the words and on the button, the plain distance outside', () => {
+    const w = wordsBox()
+    expect(offKept((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2)).toBe(0)
+    expect(offKept(KEEP.button.x, KEEP.button.y)).toBe(0)
+    expect(offKept(w.x0 - 50, w.y0 + 10)).toBeCloseTo(50)
+    expect(offKept(w.x1 + 30, w.y0 - 40)).toBeCloseTo(50)
+    const x = KEEP.button.x + SIZE.button.w / 2 + 90
+    expect(offKept(x, KEEP.button.y)).toBeCloseTo(90)
+    expect(offKept(x, KEEP.button.y)).toBe(Math.min(offWords(x, KEEP.button.y), offButton(x, KEEP.button.y)))
+  })
+  it('lets no part of a new hole, its rim or its rubble lie inside the two boxes grown by KEEP.clear (140 px), as a rule of the floor and not a list of blows', () => {
+    const w = wordsBox()
+    // A point, with no size: kept inside 140 px, free from there.
+    expect(floorKept(w.x0 - 139, w.y0 + 10)).toBe(true)
+    expect(floorKept(w.x0 - 141, w.y0 + 10)).toBe(false)
+    // A hole of radius 70: its edge keeps the 140 px.
+    expect(floorKept(w.x0 - 209, w.y0 + 10, 70)).toBe(true)
+    expect(floorKept(w.x0 - 211, w.y0 + 10, 70)).toBe(false)
+    // The same round the button.
+    const right = KEEP.button.x + SIZE.button.w / 2
+    expect(floorKept(right + 139 + 50, KEEP.button.y, 50)).toBe(true)
+    expect(floorKept(right + 141 + 50, KEEP.button.y, 50)).toBe(false)
+    // On the boxes themselves, always.
+    expect(floorKept(KEEP.button.x, KEEP.button.y)).toBe(true)
+    expect(floorKept((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2)).toBe(true)
+  })
+  it('lets no stain reach the boxes themselves: a scorch that fades out farther than 140 px keeps its whole reach off them', () => {
+    const w = wordsBox()
+    expect(floorKept(w.x0 - 260, w.y0 + 10, 70, 200)).toBe(true)
+    expect(floorKept(w.x0 - 271, w.y0 + 10, 70, 200)).toBe(false)
+    // A short stain adds nothing to the 140 px.
+    expect(floorKept(w.x0 - 211, w.y0 + 10, 70, 90)).toBe(false)
+  })
+})
+
+describe('the blast scorch is cut by the reach of the wreck ground by day', () => {
+  it('pins the cut: soot runs 12 px of the page in under the edge and falls off over 36 px outside it (about 77 px of the film at frame 10250), the distance is measured on cells of 4 px', () => {
+    expect({ under: WRECK_CUT.under, edge: WRECK_CUT.edge, cell: WRECK_CUT.cell, standIn: WRECK_CUT.standIn }).toEqual({ under: 12, edge: 36, cell: 4, standIn: 0.86 })
+  })
+  it('holds the cut at none of itself until the wreck ground has its own mask and the Builder says so: with it the ground round the arrow was up to 142 levels lighter than the join (film frames 10128 and 10166, Dec 2), with it off 0 px over 8', () => {
+    expect(WRECK_CUT.share).toBe(0)
+  })
+  it('leaves the whole soot at the edge, none deeper inside than `under` and none farther out than `edge`, and falls evenly between', () => {
+    expect(wreckCut(0)).toBe(1)
+    for (const d of [-400, -100, -WRECK_CUT.under]) expect(wreckCut(d)).toBe(0)
+    for (const d of [WRECK_CUT.edge, 100, 400]) expect(wreckCut(d)).toBe(0)
+    expect(wreckCut(WRECK_CUT.edge / 2)).toBeCloseTo(0.5, 6)
+    expect(wreckCut(-WRECK_CUT.under / 2)).toBeCloseTo(0.5, 6)
+    // No step in it: from one px to the next the soot changes by less than a tenth of the whole.
+    for (let d = -40; d < 100; d++) expect(Math.abs(wreckCut(d + 1) - wreckCut(d))).toBeLessThan(0.15)
+    // And it only falls with the distance on either side of the edge.
+    for (let d = 0; d < 100; d++) expect(wreckCut(d + 1)).toBeLessThanOrEqual(wreckCut(d))
+    for (let d = 0; d > -40; d--) expect(wreckCut(d - 1)).toBeLessThanOrEqual(wreckCut(d))
+  })
+  it('measures how far a cell lies from the edge of a reach: under nothing inside, over nothing outside, true to a cell for a round reach', () => {
+    const w = 80, h = 60, cx = 38, cy = 31, R = 17
+    const inside = new Uint8Array(w * h)
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) inside[j * w + i] = Math.hypot(i - cx, j - cy) < R ? 1 : 0
+    const far = edgeFar(inside, w, h)
+    let near = 0
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const d = far[j * w + i]!, real = Math.hypot(i - cx, j - cy) - R
+      expect(d < 0).toBe(inside[j * w + i] === 1)
+      // The two sweeps with steps of 1 and of the diagonal overstate a slanted way by up to 8 parts in a hundred, and never understate it by more than a cell.
+      expect(Math.abs(d)).toBeGreaterThan(Math.abs(real) - 1)
+      expect(Math.abs(d)).toBeLessThan(Math.abs(real) * 1.09 + 1)
+      // Within the reach of the feather (`edge` px outside, `under` px inside) that is under two cells.
+      if (real > -WRECK_CUT.under / WRECK_CUT.cell && real < WRECK_CUT.edge / WRECK_CUT.cell) near = Math.max(near, Math.abs(d - real))
+    }
+    expect(near).toBeLessThan(2)
+  })
+  it('is everywhere far outside where there is no reach at all, so the soot is cut whole', () => {
+    const far = edgeFar(new Uint8Array(12 * 9), 12, 9)
+    for (const d of far) expect(d * WRECK_CUT.cell).toBeGreaterThan(WRECK_CUT.edge)
   })
 })

@@ -60,6 +60,18 @@ export function offButton(x: number, y: number): number {
   const b = outline()
   return Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1))
 }
+// The floor that is kept under the Submit button and under its words (the Builder, 3:08, 3:13 and 3:18 AM MT, December 2): it does not break, tilt, sink or
+// scorch for any cue of the fight. A rule of the floor, not a list of blows: no part of a new hole, its rim or its rubble may lie inside the two boxes (the
+// button's outline and the words' box) grown by `KEEP.clear`, and nothing of its stain inside the boxes themselves. The finishing blast's own ground stays as
+// he has seen it: its cut is ruled by `LIP` and `WORDS`, not by this.
+// How far (x, y) lies from the nearer of the two boxes; 0 on them and inside them. Page px.
+export function offKept(x: number, y: number): number {
+  return Math.min(offWords(x, y), offButton(x, y))
+}
+// May nothing new lie here? `r`: the radius of the hole with its rim and rubble; `stain`: how far beyond that its scorch fades out. True: keep out.
+export function floorKept(x: number, y: number, r = 0, stain = 0): boolean {
+  return offKept(x, y) < Math.max(KEEP.clear + r, r + stain)
+}
 const offLine = (x: number, y: number, a: { x: number; y: number }, b: { x: number; y: number }): number => {
   const vx = b.x - a.x, vy = b.y - a.y
   const t = Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / Math.max(vx * vx + vy * vy, 1e-9)))

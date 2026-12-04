@@ -25,7 +25,11 @@ export const lavaWall = { value: new THREE.Vector2(0, 0) }
 // `lip`, `soot`: the wall is burnt dark over this many px under its top edge, by this share, so that the cut reads as deep and the glow as coming from below;
 // `rough`: how far the clay's relief breaks the light on it; `crack`: how dark a crack in the clay is; `veinUp`: a crack glows only this many
 // times `reach` up from the lava (the rest of it is a dark crack, not a bright net).
-export const LAVA_WALL = { lit: 1, reach: 6, line: 0.8, clay: 0.75, vein: 0.75, plate: [6, 12] as readonly [number, number], lip: 6, soot: 0.85, rough: 0.9, crack: 0.65, veinUp: 1.2 } as const
+// `uneven`: that line is not ruled (the sheet critic, sheet 60: "the seam a ruled yellow line"): how fast its width and brightness change
+// along the wall (a share of a px), the least of its brightness (the most is as much over 1), and by how many px it rises and falls.
+// `flare`: where the roar's ring has just passed the lava's light climbs the wall this many times `reach` farther and is this much
+// brighter (the sheet critic, sheet 60: "the fire lights the slab's wall from below").
+export const LAVA_WALL = { lit: 1, reach: 6, line: 0.8, uneven: [0.05, 0.3, 3] as readonly [number, number, number], flare: [0.7, 1.1] as readonly [number, number], clay: 0.75, vein: 0.75, plate: [6, 12] as readonly [number, number], lip: 6, soot: 0.85, rough: 0.9, crack: 0.65, veinUp: 1.2 } as const
 // Where the fire's front has passed: the middle it ran from (x, y in the room's own measure) and how far out it has come, 0 before it.
 export const lavaSoot = { value: new THREE.Vector3(0, 0, 0) }
 // The flare of the lava as the roar's shock runs over it: the middle it runs from (x, y in the room's own measure), how far its
@@ -33,6 +37,8 @@ export const lavaSoot = { value: new THREE.Vector3(0, 0, 0) }
 export const lavaShock = { value: new THREE.Vector4(0, 0, 0, 0) }
 // How wide the bright front of the flare is, and how far behind the front its glow has died to about a third (px).
 export const lavaShockBand = { value: new THREE.Vector2(1, 1) }
+// How fast that front runs now (px a frame; 0 outside the flare): for what must know how many frames ago it passed a place.
+export const lavaShockSpeed = { value: 0 }
 // The surge of the lava round the arrow at the power-up: where he stands (x, y), how far it reaches (px) and how strong it is now.
 export const lavaSurge = { value: new THREE.Vector4(0, 0, 1, 0) }
 // The finishing blast over the lava: its line on the floor (from x, y to x, y), how far to each side the lava flares (px) and how strong it is now.

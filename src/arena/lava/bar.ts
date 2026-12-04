@@ -16,12 +16,16 @@ export const BAR_CLEAR = { x0: ARENA.bar.x0 - BAR_ROOM, y0: 0, x1: ARENA.bar.x1 
 // A jet is not cut at that rectangle: it sinks before it reaches it. GLSL for a vertex shader: how much of a jet stands
 // whose foot (in the room of what stands) and height are given, by how near its line comes to the rectangle in the
 // picture; `wide`: half its width with its glow, px of the picture. Down within `soft` px of it, whole from `BAR_SINK` on.
+// `leans`: how far its line stands off its foot for each px of height, in the frame the foot is given in: nothing for a jet,
+// whose own frame leans with the picture; the picture's lean at that foot for what is placed in the room of what stands
+// (a drop, a crown, a puff), so that the line tested is the line the jet is drawn on, under any lens.
 export const BAR_SINK = 110
 export const BAR_KEEP = /* glsl */ `
-  float barKeep( vec2 footAt, float high, float wide ) {
+  float barKeep( vec2 footAt, float high, float wide, vec2 leans ) {
     float least = 1e4;
     for ( int i = 0; i <= 8; i ++ ) {
-      vec4 p = projectionMatrix * ( modelViewMatrix * vec4( footAt, high * float( i ) / 8.0, 1.0 ) );
+      float up = high * float( i ) / 8.0;
+      vec4 p = projectionMatrix * ( modelViewMatrix * vec4( footAt + leans * up, up, 1.0 ) );
       if ( p.w <= 0.0 ) continue;
       vec2 at = p.xy / p.w;
       vec2 off = max( vec2( ${((BAR_CLEAR.x0 / BAR_CLEAR.w) * 2 - 1).toFixed(5)}, ${(1 - (BAR_CLEAR.y1 / BAR_CLEAR.h) * 2).toFixed(5)} ) - at, at - vec2( ${((BAR_CLEAR.x1 / BAR_CLEAR.w) * 2 - 1).toFixed(5)}, ${(1 - (BAR_CLEAR.y0 / BAR_CLEAR.h) * 2).toFixed(5)} ) ) * vec2( ${(BAR_CLEAR.w / 2).toFixed(1)}, ${(BAR_CLEAR.h / 2).toFixed(1)} );

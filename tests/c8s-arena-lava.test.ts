@@ -1,24 +1,28 @@
 // The lava of the film's boss arena: its curves by film frame, read from the cue table, and that nothing of it exists outside a film frame.
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
 import { FILM_BREAKS } from '../src/boss/film/breaks'
 import { arrowAt } from '../src/boss/film/path'
-import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamPoint, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, headOf, jetInSight, jetIsClear, lensOfFrame, lavaAt, makeLava, spits } from '../src/arena/lava'
+import { DROP_GONE, DROP_NEAR, GEYSERS, JET_NEAR, LAVA, MARK, nearestSeam, seamPoint, blastBand, blastLine, blastSeams, wavesAt, flareAt, geyserUp, geysers, poolOf, headOf, jetInSight, jetIsClear, lensOfFrame, lavaAt, makeLava, slamBlow, slamReaches, spits } from '../src/arena/lava'
 import { POWER_AURA, POWER_BURST, POWER_PULSES } from '../src/cursor/act/aura'
 import { beamEnd, furrow, joined } from '../src/arena/wounds/furrow'
 import { finishBeamAt } from '../src/boss/film/beam'
 import { LAVA_BOUNCE, LAVA_BOUNCE_GLSL, LAVA_DAY, LAVA_NEAR_GLSL, LAVA_NEAR_WHOLE, LAVA_WALL, UNDER, bounced, fillNear, flareUniforms, lavaBounceK, lavaBounceLine, lavaCutAt, lavaCutK, lavaCutLine, lavaDay, lavaNear, lavaWall, underlit } from '../src/arena/lava/under'
 import { ROOM_CLEARS, roomDay } from '../src/arena/roomlight'
-import { KEEP, WORDS, nearStand, offWords, wordsBox } from '../src/arena/clear'
+import { KEEP, WORDS, floorKept, nearStand, offKept, offWords, wordsBox } from '../src/arena/clear'
 import { SCORCH } from '../src/arena/scorch'
 import { LAST } from '../src/boss/tune'
 import { bossPlaceAt, shockAt } from '../src/boss/film/act'
 import { filmLens, sceneShot } from '../src/boss/film/shots'
-import { FIRE } from '../src/arena/lava/fire'
+import { FIRE, arrowBox, clearOfArrow, greatClearOfArrow, lightClearOfArrow, type Pic } from '../src/arena/lava/fire'
 import * as THREE from 'three'
-import { BAR_CLEAR, BAR_ROOM, BAR_SINK, BTN_KEEP, clearOfBar, keepButtonClear } from '../src/arena/lava/bar'
+import { BAR_CLEAR, BAR_KEEP, BAR_ROOM, BAR_SINK, BTN_KEEP, clearOfBar, keepButtonClear } from '../src/arena/lava/bar'
 import { WISP_DAY, wispDay } from '../src/arena/finish'
-import { ARENA } from '../src/arena/layout'
+import { BURST, burstClearOf, burstHeave, burstSpan, burstThrows, burstUp, throwAt } from '../src/arena/lava/burst'
+import { GOUT, goutClearOf, goutLife, goutMaterial, goutSize, goutThrowAt, goutThrows, goutUp } from '../src/arena/lava/gout'
+import { EYE } from '../src/arena/layout'
+import { ARENA, SEAMS as ARENA_SEAMS } from '../src/arena/layout'
 
 describe('the lava in the seams, by film frame', () => {
   it('is off before the slam cracks the slabs and after the scene, and rises cue by cue', () => {
@@ -126,7 +130,8 @@ describe('the geysers', () => {
     // However a move of a cue deals a jet's unevenness, it lasts long enough to stand at its full height before it falls.
     expect(LAVA.geyser.full).toBeGreaterThanOrEqual(1.49)
     for (const g of list) {
-      expect(g.jet).toBeGreaterThanOrEqual(LAVA.geyser.rise * LAVA.geyser.full)
+      // (By its own rise where it has one: the slam's are thrown up by the blow, faster than a seam that boils over.)
+      expect(g.jet).toBeGreaterThanOrEqual((g.rise ?? LAVA.geyser.rise) * LAVA.geyser.full)
       expect(geyserUp(g, g.frame - 1)).toBe(0)
       expect(geyserUp(g, g.frame + 0.6 * g.jet * SCENE.fps)).toBeGreaterThan(0.9)
       // Down within its jet, its fall and what it takes to die; nothing of the column is left at the end. Its pool stays.
@@ -140,9 +145,229 @@ describe('the geysers', () => {
       expect(list.filter((g) => geyserUp(g, frame) > 0.5).length, `frame ${frame}`).toBeLessThanOrEqual(GEYSERS.most)
     }
   })
+
+  // Restated Dec 2 on the Builder's ruling of 2:13 AM MT ("your slabs and jets answer the blow: they start at the contact and travel
+  // outward, later with distance; none rises between the lens and him and none veils him"; the lens "faces the boss, low, with the arrow
+  // in the near ground"). Before it three jets stood by written frames at places chosen for the old low lens (the sheet critic,
+  // 07:19Z Dec 2: "at three unlike places 150 px or more apart at 960, of unlike heights. Three at one place read as one."): the
+  // places are still unlike and far apart and the heights unlike; the frames are now the shock's.
+  it('at the slam the jets answer the blow: each on its named seam point breaks out as the boss\'s shock ring reaches it, later with distance, the nearest the tallest; all on the blow\'s side of the arrow and far from him; none is held', () => {
+    const slam = list.filter((g) => g.why === 'slam')
+    expect(slam.length).toBe(GEYSERS.slam.count)
+    expect(GEYSERS.slam.places.length).toBeGreaterThanOrEqual(GEYSERS.slam.count)
+    const craters = FILM_BREAKS.filter((b) => b.thing === 'crater' && b.cue === 'SLAM')
+    const blow = slamBlow()!
+    expect(craters.some((b) => b.x === blow.x && b.y === blow.y && b.frame === blow.frame)).toBe(true)
+    const far = (p: { x: number; y: number }): number => Math.hypot(p.x - blow.x, p.y - blow.y)
+    slam.forEach((g, n) => {
+      // The point is on the seam named, at the share named: the one place to move it.
+      const [id, share] = GEYSERS.slam.places[n]!
+      const seam = ARENA_SEAMS.findIndex((q) => q.id === id)
+      const want = seamPoint(seam, share * ARENA_SEAMS[seam]!.length)
+      expect(Math.hypot(want.x - g.x, want.y - g.y), `jet ${n}`).toBeLessThan(GEYSERS.slide)
+      // It answers the blow: on the frame the shock ring reaches its place, which is the ring's own radius (no frame of mine), after the
+      // blow and within the frames an answer has.
+      expect(g.frame, `jet ${n}`).toBe(slamReaches(want))
+      const ring = shockAt(g.frame, 'slam')
+      expect(ring, `jet ${n}`).not.toBeNull()
+      expect(ring!.r, `jet ${n}`).toBeGreaterThanOrEqual(far(want))
+      expect(shockAt(g.frame - 0.25, 'slam')?.r ?? 0, `jet ${n}`).toBeLessThan(far(want))
+      expect(g.frame - blow.frame, `jet ${n}`).toBeGreaterThan(0)
+      expect(g.frame - blow.frame, `jet ${n}`).toBeLessThanOrEqual(GEYSERS.within)
+      expect(far(g), `jet ${n}`).toBeLessThanOrEqual(GEYSERS.slam.reach)
+      // Never on the arrow, never across the Submit button: from its foot to its head, as the picture from above shows it.
+      expect(jetIsClear(g), `jet ${n}`).toBe(true)
+      const head = headOf(g)
+      for (let k = 0; k <= 20; k++) {
+        const x = g.x + ((head.x - g.x) * k) / 20, y = g.y + ((head.y - g.y) * k) / 20
+        expect(Math.hypot(x - ARENA.slot.x, y - ARENA.slot.y), `jet ${n}`).toBeGreaterThanOrEqual(GEYSERS.clear.slot)
+      }
+      // Far from him, as the track has him at every frame it stands and its clots fly and as the picture draws him; and on the blow's
+      // side of him: the lens of the slam looks from behind him toward the boss, so what stands there stands beyond him, never
+      // between the lens and him.
+      for (const him of goutClearOf(g)) {
+        expect(Math.hypot(g.x - him.x, g.y - him.y), `jet ${n}`).toBeGreaterThanOrEqual(GOUT.clear.stand)
+        const line = Math.hypot(blow.x - him.x, blow.y - him.y)
+        expect(((g.x - him.x) * (blow.x - him.x) + (g.y - him.y) * (blow.y - him.y)) / line, `jet ${n}`).toBeGreaterThan(0)
+      }
+      expect(g.held ?? false, `jet ${n}`).toBe(false)
+      expect(g.rise).toBe(GEYSERS.slam.rise)
+      slam.forEach((q, m) => {
+        if (m <= n) return
+        // Unlike places: far apart on the page. Unlike heights: each a fifth or more off the other.
+        expect(Math.hypot(q.x - g.x, q.y - g.y), `jets ${n} and ${m}`).toBeGreaterThanOrEqual(GEYSERS.clear.apart)
+        expect(Math.abs(q.height - g.height) / Math.max(q.height, g.height), `jets ${n} and ${m}`).toBeGreaterThanOrEqual(0.2)
+        // Later with distance, and lower.
+        expect(Math.sign(q.frame - g.frame), `jets ${n} and ${m}`).toBe(Math.sign(far(q) - far(g)))
+        expect(Math.sign(q.height - g.height), `jets ${n} and ${m}`).toBe(-Math.sign(far(q) - far(g)))
+      })
+    })
+    // Every one of them is up before the shock has reached him.
+    const him = arrowAt(blow.frame)!
+    for (const g of slam) expect(g.frame).toBeLessThan(slamReaches(him))
+  })
+
+  // The sheet critic, 08:56Z Dec 2: "A jet is heavy: a thick column that rises, slows, breaks at its top into 3 to 6 clots and falls back
+  // in an arc inside 12 to 16 frames; crust flecks on its skin; a splash ring at its foot and warm light on the floor for one and a half
+  // jet widths. No curled tip, no smooth taper."; "Drops as lava: round clots ... stretched no more than 2 to 1, opaque."
+  it('each of them is drawn as a gout: thick, up and down again inside 12 to 16 frames, its head broken into 3 to 6 clots at its top, a ring of small clots from its foot, every clot down clear of the arrow', () => {
+    const slam = list.filter((g) => g.why === 'slam')
+    const blow = slamBlow()!
+    slam.forEach((g, n) => {
+      const frames = goutLife(g) * SCENE.fps
+      expect(frames, `gout ${n}`).toBeGreaterThanOrEqual(12)
+      expect(frames, `gout ${n}`).toBeLessThanOrEqual(16.01)
+      // Nothing before it, nothing once it is down; it slows to its top and falls back faster.
+      expect(goutUp(g, g.frame)).toBe(0)
+      expect(goutUp(g, g.frame + frames + 0.001)).toBe(0)
+      const top = g.frame + frames * GOUT.apex
+      expect(goutUp(g, top)).toBeCloseTo(1, 5)
+      expect(goutUp(g, g.frame + 1) - goutUp(g, g.frame)).toBeGreaterThan(goutUp(g, top) - goutUp(g, top - 1))
+      for (let f = g.frame + 0.5; f < top; f += 0.5) expect(goutUp(g, f)).toBeGreaterThan(goutUp(g, f - 0.5))
+      for (let f = top + 0.5; f < g.frame + frames; f += 0.5) expect(goutUp(g, f)).toBeLessThan(goutUp(g, f - 0.5))
+      // Thick: no taller than nine of its own widths, and its head wider than the column under it.
+      const { high, half } = goutSize(g)
+      expect(high / (2 * half), `gout ${n}`).toBeLessThanOrEqual(9)
+      expect(high / (2 * half), `gout ${n}`).toBeGreaterThanOrEqual(3)
+      expect(GOUT.head).toBeGreaterThan(1)
+      const throws = goutThrows(7, n, g, blow)
+      const tops = throws.filter((t) => t.top), ring = throws.filter((t) => !t.top)
+      expect(tops.length, `gout ${n}`).toBeGreaterThanOrEqual(3)
+      expect(tops.length, `gout ${n}`).toBeLessThanOrEqual(6)
+      expect(ring.length, `gout ${n}`).toBeGreaterThanOrEqual(6)
+      for (const t of tops) {
+        // Off its head as it tops, and the way the blow drives it.
+        expect(Math.abs(t.born - goutLife(g) * GOUT.apex)).toBeLessThanOrEqual(goutLife(g) * 0.15)
+        expect(t.z0).toBeGreaterThanOrEqual(high * 0.8)
+        const away = Math.atan2(g.y - blow.y, g.x - blow.x)
+        expect(Math.abs(Math.atan2(Math.sin(t.a - away), Math.cos(t.a - away)))).toBeLessThanOrEqual(GOUT.top.fan / 2 + 1e-9)
+      }
+      // The ring: low, as it breaks out, round its foot and within the reach of its light.
+      for (const t of ring) {
+        expect(t.born).toBeLessThanOrEqual(GOUT.ring.within)
+        expect(t.reach).toBeLessThanOrEqual(half + 2 * half * GOUT.ring.reach[1] + 1e-9)
+        expect(t.high).toBeLessThanOrEqual(GOUT.ring.high[1])
+      }
+      for (const t of throws) {
+        // What goes up comes down: on the floor at the end of its flight, and never higher than it left by more than its own throw.
+        expect(goutThrowAt(g, t, 1).z).toBeCloseTo(0, 6)
+        const land = goutThrowAt(g, t, 1)
+        for (const him of goutClearOf(g)) {
+          expect(Math.hypot(land.x - him.x, land.y - him.y), `gout ${n}`).toBeGreaterThanOrEqual(GOUT.clear.land - 0.01)
+          for (let k = 0; k <= 1; k += 0.05) { const p = goutThrowAt(g, t, k); expect(Math.hypot(p.x - him.x, p.y - him.y), `gout ${n}`).toBeGreaterThanOrEqual(GOUT.clear.pass) }
+        }
+      }
+    })
+    expect(GOUT.stretch).toBeLessThanOrEqual(2)
+    expect(GOUT.clear.stand).toBeGreaterThanOrEqual(150)
+    expect(GOUT.clear.land).toBeGreaterThanOrEqual(100)
+    // Its light on the floor: one and a half of its widths past its side.
+    expect(GOUT.light.floor[0]).toBe(1.5)
+    // Its body is opaque and takes no part of the picture's own tone: a body of melt, with crust on it, closed by a round head.
+    const stuff = goutMaterial()
+    expect(stuff.transparent).toBe(false)
+    expect(stuff.fragmentShader).toContain('gl_FragColor = vec4( c * uHeat, 1.0 );')
+    expect(stuff.fragmentShader).toContain('fleck')
+    expect(stuff.vertexShader).toContain('sqrt( max( 0.0, 1.0 - k * k * k ) )')
+    // No white in it: white is the hero's beam and the boss's core.
+    // (Every colour written in it: every vec3 of three written decimals under 3. The others are the noise's own steps.)
+    const colours = [...stuff.fragmentShader.matchAll(/vec3\( ([\d.]+), ([\d.]+), ([\d.]+) \)/g)].filter((m) => Number(m[1]) < 3 && m[0].includes('.'))
+    expect(colours.length).toBeGreaterThanOrEqual(5)
+    for (const m of colours) expect(Number(m[3]) / Math.max(Number(m[1]), 1e-6)).toBeLessThan(0.5)
+    stuff.dispose()
+  })
+
+  it('the lens from above has the burst: a round on its named seam point, whole when that lens comes on, gone within the half second after, its spray all round and of unlike lengths, none down by the arrow', () => {
+    const blow = FILM_BREAKS.find((b) => b.thing === 'crater' && b.cue === 'SLAM')!.frame
+    const span = burstSpan(blow)
+    const seam = ARENA_SEAMS.findIndex((q) => q.id === BURST.seam)
+    const at = seamPoint(seam, BURST.share * ARENA_SEAMS[seam]!.length)
+    // It answers the blow, it is whole from before the second hit to a tenth of a second after it, and then it sinks.
+    expect(span.begin - blow).toBeGreaterThan(0)
+    expect(span.begin - blow).toBeLessThanOrEqual(GEYSERS.within)
+    expect(burstUp(blow, span.begin)).toBe(0)
+    expect(span.begin + BURST.rise * SCENE.fps).toBeLessThanOrEqual(CUE.HIT2)
+    expect(span.end).toBeGreaterThanOrEqual(CUE.HIT2 + 0.1 * SCENE.fps)
+    for (let f = Math.ceil(span.begin + BURST.rise * SCENE.fps); f <= span.end; f++) expect(burstUp(blow, f), `frame ${f}`).toBeGreaterThan(0.99)
+    expect(burstUp(blow, span.gone)).toBe(0)
+    expect(span.gone - span.end).toBeLessThanOrEqual(0.5 * SCENE.fps)
+    for (let f = span.end; f < span.gone; f++) expect(burstUp(blow, f + 1)).toBeLessThanOrEqual(burstUp(blow, f))
+    // Far from him on the page, and nothing of it comes down by him or passes over him: where the film's own track has him, and
+    // where the picture from above draws him (the Builder, 1:21 AM MT Dec 2: "Keep the burst clear of the drawn place by your grid").
+    const him = arrowAt(Math.round(span.end))!
+    const clearOf = burstClearOf(blow)
+    expect(clearOf.length).toBe(2)
+    expect(clearOf[0]).toEqual({ x: him.x, y: him.y })
+    expect(clearOf[1]).toEqual({ x: BURST.clear.drawn[0], y: BURST.clear.drawn[1] })
+    for (const h of clearOf) expect(Math.hypot(at.x - h.x, at.y - h.y)).toBeGreaterThanOrEqual(BURST.clear.land + BURST.round)
+    // The sheet critic, 08:56Z Dec 2: "two or three frames of a pale heart that swells, then a ring of clots on arcs".
+    // The heart begins to swell after the cue of the second hit, is at its top two to three frames on, and is down again while the round still stands.
+    const S = BURST.spray
+    expect(span.heave).toBeGreaterThan(CUE.HIT2)
+    expect(span.heave - CUE.HIT2).toBeLessThanOrEqual(3)
+    expect(BURST.swells * SCENE.fps).toBeGreaterThanOrEqual(2)
+    expect(BURST.swells * SCENE.fps).toBeLessThanOrEqual(3)
+    expect(burstHeave(blow, span.heave)).toBe(0)
+    expect(burstHeave(blow, span.heave + BURST.swells * SCENE.fps)).toBeCloseTo(1, 6)
+    for (let f = Math.ceil(span.heave); f < span.heave + BURST.swells * SCENE.fps; f++) expect(burstHeave(blow, f + 1)).toBeGreaterThan(burstHeave(blow, f))
+    expect(burstHeave(blow, span.end)).toBe(0)
+    const throws = burstThrows(7, at, blow)
+    // Each of its clots is thrown once, but for those that would come down by him.
+    expect(throws.length).toBeGreaterThanOrEqual((S.ring + S.early) * 0.8)
+    expect(throws.length).toBeLessThanOrEqual(S.ring + S.early)
+    // The ring leaves at the heave's top, all of it within three frames; what is thrown before the heave is fewer and has landed nearer.
+    const top = (span.heave - span.begin) / SCENE.fps + BURST.swells
+    const ring = throws.filter((th) => th.born >= top)
+    expect(ring.length).toBeGreaterThanOrEqual(S.ring * 0.8)
+    for (const th of ring) expect(th.born - top).toBeLessThanOrEqual(3 / SCENE.fps)
+    expect(throws.length - ring.length).toBeLessThan(ring.length / 2)
+    for (const th of throws) {
+      // "round clots of 6 to 30 px at 1920": under the lens from above, about 2.9 px to the page px, its width is twice its radius.
+      expect(th.clot * 2 * 2.9).toBeGreaterThanOrEqual(4)
+      expect(th.clot * 2 * 2.9).toBeLessThanOrEqual(30)
+    }
+    expect(Math.max(...ring.map((th) => th.clot)) * 2 * 2.9).toBeGreaterThanOrEqual(18)
+    // "stretched no more than 2 to 1"; "threads of 6 px or less".
+    expect(S.stretch).toBeLessThanOrEqual(2)
+    expect(S.thread[1] * 2 * 2.9).toBeLessThanOrEqual(6)
+    for (const th of throws) {
+      // None is thrown once it sinks.
+      expect(span.begin + th.born * SCENE.fps).toBeLessThanOrEqual(span.end)
+      for (let k = 0; k <= 10; k++) {
+        const p = throwAt(at, th, k / 10)
+        for (const h of clearOf) expect(Math.hypot(p.x - h.x, p.y - h.y)).toBeGreaterThanOrEqual(k === 10 ? BURST.clear.land - 1e-6 : BURST.clear.pass)
+        expect(p.z).toBeGreaterThanOrEqual(0)
+      }
+      expect(throwAt(at, th, 1).z).toBe(0)
+    }
+    // All round: no sixth of the round away from him is without spray. Unlike lengths: the shortest under 0.6 of the longest.
+    const away = Math.atan2(at.y - him.y, at.x - him.x)
+    for (let k = -2; k <= 2; k++) {
+      const mid = away + (k * Math.PI) / 3
+      expect(throws.some((th) => Math.abs(Math.atan2(Math.sin(th.a - mid), Math.cos(th.a - mid))) < Math.PI / 6), `sixth ${k}`).toBe(true)
+    }
+    const reach = throws.map((th) => th.reach)
+    expect(Math.min(...reach) / Math.max(...reach)).toBeLessThan(0.6)
+    expect(Math.max(...reach)).toBeLessThanOrEqual(BURST.spray.reach[1])
+    // The sheet critic, 08:56Z Dec 2: "each splash cools from a yellow middle to red to dark cracked crust over 20 to 40 frames". An ember stays in its cracks.
+    expect(BURST.splash.dims[0] * SCENE.fps).toBeGreaterThanOrEqual(20)
+    expect(BURST.splash.dims[1] * SCENE.fps).toBeLessThanOrEqual(40)
+    expect(BURST.splash.dims[1]).toBeGreaterThan(BURST.splash.dims[0])
+    expect(BURST.splash.kept).toBeGreaterThan(0)
+  })
 })
 
 describe('where the jets lean as the picture from above shows them', () => {
+  it('puts no pool of a geyser on the kept floor under the Submit button and its words: every hole keeps 140 px off both boxes and every stain stays off them, whatever the path of the arrow slides the jets to', () => {
+    expect(geysers().length).toBeGreaterThan(10)
+    for (const g of geysers()) {
+      const pool = poolOf(g)
+      expect(floorKept(g.x, g.y, pool.r, pool.reach), `${g.why} ${g.event} (${Math.round(g.x)}, ${Math.round(g.y)})`).toBe(false)
+      expect(offKept(g.x, g.y) - pool.r, `${g.why} ${g.event}`).toBeGreaterThanOrEqual(KEEP.clear)
+      expect(offKept(g.x, g.y) - pool.r - pool.reach, `${g.why} ${g.event} stain`).toBeGreaterThanOrEqual(0)
+    }
+  })
+
   it('never across the health bar', () => {
     const b = LAVA.bar
     for (const g of geysers()) {
@@ -752,8 +977,20 @@ describe('what has fallen or drifts is not a flat chip', () => {
     const lava = makeLava(7)
     const marks: THREE.ShaderMaterial[] = []
     lava.object.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m && m.uniforms && m.uniforms.uShown) marks.push(m) })
-    expect(marks.length).toBe(1)
-    const t = marks[0]!.fragmentShader
+    // Two splashes and no third: the mark of a jet's drop, and the splash of a clot of the burst, which has its own look since the
+    // sheet critic's word of 08:56Z Dec 2 ("each splash cools from a yellow middle to red to dark cracked crust ..., uneven outline,
+    // a burnt rim"). Both go with the day by the same number.
+    expect(new Set(marks.map((m) => m.fragmentShader)).size).toBe(2)
+    const own = marks.find((m) => m.uniforms.uEmber)!.fragmentShader
+    expect(own).toContain('if ( r > rim ) discard;')
+    expect(own).toMatch(/float rim = 0\.8 \+ 0\.09 \* sin\( a \* 3\.0 \+ s \)/)
+    expect(own).toContain('vec3 yellow = vec3( 2.2, 1.45, 0.4 )')
+    expect(own).toContain('crust = vec3( 0.05, 0.04, 0.036 )')
+    expect(own).toContain('// A burnt rim.')
+    expect(own).toContain('uShown * (')
+    // Never white: white is the hero's beam and the boss's core.
+    expect(own).not.toMatch(/vec3\( [2-9]\.[0-9]+, [2-9]\.[0-9]+, [1-9]/)
+    const t = marks.find((m) => !m.uniforms.uEmber)!.fragmentShader
     expect(t).toContain(`float a = 1.0 - smoothstep( rim - ${MARK.soft.toFixed(2)}, rim, r )`)
     expect(t).toContain(`float rim = ${MARK.rim[0].toFixed(2)} + ${(MARK.rim[1] - MARK.rim[0]).toFixed(2)} * lavaNoise( dir * 1.7 + vSeed )`)
     expect(t).toContain('mix( crust, vOwn, core * (')
@@ -933,6 +1170,23 @@ describe('the lava beside the arrow (the Builder, 12:19 AM MT Dec 1)', () => {
   })
 })
 
+describe('what a jet throws, under a low lens', () => {
+  it('is tested against the health bar on the line its jet is drawn on: the foot\'s line with the picture\'s lean, which the arena stands upright', () => {
+    // A drop is placed in the leaned room of what stands; the arena stands that room upright for a low lens (x and y less the lean times the height, over 1 less the height over EYE).
+    // The line the rule tests is the foot's line with that lean, so it comes out over the foot at every height; without the lean it fell over, into the bar's room, and took the crown with it.
+    expect(BAR_KEEP).toContain('footAt + leans * up')
+    const g = geysers().find((j) => j.why === 'slam')!
+    const x = g.x - 960, y = 540 - g.y
+    for (let i = 0; i <= 8; i++) {
+      const z = (g.height * i) / 8
+      const px = x + (ARENA.leanX - x / EYE) * z, py = y + (ARENA.lean - y / EYE) * z
+      const w = 1 - z / EYE
+      expect((px - ARENA.leanX * z) / w).toBeCloseTo(x, 6)
+      expect((py - ARENA.lean * z) / w).toBeCloseTo(y, 6)
+    }
+  })
+})
+
 describe('the wisps over the last burn, in the film', () => {
   it('are whole at dusk and thin out with the return of the day, well before the day is whole', () => {
     expect(wispDay(1)).toBe(1)
@@ -1012,5 +1266,218 @@ describe('open melt and the roar\'s flare, seen near', () => {
     expect(s[0]).toBeGreaterThan(0.3)
     expect(s[1]).toBeGreaterThan(s[0])
     expect(s[1]).toBeLessThan(1)
+  })
+  it('a raft is near black with a thin hot edge, and the tears burn red to orange, not yellow', () => {
+    // The sheet critic, sheet 60: rafts near black-brown with a thin hot edge. The Builder: red seams, the button the brightest orange.
+    const m = LAVA.melt
+    expect(m.dark[0] + m.dark[1]).toBeLessThan(0.1)
+    expect(m.black).toBeGreaterThan(0)
+    expect(m.black).toBeLessThan(0.4)
+    expect(m.edge).toBeLessThan(m.raft / 10)
+    // Under 0.76 the lava's ramp is orange; over it, yellow.
+    expect(m.hot[0] + m.hot[1] + 0.1).toBeLessThan(0.76)
+    expect(m.glare).toBeLessThan(0.6)
+    // The hot line (the sheet critic, sheets 64 and 65; the Builder on 65): only the heart of a tear, and only under the roar's
+    // flare, is hotter than orange: a thin thread, the tear's sides stay red to orange.
+    expect(m.thread[1]).toBeGreaterThan(m.thread[0])
+    expect(m.thread[0]).toBeGreaterThanOrEqual(0.2)
+    expect(m.thread[1]).toBeLessThanOrEqual(0.6)
+  })
+  it('the hot line down a channel is no ruled line', () => {
+    const l = LAVA.line
+    expect(l.wide[1]).toBeGreaterThan(l.wide[0] * 4)
+    expect(l.least).toBeLessThan(0.5)
+    expect(l.least).toBeGreaterThan(0)
+  })
+  it('a tongue of the ring has a body: fewer and larger, a firm edge, a pale root that is no white, licks that come away', () => {
+    const r = FIRE.ring
+    expect(r.few.share).toBeLessThan(0.6)
+    expect(r.few.share).toBeGreaterThan(0.15)
+    expect(r.few.larger).toBeGreaterThan(1.2)
+    expect(r.body).toBeGreaterThan(0.6)
+    expect(r.body).toBeLessThanOrEqual(1)
+    expect(r.firm).toBeGreaterThan(0.05)
+    expect(r.firm).toBeLessThanOrEqual(0.6)
+    expect(r.root).toBeLessThan(0.35)
+    expect(r.licks).toBeGreaterThan(0)
+    // Three licks share a root and stand apart above it, with dark between two of them: their middles lie farther apart than one is wide at its belly.
+    expect(r.lick.apart).toBeGreaterThan(r.lick.wide * 1.2)
+    expect(r.lick.apart + r.lick.wide).toBeLessThan(0.5)
+    expect(r.lick.high[1]).toBeGreaterThan(r.lick.high[0])
+    // A piece that has come away is out before the card's own top: no cut edge.
+    expect(r.lick.high[1] * (1 + r.licks + r.lick.climb) + 2.4 * r.lick.piece * 1.3).toBeLessThanOrEqual(0.97)
+    expect(r.soot).toBeLessThanOrEqual(1)
+  })
+  it('a flame of the ring is a thick form of puffs: few, large, pale only at its root, dark red and then smoke at its top', () => {
+    // The sheet critic, sheet 61: "several crossing sheets or a thick form, not one card"; "about eight flames at most".
+    const p = FIRE.ring.puffs
+    expect(['puffs', 'cards', 'drop']).toContain(p.build)
+    expect(p.count).toBeGreaterThanOrEqual(8)
+    // Fewer than the cards, and larger.
+    expect(p.share).toBeLessThan(FIRE.ring.few.share / 2)
+    expect(p.larger).toBeGreaterThan(1.2)
+    // "Near white-yellow only in the lowest sixth."
+    expect(p.root).toBeLessThanOrEqual(1 / 6)
+    expect(p.smoke).toBeGreaterThan(0.5)
+    expect(p.smoke).toBeLessThan(0.9)
+    // A body hides what stands behind it; its smoke is thin.
+    expect(p.cover[0]).toBeGreaterThan(0.85)
+    expect(p.cover[1]).toBeLessThan(0.6)
+    // Torn more toward its top, and never out to the square it is drawn on (the sheet critic, sheet 63: the rectangles): the shape's
+    // own reach (0.74 of the square's half) and the most the noise pushes it stay inside the circle that ends it.
+    expect(p.torn[1]).toBeGreaterThan(p.torn[0])
+    expect(0.74 + 0.25 * p.torn[1]).toBeLessThan(0.98)
+    // Under a low lens a flame whose root stands nearer the lens than the ring's middle is not drawn (sheets 63 and 64: "No flame
+    // or puff nearer the lens than about the boss's front leg"); from above all stand.
+    expect(p.near[1]).toBeGreaterThan(p.near[0])
+    expect(p.near[0]).toBeGreaterThanOrEqual(0.95)
+    expect(p.low[1]).toBeGreaterThan(p.low[0])
+    expect(p.low[0]).toBeGreaterThan(0)
+  })
+  it('the build that is drawn is the drop: tongues from one root that grow in, licks that tear off, thin smoke above', () => {
+    // The Builder on sheet 64: "the third try goes to the drop build"; "No rule that hides the near flame."
+    const d = FIRE.ring.drop
+    expect(FIRE.ring.puffs.build).toBe('drop')
+    expect(d.tongues).toBeGreaterThanOrEqual(4)
+    // "Near white-yellow only in the lowest sixth."
+    expect(d.root).toBeLessThanOrEqual(1 / 6)
+    // The sheet critic, sheet 65: "No body appears or goes in fewer than six frames."
+    expect(d.grows).toBeGreaterThanOrEqual(6)
+    // The sheet critic, sheet 67: "Free licks: at most three at a time, each born from a tip that tears off, rising 15 to 30 film
+    // px a frame, shrinking, gone in 3 to 4 frames." A lick is the tip of one of the first tongues: it lives from where that
+    // tongue begins to end (`tears`) to the end of the tongue's life, and such a tongue lives the longest life.
+    expect(d.licks.count).toBeGreaterThanOrEqual(2)
+    expect(d.licks.count).toBeLessThanOrEqual(3)
+    expect(d.licks.count).toBeLessThan(d.tongues - 1)
+    expect((1 - d.tears) * d.life[1]).toBeGreaterThanOrEqual(3)
+    expect((1 - d.tears) * d.life[1]).toBeLessThanOrEqual(4)
+    expect(d.licks.long[1]).toBeLessThan(d.high[0])
+    // "The foot of the flame one bright body, the tongues parting only above the lower third": below `part[0]` of the flame's
+    // height every tongue stands in the core, which is wider there than a tongue.
+    expect(d.part[0]).toBeGreaterThan(0)
+    expect(d.part[1]).toBeGreaterThanOrEqual(1 / 3)
+    expect(d.core[1]).toBeGreaterThan(d.thick[1])
+    // The core is a tongue among tongues (as a thick drop it was a bell, a bottle, a mound), and the feet keep a part of their spread.
+    expect(d.core[1]).toBeLessThan(1.5 * d.thick[1])
+    expect(d.bed).toBeGreaterThan(0.3)
+    expect(d.bed).toBeLessThan(0.8)
+    // "The edge ends by fading ..., tips more than sides."
+    expect(d.fade[1]).toBeGreaterThan(d.fade[0])
+    // "Light from each far flame on the slabs within two flame widths."
+    expect(d.halo[0]).toBeGreaterThanOrEqual(1.2)
+    expect(d.halo[1]).toBeGreaterThan(0.5)
+    // Sheet 66: "A tongue lives 5 to 8 frames"; "many thin tongues with gaps, not three lobes".
+    expect(d.life[0]).toBeGreaterThanOrEqual(5)
+    expect(d.life[1]).toBeLessThanOrEqual(8)
+    expect(d.tongues).toBeGreaterThanOrEqual(10)
+    expect(d.thick[1]).toBeLessThan(d.apart / 2)
+    // It begins to end in the second half of its life: it thins to nothing where it stands (no part of it fades or climbs away).
+    expect(d.tears).toBeGreaterThanOrEqual(0.4)
+    expect(d.tears).toBeLessThan(0.8)
+    // A flame whose foot stands below the picture is not drawn (the plank of sheets 65 and 66), and one the lens looks down on
+    // stands shorter, never to nothing.
+    expect(d.foot[0]).toBeLessThan(d.foot[1])
+    expect(d.foot[1]).toBeLessThanOrEqual(-1)
+    expect(d.down[2]).toBeLessThan(0.6)
+    // "The floor within one flame width of the foot warmer and brighter than the floor beyond."
+    expect(d.floor[0]).toBeGreaterThanOrEqual(1.5)
+    expect(d.floor[1]).toBeGreaterThan(0.3)
+    // Smoke: a soft dark column that widens, thin, begun inside the tips; none where it would lie over the picture as a sheet and
+    // none over a flame the lens looks down on (a smear on the floor).
+    expect(d.plume.from).toBeLessThan(1)
+    expect(d.plume.to).toBeGreaterThan(1.5)
+    expect(d.plume.cover).toBeLessThan(0.7)
+    expect(d.plume.sheet[1]).toBeGreaterThan(d.plume.sheet[0])
+    expect(d.plume.down[1]).toBeGreaterThan(d.plume.down[0])
+    expect(d.plume.down[1]).toBeLessThanOrEqual(0.8)
+  })
+})
+
+describe('no flame between the lens and the arrow (the Builder, Dec 1: "nothing over the arrow")', () => {
+  const hero = { x: 0, y: 0, per: 2 }
+  const flame = (x: number, per = 2.4, high = 200): [{ x: number; y: number; per: number }, { x: number; y: number; per: number }] => [{ x, y: -high / 2, per }, { x, y: high / 2, per }]
+  it('a flame nearer the lens that stands over him is gone, one far to the side is whole', () => {
+    expect(clearOfArrow(hero, ...flame(0), 80)).toBe(0)
+    expect(clearOfArrow(hero, ...flame(40), 80)).toBe(0)
+    expect(clearOfArrow(hero, ...flame(600), 80)).toBe(1)
+  })
+  it('sinks by degrees as he comes near, never between two frames', () => {
+    let last = 0
+    for (let x = 0; x <= 600; x += 4) {
+      const k = clearOfArrow(hero, ...flame(x), 80)
+      expect(k).toBeGreaterThanOrEqual(last)
+      expect(k - last).toBeLessThan(0.2)
+      last = k
+    }
+    expect(last).toBe(1)
+  })
+  it('leaves a flame behind him as it is, and one where the film has no lens', () => {
+    expect(clearOfArrow(hero, ...flame(0, 1.6), 80)).toBe(1)
+    expect(clearOfArrow(null, ...flame(0), 80)).toBe(1)
+    expect(clearOfArrow(hero, null, null, 80)).toBe(1)
+  })
+  // MEASURED on the fifteenth join at film frame 9599, his white body at (1000, 560): 254, 248, 239 with the flame layers off,
+  // 255, 156, 141 with them on, and 254, 248, 239 with only the halo not drawn. The round of light of a fire is a part of the fire.
+  // The Builder, Dec 1: "no flame and no flame light on the arrow in any frame".
+  it('the light of a flame goes out as its round comes over his whole figure, by degrees, however far behind him the flame stands', () => {
+    const A = FIRE.ring.arrow
+    const box = arrowBox(hero)
+    const mid = (box[1] + box[3]) / 2
+    for (const per of [0.6, 1.2, 1.9, 2.4, 4]) {
+      const at = (x: number) => ({ x, y: mid, per })
+      const round = 100 * per
+      // On him, and with its rim on his edge: out.
+      expect(lightClearOfArrow(hero, at(hero.x), 100)).toBe(0)
+      expect(lightClearOfArrow(hero, at(box[2] + round), 100)).toBe(0)
+      expect(lightClearOfArrow(hero, at(box[2] + round + A.lightOut - 0.5), 100)).toBe(0)
+      // Whole from `room` px off his figure.
+      expect(lightClearOfArrow(hero, at(box[2] + round + A.room), 100)).toBe(1)
+      expect(lightClearOfArrow(hero, at(box[0] - round - A.room), 100)).toBe(1)
+      let last = 0
+      for (let x = box[2] + round; x <= box[2] + round + A.room + 8; x += 2) {
+        const k = lightClearOfArrow(hero, at(x), 100)
+        expect(k).toBeGreaterThanOrEqual(last)
+        expect(k - last).toBeLessThan(0.2)
+        last = k
+      }
+      expect(last).toBe(1)
+    }
+    expect(lightClearOfArrow(null, { x: 0, y: 0, per: 2 }, 100)).toBe(1)
+    expect(lightClearOfArrow(hero, null, 100)).toBe(1)
+    expect(A.lightOut).toBeGreaterThanOrEqual(10)
+    expect(A.room).toBeGreaterThanOrEqual(50)
+  })
+  it('a great fire sinks as it comes near his whole figure, before him or behind him, and is gone before it touches him', () => {
+    const A = FIRE.ring.arrow
+    const box = arrowBox(hero)
+    for (const per of [0.8, 1.4, 2.4, 4]) {
+      const fire = (x: number): [Pic, Pic] => [{ x, y: box[3], per }, { x, y: box[3] - 300 * per, per }]
+      const half = 55 * per
+      expect(greatClearOfArrow(hero, ...fire(hero.x), 110)).toBe(0)
+      expect(greatClearOfArrow(hero, ...fire(box[2] + half + A.greatOut - 0.5), 110)).toBe(0)
+      expect(greatClearOfArrow(hero, ...fire(box[2] + half + A.room), 110)).toBe(1)
+      expect(greatClearOfArrow(hero, ...fire(box[0] - half - A.room), 110)).toBe(1)
+      const part = greatClearOfArrow(hero, ...fire(box[2] + half + (A.greatOut + A.room) / 2), 110)
+      expect(part).toBeGreaterThan(0)
+      expect(part).toBeLessThan(1)
+    }
+    expect(greatClearOfArrow(null, { x: 0, y: 0, per: 2 }, { x: 0, y: -100, per: 2 }, 110)).toBe(1)
+    expect(A.greatOut).toBeGreaterThanOrEqual(20)
+    expect(A.room).toBeGreaterThanOrEqual(A.greatOut + 20)
+  })
+  it('only a channel has banks: a pool in its hole takes no bite and no shelf of crust', () => {
+    // Seen on film frames 10176 and 10248: by day every geyser's pool wore a flat orange-brown round with a hard rim out to its half
+    // width, because the bite of a bank was reckoned where the pool's broken lip lies inside that width. Both are guarded now.
+    const src = readFileSync(new URL('../src/arena/lava/index.ts', import.meta.url), 'utf8')
+    expect(src).toContain('float biteB = banksB > 0.0 ? max( chunkB, smoothstep( 0.0, 0.9, wideB - pastB ) ) : 0.0;')
+    expect(src).toContain('if ( banksB > 0.0 && pastB < hangB ) {')
+    expect(src).not.toContain('float biteB = max( chunkB')
+    expect(src).toMatch(/float banksB = uLava \* \( 1\.0 - uRound \) \* \( 1\.0 - step\( 0\.5, uSunk \) \)/)
+  })
+  it('keeps his whole figure clear, not his middle only', () => {
+    // MEASURED on the fifteenth join at film frame 9599: his white body is 274 by 159 px of the picture.
+    expect(FIRE.ring.arrow.clear[0]).toBeGreaterThanOrEqual(70)
+    expect(FIRE.ring.arrow.clear[1]).toBeGreaterThan(FIRE.ring.arrow.clear[0] + 30)
+    expect(FIRE.ring.arrow.half).toBeGreaterThanOrEqual(0.5)
   })
 })
