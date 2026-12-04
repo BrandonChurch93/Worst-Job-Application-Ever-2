@@ -645,6 +645,9 @@ function chaseLamps(out: DrawList, step: number): void {
 // ───────────────────────────── THE CALLS ─────────────────────────────
 /** THE WHOLE LIGHT OF THE FRAME. One line in a table cell, after the table has drawn. It is right whatever levels the cell drew the table with: the lamps, each board's general light and the room's own light are set here. */
 export function all(out: DrawList, n: number): void {
+  // IN THE PIPE THE LIGHT IS THURSDAY'S (T91 C 11, 6:51 AM): from the cut into the pipe to the scene's end this call leaves the list as it was
+  // handed, every pixel as with the call off (his white arrow and the page's own room light at the join).
+  if (n >= f('pipeIn')) return
   const l = lightsAt(n)
   // Every lamp back to full, so the answer does not hang on what the cell handed the old table.
   for (const s of out) if (s.part === 'table-lights' && s.id.startsWith('lamp.') && s.v && s.v.length > 0) s.v = [1, ...s.v.slice(1)]
