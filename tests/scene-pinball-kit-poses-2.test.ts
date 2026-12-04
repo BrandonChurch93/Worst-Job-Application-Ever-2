@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest'
+import { sealedFit } from '../src/cursor/fit'
+import { facing, held, knocked, passing, ride, strain, trembling, want, type Comer, type Mark } from '../src/scenes/pinball/kit/poses-2'
+import { aimed, dot, kept, len, seatPose, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
+
+// A stand-in take: the ball's middle at any frame. The steel balls come at him from his right, strike at a ball's width and glance off.
+const path = (n: number): V3 => [-300 + n * 4, -3300 + 40 * Math.sin(n / 20), -240]
+const glassAt = (n: number): Glass => ({ at: path(n), v: sub(path(n + 0.5), path(n - 0.5)) })
+const eye: V3 = [0, -4000, 500]
+const lamps: Mark[] = [{ from: 0, at: [0, -3000, -288], over: 20 }, { from: 30, at: [0, -2400, -192], over: 20 }, { from: 72, at: [0, -1700, -96] }, { from: 120, at: [20, -1400, 100] }]
+const comers = (n: number): Comer[] => [0, 1, 2].map((i) => ({ at: [path(n)[0] + 96 + Math.abs(100 + i * 15 - n) * 20, -3300 + Math.max(0, n - 100 - i * 15) * 12 * (i - 1), -240] as V3, from: 85 + i * 15, hit: 100 + i * 15, way: [-1, 0.3 * (i - 1), 0] as V3, hard: i === 2 ? 1 : 0.7 }))
+const acts: Record<string, (n: number) => Seat> = {
+  want: (n) => want(n, glassAt(n), eye, lamps),
+  held: (n) => held(n, glassAt(n), eye, [20, -1400, 100]),
+  ride: (n) => ride(n, glassAt(n), eye, { since: 40, from: held(n, glassAt(n), eye, [20, -1400, 100]) }),
+  passing: (n) => passing(n, glassAt(n), eye, [100, -3000, -200], path, { reach: 700 }),
+  strain: (n) => strain(n, glassAt(n), eye, [100, -2800, -200], n / 160),
+  facing: (n) => facing(n, glassAt(n), eye, comers(n))
+}
+const ok = (s: Seat, g: Glass): void => {
+  expect(len(s.tip)).toBeCloseTo(1, 6)
+  expect(len(s.face)).toBeCloseTo(1, 6)
+  expect(Math.abs(dot(s.tip, s.face))).toBeLessThan(1e-6)
+  const pose = seatPose(s, g)
+  expect(pose.squash).toBe(1)
+  expect(pose.scale).toBe(1)
+  expect(pose.feel.stretch).toBe(1)
+  expect(pose.feel.tremble).toBe(0)
+  expect(sealedFit(pose, 0).hold).toBe(1)
+  // His middle is inside the room the seat allows.
+  expect(len(sub(kept(s.shift, s.face), s.shift))).toBeLessThan(12)
+}
+
+describe('the pinball kit: the arrow\'s aim (acts 1, 2, 3, 6, 7)', () => {
+  it('every act, on every frame and on fractions of a frame, is a whole seat of full size inside the glass', () => {
+    for (const act of Object.values(acts)) for (let n = -5; n <= 160; n += 0.5) ok(act(n), glassAt(n))
+  })
+
+  it('any frame can be drawn alone: the same frame asked twice, in any order, is the same seat', () => {
+    for (const act of Object.values(acts)) {
+      const forward = [3, 47, 101, 133].map((n) => JSON.stringify(act(n)))
+      const back = [133, 101, 47, 3].map((n) => JSON.stringify(act(n))).reverse()
+      expect(back).toEqual(forward)
+    }
+  })
+
+  it('no act jumps: from one frame to the next his tip turns by less than a quarter turn, and by little while he only looks', () => {
+    for (const [name, act] of Object.entries(acts)) {
+      let most = 0
+      for (let n = 0; n < 160; n++) most = Math.max(most, Math.acos(Math.min(1, dot(act(n).tip, act(n + 1).tip))))
+      expect(most, name).toBeLessThan(name === 'facing' ? 0.9 : name === 'ride' ? 0.6 : 0.2)
+    }
+  })
+
+  it('act 1: his tip is on each mark when its time is up, set toward the top by frame 72 plus its ease, and stays on the gold', () => {
+    const on = (n: number, at: V3): number => dot(want(n, glassAt(n), eye, lamps, { alive: 0 }).tip, aimed(glassAt(n), eye, at).tip)
+    expect(on(20, lamps[0]!.at)).toBeGreaterThan(0.9999)
+    expect(on(90, lamps[2]!.at)).toBeGreaterThan(0.9999)
+    for (let n = 138; n < 400; n += 7) expect(on(n, lamps[3]!.at)).toBeGreaterThan(0.9999)
+    // Held, he is not dead: the breath turns him, by less than a degree and a half.
+    const a = want(200, glassAt(200), eye, lamps).tip
+    const b = want(224, glassAt(224), eye, lamps, { alive: 0 }).tip
+    expect(dot(a, unit(a))).toBeCloseTo(1, 9)
+    expect(Math.acos(Math.min(1, dot(want(224, glassAt(224), eye, lamps).tip, b)))).toBeLessThan(0.026)
+  })
+
+  it('act 6: he rides tip forward along his heading where the lens sees his length', () => {
+    const g: Glass = { at: [0, -3300, -240], v: [8, 3, 0] }
+    const s = ride(10, g, [0, -3300, 900])
+    expect(dot(s.tip, unit(g.v))).toBeGreaterThan(0.9999)
+    expect(len(ride(10, { at: g.at, v: [0, 0, 0] }, [0, -3300, 900]).tip)).toBeCloseTo(1, 9)
+  })
+
+  it('act 2: far from the thing he rides point first; near it his tip is drawn to it and trails behind the true line', () => {
+    const thing: V3 = [100, -3000, -200]
+    const far = passing(-200, glassAt(-200), eye, thing, path, { reach: 700 })
+    expect(dot(far.tip, ride(-200, glassAt(-200), eye).tip)).toBeGreaterThan(0.9999)
+    const n = 100
+    const near = passing(n, glassAt(n), eye, thing, path, { reach: 700 })
+    const true_ = aimed(glassAt(n), eye, thing)
+    const then = aimed(glassAt(n - 9), eye, thing)
+    expect(dot(near.tip, then.tip)).toBeGreaterThan(dot(near.tip, true_.tip))
+  })
+
+  it('act 3: his tip stays within a few degrees of the lobby at full strain, and trembles', () => {
+    const at: V3 = [100, -2800, -200]
+    let least = 1
+    const seen = new Set<string>()
+    for (let n = 0; n < 60; n++) {
+      const s = strain(n, glassAt(n), eye, at, 1)
+      least = Math.min(least, dot(s.tip, aimed(glassAt(n), eye, at).tip))
+      seen.add(dot(s.tip, aimed(glassAt(n), eye, at).tip).toFixed(4))
+    }
+    expect(least).toBeGreaterThan(Math.cos(0.2))
+    expect(seen.size).toBeGreaterThan(10)
+    expect(trembling(aimed(glassAt(0), eye, at), 5, 0)).toEqual(aimed(glassAt(0), eye, at))
+  })
+
+  it('act 7: he is on each steel ball as it strikes, is thrown off line by the blow, and is still again after it', () => {
+    for (let i = 0; i < 3; i++) {
+      const hit = 100 + i * 15
+      const before = facing(hit - 0.01, glassAt(hit), eye, comers(hit))
+      expect(dot(before.tip, aimed(glassAt(hit), eye, comers(hit)[i]!.at).tip)).toBeGreaterThan(0.98)
+      const after = facing(hit + 2, glassAt(hit + 2), eye, comers(hit + 2))
+      expect(Math.acos(dot(after.tip, aimed(glassAt(hit + 2), eye, comers(hit + 2)[i]!.at).tip))).toBeGreaterThan(0.25)
+      expect(len(after.shift)).toBeGreaterThan(3)
+    }
+    const s = aimed(glassAt(0), eye, [0, 0, 0])
+    expect(knocked(s, 500, [{ n: 100, way: [1, 0, 0] }])).toEqual(s)
+    expect(knocked(s, 99, [{ n: 100, way: [1, 0, 0] }])).toEqual(s)
+  })
+})
