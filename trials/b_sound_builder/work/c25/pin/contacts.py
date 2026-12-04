@@ -2,11 +2,11 @@ import sys, json, csv, re, os, hashlib, numpy as np, soundfile as sf
 from pinlib import *
 CK, PUTD, LAYIN, MODE = sys.argv[1:5]; OUTW = sys.argv[5] if len(sys.argv) > 5 else None; TABLE = sys.argv[6] if len(sys.argv) > 6 else None
 take = json.load(open(CK + '/pinball-take.json')); TAKE = hashlib.sha256(open(CK + '/pinball-take.json', 'rb').read()).hexdigest()
-NOTHING_STRUCK = ('launch',); TOUCH = {'doorTurn': 'the door', 'wireHop': 'highway', 'houseThump': 'street.firehouse', 'rampOn': 'chute', 'doorFling': 'corporate.revolving', 'doorHurl': 'corporate.revolving', 'flipperWake': 'corporate.flipper.right', 'flipperDead': 'corporate.flipper.right', 'hqDoorsIn': 'corporate.doors', 'steelOut': 'street.firehouse', 'steelHome': 'street.firehouse'}
+NOTHING_STRUCK = ('launch',) + tuple(q for q in os.environ.get('PIN_NOTHING', '').split(',') if q); TOUCH = {'doorTurn': 'the door', 'wireHop': 'highway', 'houseThump': 'street.firehouse', 'rampOn': 'chute', 'doorFling': 'corporate.revolving', 'doorHurl': 'corporate.revolving', 'flipperWake': 'corporate.flipper.right', 'flipperDead': 'corporate.flipper.right', 'hqDoorsIn': 'corporate.doors', 'steelOut': 'street.firehouse', 'steelHome': 'street.firehouse'}
 KINDS = (('lamp', 'lamp'), ('bumper', 'cup'), ('sling', 'sling'), ('flipper', 'flipper'), ('revolving', 'door'), ('the door', 'door'), ('corporate.doors', 'glass doors'), ('firehouse', 'house'), ('standup', 'target'), ('bank', 'target'), ('.top', 'wall'), ('floor', 'wood floor'), ('carpet', 'carpet'), ('corporate.hq', 'glass floor'), ('chute', 'rail'), ('highway', 'wire'), ('gate', 'gate'), ('drain', 'pipe'), ('pipe', 'pipe'), ('plunger', 'plunger'))
 def kind_of(r):
     sk = steel(r['names'][0])
-    for key, kd in (('sillBounce', 'sill'), ('saveBat', 'flipper bat'), ('flipperWake', 'flipper wake'), ('flipperDead', 'flipper dead')):
+    for key, kd in (('sillBounce', 'sill'), ('saveBat', 'flipper bat'), ('flipperWake', 'flipper wake'), ('flipperDead', 'flipper dead'), ('flipperThud', 'flipper thud'), ('globeKnock', 'globe')):
         if r['names'][0].startswith(key): return kd
     if sk and sk[0] in ('Out', 'Home', 'Clack', 'Kick', 'Bat', 'Gone'): return {'Out': 'steel out', 'Home': 'steel home', 'Clack': 'steel on steel', 'Kick': 'sling', 'Bat': 'flipper', 'Gone': 'steel gone'}[sk[0]]
     if r['strikes'] == 'steel': return 'steel ball'
@@ -19,7 +19,7 @@ def from_take():
     for e in take['names']:
         nm = e['name']; base = re.sub(r'\d+$', '', nm.split('.')[0])
         sk = steel(nm)
-        if (e['kind'] == 'blow' and nm not in NOTHING_STRUCK) or (e['kind'] == 'cue' and base in TOUCH) or sk:
+        if (e['kind'] == 'blow' and nm not in NOTHING_STRUCK) or (e['kind'] == 'cue' and base in TOUCH and nm not in NOTHING_STRUCK) or sk:
             ball = 'he and steel' if e.get('id') == 'steel' else 'steel' if nm.startswith('steel') else 'he'; st = e.get('id') or TOUCH.get(base, '')
             if sk: ball = 'he and ' + sb(sk[1][0]) if sk[0] == 'Hit' else ' and '.join(sb(k) for k in sk[1]) if sk[0] == 'Clack' else sb(sk[1][0]); st = 'steel' if sk[0] in ('Hit', 'Clack') else 'apron' if sk[0] == 'Gone' else st
             same = [r for r in rows if r['n'] == e['n'] and r['ball'] == ball and r['strikes'] == st]
@@ -86,6 +86,8 @@ def recipe(kind, j, bat=False):
     if kind == 'flipper bat': return load('flipper.1'), 'flipper-bat: kept flipper.1, whole', ''
     if kind == 'flipper wake': return load('flipper.2'), 'flipper-wake: kept flipper.2, whole', 'WEAK'
     if kind == 'flipper dead': return tail(filt(load('flipper.3'), 'lowpass', 1500), 0.12), 'flipper-dead: kept flipper.3 under 1,500 Hz, 0.12 s', 'WEAK'
+    if kind == 'flipper thud': return tail(filt(load('flipper.1'), 'lowpass', 400), 0.12), 'flipper-thud: kept flipper.1 under 400 Hz, 0.12 s', 'WEAK'
+    if kind == 'globe': kn = tail(filt(load('drop-target.2'), 'lowpass', 3000), 0.07); gl = tail(filt(load('doors-slam'), 'highpass', 1000), 0.08); return mix(kn, gl * g(db(kn[:1152]) - 3 - db(gl[:1152]))), 'globe-knock: kept drop-target.2 under 3 kHz with the glass of kept doors-slam over 1 kHz, 80 ms', 'WEAK'
     if kind == 'wire': return electric_tick(), 'spark-tick: kept flasher, 20 ms', ''
     if kind in ('gate', 'pipe'): return tail(onset(load('inbox-take')), 0.08), 'kept inbox-take from its blow, 80 ms', ''
     if kind == 'plunger': return tail(load('plunger'), 0.15), 'kept plunger, 0.15 s', ''
@@ -246,6 +248,15 @@ if MODE == 'lay':
             w = slice(n * SPF, (n + 3) * SPF); ph = np.zeros(N); ph[c['at']:c['at'] + len(c['part'])] = c['part'] * (gn[c['at']:c['at'] + len(c['part'])] if gn is not None else 1.0); P1 = float((out[w] ** 2).mean()); PH = float((ph[w] ** 2).mean()) + 1e-15; P0 = float((lay[w] ** 2).mean()) if not HARD else 10 ** (aim3(k) / 10); rest = max(P1 - PH, 0.0)
             add = float(np.clip(10 * np.log10(max(P0 - rest, 1e-15) / PH), -6.0, 6.0)); lack = aim3(k) - t3(out, n); add = lack if HARD and (add * lack < 0 or rest <= 0.0) else add; c['up'] = float(np.clip(c['up'] + add, -DOWNMOST if HARD else 0.0, 12.0)); c['rung'] = True; rung_up[k] = round(c['up'], 1)
         if fell: out, gn, dip = fin()
+    if os.environ.get('PIN_SHORT_POLISH', '') == '1':
+        ok0 = {id(c) for c in cs if c['row'] is not None and want(c['row']) < LEAST}; off0 = set(off()); bad = lambda: bool(set(off()) - off0) or any(id(c) not in ok0 for c in cs if c['row'] is not None and want(c['row']) < LEAST)
+        for c in sorted((c for c in cs if c.get('short', 0.0) > 0), key=lambda c: c['at']):
+            s0 = c['short']
+            for s in (0.0, 0.25 * s0, 0.5 * s0, 0.75 * s0):
+                c['short'] = s; out, gn, dip = fin()
+                if not bad(): break
+                c['short'] = s0
+        out, gn, dip = fin()
     full = out; pk = float(20 * np.log10(np.abs(full).max()))
     for c in cs:
         if c['row'] is not None: c['row']['duck'] = round(c['duck'], 1); c['row']['up'] = round(c['up'], 1)

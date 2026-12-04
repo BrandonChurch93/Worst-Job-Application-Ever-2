@@ -4,7 +4,7 @@ def patch(f, reps):
         assert s.count(a) == 1, (f, s.count(a), a[:80]); s = s.replace(a, b)
     open(f, 'w').write(s)
 AIM = "the aim (6 over the 24 ms before, or 6 under the loudest 10 ms of the 100 ms after it, the higher)"
-AIM2 = "the aim (T100: set by ruling, at least 6 dB over the loudest of the 6 frames before it)"
+AIM2 = "the aim (at least 6 dB over the loudest of the 6 frames before it)"
 patch('seq3.py', [
  ("V = {'slam': 9.5,", "CK1W = -19.5; GWN = 14; V = {'gw': 7.0, 'slam': 9.5,"),
  ("UNDER = 5.0; T59F", "UNDER = 7.0; T59F"),
