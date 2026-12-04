@@ -109,12 +109,22 @@ export const E = {
   climb: 0,
   // The jet at click3: its frames.
   jet: 6,
-  // THE DOUBLE CLICK (T127 y, T127 dd 4; this file's own switch `doubleClick`: off, the two clicks are drawn as two clicks any length apart,
+  // THE DOUBLE CLICK (T127 y, T127 dd 4; this file's own switch `doubleClick`, off as committed: off, the two clicks are drawn as two clicks any length apart,
   // as before). Where the take lays click3 fewer than `double` frames after click2, the flipper takes him and throws him at once: two blows
   // of the flipper under him, each with its flash and its line on the flipper's top; no tell before the second (there is no room for one:
   // its flicker would lie over the first blow's line); no wind-up's flame (it needs a hold to rise in); his jet from click3's own frame.
   // The tell before click2 and the wind-up's flame stay as they are behind their names, for a take that gives them room.
-  doubleClick: true, double: 8,
+  doubleClick: false, double: 8,
+  // HIS FIRE IS NEVER OUT (T127 bf order 1, T128 l; switch `unbroken`, off as committed: off, the fire is as the older rulings had it). On, the
+  // kit's burn is called on every frame from the border to click3: the house's wall, the kicker and the steel ball each knock it small on
+  // the blow's own frame and through its stand (to `knock` of its cap) and it rises back over `knockFrames`; the steel ball's sparks fly off
+  // it and the flame stays; from click2 it is whole again (the flipper's blow); after click3 it is the same fire streaming, not lit anew.
+  unbroken: false, knock: 0.5, knockFrames: 6,
+  // The effects kit's field `soft` on this file's burn, comet and jet calls (T127 aw, T128 l): on only beside a kit that knows the field.
+  soft: false,
+  // A BLOW'S FLASH IS HELD THROUGH ITS STAND (T128 l; switch `held`, off as committed). Where the take's clock stands on a blow's frame, the
+  // flash stays as on its first frame for as long as the clock stands and dies after; and the flash round him at the house's wall is `ramBig`.
+  held: false, ramBig: 1.6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
   scorch: 90,
   // The stand-ins' own: the jet's width and length in balls.
@@ -163,12 +173,17 @@ export const draw: Draw = (at, out) => {
   // The frames since an event; of one the take does not name, E.alight (he comes into this sequence burning: his fire does not wait on a name).
   const since = (name: string): number => (hasFrame(name) ? n - f(name) : E.alight)
   const lit = since(BEFORE.caughtFire)
+  // THE STAND of a blow: how many frames after the blow's own the take's clock stands still (0 where it does not, or with `held` off).
+  const stand = (t: number): number => { if (!E.held || !(t < Infinity)) return 0; let j = 0; while (j < 8 && ballAt(t + j).rate === 0) j++; return j }
+  // The frames gone since a blow, the stand not counted: 0 on the blow's own frame and all through its stand.
+  const after = (name: string): number => { const t = f(name), gone = n - t; return gone <= 0 ? gone : Math.max(0, gone - stand(t)) }
+  const soft = (E.soft ? { soft: true } : {}) as object
   // HIS FIRE LIES BEHIND HIM ON THE WAY HE IS STRUCK ALONG, FROM THE BLOW'S OWN FRAME. On the frame of a blow that turns him and the few after
   // it, his real past lies on the OLD way: the kit (which keeps no memory and reads only where he was) lays his flame there, so a ball kicked back
   // flies through his own old flame (the critic's read of 9:14 AM Dec 4: a pale crescent at his left rim on 508, the steel ball not yet
   // there) and a ball thrown from a hold has no way at all. `struck(t)` tells the kit his past: true from the blow's frame t on, and before it the
   // line he LEAVES the blow on, run backward at the speed he leaves with (read from the take: t to three frames on). The blow is the cause seen.
-  const struck = (t: number) => (back: number) => { const m = n - back; if (m >= t) return ballAt(m); const p = ballAt(t), q = ballAt(t + 3), k = (t - m) / 3; return { x: p.x - (q.x - p.x) * k, y: p.y - (q.y - p.y) * k, z: p.z - (q.z - p.z) * k } }
+  const struck = (t0: number) => (back: number) => { const t = t0 + stand(t0), m = n - back; if (m >= t) return ballAt(m); const p = ballAt(t), q = ballAt(t + 3), k = (t - m) / 3; return { x: p.x - (q.x - p.x) * k, y: p.y - (q.y - p.y) * k, z: p.z - (q.z - p.z) * k } }
   const sign = firedSign(), signBox: fx.Box = { x: sign.c[0] - sign.w, y: sign.c[1] - sign.h, w: sign.w * 2, h: sign.h * 2, z: sign.c[2] }
   const a = (trackAt('flipper.5', n) * Math.PI) / 180
   // The way the right Street flipper lies from its pivot on this frame (the pivot is at its right end).
@@ -180,9 +195,42 @@ export const draw: Draw = (at, out) => {
   // (and, while the take still has the wire: one long body of flame on it).
   // WHICH OF HIS FIRES STANDS is picked by the last of its events that has come, each by its name: thrown by click3, else the wind-up, else
   // struck dead by the steel ball, else his whole fire. (The wind-up's flame falls over click3's own frames only where the take names a wind-up.)
+  // The steel ball's blow: its rays and its flung sparks (drawn from the blow's frame on, whichever of his fires stands).
+  const out2 = after(N.stop)
+  const spray = (): void => {
+    if (out2 >= 0 && out2 < E.spray) {
+      // THE BLOW'S RAYS AND ITS SPARKS (T123 o 3 and 4, T123 t, T123 w a, T123 y 1 and 3). On the blow's own frame five or six uneven
+      // rays about a ball long stand on the core at the touching point; on the next frame they are half as long; then they are gone.
+      // They fan upward and downward in the picture, to both sides of the line through the two balls' middles, most toward the steel
+      // ball's side, where the gap opens as it leaves; none lies along that line itself (that way is the steel ball's body on one side
+      // and his arrow on the other) and none over his crown. From the frame after the blow each ray's end is FLUNG ON along its ray's
+      // way as a short streak lying along its own flight, slowing; on the third frame only every second is left; then none: nothing
+      // stands where he was and nothing moves with him. Rays and streaks are rows of the kit's smallest points. No light is thrown by
+      // them: the core's is the blow's one light. (T123 bb 2: the rays stand on the core, and on the frame after the blow the core is
+      // at the middle of the gap between the two balls; the flung streaks start from where the rims met.)
+      const t = f(N.stop), whole = Math.floor(out2 + 1e-6)
+      const b = ballAt(t), sb = steelAt(1, t) ?? b, g = Math.hypot(b.x - sb.x, b.y - sb.y) || 1, dx = (b.x - sb.x) / g, dy = (b.y - sb.y) / g
+      const met: V3 = [(b.x + sb.x) / 2 + dx * E.steelToward, (b.y + sb.y) / 2 + dy * E.steelToward, b.z + 0.5]
+      const tw = t + (whole > 0 ? stand(t) : 0) + whole, bw = ballAt(tw), sw = steelAt(1, tw) ?? bw
+      const gap: V3 = whole < 1 ? met : [(bw.x + sw.x) / 2, (bw.y + sw.y) / 2, bw.z + 0.5]
+      const flown = (age: number) => (1 - Math.pow(1 - E.sprayDrag, Math.max(0, age))) / E.sprayDrag
+      const row = (id: number, o: V3, way: readonly [number, number, number, number], from: number, to: number, most: number, level: number) => {
+        const [lean, climb, along, long] = way, points = Math.min(most, Math.max(2, Math.ceil((long * (to - from)) / E.sprayStep) + 1))
+        for (let j = 0; j < points; j++) {
+          const d = long * (from + ((to - from) * j) / (points - 1))
+          fx.blow(out, { id: id + j, at: { x: o[0] + (dx * lean - dy * along) * d, y: o[1] + (dy * lean + dx * along) * d, z: o[2] + climb * d }, age: 0, frames: 4, size: E.sprayPoint, level: level * (0.4 + (0.6 * j) / (points - 1)), light: 0 })
+        }
+      }
+      E.rays.forEach((way, i) => {
+        const id = SPRAY + i * (E.rayPoints + E.sprayPoints)
+        if (whole < E.rayLevel.length) row(id, gap, way, E.rayFrom, whole < 1 ? 1 : E.rayHalf, E.rayPoints, E.rayLevel[whole]!)
+        if (whole >= 1 && !(whole >= E.sprayFew && i % 2)) row(id + E.rayPoints, met, way, flown(out2 + 1 - E.sprayKeep), flown(out2 + 1), E.sprayPoints, E.sprayLevel[whole] ?? 0)
+      })
+    }
+  }
   const doubled = E.doubleClick && f(N.click3) >= f(N.click2) && f(N.click3) - f(N.click2) < E.double
   const wound = doubled ? Infinity : f(N.windUp), thrownFrom = f(N.click3) + (wound < Infinity ? E.torn.length : 0)
-  if (n < thrownFrom && n < wound && n < f(N.stop)) {
+  if (n < thrownFrom && n < wound && (E.unbroken || n < f(N.stop))) {
     // THE RAM KNOCKS HIS FIRE DOWN, AND IT STAYS DOWN TO THE STEEL BALL'S BLOW (T117 D 3: his fire smaller than he before the steel ball's blow;
     // T107 j, the critic's read of 9:14 AM Dec 4: on 486 to 489 his fire outdid the roof's flash; T107 l: the steel
     // ball is seen coming, not under his flame). On signHit's own frame the kit's cap `most` falls at once (a ball that is struck: the blow is
@@ -198,7 +246,15 @@ export const draw: Draw = (at, out) => {
     // it stood before him, toward the steel ball, and read as a flash before the touch. The kit's comet lays nothing ahead of him.
     // (T123 s 1: FROM THE KICK BACK HE HAS NO FLAME. The kit's body of flame was tried joined to his trailing rim and stood apart from him
     // with floor between; out is the sure way. The kicker's flash below is the cause seen.)
-    if (!back) fx.burn(out, { n, ball, was, lit, most: rammed ? E.kicked : lipped ? E.lipped : 1 })
+    // (`unbroken`: the last of the blows that turn him, by name; his flame lies back along the way that blow sends him.)
+    const turned = E.unbroken ? [N.kickBack, N.stop, N.click2].reduce((t, name) => (f(name) <= n && f(name) > t ? f(name) : t), -Infinity) : -Infinity
+    if (E.unbroken) {
+      const cap = n >= f(N.click2) ? 1 : rammed ? E.kicked : lipped ? E.lipped : 1
+      const knocked = turned > -Infinity && turned !== f(N.click2) ? E.knock + (1 - E.knock) * over(Math.max(0, n - turned - stand(turned)), E.knockFrames) : 1
+      fx.burn(out, { n, ball, was: turned > -Infinity ? struck(turned) : was, lit, most: cap * knocked, ...soft })
+      if (n >= f(N.stop)) spray()
+    }
+    else if (!back) fx.burn(out, { n, ball, was, lit, most: rammed ? E.kicked : lipped ? E.lipped : 1, ...soft })
     // (T123 w c: HIS FLAME IS NOT CUT DEAD. On kickBack the kicker's blow tears it off him: ragged smoke with a tail back along the way he came (T123 bb 3)
     // and a few sparks stay at the place he was kicked from, beside him and not on him, drift, and are gone before the steel ball's blow. Smoke and small pale
     // points only: no flame.)
@@ -225,37 +281,8 @@ export const draw: Draw = (at, out) => {
     // and no glow that is seen; the flipper's blow on click2 wakes the coal (a cause seen), with ONE jump on the door's light (T63 a).
     // (The thread rises from HIM: the kit lays it along the way he came, and after the flipper's catch it hung in the air where he had been,
     // streaks with no cause, by the critic's read of 9:15 AM Dec 4. So the coal is told he stands.)
-    const out2 = n - f(N.stop)
     if (out2 >= 1) fx.coal(out, { n, ball, was: () => ball, glow: n < f(N.click2) ? E.thread : Math.min(1, E.coal + (door >= 0 ? E.jump * Math.max(0, 1 - door / E.jumpDies) : 0)) })
-    if (out2 < E.spray) {
-      // THE BLOW'S RAYS AND ITS SPARKS (T123 o 3 and 4, T123 t, T123 w a, T123 y 1 and 3). On the blow's own frame five or six uneven
-      // rays about a ball long stand on the core at the touching point; on the next frame they are half as long; then they are gone.
-      // They fan upward and downward in the picture, to both sides of the line through the two balls' middles, most toward the steel
-      // ball's side, where the gap opens as it leaves; none lies along that line itself (that way is the steel ball's body on one side
-      // and his arrow on the other) and none over his crown. From the frame after the blow each ray's end is FLUNG ON along its ray's
-      // way as a short streak lying along its own flight, slowing; on the third frame only every second is left; then none: nothing
-      // stands where he was and nothing moves with him. Rays and streaks are rows of the kit's smallest points. No light is thrown by
-      // them: the core's is the blow's one light. (T123 bb 2: the rays stand on the core, and on the frame after the blow the core is
-      // at the middle of the gap between the two balls; the flung streaks start from where the rims met.)
-      const t = f(N.stop), whole = Math.floor(out2 + 1e-6)
-      const b = ballAt(t), sb = steelAt(1, t) ?? b, g = Math.hypot(b.x - sb.x, b.y - sb.y) || 1, dx = (b.x - sb.x) / g, dy = (b.y - sb.y) / g
-      const met: V3 = [(b.x + sb.x) / 2 + dx * E.steelToward, (b.y + sb.y) / 2 + dy * E.steelToward, b.z + 0.5]
-      const bw = ballAt(t + whole), sw = steelAt(1, t + whole) ?? bw
-      const gap: V3 = whole < 1 ? met : [(bw.x + sw.x) / 2, (bw.y + sw.y) / 2, bw.z + 0.5]
-      const flown = (age: number) => (1 - Math.pow(1 - E.sprayDrag, Math.max(0, age))) / E.sprayDrag
-      const row = (id: number, o: V3, way: readonly [number, number, number, number], from: number, to: number, most: number, level: number) => {
-        const [lean, climb, along, long] = way, points = Math.min(most, Math.max(2, Math.ceil((long * (to - from)) / E.sprayStep) + 1))
-        for (let j = 0; j < points; j++) {
-          const d = long * (from + ((to - from) * j) / (points - 1))
-          fx.blow(out, { id: id + j, at: { x: o[0] + (dx * lean - dy * along) * d, y: o[1] + (dy * lean + dx * along) * d, z: o[2] + climb * d }, age: 0, frames: 4, size: E.sprayPoint, level: level * (0.4 + (0.6 * j) / (points - 1)), light: 0 })
-        }
-      }
-      E.rays.forEach((way, i) => {
-        const id = SPRAY + i * (E.rayPoints + E.sprayPoints)
-        if (whole < E.rayLevel.length) row(id, gap, way, E.rayFrom, whole < 1 ? 1 : E.rayHalf, E.rayPoints, E.rayLevel[whole]!)
-        if (whole >= 1 && !(whole >= E.sprayFew && i % 2)) row(id + E.rayPoints, met, way, flown(out2 + 1 - E.sprayKeep), flown(out2 + 1), E.sprayPoints, E.sprayLevel[whole] ?? 0)
-      })
-    }
+    spray()
   } else if (n < thrownFrom) {
     // THE WIND-UP (T88 A 2): his fire rises with the wind-up, and with nothing else, a little more on every frame (T43): ONE FLAME standing behind
     // and over him, taller on every frame. HIS GLASS IS NOT FILLED (T114 r 4, the critic's read of 8:53 AM Dec 4:
@@ -282,17 +309,17 @@ export const draw: Draw = (at, out) => {
     // After click3's two frames (pin_s05's span; drawn here only if this cell is asked for a frame past its own): the comet's fire behind him on
     // the line he is thrown along (`struck`, above).
     const d = n - f(N.click3), thrown = struck(f(N.click3))
-    if (d < E.jet) fx.jet(out, { n, ball, was: thrown, age: d, frames: E.jet })
-    fx.comet(out, { n, ball, was: thrown, lit: since(N.doorLit), air: d })
+    if (d < E.jet) fx.jet(out, { n, ball, was: thrown, age: d, frames: E.jet, ...soft })
+    fx.comet(out, { n, ball, was: thrown, lit: E.unbroken ? lit : since(N.doorLit), air: d, ...soft })
   }
 
   // EVERY BLOW HAS ITS FLASH (the kit's blow: full on its own frame and in the picture on the next, the law of two frames): small at the two banks
   // and the kick back, a ball and a half at the sign and at each steel ball, where the two meet.
   // (name, size, the steel ball that strikes him there or 0)
-  const blows: [string, number, number][] = [[N.bank1, E.crack, 0], [N.bank2, 0, 0], [N.signHit, E.ram, 0], [N.kickBack, E.kickSize, 0], [N.slingWire, E.sling, 0], ...N.steelHit.map((x, i): [string, number, number] => [x, E.steel[0], i + 1])]
+  const blows: [string, number, number][] = [[N.bank1, E.crack, 0], [N.bank2, 0, 0], [N.signHit, E.held ? E.ramBig : E.ram, 0], [N.kickBack, E.kickSize, 0], [N.slingWire, E.sling, 0], ...N.steelHit.map((x, i): [string, number, number] => [x, E.steel[0], i + 1])]
   blows.forEach(([name, size, steel], id) => {
     if (!hasFrame(name) || size <= 0) return
-    const age = n - f(name)
+    const age = after(name)
     // The steel ball's blow (T117 D 3, T48 point 6): its flash stands between the two balls on its own frame and three after, and is gone.
     const frames = steel ? E.steelDies : E.blow
     if (age < 0 || age >= frames) return
@@ -309,9 +336,9 @@ export const draw: Draw = (at, out) => {
     if (s) {
       // (The core stands where the two rims met on the blow's own frame; on the next frame, the two having parted, at the middle of the
       // gap between them (T123 bb 2), not inside his rim. The frame asked is taken whole, so the open shutter's two moments lay it once.)
-      const w = Math.floor(n + 1e-6), first = w === f(name), bn = first ? b : ballAt(w), sn = first ? s : steelAt(steel, w) ?? s
+      const w = Math.floor(n + 1e-6), since0 = Math.floor(age + 1e-6), first = since0 === 0, bn = first ? b : ballAt(w), sn = first ? s : steelAt(steel, w) ?? s
       const g = Math.hypot(bn.x - sn.x, bn.y - sn.y) || 1, toward = first ? E.steelToward : 0, mx = (bn.x + sn.x) / 2, my = (bn.y + sn.y) / 2, mz = (bn.z + sn.z) / 2 + 0.5
-      const core = E.steel[w - f(name)]
+      const core = E.steel[since0]
       // (T123 t: the lamp at the meeting point is the effects kit's, a light with nothing drawn, on the blow's frame and the two after.)
       if (E.steelLamp && age < 3) fx.blow(out, { id: LAMP + steel - 1, at: { x: mx, y: my, z: mz }, age, size: E.steel[0], frames, level: E.steelLevel, light: 0.5, ...({ flare: false, reach: 3 } as object) })
       if (core) fx.blow(out, { id, at: { x: mx + ((bn.x - sn.x) / g) * toward, y: my + ((bn.y - sn.y) / g) * toward, z: mz }, age: 0, size: core, frames, level: E.steelLevel, light: E.steelLight })
@@ -338,7 +365,7 @@ export const draw: Draw = (at, out) => {
   // frame a SMALL flash stands round his glass (above, in the list of blows: nothing of it over him, his arrow read), dust is shaken from the wall
   // at his rim, and THE BLOW'S MARK is the house's own: the sign's flash, its ring's burst and its fire begin on that frame, over him, and the
   // fire stays. Nothing new stands at rest.
-  { const age = n - f(N.signHit); if (age >= 0 && age < E.blow + E.climb) {
+  { const age = after(N.signHit); if (age >= 0 && age < E.blow + E.climb) {
     const b = ballAt(f(N.signHit))
     fx.dust(out, { id: 0, from: { x0: b.x - 0.75, x1: b.x - 0.35, y: b.y, z: b.z + 1.6 }, age, level: 1.5, grit: true, drop: 1 })
     fx.blow(out, { id: FACE, at: { x: sign.c[0] + sign.w + (E.faceOnPlate ? -E.faceIn : E.faceBy), y: sign.c[1], z: sign.c[2] }, age: age - E.climb, size: E.face, frames: E.blow, level: age - E.climb < E.faceFull ? E.faceLevel : E.faceAfter, light: E.faceLight })
@@ -363,10 +390,10 @@ export const draw: Draw = (at, out) => {
   // cause. The frames are picked by the lens of the frame itself (this sequence's lens cell), by no name of a cut: the eye is on the face's side
   // of the plate or it is not. No lens from the cell (the scene's standing lens has the frame): the ring as it was.
   // (The lens is asked only on the ring's own frames: on no other frame does this layer read it.)
-  if (ringSign && n >= f(ringFrom()) && n < f(N.signHit) + E.climb + E.burst) {
+  if (ringSign && n >= f(ringFrom()) && after(N.signHit) < E.climb + E.burst) {
     const eye = lens(at)?.eye
     const faced = !eye || (eye[1] - (540 - sign.c[1] * BALL)) * -Math.sin(E.signTurn) + (eye[2] - sign.c[2] * BALL) * Math.cos(E.signTurn) > 0
-    const d = n - f(ringFrom()), gone = n - f(N.signHit) - E.climb
+    const d = n - f(ringFrom()), gone = after(N.signHit) - E.climb
     if (!faced) { /* the plate's back: no ring */ }
     else if (gone >= 0) fx.ring(out, { round: signBox, state: 'burst', k: gone / E.burst, n })
     else if (d < E.flicker) fx.ring(out, { round: signBox, state: 'flicker', k: d / E.flicker, n })
