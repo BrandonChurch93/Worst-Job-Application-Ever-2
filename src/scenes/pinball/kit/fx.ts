@@ -67,7 +67,7 @@ const add = (out: DrawList, s: Shape): void => {
 const told = (out: DrawList, id: string, at: Shape, level: number): void => put(out, { id, part: 'table-lights', kind: 'box', x: at.x, y: at.y, w: 0, h: 0, z0: at.z0, z1: at.z1, tone: 'light', v: [level] })
 const px = (p: Place): [number, number, number] => [p.x * BALL, p.y * BALL, p.z * BALL + BALL / 2]
 
-interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean; over?: boolean; soft?: boolean }
+interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean; over?: boolean; soft?: boolean; warm?: number }
 // HIS FIRE LIES BEHIND HIM, NEVER OVER HIS GLASS (T103 e, T108 b, T109 P1, T114 c): in every fire of his the maker draws no flame inside his rim as
 // the lens sees him (`rim`, `whole`: clear to this many balls from his middle, whole from that), nothing of a flame behind him shows through his
 // glass, and a tongue or a piece of the body that stands more than `near` (gone at the second number) balls nearer the lens than his middle is not
@@ -97,6 +97,9 @@ const fire = (out: DrawList, a: Fire, level: number, lit: number, fourth: number
   // `soft: true` in a call of burn, comet, jet or coal (T127 vv; left out, every picture is as it was): the fire that hugs his rim ends inside
   // its own square with no outline, and the more the lens looks down on him the closer to his rim it ends. See SOFT in ./fire.
   if (a.soft === true) put(out, mark('kitfx.soft', 0, TIER_Y[0]!, 0, [1]))
+  // `warm`, 0 to 1, in a call of burn, comet, jet or coal (T127 bn; left out or 0, every picture is as it was): the thick of the fire that hugs
+  // his rim is the tail's orange gold by that share and not white gold, from any lens. Colour alone: no size, no level, nothing of him.
+  if ((a.warm ?? 0) > 0) put(out, mark('kitfx.warm', 0, TIER_Y[0]!, 0, [Math.min(1, a.warm!)]))
   if (ROUGH) put(out, mark('kitfx.cheap', 0, TIER_Y[0]!, 0, [3, 0, 0, 1, 0, 1.6, 1]))
 }
 
