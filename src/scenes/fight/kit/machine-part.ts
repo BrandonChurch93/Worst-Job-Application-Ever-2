@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { makeBoss } from '../../../boss/look1'
+import { setBossWounds } from '../../../boss/look1/dread'
 import type { PartMaker, RealContext } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
 import { FOLDERS, spanAt } from '../contract'
@@ -12,6 +13,7 @@ const poseOf = (n: number): MachinePose | undefined => CELLS[`../${FOLDERS[spanA
 const machine: PartMaker = {
   key: (s: Shape): string | null => (s.kind === 'anchor' ? PART : ''),
   make(): THREE.Object3D {
+    setBossWounds(false)
     const look = makeBoss()
     const group = new THREE.Group()
     group.add(look.object)

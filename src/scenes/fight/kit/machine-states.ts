@@ -59,6 +59,9 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   const tipMesh = all.find((m) => isBasic(m.material) && m.material.blending === THREE.AdditiveBlending && !m.material.vertexColors && !m.material.map && m.parent !== null && m.parent.children.some(hotEdge))
   const tips = one('blade tips', tipMesh)
   const edges = one('blade lamps', tipMesh!.parent!.children.find(hotEdge))
+  const emberOf = (c: THREE.Object3D): boolean => isBasic((c as THREE.Mesh).material) && !((c as THREE.Mesh).material as Basic).vertexColors && !((c as THREE.Mesh).material as Basic).transparent && Math.abs(((c as THREE.Mesh).material as Basic).color.g / Math.max(1e-6, ((c as THREE.Mesh).material as Basic).color.r) - ARMOUR.ember[1] / ARMOUR.ember[0]) < 1e-4
+  const emberMesh = all.find((m) => emberOf(m) && m.geometry.type === 'ExtrudeGeometry')
+  const ember = emberMesh ? (emberMesh.material as Basic) : null
   const slit = one('eye lamp', all.find((m) => isBasic(m.material) && String(m.material.customProgramCacheKey()).startsWith('eye-lamp')))
   const coreMat = one('core', all.find((m) => m.geometry.type === 'IcosahedronGeometry' && (m.geometry as THREE.IcosahedronGeometry).parameters.radius === ARMOUR.core.r))
   const deckSeams = body.children.filter((c) => boxed(c, 2 * HULL.hx - 150, FURNACE.vent))
@@ -131,6 +134,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       hullLine.color.multiplyScalar(lampOf(LAMP.hull))
       edges.color.multiplyScalar(lampOf(LAMP.blades))
       tips.color.multiplyScalar(lampOf(LAMP.blades))
+      if (ember) ember.color.multiplyScalar(lampOf(LAMP.blades))
       helmLine.color.multiplyScalar(lampOf(LAMP.helm))
       deckSeam.color.multiplyScalar(lampOf(LAMP.hull))
       floorGlow.opacity *= Math.min(1, lampOf(LAMP.hull))
@@ -213,5 +217,5 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       })
     }
   }
-  return { set, found: { lamps: 5, helmHalves: halves.length, wings: wings.length, deckSeams: deckSeams.length, legs: legs.length } }
+  return { set, found: { lamps: 5, helmHalves: halves.length, wings: wings.length, deckSeams: deckSeams.length, legs: legs.length, ember: ember ? 1 : 0 } }
 }
