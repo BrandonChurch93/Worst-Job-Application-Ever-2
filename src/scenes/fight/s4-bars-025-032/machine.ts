@@ -3,7 +3,7 @@ import type { Where } from '../contract'
 import { HIT, HULL, LEFT, OLD, act, along, ease, first, rearThenSlam, type Stance, type Stand, type Way } from '../kit/machine-acts'
 import { machineDraw, type MachinePose } from '../kit/machine-stand'
 
-// FIGHT SCENE, ROUND TWO, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v2.md.
+// FIGHT SCENE, ROUND TWO, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
 const WAY: Way = [['25.1', 700, 535], ['26.3', 700, 535], ['26.3+', 750, 537], ['26.4', 750, 537], ['26.4+', 800, 540], ['31.3', 800, 540], ['31.4', 1040, 550]]
 const SAG = { knee: 30, edge: 60 } as const
 

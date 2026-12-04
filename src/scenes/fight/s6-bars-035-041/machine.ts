@@ -3,11 +3,11 @@ import type { Where } from '../contract'
 import { HIT, HULL, LEFT, act, along, ease, first, type Stance, type Stand, type Way } from '../kit/machine-acts'
 import { machineDraw, type MachinePose } from '../kit/machine-stand'
 
-// FIGHT SCENE, THE FRENZY, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v3.md.
+// FIGHT SCENE, THE FRENZY, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
 const WAY: Way = [
   ['35.1', 1040, 550], ['35.4', 1040, 550], ['36.1', 1000, 565], ['36.2', 1060, 570], ['36.3', 1120, 575], ['36.4', 1215, 585],
   ['40.3', 1215, 585], ['40.4', 1420, 580],
-  ['41.1+', 1420, 580], ['41.3', 1190, 602], ['41.4', 1150, 609]
+  ['41.1+', 1420, 580], ['41.3', 1110, 617]
 ]
 const TURN = { far: (24 * Math.PI) / 180, near: (-32 * Math.PI) / 180 } as const
 const lit = (n: number, beat: string): number => (n >= at(beat) ? 1 : 0)

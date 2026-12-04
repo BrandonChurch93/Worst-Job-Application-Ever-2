@@ -3,8 +3,8 @@ import type { Where } from '../contract'
 import { HULL, LEFT, act, along, type Stance, type Stand, type Way } from '../kit/machine-acts'
 import { machineDraw, type MachinePose } from '../kit/machine-stand'
 
-// FIGHT SCENE, THE HUSH, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v2.md.
-const WAY: Way = [['42.1', 1150, 609], ['42.2', 1150, 609], ['42.3', 1110, 617], ['42.4', 1070, 625]]
+// FIGHT SCENE, THE HUSH, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
+const WAY: Way = [['42.1', 1110, 617], ['42.2', 1110, 617], ['42.3', 1090, 621], ['42.4', 1070, 625]]
 const lit = (n: number, beat: string): number => (n >= at(beat) ? 1 : 0)
 
 const stance = (n: number): Stance => {
