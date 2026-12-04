@@ -1,0 +1,36 @@
+import { it } from 'vitest'
+import { AXIS } from '../src/cursor/model/shape'
+import { cursor } from '../src/scenes/pinball/s05/hero'
+import { lens } from '../src/scenes/pinball/s05/lens'
+type V = [number, number, number]
+const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const unit = (a: V): V => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l] }
+const spun = (v: V, k: V, a: number): V => { const c = Math.cos(a), s = Math.sin(a), kv = cross(k, v), d = dot(k, v) * (1 - c); return [v[0] * c + kv[0] * s + k[0] * d, v[1] * c + kv[1] * s + k[1] * d, v[2] * c + kv[2] * s + k[2] * d] }
+const POINTS = Math.atan2(AXIS[1], -AXIS[0])
+const tipOf = (n: number): V => {
+  const p = cursor({ n } as any) as any
+  const face: V = [p.face.x, p.face.y, p.face.z]
+  const tilt = Math.hypot(face[0], face[1])
+  const axis: V = tilt > 1e-9 ? [-face[1] / tilt, face[0] / tilt, 0] : [1, 0, 0]
+  const a = POINTS - p.lean
+  return spun([Math.cos(a), Math.sin(a), 0], axis, Math.atan2(tilt, face[2]))
+}
+const ang = (v: V, m: number): number => {
+  const l = lens({ n: m } as any)!
+  const fwd = unit(sub(l.target as V, l.eye as V))
+  const right = unit(cross(fwd, (l.up ?? [0, 1, 0]) as V))
+  return (Math.atan2(dot(v, cross(right, fwd)), dot(v, right)) * 180) / Math.PI
+}
+const d = (a: number) => ((a + 540) % 360) - 180
+it('dump', () => {
+  const o: string[] = []
+  for (let n = 636; n <= 649; n++) {
+    const t = tipOf(n), t0 = tipOf(n - 1)
+    const l = lens({ n } as any)!, f = unit(sub(l.target as V, l.eye as V))
+    const p = cursor({ n } as any) as any
+    o.push(`R ${n} tip ${ang(t, n).toFixed(0)} step ${d(ang(t, n) - ang(t0, n - 1)).toFixed(0)} lens ${d(ang(t0, n) - ang(t0, n - 1)).toFixed(0)} seen ${Math.sqrt(1 - dot(t, f) ** 2).toFixed(2)} xy ${p.x.toFixed(0)} ${p.y.toFixed(0)}`)
+  }
+  console.log(o.join('\n'))
+})
