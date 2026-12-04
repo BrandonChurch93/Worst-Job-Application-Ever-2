@@ -1,0 +1,107 @@
+{
+  "name": "54 bars, source 1 to 8 then 46 to 91",
+  "sample_rate": 44100,
+  "samples": 4589364,
+  "seconds": 104.0672,
+  "bars": 54,
+  "sha256": "4898c40d393a1b1db527c68a712608c0cfe674c4b9b39b831d172f54e2090204",
+  "source_sha256": "eeed4fa8c00e6a4b26129b3a4c520377ce9b9f3afe69c77d99944acb6772d1d4",
+  "source_anchor": 1016,
+  "crossfade": {
+    "samples": 882,
+    "shape": "linear",
+    "ends_before_bar_line_samples": 441
+  },
+  "jumps": [
+    {
+      "at_line": 9,
+      "to_line": 46
+    }
+  ],
+  "pieces": [
+    {
+      "source": [
+        0,
+        682888
+      ],
+      "output": 0
+    },
+    {
+      "source": [
+        3790386,
+        7697744
+      ],
+      "output": 682006,
+      "crossfade_in": 882
+    }
+  ],
+  "seams": [
+    {
+      "jump": "9:46",
+      "film_bar": 9,
+      "source_bar": 46,
+      "t": 15.495,
+      "sample": 683329,
+      "before_line_vs_source_db": -2.1,
+      "after_line_vs_source_db": -200.0,
+      "largest_step_in_splice": 0.228,
+      "usual_largest_step_nearby": 0.1976
+    }
+  ],
+  "source_bars": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+  ]
+}

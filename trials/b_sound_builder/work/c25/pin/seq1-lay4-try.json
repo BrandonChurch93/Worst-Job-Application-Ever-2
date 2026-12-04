@@ -1,0 +1,462 @@
+{
+ "file": "PINBALL-SEQ-1_LAY-4_n0-to-287_ON-THE-TAKE_UNHEARD-by-any-person_take-62e64797.wav",
+ "frames": 288,
+ "seconds": 4.8,
+ "master gain dB": -9.5,
+ "peak dBFS": -3.06,
+ "events (frame)": {
+  "cup": 14,
+  "bank1": 30,
+  "bank2": 60,
+  "bank3": 90,
+  "bank4": 120,
+  "launch": 150,
+  "sling": 239,
+  "strike": 243,
+  "throw": 276,
+  "tip": 283
+ },
+ "ring 1 (my stand-in frame, the nearest to lampPlate + 12 that lies 6 frames clear of every ratchet tick)": 40,
+ "ratchet ticks (frame)": [
+  18.8,
+  33.1,
+  46.0,
+  57.5,
+  68.0,
+  77.3,
+  85.8,
+  93.4,
+  100.2,
+  106.4,
+  111.9,
+  116.9,
+  121.4,
+  125.4,
+  129.0,
+  132.3,
+  135.2,
+  137.9,
+  140.3,
+  142.7,
+  145.1,
+  147.5
+ ],
+ "door": {
+  "knocks in the whirl": [
+   249.0,
+   255,
+   260.0,
+   265,
+   269.0
+  ],
+  "knocks after the throw": [],
+  "throw": 276,
+  "ends at frame": 288.0
+ },
+ "gains found dB: throw, sling, dead flipper": [
+  9.9,
+  1.3,
+  21.2
+ ],
+ "MEND A: the first turn's whirl raised dB, the knock at 249 raised dB": [
+  2.0,
+  9.0
+ ],
+ "MEND A: the lay in frames 246 to 254 less the roll before the sling (228 to 236), dB": 4.6,
+ "MEND A: frames 248 to 253 each, over that roll, dB": [
+  2.8,
+  7.0,
+  4.1,
+  3.9,
+  3.8,
+  2.8
+ ],
+ "MEND A: each knock [loudest 5 ms window over the median 5 ms window round it; over the mean round it; its frame over the two frames each side], dB": {
+  "249": [
+   3.9,
+   3.8,
+   3.3
+  ],
+  "255": [
+   2.1,
+   2.1,
+   0.8
+  ],
+  "260": [
+   3.5,
+   3.2,
+   -0.4
+  ],
+  "265": [
+   2.1,
+   2.0,
+   1.4
+  ],
+  "269": [
+   3.2,
+   3.5,
+   0.6
+  ]
+ },
+ "MEND B: the roll and air lifted dB (279 to 284; 285 to 287)": [
+  2.2,
+  4.1
+ ],
+ "MEND B: the bed (the lay without the dead flipper's knock) by groups of 3 frames from 276, dBFS": [
+  -14.8,
+  -21.2,
+  -22.6,
+  -22.6
+ ],
+ "MEND B: the bed 279 to 282 and 285 to 287, dBFS": [
+  -21.4,
+  -22.6
+ ],
+ "MEND B: the whole lay 279 to 282 and 285 to 287, dBFS": [
+  -21.4,
+  -22.6
+ ],
+ "MEND B: the ball alone in 270 to 275 (his roll at 10 of 10 in the door) dBFS": -24.2,
+ "MEND B: his speed 276 to 287, of 10": [
+  9.8,
+  9.9,
+  9.9,
+  9.9,
+  10.0,
+  10.0,
+  10.1,
+  9.8,
+  9.8,
+  9.9,
+  10.3,
+  11.0
+ ],
+ "THE LADDER by three-frame level dBFS: launch, door-strike, door-throw": [
+  -19.7,
+  -16.9,
+  -14.9
+ ],
+ "three-frame level of the sling and of the dead flipper's knock (outside the ladder), dBFS": [
+  -23.3,
+  -21.8
+ ],
+ "the dead flipper's knock: its three-frame level under the launch's, dB": 2.11,
+ "the dead flipper's knock: length ms; loudest 5 ms window dBFS; the bed in its three frames dBFS; the bed 279 to 286 dBFS; 5 ms peak over each bed dB": [
+  8.0,
+  -17.2,
+  -23.3,
+  -22.1,
+  6.1,
+  4.9
+ ],
+ "the dead flipper's knock: 5 ms windows of frames 282 to 286, dBFS": [
+  -21.9,
+  -21.8,
+  -22.7,
+  -17.2,
+  -18.9,
+  -22.4,
+  -23.2,
+  -22.7,
+  -23.8,
+  -24.4,
+  -26.9,
+  -24.5,
+  -22.8,
+  -23.1,
+  -22.2,
+  -21.1
+ ],
+ "the same, the bed alone": [
+  -21.9,
+  -21.8,
+  -22.7,
+  -22.0,
+  -21.8,
+  -22.4,
+  -23.2,
+  -22.7,
+  -23.8,
+  -24.4,
+  -26.9,
+  -24.5,
+  -22.8,
+  -23.1,
+  -22.2,
+  -21.1
+ ],
+ "TEST A: holes of 0.3 s or more under -40 dBFS from the launch": [],
+ "lowest 10 ms window from the launch, dBFS": -28.4,
+ "TEST B, the ball alone, every frame [first frame, last frame, largest fall dB]": [],
+ "TEST B, the whole lay outside the 15 frames after a big blow": [],
+ "big blows (frame)": [
+  150,
+  239,
+  243,
+  276,
+  283
+ ],
+ "MEND 1: the lay in the 9 frames after the strike (245 to 253) less the lay in 228 to 236 (roll before the sling), dB": 5.1,
+ "MEND 1: those two levels dBFS": [
+  -20.9,
+  -26.0
+ ],
+ "MEND 1: the door by groups of 6 frames from the strike to the throw, dBFS": [
+  -18.7,
+  -21.3,
+  -21.6,
+  -21.0,
+  -19.5
+ ],
+ "MEND 2: loudest 10 ms window of the throw (276 to 278), of the 12 frames before it, of the strike, dBFS": [
+  -12.5,
+  -17.4,
+  -15.4
+ ],
+ "MEND 2: by groups of 3 frames from 264 to 281 (the throw is the fifth), dBFS": [
+  -20.4,
+  -19.7,
+  -19.3,
+  -20.2,
+  -14.9,
+  -21.2
+ ],
+ "MEND 2: 5 ms windows from frame 273 to 279, dBFS": [
+  -21.7,
+  -21.0,
+  -22.2,
+  -19.4,
+  -22.4,
+  -17.8,
+  -20.4,
+  -20.1,
+  -18.1,
+  -21.2,
+  -13.0,
+  -12.1,
+  -20.0,
+  -13.1,
+  -17.1,
+  -13.6,
+  -16.7,
+  -14.6,
+  -18.2,
+  -16.8
+ ],
+ "MEND 2: loudest 10 ms window between the throw + 3 frames and the end, dBFS": -19.2,
+ "MEND 3: the launch by 10 ms window for 0.25 s, dBFS": [
+  -16.1,
+  -19.9,
+  -20.2,
+  -22.5,
+  -24.9,
+  -25.6,
+  -24.6,
+  -23.7,
+  -23.4,
+  -24.5,
+  -24.0,
+  -23.5,
+  -23.8,
+  -24.2,
+  -24.3,
+  -23.5,
+  -24.3,
+  -24.2,
+  -22.9,
+  -24.7,
+  -24.1,
+  -23.8,
+  -23.5,
+  -24.4,
+  -24.7
+ ],
+ "MEND 3: the bang (loudest of the first 40 ms) and the loudest window from 40 to 250 ms, dBFS": [
+  -16.1,
+  -22.9
+ ],
+ "MEND 3: the ball alone in the same 0.25 s, loudest 10 ms window dBFS": -23.1,
+ "MEND 4: 5 ms windows from frame 238 to 244 (sling 239, strike 243), dBFS": [
+  -25.8,
+  -25.7,
+  -25.7,
+  -25.9,
+  -22.9,
+  -20.9,
+  -22.6,
+  -21.6,
+  -21.8,
+  -24.5,
+  -26.0,
+  -24.2,
+  -25.8,
+  -26.6,
+  -26.2,
+  -28.3,
+  -28.5,
+  -22.7,
+  -16.5,
+  -19.6,
+  -14.6,
+  -18.7,
+  -13.5
+ ],
+ "MEND 4: loudest 10 ms window of the sling and of the strike, dBFS": [
+  -21.7,
+  -15.4
+ ],
+ "MEND 5: 10 ms windows from frame 276 to 288, dBFS": [
+  -12.5,
+  -15.3,
+  -15.0,
+  -15.5,
+  -17.4,
+  -21.2,
+  -21.1,
+  -21.0,
+  -21.0,
+  -21.6,
+  -21.9,
+  -19.2,
+  -20.3,
+  -22.9,
+  -24.1,
+  -25.5,
+  -23.0,
+  -21.6,
+  -22.5,
+  -21.5
+ ],
+ "MEND 5: the dead flipper knock (loudest 10 ms) and the bed round it (mean of 279 to 286 without the knock), dBFS": [
+  -19.1,
+  -22.1
+ ],
+ "MEND 6: the floor of room alone dBFS, and the lowest and highest 10 ms window of the whole file": [
+  -60.0,
+  -67.4,
+  -12.5
+ ],
+ "MEND 6: the lowest 10 ms window in the cup (n 16 to 150)": -67.4,
+ "the tick at the throw less the rest of the lay in the same 20 ms, dB by octave from 125 Hz": {
+  "125": -50.1,
+  "250": -59.0,
+  "500": -50.8,
+  "1000": -43.3,
+  "2000": -26.2,
+  "4000": -16.8,
+  "8000": -14.8
+ },
+ "the tick at the throw is laid": false,
+ "the tick of ring 1: loudest 10 ms dBFS": -43.0,
+ "the ratchet ticks beside it: frames, loudest 10 ms dBFS": [
+  [
+   33.1,
+   46.0
+  ],
+  [
+   -29.6,
+   -36.6
+  ]
+ ],
+ "blows, loudest 10 ms window dBFS": {
+  "cup": -35.2,
+  "bank1": -26.1,
+  "bank4": -26.1,
+  "launch": -16.1,
+  "sling": -21.7,
+  "strike": -15.4,
+  "throw": -12.5,
+  "tip": -19.2
+ },
+ "the whole lay by half second, dBFS": [
+  -40.4,
+  -38.7,
+  -38.6,
+  -38.3,
+  -34.4,
+  -23.3,
+  -23.9,
+  -25.2,
+  -20.7
+ ],
+ "the ball alone by half second, dBFS": [
+  -41.1,
+  -120.0,
+  -120.0,
+  -120.0,
+  -72.1,
+  -24.5,
+  -24.0,
+  -25.4,
+  -28.1
+ ],
+ "the roll alone by tenth from the launch: mean frequency Hz": [
+  1920,
+  1960,
+  1930,
+  2100,
+  1970,
+  2070,
+  2010,
+  2080,
+  1930,
+  2000,
+  1850,
+  1780,
+  1740,
+  1850,
+  1550,
+  1260,
+  1500,
+  1560,
+  1900,
+  2000,
+  1960,
+  1950
+ ],
+ "his mean speed in those tenths": [
+  10.0,
+  10.0,
+  10.0,
+  10.0,
+  10.0,
+  10.0,
+  10.0,
+  10.0,
+  10.0,
+  9.7,
+  9.5,
+  9.2,
+  9.1,
+  9.1,
+  7.5,
+  6.5,
+  7.2,
+  7.9,
+  9.6,
+  9.9,
+  9.9,
+  10.2
+ ],
+ "stems peak dBFS after the master gain": {
+  "roll": -10.5,
+  "air-rush": -11.6,
+  "spring-ratchet": -18.2,
+  "relay-clunk": -14.0,
+  "cup-drop": -22.5,
+  "spring-bang": -6.1,
+  "sling-crack": -13.2,
+  "door": -4.4,
+  "dead flipper": -7.9,
+  "electric-tick": -30.5
+ },
+ "sha256": "1bb0d4c6baca9e78ab80cb12c04c52a92068283725a00150a7bc96d988cf7c85",
+ "ringBefore off": {
+  "file": "PINBALL-SEQ-1_LAY-4_n0-to-287_ON-THE-TAKE_ringBefore-OFF_without-the-rings-tick_UNHEARD-by-any-person_take-62e64797.wav",
+  "sha256": "4fca332848352fe8a52191475efd3f3e419d15369167594ea7320f73b139b2b6",
+  "frames where it differs from the lay": [
+   40,
+   41
+  ]
+ }
+}

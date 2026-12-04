@@ -1,0 +1,67 @@
+import sys, csv, json, hashlib, numpy as np, soundfile as sf
+from pinlib import *
+TK = sys.argv[1]; LAY = sys.argv[2]; CSV = TK + '/pinball-take-frames.csv'; JS = TK + '/pinball-take.json'; h = lambda f: hashlib.sha256(open(f, 'rb').read()).hexdigest()
+d = json.load(open(JS)); fr = d['frames']; N0 = fr['s02']; N1 = fr['s03']; NF = N1 - N0; N = NF * SPF; M = g(MASTER_DB); have = sum(1 for r in csv.DictReader(open(CSV)) if N0 <= int(r['n']) < N1)
+ON_TAKE = have == NF; R = lambda k: fr[k] - N0
+hits = sorted((v, k) for k, v in fr.items() if k.startswith('cupHit.')); ids = {e['name']: e.get('id', '') for e in d['names']}
+if ON_TAKE:
+    speed, state, rate, _ = read_take(CSV, JS, N0, N1); label = 'ON-THE-TAKE'; made_up = []
+else:
+    speed = np.interp(np.arange(NF), [0, R('cupsFast'), NF], [9.0, 10.0, 10.0]); state = ['air' if R('tripleAir') <= n < R('tripleKick') or R('edge2') <= n < R('chuteRail.1') else ('rail' if n >= R('chuteRail.1') else 'roll') for n in range(NF)]
+    label = 'ON-TARGETS-not-the-take_MADE-UP-speed-and-cup-blows'; made_up = ['speed', 'carried', 'cup blows after the first']
+if len(hits) < 4:
+    rng = np.random.default_rng(2); n = float(fr['cupHit.1']); hits = []; c = 0
+    while n < fr['tripleAir'] - 2:
+        hits.append((int(round(n)), 'cupHit.%d' % (c + 1))); c += 1; per = 4 + 4 * min(1.0, (n - N0) / max(1, fr['cupsFast'] - N0)) + (2.0 if n >= fr['stormStart'] else 0.0); n += 60 / per * rng.uniform(0.92, 1.08)
+    if 'cup blows after the first' not in made_up: made_up.append('cup blows after the first')
+hits = [(n - N0, k) for n, k in hits if N0 <= n < fr['tripleAir']]; cupids = sorted(set(ids.get(k, '') for _, k in hits)); cup_of = lambda j, k: (cupids.index(ids.get(k, '')) if len(cupids) >= 3 else j) % 3
+A_, K_, P_, E_, C_, FAST, STORM = R('tripleAir'), R('tripleKick'), R('try2Pass'), R('edge2'), R('chuteRail.1'), R('cupsFast'), R('stormStart')
+rolling = [0.0 if s == 'air' else 1.0 for s in state]; air = [1.0 if s == 'air' else 0.0 for s in state]
+NB = N + SR; RL, AR, rinfo = roll(speed, rolling, air, seed=1205); RL = np.r_[RL, np.zeros(SR)]; AR = np.r_[AR, np.zeros(SR)]; ks = [kicker(c) for c in range(3)]
+coin_at = [n for j, (n, k) in enumerate(hits) if j % 4 == 2 and n < STORM]; th_at = []
+for n, k in hits:
+    if n >= STORM and (not th_at or n - th_at[-1] >= 10): th_at.append(n)
+prev = np.load('seq1-ball.npy'); mean = lambda x, n0, n1: float(10 * np.log10((x[F(n0):F(n1)] ** 2).mean() + 1e-12)); r1 = lambda v: [round(float(q), 1) for q in v]; PREV3 = float(10 * np.log10((prev[-3 * SPF:] ** 2).mean()))
+def sl3(x, n0, n1): return max(mean(x, n, n + 3) for n in range(n0, n1 - 2))
+V = {'land': 0.0, 'kick': 0.0, 'thunder': 0.0, 'clap': 3.0, 'join': 2.0, 'tick': 8.0}; JOIN_FRAMES = 24
+def build(v, tick=True):
+    el = 10 ** (np.interp(np.arange(NB) / SPF, [0, JOIN_FRAMES], [v['join'], 0.0]) / 20); rl, ar = RL * el, AR * el
+    kick = np.zeros(NB)
+    for j, (n, k) in enumerate(hits): put(kick, ks[cup_of(j, k)], F(n), g((v['land'] if j == 0 else v['kick']) + (2.0 if n >= STORM else (1.0 if n >= FAST else 0.0))))
+    coins = np.zeros(NB)
+    for n in coin_at: put(coins, tail(load('pin-coins'), 0.5), F(n), g(-4))
+    th = np.zeros(NB)
+    for n in th_at: put(th, thunder(), F(n), g(v['thunder']))
+    for s in (kick, coins, th):
+        a = F(A_); f = int(0.008 * SR); s[a - f:a] *= np.linspace(1, 0, f); s[a:] = 0
+    clap = np.zeros(NB); put(clap, thunder(True), F(K_), g(v['clap']))
+    tk = np.zeros(NB)
+    if tick: put(tk, electric_tick(), F(P_), g(v['tick']))
+    sc = screech(NB, C_, NF, -30.0, -14.0); cl = np.zeros(NB); put(cl, relay_clunk(), F(E_), g(3))
+    stems = {'roll': rl, 'air-rush': ar, 'cup-kicker': kick, 'coin': coins, 'thunder-crack': th, 'thunderclap': clap, 'electric-tick': tk, 'rail-screech': sc, 'relay-clunk': cl}
+    return stems, limit(sum(stems.values()) * M, -1.5)
+for it in range(60):
+    stems, (mix, squeezed) = build(V); ball = (stems['roll'] + stems['air-rush']) * M; early = [mean(mix, n, n + 3) for j, (n, k) in enumerate(hits) if 0 < j and n < FAST]
+    m = {'land': mean(mix, 0, 3), 'early': float(np.median(early)), 'storm': sl3(mix, STORM, A_), 'clap': mean(mix, K_, K_ + 3), 'j0': mean(ball, 0, 3), 'tick5': float(r5(stems['electric-tick'] * M)[P_ * 10 // 3:P_ * 10 // 3 + 6].max()), 'lay5': float(np.median(r5(mix - stems['electric-tick'] * M)[P_ * 10 // 3 - 6:P_ * 10 // 3 + 9]))}
+    ok = abs(m['land'] + 20.2) <= 0.1 and abs(m['early'] + 21.7) <= 0.1 and abs(m['storm'] + 15.5) <= 0.15 and abs(m['clap'] + 13.0) <= 0.05 and abs(m['j0'] - PREV3) <= 0.3 and abs(m['tick5'] - m['lay5']) <= 0.3
+    if ok: break
+    V['land'] = float(np.clip(V['land'] + 0.8 * (-20.2 - m['land']), -30, 12)); V['kick'] += 0.8 * (-21.7 - m['early']); V['thunder'] += 0.8 * (-15.5 - m['storm']); V['clap'] += 0.9 * (-13.0 - m['clap']); V['join'] += 0.8 * (PREV3 - m['j0']); V['tick'] += 0.8 * (m['lay5'] - m['tick5'])
+assert ok, (m, V)
+rm = room(N); over = mix[N:]; mix = mix[:N] + rm; twin = build(V, tick=False)[1][0][:N] + rm; stems = {k: s[:N] for k, s in stems.items()}; np.save('seq2-over.npy', over); ball = ball[:N]
+tag = 'PINBALL-SEQ-2_LAY-%s_n%d-to-%d_%s_UNHEARD-by-any-person' % (LAY, N0, N1 - 1, label) + ('_take-' + h(CSV)[:8] if ON_TAKE else ''); name = tag + '.wav'; tname = tag.replace('_UNHEARD', '_ringBefore-OFF_without-the-rings-tick_UNHEARD') + '.wav'
+sf.write(name, np.stack([mix, mix], 1), SR, subtype='PCM_16'); sf.write(tname, np.stack([twin, twin], 1), SR, subtype='PCM_16'); df = sorted(set(int(i) // SPF + N0 for i in np.nonzero(np.abs(mix - twin) > 1e-9)[0]))
+BIG = sorted([n for n, k in hits] + [K_, E_]); both = np.concatenate([prev, ball]); grp = [float(10 * np.log10((both[i * 3 * SPF:(i + 1) * 3 * SPF] ** 2).mean())) for i in range(len(both) // (3 * SPF))][:16]
+nomachine = mix - (stems['thunderclap'] + stems['electric-tick']) * M; told = tell(stems['electric-tick'] * M, mix - stems['electric-tick'] * M, F(P_))
+rep = {'file': name, 'sha256': h(name), 'twin': tname, 'twin sha256': h(tname), 'twin differs in frames': [df[0], df[-1]] if df else [], 'on the take': ON_TAKE, 'made up': made_up, 'take csv sha256': h(CSV), 'take json sha256': h(JS), 'frames': [N0, N1 - 1], 'count': NF, 'seconds': NF / FPS, 'master': MASTER_DB,
+ 'runs over the border into sequence 3, frames and its loudest three frames there': [int(np.nonzero(np.abs(over) > 1e-5)[0].max() // SPF + 1) if np.abs(over).max() > 1e-5 else 0, round(float(10 * np.log10((over[:3 * SPF] ** 2).mean() + 1e-12)), 1)], 'peak': round(float(20 * np.log10(np.abs(mix).max())), 2), 'limiter deepest dB': round(squeezed, 2), 'ev': {k: fr[k] for k in ('officeLand', 'cupsFast', 'stormStart', 'tripleAir', 'tripleKick', 'try2Pass', 'edge2', 'chuteRail.1', 'houseMouth', 's03')},
+ 'cup blows': [n + N0 for n, k in hits], 'coins': [n + N0 for n in coin_at], 'thunder cracks': [n + N0 for n in th_at], 'gains': {k: round(float(q), 2) for k, q in V.items()}, 'iterations': it,
+ 'clap3': round(m['clap'], 2), 'storm loudest three frames': round(m['storm'], 2), 'early kicks three frames': r1(early), 'landing three frames': round(mean(mix, 0, 3), 1), 'storm kicks three frames': r1([mean(mix, n, n + 3) for n, k in hits if n >= STORM]),
+ 'loudest three frames before the storm': round(sl3(mix, 0, STORM), 2), 'clunk3': round(mean(mix, E_, E_ + 3), 1), 'clunk by octave over the lay': tell(stems['relay-clunk'] * M, mix - stems['relay-clunk'] * M, F(E_), 40), 'storm mean': round(mean(mix, STORM, A_), 1), 'grind mean before storm': round(mean(mix, 0, STORM), 1),
+ 'join: three-frame groups of the ball alone, 4 of sequence 1 then 12 of sequence 2': r1(grp), 'join steps': r1(np.diff(grp)), 'join lift dB and frames': [round(V['join'], 2), JOIN_FRAMES], 'speed first 30': r1(speed[:30:3]),
+ 'air 10 ms': r1(r10(mix)[A_ * 5 // 3:K_ * 5 // 3]), 'air ball 10 ms': r1(r10(ball)[A_ * 5 // 3:K_ * 5 // 3]), 'after clap 50 ms': r1([mean(mix, K_ + 3 * k, K_ + 3 * k + 3) for k in range(12)]),
+ 'tick 5 ms peak, lay 5 ms median round it': [round(m['tick5'], 1), round(m['lay5'], 1)], 'tick by octave over the lay': told,
+ 'testA': test_a(mix, 0, NF / FPS), 'testB ball': [[a + N0, b + N0, q] for a, b, q in test_b(ball, speed, 0)], 'testB lay': [[a + N0, b + N0, q] for a, b, q in test_b(mix, speed, 0, blows=BIG)], 'lowest10': round(float(r10(mix).min()), 1), 'room': ROOM_DBFS,
+ 'rail by six frames': r1([mean(stems['rail-screech'] * M, a, a + 6) for a in range(C_, NF - 5, 6)]), 'lay by six frames from the rail': r1([mean(mix, a, a + 6) for a in range(C_, NF - 5, 6)]), 'rail hz first last': [int(spec(stems['rail-screech'], C_ / FPS + 0.05)['mean']), int(spec(stems['rail-screech'], NF / FPS - 0.11)['mean'])],
+ 'half seconds lay': r1([mean(mix, a, min(a + 30, NF)) for a in range(0, NF, 30)]), 'half seconds ball': r1([mean(ball, a, min(a + 30, NF)) for a in range(0, NF, 30)]), 'stems peak': {k: round(float(20 * np.log10(np.abs(q).max() * M + 1e-12)), 1) for k, q in stems.items()}}
+json.dump(rep, open('seq2.json', 'w'), indent=1); np.save('seq2-ball.npy', ball[-12 * SPF:])
+for k, q in rep.items(): print(k, ':', q)

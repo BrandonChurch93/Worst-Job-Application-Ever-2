@@ -1,0 +1,530 @@
+{
+ "file": "PINBALL-ALL-FIVE_n0-to-693_ON-THE-TAKE-8996abc2_694-clock_seq1-lay7_seq2-lay7_seq3-lay11_seq4-lay11_seq5-lay15_T100i-T103h-T106-T108h3-T118Q3_UNHEARD-by-any-person.wav",
+ "bytes": 2220844,
+ "sha256": "78291c28576fb2a76dc5189d221896b2beb167e941c168fa61d2ad8a57a708eb",
+ "parts": [
+  [
+   "PINBALL-SEQ-1_LAY-7_n0-to-199_ON-THE-TAKE_UNHEARD-by-any-person_take-6b0aa63b.wav",
+   "b75e44643d870cc8f02ff4f3c9cb1e140f0141f090e231df123a2ddc9d5eb79f"
+  ],
+  [
+   "PINBALL-SEQ-2_LAY-7_n200-to-385_ON-THE-TAKE_UNHEARD-by-any-person_take-6b0aa63b.wav",
+   "9454dcb948b4322d2f5412d9d41aa7a0d73eac13293dcc6ae8ca5b43cafc8a31"
+  ],
+  [
+   "PINBALL-SEQ-3_LAY-11_n386-to-464_ON-THE-TAKE_UNHEARD-by-any-person_take-6b0aa63b.wav",
+   "8eb88b012ea8b8a65ffe6715f3a56eafb57080613fabec6500caa4670988a65a"
+  ],
+  [
+   "PINBALL-SEQ-4_LAY-11_n465-to-561_ON-THE-TAKE_WAY-C_UNHEARD-by-any-person.wav",
+   "e39d17dd8a985c5033c34e9f719f6a44a4d5ec91cb4e17016c306c247242110b"
+  ],
+  [
+   "PINBALL-SEQ-5_LAY-15_n562-to-693_ON-THE-TAKE_T88K-end-holds_UNHEARD-by-any-person.wav",
+   "d9ce75257745b34b15106540462d4dc93da477cdd8454f43add6f37b6b38dd47"
+  ]
+ ],
+ "frames of the parts": [
+  200,
+  186,
+  79,
+  97,
+  132
+ ],
+ "frames": 694,
+ "frames of the take": 694,
+ "seconds": 11.566666666666666,
+ "borders by the take (s02, s03, s04, s05, out)": [
+  200,
+  386,
+  465,
+  562,
+  694
+ ],
+ "borders of the parts": [
+  200,
+  386,
+  465,
+  562,
+  694
+ ],
+ "joins: frame; step between the two samples; largest step in the 10 ms before; 50 ms before; 50 ms after": [
+  [
+   200,
+   0.02795,
+   0.05405,
+   -22.1,
+   -20.1
+  ],
+  [
+   386,
+   0.0285,
+   0.06485,
+   -24.7,
+   -19.1
+  ],
+  [
+   465,
+   0.02893,
+   0.32224,
+   -17.7,
+   -18.2
+  ],
+  [
+   562,
+   0.05832,
+   0.07343,
+   -21.5,
+   -17.1
+  ]
+ ],
+ "peak dBFS": -1.48,
+ "loudest three frames and their first frame": [
+  -9.0,
+  608
+ ],
+ "three frames from each name, on the joined file": {
+  "launch": [
+   64,
+   -20.8
+  ],
+  "doorStrike": [
+   155,
+   -16.9
+  ],
+  "doorThrow": [
+   188,
+   -14.9
+  ],
+  "tripleKick": [
+   353,
+   -13.0
+  ],
+  "houseSlam": [
+   387,
+   -17.8
+  ],
+  "houseLeaf": [
+   390,
+   -16.6
+  ],
+  "houseThump.1": [
+   396,
+   -15.4
+  ],
+  "houseThump.2": [
+   404,
+   -14.2
+  ],
+  "houseOut": [
+   412,
+   -12.6
+  ],
+  "houseKick": [
+   416,
+   -11.0
+  ],
+  "slingHazard": [
+   430,
+   -16.0
+  ],
+  "wallTop": [
+   439,
+   -17.4
+  ],
+  "bank.1": [
+   464,
+   -16.0
+  ],
+  "bank.2": [
+   478,
+   -17.6
+  ],
+  "signHit": [
+   488,
+   -10.7
+  ],
+  "kickBack": [
+   507,
+   -13.5
+  ],
+  "steelHit": [
+   510,
+   -10.3
+  ],
+  "rampThrow": [
+   575,
+   -10.0
+  ],
+  "hqStrike": [
+   608,
+   -9.0
+  ],
+  "window.1": [
+   619,
+   -20.9
+  ],
+  "window.2": [
+   623,
+   -19.5
+  ],
+  "window.3": [
+   627,
+   -18.0
+  ],
+  "window.4": [
+   631,
+   -16.4
+  ],
+  "window.5": [
+   635,
+   -15.0
+  ],
+  "window.6": [
+   639,
+   -13.1
+  ],
+  "windowsRoof": [
+   641,
+   -12.0
+  ],
+  "winLand": [
+   647,
+   -14.5
+  ],
+  "drainIn": [
+   656,
+   -15.8
+  ],
+  "pipeIn": [
+   658,
+   -15.3
+  ],
+  "pipeTurn1": [
+   660,
+   -14.8
+  ],
+  "pipeTurn2": [
+   688,
+   -22.3
+  ]
+ },
+ "the four lamps wake, three frames from each, then the release on launch, then the strike": [
+  [
+   "lampPlate",
+   14,
+   -34.7
+  ],
+  [
+   "lampStreet",
+   24,
+   -32.5
+  ],
+  [
+   "lampOffice",
+   34,
+   -28.8
+  ],
+  [
+   "lampCorporate",
+   44,
+   -25.9
+  ],
+  [
+   "launch",
+   64,
+   -20.8
+  ],
+  [
+   "plungerBlow",
+   66,
+   -19.7
+  ]
+ ],
+ "T103 h, T100 i 1: three frames from the strike (the ladder rung of the launch is read here); the strike over the last lamp (6 dB or more asked)": [
+  "plungerBlow",
+  66,
+  -19.7,
+  6.2
+ ],
+ "T100 i 4: the lay by frame from 3 after lampCorporate to the strike; the lowest frame (not under -50 asked)": [
+  [
+   -36.6,
+   -26.8,
+   -31.5,
+   -30.6,
+   -39.2,
+   -42.7,
+   -41.1,
+   -26.4,
+   -45.4,
+   -44.5,
+   -28.8,
+   -42.8,
+   -44.9,
+   -28.8,
+   -39.6,
+   -45.9,
+   -46.5,
+   -25.0,
+   -23.3
+  ],
+  -46.5
+ ],
+ "T100 i 2: the lay by frame from lampsOut to the frame before flipperOn; the lowest frame": [
+  [
+   -39.8,
+   -40.7,
+   -40.5,
+   -40.1,
+   -40.0,
+   -40.7,
+   -39.8,
+   -40.3,
+   -41.0,
+   -40.4
+  ],
+  -41.0
+ ],
+ "T100 i 3: the lay by three frames from arcTop to hqStrike": [
+  -19.7,
+  -19.0,
+  -17.7,
+  -17.4,
+  -16.9
+ ],
+ "T108 h 3: the lay by frame from windowsRoof to out; the lowest frame from windowsRoof plus 3 to the end of the run of the pay-out; that end (frame)": [
+  [
+   -12.4,
+   -12.6,
+   -11.2,
+   -13.5,
+   -15.4,
+   -15.4,
+   -14.0,
+   -14.3,
+   -15.4,
+   -17.0,
+   -16.5,
+   -16.4,
+   -16.3,
+   -17.7,
+   -16.9,
+   -14.1,
+   -16.0,
+   -18.3,
+   -15.4,
+   -13.5,
+   -15.3,
+   -16.0,
+   -18.6,
+   -17.6,
+   -16.8,
+   -18.5,
+   -19.1,
+   -17.7,
+   -16.7,
+   -19.1,
+   -17.4,
+   -17.5,
+   -18.5,
+   -19.5,
+   -17.4,
+   -17.2,
+   -18.2,
+   -18.0,
+   -21.9,
+   -26.5,
+   -31.7,
+   -35.3,
+   -35.1,
+   -36.1,
+   -38.1,
+   -36.1,
+   -37.9,
+   -21.5,
+   -21.7,
+   -24.0,
+   -37.0,
+   -40.6,
+   -59.5
+  ],
+  -19.5,
+  679
+ ],
+ "Test A from cupCatch to out less 4: runs of 0.3 s in which every 10 ms reads under -40 (empty is clean)": [],
+ "from cupCatch on: first frames of a stretch of 18 frames whose mean reads under -40 (empty is clean)": [],
+ "from cupCatch on: the lowest stretch of 18 frames, its first frame": [
+  -36.6,
+  16
+ ],
+ "the clicks: frame; its 24 ms; the 24 ms before; in the 6 frames before it the loudest 5 ms over the median 5 ms": [
+  [
+   "click1",
+   456,
+   -19.5,
+   -31.5,
+   3.5
+  ],
+  [
+   "click2",
+   534,
+   -22.5,
+   -36.0,
+   6.7
+  ],
+  [
+   "click3",
+   560,
+   -19.0,
+   -28.3,
+   5.1
+  ]
+ ],
+ "in the 6 frames before each click: the largest rise of one 5 ms reading over the 20 ms before it, and the frame it lies in (a click rises out of what stands before it; a bed that only falls does not); the same reading for the click itself": [
+  [
+   "click1",
+   3.5,
+   453,
+   16.1
+  ],
+  [
+   "click2",
+   7.5,
+   532,
+   16.8
+  ],
+  [
+   "click3",
+   3.6,
+   559,
+   13.1
+  ]
+ ],
+ "the pipe: the lay by frame from pipeIn to out": [
+  -18.3,
+  -15.4,
+  -13.5,
+  -15.3,
+  -16.0,
+  -18.6,
+  -17.6,
+  -16.8,
+  -18.5,
+  -19.1,
+  -17.7,
+  -16.7,
+  -19.1,
+  -17.4,
+  -17.5,
+  -18.5,
+  -19.5,
+  -17.4,
+  -17.2,
+  -18.2,
+  -18.0,
+  -21.9,
+  -26.5,
+  -31.7,
+  -35.3,
+  -35.1,
+  -36.1,
+  -38.1,
+  -36.1,
+  -37.9,
+  -21.5,
+  -21.7,
+  -24.0,
+  -37.0,
+  -40.6,
+  -59.5
+ ],
+ "the end: the lowest frame from pipeIn to out less 4, and the last four frames": [
+  -38.1,
+  [
+   -24.0,
+   -37.0,
+   -40.6,
+   -59.5
+  ]
+ ],
+ "T100 b, c: each click: its frame; its 24 ms; the six frames before it, by frame; the loudest of them; the click over it (6 dB or more asked); the 24 ms before it; the click over that": [
+  [
+   "click1",
+   456,
+   -19.5,
+   [
+    -25.9,
+    -27.3,
+    -27.6,
+    -26.2,
+    -29.3,
+    -32.9
+   ],
+   -25.9,
+   6.4,
+   -32.2,
+   12.7
+  ],
+  [
+   "click2",
+   534,
+   -22.5,
+   [
+    -39.8,
+    -40.3,
+    -41.0,
+    -40.4,
+    -36.1,
+    -36.5
+   ],
+   -36.1,
+   13.6,
+   -36.7,
+   14.2
+  ],
+  [
+   "click3",
+   560,
+   -19.0,
+   [
+    -31.3,
+    -31.2,
+    -29.3,
+    -31.3,
+    -28.5,
+    -27.9
+   ],
+   -27.9,
+   8.9,
+   -28.3,
+   9.3
+  ]
+ ],
+ "by half second": [
+  -36.3,
+  -31.3,
+  -23.8,
+  -23.9,
+  -23.9,
+  -20.5,
+  -20.2,
+  -24.3,
+  -23.6,
+  -22.4,
+  -17.8,
+  -16.9,
+  -21.0,
+  -15.9,
+  -19.3,
+  -20.8,
+  -16.1,
+  -17.2,
+  -22.6,
+  -16.5,
+  -15.3,
+  -15.1,
+  -19.0,
+  -29.7
+ ]
+}

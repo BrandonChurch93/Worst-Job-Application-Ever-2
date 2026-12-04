@@ -1,0 +1,3723 @@
+[
+ {
+  "scene": 1,
+  "at": "1.1",
+  "src": "1.1",
+  "t": 0.255,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.88,
+   0.82
+  ],
+  "lvl": -3.1,
+  "rise": -2.4,
+  "before": ".",
+  "after": "S",
+  "do": "He ticks \"I am not a robot\", as today"
+ },
+ {
+  "scene": 1,
+  "at": "2.4",
+  "src": "2.4",
+  "t": 3.589,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.47,
+   1.29,
+   0.81
+  ],
+  "lvl": -2.5,
+  "rise": 8.7,
+  "before": ".",
+  "after": "S",
+  "do": "A thud in the track; the page does not move"
+ },
+ {
+  "scene": 1,
+  "at": "3.1",
+  "src": "3.1",
+  "t": 4.065,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.92,
+   0.74
+  ],
+  "lvl": -3.3,
+  "rise": -0.1,
+  "before": "S",
+  "after": "S",
+  "do": "A thud in the track; the page does not move"
+ },
+ {
+  "scene": 1,
+  "at": "4.1",
+  "src": "4.1",
+  "t": 5.97,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.99,
+   0.82
+  ],
+  "lvl": -2.4,
+  "rise": -0.9,
+  "before": ".",
+  "after": "K",
+  "do": "The track goes to a hit on every beat; he still rests under "
+ },
+ {
+  "scene": 1,
+  "at": "4.3",
+  "src": "4.3",
+  "t": 6.923,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.86,
+   0.79
+  ],
+  "lvl": -2.3,
+  "rise": -1.7,
+  "before": "K",
+  "after": "h",
+  "do": "He sets off across the page toward Submit, as today"
+ },
+ {
+  "scene": 2,
+  "at": "5.1",
+  "src": "5.1",
+  "t": 7.875,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.44,
+   0.95,
+   0.88
+  ],
+  "lvl": -2.6,
+  "rise": -1.1,
+  "before": "K",
+  "after": "S",
+  "do": "His point touches the button; it tears out of the page and r"
+ },
+ {
+  "scene": 2,
+  "at": "6.1",
+  "src": "6.1",
+  "t": 9.78,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.0,
+   0.32,
+   0.04
+  ],
+  "lvl": -11.5,
+  "rise": -1.4,
+  "before": ".",
+  "after": ".",
+  "do": "The button keeps rising; the first pieces fly to it; his poi"
+ },
+ {
+  "scene": 2,
+  "at": "6.4",
+  "src": "6.4",
+  "t": 11.209,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.15,
+   0.93
+  ],
+  "lvl": -2.3,
+  "rise": 8.2,
+  "before": ".",
+  "after": "S",
+  "do": "The eight pillars and the two glass panes shoot up"
+ },
+ {
+  "scene": 2,
+  "at": "6.4+",
+  "src": "6.4+",
+  "t": 11.447,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.89,
+   0.77
+  ],
+  "lvl": -3.2,
+  "rise": -0.5,
+  "before": "S",
+  "after": "h",
+  "do": "The four corner guns come up"
+ },
+ {
+  "scene": 2,
+  "at": "7.1",
+  "src": "7.1",
+  "t": 11.685,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.96,
+   0.84
+  ],
+  "lvl": -1.6,
+  "rise": -1.3,
+  "before": "h",
+  "after": ".",
+  "do": "The machine's four legs slam out and down round the button"
+ },
+ {
+  "scene": 2,
+  "at": "7.2+",
+  "src": "7.2+",
+  "t": 12.399,
+  "expect": "any",
+  "judge": "h",
+  "mine": "X",
+  "vals": [
+   0.77,
+   0.59,
+   0.69
+  ],
+  "lvl": -0.5,
+  "rise": 1.2,
+  "before": "S",
+  "after": "K",
+  "do": "The back cannon locks"
+ },
+ {
+  "scene": 2,
+  "at": "8.1",
+  "src": "8.1",
+  "t": 13.59,
+  "expect": "any",
+  "judge": "h",
+  "mine": "X",
+  "vals": [
+   0.65,
+   0.86,
+   0.86
+  ],
+  "lvl": -2.9,
+  "rise": -1.9,
+  "before": "K",
+  "after": "K",
+  "do": "It roars: helm forward, eye hot, a ring of dust runs across "
+ },
+ {
+  "scene": 2,
+  "at": "8.4",
+  "src": "8.4",
+  "t": 15.019,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.19,
+   1.23,
+   0.75
+  ],
+  "lvl": -2.3,
+  "rise": 6.8,
+  "before": ".",
+  "after": ".",
+  "do": "He goes: low, left to right, toward the machine"
+ },
+ {
+  "scene": 3,
+  "at": "9.1",
+  "src": "46.1",
+  "t": 85.98,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.11,
+   1.1,
+   1.04
+  ],
+  "lvl": 1.6,
+  "rise": 18.9,
+  "before": ".",
+  "after": ".",
+  "do": "Its guns open and stitch rows of pits toward him; he comes i"
+ },
+ {
+  "scene": 3,
+  "at": "9.1+",
+  "src": "46.1+",
+  "t": 86.218,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.9,
+   0.5,
+   0.0
+  ],
+  "lvl": -0.0,
+  "rise": -0.1,
+  "before": ".",
+  "after": "h",
+  "do": "A pit row lands; he corners"
+ },
+ {
+  "scene": 3,
+  "at": "9.2+",
+  "src": "46.2+",
+  "t": 86.694,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.99,
+   0.47,
+   0.0
+  ],
+  "lvl": 0.1,
+  "rise": 0.5,
+  "before": ".",
+  "after": "K",
+  "do": "A pit row lands; he corners"
+ },
+ {
+  "scene": 3,
+  "at": "9.3",
+  "src": "46.3",
+  "t": 86.932,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.08,
+   1.0
+  ],
+  "lvl": -2.9,
+  "rise": -2.9,
+  "before": "K",
+  "after": ".",
+  "do": "He stops dead in the air a hair from a pit row"
+ },
+ {
+  "scene": 3,
+  "at": "9.4",
+  "src": "46.4",
+  "t": 87.409,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.24,
+   1.51,
+   0.92
+  ],
+  "lvl": 1.8,
+  "rise": 17.8,
+  "before": ".",
+  "after": "K",
+  "do": "He darts on and goes under the hull between its forelegs"
+ },
+ {
+  "scene": 3,
+  "at": "9.4+",
+  "src": "46.4+",
+  "t": 87.647,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.67,
+   0.0,
+   0.0
+  ],
+  "lvl": 0.2,
+  "rise": -0.2,
+  "before": "K",
+  "after": "K",
+  "do": "The last pit row lands where he was"
+ },
+ {
+  "scene": 3,
+  "at": "10.1",
+  "src": "47.1",
+  "t": 87.885,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.82,
+   0.48,
+   0.0
+  ],
+  "lvl": -0.8,
+  "rise": -0.1,
+  "before": "K",
+  "after": ".",
+  "do": "He comes up over the deck rim and hovers over the button; th"
+ },
+ {
+  "scene": 3,
+  "at": "10.2+",
+  "src": "47.2+",
+  "t": 88.599,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.7,
+   0.7,
+   0.81
+  ],
+  "lvl": -1.0,
+  "rise": 2.3,
+  "before": ".",
+  "after": ".",
+  "do": "He clicks: a click ring, the cap gives a hair"
+ },
+ {
+  "scene": 3,
+  "at": "10.3",
+  "src": "47.3",
+  "t": 88.837,
+  "expect": "any",
+  "judge": "h",
+  "mine": "X",
+  "vals": [
+   0.67,
+   1.0,
+   0.91
+  ],
+  "lvl": -0.8,
+  "rise": 0.9,
+  "before": ".",
+  "after": ".",
+  "do": "The glass snaps shut over the button and flings him up and t"
+ },
+ {
+  "scene": 3,
+  "at": "10.4",
+  "src": "47.4",
+  "t": 89.314,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.67,
+   0.43,
+   0.92
+  ],
+  "lvl": -0.7,
+  "rise": 2.3,
+  "before": ".",
+  "after": ".",
+  "do": "Its left foreleg, risen in full view, bats him down"
+ },
+ {
+  "scene": 3,
+  "at": "11.1",
+  "src": "48.1",
+  "t": 89.79,
+  "expect": "any",
+  "judge": "K",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.85,
+   1.29
+  ],
+  "lvl": 1.7,
+  "rise": 1.6,
+  "before": ".",
+  "after": ".",
+  "do": "He hits the slab flat; the first three target marks bloom"
+ },
+ {
+  "scene": 3,
+  "at": "11.1+",
+  "src": "48.1+",
+  "t": 90.028,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   1.41,
+   0.0,
+   0.62
+  ],
+  "lvl": 0.8,
+  "rise": 0.1,
+  "before": ".",
+  "after": "K",
+  "do": "Three more marks"
+ },
+ {
+  "scene": 3,
+  "at": "11.2",
+  "src": "48.2",
+  "t": 90.266,
+  "expect": "any",
+  "judge": "K",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.63,
+   0.76
+  ],
+  "lvl": 1.0,
+  "rise": -0.1,
+  "before": "K",
+  "after": "K",
+  "do": "Three more marks"
+ },
+ {
+  "scene": 3,
+  "at": "11.2+",
+  "src": "48.2+",
+  "t": 90.504,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.57,
+   0.52,
+   0.0
+  ],
+  "lvl": 1.1,
+  "rise": 0.6,
+  "before": "K",
+  "after": ".",
+  "do": "The last three: twelve marks round him"
+ },
+ {
+  "scene": 3,
+  "at": "11.3",
+  "src": "48.3",
+  "t": 90.742,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.27,
+   1.02,
+   0.96
+  ],
+  "lvl": -2.7,
+  "rise": -4.2,
+  "before": ".",
+  "after": ".",
+  "do": "His point swings once round the ring: the look"
+ },
+ {
+  "scene": 3,
+  "at": "11.4",
+  "src": "48.4",
+  "t": 91.219,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.11,
+   1.17,
+   0.93
+  ],
+  "lvl": 2.5,
+  "rise": 16.6,
+  "before": ".",
+  "after": "h",
+  "do": "Four rockets land: craters; he darts out toward the machine"
+ },
+ {
+  "scene": 3,
+  "at": "11.4+",
+  "src": "48.4+",
+  "t": 91.457,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.77,
+   0.0,
+   0.76
+  ],
+  "lvl": 0.6,
+  "rise": 0.0,
+  "before": "h",
+  "after": ".",
+  "do": "Four more rockets land; four marks stay live and slide after"
+ },
+ {
+  "scene": 3,
+  "at": "12.1",
+  "src": "49.1",
+  "t": 91.695,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.85,
+   0.53,
+   1.03
+  ],
+  "lvl": 1.2,
+  "rise": 0.4,
+  "before": ".",
+  "after": "K",
+  "do": "He flies low at the helm, the four marks sliding under him"
+ },
+ {
+  "scene": 3,
+  "at": "12.2",
+  "src": "49.2",
+  "t": 92.171,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.63,
+   1.04
+  ],
+  "lvl": 1.4,
+  "rise": -0.6,
+  "before": "X",
+  "after": ".",
+  "do": "He stops dead a hair before its eye"
+ },
+ {
+  "scene": 3,
+  "at": "12.2+",
+  "src": "49.2+",
+  "t": 92.409,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.02,
+   0.86,
+   0.83
+  ],
+  "lvl": 1.7,
+  "rise": 10.3,
+  "before": ".",
+  "after": "S",
+  "do": "The four marks crawl up its forelegs onto helm and shoulder"
+ },
+ {
+  "scene": 3,
+  "at": "12.3",
+  "src": "49.3",
+  "t": 92.647,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.17,
+   0.97
+  ],
+  "lvl": -3.0,
+  "rise": -4.3,
+  "before": "S",
+  "after": "X",
+  "do": "He flicks straight up; rocket one lands on its helm"
+ },
+ {
+  "scene": 3,
+  "at": "12.3+",
+  "src": "49.3+",
+  "t": 92.885,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.62,
+   0.46,
+   0.75
+  ],
+  "lvl": -1.1,
+  "rise": -0.4,
+  "before": "X",
+  "after": "K",
+  "do": "Rocket two: dents"
+ },
+ {
+  "scene": 3,
+  "at": "12.4",
+  "src": "49.4",
+  "t": 93.124,
+  "expect": "any",
+  "judge": "K",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.55,
+   1.04
+  ],
+  "lvl": 0.6,
+  "rise": 0.6,
+  "before": "K",
+  "after": "K",
+  "do": "Rocket three: buckled plating, the eye hot"
+ },
+ {
+  "scene": 3,
+  "at": "12.4+",
+  "src": "49.4+",
+  "t": 93.362,
+  "expect": "any",
+  "judge": "K",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.56,
+   0.76
+  ],
+  "lvl": 0.4,
+  "rise": 0.6,
+  "before": "K",
+  "after": "K",
+  "do": "Rocket four: the whole front staggers"
+ },
+ {
+  "scene": 3,
+  "at": "13.1",
+  "src": "50.1",
+  "t": 93.6,
+  "expect": "any",
+  "judge": "K",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.71,
+   1.22
+  ],
+  "lvl": 1.3,
+  "rise": 2.1,
+  "before": "K",
+  "after": "K",
+  "do": "It rears in rage; the back cannon swings over the helm"
+ },
+ {
+  "scene": 3,
+  "at": "13.2",
+  "src": "50.2",
+  "t": 94.076,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.72,
+   0.59,
+   0.92
+  ],
+  "lvl": 1.0,
+  "rise": 0.4,
+  "before": "K",
+  "after": "K",
+  "do": "The beam fires and sweeps after him; he bolts along the rim"
+ },
+ {
+  "scene": 3,
+  "at": "13.2+",
+  "src": "50.2+",
+  "t": 94.314,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.82,
+   0.0,
+   0.73
+  ],
+  "lvl": 0.6,
+  "rise": 0.1,
+  "before": "K",
+  "after": "h",
+  "do": "The beam's foot reaches the far rim behind him; a slab edge "
+ },
+ {
+  "scene": 3,
+  "at": "13.3",
+  "src": "50.3",
+  "t": 94.552,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.32,
+   1.14,
+   0.93
+  ],
+  "lvl": -3.0,
+  "rise": -4.5,
+  "before": "h",
+  "after": ".",
+  "do": "The beam cuts the left far outer pillar (185,372) just behin"
+ },
+ {
+  "scene": 3,
+  "at": "13.4",
+  "src": "50.4",
+  "t": 95.029,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.05,
+   1.39,
+   1.1
+  ],
+  "lvl": 2.4,
+  "rise": 17.4,
+  "before": ".",
+  "after": "K",
+  "do": "The pillar's top slides off and lands beside its stump"
+ },
+ {
+  "scene": 3,
+  "at": "14.1",
+  "src": "51.1",
+  "t": 95.505,
+  "expect": "any",
+  "judge": "K",
+  "mine": "h",
+  "vals": [
+   0.0,
+   0.51,
+   0.97
+  ],
+  "lvl": -0.0,
+  "rise": -0.6,
+  "before": "K",
+  "after": ".",
+  "do": "He rounds the far-left corner; the beam is one body length b"
+ },
+ {
+  "scene": 3,
+  "at": "14.2+",
+  "src": "51.2+",
+  "t": 96.219,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.56,
+   0.84,
+   0.96
+  ],
+  "lvl": -0.5,
+  "rise": 3.2,
+  "before": ".",
+  "after": ".",
+  "do": "The beam catches his tail; he spins out"
+ },
+ {
+  "scene": 3,
+  "at": "14.3",
+  "src": "51.3",
+  "t": 96.457,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.24,
+   0.97
+  ],
+  "lvl": -0.5,
+  "rise": 0.3,
+  "before": ".",
+  "after": ".",
+  "do": "He skips over a slab like a stone"
+ },
+ {
+  "scene": 3,
+  "at": "14.4",
+  "src": "51.4",
+  "t": 96.934,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.88,
+   0.45,
+   0.9
+  ],
+  "lvl": -0.4,
+  "rise": 1.6,
+  "before": ".",
+  "after": ".",
+  "do": "Second skip; he slides to a stop; it rears for the slam"
+ },
+ {
+  "scene": 3,
+  "at": "15.1",
+  "src": "52.1",
+  "t": 97.41,
+  "expect": "any",
+  "judge": "K",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.86,
+   1.06
+  ],
+  "lvl": 1.7,
+  "rise": 1.5,
+  "before": "k",
+  "after": ".",
+  "do": "Both forelegs land: the ring; he darts up and away"
+ },
+ {
+  "scene": 3,
+  "at": "15.1+",
+  "src": "52.1+",
+  "t": 97.648,
+  "expect": "any",
+  "judge": "K",
+  "mine": "h",
+  "vals": [
+   0.0,
+   0.0,
+   0.66
+  ],
+  "lvl": 1.1,
+  "rise": 0.4,
+  "before": ".",
+  "after": ".",
+  "do": "A slab heaves"
+ },
+ {
+  "scene": 3,
+  "at": "15.2",
+  "src": "52.2",
+  "t": 97.886,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.86,
+   0.51,
+   1.06
+  ],
+  "lvl": 1.3,
+  "rise": 0.2,
+  "before": ".",
+  "after": "X",
+  "do": "A second slab heaves; the ring bursts the right pane (x 1592"
+ },
+ {
+  "scene": 3,
+  "at": "15.2+",
+  "src": "52.2+",
+  "t": 98.124,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.71,
+   0.51,
+   0.0
+  ],
+  "lvl": 1.1,
+  "rise": 0.4,
+  "before": "X",
+  "after": "K",
+  "do": "The slab under him heaves, catches him and throws him up"
+ },
+ {
+  "scene": 3,
+  "at": "15.3",
+  "src": "52.3",
+  "t": 98.362,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.02,
+   0.91
+  ],
+  "lvl": -3.3,
+  "rise": -5.0,
+  "before": "K",
+  "after": ".",
+  "do": "He hangs at the top, limp, turning"
+ },
+ {
+  "scene": 3,
+  "at": "15.4",
+  "src": "52.4",
+  "t": 98.839,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.26,
+   1.16,
+   1.01
+  ],
+  "lvl": 2.8,
+  "rise": 16.3,
+  "before": ".",
+  "after": "S",
+  "do": "It steps in under him, foreleg drawn back"
+ },
+ {
+  "scene": 3,
+  "at": "16.1",
+  "src": "53.1",
+  "t": 99.315,
+  "expect": "any",
+  "judge": "S",
+  "mine": "X",
+  "vals": [
+   0.95,
+   1.13,
+   0.86
+  ],
+  "lvl": -0.3,
+  "rise": -1.4,
+  "before": "K",
+  "after": "S",
+  "do": "The foreleg bats him out of the air"
+ },
+ {
+  "scene": 3,
+  "at": "16.2+",
+  "src": "53.2+",
+  "t": 100.029,
+  "expect": "any",
+  "judge": "X",
+  "mine": "S",
+  "vals": [
+   0.46,
+   1.65,
+   1.19
+  ],
+  "lvl": -0.0,
+  "rise": 7.0,
+  "before": ".",
+  "after": "K",
+  "do": "He goes through the foot of the left near outer pillar (157,"
+ },
+ {
+  "scene": 3,
+  "at": "16.3",
+  "src": "53.3",
+  "t": 100.267,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "lvl": -10.2,
+  "rise": -9.6,
+  "before": "K",
+  "after": ".",
+  "do": "Nothing moves; dust falls on a flat white arrow"
+ },
+ {
+  "scene": 4,
+  "at": "17.1",
+  "src": "54.1",
+  "t": 101.22,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.99,
+   1.64,
+   1.33
+  ],
+  "lvl": 2.3,
+  "rise": 13.4,
+  "before": ".",
+  "after": "K",
+  "do": "Its foot comes down beside the pillar; the shock lifts him a"
+ },
+ {
+  "scene": 4,
+  "at": "17.1+",
+  "src": "54.1+",
+  "t": 101.458,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.84,
+   1.23
+  ],
+  "lvl": 1.5,
+  "rise": -0.9,
+  "before": "K",
+  "after": ".",
+  "do": "He falls back and lies; the top of the left near outer pilla"
+ },
+ {
+  "scene": 4,
+  "at": "18.3",
+  "src": "55.3",
+  "t": 104.077,
+  "expect": "any",
+  "judge": "X",
+  "mine": "X",
+  "vals": [
+   0.95,
+   1.28,
+   0.97
+  ],
+  "lvl": 0.3,
+  "rise": 6.1,
+  "before": ".",
+  "after": ".",
+  "do": "A step; he drags himself a hand's breadth toward the left ed"
+ },
+ {
+  "scene": 4,
+  "at": "18.4",
+  "src": "55.4",
+  "t": 104.554,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.64,
+   0.71,
+   1.28
+  ],
+  "lvl": 0.3,
+  "rise": -0.5,
+  "before": "K",
+  "after": "K",
+  "do": "A second step; he drags himself again; its shadow reaches hi"
+ },
+ {
+  "scene": 4,
+  "at": "19.1",
+  "src": "56.1",
+  "t": 105.03,
+  "expect": "any",
+  "judge": "K",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.84,
+   1.16
+  ],
+  "lvl": -0.6,
+  "rise": -2.6,
+  "before": ".",
+  "after": "K",
+  "do": "The last foot plants over him"
+ },
+ {
+  "scene": 4,
+  "at": "19.1+",
+  "src": "56.1+",
+  "t": 105.268,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.73,
+   0.73,
+   1.37
+  ],
+  "lvl": 0.8,
+  "rise": -0.1,
+  "before": "K",
+  "after": ".",
+  "do": "The helm comes down; the eye looks at him"
+ },
+ {
+  "scene": 4,
+  "at": "19.2",
+  "src": "56.2",
+  "t": 105.506,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.0,
+   0.53,
+   0.08
+  ],
+  "lvl": -0.5,
+  "rise": -2.7,
+  "before": ".",
+  "after": "K",
+  "do": "His point begins to turn away, toward the edge of the arena "
+ },
+ {
+  "scene": 4,
+  "at": "20.1",
+  "src": "57.1",
+  "t": 106.935,
+  "expect": "none",
+  "judge": "h",
+  "mine": "h",
+  "vals": [
+   0.0,
+   0.45,
+   0.73
+  ],
+  "lvl": -5.7,
+  "rise": 2.5,
+  "before": ".",
+  "after": ".",
+  "do": "The spear leg rises a notch; its shadow starts over him"
+ },
+ {
+  "scene": 4,
+  "at": "20.2",
+  "src": "57.2",
+  "t": 107.411,
+  "expect": "none",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.14,
+   0.59,
+   0.78
+  ],
+  "lvl": -4.5,
+  "rise": 3.7,
+  "before": ".",
+  "after": ".",
+  "do": "A second notch; the shadow nearer his point"
+ },
+ {
+  "scene": 4,
+  "at": "20.3",
+  "src": "57.3",
+  "t": 107.887,
+  "expect": "none",
+  "judge": "h",
+  "mine": "h",
+  "vals": [
+   0.07,
+   0.51,
+   0.7
+  ],
+  "lvl": -5.5,
+  "rise": 0.2,
+  "before": ".",
+  "after": ".",
+  "do": "A third notch"
+ },
+ {
+  "scene": 4,
+  "at": "20.4",
+  "src": "57.4",
+  "t": 108.363,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.25,
+   1.56,
+   0.99
+  ],
+  "lvl": 0.0,
+  "rise": 7.7,
+  "before": ".",
+  "after": ".",
+  "do": "The leg stops at the top; he is wholly in shadow"
+ },
+ {
+  "scene": 4,
+  "at": "21.1",
+  "src": "58.1",
+  "t": 108.84,
+  "expect": "none",
+  "judge": "k",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.79,
+   1.19
+  ],
+  "lvl": 1.7,
+  "rise": 4.4,
+  "before": ".",
+  "after": ".",
+  "do": "The spear leg comes down on him as he lies turned away: dust"
+ },
+ {
+  "scene": 4,
+  "at": "21.3",
+  "src": "58.3",
+  "t": 109.792,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.28,
+   0.55,
+   0.07
+  ],
+  "lvl": -6.6,
+  "rise": -0.7,
+  "before": "k",
+  "after": ".",
+  "do": "Gold shows in the floor crack under the dust"
+ },
+ {
+  "scene": 4,
+  "at": "21.4",
+  "src": "58.4",
+  "t": 110.268,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.0,
+   0.55,
+   0.05
+  ],
+  "lvl": -8.4,
+  "rise": -0.9,
+  "before": ".",
+  "after": ".",
+  "do": "Its shoulder shudders: the leg goes no lower; the eye widens"
+ },
+ {
+  "scene": 4,
+  "at": "22.1",
+  "src": "59.1",
+  "t": 110.745,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.14,
+   0.43,
+   0.09
+  ],
+  "lvl": -7.8,
+  "rise": 0.1,
+  "before": ".",
+  "after": ".",
+  "do": "The dust thins on the spear point, held a finger above him"
+ },
+ {
+  "scene": 4,
+  "at": "22.3",
+  "src": "59.3",
+  "t": 111.697,
+  "expect": "any",
+  "judge": "X",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.32,
+   1.11
+  ],
+  "lvl": 0.4,
+  "rise": 7.0,
+  "before": ".",
+  "after": "K",
+  "do": "The first arm punches out and grips the point"
+ },
+ {
+  "scene": 4,
+  "at": "22.3+",
+  "src": "59.3+",
+  "t": 111.935,
+  "expect": "any",
+  "judge": "h",
+  "mine": "h",
+  "vals": [
+   0.0,
+   0.44,
+   0.75
+  ],
+  "lvl": 0.5,
+  "rise": 3.0,
+  "before": "K",
+  "after": "h",
+  "do": "Its fingers close"
+ },
+ {
+  "scene": 4,
+  "at": "22.4",
+  "src": "59.4",
+  "t": 112.173,
+  "expect": "any",
+  "judge": "h",
+  "mine": "X",
+  "vals": [
+   0.93,
+   0.65,
+   1.24
+  ],
+  "lvl": 0.3,
+  "rise": -0.0,
+  "before": "h",
+  "after": ".",
+  "do": "The second arm punches out and grips"
+ },
+ {
+  "scene": 4,
+  "at": "22.4+",
+  "src": "59.4+",
+  "t": 112.412,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.87,
+   1.29
+  ],
+  "lvl": -0.5,
+  "rise": -2.0,
+  "before": ".",
+  "after": "K",
+  "do": "The two hands shove the point up a hand's breadth"
+ },
+ {
+  "scene": 4,
+  "at": "23.1",
+  "src": "60.1",
+  "t": 112.65,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.68,
+   1.3
+  ],
+  "lvl": 0.6,
+  "rise": -1.0,
+  "before": "K",
+  "after": "K",
+  "do": "His two legs punch out as a pair; he starts to rise under th"
+ },
+ {
+  "scene": 4,
+  "at": "23.2",
+  "src": "60.2",
+  "t": 113.126,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": "K",
+  "vals": [
+   0.77,
+   0.51,
+   0.08
+  ],
+  "lvl": -1.3,
+  "rise": -3.2,
+  "before": "K",
+  "after": ".",
+  "do": "The power-up's flame starts round him as he stands"
+ },
+ {
+  "scene": 4,
+  "at": "23.3+",
+  "src": "60.3+",
+  "t": 113.84,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.16,
+   0.8,
+   1.04
+  ],
+  "lvl": 0.9,
+  "rise": 6.9,
+  "before": "k",
+  "after": ".",
+  "do": "The first ring bursts; gold cracks race; slabs heave; the ma"
+ },
+ {
+  "scene": 4,
+  "at": "23.4",
+  "src": "60.4",
+  "t": 114.078,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.01,
+   1.24
+  ],
+  "lvl": 0.2,
+  "rise": -1.0,
+  "before": ".",
+  "after": "K",
+  "do": "The machine braces; rocks lift off the floor"
+ },
+ {
+  "scene": 4,
+  "at": "23.4+",
+  "src": "60.4+",
+  "t": 114.317,
+  "expect": "any",
+  "judge": "h",
+  "mine": "X",
+  "vals": [
+   0.74,
+   0.8,
+   1.33
+  ],
+  "lvl": 0.2,
+  "rise": -0.7,
+  "before": "K",
+  "after": ".",
+  "do": "More rocks and slab corners lift and hang"
+ },
+ {
+  "scene": 4,
+  "at": "24.1",
+  "src": "61.1",
+  "t": 114.555,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.95,
+   1.11
+  ],
+  "lvl": -3.1,
+  "rise": -4.9,
+  "before": ".",
+  "after": "K",
+  "do": "The column stands up into the cloud; lightning"
+ },
+ {
+  "scene": 4,
+  "at": "24.2",
+  "src": "61.2",
+  "t": 115.031,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.2,
+   0.88,
+   0.91
+  ],
+  "lvl": -2.7,
+  "rise": -0.1,
+  "before": "S",
+  "after": "K",
+  "do": "Lightning; the rocks rise higher"
+ },
+ {
+  "scene": 4,
+  "at": "24.2+",
+  "src": "61.2+",
+  "t": 115.269,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.82,
+   0.91
+  ],
+  "lvl": -2.5,
+  "rise": -0.9,
+  "before": "K",
+  "after": "K",
+  "do": "Lightning"
+ },
+ {
+  "scene": 4,
+  "at": "24.3",
+  "src": "61.3",
+  "t": 115.507,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.37,
+   0.87
+  ],
+  "lvl": -1.4,
+  "rise": -0.1,
+  "before": "K",
+  "after": ".",
+  "do": "He sinks into the crouch; the rocks hang still"
+ },
+ {
+  "scene": 4,
+  "at": "24.4+",
+  "src": "61.4+",
+  "t": 116.222,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.0,
+   0.23,
+   0.11
+  ],
+  "lvl": -7.5,
+  "rise": -0.0,
+  "before": ".",
+  "after": ".",
+  "do": "He is gone from the crouch, low, at the helm"
+ },
+ {
+  "scene": 5,
+  "at": "25.1",
+  "src": "62.1",
+  "t": 116.46,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.24,
+   0.72,
+   1.07
+  ],
+  "lvl": 2.4,
+  "rise": 9.7,
+  "before": ".",
+  "after": ".",
+  "do": "Flying uppercut under the open helm; the front of the hull i"
+ },
+ {
+  "scene": 5,
+  "at": "25.3",
+  "src": "62.3",
+  "t": 117.412,
+  "expect": "none",
+  "judge": ".",
+  "mine": "X",
+  "vals": [
+   0.5,
+   1.17,
+   0.75
+  ],
+  "lvl": 0.1,
+  "rise": 0.5,
+  "before": "k",
+  "after": "K",
+  "do": "The hull falls and the near foreleg swats; he blocks and ski"
+ },
+ {
+  "scene": 5,
+  "at": "26.2+",
+  "src": "63.2+",
+  "t": 119.079,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.13,
+   0.67,
+   0.71
+  ],
+  "lvl": -0.5,
+  "rise": 4.5,
+  "before": ".",
+  "after": ".",
+  "do": "Flying side kick into the eye; the eye goes hot"
+ },
+ {
+  "scene": 5,
+  "at": "26.3",
+  "src": "63.3",
+  "t": 119.317,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.07,
+   1.08
+  ],
+  "lvl": 1.1,
+  "rise": 2.9,
+  "before": ".",
+  "after": "K",
+  "do": "Flurry on the helm, blow 1"
+ },
+ {
+  "scene": 5,
+  "at": "26.3+",
+  "src": "63.3+",
+  "t": 119.555,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.91,
+   0.74,
+   0.87
+  ],
+  "lvl": 0.1,
+  "rise": 0.8,
+  "before": "K",
+  "after": "K",
+  "do": "Flurry, blow 2"
+ },
+ {
+  "scene": 5,
+  "at": "26.4",
+  "src": "63.4",
+  "t": 119.793,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.48,
+   0.6,
+   0.99
+  ],
+  "lvl": 0.2,
+  "rise": -1.0,
+  "before": "K",
+  "after": "h",
+  "do": "Flurry, blow 3"
+ },
+ {
+  "scene": 5,
+  "at": "26.4+",
+  "src": "63.4+",
+  "t": 120.032,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.54,
+   0.48,
+   0.87
+  ],
+  "lvl": -0.1,
+  "rise": 0.1,
+  "before": "h",
+  "after": "K",
+  "do": "Flurry, blow 4; the machine has given two half steps"
+ },
+ {
+  "scene": 5,
+  "at": "27.1",
+  "src": "64.1",
+  "t": 120.27,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.9,
+   0.63,
+   0.95
+  ],
+  "lvl": 0.5,
+  "rise": 0.3,
+  "before": "K",
+  "after": ".",
+  "do": "Helm butt throws him up and back"
+ },
+ {
+  "scene": 5,
+  "at": "27.3",
+  "src": "64.3",
+  "t": 121.222,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.13,
+   1.12,
+   0.92
+  ],
+  "lvl": -1.9,
+  "rise": 1.6,
+  "before": ".",
+  "after": ".",
+  "do": "Wing swat takes him out of his dive, leftward"
+ },
+ {
+  "scene": 5,
+  "at": "27.3+",
+  "src": "64.3+",
+  "t": 121.46,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.99,
+   0.66,
+   0.0
+  ],
+  "lvl": 1.1,
+  "rise": 5.1,
+  "before": ".",
+  "after": "K",
+  "do": "He goes through the LEFT pane (wall x 372); it bursts"
+ },
+ {
+  "scene": 5,
+  "at": "28.1",
+  "src": "65.1",
+  "t": 122.175,
+  "expect": "any",
+  "judge": "K",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.63,
+   0.92
+  ],
+  "lvl": 0.1,
+  "rise": -0.9,
+  "before": "h",
+  "after": ".",
+  "do": "He slides out of the shards on one knee and one hand; he is "
+ },
+ {
+  "scene": 5,
+  "at": "28.2+",
+  "src": "65.2+",
+  "t": 122.889,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.09,
+   0.67,
+   0.89
+  ],
+  "lvl": 0.7,
+  "rise": 4.7,
+  "before": ".",
+  "after": ".",
+  "do": "Target marks bloom round him; still on one knee, he looks up"
+ },
+ {
+  "scene": 5,
+  "at": "28.3",
+  "src": "65.3",
+  "t": 123.127,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.12,
+   1.08
+  ],
+  "lvl": 1.0,
+  "rise": 1.3,
+  "before": ".",
+  "after": "K",
+  "do": "He leaves the floor, late; rocket 1 lands where he knelt: th"
+ },
+ {
+  "scene": 5,
+  "at": "28.3+",
+  "src": "65.3+",
+  "t": 123.365,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.85,
+   0.59,
+   0.88
+  ],
+  "lvl": 0.1,
+  "rise": 0.2,
+  "before": "K",
+  "after": "K",
+  "do": "Rocket 2 behind him; first lean of the slalom"
+ },
+ {
+  "scene": 5,
+  "at": "28.4",
+  "src": "65.4",
+  "t": 123.603,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.73,
+   0.66,
+   1.07
+  ],
+  "lvl": 0.7,
+  "rise": 0.1,
+  "before": "K",
+  "after": ".",
+  "do": "Rocket 3; second lean"
+ },
+ {
+  "scene": 5,
+  "at": "28.4+",
+  "src": "65.4+",
+  "t": 123.842,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.75,
+   0.45,
+   0.87
+  ],
+  "lvl": -0.3,
+  "rise": -0.0,
+  "before": ".",
+  "after": "K",
+  "do": "Rocket 4; third lean; smoke fills the frame"
+ },
+ {
+  "scene": 5,
+  "at": "29.1",
+  "src": "66.1",
+  "t": 124.08,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.1,
+   0.87,
+   1.09
+  ],
+  "lvl": 0.2,
+  "rise": 0.3,
+  "before": "K",
+  "after": ".",
+  "do": "He bursts out of the smoke flying low; hand blast 1 into the"
+ },
+ {
+  "scene": 5,
+  "at": "29.1+",
+  "src": "66.1+",
+  "t": 124.318,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.19,
+   0.57,
+   0.78
+  ],
+  "lvl": 0.9,
+  "rise": -0.1,
+  "before": ".",
+  "after": "K",
+  "do": "Hand blasts 2 and 3 into the knee (3 on the next sixteenth; "
+ },
+ {
+  "scene": 5,
+  "at": "29.3",
+  "src": "66.3",
+  "t": 125.032,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.17,
+   1.2,
+   1.02
+  ],
+  "lvl": -1.9,
+  "rise": 1.5,
+  "before": ".",
+  "after": ".",
+  "do": "The knee gives; the machine drops on that corner"
+ },
+ {
+  "scene": 5,
+  "at": "29.4",
+  "src": "66.4",
+  "t": 125.508,
+  "expect": "any",
+  "judge": "K",
+  "mine": ".",
+  "vals": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "lvl": 0.7,
+  "rise": -0.1,
+  "before": "K",
+  "after": "k",
+  "do": "The edge of the hull meets the floor"
+ },
+ {
+  "scene": 5,
+  "at": "30.1",
+  "src": "67.1",
+  "t": 125.985,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.03,
+   0.63,
+   1.02
+  ],
+  "lvl": 0.1,
+  "rise": -0.5,
+  "before": "K",
+  "after": "K",
+  "do": "Heel drop on the deck; the deck dents"
+ },
+ {
+  "scene": 5,
+  "at": "30.2+",
+  "src": "67.2+",
+  "t": 126.699,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.15,
+   0.61,
+   0.74
+  ],
+  "lvl": 0.4,
+  "rise": 4.1,
+  "before": ".",
+  "after": "K",
+  "do": "It bucks him off; he lands on his back on the floor in front"
+ },
+ {
+  "scene": 5,
+  "at": "30.3",
+  "src": "67.3",
+  "t": 126.937,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.26,
+   1.27
+  ],
+  "lvl": 1.1,
+  "rise": 1.2,
+  "before": "K",
+  "after": "K",
+  "do": "Stamp 1, near foreleg; he rolls left"
+ },
+ {
+  "scene": 5,
+  "at": "30.3+",
+  "src": "67.3+",
+  "t": 127.175,
+  "expect": "any",
+  "judge": "K",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.67,
+   0.95
+  ],
+  "lvl": 0.2,
+  "rise": 0.8,
+  "before": "K",
+  "after": "K",
+  "do": "Stamp 2, far foreleg; he rolls back, slower"
+ },
+ {
+  "scene": 5,
+  "at": "30.4",
+  "src": "67.4",
+  "t": 127.413,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.59,
+   1.09
+  ],
+  "lvl": 0.7,
+  "rise": -0.3,
+  "before": "K",
+  "after": "X",
+  "do": "Stamp 3 pins him; the pin is held to 31.1"
+ },
+ {
+  "scene": 5,
+  "at": "31.1",
+  "src": "68.1",
+  "t": 127.89,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.62,
+   0.87,
+   1.01
+  ],
+  "lvl": 0.9,
+  "rise": 1.4,
+  "before": "K",
+  "after": "k",
+  "do": "Hands and one shoe under the foot; it leans its weight on; t"
+ },
+ {
+  "scene": 5,
+  "at": "31.3",
+  "src": "68.3",
+  "t": 128.842,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.33,
+   0.0
+  ],
+  "lvl": -1.5,
+  "rise": -2.6,
+  "before": ".",
+  "after": ".",
+  "do": "He throws the leg off and is on his feet; it staggers right"
+ },
+ {
+  "scene": 5,
+  "at": "31.4",
+  "src": "68.4",
+  "t": 129.318,
+  "expect": "any",
+  "judge": "K",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.66,
+   1.04
+  ],
+  "lvl": 0.1,
+  "rise": -0.6,
+  "before": "h",
+  "after": "K",
+  "do": "The thrown foot finds the floor; he is in the air over the d"
+ },
+ {
+  "scene": 5,
+  "at": "32.1",
+  "src": "69.1",
+  "t": 129.795,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.94,
+   0.58,
+   0.97
+  ],
+  "lvl": -0.4,
+  "rise": -1.1,
+  "before": "h",
+  "after": ".",
+  "do": "His fist comes down on the glass over the button; the glass "
+ },
+ {
+  "scene": 5,
+  "at": "32.2+",
+  "src": "69.2+",
+  "t": 130.509,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   1.14,
+   0.52,
+   0.87
+  ],
+  "lvl": 1.0,
+  "rise": 4.8,
+  "before": ".",
+  "after": ".",
+  "do": "The cannon swings at him; he catches it at the pivot with bo"
+ },
+ {
+  "scene": 5,
+  "at": "32.3",
+  "src": "69.3",
+  "t": 130.747,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.01,
+   1.13
+  ],
+  "lvl": 0.7,
+  "rise": 0.8,
+  "before": ".",
+  "after": "K",
+  "do": "He heaves; the pivot tears"
+ },
+ {
+  "scene": 5,
+  "at": "32.4",
+  "src": "69.4",
+  "t": 131.223,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.11,
+   0.86
+  ],
+  "lvl": -1.5,
+  "rise": -2.1,
+  "before": "K",
+  "after": "S",
+  "do": "Four coil ribs snap, one a sixteenth; on the fourth the cann"
+ },
+ {
+  "scene": 6,
+  "at": "33.1",
+  "src": "70.1",
+  "t": 131.7,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "lvl": -6.1,
+  "rise": -3.7,
+  "before": "S",
+  "after": ".",
+  "do": "The machine sags; blade lamps out; he stands with empty hand"
+ },
+ {
+  "scene": 6,
+  "at": "33.2",
+  "src": "70.2",
+  "t": 132.176,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.0,
+   0.43,
+   0.0
+  ],
+  "lvl": -11.9,
+  "rise": -0.2,
+  "before": ".",
+  "after": ".",
+  "do": "Knee and greave lamps out"
+ },
+ {
+  "scene": 6,
+  "at": "33.3",
+  "src": "70.3",
+  "t": 132.652,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.0,
+   0.32,
+   0.05
+  ],
+  "lvl": -9.4,
+  "rise": 2.4,
+  "before": ".",
+  "after": ".",
+  "do": "Hull seam lamps out; he lowers his arms and turns to the gla"
+ },
+ {
+  "scene": 6,
+  "at": "33.4",
+  "src": "70.4",
+  "t": 133.128,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.02,
+   0.37,
+   0.04
+  ],
+  "lvl": -9.9,
+  "rise": 1.8,
+  "before": ".",
+  "after": ".",
+  "do": "The eye goes dark"
+ },
+ {
+  "scene": 6,
+  "at": "34.1",
+  "src": "71.1",
+  "t": 133.605,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.03,
+   0.32,
+   0.04
+  ],
+  "lvl": -9.3,
+  "rise": 3.5,
+  "before": ".",
+  "after": ".",
+  "do": "He kneels on the glass; his open hand starts down toward the"
+ },
+ {
+  "scene": 6,
+  "at": "34.4",
+  "src": "71.4",
+  "t": 135.033,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.31,
+   0.96
+  ],
+  "lvl": -1.6,
+  "rise": 4.0,
+  "before": ".",
+  "after": ".",
+  "do": "Under the glass the core turns white; his open hand stops a "
+ },
+ {
+  "scene": 7,
+  "at": "35.1",
+  "src": "72.1",
+  "t": 135.51,
+  "expect": "any",
+  "judge": "X",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.45,
+   1.06
+  ],
+  "lvl": 0.7,
+  "rise": 10.4,
+  "before": ".",
+  "after": "X",
+  "do": "SECOND FORM: glass and wings blow off, button bare; the burs"
+ },
+ {
+  "scene": 7,
+  "at": "35.2",
+  "src": "72.2",
+  "t": 135.986,
+  "expect": "any",
+  "judge": "S",
+  "mine": "X",
+  "vals": [
+   0.59,
+   0.93,
+   0.85
+  ],
+  "lvl": -0.2,
+  "rise": 0.0,
+  "before": "h",
+  "after": ".",
+  "do": "Bore 1 opens; its bolt hits him"
+ },
+ {
+  "scene": 7,
+  "at": "35.3",
+  "src": "72.3",
+  "t": 136.462,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.97,
+   0.91
+  ],
+  "lvl": -0.8,
+  "rise": -1.7,
+  "before": "k",
+  "after": "K",
+  "do": "Bore 2 opens; he twists past the bolt"
+ },
+ {
+  "scene": 7,
+  "at": "35.4",
+  "src": "72.4",
+  "t": 136.938,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.98,
+   0.9
+  ],
+  "lvl": -1.5,
+  "rise": -1.5,
+  "before": "K",
+  "after": "k",
+  "do": "Bore 3 opens; he bats the bolt into the far left corner gun "
+ },
+ {
+  "scene": 7,
+  "at": "36.1",
+  "src": "73.1",
+  "t": 137.415,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.37,
+   0.95,
+   0.75
+  ],
+  "lvl": -0.4,
+  "rise": -0.7,
+  "before": "K",
+  "after": "X",
+  "do": "Dive meets charge: straight right on the helm; a ring lifts "
+ },
+ {
+  "scene": 7,
+  "at": "36.2",
+  "src": "73.2",
+  "t": 137.891,
+  "expect": "any",
+  "judge": "S",
+  "mine": "X",
+  "vals": [
+   0.62,
+   0.92,
+   0.94
+  ],
+  "lvl": -0.2,
+  "rise": -0.3,
+  "before": "k",
+  "after": ".",
+  "do": "His roundhouse; it blocks on a raised foreleg"
+ },
+ {
+  "scene": 7,
+  "at": "36.3",
+  "src": "73.3",
+  "t": 138.367,
+  "expect": "any",
+  "judge": "S",
+  "mine": "X",
+  "vals": [
+   0.58,
+   0.92,
+   0.8
+  ],
+  "lvl": -0.7,
+  "rise": -0.5,
+  "before": "h",
+  "after": "K",
+  "do": "Its spear; he blocks on crossed arms"
+ },
+ {
+  "scene": 7,
+  "at": "36.4",
+  "src": "73.4",
+  "t": 138.843,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.19,
+   0.0
+  ],
+  "lvl": -0.5,
+  "rise": -2.0,
+  "before": "X",
+  "after": "K",
+  "do": "His straight left drives it back a step; its hind quarter br"
+ },
+ {
+  "scene": 7,
+  "at": "37.1",
+  "src": "74.1",
+  "t": 139.32,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.0,
+   0.79
+  ],
+  "lvl": -1.5,
+  "rise": -1.9,
+  "before": "h",
+  "after": "K",
+  "do": "Beam 1 from the top bore; he rolls over it; it cuts the left"
+ },
+ {
+  "scene": 7,
+  "at": "37.2",
+  "src": "74.2",
+  "t": 139.796,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.94,
+   1.08
+  ],
+  "lvl": -0.7,
+  "rise": -0.8,
+  "before": "K",
+  "after": "k",
+  "do": "Beam 2, low; he drops under it; it cuts the left near inner "
+ },
+ {
+  "scene": 7,
+  "at": "37.3",
+  "src": "74.3",
+  "t": 140.272,
+  "expect": "any",
+  "judge": "h",
+  "mine": "X",
+  "vals": [
+   0.71,
+   0.94,
+   0.87
+  ],
+  "lvl": -0.6,
+  "rise": -0.4,
+  "before": "h",
+  "after": "K",
+  "do": "Beam 3 takes him in the guard and drives him back down the a"
+ },
+ {
+  "scene": 7,
+  "at": "37.4",
+  "src": "74.4",
+  "t": 140.748,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.07,
+   0.83
+  ],
+  "lvl": -0.7,
+  "rise": -0.9,
+  "before": "h",
+  "after": ".",
+  "do": "He throws the beam off his guard and comes round; his left a"
+ },
+ {
+  "scene": 7,
+  "at": "38.1",
+  "src": "75.1",
+  "t": 141.225,
+  "expect": "any",
+  "judge": "h",
+  "mine": "X",
+  "vals": [
+   0.7,
+   1.07,
+   0.87
+  ],
+  "lvl": -1.1,
+  "rise": -1.3,
+  "before": "h",
+  "after": "K",
+  "do": "He spirals back up the line of fire; right-hand blast bursts"
+ },
+ {
+  "scene": 7,
+  "at": "38.2",
+  "src": "75.2",
+  "t": 141.701,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.18,
+   0.88
+  ],
+  "lvl": -1.0,
+  "rise": -1.1,
+  "before": "K",
+  "after": ".",
+  "do": "Second hand blast bursts a second bolt"
+ },
+ {
+  "scene": 7,
+  "at": "38.3",
+  "src": "75.3",
+  "t": 142.177,
+  "expect": "none",
+  "judge": ".",
+  "mine": "X",
+  "vals": [
+   0.74,
+   0.95,
+   0.0
+  ],
+  "lvl": -0.4,
+  "rise": -1.3,
+  "before": "K",
+  "after": "h",
+  "do": "Hammer blow with the right fist on the helm; the eye goes ho"
+ },
+ {
+  "scene": 7,
+  "at": "38.4",
+  "src": "75.4",
+  "t": 142.653,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.14,
+   0.0
+  ],
+  "lvl": -0.8,
+  "rise": -2.6,
+  "before": "h",
+  "after": "h",
+  "do": "He drops on the deck and lunges with his whole arm at the ba"
+ },
+ {
+  "scene": 7,
+  "at": "39.1",
+  "src": "76.1",
+  "t": 143.13,
+  "expect": "any",
+  "judge": "h",
+  "mine": "X",
+  "vals": [
+   0.67,
+   1.21,
+   1.11
+  ],
+  "lvl": -0.3,
+  "rise": -2.2,
+  "before": ".",
+  "after": "K",
+  "do": "A foreleg stabs down between his hand and the button; he lea"
+ },
+ {
+  "scene": 7,
+  "at": "39.2",
+  "src": "76.2",
+  "t": 143.606,
+  "expect": "any",
+  "judge": "S",
+  "mine": "X",
+  "vals": [
+   0.74,
+   1.03,
+   1.0
+  ],
+  "lvl": -0.9,
+  "rise": -1.2,
+  "before": "K",
+  "after": "K",
+  "do": "Swipe; he jumps it"
+ },
+ {
+  "scene": 7,
+  "at": "39.3",
+  "src": "76.3",
+  "t": 144.082,
+  "expect": "none",
+  "judge": ".",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.98,
+   0.85
+  ],
+  "lvl": -1.9,
+  "rise": -2.5,
+  "before": "h",
+  "after": "K",
+  "do": "Stab into the floor; he turns aside; the burning gash begins"
+ },
+ {
+  "scene": 7,
+  "at": "39.4",
+  "src": "76.4",
+  "t": 144.558,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.04,
+   0.85
+  ],
+  "lvl": -1.6,
+  "rise": -2.4,
+  "before": "K",
+  "after": ".",
+  "do": "Low stab, dragged, lifts him off the ground"
+ },
+ {
+  "scene": 7,
+  "at": "40.1",
+  "src": "77.1",
+  "t": 145.035,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.1,
+   0.84
+  ],
+  "lvl": -1.1,
+  "rise": -0.8,
+  "before": "K",
+  "after": "K",
+  "do": "He lands and stumbles: one knee and one hand touch the floor"
+ },
+ {
+  "scene": 7,
+  "at": "40.2",
+  "src": "77.2",
+  "t": 145.511,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.05,
+   0.83
+  ],
+  "lvl": -0.5,
+  "rise": -0.9,
+  "before": "h",
+  "after": ".",
+  "do": "It plants three feet with a stamp and draws the near foreleg"
+ },
+ {
+  "scene": 7,
+  "at": "40.3",
+  "src": "77.3",
+  "t": 145.987,
+  "expect": "any",
+  "judge": "S",
+  "mine": "X",
+  "vals": [
+   0.74,
+   0.95,
+   0.79
+  ],
+  "lvl": -0.4,
+  "rise": -0.8,
+  "before": "h",
+  "after": "X",
+  "do": "His straight right into the eye and its foreleg into him on "
+ },
+ {
+  "scene": 7,
+  "at": "40.4",
+  "src": "77.4",
+  "t": 146.463,
+  "expect": "none",
+  "judge": ".",
+  "mine": "X",
+  "vals": [
+   0.89,
+   1.16,
+   0.0
+  ],
+  "lvl": -0.5,
+  "rise": -1.9,
+  "before": "S",
+  "after": "K",
+  "do": "Both driven apart: it slides back to the right, gouging the "
+ },
+ {
+  "scene": 7,
+  "at": "41.1",
+  "src": "78.1",
+  "t": 146.94,
+  "expect": "any",
+  "judge": "h",
+  "mine": "X",
+  "vals": [
+   0.81,
+   0.68,
+   1.0
+  ],
+  "lvl": 0.2,
+  "rise": -0.3,
+  "before": "h",
+  "after": "K",
+  "do": "He lands in a skid a little right of the middle, spent, both"
+ },
+ {
+  "scene": 7,
+  "at": "41.2",
+  "src": "78.2",
+  "t": 147.416,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.94,
+   0.75,
+   0.86
+  ],
+  "lvl": -0.0,
+  "rise": 0.9,
+  "before": ".",
+  "after": ".",
+  "do": "Its short charge: a footfall on the beat"
+ },
+ {
+  "scene": 7,
+  "at": "41.3",
+  "src": "78.3",
+  "t": 147.892,
+  "expect": "any",
+  "judge": "h",
+  "mine": "X",
+  "vals": [
+   0.76,
+   0.66,
+   1.03
+  ],
+  "lvl": -0.5,
+  "rise": 0.9,
+  "before": ".",
+  "after": "K",
+  "do": "The charge lands on his one raised arm and shoulder, right o"
+ },
+ {
+  "scene": 7,
+  "at": "41.4",
+  "src": "78.4",
+  "t": 148.368,
+  "expect": "any",
+  "judge": "h",
+  "mine": "X",
+  "vals": [
+   0.69,
+   0.98,
+   1.03
+  ],
+  "lvl": -0.1,
+  "rise": -0.7,
+  "before": ".",
+  "after": ".",
+  "do": "Backhand throws him up and away to the left edge of the aren"
+ },
+ {
+  "scene": 8,
+  "at": "42.1",
+  "src": "79.1",
+  "t": 148.845,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.99,
+   0.0
+  ],
+  "lvl": -2.5,
+  "rise": -4.1,
+  "before": "S",
+  "after": ".",
+  "do": "He comes down into the crater of his own power-up, strikes i"
+ },
+ {
+  "scene": 8,
+  "at": "42.3",
+  "src": "79.3",
+  "t": 149.797,
+  "expect": "none",
+  "judge": ".",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.59,
+   0.1
+  ],
+  "lvl": -10.0,
+  "rise": -0.2,
+  "before": ".",
+  "after": ".",
+  "do": "The machine takes a short slow step toward him"
+ },
+ {
+  "scene": 8,
+  "at": "42.4",
+  "src": "79.4",
+  "t": 150.273,
+  "expect": "none",
+  "judge": ".",
+  "mine": "S",
+  "vals": [
+   0.01,
+   0.62,
+   0.1
+  ],
+  "lvl": -9.1,
+  "rise": 1.1,
+  "before": ".",
+  "after": ".",
+  "do": "A second short step"
+ },
+ {
+  "scene": 8,
+  "at": "43.1",
+  "src": "80.1",
+  "t": 150.75,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.3,
+   1.02,
+   1.54
+  ],
+  "lvl": 1.3,
+  "rise": 9.4,
+  "before": ".",
+  "after": "h",
+  "do": "Its forefeet plant; the first bore lights"
+ },
+ {
+  "scene": 8,
+  "at": "43.1+",
+  "src": "80.1+",
+  "t": 150.988,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.94,
+   0.43,
+   0.85
+  ],
+  "lvl": 1.2,
+  "rise": 1.6,
+  "before": "h",
+  "after": ".",
+  "do": "Its hind feet plant; it is braced and charging"
+ },
+ {
+  "scene": 8,
+  "at": "44.1",
+  "src": "81.1",
+  "t": 152.655,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.11,
+   0.38,
+   0.05
+  ],
+  "lvl": -11.3,
+  "rise": -0.4,
+  "before": ".",
+  "after": ".",
+  "do": "The second bore lights, without a sound"
+ },
+ {
+  "scene": 8,
+  "at": "44.1+",
+  "src": "81.1+",
+  "t": 152.893,
+  "expect": "none",
+  "judge": ".",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.68,
+   0.06
+  ],
+  "lvl": -10.9,
+  "rise": 11.5,
+  "before": ".",
+  "after": ".",
+  "do": "His hand closes: a fist on the floor"
+ },
+ {
+  "scene": 8,
+  "at": "44.2",
+  "src": "81.2",
+  "t": 153.131,
+  "expect": "none",
+  "judge": ".",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.58,
+   0.05
+  ],
+  "lvl": -11.0,
+  "rise": 13.2,
+  "before": ".",
+  "after": ".",
+  "do": "His knee comes down beside the fist"
+ },
+ {
+  "scene": 8,
+  "at": "44.3",
+  "src": "81.3",
+  "t": 153.607,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0.0,
+   0.23,
+   0.0
+  ],
+  "lvl": -21.5,
+  "rise": -10.6,
+  "before": ".",
+  "after": ".",
+  "do": "The sound goes out; he begins to stand"
+ },
+ {
+  "scene": 8,
+  "at": "45.1",
+  "src": null,
+  "expect": "quiet",
+  "judge": ".",
+  "mine": ".",
+  "vals": [
+   0,
+   0,
+   0
+  ],
+  "lvl": null,
+  "rise": null,
+  "do": "The third bore lights; his hands come together, a light betw"
+ },
+ {
+  "scene": 9,
+  "at": "46.1",
+  "src": "82.1",
+  "t": 154.56,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.31,
+   1.08,
+   1.37
+  ],
+  "lvl": 1.4,
+  "rise": 42.8,
+  "before": ".",
+  "after": "K",
+  "do": "Both fire; beams meet in a white ball; the dome; slabs jump;"
+ },
+ {
+  "scene": 9,
+  "at": "46.1+",
+  "src": "82.1+",
+  "t": 154.798,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.63,
+   0.45,
+   1.03
+  ],
+  "lvl": 0.4,
+  "rise": 1.7,
+  "before": "K",
+  "after": "h",
+  "do": "The slabs land"
+ },
+ {
+  "scene": 9,
+  "at": "46.3+",
+  "src": "82.3+",
+  "t": 155.75,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.23,
+   0.66,
+   1.55
+  ],
+  "lvl": 1.7,
+  "rise": 12.1,
+  "before": ".",
+  "after": "K",
+  "do": "The machine's three beams braid into one; the ball starts to"
+ },
+ {
+  "scene": 9,
+  "at": "46.4",
+  "src": "82.4",
+  "t": 155.988,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.23,
+   0.92,
+   0.0
+  ],
+  "lvl": 1.6,
+  "rise": 0.3,
+  "before": "K",
+  "after": "S",
+  "do": "The ball jolts toward him"
+ },
+ {
+  "scene": 9,
+  "at": "46.4+",
+  "src": "82.4+",
+  "t": 156.226,
+  "expect": "any",
+  "judge": "K",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.62,
+   0.0
+  ],
+  "lvl": 1.2,
+  "rise": 0.1,
+  "before": "S",
+  "after": "X",
+  "do": "The ball jolts toward him again"
+ },
+ {
+  "scene": 9,
+  "at": "47.1",
+  "src": "83.1",
+  "t": 156.465,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.1,
+   0.0
+  ],
+  "lvl": -0.5,
+  "rise": -2.1,
+  "before": "X",
+  "after": ".",
+  "do": "He is pushed back toward his stand, both shoes cutting groov"
+ },
+ {
+  "scene": 9,
+  "at": "47.3+",
+  "src": "83.3+",
+  "t": 157.655,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.09,
+   0.83,
+   1.39
+  ],
+  "lvl": 1.4,
+  "rise": 4.4,
+  "before": ".",
+  "after": "K",
+  "do": "One knee buckles"
+ },
+ {
+  "scene": 9,
+  "at": "48.1",
+  "src": "84.1",
+  "t": 158.37,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.2,
+   0.76,
+   1.44
+  ],
+  "lvl": 2.4,
+  "rise": 6.4,
+  "before": ".",
+  "after": "h",
+  "do": "He plants his back foot at his stand; the slide stops; the b"
+ },
+ {
+  "scene": 9,
+  "at": "48.1+",
+  "src": "84.1+",
+  "t": 158.608,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.94,
+   0.75,
+   0.97
+  ],
+  "lvl": 1.7,
+  "rise": 0.7,
+  "before": "h",
+  "after": "K",
+  "do": "The slab cracks under his foot"
+ },
+ {
+  "scene": 9,
+  "at": "48.4",
+  "src": "84.4",
+  "t": 159.798,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.07,
+   0.75,
+   1.33
+  ],
+  "lvl": 1.8,
+  "rise": 7.0,
+  "before": "S",
+  "after": "K",
+  "do": "He shoves: the ball jumps away from him"
+ },
+ {
+  "scene": 9,
+  "at": "48.4+",
+  "src": "84.4+",
+  "t": 160.036,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   0.83,
+   0.0,
+   0.0
+  ],
+  "lvl": 1.8,
+  "rise": 0.6,
+  "before": "K",
+  "after": "K",
+  "do": "Second shove: the ball is back in the middle"
+ },
+ {
+  "scene": 9,
+  "at": "49.1",
+  "src": "85.1",
+  "t": 160.275,
+  "expect": "any",
+  "judge": "h",
+  "mine": "X",
+  "vals": [
+   0.7,
+   0.63,
+   1.17
+  ],
+  "lvl": 0.3,
+  "rise": -1.0,
+  "before": "K",
+  "after": "K",
+  "do": "The ball runs up the beam toward the machine: first jolt"
+ },
+ {
+  "scene": 9,
+  "at": "49.1+",
+  "src": "85.1+",
+  "t": 160.513,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.16,
+   0.97,
+   0.9
+  ],
+  "lvl": 2.4,
+  "rise": 7.4,
+  "before": "K",
+  "after": ".",
+  "do": "Second jolt"
+ },
+ {
+  "scene": 9,
+  "at": "49.2",
+  "src": "85.2",
+  "t": 160.751,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.27,
+   1.2,
+   1.42
+  ],
+  "lvl": 2.1,
+  "rise": 10.7,
+  "before": ".",
+  "after": "X",
+  "do": "Third jolt"
+ },
+ {
+  "scene": 9,
+  "at": "49.2+",
+  "src": "85.2+",
+  "t": 160.989,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   1.07,
+   0.52,
+   0.0
+  ],
+  "lvl": 1.5,
+  "rise": 1.1,
+  "before": "X",
+  "after": "X",
+  "do": "Fourth jolt"
+ },
+ {
+  "scene": 9,
+  "at": "49.3",
+  "src": "85.3",
+  "t": 161.227,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.25,
+   0.0
+  ],
+  "lvl": -2.2,
+  "rise": -3.5,
+  "before": "X",
+  "after": ".",
+  "do": "The machine plants a foreleg into the beam; the ball stops; "
+ },
+ {
+  "scene": 9,
+  "at": "50.1",
+  "src": "86.1",
+  "t": 162.18,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.14,
+   0.98,
+   1.39
+  ],
+  "lvl": 1.4,
+  "rise": 8.2,
+  "before": ".",
+  "after": "K",
+  "do": "The machine steps into the beam behind its burning foreleg; "
+ },
+ {
+  "scene": 9,
+  "at": "50.3",
+  "src": "86.3",
+  "t": 163.132,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.38,
+   1.1,
+   1.09
+  ],
+  "lvl": -1.8,
+  "rise": 3.9,
+  "before": ".",
+  "after": ".",
+  "do": "Second step; the ball passes the middle"
+ },
+ {
+  "scene": 9,
+  "at": "50.4",
+  "src": "86.4",
+  "t": 163.608,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.23,
+   0.7,
+   1.39
+  ],
+  "lvl": 2.5,
+  "rise": 8.3,
+  "before": "S",
+  "after": ".",
+  "do": "Third step; his beam thins"
+ },
+ {
+  "scene": 9,
+  "at": "50.4+",
+  "src": "86.4+",
+  "t": 163.846,
+  "expect": "any",
+  "judge": "K",
+  "mine": "K",
+  "vals": [
+   1.22,
+   0.0,
+   0.0
+  ],
+  "lvl": 1.5,
+  "rise": 0.3,
+  "before": ".",
+  "after": "X",
+  "do": "Fourth step"
+ },
+ {
+  "scene": 9,
+  "at": "51.1",
+  "src": "87.1",
+  "t": 164.085,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.08,
+   0.63,
+   0.0
+  ],
+  "lvl": 1.0,
+  "rise": -0.5,
+  "before": "X",
+  "after": "K",
+  "do": "He leaves the ground: his whole body level behind his two ha"
+ },
+ {
+  "scene": 9,
+  "at": "51.2",
+  "src": "87.2",
+  "t": 164.561,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.16,
+   1.15,
+   1.32
+  ],
+  "lvl": 2.7,
+  "rise": 13.8,
+  "before": "K",
+  "after": "X",
+  "do": "The ball swallows the machine's beam"
+ },
+ {
+  "scene": 9,
+  "at": "51.3",
+  "src": "87.3",
+  "t": 165.037,
+  "expect": "any",
+  "judge": "S",
+  "mine": "X",
+  "vals": [
+   0.89,
+   1.31,
+   1.1
+  ],
+  "lvl": -1.2,
+  "rise": -2.9,
+  "before": "S",
+  "after": ".",
+  "do": "The ball goes into the white core: white-out"
+ },
+ {
+  "scene": 9,
+  "at": "51.4",
+  "src": "87.4",
+  "t": 165.513,
+  "expect": "any",
+  "judge": "h",
+  "mine": "h",
+  "vals": [
+   0.0,
+   0.49,
+   0.66
+  ],
+  "lvl": -1.8,
+  "rise": 0.2,
+  "before": ".",
+  "after": ".",
+  "do": "The white thins: the machine still stands, light in every se"
+ },
+ {
+  "scene": 9,
+  "at": "52.1",
+  "src": "88.1",
+  "t": 165.99,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.29,
+   1.1,
+   1.18
+  ],
+  "lvl": 2.3,
+  "rise": 4.9,
+  "before": ".",
+  "after": "h",
+  "do": "The blast carries the machine backward up the furrow; first "
+ },
+ {
+  "scene": 9,
+  "at": "52.4",
+  "src": "88.4",
+  "t": 167.418,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.19,
+   0.67,
+   1.39
+  ],
+  "lvl": 2.5,
+  "rise": 8.1,
+  "before": "S",
+  "after": ".",
+  "do": "Second break; the machine's body takes the right far outer p"
+ },
+ {
+  "scene": 9,
+  "at": "53.1",
+  "src": "89.1",
+  "t": 167.895,
+  "expect": "any",
+  "judge": "h",
+  "mine": "S",
+  "vals": [
+   0.0,
+   0.56,
+   1.31
+  ],
+  "lvl": 1.2,
+  "rise": 0.2,
+  "before": "K",
+  "after": "K",
+  "do": "Third break"
+ },
+ {
+  "scene": 9,
+  "at": "53.2",
+  "src": "89.2",
+  "t": 168.371,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.12,
+   1.25,
+   1.49
+  ],
+  "lvl": 2.0,
+  "rise": 12.0,
+  "before": ".",
+  "after": "S",
+  "do": "Fourth break"
+ },
+ {
+  "scene": 9,
+  "at": "53.3",
+  "src": "89.3",
+  "t": 168.847,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.22,
+   1.06
+  ],
+  "lvl": -2.0,
+  "rise": -3.5,
+  "before": "h",
+  "after": ".",
+  "do": "Its legs go, the burnt foreleg first; legs and plating crash"
+ },
+ {
+  "scene": 9,
+  "at": "54.1",
+  "src": "90.1",
+  "t": 169.8,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.26,
+   1.08,
+   1.51
+  ],
+  "lvl": 1.2,
+  "rise": 8.7,
+  "before": ".",
+  "after": ".",
+  "do": "Fifth break: hull bursts, takes right near outer pillar; bea"
+ },
+ {
+  "scene": 9,
+  "at": "54.3",
+  "src": "90.3",
+  "t": 170.752,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.25,
+   0.0
+  ],
+  "lvl": -2.2,
+  "rise": -3.0,
+  "before": "S",
+  "after": ".",
+  "do": "A piece of the hull strikes the far right corner gun (1831,8"
+ },
+ {
+  "scene": 9,
+  "at": "54.4",
+  "src": "90.4",
+  "t": 171.228,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.39,
+   0.76,
+   1.24
+  ],
+  "lvl": 1.1,
+  "rise": 0.0,
+  "before": "X",
+  "after": ".",
+  "do": "A piece strikes the near right corner gun (1824,981) dead; h"
+ },
+ {
+  "scene": 9,
+  "at": "55.1",
+  "src": "91.1",
+  "t": 171.705,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   0.91,
+   0.63,
+   1.3
+  ],
+  "lvl": 0.8,
+  "rise": -0.6,
+  "before": "S",
+  "after": "K",
+  "do": "The button strikes the bed of the furrow"
+ },
+ {
+  "scene": 9,
+  "at": "55.2",
+  "src": "91.2",
+  "t": 172.181,
+  "expect": "any",
+  "judge": "K",
+  "mine": "X",
+  "vals": [
+   1.3,
+   0.96,
+   1.7
+  ],
+  "lvl": 2.5,
+  "rise": 12.3,
+  "before": ".",
+  "after": "K",
+  "do": "The button skips"
+ },
+ {
+  "scene": 9,
+  "at": "55.3",
+  "src": "91.3",
+  "t": 172.657,
+  "expect": "any",
+  "judge": "S",
+  "mine": "S",
+  "vals": [
+   0.0,
+   1.03,
+   0.0
+  ],
+  "lvl": -1.0,
+  "rise": -2.7,
+  "before": "K",
+  "after": ".",
+  "do": "The bare Submit button drops flat at its place, face up"
+ },
+ {
+  "scene": 9,
+  "at": "55.4",
+  "src": "91.4",
+  "t": 173.133,
+  "expect": "any",
+  "judge": "h",
+  "mine": "h",
+  "vals": [
+   0.0,
+   0.41,
+   0.77
+  ],
+  "lvl": -1.9,
+  "rise": 0.2,
+  "before": ".",
+  "after": ".",
+  "do": "He comes down at his stand, lower left, and sinks into the l"
+ }
+]

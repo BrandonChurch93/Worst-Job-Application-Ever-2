@@ -49,3 +49,42 @@ They lie on the sound helper's machine. The last mix and variant B were also sen
 
 - scratch/: the uncommitted changes of three working copies, as patches, with MD5SUMS. The drawing copy on a4eee659 was removed after its patch was saved; the other two copies stay on the machine because they hold ignored sound files.
 - removed-intermediates-0730Z.txt: sha256 and name of 55 sound files removed from the machine. All were replaced lays, drafts, stems of replaced lays and steps between; the scripts under work/ make them again from the kept sounds. No take, no kept sound, not the track, not the last mix and not variant B.
+
+## Added on order 715 (clock read 17:29Z, 10:29 AM MT): scratch, unread
+
+Nothing below is read, joined, or used by the film. Pushed is not joined (STATED by the lead).
+
+| Path | What |
+|---|---|
+| work/c25 | every text record and every script of round c25: the pinball sound workshop (pin/: the scripts that lay the five sequences on the take's names and join them, the run, docs and pack scripts, logs with EXIT lines, the takes read, the sound sheets and names lists as text), the fight's sound of passes 1 and 3 (fight1/), and the 55-bar cut and map of the track |
+| work/c25/SOUND-AND-PICTURE-FILES-NOT-IN-GIT_bytes-sha256-path.txt | every sound file, array and picture of round c25 that stays on the sound helper's machine: bytes, sha256, path |
+| ../../tools/zz-b_sound_builder/m55-55-bar-map-trial | the 12 changed files of the 55-bar map trial, whole, beside the read files and imported by nothing; REPLACES.md names the file each would replace and its md5 |
+
+No switch: the scripts are tools that nothing imports; the 12 trial files replace files outright and so lie outside src and tests. Whether OFF gives the lay's frames by hash: nothing here touches a frame; no proof was drawn (UNKNOWN by measure, none claimed).
+
+The pinball sound on the 694 clock is made by work/c25/pin/run11.sh from the kept sounds: joined file 2,220,844 bytes, sha256 78291c28576fb2a76dc5189d221896b2beb167e941c168fa61d2ad8a57a708eb (MEASURED), unheard by any person.
+
+Held on the sound helper's disk and NOT pushed (the fight director's narrowing of 10:28 AM MT: the repo is public; nothing that quotes the team's mails at length or carries a person's name goes up until the lead's word), 18 files, 801,250 bytes:
+
+| Bytes | File under out/work/bs/c25 |
+|---|---|
+| 7,715 | pin/rulings/rulings-T88-after-pass-4.txt |
+| 6,369 | pin/rulings/rulings-T117-pass-6-ratings-and-what-each-owner-does-first.txt |
+| 5,154 | pin/rulings/rulings-T108-the-win-reads-as-a-lost-ball.txt |
+| 347,188 | pin/rulings/pinball-rulings-after-v3.4-list-9.md |
+| 4,275 | pin/rulings/rulings-T91-the-way-after-click1-opening-end.txt |
+| 2,997 | pin/rulings/order-698-as-passed.txt |
+| 4,375 | pin/rulings/rulings-T94-the-720-clock.txt |
+| 4,450 | pin/rulings/rulings-T87-wire-and-coil-cut.txt |
+| 5,269 | pin/rulings/rulings-T103-from-pass-5.txt |
+| 311,899 | pin/rulings/pinball-rulings-after-v3.4-list-8.md |
+| 1,684 | pin/rulings/rulings-T100-the-sound-on-the-720-clock.txt |
+| 2,397 | pin/rulings/rulings-T100-with-i.txt |
+| 4,478 | pin/rulings/rulings-T106-the-pipe-and-the-pace-at-the-join.txt |
+| 53,971 | NOTES-sound-builder.md |
+| 4,363 | fight1/sheet.py |
+| 12,497 | fight1/FIGHT-PASS-1_sound-sheet.md |
+| 12,077 | fight1/sent-0837/FIGHT-PASS-1_sound-sheet.md |
+| 10,092 | KEPT-SOUNDS-FOR-HIT-ROWS.md |
+
+Logs (*.log) are not in git either: the repo ignores them. Searched for keys and tokens before the push: none found (MEASURED by search).

@@ -1,0 +1,135 @@
+{
+ "file": "PINBALL-TEST-LAY_UNHEARD-by-any-person_6s_MADE-UP-numbers_launch-to-the-door.wav",
+ "samples": 288000,
+ "seconds": 6.0,
+ "peak dBFS": -3.28,
+ "trim dB": 0.0,
+ "holes of 0.3 s or more under -40 dBFS, launch (1.0 s) to the end": [],
+ "longest run under -40 dBFS in that stretch, s": 0.0,
+ "lowest 10 ms window in that stretch, dBFS": -30.1,
+ "holes before the launch (the ratchet over silence)": [
+  [
+   0.04,
+   0.19
+  ],
+  [
+   0.2,
+   0.33
+  ],
+  [
+   0.34,
+   0.45
+  ],
+  [
+   0.46,
+   0.56
+  ]
+ ],
+ "the roll alone, holes of 0.3 s under -40 dBFS, 1.0 to 6.0 s": [],
+ "the roll alone: lowest 10 ms window 1.0 to 6.0 s, dBFS": -37.4,
+ "the roll alone, level by half second from 1.0 s, dBFS": [
+  -18.7,
+  -18.8,
+  -19.5,
+  -20.0,
+  -21.2,
+  -31.4,
+  -25.1,
+  -23.4,
+  -24.4,
+  -25.1
+ ],
+ "the roll alone, share of energy over 1 kHz by half second": [
+  0.095,
+  0.105,
+  0.052,
+  0.092,
+  0.091,
+  0.058,
+  0.073,
+  0.062,
+  0.048,
+  0.039
+ ],
+ "speed at those half seconds (made up)": [
+  9.91,
+  9.65,
+  9.39,
+  9.13,
+  8.5,
+  8.0,
+  8.0,
+  7.57,
+  7.13,
+  6.7
+ ],
+ "the whole lay, level by 0.25 s, dBFS": [
+  -38.8,
+  -37.2,
+  -34.4,
+  -30.5,
+  -16.2,
+  -18.2,
+  -18.8,
+  -18.9,
+  -19.4,
+  -19.5,
+  -19.9,
+  -20.0,
+  -19.7,
+  -21.8,
+  -25.0,
+  -21.3,
+  -19.9,
+  -21.6,
+  -23.4,
+  -23.5,
+  -24.3,
+  -24.6,
+  -24.9,
+  -25.4
+ ],
+ "stems, level over its own sounding part, dBFS": {
+  "roll": -21.5,
+  "ratchet": -31.3,
+  "bang": -23.8,
+  "kickers": -27.5,
+  "door": -23.5
+ },
+ "ratchet ticks at s": [
+  0.03,
+  0.19,
+  0.329,
+  0.45,
+  0.556,
+  0.647,
+  0.727,
+  0.796,
+  0.857,
+  0.909,
+  0.955
+ ],
+ "events (frame, what)": [
+  [
+   0,
+   "spring ratchet begins"
+  ],
+  [
+   60,
+   "spring bang, the launch"
+  ],
+  [
+   180,
+   "kicker 1: sling crack"
+  ],
+  [
+   210,
+   "kicker 2: the door takes him; the door turns"
+  ],
+  [
+   255,
+   "the door lets him go; the roll again"
+  ]
+ ],
+ "sha256": "5e6acaf5162c5ab16b928c2ca1bc4bdc7eb29f6971edddc504fe44f89280308a"
+}

@@ -1,0 +1,510 @@
+{
+ "note": "The one list of sound names of the pinball scene, list 1. Kept by /root/b_sound_builder under ruling R5. Event names are the sequence builders' proposals; the pinball builder's list renames them.",
+ "clock read": "08:57Z",
+ "sounds": [
+  {
+   "name": "roll",
+   "kind": "bed",
+   "shots": "1.2 to 5.6, wherever he rolls on the board",
+   "hangs_on": "state: on the board; speed",
+   "made_of": "grains of kept ramp-roll, tube-run, carpet-roll; level and colour follow his speed",
+   "state": "MADE, confirmed by measure on the test lay",
+   "was": "pin_s02 roll, pin_s03 roll"
+  },
+  {
+   "name": "roll-tube",
+   "kind": "bed",
+   "shots": "4.2 (the coil), 5.6 (the tube ride)",
+   "hangs_on": "state: in a tube; speed (pin_s04 coil.in to coil.out; pin_s05 cut.5.6)",
+   "made_of": "kept tube-run, following his speed",
+   "state": "TO MAKE",
+   "was": "pin_s04 roll.coil, pin_s05 tube.rattle"
+  },
+  {
+   "name": "roll-wire",
+   "kind": "bed",
+   "shots": "4.2",
+   "hangs_on": "state: on the wire; speed (pin_s04 wire.on)",
+   "made_of": "kept ramp-roll, thinned, following his speed",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s04 roll.wire"
+  },
+  {
+   "name": "air-rush",
+   "kind": "bed",
+   "shots": "every fall and flight",
+   "hangs_on": "state: in the air; speed",
+   "made_of": "code noise, following his speed",
+   "state": "MADE in rehearsal",
+   "was": ""
+  },
+  {
+   "name": "rail-screech",
+   "kind": "bed",
+   "shots": "2.5",
+   "hangs_on": "pin_s02 chute-rails to firehouse-mouth",
+   "made_of": "kept tube-run, the band from 2,500 to 7,000 Hz, rising in level only, no rising pitch",
+   "state": "MADE in rehearsal, WEAK",
+   "was": "pin_s02 rail-screech"
+  },
+  {
+   "name": "fire-roar",
+   "kind": "bed",
+   "shots": "3.1 to 5.6",
+   "hangs_on": "from pin_s03 firehouse-kick; follows his speed; its stages are the marks roar-* below",
+   "made_of": "kept fire and air sounds in grains, following his speed",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s03 fire-roar, pin_s04 roar, pin_s05 roar.full"
+  },
+  {
+   "name": "coal-crackle",
+   "kind": "bed",
+   "shots": "4.4",
+   "hangs_on": "from pin_s04 steel.3.hit to click.3",
+   "made_of": "kept sizzle in grains",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s04 a coal's crackle"
+  },
+  {
+   "name": "room",
+   "kind": "bed",
+   "shots": "4.4, the blackout",
+   "hangs_on": "from pin_s04 lamps.out until the lamps return",
+   "made_of": "kept room-tone (air of a room, no hum)",
+   "state": "TO MAKE",
+   "was": ""
+  },
+  {
+   "name": "wind",
+   "kind": "bed",
+   "shots": "5.2, 5.3",
+   "hangs_on": "from pin_s05 cut.5.2",
+   "made_of": "code noise, no whistle",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s05 wind"
+  },
+  {
+   "name": "spring-ratchet",
+   "kind": "bed",
+   "shots": "1.1",
+   "hangs_on": "from the ball in the cup to the launch, quickening",
+   "made_of": "ticks of kept crank-turn",
+   "state": "MADE in rehearsal",
+   "was": ""
+  },
+  {
+   "name": "spring-wind",
+   "kind": "bed",
+   "shots": "3.1, 4.5",
+   "hangs_on": "pin_s03 firehouse-slam to firehouse-kick; pin_s04 door.lit to click.3",
+   "made_of": "ticks of kept crank-turn and dial-wind, tightening",
+   "state": "TO MAKE",
+   "was": "pin_s03 spring-wind, pin_s04 spring.wind"
+  },
+  {
+   "name": "reel-tick",
+   "kind": "bed",
+   "shots": "2.1 to 2.3",
+   "hangs_on": "pin_s02 office-land to triple-kick, quickening; never more than 12 a second",
+   "made_of": "kept reel-stop, cut to 35 ms",
+   "state": "MADE in rehearsal",
+   "was": "pin_s02 reel-tick"
+  },
+  {
+   "name": "door-whirl",
+   "kind": "bed",
+   "shots": "1.3",
+   "hangs_on": "from the strike to the throw; two knocks a turn; ends 15 frames after the throw",
+   "made_of": "code noise, kept drop-target and keys-shuffle",
+   "state": "MADE, confirmed by measure on the test lay",
+   "was": ""
+  },
+  {
+   "name": "payout",
+   "kind": "bed",
+   "shots": "5.5",
+   "hangs_on": "pin_s05 window.first, falling away from tube.in",
+   "made_of": "kept reels-spin, coins, the cup kickers",
+   "state": "TO MAKE",
+   "was": "pin_s05 payout"
+  },
+  {
+   "name": "cup-drop",
+   "kind": "shot",
+   "shots": "1.1",
+   "hangs_on": "he lands in the cup",
+   "made_of": "kept ball-drop",
+   "state": "MADE in rehearsal",
+   "was": ""
+  },
+  {
+   "name": "relay-clunk",
+   "kind": "shot",
+   "shots": "1.1 (four banks), 1.4, 2.5, 5.1, 5.2, 5.3",
+   "hangs_on": "each bank lighting; each fall over an edge (pin_s02 office-edge); pin_s05 coil.smash, lamps.office, lamps.corporate",
+   "made_of": "kept pin-kick, low, with kept reel-stop",
+   "state": "MADE in rehearsal",
+   "was": "pin_s02 relay-clunk, pin_s05 relay.clunk"
+  },
+  {
+   "name": "spring-bang",
+   "kind": "shot",
+   "shots": "1.2",
+   "hangs_on": "the launch",
+   "made_of": "kept plunger and pin-kick",
+   "state": "MADE, confirmed by measure on the test lay",
+   "was": ""
+  },
+  {
+   "name": "sling-crack",
+   "kind": "shot",
+   "shots": "1.2, 1.4, 3.2, 4.2 (two), 4.3",
+   "hangs_on": "each slingshot kick (pin_s03 sling-hazard; pin_s04 bank.1, bank.2, kick.back)",
+   "made_of": "kept sling.1 and sling.2 by turns",
+   "state": "MADE, confirmed by measure on the test lay",
+   "was": "pin_s03 sling-crack, pin_s04 sling.crack"
+  },
+  {
+   "name": "door-strike",
+   "kind": "shot",
+   "shots": "1.3",
+   "hangs_on": "he strikes the revolving door",
+   "made_of": "kept doors-slam, pin-kick, slab-drop, session-expired",
+   "state": "MADE, confirmed by measure on the test lay",
+   "was": ""
+  },
+  {
+   "name": "door-throw",
+   "kind": "shot",
+   "shots": "1.3",
+   "hangs_on": "the door throws him out",
+   "made_of": "kept drop-target and pin-kick",
+   "state": "MADE, confirmed by measure on the test lay",
+   "was": ""
+  },
+  {
+   "name": "dead-knock",
+   "kind": "shot",
+   "shots": "1.3, 1.4",
+   "hangs_on": "at the throw; on the dead Corporate flipper. NOT in 3.3 (ruling R7)",
+   "made_of": "kept flipper.1 without its crack",
+   "state": "MADE in rehearsal",
+   "was": ""
+  },
+  {
+   "name": "lock-click",
+   "kind": "shot",
+   "shots": "1.3",
+   "hangs_on": "five frames after the throw",
+   "made_of": "kept stop-press",
+   "state": "MADE in rehearsal",
+   "was": ""
+  },
+  {
+   "name": "cup-kicker",
+   "kind": "shot",
+   "shots": "2.1, 2.3",
+   "hangs_on": "each entry of pin_s02 cup-hits; the cup (1, 2 or 3) picks one of three kickers",
+   "made_of": "kept stamp (thump) with kept pin-bumper, pin-kick or scoop-kick (clack)",
+   "state": "MADE in rehearsal",
+   "was": "pin_s02 cup-kicker"
+  },
+  {
+   "name": "coin",
+   "kind": "shot",
+   "shots": "2.1",
+   "hangs_on": "each pop of coins",
+   "made_of": "kept pin-coins",
+   "state": "MADE in rehearsal",
+   "was": "pin_s02 coin"
+  },
+  {
+   "name": "thunder-crack",
+   "kind": "shot",
+   "shots": "2.3",
+   "hangs_on": "pin_s02 cup-hits from storm-start, at most six a second",
+   "made_of": "kept arena-split, bolt-hit, slab-slam layered",
+   "state": "MADE in rehearsal, WEAK",
+   "was": "pin_s02 thunder-crack"
+  },
+  {
+   "name": "thunderclap",
+   "kind": "shot",
+   "shots": "2.4",
+   "hangs_on": "pin_s02 triple-kick",
+   "made_of": "the same with kept big-fire, doors-slam, slab-drop; 0.55 s long",
+   "state": "MADE in rehearsal, WEAK",
+   "was": "pin_s02 thunderclap"
+  },
+  {
+   "name": "electric-tick",
+   "kind": "shot",
+   "shots": "2.4",
+   "hangs_on": "pin_s02 ring2-on; faint",
+   "made_of": "the first 20 ms of kept flasher",
+   "state": "MADE in rehearsal",
+   "was": "pin_s02 electric-tick"
+  },
+  {
+   "name": "firehouse-slam",
+   "kind": "shot",
+   "shots": "3.1",
+   "hangs_on": "pin_s03 firehouse-slam",
+   "made_of": "kept doors-slam",
+   "state": "TO MAKE",
+   "was": "pin_s03 door-slam"
+  },
+  {
+   "name": "firehouse-bell",
+   "kind": "shot",
+   "shots": "3.1",
+   "hangs_on": "pin_s03 firehouse-slam; struck twice, the only bell of the scene",
+   "made_of": "kept pin-bell, twice",
+   "state": "TO MAKE",
+   "was": "pin_s03 firehouse-bell"
+  },
+  {
+   "name": "house-thump",
+   "kind": "shot",
+   "shots": "3.1",
+   "hangs_on": "pin_s03 firehouse-thump-1, firehouse-thump-2",
+   "made_of": "kept stamp and slab-drop, low",
+   "state": "TO MAKE",
+   "was": "pin_s03 house-thump"
+  },
+  {
+   "name": "firehouse-bang",
+   "kind": "shot",
+   "shots": "3.1",
+   "hangs_on": "pin_s03 firehouse-kick; the hardest blow so far",
+   "made_of": "kept slab-slam, doors-slam, pin-kick layered",
+   "state": "TO MAKE",
+   "was": "pin_s03 firehouse-bang"
+  },
+  {
+   "name": "fire-whoomph",
+   "kind": "shot",
+   "shots": "3.1, 4.3",
+   "hangs_on": "pin_s03 firehouse-kick; pin_s04 sign.hit",
+   "made_of": "kept big-fire, low, with code noise",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s03 fire-whoomph, pin_s04 whoomph"
+  },
+  {
+   "name": "loans-blow",
+   "kind": "shot",
+   "shots": "3.2",
+   "hangs_on": "pin_s03 loans-blow; duller",
+   "made_of": "kept slab-drop and stamp, low",
+   "state": "TO MAKE",
+   "was": "pin_s03 loans-blow"
+  },
+  {
+   "name": "click",
+   "kind": "shot",
+   "shots": "3.3, 4.4, 4.5",
+   "hangs_on": "pin_s03 click1; pin_s04 click.2, click.3. 24 thousandths of a second; every other sound drops under it for those frames",
+   "made_of": "the free trial click",
+   "state": "MADE, confirmed by measure on the test lay",
+   "was": "pin_s03 click, pin_s04 click"
+  },
+  {
+   "name": "flipper-crack",
+   "kind": "shot",
+   "shots": "3.3, 4.5",
+   "hangs_on": "straight after click 1; straight after click 3",
+   "made_of": "kept flipper.1 whole",
+   "state": "TO MAKE",
+   "was": "pin_s03 flipper-crack, pin_s04 flipper.crack"
+  },
+  {
+   "name": "flipper-rise",
+   "kind": "shot",
+   "shots": "4.4",
+   "hangs_on": "pin_s04 click.2",
+   "made_of": "kept flipper.2, low and soft",
+   "state": "TO MAKE",
+   "was": "pin_s04 flipper.rise"
+  },
+  {
+   "name": "fire-jet",
+   "kind": "shot",
+   "shots": "4.5",
+   "hangs_on": "pin_s04 click.3, with the flipper-crack",
+   "made_of": "kept big-fire and code noise",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s04 jet"
+  },
+  {
+   "name": "sign-blow",
+   "kind": "shot",
+   "shots": "4.3",
+   "hangs_on": "pin_s04 sign.hit",
+   "made_of": "kept pin-target and slab-drop",
+   "state": "TO MAKE",
+   "was": "pin_s04 sign.blow"
+  },
+  {
+   "name": "doors-bang",
+   "kind": "shot",
+   "shots": "4.3",
+   "hangs_on": "pin_s04 kick.back; once",
+   "made_of": "kept doors-slam and healthbar-drop",
+   "state": "TO MAKE",
+   "was": "pin_s04 doors.bang"
+  },
+  {
+   "name": "launch-clack",
+   "kind": "shot",
+   "shots": "4.3",
+   "hangs_on": "pin_s04 steel.1.out, steel.2.out, steel.3.out",
+   "made_of": "kept lever-pull",
+   "state": "TO MAKE",
+   "was": "pin_s04 launch.clack"
+  },
+  {
+   "name": "steel-on-glass",
+   "kind": "shot",
+   "shots": "4.3",
+   "hangs_on": "pin_s04 steel.1.hit, steel.2.hit, steel.3.hit; one rhythm, the third the heaviest, nothing after it",
+   "made_of": "kept healthbar-drop, ball-drop and pin-target layered",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s04 steel.on.glass"
+  },
+  {
+   "name": "plunk",
+   "kind": "shot",
+   "shots": "4.4",
+   "hangs_on": "pin_s04 steel.1.drain, steel.2.drain, steel.3.drain",
+   "made_of": "kept firehouse-take",
+   "state": "TO MAKE",
+   "was": "pin_s04 plunk"
+  },
+  {
+   "name": "glass-break",
+   "kind": "shot",
+   "shots": "5.1",
+   "hangs_on": "pin_s05 coil.smash",
+   "made_of": "layered from kept sounds; made last",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s05 glass.break"
+  },
+  {
+   "name": "comet-blow",
+   "kind": "shot",
+   "shots": "5.4",
+   "hangs_on": "pin_s05 door.blow; the blow of the scene, one blow",
+   "made_of": "kept slab-slam, doors-slam, big-fire, slab-drop layered",
+   "state": "TO MAKE",
+   "was": "pin_s05 blow.big"
+  },
+  {
+   "name": "door-rattle-torn",
+   "kind": "shot",
+   "shots": "5.4",
+   "hangs_on": "pin_s05 door.blow to door.torn; no knock and no lock",
+   "made_of": "the door-whirl, torn off at door.torn",
+   "state": "MADE in rehearsal",
+   "was": "pin_s05 door.rattle.torn"
+  },
+  {
+   "name": "steel-and-glass",
+   "kind": "shot",
+   "shots": "5.4",
+   "hangs_on": "pin_s05 door.torn, hq.doors.in",
+   "made_of": "layered from kept sounds; made last",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s05 steel.glass"
+  },
+  {
+   "name": "fire-hiss",
+   "kind": "shot",
+   "shots": "5.6",
+   "hangs_on": "pin_s05 cut.5.6: the fire going out",
+   "made_of": "kept sizzle",
+   "state": "TO MAKE",
+   "was": "pin_s05 fire.hiss"
+  },
+  {
+   "name": "gap-of-air",
+   "kind": "mark",
+   "shots": "2.4, 5.4",
+   "hangs_on": "pin_s02 triple-air to triple-kick; pin_s05 door.air: six frames",
+   "made_of": "NO SOUND: every sound but his own (roll, air-rush, fire-roar) is cut for these frames",
+   "state": "MADE in rehearsal",
+   "was": "pin_s02 all-drop, pin_s05 air"
+  },
+  {
+   "name": "machine-cut",
+   "kind": "mark",
+   "shots": "2.4, 4.4",
+   "hangs_on": "after pin_s02 triple-kick; pin_s04 lamps.out",
+   "made_of": "NO SOUND: every sound of the machine is cut; his roll stays (in 4.4 also coal-crackle and room)",
+   "state": "MADE in rehearsal",
+   "was": "pin_s04 machine.off"
+  },
+  {
+   "name": "true-silence",
+   "kind": "mark",
+   "shots": "5.3",
+   "hangs_on": "pin_s05 arc.top, 12 frames before to 12 after",
+   "made_of": "NO SOUND but the wind",
+   "state": "TO MAKE",
+   "was": "pin_s05 silence"
+  },
+  {
+   "name": "roar-duck",
+   "kind": "mark",
+   "shots": "4.3",
+   "hangs_on": "pin_s04 steel.3.hit",
+   "made_of": "the fire-roar falls to the coal-crackle",
+   "state": "TO MAKE",
+   "was": ""
+  },
+  {
+   "name": "roar-breath",
+   "kind": "mark",
+   "shots": "4.5",
+   "hangs_on": "pin_s04 click.2 to click.3",
+   "made_of": "the fire-roar swells",
+   "state": "TO MAKE",
+   "was": ""
+  },
+  {
+   "name": "roar-full",
+   "kind": "mark",
+   "shots": "4.5, 5.1",
+   "hangs_on": "pin_s04 click.3; pin_s05 border.4to5 (fiercer)",
+   "made_of": "the fire-roar at its full level",
+   "state": "TO MAKE",
+   "was": "pin_s05 roar.full"
+  },
+  {
+   "name": "roar-return",
+   "kind": "mark",
+   "shots": "5.3",
+   "hangs_on": "pin_s05 lamps.corporate",
+   "made_of": "the fire-roar comes back after the true silence",
+   "state": "TO MAKE",
+   "was": "pin_s05 roar.return"
+  }
+ ],
+ "not_on_the_list": [
+  {
+   "asked": "pin_s05 wire.twang",
+   "why": "not in the choreography's Heard line, and a twang is a tone: not made unless the director rules it in"
+  },
+  {
+   "asked": "pin_s03 slow-bend and fire-low",
+   "why": "no sound of their own: roll and fire-roar bend on the take's rate(n) (ruling R8), in level and colour, frame by frame, with no gliding pitch; the cue file needs no row for it"
+  },
+  {
+   "asked": "pin_s05 bowl.roll, flop, cooling.ticks",
+   "why": "ruling R3: the bowl is today's own frames; whether today's sound stands there is the director's to rule, UNKNOWN to me"
+  },
+  {
+   "asked": "a stapler, a hum under the blackout, a knock or a lock at the last blow, any bell but the firehouse's",
+   "why": "struck by the director's earlier rulings"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "about": "pin_s05's stand-in for span 5, the STAND-IN CLOCK FOR SPAN 5, after rulings T73 to T76; frames counted from s05 (s05 = click3 + 2 = n 876 by T74); MEASURED on his stand-in; it replaces s05-frames-T60.json. Length and out unchanged: 122, out n 998.",
+ "length": 122,
+ "frames": { "s05": 0, "burstStreet": 0, "shot5.2": 0, "rampThrow": 14, "burstOffice": 18, "arcTop": 32, "burstCorporate": 38, "shot5.4": 38, "hqStrike": 47, "hqAir": 47, "doorTorn": 51, "hqDoorsIn": 52, "windowFirst": 55, "window.1": 55, "shot5.5": 55, "window.2": 59, "window.3": 63, "window.4": 67, "window.5": 71, "window.6": 75, "windowsRoof": 79, "winLand": 88, "drainIn": 96, "pipeIn": 100, "shot5.6": 100, "tubeIn": 100 },
+ "changed since the list of 4:24": { "burstOffice": "14 to 18 (T76 b: the Office's burst no earlier than rampThrow + 2; the throw's flash alone on its four frames)", "shot5.4": "42 to 38 (T76 d: the one cut, if any, on burstCorporate's own frame)", "windowFirst, window.1, shot5.5": "56 to 55 (T76 a: he goes in at 8 of 10, never holding a place)", "window.2 to window.6": "61, 66, 71, 76, 81 to 59, 63, 67, 71, 75 (T75 i: four frames a floor)", "windowsRoof": "81 to 79 (T75 i: the seventh blow, one floor after window.6)", "winLand": "89 to 88" },
+ "struck": ["wireOn2", "coilSmash", "shot5.3", "carpetLand", "capStrike"]
+}

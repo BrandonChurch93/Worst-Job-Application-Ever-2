@@ -1,0 +1,21 @@
+def patch(f, reps):
+    s = open(f).read()
+    for a, b in reps:
+        assert s.count(a) == 1, (f, s.count(a), a[:80]); s = s.replace(a, b)
+    open(f, 'w').write(s)
+patch('seq1.py', [
+ ("label = 'take-' + hashlib", "STK = tk['plungerBlow'] if 'plungerBlow' in tk else L + 2; STKN = 'plungerBlow' if 'plungerBlow' in tk else 'launch plus 2'; label = 'take-' + hashlib"),
+ ("ticks = [fade(ct[int((p - 6) / 1000 * SR):int((p + 30) / 1000 * SR)], 0.001, 0.012) for p in pk]\n    out = np.zeros(N); T = (n1 - n0) / FPS; t = 0.03;", "ticks = [fade(ct[int((p - 6) / 1000 * SR):int((p + 44) / 1000 * SR)], 0.001, 0.012) for p in pk]\n    out = np.zeros(N); T = (n1 - n0) / FPS; t = 0.03;"),
+ ("clunks = np.zeros(N); rc = relay_clunk()\n", "rc = relay_clunk()\n"),
+ ("for k, q_ in zip(('bank1', 'bank2', 'bank3', 'bank4'), CLG): put(clunks, rc, F(ev[k]), g(q_))\n", ""),
+ ("bang0 = np.zeros(N); put(bang0, load('plunger'), F(L) - int(0.008 * SR), g(6)); put(bang0, load('pin-kick'), F(L), g(2))\ne = np.ones(N); a = F(L) + int(0.045 * SR);", "bang0 = np.zeros(N); put(bang0, load('plunger'), F(STK) - int(0.008 * SR), g(6)); put(bang0, load('pin-kick'), F(STK), g(2)); REL = fade(load('plunger')[:int(0.03 * SR)], 0.001, 0.015); rel0 = np.zeros(N); put(rel0, REL, F(L), g(6)); RELU = 8.0; LAMPU = 6.2; w24_ = int(0.024 * SR); p24 = lambda x: float(10 * np.log10(np.convolve(x ** 2, np.ones(w24_) / w24_, 'valid').max() + 1e-12))\ne = np.ones(N); a = F(STK) + int(0.045 * SR);"),
+ ("'lx': 2.2, 'ly': 4.1,", "'lx': 2.2, 'ly': 4.1, 'clo': -4.0, 'rel': -8.0,"),
+ ("    stems = {'roll': rl, 'air-rush': ar, 'spring-ratchet': rat, 'relay-clunk': clunks, 'cup-drop': cup, 'spring-bang': bang0 * g(v['launch']),", "    clunks = np.zeros(N)\n    for k, q_ in zip(('bank1', 'bank2', 'bank3', 'bank4'), CLG): put(clunks, rc, F(ev[k]), g(q_ + v['clo']))\n    stems = {'roll': rl, 'air-rush': ar, 'spring-ratchet': rat, 'relay-clunk': clunks, 'cup-drop': cup, 'spring-release': rel0 * g(v['launch'] + v['rel']), 'spring-bang': bang0 * g(v['launch']),"),
+ ("m = {'L3': mean(mix, L, L + 3),", "m = {'L3': mean(mix, STK, STK + 3), 'B4': mean(mix, ev['bank4'], ev['bank4'] + 3), 'rel24': p24(stems['spring-release'] * M), 'bang24': p24(stems['spring-bang'] * M),"),
+ ("    ok = (abs(m['L3'] - LADDER['launch']) <= 0.05 and", "    lok = m['B4'] <= m['L3'] - 6.0 and (m['B4'] >= m['L3'] - 6.5 or V['clo'] >= -0.01) and abs(m['rel24'] - (m['bang24'] - RELU)) <= 0.2\n    ok = lok and (abs(m['L3'] - LADDER['launch']) <= 0.05 and"),
+ ("    V['launch'] += 0.9 * (LADDER['launch'] - m['L3']);", "    V['clo'] = float(np.clip(V['clo'] + 0.8 * (m['L3'] - LAMPU - m['B4']), -20, 0)); V['rel'] += 0.9 * (m['bang24'] - RELU - m['rel24']); V['launch'] += 0.9 * (LADDER['launch'] - m['L3']);"),
+ ("BIG = sorted([L, G_, S, T, P]);", "BIG = sorted([L, STK, G_, S, T, P]);"),
+ ("'ladder': r1([mean(mix, L, L + 3),", "'T103 h: the name launch is the release; the strike lies on (name; frame); the release alone on its loudest 24 ms; the bang alone on its loudest 24 ms; the lay by frame from 2 before launch to 4 after the strike': [STKN, STK, round(p24(stems['spring-release'] * M), 1), round(p24(stems['spring-bang'] * M), 1), r1([mean(mix, n, n + 1) for n in range(L - 2, STK + 5)])], 'T100 i 1: three frames from the strike; three frames from lampCorporate; the strike over the last lamp (6 dB or more asked); the four clunks lowered together by (dB)': [round(mean(mix, STK, STK + 3), 1), round(mean(mix, ev['bank4'], ev['bank4'] + 3), 1), round(mean(mix, STK, STK + 3) - mean(mix, ev['bank4'], ev['bank4'] + 3), 1), round(V['clo'], 1)], 'T100 i 4: the lay by frame from 3 after lampCorporate to the strike; the lowest single frame there (not under -50 asked)': (lambda q: [q, min(q)])(r1([mean(mix, n, n + 1) for n in range(ev['bank4'] + 3, STK)])),\n 'ladder': r1([mean(mix, STK, STK + 3),"),
+ ("r1([mean(mix, ev[k], ev[k] + 3) for k in ('bank1', 'bank2', 'bank3', 'bank4', 'launch')])]", "r1([mean(mix, ev[k], ev[k] + 3) for k in ('bank1', 'bank2', 'bank3', 'bank4')] + [mean(mix, STK, STK + 3)])]"),
+ ("'tip under launch': round(mean(mix, L, L + 3) - mean(mix, P, P + 3), 2)", "'tip under launch': round(mean(mix, STK, STK + 3) - mean(mix, P, P + 3), 2)"),
+])

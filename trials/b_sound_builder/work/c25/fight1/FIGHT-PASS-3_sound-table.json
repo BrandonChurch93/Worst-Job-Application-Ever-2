@@ -1,0 +1,949 @@
+{
+ "note": "First pass. One kept sound a row at most. Nothing here has been heard by any person.",
+ "rows": [
+  {
+   "at": "5.1",
+   "sixteenths_after": 0,
+   "sound": "button-burst",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "the tear"
+  },
+  {
+   "at": "6.4",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.1",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "stone rising"
+  },
+  {
+   "at": "6.4+",
+   "sixteenths_after": 0,
+   "sound": "popup.3",
+   "gain_db": -8.0,
+   "cut_s": null,
+   "what": "the guns come up, smaller"
+  },
+  {
+   "at": "7.1",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.3",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "the legs"
+  },
+  {
+   "at": "7.2+",
+   "sixteenths_after": 0,
+   "sound": "healthbar-drop",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "the hatch locks shut"
+  },
+  {
+   "at": "8.1",
+   "sixteenths_after": 0,
+   "sound": "vacuum-roar",
+   "gain_db": -5.0,
+   "cut_s": 1.4,
+   "what": "the turret comes up with the roar: a machine, not a voice"
+  },
+  {
+   "at": "8.4",
+   "sixteenths_after": 0,
+   "sound": "vacuum-roar",
+   "gain_db": -11.0,
+   "cut_s": 0.45,
+   "what": "the turret sinks: the sound of its rise, shorter and lower, under his leap"
+  },
+  {
+   "at": "9.1",
+   "sixteenths_after": 0,
+   "sound": "turret-cannon",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "a gun burst"
+  },
+  {
+   "at": "10.2+",
+   "sixteenths_after": 0,
+   "sound": "button-press",
+   "gain_db": -6.0,
+   "cut_s": null,
+   "what": "the click"
+  },
+  {
+   "at": "10.3",
+   "sixteenths_after": 0,
+   "sound": "doors-slam",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "the glass snaps shut"
+  },
+  {
+   "at": "10.4",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.2",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "the swipe"
+  },
+  {
+   "at": "11.4",
+   "sixteenths_after": 0,
+   "sound": "turret-cannon",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "rockets"
+  },
+  {
+   "at": "11.4+",
+   "sixteenths_after": 0,
+   "sound": "cannon-fire",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "rockets"
+  },
+  {
+   "at": "12.3",
+   "sixteenths_after": 0,
+   "sound": "finish-break-1",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "rocket on its helm"
+  },
+  {
+   "at": "12.3+",
+   "sixteenths_after": 0,
+   "sound": "cannon-fire",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "rocket two"
+  },
+  {
+   "at": "12.4",
+   "sixteenths_after": 0,
+   "sound": "finish-break-1",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "rocket three"
+  },
+  {
+   "at": "12.4+",
+   "sixteenths_after": 0,
+   "sound": "turret-cannon",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "rocket four"
+  },
+  {
+   "at": "13.3",
+   "sixteenths_after": 0,
+   "sound": "arena-split",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "the beam cuts the pillar"
+  },
+  {
+   "at": "14.2+",
+   "sixteenths_after": 0,
+   "sound": "bolt-hit.2",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "the catch"
+  },
+  {
+   "at": "14.3",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.2",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "he skips"
+  },
+  {
+   "at": "15.1",
+   "sixteenths_after": 0,
+   "sound": "slab-slam",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "the slam"
+  },
+  {
+   "at": "16.1",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.3",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "the bat"
+  },
+  {
+   "at": "16.2+",
+   "sixteenths_after": 0,
+   "sound": "arena-split",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "he goes through the left pane: it bursts"
+  },
+  {
+   "at": "17.1",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.1",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "its foot comes down; the pillar cracks"
+  },
+  {
+   "at": "17.1+",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.2",
+   "gain_db": -6.0,
+   "cut_s": null,
+   "what": "the pillar's top lands"
+  },
+  {
+   "at": "18.3",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.2",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "a step"
+  },
+  {
+   "at": "18.4",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.1",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "a second step"
+  },
+  {
+   "at": "21.1",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.1",
+   "gain_db": -8.0,
+   "cut_s": null,
+   "what": "the stab, soft"
+  },
+  {
+   "at": "22.3",
+   "sixteenths_after": 0,
+   "sound": "arms-out",
+   "gain_db": 0.0,
+   "cut_s": null,
+   "what": "the first arm"
+  },
+  {
+   "at": "22.4",
+   "sixteenths_after": 0,
+   "sound": "arms-out",
+   "gain_db": 0.0,
+   "cut_s": null,
+   "what": "the second arm"
+  },
+  {
+   "at": "23.3+",
+   "sixteenths_after": 0,
+   "sound": "slab-slam",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "the ring"
+  },
+  {
+   "at": "25.1",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.1",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "uppercut"
+  },
+  {
+   "at": "25.3",
+   "sixteenths_after": 0,
+   "sound": "healthbar-drop",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "he blocks (my row)"
+  },
+  {
+   "at": "26.2+",
+   "sixteenths_after": 0,
+   "sound": "stamp",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "side kick"
+  },
+  {
+   "at": "26.3",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.2",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "flurry 1"
+  },
+  {
+   "at": "26.3+",
+   "sixteenths_after": 0,
+   "sound": "flipper-save",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "flurry 2"
+  },
+  {
+   "at": "26.4",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.2",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "flurry 3"
+  },
+  {
+   "at": "26.4+",
+   "sixteenths_after": 0,
+   "sound": "flipper-save",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "flurry 4"
+  },
+  {
+   "at": "27.1",
+   "sixteenths_after": 0,
+   "sound": "cannon-fire",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "helm butt"
+  },
+  {
+   "at": "27.3",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.2",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "wing swat"
+  },
+  {
+   "at": "27.3+",
+   "sixteenths_after": 0,
+   "sound": "ball-open",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "the jagged glass left standing bursts"
+  },
+  {
+   "at": "28.1",
+   "sixteenths_after": 0,
+   "sound": "keys-break",
+   "gain_db": -6.0,
+   "cut_s": null,
+   "what": "his slide out of the shards"
+  },
+  {
+   "at": "28.2+",
+   "sixteenths_after": 0,
+   "sound": "dart-hit.1",
+   "gain_db": 0.0,
+   "cut_s": null,
+   "what": "the marks, soft"
+  },
+  {
+   "at": "28.3",
+   "sixteenths_after": 0,
+   "sound": "turret-cannon",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "rocket 1"
+  },
+  {
+   "at": "28.3+",
+   "sixteenths_after": 0,
+   "sound": "cannon-fire",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "rocket 2"
+  },
+  {
+   "at": "28.4",
+   "sixteenths_after": 0,
+   "sound": "cannon-fire",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "rocket 3"
+  },
+  {
+   "at": "28.4+",
+   "sixteenths_after": 0,
+   "sound": "cannon-fire",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "rocket 4"
+  },
+  {
+   "at": "29.1",
+   "sixteenths_after": 0,
+   "sound": "bolt-hit.2",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "hand blast 1"
+  },
+  {
+   "at": "29.1+",
+   "sixteenths_after": 0,
+   "sound": "bolt-hit.3",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "hand blast 2"
+  },
+  {
+   "at": "29.1+",
+   "sixteenths_after": 1,
+   "sound": "finish-break-1",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "the knee's plate bursts off, a sixteenth after"
+  },
+  {
+   "at": "29.3",
+   "sixteenths_after": 0,
+   "sound": "finish-break-3",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "the knee gives"
+  },
+  {
+   "at": "29.4",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.1",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "the hull's edge meets the floor"
+  },
+  {
+   "at": "30.1",
+   "sixteenths_after": 0,
+   "sound": "stamp",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "heel drop"
+  },
+  {
+   "at": "30.2+",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.2",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "his landing"
+  },
+  {
+   "at": "30.3",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.1",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "stamp 1"
+  },
+  {
+   "at": "30.3+",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.1",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "stamp 2"
+  },
+  {
+   "at": "30.4",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.1",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "stamp 3"
+  },
+  {
+   "at": "31.1",
+   "sixteenths_after": 0,
+   "sound": "arena-split",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "the weight comes on, the slab cracks"
+  },
+  {
+   "at": "31.3",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.2",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "the throw"
+  },
+  {
+   "at": "32.1",
+   "sixteenths_after": 0,
+   "sound": "doors-slam",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "fist on glass that holds"
+  },
+  {
+   "at": "32.2+",
+   "sixteenths_after": 0,
+   "sound": "healthbar-drop",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "hands on metal"
+  },
+  {
+   "at": "32.3",
+   "sixteenths_after": 0,
+   "sound": "finish-break-2",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "the tear"
+  },
+  {
+   "at": "32.4",
+   "sixteenths_after": 0,
+   "sound": "bolt-hit.1",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "rib 1"
+  },
+  {
+   "at": "32.4",
+   "sixteenths_after": 1,
+   "sound": "bolt-hit.1",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "rib 2"
+  },
+  {
+   "at": "32.4",
+   "sixteenths_after": 2,
+   "sound": "bolt-hit.1",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "rib 3"
+  },
+  {
+   "at": "32.4",
+   "sixteenths_after": 3,
+   "sound": "bolt-hit.1",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "rib 4"
+  },
+  {
+   "at": "34.4",
+   "sixteenths_after": 0,
+   "sound": "dart-hit.2",
+   "gain_db": 0.0,
+   "cut_s": null,
+   "what": "small"
+  },
+  {
+   "at": "35.1",
+   "sixteenths_after": 0,
+   "sound": "button-burst",
+   "gain_db": -1.0,
+   "cut_s": null,
+   "what": "the burst of the second form"
+  },
+  {
+   "at": "35.2",
+   "sixteenths_after": 0,
+   "sound": "bolt-hit.1",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "bolt 1"
+  },
+  {
+   "at": "35.3",
+   "sixteenths_after": 0,
+   "sound": "bolt-hit.2",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "bolt 2"
+  },
+  {
+   "at": "35.4",
+   "sixteenths_after": 0,
+   "sound": "bolt-hit.3",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "bolt 3"
+  },
+  {
+   "at": "36.1",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.1",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "straight right"
+  },
+  {
+   "at": "36.2",
+   "sixteenths_after": 0,
+   "sound": "healthbar-drop",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "it blocks"
+  },
+  {
+   "at": "36.3",
+   "sixteenths_after": 0,
+   "sound": "session-expired",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "he blocks"
+  },
+  {
+   "at": "36.4",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.2",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "straight left"
+  },
+  {
+   "at": "37.1",
+   "sixteenths_after": 0,
+   "sound": "big-fire",
+   "gain_db": -4.0,
+   "cut_s": 0.45,
+   "what": "beam 1"
+  },
+  {
+   "at": "37.2",
+   "sixteenths_after": 0,
+   "sound": "big-fire",
+   "gain_db": -4.0,
+   "cut_s": 0.45,
+   "what": "beam 2"
+  },
+  {
+   "at": "37.3",
+   "sixteenths_after": 0,
+   "sound": "big-fire",
+   "gain_db": -3.0,
+   "cut_s": 0.45,
+   "what": "beam 3"
+  },
+  {
+   "at": "37.4",
+   "sixteenths_after": 0,
+   "sound": "sizzle",
+   "gain_db": -2.0,
+   "cut_s": 0.45,
+   "what": "the beam thrown off"
+  },
+  {
+   "at": "38.1",
+   "sixteenths_after": 0,
+   "sound": "bolt-hit.2",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "hand blast"
+  },
+  {
+   "at": "38.2",
+   "sixteenths_after": 0,
+   "sound": "bolt-hit.3",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "second hand blast"
+  },
+  {
+   "at": "38.3",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.1",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "he lands on the deck (my row)"
+  },
+  {
+   "at": "38.4",
+   "sixteenths_after": 0,
+   "sound": "pin-kick",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "the lunge"
+  },
+  {
+   "at": "39.1",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.3",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "a foreleg stabs down"
+  },
+  {
+   "at": "39.2",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.1",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "swipe"
+  },
+  {
+   "at": "39.3",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.1",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "stab into the floor (my row)"
+  },
+  {
+   "at": "39.4",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.2",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "low stab"
+  },
+  {
+   "at": "40.1",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.2",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "his landing"
+  },
+  {
+   "at": "40.2",
+   "sixteenths_after": 0,
+   "sound": "session-expired",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "its stamp"
+  },
+  {
+   "at": "40.3",
+   "sixteenths_after": 0,
+   "sound": "slab-slam",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "the two blows as one"
+  },
+  {
+   "at": "40.4",
+   "sixteenths_after": 0,
+   "sound": "arena-split",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "the slide, gouging the floor (my row)"
+  },
+  {
+   "at": "41.1",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.2",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "his landing"
+  },
+  {
+   "at": "41.3",
+   "sixteenths_after": 0,
+   "sound": "healthbar-drop",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "the block"
+  },
+  {
+   "at": "41.4",
+   "sixteenths_after": 0,
+   "sound": "slab-fire.3",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "the backhand"
+  },
+  {
+   "at": "42.1",
+   "sixteenths_after": 0,
+   "sound": "cannon-fire",
+   "gain_db": -4.0,
+   "cut_s": null,
+   "what": "one blast sound"
+  },
+  {
+   "at": "42.3",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.2",
+   "gain_db": -12.0,
+   "cut_s": null,
+   "what": "a soft footfall"
+  },
+  {
+   "at": "42.4",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.2",
+   "gain_db": -12.0,
+   "cut_s": null,
+   "what": "a soft footfall"
+  },
+  {
+   "at": "43.1",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.3",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "its forefeet plant"
+  },
+  {
+   "at": "46.1",
+   "sixteenths_after": 0,
+   "sound": "finish-fire",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "both fire"
+  },
+  {
+   "at": "48.1",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.1",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "the stamp"
+  },
+  {
+   "at": "49.3",
+   "sixteenths_after": 0,
+   "sound": "session-expired",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "the foreleg planted in the beam"
+  },
+  {
+   "at": "50.1",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.2",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "step"
+  },
+  {
+   "at": "50.3",
+   "sixteenths_after": 0,
+   "sound": "pin-kick",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "step"
+  },
+  {
+   "at": "50.4",
+   "sixteenths_after": 0,
+   "sound": "slab-drop.2",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "step"
+  },
+  {
+   "at": "50.4+",
+   "sixteenths_after": 0,
+   "sound": "pin-kick",
+   "gain_db": -5.0,
+   "cut_s": null,
+   "what": "step"
+  },
+  {
+   "at": "51.3",
+   "sixteenths_after": 0,
+   "sound": "turret-cannon",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "into the white core"
+  },
+  {
+   "at": "52.1",
+   "sixteenths_after": 0,
+   "sound": "finish-break-1",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "first break"
+  },
+  {
+   "at": "52.4",
+   "sixteenths_after": 0,
+   "sound": "finish-break-2",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "second break"
+  },
+  {
+   "at": "53.1",
+   "sixteenths_after": 0,
+   "sound": "finish-break-3",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "third break"
+  },
+  {
+   "at": "53.2",
+   "sixteenths_after": 0,
+   "sound": "finish-break-4",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "fourth break"
+  },
+  {
+   "at": "53.3",
+   "sixteenths_after": 0,
+   "sound": "boss-fall",
+   "gain_db": -2.0,
+   "cut_s": null,
+   "what": "its legs go"
+  },
+  {
+   "at": "54.1",
+   "sixteenths_after": 0,
+   "sound": "finish-break-5",
+   "gain_db": -1.0,
+   "cut_s": null,
+   "what": "fifth break"
+  },
+  {
+   "at": "54.3",
+   "sixteenths_after": 0,
+   "sound": "finish-break-1",
+   "gain_db": -12.0,
+   "cut_s": null,
+   "what": "a far one"
+  },
+  {
+   "at": "54.4",
+   "sixteenths_after": 0,
+   "sound": "cannon-fire",
+   "gain_db": -12.0,
+   "cut_s": null,
+   "what": "a far one"
+  },
+  {
+   "at": "55.1",
+   "sixteenths_after": 0,
+   "sound": "button-press",
+   "gain_db": -3.0,
+   "cut_s": null,
+   "what": "the button strikes"
+  },
+  {
+   "at": "55.2",
+   "sixteenths_after": 0,
+   "sound": "button-press",
+   "gain_db": -7.0,
+   "cut_s": null,
+   "what": "the button skips"
+  },
+  {
+   "at": "55.3",
+   "sixteenths_after": 0,
+   "sound": "button-press",
+   "gain_db": -11.0,
+   "cut_s": null,
+   "what": "the button drops flat"
+  },
+  {
+   "at": "55.4",
+   "sixteenths_after": 0,
+   "sound": "finish-kneel",
+   "gain_db": -8.0,
+   "cut_s": null,
+   "what": "a small one for him"
+  }
+ ]
+}

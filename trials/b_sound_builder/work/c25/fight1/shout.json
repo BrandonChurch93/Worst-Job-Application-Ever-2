@@ -1,0 +1,56 @@
+{
+ "take": "audio/shout-test/round3/take-1-mended.mp3 = public/audio/line.boss.finish.0.mp3",
+ "take sha256": "bbc4a3cadbadb66d110e0239981973b3267f4651c42a526adb1c0b6558a90720",
+ "take seconds": 4.015,
+ "first word at s of the file": 0.1,
+ "sounding to s of the file": 3.65,
+ "45.1 at s of the cut": 84.0748,
+ "file starts at s": 83.9748,
+ "last sound at s": 87.625,
+ "last sound falls": "46.4 and 0.45 of a beat",
+ "file ends at s": 87.99,
+ "file ends": "47.1 and 0.22 of a beat",
+ "voice gain dB (the same trim as the track and our sounds)": -1.61,
+ "voice while it sounds dBFS": -23.3,
+ "track in the same span dBFS": -20.2,
+ "voice peak dBFS": -8.72,
+ "beam 46.1: turned down 6 dB from s": 85.98,
+ "to s (the last sound of the voice)": 87.625,
+ "back at full by s": 87.925,
+ "beam ends s": 89.784,
+ "beam under the voice dBFS before and after the turn": [
+  -21.9,
+  -27.9
+ ],
+ "peak of the sum dBFS: before, with the voice": [
+  -1.0,
+  -1.0
+ ],
+ "samples": 5086666,
+ "seconds": 105.9722,
+ "largest change outside the voice and the beam (before the file starts; after the file and the beam's return), in 16-bit steps": [
+  0.0,
+  0.0
+ ],
+ "voice against the track, dB, in bar 45 and in bar 46 to its last sound": [
+  44.6,
+  -6.2
+ ],
+ "files": {
+  "sum": {
+   "name": "FIGHT-PASS-1_WITH-DIRECTORS-PICKS-with-shout-stand-in_bars-1-to-55_TRACK-OUR-SOUNDS-AND-VOICE_48k_UNHEARD.wav",
+   "bytes": 20346708,
+   "sha256": "165488300c6c1d43876775c2d969e3399995544fb806421b6ec609c7ad27438e"
+  },
+  "voice": {
+   "name": "FIGHT-PASS-1_WITH-DIRECTORS-PICKS-with-shout-stand-in_VOICE-ALONE_48k_UNHEARD.wav",
+   "bytes": 20346708,
+   "sha256": "0965c096f4d8eb4156fc97e35ec497a9685b482f2e2bea30cc7584322395a737"
+  },
+  "hits": {
+   "name": "FIGHT-PASS-1_WITH-DIRECTORS-PICKS-with-shout-stand-in_OUR-SOUNDS-ALONE_48k_UNHEARD.wav",
+   "bytes": 20346708,
+   "sha256": "ea3fdb0384659d3b36459e22ef75def2d290634598226f661f337e4e5432422b"
+  }
+ }
+}

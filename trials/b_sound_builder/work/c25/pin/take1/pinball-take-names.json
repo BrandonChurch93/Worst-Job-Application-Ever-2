@@ -1,0 +1,153 @@
+[
+ {
+  "name": "seq1",
+  "n": 0,
+  "t": 0,
+  "kind": "border"
+ },
+ {
+  "name": "cupCatch",
+  "t": 0.233333,
+  "kind": "blow",
+  "id": "plunger",
+  "n": 14
+ },
+ {
+  "name": "lampPlate",
+  "t": 0.5,
+  "kind": "cue",
+  "n": 30
+ },
+ {
+  "name": "lampStreet",
+  "t": 1,
+  "kind": "cue",
+  "n": 60
+ },
+ {
+  "name": "lampOffice",
+  "t": 1.5,
+  "kind": "cue",
+  "n": 90
+ },
+ {
+  "name": "lampCorporate",
+  "t": 2,
+  "kind": "cue",
+  "n": 120
+ },
+ {
+  "name": "launch",
+  "t": 2.5,
+  "kind": "blow",
+  "id": "plunger",
+  "n": 150
+ },
+ {
+  "name": "shot1.2",
+  "n": 150,
+  "t": 2.5,
+  "kind": "cut"
+ },
+ {
+  "name": "laneOffice",
+  "t": 2.850077,
+  "kind": "cue",
+  "n": 172
+ },
+ {
+  "name": "laneCorporate",
+  "t": 3.173911,
+  "kind": "cue",
+  "n": 191
+ },
+ {
+  "name": "arc",
+  "t": 3.436556,
+  "kind": "cue",
+  "n": 207
+ },
+ {
+  "name": "laneOut",
+  "t": 3.841877,
+  "kind": "cue",
+  "n": 231
+ },
+ {
+  "name": "sling1",
+  "t": 3.981295,
+  "kind": "blow",
+  "id": "corporate.sling.left",
+  "n": 239
+ },
+ {
+  "name": "shot1.3",
+  "n": 240,
+  "t": 4,
+  "kind": "cut"
+ },
+ {
+  "name": "doorStrike",
+  "t": 4.043213,
+  "kind": "blow",
+  "id": "corporate.revolving",
+  "n": 243
+ },
+ {
+  "name": "doorTurn1",
+  "t": 4.243213,
+  "kind": "cue",
+  "n": 255
+ },
+ {
+  "name": "doorTurn2",
+  "t": 4.40988,
+  "kind": "cue",
+  "n": 265
+ },
+ {
+  "name": "doorTurn3",
+  "t": 4.543213,
+  "kind": "cue",
+  "n": 273
+ },
+ {
+  "name": "doorThrow",
+  "t": 4.593213,
+  "kind": "blow",
+  "id": "corporate.revolving",
+  "n": 276
+ },
+ {
+  "name": "shot1.4",
+  "n": 278,
+  "t": 4.633333333333334,
+  "kind": "cut"
+ },
+ {
+  "name": "try1Land",
+  "t": 4.700603,
+  "kind": "blow",
+  "id": "corporate.flipper.left",
+  "n": 283
+ },
+ {
+  "name": "edge1",
+  "t": 4.736717,
+  "kind": "cue",
+  "n": 285
+ },
+ {
+  "name": "officeLand",
+  "t": 4.797304,
+  "kind": "blow",
+  "id": "office.bumper.2",
+  "n": 288
+ },
+ {
+  "name": "seq2",
+  "n": 288,
+  "t": 4.8,
+  "kind": "border"
+ }
+]

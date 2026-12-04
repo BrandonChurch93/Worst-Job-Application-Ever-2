@@ -1,0 +1,575 @@
+{
+ "note": "The one list of sound names of the pinball scene, list 5. Kept by /root/b_sound_builder under ruling R5. Events are the take's names: span 1 on head 763dbe78 (lay 5), span 2 lawful on head b5234ebc (take json sha256 89e3d273..., frames csv 74eda92e...); spans 3 to 5 are stand-in targets and nothing is laid on them. Choreography v3.3 and the rulings after it.",
+ "clock read": "10:11Z",
+ "sounds": [
+  {
+   "name": "roll",
+   "kind": "bed",
+   "shots": "1.2 to 5.6, wherever he rolls on the board",
+   "hangs_on": "carried: roll, rail, door (and the cup from launch); his speed",
+   "made_of": "grains of kept ramp-roll, tube-run, carpet-roll; level and colour follow his speed",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78)",
+   "was": "pin_s02 roll, pin_s03 roll"
+  },
+  {
+   "name": "roll-tube",
+   "kind": "bed",
+   "shots": "4.2 (the coil), 5.6 (the tube ride)",
+   "hangs_on": "carried: in a tube; his speed (coilIn to coilOut; tubeIn to out: in 5.6 the tube is today's own outlet pipe, ridden inside, T27)",
+   "made_of": "kept tube-run, following his speed",
+   "state": "TO MAKE",
+   "was": "pin_s04 roll.coil, pin_s05 tube.rattle"
+  },
+  {
+   "name": "roll-wire",
+   "kind": "bed",
+   "shots": "4.1, 4.2, 5.1",
+   "hangs_on": "carried: on the wire; his speed (wireOn, wireOn2)",
+   "made_of": "kept ramp-roll, thinned, following his speed",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s04 roll.wire"
+  },
+  {
+   "name": "air-rush",
+   "kind": "bed",
+   "shots": "every fall and flight",
+   "hangs_on": "carried: air; his speed. On span 2 that is the 7 frames from edge2 (447) to streetLand (452) and round them",
+   "made_of": "code noise, following his speed",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78)",
+   "was": ""
+  },
+  {
+   "name": "rail-screech",
+   "kind": "bed",
+   "shots": "none now",
+   "hangs_on": "ONLY on frames where he touches a rail, as the pinball builder tells them, none made up (rulings 4, L). On span 2 he touches no rail and chuteRail.1 is gone (STATED by the pinball builder), so it is laid NOWHERE; the name stays for a later span",
+   "made_of": "kept tube-run, the band from 2,500 to 7,000 Hz, level steady, no rising pitch",
+   "state": "MADE, laid nowhere, WEAK",
+   "was": "pin_s02 rail-screech"
+  },
+  {
+   "name": "fire-roar",
+   "kind": "bed",
+   "shots": "3.1 to 5.6",
+   "hangs_on": "from houseKick to out; follows his speed (and the rate in 3.3); its stages are the marks roar-* below; in the flight it falls and rises by his speed alone (T22); it does not thin before hqStrike",
+   "made_of": "kept fire and air sounds in grains, following his speed",
+   "state": "MADE in rehearsal, WEAK",
+   "was": "pin_s03 fire-roar, pin_s04 roar, pin_s05 roar.full"
+  },
+  {
+   "name": "coal-crackle",
+   "kind": "bed",
+   "shots": "4.4",
+   "hangs_on": "from steelHit.3 to click3",
+   "made_of": "kept sizzle in grains",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s04 a coal's crackle"
+  },
+  {
+   "name": "room",
+   "kind": "bed",
+   "shots": "the whole scene",
+   "hangs_on": "s01 to out, dropping out nowhere (mend 6 of 2:07 AM, T22); -60.0 dBFS",
+   "made_of": "code noise in the smoothed colour of the kept room-tone (the kept file itself is not used)",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78); marked for the first ear",
+   "was": ""
+  },
+  {
+   "name": "wind",
+   "kind": "bed",
+   "shots": "5.2 (the flight)",
+   "hangs_on": "from shot5.2 to hqStrike",
+   "made_of": "code noise, no whistle",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s05 wind"
+  },
+  {
+   "name": "spring-ratchet",
+   "kind": "bed",
+   "shots": "1.1",
+   "hangs_on": "cupCatch + 2.5 frames to launch, quickening; its start is moved so that every tick is over 6 frames clear of ringStreet",
+   "made_of": "ticks of kept crank-turn",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78)",
+   "was": ""
+  },
+  {
+   "name": "spring-wind",
+   "kind": "bed",
+   "shots": "3.1, 4.5",
+   "hangs_on": "houseSlam to houseKick; doorLit to click3",
+   "made_of": "ticks of kept crank-turn and dial-wind, tightening",
+   "state": "MADE in rehearsal",
+   "was": "pin_s03 spring-wind, pin_s04 spring.wind"
+  },
+  {
+   "name": "door-whirl",
+   "kind": "bed",
+   "shots": "1.3",
+   "hangs_on": "doorStrike to doorThrow, starting on the strike's own frame; five knocks in the whirl at one height (two a turn, the sixth is the throw); it falls away after the throw",
+   "made_of": "code noise, kept drop-target and keys-shuffle",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78)",
+   "was": ""
+  },
+  {
+   "name": "payout",
+   "kind": "bed",
+   "shots": "5.5",
+   "hangs_on": "windowFirst, falling away from tubeIn",
+   "made_of": "kept reels-spin, coins, the cup kickers",
+   "state": "TO MAKE",
+   "was": "pin_s05 payout"
+  },
+  {
+   "name": "cup-drop",
+   "kind": "shot",
+   "shots": "1.1",
+   "hangs_on": "cupCatch",
+   "made_of": "kept ball-drop",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78)",
+   "was": ""
+  },
+  {
+   "name": "relay-clunk",
+   "kind": "shot",
+   "shots": "1.1 (four banks), 2.5, 5.1, 5.2",
+   "hangs_on": "lampPlate, lampStreet, lampOffice, lampCorporate; edge2 (447: \"another floor down\"); burstOffice, burstCorporate. NOT at edge1 (T13). NOT at burstStreet (rulings 3, point 7: the smash covers it)",
+   "made_of": "kept pin-kick, low, with kept reel-stop",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78)",
+   "was": "pin_s02 relay-clunk, pin_s05 relay.clunk"
+  },
+  {
+   "name": "spring-bang",
+   "kind": "shot",
+   "shots": "1.2",
+   "hangs_on": "launch; one blow",
+   "made_of": "kept plunger and pin-kick",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78)",
+   "was": ""
+  },
+  {
+   "name": "sling-crack",
+   "kind": "shot",
+   "shots": "1.2, 2.1 and 2.3 (eight), 2.5, 3.2, 4.2 (two), 4.3",
+   "hangs_on": "sling1 (6 dB under the door-strike); slingOffice.1 to slingOffice.8 (331 to 434; the entry's id, office.sling.left or .right, picks sling.1 or sling.2); slingCrack (458, the right Street slingshot, id street.sling.right; it stands over the lay round it and under the thunderclap); slingHazard; bank.1, bank.2; kickBack",
+   "made_of": "kept sling.1 and sling.2 by turns",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78)",
+   "was": "pin_s03 sling-crack, pin_s04 sling.crack"
+  },
+  {
+   "name": "door-strike",
+   "kind": "shot",
+   "shots": "1.3",
+   "hangs_on": "doorStrike",
+   "made_of": "kept doors-slam, pin-kick, slab-drop, session-expired",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78)",
+   "was": ""
+  },
+  {
+   "name": "door-throw",
+   "kind": "shot",
+   "shots": "1.3",
+   "hangs_on": "doorThrow; the peak of the door",
+   "made_of": "kept drop-target and pin-kick",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78)",
+   "was": ""
+  },
+  {
+   "name": "dead-knock",
+   "kind": "shot",
+   "shots": "1.3, 2.4",
+   "hangs_on": "tipTouch (1.3): the only sound on that event; 8 ms, dry; at least 2 dB under the launch. try2Pass (445, id office.flipper.left) in the second fall: the knock, with the ring's tick on the same frame behind ringBefore. NOT at the throw (T13), NOT in 3.3 (R7), NOT in 5.4",
+   "made_of": "kept flipper.1 without its crack",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78)",
+   "was": ""
+  },
+  {
+   "name": "cup-kicker",
+   "kind": "shot",
+   "shots": "2.1, 2.3",
+   "hangs_on": "cupHit.1 (286, the landing, officeLand) to cupHit.26 (431; gapBatted is that blow); the entry's id (office.bumper.2 or .3) picks the kicker. In the rattle from stormStart (393) to 431 the blows come about 2 frames apart: a kicker sounds only on a blow 4 frames or more after the last one that sounded, because nearer ones would run into one buzz. cupHit.27 (439) is tripleKick's own frame and takes the thunderclap, no kicker of its own",
+   "made_of": "kept stamp (thump) with kept pin-bumper, pin-kick or scoop-kick (clack)",
+   "state": "MADE; its events are lawful on span 2 (head b5234ebc); the lay of sequence 2 on it follows this list",
+   "was": "pin_s02 cup-kicker"
+  },
+  {
+   "name": "ricochet-knock",
+   "kind": "shot",
+   "shots": "2.1",
+   "hangs_on": "ricochet.1 to ricochet.6 (289, 294, 308, 313, 320, 326): the entry's id picks the sound, office.top (the top wall) the dull knock, office.coffee.standup (the standup target) the target's knock; each 2 dB under an early kicker",
+   "made_of": "kept drop-target.2 under 3,000 Hz, 70 ms (the wall); kept pin-target, cut to 90 ms (the standup target)",
+   "state": "MADE; its events are lawful on span 2 (head b5234ebc); the lay of sequence 2 on it follows this list",
+   "was": "T33, ricochet.N; new on head b5234ebc"
+  },
+  {
+   "name": "coin",
+   "kind": "shot",
+   "shots": "2.1",
+   "hangs_on": "the take names no pop of coins. The cups blow only five times before stormStart, so I lay one on each cup blow from cupHit.2 to cupHit.5 (301, 317, 374, 384) and say so in the sheet",
+   "made_of": "kept pin-coins",
+   "state": "MADE; its events are lawful on span 2 (head b5234ebc); the lay of sequence 2 on it follows this list",
+   "was": "pin_s02 coin"
+  },
+  {
+   "name": "thunder-crack",
+   "kind": "shot",
+   "shots": "2.3",
+   "hangs_on": "cup blows from stormStart (393) to tripleAir (434), no two nearer than 10 frames; the storm's loudest three frames stay under the door-throw",
+   "made_of": "kept arena-split, bolt-hit, slab-slam layered",
+   "state": "MADE; its events are lawful on span 2 (head b5234ebc); the lay of sequence 2 on it follows this list, WEAK",
+   "was": "pin_s02 thunder-crack"
+  },
+  {
+   "name": "thunderclap",
+   "kind": "shot",
+   "shots": "2.4",
+   "hangs_on": "tripleKick (439); about -13 dBFS by three-frame level (the ladder). try2Pass comes 6 frames after it: the clap stands full for its three frames and is gone one frame before the knock (\"then everything cuts off but his roll\"); SAID OPENLY, a clap that short is my choice and its rung does not move",
+   "made_of": "kept arena-split, bolt-hit, slab-slam, big-fire, doors-slam, slab-drop layered; cut to 5 frames on this take",
+   "state": "MADE; its events are lawful on span 2 (head b5234ebc); the lay of sequence 2 on it follows this list, WEAK",
+   "was": "pin_s02 thunderclap"
+  },
+  {
+   "name": "street-landing",
+   "kind": "shot",
+   "shots": "2.5",
+   "hangs_on": "streetLand (452, id street.floor): he lands on the Street after the fall over edge2",
+   "made_of": "kept ball-drop, its first 0.11 s",
+   "state": "MADE; its events are lawful on span 2 (head b5234ebc); the lay of sequence 2 on it follows this list",
+   "was": "T33, the way; new on head b5234ebc"
+  },
+  {
+   "name": "electric-tick",
+   "kind": "shot",
+   "shots": "1.1, 2.4",
+   "hangs_on": "ringStreet in 1.1; in 2.4 try2Pass's own frame (445; T32). Both behind the switch ringBefore: with it off they are not laid (a twin file without them goes with every lay). NONE in shot 1.3 (rulings 4, O), none at doorThrow",
+   "made_of": "the first 20 ms of kept flasher",
+   "state": "MADE, laid on the take in sequence 1 (lay 5, head 763dbe78)",
+   "was": "pin_s02 electric-tick"
+  },
+  {
+   "name": "firehouse-slam",
+   "kind": "shot",
+   "shots": "3.1",
+   "hangs_on": "houseSlam (472, the border s03, id street.firehouse): a blow, the door shuts ON him (T33); it is sequence 3's first sound",
+   "made_of": "kept doors-slam",
+   "state": "MADE in rehearsal; its event is lawful (head b5234ebc)",
+   "was": "pin_s03 door-slam"
+  },
+  {
+   "name": "firehouse-bell",
+   "kind": "shot",
+   "shots": "3.1",
+   "hangs_on": "houseSlam + 1 and + 7 frames; struck twice, the only bell of the scene",
+   "made_of": "kept pin-bell, twice",
+   "state": "MADE in rehearsal",
+   "was": "pin_s03 firehouse-bell"
+  },
+  {
+   "name": "house-thump",
+   "kind": "shot",
+   "shots": "3.1",
+   "hangs_on": "houseThump.1, houseThump.2",
+   "made_of": "kept stamp and slab-drop, low",
+   "state": "MADE in rehearsal",
+   "was": "pin_s03 house-thump"
+  },
+  {
+   "name": "firehouse-bang",
+   "kind": "shot",
+   "shots": "3.1",
+   "hangs_on": "houseKick; about -11 dBFS by three-frame level; the loudest of the three blows that follow within about 10 frames (houseKick, slingHazard, loansBlow), which get a small ladder of their own",
+   "made_of": "kept slab-slam, doors-slam, pin-kick layered",
+   "state": "MADE in rehearsal",
+   "was": "pin_s03 firehouse-bang"
+  },
+  {
+   "name": "fire-whoomph",
+   "kind": "shot",
+   "shots": "3.1, 4.3",
+   "hangs_on": "houseKick; signHit",
+   "made_of": "kept big-fire, low, with code noise",
+   "state": "MADE in rehearsal, WEAK",
+   "was": "pin_s03 fire-whoomph, pin_s04 whoomph"
+  },
+  {
+   "name": "loans-blow",
+   "kind": "shot",
+   "shots": "3.2",
+   "hangs_on": "loansBlow; duller",
+   "made_of": "kept slab-drop and stamp, low",
+   "state": "MADE in rehearsal",
+   "was": "pin_s03 loans-blow"
+  },
+  {
+   "name": "click",
+   "kind": "shot",
+   "shots": "3.3, 4.4, 4.5",
+   "hangs_on": "click1; click2; click3. 24 thousandths of a second; every other sound drops under it for those frames; outside the ladder",
+   "made_of": "the free trial click",
+   "state": "MADE, confirmed by measure on the test lay",
+   "was": "pin_s03 click, pin_s04 click"
+  },
+  {
+   "name": "flipper-crack",
+   "kind": "shot",
+   "shots": "3.3, 4.5",
+   "hangs_on": "click1 + 30 ms; click3 + 30 ms",
+   "made_of": "kept flipper.1 whole",
+   "state": "MADE in rehearsal",
+   "was": "pin_s03 flipper-crack, pin_s04 flipper.crack"
+  },
+  {
+   "name": "flipper-rise",
+   "kind": "shot",
+   "shots": "4.4",
+   "hangs_on": "click2",
+   "made_of": "kept flipper.2, low and soft",
+   "state": "TO MAKE",
+   "was": "pin_s04 flipper.rise"
+  },
+  {
+   "name": "fire-jet",
+   "kind": "shot",
+   "shots": "4.5",
+   "hangs_on": "click3, with the flipper-crack",
+   "made_of": "kept big-fire and code noise",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s04 jet"
+  },
+  {
+   "name": "sign-blow",
+   "kind": "shot",
+   "shots": "4.3",
+   "hangs_on": "signHit",
+   "made_of": "kept pin-target and slab-drop",
+   "state": "TO MAKE",
+   "was": "pin_s04 sign.blow"
+  },
+  {
+   "name": "doors-bang",
+   "kind": "shot",
+   "shots": "4.3",
+   "hangs_on": "houseDoors; once",
+   "made_of": "kept doors-slam and healthbar-drop",
+   "state": "TO MAKE",
+   "was": "pin_s04 doors.bang"
+  },
+  {
+   "name": "steel-on-glass",
+   "kind": "shot",
+   "shots": "4.3",
+   "hangs_on": "steelHit.1, steelHit.2, steelHit.3; one rhythm, the third the heaviest, nothing after it",
+   "made_of": "kept healthbar-drop, ball-drop and pin-target layered",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s04 steel.on.glass"
+  },
+  {
+   "name": "plunk",
+   "kind": "shot",
+   "shots": "4.4",
+   "hangs_on": "steelDrain.1, steelDrain.2, steelDrain.3",
+   "made_of": "kept firehouse-take",
+   "state": "TO MAKE",
+   "was": "pin_s04 plunk"
+  },
+  {
+   "name": "glass-break",
+   "kind": "shot",
+   "shots": "5.1",
+   "hangs_on": "coilSmash",
+   "made_of": "layered from kept sounds; made last",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s05 glass.break"
+  },
+  {
+   "name": "comet-blow",
+   "kind": "shot",
+   "shots": "5.4",
+   "hangs_on": "hqStrike; the blow of the scene, one blow, the loudest thing in the scene",
+   "made_of": "kept slab-slam, doors-slam, big-fire, slab-drop layered",
+   "state": "TO MAKE",
+   "was": "pin_s05 blow.big"
+  },
+  {
+   "name": "door-rattle-torn",
+   "kind": "shot",
+   "shots": "5.4",
+   "hangs_on": "hqStrike to doorTorn; no knock and no lock",
+   "made_of": "the door-whirl, torn off at door.torn",
+   "state": "MADE in rehearsal",
+   "was": "pin_s05 door.rattle.torn"
+  },
+  {
+   "name": "steel-and-glass",
+   "kind": "shot",
+   "shots": "5.4",
+   "hangs_on": "doorTorn, hqDoorsIn",
+   "made_of": "layered from kept sounds; made last",
+   "state": "TO MAKE, WEAK",
+   "was": "pin_s05 steel.glass"
+  },
+  {
+   "name": "fire-hiss",
+   "kind": "shot",
+   "shots": "5.6",
+   "hangs_on": "shot5.6: the fire going out; it ends before out",
+   "made_of": "kept sizzle",
+   "state": "TO MAKE",
+   "was": "pin_s05 fire.hiss"
+  },
+  {
+   "name": "glass-rattle",
+   "kind": "shot",
+   "shots": "5.6",
+   "hangs_on": "shot5.6: the pipe's glass as he enters it",
+   "made_of": "kept glass sounds, cut short; made with the three breakings, last",
+   "state": "TO MAKE, WEAK",
+   "was": "v3.1, Heard line of shot 5.6"
+  },
+  {
+   "name": "gap-of-air",
+   "kind": "mark",
+   "shots": "2.4, 5.4",
+   "hangs_on": "tripleAir (434) to tripleKick (439): five frames on the take, the floor of room under it. The take's carried says he rolls through them at full speed, so his roll goes on and only the machine's sounds stop. slingOffice.8 falls on tripleAir's own frame and sounds on it. NOT before the last blow: hqAir is struck (rulings 3, point 6)",
+   "made_of": "NO SOUND: every sound but his own (roll, air-rush, fire-roar) is cut for these frames",
+   "state": "MADE; its events are lawful on span 2 (head b5234ebc); the lay of sequence 2 on it follows this list",
+   "was": "pin_s02 all-drop, pin_s05 air"
+  },
+  {
+   "name": "machine-cut",
+   "kind": "mark",
+   "shots": "2.4, 4.4",
+   "hangs_on": "after tripleKick; lampsOut",
+   "made_of": "NO SOUND: every sound of the machine is cut; his roll stays (in 4.4 also coal-crackle and room)",
+   "state": "MADE; its events are lawful on span 2 (head b5234ebc); the lay of sequence 2 on it follows this list",
+   "was": "pin_s04 machine.off"
+  },
+  {
+   "name": "roar-duck",
+   "kind": "mark",
+   "shots": "4.3",
+   "hangs_on": "steelHit.3",
+   "made_of": "the fire-roar falls to the coal-crackle",
+   "state": "TO MAKE",
+   "was": ""
+  },
+  {
+   "name": "roar-breath",
+   "kind": "mark",
+   "shots": "4.5",
+   "hangs_on": "click2 to click3",
+   "made_of": "the fire-roar swells",
+   "state": "TO MAKE",
+   "was": ""
+  },
+  {
+   "name": "roar-full",
+   "kind": "mark",
+   "shots": "4.5, 5.1",
+   "hangs_on": "click3; s05 (fiercer)",
+   "made_of": "the fire-roar at its full level",
+   "state": "TO MAKE",
+   "was": "pin_s05 roar.full"
+  },
+  {
+   "name": "hand-over",
+   "kind": "mark",
+   "shots": "5.6",
+   "hangs_on": "out: my last lay ends here and hands over into today's own sound (from played 5334), measured at the join",
+   "made_of": "NO SOUND of mine after out: no laps' roll, no flop, no cooling ticks over today's frames (rulings 3, point 14 b)",
+   "state": "TO MAKE",
+   "was": "rulings 3, point 14 b"
+  }
+ ],
+ "struck": [
+  {
+   "name": "lock-click",
+   "why": "struck by rulings 2, T13: the lock's click is dropped from the end of sequence 1 and stood nowhere else"
+  },
+  {
+   "name": "true-silence",
+   "why": "struck by T22 (a): no cut to silence in the flight; the roar falls and rises by his speed alone"
+  },
+  {
+   "name": "roar-return",
+   "why": "struck with it: there is no silence to return from"
+  },
+  {
+   "name": "wire-twang",
+   "why": "struck by the director (lens notes 2, point 14): a twang is a tone"
+  },
+  {
+   "name": "slow-bend and fire-low",
+   "why": "no sound of their own: roll and fire-roar bend on the take's rate (R8), in level and colour, frame by frame, with no gliding pitch; the cue file needs no row"
+  },
+  {
+   "name": "a stapler, a hum under the blackout, a knock or a lock at the last blow, any bell but the firehouse's",
+   "why": "struck by the director's rulings"
+  },
+  {
+   "name": "the kept room-tone as a file",
+   "why": "my own choice, said to the director: it carries seven narrow lines (MEASURED); the floor of room is code noise in its smoothed colour instead"
+  },
+  {
+   "name": "reel-tick",
+   "why": "struck by T23 (the table has dot displays and no score reels): my pick of the two the director gave is to LEAVE IT OUT; v3.1's Heard line of shot 2.1 names kickers, coins and thunder only"
+  },
+  {
+   "name": "launch-clack",
+   "why": "struck by rulings 3, point 10: no launch clacks"
+  },
+  {
+   "name": "bowl-roll",
+   "why": "struck by rulings 3, point 14 b: from today's played 5334 the sound is today's own"
+  },
+  {
+   "name": "flop",
+   "why": "struck with it"
+  },
+  {
+   "name": "cooling-ticks",
+   "why": "struck with it"
+  }
+ ],
+ "names of span 2 with no sound": [
+  {
+   "name": "wireHop",
+   "frame": 469,
+   "why": "a cue (id highway): the spark and the small hop on the wire. NO SOUND of mine: a twang is forbidden; if a sound is wanted there it is a dry spark tick and the director says so"
+  },
+  {
+   "name": "houseMouth",
+   "frame": 471,
+   "why": "a cue"
+  },
+  {
+   "name": "gapTry",
+   "frame": 425,
+   "why": "a cue"
+  },
+  {
+   "name": "smokeFirst",
+   "frame": 379,
+   "why": "a cue"
+  },
+  {
+   "name": "cupsFast",
+   "frame": 369,
+   "why": "a cue; slingOffice.5 on the same frame sounds"
+  },
+  {
+   "name": "stormStart",
+   "frame": 393,
+   "why": "a mark: thunder-cracks begin"
+  },
+  {
+   "name": "edge2",
+   "frame": 447,
+   "why": "carries the relay-clunk"
+  },
+  {
+   "name": "shot2.1, shot2.4, shot2.5, shot3.1",
+   "frame": "",
+   "why": "names of views, no sound"
+  }
+ ]
+}

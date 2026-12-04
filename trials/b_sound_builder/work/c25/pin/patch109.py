@@ -1,0 +1,9 @@
+def patch(f, reps):
+    s = open(f).read()
+    for a, b in reps:
+        assert s.count(a) == 1, (f, s.count(a), a[:80]); s = s.replace(a, b)
+    open(f, 'w').write(s)
+patch('join9.py', [
+ ("'winLand', 'drainIn', 'pipeIn')\n", "'winLand', 'drainIn', 'pipeIn', 'pipeTurn1', 'pipeTurn2')\nSTK = fr['plungerBlow'] if 'plungerBlow' in fr else fr['launch'] + 2; STKN = 'plungerBlow' if 'plungerBlow' in fr else 'launch plus 2'\n"),
+ ("J['the four lamps wake, three frames from each, then the launch'] = [[k, fr[k], t3(fr[k])] for k in ('lampPlate', 'lampStreet', 'lampOffice', 'lampCorporate', 'launch')]\n", "J['the four lamps wake, three frames from each, then the release on launch, then the strike'] = [[k, fr[k], t3(fr[k])] for k in ('lampPlate', 'lampStreet', 'lampOffice', 'lampCorporate', 'launch')] + [[STKN, STK, t3(STK)]]\nJ['T103 h, T100 i 1: three frames from the strike (the ladder rung of the launch is read here); the strike over the last lamp (6 dB or more asked)'] = [STKN, STK, t3(STK), round(t3(STK) - t3(fr['lampCorporate']), 1)]\nJ['T100 i 4: the lay by frame from 3 after lampCorporate to the strike; the lowest frame (not under -50 asked)'] = (lambda q: [q, min(q)])([t1(n) for n in range(fr['lampCorporate'] + 3, STK)])\nJ['T100 i 2: the lay by frame from lampsOut to the frame before flipperOn; the lowest frame'] = (lambda q: [q, min(q)])([t1(n) for n in range(fr['lampsOut'], fr['flipperOn'])])\nJ['T100 i 3: the lay by three frames from arcTop to hqStrike'] = [t3(n) for n in range(fr['arcTop'], fr['hqStrike'] - 2, 3)]\nPE = fr['pipeTurn2'] - 4 if 'pipeTurn2' in fr else NF - 4; J['T108 h 3: the lay by frame from windowsRoof to out; the lowest frame from windowsRoof plus 3 to the end of the run of the pay-out; that end (frame)'] = [[t1(n) for n in range(fr['windowsRoof'], NF)], min(t1(n) for n in range(fr['windowsRoof'] + 3, PE)), PE]\n"),
+])

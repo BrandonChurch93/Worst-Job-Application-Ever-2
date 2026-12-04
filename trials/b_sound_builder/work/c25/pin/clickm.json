@@ -1,0 +1,77 @@
+{
+ "click1": {
+  "frame": 456,
+  "click 24 ms": -21.4,
+  "six frames before, by frame": [
+   -18.7,
+   -20.2,
+   -22.4,
+   -24.4,
+   -28.2,
+   -26.8
+  ],
+  "loudest of them": -18.7,
+  "click over it": -2.7,
+  "loudest 10 ms in the six frames": -18.3,
+  "24 ms before": -27.4,
+  "three frames from it": -21.1,
+  "six frames after, by frame": [
+   -20.0,
+   -28.4,
+   -19.2,
+   -19.5,
+   -21.2,
+   -18.9
+  ]
+ },
+ "click2": {
+  "frame": 576,
+  "click 24 ms": -32.7,
+  "six frames before, by frame": [
+   -39.3,
+   -38.8,
+   -37.9,
+   -37.4,
+   -40.1,
+   -38.3
+  ],
+  "loudest of them": -37.4,
+  "click over it": 4.7,
+  "loudest 10 ms in the six frames": -36.8,
+  "24 ms before": -38.9,
+  "three frames from it": -33.4,
+  "six frames after, by frame": [
+   -31.3,
+   -41.1,
+   -32.6,
+   -34.7,
+   -33.8,
+   -34.0
+  ]
+ },
+ "click3": {
+  "frame": 602,
+  "click 24 ms": -21.9,
+  "six frames before, by frame": [
+   -30.9,
+   -30.9,
+   -29.7,
+   -29.0,
+   -28.0,
+   -27.9
+  ],
+  "loudest of them": -27.9,
+  "click over it": 6.0,
+  "loudest 10 ms in the six frames": -27.4,
+  "24 ms before": -27.9,
+  "three frames from it": -20.2,
+  "six frames after, by frame": [
+   -20.5,
+   -28.4,
+   -17.4,
+   -18.0,
+   -17.7,
+   -17.1
+  ]
+ }
+}
