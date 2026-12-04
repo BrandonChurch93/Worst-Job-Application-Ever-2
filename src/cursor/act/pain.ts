@@ -347,6 +347,18 @@ export const painLook: LookMaker | null = (pose, look) => {
   if (n.dust >= 0 && n.dust < 1) look.effects.dust = n.dust
 }
 
+// A scene gives his wear as a number: one step for each blow that has marked him, 0 to 3, as the three hits of the old fight left him.
+export function wearBody(b: BodyLook, wear: number): void {
+  const k = Math.min(3, Math.max(0, wear))
+  if (k <= 0) return
+  b.own = ownNow()
+  b.crack = 0
+  b.deep = k / 3
+  b.char = STAY.char[Math.min(2, Math.ceil(k) - 1)]!
+  b.ember = 0
+  b.soot = 1
+}
+
 // The standing figure of the power-up is the same arrow: it carries what the hits have left on it, in the film only.
 export function wornBody(b: BodyLook): void {
   const f = filmFrameNow()

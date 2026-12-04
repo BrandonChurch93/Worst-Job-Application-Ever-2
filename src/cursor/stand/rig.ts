@@ -91,9 +91,10 @@ export interface StandPose {
   slim?: number
   behind?: number
   roots?: readonly [readonly [number, number], readonly [number, number]]
-  // Given by a scene: the fist, 0 or 1, and the sky's light on the limbs, 0 to 1. Left out: the film's own window and light.
+  // Given by a scene: the fist, 0 or 1, the sky's light on the limbs, 0 to 1, and his wear, 0 to 3 (one step a blow that marked him). Left out: the film's own window, light and wear.
   fist?: number
   edge?: number
+  wear?: number
   // How much further from each other the two wrists of the jaw are held, px each: one hand over and one under what they hold.
   apart?: number
   // The film's jaw: how far it is rolled about the line the palms face, radians, on top of the roll of the fire, so that the lens sees the back of one hand and the palm of the other and not two hands edge on. `cup`: the film's own fingers. `lamp`: a light held between the palms once the ball has left as the beam, for the gloves alone: its place in the figure's plane, its radius and how bright.
