@@ -19,7 +19,7 @@ const G2 = floorZ(2)
 // THE ONE TABLE OF THIS VIEW'S NUMBERS (ruling R4). Places in balls: x across, y down the page from the Street's top, z up from the Street's floor.
 export const K = {
   // names of the take that ./take.ts NAMES does not hold yet (pin_lens: take them into NAMES when you wire this in)
-  names: { sling: 'slingHazard', wall: 'wallTop', slow: 'slowFull' },
+  names: { sling: 'slingHazard', wall: 'wallTop', slow: 'slowFull', wire: 'slingWire' },
   // the lens's way: where it stands on the kick's frame; it LEAVES WITH HIM, at his own speed and along his own line as the take gives them on that
   // frame (ruling T75 e: no start from rest), and its speed dies to a third over `die` frames; `to` is where it has arrived when the film is fully slow
   from: [7.2, 11.75, 1.3] as V3,
@@ -39,8 +39,9 @@ export const K = {
     { on: 'slow', fov: 40, spot: [0.56, 0.4] },
     { on: 'land', fov: 48, spot: [0.56, 0.38] },
     { on: 'click', fov: 56, spot: [0.42, 0.36] },
-    { on: 'cut', fov: 56, spot: [0.3, 0.4] }
-  ] as { on: 'kick' | 'sling' | 'wall' | 'slow' | 'land' | 'click' | 'cut'; fov: number; spot: [number, number] }[]
+    { on: 'wire', fov: 46, spot: [0.32, 0.42] },
+    { on: 'cut', fov: 44, spot: [0.4, 0.44] }
+  ] as { on: 'kick' | 'sling' | 'wall' | 'slow' | 'land' | 'click' | 'wire' | 'cut'; fov: number; spot: [number, number] }[]
 }
 
 const at = (take: Take, on: (typeof K.keys)[number]['on']): number =>
