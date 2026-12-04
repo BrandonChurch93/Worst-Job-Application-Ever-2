@@ -196,7 +196,7 @@ const steelAt = (i: number, n: number): { at: V3; way: V3 } => {
   // After the blow it glances off: the first to his left, the second to his right, the third rolls on past him.
   const side = i === 1 ? -1 : 1
   const off: V3 = i === 2 ? [way[0] * -0.2 + way[1] * 0.98, way[1] * -0.2 - way[0] * 0.98, 0] : [way[0] * -0.3 - side * way[1] * 0.95, way[1] * -0.3 + side * way[0] * 0.95, 0]
-  const keep = i === 2 ? 16 : 12
+  const keep = i === 2 ? 22 : 20
   const now = heAt(n).at
   return { at: [now[0] - way[0] * BALL + off[0] * keep * (n - hit), now[1] - way[1] * BALL + off[1] * keep * (n - hit), touch[2]], way }
 }
@@ -213,6 +213,6 @@ export function rough4(n: number): StandFrame {
   // Act 7: he turns to the first steel ball 9 frames before its blow, and to each of the others the frame after the blow before it; he is knocked by each; the third
   // stops him dead and hits hardest.
   const comers: Comer[] = HITS.map((hit, i) => ({ ...steelAt(i, n), from: i === 0 ? hit - 9 : HITS[i - 1]! + 1, over: 6, hit, hard: i === 2 ? 1 : 0.75 }))
-  const seat = facing(n, glass, eye, comers, { rest: rides, ring: 9 })
+  const seat = facing(n, glass, eye, comers, { rest: rides })
   return { list: [...tableShapes(), ball(glass.at), ...HITS.map((_, i) => steel(i, steelAt(i, n).at))], cursor: seatPose(seat, glass), lens, seat, glass, label: `acts 6 and 7, frame ${n}` }
 }
