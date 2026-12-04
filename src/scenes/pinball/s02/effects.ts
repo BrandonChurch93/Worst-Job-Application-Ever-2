@@ -11,8 +11,6 @@ const OFFICE = 1, STREET = 2
 const BEACON = { at: 3 }
 // The smoulder in his glass: a wisp from the blow he first smokes at, rising to a glow through the storm; he carries the glow into the firehouse.
 const COAL = { wisp: 0.25, glow: 0.8 }
-// The lamps' burst on a cup's blow: how bright at the blow, and over how many frames it dies.
-const FLASH = { most: 0.8, frames: 6 }
 // Where the paper blows: the middle of the Office board, down its tier; the share of its sheets that are drawn at all; and how the sheets nearer
 // the lens than he is thin away (gone at this share of his distance from the lens, whole at that), so that no sheet lies over him (T28).
 const PAPER = { down: 5, share: 0.5, gone: 0.6, whole: 0.95 }
@@ -43,9 +41,7 @@ export const draw: Draw = ({ n }, out) => {
     }
   })
 
-  // 1b. THE OFFICE'S LAMPS FLASH on every blow of a cup: a burst on the Office's bank that dies over FLASH.frames, so the cup's answer is seen at once.
-  const last = Math.min(...cupBlows().filter((b) => b.n <= n).map((b) => n - b.n), Infinity)
-  if (last < FLASH.frames) fx.lamps(out, { banks: [1, 1, 1], flash: [0, FLASH.most * (1 - last / FLASH.frames), 0] })
+  // 1b. The Office's lamps flashing on every blow of a cup are the table lights' (kit/table-lights.ts, called by the table cell): no lamp is called here.
 
   // 2. THE SMOULDER: nothing before the blow he first smokes at; a wisp to the storm; then it rises to the glow he keeps to the slam.
   const smoke = frame('firstSmoke')
