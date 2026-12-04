@@ -53,6 +53,22 @@ const torn = (n: number): Stance['torn'] => {
   const k = Math.max(0, n - z), far = (1 - Math.pow(TEAR.slows, k)) / (1 - TEAR.slows)
   return { by: { x: b.x - a.x + TEAR.flies[0] * far, y: b.y - a.y + TEAR.flies[1] * far, z: b.z - a.z + TEAR.flies[2] * far }, spin: TEAR.spin * k, size: Math.exp(-TEAR.shrinks.by * Math.pow(k, TEAR.shrinks.power)), gone: k >= TEAR.seen }
 }
+// THE TREAD OF THE THREE STAMPS: as built the first stamp's foot never lands (the second blow's rise takes it a frame after its beat) and the foot
+// jumps from the floor to its full height in one frame before the third. On: each stamp lands on its beat, stands, is seen rising and falls again
+// at the old blow's own speed. Off: as built.
+const TREAD = { on: false, beats: [['30.3', '30.3+'], ['30.3+', '30.4']], stands: 4, rises: 6 } as const
+const trod = (n: number): number | null => {
+  if (!TREAD.on) return null
+  for (const [beat, next] of TREAD.beats) {
+    const k = n - at(beat)
+    if (k < 0 || n >= at(next)) continue
+    const down = HIT.slam(n, next)
+    if (down !== null && down >= HIT.lifted(SLAM_FOOT.top)) return down
+    return k < TREAD.stands ? HIT.lifted(0) + k : HIT.lifted(SLAM_FOOT.top * ease((k - TREAD.stands) / TREAD.rises))
+  }
+  return null
+}
+
 // The swipe of 27.3 is a borrowed move whose feet stand elsewhere: its legs run from the calm ones and back over these frames.
 const SWIPES = { over: 8 } as const
 const stance = (asked: number): Stance => {
@@ -64,6 +80,7 @@ const stance = (asked: number): Stance => {
     HIT.swipe(n, '27.3'),
     HIT.recoil(n, '29.1'), HIT.recoil(n, '29.1+'), HIT.recoil(n, '29.3'),
     HIT.recoil(n, '30.1'),
+    trod(n),
     within(n, '30.2', '30.3') ? rearThenSlam(n, '30.2', '30.3') : null,
     HIT.slam(n, '30.3+'), pinned(n),
     HIT.recoil(n, '31.3'), HIT.recoil(n, '32.3')

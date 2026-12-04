@@ -107,6 +107,7 @@ export interface Stance {
   cap?: { x: number; y: number; z: number; roll?: number; pitch?: number; turn?: number }
   shed?: { since: number; to: Spot }
   calm?: number
+  planted?: number
   blast?: { x: number; y: number }
   torn?: { by: Spot; spin: number; size?: number; gone?: boolean }
   glare?: number
@@ -518,7 +519,8 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
   seated(m)
   const lent = old !== OLD.calm
   try {
-    const legs = lent && s.calm !== undefined && s.calm > 0 ? legsOf(m) : null
+    const held = s.planted ?? s.calm ?? 0
+    const legs = lent && held > 0 ? legsOf(m) : null
     if (legs) {
       const gp = m.group.position.clone(), gr = m.group.rotation.z
       m.group.position.set(0, 0, 0)
@@ -545,7 +547,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     }
     if (legs) for (const l of legs) {
       inRoom(m, l.o).decompose(AT, TURN, SIZE)
-      const to = new THREE.Matrix4().compose(AT.lerp(l.p, s.calm!), TURN.slerp(l.q, s.calm!), SIZE)
+      const to = new THREE.Matrix4().compose(AT.lerp(l.p, held), TURN.slerp(l.q, held), SIZE)
       if (l.o.parent) to.premultiply(inRoom(m, l.o.parent).invert())
       to.decompose(l.o.position, l.o.quaternion, l.o.scale)
     }

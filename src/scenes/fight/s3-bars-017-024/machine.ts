@@ -22,8 +22,8 @@ const spear = (n: number): number | null => {
   return SPEAR.from + (SPEAR.wound - SPEAR.from) * up
 }
 
-// AT REST BEFORE ITS WALK (17.1 to 18.2) it is no statue: it sinks on its legs and rises again, twice, by the frames of its own rising (its feet
-// drift with them, 15 to 18 pixels), and its eye comes round to him from the far wall.
+// AT REST BEFORE ITS WALK (17.1 to 18.2) it is no statue: it sinks on its legs and rises again, twice, by the frames of its own rising, its legs
+// held where the calm body's stand (`planted`), and its eye comes round to him from the far wall.
 const REST = { from: '17.1', until: '18.2', dips: 2, deep: 0.6, gaze: { until: '17.3', off: [-300, -260] } } as const
 const breath = (n: number): number | null =>
   within(n, REST.from, REST.until) ? OLD.calm - (OLD.calm - BORROWED.low) * REST.deep * 0.5 * (1 - Math.cos(2 * Math.PI * REST.dips * ramp(n, REST.from, REST.until))) : null
@@ -40,7 +40,7 @@ const stance = (asked: number): Stance => {
   const n = opened(asked)
   const p = gazed(n, backed(leaned(n, BLOWS, him, WAKE), THROWN.far * stepped(n, THROWN.on, THROWN.out, THROWN.home)))
   const back = n >= at('23.3+') ? OLD.recoil(0.5 * ramp(n, '23.3+', '23.4')) : null
-  return { ...p, old: spear(n) ?? back ?? HIT.recoil(n, '21.4') ?? breath(n) ?? OLD.calm, states: { glass: 1, eye: n >= at('21.4') ? 2 : 1 } }
+  return { ...p, old: spear(n) ?? back ?? HIT.recoil(n, '21.4') ?? breath(n) ?? OLD.calm, planted: within(n, REST.from, REST.until) ? 1 : undefined, states: { glass: 1, eye: n >= at('21.4') ? 2 : 1 } }
 }
 
 // Where it stands and faces on an acted frame: the other layers read its parts from this through PLACES of the kit.
