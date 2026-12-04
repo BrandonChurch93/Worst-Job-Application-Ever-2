@@ -135,8 +135,8 @@ export const darkFlipper = (take: Take, n: number): View => {
 }
 
 // VIEW 15, OVER HIS SHOULDER DOWN THE DOOR'S LINE, THEN AFTER HIM (shots 4.5 and 5.1, ONE shot; T28, T31, T43, T63 b, d, e; T62 C2: it holds to the
-// border of sequence 5). The lens stands FAR behind him in the crook of the raised flipper, beyond the table's foot, a little to the table's LEFT of the
-// line from HQ's door through him (from its right the Street's coil stands on the line of sight to the door: reckoned) and low over it, and looks up the whole dark table through a LONG glass: he about a quarter of the frame's height, right
+// border of sequence 5). The lens stands FAR behind him in the crook of the raised flipper, beyond the table's foot, a little to the table's right of the
+// line from HQ's door through him (from its LEFT a round post of the table stands across him: SEEN on drawn frames) and low over it, and looks up the whole dark table through a LONG glass: he about a quarter of the frame's height, left
 // of the middle and low; the flipper under him, seen holding him; and HQ's lit door, 26 balls beyond him, drawn near by the long glass: whole, clear
 // of the top edge, on the line of his point and about half his width (the old near lens, 3 balls behind him with a wide glass, made it a dash a quarter
 // of his width at the top edge: SEEN by pin_s04 and planner A; a door as wide as he would need a lens 29 balls behind him). THE LENS IS NEVER AT REST
@@ -144,15 +144,15 @@ export const darkFlipper = (take: Take, n: number): View => {
 // travels up the table after him by `go` of his way and keeps its look on him, so with the long glass he is never under an eighth of the height.
 export const SHOULDER = {
   // the lens's place from him on the click: degrees round to the table's right of the line from HQ's door through him (less than 0 is to its left), degrees up, balls off, the glass
-  round: -12, up: 20, far: 8, fov: 27.5,
+  round: 12, up: 20, far: 8, fov: 27.5,
   // the creep: how much further off it stands on the cut and on the frame the door lights, as a share of `far`
   cut: 0.16, lit: 0.12,
   // his place in the frame while he is held
-  sx: 0.56, sy: 0.82,
+  sx: 0.45, sy: 0.82,
   // after the click the flipper's answer and he stay in the picture as it stands this many frames (T48 point 6: a blow is seen two frames running)
   hold: 2,
   // then the lens goes with him: by this share of his way, taken up over this many frames; and his place in the frame goes to this
-  go: 0.8, over: 6, sxGone: 0.56, syGone: 0.74
+  go: 0.8, over: 6, sxGone: 0.45, syGone: 0.74
 }
 const doorLitAt = (take: Take): number => Math.min(at(take, 'click3'), Math.max(at(take, 'shoulder'), take.frameOf('doorLit')))
 export const shoulder = (take: Take, n: number): View => {
