@@ -45,7 +45,7 @@ export const bareAt = (n: number): number => {
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
 export const LEAN = { on: false as boolean } as const
-export const WHITE = { ring: false as boolean, lamp: false as boolean, colour: [3.4, 3, 2.4], reach: 26, glow: { colour: [1, 0.48, 0.15] as [number, number, number], own: 0.8, power: 0.7, reach: 260, high: 40 }, deck: 0.5 } as const
+export const WHITE = { ring: false as boolean, lamp: false as boolean, colour: [3.4, 3, 2.4], reach: 26, glow: { colour: [1, 0.48, 0.15] as [number, number, number], own: 1, power: 0.25, reach: 260, high: 6 }, deck: 0.5 } as const
 
 type Basic = THREE.MeshBasicMaterial
 const isBasic = (m: unknown): m is Basic => !!m && (m as Basic).isMeshBasicMaterial === true
