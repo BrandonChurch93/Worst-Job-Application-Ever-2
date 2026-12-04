@@ -5,7 +5,7 @@ import { ENTRANCE, heroEntrance } from '../src/cursor/fight/entrance'
 import { PLACES } from '../src/cursor/fight/places'
 import { CURSOR, HERO, beat, keyAt, plainPose } from '../src/cursor/fight/plain'
 import { ROUND1, heroRound1 } from '../src/cursor/fight/round1'
-import { POSES, STAND, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
+import { POSES, STAND, bodyAt, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
 import { FINISH, LAST_FEET, LAST_POSE, heroFinish } from '../src/cursor/fight/finish'
 import { HUSH, heroHush } from '../src/cursor/fight/hush'
 import { GRID } from '../src/scenes/fight/clock/table'
@@ -247,21 +247,39 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
     expect(Math.abs(sees.lean - posed(beat(55, 2)).lean)).toBeGreaterThan(0.4)
   })
 
-  it('from 55.2.3 to 55.3.2 he dives to the cap: his plane stays up, his body lies at a slant, never level and never upright, his leading hand out ahead of his point, his other hand back over him', () => {
-    for (let b = beat(55, 2.3); b <= beat(55, 3.2); b += STEP / 4) {
+  it('from 55.2.3 to 55.3 he dives to the cap: his plane stays up until 55.2.9, his body lies at a slant, never level and never upright, his hands free of each other, the leading hand ahead of his point and off to its side, the other back over him', () => {
+    for (let b = beat(55, 2.3); b <= beat(55, 3); b += STEP / 4) {
       const p = heroFinish(b), down = -(p.lean + Math.PI / 2)
-      expect(tilt(p)).toBeCloseTo(Math.PI / 2, 9)
+      if (b <= beat(55, 2.9)) expect(tilt(p)).toBeCloseTo(Math.PI / 2, 9)
       expect(down).toBeGreaterThan(0.6)
       expect(down).toBeLessThan(0.95)
+      expect(p.jaw ?? 0).toBe(0)
       const along = (h: readonly number[]): number => (h[0]! - p.hip[0]) * Math.cos(down) - (h[1]! - p.hip[1]) * Math.sin(down)
-      expect(along(p.hands[1])).toBeGreaterThan(80)
+      const aside = (h: readonly number[]): number => (h[0]! - p.hip[0]) * Math.sin(down) + (h[1]! - p.hip[1]) * Math.cos(down)
+      expect(along(p.hands[1])).toBeGreaterThan(70)
+      expect(aside(p.hands[1])).toBeLessThan(-25)
       expect(along(p.hands[0])).toBeLessThan(20)
+      expect(aside(p.hands[0])).toBeGreaterThan(40)
     }
   })
 
-  it('his plane does not jump on 55.1: it stays up until 55.3.2 and is down on the ground by 55.4', () => {
+  it('his plane does not jump on 55.1: it stays up until 55.2.9 and is down on the ground by 55.4', () => {
     expect(tilt(heroFinish(beat(55, 1)))).toBeCloseTo(tilt(heroFinish(beat(55, 1) - STEP / 4)), 9)
-    for (let b = beat(55, 3.2); b < beat(55, 4); b += STEP / 4) expect(Math.abs(tilt(heroFinish(b + STEP / 4)) - tilt(heroFinish(b)))).toBeLessThan(0.03)
+    for (let b = beat(55, 2.9); b < beat(55, 4); b += STEP / 4) expect(Math.abs(tilt(heroFinish(b + STEP / 4)) - tilt(heroFinish(b)))).toBeLessThan(0.03)
+    expect(tilt(heroFinish(beat(55, 4)))).toBeCloseTo(STAND.rise, 9)
+  })
+
+  it('from 55.2.3 to 55.4 the middle of his body falls in one quickening curve with no hover: lower on every frame, and each tenth of a beat a longer drop than the one before', () => {
+    const high = (b: number): number => bodyAt(posed(b)).z
+    let last = high(beat(55, 2.3))
+    for (let b = beat(55, 2.3) + STEP; b <= beat(55, 4); b += STEP) { const z = high(b); expect(z).toBeLessThan(last); last = z }
+    let fell = 0
+    for (let n = 0; n < 17; n++) {
+      const d = high(beat(55, 2.3) + n / 10) - high(beat(55, 2.3) + (n + 1) / 10)
+      expect(d).toBeGreaterThan(fell)
+      fell = d
+    }
+    for (let b = beat(55, 2.3); b <= beat(55, 4); b += STEP / 4) expect(heroFinish(b).ground).toBeGreaterThanOrEqual(0)
   })
 
   it('on 55.4 he falls across the picture: still up and off to the side on 55.3, on the ground on 55.4, on the place of the first fixed frame', () => {
