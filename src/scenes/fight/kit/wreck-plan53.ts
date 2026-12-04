@@ -119,12 +119,15 @@ export const CRACKS53: readonly CrackSet[] = [
   { id: 'skid-29', at: [740, 538], rim: 70, hits: ['29.1+'], dies: '30.1', race: 0.1, lines: 6, far: [80, 200], step: 18, wide: [6, 1.5], seed: 2911 },
   // The kick's skid of 120 ends at (860,567).
   { id: 'skid-30', at: [860, 567], rim: 70, hits: ['30.3'], dies: '31.1', race: 0.1, lines: 6, far: [80, 200], step: 18, wide: [6, 1.5], seed: 3031 },
-  // The slam: he lies flat under the landed sole at (404,561).
-  { id: 'pin', at: [404, 561], rim: 30, hits: ['32.4+'], dies: '33.2+', race: 0.1, lines: 7, far: [100, 260], step: 20, wide: [7, 1.5], seed: 3241 },
-  // The foot that comes down near (676,690).
+  // The slam: he lies flat under the landed sole at (444,561).
+  { id: 'pin', at: [444, 561], rim: 30, hits: ['32.4+'], dies: '33.2+', race: 0.1, lines: 7, far: [100, 260], step: 20, wide: [7, 1.5], seed: 3241 },
+  // The foot that comes down near (676,690). (This place is from the slam's first stand; it follows the stamping foot once that foot's place is keyed.)
   { id: 'stamp-33', at: [676, 690], rim: 30, hits: ['33.4+'], dies: '34.2+', race: 0.1, lines: 6, far: [90, 220], step: 18, wide: [6, 1.5], seed: 3341 },
-  // BARS 35 TO 41. The hull drops on its side, its middle at (1071,624). (The light of 36.1 and of 40.4+ is not laid yet: the one wants its place, the other
-  // stands among the small pits, where little floor is left to carry it.)
+  // BARS 35 TO 41. On 36.1 a ring of light in the floor round the machine, 250 to 420 out from its middle, gone within a beat. The middle is RECKONED: the
+  // slam's stand (660,704) and the skid of 40 after it. Only the light is laid here; whatever is thrown up off the floor there is not this file's.
+  { id: 'ring-36', at: [700, 704], rim: 250, hits: ['36.1'], dies: '36.2', race: 0.1, lines: 12, far: [90, 145], step: 18, wide: [6, 1.5], seed: 3611 },
+  // The hull drops on its side, its middle at (1071,624). (The light of 40.4+ is not laid yet: it stands among the small pits, where little floor is left
+  // to carry it.)
   { id: 'on-its-side', at: [1071, 624], rim: 120, hits: ['37.4+'], dies: '38.2', race: 0.1, lines: 8, far: [90, 240], step: 20, wide: [7, 1.5], seed: 3741 },
   // He comes down limp onto the flat floor at (350,517) and slides to the middle of the cleared ring, (275,517): light runs out from where he first touches, over
   // the way of his slide and past it, and dies. Nothing that lasts.

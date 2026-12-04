@@ -217,6 +217,14 @@ describe('the wreck on the count of 53 bars: the state', () => {
     // The slam of 32.4+: the ring and the barrage's twelve; the crater under the ball (558,477) is not open yet.
     expect(rounds('pin').length).toBe(14)
     expect(rounds('pin').some((o) => o[0] === 558 && o[1] === 477)).toBe(false)
+    // The ring of 36.1: every point of its light lies 250 to 420 out from its middle, and some of it is laid.
+    {
+      const c = w.cracks.find((x) => x.id === 'ring-36')!, m = makeCracks(c)
+      try {
+        expect(m.lines.length).toBeGreaterThan(5)
+        for (const l of m.lines) for (const p of l.points) { const d = Math.hypot(p[0] - c.at[0], p[1] - c.at[1]); expect(d).toBeGreaterThan(249); expect(d).toBeLessThanOrEqual(420) }
+      } finally { m.dispose() }
+    }
     // His stamp in bar 48: every hole of the fight but the two the floor's own clock opens on 48.4+.
     expect(rounds('stamp').length).toBe(HOLES.length - 2)
     for (const c of w.cracks) {
