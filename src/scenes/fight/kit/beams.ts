@@ -36,8 +36,10 @@ export interface Sheath { half: number; k: number; phase: number; core: number }
 // thrown one after another for as long as the beam strikes. `split`: none of them flies nearer than this many radians to the line it is aimed
 // along (two fans, one to each side: what stands on that line stays clear). `heavy`: how many times as fast they fall. Left out: 0 and 1.
 // `streak`: each spark is drawn as a short streak along its own path, as long as it flies in this many seconds (the picture critic's word of
-// 8:48 AM MT, December 4: points tell no direction). Left out: 0, a round point as before.
-export interface Sparks { x: number; y: number; z: number; back: number; age: number; k: number; burst?: { fast: number; big: number; life: number; split?: number; heavy?: number; streak?: number } }
+// 8:48 AM MT, December 4: points tell no direction). Left out: 0, a round point as before. `fan`: how wide each of the two fans is, radians
+// (left out: what is left of 1.3 radians past `split`, as before). `glow`: how slowly a spark dims over its life, the power of what is left of it
+// (left out: 1.2 as before; smaller keeps it bright longer).
+export interface Sparks { x: number; y: number; z: number; back: number; age: number; k: number; burst?: { fast: number; big: number; life: number; split?: number; heavy?: number; streak?: number; fan?: number; glow?: number } }
 export interface BeamsState {
   // His beam, from his palms to the place it ends on; null: no beam.
   his: Ray | null
@@ -86,12 +88,12 @@ const BLUE: [number, number, number] = [0.3, 0.55, 1]
 const ray = (r: Ray | null): number[] => (r ? [1, r.x, r.y, r.z, r.toX, r.toY, r.power, r.open, r.toZ ?? r.z] : [0, 0, 0, 0, 0, 0, 0, 0, 0])
 const ball = (b: Ball | null): number[] => (b ? [1, b.x, b.y, b.z, b.r, b.alpha] : [0, 0, 0, 0, 0, 0])
 const RAY = 9, BALL = 6
-const HIS = 0, ITS = HIS + RAY, MID = ITS + RAY, DOME = MID + BALL, WHITE_AT = DOME + BALL, SPARK = WHITE_AT + BALL, SMOKE = SPARK + 6, SPARKS = SMOKE + 6, HID = SPARKS + 7, TALL = HID + 1, SHEATH = TALL + 1, LAMPS = SHEATH + 5, HITS = LAMPS + 1, COOL = HITS + 7, SHEATH_ITS = COOL + 1, LENGTH = SHEATH_ITS + 5
+const HIS = 0, ITS = HIS + RAY, MID = ITS + RAY, DOME = MID + BALL, WHITE_AT = DOME + BALL, SPARK = WHITE_AT + BALL, SMOKE = SPARK + 6, SPARKS = SMOKE + 6, HID = SPARKS + 7, TALL = HID + 1, SHEATH = TALL + 1, LAMPS = SHEATH + 5, HITS = LAMPS + 1, COOL = HITS + 9, SHEATH_ITS = COOL + 1, LENGTH = SHEATH_ITS + 5
 
 /** The one shape of the beams layer for a frame: an anchor that carries the state as numbers. A cell pushes it on the draw list. */
 export function shapeOf(state: BeamsState): Shape {
   const s = state.spark, k = state.smoke, f = state.sparks
-  const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0]), state.lamps ?? 1, ...(f?.burst ? [1, f.burst.fast, f.burst.big, f.burst.life, f.burst.split ?? 0, f.burst.heavy ?? 1, f.burst.streak ?? 0] : [0, 1, 1, 0, 0, 1, 0]), state.cool ?? 1, ...(state.sheathIts ? [1, state.sheathIts.half, state.sheathIts.k, state.sheathIts.phase, state.sheathIts.core] : [0, 0, 0, 0, 0])]
+  const v = [...ray(state.his), ...ray(state.its), ...ball(state.ball), ...ball(state.dome), ...ball(state.white), ...(s ? [1, s.x, s.y, s.z, s.r, s.k] : [0, 0, 0, 0, 0, 0]), ...(k ? [1, k.x, k.y, k.z, k.age, k.k] : [0, 0, 0, 0, 0, 0]), ...(f ? [1, f.x, f.y, f.z, f.age, f.k, f.back] : [0, 0, 0, 0, 0, 0, 0]), state.whiteHid ? 1 : 0, state.whiteTall ?? 1, ...(state.sheath ? [1, state.sheath.half, state.sheath.k, state.sheath.phase, state.sheath.core] : [0, 0, 0, 0, 0]), state.lamps ?? 1, ...(f?.burst ? [1, f.burst.fast, f.burst.big, f.burst.life, f.burst.split ?? 0, f.burst.heavy ?? 1, f.burst.streak ?? 0, f.burst.fan ?? -1, f.burst.glow ?? 1.2] : [0, 1, 1, 0, 0, 1, 0, -1, 1.2]), state.cool ?? 1, ...(state.sheathIts ? [1, state.sheathIts.half, state.sheathIts.k, state.sheathIts.phase, state.sheathIts.core] : [0, 0, 0, 0, 0])]
   return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v }
 }
 
@@ -334,7 +336,7 @@ function poseSparks(puffs: THREE.Mesh[], v: readonly number[], i: number): void 
     const u = t / life
     const a = hash01(j, round), b = hash01(j + 31, round), c = hash01(j + 67, round)
     const split = hit ? v[HITS + 4]! : 0
-    const aim = v[i + 6]! + (split > 0 ? (a < 0.5 ? -1 : 1) * (split + Math.abs(a - 0.5) * 2 * Math.max(0, 1.3 - split)) : (a - 0.5) * 2.6)
+    const aim = v[i + 6]! + (split > 0 ? (a < 0.5 ? -1 : 1) * (split + Math.abs(a - 0.5) * 2 * (hit && v[HITS + 7]! >= 0 ? v[HITS + 7]! : Math.max(0, 1.3 - split))) : (a - 0.5) * 2.6)
     const far = (FLECK.speed[0] + (FLECK.speed[1] - FLECK.speed[0]) * b) * t * (1 - 0.45 * u) * fast
     const z = Math.max(1, v[i + 3]! + ((FLECK.up[0] + (FLECK.up[1] - FLECK.up[0]) * c) * t - 0.5 * FLECK.fall * (hit ? v[HITS + 5]! : 1) * t * t) * fast)
     m.position.set(v[i + 1]! + Math.cos(aim) * far - 960, 540 - (v[i + 2]! + Math.sin(aim) * far), z)
@@ -345,7 +347,7 @@ function poseSparks(puffs: THREE.Mesh[], v: readonly number[], i: number): void 
     const rise = z > 1 ? ((FLECK.up[0] + (FLECK.up[1] - FLECK.up[0]) * c) - FLECK.fall * (hit ? v[HITS + 5]! : 1) * t) * fast * half : 0
     ;(un.uWay!.value as THREE.Vector3).set(Math.cos(aim) * run, -Math.sin(aim) * run, rise)
     un.uSize!.value = FLECK.r * (0.7 + 0.6 * c) * big
-    un.uK!.value = (hit ? 2.8 : 1.8) * (1 - u) ** 1.2
+    un.uK!.value = (hit ? 2.8 : 1.8) * (1 - u) ** (hit ? v[HITS + 8]! : 1.2)
     un.uFall!.value = hit ? 2.2 : 1.4
     un.uBody!.value = 0
     ;(un.uColour!.value as THREE.Color).setRGB(HOT[0], HOT[1], HOT[2])
