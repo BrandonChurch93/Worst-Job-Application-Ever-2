@@ -122,3 +122,15 @@ export const kickCut = (take: Take): number => (KICK_CUT_AFTER_STAND ? afterBlow
 // frame and the view of the second fall begins on the first film picture after it.
 export const TRIPLE_CUT_AFTER_BLOW: boolean = on('tripleCutAfterBlow')
 export const tripleCut = (take: Take): number => (TRIPLE_CUT_AFTER_BLOW ? afterBlow(take, take.frameOf(NAMES.triple)) : take.frameOf(NAMES.triple))
+// THE FIREHOUSE'S CUT (ruling T130 v 2), its own switch `houseCutEarly`, off the same way. The mouth's name may stand one frame before the slam,
+// and the film shows every second frame: the cut then lands on the slam's own picture. On, and where the take names the mouth, the firehouse's
+// view begins a few frames sooner, on an even frame, so that it stands on two film pictures with him coming at the doorway before the slam;
+// never sooner than two frames after the view before it began.
+export const HOUSE_CUT_EARLY: boolean = on('houseCutEarly')
+const HOUSE_CUT = { sooner: 3 }
+export const houseCut = (take: Take): number => {
+  const mouth = take.frameOf(NAMES.house)
+  if (!HOUSE_CUT_EARLY || NAMES.house !== 'houseMouth') return mouth
+  const f = mouth - HOUSE_CUT.sooner
+  return Math.min(mouth, Math.max(f % 2 === 0 ? f : f - 1, tripleCut(take) + 2))
+}
