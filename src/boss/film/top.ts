@@ -3,6 +3,7 @@ import { ARMOUR, EYE_FILM, bodySpikes } from '../look1/armour'
 import { CANNON, FEET, HIPS, HULL, LEG } from '../look1/numbers'
 import { K, legIk, spearEnd } from '../look1/pose'
 import { ROAR, SHOWN, STAB, STATE, bossPlaceAt, legActAt, roarAct, roarAt, stateAt } from './act'
+import { answeredAt, lashOf, restOf } from './answers'
 import { staggerAt } from './blows-answer'
 import { CUE } from './cues'
 
@@ -17,20 +18,24 @@ export const BODY = {
   round: [[CANNON.pivotX + CANNON.breech[0], CANNON.pivotX + CANNON.breech[1], CANNON.r.breech], [CANNON.pivotX + CANNON.ribs[0], CANNON.pivotX + CANNON.ribs[1], CANNON.r.ribs]]
 } as const
 
-export interface Lean { x: number; y: number; heading: number; pitch: number; risen: number }
+const STILL = { x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 } as const
+export interface Lean { x: number; y: number; heading: number; pitch: number; roll: number; risen: number }
 export function leanAt(frame: number): Lean {
-  const at = bossPlaceAt(frame), st = staggerAt(Math.floor(frame)), act = roarAct(frame), c = Math.cos(at.heading), s = Math.sin(at.heading)
+  const an = frame > CUE.FALL ? null : answeredAt(frame), own = an && !an.free
+  const at = bossPlaceAt(frame), st = own ? STILL : staggerAt(Math.floor(frame)), act = own ? null : roarAct(frame), c = Math.cos(at.heading), s = Math.sin(at.heading)
   const away = (ROAR.back * (act?.gather ?? 0) - ROAR.fore * (act?.lift ?? 0)) * K
+  const pitch = BODY.pitch + (an && own ? an.pitch : SHOWN.bow * roarAt(frame)) - st.pitch, roll = an ? an.roll : 0
+  const risen = BODY.risen - ROAR.sink * (act?.gather ?? 0) + ROAR.rise * (act?.lift ?? 0) - (st.dip + (own ? 0 : stateAt(Math.floor(frame)).sag)) / K
   return {
-    x: at.x - c * away + st.x, y: at.y - s * away + st.y, heading: at.heading,
-    pitch: BODY.pitch + SHOWN.bow * roarAt(frame) - st.pitch,
-    risen: BODY.risen - ROAR.sink * (act?.gather ?? 0) + ROAR.rise * (act?.lift ?? 0) - (st.dip + stateAt(Math.floor(frame)).sag) / K
+    x: at.x - c * away + st.x + (an ? an.x : 0), y: at.y - s * away + st.y + (an ? an.y : 0), heading: at.heading - (an ? an.yaw : 0),
+    pitch, roll,
+    risen: an ? risen + (restOf(roll, pitch) - risen) * an.lie + an.up / K : risen
   }
 }
 export function hullPointAt(frame: number, fwd: number, left: number, up: number): [number, number, number] {
   const L = leanAt(frame), c = Math.cos(L.heading), s = Math.sin(L.heading), cp = Math.cos(L.pitch), sp = Math.sin(L.pitch)
-  const z = up - BODY.risen * K, ahead = fwd * cp + z * sp
-  return [L.x + ahead * c + left * s, L.y + ahead * s - left * c, z * cp - fwd * sp + L.risen * K]
+  const z0 = up - BODY.risen * K, cr = Math.cos(L.roll), sr = Math.sin(L.roll), side = left * cr - z0 * sr, z = z0 * cr + left * sr, ahead = fwd * cp + z * sp
+  return [L.x + ahead * c + side * s, L.y + ahead * s - side * c, z * cp - fwd * sp + L.risen * K]
 }
 
 export const barrelDroopAt = (frame: number): number => (frame < CUE.DOWN ? (STATE.dead.droop * stateAt(Math.floor(frame)).sag) / STATE.dead.sag : 0)
@@ -56,10 +61,11 @@ export function hullTopAt(frame: number, x: number, y: number): number | null {
 }
 
 export function feetAt(frame: number): { x: number; y: number }[] {
-  const at = bossPlaceAt(frame), c = Math.cos(at.heading), s = Math.sin(at.heading)
+  const at = bossPlaceAt(frame), c = Math.cos(at.heading), s = Math.sin(at.heading), an = frame > CUE.FALL ? null : answeredAt(frame)
   return FEET.map((f, i) => {
     const h = HIPS[i]!, fwd = (f[0] + (f[0] - h[0]) * BODY.spread) * K, left = (f[1] + (f[1] - h[1]) * BODY.spread) * K
-    return { x: at.x + fwd * c + left * s, y: at.y + fwd * s - left * c }
+    const limb = an ? an.feet[i]! : null
+    return { x: at.x + fwd * c + left * s + (limb ? limb.x : 0), y: at.y + fwd * s - left * c + (limb ? limb.y : 0) }
   })
 }
 
@@ -69,9 +75,13 @@ export function legsAt(frame: number): { hip: P3; knee: P3; spike: P3; foot: P3;
   const feet = feetAt(frame)
   return HIPS.map((h, i) => {
     const hip = hullPointAt(frame, h[0] * K, h[1] * K, (LEG.hipZ + BODY.risen) * K), foot: P3 = [feet[i]!.x, feet[i]!.y, 0]
-    const act = legActAt(Math.floor(frame), i)
+    const an = frame > CUE.FALL ? null : answeredAt(frame), limb = an ? an.feet[i]! : null
+    if (limb) foot[2] += limb.z
+    const act = an && !an.free ? lashOf(an, i) : legActAt(Math.floor(frame), i)
     const reach = act ? (act.out * STAB.stake) / K : 0
     if (act) for (let n = 0; n < 3; n++) foot[n] = foot[n]! + (act.at[n]! - (n === 2 ? act.out * LEG.ankle * K : 0) - foot[n]!) * act.k
+    if (limb && limb.pull !== 0) { foot[0] += (hip[0] - foot[0]) * limb.pull; foot[1] += (hip[1] - foot[1]) * limb.pull }
+    if (limb && limb.ride) { const f = FEET[i]!, rest = hullPointAt(frame, (f[0] + (f[0] - h[0]) * BODY.spread) * K, (f[1] + (f[1] - h[1]) * BODY.spread) * K, 0); for (let n = 0; n < 3; n++) foot[n] = foot[n]! + (hip[n]! + (rest[n]! - hip[n]!) * (1 - (limb.curl ?? 0)) - foot[n]!) * limb.ride }
     const at: P3 = [foot[0] / K, -foot[1] / K, foot[2] / K]
     const knee = legIk([hip[0] / K, -hip[1] / K, hip[2] / K], at, (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean + (act ? act.knee * act.k : 0), LEG.a * BODY.legs, LEG.b * BODY.legs + reach).knee
     const end = reach > 0 ? spearEnd(knee, at, LEG.b * BODY.legs, reach) : null

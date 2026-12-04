@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { CUE, SCENE, filmFrameNow, type CueName } from '../../boss/film/cues'
 import { FILM_BREAKS } from '../../boss/film/breaks'
 import { arrowAt } from '../../boss/film/path'
+import { ownFrameNow, playedFrameNow, setPlayedFrame } from '../../film-clock'
 import { shockAt } from '../../boss/film/act'
 import { finishBeamAt } from '../../boss/film/beam'
 import { POWER_AURA, POWER_BURST, POWER_PULSES, powerPulse } from '../../cursor/act/aura'
@@ -248,6 +249,7 @@ export function jetIsClear(g: Geyser, arrow: (frame: number) => Pt | null = arro
 let GEYSER_LIST: Geyser[] | null = null
 export function geysers(): Geyser[] {
   if (GEYSER_LIST) return GEYSER_LIST
+  if ((globalThis as any).__sw?.gey && playedFrameNow() !== null) { const p = playedFrameNow(), o = ownFrameNow(); setPlayedFrame(null); try { return geysers() } finally { setPlayedFrame(p, o) } }
   const out: Geyser[] = []
   const add = (why: Why, n: number, at: Pt, event: number, o: { jet: number; height: readonly number[]; width: number }, size = 1, after: number | null = null): boolean => {
     // The point itself first, then the points of the seams round it, nearest first; at each the full height first; a

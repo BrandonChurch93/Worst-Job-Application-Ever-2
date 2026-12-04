@@ -123,7 +123,7 @@ const fighter = (at: number): V3 | null => {
   return p ? [p[0] - 960, 540 - p[1], p[2]] : null
 }
 
-export const sceneRow = (frame: number): Row | null => (SHOTS_ON ? ROWS.find((r) => frame >= r.from && frame < r.until) ?? null : null)
+export const sceneRow = (frame: number): Row | null => ((globalThis as any).__sw?.lens ? { name: 'trial', from: 0, until: 1e9, a: (globalThis as any).__sw.lens as Lens } : SHOTS_ON ? ROWS.find((r) => frame >= r.from && frame < r.until) ?? null : null)
 
 // `frame`: the film frame being drawn, whole, so that every step of one shutter is in the same row. `at`: the step's own place in the film, by which the lens moves inside the row.
 export function sceneShot(frame: number, at: number, pointer: V3, boss: V3): Shot | null {

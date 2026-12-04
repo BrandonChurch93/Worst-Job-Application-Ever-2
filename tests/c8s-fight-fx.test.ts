@@ -43,6 +43,48 @@ describe('the balls and flashes of the fight as they are drawn', () => {
     }
     fx.dispose()
   })
+  it('a held contact throws short streaks off it and a heavy one has a small hot core at the knuckles: 8 to 20 px long at 960, clear of the glove, away from the thing struck, gone within 4 frames', () => {
+    // The Builder's ruling on strip 1h (December 2, 1:29 AM MT) and the sheet critic's: round dots lay on the glove like beads.
+    const b = BLOWS.find((k) => k.frame === 9039)!
+    expect(fightFxAt(b.frame - 1).sparks.filter((k) => k.line)).toEqual([])
+    // Born on 9039 and 9040 only, each living 2 frames: none of them is left on 9042, when he has gone (the sheet critic on strip 1i).
+    for (let f = b.frame; f < b.frame + 3; f++) {
+      const lines = fightFxAt(f).sparks.filter((k) => k.line)
+      expect(lines.length, `streaks ${f}`).toBeGreaterThanOrEqual(8)
+      for (const k of lines) {
+        const long = Math.hypot(...k.line!)
+        expect(long, `long ${f}`).toBeGreaterThanOrEqual(2.9)
+        expect(long, `long ${f}`).toBeLessThanOrEqual(7.1)
+        expect(k.r, `thin ${f}`).toBeLessThanOrEqual(2)
+        // Clear of the glove and the arm (trial 1i: begun at the row, they lay on the glove): 17 px or more above or below the middle of the fist (6 px above
+        // the wrist), and never further back than 12 px behind the knuckles, which are 17 px or more past the row.
+        expect(Math.abs(k.z - (b.z + 6)), `off the glove ${f}`).toBeGreaterThanOrEqual(17)
+        expect(k.x, `off the arm ${f}`).toBeGreaterThanOrEqual(b.x + 5)
+        // It flies away from the thing struck (the blow goes east here), up or down.
+        expect(k.line![0], `away ${f}`).toBeLessThan(0)
+        expect(Math.abs(k.line![2]), `up or down ${f}`).toBeGreaterThan(Math.abs(k.line![0]))
+      }
+    }
+    expect(fightFxAt(b.frame + 3).sparks.filter((k) => k.line)).toEqual([])
+    // The lower ones fly toward the south (the film's lens) and are told nearer the lens: they come out from under the plate's foot.
+    const low = fightFxAt(b.frame + 1).sparks.filter((k) => k.line && k.line[2] < 0)
+    expect(low.length).toBeGreaterThanOrEqual(4)
+    for (const k of low) { expect(k.line![1]).toBeGreaterThan(0); expect(k.near).toBeGreaterThanOrEqual(30) }
+    // The core: a splat flat against the plate on each held frame (never a round spark: the sheet critic on strip 1i, it read as a lamp), 9 px on the contact,
+    // half on the next frame and a third on the last, hotter to cooler; it goes on with the fist as he presses in; none before and none after.
+    const cores = [0, 1, 2].map((k) => fightFxAt(b.frame + k).sparks.filter((s) => !s.line && !s.dust))
+    expect(cores.map((c) => c.length)).toEqual([1, 1, 1])
+    expect(cores.map((c) => c[0]!.r)).toEqual([9, 4.5, 3])
+    expect(cores.map((c) => c[0]!.heat)).toEqual([0, 1, 2])
+    for (const c of cores) { expect(c[0]!.splat![0]).toBeGreaterThan(0.9); expect(Math.hypot(...c[0]!.splat!)).toBeCloseTo(1, 5) }
+    expect(cores[0]![0]!.x - b.x).toBeGreaterThanOrEqual(14)
+    expect(cores[0]![0]!.x - b.x).toBeLessThanOrEqual(20)
+    expect(cores[1]![0]!.x - cores[0]![0]!.x).toBeCloseTo(8, 0)
+    expect(cores[2]![0]!.x - cores[1]![0]!.x).toBeCloseTo(5, 0)
+    expect(cores[0]![0]!.z - b.z).toBeGreaterThanOrEqual(3)
+    expect(cores[0]![0]!.z - b.z).toBeLessThanOrEqual(8)
+    expect(fightFxAt(b.frame + 3).sparks.filter((s) => !s.line && !s.dust)).toEqual([])
+  })
   it('a heavy fist or shoe has a wide flash for as long as its contact is held, on the thing struck and told BEHIND the limb as the lens sees it (40 px, or the blow\'s own number): the limb is dark and whole before it', () => {
     const fx = makeFightFx()
     expect(heavy.length).toBeGreaterThanOrEqual(8)
@@ -52,8 +94,9 @@ describe('the balls and flashes of the fight as they are drawn', () => {
       const first = flashes(fx, b.frame).filter((m) => off(m, b) < 30)
       expect(first.length, `flash ${b.frame}`).toBe(1)
       const wide = first[0]!.material.uniforms.uSize!.value as number
-      expect(wide, `width ${b.frame}`).toBeGreaterThanOrEqual(90)
-      expect(wide, `width ${b.frame}`).toBeLessThanOrEqual(135)
+      // 200 to 260 px of the page across (the sheet critic on sheet 1g-b: at 111 the star was 50 px at 960; asked 100 or more on the contact, half on the next).
+      expect(wide, `width ${b.frame}`).toBeGreaterThanOrEqual(200)
+      expect(wide, `width ${b.frame}`).toBeLessThanOrEqual(260)
       expect(first[0]!.material.uniforms.uBack!.value, `behind ${b.frame}`).toBe(told.back ?? 40)
       expect(told.back ?? 40, `behind ${b.frame}`).toBeGreaterThanOrEqual(12)
       expect(told.life, `life ${b.frame}`).toBeGreaterThanOrEqual(1)
@@ -65,6 +108,7 @@ describe('the balls and flashes of the fight as they are drawn', () => {
         expect(next.length, `held ${b.frame + k}`).toBe(1)
         const w = next[0]!.material.uniforms.uSize!.value as number
         expect(w, `held width ${b.frame + k}`).toBeLessThan(was)
+        if (k === 1) expect(w, `half on the second frame ${b.frame + k}`).toBeCloseTo(wide / 2, 5)
         expect(w, `held width ${b.frame + k}`).toBeGreaterThanOrEqual(40)
         was = w
       }
