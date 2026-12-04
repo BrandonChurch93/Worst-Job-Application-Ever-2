@@ -194,7 +194,7 @@ export function knocked(s: Seat, n: number, blows: readonly Blow[], opts: { ring
 // wider and trembling more as the hold goes on, and every blow throws his tip off the leaf the other way; he works it back on. Turns, a press to the glass and the
 // tremble only: the door stops on him, he does not give. `from`: the frame the leaf lands on him (a blow too). `thumps`: the frames of the blows after it, in order.
 // `until`: the frame the last blow squeezes him out (the caller's act takes over there). `rock`: the rock's width at its fullest, radians (left out: 0.45, about 26
-// degrees to each side). `swing`: how far the hardest blow throws his tip, radians (left out: 1.5). Comes back: his seat. No frame of the hold is like another.
+// degrees to each side). `swing`: how far the hardest blow throws his tip, radians (left out: 2.4; the leaf's landing is 0.78 of it). Comes back: his seat. No frame of the hold is like another.
 export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readonly number[], opts: { from: number; until: number; rock?: number; swing?: number; show?: number }): Seat {
   const beats = [opts.from, ...thumps, opts.until]
   const k = clamp((n - opts.from) / Math.max(1, opts.until - opts.from))
@@ -209,9 +209,11 @@ export function pinned(n: number, glass: Glass, eye: Eye, at: V3, thumps: readon
   if (n >= opts.from) seat = swung(seat, seat.face, side * (opts.rock ?? 0.45) * load * Math.sin(Math.PI * t))
   // The blows: the leaf's landing and every thump after it, each harder, each against the side he rocks to next (so the blow turns him about).
   const way = sub(glass.at, at)
-  const blows: Blow[] = beats.slice(0, -1).map((b, j) => ({ n: b, way, hard: 0.55 + 0.45 * (j / Math.max(1, beats.length - 2)), turn: j % 2 === 0 ? -1 : 1 }))
-  const gap = (opts.until - opts.from) / Math.max(1, beats.length - 1)
-  return knocked(seat, n, blows, { ring: gap * 1.1, swing: opts.swing ?? 1.5 })
+  // The leaf's landing is a hard blow already (0.78 of the hardest); each after it is harder, the last the hardest.
+  const blows: Blow[] = beats.slice(0, -1).map((b, j) => ({ n: b, way, hard: 0.78 + 0.22 * (j / Math.max(1, beats.length - 2)), turn: j % 2 === 0 ? -1 : 1 }))
+  // A blow rings for about as long as the first stretch between two blows lasts, so he is back on the leaf before the next.
+  const gap = Math.max(4, (beats[1] ?? opts.until) - opts.from)
+  return knocked(seat, n, blows, { ring: gap * 0.9, swing: opts.swing ?? 2.4 })
 }
 
 // A COMER: a steel ball on this frame. `at`: its middle now. `from`: the frame he turns to face it. `hit`: the frame of its blow. `way`: which way the blow drove him. `hard` 0 to 1.
@@ -253,7 +255,8 @@ export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer
   comers.forEach((c, i) => {
     if (n < c.from) return
     const k = ease((n - c.from) / Math.max(1, c.over ?? 7))
-    const to = aimed(glass, eye, c.at, show)
+    // Until its blow his tip is on the comer; once it has struck him he does not follow it as it flies off: his tip stays on where the blow came from.
+    const to = aimed(glass, eye, n > c.hit ? sub(glass.at, mul(unit(c.way, [0, -1, 0]), ROOM.ball)) : c.at, show)
     // A comer of the same file takes his tip over from the one before it; a comer alone is turned to from his rest.
     const filed = i > 0 && look !== undefined && c.from <= comers[i - 1]!.hit + back
     look = filed ? round(look!, to, k, c.round) : to
@@ -263,5 +266,7 @@ export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer
   if (look && on > 0) seat = round(seat, look, on, first?.round)
   // A steel ball's blow throws his tip further round than another blow (`swing`, radians at its fullest for a blow of 1; left out: 2.2, about 95 degrees on the frame
   // after the hardest blow): among three dark balls a small jolt of a small arrow is not seen.
-  return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn })), { ring: opts.ring, swing: opts.swing ?? 2.2 })
+  // Every comer throws his tip the SAME way round as the lens sees it unless the caller says otherwise (`turn`, left out: 1, against the clock): one blow thrown
+  // one way and the next the other read as a throw and a glance. The caller picks the way that takes his tip DOWN the picture in his lens.
+  return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn ?? 1 })), { ring: opts.ring, swing: opts.swing ?? 2.2 })
 }

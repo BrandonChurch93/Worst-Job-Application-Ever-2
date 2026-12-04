@@ -162,7 +162,8 @@ export function rough2(n: number): StandFrame {
 // (low, in front of the house), and the stand's table does not draw the leaf falling: the leaf is the table-parts kit's.
 const LEAF_Y = TIER_Y[2]! + 3.8
 export const leafFoot = (glass: Glass): V3 => [glass.at[0], 540 - px(LEAF_Y), px(floorZ(2)) + BALL]
-const THUMPS: readonly number[] = [1, 2, 3, 4, 5, 6].filter((i) => has(`houseThump.${i}`)).map((i) => at(`houseThump.${i}`))
+// The blows after the landing: every thump the clock names, and the third blow on `houseOut` where the clock names it (ruling T51).
+const THUMPS: readonly number[] = [...[1, 2, 3, 4, 5, 6].filter((i) => has(`houseThump.${i}`)).map((i) => at(`houseThump.${i}`)), ...(has('houseOut') ? [at('houseOut')] : [])]
 export const HOUSE = { from: at('houseSlam'), until: at('houseKick'), thumps: THUMPS }
 const FRONT: V3 = [0.32, -0.88, 0.34]
 export function rough3(n: number): StandFrame {
