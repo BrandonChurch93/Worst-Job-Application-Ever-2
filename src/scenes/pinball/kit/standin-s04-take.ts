@@ -46,6 +46,10 @@ export const PLAN = {
 const FULL = path.take.full / 10
 // Is the take's first half laid (T56)? Then from s04 to coilOut the names and the ball are the take's own.
 const lawful = (): boolean => ['slingWire', 'wireOn', 'coilIn', 'coilOut'].every((x) => x in path.take.frames) && path.take.frames['s04'] === at('s04')
+// Is the WHOLE span laid in the take (way C, rulings T69 and T81: the held flipper, two banks, the sign, ONE steel ball square on him, the drop,
+// click2 the save, click3)? Then every name of the span, the ball, the steel ball and every track are the take's own, and nothing below is asked.
+const WHOLE = ['heldOn', 'heldOff', 'bank.1', 'bank.2', 'signHit', 'kickBack', 'steelOut', 'steelHit', 'click2', 'click3', 's05']
+export const whole = (): boolean => lawful() && WHOLE.every((x) => x in path.take.frames)
 const taken = (n: number): P => { const b = path.ballAt(n); return [b.x, b.y, b.z] }
 const framesFor = (way: number, v0: number, v1 = v0): number => Math.max(1, Math.round((way / (((v0 + v1) / 2) * FULL)) * FPS))
 let counted: Record<string, number> | null = null
@@ -55,6 +59,14 @@ const frames = (): Record<string, number> => {
   const way = (a: P, b: P): number => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
   let n = at('s04')
   F['s04'] = n
+  if (whole()) {
+    // THE TAKE'S OWN CLOCK for the whole span. One name stays this sequence's: the cut into the near view of 4.1, after slingWire (T56 b, T82).
+    const t = path.take.frames
+    for (const [name, f] of Object.entries(t)) if (f >= t['s04']! && f <= t['s05']!) F[name] = f
+    F['shot4.1'] = t['slingWire']! + PLAN.cutAfter
+    counted = F
+    return F
+  }
   if (lawful()) {
     // T56: THE TAKE'S FIRST HALF (the pinball builder's head 9e82a90e): from s04 to coilOut the names and the ball are the take's own, and the cut
     // into the near view of 4.1 lies after slingWire (T56 b). He is the take's for `lane` frames more, down the right inlane to its floor.
@@ -111,6 +123,7 @@ export const frameOf = (name: string): number => frames()[name] ?? at(name)
 // When the take's path reaches the span, the stand-in's frames are the take's and this is n itself.
 const TIED = ['s04', 'coilIn', 'coilOut', 'signHit', 'kickBack', 'steelHit.1', 'steelHit.2', 'steelHit.3', 'lampsOut', 'steelDrain.1', 'steelDrain.2', 'steelDrain.3', 'click2', 'doorLit', 'click3', 's05']
 export const takeFrame = (n: number): number => {
+  if (whole()) return n
   // Only the names both have, and only those in the same order in both.
   const ties: [number, number][] = []
   for (const name of TIED) {
@@ -256,6 +269,7 @@ const fireOf = (n: number): string => (n < frameOf('steelHit.3') ? 'roar' : n < 
 export interface Ball { x: number; y: number; z: number; vx: number; vy: number; vz: number; speed: number; st: string; fire: string; rate: number }
 // The ball on a frame: balls, x across, y down the page, z up; speeds in true balls a second.
 export const ballAt = (n: number): Ball => {
+  if (whole()) return path.ballAt(n)
   const p = place(n), a = place(n - 0.5), b = place(n + 0.5)
   const vx = (b[0] - a[0]) * FPS, vy = (b[1] - a[1]) * FPS, vz = (b[2] - a[2]) * FPS
   return { x: p[0], y: p[1], z: p[2], vx, vy, vz, speed: Math.hypot(vx, vy, vz), st: stateOf(n), fire: fireOf(n), rate: rateAt(n) }
@@ -263,6 +277,11 @@ export const ballAt = (n: number): Ball => {
 
 // The three steel balls (1 to 3): out of the firehouse's doors in one file, to their blow on him, on down the dead flipper and off its tip into the drain. Null while one is not on the table.
 export const steelAt = (i: number, n: number): { x: number; y: number; z: number; vx: number; vy: number; vz: number; speed: number } | null => {
+  if (whole()) {
+    // Way C: ONE steel ball, the take's `steel`, on the Street's floor (the first of the three this stand-in knew; the other two are not).
+    const s = i === 1 ? path.steelAt('steel', n) : null
+    return s ? { x: s.x, y: s.y, z: F2, vx: s.vx, vy: s.vy, vz: 0, speed: Math.hypot(s.vx, s.vy) } : null
+  }
   const at = (m: number): P | null => {
     const out = frameOf(`steelOut.${i}`), hit = frameOf(`steelHit.${i}`), drain = frameOf(`steelDrain.${i}`)
     if (m < out || m > drain + 8) return null
@@ -282,6 +301,7 @@ export const steelAt = (i: number, n: number): { x: number; y: number; z: number
 
 // A moving thing of the table on a frame: flipper.0 to flipper.5 in degrees (25 hanging), the firehouse's doors 0 to 1 (a stand-in track of pin_s04's).
 export const trackAt = (name: string, n: number): number => {
+  if (whole() && name in path.take.tracks) return path.trackAt(name, n)
   if (name === 'flipper.5') return flipper5(n)
   if (name.startsWith('flipper.')) return FLIP.rest
   if (name === 'fireDoors') return clamp((n - frameOf('houseDoors')) / 3)

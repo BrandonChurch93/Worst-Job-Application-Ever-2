@@ -96,13 +96,13 @@ export const draw: Draw = (at, out) => {
 
   // HIS FIRE. Full from the border to the third steel ball's blow: one long body of flame on the wire (4.1), a helix on the coil's glass (4.2, the
   // fire's own trail round the turns), a tail on the board, with the scorch of his way on the Street's floor.
-  if (n < f(N.steelHit[2])) {
+  if (n < f(N.stop)) {
     fx.burn(out, { ...fire, lit })
     fx.wireFire(out, Math.min(clamp((n - f(N.wireOn)) / E.wireEase), clamp((f(N.coilIn) - n) / E.wireEase)))
     if (n >= f(N.coilOut)) fx.scorch(out, { was, frames: Math.min(E.scorch, n - f(N.coilOut)) })
   } else if (n < f(N.cutShoulder)) {
     // Stopped dead by the third: his fire sinks to a coal, and a coal he stays down the slope, onto the flipper and through the catch.
-    const sunk = clamp((n - f(N.steelHit[2])) / E.sink)
+    const sunk = clamp((n - f(N.stop)) / E.sink)
     if (sunk < 1) { fx.burn(out, { ...fire, lit, level: 1 - sunk }); fx.calm(out, sunk) }
     fx.coal(out, { ...fire, glow: E.coal * sunk })
   } else if (n < f(N.click3)) {
@@ -123,12 +123,13 @@ export const draw: Draw = (at, out) => {
 
   // EVERY BLOW HAS ITS FLASH (the kit's blow: full on its own frame and in the picture on the next, the law of two frames): small at the two banks
   // and the kick back, a ball and a half at the sign and at each steel ball, where the two meet.
-  const blows: [string, number][] = [[N.bank1, E.crack], [N.bank2, E.crack], [N.signHit, 1], [N.kickBack, E.crack], ...N.steelHit.map((x): [string, number] => [x, 1]), [N.slingWire, E.sling]]
-  blows.forEach(([name, size], id) => {
+  // (name, size, the steel ball that strikes him there or 0)
+  const blows: [string, number, number][] = [[N.bank1, E.crack, 0], [N.bank2, E.crack, 0], [N.signHit, 1, 0], [N.kickBack, E.crack, 0], [N.slingWire, E.sling, 0], ...N.steelHit.map((x, i): [string, number, number] => [x, 1, i + 1])]
+  blows.forEach(([name, size, steel], id) => {
     if (!hasFrame(name)) return
     const age = n - f(name)
     if (age < 0 || age >= E.blow) return
-    const b = ballAt(f(name)), s = id > 3 && id < 7 ? steelAt(id - 3, f(name)) : null
+    const b = ballAt(f(name)), s = steel ? steelAt(steel, f(name)) : null
     fx.blow(out, { id, at: s ? { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 } : { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames: E.blow })
   })
 
