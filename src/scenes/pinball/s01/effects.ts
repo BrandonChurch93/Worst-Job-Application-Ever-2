@@ -29,7 +29,11 @@ export const FX = {
   // this long; this many coins burst from the door on each of its turns.
   wingLead: 2,
   wingSparks: 24,
-  coins: 5
+  coins: 5,
+  // The drum of light dies this many frames after the throw (the effects helper's word, 2:57 AM MT Dec 4); the way he leaves by is read off the
+  // take over this many frames from the throw.
+  drumAfter: 10,
+  wayFrames: 2
 }
 const DEG = Math.PI / 180
 // A flipper's own outline box in balls, as it hangs on this frame (the table-parts kit gives its angle).
@@ -50,7 +54,11 @@ export const draw: Draw = (a, out) => {
   const ball = ballAt(n)
   // SHOT 1.1: under his passing point the ring flickers on the right Street flipper and dies. He does not notice. Behind the switch ringBefore.
   const street = since('ringStreet', n)
-  if (ringBefore && street >= 0 && street < FX.streetRing) fx.ring(out, { round: flipperBox(STREET_FLIPPER, n), state: 'flicker', k: street / FX.streetRing, n })
+  if (ringBefore && street >= 0 && street < FX.streetRing) {
+    // It stutters on through the first half of its life and dies flickering out through the second: he did not get hold of it.
+    const k = street / FX.streetRing
+    fx.ring(out, { id: 1, round: flipperBox(STREET_FLIPPER, n), state: k < 0.5 ? 'flicker' : 'out', k: k < 0.5 ? k * 2 : k * 2 - 1, n, of: 'before' })
+  }
   // SHOT 1.3: the left slingshot's kick. Its sparks burst on the blow's own frame and drift, thinning, while he is in the door, to the throw.
   if (since('sling1', n) >= 0 && since('doorThrow', n) < 0) {
     const struck = ballAt(f('sling1'))
@@ -62,13 +70,25 @@ export const draw: Draw = (a, out) => {
     const struck = ballAt(f('doorStrike'))
     fx.sparks(out, { id: 2, at: { x: struck.x, y: struck.y }, age: FX.wingLead + since('doorStrike', n) })
   }
-  // SHOT 1.3, THE DOOR (rulings 2, T5 and T21): it stands whole and sharp until he strikes it; while it whirls its wings are streaks with no single
-  // wing to count, their angle the kit's one door and their length its rim's speed, and his glass is the one bright thing going round in it.
-  if (since('doorStrike', n) >= 0 && since('doorThrow', n) < 0) {
-    const k = clamp(since('doorStrike', n) / (f('doorThrow') - f('doorStrike')))
+  // SHOT 1.3, THE DOOR (T21, T30, T30 b, the director's mails of 2:51 AM): it stands whole and sharp until he strikes it. From the strike's own
+  // frame the effects kit's one call draws the drum of light round the post with its head AT HIM and its tail behind him (a third of the round, two
+  // thirds, nearly closed by the turns), his light on the wing at his back and, less, on the wing ahead, the struck wing's flash, and the drum torn
+  // open on the side he leaves by, dying `drumAfter` frames after the throw.
+  const struck = since('doorStrike', n)
+  const thrown = since('doorThrow', n)
+  const was = (k: number) => ballAt(n - k)
+  if (struck >= 0 && thrown < FX.drumAfter) {
     const at = { x: door.c[0], y: door.c[1], z: floorZ(door.tier) }
-    fx.doorStreaks(out, { at, angle: doorTurn(n) / DEG, rate: rimSpeed(n), n })
-    fx.glassRing(out, { ball, k: 1 })
+    const out0 = ballAt(f('doorThrow'))
+    const out1 = ballAt(f('doorThrow') + FX.wayFrames)
+    fx.doorStreaks(out, { at, ball, was, turned: (doorTurn(n) - doorTurn(f('doorStrike'))) / DEG, rate: rimSpeed(n), n, since: struck,
+      ...(thrown >= 0 ? { thrown, way: { x: out1.x - out0.x, y: out1.y - out0.y } } : {}) })
+  }
+  // HIS GLASS is the one bright thing the eye follows round, and it smears along its round (T30 point 2: a trail, he is not stretched).
+  if (struck >= 0 && thrown < 0) {
+    const k = clamp(struck / (f('doorThrow') - f('doorStrike')))
+    const at = { x: door.c[0], y: door.c[1], z: floorZ(door.tier) }
+    fx.glassRing(out, { ball, k: 1, was })
     fx.goldFlood(out, { from: { x: door.c[0] - door.r, y: door.c[1] - door.r, w: door.r * 2, h: door.r * 2, z: floorZ(door.tier) }, k })
     ;(['doorTurn1', 'doorTurn2', 'doorTurn3'] as const).forEach((turn, i) => {
       if (since(turn, n) >= 0) fx.coins(out, { id: i + 1, at, age: since(turn, n), count: FX.coins })
