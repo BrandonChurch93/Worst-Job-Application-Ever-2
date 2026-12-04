@@ -208,6 +208,14 @@ const pathSteel = (road as unknown as { steelAt?: (id: string, n: number) => { x
 export const ROAD = pathSteel !== undefined && ['signHit', 'steelOut', 'kickBack', 'steelHit', 'steelHome'].every((x) => has(x))
   ? { sign: at('signHit'), doors: has('houseDoors') ? at('houseDoors') : at('steelOut'), out: at('steelOut'), kick: at('kickBack'), hit: at('steelHit'), home: at('steelHome') }
   : null
+// THE GLANCING BLOW (ruling T98; its point c gives up the stand after the steel blow): where the take does not stop him on `steelHit` but knocks him on down the
+// page, to land on a flipper on `flipperOn`, the blow throws his point (its own frame and the three after) and then HIS POINT LEADS HIS FALL and finds the flipper:
+// he does not watch the steel ball home, and he makes no turn that is not under a blow. Read off the take itself: is he still moving two frames after the blow.
+// `land`: the frame he lands (the name `flipperOn` where the clock has it after the blow; else the steel ball's own home). On a take that stops him dead: null.
+export const GLANCE: { land: number } | null = ROAD && len(glassOf(ballAt(ROAD.hit + 2)).v) > 1 ? { land: has('flipperOn') && at('flipperOn') > ROAD.hit ? at('flipperOn') : ROAD.home } : null
+// The glancing blow's numbers: the frames over which he lets the steel ball go (inside the blow's four), the frames its throw rings on after them, and over how
+// many frames before he lands his point comes from his way onto the flipper under him.
+export const FALL = { back: 4, ring: 5, find: 8 }
 // THE CALLED SHOT (ruling T91 A point 4, as pin_s04 states it from the director, which stands over T87 i: "His point leads his flight on the two legs up and locks
 // on the sign from bank.2"): where the take has click1 a short flight before the sign (under a second: the slingshot's kick and the banks, no more), the stand begins
 // at click1; he rides point first, each bank knocks his point off (the law for every blow) and from bank.2 it locks on the sign. On a take whose click1 is
@@ -220,8 +228,8 @@ export const LOCK: number | null = AIM === null ? null : BANKS.length ? BANKS[BA
 // How hard a bank knocks him and over how many frames his point comes onto the sign from the lock (pin_s04's numbers, so that the stand is his cell's act).
 export const CALL = { sling: 0.5, over: 6 }
 // The frames worth drawing: from 8 frames before the kick back to 14 after the last blow; on the take's own road from 4 before the sign (from click1, where
-// it has the called shot) to 20 after the steel ball is home.
-export const STEEL = ROAD ? { from: AIM ?? ROAD.sign - 4, until: ROAD.home + 20, kick: ROAD.kick, hits: [ROAD.hit] as readonly number[] } : { from: KICK - 8, until: HITS[LAST]! + 14, kick: KICK, hits: HITS }
+// it has the called shot) to 20 after the steel ball is home, or, under the glancing blow, to two frames after he lands on the flipper (the flip is not this act).
+export const STEEL = ROAD ? { from: AIM ?? ROAD.sign - 4, until: GLANCE ? GLANCE.land + 2 : ROAD.home + 20, kick: ROAD.kick, hits: [ROAD.hit] as readonly number[] } : { from: KICK - 8, until: HITS[LAST]! + 14, kick: KICK, hits: HITS }
 const LEGS: { n: number; p: [number, number]; v: [number, number] }[] = (() => {
   const legs = [{ n: HITS[0]! - 50, p: P2(14.6, 1.6), v: [-0.085, 0.095] as [number, number] }]
   const kicks: [number, number][] = [[0.045, 0.01], [0.02, -0.04], [0, 0]]
@@ -273,7 +281,11 @@ function road4(n: number): StandFrame {
   const R = ROAD!
   const glass = glassOf(ballAt(n))
   const stop = glassOf(ballAt(R.hit)).at
-  const lens = { ...lensOn([stop[0] - 1.6 * BALL, stop[1] - 0.2 * BALL, stop[2]], 1 / 5, 0.04), aperture: 6 }
+  // Under the glancing blow the still lens stands between the blow and the flipper he lands on, a little further off, so that the whole fall is in the picture.
+  const fell = GLANCE ? glassOf(ballAt(GLANCE.land)).at : stop
+  const lens = GLANCE
+    ? { ...lensOn([(stop[0] + fell[0]) / 2 - 0.8 * BALL, (stop[1] + fell[1]) / 2, stop[2]], 1 / 6, 0.02), aperture: 6 }
+    : { ...lensOn([stop[0] - 1.6 * BALL, stop[1] - 0.2 * BALL, stop[2]], 1 / 5, 0.04), aperture: 6 }
   const eye = lens.eye as V3
   // Act 6 with the aim click1 bought (ruling T87 i): his point is on the sign You're Fired until he rams it; the sign's blow knocks him, and his tip stays on
   // what he rammed as he is thrown back from it. The sign's place here is where he touches it (a stand-in for the table's own).
@@ -284,13 +296,24 @@ function road4(n: number): StandFrame {
   const came = AIM === null ? held(n, glass, eye, sign) : leads()
   const struck = knocked(came, n, [{ n: R.sign, way: glassOf(ballAt(R.sign)).v, hard: 0.8, turn: 1 }], { hold: 3, ring: 5, swing: 1.6 })
   // Act 7: the doors bang; two frames on his tip goes to the steel ball and stays on it as it comes after him and as the slingshot throws him back at it. Its blow
-  // (the law for every blow: the name's frame and the three after, dying) throws his tip off; he comes back onto where it came from and watches it home; then he
-  // comes round point first down the Street as he begins to roll.
+  // (the law for every blow: the name's frame and the three after, dying) throws his tip off. Where the take stops him dead he comes back onto where it came
+  // from and watches it home, then comes round point first down the Street as he begins to roll; where it knocks him on (T98) see GLANCE.
   const steel = steelOn(n)
   const way = unit(steelOn(R.hit - 1).v, [1, 0, 0])
-  const from = aimed(glass, eye, sub(glass.at, mul(way, BALL)))
-  const rest = n < R.hit ? struck : ride(n, glass, eye, { since: R.home, from, over: 10, path: middle, or: [0, -1, 0] })
-  const seat = facing(n, glass, eye, [{ at: steel.at, from: R.doors + 2, over: 5, hit: R.hit, way, hard: 1 }], { rest, hold: 3, ring: 9 })
+  let seat: Seat
+  if (GLANCE) {
+    // The glancing blow (ruling T98): thrown by it on its frame and the three after, he lets the steel ball go inside those four; then his point leads his fall
+    // down the page (his heading does not look back past the blow), and over his last frames in the air it comes onto the flipper under him and is on it as he lands.
+    const land = GLANCE.land
+    const flipper = add(glassOf(ballAt(land)).at, mul(unit(glassOf(ballAt(land - 1)).v, [0, -1, 0]), BALL / 2))
+    const falls = ride(n, glass, eye, { since: R.hit, path: middle, or: [0, -1, 0] })
+    const finds = want(n, glass, eye, [{ from: land - FALL.find, at: flipper, over: FALL.find }], { rest: falls, alive: 0 })
+    seat = facing(n, glass, eye, [{ at: steel.at, from: R.doors + 2, over: 5, hit: R.hit, way, hard: 1 }], { rest: n < R.hit ? struck : finds, back: FALL.back, hold: 3, ring: FALL.ring })
+  } else {
+    const from = aimed(glass, eye, sub(glass.at, mul(way, BALL)))
+    const rest = n < R.hit ? struck : ride(n, glass, eye, { since: R.home, from, over: 10, path: middle, or: [0, -1, 0] })
+    seat = facing(n, glass, eye, [{ at: steel.at, from: R.doors + 2, over: 5, hit: R.hit, way, hard: 1 }], { rest, hold: 3, ring: 9 })
+  }
   return { list: [...tableShapes(), ball(glass.at), ...(steel.out ? [steelBall(0, steel.at)] : [])], cursor: seatPose(seat, glass), lens, seat, glass, label: `acts 6 and 7 on the take's road, frame ${n}` }
 }
 
