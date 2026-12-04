@@ -1,7 +1,7 @@
 import { hash01 } from '../../core/random'
 import { BLOWS, type Blow } from '../../cursor/film/blows'
 import { barrelSparks } from './barrel'
-import { bossPlaceAt } from './act'
+import { barrelFile, bossPlaceAt, deathOn } from './act'
 import { answersBlow } from './answers'
 import { fightClock } from '../fight/score'
 import { FIGHT_BEFORE, fileFilm } from '../../film-clock'
@@ -93,8 +93,8 @@ export function blowSparks(frame: number): BlowSpark[] {
     out.push({ index: i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: b.kind, down: b.down ?? 0, flash: age < A.flash.frames ? mix(A.flash.px, b.force) * (b.kind === 'blast' ? 1 : A.flash.hand) : 0, count: (b.kind !== 'blast' && age < A.sparks.late) || answersBlow(b.frame) ? 0 : Math.round(mix(A.sparks.count, b.force) * crowdOf(i, own)) })
   })
   barrelSparks().forEach((b, i) => {
-    const age = frame - b.frame
-    if (age < 0 || age > A.sparks.life) return
+    const age = barrelFile(frame) - b.frame
+    if (age < 0 || age > A.sparks.life || (i === 0 && deathOn())) return
     out.push({ index: A.own + i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: 'kick', down: 0, flash: age < A.flash.frames ? mix(A.flash.px, b.force) : 0, count: Math.round(mix(A.sparks.count, b.force)) })
   })
   return out

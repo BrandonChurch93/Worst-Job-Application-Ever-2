@@ -1,10 +1,10 @@
 import { hash01 } from '../../core/random'
-import { FILM_BREAKS, SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
+import { BARREL, FILM_BREAKS, SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
 import type { BossView } from '../view'
 import { FALLEN } from '../plan'
 import { CUE, SAID, SCENE, cueEnd, filmFrameNow } from './cues'
 import { fightPlaceAt } from '../fight/choreo'
-import { fightClock } from '../fight/score'
+import { fightClock, frameAt } from '../fight/score'
 
 export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.72, wind: 11, snap: 4, up: 12, hold: 23, fold: 0.5, spread: 0.36, over: 0.22, sink: 80, back: 130, rise: 70, fore: 120, dim: 0.33, part: 0.14, flare: 1.6, kick: [70, 5], jerk: 0.1, droop: 0.3, wings: [1, 5], settle: [14, 6], rattle: [8, 13.5, 9], shock: 12 } as const
 export const SHOWN = { roll: 0.62, bow: 0.3, slam: 0.5, leg: 0.5, wing: 0.5 } as const
@@ -37,6 +37,7 @@ export function roarAct(frame: number): RoarAct | null {
 export const TUCK = { in: 14, out: 8, share: 0.42 } as const
 export const DIE = { low: 0.1, every: 2, more: 0.85 } as const
 export function dyingAt(frame: number): number {
+  if (frame >= CUE.FALL && frame < CUE.ARMS && deathOn()) return 1 - ease((frame - CUE.FALL) / DEATH.fade)
   if (frame < CUE.DOWN) return 1
   if (frame >= CUE.ARMS) return 0
   const k = (frame - CUE.DOWN) / (CUE.ARMS - CUE.DOWN)
@@ -95,24 +96,50 @@ export function slamAt(frame: number): { lift: number; leg: number; dip: number 
   return { lift: 0, leg: 0, dip: Math.sin(Math.PI * Math.min(1, t)) * (1 - t) * 2 }
 }
 
+export const DEATH = { bar: '69.2+', reel: 24, tip: 39, barrel: 1.3, shear: 0, clear: 0, north: 60, lift: 100, loose: 3, legs: [0, 10, 28, 33] as readonly number[], buckle: 16, sag: 0.35, hang: 20, flat: 30, knock: 10, back: 110, noseUp: 0.5, hold: 10, out: 12, fade: 8, jolt: 0.07, shake: 6, slide: 2, outs: [210, 105], far: 90, burst: 0.08, bounce: 14, rattles: 10, capTilt: 1.1, capOff: 16, floor: 0.25, flare: 1.5, ashen: 6, shed: { up: 120, pull: 4400, fore: 300, out: 700 }, way: [0.997, 0.076] as readonly number[], swing: 13, die: 16, nose: 0.13, dip: 14, droop: 10, lit: [1.25, 0.2, 0.9, 0.15, 0.6, 0.1, 0.35, 0.05, 0.2] as readonly number[], eye: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.3, 0.3, 1, 1, 0.2, 0.2, 0.7, 0.7, 0.12, 0.12, 0.4, 0.4] as readonly number[] } as const
+export const deathOn = (): boolean => fightClock(CUE.FALL) !== CUE.FALL
+export const hitOwn = (): number => frameAt(DEATH.bar)
+export const strikeOwn = (): number => frameAt(DEATH.bar) + DEATH.reel + DEATH.tip
+export const breakFile = (row: { arena: string; how: string }, file: number): number => (!deathOn() || row.how !== 'blown' ? file : row.arena === 'barrel.0' ? barrelFile(file) : row.arena === 'fall.0' ? deathFile(file) : row.arena === 'slab.middle' ? deathFile(file) - (CUE.DOWN - CUE.FALL) : file)
+export function deathFile(file: number): number {
+  if (file < CUE.VOLLEY || !deathOn()) return file
+  const d = fightClock(file) - frameAt(DEATH.bar) - DEATH.reel, whole = CUE.DOWN - CUE.FALL
+  return d < 0 ? file : Math.max(file, Math.min(CUE.ARMS - 1, CUE.FALL + (d < DEATH.tip ? (d * whole) / DEATH.tip : whole + d - DEATH.tip)))
+}
+export const lookFrameNow = (): number | null => { const f = filmFrameNow(); return f === null ? null : deathFile(f) }
+export function barrelFile(file: number): number {
+  if (file < CUE.VOLLEY || !deathOn()) return file
+  const d = fightClock(file) - frameAt(DEATH.bar) - DEATH.shear, air = (BARREL.landAt - BARREL.shearAt) / DEATH.barrel
+  return d < 0 ? file : Math.max(file, Math.min(BARREL.landAt + BARREL.skid, d <= air ? BARREL.shearAt + d * DEATH.barrel : BARREL.landAt + (d - air) * DEATH.slide))
+}
+export const barrelFrameNow = (): number | null => { const f = filmFrameNow(); return f === null ? null : barrelFile(f) }
+export function reelAt(file: number): { x: number; y: number; pitch: number; dip: number } {
+  const R = DEATH, d = file < CUE.VOLLEY || !deathOn() ? -1 : file >= CUE.FALL ? R.reel : fightClock(file) - frameAt(R.bar)
+  if (d < 0) return { x: 0, y: 0, pitch: 0, dip: 0 }
+  const keep = file >= CUE.FALL ? Math.pow(1 - Math.min(1, (file - CUE.FALL) / (CUE.DOWN - CUE.FALL)), 3) : 1, k = (1 - Math.pow(1 - Math.min(1, d / R.knock), 2)) * R.back * keep
+  const rock = d < R.reel ? Math.sin((2 * Math.PI * d) / R.swing) * Math.exp(-d / R.die) * (1 - Math.pow(d / R.reel, 3)) : 0
+  return { x: R.way[0]! * k, y: R.way[1]! * k, pitch: R.nose * rock, dip: R.dip * Math.abs(rock) }
+}
 export function fallAt(frame: number): { legs: number[]; pitch: number; roll: number; sink: number; hop: number; swing: number; droop: number } | null {
   const k = frame - CUE.FALL
   if (k < 0) return null
   const whole = CUE.DOWN - CUE.FALL
-  const legs = FALLS.legs.map((at) => ease((k - at) / FALLS.buckle))
+  const heavy = deathOn()
+  const legs = heavy ? DEATH.legs.map((at) => ease((k - at) / DEATH.buckle)) : FALLS.legs.map((at) => ease((k - at) / FALLS.buckle))
   const front = (legs[0]! + legs[1]!) / 2
-  const last = Math.min(1, Math.max(0, (k - FALLS.drop) / (whole - FALLS.drop)))
+  const last = Math.min(1, Math.max(0, (k - (heavy ? DEATH.flat : FALLS.drop)) / (whole - (heavy ? DEATH.flat : FALLS.drop))))
   const drop = last * last
+  const gone = Math.min(1, Math.max(0, (k - DEATH.hang) / (whole - DEATH.hang)))
   const since = k - whole
-  const hop = since > 0 && since < FALLS.spring ? FALLS.bounce * Math.sin((Math.PI * since) / FALLS.spring) : 0
+  const hop = since > 0 && since < FALLS.spring ? (heavy ? DEATH.bounce : FALLS.bounce) * Math.sin((Math.PI * since) / FALLS.spring) : 0
   const loose = k - FALLS.loose
   return {
     legs,
-    pitch: FALLS.nose * front * (1 - drop) + FALLS.flat * drop,
+    pitch: FALLS.nose * front * (1 - drop) + FALLS.flat * drop + (heavy && since >= 0 && since < DEATH.shake ? DEATH.jolt * (Math.floor(since / 2) % 2 ? -1 : 1) * (1 - since / DEATH.shake) : 0),
     roll: FALLS.roll * (legs[0]! - legs[1]!) + FALLS.roll * 0.6 * (legs[3]! - legs[2]!),
-    sink: front * (1 - drop) + drop,
+    sink: heavy ? DEATH.sag * front + (1 - DEATH.sag) * gone * gone : front * (1 - drop) + drop,
     hop,
-    swing: loose < 0 ? 0 : FALLS.swing * Math.sin(loose * FALLS.slow) * Math.exp(-loose / FALLS.die),
+    swing: loose < 0 ? 0 : FALLS.swing * Math.sin(loose * FALLS.slow) * Math.exp(-loose / FALLS.die) * (deathOn() ? 1 - ease(since / FALLS.spring) : 1),
     droop: loose < 0 ? 0 : FALLS.droop * ease(loose / 14)
   }
 }
@@ -219,6 +246,9 @@ export function stateAt(file: number): Lamps {
   const frame = Math.floor(file), own = Math.round(fightClock(file))
   if (own === frame || frame < CUE.HIT3 || frame >= CUE.FALL) return lampsOn(frame, frame)
   const fall = Math.round(fightClock(CUE.FALL)), last = CUE.FALL - CUE.VOLLEY, from = Math.round(fightClock(CUE.HIT3))
+  const d = own - frameAt(DEATH.bar)
+  const on = 1 - ease((d - DEATH.hold) / DEATH.out)
+  if (d >= 0) return { lit: Math.max(STATE.dead.low, on * DEATH.flare), sputter: d === 0 ? STATE.gutter.puff[1] : 0, eye: on, sag: STATE.dead.sag * ease((d - DEATH.droop) / (DEATH.reel - DEATH.droop)) }
   if (fall - own <= last) return heldEnd(CUE.FALL - (fall - own))
   return lampsOn(CUE.HIT3 + ((CUE.VOLLEY - CUE.HIT3) * (own - from)) / (fall - last - from), own)
 }

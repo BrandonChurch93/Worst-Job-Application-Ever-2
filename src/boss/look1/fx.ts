@@ -7,7 +7,7 @@ import { BREAKS, FALL, FORM, GONE, K, LEFT, SIZE, TAIL, WORDS_FILM, leftLie, lef
 import { CAP, capped } from '../film/cap'
 import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
 import { mayWait } from '../slices'
-import { BRACE, recoilAt } from '../film/act'
+import { BRACE, lookFrameNow, recoilAt } from '../film/act'
 import { SLAM } from '../film/breaks'
 import { CUE, filmFrameNow } from '../film/cues'
 import { roomLightNow } from '../../arena/roomlight'
@@ -447,7 +447,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
         m.scale.setScalar((f >= 1 ? 1 - 0.6 * leg.lift * 2 : 0.4 + 0.6 * outCubic(lin(f, at, at + 0.03))) * (CRACKS.least + (CRACKS.most - CRACKS.least) * rnd(i, 140)) * (1 - 0.8 * smooth(lin(p.gone, CRACKS.gone[0], CRACKS.gone[1]))))
       })
     }
-    const filmed = filmFrameNow()
+    const filmed = lookFrameNow()
     const penned = filmed === null
     cap.off = filmed !== null && p.shown && p.gone >= 1 ? smooth(clamp01(p.after / OFF_CAP.fade)) : 0
     cap.film = filmed !== null
@@ -559,7 +559,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
     // The big cannon: the charge, the line, the beam, the heat after.
     const acted = filmFrameNow() !== null && (filmFrameNow() ?? 0) >= CUE.STRAFE
     const big = acted ? null : b.big
-    const ff = filmFrameNow()
+    const ff = lookFrameNow()
     if (ff !== null && ff >= CUE.FORMED && ff < CUE.DOWN) {
       const L = FILM_LIT
       lamp(p.x, p.y, L.core.z, L.core.colour, L.core.power[ff >= CUE.STAGE2 ? 1 : 0], L.core.reach)
