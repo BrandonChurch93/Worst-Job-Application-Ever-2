@@ -655,3 +655,93 @@ A true fault among the 19: none found.
 - MEASURED on the draft picture, share of the ball's inner disc (0.8 of its radius) with every channel over 235, as it is to trial: 5420 0.0 to 2.1; 5440 0.5 to 0.5; 5460 0.7 to 1.5; 5480 1.1 to 17.3; 5500 1.4 to 25.5; 5510 1.3 to 16.1; 5520 0.0 to 31.8; 5530 0.0 to 0.7; 5756 1.4 to 3.3; 5759 1.7 to 4.1 percent. At half strength 5500 still gives 811 of 4445 px against 1078 at full and 38 as it is. So the lamp at full strength breaks the rule on the arrow's face (none over 235) from about 5480 to 5520.
 - Halo band alone on 5762 (dark disc off, lamp off): built as a throwaway edit, rendered, reverted; the tree equals the lamp trial again (cmp).
 - Sheet /tmp/marks-sheet.png, 1500 by 766. Chain and live check not run on the trial.
+
+## December 4: the take (the ball's whole path, before any picture)
+
+Decisions, each mine unless a ruling is named.
+
+1. THE TAKE IS DATA. `pipeline/change002/pinball-take.mjs` runs once, off line, reads the table's layout and the named numbers in `src/scenes/pinball/take-plan.json`, and writes `src/scenes/pinball/take.json`. `src/scenes/pinball/take.ts` reads it: a plain function of n, no memory. The take is kept as legs in true time (rail, free roll under the slope, carry round the door, hold), so a frame's place and velocity are exact and a blow may fall between two frames; a name's frame is the first frame on which the thing has happened.
+2. ONE SLOPE: 8 balls a second each second, the whole take (director, 1:32 AM). 10 of 10 is 36 balls a second (director, 1:34 AM).
+3. A KICKER (slingshot, cup) keeps what he brings along its face and adds its push square to the face, as the machine's own unaimed slingshot does (`physics.ts`: velocity plus the face's square times the kick). A dead thing gives back a named share.
+4. SEQUENCE 1 AS SEARCHED. Feed tube into the cup in 14 frames; rest on the spring to the launch at 2.5 s; the launch rail at 36, 36 to 32.4 round the arc; out of the lane's mouth onto the left Corporate slingshot's face; its kick, 4 degrees off the face's square, sends him into the revolving door along its turning; the door carries him three whole turns of 12, 10 and 8 frames and three frames more, and lets him go straight down past the carpet's foot; he strikes the left Corporate flipper's tip a glancing blow (75 degrees off its square), the tip is knocked and hangs; through the gap, over the board's edge, through the air onto the cup `office.bumper.2`.
+5. NO RIGHT SLINGSHOT IN 1.4. MEASURED on the layout: the door stands level with both slingshots, so he reaches either face square on and its kick throws him up the table; a kick from a face toward a flipper would leave the face 79 degrees off its square or more. A landing on a flipper from the far side goes against the flipper's slope. Only a fall down a lane or down a slingshot's own face lands on a flipper with its slope, and neither can be reached from the door. So the door throws him at the tip. Reported to the director.
+6. HE ARRIVES EARLY: officeLand at n 288, not 480 (director, 1:34 AM: the take is the clock).
+7. The lane's mouth turns him 28.7 degrees from the rail's last stretch to the slingshot's face. The machine's own exit throws him 57 degrees today (`launch` rail, out [4.55, 3]).
+8. Over a board's edge he is in the air under the real fall for a ball of this size (363 balls a second each second).
+
+## The checks
+
+`node pipeline/change002/pinball-law7.mjs <folder> "<title>"` prints the frames that fail the law of the ball (speed falls with no seen cause, rests outside the allowed places, a move faster than his own speed, a cut into a solid thing) and writes the per-frame table, the names and the speed curve.
+
+Branch for the take: `wip/b_pinball_builder-pinball` (order 680 point 2), cut from `laid-940b6514`; the old record stays on `wip/b_pinball_builder`. The scene base `wip/scene-pinball` was not on GitHub at 08:59Z.
+
+### 09:06Z: onto the scene base, and the director's rulings 2
+
+- The scene base `wip/scene-pinball` (eb671634) is merged in. Its `take.json` held the choreography's first targets as a flat map `frames`; the wiring helper's `clock.ts` reads that map. My take keeps that map at its head and holds the path under it, so one file is the clock and the path. The reader moved to `src/scenes/pinball/kit/path.ts`, the place the base names for it.
+- `src/scenes/pinball/take-targets.json` is the one list of event names in machine form: each name with the choreography's frame, its sequence and kind. The generator writes measured frames for the built sequences and, for the rest, the target moved up by the frames he arrives early (192 after sequence 1).
+- Names: events in camelCase, lists as `cupHit.1`, cuts `shot1.2`, borders `s01` to `s05` and `out` (the wiring helper's clock asks for those six). `try1Land` became `tipTouch` and `shot1.4` fell away (rulings 2, T2 and T8); `shot2.1` is the cut on his landing.
+- Rulings 2: the first span stands at 288 frames; no way is bent for a half second (T6); span 5 takes the low fast arc (T9); the scene ends on the cut to the white page, `out` (T10).
+
+## The take, the three falls of speed in span 1 (written 09:21Z Dec 4)
+
+- The director asked what causes three falls of speed that stand beside no blow. MEASURED from the path with `node out/ps/q1.mjs` (scratch) and `node pipeline/change002/pinball-law7.mjs`.
+- The arc, n 207 to 230, 36.0 down to 32.4: as first built this was one planned number (`arcOut`) laid evenly over the whole last 13.9 balls of the launch rail, 9.4 of them straight, where nothing turns him. It was no climb: the rail's top lies 0.85 above the arc's start and its end 0.8 below it, and in the lane he keeps 36 against the slope by the shot's word. Mended: the two bends of the rail take it, half each (`arcBends`), 36.0 to 34.2 in n 207 to 209 and 34.2 to 32.4 in n 226 to 229; the straight between keeps 34.2. Named causes `arcBend.1`, `arcBend.2`.
+- The door, n 271 to 273, 36.13 down to 35.34: no cause. It was the overshoot of the curve I had laid through the three turns. Mended: the door's turning never slows from the strike to the throw. One even turn of 12 frames at 23.56, a quickening over the last 8 frames of the second turn, 23.56 to 35.34, then the third turn and the 3 frames more at an even 35.34. It is the gentlest quickening that keeps turns of 12, 10 and 8 frames, never slows and throws him at the third turn's own rate. The throw's place, way and speed are the same to the last figure, so no frame after it moved.
+- The cup, n 14 to 32: the spring. His place in the cup is the spring's pull plus a dying swing of 0.18 balls; the plunger's track holds the same swing. Speeds under 2.7 balls a second. Named cause `cupSpring` 14 to 150.
+- No name's frame moved (MEASURED: frames that differ, none; length 288).
+- The check's rule as it was: it failed only a fall of more than a fifth within 6 frames with no blow within 3 frames, and skipped the cup whole. A second, strict list now stands beside it: any fall of more than 0.02 balls a second from one frame to the next must lie within 3 frames of a blow, inside a named cause (`take.causes`) or on a free roll up the page (a climb). Both lists read none.
+- The graph: scale to 12 or above the highest speed, every name upright on its own leader, a green band for every named cause, the plan's key printed on it. A span can be drawn alone: two more arguments, first and last frame.
+
+## The take, the director's rulings on the three falls (09:26Z Dec 4)
+
+- STRUCK by the director: a bend's rub is none of rule 1's causes. He keeps 36 through the whole arc and off the lane; the left slingshot gives back what he brought, turned (`arcOut`, `arcBends`, `sling1Out` are gone from the plan). The first thing that takes speed from him is the door.
+- The door's mend and the cup's cause stand. The strict list is the scene's check from now on; a named cause must be one of rule 1's three (a climb, a catch seen near, speed given to a thing that shows it).
+- Names moved: `shot1.2` falls on `laneOffice` (T25), `shot1.3` on `laneOut` (T25 b), new cue `ringStreet` 9 frames after `lampPlate` (T18, asked by pin_s01). The scene's first span is 286 frames.
+- My own test of an hour ago held him under 36.72 everywhere on the floor; with the lane at 36 he rolls down the slope to 36.8 before the slingshot. The test now holds him under what the launch and the slope together give at his place.
+
+## The take, span 2 as a path (pushed 10:05:58Z Dec 4, head b5234ebc1)
+
+- Rulings behind it: T32 (span 2 runs at his speed, no leg stretched to a target), T33 (the cups yes as measured; ricochets are blows with names; the right Street slingshot cracks him across; the wire's foot; the door stops him, the hold at most 30 frames), T35 (one view from tripleKick to the slam).
+- How it is made: `pipeline/change002/pinball-sim.mjs` rolls a free ball under the one slope and tells the first thing he touches and its square. The generator sends him from blow to blow with it; a kick's angle and speed are named numbers in the plan (`officeKicks`), each within `kickCone` of the thing's square. The round was found by a search over the angles (scratch, `out/ps/dfs.mjs`): 2 degree steps, no drop target, no flipper, the inbox scoop kept a ball away.
+- MEASURED on the pushed head: s02 286, cupHit.2 301, cupHit.3 317, slingOffice.1 to .5 at 331, 341, 350, 359, 369, cupsFast 369, smokeFirst 379, stormStart 393, gapBatted 431, tripleAir 434, tripleKick and shot2.4 439, try2Pass 445, edge2 447, streetLand 452, slingCrack 458, wireHop 469, houseMouth 471, houseSlam and s03 472. Shots 2.1 and 2.3 together 153 frames, the storm 38 frames, built length 472. Both lists of the check read none.
+- Names I chose: `slingOffice.N` for the Office slingshots' blows, `ricochet.N` for the walls and the standup (ruled blows), `streetLand`, `slingCrack` (id `street.sling.right`), `wireHop` (a cue; he crosses the wire 0.283 balls from its foot), `houseMouth` (his centre crosses the door opening's right edge). `gapTry` is a cue 6 frames before `gapBatted`, the last blow of the rattle. `tripleAir` lies on the last slingshot blow before the triple kick. `shot2.5` and `shot3.1` stay as cues: no cut there (T32, T35).
+- What fell: `chuteRail.1`. He touches no rail in the second fall; he leaves by the Office's own exit and passes over the Street's top wall in the air.
+- Found on the way: the storm with 26 blows ran 50 frames and with 19 struck a slingshot's post on the way out, 20 gives 38; the triple kick aimed at 9.6 strikes the right flipper and at 9.78 misses the tip, 9.7 knocks it.
+- Named cause `houseHold` 472 to 501: a catch seen near (the firehouse). Past the built length `ballAt` gives his place at the mouth.
+- My own law test read the list of causes as one name; it now reads that the launch rail holds no cause. The graph labels only named causes and wraps its key; a climb is a band with no label.
+- Slips of mine, said to the director: a mail stamped 09:44Z was sent near 09:36Z without reading the clock; I told wiring slingCrack 459, it is 458.
+- Fetch rule from the lead (10:05Z): named branches only.
+
+## The take, the door's angle in the track (T30 b point 4, 10:12Z Dec 4)
+
+- The fact: the door's wings stand at 45 degrees and every quarter turn from it at rest (`DOOR.rest` in the model); he strikes at 232.23 degrees about the post, 7.23 past a wing's line. The table-parts builder ran the door 52.2 degrees ahead of the track so that he sat between two wings.
+- Decided: the track itself seats him. From his strike the door turns slower than he for `doorSeat` frames (4), 20.6 degrees a frame against his 30, and falls 37.77 degrees behind him: the same picture as 52.23 ahead, by the four wings, but no wing passes through his middle and the door never turns faster than it will a moment later. From frame 245 to the throw he sits midway between two wings (MEASURED: 44.9 to 45.1 degrees from the wing behind on the frames file, which rounds to a thousandth of a ball).
+- His path did not move: only the track `door` differs in the take (MEASURED by comparing the two files key by key). No name's frame moved. Both lists of the check read none.
+- New named numbers: `doorWingAt` 45, `doorSeat` 4. New test file `tests/b-pinball-door-seat.test.ts`. My own older test held the door to whole turns from the strike; it now holds the second and third turn whole and the first short by less than a quarter.
+- The table-parts builder's lead is 0 from this head on.
+
+## Span 3: from the firehouse to the first click (ruling T40, 3:23 AM MT, December 4)
+
+Decisions, each mine unless a ruling is named:
+
+- The planned way (kick, hazard slingshot, Student Loans, down the flipper to its tip at 9 of 10) cannot be had: MEASURED 8,243 free rolls from the firehouse's mouth, none goes from Student Loans to the right Street flipper. T40 took my lawful way: kick, right Street slingshot, top wall, fall down the middle, landing on the right Street flipper, the flipper sags, he rolls to the tip, click 1.
+- The hold: 30 frames (472 to 501), `st` is `house`, the thumps on slam plus 10 and plus 20 (`thumpFrames`). The kick falls half a frame before frame 502's picture (`kickLead`) so that the kick and the Student Loans blow, 0.17 frames later, share frame 502 (T40, 3).
+- Student Loans has its own switch, `loansOn` in take-plan.json. On: the kick goes at 167 degrees into `street.bank.drop.3` and he comes off it like a mirror. Off: the kick goes at 13 degrees (`houseKickPlain`) straight at the slingshot.
+- The right Street slingshot (`slingHazard`) kicks him 52 degrees off its square (`hazardKick`), which is 3.6 degrees off straight up the page. Chosen from a search of kick 150 to 174 by 1 and slingshot 40 to 56 by 0.5 (123 rolls reach the flipper) for the longest roll on the flipper that still clears the slingshot's post.
+- The top wall's blow is named `wallTop` (the sound helper reads the first name that holds "wall").
+- The slowed film: a second span of the take's `clock` begins on `wallTop`'s frame, 1 to 0.1 over 18 frames (`slowFrames`, `slowRate`), a third span at `click1`'s frame runs true. The generator's `frame(t)` now inverts the clock, so every name, cause and cut after `slowBegin` is in film frames; `until(t)` gives the last frame not after a time.
+- The landing: the flipper takes the part of his speed that goes into its face and yields 6 degrees (`landSag`); he keeps the part along its face (19.08 balls a second, 5.3 of 10). The fall of speed lies in the named cause `flipperSag` (rule 1's third kind, ruled seen by T40, 2). The track `flipper.5` is fitted so its face stays under his middle while it yields.
+- The click: 0.1 balls short of the flipper's end along it (`clickShort`). The flipper snaps to its up angle in the layout's 0.07 seconds, stands up to 12 frames after the click (`flipUp`), falls back in 0.14 seconds (`flipFall`).
+- The bat after the click belongs to span 4 and is a first setting: 135 degrees up and left (`batAt`), 14 degrees off the hanging flipper's square, toward the top of the left Street slingshot. What exists ends where he first meets it.
+- `s04` and `shot4.1`: 9 frames after `click1` (`s04After`; T31, point 1: no earlier than 9). The old target was 15; at 15 he would be past the next blow.
+- `shot3.3` marks no cut (T34): a cue on `try3Land`'s frame.
+- Not on a half second: `click1` falls on 618. The hold is ruled at 30 and the way is the lawful one; law (a) wins over (c).
+- The fire states are left as they were (`none`): no ruling names them yet.
+
+## The firehouse: the door on his shoulder (T41 d and e)
+
+- The stop lies 0.09 balls deeper than the mouth: 4.21 balls down, his middle at [5.05, 41.96]. Measured by running the generator with the stop 0.00 to 0.17 deeper: at 0.09 the way from the slingshot's crack is clear, from 0.10 on he strikes the firehouse's front at the right jamb.
+- Nothing draws him in. In the old film the table's scoop rule settles him and no drawn part does it, so the carry of T41 c was struck.
+- The leaf lands on houseSlam; no other landing is named. The table-parts kit rests the leaf's foot on him from his place on each frame.
+- The leaf's last blow brings him forward to the mouth between two frames before the kick's frame and one frame before it. One new name, houseOut, is the first frame he is at the mouth. The kick is T40's, from the mouth; every leg after the kick is unchanged.
+- Numbers: houseIn, houseOut, houseOutFrames in take-plan.json.
