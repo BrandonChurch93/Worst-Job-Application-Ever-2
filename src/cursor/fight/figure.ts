@@ -1,4 +1,4 @@
-import { POSES, at, mixPose, type StandPose } from '../stand/rig'
+import { POSES, STAND, at, mixPose, type StandPose } from '../stand/rig'
 import type { Ease } from './plain'
 
 // One key of the figure with limbs: the running beat, a pose of his body, where his feet's middle is on the page and how high over the floor, and his turn in his own plane added to the pose's (radians).
@@ -29,3 +29,14 @@ export function figAt(keys: readonly FigKey[], b: number): StandPose {
 // Stand-ins of the first pass, each built from a pose of his own: lying with his limbs out, and the blast pose with his body laid out level behind his two hands.
 export const LAID: StandPose = { ...POSES.spent, rise: 0, tremble: 0 }
 export const LEVEL: StandPose = { ...POSES.fire, lean: POSES.fire.lean - 1.2 }
+
+const UP = Math.PI / 2 - STAND.rise
+export const upright = (p: StandPose, share = 1): StandPose => ({ ...p, tip: UP * p.rise * share })
+
+type V2 = [number, number]
+export function laidOut(deg: number): StandPose {
+  const a = (deg * Math.PI) / 180
+  const c = Math.cos(a), s = Math.sin(a)
+  const on = (f: number, n: number): V2 => [f * c - n * s, f * s + n * c]
+  return { ...POSES.fire, rise: 1, hip: on(0, 0), lean: a - Math.PI / 2, stretch: 1.06, hands: [[...on(78, -5), 13], [...on(80, -13), 14]], feet: [on(-42, 6), on(-34, -6)], toes: [-1, -1], pitch: [a + 0.5, a + 0.3], knees: [1, 1] }
+}

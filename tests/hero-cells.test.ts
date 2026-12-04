@@ -155,3 +155,63 @@ describe('his last pose of the fight, the border on bar line 56', () => {
     expect(last).toEqual(shown({ ...LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], ground: 0 }))
   })
 })
+
+describe('his rise on 51.1: up and back over his stand, laid out along his beam', () => {
+  const stand = PLACES.stand
+  const bore = [750, 665] as const
+  const palms = (p: StandPose): { x: number; y: number; z: number } => toPage(p, (p.hands[0][0] + p.hands[1][0]) / 2, (p.hands[0][1] + p.hands[1][1]) / 2, (p.hands[0][2] + p.hands[1][2]) / 2)
+  const hip = (p: StandPose): { x: number; y: number; z: number } => toPage(p, p.hip[0], p.hip[1], 0)
+  const posed = (b: number): StandPose => ({ ...heroFinish(b), scale: HERO.scale })
+
+  it('his shoes are on the ground at his stand until 51.1', () => {
+    for (const b of [beat(49, 1), beat(50, 3), beat(51, 1)]) {
+      const p = posed(b)
+      expect(p.ground).toBe(0)
+      expect([p.x, p.y]).toEqual([stand[0], stand[1]])
+      p.feet.forEach((f) => expect(toPage(p, f[0], f[1], 0).z).toBeCloseTo(0, 6))
+    }
+  })
+
+  it('from 51.1+ to 54.1 he hangs about one and a half body lengths up and behind his stand, his plane upright', () => {
+    for (const b of [beat(51, 1.5), beat(52, 1), beat(53, 1), beat(54, 1)]) {
+      const p = posed(b)
+      const h = hip(p)
+      expect(tilt(p)).toBeCloseTo(Math.PI / 2, 6)
+      expect(h.z).toBeGreaterThan(150)
+      expect(h.z).toBeLessThan(200)
+      expect(h.x).toBeLessThan(stand[0] - 40)
+      expect(h.x).toBeGreaterThan(stand[0] - 100)
+      p.feet.forEach((f) => expect(toPage(p, f[0], f[1], 0).z).toBeGreaterThan(120))
+    }
+  })
+
+  it('he lies out behind his two hands and the line from his feet through his hands slants down toward the bores', () => {
+    for (const b of [beat(51, 1.5), beat(52, 3), beat(54, 1)]) {
+      const p = posed(b)
+      const at = palms(p)
+      const h = hip(p)
+      const feet = p.feet.map((f) => toPage(p, f[0], f[1], 0))
+      feet.forEach((f) => { expect(f.x).toBeLessThan(h.x); expect(f.z).toBeGreaterThan(h.z) })
+      expect(at.x).toBeGreaterThan(h.x + 80)
+      expect(at.z).toBeLessThan(h.z - 20)
+      expect(at.x).toBeLessThan(bore[0])
+      expect(Math.hypot(bore[0] - at.x, bore[1] - at.y, at.z)).toBeGreaterThan(160)
+    }
+  })
+
+  it('the wash of 54.1 rocks him back where he hangs and he comes back to his line', () => {
+    const before = posed(beat(54, 1)), rocked = posed(beat(54, 1.4)), after = posed(beat(54, 3))
+    expect(hip(rocked).x).toBeLessThan(hip(before).x - 15)
+    expect(palms(rocked).z).toBeGreaterThan(palms(before).z + 20)
+    expect(hip(after).x).toBeCloseTo(hip(before).x, 6)
+  })
+
+  it('on 55.4 he comes straight down: still up on 55.3+, on the ground on 55.4, over the place of the first fixed frame', () => {
+    const up = posed(beat(55, 3.6)), down = posed(beat(55, 4))
+    expect(up.ground).toBeGreaterThan(100)
+    expect(down.ground).toBe(0)
+    expect([up.x, up.y]).toEqual([LAST_FEET[0], LAST_FEET[1]])
+    expect([down.x, down.y]).toEqual([LAST_FEET[0], LAST_FEET[1]])
+    expect(tilt(down)).toBeCloseTo(tilt({ rise: down.rise }), 9)
+  })
+})
