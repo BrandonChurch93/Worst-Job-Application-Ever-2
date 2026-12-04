@@ -106,5 +106,8 @@ export const draw: Draw = (c, out) => {
   fx.blow(out, { id: 0, at: { x: sling.x + 0.5, y: sling.y, z: floorZ(2) + GLOW }, age: since(n, 'sling') })
   fx.blow(out, { id: 1, at: { x: wall.x, y: wall.y - 0.5, z: floorZ(2) + GLOW }, age: since(n, 'wall') })
   // Dust shaken from the firehouse's lintel by the leaf's landing and by each blow after it, more with each (rulings T41 e, T48 point 8).
+  // The leaf's landing, each thump and the last blow: a flash where its foot strikes him, larger with each (ruling T41 e); the kick's own flash.
+  HAMMER.forEach((e, i) => fx.blow(out, { id: 2 + i, at: { x: door.x, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + 1 }, age: since(n, e), size: 0.4 + 0.2 * i }))
+  fx.blow(out, { id: 6, at: { x: door.x, y: door.y, z: floorZ(2) + GLOW }, age: since(n, 'kick'), size: 1.2 })
   HAMMER.forEach((e, i) => fx.dust(out, { id: i, from: { x0: LINTEL.x0, x1: LINTEL.x1, y: TIER_Y[2]! + LINTEL.y, z: floorZ(2) + LINTEL.up }, age: since(n, e), level: (i + 1) / HAMMER.length }))
 }
