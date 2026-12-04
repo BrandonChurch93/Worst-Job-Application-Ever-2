@@ -1,0 +1,3 @@
+1d5eaef026cf7efb84dbc60fe6bedc4e  d15/src/table/pinfx.ts
+dde4c97060df718be47798b2015075b9  d15/src/table/real/lights/pinfx.ts
+bd611759d19bed1b22226e479ce2f908  d15/src/pages/step3/pinfx.ts

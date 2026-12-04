@@ -1,0 +1,22 @@
+L='clean/src/table/real/lights/pinfx.ts'; C='clean/src/table/pinfx.ts'
+s=open(L).read(); c=open(C).read()
+def rep(src,old,new,cnt=1):
+    assert src.count(old)==cnt,(src.count(old),old[:80])
+    return src.replace(old,new)
+c=rep(c,"crownPale: [0.05, 0.1, 0.92, 3.5, 0.3, 0.6, 1.6, 1.5, 0.85]","crownPale: [0.03, 0.09, 0.85, 3.5, 0.48, 0.66, 1.55, 1.1, 0.32]")
+c=rep(c,"crownTone: [0.3, 0.42, 0.4, 0.1, 0.5]","crownTone: [0.24, 0.36, 0.4, 0.1, 0.5]")
+c=rep(c,"[-0.02, 0.1, 0.5, 0.27, -0.2, 0, 0.93]","[-0.02, 0.1, 0.57, 0.28, -0.2, 0, 0.93]")
+open(C,'w').write(c)
+# pale: fingered by the streams
+s=rep(s,"    float pale = (1.0 - smoothstep(0.04 + reach * 0.5, 0.04 + reach, rad))","    reach *= 0.5 + 1.0 * stream;\n    float pale = (1.0 - smoothstep(0.04 + reach * 0.5, 0.04 + reach, rad))")
+# sparks of the stand keep their cap and their colour on a ball that still moves (last number 1)
+s=rep(s,"  float ember = step(1.5, aP.w) * step(aP.w, 2.5) * max(uStand, uRide * (1.0 - aQ.y));","  // A spark of the stand (last number 1) is drawn as at the stand while the ball still moves.\n  float standE = max(uStand, step(1.5, aP.w) * step(aP.w, 2.5) * step(0.5, aQ.w));\n  float ember = step(1.5, aP.w) * step(aP.w, 2.5) * max(standE, uRide * (1.0 - aQ.y));")
+s=rep(s,"uRide * (1.0 - uStand)) * max(-c.z, 1.0) / projectionMatrix[1][1]), ember);","uRide * (1.0 - standE)) * max(-c.z, 1.0) / projectionMatrix[1][1]), ember);")
+s=rep(s,"${CALM.spark.least.toFixed(1)}, uStand * ember));","${CALM.spark.least.toFixed(1)}, standE * ember));")
+s=rep(s,"${CALM.spark.most.toFixed(1)}, uStand)), ember);","${CALM.spark.most.toFixed(1)}, standE)), ember);")
+i=s.index("    // An ember: a bright streak with a solid heart, dying red."); j=s.index("  } else if (kind > 3.5 && kind < 4.5) {",i)
+blk=s[i:j]; n=blk.count("uStand"); blk=blk.replace("uStand","us")
+blk=blk.replace("    float ey = vUv.y * 2.0 - 1.0;","    float us = max(uStand, step(0.5, vQ.w));\n    float ey = vUv.y * 2.0 - 1.0;",1)
+s=s[:i]+blk+s[j:]; print('uStand in ember branch',n)
+s=rep(s,"K.wide * BALL * (0.5 + chance(kk, 277)), age / life, chance(kk, 278), 2, level * held, 0, 0)","K.wide * BALL * (0.5 + chance(kk, 277)), age / life, chance(kk, 278), 2, level * held, 0, 0, 1)")
+open(L,'w').write(s); print('ok')

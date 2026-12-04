@@ -1,0 +1,47 @@
+import * as film from '../../config'
+import { stepHz } from '../../config'
+
+// The film's rest on the result screen, where the arrow lies spent, pants, gathers himself and rises before he goes to Continue. The poses are the cursor's own: the page only tells it the time, every step from the ball's opening to the scene's end. Each list is `[as built, with the rest, with the rest in the near view]`. `leave` and `travel`: the seconds before the press at which the pointer leaves the port and the seconds it takes to the button. `out`: the seconds before the press at which the view begins to go back to the page's own. `card`: the seconds before the press at which the card begins to rise. `in`: the scene's second at which the view begins to go nearer, as the ball rolls into the port, and the seconds that move takes. `back`: the seconds the move back to the page's own view takes, as the list. `stand`: the seconds he stands, up, before the near view begins to go back. `lift`: the seconds before he is up at which his body first leaves the dish. `hair`: seconds a shot begins before its frame, so that the frame is in it.
+export const SPENT = { leave: [1.2, 1.5, 4.7], travel: [0.9, 1.2, 4.4], out: [0, 2.1, 7.05], card: [1.5, 1.5, 6.05], in: [37.98, 0.8], back: [0, 0.6, 1], stand: 0.2, lift: 1.2333, hair: 0.0001 }
+// The seconds the film's own values give the scene for the rest, and which view it is seen in: 'near' on him in the port, the card rising only when he is up and the view is the page's own again; 'lean' from the south with the card over him; 'above' straight down on port and card; 'straight' the scene as built, with no rest. Without those values the scene is as built.
+const seconds = (film as { PINBALL_REST?: number }).PINBALL_REST ?? 0
+export const view = seconds > 0 ? (film as { PINBALL_VIEW?: string }).PINBALL_VIEW ?? 'straight' : 'straight'
+// Which of the three the film has: 0 as built, 1 the rest, 2 the rest in the near view.
+export const rested = view === 'near' ? 2 : view === 'lean' || view === 'above' ? 1 : 0
+
+// The seconds before the press at which he is up: where the view begins to go back, and in the near view `stand` before that.
+const up = SPENT.out[rested]! + (rested === 2 ? SPENT.stand : 0)
+
+export const spend = (cursor: object, since: number, until: number): void => {
+  if (rested > 0) (cursor as { spent?: (since: number, until: number, out: number) => void }).spent?.(since, until, up)
+}
+
+// The share of the way from the port to the button the pointer has gone at a share of the time it has for it: the cursor's own where it has one, a spent body's trudge, and else `even`.
+export const way = (cursor: object | null, k: number, even: number): number => (rested > 0 ? (cursor as { trudge?: (k: number) => number } | null)?.trudge?.(k) ?? even : even)
+
+// Whether the card may begin to rise, `opened` seconds after the ball's opening: as built it rises as soon as `due` seconds have gone; in the near view it waits the seconds that view adds before the press, taken half a step late, so that it begins on the same step of its frame as it does as built and rises the same, only later.
+export const cardUp = (opened: number, due: number): boolean => opened >= due + (rested === 2 ? seconds - (SPENT.card[2]! - SPENT.card[0]!) + 0.5 / stepHz : 0)
+
+// Whether this is the step at which his body first leaves the dish, `until` seconds before the press: in the near view only, where the sound of his peeling up belongs to his rise and not to the half second after the ball opens. `lift` is the seconds before he is up at which that is.
+export const leaves = (until: number): boolean => rested === 2 && until <= up + SPENT.lift + SPENT.hair
+
+export const spentShots = (press: number): [number, string, number][] => (rested > 0 ? [[SPENT.in[0]! - SPENT.hair, `spent-${view}`, SPENT.in[1]!], [press - SPENT.out[rested]! - SPENT.hair, 'follow', SPENT.back[rested]!]] : [])
+
+// Whether a shot of the film is one of the rest's own views.
+export const restView = (shot: string): boolean => shot.startsWith('spent-')
+
+// A view part of the way from one view to another, each given as its eye and the place it looks at, for a move between a far view and a near one: the distance to the place looked at goes by even shares of itself, so that what is seen grows or shrinks at one pace; the angle between the view and the page's upright goes straight from one to the other, so that a leaning view does not shed most of its lean at the start; and the place looked at goes as the distance does, so that one place of the page keeps its place in the picture through the whole move, everything else goes straight from or to it, and nothing beyond the page's edge comes into the picture.
+export const tipped = (a: readonly number[], from: readonly number[], b: readonly number[], to: readonly number[], k: number): { eye: [number, number, number]; target: [number, number, number] } => {
+  const o = [a[0]! - from[0]!, a[1]! - from[1]!, a[2]! - from[2]!]
+  const p = [b[0]! - to[0]!, b[1]! - to[1]!, b[2]! - to[2]!]
+  const first = Math.hypot(o[0]!, o[1]!, o[2]!)
+  const last = Math.hypot(p[0]!, p[1]!, p[2]!)
+  const far = first * Math.pow(last / first, k)
+  const done = Math.abs(last - first) > SPENT.hair ? (first - far) / (first - last) : k
+  const at = [0, 1, 2].map((i) => from[i]! + (to[i]! - from[i]!) * done) as [number, number, number]
+  const lean = Math.atan2(Math.hypot(o[0]!, o[1]!), o[2]!) * (1 - k) + Math.atan2(Math.hypot(p[0]!, p[1]!), p[2]!) * k
+  const x = o[0]! + (p[0]! - o[0]!) * k
+  const y = o[1]! + (p[1]! - o[1]!) * k
+  const flat = Math.hypot(x, y) || 1
+  return { eye: [at[0] + (far * Math.sin(lean) * x) / flat, at[1] + (far * Math.sin(lean) * y) / flat, at[2] + far * Math.cos(lean)], target: at }
+}

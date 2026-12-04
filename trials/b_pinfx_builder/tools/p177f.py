@@ -1,0 +1,20 @@
+L='clean/src/table/real/lights/pinfx.ts'; C='clean/src/table/pinfx.ts'
+s=open(L).read(); c=open(C).read()
+def rep(src,old,new,cnt=1):
+    assert src.count(old)==cnt,(src.count(old),old[:80])
+    return src.replace(old,new)
+c=rep(c,"crownPale: [0.03, 0.09, 0.85, 3.5, 0.48, 0.66, 1.55, 1.1, 0.32]","crownPale: [0.02, 0.11, 0.85, 4.5, 0.52, 0.7, 1.55, 1.1, 0.32]")
+c=rep(c,"crownOffGo: [0.15, 0.55, 0.3, 0.3, 0.55]","crownOffGo: [0.1, 0.45, 0.3, 0.5, 0.5, 0.3, 0.35], crownLead: [0.1, 0.5, 0.12]")
+c=rep(c,"crownOff: [[-0.38, 1.1, 0.26], [0.58, 0.72, 0.22], [-0.02, 0.5, 0.2], [-0.95, 0.6, 0.17]]","crownOff: [[-0.38, 1.1, 0.3], [0.58, 0.72, 0.26], [-0.02, 0.5, 0.24], [-0.95, 0.6, 0.2]]")
+c=rep(c,"crownFade: [7, 1, 1.5]","crownFade: [7, 1, 1.5, 1]")
+c=rep(c,"speed: [0.8, 2.4], curl: 5, reach: 2.9, drag: [0.03, 0.5], streak: 0.004 }","speed: [0.8, 2.4], curl: 5, reach: 2.9, drag: [0.012, 0.5], streak: 0.004, slows: 0.3 }")
+c=rep(c,"fan: 0.45, wide: 0.016","fan: 0.8, wide: 0.016")
+open(C,'w').write(c)
+s=rep(s,"      if (tsd > best.x) best = vec4(tsd, 0.55 + 0.3 * uj, cj / max(big, 0.02), 1.0);","      if (tsd > best.x) best = vec4(tsd, ${CALM.crownOffGo[5]!.toFixed(2)} + ${CALM.crownOffGo[6]!.toFixed(2)} * uj, cj / max(big, 0.02), 1.0);")
+# the leading side of a moving fire is pressed in and smooth; the trailing side reaches out
+s=rep(s,"    float sd = best.x;\n    float al = clamp(min(best.y, hot), 0.0, 1.4);","    float lead = swift * smoothstep(0.0, 0.8, -dot(normalize(p + vec2(0.0, 0.0001)), back));\n    best.x += swift * ${CALM.crownLead[2]!.toFixed(2)} * smoothstep(0.0, 0.8, dot(normalize(p + vec2(0.0, 0.0001)), back)) - lead * ${CALM.crownLead[0]!.toFixed(2)};\n    float sd = best.x;\n    float al = clamp(min(best.y, hot), 0.0, 1.4);")
+s=rep(s,"    float dens = sd / 0.2 - (n1 - 0.42) * ${CALM.crownTorn[0]!.toFixed(2)} * (0.15 + al) - (n2 - 0.45) * ${CALM.crownTorn[1]!.toFixed(2)} * 0.45 *","    float dens = sd / 0.2 - (n1 - 0.42) * ${CALM.crownTorn[0]!.toFixed(2)} * (0.15 + al) * (1.0 - ${CALM.crownLead[1]!.toFixed(2)} * lead) - (n2 - 0.45) * ${CALM.crownTorn[1]!.toFixed(2)} * (1.0 - ${CALM.crownLead[1]!.toFixed(2)} * lead) * 0.45 *")
+s=rep(s,"${CALM.crownFade[2]!.toFixed(2)}));","${CALM.crownFade[2]!.toFixed(2)} * (1.0 + ${CALM.crownFade[3]!.toFixed(2)} * swift)));")
+s=rep(s,"          const dist = sp * (age - 0.5 * age * age / life)","          const dist = sp * (age - 0.5 * (1 - K.slows) * age * age / life)")
+s=rep(s,"          const v = sp * (1 - age / life) * K.long","          const v = sp * (1 - (1 - K.slows) * age / life) * K.long")
+open(L,'w').write(s); print('ok')

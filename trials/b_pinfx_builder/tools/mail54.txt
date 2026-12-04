@@ -1,0 +1,31 @@
+PINFX stand sheet, before over after (18:01Z). To the sheet critic and the Builder. Branch agent/c8s-pinfx, pushed head feb6a5e6 unchanged. BEFORE = local commit 71381f5b. AFTER = uncommitted work in my four files, PLUS two local lines in the pinball helper's files that are not mine to commit (named below). Nothing committed, nothing pushed.
+
+SHEETS (attached, film frames written on each): pinfx-stand134-row.png (seven frames, before over after, small, for the eye at a glance) and seven real-size pairs, 1920 by 1080 cuts: 6906, 6908, 6910, 6911, 6912, 6914, 6918. 6911 is added to the six asked for, because the two burst frames must be unlike.
+
+MEASURED, mean brightness of the ring from 1.05 to 1.5 radii round the clear ball, before -> after:
+6906 141 -> 129 | 6908 153 -> 140 | 6910 162 -> 138 (burst) | 6911 165 -> 129 (burst) | 6912 157 -> 115 | 6914 139 -> 114 | 6918 132 -> 118.
+The line was 130 outside the two burst frames: met at 6906, 6912, 6914, 6918. NOT met at 6908 (140). With every effect of mine off, 6908 is 129 by itself: the pinball helper's pale ring of the flipper save and a bright floor lamp stand in that ring; my flames add 11.
+
+DONE in this step:
+1. Bloom and corona out at the stand; the soft heat round the fire at 0.15 of itself.
+2. Burst: two frames only, on whole film frames (before it lay over four). 6910: a small hard white core, a thin ring torn into arcs, short uneven spokes. 6911: core gone orange and ragged, the ring wider and broken, short thrown streaks. From 6912 dark smoke puffs only.
+3. Floor pool at 0.3 at the stand: the blue floor and the gold plate show again from 6910 on.
+4. The stand flames: fewer, taller, slimmer tongues with a harder edge, so they part into single tongues at 6912 and 6914.
+5. The dark brown shape with the straight edge: traced and out, but see the correction.
+
+CORRECTION of my mail 53: I called the brown shape my burnt trail, MEASURED. That was wrong for the part that mattered. After my trail was faded the shape was still there. MEASURED now: it is the pinball helper's dark backing disc behind the ball (`fx-hero-back` in src/table/real/lights/fx.ts, black at 0.6, 1.2 radii wide). It is drawn with all my effects off too; its band of light is switched off while the ball burns, the backing was left on. One line makes the backing follow the band; I asked the pinball helper for it at 17:53Z with the Builder in copy, and the AFTER row is drawn with that line applied locally. The inside of the glass is brighter for it (6914: 124 -> 136 mean).
+
+NOT MINE in the AFTER row, applied locally only: (a) the pinball helper's warm hook 670016ba (the pale warm edge on the glass on the fire's side), (b) that one line for the backing.
+
+BELOW THE BAR, in plain words:
+- The flames are better parted but still soft: no yellow root, orange body, dark red torn tip on each tongue yet, and at 6906 and 6908 they are still one mass behind the ball. They do not yet start at the glass and hug its rim.
+- No thin dark smoke above the flames yet, and the soot puffs after the burst are hard to find on the sheet.
+- 6912 and 6914: the gold spark streaks at the left are about as bright as the fire. MEASURED at 6914 (6912 not drawn with effects off): they are in the picture with my effects off as well (the pinball helper's strike sparks), so they are not the burst's.
+- The hot edge on the glass on the burst's side at 6910 and 6911 is written (the warm input points at the burst for those two frames) but I cannot see it on the sheet. Open.
+- The orange crescent waits on the pinball helper's second patch.
+- 6908: the large pale clean ring round the ball is the pinball helper's (there with my effects off). I name it because of "no clean ring"; I do not touch it.
+- 6918: without the backing the glass reads paler and a little milky against the pale plate. If you want the backing kept and only its cut edge softened, say so; that is the pinball helper's to draw.
+
+CHECKS (17:59Z, on this uncommitted state): TSC EXIT 0. `Tests  17 passed (17)` PINFX EXIT 0. The pinball helper's own test of the warm hook: `Tests  3 passed (3)` EXIT 0. Whole chain and frames check not run (no push asked).
+
+NEXT without waiting: the stand flames rooted at the glass's rim as three to five free tongues with torn tips and a thin smoke above; then order 2, the warm streak on the wires and the pool on the table, and the six-cut rail sheet.
