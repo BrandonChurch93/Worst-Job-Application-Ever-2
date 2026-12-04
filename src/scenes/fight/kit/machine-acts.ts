@@ -98,7 +98,7 @@ export interface Stance {
   hidden?: boolean
   gone?: number
   after?: number
-  cap?: { x: number; y: number; z: number }
+  cap?: { x: number; y: number; z: number; roll?: number; pitch?: number; turn?: number }
   blast?: { x: number; y: number }
 }
 
@@ -233,7 +233,8 @@ const carriageOf = (m: Machine): THREE.Object3D | null => {
   return carriages.get(m) ?? null
 }
 
-// The bare button alone is carried off its seat by a way in page pixels (x, y) and pixels over the floor (z): what is left of the body stays where it fell.
+// The bare button alone is carried off its seat by a way in page pixels (x, y) and pixels over the floor (z), rolled, pitched and turned as it flies
+// (radians): what is left of the body stays where it fell.
 // The floor's glow round the cap is told the cap's new place and the old body's own glow under it, drawn low at its place, goes with it: none is left at the seat.
 const CAP = 'boss-button'
 const SEAT = new THREE.Vector3(), GONE_TO = new THREE.Vector3(), BACK_IN = new THREE.Matrix4()
@@ -247,8 +248,14 @@ const glowsOf = (m: Machine): THREE.InstancedMesh[] => {
   }
   return glows.get(m)!
 }
-const carry = (m: Machine, by: { x: number; y: number; z: number }, at: { x: number; y: number }, gone: number, after: number): void => {
-  const cap = m.look.object.getObjectByName(CAP), body = cap?.parent, room = m.group.parent
+const caps = new WeakMap<Machine, THREE.Object3D | null>()
+const capOf = (m: Machine): THREE.Object3D | null => {
+  if (!caps.has(m)) caps.set(m, m.look.object.getObjectByName(CAP) ?? null)
+  return caps.get(m) ?? null
+}
+const level = (m: Machine): void => { const cap = capOf(m); if (cap) { cap.rotation.x = 0; cap.rotation.y = 0 } }
+const carry = (m: Machine, by: { x: number; y: number; z: number; roll?: number; pitch?: number; turn?: number }, at: { x: number; y: number }, gone: number, after: number): void => {
+  const cap = capOf(m), body = cap?.parent, room = m.group.parent
   if (!cap || !body) return
   body.updateWorldMatrix(true, false)
   BACK_IN.copy(body.matrixWorld).invert()
@@ -256,6 +263,9 @@ const carry = (m: Machine, by: { x: number; y: number; z: number }, at: { x: num
   GONE_TO.set(by.x, -by.y, by.z)
   if (room) { SEAT.applyMatrix4(room.matrixWorld); GONE_TO.applyMatrix4(room.matrixWorld) }
   cap.position.add(GONE_TO.applyMatrix4(BACK_IN).sub(SEAT.applyMatrix4(BACK_IN)))
+  cap.rotation.x = by.roll ?? 0
+  cap.rotation.y = by.pitch ?? 0
+  cap.rotation.z += by.turn ?? 0
   if (capNow.on.value > 0) capSet(cap, BTN.w, BTN.h, BTN.r, BTN.tall, gone > 0, gone < 1 ? 0 : after)
   for (const g of glowsOf(m)) {
     g.updateWorldMatrix(true, false)
@@ -324,6 +334,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     if (n >= at('33.1')) m.states.turret.shut()
     else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
     if (s.cap) carry(m, s.cap, { x: place.x - 960, y: 540 - place.y }, s.gone ?? 0, s.after ?? 0)
+    else level(m)
   } finally {
     setFilmFrame(was)
   }
