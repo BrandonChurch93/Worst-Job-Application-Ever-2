@@ -132,7 +132,7 @@ const pace = (a: Fire): number => {
  *  along his own way, his tail lay where he had been, which was now BEFORE him, a pale crescent and an orange arc at his leading rim). With it his
  *  fire knows nothing of his way before that blow: it starts anew at the blow's place and lies behind him from the first frame. Left out, every
  *  picture is as it was. */
-export function burn(out: DrawList, a: Fire & { lit: number; level?: number; follow?: boolean; most?: number; least?: number; held?: boolean; since?: number; bow?: number }): void {
+export function burn(out: DrawList, a: Fire & { lit: number; level?: number; follow?: boolean; most?: number; least?: number; stand?: number; held?: boolean; since?: number; bow?: number }): void {
   const level = Math.max(0, Math.min(1, a.level ?? 1))
   if (level <= 0 || a.lit < 0) return
   if (a.since !== undefined && a.since >= 0) { const far = a.since, was = a.was; a = { ...a, was: (back) => was(Math.min(back, far)) } }
@@ -150,7 +150,9 @@ export function burn(out: DrawList, a: Fire & { lit: number; level?: number; fol
   // On every frame (T88 C 3): a fire that is lit on a slow ball is a coal from its first frame, it does not grow while he sits; struck, it
   // jumps (his speed over the last frame counts at once).
   const little = 1 - k * k * (3 - 2 * k)
-  if (little > 0) put(out, mark('kitfx.little', 0, TIER_Y[0]!, 0, [little, FOLLOW.size]))
+  // `stand` 0 to 1 (T127 bz 2: slow after a blow, his standing fire lay over the ball that struck him; left out, every picture is as it was):
+  // the share of its size the slow fire keeps, 1 as it is.
+  if (little > 0) put(out, mark('kitfx.little', 0, TIER_Y[0]!, 0, [little, a.stand === undefined ? FOLLOW.size : FOLLOW.size * Math.max(0, Math.min(1, a.stand))]))
   if (little > 0) ember(out, a, 0.7 * little * level)
   // IN THE ROUGH SETTING HIS TAIL ON THE BOARD IS ONE PIECE, NO LONGER THAN 2 BALLS (T114 h): one tongue in three, left where he was up to 16
   // balls back along a way that bends, stood loose from him and read as a second fire. There the tail is the one body of flame instead, from
