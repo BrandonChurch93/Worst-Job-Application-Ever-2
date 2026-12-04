@@ -1,3 +1,15 @@
-// FIGHT SCENE, HUSH, the hero layer. An empty cell: it gives nothing yet. Its owner writes it and nobody else does.
-// What it may export (draw, cursor, spot) and the rules of a cell: ../contract.ts. Places are written as bar.beat of the cut; no frame is typed by hand.
-export {}
+import { bodyAt } from '../../../cursor/stand/rig'
+import { heroHush, hushFist } from '../../../cursor/fight/hush'
+import { beat } from '../../../cursor/fight/plain'
+import { since } from '../clock'
+import type { At, Draw, Where } from '../contract'
+import { heroCrater, heroPosed, heroShape } from '../kit/hero'
+
+const pose = (a: At) => heroHush(beat(a.bar, a.beat))
+
+export const draw: Draw = (a, out) => {
+  heroCrater(since(a.n, '23.3+'), out)
+  heroShape(pose(a), { wear: 3, fist: hushFist(beat(a.bar, a.beat)) }, out)
+}
+
+export const spot: Where = (a) => bodyAt(heroPosed(pose(a)))
