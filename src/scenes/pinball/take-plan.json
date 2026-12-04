@@ -72,5 +72,8 @@
   "batAt": {"v": -135, "what": "degrees from the table's x, down the page counted on, at which the click bats him off the flipper"},
   "flipUp": {"v": 12, "what": "frames from a click during which the flipper stands up before it falls back"},
   "flipFall": {"v": 0.14, "what": "seconds in which the flipper falls back to its rest"},
-  "s04After": {"v": 9, "what": "frames after the first click of the border of sequence 4, where the near view at the flipper ends"}
+  "s04After": {"v": 9, "what": "frames after the first click of the border of sequence 4, where the near view at the flipper ends"},
+  "houseIn": {"v": 0.09, "what": "balls inside the line where he would touch the firehouse's front at which the door stops him: the deepest his own roll from the slingshot's crack ends without striking the right jamb, so the door leaf lands on the back of his crown"},
+  "houseOut": {"v": 2, "what": "frames before the frame of the firehouse's kick on which the leaf's last blow begins to squeeze him forward to the mouth"},
+  "houseOutFrames": {"v": 1, "what": "frames in which the leaf's last blow squeezes him from under it to the mouth"}
 }
