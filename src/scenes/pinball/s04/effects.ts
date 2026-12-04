@@ -25,8 +25,8 @@ export const E = {
   signUp: 8,
   // The coal: its glow as a coal (0 to 1), and the frames over which his fire sinks to it after the third blow.
   coal: 0.55, sink: 6,
-  // THE WIND-UP (T88 A 2: his fire rises with the wind-up, and with nothing else): the crown's share on windUp's frame and on the last before click3.
-  crown: [0.15, 0.5],
+  // THE WIND-UP (T88 A 2): the level of the flame on him on windUp's frame and on the last before click3, and how bright his glass's rim goes.
+  wind: [0.3, 1], rim: 0.8,
   // The click's light over his glass: its frames, and its width in balls as it opens and as it goes.
   click: 5, clickWide: [0.16, 0.42],
   // The ring's burst on the flipper runs this many frames from the click (the effects kit's number); the flipper's top lies this high over the floor.
@@ -102,15 +102,23 @@ export const draw: Draw = (at, out) => {
     if (sunk < 1) { fx.burn(out, { ...fire, lit, level: 1 - sunk }); fx.calm(out, sunk) }
     fx.coal(out, { ...fire, glow: Math.min(1, E.coal * sunk + (door >= 0 ? E.jump * Math.max(0, 1 - door / E.jumpDies) : 0)) })
   } else if (n < f(N.click3)) {
-    // THE WIND-UP (T88 A 2): his fire rises with the wind-up, from the coal on windUp to its crown on the frame before click3, a little more on
-    // every frame (T43). T63 k: before the jet it is never wider than one and a half of his width: the crown is held under E.crown's second number.
+    // THE WIND-UP (T88 A 2): his fire rises with the wind-up, and with nothing else, a little more on every frame (T43): the coal's glow to full,
+    // his glass filling with the fire's glow behind his arrow, its rim going white-gold, and a flame no larger than he (the kit's fire follows his
+    // speed, and he is held). T63 k: before the jet his fire is never wider than one and a half of his width.
     const up = clamp((n - f(N.windUp) + 1) / (f(N.click3) - f(N.windUp)))
-    fx.crown(out, { ...fire, k: E.crown[0]! + (E.crown[1]! - E.crown[0]!) * up })
+    fx.coal(out, { ...fire, glow: E.coal + (1 - E.coal) * up })
+    fx.glow(out, { n, ball, level: up })
+    fx.burn(out, { ...fire, lit, level: E.wind[0]! + (E.wind[1]! - E.wind[0]!) * up })
+    fx.glassRing(out, { ball, k: E.rim * up })
   } else {
     // click3: the gathered fire lets go backward as a jet; then the comet's fire behind him to the wire.
     const d = n - f(N.click3)
     if (d < E.jet) fx.jet(out, { ...fire, age: d, frames: E.jet })
     fx.comet(out, { ...fire, lit: n - f(N.doorLit), air: d })
+    // T88 A 3: what click3 buys is SEEN: his glass stays full of the fire's glow behind his arrow and its rim white-gold, so he is no dark ball
+    // before his own jet and his arrow is read.
+    fx.glow(out, { n, ball, level: 1 })
+    fx.glassRing(out, { ball, k: E.rim })
   }
 
   // EVERY BLOW HAS ITS FLASH (the kit's blow: full on its own frame and in the picture on the next, the law of two frames): small at the two banks
