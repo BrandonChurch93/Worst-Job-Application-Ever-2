@@ -3,6 +3,7 @@
 // height over the floor = p.feet[i][1] * p.scale + p.ground). No number of the fight is copied here: when its path moves, what is trodden flat moves with it.
 import { FIGHT, fightPoseAt } from '../../boss/fight/choreo'
 import { PAGE } from '../layout'
+import { played } from './pairs'
 
 // near: a thing whose edge lies within this many px of a foot is under it. flat: px over the floor it may still stand then. down: the frames in which it goes down before the foot comes.
 export const TROD = { near: 20, flat: 10, down: 4 } as const
@@ -13,6 +14,18 @@ let feet: Foot[] | null = null
 export function footfalls(): readonly Foot[] {
   if (feet) return feet
   feet = []
+  // (The Builder, 5:46 AM MT, December 2: with the fight's film-only length on, every played frame of the fight by the wiring helper's pairs: the pose at the fight's own
+  // frame, dated by the frame of the file that is on the screen then, so a footfall inside a hold is known. With the length off the loop below runs as on join cb4be3a6.)
+  const on = played()
+  if (on) {
+    for (const [own, file] of on.pairs) {
+      const p = on.poseIn(own)
+      if (!p) continue
+      const k = p.scale ?? FIGHT.scale
+      for (const ft of p.feet) feet.push({ frame: file, x: p.x + ft[0] * k, y: p.y, high: ft[1] * k + (p.ground ?? 0) })
+    }
+    return feet
+  }
   for (let f = FIGHT.from; f < FIGHT.until; f++) {
     const p = fightPoseAt(f)
     if (!p) continue
