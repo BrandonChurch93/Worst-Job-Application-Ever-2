@@ -519,7 +519,12 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     if (s && s.v && s.v.length >= 5 + TRACK.points * 3 && (s.v[0]! > 0 || s.v[4]! > 0) && home(s.y) === z.id) fires.push(s)
   }
   if (fires.length === 0) {
-    if (b) b.mesh.visible = false
+    // No fire in this tier on this moment: its piece is not drawn and its clock is the frame's own, so the floor's cinders, which flicker by this
+    // clock (poseFire), never read one left over from an earlier draw. A picture is then the same drawn alone and drawn after any other.
+    if (b) {
+      b.mesh.visible = false
+      b.mat.uniforms.uTime!.value = ctx.time
+    }
     return []
   }
   if (!b) b = build(group)
