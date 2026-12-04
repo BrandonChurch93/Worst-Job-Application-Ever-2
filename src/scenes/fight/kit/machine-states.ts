@@ -66,6 +66,8 @@ export const foldOf = (burst: number): number => {
   const k = part(past(burst, FOLD.from) + FOLD.over, 0, FOLD.over)
   return FOLD.up * k * k * (3 - 2 * k)
 }
+export const LINES = { on: false as boolean, plates: [5, 6], reach: 48, nose: 6, from: '52.4' } as const
+export const linesOf = (burst: number): boolean => LINES.on && past(burst, LINES.from) >= 0
 export const LIFT = { reach: 0.8 } as const
 export const EYE_OUT = { on: true as boolean, line: false as boolean, from: '35.1', by: '51.3', over: 8 } as const
 export const shutOf = (burst: number): number => EYE_OUT.on && !(DEATH.on && DEATH.strike) ? Math.min(1, Math.max(0, (burst * GRID.fps - (at(EYE_OUT.by) - at(EYE_OUT.from)) + EYE_OUT.over) / EYE_OUT.over)) : 0
@@ -159,6 +161,9 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   if (!chips || !chips.isInstancedMesh) throw new Error('machine states: the old chips not found')
   const cards = CARDS.map((order) => object.getObjectByName('boss-look1-fx')?.children.find((c) => (c as THREE.InstancedMesh).isInstancedMesh && c.renderOrder === order) as THREE.InstancedMesh | undefined)
   if (cards.some((c) => !c)) throw new Error('machine states: the old glow and bar cards not found')
+  const plates = body.children.filter((g) => (g as THREE.Group).isGroup && g.rotation.order === 'ZYX' && g.children.length === 3)
+  if (plates.length !== 7) throw new Error('machine states: the old hull plates not found')
+  const place = new THREE.Vector3(), card = new THREE.Matrix4()
   const legs = [0, 1, 2, 3].map((i) => ({ upper: figure.getObjectByName(`thigh.${i}`), lower: figure.getObjectByName(`shin.${i}`), foot: figure.getObjectByName(`foot.${i}`) }))
   if (legs.some((l) => !l.upper || !l.lower || !l.foot)) throw new Error('machine states: legs not found')
 
@@ -258,6 +263,26 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       const v = a.array as Float32Array
       for (let i = 0; i < c!.count * 3; i++) v[i] = v[i]! * burn
       a.needsUpdate = true
+    }
+    if (linesOf(s.burst)) for (const n of LINES.plates) {
+      const g = plates[n]!
+      if (!g.visible) continue
+      g.updateWorldMatrix(true, false)
+      cards.forEach((c, bar) => {
+        const tint = c!.instanceColor
+        if (!tint) return
+        c!.updateWorldMatrix(true, false)
+        c!.worldToLocal(place.setFromMatrixPosition(g.matrixWorld))
+        const v = tint.array as Float32Array
+        for (let i = 0; i < c!.count; i++) {
+          c!.getMatrixAt(i, card)
+          const e = card.elements
+          const half = bar ? Math.max(0, Math.hypot(e[0]!, e[1]!, e[2]!) / 2 - LINES.nose) / (Math.hypot(e[0]!, e[1]!, e[2]!) || 1) : 0
+          if (Math.hypot(e[12]! + e[0]! * half - place.x, e[13]! + e[1]! * half - place.y, e[14]! + e[2]! * half - place.z) >= LINES.reach) continue
+          v[i * 3] = 0; v[i * 3 + 1] = 0; v[i * 3 + 2] = 0
+          tint.needsUpdate = true
+        }
+      })
     }
     const t = s.burst
     const thrown = t >= 0

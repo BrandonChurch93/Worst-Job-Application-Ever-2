@@ -6,7 +6,7 @@ import { makeBoss } from '../src/boss/look1'
 import { lookKit } from '../src/boss/look1/kit'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { GRID, at } from '../src/scenes/fight/clock'
-import { BARE, CALM, CARDS, DEATH, EYE_OUT, FOLD, LAMP, LID, PRESS, bareAt, cardsOf, darkOf, eyeDarkOf, foldOf, lineOf, machineStates, shutOf } from '../src/scenes/fight/kit/machine-states'
+import { BARE, CALM, CARDS, DEATH, EYE_OUT, FOLD, LAMP, LID, LINES, PRESS, bareAt, cardsOf, darkOf, eyeDarkOf, foldOf, lineOf, linesOf, machineStates, shutOf } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
@@ -242,6 +242,55 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
         clean[i]!.forEach((v, j) => expect(got[i]![j]).toBeCloseTo(j < 6 ? v * dim : v, 6))
       })
     }
+  })
+  it('the two early peeled hull plates lose their own torn-end glow and trail cards from 52.4, and no other card is touched', () => {
+    expect([[...LINES.plates], LINES.reach, LINES.nose, at(LINES.from) + 7004]).toEqual([[5, 6], 48, 6, 12462])
+    const since = (n: number): number => (n - at(DEATH.from)) / GRID.fps
+    for (const n of [at('5.1'), at('35.1'), at('51.3'), at(LINES.from) - 1]) expect(linesOf(since(n))).toBe(false)
+    expect(linesOf(-1)).toBe(false)
+    for (const n of [at(LINES.from), at('53.3'), at('53.4'), at('54.1'), at('55.4')]) expect(linesOf(since(n))).toBe(LINES.on)
+    const m = make()
+    const fx = m.look.object.getObjectByName('boss-look1-fx')!
+    const all = fx.children.filter((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[]
+    const [glow, bars] = CARDS.map((order) => all.find((c) => c.renderOrder === order)!)
+    const body = m.look.object.getObjectByName('boss-button')!.parent!
+    const plates = body.children.filter((g) => (g as THREE.Group).isGroup && g.rotation.order === 'ZYX' && g.children.length === 3)
+    expect(plates.length).toBe(7)
+    const up = new THREE.Vector3(0, 0, 1)
+    const lay = (shown: boolean, off: number): void => {
+      plates.forEach((g, i) => { g.visible = shown; g.position.set(700 * i - 2100, 300 - 90 * i, 150 + 20 * i) })
+      m.group.updateMatrixWorld(true)
+      for (const c of all) {
+        c.count = 0
+        plates.forEach((g, i) => {
+          const here = c.worldToLocal(new THREE.Vector3().setFromMatrixPosition(g.matrixWorld))
+          const turn = 0.4 + i, long = c === bars ? 313 : 64
+          const way = new THREE.Vector3(Math.cos(turn), Math.sin(turn), 0)
+          const mid = c === bars ? here.clone().addScaledVector(way, -(long / 2 - LINES.nose) - off).setZ(here.z + 4) : here.clone().addScaledVector(way, 30 + off).setZ(here.z + 8)
+          c.setMatrixAt(c.count, new THREE.Matrix4().compose(mid, new THREE.Quaternion().setFromAxisAngle(up, turn), new THREE.Vector3(long, c === bars ? 9 : 40, 1)))
+          c.setColorAt(c.count++, new THREE.Color(1, 0.5, 0.25))
+        })
+      }
+    }
+    const read = (): number[][] => all.map((c) => Array.from((c.instanceColor!.array as Float32Array).slice(0, 21)).map((v) => Math.round(v * 1000) / 1000))
+    const lit = [1, 0.5, 0.25]
+    const want = (out: boolean): number[][] => all.map((c) => plates.flatMap((_, i) => (out && (c === glow || c === bars) && LINES.plates.includes(i as 5 | 6) ? [0, 0, 0] : lit)))
+    const burst = since(at('53.3'))
+    lay(true, 0)
+    m.states.set({ ...CALM, burst })
+    expect(read()).toEqual(want(LINES.on))
+    lay(true, 0)
+    m.states.set({ ...CALM, burst: since(at(LINES.from) - 1) })
+    expect(read()).toEqual(want(false))
+    lay(false, 0)
+    m.states.set({ ...CALM, burst })
+    expect(read()).toEqual(want(false))
+    lay(true, LINES.reach + 12)
+    m.states.set({ ...CALM, burst })
+    expect(read()).toEqual(want(false))
+    lay(true, 10)
+    m.states.set({ ...CALM, burst })
+    expect(read()).toEqual(want(LINES.on))
   })
   it('one crown blade folds up for the death row only: eased in over the six frames before 53.3, full on it, held, let go on 54.1, and no other body turns, moves or grows', () => {
     const since = (n: number): number => (n - at(DEATH.from)) / GRID.fps
