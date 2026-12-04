@@ -81,7 +81,9 @@ const BURST = { swell: 1.8, r: 100, back: 70, tall: 1.6 }
 const DOME_K = 0.1
 // A cell as its contract reads it: what it does not export yet is simply not there (and the build has nothing to warn of).
 const cellOf = (cell: object): Cell => cell
-const FLASH = { back: 40, r: [42, 62, 40], alpha: [0.45, 1, 0.4], seen: [170, 190, 160], least: 30, most: 150 } as const
+// ONE FRAME LATER (the director's ruling of 8:42 AM MT, December 4): the flash begins `late` frames after the hit's own frame, same size and
+// length, so the frame of contact shows the bores, the sparks and the hull's shove before the white.
+const FLASH = { back: 40, r: [42, 62, 40], alpha: [0.45, 1, 0.4], seen: [170, 190, 160], least: 30, most: 150, late: 1 } as const
 // AS THE LENS SEES IT (found on passes 5 and 6: the camera's lens of a bar changes from pass to pass, and a size picked in page px under one lens
 // is a white-out under a nearer one and a speck under a farther one). The camera's cell is called, not changed: at a place of the page, how many
 // pixels of the 1080 high picture one page px is on this frame. Where the cell gives no lens it is 1.
@@ -264,9 +266,9 @@ export const draw: Draw = (at: At, out): void => {
   // The dome on 46.1: out from the ball over two beats, thinning as it goes.
   const d = ramp(n, '46.1', '46.3')
   const dome: Ball | null = d < 1 ? { ...mid, z: 0, r: 60 + 520 * (1 - (1 - d) ** 2), alpha: DOME_K * (1 - d) } : null
-  // THE FLASH OF 51.3 (FLASH, above): three pictures at the mouth of the bores, the hit's own frame and the two after; never hidden by the hull.
+  // THE FLASH OF 51.3 (FLASH, above): three pictures at the mouth of the bores, from `late` frames after the hit's own; never hidden by the hull.
   // The acted frame is not always a whole number (the contract's word): the picture of the flash is the whole frame it lies in.
-  const lit = Math.floor(n - frameOf('51.3') + 1e-6)
+  const lit = Math.floor(n - frameOf('51.3') - FLASH.late + 1e-6)
   const flash = lit >= 0 && lit < FLASH.r.length ? lit : -1
   const near = Math.max(0, 1 - FLASH.back / room)
   const strike: Spot = { x: mix(palms.x, bores.x, near), y: mix(palms.y, bores.y, near), z: mix(palms.z, bores.z, near) }
